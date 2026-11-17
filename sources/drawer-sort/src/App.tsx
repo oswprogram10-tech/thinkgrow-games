@@ -12,7 +12,15 @@ import { StageSelectModal } from './components/hud/StageSelectModal';
 import { TeacherCMS } from './components/editor/TeacherCMS';
 import { TeacherDashboard } from './components/dashboard/TeacherDashboard';
 import { StudentJoinModal } from './components/dashboard/StudentJoinModal';
+import { EndNotice, EndState } from './components/hud/EndNotice';
 import { sound } from './utils/audio';
+import { connect, progress, finish, onEnd } from './thinkgrow';
+import { computeResult, countCleared, allCleared } from './result';
+
+// Stages that count for the result (teacher-made custom stages are not part of it).
+const STAGE_IDS = STAGES_DATA.map((stage) => stage.stage_id);
+// How long "result sent" stays on screen before the game leaves.
+const EXIT_DELAY_MS = 1500;
 
 export const App: React.FC = () => {
   // Navigation: Default to DASHBOARD as requested by the user
@@ -46,6 +54,16 @@ export const App: React.FC = () => {
   const [isMuted, setIsMuted] = useState(false);
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
 
+  // ThinkGrow shell (null = no shell: Vite dev server, opened from a file). 'play' = student run.
+  const [booting, setBooting] = useState(true);
+  const [sdkMode, setSdkMode] = useState<string | null>(null);
+  const isStudentRun = sdkMode === 'play';
+  const [endState, setEndState] = useState<EndState | null>(null);
+  const startedAtRef = useRef<number>(Date.now());
+  const clearedRef = useRef<Record<string, number>>({});
+  const sendingRef = useRef<'idle' | 'sending' | 'sent'>('idle');
+  const teacherEndedRef = useRef(false);
+
   // Student Join PIN Code
   const [joinCode, setJoinCode] = useState(() => {
     const p1 = Math.floor(100 + Math.random() * 900);
@@ -58,6 +76,57 @@ export const App: React.FC = () => {
     const p2 = Math.floor(100 + Math.random() * 900);
     setJoinCode(`${p1} ${p2}`);
   };
+
+  useEffect(() => {
+    let alive = true;
+    connect().then((info) => {
+      if (!alive) return;
+      if (info) {
+        setSdkMode(info.mode);
+        if (info.mode === 'play') {
+          // Student run: straight into the first stage, no teacher screens.
+          setCurrentStageIndex(0);
+          setViewMode('GAME');
+        }
+        onEnd(() => {
+          teacherEndedRef.current = true;
+          setEndState('ended');
+        });
+      }
+      setBooting(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Send the result once, then leave. A failed send can be tried again.
+  const sendResult = useCallback(async () => {
+    if (teacherEndedRef.current || sendingRef.current !== 'idle') return;
+    sendingRef.current = 'sending';
+    setEndState('sending');
+    const r = computeResult(clearedRef.current, STAGE_IDS, Date.now() - startedAtRef.current);
+    const outcome = await finish(r.score, r.maxScore, r.correct, r.total, r.durationMs, {
+      onSent: () => {
+        sendingRef.current = 'sent';
+        setEndState('sent');
+      },
+      exitDelayMs: EXIT_DELAY_MS,
+    });
+    if (outcome === 'failed') {
+      sendingRef.current = 'idle';
+      setEndState('failed');
+    } else if (outcome === 'unavailable') {
+      sendingRef.current = 'idle';
+      setEndState(null);
+    }
+  }, []);
+
+  // Every stage cleared: send the result once the last concept card is closed.
+  const everyStageCleared = allCleared(stageProgress, STAGE_IDS);
+  useEffect(() => {
+    if (sdkMode && everyStageCleared && !evaluation) void sendResult();
+  }, [sdkMode, everyStageCleared, evaluation, sendResult]);
 
   // Ref to hold current getCoords function from CanvasViewport
   const getCoordsRef = useRef<((e: any) => { x: number; y: number }) | null>(null);
@@ -418,9 +487,17 @@ export const App: React.FC = () => {
       }
     }
 
+    // The ref is updated first, so a repeated call (StrictMode in dev) cannot report the same stage twice.
+    const stageId = currentStage.stage_id;
+    const before = clearedRef.current[stageId] || 0;
+    clearedRef.current = { ...clearedRef.current, [stageId]: Math.max(before, stars) };
+    if (before === 0 && STAGE_IDS.includes(stageId)) {
+      progress(countCleared(clearedRef.current, STAGE_IDS), STAGE_IDS.length, stageId);
+    }
+
     setStageProgress((prev) => ({
       ...prev,
-      [currentStage.stage_id]: Math.max(prev[currentStage.stage_id] || 0, stars),
+      [stageId]: Math.max(prev[stageId] || 0, stars),
     }));
 
     setEvaluation({
@@ -466,8 +543,15 @@ export const App: React.FC = () => {
     setIsMuted(muted);
   };
 
-  // 1. If currently in DASHBOARD mode:
-  if (viewMode === 'DASHBOARD') {
+  // 0. Waiting for the shell's hello (a moment at most; without a shell it is immediate).
+  if (booting) {
+    return (
+      <div className="w-full h-screen flex items-center justify-center text-stone-300 font-bold">불러오는 중...</div>
+    );
+  }
+
+  // 1. If currently in DASHBOARD mode (never in a student run):
+  if (viewMode === 'DASHBOARD' && !isStudentRun) {
     return (
       <>
         <TeacherDashboard
@@ -483,12 +567,14 @@ export const App: React.FC = () => {
           onClose={() => setIsTeacherCMSOpen(false)}
           onLoadCustomStage={handleLoadCustomStage}
         />
+        <EndNotice state={endState} onRetry={() => void sendResult()} />
       </>
     );
   }
 
   // 2. If currently in GAME mode:
   return (
+    <>
     <CanvasViewport>
       {(_scale, getCoords) => {
         getCoordsRef.current = getCoords;
@@ -504,9 +590,11 @@ export const App: React.FC = () => {
               onResetItems={() => resetCurrentStage()}
               onToggleMute={toggleMute}
               onOpenStageSelect={() => setIsStageSelectOpen(true)}
-              onOpenTeacherBuilder={() => setIsTeacherCMSOpen(true)}
-              onBackToDashboard={() => setViewMode('DASHBOARD')}
-              onOpenStudentJoin={() => setIsJoinModalOpen(true)}
+              onOpenTeacherBuilder={isStudentRun ? undefined : () => setIsTeacherCMSOpen(true)}
+              onBackToDashboard={isStudentRun ? undefined : () => setViewMode('DASHBOARD')}
+              onOpenStudentJoin={isStudentRun ? undefined : () => setIsJoinModalOpen(true)}
+              onFinishGame={isStudentRun ? () => void sendResult() : undefined}
+              finishDisabled={endState !== null && endState !== 'failed'}
             />
 
             {/* 2. Central Workspace Background (Upper 40%) */}
@@ -634,19 +722,23 @@ export const App: React.FC = () => {
               onClose={() => setIsStageSelectOpen(false)}
             />
 
-            <TeacherCMS
-              isOpen={isTeacherCMSOpen}
-              onClose={() => setIsTeacherCMSOpen(false)}
-              onLoadCustomStage={handleLoadCustomStage}
-            />
+            {!isStudentRun && (
+              <TeacherCMS
+                isOpen={isTeacherCMSOpen}
+                onClose={() => setIsTeacherCMSOpen(false)}
+                onLoadCustomStage={handleLoadCustomStage}
+              />
+            )}
 
-            <StudentJoinModal
-              isOpen={isJoinModalOpen}
-              onClose={() => setIsJoinModalOpen(false)}
-              onStartGame={() => setIsJoinModalOpen(false)}
-              joinCode={joinCode}
-              onRefreshCode={handleRefreshCode}
-            />
+            {!isStudentRun && (
+              <StudentJoinModal
+                isOpen={isJoinModalOpen}
+                onClose={() => setIsJoinModalOpen(false)}
+                onStartGame={() => setIsJoinModalOpen(false)}
+                joinCode={joinCode}
+                onRefreshCode={handleRefreshCode}
+              />
+            )}
 
             {evaluation && (
               <ConceptCardModal
@@ -661,5 +753,7 @@ export const App: React.FC = () => {
         );
       }}
     </CanvasViewport>
+    <EndNotice state={endState} onRetry={() => void sendResult()} />
+    </>
   );
 };

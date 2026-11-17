@@ -2,6 +2,7 @@
 // Build a game from its source:  node tools/build-source.js <name>
 // Runs `npm ci` and `npm run build` in sources/<name>/, then replaces the built files in
 // games/<name>/ (everything except manifest.json) with sources/<name>/dist/.
+// TG_SKIP_INSTALL=1 skips npm ci (node_modules already installed).
 // The built files are committed so the same package can be made again without a build.
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,7 +30,8 @@ function run(args) {
     process.exit(r.status || 1);
   }
 }
-run(['ci']);
+if (process.env.TG_SKIP_INSTALL === '1') console.log('(TG_SKIP_INSTALL=1: npm ci skipped)');
+else run(['ci']);
 run(['run', 'build']);
 
 const dist = join(sourceDir, 'dist');

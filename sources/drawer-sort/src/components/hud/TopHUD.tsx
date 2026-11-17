@@ -1,7 +1,7 @@
 // src/components/hud/TopHUD.tsx
 import React from 'react';
 import { StageData } from '../../types/game';
-import { Search, RotateCcw, Volume2, VolumeX, Menu, PlusCircle, Star, LayoutDashboard, QrCode } from 'lucide-react';
+import { Search, RotateCcw, Volume2, VolumeX, Menu, PlusCircle, Star, LayoutDashboard, QrCode, LogOut } from 'lucide-react';
 import { sound } from '../../utils/audio';
 
 interface TopHUDProps {
@@ -12,9 +12,12 @@ interface TopHUDProps {
   onResetItems: () => void;
   onToggleMute: () => void;
   onOpenStageSelect: () => void;
-  onOpenTeacherBuilder: () => void;
+  onOpenTeacherBuilder?: () => void;
   onBackToDashboard?: () => void;
   onOpenStudentJoin?: () => void;
+  // Student run inside the ThinkGrow shell: send the result and leave.
+  onFinishGame?: () => void;
+  finishDisabled?: boolean;
 }
 
 export const TopHUD: React.FC<TopHUDProps> = ({
@@ -28,6 +31,8 @@ export const TopHUD: React.FC<TopHUDProps> = ({
   onOpenTeacherBuilder,
   onBackToDashboard,
   onOpenStudentJoin,
+  onFinishGame,
+  finishDisabled,
 }) => {
   const getSubjectColor = (subject: string) => {
     switch (subject) {
@@ -145,6 +150,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
         </button>
 
         {/* Teacher CMS Builder button */}
+        {onOpenTeacherBuilder && (
         <button
           onClick={() => {
             sound.playClick();
@@ -156,6 +162,23 @@ export const TopHUD: React.FC<TopHUDProps> = ({
           <PlusCircle className="w-3.5 h-3.5 text-amber-600" />
           <span>문제 제작</span>
         </button>
+        )}
+
+        {/* Student run: end the game and send the result */}
+        {onFinishGame && (
+          <button
+            onClick={() => {
+              sound.playClick();
+              onFinishGame();
+            }}
+            disabled={finishDisabled}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs shadow-xs active:scale-95 transition-all"
+            title="지금까지의 결과를 보내고 게임을 끝냅니다"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>게임 끝내기</span>
+          </button>
+        )}
 
         {/* Stage Menu button */}
         <button
