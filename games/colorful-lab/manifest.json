@@ -1,0 +1,11 @@
+{
+  "id": "tg-colorful-lab",
+  "name": "컬러풀 랩: 빛과 색의 연구소",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "sdk": "1",
+  "permissions": ["result", "progress"],
+  "author": "ThinkGrow",
+  "description": "색과 붓 조작으로 식물·자석·빛·용액·전기 개념을 탐구하는 과학 퍼즐 어드벤처입니다.",
+  "category": "과학"
+}
