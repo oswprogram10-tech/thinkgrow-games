@@ -1,0 +1,11 @@
+{
+  "id": "tg-word-match",
+  "name": "어휘 매칭",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "sdk": "1",
+  "permissions": ["result", "progress"],
+  "author": "생각쑥쑥",
+  "description": "교과 단어와 뜻을 올바르게 연결하는 낱말 퍼즐 게임",
+  "category": "국어/어휘"
+}
