@@ -12,6 +12,7 @@
     "test:unit": "node --test --test-skip-pattern=^browser:",
     "check:manifest": "node tools/check-manifest.js",
     "package": "node tools/package.js",
+    "build:source": "node tools/build-source.js",
     "dev": "node tools/dev-shell/server.js"
   },
   "devDependencies": {
