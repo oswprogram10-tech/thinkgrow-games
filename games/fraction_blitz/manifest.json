@@ -1,0 +1,11 @@
+{
+  "id": "tg-fraction-blitz",
+  "name": "분수 블리츠",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "sdk": "1",
+  "permissions": ["result", "progress"],
+  "author": "생각쑥쑥",
+  "description": "분수 덧셈과 뺄셈을 빠르게 계산하는 스피드 미니게임",
+  "category": "수학"
+}
