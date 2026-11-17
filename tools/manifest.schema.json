@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "games/<id>/manifest.json (source form). tools/package.js adds the app's compatibility fields when it builds the zip.",
+  "type": "object",
+  "required": ["id", "name", "version", "entry", "sdk", "permissions", "author"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,31}$", "description": "2-32 chars; lowercase letters, digits, - and _; starts with a letter or digit" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[a-zA-Z0-9.]+)?$" },
+    "entry": { "type": "string", "minLength": 6, "maxLength": 200, "pattern": "^[^/\\\\:][^\\\\:]*\\.html$" },
+    "sdk": { "type": "string", "pattern": "^[1-9][0-9]{0,2}$", "description": "SDK major version, e.g. \"1\"" },
+    "permissions": { "type": "array", "uniqueItems": true, "maxItems": 3, "items": { "enum": ["result", "progress", "save"] } },
+    "author": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "description": { "type": "string", "maxLength": 1000 },
+    "category": { "type": "string", "maxLength": 60 }
+  }
+}

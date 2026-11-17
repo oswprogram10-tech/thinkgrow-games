@@ -1,0 +1,20 @@
+{
+  "name": "thinkgrow-games",
+  "private": true,
+  "version": "0.0.0",
+  "description": "ThinkGrow games, the game SDK and packaging tools",
+  "type": "module",
+  "engines": {
+    "node": ">=22.2"
+  },
+  "scripts": {
+    "test": "node --test",
+    "test:unit": "node --test --test-skip-pattern=^browser:",
+    "check:manifest": "node tools/check-manifest.js",
+    "package": "node tools/package.js",
+    "dev": "node tools/dev-shell/server.js"
+  },
+  "devDependencies": {
+    "playwright": "1.64.0"
+  }
+}

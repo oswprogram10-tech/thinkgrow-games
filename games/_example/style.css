@@ -1,0 +1,11 @@
+:root { color-scheme: light; --accent: #2b6cb0; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 18px/1.5 system-ui, sans-serif; background: #fdfaf3; color: #1d2733; }
+main { max-width: 520px; margin: 0 auto; padding: 24px 16px; text-align: center; }
+h1 { font-size: 26px; margin: 0 0 8px; }
+.question { font-size: 40px; font-weight: 700; margin: 16px 0; }
+.choices { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+button { font: inherit; min-width: 88px; min-height: 56px; padding: 8px 16px; border-radius: 12px; border: 2px solid var(--accent); background: #fff; color: var(--accent); cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+.actions { margin-top: 20px; display: flex; gap: 12px; justify-content: center; }
+#notice { min-height: 1.5em; color: #9c4221; }

@@ -1,0 +1,11 @@
+{
+  "id": "example-sums",
+  "name": "덧셈 다섯 문제 (예제)",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "sdk": "1",
+  "permissions": ["result", "progress", "save"],
+  "author": "ThinkGrow 예제",
+  "description": "SDK 사용법을 보여 주는 예제 게임입니다. 덧셈 다섯 문제를 풀고 결과를 셸에 보냅니다.",
+  "category": "예제"
+}

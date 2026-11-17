@@ -1,0 +1,15 @@
+{
+  "name": "thinkgrow-game-sdk",
+  "version": "1.0.0",
+  "description": "The only channel between a ThinkGrow game and the app shell (postMessage, no network)",
+  "type": "module",
+  "main": "thinkgrow-game-sdk.js",
+  "exports": {
+    ".": "./thinkgrow-game-sdk.js",
+    "./schema/validate.js": "./schema/validate.js",
+    "./schema/v1/*": "./schema/v1/*"
+  },
+  "files": ["thinkgrow-game-sdk.js", "schema/"],
+  "license": "UNLICENSED",
+  "private": true
+}

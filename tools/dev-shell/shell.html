@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ThinkGrow 가짜 실행 화면</title>
+<link rel="stylesheet" href="/tools/dev-shell/shell.css">
+<script type="module" src="/tools/dev-shell/shell.js"></script>
+</head>
+<body>
+<header>
+  <strong>ThinkGrow 가짜 실행 화면</strong>
+  <span id="game-name">불러오는 중…</span>
+  <span id="status" class="badge">대기</span>
+</header>
+<main>
+  <section class="stage">
+    <div id="problems" hidden></div>
+    <div id="frame-holder"></div>
+  </section>
+  <aside>
+    <div class="controls">
+      <button type="button" id="restart">다시 시작</button>
+      <button type="button" id="pause">일시정지</button>
+      <button type="button" id="resume">재개</button>
+      <button type="button" id="end">종료</button>
+    </div>
+    <details>
+      <summary>가짜 시작 정보 (다시 시작할 때 적용)</summary>
+      <textarea id="start-info" rows="8" spellcheck="false"></textarea>
+    </details>
+    <dl id="summary"></dl>
+    <h2>받은 메시지</h2>
+    <ol id="log"></ol>
+  </aside>
+</main>
+</body>
+</html>
