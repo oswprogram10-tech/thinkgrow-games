@@ -173,3 +173,12 @@ test('the built example zip in a temp dist folder matches a direct build', () =>
   const r = buildPackage(join(EXAMPLE_DIR));
   assert.equal(inspectZip(r.zip).files.length, 5);
 });
+
+test('a folder may hold the id or tg-<folder> (games moved over from the app), nothing else', async () => {
+  const { folderMatchesId } = await import('../tools/lib/build.js');
+  assert.equal(folderMatchesId('drawer-sort', 'drawer-sort'), true);
+  assert.equal(folderMatchesId('drawer-sort', 'tg-drawer-sort'), true);
+  assert.equal(folderMatchesId('word_cards', 'tg-word-cards'), true);
+  assert.equal(folderMatchesId('drawer-sort', 'tg-other'), false);
+  assert.equal(folderMatchesId('drawer-sort', 'xtg-drawer-sort'), false);
+});

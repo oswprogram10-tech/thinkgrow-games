@@ -8,7 +8,8 @@ ThinkGrow 게임 전용 저장소입니다. 게임을 앱 코드와 떼어 **버
 
 | 폴더 | 내용 |
 |---|---|
-| `games/<id>/` | 게임 하나가 폴더 하나. 지금은 예제 `games/_example/`만 있음(6개 게임은 단계 T에서 옮겨 옴) |
+| `sources/<이름>/` | 빌드가 필요한 게임의 소스(React+Vite 등). `npm run build:source -- <이름>`이 빌드해 `games/<이름>/`에 넣음. 지금은 `drawer-sort`(나머지는 단계 T에서 옮겨 옴) |
+| `games/<이름>/` | 게임 하나가 폴더 하나. 예제 `games/_example/`, 빌드본 `games/drawer-sort/`(manifest id는 `tg-drawer-sort`). 폴더 이름은 manifest id와 같거나, `tg-<폴더 이름>`(`_`는 `-`)이어야 함 |
 | `sdk/` | `thinkgrow-game-sdk` v1 — 게임이 셸과 대화하는 ES 모듈, 메시지 스키마(`sdk/schema/v1/`), 작은 스키마 검사기 |
 | `tools/` | `package.js`(zip 만들기), `check-manifest.js`(manifest 검사), `dev-shell/`(가짜 실행 화면), `lib/`(규칙·zip·검사) |
 | `tests/` | `node --test`로 도는 테스트 |
@@ -32,6 +33,12 @@ npm run dev -- games/_example
 `npm run dev`는 가짜 실행 화면을 띄웁니다. 브라우저에서 `http://127.0.0.1:4710/`을 열면 게임이 실제와 같은 샌드박스·CSP로 뜨고, 오른쪽에 받은 메시지가 보입니다. 폴더를 주면 다시 시작할 때마다 새로 읽고, `dist/…zip`을 주면 만든 패키지 그대로 띄웁니다.
 
 ```bash
+npm run build:source -- drawer-sort
+```
+
+`sources/drawer-sort/`에서 `npm ci`와 `npm run build`를 돌리고, 결과를 `games/drawer-sort/`에 넣습니다(`manifest.json`은 그대로). 빌드본도 커밋하므로 빌드 없이 같은 패키지를 다시 만들 수 있습니다. SDK는 번들에 넣지 않고, 패키지 맨 위의 `thinkgrow-game-sdk.js`를 실행 때 불러옵니다.
+
+```bash
 npm run package -- games/<id>
 ```
 
@@ -41,6 +48,7 @@ npm run package -- games/<id>
 |---|---|
 | `npm test` | 모든 테스트(헤드리스 Chrome 확인 포함) |
 | `npm run test:unit` | 브라우저 테스트를 뺀 나머지 |
+| `npm run build:source -- <이름>` | `sources/<이름>/`을 빌드해 `games/<이름>/`에 넣기 |
 | `npm run check:manifest` | `games/*/manifest.json` 검사 |
 | `npm run package -- <폴더…> \| --all [--out dir]` | 패키지 zip 만들기 |
 | `npm run dev -- <폴더 또는 zip> [--port 4710]` | 가짜 실행 화면(셸은 4710, 게임 출처는 4711) |
@@ -127,7 +135,7 @@ sdk.exit('completed');                       // 게임이 스스로 끝냄(응�
 
 | 필드 | 규칙 |
 |---|---|
-| `id` | 영문 소문자·숫자로 시작, 소문자·숫자·`-`·`_` 2~32자. 앱 예약어(`admin`, `api`, `play` …) 금지. 폴더 이름과 같아야 함 |
+| `id` | 영문 소문자·숫자로 시작, 소문자·숫자·`-`·`_` 2~32자. 앱 예약어(`admin`, `api`, `play` …) 금지. 폴더 이름과 같거나 `tg-<폴더 이름>`이어야 함 |
 | `version` | `1.0.0` 형식(SemVer, `-beta.1` 같은 꼬리 허용) |
 | `entry` | 패키지 안의 `.html` 상대 경로 |
 | `sdk` | SDK 주 버전 문자열. 이 저장소는 지금 `"1"`만 빌드 |

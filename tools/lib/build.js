@@ -14,6 +14,11 @@ import { SDK_MAJOR } from '../../sdk/thinkgrow-game-sdk.js';
 
 export const SDK_SOURCE = fileURLToPath(new URL('../../sdk/thinkgrow-game-sdk.js', import.meta.url));
 
+/** games/<name>/ may hold id <name>, or tg-<name> (underscores as dashes) for games moved over from the app. */
+export function folderMatchesId(folder, id) {
+  return folder === id || `tg-${folder.replace(/_/g, '-')}` === id;
+}
+
 /** Files and folders never packaged: dotfiles, node_modules, and notes for developers. */
 function skipped(name) {
   return name.startsWith('.') || name === 'node_modules';
@@ -111,7 +116,7 @@ export function buildPackage(gameDir, { sdkSource = SDK_SOURCE } = {}) {
   if (m.errors.length) return { ok: false, errors, warnings };
 
   const folder = basename(gameDir);
-  if (!folder.startsWith('_') && folder !== source.id) {
+  if (!folder.startsWith('_') && !folderMatchesId(folder, source.id)) {
     errors.push(`폴더 이름(${folder})과 manifest id(${source.id})가 다릅니다.`);
   }
   if (Number(source.sdk) !== SDK_MAJOR) {
