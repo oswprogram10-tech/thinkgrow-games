@@ -1,0 +1,15 @@
+# Same bytes on every machine: the packager bundles sdk/ byte for byte and zips must be reproducible.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.mp3 binary
+*.wav binary
+*.ogg binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.glb binary
