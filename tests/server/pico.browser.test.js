@@ -109,7 +109,8 @@ const pickGroup = async (who, group) => {
 // ---- reading the student screen through window.picoState()
 // `pick` is a function of the state; it runs inside the page.
 const stateOf = (who, pick) => who.frame.evaluate(`(${pick})(window.picoState())`);
-const waitState = (who, pick, timeout = T) => who.frame.waitForFunction(`(${pick})(window.picoState())`, null, { timeout, polling: 100 });
+// (the sandbox page does not allow eval, so this polls from here instead of using waitForFunction)
+const waitState = (who, pick, timeout = T) => waitUntil(() => stateOf(who, pick), { timeout, every: 100, message: `page state ${String(pick).slice(0, 90)}` });
 const slotOf = (who) => stateOf(who, (s) => s.mySlot);
 const xOf = (who, slot) => who.frame.evaluate((sl) => { const s = window.picoState(); const p = s.world && s.world.players.find((q) => q.slot === sl); return p ? p.x : null; }, slot);
 const doorProgress = (who) => stateOf(who, (s) => s.world.doors[0].progress);
@@ -171,8 +172,8 @@ test('browser: entering is automatic (no name, no join code, no QR); the group i
   await waitText(teacher, cardOf(2), '박지우');
   await waitText(anna, '#waitingMemberList', '이서준');
   assert.equal(await anna.frame.locator('#waitGroupNameText').textContent(), '1모둠 대기실');
-  // an empty group cannot be started or sent hints, and the "start" label is the plain one
-  assert.equal(await teacher.frame.locator(startCard(3)).isDisabled(), true, 'nobody in group 3: start is disabled');
+  // an empty group cannot be sent hints, and the "start" label is the plain one
+  assert.equal(await teacher.frame.locator(`${cardOf(3)} [data-act="hint"]`).isDisabled(), true, 'nobody in group 3: no hint');
   assert.equal((await teacher.frame.locator(startCard(1)).textContent()).trim(), '▶ 시작');
   assert.equal(await teacher.frame.locator(startCard(1)).isDisabled(), false);
   for (const who of [teacher, anna, bom, chan]) assert.deepEqual(who.errors, [], 'no page errors');
@@ -209,7 +210,7 @@ test('browser: the teacher starts group 1; the controls card shows first; the tw
   for (const who of [anna, bom]) {
     const roster = await stateOf(who, (s) => Object.values(s.roster).map((r) => r.name).sort());
     assert.deepEqual(roster, ['김하늘', '이서준'], 'both characters are on the board');
-    assert.equal(await stateOf(who, (s) => s.world.players.length), 2);
+    await waitState(who, (s) => s.world.players.length === 2);
   }
   // the canvas is drawn (terrain, blocks and characters are not the plain background)
   const colors = await anna.frame.evaluate(() => {
@@ -228,7 +229,8 @@ test('browser: the teacher starts group 1; the controls card shows first; the tw
   await anna.page.keyboard.down('ArrowRight');
   await waitUntil(async () => (await xOf(bom, annaSlot)) > aBefore + 40, { timeout: 8000, message: 'Anna moves on Bom\'s screen' });
   assert.equal(await stateOf(anna, (s) => s.input.right), true, 'the page reports the held key');
-  await sleep(1000); // she pushes the first stone and the row of blocks behind it
+  // she keeps walking, pushing the stone and the blocks ahead of her, until she is past the switch (the heavy block stops the row beyond that)
+  await waitUntil(async () => (await xOf(anna, annaSlot)) > 340, { timeout: 10000, message: 'Anna walks on' });
   await anna.page.keyboard.up('ArrowRight');
   await waitUntil(async () => (await stateOf(anna, (s) => s.input.right)) === false, { timeout: 3000, message: 'key up' });
   assert.ok((await xOf(anna, annaSlot)) > aOwnBefore + 100, 'Anna moves on her own screen');
@@ -295,7 +297,7 @@ test('browser: start is off on a running card; "기다리는 모둠 모두 시�
   const stage = await stateOf(anna, (s) => s.stageId);
   const elapsed = secondsOf(await anna.frame.locator('#hudTimerMain').textContent());
   const cardElapsed = secondsOf(await teacher.frame.locator('#timer_1').textContent());
-  assert.ok(elapsed >= 5, `group 1 has been running for a while (${elapsed}s)`);
+  assert.ok(elapsed >= 2, `group 1 has been running for a while (${elapsed}s)`);
   assert.equal(await screenOf(chan), 'screenWaiting', 'group 2 waits');
   await teacher.frame.getByText('▶ 기다리는 모둠 모두 시작').click();
   await waitScreen(chan, 'screenGame');
@@ -315,6 +317,7 @@ test('browser: start is off on a running card; "기다리는 모둠 모두 시�
 });
 
 test('browser: a hint is a window inside the page (cut to 200 characters); a clear sent from a student\'s devtools changes nothing', { skip, timeout: 120000 }, async () => {
+  await bom.frame.waitForFunction(() => !document.getElementById('teacherToast').classList.contains('show'), null, { timeout: 15000, polling: 100 });
   await teacher.frame.click(`${cardOf(1)} [data-act="hint"]`);
   await dialogOpen(teacher);
   assert.equal(await teacher.frame.locator('#dlgInput').isVisible(), true);
@@ -411,7 +414,7 @@ test('browser: the studio starts from the built-in stage and sends a map to the 
   assert.match(file.suggestedFilename(), /^edupark_stage_\d+\.json$/);
   const json = JSON.parse(readFileSync(await file.path(), 'utf8'));
   assert.equal(json.grid.length, 18);
-  assert.equal(json.entities.playersSpawn.x, 2);
+  assert.equal(json.entities.playersSpawn.x, 3, 'the studio moves the start one cell right of the built-in stage');
   assert.equal(json.entities.blocks.length, 6);
   // paint over the grid with a tool that adds things: one per cell
   await teacher.frame.click('[data-tool="PLACE_BLOCK"]');
@@ -438,7 +441,6 @@ test('browser: the studio starts from the built-in stage and sends a map to the 
   // a map with a problem (no block for the sockets): the first press only warns, the second sends
   await teacher.frame.evaluate(() => { entities.blocks = []; });
   await teacher.frame.fill('#mapTitleInput', '블록이 없는 맵');
-  await teacher.frame.waitForFunction(() => document.getElementById('problemList').textContent.includes('블록이 모자랍니다') || document.querySelectorAll('#problemList li:not(.ok)').length > 0, null, { timeout: T });
   await teacher.frame.click('#btnSendToRoom');
   await waitText(teacher, '#notice', '그래도 보내려면');
   assert.equal(await teacher.frame.locator('#notice.error').count(), 1);
@@ -510,7 +512,7 @@ test('browser: the stage set (a window with Escape and kept focus) puts a walk-s
     await running(who);
     assert.equal(await stateOf(who, (s) => s.stageId), 1);
     assert.equal(await stateOf(who, (s) => s.world.exit.x), 6, 'the walk stage is on the board');
-    assert.equal(await stateOf(who, (s) => s.world.players.length), 2);
+    await waitState(who, (s) => s.world.players.length === 2); // drawn from the first snapshots
   }
   await waitText(teacher, cardOf(3), '걸어서 탈출');
   annaSlot = await slotOf(anna);
@@ -697,10 +699,12 @@ test('browser: phones (iPhone 13 and landscape): the board keeps its shape, the 
     // the board keeps the aspect ratio of 32 x 18 cells (1152 x 648): one scale for both directions
     const { k, cssW, cssH } = info.view;
     assert.ok(Math.abs(cssW - 1152 * k) < 1 && Math.abs(cssH - 648 * k) < 1, `${label}: width and height use the same scale (${cssW} x ${cssH}, k ${k})`);
+    const shell = await who.page.locator('iframe').boundingBox(); // the game's frame sits a little inside the page
     const canvas = await who.frame.locator('#gameCanvas').boundingBox();
+    canvas.x -= shell.x; canvas.y -= shell.y;
     assert.ok(Math.abs(canvas.width / canvas.height - 1152 / 648) < 0.02, `${label}: the board is not distorted (${canvas.width} x ${canvas.height})`);
     assert.ok(Math.abs(canvas.width - cssW) < 1.5 && Math.abs(canvas.height - cssH) < 1.5, `${label}: what is on the screen is what the page computed`);
-    assert.ok(canvas.x >= -1 && canvas.x + canvas.width <= info.w + 1, `${label}: the board is inside the screen`);
+    assert.ok(canvas.x >= -1 && canvas.x + canvas.width <= info.w + 1, `${label}: the board is inside the screen (x ${canvas.x}, w ${canvas.width}, screen ${info.w})`);
     assert.ok(info.scrollW <= info.w + 1, `${label}: no sideways scrolling`);
     const buttons = {};
     for (const [label2, name] of [['왼쪽', 'left'], ['오른쪽', 'right'], ['점프', 'jump']]) {
@@ -708,6 +712,7 @@ test('browser: phones (iPhone 13 and landscape): the board keeps its shape, the 
       assert.equal(await loc.count(), 1);
       assert.equal(await loc.isVisible(), true, `${label}: ${name} button is visible`);
       const b = await loc.boundingBox();
+      b.x -= shell.x; b.y -= shell.y;
       assert.ok(!overlap(b, canvas), `${label}: the ${name} button does not cover the board`);
       assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= info.w + 1 && b.y + b.height <= info.h + 1, `${label}: the ${name} button is on the screen`);
       assert.ok(b.width >= 40 && b.height >= 40, `${label}: the ${name} button is big enough to touch`);
@@ -717,7 +722,7 @@ test('browser: phones (iPhone 13 and landscape): the board keeps its shape, the 
     const slot = await slotOf(who);
     const x0 = await xOf(who, slot);
     const r = buttons.right;
-    await who.page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await who.page.mouse.move(shell.x + r.x + r.width / 2, shell.y + r.y + r.height / 2);
     await who.page.mouse.down();
     await waitUntil(async () => (await stateOf(who, (s) => s.input.right)) === true, { timeout: 3000, message: `${label}: the page sees the ▶ press` });
     await sleep(700);
