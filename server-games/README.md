@@ -26,6 +26,8 @@ npm run package:server -- --sync-kit server-games/<id>   # kit/를 게임 폴더
 npm test                                 # 모든 시험(브라우저 시험 포함). npm run test:unit은 브라우저 시험을 뺌
 ```
 
+`server-games/_isolation-probe/`는 운영자용 격리 확인 게임입니다(마켓에 내는 게임이 아님). 게임 컨테이너가 밖으로 통신하지 못하고 계정 토큰을 얻지 못하는지 7가지로 확인해 교사 화면에 표로 보여 줍니다. 쓰는 법은 그 폴더의 `README.md`.
+
 ## 새 게임 시작하기
 
 1. `server-games/_example/`을 `server-games/<이름>/`으로 복사합니다. 폴더 이름은 `game.json`의 `id`와 같거나 `tg-<폴더 이름>`이어야 합니다(`_`로 시작하는 폴더는 이 규칙을 건너뜀).
