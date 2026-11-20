@@ -6,7 +6,7 @@
 // the zip is then checked again with the two values lowered and must pass.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { buildServerPackage } from '../../tools/lib/server-build.js';
@@ -18,6 +18,10 @@ const APP = candidates.find((p) => existsSync(join(p, 'cloud', 'server_game_pack
 const PYTHON = process.env.PYTHON || 'python';
 const hasPython = APP ? spawnSync(PYTHON, ['-I', '--version']).status === 0 : false;
 const skip = !APP ? 'app repo not found (set THINKGROW_APP_REPO)' : !hasPython ? 'python not found' : false;
+// The app learned permissions.content_sharing in its GAME-S2. An app checkout from before that
+// (for example the main checkout next to this repo) cannot be asked about it.
+const appKnowsSharing = APP ? readFileSync(join(APP, 'cloud', 'server_game_package.py'), 'utf8').includes('content_sharing') : false;
+const skipSharing = skip || (appKnowsSharing ? false : 'this app checkout is from before GAME-S2 (no permissions.content_sharing)');
 
 const CODE = `
 import sys, json
@@ -84,7 +88,7 @@ test('app inspect_server_package rejects what our inspection rejects (spot check
   assert.match(inspectWithApp(noLock).reasons.join('\n'), /package-lock\.json/);
 });
 
-test('app inspect_server_package keeps permissions.content_sharing and rejects a bad list (GAME-S3)', { skip }, () => {
+test('app inspect_server_package keeps permissions.content_sharing and rejects a bad list (GAME-S3)', { skip: skipSharing }, () => {
   const built = buildServerPackage(join(ROOT, 'server-games', 'tg-edu-runner-3d'));
   assert.equal(built.ok, true, built.errors.join('\n'));
   assert.deepEqual(built.manifest.permissions.content_sharing, ['question_set']);
