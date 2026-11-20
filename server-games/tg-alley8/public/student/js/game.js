@@ -1356,9 +1356,9 @@
             wsReport(k + 1, 'playing', null);
             // 통로를 통과하여 다음 골목 입구(Z = -10)에서 자연스럽게 걸어나옴
             this.playerPos.z = -10.0;
-            // 이전 골목으로 돌아가지 못하도록 후방 셔터 닫힌 상태 유지
-            if (this.shutterBack) this.shutterBack.position.y = 1.8;
-            this.shutterBackClosed = true;
+            // 후방 셔터는 loadStage가 연 상태 그대로 둔다. 원본은 여기서 후방 셔터를 닫았는데,
+            // 닫히면 z가 -15.5에서 막혀 유턴 판정(z <= -18)에 닿을 수 없어서 정답이 X인 골목을
+            // 통과할 수 없었다(튜토리얼 다음 골목부터). 뒤로 가는 것이 곧 X 선택이다.
             this.isTransitioning = false;
           }, 600);
         } else {
@@ -1393,9 +1393,9 @@
             // 통로를 통과하여 다음 골목 입구(Z = -10)에서 앞(+Z)을 향해 걸어나옴
             this.playerPos.z = -10.0;
             this.yaw = Math.PI; // 다음 골목길 앞쪽(+Z)을 바라봄
-            // 이전 골목으로 돌아가지 못하도록 후방 셔터 닫힘 상태 유지
-            if (this.shutterBack) this.shutterBack.position.y = 1.8;
-            this.shutterBackClosed = true;
+            // 후방 셔터는 loadStage가 연 상태 그대로 둔다. 원본은 여기서 후방 셔터를 닫았는데,
+            // 닫히면 z가 -15.5에서 막혀 유턴 판정(z <= -18)에 닿을 수 없어서 정답이 X인 골목을
+            // 통과할 수 없었다(튜토리얼 다음 골목부터). 뒤로 가는 것이 곧 X 선택이다.
             this.isTransitioning = false;
           }, 600);
         } else {

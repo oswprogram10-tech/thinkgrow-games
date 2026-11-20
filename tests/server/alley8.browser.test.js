@@ -83,13 +83,18 @@ const stageOf = (who) => who.frame.evaluate(() => window._game.currentStage);
 
 /**
  * Walk one corridor the way the answer says: forward for O, U-turn passage for X (teleport to its end).
- * The original game closes the back shutter in every corridor it arrives in, which keeps the player
- * at z >= -15.5, so the U-turn passage (z <= -18) cannot be reached by walking after the first
- * transition. That is a bug of the LAN original that this move keeps (the rules are not changed);
- * the test opens the shutter itself to be able to play the X corridors.
+ * The LAN original closed the back shutter in every corridor it arrived in, which kept the player at
+ * z >= -15.5, so the U-turn passage (z <= -18) could not be reached by walking after the first
+ * transition. tg-alley8 leaves the back shutter open, and this checks it: a closed back shutter while
+ * a corridor is being played would make X corridors impassable again.
  */
 async function walk(who, answer) {
-  await who.frame.evaluate((a) => { const g = window._game; if (a === 'X') g.shutterBackClosed = false; g.playerPos.z = a === 'O' ? 18.5 : -18.5; }, answer);
+  const backClosed = await who.frame.evaluate((a) => {
+    const g = window._game; const closed = g.shutterBackClosed === true;
+    g.playerPos.z = a === 'O' ? 18.5 : -18.5;
+    return closed;
+  }, answer);
+  assert.equal(backClosed, false, 'the back shutter is open while a corridor is played (the U-turn passage is reachable)');
 }
 async function playTo(who, stage) {
   for (;;) {
