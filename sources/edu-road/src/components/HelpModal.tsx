@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useDialogFocus } from './useDialogFocus';
 import { X, HelpCircle } from 'lucide-react';
 
 interface HelpModalProps {
@@ -7,24 +8,35 @@ interface HelpModalProps {
 }
 
 export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(isOpen, boxRef);
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl border-4 border-slate-200 max-w-xl w-full p-6 relative my-auto animate-in zoom-in-95 duration-200">
+      <div
+        ref={boxRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="help-title"
+        className="bg-white rounded-3xl shadow-2xl border-4 border-slate-200 max-w-xl w-full p-6 relative my-auto animate-in zoom-in-95 duration-200 focus:outline-none"
+      >
         <div className="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-600">
+            <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700">
               <HelpCircle className="w-5 h-5" />
             </div>
-            <h2 className="text-lg font-black text-slate-800 tracking-tight">
+            <h2 id="help-title" className="text-lg font-black text-slate-800 tracking-tight">
               🎮 게임 조작 방법 및 규칙
             </h2>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
+            aria-label="닫기"
+            data-autofocus
+            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -63,7 +75,8 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
               출발지와 목적지는 같은 색상과 심볼로 짝지어집니다.<br/>
               • 🌾 노란 농장 ➔ 🏪 노란 마트<br/>
               • 🚒 빨간 소방서 ➔ 🔥 빨간 화재 현장<br/>
-              • 🏠 주택 ➔ 🏫 초등학교
+              • 🏠 주택 ➔ 🏫 초등학교<br/>
+              짝이 되는 건물에는 왼쪽 위에 같은 번호(1, 2…)가 붙어 있어요.
             </div>
           </div>
 
@@ -90,10 +103,15 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
           </div>
         </div>
 
+        <div className="mt-3 text-left text-xs text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-2xl border border-slate-200">
+          <strong className="text-sm font-extrabold text-slate-800 block mb-0.5">⌨️ 키보드로 하기</strong>
+          판을 Tab으로 고른 뒤 화살표로 칸을 옮기고, Enter로 지금 도구를 써요. Shift와 화살표를 함께 누르면 길을 이어 그려요. Delete는 지워요. 스페이스는 멈춤, 1·2·3은 속도, R은 도로, E는 지우개예요.
+        </div>
+
         <div className="mt-4 pt-3 border-t border-slate-200 text-right">
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition-all cursor-pointer"
           >
             잘 알겠어요! 시작하기
           </button>

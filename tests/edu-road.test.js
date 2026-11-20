@@ -241,7 +241,9 @@ test('browser: a teacher-assigned stage starts first, others are locked, and the
     // Stage 1 is locked: choosing it changes nothing.
     await game.getByTitle('스테이지 목록 보기').click();
     await game.getByText('선생님이 고른 스테이지가 아니에요').first().waitFor({ timeout: 5000 });
-    await game.getByText('우리 동네 길 찾기').first().click();
+    const locked = game.getByRole('button', { name: /우리 동네 길 찾기/ });
+    assert.equal(await locked.isDisabled(), true, 'the locked stage card is a disabled button');
+    await locked.click({ force: true });
     await game.getByRole('button', { name: '닫기' }).click();
     assert.equal(await game.getByRole('heading', { name: '복잡한 대도시의 출근길' }).count(), 1);
 
@@ -399,4 +401,241 @@ test('browser: a failed run explains the missing road and "retry" keeps the road
     await page.close();
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+// --- accessibility (keyboard, dialogs, reduced motion, contrast) ------------------------------
+
+// Serve the built game without a shell and run fn(page, url) on a fresh page.
+async function withStaticGame(fn, { reducedMotion, viewport = { width: 1280, height: 800 } } = {}) {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  const { contents } = inspectZip(buildPackage(GAME_DIR).zip);
+  const { createServer } = await import('node:http');
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+  const server = createServer((req, res) => {
+    const name = new URL(req.url, 'http://x').pathname.replace(/^\/+/, '') || 'index.html';
+    const data = contents.get(name);
+    if (!data) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': types[name.slice(name.lastIndexOf('.'))] || 'application/octet-stream' });
+    res.end(data);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const page = await browser.newPage({ viewport });
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  try {
+    if (reducedMotion) await page.emulateMedia({ reducedMotion });
+    const url = `http://127.0.0.1:${server.address().port}/`;
+    await page.goto(url);
+    await page.locator('canvas').waitFor({ timeout: 10000 });
+    await fn(page, url);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+const readGrid = async (page) => {
+  await page.waitForTimeout(150); // let React commit the last change
+  return (await readProps(page.mainFrame(), 'canvas', ['grid', 'onModifyTile'])).grid;
+};
+const activeInfo = (page) => page.evaluate(() => {
+  const a = document.activeElement;
+  return { tag: a?.tagName, board: a?.hasAttribute('data-board') ?? false, label: a?.getAttribute('aria-label') ?? '', text: a?.textContent ?? '', inDialog: !!a?.closest('[role="dialog"]') };
+});
+
+test('browser: the board can be played with the keyboard alone, and Space presses a focused button', { skip, timeout: 60000 }, async () => {
+  await withStaticGame(async (page) => {
+    for (let i = 0; i < 40 && !(await activeInfo(page)).board; i++) await page.keyboard.press('Tab');
+    assert.equal((await activeInfo(page)).board, true, 'Tab reaches the board');
+    const board = page.locator('[data-board]');
+    assert.equal(await board.getAttribute('role'), 'application');
+
+    // The cursor starts on the houses (2,2). One step right, then draw three tiles with Shift.
+    await page.keyboard.press('ArrowRight');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+ArrowRight');
+    let grid = await readGrid(page);
+    assert.equal(grid[3][2], 'empty', 'moving alone draws nothing');
+    assert.deepEqual([4, 5, 6].map((x) => grid[x][2]), ['road', 'road', 'road']);
+    await page.keyboard.press('Delete'); // the cursor is on (6,2)
+    grid = await readGrid(page);
+    assert.deepEqual([4, 5, 6].map((x) => grid[x][2]), ['road', 'road', 'empty']);
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter'); // (5,2) is already a road: nothing changes, the board says so
+    await page.waitForFunction(() => /도로/.test(document.querySelector('#live-region')?.textContent ?? ''), null, { timeout: 4000 });
+    const live = await page.locator('#live-region').textContent();
+    assert.match(live, /도로|여기에는/);
+    assert.match(await board.getAttribute('aria-describedby'), /board-summary/);
+    assert.match(await page.locator('#board-summary').textContent(), /푸른마을 주택가\(출발, 초록 1번 짝\)/);
+
+    // Space on a focused button presses it (and does not pause)
+    const eraser = page.getByRole('button', { name: '지우개' });
+    await eraser.focus();
+    await page.keyboard.press('Space');
+    assert.equal(await eraser.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.getByRole('button', { name: /^.{0,4}멈/ }).first().getAttribute('aria-pressed'), 'false', 'the game is not paused');
+    // On the board Space still pauses
+    await board.focus();
+    await page.keyboard.press('Space');
+    assert.equal(await page.getByRole('button', { name: /^.{0,4}멈/ }).first().getAttribute('aria-pressed'), 'true');
+  });
+});
+
+test('browser: the stage list works by keyboard and gives focus back', { skip, timeout: 60000 }, async () => {
+  await withStaticGame(async (page) => {
+    const open = page.getByRole('button', { name: '스테이지 목록 보기' });
+    await open.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor({ timeout: 5000 });
+    assert.equal((await activeInfo(page)).inDialog, true, 'focus moved into the dialog');
+    let info;
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      info = await activeInfo(page);
+      assert.equal(info.inDialog, true, 'Tab stays inside the dialog');
+      if (info.text.includes('Stage 2.')) break;
+    }
+    assert.equal(info.tag, 'BUTTON');
+    assert.match(info.text, /Stage 2\./);
+    await page.keyboard.press('Enter');
+    await dialog.waitFor({ state: 'detached', timeout: 5000 });
+    await page.getByRole('heading', { level: 1, name: '농촌에서 식탁까지' }).waitFor({ timeout: 5000 });
+
+    await open.focus();
+    await page.keyboard.press('Enter');
+    await dialog.waitFor({ timeout: 5000 });
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached', timeout: 5000 });
+    assert.equal((await activeInfo(page)).label, '스테이지 목록 보기', 'focus returns to the stage button');
+  });
+});
+
+test('browser: the weekly upgrade card is chosen by keyboard', { skip, timeout: 120000 }, async () => {
+  await withStaticGame(async (page) => {
+    const m = await page.evaluate(() => {
+      const c = document.querySelector('canvas').getBoundingClientRect();
+      const t = Math.min(c.width / 16, c.height / 10);
+      return { x0: c.left + (c.width - 16 * t) / 2, y0: c.top + (c.height - 10 * t) / 2, t };
+    });
+    const at = ([gx, gy]) => [m.x0 + (gx + 0.5) * m.t, m.y0 + (gy + 0.5) * m.t];
+    const drawPath = async (points) => {
+      await page.mouse.move(...at(points[0]));
+      await page.mouse.down();
+      let prev = points[0];
+      for (const p of points.slice(1)) {
+        // several mouse moves per tile, so no tile is skipped
+        await page.mouse.move(...at(p), { steps: 4 * (Math.abs(p[0] - prev[0]) + Math.abs(p[1] - prev[1])) });
+        prev = p;
+      }
+      await page.mouse.up();
+    };
+    await drawPath([[3, 2], [7, 2], [7, 6]]); // houses -> school
+    await drawPath([[13, 3], [13, 8], [3, 8]]); // fire station -> district
+    const grid = await readGrid(page);
+    assert.equal(grid[7][6], 'road');
+    assert.equal(grid[3][8], 'road');
+    await page.keyboard.press('3');
+    const dialog = page.getByRole('dialog', { name: /인프라 지원 카드/ });
+    await dialog.waitFor({ timeout: 40000 });
+    const info = await activeInfo(page);
+    assert.equal(info.tag, 'BUTTON');
+    assert.equal(info.inDialog, true, 'focus is on a card');
+    const total = () => page.evaluate(() => [...document.querySelectorAll('footer button')]
+      .reduce((sum, b) => sum + (parseInt((b.innerText.match(/\d+/g) ?? ['0']).pop(), 10) || 0), 0));
+    const before = await total();
+    await page.keyboard.press('Enter');
+    await dialog.waitFor({ state: 'detached', timeout: 5000 });
+    assert.ok((await total()) > before, 'the chosen card adds supplies');
+  });
+});
+
+test('browser: reduced motion turns the CSS animations off', { skip, timeout: 60000 }, async () => {
+  const probe = (page) => page.evaluate(() => {
+    const el = document.createElement('div');
+    el.className = 'motion-safe:animate-spin motion-safe:animate-bounce motion-safe:animate-pulse';
+    el.textContent = 'x';
+    document.body.append(el);
+    const name = getComputedStyle(el).animationName;
+    el.remove();
+    return { name, running: document.getAnimations().filter((a) => a instanceof CSSAnimation).length };
+  });
+  await withStaticGame(async (page) => {
+    const r = await probe(page);
+    assert.equal(r.name, 'none');
+    assert.equal(r.running, 0);
+    // No visible element animates
+    const animated = await page.evaluate(() => [...document.querySelectorAll('*')].filter((el) => getComputedStyle(el).animationName !== 'none').map((el) => el.className));
+    assert.deepEqual(animated, []);
+  }, { reducedMotion: 'reduce' });
+  await withStaticGame(async (page) => {
+    assert.notEqual((await probe(page)).name, 'none', 'the classes animate when motion is allowed');
+  }, { reducedMotion: 'no-preference' });
+});
+
+test('browser: button text has enough contrast (WCAG AA) in every state', { skip, timeout: 90000 }, async () => {
+  // Opaque-background buttons only: transparent ones depend on what is behind them.
+  const check = (page) => page.evaluate(() => {
+    const ctx = document.createElement('canvas').getContext('2d');
+    const rgba = (css) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = '#000';
+      ctx.fillStyle = css;
+      ctx.fillRect(0, 0, 1, 1);
+      const d = ctx.getImageData(0, 0, 1, 1).data;
+      return [d[0], d[1], d[2], d[3] / 255];
+    };
+    const lum = ([r, g, b]) => 0.2126 * ((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))(r / 255)
+      + 0.7152 * ((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))(g / 255)
+      + 0.0722 * ((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))(b / 255);
+    const bad = [];
+    let checked = 0;
+    for (const b of document.querySelectorAll('button')) {
+      if (b.disabled || b.getAttribute('aria-disabled') === 'true' || b.getClientRects().length === 0) continue;
+      const cs = getComputedStyle(b);
+      if (cs.visibility === 'hidden' || parseFloat(cs.opacity) < 1) continue;
+      const bg = rgba(cs.backgroundColor);
+      if (bg[3] < 0.999) continue;
+      const fg = rgba(cs.color);
+      const a = fg[3];
+      const mixed = [0, 1, 2].map((i) => fg[i] * a + bg[i] * (1 - a));
+      const [hi, lo] = [lum(mixed), lum(bg)].sort((x, y) => y - x);
+      const ratio = (hi + 0.05) / (lo + 0.05);
+      const size = parseFloat(cs.fontSize);
+      const large = size >= 24 || (size >= 18.66 && parseInt(cs.fontWeight, 10) >= 700);
+      checked++;
+      if (ratio < (large ? 3 : 4.5)) bad.push(`${(b.getAttribute('aria-label') || b.innerText).trim().slice(0, 30)}: ${ratio.toFixed(2)}`);
+    }
+    return { bad, checked };
+  });
+  await withStaticGame(async (page) => {
+    let total = 0;
+    const run = async (where) => {
+      await page.waitForTimeout(350); // colour transitions end first
+      const r = await check(page);
+      total += r.checked;
+      assert.deepEqual(r.bad, [], where);
+    };
+    await run('start');
+    // Every selectable tool / speed in its selected state
+    const names = await page.locator('footer button:not([disabled])').evaluateAll((els) => els.map((e) => e.getAttribute('aria-pressed') !== null));
+    const count = names.length;
+    for (let i = 0; i < count; i++) {
+      await page.locator('footer button:not([disabled])').nth(i).click();
+      await run(`tool ${i}`);
+    }
+    for (const label of ['0', '2', '3', '1']) {
+      await page.locator('header button[aria-pressed]').nth(Number(label)).click();
+      await run(`speed ${label}`);
+    }
+    await page.keyboard.press('Space'); // pause: the game stays still while windows are open
+    for (const [opener, where] of [[page.getByTitle('게임 도움말'), 'help'], [page.getByRole('button', { name: '스테이지 목록 보기' }), 'stage list'], [page.getByRole('button', { name: '교사 지도안' }), 'teacher guide']]) {
+      await opener.click();
+      await run(where);
+      await page.keyboard.press('Escape');
+      await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 });
+    }
+    assert.ok(total > 30, `checked ${total} buttons`);
+  });
 });

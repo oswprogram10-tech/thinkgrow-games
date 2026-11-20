@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useDialogFocus } from './useDialogFocus';
 import { X, BookOpen, GraduationCap, CheckCircle2, Lightbulb, Users } from 'lucide-react';
 
 interface TeacherGuideModalProps {
@@ -10,11 +11,20 @@ export const TeacherGuideModal: React.FC<TeacherGuideModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(isOpen, boxRef);
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl border-4 border-indigo-200 max-w-3xl w-full p-6 relative my-auto max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
+      <div
+        ref={boxRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="teacher-guide-title"
+        className="bg-white rounded-3xl shadow-2xl border-4 border-indigo-200 max-w-3xl w-full p-6 relative my-auto max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200 focus:outline-none"
+      >
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-200 mb-4 shrink-0">
           <div className="flex items-center gap-2.5">
@@ -22,7 +32,7 @@ export const TeacherGuideModal: React.FC<TeacherGuideModalProps> = ({
               <GraduationCap className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-xl font-black text-slate-800 tracking-tight">
+              <h2 id="teacher-guide-title" className="text-xl font-black text-slate-800 tracking-tight">
                 교사용 교육과정 연계 수업 지도안
               </h2>
               <p className="text-xs text-indigo-700 font-semibold">
@@ -33,7 +43,9 @@ export const TeacherGuideModal: React.FC<TeacherGuideModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
+            aria-label="닫기"
+            data-autofocus
+            className="p-2 rounded-xl text-slate-600 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -58,7 +70,7 @@ export const TeacherGuideModal: React.FC<TeacherGuideModalProps> = ({
           {/* Section 2: Curriculum Standard Mapping Table */}
           <div>
             <h3 className="font-extrabold text-sm text-slate-800 flex items-center gap-1.5 mb-2.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-700" />
               2. 2022 개정 교육과정 성취기준 연계표
             </h3>
             <div className="border border-slate-200 rounded-xl overflow-hidden">

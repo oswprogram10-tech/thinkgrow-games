@@ -12,7 +12,7 @@ import type {
   Vehicle 
 } from '../types/game';
 import { applyTool, createStageState, step } from '../sim/engine';
-import type { Board, EngineEvent, StageOutcome } from '../sim/engine';
+import type { ApplyToolResult, Board, EngineEvent, StageOutcome } from '../sim/engine';
 import { sounds } from '../utils/audio';
 import { getRandomUpgrades } from '../data/upgrades';
 
@@ -25,6 +25,9 @@ const EVENT_SOUNDS: Record<EngineEvent, (() => void) | null> = {
   trafficJam: () => sounds.playTrafficJam(),
   weekly: () => sounds.playWeeklyUpgrade(),
 };
+
+// What a tile change reports back: the engine result plus the tile and light as they were before.
+export type ModifyResult = ApplyToolResult & { before: TileType | undefined; hadLight: boolean };
 
 function buildResult(stage: StageData, o: StageOutcome): StageResultStats {
   const t = o.bottleneckTile;
@@ -203,15 +206,19 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
   }, []);
 
   // Tool modifier handler (Place / Erase tiles). All rules live in the pure applyTool.
-  const handleModifyTile = useCallback((x: number, y: number, tool: ToolType, isRightClick: boolean = false) => {
+  const handleModifyTile = useCallback((x: number, y: number, tool: ToolType, isRightClick: boolean = false): ModifyResult => {
+    const before = boardRef.current.grid[x]?.[y];
+    const hadLight = boardRef.current.trafficLights.has(`${x},${y}`);
     const r = applyTool(boardRef.current, stateRef.current.buildings, x, y, tool, isRightClick);
-    if (!r.changed) return;
+    const out: ModifyResult = { ...r, before, hadLight };
+    if (!r.changed) return out;
     boardRef.current = r.board;
     setGrid(r.board.grid);
     setResources(r.board.resources);
     setTrafficLights(r.board.trafficLights);
     if (r.sound === 'draw') sounds.playRoadDraw();
     else if (r.sound === 'erase') sounds.playRoadErase();
+    return out;
   }, []);
 
   // Handle Weekly Upgrade Selection
@@ -289,7 +296,7 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
       // One sound per kind per frame (several buildings can pop a pin in the same frame).
       new Set(events).forEach(ev => EVENT_SOUNDS[ev]?.());
       if (events.includes('victory')) {
-        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, disableForReducedMotion: true });
       }
       if (events.includes('weekly')) {
         setUpgradeChoices(getRandomUpgrades(3));

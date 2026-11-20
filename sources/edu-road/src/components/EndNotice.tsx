@@ -1,6 +1,6 @@
 // src/components/EndNotice.tsx
 // In-page notices for a run inside the ThinkGrow shell. alert/confirm do not work in the sandbox.
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 export type EndState = 'sending' | 'sent' | 'failed' | 'ended' | 'paused';
 
@@ -10,6 +10,11 @@ interface EndNoticeProps {
 }
 
 export const EndNotice: React.FC<EndNoticeProps> = ({ state, onRetry }) => {
+  const retryRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (state === 'failed') retryRef.current?.focus();
+  }, [state]);
+
   if (!state) return null;
 
   const text =
@@ -33,8 +38,9 @@ export const EndNotice: React.FC<EndNoticeProps> = ({ state, onRetry }) => {
         <p className="text-2xl font-black text-stone-800">{text}</p>
         {state === 'failed' && (
           <button
+            ref={retryRef}
             onClick={onRetry}
-            className="mt-6 px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow-xs active:scale-95 transition-all"
+            className="mt-6 px-6 py-3 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-extrabold text-sm shadow-xs active:scale-95 transition-all"
           >
             다시 보내기
           </button>

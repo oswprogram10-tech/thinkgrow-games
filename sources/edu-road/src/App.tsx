@@ -17,6 +17,8 @@ import type { EndState } from './components/EndNotice';
 import { connect, progress, finish, onEnd, onPauseChange } from './thinkgrow';
 import { computeResult, countCleared, allCleared } from './result';
 import { pickStages } from './assignment';
+import { useAnnouncer } from './hooks/useAnnouncer';
+import { objectParticle } from './utils/a11y';
 
 // Stages that can count for the result (stage_number 0 is the free sandbox stage). No stars:
 // score = stages cleared, maxScore = number of counted stages. The teacher may narrow the
@@ -26,6 +28,10 @@ const STAGE_IDS = STAGES.filter((stage) => stage.stage_number > 0).map((stage) =
 const EXIT_DELAY_MS = 1500;
 
 type PendingConfirm = { kind: 'restart' } | { kind: 'finish' } | { kind: 'stage'; stage: StageData };
+// Keys that press a focused control (or belong to an open dialog): the global shortcuts leave them alone.
+function isInteractiveTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('button, a, input, select, textarea, [role="dialog"]') !== null;
+}
 const BUILT_TILES = new Set(['road', 'bus_lane', 'bridge', 'tunnel', 'roundabout']);
 
 export function App() {
@@ -59,6 +65,7 @@ export function App() {
   // a help / stage list / guide window covers the board, or a confirm dialog is open.
   const holdTime = booting || teacherPaused || endState !== null || isStageSelectOpen || isTeacherGuideOpen || isHelpOpen || confirm !== null;
   const simulation = useGameSimulation(STAGES[currentStageIndex], holdTime);
+  const { message: liveMessage, announce } = useAnnouncer();
   const [clearedIds, setClearedIds] = useState<string[]>([]);
   const startedAtRef = useRef<number>(Date.now());
   const clearedRef = useRef<Set<string>>(new Set());
@@ -190,6 +197,37 @@ export function App() {
     simulation.loadStage(first);
   }, [booting, simulation]);
 
+  // Stage start
+  const stageId = simulation.stage.stage_id;
+  const stageNumber = simulation.stage.stage_number;
+  const stageTitle = simulation.stage.title;
+  useEffect(() => {
+    if (booting) return;
+    const lead = stageNumber > 0 ? `${stageNumber}단계 ` : '';
+    announce(`${lead}${stageTitle}${objectParticle(stageTitle)} 시작해요`);
+  }, [booting, stageId, stageNumber, stageTitle, announce]);
+
+  // Every 5 deliveries
+  const score = simulation.score;
+  const targetScore = simulation.stage.clear_condition.target_score;
+  const lastScoreRef = useRef(0);
+  useEffect(() => {
+    if (score > lastScoreRef.current && score % 5 === 0) announce(`수송 ${score}회 / ${targetScore}회`);
+    lastScoreRef.current = score;
+  }, [score, targetScore, announce]);
+
+  // A building entering overload, once per overload episode
+  const overloadedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const now = new Set<string>();
+    for (const b of simulation.buildings) {
+      if (!b.isActive || b.overloadTime <= 0) continue;
+      now.add(b.id);
+      if (!overloadedRef.current.has(b.id)) announce(`${b.name}에 수요가 ${b.demandCount}개 쌓였어요. 서둘러 길을 이어 주세요`);
+    }
+    overloadedRef.current = now;
+  }, [simulation.buildings, announce]);
+
   const handleToggleMute = useCallback(() => {
     sounds.isMuted = !sounds.isMuted;
     setIsMuted(sounds.isMuted);
@@ -215,6 +253,11 @@ export function App() {
         }
         return;
       }
+
+      // Space / Enter on a focused button, link or in a dialog belong to that control
+      if ((e.code === 'Space' || e.key === 'Enter') && isInteractiveTarget(e.target)) return;
+      // Browser shortcuts (Ctrl+R ...) are not game keys
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       if (e.code === 'Space') {
         e.preventDefault();
@@ -251,6 +294,11 @@ export function App() {
 
   return (
     <div className="relative w-full h-full flex flex-col overflow-hidden bg-emerald-50 select-none">
+      {/* Polite live region for screen readers (placements, milestones, warnings) */}
+      <div id="live-region" role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {liveMessage}
+      </div>
+
       {/* HUD Header & Toolbar */}
       <HUD
         stage={simulation.stage}
@@ -288,7 +336,9 @@ export function App() {
           showHeatmap={simulation.showHeatmap}
           highlightTile={simulation.reportModalOpen && simulation.stageResult && simulation.stageResult.bottleneckWaitScore > 1.5 ? simulation.stageResult.bottleneckTile : null}
           gameSpeed={simulation.gameSpeed}
+          stageId={simulation.stage.stage_id}
           onModifyTile={simulation.handleModifyTile}
+          onAnnounce={announce}
         />
         <RotateHint />
         </main>

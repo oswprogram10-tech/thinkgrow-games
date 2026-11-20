@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useCallback } from 'react';
+import React, { useRef, useEffect, useCallback, useMemo } from 'react';
 import type { 
   Building, 
   GridPosition, 
@@ -7,6 +7,9 @@ import type {
   TrafficLightData, 
   Vehicle 
 } from '../types/game';
+import type { ModifyResult } from '../hooks/useGameSimulation';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
+import { bestTextColor, boardSummary, describeCell, describePlacement, pairNumbers } from '../utils/a11y';
 
 interface GameCanvasProps {
   gridSize: [number, number];
@@ -28,7 +31,49 @@ interface GameCanvasProps {
   showHeatmap: boolean;
   highlightTile?: GridPosition | null;
   gameSpeed: number;
-  onModifyTile: (x: number, y: number, tool: ToolType, isRightClick?: boolean) => void;
+  // Changes the stage: the keyboard cursor goes back to the first producer.
+  stageId: string;
+  onModifyTile: (x: number, y: number, tool: ToolType, isRightClick?: boolean) => ModifyResult;
+  // Short Korean message for the screen-reader live region.
+  onAnnounce: (message: string) => void;
+}
+
+const ARROW_KEYS: Record<string, GridPosition> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+// A double-headed arrow (up-down or left-right) centred on (cx, cy), with a dark outline.
+function drawDoubleArrow(ctx: CanvasRenderingContext2D, cx: number, cy: number, half: number, vertical: boolean, k: number) {
+  const head = 2.2 * k;
+  const path = () => {
+    const [dx, dy] = vertical ? [0, 1] : [1, 0];
+    const [px, py] = vertical ? [1, 0] : [0, 1];
+    ctx.beginPath();
+    ctx.moveTo(cx - dx * half, cy - dy * half);
+    ctx.lineTo(cx + dx * half, cy + dy * half);
+    for (const sign of [-1, 1]) {
+      const tx = cx + dx * half * sign;
+      const ty = cy + dy * half * sign;
+      ctx.moveTo(tx - dx * head * sign + px * head, ty - dy * head * sign + py * head);
+      ctx.lineTo(tx, ty);
+      ctx.lineTo(tx - dx * head * sign - px * head, ty - dy * head * sign - py * head);
+    }
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#0F172A';
+  ctx.lineWidth = 3.4 * k;
+  path();
+  ctx.stroke();
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 1.5 * k;
+  path();
+  ctx.stroke();
+  ctx.restore();
 }
 
 export const GameCanvas: React.FC<GameCanvasProps> = ({
@@ -42,9 +87,34 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   activeTool,
   showHeatmap,
   highlightTile = null,
+  stageId,
   onModifyTile,
+  onAnnounce,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const boardElRef = useRef<HTMLDivElement | null>(null);
+  // Keyboard cursor; drawn only while the board has focus and the last input was a key.
+  const cursorRef = useRef<GridPosition>([0, 0]);
+  const focusedRef = useRef(false);
+  const showCursorRef = useRef(true);
+  const pointerFocusRef = useRef(false);
+  const reduced = usePrefersReducedMotion();
+  const reducedRef = useRef(reduced);
+  useEffect(() => {
+    reducedRef.current = reduced;
+  }, [reduced]);
+
+  // Pair numbers and the screen-reader summary only change with the buildings' identity / demand.
+  const pairSig = buildings.map((b) => `${b.id}${b.type}${b.category}${b.color}`).join('|');
+  const pairs = useMemo(() => pairNumbers(buildings), [pairSig]); // oxlint-disable-line
+  const summarySig = buildings.map((b) => `${b.id}:${b.isActive ? b.demandCount : '-'}`).join('|');
+  const summary = useMemo(() => boardSummary(buildings), [summarySig]); // oxlint-disable-line
+
+  // A new stage: put the cursor on its first producer.
+  useEffect(() => {
+    const first = buildings.find((b) => b.type === 'producer');
+    cursorRef.current = first ? [first.pos[0], first.pos[1]] : [0, 0];
+  }, [stageId]); // oxlint-disable-line
   const isPointerDownRef = useRef<boolean>(false);
   const isRightClickRef = useRef<boolean>(false);
   const lastTouchedTileRef = useRef<string | null>(null);
@@ -89,9 +159,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     isPointerDownRef.current = true;
     isRightClickRef.current = e.button === 2; // Right click
     
+    pointerFocusRef.current = true;
+    boardElRef.current?.focus({ preventScroll: true });
     const coord = getGridCoord(e.clientX, e.clientY);
     if (coord) {
       const [gx, gy] = coord;
+      cursorRef.current = [gx, gy];
       lastTouchedTileRef.current = `${gx},${gy}`;
       onModifyTile(gx, gy, activeTool, isRightClickRef.current);
     }
@@ -103,6 +176,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     if (!coord) return;
 
     const [gx, gy] = coord;
+    cursorRef.current = [gx, gy];
     const tileKey = `${gx},${gy}`;
     if (lastTouchedTileRef.current !== tileKey) {
       lastTouchedTileRef.current = tileKey;
@@ -114,6 +188,57 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     isPointerDownRef.current = false;
     isRightClickRef.current = false;
     lastTouchedTileRef.current = null;
+  };
+
+  // Apply a tool on one tile from the keyboard and tell the live region what happened.
+  const placeAt = (x: number, y: number, tool: ToolType, erase: boolean) => {
+    const r = onModifyTile(x, y, tool, erase);
+    const onBuilding = buildings.some((b) => b.pos[0] === x && b.pos[1] === y);
+    onAnnounce(describePlacement(tool, erase, onBuilding, {
+      changed: r.changed,
+      before: r.before,
+      hadLight: r.hadLight,
+      after: r.board.grid[x]?.[y],
+      resources: r.board.resources,
+    }));
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const dir = ARROW_KEYS[e.key];
+    const isErase = e.key === 'Delete' || e.key === 'Backspace';
+    if (!dir && e.key !== 'Enter' && !isErase) return;
+    e.preventDefault();
+    e.stopPropagation();
+    showCursorRef.current = true;
+    const [cx, cy] = cursorRef.current;
+    if (dir) {
+      const nx = Math.min(cols - 1, Math.max(0, cx + dir[0]));
+      const ny = Math.min(rows - 1, Math.max(0, cy + dir[1]));
+      const moved = nx !== cx || ny !== cy;
+      cursorRef.current = [nx, ny];
+      if (e.shiftKey && moved) {
+        placeAt(nx, ny, activeTool, false);
+      } else {
+        const b = buildings.find((o) => o.isActive && o.pos[0] === nx && o.pos[1] === ny);
+        onAnnounce(describeCell(nx, ny, grid[nx]?.[ny], b, trafficLights.has(`${nx},${ny}`)));
+      }
+    } else if (isErase) {
+      placeAt(cx, cy, activeTool, true);
+    } else {
+      placeAt(cx, cy, activeTool, false);
+    }
+  };
+
+  const handleFocus = () => {
+    focusedRef.current = true;
+    // Focus from a pointer press hides the cursor until a key is pressed.
+    showCursorRef.current = !pointerFocusRef.current;
+    pointerFocusRef.current = false;
+  };
+
+  const handleBlur = () => {
+    focusedRef.current = false;
   };
 
   // Check neighbor connectivity
@@ -144,6 +269,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     let animId: number;
 
     const render = (time: number) => {
+      const reduced = reducedRef.current;
       const rect = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
 
@@ -192,7 +318,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             ctx.fillRect(px, py, tileSize, tileSize);
 
             // Animated subtle water wave
-            const waveOffset = Math.sin(time * 0.003 + x * 0.5 + y) * 3;
+            const waveOffset = reduced ? 0 : Math.sin(time * 0.003 + x * 0.5 + y) * 3;
             ctx.strokeStyle = '#93C5FD';
             ctx.lineWidth = 2;
             ctx.beginPath();
@@ -421,6 +547,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ctx.arc(cx, cy + 6 * k, 3.5 * k, 0, Math.PI * 2);
         ctx.fill();
 
+        // Not colour only: an arrow over the green lamp shows which way is open
+        const nsOpen = tl.state === 'NS_GREEN';
+        drawDoubleArrow(ctx, cx, nsOpen ? cy - 6 * k : cy + 6 * k, 4.2 * k, nsOpen, k);
+
         ctx.restore();
       });
 
@@ -450,6 +580,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               ctx.beginPath();
               ctx.arc(cx, cy, tileSize * 0.7, 0, Math.PI * 2);
               ctx.fill();
+
+              // Not colour only: the level (1 yellow, 2 orange, 3 red) as a digit in the corner
+              ctx.save();
+              ctx.font = 'bold 12px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.lineJoin = 'round';
+              ctx.lineWidth = 3;
+              ctx.strokeStyle = '#FFFFFF';
+              const level = String(intensity > 0.6 ? 3 : intensity > 0.3 ? 2 : 1);
+              ctx.strokeText(level, x * tileSize + tileSize - 8, y * tileSize + 9);
+              ctx.fillStyle = '#0F172A';
+              ctx.fillText(level, x * tileSize + tileSize - 8, y * tileSize + 9);
+              ctx.restore();
             }
           }
         }
@@ -466,7 +610,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           ctx.save();
           // Pulsing danger circle
-          const pulse = (Math.sin(time * 0.006) + 1) * 0.5;
+          const pulse = reduced ? 0.5 : (Math.sin(time * 0.006) + 1) * 0.5;
           ctx.strokeStyle = '#DC2626';
           ctx.lineWidth = 2.5 + pulse * 2;
           ctx.beginPath();
@@ -547,7 +691,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           ctx.stroke();
 
           // Flashing emergency siren
-          const sirenFlash = Math.floor(time / 120) % 2 === 0;
+          // (toggles every 250 ms = 2 Hz at most; static blue when motion is reduced)
+          const sirenFlash = reduced || Math.floor(time / 250) % 2 === 0;
           ctx.fillStyle = sirenFlash ? '#3B82F6' : '#EF4444';
           ctx.beginPath();
           ctx.arc(vSize * 0.35, 0, 4, 0, Math.PI * 2);
@@ -587,7 +732,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           // Darker exhaust puff for idle congestion
           ctx.fillStyle = 'rgba(100, 116, 139, 0.4)';
           ctx.beginPath();
-          ctx.arc(-vSize * 0.8, (Math.sin(time * 0.01) * 3), 3.5, 0, Math.PI * 2);
+          ctx.arc(-vSize * 0.8, reduced ? 0 : Math.sin(time * 0.01) * 3, 3.5, 0, Math.PI * 2);
           ctx.fill();
         }
 
@@ -644,11 +789,28 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           ctx.fillText(building.name, cx, py + tileSize - 2);
         }
 
+        // Pair number badge (top-left): the same number marks the producer and its consumers
+        const pair = pairs.get(building.id);
+        if (pair) {
+          ctx.fillStyle = '#0F172A';
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(px + 10, py + 10, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(pair.num), px + 10, py + 10.5);
+        }
+
         // 9. Draw Demand Pins on Consumer Buildings
         if (building.type === 'consumer' || building.type === 'hub') {
           const pinCount = building.demandCount;
           if (pinCount > 0) {
-            const bounce = Math.sin(time * 0.005 + bx) * 2;
+            const bounce = reduced ? 0 : Math.sin(time * 0.005 + bx) * 2;
             const pinY = py - 6 + bounce;
 
             // Pin balloon container
@@ -668,8 +830,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             ctx.closePath();
             ctx.fill();
 
-            // White text inside pin showing demand count
-            ctx.fillStyle = '#FFFFFF';
+            // Text inside the pin (white or dark, whichever contrasts more with the building colour)
+            ctx.fillStyle = bestTextColor(building.color);
             ctx.font = 'bold 11px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -703,7 +865,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
             // Pulsing exclamation alert icon when high overload
             if (overloadRatio > 0.4) {
-              const alertFlash = (Math.sin(time * 0.01) + 1) * 0.5;
+              const alertFlash = reduced ? 1 : (Math.sin(time * 0.01) + 1) * 0.5;
               ctx.fillStyle = `rgba(220, 38, 38, ${0.7 + alertFlash * 0.3})`;
               ctx.beginPath();
               ctx.arc(cx + tileSize * 0.35, py + 2, 8, 0, Math.PI * 2);
@@ -720,6 +882,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
         ctx.restore();
       });
+
+      // Keyboard cursor: dark outline with a white inner line
+      if (focusedRef.current && showCursorRef.current) {
+        const [kx, ky] = cursorRef.current;
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(kx * tileSize + 1.5, ky * tileSize + 1.5, tileSize - 3, tileSize - 3);
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(kx * tileSize + 3.5, ky * tileSize + 3.5, tileSize - 7, tileSize - 7);
+      }
 
       ctx.restore(); // offset translate
       ctx.restore(); // scale dpr
@@ -741,13 +914,28 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     highlightTile, 
     showHeatmap, 
     isConnected, 
-    getTileSize
+    getTileSize,
+    pairs
   ]);
 
   return (
-    <div className="relative w-full h-full flex items-center justify-center select-none overflow-hidden touch-none">
+    <div
+      ref={boardElRef}
+      data-board
+      tabIndex={0}
+      role="application"
+      aria-roledescription="도로 그리기 판"
+      aria-label="도로 그리기 판. 화살표로 칸을 옮기고, Enter로 지금 도구를 써요. Shift와 화살표를 함께 누르면 길을 이어 그려요. Delete는 지워요."
+      aria-describedby="board-summary"
+      onKeyDown={handleKeyDown}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      className="relative w-full h-full flex items-center justify-center select-none overflow-hidden touch-none focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-slate-900"
+    >
+      <p id="board-summary" className="sr-only">{summary}</p>
       <canvas
         ref={canvasRef}
+        aria-hidden="true"
         className="w-full h-full cursor-crosshair block"
         onContextMenu={(e) => e.preventDefault()}
         onPointerDown={handlePointerDown}

@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useDialogFocus } from './useDialogFocus';
 import { STAGES } from '../data/stages';
 import type { StageData } from '../types/game';
 import { X, Play, Flag } from 'lucide-react';
@@ -19,18 +20,27 @@ export const StageSelectModal: React.FC<StageSelectModalProps> = ({
   onSelectStage,
   onClose,
 }) => {
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(isOpen, boxRef);
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl border-4 border-slate-200 max-w-3xl w-full p-6 relative my-auto animate-in zoom-in-95 duration-200">
+      <div
+        ref={boxRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="stage-select-title"
+        className="bg-white rounded-3xl shadow-2xl border-4 border-slate-200 max-w-3xl w-full p-6 relative my-auto animate-in zoom-in-95 duration-200 focus:outline-none"
+      >
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-200 mb-6">
           <div className="text-left">
-            <span className="text-xs font-black uppercase text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
+            <span className="text-xs font-black uppercase text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
               초등 사회·실과 교육과정 연계
             </span>
-            <h2 className="text-2xl font-black text-slate-800 tracking-tight mt-1">
+            <h2 id="stage-select-title" className="text-2xl font-black text-slate-800 tracking-tight mt-1">
               🗺️ 스테이지 선택 (우리 고장 연결망)
             </h2>
             <p className="text-xs text-slate-500">
@@ -41,7 +51,8 @@ export const StageSelectModal: React.FC<StageSelectModalProps> = ({
           <button
             onClick={onClose}
             aria-label="닫기"
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
+            data-autofocus
+            className="p-2 rounded-xl text-slate-600 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -53,11 +64,14 @@ export const StageSelectModal: React.FC<StageSelectModalProps> = ({
             const isCurrent = s.stage_id === currentStageId;
             const isLocked = lockedIds.includes(s.stage_id);
             return (
-              <div
+              <button
+                type="button"
                 key={s.stage_id}
                 onClick={isLocked ? undefined : () => onSelectStage(s)}
+                disabled={isLocked}
                 aria-disabled={isLocked || undefined}
-                className={`p-4 rounded-2xl border-2 text-left transition-all duration-200 relative flex flex-col justify-between ${
+                aria-current={isCurrent ? 'true' : undefined}
+                className={`w-full p-4 rounded-2xl border-2 text-left focus-visible:outline-4 focus-visible:outline-slate-900 transition-all duration-200 relative flex flex-col justify-between ${
                   isLocked
                     ? 'border-slate-200 bg-slate-100 opacity-60 cursor-not-allowed'
                     : isCurrent
@@ -98,13 +112,13 @@ export const StageSelectModal: React.FC<StageSelectModalProps> = ({
                       🔒 선생님이 고른 스테이지가 아니에요
                     </div>
                   ) : (
-                    <div className="p-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1 ml-2 shrink-0">
+                    <div className="p-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 ml-2 shrink-0">
                       <Play className="w-3.5 h-3.5 fill-current" />
                       <span>시작</span>
                     </div>
                   )}
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

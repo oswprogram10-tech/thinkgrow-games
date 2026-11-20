@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useDialogFocus } from './useDialogFocus';
 import type { StageData, StageResultStats } from '../types/game';
 import { 
   Trophy, 
@@ -37,6 +38,8 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
   hasNextStage,
   onSelectStageList,
 }) => {
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(isOpen && result !== null, boxRef);
   if (!isOpen || !result) return null;
 
   const isSuccess = result.isSuccess;
@@ -60,17 +63,24 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/65 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl border-4 max-w-xl w-full p-6 text-center relative my-auto animate-in zoom-in-95 duration-200">
+      <div
+        ref={boxRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="report-title"
+        className="bg-white rounded-3xl shadow-2xl border-4 max-w-xl w-full p-6 text-center relative my-auto animate-in zoom-in-95 duration-200 focus:outline-none"
+      >
         {/* Result Status Banner */}
         <div className="mb-4">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full mb-3 shadow-md">
             {isSuccess ? (
-              <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
+              <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700">
                 <Trophy className="w-9 h-9" />
               </div>
             ) : (
-              <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center text-red-600">
-                <AlertTriangle className="w-9 h-9 animate-bounce" />
+              <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center text-red-700">
+                <AlertTriangle className="w-9 h-9 motion-safe:animate-bounce" />
               </div>
             )}
           </div>
@@ -79,7 +89,7 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
             {stage.grade_tag} 학습 결과 보고서
           </span>
 
-          <h2 className={`text-2xl font-black tracking-tight ${isSuccess ? 'text-emerald-700' : 'text-red-700'}`}>
+          <h2 id="report-title" className={`text-2xl font-black tracking-tight ${isSuccess ? 'text-emerald-700' : 'text-red-700'}`}>
             {title}
           </h2>
 
@@ -106,7 +116,7 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
 
           <div className="bg-slate-50 border border-slate-200 p-3 rounded-2xl">
             <span className="text-[0.6875rem] font-bold text-slate-500 block mb-0.5">달성률</span>
-            <span className="text-lg font-black text-emerald-600">
+            <span className="text-lg font-black text-emerald-700">
               {Math.min(100, Math.round((result.score / result.targetScore) * 100))}%
             </span>
           </div>
@@ -157,7 +167,8 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
         <div className="flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={onRetryKeepRoads}
-            className="flex-1 min-w-[10rem] min-h-11 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow-md transition-all cursor-pointer"
+            data-autofocus
+            className="flex-1 min-w-[10rem] min-h-11 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-amber-700 hover:bg-amber-800 text-white font-extrabold text-sm shadow-md transition-all cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
             <span>길은 그대로 두고 다시 해보기</span>
@@ -166,7 +177,7 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
           {isSuccess && hasNextStage && (
             <button
               onClick={onNextStage}
-              className="flex-1 min-w-[10rem] min-h-11 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition-all cursor-pointer"
+              className="flex-1 min-w-[10rem] min-h-11 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm shadow-md transition-all cursor-pointer"
             >
               <span>다음 스테이지로</span>
               <ArrowRight className="w-4 h-4" />
