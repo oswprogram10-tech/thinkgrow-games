@@ -679,3 +679,48 @@ test('pico: reopening the room (new run_id) starts a new run: groups, progress a
   assert.equal(exported.state.run_id, 'run-2');
   t.close(); s.close();
 });
+
+test('pico: a screen that comes back after its group cleared is told so; a group of six keeps the place of a member who is away', { timeout: 60000 }, async () => {
+  assert.equal((await restore(game, 'c9')).status, 204);
+  const t = await teacherOf(game, 'c9');
+  const up = await ask(game, '/api/maps', ctxHeader('teacher', 'teacher-1', 'c9'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: walkMap() });
+  t.say({ event: 'SET_STAGE_SET', mapIds: [up.json().map.id] });
+  await t.until('SESSION_CONFIG_CHANGED');
+  // six students fill group 1
+  const six = [];
+  for (let n = 1; n <= 6; n += 1) { const s = await studentOf(game, n, 'c9'); await hello(s, 1); six.push(s); }
+  const seventh = await studentOf(game, 7, 'c9');
+  await hello(seventh);
+  seventh.say({ event: 'JOIN_GROUP_REQUEST', groupId: 1 });
+  assert.equal((await seventh.until('JOIN_GROUP_REJECTED')).code, 'GROUP_FULL');
+  t.say({ event: 'START_STAGE_COMMAND', groupId: 1 });
+  for (const s of six) await s.until('STAGE_START_SIGNAL');
+  // student 1 goes away; the place is kept while the character waits (10 s)
+  six[0].close();
+  await sleep(200);
+  seventh.mark();
+  seventh.say({ event: 'JOIN_GROUP_REQUEST', groupId: 1 });
+  assert.equal((await seventh.until('JOIN_GROUP_REJECTED')).code, 'GROUP_FULL', 'the away member still has a place');
+  // the five others walk into the exit: the away character does not count (it is inactive), the stage clears
+  walkRight(...six.slice(1));
+  await t.until('LOG_STAGE_CLEARED', { timeout: 8000 });
+  // student 1 comes back after the clear: the screen is told the stage was cleared
+  const back = await studentOf(game, 1, 'c9');
+  await hello(back);
+  const cleared = await back.until('STAGE_CLEARED');
+  assert.equal(cleared.stageId, 1);
+  assert.equal(cleared.nextStage, 2);
+  // student 2 goes away for longer than 10 s and the seventh takes the free place; when 2 returns, the group is full
+  six[1].close();
+  await sleep(10600);
+  seventh.mark();
+  seventh.say({ event: 'JOIN_GROUP_REQUEST', groupId: 1 });
+  await seventh.until('JOIN_GROUP_SUCCESS');
+  t.say({ event: 'START_STAGE_COMMAND', groupId: 1 });
+  await seventh.until('STAGE_START_SIGNAL');
+  const two = await studentOf(game, 2, 'c9');
+  const ok = await hello(two);
+  assert.equal(ok.hasGroup, false, 'no seventh character: the returning student picks a group again');
+  assert.equal((await two.until('JOIN_GROUP_REJECTED')).code, 'GROUP_FULL');
+  for (const s of [t, back, seventh, two, ...six.slice(2)]) s.close();
+});

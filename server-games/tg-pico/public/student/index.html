@@ -488,6 +488,7 @@
 
     // ─── 3. 서버가 보내는 것 ───
     function handleServerEvent(msg) {
+      if (msg.event === 'CLOSED_GROUPS') { markClosedGroups(msg.closedGroups); return; }
       if (msg.event === 'HELLO_OK') {
         if (lastRunId && lastRunId !== msg.run_id) {
           // 선생님이 방을 다시 열었다: 새 판이다.

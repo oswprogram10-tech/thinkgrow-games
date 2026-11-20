@@ -148,7 +148,9 @@ function createRoom(ctx, previous) {
     students: new Map(), // actor_id -> {name, groupId, colorIdx, joinedAt, socket}
     participants, // groupId -> Map(actor_id -> name): everybody who was in the group, even after leaving
     teachers: new Set(), // live teacher connections
+    disposed: false,
     dispose() {
+      this.disposed = true;
       for (const g of Object.values(this.groups)) for (const timer of g.away.values()) clearTimeout(timer);
       for (const t of this.teachers) t.close(1001);
       for (const s of this.students.values()) if (s.socket) s.socket.close(1001);
@@ -248,6 +250,14 @@ state.persist({
 const json = (obj) => JSON.stringify(obj);
 const send = (conn, obj) => { if (conn) conn.send(json(obj)); };
 
+/** Everybody who takes a place in the group: connected members and members whose character still waits for them. */
+function placesTaken(room, gid, exceptId = null) {
+  const g = room.groups[gid];
+  let n = 0;
+  for (const [id, s] of room.students) if (id !== exceptId && s.groupId === gid && (s.socket || g.slots.has(id))) n += 1;
+  return n;
+}
+
 function membersOf(room, gid) {
   const out = [];
   for (const [id, s] of room.students) if (s.groupId === gid && s.socket) out.push({ id, name: s.name, colorIndex: s.colorIdx });
@@ -261,7 +271,7 @@ function groupView(room, g) {
     currentStage: g.currentStage, stageStartTime: g.stageStartTime, stageElapsedSeconds: g.stageElapsedSeconds,
     isStarted: g.isStarted, isClosed: g.isClosed, clearedStages: g.clearedStages, totalSeconds: g.totalSeconds, status: g.status,
     characters: g.world ? g.world.players.filter((p) => p.active).length : 0,
-    stageTitle: g.map ? g.map.title : mapForStage(room, g.currentStage).title,
+    stageTitle: g.map && (g.status === 'IN_PROGRESS' || g.status === 'PAUSED') ? g.map.title : titleForStage(room, g.currentStage),
   };
 }
 function sessionView(room) {
@@ -278,9 +288,15 @@ function broadcastGroup(room, gid, obj, exceptConn = null) {
 const updateGroups = (room) => broadcastTeachers(room, { event: 'DASHBOARD_UPDATE_GROUPS', groups: sessionView(room).groups, serverNow: Date.now() });
 
 // ---------------------------------------------------------------- boards (one per group, GAME-P1)
+const DEFAULT_STAGE_TITLE = PicoEngine.defaultStage().title;
+const stageSetMaps = (room) => room.config.stageSet.map((id) => room.maps.find((m) => m.id === id)).filter(Boolean);
+function titleForStage(room, n) {
+  const set = stageSetMaps(room);
+  return set.length ? set[Math.min(n, set.length) - 1].title : DEFAULT_STAGE_TITLE;
+}
 /** The map of stage n: the n-th map of the teacher's stage set (the last one past its end), or the built-in stage. */
 function mapForStage(room, n) {
-  const set = room.config.stageSet.map((id) => room.maps.find((m) => m.id === id)).filter(Boolean);
+  const set = stageSetMaps(room);
   if (!set.length) return PicoEngine.defaultStage();
   const m = set[Math.min(n, set.length) - 1];
   return { title: m.title, subject: m.subject, time_limit: m.time_limit, grid: m.grid, entities: m.entities };
@@ -362,6 +378,10 @@ function sendGroupState(room, st, id) {
   if (!g.world) return;
   if (g.status === 'IN_PROGRESS') send(st.socket, { ...stageMessage(g, id, 'STAGE_START_SIGNAL'), resume: true });
   else if (g.status === 'PAUSED') send(st.socket, stageMessage(g, id, 'STAGE_PAUSE_SIGNAL'));
+  else if (g.status === 'CLEARED' && g.clearedStages.length) {
+    const last = g.clearedStages[g.clearedStages.length - 1];
+    send(st.socket, { event: 'STAGE_CLEARED', stageId: last.stageId, clearTimeStr: last.clearTimeStr, nextStage: g.currentStage });
+  }
 }
 
 /** The server decided the stage is cleared (every student in the exit with every socket filled). */
@@ -385,21 +405,25 @@ function tickBoards() {
   for (const { room } of rooms.all()) {
     for (const g of Object.values(room.groups)) {
       if (!g.isStarted || !g.world) continue;
-      g.stepDebt += (now - g.lastStepAt) / PicoEngine.STEP_MS;
-      g.lastStepAt = now;
-      const steps = Math.min(MAX_STEPS_PER_TICK, Math.floor(g.stepDebt));
-      g.stepDebt = Math.min(g.stepDebt - steps, 1);
-      let cleared = false;
-      for (let i = 0; i < steps && !cleared; i += 1) {
-        for (const e of PicoEngine.step(g.world)) {
-          if (e.type === 'cleared') cleared = true;
-          else if (STAGE_EVENT_KINDS.has(e.type)) broadcastGroup(room, g.groupId, { event: 'STAGE_EVENT', kind: e.type, text: e.text, token: e.token });
-        }
-      }
-      broadcastGroup(room, g.groupId, { event: 'SNAPSHOT', stageId: g.currentStage, attempt: g.attempt, s: PicoEngine.snapshot(g.world) });
-      if (cleared) clearStage(room, g);
+      try { tickGroup(room, g, now); } catch (err) { console.error('board tick failed:', err && err.stack); }
     }
   }
+}
+/** Move one group's board to `now` (whole 1/60 s steps) and send it to the group. */
+function tickGroup(room, g, now) {
+  g.stepDebt += (now - g.lastStepAt) / PicoEngine.STEP_MS;
+  g.lastStepAt = now;
+  const steps = Math.min(MAX_STEPS_PER_TICK, Math.floor(g.stepDebt));
+  g.stepDebt = Math.min(g.stepDebt - steps, 1);
+  let cleared = false;
+  for (let i = 0; i < steps && !cleared; i += 1) {
+    for (const e of PicoEngine.step(g.world)) {
+      if (e.type === 'cleared') cleared = true;
+      else if (STAGE_EVENT_KINDS.has(e.type)) broadcastGroup(room, g.groupId, { event: 'STAGE_EVENT', kind: e.type, text: e.text, token: e.token });
+    }
+  }
+  broadcastGroup(room, g.groupId, { event: 'SNAPSHOT', stageId: g.currentStage, attempt: g.attempt, s: PicoEngine.snapshot(g.world) });
+  if (cleared) clearStage(room, g);
 }
 setInterval(tickBoards, TICK_MS).unref();
 
@@ -558,11 +582,17 @@ function handleHello(room, conn, ctx) {
   st.name = ctx.display_name;
   st.socket = conn;
   room.students.set(id, st);
+  let fullOnReturn = false;
+  if (st.groupId && !room.groups[st.groupId].slots.has(id) && placesTaken(room, st.groupId, id) >= GROUP_SIZE) {
+    st.groupId = null; // the group filled up while this screen was away
+    fullOnReturn = true;
+  }
   const closedGroups = Object.values(room.groups).filter((g) => g.isClosed).map((g) => g.groupId);
   send(conn, {
     event: 'HELLO_OK', run_id: ctx.run_id, studentName: st.name, totalGroups: TOTAL_GROUPS, closedGroups, hasGroup: !!st.groupId,
     subject: room.config.subject, unitTitle: room.config.unitTitle,
   });
+  if (fullOnReturn) send(conn, { event: 'JOIN_GROUP_REJECTED', code: 'GROUP_FULL', message: `그사이 모둠이 ${GROUP_SIZE}명으로 다 찼어요. 다른 모둠을 골라 주세요.` });
   if (st.groupId) {
     const g = room.groups[st.groupId];
     if (g.world) { giveCharacter(g, id, st); sendRoster(room, g); }
@@ -583,7 +613,7 @@ function handleJoin(room, conn, id, msg) {
     send(conn, { event: 'JOIN_GROUP_REJECTED', code: 'SESSION_CLOSED', message: '선생님이 이 모둠의 게임을 종료했습니다. 다른 모둠을 고르거나 선생님 안내를 기다려 주세요.' });
     return;
   }
-  if (st.groupId !== gid && membersOf(room, gid).length >= GROUP_SIZE) {
+  if (st.groupId !== gid && placesTaken(room, gid, id) >= GROUP_SIZE) {
     send(conn, { event: 'JOIN_GROUP_REJECTED', code: 'GROUP_FULL', message: `이 모둠은 ${GROUP_SIZE}명이 다 찼어요. 다른 모둠을 골라 주세요.` });
     return;
   }
@@ -606,7 +636,7 @@ function handleInput(room, id, st, msg) {
 /** The screen of a student in a group is gone: the character stands still, and leaves the board after AWAY_MS. */
 function studentGone(room, id, st) {
   const gid = st.groupId;
-  if (!gid) return;
+  if (!gid || room.disposed) return;
   const g = room.groups[gid];
   if (g.world && g.slots.has(id)) {
     PicoEngine.setActive(g.world, g.slots.get(id), false);
@@ -675,7 +705,7 @@ async function handleApi(req, res, pathname, ctx, room) {
       if (at < 0 && room.maps.length >= MAX_MAPS) { sendJson(res, 409, { error: 'too_many_maps', message: `맵은 ${MAX_MAPS}개까지 보관할 수 있습니다. 쓰지 않는 맵을 지워 주세요.` }); return; }
       const saved = { id: at >= 0 ? room.maps[at].id : crypto.randomBytes(6).toString('hex'), ...checked.map, savedAt: Date.now() };
       if (at >= 0) room.maps[at] = saved; else room.maps.push(saved);
-      broadcastTeachers(room, { event: 'MAPS_CHANGED', maps: room.maps.map(mapSummary) });
+      broadcastTeachers(room, { event: 'MAPS_CHANGED', maps: room.maps.map(mapSummary), stageSet: room.config.stageSet });
       sendJson(res, at >= 0 ? 200 : 201, { map: mapSummary(saved), maps: room.maps.map(mapSummary) });
       return;
     }
@@ -688,7 +718,7 @@ async function handleApi(req, res, pathname, ctx, room) {
     if (req.method === 'DELETE') {
       const [gone] = room.maps.splice(at, 1);
       room.config.stageSet = room.config.stageSet.filter((id) => id !== gone.id);
-      broadcastTeachers(room, { event: 'MAPS_CHANGED', maps: room.maps.map(mapSummary) });
+      broadcastTeachers(room, { event: 'MAPS_CHANGED', maps: room.maps.map(mapSummary), stageSet: room.config.stageSet });
       sendJson(res, 200, { maps: room.maps.map(mapSummary) });
       return;
     }
