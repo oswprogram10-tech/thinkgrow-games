@@ -21,6 +21,8 @@ import { RUN_PAGE_CSP, gameCsp, iframeAllow, iframeSandbox } from './sandbox.js'
 import { shimScript } from './shim.js';
 import { launcherHtml, runPageHtml } from './pages.js';
 import { approvedPacks, launchAssets, packProblem, parsePackOption, startAssetBucket } from './assets.js';
+import { LIBRARY_PATH, approvedKinds, readRequest, sendError, sendJson } from './library.js';
+import { LibraryError, LibraryStore } from './library-store.js';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const PREFIX = '/api/games/server-sessions/play/';
@@ -29,7 +31,14 @@ const TICKET_MS = 5 * 60 * 1000;
 const ALLOWED_HEADERS = new Set(['accept', 'accept-language', 'content-type', 'content-length', 'range', 'if-none-match', 'if-modified-since']);
 const NAMES = ['김하늘', '이서준', '박지우', '최도윤', '정서연', '강민준', '조하윤', '윤시우', '장지아', '임예준',
   '한소율', '오도현', '서아린', '신우진', '권나은', '황지호', '안유나', '송민재', '류하준', '홍세아'];
-const TEACHER_NAME = '김은지 선생님';
+// One fake teacher per class (sharing between teachers needs more than one). Class c1 keeps the first
+// name; c2, c3 ... take the next ones; any other class name is hashed onto the list.
+const TEACHER_NAMES = ['김은지', '이도현', '박서윤', '최민호', '정하린', '강태오', '조민서', '윤재이'];
+export function teacherNameOf(classId) {
+  const numbered = /^c(\d{1,2})$/.exec(classId);
+  const index = numbered ? Number(numbered[1]) - 1 : createHash('sha256').update(classId).digest().readUInt16BE(0);
+  return `${TEACHER_NAMES[((index % TEACHER_NAMES.length) + TEACHER_NAMES.length) % TEACHER_NAMES.length]} 선생님`;
+}
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 
 /** Parse the session path like the app does. Returns null when it is not a game path; throws on a bad one. */
@@ -85,6 +94,7 @@ export async function startDevGateway({
   serverGamesDir = join(ROOT, 'server-games'), dataDir = join(ROOT, 'tools', 'dev-gateway', '.data'),
   port = 4720, gatewayPort, host = '127.0.0.1', quiet = false, writeDelayMs, intervalMs,
   assetPacks = {}, // {pack id: build folder} served as a local "bucket" (--asset-pack id=folder)
+  libraryClock, // tests only: () => milliseconds for the sharing store's daily and per-minute limits
 } = {}) {
   const log = (line) => { if (!quiet) console.log(line); };
   const runners = new Map();
@@ -94,6 +104,7 @@ export async function startDevGateway({
   const longLived = new Map(); // class_id -> Set<{destroy()}>
   const keeper = new StateKeeper({ dataDir, writeDelayMs, intervalMs, log });
   const buckets = new Map(); // pack id -> {base, requests, close}
+  const library = new LibraryStore({ clock: libraryClock }); // GAME-S3: stand-in for the app's content sharing
   let identityOverride = null; // null = what the manifest says
   let appOrigin = '';
   let gatewayOrigin = '';
@@ -110,6 +121,8 @@ export async function startDevGateway({
     if (!c) { c = { run_id: `run-1-${randomBytes(3).toString('hex')}`, number: 1 }; classes.set(id, c); }
     return c;
   }
+  /** Kinds of content this session may share: a teacher session of a game that asks for content_sharing; nothing else. */
+  const kindsFor = (session, runner) => (session.role === 'teacher' ? approvedKinds(runner.manifest?.permissions?.content_sharing) : []);
   const effectiveIdentity = (runner) => identityOverride ?? runner.manifest?.permissions?.identity ?? 'alias';
 
   function trackLongLived(classId, handle) {
@@ -193,7 +206,7 @@ export async function startDevGateway({
       if (!ticket || ticket.expires < Date.now()) return error(res, 403, '입장권이 만료되었습니다. 다시 입장해 주세요.');
       const id = randomBytes(16).toString('hex');
       const secret = randomBytes(24).toString('base64url');
-      sessions.set(id, { secret, game: ticket.game, class_id: ticket.class_id, role: ticket.role, actor_id: ticket.actor_id, real_name: ticket.real_name });
+      sessions.set(id, { id, secret, game: ticket.game, class_id: ticket.class_id, role: ticket.role, actor_id: ticket.actor_id, real_name: ticket.real_name });
       const runner = runnerFor(ticket.game);
       if (runner.status !== 'killed' && runner.status !== 'running') { try { await runner.start(); } catch (err) { return error(res, 502, `게임 서버를 켜지 못했습니다: ${err.message}`); } }
       if (!runner.manifest) runner.describe();
@@ -219,6 +232,24 @@ export async function startDevGateway({
     return true;
   }
 
+  /** `/__thinkgrow_library`: answered here for a teacher session of a game with content sharing, never sent to the game server. */
+  async function handleLibrary(req, res, auth) {
+    const kinds = kindsFor(auth.session, auth.runner);
+    if (!kinds.length) return error(res, 404, 'not found'); // the same answer as any path that does not exist
+    if (req.method !== 'POST') return error(res, 405, '게임 자료 나눔은 POST로만 요청할 수 있습니다.');
+    const request = await readRequest(req, res);
+    if (!request) return true;
+    const teacher = { id: auth.session.actor_id, name: auth.session.real_name };
+    const game = { id: auth.runner.manifest.id, version: auth.runner.manifest.version, kinds };
+    try {
+      return sendJson(res, 200, library.call(teacher, game, request.op, request.args, auth.session.id));
+    } catch (e) {
+      if (e instanceof LibraryError) return sendError(res, e.status, e.code, e.message);
+      console.error(e);
+      return sendError(res, 503, 'GAME_CONTENT_SHARE_UNAVAILABLE', '게임 자료 나눔을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    }
+  }
+
   async function handleGame(req, res) {
     try {
       const target = route(req.url);
@@ -234,12 +265,13 @@ export async function startDevGateway({
       const wantsShim = target.path.split('?')[0] === '/__thinkgrow_gateway.js';
       if (!wantsShim && isInternalPath(target.path)) return error(res, 404, 'not found');
       const auth = await authorize(req, target);
+      if (target.path.split('?')[0] === LIBRARY_PATH) return await handleLibrary(req, res, auth);
       if (!['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return error(res, 405, '지원하지 않는 요청입니다.');
       if (Number(req.headers['content-length'] || 0) > MAX_BODY) return error(res, 413, '요청이 너무 큽니다.');
       const { runner, context } = auth;
       if (wantsShim) {
         res.writeHead(200, { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': 'null', 'Access-Control-Allow-Credentials': 'true' });
-        res.end(shimScript(target.prefix, context, auth.session.packs ?? []));
+        res.end(shimScript(target.prefix, context, auth.session.packs ?? [], kindsFor(auth.session, runner)));
         return true;
       }
       const isWrite = !['GET', 'HEAD'].includes(req.method);
@@ -267,7 +299,7 @@ export async function startDevGateway({
               if (type.includes('text/html')) {
                 value = value.replace(/((?:src|href|action)=["'])\/(?!\/)/gi, `$1${target.prefix}/`);
                 value = value.replace(/<script\b([^>]*\bsrc=[^>]*)>/gi, (match, attrs) => (/\bcrossorigin\s*=/i.test(attrs) ? match : `<script crossorigin="anonymous"${attrs}>`));
-                const boot = `<script>${shimScript(target.prefix, context, auth.session.packs ?? [])}</script>`;
+                const boot = `<script>${shimScript(target.prefix, context, auth.session.packs ?? [], kindsFor(auth.session, runner))}</script>`;
                 value = /<head(?:\s[^>]*)?>/i.test(value) ? value.replace(/<head(?:\s[^>]*)?>/i, (m) => m + boot) : boot + value;
               } else if (type.includes('text/css')) {
                 value = value.replace(/url\((['"]?)\/(?!\/)/g, `url($1${target.prefix}/`).replace(/(@import\s*['"])\/(?!\/)/g, `$1${target.prefix}/`);
@@ -302,7 +334,7 @@ export async function startDevGateway({
     try {
       const target = route(req.url);
       if (!target || !['null', gatewayOrigin].includes(req.headers.origin)) throw new Error('Forbidden');
-      if (isInternalPath(target.path)) { socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n'); return; }
+      if (isInternalPath(target.path) || target.path.split('?')[0] === LIBRARY_PATH) { socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n'); return; }
       const auth = await authorize(req, target);
       const { runner, context } = auth;
       const h = upstreamHeaders(req, auth, true);
@@ -387,7 +419,7 @@ export async function startDevGateway({
       const cls = classFor(classId);
       const entrance = (role, index) => {
         const actor = role === 'teacher'
-          ? { actor_id: `teacher-${classId}`, real_name: TEACHER_NAME }
+          ? { actor_id: `teacher-${classId}`, real_name: teacherNameOf(classId) }
           : { actor_id: `student-${classId}-${index}`, real_name: index <= NAMES.length ? NAMES[index - 1] : `${NAMES[(index - 1) % NAMES.length]}${index}` };
         return { role, index, label: role === 'teacher' ? `교사 (${actor.real_name})` : `학생 ${index} (${actor.real_name})`,
           ticket: newTicket({ game: gameId, class_id: classId, role, back, ...actor }) };
@@ -399,6 +431,8 @@ export async function startDevGateway({
       html: launcherHtml({
         ...base, back,
         game: { id: gameId, manifest: runner.manifest, status: runner.status, warnings: built.warnings ?? [], identity: effectiveIdentity(runner), identityOverride },
+        library: approvedKinds(runner.manifest.permissions?.content_sharing).length
+          ? { kinds: approvedKinds(runner.manifest.permissions.content_sharing), shares: library.summaries(runner.manifest.id) } : null,
         classes: classList,
       }),
     };
@@ -427,6 +461,12 @@ export async function startDevGateway({
         const runner = runnerFor(fields.game);
         if (action === 'kill') await runner.kill('killed'); else await runner.start();
         result = { game: fields.game, status: runner.status };
+      } else if (action === 'library-clear') {
+        library.clear();
+        result = { cleared: true };
+      } else if (action === 'library-hide') { // the operator's review tool, standing in for the app's
+        if (!library.hide(String(fields.id ?? ''))) return send(404, { error: 'no such share' });
+        result = { id: fields.id, hidden: true };
       } else if (action === 'identity') {
         const any = [...runners.values()].find((r) => r.manifest);
         const current = any ? effectiveIdentity(any) : 'alias';
@@ -476,7 +516,7 @@ export async function startDevGateway({
     await Promise.all([...runners.values()].map((r) => r.dispose()));
     await Promise.all([appServer, gatewayServer].map((s) => new Promise((r) => { s.closeAllConnections?.(); s.close(() => r()); })));
   }
-  return { appOrigin, gatewayOrigin, runners, keeper, classes, sessions, buckets, status, close };
+  return { appOrigin, gatewayOrigin, runners, keeper, classes, sessions, buckets, library, status, close };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {

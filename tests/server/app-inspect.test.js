@@ -83,3 +83,26 @@ test('app inspect_server_package rejects what our inspection rejects (spot check
   const noLock = writeZip(entries.filter((e) => e.path !== 'package-lock.json'));
   assert.match(inspectWithApp(noLock).reasons.join('\n'), /package-lock\.json/);
 });
+
+test('app inspect_server_package keeps permissions.content_sharing and rejects a bad list (GAME-S3)', { skip }, () => {
+  const built = buildServerPackage(join(ROOT, 'server-games', 'tg-edu-runner-3d'));
+  assert.equal(built.ok, true, built.errors.join('\n'));
+  assert.deepEqual(built.manifest.permissions.content_sharing, ['question_set']);
+  const withManifest = (change) => {
+    const entries = readZip(built.zip).map((e) => ({ path: e.path, data: e.data }));
+    const slot = entries.find((e) => e.path === 'manifest.json');
+    const manifest = JSON.parse(slot.data.toString('utf8'));
+    // Until the app's GAME-V1 is merged it refuses the two realtime limits (see the top of this file).
+    manifest.resources.timeout_seconds = Math.min(manifest.resources.timeout_seconds, 300);
+    manifest.resources.max_concurrency = Math.min(manifest.resources.max_concurrency, 100);
+    change(manifest);
+    slot.data = Buffer.from(JSON.stringify(manifest));
+    return inspectWithApp(writeZip(entries));
+  };
+  const good = withManifest(() => {});
+  assert.equal(good.valid, true, good.reasons.join('\n'));
+  assert.deepEqual(good.manifest.permissions.content_sharing, ['question_set']);
+  const bad = withManifest((m) => { m.permissions.content_sharing = ['Question', 'Question']; });
+  assert.equal(bad.valid, false);
+  assert.match(bad.reasons.join('\n'), /content_sharing/);
+});

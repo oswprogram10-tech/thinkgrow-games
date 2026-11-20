@@ -21,7 +21,7 @@ function post(action, fields, back, text, attrs = '') {
   return `<form method="post" action="/control/${action}" style="display:inline">${hidden}<button type="submit"${attrs}>${esc(text)}</button></form>`;
 }
 
-export function launcherHtml({ appOrigin, gatewayOrigin, games, game, classes = [], back = '/', problem = null }) {
+export function launcherHtml({ appOrigin, gatewayOrigin, games, game, classes = [], back = '/', problem = null, library = null }) {
   const head = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>서버형 게임 로컬 시험 관문</title><style>${STYLE}</style>`;
   let body = '<h1>서버형 게임 로컬 시험 관문</h1>';
   if (problem) body += `<p class="err" id="problem">${esc(problem)}</p>`;
@@ -44,6 +44,19 @@ export function launcherHtml({ appOrigin, gatewayOrigin, games, game, classes = 
     + `<p>통신 ${esc(m.transports.join(', '))} · 상태 보관 ${m.storage.persists_data ? '예' : '아니오'} · 게임 출처 <code>${esc(gatewayOrigin)}</code></p>`
     + game.warnings.map((w) => `<p class="warn">${esc(w)}</p>`).join('')
     + '</section>';
+  if (library) {
+    // Only for a game with permissions.content_sharing. The "hide" button is the operator's review tool (the app has its own).
+    const STATUS = { published: '나눔 중', withdrawn: '철회함', hidden: '숨김' };
+    body += `<section id="library" data-kinds="${esc(library.kinds.join(','))}"><h3>게임 자료 나눔 (${esc(library.kinds.join(', '))})</h3>`
+      + '<p>교사는 학급마다 다른 사람입니다. 나눔 저장소는 이 관문 프로세스의 메모리에 있습니다. '
+      + `${post('library-clear', {}, back, '나눔 저장소 비우기', ' id="library-clear"')}</p>`
+      + (library.shares.length
+        ? `<ul>${library.shares.map((s) => `<li class="share" data-share-id="${esc(s.id)}" data-status="${esc(s.status)}">${esc(s.title)} · ${esc(s.author_name)} · ${esc(STATUS[s.status] ?? s.status)}`
+          + ` · 가져감 ${s.import_count} · 신고 ${s.reports} `
+          + `${s.status === 'hidden' ? '' : post('library-hide', { id: s.id }, back, '이 자료 숨기기', ' class="library-hide"')}</li>`).join('')}</ul>`
+        : '<p id="library-empty">나눔 자료가 없습니다.</p>')
+      + '</section>';
+  }
   for (const c of classes) {
     body += `<section class="class" data-class="${esc(c.id)}" data-run-id="${esc(c.run_id)}"><h3>학급 ${esc(c.id)} <small>방 ${esc(c.run_id)} (${c.number}번째 열림)</small> `
       + `${post('reopen', { class: c.id }, back, '방 다시 열기', ' class="reopen"')}</h3><p>`

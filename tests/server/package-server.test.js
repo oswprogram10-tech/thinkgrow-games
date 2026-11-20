@@ -315,3 +315,78 @@ test('package: CLI builds, repeats, and fails with exit code 1 on a bad game', (
     assert.equal(spawnSync(process.execPath, [join(ROOT, 'tools', 'package-server.js')], { encoding: 'utf8' }).status, 2);
   } finally { rmSync(out, { recursive: true, force: true }); }
 });
+
+// ---- GAME-S3: permissions.content_sharing
+
+// Hashes of the zips of games that do not share content, taken before content_sharing existed (the
+// five games other than tg-edu-runner-3d, whose own files change in this card). They must not move.
+const ZIP_HASHES_BEFORE_SHARING = {
+  '_example': 'dfcbe3224592ad554dad064c8b141e1f6a9d6904d78aa0907076e1c5175dad63',
+  'tg-alley8': 'f7d93f714508e8c1057c8ed908a777e3a175ee51c8ff20d5d9b4aa41cf838697',
+  'tg-donut': '5d1e682608f210fe0213ebaa075120a657a4e9a4acd19ff59d4e643939581b9d',
+  'tg-eduworld-3d': '4a58fa1d406cf1a8300cdb51f9f96c899376e891ee1d18d1e50925048caf6a1e',
+  'tg-pico': '4fa9f7dd65b0e1c947bf1e067f9c881e13b81d64206dfcd46bf7137a8a3479ec',
+};
+
+test('content_sharing: goes into manifest.permissions and passes the schema', () => {
+  const g = tempGame((x) => x.game((game) => { game.permissions = { identity: 'display_name', content_sharing: ['question_set', 'lesson'] }; }));
+  try {
+    const r = buildServerPackage(g.dir);
+    assert.equal(r.ok, true, r.errors.join('\n'));
+    assert.deepEqual(r.manifest.permissions.content_sharing, ['question_set', 'lesson']);
+    assert.deepEqual(checkManifestSchema(r.manifest), []);
+    assert.deepEqual(JSON.parse(readZip(r.zip).find((e) => e.path === 'manifest.json').data.toString('utf8')).permissions.content_sharing, ['question_set', 'lesson']);
+    assert.equal(inspectServerZip(r.zip).valid, true);
+    assert.equal(buildServerPackage(g.dir).sha256, r.sha256, 'twice gives the same zip');
+  } finally { g.cleanup(); }
+});
+
+test('content_sharing: absent or empty leaves the manifest without the key', () => {
+  for (const value of [undefined, []]) {
+    const g = tempGame((x) => x.game((game) => { game.permissions = value === undefined ? { identity: 'display_name' } : { identity: 'display_name', content_sharing: value }; }));
+    try {
+      const r = buildServerPackage(g.dir);
+      assert.equal(r.ok, true, r.errors.join('\n'));
+      assert.ok(!('content_sharing' in r.manifest.permissions), JSON.stringify(r.manifest.permissions));
+    } finally { g.cleanup(); }
+  }
+});
+
+test('content_sharing: a malformed list is refused (type, case, length, count, duplicates)', () => {
+  const sharing = (value) => (g) => g.game((x) => { x.permissions = { content_sharing: value }; });
+  failsWith(sharing('question_set'), /content_sharing.*배열/);
+  failsWith(sharing({ a: 1 }), /content_sharing.*배열/);
+  failsWith(sharing(['Question']), /content_sharing\[0\]/);
+  failsWith(sharing(['1set']), /content_sharing\[0\]/);
+  failsWith(sharing(['a']), /content_sharing\[0\]/);
+  failsWith(sharing(['a'.repeat(32)]), /content_sharing\[0\]/);
+  failsWith(sharing([5]), /content_sharing\[0\]/);
+  failsWith(sharing(['aa', 'bb', 'cc', 'dd', 'ee']), /최대 4종류/);
+  failsWith(sharing(['aa', 'aa']), /두 번/);
+  const ok = tempGame(sharing(['aa', 'bb', 'cc', 'dd']));
+  try { assert.equal(buildServerPackage(ok.dir).ok, true); } finally { ok.cleanup(); }
+  const edge = tempGame(sharing(['a'.repeat(31)]));
+  try { assert.equal(buildServerPackage(edge.dir).ok, true, '31 characters is the longest kind'); } finally { edge.cleanup(); }
+});
+
+test('content_sharing: the manifest checks refuse a bad list too (inspection of a finished zip)', () => {
+  const m = goodManifest();
+  m.permissions.content_sharing = 'question_set';
+  assert.match(validateServerManifest(m).reasons.join(), /content_sharing/);
+  assert.ok(checkManifestSchema(m).length > 0);
+  m.permissions.content_sharing = ['x_1', 'x_1'];
+  assert.match(validateServerManifest(m).reasons.join(), /두 번/);
+  assert.ok(checkManifestSchema(m).length > 0);
+  m.permissions.content_sharing = ['question_set'];
+  assert.deepEqual(validateServerManifest(m).reasons, []);
+  assert.deepEqual(checkManifestSchema(m), []);
+});
+
+test('content_sharing: the zips of games that do not share content did not change', () => {
+  for (const [game, sha] of Object.entries(ZIP_HASHES_BEFORE_SHARING)) {
+    const r = buildServerPackage(join(ROOT, 'server-games', game));
+    assert.equal(r.ok, true, `${game}: ${r.errors?.join('\n')}`);
+    assert.equal(r.sha256, sha, `${game} zip changed`);
+    assert.ok(!('content_sharing' in r.manifest.permissions), game);
+  }
+});
