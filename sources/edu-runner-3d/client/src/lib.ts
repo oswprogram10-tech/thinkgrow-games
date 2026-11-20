@@ -1,4 +1,4 @@
-import type { Question } from './types';
+import type { Library, Question } from './types';
 
 // Every address goes through TgClient (the session path of the gateway); nothing is absolute.
 export function gamePath(path = ''): string {
@@ -59,4 +59,50 @@ export function downloadCsv(filename: string, rows: (string | number)[][]): void
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = filename; a.click();
+}
+
+// ---- content sharing between teachers (the app's ThinkgrowGame.library; only a teacher of an installed game has it)
+export const SHARE_KIND = 'question_set';
+// The lists the app accepts (elementary only). A value of the game that is not in them ("전학년", "기타") is sent as empty.
+export const SHARE_GRADES = ['초등 1~2학년', '초등 3~4학년', '초등 5~6학년'];
+export const SHARE_SUBJECTS = ['국어', '수학', '사회', '과학', '영어', '도덕', '실과', '체육', '음악', '미술', '바른 생활', '슬기로운 생활', '즐거운 생활'];
+export const shareGrade = (v: string): string => (SHARE_GRADES.includes(v) ? v : '');
+export const shareSubject = (v: string): string => (SHARE_SUBJECTS.includes(v) ? v : '');
+
+/** The library of the page, or null when there is none for question sets (then the screen is the one without sharing). */
+export function getLibrary(): Library | null {
+  const lib = window.ThinkgrowGame?.library;
+  return lib && Array.isArray(lib.kinds) && lib.kinds.includes(SHARE_KIND) ? lib : null;
+}
+
+/** What to tell the teacher about a failed sharing call. The code decides; anything else shows the server's own message. */
+export function shareError(e: unknown): string {
+  const err = e as { code?: string; message?: string };
+  switch (err?.code) {
+    case 'SHARE_REVIEW_REQUIRED': return '권리와 개인정보, 두 가지를 모두 확인해야 올릴 수 있습니다.';
+    case 'GAME_CONTENT_TOO_LARGE': return '맵이 너무 커서 올릴 수 없습니다(1MB까지). 문항을 줄여 주세요.';
+    case 'GAME_CONTENT_SHARE_LIMIT': return '나눔 중인 자료가 한도에 닿았습니다. 철회한 뒤 다시 올려 주세요.';
+    case 'GAME_CONTENT_DAILY_PUBLISH_LIMIT': return '오늘 올릴 수 있는 횟수를 모두 썼습니다. 내일 다시 올려 주세요.';
+    case 'GAME_CONTENT_DAILY_READ_LIMIT': return '오늘 열어 볼 수 있는 횟수를 모두 썼습니다. 내일 다시 이용해 주세요.';
+    case 'GAME_NOT_INSTALLED': return '이 게임을 설치한 선생님만 나눔을 쓸 수 있습니다. 공동 담당 선생님은 설치한 선생님께 부탁해 주세요.';
+    case 'GAME_CONTENT_RATE_LIMITED': return '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+    default: return err?.message || '나눔 요청을 처리하지 못했습니다.';
+  }
+}
+
+/** A share body is written by another teacher: read it as plain values only and keep it short (it is shown as text, never as markup). */
+export function previewOf(data: unknown): { title: string; questions: { statement: string; answer: 'O' | 'X'; explanation: string }[] } {
+  const d = data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+  const qs = Array.isArray(d.questions) ? d.questions : [];
+  return {
+    title: typeof d.title === 'string' ? d.title.slice(0, 200) : '',
+    questions: qs.slice(0, 200).map((q) => {
+      const o = q && typeof q === 'object' ? (q as Record<string, unknown>) : {};
+      return {
+        statement: typeof o.statement === 'string' ? o.statement.slice(0, 400) : '',
+        answer: o.correctAnswer === 'X' ? 'X' as const : 'O' as const,
+        explanation: typeof o.explanation === 'string' ? o.explanation.slice(0, 400) : '',
+      };
+    }),
+  };
 }

@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
-import { BookOpen, PlusCircle, User } from 'lucide-react';
+import { BookOpen, PlusCircle, Share2, Sparkles, User } from 'lucide-react';
 import type { Meta, RoomInfo, SavedMap } from './types';
-import { api, toast } from './lib';
+import { api, getLibrary, toast } from './lib';
 import { Library, type Nav } from './teacher/Maps';
 import { QuizEditor } from './teacher/Editor';
+import { Hub, MyShares } from './teacher/Share';
 import { Room } from './teacher/Room';
 
 // No login and no join screen here: the gateway already knows who the teacher is and which class this is.
-type View = { name: 'library' } | { name: 'editor'; map?: SavedMap } | { name: 'room'; room: RoomInfo };
-const TABS: { id: View['name']; label: string; icon: typeof BookOpen }[] = [
+type View = { name: 'library' } | { name: 'editor'; map?: SavedMap } | { name: 'room'; room: RoomInfo } | { name: 'share' } | { name: 'myshares' };
+const TABS: { id: View['name']; label: string; icon: typeof BookOpen; sharing?: boolean }[] = [
   { id: 'library', label: '내 보관함', icon: BookOpen },
   { id: 'editor', label: '퀴즈 만들기', icon: PlusCircle },
+  { id: 'share', label: '나눔', icon: Sparkles, sharing: true },
+  { id: 'myshares', label: '내 나눔', icon: Share2, sharing: true },
 ];
 
 function Suite() {
@@ -20,6 +23,8 @@ function Suite() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [rooms, setRooms] = useState<RoomInfo[]>([]);
   const opened = useRef(false);
+  // The sharing tabs exist only when the app gave this game the library for question sets (a teacher of an installed game).
+  const lib = getLibrary();
   const who = window.TgClient?.me?.display_name || window.ThinkgrowGame?.display_name || '';
   useEffect(() => { api<Meta>('/meta').then(setMeta).catch(e => toast(e.message)); }, []);
   useEffect(() => {
@@ -58,7 +63,7 @@ function Suite() {
           </div>
 
           <nav className="flex items-center gap-1">
-            {TABS.map(({ id, label, icon: Icon }) => (
+            {TABS.filter(t => !t.sharing || lib).map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 className={`flex items-center gap-1.5 cursor-pointer rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
@@ -98,8 +103,10 @@ function Suite() {
             </div>
           </section>
         )}
-        {view.name === 'library' && <Library nav={nav} />}
-        {view.name === 'editor' && meta && <QuizEditor key={view.map?.id ?? 'new'} initial={view.map} meta={meta} />}
+        {view.name === 'library' && <Library nav={nav} lib={lib} />}
+        {view.name === 'editor' && meta && <QuizEditor key={view.map?.id ?? 'new'} initial={view.map} meta={meta} lib={lib} />}
+        {view.name === 'share' && lib && <Hub lib={lib} nav={nav} />}
+        {view.name === 'myshares' && lib && <MyShares lib={lib} />}
         {view.name === 'room' && <Room nav={nav} />}
       </main>
     </>
