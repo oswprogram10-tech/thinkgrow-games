@@ -14,7 +14,8 @@
 //   - the live stream sends a full state once and then only changes (server/stream.cjs).
 //
 // Data in a room, and which side of "reopen the room" (run_id changes) it lives on:
-//   class data (copied to the next run in create(ctx, previous)):  lessons (drafts, published revisions)
+//   class data (copied to the next run in create(ctx, previous)):  lessons (drafts, published revisions,
+//     and for a lesson taken from the sharing, sharedFrom: the share id and the sharer's name)
 //   one run (starts empty again):  runs (progress, positions, roles, results), the roster of students
 //     who came in, tab connections, help flags
 const http = require('node:http');
@@ -33,6 +34,9 @@ const PACK = require('./data/asset-pack.json');
 const VERSION = '1.0.0';
 const PORT = Number(process.env.PORT) || 8080;
 const MAX_STREAMS_PER_CLASS = 64;
+// A shared lesson is checked like a saved one (Lessons.validateDraft: 64,000 bytes at most); the import request
+// carries it with where it came from, so its body may be a little larger than the other requests' 64KB.
+const IMPORT_BODY_LIMIT = 80 * 1024;
 const serve = serveStatic(path.join(__dirname, 'public'));
 
 // ---------------------------------------------------------------- rooms (one per class)
@@ -99,13 +103,13 @@ function send(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
-async function body(req) {
+async function body(req, limit = 65536) {
   if (String(req.headers['content-type'] || '').split(';')[0] !== 'application/json') throw new Fault('JSON_REQUIRED', 415);
-  if (Number(req.headers['content-length']) > 65536) { req.resume(); throw new Fault('BODY_TOO_LARGE', 413); }
+  if (Number(req.headers['content-length']) > limit) { req.resume(); throw new Fault('BODY_TOO_LARGE', 413); }
   return new Promise((resolve, reject) => {
     const parts = [];
     let size = 0, failed = false;
-    req.on('data', (part) => { if (failed) return; size += part.length; if (size > 65536) { failed = true; reject(new Fault('BODY_TOO_LARGE', 413)); } else parts.push(part); });
+    req.on('data', (part) => { if (failed) return; size += part.length; if (size > limit) { failed = true; reject(new Fault('BODY_TOO_LARGE', 413)); } else parts.push(part); });
     req.on('error', reject);
     req.on('end', () => { if (failed) return; try { resolve(JSON.parse(Buffer.concat(parts).toString('utf8'))); } catch { reject(new Fault('JSON_INVALID')); } });
   });
@@ -197,8 +201,18 @@ async function handleApi(req, res, route, url, ctx) {
     try { draft = Lessons.validateDraft(input); } catch (e) { throw new Fault(e.message); }
     return send(res, 200, withRows({ draft }));
   }
-  const lessonMatch = route.match(/^\/api\/lessons\/([A-Za-z0-9_-]+)(\/(?:publish|update))?$/);
+  // Lesson sharing between teachers (GAME-S4). The teacher screen hands a share it took from the app's sharing
+  // (ThinkgrowGame.library) to import; export gives what it puts there. Both teacher only, this class only.
+  if (route === '/api/lessons/import' && req.method === 'POST') {
+    model.teacher(current);
+    rate('import:' + current.id, 30);
+    const input = await body(req, IMPORT_BODY_LIMIT);
+    if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Fault('LESSON_FORMAT_INVALID');
+    return send(res, 200, withRows(model.importLesson(current, input.data, input.source)));
+  }
+  const lessonMatch = route.match(/^\/api\/lessons\/([A-Za-z0-9_-]+)(\/(?:publish|update|export))?$/);
   if (lessonMatch) {
+    if (lessonMatch[2] === '/export' && req.method === 'GET') return send(res, 200, model.exportLesson(current, lessonMatch[1]));
     if (lessonMatch[2] === '/publish' && req.method === 'POST') { const data = await body(req); return send(res, 200, withRows(model.publish(current, lessonMatch[1], data.expectedVersion))); }
     if (!lessonMatch[2] && req.method === 'GET') return send(res, 200, withRows(model.lessonOwner(current, lessonMatch[1])));
     if ((!lessonMatch[2] && req.method === 'PUT') || (lessonMatch[2] === '/update' && req.method === 'POST')) { const data = await body(req); return send(res, 200, withRows(model.saveLesson(current, lessonMatch[1], data.lesson, data.expectedVersion))); }
@@ -237,7 +251,9 @@ function failure(res, error) {
   const status = error instanceof Fault ? error.status : error && error.code === 'STATE_WRITE_FAILED' ? 503 : 400;
   const code = error instanceof Fault ? error.code : error && error.code === 'STATE_WRITE_FAILED' ? 'STATE_WRITE_FAILED' : 'REQUEST_FAILED';
   if (res.headersSent) { try { res.end(); } catch { /* closed */ } return; }
-  send(res, status, { error: code });
+  // (a refused lesson import names the unknown model ids: {error, message, assetIds})
+  const extra = error instanceof Fault && error.extra ? { message: String(error.extra.message || ''), assetIds: error.extra.assetIds || [] } : {};
+  send(res, status, { error: code, ...extra });
 }
 
 const server = http.createServer((req, res) => {

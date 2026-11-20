@@ -6,7 +6,7 @@
   "description": "안내자와 이동자·제작자가 역할을 교대하며 3D 마을을 함께 탐험하는 다교과 학급 수업",
   "author": "생각쑥쑥",
   "transports": ["http", "sse"],
-  "permissions": { "identity": "display_name" },
+  "permissions": { "identity": "display_name", "content_sharing": ["lesson"] },
   "ui": { "modals": false, "pointer_lock": false, "fullscreen": false, "downloads": true },
   "storage": { "persists_data": true },
   "asset_packs": [{ "id": "eduworld-library", "version": "1" }],
