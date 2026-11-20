@@ -52,3 +52,22 @@ test('rooms: a room without dispose() and a throwing dispose() do not break a re
   assert.equal(rooms.get('c1').run_id, 'r3');
   assert.throws(() => createRooms({}), TypeError);
 });
+
+test('rooms: create receives the replaced room so class-level data can be carried over', () => {
+  const order = [];
+  const rooms = createRooms({
+    create: (c, previous) => {
+      order.push('create:' + c.run_id + ':' + (previous ? previous.run : 'null'));
+      return { run: c.run_id, lessons: previous ? previous.lessons : [], score: 0, dispose() { order.push('dispose:' + this.run); } };
+    },
+  });
+  const first = rooms.for(ctx('c1', 'r1'));
+  first.lessons.push('map-a');
+  first.score = 7;
+  const second = rooms.for(ctx('c1', 'r2'));
+  assert.deepEqual(second.lessons, ['map-a'], 'class-level data survives a reopened room');
+  assert.equal(second.score, 0, 'run-level data starts again');
+  assert.deepEqual(order, ['create:r1:null', 'create:r2:r1', 'dispose:r1'], 'old room is disposed after create');
+  rooms.restore('c2', 'r5', { run: 'r5', lessons: ['saved'], score: 3 });
+  assert.deepEqual(rooms.for(ctx('c2', 'r6')).lessons, ['saved'], 'a restored room is passed on too');
+});

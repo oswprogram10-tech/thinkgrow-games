@@ -1,9 +1,13 @@
 'use strict';
 // One room per class. When the run id of a class changes (the teacher reopened
-// the room) that class starts again from a fresh room.
+// the room) that class gets a new room. create() also receives the room being
+// replaced, so a game can carry over what belongs to the class rather than to
+// one run (lesson maps, question sets) and drop the rest.
 
 /**
- * @param {{create: (ctx) => object}} options  create(ctx) builds an empty room.
+ * @param {{create: (ctx, previous) => object}} options  create(ctx, previous) builds the room
+ *        for ctx.run_id. previous is the room of the same class from the run before (also a
+ *        room restored from saved state), or null. It is disposed right after create returns.
  *        A room may have dispose(), called when its run is replaced.
  */
 function createRooms({ create }) {
@@ -20,8 +24,9 @@ function createRooms({ create }) {
     for(ctx) {
       let entry = entries.get(ctx.class_id);
       if (!entry || entry.run_id !== ctx.run_id) {
+        const room = create(ctx, entry ? entry.room : null);
         dispose(entry);
-        entry = { class_id: ctx.class_id, run_id: ctx.run_id, room: create(ctx) };
+        entry = { class_id: ctx.class_id, run_id: ctx.run_id, room };
         entries.set(ctx.class_id, entry);
       }
       return entry.room;

@@ -79,7 +79,7 @@ kit이 대신 해 주는 것에 ◎를 붙였습니다.
 | 모듈 | 하는 일 |
 |---|---|
 | `context.js` | `readContext(req)` → 호출한 사람 객체(얼려 있음) 또는 `null`. `requireContext(req, res)`는 실패하면 403 JSON을 쓰고 `null`. WebSocket `upgrade` 이벤트의 `req`에도 씀 |
-| `rooms.js` | `createRooms({create})` → `rooms.for(ctx)`가 그 학급의 방. `run_id`가 바뀌면 `create(ctx)`로 새로 만들고 옛 방의 `dispose()`(있으면)를 부름. `rooms.all()` → `[{class_id, run_id, room}]`, `rooms.get(class_id)` → 그 항목 또는 `null`, `rooms.restore(class_id, run_id, room)` |
+| `rooms.js` | `createRooms({create})` → `rooms.for(ctx)`가 그 학급의 방. `run_id`가 바뀌면 `create(ctx, previous)`로 새로 만들고(`previous`는 그 학급의 직전 방 또는 `null`) 그 뒤 옛 방의 `dispose()`(있으면)를 부름. 수업 맵·문제 세트처럼 한 판이 아니라 학급에 딸린 데이터는 `create`에서 `previous`의 것을 옮겨 담는다. `rooms.all()` → `[{class_id, run_id, room}]`, `rooms.get(class_id)` → 그 항목 또는 `null`, `rooms.restore(class_id, run_id, room)` |
 | `state.js` | 상태 보관(아래). `persist({rooms, exportState, importState})`, `handle(req, res, pathname)`, `guard(req, res, ctx)`, `isRestored(class_id)` |
 | `static.js` | `serveStatic(root, {mounts})` → `(req, res, pathname) => boolean`. 폴더 밖 경로·`..`·역슬래시·NUL·숨김 파일(점으로 시작)·심볼릭 링크·드라이브 문자를 거부. `Content-Type`은 확장자로, `X-Content-Type-Options: nosniff`. `/tg-client.js`는 기본으로 kit의 화면용 스크립트 |
 | `ws.js` | 의존 모듈 없는 작은 WebSocket 서버. `ws.accept(req, socket, {maxMessageBytes, pingMs})` → 연결(`send`, `on('message')`, `on('close')`, `close(code)`) 또는 `null`. 글·바이너리, 조각 메시지, ping/pong, 닫기. 기본 메시지 상한 1MB |
@@ -112,7 +112,7 @@ state.persist({
 ```
 
 - 관문이 부르는 길(브라우저는 404): `GET /__thinkgrow/state?class_id=…&have=<sha256>` → `{boot_id, loaded, rev, digest, state}`(`have`와 `digest`가 같으면 304). `rev`는 같은 `boot_id` 안에서 그 학급 상태가 몇 번째 내용인지입니다: 0에서 시작하고(`PUT`으로 복원된 직후가 0), `GET`이 계산한 `digest`가 그 학급의 직전 `GET`과 다르면 1 올립니다. 관문이 둘일 때 같은 `boot_id`에서 `rev`가 작아지는 저장(늦게 온 옛 저장)을 거부하는 데 씁니다, `PUT /__thinkgrow/state?class_id=…` 본문 `{state}`(`null`이면 "저장본 없음, 빈 채로 시작") → 204. 본문 상한 12MB(넘으면 413).
-- 저장되는 것은 학급마다 `{run_id, data}`입니다. `run_id`가 달라지면 그 학급은 새로 시작합니다.
+- 저장되는 것은 학급마다 `{run_id, data}`입니다. `run_id`가 달라지면 그 학급은 `create(ctx, previous)`로 새 방을 만듭니다. 복원된 방도 `previous`로 넘어오므로, 방을 다시 열어도 남아야 하는 데이터는 거기서 옮겨 담으면 됩니다. 옮기지 않은 것은 사라집니다.
 - **복원 전 보호**: 그 학급의 `PUT`이 오기 전에는 `state.guard()`가 게임 요청에 `503` + `x-thinkgrow-state: required`로 답합니다(`/api/health`·`/__thinkgrow/` 제외). 관문이 이것을 보면 저장본을 넣습니다. 화면 로드(`Accept: text/html`)에는 1초 뒤 스스로 다시 읽는 작은 페이지를, 그 밖에는 JSON을 줍니다. WebSocket 승격은 `state.isRestored(ctx.class_id)`를 확인해 직접 `rejectUpgrade(socket, 503, {'x-thinkgrow-state': 'required'})`로 거부합니다.
 - 학급마다 **첫 `PUT`만 적용**됩니다. 이미 복원된 학급에 오는 `PUT`은 204만 주고 무시해서, 늦게 온 복원이 새 상태를 덮지 못합니다.
 - 관문은 쓰기 요청(GET·HEAD가 아닌 것) 뒤 1초 안, SSE·WebSocket 연결이 있는 동안 10초마다, 마지막 연결이 끊긴 직후에 `GET`으로 가져가 저장합니다. 따라서 마지막 쓰기 뒤 1초 안에 서버가 죽으면 그 변경은 잃습니다. `loaded: false`인 상태는 저장하지 않습니다.
