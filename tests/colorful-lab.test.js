@@ -243,9 +243,9 @@ test('browser: a teacher pause shows a notice and the resume hides it', { skip, 
   }
 });
 
-test('browser: a shell that does not answer - the game says so, and "다시 연결하기" connects', { skip, timeout: 90000 }, async () => {
-  const { chromium } = await loadPlaywright();
-  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+// A minimal stand-in for the app: the built package on one origin (with CORS, as the real game host),
+// a page that frames it on another origin and runs `shellScript` (it answers the SDK messages).
+async function startFakeShell(shellScript) {
   const { contents } = inspectZip(buildPackage(GAME_DIR).zip);
   const { createServer } = await import('node:http');
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
@@ -253,31 +253,46 @@ test('browser: a shell that does not answer - the game says so, and "다시 연�
     const name = new URL(req.url, 'http://x').pathname.replace(/^\/+/, '') || 'index.html';
     const data = contents.get(name);
     if (!data) { res.writeHead(404); res.end(); return; }
-    // A sandboxed frame has an opaque origin: module scripts need CORS, as on the real game host.
     res.writeHead(200, { 'Content-Type': types[name.slice(name.lastIndexOf('.'))] || 'application/octet-stream', 'Access-Control-Allow-Origin': '*' });
     res.end(data);
   });
   await new Promise((resolve) => gameServer.listen(0, '127.0.0.1', resolve));
-  // A tiny shell that ignores the first "ready" and answers everything after it.
-  const shellHtml = `<!doctype html><body style="margin:0"><iframe id="g" sandbox="allow-scripts allow-forms" style="width:1200px;height:800px;border:0"
+  const html = `<!doctype html><body style="margin:0"><iframe id="g" sandbox="allow-scripts allow-forms" style="width:1200px;height:800px;border:0"
     src="http://127.0.0.1:${gameServer.address().port}/index.html"></iframe><script>
-    let readies = 0;
+    const START = { runId: 'r', alias: 'a', lang: 'ko', mode: 'play', config: {}, permissions: ['result', 'progress', 'save'] };
     const reply = (e, m, data) => e.source.postMessage({ sdk: 'thinkgrow', v: m.v, id: m.id, type: 'reply', payload: { ok: true, data } }, '*');
+    const refuse = (e, m, code) => e.source.postMessage({ sdk: 'thinkgrow', v: m.v, id: m.id, type: 'reply', payload: { ok: false, error: { code, message: code } } }, '*');
+    ${shellScript}
+  </script></body>`;
+  const shellServer = createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(html); });
+  await new Promise((resolve) => shellServer.listen(0, '127.0.0.1', resolve));
+  return {
+    url: `http://127.0.0.1:${shellServer.address().port}/`,
+    close: async () => {
+      await new Promise((resolve) => gameServer.close(resolve));
+      await new Promise((resolve) => shellServer.close(resolve));
+    },
+  };
+}
+
+test('browser: a shell that does not answer - the game says so, and "다시 연결하기" connects', { skip, timeout: 90000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  // Ignore the first "ready", answer everything after it.
+  const fake = await startFakeShell(`
+    let readies = 0;
     addEventListener('message', (e) => {
       const m = e.data;
       if (!m || m.sdk !== 'thinkgrow' || !m.id) return;
-      if (m.type === 'ready') { if (++readies === 1) return; reply(e, m, { runId: 'r', alias: 'a', lang: 'ko', mode: 'play', config: {}, permissions: ['result', 'progress', 'save'] }); }
+      if (m.type === 'ready') { if (++readies > 1) reply(e, m, START); }
       else if (m.type === 'load') reply(e, m, { state: null });
       else reply(e, m, {});
-    });
-  </script></body>`;
-  const shellServer = createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(shellHtml); });
-  await new Promise((resolve) => shellServer.listen(0, '127.0.0.1', resolve));
+    });`);
   const page = await browser.newPage({ viewport: { width: 1250, height: 850 } });
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
   try {
-    await page.goto(`http://127.0.0.1:${shellServer.address().port}/`);
+    await page.goto(fake.url);
     const game = page.frameLocator('#g');
     await game.getByText('선생님 화면과 연결하지 못했어요').waitFor({ timeout: 20000 }); // after the SDK's 10 s ready timeout
     await game.getByRole('button', { name: '연결 없이 연습하기' }).click();
@@ -288,8 +303,37 @@ test('browser: a shell that does not answer - the game says so, and "다시 연�
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
-    await new Promise((resolve) => gameServer.close(resolve));
-    await new Promise((resolve) => shellServer.close(resolve));
+    await fake.close();
+  }
+});
+
+test('browser: the teacher ends the run while the result is on its way - the end notice stays', { skip, timeout: 60000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  // The result reply is late: the teacher's "end" comes first, then the shell refuses the result.
+  const fake = await startFakeShell(`
+    addEventListener('message', (e) => {
+      const m = e.data;
+      if (!m || m.sdk !== 'thinkgrow' || !m.id) return;
+      if (m.type === 'ready') reply(e, m, START);
+      else if (m.type === 'load') reply(e, m, { state: null });
+      else if (m.type === 'result') {
+        setTimeout(() => e.source.postMessage({ sdk: 'thinkgrow', v: m.v, id: 'shell-end-1', type: 'end', payload: {} }, '*'), 300);
+        setTimeout(() => refuse(e, m, 'RUN_ENDED'), 1200);
+      } else reply(e, m, {});
+    });`);
+  const page = await browser.newPage({ viewport: { width: 1250, height: 850 } });
+  try {
+    await page.goto(fake.url);
+    const game = page.frameLocator('#g');
+    await game.getByRole('button', { name: /게임 끝내기/ }).click();
+    await game.getByText('선생님이 게임을 끝냈습니다').waitFor({ timeout: 5000 });
+    await page.waitForTimeout(1500); // the refused reply arrives
+    assert.equal(await game.getByText('선생님이 게임을 끝냈습니다').count(), 1);
+    assert.equal(await game.getByRole('button', { name: '다시 보내기' }).count(), 0);
+  } finally {
+    await page.close();
+    await fake.close();
   }
 });
 

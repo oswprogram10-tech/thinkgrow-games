@@ -182,10 +182,16 @@ export const App: React.FC = () => {
     const outcome = await finish(r.score, r.maxScore, r.correct, r.total, r.durationMs, {
       onSent: () => {
         sendingRef.current = 'sent';
-        setEndState('sent');
+        if (!teacherEndedRef.current) setEndState('sent');
       },
       exitDelayMs: EXIT_DELAY_MS,
     });
+    // The teacher ended the run while the result was on its way (L13): the end notice stays,
+    // whatever the shell answered (a "다시 보내기" button would do nothing any more).
+    if (teacherEndedRef.current) {
+      setEndState('ended');
+      return;
+    }
     if (outcome === 'failed') {
       sendingRef.current = 'idle';
       setEndState('failed');
