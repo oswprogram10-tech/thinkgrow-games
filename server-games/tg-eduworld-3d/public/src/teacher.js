@@ -1,0 +1,71 @@
+(() => {
+ 'use strict';const $=s=>document.querySelector(s),api=window.EduApi,Lessons=window.EduLessons,Core=window.EduWorldCore;
+ // The teacher of this class comes from the gateway: no login, no class codes. The class is the
+ // gateway's class; its lessons stay when the room is reopened, the runs start again.
+ let record=null,draft=Lessons.defaultLesson(),classes=[],library=[],runState=null,noticeTimer,classId=null,stream=null,streamLive=false,renderTimer=null;
+ const editor=new window.EduMapEditor($('#map-editor'),{lesson:draft,onNotice:notice,onChange:(value,info={})=>{draft=value;$('#lesson-seed').value=draft.seed;if(info.fork){record=null;$('#lesson-title').value=draft.title;$('#reviewed').checked=false;$('#lesson-version').textContent='아직 저장하지 않은 새 지형 수업';$('#worksheet').hidden=true;}}});
+ function notice(value,error=false){clearTimeout(noticeTimer);$('#notice').textContent=value;$('#notice').classList.toggle('error',error);$('#notice').hidden=false;noticeTimer=setTimeout(()=>$('#notice').hidden=true,error?10000:4500);}
+ const safe=fn=>async event=>{try{await fn(event);}catch(error){notice(error.message,true);}};
+ function options(select,rows,current,placeholder){select.replaceChildren();if(placeholder){const option=document.createElement('option');option.value='';option.textContent=placeholder;select.append(option);}for(const row of rows){const option=document.createElement('option');option.value=row.id;option.textContent=row.title;select.append(option);}if(rows.some(r=>r.id===current))select.value=current;}
+ // A lesson record from the server carries the catalog rows of the models it places.
+ function useRecord(value){if(value?.assetRows)window.EduAssets.registerRows(value.assetRows);return value;}
+ function readDraft(){
+  draft.title=$('#lesson-title').value;draft.subject=$('#subject').value;draft.seed=Core.parseSeed($('#lesson-seed').value.trim());
+  draft.curriculum={grades:$('#grades').value.split(',').map(Number),standardCode:$('#standard-code').value.trim(),source:$('#source-url').value.trim(),reviewed:$('#reviewed').checked,notes:$('#review-notes').value};
+  return Lessons.validateDraft(draft);
+ }
+ function fill(){
+  $('#lesson-title').value=draft.title;$('#subject').value=draft.subject;$('#lesson-seed').value=draft.seed;
+  $('#grades').value=draft.curriculum.grades[0]<5?'3,4':'5,6';$('#standard-code').value=draft.curriculum.standardCode;$('#source-url').value=draft.curriculum.source;$('#reviewed').checked=draft.curriculum.reviewed;$('#review-notes').value=draft.curriculum.notes;
+  $('#lesson-version').textContent=record?'저장 버전 '+record.version+' · 판본 '+record.revisions.length+'개':'아직 저장하지 않은 수업';candidates();
+  $('#worksheet').hidden=!record;if(record)$('#worksheet').href=TgClient.url('api/worksheet?'+new URLSearchParams({lessonId:record.id}));editor.setLesson(draft);
+ }
+ function candidates(){const target=$('#map-candidates');target.replaceChildren();const base=draft.seed;for(const offset of [0,17,101]){const seed=(base+offset)>>>0,button=document.createElement('button');button.type='button';button.textContent='지도 '+seed;button.addEventListener('click',safe(async()=>editor.changeSeed(seed)));target.append(button);}}
+ async function refresh(){
+  [classes,library]=await Promise.all([api.request('classes'),api.request('lessons')]);
+  library=library.map(row=>({...row,title:row.draft.title}));const runLesson=$('#run-lesson').value,selected=$('#library').value;
+  options($('#run-class'),classes,classId);options($('#run-lesson'),library,runLesson);options($('#library'),library,record?.id||selected,'저장한 수업 선택');revisions();
+ }
+ function revisions(){const selected=library.find(l=>l.id===$('#run-lesson').value),current=$('#run-revision').value;options($('#run-revision'),(selected?.revisions||[]).map(r=>({id:r.id,title:'판본 '+r.number})),current,'현재 초안');}
+ async function save(){const input=readDraft();record=useRecord(record?await api.request('lessons/'+record.id+'/update',{method:'POST',data:{expectedVersion:record.version,lesson:input}}):await api.request('lessons',{method:'POST',data:input}));draft=Lessons.clone(record.draft);fill();await refresh();notice('초안을 저장했습니다.');}
+ function render(){
+  const run=runState?.run;const roster=classes.find(c=>c.id===classId)?.students||[];
+  for(const id of ['#pair-first','#pair-second'])options($(id),roster.map(student=>({id:student.id,title:student.name})),$(id).value);
+  $('#open-monitor').hidden=!run;if(run)$('#open-monitor').href='room.html';const target=$('#live-students');target.replaceChildren();
+  if(!run){$('#live-summary').textContent='아직 시작한 수업이 없습니다. 학생 '+roster.length+'명이 들어와 있어요.';return;}
+  $('#live-summary').textContent=run.lesson.title+' · '+(run.status==='ended'?'종료':run.frozen?'일시 정지':'진행 중')+' · 완료 '+run.completedRounds+'/'+run.totalRounds+'회 · '+(run.practice?'검수 전 연습':'검수 판본');
+  for(const player of run.players){const tile=document.createElement('div');tile.className='student-tile';const title=document.createElement('strong');title.textContent=player.name+(player.help?' · 도움 요청':'');const line=document.createElement('span');const pair=run.pairs.find(p=>p.members.includes(player.id));const role=pair?.status==='complete'?'완료':pair?.members[pair.round%2]===player.id?'안내자':'이동자·제작자';line.textContent=(run.mode==='explore'?'자유 탐험 · '+player.locationName:role)+' · '+(player.online?'접속 중':'재접속 대기');tile.append(title,line);
+   if(run.status==='running'){const gather=document.createElement('button');gather.textContent='이 학생 광장 이동';gather.addEventListener('click',safe(async()=>{await api.request('control',{method:'POST',data:{classId,runId:run.id,action:'teleport',studentId:player.id,x:0,z:0}});}));tile.append(gather);if(player.help){const help=document.createElement('button');help.textContent='도움 확인';help.addEventListener('click',safe(async()=>{await api.request('control',{method:'POST',data:{classId,runId:run.id,action:'ack-help',studentId:player.id}});}));tile.append(help);}}
+   target.append(tile);
+  }
+ }
+ // The run panel follows the live stream. While it is open nothing is polled; a change arrives as a
+ // small delta. Positions change often but the panel shows none, so redrawing is limited to 2 per second.
+ function schedule(){if(renderTimer)return;renderTimer=setTimeout(()=>{renderTimer=null;render();},500);}
+ function receive(value){const before=runState;runState=value;if(!before||before.run?.id!==value.run?.id||before.run?.status!==value.run?.status)render();else schedule();}
+ function subscribe(){stream?.close();stream=api.events(classId,{onState:value=>{streamLive=true;receive(value);},onOpen:()=>{streamLive=true;},onDrop:()=>{streamLive=false;$('#live-summary').textContent='연결이 끊겨 다시 연결하는 중입니다…';},onBlocked:value=>{streamLive=false;notice(api.messages[value.error]||value.error,true);}});}
+ // One fresh read when asked (button) or after an action, and the roster for pair selection.
+ async function live(){classes=await api.request('classes');runState=await api.request('state?'+new URLSearchParams({classId}));render();}
+ async function enter(){
+  const result=await api.request('me');if(result.actor.role!=='teacher')throw Error('교사로 입장해 주세요.');classId=result.actor.classId;
+  $('#teacher-name').textContent=result.actor.name;await refresh();fill();$('#practice').checked=false;subscribe();
+ }
+ document.querySelectorAll('[data-panel]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.studio-panel').forEach(panel=>panel.hidden=panel.id!==button.dataset.panel);document.querySelectorAll('[data-panel]').forEach(other=>other.classList.toggle('selected',other===button));if(button.dataset.panel==='run-panel')live().catch(e=>notice(e.message,true));}));
+ $('#load-lesson').addEventListener('click',safe(async()=>{if(!$('#library').value)return;record=useRecord(await api.request('lessons/'+$('#library').value));draft=Lessons.clone(record.draft);fill();notice('최신 저장본을 불러왔습니다.');}));
+ $('#new-lesson').addEventListener('click',safe(async()=>{draft=Lessons.defaultLesson($('#subject').value,Core.parseSeed($('#lesson-seed').value.trim()));record=null;fill();notice('새 수업 초안을 만들었습니다.');}));
+ $('#lesson-seed').addEventListener('change',safe(async()=>{editor.changeSeed(Core.parseSeed($('#lesson-seed').value.trim()));}));
+ $('#save-lesson').addEventListener('click',safe(save));
+ $('#publish-lesson').addEventListener('click',safe(async()=>{await save();record=useRecord(await api.request('lessons/'+record.id+'/publish',{method:'POST',data:{expectedVersion:record.version}}));draft=Lessons.clone(record.draft);fill();await refresh();notice('변하지 않는 수업 판본을 저장했습니다.');}));
+ $('#export-lesson').addEventListener('click',safe(async()=>api.download('eduworld-lesson.json',readDraft())));
+ $('#import-lesson').addEventListener('change',safe(async event=>{const file=event.target.files[0];if(!file)return;if(file.size>64000)throw Error('수업 파일은 64KB 이하로 준비해 주세요.');draft=Lessons.validateDraft(JSON.parse(await file.text()));record=null;fill();event.target.value='';notice('수업 파일을 불러왔습니다. 초안 저장으로 내 자료실에 보관하세요.');}));
+ $('#run-lesson').addEventListener('change',revisions);
+ $('#start-run').addEventListener('click',safe(async()=>{await api.request('start',{method:'POST',data:{classId,lessonId:$('#run-lesson').value,revisionId:$('#run-revision').value||null,practice:$('#practice').checked,mode:$('#run-mode')?.value||'lesson'}});await live();notice('수업을 시작했습니다. 학생 화면이 바로 바뀝니다.');}));
+ document.querySelectorAll('[data-control]').forEach(button=>button.addEventListener('click',safe(async()=>{if(!runState?.run)throw Error('진행 중인 수업을 선택해 주세요.');await api.request('control',{method:'POST',data:{classId,runId:runState.run.id,action:button.dataset.control}});})));
+ $('#assign-pair').addEventListener('click',safe(async()=>{if(!runState?.run)throw Error('진행 중인 수업을 선택해 주세요.');await api.request('control',{method:'POST',data:{classId,runId:runState.run.id,action:'assign-pair',studentId:$('#pair-first').value,partnerId:$('#pair-second').value}});notice('대기·완료 학생으로 새 짝을 배정했습니다.');}));
+ $('#refresh-run').addEventListener('click',safe(live));
+ $('#export-results').addEventListener('click',()=>{if(runState?.run)api.download('eduworld-results.json',{class:runState.class,title:runState.run.lesson.title,runId:runState.run.id,results:runState.run.results,practice:runState.run.practice});});
+ // Polling only while the stream is down (the original polled every 1.5 s all the time).
+ setInterval(()=>{if(!streamLive&&classId&&!$('#run-panel').hidden&&!document.hidden)live().catch(()=>{});},5000);
+ window.EduWorldTeacher=Object.freeze({state:()=>runState,live:()=>streamLive});
+ enter().catch(error=>notice(error.message,true));
+})();
