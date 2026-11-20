@@ -32,7 +32,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   const pickedWithPointerRef = useRef(false);
   return (
     <header className="w-full max-w-[64rem] shrink-0 lab-card bg-white border-3 border-slate-900 p-2.5 short:p-1.5 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <div className="flex flex-wrap short:flex-nowrap items-center justify-between gap-2.5 short:gap-1.5">
         {/* Title & Brand */}
         <div className="flex items-center gap-2">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-400 via-rose-400 to-indigo-400 border-2 border-slate-900 flex items-center justify-center text-lg shadow-xs">
@@ -41,11 +41,11 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           <div>
             <h1 className="font-jua text-lg text-slate-900 leading-tight flex items-center gap-1.5">
               <span>컬러풀 랩</span>
-              <span className="text-xs bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded-md font-sans font-bold">
+              <span className="short:hidden text-xs bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded-md font-sans font-bold">
                 초등 과학
               </span>
             </h1>
-            <p className="font-gowun text-xs text-slate-600 hidden sm:block">
+            <p className="font-gowun text-xs text-slate-600 hidden sm:block short:hidden">
               마법 물감으로 되살리는 빛과 색의 과학 연구소
             </p>
           </div>

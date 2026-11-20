@@ -367,7 +367,7 @@ test('browser: without a shell the game runs as before, without the end button',
   }
 });
 
-test('browser: two fingers paint two separate strokes; the joystick shows on a touch tablet', { skip, timeout: 60000 }, async () => {
+test('browser: touch tablet - two fingers paint two strokes, joystick, 44 px controls, tap shows the tip', { skip, timeout: 60000 }, async () => {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
   const { contents } = inspectZip(buildPackage(GAME_DIR).zip);
@@ -398,6 +398,14 @@ test('browser: two fingers paint two separate strokes; the joystick shows on a t
     assert.ok((await alpha(100, 150)) > 0, 'finger 1 painted');
     assert.ok((await alpha(700, 150)) > 0, 'finger 2 painted');
     assert.equal(await alpha(400, 150), 0, 'no line between the two fingers');
+    // Touch screens: every control at least 44 px, and a tapped brush shows its science tip.
+    const small = await page.evaluate(() => [...document.querySelectorAll('button, select')]
+      .filter((b) => b.offsetParent !== null)
+      .map((b) => b.getBoundingClientRect())
+      .filter((r) => r.width < 43.5 || r.height < 43.5).length);
+    assert.equal(small, 0, 'controls under 44 px on a touch tablet');
+    await page.locator('button', { hasText: '햇빛 광원 물감' }).tap();
+    assert.equal(await page.locator('#tip-LIGHT').isVisible(), true, 'science tip after a tap');
   } finally {
     await context.close();
     await new Promise((resolve) => server.close(resolve));

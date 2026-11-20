@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { BrushProperty, BrushSize, ToolMode } from '../types/game';
 import { ALL_BRUSHES } from '../data/brushes';
 import { soundEngine } from '../utils/audio';
@@ -46,8 +46,20 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
   // Filter brushes that are featured in this stage
   const stageBrushes = ALL_BRUSHES.filter((b) => availableBrushes.includes(b.id));
 
+  // Touch screens have no hover: a tapped brush shows its science tip for a few seconds (L8).
+  const [touchTip, setTouchTip] = useState<string | null>(null);
+  const touchTipTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (touchTipTimer.current !== null) window.clearTimeout(touchTipTimer.current);
+  }, []);
+  const showTouchTip = (id: string) => {
+    setTouchTip(id);
+    if (touchTipTimer.current !== null) window.clearTimeout(touchTipTimer.current);
+    touchTipTimer.current = window.setTimeout(() => setTouchTip(null), 3500);
+  };
+
   return (
-    <div className="w-full shrink-0 p-3 lab-card bg-amber-50 border-3 border-slate-900 shadow-md short:w-60 short:p-2 short:overflow-y-auto">
+    <div className="w-full shrink-0 p-3 lab-card bg-amber-50 border-3 border-slate-900 shadow-md short:w-56 short:p-2 short:overflow-y-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Available Stage Brushes */}
         <div className="flex flex-wrap items-center gap-2">
@@ -61,6 +73,9 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
                 key={brush.id}
                 aria-pressed={isSelected}
                 aria-describedby={`tip-${brush.id}`}
+                onPointerDown={(e) => {
+                  if (e.pointerType === 'touch') showTouchTip(brush.id);
+                }}
                 onClick={(e) => {
                   soundEngine.playClick();
                   onSelectBrush(brush.id);
@@ -79,7 +94,7 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
                 }}
               >
                 <span className="text-base" aria-hidden="true">{brush.icon}</span>
-                <span className="font-jua text-sm font-bold whitespace-nowrap">
+                <span className="font-jua text-sm font-bold whitespace-nowrap short:sr-only">
                   {brush.name}
                 </span>
 
@@ -87,7 +102,7 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
                 <div
                   id={`tip-${brush.id}`}
                   role="tooltip"
-                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex group-focus-visible:flex flex-col w-60 p-2.5 bg-slate-900 text-white text-sm rounded-xl shadow-xl z-50 pointer-events-none"
+                  className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 ${touchTip === brush.id ? 'flex' : 'hidden'} group-hover:flex group-focus-visible:flex flex-col w-60 p-2.5 bg-slate-900 text-white text-sm rounded-xl shadow-xl z-50 pointer-events-none`}
                 >
                   <div className="font-jua text-amber-300 text-sm mb-1">{brush.name} ({brush.subname})</div>
                   <div className="text-xs text-slate-200 mb-1">{brush.grade}</div>
@@ -113,12 +128,12 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
             }`}
           >
             <Eraser className="w-4 h-4 text-slate-700" aria-hidden="true" />
-            <span className="font-jua text-sm text-slate-800">지우개 스펀지</span>
+            <span className="font-jua text-sm text-slate-800 short:sr-only">지우개 스펀지</span>
           </button>
         </div>
 
         {/* Brush Size Selector & Sound Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 short:gap-1.5">
           {/* Brush Sizes */}
           <div className="flex items-center bg-white rounded-xl border-2 border-slate-800 p-1 gap-1" role="group" aria-label="붓 크기">
             {(['small', 'medium', 'large', 'splat'] as BrushSize[]).map((size) => {

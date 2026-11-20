@@ -36,6 +36,15 @@
   font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
 }
 
+/* Touch screens: every control at least 44x44 px so small fingers hit it (L8). */
+@media (pointer: coarse) {
+  button,
+  select {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
 /* The canvas fills its area at 4:3, limited by both the width and the height of the area (H2). */
 .canvas-area {
   container-type: size;

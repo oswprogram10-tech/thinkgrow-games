@@ -20,8 +20,14 @@ export const HintCard: React.FC<HintCardProps> = ({ hint, curriculum, stageTitle
   return (
     <div className="w-full max-w-[64rem] shrink-0">
       <div className="lab-card-sm bg-amber-100 border-2 border-slate-900 px-3.5 py-2 shadow-sm flex flex-col transition-all">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-2">
+          {/* Short landscape screens: one row - the goal and the hint button (the room title is in the journal). */}
+          {goal && (
+            <p className="hidden short:block font-gowun text-sm text-slate-900 leading-snug">
+              <strong className="font-jua">🎯 목표:</strong> {goal}
+            </p>
+          )}
+          <div className="flex items-center gap-2 short:hidden">
             <div className="p-1 bg-amber-400 border border-slate-800 rounded-lg text-slate-900">
               <Lightbulb className="w-4 h-4" />
             </div>
@@ -29,7 +35,7 @@ export const HintCard: React.FC<HintCardProps> = ({ hint, curriculum, stageTitle
               <span className="font-jua text-base text-slate-900 mr-2">
                 {stageTitle}
               </span>
-              <span className="hidden sm:inline text-sm font-gowun text-slate-800 bg-white/70 px-2 py-0.5 rounded-full border border-slate-400">
+              <span className="hidden sm:inline short:hidden text-sm font-gowun text-slate-800 bg-white/70 px-2 py-0.5 rounded-full border border-slate-400">
                 {curriculum}
               </span>
             </div>
@@ -49,7 +55,7 @@ export const HintCard: React.FC<HintCardProps> = ({ hint, curriculum, stageTitle
         </div>
 
         {goal && (
-          <p className="mt-1.5 font-gowun text-sm text-slate-900 leading-snug">
+          <p className="mt-1.5 font-gowun text-sm text-slate-900 leading-snug short:hidden">
             <strong className="font-jua">🎯 목표:</strong> {goal}
           </p>
         )}
