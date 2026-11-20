@@ -228,6 +228,24 @@ test('eduworld: an unknown assetId is refused (ASSET_UNKNOWN); a saved lesson no
   proc.stop();
 });
 
+test('eduworld: an imported lesson file is checked by the server, which answers with its model rows and saves nothing', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const t = who('teacher', 1);
+  const lesson = lessonWithModels(3);
+  const checked = await call(proc, t, 'POST', '/api/lessons/check', lesson);
+  assert.equal(checked.status, 200, checked.text);
+  assert.equal(checked.json().draft.assets.length, 3);
+  assert.equal(checked.json().assetRows.assets.length, 3);
+  assert.deepEqual((await call(proc, t, 'GET', '/api/lessons')).json(), [], 'nothing saved');
+  const bad = { ...lesson, assets: [{ ...lesson.assets[0], assetId: 'model:not-there-1' }] };
+  assert.equal((await call(proc, t, 'POST', '/api/lessons/check', bad)).json().error, 'ASSET_UNKNOWN');
+  const s = await call(proc, who('student', 1), 'POST', '/api/lessons/check', lesson);
+  assert.equal(s.status, 403);
+  assert.equal(s.json().error, 'TEACHER_REQUIRED');
+  proc.stop();
+});
+
 test('eduworld: placement overlap is checked when saving, not when an old lesson is published or started (plan 4-5)', () => {
   const lesson = lessonWithModels(2);
   const overlapping = { ...lesson, assets: [lesson.assets[0], { ...lesson.assets[1], x: lesson.assets[0].x, z: lesson.assets[0].z }] };

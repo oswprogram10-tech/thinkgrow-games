@@ -274,18 +274,22 @@
   });
 
   function get(id) {
+    if (!REGISTRY.has(id)) registerBundled(id);
     return REGISTRY.get(id) || null;
   }
 
   function has(id) {
+    if (!REGISTRY.has(id)) registerBundled(id);
     return REGISTRY.has(id);
   }
 
   function list() {
+    registerBundled();
     return Array.from(REGISTRY.values());
   }
 
   function catalog() {
+    registerBundled();
     const categories = { building: [], nature: [], prop: [] };
     for (const item of REGISTRY.values()) {
       const cat = categories[item.category] ? item.category : 'prop';
@@ -318,15 +322,28 @@
     libraryLoaded=true;
     return{assetCount:value.assetCount||value.assets.length,registered,families:value.families||{}};
   }
-  if(libraryLoaded)registerLibrary(bundledCatalog);
+  // Server: the bundled catalog (6031 rows) is registered row by row when a row is first asked for, and
+  // all at once only when the whole list is wanted. Registering everything at start took about a second
+  // of every game server start (the gateway gives a start 15 s; a busy machine came close).
+  let bundledAll=!libraryLoaded;
+  function registerBundled(id){
+    if(bundledAll)return;
+    if(id===undefined){registerLibrary(bundledCatalog);bundledAll=true;return;}
+    if(typeof id!=='string')return;
+    const row=bundledRow(id);if(row)registerLibrary({schemaVersion:1,fields:bundledCatalog.fields,assets:[row]});
+  }
 
   // ---- Server only: the catalog rows of the models a lesson uses (students get these, not the catalog).
   let rowIndex=null;
+  function bundledRow(id){
+    if(!bundledCatalog)return null;
+    if(!rowIndex){rowIndex=new Map();const at=bundledCatalog.fields.indexOf('id');for(const row of bundledCatalog.assets)rowIndex.set(Array.isArray(row)?row[at]:row.id,row);}
+    return rowIndex.get(id)||null;
+  }
   function rowsFor(assetIds){
     const out={schemaVersion:1,fields:bundledCatalog?bundledCatalog.fields:[],assets:[]};
     if(!bundledCatalog)return out;
-    if(!rowIndex){rowIndex=new Map();const at=bundledCatalog.fields.indexOf('id');for(const row of bundledCatalog.assets)rowIndex.set(Array.isArray(row)?row[at]:row.id,row);}
-    for(const id of new Set(assetIds))if(rowIndex.has(id))out.assets.push(rowIndex.get(id));
+    for(const id of new Set(assetIds)){const row=bundledRow(id);if(row)out.assets.push(row);}
     return out;
   }
 

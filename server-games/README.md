@@ -97,7 +97,7 @@ kit이 대신 해 주는 것에 ◎를 붙였습니다.
 | `TgClient.memory` | `localStorage`와 같은 모양의 메모리 저장소(이 화면이 사는 동안만) |
 | `TgClient.me` | `{role, display_name, actor_id}` 또는 `null` |
 
-`window.ThinkgrowGame`(관문이 넣음)에는 위 신원 필드와 `base_path`가 있습니다. 자료 묶음(`ThinkgrowGame.assets`)은 이 단계에서 없습니다(앱 V5, 게임 V11).
+`window.ThinkgrowGame`(관문이 넣음)에는 위 신원 필드와 `base_path`가 있습니다. `game.json`에 `asset_packs`가 있으면 `ThinkgrowGame.assets`도 생깁니다(앱 V5): `packs`(`[{id, version}]`), `load({pack?, hash, kind: 'glb'|'json'})`(내용 해시로 파일 하나, `ArrayBuffer`), `manifest(pack?)`(그 묶음의 `pack.json`). 파일은 실행 화면(부모 페이지)이 받아 SHA-256을 확인하고 넘겨 줍니다. 게임은 묶음이 어디서 오는지 모르고, 주소를 만들 수 없습니다. 쓰는 예: `tg-eduworld-3d/public/src/glb-loader.js`(`loadHash`)와 `assets.js`(`loadGroup`).
 
 ## 상태 보관 (`storage.persists_data: true`)
 
@@ -169,6 +169,7 @@ http://127.0.0.1:4720/?game=_example&class=c1&students=3&class=c2&students=1    
 - 게임 서버는 관문이 자식 프로세스로 띄웁니다(패키지한 것을 임시 폴더에 풀어 `node server.js`, 환경 변수는 계약의 세 개만, `127.0.0.1`의 빈 포트). 처음 입장할 때 켜지고, 스스로 죽으면 다음 요청에 다시 켜집니다(버튼으로 죽인 것은 버튼으로 살릴 때까지 502).
 - 상태는 `tools/dev-gateway/.data/<게임>/<학급>.json`에 저장됩니다(git이 무시). 지우면 빈 상태로 시작합니다.
 - `GET /control/status`가 게임·학급 상태를 JSON으로 줍니다.
+- 자료 묶음을 쓰는 게임(`asset_packs`, 예: `tg-eduworld-3d`)은 묶음 빌드 폴더를 알려 주어야 들어갈 수 있습니다: `npm run dev:server -- --asset-pack eduworld-library=<폴더>`. 폴더는 앱의 `scripts/eduworld_asset_pack.py`가 만든 것(`blobs/`와 `packs/<id>/<version>/pack.json`)입니다. 관문은 이 폴더를 자기 `127.0.0.1` 포트에서 버킷처럼 내줍니다(blob은 gzip·`immutable`, `pack.json`은 1시간 캐시, 관문 출처에만 CORS). 폴더가 없거나 그 버전이 없으면 실행 화면 대신 무엇을 하라는 503 안내가 뜹니다. 묶음이 없는 게임의 실행 화면은 전과 같습니다.
 
 앱의 관문과 같게 만든 것: 실행 화면과 CSP, iframe `sandbox`/`allow`(`ui`에서), 게임 경로 접두사(세션 값이 든 긴 경로), 게임 응답의 `no-store`와 CSP·`nosniff`, 게임 HTML에 넣는 주입 스크립트(`/__thinkgrow_gateway.js`: `fetch`·XHR·WebSocket·EventSource 주소 고치기, `window.ThinkgrowGame`, HTML의 `src`/`href`/`action` 절대경로 고치기, 스크립트에 `crossorigin`), 게임 서버로 가는 요청에 `x-thinkgrow-context`를 붙이고 브라우저가 보낸 같은 이름의 헤더는 버림(허용 목록에 없는 헤더는 모두 버림), `/__thinkgrow/` 요청은 404(`%5f` 같은 인코딩·`//`·대소문자 포함), 상태 보관.
 
@@ -185,11 +186,12 @@ http://127.0.0.1:4720/?game=_example&class=c1&students=3&class=c2&students=1    
 | 시작 | 콜드 스타트 몇 초, 설치 때 서비스 생성 30~90초 | 빠름 |
 | 환경 변수 | 계약의 세 개 | 계약의 세 개. Windows는 운영체제가 기본 변수(PATH, TEMP …)를 더 붙임. `SystemRoot`는 직접 넘김 |
 | `ui` | 앱 V1 병합 뒤부터 읽음 | 지금부터 반영(`sandbox`와 CSP의 `sandbox` 토큰 양쪽) |
-| 자료 묶음 | 앱 V5 | 없음(자리만) |
+| 자료 묶음 | 앱 V5: 공개 Cloud Storage 버킷, 승인 목록(`cloud/asset_packs.json`)의 묶음만, 버킷 주소는 `https://storage.googleapis.com/<버킷>` | `--asset-pack <id>=<폴더>`로 준 빌드 폴더를 `http://127.0.0.1:<빈 포트>`에서 내줌(승인 목록 없음. 폴더를 준 묶음이 승인된 것). 실행 화면의 중개 스크립트와 게임의 `ThinkgrowGame.assets`는 앱의 `cloud/server_game_assets.js`를 그대로 복사(같은 한도·오류 코드·해시 확인·CSP nonce). 앱 저장소가 옆에 있으면 시험이 두 복사본이 같은지 봄 |
 
 ## 시험 쓰기
 
-- 시험은 `tests/server/`에 있습니다. `kit-*.test.js`(kit), `package-server.test.js`(도구·검사), `gateway.test.js`(관문, 브라우저 없이), `app-inspect.test.js`(앱의 검사에 넣어 봄, 앱 저장소와 `python`이 있을 때), `gateway.browser.test.js`(Playwright, 이름이 `browser:`로 시작해 `npm run test:unit`에서 빠짐).
+- 시험은 `tests/server/`에 있습니다. `kit-*.test.js`(kit), `package-server.test.js`(도구·검사), `gateway.test.js`(관문, 브라우저 없이), `gateway-assets.test.js`(관문의 자료 묶음, 작은 가짜 묶음), `app-inspect.test.js`(앱의 검사에 넣어 봄, 앱 저장소와 `python`이 있을 때), `gateway.browser.test.js`(Playwright, 이름이 `browser:`로 시작해 `npm run test:unit`에서 빠짐).
 - `tests/server/helpers.js`의 `startTestGateway()`·`enter()`·`asGame()`으로 관문을 띄워 게임을 두드릴 수 있습니다.
+- `eduworld.browser.test.js`는 진짜 자료 묶음 빌드 폴더(약 280MB, 저장소에 넣지 않음)가 필요합니다. `TG_EDUWORLD_PACK_DIR`로 가리키고, 없으면 이유를 적고 건너뜁니다.
 - 브라우저 시험은 Playwright와 Chrome이 필요합니다. 설치돼 있지 않으면 `NODE_PATH=<playwright가 있는 node_modules>`, `TEST_BROWSER_EXECUTABLE=<chrome 실행 파일>`을 줍니다. `TG_SKIP_BROWSER=1`이면 건너뜁니다.
 - 앱 저장소를 옆에 두려면(`../thinkgrow-school-apply`) 또는 `THINKGROW_APP_REPO`로 가리키면 `tests/server-rules-parity.test.js`와 `app-inspect.test.js`가 돕니다.

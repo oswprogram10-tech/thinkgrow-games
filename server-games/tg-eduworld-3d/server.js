@@ -188,6 +188,15 @@ async function handleApi(req, res, route, url, ctx) {
     if (req.method === 'GET') return send(res, 200, model.library(current));
     if (req.method === 'POST') return send(res, 200, withRows(model.createLesson(current, await body(req))));
   }
+  // A lesson file the teacher imports is checked here, where the whole catalog is: the screen knows
+  // only the kinds it has loaded. Nothing is saved; the answer brings the rows of the file's models.
+  if (route === '/api/lessons/check' && req.method === 'POST') {
+    model.teacher(current);
+    const input = await body(req);
+    let draft;
+    try { draft = Lessons.validateDraft(input); } catch (e) { throw new Fault(e.message); }
+    return send(res, 200, withRows({ draft }));
+  }
   const lessonMatch = route.match(/^\/api\/lessons\/([A-Za-z0-9_-]+)(\/(?:publish|update))?$/);
   if (lessonMatch) {
     if (lessonMatch[2] === '/publish' && req.method === 'POST') { const data = await body(req); return send(res, 200, withRows(model.publish(current, lessonMatch[1], data.expectedVersion))); }
