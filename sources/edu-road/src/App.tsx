@@ -16,9 +16,11 @@ import { ConfirmDialog } from './components/ConfirmDialog';
 import type { EndState } from './components/EndNotice';
 import { connect, progress, finish, onEnd, onPauseChange } from './thinkgrow';
 import { computeResult, countCleared, allCleared } from './result';
+import { pickStages } from './assignment';
 
-// Stages that count for the result (stage_number 0 is the free sandbox stage). No stars:
-// score = stages cleared, maxScore = number of counted stages.
+// Stages that can count for the result (stage_number 0 is the free sandbox stage). No stars:
+// score = stages cleared, maxScore = number of counted stages. The teacher may narrow the
+// counted stages with the start info config (see assignment.js); the sandbox never counts.
 const STAGE_IDS = STAGES.filter((stage) => stage.stage_number > 0).map((stage) => stage.stage_id);
 // How long "result sent" stays on screen before the game leaves.
 const EXIT_DELAY_MS = 1500;
@@ -42,10 +44,20 @@ export function App() {
   const isStudentRun = sdkMode === 'play';
   const [endState, setEndState] = useState<EndState | null>(null);
   const [teacherPaused, setTeacherPaused] = useState(false);
+  // Stages this run counts (all four unless the teacher assigned some).
+  const [countedIds, setCountedIds] = useState<string[]>(STAGE_IDS);
+  const countedRef = useRef<string[]>(STAGE_IDS);
+  const [assigned, setAssigned] = useState(false);
+  // In a student run, stages outside the teacher's choice are locked (the sandbox stays open).
+  const lockedIds = isStudentRun && assigned ? STAGE_IDS.filter((id) => !countedIds.includes(id)) : [];
+  // Counted stages the student may move on to with "다음 스테이지로".
+  const playableIds = lockedIds.length > 0 ? countedIds : STAGE_IDS;
+  // The first assigned stage, loaded once the start info has arrived.
+  const startStageRef = useRef<StageData | null>(null);
 
   // Time stands still while the teacher pauses or ends the run, a result is on its way,
   // a help / stage list / guide window covers the board, or a confirm dialog is open.
-  const holdTime = teacherPaused || endState !== null || isStageSelectOpen || isTeacherGuideOpen || isHelpOpen || confirm !== null;
+  const holdTime = booting || teacherPaused || endState !== null || isStageSelectOpen || isTeacherGuideOpen || isHelpOpen || confirm !== null;
   const simulation = useGameSimulation(STAGES[currentStageIndex], holdTime);
   const [clearedIds, setClearedIds] = useState<string[]>([]);
   const startedAtRef = useRef<number>(Date.now());
@@ -59,6 +71,16 @@ export function App() {
       if (!alive) return;
       if (info) {
         setSdkMode(info.mode);
+        const pick = pickStages(info.config, STAGE_IDS);
+        countedRef.current = pick.ids;
+        setCountedIds(pick.ids);
+        setAssigned(pick.assigned);
+        if (pick.assigned) {
+          // Start on the first assigned stage.
+          const idx = STAGES.findIndex((s) => s.stage_id === pick.ids[0]);
+          setCurrentStageIndex(idx);
+          startStageRef.current = STAGES[idx];
+        }
         // Student run: the game already starts on the first stage (index 0), no teacher screens.
         onPauseChange(setTeacherPaused);
         onEnd(() => {
@@ -78,7 +100,7 @@ export function App() {
     if (teacherEndedRef.current || sendingRef.current !== 'idle') return;
     sendingRef.current = 'sending';
     setEndState('sending');
-    const r = computeResult(clearedRef.current, STAGE_IDS, Date.now() - startedAtRef.current);
+    const r = computeResult(clearedRef.current, countedRef.current, Date.now() - startedAtRef.current);
     const outcome = await finish(r.score, r.maxScore, r.correct, r.total, r.durationMs, {
       onSent: () => {
         sendingRef.current = 'sent';
@@ -98,16 +120,16 @@ export function App() {
   // A stage is cleared the first time its report says success.
   const result = simulation.stageResult;
   useEffect(() => {
-    if (!result?.isSuccess || !STAGE_IDS.includes(result.stageId)) return;
+    if (!result?.isSuccess || !countedRef.current.includes(result.stageId)) return;
     if (clearedRef.current.has(result.stageId)) return;
     // The ref is updated first, so a repeated effect run cannot report the same stage twice.
     clearedRef.current = new Set(clearedRef.current).add(result.stageId);
     setClearedIds(Array.from(clearedRef.current));
-    progress(countCleared(clearedRef.current, STAGE_IDS), STAGE_IDS.length, result.stageId);
+    progress(countCleared(clearedRef.current, countedRef.current), countedRef.current.length, result.stageId);
   }, [result]);
 
   // Every stage cleared: send the result once the last report modal is closed.
-  const everyStageCleared = allCleared(clearedIds, STAGE_IDS);
+  const everyStageCleared = allCleared(clearedIds, countedIds);
   useEffect(() => {
     if (sdkMode && everyStageCleared && !simulation.reportModalOpen) void sendResult();
   }, [sdkMode, everyStageCleared, simulation.reportModalOpen, sendResult]);
@@ -150,14 +172,23 @@ export function App() {
     else loadSelectedStage(c.stage);
   }, [confirm, handleRestartStage, loadSelectedStage, sendResult]);
 
+  const nextStageIndex = STAGES.findIndex((s, i) => i > currentStageIndex && playableIds.includes(s.stage_id));
   const handleNextStage = useCallback(() => {
-    const nextIdx = currentStageIndex + 1;
-    if (nextIdx < STAGES.length) {
+    const nextIdx = nextStageIndex;
+    if (nextIdx !== -1) {
       setCurrentStageIndex(nextIdx);
       simulation.loadStage(STAGES[nextIdx]);
       simulation.setReportModalOpen(false);
     }
-  }, [currentStageIndex, simulation]);
+  }, [nextStageIndex, simulation]);
+
+  // Load the teacher's first stage once booting is over (the board started on stage 1).
+  useEffect(() => {
+    if (booting || !startStageRef.current) return;
+    const first = startStageRef.current;
+    startStageRef.current = null;
+    simulation.loadStage(first);
+  }, [booting, simulation]);
 
   const handleToggleMute = useCallback(() => {
     sounds.isMuted = !sounds.isMuted;
@@ -216,7 +247,7 @@ export function App() {
     );
   }
 
-  const hasNextStage = currentStageIndex + 1 < STAGES.length && STAGES[currentStageIndex + 1].stage_number > 0;
+  const hasNextStage = nextStageIndex !== -1;
 
   return (
     <div className="relative w-full h-full flex flex-col overflow-hidden bg-emerald-50 select-none">
@@ -290,6 +321,7 @@ export function App() {
       <StageSelectModal
         isOpen={isStageSelectOpen}
         currentStageId={simulation.stage.stage_id}
+        lockedIds={lockedIds}
         onSelectStage={handleSelectStage}
         onClose={closeStageSelect}
       />

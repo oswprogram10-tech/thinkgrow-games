@@ -222,6 +222,42 @@ test('browser: teacher pause stops time with a notice, resume restarts it, end s
   }
 });
 
+test('browser: a teacher-assigned stage starts first, others are locked, and the result counts only it', { skip, timeout: 90000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  tmp ??= mkdtempSync(join(tmpdir(), 'tg-edu-road-'));
+  const built = buildPackage(GAME_DIR);
+  const zipPath = join(tmp, `assign-${built.fileName}`);
+  writeFileSync(zipPath, built.zip);
+  const startInfo = { ...DEFAULT_START_INFO, mode: 'play', config: { stages: ['stage_03_rush_hour'] } };
+  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(shell.shellUrl);
+    await page.waitForFunction(() => window.__devShell?.loaded && window.__devShell.state?.ready === true, null, { timeout: 15000, polling: 50 });
+    const game = page.frameLocator('iframe');
+    await game.getByRole('heading', { name: '복잡한 대도시의 출근길' }).waitFor({ timeout: 15000 });
+
+    // Stage 1 is locked: choosing it changes nothing.
+    await game.getByTitle('스테이지 목록 보기').click();
+    await game.getByText('선생님이 고른 스테이지가 아니에요').first().waitFor({ timeout: 5000 });
+    await game.getByText('우리 동네 길 찾기').first().click();
+    await game.getByRole('button', { name: '닫기' }).click();
+    assert.equal(await game.getByRole('heading', { name: '복잡한 대도시의 출근길' }).count(), 1);
+
+    await game.getByRole('button', { name: /게임 끝내기/ }).click();
+    await game.getByRole('button', { name: '끝내고 보내기' }).click();
+    await page.waitForFunction(() => window.__devShell.state.exited === true, null, { timeout: 10000, polling: 50 });
+    const state = await page.evaluate(() => JSON.parse(JSON.stringify(window.__devShell.state)));
+    assert.equal(state.result.maxScore, 1, 'only the assigned stage counts');
+    assert.equal(state.result.total, 1);
+    assert.equal(state.result.score, 0);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
 test('browser: without a shell the game runs as before, without the end button', { skip, timeout: 60000 }, async () => {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });

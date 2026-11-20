@@ -5,7 +5,7 @@
 // and the game runs as it always did. Nothing here throws to the caller.
 
 interface SdkModule {
-  ready: () => Promise<{ mode?: string }>;
+  ready: () => Promise<{ mode?: string; config?: unknown }>;
   reportProgress: (value: number, stage?: string) => Promise<unknown>;
   submitResult: (result: {
     score: number;
@@ -25,7 +25,7 @@ export type FinishOutcome = 'sent' | 'failed' | 'unavailable';
 const CONNECT_TIMEOUT_MS = 12000;
 
 let sdk: SdkModule | null = null;
-let connecting: Promise<{ mode: string } | null> | null = null;
+let connecting: Promise<{ mode: string; config: unknown } | null> | null = null;
 let resultSent = false;
 let resultInFlight = false;
 let exited = false;
@@ -34,7 +34,7 @@ function errorCode(err: unknown): string {
   return err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
 }
 
-async function load(): Promise<{ mode: string } | null> {
+async function load(): Promise<{ mode: string; config: unknown } | null> {
   try {
     // Inside a shell the game is always framed. No parent means no shell.
     if (typeof window === 'undefined' || window.parent === window) return null;
@@ -45,7 +45,7 @@ async function load(): Promise<{ mode: string } | null> {
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error('ready timeout')), CONNECT_TIMEOUT_MS)),
     ]);
     sdk = mod;
-    return { mode: String(info?.mode ?? '') };
+    return { mode: String(info?.mode ?? ''), config: info?.config ?? null };
   } catch {
     sdk = null;
     return null;
@@ -53,7 +53,7 @@ async function load(): Promise<{ mode: string } | null> {
 }
 
 /** Load the SDK and say hello to the shell. Resolves to the start mode, or null when there is no shell. */
-export function connect(): Promise<{ mode: string } | null> {
+export function connect(): Promise<{ mode: string; config: unknown } | null> {
   if (!connecting) connecting = load();
   return connecting;
 }

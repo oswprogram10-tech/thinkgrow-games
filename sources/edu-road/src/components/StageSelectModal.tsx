@@ -6,6 +6,8 @@ import { X, Play, Flag } from 'lucide-react';
 interface StageSelectModalProps {
   isOpen: boolean;
   currentStageId: string;
+  // Stages the teacher did not assign (student run only): shown, but cannot be chosen.
+  lockedIds?: string[];
   onSelectStage: (stage: StageData) => void;
   onClose: () => void;
 }
@@ -13,6 +15,7 @@ interface StageSelectModalProps {
 export const StageSelectModal: React.FC<StageSelectModalProps> = ({
   isOpen,
   currentStageId,
+  lockedIds = [],
   onSelectStage,
   onClose,
 }) => {
@@ -48,14 +51,18 @@ export const StageSelectModal: React.FC<StageSelectModalProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           {STAGES.map((s) => {
             const isCurrent = s.stage_id === currentStageId;
+            const isLocked = lockedIds.includes(s.stage_id);
             return (
               <div
                 key={s.stage_id}
-                onClick={() => onSelectStage(s)}
-                className={`p-4 rounded-2xl border-2 text-left cursor-pointer transition-all duration-200 hover:shadow-lg relative flex flex-col justify-between ${
-                  isCurrent
-                    ? 'border-emerald-500 bg-emerald-50/70 shadow-md ring-2 ring-emerald-200'
-                    : 'border-slate-200 hover:border-emerald-400 bg-slate-50/50 hover:bg-white'
+                onClick={isLocked ? undefined : () => onSelectStage(s)}
+                aria-disabled={isLocked || undefined}
+                className={`p-4 rounded-2xl border-2 text-left transition-all duration-200 relative flex flex-col justify-between ${
+                  isLocked
+                    ? 'border-slate-200 bg-slate-100 opacity-60 cursor-not-allowed'
+                    : isCurrent
+                      ? 'cursor-pointer hover:shadow-lg border-emerald-500 bg-emerald-50/70 shadow-md ring-2 ring-emerald-200'
+                      : 'cursor-pointer hover:shadow-lg border-slate-200 hover:border-emerald-400 bg-slate-50/50 hover:bg-white'
                 }`}
               >
                 <div>
@@ -86,10 +93,16 @@ export const StageSelectModal: React.FC<StageSelectModalProps> = ({
                   <span className="text-[0.6875rem] text-slate-500">
                     💡 {s.learning_point}
                   </span>
-                  <div className="p-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1 ml-2 shrink-0">
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>시작</span>
-                  </div>
+                  {isLocked ? (
+                    <div className="p-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold ml-2 shrink-0">
+                      🔒 선생님이 고른 스테이지가 아니에요
+                    </div>
+                  ) : (
+                    <div className="p-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1 ml-2 shrink-0">
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>시작</span>
+                    </div>
+                  )}
                 </div>
               </div>
             );
