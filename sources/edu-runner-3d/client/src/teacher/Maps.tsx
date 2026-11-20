@@ -90,7 +90,7 @@ export function MapCard({ m, mode, nav, onChanged }: { m: SavedMap; mode: 'mine'
           ) : forkable && (
             <button 
               className="btn btn-sec btn-sm flex items-center justify-center gap-1 text-indigo-300"
-              onClick={() => run(async () => { await api(`/maps/${m.id}/fork`, { method: 'POST' }); toast('내 보관함으로 복제(Fork)되었습니다.'); })}
+              onClick={() => run(async () => { await api(`/maps/${m.id}/fork`, { method: 'POST' }); toast('내 보관함으로 복제(Fork)되었습니다.'); onChanged(); })}
             >
               <Copy className="w-3.5 h-3.5" /> 복제
             </button>

@@ -166,6 +166,7 @@ http://127.0.0.1:4720/?game=_example&class=c1&students=3&class=c2&students=1    
 - 4720은 앱 역할(입장 링크 목록), 4721은 게임 출처(실행 화면과 게임 응답)입니다. 서로 다른 출처입니다. `--port`, `--gateway-port`, `--host`로 바꿉니다.
 - 링크 하나가 사람 한 명입니다: 교사 1명 + 학생 N명, 학급 최대 4개. 누르면 새 탭에서 앱의 관문과 같은 **실행 화면**(뒤로 가기 링크 + 샌드박스 iframe)이 뜹니다.
 - 학급마다 **방 다시 열기**(`run_id`를 바꿈), 게임마다 **게임 서버 죽이기 / 살리기**, **실명/별명 전환** 버튼이 있습니다. 서버를 죽이면 화면이 "끊김"이 되고, 살리면 스스로 다시 붙고 저장된 상태가 돌아옵니다.
+- 의존 모듈이 있는 게임(`package.json`의 `dependencies`)은 먼저 게임 폴더에서 `npm ci --ignore-scripts`로 설치합니다(`node_modules/`는 git이 무시하고 패키지에도 들어가지 않음). 설치하지 않았으면 관문이 "먼저 설치하라"는 오류로 게임을 켜지 않습니다. `devDependencies`만 있거나 의존 모듈이 없으면 설치가 필요 없습니다(`NODE_PATH`는 `node_modules`가 있을 때만 줌).
 - 게임 서버는 관문이 자식 프로세스로 띄웁니다(패키지한 것을 임시 폴더에 풀어 `node server.js`, 환경 변수는 계약의 세 개만, `127.0.0.1`의 빈 포트). 처음 입장할 때 켜지고, 스스로 죽으면 다음 요청에 다시 켜집니다(버튼으로 죽인 것은 버튼으로 살릴 때까지 502).
 - 상태는 `tools/dev-gateway/.data/<게임>/<학급>.json`에 저장됩니다(git이 무시). 지우면 빈 상태로 시작합니다.
 - `GET /control/status`가 게임·학급 상태를 JSON으로 줍니다.
@@ -183,7 +184,7 @@ http://127.0.0.1:4720/?game=_example&class=c1&students=3&class=c2&students=1    
 | 한도 | 시간 제한·동시 요청·메모리·CPU를 Cloud Run이 강제 | 강제하지 않음(`game.json`에서 검사만). 3600초 연결 끊김도 흉내 내지 않음 |
 | 상태 보관 | Cloud Storage + Firestore, fence, 관문 여럿 | JSON 파일. fence 없음. 관문이 12MB 넘는 본문은 저장하지 않음 |
 | 시작 | 콜드 스타트 몇 초, 설치 때 서비스 생성 30~90초 | 빠름 |
-| 환경 변수 | 계약의 세 개 | 계약의 세 개. Windows는 운영체제가 기본 변수(PATH, TEMP …)를 더 붙임. `SystemRoot`는 직접 넘김 |
+| 환경 변수 | 계약의 세 개 | 계약의 세 개와, 게임 폴더(`server-games/<id>/`)에 `node_modules`가 있을 때 그 폴더를 가리키는 `NODE_PATH`(**로컬 전용**: 임시 폴더에 푼 패키지에는 `node_modules`가 없어서 `require`가 의존 모듈을 찾게 하려는 것. 실서버는 이미지를 만들 때 `npm ci --ignore-scripts --omit=dev`를 함). Windows는 운영체제가 기본 변수(PATH, TEMP …)를 더 붙임. `SystemRoot`는 직접 넘김 |
 | `ui` | 앱 V1 병합 뒤부터 읽음 | 지금부터 반영(`sandbox`와 CSP의 `sandbox` 토큰 양쪽) |
 | 자료 묶음 | 앱 V5 | 없음(자리만) |
 

@@ -1107,7 +1107,6 @@ function judge() {
   S.qi++;
   $('qbox').style.display = 'none';
   updateHud();
-  persist();
 
   reportAction('player:passed_gate', { qIndex: qn, choice });
   if (game.rules.maxLives > 0 && S.lives <= 0) endRun('eliminated');
