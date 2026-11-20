@@ -18,12 +18,14 @@
   $('#lesson-title').value=draft.title;$('#subject').value=draft.subject;$('#lesson-seed').value=draft.seed;
   $('#grades').value=draft.curriculum.grades[0]<5?'3,4':'5,6';$('#standard-code').value=draft.curriculum.standardCode;$('#source-url').value=draft.curriculum.source;$('#reviewed').checked=draft.curriculum.reviewed;$('#review-notes').value=draft.curriculum.notes;
   $('#lesson-version').textContent=record?'저장 버전 '+record.version+' · 판본 '+record.revisions.length+'개':'아직 저장하지 않은 수업';candidates();
+  // a lesson taken from the sharing names who shared it (text only: another teacher wrote the name)
+  const origin=record?.sharedFrom;$('#lesson-origin').hidden=!origin;$('#lesson-origin').textContent=origin?origin.authorName+' 선생님의 나눔에서 가져옴':'';
   $('#worksheet').hidden=!record;if(record)$('#worksheet').href=TgClient.url('api/worksheet?'+new URLSearchParams({lessonId:record.id}));editor.setLesson(draft);
  }
  function candidates(){const target=$('#map-candidates');target.replaceChildren();const base=draft.seed;for(const offset of [0,17,101]){const seed=(base+offset)>>>0,button=document.createElement('button');button.type='button';button.textContent='지도 '+seed;button.addEventListener('click',safe(async()=>editor.changeSeed(seed)));target.append(button);}}
  async function refresh(){
   [classes,library]=await Promise.all([api.request('classes'),api.request('lessons')]);
-  library=library.map(row=>({...row,title:row.draft.title}));const runLesson=$('#run-lesson').value,selected=$('#library').value;
+  library=library.map(row=>({...row,title:row.draft.title+(row.sharedFrom?' · 나눔에서 가져옴':'')}));const runLesson=$('#run-lesson').value,selected=$('#library').value;
   options($('#run-class'),classes,classId);options($('#run-lesson'),library,runLesson);options($('#library'),library,record?.id||selected,'저장한 수업 선택');revisions();
  }
  function revisions(){const selected=library.find(l=>l.id===$('#run-lesson').value),current=$('#run-revision').value;options($('#run-revision'),(selected?.revisions||[]).map(r=>({id:r.id,title:'판본 '+r.number})),current,'현재 초안');}
@@ -66,6 +68,8 @@
  $('#export-results').addEventListener('click',()=>{if(runState?.run)api.download('eduworld-results.json',{class:runState.class,title:runState.run.lesson.title,runId:runState.run.id,results:runState.run.results,practice:runState.run.practice});});
  // Polling only while the stream is down (the original polled every 1.5 s all the time).
  setInterval(()=>{if(!streamLive&&classId&&!$('#run-panel').hidden&&!document.hidden)live().catch(()=>{});},5000);
- window.EduWorldTeacher=Object.freeze({state:()=>runState,live:()=>streamLive});
+ // (src/share.js, the lesson sharing, uses the lesson list and opens a lesson in the editor)
+ async function open(id){record=useRecord(await api.request('lessons/'+id));draft=Lessons.clone(record.draft);fill();await refresh();document.querySelector('[data-panel="lesson-panel"]').click();}
+ window.EduWorldTeacher=Object.freeze({state:()=>runState,live:()=>streamLive,lessons:()=>library.map(row=>Lessons.clone(row)),record:()=>record?Lessons.clone(record):null,refresh,open,notice});
  enter().catch(error=>notice(error.message,true));
 })();

@@ -87,3 +87,20 @@ body.map-lab{overflow:hidden;background:#172b36;color:#eaf5f5}
 .city-pane{min-width:0}.city-panel-body{overflow-x:hidden}.city-pane .asset-library-filter{display:block;grid-template-columns:1fr;margin:0 0 12px}.city-asset-cards{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.city-modal .city-generation>.lab-file-actions{flex-wrap:wrap}
 .map-lab #lab-status{opacity:0;transition:opacity .25s}.map-lab #lab-status.city-notice-visible{opacity:1}
 .city-mode{max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.city-header-actions{flex-shrink:0}@media(max-width:760px){.city-mode{max-width:calc(100% - 170px)}}
+
+/* lesson sharing between teachers (src/share.js, GAME-S4) */
+.share-filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin:12px 0}.share-filters label{margin:0}
+.share-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:12px 0}
+.share-card{display:flex;flex-direction:column;gap:6px}.share-card h3,.share-detail h2{margin:4px 0;overflow-wrap:anywhere}.share-card>button{margin-top:auto}
+.share-chips{display:flex;flex-wrap:wrap;gap:5px}.share-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0;font-size:10px;color:#7d9273}
+.share-description{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.share-detail{margin:12px 0}.share-facts{font-size:12px;line-height:1.9;padding-left:18px}.share-processes{font-size:12px;padding-left:18px}.share-processes p{margin:2px 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.share-step-title{font-weight:700}.share-question{color:#52794f}
+.share-error,.share-warning{color:#a56b57;font-size:11px}
+.share-layer{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:#1f2b2380}
+.share-window{width:min(560px,100%);max-height:92vh;overflow:auto;padding:22px;border-radius:18px;background:var(--paper);box-shadow:0 12px 40px #1f2b2340}
+.share-window .row{justify-content:flex-end;margin-top:12px}
+.share-confirm{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#f7f9f1}.share-confirm .check{margin:6px 0;color:#8a5a2b;font-weight:700}
+.share-lessons{display:grid;gap:10px;margin:10px 0 22px}.share-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px}.share-row p{margin:2px 0}
+.share-confirm-inline{display:inline-flex;align-items:center;gap:8px;font-size:11px;color:#a56b57}
+@media(max-width:760px){.share-filters{grid-template-columns:1fr}}

@@ -714,6 +714,62 @@ test('eduworld: where an imported lesson came from stays through reopening the r
   b.stop();
 });
 
+/**
+ * Every place in the screens' code that turns a string into markup, with what it is given: {file, sink, fixed}.
+ * fixed: the argument is one string literal (no ${...}, nothing joined to it), so no lesson text can reach it.
+ */
+function markupSinks(dir) {
+  const out = [];
+  for (const file of readdirSync(dir)) {
+    const code = readFileSync(join(dir, file), 'utf8');
+    for (const m of code.matchAll(/\b(innerHTML|outerHTML)\s*\+?=|insertAdjacentHTML\b|document\.write|createContextualFragment|DOMParser|srcdoc|\beval\(|new Function\(/g)) {
+      let at = m.index + m[0].length;
+      if (m[0].startsWith('insertAdjacentHTML')) at = code.indexOf(',', at) + 1;
+      else if (!/HTML\s*=$/.test(m[0])) { out.push({ file, sink: m[0], fixed: false }); continue; }
+      while (/\s/.test(code[at])) at += 1;
+      const quote = code[at];
+      let fixed = false;
+      if (["'", '"', '`'].includes(quote)) {
+        let end = at + 1;
+        while (end < code.length && code[end] !== quote) end += code[end] === '\\' ? 2 : 1;
+        const literal = code.slice(at + 1, end);
+        let next = end + 1;
+        while (/\s/.test(code[next])) next += 1;
+        fixed = !(quote === '`' && literal.includes('${')) && [';', ')', ','].includes(code[next]);
+      }
+      out.push({ file, sink: m[0], fixed });
+    }
+  }
+  return out;
+}
+
+test('eduworld: lesson texts never become markup: every HTML sink in the screens takes a fixed string; the worksheet escapes', async () => {
+  const sinks = markupSinks(join(GAME, 'public', 'src'));
+  assert.ok(sinks.length >= 4, 'the known fixed templates are found (entry-controls, entry-editor, map-editor)');
+  assert.deepEqual(sinks.filter((s) => !s.fixed), [], 'no markup built from a value');
+  assert.deepEqual(sinks.filter((s) => s.file === 'share.js'), [], 'the sharing screen builds no markup at all');
+  // the self-check of the check: a joined value is caught
+  const probe = mkdtempSync(join(tmpdir(), 'tg-eduworld-sinks-'));
+  try {
+    writeFileSync(join(probe, 'a.js'), "a.innerHTML='<b>'+lesson.title+'</b>';b.insertAdjacentHTML('beforeend',`<i>${x}</i>`);c.innerHTML='<p>fixed</p>';");
+    assert.deepEqual(markupSinks(probe).map((s) => s.fixed), [false, false, true]);
+  } finally { rmSync(probe, { recursive: true, force: true }); }
+  // the printable worksheet (HTML made on the server) escapes the lesson's texts
+  const proc = await start();
+  await restore(proc, 'c1');
+  const t = who('teacher', 1);
+  const lesson = lessonWithModels(1);
+  lesson.title = '<script>window.__x=1</script>제목';
+  lesson.landmarks[0].name = '<img src=x onerror=1>';
+  lesson.curriculum.standardCode = '<b>굵게</b>';
+  const record = (await call(proc, t, 'POST', '/api/lessons', lesson)).json();
+  const sheet = await call(proc, t, 'GET', `/api/worksheet?lessonId=${record.id}`);
+  assert.equal(sheet.status, 200);
+  assert.ok(!sheet.text.includes('<script>') && !sheet.text.includes('<img') && !sheet.text.includes('<b>'), 'no tag from the lesson');
+  assert.ok(sheet.text.includes('&lt;script&gt;window.__x=1&lt;/script&gt;제목') && sheet.text.includes('&lt;img src=x onerror=1&gt;'));
+  proc.stop();
+});
+
 test('eduworld: the class data size guard rolls back and reports STATE_WRITE_FAILED', () => {
   const { MemoryStore, empty } = require(join(GAME, 'server', 'store.cjs'));
   const store = new MemoryStore(empty(), { maxBytes: 4096 });
