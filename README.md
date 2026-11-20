@@ -10,8 +10,10 @@ ThinkGrow 게임 전용 저장소입니다. 게임을 앱 코드와 떼어 **버
 |---|---|
 | `sources/<이름>/` | 빌드가 필요한 게임의 소스(React+Vite 등). `npm run build:source -- <이름>`이 빌드해 `games/<이름>/`에 넣음. 지금은 `drawer-sort`(나머지는 단계 T에서 옮겨 옴) |
 | `games/<이름>/` | 게임 하나가 폴더 하나. 예제 `games/_example/`, 빌드본 `games/drawer-sort/`(manifest id는 `tg-drawer-sort`). 폴더 이름은 manifest id와 같거나, `tg-<폴더 이름>`(`_`는 `-`)이어야 함 |
+| `server-games/<이름>/` | **서버형 게임**(서버 프로그램이 있는 게임). 예제 `server-games/_example/`. 만드는 법은 `server-games/README.md` |
+| `server-kit/` | 서버형 게임의 공용 모듈(신원·방·상태 보관·정적 서빙·WebSocket·화면용 `TgClient`). 패키지 안에서 `kit/`가 됨 |
 | `sdk/` | `thinkgrow-game-sdk` v1 — 게임이 셸과 대화하는 ES 모듈, 메시지 스키마(`sdk/schema/v1/`), 작은 스키마 검사기 |
-| `tools/` | `package.js`(zip 만들기), `check-manifest.js`(manifest 검사), `dev-shell/`(가짜 실행 화면), `lib/`(규칙·zip·검사) |
+| `tools/` | `package.js`(zip 만들기), `check-manifest.js`(manifest 검사), `dev-shell/`(가짜 실행 화면), `package-server.js`(서버형 zip), `dev-gateway/`(서버형 게임 로컬 시험 관문), `lib/`(규칙·zip·검사) |
 | `tests/` | `node --test`로 도는 테스트 |
 
 ## 빠른 시작
@@ -52,6 +54,8 @@ npm run package -- games/<id>
 | `npm run check:manifest` | `games/*/manifest.json` 검사 |
 | `npm run package -- <폴더…> \| --all [--out dir]` | 패키지 zip 만들기 |
 | `npm run dev -- <폴더 또는 zip> [--port 4710]` | 가짜 실행 화면(셸은 4710, 게임 출처는 4711) |
+| `npm run package:server -- <server-games/id…> \| --all [--out dir] \| --sync-kit <폴더>` | 서버형 게임 zip 만들기(`dist/server/`) |
+| `npm run dev:server [-- --port 4720]` | 서버형 게임 로컬 시험 관문(앱 역할 4720, 게임 출처 4721) |
 
 ## 게임이 도는 환경
 
@@ -164,6 +168,15 @@ sdk.exit('completed');                       // 게임이 스스로 끝냄(응�
 - `server.js`: 서버 두 개. 셸(기본 4710)과 게임 출처(기본 4711)가 서로 다른 출처입니다. 게임 응답에는 위의 운영과 같은 CSP·샌드박스 헤더가 붙습니다.
 - `shell.html`/`shell.js`: 게임을 `sandbox="allow-scripts allow-forms"` iframe으로 띄우고, 가짜 시작 정보(편집 가능)를 넣고, 받은 메시지·결과·저장 상태를 보여 줍니다. 일시정지·재개·종료 버튼이 있습니다.
 - `shell-core.js`: DOM 없는 셸 쪽 메시지 규칙. 앱 셸(단계 S2/R)의 참고 구현입니다.
+
+## 서버형 게임
+
+`games/`의 게임은 브라우저 안에서만 돕니다. 서버 프로그램이 있고 학급마다 방이 있는 게임(alley8, donut, pico, edu-runner-3d, eduworld-3d)은 `server-games/`에서 만들고, 앱에 **서버형 게임**으로 올립니다. 앱에서는 교사가 설치하면 게임 서버가 하나 생기고 방을 열 때만 켜집니다. 이 단계(GAME-V6)에서는 자리와 도구만 만들었고 게임은 아직 옮기지 않았습니다.
+
+- 만드는 법·계약 v1·`server-kit`·상태 보관·검사 규칙·로컬 시험 관문과 앱의 차이: **`server-games/README.md`**
+- `npm run dev:server` → `http://127.0.0.1:4720/?game=_example&class=c1&students=3`에서 교사 1명 + 학생 3명의 실행 화면을 앱과 같은 샌드박스·CSP로 열고, 게임 서버를 죽였다 살리고, 방을 다시 열 수 있습니다.
+- `npm run package:server -- server-games/_example` → `dist/server/tg-server-example-1.0.0.zip`(루트에 `manifest.json`, `package.json`, `package-lock.json`, `server.js`, `public/`, `kit/`)
+- 앱 저장소가 옆에 있으면 `tests/server-rules-parity.test.js`가 검사 상수를, `tests/server/app-inspect.test.js`가 앱의 `inspect_server_package`와의 일치를 확인합니다.
 
 ## 릴리스 태그 (아직 만들지 않음)
 

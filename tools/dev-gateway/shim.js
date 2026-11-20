@@ -1,0 +1,13 @@
+// The script the gateway injects into every game HTML page (`/__thinkgrow_gateway.js` and inline).
+// Ported from cloud/server_game_gateway.js `shim` so a page sees the same thing here as in the app:
+// absolute paths get the session prefix, credentials are dropped, window.ThinkgrowGame has the identity.
+// Reserved: window.ThinkgrowGame.assets (asset packs, plan 4-4, GAME-V5/V11) is not provided here yet.
+export function shimScript(prefix, context) {
+  return `(()=>{const p=${JSON.stringify(prefix)},o=location.origin;window.ThinkgrowGame=${JSON.stringify({ ...context, base_path: prefix }).replace(/</g, '\u003c')};
+  function url(v){let s=String(v);if(s.startsWith(o+'/'))s=s.slice(o.length);if(s.startsWith('/')&&!s.startsWith('//')&&!s.startsWith(p+'/'))return p+s;return s;}
+  const f=window.fetch;window.fetch=(v,i={})=>f(v instanceof Request?new Request(url(v.url),v):url(v),{...i,credentials:'omit'});
+  const x=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u,...a){this.withCredentials=false;return x.call(this,m,url(u),...a);};
+  const W=window.WebSocket;window.WebSocket=class extends W{constructor(u,...a){let s=String(u);if(s.startsWith('/'))s=o.replace(/^http/,'ws')+url(s);else if(s.startsWith(o.replace(/^http/,'ws')+'/'))s=o.replace(/^http/,'ws')+url(s.slice(o.replace(/^http/,'ws').length));super(s,...a);}};
+  const E=window.EventSource;if(E)window.EventSource=class extends E{constructor(u,i={}){super(url(u),{...i,withCredentials:false});}};
+  })();`;
+}
