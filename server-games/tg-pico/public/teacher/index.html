@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>에듀 파크 (Edu-Park) - 교사용 실시간 관제 대시보드</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --card-bg: #161b22;
+      --border: #30363d;
+      --accent: #2ea043;
+      --primary: #238636;
+      --text: #f0f6fc;
+      --muted: #8b949e;
+      --warning: #d29922;
+      --danger: #f85149;
+      --blue: #58a6ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Pretendard", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header {
+      background: #161b22;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: bold; }
+    .status-badge {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      background: rgba(46, 160, 67, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(46, 160, 67, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+    .control-bar {
+      background: #11141b;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+    }
+    .course-selector { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+    select, input[type="text"] {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    button {
+      background: #21262d;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    button:hover { background: #30363d; }
+    .btn-green { background: var(--primary); border-color: rgba(240,246,252,0.1); color: #fff; }
+    .btn-green:hover { background: #2ea043; }
+    .btn-blue { background: #1f6feb; border-color: rgba(240,246,252,0.1); color: #fff; }
+
+    main {
+      flex: 1;
+      display: flex;
+      gap: 20px;
+      padding: 20px 24px;
+      overflow: hidden;
+    }
+
+    /* 모둠 카드 그리드 */
+    .groups-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-gap: 16px;
+      overflow-y: auto;
+      align-content: start;
+    }
+    .group-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+    .group-card.in-progress { border-color: var(--blue); }
+    .group-card.cleared { border-color: var(--accent); }
+    .group-card.paused { border-color: var(--warning); }
+    .group-card.closed { border-color: var(--danger); opacity: .8; }
+    .group-card.stuck { border-color: var(--warning); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .group-title { font-size: 16px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+    .member-count { font-size: 12px; color: var(--muted); }
+
+    .stage-badge {
+      background: #0d1117;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .stage-name { font-size: 13px; font-weight: 600; color: var(--blue); }
+    .stage-timer { font-size: 16px; font-weight: bold; color: var(--warning); font-family: monospace; }
+
+    .members-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag { font-size: 11px; padding: 2px 8px; border-radius: 12px; background: #21262d; color: var(--muted); }
+
+    .clear-history {
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .history-item { display: flex; justify-content: space-between; }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: auto;
+    }
+    .btn-sm { padding: 4px 8px; font-size: 11px; flex: 1; justify-content: center; }
+    .btn-danger { background: #7f1d1d; border-color: #991b1b; color: #fff; }
+    .btn-danger:hover { background: #991b1b; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button:disabled:hover { background: #21262d; }
+
+    /* 우측 실시간 피드 */
+    .sidebar {
+      width: 320px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .feed-container {
+      flex: 1;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-family: monospace;
+      font-size: 12px;
+    }
+    .feed-item {
+      background: #0d1117;
+      padding: 8px 10px;
+      border-radius: 4px;
+      border-left: 3px solid var(--blue);
+      line-height: 1.4;
+    }
+    .feed-item.clear { border-left-color: var(--accent); }
+    .feed-time { color: var(--muted); font-size: 10px; }
+    .dlg-back { position: fixed; inset: 0; background: rgba(1,4,9,.7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .dlg-back[hidden] { display: none; }
+    .dlg-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 20px; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
+    .dlg-title { font-size: 16px; font-weight: bold; }
+    .dlg-text { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .dlg-input { width: 100%; background: #0d1117; border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 8px 10px; font-size: 13px; resize: vertical; }
+    .dlg-count { font-size: 11px; color: var(--muted); text-align: right; }
+    .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .dlg-actions button { justify-content: center; }
+    @media(max-width:900px){header,.control-bar{flex-wrap:wrap;gap:10px;padding:12px}.header-title{flex-wrap:wrap;min-width:0}.course-selector{flex-wrap:wrap}main{flex-direction:column;overflow:auto;padding:12px}.groups-grid{grid-template-columns:repeat(2,minmax(0,1fr));flex:none;overflow:visible}.sidebar{width:100%;min-width:0;flex:none}body{overflow:auto;height:auto;min-height:100vh}}
+    @media(max-width:520px){.groups-grid{grid-template-columns:minmax(0,1fr)}.header-title{font-size:16px}input[type="text"]{max-width:100%}button{white-space:normal}.status-badge{max-width:100%;overflow-wrap:anywhere}}
+  </style>
+</head>
+<body>
+
+  <!-- 헤더 바 -->
+  <header>
+    <div class="header-title">
+      <span>🎮 에듀 파크 (Edu-Park) 관제센터</span>
+      <div class="status-badge">
+        <span class="status-dot"></span>
+        <span id="serverInfoText">ONLINE (연결 중...)</span>
+      </div>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button class="btn-blue" onclick="openMapStudio()">🎨 맵 커스텀 스튜디오</button>
+      <button onclick="downloadCsv()">📥 결과 CSV 다운로드</button>
+    </div>
+  </header>
+
+  <!-- 컨트롤 바 -->
+  <div class="control-bar">
+    <div class="course-selector">
+      <span>수업 과목:</span>
+      <select id="courseSubject" onchange="updateCourseConfig()">
+        <option value="MATH">수학 (Math) - 4학년 1학기 괄호와 혼합계산</option>
+        <option value="KOREAN">국어 (Korean) - 문장 성분과 어순 정렬</option>
+        <option value="SCIENCE">과학 (Science) - 생태계 먹이사슬과 상태변화</option>
+        <option value="SOCIAL">사회 (Social) - 역사 연대기 배열</option>
+        <option value="ENGLISH">영어 (English) - 5형식 문장 구성</option>
+        <option value="CUSTOM">커스텀 맵 (스튜디오 제작 맵)</option>
+      </select>
+    </div>
+
+    <span id="mapInfo" style="font-size:12px;color:var(--muted)"></span>
+
+    <div style="display: flex; gap: 8px;">
+      <button class="btn-green" onclick="startAllStages()">▶ 전체 일괄 시작</button>
+      <button onclick="pauseAllStages()">⏸ 전체 일시 정지</button>
+      <button class="btn-danger" onclick="endAllSessions()">■ 전체 종료</button>
+    </div>
+  </div>
+
+  <!-- 메인 관제 화면 -->
+  <main>
+    <div class="groups-grid" id="groupsContainer">
+      <!-- 1~6모둠 카드 동적 렌더링 -->
+    </div>
+
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <span>실시간 활동 로그</span>
+        <span style="font-size: 11px; color: var(--muted);">LIVE</span>
+      </div>
+      <div class="feed-container" id="feedContainer">
+        <div class="feed-item">
+          <div class="feed-time">15:00:00</div>
+          <div>서버가 초기화되었습니다. 학생들의 접속을 대기 중입니다.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 화면 안 확인·입력 창 (confirm/prompt 대신) -->
+  <div id="dlg" class="dlg-back" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" hidden>
+    <div class="dlg-box">
+      <div id="dlgTitle" class="dlg-title"></div>
+      <div id="dlgText" class="dlg-text"></div>
+      <textarea id="dlgInput" class="dlg-input" rows="3" hidden></textarea>
+      <div id="dlgCount" class="dlg-count" hidden></div>
+      <div class="dlg-actions">
+        <button id="dlgNo">취소</button>
+        <button id="dlgYes" class="btn-green">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 결과 CSV 창: 파일로 저장하거나, 저장이 막힌 환경에서는 내용을 복사해 쓴다 -->
+  <div id="csvDlg" class="dlg-back" role="dialog" aria-modal="true" aria-labelledby="csvTitle" hidden>
+    <div class="dlg-box" style="max-width:760px">
+      <div id="csvTitle" class="dlg-title">결과 CSV</div>
+      <div class="dlg-text">「파일로 저장」을 누르면 내 컴퓨터에 파일이 만들어져요. 저장이 되지 않으면 아래 내용을 선택해서 복사해 쓰세요.</div>
+      <textarea id="csvText" class="dlg-input" rows="10" readonly style="font-family:monospace;font-size:12px"></textarea>
+      <div id="csvNote" class="dlg-count"></div>
+      <div class="dlg-actions">
+        <button id="csvClose">닫기</button>
+        <button id="csvSave" class="btn-blue">파일로 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="tg-client.js"></script>
+  <script>
+    function openMapStudio() {
+      location.href = TgClient.url('studio.html');
+    }
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    // ─── 화면 안 확인·입력 창 ───
+    const HINT_MAX = 200;
+    let dlgDone = null;
+    function closeDialog(result) {
+      document.getElementById('dlg').hidden = true;
+      const done = dlgDone;
+      dlgDone = null;
+      if (done) done(result);
+    }
+    /** 확인 창. 확인하면 true, 취소하면 false로 풀린다. */
+    function askConfirm(text, yesLabel = '확인') {
+      return openDialog({ title: '확인', text, yesLabel });
+    }
+    /** 입력 창. 확인하면 글자(앞뒤 공백 없이), 취소하면 null로 풀린다. */
+    function askText(text, initial, maxChars) {
+      return openDialog({ title: '힌트 보내기', text, input: true, initial, maxChars, yesLabel: '보내기' });
+    }
+    function openDialog({ title, text, yesLabel, input = false, initial = '', maxChars = HINT_MAX }) {
+      if (dlgDone) closeDialog(input ? null : false);
+      document.getElementById('dlgTitle').textContent = title;
+      document.getElementById('dlgText').textContent = text;
+      document.getElementById('dlgYes').textContent = yesLabel;
+      const box = document.getElementById('dlgInput');
+      const count = document.getElementById('dlgCount');
+      box.hidden = !input;
+      count.hidden = !input;
+      if (input) {
+        box.maxLength = maxChars;
+        box.value = initial;
+        const update = () => { count.textContent = `${Array.from(box.value).length} / ${maxChars}자`; };
+        box.oninput = update;
+        update();
+      }
+      document.getElementById('dlg').hidden = false;
+      (input ? box : document.getElementById('dlgYes')).focus();
+      return new Promise((resolve) => { dlgDone = resolve; });
+    }
+    document.getElementById('dlgNo').onclick = () => closeDialog(document.getElementById('dlgInput').hidden ? false : null);
+    document.getElementById('dlgYes').onclick = () => {
+      const box = document.getElementById('dlgInput');
+      closeDialog(box.hidden ? true : box.value.trim());
+    };
+
+    let sock = null;
+    let sessionData = null;
+    let savedMaps = [];
+
+    function setStatus(text) { document.getElementById('serverInfoText').innerText = text; }
+
+    // 실시간 연결: TgClient.socket이 끊기면 스스로 다시 붙고, 붙을 때마다 관제 상태를 새로 받는다.
+    function connectWs() {
+      sock = TgClient.socket('ws/teacher', {
+        onopen: () => {
+          setStatus('ONLINE (연결됨)');
+          sock.send(JSON.stringify({ event: 'REGISTER_TEACHER_DASHBOARD' }));
+        },
+        onmessage: (event) => {
+          try { handleServerMessage(JSON.parse(event.data)); } catch (e) { console.error(e); }
+        },
+        onclose: () => { setStatus('OFFLINE (다시 연결하는 중...)'); },
+      });
+    }
+
+    function handleServerMessage(msg) {
+      if (msg.event === 'INIT_DASHBOARD_STATE') {
+        sessionData = msg.sessionState;
+        savedMaps = msg.maps || [];
+        document.getElementById('courseSubject').value = sessionData.subject;
+        renderGroups();
+        renderMapInfo();
+      } else if (msg.event === 'SESSION_CONFIG_CHANGED') {
+        if (sessionData) sessionData = msg.sessionState;
+      } else if (msg.event === 'MAPS_CHANGED') {
+        savedMaps = msg.maps || [];
+        renderMapInfo();
+      } else if (!sessionData) {
+        return;
+      } else if (msg.event === 'DASHBOARD_UPDATE_GROUPS') {
+        sessionData.groups = msg.groups;
+        renderGroups();
+      } else if (msg.event === 'LOG_STAGE_CLEARED') {
+        addFeedLog(`🎉 [${msg.groupId}모둠] Stage ${msg.stageId} 클리어! (소요 시간: ${msg.clearTimeStr})`, true);
+        sessionData.groups = msg.groups;
+        renderGroups();
+      } else if (msg.event === 'ERROR') {
+        addFeedLog(msg.message || '문제가 생겼어요.');
+      }
+    }
+
+    function renderMapInfo() {
+      const el = document.getElementById('mapInfo');
+      el.textContent = savedMaps.length ? `스튜디오에서 올린 맵 ${savedMaps.length}개 보관 중` : '';
+    }
+
+    function renderGroups() {
+      const container = document.getElementById('groupsContainer');
+      container.innerHTML = '';
+      if (!sessionData || !sessionData.groups) return;
+
+      for (const gid of Object.keys(sessionData.groups)) {
+        const g = sessionData.groups[gid];
+        const isClosed = Boolean(g.isClosed || g.status === 'CLOSED');
+        const statusLabels = {
+          WAITING: '대기', IN_PROGRESS: '진행 중', PAUSED: '일시 정지',
+          CLEARED: '다음 단계 대기', STUCK: '도움 필요', CLOSED: '종료됨'
+        };
+        const statusColor = g.status === 'IN_PROGRESS' ? 'var(--accent)'
+          : g.status === 'PAUSED' ? 'var(--warning)'
+          : isClosed ? 'var(--danger)' : 'var(--muted)';
+        const card = document.createElement('div');
+        card.className = `group-card ${String(g.status || 'WAITING').toLowerCase()}`;
+        card.dataset.group = g.groupId;
+
+        const membersHtml = g.members.length > 0
+          ? g.members.map(m => `<span class="tag">${escapeHtml(m.name)}</span>`).join('')
+          : '<span class="tag" style="color: #64748b;">접속자 없음</span>';
+
+        let historyHtml = '';
+        if (g.clearedStages && g.clearedStages.length > 0) {
+          historyHtml = g.clearedStages.map(s =>
+            `<div class="history-item"><span>Stage ${s.stageId}</span><span style="color: var(--accent); font-weight: bold;">${escapeHtml(s.clearTimeStr)}</span></div>`
+          ).join('');
+        } else {
+          historyHtml = '<div style="color: #64748b;">클리어 기록 없음</div>';
+        }
+
+        card.innerHTML = `
+          <div class="card-header">
+            <div class="group-title">
+              <span>${g.groupId}모둠</span>
+              <span class="member-count">(${g.members.length}명)</span>
+            </div>
+            <span class="tag" style="background: #21262d; color: ${statusColor};">
+              ${statusLabels[g.status] || '대기'}
+            </span>
+          </div>
+
+          <div class="stage-badge">
+            <span class="stage-name">Stage ${g.currentStage}</span>
+            <span class="stage-timer" id="timer_${g.groupId}">00:00</span>
+          </div>
+
+          <div class="members-tags">${membersHtml}</div>
+
+          <div class="clear-history">
+            <div style="font-size: 11px; margin-bottom: 2px;">누적 클리어 기록:</div>
+            ${historyHtml}
+          </div>
+
+          <div class="card-actions">
+            <button class="btn-sm" data-act="hint" ${isClosed ? 'disabled' : ''}>💡 힌트</button>
+            <button class="btn-sm" data-act="door" ${isClosed ? 'disabled' : ''}>🚪 문 열기</button>
+            <button class="btn-sm" data-act="pause" ${isClosed || !g.isStarted ? 'disabled' : ''}>⏸ 정지</button>
+            <button class="btn-sm btn-green" data-act="start" ${isClosed ? 'disabled' : ''}>${g.status === 'PAUSED' ? '▶ 계속' : '▶ 시작'}</button>
+            <button class="btn-sm btn-danger" data-act="end" ${isClosed ? 'disabled' : ''}>■ 종료</button>
+          </div>
+        `;
+        const actions = { hint: sendHint, door: forcePass, pause: pauseSingleGroup, start: startSingleGroup, end: endSingleGroup };
+        card.querySelectorAll('[data-act]').forEach(btn => { btn.onclick = () => actions[btn.dataset.act](g.groupId); });
+        container.appendChild(card);
+      }
+    }
+
+    function addFeedLog(text, isClear = false) {
+      const feed = document.getElementById('feedContainer');
+      const now = new Date().toTimeString().split(' ')[0];
+      const div = document.createElement('div');
+      div.className = `feed-item ${isClear ? 'clear' : ''}`;
+      div.innerHTML = `<div class="feed-time">${now}</div><div>${escapeHtml(text)}</div>`;
+      feed.insertBefore(div, feed.firstChild);
+    }
+
+    function sendCmd(obj) { return !!sock && sock.send(JSON.stringify(obj)); }
+
+    function startAllStages() {
+      if (sendCmd({ event: 'START_STAGE_COMMAND', groupId: 0 })) addFeedLog('전체 모둠의 스테이지를 일괄 시작했습니다.');
+    }
+
+    function pauseAllStages() {
+      if (sendCmd({ event: 'PAUSE_STAGE_COMMAND', groupId: 0 })) addFeedLog('진행 중인 모든 모둠을 일시 정지했습니다.');
+    }
+
+    function pauseSingleGroup(gid) {
+      if (sendCmd({ event: 'PAUSE_STAGE_COMMAND', groupId: gid })) addFeedLog(`[${gid}모둠] 게임을 일시 정지했습니다.`);
+    }
+
+    async function endAllSessions() {
+      if (!await askConfirm('모든 모둠의 게임을 종료할까요? 종료한 모둠에는 방을 다시 열기 전까지 들어갈 수 없습니다.', '모두 종료')) return;
+      if (sendCmd({ event: 'END_GROUP_SESSION', groupId: 0 })) addFeedLog('모든 모둠의 게임을 종료했습니다.');
+    }
+
+    async function endSingleGroup(gid) {
+      if (!await askConfirm(`[${gid}모둠] 게임을 종료할까요? 종료한 모둠에는 방을 다시 열기 전까지 들어갈 수 없습니다.`, '종료')) return;
+      if (sendCmd({ event: 'END_GROUP_SESSION', groupId: gid })) addFeedLog(`[${gid}모둠] 게임을 종료했습니다.`);
+    }
+
+    function startSingleGroup(gid) {
+      if (sendCmd({ event: 'START_STAGE_COMMAND', groupId: gid })) addFeedLog(`[${gid}모둠] 스테이지를 시작했습니다.`);
+    }
+
+    async function sendHint(gid) {
+      const msg = await askText(`[${gid}모둠]에게 전송할 힌트를 입력하세요:`, '인간 사다리를 3단으로 쌓아 높은 곳의 연산 기호를 회수하세요!', HINT_MAX);
+      if (!msg) return;
+      if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'SEND_HINT', message: msg })) {
+        addFeedLog(`[${gid}모둠]에게 힌트 메시지를 전송했습니다.`);
+      }
+    }
+
+    async function forcePass(gid) {
+      if (!await askConfirm(`[${gid}모둠]의 잠긴 문을 원격으로 강제 개방하시겠습니까?`, '문 열기')) return;
+      if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'FORCE_OPEN_DOOR', message: '선생님이 문을 원격으로 열어주었습니다!' })) {
+        addFeedLog(`[${gid}모둠]의 문을 원격으로 강제 개방했습니다.`);
+      }
+    }
+
+    // ─── 결과 CSV ───
+    let csvContent = '';
+    async function downloadCsv() {
+      const note = document.getElementById('csvNote');
+      note.textContent = '';
+      try {
+        const res = await TgClient.fetch('api/report/csv');
+        if (!res.ok) throw new Error(String(res.status));
+        csvContent = await res.text();
+      } catch (e) {
+        addFeedLog('결과를 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
+        return;
+      }
+      document.getElementById('csvText').value = csvContent.replace(/^﻿/, '');
+      document.getElementById('csvDlg').hidden = false;
+      document.getElementById('csvSave').focus();
+    }
+    document.getElementById('csvClose').onclick = () => { document.getElementById('csvDlg').hidden = true; };
+    document.getElementById('csvSave').onclick = () => {
+      const note = document.getElementById('csvNote');
+      try {
+        // fetch().text() drops the byte order mark; the file needs it so a spreadsheet reads the Korean.
+        const blob = new Blob(['﻿', csvContent.replace(/^﻿/, '')], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'edupark_class_report.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        note.textContent = '파일 저장을 요청했어요. 저장되지 않으면 위의 내용을 복사해 쓰세요.';
+      } catch (e) {
+        note.textContent = '이 환경에서는 파일로 저장할 수 없어요. 위의 내용을 복사해 쓰세요.';
+      }
+    };
+
+    function updateCourseConfig() {
+      const select = document.getElementById('courseSubject');
+      sendCmd({
+        event: 'CONFIG_SUBJECT_ROOM',
+        subject: select.value,
+        unitTitle: select.selectedOptions[0].text
+      });
+    }
+
+    connectWs();
+  </script>
+</body>
+</html>

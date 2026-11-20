@@ -1,0 +1,7 @@
+{
+  "name": "tg-pico",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ThinkGrow server game: Pico Park (no dependencies)",
+  "scripts": { "start": "node server.js" }
+}
