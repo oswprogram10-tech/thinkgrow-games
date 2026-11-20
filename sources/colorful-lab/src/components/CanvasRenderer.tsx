@@ -48,6 +48,701 @@ interface Particle {
   type: 'steam' | 'spark' | 'bubble' | 'petal' | 'dust' | 'freeze';
 }
 
+// Background drawing helper: hand-drawn laboratory
+function drawLabBackground(ctx: CanvasRenderingContext2D) {
+  // Warm paper-like lab floor
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, 800, 600);
+
+  // Sketch floor tiles
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1.5;
+  for (let x = 40; x < 800; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 600);
+    ctx.stroke();
+  }
+  for (let y = 40; y < 600; y += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(800, y);
+    ctx.stroke();
+  }
+
+  // Outer laboratory walls
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(16, 16, 768, 568);
+
+  // Corner bolts
+  const corners = [
+    [24, 24], [776, 24], [24, 576], [776, 576]
+  ];
+  ctx.fillStyle = '#64748b';
+  corners.forEach(([cx, cy]) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Lab wall warning stripes at top
+  ctx.fillStyle = '#334155';
+  for (let i = 24; i < 776; i += 32) {
+    ctx.fillRect(i, 20, 16, 6);
+  }
+}
+
+// Draw interactive objects based on scientific type & state
+// `exitOpen`: every required object solved (exit portals look open).
+function drawInteractiveObject(ctx: CanvasRenderingContext2D, obj: InteractiveObject, exitOpen: boolean) {
+  ctx.save();
+
+  // Fill ratio progress bar if actively being painted
+  if (obj.currentFillRatio > 0 && !obj.isSolved) {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(obj.x, obj.y - 12, obj.width, 6);
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(obj.x, obj.y - 12, obj.width * Math.min(1, obj.currentFillRatio / Math.max(0.01, obj.requiredFillRatio)), 6);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(obj.x, obj.y - 12, obj.width, 6);
+  }
+
+  switch (obj.type) {
+    // 1. Water Puddle (Can freeze to ice bridge or boil to steam)
+    case 'water_puddle': {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#1e293b';
+
+      if (obj.currentState === 'frozen_solid') {
+        // Solid Ice Bridge
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+
+        // Snowflake crystalline cracks
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(obj.x + 20, obj.y + 20);
+        ctx.lineTo(obj.x + obj.width - 20, obj.y + obj.height - 20);
+        ctx.moveTo(obj.x + obj.width - 20, obj.y + 20);
+        ctx.lineTo(obj.x + 20, obj.y + obj.height - 20);
+        ctx.stroke();
+
+        // Ice tag
+        ctx.fillStyle = '#0369a1';
+        ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('❄️ 단단한 얼음 발판 (고체)', obj.x + 8, obj.y + obj.height / 2 + 5);
+      } else if (obj.currentState === 'boiling_steam') {
+        // Boiling geyser
+        ctx.fillStyle = '#fecaca';
+        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+
+        ctx.fillStyle = '#b91c1c';
+        ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('♨️ 상승 기류 (기체)', obj.x + 10, obj.y + obj.height / 2 + 5);
+      } else {
+        // Liquid Water
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+
+        // Water ripple lines
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2;
+        for (let ry = obj.y + 25; ry < obj.y + obj.height; ry += 35) {
+          ctx.beginPath();
+          ctx.arc(obj.x + obj.width / 2, ry, 25, 0, Math.PI);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = '#075985';
+        ctx.font = '15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText(obj.metadata?.hazard ? '⚡ 물웅덩이 (감전 주의)' : obj.metadata?.barrier ? '깊은 물 (액체)' : '얕은 웅덩이 (액체)', obj.x + 6, obj.y + obj.height / 2);
+      }
+      break;
+    }
+
+    // 2. Seeds & Sprouts (Lotus pads / Bio core)
+    case 'seed_sprout': {
+      const cx = obj.x + obj.width / 2;
+      const cy = obj.y + obj.height / 2;
+
+      if (obj.isSolved) {
+        // Giant blooming lotus leaf pad
+        ctx.fillStyle = '#86efac';
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, obj.width / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Leaf veins
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - obj.height / 2 + 5);
+        ctx.lineTo(cx, cy + obj.height / 2 - 5);
+        ctx.moveTo(cx - obj.width / 2 + 5, cy);
+        ctx.lineTo(cx + obj.width / 2 - 5, cy);
+        ctx.stroke();
+
+        // Pink lotus flower in center
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Sleeping brown seed
+        ctx.fillStyle = '#d1d5db';
+        ctx.strokeStyle = '#374151';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 18, 12, Math.PI / 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#4b5563';
+        ctx.font = '14px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('🌱 잠든 씨앗', obj.x - 5, obj.y - 4);
+      }
+      break;
+    }
+
+    // 3. Withered Vine Ladder
+    case 'withered_vine': {
+      if (obj.isSolved) {
+        // Lush Green Climbable Vine Ladder
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(obj.x + 20, obj.y);
+        ctx.lineTo(obj.x + 20, obj.y + obj.height);
+        ctx.moveTo(obj.x + 60, obj.y);
+        ctx.lineTo(obj.x + 60, obj.y + obj.height);
+        ctx.stroke();
+
+        // Ladder rungs
+        ctx.lineWidth = 4;
+        for (let ry = obj.y + 20; ry < obj.y + obj.height; ry += 30) {
+          ctx.beginPath();
+          ctx.moveTo(obj.x + 20, ry);
+          ctx.lineTo(obj.x + 60, ry);
+          ctx.stroke();
+
+          // Cute leaves
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.arc(obj.x + 15, ry, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // Dry brittle vine
+        ctx.strokeStyle = '#9ca3af';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(obj.x + obj.width / 2, obj.y);
+        ctx.lineTo(obj.x + obj.width / 2, obj.y + obj.height);
+        ctx.stroke();
+
+        ctx.fillStyle = '#6b7280';
+        ctx.font = '14px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('🥀 시든 덩굴', obj.x + 4, obj.y - 6);
+      }
+      break;
+    }
+
+    // 4. Steam Pipe
+    case 'steam_pipe': {
+      ctx.fillStyle = '#64748b';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3;
+      ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+      ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+
+      if (obj.isSolved) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('💧 응결 완료!', obj.x + 8, obj.y + obj.height / 2 + 4);
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('♨️ 고열 증기', obj.x + 8, obj.y + obj.height / 2 + 4);
+      }
+      break;
+    }
+
+    // 5. Iron Cart (Magnet Puzzle)
+    case 'iron_cart': {
+      ctx.fillStyle = obj.paintedColor || (obj.isSolved ? '#93c5fd' : '#e2e8f0');
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3;
+      ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+      ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+
+      // Wheels
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.arc(obj.x + 18, obj.y + obj.height, 8, 0, Math.PI * 2);
+      ctx.arc(obj.x + obj.width - 18, obj.y + obj.height, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+      ctx.fillText(obj.name.slice(0, 7), obj.x + 6, obj.y + obj.height / 2 + 4);
+      if (obj.metadata?.pole) {
+        ctx.fillText(obj.metadata.pole === 'MAGNET_N' ? '🧲 N극' : '🧲 S극', obj.x + 6, obj.y + obj.height / 2 + 22);
+      }
+      break;
+    }
+
+    // 6. Magnetic Gate
+    case 'magnetic_gate': {
+      const isBridge = obj.isWalkableWhenSolved === true;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3;
+      if (isBridge && !obj.isSolved) {
+        // The bridge is still far away: only a dashed outline over the chasm.
+        ctx.setLineDash([8, 6]);
+        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = obj.paintedColor && !obj.isSolved ? obj.paintedColor : obj.isSolved ? '#bae6fd' : '#cbd5e1';
+        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+      }
+      ctx.fillStyle = isBridge && !obj.isSolved ? '#f8fafc' : '#1e293b';
+      ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+      const pole = obj.metadata?.pole ? (obj.metadata.pole === 'MAGNET_N' ? ' N극' : ' S극') : '';
+      const label = obj.isSolved ? (isBridge ? '🧲 다리 연결 완료' : '🧲 고리') : isBridge ? '🧲 멀리 있는 다리' : '🧲 자석 고리';
+      ctx.fillText(label + pole, obj.x + 6, obj.y + obj.height / 2 + 4);
+      break;
+    }
+
+    // Rock wall (1-3): only the grown vine crosses it
+    case 'cliff_wall': {
+      ctx.fillStyle = '#a8a29e';
+      ctx.strokeStyle = '#44403c';
+      ctx.lineWidth = 3;
+      ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+      ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+      if (obj.width > obj.height) {
+        ctx.fillStyle = '#292524';
+        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('🪨 높은 절벽 (덩굴 사다리로만 오를 수 있어요)', obj.x + 8, obj.y + obj.height / 2 + 4);
+      }
+      break;
+    }
+
+    // Chasm (2-2): only the pulled-in bridge crosses it
+    case 'chasm': {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+      ctx.fillText('⚠️ 깊은 낭떠러지', obj.x + 40, obj.y + 40);
+      break;
+    }
+
+    // 7. Light Crystal & Shadow
+    case 'light_crystal': {
+      const cx = obj.x + obj.width / 2;
+      const cy = obj.y + obj.height / 2;
+
+      if (obj.id === 'shadow_light_crystal') {
+        ctx.fillStyle = obj.isSolved ? '#fef08a' : '#e2e8f0';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rays of light projecting forward if solved
+        if (obj.isSolved) {
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(800, cy - 80);
+          ctx.lineTo(800, cy + 80);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#854d0e';
+        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('☀️ 집광 렌즈', obj.x - 2, obj.y - 8);
+      } else {
+        // Statue casting shadow
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('🔑 조각상', obj.x + 6, obj.y + obj.height / 2 + 4);
+      }
+      break;
+    }
+
+    // 8. Mystery Beaker (Chemical Acid/Base)
+    case 'mystery_beaker': {
+      // Glass outline
+      ctx.fillStyle = obj.paintedColor || '#f1f5f9';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3;
+      ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+      ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+
+      // Measurement lines on beaker
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      for (let my = obj.y + 15; my < obj.y + obj.height; my += 20) {
+        ctx.beginPath();
+        ctx.moveTo(obj.x + 4, my);
+        ctx.lineTo(obj.x + 18, my);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+      if (obj.isSolved) {
+        ctx.fillText(obj.metadata?.indicatorLabel ?? '', obj.x - 10, obj.y - 8);
+      } else {
+        ctx.fillText('🧪 미스터리 용액', obj.x, obj.y - 8);
+      }
+      break;
+    }
+
+    // 9. Chemical River
+    case 'chemical_river': {
+      ctx.fillStyle = obj.paintedColor || (obj.isSolved ? '#fbcfe8' : '#e2e8f0');
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3;
+      ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+      ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+      const riverLabel = obj.metadata?.barrier
+        ? '⚠️ 산성 수로'
+        : !obj.isSolved
+          ? '❔ 발판 (지시약으로 확인)'
+          : obj.isWalkableWhenSolved
+            ? '✅ 안전한 발판 (염기성)'
+            : '⛔ 위험한 발판';
+      ctx.fillText(riverLabel, obj.x + 4, obj.y + obj.height / 2 + 4);
+      if (obj.isSolved && obj.metadata?.indicatorLabel) {
+        ctx.font = '14px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText(obj.metadata.indicatorLabel, obj.x + 4, obj.y + obj.height / 2 + 20);
+      }
+      break;
+    }
+
+    // 10. Acid Slime Boss
+    case 'acid_slime': {
+      const cx = obj.x + obj.width / 2;
+      const cy = obj.y + obj.height / 2;
+
+      if (obj.isSolved) {
+        // Neutralized happy blob
+        ctx.fillStyle = '#a7f3d0';
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 50, 40, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Smiling face
+        ctx.fillStyle = '#065f46';
+        ctx.beginPath();
+        ctx.arc(cx - 15, cy - 8, 4, 0, Math.PI * 2);
+        ctx.arc(cx + 15, cy - 8, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy + 5, 12, 0, Math.PI);
+        ctx.stroke();
+
+        ctx.fillStyle = '#047857';
+        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('🫧 중화 완료 (통과 가능!)', obj.x, obj.y - 10);
+      } else {
+        // Angry acidic slime
+        ctx.fillStyle = '#fca5a5';
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 60, 50, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Angry eyes
+        ctx.fillStyle = '#7f1d1d';
+        ctx.beginPath();
+        ctx.arc(cx - 18, cy - 8, 6, 0, Math.PI * 2);
+        ctx.arc(cx + 18, cy - 8, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#991b1b';
+        ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('👿 강산성 슬라임', obj.x + 10, obj.y - 12);
+      }
+      break;
+    }
+
+    // 11. Battery
+    case 'battery': {
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+      ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+      ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+
+      // (+) Terminal Red
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(obj.x + 8, obj.y - 8, 22, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+      ctx.fillText('+', obj.x + 14, obj.y + 24);
+
+      // (-) Terminal Blue
+      ctx.fillStyle = '#3b82f6';
+      ctx.fillRect(obj.x + obj.width - 30, obj.y - 8, 22, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('-', obj.x + obj.width - 22, obj.y + 24);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+      ctx.fillText('⚡ 3V 배터리', obj.x + 10, obj.y + obj.height / 2 + 10);
+      break;
+    }
+
+    // 12. Bulb
+    case 'bulb': {
+      const cx = obj.x + obj.width / 2;
+      const cy = obj.y + obj.height / 2;
+
+      if (obj.isSolved) {
+        // Radiant glowing bulb
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 32, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing aura
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.3)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 55, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#854d0e';
+        ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('💡 점등 완료!', obj.x + 4, obj.y - 10);
+      } else {
+        // Dark glass bulb
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('💡 꺼진 전구', obj.x + 6, obj.y - 8);
+      }
+      break;
+    }
+
+    // 13. Motor Fan
+    case 'motor_fan': {
+      const cx = obj.x + obj.width / 2;
+      const cy = obj.y + obj.height / 2;
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Blades
+      const angle = obj.isSolved ? (Date.now() / 80) % (Math.PI * 2) : 0;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      ctx.fillStyle = obj.isSolved ? '#38bdf8' : '#475569';
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.beginPath();
+        ctx.ellipse(14, 0, 14, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 14px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+      ctx.fillText(obj.isSolved ? '🌀 환풍기 가동' : '환풍기 정지', obj.x, obj.y - 6);
+      break;
+    }
+
+    // 14. Lab Door
+    case 'lab_door': {
+      if (obj.isSolved || obj.currentState === 'unlocked') {
+        // Open door
+        ctx.fillStyle = '#86efac';
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 3;
+        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+
+        ctx.fillStyle = '#14532d';
+        ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('🔓 개방됨', obj.x + 12, obj.y + obj.height / 2 + 5);
+      } else {
+        // Locked door
+        ctx.fillStyle = '#fca5a5';
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 3;
+        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+
+        ctx.fillStyle = '#7f1d1d';
+        ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.fillText('🔒 잠김', obj.x + 16, obj.y + obj.height / 2 + 5);
+      }
+      break;
+    }
+
+    // 15. Exit Portal
+    case 'exit_portal': {
+      const cx = obj.x + obj.width / 2;
+      const cy = obj.y + obj.height / 2;
+
+      // The exit opens only when every required object is solved (H3).
+      const open = exitOpen;
+      ctx.fillStyle = open ? '#c7d2fe' : '#e2e8f0';
+      ctx.strokeStyle = open ? '#4338ca' : '#64748b';
+      ctx.lineWidth = 3;
+      if (!open) ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = open ? '#312e81' : '#334155';
+      ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(open ? '🚪 다음 연구실' : '🔒 아직 잠김', cx, obj.y - 8);
+      ctx.textAlign = 'start';
+      break;
+    }
+  }
+
+  ctx.restore();
+}
+
+// Draw the player character (Dr. Dot)
+// `brushTipColor`: the colour of the brush in use.
+function drawPlayer(ctx: CanvasRenderingContext2D, player: Player, brushTipColor: string) {
+  ctx.save();
+  ctx.translate(player.x, player.y);
+
+  // Shadow underneath
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+  ctx.beginPath();
+  ctx.ellipse(0, 16, 16, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Body (cute fluffy researcher in white lab coat)
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 2.5;
+
+  // Head
+  ctx.beginPath();
+  ctx.arc(0, -4, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Ears
+  ctx.beginPath();
+  ctx.arc(-11, -16, 5, 0, Math.PI * 2);
+  ctx.arc(11, -16, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Lab Goggles
+  ctx.fillStyle = '#60a5fa';
+  ctx.beginPath();
+  ctx.arc(-6, -6, 4.5, 0, Math.PI * 2);
+  ctx.arc(6, -6, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cute nose & smile
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.arc(0, -1, 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // White lab coat body
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath();
+  ctx.ellipse(0, 8, 12, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Giant Paintbrush in Hand
+  ctx.save();
+  let brushAngle = Math.PI / 4;
+  if (player.direction === 'left') brushAngle = -Math.PI / 4;
+  if (player.direction === 'up') brushAngle = -Math.PI / 2;
+  if (player.direction === 'down') brushAngle = Math.PI / 2;
+
+  ctx.rotate(brushAngle);
+
+  // Wooden handle
+  ctx.fillStyle = '#d97706';
+  ctx.fillRect(8, -3, 24, 6);
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(8, -3, 24, 6);
+
+  // Brush metal ferrule
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(32, -4, 7, 8);
+  ctx.strokeRect(32, -4, 7, 8);
+
+  // Colorful Brush Bristles / Tip!
+  ctx.fillStyle = brushTipColor;
+  ctx.beginPath();
+  ctx.moveTo(39, -4);
+  ctx.lineTo(49, 0);
+  ctx.lineTo(39, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+
+  ctx.restore();
+}
+
 const JOYSTICK_DEAD_ZONE = 0.2;
 
 /** Where Space paints: just in front of the player, in the direction the player faces. */
@@ -108,16 +803,14 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     isPainting: false,
   });
 
-  const objectsRef = useRef<InteractiveObject[]>([]);
-  if (objectsRef.current.length === 0) objectsRef.current = JSON.parse(JSON.stringify(stage.objects));
+  const [initialObjects] = useState<InteractiveObject[]>(() => JSON.parse(JSON.stringify(stage.objects)));
+  const objectsRef = useRef<InteractiveObject[]>(initialObjects);
   const particlesRef = useRef<Particle[]>([]);
   // One entry per finger / pen / mouse that is painting: each keeps its own last point (L4).
   const pointersRef = useRef<Map<number, Point>>(new Map());
   const keysDownRef = useRef<{ [key: string]: boolean }>({});
-  const circuitRef = useRef<CircuitGrid | null>(null);
-  if (!circuitRef.current) circuitRef.current = new CircuitGrid(800, 600, 8);
-  const coverageRef = useRef<CoverageMap | null>(null);
-  if (!coverageRef.current) coverageRef.current = new CoverageMap();
+  const [circuitGrid] = useState(() => new CircuitGrid(800, 600, 8));
+  const [coverageMap] = useState(() => new CoverageMap());
   // Wrong-brush notes already shown on this visit (object id + brush), so a stroke does not repeat them.
   const wrongShownRef = useRef<Set<string>>(new Set());
   const lastCircuitMessageRef = useRef<string>('');
@@ -137,7 +830,8 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   const paintAtRef = useRef<(x: number, y: number) => void>(() => undefined);
   const strokeEndRef = useRef<() => void>(() => undefined);
   // Bumped when objects change, so the screen-reader description below is rebuilt.
-  const [describeTick, setDescribeTick] = useState(0);
+  const [description, setDescription] = useState<string[]>(() => describeRoom(initialObjects, false));
+  const refreshDescription = useCallback(() => setDescription(describeRoom(objectsRef.current, exitOpenRef.current)), []);
   // Was the player inside an exit last frame? The clear fires only when the player steps in.
   const inExitRef = useRef<boolean>(false);
   const frozenRef = useRef<boolean>(frozen);
@@ -155,13 +849,13 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   // One message at a time; a new message restarts the timer.
   const showBanner = useCallback((message: string) => {
     setFeedbackBanner(message);
-    setDescribeTick((t) => t + 1);
+    refreshDescription();
     if (bannerTimerRef.current !== null) window.clearTimeout(bannerTimerRef.current);
     bannerTimerRef.current = window.setTimeout(() => {
       bannerTimerRef.current = null;
       setFeedbackBanner(null);
     }, 4500);
-  }, []);
+  }, [refreshDescription]);
 
   useEffect(
     () => () => {
@@ -193,10 +887,10 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     playerRef.current.vx = 0;
     playerRef.current.vy = 0;
     particlesRef.current = [];
-    coverageRef.current!.reset();
+    coverageMap.reset();
     wrongShownRef.current = new Set();
     lastCircuitMessageRef.current = '';
-    const circuit = circuitRef.current!;
+    const circuit = circuitGrid;
     circuit.reset();
     objectsRef.current.forEach((o) => {
       if (o.metadata?.hazard) circuit.setHazard(o);
@@ -208,7 +902,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       const vCtx = vCanvas.getContext('2d');
       vCtx?.clearRect(0, 0, vCanvas.width, vCanvas.height);
     }
-  }, [stage]);
+  }, [stage, coverageMap, circuitGrid]);
 
   // Handle Keyboard inputs for WASD / Arrows
   useEffect(() => {
@@ -436,7 +1130,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     if (!battery) return;
     const devices = objectsRef.current.filter((o) => o.metadata?.circuitDevice);
     const { pos, neg } = batteryTerminals(battery);
-    const result = circuitRef.current!.analyze(pos, neg, devices, { parallel: stage.circuitMode === 'parallel' });
+    const result = circuitGrid.analyze(pos, neg, devices, { parallel: stage.circuitMode === 'parallel' });
     let message = '';
     let blockedByOrder = false;
     for (const dev of devices) {
@@ -457,7 +1151,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     else if (result.touchedButOpen.some((id) => !result.powered.includes(id))) message = '아직 회로가 열려 있어요. 부품을 지나 (-)극까지 끊어지지 않게 이어야 전기가 흘러요.';
     if (message && withMessage) showBanner(message);
     lastCircuitMessageRef.current = message;
-  }, [showBanner, stage.circuitMode, triggerObjectReaction]);
+  }, [circuitGrid, showBanner, stage.circuitMode, triggerObjectReaction]);
 
   // Painting stroke logic onto visual canvas & logic check
   const paintAt = useCallback((worldX: number, worldY: number, isEraser: boolean = false) => {
@@ -511,11 +1205,11 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     if (stage.chapterId === 4) {
       const kind = effectiveBrush === 'CONDUCTOR' ? 'conductor' : effectiveBrush === 'INSULATOR' ? 'insulator' : effectiveBrush === 'ERASER' ? 'erase' : null;
       // The sponge wipes 1.2x the brush on screen; the grid must match.
-      if (kind) circuitRef.current!.paint(worldX, worldY, kind === 'erase' ? radius * 1.2 : radius, kind);
+      if (kind) circuitGrid.paint(worldX, worldY, kind === 'erase' ? radius * 1.2 : radius, kind);
     }
 
     // 3. Paint on objects: only the area really painted counts (M4)
-    const coverage = coverageRef.current!;
+    const coverage = coverageMap;
     const progressOf = (obj: InteractiveObject) => {
       const all: BrushProperty[] | undefined = obj.metadata?.requiresAll;
       if (!all) return coverage.best(obj);
@@ -589,7 +1283,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         triggerObjectReaction(obj, effectiveBrush);
       }
     });
-  }, [activeBrush, toolMode, brushSize, getBrushRadius, stage.chapterId, stage.objects, triggerObjectReaction, paintMagnet, undoReaction, showBanner]);
+  }, [activeBrush, toolMode, brushSize, getBrushRadius, stage.chapterId, stage.objects, triggerObjectReaction, paintMagnet, undoReaction, showBanner, circuitGrid, coverageMap]);
 
   useEffect(() => {
     showBannerRef.current = showBanner;
@@ -597,7 +1291,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     strokeEndRef.current = () => {
       const b = strokeBrushRef.current;
       if (stage.chapterId === 4) evaluateCircuit(b === 'CONDUCTOR' || b === 'INSULATOR' || b === 'ERASER');
-      setDescribeTick((t) => t + 1);
+      refreshDescription();
     };
   });
 
@@ -821,13 +1515,14 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
       // 1. Lab background (sketch floor)
       drawLabBackground(ctx);
+      const exitOpen = exitOpenRef.current || allRequiredSolved(objectsRef.current);
 
       // 2. Composite Player's Visual Paint Layer
       ctx.drawImage(vCanvas, 0, 0);
 
       // 3. Draw Interactive Objects with states & animations
-      objectsRef.current.filter(isBarrier).forEach((obj) => drawInteractiveObject(ctx, obj));
-      objectsRef.current.filter((o) => !isBarrier(o)).forEach((obj) => drawInteractiveObject(ctx, obj));
+      objectsRef.current.filter(isBarrier).forEach((obj) => drawInteractiveObject(ctx, obj, exitOpen));
+      objectsRef.current.filter((o) => !isBarrier(o)).forEach((obj) => drawInteractiveObject(ctx, obj, exitOpen));
 
       // 4. Draw Particles (Steam, sparks, bubbles, petals, dust)
       particlesRef.current.forEach((p) => {
@@ -841,7 +1536,8 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       });
 
       // 5. Draw Player Character (Dr. Dot)
-      drawPlayer(ctx, playerRef.current);
+      const current = activeBrushRef.current;
+      drawPlayer(ctx, playerRef.current, current === 'ERASER' ? ERASER_TOOL.color : ALL_BRUSHES.find((b) => b.id === current)?.color || '#3b82f6');
 
       // 6. Keyboard aim: where Space paints
       if (keyboardUsedRef.current && !frozenRef.current) {
@@ -866,704 +1562,6 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     };
   }, [stage, onStageClear, addParticle, joystickRef]);
 
-  // Background drawing helper: hand-drawn laboratory
-  const drawLabBackground = (ctx: CanvasRenderingContext2D) => {
-    // Warm paper-like lab floor
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(0, 0, 800, 600);
-
-    // Sketch floor tiles
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 1.5;
-    for (let x = 40; x < 800; x += 40) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, 600);
-      ctx.stroke();
-    }
-    for (let y = 40; y < 600; y += 40) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(800, y);
-      ctx.stroke();
-    }
-
-    // Outer laboratory walls
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(16, 16, 768, 568);
-
-    // Corner bolts
-    const corners = [
-      [24, 24], [776, 24], [24, 576], [776, 576]
-    ];
-    ctx.fillStyle = '#64748b';
-    corners.forEach(([cx, cy]) => {
-      ctx.beginPath();
-      ctx.arc(cx, cy, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    });
-
-    // Lab wall warning stripes at top
-    ctx.fillStyle = '#334155';
-    for (let i = 24; i < 776; i += 32) {
-      ctx.fillRect(i, 20, 16, 6);
-    }
-  };
-
-  // Draw interactive objects based on scientific type & state
-  const drawInteractiveObject = (ctx: CanvasRenderingContext2D, obj: InteractiveObject) => {
-    ctx.save();
-
-    // Fill ratio progress bar if actively being painted
-    if (obj.currentFillRatio > 0 && !obj.isSolved) {
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(obj.x, obj.y - 12, obj.width, 6);
-      ctx.fillStyle = '#10b981';
-      ctx.fillRect(obj.x, obj.y - 12, obj.width * Math.min(1, obj.currentFillRatio / Math.max(0.01, obj.requiredFillRatio)), 6);
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(obj.x, obj.y - 12, obj.width, 6);
-    }
-
-    switch (obj.type) {
-      // 1. Water Puddle (Can freeze to ice bridge or boil to steam)
-      case 'water_puddle': {
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#1e293b';
-
-        if (obj.currentState === 'frozen_solid') {
-          // Solid Ice Bridge
-          ctx.fillStyle = '#bae6fd';
-          ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-          ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-
-          // Snowflake crystalline cracks
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(obj.x + 20, obj.y + 20);
-          ctx.lineTo(obj.x + obj.width - 20, obj.y + obj.height - 20);
-          ctx.moveTo(obj.x + obj.width - 20, obj.y + 20);
-          ctx.lineTo(obj.x + 20, obj.y + obj.height - 20);
-          ctx.stroke();
-
-          // Ice tag
-          ctx.fillStyle = '#0369a1';
-          ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('❄️ 단단한 얼음 발판 (고체)', obj.x + 8, obj.y + obj.height / 2 + 5);
-        } else if (obj.currentState === 'boiling_steam') {
-          // Boiling geyser
-          ctx.fillStyle = '#fecaca';
-          ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-          ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-
-          ctx.fillStyle = '#b91c1c';
-          ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('♨️ 상승 기류 (기체)', obj.x + 10, obj.y + obj.height / 2 + 5);
-        } else {
-          // Liquid Water
-          ctx.fillStyle = '#e0f2fe';
-          ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-          ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-
-          // Water ripple lines
-          ctx.strokeStyle = '#7dd3fc';
-          ctx.lineWidth = 2;
-          for (let ry = obj.y + 25; ry < obj.y + obj.height; ry += 35) {
-            ctx.beginPath();
-            ctx.arc(obj.x + obj.width / 2, ry, 25, 0, Math.PI);
-            ctx.stroke();
-          }
-
-          ctx.fillStyle = '#075985';
-          ctx.font = '15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText(obj.metadata?.hazard ? '⚡ 물웅덩이 (감전 주의)' : obj.metadata?.barrier ? '깊은 물 (액체)' : '얕은 웅덩이 (액체)', obj.x + 6, obj.y + obj.height / 2);
-        }
-        break;
-      }
-
-      // 2. Seeds & Sprouts (Lotus pads / Bio core)
-      case 'seed_sprout': {
-        const cx = obj.x + obj.width / 2;
-        const cy = obj.y + obj.height / 2;
-
-        if (obj.isSolved) {
-          // Giant blooming lotus leaf pad
-          ctx.fillStyle = '#86efac';
-          ctx.strokeStyle = '#15803d';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(cx, cy, obj.width / 2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Leaf veins
-          ctx.beginPath();
-          ctx.moveTo(cx, cy - obj.height / 2 + 5);
-          ctx.lineTo(cx, cy + obj.height / 2 - 5);
-          ctx.moveTo(cx - obj.width / 2 + 5, cy);
-          ctx.lineTo(cx + obj.width / 2 - 5, cy);
-          ctx.stroke();
-
-          // Pink lotus flower in center
-          ctx.fillStyle = '#f472b6';
-          ctx.beginPath();
-          ctx.arc(cx, cy, 12, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          // Sleeping brown seed
-          ctx.fillStyle = '#d1d5db';
-          ctx.strokeStyle = '#374151';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, 18, 12, Math.PI / 4, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = '#4b5563';
-          ctx.font = '14px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('🌱 잠든 씨앗', obj.x - 5, obj.y - 4);
-        }
-        break;
-      }
-
-      // 3. Withered Vine Ladder
-      case 'withered_vine': {
-        if (obj.isSolved) {
-          // Lush Green Climbable Vine Ladder
-          ctx.strokeStyle = '#15803d';
-          ctx.lineWidth = 8;
-          ctx.beginPath();
-          ctx.moveTo(obj.x + 20, obj.y);
-          ctx.lineTo(obj.x + 20, obj.y + obj.height);
-          ctx.moveTo(obj.x + 60, obj.y);
-          ctx.lineTo(obj.x + 60, obj.y + obj.height);
-          ctx.stroke();
-
-          // Ladder rungs
-          ctx.lineWidth = 4;
-          for (let ry = obj.y + 20; ry < obj.y + obj.height; ry += 30) {
-            ctx.beginPath();
-            ctx.moveTo(obj.x + 20, ry);
-            ctx.lineTo(obj.x + 60, ry);
-            ctx.stroke();
-
-            // Cute leaves
-            ctx.fillStyle = '#22c55e';
-            ctx.beginPath();
-            ctx.arc(obj.x + 15, ry, 6, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else {
-          // Dry brittle vine
-          ctx.strokeStyle = '#9ca3af';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(obj.x + obj.width / 2, obj.y);
-          ctx.lineTo(obj.x + obj.width / 2, obj.y + obj.height);
-          ctx.stroke();
-
-          ctx.fillStyle = '#6b7280';
-          ctx.font = '14px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('🥀 시든 덩굴', obj.x + 4, obj.y - 6);
-        }
-        break;
-      }
-
-      // 4. Steam Pipe
-      case 'steam_pipe': {
-        ctx.fillStyle = '#64748b';
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 3;
-        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-
-        if (obj.isSolved) {
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('💧 응결 완료!', obj.x + 8, obj.y + obj.height / 2 + 4);
-        } else {
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('♨️ 고열 증기', obj.x + 8, obj.y + obj.height / 2 + 4);
-        }
-        break;
-      }
-
-      // 5. Iron Cart (Magnet Puzzle)
-      case 'iron_cart': {
-        ctx.fillStyle = obj.paintedColor || (obj.isSolved ? '#93c5fd' : '#e2e8f0');
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 3;
-        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-
-        // Wheels
-        ctx.fillStyle = '#334155';
-        ctx.beginPath();
-        ctx.arc(obj.x + 18, obj.y + obj.height, 8, 0, Math.PI * 2);
-        ctx.arc(obj.x + obj.width - 18, obj.y + obj.height, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-        ctx.fillText(obj.name.slice(0, 7), obj.x + 6, obj.y + obj.height / 2 + 4);
-        if (obj.metadata?.pole) {
-          ctx.fillText(obj.metadata.pole === 'MAGNET_N' ? '🧲 N극' : '🧲 S극', obj.x + 6, obj.y + obj.height / 2 + 22);
-        }
-        break;
-      }
-
-      // 6. Magnetic Gate
-      case 'magnetic_gate': {
-        const isBridge = obj.isWalkableWhenSolved === true;
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 3;
-        if (isBridge && !obj.isSolved) {
-          // The bridge is still far away: only a dashed outline over the chasm.
-          ctx.setLineDash([8, 6]);
-          ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-          ctx.setLineDash([]);
-        } else {
-          ctx.fillStyle = obj.paintedColor && !obj.isSolved ? obj.paintedColor : obj.isSolved ? '#bae6fd' : '#cbd5e1';
-          ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-          ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-        }
-        ctx.fillStyle = isBridge && !obj.isSolved ? '#f8fafc' : '#1e293b';
-        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-        const pole = obj.metadata?.pole ? (obj.metadata.pole === 'MAGNET_N' ? ' N극' : ' S극') : '';
-        const label = obj.isSolved ? (isBridge ? '🧲 다리 연결 완료' : '🧲 고리') : isBridge ? '🧲 멀리 있는 다리' : '🧲 자석 고리';
-        ctx.fillText(label + pole, obj.x + 6, obj.y + obj.height / 2 + 4);
-        break;
-      }
-
-      // Rock wall (1-3): only the grown vine crosses it
-      case 'cliff_wall': {
-        ctx.fillStyle = '#a8a29e';
-        ctx.strokeStyle = '#44403c';
-        ctx.lineWidth = 3;
-        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-        if (obj.width > obj.height) {
-          ctx.fillStyle = '#292524';
-          ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('🪨 높은 절벽 (덩굴 사다리로만 오를 수 있어요)', obj.x + 8, obj.y + obj.height / 2 + 4);
-        }
-        break;
-      }
-
-      // Chasm (2-2): only the pulled-in bridge crosses it
-      case 'chasm': {
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-        ctx.fillText('⚠️ 깊은 낭떠러지', obj.x + 40, obj.y + 40);
-        break;
-      }
-
-      // 7. Light Crystal & Shadow
-      case 'light_crystal': {
-        const cx = obj.x + obj.width / 2;
-        const cy = obj.y + obj.height / 2;
-
-        if (obj.id === 'shadow_light_crystal') {
-          ctx.fillStyle = obj.isSolved ? '#fef08a' : '#e2e8f0';
-          ctx.strokeStyle = '#1e293b';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(cx, cy, 26, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Rays of light projecting forward if solved
-          if (obj.isSolved) {
-            ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
-            ctx.beginPath();
-            ctx.moveTo(cx, cy);
-            ctx.lineTo(800, cy - 80);
-            ctx.lineTo(800, cy + 80);
-            ctx.closePath();
-            ctx.fill();
-          }
-
-          ctx.fillStyle = '#854d0e';
-          ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('☀️ 집광 렌즈', obj.x - 2, obj.y - 8);
-        } else {
-          // Statue casting shadow
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-          ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 3;
-          ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('🔑 조각상', obj.x + 6, obj.y + obj.height / 2 + 4);
-        }
-        break;
-      }
-
-      // 8. Mystery Beaker (Chemical Acid/Base)
-      case 'mystery_beaker': {
-        // Glass outline
-        ctx.fillStyle = obj.paintedColor || '#f1f5f9';
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 3;
-        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-
-        // Measurement lines on beaker
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 2;
-        for (let my = obj.y + 15; my < obj.y + obj.height; my += 20) {
-          ctx.beginPath();
-          ctx.moveTo(obj.x + 4, my);
-          ctx.lineTo(obj.x + 18, my);
-          ctx.stroke();
-        }
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-        if (obj.isSolved) {
-          ctx.fillText(obj.metadata?.indicatorLabel ?? '', obj.x - 10, obj.y - 8);
-        } else {
-          ctx.fillText('🧪 미스터리 용액', obj.x, obj.y - 8);
-        }
-        break;
-      }
-
-      // 9. Chemical River
-      case 'chemical_river': {
-        ctx.fillStyle = obj.paintedColor || (obj.isSolved ? '#fbcfe8' : '#e2e8f0');
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 3;
-        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-        const riverLabel = obj.metadata?.barrier
-          ? '⚠️ 산성 수로'
-          : !obj.isSolved
-            ? '❔ 발판 (지시약으로 확인)'
-            : obj.isWalkableWhenSolved
-              ? '✅ 안전한 발판 (염기성)'
-              : '⛔ 위험한 발판';
-        ctx.fillText(riverLabel, obj.x + 4, obj.y + obj.height / 2 + 4);
-        if (obj.isSolved && obj.metadata?.indicatorLabel) {
-          ctx.font = '14px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText(obj.metadata.indicatorLabel, obj.x + 4, obj.y + obj.height / 2 + 20);
-        }
-        break;
-      }
-
-      // 10. Acid Slime Boss
-      case 'acid_slime': {
-        const cx = obj.x + obj.width / 2;
-        const cy = obj.y + obj.height / 2;
-
-        if (obj.isSolved) {
-          // Neutralized happy blob
-          ctx.fillStyle = '#a7f3d0';
-          ctx.strokeStyle = '#059669';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, 50, 40, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Smiling face
-          ctx.fillStyle = '#065f46';
-          ctx.beginPath();
-          ctx.arc(cx - 15, cy - 8, 4, 0, Math.PI * 2);
-          ctx.arc(cx + 15, cy - 8, 4, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.arc(cx, cy + 5, 12, 0, Math.PI);
-          ctx.stroke();
-
-          ctx.fillStyle = '#047857';
-          ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('🫧 중화 완료 (통과 가능!)', obj.x, obj.y - 10);
-        } else {
-          // Angry acidic slime
-          ctx.fillStyle = '#fca5a5';
-          ctx.strokeStyle = '#dc2626';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, 60, 50, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Angry eyes
-          ctx.fillStyle = '#7f1d1d';
-          ctx.beginPath();
-          ctx.arc(cx - 18, cy - 8, 6, 0, Math.PI * 2);
-          ctx.arc(cx + 18, cy - 8, 6, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = '#991b1b';
-          ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('👿 강산성 슬라임', obj.x + 10, obj.y - 12);
-        }
-        break;
-      }
-
-      // 11. Battery
-      case 'battery': {
-        ctx.fillStyle = '#334155';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 3;
-        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-        ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-
-        // (+) Terminal Red
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(obj.x + 8, obj.y - 8, 22, 10);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-        ctx.fillText('+', obj.x + 14, obj.y + 24);
-
-        // (-) Terminal Blue
-        ctx.fillStyle = '#3b82f6';
-        ctx.fillRect(obj.x + obj.width - 30, obj.y - 8, 22, 10);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText('-', obj.x + obj.width - 22, obj.y + 24);
-
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-        ctx.fillText('⚡ 3V 배터리', obj.x + 10, obj.y + obj.height / 2 + 10);
-        break;
-      }
-
-      // 12. Bulb
-      case 'bulb': {
-        const cx = obj.x + obj.width / 2;
-        const cy = obj.y + obj.height / 2;
-
-        if (obj.isSolved) {
-          // Radiant glowing bulb
-          ctx.fillStyle = '#fef08a';
-          ctx.strokeStyle = '#ca8a04';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(cx, cy, 32, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Glowing aura
-          ctx.fillStyle = 'rgba(250, 204, 21, 0.3)';
-          ctx.beginPath();
-          ctx.arc(cx, cy, 55, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = '#854d0e';
-          ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('💡 점등 완료!', obj.x + 4, obj.y - 10);
-        } else {
-          // Dark glass bulb
-          ctx.fillStyle = '#e2e8f0';
-          ctx.strokeStyle = '#334155';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(cx, cy, 30, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = '#475569';
-          ctx.font = '15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('💡 꺼진 전구', obj.x + 6, obj.y - 8);
-        }
-        break;
-      }
-
-      // 13. Motor Fan
-      case 'motor_fan': {
-        const cx = obj.x + obj.width / 2;
-        const cy = obj.y + obj.height / 2;
-
-        ctx.fillStyle = '#94a3b8';
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 32, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Blades
-        const angle = obj.isSolved ? (Date.now() / 80) % (Math.PI * 2) : 0;
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(angle);
-        ctx.fillStyle = obj.isSolved ? '#38bdf8' : '#475569';
-        for (let i = 0; i < 4; i++) {
-          ctx.rotate(Math.PI / 2);
-          ctx.beginPath();
-          ctx.ellipse(14, 0, 14, 5, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 14px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-        ctx.fillText(obj.isSolved ? '🌀 환풍기 가동' : '환풍기 정지', obj.x, obj.y - 6);
-        break;
-      }
-
-      // 14. Lab Door
-      case 'lab_door': {
-        if (obj.isSolved || obj.currentState === 'unlocked') {
-          // Open door
-          ctx.fillStyle = '#86efac';
-          ctx.strokeStyle = '#15803d';
-          ctx.lineWidth = 3;
-          ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-          ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-
-          ctx.fillStyle = '#14532d';
-          ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('🔓 개방됨', obj.x + 12, obj.y + obj.height / 2 + 5);
-        } else {
-          // Locked door
-          ctx.fillStyle = '#fca5a5';
-          ctx.strokeStyle = '#991b1b';
-          ctx.lineWidth = 3;
-          ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
-          ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
-
-          ctx.fillStyle = '#7f1d1d';
-          ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-          ctx.fillText('🔒 잠김', obj.x + 16, obj.y + obj.height / 2 + 5);
-        }
-        break;
-      }
-
-      // 15. Exit Portal
-      case 'exit_portal': {
-        const cx = obj.x + obj.width / 2;
-        const cy = obj.y + obj.height / 2;
-
-        // The exit opens only when every required object is solved (H3).
-        const open = exitOpenRef.current || allRequiredSolved(objectsRef.current);
-        ctx.fillStyle = open ? '#c7d2fe' : '#e2e8f0';
-        ctx.strokeStyle = open ? '#4338ca' : '#64748b';
-        ctx.lineWidth = 3;
-        if (!open) ctx.setLineDash([6, 5]);
-        ctx.beginPath();
-        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.fillStyle = open ? '#312e81' : '#334155';
-        ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(open ? '🚪 다음 연구실' : '🔒 아직 잠김', cx, obj.y - 8);
-        ctx.textAlign = 'start';
-        break;
-      }
-    }
-
-    ctx.restore();
-  };
-
-  // Draw the player character (Dr. Dot)
-  const drawPlayer = (ctx: CanvasRenderingContext2D, player: Player) => {
-    ctx.save();
-    ctx.translate(player.x, player.y);
-
-    const current = activeBrushRef.current;
-    const brushTipColor = current === 'ERASER' ? ERASER_TOOL.color : ALL_BRUSHES.find((b) => b.id === current)?.color || '#3b82f6';
-
-    // Shadow underneath
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
-    ctx.beginPath();
-    ctx.ellipse(0, 16, 16, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Body (cute fluffy researcher in white lab coat)
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 2.5;
-
-    // Head
-    ctx.beginPath();
-    ctx.arc(0, -4, 15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Ears
-    ctx.beginPath();
-    ctx.arc(-11, -16, 5, 0, Math.PI * 2);
-    ctx.arc(11, -16, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Lab Goggles
-    ctx.fillStyle = '#60a5fa';
-    ctx.beginPath();
-    ctx.arc(-6, -6, 4.5, 0, Math.PI * 2);
-    ctx.arc(6, -6, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Cute nose & smile
-    ctx.fillStyle = '#1e293b';
-    ctx.beginPath();
-    ctx.arc(0, -1, 2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // White lab coat body
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.ellipse(0, 8, 12, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Giant Paintbrush in Hand
-    ctx.save();
-    let brushAngle = Math.PI / 4;
-    if (player.direction === 'left') brushAngle = -Math.PI / 4;
-    if (player.direction === 'up') brushAngle = -Math.PI / 2;
-    if (player.direction === 'down') brushAngle = Math.PI / 2;
-
-    ctx.rotate(brushAngle);
-
-    // Wooden handle
-    ctx.fillStyle = '#d97706';
-    ctx.fillRect(8, -3, 24, 6);
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(8, -3, 24, 6);
-
-    // Brush metal ferrule
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(32, -4, 7, 8);
-    ctx.strokeRect(32, -4, 7, 8);
-
-    // Colorful Brush Bristles / Tip!
-    ctx.fillStyle = brushTipColor;
-    ctx.beginPath();
-    ctx.moveTo(39, -4);
-    ctx.lineTo(49, 0);
-    ctx.lineTo(39, 4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.restore();
-
-    ctx.restore();
-  };
-
-  void describeTick; // re-render the description when objects change
-  const description = describeRoom(objectsRef.current, exitOpenRef.current);
 
   return (
     <div

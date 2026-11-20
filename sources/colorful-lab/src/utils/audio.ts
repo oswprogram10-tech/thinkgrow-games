@@ -72,7 +72,7 @@ class SoundEngine {
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.09);
-    } catch (e) {
+    } catch {
       // Audio fallback silent
     }
   }

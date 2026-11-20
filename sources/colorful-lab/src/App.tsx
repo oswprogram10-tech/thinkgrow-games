@@ -36,7 +36,7 @@ export const App: React.FC = () => {
   const [sdkMode, setSdkMode] = useState<string | null>(null);
   const isStudentRun = sdkMode === 'play';
   const [endState, setEndState] = useState<EndState | null>(null);
-  const startedAtRef = useRef<number>(Date.now());
+  const startedAtRef = useRef<number>(0); // set when the game starts (connect effect)
   const clearedRef = useRef<Set<string>>(new Set());
   const sendingRef = useRef<'idle' | 'sending' | 'sent'>('idle');
   const teacherEndedRef = useRef(false);
@@ -63,7 +63,11 @@ export const App: React.FC = () => {
   }, [currentChapter, currentStageNumber]);
 
   // Painting Tools State
-  const [activeBrush, setActiveBrush] = useState<BrushProperty>(currentStage.availableBrushes[0] || 'WATER');
+  // The brush picked in this room; a new room starts with its own first brush.
+  const [brushChoice, setBrushChoice] = useState<{ stageId: string; brush: BrushProperty } | null>(null);
+  const activeBrush: BrushProperty =
+    brushChoice?.stageId === currentStage.id ? brushChoice.brush : currentStage.availableBrushes[0] || 'WATER';
+  const setActiveBrush = useCallback((brush: BrushProperty) => setBrushChoice({ stageId: currentStage.id, brush }), [currentStage.id]);
   const [toolMode, setToolMode] = useState<ToolMode>('brush');
   const [brushSize, setBrushSize] = useState<BrushSize>('medium');
   const [canvasKey, setCanvasKey] = useState<number>(0);
@@ -150,6 +154,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     let alive = true;
+    startedAtRef.current = Date.now();
     connect().then(async (r) => {
       if (!alive) return;
       if (r.kind === 'ok') await applyConnection(r.info, true, () => alive);
@@ -214,12 +219,6 @@ export const App: React.FC = () => {
     currentStageIdRef.current = currentStage.id;
   }, [currentStage.id]);
 
-  // Update active brush when stage changes to stage's default brush
-  useEffect(() => {
-    if (currentStage.availableBrushes.length > 0) {
-      setActiveBrush(currentStage.availableBrushes[0]);
-    }
-  }, [currentStage]);
 
   // Handle stage switching
   const handleSelectStage = useCallback((chapterId: number, stageNumber: number) => {
