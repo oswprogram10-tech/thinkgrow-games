@@ -29,7 +29,8 @@ interface CanvasRendererProps {
   toolMode: ToolMode;
   brushSize: BrushSize;
   onStageClear: () => void;
-  joystickVector?: Point;
+  // The on-screen joystick writes its direction here (-1..1 each axis); read by the render loop (L4, L9).
+  joystickRef?: React.RefObject<Point>;
   // Teacher paused or ended the run: no movement, no painting.
   frozen?: boolean;
 }
@@ -46,6 +47,8 @@ interface Particle {
   maxLife: number;
   type: 'steam' | 'spark' | 'bubble' | 'petal' | 'dust' | 'freeze';
 }
+
+const JOYSTICK_DEAD_ZONE = 0.2;
 
 /** Where Space paints: just in front of the player, in the direction the player faces. */
 function brushTip(p: Player): Point {
@@ -86,7 +89,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   toolMode,
   brushSize,
   onStageClear,
-  joystickVector,
+  joystickRef,
   frozen = false,
 }) => {
   const visualCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -108,8 +111,8 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   const objectsRef = useRef<InteractiveObject[]>([]);
   if (objectsRef.current.length === 0) objectsRef.current = JSON.parse(JSON.stringify(stage.objects));
   const particlesRef = useRef<Particle[]>([]);
-  const isPointerDownRef = useRef<boolean>(false);
-  const lastPointerPosRef = useRef<Point | null>(null);
+  // One entry per finger / pen / mouse that is painting: each keeps its own last point (L4).
+  const pointersRef = useRef<Map<number, Point>>(new Map());
   const keysDownRef = useRef<{ [key: string]: boolean }>({});
   const circuitRef = useRef<CircuitGrid | null>(null);
   if (!circuitRef.current) circuitRef.current = new CircuitGrid(800, 600, 8);
@@ -143,8 +146,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     frozenRef.current = frozen;
     if (frozen) {
       keysDownRef.current = {};
-      isPointerDownRef.current = false;
-      lastPointerPosRef.current = null;
+      pointersRef.current.clear();
     }
   }, [frozen]);
 
@@ -615,9 +617,8 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (frozenRef.current) return;
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    isPointerDownRef.current = true;
     const coords = getCanvasCoords(e);
-    lastPointerPosRef.current = coords;
+    pointersRef.current.set(e.pointerId, coords);
     playerRef.current.isPainting = true;
 
     // Right-click is eraser
@@ -626,36 +627,32 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!isPointerDownRef.current) return;
+    const last = pointersRef.current.get(e.pointerId);
+    if (!last) return;
     const coords = getCanvasCoords(e);
-    const last = lastPointerPosRef.current;
     const isRightClick = (e.buttons & 2) === 2;
-
-    if (last) {
-      // Lerp interpolation to ensure connected strokes
-      const dist = Math.hypot(coords.x - last.x, coords.y - last.y);
-      const steps = Math.max(1, Math.floor(dist / 6));
-      for (let i = 1; i <= steps; i++) {
-        const t = i / steps;
-        const ix = last.x + (coords.x - last.x) * t;
-        const iy = last.y + (coords.y - last.y) * t;
-        paintAt(ix, iy, isRightClick);
-      }
-    } else {
-      paintAt(coords.x, coords.y, isRightClick);
+    // Fill the gap from this pointer's own last point so strokes stay connected.
+    const dist = Math.hypot(coords.x - last.x, coords.y - last.y);
+    const steps = Math.max(1, Math.floor(dist / 6));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      paintAt(last.x + (coords.x - last.x) * t, last.y + (coords.y - last.y) * t, isRightClick);
     }
-    lastPointerPosRef.current = coords;
+    pointersRef.current.set(e.pointerId, coords);
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const wasPainting = isPointerDownRef.current;
-    isPointerDownRef.current = false;
-    if (wasPainting) strokeEndRef.current();
-    lastPointerPosRef.current = null;
-    playerRef.current.isPainting = false;
+    const wasPainting = pointersRef.current.delete(e.pointerId);
+    // The stroke ends when the last finger lifts.
+    if (wasPainting && pointersRef.current.size === 0) {
+      playerRef.current.isPainting = false;
+      strokeEndRef.current();
+    }
     try {
       (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-    } catch (_) {}
+    } catch {
+      /* already released */
+    }
   };
 
   // Main Render Loop (60 FPS)
@@ -689,16 +686,20 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       if (keys['a'] || keys['arrowleft']) dx -= 1;
       if (keys['d'] || keys['arrowright']) dx += 1;
 
-      // 2. Add joystick vector if mobile/touch active
-      if (joystickVector && (joystickVector.x !== 0 || joystickVector.y !== 0)) {
-        dx = joystickVector.x;
-        dy = joystickVector.y;
+      // 2. Joystick: a small tilt is ignored (dead zone), a bigger one walks slower or faster (analog).
+      let analog = 1;
+      const js = joystickRef?.current;
+      const tilt = js ? Math.hypot(js.x, js.y) : 0;
+      if (js && tilt > JOYSTICK_DEAD_ZONE) {
+        dx = js.x;
+        dy = js.y;
+        analog = Math.min(1, (tilt - JOYSTICK_DEAD_ZONE) / (0.8 - JOYSTICK_DEAD_ZONE));
       }
 
       const len = Math.hypot(dx, dy);
       if (len > 0) {
-        player.vx = (dx / len) * player.speed;
-        player.vy = (dy / len) * player.speed;
+        player.vx = (dx / len) * player.speed * analog;
+        player.vy = (dy / len) * player.speed * analog;
         player.isMoving = true;
 
         // While Space is held the player keeps facing the same way (side-step), so a whole strip can be painted.
@@ -863,7 +864,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     return () => {
       cancelAnimationFrame(animId);
     };
-  }, [stage, onStageClear, addParticle, joystickVector]);
+  }, [stage, onStageClear, addParticle, joystickRef]);
 
   // Background drawing helper: hand-drawn laboratory
   const drawLabBackground = (ctx: CanvasRenderingContext2D) => {

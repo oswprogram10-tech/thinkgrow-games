@@ -322,3 +322,40 @@ test('browser: without a shell the game runs as before, without the end button',
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('browser: two fingers paint two separate strokes; the joystick shows on a touch tablet', { skip, timeout: 60000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  const { contents } = inspectZip(buildPackage(GAME_DIR).zip);
+  const { createServer } = await import('node:http');
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+  const server = createServer((req, res) => {
+    const name = new URL(req.url, 'http://x').pathname.replace(/^\/+/, '') || 'index.html';
+    const data = contents.get(name);
+    if (!data) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': types[name.slice(name.lastIndexOf('.'))] || 'application/octet-stream' });
+    res.end(data);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  try {
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.getByText('관찰 일지').first().waitFor({ timeout: 10000 });
+    assert.equal(await page.locator('.w-28.h-28').count(), 1, 'joystick on a touch tablet');
+    const cdp = await context.newCDPSession(page);
+    const box = await page.locator('canvas').nth(1).boundingBox();
+    const at = (x, y) => ({ x: box.x + (x / 800) * box.width, y: box.y + (y / 600) * box.height });
+    const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, ...at(x, y) })) });
+    await touch('touchStart', [[1, 100, 100], [2, 700, 100]]);
+    for (let k = 1; k <= 10; k++) await touch('touchMove', [[1, 100, 100 + k * 10], [2, 700, 100 + k * 10]]);
+    await touch('touchEnd', []);
+    const alpha = (x, y) => page.evaluate(([x, y]) => document.querySelectorAll('canvas')[0].getContext('2d').getImageData(x, y, 1, 1).data[3], [x, y]);
+    assert.ok((await alpha(100, 150)) > 0, 'finger 1 painted');
+    assert.ok((await alpha(700, 150)) > 0, 'finger 2 painted');
+    assert.equal(await alpha(400, 150), 0, 'no line between the two fingers');
+  } finally {
+    await context.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

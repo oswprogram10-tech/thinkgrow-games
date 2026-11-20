@@ -76,8 +76,13 @@ export const App: React.FC = () => {
   const [isBgmOn, setIsBgmOn] = useState<boolean>(false);
 
   // Virtual Joystick State for Touch
-  const [joystickVector, setJoystickVector] = useState<Point>({ x: 0, y: 0 });
-  const [isTouchDevice, setIsTouchDevice] = useState<boolean>(false);
+  // The joystick writes to a ref: moving it does not re-render the app (L9).
+  const joystickRef = useRef<Point>({ x: 0, y: 0 });
+  // Shown on phones and tablets (coarse pointer) or after the first real touch - not on every
+  // laptop that merely has a touch screen (L4).
+  const [showJoystick, setShowJoystick] = useState<boolean>(
+    () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches,
+  );
 
   // In a shell that did not answer (M14): ask, retry, or practise with a reminder on screen.
   const [connectState, setConnectState] = useState<ConnectState | null>(null);
@@ -190,11 +195,14 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  // Detect touch screen capability
   useEffect(() => {
-    const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    setIsTouchDevice(hasTouch);
-  }, []);
+    if (showJoystick) return;
+    const onPointer = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') setShowJoystick(true);
+    };
+    window.addEventListener('pointerdown', onPointer);
+    return () => window.removeEventListener('pointerdown', onPointer);
+  }, [showJoystick]);
 
   useEffect(() => {
     currentStageIdRef.current = currentStage.id;
@@ -317,14 +325,18 @@ export const App: React.FC = () => {
           toolMode={toolMode}
           brushSize={brushSize}
           onStageClear={handleStageClear}
-          joystickVector={joystickVector}
+          joystickRef={joystickRef}
           frozen={paused || endState === 'ended' || isGuideOpen || isJournalOpen || isVictoryOpen || connectState === 'failed' || connectState === 'retrying'}
         />
 
         {/* On-screen Virtual Joystick (Available on Touch Devices / Smartboards) */}
-        {isTouchDevice && (
+        {showJoystick && (
           <div className="absolute bottom-4 left-4 z-40">
-            <VirtualJoystick onMove={setJoystickVector} />
+            <VirtualJoystick
+              onMove={(v) => {
+                joystickRef.current = v;
+              }}
+            />
           </div>
         )}
       </div>
