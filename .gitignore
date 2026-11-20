@@ -10,3 +10,4 @@ Thumbs.db
 server-games/*/kit/
 tools/dev-gateway/.data/
 tests/tmp_game_v6/
+tests/tmp_game_v7/

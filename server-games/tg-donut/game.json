@@ -1,0 +1,12 @@
+{
+  "id": "tg-donut",
+  "name": "도넛 카운티",
+  "version": "1.0.0",
+  "category": "창의/퍼즐",
+  "description": "도넛 구멍을 키우며 미션을 달성하는 물리 퍼즐 게임",
+  "author": "생각쑥쑥",
+  "transports": ["http", "sse"],
+  "permissions": { "identity": "display_name" },
+  "storage": { "persists_data": true },
+  "resources": { "memory": "512Mi", "timeout_seconds": 3600, "max_concurrency": 80 }
+}
