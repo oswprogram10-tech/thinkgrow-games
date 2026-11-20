@@ -55,3 +55,17 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* Short dialog entrance, only for people who have not asked for reduced motion. */
+@keyframes tg-pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tg-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tg-pop { animation: tg-pop 0.2s ease-out; }
+  .tg-fade { animation: tg-fade 0.2s ease-out; }
+}

@@ -94,7 +94,7 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="report-title"
-        className="bg-white rounded-3xl shadow-2xl border-4 max-w-xl w-full p-6 text-center relative my-auto animate-in zoom-in-95 duration-200 focus:outline-none"
+        className="bg-white rounded-3xl shadow-2xl border-4 max-w-xl w-full p-6 text-center relative my-auto tg-pop focus:outline-none"
       >
         {/* Result Status Banner */}
         <div className="mb-4">

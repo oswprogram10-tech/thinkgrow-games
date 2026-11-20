@@ -21,7 +21,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose, onReplayG
         role="dialog"
         aria-modal="true"
         aria-labelledby="help-title"
-        className="bg-white rounded-3xl shadow-2xl border-4 border-slate-200 max-w-xl w-full p-6 relative my-auto animate-in zoom-in-95 duration-200 focus:outline-none"
+        className="bg-white rounded-3xl shadow-2xl border-4 border-slate-200 max-w-xl w-full p-6 relative my-auto tg-pop focus:outline-none"
       >
         <div className="flex items-center justify-between pb-3 border-b border-slate-200 mb-4">
           <div className="flex items-center gap-2">

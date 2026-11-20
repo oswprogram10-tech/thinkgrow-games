@@ -1,12 +1,11 @@
-import React, { useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
 import type { 
   Building, 
   GridPosition, 
   TileType, 
-  ToolType, 
-  TrafficLightData, 
-  Vehicle 
+  ToolType 
 } from '../types/game';
+import type { EngineState } from '../sim/engine';
 import type { ModifyResult } from '../hooks/useGameSimulation';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 import { bestTextColor, boardSummary, describeCell, describePlacement, pairNumbers } from '../utils/a11y';
@@ -14,23 +13,13 @@ import { bestTextColor, boardSummary, describeCell, describePlacement, pairNumbe
 interface GameCanvasProps {
   gridSize: [number, number];
   grid: TileType[][];
-  trafficLights: Map<string, TrafficLightData>;
+  // Throttled building list (identity, demand): feeds pair numbers and the screen-reader summary.
   buildings: Building[];
-  vehicles: Vehicle[];
-  congestionMap: number[][];
-  peakBottleneck: { pos: GridPosition; score: number } | null;
+  // Live engine state, rewritten every frame by the simulation; the draw loop reads it directly.
+  live: React.RefObject<EngineState>;
   activeTool: ToolType;
-  resources: {
-    road_tiles: number;
-    bridges: number;
-    tunnels: number;
-    roundabouts: number;
-    traffic_lights: number;
-    bus_lanes: number;
-  };
   showHeatmap: boolean;
   highlightTile?: GridPosition | null;
-  gameSpeed: number;
   // Changes the stage: the keyboard cursor goes back to the first producer.
   stageId: string;
   onModifyTile: (x: number, y: number, tool: ToolType, isRightClick?: boolean) => ModifyResult;
@@ -75,15 +64,262 @@ function drawDoubleArrow(ctx: CanvasRenderingContext2D, cx: number, cy: number, 
   ctx.stroke();
   ctx.restore();
 }
+// Does the tile at (nx, ny) join the roads (an active building or a built tile)?
+function isConnected(grid: TileType[][], buildings: Building[], cols: number, rows: number, nx: number, ny: number) {
+  if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) return false;
+
+  // Building tiles can connect to adjacent road tiles
+  if (buildings.some(b => b.isActive && b.pos[0] === nx && b.pos[1] === ny)) return true;
+
+  const neighborTile = grid[nx]?.[ny];
+  return (
+    neighborTile === 'road' || 
+    neighborTile === 'bridge' || 
+    neighborTile === 'tunnel' || 
+    neighborTile === 'roundabout' ||
+    neighborTile === 'bus_lane'
+  );
+}
+
+// Static ground: tile colours, grid lines, rivers (without the animated wave) and mountains.
+function drawTerrain(ctx: CanvasRenderingContext2D, grid: TileType[][], cols: number, rows: number, tileSize: number) {
+  // Draw subtle grid tiles & guidelines
+  for (let x = 0; x < cols; x++) {
+    for (let y = 0; y < rows; y++) {
+      const px = x * tileSize;
+      const py = y * tileSize;
+
+      // Tile background
+      ctx.fillStyle = (x + y) % 2 === 0 ? '#F0FDF4' : '#DCFCE7';
+      ctx.fillRect(px, py, tileSize, tileSize);
+
+      // Grid borders
+      ctx.strokeStyle = '#BBF7D0';
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(px, py, tileSize, tileSize);
+
+      const tile = grid[x]?.[y];
+
+      // 2. Draw Natural Terrain: River
+      if (tile === 'water') {
+        ctx.fillStyle = '#60A5FA'; // River blue
+        ctx.fillRect(px, py, tileSize, tileSize);
+
+      }
+
+      // 3. Draw Natural Terrain: Mountain
+      if (tile === 'mountain') {
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fillRect(px, py, tileSize, tileSize);
+
+        // Mountain peak
+        ctx.fillStyle = '#64748B';
+        ctx.beginPath();
+        ctx.moveTo(px + tileSize * 0.5, py + tileSize * 0.15);
+        ctx.lineTo(px + tileSize * 0.85, py + tileSize * 0.85);
+        ctx.lineTo(px + tileSize * 0.15, py + tileSize * 0.85);
+        ctx.closePath();
+        ctx.fill();
+
+        // Snow cap
+        ctx.fillStyle = '#F8FAFC';
+        ctx.beginPath();
+        ctx.moveTo(px + tileSize * 0.5, py + tileSize * 0.15);
+        ctx.lineTo(px + tileSize * 0.62, py + tileSize * 0.4);
+        ctx.lineTo(px + tileSize * 0.38, py + tileSize * 0.4);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+}
+
+// The river's moving wave line, drawn each frame over the cached ground.
+function drawWave(ctx: CanvasRenderingContext2D, x: number, y: number, tileSize: number, time: number, reduced: boolean) {
+  const px = x * tileSize;
+  const py = y * tileSize;
+  const waveOffset = reduced ? 0 : Math.sin(time * 0.003 + x * 0.5 + y) * 3;
+  ctx.strokeStyle = '#93C5FD';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(px + 4, py + tileSize / 2 + waveOffset);
+  ctx.quadraticCurveTo(px + tileSize / 2, py + tileSize / 2 - waveOffset, px + tileSize - 4, py + tileSize / 2 + waveOffset);
+  ctx.stroke();
+}
+
+// Roads, bridges, tunnels, bus lanes and roundabouts (static between placements).
+function drawRoads(ctx: CanvasRenderingContext2D, grid: TileType[][], buildings: Building[], cols: number, rows: number, tileSize: number) {
+  const isConn = (nx: number, ny: number) => isConnected(grid, buildings, cols, rows, nx, ny);
+  // 4. Draw Roads, Bridges, Tunnels, Bus lanes, Roundabouts
+  for (let x = 0; x < cols; x++) {
+    for (let y = 0; y < rows; y++) {
+      const tile = grid[x]?.[y];
+      if (!tile || tile === 'empty' || tile === 'water' || tile === 'mountain') continue;
+
+      const cx = x * tileSize + tileSize / 2;
+      const cy = y * tileSize + tileSize / 2;
+      const halfRoad = tileSize * 0.28;
+
+      const nConnected = isConn(x, y - 1);
+      const sConnected = isConn(x, y + 1);
+      const eConnected = isConn(x + 1, y);
+      const wConnected = isConn(x - 1, y);
+
+      // Roundabout rendering
+      if (tile === 'roundabout') {
+        ctx.save();
+        // Outer asphalt circle
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.arc(cx, cy, tileSize * 0.46, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Road arms to connected sides
+        if (nConnected) {
+          ctx.fillRect(cx - halfRoad, y * tileSize, halfRoad * 2, tileSize * 0.5);
+        }
+        if (sConnected) {
+          ctx.fillRect(cx - halfRoad, cy, halfRoad * 2, tileSize * 0.5);
+        }
+        if (wConnected) {
+          ctx.fillRect(x * tileSize, cy - halfRoad, tileSize * 0.5, halfRoad * 2);
+        }
+        if (eConnected) {
+          ctx.fillRect(cx, cy - halfRoad, tileSize * 0.5, halfRoad * 2);
+        }
+
+        // White circular lane divider
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, tileSize * 0.33, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Central island (green grass + mini fountain / trees)
+        ctx.fillStyle = '#22C55E';
+        ctx.beginPath();
+        ctx.arc(cx, cy, tileSize * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#15803D';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Island mini decoration
+        ctx.fillStyle = '#FEF08A';
+        ctx.beginPath();
+        ctx.arc(cx, cy, tileSize * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+        continue;
+      }
+
+      // Bridge rendering
+      if (tile === 'bridge') {
+        // Draw wooden/steel deck over water
+        ctx.fillStyle = '#78350F'; // Dark bridge border
+        ctx.fillRect(x * tileSize + 2, y * tileSize + 2, tileSize - 4, tileSize - 4);
+        ctx.fillStyle = '#D97706'; // Wood plank surface
+        ctx.fillRect(x * tileSize + 5, y * tileSize + 5, tileSize - 10, tileSize - 10);
+
+        // Bridge railings
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2;
+        if (nConnected || sConnected) {
+          // Vertical bridge
+          ctx.strokeRect(x * tileSize + 4, y * tileSize, 2, tileSize);
+          ctx.strokeRect(x * tileSize + tileSize - 6, y * tileSize, 2, tileSize);
+        } else {
+          // Horizontal bridge
+          ctx.strokeRect(x * tileSize, y * tileSize + 4, tileSize, 2);
+          ctx.strokeRect(x * tileSize, y * tileSize + tileSize - 6, tileSize, 2);
+        }
+        continue;
+      }
+
+      // Tunnel rendering
+      if (tile === 'tunnel') {
+        // Mountain stone portal
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x * tileSize + 4, y * tileSize + 4, tileSize - 8, tileSize - 8);
+
+        // Dark tunnel mouth
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath();
+        ctx.arc(cx, cy, tileSize * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tunnel arch trim
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        continue;
+      }
+
+      // Standard Road or Bus Lane
+      const isBusLane = tile === 'bus_lane';
+      const roadColor = isBusLane ? '#059669' : '#334155'; // Emerald green for bus lane, asphalt for road
+      ctx.fillStyle = roadColor;
+
+      // Center junction block
+      ctx.beginPath();
+      ctx.arc(cx, cy, halfRoad, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Connect arms to neighbors
+      if (nConnected) {
+        ctx.fillRect(cx - halfRoad, y * tileSize, halfRoad * 2, tileSize * 0.5);
+      }
+      if (sConnected) {
+        ctx.fillRect(cx - halfRoad, cy, halfRoad * 2, tileSize * 0.5);
+      }
+      if (wConnected) {
+        ctx.fillRect(x * tileSize, cy - halfRoad, tileSize * 0.5, halfRoad * 2);
+      }
+      if (eConnected) {
+        ctx.fillRect(cx, cy - halfRoad, tileSize * 0.5, halfRoad * 2);
+      }
+
+      // Draw lane markings
+      ctx.strokeStyle = isBusLane ? '#A7F3D0' : '#FCD34D'; // Light mint or yellow
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 4]);
+
+      if ((nConnected || sConnected) && !wConnected && !eConnected) {
+        // Straight vertical
+        ctx.beginPath();
+        ctx.moveTo(cx, y * tileSize);
+        ctx.lineTo(cx, y * tileSize + tileSize);
+        ctx.stroke();
+      } else if ((wConnected || eConnected) && !nConnected && !sConnected) {
+        // Straight horizontal
+        ctx.beginPath();
+        ctx.moveTo(x * tileSize, cy);
+        ctx.lineTo(x * tileSize + tileSize, cy);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      if (isBusLane) {
+        // 'BUS' on every bus-lane tile (small on straight segments) so it reads as bus-only
+        const straight = (nConnected || sConnected) !== (wConnected || eConnected);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `bold ${Math.floor(tileSize * (straight ? 0.16 : 0.22))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('BUS', cx, cy);
+      }
+    }
+  }
+}
+
 
 export const GameCanvas: React.FC<GameCanvasProps> = ({
   gridSize,
   grid,
-  trafficLights,
   buildings,
-  vehicles,
-  congestionMap,
-  peakBottleneck,
+  live,
   activeTool,
   showHeatmap,
   highlightTile = null,
@@ -99,10 +335,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const showCursorRef = useRef(true);
   const pointerFocusRef = useRef(false);
   const reduced = usePrefersReducedMotion();
-  const reducedRef = useRef(reduced);
-  useEffect(() => {
-    reducedRef.current = reduced;
-  }, [reduced]);
 
   // Pair numbers and the screen-reader summary only change with the buildings' identity / demand.
   const pairSig = buildings.map((b) => `${b.id}${b.type}${b.category}${b.color}`).join('|');
@@ -110,16 +342,22 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const summarySig = buildings.map((b) => `${b.id}:${b.isActive ? b.demandCount : '-'}`).join('|');
   const summary = useMemo(() => boardSummary(buildings), [summarySig]); // oxlint-disable-line
 
+  const [cols, rows] = gridSize;
+
+  // What the one persistent draw loop needs from the latest render.
+  const drawProps = useRef({ cols, rows, grid, showHeatmap, highlightTile, pairs, reduced });
+  useLayoutEffect(() => {
+    drawProps.current = { cols, rows, grid, showHeatmap, highlightTile, pairs, reduced };
+  });
+
   // A new stage: put the cursor on its first producer.
   useEffect(() => {
-    const first = buildings.find((b) => b.type === 'producer');
+    const first = live.current.buildings.find((b) => b.type === 'producer');
     cursorRef.current = first ? [first.pos[0], first.pos[1]] : [0, 0];
-  }, [stageId]); // oxlint-disable-line
+  }, [stageId, live]);
   const isPointerDownRef = useRef<boolean>(false);
   const isRightClickRef = useRef<boolean>(false);
   const lastTouchedTileRef = useRef<string | null>(null);
-
-  const [cols, rows] = gridSize;
 
   // Compute tile dimensions based on canvas client size
   const getTileSize = useCallback(() => {
@@ -193,7 +431,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   // Apply a tool on one tile from the keyboard and tell the live region what happened.
   const placeAt = (x: number, y: number, tool: ToolType, erase: boolean) => {
     const r = onModifyTile(x, y, tool, erase);
-    const onBuilding = buildings.some((b) => b.pos[0] === x && b.pos[1] === y);
+    const onBuilding = live.current.buildings.some((b) => b.pos[0] === x && b.pos[1] === y);
     onAnnounce(describePlacement(tool, erase, onBuilding, {
       changed: r.changed,
       before: r.before,
@@ -220,7 +458,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       if (e.shiftKey && moved) {
         placeAt(nx, ny, activeTool, false);
       } else {
-        const b = buildings.find((o) => o.isActive && o.pos[0] === nx && o.pos[1] === ny);
+        const { buildings: liveBuildings, trafficLights } = live.current;
+        const b = liveBuildings.find((o) => o.isActive && o.pos[0] === nx && o.pos[1] === ny);
         onAnnounce(describeCell(nx, ny, grid[nx]?.[ny], b, trafficLights.has(`${nx},${ny}`)));
       }
     } else if (isErase) {
@@ -241,35 +480,30 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     focusedRef.current = false;
   };
 
-  // Check neighbor connectivity
-  const isConnected = useCallback((_originX: number, _originY: number, nx: number, ny: number) => {
-    if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) return false;
-    
-    // Building tiles can connect to adjacent road tiles
-    const isNeighborBuilding = buildings.some(b => b.isActive && b.pos[0] === nx && b.pos[1] === ny);
-    if (isNeighborBuilding) return true;
-
-    const neighborTile = grid[nx]?.[ny];
-    return (
-      neighborTile === 'road' || 
-      neighborTile === 'bridge' || 
-      neighborTile === 'tunnel' || 
-      neighborTile === 'roundabout' ||
-      neighborTile === 'bus_lane'
-    );
-  }, [cols, rows, grid, buildings]);
-
-  // Main Canvas Rendering Loop
+  // One persistent draw loop: reads the latest props and the live engine state from refs.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // Ground and roads change only with the board, the size or the set of active buildings: draw them once.
+    let cache: {
+      img: HTMLCanvasElement;
+      grid: TileType[][];
+      active: boolean[];
+      w: number;
+      h: number;
+      cols: number;
+      rows: number;
+      water: GridPosition[];
+    } | null = null;
+
     let animId: number;
 
     const render = (time: number) => {
-      const reduced = reducedRef.current;
+      const { cols, rows, grid, showHeatmap, highlightTile, pairs, reduced } = drawProps.current;
+      const { buildings, vehicles, trafficLights, congestion: congestionMap, peakBottleneck } = live.current;
       const rect = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
 
@@ -279,247 +513,47 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         canvas.height = Math.floor(rect.height * dpr);
       }
 
-      ctx.save();
-      ctx.scale(dpr, dpr);
-
-      const tileSize = getTileSize();
+      const tileSize = Math.min(rect.width / cols, rect.height / rows);
       const gridPixelWidth = cols * tileSize;
       const gridPixelHeight = rows * tileSize;
       const offsetX = (rect.width - gridPixelWidth) / 2;
       const offsetY = (rect.height - gridPixelHeight) / 2;
 
-      // 1. Draw Background Map Terrain (Pleasant pastel green grassy field)
-      ctx.fillStyle = '#ECFDF5'; // Soft mint green
-      ctx.fillRect(0, 0, rect.width, rect.height);
+      // Rebuild the static layer when the board, size, dpr or active buildings changed.
+      const stale =
+        !cache ||
+        cache.grid !== grid ||
+        cache.cols !== cols ||
+        cache.rows !== rows ||
+        cache.w !== canvas.width ||
+        cache.h !== canvas.height ||
+        cache.active.length !== buildings.length ||
+        buildings.some((b, i) => cache!.active[i] !== b.isActive);
+      if (stale) {
+        const img = cache?.img ?? document.createElement('canvas');
+        img.width = canvas.width;
+        img.height = canvas.height;
+        const sctx = img.getContext('2d');
+        if (sctx) {
+          sctx.scale(dpr, dpr);
+          // Soft mint green background
+          sctx.fillStyle = '#ECFDF5';
+          sctx.fillRect(0, 0, rect.width, rect.height);
+          sctx.translate(offsetX, offsetY);
+          drawTerrain(sctx, grid, cols, rows, tileSize);
+          drawRoads(sctx, grid, buildings, cols, rows, tileSize);
+        }
+        const water: GridPosition[] = [];
+        for (let x = 0; x < cols; x++) for (let y = 0; y < rows; y++) if (grid[x]?.[y] === 'water') water.push([x, y]);
+        cache = { img, grid, active: buildings.map((b) => b.isActive), w: canvas.width, h: canvas.height, cols, rows, water };
+      }
 
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(cache!.img, 0, 0);
       ctx.save();
+      ctx.scale(dpr, dpr);
       ctx.translate(offsetX, offsetY);
-
-      // Draw subtle grid tiles & guidelines
-      for (let x = 0; x < cols; x++) {
-        for (let y = 0; y < rows; y++) {
-          const px = x * tileSize;
-          const py = y * tileSize;
-
-          // Tile background
-          ctx.fillStyle = (x + y) % 2 === 0 ? '#F0FDF4' : '#DCFCE7';
-          ctx.fillRect(px, py, tileSize, tileSize);
-
-          // Grid borders
-          ctx.strokeStyle = '#BBF7D0';
-          ctx.lineWidth = 0.8;
-          ctx.strokeRect(px, py, tileSize, tileSize);
-
-          const tile = grid[x]?.[y];
-
-          // 2. Draw Natural Terrain: River
-          if (tile === 'water') {
-            ctx.fillStyle = '#60A5FA'; // River blue
-            ctx.fillRect(px, py, tileSize, tileSize);
-
-            // Animated subtle water wave
-            const waveOffset = reduced ? 0 : Math.sin(time * 0.003 + x * 0.5 + y) * 3;
-            ctx.strokeStyle = '#93C5FD';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(px + 4, py + tileSize / 2 + waveOffset);
-            ctx.quadraticCurveTo(
-              px + tileSize / 2, 
-              py + tileSize / 2 - waveOffset, 
-              px + tileSize - 4, 
-              py + tileSize / 2 + waveOffset
-            );
-            ctx.stroke();
-          }
-
-          // 3. Draw Natural Terrain: Mountain
-          if (tile === 'mountain') {
-            ctx.fillStyle = '#E2E8F0';
-            ctx.fillRect(px, py, tileSize, tileSize);
-
-            // Mountain peak
-            ctx.fillStyle = '#64748B';
-            ctx.beginPath();
-            ctx.moveTo(px + tileSize * 0.5, py + tileSize * 0.15);
-            ctx.lineTo(px + tileSize * 0.85, py + tileSize * 0.85);
-            ctx.lineTo(px + tileSize * 0.15, py + tileSize * 0.85);
-            ctx.closePath();
-            ctx.fill();
-
-            // Snow cap
-            ctx.fillStyle = '#F8FAFC';
-            ctx.beginPath();
-            ctx.moveTo(px + tileSize * 0.5, py + tileSize * 0.15);
-            ctx.lineTo(px + tileSize * 0.62, py + tileSize * 0.4);
-            ctx.lineTo(px + tileSize * 0.38, py + tileSize * 0.4);
-            ctx.closePath();
-            ctx.fill();
-          }
-        }
-      }
-
-      // 4. Draw Roads, Bridges, Tunnels, Bus lanes, Roundabouts
-      for (let x = 0; x < cols; x++) {
-        for (let y = 0; y < rows; y++) {
-          const tile = grid[x]?.[y];
-          if (!tile || tile === 'empty' || tile === 'water' || tile === 'mountain') continue;
-
-          const cx = x * tileSize + tileSize / 2;
-          const cy = y * tileSize + tileSize / 2;
-          const halfRoad = tileSize * 0.28;
-
-          const nConnected = isConnected(x, y, x, y - 1);
-          const sConnected = isConnected(x, y, x, y + 1);
-          const eConnected = isConnected(x, y, x + 1, y);
-          const wConnected = isConnected(x, y, x - 1, y);
-
-          // Roundabout rendering
-          if (tile === 'roundabout') {
-            ctx.save();
-            // Outer asphalt circle
-            ctx.fillStyle = '#334155';
-            ctx.beginPath();
-            ctx.arc(cx, cy, tileSize * 0.46, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Road arms to connected sides
-            if (nConnected) {
-              ctx.fillRect(cx - halfRoad, y * tileSize, halfRoad * 2, tileSize * 0.5);
-            }
-            if (sConnected) {
-              ctx.fillRect(cx - halfRoad, cy, halfRoad * 2, tileSize * 0.5);
-            }
-            if (wConnected) {
-              ctx.fillRect(x * tileSize, cy - halfRoad, tileSize * 0.5, halfRoad * 2);
-            }
-            if (eConnected) {
-              ctx.fillRect(cx, cy - halfRoad, tileSize * 0.5, halfRoad * 2);
-            }
-
-            // White circular lane divider
-            ctx.strokeStyle = '#FFFFFF';
-            ctx.setLineDash([4, 4]);
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.arc(cx, cy, tileSize * 0.33, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Central island (green grass + mini fountain / trees)
-            ctx.fillStyle = '#22C55E';
-            ctx.beginPath();
-            ctx.arc(cx, cy, tileSize * 0.22, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#15803D';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            // Island mini decoration
-            ctx.fillStyle = '#FEF08A';
-            ctx.beginPath();
-            ctx.arc(cx, cy, tileSize * 0.08, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.restore();
-            continue;
-          }
-
-          // Bridge rendering
-          if (tile === 'bridge') {
-            // Draw wooden/steel deck over water
-            ctx.fillStyle = '#78350F'; // Dark bridge border
-            ctx.fillRect(x * tileSize + 2, y * tileSize + 2, tileSize - 4, tileSize - 4);
-            ctx.fillStyle = '#D97706'; // Wood plank surface
-            ctx.fillRect(x * tileSize + 5, y * tileSize + 5, tileSize - 10, tileSize - 10);
-
-            // Bridge railings
-            ctx.strokeStyle = '#FFFFFF';
-            ctx.lineWidth = 2;
-            if (nConnected || sConnected) {
-              // Vertical bridge
-              ctx.strokeRect(x * tileSize + 4, y * tileSize, 2, tileSize);
-              ctx.strokeRect(x * tileSize + tileSize - 6, y * tileSize, 2, tileSize);
-            } else {
-              // Horizontal bridge
-              ctx.strokeRect(x * tileSize, y * tileSize + 4, tileSize, 2);
-              ctx.strokeRect(x * tileSize, y * tileSize + tileSize - 6, tileSize, 2);
-            }
-            continue;
-          }
-
-          // Tunnel rendering
-          if (tile === 'tunnel') {
-            // Mountain stone portal
-            ctx.fillStyle = '#475569';
-            ctx.fillRect(x * tileSize + 4, y * tileSize + 4, tileSize - 8, tileSize - 8);
-
-            // Dark tunnel mouth
-            ctx.fillStyle = '#0F172A';
-            ctx.beginPath();
-            ctx.arc(cx, cy, tileSize * 0.3, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Tunnel arch trim
-            ctx.strokeStyle = '#CBD5E1';
-            ctx.lineWidth = 2.5;
-            ctx.stroke();
-            continue;
-          }
-
-          // Standard Road or Bus Lane
-          const isBusLane = tile === 'bus_lane';
-          const roadColor = isBusLane ? '#059669' : '#334155'; // Emerald green for bus lane, asphalt for road
-          ctx.fillStyle = roadColor;
-
-          // Center junction block
-          ctx.beginPath();
-          ctx.arc(cx, cy, halfRoad, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Connect arms to neighbors
-          if (nConnected) {
-            ctx.fillRect(cx - halfRoad, y * tileSize, halfRoad * 2, tileSize * 0.5);
-          }
-          if (sConnected) {
-            ctx.fillRect(cx - halfRoad, cy, halfRoad * 2, tileSize * 0.5);
-          }
-          if (wConnected) {
-            ctx.fillRect(x * tileSize, cy - halfRoad, tileSize * 0.5, halfRoad * 2);
-          }
-          if (eConnected) {
-            ctx.fillRect(cx, cy - halfRoad, tileSize * 0.5, halfRoad * 2);
-          }
-
-          // Draw lane markings
-          ctx.strokeStyle = isBusLane ? '#A7F3D0' : '#FCD34D'; // Light mint or yellow
-          ctx.lineWidth = 1.5;
-          ctx.setLineDash([3, 4]);
-
-          if ((nConnected || sConnected) && !wConnected && !eConnected) {
-            // Straight vertical
-            ctx.beginPath();
-            ctx.moveTo(cx, y * tileSize);
-            ctx.lineTo(cx, y * tileSize + tileSize);
-            ctx.stroke();
-          } else if ((wConnected || eConnected) && !nConnected && !sConnected) {
-            // Straight horizontal
-            ctx.beginPath();
-            ctx.moveTo(x * tileSize, cy);
-            ctx.lineTo(x * tileSize + tileSize, cy);
-            ctx.stroke();
-          }
-          ctx.setLineDash([]);
-          if (isBusLane) {
-            // 'BUS' on every bus-lane tile (small on straight segments) so it reads as bus-only
-            const straight = (nConnected || sConnected) !== (wConnected || eConnected);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = `bold ${Math.floor(tileSize * (straight ? 0.16 : 0.22))}px sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('BUS', cx, cy);
-          }
-        }
-      }
+      cache!.water.forEach(([wx, wy]) => drawWave(ctx, wx, wy, tileSize, time, reduced));
 
       // 5. Draw Traffic Lights
       trafficLights.forEach((tl) => {
@@ -943,29 +977,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ctx.strokeRect(kx * tileSize + 3.5, ky * tileSize + 3.5, tileSize - 7, tileSize - 7);
       }
 
-      ctx.restore(); // offset translate
-      ctx.restore(); // scale dpr
+      ctx.restore(); // dpr scale + offset
 
       animId = requestAnimationFrame(render);
     };
 
     animId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animId);
-  }, [
-    cols, 
-    rows, 
-    grid, 
-    trafficLights, 
-    buildings, 
-    vehicles, 
-    congestionMap, 
-    peakBottleneck, 
-    highlightTile, 
-    showHeatmap, 
-    isConnected, 
-    getTileSize,
-    pairs
-  ]);
+  }, [live]);
 
   return (
     <div

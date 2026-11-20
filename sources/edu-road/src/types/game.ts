@@ -19,11 +19,6 @@ export type ToolType =
 
 export type Category = 'food' | 'commute' | 'emergency' | 'school' | 'eco_bus';
 
-export interface GridCoord {
-  x: number;
-  y: number;
-}
-
 export type GridPosition = [number, number];
 
 export interface TrafficLightData {

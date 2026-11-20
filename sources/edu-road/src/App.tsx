@@ -70,12 +70,14 @@ export function App() {
   const simulation = useGameSimulation(STAGES[currentStageIndex], holdTime);
   const { message: liveMessage, announce } = useAnnouncer();
   const [clearedIds, setClearedIds] = useState<string[]>([]);
-  const startedAtRef = useRef<number>(Date.now());
+  // Set when the game mounts (kept out of render so render stays pure).
+  const startedAtRef = useRef<number | null>(null);
   const clearedRef = useRef<Set<string>>(new Set());
   const sendingRef = useRef<'idle' | 'sending' | 'sent'>('idle');
   const teacherEndedRef = useRef(false);
 
   useEffect(() => {
+    startedAtRef.current = Date.now();
     let alive = true;
     connect().then((info) => {
       if (!alive) return;
@@ -110,7 +112,7 @@ export function App() {
     if (teacherEndedRef.current || sendingRef.current !== 'idle') return;
     sendingRef.current = 'sending';
     setEndState('sending');
-    const r = computeResult(clearedRef.current, countedRef.current, Date.now() - startedAtRef.current);
+    const r = computeResult(clearedRef.current, countedRef.current, Date.now() - (startedAtRef.current ?? Date.now()));
     const outcome = await finish(r.score, r.maxScore, r.correct, r.total, r.durationMs, {
       onSent: () => {
         sendingRef.current = 'sent';
@@ -331,16 +333,11 @@ export function App() {
         <GameCanvas
           gridSize={simulation.gridSize}
           grid={simulation.grid}
-          trafficLights={simulation.trafficLights}
           buildings={simulation.buildings}
-          vehicles={simulation.vehicles}
-          congestionMap={simulation.congestionMap}
-          peakBottleneck={simulation.peakBottleneck}
+          live={simulation.live}
           activeTool={simulation.activeTool}
-          resources={simulation.resources}
           showHeatmap={simulation.showHeatmap}
           highlightTile={simulation.reportModalOpen && simulation.stageResult && simulation.stageResult.bottleneckWaitScore > 1.5 ? simulation.stageResult.bottleneckTile : null}
-          gameSpeed={simulation.gameSpeed}
           stageId={simulation.stage.stage_id}
           onModifyTile={simulation.handleModifyTile}
           onAnnounce={announce}

@@ -2,17 +2,15 @@ import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react
 import confetti from 'canvas-confetti';
 import type { 
   Building, 
-  GridPosition, 
   StageData, 
   StageResultStats, 
   TileType, 
   ToolType, 
   TrafficLightData, 
-  UpgradeCard, 
-  Vehicle 
+  UpgradeCard 
 } from '../types/game';
 import { applyTool, createStageState, step } from '../sim/engine';
-import type { ApplyToolResult, Board, EngineEvent, StageOutcome } from '../sim/engine';
+import type { ApplyToolResult, EngineEvent, EngineState, StageOutcome } from '../sim/engine';
 import { sounds } from '../utils/audio';
 import { getRandomUpgrades } from '../data/upgrades';
 
@@ -51,171 +49,124 @@ function buildResult(stage: StageData, o: StageOutcome): StageResultStats {
   };
 }
 
+// How often continuously changing values (time, pollution, demand summary) reach React state.
+const PUBLISH_MS = 125;
+
+// What the board summary and the overload announcements read: identity, activity, demand, overload on/off.
+function buildingsSig(buildings: Building[]): string {
+  let out = '';
+  for (const b of buildings) out += `${b.id}:${b.isActive ? b.demandCount : '-'}${b.overloadTime > 0 ? '!' : ''}|`;
+  return out;
+}
+
 /**
+ * The live engine state (vehicles, buildings, lights, congestion, score, time ...) lives in `live`, a ref the
+ * rAF loop rewrites every frame and the canvas draws from. React state only holds what the UI shows:
+ * values that change continuously are copied over at ~8 Hz, discrete changes at once.
+ *
  * @param externalPause true while something outside the game board holds time still: the teacher
  *   paused or ended the run, a result is being sent, or a help / stage list / guide window is open.
  */
 export function useGameSimulation(initialStage: StageData, externalPause: boolean = false) {
   const externalPauseRef = useRef(externalPause);
-  useEffect(() => {
+  useLayoutEffect(() => {
     externalPauseRef.current = externalPause;
   }, [externalPause]);
+
+  const [initial] = useState(() => createStageState(initialStage));
+  const live = useRef<EngineState>(initial);
+  const stageRef = useRef<StageData>(initialStage);
   const [stage, setStage] = useState<StageData>(initialStage);
   const [gridSize, setGridSize] = useState<[number, number]>(initialStage.grid_size);
-  const [grid, setGrid] = useState<TileType[][]>(() => createStageState(initialStage).grid);
+  const [grid, setGrid] = useState<TileType[][]>(initial.grid);
   const [resources, setResources] = useState(() => ({ ...initialStage.initial_resources }));
-  const [buildings, setBuildings] = useState<Building[]>(() => createStageState(initialStage).buildings);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [trafficLights, setTrafficLights] = useState<Map<string, TrafficLightData>>(new Map());
+  const [buildings, setBuildings] = useState<Building[]>(initial.buildings);
 
-  // Latest board (grid + resources + lights), updated synchronously by handleModifyTile so two pointer
-  // events before a re-render both see the newest board. Re-synced from React state after each commit.
-  const boardRef = useRef<Board>({ grid, resources, trafficLights });
-  useLayoutEffect(() => {
-    boardRef.current = { grid, resources, trafficLights };
-  }, [grid, resources, trafficLights]);
-
-  // Game flow states
+  // Throttled copies of the live state
   const [score, setScore] = useState<number>(0);
-  const [gameSpeed, setGameSpeed] = useState<number>(1); // 0 = pause, 1 = normal, 2 = fast, 3 = super
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
-  const [pollutionLevel, setPollutionLevel] = useState<number>(() => initialStage.has_pollution_meter ? 15 : 0);
+  const [pollutionLevel, setPollutionLevel] = useState<number>(initial.pollution);
+  const publishedRef = useRef({ at: 0, sig: buildingsSig(initial.buildings) });
+
+  // Game flow states. The tick reads speed and the two modal flags through refs, set together with the state.
+  const [gameSpeed, setGameSpeedState] = useState<number>(1); // 0 = pause, 1 = normal, 2 = fast, 3 = super
+  const speedRef = useRef(1);
+  const [upgradeModalOpen, setUpgradeModalState] = useState<boolean>(false);
+  const upgradeOpenRef = useRef(false);
+  const [reportModalOpen, setReportModalState] = useState<boolean>(false);
+  const reportOpenRef = useRef(false);
   const [activeTool, setActiveTool] = useState<ToolType>('road');
   const [showHeatmap, setShowHeatmap] = useState<boolean>(false);
-
-  // Upgrade modal state
-  const [upgradeModalOpen, setUpgradeModalOpen] = useState<boolean>(false);
   const [upgradeChoices, setUpgradeChoices] = useState<UpgradeCard[]>([]);
-
-  // Result report state
-  const [reportModalOpen, setReportModalOpen] = useState<boolean>(false);
   const [stageResult, setStageResult] = useState<StageResultStats | null>(null);
 
-  // Bottleneck & Congestion Heatmap
-  const [congestionMap, setCongestionMap] = useState<number[][]>(() => {
-    const [cols, rows] = initialStage.grid_size;
-    return Array.from({ length: cols }, () => Array.from({ length: rows }, () => 0));
-  });
-  const [peakBottleneck, setPeakBottleneck] = useState<{ pos: GridPosition; score: number } | null>(null);
+  const setGameSpeed = useCallback((speed: number) => {
+    speedRef.current = speed;
+    setGameSpeedState(speed);
+  }, []);
+  const setUpgradeModalOpen = useCallback((open: boolean) => {
+    upgradeOpenRef.current = open;
+    setUpgradeModalState(open);
+  }, []);
+  const setReportModalOpen = useCallback((open: boolean) => {
+    reportOpenRef.current = open;
+    setReportModalState(open);
+  }, []);
 
-  // Ref tracking latest state for requestAnimationFrame
-  const stateRef = useRef({
-    grid,
-    resources,
-    buildings,
-    vehicles,
-    trafficLights,
-    congestionMap,
-    peakBottleneck,
-    score,
-    elapsedSeconds,
-    pollutionLevel,
-    gameSpeed,
-    stage,
-    upgradeModalOpen,
-    reportModalOpen,
-    lastWeekCheck: 0,
-    nextVehicleSeq: 0,
-  });
-
-  // Keep stateRef up to date safely in effect
-  useEffect(() => {
-    stateRef.current = {
-      grid,
-      resources,
-      buildings,
-      vehicles,
-      trafficLights,
-      congestionMap,
-      peakBottleneck,
-      score,
-      elapsedSeconds,
-      pollutionLevel,
-      gameSpeed,
-      stage,
-      upgradeModalOpen,
-      reportModalOpen,
-      lastWeekCheck: stateRef.current.lastWeekCheck,
-      nextVehicleSeq: stateRef.current.nextVehicleSeq,
-    };
-  }, [
-    grid,
-    resources,
-    buildings,
-    vehicles,
-    trafficLights,
-    congestionMap,
-    peakBottleneck,
-    score,
-    elapsedSeconds,
-    pollutionLevel,
-    gameSpeed,
-    stage,
-    upgradeModalOpen,
-    reportModalOpen,
-  ]);
+  // Copy the live values the UI shows into React state. `force` also refreshes the building list.
+  const publish = useCallback((now: number, force: boolean = false) => {
+    const s = live.current;
+    publishedRef.current.at = now;
+    setScore(s.score);
+    setElapsedSeconds(s.elapsed);
+    setPollutionLevel(s.pollution);
+    const sig = buildingsSig(s.buildings);
+    if (force || sig !== publishedRef.current.sig) {
+      publishedRef.current.sig = sig;
+      setBuildings(s.buildings);
+    }
+  }, []);
 
   // Load a new stage
   const loadStage = useCallback((newStage: StageData) => {
+    stageRef.current = newStage;
+    live.current = createStageState(newStage);
     setStage(newStage);
-    const fresh = createStageState(newStage);
     setGridSize(newStage.grid_size);
-
-    setGrid(fresh.grid);
-    setResources({ ...newStage.initial_resources });
-    setScore(0);
-    setElapsedSeconds(0);
-    setPollutionLevel(newStage.has_pollution_meter ? 15 : 0);
-    setVehicles([]);
-    setTrafficLights(new Map());
-    boardRef.current = { grid: fresh.grid, resources: { ...newStage.initial_resources }, trafficLights: new Map() };
+    setGrid(live.current.grid);
+    setResources({ ...live.current.resources });
+    publish(performance.now(), true);
     setUpgradeModalOpen(false);
     setReportModalOpen(false);
     setStageResult(null);
     setGameSpeed(1);
-
-    setCongestionMap(fresh.congestion);
-    setPeakBottleneck(null);
-    stateRef.current.lastWeekCheck = 0;
-    stateRef.current.nextVehicleSeq = 0;
-
-    setBuildings(fresh.buildings);
-  }, []);
+  }, [publish, setUpgradeModalOpen, setReportModalOpen, setGameSpeed]);
 
   // Retry the same stage but keep the drawn roads, resources and traffic lights.
   const retryKeepRoads = useCallback(() => {
-    const cur = stateRef.current;
-    const fresh = createStageState(cur.stage);
+    const cur = live.current;
+    const fresh = createStageState(stageRef.current);
     const lights = new Map<string, TrafficLightData>();
-    boardRef.current.trafficLights.forEach((tl, key) => lights.set(key, { ...tl, timer: 0, state: 'NS_GREEN' }));
-    boardRef.current = { ...boardRef.current, trafficLights: lights };
-    setTrafficLights(lights);
-    setScore(0);
-    setElapsedSeconds(0);
-    setPollutionLevel(cur.stage.has_pollution_meter ? 15 : 0);
-    setVehicles([]);
-    setBuildings(fresh.buildings);
-    setCongestionMap(fresh.congestion);
-    setPeakBottleneck(null);
+    cur.trafficLights.forEach((tl, key) => lights.set(key, { ...tl, timer: 0, state: 'NS_GREEN' }));
+    live.current = { ...fresh, grid: cur.grid, resources: cur.resources, trafficLights: lights };
+    publish(performance.now(), true);
     setUpgradeModalOpen(false);
     setReportModalOpen(false);
     setStageResult(null);
     setGameSpeed(1);
-    cur.lastWeekCheck = 0;
-    cur.nextVehicleSeq = 0;
-  }, []);
+  }, [publish, setUpgradeModalOpen, setReportModalOpen, setGameSpeed]);
 
   // Tool modifier handler (Place / Erase tiles). All rules live in the pure applyTool.
   const handleModifyTile = useCallback((x: number, y: number, tool: ToolType, isRightClick: boolean = false): ModifyResult => {
-    const before = boardRef.current.grid[x]?.[y];
-    const hadLight = boardRef.current.trafficLights.has(`${x},${y}`);
-    const r = applyTool(boardRef.current, stateRef.current.buildings, x, y, tool, isRightClick);
+    const cur = live.current;
+    const before = cur.grid[x]?.[y];
+    const hadLight = cur.trafficLights.has(`${x},${y}`);
+    const r = applyTool(cur, cur.buildings, x, y, tool, isRightClick);
     const out: ModifyResult = { ...r, before, hadLight };
     if (!r.changed) return out;
-    boardRef.current = r.board;
+    live.current = { ...cur, grid: r.board.grid, resources: r.board.resources, trafficLights: r.board.trafficLights };
     setGrid(r.board.grid);
     setResources(r.board.resources);
-    setTrafficLights(r.board.trafficLights);
     if (r.sound === 'draw') sounds.playRoadDraw();
     else if (r.sound === 'erase') sounds.playRoadErase();
     return out;
@@ -224,20 +175,20 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
   // Handle Weekly Upgrade Selection
   const handleSelectUpgrade = useCallback((card: UpgradeCard) => {
     sounds.playUpgrade();
-    setResources(prev => {
-      const next = { ...prev };
-      if (card.reward.road_tiles) next.road_tiles += card.reward.road_tiles;
-      if (card.reward.bridges) next.bridges += card.reward.bridges;
-      if (card.reward.tunnels) next.tunnels += card.reward.tunnels;
-      if (card.reward.roundabouts) next.roundabouts += card.reward.roundabouts;
-      if (card.reward.traffic_lights) next.traffic_lights += card.reward.traffic_lights;
-      if (card.reward.bus_lanes) next.bus_lanes += card.reward.bus_lanes;
-      return next;
-    });
+    const cur = live.current;
+    const next = { ...cur.resources };
+    if (card.reward.road_tiles) next.road_tiles += card.reward.road_tiles;
+    if (card.reward.bridges) next.bridges += card.reward.bridges;
+    if (card.reward.tunnels) next.tunnels += card.reward.tunnels;
+    if (card.reward.roundabouts) next.roundabouts += card.reward.roundabouts;
+    if (card.reward.traffic_lights) next.traffic_lights += card.reward.traffic_lights;
+    if (card.reward.bus_lanes) next.bus_lanes += card.reward.bus_lanes;
+    live.current = { ...cur, resources: next };
+    setResources(next);
     setUpgradeModalOpen(false);
-  }, []);
+  }, [setUpgradeModalOpen]);
 
-  // Main Simulation Loop
+  // Main Simulation Loop (one rAF loop for the whole mount)
   useEffect(() => {
     let lastTime = performance.now();
     let animId: number;
@@ -246,52 +197,21 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
       const deltaSec = Math.min((currentTime - lastTime) / 1000, 0.1);
       lastTime = currentTime;
 
-      const cur = stateRef.current;
-
-      // If paused or modal open, do not advance physics
-      if (cur.gameSpeed === 0 || cur.upgradeModalOpen || cur.reportModalOpen || externalPauseRef.current) {
+      // If paused or modal open, do not advance physics (and nothing is published)
+      if (speedRef.current === 0 || upgradeOpenRef.current || reportOpenRef.current || externalPauseRef.current) {
         animId = requestAnimationFrame(tick);
         return;
       }
 
-      const { state: next, events, outcome } = step(
-        {
-          grid: boardRef.current.grid,
-          resources: boardRef.current.resources,
-          buildings: cur.buildings,
-          vehicles: cur.vehicles,
-          trafficLights: boardRef.current.trafficLights,
-          congestion: cur.congestionMap,
-          peakBottleneck: cur.peakBottleneck,
-          score: cur.score,
-          elapsed: cur.elapsedSeconds,
-          pollution: cur.pollutionLevel,
-          lastWeekCheck: cur.lastWeekCheck,
-          nextVehicleSeq: cur.nextVehicleSeq,
-        },
-        cur.stage,
-        deltaSec * cur.gameSpeed,
-        Math.random
-      );
+      const prev = live.current;
+      const stageNow = stageRef.current;
+      const { state: next, events, outcome } = step(prev, stageNow, deltaSec * speedRef.current, Math.random);
+      live.current = next;
 
-      cur.lastWeekCheck = next.lastWeekCheck;
-      cur.nextVehicleSeq = next.nextVehicleSeq;
-      setElapsedSeconds(next.elapsed);
-      setBuildings(next.buildings);
-      setVehicles(next.vehicles);
-      // Merge light timers into the latest lights: a light placed since this frame began must survive.
-      setTrafficLights(prev => {
-        const merged = new Map<string, TrafficLightData>();
-        prev.forEach((tl, key) => {
-          const e = next.trafficLights.get(key);
-          merged.set(key, e ? { ...tl, state: e.state, timer: e.timer } : tl);
-        });
-        return merged;
-      });
-      setCongestionMap(next.congestion);
-      setPeakBottleneck(next.peakBottleneck);
-      setScore(next.score);
-      setPollutionLevel(next.pollution);
+      // Deliveries, the weekly card and the end publish at once; the rest at ~8 Hz.
+      if (next.score !== prev.score || events.includes('weekly') || outcome || currentTime - publishedRef.current.at >= PUBLISH_MS) {
+        publish(currentTime);
+      }
 
       // One sound per kind per frame (several buildings can pop a pin in the same frame).
       new Set(events).forEach(ev => EVENT_SOUNDS[ev]?.());
@@ -299,14 +219,12 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
         confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, disableForReducedMotion: true });
       }
       if (events.includes('weekly')) {
-        setUpgradeChoices(getRandomUpgrades(3, Math.random, cur.stage));
+        setUpgradeChoices(getRandomUpgrades(3, Math.random, stageNow));
         setUpgradeModalOpen(true);
-        cur.upgradeModalOpen = true;
       }
       if (outcome) {
-        setStageResult(buildResult(cur.stage, outcome));
+        setStageResult(buildResult(stageNow, outcome));
         setReportModalOpen(true);
-        cur.reportModalOpen = true;
       }
 
       animId = requestAnimationFrame(tick);
@@ -314,7 +232,7 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
 
     animId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animId);
-  }, []);
+  }, [publish, setUpgradeModalOpen, setReportModalOpen]);
 
   return {
     stage,
@@ -322,8 +240,7 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
     grid,
     resources,
     buildings,
-    vehicles,
-    trafficLights,
+    live,
     score,
     gameSpeed,
     elapsedSeconds,
@@ -334,13 +251,10 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
     upgradeChoices,
     reportModalOpen,
     stageResult,
-    congestionMap,
-    peakBottleneck,
     setGameSpeed,
     setActiveTool,
     setShowHeatmap,
     setReportModalOpen,
-    setUpgradeModalOpen,
     handleModifyTile,
     handleSelectUpgrade,
     loadStage,
