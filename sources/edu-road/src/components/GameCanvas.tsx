@@ -628,7 +628,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           ctx.font = 'bold 9px sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('🚨 최대 정체지점', bcx, bcy - tileSize * 0.75 + 9);
+          ctx.fillText('🚨 가장 막힌 곳', bcx, bcy - tileSize * 0.75 + 9);
           ctx.restore();
         }
       }
@@ -757,13 +757,46 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       // 8. Draw Buildings & Demand Pins
       buildings.forEach(building => {
-        if (!building.isActive) return;
-
         const [bx, by] = building.pos;
         const px = bx * tileSize;
         const py = by * tileSize;
         const cx = px + tileSize / 2;
         const cy = py + tileSize / 2;
+
+        // Upcoming building: drawn faintly (outline, icon, pair badge) so kids can plan ahead
+        if (!building.isActive) {
+          ctx.save();
+          ctx.globalAlpha = 0.3;
+          ctx.strokeStyle = building.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(px + 4, py + 4, tileSize - 8, tileSize - 8, 8);
+          ctx.stroke();
+          ctx.font = `${Math.floor(tileSize * 0.36)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(building.icon, cx, cy + tileSize * 0.1);
+          if (tileSize >= 40) {
+            ctx.fillStyle = '#1E293B';
+            ctx.font = `bold ${Math.max(10, Math.floor(tileSize * 0.15))}px sans-serif`;
+            ctx.fillText('곧 생겨요', cx, py + tileSize - 2);
+          }
+          const soon = pairs.get(building.id);
+          if (soon) {
+            ctx.fillStyle = '#0F172A';
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(px + 10, py + 10, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText(String(soon.num), px + 10, py + 10.5);
+          }
+          ctx.restore();
+          return;
+        }
 
         ctx.save();
 

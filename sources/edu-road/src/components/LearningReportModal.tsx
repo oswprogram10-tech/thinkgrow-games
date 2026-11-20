@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { useDialogFocus } from './useDialogFocus';
 import type { StageData, StageResultStats } from '../types/game';
 import { 
@@ -16,6 +16,31 @@ function objectParticle(word: string): string {
   if (code < 0xac00 || code > 0xd7a3) return '를';
   return (code - 0xac00) % 28 === 0 ? '를' : '을';
 }
+
+// One discussion question; its explanation stays hidden until "해설 보기" is pressed (closed again each time the report opens).
+const DiscussionItem: React.FC<{ index: number; question: string; explanation: string }> = ({ index, question, explanation }) => {
+  const [open, setOpen] = useState(false);
+  const panelId = `report-explanation-${index}`;
+  return (
+    <div className="bg-white/80 p-3 rounded-xl border border-indigo-100">
+      <p className="text-xs font-bold text-slate-800 mb-1.5">
+        Q{index + 1}. {question}
+      </p>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen(!open)}
+        className="min-h-11 px-3 py-1.5 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold text-xs transition-all cursor-pointer"
+      >
+        {open ? '해설 닫기' : '해설 보기'}
+      </button>
+      <p id={panelId} hidden={!open} className="text-[0.6875rem] text-indigo-700 leading-relaxed mt-1.5">
+        ✏️ <strong>해설:</strong> {explanation}
+      </p>
+    </div>
+  );
+};
 
 interface LearningReportModalProps {
   isOpen: boolean;
@@ -46,8 +71,8 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
   const name = result.failedBuildingName ?? '목적지';
   const showBottleneck = result.bottleneckWaitScore > 1.5 && result.bottleneckTile !== null;
 
-  let title = '🎉 고장 연결망 설계 미션 성공!';
-  let line = '주민들의 이동과 물류 수송 목표를 안전하고 효율적으로 달성했습니다!';
+  let title = '🎉 성공!';
+  let line = '목표 수송 횟수를 채웠어요!';
   if (!isSuccess) {
     if (result.reason === 'pollution_overflow') {
       title = '🌫️ 대기 오염이 너무 심해졌어요';
@@ -86,7 +111,7 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
           </div>
 
           <span className="inline-block text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full mb-1 bg-slate-100 text-slate-700">
-            {stage.grade_tag} 학습 결과 보고서
+            {stage.grade_tag} 결과 보고서
           </span>
 
           <h2 id="report-title" className={`text-2xl font-black tracking-tight ${isSuccess ? 'text-emerald-700' : 'text-red-700'}`}>
@@ -127,17 +152,17 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
           <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-left mb-4">
             <div className="flex items-center gap-1.5 text-xs font-black text-amber-800 mb-1">
               <MapPin className="w-4 h-4 text-amber-600" />
-              <span>시각적 병목(Bottleneck) 분석 리포트</span>
+              <span>가장 많이 막힌 곳</span>
             </div>
             <p className="text-xs text-slate-700 leading-relaxed">
-              이번 시뮬레이션에서 가장 차가 많이 밀렸던 곳은{' '}
+              차가 가장 많이 밀린 곳은{' '}
               <strong className="text-amber-900 bg-amber-200/80 px-1.5 py-0.5 rounded">
                 [{result.bottleneckName}]
               </strong>
               이었어요! 격자에 빨간 동그라미로 표시했어요.
             </p>
             <p className="text-[0.6875rem] text-slate-600 mt-1">
-              💡 교차로에 회전교차로나 우회 도로를 만들면 차들이 멈추지 않고 분산될 수 있습니다.
+              💡 회전교차로를 놓거나 길을 하나 더 내면 덜 막힐 수 있어요.
             </p>
           </div>
         )}
@@ -146,19 +171,12 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
         <div className="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-4 text-left mb-5">
           <div className="flex items-center gap-1.5 text-xs font-black text-indigo-900 mb-2">
             <HelpCircle className="w-4 h-4 text-indigo-600" />
-            <span>💡 수업 시간 모둠 토의 질문 (함께 이야기해 보아요)</span>
+            <span>💡 함께 이야기해 보아요</span>
           </div>
 
           <div className="space-y-3">
             {stage.discussion_prompts.map((item, idx) => (
-              <div key={idx} className="bg-white/80 p-3 rounded-xl border border-indigo-100">
-                <p className="text-xs font-bold text-slate-800 mb-1">
-                  Q{idx + 1}. {item.question}
-                </p>
-                <p className="text-[0.6875rem] text-indigo-700 leading-relaxed">
-                  ✏️ <strong>학습 해설:</strong> {item.explanation}
-                </p>
-              </div>
+              <DiscussionItem key={idx} index={idx} question={item.question} explanation={item.explanation} />
             ))}
           </div>
         </div>

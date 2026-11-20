@@ -135,7 +135,7 @@ export const HUD: React.FC<HUDProps> = ({
             <span className="whitespace-nowrap font-bold text-slate-700">
               📅 {weekNumber}주차 ({currentDayName}요일)
             </span>
-            <div className="w-12 h-1.5 bg-slate-300 rounded-full overflow-hidden" title="주간 인프라 지원까지 진행도">
+            <div className="w-12 h-1.5 bg-slate-300 rounded-full overflow-hidden" title="이번 주 교통 시설 카드까지 진행도">
               <div 
                 className="h-full bg-amber-500 transition-all"
                 style={{ width: `${weekProgressPercent}%` }}
@@ -444,7 +444,7 @@ export const HUD: React.FC<HUDProps> = ({
               ? 'bg-orange-700 text-white shadow-md ring-2 ring-offset-2 ring-slate-900'
               : 'bg-slate-100 hover:bg-orange-50 text-slate-700'
           }`}
-          title="교통 혼잡도 히트맵 및 병목 지점 표시 ON/OFF"
+          title="어디가 막히는지 색으로 보기 (켜기/끄기)"
         >
           <Flame aria-hidden="true" className={`w-4 h-4 ${showHeatmap ? 'text-white' : 'text-orange-700'}`} />
           <span className="sr-only md:not-sr-only">혼잡도</span>

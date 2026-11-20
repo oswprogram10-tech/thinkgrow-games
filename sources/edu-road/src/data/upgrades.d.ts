@@ -1,3 +1,4 @@
-import type { UpgradeCard } from '../types/game';
+import type { StageData, UpgradeCard } from '../types/game';
 export const UPGRADE_CARDS_POOL: UpgradeCard[];
-export function getRandomUpgrades(count?: number, rng?: () => number): UpgradeCard[];
+export function isCardRelevant(card: UpgradeCard, stage: StageData): boolean;
+export function getRandomUpgrades(count?: number, rng?: () => number, stage?: StageData): UpgradeCard[];

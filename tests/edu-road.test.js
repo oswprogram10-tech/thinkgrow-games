@@ -109,6 +109,7 @@ test('browser: edu-road runs as a student, starts on the game and ends with a re
 
     // The first screen is the game: the end button is there, the teacher parts are not.
     await game.getByRole('button', { name: /게임 끝내기/ }).waitFor({ timeout: 15000 });
+    await closeGuide(game);
     const text = await game.locator('body').innerText();
     for (const word of ['교사 지도안', '교사용']) {
       assert.ok(!text.includes(word), `teacher screen text "${word}" must not show`);
@@ -183,6 +184,15 @@ const readElapsed = (frame) => frame.evaluate(() => {
   return f.memoizedProps.elapsedSeconds;
 });
 
+// The first-run guide opens when the game starts and covers the board: close it with Esc.
+// `target` is a page, a frame or a frameLocator.
+async function closeGuide(target) {
+  const guide = target.getByRole('dialog', { name: '처음 안내' });
+  await guide.waitFor({ timeout: 15000 });
+  await guide.press('Escape');
+  await guide.waitFor({ state: 'detached', timeout: 5000 });
+}
+
 test('browser: teacher pause stops time with a notice, resume restarts it, end stops it', { skip, timeout: 90000 }, async () => {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
@@ -197,6 +207,7 @@ test('browser: teacher pause stops time with a notice, resume restarts it, end s
     await page.waitForFunction(() => window.__devShell?.loaded && window.__devShell.state?.ready === true, null, { timeout: 15000, polling: 50 });
     const game = page.frameLocator('iframe');
     await game.getByRole('button', { name: /게임 끝내기/ }).waitFor({ timeout: 15000 });
+    await closeGuide(game);
     const frame = page.frames().find((f) => f !== page.mainFrame());
     await page.waitForTimeout(500);
 
@@ -237,6 +248,7 @@ test('browser: a teacher-assigned stage starts first, others are locked, and the
     await page.waitForFunction(() => window.__devShell?.loaded && window.__devShell.state?.ready === true, null, { timeout: 15000, polling: 50 });
     const game = page.frameLocator('iframe');
     await game.getByRole('heading', { name: '복잡한 대도시의 출근길' }).waitFor({ timeout: 15000 });
+    await closeGuide(game);
 
     // Stage 1 is locked: choosing it changes nothing.
     await game.getByTitle('스테이지 목록 보기').click();
@@ -282,6 +294,7 @@ test('browser: without a shell the game runs as before, without the end button',
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.getByText('교사 지도안').first().waitFor({ timeout: 10000 });
     assert.equal(await page.getByRole('button', { name: /게임 끝내기/ }).count(), 0);
+    await closeGuide(page);
     // A help window holds time still.
     await page.getByTitle('게임 도움말').click();
     const h0 = await readElapsed(page.mainFrame());
@@ -369,6 +382,7 @@ test('browser: a failed run explains the missing road and "retry" keeps the road
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     const canvas = page.locator('canvas');
     await canvas.waitFor({ timeout: 10000 });
+    await closeGuide(page);
 
     // Stage 1: three road tiles right of the houses (2,2): (3,2) (4,2) (5,2). They lead nowhere.
     const m = await page.evaluate(() => {
@@ -406,7 +420,7 @@ test('browser: a failed run explains the missing road and "retry" keeps the road
 // --- accessibility (keyboard, dialogs, reduced motion, contrast) ------------------------------
 
 // Serve the built game without a shell and run fn(page, url) on a fresh page.
-async function withStaticGame(fn, { reducedMotion, viewport = { width: 1280, height: 800 } } = {}) {
+async function withStaticGame(fn, { reducedMotion, viewport = { width: 1280, height: 800 }, keepGuide = false } = {}) {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
   const { contents } = inspectZip(buildPackage(GAME_DIR).zip);
@@ -428,6 +442,7 @@ async function withStaticGame(fn, { reducedMotion, viewport = { width: 1280, hei
     const url = `http://127.0.0.1:${server.address().port}/`;
     await page.goto(url);
     await page.locator('canvas').waitFor({ timeout: 10000 });
+    if (!keepGuide) await closeGuide(page);
     await fn(page, url);
     assert.deepEqual(errors, []);
   } finally {
@@ -537,7 +552,7 @@ test('browser: the weekly upgrade card is chosen by keyboard', { skip, timeout: 
     assert.equal(grid[7][6], 'road');
     assert.equal(grid[3][8], 'road');
     await page.keyboard.press('3');
-    const dialog = page.getByRole('dialog', { name: /인프라 지원 카드/ });
+    const dialog = page.getByRole('dialog', { name: /교통 시설 카드/ });
     await dialog.waitFor({ timeout: 40000 });
     const info = await activeInfo(page);
     assert.equal(info.tag, 'BUTTON');
@@ -617,6 +632,15 @@ test('browser: button text has enough contrast (WCAG AA) in every state', { skip
       total += r.checked;
       assert.deepEqual(r.bad, [], where);
     };
+    // The first-run guide, every step
+    await page.getByRole('dialog', { name: '처음 안내' }).waitFor({ timeout: 10000 });
+    await run('guide step 1');
+    await page.getByRole('button', { name: '다음' }).click();
+    await run('guide step 2');
+    await page.getByRole('button', { name: '다음' }).click();
+    await run('guide step 3');
+    await page.getByRole('button', { name: '시작하기' }).click();
+    await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 });
     await run('start');
     // Every selectable tool / speed in its selected state
     const names = await page.locator('footer button:not([disabled])').evaluateAll((els) => els.map((e) => e.getAttribute('aria-pressed') !== null));
@@ -637,5 +661,57 @@ test('browser: button text has enough contrast (WCAG AA) in every state', { skip
       await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 });
     }
     assert.ok(total > 30, `checked ${total} buttons`);
+  }, { keepGuide: true });
+});
+
+test('browser: the first-run guide opens on load, holds time, steps through and closes with Esc; help reopens it', { skip, timeout: 60000 }, async () => {
+  await withStaticGame(async (page) => {
+    const guide = page.getByRole('dialog', { name: '처음 안내' });
+    await guide.waitFor({ timeout: 10000 });
+    assert.equal(await guide.locator('button').evaluateAll((els) => els.every((e) => e.getBoundingClientRect().height >= 44)), true, 'buttons are at least 44px high');
+    await guide.getByText('같은 번호 건물끼리 길로 이어요').waitFor();
+    // Time stands still while the guide is open.
+    const t0 = await readElapsed(page.mainFrame());
+    await page.waitForTimeout(1200);
+    assert.equal(await readElapsed(page.mainFrame()), t0, 'time must not run while the guide is open');
+    // Steps
+    await guide.getByRole('button', { name: '다음' }).click();
+    await guide.getByText('차가 짐을 나르면 점수가 올라요').waitFor();
+    await guide.getByRole('button', { name: '다음' }).click();
+    await guide.getByText('핀이 5개 쌓이면 위험해요').waitFor();
+    await guide.getByRole('button', { name: '이전' }).click();
+    await guide.getByText('차가 짐을 나르면 점수가 올라요').waitFor();
+    // Esc closes it and time runs
+    await page.keyboard.press('Escape');
+    await guide.waitFor({ state: 'detached', timeout: 5000 });
+    await page.waitForTimeout(1200);
+    assert.ok((await readElapsed(page.mainFrame())) > t0 + 0.5, 'time runs after the guide is closed');
+    // The help window can open it again, from step 1.
+    await page.getByTitle('게임 도움말').click();
+    await page.getByRole('button', { name: '처음 안내 다시 보기' }).click();
+    await guide.getByText('같은 번호 건물끼리 길로 이어요').waitFor({ timeout: 5000 });
+    await guide.getByRole('button', { name: '다음' }).click();
+    await guide.getByRole('button', { name: '다음' }).click();
+    await guide.getByRole('button', { name: '시작하기' }).click();
+    await guide.waitFor({ state: 'detached', timeout: 5000 });
+  }, { keepGuide: true });
+});
+
+test('browser: a report question shows its explanation only after "해설 보기"', { skip, timeout: 120000 }, async () => {
+  await withStaticGame(async (page) => {
+    await page.keyboard.press('3'); // no roads: the stage fails by itself
+    await page.getByRole('heading', { level: 2 }).filter({ hasText: '가는 길이 없어요' }).waitFor({ timeout: 40000 });
+    const toggles = page.getByRole('button', { name: '해설 보기' });
+    assert.equal(await toggles.count(), 2);
+    assert.equal(await page.getByText('소방차는 먼저 지나가요. 길을 나누면').count(), 1);
+    assert.equal(await page.getByText('소방차는 먼저 지나가요. 길을 나누면').isVisible(), false, 'explanation hidden by default');
+    await toggles.first().click();
+    assert.equal(await page.getByText('소방차는 먼저 지나가요. 길을 나누면').isVisible(), true);
+    assert.equal(await page.getByRole('button', { name: '해설 닫기' }).getAttribute('aria-expanded'), 'true');
+    // Reopening the report starts closed again.
+    await page.getByRole('button', { name: '길은 그대로 두고 다시 해보기' }).click();
+    await page.keyboard.press('3');
+    await page.getByRole('heading', { level: 2 }).filter({ hasText: '가는 길이 없어요' }).waitFor({ timeout: 40000 });
+    assert.equal(await page.getByRole('button', { name: '해설 보기' }).count(), 2, 'closed again');
   });
 });

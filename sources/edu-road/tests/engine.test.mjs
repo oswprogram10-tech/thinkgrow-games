@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { applyTool, createStageState, step } from '../src/sim/engine.js';
 import { isPassable } from '../src/sim/pathfinding.js';
 import { STAGES } from '../src/data/stages.js';
-import { getRandomUpgrades } from '../src/data/upgrades.js';
+import { getRandomUpgrades, UPGRADE_CARDS_POOL } from '../src/data/upgrades.js';
 
 const DT = 1 / 30;
 const stageById = (id) => STAGES.find((s) => s.stage_id === id);
@@ -68,7 +68,7 @@ function run(state, stage, maxSec, { rng = seeded(1), onStep } = {}) {
       all.events.add(e);
       if (e === 'delivery') all.deliveries++;
       if (e === 'weekly') {
-        const reward = getRandomUpgrades(3, rng)[0].reward;
+        const reward = getRandomUpgrades(3, rng, stage)[0].reward;
         s = { ...s, resources: { ...s.resources } };
         for (const [k, n] of Object.entries(reward)) s.resources[k] += n;
       }
@@ -311,11 +311,11 @@ test('pairing: stage 3 purple producer only goes to city hall, blue producers on
   });
   assert.ok(res.deliveries > 10);
   const all = [...pairs].sort();
-  assert.ok(all.some((p) => p.startsWith('남부 신도시 단지>')), 'the purple producer launched');
+  assert.ok(all.some((p) => p.startsWith('남쪽 새 동네>')), 'the purple producer launched');
   for (const p of all) {
     const [from, to] = p.split('>');
-    if (from === '남부 신도시 단지') assert.equal(to, '스마트 시청 타운', p);
-    else assert.equal(to, '센트럴 비즈니스 오피스', p);
+    if (from === '남쪽 새 동네') assert.equal(to, '시청', p);
+    else assert.equal(to, '도심 회사 거리', p);
   }
 });
 
@@ -340,22 +340,22 @@ test('hub: a hub with stored items and a mart with demand 1 launches one truck, 
     ...b,
     isActive: b.spawnTimeSec <= 20,
     lastDemandTime: 20,
-    demandCount: b.name === '신선 식품 가공공장' ? 0 : b.type === 'consumer' ? 1 : 0,
-    storedItems: b.name === '신선 식품 가공공장' ? 3 : 0,
+    demandCount: b.name === '식품 공장' ? 0 : b.type === 'consumer' ? 1 : 0,
+    storedItems: b.name === '식품 공장' ? 3 : 0,
   }));
   const ids = new Set();
   for (let t = 0; t < 3; t += DT) {
     s = step(s, stage2, DT, seeded(1)).state;
-    s.vehicles.filter((v) => v.originId === byName(s, '신선 식품 가공공장').id).forEach((v) => ids.add(v.id));
+    s.vehicles.filter((v) => v.originId === byName(s, '식품 공장').id).forEach((v) => ids.add(v.id));
   }
   assert.equal(ids.size, 1);
-  assert.equal(byName(s, '신선 식품 가공공장').storedItems, 2);
+  assert.equal(byName(s, '식품 공장').storedItems, 2);
 });
 
 test('hub: a producer whose hub is not active yet launches nothing, even with a reachable mart', () => {
   // A direct farm -> mart road exists and the mart is active with demand, but the factory appears at 2 s.
   let s = build(stage2, [...line(3, 3, 3, 4), ...line(4, 4, 7, 4), [8, 4, 'bridge'], ...line(9, 4, 12, 4)]);
-  s.buildings = s.buildings.map((b) => (b.name === '도시 하나로마트' ? { ...b, isActive: true, demandCount: 1, lastDemandTime: 1e9 } : b));
+  s.buildings = s.buildings.map((b) => (b.name === '도시 마트' ? { ...b, isActive: true, demandCount: 1, lastDemandTime: 1e9 } : b));
   for (let t = 0; t < 1.9; t += DT) {
     s = step(s, stage2, DT, seeded(1)).state;
     assert.equal(s.vehicles.length, 0, `vehicle launched at ${s.elapsed}`);
@@ -808,4 +808,41 @@ test('pollution: a longer detour pollutes more than a tunnel; buses emit less pe
   const bus = pair('eco_bus', '#10B981');
   const car = pair('commute', '#06B6D4');
   assert.ok(bus.perUnit < car.perUnit, `bus ${bus.perUnit.toFixed(3)} vs car ${car.perUnit.toFixed(3)} per unit (${bus.units}/${car.units} units)`);
+});
+
+test('weekly cards fit the stage: bridge needs a river, tunnel a mountain, bus lane a bus', () => {
+  const ids = (stage) => {
+    const seen = new Set();
+    const rng = seeded(7);
+    for (let i = 0; i < 300; i++) getRandomUpgrades(3, rng, stage).forEach((c) => seen.add(c.id));
+    return [...seen].sort();
+  };
+  const always = ['card_roads_plenty', 'card_roundabout_pack', 'card_smart_traffic_light'];
+  const expected = {
+    stage_01_neighborhood: always,
+    stage_02_logistics: [...always, 'card_bridge_engineer'],
+    stage_03_rush_hour: always,
+    stage_04_smart_green_city: [...always, 'card_bridge_engineer', 'card_mountain_tunnel', 'card_bus_rapid_transit'],
+    stage_sandbox: [...always, 'card_bridge_engineer', 'card_mountain_tunnel'],
+  };
+  assert.equal(STAGES.length, Object.keys(expected).length);
+  for (const stage of STAGES) assert.deepEqual(ids(stage), [...expected[stage.stage_id]].sort(), stage.stage_id);
+  // Without a stage every card can come up.
+  assert.equal(getRandomUpgrades(UPGRADE_CARDS_POOL.length, seeded(1)).length, UPGRADE_CARDS_POOL.length);
+});
+
+test('weekly cards: each relevant card is first about equally often (unbiased shuffle)', () => {
+  for (const stage of STAGES) {
+    const rng = seeded(2024);
+    const draws = 6000;
+    const first = new Map();
+    for (let i = 0; i < draws; i++) {
+      const picked = getRandomUpgrades(3, rng, stage);
+      assert.equal(new Set(picked.map((c) => c.id)).size, 3, 'three different cards');
+      first.set(picked[0].id, (first.get(picked[0].id) ?? 0) + 1);
+    }
+    const relevant = [...first.keys()].length;
+    const share = draws / relevant;
+    for (const [id, n] of first) assert.ok(n > 0.8 * share && n < 1.2 * share, `${stage.stage_id} ${id}: ${n} vs ${share.toFixed(0)}`);
+  }
 });

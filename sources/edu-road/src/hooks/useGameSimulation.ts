@@ -299,7 +299,7 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
         confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, disableForReducedMotion: true });
       }
       if (events.includes('weekly')) {
-        setUpgradeChoices(getRandomUpgrades(3));
+        setUpgradeChoices(getRandomUpgrades(3, Math.random, cur.stage));
         setUpgradeModalOpen(true);
         cur.upgradeModalOpen = true;
       }

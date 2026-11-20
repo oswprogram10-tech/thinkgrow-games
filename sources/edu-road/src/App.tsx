@@ -8,6 +8,7 @@ import { LearningReportModal } from './components/LearningReportModal';
 import { StageSelectModal } from './components/StageSelectModal';
 import { TeacherGuideModal } from './components/TeacherGuideModal';
 import { HelpModal } from './components/HelpModal';
+import { FirstGuideModal } from './components/FirstGuideModal';
 import type { StageData } from './types/game';
 import { sounds } from './utils/audio';
 import { EndNotice } from './components/EndNotice';
@@ -39,6 +40,8 @@ export function App() {
   const [isStageSelectOpen, setIsStageSelectOpen] = useState<boolean>(false);
   const [isTeacherGuideOpen, setIsTeacherGuideOpen] = useState<boolean>(false);
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
+  // The first-run guide opens once per page load, as soon as the game is shown.
+  const [isGuideOpen, setIsGuideOpen] = useState<boolean>(true);
   const [isMuted, setIsMuted] = useState<boolean>(sounds.isMuted);
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
   // The stage list was opened from the report's "목록으로": closing it without a choice reopens the report.
@@ -62,8 +65,8 @@ export function App() {
   const startStageRef = useRef<StageData | null>(null);
 
   // Time stands still while the teacher pauses or ends the run, a result is on its way,
-  // a help / stage list / guide window covers the board, or a confirm dialog is open.
-  const holdTime = booting || teacherPaused || endState !== null || isStageSelectOpen || isTeacherGuideOpen || isHelpOpen || confirm !== null;
+  // a help / stage list / guide / first-run guide window covers the board, or a confirm dialog is open.
+  const holdTime = booting || teacherPaused || endState !== null || isStageSelectOpen || isTeacherGuideOpen || isHelpOpen || isGuideOpen || confirm !== null;
   const simulation = useGameSimulation(STAGES[currentStageIndex], holdTime);
   const { message: liveMessage, announce } = useAnnouncer();
   const [clearedIds, setClearedIds] = useState<string[]>([]);
@@ -244,12 +247,14 @@ export function App() {
         simulation.reportModalOpen || 
         isStageSelectOpen || 
         isTeacherGuideOpen || 
-        isHelpOpen
+        isHelpOpen ||
+        isGuideOpen
       ) {
         if (e.key === 'Escape') {
           if (isStageSelectOpen) closeStageSelect();
           setIsTeacherGuideOpen(false);
           setIsHelpOpen(false);
+          setIsGuideOpen(false);
         }
         return;
       }
@@ -281,7 +286,7 @@ export function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [simulation, confirm, isStageSelectOpen, isTeacherGuideOpen, isHelpOpen, handleToggleMute, closeStageSelect]);
+  }, [simulation, confirm, isStageSelectOpen, isTeacherGuideOpen, isHelpOpen, isGuideOpen, handleToggleMute, closeStageSelect]);
 
   // Waiting for the shell's hello (a moment at most; without a shell it is immediate).
   if (booting) {
@@ -388,7 +393,14 @@ export function App() {
       <HelpModal
         isOpen={isHelpOpen}
         onClose={() => setIsHelpOpen(false)}
+        onReplayGuide={() => {
+          setIsHelpOpen(false);
+          setIsGuideOpen(true);
+        }}
       />
+
+      {/* First-run guide (3 steps) */}
+      {isGuideOpen && <FirstGuideModal isOpen onClose={() => setIsGuideOpen(false)} />}
 
       <ConfirmDialog
         isOpen={confirm !== null}

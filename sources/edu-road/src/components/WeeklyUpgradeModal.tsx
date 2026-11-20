@@ -39,10 +39,10 @@ export const WeeklyUpgradeModal: React.FC<WeeklyUpgradeModalProps> = ({
         </div>
 
         <h2 id="weekly-upgrade-title" className="text-2xl font-black text-slate-800 tracking-tight mb-2">
-          고장 발전을 위한 인프라 지원 카드 선택!
+          이번 주 교통 시설 카드를 골라요!
         </h2>
         <p className="text-sm text-slate-600 mb-6 max-w-md mx-auto">
-          한 주 동안 마을 주민들의 물류를 안전하게 수송했습니다. 앞으로 늘어날 교통량을 해결할 지원 카드를 하나 골라주세요!
+          한 주 동안 수고했어요! 길을 더 좋게 만들 카드를 하나 골라요.
         </p>
 
         {/* 3 Cards Grid */}
@@ -74,14 +74,14 @@ export const WeeklyUpgradeModal: React.FC<WeeklyUpgradeModalProps> = ({
               </div>
 
               <div className="mt-2 pt-2 border-t border-slate-200/80 text-[0.6875rem] text-slate-500 italic bg-white/70 p-2 rounded-lg">
-                💡 <span className="font-semibold text-slate-700">학습 팁:</span> {card.learningTip}
+                💡 <span className="font-semibold text-slate-700">알아 두기:</span> {card.learningTip}
               </div>
             </button>
           ))}
         </div>
 
         <p className="text-xs text-slate-600">
-          카드 선택 시 즉시 보급품이 추가되며 게임이 다시 시작됩니다.
+          카드를 고르면 바로 받고, 시간이 다시 가요.
         </p>
       </div>
     </div>

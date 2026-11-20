@@ -6,8 +6,8 @@ export const STAGES = [
     title: '우리 동네 길 찾기',
     grade_tag: '3학년 사회',
     curriculum_topic: '우리 고장의 모습과 교통수단',
-    description: '어린이 통학버스와 긴급 출동 소방차가 서로 막히지 않도록 안전한 도로를 그려보세요!',
-    learning_point: '도로가 겹치지 않게 분리하여 긴급 차량의 골든타임을 확보하는 원리를 배웁니다.',
+    description: '집에서 학교로 가는 통학 차량과 소방서에서 출동하는 소방차가 막히지 않게 길을 그려요.',
+    learning_point: '소방차는 먼저 지나가요. 길을 나누어 그리면 모두 빨리 도착해요.',
     grid_size: [16, 10],
     initial_resources: {
       road_tiles: 35,
@@ -65,12 +65,12 @@ export const STAGES = [
     },
     discussion_prompts: [
       {
-        question: '소방차와 통학버스가 같은 교차로에서 엉키지 않도록 길을 어떻게 배치했나요?',
-        explanation: '긴급 출동 차량과 일반 통학 차량이 교차로에서 충돌하지 않도록 도로를 입체화하거나 분리하는 것이 교통 안전의 첫걸음입니다.',
+        question: '소방차와 통학 차량이 같은 길에서 만났을 때 어떻게 됐나요?',
+        explanation: '소방차는 먼저 지나가요. 길을 나누면 서로 기다리지 않아요.',
       },
       {
-        question: '우리 동네에서 소방차가 지나갈 수 있는 "소방도로 확보"가 왜 중요할까요?',
-        explanation: '불이 났을 때 5분 이내에 도착하는 "골든타임"을 지키기 위해서는 불법 주정차를 없애고 소방 통로를 확보해야 합니다.',
+        question: '소방차가 빨리 도착해야 하는 까닭은 무엇일까요?',
+        explanation: '불이 났을 때 빨리 가야 피해가 적어요. 그래서 소방차가 지나갈 길을 비워 둬요.',
       },
     ],
   },
@@ -80,8 +80,8 @@ export const STAGES = [
     title: '농촌에서 식탁까지',
     grade_tag: '4학년 사회',
     curriculum_topic: '생산과 소비 / 중심지와 유통망',
-    description: '강을 사이에 둔 농촌과 도시! 농산물이 공장을 거쳐 마트로 신선하게 배송되도록 다리를 놓고 길을 연결하세요.',
-    learning_point: '생산지(농장)에서 중간 가공지(공장)를 거쳐 소비지(마트)로 이어지는 물류 유통 단계를 체험합니다.',
+    description: '농장 → 식품 공장 → 마트 순서로 물건이 가요. 강에는 다리를 놓아 길을 이어요.',
+    learning_point: '농장에서 만든 물건이 공장과 마트를 거쳐 우리 식탁에 와요. 그래서 물건이 이어지는 길이 필요해요.',
     grid_size: [16, 10],
     initial_resources: {
       road_tiles: 35,
@@ -113,7 +113,7 @@ export const STAGES = [
         category: 'food',
         color: '#3B82F6', // Blue factory
         pos: [5, 6],
-        name: '신선 식품 가공공장',
+        name: '식품 공장',
         icon: '🏭',
         demand_interval_sec: 6.0,
         requires_item: 'food',
@@ -124,7 +124,7 @@ export const STAGES = [
         category: 'food',
         color: '#F59E0B',
         pos: [13, 4],
-        name: '도시 하나로마트',
+        name: '도시 마트',
         icon: '🏪',
         demand_interval_sec: 6.5,
       },
@@ -144,12 +144,12 @@ export const STAGES = [
     },
     discussion_prompts: [
       {
-        question: '농장에서 딴 농산물이 바로 마트로 가지 않고 가공공장을 거치는 이유는 무엇일까요?',
-        explanation: '밀이나 콩, 과일 등 원재료를 빵이나 두유, 주스로 가공하여 부가가치를 높이고 오랫동안 보관하여 도시민에게 공급하기 위함입니다.',
+        question: '농장 물건이 마트로 바로 가지 않고 식품 공장을 거치는 까닭은 무엇일까요?',
+        explanation: '농산물을 먹기 좋게 만들어 마트에 보내기 때문이에요. 공장이 중간에서 이어 줘요.',
       },
       {
-        question: '강을 건너는 다리가 1개일 때와 2개일 때 물류 흐름에 어떤 차이가 있었나요?',
-        explanation: '교통량이 많을 때 하나의 다리로만 몰리면 극심한 병목 현상이 생깁니다. 적절한 교량 분산 배치가 물류비용을 절감시킵니다.',
+        question: '강을 건너는 다리가 1개일 때와 2개일 때 차가 가는 모습이 어떻게 달랐나요?',
+        explanation: '다리가 하나면 차가 몰려서 기다려요. 다리가 둘이면 나누어 갈 수 있어요.',
       },
     ],
   },
@@ -159,8 +159,8 @@ export const STAGES = [
     title: '복잡한 대도시의 출근길',
     grade_tag: '5~6학년 사회',
     curriculum_topic: '인구 집중과 도시 문제 / 교통 최적화',
-    description: '외곽 아파트 단지에서 도심 시청과 오피스로 출근하는 차량이 쏟아집니다! 회전교차로와 신호등으로 병목을 해결하세요.',
-    learning_point: '인구 집중으로 발생하는 출퇴근 교통체증을 회전교차로 및 우회 순환도로 설계로 분산하는 원리를 배웁니다.',
+    description: '아파트와 새 동네에서 도심 회사 거리와 시청으로 가는 차가 많아요. 회전교차로는 차가 멈추지 않고, 신호등은 번갈아 차를 보내요.',
+    learning_point: '사람이 많이 모이면 길이 막혀요. 교차로를 알맞게 쓰고 길을 나누면 덜 막혀요.',
     grid_size: [16, 10],
     initial_resources: {
       road_tiles: 40,
@@ -179,7 +179,7 @@ export const STAGES = [
         category: 'commute',
         color: '#3B82F6', // Blue
         pos: [1, 2],
-        name: '서부 아파트 타운',
+        name: '서쪽 아파트',
         icon: '🏢',
       },
       {
@@ -188,7 +188,7 @@ export const STAGES = [
         category: 'commute',
         color: '#3B82F6',
         pos: [9, 4],
-        name: '센트럴 비즈니스 오피스',
+        name: '도심 회사 거리',
         icon: '🏙️',
         demand_interval_sec: 5.0,
       },
@@ -198,7 +198,7 @@ export const STAGES = [
         category: 'commute',
         color: '#8B5CF6', // Purple
         pos: [2, 8],
-        name: '남부 신도시 단지',
+        name: '남쪽 새 동네',
         icon: '🏘️',
       },
       {
@@ -207,7 +207,7 @@ export const STAGES = [
         category: 'commute',
         color: '#8B5CF6',
         pos: [14, 7],
-        name: '스마트 시청 타운',
+        name: '시청',
         icon: '🏛️',
         demand_interval_sec: 5.5,
       },
@@ -217,7 +217,7 @@ export const STAGES = [
         category: 'commute',
         color: '#3B82F6',
         pos: [14, 2],
-        name: '동부 주거단지',
+        name: '동쪽 동네',
         icon: '🏬',
       },
     ],
@@ -227,12 +227,12 @@ export const STAGES = [
     },
     discussion_prompts: [
       {
-        question: '신호등 교차로와 회전교차로(로터리)는 각각 어떤 상황에서 더 효과적이었나요?',
-        explanation: '신호등은 보행자가 많거나 차량 흐름이 복잡할 때 순서대로 안전을 지켜주지만 대기 시간이 생기고, 회전교차로는 적절한 통행량일 때 멈춤 없이 연속 주행이 가능합니다.',
+        question: '신호등 교차로와 회전교차로에서 차가 가는 모습이 어떻게 달랐나요?',
+        explanation: '신호등은 번갈아 보내서 기다리는 차가 생겨요. 회전교차로는 차가 멈추지 않고 돌아서 가요.',
       },
       {
-        question: '도심 한가운데로 직선 도로만 낼 때와 외곽 우회 도로를 만들었을 때 체증은 어떻게 달라졌나요?',
-        explanation: '도심을 통과하지 않는 차량이 도시 바깥을 돌아가게 만드는 외곽순환도로(외곽 고속도로)는 대도시 교통난을 푸는 핵심 정책입니다.',
+        question: '길을 한곳에 모을 때와 여러 길로 나눌 때 막히는 곳이 어떻게 달라졌나요?',
+        explanation: '길을 나누면 한곳에 차가 덜 몰려요. 그래서 덜 막혀요.',
       },
     ],
   },
@@ -242,8 +242,8 @@ export const STAGES = [
     title: '친환경 스마트 시티',
     grade_tag: '6학년 사회 / 실과',
     curriculum_topic: '지속 가능한 미래와 친환경 스마트 모빌리티',
-    description: '도로 정체로 차들이 멈춰 서면 탄소 배출 게이지가 올라갑니다! 친환경 버스와 최단 터널로 탄소를 줄이며 목표를 달성하세요.',
-    learning_point: '공회전으로 인한 환경오염을 방지하고, 대중교통(버스) 및 터널 인프라를 통해 탄소중립 도시를 구현합니다.',
+    description: '버스는 한 번에 4명까지 태우고, 버스 전용차로에서 더 빨라요. 터널로 가까운 길을 내면 매연이 줄어요.',
+    learning_point: '차가 오래 멈춰 있으면 매연이 늘어요. 버스와 가까운 길이 매연을 줄여 줘요.',
     grid_size: [16, 10],
     has_pollution_meter: true,
     initial_resources: {
@@ -268,7 +268,7 @@ export const STAGES = [
         category: 'eco_bus',
         color: '#10B981', // Eco green
         pos: [2, 2],
-        name: '에코 스마트 주거지구',
+        name: '초록 마을',
         icon: '🏡',
       },
       {
@@ -277,7 +277,7 @@ export const STAGES = [
         category: 'eco_bus',
         color: '#10B981',
         pos: [14, 4],
-        name: '친환경 첨단 테크노밸리',
+        name: '과학 연구 단지',
         icon: '🔬',
         demand_interval_sec: 4.8,
       },
@@ -287,7 +287,7 @@ export const STAGES = [
         category: 'commute',
         color: '#06B6D4', // Cyan
         pos: [2, 8],
-        name: '솔라 스마트 단지',
+        name: '햇빛 마을',
         icon: '🏘️',
       },
       {
@@ -296,7 +296,7 @@ export const STAGES = [
         category: 'commute',
         color: '#06B6D4',
         pos: [13, 8],
-        name: '신재생에너지 연구센터',
+        name: '햇빛 에너지 연구소',
         icon: '⚡',
         demand_interval_sec: 5.2,
       },
@@ -307,12 +307,12 @@ export const STAGES = [
     },
     discussion_prompts: [
       {
-        question: '버스는 승용차 여러 대의 승객을 한 번에 나를 수 있습니다. 이것이 환경에 미치는 영향은 무엇일까요?',
-        explanation: '대중교통 1대는 승용차 수십 대를 대체하여 도로 위 차량 대수를 대폭 줄이고 온실가스(CO2) 및 미세먼지 배출을 크게 절감합니다.',
+        question: '버스는 한 번에 4명까지 태워요. 이것이 매연에 어떤 도움이 될까요?',
+        explanation: '버스 한 대가 차 여러 대의 일을 해요. 그래서 길 위의 차가 줄고 매연도 줄어요.',
       },
       {
-        question: '산악 지형을 빙 돌아가지 않고 터널로 직선 연결했을 때 탄소 배출이 줄어든 까닭은 무엇일까요?',
-        explanation: '주행 거리가 단축되고 오르막 경사에서의 급가속과 감속이 줄어들어 에너지 소비와 배기가스 발생이 최소화되기 때문입니다.',
+        question: '산을 돌아가지 않고 터널을 냈을 때 매연이 어떻게 달라졌나요?',
+        explanation: '가는 길이 짧아져서 차가 덜 달리고 매연이 줄어요.',
       },
     ],
   },
@@ -322,8 +322,8 @@ export const STAGES = [
     title: '자유 도시 실험실 (샌드박스)',
     grade_tag: '전 학년 공통',
     curriculum_topic: '창의적 도시 도로망 설계 실습',
-    description: '타일 제약 없이 원하는 대로 도로, 다리, 터널, 회전교차로를 자유롭게 놓고 다양한 도시 교통망을 실험해 보세요!',
-    learning_point: '자유로운 도로망 실험을 통해 다양한 교차로 형태와 물류 흐름의 차이를 관찰합니다.',
+    description: '도로, 다리, 터널, 회전교차로를 마음껏 놓아 보며 길이 어떻게 달라지는지 살펴봐요.',
+    learning_point: '길을 여러 가지로 만들어 보고 차가 가는 모습을 비교해 봐요.',
     grid_size: [16, 10],
     initial_resources: {
       road_tiles: 999,
@@ -385,8 +385,8 @@ export const STAGES = [
     },
     discussion_prompts: [
       {
-        question: '내가 설계한 도시에 어떤 교통 시설(교차로, 다리, 버스)이 가장 효율적이었나요?',
-        explanation: '도시의 지형과 건물의 위치에 맞게 도로망을 최적화하는 것이 실제 도시 계획가들의 핵심 임무입니다.',
+        question: '내가 만든 도시에서 어떤 교통 시설이 가장 도움이 되었나요?',
+        explanation: '건물 위치와 땅 모양에 맞게 길을 만들면 차가 잘 가요.',
       },
     ],
   },
