@@ -2,11 +2,12 @@
 // Pure module (no DOM): `node --test` loads it directly (type stripping).
 //
 // Start info `config` (all optional):
-//   { "chapters": [1, 2] }  only these chapters (1: 3·4학년 식물·물, 2: 3·4학년 자석·빛, 3: 5학년 산과 염기, 4: 6학년 전기)
-//   { "grade": 5 }          chapters for a grade: 3·4 -> [1, 2], 5 -> [3], 6 -> [4]
+//   { "chapters": [1, 2] }  only these chapters (1: 식물·물, 2: 자석·빛 - 3~4학년군; 3: 산과 염기, 4: 전기 - 5~6학년군)
+//   { "grade": 5 }          the chapters of the grade band: 3·4 -> [1, 2], 5·6 -> [3, 4]
+// Grade bands, not single grades: the 2022 curriculum's textbooks place units in different grades and terms.
 // `chapters` wins over `grade`. Anything else (or nothing valid) means every chapter.
 
-const GRADE_CHAPTERS: Record<number, number[]> = { 3: [1, 2], 4: [1, 2], 5: [3], 6: [4] };
+const GRADE_CHAPTERS: Record<number, number[]> = { 3: [1, 2], 4: [1, 2], 5: [3, 4], 6: [3, 4] };
 
 export function chaptersFromConfig(config: Record<string, unknown> | null | undefined, allChapterIds: number[]): number[] {
   const valid = (ids: number[]) => allChapterIds.filter((id) => ids.includes(id));

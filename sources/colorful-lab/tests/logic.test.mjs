@@ -164,7 +164,8 @@ test('session: chapters from the start info', { skip }, async () => {
   assert.deepEqual(chaptersFromConfig({ chapters: ['2', 9, 1] }, all), [1, 2]);
   assert.deepEqual(chaptersFromConfig({ chapters: ['x'] }, all), all);
   assert.deepEqual(chaptersFromConfig({ grade: 3 }, all), [1, 2]);
-  assert.deepEqual(chaptersFromConfig({ grade: '5' }, all), [3]);
+  assert.deepEqual(chaptersFromConfig({ grade: '5' }, all), [3, 4]);
+  assert.deepEqual(chaptersFromConfig({ grade: 6 }, all), [3, 4]);
   assert.deepEqual(chaptersFromConfig({ grade: 6, chapters: [1] }, all), [1]);
   assert.deepEqual(chaptersFromConfig({ grade: 1 }, all), all);
 });
