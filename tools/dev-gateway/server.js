@@ -20,6 +20,7 @@ import { StateKeeper } from './state-keeper.js';
 import { RUN_PAGE_CSP, gameCsp, iframeAllow, iframeSandbox } from './sandbox.js';
 import { shimScript } from './shim.js';
 import { launcherHtml, runPageHtml } from './pages.js';
+import { approvedPacks, launchAssets, packProblem, parsePackOption, startAssetBucket } from './assets.js';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const PREFIX = '/api/games/server-sessions/play/';
@@ -83,6 +84,7 @@ async function readSmallBody(req, limit = 8192) {
 export async function startDevGateway({
   serverGamesDir = join(ROOT, 'server-games'), dataDir = join(ROOT, 'tools', 'dev-gateway', '.data'),
   port = 4720, gatewayPort, host = '127.0.0.1', quiet = false, writeDelayMs, intervalMs,
+  assetPacks = {}, // {pack id: build folder} served as a local "bucket" (--asset-pack id=folder)
 } = {}) {
   const log = (line) => { if (!quiet) console.log(line); };
   const runners = new Map();
@@ -91,6 +93,7 @@ export async function startDevGateway({
   const sessions = new Map(); // session id -> {secret, game, class_id, role, actor_id, real_name}
   const longLived = new Map(); // class_id -> Set<{destroy()}>
   const keeper = new StateKeeper({ dataDir, writeDelayMs, intervalMs, log });
+  const buckets = new Map(); // pack id -> {base, requests, close}
   let identityOverride = null; // null = what the manifest says
   let appOrigin = '';
   let gatewayOrigin = '';
@@ -194,10 +197,20 @@ export async function startDevGateway({
       const runner = runnerFor(ticket.game);
       if (runner.status !== 'killed' && runner.status !== 'running') { try { await runner.start(); } catch (err) { return error(res, 502, `게임 서버를 켜지 못했습니다: ${err.message}`); } }
       if (!runner.manifest) runner.describe();
+      // Asset packs the manifest names (plan 4-4): each must be served by a local bucket.
+      const wanted = runner.manifest.asset_packs ?? [];
+      for (const pack of wanted) {
+        const problem = packProblem(pack.id, pack.version, buckets.get(pack.id)?.dir);
+        if (problem) { sessions.delete(id); return error(res, 503, problem); }
+      }
+      const packs = approvedPacks(wanted.map((pack) => ({ id: pack.id, version: pack.version, base: buckets.get(pack.id).base })), true);
+      sessions.get(id).packs = packs;
+      const assets = packs.length ? launchAssets(packs) : { script: '', csp: '' };
       const prefix = `${PREFIX}${id}/${secret}`;
       route(`${prefix}/`);
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': RUN_PAGE_CSP });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': RUN_PAGE_CSP + assets.csp });
       res.end(runPageHtml({
+        script: assets.script,
         src: `${prefix}/`, sandbox: iframeSandbox(runner.manifest.ui), allow: iframeAllow(runner.manifest.ui),
         backHref: `${appOrigin}${ticket.back}`, label: ticket.role === 'teacher' ? '← 게임 관제실' : '← 학생 배움터',
         who: `${ticket.class_id} · ${ticket.role === 'teacher' ? '교사' : '학생'} · ${ticket.real_name}`,
@@ -226,7 +239,7 @@ export async function startDevGateway({
       const { runner, context } = auth;
       if (wantsShim) {
         res.writeHead(200, { 'Content-Type': 'application/javascript', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': 'null', 'Access-Control-Allow-Credentials': 'true' });
-        res.end(shimScript(target.prefix, context));
+        res.end(shimScript(target.prefix, context, auth.session.packs ?? []));
         return true;
       }
       const isWrite = !['GET', 'HEAD'].includes(req.method);
@@ -254,7 +267,7 @@ export async function startDevGateway({
               if (type.includes('text/html')) {
                 value = value.replace(/((?:src|href|action)=["'])\/(?!\/)/gi, `$1${target.prefix}/`);
                 value = value.replace(/<script\b([^>]*\bsrc=[^>]*)>/gi, (match, attrs) => (/\bcrossorigin\s*=/i.test(attrs) ? match : `<script crossorigin="anonymous"${attrs}>`));
-                const boot = `<script>${shimScript(target.prefix, context)}</script>`;
+                const boot = `<script>${shimScript(target.prefix, context, auth.session.packs ?? [])}</script>`;
                 value = /<head(?:\s[^>]*)?>/i.test(value) ? value.replace(/<head(?:\s[^>]*)?>/i, (m) => m + boot) : boot + value;
               } else if (type.includes('text/css')) {
                 value = value.replace(/url\((['"]?)\/(?!\/)/g, `url($1${target.prefix}/`).replace(/(@import\s*['"])\/(?!\/)/g, `$1${target.prefix}/`);
@@ -450,27 +463,35 @@ export async function startDevGateway({
   const gwPort = await listen(gatewayServer, gatewayPort ?? (port === 0 ? 0 : port + 1), host);
   appOrigin = `http://${host}:${appPort}`;
   gatewayOrigin = `http://${host}:${gwPort}`;
+  for (const [packId, dir] of Object.entries(assetPacks)) {
+    buckets.set(packId, await startAssetBucket({ id: packId, dir, host, allowOrigin: (o) => o === gatewayOrigin }));
+    log(`자료 묶음 ${packId}: ${dir} -> ${buckets.get(packId).base}`);
+  }
   log(`dev gateway: ${appOrigin}/?game=_example&class=c1&students=3  (게임 출처 ${gatewayOrigin})`);
 
   async function close() {
     keeper.close();
+    await Promise.all([...buckets.values()].map((b) => b.close()));
     for (const set of longLived.values()) for (const handle of set) handle.destroy();
     await Promise.all([...runners.values()].map((r) => r.dispose()));
     await Promise.all([appServer, gatewayServer].map((s) => new Promise((r) => { s.closeAllConnections?.(); s.close(() => r()); })));
   }
-  return { appOrigin, gatewayOrigin, runners, keeper, classes, sessions, status, close };
+  return { appOrigin, gatewayOrigin, runners, keeper, classes, sessions, buckets, status, close };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const argv = process.argv.slice(2);
   const opts = { port: 4720, host: '127.0.0.1' };
+  const packs = [];
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--port') opts.port = Number(argv[++i]);
     else if (argv[i] === '--gateway-port') opts.gatewayPort = Number(argv[++i]);
     else if (argv[i] === '--host') opts.host = argv[++i];
     else if (argv[i] === '--data-dir') opts.dataDir = resolve(argv[++i]);
-    else { console.log('사용법: node tools/dev-gateway/server.js [--port 4720] [--gateway-port 4721] [--host 127.0.0.1] [--data-dir dir]'); process.exit(argv[i] === '--help' ? 0 : 2); }
+    else if (argv[i] === '--asset-pack') packs.push(argv[++i] ?? '');
+    else { console.log('사용법: node tools/dev-gateway/server.js [--port 4720] [--gateway-port 4721] [--host 127.0.0.1] [--data-dir dir] [--asset-pack <묶음 id>=<자료 묶음 빌드 폴더>]...'); process.exit(argv[i] === '--help' ? 0 : 2); }
   }
+  try { opts.assetPacks = parsePackOption(packs); } catch (err) { console.error(err.message); process.exit(2); }
   const gateway = await startDevGateway(opts).catch((err) => { console.error(err.message); process.exit(1); });
   const stop = () => gateway.close().then(() => process.exit(0));
   process.on('SIGINT', stop);
