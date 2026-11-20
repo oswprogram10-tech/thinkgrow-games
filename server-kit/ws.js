@@ -24,6 +24,9 @@ class Connection extends EventEmitter {
     socket.on('data', (chunk) => this.onData(chunk));
     socket.on('close', () => this.finish());
     socket.on('error', () => this.finish());
+    // A client that vanishes (tab killed, network gone) may only send FIN. The http server keeps
+    // such a socket half open, so 'close' would never come: end our side as well.
+    socket.on('end', () => { if (!socket.destroyed) socket.end(); });
     this.timer = pingMs > 0 ? setInterval(() => this.ping(), pingMs) : null;
     if (this.timer && this.timer.unref) this.timer.unref();
   }

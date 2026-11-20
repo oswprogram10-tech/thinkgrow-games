@@ -169,3 +169,17 @@ test('ws: an unexpected continuation frame closes with 1002', async () => {
   assert.equal(f.payload.readUInt16BE(0), 1002);
   await c.closed();
 });
+
+test('ws: a client that only sends FIN (vanished tab) still gives the server a close event', async () => {
+  const before = connections.length;
+  const c = await rawClient();
+  c.write(maskedFrame(0x1, 'hi'));
+  await c.frame();
+  const conn = connections[connections.length - 1];
+  assert.equal(connections.length, before + 1);
+  const gone = new Promise((resolve) => conn.on('close', resolve));
+  c.socket.end(); // half close: FIN only, the client never reads again
+  await Promise.race([gone, new Promise((_, reject) => setTimeout(() => reject(new Error('no close event after FIN')), 3000))]);
+  assert.equal(conn.readyState, 3);
+  c.socket.destroy();
+});
