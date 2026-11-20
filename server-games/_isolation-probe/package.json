@@ -1,0 +1,7 @@
+{
+  "name": "tg-isolation-probe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ThinkGrow isolation probe server game (no dependencies)",
+  "scripts": { "start": "node server.js" }
+}

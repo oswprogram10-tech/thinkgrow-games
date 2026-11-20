@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>격리 확인(운영자용)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>격리 확인 <small>운영자용</small></h1>
+    <p id="student-note" hidden>운영자용 확인 게임입니다.</p>
+
+    <div id="teacher-area" hidden>
+      <p>지금 실행 환경: <strong id="env-label">확인 중</strong></p>
+      <p class="warn">이 게임은 밖으로 통신을 시도합니다. 실서버(Cloud Run)에서는 막혀야 하고, 로컬(개발 PC)에서는 막히지 않아 4·5번이 "실패(연결됨)"로 나오는 것이 정상입니다.</p>
+      <button id="run" type="button">확인 실행</button>
+      <p id="message" role="status"></p>
+      <p id="summary" class="summary"></p>
+      <p id="note"></p>
+      <table id="result-table" hidden>
+        <thead><tr><th>번호</th><th>시도</th><th>판정</th><th>설명</th><th>시간</th></tr></thead>
+        <tbody id="result-body"></tbody>
+      </table>
+      <p><small id="ran-at"></small></p>
+    </div>
+  </main>
+  <script src="tg-client.js"></script>
+  <script src="probe-page.js"></script>
+</body>
+</html>
