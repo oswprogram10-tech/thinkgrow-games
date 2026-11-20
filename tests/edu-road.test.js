@@ -162,6 +162,54 @@ test('browser: a teacher end shows a notice in the game', { skip, timeout: 90000
   }
 });
 
+// Game time (seconds) from the HUD props, read through the React fiber of the top bar.
+const readElapsed = (frame) => frame.evaluate(() => {
+  const h = document.querySelector('header');
+  const key = Object.keys(h).find((k) => k.startsWith('__reactFiber$'));
+  let f = h[key];
+  while (f && !(f.memoizedProps && 'elapsedSeconds' in f.memoizedProps)) f = f.return;
+  return f.memoizedProps.elapsedSeconds;
+});
+
+test('browser: teacher pause stops time with a notice, resume restarts it, end stops it', { skip, timeout: 90000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  tmp ??= mkdtempSync(join(tmpdir(), 'tg-edu-road-'));
+  const built = buildPackage(GAME_DIR);
+  const zipPath = join(tmp, `pause-${built.fileName}`);
+  writeFileSync(zipPath, built.zip);
+  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode: 'play' } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(shell.shellUrl);
+    await page.waitForFunction(() => window.__devShell?.loaded && window.__devShell.state?.ready === true, null, { timeout: 15000, polling: 50 });
+    const game = page.frameLocator('iframe');
+    await game.getByRole('button', { name: /게임 끝내기/ }).waitFor({ timeout: 15000 });
+    const frame = page.frames().find((f) => f !== page.mainFrame());
+    await page.waitForTimeout(500);
+
+    await page.click('#pause');
+    await game.getByText('선생님이 잠시 멈췄어요').waitFor({ timeout: 5000 });
+    const p0 = await readElapsed(frame);
+    await page.waitForTimeout(1200);
+    assert.equal(await readElapsed(frame), p0, 'time must not run while the teacher pauses');
+
+    await page.click('#resume');
+    await game.getByText('선생님이 잠시 멈췄어요').waitFor({ state: 'detached', timeout: 5000 });
+    await page.waitForTimeout(1200);
+    assert.ok((await readElapsed(frame)) > p0 + 0.5, 'time runs again after resume');
+
+    await page.click('#end');
+    await game.getByText('선생님이 게임을 끝냈습니다').waitFor({ timeout: 5000 });
+    const e0 = await readElapsed(frame);
+    await page.waitForTimeout(1200);
+    assert.equal(await readElapsed(frame), e0, 'time must not run after the teacher ends the run');
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
 test('browser: without a shell the game runs as before, without the end button', { skip, timeout: 60000 }, async () => {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
@@ -184,6 +232,11 @@ test('browser: without a shell the game runs as before, without the end button',
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.getByText('교사 지도안').first().waitFor({ timeout: 10000 });
     assert.equal(await page.getByRole('button', { name: /게임 끝내기/ }).count(), 0);
+    // A help window holds time still.
+    await page.getByTitle('게임 도움말').click();
+    const h0 = await readElapsed(page.mainFrame());
+    await page.waitForTimeout(1200);
+    assert.equal(await readElapsed(page.mainFrame()), h0, 'time must not run while help is open');
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

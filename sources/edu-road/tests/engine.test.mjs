@@ -272,3 +272,19 @@ test('step() does not mutate its input', () => {
   assert.notEqual(r.state, s);
   assert.notEqual(r.state.vehicles[0], s.vehicles[0]);
 });
+
+test('overload warning sounds at most once every 2 s per building', () => {
+  // Stage 3 with no roads: the office overloads and the stage ends in paralysis.
+  const stage = stageById('stage_03_rush_hour');
+  let s = createStageState(stage);
+  const warnings = [];
+  for (let t = 0; t < 120; t += DT) {
+    const r = step(s, stage, DT, seeded(3));
+    s = r.state;
+    if (r.events.includes('warning')) warnings.push(s.elapsed);
+    if (r.outcome) break;
+  }
+  assert.ok(warnings.length >= 2, `warnings ${warnings.length}`);
+  // One overloaded building at a time here, so consecutive warnings are at least ~2 s apart.
+  for (let i = 1; i < warnings.length; i++) assert.ok(warnings[i] - warnings[i - 1] > 1.9, `gap ${warnings[i] - warnings[i - 1]}`);
+});

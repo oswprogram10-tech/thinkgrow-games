@@ -138,8 +138,10 @@ export function step(state, stage, dt, _rng) {
         }
       }
       if (b.demandCount >= 5) {
+        const before = b.overloadTime;
         b.overloadTime += dt;
-        if (b.overloadTime > 5.0 && Math.floor(b.overloadTime * 2) % 4 === 0) events.push('warning');
+        // Warn once every 2 s of overload (after the first 5 s), not on every frame.
+        if (b.overloadTime > 5.0 && Math.floor(before / 2) !== Math.floor(b.overloadTime / 2)) events.push('warning');
         if (b.overloadTime >= stage.clear_condition.max_overload_time) paralysis = true;
       } else if (b.overloadTime > 0) {
         b.overloadTime = Math.max(0, b.overloadTime - dt * 0.8);

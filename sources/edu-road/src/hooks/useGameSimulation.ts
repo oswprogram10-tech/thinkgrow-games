@@ -50,7 +50,15 @@ function buildResult(stage: StageData, o: StageOutcome): StageResultStats {
   };
 }
 
-export function useGameSimulation(initialStage: StageData) {
+/**
+ * @param externalPause true while something outside the game board holds time still: the teacher
+ *   paused or ended the run, a result is being sent, or a help / stage list / guide window is open.
+ */
+export function useGameSimulation(initialStage: StageData, externalPause: boolean = false) {
+  const externalPauseRef = useRef(externalPause);
+  useEffect(() => {
+    externalPauseRef.current = externalPause;
+  }, [externalPause]);
   const [stage, setStage] = useState<StageData>(initialStage);
   const [gridSize, setGridSize] = useState<[number, number]>(initialStage.grid_size);
   const [grid, setGrid] = useState<TileType[][]>(() => createStageState(initialStage).grid);
@@ -323,7 +331,7 @@ export function useGameSimulation(initialStage: StageData) {
       const cur = stateRef.current;
 
       // If paused or modal open, do not advance physics
-      if (cur.gameSpeed === 0 || cur.upgradeModalOpen || cur.reportModalOpen) {
+      if (cur.gameSpeed === 0 || cur.upgradeModalOpen || cur.reportModalOpen || externalPauseRef.current) {
         animId = requestAnimationFrame(tick);
         return;
       }
@@ -359,7 +367,8 @@ export function useGameSimulation(initialStage: StageData) {
       setScore(next.score);
       setPollutionLevel(next.pollution);
 
-      events.forEach(ev => EVENT_SOUNDS[ev]?.());
+      // One sound per kind per frame (several buildings can pop a pin in the same frame).
+      new Set(events).forEach(ev => EVENT_SOUNDS[ev]?.());
       if (events.includes('victory')) {
         confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
       }

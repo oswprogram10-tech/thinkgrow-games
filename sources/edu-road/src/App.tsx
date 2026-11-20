@@ -13,7 +13,7 @@ import { sounds } from './utils/audio';
 import { EndNotice } from './components/EndNotice';
 import { RotateHint } from './components/RotateHint';
 import type { EndState } from './components/EndNotice';
-import { connect, progress, finish, onEnd } from './thinkgrow';
+import { connect, progress, finish, onEnd, onPauseChange } from './thinkgrow';
 import { computeResult, countCleared, allCleared } from './result';
 
 // Stages that count for the result (stage_number 0 is the free sandbox stage). No stars:
@@ -29,13 +29,17 @@ export function App() {
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(sounds.isMuted);
 
-  const simulation = useGameSimulation(STAGES[currentStageIndex]);
-
   // ThinkGrow shell (null = no shell: Vite dev server, opened from a file). 'play' = student run.
   const [booting, setBooting] = useState(true);
   const [sdkMode, setSdkMode] = useState<string | null>(null);
   const isStudentRun = sdkMode === 'play';
   const [endState, setEndState] = useState<EndState | null>(null);
+  const [teacherPaused, setTeacherPaused] = useState(false);
+
+  // Time stands still while the teacher pauses or ends the run, a result is on its way,
+  // or a help / stage list / guide window covers the board.
+  const holdTime = teacherPaused || endState !== null || isStageSelectOpen || isTeacherGuideOpen || isHelpOpen;
+  const simulation = useGameSimulation(STAGES[currentStageIndex], holdTime);
   const [clearedIds, setClearedIds] = useState<string[]>([]);
   const startedAtRef = useRef<number>(Date.now());
   const clearedRef = useRef<Set<string>>(new Set());
@@ -49,6 +53,7 @@ export function App() {
       if (info) {
         setSdkMode(info.mode);
         // Student run: the game already starts on the first stage (index 0), no teacher screens.
+        onPauseChange(setTeacherPaused);
         onEnd(() => {
           teacherEndedRef.current = true;
           setEndState('ended');
@@ -265,7 +270,7 @@ export function App() {
         onClose={() => setIsHelpOpen(false)}
       />
 
-      <EndNotice state={endState} onRetry={() => void sendResult()} />
+      <EndNotice state={endState ?? (teacherPaused ? 'paused' : null)} onRetry={() => void sendResult()} />
     </div>
   );
 }
