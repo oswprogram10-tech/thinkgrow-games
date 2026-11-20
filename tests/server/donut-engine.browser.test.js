@@ -262,6 +262,15 @@ test('browser: donut engine — keyboard play and "pick with buttons" (H5)', { s
   await student.page.keyboard.up('ArrowRight');
   const x1 = await student.frame.evaluate(() => gameEngine.hole.targetX);
   assert.ok(x1 > x0 + 50, `the hole moved right (${x0} -> ${x1})`);
+  // W A S D by key position, also when the keyboard is in Korean input (the key is then 'ㅁ' for A)
+  const y0 = await student.frame.evaluate(() => gameEngine.hole.targetY);
+  await student.frame.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ㄴ', code: 'KeyS' })));
+  await sleep(400);
+  await student.frame.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'S', code: 'KeyS' })));
+  const y1 = await student.frame.evaluate(() => gameEngine.hole.targetY);
+  assert.ok(y1 > y0 + 30, `S moved the hole down (${y0} -> ${y1})`);
+  await sleep(200);
+  assert.equal(await student.frame.evaluate(() => gameEngine.keys.size), 0, 'no key is left held after a shifted keyup');
   // "pick with buttons": every thing on the board is a button; pressing one swallows it
   await student.frame.evaluate(() => { gameEngine.hole.targetX = -500; gameEngine.hole.targetY = -500; });
   await student.frame.click('#pickToggle');

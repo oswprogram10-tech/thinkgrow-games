@@ -397,6 +397,25 @@ test('donut: a saved quiz with a question nobody could answer comes back without
   proc.stop();
 });
 
+test('donut: a saved record past the end of a shortened quiz is brought back inside it', async () => {
+  const proc = await start();
+  const quizData = { questions: [
+    { prompt: 'ok', targetCorrectCount: 1, items: [{ text: 'a', isCorrect: true }, { text: 'b', isCorrect: false }] },
+    { prompt: 'none', targetCorrectCount: 1, items: [{ text: 'c', isCorrect: false }] },
+  ] };
+  const s = who('student', 1);
+  const students = { [s.actor_id]: { name: '학생1', stage: 2, taken: [0], wrongs: [[1, 0], [0, 1]], seq: 4 } };
+  const data = { config: { title: 'old', timeLimit: 600, quizData }, state: 'playing', gameSeq: 1, startedAt: Date.now(), students };
+  await restore(proc, 'c1', { run_id: 'r1', data });
+  const me = (await snapshotOf(proc, s)).me;
+  assert.equal(me.stage, 1);
+  assert.deepEqual(me.taken, []);
+  const reply = await call(proc, s, 'POST', '/api/student/answer', { game_id: 'r1:1', seq: 5, stage: 1, item: 0 });
+  assert.equal(reply.status, 200, 'answers work again (no 500)');
+  assert.equal(reply.json().me.finished, true);
+  proc.stop();
+});
+
 test('donut: answers come in order, a resent answer counts once, and floods are refused', async () => {
   const proc = await start();
   await restore(proc, 'c1');
@@ -412,6 +431,8 @@ test('donut: answers come in order, a resent answer counts once, and floods are 
   assert.equal(again.correct, false);
   assert.equal(again.repeat, true);
   assert.equal(again.me.wrongCount, 1);
+  // the same number for a different answer (two screens of one student) is not taken for a repeat
+  assert.equal((await send(5, 1, 0)).json().ignored, 'old_answer');
   // an older answer that arrives late is dropped
   assert.equal((await send(4, 1, 0)).json().ignored, 'old_answer');
   assert.equal((await snapshotOf(proc, t)).students[0].correctCount, 0);

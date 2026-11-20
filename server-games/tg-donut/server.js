@@ -132,6 +132,12 @@ state.persist({
         if (s && typeof s === 'object') room.students[id] = studentRecord(id, text(s.name, 40) || '학생', s);
       }
     }
+    // a saved quiz may have lost questions (lenient): keep every record inside the quiz as it is now
+    const count = room.config ? room.config.quizData.questions.length : 0;
+    for (const s of Object.values(room.students)) {
+      if (count && s.stage > count) { s.stage = count; s.taken = []; }
+      s.wrongs = s.wrongs.filter(([qi]) => qi < count);
+    }
     // the clock went on while the server was away: end the game now, or wait for the rest of its time
     if (room.state === 'playing' && remainingMs(room) <= 0) endRoom(room, room.startedAt + room.config.timeLimit * 1000 + room.pausedMs);
     armTimer(room);
@@ -153,7 +159,8 @@ function studentRecord(id, name, from = {}) {
     floor: whole(from.floor, 0, 100000, START_SIZE), // the size when the current question began
     wrongs: wrongList(from.wrongs), // [question index, item index] of every wrong answer (for the teacher)
     seq: whole(from.seq, 0, 1e9, 0), // the last answer applied (answers come in order; a repeat gets the same result)
-    last: from.last && typeof from.last === 'object' ? { correct: from.last.correct === true } : null,
+    last: from.last && typeof from.last === 'object'
+      ? { correct: from.last.correct === true, stage: whole(from.last.stage, 1, 100, 1), item: whole(from.last.item, 0, MAX_ITEMS, 0) } : null,
     lastUpdate: Number(from.lastUpdate) || Date.now(),
   };
 }
@@ -405,6 +412,7 @@ async function handleApi(req, res, pathname, ctx) {
     const config = cleanConfig(input);
     if (!config) return bad(res, 400, 'bad_quiz');
     if (room.state === 'playing' || room.state === 'paused') return bad(res, 409, 'wrong_state');
+    if (room.config !== config) resetProgress(room); // a new quiz: old answers would point at other questions
     room.config = config;
     room.state = 'lobby';
     broadcastRoom(room);
@@ -438,7 +446,9 @@ async function handleApi(req, res, pathname, ctx) {
     const seq = Number(input.seq);
     if (!Number.isInteger(seq) || seq < 1 || seq > 1e9) return bad(res, 400, 'bad_value');
     // the same answer sent again (its reply was lost): the same result, nothing counted twice
-    if (seq === s.seq && s.last) return answer(200, { success: true, correct: s.last.correct, repeat: true });
+    if (seq === s.seq && s.last && s.last.stage === Number(input.stage) && s.last.item === Number(input.item)) {
+      return answer(200, { success: true, correct: s.last.correct, repeat: true });
+    }
     if (seq <= s.seq) return answer(200, { success: true, ignored: 'old_answer' });
     // a student who sends far too often (a script) is told to slow down
     const rate = room.rate.get(ctx.actor_id);
@@ -451,7 +461,7 @@ async function handleApi(req, res, pathname, ctx) {
     if (!Number.isInteger(item) || item < 0 || item >= questions[stage - 1].items.length) return bad(res, 400, 'bad_value');
     const result = judge(room, s, stage - 1, item, now);
     s.seq = seq;
-    s.last = result;
+    s.last = { ...result, stage, item };
     s.lastUpdate = now;
     broadcastProgress(room, s);
     if (room.state === 'ended') broadcastRoom(room, { teachersOnly: true }); // the result table follows a late answer
