@@ -7,3 +7,6 @@ sources/*/*.tsbuildinfo
 .DS_Store
 Thumbs.db
 *.log
+server-games/*/kit/
+tools/dev-gateway/.data/
+tests/tmp_game_v6/

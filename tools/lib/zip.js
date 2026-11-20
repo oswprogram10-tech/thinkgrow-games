@@ -106,7 +106,7 @@ export function readZip(buffer, { readData = true } = {}) {
       const start = localOffset + 30 + lnameLen + lextraLen;
       const raw = buffer.subarray(start, start + csize);
       if (method === 0) data = Buffer.from(raw);
-      else if (method === 8) data = inflateRawSync(raw);
+      else if (method === 8) data = inflateRawSync(raw, { maxOutputLength: Math.max(size, 1) }); // a lying size cannot inflate past what the header says
       else throw new Error(`unsupported compression method ${method}: ${path}`);
       if (data.length !== size || (crc32(data) >>> 0) !== crc) throw new Error(`corrupt entry: ${path}`);
     }
