@@ -7,6 +7,9 @@
 // Data in a room, and which side of "reopen the room" (run_id changes) it lives on:
 //   class data (copied to the next run in create(ctx, previous)):  config {title, timeLimit, quizData}
 //   one run (starts empty again):  state, game number, timer fields, students and their progress
+// The server owns the clock: a running game ends by itself when its time is up, with or without a
+// teacher screen open. Progress reports carry the game they belong to and a sequence number, and are
+// checked against the quiz (no going back, no more correct answers than the quiz has).
 const http = require('node:http');
 const path = require('node:path');
 const { requireContext } = require('./kit/context');
@@ -23,6 +26,11 @@ const DEFAULT_TITLE = '스마트 도넛 카운티 퀴즈 배틀';
 const MAX_QUESTIONS = 30;
 const MAX_ITEMS = 12;
 const BEAT_MS = 15000;
+const END_GRACE_MS = 5000;        // a student's last report may arrive just after the end
+const RATE_WINDOW_MS = 2000;      // at most RATE_MAX progress reports per student in this window
+const RATE_MAX = 20;
+const START_SIZE = 40;            // the hole: 40 at the start, +25 for each correct answer
+const GROW = 25;
 
 // ---------- quiz data (class data) ----------
 
@@ -49,8 +57,10 @@ function cleanConfig(input) {
       if (!label) continue;
       items.push({ text: label, isCorrect: item.isCorrect === true });
     }
-    if (!prompt || items.length < 1) return null;
-    questions.push({ prompt, targetCorrectCount: whole(q.targetCorrectCount, 1, 10, 2), items });
+    const correct = items.filter((it) => it.isCorrect).length;
+    if (!prompt || correct < 1) return null; // a question nobody can answer would stop every student
+    // every correct answer counts once, so the goal can be at most the number of correct answers
+    questions.push({ prompt, targetCorrectCount: Math.min(correct, whole(q.targetCorrectCount, 1, 10, 2)), items });
   }
   const title = text(input.title, 100) || DEFAULT_TITLE;
   const timeLimit = whole(input.timeLimit, 10, 3600, 180);
@@ -68,10 +78,14 @@ function createRoom(ctx, previous) {
     startedAt: 0,
     pausedAt: 0,
     pausedMs: 0,
-    students: {}, // actor_id -> {id, name, radius, stage, correctCount, wrongCount, lastUpdate}
+    endedAt: 0,
+    students: {}, // actor_id -> studentRecord()
     streams: new Set(), // {res, role, actor_id} (not saved)
     live: new Map(), // actor_id -> open stream count (not saved)
+    rate: new Map(), // actor_id -> {from, count} (not saved)
+    timer: null, // ends the game when the time is up (not saved)
     dispose() {
+      clearTimeout(this.timer);
       for (const s of this.streams) { try { s.res.end(); } catch { /* closed */ } }
       this.streams.clear();
       this.live.clear();
@@ -90,6 +104,7 @@ state.persist({
     startedAt: room.startedAt,
     pausedAt: room.pausedAt,
     pausedMs: room.pausedMs,
+    endedAt: room.endedAt,
     students: room.students,
   }),
   importState: (ctx, data) => {
@@ -102,11 +117,15 @@ state.persist({
     room.startedAt = Number(d.startedAt) || 0;
     room.pausedAt = Number(d.pausedAt) || 0;
     room.pausedMs = Number(d.pausedMs) || 0;
+    room.endedAt = Number(d.endedAt) || 0;
     if (d.students && typeof d.students === 'object') {
       for (const [id, s] of Object.entries(d.students)) {
         if (s && typeof s === 'object') room.students[id] = studentRecord(id, text(s.name, 40) || '학생', s);
       }
     }
+    // the clock went on while the server was away: end the game now, or wait for the rest of its time
+    if (room.state === 'playing' && remainingMs(room) <= 0) endRoom(room, room.startedAt + room.config.timeLimit * 1000 + room.pausedMs);
+    armTimer(room);
     return room;
   },
 });
@@ -120,19 +139,58 @@ function studentRecord(id, name, from = {}) {
     correctCount: whole(from.correctCount, 0, 100000, 0),
     wrongCount: whole(from.wrongCount, 0, 100000, 0),
     finished: from.finished === true, // the student has answered every question
+    finishSec: whole(from.finishSec, 0, 1e6, 0), // seconds of play when finished (server clock)
+    taken: takenList(from.taken), // indexes of the correct answers already swallowed in the current question
+    seq: whole(from.seq, 0, 1e9, 0), // the last progress report applied (reports come in order or are dropped)
     lastUpdate: Number(from.lastUpdate) || Date.now(),
   };
 }
 
+function takenList(value) {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((n) => Number.isInteger(n) && n >= 0 && n < MAX_ITEMS))].slice(0, MAX_ITEMS);
+}
+
 // ---------- what each screen is told ----------
 
-function remainingSeconds(room) {
-  if (!room.config) return 0;
-  if (room.state === 'lobby' || room.state === 'setup') return room.config.timeLimit;
-  const now = room.state === 'paused' ? room.pausedAt : Date.now();
-  const used = Math.max(0, now - room.startedAt - room.pausedMs);
-  return Math.max(0, Math.ceil(room.config.timeLimit - used / 1000));
+function playedMs(room, now = Date.now()) {
+  const at = room.state === 'paused' ? room.pausedAt : room.state === 'ended' && room.endedAt ? room.endedAt : now;
+  return Math.max(0, at - room.startedAt - room.pausedMs);
 }
+
+function remainingMs(room) {
+  if (!room.config) return 0;
+  if (room.state === 'lobby' || room.state === 'setup') return room.config.timeLimit * 1000;
+  if (room.state === 'ended') return 0;
+  return Math.max(0, room.config.timeLimit * 1000 - playedMs(room));
+}
+
+const remainingSeconds = (room) => Math.ceil(remainingMs(room) / 1000);
+
+function endRoom(room, at = Date.now()) {
+  room.state = 'ended';
+  room.endedAt = at;
+  clearTimeout(room.timer);
+  room.timer = null;
+}
+
+/** While a game runs, a timer ends it when its time is up (also when no teacher screen is open). */
+function armTimer(room) {
+  clearTimeout(room.timer);
+  room.timer = null;
+  if (room.state !== 'playing' || !room.config) return;
+  room.timer = setTimeout(() => {
+    room.timer = null;
+    if (room.state !== 'playing') return;
+    if (remainingMs(room) > 0) { armTimer(room); return; }
+    endRoom(room);
+    broadcastRoom(room);
+  }, remainingMs(room) + 20);
+  if (room.timer.unref) room.timer.unref();
+}
+
+/** How many correct answers the whole quiz can give (each correct answer counts once). */
+const maxCorrect = (room) => room.config.quizData.questions.reduce((sum, q) => sum + q.targetCorrectCount, 0);
 
 const publicStudent = (room, s) => ({ ...s, connected: (room.live.get(s.id) || 0) > 0 });
 
@@ -153,7 +211,10 @@ function snapshot(room, role, actorId) {
   } else {
     if (room.config && (room.state === 'playing' || room.state === 'paused')) out.quizData = room.config.quizData;
     const mine = room.students[actorId];
-    out.me = mine ? { name: mine.name, radius: mine.radius, stage: mine.stage, correctCount: mine.correctCount, wrongCount: mine.wrongCount } : null;
+    out.me = mine ? {
+      name: mine.name, radius: mine.radius, stage: mine.stage, correctCount: mine.correctCount, wrongCount: mine.wrongCount,
+      finished: mine.finished, taken: mine.taken, seq: mine.seq,
+    } : null;
   }
   return out;
 }
@@ -204,21 +265,26 @@ function control(room, action) {
     room.startedAt = now;
     room.pausedAt = 0;
     room.pausedMs = 0;
+    room.endedAt = 0;
+    armTimer(room);
   } else if (action === 'pause') {
     if (room.state === 'paused') return null;
     if (room.state !== 'playing') return 'wrong_state';
     room.state = 'paused';
     room.pausedAt = now;
+    armTimer(room); // stops the clock
   } else if (action === 'resume') {
     if (room.state === 'playing') return null;
     if (room.state !== 'paused') return 'wrong_state';
     room.state = 'playing';
     room.pausedMs += now - room.pausedAt;
     room.pausedAt = 0;
+    armTimer(room);
   } else if (action === 'end') {
     if (room.state === 'ended') return null;
     if (room.state !== 'playing' && room.state !== 'paused') return 'wrong_state';
-    room.state = 'ended';
+    if (room.state === 'paused') { room.pausedMs += now - room.pausedAt; room.pausedAt = 0; }
+    endRoom(room, now);
   } else if (action === 'reset') {
     // after a game: back to quiz setup; students stay in the room with empty progress
     if (room.state === 'playing' || room.state === 'paused') return 'wrong_state';
@@ -287,17 +353,41 @@ async function handleApi(req, res, pathname, ctx) {
     if (!input || typeof input !== 'object') return bad(res, 400, 'bad_body');
     // The record is the caller's own: any studentId or name in the body is ignored.
     ensureStudent(room, ctx);
-    if (room.state === 'setup' || room.state === 'lobby') return sendJson(res, 200, { success: true, ignored: true }); // a late report of an old game
+    const now = Date.now();
     const s = room.students[ctx.actor_id];
-    const fields = { radius: [0, 5000], stage: [1, 100], correctCount: [0, 100000], wrongCount: [0, 100000] };
+    const ignored = (why) => sendJson(res, 200, { success: true, ignored: why });
+    // a report of another game, or one that arrives late: dropped quietly (the screen catches up from the stream)
+    const open = room.state === 'playing' || room.state === 'paused' || (room.state === 'ended' && now - room.endedAt <= END_GRACE_MS);
+    if (!open) return ignored('not_playing');
+    if (input.game_id !== `${room.run_id}:${room.gameSeq}`) return ignored('other_game');
+    const seq = Number(input.seq);
+    if (!Number.isInteger(seq) || seq < 1 || seq > 1e9) return bad(res, 400, 'bad_value');
+    if (seq <= s.seq) return ignored('old_report');
+    // a student who sends far too often (a script) is told to slow down
+    const rate = room.rate.get(ctx.actor_id);
+    if (rate && now - rate.from < RATE_WINDOW_MS) { rate.count += 1; if (rate.count > RATE_MAX) return bad(res, 429, 'too_many'); } else room.rate.set(ctx.actor_id, { from: now, count: 1 });
     // check every value before changing anything, so a bad body leaves the record as it was
-    for (const key of Object.keys(fields)) if (input[key] !== undefined && !Number.isFinite(Number(input[key]))) return bad(res, 400, 'bad_value');
-    if (input.finished !== undefined && typeof input.finished !== 'boolean') return bad(res, 400, 'bad_value');
+    const questions = room.config.quizData.questions.length;
+    const next = {};
+    const fields = { stage: [1, questions], correctCount: [0, maxCorrect(room)], wrongCount: [0, 100000], radius: [0, 5000] };
     for (const [key, [min, max]] of Object.entries(fields)) {
-      if (input[key] !== undefined) s[key] = whole(input[key], min, max, s[key]);
+      if (input[key] === undefined) { next[key] = s[key]; continue; }
+      const n = Number(input[key]);
+      if (!Number.isInteger(n) || n < min || n > max) return bad(res, 400, 'bad_value');
+      next[key] = n;
     }
-    if (input.finished !== undefined) s.finished = input.finished;
-    s.lastUpdate = Date.now();
+    if (input.finished !== undefined && typeof input.finished !== 'boolean') return bad(res, 400, 'bad_value');
+    if (input.taken !== undefined && (!Array.isArray(input.taken) || takenList(input.taken).length !== input.taken.length)) return bad(res, 400, 'bad_value');
+    // progress never goes back within one game (a reload resumes from the record instead of starting over)
+    if (next.stage < s.stage || next.correctCount < s.correctCount || next.wrongCount < s.wrongCount) return bad(res, 409, 'went_back');
+    if (s.finished && input.finished === false) return bad(res, 409, 'went_back');
+    if (input.finished === true && next.stage !== questions) return bad(res, 400, 'bad_value');
+    Object.assign(s, next);
+    s.radius = Math.min(s.radius, START_SIZE + GROW * s.correctCount); // the size follows from the answers
+    if (input.taken !== undefined) s.taken = takenList(input.taken);
+    if (input.finished === true && !s.finished) { s.finished = true; s.finishSec = Math.round(playedMs(room, now) / 1000); }
+    s.seq = seq;
+    s.lastUpdate = now;
     broadcastProgress(room, s);
     return sendJson(res, 200, { success: true });
   }

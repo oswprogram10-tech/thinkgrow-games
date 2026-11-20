@@ -494,9 +494,11 @@ function escapeHtml(value) {
     let studentsMap = {};
     let isPaused = false;
     let roomState = null;      // 'setup' | 'lobby' | 'playing' | 'paused' | 'ended' (from the server)
-    let remaining = 0;         // seconds left, re-synced from the server on every snapshot
+    // The server owns the clock and ends the game by itself; this screen only shows the time left,
+    // counted from when the last snapshot arrived (wall clock, so a hidden tab shows the right time again).
+    const clock = { ms: 0, at: 0, running: false };
+    let totalCorrect = 0;      // how many correct answers the quiz in play can give (for the progress bars)
     let configLoaded = false;  // the saved quiz of this class is read once, so later snapshots never overwrite edits
-    let endSent = false;
 
     // ─── 알림과 확인 창 (화면 안에서 처리: alert/confirm은 샌드박스에서 막힘) ───
     function notify(message) {
@@ -590,8 +592,10 @@ function escapeHtml(value) {
       const changed = snap.state !== roomState;
       roomState = snap.state;
       isPaused = snap.state === 'paused';
-      remaining = snap.remaining;
-      if (snap.state === 'playing' || snap.state === 'paused') endSent = false;
+      clock.ms = (snap.remaining || 0) * 1000;
+      clock.at = Date.now();
+      clock.running = snap.state === 'playing';
+      if (snap.config) totalCorrect = snap.config.quizData.questions.reduce((n, q) => n + (q.targetCorrectCount || 1), 0);
       renderTimer();
       renderPauseButton();
 
@@ -678,20 +682,25 @@ function escapeHtml(value) {
       if (json) switchStep('setup');
     }
 
+    const clockText = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+
     function renderTimer() {
-      document.getElementById('liveTimer').textContent = `${Math.max(0, remaining)}s`;
+      const left = Math.max(0, clock.ms - (clock.running ? Date.now() - clock.at : 0));
+      document.getElementById('liveTimer').textContent = clockText(Math.ceil(left / 1000));
     }
 
-    // 제한 시간: 남은 시간은 서버가 알려 주고, 화면은 1초마다 줄여서 보여 준다 (요청 없음)
-    setInterval(() => {
-      if (roomState !== 'playing') return;
-      remaining--;
-      renderTimer();
-      if (remaining <= 0 && !endSent) {
-        endSent = true;
-        endGame();
-      }
-    }, 1000);
+    // 제한 시간: 서버가 세고 끝낸다. 화면은 보여 주기만 한다 (요청 없음)
+    setInterval(() => { if (clock.running) renderTimer(); }, 500);
+
+    // 순위: 맞춘 정답이 많은 순 → 오답이 적은 순 → 먼저 다 푼 순 → 이름
+    function rankOrder(a, b) {
+      return (b.correctCount || 0) - (a.correctCount || 0)
+        || (a.wrongCount || 0) - (b.wrongCount || 0)
+        || (b.finished ? 1 : 0) - (a.finished ? 1 : 0)
+        || (a.finished && b.finished ? (a.finishSec || 0) - (b.finishSec || 0) : 0)
+        || String(a.name).localeCompare(String(b.name), 'ko');
+    }
+    const doneText = (s) => (s.finished ? `완료 ✓ ${clockText(s.finishSec || 0)}` : 'Q' + escapeHtml(s.stage || 1));
 
     connectSSE();
 
@@ -700,8 +709,7 @@ function escapeHtml(value) {
       const container = document.getElementById('liveLeaderboard');
       const list = Object.values(studentsMap);
 
-      // 홀 크기(radius) 기준 내림차순 정렬
-      list.sort((a, b) => (b.radius || 40) - (a.radius || 40));
+      list.sort(rankOrder);
 
       container.innerHTML = '';
       if (list.length === 0) {
@@ -709,12 +717,10 @@ function escapeHtml(value) {
         return;
       }
 
-      const maxR = 250;
-
       list.forEach((s, idx) => {
         const rank = idx + 1;
         const rad = Math.round(s.radius || 40);
-        const progress = Math.min(100, Math.max(10, (rad / maxR) * 100));
+        const progress = totalCorrect ? Math.min(100, Math.max(4, ((s.correctCount || 0) / totalCorrect) * 100)) : 4;
 
         const row = document.createElement('div');
         row.className = `rank-row ${rank <= 3 ? 'rank-' + rank : ''}`;
@@ -727,10 +733,11 @@ function escapeHtml(value) {
             </div>
           </div>
           <div style="font-weight:700; color:#4F46E5;">
-            크기: <b>${rad}px</b> (${s.finished ? '완료 ✓' : 'Q' + escapeHtml(s.stage || 1)})
+            크기: <b>${rad}px</b> (${doneText(s)})
           </div>
-          <div style="font-size:0.85rem; color:#047857; font-weight:700;">
-            정답: ${escapeHtml(s.correctCount || 0)}개
+          <div style="font-size:0.85rem; font-weight:700;">
+            <span style="color:#047857;">정답: ${escapeHtml(s.correctCount || 0)}개</span>
+            <span style="color:#B91C1C;">· 오답 ${escapeHtml(s.wrongCount || 0)}</span>
           </div>
         `;
         container.appendChild(row);
@@ -741,7 +748,7 @@ function escapeHtml(value) {
     function renderFinalResults() {
       const container = document.getElementById('finalLeaderboard');
       const list = Object.values(studentsMap);
-      list.sort((a, b) => (b.radius || 40) - (a.radius || 40));
+      list.sort(rankOrder);
 
       container.innerHTML = '';
       list.forEach((s, idx) => {
@@ -752,7 +759,7 @@ function escapeHtml(value) {
         row.innerHTML = `
           <div class="rank-badge">${rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : rank}</div>
           <div style="font-weight:800; font-size:1.1rem;">${escapeHtml(s.name)}</div>
-          <div style="font-weight:700; color:#4F46E5;">최종 홀 크기: ${rad}px</div>
+          <div style="font-weight:700; color:#4F46E5;">크기 ${rad}px · ${s.finished ? `완료 ${clockText(s.finishSec || 0)}` : '미완료'}</div>
           <div style="color:#047857; font-weight:700;">맞춘 정답: ${escapeHtml(s.correctCount || 0)}개</div>
           <div style="color:#B91C1C; font-weight:700;">오답: ${escapeHtml(s.wrongCount || 0)}회</div>
         `;

@@ -6,6 +6,9 @@
 //   M2 the size sent to the teacher lagged one answer behind; L3 a finished student showed as "Q5"
 //   M4 turning the phone left answers stuck outside the screen
 //   M5/M6 the question text was cut on phones and the teacher screen overflowed sideways
+//   H2 a reloaded screen started over from zero and wiped the teacher's record
+//   M3 the same correct answer counted twice; a wrong answer had no words; H4 no time on the student screen
+//   L4 the screen kept drawing 60 times a second after the game
 // The hole is parked off the screen so nothing drifts into it by chance.
 // "The hole reaches a thing" is done by setting that thing's state to 'falling': swallowing, onSwallow and
 // the progress report then run as in a real game.
@@ -151,7 +154,10 @@ test('browser: donut engine — the teacher gets the size reached and sees "완�
   await student.frame.waitForSelector('#resultOverlay.show');
   await sleep(500);
   const end = await student.frame.evaluate(() => ({ size: gameEngine.hole.targetRadius, total: gameEngine.quizData.questions.length, shown: document.getElementById('resRadius').textContent }));
-  assert.deepEqual(reports.at(-1), { radius: end.size, stage: end.total, correctCount: 8, wrongCount: 0, finished: true });
+  const last = reports.at(-1);
+  assert.deepEqual({ radius: last.radius, stage: last.stage, correctCount: last.correctCount, wrongCount: last.wrongCount, finished: last.finished },
+    { radius: end.size, stage: end.total, correctCount: 8, wrongCount: 0, finished: true });
+  assert.ok(reports.every((r, i) => i === 0 || r.seq > reports[i - 1].seq), 'report numbers go up');
   assert.equal(end.shown, String(end.size));
   await waitUntil(async () => (await teacher.frame.locator('#liveLeaderboard .rank-row').allTextContents()).some((r) => r.includes('완료') && r.includes(`${end.size}px`)), { timeout: 15000, message: 'teacher row shows 완료' });
   await close();
@@ -181,6 +187,51 @@ test('browser: donut screens — the question is readable on a phone and the tea
     const m = await teacher.frame.evaluate(() => ({ client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth }));
     assert.ok(m.scroll <= m.client, `teacher live view at ${w}px scrolls sideways (${m.scroll} > ${m.client})`);
   }
+  await close();
+});
+
+test('browser: donut engine — a reloaded screen goes on where it was; each correct answer counts once (H2, M3)', { skip, timeout: 120000 }, async () => {
+  const { teacher, student, close } = await startClass('c7', { viewport: { width: 1280, height: 800 } });
+  await student.frame.evaluate(() => { gameEngine.hole.targetX = -500; gameEngine.hole.targetY = -500; });
+  const first = await fall(student, true);
+  // the swallowed answer does not come back: the other correct answer is the only one left
+  const left = await student.frame.evaluate(async () => {
+    await new Promise((r) => setTimeout(r, 2000));
+    const e = gameEngine;
+    return { q: e.currentQIndex, correct: e.props.filter((p) => p.isCorrect).map((p) => p.text) };
+  });
+  assert.equal(left.q, first.q);
+  assert.equal(left.correct.length, 1, `one correct answer left: ${left.correct}`);
+  await fall(student, false);
+  assert.match(await student.frame.locator('#feedback').textContent(), /다시 생각해 봐요/);
+  await fall(student, true); // question 1 done
+  await fall(student, true); // one correct answer of question 2
+  await sleep(500);
+  const before = await student.frame.evaluate(() => ({ q: gameEngine.currentQIndex, correct: gameEngine.stats.correct, wrong: gameEngine.stats.wrong, size: gameEngine.hole.targetRadius, taken: [...gameEngine.taken] }));
+  // the game frame is loaded again (a refresh, or leaving and coming back)
+  await student.frame.evaluate(() => location.reload());
+  await sleep(1500);
+  student.frame = await (await student.page.waitForSelector('iframe')).contentFrame();
+  await student.frame.waitForSelector('#screenGame.active', { timeout: 20000 });
+  await sleep(800);
+  const after = await student.frame.evaluate(() => ({ q: gameEngine.currentQIndex, correct: gameEngine.stats.correct, wrong: gameEngine.stats.wrong, size: gameEngine.hole.targetRadius, taken: [...gameEngine.taken] }));
+  assert.deepEqual(after, before, 'the screen goes on from the server record');
+  const row = (await teacher.frame.locator('#liveLeaderboard .rank-row').allTextContents()).join('|');
+  assert.ok(row.includes(`정답: ${before.correct}개`) && row.includes('Q2'), `the teacher still sees the progress: ${row}`);
+  assert.match(await student.frame.locator('#gameHUDTime').textContent(), /^[23]:\d\d$/, 'the student sees the time left');
+  await close();
+});
+
+test('browser: donut engine — the screen stops drawing when the game is over (L4)', { skip, timeout: 120000 }, async () => {
+  const { teacher, student, close } = await startClass('c8', { viewport: { width: 1280, height: 800 } });
+  await teacher.frame.click('button:has-text("게임 종료")');
+  await student.frame.waitForSelector('#resultOverlay.show');
+  const draws = await student.frame.evaluate(async () => {
+    let n = 0; const d = gameEngine.draw.bind(gameEngine); gameEngine.draw = () => { n += 1; d(); };
+    await new Promise((r) => setTimeout(r, 1000));
+    return n;
+  });
+  assert.equal(draws, 0);
   await close();
 });
 
