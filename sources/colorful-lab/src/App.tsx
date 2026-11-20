@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { CHAPTERS_DATA } from './data/chapters';
-import type { BrushProperty, BrushSize, ToolMode, InteractiveObject, Point } from './types/game';
+import type { BrushProperty, BrushSize, ToolMode, Point } from './types/game';
 import { CanvasRenderer } from './components/CanvasRenderer';
 import { PaletteBar } from './components/PaletteBar';
 import { HeaderBar } from './components/HeaderBar';
@@ -177,11 +177,6 @@ export const App: React.FC = () => {
     setCanvasKey((prev) => prev + 1);
   }, []);
 
-  // Handle when an object is scientifically solved
-  const handleObjectSolved = useCallback((_obj: InteractiveObject, _feedback: string) => {
-    // Record solved state
-  }, []);
-
   // Handle Stage Clear
   const handleStageClear = useCallback(() => {
     // The canvas calls this when the player steps into the exit. Report each stage once.
@@ -284,7 +279,6 @@ export const App: React.FC = () => {
           activeBrush={activeBrush}
           toolMode={toolMode}
           brushSize={brushSize}
-          onObjectSolved={handleObjectSolved}
           onStageClear={handleStageClear}
           joystickVector={joystickVector}
           frozen={paused || endState === 'ended' || isGuideOpen || isJournalOpen || isVictoryOpen}

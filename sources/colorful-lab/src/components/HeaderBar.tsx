@@ -41,8 +41,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           <div>
             <h1 className="font-jua text-lg text-slate-900 leading-tight flex items-center gap-1.5">
               <span>컬러풀 랩</span>
-              <span className="text-xs bg-indigo-100 text-indigo-700 px-1.5 py-0.2 rounded-md font-sans font-bold">
-                Chicory × 초등과학
+              <span className="text-xs bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded-md font-sans font-bold">
+                초등 과학
               </span>
             </h1>
             <p className="font-gowun text-xs text-slate-600 hidden sm:block">

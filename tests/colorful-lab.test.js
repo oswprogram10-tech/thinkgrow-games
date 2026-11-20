@@ -32,7 +32,7 @@ test('colorful-lab builds a package that passes the app-rule check, with the SDK
   assert.equal(built.ok, true, built.errors.join('\n'));
   // The bundle (React) mentions network calls; the game never makes one. Nothing else may warn.
   assert.deepEqual(built.warnings.filter((w) => !/네트워크 호출은 CSP/.test(w)), []);
-  assert.equal(built.fileName, 'tg-colorful-lab-1.0.0.zip');
+  assert.equal(built.fileName, 'tg-colorful-lab-1.1.0.zip');
   assert.ok(built.files.includes('thinkgrow-game-sdk.js'), 'the SDK file is in the package');
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
@@ -156,6 +156,87 @@ test('browser: a teacher end shows a notice in the game', { skip, timeout: 90000
     await game.getByRole('button', { name: /게임 끝내기/ }).waitFor({ timeout: 15000 });
     await page.click('#end');
     await game.getByText('선생님이 게임을 끝냈습니다').waitFor({ timeout: 5000 });
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+// Open the built package in the dev shell as a student run; returns the page, the game frame and console problems.
+async function openStudentRun(startInfo = {}) {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  tmp ??= mkdtempSync(join(tmpdir(), 'tg-colorful-lab-'));
+  const built = buildPackage(GAME_DIR);
+  const zipPath = join(tmp, `run-${Date.now()}-${built.fileName}`);
+  writeFileSync(zipPath, built.zip);
+  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode: 'play', ...startInfo } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const problems = [];
+  page.on('pageerror', (err) => problems.push(`pageerror: ${err.message}`));
+  page.on('console', (msg) => {
+    if (/favicon/.test(msg.location().url)) return;
+    if (msg.type() === 'error' || /content security policy|refused to|violates/i.test(msg.text())) problems.push(`console ${msg.type()}: ${msg.text()}`);
+  });
+  await page.goto(shell.shellUrl);
+  await page.waitForFunction(() => window.__devShell?.loaded && window.__devShell.state?.ready === true, null, { timeout: 15000, polling: 50 });
+  const game = page.frameLocator('iframe');
+  await game.getByRole('button', { name: /게임 끝내기/ }).waitFor({ timeout: 15000 });
+  return { shell, page, game, problems };
+}
+
+test('browser: stage 1-1 played for real - lotus bridge, clear window, progress and save, no CSP errors', { skip, timeout: 90000 }, async () => {
+  const { shell, page, game, problems } = await openStudentRun();
+  try {
+    // Paint both seeds with water (the default brush of 1-1), drawing in world coordinates (800x600).
+    const box = await game.locator('canvas').nth(1).boundingBox();
+    const at = (x, y) => [box.x + (x / 800) * box.width, box.y + (y / 600) * box.height];
+    await page.mouse.move(...at(322, 262));
+    await page.mouse.down();
+    for (let row = 0; row <= 7; row++) {
+      const y = 262 + (76 * row) / 7;
+      for (let k = 0; k <= 20; k++) await page.mouse.move(...at(row % 2 ? 478 - 7.8 * k : 322 + 7.8 * k, y));
+    }
+    await page.mouse.up();
+    // Walk right across the lotus pads into the exit with the keyboard.
+    await page.keyboard.down('ArrowRight');
+    await game.getByText('이번 방을 통과했어요').waitFor({ timeout: 15000 });
+    await page.keyboard.up('ArrowRight');
+    await page.waitForTimeout(500); // confetti
+    const log = await page.evaluate(() => window.__devShell.log.filter((e) => e.dir === 'in').map((e) => e.type));
+    assert.ok(log.includes('progress'), 'progress sent');
+    assert.ok(log.includes('save'), 'progress saved');
+    const state = await page.evaluate(() => JSON.parse(JSON.stringify(window.__devShell.state)));
+    assert.deepEqual(state.saved.cleared, ['stage-1-1']);
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: the teacher picks the chapters - only chapter 3, score out of 3', { skip, timeout: 90000 }, async () => {
+  const { shell, page, game } = await openStudentRun({ config: { chapters: [3] } });
+  try {
+    assert.deepEqual(await game.locator('header select option').allInnerTexts(), ['3장 알록달록 화학 실험실']);
+    await game.getByRole('button', { name: /게임 끝내기/ }).click();
+    await page.waitForFunction(() => window.__devShell.state.exited === true, null, { timeout: 10000 });
+    const state = await page.evaluate(() => JSON.parse(JSON.stringify(window.__devShell.state)));
+    assert.equal(state.result.maxScore, 3);
+    assert.equal(state.result.total, 3);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: a teacher pause shows a notice and the resume hides it', { skip, timeout: 90000 }, async () => {
+  const { shell, page, game } = await openStudentRun();
+  try {
+    await page.click('#pause');
+    await game.getByText('선생님이 잠시 멈췄어요').waitFor({ timeout: 5000 });
+    await page.click('#resume');
+    await game.getByText('선생님이 잠시 멈췄어요').waitFor({ state: 'detached', timeout: 5000 });
   } finally {
     await page.close();
     await shell.close();

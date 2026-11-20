@@ -28,7 +28,6 @@ interface CanvasRendererProps {
   activeBrush: BrushProperty;
   toolMode: ToolMode;
   brushSize: BrushSize;
-  onObjectSolved: (obj: InteractiveObject, feedback: string) => void;
   onStageClear: () => void;
   joystickVector?: Point;
   // Teacher paused or ended the run: no movement, no painting.
@@ -86,12 +85,10 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   activeBrush,
   toolMode,
   brushSize,
-  onObjectSolved,
   onStageClear,
   joystickVector,
   frozen = false,
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
   const visualCanvasRef = useRef<HTMLCanvasElement>(null);
   const mainCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -126,6 +123,11 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   const showBannerRef = useRef<(m: string) => void>(() => undefined);
   // The brush of the stroke in progress: circuit messages follow copper, rubber and sponge strokes only.
   const strokeBrushRef = useRef<BrushProperty | null>(null);
+  // The render loop reads the current brush here (L2: the tip colour used to stay on the first brush).
+  const activeBrushRef = useRef<BrushProperty>(activeBrush);
+  useEffect(() => {
+    activeBrushRef.current = toolMode === 'eraser' ? 'ERASER' : activeBrush;
+  }, [activeBrush, toolMode]);
   const bannerTimerRef = useRef<number | null>(null);
   // Keyboard play (M6): Space paints at the brush tip; the aim circle shows once the keys are used.
   const keyboardUsedRef = useRef<boolean>(false);
@@ -133,7 +135,6 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   const strokeEndRef = useRef<() => void>(() => undefined);
   // Bumped when objects change, so the screen-reader description below is rebuilt.
   const [describeTick, setDescribeTick] = useState(0);
-  const animationFrameIdRef = useRef<number | null>(null);
   // Was the player inside an exit last frame? The clear fires only when the player steps in.
   const inExitRef = useRef<boolean>(false);
   const frozenRef = useRef<boolean>(frozen);
@@ -375,9 +376,8 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     }
 
     if (message) showBanner(message);
-    onObjectSolved(obj, message || '과학 반응 성공!');
     unlockDoorsIfReady();
-  }, [addParticle, onObjectSolved, showBanner, unlockDoorsIfReady]);
+  }, [addParticle, showBanner, unlockDoorsIfReady]);
 
   // Undo an object's reaction (the sponge wiped its paint away).
   const undoReaction = useCallback((obj: InteractiveObject) => {
@@ -487,7 +487,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       vCtx.arc(worldX, worldY, radius, 0, Math.PI * 2);
       vCtx.fill();
 
-      // Organic splatter effect for Chicory feel
+      // A few droplets around big dabs
       if (brushSize === 'splat' || brushSize === 'large') {
         for (let i = 0; i < 3; i++) {
           const angle = Math.random() * Math.PI * 2;
@@ -818,7 +818,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       // Clear main canvas
       ctx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
 
-      // 1. Draw Chicory-Style Lab Background (B&W sketch floor & lab equipment)
+      // 1. Lab background (sketch floor)
       drawLabBackground(ctx);
 
       // 2. Composite Player's Visual Paint Layer
@@ -859,14 +859,13 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     };
 
     animId = requestAnimationFrame(render);
-    animationFrameIdRef.current = animId;
 
     return () => {
       cancelAnimationFrame(animId);
     };
   }, [stage, onStageClear, addParticle, joystickVector]);
 
-  // Background drawing helper: Chicory-style hand-drawn laboratory
+  // Background drawing helper: hand-drawn laboratory
   const drawLabBackground = (ctx: CanvasRenderingContext2D) => {
     // Warm paper-like lab floor
     ctx.fillStyle = '#f8fafc';
@@ -888,7 +887,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       ctx.stroke();
     }
 
-    // Outer Laboratory Walls with Chicory hand-drawn sketchy border
+    // Outer laboratory walls
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 6;
     ctx.strokeRect(16, 16, 768, 568);
@@ -951,7 +950,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
           // Ice tag
           ctx.fillStyle = '#0369a1';
-          ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('❄️ 단단한 얼음 발판 (고체)', obj.x + 8, obj.y + obj.height / 2 + 5);
         } else if (obj.currentState === 'boiling_steam') {
           // Boiling geyser
@@ -960,7 +959,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
 
           ctx.fillStyle = '#b91c1c';
-          ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('♨️ 상승 기류 (기체)', obj.x + 10, obj.y + obj.height / 2 + 5);
         } else {
           // Liquid Water
@@ -978,7 +977,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           }
 
           ctx.fillStyle = '#075985';
-          ctx.font = '15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = '15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText(obj.metadata?.hazard ? '⚡ 물웅덩이 (감전 주의)' : obj.metadata?.barrier ? '깊은 물 (액체)' : '얕은 웅덩이 (액체)', obj.x + 6, obj.y + obj.height / 2);
         }
         break;
@@ -1023,7 +1022,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.stroke();
 
           ctx.fillStyle = '#4b5563';
-          ctx.font = '14px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = '14px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🌱 잠든 씨앗', obj.x - 5, obj.y - 4);
         }
         break;
@@ -1066,7 +1065,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.stroke();
 
           ctx.fillStyle = '#6b7280';
-          ctx.font = '14px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = '14px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🥀 시든 덩굴', obj.x + 4, obj.y - 6);
         }
         break;
@@ -1082,11 +1081,11 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
         if (obj.isSolved) {
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('💧 응결 완료!', obj.x + 8, obj.y + obj.height / 2 + 4);
         } else {
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('♨️ 고열 증기', obj.x + 8, obj.y + obj.height / 2 + 4);
         }
         break;
@@ -1109,7 +1108,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.stroke();
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         ctx.fillText(obj.name.slice(0, 7), obj.x + 6, obj.y + obj.height / 2 + 4);
         if (obj.metadata?.pole) {
           ctx.fillText(obj.metadata.pole === 'MAGNET_N' ? '🧲 N극' : '🧲 S극', obj.x + 6, obj.y + obj.height / 2 + 22);
@@ -1133,7 +1132,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
         }
         ctx.fillStyle = isBridge && !obj.isSolved ? '#f8fafc' : '#1e293b';
-        ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         const pole = obj.metadata?.pole ? (obj.metadata.pole === 'MAGNET_N' ? ' N극' : ' S극') : '';
         const label = obj.isSolved ? (isBridge ? '🧲 다리 연결 완료' : '🧲 고리') : isBridge ? '🧲 멀리 있는 다리' : '🧲 자석 고리';
         ctx.fillText(label + pole, obj.x + 6, obj.y + obj.height / 2 + 4);
@@ -1149,7 +1148,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
         if (obj.width > obj.height) {
           ctx.fillStyle = '#292524';
-          ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🪨 높은 절벽 (덩굴 사다리로만 오를 수 있어요)', obj.x + 8, obj.y + obj.height / 2 + 4);
         }
         break;
@@ -1160,7 +1159,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.fillStyle = '#334155';
         ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
         ctx.fillStyle = '#e2e8f0';
-        ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         ctx.fillText('⚠️ 깊은 낭떠러지', obj.x + 40, obj.y + 40);
         break;
       }
@@ -1191,7 +1190,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           }
 
           ctx.fillStyle = '#854d0e';
-          ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('☀️ 집광 렌즈', obj.x - 2, obj.y - 8);
         } else {
           // Statue casting shadow
@@ -1202,7 +1201,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
 
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🔑 조각상', obj.x + 6, obj.y + obj.height / 2 + 4);
         }
         break;
@@ -1228,7 +1227,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         }
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         if (obj.isSolved) {
           ctx.fillText(obj.metadata?.indicatorLabel ?? '', obj.x - 10, obj.y - 8);
         } else {
@@ -1246,7 +1245,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         const riverLabel = obj.metadata?.barrier
           ? '⚠️ 산성 수로'
           : !obj.isSolved
@@ -1256,7 +1255,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
               : '⛔ 위험한 발판';
         ctx.fillText(riverLabel, obj.x + 4, obj.y + obj.height / 2 + 4);
         if (obj.isSolved && obj.metadata?.indicatorLabel) {
-          ctx.font = '14px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = '14px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText(obj.metadata.indicatorLabel, obj.x + 4, obj.y + obj.height / 2 + 20);
         }
         break;
@@ -1289,7 +1288,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.stroke();
 
           ctx.fillStyle = '#047857';
-          ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🫧 중화 완료 (통과 가능!)', obj.x, obj.y - 10);
         } else {
           // Angry acidic slime
@@ -1309,7 +1308,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.fill();
 
           ctx.fillStyle = '#991b1b';
-          ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('👿 강산성 슬라임', obj.x + 10, obj.y - 12);
         }
         break;
@@ -1327,7 +1326,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.fillStyle = '#ef4444';
         ctx.fillRect(obj.x + 8, obj.y - 8, 22, 10);
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         ctx.fillText('+', obj.x + 14, obj.y + 24);
 
         // (-) Terminal Blue
@@ -1337,7 +1336,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.fillText('-', obj.x + obj.width - 22, obj.y + 24);
 
         ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.font = 'bold 15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         ctx.fillText('⚡ 3V 배터리', obj.x + 10, obj.y + obj.height / 2 + 10);
         break;
       }
@@ -1364,7 +1363,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.fill();
 
           ctx.fillStyle = '#854d0e';
-          ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('💡 점등 완료!', obj.x + 4, obj.y - 10);
         } else {
           // Dark glass bulb
@@ -1377,7 +1376,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.stroke();
 
           ctx.fillStyle = '#475569';
-          ctx.font = '15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = '15px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('💡 꺼진 전구', obj.x + 6, obj.y - 8);
         }
         break;
@@ -1411,7 +1410,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.restore();
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 14px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.font = 'bold 14px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         ctx.fillText(obj.isSolved ? '🌀 환풍기 가동' : '환풍기 정지', obj.x, obj.y - 6);
         break;
       }
@@ -1427,7 +1426,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
 
           ctx.fillStyle = '#14532d';
-          ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🔓 개방됨', obj.x + 12, obj.y + obj.height / 2 + 5);
         } else {
           // Locked door
@@ -1438,7 +1437,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
 
           ctx.fillStyle = '#7f1d1d';
-          ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🔒 잠김', obj.x + 16, obj.y + obj.height / 2 + 5);
         }
         break;
@@ -1462,7 +1461,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.setLineDash([]);
 
         ctx.fillStyle = open ? '#312e81' : '#334155';
-        ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+        ctx.font = 'bold 16px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(open ? '🚪 다음 연구실' : '🔒 아직 잠김', cx, obj.y - 8);
         ctx.textAlign = 'start';
@@ -1473,13 +1472,13 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     ctx.restore();
   };
 
-  // Draw Chicory-style Player Character (Dr. Dot)
+  // Draw the player character (Dr. Dot)
   const drawPlayer = (ctx: CanvasRenderingContext2D, player: Player) => {
     ctx.save();
     ctx.translate(player.x, player.y);
 
-    const activeColorObj = ALL_BRUSHES.find((b) => b.id === activeBrush);
-    const brushTipColor = activeColorObj?.color || '#3b82f6';
+    const current = activeBrushRef.current;
+    const brushTipColor = current === 'ERASER' ? ERASER_TOOL.color : ALL_BRUSHES.find((b) => b.id === current)?.color || '#3b82f6';
 
     // Shadow underneath
     ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
@@ -1498,7 +1497,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     ctx.fill();
     ctx.stroke();
 
-    // Cute ears (Chicory style)
+    // Ears
     ctx.beginPath();
     ctx.arc(-11, -16, 5, 0, Math.PI * 2);
     ctx.arc(11, -16, 5, 0, Math.PI * 2);
@@ -1567,7 +1566,6 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
   return (
     <div
-      ref={containerRef}
       tabIndex={0}
       role="application"
       aria-label="실험실 화면. 방향키나 W A S D로 움직이고, 스페이스바를 누르고 있으면 붓 끝의 점선 동그라미 자리에 칠해요."

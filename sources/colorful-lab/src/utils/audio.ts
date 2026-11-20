@@ -77,27 +77,6 @@ class SoundEngine {
     }
   }
 
-  // 2. Water / Splash
-  public playWaterSplash() {
-    if (this.isMuted) return;
-    this.initContext();
-    if (!this.ctx) return;
-
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(500, this.ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(120, this.ctx.currentTime + 0.25);
-
-    gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.25);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start();
-    osc.stop(this.ctx.currentTime + 0.26);
-  }
-
   // 3. Ice Freeze (Chime / Crackle)
   public playFreeze() {
     if (this.isMuted) return;
@@ -312,7 +291,7 @@ class SoundEngine {
     osc.stop(this.ctx.currentTime + 0.05);
   }
 
-  // 12. Gentle Chicory-style Ambient BGM Loop
+  // 12. Gentle ambient background music loop
   public toggleBGM(): boolean {
     this.initContext();
     if (!this.ctx) return false;

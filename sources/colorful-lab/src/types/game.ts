@@ -29,7 +29,7 @@ export interface PaintColor {
   icon: string;
 }
 
-export type ToolMode = 'brush' | 'eraser' | 'picker';
+export type ToolMode = 'brush' | 'eraser';
 export type BrushSize = 'small' | 'medium' | 'large' | 'splat';
 
 export interface Point {
@@ -111,7 +111,6 @@ export interface Stage {
   availableBrushes: BrushProperty[];
   playerStart: Point;
   objects: InteractiveObject[];
-  circuitWires?: { x: number; y: number; isConductive: boolean }[];
   clearConditionDescription: string;
   conceptSummary: ScienceConceptSummary;
   // Chapter 4: 'parallel' needs every device on its own branch.
@@ -125,14 +124,4 @@ export interface Chapter {
   targetGrades: string;
   coverColor: string;
   stages: Stage[];
-}
-
-export interface JournalDiscovery {
-  id: string;
-  title: string;
-  chapterId: number;
-  date: string;
-  category: ScienceCategory;
-  summary: [string, string, string];
-  icon: string;
 }
