@@ -31,7 +31,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   // Chosen with the keyboard: keep the focus so the arrow keys can keep choosing.
   const pickedWithPointerRef = useRef(false);
   return (
-    <header className="w-full max-w-[800px] mx-auto mb-2 lab-card bg-white border-3 border-slate-900 p-2.5 shadow-sm">
+    <header className="w-full max-w-[64rem] shrink-0 lab-card bg-white border-3 border-slate-900 p-2.5 short:p-1.5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         {/* Title & Brand */}
         <div className="flex items-center gap-2">

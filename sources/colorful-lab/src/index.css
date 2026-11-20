@@ -1,11 +1,19 @@
 @import "tailwindcss";
 
+/* Short landscape screens (phone landscape): palette beside the canvas. */
+@custom-variant short (@media (max-height: 560px) and (orientation: landscape));
+
 @layer base {
   * {
     box-sizing: border-box;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+  }
+
+  /* Everything is sized in rem: a big screen (TV, smart board) gets bigger text and a bigger game (M13). */
+  html {
+    font-size: clamp(16px, min(1.05vw, 1.85vh), 26px);
   }
 
   body {
@@ -31,7 +39,16 @@
   font-family: 'Gowun Dodum', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
 }
 
-/* Chicory & Lab sketch styles */
+/* The canvas fills its area at 4:3, limited by both the width and the height of the area (H2). */
+.canvas-area {
+  container-type: size;
+}
+.game-canvas {
+  aspect-ratio: 4 / 3;
+  width: min(100cqw, calc(100cqh * 4 / 3));
+}
+
+/* Lab sketch styles */
 .lab-card {
   background: #ffffff;
   border: 3px solid #1e293b;

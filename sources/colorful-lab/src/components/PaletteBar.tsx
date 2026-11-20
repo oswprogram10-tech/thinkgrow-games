@@ -37,11 +37,11 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
   const stageBrushes = ALL_BRUSHES.filter((b) => availableBrushes.includes(b.id));
 
   return (
-    <div className="w-full max-w-[800px] mx-auto mt-3 p-3 lab-card bg-amber-50 border-3 border-slate-900 shadow-md">
+    <div className="w-full shrink-0 p-3 lab-card bg-amber-50 border-3 border-slate-900 shadow-md short:w-60 short:p-2 short:overflow-y-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Available Stage Brushes */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-jua text-sm text-slate-700 mr-1 flex items-center gap-1">
+          <span className="font-jua text-sm text-slate-700 mr-1 flex items-center gap-1 short:hidden">
             🎨 팔레트:
           </span>
           {stageBrushes.map((brush) => {
@@ -112,7 +112,7 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
                     soundEngine.playClick();
                     onSetBrushSize(size);
                   }}
-                  className={`px-2 py-1 rounded-lg font-jua text-xs transition-all ${
+                  className={`px-2 py-1 rounded-lg font-jua text-xs whitespace-nowrap transition-all ${
                     isCur
                       ? 'bg-slate-900 text-white font-bold shadow-sm'
                       : 'text-slate-600 hover:bg-slate-100'

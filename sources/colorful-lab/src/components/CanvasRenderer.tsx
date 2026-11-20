@@ -1248,7 +1248,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative w-full max-w-[800px] h-[600px] mx-auto select-none overflow-hidden rounded-2xl border-4 border-slate-800 shadow-2xl bg-white"
+      className="game-canvas relative select-none overflow-hidden rounded-2xl border-4 border-slate-800 shadow-2xl bg-white"
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* Visual Drawing Layer (Canvas) */}

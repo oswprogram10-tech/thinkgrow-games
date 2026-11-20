@@ -222,7 +222,7 @@ export const App: React.FC = () => {
   const isLastStage = currentChapterId === CHAPTERS_DATA.length && currentStageNumber === currentChapter.stages.length;
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-slate-900 flex flex-col items-center justify-between p-2 md:p-3 select-none">
+    <div className="relative w-screen h-screen overflow-hidden bg-slate-900 flex flex-col items-center gap-2 p-2 md:p-3 select-none">
       {/* 1. Header Bar */}
       <HeaderBar
         chapters={CHAPTERS_DATA}
@@ -243,8 +243,10 @@ export const App: React.FC = () => {
         stageTitle={currentStage.title}
       />
 
-      {/* 3. Main Dual-Layer Canvas Viewport */}
-      <div className="relative flex-1 w-full flex items-center justify-center max-h-[600px]">
+      {/* 3. Canvas + palette. The canvas keeps 4:3 and fills the space that is left (H2).
+          On short landscape screens the palette sits to the right of the canvas. */}
+      <div className="flex-1 min-h-0 w-full max-w-[64rem] flex flex-col short:flex-row gap-2">
+      <div className="canvas-area relative flex-1 min-h-0 min-w-0 flex items-center justify-center">
         <CanvasRenderer
           key={`${currentStage.id}-${canvasKey}`}
           stage={currentStage}
@@ -280,6 +282,7 @@ export const App: React.FC = () => {
         isBgmOn={isBgmOn}
         onToggleBgm={handleToggleBgm}
       />
+      </div>
 
       {/* 5. Modals */}
       <ScienceJournalModal

@@ -9,10 +9,11 @@ interface HintCardProps {
 }
 
 export const HintCard: React.FC<HintCardProps> = ({ hint, curriculum, stageTitle }) => {
-  const [isOpen, setIsOpen] = useState<boolean>(true);
+  // Short screens start with the hint folded so the canvas keeps its room.
+  const [isOpen, setIsOpen] = useState<boolean>(() => typeof window === 'undefined' || window.innerHeight >= 760);
 
   return (
-    <div className="w-full max-w-[800px] mx-auto mb-2.5">
+    <div className="w-full max-w-[64rem] shrink-0">
       <div className="lab-card-sm bg-amber-100 border-2 border-slate-900 px-3.5 py-2 shadow-sm flex flex-col transition-all">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
