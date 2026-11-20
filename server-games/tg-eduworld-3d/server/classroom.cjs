@@ -32,6 +32,8 @@ function unknownAssetIds(lesson){
 const need=(condition,code,status=400)=>{if(!condition)throw new Fault(code,status);};
 const text=(value,max=80)=>{need(typeof value==='string'&&value.trim().length>0&&value.length<=max,'TEXT_INVALID');return value.trim();};
 const clone=Lessons.clone;
+// The first phase of a round for this lesson's subject.
+const firstPhase=lesson=>lesson.subject==='english'?'checkpoint':lesson.subject==='social'?'guide':'work';
 class Classroom{
  constructor(store,{classId,now=()=>Date.now(),proxy=true,randomInt=crypto.randomInt,packVersion=null}={}){this.classId=classId;this.packVersion=packVersion;this.randomInt=randomInt;this.store=store;this.now=now;this.proxy=proxy;this.connections=new Map();this.moves=new Map();this.dirty=false;}
  get data(){return this.store.data;}
@@ -51,8 +53,21 @@ class Classroom{
    const known=row.students.find(s=>s.id===actor.id);
    if(!known){need(row.students.length<30,'CLASS_FULL',409);row.students.push({id:actor.id,name:actor.name,code:null});this.save();}
    else if(known.name!==actor.name){known.name=actor.name;for(const run of Object.values(this.data.runs))if(run.actors[actor.id])run.actors[actor.id].name=actor.name;this.save();}
+   this.joinRunning(row,actor);
   }else if(!row.ownerId){row.ownerId=actor.id;this.save();}
   return actor;
+ }
+ newPair(lesson,members,message){return {id:id(),members,round:0,variants:[this.randomInt(16),this.randomInt(16)],status:'active',phase:firstPhase(lesson),message,work:[],attempts:0};}
+ // A student who comes in after the start (late, a slow tablet, another device) joins the running run as a
+ // waiting player at the start point: with the student left alone in an odd class whose first round has not
+ // begun, otherwise in a new pair of one that the next late student or the teacher's pair assignment completes.
+ joinRunning(row,actor){
+  const run=this.data.runs[row.currentRun];
+  if(!run||run.status!=='running'||run.actors[actor.id])return;
+  run.actors[actor.id]={id:actor.id,name:actor.name,x:0,y:Lessons.heightAt(run.lesson,0,0),z:0,heading:Math.PI,lastSeq:0,help:false,...(run.mode==='explore'?{spaceId:'outdoor',floorId:'ground',spaceEpoch:0}:{})};
+  const open=run.pairs.find(p=>p.members.length===1&&p.status==='active'&&p.round===0&&!run.results[p.id+':0']);
+  if(open)open.members.push(actor.id);else run.pairs.push(this.newPair(run.lesson,[actor.id],''));
+  this.save();
  }
  classFor(actor,classId){if(actor.role==='teacher')return this.owner(actor,classId);need(actor.classId===classId&&classId===this.classId,'CLASS_FORBIDDEN',403);const row=this.data.classes[classId];need(row&&row.students.some(s=>s.id===actor.id),'CLASS_FORBIDDEN',403);return row;}
  connect(actor,tabId,{recover=false}={}){
@@ -118,7 +133,7 @@ class Classroom{
   need(['lesson','explore'].includes(mode),'RUN_MODE_INVALID');need(mode!=='explore'||Spaces.bindingList(lesson).length||Spaces.hasWalkSurfaces(lesson),'INTERIOR_NOT_READY');
   const run={id:id(),classId,ownerId:actor.id,lessonId,revisionId:revision?.id||null,practice:!revision,lesson,status:'running',frozen:false,process:null,processResponses:{},createdAt:this.now(),pairs:[],actors:{},receipts:{},results:{}};
   row.students.forEach(s=>{run.actors[s.id]={id:s.id,name:s.name,x:0,y:Lessons.heightAt(lesson,0,0),z:0,heading:Math.PI,lastSeq:0,help:false};});
-  for(let i=0;i<row.students.length;i+=2)run.pairs.push({id:id(),members:row.students.slice(i,i+2).map(s=>s.id),round:0,variants:[this.randomInt(16),this.randomInt(16)],status:'active',phase:lesson.subject==='english'?'checkpoint':lesson.subject==='social'?'guide':'work',message:'',work:[],attempts:0});
+  for(let i=0;i<row.students.length;i+=2)run.pairs.push(this.newPair(lesson,row.students.slice(i,i+2).map(s=>s.id),''));
   if(mode==='explore'){run.mode='explore';for(const a of Object.values(run.actors))Object.assign(a,{spaceId:'outdoor',floorId:'ground',spaceEpoch:0});}
   run.worldHash=Lessons.worldFor(lesson).fingerprint;this.data.runs[run.id]=run;row.currentRun=run.id;this.save();return this.snapshot(actor,classId);
  }
@@ -129,7 +144,7 @@ class Classroom{
  finish(run,pair){
   const key=pair.id+':'+pair.round;if(run.results[key])return;
   run.results[key]={pairId:pair.id,round:pair.round,navigator:pair.members[pair.round%2],runner:pair.members[(pair.round+1)%2],subject:run.lesson.subject,completedAt:this.now(),attempts:pair.attempts};
-  if(pair.round===0){pair.round=1;pair.phase=run.lesson.subject==='english'?'checkpoint':run.lesson.subject==='social'?'guide':'work';pair.message='역할을 바꾸었어요.';pair.work=[];pair.attempts=0;for(const member of pair.members){const a=run.actors[member];a.x=0;a.y=Lessons.heightAt(run.lesson,0,0);a.z=0;a.heading=Math.PI;if(run.mode==='explore')SpacesRuntime.reset(this,run,a);this.moves.delete(run.id+':'+member);}}
+  if(pair.round===0){pair.round=1;pair.phase=firstPhase(run.lesson);pair.message='역할을 바꾸었어요.';pair.work=[];pair.attempts=0;for(const member of pair.members){const a=run.actors[member];a.x=0;a.y=Lessons.heightAt(run.lesson,0,0);a.z=0;a.heading=Math.PI;if(run.mode==='explore')SpacesRuntime.reset(this,run,a);this.moves.delete(run.id+':'+member);}}
   else pair.status='complete';
   this.save();
  }
@@ -221,7 +236,7 @@ class Classroom{
    need(studentId!==partnerId&&run.actors[studentId]&&run.actors[partnerId],'PAIR_SELECTION_INVALID');
    for(const member of [studentId,partnerId]){const old=this.pairFor(run,member);need(old.status==='complete'||old.members.length<2,'PAIR_BUSY',409);}
    for(const p of run.pairs)p.members=p.members.filter(member=>![studentId,partnerId].includes(member));run.pairs=run.pairs.filter(p=>p.members.length);
-   run.pairs.push({id:id(),members:[studentId,partnerId],round:0,variants:[this.randomInt(16),this.randomInt(16)],status:'active',phase:run.lesson.subject==='english'?'checkpoint':run.lesson.subject==='social'?'guide':'work',message:'선생님이 새 짝을 배정했어요.',work:[],attempts:0});
+   run.pairs.push(this.newPair(run.lesson,[studentId,partnerId],'선생님이 새 짝을 배정했어요.'));
    for(const member of [studentId,partnerId]){run.actors[member].x=0;run.actors[member].y=Lessons.heightAt(run.lesson,0,0);run.actors[member].z=0;if(run.mode==='explore')SpacesRuntime.reset(this,run,run.actors[member]);this.moves.delete(run.id+':'+member);}
   }
   else if(action==='ack-help'){need(run.actors[studentId],'STUDENT_NOT_FOUND');run.actors[studentId].help=false;}
@@ -314,7 +329,8 @@ class Classroom{
  snapshot(actor,classId,{lessonless=false}={}){
   const row=this.classFor(actor,classId),run=this.data.runs[row.currentRun];
   if(run?.mode==='explore')for(const a of Object.values(run.actors))SpacesRuntime.recover(this,run,a);
-  if(!run)return {actor:{id:actor.id,name:actor.name,role:actor.role},class:{id:row.id,title:row.title},run:null};
+  // (a student who came only after the run ended was never in it: nothing to show, not an error)
+  if(!run||(actor.role==='student'&&!run.actors[actor.id]))return {actor:{id:actor.id,name:actor.name,role:actor.role},class:{id:row.id,title:row.title},run:null};
   const common={actor:{id:actor.id,name:actor.name,role:actor.role},class:{id:row.id,title:row.title},run:{id:run.id,status:run.status,frozen:run.frozen,practice:run.practice,...(lessonless?{}:{lesson:clone(run.lesson),assetRows:this.assetRows(run)}),layers:{sea:true,cave:true},hash:run.worldHash||Lessons.worldFor(run.lesson).fingerprint,players:Object.values(run.actors).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y??Lessons.heightAt(run.lesson,a.x,a.z),z:a.z,heading:a.heading,help:a.help,online:(this.connections.get(a.id)?.seen||0)>this.now()-15000})),completedRounds:Object.keys(run.results).length,totalRounds:Object.keys(run.results).length+run.pairs.filter(p=>p.members.length===2&&p.status==='active').reduce((sum,p)=>sum+2-p.round,0),process:run.process?clone(run.process):null,...(lessonless?{}:{processLessons:clone(run.lesson.processLessons||[])}),teacherDemo:(run.teacherDemo&&run.teacherDemo.active&&((run.teacherDemo.lastSeen||0)>this.now()-15000))?clone(run.teacherDemo):null}};
    if(run.teacherDemo&&run.teacherDemo.active&&((run.teacherDemo.lastSeen||0)<=this.now()-15000)){run.teacherDemo.active=false;this.dirty=true;}
   if(run.mode==='explore'){common.run.mode='explore';common.run.totalRounds=0;common.run.completedRounds=0;common.run.players=common.run.players.map(p=>({...p,...SpacesRuntime.location(run,run.actors[p.id])}));if(actor.role==='student')common.run.selfSequence=run.actors[actor.id].lastSeq;}

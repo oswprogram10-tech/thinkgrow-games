@@ -341,6 +341,62 @@ test('eduworld: a student plays only their own pair and role; private task data 
   proc.stop();
 });
 
+test('eduworld: a student who comes after the start joins the run as waiting; the next one completes the pair', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const { snapshot } = await startLesson(proc); // students 1 and 2 are in, the run is running
+  const runId = snapshot.run.id;
+  const [s3, s4, s5] = [3, 4, 5].map((n) => who('student', n));
+  const state = (ctx, tab) => call(proc, ctx, 'GET', `/api/state?classId=c1&tabId=${tab}`);
+
+  // student 3, late: in the run, waiting at the start point, and the live stream opens (not blocked)
+  assert.equal((await call(proc, s3, 'GET', '/api/me')).status, 200);
+  await connectTab(proc, s3, 'tab-student-3');
+  const three = await state(s3, 'tab-student-3');
+  assert.equal(three.status, 200, three.text);
+  assert.equal(three.json().run.id, runId);
+  assert.equal(three.json().run.pair.role, 'waiting');
+  const live = await openStream(`${proc.base}/api/events?classId=c1&tabId=tab-student-3`, header(s3));
+  const first = await live.next();
+  assert.equal(first.event, 'message', `a full state, not ${first.event}: ${first.data}`);
+  assert.equal(JSON.parse(first.data).run.pair.role, 'waiting');
+  live.close();
+
+  // student 4, late too: completes student 3's pair, which starts at its first round
+  await call(proc, s4, 'GET', '/api/me');
+  await connectTab(proc, s4, 'tab-student-4');
+  const four = (await state(s4, 'tab-student-4')).json().run.pair;
+  assert.equal(four.round, 0);
+  assert.equal(four.partner, s3.actor_id);
+  assert.deepEqual([(await state(s3, 'tab-student-3')).json().run.pair.role, four.role].sort(), ['navigator', 'runner']);
+
+  // the teacher sees both, in one pair; the counts include the new pair's two rounds
+  const teacher = (await call(proc, who('teacher', 1), 'GET', '/api/state?classId=c1')).json().run;
+  assert.ok([s3, s4].every((s) => teacher.players.some((p) => p.id === s.actor_id)));
+  assert.ok(teacher.pairs.some((p) => p.members.length === 2 && p.members.includes(s3.actor_id) && p.members.includes(s4.actor_id)));
+  assert.equal(teacher.totalRounds, 4);
+
+  // the late runner can play
+  const runner = four.role === 'runner' ? [s4, 'tab-student-4'] : [s3, 'tab-student-3'];
+  const moved = await call(proc, runner[0], 'POST', '/api/command', { classId: 'c1', runId, round: 0, requestId: 'req-late-move-1', tabId: runner[1], action: 'move', x: 1, z: 0, seq: 1 });
+  assert.equal(moved.status, 200, moved.text);
+
+  // student 5 waits in a new pair of one; the teacher can pair them with a waiting or finished student
+  await call(proc, s5, 'GET', '/api/me');
+  await connectTab(proc, s5, 'tab-student-5');
+  assert.equal((await state(s5, 'tab-student-5')).json().run.pair.role, 'waiting');
+
+  // after the end, a student who was never in the run sees no run (not an error)
+  assert.equal((await call(proc, who('teacher', 1), 'POST', '/api/control', { classId: 'c1', runId, action: 'end' })).status, 200);
+  const s6 = who('student', 6);
+  await call(proc, s6, 'GET', '/api/me');
+  await connectTab(proc, s6, 'tab-student-6');
+  const six = await state(s6, 'tab-student-6');
+  assert.equal(six.status, 200, six.text);
+  assert.equal(six.json().run, null);
+  proc.stop();
+});
+
 // ---------------------------------------------------------------- run_id and saved state
 test('eduworld: a new run_id empties the run but keeps the lessons of the class', async () => {
   const proc = await start();
@@ -885,4 +941,26 @@ test('eduworld: the app\'s own inspect_server_package accepts the zip (only the 
   const second = inspect(writeZip(entries));
   assert.equal(second.valid, true, `the app still refuses: ${second.reasons.join('\n')}`);
   sharing(second);
+});
+
+test('eduworld: a late student joins a free exploration run too, outdoors at the start point', () => {
+  const m = modelRoom('cx');
+  const t = m.contextActor(who('teacher', 1, 'cx'));
+  for (const n of [1, 2]) m.contextActor(who('student', n, 'cx'));
+  const lesson = Lessons.defaultLesson('english');
+  lesson.curriculum = { ...lesson.curriculum, reviewed: true, standardCode: 'X' };
+  const rec = m.createLesson(t, lesson);
+  const pub = m.publish(t, rec.id, rec.version);
+  const runId = m.start(t, { classId: 'cx', lessonId: rec.id, revisionId: pub.revisions[0].id }).run.id;
+  // (the default lessons have no building to enter, so the run is turned into exploration the way start() does it)
+  const run = m.data.runs[runId];
+  run.mode = 'explore';
+  for (const a of Object.values(run.actors)) Object.assign(a, { spaceId: 'outdoor', floorId: 'ground', spaceEpoch: 0 });
+  const late = m.contextActor(who('student', 3, 'cx'));
+  assert.equal(run.actors[late.id].spaceId, 'outdoor');
+  m.connect(late, 'tab-student-3');
+  const seen = m.snapshot(late, 'cx');
+  assert.equal(seen.run.mode, 'explore');
+  assert.equal(seen.run.selfSequence, 0);
+  assert.ok(seen.run.players.some((p) => p.id === late.id && p.spaceId === 'outdoor'));
 });
