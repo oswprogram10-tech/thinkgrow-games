@@ -1,0 +1,7 @@
+{
+  "name": "tg-eduworld-3d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ThinkGrow EduWorld 3D (server game, no dependencies)",
+  "scripts": { "start": "node server.js" }
+}

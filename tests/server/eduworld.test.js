@@ -1,0 +1,629 @@
+// eduworld-3d (server game), without a browser: the packaged game is unpacked into a temp folder and
+// run as its own process (so kit/ is there), then called with hand-made gateway context headers.
+// Covers: identity (403 without a caller), roles (a student cannot use teacher actions), two classes
+// never mix, a new run_id empties the run but keeps the lessons, the saved state goes into a fresh
+// process unchanged, asset ids are checked against the packaged catalog (ASSET_UNKNOWN), the rows of
+// a lesson's models travel with the lesson, the live stream sends one full state then only changes,
+// lesson export/import (for GAME-S4), and the package itself. The browser test covers the screens
+// and the asset pack download.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { buildServerPackage } from '../../tools/lib/server-build.js';
+import { readZip, writeZip } from '../../tools/lib/zip.js';
+import { ROOT, http, openStream, sleep, waitUntil } from './helpers.js';
+
+const GAME = join(ROOT, 'server-games', 'tg-eduworld-3d');
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+const require = createRequire(import.meta.url);
+let unpacked;
+const running = [];
+
+before(() => {
+  const built = buildServerPackage(GAME);
+  assert.equal(built.ok, true, (built.errors || []).join('\n'));
+  unpacked = mkdtempSync(join(tmpdir(), 'tg-eduworld-'));
+  for (const entry of readZip(built.zip)) {
+    const file = join(unpacked, entry.path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, entry.data);
+  }
+});
+after(async () => {
+  await Promise.all(running.map((p) => new Promise((done) => {
+    if (p.child.exitCode !== null || p.child.signalCode) return done();
+    p.child.once('exit', done);
+    p.child.kill();
+  })));
+  rmSync(unpacked, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+});
+
+async function freePort() {
+  return new Promise((done) => {
+    const s = createServer();
+    s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => done(port)); });
+  });
+}
+
+/** Start the game as a process. Returns {base, child, stop()}. */
+async function start() {
+  const port = await freePort();
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: unpacked, stdio: 'ignore', env: { PORT: String(port), NODE_ENV: 'production', THINKGROW_RUNTIME_ISOLATION: '1', SystemRoot: process.env.SystemRoot || '' },
+  });
+  const proc = { base: `http://127.0.0.1:${port}`, child, stop: () => child.kill() };
+  running.push(proc);
+  await waitUntil(async () => (await http(`${proc.base}/api/health`)).status === 200, { message: 'game server up' });
+  return proc;
+}
+
+const who = (role, n, klass = 'c1', run = 'r1') => ({
+  actor_id: `${role}-${klass}-${n}`, role, game_id: 'tg-eduworld-3d', class_id: klass, room_code: 'room', run_id: run, version: '1.0.0',
+  display_name: role === 'teacher' ? '김은지 선생님' : `학생${n}`,
+});
+const header = (ctx) => ({ 'x-thinkgrow-context': Buffer.from(JSON.stringify(ctx)).toString('base64url') });
+const call = (proc, ctx, method, path, body) => http(`${proc.base}${path}`, { method, headers: { ...header(ctx), ...(body !== undefined ? JSON_HEADERS : {}) }, body });
+const restore = (proc, klass, stateValue = null) => http(`${proc.base}/__thinkgrow/state?class_id=${klass}`, { method: 'PUT', headers: JSON_HEADERS, body: { state: stateValue } });
+
+// The game's own lesson code (CommonJS, the same files the server runs) to build test lessons.
+const Lessons = require(join(GAME, 'public', 'src', 'lessons.js'));
+const Assets = require(join(GAME, 'public', 'src', 'assets.js'));
+
+/** A reviewed default lesson with `count` catalog models (one per kind, small ones) placed near the middle. */
+function lessonWithModels(count = 5, subject = 'english') {
+  const lesson = Lessons.defaultLesson(subject);
+  lesson.title = '모델 다섯 개 수업';
+  lesson.curriculum = { ...lesson.curriculum, reviewed: true, standardCode: '[4사01-01]' };
+  const kinds = new Set(), picked = [];
+  for (const spec of Assets.list()) {
+    if (!spec.glb || !spec.id.startsWith('model:') || spec.collision.width > 1.4 || spec.collision.depth > 1.4 || kinds.has(spec.libraryGroup)) continue;
+    kinds.add(spec.libraryGroup);
+    picked.push(spec.id);
+    if (picked.length === count) break;
+  }
+  const spots = [];
+  for (let x = -24; x <= 24; x += 1.5) for (let z = -24; z <= 24; z += 1.5) spots.push([x, z]);
+  spots.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  for (const [x, z] of spots) {
+    if (lesson.assets.length === picked.length) break;
+    const next = { ...lesson, assets: [...lesson.assets, { id: `m${lesson.assets.length}`, assetId: picked[lesson.assets.length], x, z, rotation: 0, scale: 1 }] };
+    try { Lessons.validate(next); lesson.assets = next.assets; } catch { /* not a free spot */ }
+  }
+  assert.equal(lesson.assets.length, count, 'found free spots for the models');
+  return lesson;
+}
+
+/** Teacher saves and publishes `lesson`; returns the published record. */
+async function publishLesson(proc, t, lesson) {
+  const created = await call(proc, t, 'POST', '/api/lessons', lesson);
+  assert.equal(created.status, 200, created.text);
+  const record = created.json();
+  const published = await call(proc, t, 'POST', `/api/lessons/${record.id}/publish`, { expectedVersion: record.version });
+  assert.equal(published.status, 200, published.text);
+  return published.json();
+}
+
+/** Two students come in, the teacher starts the published lesson. Returns {record, run snapshot}. */
+async function startLesson(proc, klass = 'c1', run = 'r1', lesson = lessonWithModels()) {
+  const t = who('teacher', 1, klass, run);
+  for (const n of [1, 2]) assert.equal((await call(proc, who('student', n, klass, run), 'GET', '/api/me')).status, 200);
+  const record = await publishLesson(proc, t, lesson);
+  const started = await call(proc, t, 'POST', '/api/start', { classId: klass, lessonId: record.id, revisionId: record.revisions[0].id, practice: false, mode: 'lesson' });
+  assert.equal(started.status, 200, started.text);
+  return { record, snapshot: started.json() };
+}
+
+async function connectTab(proc, ctx, tabId) {
+  const r = await call(proc, ctx, 'POST', '/api/connect', { tabId });
+  assert.equal(r.status, 200, r.text);
+}
+
+// ---------------------------------------------------------------- identity, state guard, roles
+test('eduworld: health needs no caller; every other path needs a valid context header', async () => {
+  const proc = await start();
+  assert.equal((await http(`${proc.base}/api/health`)).status, 200);
+  for (const path of ['/', '/teacher.html', '/api/me', '/api/lessons', '/api/events?classId=c1', '/src/asset-files.js']) {
+    assert.equal((await http(`${proc.base}${path}`)).status, 403, path);
+  }
+  assert.equal((await http(`${proc.base}/api/me`, { headers: { 'x-thinkgrow-context': 'not-json' } })).status, 403);
+  proc.stop();
+});
+
+test('eduworld: a class is not usable until its saved state is back (503), then it works', async () => {
+  const proc = await start();
+  const before = await call(proc, who('teacher', 1), 'GET', '/api/me');
+  assert.equal(before.status, 503);
+  assert.equal(before.headers['x-thinkgrow-state'], 'required');
+  assert.equal((await restore(proc, 'c1')).status, 204);
+  const me = await call(proc, who('teacher', 1), 'GET', '/api/me');
+  assert.equal(me.status, 200);
+  assert.deepEqual(me.json().actor, { id: 'teacher-c1-1', role: 'teacher', name: '김은지 선생님', classId: 'c1' });
+  proc.stop();
+});
+
+test('eduworld: the screen follows the role, and a student cannot use any teacher action', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const t = who('teacher', 1), s = who('student', 1);
+  const teacherPage = await call(proc, t, 'GET', '/');
+  assert.equal(teacherPage.status, 200);
+  assert.match(teacherPage.text, /교사 작업실/);
+  const studentPage = await call(proc, s, 'GET', '/');
+  assert.equal(studentPage.status, 200);
+  assert.match(studentPage.text, /room-scene/);
+  assert.equal((await call(proc, s, 'GET', '/teacher.html')).status, 403);
+  // nothing of the original login, class codes or developer pages is served
+  for (const page of ['/home.html', '/student.html', '/index.html?x', '/map-lab.html', '/performance.html', '/assets/asset-catalog.json', '/data/asset-catalog.json']) {
+    const r = await call(proc, t, 'GET', page);
+    if (page === '/index.html?x') assert.match(r.text, /교사 작업실/, 'index.html is the role screen');
+    else assert.equal(r.status, 404, page);
+  }
+  for (const path of ['/api/register', '/api/login', '/api/join', '/api/invites', '/api/logout']) {
+    assert.equal((await call(proc, t, 'POST', path, {})).status, 404, path);
+  }
+  const lesson = lessonWithModels(1);
+  const studentAttempts = [
+    ['GET', '/api/lessons'], ['POST', '/api/lessons', lesson], ['GET', '/api/catalog'],
+    ['POST', '/api/start', { classId: 'c1', lessonId: 'x' }], ['POST', '/api/control', { classId: 'c1', runId: 'x', action: 'freeze' }],
+    ['GET', '/api/worksheet?lessonId=x'],
+  ];
+  for (const [method, path, body] of studentAttempts) {
+    const r = await call(proc, s, method, path, body);
+    assert.equal(r.status, 403, `${method} ${path}`);
+    assert.equal(r.json().error, 'TEACHER_REQUIRED');
+  }
+  // and the teacher cannot act as a student
+  const r = await call(proc, t, 'POST', '/api/command', { classId: 'c1', runId: 'x', requestId: 'abcdefgh', action: 'help' });
+  assert.equal(r.status, 403);
+  assert.equal(r.json().error, 'STUDENT_REQUIRED');
+  proc.stop();
+});
+
+test('eduworld: the asset file list comes from this server; no model or catalog is served here', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const files = await call(proc, who('student', 1), 'GET', '/src/asset-files.js');
+  assert.equal(files.status, 200);
+  const pack = JSON.parse(readFileSync(join(GAME, 'data', 'asset-pack.json'), 'utf8'));
+  const sent = JSON.parse(files.text.replace(/^window\.EduAssetFiles=/, '').replace(/;\s*$/, ''));
+  assert.deepEqual(sent, { id: pack.id, version: pack.version, files: pack.files });
+  assert.ok(files.text.length < 8000, 'a few KB');
+  for (const path of ['/assets/buildings/ew3d-bld-com-bakery-001-v1.glb', '/data/asset-pack.json', '/server.js', '/server/classroom.cjs', '/kit/context.js']) {
+    assert.equal((await call(proc, who('teacher', 1), 'GET', path)).status, 404, path);
+  }
+  proc.stop();
+});
+
+// ---------------------------------------------------------------- lessons and the catalog
+test('eduworld: an unknown assetId is refused (ASSET_UNKNOWN); a saved lesson notes the pack version and brings its model rows', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const t = who('teacher', 1);
+  const bad = lessonWithModels(1);
+  bad.assets[0].assetId = 'model:not-in-the-pack-001';
+  const refused = await call(proc, t, 'POST', '/api/lessons', bad);
+  assert.equal(refused.status, 400);
+  assert.equal(refused.json().error, 'ASSET_UNKNOWN');
+
+  const lesson = lessonWithModels(5);
+  const created = await call(proc, t, 'POST', '/api/lessons', lesson);
+  assert.equal(created.status, 200, created.text);
+  const record = created.json();
+  assert.equal(record.draft.packVersion, '1', 'the pack version the lesson was checked against');
+  assert.equal(record.assetRows.assets.length, 5);
+  const hashAt = record.assetRows.fields.indexOf('hash');
+  const idAt = record.assetRows.fields.indexOf('id');
+  assert.ok(hashAt >= 0 && record.assetRows.assets.every((row) => /^[a-f0-9]{64}$/.test(row[hashAt])));
+  assert.deepEqual(record.assetRows.assets.map((row) => row[idAt]).sort(), lesson.assets.map((a) => a.assetId).sort());
+  // an update with an unknown id is refused too, and the stored draft stays
+  const broken = { ...record.draft, assets: [...record.draft.assets.slice(0, 4), { ...record.draft.assets[4], assetId: 'model:gone-999' }] };
+  const update = await call(proc, t, 'POST', `/api/lessons/${record.id}/update`, { expectedVersion: record.version, lesson: broken });
+  assert.equal(update.json().error, 'ASSET_UNKNOWN');
+  assert.equal((await call(proc, t, 'GET', `/api/lessons/${record.id}`)).json().draft.assets.length, 5);
+  proc.stop();
+});
+
+test('eduworld: an imported lesson file is checked by the server, which answers with its model rows and saves nothing', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const t = who('teacher', 1);
+  const lesson = lessonWithModels(3);
+  const checked = await call(proc, t, 'POST', '/api/lessons/check', lesson);
+  assert.equal(checked.status, 200, checked.text);
+  assert.equal(checked.json().draft.assets.length, 3);
+  assert.equal(checked.json().assetRows.assets.length, 3);
+  assert.deepEqual((await call(proc, t, 'GET', '/api/lessons')).json(), [], 'nothing saved');
+  const bad = { ...lesson, assets: [{ ...lesson.assets[0], assetId: 'model:not-there-1' }] };
+  assert.equal((await call(proc, t, 'POST', '/api/lessons/check', bad)).json().error, 'ASSET_UNKNOWN');
+  const s = await call(proc, who('student', 1), 'POST', '/api/lessons/check', lesson);
+  assert.equal(s.status, 403);
+  assert.equal(s.json().error, 'TEACHER_REQUIRED');
+  proc.stop();
+});
+
+test('eduworld: placement overlap is checked when saving, not when an old lesson is published or started (plan 4-5)', () => {
+  const lesson = lessonWithModels(2);
+  const overlapping = { ...lesson, assets: [lesson.assets[0], { ...lesson.assets[1], x: lesson.assets[0].x, z: lesson.assets[0].z }] };
+  assert.throws(() => Lessons.validateDraft(overlapping), /ASSET_OVERLAP/);
+  assert.equal(Lessons.validateDraft(overlapping, { overlap: false }).assets.length, 2);
+  // the id is always checked
+  assert.throws(() => Lessons.validateDraft({ ...lesson, assets: [{ ...lesson.assets[0], assetId: 'model:nope' }] }, { overlap: false }), /ASSET_UNKNOWN/);
+});
+
+// ---------------------------------------------------------------- two classes
+test('eduworld: two classes never mix (lessons, runs, streams)', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  await restore(proc, 'c2');
+  const { record, snapshot } = await startLesson(proc, 'c1');
+  const t2 = who('teacher', 1, 'c2');
+  assert.deepEqual((await call(proc, t2, 'GET', '/api/lessons')).json(), [], 'c2 sees no lesson of c1');
+  for (const [method, path, body] of [
+    ['GET', `/api/lessons/${record.id}`], ['POST', `/api/lessons/${record.id}/update`, { expectedVersion: record.version, lesson: record.draft }],
+    ['POST', `/api/lessons/${record.id}/publish`, { expectedVersion: record.version }], ['GET', `/api/worksheet?lessonId=${record.id}`],
+  ]) {
+    const r = await call(proc, t2, method, path, body);
+    assert.equal(r.status, 403, `${method} ${path}`);
+    assert.equal(r.json().error, 'LESSON_FORBIDDEN');
+  }
+  // starting c1's lesson or naming class c1 from c2
+  assert.equal((await call(proc, t2, 'POST', '/api/start', { classId: 'c2', lessonId: record.id, revisionId: record.revisions[0].id })).status, 403);
+  assert.equal((await call(proc, t2, 'POST', '/api/start', { classId: 'c1', lessonId: record.id, revisionId: record.revisions[0].id })).json().error, 'CLASS_FORBIDDEN');
+  assert.equal((await call(proc, t2, 'GET', '/api/state?classId=c1')).json().error, 'CLASS_FORBIDDEN');
+  assert.equal((await call(proc, t2, 'POST', '/api/control', { classId: 'c1', runId: snapshot.run.id, action: 'end' })).json().error, 'CLASS_FORBIDDEN');
+  const s2 = who('student', 1, 'c2');
+  await connectTab(proc, s2, 'tab-c2-student-1');
+  assert.equal((await call(proc, s2, 'GET', '/api/state?classId=c1&tabId=tab-c2-student-1')).json().error, 'CLASS_FORBIDDEN');
+  assert.equal((await call(proc, s2, 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: 'req-000001', tabId: 'tab-c2-student-1', action: 'help' })).json().error, 'CLASS_FORBIDDEN');
+  const stream = await openStream(`${proc.base}/api/events?classId=c1&tabId=tab-c2-student-1`, header(s2));
+  const ev = await stream.next();
+  assert.equal(ev.event, 'blocked');
+  assert.equal(JSON.parse(ev.data).error, 'CLASS_FORBIDDEN');
+  // c2's own state is empty and c1 is untouched
+  const own = (await call(proc, t2, 'GET', '/api/state?classId=c2')).json();
+  assert.equal(own.run, null);
+  assert.equal(own.class.id, 'c2');
+  const c1 = (await call(proc, who('teacher', 1, 'c1'), 'GET', '/api/state?classId=c1')).json();
+  assert.equal(c1.run.id, snapshot.run.id);
+  assert.equal(c1.run.players.some((p) => p.id.includes('c2')), false);
+  // the saved copy of a class holds only that class
+  const saved = (await http(`${proc.base}/__thinkgrow/state?class_id=c2`)).json().state.data;
+  assert.deepEqual(Object.keys(saved.classes), ['c2']);
+  assert.deepEqual(saved.lessons, {});
+  proc.stop();
+});
+
+test('eduworld: a saved copy that names another class is refused', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  await call(proc, who('teacher', 1, 'c1'), 'GET', '/api/me');
+  const copy = (await http(`${proc.base}/__thinkgrow/state?class_id=c1`)).json().state;
+  const r = await restore(proc, 'c9', copy); // c1's data put into c9
+  assert.equal(r.status, 500);
+  assert.equal((await call(proc, who('teacher', 1, 'c9'), 'GET', '/api/me')).status, 503, 'c9 is still waiting for a good copy');
+  proc.stop();
+});
+
+// ---------------------------------------------------------------- a run, the roles, the snapshot
+test('eduworld: a student plays only their own pair and role; private task data stays with the navigator', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const { snapshot } = await startLesson(proc);
+  const [s1, s2] = [who('student', 1), who('student', 2)];
+  await connectTab(proc, s1, 'tab-student-1');
+  await connectTab(proc, s2, 'tab-student-2');
+  const one = (await call(proc, s1, 'GET', '/api/state?classId=c1&tabId=tab-student-1')).json();
+  const two = (await call(proc, s2, 'GET', '/api/state?classId=c1&tabId=tab-student-2')).json();
+  const navigator = one.run.pair.role === 'navigator' ? [s1, one, 'tab-student-1'] : [s2, two, 'tab-student-2'];
+  const runner = navigator[0] === s1 ? [s2, two, 'tab-student-2'] : [s1, one, 'tab-student-1'];
+  assert.ok(navigator[1].run.pair.task, 'the navigator has the task');
+  assert.equal(runner[1].run.pair.task, undefined, 'the runner does not');
+  assert.equal(runner[1].run.pairs, undefined, 'students do not get every pair');
+  assert.equal(runner[1].run.lesson.curriculum.notes, '');
+  // the student snapshot carries the rows of the lesson's models, nothing more
+  assert.equal(runner[1].run.assetRows.assets.length, 5);
+  // the runner cannot guide, the navigator cannot move; a wrong tab is refused
+  const guide = await call(proc, runner[0], 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: 'req-guide-1', tabId: runner[2], action: 'guide', choice: 'left' });
+  assert.equal(guide.json().error, 'NAVIGATOR_REQUIRED');
+  const move = await call(proc, navigator[0], 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: 'req-move-1', tabId: navigator[2], action: 'move', x: 1, z: 0, seq: 1 });
+  assert.equal(move.json().error, 'RUNNER_REQUIRED');
+  const wrongTab = await call(proc, runner[0], 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: 'req-move-2', tabId: 'some-other-tab', action: 'move', x: 1, z: 0, seq: 1 });
+  assert.equal(wrongTab.json().error, 'TAB_REPLACED');
+  const moved = await call(proc, runner[0], 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: 'req-move-3', tabId: runner[2], action: 'move', x: 1, z: 0, seq: 1 });
+  assert.equal(moved.status, 200, moved.text);
+  assert.ok(moved.json().x > 0);
+  proc.stop();
+});
+
+// ---------------------------------------------------------------- run_id and saved state
+test('eduworld: a new run_id empties the run but keeps the lessons of the class', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const { record, snapshot } = await startLesson(proc, 'c1', 'r1');
+  assert.equal(snapshot.run.status, 'running');
+  const s1 = who('student', 1, 'c1', 'r1');
+  await connectTab(proc, s1, 'tab-student-1');
+  const stream = await openStream(`${proc.base}/api/events?classId=c1&tabId=tab-student-1`, header(s1));
+  await stream.next();
+
+  const t2 = who('teacher', 1, 'c1', 'r2');
+  const reopened = (await call(proc, t2, 'GET', '/api/state?classId=c1')).json();
+  assert.equal(reopened.run, null, 'no run is going on any more');
+  assert.deepEqual((await call(proc, t2, 'GET', '/api/classes')).json()[0].students, [], 'who came in is gone');
+  const lessons = (await call(proc, t2, 'GET', '/api/lessons')).json();
+  assert.equal(lessons.length, 1, 'the lesson of the class stays');
+  assert.equal(lessons[0].id, record.id);
+  assert.equal(lessons[0].revisions.length, 1, 'with its published revision');
+  await Promise.race([stream.ended, sleep(3000).then(() => { throw new Error('old stream not closed'); })]);
+  const saved = (await http(`${proc.base}/__thinkgrow/state?class_id=c1`)).json();
+  assert.equal(saved.state.run_id, 'r2');
+  assert.deepEqual(saved.state.data.runs, {});
+  assert.deepEqual(Object.keys(saved.state.data.lessons), [record.id]);
+  proc.stop();
+});
+
+test('eduworld: exported state goes into a fresh process and gives the same lessons and progress', async () => {
+  const a = await start();
+  await restore(a, 'c1');
+  const { snapshot } = await startLesson(a);
+  const t = who('teacher', 1);
+  const students = [who('student', 1), who('student', 2)];
+  for (const [i, s] of students.entries()) await connectTab(a, s, `tab-student-${i + 1}`);
+  // the runner moves a little, someone asks for help
+  for (const [i, s] of students.entries()) {
+    const mine = (await call(a, s, 'GET', `/api/state?classId=c1&tabId=tab-student-${i + 1}`)).json();
+    if (mine.run.pair.role === 'runner') {
+      for (let n = 1; n <= 3; n += 1) await call(a, s, 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: `req-move-${n}`, tabId: `tab-student-${i + 1}`, action: 'move', x: 0, z: 1, seq: n });
+    } else {
+      await call(a, s, 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: 'req-help-1', tabId: `tab-student-${i + 1}`, action: 'help' });
+    }
+  }
+  await call(a, t, 'POST', '/api/control', { classId: 'c1', runId: snapshot.run.id, action: 'freeze' });
+  const exported = (await http(`${a.base}/__thinkgrow/state?class_id=c1`)).json();
+  assert.equal(exported.loaded, true);
+  const before = (await call(a, t, 'GET', '/api/state?classId=c1')).json();
+  a.stop();
+
+  const b = await start();
+  assert.equal((await restore(b, 'c1', exported.state)).status, 204);
+  const after = (await call(b, t, 'GET', '/api/state?classId=c1')).json();
+  const strip = (snap) => ({ ...snap, run: { ...snap.run, players: snap.run.players.map((p) => ({ ...p, online: false })) } });
+  assert.deepEqual(strip(after), strip(before));
+  assert.equal(after.run.frozen, true);
+  assert.ok(after.run.players.some((p) => p.help), 'the help request is kept');
+  assert.ok(after.run.players.some((p) => p.z > 0.1), 'the runner position is kept');
+  assert.equal((await http(`${b.base}/__thinkgrow/state?class_id=c1`)).json().state.run_id, 'r1');
+  // a student comes back after the restart: their tab registers again and the run goes on
+  const back = await openStream(`${b.base}/api/events?classId=c1&tabId=tab-student-1`, header(students[0]));
+  const first = await back.next();
+  assert.equal(first.event, 'message');
+  assert.equal(JSON.parse(first.data).run.id, snapshot.run.id);
+  back.close();
+  b.stop();
+});
+
+// ---------------------------------------------------------------- the live stream
+test('eduworld: the stream sends one full state, nothing while nothing changes, then only the change', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const { snapshot } = await startLesson(proc);
+  const students = [who('student', 1), who('student', 2)];
+  for (const [i, s] of students.entries()) await connectTab(proc, s, `tab-student-${i + 1}`);
+  const roles = [];
+  for (const [i, s] of students.entries()) roles.push((await call(proc, s, 'GET', `/api/state?classId=c1&tabId=tab-student-${i + 1}`)).json().run.pair.role);
+  const runnerIndex = roles.indexOf('runner'), watcherIndex = 1 - runnerIndex;
+  const watcher = students[watcherIndex];
+
+  // count raw bytes on one connection
+  const { request } = await import('node:http');
+  let bytes = 0, text = '';
+  const url = new URL(`${proc.base}/api/events?classId=c1&tabId=tab-student-${watcherIndex + 1}`);
+  const req = request({ host: url.hostname, port: url.port, path: url.pathname + url.search, headers: header(watcher), agent: false }, (res) => {
+    res.setEncoding('utf8');
+    res.on('data', (chunk) => { bytes += Buffer.byteLength(chunk); text += chunk; });
+  });
+  req.end();
+  await waitUntil(() => text.includes('\n\n') && /^data: /m.test(text), { message: 'full state' });
+  const full = JSON.parse(/^data: (.*)$/m.exec(text)[1]);
+  assert.equal(full.run.id, snapshot.run.id);
+  assert.ok(full.run.lesson && full.run.assetRows, 'the first message has the lesson and its model rows');
+  const afterFull = bytes;
+  await sleep(6000);
+  const idle = bytes - afterFull;
+  assert.ok(idle < 200, `nothing changed for 6 s: ${idle} bytes (a beat comment at most)`);
+  assert.match(text.slice(-40), /: beat/);
+
+  // the runner moves: the watcher gets a small delta with the new position only
+  const mark = text.length;
+  await call(proc, students[runnerIndex], 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: 'req-move-1', tabId: `tab-student-${runnerIndex + 1}`, action: 'move', x: 1, z: 0, seq: 1 });
+  await waitUntil(() => text.slice(mark).includes('event: delta'), { message: 'a delta' });
+  const deltaLine = /event: delta\ndata: (.*)\n/.exec(text.slice(mark))[1];
+  const change = JSON.parse(deltaLine);
+  assert.ok(change.p && change.p.length === 1, 'one player moved');
+  assert.ok(!deltaLine.includes('landmarks') && Buffer.byteLength(deltaLine) < 200, `small: ${deltaLine}`);
+  req.destroy();
+
+  // a late joiner (the teacher) starts with a full state, never a delta
+  const late = await openStream(`${proc.base}/api/events?classId=c1`, header(who('teacher', 1)));
+  const first = await late.next();
+  assert.equal(first.event, 'message');
+  const state = JSON.parse(first.data);
+  assert.ok(state.run.lesson && state.run.pairs, 'the teacher full state');
+  assert.ok(state.run.players.some((p) => p.x > 0), 'with the move that happened before');
+  late.close();
+  proc.stop();
+});
+
+test('eduworld: stream deltas rebuild exactly the state a fresh full read gives', () => {
+  const stream = require(join(GAME, 'server', 'stream.cjs'));
+  const base = { actor: { id: 'a' }, run: { id: 'r', hash: 'h', status: 'running', frozen: false, players: [{ id: 'p1', x: 0, y: 0, z: 0, heading: 0, help: false }, { id: 'p2', x: 1, y: 0, z: 1, heading: 1, help: false }], pair: { seq: 0, message: '' } } };
+  const steps = [
+    (s) => { s.run.players[0].x = 0.53; s.run.players[0].heading = 1.57; },
+    (s) => { s.run.players[1].help = true; s.run.pair.seq = 4; },
+    (s) => { s.run.frozen = true; delete s.run.pair.message; s.run.extra = { a: [1, 2] }; },
+    (s) => { s.run.players.push({ id: 'p3', x: 2, y: 0, z: 2, heading: 0, help: false }); },
+    (s) => { s.run.extra.a = [1, 2, 3]; s.run.players[2].z = -4.01; },
+  ];
+  let sent = JSON.parse(JSON.stringify(base)), client = JSON.parse(JSON.stringify(base)), current = JSON.parse(JSON.stringify(base));
+  for (const step of steps) {
+    step(current);
+    const change = stream.delta(sent, current);
+    assert.ok(change, 'something changed');
+    client = stream.applyDelta(client, change);
+    sent = JSON.parse(JSON.stringify(current));
+    assert.deepEqual(client, current);
+  }
+  assert.equal(stream.delta(sent, JSON.parse(JSON.stringify(current))), null, 'no change, no message');
+  // the browser copy of applyDelta (public/src/api.js) is the same code path
+  const api = readFileSync(join(GAME, 'public', 'src', 'api.js'), 'utf8');
+  assert.match(api, /function applyDelta\(state,change\)/);
+});
+
+// ---------------------------------------------------------------- lesson export / import (GAME-S4)
+test('eduworld: a lesson exported from one class goes into another as an independent, checked copy', () => {
+  const { Classroom } = require(join(GAME, 'server', 'classroom.cjs'));
+  const { MemoryStore, empty } = require(join(GAME, 'server', 'store.cjs'));
+  const room = (classId) => {
+    const data = empty();
+    data.classes[classId] = { id: classId, ownerId: null, title: '우리 반', code: null, students: [], currentRun: null };
+    return new Classroom(new MemoryStore(data), { classId, packVersion: '1' });
+  };
+  const a = room('ca'), b = room('cb');
+  const ta = a.contextActor(who('teacher', 1, 'ca')), tb = b.contextActor(who('teacher', 1, 'cb'));
+  const record = a.createLesson(ta, lessonWithModels(3));
+  const exported = a.exportLesson(ta, record.id);
+  assert.equal(exported.format, 'eduworld-lesson');
+  assert.equal(exported.packVersion, '1');
+  const copy = b.importLesson(tb, JSON.parse(JSON.stringify(exported)));
+  assert.notEqual(copy.id, record.id);
+  assert.deepEqual(copy.draft, record.draft);
+  assert.equal(copy.revisions.length, 0);
+  // independent: changing the copy leaves the original
+  b.saveLesson(tb, copy.id, { ...copy.draft, title: '바뀐 이름' }, copy.version);
+  assert.equal(a.lessonOwner(ta, record.id).draft.title, record.draft.title);
+  assert.throws(() => a.lessonOwner(ta, copy.id), /LESSON_FORBIDDEN/);
+  // the same checks as saving
+  const bad = JSON.parse(JSON.stringify(exported));
+  bad.lesson.assets[0].assetId = 'model:missing-1';
+  assert.throws(() => b.importLesson(tb, bad), /ASSET_UNKNOWN/);
+  assert.throws(() => b.importLesson(tb, { format: 'other', lesson: exported.lesson }), /LESSON_IMPORT_INVALID/);
+  const student = b.contextActor(who('student', 1, 'cb'));
+  assert.throws(() => b.importLesson(student, exported), /TEACHER_REQUIRED/);
+});
+
+test('eduworld: the class data size guard rolls back and reports STATE_WRITE_FAILED', () => {
+  const { MemoryStore, empty } = require(join(GAME, 'server', 'store.cjs'));
+  const store = new MemoryStore(empty(), { maxBytes: 4096 });
+  store.data.lessons.a = { small: true };
+  store.save();
+  store.data.lessons.b = { big: 'x'.repeat(5000) };
+  assert.throws(() => store.save(), (err) => err.code === 'STATE_WRITE_FAILED');
+  assert.deepEqual(Object.keys(store.data.lessons), ['a'], 'rolled back to the last good copy');
+});
+
+// ---------------------------------------------------------------- the asset spec rules
+test('eduworld: models are named by hash only; built-in models are found in the pack file list', () => {
+  const pack = JSON.parse(readFileSync(join(GAME, 'data', 'asset-pack.json'), 'utf8'));
+  const builtins = Assets.list().filter((s) => s.glb && !s.id.startsWith('model:'));
+  assert.ok(builtins.length >= 13);
+  for (const spec of builtins) assert.match(spec.glb.hash, /^[a-f0-9]{64}$/, spec.id);
+  assert.equal(Assets.get('glb:regional-hanok-004').glb.hash, pack.files['library/buildings/regional-housing-62/01-hanok/ew3d-bld-res-hanok-004-v1.glb'].hash);
+  // interiors (spaces.js profiles) resolve through the same list
+  const Spaces = require(join(GAME, 'public', 'src', 'spaces.js'));
+  for (const profile of Object.values(Spaces.PROFILES)) assert.match(Assets.fileHash(profile.glb) || '', /^[a-f0-9]{64}$/, profile.id);
+  const base = { name: 'x', version: 1, category: 'prop', dimensions: { width: 1, depth: 1, height: 1 }, anchor: { x: 0, y: 0, z: 0 }, rotationAxis: 'y', collision: { type: 'box', width: 1, depth: 1, height: 1 }, entrance: null, materials: { source: 's', textures: [] }, package: { path: 'library/x.glb' }, license: { author: 'a', license: 'b' } };
+  assert.throws(() => Assets.register({ ...base, id: 'test:url', glb: { url: 'assets/library/x.glb' } }), /ASSET_HASH_INVALID/);
+  assert.throws(() => Assets.register({ ...base, id: 'test:both', glb: { hash: 'a'.repeat(64), url: 'https://example.invalid/x.glb' } }), /ASSET_HASH_INVALID/);
+  assert.throws(() => Assets.register({ ...base, id: 'test:label', package: { path: 'https://example.invalid/x.glb' }, glb: { hash: 'a'.repeat(64) } }), /ASSET_PATH_INVALID/);
+  Assets.register({ ...base, id: 'test:ok', glb: { hash: 'b'.repeat(64) } });
+  assert.equal(Assets.modelHash(Assets.get('test:ok')), 'b'.repeat(64));
+  // the screens never build a model address: no 'assets/' fetch, no catalog URL, one loader entry
+  const src = join(GAME, 'public', 'src');
+  for (const file of readdirSync(src)) {
+    const code = readFileSync(join(src, file), 'utf8');
+    // (assets.js reads data/asset-catalog.json with require() on the server only)
+    assert.ok(!/fetch\(\s*['"`]assets\/|fetch\([^)]*asset-catalog|EduGLBLoader\.load\(/.test(code), `${file} fetches models only by hash`);
+  }
+});
+
+test('eduworld: the screens use no storage, dialogs, external addresses or status polling', () => {
+  const pub = join(GAME, 'public');
+  const files = [...readdirSync(pub).filter((f) => /\.(html|css)$/.test(f)).map((f) => join(pub, f)), ...readdirSync(join(pub, 'src')).map((f) => join(pub, 'src', f))];
+  for (const file of files) {
+    const code = readFileSync(file, 'utf8');
+    assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie|\balert\(|\bconfirm\(|\bprompt\(|window\.open\(|target="_blank"/.test(code), `${file}: storage, dialogs or popups`);
+    assert.ok(!/(src|href)=["']https?:|url\(["']?https?:|fetch\(\s*['"`]https?:/.test(code), `${file}: external address`);
+    assert.ok(!/\/api\/status/.test(code), `${file}: status polling`);
+  }
+  // the teacher screen polls only while its stream is down
+  const teacher = readFileSync(join(pub, 'src', 'teacher.js'), 'utf8');
+  assert.match(teacher, /setInterval\(\(\)=>\{if\(!streamLive&&/);
+  // no secondary-school choices
+  for (const name of ['teacher.html', 'room.html']) assert.ok(!/중학|고등|중1|고1/.test(readFileSync(join(pub, name), 'utf8')));
+});
+
+// ---------------------------------------------------------------- package and the app's own inspection
+test('eduworld: the package builds, is the same zip twice, has no model files, and passes our inspection', async () => {
+  const { inspectServerZip } = await import('../../tools/lib/server-rules.js');
+  const one = buildServerPackage(GAME);
+  const two = buildServerPackage(GAME);
+  assert.equal(one.ok, true, (one.errors || []).join('\n'));
+  assert.ok(one.zip.equals(two.zip), 'same input, same zip');
+  const check = inspectServerZip(one.zip);
+  assert.equal(check.valid, true, check.reasons.join('\n'));
+  assert.equal(one.fileName, 'tg-eduworld-3d-1.0.0.zip');
+  assert.ok(one.zip.length < 16 * 1024 * 1024, `zip ${one.zip.length} bytes`);
+  assert.ok(!one.files.some((f) => /\.glb$/i.test(f)), 'no GLB in the package');
+  assert.ok(one.files.includes('data/asset-catalog.json') && one.files.includes('data/asset-pack.json'));
+  assert.ok(!one.files.some((f) => /home\.html|student\.html|map-lab|performance|\.cmd$|platform\.cjs/.test(f)), 'no own login page, dev pages or LAN files');
+  assert.deepEqual(one.manifest.asset_packs, [{ id: 'eduworld-library', version: '1' }]);
+  assert.deepEqual(one.manifest.transports, ['http', 'sse']);
+  assert.equal(one.manifest.storage.persists_data, true);
+  assert.equal(one.manifest.permissions.identity, 'display_name');
+  assert.deepEqual(one.manifest.ui, { modals: false, pointer_lock: false, fullscreen: false, downloads: true });
+  // the catalog in the package is the one the pack was built with
+  const pack = JSON.parse(readFileSync(join(GAME, 'data', 'asset-pack.json'), 'utf8'));
+  assert.equal(pack.id, 'eduworld-library');
+  assert.equal(pack.version, '1');
+});
+
+const candidates = [process.env.THINKGROW_APP_REPO, resolve(ROOT, '..', 'thinkgrow-school-apply')].filter(Boolean);
+const APP = candidates.find((p) => existsSync(join(p, 'cloud', 'server_game_package.py')));
+const PYTHON = process.env.PYTHON || 'python';
+const appSkip = !APP ? 'app repo not found (set THINKGROW_APP_REPO)' : spawnSync(PYTHON, ['-I', '--version']).status !== 0 ? 'python not found' : false;
+const INSPECT = `
+import sys, json
+sys.path.insert(0, sys.argv[1])
+from cloud.server_game_package import inspect_server_package
+try:
+    r = inspect_server_package(sys.stdin.buffer.read())
+    out = {k: r[k] for k in ('valid', 'reasons', 'warnings', 'file_count')}
+except Exception as exc:
+    out = {'valid': False, 'reasons': [str(exc)], 'warnings': [], 'file_count': 0}
+print(json.dumps(out))
+`;
+
+test('eduworld: the app\'s own inspect_server_package accepts the zip (only the GAME-V1 limits may differ)', { skip: appSkip }, (t) => {
+  const inspect = (zip) => {
+    const run = spawnSync(PYTHON, ['-I', '-c', INSPECT, APP], { input: zip, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
+    assert.equal(run.status, 0, String(run.stderr));
+    return JSON.parse(run.stdout.toString('utf8'));
+  };
+  const built = buildServerPackage(GAME);
+  const result = inspect(built.zip);
+  if (result.valid) return;
+  t.diagnostic(`first answer of the app: ${result.reasons.join(' | ')}`);
+  assert.ok(result.reasons.every((r) => /timeout_seconds|max_concurrency/.test(r)), `unexpected reasons: ${result.reasons.join('\n')}`);
+  const entries = readZip(built.zip).map((e) => ({ path: e.path, data: e.data }));
+  const manifest = JSON.parse(entries.find((e) => e.path === 'manifest.json').data.toString('utf8'));
+  manifest.resources.timeout_seconds = 300;
+  manifest.resources.max_concurrency = Math.min(manifest.resources.max_concurrency, 100);
+  entries.find((e) => e.path === 'manifest.json').data = Buffer.from(JSON.stringify(manifest));
+  const second = inspect(writeZip(entries));
+  assert.equal(second.valid, true, `the app still refuses: ${second.reasons.join('\n')}`);
+});

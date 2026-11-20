@@ -1,0 +1,162 @@
+{
+ "id": "eduworld-library",
+ "version": "1",
+ "files": {
+  "buildings/ew3d-bld-civ-firestation-001-v1.glb": {
+   "hash": "0b204b26a4f9dbb56de1692e21e749f60c039444e405782744d41efdc02897c0",
+   "bytes": 140408
+  },
+  "buildings/ew3d-bld-civ-library-001-v1.glb": {
+   "hash": "ca97e534cd9b8f3bef55d0c64a0b5aee1ddc156782362c60a789f231098ca36e",
+   "bytes": 154576
+  },
+  "buildings/ew3d-bld-civ-library-neighborhood-001-v1.glb": {
+   "hash": "5f8c420e0996c42e0cb6c3de0a4f2f117286818e99781564bab1c059be3feac9",
+   "bytes": 185824
+  },
+  "buildings/ew3d-bld-civ-museum-001-v1.glb": {
+   "hash": "8497601ec6ece225b2e0390cd47560e5a04f7474aec0900ef7b50a61d46030a1",
+   "bytes": 135628
+  },
+  "buildings/ew3d-bld-com-bakery-001-v1.glb": {
+   "hash": "4721f3d1dba8bb37f553768dfe00f3c3f2424fdc7eeb776f931c89ab9aafdbf8",
+   "bytes": 144952
+  },
+  "buildings/ew3d-bld-edu-conservatory-001-v1.glb": {
+   "hash": "2e1fe32547d1b8941b8a67aa249b45fdfea188f6ccd1e8700df8f613885b74bb",
+   "bytes": 182316
+  },
+  "buildings/ew3d-bld-ind-windmill-001-v1.glb": {
+   "hash": "08867eec6a9fb2567f9de430203ec88b06025f539ee408e252ad7f3f77b48594",
+   "bytes": 131564
+  },
+  "buildings/ew3d-bld-med-hospital-001-v1.glb": {
+   "hash": "5a0fd086587782013d7762ea6acc354b1190368ee2146941f33a536b35bbf55b",
+   "bytes": 257740
+  },
+  "buildings/ew3d-bld-res-cottage-001-v1.glb": {
+   "hash": "3e138319de69d2ad4bb414fcffaf56cc37528a4f5a2a258506f7032d023dcb82",
+   "bytes": 109560
+  },
+  "buildings/ew3d-bld-sci-observatory-001-v1.glb": {
+   "hash": "6e2f431eaf688e471ffa4c6efdda1d3d934dac490fa67a99c9d7036a1cf85168",
+   "bytes": 151640
+  },
+  "buildings/ew3d-bld-trn-station-001-v1.glb": {
+   "hash": "308b9721982cae58eb01abbf7a72e8093327480135ddf431a70c4c347730cf5e",
+   "bytes": 149648
+  },
+  "interiors/pilot-courtyard-v1.glb": {
+   "hash": "8b845b5c6659c05d08440aee81ebfffccd3d5a439d9fd72641fd1704a90170db",
+   "bytes": 19744
+  },
+  "interiors/pilot-home-v1.glb": {
+   "hash": "97e08e2c435eb117270c2cd2579d343e26600041f3611628d192d19a15da83a8",
+   "bytes": 19740
+  },
+  "interiors/pilot-library-v1.glb": {
+   "hash": "fdd8d95d32f3f65e2d4faa730d50616e22cd258a2d71e31b1bd7dbec89d287fe",
+   "bytes": 21652
+  },
+  "interiors/shared-cafe-v1.glb": {
+   "hash": "95154735c7cec7881cf4502d70458b9b7b48bf6942c46312dd8842f8cb5d9e03",
+   "bytes": 49008
+  },
+  "interiors/shared-clinic-v1.glb": {
+   "hash": "4cac0b4e271ba3f0b338e2be262990e9542804c77adbaf07e7eab264f93cc533",
+   "bytes": 64828
+  },
+  "interiors/shared-courtyard-v1.glb": {
+   "hash": "af72cf1e9a233fcd4e2fc003506a9fb59fe7de3d1f2484f4b479d20c5a084eb1",
+   "bytes": 64668
+  },
+  "interiors/shared-culture-v1.glb": {
+   "hash": "8ef45eab9875166968ef501c5d7aa79b8a3608945c90038c1de6b4676219f73d",
+   "bytes": 29416
+  },
+  "interiors/shared-hall-v1.glb": {
+   "hash": "9b48f206a943be0223e6f1990cac40472c5fe460d7570b3f4f00495d37eab9d1",
+   "bytes": 31452
+  },
+  "interiors/shared-home-v1.glb": {
+   "hash": "c76e5624f69db79a145c010c5e356c31f31136180ea3e9c9daaf6f983e79491c",
+   "bytes": 62780
+  },
+  "interiors/shared-learning-v1.glb": {
+   "hash": "79f9f3f64fa35640e4f4114af3d9107c690bedd9258e2346ffa40f6035f9187a",
+   "bytes": 96460
+  },
+  "interiors/shared-library-v1.glb": {
+   "hash": "987f83beda8c46903c656b504ea5750d5bab0e9efc617472868c953f2d761170",
+   "bytes": 129332
+  },
+  "interiors/shared-office-v1.glb": {
+   "hash": "b27819afdf6c980a0e8f6d9ed3e3d2d911cc62b947759790c91ca011ce6346a0",
+   "bytes": 73248
+  },
+  "interiors/shared-shop-v1.glb": {
+   "hash": "cc2f95ac7d12153f4a1a998ea7684b915abc625ae1d232d731927bc71274959c",
+   "bytes": 121652
+  },
+  "interiors/shared-transport-v1.glb": {
+   "hash": "2f1265a7113c55fb24310b0d5f8f2c118dec66c523f7de2ed95dc68d79a8ec4b",
+   "bytes": 31380
+  },
+  "interiors/shared-workshop-v1.glb": {
+   "hash": "a5158d033350ab0446a8feb01737b242b68ac6122a62ffa2e14375817f1823ba",
+   "bytes": 39332
+  },
+  "library/buildings/regional-housing-62/01-hanok/ew3d-bld-res-hanok-004-v1.glb": {
+   "hash": "88ad5f27ca7d2ec0b3b2747d20b791489e6c573138f07ef0283bba420d6cb89d",
+   "bytes": 1215296
+  },
+  "library/ew3d-bld-civ-firestation-001-v1.glb": {
+   "hash": "0b204b26a4f9dbb56de1692e21e749f60c039444e405782744d41efdc02897c0",
+   "bytes": 140408
+  },
+  "library/ew3d-bld-civ-library-001-v1.glb": {
+   "hash": "ca97e534cd9b8f3bef55d0c64a0b5aee1ddc156782362c60a789f231098ca36e",
+   "bytes": 154576
+  },
+  "library/ew3d-bld-civ-museum-001-v1.glb": {
+   "hash": "8497601ec6ece225b2e0390cd47560e5a04f7474aec0900ef7b50a61d46030a1",
+   "bytes": 135628
+  },
+  "library/ew3d-bld-com-bakery-001-v1.glb": {
+   "hash": "4721f3d1dba8bb37f553768dfe00f3c3f2424fdc7eeb776f931c89ab9aafdbf8",
+   "bytes": 144952
+  },
+  "library/ew3d-bld-edu-conservatory-001-v1.glb": {
+   "hash": "2e1fe32547d1b8941b8a67aa249b45fdfea188f6ccd1e8700df8f613885b74bb",
+   "bytes": 182316
+  },
+  "library/ew3d-bld-ind-windmill-001-v1.glb": {
+   "hash": "08867eec6a9fb2567f9de430203ec88b06025f539ee408e252ad7f3f77b48594",
+   "bytes": 131564
+  },
+  "library/ew3d-bld-med-hospital-001-v1.glb": {
+   "hash": "5a0fd086587782013d7762ea6acc354b1190368ee2146941f33a536b35bbf55b",
+   "bytes": 257740
+  },
+  "library/ew3d-bld-res-cottage-001-v1.glb": {
+   "hash": "3e138319de69d2ad4bb414fcffaf56cc37528a4f5a2a258506f7032d023dcb82",
+   "bytes": 109560
+  },
+  "library/ew3d-bld-sci-observatory-001-v1.glb": {
+   "hash": "6e2f431eaf688e471ffa4c6efdda1d3d934dac490fa67a99c9d7036a1cf85168",
+   "bytes": 151640
+  },
+  "library/ew3d-bld-trn-station-001-v1.glb": {
+   "hash": "308b9721982cae58eb01abbf7a72e8093327480135ddf431a70c4c347730cf5e",
+   "bytes": 149648
+  },
+  "library/ew3d-ter-coa-sea-arch-001-v1-1.glb": {
+   "hash": "32d4e249c8fcc75427cdd978765a72b0409559520f93d4dd15cac6c8bb58a26a",
+   "bytes": 45980
+  },
+  "terrain/ew3d-ter-coa-sea-arch-001-v1-1.glb": {
+   "hash": "32d4e249c8fcc75427cdd978765a72b0409559520f93d4dd15cac6c8bb58a26a",
+   "bytes": 45980
+  }
+ }
+}

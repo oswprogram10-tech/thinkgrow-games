@@ -2,11 +2,12 @@
 // launcher (stands in for the app: entrances for one teacher and N students per class, and controls).
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/** Same markup as the app's run page (back link + iframe); `who` is a dev-only label. */
-export function runPageHtml({ src, sandbox, allow, backHref, label, who }) {
+/** Same markup as the app's run page (back link + iframe); `who` is a dev-only label. `script` is the asset broker (games with asset packs only). */
+export function runPageHtml({ src, sandbox, allow, backHref, label, who, script = '' }) {
   return '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>게임 활동</title>'
     + `<a href="${esc(backHref)}" rel="noreferrer" style="display:inline-block;margin:12px;padding:10px 14px;border-radius:10px;background:#172033;color:#fff;font:600 14px system-ui,sans-serif;text-decoration:none">${esc(label)}</a>`
     + `<span id="dev-who" style="font:13px system-ui,sans-serif;color:#556">${esc(who)}</span>`
+    + script
     + `<iframe title="게임 활동" referrerpolicy="no-referrer" sandbox="${esc(sandbox)}"${allow ? ` allow="${esc(allow)}"` : ''} style="display:block;width:100%;height:92vh;border:0" src="${esc(src)}"></iframe>`;
 }
 
