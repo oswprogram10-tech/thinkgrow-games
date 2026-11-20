@@ -12,7 +12,7 @@ import { VirtualJoystick } from './components/VirtualJoystick';
 import { soundEngine } from './utils/audio';
 import { EndNotice } from './components/EndNotice';
 import type { EndState } from './components/EndNotice';
-import { connect, progress, finish, onEnd } from './thinkgrow';
+import { connect, progress, finish, onEnd, onPauseResume } from './thinkgrow';
 import { computeResult, countCleared, allCleared } from './result';
 
 // Every stage counts for the result (no stars: score = stages cleared, maxScore = all stages).
@@ -34,6 +34,13 @@ export const App: React.FC = () => {
   const clearedRef = useRef<Set<string>>(new Set());
   const sendingRef = useRef<'idle' | 'sending' | 'sent'>('idle');
   const teacherEndedRef = useRef(false);
+  // Teacher pause: the game stands still and the paused time is left out of durationMs.
+  const [paused, setPaused] = useState(false);
+  const pausedAtRef = useRef<number | null>(null);
+  const pausedTotalRef = useRef(0);
+  const bgmBeforePauseRef = useRef(false);
+  // The journal was opened from the clear window: closing it brings the clear window back.
+  const journalFromVictoryRef = useRef(false);
 
   // Current Chapter & Stage
   const currentChapter = useMemo(() => {
@@ -70,8 +77,30 @@ export const App: React.FC = () => {
         // Student run: the game already starts on stage 1-1, no teacher screens.
         onEnd(() => {
           teacherEndedRef.current = true;
+          soundEngine.stopBGM();
+          setIsBgmOn(false);
           setEndState('ended');
         });
+        onPauseResume(
+          () => {
+            if (pausedAtRef.current !== null) return;
+            pausedAtRef.current = Date.now();
+            bgmBeforePauseRef.current = soundEngine.isBgmOn();
+            soundEngine.stopBGM();
+            setIsBgmOn(false);
+            setPaused(true);
+          },
+          () => {
+            if (pausedAtRef.current === null) return;
+            pausedTotalRef.current += Date.now() - pausedAtRef.current;
+            pausedAtRef.current = null;
+            if (bgmBeforePauseRef.current && !teacherEndedRef.current) {
+              soundEngine.startBGM();
+              setIsBgmOn(true);
+            }
+            setPaused(false);
+          },
+        );
       }
       setBooting(false);
     });
@@ -85,7 +114,8 @@ export const App: React.FC = () => {
     if (teacherEndedRef.current || sendingRef.current !== 'idle') return;
     sendingRef.current = 'sending';
     setEndState('sending');
-    const r = computeResult(clearedRef.current, STAGE_IDS, Date.now() - startedAtRef.current);
+    const pausedMs = pausedTotalRef.current + (pausedAtRef.current !== null ? Date.now() - pausedAtRef.current : 0);
+    const r = computeResult(clearedRef.current, STAGE_IDS, Date.now() - startedAtRef.current - pausedMs);
     const outcome = await finish(r.score, r.maxScore, r.correct, r.total, r.durationMs, {
       onSent: () => {
         sendingRef.current = 'sent';
@@ -129,17 +159,13 @@ export const App: React.FC = () => {
 
   // Handle Stage Clear
   const handleStageClear = useCallback(() => {
-    // The canvas calls this every frame while the player stands in the exit: report each stage once.
-    // The ref is updated first, so a repeated call cannot report the same stage twice.
+    // The canvas calls this when the player steps into the exit. Report each stage once.
+    if (teacherEndedRef.current) return;
     if (!clearedRef.current.has(currentStage.id)) {
       clearedRef.current = new Set(clearedRef.current).add(currentStage.id);
       progress(countCleared(clearedRef.current, STAGE_IDS), STAGE_IDS.length, currentStage.id);
     }
-    setSolvedStages((prev) => {
-      const updated = new Set(prev);
-      updated.add(currentStage.id);
-      return updated;
-    });
+    setSolvedStages((prev) => (prev.has(currentStage.id) ? prev : new Set(prev).add(currentStage.id)));
     setIsVictoryOpen(true);
   }, [currentStage.id]);
 
@@ -228,6 +254,7 @@ export const App: React.FC = () => {
           onObjectSolved={handleObjectSolved}
           onStageClear={handleStageClear}
           joystickVector={joystickVector}
+          frozen={paused || endState === 'ended'}
         />
 
         {/* On-screen Virtual Joystick (Available on Touch Devices / Smartboards) */}
@@ -257,7 +284,13 @@ export const App: React.FC = () => {
       {/* 5. Modals */}
       <ScienceJournalModal
         isOpen={isJournalOpen}
-        onClose={() => setIsJournalOpen(false)}
+        onClose={() => {
+          setIsJournalOpen(false);
+          if (journalFromVictoryRef.current) {
+            journalFromVictoryRef.current = false;
+            setIsVictoryOpen(true);
+          }
+        }}
         chapters={CHAPTERS_DATA}
         solvedStages={solvedStages}
       />
@@ -267,10 +300,12 @@ export const App: React.FC = () => {
         stage={currentStage}
         onNextStage={handleNextStage}
         onOpenJournal={() => {
+          journalFromVictoryRef.current = true;
           setIsVictoryOpen(false);
           setIsJournalOpen(true);
         }}
         isLastStage={isLastStage}
+        lastStageLabel={isStudentRun ? (everyStageCleared ? '결과 보내고 마치기' : '닫기') : undefined}
       />
 
       <GuideModal
@@ -278,7 +313,7 @@ export const App: React.FC = () => {
         onClose={() => setIsGuideOpen(false)}
       />
 
-      <EndNotice state={endState} onRetry={() => void sendResult()} />
+      <EndNotice state={endState ?? (paused ? 'paused' : null)} onRetry={() => void sendResult()} />
     </div>
   );
 };

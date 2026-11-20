@@ -960,6 +960,22 @@ export const CHAPTERS_DATA: Chapter[] = [
             isSolid: true,
             isSolved: false,
             reactionFeedback: '만세! 연구소의 모든 색과 에너지가 되살아났습니다!'
+          },
+          {
+            id: 'control_room_exit_door',
+            name: '중앙 제어실 출입문',
+            type: 'lab_door',
+            x: 690,
+            y: 420,
+            width: 70,
+            height: 90,
+            initialState: 'locked',
+            currentState: 'locked',
+            acceptedBrushes: [],
+            requiredFillRatio: 0,
+            currentFillRatio: 0,
+            isSolid: true,
+            isSolved: false,
           }
         ],
         conceptSummary: {

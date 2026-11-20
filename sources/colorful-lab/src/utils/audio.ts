@@ -20,6 +20,10 @@ class SoundEngine {
     }
   }
 
+  public isBgmOn(): boolean {
+    return this.isBgmPlaying;
+  }
+
   public toggleMute(): boolean {
     this.isMuted = !this.isMuted;
     if (this.isMuted && this.bgmGain) {

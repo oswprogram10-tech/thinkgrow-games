@@ -2,7 +2,7 @@
 // In-page notices for a run inside the ThinkGrow shell. alert/confirm do not work in the sandbox.
 import React from 'react';
 
-export type EndState = 'sending' | 'sent' | 'failed' | 'ended';
+export type EndState = 'sending' | 'sent' | 'failed' | 'ended' | 'paused';
 
 interface EndNoticeProps {
   state: EndState | null;
@@ -19,7 +19,9 @@ export const EndNotice: React.FC<EndNoticeProps> = ({ state, onRetry }) => {
         ? '결과를 보냈습니다. 수고했어요!'
         : state === 'failed'
           ? '결과를 보내지 못했어요. 잠시 뒤 다시 보내 주세요.'
-          : '선생님이 게임을 끝냈습니다';
+          : state === 'paused'
+            ? '선생님이 잠시 멈췄어요. 기다려 주세요.'
+            : '선생님이 게임을 끝냈습니다';
 
   return (
     <div

@@ -15,6 +15,8 @@ interface SdkModule {
     durationMs: number;
   }) => Promise<unknown>;
   onEnd: (fn: (info?: unknown) => void) => unknown;
+  onPause: (fn: () => void) => unknown;
+  onResume: (fn: () => void) => unknown;
   exit: (reason?: string) => void;
 }
 
@@ -115,6 +117,17 @@ export function onEnd(fn: () => void): void {
   if (!sdk) return;
   try {
     sdk.onEnd(() => fn());
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Called when the teacher pauses or resumes the run. */
+export function onPauseResume(pause: () => void, resume: () => void): void {
+  if (!sdk) return;
+  try {
+    sdk.onPause(() => pause());
+    sdk.onResume(() => resume());
   } catch {
     /* ignore */
   }

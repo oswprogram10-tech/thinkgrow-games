@@ -20,6 +20,8 @@ interface CanvasRendererProps {
   onObjectSolved: (obj: InteractiveObject, feedback: string) => void;
   onStageClear: () => void;
   joystickVector?: Point;
+  // Teacher paused or ended the run: no movement, no painting.
+  frozen?: boolean;
 }
 
 interface Particle {
@@ -43,6 +45,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   onObjectSolved,
   onStageClear,
   joystickVector,
+  frozen = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const visualCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -68,6 +71,18 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   const keysDownRef = useRef<{ [key: string]: boolean }>({});
   const circuitSimRef = useRef<CircuitSimulator>(new CircuitSimulator(800, 600, 16));
   const animationFrameIdRef = useRef<number | null>(null);
+  // Was the player inside an exit last frame? The clear fires only when the player steps in.
+  const inExitRef = useRef<boolean>(false);
+  const frozenRef = useRef<boolean>(frozen);
+
+  useEffect(() => {
+    frozenRef.current = frozen;
+    if (frozen) {
+      keysDownRef.current = {};
+      isPointerDownRef.current = false;
+      lastPointerPosRef.current = null;
+    }
+  }, [frozen]);
 
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
 
@@ -102,8 +117,14 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
   // Handle Keyboard inputs for WASD / Arrows
   useEffect(() => {
+    // Keys typed into a form control (the chapter <select>) belong to that control, not to walking.
+    const isFormField = (target: EventTarget | null) =>
+      target instanceof HTMLElement && /^(SELECT|INPUT|TEXTAREA)$/.test(target.tagName);
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isFormField(e.target) || frozenRef.current) return;
       const key = e.key.toLowerCase();
+      if (key.startsWith('arrow')) e.preventDefault();
       keysDownRef.current[key] = true;
     };
 
@@ -112,11 +133,23 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       keysDownRef.current[key] = false;
     };
 
+    // A key held while the window loses focus never sends keyup: forget all keys.
+    const releaseAll = () => {
+      keysDownRef.current = {};
+    };
+    const handleVisibility = () => {
+      if (document.hidden) releaseAll();
+    };
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', releaseAll);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', releaseAll);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 
@@ -327,6 +360,8 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
       if (distanceSq <= radius * radius) {
         if (effectiveBrush === 'ERASER') {
+          // Doors, exits and other objects that take no paint are not touched by the sponge.
+          if (obj.acceptedBrushes.length === 0) return;
           // Erasing slightly resets fill ratio
           obj.currentFillRatio = Math.max(0, obj.currentFillRatio - 0.15);
           if (obj.currentFillRatio === 0 && obj.isSolved) {
@@ -361,6 +396,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (frozenRef.current) return;
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     isPointerDownRef.current = true;
     const coords = getCanvasCoords(e);
@@ -418,6 +454,13 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       const player = playerRef.current;
       const keys = keysDownRef.current;
 
+      if (frozenRef.current) {
+        player.vx = 0;
+        player.vy = 0;
+        player.isMoving = false;
+        return;
+      }
+
       // 1. Calculate keyboard movement
       let dx = 0;
       let dy = 0;
@@ -464,6 +507,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       nextY = Math.max(player.radius + 20, Math.min(600 - player.radius - 20, nextY));
 
       // Obstacle collision check
+      let inExit = false;
       objectsRef.current.forEach((obj) => {
         // If solved and walkable (e.g. ice bridge, bloomed lotus leaf), player can walk over it!
         if (obj.isSolved && obj.isWalkableWhenSolved) {
@@ -493,14 +537,16 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         if ((obj.type === 'exit_portal' || (obj.type === 'lab_door' && obj.isSolved)) && !obj.isSolid) {
           const inExitX = nextX > obj.x && nextX < obj.x + obj.width;
           const inExitY = nextY > obj.y && nextY < obj.y + obj.height;
-          if (inExitX && inExitY) {
-            onStageClear();
-          }
+          if (inExitX && inExitY) inExit = true;
         }
       });
 
       player.x = nextX;
       player.y = nextY;
+
+      // Clear once when the player steps into an exit (not every frame while standing in it).
+      if (inExit && !inExitRef.current) onStageClear();
+      inExitRef.current = inExit;
 
       // Update particles
       for (let i = particlesRef.current.length - 1; i >= 0; i--) {

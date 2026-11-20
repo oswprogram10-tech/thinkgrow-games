@@ -4,12 +4,18 @@ import type { Stage } from '../types/game';
 import { soundEngine } from '../utils/audio';
 import { Trophy, ArrowRight, BookOpen, Sparkles } from 'lucide-react';
 
+// The default confetti instance draws in a blob: worker, which the game CSP (script-src 'self') blocks.
+// This instance draws on the main thread instead.
+const fireConfetti = confetti.create(undefined, { useWorker: false, resize: true });
+
 interface VictoryModalProps {
   isOpen: boolean;
   stage: Stage;
   onNextStage: () => void;
   onOpenJournal: () => void;
   isLastStage: boolean;
+  // Label of the main button on the last stage (default: restart from the beginning).
+  lastStageLabel?: string;
 }
 
 export const VictoryModal: React.FC<VictoryModalProps> = ({
@@ -18,13 +24,15 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   onNextStage,
   onOpenJournal,
   isLastStage,
+  lastStageLabel = '처음부터 다시하기',
 }) => {
   useEffect(() => {
     if (isOpen) {
       soundEngine.playSuccess();
       // Burst celebratory colorful confetti!
-      confetti({
+      fireConfetti({
         particleCount: 80,
+        disableForReducedMotion: true,
         spread: 70,
         origin: { y: 0.6 },
         colors: ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#a855f7'],
@@ -90,7 +98,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
             }}
             className="flex-1 py-3 px-4 bg-emerald-500 hover:bg-emerald-600 border-2 border-slate-900 rounded-xl font-jua text-sm text-white flex items-center justify-center gap-2 lab-btn shadow-md"
           >
-            <span>{isLastStage ? '처음부터 다시하기' : '다음 실험실로'}</span>
+            <span>{isLastStage ? lastStageLabel : '다음 실험실로'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

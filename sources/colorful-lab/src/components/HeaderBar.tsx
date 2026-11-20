@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import type { Chapter, Stage } from '../types/game';
 import { BookOpen, HelpCircle, LogOut } from 'lucide-react';
 import { soundEngine } from '../utils/audio';
@@ -27,6 +27,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   onFinishGame,
   finishDisabled,
 }) => {
+  // Chosen with the mouse: hand the focus back to the game so the arrow keys walk again.
+  // Chosen with the keyboard: keep the focus so the arrow keys can keep choosing.
+  const pickedWithPointerRef = useRef(false);
   return (
     <header className="w-full max-w-[800px] mx-auto mb-2 lab-card bg-white border-3 border-slate-900 p-2.5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -52,9 +55,17 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
         <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-300">
           <select
             value={currentChapter.id}
+            aria-label="단원 고르기"
+            onPointerDown={() => {
+              pickedWithPointerRef.current = true;
+            }}
+            onKeyDown={() => {
+              pickedWithPointerRef.current = false;
+            }}
             onChange={(e) => {
               soundEngine.playClick();
               onSelectStage(Number(e.target.value), 1);
+              if (pickedWithPointerRef.current) e.currentTarget.blur();
             }}
             className="font-jua text-xs bg-white text-slate-800 py-1 px-2 rounded-lg border border-slate-300 outline-none cursor-pointer"
           >
