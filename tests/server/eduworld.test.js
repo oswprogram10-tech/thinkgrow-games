@@ -4,7 +4,8 @@
 // never mix, a new run_id empties the run but keeps the lessons, the saved state goes into a fresh
 // process unchanged, asset ids are checked against the packaged catalog (ASSET_UNKNOWN), the rows of
 // a lesson's models travel with the lesson, the live stream sends one full state then only changes,
-// lesson export/import (for GAME-S4), and the package itself. The browser test covers the screens
+// lesson sharing (GAME-S4: export and import over HTTP, their checks, where an import came from), and the
+// package itself (with permissions.content_sharing). The browser test covers the screens
 // and the asset pack download.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -485,35 +486,232 @@ test('eduworld: stream deltas rebuild exactly the state a fresh full read gives'
 });
 
 // ---------------------------------------------------------------- lesson export / import (GAME-S4)
-test('eduworld: a lesson exported from one class goes into another as an independent, checked copy', () => {
-  const { Classroom } = require(join(GAME, 'server', 'classroom.cjs'));
-  const { MemoryStore, empty } = require(join(GAME, 'server', 'store.cjs'));
-  const room = (classId) => {
-    const data = empty();
-    data.classes[classId] = { id: classId, ownerId: null, title: '우리 반', code: null, students: [], currentRun: null };
-    return new Classroom(new MemoryStore(data), { classId, packVersion: '1' });
-  };
-  const a = room('ca'), b = room('cb');
+const SHARE = 'a1'.repeat(32); // a share id as the app gives it (64 lowercase hex)
+const { Classroom } = require(join(GAME, 'server', 'classroom.cjs'));
+const { MemoryStore, empty } = require(join(GAME, 'server', 'store.cjs'));
+function modelRoom(classId, store = null) {
+  const data = empty();
+  data.classes[classId] = { id: classId, ownerId: null, title: '우리 반', code: null, students: [], currentRun: null };
+  return new Classroom(store || new MemoryStore(data), { classId, packVersion: '1' });
+}
+
+test('eduworld: a lesson exported from one class goes into another as an independent, checked draft', () => {
+  const a = modelRoom('ca'), b = modelRoom('cb');
   const ta = a.contextActor(who('teacher', 1, 'ca')), tb = b.contextActor(who('teacher', 1, 'cb'));
   const record = a.createLesson(ta, lessonWithModels(3));
   const exported = a.exportLesson(ta, record.id);
-  assert.equal(exported.format, 'eduworld-lesson');
+  assert.equal(exported.format, 'tg-eduworld-lesson/v1');
   assert.equal(exported.packVersion, '1');
-  const copy = b.importLesson(tb, JSON.parse(JSON.stringify(exported)));
+  assert.deepEqual(Object.keys(exported).slice(0, 2), ['format', 'packVersion']);
+  const copy = b.importLesson(tb, JSON.parse(JSON.stringify(exported)), { id: SHARE, author_name: '김은지' });
   assert.notEqual(copy.id, record.id);
-  assert.deepEqual(copy.draft, record.draft);
-  assert.equal(copy.revisions.length, 0);
+  assert.equal(copy.ownerId, tb.id);
+  assert.deepEqual(copy.draft, { ...record.draft, curriculum: { ...record.draft.curriculum, reviewed: false } }, 'the same lesson, to be reviewed again');
+  assert.equal(record.draft.curriculum.reviewed, true);
+  assert.deepEqual([copy.version, copy.revisions.length], [1, 0], 'a draft, not published');
+  assert.deepEqual(copy.sharedFrom, { id: SHARE, authorName: '김은지' });
   // independent: changing the copy leaves the original
   b.saveLesson(tb, copy.id, { ...copy.draft, title: '바뀐 이름' }, copy.version);
   assert.equal(a.lessonOwner(ta, record.id).draft.title, record.draft.title);
+  assert.equal(b.lessonOwner(tb, copy.id).sharedFrom.id, SHARE, 'a save keeps where it came from');
   assert.throws(() => a.lessonOwner(ta, copy.id), /LESSON_FORBIDDEN/);
+  assert.throws(() => b.exportLesson(tb, record.id), /LESSON_FORBIDDEN/, 'another class\'s lesson cannot be exported');
   // the same checks as saving
   const bad = JSON.parse(JSON.stringify(exported));
-  bad.lesson.assets[0].assetId = 'model:missing-1';
-  assert.throws(() => b.importLesson(tb, bad), /ASSET_UNKNOWN/);
-  assert.throws(() => b.importLesson(tb, { format: 'other', lesson: exported.lesson }), /LESSON_IMPORT_INVALID/);
+  bad.assets[0].assetId = 'model:missing-1';
+  assert.throws(() => b.importLesson(tb, bad), (e) => e.code === 'ASSET_UNKNOWN' && e.extra.assetIds[0] === 'model:missing-1');
+  assert.throws(() => b.importLesson(tb, { ...exported, format: 'eduworld-lesson' }), /LESSON_FORMAT_INVALID/);
   const student = b.contextActor(who('student', 1, 'cb'));
   assert.throws(() => b.importLesson(student, exported), /TEACHER_REQUIRED/);
+  assert.throws(() => b.exportLesson(student, copy.id), /TEACHER_REQUIRED/);
+});
+
+test('eduworld: an import stops at 100 lessons a class (LESSON_LIMIT) and a class grown past the size guard is rolled back', () => {
+  const a = modelRoom('ca');
+  const ta = a.contextActor(who('teacher', 1, 'ca'));
+  const record = a.createLesson(ta, lessonWithModels(1));
+  const exported = a.exportLesson(ta, record.id);
+  for (let n = 1; n < 100; n += 1) a.data.lessons[`l${n}`] = { ...a.data.lessons[record.id], id: `l${n}` };
+  assert.throws(() => a.importLesson(ta, exported), (e) => e.code === 'LESSON_LIMIT' && e.status === 409);
+  assert.equal(Object.keys(a.data.lessons).length, 100);
+  // the gateway keeps 12MB a class: a save that would pass the store's limit fails and leaves the data as it was
+  // (here: room for two such lessons, the third import is refused)
+  const lessonBytes = Buffer.byteLength(JSON.stringify(a.data.lessons[record.id]));
+  const base = { ...empty(), classes: { cs: { id: 'cs', ownerId: 'teacher-cs-1', title: '우리 반', code: null, students: [], currentRun: null } } };
+  const maxBytes = Buffer.byteLength(JSON.stringify(base)) + Math.floor(lessonBytes * 2.5);
+  const small = modelRoom('cs', new MemoryStore(base, { maxBytes }));
+  const ts = small.contextActor(who('teacher', 1, 'cs'));
+  small.importLesson(ts, exported);
+  small.importLesson(ts, exported);
+  assert.throws(() => small.importLesson(ts, exported), (e) => e.code === 'STATE_WRITE_FAILED');
+  assert.equal(Object.keys(small.data.lessons).length, 2, 'the refused import left nothing behind');
+  assert.ok(Buffer.byteLength(JSON.stringify(small.data)) <= maxBytes);
+  // and the class still works
+  assert.equal(small.library(ts).length, 2);
+});
+
+/** Collect every key name and every string value in a JSON value. */
+function keysAndStrings(value, keys = new Set(), strings = new Set()) {
+  if (Array.isArray(value)) value.forEach((v) => keysAndStrings(v, keys, strings));
+  else if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) { keys.add(k); keysAndStrings(v, keys, strings); }
+  else if (typeof value === 'string') strings.add(value);
+  return { keys, strings };
+}
+
+test('eduworld: export over HTTP is teacher only, this class only, and names no lesson, teacher, class, student, run or time', async () => {
+  const proc = await start();
+  await restore(proc, 'klass-ex9');
+  await restore(proc, 'c2');
+  const t = who('teacher', 1, 'klass-ex9');
+  const { record, snapshot } = await startLesson(proc, 'klass-ex9');
+  // a run happened: a student moved and asked for help
+  const s1 = who('student', 1, 'klass-ex9');
+  await connectTab(proc, s1, 'tab-student-1');
+  await call(proc, s1, 'POST', '/api/command', { classId: 'klass-ex9', runId: snapshot.run.id, round: 0, requestId: 'req-help-1', tabId: 'tab-student-1', action: 'help' });
+  const r = await call(proc, t, 'GET', `/api/lessons/${record.id}/export`);
+  assert.equal(r.status, 200, r.text);
+  const data = r.json();
+  assert.equal(data.format, 'tg-eduworld-lesson/v1');
+  assert.equal(data.packVersion, '1');
+  assert.equal(data.title, record.draft.title);
+  assert.equal(data.assets.length, 5);
+  assert.equal(data.curriculum.reviewed, false);
+  const { keys, strings } = keysAndStrings(data);
+  for (const key of ['ownerId', 'revisions', 'sharedFrom', 'createdAt', 'classId', 'runId', 'actors', 'results', 'students', 'lesson']) assert.ok(!keys.has(key), `no ${key}`);
+  assert.ok(!('version' in data) && !('id' in data), 'no lesson version or id (map and seafloor keep their own format versions)');
+  for (const value of [record.id, record.revisions[0].id, snapshot.run.id, 'teacher-klass-ex9-1', 'student-klass-ex9-1', 'klass-ex9', '김은지 선생님', '학생1', '학생2']) {
+    assert.ok(![...strings].some((s) => s.includes(value)), `no ${value}`);
+  }
+  assert.ok(!/\b20\d\d-\d\d-\d\dT/.test(r.text) && !/1[6-9]\d{11}/.test(r.text), 'no time');
+  // students cannot, other classes cannot
+  const s = await call(proc, s1, 'GET', `/api/lessons/${record.id}/export`);
+  assert.equal(s.status, 403);
+  assert.equal(s.json().error, 'TEACHER_REQUIRED');
+  const other = await call(proc, who('teacher', 1, 'c2'), 'GET', `/api/lessons/${record.id}/export`);
+  assert.equal(other.status, 403);
+  assert.equal(other.json().error, 'LESSON_FORBIDDEN');
+  assert.equal((await call(proc, t, 'GET', '/api/lessons/no-such-lesson/export')).json().error, 'LESSON_FORBIDDEN');
+  proc.stop();
+});
+
+test('eduworld: import over HTTP checks format, source, size and lengths, drops unknown fields and makes a fresh draft', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  await restore(proc, 'c2');
+  const t1 = who('teacher', 1, 'c1'), t2 = who('teacher', 1, 'c2');
+  const original = (await call(proc, t1, 'POST', '/api/lessons', lessonWithModels(3))).json();
+  const data = (await call(proc, t1, 'GET', `/api/lessons/${original.id}/export`)).json();
+  const imp = (ctx, value) => call(proc, ctx, 'POST', '/api/lessons/import', value);
+  // a student cannot import, even a good one
+  const st = await imp(who('student', 1, 'c2'), { data, source: { id: SHARE, author_name: 'x' } });
+  assert.equal(st.status, 403);
+  assert.equal(st.json().error, 'TEACHER_REQUIRED');
+  // format, source id, body, lengths
+  for (const [value, code, status = 400] of [
+    [{ data: { ...data, format: 'tg-edu-runner-map/v1' } }, 'LESSON_FORMAT_INVALID'],
+    [{ data: { ...data, format: undefined } }, 'LESSON_FORMAT_INVALID'],
+    [{ data: [data] }, 'LESSON_FORMAT_INVALID'],
+    [{}, 'LESSON_FORMAT_INVALID'],
+    [[data], 'LESSON_FORMAT_INVALID'],
+    [{ data, source: { id: 'A1'.repeat(32) } }, 'SOURCE_INVALID'],
+    [{ data, source: { id: SHARE.slice(1) } }, 'SOURCE_INVALID'],
+    [{ data, source: 'x' }, 'SOURCE_INVALID'],
+    [{ data: { ...data, title: '가'.repeat(81) } }, 'LESSON_TITLE_OR_SUBJECT'],
+    [{ data: { ...data, title: '   ' } }, 'LESSON_TITLE_OR_SUBJECT'],
+    [{ data: { ...data, landmarks: [{ ...data.landmarks[0], name: '가'.repeat(33) }, ...data.landmarks.slice(1)] } }, 'LANDMARK_INVALID'],
+    [{ data: { ...data, curriculum: { ...data.curriculum, notes: 'x'.repeat(1001) } } }, 'CURRICULUM_INVALID'],
+    [{ data: { ...data, curriculum: { ...data.curriculum, source: 'javascript:alert(1)' } } }, 'CURRICULUM_INVALID'],
+    [{ data: { ...data, processLessons: [{ ...data.processLessons[0], steps: data.processLessons[0].steps.map((s) => ({ ...s, guide: 'x'.repeat(301) })) }] } }, 'STEP_GUIDE_INVALID'],
+    [{ data: { ...data, padding: 'x'.repeat(64000) } }, 'LESSON_INVALID'],
+    [{ data: { ...data, padding: 'x'.repeat(90 * 1024) } }, 'BODY_TOO_LARGE', 413],
+  ]) {
+    const r = await imp(t2, value);
+    assert.equal(r.status, status, `${code}: ${r.text}`);
+    assert.equal(r.json().error, code);
+  }
+  assert.deepEqual((await call(proc, t2, 'GET', '/api/lessons')).json(), [], 'nothing came in');
+  // unknown and foreign fields are dropped; id, owner, versions, revisions and origin are this server's
+  const dirty = {
+    ...data, id: original.id, ownerId: 'teacher-c1-1', version: 7, revisions: [{ id: 'r', number: 1, lesson: data }], sharedFrom: { id: 'f'.repeat(64), authorName: '가짜' },
+    classId: 'c1', createdAt: 1, script: '<script>x</script>',
+    landmarks: data.landmarks.map((p) => ({ ...p, html: '<b>x</b>', ownerId: 'x' })),
+    assets: data.assets.map((x) => ({ ...x, owner: 'x', url: 'https://example.invalid/x.glb' })),
+    curriculum: { ...data.curriculum, reviewed: true, teacher: '김은지' },
+  };
+  const ok = await imp(t2, { data: dirty, source: { id: SHARE, author_name: `\u0007${'가'.repeat(50)}\n` } });
+  assert.equal(ok.status, 200, ok.text);
+  const copy = ok.json();
+  assert.notEqual(copy.id, original.id);
+  assert.equal(copy.ownerId, 'teacher-c2-1');
+  assert.deepEqual([copy.version, copy.revisions], [1, []]);
+  assert.deepEqual(copy.sharedFrom, { id: SHARE, authorName: '가'.repeat(40) });
+  assert.equal(copy.draft.curriculum.reviewed, false, 'the importing teacher reviews it');
+  const { keys } = keysAndStrings(copy.draft);
+  assert.ok(!('version' in copy.draft) && !('id' in copy.draft));
+  for (const key of ['format', 'ownerId', 'revisions', 'sharedFrom', 'classId', 'createdAt', 'script', 'html', 'owner', 'url', 'teacher']) assert.ok(!keys.has(key), `dropped ${key}`);
+  assert.deepEqual(Object.keys(copy.draft).filter((k) => !(k in original.draft)), [], 'only the fields a saved lesson has');
+  assert.equal(copy.assetRows.assets.length, 3, 'with the rows of its models');
+  // without a source it is still a draft of this class, with no origin
+  const plain = await imp(t2, { data });
+  assert.equal(plain.status, 200);
+  assert.equal(plain.json().sharedFrom, null);
+  const list = (await call(proc, t2, 'GET', '/api/lessons')).json();
+  assert.equal(list.length, 2);
+  // the class it came from is untouched
+  assert.equal((await call(proc, t1, 'GET', '/api/lessons')).json().length, 1);
+  // a draft from the sharing cannot be run before the teacher reviews and publishes it
+  for (const n of [1, 2]) await call(proc, who('student', n, 'c2'), 'GET', '/api/me');
+  const early = await call(proc, t2, 'POST', '/api/start', { classId: 'c2', lessonId: copy.id, practice: true, mode: 'lesson' });
+  assert.equal(early.json().error, 'PUBLISHED_REVISION_REQUIRED');
+  proc.stop();
+});
+
+test('eduworld: an unknown assetId is refused with the ids; another pack version is taken when every id is here', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const t = who('teacher', 1);
+  const original = (await call(proc, t, 'POST', '/api/lessons', lessonWithModels(2))).json();
+  const data = (await call(proc, t, 'GET', `/api/lessons/${original.id}/export`)).json();
+  const missing = { ...data, assets: [data.assets[0], { ...data.assets[1], assetId: 'model:not-in-this-pack-77' }] };
+  const same = await call(proc, t, 'POST', '/api/lessons/import', { data: missing });
+  assert.equal(same.status, 400);
+  assert.equal(same.json().error, 'ASSET_UNKNOWN');
+  assert.deepEqual(same.json().assetIds, ['model:not-in-this-pack-77']);
+  assert.match(same.json().message, /model:not-in-this-pack-77/);
+  assert.doesNotMatch(same.json().message, /더 새로운 자료 묶음/, 'same pack version: no word about a newer pack');
+  const newer = await call(proc, t, 'POST', '/api/lessons/import', { data: { ...missing, packVersion: '2' } });
+  assert.equal(newer.json().error, 'ASSET_UNKNOWN');
+  assert.match(newer.json().message, /이 수업은 더 새로운 자료 묶음으로 만들어졌습니다/);
+  // a lesson noted with another pack version whose ids are all here comes in, noted with this server's version
+  const other = await call(proc, t, 'POST', '/api/lessons/import', { data: { ...data, packVersion: '0.9' } });
+  assert.equal(other.status, 200, other.text);
+  assert.equal(other.json().draft.packVersion, '1');
+  // the answer of an ordinary refused save stays as it was (no message, no ids)
+  const plainSave = await call(proc, t, 'POST', '/api/lessons', { ...data, format: undefined, assets: missing.assets });
+  assert.deepEqual(plainSave.json(), { error: 'ASSET_UNKNOWN' });
+  proc.stop();
+});
+
+test('eduworld: where an imported lesson came from stays through reopening the room and a restore in a fresh process', async () => {
+  const a = await start();
+  await restore(a, 'c1');
+  const t = who('teacher', 1, 'c1', 'r1');
+  const original = (await call(a, t, 'POST', '/api/lessons', lessonWithModels(1))).json();
+  const data = (await call(a, t, 'GET', `/api/lessons/${original.id}/export`)).json();
+  const copy = (await call(a, t, 'POST', '/api/lessons/import', { data, source: { id: SHARE, author_name: '박나래' } })).json();
+  assert.deepEqual(copy.sharedFrom, { id: SHARE, authorName: '박나래' });
+  // reopen the room (a new run_id): lessons are class data
+  const t2 = who('teacher', 1, 'c1', 'r2');
+  const reopened = (await call(a, t2, 'GET', '/api/lessons')).json();
+  assert.deepEqual(reopened.find((l) => l.id === copy.id).sharedFrom, copy.sharedFrom);
+  const saved = (await http(`${a.base}/__thinkgrow/state?class_id=c1`)).json();
+  a.stop();
+  const b = await start();
+  assert.equal((await restore(b, 'c1', saved.state)).status, 204);
+  const back = (await call(b, t2, 'GET', `/api/lessons/${copy.id}`)).json();
+  assert.deepEqual(back.sharedFrom, copy.sharedFrom);
+  assert.deepEqual(back.draft, copy.draft);
+  b.stop();
 });
 
 test('eduworld: the class data size guard rolls back and reports STATE_WRITE_FAILED', () => {
@@ -585,6 +783,7 @@ test('eduworld: the package builds, is the same zip twice, has no model files, a
   assert.deepEqual(one.manifest.transports, ['http', 'sse']);
   assert.equal(one.manifest.storage.persists_data, true);
   assert.equal(one.manifest.permissions.identity, 'display_name');
+  assert.deepEqual(one.manifest.permissions.content_sharing, ['lesson'], 'lessons can be shared between teachers (GAME-S4)');
   assert.deepEqual(one.manifest.ui, { modals: false, pointer_lock: false, fullscreen: false, downloads: true });
   // the catalog in the package is the one the pack was built with
   const pack = JSON.parse(readFileSync(join(GAME, 'data', 'asset-pack.json'), 'utf8'));
@@ -602,9 +801,9 @@ sys.path.insert(0, sys.argv[1])
 from cloud.server_game_package import inspect_server_package
 try:
     r = inspect_server_package(sys.stdin.buffer.read())
-    out = {k: r[k] for k in ('valid', 'reasons', 'warnings', 'file_count')}
+    out = {k: r.get(k) for k in ('valid', 'reasons', 'warnings', 'file_count', 'manifest')}
 except Exception as exc:
-    out = {'valid': False, 'reasons': [str(exc)], 'warnings': [], 'file_count': 0}
+    out = {'valid': False, 'reasons': [str(exc)], 'warnings': [], 'file_count': 0, 'manifest': None}
 print(json.dumps(out))
 `;
 
@@ -616,7 +815,10 @@ test('eduworld: the app\'s own inspect_server_package accepts the zip (only the 
   };
   const built = buildServerPackage(GAME);
   const result = inspect(built.zip);
-  if (result.valid) return;
+  // (an app checkout from before its GAME-S2 does not know content_sharing and leaves it out)
+  const appKnowsSharing = readFileSync(join(APP, 'cloud', 'server_game_package.py'), 'utf8').includes('content_sharing');
+  const sharing = (answer) => { if (appKnowsSharing) assert.deepEqual(answer.manifest.permissions.content_sharing, ['lesson'], 'the app keeps the lesson sharing'); };
+  if (result.valid) { sharing(result); return; }
   t.diagnostic(`first answer of the app: ${result.reasons.join(' | ')}`);
   assert.ok(result.reasons.every((r) => /timeout_seconds|max_concurrency/.test(r)), `unexpected reasons: ${result.reasons.join('\n')}`);
   const entries = readZip(built.zip).map((e) => ({ path: e.path, data: e.data }));
@@ -626,4 +828,5 @@ test('eduworld: the app\'s own inspect_server_package accepts the zip (only the 
   entries.find((e) => e.path === 'manifest.json').data = Buffer.from(JSON.stringify(manifest));
   const second = inspect(writeZip(entries));
   assert.equal(second.valid, true, `the app still refuses: ${second.reasons.join('\n')}`);
+  sharing(second);
 });

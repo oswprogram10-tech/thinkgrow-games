@@ -5,7 +5,30 @@ const SpacesRuntime=require('./spaces.cjs'),Spaces=require('../public/src/spaces
 const id=()=>crypto.randomUUID();
 // Every assetId named anywhere in a lesson -> the catalog rows the screens need to draw them.
 function lessonAssetRows(lesson){const ids=[];const walk=v=>{if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')for(const [k,x]of Object.entries(v)){if(k==='assetId'&&typeof x==='string')ids.push(x);else walk(x);}};walk(lesson);return Assets.rowsFor(ids);}
-class Fault extends Error{constructor(code,status=400){super(code);this.code=code;this.status=status;}}
+// extra: more fields for the error answer ({message, assetIds}); only lesson import uses it.
+class Fault extends Error{constructor(code,status=400,extra=null){super(code);this.code=code;this.status=status;this.extra=extra;}}
+const LESSON_FORMAT='tg-eduworld-lesson/v1',MAX_LESSONS=100,SHARE_ID=/^[0-9a-f]{64}$/;
+// The share a lesson was imported from, as the app named it: {id (64 hex), authorName (40 characters)} or null.
+function cleanSource(source){
+ if(source===undefined||source===null)return null;
+ need(typeof source==='object'&&!Array.isArray(source)&&typeof source.id==='string'&&SHARE_ID.test(source.id),'SOURCE_INVALID');
+ const name=typeof source.author_name==='string'?Array.from(source.author_name).filter(ch=>{const c=ch.codePointAt(0);return c>=32&&!(c>=127&&c<=159)&&c!==0x2028&&c!==0x2029;}).join('').trim():'',short=Array.from(name).slice(0,40).join('').trim();
+ return {id:source.id,authorName:short||'선생님'};
+}
+// The model ids of a lesson's placements that this server's catalog does not know (the same id rule as
+// Lessons.validateDraft: assetId, or builtin:<type> for an old placement). At most 20, each cut to 80 characters.
+function unknownAssetIds(lesson){
+ if(!lesson||lesson.schema!==2||!Array.isArray(lesson.assets))return [];
+ const out=[];
+ for(const item of lesson.assets){
+  if(!item||typeof item!=='object')continue;
+  const assetId=item.assetId??(typeof item.type==='string'?'builtin:'+item.type:null);
+  if(typeof assetId!=='string')continue;
+  const known=assetId.length<=120&&Assets.has(assetId);
+  if(!known){const shown=assetId.slice(0,80);if(!out.includes(shown))out.push(shown);if(out.length>=20)break;}
+ }
+ return out;
+}
 const need=(condition,code,status=400)=>{if(!condition)throw new Fault(code,status);};
 const text=(value,max=80)=>{need(typeof value==='string'&&value.trim().length>0&&value.length<=max,'TEXT_INVALID');return value.trim();};
 const clone=Lessons.clone;
@@ -45,10 +68,38 @@ class Classroom{
   if(this.packVersion)lesson.packVersion=this.packVersion;
   const row={id:id(),ownerId:actor.id,version:1,draft:lesson,revisions:[]};this.data.lessons[row.id]=row;this.save();return clone(row);
  }
- // GAME-S4 (lesson sharing) will call these two; no API uses them yet. Export is a plain JSON copy of the
- // draft; import runs the same checks as saving a lesson and makes a new, independent lesson in this class.
- exportLesson(actor,lessonId){const row=this.lessonOwner(actor,lessonId);return {format:'eduworld-lesson',version:1,packVersion:row.draft.packVersion||this.packVersion||null,lesson:clone(row.draft)};}
- importLesson(actor,payload){need(payload&&typeof payload==='object'&&payload.format==='eduworld-lesson'&&payload.version===1,'LESSON_IMPORT_INVALID');return this.createLesson(actor,payload.lesson);}
+ // GAME-S4 lesson sharing between teachers (GET /api/lessons/<id>/export, POST /api/lessons/import).
+ // Export: the saved draft (the published revision when there is no draft) as {format, packVersion, ...the
+ // lesson}. Only lesson content: no lesson id, version, revisions, owner, class, students, runs or times, and the
+ // curriculum "reviewed" mark is cleared (the teacher who takes it reviews it again). It is checked like a save
+ // first, so what goes out can come back in with the same asset pack.
+ exportLesson(actor,lessonId){
+  const row=this.lessonOwner(actor,lessonId),source=row.draft||row.revisions.at(-1)?.lesson;need(source,'LESSON_FORBIDDEN',403);
+  const {packVersion,...lesson}=clone(source);lesson.curriculum={...lesson.curriculum,reviewed:false};
+  try{Lessons.validateDraft(lesson);}catch(e){throw new Fault(e.message);}
+  return {format:LESSON_FORMAT,packVersion:packVersion||this.packVersion||null,...lesson};
+ }
+ // Import: a shared lesson becomes a new, independent draft of this class (no revisions, owner = this teacher)
+ // after the same checks as saving one (Lessons.validateDraft keeps only the known fields, with their limits).
+ // Whatever the sharer wrote about ids, owners, versions, revisions or origin is dropped; `source` is the share
+ // the app handed over: {id: 64 hex, author_name}. A model id that is not in this server's catalog is refused
+ // with ASSET_UNKNOWN and the ids; a lesson from another pack version is taken when all its ids are here.
+ importLesson(actor,data,source){
+  this.teacher(actor);
+  need(data&&typeof data==='object'&&!Array.isArray(data)&&data.format===LESSON_FORMAT,'LESSON_FORMAT_INVALID');
+  const sharedFrom=cleanSource(source);
+  const {format,packVersion,...lesson}=data;
+  if(lesson.curriculum&&typeof lesson.curriculum==='object'&&!Array.isArray(lesson.curriculum))lesson.curriculum={...lesson.curriculum,reviewed:false};
+  const unknown=unknownAssetIds(lesson);
+  if(unknown.length){
+   const otherPack=typeof packVersion==='string'&&/^[A-Za-z0-9._-]{1,32}$/.test(packVersion)&&packVersion!==this.packVersion;
+   throw new Fault('ASSET_UNKNOWN',400,{message:'지금 자료 묶음에 없는 모델이 들어 있습니다: '+unknown.join(', ')+'.'+(otherPack?' 이 수업은 더 새로운 자료 묶음으로 만들어졌습니다.':''),assetIds:unknown});
+  }
+  const before=Object.keys(this.data.lessons).length;need(before<MAX_LESSONS,'LESSON_LIMIT',409);
+  let checked;try{checked=Lessons.validateDraft(lesson);}catch(e){throw new Fault(e.message);}
+  if(this.packVersion)checked.packVersion=this.packVersion;
+  const row={id:id(),ownerId:actor.id,version:1,draft:checked,revisions:[],sharedFrom};this.data.lessons[row.id]=row;this.save();return clone(row);
+ }
  saveLesson(actor,lessonId,input,expectedVersion){const row=this.lessonOwner(actor,lessonId);need(row.version===expectedVersion,'EDIT_CONFLICT',409);let lesson;try{lesson=Lessons.validateDraft(input);}catch(e){throw new Fault(e.message);}
   if(this.packVersion)lesson.packVersion=this.packVersion;
   row.draft=lesson;row.version++;this.save();return clone(row);
