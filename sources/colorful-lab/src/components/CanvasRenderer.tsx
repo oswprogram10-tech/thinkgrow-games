@@ -10,7 +10,18 @@ import type {
 } from '../types/game';
 import { ALL_BRUSHES, ERASER_TOOL } from '../data/brushes';
 import { soundEngine } from '../utils/audio';
-import { CircuitSimulator } from '../utils/circuitBFS';
+import { CircuitGrid, batteryTerminals } from '../logic/circuit.ts';
+import { CoverageMap } from '../logic/coverage.ts';
+import {
+  MAGNET_WRONG,
+  allRequiredSolved,
+  indicatorReaction,
+  isBarrier,
+  magnetsMatch,
+  onBridge,
+  wrongBrushMessage,
+} from '../logic/rules.ts';
+import type { MagnetRule, Solution } from '../logic/rules.ts';
 
 interface CanvasRendererProps {
   stage: Stage;
@@ -64,12 +75,20 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     isPainting: false,
   });
 
-  const objectsRef = useRef<InteractiveObject[]>(JSON.parse(JSON.stringify(stage.objects)));
+  const objectsRef = useRef<InteractiveObject[]>([]);
+  if (objectsRef.current.length === 0) objectsRef.current = JSON.parse(JSON.stringify(stage.objects));
   const particlesRef = useRef<Particle[]>([]);
   const isPointerDownRef = useRef<boolean>(false);
   const lastPointerPosRef = useRef<Point | null>(null);
   const keysDownRef = useRef<{ [key: string]: boolean }>({});
-  const circuitSimRef = useRef<CircuitSimulator>(new CircuitSimulator(800, 600, 16));
+  const circuitRef = useRef<CircuitGrid | null>(null);
+  if (!circuitRef.current) circuitRef.current = new CircuitGrid(800, 600, 8);
+  const coverageRef = useRef<CoverageMap | null>(null);
+  if (!coverageRef.current) coverageRef.current = new CoverageMap();
+  // Wrong-brush notes already shown on this visit (object id + brush), so a stroke does not repeat them.
+  const wrongShownRef = useRef<Set<string>>(new Set());
+  const lastCircuitMessageRef = useRef<string>('');
+  const bannerTimerRef = useRef<number | null>(null);
   const animationFrameIdRef = useRef<number | null>(null);
   // Was the player inside an exit last frame? The clear fires only when the player steps in.
   const inExitRef = useRef<boolean>(false);
@@ -85,6 +104,23 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   }, [frozen]);
 
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
+
+  // One message at a time; a new message restarts the timer.
+  const showBanner = useCallback((message: string) => {
+    setFeedbackBanner(message);
+    if (bannerTimerRef.current !== null) window.clearTimeout(bannerTimerRef.current);
+    bannerTimerRef.current = window.setTimeout(() => {
+      bannerTimerRef.current = null;
+      setFeedbackBanner(null);
+    }, 4500);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (bannerTimerRef.current !== null) window.clearTimeout(bannerTimerRef.current);
+    },
+    [],
+  );
 
   // Brush radius helper
   const getBrushRadius = useCallback((): number => {
@@ -105,7 +141,14 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     playerRef.current.vx = 0;
     playerRef.current.vy = 0;
     particlesRef.current = [];
-    circuitSimRef.current.resetGrid();
+    coverageRef.current!.reset();
+    wrongShownRef.current = new Set();
+    lastCircuitMessageRef.current = '';
+    const circuit = circuitRef.current!;
+    circuit.reset();
+    objectsRef.current.forEach((o) => {
+      if (o.metadata?.hazard) circuit.setHazard(o);
+    });
 
     // Clear visual canvas
     const vCanvas = visualCanvasRef.current;
@@ -202,6 +245,21 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     }
   }, []);
 
+  // Doors open (and stay open) once every required object is solved.
+  const unlockDoorsIfReady = useCallback(() => {
+    if (!allRequiredSolved(objectsRef.current)) return;
+    let opened = false;
+    objectsRef.current.forEach((o) => {
+      if (o.type === 'lab_door' && !o.isSolved) {
+        o.currentState = 'unlocked';
+        o.isSolid = false;
+        o.isSolved = true;
+        opened = true;
+      }
+    });
+    if (opened || objectsRef.current.some((o) => o.type === 'exit_portal')) soundEngine.playSuccess();
+  }, []);
+
   // Trigger scientific reaction on object
   const triggerObjectReaction = useCallback((obj: InteractiveObject, brushUsed: BrushProperty) => {
     obj.isSolved = true;
@@ -209,6 +267,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
     const brushObj = ALL_BRUSHES.find((b) => b.id === brushUsed);
     obj.paintedColor = brushObj?.color || '#3b82f6';
+    let message = obj.reactionFeedback;
 
     if (brushUsed === 'COLD') {
       soundEngine.playFreeze();
@@ -231,15 +290,19 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       }
       addParticle(obj.x + obj.width / 2, obj.y + obj.height / 2, 'spark', '#60a5fa', 15);
     } else if (brushUsed === 'ACID_INDICATOR' || brushUsed === 'PHENOLPHTHALEIN') {
+      // What the indicator shows depends on the indicator and on the solution (H5).
       soundEngine.playBubbling();
-      if (obj.metadata?.solutionType === 'acid') {
-        obj.currentState = 'red_acid_revealed';
-        obj.paintedColor = '#ef4444';
-      } else {
-        obj.currentState = 'blue_base_revealed';
-        obj.paintedColor = brushUsed === 'PHENOLPHTHALEIN' ? '#ec4899' : '#3b82f6';
+      const result = indicatorReaction(brushUsed, (obj.metadata?.solutionType ?? 'neutral') as Solution);
+      if (result) {
+        obj.currentState = result.state;
+        obj.paintedColor = result.color;
+        obj.metadata = { ...obj.metadata, indicatorLabel: result.label };
+        message = result.message;
+        if (obj.metadata?.stone) {
+          message += obj.isWalkableWhenSolved ? ' 이 발판은 안전해요. 밟고 건너가세요!' : ' 이 발판은 위험해요. 밟으면 안 돼요!';
+        }
       }
-      addParticle(obj.x + obj.width / 2, obj.y + obj.height / 2, 'bubble', obj.paintedColor, 20);
+      addParticle(obj.x + obj.width / 2, obj.y + obj.height / 2, 'bubble', obj.paintedColor === '#f8fafc' ? '#cbd5e1' : obj.paintedColor, 20);
     } else if (brushUsed === 'BASE_AGENT') {
       soundEngine.playBubbling();
       obj.currentState = 'neutralized_calm';
@@ -251,30 +314,88 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       addParticle(obj.x + obj.width / 2, obj.y + obj.height / 2, 'spark', '#facc15', 25);
     }
 
-    if (obj.reactionFeedback) {
-      setFeedbackBanner(obj.reactionFeedback);
-      setTimeout(() => setFeedbackBanner(null), 4500);
+    if (message) showBanner(message);
+    onObjectSolved(obj, message || '과학 반응 성공!');
+    unlockDoorsIfReady();
+  }, [addParticle, onObjectSolved, showBanner, unlockDoorsIfReady]);
+
+  // Undo an object's reaction (the sponge wiped its paint away).
+  const undoReaction = useCallback((obj: InteractiveObject) => {
+    const original = stage.objects.find((o) => o.id === obj.id);
+    obj.isSolved = false;
+    obj.currentState = obj.initialState;
+    obj.paintedColor = undefined;
+    obj.lastBrushUsed = undefined;
+    if (original) {
+      obj.isSolid = original.isSolid;
+      obj.x = original.x;
     }
-
-    onObjectSolved(obj, obj.reactionFeedback || '과학 반응 성공!');
-
-    // Check if stage clear conditions met (e.g. key puzzle objects solved or doors unlocked)
-    const requiredUnsolved = objectsRef.current.filter(
-      (o) => o.type !== 'lab_door' && o.type !== 'exit_portal' && o.acceptedBrushes.length > 0 && !o.isSolved
-    );
-
-    if (requiredUnsolved.length === 0) {
-      // Unlock all doors
-      objectsRef.current.forEach((o) => {
-        if (o.type === 'lab_door') {
-          o.currentState = 'unlocked';
-          o.isSolid = false;
-          o.isSolved = true;
-        }
-      });
-      soundEngine.playSuccess();
+    if (obj.metadata) {
+      const { pole: _pole, indicatorLabel: _label, ...rest } = obj.metadata;
+      obj.metadata = rest;
     }
-  }, [addParticle, onObjectSolved]);
+  }, [stage.objects]);
+
+  // Magnets work in pairs (H5): the stage says whether the two poles must be the same (push)
+  // or different (pull). A magnet without a pair is solved by either pole.
+  const paintMagnet = useCallback((obj: InteractiveObject, pole: BrushProperty) => {
+    const group = obj.metadata?.magnetGroup as string | undefined;
+    obj.metadata = { ...obj.metadata, pole };
+    obj.paintedColor = ALL_BRUSHES.find((b) => b.id === pole)?.color;
+    obj.currentState = 'magnetic_active';
+    if (!group) {
+      triggerObjectReaction(obj, pole);
+      return;
+    }
+    const rule = obj.metadata?.magnetRule as MagnetRule;
+    const partner = objectsRef.current.find((o) => o.id !== obj.id && o.metadata?.magnetGroup === group);
+    const poleName = pole === 'MAGNET_N' ? 'N극' : 'S극';
+    if (!partner?.metadata?.pole) {
+      soundEngine.playMagnet();
+      showBanner(`${obj.name}에 ${poleName}이 생겼어요! 짝이 되는 곳에도 자석 물감을 칠해 보세요.`);
+      return;
+    }
+    if (magnetsMatch(rule, pole, partner.metadata.pole)) {
+      for (const m of [partner, obj]) triggerObjectReaction(m, m.metadata!.pole);
+    } else {
+      for (const m of [partner, obj]) {
+        m.isSolved = false;
+        const original = stage.objects.find((o) => o.id === m.id);
+        if (original) m.x = original.x;
+      }
+      soundEngine.playMagnet();
+      showBanner(MAGNET_WRONG[rule]);
+    }
+  }, [showBanner, stage.objects, triggerObjectReaction]);
+
+  // Chapter 4: judge the circuit after each stroke (H4). Devices go on and off with the circuit.
+  const evaluateCircuit = useCallback(() => {
+    const battery = objectsRef.current.find((o) => o.type === 'battery');
+    if (!battery) return;
+    const devices = objectsRef.current.filter((o) => o.metadata?.circuitDevice);
+    const { pos, neg } = batteryTerminals(battery);
+    const result = circuitRef.current!.analyze(pos, neg, devices, { parallel: stage.circuitMode === 'parallel' });
+    let message = '';
+    let blockedByOrder = false;
+    for (const dev of devices) {
+      const needs: string[] = dev.metadata?.needsSolved ?? [];
+      const ready = needs.every((id) => objectsRef.current.find((o) => o.id === id)?.isSolved);
+      const on = result.powered.includes(dev.id) && ready;
+      if (result.powered.includes(dev.id) && !ready) blockedByOrder = true;
+      if (on && !dev.isSolved) triggerObjectReaction(dev, 'CONDUCTOR');
+      else if (!on && dev.isSolved) {
+        dev.isSolved = false;
+        dev.currentState = dev.initialState;
+      }
+    }
+    if (result.short) message = '합선이에요! (+)극과 (-)극이 전구를 거치지 않고 바로 이어졌어요. 지우개로 그 전선을 끊어 보세요.';
+    else if (result.leak) message = '물웅덩이 위 전선으로 전기가 새고 있어요(누전)! 전선이 지나는 물 위에는 먼저 고무 물감을 칠해야 해요.';
+    else if (result.seriesOnly.length > 0) message = '환풍기가 한 줄로(직렬) 이어졌어요. 이 방에서는 전선을 두 갈래로 나눠 환풍기를 하나씩 따로(병렬) 이어야 해요!';
+    else if (blockedByOrder) message = '식물 코어와 철 차단기를 먼저 켜야 프리즘 탑에 전기가 흘러요!';
+    else if (result.touchedButOpen.some((id) => !result.powered.includes(id))) message = '아직 회로가 열려 있어요. 부품을 지나 (-)극까지 끊어지지 않게 이어야 전기가 흘러요.';
+    if (message && message !== lastCircuitMessageRef.current) showBanner(message);
+    lastCircuitMessageRef.current = message;
+  }, [showBanner, stage.circuitMode, triggerObjectReaction]);
 
   // Painting stroke logic onto visual canvas & logic check
   const paintAt = useCallback((worldX: number, worldY: number, isEraser: boolean = false) => {
@@ -323,64 +444,80 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     }
     vCtx.restore();
 
-    // 2. Logic Check for Chapter 4 Circuit Simulator
-    const isConductive = effectiveBrush === 'CONDUCTOR';
-    const isInsulator = effectiveBrush === 'INSULATOR';
-    circuitSimRef.current.paintCell(worldX, worldY, radius, isConductive, isInsulator);
-
-    // If chapter 4 electricity puzzle, run BFS
+    // 2. Chapter 4: copper and rubber paint go on the circuit grid (judged when the stroke ends)
     if (stage.chapterId === 4) {
-      const battery = objectsRef.current.find((o) => o.type === 'battery');
-      const bulb = objectsRef.current.find((o) => o.type === 'bulb');
-      const fans = objectsRef.current.filter((o) => o.type === 'motor_fan');
-
-      if (battery) {
-        const posTerminal = { x: battery.x + 10, y: battery.y + 10, width: 25, height: 25 };
-        const negTerminal = { x: battery.x + battery.width - 35, y: battery.y + 10, width: 25, height: 25 };
-        const targets = [...(bulb ? [bulb] : []), ...fans];
-
-        const analysis = circuitSimRef.current.analyzeCircuit(posTerminal, negTerminal, targets);
-
-        if (analysis.isClosedCircuit) {
-          targets.forEach((dev) => {
-            if (analysis.poweredDevices.includes(dev.id) && !dev.isSolved) {
-              triggerObjectReaction(dev, 'CONDUCTOR');
-            }
-          });
-        }
-      }
+      const kind = effectiveBrush === 'CONDUCTOR' ? 'conductor' : effectiveBrush === 'INSULATOR' ? 'insulator' : effectiveBrush === 'ERASER' ? 'erase' : null;
+      if (kind) circuitRef.current!.paint(worldX, worldY, radius, kind);
     }
 
-    // 3. Logic Check on Interactive Objects
+    // 3. Paint on objects: only the area really painted counts (M4)
+    const coverage = coverageRef.current!;
+    const progressOf = (obj: InteractiveObject) => {
+      const all: BrushProperty[] | undefined = obj.metadata?.requiresAll;
+      if (!all) return coverage.best(obj);
+      // Several brushes needed (photosynthesis: water and light): each one fills its share of the bar.
+      return all.reduce((sum, b) => sum + Math.min(coverage.ratio(obj, b), obj.requiredFillRatio), 0) / all.length;
+    };
     objectsRef.current.forEach((obj) => {
       // Bounding box collision with brush circle
       const closestX = Math.max(obj.x, Math.min(worldX, obj.x + obj.width));
       const closestY = Math.max(obj.y, Math.min(worldY, obj.y + obj.height));
       const distanceSq = (worldX - closestX) ** 2 + (worldY - closestY) ** 2;
+      if (distanceSq > radius * radius) return;
+      // Doors, exits, walls and circuit parts take no paint.
+      if (obj.acceptedBrushes.length === 0) return;
 
-      if (distanceSq <= radius * radius) {
-        if (effectiveBrush === 'ERASER') {
-          // Doors, exits and other objects that take no paint are not touched by the sponge.
-          if (obj.acceptedBrushes.length === 0) return;
-          // Erasing slightly resets fill ratio
-          obj.currentFillRatio = Math.max(0, obj.currentFillRatio - 0.15);
-          if (obj.currentFillRatio === 0 && obj.isSolved) {
-            obj.isSolved = false;
-            obj.currentState = obj.initialState;
-            obj.paintedColor = undefined;
-          }
-        } else if (obj.acceptedBrushes.includes(effectiveBrush)) {
-          // Add fill progress based on brush coverage
-          const fillInc = (radius * radius) / (obj.width * obj.height * 0.85);
-          obj.currentFillRatio = Math.min(1.0, obj.currentFillRatio + fillInc);
-
-          if (obj.currentFillRatio >= obj.requiredFillRatio && !obj.isSolved) {
-            triggerObjectReaction(obj, effectiveBrush);
+      if (effectiveBrush === 'ERASER') {
+        coverage.erase(obj, worldX, worldY, radius * 1.2);
+        obj.currentFillRatio = progressOf(obj);
+        const solvedWith = obj.metadata?.pole ?? obj.lastBrushUsed;
+        const gone = obj.metadata?.requiresAll ? obj.currentFillRatio === 0 : solvedWith ? coverage.ratio(obj, solvedWith) === 0 : false;
+        if (gone && (obj.isSolved || obj.metadata?.pole)) {
+          // A magnet pair falls apart when one of the two is wiped.
+          const group = obj.metadata?.magnetGroup;
+          undoReaction(obj);
+          if (group) {
+            objectsRef.current.forEach((o) => {
+              if (o !== obj && o.metadata?.magnetGroup === group && o.isSolved) {
+                o.isSolved = false;
+                const original = stage.objects.find((x) => x.id === o.id);
+                if (original) o.x = original.x;
+              }
+            });
           }
         }
+        return;
+      }
+
+      if (!obj.acceptedBrushes.includes(effectiveBrush)) {
+        // A brush that does nothing here: say why, once per object and brush (M11).
+        const key = `${obj.id}:${effectiveBrush}`;
+        if (!wrongShownRef.current.has(key)) {
+          wrongShownRef.current.add(key);
+          showBanner(wrongBrushMessage(obj, brushObj.name, effectiveBrush));
+        }
+        return;
+      }
+
+      const ratio = coverage.paint(obj, effectiveBrush, worldX, worldY, radius);
+      obj.currentFillRatio = progressOf(obj);
+      if (obj.isSolved) return;
+      const all: BrushProperty[] | undefined = obj.metadata?.requiresAll;
+      if (all) {
+        const missing = all.filter((b) => coverage.ratio(obj, b) < obj.requiredFillRatio);
+        if (missing.length === 0) triggerObjectReaction(obj, effectiveBrush);
+        else if (ratio >= obj.requiredFillRatio && !wrongShownRef.current.has(`${obj.id}:half`)) {
+          wrongShownRef.current.add(`${obj.id}:half`);
+          const names = missing.map((b) => ALL_BRUSHES.find((x) => x.id === b)?.name ?? b).join(', ');
+          showBanner(`${brushObj.name}은 충분해요! 식물이 양분을 만들려면(광합성) ${names}도 필요해요.`);
+        }
+      } else if (effectiveBrush === 'MAGNET_N' || effectiveBrush === 'MAGNET_S') {
+        if (ratio >= obj.requiredFillRatio && obj.metadata?.pole !== effectiveBrush) paintMagnet(obj, effectiveBrush);
+      } else if (ratio >= obj.requiredFillRatio) {
+        triggerObjectReaction(obj, effectiveBrush);
       }
     });
-  }, [activeBrush, toolMode, brushSize, getBrushRadius, stage.chapterId, triggerObjectReaction]);
+  }, [activeBrush, toolMode, brushSize, getBrushRadius, stage.chapterId, stage.objects, triggerObjectReaction, paintMagnet, undoReaction, showBanner]);
 
   // Pointer Event Handlers (Mouse & Touch)
   const getCanvasCoords = (e: React.PointerEvent<HTMLCanvasElement>): Point => {
@@ -431,7 +568,9 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const wasPainting = isPointerDownRef.current;
     isPointerDownRef.current = false;
+    if (wasPainting && stage.chapterId === 4) evaluateCircuit();
     lastPointerPosRef.current = null;
     playerRef.current.isPainting = false;
     try {
@@ -508,9 +647,14 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
       // Obstacle collision check
       let inExit = false;
+      const exitOpen = allRequiredSolved(objectsRef.current);
       objectsRef.current.forEach((obj) => {
         // If solved and walkable (e.g. ice bridge, bloomed lotus leaf), player can walk over it!
         if (obj.isSolved && obj.isWalkableWhenSolved) {
+          return;
+        }
+        // Water, rivers, chasms and cliffs can be crossed only on a solved bridge (H3).
+        if (isBarrier(obj) && onBridge(objectsRef.current, nextX, nextY, player.radius)) {
           return;
         }
 
@@ -534,7 +678,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         }
 
         // Exit Portal or Open Door trigger
-        if ((obj.type === 'exit_portal' || (obj.type === 'lab_door' && obj.isSolved)) && !obj.isSolid) {
+        if (((obj.type === 'exit_portal' && exitOpen) || (obj.type === 'lab_door' && obj.isSolved)) && !obj.isSolid) {
           const inExitX = nextX > obj.x && nextX < obj.x + obj.width;
           const inExitY = nextY > obj.y && nextY < obj.y + obj.height;
           if (inExitX && inExitY) inExit = true;
@@ -574,9 +718,8 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       ctx.drawImage(vCanvas, 0, 0);
 
       // 3. Draw Interactive Objects with states & animations
-      objectsRef.current.forEach((obj) => {
-        drawInteractiveObject(ctx, obj);
-      });
+      objectsRef.current.filter(isBarrier).forEach((obj) => drawInteractiveObject(ctx, obj));
+      objectsRef.current.filter((o) => !isBarrier(o)).forEach((obj) => drawInteractiveObject(ctx, obj));
 
       // 4. Draw Particles (Steam, sparks, bubbles, petals, dust)
       particlesRef.current.forEach((p) => {
@@ -658,7 +801,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(obj.x, obj.y - 12, obj.width, 6);
       ctx.fillStyle = '#10b981';
-      ctx.fillRect(obj.x, obj.y - 12, obj.width * (obj.currentFillRatio / obj.requiredFillRatio), 6);
+      ctx.fillRect(obj.x, obj.y - 12, obj.width * Math.min(1, obj.currentFillRatio / Math.max(0.01, obj.requiredFillRatio)), 6);
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(obj.x, obj.y - 12, obj.width, 6);
@@ -716,7 +859,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
           ctx.fillStyle = '#0284c7';
           ctx.font = '12px Gowun Dodum';
-          ctx.fillText('깊은 물 (액체)', obj.x + 10, obj.y + obj.height / 2);
+          ctx.fillText(obj.metadata?.hazard ? '⚡ 물웅덩이 (감전 주의)' : obj.metadata?.barrier ? '깊은 물 (액체)' : '얕은 웅덩이 (액체)', obj.x + 6, obj.y + obj.height / 2);
         }
         break;
       }
@@ -847,21 +990,58 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
         ctx.fillStyle = '#0f172a';
         ctx.font = 'bold 13px Jua';
-        ctx.fillText(obj.name.slice(0, 7), obj.x + 10, obj.y + obj.height / 2 + 4);
+        ctx.fillText(obj.name.slice(0, 7), obj.x + 6, obj.y + obj.height / 2 + 4);
+        if (obj.metadata?.pole) {
+          ctx.fillText(obj.metadata.pole === 'MAGNET_N' ? '🧲 N극' : '🧲 S극', obj.x + 6, obj.y + obj.height / 2 + 22);
+        }
         break;
       }
 
       // 6. Magnetic Gate
       case 'magnetic_gate': {
-        ctx.fillStyle = obj.isSolved ? '#bae6fd' : '#cbd5e1';
+        const isBridge = obj.isWalkableWhenSolved === true;
         ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3;
+        if (isBridge && !obj.isSolved) {
+          // The bridge is still far away: only a dashed outline over the chasm.
+          ctx.setLineDash([8, 6]);
+          ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+          ctx.setLineDash([]);
+        } else {
+          ctx.fillStyle = obj.paintedColor && !obj.isSolved ? obj.paintedColor : obj.isSolved ? '#bae6fd' : '#cbd5e1';
+          ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+          ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+        }
+        ctx.fillStyle = isBridge && !obj.isSolved ? '#f8fafc' : '#1e293b';
+        ctx.font = 'bold 12px Jua';
+        const pole = obj.metadata?.pole ? (obj.metadata.pole === 'MAGNET_N' ? ' N극' : ' S극') : '';
+        const label = obj.isSolved ? (isBridge ? '🧲 다리 연결 완료' : '🧲 고리') : isBridge ? '🧲 멀리 있는 다리' : '🧲 자석 고리';
+        ctx.fillText(label + pole, obj.x + 6, obj.y + obj.height / 2 + 4);
+        break;
+      }
+
+      // Rock wall (1-3): only the grown vine crosses it
+      case 'cliff_wall': {
+        ctx.fillStyle = '#a8a29e';
+        ctx.strokeStyle = '#44403c';
         ctx.lineWidth = 3;
         ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
         ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
+        if (obj.width > obj.height) {
+          ctx.fillStyle = '#292524';
+          ctx.font = 'bold 12px Jua';
+          ctx.fillText('🪨 높은 절벽 (덩굴 사다리로만 오를 수 있어요)', obj.x + 8, obj.y + obj.height / 2 + 4);
+        }
+        break;
+      }
 
-        ctx.fillStyle = '#1e293b';
+      // Chasm (2-2): only the pulled-in bridge crosses it
+      case 'chasm': {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+        ctx.fillStyle = '#e2e8f0';
         ctx.font = 'bold 12px Jua';
-        ctx.fillText(obj.isSolved ? '🧲 결합 완료' : '🧲 자기력 브릿지', obj.x + 8, obj.y + obj.height / 2 + 4);
+        ctx.fillText('⚠️ 깊은 낭떠러지', obj.x + 40, obj.y + 40);
         break;
       }
 
@@ -930,7 +1110,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.fillStyle = '#0f172a';
         ctx.font = 'bold 12px Jua';
         if (obj.isSolved) {
-          ctx.fillText(obj.metadata?.solutionType === 'acid' ? '🔴 산성 (pH 3)' : '🔵 염기성 (pH 10)', obj.x + 6, obj.y - 8);
+          ctx.fillText(obj.metadata?.indicatorLabel ?? '', obj.x - 10, obj.y - 8);
         } else {
           ctx.fillText('🧪 미스터리 용액', obj.x, obj.y - 8);
         }
@@ -947,7 +1127,18 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
         ctx.fillStyle = '#0f172a';
         ctx.font = 'bold 12px Jua';
-        ctx.fillText(obj.isSolved ? '🌸 안전한 발판' : '⚠️ 화학 수로', obj.x + 4, obj.y + obj.height / 2 + 4);
+        const riverLabel = obj.metadata?.barrier
+          ? '⚠️ 산성 수로'
+          : !obj.isSolved
+            ? '❔ 발판 (지시약으로 확인)'
+            : obj.isWalkableWhenSolved
+              ? '✅ 안전한 발판 (염기성)'
+              : '⛔ 위험한 발판';
+        ctx.fillText(riverLabel, obj.x + 4, obj.y + obj.height / 2 + 4);
+        if (obj.isSolved && obj.metadata?.indicatorLabel) {
+          ctx.font = '11px Jua';
+          ctx.fillText(obj.metadata.indicatorLabel, obj.x + 4, obj.y + obj.height / 2 + 20);
+        }
         break;
       }
 
@@ -1138,17 +1329,23 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         const cx = obj.x + obj.width / 2;
         const cy = obj.y + obj.height / 2;
 
-        ctx.fillStyle = '#c7d2fe';
-        ctx.strokeStyle = '#4338ca';
+        // The exit opens only when every required object is solved (H3).
+        const open = allRequiredSolved(objectsRef.current);
+        ctx.fillStyle = open ? '#c7d2fe' : '#e2e8f0';
+        ctx.strokeStyle = open ? '#4338ca' : '#64748b';
         ctx.lineWidth = 3;
+        if (!open) ctx.setLineDash([6, 5]);
         ctx.beginPath();
         ctx.arc(cx, cy, 34, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        ctx.setLineDash([]);
 
-        ctx.fillStyle = '#312e81';
+        ctx.fillStyle = open ? '#312e81' : '#334155';
         ctx.font = 'bold 13px Jua';
-        ctx.fillText('🚪 다음 연구실', obj.x - 2, obj.y - 8);
+        ctx.textAlign = 'center';
+        ctx.fillText(open ? '🚪 다음 연구실' : '🔒 아직 잠김', cx, obj.y - 8);
+        ctx.textAlign = 'start';
         break;
       }
     }
