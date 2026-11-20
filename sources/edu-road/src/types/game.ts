@@ -72,7 +72,7 @@ export interface Vehicle {
   state: 'moving' | 'waiting' | 'arrived';
   waitTime: number;
   capacity?: number;
-  passengers?: number;
+  passengers?: number; // demand units carried/reserved (bus up to capacity, others 1)
   seq: number; // spawn order, unique and increasing (crossing priority)
   blockedTime: number; // continuous seconds blocked by other vehicles
 }

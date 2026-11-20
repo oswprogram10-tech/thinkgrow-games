@@ -11,6 +11,11 @@ import { findPath, isPassable } from './pathfinding.js';
 
 export const MAX_BLOCKED_SEC = 3.0; // safety valve: ignore vehicle blocking after this long
 export const LAUNCH_SPACING_SEC = 0.6; // min game time between launches from one building
+export const BUS_CAPACITY = 4; // demand units one bus carries
+const BUS_LANE_SPEED = 1.5; // bus speed factor on a bus lane
+const ROUNDABOUT_SPEED = 0.8; // speed factor on a roundabout tile
+const YIELD_DIST = 0.6; // a vehicle this close to a junction tile has "claimed" it
+const SIREN_DIST = 1.5; // others yield to a fire truck this close to a junction, heading in
 const NEVER = -999;
 
 /** @param {StageData} stage @returns {EngineState} */
@@ -79,10 +84,11 @@ function directionOf(v) {
 
 /**
  * Is `v` held up by another vehicle? Opposite flows (other lane) are ignored; same-direction
- * vehicles ahead block; crossing vehicles block only if they spawned earlier (strict priority).
- * @param {Vehicle} v @param {Vehicle[]} all
+ * vehicles ahead block; crossing vehicles block only if they spawned earlier (strict priority), except
+ * at a plain junction where the junction rule orders crossings.
+ * @param {Vehicle} v @param {Vehicle[]} all @param {boolean} [ignoreCrossing]
  */
-function blockedByVehicle(v, all) {
+function blockedByVehicle(v, all, ignoreCrossing = false) {
   const dir = directionOf(v);
   for (const o of all) {
     if (o === v) continue;
@@ -94,7 +100,69 @@ function blockedByVehicle(v, all) {
     const d = dir.x * od.x + dir.y * od.y;
     if (d < -0.5) continue; // opposite lane
     if (d > 0.5) return true; // same direction, queue behind
-    if (o.seq < v.seq) return true; // crossing: older vehicle goes first
+    if (o.seq < v.seq && v.type !== 'firetruck' && !ignoreCrossing) return true; // crossing: older vehicle goes first (fire trucks have priority)
+  }
+  return false;
+}
+
+/**
+ * Junction tiles: passable road tiles with >= 3 passable orthogonal neighbours (buildings count).
+ * @param {import('../types/game').TileType[][]} grid @param {Building[]} buildings
+ * @returns {Set<string>} keys "x,y"
+ */
+function findJunctions(grid, buildings) {
+  const out = new Set();
+  const bset = new Set(buildings.map((b) => `${b.pos[0]},${b.pos[1]}`));
+  /** @type {GridPosition} */
+  const none = [-9, -9];
+  for (let x = 0; x < grid.length; x++) {
+    for (let y = 0; y < grid[x].length; y++) {
+      if (!isPassable(grid, [x, y], none, none, 'bus')) continue;
+      let n = 0;
+      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+        const p = /** @type {GridPosition} */ ([x + dx, y + dy]);
+        if (bset.has(`${p[0]},${p[1]}`) || isPassable(grid, p, none, none, 'bus')) n++;
+      }
+      if (n >= 3) out.add(`${x},${y}`);
+    }
+  }
+  return out;
+}
+
+/** Is `o` heading for tile `wp` as its next or second-next waypoint? @param {Vehicle} o @param {GridPosition} wp */
+function headingInto(o, wp) {
+  const a = o.path[o.pathIndex + 1];
+  const b = o.path[o.pathIndex + 2];
+  return (!!a && a[0] === wp[0] && a[1] === wp[1]) || (!!b && b[0] === wp[0] && b[1] === wp[1]);
+}
+
+/**
+ * Must `v` wait before entering junction tile `wp`? Fire trucks never wait. Others yield to a fire truck
+ * heading in, and (plain junctions only) wait while the tile is occupied or another vehicle with a
+ * different heading has claimed it first (closer, seq as tie-break).
+ * @param {Vehicle} v @param {GridPosition} wp @param {number} dist distance of v to wp
+ * @param {Vehicle[]} all @param {boolean} plain no light, not a roundabout
+ */
+function junctionHeld(v, wp, dist, all, plain) {
+  const dir = directionOf(v);
+  for (const o of all) {
+    if (o === v) continue;
+    const odx = o.pos.x - wp[0];
+    const ody = o.pos.y - wp[1];
+    const od = Math.hypot(odx, ody);
+    if (o.type === 'firetruck') {
+      if (od < SIREN_DIST && headingInto(o, wp)) {
+        const ahead = dir.x * directionOf(o).x + dir.y * directionOf(o).y > 0.9 && dist <= od; // v leads the same lane
+        if (!ahead) return true;
+      }
+      if (!plain) continue;
+    } else if (!plain) continue;
+    if (Math.abs(odx) < 0.5 && Math.abs(ody) < 0.5) return true; // occupied
+    const next = o.path[o.pathIndex + 1];
+    if (od < YIELD_DIST && next && next[0] === wp[0] && next[1] === wp[1]) {
+      const od2 = directionOf(o);
+      if (dir.x * od2.x + dir.y * od2.y < 0.9 && (od < dist - 1e-6 || (Math.abs(od - dist) <= 1e-6 && o.seq < v.seq))) return true;
+    }
   }
   return false;
 }
@@ -283,7 +351,7 @@ export function step(state, stage, dt, _rng) {
   const inFlight = new Map();
   vehicles.forEach((v) => {
     byOrigin.set(v.originId, (byOrigin.get(v.originId) || 0) + 1);
-    if (!v.isReturn) inFlight.set(v.targetId, (inFlight.get(v.targetId) || 0) + 1);
+    if (!v.isReturn) inFlight.set(v.targetId, (inFlight.get(v.targetId) || 0) + (v.passengers ?? 1));
   });
   const unreserved = (/** @type {Building} */ b) => b.demandCount - (inFlight.get(b.id) || 0);
 
@@ -292,7 +360,7 @@ export function step(state, stage, dt, _rng) {
     const isHubLaunch = src.type === 'hub' && (src.storedItems || 0) > 0;
     if (src.type !== 'producer' && !isHubLaunch) return;
     const active = byOrigin.get(src.id) || 0;
-    // Same cap for every vehicle kind (buses were 2, which made stage 4 unwinnable).
+    // Same cap for every vehicle kind (a bus carries up to 4 units, so 3 buses are plenty).
     const maxCapacity = 3;
     if (active >= maxCapacity) return;
     if (elapsed - (src.lastLaunchTime ?? NEVER) < LAUNCH_SPACING_SEC) return;
@@ -320,6 +388,8 @@ export function step(state, stage, dt, _rng) {
     }
     if (!target || !path) return;
 
+    // A bus reserves up to its capacity of the target's free demand; every other vehicle one unit.
+    const units = vType === 'bus' ? Math.min(BUS_CAPACITY, unreserved(target)) : 1;
     const seq = nextVehicleSeq++;
     vehicles.push({
       id: `veh_${seq}`,
@@ -338,12 +408,13 @@ export function step(state, stage, dt, _rng) {
       heading: Math.atan2(path[1][1] - path[0][1], path[1][0] - path[0][0]),
       state: 'moving',
       waitTime: 0,
-      capacity: vType === 'bus' ? 4 : 1,
+      capacity: vType === 'bus' ? BUS_CAPACITY : 1,
+      passengers: units,
       seq,
       blockedTime: 0,
     });
     byOrigin.set(src.id, active + 1);
-    inFlight.set(target.id, (inFlight.get(target.id) || 0) + 1);
+    inFlight.set(target.id, (inFlight.get(target.id) || 0) + units);
     src.lastLaunchTime = elapsed;
     if (isHubLaunch) src.storedItems = (src.storedItems || 0) - 1;
     if (vType === 'firetruck') events.push('siren');
@@ -352,6 +423,9 @@ export function step(state, stage, dt, _rng) {
   // 7. Move vehicles, collision avoidance, deliveries
   let scoreIncrement = 0;
   let idleTime = 0;
+  let carTiles = 0; // tiles driven this frame by cars, trucks, fire trucks
+  let busTiles = 0;
+  const junctions = findJunctions(state.grid, buildings);
   /** @type {Vehicle[]} */
   const surviving = [];
 
@@ -360,12 +434,12 @@ export function step(state, stage, dt, _rng) {
     let wp = v.path[v.pathIndex + 1];
     const originB = byId.get(v.originId);
     const targetB = byId.get(v.targetId);
-    if (wp && originB && targetB && !isPassable(state.grid, wp, targetB.pos, originB.pos)) {
+    if (wp && originB && targetB && !isPassable(state.grid, wp, targetB.pos, originB.pos, v.type)) {
       // The road ahead was erased: re-plan from here, or give up (frees the slot and the pin).
       const dest = v.isReturn ? originB.pos : targetB.pos;
       const here = /** @type {GridPosition} */ ([Math.round(v.pos.x), Math.round(v.pos.y)]);
-      const from = isPassable(state.grid, here, targetB.pos, originB.pos) ? here : v.path[v.pathIndex];
-      const np = from && isPassable(state.grid, from, targetB.pos, originB.pos) ? findPath(state.grid, from, dest, congestion, v.type) : null;
+      const from = isPassable(state.grid, here, targetB.pos, originB.pos, v.type) ? here : v.path[v.pathIndex];
+      const np = from && isPassable(state.grid, from, targetB.pos, originB.pos, v.type) ? findPath(state.grid, from, dest, congestion, v.type) : null;
       if (!np) continue;
       v.path = np;
       v.pathIndex = 0;
@@ -378,17 +452,19 @@ export function step(state, stage, dt, _rng) {
       if (tb) {
         const origin = buildings.find((b) => b.id === v.originId);
         // A hub only takes goods it asked for (a pin); extra trucks turn back without scoring.
-        if (tb.type === 'hub' && origin?.type === 'producer' && tb.demandCount > 0) {
-          tb.demandCount = Math.max(0, tb.demandCount - 1);
-          tb.storedItems = (tb.storedItems || 0) + 1;
-          scoreIncrement += 1;
+        const n = Math.min(v.passengers ?? 1, tb.demandCount); // units delivered (a bus may carry several)
+        if (tb.type === 'hub' && origin?.type === 'producer' && n > 0) {
+          tb.demandCount -= n;
+          tb.storedItems = (tb.storedItems || 0) + n;
+          scoreIncrement += n;
           events.push('delivery');
-        } else if (tb.type === 'consumer' && tb.demandCount > 0) {
-          tb.demandCount = Math.max(0, tb.demandCount - 1);
-          scoreIncrement += 1;
+        } else if (tb.type === 'consumer' && n > 0) {
+          tb.demandCount -= n;
+          scoreIncrement += n;
           events.push('delivery');
         }
       }
+      v.passengers = 0;
       v.isReturn = true;
       v.path = [...v.path].reverse();
       v.pathIndex = 0;
@@ -396,13 +472,34 @@ export function step(state, stage, dt, _rng) {
       continue;
     }
 
-    let vehBlocked = blockedByVehicle(v, vehicles);
+    const dx = wp[0] - v.pos.x;
+    const dy = wp[1] - v.pos.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    // Speed: buses are faster on bus lanes, everyone slower on a roundabout.
+    const underTile = state.grid[v.gridPos[0]]?.[v.gridPos[1]];
+    const moveStep = v.speed * dt * (v.type === 'bus' && underTile === 'bus_lane' ? BUS_LANE_SPEED : underTile === 'roundabout' ? ROUNDABOUT_SPEED : 1);
+
+    const wpKey = `${wp[0]},${wp[1]}`;
+    const plainJunction = (/** @type {string} */ k, /** @type {number} */ x, /** @type {number} */ y) =>
+      junctions.has(k) && state.grid[x]?.[y] !== 'roundabout' && !trafficLights.has(k);
+    const roundabout = (/** @type {number} */ x, /** @type {number} */ y) => state.grid[x]?.[y] === 'roundabout';
+    // Crossings on plain junctions are ordered by the junction rule, on roundabouts vehicles just flow through.
+    const skipCrossing = plainJunction(wpKey, wp[0], wp[1]) || plainJunction(`${v.gridPos[0]},${v.gridPos[1]}`, v.gridPos[0], v.gridPos[1])
+      || roundabout(wp[0], wp[1]) || roundabout(v.gridPos[0], v.gridPos[1]);
+    let vehBlocked = blockedByVehicle(v, vehicles, skipCrossing);
+    // Junction entry: only when about to step into the junction tile (not once already inside it).
+    if (!vehBlocked && junctions.has(wpKey) && state.grid[wp[0]][wp[1]] !== 'roundabout') {
+      const inside = Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5;
+      if (!inside && dist - moveStep < YIELD_DIST + 0.05 && v.type !== 'firetruck') {
+        vehBlocked = junctionHeld(v, wp, dist, vehicles, !trafficLights.has(wpKey));
+      }
+    }
     v.blockedTime = vehBlocked ? v.blockedTime + dt : 0;
     if (vehBlocked && v.blockedTime > MAX_BLOCKED_SEC) vehBlocked = false;
 
     let lightBlocked = false;
     const tl = trafficLights.get(`${wp[0]},${wp[1]}`);
-    if (tl) {
+    if (tl && v.type !== 'firetruck') { // fire trucks ignore lights
       const mdx = wp[0] - v.gridPos[0];
       const mdy = wp[1] - v.gridPos[1];
       if (Math.abs(mdy) > 0 && tl.state === 'EW_GREEN') lightBlocked = true;
@@ -420,17 +517,15 @@ export function step(state, stage, dt, _rng) {
       }
     } else {
       v.state = 'moving';
-      const dx = wp[0] - v.pos.x;
-      const dy = wp[1] - v.pos.y;
-      const dist = Math.sqrt(dx * dx + dy * dy);
       v.heading = Math.atan2(dy, dx);
-      const moveStep = v.speed * dt;
       if (dist <= moveStep) {
+        if (v.type === 'bus') busTiles += dist; else carTiles += dist;
         v.pos.x = wp[0];
         v.pos.y = wp[1];
         v.gridPos = wp;
         v.pathIndex += 1;
       } else {
+        if (v.type === 'bus') busTiles += moveStep; else carTiles += moveStep;
         v.pos.x += (dx / dist) * moveStep;
         v.pos.y += (dy / dist) * moveStep;
         v.gridPos = [Math.round(v.pos.x), Math.round(v.pos.y)];
@@ -456,7 +551,7 @@ export function step(state, stage, dt, _rng) {
   // Carbon pollution (stage 4)
   let pollution = state.pollution;
   if (stage.has_pollution_meter) {
-    pollution = Math.max(5, Math.min(100, pollution + idleTime * 0.15 - scoreIncrement * 0.4));
+    pollution = Math.max(5, Math.min(100, pollution + idleTime * 0.15 + carTiles * 0.02 + busTiles * 0.03 - scoreIncrement * 0.3));
   }
 
   const score = state.score + scoreIncrement;

@@ -589,3 +589,223 @@ test('outcome precedence: success beats paralysis, paralysis beats pollution', (
   const both = step(p, stage4, DT, seeded(1));
   assert.equal(both.outcome.reason, 'traffic_paralysis');
 });
+
+
+// --- bus capacity, bus lanes, junctions, fire truck priority, pollution --------------------------------
+
+/** Sandbox copy on an empty 16x10 map with its own buildings: [type, category, color, [x, y], demandIntervalSec]. */
+function cityStage(buildings, extra = {}) {
+  return {
+    ...sandbox,
+    river_tiles: [],
+    mountain_tiles: [],
+    clear_condition: { target_score: 9999, max_overload_time: 1e9 },
+    spawn_rules: buildings.map(([type, category, color, pos, interval], i) => ({
+      time_sec: 0, type, category, color, pos, name: `${type}${i}`, demand_interval_sec: interval,
+    })),
+    ...extra,
+  };
+}
+
+/** Freeze demand: every consumer has exactly `demand` pins and never gets more. */
+function freezeDemand(state, demand) {
+  state.buildings = state.buildings.map((b) => ({
+    ...b, demandCount: b.type === 'consumer' ? demand : 0, lastDemandTime: 1e9, isActive: true,
+  }));
+  return state;
+}
+
+const BUS_ROAD = line(3, 5, 9, 5, 'road');
+const busCity = () => cityStage([['producer', 'eco_bus', '#10B981', [2, 5]], ['consumer', 'eco_bus', '#10B981', [10, 5], 6]]);
+
+test('bus carries up to 4 units: demand 4 -> one trip scores 4; demand 2 -> reserves and scores 2', () => {
+  for (const demand of [4, 2]) {
+    const stage = busCity();
+    let s = freezeDemand(build(stage, BUS_ROAD), demand);
+    const seen = [];
+    let delivered = 0;
+    for (let t = 0; t < 40; t += DT) {
+      const r = step(s, stage, DT, seeded(1));
+      s = r.state;
+      s.vehicles.forEach((v) => { if (!seen.some((x) => x.id === v.id)) seen.push({ id: v.id, passengers: v.passengers }); });
+      delivered += r.events.filter((e) => e === 'delivery').length;
+    }
+    assert.equal(seen.length, 1, `demand ${demand}: one bus only (its units cover all the demand)`);
+    assert.equal(seen[0].passengers, demand);
+    assert.equal(s.score, demand);
+    assert.equal(delivered, 1, 'one delivery event per trip');
+    assert.equal(s.buildings.find((b) => b.type === 'consumer').demandCount, 0);
+  }
+});
+
+test('cars cannot use a bus lane; a bus on bus lanes is faster than on road', () => {
+  const carStage = cityStage([['producer', 'food', '#F59E0B', [2, 5]], ['consumer', 'food', '#F59E0B', [10, 5], 6]]);
+  const lanes = line(3, 5, 9, 5, 'bus_lane');
+  assert.equal(isPassable(build(carStage, lanes).grid, [5, 5], [10, 5], [2, 5], 'car'), false);
+  assert.equal(isPassable(build(carStage, lanes).grid, [5, 5], [10, 5], [2, 5], 'bus'), true);
+  let s = build(carStage, lanes);
+  let launched = 0;
+  for (let t = 0; t < 30; t += DT) {
+    s = step(s, carStage, DT, seeded(1)).state;
+    launched += s.vehicles.length;
+  }
+  assert.equal(launched, 0, 'a car with only a bus-lane route is not launched');
+
+  // First arrival time of a bus over 7 lane tiles vs 7 road tiles.
+  const arrival = (tiles) => {
+    const stage = busCity();
+    let st = build(stage, tiles);
+    for (let t = 0; t < 40; t += DT) {
+      st = step(st, stage, DT, seeded(1)).state;
+      if (st.vehicles.some((v) => v.isReturn)) return st.elapsed;
+    }
+    return Infinity;
+  };
+  const onLane = arrival(lanes);
+  const onRoad = arrival(BUS_ROAD);
+  assert.ok(onLane < onRoad * 0.8, `lane ${onLane.toFixed(2)}s vs road ${onRoad.toFixed(2)}s`);
+});
+
+test('re-route check: a car on a route whose tile becomes a bus lane is removed', () => {
+  const stage = cityStage([['producer', 'food', '#F59E0B', [2, 5]], ['consumer', 'food', '#F59E0B', [10, 5], 6]]);
+  let s = build(stage, BUS_ROAD);
+  for (let i = 0; i < 90 && !s.vehicles.some((v) => v.pos.x > 3.5); i++) s = step(s, stage, DT, seeded(1)).state;
+  const v = s.vehicles.find((x) => x.pos.x > 3.5);
+  assert.ok(v);
+  s.grid = s.grid.map((col, i) => (i === 7 ? col.map((t, j) => (j === 5 ? 'bus_lane' : t)) : col));
+  for (let i = 0; i < 150; i++) s = step(s, stage, DT, seeded(1)).state;
+  assert.ok(!s.vehicles.some((x) => x.id === v.id), 'no detour exists, the car is dropped');
+});
+
+/** Two short flows crossing at (6,5): A along y=5 (3,5)->(9,5), B along x=6 (6,2)->(6,8). */
+function crossStage() {
+  return cityStage([
+    ['producer', 'food', '#F59E0B', [3, 5]], ['consumer', 'food', '#F59E0B', [9, 5], 1.5],
+    ['producer', 'school', '#10B981', [6, 2]], ['consumer', 'school', '#10B981', [6, 8], 1.5],
+  ]);
+}
+const CROSS = (centre = 'road') => [...line(4, 5, 5, 5), [6, 5, centre], ...line(7, 5, 8, 5), ...line(6, 3, 6, 4), ...line(6, 6, 6, 7)];
+
+function runCross(centre, withLight = false) {
+  const stage = crossStage();
+  const tiles = CROSS(centre);
+  if (withLight) tiles.push([6, 5, 'traffic_light']);
+  const state = build(stage, tiles);
+  const counter = turnaroundCounter();
+  let maxOn = 0;
+  let idle = 0;
+  run(state, stage, 180, {
+    onStep: (s, r) => {
+      counter.onStep(s, r);
+      maxOn = Math.max(maxOn, s.vehicles.filter((v) => Math.abs(v.pos.x - 6) < 0.5 && Math.abs(v.pos.y - 5) < 0.5).length);
+      idle += s.vehicles.filter((v) => v.state === 'waiting').length;
+    },
+  });
+  const a = counter.counts.get('b_1_food_9_5') || 0;
+  const b = counter.counts.get('b_3_school_6_8') || 0;
+  return { a, b, maxOn, idle };
+}
+
+test('plain junction: never two vehicles on the tile; roundabout delivers at least as much; light keeps both flows', () => {
+  const plain = runCross('road');
+  assert.equal(plain.maxOn, 1, `max on junction ${plain.maxOn}`);
+  assert.ok(plain.a >= 30 && plain.b >= 30, `plain ${plain.a}/${plain.b}`);
+  const round = runCross('roundabout');
+  assert.ok(round.a + round.b >= plain.a + plain.b, `roundabout ${round.a + round.b} vs plain ${plain.a + plain.b}`);
+  const light = runCross('road', true);
+  assert.ok(light.a >= 15 && light.b >= 15, `light ${light.a}/${light.b}`);
+});
+
+test('fire truck ignores the junction rule and lights; cars with the same route wait', () => {
+  const mk = (cat, color) => cityStage([
+    ['producer', cat, color, [3, 5]], ['consumer', cat, color, [9, 5], 1.5],
+    ['producer', 'school', '#10B981', [6, 2]], ['consumer', 'school', '#10B981', [6, 8], 1.5],
+  ]);
+  const wait = (cat, color, light) => {
+    const stage = mk(cat, color);
+    const tiles = CROSS('road');
+    if (light) tiles.push([6, 5, 'traffic_light']);
+    let total = 0;
+    let trips = 0;
+    const seen = new Set();
+    run(build(stage, tiles), stage, 100, {
+      onStep: (s) => s.vehicles.forEach((v) => {
+        if (v.originId !== 'b_0_' + cat + '_3_5') return;
+        if (!seen.has(v.id)) { seen.add(v.id); trips++; }
+        if (v.state === 'waiting') total += DT;
+      }),
+    });
+    return { total, trips };
+  };
+  const truck = wait('emergency', '#EF4444', false);
+  const car = wait('food', '#F59E0B', false);
+  assert.ok(truck.trips >= 4, `truck trips ${truck.trips}`);
+  assert.equal(truck.total, 0, `fire truck waited ${truck.total.toFixed(2)}s`);
+  assert.ok(car.total > 0, 'the same route driven by cars has to wait at the busy junction');
+  assert.equal(wait('emergency', '#EF4444', true).total, 0, 'lights do not stop a fire truck');
+});
+
+test('cars yield before a junction while a fire truck is heading in', () => {
+  const stage = cityStage([['producer', 'food', '#F59E0B', [6, 1]], ['consumer', 'food', '#F59E0B', [6, 9], 6]]);
+  let s = build(stage, [...line(6, 2, 6, 8), ...line(3, 5, 5, 5), ...line(7, 5, 9, 5)]);
+  s.buildings = s.buildings.map((b) => ({ ...b, lastLaunchTime: 1e9, lastDemandTime: 1e9 }));
+  const mk = (id, type, seq, x, y, path, pathIndex, heading) => ({
+    id, category: 'food', color: '#fff', type, originId: s.buildings[0].id, targetId: s.buildings[1].id, isReturn: false,
+    pos: { x, y }, gridPos: [Math.round(x), Math.round(y)], path, pathIndex, speed: 2.2, currentSpeed: 2.2, heading, state: 'moving', waitTime: 0, seq, blockedTime: 0,
+  });
+  const colPath = line(6, 1, 6, 9).map(([x, y]) => [x, y]);
+  const rowPath = line(3, 5, 9, 5).map(([x, y]) => [x, y]);
+  // Car on the column 0.6 tiles before (6,5); fire truck on the row 1.2 tiles before it.
+  const car = mk('car', 'car', 1, 6, 4.4, colPath, 3, Math.PI / 2);
+  const truck = mk('truck', 'firetruck', 2, 4.8, 5, rowPath, 1, 0);
+  s.vehicles = [car, truck];
+  s = step(s, stage, DT, seeded(1)).state;
+  assert.equal(s.vehicles.find((v) => v.id === 'car').state, 'waiting');
+  assert.equal(s.vehicles.find((v) => v.id === 'truck').state, 'moving');
+});
+
+test('pollution: a longer detour pollutes more than a tunnel; buses emit less per delivered unit than cars', () => {
+  // Stage-4 copy with a mountain wall at x=6 (rows 1..8): tunnel through (6,5) or around via y=0.
+  const wall = Array.from({ length: 8 }, (_, i) => [6, i + 1]);
+  const base = {
+    ...stage4,
+    grid_size: [16, 10],
+    river_tiles: [],
+    mountain_tiles: wall,
+    clear_condition: { target_score: 9999, max_overload_time: 1e9 },
+    spawn_rules: [
+      { time_sec: 0, type: 'producer', category: 'commute', color: '#06B6D4', pos: [2, 5], name: 'p' },
+      { time_sec: 0, type: 'consumer', category: 'commute', color: '#06B6D4', pos: [10, 5], name: 'c', demand_interval_sec: 4 },
+    ],
+  };
+  const shortRoute = [...line(3, 5, 5, 5), [6, 5, 'tunnel'], ...line(7, 5, 9, 5)];
+  // Detour: up the left side, along row 0 over the wall, down the right side.
+  const longTiles = [...line(3, 5, 3, 0), ...line(4, 0, 9, 0), ...line(10, 0, 10, 4)];
+  const finish = (tiles) => {
+    const stage = { ...base, initial_resources: { ...base.initial_resources, road_tiles: 80 } };
+    const res = run(build(stage, tiles), stage, 120);
+    return { pollution: res.state.pollution, score: res.state.score };
+  };
+  const shortRun = finish(shortRoute);
+  const longRun = finish(longTiles);
+  assert.ok(shortRun.score > 0 && longRun.score > 0, `scores ${shortRun.score}/${longRun.score}`);
+  assert.ok(longRun.pollution > shortRun.pollution, `detour ${longRun.pollution.toFixed(2)} vs tunnel ${shortRun.pollution.toFixed(2)}`);
+
+  // Bus pair vs car pair on the same road; emissions per delivered unit = (rise + 0.3 per unit) / units.
+  const pair = (cat, color) => {
+    const stage = {
+      ...base,
+      mountain_tiles: [],
+      spawn_rules: [
+        { time_sec: 0, type: 'producer', category: cat, color, pos: [2, 5], name: 'p' },
+        { time_sec: 0, type: 'consumer', category: cat, color, pos: [10, 5], name: 'c', demand_interval_sec: 1.2 },
+      ],
+    };
+    const res = run(build(stage, line(3, 5, 9, 5)), stage, 60);
+    const units = res.state.score;
+    return { units, perUnit: (res.state.pollution - 15 + 0.3 * units) / units };
+  };
+  const bus = pair('eco_bus', '#10B981');
+  const car = pair('commute', '#06B6D4');
+  assert.ok(bus.perUnit < car.perUnit, `bus ${bus.perUnit.toFixed(3)} vs car ${car.perUnit.toFixed(3)} per unit (${bus.units}/${car.units} units)`);
+});

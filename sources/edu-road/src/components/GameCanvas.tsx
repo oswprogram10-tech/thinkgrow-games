@@ -507,16 +507,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             ctx.moveTo(x * tileSize, cy);
             ctx.lineTo(x * tileSize + tileSize, cy);
             ctx.stroke();
-          } else if (isBusLane) {
-            // Draw bus symbol 'BUS' on bus lane
-            ctx.setLineDash([]);
+          }
+          ctx.setLineDash([]);
+          if (isBusLane) {
+            // 'BUS' on every bus-lane tile (small on straight segments) so it reads as bus-only
+            const straight = (nConnected || sConnected) !== (wConnected || eConnected);
             ctx.fillStyle = '#FFFFFF';
-            ctx.font = `bold ${Math.floor(tileSize * 0.22)}px sans-serif`;
+            ctx.font = `bold ${Math.floor(tileSize * (straight ? 0.16 : 0.22))}px sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText('BUS', cx, cy);
           }
-          ctx.setLineDash([]);
         }
       }
 
@@ -671,6 +672,21 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           ctx.fillStyle = '#FEF08A';
           ctx.fillRect(vSize * 0.85 - 2, -vSize * 0.3, 3, 4);
           ctx.fillRect(vSize * 0.85 - 2, vSize * 0.3 - 4, 3, 4);
+
+          // Load number: units carried while outbound
+          if (!vehicle.isReturn && (vehicle.passengers ?? 0) > 0) {
+            ctx.rotate(-vehicle.heading); // keep the digit upright
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(0, 0, tileSize * 0.14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#064E3B';
+            ctx.font = `bold ${Math.floor(tileSize * 0.22)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(vehicle.passengers), 0, 0);
+            ctx.rotate(vehicle.heading);
+          }
 
         } else if (vehicle.type === 'firetruck') {
           // Fire truck rendering

@@ -54,3 +54,4 @@ export const MAX_BLOCKED_SEC: number;
 export const LAUNCH_SPACING_SEC: number;
 export function createStageState(stage: StageData): EngineState;
 export function step(state: EngineState, stage: StageData, dt: number, rng?: () => number): StepResult;
+export const BUS_CAPACITY: number;

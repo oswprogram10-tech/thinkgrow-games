@@ -10,8 +10,12 @@ export function heuristic(a, b) {
   return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
 }
 
-/** @param {TileType[][]} grid @param {GridPosition} pos @param {GridPosition} targetPos @param {GridPosition} originPos */
-export function isPassable(grid, pos, targetPos, originPos) {
+/**
+ * Bus lanes are bus-only; every other vehicle type treats them as blocked.
+ * @param {TileType[][]} grid @param {GridPosition} pos @param {GridPosition} targetPos @param {GridPosition} originPos
+ * @param {string} [vehicleType]
+ */
+export function isPassable(grid, pos, targetPos, originPos, vehicleType = 'car') {
   const [x, y] = pos;
   const width = grid.length;
   const height = grid[0]?.length || 0;
@@ -29,7 +33,7 @@ export function isPassable(grid, pos, targetPos, originPos) {
   }
 
   if (tile === 'bus_lane') {
-    return true; // Both can pass, but bus gets massive speed / no congestion penalty
+    return vehicleType === 'bus'; // bus-only lane
   }
 
   return false;
@@ -106,7 +110,7 @@ export function findPath(grid, start, goal, congestionMap, vehicleType = 'car') 
 
       if (closedSet.has(neighborKey)) continue;
 
-      if (!isPassable(grid, [nx, ny], goal, start)) {
+      if (!isPassable(grid, [nx, ny], goal, start, vehicleType)) {
         continue;
       }
 
@@ -122,10 +126,8 @@ export function findPath(grid, start, goal, congestionMap, vehicleType = 'car') 
         stepCost += congestion * 0.35; // Congestion penalty
       }
 
-      // Roundabout encourages smooth routing
-      if (tile === 'roundabout') {
-        stepCost *= 0.8;
-      }
+      // A roundabout costs like a road: its benefit (no stopping at the junction) happens in the
+      // simulation, not as a routing discount toward a tile that is driven at 0.8x speed.
 
       const g = current.g + stepCost;
       const h = heuristic([nx, ny], goal);

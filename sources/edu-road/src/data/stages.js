@@ -168,7 +168,7 @@ export const STAGES = [
       tunnels: 0,
       roundabouts: 2,
       traffic_lights: 2,
-      bus_lanes: 5,
+      bus_lanes: 0,
     },
     river_tiles: [],
     mountain_tiles: [],
