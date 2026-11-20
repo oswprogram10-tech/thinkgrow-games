@@ -45,7 +45,7 @@ after(() => {
   rmSync(games, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
-test('gateway assets: the local bucket serves blobs and pack.json with the bucket headers, nothing else', async () => {
+test('gateway assets: the local bucket serves blobs and pack.json with the bucket headers, nothing else', { timeout: 60000 }, async () => {
   const origin = 'http://127.0.0.1:4999';
   const bucket = await startAssetBucket({ id: 'test-pack', dir: packDir, allowOrigin: (o) => o === origin });
   try {
@@ -56,8 +56,16 @@ test('gateway assets: the local bucket serves blobs and pack.json with the bucke
     assert.equal(blob.headers['cache-control'], 'public, max-age=31536000, immutable');
     assert.equal(blob.headers['content-type'], 'model/gltf-binary');
     assert.equal(blob.headers['access-control-allow-origin'], origin);
-    const raw = await new Promise((done) => {
-      import('node:http').then(({ get }) => get(`${bucket.base}/blobs/${h.slice(0, 2)}/${h}.glb`, (res) => { const c = []; res.on('data', (x) => c.push(x)); res.on('end', () => done(Buffer.concat(c))); }));
+    const { get } = await import('node:http');
+    const raw = await new Promise((done, fail) => {
+      const req = get(`${bucket.base}/blobs/${h.slice(0, 2)}/${h}.glb`, { timeout: 10000 }, (res) => {
+        const c = [];
+        res.on('data', (x) => c.push(x));
+        res.on('end', () => done(Buffer.concat(c)));
+        res.on('error', fail);
+      });
+      req.on('error', fail);
+      req.on('timeout', () => req.destroy(new Error('timeout')));
     });
     assert.deepEqual(gunzipSync(raw), MODEL, 'stored gzip, the hash is of the plain bytes');
     const p = sha(PART);
@@ -108,7 +116,7 @@ test('gateway assets: option parsing, approved packs and the messages for a miss
   assert.notEqual(launchAssets(local).csp, pieces.csp, 'a fresh nonce every time');
 });
 
-test('gateway assets: a game without packs gets the same run page as before; a game with packs gets the broker', async () => {
+test('gateway assets: a game without packs gets the same run page as before; a game with packs gets the broker', { timeout: 120000 }, async () => {
   const gw = await startTestGateway({ serverGamesDir: games, assetPacks: { 'test-pack': packDir } });
   try {
     const bucket = gw.buckets.get('test-pack');
