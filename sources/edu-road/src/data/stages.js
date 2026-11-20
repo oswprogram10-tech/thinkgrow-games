@@ -1,6 +1,5 @@
-import type { StageData } from '../types/game';
-
-export const STAGES: StageData[] = [
+/** @type {import('../types/game').StageData[]} */
+export const STAGES = [
   {
     stage_id: 'stage_01_neighborhood',
     stage_number: 1,

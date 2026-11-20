@@ -51,6 +51,7 @@ export interface Building {
   // Multi-tier logistics (Stage 2: Farm -> Factory -> Mart)
   requiresItem?: Category;
   storedItems?: number;
+  lastLaunchTime?: number; // game time of the last vehicle launch (spawn spacing)
 }
 
 export interface Vehicle {
@@ -72,6 +73,8 @@ export interface Vehicle {
   waitTime: number;
   capacity?: number;
   passengers?: number;
+  seq: number; // spawn order, unique and increasing (crossing priority)
+  blockedTime: number; // continuous seconds blocked by other vehicles
 }
 
 export interface SpawnRule {

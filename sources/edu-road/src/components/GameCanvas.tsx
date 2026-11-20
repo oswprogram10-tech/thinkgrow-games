@@ -484,8 +484,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       // 7. Draw Vehicles
       vehicles.forEach(vehicle => {
-        const vx = vehicle.pos.x * tileSize + tileSize / 2;
-        const vy = vehicle.pos.y * tileSize + tileSize / 2;
+        // Right-hand traffic: draw offset to the right of the heading so opposite flows use two lanes
+        const laneOffset = tileSize * 0.18;
+        const vx = vehicle.pos.x * tileSize + tileSize / 2 - Math.sin(vehicle.heading) * laneOffset;
+        const vy = vehicle.pos.y * tileSize + tileSize / 2 + Math.cos(vehicle.heading) * laneOffset;
 
         ctx.save();
         ctx.translate(vx, vy);

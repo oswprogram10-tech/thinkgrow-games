@@ -1,6 +1,5 @@
-import type { UpgradeCard } from '../types/game';
-
-export const UPGRADE_CARDS_POOL: UpgradeCard[] = [
+/** @type {import('../types/game').UpgradeCard[]} */
+export const UPGRADE_CARDS_POOL = [
   {
     id: 'card_roads_plenty',
     title: '도로망 확충 지원금',
@@ -74,7 +73,8 @@ export const UPGRADE_CARDS_POOL: UpgradeCard[] = [
   },
 ];
 
-export function getRandomUpgrades(count: number = 3): UpgradeCard[] {
-  const shuffled = [...UPGRADE_CARDS_POOL].sort(() => 0.5 - Math.random());
+/** @param {number} [count] @param {() => number} [rng] */
+export function getRandomUpgrades(count = 3, rng = Math.random) {
+  const shuffled = [...UPGRADE_CARDS_POOL].sort(() => 0.5 - rng());
   return shuffled.slice(0, count);
 }

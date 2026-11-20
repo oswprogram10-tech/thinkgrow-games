@@ -1,0 +1,377 @@
+// Pure simulation engine: no React, no DOM, no sounds, no Math.random. Plain JS (see engine.d.ts)
+// so `node --test` can run it without a build. step() never mutates its input; it returns events.
+import { findPath } from './pathfinding.js';
+
+/** @typedef {import('../types/game').Building} Building */
+/** @typedef {import('../types/game').Vehicle} Vehicle */
+/** @typedef {import('../types/game').GridPosition} GridPosition */
+/** @typedef {import('../types/game').StageData} StageData */
+/** @typedef {import('./engine').EngineState} EngineState */
+/** @typedef {import('./engine').EngineEvent} EngineEvent */
+
+export const MAX_BLOCKED_SEC = 3.0; // safety valve: ignore vehicle blocking after this long
+export const LAUNCH_SPACING_SEC = 0.6; // min game time between launches from one building
+const NEVER = -999;
+
+/** @param {StageData} stage @returns {EngineState} */
+export function createStageState(stage) {
+  const [cols, rows] = stage.grid_size;
+  /** @type {import('../types/game').TileType[][]} */
+  const grid = Array.from({ length: cols }, () => Array.from({ length: rows }, () => 'empty'));
+  stage.river_tiles.forEach(([rx, ry]) => {
+    if (rx < cols && ry < rows) grid[rx][ry] = 'water';
+  });
+  stage.mountain_tiles.forEach(([mx, my]) => {
+    if (mx < cols && my < rows) grid[mx][my] = 'mountain';
+  });
+
+  /** @type {Building[]} */
+  const buildings = stage.spawn_rules.map((rule, idx) => ({
+    id: `b_${idx}_${rule.category}_${rule.pos[0]}_${rule.pos[1]}`,
+    type: rule.type,
+    category: rule.category,
+    color: rule.color,
+    pos: rule.pos,
+    name: rule.name,
+    icon: rule.icon || (rule.type === 'producer' ? '🌾' : '🏪'),
+    demandCount: rule.type === 'consumer' ? 1 : 0,
+    maxDemand: 6,
+    overloadTime: 0,
+    demandIntervalSec: rule.demand_interval_sec || 6.0,
+    lastDemandTime: 0,
+    spawnTimeSec: rule.time_sec,
+    isActive: rule.time_sec === 0,
+    requiresItem: rule.requires_item,
+    storedItems: 0,
+    lastLaunchTime: NEVER,
+  }));
+
+  return {
+    grid,
+    resources: { ...stage.initial_resources },
+    buildings,
+    vehicles: [],
+    trafficLights: new Map(),
+    congestion: Array.from({ length: cols }, () => Array.from({ length: rows }, () => 0)),
+    peakBottleneck: null,
+    score: 0,
+    elapsed: 0,
+    pollution: stage.has_pollution_meter ? 15 : 0,
+    lastWeekCheck: 0,
+    nextVehicleSeq: 0,
+  };
+}
+
+/**
+ * Unit direction a vehicle is travelling in (next waypoint, else heading).
+ * @param {Vehicle} v
+ */
+function directionOf(v) {
+  const w = v.path[v.pathIndex + 1];
+  if (w) {
+    const dx = w[0] - v.pos.x;
+    const dy = w[1] - v.pos.y;
+    const len = Math.hypot(dx, dy);
+    if (len > 1e-6) return { x: dx / len, y: dy / len };
+  }
+  return { x: Math.cos(v.heading), y: Math.sin(v.heading) };
+}
+
+/**
+ * Is `v` held up by another vehicle? Opposite flows (other lane) are ignored; same-direction
+ * vehicles ahead block; crossing vehicles block only if they spawned earlier (strict priority).
+ * @param {Vehicle} v @param {Vehicle[]} all
+ */
+function blockedByVehicle(v, all) {
+  const dir = directionOf(v);
+  for (const o of all) {
+    if (o === v) continue;
+    const ox = o.pos.x - v.pos.x;
+    const oy = o.pos.y - v.pos.y;
+    if (ox * ox + oy * oy >= 0.65) continue;
+    if (ox * dir.x + oy * dir.y <= 0.05) continue; // not in front
+    const od = directionOf(o);
+    const d = dir.x * od.x + dir.y * od.y;
+    if (d < -0.5) continue; // opposite lane
+    if (d > 0.5) return true; // same direction, queue behind
+    if (o.seq < v.seq) return true; // crossing: older vehicle goes first
+  }
+  return false;
+}
+
+/**
+ * Advance the game by dt seconds (already multiplied by speed).
+ * @param {EngineState} state @param {StageData} stage @param {number} dt @param {() => number} [_rng] reserved, no rule is random yet
+ * @returns {import('./engine').StepResult}
+ */
+export function step(state, stage, dt, _rng) {
+  /** @type {EngineEvent[]} */
+  const events = [];
+  const [cols, rows] = stage.grid_size;
+  const elapsed = state.elapsed + dt;
+
+  // 1. Weekly upgrade trigger (every 60 s of game time)
+  let lastWeekCheck = state.lastWeekCheck;
+  const week = Math.floor(elapsed / 60);
+  if (week > lastWeekCheck && elapsed > 15) {
+    lastWeekCheck = week;
+    events.push('weekly');
+  }
+
+  // 2. Activate scheduled buildings
+  let paralysis = false;
+  const buildings = state.buildings.map((b0) => {
+    const b = { ...b0 };
+    if (!b.isActive && elapsed >= b.spawnTimeSec) {
+      events.push('pinPop');
+      b.isActive = true;
+    }
+    if (!b.isActive) return b;
+
+    // 3. Demand pins and overload timers (consumers and hubs)
+    if (b.type === 'consumer' || b.type === 'hub') {
+      if (elapsed - b.lastDemandTime >= b.demandIntervalSec) {
+        b.lastDemandTime = elapsed;
+        if (b.demandCount < b.maxDemand) {
+          b.demandCount += 1;
+          events.push('pinPop');
+        }
+      }
+      if (b.demandCount >= 5) {
+        b.overloadTime += dt;
+        if (b.overloadTime > 5.0 && Math.floor(b.overloadTime * 2) % 4 === 0) events.push('warning');
+        if (b.overloadTime >= stage.clear_condition.max_overload_time) paralysis = true;
+      } else if (b.overloadTime > 0) {
+        b.overloadTime = Math.max(0, b.overloadTime - dt * 0.8);
+      }
+    }
+    return b;
+  });
+  const prevCongestion = state.congestion;
+
+  // 4. Traffic light cycle
+  /** @type {Map<string, import('../types/game').TrafficLightData>} */
+  const trafficLights = new Map();
+  state.trafficLights.forEach((tl, key) => {
+    let timer = tl.timer + dt;
+    let lightState = tl.state;
+    if (timer >= tl.interval) {
+      timer = 0;
+      lightState = tl.state === 'NS_GREEN' ? 'EW_GREEN' : 'NS_GREEN';
+    }
+    trafficLights.set(key, { ...tl, timer, state: lightState });
+  });
+
+  // 5. Congestion decay
+  const congestion = prevCongestion.map((col) => col.map((val) => Math.max(0, val - dt * 0.25)));
+
+  // 6. Launch vehicles
+  /** @type {Vehicle[]} */
+  const vehicles = state.vehicles.map((v) => ({
+    ...v,
+    pos: { ...v.pos },
+    gridPos: /** @type {GridPosition} */ ([...v.gridPos]),
+  }));
+  let nextVehicleSeq = state.nextVehicleSeq;
+  /** @type {Map<string, number>} */
+  const byOrigin = new Map();
+  vehicles.forEach((v) => byOrigin.set(v.originId, (byOrigin.get(v.originId) || 0) + 1));
+
+  buildings.forEach((src) => {
+    if (!src.isActive) return;
+    const isHubLaunch = src.type === 'hub' && (src.storedItems || 0) > 0;
+    if (src.type !== 'producer' && !isHubLaunch) return;
+    const active = byOrigin.get(src.id) || 0;
+    // Same cap for every vehicle kind (buses were 2, which made stage 4 unwinnable).
+    const maxCapacity = 3;
+    if (active >= maxCapacity) return;
+    if (elapsed - (src.lastLaunchTime ?? NEVER) < LAUNCH_SPACING_SEC) return;
+
+    /** @type {Building | undefined} */
+    let target;
+    if (isHubLaunch) {
+      target = buildings.find((b) => b.isActive && b.type === 'consumer' && b.category === src.category && b.demandCount > 0);
+    } else {
+      const hub = buildings.find((b) => b.isActive && b.type === 'hub' && b.requiresItem === src.category);
+      if (hub) {
+        target = hub.demandCount > 0 ? hub : undefined; // goods for a hub never skip it
+      } else {
+        target = buildings.find(
+          (b) => b.isActive && (b.type === 'consumer' || b.type === 'hub') && b.category === src.category && b.demandCount > 0
+        );
+      }
+    }
+    if (!target) return;
+
+    const vType = src.category === 'eco_bus' ? 'bus' : src.category === 'emergency' ? 'firetruck' : 'car';
+    const path = findPath(state.grid, src.pos, target.pos, congestion, vType);
+    if (!path || path.length < 2) return;
+
+    const seq = nextVehicleSeq++;
+    vehicles.push({
+      id: `veh_${seq}`,
+      category: src.category,
+      color: src.color,
+      type: vType,
+      originId: src.id,
+      targetId: target.id,
+      isReturn: false,
+      pos: { x: path[0][0], y: path[0][1] },
+      gridPos: path[0],
+      path,
+      pathIndex: 0,
+      speed: vType === 'bus' ? 2.4 : vType === 'firetruck' ? 3.0 : 2.2,
+      currentSpeed: 2.2,
+      heading: Math.atan2(path[1][1] - path[0][1], path[1][0] - path[0][0]),
+      state: 'moving',
+      waitTime: 0,
+      capacity: vType === 'bus' ? 4 : 1,
+      seq,
+      blockedTime: 0,
+    });
+    byOrigin.set(src.id, active + 1);
+    src.lastLaunchTime = elapsed;
+    if (isHubLaunch) src.storedItems = (src.storedItems || 0) - 1;
+    if (vType === 'firetruck') events.push('siren');
+  });
+
+  // 7. Move vehicles, collision avoidance, deliveries
+  let scoreIncrement = 0;
+  let idleTime = 0;
+  /** @type {Vehicle[]} */
+  const surviving = [];
+
+  for (const v of vehicles) {
+    const wp = v.path[v.pathIndex + 1];
+    if (!wp) {
+      if (v.isReturn) continue; // back home, round trip done
+      const tb = buildings.find((b) => b.id === v.targetId);
+      if (tb) {
+        const origin = buildings.find((b) => b.id === v.originId);
+        // A hub only takes goods it asked for (a pin); extra trucks turn back without scoring.
+        if (tb.type === 'hub' && origin?.type === 'producer' && tb.demandCount > 0) {
+          tb.demandCount = Math.max(0, tb.demandCount - 1);
+          tb.storedItems = (tb.storedItems || 0) + 1;
+          scoreIncrement += 1;
+          events.push('delivery');
+        } else if (tb.type === 'consumer' && tb.demandCount > 0) {
+          tb.demandCount = Math.max(0, tb.demandCount - 1);
+          scoreIncrement += 1;
+          events.push('delivery');
+        }
+      }
+      v.isReturn = true;
+      v.path = [...v.path].reverse();
+      v.pathIndex = 0;
+      surviving.push(v);
+      continue;
+    }
+
+    let vehBlocked = blockedByVehicle(v, vehicles);
+    v.blockedTime = vehBlocked ? v.blockedTime + dt : 0;
+    if (vehBlocked && v.blockedTime > MAX_BLOCKED_SEC) vehBlocked = false;
+
+    let lightBlocked = false;
+    const tl = trafficLights.get(`${wp[0]},${wp[1]}`);
+    if (tl) {
+      const mdx = wp[0] - v.gridPos[0];
+      const mdy = wp[1] - v.gridPos[1];
+      if (Math.abs(mdy) > 0 && tl.state === 'EW_GREEN') lightBlocked = true;
+      if (Math.abs(mdx) > 0 && tl.state === 'NS_GREEN') lightBlocked = true;
+    }
+
+    if (vehBlocked || lightBlocked) {
+      v.state = 'waiting';
+      v.waitTime += dt;
+      idleTime += dt;
+      const gx = Math.round(v.pos.x);
+      const gy = Math.round(v.pos.y);
+      if (gx >= 0 && gx < cols && gy >= 0 && gy < rows) {
+        congestion[gx][gy] = Math.min(10.0, (congestion[gx][gy] || 0) + dt * 1.5);
+      }
+    } else {
+      v.state = 'moving';
+      const dx = wp[0] - v.pos.x;
+      const dy = wp[1] - v.pos.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      v.heading = Math.atan2(dy, dx);
+      const moveStep = v.speed * dt;
+      if (dist <= moveStep) {
+        v.pos.x = wp[0];
+        v.pos.y = wp[1];
+        v.gridPos = wp;
+        v.pathIndex += 1;
+      } else {
+        v.pos.x += (dx / dist) * moveStep;
+        v.pos.y += (dy / dist) * moveStep;
+        v.gridPos = [Math.round(v.pos.x), Math.round(v.pos.y)];
+      }
+    }
+    surviving.push(v);
+  }
+
+  // Peak bottleneck
+  let maxWait = 0;
+  /** @type {GridPosition | null} */
+  let maxCoord = null;
+  for (let x = 0; x < cols; x++) {
+    for (let y = 0; y < rows; y++) {
+      if (congestion[x][y] > maxWait) {
+        maxWait = congestion[x][y];
+        maxCoord = [x, y];
+      }
+    }
+  }
+  const peakBottleneck = maxCoord && maxWait > 1.5 ? { pos: maxCoord, score: maxWait } : state.peakBottleneck;
+
+  // Carbon pollution (stage 4)
+  let pollution = state.pollution;
+  if (stage.has_pollution_meter) {
+    pollution = Math.max(5, Math.min(100, pollution + idleTime * 0.15 - scoreIncrement * 0.4));
+  }
+
+  const score = state.score + scoreIncrement;
+
+  /** @type {import('./engine').StageOutcome | null} */
+  let outcome = null;
+  if (scoreIncrement > 0 && score >= stage.clear_condition.target_score) {
+    events.push('victory');
+    outcome = { isSuccess: true, reason: 'target_reached', bottleneckTile: maxCoord, bottleneckWait: maxWait, elapsed, score, pollution: state.pollution };
+  } else if (paralysis) {
+    events.push('trafficJam');
+    let highest = 0;
+    /** @type {GridPosition} */
+    let tile = [Math.floor(cols / 2), Math.floor(rows / 2)];
+    for (let x = 0; x < cols; x++) {
+      for (let y = 0; y < rows; y++) {
+        if ((prevCongestion[x]?.[y] || 0) > highest) {
+          highest = prevCongestion[x][y];
+          tile = [x, y];
+        }
+      }
+    }
+    outcome = { isSuccess: false, reason: 'traffic_paralysis', bottleneckTile: tile, bottleneckWait: highest, elapsed, score, pollution };
+  } else if (stage.has_pollution_meter && pollution >= 100) {
+    events.push('trafficJam');
+    outcome = { isSuccess: false, reason: 'pollution_overflow', bottleneckTile: maxCoord, bottleneckWait: maxWait, elapsed, score, pollution };
+  }
+
+  return {
+    state: {
+      grid: state.grid,
+      resources: state.resources,
+      buildings,
+      vehicles: surviving,
+      trafficLights,
+      congestion,
+      peakBottleneck,
+      score,
+      elapsed,
+      pollution,
+      lastWeekCheck,
+      nextVehicleSeq,
+    },
+    events,
+    outcome,
+  };
+}
