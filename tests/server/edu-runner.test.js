@@ -1,0 +1,583 @@
+// tg-edu-runner-3d as a server game, without a browser: the packaged game is unpacked into a temp folder
+// and run as its own process (like the gateway does, with the game folder's node_modules on NODE_PATH),
+// then driven with hand-made context headers, plain HTTP and Socket.IO clients (websocket and polling):
+// identity on every kind of request, roles, classes, runs, maps, a lesson played to the end, state keeping.
+// Needs `npm ci --ignore-scripts` in server-games/tg-edu-runner-3d (the tests are skipped without it).
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { randomBytes } from 'node:crypto';
+import { request as httpRequest } from 'node:http';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { buildServerPackage } from '../../tools/lib/server-build.js';
+import { readZip } from '../../tools/lib/zip.js';
+import { ROOT, http, sleep, waitUntil } from './helpers.js';
+
+const GAME = join(ROOT, 'server-games', 'tg-edu-runner-3d');
+const MODULES = join(GAME, 'node_modules');
+const installed = existsSync(join(MODULES, 'socket.io-client'));
+const skip = installed ? false : 'run "npm ci --ignore-scripts" in server-games/tg-edu-runner-3d first';
+const built = buildServerPackage(GAME);
+const entries = built.ok ? readZip(built.zip) : [];
+const { io: connectIo } = installed ? createRequire(join(GAME, 'package.json'))('socket.io-client') : {};
+const Rules = createRequire(import.meta.url)(join(GAME, 'public', 'js', 'game-rules.js'));
+
+const cleanups = [];
+after(async () => { for (const fn of cleanups.reverse()) await fn(); });
+
+function unpack() {
+  const dir = mkdtempSync(join(tmpdir(), 'tg-edu-runner-'));
+  for (const e of entries) {
+    const file = join(dir, e.path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, e.data);
+  }
+  cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+async function freePort() {
+  const { createServer } = await import('node:net');
+  return new Promise((ok) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
+}
+
+/** Start `node server.js` in the unpacked package (NODE_PATH is how the local gateway finds node_modules too). */
+async function startGame(dir = unpack()) {
+  const port = await freePort();
+  const child = spawn(process.execPath, ['server.js'], { cwd: dir, env: { ...process.env, PORT: String(port), NODE_ENV: 'production', THINKGROW_RUNTIME_ISOLATION: '1', NODE_PATH: MODULES }, stdio: 'ignore' });
+  const game = { port, child, dir, url: `http://127.0.0.1:${port}`, sockets: new Set() };
+  game.stop = async () => {
+    for (const s of game.sockets) s.disconnect();
+    if (child.exitCode === null && child.signalCode === null) { child.kill(); await new Promise((r) => child.once('exit', r)); }
+  };
+  cleanups.push(() => game.stop());
+  await waitUntil(async () => (await http(`${game.url}/api/health`)).status === 200, { message: 'game health' });
+  return game;
+}
+
+const ctxOf = (role, actor, klass = 'c1', run = 'run-1', name = actor) => ({
+  actor_id: actor, role, game_id: 'tg-edu-runner-3d', class_id: klass, room_code: 'R1', run_id: run, version: '1.0.0', display_name: name,
+});
+const headerOf = (ctx) => ({ 'x-thinkgrow-context': Buffer.from(JSON.stringify(ctx)).toString('base64url') });
+const teacher = (klass = 'c1', run = 'run-1', id = 'teacher-1') => ctxOf('teacher', id, klass, run, '김은지 선생님');
+const student = (n, klass = 'c1', run = 'run-1') => ctxOf('student', `student-${klass}-${n}`, klass, run, `학생${n}`);
+const restore = (game, klass, stateValue = null) => http(`${game.url}/__thinkgrow/state?class_id=${klass}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: { state: stateValue } });
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+
+/** An API call as someone. Returns {status, json()}. */
+const call = (game, ctx, method, path, body) => http(`${game.url}${path}`, { method, headers: { ...headerOf(ctx), ...(body === undefined ? {} : JSON_HEADERS) }, body });
+
+/** A Socket.IO client as someone. transport: 'websocket' | 'polling'. Resolves when connected; rejects with the refusal. */
+function openSocket(game, ctx, transport = 'websocket') {
+  return new Promise((resolve, reject) => {
+    const socket = connectIo(game.url, { path: '/socket.io', transports: [transport], extraHeaders: ctx ? headerOf(ctx) : {}, reconnection: false, forceNew: true });
+    game.sockets.add(socket);
+    socket.on('connect', () => resolve(socket));
+    socket.on('connect_error', (err) => { socket.close(); reject(err); });
+  });
+}
+const ask = (socket, event, data = {}) => socket.timeout(5000).emitWithAck(event, data);
+
+/** A raw WebSocket upgrade to /socket.io/ to see the answer the gateway would see. */
+function upgradeStatus(game, ctx) {
+  return new Promise((resolve) => {
+    const req = httpRequest({
+      host: '127.0.0.1', port: game.port, path: '/socket.io/?EIO=4&transport=websocket', agent: false,
+      headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': randomBytes(16).toString('base64'), Origin: 'null', ...(ctx ? headerOf(ctx) : {}) },
+    });
+    req.on('response', (res) => { res.resume(); resolve({ status: res.statusCode, headers: res.headers }); });
+    req.on('upgrade', (res, socket) => { socket.destroy(); resolve({ status: 101 }); });
+    req.on('error', (err) => resolve({ status: 0, error: err.code }));
+    req.end();
+  });
+}
+
+const ONE_QUESTION = {
+  title: '한 문제 달리기', description: '시험용', gradeLevel: '초등 3~4학년', subject: '과학', tags: ['시험'], license: 'CC-BY-NC', allowFork: true, isPublic: false,
+  rules: { timeLimit: 5, speed: 'FAST', maxLives: 3, theme: 'FOREST', shuffle: false },
+  questions: [{ statement: '지구는 둥글다.', correctAnswer: 'O', explanation: '둥근 모양입니다.' }],
+};
+
+async function openLesson(game, t, mapBody = ONE_QUESTION) {
+  const saved = (await call(game, t, 'POST', '/api/maps', mapBody)).json();
+  const lesson = await call(game, t, 'POST', '/api/rooms', { mapId: saved.id });
+  assert.equal(lesson.status, 200, lesson.text);
+  return saved;
+}
+
+// ------------------------------------------------------------------ package
+test('edu-runner: the package is built, identical when built twice, has the vendor files and no node_modules', () => {
+  assert.equal(built.ok, true, (built.errors || []).join('\n'));
+  assert.equal(buildServerPackage(GAME).zip.equals(built.zip), true, 'same input, same zip');
+  const paths = entries.map((e) => e.path);
+  for (const p of ['manifest.json', 'server.js', 'package.json', 'package-lock.json', 'public/play.html', 'public/js/game.js', 'public/js/game-rules.js',
+    'public/vendor/three/three.module.js', 'public/vendor/three/three.core.js', 'public/vendor/three/LICENSE', 'public/teacher/index.html']) {
+    assert.ok(paths.includes(p), `${p} is in the zip`);
+  }
+  assert.ok(!paths.some((p) => p.includes('node_modules')), 'no node_modules in the zip');
+  assert.ok(paths.some((p) => /^public\/teacher\/assets\/.+\.js$/.test(p)), 'the teacher build is in the zip');
+  const manifest = JSON.parse(entries.find((e) => e.path === 'manifest.json').data.toString('utf8'));
+  assert.deepEqual(manifest.transports, ['http', 'websocket']);
+  assert.deepEqual(manifest.ui, { modals: false, pointer_lock: false, fullscreen: true, downloads: true });
+  assert.equal(manifest.storage.persists_data, true);
+});
+
+test('edu-runner: package-lock.json resolves only from the npm registry and the server depends on socket.io alone', () => {
+  const lock = JSON.parse(readFileSync(join(GAME, 'package-lock.json'), 'utf8'));
+  const bad = Object.entries(lock.packages).filter(([, p]) => p.resolved && !p.resolved.startsWith('https://registry.npmjs.org/'));
+  assert.deepEqual(bad, []);
+  const pkg = JSON.parse(readFileSync(join(GAME, 'package.json'), 'utf8'));
+  assert.deepEqual(Object.keys(pkg.dependencies), ['socket.io']);
+  assert.equal(pkg.type, undefined, 'CommonJS');
+  const sources = JSON.parse(readFileSync(join(ROOT, 'sources', 'edu-runner-3d', 'package-lock.json'), 'utf8'));
+  assert.deepEqual(Object.entries(sources.packages).filter(([, p]) => p.resolved && !p.resolved.startsWith('https://registry.npmjs.org/')), []);
+});
+
+test('edu-runner: no browser storage, popups, CDN or login code in the screens that are shipped', () => {
+  const shipped = entries.filter((e) => /^public\/(play\.html|js\/game\.js|teacher\/.*\.(js|html|css))$/.test(e.path));
+  assert.ok(shipped.length >= 5);
+  for (const e of shipped) {
+    const text = e.data.toString('utf8');
+    assert.doesNotMatch(text, /sessionStorage|localStorage|indexedDB|document\.cookie/, `${e.path}: browser storage`);
+    assert.doesNotMatch(text, /window\.open\(|\balert\(|\bconfirm\(|\bprompt\(/, `${e.path}: popups and dialogs`);
+    assert.doesNotMatch(text, /navigator\.clipboard/, `${e.path}: clipboard`);
+    assert.doesNotMatch(text, /(?:src|href)=["']https?:\/\//, `${e.path}: external address`);
+  }
+  assert.doesNotMatch(shipped.find((e) => e.path === 'public/js/game.js').data.toString('utf8'), /\/play\/|[?&]room=|reconnectToken/);
+});
+
+// ------------------------------------------------------------------ identity
+test('edu-runner: nothing without a context header (HTTP, script, polling, WebSocket); health and state-restore are the exceptions', { skip }, async () => {
+  const game = await startGame();
+  assert.equal((await http(`${game.url}/api/health`)).status, 200);
+  for (const path of ['/', '/api/maps', '/api/meta', '/api/rooms', '/play.html', '/tg-socket.io.js', '/socket.io/?EIO=4&transport=polling', '/socket.io/socket.io.js']) {
+    assert.equal((await http(`${game.url}${path}`)).status, 403, path);
+  }
+  assert.equal((await http(`${game.url}/api/maps`, { headers: { 'x-thinkgrow-context': 'not-base64-json' } })).status, 403);
+  await assert.rejects(openSocket(game, null, 'polling'), /forbidden|403|xhr poll error/i, 'polling handshake without context');
+  await assert.rejects(openSocket(game, null, 'websocket'), /./, 'websocket without context');
+  assert.equal((await upgradeStatus(game, null)).status, 403);
+  await restore(game, 'c1');
+  assert.equal((await upgradeStatus(game, null)).status, 403, 'still 403 after the restore');
+  game.stop();
+});
+
+test('edu-runner: before the saved state is back every request, polling handshake and upgrade gets 503 + x-thinkgrow-state', { skip }, async () => {
+  const game = await startGame();
+  const t = teacher();
+  const r = await call(game, t, 'GET', '/api/maps');
+  assert.equal(r.status, 503);
+  assert.equal(r.headers['x-thinkgrow-state'], 'required');
+  const poll = await http(`${game.url}/socket.io/?EIO=4&transport=polling`, { headers: headerOf(t) });
+  assert.equal(poll.status, 503);
+  assert.equal(poll.headers['x-thinkgrow-state'], 'required');
+  const up = await upgradeStatus(game, t);
+  assert.equal(up.status, 503);
+  assert.equal(up.headers['x-thinkgrow-state'], 'required');
+  assert.equal((await restore(game, 'c1')).status, 204);
+  assert.equal((await call(game, t, 'GET', '/api/maps')).status, 200);
+  assert.equal((await call(game, teacher('c2'), 'GET', '/api/maps')).status, 503, 'another class has its own restore');
+  game.stop();
+});
+
+test('edu-runner: with a context both transports connect; a student does not get the teacher screen or the teacher folder', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  for (const transport of ['websocket', 'polling']) {
+    const s = await openSocket(game, student(1), transport);
+    assert.equal(s.io.engine.transport.name, transport);
+    s.disconnect();
+  }
+  const page = (ctx, path = '/') => http(`${game.url}${path}`, { headers: { ...headerOf(ctx), Accept: 'text/html' } });
+  const forTeacher = await page(teacher());
+  assert.equal(forTeacher.status, 200);
+  assert.match(forTeacher.text, /assets\/index-.*\.js/);
+  const forStudent = await page(student(1));
+  assert.equal(forStudent.status, 200);
+  assert.match(forStudent.text, /tg-socket\.io\.js/);
+  assert.doesNotMatch(forStudent.text, /assets\/index-/);
+  assert.equal((await page(student(1), '/teacher/index.html')).status, 404);
+  assert.equal((await page(student(1), '/assets/index-x.js')).status, 404);
+  assert.equal((await page(teacher(), '/play.html')).status, 200, 'practice mode loads play.html as the teacher');
+  const script = await page(student(1), '/tg-socket.io.js');
+  assert.equal(script.status, 200);
+  assert.match(script.text, /socket\.io/i);
+  game.stop();
+});
+
+// ------------------------------------------------------------------ roles
+test('edu-runner: a student cannot touch maps, lessons, the dashboard, start or end', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher();
+  const s = student(1);
+  const saved = (await call(game, t, 'POST', '/api/maps', ONE_QUESTION)).json();
+  assert.equal((await call(game, s, 'GET', '/api/meta')).status, 200, 'meta is for both');
+  for (const [method, path, body] of [['GET', '/api/maps'], ['POST', '/api/maps', ONE_QUESTION], ['PUT', `/api/maps/${saved.id}`, ONE_QUESTION], ['DELETE', `/api/maps/${saved.id}`],
+    ['POST', `/api/maps/${saved.id}/fork`, {}], ['GET', `/api/maps/${saved.id}`], ['GET', '/api/rooms'], ['POST', '/api/rooms', { mapId: saved.id }]]) {
+    assert.equal((await call(game, s, method, path, body)).status, 403, `${method} ${path}`);
+  }
+  assert.equal((await call(game, t, 'GET', `/api/maps/${saved.id}`)).status, 200, 'the map is still there');
+  await call(game, t, 'POST', '/api/rooms', { mapId: saved.id });
+  for (const transport of ['websocket', 'polling']) {
+    const sock = await openSocket(game, s, transport);
+    for (const event of ['host:join', 'game:start_signal', 'game:end']) assert.match((await ask(sock, event)).error, /교사/, `${transport} ${event}`);
+    sock.disconnect();
+  }
+  const ts = await openSocket(game, t);
+  assert.match((await ask(ts, 'room:join')).error, /학생/, 'a teacher cannot join as a student');
+  const dash = await ask(ts, 'host:join');
+  assert.equal(dash.snapshot.studentCount, 0, 'the refused student attempts left nothing behind');
+  assert.equal(dash.snapshot.status, 'WAITING');
+  ts.disconnect();
+  game.stop();
+});
+
+// ------------------------------------------------------------------ maps
+test('edu-runner: an empty class has the 2 samples; meta has no middle or high school; maps are saved, edited, forked and deleted by their author', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher();
+  const other = teacher('c1', 'run-1', 'teacher-2');
+  const meta = (await call(game, t, 'GET', '/api/meta')).json();
+  assert.deepEqual(Object.keys(meta).sort(), ['GRADES', 'LICENSES', 'SUBJECTS']);
+  assert.deepEqual(meta.GRADES, ['초등 1~2학년', '초등 3~4학년', '초등 5~6학년', '전학년']);
+  assert.doesNotMatch(JSON.stringify(meta), /중등|고등|중학|고교|고1|중1/);
+  const samples = (await call(game, t, 'GET', '/api/maps')).json();
+  assert.deepEqual(samples.map((m) => m.shareSlug).sort(), ['MATH2-ODD', 'SCI4-EARTH']);
+  assert.equal(samples.every((m) => m.mine === false && m.isPublic === true), true);
+  assert.deepEqual((await call(game, t, 'GET', '/api/maps?mine=1')).json(), [], 'mine is only mine');
+
+  const saved = (await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, gradeLevel: '중등', subject: '물리' })).json();
+  assert.equal(saved.gradeLevel, '전학년', 'a grade that is not elementary falls back');
+  assert.equal(saved.subject, '기타');
+  assert.equal(saved.mine, true);
+  assert.equal(saved.authorName, '김은지 선생님');
+  assert.equal(saved.questions[0].order, 1);
+  assert.ok(Object.keys(saved).includes('shareSlug') && Object.keys(saved).includes('forkedFromId') && Object.keys(saved).includes('playCount'), 'the original response shape');
+  assert.equal((await call(game, t, 'GET', '/api/maps?mine=1')).json().length, 1);
+  assert.equal((await call(game, t, 'GET', `/api/maps/${saved.id}`)).status, 200);
+  assert.equal((await call(game, t, 'GET', `/api/maps/${saved.shareSlug.toLowerCase()}`)).status, 200, 'by slug too');
+  assert.equal((await call(game, other, 'GET', `/api/maps/${saved.id}`)).status, 404, 'a private map of someone else is not visible');
+
+  // edit: author only
+  const edited = await call(game, t, 'PUT', `/api/maps/${saved.id}`, { ...ONE_QUESTION, title: '바꾼 제목', questions: [...ONE_QUESTION.questions, { statement: '달은 빛난다.', correctAnswer: 'X', explanation: '' }] });
+  assert.equal(edited.json().title, '바꾼 제목');
+  assert.equal(edited.json().questions.length, 2);
+  assert.equal((await call(game, other, 'PUT', `/api/maps/${saved.id}`, ONE_QUESTION)).status, 403);
+  assert.equal((await call(game, other, 'DELETE', `/api/maps/${saved.id}`)).status, 403);
+  assert.equal((await call(game, t, 'PUT', `/api/maps/${saved.id}`, { ...ONE_QUESTION, questions: [] })).status, 400, 'a map needs a question');
+  assert.equal((await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, isPublic: true })).status, 400, 'the pledge is still needed to make a map public');
+  assert.equal((await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, isPublic: true, pledge: true })).status, 200);
+
+  // fork: a sample (public) and my own; the copy is mine and private
+  const copy = (await call(game, t, 'POST', `/api/maps/${samples[0].id}/fork`)).json();
+  assert.equal(copy.mine, true);
+  assert.equal(copy.isPublic, false);
+  assert.equal(copy.forkedFromId, samples[0].id);
+  assert.match(copy.title, /\(복사본\)$/);
+  assert.notEqual(copy.questions[0].id, samples[0].questions[0].id, 'new question ids');
+  assert.equal((await call(game, t, 'GET', '/api/maps')).json().find((m) => m.id === samples[0].id).forkCount, 1);
+  assert.equal((await call(game, other, 'POST', `/api/maps/${saved.id}/fork`)).status, 404, 'private maps of others are not forkable');
+  await call(game, t, 'PUT', `/api/maps/${saved.id}`, { ...ONE_QUESTION, allowFork: false, isPublic: true, pledge: true });
+  assert.equal((await call(game, other, 'POST', `/api/maps/${saved.id}/fork`)).status, 403, 'allowFork: false');
+
+  // delete
+  assert.equal((await call(game, t, 'DELETE', `/api/maps/${saved.id}`)).status, 200);
+  assert.equal((await call(game, t, 'GET', `/api/maps/${saved.id}`)).status, 404);
+  game.stop();
+});
+
+test('edu-runner: map size and count are limited on the server (boundaries)', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher();
+  const many = (n) => ({ ...ONE_QUESTION, questions: Array.from({ length: n }, (_, i) => ({ statement: `문제 ${i + 1}`, correctAnswer: 'O', explanation: '' })) });
+  assert.equal((await call(game, t, 'POST', '/api/maps', many(60))).status, 200, '60 questions fit');
+  assert.equal((await call(game, t, 'POST', '/api/maps', many(61))).status, 400, '61 do not');
+  const long = (await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, title: 'ㄱ'.repeat(100), description: 'd'.repeat(500), questions: [{ statement: 's'.repeat(300), correctAnswer: 'X', explanation: 'e'.repeat(300) }] })).json();
+  assert.equal([...long.title].length, 60);
+  assert.equal([...long.description].length, 300);
+  assert.equal([...long.questions[0].statement].length, 200);
+  assert.equal([...long.questions[0].explanation].length, 200);
+  assert.equal((await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, questions: 'x' })).status, 400);
+  assert.equal((await call(game, t, 'POST', '/api/maps', [1, 2])).status, 400);
+  const huge = await http(`${game.url}/api/maps`, { method: 'POST', headers: { ...headerOf(t), ...JSON_HEADERS }, body: JSON.stringify({ ...ONE_QUESTION, description: 'x'.repeat(300 * 1024) }) });
+  assert.equal(huge.status, 413, 'a body over 256KB');
+  // the class is full at 100 maps (2 samples + 2 made above = 4)
+  for (let i = 0; i < 96; i += 1) assert.equal((await call(game, t, 'POST', '/api/maps', ONE_QUESTION)).status, 200, `map ${i}`);
+  const full = await call(game, t, 'POST', '/api/maps', ONE_QUESTION);
+  assert.equal(full.status, 409);
+  const sample = (await call(game, t, 'GET', '/api/maps?q=지구와 달')).json()[0];
+  assert.equal((await call(game, t, 'POST', `/api/maps/${sample.id}/fork`)).status, 409, 'a fork counts too');
+  game.stop();
+});
+
+// ------------------------------------------------------------------ a lesson
+test('edu-runner: lesson flow over both transports: join, start, gate, finish, result, reconnect keeps the progress', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher();
+  const map = await openLesson(game, t);
+  assert.equal((await call(game, t, 'GET', '/api/rooms')).json()[0].status, 'WAITING');
+  assert.equal((await call(game, t, 'GET', '/api/maps?mine=1')).json()[0].playCount, 1);
+
+  const host = await openSocket(game, t, 'polling');
+  const updates = [];
+  host.on('dashboard:update', (s) => updates.push(s));
+  assert.equal((await ask(host, 'host:join')).snapshot.title, '한 문제 달리기');
+  assert.match((await ask(host, 'game:start_signal')).error, /학생/, 'nobody is in yet');
+
+  const ws = await openSocket(game, student(1), 'websocket');
+  const poll = await openSocket(game, student(2), 'polling');
+  const a = await ask(ws, 'room:join', { nickname: 'IGNORED', roomCode: 'ZZZZZZ', studentId: 'student-c1-2', reconnectToken: 'x' });
+  assert.equal(a.ok, true);
+  assert.equal(a.studentId, 'student-c1-1', 'the identity is the actor, not what the page sent');
+  assert.equal(a.nickname, '학생1', 'the name comes from the context');
+  assert.equal(a.status, 'WAITING');
+  assert.equal(a.game.questions.length, 1);
+  assert.equal(a.progress.qIndex, 0);
+  await ask(poll, 'room:join');
+  await waitUntil(() => updates.at(-1)?.studentCount === 2, { message: 'two students on the dashboard' });
+  assert.deepEqual(updates.at(-1).students.map((s) => s.nickname).sort(), ['학생1', '학생2']);
+
+  // events before the start are refused
+  assert.match((await ask(ws, 'player:passed_gate', { qIndex: 0, choice: 'O', timeMs: 100, distance: 1 })).error, /진행 중인 수업이 아닙니다/);
+  const started = new Promise((resolve) => ws.once('game:started', resolve));
+  assert.equal((await ask(host, 'game:start_signal')).ok, true);
+  assert.match((await ask(host, 'game:start_signal')).error, /이미 시작/);
+  const payload = await started;
+  assert.equal(payload.questions.length, 1);
+  const course = payload.course;
+  assert.equal(course.gateDist.length, 1);
+  const t0 = Date.now();
+
+  // claims the rules do not allow are refused: a wrong gate, a teleport, a replay
+  await sleep(Rules.COUNTDOWN_MS + 600);
+  assert.match((await ask(ws, 'player:passed_gate', { qIndex: 0, choice: 'O', timeMs: 500, distance: course.gateDist[0] })).error, /이동 거리|진행 시간/, 'too fast for the time');
+  assert.match((await ask(ws, 'player:passed_gate', { qIndex: 3, choice: 'O', timeMs: 2000, distance: course.gateDist[0] })).error, /문항/, 'wrong question');
+  // the gate, then the finish line, at a speed a runner can do (FAST: base 15 x 1.4 x 1.55 per second)
+  const gateAt = Math.ceil((course.gateDist[0] - 2) / (course.base * 1.4 * 1.55) * 1000) + 100;
+  await waitUntil(() => Date.now() - t0 >= Rules.COUNTDOWN_MS + gateAt + 100, { timeout: 20000, message: 'time for the gate' });
+  const gate = await ask(ws, 'player:passed_gate', { qIndex: 0, choice: 'O', timeMs: gateAt, distance: course.gateDist[0], score: 99999, correct: 99 });
+  assert.equal(gate.ok, true, JSON.stringify(gate));
+  assert.equal(gate.progress.score, 120, 'the score is the server\'s: 100 + 20 for the first combo');
+  assert.equal(gate.progress.qIndex, 1);
+  assert.match((await ask(ws, 'player:passed_gate', { qIndex: 0, choice: 'O', timeMs: gateAt + 100, distance: course.gateDist[0] })).error, /문항/, 'a replay');
+
+  // the dashboard shows it
+  await waitUntil(() => updates.at(-1)?.students.find((s) => s.studentId === 'student-c1-1')?.score === 120, { message: 'score on the dashboard' });
+  assert.equal(updates.at(-1).stats[0].rate, 100);
+
+  // student 1 drops and comes back (a new socket, no token): the progress is there and the run goes on
+  ws.disconnect();
+  await waitUntil(() => updates.at(-1)?.students.find((s) => s.studentId === 'student-c1-1')?.connected === false, { message: 'student shown offline' });
+  const again = await openSocket(game, student(1), 'websocket');
+  const back = await ask(again, 'room:join');
+  assert.equal(back.status, 'RUNNING');
+  assert.equal(back.progress.qIndex, 1);
+  assert.equal(back.progress.score, 120);
+  await waitUntil(() => updates.at(-1)?.students.find((s) => s.studentId === 'student-c1-1')?.connected === true, { message: 'student shown online again' });
+
+  // the finish
+  const finishAt = Math.ceil((course.finishDist - course.gateDist[0]) / (course.base * 1.4 * 1.55) * 1000) + gateAt + 150;
+  await waitUntil(() => Date.now() - t0 >= Rules.COUNTDOWN_MS + finishAt + 100, { timeout: 20000, message: 'time for the finish' });
+  const done = await ask(again, 'player:finished', { timeMs: finishAt, distance: course.finishDist });
+  assert.equal(done.ok, true, JSON.stringify(done));
+  assert.equal(done.progress.finished, true);
+  await waitUntil(() => updates.at(-1)?.count.finished === 1, { message: 'one finisher' });
+
+  // end the lesson: the student that is still running is told, the other stays as "stopped"
+  const ended = new Promise((resolve) => poll.once('game:ended', resolve));
+  assert.equal((await ask(host, 'game:end')).ok, true);
+  assert.equal((await ended).progress.endReason, 'stopped');
+  const finalState = updates.at(-1);
+  assert.equal(finalState.status, 'FINISHED');
+  assert.equal(finalState.count.finished, 1);
+  assert.equal(finalState.count.stopped, 1);
+  assert.equal(map.id.length > 10, true);
+  // and a student that arrives now is told so
+  const late = await openSocket(game, student(3), 'websocket');
+  assert.match((await ask(late, 'room:join')).error, /종료/);
+  for (const s of [host, poll, again, late]) s.disconnect();
+  game.stop();
+});
+
+test('edu-runner: a student connected before any lesson exists is told when the teacher opens one', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher();
+  const early = await openSocket(game, student(1));
+  const first = await ask(early, 'room:join');
+  assert.equal(first.status, 'NONE');
+  const ready = new Promise((resolve) => early.once('lesson:ready', resolve));
+  await openLesson(game, t);
+  await ready;
+  const joined = await ask(early, 'room:join');
+  assert.equal(joined.status, 'WAITING');
+  assert.equal(joined.game.title, '한 문제 달리기');
+  // a lesson that is running cannot be replaced, one that is waiting can
+  const host = await openSocket(game, t);
+  await ask(host, 'host:join');
+  await ask(host, 'game:start_signal');
+  const map = (await call(game, t, 'GET', '/api/maps?mine=1')).json()[0];
+  assert.equal((await call(game, t, 'POST', '/api/rooms', { mapId: map.id })).status, 409);
+  await ask(host, 'game:end');
+  assert.equal((await call(game, t, 'POST', '/api/rooms', { mapId: map.id })).status, 200, 'after the end a new lesson can be opened');
+  assert.equal((await call(game, t, 'POST', '/api/rooms', { mapId: 'nope' })).status, 404);
+  const again = await ask(early, 'room:join');
+  assert.equal(again.status, 'WAITING');
+  assert.equal(again.progress.score, 0, 'everyone starts over in a new lesson');
+  early.disconnect();
+  host.disconnect();
+  game.stop();
+});
+
+// ------------------------------------------------------------------ classes, runs, state
+test('edu-runner: two classes do not mix (maps, lessons, students)', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  await restore(game, 'c2');
+  const t1 = teacher('c1');
+  const t2 = teacher('c2', 'run-1', 'teacher-9');
+  await openLesson(game, t1);
+  assert.equal((await call(game, t2, 'GET', '/api/maps?mine=1')).json().length, 0);
+  assert.equal((await call(game, t2, 'GET', '/api/maps')).json().length, 2, 'c2 only has its samples');
+  assert.deepEqual((await call(game, t2, 'GET', '/api/rooms')).json(), []);
+  const s1 = await openSocket(game, student(1, 'c1'));
+  const s2 = await openSocket(game, student(1, 'c2'));
+  assert.equal((await ask(s1, 'room:join')).status, 'WAITING');
+  assert.equal((await ask(s2, 'room:join')).status, 'NONE', 'c2 has no lesson');
+  const h1 = await openSocket(game, t1);
+  assert.equal((await ask(h1, 'host:join')).snapshot.studentCount, 1);
+  const h2 = await openSocket(game, t2);
+  assert.equal((await ask(h2, 'host:join')).snapshot, null);
+  // a lesson of c2 does not reach c1's students
+  const heard = [];
+  s1.on('lesson:ready', () => heard.push('c1'));
+  const m2 = (await call(game, t2, 'GET', '/api/maps')).json()[0];
+  await call(game, t2, 'POST', '/api/rooms', { mapId: m2.id });
+  await sleep(300);
+  assert.deepEqual(heard, []);
+  for (const s of [s1, s2, h1, h2]) s.disconnect();
+  game.stop();
+});
+
+test('edu-runner: reopening the room (new run_id) clears the lesson and the students but keeps the maps; the old sockets are dropped', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher();
+  const saved = await openLesson(game, t);
+  const host = await openSocket(game, t);
+  await ask(host, 'host:join');
+  const s = await openSocket(game, student(1));
+  await ask(s, 'room:join');
+  const dropped = new Promise((resolve) => s.once('disconnect', resolve));
+  const r2 = teacher('c1', 'run-2');
+  const maps = (await call(game, r2, 'GET', '/api/maps?mine=1')).json();
+  assert.deepEqual(maps.map((m) => m.id), [saved.id], 'the class data is carried over');
+  assert.deepEqual((await call(game, r2, 'GET', '/api/rooms')).json(), [], 'the lesson is gone');
+  await Promise.race([dropped, sleep(3000).then(() => { throw new Error('old student socket not dropped'); })]);
+  const fresh = await openSocket(game, student(1, 'c1', 'run-2'));
+  assert.equal((await ask(fresh, 'room:join')).status, 'NONE');
+  const dash = await openSocket(game, r2);
+  assert.equal((await ask(dash, 'host:join')).snapshot, null);
+  const saves = (await http(`${game.url}/__thinkgrow/state?class_id=c1`)).json();
+  assert.equal(saves.state.run_id, 'run-2');
+  assert.equal(saves.state.data.lesson, null);
+  assert.deepEqual(saves.state.data.players, []);
+  assert.equal(saves.state.data.maps.length, 3);
+  // a request of the old run must not bring the old room back
+  assert.equal((await call(game, teacher('c1', 'run-2'), 'GET', '/api/maps')).status, 200);
+  for (const x of [host, fresh, dash]) x.disconnect();
+  game.stop();
+});
+
+test('edu-runner: exported state goes into a fresh process and gives the same state; maps and a lesson in progress survive a kill', { skip }, async () => {
+  const a = await startGame();
+  await restore(a, 'c1');
+  const t = teacher();
+  const saved = await openLesson(a, t);
+  const host = await openSocket(a, t);
+  const s = await openSocket(a, student(1));
+  await ask(host, 'host:join');
+  await ask(s, 'room:join');
+  await ask(host, 'game:start_signal');
+  const exported = (await http(`${a.url}/__thinkgrow/state?class_id=c1`)).json();
+  assert.equal(exported.loaded, true);
+  assert.equal(exported.state.data.lesson.status, 'RUNNING');
+  assert.equal(exported.state.data.players.length, 1);
+  assert.equal(exported.state.data.players[0].connected, false, 'connections are not saved');
+  assert.equal(JSON.stringify(exported.state).includes('socketId":"'), false);
+  const before = (await call(a, t, 'GET', '/api/maps')).json();
+  host.disconnect(); s.disconnect();
+  await a.stop();
+
+  const b = await startGame();
+  assert.equal((await restore(b, 'c1', exported.state)).status, 204);
+  assert.deepEqual((await call(b, t, 'GET', '/api/maps')).json(), before, 'the maps are the same');
+  assert.deepEqual((await call(b, t, 'GET', '/api/rooms')).json(), [{ title: '한 문제 달리기', status: 'RUNNING' }]);
+  const again = (await http(`${b.url}/__thinkgrow/state?class_id=c1`)).json();
+  assert.deepEqual(again.state, exported.state, 'the same state out again');
+  const s2 = await openSocket(b, student(1), 'polling');
+  const back = await ask(s2, 'room:join');
+  assert.equal(back.status, 'RUNNING');
+  assert.equal(back.studentId, 'student-c1-1');
+  assert.equal(back.game.course.finishDist, exported.state.data.lesson.course.finishDist, 'the same course');
+  assert.equal(saved.id.length > 10, true);
+  // garbage in the saved state is not trusted
+  const c = await startGame();
+  await restore(c, 'c1', { run_id: 'run-1', data: { maps: [{ id: 'x', title: 't', questions: [] }, 5, null], lesson: { status: 'RUNNING', map: { questions: 'no' } }, players: 'x' } });
+  assert.deepEqual((await call(c, t, 'GET', '/api/maps')).json(), [], 'broken maps are dropped');
+  assert.deepEqual((await call(c, t, 'GET', '/api/rooms')).json(), []);
+  s2.disconnect();
+});
+
+// ------------------------------------------------------------------ the app's own inspection
+// Feed the packaged game to the app's inspect_server_package (Python) when the app repo is there
+// (THINKGROW_APP_REPO). Same allowance as app-inspect.test.js: until the app's GAME-V1 is merged it
+// may refuse timeout_seconds above 300 and max_concurrency above 100, and nothing else.
+import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { writeZip } from '../../tools/lib/zip.js';
+
+const appCandidates = [process.env.THINKGROW_APP_REPO, resolve(ROOT, '..', 'thinkgrow-school-apply')].filter(Boolean);
+const APP = appCandidates.find((p) => existsSync(join(p, 'cloud', 'server_game_package.py')));
+const PYTHON = process.env.PYTHON || 'python';
+const appSkip = !APP ? 'app repo not found (set THINKGROW_APP_REPO)' : spawnSync(PYTHON, ['-I', '--version']).status !== 0 ? 'python not found' : false;
+const INSPECT = `
+import sys, json
+sys.path.insert(0, sys.argv[1])
+from cloud.server_game_package import inspect_server_package
+try:
+    r = inspect_server_package(sys.stdin.buffer.read())
+    out = {k: r[k] for k in ('valid', 'reasons', 'warnings', 'file_count', 'manifest')}
+except Exception as exc:
+    out = {'valid': False, 'reasons': [str(exc)], 'warnings': [], 'file_count': 0, 'manifest': None}
+print(json.dumps(out))
+`;
+const inspectWithApp = (zip) => {
+  const run = spawnSync(PYTHON, ['-I', '-c', INSPECT, APP], { input: zip, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
+  assert.equal(run.status, 0, String(run.stderr));
+  return JSON.parse(run.stdout.toString('utf8'));
+};
+
+test('edu-runner: the app accepts the package (only the GAME-V1 limits may differ); node_modules is not in it', { skip: appSkip }, (t) => {
+  assert.equal(built.ok, true, (built.errors || []).join('\n'));
+  let result = inspectWithApp(built.zip);
+  if (!result.valid) {
+    t.diagnostic(`first answer of the app: ${result.reasons.join(' | ')}`);
+    assert.ok(result.reasons.every((r) => /timeout_seconds|max_concurrency/.test(r)), `unexpected reasons: ${result.reasons.join('\n')}`);
+    const list = readZip(built.zip).map((e) => ({ path: e.path, data: e.data }));
+    const manifest = JSON.parse(list.find((e) => e.path === 'manifest.json').data.toString('utf8'));
+    manifest.resources.timeout_seconds = 300;
+    manifest.resources.max_concurrency = Math.min(manifest.resources.max_concurrency, 100);
+    list.find((e) => e.path === 'manifest.json').data = Buffer.from(JSON.stringify(manifest));
+    result = inspectWithApp(writeZip(list));
+    assert.equal(result.valid, true, `the app still refuses: ${result.reasons.join('\n')}`);
+  }
+  assert.equal(result.manifest.runtime.entrypoint, 'node server.js');
+});
