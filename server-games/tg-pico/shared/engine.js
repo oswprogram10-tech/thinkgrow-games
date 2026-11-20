@@ -1,0 +1,419 @@
+'use strict';
+// PicoEngine: the rules of one pico board, shared by the game server (which runs every group's board),
+// the student screen (which draws the server's snapshots) and the studio (play test). One character per
+// student. No drawing, no timers, no DOM: the caller calls step() 60 times a second of game time.
+//
+//   const world = PicoEngine.createWorld(map);
+//   PicoEngine.addPlayer(world, slot, { name, color });
+//   PicoEngine.setInput(world, slot, { left, right, jump });
+//   const events = PicoEngine.step(world);          // [{type: 'socket_filled'|'socket_wrong'|'exit_open'|'cleared', ...}]
+//   const snap = PicoEngine.snapshot(world);         // small JSON for the network
+//   PicoEngine.applySnapshot(otherWorld, snap);      // a screen puts the server's state in its own copy
+//
+// Rules (see docs/tasks/GAME-P1.md):
+// - Every character can stand on any other character (any height); a character standing on another moves with it.
+//   A character can jump only when it stands on something that stands on the ground (no jumping off a rising friend).
+// - Blocks are pushed sideways (by characters standing on something; a jump goes over a block) and can be stood on. A heavy block moves only when min(2, active players) characters
+//   push it the same way. Blocks never move up by themselves.
+// - A block that comes to rest in a socket locks there only when its text matches the socket's token
+//   (an empty token takes any block). Locked blocks stay solid. A wrong block left in a socket for 3 s goes
+//   back to where it started (so a block can never be stuck against a wall for good); the teacher can also
+//   send every loose block back (resetBlocks).
+// - Switches are pressed by characters or blocks and open their linked doors; the teacher's "open doors" keeps
+//   every door open until the stage ends.
+// - The exit opens when every socket is filled. The stage is cleared when every active character is in the exit.
+// - The board edges are walls; anything that falls out of the board comes back at its start.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.PicoEngine = api;
+}(typeof self !== 'undefined' ? self : this, function () {
+  const CELL = 36;
+  const COLS = 32;
+  const ROWS = 18;
+  const STEP_MS = 1000 / 60;
+  const GRAVITY = 0.55;
+  const SPEED = 3.6;
+  const JUMP = -10.5;
+  const MAX_FALL = 14;
+  const PLAYER_W = 22;
+  const PLAYER_H = 28;
+  const BLOCK = 30;
+  const LIGHT_PUSH = 0.85;
+  const HEAVY_PUSH = 0.45;
+  const DOOR_W = 14;
+  const DOOR_OPEN_AT = 0.8; // a door stops nothing from this much open
+  const DOOR_RATE = 0.1;
+  const SOCKET_SNAP = 12; // px between a resting block's centre and the socket's centre
+  const WRONG_RETURN = 180; // a wrong block left in a socket this many steps (3 s) goes back to its start
+  const MAX_PLAYERS = 6;
+  const ONEWAY_TOP = 10; // a one-way platform's surface, px below the top of its cell
+  const FALL_LIMIT = ROWS * CELL + 120;
+  const EPS = 0.001; // a box whose edge sits exactly on a cell line is not in the next cell
+
+  const TILE = { EMPTY: 0, SOLID: 1, CLIFF: 2, ONEWAY: 3 };
+
+  // ------------------------------------------------------------- built-in stage
+  function emptyGrid() { return Array.from({ length: ROWS }, () => Array(COLS).fill(TILE.EMPTY)); }
+
+  /**
+   * Stage 1 for one or more students: a stone (a block with no text) or a friend holds the switch, the
+   * blocks are pushed into the sockets in order (the rightmost first: the last socket touches the ledge wall,
+   * so a block pushed all the way stops in it, and the next ones line up against it),
+   * the heavy "4" needs two pushers when the group has two or more, and the exit stands on a ledge
+   * three cells high that is reached from a friend's head or from a locked block.
+   */
+  function defaultStage() {
+    const grid = emptyGrid();
+    for (let c = 0; c < COLS; c += 1) grid[ROWS - 1][c] = TILE.SOLID;
+    for (let r = 14; r <= 16; r += 1) for (let c = 30; c < COLS; c += 1) grid[r][c] = TILE.SOLID;
+    return {
+      title: '곱셈 문을 열어라', subject: 'MATH', time_limit: 300, grid,
+      entities: {
+        playersSpawn: { x: 2, y: 16 },
+        exitDoor: { x: 30, y: 13 },
+        switches: [{ x: 8, y: 16, linkedDoor: 0 }],
+        doors: [{ x: 17, y: 16, h: 4 }],
+        sockets: [{ x: 25, y: 16, token: '5' }, { x: 26, y: 16, token: '×' }, { x: 27, y: 16, token: '4' }, { x: 28, y: 16, token: '=' }, { x: 29, y: 16, token: '20' }],
+        blocks: [
+          { text: '', x: 5, y: 16, heavy: false },
+          { text: '5', x: 10, y: 16, heavy: false },
+          { text: '×', x: 12, y: 16, heavy: false },
+          { text: '4', x: 14, y: 16, heavy: true },
+          { text: '=', x: 20, y: 16, heavy: false },
+          { text: '20', x: 22, y: 16, heavy: false },
+        ],
+      },
+    };
+  }
+
+  /** Problems that make a map unfair or unplayable (empty list when fine). Messages are for teachers. */
+  function checkMap(map) {
+    const problems = [];
+    const g = map.grid;
+    const solid = (c, r) => r >= 0 && r < ROWS && c >= 0 && c < COLS && (g[r][c] === TILE.SOLID || g[r][c] === TILE.CLIFF);
+    const standable = (c, r) => r >= 0 && r < ROWS && c >= 0 && c < COLS && g[r][c] !== TILE.EMPTY;
+    const e = map.entities;
+    if (solid(e.playersSpawn.x, e.playersSpawn.y)) problems.push('학생 시작 위치가 벽 속에 있습니다.');
+    if (solid(e.exitDoor.x, e.exitDoor.y)) problems.push('출구가 벽 속에 있습니다.');
+    (e.sockets || []).forEach((s, i) => {
+      if (!standable(s.x, s.y + 1)) problems.push(`정답 칸 ${i + 1}번 아래에 바닥이 없어 블록을 밀어 넣을 수 없습니다.`);
+      if (solid(s.x, s.y)) problems.push(`정답 칸 ${i + 1}번이 벽 속에 있습니다.`);
+    });
+    (e.blocks || []).forEach((b, i) => { if (solid(b.x, b.y)) problems.push(`블록 ${i + 1}번이 벽 속에 있습니다.`); });
+    const doors = (e.doors || []).length;
+    (e.switches || []).forEach((s, i) => { if ((s.linkedDoor || 0) >= doors) problems.push(`스위치 ${i + 1}번에 이어진 문이 없습니다.`); });
+    (e.doors || []).forEach((d, i) => { if (d.y - (d.h || 3) + 1 < 0) problems.push(`문 ${i + 1}번이 판 위로 넘칩니다.`); });
+    const tokens = (e.sockets || []).map((s) => s.token || '').filter(Boolean);
+    const texts = (e.blocks || []).map((b) => b.text || '');
+    for (const t of new Set(tokens)) {
+      const need = tokens.filter((x) => x === t).length;
+      if (texts.filter((x) => x === t).length < need) problems.push(`정답 칸 「${t}」에 맞는 블록이 모자랍니다.`);
+    }
+    return problems;
+  }
+
+  // ------------------------------------------------------------- world
+  const playerSpawn = (world, i) => ({ x: world.spawn.x * CELL + 2 + (i % MAX_PLAYERS) * 4, y: world.spawn.y * CELL + CELL - PLAYER_H });
+  const blockHome = (b) => ({ x: b.x * CELL + (CELL - BLOCK) / 2, y: b.y * CELL + CELL - BLOCK });
+
+  /** A board from a map (the map is copied, never changed). */
+  function createWorld(map) {
+    const m = JSON.parse(JSON.stringify(map || defaultStage()));
+    const e = m.entities;
+    const world = {
+      tick: 0,
+      grid: m.grid,
+      spawn: { x: e.playersSpawn.x, y: e.playersSpawn.y },
+      exit: { x: e.exitDoor.x, y: e.exitDoor.y },
+      players: [],
+      blocks: (e.blocks || []).map((b, i) => {
+        const home = blockHome(b);
+        return { i, text: String(b.text ?? ''), heavy: b.heavy === true, home, x: home.x, y: home.y, w: BLOCK, h: BLOCK, vx: 0, vy: 0, onGround: false, locked: false, wrongAt: -1, wrongTicks: 0 };
+      }),
+      switches: (e.switches || []).map((s) => ({ x: s.x * CELL + 5, y: s.y * CELL + CELL - 12, w: CELL - 10, h: 12, door: s.linkedDoor || 0, pressed: false })),
+      doors: (e.doors || []).map((d) => {
+        const h = d.h || 3;
+        return { x: d.x * CELL + (CELL - DOOR_W) / 2, y: (d.y - h + 1) * CELL, w: DOOR_W, h: h * CELL, progress: 0 };
+      }),
+      sockets: (e.sockets || []).map((s) => ({ cx: s.x, cy: s.y, token: String(s.token ?? ''), filled: -1 })),
+      doorsForced: false,
+      exitOpen: false,
+      cleared: false,
+    };
+    world.exitOpen = world.sockets.length === 0;
+    return world;
+  }
+
+  function findPlayer(world, slot) { return world.players.find((p) => p.slot === slot) || null; }
+
+  /** Put a character on the board (at the start). Returns it, or null when the board is full. */
+  function addPlayer(world, slot, { name = '', color = 0 } = {}) {
+    const old = findPlayer(world, slot);
+    if (old) { old.active = true; old.name = name; old.color = color; return old; }
+    if (world.players.length >= MAX_PLAYERS) return null;
+    const at = playerSpawn(world, world.players.length);
+    const p = {
+      slot, name, color, active: true, x: at.x, y: at.y, w: PLAYER_W, h: PLAYER_H, vx: 0, vy: 0,
+      facing: 1, onGround: false, supported: false, ridingOn: null, dx: 0, dy: 0, input: { left: false, right: false, jump: false },
+    };
+    world.players.push(p);
+    return p;
+  }
+
+  function removePlayer(world, slot) {
+    world.players = world.players.filter((p) => p.slot !== slot);
+    for (const p of world.players) if (p.ridingOn === slot) p.ridingOn = null;
+  }
+
+  /** An inactive character (its student's screen is gone for now) stands still and does not count for the exit. */
+  function setActive(world, slot, active) {
+    const p = findPlayer(world, slot);
+    if (!p) return;
+    p.active = !!active;
+    if (!p.active) p.input = { left: false, right: false, jump: false };
+  }
+
+  function setInput(world, slot, input) {
+    const p = findPlayer(world, slot);
+    if (!p || !p.active) return;
+    p.input = { left: !!(input && input.left), right: !!(input && input.right), jump: !!(input && input.jump) };
+  }
+
+  function forceOpenDoors(world) { world.doorsForced = true; }
+
+  /** Every block that is not locked in a socket goes back to where it started. */
+  function resetBlocks(world) {
+    for (const b of world.blocks) {
+      if (b.locked) continue;
+      b.x = b.home.x; b.y = b.home.y; b.vx = 0; b.vy = 0; b.wrongAt = -1; b.wrongTicks = 0;
+    }
+  }
+
+  // ------------------------------------------------------------- collisions
+  const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  const tileAt = (world, c, r) => (r < 0 || r >= ROWS ? TILE.EMPTY : world.grid[r][c]);
+  // The board edges are walls (a column outside the board is solid at every height).
+  const solidAt = (world, c, r) => c < 0 || c >= COLS || tileAt(world, c, r) === TILE.SOLID || tileAt(world, c, r) === TILE.CLIFF;
+  const closedDoors = (world) => world.doors.filter((d) => d.progress < DOOR_OPEN_AT);
+
+  /** Move sideways and stop at walls and closed doors. `others`: boxes that also stop it. */
+  function moveX(world, e, dx, others = []) {
+    if (!dx) return 0;
+    const start = e.x;
+    e.x += dx;
+    const top = Math.floor(e.y / CELL);
+    const bottom = Math.floor((e.y + e.h - EPS) / CELL);
+    if (dx > 0) {
+      const c = Math.floor((e.x + e.w - EPS) / CELL);
+      for (let r = top; r <= bottom; r += 1) if (solidAt(world, c, r)) { e.x = c * CELL - e.w; break; }
+    } else {
+      const c = Math.floor(e.x / CELL);
+      for (let r = top; r <= bottom; r += 1) if (solidAt(world, c, r)) { e.x = (c + 1) * CELL; break; }
+    }
+    // Only a box that was ahead stops it: something it already overlaps (a door that closed on it) lets it walk out.
+    for (const box of closedDoors(world).concat(others)) {
+      if (box === e || !overlap(e, box)) continue;
+      if (dx > 0 && box.x >= start + e.w - 0.5) e.x = Math.min(e.x, box.x - e.w);
+      else if (dx < 0 && box.x + box.w <= start + 0.5) e.x = Math.max(e.x, box.x + box.w);
+    }
+    return e.x - start;
+  }
+
+  /** Fall or rise; land on tiles, one-way platforms, closed doors and the given boxes. Returns the box landed on. */
+  function moveY(world, e, dy, boxes = []) {
+    const prevBottom = e.y + e.h;
+    e.y += dy;
+    let landedOn = null;
+    const left = Math.floor(e.x / CELL);
+    const right = Math.floor((e.x + e.w - EPS) / CELL);
+    if (dy > 0) {
+      const r = Math.floor((e.y + e.h - EPS) / CELL);
+      for (let c = left; c <= right; c += 1) {
+        if (solidAt(world, c, r) && r >= 0 && r < ROWS) { e.y = r * CELL - e.h; landedOn = 'ground'; break; }
+        if (tileAt(world, c, r) === TILE.ONEWAY || tileAt(world, c, r - 1) === TILE.ONEWAY) {
+          const rr = tileAt(world, c, r) === TILE.ONEWAY ? r : r - 1;
+          const surface = rr * CELL + ONEWAY_TOP;
+          if (prevBottom <= surface + 0.01 && e.y + e.h >= surface) { e.y = surface - e.h; landedOn = 'ground'; break; }
+        }
+      }
+      if (!landedOn) {
+        for (const box of closedDoors(world).concat(boxes)) {
+          if (box === e) continue;
+          const xs = e.x < box.x + box.w && e.x + e.w > box.x;
+          if (xs && prevBottom <= box.y + 0.01 && e.y + e.h >= box.y) { e.y = box.y - e.h; landedOn = box; break; }
+        }
+      }
+    } else if (dy < 0) {
+      const r = Math.floor(e.y / CELL);
+      for (let c = left; c <= right; c += 1) if (solidAt(world, c, r) && r >= 0) { e.y = (r + 1) * CELL; e.vy = 0; break; }
+      for (const box of boxes) {
+        if (box === e || !overlap(e, box)) continue;
+        if (e.y < box.y + box.h && prevBottom - e.h >= box.y + box.h - 0.01) { e.y = box.y + box.h; e.vy = 0; }
+      }
+    }
+    if (landedOn) e.vy = 0;
+    return landedOn;
+  }
+
+  // ------------------------------------------------------------- one step (1/60 s)
+  function step(world) {
+    const events = [];
+    world.tick += 1;
+    const active = world.players.filter((p) => p.active);
+    const needForHeavy = Math.max(1, Math.min(2, active.length));
+
+    // 1. Blocks: count pushers, move, fall.
+    for (const b of world.blocks) {
+      if (b.locked) continue;
+      const pushers = { 1: 0, '-1': 0 };
+      for (const p of world.players) {
+        const dir = (p.input.right ? 1 : 0) - (p.input.left ? 1 : 0);
+        if (!dir || !p.active || !p.onGround) continue; // only a character standing on something pushes
+        const vertical = p.y < b.y + b.h - 2 && p.y + p.h > b.y + 2;
+        const touching = dir > 0 ? p.x + p.w >= b.x - 1 && p.x + p.w <= b.x + b.w / 2 : p.x <= b.x + b.w + 1 && p.x >= b.x + b.w / 2;
+        if (vertical && touching) pushers[dir] += 1;
+      }
+      const dir = pushers[1] > pushers[-1] ? 1 : pushers[-1] > pushers[1] ? -1 : 0;
+      const enough = dir !== 0 && pushers[dir] >= (b.heavy ? needForHeavy : 1);
+      b.vx = enough ? dir * SPEED * (b.heavy ? HEAVY_PUSH : LIGHT_PUSH) : b.vx * 0.7;
+      if (Math.abs(b.vx) < 0.05) b.vx = 0;
+      const otherBlocks = world.blocks.filter((o) => o !== b);
+      const moved = moveX(world, b, b.vx, otherBlocks);
+      if (moved !== b.vx) b.vx = 0;
+      b.vy = Math.min(MAX_FALL, b.vy + GRAVITY);
+      b.onGround = !!moveY(world, b, b.vy, otherBlocks);
+      if (b.y > FALL_LIMIT) { b.x = b.home.x; b.y = b.home.y; b.vx = 0; b.vy = 0; }
+    }
+
+    // 2. Sockets: a block at rest in a socket locks when it is the right one.
+    for (const b of world.blocks) {
+      if (b.locked) continue;
+      let inSocket = -1;
+      if (b.onGround && b.vx === 0) {
+        world.sockets.forEach((s, i) => {
+          const scx = s.cx * CELL + CELL / 2;
+          if (s.filled < 0 && Math.abs(b.x + b.w / 2 - scx) <= SOCKET_SNAP && Math.abs(b.y + b.h - (s.cy + 1) * CELL) < 1) inSocket = i;
+        });
+      }
+      if (inSocket < 0) { b.wrongAt = -1; b.wrongTicks = 0; continue; }
+      const s = world.sockets[inSocket];
+      if (s.token === '' || s.token === b.text) {
+        b.locked = true;
+        b.x = s.cx * CELL + (CELL - b.w) / 2;
+        s.filled = b.i;
+        events.push({ type: 'socket_filled', socket: inSocket, text: b.text });
+      } else {
+        if (b.wrongAt !== inSocket) {
+          b.wrongAt = inSocket;
+          b.wrongTicks = 0;
+          events.push({ type: 'socket_wrong', socket: inSocket, text: b.text, token: s.token });
+        }
+        b.wrongTicks += 1;
+        if (b.wrongTicks >= WRONG_RETURN) {
+          b.x = b.home.x; b.y = b.home.y; b.vx = 0; b.vy = 0; b.wrongAt = -1; b.wrongTicks = 0;
+          events.push({ type: 'block_returned', block: b.i, text: b.text });
+        }
+      }
+    }
+    if (!world.exitOpen && world.sockets.every((s) => s.filled >= 0)) { world.exitOpen = true; events.push({ type: 'exit_open' }); }
+
+    // 3. Characters, lowest first, so the one carrying another has already moved.
+    const order = world.players.slice().sort((a, b) => b.y - a.y);
+    const blocks = world.blocks;
+    for (const p of order) {
+      const startX = p.x;
+      const startY = p.y;
+      const dir = p.active ? (p.input.right ? 1 : 0) - (p.input.left ? 1 : 0) : 0;
+      if (dir) p.facing = dir;
+      // ride: move with the one below
+      const carrier = p.ridingOn !== null ? findPlayer(world, p.ridingOn) : null;
+      if (carrier) {
+        moveX(world, p, carrier.dx, blocks);
+        p.y += carrier.dy;
+      }
+      // jump
+      if (p.active && p.input.jump && p.supported) { p.vy = JUMP; p.ridingOn = null; p.supported = false; }
+      // walk (a block that did not move stops the character at its side)
+      moveX(world, p, dir * SPEED, blocks);
+      // fall and land
+      p.vy = Math.min(MAX_FALL, p.vy + GRAVITY);
+      const others = world.players.filter((o) => o !== p && Math.abs(o.x + o.w / 2 - (p.x + p.w / 2)) < PLAYER_W * 0.9);
+      const landed = moveY(world, p, p.vy, blocks.concat(others));
+      if (landed && others.includes(landed)) {
+        p.ridingOn = landed.slot;
+        p.supported = landed.supported;
+      } else {
+        p.ridingOn = null;
+        p.supported = !!landed;
+      }
+      p.onGround = !!landed;
+      if (p.y > FALL_LIMIT) {
+        const at = playerSpawn(world, world.players.indexOf(p));
+        p.x = at.x; p.y = at.y; p.vx = 0; p.vy = 0; p.ridingOn = null; p.supported = false;
+      }
+      p.dx = p.x - startX;
+      p.dy = p.y - startY;
+    }
+
+    // 4. Switches and doors.
+    for (const s of world.switches) s.pressed = world.players.some((p) => overlap(p, s)) || world.blocks.some((b) => overlap(b, s));
+    world.doors.forEach((d, i) => {
+      const open = world.doorsForced || world.switches.some((s) => s.pressed && s.door === i);
+      d.progress = open ? Math.min(1, d.progress + DOOR_RATE) : Math.max(0, d.progress - DOOR_RATE);
+    });
+
+    // 5. Exit.
+    if (!world.cleared && world.exitOpen && active.length > 0) {
+      const box = exitRect(world);
+      if (active.every((p) => overlap(p, box))) { world.cleared = true; events.push({ type: 'cleared', tick: world.tick }); }
+    }
+    return events;
+  }
+
+  /** The exit: two cells high, standing on the exit cell. */
+  function exitRect(world) { return { x: world.exit.x * CELL + 4, y: (world.exit.y - 1) * CELL, w: CELL - 8, h: 2 * CELL }; }
+
+  // ------------------------------------------------------------- network
+  const r1 = (v) => Math.round(v * 10) / 10;
+
+  /** What the screens need to draw the board (the map itself is sent once, with the stage start). */
+  function snapshot(world) {
+    return {
+      t: world.tick,
+      p: world.players.map((p) => [p.slot, r1(p.x), r1(p.y), p.facing, p.active ? 1 : 0, p.onGround ? 1 : 0]),
+      b: world.blocks.map((b) => [r1(b.x), r1(b.y), b.locked ? 1 : b.wrongAt >= 0 ? 2 : 0]),
+      sw: world.switches.map((s) => (s.pressed ? 1 : 0)),
+      d: world.doors.map((d) => r1(d.progress)),
+      s: world.sockets.map((s) => (s.filled >= 0 ? 1 : 0)),
+      x: (world.exitOpen ? 1 : 0) | (world.cleared ? 2 : 0) | (world.doorsForced ? 4 : 0),
+    };
+  }
+
+  /** Put a snapshot into a screen's own copy of the board. `roster`: slot -> {name, color}. */
+  function applySnapshot(world, snap, roster = {}) {
+    world.tick = snap.t;
+    world.players = snap.p.map(([slot, x, y, facing, active, onGround]) => {
+      const info = roster[slot] || {};
+      return { slot, x, y, facing, active: active === 1, onGround: onGround === 1, w: PLAYER_W, h: PLAYER_H, name: info.name || '', color: info.color || 0 };
+    });
+    snap.b.forEach(([x, y, state], i) => {
+      const b = world.blocks[i];
+      if (!b) return;
+      b.x = x; b.y = y; b.locked = state === 1; b.wrongAt = state === 2 ? 0 : -1;
+    });
+    snap.sw.forEach((v, i) => { if (world.switches[i]) world.switches[i].pressed = v === 1; });
+    snap.d.forEach((v, i) => { if (world.doors[i]) world.doors[i].progress = v; });
+    snap.s.forEach((v, i) => { if (world.sockets[i]) world.sockets[i].filled = v ? i : -1; });
+    world.exitOpen = (snap.x & 1) !== 0;
+    world.cleared = (snap.x & 2) !== 0;
+    world.doorsForced = (snap.x & 4) !== 0;
+    return world;
+  }
+
+  return {
+    CELL, COLS, ROWS, STEP_MS, PLAYER_W, PLAYER_H, BLOCK, MAX_PLAYERS, TILE, ONEWAY_TOP,
+    defaultStage, checkMap, createWorld, addPlayer, removePlayer, setActive, setInput, forceOpenDoors, resetBlocks,
+    step, snapshot, applySnapshot, exitRect, overlap,
+  };
+}));
