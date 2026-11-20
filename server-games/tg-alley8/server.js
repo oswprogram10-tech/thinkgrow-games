@@ -1,0 +1,264 @@
+'use strict';
+// 8번 골목 (alley8) as a server game: one room per class, WebSocket for the teacher
+// (/ws/teacher) and the students (/ws/student), the 3D client served from public/.
+// Identity comes from the gateway (kit/context); there is no room code, no join form.
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { requireContext, readContext } = require('./kit/context');
+const { createRooms } = require('./kit/rooms');
+const state = require('./kit/state');
+const { serveStatic } = require('./kit/static');
+const ws = require('./kit/ws');
+const { sendJson, rejectUpgrade } = require('./kit/http');
+
+const PORT = Number(process.env.PORT) || 8080;
+const PUBLIC = path.join(__dirname, 'public');
+const serve = serveStatic(PUBLIC);
+
+const MAX_QUIZZES = 20;
+const MAX_STUDENTS = 500;
+const MAX_WRONG_LOG = 2000;
+const STATUSES = new Set(['playing', 'wrong', 'finished']);
+const TEACHER_ONLY = new Set(['teacher_init', 'update_quiz', 'end_session']);
+
+function cleanText(value, max) {
+  return typeof value === 'string' ? Array.from(value.replace(/[\u0000-\u001f\u007f]/g, ' ')).slice(0, max).join('') : '';
+}
+
+/** Quizzes from the teacher's editor (or a saved state): keep only well-formed ones. */
+function normalizeQuizzes(list) {
+  if (!Array.isArray(list)) return null;
+  const out = [];
+  for (const q of list.slice(0, MAX_QUIZZES)) {
+    if (!q || typeof q !== 'object') continue;
+    const answer = typeof q.answer === 'string' ? q.answer.toUpperCase() : '';
+    if (answer !== 'O' && answer !== 'X') continue;
+    const question = cleanText(q.question, 300).trim();
+    if (!question) continue;
+    out.push({
+      id: out.length + 1,
+      subject: cleanText(q.subject, 40).trim(),
+      question,
+      answer,
+      explanation: cleanText(q.explanation, 600).trim(),
+    });
+  }
+  return out.length ? out : null;
+}
+
+function defaultQuizzes() {
+  try {
+    const list = normalizeQuizzes(JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'default_quizzes.json'), 'utf8')));
+    if (list) return list;
+  } catch { /* fall through */ }
+  return [];
+}
+const DEFAULT_QUIZZES = defaultQuizzes();
+const copy = (value) => JSON.parse(JSON.stringify(value));
+
+function newPupil(name) {
+  return { name, stage: 0, status: 'playing', attempts: 0, wrongQuestions: [], joinedAt: Date.now(), finishedAt: null, socket: null };
+}
+
+function createRoom(ctx, previous) {
+  return {
+    // Class data: kept when the teacher reopens the room (carried over from `previous`).
+    quizData: previous && previous.quizData ? copy(previous.quizData) : copy(DEFAULT_QUIZZES),
+    // One run's data: starts empty on every run.
+    students: new Map(), // actor_id -> pupil (socket is a live connection or null)
+    sessionEnded: false,
+    teachers: new Set(), // live teacher connections
+    dispose() {
+      for (const t of this.teachers) t.close(1001);
+      for (const s of this.students.values()) if (s.socket) s.socket.close(1001);
+      this.teachers.clear();
+    },
+  };
+}
+
+const rooms = createRooms({ create: createRoom });
+
+state.persist({
+  rooms,
+  exportState: (room) => ({
+    quizData: room.quizData,
+    sessionEnded: room.sessionEnded,
+    students: [...room.students.entries()].map(([id, s]) => [id, { ...s, socket: null }]),
+  }),
+  importState: (ctx, data) => {
+    const room = createRoom(ctx, null);
+    const quizData = normalizeQuizzes(data && data.quizData);
+    if (quizData) room.quizData = quizData;
+    room.sessionEnded = !!(data && data.sessionEnded === true);
+    if (data && Array.isArray(data.students)) {
+      for (const entry of data.students.slice(0, MAX_STUDENTS)) {
+        if (!Array.isArray(entry) || typeof entry[0] !== 'string' || !entry[1] || typeof entry[1] !== 'object') continue;
+        const s = entry[1];
+        room.students.set(entry[0], {
+          name: cleanText(s.name, 40) || '익명',
+          stage: Number.isInteger(s.stage) ? s.stage : 0,
+          status: STATUSES.has(s.status) ? s.status : 'playing',
+          attempts: Number.isInteger(s.attempts) ? s.attempts : 0,
+          wrongQuestions: Array.isArray(s.wrongQuestions) ? s.wrongQuestions.filter(Number.isInteger).slice(0, MAX_WRONG_LOG) : [],
+          joinedAt: Number(s.joinedAt) || Date.now(),
+          finishedAt: s.finishedAt ? Number(s.finishedAt) : null,
+          socket: null,
+        });
+      }
+    }
+    return room;
+  },
+});
+
+const json = (obj) => JSON.stringify(obj);
+const send = (conn, obj) => { if (conn) conn.send(json(obj)); };
+const broadcastTeachers = (room, obj) => { const text = json(obj); for (const t of room.teachers) t.send(text); };
+
+function pupilView(id, s) {
+  return {
+    id, name: s.name, stage: s.stage, status: s.status, attempts: s.attempts, finishedAt: s.finishedAt,
+    connected: !!s.socket,
+  };
+}
+
+function computeStats(room) {
+  const list = [];
+  room.students.forEach((s, id) => {
+    list.push({
+      id, name: s.name, stage: s.stage, status: s.status, attempts: s.attempts,
+      wrongQuestions: s.wrongQuestions, joinedAt: s.joinedAt, finishedAt: s.finishedAt,
+      elapsedSec: s.finishedAt ? Math.floor((s.finishedAt - s.joinedAt) / 1000) : null,
+    });
+  });
+  list.sort((a, b) => {
+    if (a.status === 'finished' && b.status !== 'finished') return -1;
+    if (b.status === 'finished' && a.status !== 'finished') return 1;
+    if (a.finishedAt && b.finishedAt) return a.finishedAt - b.finishedAt;
+    return (b.stage || 0) - (a.stage || 0);
+  });
+  const wrongByQuestion = {};
+  room.students.forEach((s) => { (s.wrongQuestions || []).forEach((q) => { wrongByQuestion[q] = (wrongByQuestion[q] || 0) + 1; }); });
+  return { ranking: list, wrongByQuestion, totalStudents: room.students.size };
+}
+
+function sendTeacherSnapshot(room, conn) {
+  send(conn, { type: 'server_info', quizData: room.quizData, sessionEnded: room.sessionEnded });
+  send(conn, { type: 'student_list', students: [...room.students.entries()].map(([id, s]) => pupilView(id, s)) });
+  if (room.sessionEnded) send(conn, { type: 'final_stats', stats: computeStats(room) });
+}
+
+function handleTeacher(room, conn, msg) {
+  if (msg.type === 'teacher_init') {
+    sendTeacherSnapshot(room, conn);
+  } else if (msg.type === 'update_quiz') {
+    const quizData = normalizeQuizzes(msg.quizData);
+    if (!quizData) { send(conn, { type: 'quiz_error', reason: '퀴즈 내용이 올바르지 않습니다.' }); return; }
+    room.quizData = quizData;
+    for (const s of room.students.values()) send(s.socket, { type: 'quiz_update', quizData });
+    broadcastTeachers(room, { type: 'quiz_saved', quizData });
+  } else if (msg.type === 'end_session') {
+    room.sessionEnded = true;
+    const stats = computeStats(room);
+    broadcastTeachers(room, { type: 'final_stats', stats });
+    for (const s of room.students.values()) send(s.socket, { type: 'session_ended' });
+  }
+}
+
+function handleJoin(room, conn, ctx) {
+  const id = ctx.actor_id;
+  const old = room.students.get(id);
+  if (!old && room.students.size >= MAX_STUDENTS) { send(conn, { type: 'join_error', reason: '이 방은 가득 찼습니다.' }); return null; }
+  if (old && old.socket && old.socket !== conn) { const prev = old.socket; old.socket = null; prev.close(4001); }
+  const pupil = old || newPupil(ctx.display_name);
+  pupil.name = ctx.display_name;
+  pupil.socket = conn;
+  room.students.set(id, pupil);
+  send(conn, {
+    type: 'join_ok', sessionId: id, run_id: ctx.run_id, quizData: room.quizData, sessionEnded: room.sessionEnded,
+    progress: { stage: pupil.stage, status: pupil.status, attempts: pupil.attempts },
+  });
+  broadcastTeachers(room, { type: 'student_joined', ...pupilView(id, pupil) });
+  return id;
+}
+
+function handleProgress(room, conn, id, msg) {
+  const s = room.students.get(id);
+  if (!s || s.socket !== conn) return;
+  if (room.sessionEnded) { send(conn, { type: 'session_ended' }); return; }
+  const stage = Number(msg.stage);
+  if (!Number.isInteger(stage) || stage < 0 || stage > 8) return;
+  const status = STATUSES.has(msg.status) ? msg.status : s.status;
+  const wasFinished = s.status === 'finished';
+  s.stage = stage;
+  s.status = status;
+  const attempts = Number(msg.attempts);
+  if (Number.isInteger(attempts) && attempts >= 0 && attempts < 100000) s.attempts = attempts;
+  const wrong = Number(msg.wrongQuestion);
+  if (Number.isInteger(wrong) && wrong >= 1 && wrong <= 8 && s.wrongQuestions.length < MAX_WRONG_LOG) s.wrongQuestions.push(wrong);
+  if (status === 'finished' && !(wasFinished && s.finishedAt)) s.finishedAt = Date.now();
+  broadcastTeachers(room, { type: 'student_update', ...pupilView(id, s) });
+  const all = [...room.students.values()];
+  if (all.length > 0 && all.every((st) => st.status === 'finished')) {
+    broadcastTeachers(room, { type: 'all_finished', stats: computeStats(room) });
+  }
+}
+
+const server = http.createServer((req, res) => {
+  const { pathname } = new URL(req.url, 'http://x');
+  if (pathname === '/api/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); return; }
+  if (state.handle(req, res, pathname)) return; // /__thinkgrow/state, gateway only
+  const ctx = requireContext(req, res);
+  if (!ctx) return;
+  if (!state.guard(req, res, ctx)) return; // 503 until the saved state is back
+  if (pathname.startsWith('/api/')) { sendJson(res, 404, { error: 'not_found' }); return; }
+  // The role decides which folder a page comes from: "/" is public/<role>/, "/x" is public/<role>/x.
+  // The shared parts (tg-client.js, vendor/) are the same for both.
+  let target = pathname;
+  if (pathname !== '/tg-client.js' && !pathname.startsWith('/vendor/')) {
+    target = `/${ctx.role}${pathname}`;
+  }
+  if (serve(req, res, target)) return;
+  sendJson(res, 404, { error: 'not_found' });
+});
+
+server.on('upgrade', (req, socket) => {
+  const { pathname } = new URL(req.url, 'http://x');
+  const ctx = readContext(req);
+  if (!ctx) return rejectUpgrade(socket, 403, {}, 'Forbidden');
+  if (!state.isRestored(ctx.class_id)) {
+    return rejectUpgrade(socket, 503, { 'x-thinkgrow-state': 'required', 'Retry-After': '1' }, 'Service Unavailable');
+  }
+  if (pathname !== '/ws/teacher' && pathname !== '/ws/student') return rejectUpgrade(socket, 404, {}, 'Not Found');
+  // The route must match the caller's role: a student cannot use the teacher route (and the other way round).
+  if ((pathname === '/ws/teacher') !== (ctx.role === 'teacher')) return rejectUpgrade(socket, 403, {}, 'Forbidden');
+  const conn = ws.accept(req, socket, { maxMessageBytes: 256 * 1024 });
+  if (!conn) return undefined;
+  // kit/ws only listens for 'close': a client that vanishes (tab killed, network gone) sends FIN and the
+  // http server keeps the half-open socket, so no 'close' would ever come. End our side too.
+  socket.on('end', () => socket.end());
+  const room = rooms.for(ctx);
+  let id = null; // the student's id once joined
+  if (ctx.role === 'teacher') {
+    room.teachers.add(conn);
+  }
+  conn.on('message', (text) => {
+    let msg;
+    try { msg = JSON.parse(text); } catch { return; }
+    if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return;
+    if (ctx.role === 'teacher') { handleTeacher(room, conn, msg); return; }
+    if (TEACHER_ONLY.has(msg.type)) { send(conn, { type: 'error', reason: 'teacher_only' }); return; }
+    if (msg.type === 'student_join') id = handleJoin(room, conn, ctx) || id;
+    else if (msg.type === 'progress_update' && id) handleProgress(room, conn, id, msg);
+  });
+  conn.on('close', () => {
+    if (ctx.role === 'teacher') { room.teachers.delete(conn); return; }
+    const pupil = id && room.students.get(id);
+    if (!pupil || pupil.socket !== conn) return;
+    pupil.socket = null;
+    broadcastTeachers(room, { type: 'student_left', id });
+  });
+  return undefined;
+});
+
+server.listen(PORT, '0.0.0.0', () => console.log(`tg-alley8 listening on ${PORT}`));

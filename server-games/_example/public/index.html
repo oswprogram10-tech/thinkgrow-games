@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>서버형 예제</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>클릭 모으기 <small id="role"></small></h1>
+    <p>안녕하세요, <strong id="me-name">…</strong></p>
+
+    <section>
+      <h2>학급 카운터</h2>
+      <p class="big"><span id="post-result">-</span></p>
+      <button id="click" type="button">+1 (POST)</button>
+      <button id="reset" type="button" hidden>0으로 되돌리기 (교사)</button>
+      <p>SSE로 받은 값: <b id="sse-counter">-</b> <small id="sse-status">연결 중</small></p>
+      <p>WebSocket으로 받은 값: <b id="ws-counter">-</b> <small id="ws-status">연결 중</small></p>
+    </section>
+
+    <section>
+      <h2>참가자</h2>
+      <ul id="participants"></ul>
+    </section>
+
+    <section>
+      <h2>한마디 (WebSocket)</h2>
+      <form id="echo-form">
+        <input id="echo-input" maxlength="100" autocomplete="off">
+        <button id="echo-send" type="submit">보내기</button>
+      </form>
+      <ul id="echo-log"></ul>
+    </section>
+
+    <p><small>방 <span id="run-id"></span> · 이 화면은 쿠키와 저장소를 쓰지 않습니다: <span id="storage-check">…</span></small></p>
+  </main>
+  <script src="tg-client.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

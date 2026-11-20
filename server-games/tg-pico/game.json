@@ -1,0 +1,14 @@
+{
+  "id": "tg-pico",
+  "name": "피코 파크",
+  "version": "1.0.0",
+  "category": "협동/퍼즐",
+  "description": "모둠 협동으로 퍼즐과 미로를 탈출하는 멀티플레이 게임",
+  "author": "생각쑥쑥",
+  "transports": ["http", "websocket"],
+  "permissions": { "identity": "display_name" },
+  "ui": { "downloads": true },
+  "storage": { "persists_data": true },
+  "asset_packs": [],
+  "resources": { "memory": "512Mi", "timeout_seconds": 3600, "max_concurrency": 80 }
+}

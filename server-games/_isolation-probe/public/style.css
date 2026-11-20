@@ -1,0 +1,15 @@
+body { font-family: system-ui, "Malgun Gothic", sans-serif; margin: 0; background: #f4f7f4; color: #1d2b1d; }
+main { max-width: 760px; margin: 0 auto; padding: 16px; }
+h1 small { font-size: 14px; color: #557; }
+button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 0; background: #2f7d32; color: #fff; cursor: pointer; }
+button[disabled] { opacity: .6; cursor: default; }
+.warn { background: #fff8e1; border-radius: 8px; padding: 8px 12px; }
+.summary { font-size: 20px; font-weight: bold; }
+.summary.ok { color: #1b6e20; }
+.summary.fail { color: #b00020; }
+table { border-collapse: collapse; width: 100%; background: #fff; }
+th, td { border: 1px solid #d5ddd5; padding: 6px 8px; text-align: left; vertical-align: top; font-size: 14px; }
+td.pass { color: #1b6e20; font-weight: bold; }
+td.fail { color: #b00020; font-weight: bold; }
+td.info { color: #555; }
+table[hidden], [hidden] { display: none; }

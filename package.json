@@ -13,7 +13,9 @@
     "check:manifest": "node tools/check-manifest.js",
     "package": "node tools/package.js",
     "build:source": "node tools/build-source.js",
-    "dev": "node tools/dev-shell/server.js"
+    "dev": "node tools/dev-shell/server.js",
+    "package:server": "node tools/package-server.js",
+    "dev:server": "node tools/dev-gateway/server.js"
   },
   "devDependencies": {
     "playwright": "1.64.0"

@@ -1,0 +1,14 @@
+{
+  "id": "tg-server-example",
+  "name": "서버형 예제 (클릭 모으기)",
+  "version": "1.0.0",
+  "category": "예제",
+  "description": "서버형 게임의 가장 작은 예제. 학급 카운터, 참가자 목록, SSE, WebSocket, POST, 상태 보관.",
+  "author": "ThinkGrow 예제",
+  "transports": ["http", "sse", "websocket"],
+  "permissions": { "identity": "display_name" },
+  "ui": { "modals": false, "pointer_lock": false, "fullscreen": false, "downloads": false },
+  "storage": { "persists_data": true },
+  "asset_packs": [],
+  "resources": { "memory": "512Mi", "timeout_seconds": 3600, "max_concurrency": 80 }
+}
