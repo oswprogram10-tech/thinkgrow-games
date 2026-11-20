@@ -74,14 +74,18 @@ test('server rules: resource caps match the app (timeout and concurrency only on
   assert.ok(src.includes('"max_instances"), 1, 1, 2'), 'instances 1..2 in the app (we force 1)');
   assert.ok(src.includes('return False, val_str, f"메모리 한도({val_str})는 최소 512Mi'));
   assert.ok(src.includes('mib > 1024'));
-  const timeoutCap = Number(/resources\.get\("timeout_seconds"\), 300, 1, (\d+)/.exec(src)?.[1]);
-  const concurrencyCap = Number(/resources\.get\("max_concurrency"\), 80, 1, (\d+)/.exec(src)?.[1]);
-  assert.ok(Number.isFinite(timeoutCap) && Number.isFinite(concurrencyCap), 'caps found in the app');
-  // Old app values: skip. After the app's GAME-V1 merge the app caps are 3600 / 250 and these must agree.
-  if (concurrencyCap === 100 && timeoutCap === 300) return;
-  assert.equal(rules.MAX_CONCURRENCY, concurrencyCap);
-  assert.ok(src.includes('3600') && rules.MAX_TIMEOUT_REALTIME_SECONDS === 3600);
-  assert.equal(rules.MAX_TIMEOUT_PLAIN_SECONDS, 300);
+  // The app before GAME-V1 wrote the caps inline (300 / 100): nothing to compare yet.
+  const oldTimeout = /resources\.get\("timeout_seconds"\), 300, 1, (\d+)/.exec(src)?.[1];
+  const oldConcurrency = /resources\.get\("max_concurrency"\), 80, 1, (\d+)/.exec(src)?.[1];
+  if (oldTimeout === '300' && oldConcurrency === '100') return;
+  // GAME-V1 moved them into named constants.
+  const constant = (name) => Number(new RegExp('^' + name + ' = ([0-9]+)[ \\t]*$', 'm').exec(src)?.[1]);
+  assert.equal(rules.MAX_CONCURRENCY, constant('MAX_CONCURRENCY'), 'MAX_CONCURRENCY');
+  assert.equal(rules.MAX_TIMEOUT_PLAIN_SECONDS, constant('MAX_TIMEOUT_SECONDS'), 'MAX_TIMEOUT_SECONDS');
+  assert.equal(rules.MAX_TIMEOUT_REALTIME_SECONDS, constant('MAX_REALTIME_TIMEOUT_SECONDS'), 'MAX_REALTIME_TIMEOUT_SECONDS');
+  const realtime = /^REALTIME_TRANSPORTS = \{([^}]*)\}/m.exec(src);
+  assert.ok(realtime, 'REALTIME_TRANSPORTS found in the app');
+  assert.deepEqual([...realtime[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort(), ['sse', 'websocket', 'wss']);
 });
 
 test('server rules: the lockfile registry rule matches the app build step', { skip }, () => {
