@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import confetti from 'canvas-confetti';
 import type { 
   Building, 
@@ -11,8 +11,8 @@ import type {
   UpgradeCard, 
   Vehicle 
 } from '../types/game';
-import { createStageState, step } from '../sim/engine';
-import type { EngineEvent, StageOutcome } from '../sim/engine';
+import { applyTool, createStageState, step } from '../sim/engine';
+import type { Board, EngineEvent, StageOutcome } from '../sim/engine';
 import { sounds } from '../utils/audio';
 import { getRandomUpgrades } from '../data/upgrades';
 
@@ -28,12 +28,8 @@ const EVENT_SOUNDS: Record<EngineEvent, (() => void) | null> = {
 
 function buildResult(stage: StageData, o: StageOutcome): StageResultStats {
   const t = o.bottleneckTile;
-  const bottleneckName =
-    o.reason === 'traffic_paralysis'
-      ? `(${t![0]}, ${t![1]}) 병목 교차로`
-      : o.reason === 'pollution_overflow'
-        ? (t ? `(${t[0]}, ${t[1]}) 상습 정체구간` : '도심 교차로')
-        : (t ? `(${t[0]}, ${t[1]}) 주요 교차로` : '중앙 연결로');
+  // 1-based, in plain words for grade 3-6
+  const bottleneckName = t ? `왼쪽에서 ${t[0] + 1}번째, 위에서 ${t[1] + 1}번째 칸` : '';
   return {
     stageId: stage.stage_id,
     stageTitle: stage.title,
@@ -47,6 +43,8 @@ function buildResult(stage: StageData, o: StageOutcome): StageResultStats {
     bottleneckWaitScore: o.bottleneckWait,
     ...(o.reason === 'target_reached' || o.reason === 'pollution_overflow' ? { pollutionLevel: o.pollution } : {}),
     reason: o.reason,
+    ...(o.cause ? { cause: o.cause } : {}),
+    ...(o.building ? { failedBuildingName: o.building } : {}),
   };
 }
 
@@ -66,6 +64,13 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
   const [buildings, setBuildings] = useState<Building[]>(() => createStageState(initialStage).buildings);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [trafficLights, setTrafficLights] = useState<Map<string, TrafficLightData>>(new Map());
+
+  // Latest board (grid + resources + lights), updated synchronously by handleModifyTile so two pointer
+  // events before a re-render both see the newest board. Re-synced from React state after each commit.
+  const boardRef = useRef<Board>({ grid, resources, trafficLights });
+  useLayoutEffect(() => {
+    boardRef.current = { grid, resources, trafficLights };
+  }, [grid, resources, trafficLights]);
 
   // Game flow states
   const [score, setScore] = useState<number>(0);
@@ -160,6 +165,7 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
     setPollutionLevel(newStage.has_pollution_meter ? 15 : 0);
     setVehicles([]);
     setTrafficLights(new Map());
+    boardRef.current = { grid: fresh.grid, resources: { ...newStage.initial_resources }, trafficLights: new Map() };
     setUpgradeModalOpen(false);
     setReportModalOpen(false);
     setStageResult(null);
@@ -173,135 +179,40 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
     setBuildings(fresh.buildings);
   }, []);
 
-  // Tool modifier handler (Place / Erase tiles)
+  // Retry the same stage but keep the drawn roads, resources and traffic lights.
+  const retryKeepRoads = useCallback(() => {
+    const cur = stateRef.current;
+    const fresh = createStageState(cur.stage);
+    const lights = new Map<string, TrafficLightData>();
+    boardRef.current.trafficLights.forEach((tl, key) => lights.set(key, { ...tl, timer: 0, state: 'NS_GREEN' }));
+    boardRef.current = { ...boardRef.current, trafficLights: lights };
+    setTrafficLights(lights);
+    setScore(0);
+    setElapsedSeconds(0);
+    setPollutionLevel(cur.stage.has_pollution_meter ? 15 : 0);
+    setVehicles([]);
+    setBuildings(fresh.buildings);
+    setCongestionMap(fresh.congestion);
+    setPeakBottleneck(null);
+    setUpgradeModalOpen(false);
+    setReportModalOpen(false);
+    setStageResult(null);
+    setGameSpeed(1);
+    cur.lastWeekCheck = 0;
+    cur.nextVehicleSeq = 0;
+  }, []);
+
+  // Tool modifier handler (Place / Erase tiles). All rules live in the pure applyTool.
   const handleModifyTile = useCallback((x: number, y: number, tool: ToolType, isRightClick: boolean = false) => {
-    setGrid(prevGrid => {
-      const currentTile = prevGrid[x]?.[y];
-      if (!currentTile) return prevGrid;
-
-      // Cannot overwrite active buildings
-      const isBuilding = buildings.some(b => b.isActive && b.pos[0] === x && b.pos[1] === y);
-      if (isBuilding) return prevGrid;
-
-      const nextGrid = prevGrid.map(col => [...col]);
-
-      // Right-click or 'eraser' tool -> Demolish & Refund
-      if (isRightClick || tool === 'eraser') {
-        if (currentTile === 'road' || currentTile === 'bus_lane') {
-          // Refund road tile
-          setResources(r => ({ ...r, road_tiles: r.road_tiles + 1 }));
-          nextGrid[x][y] = 'empty';
-          sounds.playRoadErase();
-        } else if (currentTile === 'bridge') {
-          // Refund bridge
-          setResources(r => ({ ...r, bridges: r.bridges + 1 }));
-          nextGrid[x][y] = 'water';
-          sounds.playRoadErase();
-        } else if (currentTile === 'tunnel') {
-          // Refund tunnel
-          setResources(r => ({ ...r, tunnels: r.tunnels + 1 }));
-          nextGrid[x][y] = 'mountain';
-          sounds.playRoadErase();
-        } else if (currentTile === 'roundabout') {
-          // Refund roundabout
-          setResources(r => ({ ...r, roundabouts: r.roundabouts + 1 }));
-          nextGrid[x][y] = 'empty';
-          sounds.playRoadErase();
-        }
-
-        // If traffic light was here, remove and refund
-        const tlKey = `${x},${y}`;
-        if (trafficLights.has(tlKey)) {
-          setTrafficLights(prev => {
-            const next = new Map(prev);
-            next.delete(tlKey);
-            return next;
-          });
-          setResources(r => ({ ...r, traffic_lights: r.traffic_lights + 1 }));
-        }
-
-        return nextGrid;
-      }
-
-      // Tool: Road
-      if (tool === 'road') {
-        if (currentTile === 'empty' && resources.road_tiles > 0) {
-          nextGrid[x][y] = 'road';
-          setResources(r => ({ ...r, road_tiles: r.road_tiles - 1 }));
-          sounds.playRoadDraw();
-        } else if (currentTile === 'water' && resources.bridges > 0) {
-          // Auto-bridge on water if bridge resource is available
-          nextGrid[x][y] = 'bridge';
-          setResources(r => ({ ...r, bridges: r.bridges - 1 }));
-          sounds.playRoadDraw();
-        } else if (currentTile === 'mountain' && resources.tunnels > 0) {
-          // Auto-tunnel through mountain if tunnel resource is available
-          nextGrid[x][y] = 'tunnel';
-          setResources(r => ({ ...r, tunnels: r.tunnels - 1 }));
-          sounds.playRoadDraw();
-        }
-      }
-
-      // Tool: Bridge
-      if (tool === 'bridge' && currentTile === 'water' && resources.bridges > 0) {
-        nextGrid[x][y] = 'bridge';
-        setResources(r => ({ ...r, bridges: r.bridges - 1 }));
-        sounds.playRoadDraw();
-      }
-
-      // Tool: Tunnel
-      if (tool === 'tunnel' && currentTile === 'mountain' && resources.tunnels > 0) {
-        nextGrid[x][y] = 'tunnel';
-        setResources(r => ({ ...r, tunnels: r.tunnels - 1 }));
-        sounds.playRoadDraw();
-      }
-
-      // Tool: Roundabout
-      if (tool === 'roundabout' && resources.roundabouts > 0) {
-        if (currentTile === 'empty' || currentTile === 'road') {
-          if (currentTile === 'road') {
-            // Refund existing road tile
-            setResources(r => ({ ...r, road_tiles: r.road_tiles + 1 }));
-          }
-          nextGrid[x][y] = 'roundabout';
-          setResources(r => ({ ...r, roundabouts: r.roundabouts - 1 }));
-          sounds.playRoadDraw();
-        }
-      }
-
-      // Tool: Bus Lane
-      if (tool === 'bus_lane' && resources.bus_lanes > 0) {
-        if (currentTile === 'empty' || currentTile === 'road') {
-          nextGrid[x][y] = 'bus_lane';
-          setResources(r => ({ ...r, bus_lanes: r.bus_lanes - 1 }));
-          sounds.playRoadDraw();
-        }
-      }
-
-      // Tool: Traffic Light
-      if (tool === 'traffic_light' && resources.traffic_lights > 0) {
-        if (currentTile === 'road' || currentTile === 'bus_lane') {
-          const tlKey = `${x},${y}`;
-          if (!trafficLights.has(tlKey)) {
-            setTrafficLights(prev => {
-              const next = new Map(prev);
-              next.set(tlKey, {
-                pos: [x, y],
-                state: 'NS_GREEN',
-                timer: 0,
-                interval: 4.0, // 4 sec cycle
-              });
-              return next;
-            });
-            setResources(r => ({ ...r, traffic_lights: r.traffic_lights - 1 }));
-            sounds.playRoadDraw();
-          }
-        }
-      }
-
-      return nextGrid;
-    });
-  }, [buildings, resources, trafficLights]);
+    const r = applyTool(boardRef.current, stateRef.current.buildings, x, y, tool, isRightClick);
+    if (!r.changed) return;
+    boardRef.current = r.board;
+    setGrid(r.board.grid);
+    setResources(r.board.resources);
+    setTrafficLights(r.board.trafficLights);
+    if (r.sound === 'draw') sounds.playRoadDraw();
+    else if (r.sound === 'erase') sounds.playRoadErase();
+  }, []);
 
   // Handle Weekly Upgrade Selection
   const handleSelectUpgrade = useCallback((card: UpgradeCard) => {
@@ -338,11 +249,11 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
 
       const { state: next, events, outcome } = step(
         {
-          grid: cur.grid,
-          resources: cur.resources,
+          grid: boardRef.current.grid,
+          resources: boardRef.current.resources,
           buildings: cur.buildings,
           vehicles: cur.vehicles,
-          trafficLights: cur.trafficLights,
+          trafficLights: boardRef.current.trafficLights,
           congestion: cur.congestionMap,
           peakBottleneck: cur.peakBottleneck,
           score: cur.score,
@@ -361,7 +272,15 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
       setElapsedSeconds(next.elapsed);
       setBuildings(next.buildings);
       setVehicles(next.vehicles);
-      setTrafficLights(next.trafficLights);
+      // Merge light timers into the latest lights: a light placed since this frame began must survive.
+      setTrafficLights(prev => {
+        const merged = new Map<string, TrafficLightData>();
+        prev.forEach((tl, key) => {
+          const e = next.trafficLights.get(key);
+          merged.set(key, e ? { ...tl, state: e.state, timer: e.timer } : tl);
+        });
+        return merged;
+      });
       setCongestionMap(next.congestion);
       setPeakBottleneck(next.peakBottleneck);
       setScore(next.score);
@@ -418,5 +337,6 @@ export function useGameSimulation(initialStage: StageData, externalPause: boolea
     handleModifyTile,
     handleSelectUpgrade,
     loadStage,
+    retryKeepRoads,
   };
 }

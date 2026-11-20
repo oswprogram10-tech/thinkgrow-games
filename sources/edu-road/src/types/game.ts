@@ -143,4 +143,6 @@ export interface StageResultStats {
   bottleneckWaitScore: number;
   pollutionLevel?: number;
   reason: 'target_reached' | 'traffic_paralysis' | 'pollution_overflow';
+  cause?: 'unconnected' | 'congested';
+  failedBuildingName?: string;
 }

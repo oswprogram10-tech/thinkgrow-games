@@ -1,6 +1,6 @@
 // Pure simulation engine: no React, no DOM, no sounds, no Math.random. Plain JS (see engine.d.ts)
 // so `node --test` can run it without a build. step() never mutates its input; it returns events.
-import { findPath } from './pathfinding.js';
+import { findPath, isPassable } from './pathfinding.js';
 
 /** @typedef {import('../types/game').Building} Building */
 /** @typedef {import('../types/game').Vehicle} Vehicle */
@@ -100,6 +100,108 @@ function blockedByVehicle(v, all) {
 }
 
 /**
+ * Does any building (active or not yet active) act as a hub for this producer's goods?
+ * @param {Building} src @param {Building[]} buildings
+ */
+function hasHubSupply(src, buildings) {
+  return buildings.some((b) => b.type === 'hub' && b.requiresItem === src.category);
+}
+
+/**
+ * Pairing rules: may `src` send vehicles to `t`? A producer with a hub only serves that hub; otherwise
+ * it serves consumers of the same category AND colour. A hub serves consumers of its category.
+ * @param {Building} src @param {Building} t @param {Building[]} buildings
+ */
+function canServe(src, t, buildings) {
+  if (src.type === 'producer') {
+    if (hasHubSupply(src, buildings)) return t.type === 'hub' && t.requiresItem === src.category;
+    return t.type === 'consumer' && t.category === src.category && t.color === src.color;
+  }
+  if (src.type === 'hub') return t.type === 'consumer' && t.category === src.category;
+  return false;
+}
+
+/** @param {Building} a @param {Building} b */
+const manhattan = (a, b) => Math.abs(a.pos[0] - b.pos[0]) + Math.abs(a.pos[1] - b.pos[1]);
+
+/**
+ * Apply a tool at one tile. Pure: returns a new board (or the same one when nothing changed).
+ * Building tiles (active or not yet active) are never built on or erased.
+ * @param {import('./engine').Board} board
+ * @param {Building[]} buildings
+ * @param {number} x @param {number} y
+ * @param {import('../types/game').ToolType} tool
+ * @param {boolean} erase right click or the eraser tool
+ * @returns {{ board: import('./engine').Board, changed: boolean, sound: 'draw' | 'erase' | null }}
+ */
+export function applyTool(board, buildings, x, y, tool, erase) {
+  const none = { board, changed: false, sound: /** @type {null} */ (null) };
+  const tile = board.grid[x]?.[y];
+  if (!tile) return none;
+  if (buildings.some((b) => b.pos[0] === x && b.pos[1] === y)) return none;
+
+  const key = `${x},${y}`;
+  const res = { ...board.resources };
+  let next = /** @type {import('../types/game').TileType} */ (tile);
+  let removeLight = false;
+  /** @type {'draw' | 'erase' | null} */
+  let sound = null;
+  const hasLight = board.trafficLights.has(key);
+
+  if (erase || tool === 'eraser') {
+    if (tile === 'road') { next = 'empty'; res.road_tiles += 1; }
+    else if (tile === 'bus_lane') { next = 'empty'; res.bus_lanes += 1; }
+    else if (tile === 'bridge') { next = 'water'; res.bridges += 1; }
+    else if (tile === 'tunnel') { next = 'mountain'; res.tunnels += 1; }
+    else if (tile === 'roundabout') { next = 'empty'; res.roundabouts += 1; }
+    if (hasLight) { removeLight = true; res.traffic_lights += 1; }
+    if (next !== tile || removeLight) sound = 'erase';
+  } else if (tool === 'road') {
+    if (tile === 'empty' && res.road_tiles > 0) { next = 'road'; res.road_tiles -= 1; }
+    else if (tile === 'water' && res.bridges > 0) { next = 'bridge'; res.bridges -= 1; }
+    else if (tile === 'mountain' && res.tunnels > 0) { next = 'tunnel'; res.tunnels -= 1; }
+  } else if (tool === 'bridge') {
+    if (tile === 'water' && res.bridges > 0) { next = 'bridge'; res.bridges -= 1; }
+  } else if (tool === 'tunnel') {
+    if (tile === 'mountain' && res.tunnels > 0) { next = 'tunnel'; res.tunnels -= 1; }
+  } else if (tool === 'roundabout') {
+    if ((tile === 'empty' || tile === 'road') && res.roundabouts > 0) {
+      if (tile === 'road') res.road_tiles += 1;
+      next = 'roundabout';
+      res.roundabouts -= 1;
+      if (hasLight) { removeLight = true; res.traffic_lights += 1; }
+    }
+  } else if (tool === 'bus_lane') {
+    if ((tile === 'empty' || tile === 'road') && res.bus_lanes > 0) {
+      if (tile === 'road') res.road_tiles += 1;
+      next = 'bus_lane';
+      res.bus_lanes -= 1;
+    }
+  }
+
+  let lights = board.trafficLights;
+  let lightAdded = false;
+  if (!erase && tool === 'traffic_light' && (tile === 'road' || tile === 'bus_lane') && !hasLight && res.traffic_lights > 0) {
+    lights = new Map(lights);
+    lights.set(key, { pos: [x, y], state: 'NS_GREEN', timer: 0, interval: 4.0 });
+    res.traffic_lights -= 1;
+    lightAdded = true;
+  }
+  if (removeLight) {
+    lights = new Map(lights);
+    lights.delete(key);
+  }
+
+  if (next === tile && !removeLight && !lightAdded) return none;
+  if (next !== tile || lightAdded) sound ??= 'draw';
+  let grid = board.grid;
+  if (next !== tile) {
+    grid = grid.map((col, i) => (i === x ? col.map((t, j) => (j === y ? next : t)) : col));
+  }
+  return { board: { grid, resources: res, trafficLights: lights }, changed: true, sound };
+}
+
+/**
  * Advance the game by dt seconds (already multiplied by speed).
  * @param {EngineState} state @param {StageData} stage @param {number} dt @param {() => number} [_rng] reserved, no rule is random yet
  * @returns {import('./engine').StepResult}
@@ -177,7 +279,13 @@ export function step(state, stage, dt, _rng) {
   let nextVehicleSeq = state.nextVehicleSeq;
   /** @type {Map<string, number>} */
   const byOrigin = new Map();
-  vehicles.forEach((v) => byOrigin.set(v.originId, (byOrigin.get(v.originId) || 0) + 1));
+  /** @type {Map<string, number>} vehicles on their way TO a building (reserve its pins) */
+  const inFlight = new Map();
+  vehicles.forEach((v) => {
+    byOrigin.set(v.originId, (byOrigin.get(v.originId) || 0) + 1);
+    if (!v.isReturn) inFlight.set(v.targetId, (inFlight.get(v.targetId) || 0) + 1);
+  });
+  const unreserved = (/** @type {Building} */ b) => b.demandCount - (inFlight.get(b.id) || 0);
 
   buildings.forEach((src) => {
     if (!src.isActive) return;
@@ -189,25 +297,28 @@ export function step(state, stage, dt, _rng) {
     if (active >= maxCapacity) return;
     if (elapsed - (src.lastLaunchTime ?? NEVER) < LAUNCH_SPACING_SEC) return;
 
-    /** @type {Building | undefined} */
-    let target;
-    if (isHubLaunch) {
-      target = buildings.find((b) => b.isActive && b.type === 'consumer' && b.category === src.category && b.demandCount > 0);
-    } else {
-      const hub = buildings.find((b) => b.isActive && b.type === 'hub' && b.requiresItem === src.category);
-      if (hub) {
-        target = hub.demandCount > 0 ? hub : undefined; // goods for a hub never skip it
-      } else {
-        target = buildings.find(
-          (b) => b.isActive && (b.type === 'consumer' || b.type === 'hub') && b.category === src.category && b.demandCount > 0
-        );
-      }
-    }
-    if (!target) return;
+    // Targets with pins nobody is already driving to: most pins first, then nearest, then array order.
+    const candidates = buildings
+      .map((b, i) => ({ b, i }))
+      .filter(({ b }) => b.isActive && canServe(src, b, buildings) && unreserved(b) > 0)
+      .sort((p, q) => unreserved(q.b) - unreserved(p.b) || manhattan(src, p.b) - manhattan(src, q.b) || p.i - q.i)
+      .map(({ b }) => b);
+    if (candidates.length === 0) return;
 
     const vType = src.category === 'eco_bus' ? 'bus' : src.category === 'emergency' ? 'firetruck' : 'car';
-    const path = findPath(state.grid, src.pos, target.pos, congestion, vType);
-    if (!path || path.length < 2) return;
+    /** @type {Building | undefined} */
+    let target;
+    /** @type {GridPosition[] | null} */
+    let path = null;
+    for (const cand of candidates) {
+      const p = findPath(state.grid, src.pos, cand.pos, congestion, vType);
+      if (p && p.length >= 2) {
+        target = cand;
+        path = p;
+        break;
+      }
+    }
+    if (!target || !path) return;
 
     const seq = nextVehicleSeq++;
     vehicles.push({
@@ -232,6 +343,7 @@ export function step(state, stage, dt, _rng) {
       blockedTime: 0,
     });
     byOrigin.set(src.id, active + 1);
+    inFlight.set(target.id, (inFlight.get(target.id) || 0) + 1);
     src.lastLaunchTime = elapsed;
     if (isHubLaunch) src.storedItems = (src.storedItems || 0) - 1;
     if (vType === 'firetruck') events.push('siren');
@@ -243,8 +355,23 @@ export function step(state, stage, dt, _rng) {
   /** @type {Vehicle[]} */
   const surviving = [];
 
+  const byId = new Map(buildings.map((b) => [b.id, b]));
   for (const v of vehicles) {
-    const wp = v.path[v.pathIndex + 1];
+    let wp = v.path[v.pathIndex + 1];
+    const originB = byId.get(v.originId);
+    const targetB = byId.get(v.targetId);
+    if (wp && originB && targetB && !isPassable(state.grid, wp, targetB.pos, originB.pos)) {
+      // The road ahead was erased: re-plan from here, or give up (frees the slot and the pin).
+      const dest = v.isReturn ? originB.pos : targetB.pos;
+      const here = /** @type {GridPosition} */ ([Math.round(v.pos.x), Math.round(v.pos.y)]);
+      const from = isPassable(state.grid, here, targetB.pos, originB.pos) ? here : v.path[v.pathIndex];
+      const np = from && isPassable(state.grid, from, targetB.pos, originB.pos) ? findPath(state.grid, from, dest, congestion, v.type) : null;
+      if (!np) continue;
+      v.path = np;
+      v.pathIndex = 0;
+      v.blockedTime = 0;
+      wp = np[1];
+    }
     if (!wp) {
       if (v.isReturn) continue; // back home, round trip done
       const tb = buildings.find((b) => b.id === v.targetId);
@@ -352,7 +479,15 @@ export function step(state, stage, dt, _rng) {
         }
       }
     }
-    outcome = { isSuccess: false, reason: 'traffic_paralysis', bottleneckTile: tile, bottleneckWait: highest, elapsed, score, pollution };
+    // Worst building: is it cut off from every source that could serve it, or just overloaded?
+    const worst = buildings.reduce((m, b) => (b.overloadTime > m.overloadTime ? b : m), buildings[0]);
+    const reachable = buildings.some(
+      (src) => src.isActive && canServe(src, worst, buildings) && findPath(state.grid, src.pos, worst.pos, prevCongestion, 'car') !== null
+    );
+    outcome = {
+      isSuccess: false, reason: 'traffic_paralysis', bottleneckTile: tile, bottleneckWait: highest, elapsed, score, pollution,
+      cause: reachable ? 'congested' : 'unconnected', building: worst.name,
+    };
   } else if (stage.has_pollution_meter && pollution >= 100) {
     events.push('trafficJam');
     outcome = { isSuccess: false, reason: 'pollution_overflow', bottleneckTile: maxCoord, bottleneckWait: maxWait, elapsed, score, pollution };

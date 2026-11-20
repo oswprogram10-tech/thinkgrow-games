@@ -12,6 +12,7 @@ import type { StageData } from './types/game';
 import { sounds } from './utils/audio';
 import { EndNotice } from './components/EndNotice';
 import { RotateHint } from './components/RotateHint';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import type { EndState } from './components/EndNotice';
 import { connect, progress, finish, onEnd, onPauseChange } from './thinkgrow';
 import { computeResult, countCleared, allCleared } from './result';
@@ -22,12 +23,18 @@ const STAGE_IDS = STAGES.filter((stage) => stage.stage_number > 0).map((stage) =
 // How long "result sent" stays on screen before the game leaves.
 const EXIT_DELAY_MS = 1500;
 
+type PendingConfirm = { kind: 'restart' } | { kind: 'finish' } | { kind: 'stage'; stage: StageData };
+const BUILT_TILES = new Set(['road', 'bus_lane', 'bridge', 'tunnel', 'roundabout']);
+
 export function App() {
   const [currentStageIndex, setCurrentStageIndex] = useState<number>(0);
   const [isStageSelectOpen, setIsStageSelectOpen] = useState<boolean>(false);
   const [isTeacherGuideOpen, setIsTeacherGuideOpen] = useState<boolean>(false);
   const [isHelpOpen, setIsHelpOpen] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(sounds.isMuted);
+  const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
+  // The stage list was opened from the report's "목록으로": closing it without a choice reopens the report.
+  const listFromReportRef = useRef(false);
 
   // ThinkGrow shell (null = no shell: Vite dev server, opened from a file). 'play' = student run.
   const [booting, setBooting] = useState(true);
@@ -37,8 +44,8 @@ export function App() {
   const [teacherPaused, setTeacherPaused] = useState(false);
 
   // Time stands still while the teacher pauses or ends the run, a result is on its way,
-  // or a help / stage list / guide window covers the board.
-  const holdTime = teacherPaused || endState !== null || isStageSelectOpen || isTeacherGuideOpen || isHelpOpen;
+  // a help / stage list / guide window covers the board, or a confirm dialog is open.
+  const holdTime = teacherPaused || endState !== null || isStageSelectOpen || isTeacherGuideOpen || isHelpOpen || confirm !== null;
   const simulation = useGameSimulation(STAGES[currentStageIndex], holdTime);
   const [clearedIds, setClearedIds] = useState<string[]>([]);
   const startedAtRef = useRef<number>(Date.now());
@@ -105,17 +112,43 @@ export function App() {
     if (sdkMode && everyStageCleared && !simulation.reportModalOpen) void sendResult();
   }, [sdkMode, everyStageCleared, simulation.reportModalOpen, sendResult]);
 
-  const handleSelectStage = useCallback((selectedStage: StageData) => {
+  const loadSelectedStage = useCallback((selectedStage: StageData) => {
     const idx = STAGES.findIndex(s => s.stage_id === selectedStage.stage_id);
     if (idx !== -1) {
       setCurrentStageIndex(idx);
     }
+    listFromReportRef.current = false;
+    setIsStageSelectOpen(false);
     simulation.loadStage(selectedStage);
+  }, [simulation]);
+
+  // Choosing a stage card: ask first when the current board has any road built.
+  const handleSelectStage = useCallback((selectedStage: StageData) => {
+    const hasBuilt = simulation.grid.some((col) => col.some((t) => BUILT_TILES.has(t)));
+    if (hasBuilt) setConfirm({ kind: 'stage', stage: selectedStage });
+    else loadSelectedStage(selectedStage);
+  }, [simulation.grid, loadSelectedStage]);
+
+  const closeStageSelect = useCallback(() => {
+    setIsStageSelectOpen(false);
+    if (listFromReportRef.current) {
+      listFromReportRef.current = false;
+      simulation.setReportModalOpen(true);
+    }
   }, [simulation]);
 
   const handleRestartStage = useCallback(() => {
     simulation.loadStage(STAGES[currentStageIndex]);
   }, [simulation, currentStageIndex]);
+
+  const handleConfirm = useCallback(() => {
+    const c = confirm;
+    setConfirm(null);
+    if (!c) return;
+    if (c.kind === 'restart') handleRestartStage();
+    else if (c.kind === 'finish') void sendResult();
+    else loadSelectedStage(c.stage);
+  }, [confirm, handleRestartStage, loadSelectedStage, sendResult]);
 
   const handleNextStage = useCallback(() => {
     const nextIdx = currentStageIndex + 1;
@@ -134,6 +167,8 @@ export function App() {
   // Keyboard accessibility shortcuts for classroom use
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // A confirm dialog handles its own keys (Esc cancels only the dialog)
+      if (confirm) return;
       // Don't trigger if modal is open
       if (
         simulation.upgradeModalOpen || 
@@ -143,7 +178,7 @@ export function App() {
         isHelpOpen
       ) {
         if (e.key === 'Escape') {
-          setIsStageSelectOpen(false);
+          if (isStageSelectOpen) closeStageSelect();
           setIsTeacherGuideOpen(false);
           setIsHelpOpen(false);
         }
@@ -172,7 +207,7 @@ export function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [simulation, isStageSelectOpen, isTeacherGuideOpen, isHelpOpen, handleToggleMute]);
+  }, [simulation, confirm, isStageSelectOpen, isTeacherGuideOpen, isHelpOpen, handleToggleMute, closeStageSelect]);
 
   // Waiting for the shell's hello (a moment at most; without a shell it is immediate).
   if (booting) {
@@ -198,10 +233,10 @@ export function App() {
         onSetGameSpeed={simulation.setGameSpeed}
         onSelectTool={simulation.setActiveTool}
         onToggleHeatmap={() => simulation.setShowHeatmap(!simulation.showHeatmap)}
-        onRestartStage={handleRestartStage}
+        onRestartStage={() => setConfirm({ kind: 'restart' })}
         onOpenStageSelect={() => setIsStageSelectOpen(true)}
         onOpenTeacherGuide={isStudentRun ? undefined : () => setIsTeacherGuideOpen(true)}
-        onFinishGame={isStudentRun ? () => void sendResult() : undefined}
+        onFinishGame={isStudentRun ? () => setConfirm({ kind: 'finish' }) : undefined}
         finishDisabled={endState !== null && endState !== 'failed'}
         onOpenHelp={() => setIsHelpOpen(true)}
         isMuted={isMuted}
@@ -220,6 +255,7 @@ export function App() {
           activeTool={simulation.activeTool}
           resources={simulation.resources}
           showHeatmap={simulation.showHeatmap}
+          highlightTile={simulation.reportModalOpen && simulation.stageResult && simulation.stageResult.bottleneckWaitScore > 1.5 ? simulation.stageResult.bottleneckTile : null}
           gameSpeed={simulation.gameSpeed}
           onModifyTile={simulation.handleModifyTile}
         />
@@ -240,10 +276,12 @@ export function App() {
         result={simulation.stageResult}
         stage={simulation.stage}
         onRetry={handleRestartStage}
+        onRetryKeepRoads={simulation.retryKeepRoads}
         onNextStage={handleNextStage}
         hasNextStage={hasNextStage}
         onSelectStageList={() => {
           simulation.setReportModalOpen(false);
+          listFromReportRef.current = true;
           setIsStageSelectOpen(true);
         }}
       />
@@ -253,7 +291,7 @@ export function App() {
         isOpen={isStageSelectOpen}
         currentStageId={simulation.stage.stage_id}
         onSelectStage={handleSelectStage}
-        onClose={() => setIsStageSelectOpen(false)}
+        onClose={closeStageSelect}
       />
 
       {/* Teacher's Curriculum Guide Modal */}
@@ -268,6 +306,20 @@ export function App() {
       <HelpModal
         isOpen={isHelpOpen}
         onClose={() => setIsHelpOpen(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={confirm !== null}
+        message={
+          confirm?.kind === 'restart'
+            ? '스테이지를 처음부터 다시 할까요? 그린 길이 모두 지워져요.'
+            : confirm?.kind === 'finish'
+              ? '게임을 끝내고 결과를 보낼까요?'
+              : '지금 만든 길이 지워져요. 다른 스테이지로 갈까요?'
+        }
+        confirmLabel={confirm?.kind === 'finish' ? '끝내고 보내기' : confirm?.kind === 'restart' ? '처음부터 하기' : '가기'}
+        onConfirm={handleConfirm}
+        onCancel={() => setConfirm(null)}
       />
 
       <EndNotice state={endState ?? (teacherPaused ? 'paused' : null)} onRetry={() => void sendResult()} />

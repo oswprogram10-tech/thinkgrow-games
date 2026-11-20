@@ -26,6 +26,7 @@ interface GameCanvasProps {
     bus_lanes: number;
   };
   showHeatmap: boolean;
+  highlightTile?: GridPosition | null;
   gameSpeed: number;
   onModifyTile: (x: number, y: number, tool: ToolType, isRightClick?: boolean) => void;
 }
@@ -40,6 +41,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   peakBottleneck,
   activeTool,
   showHeatmap,
+  highlightTile = null,
   onModifyTile,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -452,9 +454,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           }
         }
 
-        // Highlight Peak Bottleneck if detected
-        if (peakBottleneck && peakBottleneck.score > 3) {
-          const [bx, by] = peakBottleneck.pos;
+      }
+
+      // Pulsing red circle: the report's tile always, the heatmap's peak only while the heatmap is on
+      {
+        const mark = highlightTile ?? (showHeatmap && peakBottleneck && peakBottleneck.score > 3 ? peakBottleneck.pos : null);
+        if (mark) {
+          const [bx, by] = mark;
           const bcx = bx * tileSize + tileSize / 2;
           const bcy = by * tileSize + tileSize / 2;
 
@@ -732,6 +738,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     vehicles, 
     congestionMap, 
     peakBottleneck, 
+    highlightTile, 
     showHeatmap, 
     isConnected, 
     getTileSize

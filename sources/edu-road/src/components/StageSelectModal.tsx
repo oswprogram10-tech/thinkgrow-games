@@ -37,6 +37,7 @@ export const StageSelectModal: React.FC<StageSelectModalProps> = ({
 
           <button
             onClick={onClose}
+            aria-label="닫기"
             className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-all cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -50,10 +51,7 @@ export const StageSelectModal: React.FC<StageSelectModalProps> = ({
             return (
               <div
                 key={s.stage_id}
-                onClick={() => {
-                  onSelectStage(s);
-                  onClose();
-                }}
+                onClick={() => onSelectStage(s)}
                 className={`p-4 rounded-2xl border-2 text-left cursor-pointer transition-all duration-200 hover:shadow-lg relative flex flex-col justify-between ${
                   isCurrent
                     ? 'border-emerald-500 bg-emerald-50/70 shadow-md ring-2 ring-emerald-200'

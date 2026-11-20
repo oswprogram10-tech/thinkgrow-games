@@ -1,4 +1,4 @@
-import type { Building, GridPosition, StageData, TileType, TrafficLightData, Vehicle } from '../types/game';
+import type { Building, GridPosition, StageData, TileType, ToolType, TrafficLightData, Vehicle } from '../types/game';
 
 export interface EngineState {
   grid: TileType[][];
@@ -25,6 +25,10 @@ export interface StageOutcome {
   elapsed: number;
   score: number;
   pollution: number;
+  /** traffic_paralysis only: no route from any matching source, or just overloaded */
+  cause?: 'unconnected' | 'congested';
+  /** traffic_paralysis only: name of the most overloaded building */
+  building?: string;
 }
 
 export interface StepResult {
@@ -33,6 +37,19 @@ export interface StepResult {
   outcome: StageOutcome | null;
 }
 
+export interface Board {
+  grid: TileType[][];
+  resources: StageData['initial_resources'];
+  trafficLights: Map<string, TrafficLightData>;
+}
+
+export interface ApplyToolResult {
+  board: Board;
+  changed: boolean;
+  sound: 'draw' | 'erase' | null;
+}
+
+export function applyTool(board: Board, buildings: Building[], x: number, y: number, tool: ToolType, erase: boolean): ApplyToolResult;
 export const MAX_BLOCKED_SEC: number;
 export const LAUNCH_SPACING_SEC: number;
 export function createStageState(stage: StageData): EngineState;

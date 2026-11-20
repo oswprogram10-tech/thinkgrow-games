@@ -116,8 +116,20 @@ test('browser: edu-road runs as a student, starts on the game and ends with a re
     assert.ok(text.includes('스테이지'));
     assert.notEqual((await game.locator('#root').innerHTML()).trim(), '');
 
-    // Ending without playing sends score 0 of 4 (one point per stage cleared, no stars), then exits.
+    // Ending asks first: cancelling sends nothing, confirming sends the result.
     await game.getByRole('button', { name: /게임 끝내기/ }).click();
+    const dialog = game.getByRole('dialog');
+    await dialog.getByText('게임을 끝내고 결과를 보낼까요?').waitFor({ timeout: 5000 });
+    await dialog.getByRole('button', { name: '취소' }).click();
+    await dialog.waitFor({ state: 'detached', timeout: 5000 });
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => window.__devShell.state.result ?? null), null, 'no result before the confirmation');
+    await game.getByRole('button', { name: /게임 끝내기/ }).click();
+    await dialog.waitFor({ timeout: 5000 });
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => window.__devShell.state.result ?? null), null, 'no result while the dialog is open');
+    // Ending without playing sends score 0 of 4 (one point per stage cleared, no stars), then exits.
+    await dialog.getByRole('button', { name: '끝내고 보내기' }).click();
     await page.waitForFunction(() => window.__devShell.state.exited === true, null, { timeout: 10000, polling: 50 });
     const state = await page.evaluate(() => JSON.parse(JSON.stringify(window.__devShell.state)));
     assert.equal(state.result.score, 0);
@@ -284,6 +296,71 @@ test('browser: the top bar and the tool bar never cover the grid (phone landscap
       }
     }
   } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+// Read a React prop object from the nearest fiber above `selector` that has all of `keys`.
+const readProps = (frame, selector, keys) => frame.evaluate(([sel, ks]) => {
+  const el = document.querySelector(sel);
+  const key = Object.keys(el).find((k) => k.startsWith('__reactFiber$'));
+  let f = el[key];
+  while (f && !(f.memoizedProps && ks.every((k) => k in f.memoizedProps))) f = f.return;
+  const p = f.memoizedProps;
+  return { grid: p.grid, score: p.score };
+}, [selector, keys]);
+
+test('browser: a failed run explains the missing road and "retry" keeps the roads', { skip, timeout: 120000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  const { contents } = inspectZip(buildPackage(GAME_DIR).zip);
+  const { createServer } = await import('node:http');
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+  const server = createServer((req, res) => {
+    const name = new URL(req.url, 'http://x').pathname.replace(/^\/+/, '') || 'index.html';
+    const data = contents.get(name);
+    if (!data) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': types[name.slice(name.lastIndexOf('.'))] || 'application/octet-stream' });
+    res.end(data);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  try {
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    const canvas = page.locator('canvas');
+    await canvas.waitFor({ timeout: 10000 });
+
+    // Stage 1: three road tiles right of the houses (2,2): (3,2) (4,2) (5,2). They lead nowhere.
+    const m = await page.evaluate(() => {
+      const c = document.querySelector('canvas').getBoundingClientRect();
+      const t = Math.min(c.width / 16, c.height / 10);
+      return { x0: c.left + (c.width - 16 * t) / 2, y0: c.top + (c.height - 10 * t) / 2, t };
+    });
+    const at = (gx, gy) => [m.x0 + (gx + 0.5) * m.t, m.y0 + (gy + 0.5) * m.t];
+    await page.mouse.move(...at(3, 2));
+    await page.mouse.down();
+    await page.mouse.move(...at(4, 2), { steps: 4 });
+    await page.mouse.move(...at(5, 2), { steps: 4 });
+    await page.mouse.up();
+    const drawn = await readProps(page.mainFrame(), 'canvas', ['grid', 'onModifyTile']);
+    assert.deepEqual([3, 4, 5].map((x) => drawn.grid[x][2]), ['road', 'road', 'road']);
+
+    await page.keyboard.press('3'); // fastest speed: the stage fails after about 55 game seconds
+    const title = page.getByRole('heading', { level: 2 });
+    await title.filter({ hasText: '가는 길이 없어요' }).waitFor({ timeout: 40000 });
+    const retry = page.getByRole('button', { name: '길은 그대로 두고 다시 해보기' });
+    await retry.click();
+    await retry.waitFor({ state: 'detached', timeout: 5000 });
+
+    const after = await readProps(page.mainFrame(), 'canvas', ['grid', 'onModifyTile']);
+    assert.deepEqual([3, 4, 5].map((x) => after.grid[x][2]), ['road', 'road', 'road'], 'the roads are still there');
+    const hud = await readProps(page.mainFrame(), 'header', ['score', 'elapsedSeconds']);
+    assert.equal(hud.score, 0);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
     await new Promise((resolve) => server.close(resolve));
   }
 });
