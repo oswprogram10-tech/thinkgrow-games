@@ -9,5 +9,4 @@ Thumbs.db
 *.log
 server-games/*/kit/
 tools/dev-gateway/.data/
-tests/tmp_game_v6/
-tests/tmp_game_v7/
+tests/tmp_game_*/

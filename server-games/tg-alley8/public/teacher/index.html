@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>8번 골목 · 교사 호스트</title>
+  <link rel="stylesheet" href="css/teacher.css">
+</head>
+<body>
+  <div class="header">
+    <div class="header-title">8번 골목 · 교사 호스트</div>
+    <div class="header-actions">
+      <div class="status-indicator">
+        <div id="dot-status" class="status-dot"></div>
+        <span id="server-status-text">서버 연결 중...</span>
+      </div>
+      <button id="btn-end-session" class="btn btn-danger">🏁 세션 마감</button>
+    </div>
+  </div>
+
+  <div class="top-bar">
+    <div class="room-panel">
+      <div class="room-info">
+        <h2>우리 반 8번 골목</h2>
+        <div class="room-url">학생들은 게임에 들어오면 바로 이 방에 모입니다. 퀴즈를 고쳐 배포할 수 있어요.</div>
+        <div id="notice" class="room-url" style="color:#f39c12;min-height:1.2em;"></div>
+      </div>
+      <div class="room-actions">
+        <button id="btn-open-quiz-edit" class="btn btn-primary">✏️ 퀴즈 편집 및 배포</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="tracker-section">
+      <div class="section-title">📍 실시간 학생 위치 현황</div>
+      <div id="stage-rail" class="stage-rail">
+        <!-- JS로 생성됨 -->
+      </div>
+    </div>
+
+    <div class="quiz-section">
+      <div class="section-title">📝 현재 퀴즈 목록</div>
+      <div id="quiz-list-view" class="quiz-list-grid">
+        <!-- JS로 생성됨 -->
+      </div>
+    </div>
+
+    <aside class="student-list-section">
+      <div class="section-title">👥 접속 학생</div>
+      <div class="student-counter">
+        <div class="counter-badge cnt-total">전체<span id="cnt-total">0</span></div>
+        <div class="counter-badge cnt-playing">진행중<span id="cnt-playing">0</span></div>
+        <div class="counter-badge cnt-finished">탈출<span id="cnt-finished">0</span></div>
+      </div>
+      <div id="student-list">
+        <!-- JS로 생성됨 -->
+      </div>
+    </aside>
+  </div>
+
+  <div id="quiz-edit-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">퀴즈 편집</div>
+      <div class="modal-body">
+        <div id="quiz-editor-list" class="quiz-editor-form">
+          <!-- JS로 생성됨 -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-reset-quizzes" class="btn btn-warning">기본값 복원</button>
+        <button id="btn-close-quiz-edit" class="btn btn-ghost">취소</button>
+        <button id="btn-broadcast-quiz" class="btn btn-success">저장 및 배포</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="stats-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">🏆 세션 최종 결과</div>
+      <div class="modal-body">
+        <div id="stats-ranking" class="stats-ranking">
+          <!-- JS로 생성됨 -->
+        </div>
+        <div class="section-title">자주 틀린 문제</div>
+        <div id="stats-wrong-bars" class="wrong-stats">
+          <!-- JS로 생성됨 -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-close-stats" class="btn btn-ghost">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirm-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">확인</div>
+      <div class="modal-body"><p id="confirm-text"></p></div>
+      <div class="modal-footer">
+        <button id="confirm-no" class="btn btn-ghost">취소</button>
+        <button id="confirm-yes" class="btn btn-primary">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="tg-client.js"></script>
+  <script src="js/teacher.js"></script>
+</body>
+</html>
