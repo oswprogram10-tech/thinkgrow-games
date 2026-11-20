@@ -82,15 +82,15 @@ const snapshotOf = async (proc, ctx) => {
   assert.equal(first.event, 'room_updated');
   return JSON.parse(first.data);
 };
-// A progress report as the student screen sends it: the game in play (read from the teacher's view, so no
-// student stream is opened) and the next sequence number of that student.
+// An answer as the student screen sends it ("in question <stage> I swallowed thing <item>"): the game in play
+// (read from the teacher's view, so no student stream is opened) and the next sequence number of that student.
 const seqs = new Map();
-const report = async (proc, ctx, body, extra = {}) => {
+const answer = async (proc, ctx, stage, item, extra = {}) => {
   const teacher = { ...ctx, actor_id: `teacher-${ctx.class_id}-1`, role: 'teacher' };
   const { game_id } = await snapshotOf(proc, teacher);
   const seq = (seqs.get(ctx.actor_id + game_id) || 0) + 1;
   seqs.set(ctx.actor_id + game_id, seq);
-  return call(proc, ctx, 'POST', '/api/student/update', { game_id, seq, ...body, ...extra });
+  return call(proc, ctx, 'POST', '/api/student/answer', { game_id, seq, stage, item, ...extra });
 };
 
 test('donut: health needs no caller; every other path needs a valid context header', async () => {
@@ -120,10 +120,13 @@ test('donut: the screen follows the role, and a student cannot load or use the t
   const s = await call(proc, who('student', 1), 'GET', '/');
   assert.match(t.text, /교사용 관제 센터/);
   assert.match(s.text, /학생용 플레이어/);
-  assert.equal((await call(proc, who('student', 1), 'GET', '/teacher.html')).status, 403);
+  for (const spelling of ['/teacher.html', '/teacher%2ehtml', '/%74eacher.html', '/teacher.html/', '/TEACHER.html', '/./teacher.html']) {
+    assert.equal((await call(proc, who('student', 1), 'GET', spelling)).status, 403, `a student asked for ${spelling}`);
+  }
+  assert.equal((await call(proc, who('teacher', 1), 'GET', '/teacher.html/')).status, 200, 'the teacher still gets it');
   assert.equal((await call(proc, who('student', 1), 'POST', '/api/room/open', QUIZ)).status, 403);
   assert.equal((await call(proc, who('student', 1), 'POST', '/api/room/control', { action: 'start' })).status, 403);
-  assert.equal((await call(proc, who('teacher', 1), 'POST', '/api/student/update', { radius: 100 })).status, 403, 'the teacher has no student record');
+  assert.equal((await call(proc, who('teacher', 1), 'POST', '/api/student/answer', { stage: 1, item: 0 })).status, 403, 'the teacher has no student record');
   for (const page of [t.text, s.text]) {
     assert.ok(!/localStorage|sessionStorage|BroadcastChannel|\balert\(|\bconfirm\(|\bprompt\(|https?:\/\/|\/api\/status|qrcode/i.test(page), 'no storage, dialogs, external addresses or status polling in the page');
   }
@@ -183,39 +186,47 @@ test('donut: students only ever change their own record; names and ids come from
   assert.equal(started.state, 'playing');
   assert.equal(started.quizData.questions.length, 2);
 
-  const forged = { radius: 90, stage: 2, correctCount: 2, wrongCount: 1, studentId: b.actor_id, id: b.actor_id, name: '다른 사람', studentName: '다른 사람', pin: '123456' };
-  assert.equal((await report(proc, a, forged)).status, 200);
+  // the student never gets to see which things are correct
+  assert.ok(started.quizData.questions.every((q) => q.items.every((it) => !('isCorrect' in it))), 'no answers on the student side');
+
+  // the server judges: what the body says about size, counts, names or ids is ignored
+  const forged = { radius: 999, correctCount: 50, studentId: b.actor_id, id: b.actor_id, name: '다른 사람', pin: '123456' };
+  const right = (await answer(proc, a, 1, 0, forged)).json();
+  assert.equal(right.correct, true);
+  assert.deepEqual({ stage: right.me.stage, correctCount: right.me.correctCount, radius: right.me.radius }, { stage: 2, correctCount: 1, radius: 65 }, 'question 1 done (goal 1)');
   const view = await snapshotOf(proc, t);
   const byId = Object.fromEntries(view.students.map((s) => [s.id, s]));
-  assert.equal(byId[a.actor_id].radius, 90);
-  assert.equal(byId[a.actor_id].correctCount, 2);
+  assert.equal(byId[a.actor_id].radius, 65);
+  assert.equal(byId[a.actor_id].correctCount, 1);
   assert.equal(byId[a.actor_id].name, '학생1', 'the name is the context name');
   assert.equal(byId[b.actor_id].radius, 40, 'the other student is untouched');
   assert.equal(byId[b.actor_id].correctCount, 0);
   assert.equal(byId[b.actor_id].name, '학생2');
   assert.equal(Object.keys(byId).length, 2, 'no record was made for a forged id');
   assert.equal(byId[a.actor_id].connected, true);
-  // bad and impossible numbers are refused, and a refused body changes nothing at all
-  const mine = async () => (await snapshotOf(proc, t)).students.find((s) => s.id === a.actor_id);
-  assert.equal((await report(proc, a, { radius: 'big' })).status, 400);
-  assert.equal((await report(proc, a, { radius: 1e9 })).status, 400);
-  assert.equal((await report(proc, a, { correctCount: 3 })).status, 400, 'the quiz gives only 2 correct answers');
-  assert.equal((await report(proc, a, { stage: 3 })).status, 400, 'the quiz has 2 questions');
-  assert.equal((await report(proc, a, { radius: 60, finished: 'yes' })).status, 400);
-  assert.equal((await mine()).radius, 90, 'nothing was applied from the refused bodies');
-  // progress never goes back in one game (a reloaded screen resumes instead of starting over)
-  assert.equal((await report(proc, a, { stage: 1, correctCount: 0, wrongCount: 0, radius: 40 })).status, 409);
-  // the size follows from the answers: 40 + 25 per correct answer of the quiz at most
-  assert.equal((await report(proc, a, { radius: 500 })).status, 400);
-  assert.equal((await mine()).radius, 90);
-  assert.equal((await report(proc, a, { finished: true, stage: 2 })).status, 200);
-  const done = await mine();
+  // a wrong answer: counted, the hole shrinks but never below its size when the question began
+  const wrong = (await answer(proc, a, 2, 1)).json();
+  assert.equal(wrong.correct, false);
+  assert.deepEqual({ wrongCount: wrong.me.wrongCount, radius: wrong.me.radius }, { wrongCount: 1, radius: 65 });
+  // only the question the student is on, and a thing in it
+  assert.equal((await answer(proc, a, 1, 0)).status, 409, 'question 1 is done');
+  assert.equal((await answer(proc, a, 2, 7)).status, 400);
+  assert.equal((await answer(proc, a, 2, 'x')).status, 400);
+  // the teacher's table: per question, who got there, who finished it, and the wrong answers swallowed
+  const stats = (await snapshotOf(proc, t)).stats.questions;
+  assert.deepEqual(stats.map((q) => [q.reached, q.done]), [[2, 1], [1, 0]]);
+  assert.deepEqual(stats[1].wrong, [{ text: '고래', count: 1 }]);
+  // the last correct answer finishes the quiz, on the server's clock
+  const last = (await answer(proc, a, 2, 0)).json();
+  assert.equal(last.me.finished, true);
+  assert.equal((await answer(proc, a, 2, 0)).status, 409, 'nothing more to answer');
+  const done = (await snapshotOf(proc, t)).students.find((s) => s.id === a.actor_id);
   assert.equal(done.finished, true);
   assert.ok(done.finishSec >= 0 && done.finishSec < 60, 'the finishing time is the server\'s');
   // the reloaded screen gets its own record back to resume from
   const resumed = (await snapshotOf(proc, a)).me;
-  assert.deepEqual({ stage: resumed.stage, correctCount: resumed.correctCount, wrongCount: resumed.wrongCount, finished: resumed.finished }, { stage: 2, correctCount: 2, wrongCount: 1, finished: true });
-  assert.ok(resumed.seq >= 1);
+  assert.deepEqual({ stage: resumed.stage, correctCount: resumed.correctCount, wrongCount: resumed.wrongCount, finished: resumed.finished, radius: resumed.radius }, { stage: 2, correctCount: 2, wrongCount: 1, finished: true, radius: 90 });
+  assert.ok(resumed.seq >= 3);
   sa.close(); sb.close();
   proc.stop();
 });
@@ -234,7 +245,7 @@ test('donut: the teacher gets progress over the stream, and a leaving student sh
   assert.equal(joined.students[0].connected, true);
   await call(proc, t, 'POST', '/api/room/control', { action: 'start' });
   assert.equal(JSON.parse((await ts.next()).data).state, 'playing');
-  await report(proc, a, { radius: 65, stage: 1, correctCount: 1, wrongCount: 0 });
+  await answer(proc, a, 1, 0);
   const progress = await ts.next();
   assert.equal(progress.event, 'student_progress');
   assert.equal(JSON.parse(progress.data).student.radius, 65);
@@ -251,7 +262,7 @@ test('donut: two classes never mix', async () => {
   await restore(proc, 'c1');
   await restore(proc, 'c2');
   await call(proc, who('teacher', 1), 'POST', '/api/room/open', QUIZ);
-  await call(proc, who('student', 1), 'POST', '/api/student/update', { radius: 80 });
+  await call(proc, who('student', 1), 'POST', '/api/student/answer', { stage: 1, item: 0, seq: 1, game_id: 'x' });
   const other = await snapshotOf(proc, who('teacher', 1, 'c2'));
   assert.equal(other.state, 'setup');
   assert.equal(other.config, null, 'c2 has no quiz of its own');
@@ -272,7 +283,7 @@ test('donut: a new run_id empties the run but keeps the quiz of the class', asyn
   const stream = await openStream(`${proc.base}/api/stream`, header(s1));
   await stream.next();
   await call(proc, t1, 'POST', '/api/room/control', { action: 'start' });
-  await report(proc, s1, { radius: 90, stage: 2, correctCount: 2, wrongCount: 1 });
+  await answer(proc, s1, 1, 0);
   assert.equal((await snapshotOf(proc, t1)).students.length, 1);
 
   const t2 = who('teacher', 1, 'c1', 'r2');
@@ -301,7 +312,8 @@ test('donut: exported state goes into a fresh process and gives the same state; 
   const stream = await openStream(`${a.base}/api/stream`, header(s));
   await stream.next();
   await call(a, t, 'POST', '/api/room/control', { action: 'start' });
-  await report(a, s, { radius: 90, stage: 2, correctCount: 2, wrongCount: 2 });
+  await answer(a, s, 1, 0);
+  await answer(a, s, 2, 1); // wrong
   await call(a, t, 'POST', '/api/room/control', { action: 'pause' });
   const exported = (await http(`${a.base}/__thinkgrow/state?class_id=c1`)).json();
   assert.equal(exported.loaded, true);
@@ -316,14 +328,14 @@ test('donut: exported state goes into a fresh process and gives the same state; 
   assert.deepEqual(strip(after), strip(before));
   assert.equal(after.state, 'paused');
   assert.equal(after.remaining, before.remaining, 'the paused clock is kept');
-  assert.equal(after.students[0].radius, 90);
+  assert.equal(after.students[0].radius, 65);
   // again the same bytes out
   assert.equal((await http(`${b.base}/__thinkgrow/state?class_id=c1`)).json().state.run_id, 'r1');
   // a student reconnecting after the restart gets the playing quiz and their own numbers back
   const me = await snapshotOf(b, s);
   assert.equal(me.state, 'paused');
   assert.equal(me.quizData.questions.length, 2);
-  assert.equal(me.me.radius, 90);
+  assert.equal(me.me.radius, 65);
   assert.equal(me.game_id, before.game_id);
   // a new run after the restart: the run is empty, the quiz is still there
   const next = await snapshotOf(b, who('teacher', 1, 'c1', 'r9'));
@@ -354,8 +366,8 @@ test('donut: the server ends a game when its time is up, also with no teacher sc
   assert.equal(ended.state, 'ended');
   assert.equal(ended.remaining, 0);
   // the student's last report may still arrive a moment after the end; a report of another game never counts
-  assert.equal((await report(proc, s, { radius: 65, stage: 1, correctCount: 1 })).json().ignored, undefined);
-  assert.equal((await call(proc, s, 'POST', '/api/student/update', { game_id: 'r1:999', seq: 99, correctCount: 2 })).json().ignored, 'other_game');
+  assert.equal((await answer(proc, s, 1, 0)).json().correct, true);
+  assert.equal((await call(proc, s, 'POST', '/api/student/answer', { game_id: 'r1:999', seq: 99, stage: 2, item: 0 })).json().ignored, 'other_game');
   stream.close();
   proc.stop();
 });
@@ -385,7 +397,7 @@ test('donut: a saved quiz with a question nobody could answer comes back without
   proc.stop();
 });
 
-test('donut: progress reports come in order and at a sane rate', async () => {
+test('donut: answers come in order, a resent answer counts once, and floods are refused', async () => {
   const proc = await start();
   await restore(proc, 'c1');
   const t = who('teacher', 1);
@@ -393,16 +405,21 @@ test('donut: progress reports come in order and at a sane rate', async () => {
   await call(proc, t, 'POST', '/api/room/open', QUIZ);
   await call(proc, t, 'POST', '/api/room/control', { action: 'start' });
   const { game_id } = await snapshotOf(proc, t);
-  const send = (seq, body) => call(proc, s, 'POST', '/api/student/update', { game_id, seq, ...body });
-  assert.equal((await send(5, { stage: 2, correctCount: 1, radius: 65 })).status, 200);
-  // an older report that arrives late is dropped, not applied over the newer one
-  assert.equal((await send(4, { stage: 1, correctCount: 0, radius: 40 })).json().ignored, 'old_report');
-  assert.equal((await snapshotOf(proc, t)).students[0].stage, 2);
-  assert.equal((await call(proc, s, 'POST', '/api/student/update', { game_id, correctCount: 1 })).status, 400, 'a report needs its number');
+  const send = (seq, stage, item) => call(proc, s, 'POST', '/api/student/answer', { game_id, seq, stage, item });
+  assert.equal((await send(5, 1, 1)).json().correct, false);
+  // the reply was lost and the screen sends the same answer again: same result, counted once
+  const again = (await send(5, 1, 1)).json();
+  assert.equal(again.correct, false);
+  assert.equal(again.repeat, true);
+  assert.equal(again.me.wrongCount, 1);
+  // an older answer that arrives late is dropped
+  assert.equal((await send(4, 1, 0)).json().ignored, 'old_answer');
+  assert.equal((await snapshotOf(proc, t)).students[0].correctCount, 0);
+  assert.equal((await call(proc, s, 'POST', '/api/student/answer', { game_id, stage: 1, item: 0 })).status, 400, 'an answer needs its number');
   // a script that floods the teacher screen is slowed down
   let refused = 0;
-  for (let seq = 10; seq < 40; seq += 1) if ((await send(seq, { stage: 2 })).status === 429) refused += 1;
-  assert.ok(refused > 0, 'too many reports are refused');
+  for (let seq = 10; seq < 40; seq += 1) if ((await send(seq, 1, 1)).status === 429) refused += 1;
+  assert.ok(refused > 0, 'too many answers are refused');
   proc.stop();
 });
 
@@ -422,7 +439,7 @@ test('donut: the package builds, is the same zip twice, and passes our inspectio
   assert.ok(one.zip.equals(two.zip), 'same input, same zip');
   const check = inspectServerZip(one.zip);
   assert.equal(check.valid, true, check.reasons.join('\n'));
-  assert.equal(one.fileName, 'tg-donut-1.0.0.zip');
+  assert.equal(one.fileName, 'tg-donut-1.1.0.zip');
   assert.deepEqual(one.manifest.transports, ['http', 'sse']);
   assert.equal(one.manifest.storage.persists_data, true);
   assert.equal(one.manifest.permissions.identity, 'display_name');
