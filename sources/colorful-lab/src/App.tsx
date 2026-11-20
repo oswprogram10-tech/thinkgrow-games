@@ -13,6 +13,9 @@ import { soundEngine } from './utils/audio';
 import { EndNotice } from './components/EndNotice';
 import type { EndState } from './components/EndNotice';
 import { connect, progress, finish, onEnd, onPauseResume, saveProgress, loadProgress } from './thinkgrow';
+import type { StartInfo } from './thinkgrow';
+import { ConnectNotice } from './components/ConnectNotice';
+import type { ConnectState } from './components/ConnectNotice';
 import { computeResult, countCleared, allCleared } from './result';
 import { chaptersFromConfig, clearedFromSaved, elapsedFromSaved, progressToSave } from './logic/session.ts';
 
@@ -76,63 +79,93 @@ export const App: React.FC = () => {
   const [joystickVector, setJoystickVector] = useState<Point>({ x: 0, y: 0 });
   const [isTouchDevice, setIsTouchDevice] = useState<boolean>(false);
 
+  // In a shell that did not answer (M14): ask, retry, or practise with a reminder on screen.
+  const [connectState, setConnectState] = useState<ConnectState | null>(null);
+  const currentStageIdRef = useRef<string>('');
+
+  // Use the shell's start info: teacher pause/end, the teacher's chapters, progress saved earlier in this run.
+  // `initial`: at start-up (jump to the next room to play). Otherwise a late connection after a retry:
+  // rooms cleared meanwhile still count and the student stays in the current room when it is in range.
+  const applyConnection = useCallback(async (info: StartInfo, initial: boolean, isAlive: () => boolean) => {
+    if (!isAlive()) return;
+    setSdkMode(info.mode);
+    onEnd(() => {
+      teacherEndedRef.current = true;
+      soundEngine.stopBGM();
+      setIsBgmOn(false);
+      setEndState('ended');
+    });
+    onPauseResume(
+      () => {
+        if (pausedAtRef.current !== null) return;
+        pausedAtRef.current = Date.now();
+        bgmBeforePauseRef.current = soundEngine.isBgmOn();
+        soundEngine.stopBGM();
+        setIsBgmOn(false);
+        setPaused(true);
+      },
+      () => {
+        if (pausedAtRef.current === null) return;
+        pausedTotalRef.current += Date.now() - pausedAtRef.current;
+        pausedAtRef.current = null;
+        if (bgmBeforePauseRef.current && !teacherEndedRef.current) {
+          soundEngine.startBGM();
+          setIsBgmOn(true);
+        }
+        setPaused(false);
+      },
+    );
+    const ids = chaptersFromConfig(info.config, ALL_CHAPTER_IDS);
+    const idsInPlay = stageIdsOf(ids);
+    stageIdsRef.current = idsInPlay;
+    setChapterIds(ids);
+    const saved = await loadProgress();
+    if (!isAlive()) return;
+    const cleared = new Set([
+      ...clearedFromSaved(saved, idsInPlay),
+      ...[...clearedRef.current].filter((id) => idsInPlay.includes(id)),
+    ]);
+    if (initial) startedAtRef.current = Date.now() - elapsedFromSaved(saved);
+    clearedRef.current = cleared;
+    setSolvedStages(new Set(cleared));
+    if (!initial && cleared.size > 0) {
+      const pausedMs = pausedTotalRef.current + (pausedAtRef.current !== null ? Date.now() - pausedAtRef.current : 0);
+      saveProgress(progressToSave(cleared, Date.now() - startedAtRef.current - pausedMs));
+    }
+    if (initial || !idsInPlay.includes(currentStageIdRef.current)) {
+      const stages = CHAPTERS_DATA.flatMap((c) => c.stages).filter((st) => idsInPlay.includes(st.id));
+      const next = stages.find((st) => !cleared.has(st.id)) ?? stages[0];
+      if (next) {
+        setCurrentChapterId(next.chapterId);
+        setCurrentStageNumber(next.stageNumber);
+        setCanvasKey((k) => k + 1);
+      }
+    }
+  }, []);
+
   useEffect(() => {
     let alive = true;
-    connect().then(async (info) => {
+    connect().then(async (r) => {
       if (!alive) return;
-      if (info) {
-        setSdkMode(info.mode);
-        // Student run: the game already starts on stage 1-1, no teacher screens.
-        onEnd(() => {
-          teacherEndedRef.current = true;
-          soundEngine.stopBGM();
-          setIsBgmOn(false);
-          setEndState('ended');
-        });
-        onPauseResume(
-          () => {
-            if (pausedAtRef.current !== null) return;
-            pausedAtRef.current = Date.now();
-            bgmBeforePauseRef.current = soundEngine.isBgmOn();
-            soundEngine.stopBGM();
-            setIsBgmOn(false);
-            setPaused(true);
-          },
-          () => {
-            if (pausedAtRef.current === null) return;
-            pausedTotalRef.current += Date.now() - pausedAtRef.current;
-            pausedAtRef.current = null;
-            if (bgmBeforePauseRef.current && !teacherEndedRef.current) {
-              soundEngine.startBGM();
-              setIsBgmOn(true);
-            }
-            setPaused(false);
-          },
-        );
-        // The teacher's chapters, then the stages already cleared in this run (after a reload).
-        const ids = chaptersFromConfig(info.config, ALL_CHAPTER_IDS);
-        const idsInPlay = stageIdsOf(ids);
-        stageIdsRef.current = idsInPlay;
-        setChapterIds(ids);
-        const saved = await loadProgress();
-        const cleared = clearedFromSaved(saved, idsInPlay);
-        if (!alive) return;
-        startedAtRef.current = Date.now() - elapsedFromSaved(saved);
-        clearedRef.current = new Set(cleared);
-        setSolvedStages(new Set(cleared));
-        const next = CHAPTERS_DATA.flatMap((c) => c.stages).find((st) => idsInPlay.includes(st.id) && !cleared.includes(st.id))
-          ?? CHAPTERS_DATA.flatMap((c) => c.stages).find((st) => idsInPlay.includes(st.id));
-        if (next) {
-          setCurrentChapterId(next.chapterId);
-          setCurrentStageNumber(next.stageNumber);
-        }
-      }
-      setBooting(false);
+      if (r.kind === 'ok') await applyConnection(r.info, true, () => alive);
+      else if (r.kind === 'failed') setConnectState('failed');
+      if (alive) setBooting(false);
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [applyConnection]);
+
+  const retryConnect = useCallback(async () => {
+    setConnectState('retrying');
+    const r = await connect();
+    if (r.kind === 'ok') {
+      await applyConnection(r.info, false, () => true);
+      setConnectState(null);
+    } else {
+      setConnectState('failed');
+    }
+  }, [applyConnection]);
 
   // Send the result once, then leave. A failed send can be tried again.
   const sendResult = useCallback(async () => {
@@ -162,6 +195,10 @@ export const App: React.FC = () => {
     const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     setIsTouchDevice(hasTouch);
   }, []);
+
+  useEffect(() => {
+    currentStageIdRef.current = currentStage.id;
+  }, [currentStage.id]);
 
   // Update active brush when stage changes to stage's default brush
   useEffect(() => {
@@ -281,7 +318,7 @@ export const App: React.FC = () => {
           brushSize={brushSize}
           onStageClear={handleStageClear}
           joystickVector={joystickVector}
-          frozen={paused || endState === 'ended' || isGuideOpen || isJournalOpen || isVictoryOpen}
+          frozen={paused || endState === 'ended' || isGuideOpen || isJournalOpen || isVictoryOpen || connectState === 'failed' || connectState === 'retrying'}
         />
 
         {/* On-screen Virtual Joystick (Available on Touch Devices / Smartboards) */}
@@ -342,6 +379,8 @@ export const App: React.FC = () => {
       />
 
       <EndNotice state={endState ?? (paused ? 'paused' : null)} onRetry={() => void sendResult()} />
+
+      <ConnectNotice state={connectState} onRetry={() => void retryConnect()} onPractice={() => setConnectState('offline')} />
     </div>
   );
 };

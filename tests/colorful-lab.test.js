@@ -243,6 +243,56 @@ test('browser: a teacher pause shows a notice and the resume hides it', { skip, 
   }
 });
 
+test('browser: a shell that does not answer - the game says so, and "다시 연결하기" connects', { skip, timeout: 90000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  const { contents } = inspectZip(buildPackage(GAME_DIR).zip);
+  const { createServer } = await import('node:http');
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+  const gameServer = createServer((req, res) => {
+    const name = new URL(req.url, 'http://x').pathname.replace(/^\/+/, '') || 'index.html';
+    const data = contents.get(name);
+    if (!data) { res.writeHead(404); res.end(); return; }
+    // A sandboxed frame has an opaque origin: module scripts need CORS, as on the real game host.
+    res.writeHead(200, { 'Content-Type': types[name.slice(name.lastIndexOf('.'))] || 'application/octet-stream', 'Access-Control-Allow-Origin': '*' });
+    res.end(data);
+  });
+  await new Promise((resolve) => gameServer.listen(0, '127.0.0.1', resolve));
+  // A tiny shell that ignores the first "ready" and answers everything after it.
+  const shellHtml = `<!doctype html><body style="margin:0"><iframe id="g" sandbox="allow-scripts allow-forms" style="width:1200px;height:800px;border:0"
+    src="http://127.0.0.1:${gameServer.address().port}/index.html"></iframe><script>
+    let readies = 0;
+    const reply = (e, m, data) => e.source.postMessage({ sdk: 'thinkgrow', v: m.v, id: m.id, type: 'reply', payload: { ok: true, data } }, '*');
+    addEventListener('message', (e) => {
+      const m = e.data;
+      if (!m || m.sdk !== 'thinkgrow' || !m.id) return;
+      if (m.type === 'ready') { if (++readies === 1) return; reply(e, m, { runId: 'r', alias: 'a', lang: 'ko', mode: 'play', config: {}, permissions: ['result', 'progress', 'save'] }); }
+      else if (m.type === 'load') reply(e, m, { state: null });
+      else reply(e, m, {});
+    });
+  </script></body>`;
+  const shellServer = createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(shellHtml); });
+  await new Promise((resolve) => shellServer.listen(0, '127.0.0.1', resolve));
+  const page = await browser.newPage({ viewport: { width: 1250, height: 850 } });
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  try {
+    await page.goto(`http://127.0.0.1:${shellServer.address().port}/`);
+    const game = page.frameLocator('#g');
+    await game.getByText('선생님 화면과 연결하지 못했어요').waitFor({ timeout: 20000 }); // after the SDK's 10 s ready timeout
+    await game.getByRole('button', { name: '연결 없이 연습하기' }).click();
+    await game.getByText('선생님 화면과 연결 안 됨').waitFor({ timeout: 5000 });
+    await game.getByRole('button', { name: '다시 연결' }).click();
+    await game.getByRole('button', { name: /게임 끝내기/ }).waitFor({ timeout: 15000 });
+    assert.equal(await game.getByText('선생님 화면과 연결 안 됨').count(), 0);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+    await new Promise((resolve) => gameServer.close(resolve));
+    await new Promise((resolve) => shellServer.close(resolve));
+  }
+});
+
 test('browser: without a shell the game runs as before, without the end button', { skip, timeout: 60000 }, async () => {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
@@ -265,6 +315,7 @@ test('browser: without a shell the game runs as before, without the end button',
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.getByText('관찰 일지').first().waitFor({ timeout: 10000 });
     assert.equal(await page.getByRole('button', { name: /게임 끝내기/ }).count(), 0);
+    assert.equal(await page.getByText('선생님 화면과 연결').count(), 0, 'no connection notice without a shell');
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

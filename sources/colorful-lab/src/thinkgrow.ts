@@ -33,7 +33,14 @@ export interface StartInfo {
   config: Record<string, unknown>;
 }
 
-let connecting: Promise<StartInfo | null> | null = null;
+/**
+ * - ok: the shell answered.
+ * - none: no shell (not framed: Vite dev server, opened from a file) - the game runs as a practice.
+ * - failed: framed but the SDK could not be loaded or the shell did not answer (M14).
+ */
+export type ConnectResult = { kind: 'ok'; info: StartInfo } | { kind: 'none' } | { kind: 'failed'; code: string };
+
+let connecting: Promise<ConnectResult> | null = null;
 let resultSent = false;
 let resultInFlight = false;
 let exited = false;
@@ -42,10 +49,10 @@ function errorCode(err: unknown): string {
   return err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
 }
 
-async function load(): Promise<StartInfo | null> {
+async function load(): Promise<ConnectResult> {
+  // Inside a shell the game is always framed. No parent means no shell.
+  if (typeof window === 'undefined' || window.parent === window) return { kind: 'none' };
   try {
-    // Inside a shell the game is always framed. No parent means no shell.
-    if (typeof window === 'undefined' || window.parent === window) return null;
     const url = new URL('thinkgrow-game-sdk.js', document.baseURI).href;
     const mod = (await import(/* @vite-ignore */ url)) as SdkModule;
     const info = await Promise.race([
@@ -54,16 +61,21 @@ async function load(): Promise<StartInfo | null> {
     ]);
     sdk = mod;
     const config = info?.config && typeof info.config === 'object' && !Array.isArray(info.config) ? (info.config as Record<string, unknown>) : {};
-    return { mode: String(info?.mode ?? ''), config };
-  } catch {
+    return { kind: 'ok', info: { mode: String(info?.mode ?? ''), config } };
+  } catch (err) {
     sdk = null;
-    return null;
+    return { kind: 'failed', code: errorCode(err) || 'CONNECT_FAILED' };
   }
 }
 
-/** Load the SDK and say hello to the shell. Resolves to the start mode, or null when there is no shell. */
-export function connect(): Promise<StartInfo | null> {
-  if (!connecting) connecting = load();
+/** Load the SDK and say hello to the shell. After a failure the next call tries again. */
+export function connect(): Promise<ConnectResult> {
+  if (!connecting) {
+    connecting = load().then((r) => {
+      if (r.kind === 'failed') connecting = null;
+      return r;
+    });
+  }
   return connecting;
 }
 
