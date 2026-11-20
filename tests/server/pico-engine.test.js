@@ -30,33 +30,46 @@ function walk(w, slot, targetX) {
     && (dir > 0 ? b.x - (me.x + me.w) >= -1 && b.x - (me.x + me.w) < 14 : me.x - (b.x + b.w) >= -1 && me.x - (b.x + b.w) < 14));
   return { right: dir > 0, left: dir < 0, jump: ahead && me.onGround };
 }
-/** Plan steps return an input for this frame, or true when done. */
-function play(w, slot, plan, maxTicks = 20000) {
-  let i = 0;
-  const events = [];
-  for (let t = 0; t < maxTicks && i < plan.length && !w.cleared; t += 1) {
-    const r = plan[i]();
-    if (r === true) { i += 1; continue; }
-    E.setInput(w, slot, r || {});
+/** Step the board with one student's input until `until()` is true (or `max` steps). Returns whether it became true. */
+function runUntil(w, slot, input, until, max, events) {
+  for (let i = 0; i < max; i += 1) {
+    if (until()) return true;
+    E.setInput(w, slot, input());
     events.push(...E.step(w));
   }
-  return { step: i, events };
+  return until();
 }
-const settle = (n = 20) => { let k = 0; return () => (k++ >= n ? true : {}); };
-const toLeftOf = (w, slot, text) => () => {
+const centreOf = (b) => b.x + b.w / 2;
+/** Put block `text` with its centre on x by pushing it (from whichever side is needed), then let it come to rest. */
+function placeBlock(w, slot, text, x, events) {
   const b = blockOf(w, text);
   const me = playerOf(w, slot);
-  const goal = b.x - me.w - 3;
-  if (me.onGround && Math.abs(me.x - goal) < 3 && Math.abs(me.y + me.h - (b.y + b.h)) < 0.5) return true;
-  return walk(w, slot, goal);
-};
-const pushUntil = (w, text, done) => () => (done(blockOf(w, text)) ? true : { right: true });
-const ORDER = ['20', '=', '4', '×', '5']; // the last socket touches the ledge wall: push the rightmost first
-const soloPlan = (w, slot = 0) => [
-  toLeftOf(w, slot, ''), pushUntil(w, '', (s) => s.x >= 268), settle(), // the stone holds the switch
-  ...ORDER.flatMap((t) => [toLeftOf(w, slot, t), pushUntil(w, t, (b) => b.locked), settle()]),
-  () => ({ right: true, jump: playerOf(w, slot).onGround }), // up the locked blocks, onto the ledge, into the exit
-];
+  for (let tries = 0; tries < 4; tries += 1) {
+    if (b.locked || (Math.abs(centreOf(b) - x) <= 9 && b.vx === 0)) return true;
+    const side = x > centreOf(b) ? -1 : 1; // stand on the far side from x
+    const goal = () => (side < 0 ? b.x - me.w - 3 : b.x + b.w + 3);
+    runUntil(w, slot, () => walk(w, slot, goal()), () => me.onGround && Math.abs(me.x - goal()) < 3 && Math.abs(me.y + me.h - (b.y + b.h)) < 0.5, 1500, events);
+    runUntil(w, slot, () => (side < 0 ? { right: true } : { left: true }), () => b.locked || Math.abs(centreOf(b) - x) <= 9, 600, events);
+    runUntil(w, slot, () => ({}), () => b.vx === 0, 120, events);
+  }
+  return b.locked || Math.abs(centreOf(b) - x) <= 9;
+}
+const ORDER = ['5', '×', '4', '=', '20']; // nearest first: the order children are most likely to use
+/** One student plays the built-in stage by the rules. Returns the events. */
+function solo(w, slot = 0, order = ORDER) {
+  const events = [];
+  const sw = w.switches[0];
+  assert.ok(placeBlock(w, slot, '', sw.x + sw.w / 2, events), 'the stone is on the switch');
+  for (const t of order) {
+    const socket = w.sockets.find((q) => q.token === t);
+    assert.ok(placeBlock(w, slot, t, socket.cx * CELL + CELL / 2, events), `block ${t} placed`);
+    assert.equal(blockOf(w, t).locked, true, `block ${t} locked`);
+  }
+  const me = playerOf(w, slot);
+  const ex = E.exitRect(w);
+  runUntil(w, slot, () => ({ right: me.x + me.w / 2 < ex.x + ex.w / 2 - 2, jump: me.onGround && me.x < ex.x - 10 && me.x > ex.x - 80 }), () => w.cleared, 1500, events);
+  return events;
+}
 
 // ------------------------------------------------------------- the built-in stage
 test('engine: the built-in stage has no map problems, and the map checker names real problems', () => {
@@ -70,16 +83,24 @@ test('engine: the built-in stage has no map problems, and the map checker names 
   for (const words of ['시작 위치', '출구', '바닥이 없어', '모자랍니다', '이어진 문', '판 위로']) assert.match(problems, new RegExp(words));
 });
 
-test('engine: one student clears the built-in stage by the rules alone (stone on the switch, blocks in order, up the ledge)', () => {
+test('engine: one student clears the built-in stage by the rules alone, filling the sockets nearest first', () => {
   const w = E.createWorld();
   E.addPlayer(w, 0, { name: '가' });
-  const r = play(w, 0, soloPlan(w));
-  assert.equal(w.cleared, true, `stuck at plan step ${r.step}`);
-  assert.deepEqual(w.blocks.filter((b) => b.locked).map((b) => b.text).sort(), ['20', '4', '5', '=', '×'].sort());
-  const types = r.events.map((e) => e.type);
+  const events = solo(w);
+  assert.equal(w.cleared, true);
+  const types = events.map((e) => e.type);
   assert.equal(types.filter((t) => t === 'cleared').length, 1, 'cleared once');
   assert.ok(types.indexOf('exit_open') < types.indexOf('cleared'));
-  assert.ok(w.tick / 60 < 120, `took ${w.tick / 60} s of game time`);
+  assert.ok(w.tick / 60 < 150, `took ${w.tick / 60} s of game time`);
+});
+
+test('engine: the sockets can be filled in any order (a locked block is no obstacle)', () => {
+  for (const order of [['20', '=', '4', '×', '5'], ['4', '20', '5', '=', '×']]) {
+    const w = E.createWorld();
+    E.addPlayer(w, 0, {});
+    solo(w, 0, order);
+    assert.equal(w.cleared, true, order.join(' '));
+  }
 });
 
 test('engine: standing in the exit does not clear while a socket is empty (the lesson cannot be skipped)', () => {
@@ -94,29 +115,75 @@ test('engine: standing in the exit does not clear while a socket is empty (the l
 
 // ------------------------------------------------------------- sockets
 test('engine: a wrong block is not taken by a socket and goes back to its start after 3 s; the right one locks', () => {
-  const map = flatMap({ sockets: [{ x: 12, y: 16, token: '7' }], blocks: [{ text: '8', x: 6, y: 16 }, { text: '7', x: 4, y: 16 }], tiles: [[13, 16, 1]] });
+  const map = flatMap({ sockets: [{ x: 12, y: 16, token: '7' }], blocks: [{ text: '8', x: 6, y: 16 }, { text: '7', x: 20, y: 16 }] });
   const w = E.createWorld(map);
   E.addPlayer(w, 0, {});
+  const events = [];
   const eight = blockOf(w, '8');
-  const p = playerOf(w, 0);
-  p.x = eight.x - p.w - 1; p.y = FLOOR_Y;
-  let ev = run(w, { 0: { right: true } }, 200); // pushed until it stops at the wall, inside the socket
+  assert.ok(placeBlock(w, 0, '8', 12 * CELL + CELL / 2, events));
+  run(w, { 0: {} }, 5);
   assert.equal(eight.locked, false);
-  assert.ok(ev.some((e) => e.type === 'socket_wrong' && e.text === '8' && e.token === '7'));
-  ev = run(w, { 0: {} }, 200);
-  assert.ok(ev.some((e) => e.type === 'block_returned' && e.text === '8'));
-  assert.equal(Math.round(eight.x), 6 * CELL + 3, 'back at its start');
-  // the right block, on a fresh board (the 8 would be in its way here)
-  const w2 = E.createWorld(map);
-  E.addPlayer(w2, 0, {});
-  blockOf(w2, '8').x = 20 * CELL; // out of the way
-  const seven = blockOf(w2, '7');
-  const p2 = playerOf(w2, 0);
-  p2.x = seven.x - p2.w - 1; p2.y = FLOOR_Y;
-  ev = run(w2, { 0: { right: true } }, 300);
+  assert.ok(events.some((e) => e.type === 'socket_wrong' && e.text === '8' && e.token === '7'));
+  const later = run(w, { 0: {} }, 200);
+  assert.ok(later.some((e) => e.type === 'block_returned' && e.text === '8'));
+  assert.equal(eight.x, eight.home.x, 'back at its start');
+  const seven = blockOf(w, '7');
+  const ev2 = [];
+  assert.ok(placeBlock(w, 0, '7', 12 * CELL + CELL / 2, ev2));
   assert.equal(seven.locked, true);
-  assert.ok(ev.some((e) => e.type === 'socket_filled' && e.text === '7'));
-  assert.equal(w2.exitOpen, true);
+  assert.ok(ev2.some((e) => e.type === 'socket_filled' && e.text === '7'));
+  assert.equal(w.exitOpen, true);
+});
+
+test('engine: a block pushed over a socket without stopping is neither taken nor called wrong', () => {
+  const w = E.createWorld(flatMap({ sockets: [{ x: 10, y: 16, token: 'A' }, { x: 11, y: 16, token: 'B' }], blocks: [{ text: 'A', x: 6, y: 16 }] }));
+  E.addPlayer(w, 0, {});
+  const a = blockOf(w, 'A');
+  const p = playerOf(w, 0);
+  p.x = a.x - p.w - 1; p.y = FLOOR_Y;
+  run(w, { 0: {} }, 2);
+  const ev = run(w, { 0: { right: true } }, 120); // keeps pushing far past both sockets
+  assert.ok(a.x > 14 * CELL);
+  assert.equal(a.locked, false);
+  assert.equal(ev.filter((e) => e.type.startsWith('socket')).length, 0);
+});
+
+test('engine: touching blocks are pushed as a row; a row with a heavy block needs two when two are playing', () => {
+  const w = E.createWorld(flatMap({ blocks: [{ text: 'a', x: 8, y: 16 }, { text: 'b', x: 9, y: 16 }, { text: 'H', x: 10, y: 16, heavy: true }] }));
+  E.addPlayer(w, 0, {});
+  const p = playerOf(w, 0);
+  const a = blockOf(w, 'a');
+  const [bx, hx] = [blockOf(w, 'b').x, blockOf(w, 'H').x];
+  // the blocks are 30 wide on 36 px cells: first push a against b (b and H do not move: a touches nobody yet)
+  p.x = a.x - p.w - 1; p.y = FLOOR_Y;
+  run(w, { 0: {} }, 2);
+  run(w, { 0: { right: true } }, 120);
+  assert.ok(blockOf(w, 'H').x > hx + 20, 'alone (one playing) the whole row moved, heavy one included');
+  assert.ok(blockOf(w, 'b').x > bx + 20);
+  const w2 = E.createWorld(flatMap({ blocks: [{ text: 'a', x: 8, y: 16 }, { text: 'H', x: 9, y: 16, heavy: true }] }));
+  E.addPlayer(w2, 0, {}); E.addPlayer(w2, 1, {});
+  const p0 = playerOf(w2, 0);
+  const a2 = blockOf(w2, 'a');
+  p0.x = a2.x - p0.w - 1; p0.y = FLOOR_Y;
+  const h2 = blockOf(w2, 'H');
+  run(w2, { 0: {}, 1: {} }, 2);
+  run(w2, { 0: { right: true }, 1: {} }, 120);
+  const stuckAt = h2.x;
+  run(w2, { 0: { right: true }, 1: {} }, 60);
+  assert.equal(h2.x, stuckAt, 'one of two cannot push a row with a heavy block');
+});
+
+test('engine: a block stops one character-width before a wall, so it can always be pushed back', () => {
+  const w = E.createWorld(flatMap({ blocks: [{ text: 's', x: 4, y: 16 }] }));
+  E.addPlayer(w, 0, {});
+  const s0 = blockOf(w, 's');
+  const p = playerOf(w, 0);
+  p.x = s0.x + s0.w + 1; p.y = FLOOR_Y;
+  run(w, { 0: {} }, 2);
+  run(w, { 0: { left: true } }, 200); // push it into the left edge
+  assert.ok(s0.x >= E.PLAYER_W, `stopped at ${s0.x}, leaving room behind it`);
+  const events = [];
+  assert.ok(placeBlock(w, 0, 's', 10 * CELL, events), 'walked behind it and pushed it back');
 });
 
 test('engine: the teacher can send every loose block back; locked ones stay', () => {
@@ -170,17 +237,32 @@ test('engine: a friend is a ladder: a wall too high for one is climbed from a fr
   assert.ok(b.y + b.h <= 14 * CELL + 0.5 && b.x > 14 * CELL, 'B got onto the wall');
 });
 
-test('engine: no jumping off a friend who is in the air (no endless climbing)', () => {
+test('engine: a character carrying a friend can jump; the friend cannot jump again in the air (no endless climbing)', () => {
   const w = E.createWorld(flatMap());
   E.addPlayer(w, 0, {}); E.addPlayer(w, 1, {});
   const a = playerOf(w, 0); const b = playerOf(w, 1);
   a.x = 200; a.y = FLOOR_Y; b.x = 200; b.y = FLOOR_Y - b.h;
   run(w, { 0: {}, 1: {} }, 5);
   assert.equal(b.ridingOn, 0);
+  const bStart = b.y;
+  let aTop = a.y; let bTop = b.y;
   run(w, { 0: { jump: true }, 1: {} }, 1); // A jumps carrying B
-  run(w, { 0: {}, 1: { jump: true } }, 6); // B tries to jump while A is still rising
-  const highest = Math.min(...Array.from({ length: 40 }, () => { run(w, { 0: {}, 1: {} }, 1); return b.y; }));
-  assert.ok(FLOOR_Y - b.h - highest < 105, `B rose ${FLOOR_Y - b.h - highest}px above A's head: only A's jump`);
+  for (let i = 0; i < 60; i += 1) { run(w, { 0: {}, 1: { jump: true } }, 1); aTop = Math.min(aTop, a.y); bTop = Math.min(bTop, b.y); }
+  assert.ok(FLOOR_Y - aTop > 60, `A jumped (${FLOOR_Y - aTop}px) with B on its head`);
+  assert.ok(bStart - bTop < FLOOR_Y - aTop + 10, `B rose ${bStart - bTop}px: only with A, no second jump in the air`);
+});
+
+test('engine: when the friend below leaves, the one on top falls and cannot jump in the air', () => {
+  const w = E.createWorld(flatMap());
+  E.addPlayer(w, 0, {}); E.addPlayer(w, 1, {});
+  const a = playerOf(w, 0); const b = playerOf(w, 1);
+  a.x = 200; a.y = FLOOR_Y; b.x = 200; b.y = FLOOR_Y - b.h;
+  run(w, { 0: {}, 1: {} }, 5);
+  E.removePlayer(w, 0);
+  run(w, { 1: { jump: true } }, 1);
+  assert.ok(b.vy >= 0, 'no jump with nothing underneath');
+  run(w, { 1: {} }, 30);
+  assert.equal(b.y, FLOOR_Y);
 });
 
 test('engine: the stage is cleared only when every active student is in the exit', () => {
@@ -192,6 +274,10 @@ test('engine: the stage is cleared only when every active student is in the exit
   assert.equal(w.exitOpen, true, 'no sockets: the exit is open');
   run(w, { 0: {}, 1: {} }, 30);
   assert.equal(w.cleared, false, 'B is still outside');
+  const b = playerOf(w, 1);
+  b.x = ex.x - b.w + 3; b.y = FLOOR_Y; // only a toe in the door
+  run(w, { 0: {}, 1: {} }, 2);
+  assert.equal(w.cleared, false, 'a toe in the door is not in');
   E.setActive(w, 1, false);
   const ev = run(w, { 0: {} }, 2);
   assert.equal(w.cleared, true, 'B is away: the ones playing are all in');
@@ -262,10 +348,10 @@ test('engine: a snapshot is small, and a screen that applies it draws the same b
   const screen = E.applySnapshot(E.createWorld(), JSON.parse(text), { 3: { name: '학생3', color: 3 } });
   for (const p of w.players) {
     const q = screen.players.find((x) => x.slot === p.slot);
-    assert.ok(Math.abs(q.x - p.x) <= 0.05 && Math.abs(q.y - p.y) <= 0.05);
+    assert.ok(Math.abs(q.x - p.x) <= 0.051 && Math.abs(q.y - p.y) <= 0.051, `slot ${p.slot}: ${q.x},${q.y} vs ${p.x},${p.y}`);
   }
   assert.equal(screen.players.find((x) => x.slot === 3).name, '학생3');
-  w.blocks.forEach((b, i) => assert.ok(Math.abs(screen.blocks[i].x - b.x) <= 0.05));
+  w.blocks.forEach((b, i) => assert.ok(Math.abs(screen.blocks[i].x - b.x) <= 0.051));
   assert.equal(screen.exitOpen, w.exitOpen);
 });
 

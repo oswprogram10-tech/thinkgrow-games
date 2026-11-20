@@ -29,14 +29,51 @@ GAME-V9의 "게임 규칙·맵·그래픽은 바꾸지 않는다"는 이 카드�
 ## 단계
 | 단계 | 내용 | 상태 |
 |---|---|---|
-| 1 | 공용 엔진 `server-games/tg-pico/shared/engine.js`와 엔진 시험 `tests/server/pico-engine.test.js`, 새 기본 스테이지 | 끝 |
-| 2 | 서버가 모둠마다 판을 돌린다. 입력(`INPUT`) → 상태(`SNAPSHOT`, 초당 20번). 서버가 클리어를 판정하고, 스테이지 묶음·맵을 보내고, 재접속을 처리하고, 메시지 횟수를 제한한다. 시작 규칙(진행 중인 모둠은 다시 시작하지 않음, 빈 모둠은 시작하지 않음). 학생의 `STAGE_CLEARED_EVENT`와 `*_SYNC` 중계를 없앤다. | 다음 |
-| 3 | 학생 화면: 입력 보내기, 받은 상태를 0.1초 늦춰 부드럽게 그리기. 판 비율 유지, 터치 버튼을 판 밖으로, 고해상도. 한국어 문구와 조작법. 색 대비. 화면 읽기 안내 | |
-| 4 | 교사 화면·스튜디오: 스테이지 묶음 고르기, 모둠 타이머, '블록 제자리' 버튼. 스튜디오 시험 플레이를 공용 엔진으로 하고 맵 검사(`checkMap`) 결과를 보여 준다. 캔버스 맞춤과 포인터 입력 | |
+| 1 | 공용 엔진 `server-games/tg-pico/shared/engine.js`와 엔진 시험 `tests/server/pico-engine.test.js`, 새 기본 스테이지 | 끝 (리뷰 반영) |
+| 2 | 서버가 모둠마다 판을 돌린다. 입력(`INPUT`) → 상태(`SNAPSHOT`, 초당 20번). 서버가 클리어를 판정하고, 스테이지 묶음·맵을 보내고, 재접속을 처리하고, 메시지 횟수를 제한한다. 시작 규칙(진행 중인 모둠은 다시 시작하지 않음, 빈 모둠은 시작하지 않음). 학생의 `STAGE_CLEARED_EVENT`와 `*_SYNC` 중계를 없앤다. | 끝 |
+| 3 | 학생 화면: 입력 보내기, 받은 상태를 0.1초 늦춰 부드럽게 그리기. 판 비율 유지, 터치 버튼을 판 밖으로, 고해상도. 한국어 문구와 조작법. 색 대비. 화면 읽기 안내 | 끝 |
+| 4 | 교사 화면·스튜디오: 스테이지 묶음 고르기, 모둠 타이머, '블록 제자리' 버튼. 스튜디오 시험 플레이를 공용 엔진으로 하고 맵 검사(`checkMap`) 결과를 보여 준다. 캔버스 맞춤과 포인터 입력 | 끝 |
 | 5 | 학년·과목별 기본 스테이지 묶음(교사 검토 필요) | |
 | 6 | 브라우저 시험: 학생 둘이 한 모둠에서 서로 보이는지, 스위치를 밟고 지나가기, 무거운 블록, 모두 출구, 개발자 도구로 클리어를 보내도 안 되는지, 재접속, 30명 모의 부하 | |
 
-2~4단계는 함께 들어가야 게임이 다시 끝까지 돈다. 학생 화면이 새 메시지를 알아야 하기 때문이다.
+2~4단계는 함께 들어가야 게임이 다시 끝까지 돈다. 학생 화면이 새 메시지를 알아야 하기 때문이다. 그래서 2~4단계를 한 묶음으로 넣었다. 이 묶음에 맞춰 단위 시험 `tests/server/pico.test.js`를 고쳤다. 학생이 보낸 클리어는 무시하고, 실제로 걸어서 모두 출구에 들어가야 클리어되는지 본다.
+
+## 메시지 규약(2~4단계)
+모든 메시지는 JSON 텍스트 한 개다. 바뀌지 않은 메시지는 "그대로"라고 적었다.
+
+학생 → 서버
+- `STUDENT_HELLO`, `JOIN_GROUP_REQUEST {groupId}`, `LEAVE_GROUP`: 그대로. `colorIndex`는 보내지 않는다(서버가 자리 번호로 정한다).
+- `INPUT {left, right, jump}`(불린 셋): 키 상태가 바뀔 때마다 보내고, 진행 중에는 0.5초마다 한 번 더 보낸다. 서버는 그 학생의 캐릭터가 있고 모둠이 진행 중일 때만 받는다. 연결마다 초당 40개, 순간 80개를 넘는 메시지는 버린다.
+- 없앤 것: `STAGE_CLEARED_EVENT`, `PLAYER_POS_SYNC`, `PLAYER_INPUT_SYNC`, `BLOCK_SYNC`.
+
+서버 → 학생
+- `HELLO_OK`, `JOIN_GROUP_SUCCESS`, `JOIN_GROUP_REJECTED`, `LEFT_GROUP`, `NEW_PLAYER_JOINED`, `PLAYER_DISCONNECTED`, `SESSION_CONFIG_CHANGED`, `STAGE_END_SIGNAL`, `ERROR`: 그대로.
+  - 모둠이 6명으로 차면 `JOIN_GROUP_REJECTED {code:'GROUP_FULL'}`.
+- `STAGE_START_SIGNAL {stageId, attempt, resume, elapsedSeconds, timeLimit, map, roster, you, snapshot}`
+  - 시작할 때, 그리고 진행 중에 들어오거나 다시 붙은 학생에게 보낸다.
+  - `map`: 맵 본문(`title, subject, time_limit, grid, entities`).
+  - `roster`: `{ "<slot>": {name, color} }`.
+  - `you`: 내 캐릭터의 slot, 없으면 null.
+  - `snapshot`: `PicoEngine.snapshot` 결과.
+  - `attempt`: 같은 단계를 다시 시작할 때마다 1씩 오른다.
+- `STAGE_PAUSE_SIGNAL {stageId, attempt, elapsedSeconds, map, roster, you, snapshot}`: 판을 멈춘 채로 그릴 수 있게 같은 내용을 싣는다.
+- `SNAPSHOT {stageId, attempt, s}`: 진행 중에 초당 20번. `s`는 `PicoEngine.snapshot` 결과.
+- `ROSTER {stageId, attempt, roster}`: 캐릭터가 늘거나 줄 때.
+- `STAGE_EVENT {kind, text?, token?}`: `kind`는 `socket_filled`, `socket_wrong`, `block_returned`, `exit_open` 중 하나다. 화면 안내용이다.
+- `STAGE_CLEARED {stageId, clearTimeStr, nextStage}`: 서버가 판정한 클리어. 모둠원 화면이 모두 함께 멈춘다. `ROOM_STAGE_CLEARED_ANNOUNCEMENT`를 대신한다.
+- `TEACHER_COMMAND {action, message}`: `action`은 `SEND_HINT`, `FORCE_OPEN_DOOR`, `RESET_BLOCKS` 중 하나다. 문과 블록은 서버 판에서 이미 바뀌었으므로 화면은 안내만 한다.
+
+교사 → 서버
+- 그대로: `REGISTER_TEACHER_DASHBOARD`, `CONFIG_SUBJECT_ROOM`(학년이 없으면 지금 값을 유지), `PAUSE_STAGE_COMMAND`, `END_GROUP_SESSION`.
+- `START_STAGE_COMMAND {groupId}`: `0`이면 접속자가 있고 WAITING·CLEARED·PAUSED인 모둠만 시작한다. 진행 중인 모둠은 다시 시작하지 않는다.
+- `TEACHER_INTERVENE {groupId, action}`: `action`은 `SEND_HINT`(message 포함), `FORCE_OPEN_DOOR`, `RESET_BLOCKS` 중 하나다.
+- `SET_STAGE_SET {mapIds}`: 스튜디오 맵 id 목록이다. 빈 목록이면 기본 스테이지를 쓴다. n단계는 목록의 n번째 맵이고, 목록보다 길어지면 마지막 맵을 쓴다. 학급 데이터라 방을 다시 열어도 남는다.
+
+서버 → 교사
+- 그대로: `INIT_DASHBOARD_STATE`, `DASHBOARD_UPDATE_GROUPS`, `LOG_STAGE_CLEARED`, `MAPS_CHANGED`, `SESSION_CONFIG_CHANGED`.
+- 위 메시지에 더하는 것: `stageSet`(맵 id 목록)과, 모둠마다 `characters`(지금 판의 캐릭터 수)·`stageTitle`.
+
+저장(서버를 다시 켤 때): 판 안의 위치는 저장하지 않는다. 다시 켜지면 진행 중이던 단계의 판이 처음 자리부터 다시 놓이고, 시간은 지금처럼 이어진다.
 
 ## 1단계에서 확인한 것
 - `node --test tests/server/pico-engine.test.js`: 14개 통과.
@@ -46,6 +83,24 @@ GAME-V9의 "게임 규칙·맵·그래픽은 바꾸지 않는다"는 이 카드�
   - 친구 머리를 딛고 혼자 못 오르는 벽을 오른다.
   - 같은 입력이면 같은 결과가 나온다. 상태 묶음은 6명 기준 600바이트 미만이다.
 - 기존 pico 시험은 그대로 통과한다. 1단계는 기존 게임 동작을 바꾸지 않는다(엔진은 아직 아무 화면도 쓰지 않는다).
+
+## 1단계 리뷰에서 바꾼 규칙
+독립 리뷰가 실제로 막히는 경우를 찾아 규칙을 고쳤다.
+- 가까운 블록부터 칸에 넣으면, 잠긴 블록이 벽이 되어 나머지 칸을 막았다. 그래서 잠긴 블록은 칸에 가라앉아 장애물이 아니게 했다. 이제 넣는 순서는 상관없다.
+- 칸 위를 지나가기만 해도 블록이 잠겼다(소수 비교 오류). 이제 손을 떼어 실제로 멈춘 블록만 잠긴다.
+- 벽에 붙인 블록은 뒤로 돌아가 밀 수 없었다. 이제 블록은 벽 앞에서 캐릭터 한 명이 설 틈을 두고 멈춘다.
+- 붙어 있는 블록은 한 줄로 같이 밀린다. 줄에 무거운 블록이 있으면 미는 사람이 더 필요하다.
+- 친구를 태운 캐릭터가 점프하지 못했다. 이제 머리가 친구 발에 걸리지 않는다.
+- 아래 친구가 나가면 위의 친구는 공중에서 점프하지 못한다.
+- 출구는 발끝이 아니라 몸 가운데가 안에 들어와야 한다.
+- 다시 나타나는 위치는 자리 번호로 정한다(10px 간격).
+- 기본 스테이지 출구 언덕은 2칸 높이로 낮췄다. 혼자서도 갈 수 있다.
+
+## 아직 안 한 것
+- 제한 시간은 학생·교사 화면에 보여 주기만 한다. 시간이 지나도 서버가 멈추지 않는다.
+- '도움 필요'(STUCK) 자동 판정을 하지 않는다.
+- 학년·과목별 기본 스테이지 묶음(5단계). 지금 기본 스테이지는 "5 × 4 = 20" 하나다.
+- 게임 이름을 바꾸지 않았다(사용자 결정).
 
 ## 정해 둔 기본값(바꿀 수 있음)
 - 늦게 들어온 학생은 시작 위치에 바로 나타난다.

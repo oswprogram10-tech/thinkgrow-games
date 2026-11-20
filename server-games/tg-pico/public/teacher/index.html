@@ -51,6 +51,7 @@
     .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 
     .control-bar {
+      flex-wrap: wrap;
       background: #11141b;
       border-bottom: 1px solid var(--border);
       padding: 10px 24px;
@@ -206,6 +207,17 @@
     }
     .feed-item.clear { border-left-color: var(--accent); }
     .feed-time { color: var(--muted); font-size: 10px; }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+    .stage-name-box { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .stage-title { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tag.solo { background: rgba(210,153,34,.18); color: var(--warning); border: 1px solid rgba(210,153,34,.4); }
+    .stage-set-info { font-size: 12px; color: var(--muted); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .set-list { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; }
+    .set-row { display: flex; align-items: center; gap: 6px; font-size: 13px; background: #0d1117; border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+    .set-row label { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }
+    .set-row .set-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .set-row .set-no { color: var(--blue); font-weight: bold; min-width: 3.2em; }
+    .set-row button { padding: 2px 8px; font-size: 12px; }
     .dlg-back { position: fixed; inset: 0; background: rgba(1,4,9,.7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     .dlg-back[hidden] { display: none; }
     .dlg-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 20px; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
@@ -239,21 +251,31 @@
   <!-- 컨트롤 바 -->
   <div class="control-bar">
     <div class="course-selector">
-      <span>수업 과목:</span>
+      <label for="courseSubject">수업 과목:</label>
       <select id="courseSubject" onchange="updateCourseConfig()">
-        <option value="MATH">수학 (Math) - 4학년 1학기 괄호와 혼합계산</option>
-        <option value="KOREAN">국어 (Korean) - 문장 성분과 어순 정렬</option>
-        <option value="SCIENCE">과학 (Science) - 생태계 먹이사슬과 상태변화</option>
-        <option value="SOCIAL">사회 (Social) - 역사 연대기 배열</option>
-        <option value="ENGLISH">영어 (English) - 5형식 문장 구성</option>
-        <option value="CUSTOM">커스텀 맵 (스튜디오 제작 맵)</option>
+        <option value="MATH" data-unit="괄호와 혼합계산">수학 (Math) - 괄호와 혼합계산</option>
+        <option value="KOREAN" data-unit="문장 성분과 어순 정렬">국어 (Korean) - 문장 성분과 어순 정렬</option>
+        <option value="SCIENCE" data-unit="생태계 먹이사슬과 상태변화">과학 (Science) - 생태계 먹이사슬과 상태변화</option>
+        <option value="SOCIAL" data-unit="역사 연대기 배열">사회 (Social) - 역사 연대기 배열</option>
+        <option value="ENGLISH" data-unit="5형식 문장 구성">영어 (English) - 5형식 문장 구성</option>
+        <option value="CUSTOM" data-unit="스튜디오 제작 맵">커스텀 맵 (스튜디오 제작 맵)</option>
       </select>
+      <label for="courseGrade">학년:</label>
+      <select id="courseGrade" onchange="updateCourseConfig()">
+        <option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option>
+        <option value="4" selected>4학년</option><option value="5">5학년</option><option value="6">6학년</option>
+      </select>
+    </div>
+
+    <div class="course-selector">
+      <button id="btnStageSet" onclick="openStageSet()">🗂 스테이지 묶음</button>
+      <span id="stageSetInfo" class="stage-set-info" aria-live="polite"></span>
     </div>
 
     <span id="mapInfo" style="font-size:12px;color:var(--muted)"></span>
 
     <div style="display: flex; gap: 8px;">
-      <button class="btn-green" onclick="startAllStages()">▶ 전체 일괄 시작</button>
+      <button class="btn-green" onclick="startAllStages()">▶ 기다리는 모둠 모두 시작</button>
       <button onclick="pauseAllStages()">⏸ 전체 일시 정지</button>
       <button class="btn-danger" onclick="endAllSessions()">■ 전체 종료</button>
     </div>
@@ -270,12 +292,7 @@
         <span>실시간 활동 로그</span>
         <span style="font-size: 11px; color: var(--muted);">LIVE</span>
       </div>
-      <div class="feed-container" id="feedContainer">
-        <div class="feed-item">
-          <div class="feed-time">15:00:00</div>
-          <div>서버가 초기화되었습니다. 학생들의 접속을 대기 중입니다.</div>
-        </div>
-      </div>
+      <div class="feed-container" id="feedContainer" aria-live="polite"></div>
     </div>
   </main>
 
@@ -307,6 +324,21 @@
     </div>
   </div>
 
+  <!-- 스테이지 묶음 창 -->
+  <div id="setDlg" class="dlg-back" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
+    <div class="dlg-box" style="max-width:560px">
+      <div id="setTitle" class="dlg-title">스테이지 묶음</div>
+      <div class="dlg-text">체크한 맵이 1단계, 2단계… 순서로 나와요. 단계가 묶음보다 길어지면 마지막 맵을 써요. 아무것도 고르지 않으면 기본 스테이지를 써요.</div>
+      <div id="setList" class="set-list"></div>
+      <div id="setNote" class="dlg-count" style="text-align:left"></div>
+      <div class="dlg-actions">
+        <button id="setDefault">기본 스테이지만</button>
+        <button id="setNo">취소</button>
+        <button id="setYes" class="btn-green">저장</button>
+      </div>
+    </div>
+  </div>
+
   <script src="tg-client.js"></script>
   <script>
     function openMapStudio() {
@@ -315,12 +347,60 @@
     function escapeHtml(value) {
       return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     }
+    const $ = (id) => document.getElementById(id);
+
+    // ─── 창(대화상자) 공통: Esc로 취소, Tab은 창 안에서만, 닫으면 연 버튼으로 초점 복귀 ───
+    const modalStack = [];
+    function describeOpener(el) {
+      if (!el || el === document.body) return null;
+      const card = el.closest && el.closest('.group-card');
+      if (card && el.dataset && el.dataset.act) return { el, sel: `.group-card[data-group="${card.dataset.group}"] [data-act="${el.dataset.act}"]` };
+      return { el, sel: el.id ? `#${el.id}` : null };
+    }
+    function focusables(root) {
+      return Array.from(root.querySelectorAll('button, textarea, input, select, [tabindex]'))
+        .filter(e => !e.disabled && !e.hidden && e.tabIndex >= 0 && e.offsetParent !== null);
+    }
+    function showModal(el, cancel, focusEl) {
+      modalStack.push({ el, cancel, opener: describeOpener(document.activeElement) });
+      el.hidden = false;
+      const first = focusEl || focusables(el)[0];
+      if (first) first.focus();
+    }
+    function hideModal(el) {
+      el.hidden = true;
+      const i = modalStack.findIndex(m => m.el === el);
+      if (i < 0) return;
+      const [m] = modalStack.splice(i, 1);
+      const o = m.opener;
+      if (!o) return;
+      // 카드는 갱신될 때마다 다시 만들어지므로 연 버튼은 선택자로 다시 찾는다.
+      const target = (o.sel && document.querySelector(o.sel)) || (o.el.isConnected ? o.el : null);
+      if (target && !target.disabled) target.focus();
+    }
+    document.addEventListener('keydown', (e) => {
+      const top = modalStack[modalStack.length - 1];
+      if (!top) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        top.cancel();
+      } else if (e.key === 'Tab') {
+        const list = focusables(top.el);
+        if (!list.length) { e.preventDefault(); return; }
+        const first = list[0];
+        const last = list[list.length - 1];
+        const at = document.activeElement;
+        if (!top.el.contains(at)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+      }
+    }, true);
 
     // ─── 화면 안 확인·입력 창 ───
     const HINT_MAX = 200;
     let dlgDone = null;
     function closeDialog(result) {
-      document.getElementById('dlg').hidden = true;
+      hideModal($('dlg'));
       const done = dlgDone;
       dlgDone = null;
       if (done) done(result);
@@ -330,18 +410,20 @@
       return openDialog({ title: '확인', text, yesLabel });
     }
     /** 입력 창. 확인하면 글자(앞뒤 공백 없이), 취소하면 null로 풀린다. */
-    function askText(text, initial, maxChars) {
-      return openDialog({ title: '힌트 보내기', text, input: true, initial, maxChars, yesLabel: '보내기' });
+    function askText(text, initial, maxChars, placeholder = '') {
+      return openDialog({ title: '힌트 보내기', text, input: true, initial, maxChars, placeholder, yesLabel: '보내기' });
     }
-    function openDialog({ title, text, yesLabel, input = false, initial = '', maxChars = HINT_MAX }) {
-      if (dlgDone) closeDialog(input ? null : false);
-      document.getElementById('dlgTitle').textContent = title;
-      document.getElementById('dlgText').textContent = text;
-      document.getElementById('dlgYes').textContent = yesLabel;
-      const box = document.getElementById('dlgInput');
-      const count = document.getElementById('dlgCount');
+    function cancelDialog() { closeDialog($('dlgInput').hidden ? false : null); }
+    function openDialog({ title, text, yesLabel, input = false, initial = '', maxChars = HINT_MAX, placeholder = '' }) {
+      if (dlgDone) closeDialog($('dlgInput').hidden ? false : null);
+      $('dlgTitle').textContent = title;
+      $('dlgText').textContent = text;
+      $('dlgYes').textContent = yesLabel;
+      const box = $('dlgInput');
+      const count = $('dlgCount');
       box.hidden = !input;
       count.hidden = !input;
+      box.placeholder = placeholder;
       if (input) {
         box.maxLength = maxChars;
         box.value = initial;
@@ -349,21 +431,23 @@
         box.oninput = update;
         update();
       }
-      document.getElementById('dlg').hidden = false;
-      (input ? box : document.getElementById('dlgYes')).focus();
-      return new Promise((resolve) => { dlgDone = resolve; });
+      const promise = new Promise((resolve) => { dlgDone = resolve; });
+      showModal($('dlg'), cancelDialog, input ? box : $('dlgYes'));
+      return promise;
     }
-    document.getElementById('dlgNo').onclick = () => closeDialog(document.getElementById('dlgInput').hidden ? false : null);
-    document.getElementById('dlgYes').onclick = () => {
-      const box = document.getElementById('dlgInput');
+    $('dlgNo').onclick = cancelDialog;
+    $('dlgYes').onclick = () => {
+      const box = $('dlgInput');
       closeDialog(box.hidden ? true : box.value.trim());
     };
 
     let sock = null;
     let sessionData = null;
     let savedMaps = [];
+    let stageSet = [];
+    const LOG_MAX = 200;
 
-    function setStatus(text) { document.getElementById('serverInfoText').innerText = text; }
+    function setStatus(text) { $('serverInfoText').innerText = text; }
 
     // 실시간 연결: TgClient.socket이 끊기면 스스로 다시 붙고, 붙을 때마다 관제 상태를 새로 받는다.
     function connectWs() {
@@ -380,25 +464,37 @@
     }
 
     function handleServerMessage(msg) {
+      // 스테이지 묶음은 어떤 메시지에 실려 와도 따른다.
+      if (Array.isArray(msg.stageSet)) { stageSet = msg.stageSet.slice(); renderStageSet(); }
       if (msg.event === 'INIT_DASHBOARD_STATE') {
         sessionData = msg.sessionState;
         savedMaps = msg.maps || [];
-        document.getElementById('courseSubject').value = sessionData.subject;
+        syncConfigControls();
+        syncTimers(sessionData.groups, msg.serverNow);
         renderGroups();
         renderMapInfo();
+        renderStageSet();
       } else if (msg.event === 'SESSION_CONFIG_CHANGED') {
-        if (sessionData) sessionData = msg.sessionState;
+        if (!sessionData) return;
+        sessionData = msg.sessionState;
+        syncConfigControls(); // 다른 교사 탭에서 바꾼 과목·학년도 따라간다
+        syncTimers(sessionData.groups, msg.serverNow);
+        renderGroups();
       } else if (msg.event === 'MAPS_CHANGED') {
         savedMaps = msg.maps || [];
         renderMapInfo();
+        renderStageSet();
+        if (!$('setDlg').hidden) renderStageSetList();
       } else if (!sessionData) {
         return;
       } else if (msg.event === 'DASHBOARD_UPDATE_GROUPS') {
         sessionData.groups = msg.groups;
+        syncTimers(msg.groups, msg.serverNow);
         renderGroups();
       } else if (msg.event === 'LOG_STAGE_CLEARED') {
         addFeedLog(`🎉 [${msg.groupId}모둠] Stage ${msg.stageId} 클리어! (소요 시간: ${msg.clearTimeStr})`, true);
         sessionData.groups = msg.groups;
+        syncTimers(msg.groups, msg.serverNow);
         renderGroups();
       } else if (msg.event === 'ERROR') {
         addFeedLog(msg.message || '문제가 생겼어요.');
@@ -406,12 +502,141 @@
     }
 
     function renderMapInfo() {
-      const el = document.getElementById('mapInfo');
+      const el = $('mapInfo');
       el.textContent = savedMaps.length ? `스튜디오에서 올린 맵 ${savedMaps.length}개 보관 중` : '';
     }
 
+    // ─── 과목·학년 ───
+    function syncConfigControls() {
+      if (!sessionData) return;
+      const subject = $('courseSubject');
+      const grade = $('courseGrade');
+      if (sessionData.subject && Array.from(subject.options).some(o => o.value === sessionData.subject)) subject.value = sessionData.subject;
+      if (sessionData.grade && Number(sessionData.grade) >= 1 && Number(sessionData.grade) <= 6) grade.value = String(sessionData.grade);
+    }
+    function updateCourseConfig() {
+      const select = $('courseSubject');
+      sendCmd({
+        event: 'CONFIG_SUBJECT_ROOM',
+        subject: select.value,
+        grade: Number($('courseGrade').value),
+        unitTitle: select.selectedOptions[0].dataset.unit || ''
+      });
+    }
+
+    // ─── 스테이지 묶음 ───
+    const mapTitle = (id) => { const m = savedMaps.find(x => x.id === id); return m ? m.title : '(지워진 맵)'; };
+    function renderStageSet() {
+      const el = $('stageSetInfo');
+      const text = stageSet.length ? stageSet.map((id, i) => `${i + 1}단계: ${mapTitle(id)}`).join(', ') : '기본 스테이지';
+      el.textContent = text;
+      el.title = text;
+    }
+    let setDraft = [];
+    function openStageSet() {
+      setDraft = stageSet.filter(id => savedMaps.some(m => m.id === id));
+      $('setNote').textContent = savedMaps.length ? '' : '스튜디오에서 맵을 서버로 보내면 여기에 나타나요. 지금은 기본 스테이지만 쓸 수 있어요.';
+      renderStageSetList();
+      showModal($('setDlg'), closeStageSet, $('setYes'));
+    }
+    function closeStageSet() { hideModal($('setDlg')); }
+    function renderStageSetList(focusKey) {
+      const list = $('setList');
+      list.innerHTML = '';
+      setDraft = setDraft.filter(id => savedMaps.some(m => m.id === id));
+      const rows = setDraft.concat(savedMaps.map(m => m.id).filter(id => !setDraft.includes(id)));
+      rows.forEach((id) => {
+        const at = setDraft.indexOf(id);
+        const row = document.createElement('div');
+        row.className = 'set-row';
+        const label = document.createElement('label');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = at >= 0;
+        cb.dataset.key = `cb${id}`;
+        cb.onchange = () => {
+          if (cb.checked) setDraft.push(id); else setDraft = setDraft.filter(x => x !== id);
+          renderStageSetList(`cb${id}`);
+        };
+        const no = document.createElement('span');
+        no.className = 'set-no';
+        no.textContent = at >= 0 ? `${at + 1}단계` : '';
+        const name = document.createElement('span');
+        name.className = 'set-name';
+        name.textContent = mapTitle(id);
+        name.title = mapTitle(id);
+        label.append(cb, no, name);
+        row.appendChild(label);
+        if (at >= 0) {
+          const move = (dir) => {
+            const j = at + dir;
+            if (j < 0 || j >= setDraft.length) return;
+            [setDraft[at], setDraft[j]] = [setDraft[j], setDraft[at]];
+            renderStageSetList(`${dir < 0 ? 'up' : 'dn'}${id}`);
+          };
+          const up = document.createElement('button');
+          up.textContent = '▲';
+          up.setAttribute('aria-label', `${mapTitle(id)} 앞 단계로`);
+          up.dataset.key = `up${id}`;
+          up.disabled = at === 0;
+          up.onclick = () => move(-1);
+          const dn = document.createElement('button');
+          dn.textContent = '▼';
+          dn.setAttribute('aria-label', `${mapTitle(id)} 뒤 단계로`);
+          dn.dataset.key = `dn${id}`;
+          dn.disabled = at === setDraft.length - 1;
+          dn.onclick = () => move(1);
+          row.append(up, dn);
+        }
+        list.appendChild(row);
+      });
+      if (focusKey) {
+        let t = Array.from(list.querySelectorAll('[data-key]')).find(e => e.dataset.key === focusKey);
+        if (!t || t.disabled) t = Array.from(list.querySelectorAll('[data-key]')).find(e => e.dataset.key === focusKey.replace(/^(up|dn)/, 'cb'));
+        if (t) t.focus();
+      }
+    }
+    $('setDefault').onclick = () => { setDraft = []; renderStageSetList(); $('setNote').textContent = '저장하면 기본 스테이지만 써요.'; };
+    $('setNo').onclick = closeStageSet;
+    $('setYes').onclick = () => {
+      if (sendCmd({ event: 'SET_STAGE_SET', mapIds: setDraft.slice() })) {
+        stageSet = setDraft.slice(); // 서버가 같은 값을 돌려주면 그대로 맞는다
+        renderStageSet();
+        addFeedLog(stageSet.length ? `스테이지 묶음을 바꿨어요: ${$('stageSetInfo').textContent}` : '스테이지 묶음을 기본 스테이지로 바꿨어요.');
+      }
+      closeStageSet();
+    };
+
+    // ─── 모둠 타이머(M8): 받은 값과 받은 시각으로 화면에서 1초마다 계산 ───
+    const timers = {};
+    function syncTimers(groups, serverNow) {
+      const now = Date.now();
+      for (const gid of Object.keys(groups || {})) {
+        const g = groups[gid];
+        const key = `${g.isStarted ? 1 : 0}|${g.stageStartTime}|${g.stageElapsedSeconds}|${g.currentStage}`;
+        const old = timers[gid];
+        if (old && old.key === key) continue; // 같은 판이 계속 흐르는 중: 받은 시각을 그대로 둔다
+        // 서버가 serverNow(밀리초)를 함께 보내면 이미 흐른 시간을 알 수 있다. 없으면 지금부터 센다.
+        const run = g.isStarted && g.stageStartTime && Number.isFinite(serverNow) ? Math.max(0, (serverNow - g.stageStartTime) / 1000) : 0;
+        timers[gid] = { key, base: Number(g.stageElapsedSeconds) || 0, since: g.isStarted ? now - run * 1000 : null };
+      }
+    }
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function tickTimers() {
+      const now = Date.now();
+      for (const gid of Object.keys(timers)) {
+        const el = $(`timer_${gid}`);
+        const t = timers[gid];
+        if (el) el.textContent = fmtTime(t.base + (t.since !== null ? (now - t.since) / 1000 : 0));
+      }
+    }
+    setInterval(tickTimers, 1000);
+
     function renderGroups() {
-      const container = document.getElementById('groupsContainer');
+      const container = $('groupsContainer');
       container.innerHTML = '';
       if (!sessionData || !sessionData.groups) return;
 
@@ -429,6 +654,7 @@
         card.className = `group-card ${String(g.status || 'WAITING').toLowerCase()}`;
         card.dataset.group = g.groupId;
 
+        const empty = g.members.length === 0;
         const membersHtml = g.members.length > 0
           ? g.members.map(m => `<span class="tag">${escapeHtml(m.name)}</span>`).join('')
           : '<span class="tag" style="color: #64748b;">접속자 없음</span>';
@@ -436,17 +662,24 @@
         let historyHtml = '';
         if (g.clearedStages && g.clearedStages.length > 0) {
           historyHtml = g.clearedStages.map(s =>
-            `<div class="history-item"><span>Stage ${s.stageId}</span><span style="color: var(--accent); font-weight: bold;">${escapeHtml(s.clearTimeStr)}</span></div>`
+            `<div class="history-item"><span>Stage ${escapeHtml(s.stageId)}</span><span style="color: var(--accent); font-weight: bold;">${escapeHtml(s.clearTimeStr)}</span></div>`
           ).join('');
         } else {
           historyHtml = '<div style="color: #64748b;">클리어 기록 없음</div>';
         }
 
+        const running = g.status === 'IN_PROGRESS';
+        const startLabel = g.status === 'PAUSED' ? '▶ 계속' : g.status === 'CLEARED' ? '▶ 다음 단계' : '▶ 시작';
+        const noOne = empty ? 'disabled title="받을 학생이 없어요"' : '';
+        const solo = g.characters === 1 ? '<span class="tag solo" title="캐릭터가 하나뿐인 모둠">혼자</span>' : '';
+        const stageTitle = g.stageTitle ? `<span class="stage-title" title="${escapeHtml(g.stageTitle)}">${escapeHtml(g.stageTitle)}</span>` : '';
+
         card.innerHTML = `
           <div class="card-header">
             <div class="group-title">
-              <span>${g.groupId}모둠</span>
+              <span>${escapeHtml(g.groupId)}모둠</span>
               <span class="member-count">(${g.members.length}명)</span>
+              ${solo}
             </div>
             <span class="tag" style="background: #21262d; color: ${statusColor};">
               ${statusLabels[g.status] || '대기'}
@@ -454,8 +687,11 @@
           </div>
 
           <div class="stage-badge">
-            <span class="stage-name">Stage ${g.currentStage}</span>
-            <span class="stage-timer" id="timer_${g.groupId}">00:00</span>
+            <div class="stage-name-box">
+              <span class="stage-name">Stage ${escapeHtml(g.currentStage)}</span>
+              ${stageTitle}
+            </div>
+            <span class="stage-timer" id="timer_${escapeHtml(g.groupId)}">00:00</span>
           </div>
 
           <div class="members-tags">${membersHtml}</div>
@@ -466,32 +702,37 @@
           </div>
 
           <div class="card-actions">
-            <button class="btn-sm" data-act="hint" ${isClosed ? 'disabled' : ''}>💡 힌트</button>
-            <button class="btn-sm" data-act="door" ${isClosed ? 'disabled' : ''}>🚪 문 열기</button>
+            <button class="btn-sm" data-act="hint" ${isClosed ? 'disabled' : noOne}>💡 힌트</button>
+            <button class="btn-sm" data-act="door" ${isClosed ? 'disabled' : noOne}>🚪 문 열기</button>
+            <button class="btn-sm" data-act="reset" ${isClosed ? 'disabled' : noOne}>🧱 블록 제자리</button>
             <button class="btn-sm" data-act="pause" ${isClosed || !g.isStarted ? 'disabled' : ''}>⏸ 정지</button>
-            <button class="btn-sm btn-green" data-act="start" ${isClosed ? 'disabled' : ''}>${g.status === 'PAUSED' ? '▶ 계속' : '▶ 시작'}</button>
+            <button class="btn-sm btn-green" data-act="start" ${isClosed || running ? 'disabled' : ''}>${startLabel}</button>
             <button class="btn-sm btn-danger" data-act="end" ${isClosed ? 'disabled' : ''}>■ 종료</button>
           </div>
         `;
-        const actions = { hint: sendHint, door: forcePass, pause: pauseSingleGroup, start: startSingleGroup, end: endSingleGroup };
+        const actions = { hint: sendHint, door: forcePass, reset: resetBlocks, pause: pauseSingleGroup, start: startSingleGroup, end: endSingleGroup };
         card.querySelectorAll('[data-act]').forEach(btn => { btn.onclick = () => actions[btn.dataset.act](g.groupId); });
         container.appendChild(card);
       }
+      tickTimers();
     }
 
     function addFeedLog(text, isClear = false) {
-      const feed = document.getElementById('feedContainer');
+      const feed = $('feedContainer');
       const now = new Date().toTimeString().split(' ')[0];
       const div = document.createElement('div');
       div.className = `feed-item ${isClear ? 'clear' : ''}`;
       div.innerHTML = `<div class="feed-time">${now}</div><div>${escapeHtml(text)}</div>`;
       feed.insertBefore(div, feed.firstChild);
+      while (feed.children.length > LOG_MAX) feed.removeChild(feed.lastChild);
     }
 
     function sendCmd(obj) { return !!sock && sock.send(JSON.stringify(obj)); }
+    const hasMembers = (gid) => { const g = sessionData && sessionData.groups && sessionData.groups[gid]; return !!g && g.members.length > 0; };
+    function nobody(gid) { addFeedLog(`[${gid}모둠] 받을 학생이 없어요.`); }
 
     function startAllStages() {
-      if (sendCmd({ event: 'START_STAGE_COMMAND', groupId: 0 })) addFeedLog('전체 모둠의 스테이지를 일괄 시작했습니다.');
+      if (sendCmd({ event: 'START_STAGE_COMMAND', groupId: 0 })) addFeedLog('기다리는 모둠(대기·다음 단계·일시 정지, 접속자 있음)에 시작 신호를 보냈습니다.');
     }
 
     function pauseAllStages() {
@@ -513,11 +754,12 @@
     }
 
     function startSingleGroup(gid) {
-      if (sendCmd({ event: 'START_STAGE_COMMAND', groupId: gid })) addFeedLog(`[${gid}모둠] 스테이지를 시작했습니다.`);
+      if (sendCmd({ event: 'START_STAGE_COMMAND', groupId: gid })) addFeedLog(`[${gid}모둠] 스테이지 시작 신호를 보냈습니다.`);
     }
 
     async function sendHint(gid) {
-      const msg = await askText(`[${gid}모둠]에게 전송할 힌트를 입력하세요:`, '인간 사다리를 3단으로 쌓아 높은 곳의 연산 기호를 회수하세요!', HINT_MAX);
+      if (!hasMembers(gid)) { nobody(gid); return; }
+      const msg = await askText(`[${gid}모둠]에게 전송할 힌트를 입력하세요:`, '', HINT_MAX, '예: 친구 머리 위로 올라가 보세요');
       if (!msg) return;
       if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'SEND_HINT', message: msg })) {
         addFeedLog(`[${gid}모둠]에게 힌트 메시지를 전송했습니다.`);
@@ -525,17 +767,28 @@
     }
 
     async function forcePass(gid) {
-      if (!await askConfirm(`[${gid}모둠]의 잠긴 문을 원격으로 강제 개방하시겠습니까?`, '문 열기')) return;
+      if (!hasMembers(gid)) { nobody(gid); return; }
+      if (!await askConfirm(`[${gid}모둠]의 문을 모두 열까요? 이 단계가 끝날 때까지 문이 계속 열려 있어요.`, '문 열기')) return;
       if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'FORCE_OPEN_DOOR', message: '선생님이 문을 원격으로 열어주었습니다!' })) {
-        addFeedLog(`[${gid}모둠]의 문을 원격으로 강제 개방했습니다.`);
+        addFeedLog(`[${gid}모둠]의 문을 이 단계가 끝날 때까지 열어 두었습니다.`);
+      }
+    }
+
+    async function resetBlocks(gid) {
+      if (!hasMembers(gid)) { nobody(gid); return; }
+      if (!await askConfirm(`[${gid}모둠]의 잠기지 않은 블록을 모두 처음 자리로 돌릴까요? 이미 정답 칸에 잠긴 블록은 그대로예요.`, '블록 제자리')) return;
+      if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'RESET_BLOCKS' })) {
+        addFeedLog(`[${gid}모둠]의 블록을 처음 자리로 돌렸습니다.`);
       }
     }
 
     // ─── 결과 CSV ───
     let csvContent = '';
+    function closeCsv() { hideModal($('csvDlg')); }
     async function downloadCsv() {
-      const note = document.getElementById('csvNote');
+      const note = $('csvNote');
       note.textContent = '';
+      const opener = document.activeElement;
       try {
         const res = await TgClient.fetch('api/report/csv');
         if (!res.ok) throw new Error(String(res.status));
@@ -544,13 +797,13 @@
         addFeedLog('결과를 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
         return;
       }
-      document.getElementById('csvText').value = csvContent.replace(/^﻿/, '');
-      document.getElementById('csvDlg').hidden = false;
-      document.getElementById('csvSave').focus();
+      $('csvText').value = csvContent.replace(/^﻿/, '');
+      if (opener && opener.focus) opener.focus();
+      showModal($('csvDlg'), closeCsv, $('csvSave'));
     }
-    document.getElementById('csvClose').onclick = () => { document.getElementById('csvDlg').hidden = true; };
-    document.getElementById('csvSave').onclick = () => {
-      const note = document.getElementById('csvNote');
+    $('csvClose').onclick = closeCsv;
+    $('csvSave').onclick = () => {
+      const note = $('csvNote');
       try {
         // fetch().text() drops the byte order mark; the file needs it so a spreadsheet reads the Korean.
         const blob = new Blob(['﻿', csvContent.replace(/^﻿/, '')], { type: 'text/csv;charset=utf-8' });
@@ -568,15 +821,7 @@
       }
     };
 
-    function updateCourseConfig() {
-      const select = document.getElementById('courseSubject');
-      sendCmd({
-        event: 'CONFIG_SUBJECT_ROOM',
-        subject: select.value,
-        unitTitle: select.selectedOptions[0].text
-      });
-    }
-
+    renderStageSet();
     connectWs();
   </script>
 </body>

@@ -13,12 +13,15 @@
 // Rules (see docs/tasks/GAME-P1.md):
 // - Every character can stand on any other character (any height); a character standing on another moves with it.
 //   A character can jump only when it stands on something that stands on the ground (no jumping off a rising friend).
-// - Blocks are pushed sideways (by characters standing on something; a jump goes over a block) and can be stood on. A heavy block moves only when min(2, active players) characters
-//   push it the same way. Blocks never move up by themselves.
-// - A block that comes to rest in a socket locks there only when its text matches the socket's token
-//   (an empty token takes any block). Locked blocks stay solid. A wrong block left in a socket for 3 s goes
-//   back to where it started (so a block can never be stuck against a wall for good); the teacher can also
-//   send every loose block back (resetBlocks).
+// - Blocks are pushed sideways by characters standing on something (a jump goes over a block) and can be
+//   stood on. Touching blocks are pushed together as a row. A heavy block (or a row with one in it) moves only
+//   when min(2, active players) characters push it the same way. Blocks
+//   never move up by themselves, and stop one character-width before a wall, so somebody can always get
+//   behind a block and push it back.
+// - A block that comes to rest (nobody pushing it any more) in a socket locks there only when its text matches
+//   the socket's token (an empty token takes any block). A locked block sinks into its socket: it is no
+//   obstacle any more, so the sockets can be filled in any order. A wrong block left in a socket for 3 s goes
+//   back to where it started; the teacher can send every loose block back (resetBlocks).
 // - Switches are pressed by characters or blocks and open their linked doors; the teacher's "open doors" keeps
 //   every door open until the stage ends.
 // - The exit opens when every socket is filled. The stage is cleared when every active character is in the exit.
@@ -47,6 +50,7 @@
   const SOCKET_SNAP = 12; // px between a resting block's centre and the socket's centre
   const WRONG_RETURN = 180; // a wrong block left in a socket this many steps (3 s) goes back to its start
   const MAX_PLAYERS = 6;
+  const BLOCK_WALL_GAP = PLAYER_W + 2; // a block stops this far from a wall (room for a character behind it)
   const ONEWAY_TOP = 10; // a one-way platform's surface, px below the top of its cell
   const FALL_LIMIT = ROWS * CELL + 120;
   const EPS = 0.001; // a box whose edge sits exactly on a cell line is not in the next cell
@@ -58,23 +62,21 @@
 
   /**
    * Stage 1 for one or more students: a stone (a block with no text) or a friend holds the switch, the
-   * blocks are pushed into the sockets in order (the rightmost first: the last socket touches the ledge wall,
-   * so a block pushed all the way stops in it, and the next ones line up against it),
-   * the heavy "4" needs two pushers when the group has two or more, and the exit stands on a ledge
-   * three cells high that is reached from a friend's head or from a locked block.
+   * door is too high to jump or climb over, the blocks are pushed into the sockets (any order), the heavy
+   * "4" needs two pushers when the group has two or more, and the exit stands on a ledge two cells high.
    */
   function defaultStage() {
     const grid = emptyGrid();
     for (let c = 0; c < COLS; c += 1) grid[ROWS - 1][c] = TILE.SOLID;
-    for (let r = 14; r <= 16; r += 1) for (let c = 30; c < COLS; c += 1) grid[r][c] = TILE.SOLID;
+    for (let r = 15; r <= 16; r += 1) for (let c = 30; c < COLS; c += 1) grid[r][c] = TILE.SOLID;
     return {
       title: '곱셈 문을 열어라', subject: 'MATH', time_limit: 300, grid,
       entities: {
         playersSpawn: { x: 2, y: 16 },
-        exitDoor: { x: 30, y: 13 },
+        exitDoor: { x: 30, y: 14 },
         switches: [{ x: 8, y: 16, linkedDoor: 0 }],
         doors: [{ x: 17, y: 16, h: 4 }],
-        sockets: [{ x: 25, y: 16, token: '5' }, { x: 26, y: 16, token: '×' }, { x: 27, y: 16, token: '4' }, { x: 28, y: 16, token: '=' }, { x: 29, y: 16, token: '20' }],
+        sockets: [{ x: 23, y: 16, token: '5' }, { x: 24, y: 16, token: '×' }, { x: 25, y: 16, token: '4' }, { x: 26, y: 16, token: '=' }, { x: 27, y: 16, token: '20' }],
         blocks: [
           { text: '', x: 5, y: 16, heavy: false },
           { text: '5', x: 10, y: 16, heavy: false },
@@ -114,13 +116,18 @@
   }
 
   // ------------------------------------------------------------- world
-  const playerSpawn = (world, i) => ({ x: world.spawn.x * CELL + 2 + (i % MAX_PLAYERS) * 4, y: world.spawn.y * CELL + CELL - PLAYER_H });
+  const playerSpawn = (world, slot) => ({ x: world.spawn.x * CELL + 2 + (slot % MAX_PLAYERS) * 10, y: world.spawn.y * CELL + CELL - PLAYER_H });
   const blockHome = (b) => ({ x: b.x * CELL + (CELL - BLOCK) / 2, y: b.y * CELL + CELL - BLOCK });
 
   /** A board from a map (the map is copied, never changed). */
   function createWorld(map) {
     const m = JSON.parse(JSON.stringify(map || defaultStage()));
     const e = m.entities;
+    const cellOk = (q) => q && Number.isInteger(q.x) && Number.isInteger(q.y);
+    if (!Array.isArray(m.grid) || m.grid.length !== ROWS || !m.grid.every((row) => Array.isArray(row) && row.length === COLS)
+      || !e || !cellOk(e.playersSpawn) || !cellOk(e.exitDoor)) {
+      throw new Error('PicoEngine.createWorld: the map is not a 32 x 18 board with a start and an exit');
+    }
     const world = {
       tick: 0,
       grid: m.grid,
@@ -152,9 +159,9 @@
     const old = findPlayer(world, slot);
     if (old) { old.active = true; old.name = name; old.color = color; return old; }
     if (world.players.length >= MAX_PLAYERS) return null;
-    const at = playerSpawn(world, world.players.length);
+    const at = playerSpawn(world, slot);
     const p = {
-      slot, name, color, active: true, x: at.x, y: at.y, w: PLAYER_W, h: PLAYER_H, vx: 0, vy: 0,
+      slot, name, color, isPlayer: true, active: true, x: at.x, y: at.y, w: PLAYER_W, h: PLAYER_H, vx: 0, vy: 0,
       facing: 1, onGround: false, supported: false, ridingOn: null, dx: 0, dy: 0, input: { left: false, right: false, jump: false },
     };
     world.players.push(p);
@@ -163,7 +170,7 @@
 
   function removePlayer(world, slot) {
     world.players = world.players.filter((p) => p.slot !== slot);
-    for (const p of world.players) if (p.ridingOn === slot) p.ridingOn = null;
+    for (const p of world.players) if (p.ridingOn === slot) { p.ridingOn = null; p.supported = false; }
   }
 
   /** An inactive character (its student's screen is gone for now) stands still and does not count for the exit. */
@@ -198,18 +205,25 @@
   const closedDoors = (world) => world.doors.filter((d) => d.progress < DOOR_OPEN_AT);
 
   /** Move sideways and stop at walls and closed doors. `others`: boxes that also stop it. */
-  function moveX(world, e, dx, others = []) {
+  function moveX(world, e, dx, others = [], gap = 0) {
     if (!dx) return 0;
     const start = e.x;
     e.x += dx;
     const top = Math.floor(e.y / CELL);
     const bottom = Math.floor((e.y + e.h - EPS) / CELL);
+    // `gap`: stop this far before a wall (checked at the wall's distance and at the box's own edge)
     if (dx > 0) {
-      const c = Math.floor((e.x + e.w - EPS) / CELL);
-      for (let r = top; r <= bottom; r += 1) if (solidAt(world, c, r)) { e.x = c * CELL - e.w; break; }
+      for (const probe of gap ? [e.x + e.w + gap - EPS, e.x + e.w - EPS] : [e.x + e.w - EPS]) {
+        const c = Math.floor(probe / CELL);
+        for (let r = top; r <= bottom; r += 1) if (solidAt(world, c, r)) { e.x = Math.min(e.x, c * CELL - e.w - (probe === e.x + e.w - EPS ? 0 : gap)); break; }
+      }
+      if (e.x < start) e.x = start;
     } else {
-      const c = Math.floor(e.x / CELL);
-      for (let r = top; r <= bottom; r += 1) if (solidAt(world, c, r)) { e.x = (c + 1) * CELL; break; }
+      for (const probe of gap ? [e.x - gap, e.x] : [e.x]) {
+        const c = Math.floor(probe / CELL);
+        for (let r = top; r <= bottom; r += 1) if (solidAt(world, c, r)) { e.x = Math.max(e.x, (c + 1) * CELL + (probe === e.x ? 0 : gap)); break; }
+      }
+      if (e.x > start) e.x = start;
     }
     // Only a box that was ahead stops it: something it already overlaps (a door that closed on it) lets it walk out.
     for (const box of closedDoors(world).concat(others)) {
@@ -248,7 +262,7 @@
       const r = Math.floor(e.y / CELL);
       for (let c = left; c <= right; c += 1) if (solidAt(world, c, r) && r >= 0) { e.y = (r + 1) * CELL; e.vy = 0; break; }
       for (const box of boxes) {
-        if (box === e || !overlap(e, box)) continue;
+        if (box === e || box.isPlayer || !overlap(e, box)) continue; // heads do not bump into friends' feet
         if (e.y < box.y + box.h && prevBottom - e.h >= box.y + box.h - 0.01) { e.y = box.y + box.h; e.vy = 0; }
       }
     }
@@ -263,9 +277,12 @@
     const active = world.players.filter((p) => p.active);
     const needForHeavy = Math.max(1, Math.min(2, active.length));
 
-    // 1. Blocks: count pushers, move, fall.
-    for (const b of world.blocks) {
-      if (b.locked) continue;
+    // 1. Blocks: count pushers, push whole rows of touching blocks, move, fall.
+    const loose = world.blocks.filter((b) => !b.locked);
+    const touchingAhead = (b, dir) => loose.find((f) => f !== b && b.y < f.y + f.h - 2 && b.y + b.h > f.y + 2
+      && (dir > 0 ? Math.abs(f.x - (b.x + b.w)) <= 1.5 : Math.abs(b.x - (f.x + f.w)) <= 1.5)) || null;
+    const want = new Map(); // block -> wanted vx this step (0: nobody pushes it)
+    for (const b of loose) {
       const pushers = { 1: 0, '-1': 0 };
       for (const p of world.players) {
         const dir = (p.input.right ? 1 : 0) - (p.input.left ? 1 : 0);
@@ -275,12 +292,23 @@
         if (vertical && touching) pushers[dir] += 1;
       }
       const dir = pushers[1] > pushers[-1] ? 1 : pushers[-1] > pushers[1] ? -1 : 0;
-      const enough = dir !== 0 && pushers[dir] >= (b.heavy ? needForHeavy : 1);
-      b.vx = enough ? dir * SPEED * (b.heavy ? HEAVY_PUSH : LIGHT_PUSH) : b.vx * 0.7;
+      if (!dir) continue;
+      // the row of blocks this one pushes: all must be movable by these pushers; it goes at the slowest one's speed
+      const row = [b];
+      for (let f = touchingAhead(b, dir); f && !row.includes(f) && row.length < loose.length; f = touchingAhead(f, dir)) row.push(f);
+      const enough = row.every((x) => pushers[dir] >= (x.heavy ? needForHeavy : 1));
+      if (!enough) continue;
+      const speed = dir * SPEED * Math.min(...row.map((x) => (x.heavy ? HEAVY_PUSH : LIGHT_PUSH)));
+      for (const x of row) if (!want.has(x) || Math.abs(speed) < Math.abs(want.get(x))) want.set(x, speed);
+    }
+    // the block in front moves first, so the ones behind follow it closely
+    const blockOrder = loose.slice().sort((a, c) => (Math.sign(want.get(c) || c.vx) || 1) * (c.x - a.x));
+    for (const b of blockOrder) {
+      b.vx = want.has(b) ? want.get(b) : b.vx * 0.7;
       if (Math.abs(b.vx) < 0.05) b.vx = 0;
-      const otherBlocks = world.blocks.filter((o) => o !== b);
-      const moved = moveX(world, b, b.vx, otherBlocks);
-      if (moved !== b.vx) b.vx = 0;
+      const otherBlocks = loose.filter((o) => o !== b);
+      const moved = moveX(world, b, b.vx, otherBlocks, BLOCK_WALL_GAP);
+      if (Math.abs(moved - b.vx) > 1e-6) b.vx = 0; // stopped by something
       b.vy = Math.min(MAX_FALL, b.vy + GRAVITY);
       b.onGround = !!moveY(world, b, b.vy, otherBlocks);
       if (b.y > FALL_LIMIT) { b.x = b.home.x; b.y = b.home.y; b.vx = 0; b.vy = 0; }
@@ -320,7 +348,7 @@
 
     // 3. Characters, lowest first, so the one carrying another has already moved.
     const order = world.players.slice().sort((a, b) => b.y - a.y);
-    const blocks = world.blocks;
+    const blocks = world.blocks.filter((b) => !b.locked); // a locked block has sunk into its socket
     for (const p of order) {
       const startX = p.x;
       const startY = p.y;
@@ -349,7 +377,7 @@
       }
       p.onGround = !!landed;
       if (p.y > FALL_LIMIT) {
-        const at = playerSpawn(world, world.players.indexOf(p));
+        const at = playerSpawn(world, p.slot);
         p.x = at.x; p.y = at.y; p.vx = 0; p.vy = 0; p.ridingOn = null; p.supported = false;
       }
       p.dx = p.x - startX;
@@ -366,7 +394,8 @@
     // 5. Exit.
     if (!world.cleared && world.exitOpen && active.length > 0) {
       const box = exitRect(world);
-      if (active.every((p) => overlap(p, box))) { world.cleared = true; events.push({ type: 'cleared', tick: world.tick }); }
+      const inside = (p) => p.x + p.w / 2 >= box.x && p.x + p.w / 2 <= box.x + box.w && p.y + p.h > box.y && p.y + p.h <= box.y + box.h + 0.5;
+      if (active.every(inside)) { world.cleared = true; events.push({ type: 'cleared', tick: world.tick }); }
     }
     return events;
   }
@@ -385,7 +414,7 @@
       b: world.blocks.map((b) => [r1(b.x), r1(b.y), b.locked ? 1 : b.wrongAt >= 0 ? 2 : 0]),
       sw: world.switches.map((s) => (s.pressed ? 1 : 0)),
       d: world.doors.map((d) => r1(d.progress)),
-      s: world.sockets.map((s) => (s.filled >= 0 ? 1 : 0)),
+      s: world.sockets.map((s) => s.filled + 1), // 0: empty, n: block n-1 is in it
       x: (world.exitOpen ? 1 : 0) | (world.cleared ? 2 : 0) | (world.doorsForced ? 4 : 0),
     };
   }
@@ -404,7 +433,7 @@
     });
     snap.sw.forEach((v, i) => { if (world.switches[i]) world.switches[i].pressed = v === 1; });
     snap.d.forEach((v, i) => { if (world.doors[i]) world.doors[i].progress = v; });
-    snap.s.forEach((v, i) => { if (world.sockets[i]) world.sockets[i].filled = v ? i : -1; });
+    snap.s.forEach((v, i) => { if (world.sockets[i]) world.sockets[i].filled = v - 1; });
     world.exitOpen = (snap.x & 1) !== 0;
     world.cleared = (snap.x & 2) !== 0;
     world.doorsForced = (snap.x & 4) !== 0;
