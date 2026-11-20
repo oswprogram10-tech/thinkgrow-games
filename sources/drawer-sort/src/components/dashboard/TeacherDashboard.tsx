@@ -1,22 +1,7 @@
 // src/components/dashboard/TeacherDashboard.tsx
 import React, { useState } from 'react';
 import { StageData } from '../../types/game';
-import { StudentJoinModal } from './StudentJoinModal';
-import {
-  Play,
-  QrCode,
-  PlusCircle,
-  BookOpen,
-  Sparkles,
-  Search,
-  CheckCircle2,
-  Volume2,
-  VolumeX,
-  Cat,
-  GraduationCap,
-  ChevronRight,
-  ExternalLink,
-} from 'lucide-react';
+import { Play, PlusCircle, BookOpen, Sparkles, Volume2, VolumeX, Cat } from 'lucide-react';
 import { sound } from '../../utils/audio';
 
 interface TeacherDashboardProps {
@@ -34,21 +19,12 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
   isMuted,
   onToggleMute,
 }) => {
-  const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
-  const [joinCode, setJoinCode] = useState(() => {
-    // Generate random 6-digit classroom code: e.g. "482 195"
-    const p1 = Math.floor(100 + Math.random() * 900);
-    const p2 = Math.floor(100 + Math.random() * 900);
-    return `${p1} ${p2}`;
-  });
-
   const [activeTab, setActiveTab] = useState<'ALL' | 'SCI' | 'KOR' | 'MATH' | 'FINAL'>('ALL');
-
-  const handleRefreshCode = () => {
-    const p1 = Math.floor(100 + Math.random() * 900);
-    const p2 = Math.floor(100 + Math.random() * 900);
-    setJoinCode(`${p1} ${p2}`);
-  };
+  const count = (subject: string) => stages.filter((s) => s.subject === subject).length;
+  const catSeconds = stages.map((s) => s.cat_gimmick_interval || 18);
+  const catMin = Math.min(...catSeconds);
+  const catMax = Math.max(...catSeconds);
+  const catRange = catMin === catMax ? `${catMin}초` : `${catMin}~${catMax}초`;
 
   const filteredStages = stages.filter((stage) => {
     if (activeTab === 'ALL') return true;
@@ -80,36 +56,37 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
   };
 
   return (
-    <div className="w-full h-full min-h-screen bg-[#F7F4EB] text-stone-900 flex flex-col overflow-y-auto select-none">
+    <div className="w-full h-screen bg-[#F7F4EB] text-stone-900 flex flex-col overflow-y-auto select-none">
       {/* 1. Dashboard Top Header Bar */}
-      <header className="bg-[#EFE7D8] border-b-2 border-[#D8CEBA] px-10 py-5 sticky top-0 z-30 shadow-xs flex items-center justify-between">
+      <header className="bg-[#EFE7D8] border-b-2 border-[#D8CEBA] px-4 sm:px-10 py-5 sticky top-0 z-30 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-amber-600 text-white flex items-center justify-center text-2xl shadow-sm">
             🗄️
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-md text-[11px] font-black bg-amber-200 text-amber-900 border border-amber-300">
+              <span className="px-2.5 py-0.5 rounded-md text-xs font-black bg-amber-200 text-amber-900 border border-amber-300">
                 교사용 수업 관리 센터
               </span>
-              <span className="text-xs text-stone-500 font-bold">2022 개정 교육과정 연계</span>
+              <span className="text-xs text-stone-600 font-bold">2022 개정 교육과정 연계</span>
             </div>
             <h1 className="text-2xl font-black text-stone-900 tracking-tight">
-              단어와 사물의 서랍장 — 수업 대시보드
+              정리 퍼즐 — 수업 대시보드
             </h1>
           </div>
         </div>
 
         {/* Top Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {/* Mute button */}
           <button
             onClick={() => {
               sound.playClick();
               onToggleMute();
             }}
-            className="p-3 rounded-2xl bg-white hover:bg-stone-50 text-stone-700 border-2 border-stone-300 shadow-xs transition-colors"
-            title={isMuted ? '음소거 해제' : '음소거'}
+            className="p-3 rounded-2xl bg-white hover:bg-stone-50 text-stone-700 border-2 border-stone-300 shadow-sm transition-colors"
+            aria-label={isMuted ? '소리 켜기' : '소리 끄기'}
+            aria-pressed={isMuted}
           >
             {isMuted ? <VolumeX className="w-5 h-5 text-red-500" /> : <Volume2 className="w-5 h-5 text-stone-700" />}
           </button>
@@ -120,22 +97,10 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
               sound.playClick();
               onOpenTeacherBuilder();
             }}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white hover:bg-stone-50 text-stone-800 font-bold text-sm border-2 border-stone-300 shadow-xs transition-colors"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white hover:bg-stone-50 text-stone-800 font-bold text-sm border-2 border-stone-300 shadow-sm transition-colors"
           >
             <PlusCircle className="w-4 h-4 text-amber-600" />
             <span>나만의 서랍장 제작</span>
-          </button>
-
-          {/* Student Join Button (PROMINENT GLOW) */}
-          <button
-            onClick={() => {
-              sound.playClick();
-              setIsJoinModalOpen(true);
-            }}
-            className="flex items-center gap-2.5 px-6 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-base shadow-md hover:shadow-lg active:scale-95 transition-all ring-4 ring-amber-300/40 animate-pulse"
-          >
-            <QrCode className="w-5 h-5" />
-            <span>학생 입장 안내 (QR / 코드)</span>
           </button>
 
           {/* Start Game Direct */}
@@ -147,46 +112,24 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             className="flex items-center gap-2 px-6 py-2.5 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-extrabold text-base shadow-md active:scale-95 transition-all"
           >
             <Play className="w-4 h-4 fill-white" />
-            <span>교실 전체화면 실행</span>
+            <span>첫 단계부터 시작</span>
           </button>
         </div>
       </header>
 
       {/* 2. Main Dashboard Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-10 space-y-8">
-        {/* Banner: Quick Class Room Status & Join Pin */}
-        <section className="bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 rounded-3xl p-8 text-white shadow-lg relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 z-10 max-w-xl">
-            <div className="inline-flex items-center gap-2 bg-black/15 px-3 py-1 rounded-full text-xs font-bold text-amber-100">
-              <Sparkles className="w-3.5 h-3.5 text-yellow-200" />
-              <span>수업 준비 완료 • 실시간 학생 참여 가능</span>
+        {/* Banner */}
+        <section className="bg-gradient-to-r from-amber-700 via-amber-700 to-amber-800 rounded-3xl p-6 sm:p-8 text-white shadow-lg">
+          <div className="space-y-2 max-w-3xl">
+            <div className="inline-flex items-center gap-2 bg-black/20 px-3 py-1 rounded-full text-sm font-bold text-white">
+              <Sparkles className="w-4 h-4 text-yellow-200" aria-hidden="true" />
+              <span>혼자 열었을 때만 보이는 교사용 화면</span>
             </div>
-            <h2 className="text-3xl font-black tracking-tight drop-shadow-xs">
-              학생들을 우리 반 서랍장에 초대하세요!
-            </h2>
-            <p className="text-amber-100 text-sm font-medium leading-relaxed">
-              전자칠판에 [학생 입장 안내]를 띄우면, 학생들이 태블릿 기본 카메라로 QR코드를 스캔하거나 참여 핀 코드를 입력해 바로 분류 퍼즐 수업에 참여할 수 있습니다.
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">물건과 낱말을 기준에 맞게 정리하는 분류 퍼즐</h2>
+            <p className="text-white text-base font-medium leading-relaxed">
+              학생 입장과 결과 모으기는 ThinkGrow 수업 화면에서 합니다. 이 화면에서는 단계를 미리 해 보거나 우리 반 서랍장을 만들어 시연할 수 있어요.
             </p>
-          </div>
-
-          {/* Pin Quick Card */}
-          <div
-            onClick={() => {
-              sound.playClick();
-              setIsJoinModalOpen(true);
-            }}
-            className="bg-white/95 text-stone-900 p-5 rounded-3xl shadow-xl flex flex-col items-center justify-center border-2 border-white cursor-pointer hover:scale-105 transition-transform z-10 shrink-0 w-64 text-center group"
-          >
-            <span className="text-[11px] font-black text-amber-700 bg-amber-100 px-3 py-0.5 rounded-full mb-1">
-              오늘의 교실 참여 코드
-            </span>
-            <span className="text-3xl font-black tracking-widest text-stone-900 font-mono my-1">
-              {joinCode}
-            </span>
-            <span className="text-xs font-bold text-amber-600 group-hover:underline flex items-center gap-1 mt-1">
-              <QrCode className="w-3.5 h-3.5" />
-              <span>QR코드 크게 띄우기</span>
-            </span>
           </div>
         </section>
 
@@ -196,9 +139,9 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             <div>
               <h3 className="text-xl font-black text-stone-900 flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-amber-600" />
-                <span>2022 개정 교육과정 연계 수업 단원 (총 10개 스테이지)</span>
+                <span>2022 개정 교육과정 연계 수업 단원 (총 {stages.length}개 스테이지)</span>
               </h3>
-              <p className="text-xs text-stone-500 font-bold mt-0.5">
+              <p className="text-xs text-stone-600 font-bold mt-0.5">
                 원하는 단원을 선택하여 교실 화면에서 시연하거나 학생 과제로 시작할 수 있습니다.
               </p>
             </div>
@@ -206,11 +149,11 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             {/* Filter Tabs */}
             <div className="flex items-center gap-1.5 bg-[#EFE7D8] p-1.5 rounded-2xl border border-[#D8CEBA]">
               {[
-                { id: 'ALL', label: '전체 (10)' },
-                { id: 'SCI', label: '과학 (3)' },
-                { id: 'KOR', label: '국어 (3)' },
-                { id: 'MATH', label: '수학 (3)' },
-                { id: 'FINAL', label: '통합 파이널 (1)' },
+                { id: 'ALL', label: `전체 (${stages.length})` },
+                { id: 'SCI', label: `과학 (${count('과학')})` },
+                { id: 'KOR', label: `국어 (${count('국어')})` },
+                { id: 'MATH', label: `수학 (${count('수학')})` },
+                { id: 'FINAL', label: `통합 파이널 (${count('통합')})` },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -220,7 +163,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                   }}
                   className={`px-4 py-1.5 rounded-xl font-black text-xs transition-all ${
                     activeTab === tab.id
-                      ? 'bg-amber-500 text-white shadow-xs'
+                      ? 'bg-amber-700 text-white shadow-sm'
                       : 'text-stone-700 hover:bg-stone-200/60'
                   }`}
                 >
@@ -250,7 +193,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                       >
                         {stage.subject}
                       </span>
-                      <span className="text-[11px] font-bold text-stone-400">
+                      <span className="text-xs font-bold text-stone-600">
                         오브젝트 {stage.items.length}종 • 서랍 {stage.containers.length}칸
                       </span>
                     </div>
@@ -259,11 +202,11 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                     <h4 className="text-lg font-black text-stone-900 group-hover:text-amber-700 transition-colors">
                       {stage.stage_title}
                     </h4>
-                    <p className="text-xs text-stone-500 font-bold mt-1 line-clamp-1">{stage.theme_space}</p>
+                    <p className="text-xs text-stone-600 font-bold mt-1 line-clamp-1">{stage.theme_space}</p>
 
                     {/* Curriculum tag */}
                     <div className="bg-stone-50 rounded-xl p-2.5 border border-stone-200 mt-3 space-y-1">
-                      <span className="text-[10px] font-black text-amber-800 block">
+                      <span className="text-xs font-black text-amber-800 block">
                         {getCurriculumCode(stage.stage_id)}
                       </span>
                       <p className="text-xs text-stone-600 line-clamp-2 leading-relaxed">
@@ -277,18 +220,16 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                         <span className="font-extrabold text-amber-600 shrink-0">★1 기본:</span>
                         <span className="truncate">{stage.primary_rule.rule_name}</span>
                       </div>
-                      {stage.hidden_rule && (
-                        <div className="flex items-start gap-1.5 text-stone-500">
-                          <span className="font-extrabold text-yellow-600 shrink-0">★2 히든:</span>
-                          <span className="truncate">{stage.hidden_rule.rule_name}</span>
-                        </div>
-                      )}
+                      <div className="flex items-start gap-1.5 text-stone-700">
+                        <span className="font-extrabold text-amber-800 shrink-0">★2:</span>
+                        <span className="truncate">한 번도 틀리지 않고 정리</span>
+                      </div>
                     </div>
                   </div>
 
                   {/* Start Button */}
                   <div className="mt-5 pt-4 border-t border-stone-100 flex items-center justify-between">
-                    <span className="text-xs font-bold text-stone-400 flex items-center gap-1">
+                    <span className="text-xs font-bold text-stone-600 flex items-center gap-1">
                       <span>방해 기믹:</span>
                       <Cat className="w-3.5 h-3.5 text-amber-600" />
                       <span>{stage.cat_gimmick_interval || 18}초</span>
@@ -299,7 +240,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                         sound.playClick();
                         onSelectStageAndPlay(stageIndex);
                       }}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs shadow-xs active:scale-95 transition-all"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-extrabold text-xs shadow-sm active:scale-95 transition-all"
                     >
                       <Play className="w-3.5 h-3.5 fill-white" />
                       <span>이 스테이지 시작</span>
@@ -332,7 +273,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
             <div>
               <h4 className="font-extrabold text-stone-900 text-sm">장난꾸러기 고양이 발 기믹</h4>
               <p className="text-xs text-stone-600 mt-1 leading-relaxed">
-                15초 동안 멈춰 있거나 오답 3회 누적 시 고양이 앞발이 등장합니다. 발이 다가오기 전 탭하여 쫓아내는 상호작용으로 주의를 환기합니다.
+                {catRange} 동안 아무것도 하지 않거나 연속 3번 잘못 넣으면 고양이 앞발이 등장합니다. 발이 다가오기 전 탭하여 쫓아내는 상호작용으로 주의를 환기합니다.
               </p>
             </div>
           </div>
@@ -342,26 +283,15 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
               🌟
             </div>
             <div>
-              <h4 className="font-extrabold text-stone-900 text-sm">다중 해답(Multi-Solution) 탐구</h4>
+              <h4 className="font-extrabold text-stone-900 text-sm">다른 기준으로 생각해 보기</h4>
               <p className="text-xs text-stone-600 mt-1 leading-relaxed">
-                기본 분류(★1)를 완료한 학생에게는 "다른 방법으로 정리해서 숨겨진 별(★2)을 찾아보자"며 심화 사고를 북돋아 주세요.
+                정리를 마치면 "생각해 보기" 질문이 나옵니다. 같은 물건을 다른 기준으로 나누면 어떻게 될지 함께 이야기해 보세요. 별 2개는 한 번도 틀리지 않고 정리했을 때 받습니다.
               </p>
             </div>
           </div>
         </section>
       </main>
 
-      {/* Student Join Modal */}
-      <StudentJoinModal
-        isOpen={isJoinModalOpen}
-        onClose={() => setIsJoinModalOpen(false)}
-        onStartGame={() => {
-          setIsJoinModalOpen(false);
-          onSelectStageAndPlay(0);
-        }}
-        joinCode={joinCode}
-        onRefreshCode={handleRefreshCode}
-      />
     </div>
   );
 };

@@ -1,28 +1,29 @@
 // src/components/items/ItemGraphic.tsx
-import React from 'react';
+import React, { useId } from 'react';
 import { ItemData } from '../../types/game';
 
 interface ItemGraphicProps {
   item: ItemData;
-  isDragging?: boolean;
 }
 
-export const ItemGraphic: React.FC<ItemGraphicProps> = ({ item, isDragging = false }) => {
+export const ItemGraphic: React.FC<ItemGraphicProps> = ({ item }) => {
   const icon = item.custom_icon || 'default';
+  // Gradient ids must be unique per drawing: two items with the same icon would otherwise share one.
+  const uid = useId().replace(/:/g, '');
 
   switch (icon) {
     case 'ice':
       return (
         <svg width="100" height="100" viewBox="0 0 100 100" className="drop-shadow-md">
           <defs>
-            <linearGradient id="iceGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id={`iceGrad-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#E0F2FE" stopOpacity="0.9" />
               <stop offset="50%" stopColor="#BAE6FD" stopOpacity="0.75" />
               <stop offset="100%" stopColor="#7DD3FC" stopOpacity="0.85" />
             </linearGradient>
           </defs>
           <polygon points="20,35 50,15 80,35 50,55" fill="#F0F9FF" />
-          <polygon points="20,35 50,55 50,85 20,65" fill="url(#iceGrad)" />
+          <polygon points="20,35 50,55 50,85 20,65" fill={`url(#iceGrad-${uid})`} />
           <polygon points="50,55 80,35 80,65 50,85" fill="#38BDF8" opacity="0.8" />
           {/* Specular shine */}
           <line x1="28" y1="40" x2="45" y2="28" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
@@ -46,7 +47,7 @@ export const ItemGraphic: React.FC<ItemGraphicProps> = ({ item, isDragging = fal
       return (
         <svg width="100" height="110" viewBox="0 0 100 110" className="drop-shadow-md">
           <defs>
-            <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={`waterGrad-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#67E8F9" stopOpacity="0.85" />
               <stop offset="100%" stopColor="#0284C7" stopOpacity="0.9" />
             </linearGradient>
@@ -56,7 +57,7 @@ export const ItemGraphic: React.FC<ItemGraphicProps> = ({ item, isDragging = fal
           {/* Beaker lip */}
           <path d="M 18 20 L 82 20" stroke="#94A3B8" strokeWidth="3" strokeLinecap="round" />
           {/* Water inside with slosh curve */}
-          <path d="M 26 50 Q 50 46 74 50 L 73 93 L 27 93 Z" fill="url(#waterGrad)" />
+          <path d="M 26 50 Q 50 46 74 50 L 73 93 L 27 93 Z" fill={`url(#waterGrad-${uid})`} />
           {/* Bubbles */}
           <circle cx="45" cy="70" r="3" fill="#FFFFFF" opacity="0.6" />
           <circle cx="58" cy="80" r="2" fill="#FFFFFF" opacity="0.6" />
@@ -97,14 +98,14 @@ export const ItemGraphic: React.FC<ItemGraphicProps> = ({ item, isDragging = fal
       return (
         <svg width="100" height="120" viewBox="0 0 100 120" className="drop-shadow-md">
           <defs>
-            <radialGradient id="balloonGrad" cx="35%" cy="35%" r="65%">
+            <radialGradient id={`balloonGrad-${uid}`} cx="35%" cy="35%" r="65%">
               <stop offset="0%" stopColor="#FCA5A5" />
               <stop offset="40%" stopColor="#EF4444" />
               <stop offset="100%" stopColor="#991B1B" />
             </radialGradient>
           </defs>
           {/* Balloon Body */}
-          <ellipse cx="50" cy="45" rx="36" ry="42" fill="url(#balloonGrad)" />
+          <ellipse cx="50" cy="45" rx="36" ry="42" fill={`url(#balloonGrad-${uid})`} />
           {/* Balloon Knot */}
           <polygon points="46,87 54,87 50,93" fill="#DC2626" />
           {/* String */}
@@ -161,14 +162,14 @@ export const ItemGraphic: React.FC<ItemGraphicProps> = ({ item, isDragging = fal
       return (
         <svg width="80" height="80" viewBox="0 0 80 80" className="drop-shadow-md">
           <defs>
-            <radialGradient id="marbleGrad" cx="30%" cy="30%" r="70%">
+            <radialGradient id={`marbleGrad-${uid}`} cx="30%" cy="30%" r="70%">
               <stop offset="0%" stopColor="#FFFFFF" />
               <stop offset="35%" stopColor="#67E8F9" stopOpacity="0.9" />
               <stop offset="70%" stopColor="#0891B2" stopOpacity="0.8" />
               <stop offset="100%" stopColor="#164E63" />
             </radialGradient>
           </defs>
-          <circle cx="40" cy="40" r="28" fill="url(#marbleGrad)" stroke="#E0F2FE" strokeWidth="1.5" />
+          <circle cx="40" cy="40" r="28" fill={`url(#marbleGrad-${uid})`} stroke="#E0F2FE" strokeWidth="1.5" />
           {/* Inner Swirl */}
           <path d="M 28 42 Q 40 25 52 40 Q 42 55 30 42" fill="none" stroke="#FDE047" strokeWidth="3" opacity="0.8" />
         </svg>
@@ -232,7 +233,6 @@ export const ItemGraphic: React.FC<ItemGraphicProps> = ({ item, isDragging = fal
           {/* Tape on top */}
           <div className="absolute -top-2 w-10 h-4 bg-yellow-200/80 rotate-2 border border-yellow-300/60 shadow-sm" />
           <span className="text-xl font-bold text-stone-800 tracking-wider font-sans">{item.name}</span>
-          <span className="text-[10px] text-stone-600 mt-1">({item.sub_tag})</span>
         </div>
       );
 
@@ -243,9 +243,7 @@ export const ItemGraphic: React.FC<ItemGraphicProps> = ({ item, isDragging = fal
           <div className="writing-vertical text-xl font-bold tracking-widest text-amber-200" style={{ writingMode: 'vertical-rl' }}>
             {item.name}
           </div>
-          <div className="w-8 h-8 rounded-full border border-amber-400/60 flex items-center justify-center text-xs text-amber-300">
-            {item.tag.replace('order_', '')}
-          </div>
+          <div className="w-8 h-8 rounded-full border border-amber-400/60" />
         </div>
       );
 
@@ -260,7 +258,7 @@ export const ItemGraphic: React.FC<ItemGraphicProps> = ({ item, isDragging = fal
           </div>
           {/* Content frame */}
           <div className="w-28 h-20 bg-amber-50 rounded flex flex-col items-center justify-center p-1 text-center shadow-inner">
-            <span className="text-xs font-bold text-stone-900 leading-tight">{item.name}</span>
+            <span className="text-base font-bold text-stone-900 leading-tight">{item.name}</span>
           </div>
           <div className="flex space-x-1.5 w-full justify-center">
             {[...Array(6)].map((_, i) => (
@@ -284,7 +282,6 @@ export const ItemGraphic: React.FC<ItemGraphicProps> = ({ item, isDragging = fal
           <div className="w-5 flex-1 rounded-sm shadow-inner flex flex-col items-center justify-center relative"
                style={{ backgroundColor: item.color || '#3B82F6' }}>
             <div className="w-1 h-full bg-white/20 absolute left-1" />
-            <span className="text-[10px] text-white/90 font-bold rotate-90 whitespace-nowrap">{item.size_value * 3}cm</span>
           </div>
           {/* Metal Ferrule + Eraser */}
           <div className="w-5 h-4 bg-slate-300 border-y border-slate-400" />
