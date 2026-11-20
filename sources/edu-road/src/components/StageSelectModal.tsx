@@ -62,7 +62,7 @@ export const StageSelectModal: React.FC<StageSelectModalProps> = ({
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-blue-100 text-blue-700">
+                    <span className="px-2 py-0.5 rounded-md text-[0.6875rem] font-extrabold bg-blue-100 text-blue-700">
                       {s.grade_tag}
                     </span>
                     <span className="text-xs font-black text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full flex items-center gap-1">
@@ -85,7 +85,7 @@ export const StageSelectModal: React.FC<StageSelectModalProps> = ({
                 </div>
 
                 <div className="mt-2 pt-2 border-t border-slate-200/80 flex items-center justify-between">
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[0.6875rem] text-slate-500">
                     💡 {s.learning_point}
                   </span>
                   <div className="p-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1 ml-2 shrink-0">

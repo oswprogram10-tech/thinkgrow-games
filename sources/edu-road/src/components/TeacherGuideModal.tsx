@@ -62,7 +62,7 @@ export const TeacherGuideModal: React.FC<TeacherGuideModalProps> = ({
               2. 2022 개정 교육과정 성취기준 연계표
             </h3>
             <div className="border border-slate-200 rounded-xl overflow-hidden">
-              <table className="w-full text-left border-collapse text-[11px]">
+              <table className="w-full text-left border-collapse text-[0.6875rem]">
                 <thead>
                   <tr className="bg-slate-100 border-b border-slate-200 font-bold text-slate-700">
                     <th className="p-2 border-r border-slate-200">스테이지</th>
@@ -130,7 +130,7 @@ export const TeacherGuideModal: React.FC<TeacherGuideModalProps> = ({
               <Users className="w-4 h-4 text-purple-600" />
               3. 40분 수업 차시 진행 모델 (수업 흐름)
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-2 text-[11px]">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-2 text-[0.6875rem]">
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
                 <span className="font-bold text-indigo-700 block mb-1">① 도입 (7분)</span>
                 실제 출퇴근 시간 막히는 도로 사진이나 소방도로 불법 주정차 뉴스를 제시하며 학습 동기 유발.
@@ -156,7 +156,7 @@ export const TeacherGuideModal: React.FC<TeacherGuideModalProps> = ({
               <Lightbulb className="w-4 h-4 text-amber-600" />
               4. 교사용 지도 팁 (Teacher's Tip)
             </h3>
-            <ul className="list-disc pl-5 space-y-1 text-slate-700 text-[11px]">
+            <ul className="list-disc pl-5 space-y-1 text-slate-700 text-[0.6875rem]">
               <li>
                 <strong>피지컬이 부족한 학생 지도:</strong> 아이들이 실시간으로 차가 몰리면 당황할 수 있으므로, 
                 우측 상단의 <strong>[⏸ 멈춰서 생각하기]</strong> 버튼을 누르고 천천히 도로를 지우고 새로 그릴 수 있도록 안내해 주세요.

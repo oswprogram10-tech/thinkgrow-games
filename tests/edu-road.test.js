@@ -190,3 +190,47 @@ test('browser: without a shell the game runs as before, without the end button',
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('browser: the top bar and the tool bar never cover the grid (phone landscape, Chromebook, TV)', { skip, timeout: 90000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  const { contents } = inspectZip(buildPackage(GAME_DIR).zip);
+  const { createServer } = await import('node:http');
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+  const server = createServer((req, res) => {
+    const name = new URL(req.url, 'http://x').pathname.replace(/^\/+/, '') || 'index.html';
+    const data = contents.get(name);
+    if (!data) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': types[name.slice(name.lastIndexOf('.'))] || 'application/octet-stream' });
+    res.end(data);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    for (const viewport of [{ width: 844, height: 390 }, { width: 1280, height: 800 }, { width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
+      const page = await browser.newPage({ viewport });
+      try {
+        await page.goto(`http://127.0.0.1:${server.address().port}/`);
+        await page.locator('canvas').waitFor({ timeout: 10000 });
+        const m = await page.evaluate(() => {
+          const c = document.querySelector('canvas').getBoundingClientRect();
+          const t = Math.min(c.width / 16, c.height / 10); // every stage is 16 x 10
+          const top = c.top + (c.height - 10 * t) / 2;
+          const header = document.querySelector('header').getBoundingClientRect();
+          const footer = document.querySelector('footer').getBoundingClientRect();
+          // Utilities must apply: an unlayered `* { padding: 0 }` once wiped every Tailwind spacing class.
+          const pad = parseFloat(getComputedStyle(document.querySelector('footer button')).paddingLeft);
+          return { gridTop: top, gridBottom: top + 10 * t, headerBottom: header.bottom, footerTop: footer.top, tile: t, pad, docWidth: document.documentElement.scrollWidth };
+        });
+        const where = `${viewport.width}x${viewport.height}`;
+        assert.ok(m.headerBottom <= m.gridTop + 1, `${where}: the top bar covers the grid (${JSON.stringify(m)})`);
+        assert.ok(m.footerTop >= m.gridBottom - 1, `${where}: the tool bar covers the grid (${JSON.stringify(m)})`);
+        assert.ok(m.pad > 0, `${where}: Tailwind padding is not applied`);
+        assert.equal(m.docWidth, viewport.width, `${where}: the page scrolls sideways`);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

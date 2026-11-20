@@ -399,23 +399,24 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const cy = ty * tileSize + tileSize / 2;
 
         ctx.save();
-        // Traffic light pole base
+        // Traffic light pole base, sized to the tile (10x24 px on a 48 px tile)
+        const k = tileSize / 48;
         ctx.fillStyle = '#1E293B';
-        ctx.fillRect(cx - 5, cy - 12, 10, 24);
+        ctx.fillRect(cx - 5 * k, cy - 12 * k, 10 * k, 24 * k);
         ctx.strokeStyle = '#475569';
         ctx.lineWidth = 1;
-        ctx.strokeRect(cx - 5, cy - 12, 10, 24);
+        ctx.strokeRect(cx - 5 * k, cy - 12 * k, 10 * k, 24 * k);
 
         // NS light (top)
         ctx.fillStyle = tl.state === 'NS_GREEN' ? '#22C55E' : '#EF4444';
         ctx.beginPath();
-        ctx.arc(cx, cy - 6, 3.5, 0, Math.PI * 2);
+        ctx.arc(cx, cy - 6 * k, 3.5 * k, 0, Math.PI * 2);
         ctx.fill();
 
         // EW light (bottom)
         ctx.fillStyle = tl.state === 'EW_GREEN' ? '#22C55E' : '#EF4444';
         ctx.beginPath();
-        ctx.arc(cx, cy + 6, 3.5, 0, Math.PI * 2);
+        ctx.arc(cx, cy + 6 * k, 3.5 * k, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.restore();
@@ -628,10 +629,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ctx.textBaseline = 'middle';
         ctx.fillText(building.icon, cx, cy + tileSize * 0.1);
 
-        // Building Type Tag (Producer / Consumer / Factory)
-        ctx.fillStyle = '#1E293B';
-        ctx.font = `bold ${Math.floor(tileSize * 0.15)}px sans-serif`;
-        ctx.fillText(building.name, cx, py + tileSize - 2);
+        // Building name: at least 10px, or left out on tiles too small to read it (the icon stays)
+        if (tileSize >= 40) {
+          ctx.fillStyle = '#1E293B';
+          ctx.font = `bold ${Math.max(10, Math.floor(tileSize * 0.15))}px sans-serif`;
+          ctx.fillText(building.name, cx, py + tileSize - 2);
+        }
 
         // 9. Draw Demand Pins on Consumer Buildings
         if (building.type === 'consumer' || building.type === 'hub') {

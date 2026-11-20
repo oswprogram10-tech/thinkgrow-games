@@ -49,7 +49,7 @@ export const WeeklyUpgradeModal: React.FC<WeeklyUpgradeModalProps> = ({
                   {card.icon}
                 </div>
 
-                <span className="inline-block text-[11px] font-black text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md mb-1.5">
+                <span className="inline-block text-[0.6875rem] font-black text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md mb-1.5">
                   {card.subtitle}
                 </span>
 
@@ -62,7 +62,7 @@ export const WeeklyUpgradeModal: React.FC<WeeklyUpgradeModalProps> = ({
                 </p>
               </div>
 
-              <div className="mt-2 pt-2 border-t border-slate-200/80 text-[11px] text-slate-500 italic bg-white/70 p-2 rounded-lg">
+              <div className="mt-2 pt-2 border-t border-slate-200/80 text-[0.6875rem] text-slate-500 italic bg-white/70 p-2 rounded-lg">
                 💡 <span className="font-semibold text-slate-700">학습 팁:</span> {card.learningTip}
               </div>
             </div>

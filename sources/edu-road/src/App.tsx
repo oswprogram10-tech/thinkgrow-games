@@ -11,6 +11,7 @@ import { HelpModal } from './components/HelpModal';
 import type { StageData } from './types/game';
 import { sounds } from './utils/audio';
 import { EndNotice } from './components/EndNotice';
+import { RotateHint } from './components/RotateHint';
 import type { EndState } from './components/EndNotice';
 import { connect, progress, finish, onEnd } from './thinkgrow';
 import { computeResult, countCleared, allCleared } from './result';
@@ -171,14 +172,14 @@ export function App() {
   // Waiting for the shell's hello (a moment at most; without a shell it is immediate).
   if (booting) {
     return (
-      <div className="w-screen h-screen flex items-center justify-center text-slate-400 font-bold">불러오는 중...</div>
+      <div className="w-full h-full flex items-center justify-center text-slate-500 font-bold">불러오는 중...</div>
     );
   }
 
   const hasNextStage = currentStageIndex + 1 < STAGES.length && STAGES[currentStageIndex + 1].stage_number > 0;
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-emerald-50 select-none">
+    <div className="relative w-full h-full flex flex-col overflow-hidden bg-emerald-50 select-none">
       {/* HUD Header & Toolbar */}
       <HUD
         stage={simulation.stage}
@@ -200,10 +201,9 @@ export function App() {
         onOpenHelp={() => setIsHelpOpen(true)}
         isMuted={isMuted}
         onToggleMute={handleToggleMute}
-      />
-
-      {/* Main Interactive Canvas */}
-      <main className="w-full h-full pt-14 pb-16 flex items-center justify-center">
+      >
+        {/* Main Interactive Canvas, between the top bar and the tool bar */}
+        <main className="relative flex-1 min-h-0 w-full flex items-center justify-center">
         <GameCanvas
           gridSize={simulation.gridSize}
           grid={simulation.grid}
@@ -218,7 +218,9 @@ export function App() {
           gameSpeed={simulation.gameSpeed}
           onModifyTile={simulation.handleModifyTile}
         />
-      </main>
+        <RotateHint />
+        </main>
+      </HUD>
 
       {/* Weekly Upgrade Modal */}
       <WeeklyUpgradeModal

@@ -67,21 +67,21 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
         {/* Key Stats Cards */}
         <div className="grid grid-cols-3 gap-3 mb-5">
           <div className="bg-slate-50 border border-slate-200 p-3 rounded-2xl">
-            <span className="text-[11px] font-bold text-slate-500 block mb-0.5">총 수송 완료</span>
+            <span className="text-[0.6875rem] font-bold text-slate-500 block mb-0.5">총 수송 완료</span>
             <span className="text-lg font-black text-slate-800">
               {result.score} <span className="text-xs font-normal text-slate-500">/ {result.targetScore}회</span>
             </span>
           </div>
 
           <div className="bg-slate-50 border border-slate-200 p-3 rounded-2xl">
-            <span className="text-[11px] font-bold text-slate-500 block mb-0.5">도시 운영 기간</span>
+            <span className="text-[0.6875rem] font-bold text-slate-500 block mb-0.5">도시 운영 기간</span>
             <span className="text-lg font-black text-slate-800">
               {result.inGameDays} <span className="text-xs font-normal text-slate-500">일차</span>
             </span>
           </div>
 
           <div className="bg-slate-50 border border-slate-200 p-3 rounded-2xl">
-            <span className="text-[11px] font-bold text-slate-500 block mb-0.5">달성률</span>
+            <span className="text-[0.6875rem] font-bold text-slate-500 block mb-0.5">달성률</span>
             <span className="text-lg font-black text-emerald-600">
               {Math.min(100, Math.round((result.score / result.targetScore) * 100))}%
             </span>
@@ -101,7 +101,7 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
             </strong>
             이었어요!
           </p>
-          <p className="text-[11px] text-slate-600 mt-1">
+          <p className="text-[0.6875rem] text-slate-600 mt-1">
             💡 교차로에 회전교차로나 우회 도로를 만들면 차들이 멈추지 않고 분산될 수 있습니다.
           </p>
         </div>
@@ -119,7 +119,7 @@ export const LearningReportModal: React.FC<LearningReportModalProps> = ({
                 <p className="text-xs font-bold text-slate-800 mb-1">
                   Q{idx + 1}. {item.question}
                 </p>
-                <p className="text-[11px] text-indigo-700 leading-relaxed">
+                <p className="text-[0.6875rem] text-indigo-700 leading-relaxed">
                   ✏️ <strong>학습 해설:</strong> {item.explanation}
                 </p>
               </div>
