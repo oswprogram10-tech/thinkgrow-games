@@ -1,9 +1,11 @@
-// tg-pico in headless Chrome through the local test gateway: a teacher and three students enter (no name,
-// no join code), pick groups, the teacher starts them, a group clears the stage, the results CSV is really
-// downloaded, hints and confirmations are windows inside the page, one student's connection is cut and
-// comes back (even a clear made while offline is reported), the game server is killed and revived, a map
-// from the studio is kept on the server (and through a reopened room), and a gateway that does not allow
-// downloads leaves the screen working.
+// tg-pico (the shared-engine game) in headless Chrome through the local test gateway. A teacher and three
+// students enter (no name, no join code) and pick groups; two students of one group see each other move
+// (real key presses); the teacher's buttons (start, door, block reset, hint, end, stage set) work and start
+// is not offered twice; a stage is cleared only when both students are in the exit and only the server
+// decides it (a clear sent from a student's devtools does nothing); one student's connection is cut and the
+// character stays and comes back; the results CSV is really downloaded; the studio keeps maps on the server;
+// the game server is killed and revived; reopening the room starts a new run; phones get an undistorted board
+// with touch buttons outside it; a gateway that does not allow downloads leaves the screen working.
 // Needs Playwright (NODE_PATH) and Chrome (TEST_BROWSER_EXECUTABLE). TG_SKIP_BROWSER=1 skips it.
 import { test, after, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,9 +23,11 @@ async function loadPlaywright() {
 }
 
 let browser;
+let pw;
 let gw;
 let context;
 let tempDir;
+const phoneContexts = [];
 const launchers = new Map();
 const consoleErrors = [];
 const requests = [];
@@ -37,8 +41,8 @@ const TRACK_WS = () => {
 
 before(async () => {
   if (skip) return;
-  const { chromium } = await loadPlaywright();
-  browser = await chromium.launch(process.env.TEST_BROWSER_EXECUTABLE
+  pw = await loadPlaywright();
+  browser = await pw.chromium.launch(process.env.TEST_BROWSER_EXECUTABLE
     ? { executablePath: process.env.TEST_BROWSER_EXECUTABLE, headless: true }
     : { channel: 'chrome', headless: true });
   context = await browser.newContext({ viewport: { width: 1500, height: 800 }, acceptDownloads: true });
@@ -47,22 +51,24 @@ before(async () => {
   gw = await startTestGateway({ writeDelayMs: 300, intervalMs: 1000 });
 });
 after(async () => {
+  for (const c of phoneContexts) await c.close().catch(() => {});
   await browser?.close();
   await gw?.close();
   if (tempDir) rmSync(tempDir, { recursive: true, force: true });
 });
 
-async function launcher(klass, gateway = gw) {
+async function launcher(klass, gateway = gw, ctx = context) {
+  ctx.__launchers ||= new Map();
   const key = `${gateway.appOrigin}/${klass}`;
-  let page = launchers.get(key);
-  if (!page) { page = await context.newPage(); launchers.set(key, page); }
+  let page = ctx.__launchers.get(key);
+  if (!page) { page = await ctx.newPage(); ctx.__launchers.set(key, page); }
   await page.goto(`${gateway.appOrigin}/?game=${GAME}&class=${klass}&students=3`);
   return page;
 }
 
-async function enterAs(klass, role, student = 1, gateway = gw) {
-  const panel = await launcher(klass, gateway);
-  const popup = context.waitForEvent('page');
+async function enterAs(klass, role, student = 1, gateway = gw, ctx = context) {
+  const panel = await launcher(klass, gateway, ctx);
+  const popup = ctx.waitForEvent('page');
   await panel.click(role === 'teacher' ? `[data-class="${klass}"] button[data-role="teacher"]` : `[data-class="${klass}"] button[data-student="${student}"]`);
   const page = await popup;
   const errors = [];
@@ -74,32 +80,66 @@ async function enterAs(klass, role, student = 1, gateway = gw) {
   return { page, frame, errors, role, klass };
 }
 
+async function phone(name) {
+  const devices = pw.devices || pw.default?.devices;
+  const { defaultBrowserType, ...options } = devices[name];
+  const ctx = await browser.newContext({ ...options, acceptDownloads: true });
+  await ctx.addInitScript(TRACK_WS);
+  phoneContexts.push(ctx);
+  return ctx;
+}
+
 const T = 30000;
 const screenOf = (who) => who.frame.evaluate(() => document.querySelector('.screen.active')?.id);
 const waitScreen = (who, id, timeout = T) => who.frame.waitForFunction((i) => document.querySelector('.screen.active')?.id === i, id, { timeout, polling: 100 });
 const waitText = (who, selector, text, timeout = T) => who.frame.waitForFunction(([s, t]) => (document.querySelector(s)?.textContent || '').includes(t), [selector, text], { timeout, polling: 100 });
-const waitGone = (who, selector, text, timeout = T) => who.frame.waitForFunction(([s, t]) => !(document.querySelector(s)?.textContent || '').includes(t), [selector, text], { timeout, polling: 100 });
 const cardOf = (group) => `.group-card[data-group="${group}"]`;
 const banner = (who) => who.frame.evaluate(() => (document.getElementById('gameStateBanner').classList.contains('visible') ? document.getElementById('gameStateTitle').textContent : ''));
-const waitBanner = (who, title, timeout = T) => who.frame.waitForFunction((t) => document.getElementById('gameStateBanner').classList.contains('visible') && document.getElementById('gameStateTitle').textContent === t, title, { timeout, polling: 100 });
+const waitBanner = (who, title, timeout = T) => who.frame.waitForFunction((t) => document.getElementById('gameStateBanner').classList.contains('visible') && document.getElementById('gameStateTitle').textContent.startsWith(t), title, { timeout, polling: 100 });
 const waitNoBanner = (who, timeout = T) => who.frame.waitForFunction(() => !document.getElementById('gameStateBanner').classList.contains('visible'), null, { timeout, polling: 100 });
 const dialogOpen = (who, id = 'dlg') => who.frame.waitForFunction((i) => !document.getElementById(i).hidden, id, { timeout: T, polling: 100 });
 const dialogClosed = (who, id = 'dlg') => who.frame.waitForFunction((i) => document.getElementById(i).hidden, id, { timeout: T, polling: 100 });
+const toastShown = (who) => who.frame.evaluate(() => document.getElementById('teacherToast').classList.contains('show'));
 const pickGroup = async (who, group) => {
   await who.frame.selectOption('#selectGroup', String(group));
   await who.frame.click('#btnEnterRoom');
   await waitScreen(who, 'screenWaiting');
 };
-/** Put a student's first character into the exit door: the game's own rules clear the stage. */
-const reachExit = (who) => who.frame.evaluate(() => {
-  const p = engine.players[0];
-  p.x = engine.exitDoor.x * engine.CELL_SIZE + 4;
-  p.y = engine.exitDoor.y * engine.CELL_SIZE - 10;
-  p.vy = 0;
-});
-const cleared = (who) => who.frame.waitForFunction(() => engine.stageCleared === true, null, { timeout: T, polling: 100 });
+
+// ---- reading the student screen through window.picoState()
+// `pick` is a function of the state; it runs inside the page.
+const stateOf = (who, pick) => who.frame.evaluate(`(${pick})(window.picoState())`);
+const waitState = (who, pick, timeout = T) => who.frame.waitForFunction(`(${pick})(window.picoState())`, null, { timeout, polling: 100 });
+const slotOf = (who) => stateOf(who, (s) => s.mySlot);
+const xOf = (who, slot) => who.frame.evaluate((sl) => { const s = window.picoState(); const p = s.world && s.world.players.find((q) => q.slot === sl); return p ? p.x : null; }, slot);
+const doorProgress = (who) => stateOf(who, (s) => s.world.doors[0].progress);
+const movedBlocks = (who) => stateOf(who, (s) => s.world.blocks.filter((b) => !b.locked && Math.abs(b.x - b.home.x) + Math.abs(b.y - b.home.y) > 4).length);
+const secondsOf = (text) => { const m = /(\d+):(\d+)/.exec(text); return Number(m[1]) * 60 + Number(m[2]); };
+
+/** Focus the page and hold a key (a real key press) for `ms`. */
+async function hold(who, key, ms) {
+  await who.page.bringToFront();
+  await who.page.keyboard.down(key);
+  await sleep(ms);
+  await who.page.keyboard.up(key);
+}
+const closeHelp = async (who) => {
+  await who.frame.waitForFunction(() => document.getElementById('helpOverlay').classList.contains('visible'), null, { timeout: T });
+  await who.frame.click('#btnHelpClose');
+  await who.frame.waitForFunction(() => !document.getElementById('helpOverlay').classList.contains('visible'), null, { timeout: T });
+};
+const running = (who) => waitState(who, (s) => s.running === true && s.mySlot !== null && s.world && s.snapCount > 0);
+const startCard = (g) => `${cardOf(g)} [data-act="start"]`;
+
+/** A tiny walk-style stage: start at x=2, a wall at x=7, the exit at x=6, no sockets (walking right clears it). */
+const walkMap = (title = '걸어서 탈출') => {
+  const grid = Array.from({ length: 18 }, (_, r) => Array.from({ length: 32 }, (_, c) => (r === 17 || (r === 16 && c === 7) ? 1 : 0)));
+  return { title, subject: 'CUSTOM', time_limit: 60, grid, entities: { playersSpawn: { x: 2, y: 16 }, exitDoor: { x: 6, y: 16 }, switches: [], doors: [], sockets: [], blocks: [] } };
+};
 
 let teacher; let anna; let bom; let chan;
+let annaSlot; let bomSlot;
+let walkId;
 const dialogs = [];
 
 test('browser: entering is automatic (no name, no join code, no QR); the group is picked from a list; the teacher sees who is where', { skip, timeout: 180000 }, async () => {
@@ -131,12 +171,16 @@ test('browser: entering is automatic (no name, no join code, no QR); the group i
   await waitText(teacher, cardOf(2), '박지우');
   await waitText(anna, '#waitingMemberList', '이서준');
   assert.equal(await anna.frame.locator('#waitGroupNameText').textContent(), '1모둠 대기실');
+  // an empty group cannot be started or sent hints, and the "start" label is the plain one
+  assert.equal(await teacher.frame.locator(startCard(3)).isDisabled(), true, 'nobody in group 3: start is disabled');
+  assert.equal((await teacher.frame.locator(startCard(1)).textContent()).trim(), '▶ 시작');
+  assert.equal(await teacher.frame.locator(startCard(1)).isDisabled(), false);
   for (const who of [teacher, anna, bom, chan]) assert.deepEqual(who.errors, [], 'no page errors');
 });
 
 test('browser: no status polling while the socket is connected (zero HTTP requests from the game pages in steady state); one socket each', { skip, timeout: 60000 }, async () => {
   const from = Date.now();
-  await sleep(8000); // the old 3.5 s status poll would show up here, from every student
+  await sleep(8000);
   const during = requests.filter((r) => r.at >= from && !/^data:|^blob:/.test(r.url) && !r.url.startsWith(gw.appOrigin));
   assert.deepEqual(during.map((r) => `${r.method} ${r.url}`), [], 'the pages make no requests while connected');
   for (const who of [teacher, anna, bom, chan]) {
@@ -144,15 +188,30 @@ test('browser: no status polling while the socket is connected (zero HTTP reques
   }
 });
 
-test('browser: the teacher starts everybody; a group clears the stage and only that group is marked; the results CSV is really downloaded', { skip, timeout: 180000 }, async () => {
-  await teacher.frame.getByText('전체 일괄 시작').click();
-  for (const who of [anna, bom, chan]) {
+test('browser: the teacher starts group 1; the controls card shows first; the two students see each other move (real key presses)', { skip, timeout: 120000 }, async () => {
+  await teacher.frame.click(startCard(1));
+  for (const who of [anna, bom]) {
     await waitScreen(who, 'screenGame');
-    await who.frame.waitForFunction(() => isStageRunning === true, null, { timeout: T });
+    await running(who);
+    await who.frame.waitForFunction(() => document.getElementById('helpOverlay').classList.contains('visible'), null, { timeout: T });
+    assert.match(await who.frame.locator('#helpOverlay').textContent(), /알겠어요/, 'the controls card is shown on the first start');
+    await closeHelp(who);
   }
   await waitText(teacher, cardOf(1), '진행 중');
+  assert.equal(await teacher.frame.locator(startCard(1)).isDisabled(), true, 'a running group cannot be started again');
   assert.match(await anna.frame.locator('#hudGroupName').textContent(), /1모둠/);
-  // the canvas is drawn (the terrain, blocks and players are not the plain background)
+  assert.equal(await banner(anna), '');
+  annaSlot = await slotOf(anna);
+  bomSlot = await slotOf(bom);
+  assert.notEqual(annaSlot, null);
+  assert.notEqual(bomSlot, null);
+  assert.notEqual(annaSlot, bomSlot, 'one character each');
+  for (const who of [anna, bom]) {
+    const roster = await stateOf(who, (s) => Object.values(s.roster).map((r) => r.name).sort());
+    assert.deepEqual(roster, ['김하늘', '이서준'], 'both characters are on the board');
+    assert.equal(await stateOf(who, (s) => s.world.players.length), 2);
+  }
+  // the canvas is drawn (terrain, blocks and characters are not the plain background)
   const colors = await anna.frame.evaluate(() => {
     const c = document.getElementById('gameCanvas');
     const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
@@ -161,40 +220,108 @@ test('browser: the teacher starts everybody; a group clears the stage and only t
     return set.size;
   });
   assert.ok(colors > 4, `the game canvas is drawn (${colors} colours)`);
-  await reachExit(anna);
-  await cleared(anna);
-  await waitText(teacher, cardOf(1), 'Stage 1');
-  await waitText(teacher, cardOf(1), '다음 단계 대기');
-  await waitText(teacher, '#feedContainer', '[1모둠] Stage 1 클리어');
-  assert.equal(await teacher.frame.locator(`${cardOf(2)} .history-item`).count(), 0, 'group 2 has no clear');
-  assert.equal(await chan.frame.evaluate(() => engine.stageCleared), false);
-  assert.equal(await chan.frame.evaluate(() => isStageRunning), true, 'group 2 goes on playing');
-  // CSV: a window inside the page, then a real file
-  await teacher.frame.getByText('결과 CSV 다운로드').click();
-  await dialogOpen(teacher, 'csvDlg');
-  const preview = await teacher.frame.locator('#csvText').inputValue();
-  assert.match(preview, /1모둠.*김하늘 \/ 이서준.*Stage 1\(/);
-  const download = teacher.page.waitForEvent('download', { timeout: T });
-  await teacher.frame.click('#csvSave');
-  const file = await download;
-  assert.equal(file.suggestedFilename(), 'edupark_class_report.csv');
-  const saved = readFileSync(await file.path(), 'utf8');
-  assert.ok(saved.startsWith('﻿모둠,과목,단원,조원 명단'), 'with the byte order mark so a spreadsheet reads the Korean');
-  assert.match(saved, /1모둠.*김하늘 \/ 이서준/);
-  assert.match(saved, /2모둠.*박지우/);
-  assert.equal(saved.trim().split('\n').length, 7);
-  await teacher.frame.click('#csvClose');
-  await dialogClosed(teacher, 'csvDlg');
+  // Anna holds ArrowRight: on Bom's screen Anna's character goes right, Bom's own character stays
+  const aBefore = await xOf(bom, annaSlot);
+  const bBefore = await xOf(bom, bomSlot);
+  const aOwnBefore = await xOf(anna, annaSlot);
+  await anna.page.bringToFront();
+  await anna.page.keyboard.down('ArrowRight');
+  await waitUntil(async () => (await xOf(bom, annaSlot)) > aBefore + 40, { timeout: 8000, message: 'Anna moves on Bom\'s screen' });
+  assert.equal(await stateOf(anna, (s) => s.input.right), true, 'the page reports the held key');
+  await sleep(1000); // she pushes the first stone and the row of blocks behind it
+  await anna.page.keyboard.up('ArrowRight');
+  await waitUntil(async () => (await stateOf(anna, (s) => s.input.right)) === false, { timeout: 3000, message: 'key up' });
+  assert.ok((await xOf(anna, annaSlot)) > aOwnBefore + 100, 'Anna moves on her own screen');
+  assert.ok(Math.abs((await xOf(bom, bomSlot)) - bBefore) < 1, 'Bom\'s own character did not move');
+  await sleep(300);
+  const aAfter = await xOf(bom, annaSlot);
+  assert.ok(aAfter > aBefore + 100, `Anna's character is further right on Bom's screen (${aBefore} -> ${aAfter})`);
+  assert.ok(Math.abs((await xOf(anna, annaSlot)) - aAfter) < 6, 'both screens agree where Anna stands');
+  assert.ok((await movedBlocks(bom)) > 0, 'a block was pushed (seen on Bom\'s screen too)');
+  assert.equal(await teacher.frame.evaluate(() => document.querySelectorAll('.group-card[data-group="1"] .history-item').length), 0);
 });
 
-test('browser: hint and confirmations are windows inside the page (no browser dialogs); the hint is cut to 200 characters; opening the door reaches one group', { skip, timeout: 120000 }, async () => {
+test('browser: Escape and Tab in the teacher\'s confirm window; "블록 제자리" sends a moved block home; "문 열기" keeps the door open', { skip, timeout: 120000 }, async () => {
+  assert.ok((await movedBlocks(bom)) > 0, 'a block is away from its place');
+  // the reset confirmation: Tab stays inside, Escape cancels and nothing is sent
+  await teacher.frame.click(`${cardOf(1)} [data-act="reset"]`);
+  await dialogOpen(teacher);
+  for (let i = 0; i < 5; i += 1) {
+    await teacher.page.keyboard.press('Tab');
+    assert.equal(await teacher.frame.evaluate(() => document.getElementById('dlg').contains(document.activeElement)), true, 'focus stays inside the window');
+  }
+  await teacher.page.keyboard.press('Escape');
+  await dialogClosed(teacher);
+  assert.equal(await teacher.frame.evaluate(() => document.activeElement && document.activeElement.dataset.act), 'reset', 'focus goes back to the button that opened it');
+  await sleep(600);
+  assert.ok((await movedBlocks(bom)) > 0, 'Escape sent nothing: the block is still away');
+  assert.equal(await toastShown(bom), false);
+  // confirm: the block goes back (both screens)
+  await teacher.frame.click(`${cardOf(1)} [data-act="reset"]`);
+  await dialogOpen(teacher);
+  await teacher.frame.click('#dlgYes');
+  await dialogClosed(teacher);
+  for (const who of [anna, bom]) await waitState(who, (s) => s.world.blocks.filter((b) => !b.locked && Math.abs(b.x - b.home.x) + Math.abs(b.y - b.home.y) > 4).length === 0);
+  await waitText(bom, '#teacherToast', '블록을 제자리로');
+  assert.equal(await toastShown(chan), false, 'group 2 got nothing');
+  // the door: closed (nobody on the switch), then "문 열기" opens it and it stays open
+  await waitState(bom, (s) => s.world.doors[0].progress < 0.2);
+  await teacher.frame.click(`${cardOf(1)} [data-act="door"]`);
+  await dialogOpen(teacher);
+  await teacher.frame.click('#dlgNo');
+  await dialogClosed(teacher);
+  await sleep(600);
+  assert.ok((await doorProgress(bom)) < 0.2, 'cancelled: the door stays closed');
+  await teacher.frame.click(`${cardOf(1)} [data-act="door"]`);
+  await dialogOpen(teacher);
+  await teacher.frame.click('#dlgYes');
+  await dialogClosed(teacher);
+  await waitText(bom, '#teacherToast', '문을 열어');
+  for (const who of [anna, bom]) await waitState(who, (s) => s.world.doors[0].progress >= 0.8);
+  const low = [];
+  const end = Date.now() + 3000;
+  while (Date.now() < end) {
+    low.push(await doorProgress(anna), await doorProgress(bom));
+    await sleep(150);
+  }
+  assert.ok(Math.min(...low) >= 0.8, `the door stays open while nobody is on the switch (min ${Math.min(...low)})`);
+  assert.equal(await toastShown(chan), false, 'the other group got no door command');
+  assert.deepEqual(dialogs, [], 'no alert, confirm or prompt reached the browser');
+});
+
+test('browser: start is off on a running card; "기다리는 모둠 모두 시작" starts the waiting group and leaves the running one alone', { skip, timeout: 120000 }, async () => {
+  assert.equal(await teacher.frame.locator(startCard(1)).isDisabled(), true);
+  const attempt = await stateOf(anna, (s) => s.attempt);
+  const stage = await stateOf(anna, (s) => s.stageId);
+  const elapsed = secondsOf(await anna.frame.locator('#hudTimerMain').textContent());
+  const cardElapsed = secondsOf(await teacher.frame.locator('#timer_1').textContent());
+  assert.ok(elapsed >= 5, `group 1 has been running for a while (${elapsed}s)`);
+  assert.equal(await screenOf(chan), 'screenWaiting', 'group 2 waits');
+  await teacher.frame.getByText('▶ 기다리는 모둠 모두 시작').click();
+  await waitScreen(chan, 'screenGame');
+  await running(chan);
+  await closeHelp(chan);
+  await waitText(teacher, cardOf(2), '진행 중');
+  await sleep(1500);
+  assert.equal(await stateOf(anna, (s) => s.attempt), attempt, 'group 1 was not restarted');
+  assert.equal(await stateOf(anna, (s) => s.stageId), stage);
+  assert.equal(await stateOf(bom, (s) => s.running), true);
+  assert.ok(secondsOf(await anna.frame.locator('#hudTimerMain').textContent()) >= elapsed + 1, 'group 1\'s time went on');
+  assert.ok(secondsOf(await teacher.frame.locator('#timer_1').textContent()) >= cardElapsed + 1, 'the teacher\'s timer went on');
+  assert.equal(await stateOf(chan, (s) => s.attempt), 1);
+  assert.equal(await banner(anna), '');
+  // the door the teacher forced open is still open (a restart would have closed it)
+  assert.ok((await doorProgress(anna)) >= 0.8);
+});
+
+test('browser: a hint is a window inside the page (cut to 200 characters); a clear sent from a student\'s devtools changes nothing', { skip, timeout: 120000 }, async () => {
   await teacher.frame.click(`${cardOf(1)} [data-act="hint"]`);
   await dialogOpen(teacher);
   assert.equal(await teacher.frame.locator('#dlgInput').isVisible(), true);
   await teacher.frame.evaluate(() => { document.getElementById('dlgInput').value = `가${'나'.repeat(400)}`; });
   await teacher.frame.click('#dlgNo'); // cancel: nothing is sent
   await dialogClosed(teacher);
-  assert.equal(await bom.frame.locator('#teacherToast').evaluate((el) => el.style.display), '', 'no toast after a cancel');
+  assert.equal(await toastShown(bom), false, 'no toast after a cancel');
   await teacher.frame.click(`${cardOf(1)} [data-act="hint"]`);
   await dialogOpen(teacher);
   assert.equal(await teacher.frame.evaluate(() => document.getElementById('dlgInput').maxLength), 200, 'the box itself stops at 200');
@@ -202,128 +329,143 @@ test('browser: hint and confirmations are windows inside the page (no browser di
   await teacher.frame.click('#dlgYes');
   await dialogClosed(teacher);
   await waitText(bom, '#teacherToast', '선생님 힌트: 인간 사다리를 쌓아 보세요');
-  assert.equal(await chan.frame.locator('#teacherToast').evaluate((el) => el.style.display), '', 'group 2 got no hint');
+  assert.equal(await toastShown(chan), false, 'group 2 got no hint');
   // a hint that is too long even for the box (the page is not the only caller): the server cuts it
   await teacher.frame.evaluate(() => sock.send(JSON.stringify({ event: 'TEACHER_INTERVENE', groupId: 1, action: 'SEND_HINT', message: `가${'나'.repeat(400)}` })));
-  await bom.frame.waitForFunction(() => document.getElementById('teacherToast').textContent.startsWith('💡 선생님 힌트: 가나') && Array.from(document.getElementById('teacherToast').textContent).length === Array.from('💡 선생님 힌트: ').length + 200, null, { timeout: T });
-  // the door: confirm window, then the group's doors open
-  await teacher.frame.click(`${cardOf(1)} [data-act="door"]`);
-  await dialogOpen(teacher);
-  await teacher.frame.click('#dlgNo');
-  await dialogClosed(teacher);
-  // The game itself closes a forced-open door again within a few frames (the switch decides every frame):
-  // that is how the LAN original behaves, it is reported and not changed. Only the command reaching the
-  // right group is checked here.
-  const spy = () => { window.__forced = 0; const f = engine.forceOpenDoors.bind(engine); engine.forceOpenDoors = () => { window.__forced += 1; f(); }; };
-  await bom.frame.evaluate(spy);
-  await chan.frame.evaluate(spy);
-  assert.equal(await bom.frame.evaluate(() => window.__forced), 0, 'cancelled: no door command was sent');
-  await teacher.frame.click(`${cardOf(1)} [data-act="door"]`);
-  await dialogOpen(teacher);
-  await teacher.frame.click('#dlgYes');
-  await bom.frame.waitForFunction(() => window.__forced === 1, null, { timeout: T });
-  await waitText(bom, '#teacherToast', '문을 열어주었습니다');
-  await sleep(500);
-  assert.equal(await chan.frame.evaluate(() => window.__forced), 0, 'the other group got no door command');
-  assert.deepEqual(dialogs, [], 'no alert, confirm or prompt reached the browser');
-});
-
-test('browser: one student\'s connection is cut; the screen keeps its game, comes back by itself, and a clear made while offline is reported', { skip, timeout: 120000 }, async () => {
-  await chan.frame.evaluate(() => { engine.players[0].x = 400; });
-  await chan.frame.evaluate(() => window.__wss[window.__wss.length - 1].close());
-  await waitText(teacher, cardOf(2), '접속자 없음');
-  await waitText(chan, '#picoServerStatusText', '끊겼', 5000).catch(() => {}); // the lobby text is hidden; only the state matters
-  await chan.frame.waitForFunction(() => !sock.isOpen, null, { timeout: T });
-  assert.equal(await screenOf(chan), 'screenGame', 'the screen keeps the game');
-  assert.equal(await chan.frame.evaluate(() => Math.round(engine.players[0].x)), 400, 'the character did not move');
-  // a clear while offline
-  await reachExit(chan);
-  await cleared(chan);
-  assert.equal(await chan.frame.evaluate(() => pendingClear), true);
-  await waitText(teacher, cardOf(2), '박지우', 30000); // back (the first retry is after 1 s)
-  await waitText(teacher, cardOf(2), 'Stage 1');
-  await chan.frame.waitForFunction(() => pendingClear === false, null, { timeout: T });
-  await waitText(teacher, cardOf(2), '다음 단계 대기');
-  assert.equal(await screenOf(chan), 'screenGame');
-  assert.equal(await chan.frame.evaluate(() => window.__wss.filter((w) => w.readyState === 1).length), 1);
+  await bom.frame.waitForFunction(() => document.getElementById('teacherToast').textContent.startsWith('선생님 힌트: 가나') && Array.from(document.getElementById('teacherToast').textContent).length === Array.from('선생님 힌트: ').length + 200, null, { timeout: T });
+  // a student's devtools: "the stage is cleared" is only a message nobody believes
+  await teacher.frame.waitForFunction(() => document.querySelectorAll('.history-item').length === 0, null, { timeout: T });
+  for (const who of [anna, chan]) await who.frame.evaluate(() => sock.send(JSON.stringify({ event: 'STAGE_CLEARED_EVENT', stageId: 1, clearTimeStr: '00:01' })));
+  await sleep(1500);
+  assert.equal(await teacher.frame.locator('.history-item').count(), 0, 'no clear on any card');
+  assert.doesNotMatch(await teacher.frame.locator('#feedContainer').textContent(), /클리어!/);
+  for (const g of [1, 2]) await waitText(teacher, cardOf(g), '진행 중');
+  for (const who of [anna, bom, chan]) {
+    assert.equal(await banner(who), '', 'nobody is shown a clear');
+    assert.equal(await stateOf(who, (s) => s.running), true);
+    assert.equal(await stateOf(who, (s) => s.cleared), false);
+  }
+  assert.deepEqual(dialogs, []);
 });
 
 test('browser: pause and continue; ending a group needs a confirmation; the ended group is closed and cannot be joined', { skip, timeout: 180000 }, async () => {
-  await teacher.frame.getByText('전체 일괄 시작').click(); // group 1 -> stage 2, group 2 -> stage 2
-  await waitText(teacher, cardOf(1), '진행 중');
-  await anna.frame.waitForFunction(() => isStageRunning === true && currentStage === 2, null, { timeout: T });
+  assert.equal(await teacher.frame.locator(`${cardOf(1)} [data-act="pause"]`).isDisabled(), false);
   await teacher.frame.click(`${cardOf(1)} [data-act="pause"]`);
-  await waitBanner(anna, '일시 정지');
-  await waitBanner(bom, '일시 정지');
+  await waitBanner(anna, '잠깐 멈춤');
+  await waitBanner(bom, '잠깐 멈춤');
   assert.equal(await banner(chan), '', 'group 2 is not paused');
   await waitText(teacher, cardOf(1), '일시 정지');
-  await teacher.frame.click(`${cardOf(1)} [data-act="start"]`); // "계속"
+  assert.equal((await teacher.frame.locator(startCard(1)).textContent()).trim(), '▶ 계속');
+  const attempt = await stateOf(anna, (s) => s.attempt);
+  await teacher.frame.click(startCard(1)); // "계속"
   await waitNoBanner(anna);
-  assert.equal(await anna.frame.evaluate(() => isStageRunning), true);
-  // end group 1: cancel first
+  await waitNoBanner(bom);
+  assert.equal(await stateOf(anna, (s) => s.running), true);
+  assert.equal(await stateOf(anna, (s) => s.attempt), attempt, 'continuing is not a new attempt');
+  // end group 1: Escape cancels first
   await teacher.frame.click(`${cardOf(1)} [data-act="end"]`);
   await dialogOpen(teacher);
-  await teacher.frame.click('#dlgNo');
+  await teacher.page.keyboard.press('Escape');
   await dialogClosed(teacher);
   assert.equal(await banner(anna), '', 'cancelled: nothing ended');
   await teacher.frame.click(`${cardOf(1)} [data-act="end"]`);
   await dialogOpen(teacher);
   assert.doesNotMatch(await teacher.frame.locator('#dlgText').textContent(), /접속 코드/);
   await teacher.frame.click('#dlgYes');
-  await waitBanner(anna, '게임 종료');
-  await waitBanner(bom, '게임 종료');
+  await waitBanner(anna, '게임이 끝났어요');
+  await waitBanner(bom, '게임이 끝났어요');
   assert.doesNotMatch(await anna.frame.locator('#gameStateMessage').textContent(), /코드/);
   await waitText(teacher, cardOf(1), '종료됨');
-  assert.equal(await teacher.frame.locator(`${cardOf(1)} [data-act="start"]`).isDisabled(), true, 'an ended group cannot be started');
+  assert.equal(await teacher.frame.locator(startCard(1)).isDisabled(), true, 'an ended group cannot be started');
   assert.equal(await banner(chan), '', 'group 2 is not ended');
-  assert.equal(await chan.frame.evaluate(() => isStageRunning), true);
+  assert.equal(await stateOf(chan, (s) => s.running), true);
   assert.deepEqual(dialogs, []);
+  // the ended students go back to the list; the ended group is greyed out
+  for (const who of [anna, bom]) {
+    await who.frame.click('#btnBannerAction');
+    await waitScreen(who, 'screenLobby');
+  }
+  assert.equal(await anna.frame.locator('#selectGroup option[value="1"]').isDisabled(), true);
 });
 
 const savedCount = (n) => teacher.frame.waitForFunction((c) => document.querySelectorAll('#savedMaps .saved-row').length === c, n, { timeout: T, polling: 100 });
+/** Press "서버로 전송"; when the map check stops it, press once more (that is the rule). Returns true when it did stop. */
+async function sendMap() {
+  await teacher.frame.click('#btnSendToRoom');
+  const stopped = await teacher.frame.waitForFunction(() => /문제 \d+개/.test(document.getElementById('notice').textContent) || /보관|바꿔|많습니다|못했/.test(document.getElementById('notice').textContent), null, { timeout: T, polling: 100 })
+    .then(() => teacher.frame.evaluate(() => /그래도 보내려면/.test(document.getElementById('notice').textContent)));
+  if (stopped) await teacher.frame.click('#btnSendToRoom');
+  return stopped;
+}
 
-test('browser: the studio sends a map to the server (it is kept); JSON is downloaded; a map that is too big is refused with a reason; no clipboard or alert', { skip, timeout: 120000 }, async () => {
+test('browser: the studio starts from the built-in stage and sends a map to the server (a map with problems needs a second press); JSON is downloaded; a map that is too big is refused with a reason', { skip, timeout: 120000 }, async () => {
   await teacher.frame.click('text=맵 커스텀 스튜디오');
   await teacher.frame.waitForSelector('#btnSendToRoom');
   assert.equal(await teacher.frame.locator('#btnShareCode').count(), 0, 'the share-code button is gone');
   await savedCount(0);
+  assert.equal(await teacher.frame.evaluate(() => entities.blocks.length), 6, 'the built-in stage has six blocks');
+  await waitText(teacher, '#problemList', '문제 없음');
   const download = teacher.page.waitForEvent('download', { timeout: T });
   await teacher.frame.click('#btnExportJson');
   const file = await download;
   assert.match(file.suggestedFilename(), /^edupark_stage_\d+\.json$/);
   const json = JSON.parse(readFileSync(await file.path(), 'utf8'));
   assert.equal(json.grid.length, 18);
-  assert.equal(json.entities.playersSpawn.x, 3);
+  assert.equal(json.entities.playersSpawn.x, 2);
+  assert.equal(json.entities.blocks.length, 6);
   // paint over the grid with a tool that adds things: one per cell
   await teacher.frame.click('[data-tool="PLACE_BLOCK"]');
   const box = await teacher.frame.locator('#editorCanvas').boundingBox();
-  const at = (c, r) => ({ x: box.x + c * 30 + 15, y: box.y + r * 30 + 15 });
+  const cw = box.width / 32;
+  const ch = box.height / 18;
+  const at = (c, r) => ({ x: box.x + c * cw + cw / 2, y: box.y + r * ch + ch / 2 });
   await teacher.page.mouse.move(at(2, 2).x, at(2, 2).y);
   await teacher.page.mouse.down();
   for (let i = 0; i < 6; i += 1) { await teacher.page.mouse.move(at(2 + i, 2).x, at(2 + i, 2).y, { steps: 4 }); }
   await teacher.page.mouse.up();
   const blocks = await teacher.frame.evaluate(() => entities.blocks.length);
-  assert.equal(blocks, 5 + 6, 'dragging over six cells adds six blocks, not dozens');
+  assert.equal(blocks, 6 + 6, 'dragging over six cells adds six blocks, not dozens');
   await teacher.frame.fill('#mapTitleInput', '곱셈 공장 2');
-  await teacher.frame.click('#btnSendToRoom');
+  // the extra blocks have no sockets, but the sockets still all have their blocks: no problem, one press is enough
+  await waitText(teacher, '#problemList', '문제 없음');
+  assert.equal(await sendMap(), false);
   await savedCount(1);
   await waitText(teacher, '#notice', '서버에 보관');
   // the same title again replaces
-  await teacher.frame.click('#btnSendToRoom');
+  await sendMap();
   await waitText(teacher, '#notice', '바꿔');
   await savedCount(1);
+  // a map with a problem (no block for the sockets): the first press only warns, the second sends
+  await teacher.frame.evaluate(() => { entities.blocks = []; });
+  await teacher.frame.fill('#mapTitleInput', '블록이 없는 맵');
+  await teacher.frame.waitForFunction(() => document.getElementById('problemList').textContent.includes('블록이 모자랍니다') || document.querySelectorAll('#problemList li:not(.ok)').length > 0, null, { timeout: T });
+  await teacher.frame.click('#btnSendToRoom');
+  await waitText(teacher, '#notice', '그래도 보내려면');
+  assert.equal(await teacher.frame.locator('#notice.error').count(), 1);
+  await sleep(500);
+  await savedCount(1);
+  await teacher.frame.click('#btnSendToRoom');
+  await savedCount(2);
+  await waitText(teacher, '#notice', '서버에 보관');
   // a map the server refuses: 129 blocks
   await teacher.frame.evaluate(() => { entities.blocks = Array.from({ length: 129 }, (_, i) => ({ text: 'x', x: i % 32, y: 2 + Math.floor(i / 32), heavy: false })); });
   await teacher.frame.fill('#mapTitleInput', '너무 많은 블록');
-  await teacher.frame.click('#btnSendToRoom');
+  await sendMap();
   await waitText(teacher, '#notice', '너무 많습니다');
   assert.equal(await teacher.frame.locator('#notice.error').count(), 1);
-  await savedCount(1);
-  // load it back
-  await teacher.frame.click('#savedMaps .saved-row button:has-text("불러오기")');
+  await savedCount(2);
+  // load one back
+  await teacher.frame.click('#savedMaps .saved-row:has-text("곱셈 공장 2") button:has-text("불러오기")');
   await waitText(teacher, '#notice', '불러왔어요');
-  assert.equal(await teacher.frame.evaluate(() => entities.blocks.length), 11);
+  assert.equal(await teacher.frame.evaluate(() => entities.blocks.length), 12);
   assert.equal(await teacher.frame.inputValue('#mapTitleInput'), '곱셈 공장 2');
+  // delete the empty-block one again (needs a second press), leaving one map
+  const row = '#savedMaps .saved-row:has-text("블록이 없는 맵") button:has-text("지우기")';
+  await teacher.frame.click(row);
+  await waitText(teacher, '#notice', '한 번 더');
+  await savedCount(2);
+  await teacher.frame.click(row);
+  await savedCount(1);
   // back to the dashboard: it knows about the map
   await teacher.frame.click('#backLink');
   await waitText(teacher, '#mapInfo', '1개');
@@ -331,15 +473,135 @@ test('browser: the studio sends a map to the server (it is kept); JSON is downlo
   assert.deepEqual(dialogs, []);
 });
 
-test('browser: kill the game server; the screens reconnect by themselves after it is back, and the groups, the progress, the map and the running game come back', { skip, timeout: 180000 }, async () => {
+test('browser: the stage set (a window with Escape and kept focus) puts a walk-style stage first; group 3 starts it', { skip, timeout: 120000 }, async () => {
+  // a walk-style stage is sent to the server like any studio map (the studio is the same call)
+  const status = await teacher.frame.evaluate(async (m) => (await TgClient.fetch('api/maps', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) })).status, walkMap());
+  assert.equal(status, 201);
+  await waitText(teacher, '#mapInfo', '2개');
+  assert.equal((await teacher.frame.locator('#stageSetInfo').textContent()).trim(), '기본 스테이지');
+  // open, Tab stays inside, Escape closes and focus goes back
+  await teacher.frame.click('#btnStageSet');
+  await dialogOpen(teacher, 'setDlg');
+  for (let i = 0; i < 8; i += 1) {
+    await teacher.page.keyboard.press('Tab');
+    assert.equal(await teacher.frame.evaluate(() => document.getElementById('setDlg').contains(document.activeElement)), true, 'focus stays inside the stage-set window');
+  }
+  await teacher.page.keyboard.press('Escape');
+  await dialogClosed(teacher, 'setDlg');
+  assert.equal(await teacher.frame.evaluate(() => document.activeElement && document.activeElement.id), 'btnStageSet');
+  assert.equal((await teacher.frame.locator('#stageSetInfo').textContent()).trim(), '기본 스테이지', 'Escape changed nothing');
+  // pick the walk map as stage 1 and save
+  await teacher.frame.click('#btnStageSet');
+  await dialogOpen(teacher, 'setDlg');
+  await teacher.frame.locator('#setList .set-row:has-text("걸어서 탈출") input[type="checkbox"]').check();
+  await waitText(teacher, '#setList', '1단계');
+  await teacher.frame.click('#setYes');
+  await dialogClosed(teacher, 'setDlg');
+  await waitText(teacher, '#stageSetInfo', '1단계: 걸어서 탈출');
+  walkId = await teacher.frame.evaluate(() => stageSet[0]);
+  assert.ok(walkId);
+  // anna and bom join group 3, the teacher starts it: the stage is the walk stage
+  await pickGroup(anna, 3);
+  await pickGroup(bom, 3);
+  await waitText(teacher, cardOf(3), '이서준');
+  await teacher.frame.click(startCard(3));
+  for (const who of [anna, bom]) {
+    await waitScreen(who, 'screenGame');
+    await running(who);
+    assert.equal(await stateOf(who, (s) => s.stageId), 1);
+    assert.equal(await stateOf(who, (s) => s.world.exit.x), 6, 'the walk stage is on the board');
+    assert.equal(await stateOf(who, (s) => s.world.players.length), 2);
+  }
+  await waitText(teacher, cardOf(3), '걸어서 탈출');
+  annaSlot = await slotOf(anna);
+  bomSlot = await slotOf(bom);
+});
+
+test('browser: a student\'s connection is cut: the character stays on the board (inactive, semi-transparent) and the student comes back to the same slot', { skip, timeout: 120000 }, async () => {
+  // Bom walks a little so his place is not the start, then stands still
+  await hold(bom, 'ArrowRight', 400);
+  await sleep(300);
+  const xBefore = await xOf(anna, bomSlot);
+  assert.ok(xBefore > (await xOf(anna, annaSlot)) + 20, 'Bom stands right of Anna');
+  await anna.frame.evaluate(() => {
+    const proto = CanvasRenderingContext2D.prototype;
+    const d = Object.getOwnPropertyDescriptor(proto, 'globalAlpha');
+    window.__alphas = new Set();
+    Object.defineProperty(proto, 'globalAlpha', { configurable: true, get() { return d.get.call(this); }, set(v) { window.__alphas.add(v); d.set.call(this, v); } });
+  });
+  await bom.frame.evaluate(() => window.__wss[window.__wss.length - 1].close());
+  // Anna still sees Bom's character, as inactive, drawn semi-transparent
+  await waitState(anna, (s) => s.world.players.length === 2 && s.world.players.some((p) => p.active === false));
+  assert.equal(await stateOf(anna, (s) => s.world.players.find((p) => !p.active).slot), bomSlot);
+  await anna.frame.waitForFunction(() => window.__alphas.has(0.38), null, { timeout: T, polling: 100 });
+  assert.ok(Math.abs((await xOf(anna, bomSlot)) - xBefore) < 2, 'the character did not move');
+  assert.equal(await screenOf(bom), 'screenGame', 'Bom\'s screen keeps its game');
+  // he comes back by himself, to the same character
+  await bom.frame.waitForFunction(() => window.__wss.filter((w) => w.readyState === 1).length === 1 && window.picoState().running && window.picoState().snapCount > 0, null, { timeout: 40000, polling: 200 });
+  assert.equal(await slotOf(bom), bomSlot, 'the same slot');
+  await waitState(anna, (s) => s.world.players.length === 2 && s.world.players.every((p) => p.active === true));
+  assert.equal(await stateOf(anna, (s) => s.world.players.length), 2, 'still two characters, not three');
+  assert.ok(Math.abs((await xOf(bom, bomSlot)) - xBefore) < 3, 'Bom is where he was');
+  assert.equal(await banner(bom), '');
+  assert.equal(await teacher.frame.locator(`${cardOf(3)} .tag`).filter({ hasText: '이서준' }).count() > 0, true);
+});
+
+test('browser: the stage is cleared only when both are in the exit, and only the server says so (a devtools clear does nothing)', { skip, timeout: 180000 }, async () => {
+  // a fake clear while nobody is in the exit
+  for (const who of [anna, bom]) await who.frame.evaluate(() => sock.send(JSON.stringify({ event: 'STAGE_CLEARED_EVENT' })));
+  await sleep(1200);
+  assert.equal(await teacher.frame.locator(`${cardOf(3)} .history-item`).count(), 0, 'the fake clear changed nothing on the card');
+  assert.equal(await banner(anna), '');
+  // Anna walks into the exit (right to the wall) and stands there
+  await hold(anna, 'ArrowRight', 2200);
+  await waitState(anna, (s) => { const me = s.world.players.find((p) => p.slot === s.mySlot); return me.x > 6 * 36 && me.x < 7 * 36; });
+  await sleep(1500);
+  assert.equal(await teacher.frame.locator(`${cardOf(3)} .history-item`).count(), 0, 'one in the exit is not a clear');
+  assert.doesNotMatch(await teacher.frame.locator('#feedContainer').textContent(), /3모둠\] Stage 1 클리어/);
+  assert.equal(await banner(anna), '');
+  assert.equal(await banner(bom), '');
+  assert.equal(await stateOf(bom, (s) => s.cleared), false);
+  // Bom walks in as well: the server clears the stage
+  await hold(bom, 'ArrowRight', 2200);
+  await waitBanner(anna, '탈출 성공!');
+  await waitBanner(bom, '탈출 성공!');
+  assert.equal(await stateOf(anna, (s) => s.cleared), true);
+  assert.equal(await stateOf(bom, (s) => s.running), false);
+  await waitText(teacher, cardOf(3), 'Stage 1');
+  await waitText(teacher, cardOf(3), '다음 단계 대기');
+  await waitText(teacher, '#feedContainer', '[3모둠] Stage 1 클리어');
+  assert.equal((await teacher.frame.locator(startCard(3)).textContent()).trim(), '▶ 다음 단계');
+  assert.equal(await teacher.frame.locator(`${cardOf(3)} .history-item`).count(), 1);
+  assert.equal(await teacher.frame.locator(`${cardOf(1)} .history-item`).count(), 0, 'group 1 has no clear');
+  assert.equal(await teacher.frame.locator(`${cardOf(2)} .history-item`).count(), 0, 'group 2 has no clear');
+  assert.equal(await stateOf(chan, (s) => s.running), true, 'group 2 goes on playing');
+  assert.equal(await banner(chan), '');
+  // CSV: a window inside the page, then a real file
+  await teacher.frame.getByText('결과 CSV 다운로드').click();
+  await dialogOpen(teacher, 'csvDlg');
+  const preview = await teacher.frame.locator('#csvText').inputValue();
+  assert.match(preview, /3모둠.*김하늘 \/ 이서준.*Stage 1\(/);
+  const download = teacher.page.waitForEvent('download', { timeout: T });
+  await teacher.frame.click('#csvSave');
+  const file = await download;
+  assert.equal(file.suggestedFilename(), 'edupark_class_report.csv');
+  const saved = readFileSync(await file.path(), 'utf8');
+  assert.ok(saved.startsWith('﻿모둠,과목,단원,조원 명단'), 'with the byte order mark so a spreadsheet reads the Korean');
+  assert.match(saved, /3모둠.*김하늘 \/ 이서준.*Stage 1\(/);
+  assert.match(saved, /2모둠.*박지우/);
+  assert.equal(saved.trim().split('\n').length, 7);
+  await teacher.page.keyboard.press('Escape'); // the CSV window closes with Escape too
+  await dialogClosed(teacher, 'csvDlg');
+});
+
+test('browser: kill the game server; the screens reconnect by themselves after it is back, and the groups, the progress, the maps, the stage set and the running game come back', { skip, timeout: 180000 }, async () => {
   const panel = await launcher('c1');
   const file = gw.keeper.file(GAME, 'c1');
-  await chan.frame.evaluate(() => { engine.players[0].x = 520; });
   await waitUntil(() => {
     if (!existsSync(file)) return false;
     const data = JSON.parse(readFileSync(file, 'utf8')).state.data;
-    return data.maps.length === 1 && data.groups[1].isClosed === true && data.groups[2].isStarted === true;
-  }, { message: 'the saved copy has the map and the groups', timeout: 20000 });
+    return data.maps.length === 2 && data.groups[1].isClosed === true && data.groups[2].isStarted === true && data.groups[3].clearedStages.length === 1 && data.config.stageSet.length === 1;
+  }, { message: 'the saved copy has the maps, the stage set and the groups', timeout: 20000 });
   await panel.click('#kill', { noWaitAfter: true });
   await panel.waitForSelector('#server-status:has-text("killed")');
   await teacher.frame.waitForFunction(() => document.getElementById('serverInfoText').textContent.includes('OFFLINE'), null, { timeout: T });
@@ -352,19 +614,24 @@ test('browser: kill the game server; the screens reconnect by themselves after i
   await waitText(teacher, cardOf(1), '종료됨');
   await waitText(teacher, cardOf(2), '박지우');
   await waitText(teacher, cardOf(2), '진행 중');
-  await waitText(teacher, cardOf(2), 'Stage 2');
-  await waitText(teacher, '#mapInfo', '1개');
+  await waitText(teacher, cardOf(3), '다음 단계 대기');
+  await waitText(teacher, cardOf(3), 'Stage 1');
+  await waitText(teacher, '#mapInfo', '2개');
+  await waitText(teacher, '#stageSetInfo', '1단계: 걸어서 탈출');
   assert.equal(gw.runners.get(GAME).starts, 2);
+  // chan's game is laid out again and keeps coming
   assert.equal(await screenOf(chan), 'screenGame');
-  assert.equal(await chan.frame.evaluate(() => isStageRunning), true, 'chan is still in the game');
-  assert.equal(await chan.frame.evaluate(() => Math.round(engine.players[0].x)), 520, 'the screen kept its game state');
-  // the ended students stay ended
-  assert.equal(await banner(anna), '게임 종료');
-  assert.equal(await banner(bom), '게임 종료');
-  assert.equal(await teacher.frame.locator(`${cardOf(1)} [data-act="start"]`).isDisabled(), true);
+  await waitState(chan, (s) => s.running === true && s.mySlot !== null);
+  const seen = await stateOf(chan, (s) => s.world.tick);
+  await sleep(1500);
+  assert.ok((await stateOf(chan, (s) => s.world.tick)) > seen, 'the board runs again');
+  // the cleared and ended students stay as they were
+  await waitBanner(anna, '탈출 성공!');
+  assert.equal(await stateOf(anna, (s) => s.running), false);
+  assert.equal(await teacher.frame.locator(startCard(1)).isDisabled(), true);
 });
 
-test('browser: reopening the room starts a new run: the students are back at the group list, everything of the run is empty, the map stays', { skip, timeout: 180000 }, async () => {
+test('browser: reopening the room starts a new run: the students are back at the group list, everything of the run is empty, the maps and the stage set stay', { skip, timeout: 180000 }, async () => {
   const panel = await launcher('c1');
   const before = gw.classes.get('c1').run_id;
   await panel.click('[data-class="c1"] .reopen', { noWaitAfter: true });
@@ -375,29 +642,94 @@ test('browser: reopening the room starts a new run: the students are back at the
     await waitText(who, '#lobbyErrorText', '새 판');
   }
   await teacher.frame.waitForFunction(() => [...document.querySelectorAll('.group-card')].every((c) => c.textContent.includes('접속자 없음') && c.textContent.includes('클리어 기록 없음') && !c.textContent.includes('종료됨')), null, { timeout: 40000 });
-  await waitText(teacher, '#mapInfo', '1개');
-  // and a new run can be played: the old group 1 is open again
+  await waitText(teacher, '#mapInfo', '2개');
+  await waitText(teacher, '#stageSetInfo', '1단계: 걸어서 탈출');
+  // and a new run can be played: the old group 1 is open again, and its first stage is the walk stage
   await anna.frame.waitForFunction(() => !document.getElementById('btnEnterRoom').disabled, null, { timeout: T });
   await pickGroup(anna, 1);
   await pickGroup(bom, 1);
-  await teacher.frame.click(`${cardOf(1)} [data-act="start"]`);
+  await teacher.frame.click(startCard(1));
   for (const who of [anna, bom]) {
     await waitScreen(who, 'screenGame');
-    await who.frame.waitForFunction(() => isStageRunning === true && currentStage === 1, null, { timeout: T });
-    assert.equal(await who.frame.evaluate(() => engine.stageCleared), false, 'a fresh stage');
+    await running(who);
+    assert.equal(await stateOf(who, (s) => s.stageId), 1);
+    assert.equal(await stateOf(who, (s) => s.cleared), false, 'a fresh stage');
+    assert.equal(await stateOf(who, (s) => s.world.exit.x), 6, 'the stage set is still the walk stage');
   }
-  // the map is still there for the studio
+  // the maps are still there for the studio; deleting needs a second press
   await teacher.frame.click('text=맵 커스텀 스튜디오');
   await teacher.frame.waitForSelector('#btnSendToRoom');
-  await savedCount(1);
-  await teacher.frame.click('#savedMaps .saved-row button:has-text("지우기")');
-  await waitText(teacher, '#notice', '한 번 더');
-  await savedCount(1);
-  await teacher.frame.click('#savedMaps .saved-row button:has-text("지우기")');
+  await savedCount(2);
+  for (const title of ['곱셈 공장 2', '걸어서 탈출']) {
+    const del = `#savedMaps .saved-row:has-text("${title}") button:has-text("지우기")`;
+    await teacher.frame.click(del);
+    await waitText(teacher, '#notice', '한 번 더');
+    await teacher.frame.click(del);
+  }
   await savedCount(0);
   await teacher.frame.click('#backLink');
-  await waitText(teacher, '#mapInfo', '');
-  await teacher.frame.waitForFunction(() => document.getElementById('mapInfo').textContent === '', null, { timeout: T });
+  await teacher.frame.waitForFunction(() => document.getElementById('mapInfo').textContent === '' && document.getElementById('stageSetInfo').textContent.trim() === '기본 스테이지', null, { timeout: T });
+});
+
+const overlap = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+
+test('browser: phones (iPhone 13 and landscape): the board keeps its shape, the touch buttons stay off the board, and the ▶ button moves the character', { skip, timeout: 180000 }, async () => {
+  const portraitCtx = await phone('iPhone 13');
+  const landscapeCtx = await phone('iPhone 13 landscape');
+  const t = await enterAs('p1', 'teacher');
+  t.page.on('dialog', (d) => { dialogs.push(d.message()); d.dismiss(); });
+  const p1 = await enterAs('p1', 'student', 1, gw, portraitCtx);
+  const p2 = await enterAs('p1', 'student', 2, gw, landscapeCtx);
+  for (const who of [p1, p2]) {
+    await waitScreen(who, 'screenLobby');
+    await who.frame.waitForFunction(() => !document.getElementById('btnEnterRoom').disabled, null, { timeout: T });
+    await pickGroup(who, 1);
+  }
+  await waitText(t, cardOf(1), '(2명)');
+  await t.frame.click(startCard(1));
+  for (const [who, label] of [[p1, 'portrait'], [p2, 'landscape']]) {
+    await waitScreen(who, 'screenGame');
+    await running(who);
+    await closeHelp(who);
+    await sleep(300);
+    const info = await who.frame.evaluate(() => ({ view: window.picoState().view, w: innerWidth, h: innerHeight, scrollW: document.documentElement.scrollWidth, touch: document.getElementById('stageArea').classList.contains('touch') }));
+    assert.equal(info.touch, true, `${label}: the touch buttons are on`);
+    // the board keeps the aspect ratio of 32 x 18 cells (1152 x 648): one scale for both directions
+    const { k, cssW, cssH } = info.view;
+    assert.ok(Math.abs(cssW - 1152 * k) < 1 && Math.abs(cssH - 648 * k) < 1, `${label}: width and height use the same scale (${cssW} x ${cssH}, k ${k})`);
+    const canvas = await who.frame.locator('#gameCanvas').boundingBox();
+    assert.ok(Math.abs(canvas.width / canvas.height - 1152 / 648) < 0.02, `${label}: the board is not distorted (${canvas.width} x ${canvas.height})`);
+    assert.ok(Math.abs(canvas.width - cssW) < 1.5 && Math.abs(canvas.height - cssH) < 1.5, `${label}: what is on the screen is what the page computed`);
+    assert.ok(canvas.x >= -1 && canvas.x + canvas.width <= info.w + 1, `${label}: the board is inside the screen`);
+    assert.ok(info.scrollW <= info.w + 1, `${label}: no sideways scrolling`);
+    const buttons = {};
+    for (const [label2, name] of [['왼쪽', 'left'], ['오른쪽', 'right'], ['점프', 'jump']]) {
+      const loc = who.frame.locator(`button[aria-label="${label2}"]`);
+      assert.equal(await loc.count(), 1);
+      assert.equal(await loc.isVisible(), true, `${label}: ${name} button is visible`);
+      const b = await loc.boundingBox();
+      assert.ok(!overlap(b, canvas), `${label}: the ${name} button does not cover the board`);
+      assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= info.w + 1 && b.y + b.height <= info.h + 1, `${label}: the ${name} button is on the screen`);
+      assert.ok(b.width >= 40 && b.height >= 40, `${label}: the ${name} button is big enough to touch`);
+      buttons[name] = b;
+    }
+    // press ▶ (pointer): the character goes right
+    const slot = await slotOf(who);
+    const x0 = await xOf(who, slot);
+    const r = buttons.right;
+    await who.page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await who.page.mouse.down();
+    await waitUntil(async () => (await stateOf(who, (s) => s.input.right)) === true, { timeout: 3000, message: `${label}: the page sees the ▶ press` });
+    await sleep(700);
+    await who.page.mouse.up();
+    await waitUntil(async () => (await stateOf(who, (s) => s.input.right)) === false, { timeout: 3000, message: `${label}: released` });
+    await sleep(200);
+    const x1 = await xOf(who, slot);
+    assert.ok(x1 > x0 + 40, `${label}: the character moved right (${x0} -> ${x1})`);
+  }
+  await t.page.close();
+  await p1.page.close();
+  await p2.page.close();
 });
 
 test('browser: the gateway does not allow downloads (the game does not ask): the screen keeps working, the results can still be copied', { skip, timeout: 180000 }, async () => {
@@ -431,7 +763,7 @@ test('browser: the gateway does not allow downloads (the game does not ask): the
     await t.frame.click('#csvClose');
     await dialogClosed(t, 'csvDlg');
     // the screen is not broken: other buttons still work, the studio JSON button does not throw
-    await t.frame.getByText('전체 일괄 시작').click();
+    await t.frame.getByText('▶ 기다리는 모둠 모두 시작').click();
     await waitScreen(s, 'screenGame');
     await t.frame.click('text=맵 커스텀 스튜디오');
     await t.frame.waitForSelector('#btnExportJson');
