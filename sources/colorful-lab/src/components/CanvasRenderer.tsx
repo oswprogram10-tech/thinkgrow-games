@@ -48,6 +48,39 @@ interface Particle {
   type: 'steam' | 'spark' | 'bubble' | 'petal' | 'dust' | 'freeze';
 }
 
+/** Where Space paints: just in front of the player, in the direction the player faces. */
+function brushTip(p: Player): Point {
+  const d = 42;
+  if (p.direction === 'left') return { x: p.x - d, y: p.y };
+  if (p.direction === 'right') return { x: p.x + d, y: p.y };
+  if (p.direction === 'up') return { x: p.x, y: p.y - d };
+  return { x: p.x, y: p.y + d };
+}
+
+/** A text description of the room for screen readers (M6). */
+function describeRoom(objects: InteractiveObject[], exitOpened: boolean): string[] {
+  const where = (o: InteractiveObject) => {
+    const cx = o.x + o.width / 2;
+    const cy = o.y + o.height / 2;
+    const h = cx < 267 ? '왼쪽' : cx < 533 ? '가운데' : '오른쪽';
+    const v = cy < 200 ? '위' : cy < 400 ? '가운데' : '아래';
+    return h === '가운데' && v === '가운데' ? '한가운데' : `${h} ${v}`;
+  };
+  const exitOpen = exitOpened || allRequiredSolved(objects);
+  return objects.map((o) => {
+    let state: string;
+    if (o.type === 'lab_door') state = o.isSolved ? '열림' : '잠김';
+    else if (o.type === 'exit_portal') state = exitOpen ? '열림' : '잠김 (실험을 모두 마치면 열려요)';
+    else if (isBarrier(o)) state = '그냥은 건널 수 없어요';
+    else if (o.type === 'battery') state = '(+)극은 왼쪽 빨간 단자, (-)극은 오른쪽 파란 단자';
+    else if (o.metadata?.circuitDevice) state = o.isSolved ? '켜짐' : '꺼짐';
+    else if (o.acceptedBrushes.length === 0) state = '';
+    else if (o.isSolved) state = `해결됨${o.metadata?.indicatorLabel ? `, ${o.metadata.indicatorLabel}` : ''}`;
+    else state = `아직 (칠한 정도 ${Math.round(Math.min(1, o.currentFillRatio / Math.max(0.01, o.requiredFillRatio)) * 100)}%)`;
+    return `${o.name}: ${where(o)}${state ? `, ${state}` : ''}`;
+  });
+}
+
 export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   stage,
   activeBrush,
@@ -88,7 +121,18 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   // Wrong-brush notes already shown on this visit (object id + brush), so a stroke does not repeat them.
   const wrongShownRef = useRef<Set<string>>(new Set());
   const lastCircuitMessageRef = useRef<string>('');
+  // Exit portals, like doors, stay open once every required object has been solved.
+  const exitOpenRef = useRef<boolean>(false);
+  const showBannerRef = useRef<(m: string) => void>(() => undefined);
+  // The brush of the stroke in progress: circuit messages follow copper, rubber and sponge strokes only.
+  const strokeBrushRef = useRef<BrushProperty | null>(null);
   const bannerTimerRef = useRef<number | null>(null);
+  // Keyboard play (M6): Space paints at the brush tip; the aim circle shows once the keys are used.
+  const keyboardUsedRef = useRef<boolean>(false);
+  const paintAtRef = useRef<(x: number, y: number) => void>(() => undefined);
+  const strokeEndRef = useRef<() => void>(() => undefined);
+  // Bumped when objects change, so the screen-reader description below is rebuilt.
+  const [describeTick, setDescribeTick] = useState(0);
   const animationFrameIdRef = useRef<number | null>(null);
   // Was the player inside an exit last frame? The clear fires only when the player steps in.
   const inExitRef = useRef<boolean>(false);
@@ -108,6 +152,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   // One message at a time; a new message restarts the timer.
   const showBanner = useCallback((message: string) => {
     setFeedbackBanner(message);
+    setDescribeTick((t) => t + 1);
     if (bannerTimerRef.current !== null) window.clearTimeout(bannerTimerRef.current);
     bannerTimerRef.current = window.setTimeout(() => {
       bannerTimerRef.current = null;
@@ -123,6 +168,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   );
 
   // Brush radius helper
+  const getBrushRadiusRef = useRef<() => number>(() => 22);
   const getBrushRadius = useCallback((): number => {
     switch (brushSize) {
       case 'small': return 10;
@@ -132,6 +178,9 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       default: return 22;
     }
   }, [brushSize]);
+  useEffect(() => {
+    getBrushRadiusRef.current = getBrushRadius;
+  }, [getBrushRadius]);
 
   // Reset stage objects when stage changes
   useEffect(() => {
@@ -161,18 +210,27 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   // Handle Keyboard inputs for WASD / Arrows
   useEffect(() => {
     // Keys typed into a form control (the chapter <select>) belong to that control, not to walking.
-    const isFormField = (target: EventTarget | null) =>
-      target instanceof HTMLElement && /^(SELECT|INPUT|TEXTAREA)$/.test(target.tagName);
+    // Space and Enter on a focused button press the button; they do not paint.
+    const belongsToControl = (e: KeyboardEvent) => {
+      const t = e.target;
+      if (!(t instanceof HTMLElement)) return false;
+      if (/^(SELECT|INPUT|TEXTAREA)$/.test(t.tagName)) return true;
+      return (e.key === ' ' || e.key === 'Enter') && (t.tagName === 'BUTTON' || t.getAttribute('role') === 'button');
+    };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isFormField(e.target) || frozenRef.current) return;
+      if (belongsToControl(e) || frozenRef.current || e.ctrlKey || e.metaKey || e.altKey) return;
       const key = e.key.toLowerCase();
-      if (key.startsWith('arrow')) e.preventDefault();
+      if (key.startsWith('arrow') || key === ' ') {
+        e.preventDefault();
+        keyboardUsedRef.current = true;
+      }
       keysDownRef.current[key] = true;
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
+      if (key === ' ' && keysDownRef.current[' ']) strokeEndRef.current();
       keysDownRef.current[key] = false;
     };
 
@@ -299,7 +357,9 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         obj.metadata = { ...obj.metadata, indicatorLabel: result.label };
         message = result.message;
         if (obj.metadata?.stone) {
-          message += obj.isWalkableWhenSolved ? ' 이 발판은 안전해요. 밟고 건너가세요!' : ' 이 발판은 위험해요. 밟으면 안 돼요!';
+          message += obj.isWalkableWhenSolved
+            ? ' 산성 수로에서는 염기성 석회석 발판만 안전해요. 밟고 건너가세요!'
+            : ' 산성 수로에서는 염기성 발판만 안전한데, 이 발판은 염기성이 아니에요. 밟으면 안 돼요!';
         }
       }
       addParticle(obj.x + obj.width / 2, obj.y + obj.height / 2, 'bubble', obj.paintedColor === '#f8fafc' ? '#cbd5e1' : obj.paintedColor, 20);
@@ -369,7 +429,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   }, [showBanner, stage.objects, triggerObjectReaction]);
 
   // Chapter 4: judge the circuit after each stroke (H4). Devices go on and off with the circuit.
-  const evaluateCircuit = useCallback(() => {
+  const evaluateCircuit = useCallback((withMessage: boolean = true) => {
     const battery = objectsRef.current.find((o) => o.type === 'battery');
     if (!battery) return;
     const devices = objectsRef.current.filter((o) => o.metadata?.circuitDevice);
@@ -393,7 +453,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     else if (result.seriesOnly.length > 0) message = '환풍기가 한 줄로(직렬) 이어졌어요. 이 방에서는 전선을 두 갈래로 나눠 환풍기를 하나씩 따로(병렬) 이어야 해요!';
     else if (blockedByOrder) message = '식물 코어와 철 차단기를 먼저 켜야 프리즘 탑에 전기가 흘러요!';
     else if (result.touchedButOpen.some((id) => !result.powered.includes(id))) message = '아직 회로가 열려 있어요. 부품을 지나 (-)극까지 끊어지지 않게 이어야 전기가 흘러요.';
-    if (message && message !== lastCircuitMessageRef.current) showBanner(message);
+    if (message && withMessage) showBanner(message);
     lastCircuitMessageRef.current = message;
   }, [showBanner, stage.circuitMode, triggerObjectReaction]);
 
@@ -406,6 +466,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
     const radius = getBrushRadius();
     const effectiveBrush = isEraser ? 'ERASER' : (toolMode === 'eraser' ? 'ERASER' : activeBrush);
+    strokeBrushRef.current = effectiveBrush;
     const brushObj = ALL_BRUSHES.find((b) => b.id === effectiveBrush) || ERASER_TOOL;
 
     // 1. Draw to visual canvas
@@ -447,7 +508,8 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     // 2. Chapter 4: copper and rubber paint go on the circuit grid (judged when the stroke ends)
     if (stage.chapterId === 4) {
       const kind = effectiveBrush === 'CONDUCTOR' ? 'conductor' : effectiveBrush === 'INSULATOR' ? 'insulator' : effectiveBrush === 'ERASER' ? 'erase' : null;
-      if (kind) circuitRef.current!.paint(worldX, worldY, radius, kind);
+      // The sponge wipes 1.2x the brush on screen; the grid must match.
+      if (kind) circuitRef.current!.paint(worldX, worldY, kind === 'erase' ? radius * 1.2 : radius, kind);
     }
 
     // 3. Paint on objects: only the area really painted counts (M4)
@@ -468,10 +530,18 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       if (obj.acceptedBrushes.length === 0) return;
 
       if (effectiveBrush === 'ERASER') {
+        // A solved magnet pair has moved (the cart, the bridge): it stays as it is.
+        if (obj.metadata?.magnetGroup && obj.isSolved) return;
         coverage.erase(obj, worldX, worldY, radius * 1.2);
         obj.currentFillRatio = progressOf(obj);
         const solvedWith = obj.metadata?.pole ?? obj.lastBrushUsed;
-        const gone = obj.metadata?.requiresAll ? obj.currentFillRatio === 0 : solvedWith ? coverage.ratio(obj, solvedWith) === 0 : false;
+        const all: BrushProperty[] | undefined = obj.metadata?.requiresAll;
+        // Undone as soon as the paint that did it is below what was needed.
+        const gone = all
+          ? all.some((b) => coverage.ratio(obj, b) < obj.requiredFillRatio)
+          : solvedWith
+            ? coverage.ratio(obj, solvedWith) < obj.requiredFillRatio
+            : false;
         if (gone && (obj.isSolved || obj.metadata?.pole)) {
           // A magnet pair falls apart when one of the two is wiped.
           const group = obj.metadata?.magnetGroup;
@@ -518,6 +588,16 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       }
     });
   }, [activeBrush, toolMode, brushSize, getBrushRadius, stage.chapterId, stage.objects, triggerObjectReaction, paintMagnet, undoReaction, showBanner]);
+
+  useEffect(() => {
+    showBannerRef.current = showBanner;
+    paintAtRef.current = (x, y) => paintAt(x, y);
+    strokeEndRef.current = () => {
+      const b = strokeBrushRef.current;
+      if (stage.chapterId === 4) evaluateCircuit(b === 'CONDUCTOR' || b === 'INSULATOR' || b === 'ERASER');
+      setDescribeTick((t) => t + 1);
+    };
+  });
 
   // Pointer Event Handlers (Mouse & Touch)
   const getCanvasCoords = (e: React.PointerEvent<HTMLCanvasElement>): Point => {
@@ -570,7 +650,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const wasPainting = isPointerDownRef.current;
     isPointerDownRef.current = false;
-    if (wasPainting && stage.chapterId === 4) evaluateCircuit();
+    if (wasPainting) strokeEndRef.current();
     lastPointerPosRef.current = null;
     playerRef.current.isPainting = false;
     try {
@@ -621,10 +701,13 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         player.vy = (dy / len) * player.speed;
         player.isMoving = true;
 
-        if (Math.abs(dx) > Math.abs(dy)) {
-          player.direction = dx > 0 ? 'right' : 'left';
-        } else {
-          player.direction = dy > 0 ? 'down' : 'up';
+        // While Space is held the player keeps facing the same way (side-step), so a whole strip can be painted.
+        if (!keys[' ']) {
+          if (Math.abs(dx) > Math.abs(dy)) {
+            player.direction = dx > 0 ? 'right' : 'left';
+          } else {
+            player.direction = dy > 0 ? 'down' : 'up';
+          }
         }
 
         // Spawn gentle footstep dust
@@ -647,16 +730,15 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
       // Obstacle collision check
       let inExit = false;
-      const exitOpen = allRequiredSolved(objectsRef.current);
+      if (!exitOpenRef.current && allRequiredSolved(objectsRef.current)) exitOpenRef.current = true;
+      const exitOpen = exitOpenRef.current;
       objectsRef.current.forEach((obj) => {
         // If solved and walkable (e.g. ice bridge, bloomed lotus leaf), player can walk over it!
         if (obj.isSolved && obj.isWalkableWhenSolved) {
           return;
         }
-        // Water, rivers, chasms and cliffs can be crossed only on a solved bridge (H3).
-        if (isBarrier(obj) && onBridge(objectsRef.current, nextX, nextY, player.radius)) {
-          return;
-        }
+        // Water, rivers, chasms and cliffs are handled after this loop (only bridges cross them, H3).
+        if (isBarrier(obj)) return;
 
         if (obj.isSolid) {
           // Circle to Box collision
@@ -685,8 +767,33 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         }
       });
 
+      // Barriers: the player may stand on them only where a solved bridge lies (H3).
+      const r = player.radius;
+      const blocked = (x: number, y: number) =>
+        !onBridge(objectsRef.current, x, y, r) &&
+        objectsRef.current.some((b) => isBarrier(b) && x + r > b.x && x - r < b.x + b.width && y + r > b.y && y - r < b.y + b.height);
+      if (blocked(player.x, player.y)) {
+        // The bridge under the player was wiped away: back to the start of the room.
+        nextX = stage.playerStart.x;
+        nextY = stage.playerStart.y;
+        showBannerRef.current('발밑의 다리가 사라졌어요! 출발점으로 돌아가요.');
+      } else if (blocked(nextX, nextY)) {
+        if (!blocked(nextX, player.y)) nextY = player.y;
+        else if (!blocked(player.x, nextY)) nextX = player.x;
+        else {
+          nextX = player.x;
+          nextY = player.y;
+        }
+      }
+
       player.x = nextX;
       player.y = nextY;
+
+      // Keyboard painting: Space held paints at the brush tip (in front of the player).
+      if (keys[' ']) {
+        const tip = brushTip(player);
+        paintAtRef.current(tip.x, tip.y);
+      }
 
       // Clear once when the player steps into an exit (not every frame while standing in it).
       if (inExit && !inExitRef.current) onStageClear();
@@ -734,6 +841,19 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
       // 5. Draw Player Character (Dr. Dot)
       drawPlayer(ctx, playerRef.current);
+
+      // 6. Keyboard aim: where Space paints
+      if (keyboardUsedRef.current && !frozenRef.current) {
+        const tip = brushTip(playerRef.current);
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(tip.x, tip.y, getBrushRadiusRef.current(), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       animId = requestAnimationFrame(render);
     };
@@ -831,7 +951,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
           // Ice tag
           ctx.fillStyle = '#0369a1';
-          ctx.font = 'bold 13px Jua';
+          ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('❄️ 단단한 얼음 발판 (고체)', obj.x + 8, obj.y + obj.height / 2 + 5);
         } else if (obj.currentState === 'boiling_steam') {
           // Boiling geyser
@@ -840,7 +960,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
 
           ctx.fillStyle = '#b91c1c';
-          ctx.font = 'bold 13px Jua';
+          ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('♨️ 상승 기류 (기체)', obj.x + 10, obj.y + obj.height / 2 + 5);
         } else {
           // Liquid Water
@@ -857,8 +977,8 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
             ctx.stroke();
           }
 
-          ctx.fillStyle = '#0284c7';
-          ctx.font = '12px Gowun Dodum';
+          ctx.fillStyle = '#075985';
+          ctx.font = '15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText(obj.metadata?.hazard ? '⚡ 물웅덩이 (감전 주의)' : obj.metadata?.barrier ? '깊은 물 (액체)' : '얕은 웅덩이 (액체)', obj.x + 6, obj.y + obj.height / 2);
         }
         break;
@@ -903,7 +1023,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.stroke();
 
           ctx.fillStyle = '#4b5563';
-          ctx.font = '11px Jua';
+          ctx.font = '14px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🌱 잠든 씨앗', obj.x - 5, obj.y - 4);
         }
         break;
@@ -946,7 +1066,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.stroke();
 
           ctx.fillStyle = '#6b7280';
-          ctx.font = '11px Jua';
+          ctx.font = '14px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🥀 시든 덩굴', obj.x + 4, obj.y - 6);
         }
         break;
@@ -961,12 +1081,12 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
 
         if (obj.isSolved) {
-          ctx.fillStyle = '#38bdf8';
-          ctx.font = 'bold 12px Jua';
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('💧 응결 완료!', obj.x + 8, obj.y + obj.height / 2 + 4);
         } else {
-          ctx.fillStyle = '#ef4444';
-          ctx.font = 'bold 12px Jua';
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('♨️ 고열 증기', obj.x + 8, obj.y + obj.height / 2 + 4);
         }
         break;
@@ -989,7 +1109,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.stroke();
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 13px Jua';
+        ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         ctx.fillText(obj.name.slice(0, 7), obj.x + 6, obj.y + obj.height / 2 + 4);
         if (obj.metadata?.pole) {
           ctx.fillText(obj.metadata.pole === 'MAGNET_N' ? '🧲 N극' : '🧲 S극', obj.x + 6, obj.y + obj.height / 2 + 22);
@@ -1013,7 +1133,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
         }
         ctx.fillStyle = isBridge && !obj.isSolved ? '#f8fafc' : '#1e293b';
-        ctx.font = 'bold 12px Jua';
+        ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         const pole = obj.metadata?.pole ? (obj.metadata.pole === 'MAGNET_N' ? ' N극' : ' S극') : '';
         const label = obj.isSolved ? (isBridge ? '🧲 다리 연결 완료' : '🧲 고리') : isBridge ? '🧲 멀리 있는 다리' : '🧲 자석 고리';
         ctx.fillText(label + pole, obj.x + 6, obj.y + obj.height / 2 + 4);
@@ -1029,7 +1149,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
         if (obj.width > obj.height) {
           ctx.fillStyle = '#292524';
-          ctx.font = 'bold 12px Jua';
+          ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🪨 높은 절벽 (덩굴 사다리로만 오를 수 있어요)', obj.x + 8, obj.y + obj.height / 2 + 4);
         }
         break;
@@ -1040,7 +1160,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.fillStyle = '#334155';
         ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
         ctx.fillStyle = '#e2e8f0';
-        ctx.font = 'bold 12px Jua';
+        ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         ctx.fillText('⚠️ 깊은 낭떠러지', obj.x + 40, obj.y + 40);
         break;
       }
@@ -1071,7 +1191,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           }
 
           ctx.fillStyle = '#854d0e';
-          ctx.font = 'bold 12px Jua';
+          ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('☀️ 집광 렌즈', obj.x - 2, obj.y - 8);
         } else {
           // Statue casting shadow
@@ -1082,7 +1202,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
 
           ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 12px Jua';
+          ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🔑 조각상', obj.x + 6, obj.y + obj.height / 2 + 4);
         }
         break;
@@ -1108,7 +1228,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         }
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 12px Jua';
+        ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         if (obj.isSolved) {
           ctx.fillText(obj.metadata?.indicatorLabel ?? '', obj.x - 10, obj.y - 8);
         } else {
@@ -1126,7 +1246,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 12px Jua';
+        ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         const riverLabel = obj.metadata?.barrier
           ? '⚠️ 산성 수로'
           : !obj.isSolved
@@ -1136,7 +1256,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
               : '⛔ 위험한 발판';
         ctx.fillText(riverLabel, obj.x + 4, obj.y + obj.height / 2 + 4);
         if (obj.isSolved && obj.metadata?.indicatorLabel) {
-          ctx.font = '11px Jua';
+          ctx.font = '14px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText(obj.metadata.indicatorLabel, obj.x + 4, obj.y + obj.height / 2 + 20);
         }
         break;
@@ -1169,7 +1289,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.stroke();
 
           ctx.fillStyle = '#047857';
-          ctx.font = 'bold 12px Jua';
+          ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🫧 중화 완료 (통과 가능!)', obj.x, obj.y - 10);
         } else {
           // Angry acidic slime
@@ -1189,7 +1309,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.fill();
 
           ctx.fillStyle = '#991b1b';
-          ctx.font = 'bold 13px Jua';
+          ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('👿 강산성 슬라임', obj.x + 10, obj.y - 12);
         }
         break;
@@ -1207,7 +1327,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.fillStyle = '#ef4444';
         ctx.fillRect(obj.x + 8, obj.y - 8, 22, 10);
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 12px sans-serif';
+        ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         ctx.fillText('+', obj.x + 14, obj.y + 24);
 
         // (-) Terminal Blue
@@ -1217,7 +1337,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.fillText('-', obj.x + obj.width - 22, obj.y + 24);
 
         ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 12px Jua';
+        ctx.font = 'bold 15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         ctx.fillText('⚡ 3V 배터리', obj.x + 10, obj.y + obj.height / 2 + 10);
         break;
       }
@@ -1244,7 +1364,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.fill();
 
           ctx.fillStyle = '#854d0e';
-          ctx.font = 'bold 13px Jua';
+          ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('💡 점등 완료!', obj.x + 4, obj.y - 10);
         } else {
           // Dark glass bulb
@@ -1257,7 +1377,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.stroke();
 
           ctx.fillStyle = '#475569';
-          ctx.font = '12px Jua';
+          ctx.font = '15px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('💡 꺼진 전구', obj.x + 6, obj.y - 8);
         }
         break;
@@ -1291,7 +1411,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.restore();
 
         ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 11px Jua';
+        ctx.font = 'bold 14px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         ctx.fillText(obj.isSolved ? '🌀 환풍기 가동' : '환풍기 정지', obj.x, obj.y - 6);
         break;
       }
@@ -1307,7 +1427,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
 
           ctx.fillStyle = '#14532d';
-          ctx.font = 'bold 13px Jua';
+          ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🔓 개방됨', obj.x + 12, obj.y + obj.height / 2 + 5);
         } else {
           // Locked door
@@ -1318,7 +1438,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
           ctx.strokeRect(obj.x, obj.y, obj.width, obj.height);
 
           ctx.fillStyle = '#7f1d1d';
-          ctx.font = 'bold 13px Jua';
+          ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
           ctx.fillText('🔒 잠김', obj.x + 16, obj.y + obj.height / 2 + 5);
         }
         break;
@@ -1330,7 +1450,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         const cy = obj.y + obj.height / 2;
 
         // The exit opens only when every required object is solved (H3).
-        const open = allRequiredSolved(objectsRef.current);
+        const open = exitOpenRef.current || allRequiredSolved(objectsRef.current);
         ctx.fillStyle = open ? '#c7d2fe' : '#e2e8f0';
         ctx.strokeStyle = open ? '#4338ca' : '#64748b';
         ctx.lineWidth = 3;
@@ -1342,7 +1462,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ctx.setLineDash([]);
 
         ctx.fillStyle = open ? '#312e81' : '#334155';
-        ctx.font = 'bold 13px Jua';
+        ctx.font = 'bold 16px "Jua", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(open ? '🚪 다음 연구실' : '🔒 아직 잠김', cx, obj.y - 8);
         ctx.textAlign = 'start';
@@ -1442,12 +1562,27 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     ctx.restore();
   };
 
+  void describeTick; // re-render the description when objects change
+  const description = describeRoom(objectsRef.current, exitOpenRef.current);
+
   return (
     <div
       ref={containerRef}
-      className="game-canvas relative select-none overflow-hidden rounded-2xl border-4 border-slate-800 shadow-2xl bg-white"
+      tabIndex={0}
+      role="application"
+      aria-label="실험실 화면. 방향키나 W A S D로 움직이고, 스페이스바를 누르고 있으면 붓 끝의 점선 동그라미 자리에 칠해요."
+      aria-describedby={`room-${stage.id}`}
+      className="game-canvas relative select-none overflow-hidden rounded-2xl border-4 border-slate-800 shadow-2xl bg-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-400"
       onContextMenu={(e) => e.preventDefault()}
     >
+      <ul id={`room-${stage.id}`} className="sr-only">
+        {description.map((line, i) => (
+          <li key={i}>{line}</li>
+        ))}
+      </ul>
+      <div role="status" aria-live="polite" className="sr-only">
+        {feedbackBanner}
+      </div>
       {/* Visual Drawing Layer (Canvas) */}
       <canvas
         ref={visualCanvasRef}
@@ -1470,9 +1605,9 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
 
       {/* Live Science Reaction Feedback Toast */}
       {feedbackBanner && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 lab-card px-5 py-2.5 flex items-center gap-3 bg-white border-3 border-slate-900 shadow-lg animate-bounce">
+        <div aria-hidden="true" className="feedback-banner absolute top-3 left-1/2 -translate-x-1/2 z-30 w-[92%] lab-card px-4 py-2 flex items-center gap-3 bg-white border-3 border-slate-900 shadow-lg">
           <span className="text-2xl">💡</span>
-          <span className="font-jua text-base text-slate-800">{feedbackBanner}</span>
+          <span className="font-jua text-base text-slate-900 leading-snug">{feedbackBanner}</span>
         </div>
       )}
     </div>

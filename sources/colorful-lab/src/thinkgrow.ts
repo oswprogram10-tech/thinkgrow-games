@@ -5,7 +5,9 @@
 // and the game runs as it always did. Nothing here throws to the caller.
 
 interface SdkModule {
-  ready: () => Promise<{ mode?: string }>;
+  ready: () => Promise<{ mode?: string; config?: unknown }>;
+  saveState: (state: unknown) => Promise<unknown>;
+  loadState: () => Promise<unknown>;
   reportProgress: (value: number, stage?: string) => Promise<unknown>;
   submitResult: (result: {
     score: number;
@@ -25,7 +27,13 @@ export type FinishOutcome = 'sent' | 'failed' | 'unavailable';
 const CONNECT_TIMEOUT_MS = 12000;
 
 let sdk: SdkModule | null = null;
-let connecting: Promise<{ mode: string } | null> | null = null;
+export interface StartInfo {
+  mode: string;
+  /** The teacher's settings for this run (game-specific; see README). */
+  config: Record<string, unknown>;
+}
+
+let connecting: Promise<StartInfo | null> | null = null;
 let resultSent = false;
 let resultInFlight = false;
 let exited = false;
@@ -34,7 +42,7 @@ function errorCode(err: unknown): string {
   return err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
 }
 
-async function load(): Promise<{ mode: string } | null> {
+async function load(): Promise<StartInfo | null> {
   try {
     // Inside a shell the game is always framed. No parent means no shell.
     if (typeof window === 'undefined' || window.parent === window) return null;
@@ -45,7 +53,8 @@ async function load(): Promise<{ mode: string } | null> {
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error('ready timeout')), CONNECT_TIMEOUT_MS)),
     ]);
     sdk = mod;
-    return { mode: String(info?.mode ?? '') };
+    const config = info?.config && typeof info.config === 'object' && !Array.isArray(info.config) ? (info.config as Record<string, unknown>) : {};
+    return { mode: String(info?.mode ?? ''), config };
   } catch {
     sdk = null;
     return null;
@@ -53,7 +62,7 @@ async function load(): Promise<{ mode: string } | null> {
 }
 
 /** Load the SDK and say hello to the shell. Resolves to the start mode, or null when there is no shell. */
-export function connect(): Promise<{ mode: string } | null> {
+export function connect(): Promise<StartInfo | null> {
   if (!connecting) connecting = load();
   return connecting;
 }
@@ -130,5 +139,25 @@ export function onPauseResume(pause: () => void, resume: () => void): void {
     sdk.onResume(() => resume());
   } catch {
     /* ignore */
+  }
+}
+
+/** Keep the run's progress with the shell (permission `save`). Failures are ignored: the game goes on. */
+export function saveProgress(state: unknown): void {
+  if (!sdk) return;
+  try {
+    void Promise.resolve(sdk.saveState(state)).catch(() => undefined);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** The progress saved earlier in this run, or null. */
+export async function loadProgress(): Promise<unknown> {
+  if (!sdk) return null;
+  try {
+    return await sdk.loadState();
+  } catch {
+    return null;
   }
 }

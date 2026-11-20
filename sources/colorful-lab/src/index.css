@@ -48,6 +48,22 @@
   width: min(100cqw, calc(100cqh * 4 / 3));
 }
 
+/* Reaction message: a gentle pop instead of a bounce that never stops (L7). */
+.feedback-banner {
+  animation: bannerIn 0.25s ease-out;
+}
+@keyframes bannerIn {
+  from { transform: translate(-50%, -6px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* Lab sketch styles */
 .lab-card {
   background: #ffffff;

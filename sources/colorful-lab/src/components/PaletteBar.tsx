@@ -4,6 +4,16 @@ import { ALL_BRUSHES } from '../data/brushes';
 import { soundEngine } from '../utils/audio';
 import { Eraser, RotateCcw, Volume2, VolumeX, Music } from 'lucide-react';
 
+// Text on a coloured button: white when it is readable (4.5:1), otherwise dark (M8).
+function relativeLuminance(hex: string): number {
+  const v = hex.replace('#', '');
+  const ch = [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+function textColorOn(hex: string): string {
+  return 1.05 / (relativeLuminance(hex) + 0.05) >= 4.5 ? '#ffffff' : '#0f172a';
+}
+
 interface PaletteBarProps {
   availableBrushes: BrushProperty[];
   activeBrush: BrushProperty;
@@ -49,10 +59,14 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
             return (
               <button
                 key={brush.id}
-                onClick={() => {
+                aria-pressed={isSelected}
+                aria-describedby={`tip-${brush.id}`}
+                onClick={(e) => {
                   soundEngine.playClick();
                   onSelectBrush(brush.id);
                   onSetToolMode('brush');
+                  // Chosen with the mouse: give the keys back to the game (Space paints).
+                  if (e.detail > 0) e.currentTarget.blur();
                 }}
                 className={`relative group flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 transition-all lab-btn ${
                   isSelected
@@ -61,20 +75,23 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
                 }`}
                 style={{
                   backgroundColor: isSelected ? brush.color : '#ffffff',
-                  color: isSelected ? '#ffffff' : '#1e293b',
-                  textShadow: isSelected ? '0 1px 2px rgba(0,0,0,0.6)' : 'none',
+                  color: isSelected ? textColorOn(brush.color) : '#1e293b',
                 }}
               >
-                <span className="text-base">{brush.icon}</span>
-                <span className="font-jua text-xs font-bold whitespace-nowrap">
+                <span className="text-base" aria-hidden="true">{brush.icon}</span>
+                <span className="font-jua text-sm font-bold whitespace-nowrap">
                   {brush.name}
                 </span>
 
                 {/* Educational Tooltip on Hover */}
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex flex-col w-56 p-2.5 bg-slate-900 text-white text-xs rounded-xl shadow-xl z-50 pointer-events-none">
+                <div
+                  id={`tip-${brush.id}`}
+                  role="tooltip"
+                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:flex group-focus-visible:flex flex-col w-60 p-2.5 bg-slate-900 text-white text-sm rounded-xl shadow-xl z-50 pointer-events-none"
+                >
                   <div className="font-jua text-amber-300 text-sm mb-1">{brush.name} ({brush.subname})</div>
-                  <div className="text-[11px] text-slate-300 mb-1">{brush.grade}</div>
-                  <div className="text-[11px] text-slate-200">{brush.scienceTip}</div>
+                  <div className="text-xs text-slate-200 mb-1">{brush.grade}</div>
+                  <div className="text-xs text-slate-100">{brush.scienceTip}</div>
                   <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900" />
                 </div>
               </button>
@@ -83,9 +100,11 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
 
           {/* Eraser / Sponge Tool */}
           <button
-            onClick={() => {
+            aria-pressed={toolMode === 'eraser'}
+            onClick={(e) => {
               soundEngine.playClick();
               onSetToolMode(toolMode === 'eraser' ? 'brush' : 'eraser');
+              if (e.detail > 0) e.currentTarget.blur();
             }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 transition-all lab-btn ${
               toolMode === 'eraser'
@@ -93,29 +112,31 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
                 : 'bg-white border-slate-400 hover:border-slate-700'
             }`}
           >
-            <Eraser className="w-4 h-4 text-slate-700" />
-            <span className="font-jua text-xs text-slate-800">지우개 스펀지</span>
+            <Eraser className="w-4 h-4 text-slate-700" aria-hidden="true" />
+            <span className="font-jua text-sm text-slate-800">지우개 스펀지</span>
           </button>
         </div>
 
         {/* Brush Size Selector & Sound Controls */}
         <div className="flex items-center gap-3">
           {/* Brush Sizes */}
-          <div className="flex items-center bg-white rounded-xl border-2 border-slate-800 p-1 gap-1">
+          <div className="flex items-center bg-white rounded-xl border-2 border-slate-800 p-1 gap-1" role="group" aria-label="붓 크기">
             {(['small', 'medium', 'large', 'splat'] as BrushSize[]).map((size) => {
               const labels = { small: '소', medium: '중', large: '대', splat: '팡팡' };
               const isCur = brushSize === size;
               return (
                 <button
                   key={size}
-                  onClick={() => {
+                  aria-pressed={isCur}
+                  onClick={(e) => {
                     soundEngine.playClick();
                     onSetBrushSize(size);
+                    if (e.detail > 0) e.currentTarget.blur();
                   }}
-                  className={`px-2 py-1 rounded-lg font-jua text-xs whitespace-nowrap transition-all ${
+                  className={`px-2 py-1 rounded-lg font-jua text-sm whitespace-nowrap transition-all ${
                     isCur
                       ? 'bg-slate-900 text-white font-bold shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100'
+                      : 'text-slate-700 hover:bg-slate-100'
                   }`}
                 >
                   {labels[size]}
@@ -131,29 +152,33 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
               onResetCanvas();
             }}
             title="물감 깨끗이 닦아내기"
-            className="p-1.5 bg-white border-2 border-slate-800 rounded-xl hover:bg-rose-50 lab-btn text-rose-600"
+            aria-label="이 방을 처음부터 다시 하기 (물감을 모두 닦아요)"
+            className="p-1.5 bg-white border-2 border-slate-800 rounded-xl hover:bg-rose-50 lab-btn text-rose-700"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
           </button>
 
           {/* Sound Mute */}
           <button
             onClick={onToggleMute}
             title={isMuted ? '소리 켜기' : '소리 끄기'}
+            aria-label={isMuted ? '소리 켜기' : '소리 끄기'}
             className="p-1.5 bg-white border-2 border-slate-800 rounded-xl hover:bg-slate-100 lab-btn text-slate-700"
           >
-            {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            {isMuted ? <VolumeX className="w-4 h-4" aria-hidden="true" /> : <Volume2 className="w-4 h-4" aria-hidden="true" />}
           </button>
 
           {/* BGM Toggle */}
           <button
             onClick={onToggleBgm}
             title={isBgmOn ? '배경음악 끄기' : '배경음악 켜기'}
+            aria-label={isBgmOn ? '배경음악 끄기' : '배경음악 켜기'}
+            aria-pressed={isBgmOn}
             className={`p-1.5 border-2 border-slate-800 rounded-xl lab-btn ${
-              isBgmOn ? 'bg-indigo-100 text-indigo-700' : 'bg-white text-slate-400'
+              isBgmOn ? 'bg-indigo-100 text-indigo-700' : 'bg-white text-slate-600'
             }`}
           >
-            <Music className="w-4 h-4" />
+            <Music className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </div>

@@ -45,7 +45,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 Chicory × 초등과학
               </span>
             </h1>
-            <p className="font-gowun text-[11px] text-slate-500 hidden sm:block">
+            <p className="font-gowun text-xs text-slate-600 hidden sm:block">
               마법 물감으로 되살리는 빛과 색의 과학 연구소
             </p>
           </div>
@@ -67,11 +67,11 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               onSelectStage(Number(e.target.value), 1);
               if (pickedWithPointerRef.current) e.currentTarget.blur();
             }}
-            className="font-jua text-xs bg-white text-slate-800 py-1 px-2 rounded-lg border border-slate-300 outline-none cursor-pointer"
+            className="font-jua text-sm bg-white text-slate-800 py-1 px-2 rounded-lg border border-slate-400 cursor-pointer"
           >
             {chapters.map((ch) => (
               <option key={ch.id} value={ch.id}>
-                Ch.{ch.id} {ch.title.split('. ')[1]}
+                {ch.id}장 {ch.title.split('. ')[1]}
               </option>
             ))}
           </select>
@@ -82,11 +82,13 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               return (
                 <button
                   key={st.id}
+                  aria-label={`${st.stageNumber}단계: ${st.title}`}
+                  aria-current={isCur ? 'step' : undefined}
                   onClick={() => {
                     soundEngine.playClick();
                     onSelectStage(currentChapter.id, st.stageNumber);
                   }}
-                  className={`w-6 h-6 rounded-md font-jua text-xs flex items-center justify-center border transition-all ${
+                  className={`min-w-8 h-8 rounded-md font-jua text-sm flex items-center justify-center border transition-all ${
                     isCur
                       ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
                       : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-200'
@@ -106,11 +108,12 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               soundEngine.playClick();
               onOpenJournal();
             }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 border-2 border-slate-800 rounded-xl font-jua text-xs text-slate-800 lab-btn"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 border-2 border-slate-800 rounded-xl font-jua text-sm text-slate-800 lab-btn"
+            aria-label={`관찰 일지 (통과한 방 ${solvedStagesCount}개)`}
           >
-            <BookOpen className="w-3.5 h-3.5 text-amber-700" />
+            <BookOpen className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
             <span>관찰 일지</span>
-            <span className="bg-amber-400 text-slate-900 text-[10px] px-1 rounded-full font-bold">
+            <span className="bg-amber-400 text-slate-900 text-xs px-1.5 rounded-full font-bold" aria-hidden="true">
               {solvedStagesCount}
             </span>
           </button>
@@ -122,10 +125,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 onFinishGame();
               }}
               disabled={finishDisabled}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-rose-500 hover:bg-rose-600 disabled:opacity-50 disabled:cursor-not-allowed border-2 border-slate-800 rounded-xl font-jua text-xs text-white lab-btn"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-rose-700 hover:bg-rose-800 disabled:opacity-50 disabled:cursor-not-allowed border-2 border-slate-800 rounded-xl font-jua text-sm text-white lab-btn"
               title="지금까지의 결과를 보내고 게임을 끝냅니다"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               <span>게임 끝내기</span>
             </button>
           )}
@@ -136,9 +139,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               onOpenGuide();
             }}
             className="p-1.5 bg-white hover:bg-slate-100 border-2 border-slate-800 rounded-xl text-slate-700 lab-btn"
-            title="게임 조작 및 과학 연구소 가이드"
+            title="조작 방법과 실험 안내"
+            aria-label="조작 방법과 실험 안내"
           >
-            <HelpCircle className="w-4 h-4" />
+            <HelpCircle className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       </div>

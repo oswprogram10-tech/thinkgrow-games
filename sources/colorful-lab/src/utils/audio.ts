@@ -7,6 +7,7 @@ class SoundEngine {
   private bgmGain: GainNode | null = null;
   private isBgmPlaying: boolean = false;
   private bgmIntervalId: any = null;
+  private lastStrokeAt = 0;
 
   private initContext() {
     if (!this.ctx) {
@@ -37,6 +38,10 @@ class SoundEngine {
   // 1. Soft Brush Stroke swoosh
   public playBrushStroke(property: string) {
     if (this.isMuted) return;
+    // One swoosh per ~80 ms is enough; a dab every few pixels would pile up hundreds of nodes.
+    const now = performance.now();
+    if (now - this.lastStrokeAt < 80) return;
+    this.lastStrokeAt = now;
     this.initContext();
     if (!this.ctx) return;
 
@@ -265,6 +270,9 @@ class SoundEngine {
   // 10. Eraser / Scrubbing sound
   public playErase() {
     if (this.isMuted) return;
+    const now = performance.now();
+    if (now - this.lastStrokeAt < 80) return;
+    this.lastStrokeAt = now;
     this.initContext();
     if (!this.ctx) return;
 

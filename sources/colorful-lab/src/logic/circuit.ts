@@ -121,7 +121,7 @@ export class CircuitGrid {
     // 1. Wires: connected conductive cells (8 neighbours).
     const comp = new Int32Array(n).fill(-1);
     let wires = 0;
-    let leak = false;
+    const leakingWires = new Set<number>();
     const stack: number[] = [];
     for (let start = 0; start < n; start++) {
       if (!this.conductive[start] || comp[start] !== -1) continue;
@@ -129,7 +129,7 @@ export class CircuitGrid {
       stack.push(start);
       while (stack.length) {
         const i = stack.pop()!;
-        if (this.hazard[i] && !this.insulated[i]) leak = true;
+        if (this.hazard[i] && !this.insulated[i]) leakingWires.add(comp[i]);
         const gx = i % cols;
         const gy = (i - gx) / cols;
         for (let dy = -1; dy <= 1; dy++) {
@@ -166,7 +166,7 @@ export class CircuitGrid {
     for (const w of touching(pos)) union(w, S);
     for (const w of touching(neg)) union(w, T);
 
-    const none: CircuitResult = { powered: [], short: false, leak, seriesOnly: [], touchedButOpen: [] };
+    const none: CircuitResult = { powered: [], short: false, leak: false, seriesOnly: [], touchedButOpen: [] };
     if (find(S) === find(T)) return { ...none, short: true };
 
     // 3. Devices are edges between the different nodes they touch.
@@ -209,7 +209,20 @@ export class CircuitGrid {
     };
     walk(s);
 
-    if (leak) return { ...none, touchedButOpen };
+    // A leak matters only on wires joined to the battery (directly or through devices).
+    const joined = new Set<number>([s, t]);
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const e of edges) {
+        if (joined.has(e.a) !== joined.has(e.b)) {
+          joined.add(e.a);
+          joined.add(e.b);
+          grew = true;
+        }
+      }
+    }
+    const leak = [...leakingWires].some((w) => joined.has(find(w)));
+    if (leak) return { ...none, leak: true, touchedButOpen };
     let powered = devices.map((d) => d.id).filter((id) => onPath.has(id));
     let seriesOnly: string[] = [];
     if (options.parallel) {

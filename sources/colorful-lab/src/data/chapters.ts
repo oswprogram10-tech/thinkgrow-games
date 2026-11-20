@@ -961,6 +961,9 @@ export const CHAPTERS_DATA: Chapter[] = [
             isSolid: false,
             isSolved: false,
             metadata: { hazard: true, optional: true },
+            wrongBrushFeedback: {
+              CONDUCTOR: '물 위에 바로 구리 전선을 놓으면 전기가 물로 새요(누전)! 전선이 지나갈 자리에 먼저 고무 물감을 칠하세요.',
+            },
             reactionFeedback: '고무(부도체)를 칠한 곳 위로는 전선을 지나가게 해도 물로 전기가 새지 않아요!'
           },
           {

@@ -24,7 +24,7 @@ test('colorful-lab manifest passes the manifest check', () => {
   assert.deepEqual(r.errors, []);
   assert.deepEqual(r.warnings, []);
   assert.equal(manifest.id, 'tg-colorful-lab');
-  assert.deepEqual(manifest.permissions, ['result', 'progress']);
+  assert.deepEqual(manifest.permissions, ['result', 'progress', 'save']);
 });
 
 test('colorful-lab builds a package that passes the app-rule check, with the SDK on top', () => {
@@ -37,7 +37,7 @@ test('colorful-lab builds a package that passes the app-rule check, with the SDK
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
   assert.equal(check.manifest.sdk, '1');
-  assert.deepEqual(check.manifest.permissions, ['result', 'progress']);
+  assert.deepEqual(check.manifest.permissions, ['result', 'progress', 'save']);
   const paths = readZip(built.zip).map((e) => e.path);
   assert.ok(paths.includes('thinkgrow-game-sdk.js'));
   assert.ok(paths.includes('index.html'));

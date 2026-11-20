@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "entry": "index.html",
   "sdk": "1",
-  "permissions": ["result", "progress"],
+  "permissions": ["result", "progress", "save"],
   "author": "ThinkGrow",
   "description": "색과 붓 조작으로 식물·자석·빛·용액·전기 개념을 탐구하는 과학 퍼즐 어드벤처입니다.",
   "category": "과학"

@@ -6,11 +6,16 @@ interface HintCardProps {
   hint: string;
   curriculum: string;
   stageTitle: string;
+  // What has to be done in this room (always shown) and the short story (with the hint).
+  goal?: string;
+  story?: string;
 }
 
-export const HintCard: React.FC<HintCardProps> = ({ hint, curriculum, stageTitle }) => {
-  // Short screens start with the hint folded so the canvas keeps its room.
-  const [isOpen, setIsOpen] = useState<boolean>(() => typeof window === 'undefined' || window.innerHeight >= 760);
+export const HintCard: React.FC<HintCardProps> = ({ hint, curriculum, stageTitle, goal, story }) => {
+  // Short or narrow screens start with the hint folded so the canvas keeps its room (the goal stays visible).
+  const [isOpen, setIsOpen] = useState<boolean>(
+    () => typeof window === 'undefined' || (window.innerHeight >= 760 && window.innerWidth >= 640),
+  );
 
   return (
     <div className="w-full max-w-[64rem] shrink-0">
@@ -21,10 +26,10 @@ export const HintCard: React.FC<HintCardProps> = ({ hint, curriculum, stageTitle
               <Lightbulb className="w-4 h-4" />
             </div>
             <div>
-              <span className="font-jua text-sm text-slate-900 mr-2">
-                실험 팁 💡 [{stageTitle}]
+              <span className="font-jua text-base text-slate-900 mr-2">
+                {stageTitle}
               </span>
-              <span className="text-xs font-gowun text-slate-700 bg-white/70 px-2 py-0.5 rounded-full border border-slate-400">
+              <span className="hidden sm:inline text-sm font-gowun text-slate-800 bg-white/70 px-2 py-0.5 rounded-full border border-slate-400">
                 {curriculum}
               </span>
             </div>
@@ -35,16 +40,25 @@ export const HintCard: React.FC<HintCardProps> = ({ hint, curriculum, stageTitle
               soundEngine.playClick();
               setIsOpen(!isOpen);
             }}
-            className="text-xs font-jua text-slate-700 hover:text-slate-900 flex items-center gap-1 bg-white/80 px-2 py-1 rounded-lg border border-slate-400"
+            aria-expanded={isOpen}
+            className="shrink-0 text-sm font-jua text-slate-700 hover:text-slate-900 flex items-center gap-1 bg-white/80 px-2 py-1 rounded-lg border border-slate-400"
           >
             {isOpen ? '힌트 접기' : '힌트 보기'}
             {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
         </div>
 
+        {goal && (
+          <p className="mt-1.5 font-gowun text-sm text-slate-900 leading-snug">
+            <strong className="font-jua">🎯 목표:</strong> {goal}
+          </p>
+        )}
         {isOpen && (
-          <div className="mt-2 pt-2 border-t border-amber-200/80 font-gowun text-xs text-slate-800 leading-relaxed bg-white/60 p-2 rounded-lg">
-            {hint}
+          <div className="mt-2 pt-2 border-t border-amber-200/80 font-gowun text-sm text-slate-800 leading-relaxed bg-white/60 p-2 rounded-lg space-y-1">
+            {story && <p>{story}</p>}
+            <p>
+              <strong className="font-jua">💡 힌트:</strong> {hint}
+            </p>
           </div>
         )}
       </div>
