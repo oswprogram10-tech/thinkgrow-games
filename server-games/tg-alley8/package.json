@@ -1,0 +1,7 @@
+{
+  "name": "tg-alley8",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ThinkGrow server game: 8th Alley (no dependencies)",
+  "scripts": { "start": "node server.js" }
+}
