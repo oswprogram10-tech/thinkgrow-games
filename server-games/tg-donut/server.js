@@ -41,8 +41,12 @@ const whole = (value, min, max, fallback) => {
   return Math.min(max, Math.max(min, Math.round(n)));
 };
 
-/** Validate and normalise what the teacher screen sends. Returns the config or null when unusable. */
-function cleanConfig(input) {
+/**
+ * Validate and normalise what the teacher screen sends. Returns the config or null when unusable.
+ * lenient (saved state only): a question nobody could answer is left out instead of refusing the quiz,
+ * so a quiz saved under older rules is not lost when it comes back.
+ */
+function cleanConfig(input, { lenient = false } = {}) {
   if (!input || typeof input !== 'object') return null;
   const quiz = input.quizData;
   if (!quiz || typeof quiz !== 'object' || !Array.isArray(quiz.questions)) return null;
@@ -58,10 +62,11 @@ function cleanConfig(input) {
       items.push({ text: label, isCorrect: item.isCorrect === true });
     }
     const correct = items.filter((it) => it.isCorrect).length;
-    if (!prompt || correct < 1) return null; // a question nobody can answer would stop every student
+    if (!prompt || correct < 1) { if (lenient) continue; return null; } // a question nobody can answer would stop every student
     // every correct answer counts once, so the goal can be at most the number of correct answers
     questions.push({ prompt, targetCorrectCount: Math.min(correct, whole(q.targetCorrectCount, 1, 10, 2)), items });
   }
+  if (questions.length < 1) return null;
   const title = text(input.title, 100) || DEFAULT_TITLE;
   const timeLimit = whole(input.timeLimit, 10, 3600, 180);
   return { title, timeLimit, quizData: { title, timeLimit, questions } };
@@ -110,7 +115,7 @@ state.persist({
   importState: (ctx, data) => {
     const room = createRoom(ctx, null);
     const d = data && typeof data === 'object' ? data : {};
-    room.config = d.config ? cleanConfig({ title: d.config.title, timeLimit: d.config.timeLimit, quizData: d.config.quizData }) : null;
+    room.config = d.config ? cleanConfig({ title: d.config.title, timeLimit: d.config.timeLimit, quizData: d.config.quizData }, { lenient: true }) : null;
     room.state = STATES.has(d.state) ? d.state : 'setup';
     if (!room.config && room.state !== 'setup') room.state = 'setup';
     room.gameSeq = whole(d.gameSeq, 0, 1e9, 0);
@@ -134,7 +139,7 @@ function studentRecord(id, name, from = {}) {
   return {
     id,
     name,
-    radius: whole(from.radius, 0, 5000, 40),
+    radius: whole(from.radius, 0, 100000, 40),
     stage: whole(from.stage, 1, 100, 1),
     correctCount: whole(from.correctCount, 0, 100000, 0),
     wrongCount: whole(from.wrongCount, 0, 100000, 0),
@@ -369,7 +374,7 @@ async function handleApi(req, res, pathname, ctx) {
     // check every value before changing anything, so a bad body leaves the record as it was
     const questions = room.config.quizData.questions.length;
     const next = {};
-    const fields = { stage: [1, questions], correctCount: [0, maxCorrect(room)], wrongCount: [0, 100000], radius: [0, 5000] };
+    const fields = { stage: [1, questions], correctCount: [0, maxCorrect(room)], wrongCount: [0, 100000], radius: [0, START_SIZE + GROW * maxCorrect(room)] };
     for (const [key, [min, max]] of Object.entries(fields)) {
       if (input[key] === undefined) { next[key] = s[key]; continue; }
       const n = Number(input[key]);

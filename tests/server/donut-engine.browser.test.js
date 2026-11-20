@@ -222,8 +222,11 @@ test('browser: donut engine — a reloaded screen goes on where it was; each cor
   await close();
 });
 
-test('browser: donut engine — the screen stops drawing when the game is over (L4)', { skip, timeout: 120000 }, async () => {
+test('browser: donut engine — the screen stops drawing when the game is over (L4); coming back after the end shows my result', { skip, timeout: 120000 }, async () => {
   const { teacher, student, close } = await startClass('c8', { viewport: { width: 1280, height: 800 } });
+  await student.frame.evaluate(() => { gameEngine.hole.targetX = -500; gameEngine.hole.targetY = -500; });
+  await fall(student, true);
+  await sleep(500);
   await teacher.frame.click('button:has-text("게임 종료")');
   await student.frame.waitForSelector('#resultOverlay.show');
   const draws = await student.frame.evaluate(async () => {
@@ -232,6 +235,12 @@ test('browser: donut engine — the screen stops drawing when the game is over (
     return n;
   });
   assert.equal(draws, 0);
+  // a student who comes back after the end sees their own result, not an empty waiting screen
+  await student.frame.evaluate(() => location.reload());
+  await sleep(1500);
+  student.frame = await (await student.page.waitForSelector('iframe')).contentFrame();
+  await student.frame.waitForSelector('#resultOverlay.show', { timeout: 20000 });
+  assert.equal(await student.frame.locator('#resCorrect').textContent(), '1');
   await close();
 });
 

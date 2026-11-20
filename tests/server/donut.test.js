@@ -205,8 +205,8 @@ test('donut: students only ever change their own record; names and ids come from
   assert.equal((await mine()).radius, 90, 'nothing was applied from the refused bodies');
   // progress never goes back in one game (a reloaded screen resumes instead of starting over)
   assert.equal((await report(proc, a, { stage: 1, correctCount: 0, wrongCount: 0, radius: 40 })).status, 409);
-  // the size follows from the answers: 40 + 25 per correct answer at most
-  assert.equal((await report(proc, a, { radius: 500 })).status, 200);
+  // the size follows from the answers: 40 + 25 per correct answer of the quiz at most
+  assert.equal((await report(proc, a, { radius: 500 })).status, 400);
   assert.equal((await mine()).radius, 90);
   assert.equal((await report(proc, a, { finished: true, stage: 2 })).status, 200);
   const done = await mine();
@@ -368,6 +368,20 @@ test('donut: a game whose time ran out while the server was away is ended when i
   const snap = await snapshotOf(proc, who('teacher', 1));
   assert.equal(snap.state, 'ended');
   assert.equal(snap.remaining, 0);
+  proc.stop();
+});
+
+test('donut: a saved quiz with a question nobody could answer comes back without that question', async () => {
+  const proc = await start();
+  const quizData = { questions: [
+    { prompt: 'ok', targetCorrectCount: 1, items: [{ text: 'a', isCorrect: true }] },
+    { prompt: 'none', targetCorrectCount: 1, items: [{ text: 'b', isCorrect: false }] },
+  ] };
+  const data = { config: { title: 'old', timeLimit: 60, quizData }, state: 'lobby', gameSeq: 0, students: {} };
+  assert.equal((await restore(proc, 'c1', { run_id: 'r1', data })).status, 204);
+  const snap = await snapshotOf(proc, who('teacher', 1));
+  assert.equal(snap.state, 'lobby', 'the room is not thrown back to setup');
+  assert.deepEqual(snap.config.quizData.questions.map((q) => q.prompt), ['ok']);
   proc.stop();
 });
 
