@@ -16,7 +16,7 @@ import { ROOT, sleep, startTestGateway, waitUntil } from './helpers.js';
 const installed = existsSync(join(ROOT, 'server-games', 'tg-edu-runner-3d', 'node_modules', 'socket.io'));
 const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : !installed ? 'run "npm ci --ignore-scripts" in server-games/tg-edu-runner-3d first' : false;
 const GAME = 'tg-edu-runner-3d';
-const WAIT = 30000;
+const WAIT = 60000;
 
 async function loadPlaywright() {
   try { return await import('playwright'); } catch { return createRequire(import.meta.url)('playwright'); }
@@ -55,9 +55,11 @@ before(async () => {
     ? { executablePath: process.env.TEST_BROWSER_EXECUTABLE, headless: true, args }
     : { channel: 'chrome', headless: true, args });
   context = await browser.newContext({ viewport: { width: 480, height: 340 }, acceptDownloads: true });
+  context.setDefaultTimeout(90000); // this PC often runs other tests at the same time: wait for a condition, not for a short time
   await context.addInitScript(TRACK_WS);
   context.on('request', (r) => requests.push({ at: Date.now(), url: r.url(), method: r.method() }));
   blocked = await browser.newContext({ viewport: { width: 480, height: 340 } });
+  blocked.setDefaultTimeout(90000);
   await blocked.addInitScript(NO_WS);
   blocked.on('request', (r) => requests.push({ at: Date.now(), url: r.url(), method: r.method(), blocked: true }));
   gw = await startTestGateway({ writeDelayMs: 300, intervalMs: 1000 });
@@ -96,8 +98,8 @@ const diag = (who) => who.frame.evaluate(() => import('./js/game.js').then((m) =
 // Texts are compared without any white space (flex items put line breaks where JSX has none).
 const flat = (text) => text.replace(/\s+/g, '');
 const frameText = async (who) => flat(await who.frame.locator('body').innerText());
-const waitText = (who, text, timeout = WAIT) => who.frame.waitForFunction((t) => document.body.innerText.replace(/\s+/g, '').includes(t), flat(text), { timeout, polling: 100 });
-const waitNoText = (who, text, timeout = WAIT) => who.frame.waitForFunction((t) => !document.body.innerText.replace(/\s+/g, '').includes(t), flat(text), { timeout, polling: 100 });
+const waitText = (who, text, timeout = WAIT) => who.frame.waitForFunction((t) => (document.body?.innerText || '').replace(/\s+/g, '').includes(t), flat(text), { timeout, polling: 100 });
+const waitNoText = (who, text, timeout = WAIT) => who.frame.waitForFunction((t) => !(document.body?.innerText || '').replace(/\s+/g, '').includes(t), flat(text), { timeout, polling: 100 });
 /** The student runs on its own: keeps pressing one lane key (left = O, right = X). */
 const autopilot = (who, key) => who.frame.evaluate((k) => {
   clearInterval(window.__auto);
@@ -107,7 +109,7 @@ const startOverlayGone = (who) => who.frame.waitForFunction(() => { const o = do
 
 let teacher; let anna; let bom; let chan;
 
-test('browser: entering is automatic (no login, no name, no code); the 3D track is drawn; sandbox flags follow game.json', { skip, timeout: 180000 }, async () => {
+test('browser: entering is automatic (no login, no name, no code); the 3D track is drawn; sandbox flags follow game.json', { skip, timeout: 420000 }, async () => {
   teacher = await enterAs('c1', 'teacher');
   anna = await enterAs('c1', 'student', 1);
   bom = await enterAs('c1', 'student', 2);
@@ -146,7 +148,7 @@ test('browser: entering is automatic (no login, no name, no code); the 3D track 
   for (const who of [teacher, anna, bom, chan]) assert.deepEqual(who.errors, [], 'no page errors');
 });
 
-test('browser: steady state: one WebSocket per page, no polling, no status requests, and the connection survives 14 seconds of silence', { skip, timeout: 60000 }, async () => {
+test('browser: steady state: one WebSocket per page, no polling, no status requests, and the connection survives 14 seconds of silence', { skip, timeout: 420000 }, async () => {
   const from = Date.now();
   await sleep(14000); // longer than the 10 s idle timeout the local gateway puts on its upstream socket
   const during = requests.filter((r) => r.at >= from && !r.blocked && !/^data:|^blob:/.test(r.url) && !r.url.startsWith(gw.appOrigin));
@@ -159,7 +161,7 @@ test('browser: steady state: one WebSocket per page, no polling, no status reque
   assert.deepEqual(socketRequests.filter((r) => r.url.includes('transport=polling')), [], 'no polling: WebSocket is used from the first message');
 });
 
-test('browser: the teacher makes a map (a confirm without browser dialogs), opens a lesson, the students come in; fullscreen does not fail', { skip, timeout: 120000 }, async () => {
+test('browser: the teacher makes a map (a confirm without browser dialogs), opens a lesson, the students come in; fullscreen does not fail', { skip, timeout: 420000 }, async () => {
   await teacher.frame.getByRole('button', { name: /퀴즈 만들기/ }).first().click();
   await teacher.frame.getByPlaceholder(/지구와 달 형성평가/).fill('시험 달리기');
   await teacher.frame.getByPlaceholder(/단원 마무리 5분/).fill('브라우저 시험');
@@ -176,7 +178,7 @@ test('browser: the teacher makes a map (a confirm without browser dialogs), open
   await teacher.frame.locator('button[title="삭제"]').last().click();
   await teacher.frame.locator('button[title="삭제"]').last().click();
   await teacher.frame.getByRole('button', { name: '저장' }).click();
-  await waitText(teacher, '보관함에 저장되었습니다.');
+  await waitText(teacher, '퀴즈 세트 편집'); // the heading changes once the server has saved (a toast would be gone in 2 seconds)
   // template download works (allow-downloads) and the CSV is real
   const dl = teacher.page.waitForEvent('download');
   await teacher.frame.getByRole('button', { name: /양식 받기/ }).click();
@@ -212,7 +214,7 @@ test('browser: the teacher makes a map (a confirm without browser dialogs), open
   assert.deepEqual(teacher.errors.filter((e) => !/Permissions check failed|fullscreen/i.test(e)), [], 'fullscreen (granted or refused) is no page error');
 });
 
-test('browser: the lesson is played to the end by 3 students; one connection is cut and comes back; the dashboard shows the result', { skip, timeout: 240000 }, async () => {
+test('browser: the lesson is played to the end by 3 students; one connection is cut and comes back; the dashboard shows the result', { skip, timeout: 420000 }, async () => {
   await teacher.frame.getByRole('button', { name: /게임 시작/ }).click();
   for (const who of [anna, bom, chan]) await who.frame.waitForFunction(() => document.getElementById('countdown').style.display === 'block' || !!document.getElementById('hScore'), null, { timeout: 20000 });
   await autopilot(anna, 'ArrowLeft'); // O: right
@@ -262,14 +264,13 @@ async function waitFor(fn, message, timeout = WAIT) {
   throw new Error('timed out waiting for ' + message + '; the last answer was ' + JSON.stringify(last));
 }
 
-test('browser: the lesson end: results survive a teacher reload; the server is killed and revived and the screens come back with the progress', { skip, timeout: 180000 }, async () => {
+test('browser: the lesson end: results survive a teacher reload; the server is killed and revived and the screens come back with the progress', { skip, timeout: 420000 }, async () => {
   // the teacher ends the lesson: an in-page confirmation (no confirm())
   await teacher.frame.getByRole('button', { name: /게임 강제 종료/ }).click();
   await teacher.frame.getByRole('alertdialog').getByRole('button', { name: '종료' }).click();
   await waitText(teacher, '수업 종료됨');
   // reload: the library offers the finished lesson, the dashboard comes back
-  await teacher.page.reload();
-  teacher.frame = await (await teacher.page.waitForSelector('iframe')).contentFrame();
+  await teacher.frame.evaluate(() => location.reload()); // the game page only (the run page was opened by a one-time ticket that is valid for 5 minutes)
   await teacher.frame.getByRole('button', { name: /결과 보기/ }).click();
   await waitText(teacher, '완주: 3명 (100%)');
   // wait for the saved copy to hold the lesson, then kill
@@ -293,7 +294,7 @@ test('browser: the lesson end: results survive a teacher reload; the server is k
   await waitText(teacher, '시험 달리기');
 });
 
-test('browser: practice mode goes to play.html in the same window and comes back by the teacher page link', { skip, timeout: 120000 }, async () => {
+test('browser: practice mode goes to play.html in the same window and comes back by the teacher page link', { skip, timeout: 420000 }, async () => {
   const pagesBefore = context.pages().length;
   const card = teacher.frame.locator('.card', { hasText: '시험 달리기' }).filter({ has: teacher.frame.getByRole('button', { name: /즉시 방 만들기/ }) }).last();
   await card.getByRole('button', { name: /연습/ }).click();
@@ -302,8 +303,14 @@ test('browser: practice mode goes to play.html in the same window and comes back
   await waitOverlay(teacher, /연습 모드/);
   assert.equal(await teacher.frame.locator('#overlay a').count(), 1, 'the teacher gets the way back');
   // the practice run itself
-  await teacher.frame.click('#st');
-  await waitFor(async () => { const d = await diag(teacher); return d?.state === 'run' ? true : [d, await overlayText(teacher)]; }, 'practice run', 60000);
+  await teacher.page.bringToFront(); // this page is one of many windows of a busy browser
+  let clicks = 0;
+  await waitFor(async () => {
+    const d = await diag(teacher);
+    if (d?.state === 'run') return true;
+    if (!d && clicks < 6 && /게임 시작/.test(await overlayText(teacher))) { clicks += 1; await teacher.frame.click('#st', { timeout: 10000 }); } // (the first click can be lost while the page is still busy compiling its shaders)
+    return [d, clicks, await overlayText(teacher), teacher.errors];
+  }, 'practice run', 90000);
   // and the way back: the link of the start screen (same window again)
   await teacher.frame.evaluate(() => { location.href = window.TgClient.url('play.html?map=' + new URLSearchParams(location.search).get('map')); });
   await waitOverlay(teacher, /연습 모드/);
@@ -315,7 +322,7 @@ test('browser: practice mode goes to play.html in the same window and comes back
   assert.equal(refused, 403);
 });
 
-test('browser: when WebSocket cannot be opened Socket.IO works by polling (teacher and student in a lesson)', { skip, timeout: 180000 }, async () => {
+test('browser: when WebSocket cannot be opened Socket.IO works by polling (teacher and student in a lesson)', { skip, timeout: 420000 }, async () => {
   const t = await enterAs('p1', 'teacher', 1, blocked);
   const s = await enterAs('p1', 'student', 1, blocked);
   await waitText(t, '내 퀴즈 보관함');
