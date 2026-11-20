@@ -101,6 +101,24 @@ kit이 대신 해 주는 것에 ◎를 붙였습니다.
 
 `window.ThinkgrowGame`(관문이 넣음)에는 위 신원 필드와 `base_path`가 있습니다. `game.json`에 `asset_packs`가 있으면 `ThinkgrowGame.assets`도 생깁니다(앱 V5): `packs`(`[{id, version}]`), `load({pack?, hash, kind: 'glb'|'json'})`(내용 해시로 파일 하나, `ArrayBuffer`), `manifest(pack?)`(그 묶음의 `pack.json`). 파일은 실행 화면(부모 페이지)이 받아 SHA-256을 확인하고 넘겨 줍니다. 게임은 묶음이 어디서 오는지 모르고, 주소를 만들 수 없습니다. 쓰는 예: `tg-eduworld-3d/public/src/glb-loader.js`(`loadHash`)와 `assets.js`(`loadGroup`).
 
+### 게임 자료 나눔 (`ThinkgrowGame.library`, 앱 GAME-S1·S2)
+
+`permissions.content_sharing`을 승인받은 게임의 **교사 세션**에서만, 게임 화면의 `window.ThinkgrowGame.library`(얼린 객체)가 생깁니다. 학생 세션과 권한 없는 게임에는 없고, 그 게임의 `/__thinkgrow_library` 요청은 다른 없는 경로와 같은 404입니다. 모두 `Promise`이고, 실패하면 `error.code`·`error.status`·`error.message`(한국어)를 가진 `Error`입니다(`network`·`timeout`도 있음).
+
+| | |
+|---|---|
+| `kinds` | 허용된 종류 배열 |
+| `list({kind?, q?, subject?, grade_band?, cursor?})` | `{items, next_cursor}`. 최근 순 30개. 공개 정보만(본문 없음) |
+| `get(id, {purpose?})` | 공개 정보 + `status` + `data`(올린 JSON 객체). `purpose: 'import'`는 가져간 횟수를 올림(올린 사람 본인과 같은 날 두 번째는 세지 않음) |
+| `publish({kind, title, description?, subject?, grade_band?, tags?, data, rights_confirmed, privacy_reviewed})` | 두 확인이 `true`가 아니면 `SHARE_REVIEW_REQUIRED`. `data`는 JSON 객체 1MB까지. 올린 것은 고칠 수 없음. 같은 교사의 같은 내용은 같은 자료 |
+| `withdraw(id)` | 올린 사람만. 철회하면 목록·상세에서 사라짐(가져간 사본은 독립이라 남음) |
+| `mine()` | 내가 올린 것과 `status`(`published`·`withdrawn`·`hidden`) |
+| `report(id, reason)` | 자기 것은 불가, 한 사람이 한 자료에 한 번 |
+
+게임이 할 일: 자기 자료를 나눔용 JSON으로 내보내고(`GET /api/maps/:id/export` 같은 교사 전용 길. 교사·학급·학생·시각 값을 넣지 않는다), 받은 JSON을 **서버에서** 평소 저장과 같은 검사(형식 표시, 한도, 길이, 모르는 칸 버리기)로 넣습니다. 다른 교사가 쓴 문자열은 화면에서 HTML로 넣지 않습니다. 예: `tg-edu-runner-3d`(`server.js`의 `exportSharedMap`·`/api/maps/import`, `sources/edu-runner-3d/client/src/teacher/Share.tsx`).
+
+로컬 관문(`tools/dev-gateway/library.js`가 앱의 `cloud/server_game_library.js`의 게임 쪽 코드를 그대로 옮긴 것, `library-store.js`가 앱의 S1 서비스를 메모리로 흉내)은 같은 이름·같은 오류 코드로 답합니다. 입장 링크 목록에 나눔 자료 목록, **이 자료 숨기기**(운영자 흉내), **나눔 저장소 비우기** 버튼이 생깁니다(`permissions.content_sharing`이 있는 게임만).
+
 ## 상태 보관 (`storage.persists_data: true`)
 
 게임 서버는 재시작되면 메모리가 비므로, 남겨야 할 방 상태는 관문이 대신 보관합니다.
@@ -130,6 +148,7 @@ state.persist({
 | `category`, `description` | 선택. 기본 `학습 게임`, 설명 1000자 이하 |
 | `transports` | `http`, `https`, `websocket`, `wss`, `sse` 중에서. 기본 `["http"]` |
 | `permissions.identity` | `"alias"`(기본) 또는 `"display_name"` — 화면에 실명을 받을지 |
+| `permissions.content_sharing` | 교사끼리 나눌 자료 종류의 배열(기본 없음). 항목은 `[a-z][a-z0-9_]{1,30}`, 4개까지, 중복 없음. 없거나 빈 배열이면 manifest에 이 키가 들어가지 않습니다(zip이 달라지지 않음). 승인은 운영자가 낸 게임만(앱 GAME-S2). 있으면 교사 화면에 `ThinkgrowGame.library`가 생깁니다(아래) |
 | `ui` | `modals`, `pointer_lock`, `fullscreen`, `downloads`(참·거짓, 기본 모두 거짓). 다른 키는 오류 |
 | `storage.persists_data` | 상태 보관을 쓰는지(기본 거짓) |
 | `asset_packs` | `[{"id": "...", "version": "..."}]`(기본 빈 목록, 앱 V5 이후) |
@@ -182,7 +201,7 @@ http://127.0.0.1:4720/?game=_example&class=c1&students=3&class=c2&students=1    
 |---|---|---|
 | 입장권·세션 | 5분 HMAC 입장권, 권한을 5초마다 다시 확인(방이 닫히면 끊김) | 메모리의 무작위 값. 입장권은 5분 동안 다시 써도 됨(새로고침용). 재확인 없음. 대신 "방 다시 열기" 때 그 학급의 SSE·WebSocket을 끊어 화면이 새 `run_id`로 다시 붙게 함 |
 | 앱 쪽 화면 | 게임 관제실·학생 배움터 | 입장 링크 목록. 실행 화면의 뒤로 가기는 이 목록. 실행 화면에 개발용 이름표(`#dev-who`)가 더 있음 |
-| 신원 | 앱이 학급·교사·학생을 확인 | 가짜 교사 1명·학생 N명. 별명은 `플레이어-` + `sha256(run_id:actor_id)` 앞 4자(앱의 규칙이 아님. 교사도 같은 규칙) |
+| 신원 | 앱이 학급·교사·학생을 확인 | 학급마다 다른 가짜 교사 1명(`teacher-<학급>`, 이름은 `c1` 김은지, `c2` 이도현 … 그 밖의 학급 이름은 해시로 고름)·학생 N명. 별명은 `플레이어-` + `sha256(run_id:actor_id)` 앞 4자(앱의 규칙이 아님. 교사도 같은 규칙) |
 | 게임 서버 | 교사마다 Cloud Run 서비스 1개, 학급 여럿이 한 서비스, ID 토큰, IAM | 게임당 자식 프로세스 1개, 학급 여럿이 한 프로세스. 토큰·IAM 없음(같은 PC의 다른 프로그램이 127.0.0.1 포트를 직접 부를 수 있음. 개발용) |
 | 한도 | 시간 제한·동시 요청·메모리·CPU를 Cloud Run이 강제 | 강제하지 않음(`game.json`에서 검사만). 3600초 연결 끊김도 흉내 내지 않음 |
 | 상태 보관 | Cloud Storage + Firestore, fence, 관문 여럿 | JSON 파일. fence 없음. 관문이 12MB 넘는 본문은 저장하지 않음 |
@@ -190,10 +209,11 @@ http://127.0.0.1:4720/?game=_example&class=c1&students=3&class=c2&students=1    
 | 환경 변수 | 계약의 세 개 | 계약의 세 개와, 게임 폴더(`server-games/<id>/`)에 `node_modules`가 있을 때 그 폴더를 가리키는 `NODE_PATH`(**로컬 전용**: 임시 폴더에 푼 패키지에는 `node_modules`가 없어서 `require`가 의존 모듈을 찾게 하려는 것. 실서버는 이미지를 만들 때 `npm ci --ignore-scripts --omit=dev`를 함). Windows는 운영체제가 기본 변수(PATH, TEMP …)를 더 붙임. `SystemRoot`는 직접 넘김 |
 | `ui` | 앱 V1 병합 뒤부터 읽음 | 지금부터 반영(`sandbox`와 CSP의 `sandbox` 토큰 양쪽) |
 | 자료 묶음 | 앱 V5: 공개 Cloud Storage 버킷, 승인 목록(`cloud/asset_packs.json`)의 묶음만, 버킷 주소는 `https://storage.googleapis.com/<버킷>` | `--asset-pack <id>=<폴더>`로 준 빌드 폴더를 `http://127.0.0.1:<빈 포트>`에서 내줌(승인 목록 없음. 폴더를 준 묶음이 승인된 것). 실행 화면의 중개 스크립트와 게임의 `ThinkgrowGame.assets`는 앱의 `cloud/server_game_assets.js`를 그대로 복사(같은 한도·오류 코드·해시 확인·CSP nonce). 앱 저장소가 옆에 있으면 시험이 두 복사본이 같은지 봄 |
+| 게임 자료 나눔 | 앱 GAME-S1·S2: Firestore + Cloud Storage(본문 1MB, sha256 확인, 철회·숨김 때도 본문은 보관), 교사가 그 게임을 **설치했는지** 확인(`GAME_NOT_INSTALLED`), 마켓 접근 확인, 운영자 승인 종류(`content_sharing`)만, 승인 기록과 방 snapshot 이중 확인, 세션 1분 60번·교사 하루 올리기 50개·열어 보기 500번, 운영자 검토 도구 | 관문 프로세스의 **메모리**(껐다 켜면 비어 있음. 버튼으로도 비움). 설치 확인과 마켓 확인이 없어 `GAME_NOT_INSTALLED`는 나오지 않음. 한도(1분 60번, 하루 50개·500번, 200개)와 오류 코드·메시지는 같음. 검색은 소문자·공백 정리만(앱의 마켓 정규화는 옮기지 않음). 본문 정렬 키 순서와 숫자 표기는 JS 방식. 운영자 숨김은 입장 링크 목록의 버튼. 앱의 게임 쪽 코드(`gameLibraryClient` 등)는 그대로 복사, 앱 저장소가 옆에 있으면 `tests/server/gateway-library.test.js`가 같은지 봄 |
 
 ## 시험 쓰기
 
-- 시험은 `tests/server/`에 있습니다. `kit-*.test.js`(kit), `package-server.test.js`(도구·검사), `gateway.test.js`(관문, 브라우저 없이), `gateway-assets.test.js`(관문의 자료 묶음, 작은 가짜 묶음), `app-inspect.test.js`(앱의 검사에 넣어 봄, 앱 저장소와 `python`이 있을 때), `gateway.browser.test.js`(Playwright, 이름이 `browser:`로 시작해 `npm run test:unit`에서 빠짐).
+- 시험은 `tests/server/`에 있습니다. `kit-*.test.js`(kit), `package-server.test.js`(도구·검사), `gateway.test.js`(관문, 브라우저 없이), `gateway-assets.test.js`(관문의 자료 묶음, 작은 가짜 묶음), `gateway-library.test.js`(관문의 게임 자료 나눔: 여섯 동작, 두 확인, 철회·숨김, 게임별 분리, 한도), `app-inspect.test.js`(앱의 검사에 넣어 봄, 앱 저장소와 `python`이 있을 때), `gateway.browser.test.js`(Playwright, 이름이 `browser:`로 시작해 `npm run test:unit`에서 빠짐).
 - `tests/server/helpers.js`의 `startTestGateway()`·`enter()`·`asGame()`으로 관문을 띄워 게임을 두드릴 수 있습니다.
 - `eduworld.browser.test.js`는 진짜 자료 묶음 빌드 폴더(약 280MB, 저장소에 넣지 않음)가 필요합니다. `TG_EDUWORLD_PACK_DIR`로 가리키고, 없으면 이유를 적고 건너뜁니다.
 - 브라우저 시험은 Playwright와 Chrome이 필요합니다. 설치돼 있지 않으면 `NODE_PATH=<playwright가 있는 node_modules>`, `TEST_BROWSER_EXECUTABLE=<chrome 실행 파일>`을 줍니다. `TG_SKIP_BROWSER=1`이면 건너뜁니다.

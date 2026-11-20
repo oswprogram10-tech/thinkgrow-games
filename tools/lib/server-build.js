@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { writeZip } from './zip.js';
 import { folderMatchesId } from './build.js';
 import {
-  FIXED_RUNTIME, IDENTITIES, MAX_ZIP_BYTES, UI_KEYS, checkManifestSchema,
+  FIXED_RUNTIME, IDENTITIES, contentSharingReasons, MAX_ZIP_BYTES, UI_KEYS, checkManifestSchema,
   inspectServerZip, timeoutCap, ALLOWED_TRANSPORTS,
 } from './server-rules.js';
 
@@ -57,12 +57,13 @@ export function normalizeGameJson(source) {
     for (const key of Object.keys(value)) if (!allowed.includes(key)) errors.push(`game.json: ${name}에 알 수 없는 항목 "${key}" (허용: ${allowed.join(', ')})`);
     return value;
   };
-  const permissions = sub('permissions', ['identity']);
+  const permissions = sub('permissions', ['identity', 'content_sharing']);
   const ui = sub('ui', UI_KEYS);
   const storage = sub('storage', ['persists_data']);
   const resources = sub('resources', ['memory', 'timeout_seconds', 'max_concurrency']);
   for (const key of UI_KEYS) if (key in ui && typeof ui[key] !== 'boolean') errors.push(`game.json: ui.${key}는 true 또는 false여야 합니다.`);
   if (permissions.identity !== undefined && !IDENTITIES.has(permissions.identity)) errors.push('game.json: permissions.identity는 "alias" 또는 "display_name"이어야 합니다.');
+  errors.push(...contentSharingReasons(permissions.content_sharing).map((r) => `game.json: ${r}`));
   if (storage.persists_data !== undefined && typeof storage.persists_data !== 'boolean') errors.push('game.json: storage.persists_data는 true 또는 false여야 합니다.');
   for (const key of ['id', 'name', 'version', 'author']) {
     if (typeof source[key] !== 'string' || !source[key]) errors.push(`game.json: ${key}가 필요합니다(문자열).`);
@@ -84,6 +85,7 @@ export function normalizeGameJson(source) {
     description: source.description ?? '',
     transports: [...transports],
     identity: permissions.identity ?? 'alias',
+    content_sharing: Array.isArray(permissions.content_sharing) ? [...permissions.content_sharing] : [],
     ui: Object.fromEntries(UI_KEYS.map((k) => [k, ui[k] === true])),
     persists_data: storage.persists_data === true,
     asset_packs: (source.asset_packs ?? []).map((p) => (isObject(p) ? { id: p.id, version: p.version } : p)),
@@ -108,7 +110,11 @@ export function serverManifest(game) {
     lockfile: 'package-lock.json',
     endpoints: { student: '/', teacher: '/', health: FIXED_RUNTIME.health_path },
     transports: game.transports,
-    permissions: { network_egress: 'none', allowed_roles: ['teacher', 'student'], identity: game.identity },
+    permissions: {
+      network_egress: 'none', allowed_roles: ['teacher', 'student'], identity: game.identity,
+      // Only when the game shares content: a game without it gets the same manifest (and zip) as before.
+      ...(game.content_sharing?.length ? { content_sharing: [...game.content_sharing] } : {}),
+    },
     ui: game.ui,
     resources: {
       memory: game.memory, timeout_seconds: game.timeout_seconds, max_concurrency: game.max_concurrency, max_instances: 1,

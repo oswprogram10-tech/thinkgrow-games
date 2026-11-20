@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isInternalPath, route } from '../../tools/dev-gateway/server.js';
+import { isInternalPath, route, teacherNameOf } from '../../tools/dev-gateway/server.js';
 import { NEVER_ALLOWED, gameCsp, iframeAllow, iframeSandbox, sandboxTokens } from '../../tools/dev-gateway/sandbox.js';
 import { ROOT, asGame, control, enter, http, openStream, sleep, startTestGateway, waitUntil, wsConnect } from './helpers.js';
 
@@ -304,7 +304,7 @@ test('example: a student cannot reset, a teacher can; names show; classes do not
   assert.equal((await post(t1, '/api/reset')).json().counter, 0);
   assert.equal(await counterOf(s2), 1, 'reset in k1 does not touch k2');
   const names = (await asGame(t1, '/api/state')).json().participants.map((p) => p.display_name);
-  assert.ok(names.includes('김하늘') && names.includes('김은지 선생님'));
+  assert.ok(names.includes('김하늘') && names.includes(teacherNameOf('k1')), 'each class has its own fake teacher (GAME-S3)');
   assert.ok(!names.some((n) => n.includes('c2')));
 });
 

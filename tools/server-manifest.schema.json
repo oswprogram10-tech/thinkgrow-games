@@ -46,7 +46,11 @@
       "properties": {
         "network_egress": { "const": "none" },
         "allowed_roles": { "const": ["teacher", "student"] },
-        "identity": { "enum": ["alias", "display_name"] }
+        "identity": { "enum": ["alias", "display_name"] },
+        "content_sharing": {
+          "type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,30}$" }
+        }
       }
     },
     "ui": {

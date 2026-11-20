@@ -78,6 +78,24 @@ export const SENSITIVE_FILENAMES = new Set([
 
 export const UI_KEYS = ['modals', 'pointer_lock', 'fullscreen', 'downloads'];
 export const IDENTITIES = new Set(['alias', 'display_name']);
+// GAME-S2 (app): kinds of content a game may share between teachers (permissions.content_sharing).
+export const MAX_CONTENT_SHARING_KINDS = 4;
+export const CONTENT_SHARING_KIND = /^[a-z][a-z0-9_]{1,30}$/;
+
+/** Problems with permissions.content_sharing (app: content_sharing_reasons). undefined/null means "not used". */
+export function contentSharingReasons(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) return ["자료 나눔 권한('permissions.content_sharing')은 자료 종류 문자열의 배열이어야 합니다."];
+  if (value.length > MAX_CONTENT_SHARING_KINDS) return [`자료 나눔 권한('permissions.content_sharing')은 최대 ${MAX_CONTENT_SHARING_KINDS}종류까지 적을 수 있습니다.`];
+  const reasons = [];
+  const seen = new Set();
+  value.forEach((kind, index) => {
+    if (typeof kind !== 'string' || !CONTENT_SHARING_KIND.test(kind)) reasons.push(`'permissions.content_sharing[${index}]'은 영문 소문자로 시작하고 영문 소문자·숫자·밑줄로 된 2~31자여야 합니다.`);
+    else if (seen.has(kind)) reasons.push(`자료 종류 '${kind}'가 두 번 적혀 있습니다.`);
+    else seen.add(kind);
+  });
+  return reasons;
+}
 export const ASSET_PACK_ID_REGEX = /^[a-z0-9][a-z0-9_-]{1,63}$/;
 export const NODE_LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json'];
 
@@ -250,6 +268,7 @@ export function validateServerManifest(manifest, archiveFiles = null) {
       if (!Array.isArray(roles) || !roles.length) reasons.push("'permissions.allowed_roles'는 최소 1개 이상의 역할을 포함해야 합니다.");
       else for (const r of roles) if (!ALLOWED_ROLES.has(String(r))) reasons.push(`지원하지 않는 역할입니다: '${r}' (허용: ${[...ALLOWED_ROLES].join(', ')})`);
       if (permissions.identity !== undefined && !IDENTITIES.has(permissions.identity)) reasons.push(`'permissions.identity'는 alias 또는 display_name이어야 합니다: '${String(permissions.identity)}'`);
+      if ('content_sharing' in permissions) reasons.push(...contentSharingReasons(permissions.content_sharing));
     }
   }
 

@@ -9,6 +9,7 @@ export interface QuizMap {
   license: string; allowFork: boolean; isPublic: boolean; shareSlug: string;
   rules: Rules; questions: Question[];
   authorName?: string; playCount?: number; forkCount?: number; mine?: boolean;
+  sharedFrom?: { id: string; authorName: string } | null; // set when the map was imported from a teacher's sharing
 }
 export type SavedMap = QuizMap & { id: string; playCount: number; forkCount: number };
 
@@ -22,4 +23,26 @@ export interface Snapshot {
   status: 'WAITING' | 'RUNNING' | 'PAUSED' | 'FINISHED'; title: string; total: number; studentCount: number;
   count: { waiting: number; racing: number; finished: number; eliminated: number; stopped: number };
   stats: QStat[]; weak: number[]; students: StudentRow[];
+}
+
+// ---- the app's content sharing (ThinkgrowGame.library, kind "question_set"). Everything in a share comes from another teacher.
+export interface ShareRow {
+  id: string; kind: string; title: string; description: string; subject: string; grade_band: string; tags: string[];
+  author_name: string; game_version: string; bytes: number; import_count: number; published_at: string; is_owner: boolean;
+  status?: 'published' | 'withdrawn' | 'hidden'; hidden?: boolean; withdrawn_at?: string | null;
+}
+export interface ShareDetail extends ShareRow { data: unknown }
+export interface ShareQuery { kind?: string; q?: string; subject?: string; grade_band?: string; cursor?: string }
+export interface ShareItem {
+  kind: string; title: string; description?: string; subject?: string; grade_band?: string; tags?: string[]; data: unknown;
+  rights_confirmed: boolean; privacy_reviewed: boolean;
+}
+export interface Library {
+  readonly kinds: readonly string[];
+  list(query?: ShareQuery): Promise<{ items: ShareRow[]; next_cursor: string | null }>;
+  get(id: string, options?: { purpose?: 'view' | 'import' }): Promise<ShareDetail>;
+  publish(item: ShareItem): Promise<{ id: string; status: string; already_published: boolean; revived: boolean }>;
+  withdraw(id: string): Promise<{ id: string; status: string }>;
+  mine(): Promise<{ items: ShareRow[] }>;
+  report(id: string, reason: string): Promise<{ id: string; status: string; already_reported: boolean }>;
 }

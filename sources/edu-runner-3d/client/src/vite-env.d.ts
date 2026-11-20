@@ -2,7 +2,7 @@
 
 // Put on the page by the gateway (ThinkgrowGame) and by tg-client.js (TgClient).
 interface Window {
-  ThinkgrowGame?: { role: 'teacher' | 'student'; display_name: string; actor_id: string; base_path: string };
+  ThinkgrowGame?: { role: 'teacher' | 'student'; display_name: string; actor_id: string; base_path: string; library?: import('./types').Library };
   TgClient?: {
     url(path: string): string;
     fetch(path: string, options?: RequestInit): Promise<Response>;

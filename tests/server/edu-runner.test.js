@@ -217,7 +217,7 @@ test('edu-runner: a student cannot touch maps, lessons, the dashboard, start or 
   const saved = (await call(game, t, 'POST', '/api/maps', ONE_QUESTION)).json();
   assert.equal((await call(game, s, 'GET', '/api/meta')).status, 200, 'meta is for both');
   for (const [method, path, body] of [['GET', '/api/maps'], ['POST', '/api/maps', ONE_QUESTION], ['PUT', `/api/maps/${saved.id}`, ONE_QUESTION], ['DELETE', `/api/maps/${saved.id}`],
-    ['POST', `/api/maps/${saved.id}/fork`, {}], ['GET', `/api/maps/${saved.id}`], ['GET', '/api/rooms'], ['POST', '/api/rooms', { mapId: saved.id }]]) {
+    ['POST', `/api/maps/${saved.id}/fork`, {}], ['GET', `/api/maps/${saved.id}/export`], ['POST', '/api/maps/import', { data: { format: 'tg-edu-runner-map/v1', title: 'x', questions: [{ statement: 'a', correctAnswer: 'O' }] } }], ['GET', `/api/maps/${saved.id}`], ['GET', '/api/rooms'], ['POST', '/api/rooms', { mapId: saved.id }]]) {
     assert.equal((await call(game, s, method, path, body)).status, 403, `${method} ${path}`);
   }
   assert.equal((await call(game, t, 'GET', `/api/maps/${saved.id}`)).status, 200, 'the map is still there');
@@ -270,8 +270,11 @@ test('edu-runner: an empty class has the 2 samples; meta has no middle or high s
   assert.equal((await call(game, other, 'PUT', `/api/maps/${saved.id}`, ONE_QUESTION)).status, 403);
   assert.equal((await call(game, other, 'DELETE', `/api/maps/${saved.id}`)).status, 403);
   assert.equal((await call(game, t, 'PUT', `/api/maps/${saved.id}`, { ...ONE_QUESTION, questions: [] })).status, 400, 'a map needs a question');
-  assert.equal((await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, isPublic: true })).status, 400, 'the pledge is still needed to make a map public');
-  assert.equal((await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, isPublic: true, pledge: true })).status, 200);
+  // GAME-S3: maps are shared through the app's sharing, never public inside the class by a flag
+  const tryPublic = await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, isPublic: true, pledge: true });
+  assert.equal(tryPublic.status, 200);
+  assert.equal(tryPublic.json().isPublic, false, 'a save always leaves isPublic false');
+  assert.equal((await call(game, other, 'GET', `/api/maps/${tryPublic.json().id}`)).status, 404, 'and another teacher cannot see it');
 
   // fork: a sample (public) and my own; the copy is mine and private
   const copy = (await call(game, t, 'POST', `/api/maps/${samples[0].id}/fork`)).json();
@@ -282,8 +285,8 @@ test('edu-runner: an empty class has the 2 samples; meta has no middle or high s
   assert.notEqual(copy.questions[0].id, samples[0].questions[0].id, 'new question ids');
   assert.equal((await call(game, t, 'GET', '/api/maps')).json().find((m) => m.id === samples[0].id).forkCount, 1);
   assert.equal((await call(game, other, 'POST', `/api/maps/${saved.id}/fork`)).status, 404, 'private maps of others are not forkable');
-  await call(game, t, 'PUT', `/api/maps/${saved.id}`, { ...ONE_QUESTION, allowFork: false, isPublic: true, pledge: true });
-  assert.equal((await call(game, other, 'POST', `/api/maps/${saved.id}/fork`)).status, 403, 'allowFork: false');
+  assert.equal((await call(game, t, 'PUT', `/api/maps/${saved.id}`, { ...ONE_QUESTION, allowFork: false, isPublic: true, pledge: true })).json().isPublic, false);
+  assert.equal((await call(game, other, 'POST', `/api/maps/${saved.id}/fork`)).status, 404, 'a map is never public: not forkable by others');
 
   // delete
   assert.equal((await call(game, t, 'DELETE', `/api/maps/${saved.id}`)).status, 200);
@@ -580,4 +583,140 @@ test('edu-runner: the app accepts the package (only the GAME-V1 limits may diffe
     assert.equal(result.valid, true, `the app still refuses: ${result.reasons.join('\n')}`);
   }
   assert.equal(result.manifest.runtime.entrypoint, 'node server.js');
+});
+
+// ------------------------------------------------------------------ sharing (GAME-S3)
+const FORMAT = 'tg-edu-runner-map/v1';
+const SHARE_ID = 'ab'.repeat(32);
+const sharedData = (extra = {}) => ({ format: FORMAT, title: '나눔 맵', description: '설명', gradeLevel: '초등 5~6학년', subject: '수학', tags: ['분수'], license: 'CC-BY',
+  rules: { timeLimit: 9, speed: 'SLOW', maxLives: 2, theme: 'SPACE', shuffle: true },
+  questions: [{ statement: '1/2 + 1/2 = 1', correctAnswer: 'O', explanation: '합이 1' }, { statement: '1/2 > 1', correctAnswer: 'X', explanation: '' }], ...extra });
+
+test('edu-runner export: only my own map, only for a teacher, and nothing that points to a person, a class or a place', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher('c1', 'run-1', 'teacher-1');
+  const other = teacher('c1', 'run-1', 'teacher-2');
+  const saved = (await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, shareSlug: 'MYSLUG', isPublic: true })).json();
+  const sample = (await call(game, t, 'GET', '/api/maps')).json().find((m) => m.mine === false);
+  const out = await call(game, t, 'GET', `/api/maps/${saved.id}/export`);
+  assert.equal(out.status, 200);
+  const data = out.json();
+  assert.deepEqual(Object.keys(data).sort(), ['description', 'format', 'gradeLevel', 'license', 'questions', 'rules', 'subject', 'tags', 'title']);
+  assert.equal(data.format, FORMAT);
+  assert.deepEqual(data.questions, [{ statement: '지구는 둥글다.', correctAnswer: 'O', explanation: '둥근 모양입니다.' }]);
+  assert.deepEqual(Object.keys(data.rules).sort(), ['maxLives', 'shuffle', 'speed', 'theme', 'timeLimit']);
+  const flat = JSON.stringify(data);
+  for (const secret of [saved.id, 'teacher-1', '김은지', 'c1', 'MYSLUG', saved.createdAt, 'authorId', 'authorName', 'playCount', 'forkCount', 'isPublic', 'forkedFromId', 'sharedFrom']) {
+    assert.ok(!flat.includes(secret), `the export has no ${secret}`);
+  }
+  assert.equal((await call(game, other, 'GET', `/api/maps/${saved.id}/export`)).status, 404, 'not someone else\'s map');
+  assert.equal((await call(game, t, 'GET', `/api/maps/${sample.id}/export`)).status, 404, 'not a sample map');
+  assert.equal((await call(game, t, 'GET', '/api/maps/nothing/export')).status, 404);
+  assert.equal((await call(game, t, 'POST', `/api/maps/${saved.id}/export`, {})).status, 405);
+  assert.equal((await call(game, student(1), 'GET', `/api/maps/${saved.id}/export`)).status, 403);
+  assert.equal((await http(`${game.url}/api/maps/${saved.id}/export`)).status, 403, 'no context, no answer');
+  game.stop();
+});
+
+test('edu-runner import: same checks as a save, unknown fields dropped, an independent copy that says where it came from', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher('c1', 'run-1', 'teacher-2');
+  const hostile = sharedData({
+    title: `<script>alert(1)</script>${'가'.repeat(100)}`, id: 'stolen-id', authorId: 'teacher-1', authorName: '남', playCount: 99, forkCount: 9, isPublic: true, shareSlug: 'TAKEN', createdAt: '2001-01-01T00:00:00Z',
+    allowFork: false, sharedFrom: { id: 'x', authorName: 'y' }, forkedFromId: 'elsewhere', extra: { deep: 1 },
+    questions: [{ id: 'q-stolen', statement: '<img src=x onerror=alert(1)>', correctAnswer: 'maybe', explanation: 'e'.repeat(500), junk: 1 }, 'text', null],
+  });
+  const res = await call(game, t, 'POST', '/api/maps/import', { data: hostile, source: { id: SHARE_ID, author_name: `${'박'.repeat(60)}\u0007`, secret: 1 } });
+  assert.equal(res.status, 200, res.text);
+  const map = res.json();
+  assert.notEqual(map.id, 'stolen-id');
+  assert.equal(map.mine, true);
+  assert.equal(map.authorName, '김은지 선생님', 'the author is the importing teacher (the display name of the context)');
+  assert.equal(map.mine, true);
+  assert.equal(map.playCount, 0);
+  assert.equal(map.forkCount, 0);
+  assert.equal(map.isPublic, false);
+  assert.equal(map.forkedFromId, null);
+  assert.notEqual(map.shareSlug, 'TAKEN');
+  assert.notEqual(map.createdAt, '2001-01-01T00:00:00Z');
+  assert.equal(Array.from(map.title).length, 60, 'cut to the title limit');
+  assert.match(map.title, /^<script>/, 'kept as text (the screens escape it)');
+  assert.equal(map.questions.length, 1, 'empty and non-object questions are dropped');
+  assert.notEqual(map.questions[0].id, 'q-stolen');
+  assert.equal(map.questions[0].correctAnswer, 'O');
+  assert.equal(Array.from(map.questions[0].explanation).length, 200);
+  assert.ok(!('extra' in map) && !('junk' in map.questions[0]));
+  assert.deepEqual(map.sharedFrom, { id: SHARE_ID, authorName: '박'.repeat(40) });
+  assert.equal(JSON.stringify(map).includes('secret'), false);
+  assert.deepEqual((await call(game, t, 'GET', '/api/maps?mine=1')).json().map((m) => m.id), [map.id]);
+
+  // independent: change one, the other stays
+  const second = (await call(game, t, 'POST', '/api/maps/import', { data: sharedData(), source: { id: SHARE_ID, author_name: '박 선생님' } })).json();
+  assert.notEqual(second.id, map.id);
+  assert.notEqual(second.shareSlug, map.shareSlug);
+  await call(game, t, 'PUT', `/api/maps/${second.id}`, { ...second, title: '고친 제목', questions: [{ statement: '새 문항', correctAnswer: 'X', explanation: '' }] });
+  assert.equal((await call(game, t, 'GET', `/api/maps/${second.id}`)).json().sharedFrom.id, SHARE_ID, 'the origin note survives an edit');
+  assert.equal((await call(game, t, 'GET', `/api/maps/${map.id}`)).json().title, map.title, 'the first copy did not change');
+  await call(game, t, 'DELETE', `/api/maps/${second.id}`);
+  assert.equal((await call(game, t, 'GET', `/api/maps/${map.id}`)).status, 200, 'deleting one copy leaves the other');
+  game.stop();
+});
+
+test('edu-runner import: format, source, size and count limits are checked on the server', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher();
+  const post = (body) => call(game, t, 'POST', '/api/maps/import', body);
+  assert.equal((await post({ data: sharedData({ format: 'other/v1' }) })).status, 400, 'other format');
+  assert.equal((await post({ data: { ...sharedData(), format: undefined } })).status, 400, 'no format');
+  assert.equal((await post({ data: [] })).status, 400);
+  assert.equal((await post({ data: 'text' })).status, 400);
+  assert.equal((await post({})).status, 400);
+  assert.equal((await post([])).status, 400);
+  assert.equal((await post({ data: sharedData({ questions: [] }) })).status, 400, 'a map needs a question');
+  assert.equal((await post({ data: sharedData({ questions: [{ statement: '  ', correctAnswer: 'O' }] }) })).status, 400);
+  const many = (n) => Array.from({ length: n }, (_, i) => ({ statement: `문제 ${i + 1}`, correctAnswer: 'O', explanation: '' }));
+  assert.equal((await post({ data: sharedData({ questions: many(60) }) })).status, 200, '60 questions fit');
+  assert.equal((await post({ data: sharedData({ questions: many(61) }) })).status, 400, '61 do not');
+  assert.equal((await post({ data: sharedData({ questions: many(500) }) })).status, 400);
+  assert.equal((await post({ data: sharedData(), source: { id: 'not-an-id' } })).status, 400, 'a bad share id');
+  assert.equal((await post({ data: sharedData(), source: { id: SHARE_ID.toUpperCase() } })).status, 400);
+  const without = await post({ data: sharedData() });
+  assert.equal(without.status, 200);
+  assert.equal(without.json().sharedFrom, null, 'no source: no origin note');
+  const long = await post({ data: sharedData({ questions: many(60).map((q) => ({ ...q, statement: 'x'.repeat(2000) })) }) });
+  assert.equal(long.status, 200, 'long statements are cut, not refused, while the body is under 256KB');
+  assert.equal(long.json().questions[0].statement.length, 200);
+  assert.equal((await post({ data: sharedData({ pad: 'x'.repeat(256 * 1024) }) })).status, 413, 'a body over 256KB');
+  // the class holds 100 maps (the 2 samples count)
+  let count = (await call(game, t, 'GET', '/api/maps')).json().length;
+  while (count < 100) { assert.equal((await post({ data: sharedData({ title: `맵 ${count}` }) })).status, 200); count += 1; }
+  const over = await post({ data: sharedData() });
+  assert.equal(over.status, 409, 'the 101st map');
+  assert.match(over.json().error, /100개/);
+  game.stop();
+});
+
+test('edu-runner import: the origin note goes through state export and a new run, and a tampered one is cleaned', { skip }, async () => {
+  const a = await startGame();
+  await restore(a, 'c1');
+  const t = teacher();
+  const map = (await call(a, t, 'POST', '/api/maps/import', { data: sharedData(), source: { id: SHARE_ID, author_name: '박 선생님' } })).json();
+  const exported = (await http(`${a.url}/__thinkgrow/state?class_id=c1`)).json();
+  await a.stop();
+  const b = await startGame();
+  await restore(b, 'c1', exported.state);
+  const back = (await call(b, t, 'GET', `/api/maps/${map.id}`)).json();
+  assert.deepEqual(back.sharedFrom, { id: SHARE_ID, authorName: '박 선생님' });
+  assert.equal(back.questions.length, 2);
+  const reopened = teacher('c1', 'run-2');
+  assert.deepEqual((await call(b, reopened, 'GET', `/api/maps/${map.id}`)).json().sharedFrom, { id: SHARE_ID, authorName: '박 선생님' }, 'a new run keeps the class\'s maps');
+  const tampered = JSON.parse(JSON.stringify(exported.state));
+  tampered.data.maps.find((m) => m.id === map.id).sharedFrom = { id: '<b>', authorName: 'x' };
+  const c = await startGame();
+  await restore(c, 'c1', tampered);
+  assert.equal((await call(c, t, 'GET', `/api/maps/${map.id}`)).json().sharedFrom, null);
+  b.stop(); c.stop();
 });

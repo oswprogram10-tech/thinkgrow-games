@@ -6,7 +6,8 @@
 // nothing a page sends (nickname, room code, token) is trusted for identity.
 //
 // Data in a room, and which side of "reopen the room" (run_id changes) it lives on:
-//   class data (copied to the next run in create(ctx, previous)):  maps (the quiz maps / question sets)
+//   class data (copied to the next run in create(ctx, previous)):  maps (the quiz maps / question sets),
+//     including where a map was imported from (sharedFrom: the share id and the sharer's name)
 //   one run (starts empty again):  lesson (map copy + course + status), players and their progress
 const http = require('node:http');
 const path = require('node:path');
@@ -27,6 +28,8 @@ const PUBLIC = path.join(__dirname, 'public');
 const MAX_QUESTIONS = 60; // per map (the original had none; a lesson longer than this is not playable)
 const MAX_MAPS = 100; // per class: 100 maps x ~10KB typical, far below the 12MB state limit
 const MAX_MAP_BODY = 256 * 1024;
+const MAP_FORMAT = 'tg-edu-runner-map/v1'; // the "format" of a map exported for sharing (GAME-S3)
+const SHARE_ID = /^[0-9a-f]{64}$/; // an id of the app's content sharing
 const MAX_PLAYERS = 200;
 const HOST_PUSH_MS = 200; // the dashboard is pushed at most this often while students play
 
@@ -102,7 +105,16 @@ const toApi = (m, ctx) => ({
   tags: m.tags, license: m.license, allowFork: m.allowFork, isPublic: m.isPublic, rules: m.rules, questions: m.questions,
   forkedFromId: m.forkedFromId, playCount: m.playCount, forkCount: m.forkCount, createdAt: m.createdAt,
   authorName: m.authorName || '에듀런 팀', mine: !!m.authorId && m.authorId === ctx.actor_id,
+  sharedFrom: m.sharedFrom || null,
 });
+
+/** Where an imported map came from, checked again: {id (64 hex), authorName (40 characters)} or null. */
+function cleanSharedFrom(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const id = typeof value.id === 'string' && SHARE_ID.test(value.id) ? value.id : null;
+  if (!id) return null;
+  return { id, authorName: text(value.authorName, 40) };
+}
 
 /**
  * Put a validated map into the class: new id, slug and counters, authored by `author`.
@@ -111,7 +123,7 @@ const toApi = (m, ctx) => ({
 function addMap(room, ctx, cleaned, wantSlug, extra = {}) {
   const map = {
     id: uid(), shareSlug: uniqueSlug(room, wantSlug), ...cleaned,
-    authorId: ctx.actor_id, authorName: ctx.display_name, forkedFromId: null, playCount: 0, forkCount: 0,
+    authorId: ctx.actor_id, authorName: ctx.display_name, forkedFromId: null, sharedFrom: null, playCount: 0, forkCount: 0,
     createdAt: new Date().toISOString(), ...extra,
   };
   room.maps.push(map);
@@ -122,6 +134,20 @@ function addMap(room, ctx, cleaned, wantSlug, extra = {}) {
 function exportMap(m) {
   const { title, description, gradeLevel, subject, tags, license, allowFork, rules, questions } = m;
   return { title, description, gradeLevel, subject, tags, license, allowFork, isPublic: false, rules, questions: questions.map((q) => ({ statement: q.statement, correctAnswer: q.correctAnswer, explanation: q.explanation })) };
+}
+
+/**
+ * A map as it goes to the teachers' sharing: title, description, grade band, subject, tags, license, rules and
+ * the questions (statement, answer, explanation). Nothing about who made it or where it lives: no id, author,
+ * counters, class, slug, dates or public flag.
+ */
+function exportSharedMap(m) {
+  const { title, description, gradeLevel, subject, tags, license, rules, questions } = m;
+  return {
+    format: MAP_FORMAT, title, description, gradeLevel, subject, tags: [...tags], license,
+    rules: { timeLimit: rules.timeLimit, speed: rules.speed, maxLives: rules.maxLives, theme: rules.theme, shuffle: rules.shuffle },
+    questions: questions.map((q) => ({ statement: q.statement, correctAnswer: q.correctAnswer, explanation: q.explanation })),
+  };
 }
 
 /** Same checks as an ordinary save. Returns {map} (already in the class) or {status, error}. */
@@ -136,7 +162,7 @@ function importMap(room, ctx, json, extra = {}) {
 const sampleQ = (order, statement, correctAnswer, explanation) => ({ id: uid(), order, statement, correctAnswer, explanation });
 /** Two sample maps for a class that never had any. */
 function sampleMaps() {
-  const base = { authorId: null, authorName: '에듀런 팀', tags: [], license: 'CC-BY', allowFork: true, isPublic: true, forkedFromId: null, playCount: 0, forkCount: 0, createdAt: new Date().toISOString() };
+  const base = { authorId: null, authorName: '에듀런 팀', tags: [], license: 'CC-BY', allowFork: true, isPublic: true, forkedFromId: null, sharedFrom: null, playCount: 0, forkCount: 0, createdAt: new Date().toISOString() };
   return [
     { ...base, id: uid(), shareSlug: 'SCI4-EARTH', title: '지구와 달 탐험', description: '초등 4학년 과학 형성평가 샘플', gradeLevel: '초등 3~4학년', subject: '과학', tags: ['지구', '달'],
       rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 3, theme: 'DESERT', shuffle: false },
@@ -167,6 +193,7 @@ function restoreMap(raw) {
     ...map, id: raw.id.slice(0, 80), shareSlug: cleanSlug(raw.shareSlug) || cleanSlug(raw.id),
     authorId: typeof raw.authorId === 'string' ? raw.authorId : null, authorName: text(raw.authorName, 40) || '에듀런 팀',
     forkedFromId: typeof raw.forkedFromId === 'string' ? raw.forkedFromId : null,
+    sharedFrom: cleanSharedFrom(raw.sharedFrom),
     playCount: num(raw.playCount, 0, 1e9, 0), forkCount: num(raw.forkCount, 0, 1e9, 0),
     createdAt: typeof raw.createdAt === 'string' && !Number.isNaN(Date.parse(raw.createdAt)) ? raw.createdAt : new Date().toISOString(),
   };
@@ -358,10 +385,35 @@ async function handleApi(req, res, pathname, ctx) {
   if (pathname === '/api/maps' && req.method === 'POST') {
     const input = await body(req, res, MAX_MAP_BODY);
     if (input === undefined) return undefined;
-    if (input && input.isPublic && !input.pledge) return bad(res, 400, '저작권 서약에 동의해야 공개할 수 있습니다.');
-    const out = importMap(room, ctx, input);
+    const out = importMap(room, ctx, input && typeof input === 'object' ? { ...input, isPublic: false } : input); // never public: maps are shared through the app's sharing
     if (!out.map) return bad(res, out.status, out.error);
     return sendJson(res, 200, toApi(out.map, ctx));
+  }
+
+  // Maps shared between teachers (the app's content sharing; the teacher screen talks to ThinkgrowGame.library).
+  if (pathname === '/api/maps/import' && req.method === 'POST') {
+    const input = await body(req, res, MAX_MAP_BODY);
+    if (input === undefined) return undefined;
+    const data = input && typeof input === 'object' && !Array.isArray(input) ? input.data : null;
+    if (!data || typeof data !== 'object' || Array.isArray(data) || data.format !== MAP_FORMAT) return bad(res, 400, '에듀런 맵 나눔 형식이 아닙니다.');
+    const source = input.source && typeof input.source === 'object' && !Array.isArray(input.source) ? input.source : {};
+    if (source.id !== undefined && !(typeof source.id === 'string' && SHARE_ID.test(source.id))) return bad(res, 400, '나눔 자료 번호가 올바르지 않습니다.');
+    // Whatever the sharer wrote: only the known fields survive cleanMap; it is never public and has no slug or origin of its own.
+    const questions = Array.isArray(data.questions)
+      ? data.questions.map((q) => (q && typeof q === 'object' ? { statement: q.statement, correctAnswer: q.correctAnswer, explanation: q.explanation } : null)) // no foreign ids
+      : data.questions;
+    const out = importMap(room, ctx, { ...data, questions, isPublic: false, shareSlug: '' }, {
+      forkedFromId: null, sharedFrom: cleanSharedFrom({ id: source.id, authorName: source.author_name }),
+    });
+    if (!out.map) return bad(res, out.status, out.error);
+    return sendJson(res, 200, toApi(out.map, ctx));
+  }
+  const exportPath = /^\/api\/maps\/([^/]+)\/export$/.exec(pathname);
+  if (exportPath) {
+    if (req.method !== 'GET') return bad(res, 405, '지원하지 않는 요청입니다.');
+    const m = room.maps.find((x) => x.id === decodeURIComponent(exportPath[1]));
+    if (!m || !m.authorId || m.authorId !== ctx.actor_id) return bad(res, 404, '내가 만든 맵을 찾을 수 없습니다.'); // only my own maps are shared
+    return sendJson(res, 200, exportSharedMap(m));
   }
 
   const mapPath = /^\/api\/maps\/([^/]+?)(\/fork)?$/.exec(pathname);
@@ -392,8 +444,7 @@ async function handleApi(req, res, pathname, ctx) {
       const { map, error } = cleanMap(input);
       if (error) return bad(res, 400, error);
       if (!map.questions.length) return bad(res, 400, '문항을 1개 이상 입력하세요.');
-      if (map.isPublic && !m.isPublic && !input.pledge) return bad(res, 400, '저작권 서약에 동의해야 공개할 수 있습니다.');
-      Object.assign(m, map, { authorName: ctx.display_name });
+      Object.assign(m, map, { isPublic: false, authorName: ctx.display_name }); // never public (see POST); sharedFrom stays
       const want = cleanSlug(input.shareSlug);
       if (want && want !== m.shareSlug && !room.maps.some((x) => x.shareSlug === want)) m.shareSlug = want;
       return sendJson(res, 200, toApi(m, ctx));
