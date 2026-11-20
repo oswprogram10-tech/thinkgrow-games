@@ -3,7 +3,7 @@
 // on a free 127.0.0.1 port. The environment is only what the contract names
 // (PORT, NODE_ENV, THINKGROW_RUNTIME_ISOLATION) so a game cannot lean on anything else.
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -29,6 +29,14 @@ function healthy(host, port) {
     req.on('timeout', () => { req.destroy(); resolve(false); });
     req.end();
   });
+}
+
+/** True when the game's package.json lists dependencies (dev dependencies are not installed in the real build). */
+function declaresDependencies(dir) {
+  try {
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+    return Object.keys(pkg.dependencies || {}).length > 0;
+  } catch { return false; }
 }
 
 export class GameRunner {
@@ -80,8 +88,17 @@ export class GameRunner {
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, entry.data);
     }
+    // The temp folder has no node_modules (the real build runs `npm ci --ignore-scripts --omit=dev` into the image).
+    // Locally the game folder's own node_modules stands in for it, through NODE_PATH (local only, not part of the contract).
+    const modules = join(this.dir, 'node_modules');
+    const hasModules = existsSync(modules);
+    if (!hasModules && declaresDependencies(this.dir)) {
+      this.status = 'error';
+      throw new Error(`이 게임은 의존 모듈이 있습니다. 먼저 ${this.dir} 에서 "npm ci --ignore-scripts"로 설치한 뒤 다시 켜세요.`);
+    }
     this.port = await freePort(this.host);
     const env = { PORT: String(this.port), NODE_ENV: 'production', THINKGROW_RUNTIME_ISOLATION: '1' };
+    if (hasModules) env.NODE_PATH = modules;
     if (process.platform === 'win32' && process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot; // Windows needs it to start any program
     const child = spawn(process.execPath, ['server.js'], { cwd: this.workDir, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     this.child = child;
