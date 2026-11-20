@@ -115,7 +115,7 @@ kit이 대신 해 주는 것에 ◎를 붙였습니다.
 | `mine()` | 내가 올린 것과 `status`(`published`·`withdrawn`·`hidden`) |
 | `report(id, reason)` | 자기 것은 불가, 한 사람이 한 자료에 한 번 |
 
-게임이 할 일: 자기 자료를 나눔용 JSON으로 내보내고(`GET /api/maps/:id/export` 같은 교사 전용 길. 교사·학급·학생·시각 값을 넣지 않는다), 받은 JSON을 **서버에서** 평소 저장과 같은 검사(형식 표시, 한도, 길이, 모르는 칸 버리기)로 넣습니다. 다른 교사가 쓴 문자열은 화면에서 HTML로 넣지 않습니다. 예: `tg-edu-runner-3d`(`server.js`의 `exportSharedMap`·`/api/maps/import`, `sources/edu-runner-3d/client/src/teacher/Share.tsx`).
+게임이 할 일: 자기 자료를 나눔용 JSON으로 내보내고(`GET /api/maps/:id/export` 같은 교사 전용 길. 교사·학급·학생·시각 값을 넣지 않는다), 받은 JSON을 **서버에서** 평소 저장과 같은 검사(형식 표시, 한도, 길이, 모르는 칸 버리기)로 넣습니다. 다른 교사가 쓴 문자열은 화면에서 HTML로 넣지 않습니다. 예: `tg-edu-runner-3d`(`server.js`의 `exportSharedMap`·`/api/maps/import`, `sources/edu-runner-3d/client/src/teacher/Share.tsx`), `tg-eduworld-3d`(종류 `lesson`. `server/classroom.cjs`의 `exportLesson`·`importLesson`과 `GET /api/lessons/<id>/export`·`POST /api/lessons/import`, 형식 `tg-eduworld-lesson/v1`에 자료 묶음 버전을 함께 적고 가져올 때 지금 목록에 없는 `assetId`는 `ASSET_UNKNOWN`과 그 id로 거부, 가져온 수업은 검수 표시를 지운 초안. 화면은 빌드 없는 `public/src/share.js`).
 
 로컬 관문(`tools/dev-gateway/library.js`가 앱의 `cloud/server_game_library.js`의 게임 쪽 코드를 그대로 옮긴 것, `library-store.js`가 앱의 S1 서비스를 메모리로 흉내)은 같은 이름·같은 오류 코드로 답합니다. 입장 링크 목록에 나눔 자료 목록, **이 자료 숨기기**(운영자 흉내), **나눔 저장소 비우기** 버튼이 생깁니다(`permissions.content_sharing`이 있는 게임만).
 
