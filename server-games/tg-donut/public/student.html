@@ -128,6 +128,20 @@
       align-items: center;
       gap: 10px;
     }
+    .hud-prompt { flex: 1; max-width: 60%; min-width: 0; }
+    .hud-stage { flex: none; background: #4F46E5; color: white; font-size: 0.75rem; font-weight: 800; padding: 2px 8px; border-radius: 12px; white-space: nowrap; }
+    /* 지문은 잘라 내지 않고 세 줄까지 보여 준다 */
+    #gameHUDPrompt {
+      font-weight: 700; font-size: 0.95rem; line-height: 1.35;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .hud-goal { min-width: 180px; flex-direction: column; gap: 4px; align-items: stretch; }
+    .hud-goal-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.8rem; font-weight: 800; white-space: nowrap; }
+    @media (max-width: 520px) {
+      .hud-bar { flex-direction: column; align-items: stretch; }
+      .hud-prompt { max-width: none; }
+      .hud-goal { min-width: 0; }
+    }
 
     #gameCanvas {
       width: 100%;
@@ -194,15 +208,15 @@
   <section class="screen" id="screenGame">
     <div class="hud-bar">
       <!-- 문항 지문 -->
-      <div class="hud-card" style="flex:1; max-width:60%;">
-        <span style="background:#4F46E5; color:white; font-size:0.75rem; font-weight:800; padding:2px 8px; border-radius:12px;" id="gameHUDStage">Q 1</span>
-        <span style="font-weight:700; font-size:0.92rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" id="gameHUDPrompt">문제를 로딩 중...</span>
+      <div class="hud-card hud-prompt">
+        <span class="hud-stage" id="gameHUDStage">Q 1</span>
+        <span id="gameHUDPrompt">문제를 불러오는 중...</span>
       </div>
 
       <!-- 타이머 및 정답 게이지 -->
-      <div class="hud-card" style="min-width:180px; flex-direction:column; gap:4px; align-items:stretch;">
-        <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:800;">
-          <span style="color:#059669;">🎯 정답: <b id="gameHUDGoal">0 / 2개</b></span>
+      <div class="hud-card hud-goal">
+        <div class="hud-goal-row">
+          <span style="color:#047857;">🎯 정답: <b id="gameHUDGoal">0 / 2개</b></span>
           <span style="color:#4F46E5;">크기: <b id="gameHUDRadius">40px</b></span>
         </div>
         <div style="height:6px; background:#E5E7EB; border-radius:999px; overflow:hidden;">
@@ -235,16 +249,16 @@
           </div>
           <div style="background:#F9FAFB; padding:10px; border-radius:12px; border:1px solid #E5E7EB;">
             <div style="font-size:0.75rem; color:#6B7280;">맞춘 정답</div>
-            <div style="font-size:1.2rem; font-weight:900; color:#10B981;"><span id="resCorrect">5</span>개</div>
+            <div style="font-size:1.2rem; font-weight:900; color:#047857;"><span id="resCorrect">5</span>개</div>
           </div>
           <div style="background:#F9FAFB; padding:10px; border-radius:12px; border:1px solid #E5E7EB;">
             <div style="font-size:0.75rem; color:#6B7280;">오답 횟수</div>
-            <div style="font-size:1.2rem; font-weight:900; color:#EF4444;"><span id="resWrong">1</span>회</div>
+            <div style="font-size:1.2rem; font-weight:900; color:#B91C1C;"><span id="resWrong">1</span>회</div>
           </div>
         </div>
 
         <p style="font-size:0.85rem; color:#4B5563; font-weight:700; background:#EEF2FF; padding:10px; border-radius:10px;">
-          선생님 화면의 최종 순위표와 오답 노트를 함께 확인하세요! 👏
+          선생님 화면의 최종 순위표를 함께 확인하세요! 👏
         </p>
       </div>
     </div>
@@ -366,9 +380,30 @@
         this.currentQIndex = 0;
         this.stageCorrectCount = 0;
         this.stats = { correct: 0, wrong: 0 };
+        this.stageGen = 0;     // 문항이 바뀔 때마다 1 올림: 앞 문항에서 예약한 물건이 다음 문항에 끼지 않게
+        this.topInset = 100;   // 위쪽 HUD 아래부터 물건이 다님
 
         this.initInput();
         this.resize();
+      }
+
+      measureHud() {
+        const box = document.querySelector('.hud-bar').getBoundingClientRect();
+        this.topInset = box.height > 0 ? Math.round(box.bottom) + 8 : 100;
+      }
+
+      /** 반지름 r인 물건이 다닐 수 있는 범위 (화면이 아주 작아도 min <= max). */
+      bounds(r) {
+        const minX = r + 20, minY = Math.max(r + 20, this.topInset + r);
+        return { minX, maxX: Math.max(minX, this.width - r - 20), minY, maxY: Math.max(minY, this.height - r - 20) };
+      }
+
+      /** 보이는 구멍 크기: 점수(targetRadius)는 계속 커지지만 화면에서는 짧은 변의 30% 근처에서 멈춘다. */
+      visualRadius(size) {
+        const cap = Math.max(70, Math.min(this.width, this.height) * 0.3);
+        const extra = size - 40;
+        if (extra <= 0) return size;
+        return 40 + (cap - 40) * (1 - Math.exp(-extra / (cap - 40)));
       }
 
       resize() {
@@ -376,11 +411,21 @@
         this.height = window.innerHeight;
         this.canvas.width = this.width;
         this.canvas.height = this.height;
+        this.measureHud();
         if (this.hole.x === 0) {
           this.hole.x = this.width / 2;
           this.hole.y = this.height / 2;
           this.hole.targetX = this.hole.x;
           this.hole.targetY = this.hole.y;
+        }
+        // 화면을 돌리거나 크기가 바뀌면 구멍과 물건을 새 화면 안으로 옮긴다
+        const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+        for (const k of ['x', 'targetX']) this.hole[k] = clamp(this.hole[k], 0, this.width);
+        for (const k of ['y', 'targetY']) this.hole[k] = clamp(this.hole[k], 0, this.height);
+        for (const p of this.props) {
+          const b = this.bounds(p.radius);
+          p.x = clamp(p.x, b.minX, b.maxX);
+          p.y = clamp(p.y, b.minY, b.maxY);
         }
       }
 
@@ -419,7 +464,8 @@
           return;
         }
 
-        this.hole.minRadius = this.hole.radius;
+        this.stageGen += 1;
+        this.hole.minRadius = this.hole.targetRadius;
         this.stageCorrectCount = 0;
         this.props = [];
 
@@ -432,12 +478,17 @@
       }
 
       spawnProp(text, isCorrect) {
-        const pad = 100;
-        let x, y;
-        do {
-          x = pad + Math.random() * (this.width - pad * 2);
-          y = Math.max(100, pad + Math.random() * (this.height - pad * 2));
-        } while (Math.hypot(x - this.hole.x, y - this.hole.y) < this.hole.radius + 60);
+        // 구멍에서 떨어진 자리를 몇 번만 찾아본다. 못 찾으면 그중 가장 먼 자리 (끝없이 찾다가 화면이 멈추지 않게).
+        const b = this.bounds(24);
+        const far = this.hole.radius + 60;
+        let x = b.minX, y = b.minY, best = -1;
+        for (let tries = 0; tries < 40; tries++) {
+          const cx = b.minX + Math.random() * (b.maxX - b.minX);
+          const cy = b.minY + Math.random() * (b.maxY - b.minY);
+          const d = Math.hypot(cx - this.hole.x, cy - this.hole.y);
+          if (d > best) { best = d; x = cx; y = cy; }
+          if (d >= far) break;
+        }
 
         let emoji = null;
         for (const [kw, p] of Object.entries(KOREAN_DICT)) {
@@ -470,7 +521,7 @@
 
         this.hole.x += (this.hole.targetX - this.hole.x) * 0.22;
         this.hole.y += (this.hole.targetY - this.hole.y) * 0.22;
-        this.hole.radius += (this.hole.targetRadius - this.hole.radius) * 0.12;
+        this.hole.radius += (this.visualRadius(this.hole.targetRadius) - this.hole.radius) * 0.12;
 
         if (this.screenShake > 0) this.screenShake *= 0.88;
 
@@ -496,8 +547,11 @@
             p.scale *= 0.82;
             p.alpha -= 0.08;
             if (p.scale < 0.08 || p.alpha <= 0) {
+              // 먼저 빼고 나서 처리한다: 문항이 바뀌면 onSwallow가 this.props를 새 배열로 바꾸므로
+              const list = this.props;
+              list.splice(i, 1);
               this.onSwallow(p);
-              this.props.splice(i, 1);
+              if (this.props !== list) break;
             }
             continue;
           }
@@ -512,10 +566,10 @@
           p.y += p.vy;
 
           // 바운더리 체크
-          const minX = p.radius + 20, maxX = this.width - p.radius - 20;
-          const minY = p.radius + 95, maxY = this.height - p.radius - 20;
-          if (p.x < minX || p.x > maxX) { p.vx *= -1; p.wanderAngle = Math.PI - p.wanderAngle; }
-          if (p.y < minY || p.y > maxY) { p.vy *= -1; p.wanderAngle = -p.wanderAngle; }
+          // 경계에 닿으면 방향을 바꾸고 위치도 안으로 되돌린다 (안 되돌리면 경계 밖에서 떨기만 함)
+          const { minX, maxX, minY, maxY } = this.bounds(p.radius);
+          if (p.x < minX || p.x > maxX) { p.vx *= -1; p.wanderAngle = Math.PI - p.wanderAngle; p.x = Math.min(maxX, Math.max(minX, p.x)); }
+          if (p.y < minY || p.y > maxY) { p.vy *= -1; p.wanderAngle = -p.wanderAngle; p.y = Math.min(maxY, Math.max(minY, p.y)); }
 
           const dist = Math.hypot(p.x - this.hole.x, p.y - this.hole.y);
 
@@ -554,15 +608,17 @@
             return;
           }
 
+          const gen = this.stageGen;
           setTimeout(() => {
-            if (this.isRunning) this.spawnProp(p.text, true);
+            if (this.isRunning && this.stageGen === gen) this.spawnProp(p.text, true);
           }, 1500);
         } else {
           this.stats.wrong++;
           this.hole.targetRadius = Math.max(this.hole.minRadius, this.hole.targetRadius - 15);
           this.screenShake = 10;
+          const gen = this.stageGen;
           setTimeout(() => {
-            if (this.isRunning) this.spawnProp(p.text, false);
+            if (this.isRunning && this.stageGen === gen) this.spawnProp(p.text, false);
           }, 1800);
         }
 
@@ -573,11 +629,14 @@
       // 교사 관제 센터로 실시간 상태 보고 (Progress Ping)
       reportProgress() {
         // 누구의 기록인지는 서버가 정한다(보내지 않는다). 정답·오답이 생길 때와 끝날 때만 보낸다.
+        // 크기는 화면에서 커지는 중인 값이 아니라 도달할 값(targetRadius)을 보낸다.
+        const total = this.quizData.questions.length;
         const data = {
-          radius: Math.round(this.hole.radius),
-          stage: this.currentQIndex + 1,
+          radius: Math.round(this.hole.targetRadius),
+          stage: Math.max(1, Math.min(this.currentQIndex + 1, total)),
           correctCount: this.stats.correct,
-          wrongCount: this.stats.wrong
+          wrongCount: this.stats.wrong,
+          finished: total > 0 && this.currentQIndex >= total
         };
 
         TgClient.fetch('api/student/update', {
@@ -596,15 +655,16 @@
 
         const tar = q.targetCorrectCount || 2;
         document.getElementById('gameHUDGoal').textContent = `${this.stageCorrectCount} / ${tar}개`;
-        document.getElementById('gameHUDRadius').textContent = `${Math.round(this.hole.radius)}px`;
+        document.getElementById('gameHUDRadius').textContent = `${Math.round(this.hole.targetRadius)}px`;
 
         const prog = Math.min(100, (this.stageCorrectCount / tar) * 100);
         document.getElementById('gameHUDProgress').style.width = `${prog}%`;
+        this.measureHud(); // 지문 줄 수에 따라 HUD 높이가 바뀐다
       }
 
       endGame() {
         this.isRunning = false;
-        document.getElementById('resRadius').textContent = Math.round(this.hole.radius);
+        document.getElementById('resRadius').textContent = Math.round(this.hole.targetRadius);
         document.getElementById('resCorrect').textContent = this.stats.correct;
         document.getElementById('resWrong').textContent = this.stats.wrong;
         document.getElementById('resultOverlay').classList.add('show');
@@ -664,7 +724,8 @@
           this.ctx.textBaseline = 'middle';
           this.ctx.fillText(p.emoji || '📦', 0, 2);
 
-          // 스마트 빌보드 핀 (수평 고정 텍스트 라벨)
+          // 스마트 빌보드 핀 (수평 고정 텍스트 라벨): 그릴 글꼴로 바꾼 뒤에 폭을 잰다
+          this.ctx.font = 'bold 11px sans-serif';
           const metrics = this.ctx.measureText(p.text);
           const w = metrics.width + 16;
           const h = 22;

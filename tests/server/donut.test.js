@@ -188,6 +188,11 @@ test('donut: students only ever change their own record; names and ids come from
   const cut = (await snapshotOf(proc, t)).students.find((s) => s.id === a.actor_id);
   assert.equal(cut.radius, 5000);
   assert.equal(cut.correctCount, 0);
+  // "finished" is a real boolean or nothing; a bad body changes nothing at all
+  assert.equal((await call(proc, a, 'POST', '/api/student/update', { radius: 60, finished: 'yes' })).status, 400);
+  assert.equal((await snapshotOf(proc, t)).students.find((s) => s.id === a.actor_id).radius, 5000, 'nothing was applied from the refused body');
+  assert.equal((await call(proc, a, 'POST', '/api/student/update', { stage: 2, finished: true })).status, 200);
+  assert.equal((await snapshotOf(proc, t)).students.find((s) => s.id === a.actor_id).finished, true);
   sa.close(); sb.close();
   proc.stop();
 });

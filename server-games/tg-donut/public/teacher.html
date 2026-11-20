@@ -82,9 +82,9 @@
     }
     .btn-primary { background: var(--primary); color: white; }
     .btn-primary:hover { background: var(--primary-light); }
-    .btn-secondary { background: var(--secondary); color: white; }
-    .btn-danger { background: var(--danger); color: white; }
-    .btn-warning { background: var(--warning); color: white; }
+    .btn-secondary { background: #047857; color: white; }
+    .btn-danger { background: #DC2626; color: white; }
+    .btn-warning { background: var(--warning); color: #1F2937; }
     .btn-outline { background: white; border: 1.5px solid #D1D5DB; color: #374151; }
     .btn-outline:hover { background: #F3F4F6; }
 
@@ -197,6 +197,28 @@
       background: linear-gradient(90deg, #4F46E5, #10B981);
       transition: width 0.4s ease;
     }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .setup-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .bar-row { border-top: 1px solid #E5E7EB; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .control-right { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+
+    /* 휴대폰·좁은 태블릿: 한 줄로 쌓는다 */
+    @media (max-width: 700px) {
+      header { padding: 10px 14px; flex-wrap: wrap; gap: 6px; }
+      .brand { font-size: 1.05rem; }
+      .main-container { padding: 14px; }
+      .card { padding: 18px; }
+      .setup-grid { grid-template-columns: 1fr; }
+      .lobby-grid { grid-template-columns: 1fr; gap: 14px; }
+      .control-bar { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px 16px; }
+      .control-right { justify-content: space-between; gap: 10px; }
+      .rank-row { grid-template-columns: 40px 1fr auto; row-gap: 6px; padding: 12px 14px; }
+      .rank-row > :nth-child(3) { grid-column: 1 / -1; order: 5; padding: 0 !important; }
+      .rank-row > :nth-child(n+4) { font-size: 0.85rem; white-space: nowrap; }
+      #finalLeaderboard .rank-row { grid-template-columns: 40px 1fr; }
+      #finalLeaderboard .rank-row > :nth-child(n+3) { grid-column: 2; order: 0; }
+    }
   </style>
 </head>
 <body>
@@ -231,7 +253,7 @@
     <section class="step-view active" id="viewSetup">
       <div class="card">
         <h2 style="font-size:1.3rem; font-weight:800; margin-bottom:12px;">📚 퀴즈 룸 개설 설정</h2>
-        <div style="display:grid; grid-template-columns: 2fr 1fr; gap:16px; margin-bottom:16px;">
+        <div class="setup-grid">
           <div>
             <label style="font-size:0.85rem; font-weight:700; color:#4B5563; display:block; margin-bottom:6px;">수업/퀴즈 방 제목</label>
             <input type="text" id="setupRoomTitle" style="width:100%; padding:10px 14px; border:1.5px solid #D1D5DB; border-radius:8px; font-size:1rem;" value="지구 온난화와 기후변화 퀴즈 배틀">
@@ -244,14 +266,14 @@
 
         <div style="margin-bottom:20px;">
           <span style="font-size:0.85rem; font-weight:700; color:#4B5563; display:block; margin-bottom:6px;">퀴즈 프리셋 선택</span>
-          <div style="display:flex; gap:8px;">
+          <div class="preset-row">
             <button class="btn btn-outline" onclick="selectPreset('climate')">🌍 기후와 에너지 (4문항)</button>
             <button class="btn btn-outline" onclick="selectPreset('history')">📜 한국사 유물 (3문항)</button>
             <button class="btn btn-outline" onclick="selectPreset('health')">🍎 인체와 영양 (3문항)</button>
           </div>
         </div>
 
-        <div style="border-top:1px solid #E5E7EB; padding-top:20px; display:flex; justify-content:space-between; align-items:center;">
+        <div class="bar-row">
           <span style="font-size:0.9rem; color:#6B7280;">선택된 퀴즈 문항 수: <b id="setupQCount" style="color:#4F46E5;">4문항</b></span>
           <button class="btn btn-primary" style="font-size:1.1rem; padding:12px 28px;" onclick="createRoom()">
             🚀 학생 참여 방 열기
@@ -275,20 +297,20 @@
         <!-- 우측: 접속자 현황 및 게임 시작 -->
         <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
           <div>
-            <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 12px;">
               <h2 style="font-size:1.3rem; font-weight:800;">🎒 접속한 학생 목록 (<span id="studentCount" style="color:#4F46E5;">0</span>명)</h2>
               <span style="font-size:0.85rem; color:#6B7280;">학생이 게임을 열면 즉시 표시됩니다.</span>
             </div>
 
             <div class="student-chips-container" id="studentChips">
               <!-- 학생 칩 목록 동적 표시 -->
-              <p style="color:#9CA3AF; font-size:0.9rem; margin-top:20px;" id="emptyStudentNotice">
+              <p style="color:#6B7280; font-size:0.9rem; margin-top:20px;" id="emptyStudentNotice">
                 아직 접속한 학생이 없습니다. 학생들에게 게임을 열도록 안내해 주세요.
               </p>
             </div>
           </div>
 
-          <div style="border-top:1px solid #E5E7EB; padding-top:20px; display:flex; justify-content:space-between; align-items:center;">
+          <div class="bar-row">
             <button class="btn btn-outline" onclick="switchStep('setup')">⚙️ 퀴즈 수정으로 돌아가기</button>
             <button class="btn btn-secondary" style="font-size:1.15rem; padding:12px 32px;" onclick="startGame()">
               🎮 게임 일괄 시작!
@@ -306,7 +328,7 @@
           <h2 style="font-size:1.3rem; font-weight:800;" id="liveRoomTitle">퀴즈 배틀 진행 중</h2>
         </div>
 
-        <div style="display:flex; align-items:center; gap:20px;">
+        <div class="control-right">
           <div style="font-size:1.4rem; font-family:monospace; font-weight:800; background:#312E81; padding:6px 16px; border-radius:10px;">
             ⏳ <span id="liveTimer">180s</span>
           </div>
@@ -331,7 +353,7 @@
       <div class="card" style="text-align:center; padding:40px 24px;">
         <span style="font-size:3.5rem;">🎉</span>
         <h1 style="font-size:2rem; font-weight:900; margin-top:8px;">게임 종료 & 최종 결과!</h1>
-        <p style="color:#6B7280; margin-bottom:24px;">모든 학생들이 제한 시간 동안 멋지게 도넛 홀을 성장시켰습니다.</p>
+        <p style="color:#6B7280; margin-bottom:24px;">모두 수고했어요! 이번 게임의 결과입니다.</p>
 
         <div class="leaderboard-list" id="finalLeaderboard" style="max-width:800px; margin:0 auto 30px auto; text-align:left;">
           <!-- 최종 결과 목록 -->
@@ -366,7 +388,7 @@ function escapeHtml(value) {
             ]
           },
           {
-            prompt: "다음 중 무한히 쓸 수 있는 친환경 '재생 가능 에너지'를 삼키세요!",
+            prompt: "다음 중 다시 채워져서 계속 쓸 수 있는 '재생 가능 에너지'를 삼키세요!",
             targetCorrectCount: 2,
             items: [
               { text: "태양광 발전", isCorrect: true },
@@ -386,12 +408,13 @@ function escapeHtml(value) {
             ]
           },
           {
-            prompt: "지구 환경을 지키기 위한 탄소 배출 저감 행동을 모두 삼키세요!",
+            prompt: "공기 중 이산화탄소를 줄이는 데 도움이 되는 행동을 모두 삼키세요!",
             targetCorrectCount: 2,
             items: [
               { text: "대중교통 버스 타기", isCorrect: true },
               { text: "나무 심기", isCorrect: true },
-              { text: "전기 낭비하기", isCorrect: false }
+              { text: "전기 낭비하기", isCorrect: false },
+              { text: "가까운 거리도 자동차 타기", isCorrect: false }
             ]
           }
         ]
@@ -411,7 +434,7 @@ function escapeHtml(value) {
             ]
           },
           {
-            prompt: "임진왜란에서 나라를 구한 이순신 장군의 무기와 유적을 삼키세요!",
+            prompt: "임진왜란에서 나라를 구한 이순신 장군과 관련된 것을 삼키세요!",
             targetCorrectCount: 2,
             items: [
               { text: "거북선", isCorrect: true },
@@ -445,7 +468,7 @@ function escapeHtml(value) {
             ]
           },
           {
-            prompt: "산소를 온몸에 공급하고 호흡을 담당하는 중요한 기관을 삼키세요!",
+            prompt: "숨쉬기와 혈액 순환을 맡아 우리 몸에 산소를 보내는 기관을 삼키세요!",
             targetCorrectCount: 2,
             items: [
               { text: "심장", isCorrect: true },
@@ -500,8 +523,8 @@ function escapeHtml(value) {
 
     function setConn(ok) {
       const el = document.getElementById('connStatus');
-      el.style.color = ok ? '#10B981' : '#DC2626';
-      document.getElementById('connDot').style.background = ok ? '#10B981' : '#DC2626';
+      el.style.color = ok ? '#047857' : '#DC2626';
+      document.getElementById('connDot').style.background = ok ? '#047857' : '#DC2626';
       document.getElementById('connText').textContent = ok ? '서버 연결됨' : '연결이 끊겼습니다. 다시 연결하는 중…';
     }
 
@@ -607,7 +630,7 @@ function escapeHtml(value) {
       document.getElementById('studentCount').textContent = list.filter(s => s.connected).length;
 
       if (list.length === 0) {
-        container.innerHTML = '<p style="color:#9CA3AF; font-size:0.9rem;" id="emptyStudentNotice">아직 접속한 학생이 없습니다. 학생들이 게임을 열면 바로 표시됩니다.</p>';
+        container.innerHTML = '<p style="color:#6B7280; font-size:0.9rem;" id="emptyStudentNotice">아직 접속한 학생이 없습니다. 학생들이 게임을 열면 바로 표시됩니다.</p>';
         return;
       }
 
@@ -616,7 +639,7 @@ function escapeHtml(value) {
         const chip = document.createElement('div');
         chip.className = 'student-chip';
         chip.innerHTML = `<span>👤</span> <span>${escapeHtml(s.name)}</span> ` +
-          (s.connected ? '<span style="font-size:0.75rem; color:#10B981;">준비완료</span>' : '<span style="font-size:0.75rem; color:#9CA3AF;">연결 끊김</span>');
+          (s.connected ? '<span style="font-size:0.75rem; color:#047857;">준비완료</span>' : '<span style="font-size:0.75rem; color:#6B7280;">연결 끊김</span>');
         container.appendChild(chip);
       });
     }
@@ -682,7 +705,7 @@ function escapeHtml(value) {
 
       container.innerHTML = '';
       if (list.length === 0) {
-        container.innerHTML = '<p style="color:#9CA3AF; text-align:center; padding:20px;">플레이 중인 학생이 없습니다.</p>';
+        container.innerHTML = '<p style="color:#6B7280; text-align:center; padding:20px;">플레이 중인 학생이 없습니다.</p>';
         return;
       }
 
@@ -704,9 +727,9 @@ function escapeHtml(value) {
             </div>
           </div>
           <div style="font-weight:700; color:#4F46E5;">
-            크기: <b>${rad}px</b> (Q${escapeHtml(s.stage || 1)})
+            크기: <b>${rad}px</b> (${s.finished ? '완료 ✓' : 'Q' + escapeHtml(s.stage || 1)})
           </div>
-          <div style="font-size:0.85rem; color:#059669; font-weight:700;">
+          <div style="font-size:0.85rem; color:#047857; font-weight:700;">
             정답: ${escapeHtml(s.correctCount || 0)}개
           </div>
         `;
@@ -730,8 +753,8 @@ function escapeHtml(value) {
           <div class="rank-badge">${rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : rank}</div>
           <div style="font-weight:800; font-size:1.1rem;">${escapeHtml(s.name)}</div>
           <div style="font-weight:700; color:#4F46E5;">최종 홀 크기: ${rad}px</div>
-          <div style="color:#059669; font-weight:700;">맞춘 정답: ${escapeHtml(s.correctCount || 0)}개</div>
-          <div style="color:#EF4444; font-weight:700;">오답: ${escapeHtml(s.wrongCount || 0)}회</div>
+          <div style="color:#047857; font-weight:700;">맞춘 정답: ${escapeHtml(s.correctCount || 0)}개</div>
+          <div style="color:#B91C1C; font-weight:700;">오답: ${escapeHtml(s.wrongCount || 0)}회</div>
         `;
         container.appendChild(row);
       });

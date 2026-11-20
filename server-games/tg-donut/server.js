@@ -119,6 +119,7 @@ function studentRecord(id, name, from = {}) {
     stage: whole(from.stage, 1, 100, 1),
     correctCount: whole(from.correctCount, 0, 100000, 0),
     wrongCount: whole(from.wrongCount, 0, 100000, 0),
+    finished: from.finished === true, // the student has answered every question
     lastUpdate: Number(from.lastUpdate) || Date.now(),
   };
 }
@@ -289,10 +290,13 @@ async function handleApi(req, res, pathname, ctx) {
     if (room.state === 'setup' || room.state === 'lobby') return sendJson(res, 200, { success: true, ignored: true }); // a late report of an old game
     const s = room.students[ctx.actor_id];
     const fields = { radius: [0, 5000], stage: [1, 100], correctCount: [0, 100000], wrongCount: [0, 100000] };
+    // check every value before changing anything, so a bad body leaves the record as it was
+    for (const key of Object.keys(fields)) if (input[key] !== undefined && !Number.isFinite(Number(input[key]))) return bad(res, 400, 'bad_value');
+    if (input.finished !== undefined && typeof input.finished !== 'boolean') return bad(res, 400, 'bad_value');
     for (const [key, [min, max]] of Object.entries(fields)) {
-      if (input[key] !== undefined && !Number.isFinite(Number(input[key]))) return bad(res, 400, 'bad_value');
       if (input[key] !== undefined) s[key] = whole(input[key], min, max, s[key]);
     }
+    if (input.finished !== undefined) s.finished = input.finished;
     s.lastUpdate = Date.now();
     broadcastProgress(room, s);
     return sendJson(res, 200, { success: true });
