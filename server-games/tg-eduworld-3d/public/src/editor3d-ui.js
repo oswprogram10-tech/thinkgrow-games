@@ -58,6 +58,8 @@
   'landmark:library': '<path d="M8 12h14c2 0 2 2 2 2v26s0-2-2-2H8z"/><path d="M40 12H26c-2 0-2 2-2 2v26s0-2 2-2h14z"/>',
   'landmark:museum': '<path d="M6 18L24 7l18 11z"/><path d="M12 22v14M20 22v14M28 22v14M36 22v14M6 40h36"/>',
   dot: '<circle cx="24" cy="24" r="8"/>',
+  // a registered model: generic box
+  model: '<path d="M24 6l15 8v20l-15 8-15-8V14z"/><path d="M9 14l15 8 15-8M24 22v20"/>',
  };
  const HOUSE = '<path d="M10 23L24 9l14 14"/><path d="M14 21v17h20V21"/><path d="M21 38V29h6v9"/>';
  const BAR = {
@@ -81,6 +83,8 @@
   'landmark:park': '공원 입구', 'landmark:library': '도서관 입구', 'landmark:museum': '박물관 입구',
  };
  const SIM_NOTE = '지금은 가운데 2D 지도에서 편집해요. 3D에서 바로 편집하기는 다음 단계에서 열려요.';
+ const PLACE_NOTE = '3D 화면에서 원하는 자리를 누르면 놓여요. 놓을 수 없는 자리는 빨갛게 보여요. [ ] 키로 돌려요.';
+ const THREE_D_PANELS = ['things', 'place'];
  const CATEGORY_TOOLS = {
   road: ['road-sketch', 'road-straight', 'road-curve', 'road-grid', 'road-parallel', 'road-circle', 'road-node', 'road-segment', 'road-delete', 'closure'],
   things: ['building', 'sign', 'tree', 'erase'],
@@ -97,7 +101,7 @@
  const iconHolder = (inner) => { const node = el('div', 'e3d-ico'); node.append(toSvg(inner)); return node; };
  // kind icons: shapes stacked, the chosen one fades in
  function kindIcon(items) {
-  const node = iconHolder(), shapes = items.map((item) => { const s = el('span', 'e3d-shape'); s.append(toSvg(svg(SHAPES[item.value] || SHAPES.dot))); node.append(s); return s; });
+  const node = iconHolder(), shapes = [...items, { value: 'model' }].map((item) => { const s = el('span', 'e3d-shape'); s.append(toSvg(svg(SHAPES[item.value] || SHAPES.dot))); node.append(s); return s; });
   return { node, set: (item, i) => shapes.forEach((s, n) => s.classList.toggle('on', n === i)) };
  }
  // width: a road bar that gets thicker
@@ -142,7 +146,9 @@
   prev.addEventListener('click', () => { show(current - 1); onChange?.(items[current], current); });
   next.addEventListener('click', () => { show(current + 1); onChange?.(items[current], current); });
   show(index);
-  return { el: col, items, set: (i) => show(i), setValue: (v) => { const i = items.findIndex((it) => String(it.value) === String(v)); if (i >= 0) show(i); return i >= 0; }, index: () => current };
+  // show a value that is not one of the items (e.g. a registered model); `iconIndex` picks the icon state
+  const custom = (text, item, iconIndex) => { value.textContent = text; icon.set(item, iconIndex, items.length + 1); };
+  return { el: col, items, custom, set: (i) => show(i), setValue: (v) => { const i = items.findIndex((it) => String(it.value) === String(v)); if (i >= 0) show(i); return i >= 0; }, index: () => current };
  }
 
  function switchRow(name, get, set) {
@@ -163,7 +169,7 @@
   const $ = (id) => editor.$(id) || e3d.root.querySelector(`[data-map="${id}"]`);
   const ui = e3d.ui = {};
   const tools = () => new Map(api.tools().map((t) => [t.value, t]));
-  let current = 'view', isOpen = false, panelId = null, carousels = [], switches = [], hideTimer = 0, fitTimer = 0;
+  let current = 'view', isOpen = false, panelId = null, carousels = [], switches = [], hideTimer = 0, fitTimer = 0, hintTimer = 0, searchInput = null, loadState = 'idle', modelChips = [];
 
   // ---- DOM: panel host above the toolbar
   const host = el('div', 'e3d-panel-host');
@@ -207,15 +213,26 @@
   // ---- panel contents
   const toolItems = (id) => { const have = tools(); return CATEGORY_TOOLS[id].filter((v) => have.has(v)).map((v) => ({ value: v, text: TOOL_NAMES[v] || have.get(v).label })); };
   // the carousel that picks the tool; also puts the editor into tool mode on the 2D map
-  function toolCarousel(id, label, noun) {
+  // `threeD`: the tools of this panel are placed on the 3D scene (no 2D map); otherwise the 2D map opens
+  function toolCarousel(id, label, noun, threeD) {
    const items = toolItems(id);
    if (!items.length) return null;
    const at = items.findIndex((it) => it.value === api.tool());
-   const apply = (item) => { api.setTool(item.value); api.setMode('tool'); api.big2D(true); };
+   const apply = (item) => { api.setTool(item.value); api.setMode('tool'); api.big2D(!threeD); };
    const c = carousel({ label, noun, items, index: Math.max(0, at), icon: kindIcon(items), onChange: apply });
    c.tool = true;
-   apply(items[c.index()]);
+   c.threeD = Boolean(threeD);
+   if (id === 'things' && api.tool().startsWith('asset:')) { api.setMode('tool'); api.big2D(false); showModel(c); } // keep the chosen registered model
+   else apply(items[c.index()]);
    return c;
+  }
+  // the kind carousel says the tool is a registered model
+  function showModel(c) {
+   const mid = api.tool().slice(6);
+   c.custom('모델: ' + (api.modelName(mid) || mid), { value: 'model' }, c.items.length);
+  }
+  function syncKind(c) {
+   if (api.tool().startsWith('asset:')) { if (panelId === 'things') showModel(c); } else c.setValue(api.tool());
   }
   const selectCarousel = (select, label, noun, icon) => {
    if (!select) return null;
@@ -227,9 +244,57 @@
   const numberCarousel = (input, label, noun, items, icon) => {
    if (!input) return null;
    const near = items.reduce((best, it, i) => (Math.abs(it.value - Number(input.value)) < Math.abs(items[best].value - Number(input.value)) ? i : best), 0);
-   return carousel({ label, noun, items, index: near, icon, onChange: (item) => { input.value = String(item.value); fire(input, ['input', 'change']); } });
+   const c = carousel({ label, noun, items, index: near, icon, onChange: (item) => { input.value = String(item.value); fire(input, ['input', 'change']); } });
+   // follow the input when something else turns it (the [ ] keys, the 2D panel)
+   c.sync = () => { const v = Number(input.value); c.set(items.reduce((best, it, i) => (Math.abs(it.value - v) < Math.abs(items[best].value - v) ? i : best), 0)); };
+   return c;
   };
   const note = (text) => el('p', 'e3d-note', text);
+
+  // ---- registered models: search box + a grid of up to 12 chips (all names come from data: textContent only)
+  function modelSection() {
+   const wrap = el('div', 'e3d-models');
+   const input = el('input', 'e3d-search', null, { type: 'text', 'aria-label': '모델 이름 검색', placeholder: '모델 이름으로 찾기', autocomplete: 'off', spellcheck: 'false' });
+   const chips = el('div', 'e3d-chips'), status = el('p', 'e3d-models-status');
+   wrap.append(el('span', 'e3d-col-label', '등록된 모델'), input, status, chips);
+   searchInput = input;
+   modelChips = [];
+   const mark = () => { const tool = api.tool(); for (const { node, id } of modelChips) node.setAttribute('aria-pressed', String('asset:' + id === tool)); };
+   const refresh = () => {
+    const found = loadState === 'done' ? api.models(input.value, 12) : [];
+    modelChips = [];
+    chips.replaceChildren();
+    status.textContent = loadState === 'loading' ? '모델 목록을 불러오는 중…' : loadState === 'done' && !found.length ? '찾는 모델이 없어요.' : '';
+    for (const m of found) {
+     const chip = button('e3d-chip', null, m.name, { 'aria-pressed': 'false' });
+     chip.append(el('span', 'e3d-chip-name', m.name));
+     if (m.group) chip.append(el('span', 'e3d-chip-group', m.group));
+     chip.addEventListener('click', () => { if (api.useModel(m.id)) { api.setMode('tool'); mark(); } });
+     chips.append(chip);
+     modelChips.push({ node: chip, id: m.id });
+    }
+    mark();
+   };
+   const load = () => {
+    if (loadState !== 'idle') return;
+    loadState = 'loading';
+    refresh();
+    const done = () => { loadState = 'done'; refresh(); };
+    try { Promise.resolve(api.loadModels()).then(done, done); } catch (e) { done(); }
+   };
+   let timer = 0;
+   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(refresh, 200); });
+   input.addEventListener('focus', load, { once: true });
+   // the core ignores keys while typing, so Escape is handled here: clear first, then leave the box
+   input.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    if (input.value) { input.value = ''; clearTimeout(timer); refresh(); } else input.blur();
+   });
+   refresh();
+   load();
+   return { el: wrap, refresh };
+  }
 
   const BUILD = {
    view() {
@@ -264,19 +329,21 @@
    things() {
     return {
      cols: [
-      toolCarousel('things', '종류', '종류'),
+      toolCarousel('things', '종류', '종류', true),
       numberCarousel($('rotation'), '돌리기', '돌리는 각도', ROTATIONS.map((d) => ({ value: d, text: `${d}°` })), rotateIcon()),
       numberCarousel($('scale'), '크기', '크기', SCALES.map((s) => ({ value: s, text: `${s}배` })), scaleIcon()),
      ],
      extra: $('road-align') ? [switchRow('길 옆에 맞추기', () => api.check('road-align'), (on) => api.setCheck('road-align', on))] : [],
-     foot: '등록된 모델은 2D 지도 옆 모델 목록에서 골라요. ' + SIM_NOTE,
+     models: modelSection(),
+     foot: PLACE_NOTE,
+     hint: true,
     };
    },
    land() {
     return { cols: [toolCarousel('land', '붓 종류', '붓 종류'), selectCarousel($('brush'), '붓 크기', '붓 크기', brushIcon())], foot: SIM_NOTE };
    },
    place() {
-    return { cols: [toolCarousel('place', '장소', '장소')], foot: SIM_NOTE };
+    return { cols: [toolCarousel('place', '장소', '장소', true)], foot: PLACE_NOTE, hint: true };
    },
    settings() {
     const col = el('div', 'e3d-col e3d-col-wide');
@@ -284,6 +351,8 @@
      switchRow('화면 가장자리로 이동', () => api.edgeScroll(), (on) => api.setEdgeScroll(on)),
      switchRow('격자 보기', () => api.check('grid'), (on) => api.setCheck('grid', on)),
      switchRow('높이 숫자', () => api.check('numbers'), (on) => api.setCheck('numbers', on)),
+     // (on: trees, signs and models jump to the middle of a map cell; off: they stay where you click)
+     switchRow('물건을 격자 칸 가운데에 맞추기', () => api.check('snap'), (on) => api.setCheck('snap', on)),
      switchRow('걸어 보기', () => api.walking(), (on) => api.walk(on)),
     ];
     col.append(el('span', 'e3d-col-label', '화면과 이동'), ...rows.map((r) => r.el));
@@ -321,8 +390,10 @@
    if (!real.length) cols.append(el('div', 'e3d-col e3d-col-wide', '쓸 수 있는 도구가 없어요.'));
    real.forEach((node, i) => { node.style.setProperty('--i', String(i)); cols.append(node); });
    frag.append(cols);
+   if (out.models) frag.append(out.models.el);
    if (out.extra?.length) { const ex = el('div', 'e3d-extra'); for (const s of out.extra) ex.append(s.el); frag.append(ex); }
    if (out.foot) frag.append(el('p', 'e3d-foot', out.foot));
+   if (out.hint) frag.append(el('p', 'e3d-hint'));
    switches = [...(out.switches || []), ...(out.extra || [])];
    return frag;
   }
@@ -333,6 +404,7 @@
    title.textContent = TITLES[id];
    panel.setAttribute('aria-label', TITLES[id]);
    clearTimeout(fitTimer);
+   if (id !== 'things') { searchInput = null; modelChips = []; }
    const from = fit.offsetHeight;
    if (animate) fit.style.height = from + 'px';
    body.replaceChildren(build(id));
@@ -354,10 +426,23 @@
    panel.classList.remove('e3d-out');
    if (!was) { panel.classList.remove('e3d-in'); void panel.offsetWidth; panel.classList.add('e3d-in'); }
    render(id, was);
+   clearInterval(hintTimer);
+   hintTimer = setInterval(updateHint, 300);
+   updateHint();
+  }
+  // the ghost-preview note under the footnote; only while a 3D-capable tool is in use
+  function updateHint() {
+   const node = body.querySelector('.e3d-hint');
+   if (!node) return;
+   let text = '';
+   try { if (api.mode() === 'tool' && api.usableIn3D()) text = api.previewNote() || ''; } catch (e) { text = ''; }
+   if (node.textContent !== text) node.textContent = text;
   }
   function closePanel(immediate) {
    if (!isOpen) return;
    isOpen = false;
+   clearInterval(hintTimer);
+   hintTimer = 0;
    clearTimeout(hideTimer);
    if (immediate) { host.hidden = true; panel.classList.remove('e3d-in', 'e3d-out'); return; }
    panel.classList.remove('e3d-in');
@@ -376,10 +461,21 @@
   // ---- keep in sync with the editor
   const syncTool = () => {
    if (!isOpen) return;
-   for (const c of carousels) if (c.tool) c.setValue(api.tool());
+   for (const c of carousels) if (c.tool) syncKind(c);
+   const tool = api.tool();
+   for (const m of modelChips) m.node.setAttribute('aria-pressed', String('asset:' + m.id === tool));
   };
   $('tool').addEventListener('change', syncTool);
+  // the [ ] keys and the 2D panel turn the object through the rotation input
+  const syncNumbers = () => { if (isOpen) for (const c of carousels) c.sync?.(); };
+  const rotation = $('rotation');
+  if (rotation) for (const type of ['input', 'change']) rotation.addEventListener(type, syncNumbers);
   api.on((type) => {
+   if (type === 'escape' && isOpen && searchInput?.isConnected && document.activeElement === searchInput && searchInput.value) {
+    searchInput.value = '';
+    fire(searchInput, ['input']);
+    return true;
+   }
    if (type === 'escape' && isOpen) { closePanel(); return true; }
    if (type === 'close') { closePanel(true); return false; }
    if (type === 'settings' || type === 'big2d') { switches.forEach((s) => s.sync()); if (isOpen && panelId === 'more') refreshMore(); }

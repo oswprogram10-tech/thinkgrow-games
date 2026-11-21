@@ -221,7 +221,7 @@
    if (!preview) { view.hidePlacement(); return; }
    const M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson), y = M.heightAt(world, preview.x, preview.z);
    const points = preview.points ? preview.points.map((q) => ({ x: q.x, y: (q.y ?? M.heightAt(world, q.x, q.z)) + 0.35, z: q.z })) : [];
-   view.showPlacement({ x: preview.x, y, z: preview.z }, { width: preview.width, depth: preview.depth, rotation: (preview.rotation || 0) * Math.PI / 180, points, spec: preview.spec?.glb ? preview.spec : null, scale: preview.scale || 1, blocked: Boolean(preview.blocked) });
+   view.showPlacement({ x: preview.x, y, z: preview.z }, { width: preview.width, depth: preview.depth, rotation: (preview.rotation || 0) * Math.PI / 180, points, spec: preview.spec?.glb ? preview.spec : null, scale: preview.scale || 1, blocked: Boolean(preview.blocked), height: preview.kind === 'closure' ? 0 : preview.kind === 'landmark' ? 3 : Math.max(1, (preview.spec?.collision?.height || 3) * (preview.scale || 1)) });
    this.previewNote = preview.blocked && preview.kind === 'asset' ? preview.blocked : preview.offRoad ? '길 위가 아니에요. 학생이 닿을 수 있게 길 위를 고르면 좋아요.' : '';
   }
 
