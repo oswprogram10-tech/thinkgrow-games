@@ -58,9 +58,11 @@
    this.dock = el('div', 'e3d-dock');
    // the 지층 단면 (cross-section) the section tool draws: the editor's own panel, borrowed while the layer is open
    this.sectionHost = el('div', 'e3d-section e3d-glass', null, { role: 'region', 'aria-label': '지층 단면' });
+   // the underground view (cave passages): the editor's own buttons and passage cross-section, borrowed while open
+   this.caveHost = el('div', 'e3d-cave e3d-glass', null, { role: 'region', 'aria-label': '지하 시점' });
    this.toast = el('div', 'e3d-toast e3d-glass', null, { role: 'status', 'aria-live': 'polite' });
    this.toast.hidden = true;
-   root.append(this.stage, top, mini, big, this.sectionHost, this.dock, this.toast);
+   root.append(this.stage, top, mini, big, this.sectionHost, this.caveHost, this.dock, this.toast);
    document.body.append(root);
 
    this.exitButton.addEventListener('click', () => this.close());
@@ -74,7 +76,7 @@
    this.stage.addEventListener('pointermove', (event) => { this.hoverAt = event.target === this.editor.view?.canvas ? { x: event.clientX, y: event.clientY } : null; this.move(event); });
    this.stage.addEventListener('pointerleave', () => { this.hoverAt = null; this.editor.view?.hidePlacement(); this.previewKey = null; });
    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) this.stage.addEventListener(type, (event) => this.up(event, type));
-   this.stage.addEventListener('wheel', (event) => { event.preventDefault(); this.editor.view?.freeZoom(Math.exp(event.deltaY * 0.0015), event.clientX, event.clientY); }, { passive: false });
+   this.stage.addEventListener('wheel', (event) => { event.preventDefault(); if (this.underground()) return; this.editor.view?.freeZoom(Math.exp(event.deltaY * 0.0015), event.clientX, event.clientY); }, { passive: false });
    this.onKeyDown = (event) => this.keyDown(event);
    this.onKeyUp = (event) => { const k = KEYS[event.code]; if (k) this.held.delete(k); if (event.code === 'Space') this.space = false; };
    this.onBlur = () => { this.held.clear(); this.space = false; this.pointer = null; };
@@ -97,6 +99,9 @@
    ed.overlayNotice = (text, error) => this.say(text, error);
    this.sectionPanel = ed.$('section-panel');
    if (this.sectionPanel) { this.sectionHome = { parent: this.sectionPanel.parentNode, next: this.sectionPanel.nextSibling }; this.sectionHost.append(this.sectionPanel); }
+   this.caveParts = [ed.$('cave-view')?.parentNode, ed.$('cave-section')].filter(Boolean).map((node) => ({ node, parent: node.parentNode, next: node.nextSibling }));
+   for (const part of this.caveParts) this.caveHost.append(part.node);
+   ed.updateCaveButtons?.();
    this.isOpen = true;
    // the page behind is out of reach (Tab, screen readers) while the layer is open; focus goes back on close
    this.opener = document.activeElement;
@@ -115,6 +120,9 @@
    const ed = this.editor, view = ed.view;
    this.big2D(false);
    this.returnBorrowed();
+   if (ed.previewViewMode === 'cave') { ed.previewViewMode = 'surface'; ed.updateCaveButtons?.(); } // (back to the surface)
+   for (const part of (this.caveParts || []).reverse()) part.parent.insertBefore(part.node, part.next && part.next.parentNode === part.parent ? part.next : null);
+   this.caveParts = null;
    if (this.sectionPanel && this.sectionHome) { const { parent, next } = this.sectionHome; parent.insertBefore(this.sectionPanel, next && next.parentNode === parent ? next : null); this.sectionPanel = null; }
    view.hidePlacement(); view.hideSelection(); this.selected = null; this.moving = null; this.previewKey = null; this.hoverAt = null;
    view.setFreeCamera(false);
@@ -178,9 +186,12 @@
    return 2 * f.distance * Math.tan((view.camera.fov || 45) * Math.PI / 360) / Math.max(1, view.height);
   }
 
+  underground() { return this.editor.previewViewMode === 'cave' && Boolean(this.editor.view?.caveViewMode); }
+
   down(event) {
    const view = this.editor.view;
    if (event.target !== view.canvas) return;
+   if (this.underground()) { event.preventDefault(); if (event.button === 0) this.say('지하 시점에서는 둘러보기만 해요. ← → 키나 위 버튼으로 관찰점을 옮기고, Esc로 표면에 돌아가 편집해요.'); return; }
    event.preventDefault();
    view.canvas.focus?.();
    if (event.button === 0 && this.editor.pickingProcessFocus) {
@@ -429,6 +440,13 @@
    const ed = this.editor;
    // keys pressed on the toolbar, a panel or a card keep their own meaning (Space/Enter press a button)
    const inUi = Boolean(event.target && event.target !== this.root && this.root.contains(event.target) && !this.stage.contains(event.target));
+   if (this.underground() && !inUi) {
+    const press = (id) => { const b = ed.$(id); if (b && !b.hidden) b.click(); };
+    if (['ArrowRight', 'KeyD', 'ArrowUp', 'KeyW'].includes(event.code)) { event.preventDefault(); press('cave-next'); return; }
+    if (['ArrowLeft', 'KeyA', 'ArrowDown', 'KeyS'].includes(event.code)) { event.preventDefault(); press('cave-prev'); return; }
+    if (event.code === 'Escape') { event.preventDefault(); press('cave-exit'); return; }
+    if (KEYS[event.code] || event.code === 'Space' || event.code === 'Home') { event.preventDefault(); return; }
+   }
    const busy = Boolean(this.moving) || [ed.roadSketch, ed.roadDrag, ed.stroke, ed.riverDrag].some(Boolean);
    if (event.code === 'Escape' && busy) {
     // Esc stops what is being dragged, nothing is saved

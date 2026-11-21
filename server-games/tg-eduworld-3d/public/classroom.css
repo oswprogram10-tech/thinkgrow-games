@@ -406,3 +406,12 @@ html.e3d-open,html.e3d-open body{overflow:hidden}
 .e3d-section:not(:has(>[data-map="section-panel"]:not([hidden]))){display:none}
 .e3d-section canvas{width:100%;height:auto;border-radius:10px;display:block;background:rgba(255,255,255,.85)}
 .e3d-section .tag{background:transparent;color:var(--e3d-text);font-weight:600}
+/* the underground (cave) view controls, shown in the 3D layer under the minimap (src/editor3d.js) */
+.e3d-cave{position:absolute;right:16px;top:286px;width:220px;border-radius:18px;padding:10px;display:grid;gap:8px}
+.e3d-cave:not(:has(button:not([hidden]))){display:none}
+.e3d-cave .row{display:flex;flex-wrap:wrap;gap:6px}
+.e3d-cave button{border-radius:999px;border:1px solid var(--e3d-edge);background:rgba(255,255,255,.12);color:var(--e3d-text);padding:6px 12px;min-height:0;cursor:pointer;font-size:13px}
+.e3d-cave button:hover{background:rgba(255,255,255,.2)}
+.e3d-cave .fineprint{color:var(--e3d-muted);font-size:12px;margin:0}
+.e3d-cave canvas{width:100%;height:auto;border-radius:10px;background:rgba(255,255,255,.85)}
+.e3d-cave canvas[hidden]{display:none}

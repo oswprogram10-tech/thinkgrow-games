@@ -1003,6 +1003,55 @@ t('map editor: map base and processes in the 3D layer: borrowed forms work and g
   assert.deepEqual(home, { base: true, process: true, inLayer: 0 });
 });
 
+// 3D editor: the underground (cave) view in the layer. A limestone cave drawn on the scene; its view opens from
+// the card under the minimap; the arrow keys walk the passage; the scene is not edited from below; Esc goes
+// back to the surface; closing puts the cave controls back into the page editor.
+t('map editor: underground view in the 3D layer: draw a cave, open its view, walk it with keys, no edits, back up', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c19');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
+  await f.click('.e3d-launch');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await page.keyboard.press('Escape'); // (the first-time guide)
+  const frameBox = await page.locator('iframe').first().boundingBox();
+  const screenOf = (p) => f.evaluate(({ x, z }) => {
+    const ed = window.EduWorldTeacher.mapEditor(), view = ed.view, M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson);
+    view.camera.updateMatrixWorld(true);
+    const v = new THREE.Vector3(x, M.heightAt(world, x, z), z).project(view.camera), r = view.canvas.getBoundingClientRect();
+    return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+  }, p).then((q) => ({ x: q.x + frameBox.x, y: q.y + frameBox.y }));
+  const line = await f.evaluate(() => {
+    const ed = window.EduWorldTeacher.mapEditor(), M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson), api = ed.e3d.api();
+    api.big2D(false); api.setCheck('layer-cave', true); api.setTool('tool:limestone-cave'); api.setMode('tool');
+    for (let x = -60; x <= 40; x += 4) for (let z = -60; z <= 40; z += 4) {
+      const pts = [[x, z], [x + 14, z], [x + 24, z + 6]];
+      if (pts.every(([px, pz]) => M.onLand(world, px, pz))) { ed.view.freeLookAt(x + 12, z + 3); ed.view.free.distance = 60; ed.view.free.tilt = 1.25; return pts.map(([px, pz]) => ({ x: px, z: pz })); }
+    }
+    return null;
+  });
+  assert.ok(line, 'land for a cave');
+  await page.waitForTimeout(1200);
+  for (const p of line) { const q = await screenOf(p); await page.mouse.click(q.x, q.y); }
+  await page.keyboard.press('Enter');
+  await f.waitForFunction(() => (window.EduWorldTeacher.mapEditor().lesson.features || []).some((x) => x.type === 'line' && x.kind === 'cave'), null, { timeout: 10000 });
+  // the view opens from the card under the minimap
+  await f.waitForSelector('.e3d-cave [data-map="cave-view"]:not([hidden])', { timeout: 10000 });
+  await f.click('.e3d-cave [data-map="cave-view"]');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.caveViewMode === true, null, { timeout: 10000 });
+  const s0 = await f.evaluate(() => window.EduWorldTeacher.mapEditor().view.caveStation);
+  await page.mouse.move(frameBox.x + 700, frameBox.y + 450);
+  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400);
+  assert.notEqual(await f.evaluate(() => window.EduWorldTeacher.mapEditor().view.caveStation), s0, 'the arrow key walks the passage');
+  const h = await f.evaluate(() => window.EduWorldTeacher.mapEditor().history.length);
+  await page.mouse.click(frameBox.x + 700, frameBox.y + 450); await page.waitForTimeout(400);
+  assert.equal(await f.evaluate(() => window.EduWorldTeacher.mapEditor().history.length), h, 'no edit from below');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+  assert.equal(await f.evaluate(() => window.EduWorldTeacher.mapEditor().previewViewMode), 'surface', 'Esc goes back to the surface');
+  await f.click('.e3d-exit');
+  assert.ok(await f.evaluate(() => Boolean(document.querySelector('#map-editor [data-map="cave-view"]')) && Boolean(document.querySelector('#map-editor [data-map="cave-section"]'))), 'cave controls back in the page editor');
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded

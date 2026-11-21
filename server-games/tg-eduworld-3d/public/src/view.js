@@ -181,15 +181,32 @@
    for(const tube of tubes){
     for(let s=0;s+1<tube.rings.length;s++){
      const a=tube.rings[s],b=tube.rings[s+1],sides=10;
+     // each ring stands across the passage: half its width to either side (horizontal, at right angles to the
+     // way the passage runs there) and half its height up and down. (The rings used to lie in one tilted plane
+     // whatever the direction, so a passage running east-west came out flat and open at the sides.)
+     const side=(i)=>{const r=tube.rings,p=r[Math.max(0,i-1)],q=r[Math.min(r.length-1,i+1)],dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1;return{x:-dz/l,z:dx/l};};
+     const sa=side(s),sb=side(s+1);
+     const around=(r,n,ang)=>[r.x+n.x*Math.cos(ang)*r.radius,r.y+Math.sin(ang)*r.height*.5,r.z+n.z*Math.cos(ang)*r.radius];
      for(let k=0;k<sides;k++){
       const a0=k/sides*Math.PI*2,a1=(k+1)/sides*Math.PI*2;
-      const pa0=[a.x+Math.cos(a0)*a.radius,a.y+Math.sin(a0)*a.radius*.5,a.z+Math.sin(a0)*a.radius];
-      const pa1=[a.x+Math.cos(a1)*a.radius,a.y+Math.sin(a1)*a.radius*.5,a.z+Math.sin(a1)*a.radius];
-      const pb0=[b.x+Math.cos(a0)*b.radius,b.y+Math.sin(a0)*b.radius*.5,b.z+Math.sin(a0)*b.radius];
-      const pb1=[b.x+Math.cos(a1)*b.radius,b.y+Math.sin(a1)*b.radius*.5,b.z+Math.sin(a1)*b.radius];
+      const pa0=around(a,sa,a0),pa1=around(a,sa,a1),pb0=around(b,sb,a0),pb1=around(b,sb,a1);
       const shade=.32+.1*((s%2)===0);
       color.setHSL(.08,.28,shade);color.convertSRGBToLinear();
       for(const p of [pa0,pb0,pa1,pa1,pb0,pb1]){positions.push(...p);colors.push(color.r,color.g,color.b);}
+     }
+    }
+   }
+   // close both ends of every passage (a fan from the centre, both windings: the material shows back faces)
+   for(const tube of tubes){
+    const r=tube.rings;if(r.length<2)continue;
+    for(const i of [0,r.length-1]){
+     const ring=r[i],p=r[Math.max(0,i-1)],q=r[Math.min(r.length-1,i+1)],dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,n={x:-dz/l,z:dx/l},sides=10;
+     color.setHSL(.08,.28,.26);color.convertSRGBToLinear();
+     for(let k=0;k<sides;k++){
+      const a0=k/sides*Math.PI*2,a1=(k+1)/sides*Math.PI*2,c=[ring.x,ring.y,ring.z];
+      const p0=[ring.x+n.x*Math.cos(a0)*ring.radius,ring.y+Math.sin(a0)*ring.height*.5,ring.z+n.z*Math.cos(a0)*ring.radius];
+      const p1=[ring.x+n.x*Math.cos(a1)*ring.radius,ring.y+Math.sin(a1)*ring.height*.5,ring.z+n.z*Math.cos(a1)*ring.radius];
+      for(const v of [c,p0,p1,c,p1,p0]){positions.push(...v);colors.push(color.r,color.g,color.b);}
      }
     }
    }
@@ -214,6 +231,16 @@
    this.camera.position.set(ring.x,ring.y+ring.height*.18,ring.z);
    this.camera.lookAt(next.x,next.y+next.height*.18,next.z);
    Object.assign(this.camera,{left:-9*this.zoom,right:9*this.zoom,top:9*this.zoom,bottom:-9*this.zoom});
+   // (the full-screen editor's perspective camera: see the passage up close, not clipped by the near plane)
+   if(this.camera.isPerspectiveCamera){
+    Object.assign(this.camera,{aspect:this.width/this.height,near:.05,far:90});
+    // underground: a dark background and close dark fog, so the walls around show and the surface world
+    // (seen from below through the passage) fades away; the surface colours come back in placeFreeCamera
+    if(!this.caveSaved)this.caveSaved={background:this.scene.background};
+    for(const label of this.labels)label.visible=false; // (place names are drawn over everything: not from below)
+    const dark=new T.Color(0x241a13);this.scene.background=dark;
+    if(!this.scene.fog)this.scene.fog=new T.Fog(dark.clone(),6,38);else{this.scene.fog.color.copy(dark);this.scene.fog.near=6;this.scene.fog.far=38;}
+   }
    this.camera.updateProjectionMatrix();
    return true;
   }
@@ -495,8 +522,9 @@
    const groundY=this.world?M.heightAt(this.world,f.x,f.z):0;f.y=Number.isFinite(f.y)?f.y+(groundY-f.y)*(1-Math.exp(-6*delta)):groundY; // follow hills softly
    const d=f.distance;cam.position.set(f.x+Math.sin(f.yaw)*Math.cos(f.tilt)*d,f.y+Math.sin(f.tilt)*d,f.z+Math.cos(f.yaw)*Math.cos(f.tilt)*d);cam.lookAt(f.x,f.y,f.z);
    cam.aspect=this.width/this.height;cam.near=Math.max(.3,d*.01);cam.far=d*6+300;cam.updateProjectionMatrix();
+   if(this.caveSaved){if(this.caveSaved.background)this.scene.background=this.caveSaved.background;this.caveSaved=null;for(const label of this.labels)label.visible=true;}
    const background=this.scene.background||new T.Color(0xdce5d4);
-   if(!this.scene.fog)this.scene.fog=new T.Fog(background.clone(),d*1.8,d*5);else{this.scene.fog.near=d*1.8;this.scene.fog.far=d*5;}
+   if(!this.scene.fog)this.scene.fog=new T.Fog(background.clone(),d*1.8,d*5);else{this.scene.fog.color.copy(background);this.scene.fog.near=d*1.8;this.scene.fog.far=d*5;}
    const labelScale=Math.max(1,Math.min(3,d/55));for(const label of this.labels)label.scale.set(5.8*(label.userData.aspect||1)*labelScale,1.45*labelScale,1);
   }
   pickGround(clientX,clientY){
