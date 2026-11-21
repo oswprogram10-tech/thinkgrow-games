@@ -5,7 +5,9 @@
 // and the game runs as it always did. Nothing here throws to the caller.
 
 interface SdkModule {
-  ready: () => Promise<{ mode?: string }>;
+  ready: () => Promise<{ mode?: string; config?: unknown }>;
+  saveState: (state: unknown) => Promise<unknown>;
+  loadState: () => Promise<unknown>;
   reportProgress: (value: number, stage?: string) => Promise<unknown>;
   submitResult: (result: {
     score: number;
@@ -15,6 +17,8 @@ interface SdkModule {
     durationMs: number;
   }) => Promise<unknown>;
   onEnd: (fn: (info?: unknown) => void) => unknown;
+  onPause: (fn: () => void) => unknown;
+  onResume: (fn: () => void) => unknown;
   exit: (reason?: string) => void;
 }
 
@@ -23,7 +27,20 @@ export type FinishOutcome = 'sent' | 'failed' | 'unavailable';
 const CONNECT_TIMEOUT_MS = 12000;
 
 let sdk: SdkModule | null = null;
-let connecting: Promise<{ mode: string } | null> | null = null;
+export interface StartInfo {
+  mode: string;
+  /** The teacher's settings for this run (game-specific; see README). */
+  config: Record<string, unknown>;
+}
+
+/**
+ * - ok: the shell answered.
+ * - none: no shell (not framed: Vite dev server, opened from a file) - the game runs as a practice.
+ * - failed: framed but the SDK could not be loaded or the shell did not answer (M14).
+ */
+export type ConnectResult = { kind: 'ok'; info: StartInfo } | { kind: 'none' } | { kind: 'failed'; code: string };
+
+let connecting: Promise<ConnectResult> | null = null;
 let resultSent = false;
 let resultInFlight = false;
 let exited = false;
@@ -32,10 +49,10 @@ function errorCode(err: unknown): string {
   return err && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : '';
 }
 
-async function load(): Promise<{ mode: string } | null> {
+async function load(): Promise<ConnectResult> {
+  // Inside a shell the game is always framed. No parent means no shell.
+  if (typeof window === 'undefined' || window.parent === window) return { kind: 'none' };
   try {
-    // Inside a shell the game is always framed. No parent means no shell.
-    if (typeof window === 'undefined' || window.parent === window) return null;
     const url = new URL('thinkgrow-game-sdk.js', document.baseURI).href;
     const mod = (await import(/* @vite-ignore */ url)) as SdkModule;
     const info = await Promise.race([
@@ -43,16 +60,22 @@ async function load(): Promise<{ mode: string } | null> {
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error('ready timeout')), CONNECT_TIMEOUT_MS)),
     ]);
     sdk = mod;
-    return { mode: String(info?.mode ?? '') };
-  } catch {
+    const config = info?.config && typeof info.config === 'object' && !Array.isArray(info.config) ? (info.config as Record<string, unknown>) : {};
+    return { kind: 'ok', info: { mode: String(info?.mode ?? ''), config } };
+  } catch (err) {
     sdk = null;
-    return null;
+    return { kind: 'failed', code: errorCode(err) || 'CONNECT_FAILED' };
   }
 }
 
-/** Load the SDK and say hello to the shell. Resolves to the start mode, or null when there is no shell. */
-export function connect(): Promise<{ mode: string } | null> {
-  if (!connecting) connecting = load();
+/** Load the SDK and say hello to the shell. After a failure the next call tries again. */
+export function connect(): Promise<ConnectResult> {
+  if (!connecting) {
+    connecting = load().then((r) => {
+      if (r.kind === 'failed') connecting = null;
+      return r;
+    });
+  }
   return connecting;
 }
 
@@ -117,5 +140,36 @@ export function onEnd(fn: () => void): void {
     sdk.onEnd(() => fn());
   } catch {
     /* ignore */
+  }
+}
+
+/** Called when the teacher pauses or resumes the run. */
+export function onPauseResume(pause: () => void, resume: () => void): void {
+  if (!sdk) return;
+  try {
+    sdk.onPause(() => pause());
+    sdk.onResume(() => resume());
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Keep the run's progress with the shell (permission `save`). Failures are ignored: the game goes on. */
+export function saveProgress(state: unknown): void {
+  if (!sdk) return;
+  try {
+    void Promise.resolve(sdk.saveState(state)).catch(() => undefined);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** The progress saved earlier in this run, or null. */
+export async function loadProgress(): Promise<unknown> {
+  if (!sdk) return null;
+  try {
+    return await sdk.loadState();
+  } catch {
+    return null;
   }
 }

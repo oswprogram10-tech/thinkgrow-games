@@ -7,6 +7,7 @@ class SoundEngine {
   private bgmGain: GainNode | null = null;
   private isBgmPlaying: boolean = false;
   private bgmIntervalId: any = null;
+  private lastStrokeAt = 0;
 
   private initContext() {
     if (!this.ctx) {
@@ -18,6 +19,10 @@ class SoundEngine {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
+  }
+
+  public isBgmOn(): boolean {
+    return this.isBgmPlaying;
   }
 
   public toggleMute(): boolean {
@@ -33,6 +38,10 @@ class SoundEngine {
   // 1. Soft Brush Stroke swoosh
   public playBrushStroke(property: string) {
     if (this.isMuted) return;
+    // One swoosh per ~80 ms is enough; a dab every few pixels would pile up hundreds of nodes.
+    const now = performance.now();
+    if (now - this.lastStrokeAt < 80) return;
+    this.lastStrokeAt = now;
     this.initContext();
     if (!this.ctx) return;
 
@@ -63,30 +72,9 @@ class SoundEngine {
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.09);
-    } catch (e) {
+    } catch {
       // Audio fallback silent
     }
-  }
-
-  // 2. Water / Splash
-  public playWaterSplash() {
-    if (this.isMuted) return;
-    this.initContext();
-    if (!this.ctx) return;
-
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(500, this.ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(120, this.ctx.currentTime + 0.25);
-
-    gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.25);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start();
-    osc.stop(this.ctx.currentTime + 0.26);
   }
 
   // 3. Ice Freeze (Chime / Crackle)
@@ -261,6 +249,9 @@ class SoundEngine {
   // 10. Eraser / Scrubbing sound
   public playErase() {
     if (this.isMuted) return;
+    const now = performance.now();
+    if (now - this.lastStrokeAt < 80) return;
+    this.lastStrokeAt = now;
     this.initContext();
     if (!this.ctx) return;
 
@@ -300,7 +291,7 @@ class SoundEngine {
     osc.stop(this.ctx.currentTime + 0.05);
   }
 
-  // 12. Gentle Chicory-style Ambient BGM Loop
+  // 12. Gentle ambient background music loop
   public toggleBGM(): boolean {
     this.initContext();
     if (!this.ctx) return false;
