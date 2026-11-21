@@ -12,8 +12,21 @@
 | `edu-road/` | `tg-edu-road` | `sources/edu-road/` (React+Vite) | 깬 미션 단계 수 / 4 |
 | `colorful-lab/` | `tg-colorful-lab` | `sources/colorful-lab/` (React+Vite) | 깬 단계 수 / 12 |
 | `fraction_blitz/` | `tg-fraction-blitz` | 이 폴더 그대로(빌드 없음) | 30초 점수 / 3630 |
-| `word_match/` | `tg-word-match` | 이 폴더 그대로(빌드 없음) | 25 × 맞춘 짝 / 100 |
+| `word_match/` | `tg-word-match` | 이 폴더 그대로(빌드 없음) | 25 × 맞춘 짝 − 5 × 틀린 횟수(0 이상) / 25 × 짝 수(기본 6쌍 = 150) |
 
 `sources/`가 있는 게임은 `npm run build:source -- <폴더>`로 다시 빌드해 이 폴더를 갱신합니다(빌드본도 커밋합니다).
 
 새 게임을 만들 때는 `_example/`을 복사해 시작하세요. 규칙은 저장소 맨 위 README에 있습니다.
+
+### word_match 교사 설정
+
+시작 정보의 `config`로 낱말 묶음과 짝 수를 고릅니다. 잘못된 값은 무시하고 기본값을 씁니다(`games/word_match/words.js`의 `readConfig`).
+
+| 키 | 값 | 기본 |
+|---|---|---|
+| `set` | `g12`(1~2학년), `g34`(3~4학년), `g56`(5~6학년) | `g34` |
+| `grade` | 1~6. `set`이 없을 때 그 학년군 묶음 | - |
+| `pairs` | 한 판의 짝 수 3~8 | 6 |
+
+묶음마다 10쌍이 있고 판마다 그중에서 무작위로 뽑습니다. 뜻 문장에는 그 낱말이 들어가지 않습니다(시험이 확인). 낱말은 초안이라 선생님 검토가 필요합니다.
+

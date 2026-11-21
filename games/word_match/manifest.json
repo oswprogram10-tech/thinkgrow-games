@@ -1,11 +1,11 @@
 {
   "id": "tg-word-match",
   "name": "어휘 매칭",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry": "index.html",
   "sdk": "1",
   "permissions": ["result", "progress"],
   "author": "생각쑥쑥",
-  "description": "교과 단어와 뜻을 올바르게 연결하는 낱말 퍼즐 게임",
-  "category": "국어/어휘"
+  "description": "교과 낱말과 뜻을 짝지으며 개념을 익히는 게임. 학년군별 낱말 묶음에서 판마다 새로 뽑아요.",
+  "category": "교과 어휘"
 }

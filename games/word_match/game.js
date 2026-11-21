@@ -1,16 +1,11 @@
 // word_match: match each term with its meaning. Runs inside the ThinkGrow shell (SDK) or alone as practice.
 // Whether two cards form a pair is decided here, in the game (the new SDK has no server-side answer check).
 import * as sdk from './thinkgrow-game-sdk.js';
-import { PAIR_POINTS, buildResult } from './result.js';
+import { buildResult, scoreOf } from './result.js';
+import { pickPairs, readConfig, shuffle } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 
-const PAIRS = [
-  { id: 1, term: '볼록 렌즈', def: '빛을 한곳으로 모으는 렌즈' },
-  { id: 2, term: '초점', def: '빛이 한 점으로 모이는 위치' },
-  { id: 3, term: '단위분수', def: '분자가 1인 분수' },
-  { id: 4, term: '재활용', def: '쓰레기를 자원으로 다시 활용' },
-];
 const MISMATCH_MS = 500;
 const FINISH_MS = 500;
 const PROGRESS_SETTLE_MS = 1500; // how long exit waits for a progress report still in flight
@@ -18,9 +13,12 @@ const PROGRESS_SETTLE_MS = 1500; // how long exit waits for a progress report st
 const PERMANENT_ERRORS = new Set(['INVALID_PAYLOAD', 'PERMISSION_DENIED', 'VERSION_UNSUPPORTED', 'NOT_READY',
   'EXITED', 'RUN_ENDED', 'MESSAGE_TOO_LARGE']);
 
-let score = 0;
+let wordConfig = readConfig(null); // the word set and pair count (teacher config in the shell)
+let deck = []; // the pairs of this run
+const pairOf = new WeakMap(); // card -> index of its pair in deck (kept out of the DOM)
 let selectedTile = null;
 let matchedPairs = 0;
+let mistakes = 0;
 let locked = false; // while a mismatch is shown
 let playing = false;
 let startedAt = null;
@@ -55,8 +53,8 @@ function startGame() {
   }
   if (finishTimer) { clearTimeout(finishTimer); finishTimer = null; }
   if (mismatchTimer) { clearTimeout(mismatchTimer); mismatchTimer = null; }
-  score = 0;
   matchedPairs = 0;
+  mistakes = 0;
   selectedTile = null;
   locked = false;
   playing = true;
@@ -66,28 +64,28 @@ function startGame() {
   pauseStartedAt = null;
   $('startScreen').style.display = 'none';
   $('endScreen').style.display = 'none';
-  $('scoreDisplay').innerText = '0점';
+  showScore();
 
   if (canReport()) progressInFlight = sdk.reportProgress(0).catch(() => {});
 
-  const items = [];
-  PAIRS.forEach((p) => {
-    items.push({ id: p.id, text: p.term, type: 'term' });
-    items.push({ id: p.id, text: p.def, type: 'def' });
-  });
-  items.sort(() => Math.random() - 0.5);
+  deck = pickPairs(wordConfig.set, wordConfig.pairCount);
+  const items = shuffle(deck.flatMap((p, index) => [{ index, text: p.term, type: 'term' }, { index, text: p.def, type: 'def' }]));
 
   const grid = $('grid');
   grid.innerHTML = '';
   items.forEach((item) => {
     const tile = document.createElement('div');
-    tile.className = 'tile';
+    tile.className = `tile ${item.type}`;
     tile.innerText = item.text;
-    tile.dataset.id = item.id;
-    tile.dataset.type = item.type;
+    pairOf.set(tile, item.index);
     tile.addEventListener('click', () => onTileClick(tile));
     grid.appendChild(tile);
   });
+}
+
+function showScore() {
+  $('scoreDisplay').innerText = `${scoreOf(matchedPairs, mistakes)}점`;
+  $('missDisplay').innerText = `틀린 횟수 ${mistakes}`;
 }
 
 function onTileClick(tile) {
@@ -99,18 +97,19 @@ function onTileClick(tile) {
     return;
   }
   const first = selectedTile;
-  if (first.dataset.id === tile.dataset.id) {
+  if (pairOf.get(first) === pairOf.get(tile)) {
     first.classList.remove('selected');
     first.classList.add('matched');
     tile.classList.add('matched');
-    score += PAIR_POINTS;
     matchedPairs++;
-    $('scoreDisplay').innerText = `${score}점`;
+    showScore();
     selectedTile = null;
-    if (canReport()) progressInFlight = sdk.reportProgress(matchedPairs / PAIRS.length).catch(() => {});
-    if (matchedPairs === PAIRS.length) finishTimer = setTimeout(endGame, FINISH_MS);
+    if (canReport()) progressInFlight = sdk.reportProgress(matchedPairs / deck.length).catch(() => {});
+    if (matchedPairs === deck.length) finishTimer = setTimeout(endGame, FINISH_MS);
   } else {
     tile.classList.add('selected');
+    mistakes++;
+    showScore();
     locked = true;
     mismatchTimer = setTimeout(() => {
       mismatchTimer = null;
@@ -132,7 +131,7 @@ function stopRun() {
 
 function currentResult() {
   const durationMs = startedAt === null ? 0 : (endedAt ?? performance.now()) - startedAt - pausedMs;
-  return buildResult({ matched: matchedPairs, pairCount: PAIRS.length, durationMs });
+  return buildResult({ matched: matchedPairs, mistakes, pairCount: deck.length || wordConfig.pairCount, durationMs });
 }
 
 function setStatus(text, fail = false) {
@@ -185,10 +184,11 @@ function deliver() {
 }
 
 function showEnd() {
-  const all = matchedPairs === PAIRS.length;
+  const all = deck.length > 0 && matchedPairs === deck.length;
   $('endBadge').textContent = all ? '클리어!' : '여기까지!';
   $('endTitle').innerText = all ? '🎉 모든 짝을 찾았어요!' : `짝 ${matchedPairs}개를 찾았어요.`;
-  $('finalScoreText').innerText = `${score}점`;
+  $('finalScoreText').innerText = `${scoreOf(matchedPairs, mistakes)}점`;
+  $('finalDetail').innerText = `맞춘 짝 ${matchedPairs}개 · 틀린 횟수 ${mistakes}번`;
   if (!inShell) setStatus('연습 모드라 결과를 보내지 않아요.');
   else if (preview) setStatus('미리보기라 결과를 보내지 않아요.');
   else if (practice) setStatus('이번 판은 연습이라 결과를 보내지 않아요.');
@@ -268,6 +268,8 @@ async function connect() {
     return; // no shell answered: practice mode
   }
   inShell = true;
+  wordConfig = readConfig(info.config);
+  showWordSet();
   preview = info.mode === 'preview';
   $('connectStatus').textContent = preview ? '미리보기예요. 결과는 보내지 않아요.' : '';
   $('playerTag').innerText = `참가자: ${info.alias}${preview ? ' (미리보기)' : ''}`;
@@ -277,9 +279,14 @@ async function connect() {
   sdk.onResume(() => setPaused(false));
 }
 
+function showWordSet() {
+  $('setBadge').textContent = `${wordConfig.set.label} 낱말 · ${wordConfig.pairCount}쌍`;
+}
+
 $('startBtn').addEventListener('click', startGame);
 $('retryBtn').addEventListener('click', startGame);
 $('resendBtn').addEventListener('click', onResendClick);
 $('exitBtn').addEventListener('click', onExitClick);
 
+showWordSet();
 connect().finally(() => { refreshButtons(); });

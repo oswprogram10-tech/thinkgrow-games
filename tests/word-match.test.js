@@ -13,10 +13,12 @@ import { checkManifest } from '../tools/lib/manifest.js';
 import { readZip } from '../tools/lib/zip.js';
 import { DEFAULT_START_INFO, startDevShell } from '../tools/dev-shell/server.js';
 import { ROOT } from './helpers.js';
-import { PAIR_POINTS, buildResult, maxScore } from '../games/word_match/result.js';
+import { MISS_PENALTY, PAIR_POINTS, buildResult, maxScore, scoreOf } from '../games/word_match/result.js';
+import { DEFAULT_PAIR_COUNT, DEFAULT_SET_ID, MAX_PAIR_COUNT, MIN_PAIR_COUNT, WORD_SETS, pickPairs, readConfig, shuffle } from '../games/word_match/words.js';
 
 const GAME_DIR = join(ROOT, 'games', 'word_match');
-const PAIR_COUNT = 4; // PAIRS.length in games/word_match/game.js
+const PAIR_COUNT = DEFAULT_PAIR_COUNT; // pairs per game without a teacher config
+const DEF_OF = new Map(WORD_SETS.flatMap((set) => set.pairs.map((p) => [p.term, p.def])));
 const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
 
 test('word_match manifest passes the manifest check', () => {
@@ -32,18 +34,18 @@ test('word_match builds a package that passes the app-rule check, with the SDK o
   const built = buildPackage(GAME_DIR);
   assert.equal(built.ok, true, built.errors.join('\n'));
   assert.deepEqual(built.warnings, []);
-  assert.equal(built.fileName, 'tg-word-match-1.0.0.zip');
+  assert.equal(built.fileName, 'tg-word-match-1.1.0.zip');
   assert.ok(built.files.includes('thinkgrow-game-sdk.js'));
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
   const paths = readZip(built.zip).map((e) => e.path).sort();
-  assert.deepEqual(paths, ['game.js', 'index.html', 'manifest.json', 'result.js', 'thinkgrow-game-sdk.js']);
+  assert.deepEqual(paths, ['game.js', 'index.html', 'manifest.json', 'result.js', 'thinkgrow-game-sdk.js', 'words.js']);
 });
 
 test('sources have no inline scripts, no on*= attributes, no external addresses and no old SDK', () => {
   const html = readFileSync(join(GAME_DIR, 'index.html'), 'utf8');
   const js = readFileSync(join(GAME_DIR, 'game.js'), 'utf8');
-  assert.deepEqual(checkHtml('index.html', html, new Set(['index.html', 'game.js', 'result.js', 'thinkgrow-game-sdk.js'])).errors, []);
+  assert.deepEqual(checkHtml('index.html', html, new Set(['index.html', 'game.js', 'result.js', 'words.js', 'thinkgrow-game-sdk.js'])).errors, []);
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/i, 'no inline <script>');
   assert.doesNotMatch(html, /<[a-z][^>]*?\son[a-z]+\s*=/i, 'no on*= attributes');
   assert.doesNotMatch(html, /(?:href|src)=["']https?:|googleapis|gstatic/i);
@@ -53,19 +55,70 @@ test('sources have no inline scripts, no on*= attributes, no external addresses 
   }
   assert.match(js, /from '\.\/thinkgrow-game-sdk\.js'/);
   assert.match(html, /게임 끝내기/);
-  assert.equal((js.match(/^\s+\{ id: \d+, term:/gm) || []).length, PAIR_COUNT, 'PAIR_COUNT matches the pair list');
+  assert.doesNotMatch(js, /dataset\.id|data-id/, 'the pair of a card is not written into the DOM');
 });
 
-test('score helpers: 25 points per pair, maxScore = 25 x pairs', () => {
+test('score helpers: 25 points per pair, minus 5 per wrong try (not below 0), maxScore = 25 x pairs', () => {
   assert.equal(PAIR_POINTS, 25);
-  assert.equal(maxScore(PAIR_COUNT), 100);
-  assert.deepEqual(buildResult({ matched: 0, pairCount: 4, durationMs: 0 }), { score: 0, maxScore: 100, correct: 0, total: 4, durationMs: 0 });
-  assert.deepEqual(buildResult({ matched: 2, pairCount: 4, durationMs: 1234.4 }), { score: 50, maxScore: 100, correct: 2, total: 4, durationMs: 1234 });
-  assert.deepEqual(buildResult({ matched: 4, pairCount: 4, durationMs: 9000 }), { score: 100, maxScore: 100, correct: 4, total: 4, durationMs: 9000 });
-  assert.equal(buildResult({ matched: 9, pairCount: 4, durationMs: 1 }).score, 100, 'matched is clamped to the pair count');
-  assert.equal(buildResult({ matched: -1, pairCount: 4, durationMs: -5 }).score, 0);
-  assert.equal(buildResult({ matched: NaN, pairCount: 4, durationMs: NaN }).durationMs, 0);
-  assert.equal(buildResult({ matched: 1, pairCount: 4, durationMs: 9e7 }).durationMs, 86400000, 'durationMs stays within the schema (24 h)');
+  assert.equal(MISS_PENALTY, 5);
+  assert.equal(maxScore(PAIR_COUNT), 150);
+  assert.deepEqual(buildResult({ matched: 0, pairCount: 6, durationMs: 0 }), { score: 0, maxScore: 150, correct: 0, total: 6, durationMs: 0 });
+  assert.deepEqual(buildResult({ matched: 2, mistakes: 3, pairCount: 6, durationMs: 1234.4 }), { score: 35, maxScore: 150, correct: 2, total: 6, durationMs: 1234 });
+  assert.deepEqual(buildResult({ matched: 6, pairCount: 6, durationMs: 9000 }), { score: 150, maxScore: 150, correct: 6, total: 6, durationMs: 9000 });
+  assert.equal(buildResult({ matched: 1, mistakes: 9, pairCount: 6, durationMs: 1 }).score, 0, 'never below 0');
+  assert.equal(buildResult({ matched: 9, pairCount: 6, durationMs: 1 }).score, 150, 'matched is clamped to the pair count');
+  assert.equal(buildResult({ matched: -1, mistakes: -4, pairCount: 6, durationMs: -5 }).score, 0);
+  assert.equal(buildResult({ matched: NaN, pairCount: 6, durationMs: NaN }).durationMs, 0);
+  assert.equal(buildResult({ matched: 1, pairCount: 6, durationMs: 9e7 }).durationMs, 86400000, 'durationMs stays within the schema (24 h)');
+  assert.equal(scoreOf(3, 2), 65);
+});
+
+test('word sets: no definition contains its own term, cards stay short, terms are unique', () => {
+  assert.deepEqual(WORD_SETS.map((s) => s.id), ['g12', 'g34', 'g56']);
+  const squash = (t) => t.replace(/\s+/g, '');
+  for (const set of WORD_SETS) {
+    assert.ok(set.pairs.length >= MAX_PAIR_COUNT, `${set.id} has enough pairs for the largest game`);
+    assert.equal(new Set(set.pairs.map((p) => p.term)).size, set.pairs.length, `${set.id}: terms are unique`);
+    assert.equal(new Set(set.pairs.map((p) => p.def)).size, set.pairs.length, `${set.id}: definitions are unique`);
+    for (const { term, def } of set.pairs) {
+      assert.ok(!squash(def).includes(squash(term)), `${set.id}: "${def}" gives away "${term}"`);
+      assert.ok(term.length <= 10 && def.length <= 30, `${set.id}: "${term}" / "${def}" is too long`);
+    }
+  }
+});
+
+test('word sets: teacher config is checked and falls back to the defaults', () => {
+  const def = readConfig(undefined);
+  assert.equal(def.set.id, DEFAULT_SET_ID);
+  assert.equal(def.pairCount, DEFAULT_PAIR_COUNT);
+  assert.equal(readConfig({ set: 'g56', pairs: 4 }).set.id, 'g56');
+  assert.equal(readConfig({ set: 'g56', pairs: 4 }).pairCount, 4);
+  assert.equal(readConfig({ grade: 1 }).set.id, 'g12');
+  assert.equal(readConfig({ grade: 6 }).set.id, 'g56');
+  assert.equal(readConfig({ set: 'g12', grade: 6 }).set.id, 'g12', 'set wins over grade');
+  assert.equal(readConfig({ set: 'nope', grade: 9, pairs: 'x' }).set.id, DEFAULT_SET_ID);
+  assert.equal(readConfig({ pairs: 1 }).pairCount, MIN_PAIR_COUNT);
+  assert.equal(readConfig({ pairs: 99 }).pairCount, MAX_PAIR_COUNT);
+  assert.equal(readConfig({ pairs: 4.5 }).pairCount, DEFAULT_PAIR_COUNT);
+  assert.equal(readConfig([1, 2]).set.id, DEFAULT_SET_ID);
+});
+
+test('shuffle is a uniform permutation and pickPairs picks different pairs', () => {
+  let seed = 12345;
+  const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const items = [0, 1, 2, 3, 4, 5, 6, 7];
+  const firstSlot = new Array(8).fill(0);
+  const runs = 40000;
+  for (let n = 0; n < runs; n += 1) {
+    const out = shuffle(items, rng);
+    assert.deepEqual([...out].sort(), items);
+    firstSlot[out[0]] += 1;
+  }
+  for (const c of firstSlot) assert.ok(Math.abs(c / runs - 1 / 8) < 0.015, `slot share ${c / runs}`);
+  assert.deepEqual(items, [0, 1, 2, 3, 4, 5, 6, 7], 'the input is not changed');
+  const picked = pickPairs(WORD_SETS[0], 5, rng);
+  assert.equal(picked.length, 5);
+  assert.equal(new Set(picked.map((p) => p.term)).size, 5);
 });
 
 // --- headless Chrome -------------------------------------------------------------------------
@@ -85,7 +138,7 @@ after(async () => {
   if (tmp) rmSync(tmp, { recursive: true, force: true });
 });
 
-async function openShell(name, { mode = 'play', delayResultMs = null, dropResult = false, refuseResult = null } = {}) {
+async function openShell(name, { mode = 'play', config = {}, delayResultMs = null, dropResult = false, refuseResult = null } = {}) {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
   tmp ??= mkdtempSync(join(tmpdir(), 'tg-wm-'));
@@ -93,7 +146,7 @@ async function openShell(name, { mode = 'play', delayResultMs = null, dropResult
   assert.equal(built.ok, true, built.errors.join('\n'));
   const zipPath = join(tmp, `${name}-${built.fileName}`);
   writeFileSync(zipPath, built.zip);
-  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode } });
+  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode, config } });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   if (refuseResult) {
     // A shell that refuses every result with the given error code.
@@ -138,10 +191,27 @@ const shellLog = (page) => page.evaluate(() => window.__devShell.log.map((e) => 
 const shellState = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__devShell.state)));
 const waitExit = (page) => page.waitForFunction(() => window.__devShell.state.exited === true, null, { timeout: 10000, polling: 50 });
 
-async function matchPair(game, id) {
-  const tiles = game.locator(`.tile[data-id="${id}"]`);
-  await tiles.nth(0).click();
-  await tiles.nth(1).click();
+// The game keeps the pair of a card out of the DOM, so the tests find pairs by their text (words.js).
+const exactly = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+const card = (root, text) => root.locator('.tile').filter({ hasText: exactly(text) });
+const openTerms = (root) => root.locator('.tile.term:not(.matched)').allInnerTexts();
+
+async function matchOne(root, options) {
+  const [term] = await openTerms(root);
+  await card(root, term).click(options);
+  await card(root, DEF_OF.get(term)).click(options);
+}
+
+async function matchAll(root) {
+  for (let left = (await openTerms(root)).length; left > 0; left -= 1) await matchOne(root);
+}
+
+/** One wrong try: a term with the definition of another term. */
+async function wrongPair(root) {
+  const [a, b] = await openTerms(root);
+  await card(root, a).click();
+  await card(root, DEF_OF.get(b)).click();
+  await root.locator('.tile.selected').first().waitFor({ state: 'hidden', timeout: 3000 });
 }
 
 test('browser: matching every pair sends one result automatically; retry is practice only', { skip, timeout: 90000 }, async () => {
@@ -154,19 +224,16 @@ test('browser: matching every pair sends one result automatically; retry is prac
     await game.locator('.tile').first().waitFor();
     assert.equal(await game.locator('.tile').count(), PAIR_COUNT * 2);
 
-    // A wrong pair first: no points, and the tiles unlock again.
-    const wrongA = game.locator('.tile[data-id="1"]').first();
-    const wrongB = game.locator('.tile[data-id="2"]').first();
-    await wrongA.click();
-    await wrongB.click();
-    await game.locator('.tile.selected').first().waitFor({ state: 'hidden', timeout: 3000 });
+    // A wrong pair first: no points (not below 0), one mistake counted, and the tiles unlock again.
+    await wrongPair(game);
     assert.equal(await game.locator('#scoreDisplay').innerText(), '0점');
+    assert.equal(await game.locator('#missDisplay').innerText(), '틀린 횟수 1');
 
-    for (let id = 1; id <= PAIR_COUNT; id += 1) await matchPair(game, id);
+    await matchAll(game);
     await game.getByText('결과를 보냈어요.').waitFor({ timeout: 10000 });
     const state = await shellState(page);
-    assert.equal(state.result.score, PAIR_POINTS * PAIR_COUNT);
-    assert.equal(state.result.maxScore, 100);
+    assert.equal(state.result.score, PAIR_POINTS * PAIR_COUNT - MISS_PENALTY, 'one wrong try costs 5 points');
+    assert.equal(state.result.maxScore, maxScore(PAIR_COUNT));
     assert.equal(state.result.correct, PAIR_COUNT);
     assert.equal(state.result.total, PAIR_COUNT);
     assert.ok(Number.isInteger(state.result.durationMs));
@@ -175,7 +242,7 @@ test('browser: matching every pair sends one result automatically; retry is prac
     // Retry in the shell: practice only, with the notice, and no second result.
     await game.getByRole('button', { name: '다시 하기' }).click();
     await game.getByText('이번 판은 연습이라 결과를 보내지 않아요.').waitFor({ timeout: 3000 });
-    for (let id = 1; id <= PAIR_COUNT; id += 1) await matchPair(game, id);
+    await matchAll(game);
     await game.locator('#endScreen').waitFor({ state: 'visible', timeout: 5000 });
     await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
     await waitExit(page);
@@ -198,7 +265,7 @@ test('browser: the end button sends the score so far, then exits', { skip, timeo
   const { shell, page, problems, game } = await openShell('partial');
   try {
     await game.getByRole('button', { name: '게임 시작' }).click();
-    await matchPair(game, 3);
+    await matchOne(game);
     await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
     await waitExit(page);
     const state = await shellState(page);
@@ -221,7 +288,7 @@ test('browser: ending before the start sends score 0 and exits', { skip, timeout
     await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
     await waitExit(page);
     const state = await shellState(page);
-    assert.deepEqual({ ...state.result, durationMs: 0 }, { score: 0, maxScore: 100, correct: 0, total: PAIR_COUNT, durationMs: 0 });
+    assert.deepEqual({ ...state.result, durationMs: 0 }, { score: 0, maxScore: maxScore(PAIR_COUNT), correct: 0, total: PAIR_COUNT, durationMs: 0 });
     assert.deepEqual(problems, []);
   } finally {
     await page.close();
@@ -233,8 +300,8 @@ test('browser: a teacher end in the middle of a run sends the score so far and l
   const { shell, page, problems, game } = await openShell('teacher');
   try {
     await game.getByRole('button', { name: '게임 시작' }).click();
-    await matchPair(game, 1);
-    await matchPair(game, 2);
+    await matchOne(game);
+    await matchOne(game);
     await page.click('#end');
     await game.getByText('선생님이 게임을 끝냈어요.').waitFor({ timeout: 5000 });
     await game.getByText('결과를 보냈어요.').waitFor({ timeout: 5000 });
@@ -256,7 +323,7 @@ test('browser: a teacher end right after the last pair still sends the full resu
   const { shell, page, game } = await openShell('teacher-last');
   try {
     await game.getByRole('button', { name: '게임 시작' }).click();
-    for (let id = 1; id <= PAIR_COUNT; id += 1) await matchPair(game, id);
+    await matchAll(game);
     await page.click('#end'); // inside the 500 ms before the end screen
     await game.getByText('결과를 보냈어요.').waitFor({ timeout: 5000 });
     assert.equal((await shellState(page)).result.correct, PAIR_COUNT);
@@ -273,14 +340,12 @@ test('browser: while the teacher pauses, cards do not react and the pause is lef
     await game.getByRole('button', { name: '게임 시작' }).click();
     await page.click('#pause');
     await game.getByText('선생님이 잠시 멈췄어요').waitFor({ timeout: 3000 });
-    const tiles = game.locator('.tile[data-id="1"]');
-    await tiles.nth(0).click({ force: true });
-    await tiles.nth(1).click({ force: true });
+    await matchOne(game, { force: true });
     assert.equal(await game.locator('#scoreDisplay').innerText(), '0점');
     await page.waitForTimeout(1500);
     await page.click('#resume');
     await game.locator('#pauseScreen').waitFor({ state: 'hidden', timeout: 3000 });
-    await matchPair(game, 1);
+    await matchOne(game);
     assert.equal(await game.locator('#scoreDisplay').innerText(), `${PAIR_POINTS}점`);
     await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
     await waitExit(page);
@@ -295,7 +360,7 @@ test('browser: pressing the end button while the automatic send is in flight exi
   const { shell, page, game } = await openShell('exit-sending', { delayResultMs: 1500 });
   try {
     await game.getByRole('button', { name: '게임 시작' }).click();
-    for (let id = 1; id <= PAIR_COUNT; id += 1) await matchPair(game, id);
+    await matchAll(game);
     await game.getByText('결과를 보내는 중이에요…').waitFor({ timeout: 3000 });
     await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
     assert.equal(await game.locator('#sendStatus').innerText(), '결과를 보내는 중이에요…', 'the status is not wiped');
@@ -313,7 +378,7 @@ test('browser: the end button right after the last pair keeps the sent status', 
   const { shell, page, game } = await openShell('exit-finish');
   try {
     await game.getByRole('button', { name: '게임 시작' }).click();
-    for (let id = 1; id <= PAIR_COUNT; id += 1) await matchPair(game, id);
+    await matchAll(game);
     await game.getByRole('button', { name: '게임 끝내기', exact: true }).click(); // inside the 500 ms finish delay
     await waitExit(page);
     await page.waitForTimeout(800); // the old finish timer fired here and wiped the status
@@ -328,7 +393,7 @@ test('browser: a lost result can be sent again, and the end button then exits', 
   const { shell, page, game } = await openShell('resend', { dropResult: true });
   try {
     await game.getByRole('button', { name: '게임 시작' }).click();
-    await matchPair(game, 1);
+    await matchOne(game);
     await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
     await game.getByText('결과를 보내지 못했어요. 잠시 뒤 다시 보내 주세요.').waitFor({ timeout: 10000 });
     assert.equal(await game.getByRole('button', { name: '다시 하기' }).isVisible(), false);
@@ -346,7 +411,7 @@ test('browser: a result the shell refuses for good does not trap the player', { 
   const { shell, page, game } = await openShell('refused', { refuseResult: 'RUN_ENDED' });
   try {
     await game.getByRole('button', { name: '게임 시작' }).click();
-    await matchPair(game, 1);
+    await matchOne(game);
     await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
     await waitExit(page);
     assert.equal(await game.locator('#sendStatus').innerText(), '결과를 보내지 못했어요. 선생님께 알려 주세요.');
@@ -363,12 +428,31 @@ test('browser: in preview mode nothing is sent', { skip, timeout: 90000 }, async
   try {
     await game.getByText('참가자: 연습생 7 (미리보기)').waitFor({ timeout: 5000 });
     await game.getByRole('button', { name: '게임 시작' }).click();
-    for (let id = 1; id <= PAIR_COUNT; id += 1) await matchPair(game, id);
+    await matchAll(game);
     await game.getByText('미리보기라 결과를 보내지 않아요.').waitFor({ timeout: 5000 });
     await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
     await waitExit(page);
     const types = (await shellLog(page)).filter((e) => e.dir === 'in').map((e) => e.type);
     assert.deepEqual(types.filter((t) => t === 'result' || t === 'progress'), []);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: the teacher config picks the word set and the number of pairs', { skip, timeout: 90000 }, async () => {
+  const { shell, page, game } = await openShell('config', { config: { set: 'g12', pairs: 3 } });
+  try {
+    await game.getByText('1~2학년 낱말 · 3쌍').waitFor({ timeout: 5000 });
+    await game.getByRole('button', { name: '게임 시작' }).click();
+    await game.locator('.tile').first().waitFor();
+    const texts = await game.locator('.tile').allInnerTexts();
+    assert.equal(texts.length, 6);
+    const g12 = WORD_SETS.find((s) => s.id === 'g12').pairs.flatMap((p) => [p.term, p.def]);
+    for (const t of texts) assert.ok(g12.includes(t), `${t} is from the 1~2학년 set`);
+    await matchAll(game);
+    await game.getByText('결과를 보냈어요.').waitFor({ timeout: 5000 });
+    assert.deepEqual({ ...(await shellState(page)).result, durationMs: 0 }, { score: 75, maxScore: 75, correct: 3, total: 3, durationMs: 0 });
   } finally {
     await page.close();
     await shell.close();
@@ -396,7 +480,7 @@ test('browser: without a shell the game runs alone as practice and has no end bu
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.getByText('참가자: 연습').waitFor({ timeout: 10000 });
     await page.getByRole('button', { name: '게임 시작' }).click();
-    for (let id = 1; id <= PAIR_COUNT; id += 1) await matchPair(page, id);
+    await matchAll(page);
     await page.getByText('연습 모드라 결과를 보내지 않아요.').waitFor({ timeout: 5000 });
     assert.equal(await page.getByRole('button', { name: '게임 끝내기' }).isVisible(), false);
     assert.deepEqual(errors, []);

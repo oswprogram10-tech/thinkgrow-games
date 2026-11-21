@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>교과 개념 매칭 게임 (Word Match)</title>
+  <title>어휘 매칭</title>
   <style>
     :root {
       --bg: #0b0f19;
@@ -53,6 +53,7 @@
       font-weight: 600;
     }
     .score { font-size: 18px; font-weight: 700; color: #10b981; }
+    .score .miss { font-size: 13px; font-weight: 600; color: var(--text-muted); }
     .grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -133,11 +134,11 @@
 
 <div class="game-container">
   <div class="screen-overlay" id="startScreen">
-    <div class="badge" style="margin-bottom: 12px;">다교과 개념 매칭 게임</div>
-    <h2 style="font-size: 24px; margin-bottom: 8px;">🧩 교과 개념 단어 매칭</h2>
+    <div class="badge" id="setBadge" style="margin-bottom: 12px;"></div>
+    <h2 style="font-size: 24px; margin-bottom: 8px;">🧩 어휘 매칭</h2>
     <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">
-      개념 단어와 그에 알맞은 뜻(설명) 카드를 짝지어 보세요!<br>
-      짝을 맞출 때마다 점수를 얻어요.
+      낱말 카드와 그 뜻 카드를 짝지어 보세요!<br>
+      짝을 맞추면 25점, 틀리면 5점이 깎여요.
     </p>
     <button class="btn-start" id="startBtn" type="button" disabled>게임 시작</button>
     <p class="status-line" id="connectStatus" role="status" style="margin: 12px 0 0;"></p>
@@ -146,7 +147,8 @@
   <div class="screen-overlay" id="endScreen" style="display: none;">
     <div class="badge" id="endBadge" style="margin-bottom: 12px;">클리어!</div>
     <h2 style="font-size: 24px; margin-bottom: 8px;" id="endTitle">🎉 모든 짝을 찾았습니다!</h2>
-    <div style="font-size: 42px; font-weight: 800; color: #10b981; margin: 12px 0;" id="finalScoreText">0점</div>
+    <div style="font-size: 42px; font-weight: 800; color: #10b981; margin: 12px 0 4px;" id="finalScoreText">0점</div>
+    <div style="font-size: 14px; color: var(--text-muted); margin-bottom: 12px;" id="finalDetail"></div>
     <div class="status-line" id="sendStatus" role="status"></div>
     <div class="end-actions">
       <button class="btn-start" id="resendBtn" type="button" hidden>다시 보내기</button>
@@ -161,7 +163,7 @@
 
   <div class="header">
     <span class="badge" id="playerTag">참가자: 연습</span>
-    <span class="score" id="scoreDisplay">0점</span>
+    <span class="score"><span id="scoreDisplay">0점</span> <small id="missDisplay" class="miss">틀린 횟수 0</small></span>
   </div>
 
   <div class="grid" id="grid"></div>
