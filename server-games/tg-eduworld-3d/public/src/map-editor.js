@@ -527,13 +527,14 @@
    const{pointerId,shiftKey=false,capture=this.canvas}=info;
    if(this.pickingProcessFocus){this.pickingProcessFocus=false;this.$('pl-focus-x').value=Math.round(point.x*10)/10;this.$('pl-focus-z').value=Math.round(point.z*10)/10;this.$('pl-focus-hint').textContent='좌표 ('+Math.round(point.x*10)/10+', '+Math.round(point.z*10)/10+')를 지정했습니다. 초안 반영을 눌러 저장하세요.';this.notice('관찰 중심 좌표를 ('+Math.round(point.x*10)/10+', '+Math.round(point.z*10)/10+')로 지정했습니다.');this.draw();return;}
    const currentTool=this.$('tool').value;
+   // (as its hint says: a point is dragged to move it; a press away from the points adds one)
+   if(currentTool==='road-node'&&this.beginRoadDrag(point.x,point.z,pointerId,capture))return;
    if(['road-straight','road-curve','road-grid','road-parallel','road-circle','road-segment','road-node','road-delete'].includes(currentTool)){
      safeRun(()=>this.handleRoadToolClick(point.x,point.z,shiftKey),this);
      return;
    }
    if(currentTool==='road-sketch'){safeRun(()=>this.beginRoadSketch(point.x,point.z,pointerId,capture),this);return;}
    if(currentTool==='river-move'){this.beginRiverDrag(point.x,point.z,pointerId,capture);return;}
-   if(currentTool==='road-node'&&this.beginRoadDrag(point.x,point.z,pointerId,capture))return;
    if(this.isBrush()){this.stroke={before:L.clone(this.lesson),visited:new Set(),id:pointerId};capture.setPointerCapture(pointerId);this.paint(point.x,point.z);}else safeRun(()=>this.single(point.x,point.z),this);
   }
   // true when a drag in progress took the point
@@ -645,8 +646,35 @@
    }
    return null;
   }
+  // What a road tool would draw now, for the 3D view: guide lines (map points), the road width, the point a
+  // click would snap to, and where the new road would cross existing roads (junctions to be made).
+  roadGuide(point){
+   const tool=this.$('tool').value;if(!tool.startsWith('road-')||this.lesson.schema!==2)return null;
+   const world=L.worldFor(this.lesson),width=Number(this.$('river-width')?.value||6.4),lines=[];
+   const snapped=point?this.snapInputPosition(point.x,point.z):null,draft=this.roadDraft,sketch=this.roadSketch;
+   const curve=(a,c,b,n=24)=>Array.from({length:n+1},(_,i)=>{const t=i/n,u=1-t;return{x:u*u*a.x+2*u*t*c.x+t*t*b.x,z:u*u*a.z+2*u*t*c.z+t*t*b.z};});
+   if(sketch)lines.push([...sketch.points,...(point?[{x:point.x,z:point.z}]:[])]);
+   else if(draft&&snapped){
+    const start=draft.start||draft.p1||draft.center||(draft.from&&this.lesson.map.roadGraph?.nodes.find(n=>n.id===draft.from));
+    if(draft.tool==='road-curve'&&draft.step===2&&draft.control)lines.push(curve(start,draft.control,snapped));
+    else if(draft.tool==='road-circle'&&draft.center){const r=Math.max(6,Math.min(30,Math.hypot(snapped.x-draft.center.x,snapped.z-draft.center.z)));lines.push(Array.from({length:49},(_,i)=>({x:draft.center.x+Math.cos(i/48*Math.PI*2)*r,z:draft.center.z+Math.sin(i/48*Math.PI*2)*r})));}
+    else if(draft.tool==='road-grid'&&draft.step===2){
+     const p1=draft.p1,p2=draft.p2,ux=p2.x-p1.x,uz=p2.z-p1.z,Lu=Math.hypot(ux,uz);
+     if(Lu>=6){const uh={x:ux/Lu,z:uz/Lu},vh={x:-uh.z,z:uh.x},Lv=(snapped.x-p1.x)*vh.x+(snapped.z-p1.z)*vh.z,Nu=Math.max(1,Math.min(6,Math.round(Lu/12))),Nv=Math.max(1,Math.min(6,Math.round(Math.abs(Lv)/12)));
+      for(let j=0;j<=Nv;j++){const a={x:p1.x+vh.x*j*Lv/Nv,z:p1.z+vh.z*j*Lv/Nv};lines.push([a,{x:a.x+uh.x*Lu,z:a.z+uh.z*Lu}]);}
+      for(let i=0;i<=Nu;i++){const a={x:p1.x+uh.x*i*Lu/Nu,z:p1.z+uh.z*i*Lu/Nu};lines.push([a,{x:a.x+vh.x*Lv,z:a.z+vh.z*Lv}]);}}
+    }
+    else if(start)lines.push([{x:start.x,z:start.z},{x:snapped.x,z:snapped.z}]);
+    if(draft.control)lines.push([{x:draft.control.x-.8,z:draft.control.z},{x:draft.control.x+.8,z:draft.control.z}]);
+   }
+   // crossings of the first guide line with the roads already there
+   const crossings=[],segX=(p,q,r,s2)=>{const dx=q.x-p.x,dz=q.z-p.z,ex=s2.x-r.x,ez=s2.z-r.z,c=dx*ez-dz*ex;if(Math.abs(c)<1e-7)return null;const t=((r.x-p.x)*ez-(r.z-p.z)*ex)/c,u=((r.x-p.x)*dz-(r.z-p.z)*dx)/c;return t>.02&&t<.98&&u>=0&&u<=1?{x:p.x+dx*t,z:p.z+dz*t}:null;};
+   const guide=lines[0];
+   if(!sketch&&guide&&guide.length>1&&world.segments&&!(draft?.tool==='road-grid'||draft?.tool==='road-circle'))for(const edge of world.segments){const pts=edge.points?.length>1?edge.points:[edge.a,edge.b];for(let i=0;i+1<guide.length;i++)for(let j=0;j+1<pts.length;j++){const hit=segX(guide[i],guide[i+1],pts[j],pts[j+1]);if(hit&&!crossings.some(c=>Math.hypot(c.x-hit.x,c.z-hit.z)<1.5))crossings.push(hit);}}
+   return{lines,width,snap:snapped&&(snapped.node||snapped.edge)?{x:snapped.x,z:snapped.z}:null,cursor:snapped,crossings,elevation:Number(this.$('road-elevation')?.value||0)};
+  }
   // tools the 3D view can use (the others still work on the 2D map)
-  usableIn3D(tool=this.$('tool').value){return tool==='building'||tool==='sign'||tool==='tree'||tool==='erase'||tool==='closure'||tool.startsWith('asset:')||tool.startsWith('landmark:');}
+  usableIn3D(tool=this.$('tool').value){return tool.startsWith('road-')||tool==='building'||tool==='sign'||tool==='tree'||tool==='erase'||tool==='closure'||tool.startsWith('asset:')||tool.startsWith('landmark:');}
   placementTransform(x,z,assetId,rotation,scale,world,{building=false}={}){
    const spec=A?.get(assetId),aligned=building?this.nearestRoadsidePlacement(x,z,assetId,rotation,scale,world):null;
    if(aligned)return aligned;
@@ -1159,7 +1187,7 @@
             }
           }
         }
-        if(bestEdge) return { x: Math.round(bestEdge.x*10)/10, z: Math.round(bestEdge.z*10)/10 };
+        if(bestEdge) return { x: Math.round(bestEdge.x*10)/10, z: Math.round(bestEdge.z*10)/10, edge: true };
       }
     }
 

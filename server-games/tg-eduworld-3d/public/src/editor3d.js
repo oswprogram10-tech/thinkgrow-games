@@ -176,8 +176,15 @@
    view.canvas.setPointerCapture(event.pointerId);
   }
 
+  // is the editor in a drag of its own (free-curve road, moving a road point, a brush stroke) for this pointer
+  toolDragging(pointerId) {
+   const ed = this.editor;
+   return [ed.roadSketch?.pointerId, ed.roadDrag?.pointerId, ed.stroke?.id, ed.riverDrag?.pointerId].includes(pointerId);
+  }
+
   move(event) {
    const d = this.drag, view = this.editor.view;
+   if (!d && this.toolDragging(event.pointerId)) { const point = view.pickGround(event.clientX, event.clientY); if (point) this.editor.toolMove(point, { pointerId: event.pointerId, surface: '3d' }); return; }
    if (!d || d.id !== event.pointerId) return;
    const dx = event.clientX - d.x, dy = event.clientY - d.y;
    d.x = event.clientX; d.y = event.clientY;
@@ -187,6 +194,13 @@
 
   up(event, type) {
    const d = this.drag;
+   if (!d && this.toolDragging(event.pointerId)) {
+    const point = type === 'pointerup' ? this.editor.view.pickGround(event.clientX, event.clientY) : null;
+    const before = this.editor.lesson;
+    this.editor.toolUp(point, { pointerId: event.pointerId, surface: '3d' });
+    if (this.editor.lesson !== before) this.previewKey = null;
+    return;
+   }
    if (!d || d.id !== event.pointerId) return;
    this.drag = null;
    // a short right click (no turning) cancels the step in progress, as on the 2D map
@@ -202,14 +216,16 @@
    if (!point) { this.say('땅 위를 눌러 주세요.', true); return; }
    const before = ed.lesson;
    ed.toolDown(point, { pointerId: event.pointerId, button: 0, shiftKey: event.shiftKey, capture: view.canvas, surface: '3d' });
-   if (ed.lesson !== before) { view.pulsePlacement(); this.previewKey = null; }
+   if (ed.lesson !== before) { if (!ed.$('tool').value.startsWith('road-')) view.pulsePlacement(); this.previewKey = null; }
   }
 
   // the ghost under the pointer: what the tool would do there (asset, place, eraser target, road to close)
   updatePreview() {
    const ed = this.editor, view = ed.view, p = this.hoverAt;
    if (this.mode !== 'tool' || !p || this.drag || !ed.usableIn3D()) { if (this.previewKey) { view.hidePlacement(); this.previewKey = null; } return; }
-   const tool = ed.$('tool').value, key = [p.x, p.y, tool, ed.$('rotation').value, ed.$('scale').value, ed.history.length, ed.future.length, view.free?.x, view.free?.z, view.free?.distance, view.free?.yaw, view.free?.tilt].join('|');
+   const tool = ed.$('tool').value;
+   if (tool.startsWith('road-')) { this.updateRoadGuide(p, tool); return; }
+   const key = [p.x, p.y, tool, ed.$('rotation').value, ed.$('scale').value, ed.history.length, ed.future.length, view.free?.x, view.free?.z, view.free?.distance, view.free?.yaw, view.free?.tilt].join('|');
    if (key === this.previewKey) return;
    this.previewKey = key;
    const point = view.pickGround(p.x, p.y);
@@ -223,6 +239,21 @@
    const points = preview.points ? preview.points.map((q) => ({ x: q.x, y: (q.y ?? M.heightAt(world, q.x, q.z)) + 0.35, z: q.z })) : [];
    view.showPlacement({ x: preview.x, y, z: preview.z }, { width: preview.width, depth: preview.depth, rotation: (preview.rotation || 0) * Math.PI / 180, points, spec: preview.spec?.glb ? preview.spec : null, scale: preview.scale || 1, blocked: Boolean(preview.blocked), height: preview.kind === 'closure' ? 0 : preview.kind === 'landmark' ? 3 : Math.max(1, (preview.spec?.collision?.height || 3) * (preview.scale || 1)) });
    this.previewNote = preview.blocked && preview.kind === 'asset' ? preview.blocked : preview.offRoad ? '길 위가 아니에요. 학생이 닿을 수 있게 길 위를 고르면 좋아요.' : '';
+  }
+
+  updateRoadGuide(p, tool) {
+   const ed = this.editor, view = ed.view, draft = ed.roadDraft, sketch = ed.roadSketch;
+   const key = ['road', p.x, p.y, tool, draft ? JSON.stringify(draft) : '', sketch ? sketch.points.length : -1, ed.history.length, ed.future.length, ed.$('river-width')?.value, ed.$('road-elevation')?.value, view.free?.x, view.free?.z, view.free?.distance, view.free?.yaw, view.free?.tilt].join('|');
+   if (key === this.previewKey) return;
+   this.previewKey = key;
+   const point = view.pickGround(p.x, p.y);
+   const now = performance.now();
+   if (point && now - (this.hoverSyncAt || 0) > 100) { this.hoverSyncAt = now; ed.hoverPoint = point; ed.draw(); }
+   let guide = null;
+   try { guide = ed.roadGuide(point); } catch { guide = null; }
+   if (!guide) { view.hidePlacement(); return; }
+   view.showRoadGuide(guide);
+   this.previewNote = guide.crossings.length ? `이 길은 ${guide.crossings.length}곳에서 다른 길과 만나 교차로가 생겨요.` : guide.snap ? '기존 길에 이어져요.' : '';
   }
 
   // [ and ] turn what is being placed by 15 degrees

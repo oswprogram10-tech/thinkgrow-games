@@ -83,6 +83,7 @@
   'landmark:park': '공원 입구', 'landmark:library': '도서관 입구', 'landmark:museum': '박물관 입구',
  };
  const SIM_NOTE = '지금은 가운데 2D 지도에서 편집해요. 3D에서 바로 편집하기는 다음 단계에서 열려요.';
+ const ROAD_NOTE = '3D 화면에서 끌거나 눌러 길을 그려요. 밝은 원은 기존 길에 이어지는 곳, 주황 원은 교차로가 생기는 곳이에요. 오른쪽 짧게 클릭이나 Esc로 취소해요.';
  const PLACE_NOTE = '3D 화면에서 원하는 자리를 누르면 놓여요. 놓을 수 없는 자리는 빨갛게 보여요. [ ] 키로 돌려요.';
  const THREE_D_PANELS = ['things', 'place'];
  const CATEGORY_TOOLS = {
@@ -183,6 +184,12 @@
   fit.append(body);
   panel.append(head, fit);
   host.append(panel);
+  // Working on the scene folds the panel to its title line, so it does not cover where you are editing;
+  // pointing at it (or its title, or Tab into it) opens it again.
+  const unfold = () => panel.classList.remove('e3d-compact');
+  panel.addEventListener('pointerenter', unfold);
+  panel.addEventListener('focusin', unfold);
+  head.addEventListener('click', (event) => { if (event.target !== closeBtn) unfold(); });
 
   const bar = el('div', 'e3d-bar e3d-glass', null, { role: 'toolbar', 'aria-label': '3D 편집 도구' });
   const pill = el('span', 'e3d-bar-pill', null, { 'aria-hidden': 'true' });
@@ -320,11 +327,11 @@
      return { cols: [col] };
     }
     const cols = [
-     toolCarousel('road', '길 종류', '길 종류'),
+     toolCarousel('road', '길 종류', '길 종류', true),
      selectCarousel($('river-width'), '길 폭', '길 폭', widthIcon()),
      numberCarousel($('road-elevation'), '길 높이', '길 높이', ELEVATIONS.map((m) => ({ value: m, text: m ? `+${m}m` : '지상' })), liftIcon()),
     ];
-    return { cols, foot: SIM_NOTE };
+    return { cols, foot: ROAD_NOTE, hint: true };
    },
    things() {
     return {
@@ -423,7 +430,7 @@
    const was = isOpen;
    isOpen = true;
    host.hidden = false;
-   panel.classList.remove('e3d-out');
+   panel.classList.remove('e3d-out', 'e3d-compact');
    if (!was) { panel.classList.remove('e3d-in'); void panel.offsetWidth; panel.classList.add('e3d-in'); }
    render(id, was);
    clearInterval(hintTimer);
@@ -478,6 +485,7 @@
    }
    if (type === 'escape' && isOpen) { closePanel(); return true; }
    if (type === 'close') { closePanel(true); return false; }
+   if (type === 'stage-click' && isOpen && api.mode() === 'tool') panel.classList.add('e3d-compact');
    if (type === 'settings' || type === 'big2d') { switches.forEach((s) => s.sync()); if (isOpen && panelId === 'more') refreshMore(); }
    return false;
   });

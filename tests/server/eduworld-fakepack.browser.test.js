@@ -611,6 +611,80 @@ t('map editor: place on the 3D scene, same as the 2D map; blocked spots refused;
   await f.waitForFunction((k) => window.EduWorldTeacher.mapEditor().lesson.assets.length === k - 1, n, { timeout: 10000 });
 });
 
+// 3D editor step 3: roads on the 3D scene. A free curve dragged on the scene becomes a road students can
+// walk; a straight road shows (before the second click) where it will cross roads, and makes junctions
+// there; a road point is dragged to a new place.
+t('map editor: draw roads on the 3D scene: free curve, straight road with junction preview, drag a road point', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c12');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-enter:not([hidden])', { timeout: 30000 });
+  await f.click('.e3d-enter');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); ed.$('road-manual').click(); });
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().lesson.map.roadMode === 'manual', null, { timeout: 10000 });
+  const screenOf = (p) => f.evaluate(({ x, z }) => {
+    const ed = window.EduWorldTeacher.mapEditor(), view = ed.view, M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson);
+    view.camera.updateMatrixWorld(true);
+    const v = new THREE.Vector3(x, M.heightAt(world, x, z), z).project(view.camera), r = view.canvas.getBoundingClientRect();
+    return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+  }, p).then((q) => ({ x: q.x + frameBox.x, y: q.y + frameBox.y })); // (page coordinates: add where the game frame is)
+  const frameBox = await page.locator('iframe').first().boundingBox();
+  // an open stretch of land with no road, seen from above
+  const area = await f.evaluate(() => {
+    const ed = window.EduWorldTeacher.mapEditor(), M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson), api = ed.e3d.api();
+    api.big2D(false); api.setTool('road-sketch'); api.setMode('tool');
+    for (let x = -70; x <= 50; x += 6) for (let z = -70; z <= 50; z += 6) {
+      const pts = [[x, z], [x + 10, z + 8], [x + 20, z]];
+      if (pts.every(([px, pz]) => M.onLand(world, px, pz) && !M.walkable(world, px, pz) && Math.min(...world.segments.map((e) => M.edgeDistance(px, pz, e))) > 8)) {
+        ed.view.freeLookAt(x + 10, z + 4); ed.view.free.distance = 60; ed.view.free.tilt = 1.3; return pts.map(([px, pz]) => ({ x: px, z: pz }));
+      }
+    }
+    return null;
+  });
+  assert.ok(area, 'open land for a road');
+  await page.waitForTimeout(1200);
+  const segs = () => f.evaluate(() => window.EduWorldTeacher.mapEditor().lesson.map.roadGraph.segments.length);
+  const before = await segs();
+  const [a, m, b] = [await screenOf(area[0]), await screenOf(area[1]), await screenOf(area[2])];
+  await page.mouse.move(a.x, a.y); await page.mouse.down();
+  await page.mouse.move(m.x, m.y, { steps: 10 }); await page.mouse.move(b.x, b.y, { steps: 10 });
+  await page.waitForTimeout(400);
+  assert.ok(await f.evaluate(() => Boolean(window.EduWorldTeacher.mapEditor().view.placementPreview)), 'the curve is drawn while dragging');
+  await page.mouse.up();
+  await f.waitForFunction((n) => window.EduWorldTeacher.mapEditor().lesson.map.roadGraph.segments.length > n, before, { timeout: 10000 });
+  assert.ok(await f.evaluate((p) => window.EduMap.walkable(window.EduLessons.worldFor(window.EduWorldTeacher.mapEditor().lesson), p.x, p.z), area[1]), 'students can walk the new curve');
+  // a straight road across an existing road: junction rings before the second click, a junction after it
+  const cross = await f.evaluate(() => {
+    const ed = window.EduWorldTeacher.mapEditor(), world = window.EduLessons.worldFor(ed.lesson), M = window.EduMap, api = ed.e3d.api();
+    api.setTool('road-straight');
+    const seg = world.segments.find((e) => Math.abs(e.a.x - e.b.x) < 0.01 && Math.abs(e.b.z - e.a.z) >= 10 && Math.abs(e.a.x) < 40 && Math.abs(e.a.z) < 40);
+    const x = seg.a.x, z = (seg.a.z + seg.b.z) / 2;
+    const p = { x: x - 9, z }, q = { x: x + 9, z };
+    if (![p, q].every((o) => M.onLand(world, o.x, o.z))) return null;
+    ed.view.freeLookAt(x, z); ed.view.free.distance = 55; ed.view.free.tilt = 1.3;
+    return { p, q };
+  });
+  assert.ok(cross, 'a road to cross');
+  await page.waitForTimeout(1200);
+  const p1 = await screenOf(cross.p), p2 = await screenOf(cross.q);
+  await page.mouse.click(p1.x, p1.y);
+  await page.mouse.move(p2.x, p2.y, { steps: 5 }); await page.waitForTimeout(800);
+  assert.match(await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().previewNote()), /교차로/);
+  const segsBefore = await segs();
+  await page.mouse.click(p2.x, p2.y);
+  await f.waitForFunction((n) => window.EduWorldTeacher.mapEditor().lesson.map.roadGraph.segments.length >= n + 3, segsBefore, { timeout: 10000 });
+  // drag a road point (the straight road's end) to a new place
+  const node = await f.evaluate((q) => { const ed = window.EduWorldTeacher.mapEditor(); ed.e3d.api().setTool('road-node'); return ed.lesson.map.roadGraph.nodes.map((n) => ({ ...n, d: Math.hypot(n.x - q.x, n.z - q.z) })).sort((u, v) => u.d - v.d)[0]; }, cross.q);
+  assert.ok(node.d < 4, 'the road end is a road point (clicks snap a little)');
+  const from = await screenOf(node), to = await screenOf({ x: node.x + 3, z: node.z + 4 });
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().setCheck('snap', false)); // (grid snap would round the drop to 6 units)
+  await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(800);
+  const moved = await f.evaluate((id) => window.EduWorldTeacher.mapEditor().lesson.map.roadGraph.nodes.find((n) => n.id === id), node.id);
+  assert.ok(moved && Math.hypot(moved.x - (node.x + 3), moved.z - (node.z + 4)) < 1.5, `point moved to ${moved?.x},${moved?.z}`);
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded

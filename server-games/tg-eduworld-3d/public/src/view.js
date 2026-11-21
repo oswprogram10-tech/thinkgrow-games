@@ -516,6 +516,26 @@
    if(spec?.glb){this.requestModel(spec);const model=this.models.get(spec.id);if(model){const placement=new T.Matrix4().compose(new T.Vector3(point.x,point.y+.05,point.z),new T.Quaternion().setFromEuler(new T.Euler(0,rotation,0)),new T.Vector3(scale*(spec.glb.modelScale||spec.modelScale||1),scale*(spec.glb.modelScale||spec.modelScale||1),scale*(spec.glb.modelScale||spec.modelScale||1)));for(const source of model.meshes){const mesh=new T.Mesh(source.geometry,source.material.clone());mesh.material.transparent=true;mesh.material.opacity=.65;mesh.material.depthWrite=false;mesh.matrix.copy(placement).multiply(source.matrixWorld);mesh.matrixAutoUpdate=false;mesh.userData.sharedGeometry=true;group.add(mesh);}}}
    group.userData.anchor={x:point.x,y:point.y,z:point.z};this.placementPreview=group;this.scene.add(group);
   }
+  // Road guide for the map editor's road tools: translucent ribbons along the guide lines (on the ground, or
+  // raised by the road height), a ring where a click would snap to a road, and small rings where junctions
+  // would be made. Shares the ghost's slot, so hidePlacement() removes it.
+  showRoadGuide({lines=[],width=6.4,snap=null,cursor=null,crossings=[],elevation=0}={}){
+   this.hidePlacement();if(!this.scene||!this.world)return;
+   const group=new T.Group(),up=elevation+.3,yAt=(p)=>M.heightAt(this.world,p.x,p.z)+up;
+   const ribbonMat=new T.MeshBasicMaterial({color:0x68e7d0,transparent:true,opacity:.42,depthWrite:false,side:T.DoubleSide});
+   for(const line of lines){
+    if(!line||line.length<2)continue;const pos=[];
+    for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i],len=Math.hypot(b.x-a.x,b.z-a.z);if(len<.01)continue;const dx=-(b.z-a.z)/len*width/2,dz=(b.x-a.x)/len*width/2,ya=yAt(a),yb=yAt(b);pos.push(a.x-dx,ya,a.z-dz,a.x+dx,ya,a.z+dz,b.x-dx,yb,b.z-dz,a.x+dx,ya,a.z+dz,b.x+dx,yb,b.z+dz,b.x-dx,yb,b.z-dz);}
+    if(pos.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));group.add(new T.Mesh(g,ribbonMat));}
+    const centre=new T.Line(new T.BufferGeometry().setFromPoints(line.map(p=>new T.Vector3(p.x,yAt(p)+.05,p.z))),new T.LineBasicMaterial({color:0x2fe3bd,depthTest:false}));centre.renderOrder=3;group.add(centre);
+   }
+   const ring=(p,r,color)=>{const m=new T.Mesh(new T.RingGeometry(r*.72,r,32),new T.MeshBasicMaterial({color,transparent:true,opacity:.95,depthTest:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(p.x,yAt(p)+.08,p.z);m.renderOrder=4;group.add(m);};
+   if(cursor&&!snap)ring(cursor,1.1,0xffffff);
+   if(snap)ring(snap,2.2,0x2fe3bd);
+   for(const c of crossings)ring(c,1.6,0xffb347);
+   if(!group.children.length)return;
+   group.userData.anchor={x:0,y:0,z:0};this.placementPreview=group;this.scene.add(group);
+  }
   // a short settle (0.92 -> 1) of the ghost where something was just placed
   pulsePlacement(){if(this.placementPreview)this.placePulse={group:this.placementPreview,t0:performance.now()};}
   hidePlacement(){if(!this.placementPreview)return;this.placementPreview.traverse(item=>{if(!item.userData.sharedGeometry)item.geometry?.dispose();item.material?.dispose();});this.placementPreview.parent?.remove(this.placementPreview);this.placementPreview=null;}
