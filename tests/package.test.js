@@ -134,6 +134,14 @@ test('warns about declared but unused permissions and app-builtin ids', () => {
     assert.ok(r.warnings.some((w) => /내장 게임 id/.test(w)));
   } finally { g.cleanup(); }
   assert.deepEqual(checkManifest({ id: 'ab', name: 'n', version: '1.0.0', entry: 'index.html', sdk: '1', permissions: [], author: 'a' }).errors, []);
+  const base = { id: 'ab', name: 'n', version: '1.0.0', entry: 'index.html', sdk: '1', author: 'a' };
+  const scoring = { pointsPerPair: 25, pointsPerMiss: 10 };
+  assert.deepEqual(checkManifest({ ...base, permissions: ['result', 'content'], contentScoring: scoring }).errors, []);
+  assert.match(checkManifest({ ...base, permissions: ['result'], contentScoring: scoring }).errors.join(), /contentScoring/, 'needs the content permission');
+  for (const bad of [{ pointsPerPair: 0, pointsPerMiss: 1 }, { pointsPerPair: 2.5, pointsPerMiss: 1 }, { pointsPerPair: 5, pointsPerMiss: -1 },
+    { pointsPerPair: 5 }, { pointsPerPair: 5, pointsPerMiss: 1, bonus: 2 }]) {
+    assert.notDeepEqual(checkManifest({ ...base, permissions: ['content'], contentScoring: bad }).errors, [], JSON.stringify(bad));
+  }
 });
 
 // --- inspectZip rejects zips built by hand ---------------------------------------------

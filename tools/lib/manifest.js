@@ -21,6 +21,9 @@ export function checkManifest(manifest) {
   }
   const entryProblem = pathProblem(manifest.entry);
   if (entryProblem) errors.push(`manifest.json: entry ${entryProblem}`);
+  if (manifest.contentScoring && !manifest.permissions.includes('content')) {
+    errors.push('manifest.json: contentScoring은 permissions에 "content"가 있을 때만 쓸 수 있습니다.');
+  }
   const major = Number(manifest.sdk);
   if (!supportedMajors().includes(major)) {
     errors.push(`manifest.json: sdk "${manifest.sdk}"는 지원하지 않는 주 버전입니다(지원: ${supportedMajors().join(', ')}).`);
@@ -49,6 +52,7 @@ export function packageManifest(manifest) {
     sdk: String(SDK_MAJOR),
     sdkVersion: SDK_VERSION,
     permissions: [...manifest.permissions],
+    ...(manifest.contentScoring ? { contentScoring: { ...manifest.contentScoring } } : {}),
     runtime: { type: 'static', entry_file: manifest.entry, bundled_dependencies: true },
     endpoints: { student: `/${manifest.entry}`, teacher: null, studio: null, health: null },
     transports: ['http'],

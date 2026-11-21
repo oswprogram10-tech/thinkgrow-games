@@ -28,6 +28,8 @@ test('word_match manifest passes the manifest check', () => {
   assert.deepEqual(r.warnings, []);
   assert.equal(manifest.id, 'tg-word-match');
   assert.deepEqual(manifest.permissions, ['result', 'progress', 'content']);
+  // The app recomputes a teacher-content score with this rule: it must be the game's own formula.
+  assert.deepEqual(manifest.contentScoring, { pointsPerPair: PAIR_POINTS, pointsPerMiss: MISS_PENALTY });
 });
 
 test('word_match builds a package that passes the app-rule check, with the SDK on top', () => {
@@ -38,6 +40,7 @@ test('word_match builds a package that passes the app-rule check, with the SDK o
   assert.ok(built.files.includes('thinkgrow-game-sdk.js'));
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
+  assert.deepEqual(check.manifest.contentScoring, { pointsPerPair: 25, pointsPerMiss: 10 }, 'the app reads the scoring rule from the package');
   const paths = readZip(built.zip).map((e) => e.path).sort();
   assert.deepEqual(paths, ['game.js', 'index.html', 'manifest.json', 'result.js', 'thinkgrow-game-sdk.js', 'words.js']);
 });

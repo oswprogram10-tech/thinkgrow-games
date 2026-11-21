@@ -151,6 +151,7 @@ sdk.exit('completed');                       // 게임이 스스로 끝냄(응�
 | `sdk` | SDK 주 버전 문자열. 이 저장소는 지금 `"1"`만 빌드 |
 | `permissions` | `result`, `progress`, `save`, `content` 중 쓰는 것. 코드가 쓰는데 선언하지 않으면 패키징 거부, 선언만 하고 안 쓰면 경고 |
 | `author`, `name` | 1~100자 |
+| `contentScoring` | 선택. `{ pointsPerPair: 1~1000, pointsPerMiss: 0~1000 }`. `permissions`에 `content`가 있을 때만. 교사 문항 판의 결과를 앱이 서버가 본 짝·틀린 횟수로 다시 계산하는 공식: `max(0, pointsPerPair × 찾은 짝 − pointsPerMiss × 틀린 횟수)`, 만점 `pointsPerPair × 전체 짝`. 없으면 앱은 점수를 `만점 × 찾은 짝 / 전체 짝`으로 자르기만 함 |
 
 다른 필드는 거부합니다. 패키저가 zip에 넣는 `manifest.json`에는 앱 업로드 경로가 읽는 필드(`schema_version: "1.0"`, `runtime: {type: "static", entry_file}`, `endpoints`, `transports`, `storage`)와 `sdkVersion`을 더합니다.
 

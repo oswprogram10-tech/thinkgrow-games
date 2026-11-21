@@ -7,5 +7,9 @@
   "permissions": ["result", "progress", "content"],
   "author": "생각쑥쑥",
   "description": "교과 낱말과 뜻을 짝지으며 개념을 익히는 게임. 학년군별 낱말 묶음에서 판마다 새로 뽑아요.",
-  "category": "교과 어휘"
+  "category": "교과 어휘",
+  "contentScoring": {
+    "pointsPerPair": 25,
+    "pointsPerMiss": 10
+  }
 }
