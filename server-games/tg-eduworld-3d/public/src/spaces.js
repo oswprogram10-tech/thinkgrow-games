@@ -27,6 +27,7 @@
    {name:'bench',x:-1.8,z:-1.2,width:.4,depth:1.3,height:.5,color:'#BDA06F'},
    {name:'cabinet',x:1.7,z:-1.8,width:.9,depth:.45,height:1.4,color:'#BD9F74'}],true)
  };
+ Object.setPrototypeOf(PROFILES,null); // looked up by a profile id from lesson data
  // One rendered room per function; placed buildings still have separate space IDs.
  function table(name,x,z,width=1.5,depth=.9,color='#C6AA7D'){
   const parts=[{name:name+'-top',x,z,y:.72,width,depth,height:.12,color,solid:true}];

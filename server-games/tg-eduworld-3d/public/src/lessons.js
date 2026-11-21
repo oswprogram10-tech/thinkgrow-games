@@ -1,6 +1,7 @@
 (function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./core.js'):root.EduWorldCore,typeof module==='object'&&module.exports?require('./map.js'):root.EduMap,typeof module==='object'&&module.exports?require('./terrain.js'):root.EduTerrain,typeof module==='object'&&module.exports?require('./assets.js'):root.EduAssets,typeof module==='object'&&module.exports?require('./spaces.js'):root.EduSpaces);if(typeof module==='object'&&module.exports)module.exports=api;else root.EduLessons=api;})(typeof globalThis!=='undefined'?globalThis:this,function(Core,MapGen,Terrain,Assets,Spaces){
   'use strict';
   const SUBJECTS={english:'영어 길 안내',social:'사회 · 우리 동네',math:'수학 · 쌓기나무',science:'과학 · 먹이 관계',safety:'안전 통합 주제 · 경로 코딩'};
+  Object.setPrototypeOf(SUBJECTS,null); // looked up by a name from lesson data: 'constructor' must find nothing
   const POIS=[{id:'park',name:'공원',x:0,z:-12},{id:'library',name:'도서관',x:-18,z:-14.4},{id:'museum',name:'박물관',x:18,z:-14.4},{id:'pond',name:'연못',x:18,z:12},{id:'shelter',name:'집결지',x:0,z:24}];
   const SOURCE='https://ncic.re.kr/';
   const STARTER_GRADES={english:[5,6],social:[3,4],math:[5,6],science:[5,6],safety:[5,6]};
@@ -109,7 +110,7 @@
     if(!Array.isArray(value.landmarks)||value.landmarks.length>12)fail('LANDMARKS_INVALID');
     const ids=new Set();
     for(const p of value.landmarks){
-      if(!p||!/^[a-z][a-z0-9_-]{0,23}$/.test(p.id)||ids.has(p.id)||typeof p.name!=='string'||p.name.length>32||!p.name.trim()||!Number.isFinite(p.x)||!Number.isFinite(p.z))fail('LANDMARK_INVALID');
+      if(!p||typeof p.id!=='string'||!/^[a-z][a-z0-9_-]{0,23}$/.test(p.id)||Math.abs(p.x)>500||Math.abs(p.z)>500||ids.has(p.id)||typeof p.name!=='string'||p.name.length>32||!p.name.trim()||!Number.isFinite(p.x)||!Number.isFinite(p.z))fail('LANDMARK_INVALID');
       ids.add(p.id);lesson.landmarks.push({id:p.id,name:p.name.trim(),x:p.x,z:p.z});
     }
     if(!Array.isArray(value.assets)||value.assets.length>(lesson.schema===2?200:40)||!Array.isArray(value.closures)||value.closures.length>(lesson.schema===2?100:24))fail('ASSETS_INVALID');

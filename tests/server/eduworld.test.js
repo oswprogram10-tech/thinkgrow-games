@@ -1107,3 +1107,27 @@ test('eduworld: a stream over the class limit is refused with a blocked event (a
   for (const s of [...open, over]) s.close();
   proc.stop();
 });
+
+test('eduworld: a student does not see who asked for help; the demo avatar reaches students as a position; round 2 is the other task', () => {
+  const m = modelRoom('ch');
+  const t = m.contextActor(who('teacher', 1, 'ch'));
+  const [a, b] = [1, 2].map((n) => m.contextActor(who('student', n, 'ch')));
+  m.connect(a, 'tab-student-1'); m.connect(b, 'tab-student-2');
+  const lesson = Lessons.defaultLesson('social');
+  lesson.curriculum = { ...lesson.curriculum, reviewed: true, standardCode: 'X' };
+  const rec = m.createLesson(t, lesson);
+  const pub = m.publish(t, rec.id, rec.version);
+  const runId = m.start(t, { classId: 'ch', lessonId: rec.id, revisionId: pub.revisions[0].id }).run.id;
+  m.command(b, { classId: 'ch', runId, requestId: 'req-help-b', action: 'help' }, 'tab-student-2');
+  const seenByA = m.snapshot(a, 'ch').run.players.find((p) => p.id === b.id);
+  assert.equal(seenByA.help, false, 'another student does not see the help request');
+  assert.equal(m.snapshot(b, 'ch').run.players.find((p) => p.id === b.id).help, true, 'the student sees their own');
+  assert.equal(m.snapshot(t, 'ch').run.players.find((p) => p.id === b.id).help, true, 'the teacher sees it');
+  m.control(t, { classId: 'ch', runId, action: 'demo_start', x: 0, z: 0 });
+  assert.deepEqual(Object.keys(m.snapshot(a, 'ch').run.teacherDemo).sort(), ['active', 'heading', 'x', 'y', 'z']);
+  for (let k = 0; k < 40; k += 1) {
+    const [first, second] = m.newPair(lesson, ['x'], '').variants;
+    assert.notEqual(first % 2, second % 2, 'the two rounds of a two-way task differ');
+    assert.ok(second >= 0 && second < 16);
+  }
+});

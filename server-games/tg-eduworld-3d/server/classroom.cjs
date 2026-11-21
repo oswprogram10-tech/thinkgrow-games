@@ -59,7 +59,8 @@ class Classroom{
   }else if(!row.ownerId){row.ownerId=actor.id;this.save();}
   return actor;
  }
- newPair(lesson,members,message){return {id:id(),members,round:0,variants:[this.randomInt(16),this.randomInt(16)],status:'active',phase:firstPhase(lesson),message,work:[],attempts:0};}
+ newPair(lesson,members,message){const first=this.randomInt(16),second=this.randomInt(8)*2+(1-first%2); // (round 2 gets the other half of a two-way task: the new runner did not just guide it)
+  return {id:id(),members,round:0,variants:[first,second],status:'active',phase:firstPhase(lesson),message,work:[],attempts:0};}
  // A student who comes in after the start (late, a slow tablet, another device) joins the running run as a
  // waiting player at the start point: with the student left alone in an odd class whose first round has not
  // begun, otherwise in a new pair of one that the next late student or the teacher's pair assignment completes.
@@ -364,6 +365,9 @@ class Classroom{
    if(run.teacherDemo&&run.teacherDemo.active&&((run.teacherDemo.lastSeen||0)<=this.now()-15000)){run.teacherDemo.active=false;this.dirty=true;}
   if(run.mode==='explore'){common.run.mode='explore';common.run.totalRounds=0;common.run.completedRounds=0;const where=this.locations(run);common.run.players=common.run.players.map(p=>({...p,...where.get(p.id)}));if(actor.role==='student')common.run.selfSequence=run.actors[actor.id].lastSeq;}
   if(actor.role==='teacher'){common.run.pairs=run.pairs.map(p=>({...clone(p),task:this.task(run,p)}));common.run.results=Object.values(run.results).map(clone);common.run.processResponses=Object.values(run.processResponses||{}).map(clone);return common;}
+  // (a student sees whether others are connected, not who asked the teacher for help; the demo avatar is a position)
+  common.run.players=common.run.players.map(p=>p.id===actor.id?p:{...p,help:false});
+  if(common.run.teacherDemo){const d=common.run.teacherDemo;common.run.teacherDemo={active:true,x:d.x,y:d.y,z:d.z,heading:d.heading};}
   if(!lessonless)common.run.lesson.curriculum.notes='';common.run.myProcessResponse=(run.process&&run.processResponses)?(clone(run.processResponses[actor.id+':'+run.process.processId+':'+run.process.step.id]||null)):null;const pair=this.pairFor(run,actor.id),role=this.role(pair,actor.id),task=this.task(run,pair);
   const mine={id:pair.id,round:pair.round,status:pair.status,role,phase:pair.phase,message:pair.message,partner:pair.members.find(x=>x!==actor.id),work:clone(pair.work),seq:run.actors[actor.id].lastSeq,kind:task.kind};
   // Private task data is constructed per recipient, never serialized with shared class state.
