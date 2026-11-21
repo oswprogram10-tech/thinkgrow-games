@@ -141,6 +141,15 @@
     .game-timer { font-family: monospace; font-size: 18px; font-weight: 800; color: #7dd3fc; text-align: right; white-space: nowrap; line-height: 1.1; }
     .game-timer small { display: block; font-size: 11px; font-weight: 700; color: #cbd5e1; }
     .quiz-goal-box { font-size: 13px; color: var(--accent); font-weight: 600; line-height: 1.35; }
+    .near-block { font-size: 22px; font-weight: 800; color: #fde68a; line-height: 1.25; min-height: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .near-block[hidden] { display: none; }
+    .near-block.none { visibility: hidden; }
+    .bench-notice {
+      position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 22; display: none; text-align: center;
+      background: #1e3a5f; color: #e0f2fe; border: 2px solid #7dd3fc; border-radius: 14px; padding: 10px 14px;
+      font-size: 16px; font-weight: 800; line-height: 1.4; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.45);
+    }
+    .bench-notice.visible { display: block; }
     .orient-hint { display: none; font-size: 12px; color: #cbd5e1; }
     .orient-hint.on { display: block; }
 
@@ -293,6 +302,7 @@
         <div class="game-timer" id="hudTimer"><span id="hudTimerMain">00:00</span><small id="hudTimerLeft" hidden></small></div>
       </div>
       <div class="quiz-goal-box" id="hudQuizGoal">모두 출구로!</div>
+      <div class="near-block none" id="hudNearBlock" hidden></div>
       <div class="orient-hint" id="orientHint">가로로 돌리면 더 크게 보여요</div>
     </div>
 
@@ -310,6 +320,7 @@
       </div>
 
       <div class="teacher-toast" id="teacherToast" role="status" aria-live="polite"></div>
+      <div class="bench-notice" id="benchNotice" role="status" aria-live="polite">이번 단계는 쉬어요. 친구들을 응원해 주세요!</div>
 
       <div class="help-overlay" id="helpOverlay">
         <div class="help-card" role="dialog" aria-labelledby="helpTitle">
@@ -366,6 +377,8 @@
     let attempt = 0;
     let running = false;     // 진행 중인 판이 있다(입력을 보낸다)
     let cleared = false;
+    let timeUp = false;      // 시간이 다 됐다(선생님 안내를 기다린다)
+    let benched = false;     // 선생님이 이번 단계에서 쉬게 했다(입력을 보내지 않는다)
     let snaps = [];          // [{at, s}] 받은 순서대로(도착 시각 포함)
     let mapInfo = { title: '', subject: '' };
     let timeLimit = 0;
@@ -451,6 +464,8 @@
     function resetStage() {
       running = false;
       cleared = false;
+      timeUp = false;
+      setBenched(false);
       world = null;
       roster = {};
       mySlot = null;
@@ -527,6 +542,8 @@
         if (world && Number(msg.stageId) === stageId && Number(msg.attempt) === attempt) { roster = msg.roster || {}; requestDraw(); }
       } else if (msg.event === 'STAGE_EVENT') {
         onStageEvent(msg);
+      } else if (msg.event === 'STAGE_TIME_UP') {
+        onTimeUp(msg);
       } else if (msg.event === 'STAGE_CLEARED') {
         onStageCleared(msg);
       } else if (msg.event === 'STAGE_END_SIGNAL') {
@@ -544,6 +561,9 @@
         if (msg.action === 'SEND_HINT') showToast(`선생님 힌트: ${msg.message || ''}`, 7000);
         else if (msg.action === 'FORCE_OPEN_DOOR') showToast('선생님이 문을 열어 주셨어요!', 5000);
         else if (msg.action === 'RESET_BLOCKS') showToast('선생님이 블록을 제자리로 돌려 주셨어요.', 5000);
+        else if (msg.action === 'RESTART_STAGE') showToast('선생님이 이 단계를 처음부터 다시 시작했어요.', 5000);
+        else if (msg.action === 'BENCHED') { setBenched(true); releaseInput(); }
+        else if (msg.action === 'UNBENCHED') { setBenched(false); sendInput(true); showToast('다시 함께해요! 힘내요.', 4000); }
       } else if (msg.event === 'ERROR') {
         const text = msg.message || '문제가 생겼어요.';
         if ($('screenLobby').classList.contains('active')) showLobbyError(text);
@@ -590,13 +610,58 @@
     $('btnBannerAction').addEventListener('click', () => { if (bannerAction) bannerAction.onClick(); });
 
     // ─── 4. 판: 시작·멈춤·스냅샷·이벤트 ───
+    // 목표 줄: 빈칸은 채워질 때까지 □, 채워지면 그 블록의 글자(world.sockets[i].filled는 블록 번호)
     function goalText(w) {
       if (!w || !w.sockets.length) return '모두 출구로!';
       const sorted = w.sockets.slice().sort((a, b) => a.cy - b.cy || a.cx - b.cx);
-      if (sorted.every(s => s.hidden)) return '목표: 낱말을 순서대로 맞추고 모두 출구로!';
-      const tokens = sorted.map(s => (s.hidden ? '□' : s.token)).filter(Boolean);
+      const word = (s) => {
+        if (!s.hidden) return s.token;
+        const blk = s.filled >= 0 ? w.blocks[s.filled] : null;
+        return blk ? blk.text : '□';
+      };
+      if (sorted.every(s => s.hidden && s.filled < 0)) return '목표: 낱말을 순서대로 맞추고 모두 출구로!';
+      const tokens = sorted.map(word).filter(Boolean);
       if (!tokens.length) return '정답 칸을 채우고 모두 출구로!';
-      return `목표: ${tokens.join(' ')} 를 완성하고 모두 출구로!`;
+      if (sorted.every(s => !s.hidden || s.filled >= 0)) return `완성! ${tokens.join(' ')} · 모두 출구로!`;
+      return `목표: 「${tokens.join(' ')}」 완성하고 모두 출구로!`;
+    }
+    let lastGoal = '';
+    function updateGoal() {
+      const text = goalText(world);
+      if (text === lastGoal) return;
+      lastGoal = text;
+      $('hudQuizGoal').textContent = text;
+    }
+
+    // 내 캐릭터 바로 옆(가로로 한 칸 안, 같은 높이)에 있는, 잠기지 않은 글자 블록
+    function nearBlock() {
+      if (!world || mySlot === null) return null;
+      const me = world.players.find(p => p.slot === mySlot);
+      if (!me) return null;
+      let best = null;
+      let bestGap = Infinity;
+      for (const b of world.blocks) {
+        if (b.locked || b.fixed || b.text === '') continue;
+        const gap = Math.max(b.x - (me.x + me.w), me.x - (b.x + b.w), 0);
+        const overlapY = Math.min(me.y + me.h, b.y + b.h) - Math.max(me.y, b.y);
+        if (gap <= E.CELL && overlapY >= 12 && gap < bestGap) { best = b; bestGap = gap; }
+      }
+      return best;
+    }
+    let lastNear = null;
+    function updateNearBlock() {
+      const b = nearBlock();
+      const text = b ? `앞에 있는 블록: 「${b.text}」` : '';
+      if (text === lastNear) return;
+      lastNear = text;
+      const el = $('hudNearBlock');
+      el.textContent = text;
+      el.classList.toggle('none', !text);
+    }
+
+    function setBenched(on) {
+      benched = !!on;
+      $('benchNotice').classList.toggle('visible', benched);
     }
 
     function onStageSignal(msg, isStart) {
@@ -620,7 +685,16 @@
       if (msg.snapshot) pushSnap(msg.snapshot);
       elapsedBase = Math.max(0, Number(msg.elapsedSeconds) || 0);
       elapsedAt = Date.now();
-      $('hudQuizGoal').textContent = goalText(world);
+      lastGoal = '';
+      lastNear = null;
+      updateGoal();
+      const hasWords = world.blocks.some(b => !b.fixed && b.text !== '');
+      $('hudNearBlock').hidden = !hasWords;
+      $('hudNearBlock').textContent = '';
+      $('hudNearBlock').classList.add('none');
+      lastNear = '';
+      timeUp = false;
+      setBenched(msg.benched === true);
       $('helpSub').textContent = [mapInfo.subject === 'CUSTOM' ? '' : subjectKo(mapInfo.subject), mapInfo.title].filter(Boolean).join(' · ');
       cleared = !!(msg.snapshot && (msg.snapshot.x & 2));
       isSessionEnded = false;
@@ -641,6 +715,19 @@
       }
       tickTimer();
       requestDraw();
+    }
+
+    /** 서버가 판을 멈췄다: 입력을 보내지 않고 선생님 안내를 기다린다. 다음 STAGE_START_SIGNAL이 오면 지워진다. */
+    function onTimeUp(msg) {
+      if (!world || Number(msg.stageId) !== stageId) return;
+      timeUp = true;
+      elapsedBase = Math.max(0, Number(msg.elapsedSeconds) || elapsedNow());
+      if (Number(msg.timeLimit) > 0) timeLimit = Number(msg.timeLimit);
+      running = false;
+      releaseInput();
+      showGameState('⏰ 시간이 다 됐어요!', '선생님 안내를 기다려요.');
+      tickTimer();
+      requestDraw(400);
     }
 
     function onSnapshot(msg) {
@@ -719,7 +806,7 @@
     /** 진행 중이 아니거나 이 화면이 보이지 않으면 모두 false를 보낸다. force가 아니면 바뀐 것만 보낸다. */
     function sendInput(force) {
       if (!myGroupId) return;
-      const inp = running && gameActive() ? currentInput() : { left: false, right: false, jump: false };
+      const inp = running && gameActive() && !benched ? currentInput() : { left: false, right: false, jump: false };
       if (!force && lastSent && lastSent.left === inp.left && lastSent.right === inp.right && lastSent.jump === inp.jump) return;
       if (sendEvent({ event: 'INPUT', left: inp.left, right: inp.right, jump: inp.jump })) lastSent = inp;
     }
@@ -883,6 +970,8 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (!composeFrame(live)) return;
       updateAria();
+      updateGoal();
+      updateNearBlock();
       const s = view.k * view.dpr;
       ctx.setTransform(s, 0, 0, s, 0, 0);
       drawBoard(ctx, world);
@@ -899,6 +988,42 @@
     }
 
     const FONT = '"Pretendard", -apple-system, "Segoe UI", sans-serif';
+
+    /**
+     * 글자가 칸 안에 들어가도록 줄을 나누고 글자 크기를 정한다.
+     * 한 글자·두 글자는 한 줄, 세 글자부터는 두 줄(예: 학교/에, 갑니/다, 먹었/습니다)이고, 숫자·기호(1~4자)는 한 줄이다.
+     * 들어가는 가장 큰 크기를 쓴다(줄 높이 = 크기).
+     */
+    function splitWord(text) {
+      const chars = Array.from(String(text));
+      const plain = /^[\x21-\x7e]+$/.test(text); // 숫자·기호·영어: 쪼개면 읽기 어렵다
+      if (chars.length >= 3 && !(plain && chars.length <= 4)) {
+        const first = chars.length === 5 ? 2 : Math.ceil(chars.length / 2);
+        return [chars.slice(0, first).join(''), chars.slice(first).join('')];
+      }
+      return [String(text)];
+    }
+    const wordLines = (text) => splitWord(text).length;
+    function fitText(ctx, text, maxW, areaH, maxSize) {
+      const lines = splitWord(text);
+      let size = Math.min(maxSize, Math.floor(areaH / lines.length));
+      for (; size > 6; size -= 0.5) {
+        ctx.font = `800 ${size}px ${FONT}`;
+        if (Math.max(...lines.map(l => ctx.measureText(l).width)) <= maxW) break;
+      }
+      ctx.font = `800 ${size}px ${FONT}`;
+      return { lines, size };
+    }
+    /** fitText로 정한 대로 (cx, cy)를 가운데로 그린다. outline이 있으면 글자 둘레를 먼저 칠한다. */
+    function drawFitText(ctx, text, cx, cy, maxW, areaH, maxSize, outline) {
+      const { lines, size } = fitText(ctx, text, maxW, areaH, maxSize);
+      lines.forEach((l, k) => {
+        const ly = cy + (k - (lines.length - 1) / 2) * size;
+        if (outline) { ctx.lineWidth = 3; ctx.strokeStyle = outline; ctx.strokeText(l, cx, ly, maxW + 2); }
+        ctx.fillText(l, cx, ly, maxW + 2);
+      });
+      return lines.length;
+    }
 
     function drawBoard(ctx, w) {
       const C = E.CELL;
@@ -934,9 +1059,10 @@
         ctx.strokeRect(x + 2, y + 2, C - 4, C - 4);
         ctx.restore();
         if (s.filled < 0 && (s.hidden || s.token)) {
-          ctx.fillStyle = s.hidden ? 'rgba(251,191,36,0.85)' : 'rgba(226,232,240,0.55)';
-          ctx.font = `800 ${s.hidden ? 20 : 15}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(s.hidden ? '?' : s.token, x + C / 2, y + C / 2, C - 8);
+          ctx.fillStyle = s.hidden ? 'rgba(251,191,36,0.85)' : 'rgba(226,232,240,0.7)';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          if (s.hidden) { ctx.font = `800 20px ${FONT}`; ctx.fillText('?', x + C / 2, y + C / 2, C - 8); }
+          else drawFitText(ctx, s.token, x + C / 2, y + C / 2, C - 8, C - 8, 16);
         }
       }
 
@@ -1008,27 +1134,14 @@
       roundRect(ctx, b.x + 1, b.y + 1, b.w - 2, b.h - 2, 4); ctx.stroke();
       ctx.fillStyle = b.fixed ? '#0f172a' : '#111827'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       if (b.text !== '') {
-        // the word must fit the block: up to 3 characters on one line, more on two lines; the size shrinks to fit
-        const chars = Array.from(b.text);
-        const lines = chars.length > 3 ? [chars.slice(0, Math.ceil(chars.length / 2)).join(''), chars.slice(Math.ceil(chars.length / 2)).join('')] : [b.text];
-        const maxW = b.w - 6;
-        const areaH = b.heavy ? 19 : 26;
-        let size = Math.min(16, Math.floor(areaH / lines.length));
-        for (; size > 6; size -= 0.5) {
-          ctx.font = `800 ${size}px ${FONT}`;
-          if (Math.max(...lines.map(l => ctx.measureText(l).width)) <= maxW) break;
-        }
-        ctx.font = `800 ${size}px ${FONT}`;
-        const cy = b.y + (b.heavy ? 12 : b.h / 2);
-        lines.forEach((l, k) => {
-          const ly = cy + (k - (lines.length - 1) / 2) * size;
-          if (b.heavy) { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.strokeText(l, b.x + b.w / 2, ly, b.w - 4); }
-          ctx.fillText(l, b.x + b.w / 2, ly, b.w - 4);
-        });
+        // 글자는 칸 안에 들어가야 한다: 세 글자부터 두 줄, 들어가는 가장 큰 크기
+        const label = b.heavy && wordLines(b.text) === 1; // 두 줄이면 글자를 키우려고 "무거움" 표시는 뺀다(줄무늬가 알려 준다)
+        const cy = b.heavy ? (label ? b.y + 12 : b.y + b.h / 2) : b.y + b.h / 2;
+        drawFitText(ctx, b.text, b.x + b.w / 2, cy, b.w - 4, label ? 19 : 26, 16, b.heavy ? 'rgba(255,255,255,0.85)' : null);
       } else {
         ctx.fillStyle = '#6b7280'; ctx.fillRect(b.x + 7, b.y + 9, 6, 3); ctx.fillRect(b.x + 17, b.y + 16, 6, 3);
       }
-      if (b.heavy) {
+      if (b.heavy && (b.text === '' || wordLines(b.text) === 1)) {
         ctx.fillStyle = '#1f1537'; ctx.font = `800 8px ${FONT}`; ctx.textBaseline = 'alphabetic';
         ctx.fillText('무거움', b.x + b.w / 2, b.y + b.h - 3);
       }
@@ -1074,7 +1187,7 @@
     }
 
     // 브라우저 시험용: 현재 상태를 읽는 창구
-    window.picoState = () => ({ world, roster, mySlot, stageId, attempt, running, cleared, snapCount: snaps.length, myGroupId, input: currentInput(), view, timeLimit });
+    window.picoState = () => ({ world, roster, mySlot, stageId, attempt, running, cleared, snapCount: snaps.length, timeUp, benched, myGroupId, input: currentInput(), view, timeLimit });
   </script>
 </body>
 </html>

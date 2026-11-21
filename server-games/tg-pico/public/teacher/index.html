@@ -121,7 +121,7 @@
     .group-card.cleared { border-color: var(--accent); }
     .group-card.paused { border-color: var(--warning); }
     .group-card.closed { border-color: var(--danger); opacity: .8; }
-    .group-card.stuck { border-color: var(--warning); }
+    .group-card.time_up { border-color: #f0883e; box-shadow: 0 0 0 1px rgba(240,136,62,.5); }
 
     .card-header {
       display: flex;
@@ -142,9 +142,27 @@
     }
     .stage-name { font-size: 13px; font-weight: 600; color: var(--blue); }
     .stage-timer { font-size: 16px; font-weight: bold; color: var(--warning); font-family: monospace; }
+    .timer-box { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+    .time-left { font-size: 11px; font-weight: 700; color: var(--muted); font-family: monospace; }
+    .time-left.low { color: var(--danger); }
+    .time-left[hidden] { display: none; }
 
     .members-tags { display: flex; flex-wrap: wrap; gap: 6px; }
     .tag { font-size: 11px; padding: 2px 8px; border-radius: 12px; background: #21262d; color: var(--muted); }
+    button.tag-btn { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--text); border: 1px dashed #484f58; cursor: pointer; }
+    button.tag-btn:hover { background: #30363d; border-color: var(--blue); }
+    .member-box { display: inline-flex; align-items: center; gap: 4px; }
+    .tag.benched { background: rgba(139,148,158,.18); color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(139,148,158,.6); }
+    .tag.resting { color: var(--warning); background: rgba(210,153,34,.15); }
+    button.tag-btn.back { border-style: solid; border-color: rgba(46,160,67,.5); color: var(--accent); }
+    .status-timeup { background: rgba(240,136,62,.18) !important; color: #f0883e !important; border: 1px solid rgba(240,136,62,.6); font-weight: 700; }
+    .timeup-bar { flex: none; background: #4a2508; border-bottom: 2px solid #f0883e; padding: 8px 24px; display: flex; flex-direction: column; gap: 6px; }
+    .timeup-bar[hidden] { display: none; }
+    .timeup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .timeup-text { font-size: 15px; font-weight: 800; color: #ffd8b0; margin-right: 6px; }
+    .timeup-row button { padding: 5px 12px; }
+    .set-row .set-limit-box { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+    .set-row select.set-limit { padding: 5px 8px; }
 
     .clear-history {
       font-size: 12px;
@@ -242,6 +260,9 @@
   </style>
 </head>
 <body>
+
+  <!-- 시간이 다 된 모둠 알림: 선생님이 고를 때까지 남는다 -->
+  <div id="timeUpBar" class="timeup-bar" role="alert" hidden></div>
 
   <!-- 헤더 바 -->
   <header>
@@ -355,7 +376,7 @@
     function describeOpener(el) {
       if (!el || el === document.body) return null;
       const card = el.closest && el.closest('.group-card');
-      if (card && el.dataset && el.dataset.act) return { el, sel: `.group-card[data-group="${card.dataset.group}"] [data-act="${el.dataset.act}"]` };
+      if (card && el.dataset && el.dataset.act) return { el, sel: `.group-card[data-group="${card.dataset.group}"] [data-act="${el.dataset.act}"]${el.dataset.slot ? `[data-slot="${el.dataset.slot}"]` : ''}` };
       return { el, sel: el.id ? `#${el.id}` : null };
     }
     function focusables(root) {
@@ -495,6 +516,12 @@
         sessionData.groups = msg.groups;
         syncTimers(msg.groups, msg.serverNow);
         renderGroups();
+      } else if (msg.event === 'LOG_STAGE_TIME_UP') {
+        addFeedLog(`⏰ [${msg.groupId}모둠] 시간이 다 됐어요 (제한 시간 ${limitLabel(msg.timeLimit)}). 1분 더 주거나 처음부터 다시 할 수 있어요.`);
+        timeUpDismissed.delete(String(msg.groupId));
+        if (msg.groups) sessionData.groups = msg.groups;
+        syncTimers(sessionData.groups, msg.serverNow);
+        renderGroups();
       } else if (msg.event === 'ERROR') {
         if (msg.code === 'stage_set' && !$('setDlg').hidden) {
           savePending = false;
@@ -512,7 +539,13 @@
     // ─── 스테이지 만들기: 문제를 직접 쓰거나 스튜디오 맵을 고른다 ───
     const mapTitle = (id) => { const m = savedMaps.find(x => x.id === id); return m ? m.title : '(지워진 맵)'; };
     const splitDecoys = (t) => String(t || '').split(/[\s,]+/).filter(Boolean);
-    const entryLabel = (e) => (e.problem ? e.problem : `(맵) ${mapTitle(e.mapId)}`);
+    const DEFAULT_LIMIT = 300;
+    const limitLabel = (sec) => {
+      const n = Math.round(Number(sec) || 0);
+      if (n < 60) return `${n}초`;
+      return n % 60 === 0 ? `${n / 60}분` : `${Math.floor(n / 60)}분 ${n % 60}초`;
+    };
+    const entryLabel = (e) => (e.problem ? `${e.problem} (${limitLabel(e.timeLimit || DEFAULT_LIMIT)})` : `(맵) ${mapTitle(e.mapId)}`);
     function renderStageSet() {
       const el = $('stageSetInfo');
       const text = stageSet.length ? stageSet.map((e, i) => `${i + 1}단계: ${entryLabel(e)}`).join(', ') : '기본 스테이지';
@@ -523,7 +556,7 @@
     let setDraft = [];
     let savePending = false;
     const MAX_STAGES = 20;
-    const draftOf = (e) => (e.problem ? { kind: 'problem', text: e.problem, decoys: (e.decoys || []).join(', ') } : { kind: 'map', id: e.mapId });
+    const draftOf = (e) => (e.problem ? { kind: 'problem', text: e.problem, decoys: (e.decoys || []).join(', '), timeLimit: Number(e.timeLimit) || DEFAULT_LIMIT } : { kind: 'map', id: e.mapId });
     function openStageSet() {
       setDraft = stageSet.map(draftOf).filter(d => d.kind === 'problem' || savedMaps.some(m => m.id === d.id));
       savePending = false;
@@ -608,7 +641,19 @@
           dec.placeholder = '함정 블록(선택)  예) 8, 12';
           dec.setAttribute('aria-label', `${at + 1}단계 함정 블록`);
           dec.dataset.key = `dc${at}`;
-          fields.append(inp, dec);
+          const limitBox = document.createElement('label');
+          limitBox.className = 'set-limit-box';
+          limitBox.append('제한 시간');
+          const sel = document.createElement('select');
+          sel.className = 'set-limit';
+          sel.setAttribute('aria-label', `${at + 1}단계 제한 시간`);
+          sel.dataset.key = `tl${at}`;
+          const seconds = [30, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600];
+          if (!seconds.includes(d.timeLimit)) { seconds.push(d.timeLimit); seconds.sort((x, y) => x - y); }
+          seconds.forEach((sec) => { const o = document.createElement('option'); o.value = String(sec); o.textContent = limitLabel(sec); sel.appendChild(o); });
+          sel.value = String(d.timeLimit);
+          limitBox.appendChild(sel);
+          fields.append(inp, dec, limitBox);
           row.appendChild(fields);
           const check = document.createElement('div');
           check.className = 'set-check';
@@ -616,6 +661,7 @@
           const refresh = () => {
             d.text = inp.value;
             d.decoys = dec.value;
+            d.timeLimit = Number(sel.value) || DEFAULT_LIMIT;
             const r = checkProblem(d);
             check.textContent = previewText(r, d);
             check.classList.toggle('err', !r.ok);
@@ -624,6 +670,7 @@
           };
           inp.oninput = refresh;
           dec.oninput = refresh;
+          sel.onchange = refresh;
           row.appendChild(check);
           const r0 = checkProblem(d);
           check.textContent = previewText(r0, d);
@@ -641,7 +688,7 @@
     }
     $('setAddProblem').onclick = () => {
       if (setDraft.length >= MAX_STAGES) return;
-      setDraft.push({ kind: 'problem', text: '', decoys: '' });
+      setDraft.push({ kind: 'problem', text: '', decoys: '', timeLimit: DEFAULT_LIMIT });
       renderStageSetList(`in${setDraft.length - 1}`);
     };
     $('setAddMap').onclick = () => {
@@ -654,7 +701,7 @@
     $('setNo').onclick = closeStageSet;
     $('setYes').onclick = () => {
       if (savePending || setDraft.some(d => d.kind === 'problem' && !checkProblem(d).ok)) return;
-      const stages = setDraft.map(d => (d.kind === 'map' ? { mapId: d.id } : { problem: d.text, decoys: splitDecoys(d.decoys) }));
+      const stages = setDraft.map(d => (d.kind === 'map' ? { mapId: d.id } : { problem: d.text, decoys: splitDecoys(d.decoys), timeLimit: d.timeLimit || DEFAULT_LIMIT }));
       $('setError').textContent = '';
       // the dialog stays open until the server answers: the new stage set closes it, an error shows in it
       savePending = true;
@@ -690,7 +737,21 @@
       for (const gid of Object.keys(timers)) {
         const el = $(`timer_${gid}`);
         const t = timers[gid];
-        if (el) el.textContent = fmtTime(t.base + (t.since !== null ? (now - t.since) / 1000 : 0));
+        const elapsed = t.base + (t.since !== null ? (now - t.since) / 1000 : 0);
+        if (el) el.textContent = fmtTime(elapsed);
+        // 남은 시간: 제한 시간을 아는 단계(진행 중·멈춤·시간 종료)에서만
+        const left = $(`timeleft_${gid}`);
+        const g = sessionData && sessionData.groups && sessionData.groups[gid];
+        if (left && g) {
+          const playing = g.status === 'IN_PROGRESS' || g.status === 'PAUSED' || g.status === 'TIME_UP';
+          const limit = Number(g.timeLimit);
+          if (playing && limit > 0) {
+            const r = Math.max(0, Math.ceil(limit - elapsed));
+            left.hidden = false;
+            left.textContent = `남은 ${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`;
+            left.classList.toggle('low', r < 30);
+          } else left.hidden = true;
+        }
       }
     }
     setInterval(tickTimers, 1000);
@@ -705,18 +766,29 @@
         const isClosed = Boolean(g.isClosed || g.status === 'CLOSED');
         const statusLabels = {
           WAITING: '대기', IN_PROGRESS: '진행 중', PAUSED: '일시 정지',
-          CLEARED: '다음 단계 대기', STUCK: '도움 필요', CLOSED: '종료됨'
+          TIME_UP: '시간 종료', CLEARED: '다음 단계 대기', CLOSED: '종료됨'
         };
         const statusColor = g.status === 'IN_PROGRESS' ? 'var(--accent)'
           : g.status === 'PAUSED' ? 'var(--warning)'
+          : g.status === 'TIME_UP' ? '#f0883e'
           : isClosed ? 'var(--danger)' : 'var(--muted)';
         const card = document.createElement('div');
         card.className = `group-card ${String(g.status || 'WAITING').toLowerCase()}`;
         card.dataset.group = g.groupId;
 
         const empty = g.members.length === 0;
+        // 캐릭터가 있는 학생의 이름표는 버튼이다: 누르면 이번 단계에서 뺀다. 뺀 학생은 "쉬는 중"과 "다시 넣기".
         const membersHtml = g.members.length > 0
-          ? g.members.map(m => `<span class="tag">${escapeHtml(m.name)}</span>`).join('')
+          ? g.members.map((m) => {
+            const hasSlot = m.slot !== null && m.slot !== undefined;
+            const name = escapeHtml(m.name);
+            if (!hasSlot) return `<span class="tag">${name}</span>`;
+            if (m.benched) {
+              return `<span class="member-box"><span class="tag benched">${name}</span><span class="tag resting">쉬는 중</span>`
+                + `<button type="button" class="tag tag-btn back" data-act="unbench" data-slot="${m.slot}" aria-label="${name} 다시 넣기" ${isClosed ? 'disabled' : ''}>다시 넣기</button></span>`;
+            }
+            return `<button type="button" class="tag tag-btn" data-act="bench" data-slot="${m.slot}" aria-label="${name} 이번 단계에서 빼기" title="누르면 이번 단계에서 뺄 수 있어요" ${isClosed ? 'disabled' : ''}>${name}</button>`;
+          }).join('')
           : '<span class="tag" style="color: #64748b;">접속자 없음</span>';
 
         let historyHtml = '';
@@ -729,7 +801,8 @@
         }
 
         const running = g.status === 'IN_PROGRESS';
-        const startLabel = g.status === 'PAUSED' ? '▶ 계속' : g.status === 'CLEARED' ? '▶ 다음 단계' : '▶ 시작';
+        const startLabel = g.status === 'PAUSED' ? '▶ 계속' : g.status === 'TIME_UP' ? '▶ 1분 더 주고 계속' : g.status === 'CLEARED' ? '▶ 다음 단계' : '▶ 시작';
+        const canRestart = g.status === 'IN_PROGRESS' || g.status === 'PAUSED' || g.status === 'TIME_UP';
         const noOne = empty ? 'disabled title="받을 학생이 없어요"' : '';
         const solo = g.characters === 1 ? '<span class="tag solo" title="캐릭터가 하나뿐인 모둠">혼자</span>' : '';
         const stageTitle = g.stageTitle ? `<span class="stage-title" title="${escapeHtml(g.stageTitle)}">${escapeHtml(g.stageTitle)}</span>` : '';
@@ -741,8 +814,8 @@
               <span class="member-count">(${g.members.length}명)</span>
               ${solo}
             </div>
-            <span class="tag" style="background: #21262d; color: ${statusColor};">
-              ${statusLabels[g.status] || '대기'}
+            <span class="tag ${g.status === 'TIME_UP' ? 'status-timeup' : ''}" style="background: #21262d; color: ${statusColor};">
+              ${g.status === 'TIME_UP' ? '⏰ ' : ''}${statusLabels[g.status] || '대기'}
             </span>
           </div>
 
@@ -751,7 +824,10 @@
               <span class="stage-name">Stage ${escapeHtml(g.currentStage)}</span>
               ${stageTitle}
             </div>
-            <span class="stage-timer" id="timer_${escapeHtml(g.groupId)}">00:00</span>
+            <div class="timer-box">
+              <span class="stage-timer" id="timer_${escapeHtml(g.groupId)}">00:00</span>
+              <span class="time-left" id="timeleft_${escapeHtml(g.groupId)}" hidden></span>
+            </div>
           </div>
 
           <div class="members-tags">${membersHtml}</div>
@@ -767,14 +843,69 @@
             <button class="btn-sm" data-act="reset" ${isClosed ? 'disabled' : noOne}>🧱 블록 제자리</button>
             <button class="btn-sm" data-act="pause" ${isClosed || !g.isStarted ? 'disabled' : ''}>⏸ 정지</button>
             <button class="btn-sm btn-green" data-act="start" ${isClosed || running ? 'disabled' : ''}>${startLabel}</button>
+            <button class="btn-sm" data-act="restart" ${isClosed || !canRestart ? 'disabled' : ''}>↺ 처음부터 다시</button>
             <button class="btn-sm btn-danger" data-act="end" ${isClosed ? 'disabled' : ''}>■ 종료</button>
           </div>
         `;
-        const actions = { hint: sendHint, door: forcePass, reset: resetBlocks, pause: pauseSingleGroup, start: startSingleGroup, end: endSingleGroup };
-        card.querySelectorAll('[data-act]').forEach(btn => { btn.onclick = () => actions[btn.dataset.act](g.groupId); });
+        const actions = { hint: sendHint, door: forcePass, reset: resetBlocks, pause: pauseSingleGroup, start: startSingleGroup, restart: restartGroup, end: endSingleGroup };
+        card.querySelectorAll('[data-act]').forEach(btn => {
+          if (btn.dataset.act === 'bench' || btn.dataset.act === 'unbench') {
+            const m = g.members.find(x => String(x.slot) === btn.dataset.slot);
+            btn.onclick = () => (btn.dataset.act === 'bench' ? benchMember : unbenchMember)(g.groupId, Number(btn.dataset.slot), m ? m.name : '');
+          } else btn.onclick = () => actions[btn.dataset.act](g.groupId);
+        });
         container.appendChild(card);
       }
+      syncTimeUpBar();
       tickTimers();
+    }
+
+    // ─── 시간이 다 된 모둠 알림줄 ───
+    const timeUpOpen = new Set();      // 알림줄에 올라 있는 모둠
+    const timeUpDismissed = new Set(); // 선생님이 닫은 모둠(다시 시간 종료가 될 때까지 안 올린다)
+    let timeUpSig = '';
+    function syncTimeUpBar() {
+      const groups = (sessionData && sessionData.groups) || {};
+      for (const gid of Object.keys(groups)) {
+        if (groups[gid].status === 'TIME_UP') { if (!timeUpDismissed.has(gid)) timeUpOpen.add(gid); }
+        else { timeUpOpen.delete(gid); timeUpDismissed.delete(gid); } // 더는 시간 종료가 아니면 알림도 사라진다
+      }
+      for (const gid of Array.from(timeUpOpen)) if (!groups[gid]) timeUpOpen.delete(gid);
+      const list = Array.from(timeUpOpen).sort((a, b) => Number(a) - Number(b));
+      const sig = list.join(',');
+      if (sig === timeUpSig) return;
+      timeUpSig = sig;
+      const bar = $('timeUpBar');
+      bar.innerHTML = '';
+      bar.hidden = list.length === 0;
+      list.forEach((gid) => {
+        const row = document.createElement('div');
+        row.className = 'timeup-row';
+        row.dataset.group = gid;
+        const text = document.createElement('span');
+        text.className = 'timeup-text';
+        text.textContent = `⏰ ${gid}모둠 시간이 다 됐어요`;
+        const mk = (label, id, cls, fn) => { const b = document.createElement('button'); b.id = id; b.textContent = label; if (cls) b.className = cls; b.onclick = fn; return b; };
+        row.append(
+          text,
+          mk('1분 더 주고 계속', `tuGo_${gid}`, 'btn-green', () => startSingleGroup(Number(gid))),
+          mk('처음부터 다시', `tuRestart_${gid}`, '', () => restartGroup(Number(gid))),
+          mk('닫기', `tuClose_${gid}`, '', () => { timeUpDismissed.add(gid); timeUpOpen.delete(gid); syncTimeUpBar(); })
+        );
+        bar.appendChild(row);
+      });
+    }
+
+    async function benchMember(gid, slot, name) {
+      if (!await askConfirm(`「${name}」을(를) 이번 단계에서 뺄까요? 캐릭터는 흐리게 남고 출구 조건에서 빠져요. 다음 단계에서 다시 함께해요.`, '빼기')) return;
+      if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'BENCH', slot })) addFeedLog(`[${gid}모둠] ${name}을(를) 이번 단계에서 뺐어요.`);
+    }
+    function unbenchMember(gid, slot, name) {
+      if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'UNBENCH', slot })) addFeedLog(`[${gid}모둠] ${name}을(를) 다시 넣었어요.`);
+    }
+    async function restartGroup(gid) {
+      if (!await askConfirm(`[${gid}모둠]을(를) 이 단계 처음부터 다시 시작할까요? 판이 새로 놓이고 시간은 0부터 다시 세요.`, '처음부터 다시')) return;
+      if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'RESTART_STAGE' })) addFeedLog(`[${gid}모둠] 이 단계를 처음부터 다시 시작했어요.`);
     }
 
     function addFeedLog(text, isClear = false) {
