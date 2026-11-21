@@ -548,6 +548,7 @@
         if (!view) view = new window.EduWorldView($('#room-scene'), {
           onAssetError: () => notice('일부 모형을 불러오지 못해 상자로 보여 줘요. 수업은 그대로 할 수 있어요.'),
           onContextChange: ok => notice(ok ? '화면을 다시 그렸어요.' : '화면을 다시 그리는 중이에요. 잠시 기다려 주세요.'),
+          onSlow: () => { view?.setLow(true); $('#low-quality').setAttribute('aria-pressed', 'true'); notice('화면이 느려서 가벼운 화면으로 바꿨어요. 아래 "가벼운 화면"으로 되돌릴 수 있어요.'); },
         });
         attachViewMode();
         view.update(state);
