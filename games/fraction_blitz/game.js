@@ -154,7 +154,8 @@ function unlockChoices() {
 
 /** Keys 1-4 press the choices in reading order (left to right, top to bottom). */
 function onKey(event) {
-  if (event.altKey || event.ctrlKey || event.metaKey || phase !== 'answer' || paused) return;
+  // A held key repeats: only a fresh press answers, so holding "1" cannot answer the next question blind.
+  if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || phase !== 'answer' || paused) return;
   const n = Number(event.key);
   if (!Number.isInteger(n) || n < 1 || n > 4) return;
   const btn = document.querySelectorAll('.choice-btn')[n - 1];
@@ -256,6 +257,7 @@ function stopRun() {
   if (playing) endedPlayMs = Math.min(playMs(), seconds * 1000);
   playing = false;
   phase = 'idle';
+  setChoicesEnabled(false);
   if (ticker) { clearInterval(ticker); ticker = null; }
   if (endedPlayMs !== null) drawClock(endedPlayMs, false);
 }
@@ -275,7 +277,11 @@ function setPaused(on) {
   } else {
     pausedTotal += performance.now() - pausedAt;
     paused = false;
-    if (phase === 'answer') setChoicesEnabled(true);
+    if (phase === 'answer') {
+      setChoicesEnabled(true);
+      // Disabling the focused choice dropped the focus: give it back to keyboard players.
+      if (document.activeElement === document.body) document.querySelector('.choice-btn')?.focus({ preventScroll: true });
+    }
     $('startBtn').disabled = teacherEnded;
     setNotice('');
   }
@@ -334,6 +340,7 @@ function showEnd() {
   else if (practice) setStatus('이번 도전은 연습이라 결과를 보내지 않아요.');
   else if (teacherEnded && !resultDue) setStatus('선생님이 끝내서 이번 점수는 기록되지 않아요.');
   else if (!sending && !resultSent) setStatus('');
+  closeExitAsk(); // a question asked before the run ended no longer applies
   $('endScreen').style.display = 'flex';
   setCovered(true);
   refreshEndButtons();

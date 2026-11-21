@@ -298,6 +298,7 @@ test('browser: the fastest perfect player stays within maxScore', { skip, timeou
     await game.getByRole('button', { name: '도전 시작하기' }).click();
     for (let step = 0; step < 320; step += 1) { // 32 s in 100 ms steps: answer right the moment the choices unlock
       await page.clock.runFor(100);
+      if (await game.locator('#endScreen').isVisible()) break;
       if (await game.locator('.choice-btn:not([disabled])').count()) await game.locator('.choice-btn').nth(await rightChoice(game)).click();
     }
     await game.getByText('결과를 보냈습니다.').waitFor({ timeout: 5000 });
@@ -318,6 +319,7 @@ test('browser: a teacher pause stops the clock and the choices until resume', { 
   try {
     await game.getByRole('button', { name: '도전 시작하기' }).click();
     await game.locator('.choice-btn:not([disabled])').first().waitFor({ timeout: 3000 });
+    await game.locator('.choice-btn').nth(1).focus();
     await page.click('#pause');
     await game.getByText('선생님이 잠시 멈췄어요.').waitFor({ timeout: 3000 });
     const before = await game.locator('#timeText').innerText();
@@ -327,6 +329,7 @@ test('browser: a teacher pause stops the clock and the choices until resume', { 
     await page.click('#resume');
     await game.locator('.choice-btn:not([disabled])').first().waitFor({ timeout: 3000 });
     assert.equal(await game.locator('#notice').innerText(), '');
+    assert.equal(await game.locator('.choice-btn').first().evaluate((b) => b === document.activeElement), true, 'the keyboard focus comes back on resume');
     const index = await rightChoice(game);
     await game.locator('.choice-btn').nth(index).click();
     await game.getByText('정답! (+12점)').waitFor({ timeout: 3000 });
@@ -454,7 +457,7 @@ test('browser: without a shell the game runs alone as practice and has no end bu
     await page.getByText('참가자: 연습').waitFor({ state: 'attached', timeout: 10000 });
     await page.getByRole('button', { name: '도전 시작하기' }).click();
     await page.locator('.choice-btn').first().click();
-    await page.getByText(/정답!|오답!/).waitFor({ timeout: 3000 });
+    await page.locator('#comboTag', { hasText: /정답!|오답!/ }).waitFor({ timeout: 3000 });
     assert.equal(await page.getByRole('button', { name: '게임 끝내기' }).isVisible(), false);
     assert.deepEqual(errors, []);
   } finally {
@@ -483,7 +486,7 @@ test('browser: keyboard only, and what a screen reader gets', { skip, timeout: 6
     assert.match(snap, /img "\d+분의 \d+ 곱하기 \d+분의 \d+, 계산 결과는\?"/);
     assert.match(await page.locator('#choicesGrid').ariaSnapshot(), /button "1번, (\d+과 )?\d+분의 \d+"/);
     await page.keyboard.press('2'); // key 2 presses the second choice
-    await page.getByText(/정답!|오답!/).waitFor({ timeout: 3000 });
+    await page.locator('#comboTag', { hasText: /정답!|오답!/ }).waitFor({ timeout: 3000 });
     assert.ok(await page.locator('.choice-btn:nth-child(2)').evaluate((b) => b.classList.contains('correct') || b.classList.contains('wrong')));
     await page.clock.runFor(50);
     assert.match(await page.locator('#announceFeedback').textContent(), /^(정답! \d+점\.|오답! 정답은 [\d과분의 ]+\.)$/, 'the result is read out');
@@ -494,6 +497,7 @@ test('browser: keyboard only, and what a screen reader gets', { skip, timeout: 6
     await page.locator('#endScreen').waitFor({ state: 'visible' });
     assert.equal(await page.evaluate(() => document.activeElement.id), 'retryBtn', 'the end screen focuses 다시 도전하기');
     assert.equal(await page.locator('#timerWrap').getAttribute('aria-valuenow'), '0');
+    assert.equal(await page.locator('.choice-btn:not([disabled])').count(), 0, 'no choice stays live after time is up');
   } finally {
     await page.close();
     await alone.close();
