@@ -568,43 +568,47 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
   return (
     <div className="relative w-full flex flex-col items-center select-none p-2 gap-2">
-      {/* Phones: instruction and character buttons above the board, so they do not cover it */}
-      <div className="sm:hidden w-full flex flex-col gap-2">
-        <div className="bg-white px-3 py-2 rounded-xl shadow-sm border border-slate-200">{instruction}</div>
-        <div className="flex justify-center">{switcher}</div>
-      </div>
-
-      <div className="relative w-full max-w-[max(320px,min(60rem,calc((100dvh-17.5rem)*1.6)))] aspect-[960/600] rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-300 bg-white">
-        <canvas
-          ref={canvasRef}
-          width={CANVAS_WIDTH}
-          height={CANVAS_HEIGHT}
-          role="img"
-          aria-label={`${stage.title} 놀이판. 네모니와 세모니를 겹쳐 자르고 목표에 맞추는 곳이에요.`}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
-          onLostPointerCapture={endDrag}
-          className="w-full h-full cursor-grab active:cursor-grabbing touch-none"
-        />
-
-        {toastMessage && (
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-amber-700 text-white px-5 py-2.5 rounded-full shadow-lg font-bold text-sm tracking-wide flex items-center gap-2 motion-safe:animate-bounce max-w-[90%]">
-            <span aria-hidden="true">✂️</span>
-            <span>{toastMessage}</span>
-          </div>
-        )}
-
-        <div className="hidden sm:block absolute top-4 left-4 bg-white/90 backdrop-blur-md px-4 py-2 rounded-xl shadow-md border border-slate-200 pointer-events-none max-w-sm">
-          {instruction}
+      {/* The column is as wide as the board (the board's width is capped by the screen height), and it is a
+          size container: the instruction card and the buttons sit on the board only when the board itself
+          is at least 42rem wide. On a small board (phones, also phones held sideways) they go above and below
+          it, so they never cover it. */}
+      <div className="@container w-full max-w-[max(320px,min(60rem,calc((100dvh-17.5rem)*1.6)))] flex flex-col gap-2">
+        <div className="@2xl:hidden w-full flex flex-col gap-2">
+          <div className="bg-white px-3 py-2 rounded-xl shadow-sm border border-slate-200">{instruction}</div>
+          <div className="flex justify-center">{switcher}</div>
         </div>
-        <div className="hidden sm:block absolute top-4 right-4">{switcher}</div>
-        <div className="hidden sm:block absolute bottom-4 left-1/2 -translate-x-1/2">{toolbar}</div>
-      </div>
 
-      {/* Phones: the toolbar below the board */}
-      <div className="sm:hidden flex justify-center w-full">{toolbar}</div>
+        <div className="relative w-full aspect-[960/600] rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-300 bg-white">
+          <canvas
+            ref={canvasRef}
+            width={CANVAS_WIDTH}
+            height={CANVAS_HEIGHT}
+            role="img"
+            aria-label={`${stage.title} 놀이판. 네모니와 세모니를 겹쳐 자르고 목표에 맞추는 곳이에요.`}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onLostPointerCapture={endDrag}
+            className="w-full h-full cursor-grab active:cursor-grabbing touch-none"
+          />
+
+          {toastMessage && (
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-amber-700 text-white px-5 py-2.5 rounded-full shadow-lg font-bold text-sm tracking-wide flex items-center gap-2 motion-safe:animate-bounce max-w-[90%]">
+              <span aria-hidden="true">✂️</span>
+              <span>{toastMessage}</span>
+            </div>
+          )}
+
+          <div className="hidden @2xl:block absolute top-4 left-4 bg-white/90 backdrop-blur-md px-4 py-2 rounded-xl shadow-md border border-slate-200 pointer-events-none max-w-sm">
+            {instruction}
+          </div>
+          <div className="hidden @2xl:block absolute top-4 right-4">{switcher}</div>
+          <div className="hidden @2xl:block absolute bottom-4 left-1/2 -translate-x-1/2">{toolbar}</div>
+        </div>
+
+        <div className="@2xl:hidden flex justify-center w-full">{toolbar}</div>
+      </div>
 
       {/* Screen readers: what just happened (cuts, refusals, clear) */}
       <div className="sr-only" aria-live="polite" role="status">
