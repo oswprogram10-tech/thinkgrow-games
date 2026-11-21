@@ -464,6 +464,65 @@ t('map editor: 3D view picks the map point under a pixel; tool input is the same
   assert.equal(second.rotation, first.asset.rotation);
 });
 
+// 3D editor step 1: the full-screen layer with the perspective free camera (keys, wheel, screen edge,
+// minimap), a pixel still picks the map point under it, and closing puts the 2D map and preview back.
+t('map editor: full-screen 3D layer, free perspective camera, edge scrolling, picking, and back', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c10');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-enter:not([hidden])', { timeout: 30000 });
+  await f.click('.e3d-enter');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera && !document.querySelector('.e3d').hidden, null, { timeout: 10000 });
+  const cam = () => f.evaluate(() => ({ ...window.EduWorldTeacher.mapEditor().view.free }));
+  const frameBox = await page.locator('iframe').first().boundingBox();
+  const cx = frameBox.x + frameBox.width / 2, cy = frameBox.y + frameBox.height / 2;
+  await page.mouse.move(cx, cy);
+  let before = await cam();
+  await page.keyboard.down('KeyW'); await page.waitForTimeout(1200); await page.keyboard.up('KeyW');
+  let after = await cam();
+  assert.ok(Math.hypot(after.x - before.x, after.z - before.z) > 1, 'W moves the camera');
+  before = after;
+  await page.mouse.wheel(0, -400); await page.waitForTimeout(400);
+  assert.ok((await cam()).distance < before.distance, 'the wheel zooms in');
+  // screen edge: moves over the scene, not over the minimap
+  before = await cam();
+  await page.mouse.move(frameBox.x + 8, cy, { steps: 2 }); await page.waitForTimeout(1200);
+  after = await cam();
+  assert.ok(Math.hypot(after.x - before.x, after.z - before.z) > 0.5, 'resting at the left edge moves the camera');
+  const mini = await f.locator('.e3d-minimap canvas').boundingBox();
+  await page.mouse.move(mini.x + mini.width - 3, mini.y + 40, { steps: 2 }); await page.waitForTimeout(300);
+  before = await cam(); await page.waitForTimeout(1000); after = await cam();
+  assert.ok(Math.hypot(after.x - before.x, after.z - before.z) < 0.01, 'no edge scrolling over the minimap');
+  // the setting turns it off
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.setEdgeScroll(false));
+  await page.mouse.move(frameBox.x + 8, cy, { steps: 2 }); await page.waitForTimeout(300);
+  before = await cam(); await page.waitForTimeout(1000); after = await cam();
+  assert.ok(Math.hypot(after.x - before.x, after.z - before.z) < 0.01, 'edge scrolling can be turned off');
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.setEdgeScroll(true));
+  await page.mouse.move(cx, cy);
+  // picking with the perspective camera
+  await page.keyboard.press('Home'); await page.waitForTimeout(800);
+  const misses = await f.evaluate(() => {
+    const ed = window.EduWorldTeacher.mapEditor(), view = ed.view, M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson);
+    const r = view.canvas.getBoundingClientRect(), out = [];
+    view.camera.updateMatrixWorld(true);
+    for (let x = -30; x <= 30; x += 10) for (let z = -30; z <= 30; z += 10) {
+      if (!M.onLand(world, x, z)) continue;
+      const v = new THREE.Vector3(x, M.heightAt(world, x, z), z).project(view.camera);
+      if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue;
+      const hit = view.pickGround(r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height);
+      if (!hit || Math.hypot(hit.x - x, hit.z - z) > 0.5) out.push({ x, z, hit });
+    }
+    return out;
+  });
+  assert.deepEqual(misses, []);
+  // closing puts everything back
+  await page.keyboard.press('Escape');
+  await f.click('.e3d-exit');
+  const back = await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); return { hidden: document.querySelector('.e3d').hidden, preview: Boolean(document.querySelector('.map-preview [data-map="preview"]')), map: Boolean(document.querySelector('.map-surfaces [data-map="canvas"]')), ortho: ed.view.camera.isOrthographicCamera }; });
+  assert.deepEqual(back, { hidden: true, preview: true, map: true, ortho: true });
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded

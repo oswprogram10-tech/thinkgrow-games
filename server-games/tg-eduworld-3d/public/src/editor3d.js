@@ -1,0 +1,335 @@
+// Full-screen 3D map editor (plan: docs/plans/eduworld-3d-free-camera-editor-2026-11-21.md, step 1).
+// The editor's own 3D preview canvas is moved into a full-screen layer and switched to the free perspective
+// camera (view.js setFreeCamera); closing moves it back. Nothing here edits the map: tools still go through
+// the map editor (toolDown & co., or its 2D map, which can be opened large inside this layer).
+// This file owns the layer, the camera input (mouse, keys, screen edge), the minimap and the notices.
+// The toolbar and the glass panels are drawn by editor3d-ui.js through the `api` object given to it.
+(() => {
+ 'use strict';
+ const EDGE = 24; // px from the screen edge where the camera starts to move
+ const SETTINGS_KEY = 'eduworld.editor3d.v1';
+ const readSettings = () => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch { return {}; } };
+ const writeSettings = (value) => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(value)); } catch { /* private window: fine */ } };
+ const typing = (target) => Boolean(target?.closest?.('input,textarea,select,[contenteditable="true"]'));
+ const el = (tag, className, text, attrs) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  if (attrs) for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+ };
+ const KEYS = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyQ: 'turnL', KeyE: 'turnR', KeyR: 'up', KeyF: 'down', Equal: 'in', NumpadAdd: 'in', Minus: 'out', NumpadSubtract: 'out' };
+
+ class Editor3D {
+  constructor(editor) {
+   this.editor = editor;
+   this.settings = { edgeScroll: true, ...readSettings() };
+   this.held = new Set();
+   this.pointer = null; // last pointer position over the layer {x, y, overStage}
+   this.drag = null;
+   this.listeners = new Set();
+   this.isOpen = false;
+   this.mode = 'view'; // 'view': left drag moves the map; 'tool': left click is for the chosen tool
+  }
+
+  // ---- the layer
+  build() {
+   if (this.root) return;
+   const root = this.root = el('div', 'e3d', null, { role: 'dialog', 'aria-modal': 'true', 'aria-label': '3D 지도 편집' });
+   root.hidden = true;
+   this.stage = el('div', 'e3d-stage');
+   const top = el('div', 'e3d-top');
+   this.exitButton = el('button', 'e3d-exit e3d-glass', '← 나가기', { type: 'button', 'aria-label': '3D 편집 화면 닫기' });
+   const title = el('div', 'e3d-title e3d-glass');
+   this.titleText = el('strong', null, '');
+   this.stateText = el('span', 'e3d-state', '');
+   title.append(this.titleText, this.stateText);
+   top.append(this.exitButton, title);
+   const mini = this.minimap = el('div', 'e3d-minimap e3d-glass');
+   this.miniCanvas = el('canvas', null, null, { width: '440', height: '440', 'aria-label': '미니맵: 누르면 그곳으로 이동해요', role: 'img' });
+   this.bigButton = el('button', 'e3d-mini-big', '2D 크게', { type: 'button' });
+   mini.append(this.miniCanvas, this.bigButton);
+   const big = this.big = el('div', 'e3d-big e3d-glass', null, { role: 'region', 'aria-label': '2D 지도 편집' });
+   big.hidden = true;
+   const bigHead = el('div', 'e3d-big-head');
+   this.bigTitle = el('strong', null, '2D 지도');
+   this.bigClose = el('button', 'e3d-icon-button', '×', { type: 'button', 'aria-label': '2D 지도 닫기' });
+   bigHead.append(this.bigTitle, this.bigClose);
+   this.bigHost = el('div', 'e3d-big-host');
+   big.append(bigHead, this.bigHost);
+   this.dock = el('div', 'e3d-dock');
+   this.toast = el('div', 'e3d-toast e3d-glass', null, { role: 'status', 'aria-live': 'polite' });
+   this.toast.hidden = true;
+   root.append(this.stage, top, mini, big, this.dock, this.toast);
+   document.body.append(root);
+
+   this.exitButton.addEventListener('click', () => this.close());
+   this.bigButton.addEventListener('click', () => this.big2D(!this.isBig));
+   this.bigClose.addEventListener('click', () => this.big2D(false));
+   this.miniCanvas.addEventListener('pointerdown', (event) => { event.preventDefault(); const p = this.miniToWorld(event); if (p) this.editor.view?.freeLookAt(p.x, p.z); });
+   root.addEventListener('pointermove', (event) => { this.pointer = { x: event.clientX, y: event.clientY, overStage: event.target === this.editor.view?.canvas }; }, { passive: true });
+   root.addEventListener('pointerleave', () => { this.pointer = null; });
+   this.stage.addEventListener('contextmenu', (event) => event.preventDefault());
+   this.stage.addEventListener('pointerdown', (event) => this.down(event));
+   this.stage.addEventListener('pointermove', (event) => this.move(event));
+   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) this.stage.addEventListener(type, (event) => this.up(event, type));
+   this.stage.addEventListener('wheel', (event) => { event.preventDefault(); this.editor.view?.freeZoom(Math.exp(event.deltaY * 0.0015), event.clientX, event.clientY); }, { passive: false });
+   this.onKeyDown = (event) => this.keyDown(event);
+   this.onKeyUp = (event) => { const k = KEYS[event.code]; if (k) this.held.delete(k); if (event.code === 'Space') this.space = false; };
+   this.onBlur = () => { this.held.clear(); this.space = false; this.pointer = null; };
+  }
+
+  open() {
+   const ed = this.editor, view = ed.view;
+   if (!view || this.isOpen) return false;
+   this.build();
+   this.home = { canvas: view.canvas, parent: view.canvas.parentNode, next: view.canvas.nextSibling };
+   this.stage.append(view.canvas);
+   if (!view.canvas.hasAttribute('tabindex')) view.canvas.setAttribute('tabindex', '0');
+   view.setFreeCamera(true);
+   view.onFreeFrame = (delta) => this.frame(delta);
+   this.root.hidden = false;
+   document.documentElement.classList.add('e3d-open');
+   window.addEventListener('keydown', this.onKeyDown, true);
+   window.addEventListener('keyup', this.onKeyUp, true);
+   window.addEventListener('blur', this.onBlur);
+   ed.overlayNotice = (text, error) => this.say(text, error);
+   this.isOpen = true;
+   this.refreshTitle();
+   this.titleTimer = setInterval(() => this.refreshTitle(), 1000);
+   view.resize();
+   this.emit('open');
+   this.stage.querySelector('canvas')?.focus?.();
+   return true;
+  }
+
+  close() {
+   if (!this.isOpen) return;
+   const ed = this.editor, view = ed.view;
+   this.big2D(false);
+   view.setFreeCamera(false);
+   view.onFreeFrame = null;
+   const { canvas, parent, next } = this.home;
+   parent.insertBefore(canvas, next && next.parentNode === parent ? next : null);
+   this.root.hidden = true;
+   document.documentElement.classList.remove('e3d-open');
+   window.removeEventListener('keydown', this.onKeyDown, true);
+   window.removeEventListener('keyup', this.onKeyUp, true);
+   window.removeEventListener('blur', this.onBlur);
+   ed.overlayNotice = null;
+   clearInterval(this.titleTimer);
+   this.held.clear(); this.drag = null; this.pointer = null;
+   this.isOpen = false;
+   view.resize();
+   ed.render();
+   this.emit('close');
+  }
+
+  refreshTitle() {
+   const title = document.getElementById('lesson-title')?.value?.trim() || this.editor.lesson.title || '제목 없는 수업';
+   const dirty = document.getElementById('lesson-dirty');
+   this.titleText.textContent = title;
+   this.stateText.textContent = dirty && !dirty.hidden ? '저장 안 됨' : '저장됨 ✓';
+   this.stateText.classList.toggle('e3d-unsaved', Boolean(dirty && !dirty.hidden));
+  }
+
+  // ---- the 2D map, large, inside the layer (tools that do not work in 3D yet, or exact editing)
+  big2D(on) {
+   const ed = this.editor;
+   if (on === Boolean(this.isBig)) return this.isBig;
+   if (on) {
+    const live = ed.canvas.nextElementSibling?.classList?.contains('editor-menu-live') ? ed.canvas.nextElementSibling : null;
+    this.bigHome = { canvas: ed.canvas, parent: ed.canvas.parentNode, next: live ? live.nextSibling : ed.canvas.nextSibling, live };
+    this.bigHost.append(ed.canvas);
+    if (live) this.bigHost.append(live);
+    this.big.hidden = false;
+    this.isBig = true;
+   } else {
+    const { canvas, parent, next, live } = this.bigHome;
+    const anchor = next && next.parentNode === parent ? next : null;
+    parent.insertBefore(canvas, anchor);
+    if (live) parent.insertBefore(live, anchor);
+    this.big.hidden = true;
+    this.isBig = false;
+   }
+   ed.draw();
+   this.emit('big2d');
+   return this.isBig;
+  }
+
+  // ---- camera input
+  worldPerPixel() {
+   const view = this.editor.view, f = view.free;
+   if (!f) return 0.1;
+   return 2 * f.distance * Math.tan((view.camera.fov || 45) * Math.PI / 360) / Math.max(1, view.height);
+  }
+
+  down(event) {
+   const view = this.editor.view;
+   if (event.target !== view.canvas) return;
+   event.preventDefault();
+   view.canvas.focus?.();
+   const pan = event.button === 1 || (event.button === 0 && (this.space || this.mode === 'view'));
+   const rotate = event.button === 2;
+   if (!pan && !rotate) { this.emit('stage-click', { event }); return; }
+   this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, kind: rotate ? 'rotate' : 'pan', button: event.button };
+   view.canvas.setPointerCapture(event.pointerId);
+  }
+
+  move(event) {
+   const d = this.drag, view = this.editor.view;
+   if (!d || d.id !== event.pointerId) return;
+   const dx = event.clientX - d.x, dy = event.clientY - d.y;
+   d.x = event.clientX; d.y = event.clientY;
+   if (d.kind === 'rotate') view.freeRotate(-dx * 0.006, dy * 0.004);
+   else { const k = this.worldPerPixel(); view.freePan(-dx * k, dy * k); }
+  }
+
+  up(event, type) {
+   const d = this.drag;
+   if (!d || d.id !== event.pointerId) return;
+   this.drag = null;
+   // a short right click (no turning) cancels the step in progress, as on the 2D map
+   if (type === 'pointerup' && d.button === 2 && Math.hypot(event.clientX - d.startX, event.clientY - d.startY) < 4) this.editor.handleCancelStep();
+  }
+
+  keyDown(event) {
+   if (!this.isOpen || typing(event.target)) return;
+   const ed = this.editor;
+   if ((event.ctrlKey || event.metaKey) && event.code === 'KeyZ') { event.preventDefault(); try { event.shiftKey ? ed.redo() : ed.undo(); } catch (e) { ed.notice(String(e.message || e), true); } return; }
+   if (event.code === 'Escape') {
+    if (this.emit('escape', { event })) return; // the panels close first
+    event.preventDefault();
+    if (this.isBig) this.big2D(false); else ed.handleCancelStep();
+    return;
+   }
+   if (ed.walkMode) return; // the walker uses W A S D and the arrows
+   if (event.code === 'Space') { this.space = true; event.preventDefault(); return; }
+   if (event.code === 'Home') { event.preventDefault(); ed.view.freeReset(); return; }
+   const k = KEYS[event.code];
+   if (k && !event.ctrlKey && !event.metaKey && !event.altKey) { this.held.add(k); event.preventDefault(); }
+  }
+
+  // every drawn frame (view.js calls it with the frame time in seconds)
+  frame(delta) {
+   const view = this.editor.view, f = view.free;
+   // a slow machine (the view's light mode) loses the frosted blur: glass becomes a plain tinted panel
+   if (Boolean(view.low) !== this.root.classList.contains('e3d-low')) this.root.classList.toggle('e3d-low', Boolean(view.low));
+   if (!f || !delta) { this.drawMinimap(); return; }
+   const speed = f.distance * 0.9 * delta, h = this.held;
+   const right = (h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0), fwd = (h.has('fwd') ? 1 : 0) - (h.has('back') ? 1 : 0);
+   if (right || fwd) view.freePan(right * speed, fwd * speed);
+   if (h.has('turnL') || h.has('turnR')) view.freeRotate(((h.has('turnL') ? 1 : 0) - (h.has('turnR') ? 1 : 0)) * 1.6 * delta, 0);
+   if (h.has('up') || h.has('down')) view.freeRotate(0, ((h.has('up') ? 1 : 0) - (h.has('down') ? 1 : 0)) * 0.9 * delta);
+   if (h.has('in') || h.has('out')) view.freeZoom(Math.exp(((h.has('out') ? 1 : 0) - (h.has('in') ? 1 : 0)) * 1.4 * delta));
+   this.edgeMove(delta);
+   this.drawMinimap();
+  }
+
+  // screen-edge scrolling: on by default, only over the 3D scene (not over the panels), never while
+  // dragging, and only while this window has the focus and the pointer is inside it
+  edgeMove(delta) {
+   const p = this.pointer, view = this.editor.view;
+   if (!this.settings.edgeScroll || !p || !p.overStage || this.drag || !document.hasFocus()) return;
+   const r = this.root.getBoundingClientRect();
+   const ramp = (dist) => (dist < EDGE ? 1 - Math.max(0, dist) / EDGE : 0);
+   const vx = ramp(r.right - p.x) - ramp(p.x - r.left), vy = ramp(p.y - r.top) - ramp(r.bottom - p.y);
+   if (!vx && !vy) return;
+   const speed = view.free.distance * 1.1 * delta;
+   view.freePan(vx * speed, vy * speed);
+  }
+
+  setEdgeScroll(on) { this.settings.edgeScroll = Boolean(on); writeSettings(this.settings); this.emit('settings'); }
+
+  // ---- minimap: the 2D map, scaled, with the part the camera sees
+  drawMinimap() {
+   const now = performance.now();
+   if (!this.isOpen || this.isBig || now - (this.miniAt || 0) < 120) return;
+   this.miniAt = now;
+   const ed = this.editor, view = ed.view, c = this.miniCanvas, ctx = c.getContext('2d');
+   ctx.clearRect(0, 0, c.width, c.height);
+   ctx.drawImage(ed.canvas, 0, 0, c.width, c.height);
+   const t = ed.transform(), k = c.width / 600, toMini = (p) => [((p.x - t.minX) * t.scale + t.ox) * k, ((p.z - t.minZ) * t.scale + t.oz) * k];
+   const corners = view.freeFootprint();
+   if (corners.length >= 3) {
+    ctx.save();
+    ctx.beginPath();
+    corners.forEach((p, i) => { const [x, y] = toMini(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
+    ctx.restore();
+   }
+   if (view.free) { const [x, y] = toMini(view.free); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); }
+  }
+
+  miniToWorld(event) {
+   const ed = this.editor, r = this.miniCanvas.getBoundingClientRect(), t = ed.transform();
+   const px = (event.clientX - r.left) / r.width * 600, pz = (event.clientY - r.top) / r.height * 600;
+   return { x: (px - t.ox) / t.scale + t.minX, z: (pz - t.oz) / t.scale + t.minZ };
+  }
+
+  // ---- notices: a small glass pill above the toolbar
+  say(text, error = false) {
+   if (!this.isOpen || !text) return;
+   this.toast.textContent = text;
+   this.toast.classList.toggle('e3d-error', Boolean(error));
+   this.toast.hidden = false;
+   this.toast.classList.remove('e3d-toast-in'); void this.toast.offsetWidth; this.toast.classList.add('e3d-toast-in');
+   clearTimeout(this.toastTimer);
+   this.toastTimer = setTimeout(() => { this.toast.hidden = true; }, error ? 4200 : 2400);
+  }
+
+  // ---- for the toolbar and panels (editor3d-ui.js)
+  on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+  emit(type, detail = {}) { let handled = false; for (const fn of this.listeners) if (fn(type, detail) === true) handled = true; return handled; }
+  api() {
+   const ed = this.editor, self = this;
+   return {
+    editor: ed,
+    view: () => ed.view,
+    // tools the editor has: [{value, label, group}]
+    tools: () => [...ed.$('tool').options].map((o) => ({ value: o.value, label: o.textContent, group: o.parentElement?.tagName === 'OPTGROUP' ? o.parentElement.label : '' })),
+    tool: () => ed.$('tool').value,
+    setTool(value) { const select = ed.$('tool'); if (select.value !== value) { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })); } },
+    mode: () => self.mode,
+    setMode(mode) { self.mode = mode === 'tool' ? 'tool' : 'view'; self.root.dataset.mode = self.mode; self.emit('mode'); },
+    big2D: (on) => self.big2D(on),
+    isBig: () => Boolean(self.isBig),
+    edgeScroll: () => self.settings.edgeScroll,
+    setEdgeScroll: (on) => self.setEdgeScroll(on),
+    check: (id) => Boolean(ed.$(id)?.checked),
+    setCheck(id, on) { const box = ed.$(id); if (box && box.checked !== Boolean(on)) { box.checked = Boolean(on); box.dispatchEvent(new Event('change', { bubbles: true })); } },
+    undo() { try { ed.undo(); } catch (e) { ed.notice(String(e.message || e), true); } },
+    redo() { try { ed.redo(); } catch (e) { ed.notice(String(e.message || e), true); } },
+    canUndo: () => !ed.$('undo').disabled,
+    canRedo: () => !ed.$('redo').disabled,
+    walk: (on) => ed.toggleWalkMode(on),
+    walking: () => Boolean(ed.walkMode),
+    resetCamera: () => ed.view?.freeReset(),
+    say: (text, error) => self.say(text, error),
+    exit: () => self.close(),
+    on: (fn) => self.on(fn),
+    dock: self.dock,
+   };
+  }
+ }
+
+ // The entry button sits in the editor menu bar. Desktop only: a wide window with WebGL.
+ function attach(root, editor) {
+  if (!editor || editor.e3d) return editor?.e3d;
+  const e3d = editor.e3d = new Editor3D(editor);
+  const bar = root.querySelector('.editor-menu-bar') || root;
+  const button = el('button', 'e3d-enter', '🧭 3D로 크게 편집 (시험 중)', { type: 'button', title: '지도를 화면 가득 3D로 보며 돌아다녀요' });
+  const fits = () => { button.hidden = !editor.view || window.innerWidth < 1100; };
+  button.addEventListener('click', () => { if (e3d.open()) window.EduEditor3DUI?.mount(e3d); });
+  bar.insertBefore(button, bar.querySelector('.editor-menu-fill')?.nextSibling || null);
+  fits();
+  window.addEventListener('resize', fits);
+  // the preview's view is made on the first render: look again a little later
+  setTimeout(fits, 1500);
+  return e3d;
+ }
+
+ window.EduEditor3D = { attach, Editor3D };
+})();

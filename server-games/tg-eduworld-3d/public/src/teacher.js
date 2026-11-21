@@ -5,7 +5,7 @@
  let record=null,draft=Lessons.defaultLesson(),classes=[],library=[],runState=null,noticeTimer,classId=null,stream=null,streamLive=false,renderTimer=null;
  let dirty=false,discardArmed=null; // (unsaved edits, see markDirty below)
  const editor=new window.EduMapEditor($('#map-editor'),{lesson:draft,onNotice:notice,onChange:(value,info={})=>{draft=value;markDirty(true);$('#lesson-seed').value=draft.seed;if(info.fork){record=null;$('#lesson-title').value=draft.title;$('#reviewed').checked=false;$('#lesson-version').textContent='아직 저장하지 않은 새 지형 수업';$('#worksheet').hidden=true;}}});
- window.EduEditorMenu?.attach($('#map-editor'),editor);
+ window.EduEditorMenu?.attach($('#map-editor'),editor);window.EduEditor3D?.attach($('#map-editor'),editor);
  function notice(value,error=false){clearTimeout(noticeTimer);$('#notice').textContent=value;$('#notice').classList.toggle('error',error);$('#notice').hidden=false;noticeTimer=setTimeout(()=>$('#notice').hidden=true,error?10000:4500);}
  const safe=fn=>async event=>{try{await fn(event);}catch(error){notice(window.EduMessages.explain(error,{role:'teacher'}),true);}};
  function options(select,rows,current,placeholder){select.replaceChildren();if(placeholder){const option=document.createElement('option');option.value='';option.textContent=placeholder;select.append(option);}for(const row of rows){const option=document.createElement('option');option.value=row.id;option.textContent=row.title;select.append(option);}if(rows.some(r=>r.id===current))select.value=current;}

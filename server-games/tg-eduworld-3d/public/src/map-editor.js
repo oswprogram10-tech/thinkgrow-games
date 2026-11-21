@@ -278,7 +278,7 @@
    this.$('asset-count').textContent=glbCount.toLocaleString('ko-KR')+'개 GLB 모델'+(blockoutCount?' · 임시 모델 '+blockoutCount.toLocaleString('ko-KR')+'개':'')+' 중 '+shown.length.toLocaleString('ko-KR')+'개 표시'+rest;
    const more=this.$('asset-more');more.hidden=shown.length>=matches.length;more.textContent='모델 더 보기 ('+shown.length.toLocaleString('ko-KR')+'개 표시 중)';
   }
-  notice(text,error=false){this.$('status').textContent=text;this.$('status').classList.toggle('error',error);this.onNotice(text,error);}
+  notice(text,error=false){this.$('status').textContent=text;this.$('status').classList.toggle('error',error);this.onNotice(text,error);this.overlayNotice?.(text,error);}
   undo(){
     this.previewLesson=null;this.cancelRiver();this.cancelRoad();if(!this.history.length)return;
     this.future.push(L.clone(this.lesson));

@@ -9,9 +9,9 @@
    this.contextLost=event=>{event.preventDefault();onContextChange(false);};this.contextRestored=()=>{this.hash=null;if(this.state)this.update(this.state);onContextChange(true);};
    canvas.addEventListener('webglcontextlost',this.contextLost);canvas.addEventListener('webglcontextrestored',this.contextRestored);this.renderer.outputEncoding=T.sRGBEncoding;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.95;
    this.camera=new T.OrthographicCamera(-30,30,30,-30,.1,1800);this.dummy=new T.Object3D();this.previous=null;this.frame=this.frame.bind(this);this.resize=this.resize.bind(this);window.addEventListener('resize',this.resize);
-   this.wheel=event=>{event.preventDefault();this.zoom=Math.max(.22,Math.min(4,this.zoom*Math.exp(event.deltaY*.001)));};
-   this.down=event=>{if(this.placementMode&&event.button===0&&!event.altKey)return;this.drag={id:event.pointerId,x:event.clientX,y:event.clientY,pan:event.button===1||event.button===2||event.shiftKey};canvas.setPointerCapture(event.pointerId);};
-   this.move=event=>{if(this.drag?.id!==event.pointerId)return;const dx=event.clientX-this.drag.x,dy=event.clientY-this.drag.y;if(this.drag.pan){const k=(this.camera.right-this.camera.left)/this.width;this.panX=(this.panX||0)+(-dx*Math.cos(this.yaw)-dy*Math.sin(this.yaw))*k;this.panZ=(this.panZ||0)+(dx*Math.sin(this.yaw)-dy*Math.cos(this.yaw))*k;}else{this.yaw-=dx*.007;this.tilt=Math.max(.35,Math.min(1.4,this.tilt+dy*.005));}this.drag.x=event.clientX;this.drag.y=event.clientY;};
+   this.wheel=event=>{if(this.freeMode)return;event.preventDefault();this.zoom=Math.max(.22,Math.min(4,this.zoom*Math.exp(event.deltaY*.001)));};
+   this.down=event=>{if(this.freeMode||this.placementMode&&event.button===0&&!event.altKey)return;this.drag={id:event.pointerId,x:event.clientX,y:event.clientY,pan:event.button===1||event.button===2||event.shiftKey};canvas.setPointerCapture(event.pointerId);};
+   this.move=event=>{if(this.freeMode||this.drag?.id!==event.pointerId)return;const dx=event.clientX-this.drag.x,dy=event.clientY-this.drag.y;if(this.drag.pan){const k=(this.camera.right-this.camera.left)/this.width;this.panX=(this.panX||0)+(-dx*Math.cos(this.yaw)-dy*Math.sin(this.yaw))*k;this.panZ=(this.panZ||0)+(dx*Math.sin(this.yaw)-dy*Math.cos(this.yaw))*k;}else{this.yaw-=dx*.007;this.tilt=Math.max(.35,Math.min(1.4,this.tilt+dy*.005));}this.drag.x=event.clientX;this.drag.y=event.clientY;};
    this.up=()=>{this.drag=null;};
    canvas.addEventListener('wheel',this.wheel,{passive:false});canvas.addEventListener('pointerdown',this.down);canvas.addEventListener('pointermove',this.move);for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,this.up);canvas.style.touchAction='none';
    this.observer=typeof ResizeObserver==='function'?new ResizeObserver(this.resize):null;this.observer?.observe(canvas);this.resize();this.raf=requestAnimationFrame(this.frame);
@@ -445,6 +445,59 @@
   // on average is told once through onSlow, and the room turns the light mode on.
   watchSpeed(ms){if(this.low||this.slowTold||!(ms>0)||ms>5000)return;const w=this.speedWindow||(this.speedWindow={sum:0,n:0});w.sum+=ms;w.n++;if(w.sum<5000)return;const slow=w.sum/w.n>50;this.speedWindow=null;if(slow){this.slowTold=true;this.onSlow();}}
   resetCamera(){this.zoom=1;this.yaw=0;this.tilt=.72;this.panX=0;this.panZ=0;}
+  // ---- free camera (the full-screen map editor): a perspective camera looking at a point on the ground,
+  // from `distance` away, turned by `yaw` and raised by `tilt`. The orthographic camera stays for every other use.
+  setFreeCamera(on){
+   if(on===Boolean(this.freeMode))return;
+   if(on){
+    if(!this.perspectiveCamera)this.perspectiveCamera=new T.PerspectiveCamera(45,this.width/this.height,.5,2000);
+    this.orthoCamera=this.camera;this.camera=this.perspectiveCamera;this.freeMode=true;this.drag=null;
+    if(!this.free)this.freeReset();
+   }else{
+    this.camera=this.orthoCamera||this.camera;this.freeMode=false;if(this.scene)this.scene.fog=null;
+   }
+  }
+  freeExtent(){const b=this.world?.bounds;return b?{b,size:Math.max(b.maxX-b.minX,b.maxZ-b.minZ)}:{b:{minX:-42,maxX:42,minZ:-42,maxZ:42},size:84};}
+  freeReset(){const {b,size}=this.freeExtent();this.free={x:(b.minX+b.maxX)/2,z:(b.minZ+b.maxZ)/2,y:this.world?M.heightAt(this.world,0,0):0,distance:size*.62,yaw:Math.PI/4,tilt:.88};this.freeClamp();}
+  freeClamp(){
+   const f=this.free,{b,size}=this.freeExtent();if(!f)return;
+   f.x=Math.max(b.minX,Math.min(b.maxX,f.x));f.z=Math.max(b.minZ,Math.min(b.maxZ,f.z));
+   f.distance=Math.max(10,Math.min(size*1.5,f.distance));f.tilt=Math.max(25*Math.PI/180,Math.min(85*Math.PI/180,f.tilt));
+   f.yaw=((f.yaw%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+  }
+  // move by world units to the camera's right and forward (along the ground)
+  freePan(right,forward){const f=this.free;if(!f)return;const c=Math.cos(f.yaw),s=Math.sin(f.yaw);f.x+=right*c-forward*s;f.z+=-right*s-forward*c;this.freeClamp();}
+  freeRotate(dyaw,dtilt){const f=this.free;if(!f)return;f.yaw+=dyaw;f.tilt+=dtilt;this.freeClamp();}
+  freeLookAt(x,z){if(!this.free)return;this.free.x=x;this.free.z=z;this.freeClamp();}
+  // zoom by `factor` (<1 closer) toward the ground point under (clientX, clientY), which stays under the pointer
+  freeZoom(factor,clientX,clientY){
+   const f=this.free;if(!f)return;const before=f.distance;f.distance*=factor;this.freeClamp();
+   const p=clientX==null?null:this.groundAtScreen(clientX,clientY);
+   if(p){const k=1-f.distance/before;f.x+=(p.x-f.x)*k;f.z+=(p.z-f.z)*k;this.freeClamp();}
+  }
+  // the ground under a screen point: the terrain if the ray meets it, else the level of the camera's focus;
+  // a ray that never comes down (above the horizon) gives the point far ahead instead
+  groundAtScreen(clientX,clientY,{far=true}={}){
+   const hit=this.pickGround(clientX,clientY);if(hit)return hit;
+   if(!this.camera)return null;
+   const r=this.canvas.getBoundingClientRect(),ray=new T.Raycaster();this.camera.updateMatrixWorld(true);
+   ray.setFromCamera(new T.Vector2((clientX-r.left)/r.width*2-1,-(clientY-r.top)/r.height*2+1),this.camera);
+   const level=this.free?.y??0,dir=ray.ray.direction,origin=ray.ray.origin;
+   if(dir.y<-1e-4){const t=(level-origin.y)/dir.y;return{x:origin.x+dir.x*t,y:level,z:origin.z+dir.z*t};}
+   if(!far||!this.free)return null;
+   const reach=this.free.distance*4,len=Math.hypot(dir.x,dir.z)||1;return{x:origin.x+dir.x/len*reach,y:level,z:origin.z+dir.z/len*reach};
+  }
+  // the four corners of the view on the ground (for the minimap)
+  freeFootprint(){const r=this.canvas.getBoundingClientRect();return [[r.left,r.top],[r.right,r.top],[r.right,r.bottom],[r.left,r.bottom]].map(([x,y])=>this.groundAtScreen(x,y)).filter(Boolean);}
+  placeFreeCamera(delta){
+   const f=this.free,cam=this.camera;if(!f||!cam)return;
+   const groundY=this.world?M.heightAt(this.world,f.x,f.z):0;f.y=Number.isFinite(f.y)?f.y+(groundY-f.y)*(1-Math.exp(-6*delta)):groundY; // follow hills softly
+   const d=f.distance;cam.position.set(f.x+Math.sin(f.yaw)*Math.cos(f.tilt)*d,f.y+Math.sin(f.tilt)*d,f.z+Math.cos(f.yaw)*Math.cos(f.tilt)*d);cam.lookAt(f.x,f.y,f.z);
+   cam.aspect=this.width/this.height;cam.near=Math.max(.3,d*.01);cam.far=d*6+300;cam.updateProjectionMatrix();
+   const background=this.scene.background||new T.Color(0xdce5d4);
+   if(!this.scene.fog)this.scene.fog=new T.Fog(background.clone(),d*1.8,d*5);else{this.scene.fog.near=d*1.8;this.scene.fog.far=d*5;}
+   const labelScale=Math.max(1,Math.min(3,d/55));for(const label of this.labels)label.scale.set(5.8*(label.userData.aspect||1)*labelScale,1.45*labelScale,1);
+  }
   pickGround(clientX,clientY){
    if(!this.groundMesh||!this.camera)return null;
    const r=this.canvas.getBoundingClientRect(),ray=new T.Raycaster();
@@ -490,6 +543,7 @@
    const self=this.positions.get(this.selfId)||new T.Vector3(0,ground(0,0),0);this.me.visible=!this.editor;this.me.position.set(self.x,self.y+.2,self.z);this.marker.visible=Boolean(this.goal);if(this.goal)this.marker.position.set(this.goal.x,ground(this.goal.x,this.goal.z)+.22,this.goal.z);
    const cells=this.work||[];this.voxels.count=cells.length;cells.forEach((cell,index)=>{const [x,y,z]=cell.split(',').map(Number);this.dummy.position.set((x-1)*1.15,this.workBase+.6+y*1.15,6+(z-1)*1.15);this.dummy.rotation.set(0,0,0);this.dummy.scale.set(1,1,1);this.dummy.updateMatrix();this.voxels.setMatrixAt(index,this.dummy.matrix);});this.voxels.instanceMatrix.needsUpdate=true;
    if(this.caveViewMode&&this.caveCamera()){for(const label of this.labels)label.scale.set(5.8*(label.userData.aspect||1),1.45,1);this.renderer.render(this.scene,this.camera);if(this.firstFrame===null){this.firstFrame=performance.now()-this.started;this.pageFirstFrame=performance.now();}if(rawDelta>0)this.frames.push(rawDelta*1000);if(this.frames.length>1800)this.frames.shift();this.watchSpeed(rawDelta*1000);return;}
+   if(this.freeMode&&this.free){if(this.editorWalk&&this.editorWalkPos){this.free.x=this.editorWalkPos.x;this.free.z=this.editorWalkPos.z;}this.onFreeFrame?.(delta);this.placeFreeCamera(delta);this.renderer.render(this.scene,this.camera);if(this.firstFrame===null){this.firstFrame=performance.now()-this.started;this.pageFirstFrame=performance.now();}if(rawDelta>0)this.frames.push(rawDelta*1000);if(this.frames.length>1800)this.frames.shift();this.watchSpeed(rawDelta*1000);return;}
    const bounds=this.world.bounds,extent=bounds?Math.max(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ):84;
    const procFocus=this.state?.run?.process?.focus;
    let focus;
