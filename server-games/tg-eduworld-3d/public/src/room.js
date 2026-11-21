@@ -4,6 +4,8 @@
   // The class comes from the gateway (window.ThinkgrowGame / api/me), not from the address.
   let classId = null, live = false;
   let state, stream, view, lastState = 0, signature = '', seq = 0, busy = false, noticeTimer, localProgram = [], blocked = false;
+  const actorRole = () => state?.actor?.role || 'student';
+  api.role = 'student';
   let disposed = false;
   const keys = new Set(), pointers = new Map(), vectors = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 
@@ -26,7 +28,7 @@
     element.addEventListener('click', async () => {
       element.disabled = true;
       try { await fn(); }
-      catch (error) { notice(error.message); }
+      catch (error) { notice(window.EduMessages.explain(error,{role:actorRole()})); }
       finally { element.disabled = false; }
     });
     return element;
@@ -205,7 +207,7 @@
           teacherDemoSeq++;
           api.request('control', { method: 'POST', data: { classId, runId: state.run.id, action: 'demo_move', dx, dz, seq: teacherDemoSeq } })
             .then(refresh)
-            .catch(err => notice(err.message, true));
+            .catch(err => notice(window.EduMessages.explain(err,{role:actorRole()}), true));
         };
         dpad.append(button('▲ 북쪽', () => sendStep(0, -1)));
         const lrRow = node('div', '', 'row wrap');
@@ -483,6 +485,7 @@
     blocked = false;
     const old = state;
     state = value;
+    if (value?.actor?.role) api.role = value.actor.role;
     lastState = Date.now();
     // The rows of the models this lesson places come with the lesson (no catalog download).
     if (state.run?.assetRows && state.run.assetRows !== old?.run?.assetRows) {
@@ -556,8 +559,8 @@
     stream?.close();
     blocked = true;
     $('#pause-banner').hidden = false;
-    $('#pause-title').textContent = '입장 정보를 다시 확인해 주세요.';
-    $('#pause-copy').textContent = api.messages[value.error] || value.error;
+    $('#pause-title').textContent = value.error === 'TAB_REPLACED' ? '다른 창에서 들어왔어요' : ['SESSION_ENDED', 'SESSION_EXPIRED', 'CLASS_FORBIDDEN'].includes(value.error) ? '수업에서 나왔어요' : '다시 들어와 주세요';
+    $('#pause-copy').textContent = window.EduMessages.explain(value.error, { role: 'student' });
     $('#reconnect').hidden = false;
     $('#pause-help').hidden = true;
   }
@@ -604,13 +607,13 @@
       await command('move', { x: x / norm, z: z / norm, seq: ++seq,...(state.run.mode==='explore'?{spaceEpoch:state.run.players.find(p=>p.id===state.actor.id)?.spaceEpoch||0}:{}) });
     } catch (error) {
       if (['TAB_REPLACED', 'SESSION_EXPIRED'].includes(error.code)) block({ error: error.code });
-      else if (!['ROUND_STALE', 'CLASS_FROZEN'].includes(error.code)) notice(error.message);
+      else if (!['ROUND_STALE', 'CLASS_FROZEN'].includes(error.code)) notice(window.EduMessages.explain(error,{role:actorRole()}));
     } finally {
       busy = false;
     }
   }, 100);
 
-  for (const name of ['#help', '#pause-help']) $(name).addEventListener('click', () => command('help').then(() => notice('선생님에게 도움 요청을 보냈어요.')).catch(error => notice(error.message)));
+  for (const name of ['#help', '#pause-help']) $(name).addEventListener('click', () => command('help').then(() => notice('선생님에게 도움 요청을 보냈어요.')).catch(error => notice(window.EduMessages.explain(error,{role:actorRole()}))));
   $('#cave-view').addEventListener('click', () => { caveViewMode = 'cave'; caveStation = 0; caveLayerOn = true; attachViewMode(); view?.update(state); updateCaveControls(); });
   $('#cave-exit').addEventListener('click', () => { caveViewMode = 'surface'; caveLayerOn = false; attachViewMode(); view?.update(state); updateCaveControls(); });
   $('#cave-prev').addEventListener('click', () => { caveStation -= 1; attachViewMode(); view?.update(state); updateCaveControls(); });
@@ -641,8 +644,8 @@
     await api.request('connect', { method: 'POST', data: { tabId: api.tabId } });
     subscribe();
   })().catch(error => {
-    notice(error.message);
+    notice(window.EduMessages.explain(error, { role: 'student' }));
     $('#connection').textContent = '입장 확인 필요';
-    $('#task-panel').replaceChildren(node('h1', '다시 입장해 주세요.'), node('p', error.message), Object.assign(document.createElement('button'), { type: 'button', textContent: '다시 불러오기', onclick: () => location.reload() }));
+    $('#task-panel').replaceChildren(node('h1', '다시 입장해 주세요.'), node('p', window.EduMessages.explain(error, { role: 'student' })), Object.assign(document.createElement('button'), { type: 'button', textContent: '다시 불러오기', onclick: () => location.reload() }));
   });
 })();

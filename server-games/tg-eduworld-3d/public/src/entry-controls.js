@@ -16,7 +16,7 @@
   }
   actor(){const state=this.getState();return state?.run?.players?.find(p=>p.id===state.actor.id);}
   async command(action){if(this.busy||this.closed)return;this.busy=true;this.onTransition();try{const a=this.actor();await this.send(action,{spaceEpoch:a?.spaceEpoch||0});await this.refresh();}catch(e){this.error(e);}finally{this.busy=false;this.update();this.onTransition();}}
-  error(e){if(e.message==='ENTRY_CANCELLED')return;this.$('hint').textContent=explain[e.code||e.message]||e.message;this.onError(explain[e.code||e.message]||e.message);}
+  error(e){if(e.message==='ENTRY_CANCELLED')return;const text=explain[e.code||e.message]||window.EduMessages.explain(e,{role:(a=>a?a.role:'teacher')(this.getState()?.actor)});this.$('hint').textContent=text;this.onError(text);}
   async activate(){
    const state=this.getState(),a=this.actor();if(this.busy||this.closed||state?.run?.mode!=='explore'||state.actor.role!=='student'||!a||state.run.frozen||state.run.status!=='running'||state.run.process)return;
    if((a.spaceId||'outdoor')!=='outdoor'){const r=S.bySpace(state.run.lesson,a.spaceId);if(r&&Math.hypot(a.x-r.profile.exit.x,a.z-r.profile.exit.z)<=r.profile.exitRadius)await this.command('exit');return;}

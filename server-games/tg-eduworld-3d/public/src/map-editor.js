@@ -1,7 +1,5 @@
 (() => {
- 'use strict';const M=window.EduMap,L=window.EduLessons,C=window.EduWorldCore,T=window.EduTerrain,A=window.EduAssets;
- const messages={LESSON_INVALID:'수업 자료의 형식과 64KB 저장 한도를 확인해 주세요. 편집이 많다면 프롭이나 수동 편집을 줄여 주세요.',MAP_SIZE:'가로와 세로는 각각 6~20칸으로 정해 주세요.',MAP_SPAWN_REMOVED:'광장 주변의 땅은 남겨 두어야 합니다.',MAP_ROAD_TOO_STEEP:'길의 경사가 너무 가파릅니다. 높이를 조금 낮추거나 완만하게 다듬어 주세요.',ASSET_PLACEMENT:'프롭의 바닥이 땅 위에 있고 길을 침범하지 않도록 배치해 주세요.',ASSET_TRANSFORM:'크기와 회전 값을 확인해 주세요.',SPAWN_BLOCKED:'광장을 막는 배치는 사용할 수 없습니다.',CLOSURE_INVALID:'이 지도에 있는 도로 구간을 골라 주세요.',MAP_EDIT_POSITION:'지도 범위 안을 눌러 주세요.',FEATURE_LIMIT:'지형 요소는 한 수업에 60개까지 저장할 수 있어요.',FEATURE_INVALID:'지형 요소의 형식을 확인해 주세요.',FEATURE_OFF_LAND:'지형 요소는 지도 안의 땅 위에 두어야 합니다. 수중·지하 요소는 각각 물 위·동굴 통로 위에 둡니다.',RIVER_SHAPE:'선형 지형은 서로 다른 점 2~16개를 6~48 간격으로 이어 그려 주세요.',RIVER_TOO_STEEP:'선형 지형 경로의 경사가 너무 가파릅니다. 완만한 경로로 다시 그려 주세요.',WATERFALL_NOT_ON_RIVER:'폭포와 돌개구멍은 하천 위에 배치해 주세요.',LAKE_TERRAIN:'호수는 고저차가 작은 평평한 땅에 만들어 주세요.',DUNE_NOT_COASTAL:'사구는 해안(물가 근처)에만 만들 수 있어요. 땅 모양을 섬·반도·만으로 바꿔 보세요.',FLAT_NOT_COASTAL:'이 지형 요소는 해안(물가 근처)에만 만들 수 있어요.',DUNE_ON_ROAD:'사구가 길과 겹칩니다. 길에서 조금 떨어진 곳에 두어 주세요.',DUNE_TERRAIN:'사구는 평평한 해안에 만들어 주세요.',FLAT_TERRAIN:'이 지형 요소는 평평한 해안에 만들어 주세요.',FEATURE_STEEP:'이 지형 요소는 주변보다 고저차가 작은 평평한 곳에 두어 주세요.',FEATURE_NOT_NEAR_RIVER:'하천 옆에 두어야 하는 지형입니다. 하천 가까이에 배치해 주세요.',FEATURE_NOT_COASTAL:'물가 근처에 두어야 하는 지형입니다.',FEATURE_NOT_IN_CAVE:'동굴 안 요소입니다. 먼저 지하 보기에서 동굴 통로를 그리고 그 위에 두세요.',FEATURE_OVERLAP:'같은 자리에 겹치는 물·모래 지형이 있습니다. 조금 떨어진 곳에 두어 주세요.',FEATURE_DUPLICATE:'똑같은 지형 요소가 이미 있습니다.',PROCESS_LIMIT:'지형 과정은 한 수업에 4개까지 만들 수 있어요.',PROCESS_INVALID:'지형 과정 형식을 확인해 주세요.',PROCESS_KIND_INVALID:'과정 종류는 선상지 또는 우각호 중에서 선택해 주세요.',PROCESS_TITLE_INVALID:'과정 제목은 1~60자로 입력해 주세요.',PROCESS_FOCUS_INVALID:'관찰 중심 좌표를 숫자로 입력해 주세요.',PROCESS_OFF_LAND:'관찰 중심 좌표는 지도 안의 땅 위에 두어야 합니다.',PROCESS_STEPS_INVALID:'과정 단계는 2~4단계로 구성해야 합니다.',STEP_INVALID:'단계 형식을 확인해 주세요.',STEP_TITLE_INVALID:'단계 제목은 1~60자로 입력해 주세요.',STEP_GUIDE_INVALID:'관찰 안내는 300자 이하로 작성해 주세요.',STEP_QUESTION_INVALID:'탐구 질문은 300자 이하로 작성해 주세요.',STEP_PROGRESS_INVALID:'단계 진행도는 0.0~1.0 사이이며 이전 단계보다 크거나 같아야 합니다.',ROAD_GRAPH_INVALID:'도로망 설정과 형식을 확인해 주세요.',ROAD_GRAPH_VERSION:'도로망 버전을 확인해 주세요.',ROAD_NODE_INVALID:'도로 노드의 좌표를 확인해 주세요.',ROAD_NODE_OUT_OF_BOUNDS:'도로 노드가 지도 범위를 벗어났습니다.',ROAD_NODE_OFF_LAND:'도로 노드는 지도 안의 땅 위에 있어야 합니다.',ROAD_NODE_IN_WATER:'도로 노드가 물 위에 있습니다. 다리는 아직 지원되지 않습니다.',ROAD_SEGMENT_INVALID:'도로 구간의 시작 노드와 끝 노드를 확인해 주세요.',ROAD_SEGMENT_DUPLICATE:'이미 연결된 도로 구간입니다.',ROAD_WIDTH_INVALID:'도로 폭은 4~12 사이로 지정해 주세요.',ROAD_CURVE_INVALID:'곡선 제어점 형식을 확인해 주세요.',ROAD_SEGMENT_OFF_LAND:'도로 구간이 지도 밖이나 바다로 나갈 수 없습니다.',ROAD_SEGMENT_IN_WATER:'도로가 물(하천·호수)을 건널 수 없습니다. 다리는 아직 지원되지 않습니다.',ROAD_TOO_STEEP:'도로의 경사가 너무 가파릅니다 (최대 55%).',ROAD_SPAWN_DISCONNECTED:'시작 지점(0, 0)과 연결된 도로가 필요합니다.',ASSET_UNKNOWN:'등록되지 않은 에셋입니다.'};
- function message(error){return error.message?.startsWith('DESTINATION_UNREACHABLE:')?'이 편집으로 수업 목적지에 도착할 수 없게 됩니다. 하천이나 호수가 길을 끊지 않았는지 확인해 주세요.':messages[error.message]||error.message;}
+ 'use strict';const M=window.EduMap,L=window.EduLessons,C=window.EduWorldCore,T=window.EduTerrain,A=window.EduAssets,EM=window.EduMessages;
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
  function simplifyRoadPath(points,tolerance=1.5){
   if(points.length<=2)return points.map(p=>({x:p.x,z:p.z}));
@@ -158,7 +156,7 @@
     if(group.children.length)toolSelect.append(group);
    }
    for(const [id,label]of Object.entries(T.PROCESSES)){const option=document.createElement('option');option.value=id;option.textContent=label.label;this.$('process-kind').append(option);}
-   const safe=fn=>()=>{try{fn();}catch(error){this.notice(message(error),true);}};
+   const safe=fn=>()=>{try{fn();}catch(error){this.notice(EM.explain(error,{role:'teacher'}),true);}};
    this.$('apply').addEventListener('click',safe(()=>this.applySettings()));
    this.$('upgrade').addEventListener('click',safe(()=>{const next=L.defaultLesson(this.lesson.subject,this.lesson.seed);next.title=(this.lesson.title+' · 새 지형').slice(0,80);next.curriculum=L.clone(this.lesson.curriculum);next.curriculum.reviewed=false;this.commit(next,'새 지형 복사본을 만들었습니다.',{fork:true});}));
    this.$('undo').addEventListener('click',safe(()=>this.undo()));
@@ -237,7 +235,7 @@
    this.$('asset-more').addEventListener('click',()=>{this.assetPage++;this.populateAssetOptions();});
    this.populateAssetOptions();
    this.fill();this.render();
-   Promise.resolve(A?.loadLibrary?.()).then(()=>this.populateAssetOptions()).catch(error=>{this.$('asset-count').textContent='모델 목록을 불러오지 못했습니다. 연결을 확인해 주세요.';this.notice(error.message,true);});
+   Promise.resolve(A?.loadLibrary?.()).then(()=>this.populateAssetOptions()).catch(error=>{this.$('asset-count').textContent='모델 목록을 불러오지 못했습니다. 연결을 확인해 주세요.';this.notice(EM.explain(error,{role:'teacher'}),true);});
   }
   // The catalog arrives one kind at a time: choosing a kind fetches that kind's catalog part from the
   // asset pack (once); the pack's table of contents (pack.json) gives the kinds and their counts.
@@ -246,7 +244,7 @@
    if(!group||group.loaded||!A?.loadGroup)return;
    this.assetLoading=key;this.$('asset-count').textContent=key+' 모델 목록을 불러오는 중입니다…';
    A.loadGroup(key).then(()=>{if(this.assetLoading===key)this.assetLoading=null;this.populateAssetOptions();})
-    .catch(error=>{if(this.assetLoading===key)this.assetLoading=null;this.$('asset-count').textContent=key+' 모델 목록을 불러오지 못했습니다. 종류를 다시 골라 다시 시도해 주세요.';this.notice('모델 목록을 불러오지 못했습니다: '+error.message,true);});
+    .catch(error=>{if(this.assetLoading===key)this.assetLoading=null;this.$('asset-count').textContent=key+' 모델 목록을 불러오지 못했습니다. 종류를 다시 골라 다시 시도해 주세요.';this.notice('모델 목록을 불러오지 못했습니다: '+EM.explain(error,{role:'teacher'}),true);});
   }
   populateAssetOptions(){
    if(!this.assetGroup)return;
@@ -428,8 +426,8 @@
   transform(){const b=this.bounds(),scale=Math.min(560/(b.maxX-b.minX),560/(b.maxZ-b.minZ));return {...b,scale,ox:(600-(b.maxX-b.minX)*scale)/2,oz:(600-(b.maxZ-b.minZ)*scale)/2};}
   pointer(event){const rect=this.canvas.getBoundingClientRect(),t=this.transform();return {x:((event.clientX-rect.left)*600/rect.width-t.ox)/t.scale+t.minX,z:((event.clientY-rect.top)*600/rect.height-t.oz)/t.scale+t.minZ};}
   isBrush(){return ['land','water','raise','lower','smooth'].includes(this.$('tool').value);}
-  paint(x,z){if(!this.stroke)return;try{const tool=this.$('tool').value;if(this.lesson.schema!==2)throw Error('새 지형으로 복사한 뒤 지형 붓을 사용해 주세요.');const map=this.lesson.map,b=this.bounds(),vertex=['raise','lower','smooth'].includes(tool),i=vertex?Math.round((x-b.minX)/12):Math.floor((x-b.minX)/12),j=vertex?Math.round((z-b.minZ)/12):Math.floor((z-b.minZ)/12),id=i+','+j;if(this.stroke.visited.has(id))return;this.stroke.visited.add(id);this.modifyBrush(this.lesson,x,z);this.draw();}catch(error){this.lesson=this.stroke.before;this.stroke=null;this.render();this.notice(message(error),true);}}
-  endStroke(){if(!this.stroke)return;const before=this.stroke.before,next=this.lesson;this.stroke=null;this.lesson=before;try{this.commit(next,'지형 붓 편집을 적용했습니다.');}catch(error){this.fill();this.render();this.notice(message(error),true);}}
+  paint(x,z){if(!this.stroke)return;try{const tool=this.$('tool').value;if(this.lesson.schema!==2)throw Error('새 지형으로 복사한 뒤 지형 붓을 사용해 주세요.');const map=this.lesson.map,b=this.bounds(),vertex=['raise','lower','smooth'].includes(tool),i=vertex?Math.round((x-b.minX)/12):Math.floor((x-b.minX)/12),j=vertex?Math.round((z-b.minZ)/12):Math.floor((z-b.minZ)/12),id=i+','+j;if(this.stroke.visited.has(id))return;this.stroke.visited.add(id);this.modifyBrush(this.lesson,x,z);this.draw();}catch(error){this.lesson=this.stroke.before;this.stroke=null;this.render();this.notice(EM.explain(error,{role:'teacher'}),true);}}
+  endStroke(){if(!this.stroke)return;const before=this.stroke.before,next=this.lesson;this.stroke=null;this.lesson=before;try{this.commit(next,'지형 붓 편집을 적용했습니다.');}catch(error){this.fill();this.render();this.notice(EM.explain(error,{role:'teacher'}),true);}}
   modifyBrush(lesson,x,z){const map=lesson.map;if(!map)throw Error('새 지형으로 복사한 뒤 사용해 주세요.');const world=L.worldFor(lesson),b=world.bounds,tool=this.$('tool').value,vertex=['raise','lower','smooth'].includes(tool),i=vertex?Math.round((x-b.minX)/12):Math.floor((x-b.minX)/12),j=vertex?Math.round((z-b.minZ)/12):Math.floor((z-b.minZ)/12),radius=Number(this.$('brush').value);if(i<0||j<0||i>=map.width+(vertex?1:0)||j>=map.depth+(vertex?1:0))throw Error('MAP_EDIT_POSITION');
    const field=vertex?'heightEdits':'cellEdits',edits=new Map(map[field].map(edit=>[edit.i+','+edit.j,edit]));for(let dj=-radius;dj<=radius;dj++)for(let di=-radius;di<=radius;di++){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=map.width+(vertex?1:0)||nj>=map.depth+(vertex?1:0)||Math.hypot(di,dj)>radius+.25)continue;const id=ni+','+nj;if(!vertex){edits.set(id,{i:ni,j:nj,land:tool==='land'});continue;}const current=world.terrain.heights[nj*(map.width+1)+ni];let height=current;if(tool==='smooth'){const nearby=[];for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ix=ni+dx,iz=nj+dz;if(ix>=0&&iz>=0&&ix<=map.width&&iz<=map.depth)nearby.push(world.terrain.heights[iz*(map.width+1)+ix]);}height=(current+nearby.reduce((a,b)=>a+b,0)/nearby.length)/2;}else height=current+(tool==='raise'?1:-1)/(1+Math.hypot(di,dj)*.6);edits.set(id,{i:ni,j:nj,height:Math.round(Math.max(.6,Math.min(32,height))*1000)/1000});}map[field]=[...edits.values()];
   }
@@ -553,7 +551,7 @@
      graph.segments.push({id:'s-'+crypto.randomUUID().replaceAll('-','').slice(0,12),from:a.id,to:b.id,width:sketch.width,controlPoints:[control1,control2]});
     }
     this.commit(next,'드래그한 곡선 도로를 추가했습니다.'+(start||end?' 기존 도로망에 연결했습니다.':' 시작점이나 끝점을 기존 도로 점에 맞추면 도로망과 연결됩니다.'));
-   }catch(error){this.fill();this.render();this.notice(message(error),true);}
+   }catch(error){this.fill();this.render();this.notice(EM.explain(error,{role:'teacher'}),true);}
   }
   nearestRoadsidePlacement(x,z,assetId,inputRotation,scale,world){
    const spec=A?.get(assetId);if(this.lesson.schema!==2||spec?.category!=='building'||!this.$('road-align').checked)return null;
@@ -619,7 +617,7 @@
    const isCp=this.roadDrag.type==='cp';
    this.roadDrag=null;
    this.lesson=before;
-   try{this.commit(next,isCp?'도로 곡선 제어점 위치를 이동했습니다.':'도로 노드 위치를 이동했습니다.');}catch(error){this.fill();this.render();this.notice(message(error),true);}
+   try{this.commit(next,isCp?'도로 곡선 제어점 위치를 이동했습니다.':'도로 노드 위치를 이동했습니다.');}catch(error){this.fill();this.render();this.notice(EM.explain(error,{role:'teacher'}),true);}
   }
   placeFeature(info,x,z){const next=L.clone(this.lesson);if(next.schema!==2)throw Error('새 지형으로 복사한 뒤 지형 요소를 사용해 주세요.');
    const feature={id:crypto.randomUUID(),type:info.usage==='area'?'area':'point',kind:info.kind,x:Math.round(x*10)/10,z:Math.round(z*10)/10};
@@ -747,7 +745,7 @@
   beginRiverDrag(x,z,pointerId,captureTarget=this.canvas){if(this.lesson.schema!==2){this.notice('새 지형으로 복사한 뒤 하천 점을 옮겨 주세요.',true);return;}let best=null;for(const f of this.lesson.features||[])if(f.type==='river'||(f.type==='line'&&f.kind==='river'))for(const [index,p]of f.points.entries()){const distance=Math.hypot(p.x-x,p.z-z);if(distance<5&&(!best||distance<best.distance))best={id:f.id,index,distance};}
    if(!best){this.notice('이동할 하천 점 가까이를 눌러 주세요.',true);return;}this.riverDrag={...best,before:L.clone(this.lesson),pointerId};captureTarget.setPointerCapture(pointerId);}
   moveRiverDrag(x,z){if(!this.riverDrag)return;const feature=this.lesson.features?.find(item=>item.id===this.riverDrag.id);if(!feature)return;feature.points[this.riverDrag.index]={x:Math.round(x*10)/10,z:Math.round(z*10)/10};this.draw();}
-  endRiverDrag(){if(!this.riverDrag)return;const before=this.riverDrag.before,next=this.lesson;this.riverDrag=null;this.lesson=before;try{this.commit(next,'하천 점을 옮겼습니다.');}catch(error){this.fill();this.render();this.notice(message(error),true);}}
+  endRiverDrag(){if(!this.riverDrag)return;const before=this.riverDrag.before,next=this.lesson;this.riverDrag=null;this.lesson=before;try{this.commit(next,'하천 점을 옮겼습니다.');}catch(error){this.fill();this.render();this.notice(EM.explain(error,{role:'teacher'}),true);}}
   single(x,z){if(!Number.isFinite(x)||!Number.isFinite(z))throw Error('좌표를 확인해 주세요.');const tool=this.$('tool').value,info=this.toolInfo();
    if(['road-straight','road-curve','road-grid','road-parallel','road-circle','road-segment','road-node','road-delete'].includes(tool)){
      this.handleRoadToolClick(x,z,false);

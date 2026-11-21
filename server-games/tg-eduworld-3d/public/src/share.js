@@ -58,7 +58,7 @@
       case 'GAME_CONTENT_RATE_LIMITED': return '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
       case 'network': return '나눔에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.';
       case 'timeout': return '나눔 응답이 늦습니다. 잠시 후 다시 시도해 주세요.';
-      default: return (error && typeof error.message === 'string' && error.message) || '나눔 요청을 처리하지 못했습니다.';
+      default: return window.EduMessages.explain(error, { role: 'teacher' });
     }
   }
 
@@ -245,7 +245,7 @@
         await teacher.refresh();
         refreshImported();
         openButton.hidden = false;
-        openButton.onclick = () => teacher.open(record.id).catch((error) => notice(error.message, true));
+        openButton.onclick = () => teacher.open(record.id).catch((error) => notice(window.EduMessages.explain(error, { role: 'teacher' }), true));
         notice('내 수업 목록에 초안으로 가져왔습니다. 수업 만들기에서 열어 검수한 뒤 판본을 저장하세요.');
       } catch (error) {
         notice(shareError(error), true); // (the sharing's codes, or this server's message)

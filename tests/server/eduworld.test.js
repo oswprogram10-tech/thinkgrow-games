@@ -964,3 +964,50 @@ test('eduworld: a late student joins a free exploration run too, outdoors at the
   assert.equal(seen.run.selfSequence, 0);
   assert.ok(seen.run.players.some((p) => p.id === late.id && p.spaceId === 'outdoor'));
 });
+
+test('every error code the server or the lesson checks can send has a Korean message', () => {
+  const { messages } = require(join(GAME, 'public', 'src', 'messages.js'));
+  const src = join(GAME, 'public', 'src');
+  const server = join(GAME, 'server');
+  // Never shown as a message: ENTRY_CANCELLED is the player's own cancel (the screen ignores it);
+  // glb-loader.js throws GLB_* parser codes that the view turns into "model not loaded" itself.
+  const skipCodes = new Set(['ENTRY_CANCELLED']);
+  const skipFiles = new Set(['glb-loader.js']);
+  const found = new Map();
+  const add = (code, file) => { if (/^[A-Z][A-Z0-9_]*$/.test(code) && !skipCodes.has(code)) found.set(code, file); };
+  const files = [
+    ...readdirSync(src).filter((f) => f.endsWith('.js') && !skipFiles.has(f)).map((f) => join(src, f)),
+    join(GAME, 'server.js'),
+    ...readdirSync(server).filter((f) => f.endsWith('.cjs')).map((f) => join(server, f)),
+  ];
+  for (const file of files) {
+    const text = readFileSync(file, 'utf8');
+    if (file.startsWith(src)) for (const m of text.matchAll(/\bfail\(\s*(['"])([A-Z][A-Z0-9_]*)\1/g)) add(m[2], file);
+    if (file.endsWith('.cjs')) for (const m of text.matchAll(/\bneed\([^;]*?,\s*(['"])([A-Z][A-Z0-9_]*)\1\s*(?:,\s*\d+\s*)?\)/g)) add(m[2], file);
+    for (const m of text.matchAll(/\bFault\(\s*(['"])([A-Z][A-Z0-9_]*)\1/g)) add(m[2], file);
+    for (const m of text.matchAll(/\bError\(\s*(['"])([A-Z][A-Z0-9_]*)\1\s*\)/g)) add(m[2], file);
+  }
+  assert.ok(found.size > 100, 'the scan should find the codes (found ' + found.size + ')');
+  const missing = [...found].filter(([code]) => !/[ㄱ-힣]/.test(messages[code] || '')).map(([code, file]) => code + ' (' + file.slice(GAME.length + 1) + ')');
+  assert.deepEqual(missing, []);
+});
+
+test('explain turns codes into Korean', () => {
+  const { messages, studentMessages, explain } = require(join(GAME, 'public', 'src', 'messages.js'));
+  assert.equal(explain('ASSET_OVERLAP'), messages.ASSET_OVERLAP);
+  assert.equal(explain('PAIR_NOT_FOUND', { role: 'student' }), studentMessages.PAIR_NOT_FOUND);
+  assert.equal(explain('ASSET_OVERLAP', { role: 'student' }), messages.ASSET_OVERLAP, 'student falls back to the teacher table');
+  assert.match(explain('DESTINATION_UNREACHABLE:park'), /목적지/);
+  assert.equal(explain('NO_SUCH_CODE', { role: 'student' }), '잘 안 됐어요. 다시 해 보고, 계속되면 선생님께 알려 주세요.');
+  assert.equal(explain('NO_SUCH_CODE'), '요청을 처리하지 못했습니다. 입력을 확인한 뒤 다시 시도해 주세요. (코드: NO_SUCH_CODE)');
+  const english = explain(new TypeError("Cannot read properties of undefined (reading '0')"));
+  assert.equal(english, '요청을 처리하지 못했습니다. 입력을 확인한 뒤 다시 시도해 주세요.');
+  assert.doesNotMatch(explain(new TypeError('x is not a function'), { role: 'student' }), /[a-z]/i);
+  assert.equal(explain('수업 파일을 읽지 못했습니다.'), '수업 파일을 읽지 못했습니다.');
+  const coded = Object.assign(new Error('English text'), { code: 'RATE_LIMIT' });
+  assert.equal(explain(coded), messages.RATE_LIMIT);
+  assert.equal(explain(new Error('MAP_SIZE')), messages.MAP_SIZE);
+  for (const code of ['TAB_REPLACED', 'SESSION_EXPIRED', 'SESSION_ENDED', 'CLASS_FORBIDDEN', 'CLASS_FULL', 'CLASS_FROZEN', 'RATE_LIMIT', 'RUN_STALE', 'ROUND_STALE', 'PAIR_NOT_FOUND', 'PAIR_NOT_ACTIVE', 'NAVIGATOR_REQUIRED', 'RUNNER_REQUIRED', 'STUDENT_REQUIRED', 'GUIDE_NOT_READY', 'PHRASE_INVALID', 'WORK_INVALID', 'SEQUENCE_INVALID', 'MOVEMENT_INVALID', 'PROCESS_ACTIVE', 'PROCESS_NOT_ACTIVE', 'PROCESS_MISMATCH', 'STEP_MISMATCH', 'STREAM_CAPACITY', 'CONNECT_REQUIRED', 'TAB_INVALID', 'UNSAFE_ROUTE', 'SPACE_STALE', 'ENTRANCE_TOO_FAR', 'ENTRY_EXPIRED', 'EXIT_TOO_FAR', 'INTERIOR_NOT_READY', 'STATE_WRITE_FAILED', 'TEXT_INVALID']) {
+    assert.ok(studentMessages[code], code);
+  }
+});
