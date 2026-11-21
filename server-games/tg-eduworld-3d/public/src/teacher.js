@@ -25,10 +25,17 @@
  function candidates(){const target=$('#map-candidates');target.replaceChildren();const base=draft.seed;for(const offset of [0,17,101]){const seed=(base+offset)>>>0,button=document.createElement('button');button.type='button';button.textContent='지도 '+seed;button.addEventListener('click',safe(async()=>editor.changeSeed(seed)));target.append(button);}}
  async function refresh(){
   [classes,library]=await Promise.all([api.request('classes'),api.request('lessons')]);
-  library=library.map(row=>({...row,title:row.draft.title+(row.sharedFrom?' · 나눔에서 가져옴':'')}));const runLesson=$('#run-lesson').value,selected=$('#library').value;
+  library=library.map(row=>({...row,title:row.draft.title+(row.sharedFrom?' · 나눔에서 가져옴':'')}));const runLesson=$('#run-lesson').value||record?.id,selected=$('#library').value;
   options($('#run-class'),classes,classId);options($('#run-lesson'),library,runLesson);options($('#library'),library,record?.id||selected,'저장한 수업 선택');revisions();
  }
- function revisions(){const selected=library.find(l=>l.id===$('#run-lesson').value),current=$('#run-revision').value;options($('#run-revision'),(selected?.revisions||[]).map(r=>({id:r.id,title:'판본 '+r.number})),current,'현재 초안');}
+ // A run starts from a reviewed revision only (the server refuses a draft). The newest revision is chosen unless the
+ // teacher picked another; without one the start button is off and the hint says what to do first.
+ function revisions(latest=false){
+  const selected=library.find(l=>l.id===$('#run-lesson').value),list=(selected?.revisions||[]).map(r=>({id:r.id,title:'판본 '+r.number})).reverse(),current=latest?'':$('#run-revision').value;
+  options($('#run-revision'),list,current);if(list.length&&!list.some(r=>r.id===current))$('#run-revision').value=list[0].id;
+  $('#run-revision').disabled=!list.length;$('#start-run').disabled=!(selected&&list.length);
+  $('#run-hint').textContent=!library.length?'먼저 "수업 만들기"에서 수업을 저장하고 검수 판본을 만들어 주세요.':!selected?'시작할 수업을 골라 주세요.':!list.length?'이 수업에는 검수 판본이 없습니다. "수업 만들기" 화면 아래 "교육과정 검수와 판본"에서 검수 표시를 하고 "검수 판본 저장"을 눌러 주세요.':'가장 최근 판본('+list[0].title+')으로 시작합니다. 다른 판본을 고를 수도 있습니다.';
+ }
  async function save(){const input=readDraft();record=useRecord(record?await api.request('lessons/'+record.id+'/update',{method:'POST',data:{expectedVersion:record.version,lesson:input}}):await api.request('lessons',{method:'POST',data:input}));draft=Lessons.clone(record.draft);fill();await refresh();notice('초안을 저장했습니다.');}
  function render(){
   const run=runState?.run;const roster=classes.find(c=>c.id===classId)?.students||[];
@@ -50,18 +57,18 @@
  async function live(){classes=await api.request('classes');runState=await api.request('state?'+new URLSearchParams({classId}));render();}
  async function enter(){
   const result=await api.request('me');if(result.actor.role!=='teacher')throw Error('교사로 입장해 주세요.');classId=result.actor.classId;
-  $('#teacher-name').textContent=result.actor.name;await refresh();fill();$('#practice').checked=false;subscribe();
+  $('#teacher-name').textContent=result.actor.name;await refresh();fill();subscribe();
  }
  document.querySelectorAll('[data-panel]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.studio-panel').forEach(panel=>panel.hidden=panel.id!==button.dataset.panel);document.querySelectorAll('[data-panel]').forEach(other=>other.classList.toggle('selected',other===button));if(button.dataset.panel==='run-panel')live().catch(e=>notice(e.message,true));}));
  $('#load-lesson').addEventListener('click',safe(async()=>{if(!$('#library').value)return;record=useRecord(await api.request('lessons/'+$('#library').value));draft=Lessons.clone(record.draft);fill();notice('최신 저장본을 불러왔습니다.');}));
  $('#new-lesson').addEventListener('click',safe(async()=>{draft=Lessons.defaultLesson($('#subject').value,Core.parseSeed($('#lesson-seed').value.trim()));record=null;fill();notice('새 수업 초안을 만들었습니다.');}));
  $('#lesson-seed').addEventListener('change',safe(async()=>{editor.changeSeed(Core.parseSeed($('#lesson-seed').value.trim()));}));
  $('#save-lesson').addEventListener('click',safe(save));
- $('#publish-lesson').addEventListener('click',safe(async()=>{await save();record=useRecord(await api.request('lessons/'+record.id+'/publish',{method:'POST',data:{expectedVersion:record.version}}));draft=Lessons.clone(record.draft);fill();await refresh();notice('변하지 않는 수업 판본을 저장했습니다.');}));
+ $('#publish-lesson').addEventListener('click',safe(async()=>{await save();record=useRecord(await api.request('lessons/'+record.id+'/publish',{method:'POST',data:{expectedVersion:record.version}}));draft=Lessons.clone(record.draft);fill();await refresh();$('#run-lesson').value=record.id;revisions(true);notice('변하지 않는 수업 판본을 저장했습니다. "수업 운영"에서 이 판본으로 시작할 수 있습니다.');}));
  $('#export-lesson').addEventListener('click',safe(async()=>api.download('eduworld-lesson.json',readDraft())));
  $('#import-lesson').addEventListener('change',safe(async event=>{const file=event.target.files[0];if(!file)return;if(file.size>64000)throw Error('수업 파일은 64KB 이하로 준비해 주세요.');let value;try{value=JSON.parse(await file.text());}catch{throw Error('수업 파일을 읽지 못했습니다. JSON 파일인지 확인해 주세요.');}const checked=useRecord(await api.request('lessons/check',{method:'POST',data:value}));draft=Lessons.validateDraft(checked.draft);record=null;fill();event.target.value='';notice('수업 파일을 불러왔습니다. 초안 저장으로 내 자료실에 보관하세요.');}));
- $('#run-lesson').addEventListener('change',revisions);
- $('#start-run').addEventListener('click',safe(async()=>{await api.request('start',{method:'POST',data:{classId,lessonId:$('#run-lesson').value,revisionId:$('#run-revision').value||null,practice:$('#practice').checked,mode:$('#run-mode')?.value||'lesson'}});await live();notice('수업을 시작했습니다. 학생 화면이 바로 바뀝니다.');}));
+ $('#run-lesson').addEventListener('change',()=>revisions(true));
+ $('#start-run').addEventListener('click',safe(async()=>{await api.request('start',{method:'POST',data:{classId,lessonId:$('#run-lesson').value,revisionId:$('#run-revision').value||null,mode:$('#run-mode')?.value||'lesson'}});await live();notice('수업을 시작했습니다. 학생 화면이 바로 바뀝니다.');}));
  document.querySelectorAll('[data-control]').forEach(button=>button.addEventListener('click',safe(async()=>{if(!runState?.run)throw Error('진행 중인 수업을 선택해 주세요.');await api.request('control',{method:'POST',data:{classId,runId:runState.run.id,action:button.dataset.control}});})));
  $('#assign-pair').addEventListener('click',safe(async()=>{if(!runState?.run)throw Error('진행 중인 수업을 선택해 주세요.');await api.request('control',{method:'POST',data:{classId,runId:runState.run.id,action:'assign-pair',studentId:$('#pair-first').value,partnerId:$('#pair-second').value}});notice('대기·완료 학생으로 새 짝을 배정했습니다.');}));
  $('#refresh-run').addEventListener('click',safe(live));
