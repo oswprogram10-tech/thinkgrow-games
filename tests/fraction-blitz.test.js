@@ -163,7 +163,7 @@ after(async () => {
   if (tmp) rmSync(tmp, { recursive: true, force: true });
 });
 
-async function openShell(name) {
+async function openShell(name, startInfo = {}) {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
   tmp ??= mkdtempSync(join(tmpdir(), 'tg-fb-'));
@@ -171,7 +171,7 @@ async function openShell(name) {
   assert.equal(built.ok, true, built.errors.join('\n'));
   const zipPath = join(tmp, `${name}-${built.fileName}`);
   writeFileSync(zipPath, built.zip);
-  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode: 'play' } });
+  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode: 'play', ...startInfo } });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const problems = [];
   page.on('pageerror', (err) => problems.push(`pageerror: ${err.message}`));
@@ -201,6 +201,13 @@ async function rightChoice(scope) {
   return index;
 }
 
+/** 게임 끝내기, then 끝내기 when the game asks to make sure. */
+async function pressEnd(game) {
+  await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+  const yes = game.getByRole('button', { name: '끝내기', exact: true });
+  if (await yes.isVisible()) await yes.click();
+}
+
 const shellLog = (page) => page.evaluate(() => window.__devShell.log.map((e) => ({ dir: e.dir, type: e.type, accepted: e.accepted })));
 
 test('browser: fraction_blitz starts, scores a correct answer, ends with one result and exit', { skip, timeout: 90000 }, async () => {
@@ -217,7 +224,7 @@ test('browser: fraction_blitz starts, scores a correct answer, ends with one res
     await game.locator('.choice-btn').nth(index).click();
     await game.getByText('정답! (+12점)').waitFor({ timeout: 3000 });
 
-    await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+    await pressEnd(game);
     await page.waitForFunction(() => window.__devShell.state.exited === true, null, { timeout: 10000, polling: 50 });
     const state = await page.evaluate(() => JSON.parse(JSON.stringify(window.__devShell.state)));
     assert.equal(state.result.score, 12);
@@ -243,7 +250,7 @@ test('browser: ending before the start sends score 0 and exits', { skip, timeout
   const { shell, page, problems, game } = await openShell('zero');
   try {
     await game.getByRole('button', { name: '게임 끝내기', exact: true }).waitFor({ timeout: 15000 });
-    await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+    await pressEnd(game);
     await page.waitForFunction(() => window.__devShell.state.exited === true, null, { timeout: 10000, polling: 50 });
     const state = await page.evaluate(() => JSON.parse(JSON.stringify(window.__devShell.state)));
     assert.deepEqual({ ...state.result, durationMs: 0 }, { score: 0, maxScore: MAX_SCORE, correct: 0, total: 0, durationMs: 0 });
@@ -269,7 +276,7 @@ test('browser: the 30 second timer sends the result once; retry then is practice
     // Retry: practice only, with the notice line, and the result is not sent again.
     await game.getByRole('button', { name: '다시 도전하기' }).click();
     await game.getByText('이번 도전은 연습이라 결과를 보내지 않아요.').waitFor({ timeout: 3000 });
-    await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+    await pressEnd(game);
     await page.waitForFunction(() => window.__devShell.state.exited === true, null, { timeout: 10000, polling: 50 });
     const log = await shellLog(page);
     const incoming = log.filter((e) => e.dir === 'in');
@@ -300,7 +307,7 @@ test('browser: a teacher pause stops the clock and the choices until resume', { 
     const index = await rightChoice(game);
     await game.locator('.choice-btn').nth(index).click();
     await game.getByText('정답! (+12점)').waitFor({ timeout: 3000 });
-    await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+    await pressEnd(game);
     await page.waitForFunction(() => window.__devShell.state.exited === true, null, { timeout: 10000, polling: 50 });
     const state = await page.evaluate(() => JSON.parse(JSON.stringify(window.__devShell.state)));
     assert.equal(state.result.score, 12);
@@ -312,37 +319,89 @@ test('browser: a teacher pause stops the clock and the choices until resume', { 
   }
 });
 
-test('browser: a teacher end shows a notice in the game', { skip, timeout: 90000 }, async () => {
+test('browser: a teacher end in the middle of a run stops it and says the score is not recorded', { skip, timeout: 90000 }, async () => {
   const { shell, page, game } = await openShell('teacher');
   try {
-    await game.getByRole('button', { name: '게임 끝내기', exact: true }).waitFor({ timeout: 15000 });
+    await game.getByRole('button', { name: '도전 시작하기' }).click();
+    await game.locator('.choice-btn:not([disabled])').first().waitFor({ timeout: 3000 });
     await page.click('#end');
-    await game.getByText('선생님이 게임을 끝냈습니다').waitFor({ timeout: 5000 });
+    await game.getByText('선생님이 게임을 끝냈어요.').waitFor({ timeout: 5000 });
+    await game.getByText('선생님이 끝내서 이번 점수는 기록되지 않아요.').waitFor({ timeout: 3000 });
+    assert.equal(await game.getByRole('button', { name: '다시 도전하기' }).isVisible(), false);
+    assert.equal(await game.locator('button:not([disabled]):visible').count(), 0, 'nothing left to press');
+    assert.equal((await page.evaluate(() => window.__devShell.state.result)), null);
   } finally {
     await page.close();
     await shell.close();
   }
 });
 
-test('browser: without a shell the game runs alone as practice and has no end button', { skip, timeout: 60000 }, async () => {
-  const { chromium } = await loadPlaywright();
-  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+test('browser: 게임 끝내기 asks first, and 계속하기 keeps playing', { skip, timeout: 90000 }, async () => {
+  const { shell, page, problems, game } = await openShell('ask');
+  try {
+    await game.getByRole('button', { name: '도전 시작하기' }).click();
+    await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+    await game.getByText('정말 끝낼까요? 지금 점수 0점이 기록되고 다시 기록할 수 없어요.').waitFor({ timeout: 3000 });
+    await game.getByRole('button', { name: '계속하기' }).click();
+    await game.getByRole('button', { name: '게임 끝내기', exact: true }).waitFor({ timeout: 3000 });
+    await game.locator('.choice-btn:not([disabled])').first().waitFor({ timeout: 3000 });
+    assert.equal(await page.evaluate(() => window.__devShell.state.result), null, 'nothing was sent');
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+for (const mode of ['preview', 'practice']) {
+  test(`browser: mode ${mode} is not recorded: no result, no progress, and the exit leaves at once`, { skip, timeout: 90000 }, async () => {
+    const { shell, page, problems, game } = await openShell(mode, { mode });
+    try {
+      await game.getByText(mode === 'preview' ? '미리보기예요. 결과는 기록되지 않아요.' : '연습 실행이에요. 결과는 기록되지 않아요.').waitFor({ timeout: 5000 });
+      await game.getByRole('button', { name: '도전 시작하기' }).click();
+      await page.waitForTimeout(2300);
+      await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+      await page.waitForFunction(() => window.__devShell.state.exited === true, null, { timeout: 10000, polling: 50 });
+      const types = (await shellLog(page)).filter((e) => e.dir === 'in').map((e) => e.type);
+      assert.deepEqual(types, ['ready', 'exit']);
+      assert.deepEqual(problems, []);
+    } finally {
+      await page.close();
+      await shell.close();
+    }
+  });
+}
+
+/** Serve the built package alone (no shell), plus /parent.html: the game framed by a page that never answers. */
+async function serveAlone() {
   const { contents } = inspectZip(buildPackage(GAME_DIR).zip);
   const { createServer } = await import('node:http');
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
   const server = createServer((req, res) => {
     const name = new URL(req.url, 'http://x').pathname.replace(/^\/+/, '') || 'index.html';
+    if (name === 'parent.html') {
+      res.writeHead(200, { 'Content-Type': types['.html'] });
+      res.end('<!doctype html><iframe src="/index.html" style="width:600px;height:800px"></iframe>');
+      return;
+    }
     const data = contents.get(name);
     if (!data) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { 'Content-Type': types[name.slice(name.lastIndexOf('.'))] || 'application/octet-stream' });
     res.end(data);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return { url: `http://127.0.0.1:${server.address().port}/`, close: () => new Promise((resolve) => server.close(resolve)) };
+}
+
+test('browser: without a shell the game runs alone as practice and has no end button', { skip, timeout: 60000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  const alone = await serveAlone();
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
   try {
-    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.goto(alone.url);
     await page.getByText('참가자: 연습').waitFor({ timeout: 10000 });
     await page.getByRole('button', { name: '도전 시작하기' }).click();
     await page.locator('.choice-btn').first().click();
@@ -351,6 +410,29 @@ test('browser: without a shell the game runs alone as practice and has no end bu
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
-    await new Promise((resolve) => server.close(resolve));
+    await alone.close();
+  }
+});
+
+test('browser: framed by a page that is not a shell, the game says so and plays as practice', { skip, timeout: 60000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  const alone = await serveAlone();
+  const page = await browser.newPage({ viewport: { width: 800, height: 900 } });
+  try {
+    await page.clock.install();
+    await page.goto(`${alone.url}parent.html`);
+    const game = page.frameLocator('iframe');
+    await game.locator('#startBtn').waitFor();
+    await page.clock.runFor(1000);
+    await game.getByText('선생님 화면과 연결하는 중…').waitFor({ timeout: 3000 });
+    assert.equal(await game.locator('#startBtn').isDisabled(), true);
+    await page.clock.runFor(10000); // the SDK waits 10 s for ready
+    await game.getByText('선생님 화면과 연결하지 못했어요 (TIMEOUT). 기록되지 않는 연습 모드로 해요.').waitFor({ timeout: 3000 });
+    assert.equal(await game.locator('#startBtn').isEnabled(), true);
+    assert.equal(await game.locator('#hud').isVisible(), false);
+  } finally {
+    await page.close();
+    await alone.close();
   }
 });

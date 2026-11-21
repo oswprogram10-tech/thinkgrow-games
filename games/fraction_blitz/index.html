@@ -210,6 +210,8 @@
     }
     .btn-exit:hover { color: var(--text); border-color: var(--text-muted); }
     .btn-exit:disabled { opacity: 0.5; cursor: default; }
+    .exit-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: 14px; color: var(--text); text-align: right; }
+    .btn-exit-yes { color: #fca5a5; border-color: rgba(248, 113, 113, 0.6); }
     .notice { min-height: 20px; margin-top: 10px; font-size: 14px; font-weight: 600; color: #fbbf24; text-align: center; }
     .status-line { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; min-height: 18px; }
     .status-line.fail { color: #f87171; }
@@ -266,6 +268,11 @@
 
 <div class="hud" id="hud" hidden>
   <button class="btn-exit" id="exitBtn" type="button">게임 끝내기</button>
+  <div class="exit-ask" id="exitAsk" role="group" aria-labelledby="exitAskText" hidden>
+    <span id="exitAskText"></span>
+    <button class="btn-exit btn-exit-yes" id="exitYes" type="button">끝내기</button>
+    <button class="btn-exit" id="exitNo" type="button">계속하기</button>
+  </div>
 </div>
 <div class="notice" id="notice" role="status" aria-live="polite"></div>
 

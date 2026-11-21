@@ -37,14 +37,18 @@ const playMs = () => {
 
 // 셸 연결 상태
 let inShell = false; // ready() succeeded
+let mode = 'practice'; // start info mode: only 'play' (a student run) is recorded
 let practice = false; // this run is practice only: nothing is sent
 let resultSent = false;
+let resultDue = false; // a run in a recorded session ended (time up or 게임 끝내기): its result must reach the shell
 let sending = false;
+let exitWanted = false; // 게임 끝내기 was confirmed while the result was still on its way
 let exited = false;
 let teacherEnded = false;
 
-const canReport = () => inShell && !practice && !exited;
-const mustSend = () => inShell && !practice && !resultSent;
+const recording = () => inShell && mode === 'play';
+const canReport = () => recording() && !practice && !exited;
+const mustSend = () => recording() && !practice && !resultSent;
 
 function setNotice(message) { $('notice').textContent = message; }
 
@@ -225,9 +229,10 @@ function setStatus(text, fail = false) {
 }
 
 function refreshEndButtons() {
-  // In the shell, until the result is delivered the only way forward is to send it again.
-  $('resendBtn').hidden = !(mustSend() && !sending);
-  $('retryBtn').hidden = mustSend() || exited;
+  // In a recorded run, until the result is delivered the only way forward is to send it again.
+  $('resendBtn').hidden = !(resultDue && mustSend() && !sending);
+  $('retryBtn').hidden = (resultDue && mustSend()) || exited || teacherEnded;
+  $('resendBtn').disabled = exited;
 }
 
 /** Send the result once per run. Returns true when the shell has it (or when nothing is to be sent). */
@@ -252,6 +257,7 @@ async function deliver() {
   }
   if (resultSent) setStatus('결과를 보냈습니다.');
   refreshEndButtons();
+  if (resultSent && exitWanted) leave();
   return resultSent;
 }
 
@@ -265,53 +271,95 @@ function showEnd() {
     return li;
   }));
   $('reviewBox').hidden = mistakes.length === 0;
-  if (!inShell) setStatus('연습 모드라 결과를 보내지 않아요.');
+  if (!recording()) setStatus('연습 모드라 결과를 보내지 않아요.');
   else if (practice) setStatus('이번 도전은 연습이라 결과를 보내지 않아요.');
-  else setStatus('');
+  else if (teacherEnded && !resultDue) setStatus('선생님이 끝내서 이번 점수는 기록되지 않아요.');
+  else if (!sending && !resultSent) setStatus('');
   $('endScreen').style.display = 'flex';
   refreshEndButtons();
 }
 
 async function endGame() {
   stopRun();
+  if (mustSend()) resultDue = true;
   showEnd();
   await deliver();
 }
 
-async function onExitClick() {
+function leave() {
+  exited = true;
+  exitWanted = false;
+  closeExitAsk();
+  document.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  refreshEndButtons();
+  if (inShell) sdk.exit('completed');
+}
+
+function closeExitAsk() {
+  $('exitAsk').hidden = true;
+  $('exitBtn').hidden = false;
+}
+
+/** 게임 끝내기: one press asks, the second (끝내기) ends. A dialog box is not possible in the sandbox. */
+function onExitClick() {
   if (exited || teacherEnded) return;
+  if (!mustSend() || (resultDue && sending)) { exitNow(); return; } // nothing new would be recorded
+  $('exitAskText').textContent = playing || startedAt === null
+    ? `정말 끝낼까요? 지금 점수 ${score}점이 기록되고 다시 기록할 수 없어요.`
+    : '정말 끝낼까요?';
+  $('exitBtn').hidden = true;
+  $('exitAsk').hidden = false;
+  $('exitYes').focus();
+}
+
+async function exitNow() {
+  if (exited || teacherEnded) return;
+  closeExitAsk();
   if (playing) {
     await endGame();
   } else if (mustSend()) {
+    if (sending) { exitWanted = true; return; } // leave when the send in flight succeeds
     // Not started yet (score 0) or the earlier send failed: send what there is.
-    showEnd();
+    resultDue = true;
+    if ($('endScreen').style.display !== 'flex') showEnd();
     await deliver();
   }
-  if (mustSend()) return; // not delivered: the player can send it again
-  exited = true;
-  document.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-  if (inShell) sdk.exit('completed');
+  if (mustSend()) { exitWanted = true; return; } // not delivered: leave once 다시 보내기 succeeds
+  leave();
 }
 
 function onTeacherEnd() {
   teacherEnded = true;
+  const hadRun = startedAt !== null;
   stopRun();
-  document.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-  setNotice('선생님이 게임을 끝냈습니다');
+  closeExitAsk();
+  if (hadRun && $('endScreen').style.display !== 'flex') showEnd();
+  // Only a result already due (its send failed) may still be sent; nothing else can be pressed.
+  document.querySelectorAll('button').forEach((b) => { if (b.id !== 'resendBtn') b.disabled = true; });
+  refreshEndButtons();
+  setNotice('선생님이 게임을 끝냈어요.');
 }
 
 async function connect() {
   if (window.parent === window) return; // opened alone: practice mode
+  const slow = setTimeout(() => setNotice('선생님 화면과 연결하는 중…'), 800);
   try {
     const info = await sdk.ready();
     inShell = true;
-    $('playerNameTag').innerText = `참가자: ${info.alias}`;
+    mode = info.mode;
+    $('playerNameTag').innerText = `참가자: ${info.alias ?? ''}`;
     $('hud').hidden = false;
     sdk.onPause(() => setPaused(true));
     sdk.onResume(() => setPaused(false));
     sdk.onEnd(onTeacherEnd);
-  } catch {
+    if (mode === 'preview') setNotice('미리보기예요. 결과는 기록되지 않아요.');
+    else if (mode !== 'play') setNotice('연습 실행이에요. 결과는 기록되지 않아요.');
+    else setNotice('');
+  } catch (err) {
     inShell = false; // no shell answered: practice mode
+    setNotice(`선생님 화면과 연결하지 못했어요 (${(err && err.code) || '오류'}). 기록되지 않는 연습 모드로 해요.`);
+  } finally {
+    clearTimeout(slow);
   }
 }
 
@@ -319,6 +367,8 @@ $('startBtn').addEventListener('click', startGame);
 $('retryBtn').addEventListener('click', startGame);
 $('resendBtn').addEventListener('click', deliver);
 $('exitBtn').addEventListener('click', onExitClick);
+$('exitYes').addEventListener('click', exitNow);
+$('exitNo').addEventListener('click', () => { closeExitAsk(); $('exitBtn').focus(); });
 
-$('playerNameTag').innerText = '참가자: 연습';
+if (window.parent === window) $('playerNameTag').innerText = '참가자: 연습';
 connect().finally(() => { $('startBtn').disabled = paused || teacherEnded; });
