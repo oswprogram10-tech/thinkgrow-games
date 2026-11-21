@@ -162,6 +162,95 @@ test('browser: a teacher end shows a notice in the game', { skip, timeout: 90000
   }
 });
 
+test('browser: clearing a stage sends progress and the confetti draws without breaking the CSP', { skip, timeout: 90000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  tmp ??= mkdtempSync(join(tmpdir(), 'tg-shape-clippers-'));
+  const built = buildPackage(GAME_DIR);
+  const zipPath = join(tmp, `clear-${built.fileName}`);
+  writeFileSync(zipPath, built.zip);
+  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode: 'play' } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const problems = [];
+  page.on('pageerror', (err) => problems.push(`pageerror: ${err.message}`));
+  page.on('console', (msg) => {
+    if (/favicon/.test(msg.location().url)) return;
+    if (msg.type() === 'error' || /content security policy|refused to/i.test(msg.text())) problems.push(`console ${msg.type()}: ${msg.text()}`);
+  });
+  try {
+    await page.goto(shell.shellUrl);
+    await page.waitForFunction(() => window.__devShell?.loaded && window.__devShell.state?.ready === true, null, { timeout: 15000, polling: 50 });
+    const game = page.frameLocator('iframe');
+    await game.getByRole('button', { name: /스테이지:/ }).click();
+    await game.getByRole('button', { name: /3-1\. 1\/2/ }).click();
+    // Stage 3-1: semoni covers the right half of nemoni, nemoni is cut to 1/2 and moved onto the scale.
+    await game.locator('#root canvas').click({ position: { x: 30, y: 400 } });
+    await page.keyboard.press('Tab'); // semoni
+    for (let i = 0; i < 11; i++) await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Tab'); // nemoni
+    await page.keyboard.press('Space');
+    for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowRight');
+    await game.getByText('스테이지 클리어!').waitFor({ timeout: 5000 });
+    await page.waitForFunction(() => window.__devShell.state.progress?.stage === '3-1', null, { timeout: 5000, polling: 50 });
+    const progress = await page.evaluate(() => window.__devShell.state.progress);
+    assert.equal(progress.value, 1 / STAGE_COUNT);
+    // The confetti canvas stays a normal 2D canvas (a blocked worker would have taken it over).
+    const frame = page.frames().find((f) => f !== page.mainFrame());
+    const confetti = await frame.evaluate(() => {
+      const c = document.querySelector('body > canvas');
+      try { return c ? (c.getContext('2d') ? 'ok' : 'no context') : 'no canvas'; } catch (err) { return err.name; }
+    });
+    assert.equal(confetti, 'ok');
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: Tailwind spacing applies and nothing is pushed out of reach on short or narrow screens', { skip, timeout: 90000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  tmp ??= mkdtempSync(join(tmpdir(), 'tg-shape-clippers-'));
+  const built = buildPackage(GAME_DIR);
+  const zipPath = join(tmp, `layout-${built.fileName}`);
+  writeFileSync(zipPath, built.zip);
+  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode: 'play' } });
+  try {
+    for (const [width, height] of [[844, 390], [768, 1024], [1366, 768]]) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      try {
+        await page.goto(shell.shellUrl);
+        await page.waitForFunction(() => window.__devShell?.loaded && window.__devShell.state?.ready === true, null, { timeout: 15000, polling: 50 });
+        const frame = page.frames().find((f) => f !== page.mainFrame());
+        await frame.getByRole('button', { name: /게임 끝내기/ }).waitFor({ timeout: 15000 });
+        const m = await frame.evaluate(() => {
+          const end = [...document.querySelectorAll('button')].find((b) => /게임 끝내기/.test(b.textContent));
+          const r = end.getBoundingClientRect();
+          const main = document.querySelector('main');
+          main.scrollTop = 0;
+          const small = [...document.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((b) => b.width > 0 && b.height < 24);
+          return {
+            padding: parseFloat(getComputedStyle(end).paddingLeft),
+            endInView: r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+            hudBelowMainTop: main.querySelector('h2').getBoundingClientRect().top >= main.getBoundingClientRect().top,
+            smallButtons: small.length,
+          };
+        });
+        const where = `${width}x${height}`;
+        assert.ok(m.padding > 0, `${where}: button padding is applied (an unlayered * reset would zero it)`);
+        assert.ok(m.endInView, `${where}: the end button is fully on screen`);
+        assert.ok(m.hudBelowMainTop, `${where}: the top HUD can be scrolled to`);
+        assert.equal(m.smallButtons, 0, `${where}: no button is shorter than 24px`);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await shell.close();
+  }
+});
+
 test('browser: without a shell the game runs as before, without the end button', { skip, timeout: 60000 }, async () => {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });

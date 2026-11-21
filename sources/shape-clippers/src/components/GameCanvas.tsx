@@ -17,6 +17,23 @@ import {
 import { sounds } from '../utils/audio';
 import confetti from 'canvas-confetti';
 
+// Main-thread confetti: the default instance uses a blob: Worker, which the game CSP blocks.
+let celebrate: confetti.CreateTypes | null = null;
+function fireConfetti() {
+  try {
+    celebrate ??= confetti.create(undefined, { resize: true, useWorker: false });
+    void celebrate({
+      particleCount: 120,
+      spread: 80,
+      origin: { y: 0.6 },
+      colors: ['#FF6B6B', '#4DABF7', '#FFD43B', '#51CF66'],
+      disableForReducedMotion: true,
+    });
+  } catch {
+    /* a decoration only: never let it stop the stage from counting */
+  }
+}
+
 interface GameCanvasProps {
   stage: StageDefinition;
   showGrid: boolean;
@@ -567,12 +584,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         setIsCompleted(true);
         sounds.playSnapSound();
         sounds.playSuccessFanfare();
-        confetti({
-          particleCount: 120,
-          spread: 80,
-          origin: { y: 0.6 },
-          colors: ['#FF6B6B', '#4DABF7', '#FFD43B', '#51CF66'],
-        });
+        fireConfetti();
         setTimeout(() => {
           onStageComplete();
         }, 1200);
@@ -654,7 +666,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center select-none bg-slate-100 p-2">
       {/* Canvas container with paper shadow */}
-      <div className="relative w-full max-w-[960px] aspect-[960/600] rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-300 bg-white">
+      <div className="relative w-full max-w-[max(320px,min(960px,calc((100dvh-230px)*1.6)))] aspect-[960/600] rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-300 bg-white">
         <canvas
           ref={canvasRef}
           width={CANVAS_WIDTH}
@@ -716,7 +728,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         </div>
 
         {/* Mobile & Touch Quick Controls Toolbar */}
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-white/95 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl border border-slate-200">
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 sm:gap-2 whitespace-nowrap bg-white/95 backdrop-blur-md px-2 sm:px-4 py-2 rounded-2xl shadow-xl border border-slate-200">
           <button
             onClick={() => rotateActive(snapAngle > 0 ? -snapAngle : -15)}
             className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-1 active:scale-95 transition-all"
@@ -727,7 +739,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
           <button
             onClick={() => performCut()}
-            className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-600 hover:to-amber-600 text-white rounded-xl font-black text-sm shadow-md flex items-center gap-1.5 active:scale-95 transition-all"
+            className="px-3 sm:px-5 py-2.5 bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-600 hover:to-amber-600 text-white rounded-xl font-black text-sm shadow-md flex items-center gap-1.5 active:scale-95 transition-all"
             title="겹친 부분 싹둑 자르기 (스페이스바)"
           >
             <span className="text-base">✂️</span> 싹둑! 자르기
@@ -741,7 +753,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             우회전 🔄
           </button>
 
-          <div className="w-px h-6 bg-slate-200 mx-1" />
+          <div className="hidden sm:block w-px h-6 bg-slate-200 mx-1" />
 
           <button
             onClick={() => performReset()}
