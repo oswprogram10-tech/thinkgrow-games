@@ -192,7 +192,10 @@ async function handleApi(req, res, route, url, ctx) {
   const room = rooms.for(ctx);
   const { model } = room;
   const current = model.contextActor(ctx);
-  rate('actor:' + current.id, 600);
+  // Walking (a student's move, the teacher's demo avatar) has its own per-second limits below and does not count
+  // here, so a minute of walking never blocks a help request or the teacher's controls.
+  const walking = req.method === 'POST' && (route === '/api/command' || route === '/api/control');
+  if (!walking) rate('actor:' + current.id, 600);
   if (!['GET', 'HEAD', 'POST', 'PUT'].includes(req.method)) throw new Fault('METHOD_NOT_ALLOWED', 405);
 
   if (route === '/api/bootstrap' && req.method === 'GET') return send(res, 200, { needsSetup: false, proxy: true, recovered: false, classId: current.classId, packVersion: PACK.version });
@@ -231,10 +234,16 @@ async function handleApi(req, res, route, url, ctx) {
   }
   if (route === '/api/connect' && req.method === 'POST') { const data = await body(req); return send(res, 200, model.connect(current, data.tabId, { recover: data.recover === undefined ? false : data.recover })); }
   if (route === '/api/start' && req.method === 'POST') return send(res, 200, model.start(current, await body(req)));
-  if (route === '/api/control' && req.method === 'POST') return send(res, 200, model.control(current, await body(req)));
+  if (route === '/api/control' && req.method === 'POST') {
+    const data = await body(req);
+    if (data && ['demo_move', 'demo_ping', 'demo_keepalive'].includes(data.action)) rate('demo:' + current.id, 20, 1000);
+    else rate('actor:' + current.id, 600);
+    return send(res, 200, model.control(current, data));
+  }
   if (route === '/api/command' && req.method === 'POST') {
     rate('command:' + current.id, 40, 1000);
     const data = await body(req);
+    if (!data || data.action !== 'move') rate('actor:' + current.id, 600);
     return send(res, 200, model.command(current, data, data && data.tabId));
   }
   if (route === '/api/state' && req.method === 'GET') {

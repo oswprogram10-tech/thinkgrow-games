@@ -12,7 +12,11 @@
   let entryControls=null;
   if(window.EduEntryControls){const panel=document.createElement('section');panel.id='building-entry';document.body.append(panel);entryControls=new window.EduEntryControls(panel,{getState:()=>state,getView:()=>view,send:(action,data)=>command(action,data),refresh:()=>refresh(),onTransition:()=>clear(),onError:text=>notice(text)});}
 
+  // The same text again within a few seconds is not shown again (a held key would repeat it every 100ms).
+  let lastNotice = { text: '', at: 0 };
   function notice(text) {
+    if (text === lastNotice.text && Date.now() - lastNotice.at < 4000 && !$('#room-notice').hidden) return;
+    lastNotice = { text, at: Date.now() };
     clearTimeout(noticeTimer);
     $('#room-notice').textContent = text;
     $('#room-notice').hidden = false;
@@ -433,7 +437,7 @@
 
 
   let teacherDemoKeys = { KeyW: false, KeyA: false, KeyS: false, KeyD: false, ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
-  let teacherDemoSeq = 0;
+  let teacherDemoSeq = 0, teacherDemoBusy = false, walkPausedUntil = 0;
   let teacherDemoInterval = null;
   let teacherDemoPingInterval = null;
 
@@ -445,10 +449,13 @@
         if (!state?.run?.teacherDemo?.active) return;
         const dz = (teacherDemoKeys.KeyS || teacherDemoKeys.ArrowDown ? 1 : 0) - (teacherDemoKeys.KeyW || teacherDemoKeys.ArrowUp ? 1 : 0);
         const dx = (teacherDemoKeys.KeyD || teacherDemoKeys.ArrowRight ? 1 : 0) - (teacherDemoKeys.KeyA || teacherDemoKeys.ArrowLeft ? 1 : 0);
-        if (dx !== 0 || dz !== 0) {
+        // one demo step in flight at a time (like a student's moves); a refused step pauses briefly
+        if ((dx !== 0 || dz !== 0) && !teacherDemoBusy && Date.now() >= walkPausedUntil) {
           teacherDemoSeq++;
+          teacherDemoBusy = true;
           api.request('control', { method: 'POST', data: { classId, runId: state.run.id, action: 'demo_move', dx, dz, seq: teacherDemoSeq } })
-            .catch(() => {});
+            .catch(error => { if (error.code === 'RATE_LIMIT') { walkPausedUntil = Date.now() + 1500; notice(window.EduMessages.explain(error, { role: 'teacher' })); } })
+            .finally(() => { teacherDemoBusy = false; });
         }
       }, 90);
       teacherDemoPingInterval = setInterval(() => {
@@ -509,7 +516,9 @@
       state.run?.id,
       state.run?.status,
       state.run?.frozen,
-      pair,
+      // (pair.seq rises with every accepted move and the demo position with every demo step: neither changes the
+      // panel, so they stay out, or the panel would be rebuilt up to 10 times a second while someone walks)
+      pair ? { ...pair, seq: undefined } : pair,
       state.actor.role,
       state.run?.completedRounds,
       state.run?.mode==='explore'?state.run.players.map(p=>[p.id,p.spaceId,p.spaceEpoch,p.online,p.help]):null,
@@ -518,7 +527,7 @@
       state.run?.processResponses?.length,
       state.actor.role === 'teacher' ? state.run?.players?.map(player => [player.id, player.online, player.help]) : null,
       state.actor.role === 'teacher' ? state.run?.pairs?.map(pairItem => [pairItem.id, pairItem.members, pairItem.round, pairItem.status, pairItem.phase]) : null,
-      state.run?.teacherDemo
+      Boolean(state.run?.teacherDemo?.active)
     ]);
     if (next !== signature) {
       if (old?.run?.id !== state.run?.id || old?.run?.pair?.round !== pair?.round) localProgram = [];
@@ -596,7 +605,7 @@
 
   setInterval(async () => {
     const pair = state?.run?.pair;
-    if (busy || blocked || document.hidden || !live || state?.run?.status !== 'running' || state.run.frozen || state.run?.process || entryControls?.busy || (state.run.mode!=='explore'&&(pair?.role !== 'runner' || pair.kind === 'program'))) return;
+    if (busy || blocked || document.hidden || !live || Date.now() < walkPausedUntil || state?.run?.status !== 'running' || state.run.frozen || state.run?.process || entryControls?.busy || (state.run.mode!=='explore'&&(pair?.role !== 'runner' || pair.kind === 'program'))) return;
     let x = 0, z = 0;
     keys.forEach(key => { x += vectors[key][0]; z += vectors[key][1]; });
     pointers.forEach(v => { x += v[0]; z += v[1]; });
@@ -607,6 +616,7 @@
       await command('move', { x: x / norm, z: z / norm, seq: ++seq,...(state.run.mode==='explore'?{spaceEpoch:state.run.players.find(p=>p.id===state.actor.id)?.spaceEpoch||0}:{}) });
     } catch (error) {
       if (['TAB_REPLACED', 'SESSION_EXPIRED'].includes(error.code)) block({ error: error.code });
+      else if (error.code === 'RATE_LIMIT') { walkPausedUntil = Date.now() + 1500; notice(window.EduMessages.explain(error,{role:actorRole()})); }
       else if (!['ROUND_STALE', 'CLASS_FROZEN'].includes(error.code)) notice(window.EduMessages.explain(error,{role:actorRole()}));
     } finally {
       busy = false;
