@@ -106,7 +106,7 @@
    if (!this.isOpen) return;
    const ed = this.editor, view = ed.view;
    this.big2D(false);
-   view.hidePlacement(); this.previewKey = null; this.hoverAt = null;
+   view.hidePlacement(); view.hideSelection(); this.selected = null; this.moving = null; this.previewKey = null; this.hoverAt = null;
    view.setFreeCamera(false);
    view.onFreeFrame = null;
    const { canvas, parent, next } = this.home;
@@ -169,6 +169,17 @@
    if (event.target !== view.canvas) return;
    event.preventDefault();
    view.canvas.focus?.();
+   if (event.button === 0 && this.mode === 'view' && !this.space) {
+    const hit = this.hitTest(event.clientX, event.clientY);
+    if (hit) {
+     this.select(hit);
+     const ground = view.pickGround(event.clientX, event.clientY) || hit;
+     this.moving = { id: event.pointerId, sel: hit, startX: event.clientX, startY: event.clientY, dx: hit.x - ground.x, dz: hit.z - ground.z, to: null, moved: false };
+     view.canvas.setPointerCapture(event.pointerId);
+     return;
+    }
+    this.select(null);
+   }
    const pan = event.button === 1 || (event.button === 0 && (this.space || this.mode === 'view'));
    const rotate = event.button === 2;
    if (!pan && !rotate) { this.place(event); this.emit('stage-click', { event }); return; }
@@ -184,6 +195,14 @@
 
   move(event) {
    const d = this.drag, view = this.editor.view;
+   const mv = this.moving;
+   if (mv && mv.id === event.pointerId) {
+    if (!mv.moved && Math.hypot(event.clientX - mv.startX, event.clientY - mv.startY) < 4) return;
+    mv.moved = true;
+    const ground = view.pickGround(event.clientX, event.clientY);
+    if (ground) { mv.to = { x: ground.x + mv.dx, z: ground.z + mv.dz }; this.showMoveGhost(mv); }
+    return;
+   }
    if (!d && this.toolDragging(event.pointerId)) { const point = view.pickGround(event.clientX, event.clientY); if (point) this.editor.toolMove(point, { pointerId: event.pointerId, surface: '3d' }); return; }
    if (!d || d.id !== event.pointerId) return;
    const dx = event.clientX - d.x, dy = event.clientY - d.y;
@@ -193,6 +212,14 @@
   }
 
   up(event, type) {
+   const mv = this.moving;
+   if (mv && mv.id === event.pointerId) {
+    this.moving = null;
+    this.editor.view.hidePlacement();
+    if (mv.moved && mv.to && type === 'pointerup') { try { this.editor.moveItem(mv.sel, mv.to); } catch (e) { this.editor.notice(window.EduMessages?.explain?.(e, { role: 'teacher' }) || String(e.message || e), true); } }
+    else if (!mv.moved) this.say(mv.sel.kind === 'asset' ? `고름: ${mv.sel.name} · 끌어서 옮기고, [ ]로 돌리고, Delete로 지워요. Esc로 해제해요.` : `고름: ${mv.sel.name} · 끌어서 옮겨요. Esc로 해제해요.`);
+    return;
+   }
    const d = this.drag;
    if (!d && this.toolDragging(event.pointerId)) {
     const point = type === 'pointerup' ? this.editor.view.pickGround(event.clientX, event.clientY) : null;
@@ -205,6 +232,60 @@
    this.drag = null;
    // a short right click (no turning) cancels the step in progress, as on the 2D map
    if (type === 'pointerup' && d.button === 2 && Math.hypot(event.clientX - d.startX, event.clientY - d.startY) < 4) this.editor.handleCancelStep();
+  }
+
+  // ---- select & move (the 보기 tool)
+  // The object under a screen point: placed assets as boxes (their footprint and height, turned), lesson
+  // places as small posts; the nearest one along the view ray wins.
+  hitTest(clientX, clientY) {
+   const ed = this.editor, view = ed.view, T = window.THREE, M = window.EduMap, A = window.EduAssets;
+   const world = window.EduLessons.worldFor(ed.lesson), r = view.canvas.getBoundingClientRect(), ray = new T.Raycaster();
+   view.camera.updateMatrixWorld(true);
+   ray.setFromCamera(new T.Vector2((clientX - r.left) / r.width * 2 - 1, -(clientY - r.top) / r.height * 2 + 1), view.camera);
+   let best = null;
+   const test = (item, box) => {
+    const a = box.rotation, c = Math.cos(a), s = Math.sin(a), o = ray.ray.origin, dir = ray.ray.direction;
+    const lx = o.x - box.x, lz = o.z - box.z, local = new T.Ray(new T.Vector3(lx * c - lz * s, o.y - box.y, lx * s + lz * c), new T.Vector3(dir.x * c - dir.z * s, dir.y, dir.x * s + dir.z * c));
+    const hit = local.intersectBox(new T.Box3(new T.Vector3(-box.width / 2, 0, -box.depth / 2), new T.Vector3(box.width / 2, box.height, box.depth / 2)), new T.Vector3());
+    if (hit) { const dist = hit.distanceTo(local.origin); if (!best || dist < best.dist) best = { ...item, ...box, dist }; }
+   };
+   for (const asset of ed.lesson.assets) { const box = this.boxOf({ kind: 'asset', id: asset.id }, world); if (box) test({ kind: 'asset', id: asset.id, name: A?.get(asset.assetId || 'builtin:' + asset.type)?.name || '물건' }, box); }
+   for (const place of ed.lesson.landmarks || []) test({ kind: 'landmark', id: place.id, name: place.name }, { x: place.x, z: place.z, y: M.heightAt(world, place.x, place.z), width: 3, depth: 3, height: 4, rotation: 0 });
+   return best;
+  }
+
+  // where a chosen thing stands: centre, ground level, size and turn (radians)
+  boxOf(sel, world = window.EduLessons.worldFor(this.editor.lesson)) {
+   const ed = this.editor, M = window.EduMap;
+   if (sel?.kind === 'asset') {
+    const a = ed.lesson.assets.find((x) => x.id === sel.id); if (!a) return null;
+    const spec = window.EduAssets?.get(a.assetId || 'builtin:' + a.type), k = a.scale || 1, col = spec?.collision || { width: 2, depth: 2, height: 3 };
+    return { x: a.x, z: a.z, y: M.heightAt(world, a.x, a.z), width: col.width * k, depth: col.depth * k, height: Math.max(1, (col.height || 3) * k), rotation: (a.rotation || 0) * Math.PI / 180, spec, scale: k, deg: a.rotation || 0 };
+   }
+   if (sel?.kind === 'landmark') { const p = (ed.lesson.landmarks || []).find((x) => x.id === sel.id); return p ? { x: p.x, z: p.z, y: M.heightAt(world, p.x, p.z), width: 3, depth: 3, height: 4, rotation: 0 } : null; }
+   return null;
+  }
+
+  select(sel) {
+   this.selected = sel ? { kind: sel.kind, id: sel.id, name: sel.name } : null;
+   this.drawSelection();
+   this.emit('select', { selected: this.selected });
+  }
+
+  drawSelection() {
+   const view = this.editor.view;
+   const box = this.selected && this.boxOf(this.selected);
+   if (this.selected && !box) this.selected = null; // gone (undone or erased)
+   view.showSelection(box || null);
+  }
+
+  showMoveGhost(mv) {
+   const ed = this.editor, view = ed.view, M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson), box = this.boxOf(mv.sel, world);
+   if (!box || !mv.to) return;
+   let blocked = false;
+   if (mv.sel.kind === 'asset' && box.spec?.collision) blocked = !ed.footprintClear(world, mv.to.x, mv.to.z, box.spec, box.scale, box.deg);
+   view.showPlacement({ x: mv.to.x, y: M.heightAt(world, mv.to.x, mv.to.z), z: mv.to.z }, { width: box.width, depth: box.depth, rotation: box.rotation, spec: box.spec?.glb ? box.spec : null, scale: box.scale || 1, blocked, height: box.height });
+   this.previewNote = blocked ? '여기는 놓을 수 없어요. 땅 위, 길에 닿지 않는 곳으로 옮겨 주세요.' : '';
   }
 
   // a left click on the scene with a tool: the same tool input as the 2D map, at the ground point under the pointer
@@ -295,6 +376,16 @@
    if (!this.isOpen || typing(event.target)) return;
    const ed = this.editor;
    if ((event.ctrlKey || event.metaKey) && event.code === 'KeyZ') { event.preventDefault(); try { event.shiftKey ? ed.redo() : ed.undo(); } catch (e) { ed.notice(String(e.message || e), true); } return; }
+   if (this.selected && this.mode === 'view') {
+    if (event.code === 'Escape') { event.preventDefault(); this.select(null); return; }
+    if (event.code === 'Delete' || event.code === 'Backspace') { event.preventDefault(); try { ed.removeItem(this.selected); this.select(null); } catch (e) { this.say(String(e.message || e), true); } return; }
+    if ((event.code === 'BracketLeft' || event.code === 'BracketRight') && this.selected.kind === 'asset') {
+     event.preventDefault();
+     const box = this.boxOf(this.selected);
+     try { ed.moveItem(this.selected, { rotation: (box?.deg || 0) + (event.code === 'BracketLeft' ? -15 : 15) }); } catch (e) { ed.notice(window.EduMessages?.explain?.(e, { role: 'teacher' }) || String(e.message || e), true); }
+     return;
+    }
+   }
    if (event.code === 'Escape') {
     if (this.emit('escape', { event })) return; // the panels close first
     event.preventDefault();
@@ -322,6 +413,7 @@
    if (h.has('up') || h.has('down')) view.freeRotate(0, ((h.has('up') ? 1 : 0) - (h.has('down') ? 1 : 0)) * 0.9 * delta);
    if (h.has('in') || h.has('out')) view.freeZoom(Math.exp(((h.has('out') ? 1 : 0) - (h.has('in') ? 1 : 0)) * 1.4 * delta));
    this.edgeMove(delta);
+   if (this.selected) this.drawSelection();
    this.followStroke();
    this.updatePreview();
    this.drawMinimap();
@@ -394,7 +486,9 @@
     tool: () => ed.$('tool').value,
     setTool(value) { const select = ed.$('tool'); if (select.value !== value) { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })); } },
     mode: () => self.mode,
-    setMode(mode) { self.mode = mode === 'tool' ? 'tool' : 'view'; self.root.dataset.mode = self.mode; if (self.mode !== 'tool') { ed.view?.hidePlacement(); self.previewKey = null; } self.emit('mode'); },
+    setMode(mode) { self.mode = mode === 'tool' ? 'tool' : 'view'; self.root.dataset.mode = self.mode; if (self.mode !== 'tool') { ed.view?.hidePlacement(); self.previewKey = null; } else self.select(null); self.emit('mode'); },
+    selected: () => self.selected,
+    clearSelection: () => self.select(null),
     // can the chosen tool be used on the 3D scene (else it is used on the 2D map)
     usableIn3D: (value) => ed.usableIn3D(value),
     // registered models: load every kind (resolves when the lists are in), search by name, choose one as the tool

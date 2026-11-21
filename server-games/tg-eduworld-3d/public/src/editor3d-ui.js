@@ -307,7 +307,7 @@
    view() {
     const col = el('div', 'e3d-col e3d-col-wide');
     const list = el('dl', 'e3d-keys');
-    for (const [k, v] of [['이동', 'W A S D·방향키, 가운데 드래그, 화면 가장자리'], ['회전', '오른쪽 드래그·Q E'], ['기울이기', 'R F'], ['확대', '휠·+ −'], ['처음 시점', 'Home']]) list.append(el('dt', null, k), el('dd', null, v));
+    for (const [k, v] of [['이동', 'W A S D·방향키, 빈 땅 끌기, 화면 가장자리'], ['회전', '오른쪽 드래그·Q E'], ['기울이기', 'R F'], ['확대', '휠·+ −'], ['처음 시점', 'Home'], ['고르기', '놓은 물건이나 수업 장소를 누르기'], ['옮기기', '고른 것을 끌기'], ['돌리기·지우기', '[ ] · Delete (Esc로 고르기 해제)']]) list.append(el('dt', null, k), el('dd', null, v));
     const reset = button('e3d-pill-btn', '처음 시점으로', '처음 시점으로 돌아가기');
     reset.addEventListener('click', () => api.resetCamera());
     col.append(el('span', 'e3d-col-label', '카메라'), list, reset);

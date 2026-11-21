@@ -746,6 +746,85 @@ t('map editor: terrain brush on the 3D scene: reach ring, live stroke, one undo,
   assert.equal(await f.evaluate(() => JSON.stringify(window.EduWorldTeacher.mapEditor().lesson.map.heightEdits)), in3d);
 });
 
+// 3D editor step 5: select & move with the 보기 tool. A press on a placed building selects it (outline);
+// dragging moves it in one edit; [ ] turns it; a drop where it cannot stand is refused; Delete removes it;
+// a lesson place is moved the same way.
+t('map editor: select and move on the 3D scene: outline, drag, turn, refused drop, delete, move a place', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c14');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-enter:not([hidden])', { timeout: 30000 });
+  await f.click('.e3d-enter');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  const frameBox = await page.locator('iframe').first().boundingBox();
+  const screenOf = (p, up = 0) => f.evaluate(({ x, z, up }) => {
+    const ed = window.EduWorldTeacher.mapEditor(), view = ed.view, M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson);
+    view.camera.updateMatrixWorld(true);
+    const v = new THREE.Vector3(x, M.heightAt(world, x, z) + up, z).project(view.camera), r = view.canvas.getBoundingClientRect();
+    return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+  }, { ...p, up }).then((q) => ({ x: q.x + frameBox.x, y: q.y + frameBox.y }));
+  // a building placed through the tool input, then a free spot to move it to, seen from above
+  const setup = await f.evaluate(() => {
+    const ed = window.EduWorldTeacher.mapEditor(), api = ed.e3d.api(), M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson), A = window.EduAssets;
+    api.big2D(false); api.setCheck('snap', false); api.setCheck('road-align', false); api.setTool('building'); api.setMode('tool');
+    const spec = A.get('builtin:building'), free = (x, z) => M.onLand(world, x, z) && ed.footprintClear(world, x, z, spec, 1, 0) && Math.min(...world.segments.map((e) => M.edgeDistance(x, z, e))) > 7;
+    for (let x = -70; x <= 60; x += 4) for (let z = -70; z <= 60; z += 4) {
+      if (!free(x, z) || !free(x + 14, z)) continue;
+      ed.toolDown({ x, z }, { pointerId: 9, button: 0, capture: ed.view.canvas, surface: '3d' });
+      const a = ed.lesson.assets.at(-1);
+      if (!a || Math.hypot(a.x - x, a.z - z) > 0.5) continue;
+      api.setMode('view'); ed.view.freeLookAt(x + 7, z); ed.view.free.distance = 50; ed.view.free.tilt = 1.25;
+      return { id: a.id, from: { x: a.x, z: a.z }, to: { x: x + 14, z } };
+    }
+    return null;
+  });
+  assert.ok(setup, 'a building and a free spot');
+  await page.waitForTimeout(1200);
+  const state = () => f.evaluate((id) => { const ed = window.EduWorldTeacher.mapEditor(), a = ed.lesson.assets.find((x) => x.id === id); return { a: a && { x: a.x, z: a.z, rotation: a.rotation || 0 }, history: ed.history.length, selected: ed.e3d.selected?.id || null, outline: Boolean(ed.view.selectionMark) }; }, setup.id);
+  // press on the building (its middle, half way up) selects it
+  const onIt = await screenOf(setup.from, 2);
+  await page.mouse.click(onIt.x, onIt.y); await page.waitForTimeout(600);
+  let st = await state();
+  assert.equal(st.selected, setup.id); assert.ok(st.outline, 'an outline marks it');
+  // drag it to the free spot: one edit
+  const target = await screenOf(setup.to, 2);
+  const h0 = st.history;
+  await page.mouse.move(onIt.x, onIt.y); await page.mouse.down(); await page.mouse.move(target.x, target.y, { steps: 10 }); await page.mouse.up();
+  await f.waitForFunction((n) => window.EduWorldTeacher.mapEditor().history.length === n + 1, h0, { timeout: 10000 });
+  st = await state();
+  assert.ok(Math.hypot(st.a.x - setup.to.x, st.a.z - setup.to.z) < 1.5, `moved to ${st.a.x},${st.a.z}`);
+  // ] turns it by 15
+  await page.keyboard.press('BracketRight');
+  await f.waitForFunction((n) => window.EduWorldTeacher.mapEditor().history.length === n + 2, h0, { timeout: 10000 });
+  st = await state();
+  assert.equal(st.a.rotation, 15);
+  // a drop on a road is refused: it stays where it is
+  const road = await f.evaluate((p) => { const ed = window.EduWorldTeacher.mapEditor(), w = window.EduLessons.worldFor(ed.lesson), M = window.EduMap; const e = w.segments.map((s) => ({ s, d: M.edgeDistance(p.x, p.z, s) })).sort((a, b) => a.d - b.d)[0].s; return { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }; }, st.a);
+  await f.evaluate((p) => window.EduWorldTeacher.mapEditor().view.freeLookAt((p.x + p.rx) / 2, (p.z + p.rz) / 2), { ...st.a, rx: road.x, rz: road.z });
+  await page.waitForTimeout(1200);
+  const from2 = await screenOf(st.a, 2), onRoad = await screenOf(road, 0);
+  const before = st;
+  await f.evaluate(() => { const t = document.querySelector('.e3d-toast'); t.hidden = true; t.classList.remove('e3d-error'); });
+  await page.mouse.move(from2.x, from2.y); await page.mouse.down(); await page.mouse.move(onRoad.x, onRoad.y, { steps: 10 }); await page.mouse.up();
+  await page.waitForTimeout(800);
+  st = await state();
+  assert.deepEqual(st.a, before.a, 'refused: it stays');
+  assert.ok(await f.evaluate(() => { const t = document.querySelector('.e3d-toast'); return !t.hidden && t.classList.contains('e3d-error'); }), 'the refusal is told (the drag really took the building)');
+  // Delete removes it
+  await page.keyboard.press('Delete');
+  await f.waitForFunction((id) => !window.EduWorldTeacher.mapEditor().lesson.assets.some((a) => a.id === id), setup.id, { timeout: 10000 });
+  // the park entrance is selected and moved the same way
+  const park = await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(), p = ed.lesson.landmarks.find((x) => x.id === 'park'); ed.view.freeLookAt(p.x, p.z); return { x: p.x, z: p.z }; });
+  await page.waitForTimeout(1200);
+  const onPark = await screenOf(park, 2), parkTo = await screenOf({ x: park.x + 6, z: park.z }, 0);
+  await page.mouse.move(onPark.x, onPark.y); await page.mouse.down(); await page.mouse.move(parkTo.x, parkTo.y, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(800);
+  const moved = await f.evaluate(() => window.EduWorldTeacher.mapEditor().lesson.landmarks.find((x) => x.id === 'park'));
+  assert.ok(Math.hypot(moved.x - (park.x + 6), moved.z - park.z) < 2, `park at ${moved.x},${moved.z}`);
+  await page.keyboard.press('Escape');
+  assert.equal(await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.selected), null);
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded

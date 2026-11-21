@@ -681,6 +681,30 @@
    const x=b.minX+(vertex?i:i+.5)*12,z=b.minZ+(vertex?j:j+.5)*12;
    return{tool,x,z,reach:(radius+.5)*12,vertex};
   }
+  // Select & move (3D view): move or turn one placed asset, or move a lesson place, as one edit (one undo).
+  // sel = {kind:'asset'|'landmark', id}. The lesson check refuses a spot where it cannot stand.
+  moveItem(sel,{x,z,rotation=null}={}){
+   const next=L.clone(this.lesson);
+   if(sel?.kind==='asset'){
+    const asset=next.assets.find(a=>a.id===sel.id);if(!asset)throw Error('고른 물건을 찾을 수 없어요. 다시 골라 주세요.');
+    if(Number.isFinite(x))asset.x=Math.round(x*100)/100;if(Number.isFinite(z))asset.z=Math.round(z*100)/100;
+    if(Number.isFinite(rotation))asset.rotation=((Math.round(rotation)%360)+360)%360;
+    this.commit(next,Number.isFinite(rotation)&&!Number.isFinite(x)?'물건을 돌렸습니다.':'물건을 옮겼습니다.');return;
+   }
+   if(sel?.kind==='landmark'){
+    const place=(next.landmarks||[]).find(p=>p.id===sel.id);if(!place)throw Error('고른 장소를 찾을 수 없어요. 다시 골라 주세요.');
+    place.x=Math.round(x*10)/10;place.z=Math.round(z*10)/10;
+    this.commit(next,place.name+' 위치를 옮겼습니다.');return;
+   }
+   throw Error('옮길 물건을 먼저 골라 주세요.');
+  }
+  removeItem(sel){
+   if(sel?.kind!=='asset')throw Error('수업 장소는 지울 수 없어요. 다른 곳으로 옮겨 주세요.');
+   const next=L.clone(this.lesson),at=next.assets.findIndex(a=>a.id===sel.id);if(at<0)throw Error('고른 물건을 찾을 수 없어요.');
+   next.assets.splice(at,1);
+   if(next.interiors)next.interiors.bindings=next.interiors.bindings.filter(b=>next.assets.some(a=>a.id===b.instanceId));
+   this.commit(next,'고른 물건을 지웠습니다.');
+  }
   // tools the 3D view can use (the others still work on the 2D map)
   usableIn3D(tool=this.$('tool').value){return ['raise','lower','smooth','land','water'].includes(tool)||tool.startsWith('road-')||tool==='building'||tool==='sign'||tool==='tree'||tool==='erase'||tool==='closure'||tool.startsWith('asset:')||tool.startsWith('landmark:');}
   placementTransform(x,z,assetId,rotation,scale,world,{building=false}={}){

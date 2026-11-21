@@ -548,6 +548,18 @@
    const dot=new T.Mesh(new T.CircleGeometry(.9,20),new T.MeshBasicMaterial({color,depthTest:false,side:T.DoubleSide}));dot.rotation.x=-Math.PI/2;dot.position.set(x,M.heightAt(this.world,x,z)+.45,z);dot.renderOrder=5;group.add(dot);
    group.userData.anchor={x:0,y:0,z:0};this.placementPreview=group;this.scene.add(group);
   }
+  // The chosen object (select & move): a white outline box with a soft glow, drawn over everything.
+  showSelection(box){
+   const key=box?[box.x,box.y,box.z,box.width,box.depth,box.height,box.rotation].map(v=>Math.round(v*100)).join(','):'';
+   if(key===this.selectionKey&&this.selectionMark?.parent===this.scene)return;
+   this.hideSelection();if(!box||!this.scene)return;this.selectionKey=key;
+   const group=new T.Group(),geo=new T.BoxGeometry(box.width+.4,box.height+.2,box.depth+.4);
+   const edges=new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthTest:false}));edges.renderOrder=6;group.add(edges);
+   const glow=new T.Mesh(geo,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.1,depthWrite:false,depthTest:false}));glow.renderOrder=5;group.add(glow);
+   group.position.set(box.x,box.y+box.height/2,box.z);group.rotation.y=box.rotation||0;
+   this.selectionMark=group;this.scene.add(group);
+  }
+  hideSelection(){const m=this.selectionMark;if(!m)return;m.traverse(item=>{item.geometry?.dispose();item.material?.dispose();});m.parent?.remove(m);this.selectionMark=null;this.selectionKey='';}
   // a short settle (0.92 -> 1) of the ghost where something was just placed
   pulsePlacement(){if(this.placementPreview)this.placePulse={group:this.placementPreview,t0:performance.now()};}
   hidePlacement(){if(!this.placementPreview)return;this.placementPreview.traverse(item=>{if(!item.userData.sharedGeometry)item.geometry?.dispose();item.material?.dispose();});this.placementPreview.parent?.remove(this.placementPreview);this.placementPreview=null;}
