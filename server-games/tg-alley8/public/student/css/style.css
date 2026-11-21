@@ -34,6 +34,9 @@ body, html {
   width: 100%;
   height: 100%;
   z-index: 1;
+  /* Dragging on the 3D view turns the view: the browser must not take it as a scroll or a pinch
+     (it would then hold back the touchmove events of a second finger). */
+  touch-action: none;
 }
 
 /* Crosshair */
@@ -424,6 +427,12 @@ body, html {
   margin-bottom: 32px;
 }
 
+.victory-note {
+  font-size: 0.9rem;
+  color: #c8d0d8;
+  margin-bottom: 16px;
+}
+
 .victory-restart-btn {
   background: linear-gradient(135deg, #27ae60, #2ecc71);
   color: white;
@@ -530,6 +539,22 @@ body, html {
 @keyframes shutterDown {
   from { transform: translateY(-100%); }
   to { transform: translateY(0); }
+}
+
+/* ==========================================================================
+   Overlays that may be taller than the screen (phones held sideways):
+   the overlay scrolls, and the box is centred by auto margins, which turn
+   into top alignment when the box does not fit (plain align-items: center
+   would push the top and the button out of reach on both sides).
+   ========================================================================== */
+#blocker, #explanation-modal, #victory-screen {
+  align-items: flex-start;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 0;
+}
+#instructions-box, #explanation-modal .modal-content, .victory-box {
+  margin: auto;
 }
 
 /* ==========================================================================
@@ -714,4 +739,30 @@ body, html {
   #guide-bar {
     display: none;
   }
+}
+
+/* Low screens (phones held sideways): smaller boxes, so the buttons fit without scrolling where possible. */
+@media (max-height: 500px) {
+  #instructions-box, #explanation-modal .modal-content, .victory-box {
+    padding: 14px 22px;
+  }
+  .game-title { font-size: 1.5rem; margin-bottom: 2px; }
+  .game-subtitle { font-size: 0.85rem; margin-bottom: 8px; }
+  .rule-box { padding: 8px 12px; margin-bottom: 10px; line-height: 1.4; font-size: 0.82rem; }
+  .start-btn { padding: 9px 30px; font-size: 1.05rem; }
+  .modal-header { margin-bottom: 8px; }
+  .modal-header .icon { font-size: 1.4rem; }
+  .modal-header h2 { font-size: 1.15rem; }
+  .modal-quiz-preview { padding: 8px 12px; margin-bottom: 8px; font-size: 0.88rem; line-height: 1.45; }
+  .modal-answer-comparison { margin-bottom: 8px; }
+  .answer-chip { padding: 4px 10px; font-size: 0.85rem; }
+  .answer-chip div[id] { font-size: 1.05rem !important; }
+  .modal-explanation { padding: 8px 12px; margin-bottom: 10px; font-size: 0.85rem; line-height: 1.45; }
+  .modal-retry-btn { padding: 8px 22px; font-size: 0.95rem; }
+  .victory-trophy { font-size: 2.4rem; margin-bottom: 4px; }
+  .victory-title { font-size: 1.6rem; margin-bottom: 4px; }
+  .victory-desc { font-size: 0.88rem; line-height: 1.45; margin-bottom: 10px; }
+  .victory-note { margin-bottom: 8px; }
+  #victory-stats { margin-bottom: 10px !important; font-size: 0.95rem !important; }
+  .victory-restart-btn { padding: 9px 30px; font-size: 1rem; }
 }

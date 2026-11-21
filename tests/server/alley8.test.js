@@ -311,6 +311,53 @@ test('alley8: a student who reconnects keeps the progress; the same account on a
   t.close(); twin.close();
 });
 
+test('alley8: a student who escaped and plays again keeps the record (status, attempts, time, wrong answers); all_finished is told once', async () => {
+  // class c3 so that the counts of c1 in the other tests stay as they are
+  assert.equal((await restore(game, 'c3')).status, 204);
+  const t = await teacherOf(game, 'c3');
+  await snapshot(t);
+  const s = await studentOf(game, 1, 'c3', 'run-1', '최도윤');
+  await enterRoom(s);
+  report(s, { stage: 1, status: 'wrong', attempts: 1, wrongQuestion: 3 });
+  await t.until('student_update');
+  report(s, { stage: 8, status: 'finished', attempts: 1 });
+  const escaped = await t.until('student_update');
+  assert.equal(escaped.status, 'finished');
+  assert.ok(escaped.finishedAt);
+  assert.equal(escaped.replayStage, null);
+  await t.until('all_finished'); // the only student of the class escaped
+  // "처음부터 다시 플레이": the screen restarts at stage 1 with 0 attempts and reports as it plays
+  t.mark();
+  report(s, { stage: 1, status: 'playing', attempts: 0 });
+  const replaying = await t.until('student_update');
+  assert.deepEqual(
+    { status: replaying.status, stage: replaying.stage, attempts: replaying.attempts, finishedAt: replaying.finishedAt, replayStage: replaying.replayStage },
+    { status: 'finished', stage: 8, attempts: 1, finishedAt: escaped.finishedAt, replayStage: 1 },
+    'the record stays; only where the student is now is shown',
+  );
+  report(s, { stage: 1, status: 'wrong', attempts: 5, wrongQuestion: 2 });
+  assert.equal((await t.until('student_update')).attempts, 1, 'attempts made while replaying do not change the record');
+  report(s, { stage: 8, status: 'finished', attempts: 1 });
+  const again = await t.until('student_update');
+  assert.equal(again.finishedAt, escaped.finishedAt, 'a second escape does not move the first time');
+  assert.equal(again.replayStage, null);
+  assert.equal(await t.quiet('all_finished'), true, 'all_finished is not told again for a replay or a second escape');
+  // a screen that reconnects reports "finished" again: not told again either
+  s.close();
+  const back = await studentOf(game, 1, 'c3', 'run-1', '최도윤');
+  assert.equal((await enterRoom(back)).progress.status, 'finished');
+  assert.equal((await t.until('student_joined')).replayStage, null, 'the new screen shows the victory screen, not a replay');
+  report(back, { stage: 8, status: 'finished', attempts: 1 });
+  await t.until('student_update');
+  assert.equal(await t.quiet('all_finished'), true);
+  t.mark();
+  t.send(JSON.stringify({ type: 'end_session' }));
+  const final = await t.until('final_stats');
+  assert.deepEqual(final.stats.wrongByQuestion, { 3: 1 }, 'wrong answers made while replaying are not counted');
+  assert.equal(final.stats.ranking[0].attempts, 1);
+  t.close(); back.close();
+});
+
 // ------------------------------------------------------------------ quizzes, end of session, runs, state
 const EDITED = [
   { id: 1, subject: '수정', question: '하늘은 파랗다.', answer: 'O', explanation: '맑은 날에는 파랗게 보여요.' },
@@ -331,6 +378,27 @@ test('alley8: the teacher edits the quizzes (checked, normalised, sent to the st
   assert.deepEqual(saved.quizData.map((q) => q.id), [1, 2]);
   const pushed = await s.until('quiz_update');
   assert.equal(pushed.quizData[0].question, '하늘은 파랗다.');
+  t.close(); s.close();
+});
+
+test('alley8: an edit with a blank question is refused with its number (nothing is dropped and renumbered silently)', async () => {
+  const t = await teacherOf(game, 'c1');
+  const s = await studentOf(game, 3, 'c1', 'run-1', '박지우');
+  await enterRoom(s);
+  const eight = Array.from({ length: 8 }, (_, i) => ({ subject: '과목', question: `문제 ${i + 1}`, answer: i % 2 ? 'O' : 'X', explanation: '' }));
+  eight[2].question = '   ';
+  s.mark();
+  t.send(JSON.stringify({ type: 'update_quiz', quizData: eight }));
+  assert.match((await t.until('quiz_error')).reason, /3번 문제의 질문이 비어/);
+  eight[2].question = '문제 3';
+  eight[4].answer = '';
+  t.send(JSON.stringify({ type: 'update_quiz', quizData: eight }));
+  assert.match((await t.until('quiz_error')).reason, /5번 문제의 정답/);
+  t.send(JSON.stringify({ type: 'update_quiz', quizData: Array.from({ length: 21 }, () => eight[0]) }));
+  assert.match((await t.until('quiz_error')).reason, /20개까지/);
+  assert.equal(await s.quiet('quiz_update'), true, 'the students get nothing');
+  const { info } = await snapshot(t);
+  assert.deepEqual(info.quizData.map((q) => q.question), EDITED.map((q) => q.question), 'the saved quizzes are unchanged');
   t.close(); s.close();
 });
 

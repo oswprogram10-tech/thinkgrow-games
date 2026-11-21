@@ -47,6 +47,24 @@ function normalizeQuizzes(list) {
   return out.length ? out : null;
 }
 
+/**
+ * The teacher's edited list: nothing is dropped silently. Every question must be filled in and answered
+ * O or X, otherwise the edit is refused with the number of the first bad question (normalizeQuizzes
+ * alone would leave it out and renumber the rest, so stage N would no longer be question N).
+ */
+function checkQuizEdit(list) {
+  if (!Array.isArray(list) || list.length === 0) return { error: '퀴즈 내용이 올바르지 않습니다.' };
+  if (list.length > MAX_QUIZZES) return { error: `문제는 ${MAX_QUIZZES}개까지 낼 수 있어요.` };
+  for (let i = 0; i < list.length; i += 1) {
+    const q = list[i];
+    if (!q || typeof q !== 'object') return { error: `${i + 1}번 문제가 올바르지 않습니다.` };
+    if (!cleanText(q.question, 300).trim()) return { error: `${i + 1}번 문제의 질문이 비어 있어요.` };
+    const answer = typeof q.answer === 'string' ? q.answer.toUpperCase() : '';
+    if (answer !== 'O' && answer !== 'X') return { error: `${i + 1}번 문제의 정답은 O 또는 X여야 해요.` };
+  }
+  return { quizData: normalizeQuizzes(list) };
+}
+
 function defaultQuizzes() {
   try {
     const list = normalizeQuizzes(JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'default_quizzes.json'), 'utf8')));
@@ -58,7 +76,8 @@ const DEFAULT_QUIZZES = defaultQuizzes();
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
 function newPupil(name) {
-  return { name, stage: 0, status: 'playing', attempts: 0, wrongQuestions: [], joinedAt: Date.now(), finishedAt: null, socket: null };
+  // replayStage: where a student who has escaped in this run is while playing again (null when not replaying).
+  return { name, stage: 0, status: 'playing', attempts: 0, wrongQuestions: [], joinedAt: Date.now(), finishedAt: null, replayStage: null, socket: null };
 }
 
 function createRoom(ctx, previous) {
@@ -103,6 +122,7 @@ state.persist({
           wrongQuestions: Array.isArray(s.wrongQuestions) ? s.wrongQuestions.filter(Number.isInteger).slice(0, MAX_WRONG_LOG) : [],
           joinedAt: Number(s.joinedAt) || Date.now(),
           finishedAt: s.finishedAt ? Number(s.finishedAt) : null,
+          replayStage: Number.isInteger(s.replayStage) && s.replayStage >= 0 && s.replayStage <= 8 ? s.replayStage : null,
           socket: null,
         });
       }
@@ -118,7 +138,7 @@ const broadcastTeachers = (room, obj) => { const text = json(obj); for (const t 
 function pupilView(id, s) {
   return {
     id, name: s.name, stage: s.stage, status: s.status, attempts: s.attempts, finishedAt: s.finishedAt,
-    connected: !!s.socket,
+    replayStage: s.replayStage ?? null, connected: !!s.socket,
   };
 }
 
@@ -152,8 +172,8 @@ function handleTeacher(room, conn, msg) {
   if (msg.type === 'teacher_init') {
     sendTeacherSnapshot(room, conn);
   } else if (msg.type === 'update_quiz') {
-    const quizData = normalizeQuizzes(msg.quizData);
-    if (!quizData) { send(conn, { type: 'quiz_error', reason: '퀴즈 내용이 올바르지 않습니다.' }); return; }
+    const { quizData, error } = checkQuizEdit(msg.quizData);
+    if (error) { send(conn, { type: 'quiz_error', reason: error }); return; }
     room.quizData = quizData;
     for (const s of room.students.values()) send(s.socket, { type: 'quiz_update', quizData });
     broadcastTeachers(room, { type: 'quiz_saved', quizData });
@@ -173,6 +193,8 @@ function handleJoin(room, conn, ctx) {
   const pupil = old || newPupil(ctx.display_name);
   pupil.name = ctx.display_name;
   pupil.socket = conn;
+  // A screen that (re)joins shows an escaped student the victory screen; a replay reports itself again.
+  pupil.replayStage = null;
   room.students.set(id, pupil);
   send(conn, {
     type: 'join_ok', sessionId: id, run_id: ctx.run_id, quizData: room.quizData, sessionEnded: room.sessionEnded,
@@ -189,17 +211,24 @@ function handleProgress(room, conn, id, msg) {
   const stage = Number(msg.stage);
   if (!Number.isInteger(stage) || stage < 0 || stage > 8) return;
   const status = STATUSES.has(msg.status) ? msg.status : s.status;
-  const wasFinished = s.status === 'finished';
+  if (s.status === 'finished') {
+    // Escaped in this run: the record stays as it was (status, stage, attempts, wrong answers, time).
+    // Playing again ("처음부터 다시 플레이") only shows the teacher where the student is now.
+    s.replayStage = status === 'finished' ? null : stage;
+    broadcastTeachers(room, { type: 'student_update', ...pupilView(id, s) });
+    return;
+  }
   s.stage = stage;
   s.status = status;
   const attempts = Number(msg.attempts);
   if (Number.isInteger(attempts) && attempts >= 0 && attempts < 100000) s.attempts = attempts;
   const wrong = Number(msg.wrongQuestion);
   if (Number.isInteger(wrong) && wrong >= 1 && wrong <= 8 && s.wrongQuestions.length < MAX_WRONG_LOG) s.wrongQuestions.push(wrong);
-  if (status === 'finished' && !(wasFinished && s.finishedAt)) s.finishedAt = Date.now();
+  if (status === 'finished') s.finishedAt = Date.now();
   broadcastTeachers(room, { type: 'student_update', ...pupilView(id, s) });
+  // Told once, when the last student escapes (not again on every later report or reconnect).
   const all = [...room.students.values()];
-  if (all.length > 0 && all.every((st) => st.status === 'finished')) {
+  if (status === 'finished' && all.every((st) => st.status === 'finished')) {
     broadcastTeachers(room, { type: 'all_finished', stats: computeStats(room) });
   }
 }

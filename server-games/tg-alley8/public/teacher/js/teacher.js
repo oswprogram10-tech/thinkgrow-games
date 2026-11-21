@@ -39,6 +39,18 @@ function notify(text) {
   if (el) el.textContent = text;
 }
 
+// The editor covers the notice line, so its own errors are shown inside it.
+function editorError(text) {
+  document.getElementById('quiz-edit-error').textContent = text || '';
+}
+
+function studentBadge(s) {
+  if (s.connected === false) return '접속 끊김';
+  if (s.status !== 'finished') return '진행 중';
+  if (s.replayStage == null) return '탈출 성공';
+  return `탈출 성공 · 다시 하는 중(${s.replayStage === 0 ? '튜토리얼' : `${s.replayStage}번 골목`})`;
+}
+
 function sendToServer(obj) {
   return ws ? ws.send(JSON.stringify(obj)) : false;
 }
@@ -76,11 +88,13 @@ function connect() {
         case 'quiz_saved':
           if (msg.quizData) currentQuizData = msg.quizData;
           document.getElementById('quiz-edit-modal').classList.remove('active');
+          editorError('');
           renderQuizList();
           notify('퀴즈를 저장하고 학생들에게 배포했어요.');
           break;
         case 'quiz_error':
           notify(msg.reason || '퀴즈를 저장하지 못했어요.');
+          editorError(msg.reason || '퀴즈를 저장하지 못했어요.');
           break;
         case 'final_stats':
         case 'all_finished':
@@ -141,7 +155,7 @@ function renderStudentList() {
         <div class="student-name">${escapeHtml(s.name)}</div>
         <div class="student-meta">현재 ${escapeHtml(stageText)} | 시도: ${escapeHtml(s.attempts)}회</div>
       </div>
-      <div class="student-status-badge ${escapeHtml(s.status)}">${s.connected === false ? '접속 끊김' : (s.status === 'finished' ? '탈출 성공' : '진행 중')}</div>
+      <div class="student-status-badge ${escapeHtml(s.status)}">${escapeHtml(studentBadge(s))}</div>
     `;
     list.appendChild(item);
   });
@@ -261,10 +275,12 @@ document.getElementById('btn-end-session').addEventListener('click', async () =>
 });
 
 document.getElementById('btn-open-quiz-edit').addEventListener('click', () => {
+  editorError('');
   document.getElementById('quiz-edit-modal').classList.add('active');
 });
 
 document.getElementById('btn-close-quiz-edit').addEventListener('click', () => {
+  editorError('');
   document.getElementById('quiz-edit-modal').classList.remove('active');
 });
 
@@ -276,6 +292,10 @@ document.getElementById('btn-reset-quizzes').addEventListener('click', async () 
 });
 
 document.getElementById('btn-broadcast-quiz').addEventListener('click', async () => {
+  // A blank question would leave a stage without a question: say which one before asking anything.
+  const blank = collectQuizEdits().findIndex((q) => !q.question.trim());
+  if (blank >= 0) { editorError(`${blank + 1}번 문제의 질문이 비어 있어요.`); return; }
+  editorError('');
   if(await askConfirm('퀴즈를 저장하고 학생들에게 즉시 배포하시겠습니까?')) {
     const newData = collectQuizEdits();
     if (!sendToServer({ type: 'update_quiz', quizData: newData })) notify('서버와 연결이 끊겨 있어요. 연결되면 다시 눌러 주세요.');

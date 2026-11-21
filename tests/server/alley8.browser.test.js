@@ -168,6 +168,28 @@ test('browser: entering is automatic (no name, no room code); the 3D screen is r
   for (const who of [teacher, anna, bom, chan]) assert.deepEqual(who.errors, [], 'no page errors');
 });
 
+test('browser: the sound button mutes the ambient noise too; changing the stage does not pile up GPU textures', { skip, timeout: 60000 }, async () => {
+  // anna pressed start, so the sound is running
+  const gain = () => anna.frame.evaluate(() => window._game.sound.ambientNode.gain.value);
+  assert.ok(Math.abs((await gain()) - 0.04) < 1e-6, 'the ambient noise plays');
+  await anna.frame.evaluate(() => document.getElementById('btn-sound').click());
+  assert.equal(await gain(), 0, 'muted: the endless ambient node is silent as well');
+  await anna.frame.evaluate(() => document.getElementById('btn-sound').click());
+  assert.ok(Math.abs((await gain()) - 0.04) < 1e-6, 'unmuted again');
+  // every stage change draws a new quiz board and sign; the old ones must leave the GPU
+  const counts = await bom.frame.evaluate(async () => {
+    const g = window._game;
+    // draw right away (the textures reach the GPU when drawn), so that a leak shows as +2 per change
+    const draw = () => g.renderer.render(g.scene, g.camera);
+    draw();
+    const before = g.renderer.info.memory.textures;
+    for (const stage of [1, 2, 3, 4, 5, 0]) { g.loadStage(stage); draw(); }
+    return { before, after: g.renderer.info.memory.textures };
+  });
+  assert.equal(counts.after, counts.before, `textures after six stage changes: ${counts.after}, before: ${counts.before}`);
+  assert.equal(await stageOf(bom), 0, 'bom is back at the tutorial');
+});
+
 test('browser: no status polling while the socket is connected (zero HTTP requests from the game pages in steady state)', { skip, timeout: 60000 }, async () => {
   const from = Date.now();
   await sleep(6000); // 3 polls of the old 1.8 s timer would show up here, from every student
@@ -205,6 +227,17 @@ test('browser: the students walk the game; the teacher follows them; a mistake i
   assert.equal(await teacher.frame.locator('#avatars-9 .student-tag').count(), 2);
 });
 
+test('browser: playing again after escaping ("처음부터 다시 플레이") keeps the escape and the attempts on the teacher\'s screen', { skip, timeout: 60000 }, async () => {
+  await teacherSees(teacher, '김하늘', '시도: 1회');
+  assert.match(await anna.frame.locator('#victory-screen').textContent(), /기록은 그대로/);
+  await anna.frame.click('#victory-restart-btn');
+  await anna.frame.waitForFunction(() => window._game.currentStage === 1 && !window._game.isTransitioning, null, { timeout: 15000 });
+  await teacherSees(teacher, '김하늘', '탈출 성공 · 다시 하는 중(1번 골목)');
+  await teacherSees(teacher, '김하늘', '시도: 1회');
+  assert.equal(await teacher.frame.locator('#cnt-finished').textContent(), '2', 'still two escaped');
+  assert.equal(await teacher.frame.locator('#avatars-9 .student-tag').count(), 2, 'still on the exit node');
+});
+
 test('browser: one student\'s connection is cut; the game goes on locally, comes back by itself and the teacher sees the same progress', { skip, timeout: 120000 }, async () => {
   await chan.frame.evaluate(() => window.__wss[window.__wss.length - 1].close());
   await teacherSees(teacher, '박지우', '접속 끊김');
@@ -226,6 +259,13 @@ test('browser: the teacher edits the quizzes (confirm inside the page, no browse
   const dialogs = [];
   teacher.page.on('dialog', (d) => { dialogs.push(d.message()); d.dismiss(); });
   await teacher.frame.click('#btn-open-quiz-edit');
+  // a blank question is stopped in the editor, with its number, before anything is asked or sent
+  const second = await teacher.frame.inputValue('#edit-q-1');
+  await teacher.frame.fill('#edit-q-1', '  ');
+  await teacher.frame.click('#btn-broadcast-quiz');
+  assert.match(await teacher.frame.locator('#quiz-edit-error').textContent(), /2번 문제의 질문이 비어/);
+  assert.equal(await teacher.frame.locator('#confirm-modal.active').count(), 0, 'no confirm for a list that would be refused');
+  await teacher.frame.fill('#edit-q-1', second);
   await teacher.frame.fill('#edit-q-0', '횡단보도 신호가 깜빡이면 뛰어서 건넌다.');
   await teacher.frame.click('#btn-broadcast-quiz');
   await teacher.frame.waitForSelector('#confirm-modal.active');
@@ -328,7 +368,20 @@ test('browser: the pointer lock is refused (the game does not ask for it): the g
     await waitShown(s, 'explanation-modal');
     assert.equal(await s.frame.evaluate(() => window._game.isLocked), false, 'standing still while the explanation is open');
     await s.frame.click('#modal-retry-btn');
-    await s.frame.waitForFunction(() => window._game.isLocked === true && window._game.currentStage === 1, null, { timeout: 15000 });
+    await s.frame.waitForFunction(() => window._game.isLocked === true && window._game.currentStage === 1 && !window._game.isTransitioning, null, { timeout: 15000 });
+    // stage 1 (answer X) by really walking back with the S key, through the movement limits (no teleport
+    // over them): the U-turn passage must be reachable on foot. Start near it, the software renderer is slow.
+    await s.frame.evaluate(() => { window._game.playerPos.z = -16; });
+    await s.page.keyboard.down('KeyS');
+    try {
+      await s.frame.waitForFunction(() => window._game.currentStage === 2, null, { timeout: 30000, polling: 100 });
+    } finally { await s.page.keyboard.up('KeyS'); }
+    // a key held while the window loses focus is let go (no keyup would come)
+    await s.page.keyboard.down('KeyW');
+    await s.frame.waitForFunction(() => window._game.keys.forward === true, null, { timeout: 5000 });
+    await s.frame.evaluate(() => window.dispatchEvent(new Event('blur')));
+    assert.equal(await s.frame.evaluate(() => window._game.keys.forward), false, 'released on blur');
+    await s.page.keyboard.up('KeyW');
     assert.deepEqual(s.errors, []);
     // the browser says why (once per try) and nothing else is wrong; that message belongs to this test only
     const mine = consoleErrors.splice(errorsBefore);
@@ -336,6 +389,98 @@ test('browser: the pointer lock is refused (the game does not ask for it): the g
     assert.deepEqual(mine.filter((m) => !/pointer lock|Failed to load resource/i.test(m)), []);
   } finally {
     await gw2.close();
+  }
+});
+
+test('browser: a phone held sideways: the start, retry and replay buttons can be reached; look around with a second finger while walking', { skip, timeout: 180000 }, async () => {
+  const phone = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  try {
+    const panel = await phone.newPage();
+    await panel.goto(`${gw.appOrigin}/?game=${GAME}&class=p1&students=1`);
+    const popup = phone.waitForEvent('page');
+    await panel.click('[data-class="p1"] button[data-student="1"]');
+    const page = await popup;
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const frame = await (await page.waitForSelector('iframe')).contentFrame();
+    const who = { page, frame };
+    await waitShown(who, 'blocker', true, 30000);
+    // An overlay's button can be reached when its box is not cut off at the top and the button is in the
+    // window, or comes into it when the overlay is scrolled to the end (a phone cannot scroll body: hidden).
+    const reachable = (overlay, button) => frame.evaluate(([o, b]) => {
+      const box = document.getElementById(o);
+      box.scrollTop = box.scrollHeight;
+      const r = document.getElementById(b).getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const first = box.firstElementChild.getBoundingClientRect().top + box.scrollTop;
+      return { inWindow: r.top >= 0 && r.bottom <= window.innerHeight, hit: !!hit && hit.closest(`#${b}`) !== null, topCut: first < 0 };
+    }, [overlay, button]);
+    assert.deepEqual(await reachable('blocker', 'start-btn'), { inWindow: true, hit: true, topCut: false });
+    await frame.click('#start-btn');
+    await frame.waitForFunction(() => window._game.isLocked === true, null, { timeout: 10000 });
+    // a wrong answer in the tutorial (walking back): the explanation's retry button
+    await frame.evaluate(() => { window._game.playerPos.z = -18.5; });
+    await waitShown(who, 'explanation-modal');
+    assert.deepEqual(await reachable('explanation-modal', 'modal-retry-btn'), { inWindow: true, hit: true, topCut: false });
+    await frame.click('#modal-retry-btn');
+    await frame.waitForFunction(() => window._game.isLocked === true && !window._game.isTransitioning, null, { timeout: 15000 });
+    // two fingers: the left one holds the D-pad, the right one drags the view
+    const cdp = await phone.newCDPSession(page);
+    const pad = await frame.locator('#btn-touch-left').boundingBox();
+    const hold = { x: pad.x + pad.width / 2, y: pad.y + pad.height / 2, id: 1 };
+    const look = { x: 420, y: 160, id: 2 };
+    const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    // touchmoves are merged and handed over with the next frame (slow in the software renderer): wait for it
+    const yaw = async () => { await sleep(500); return frame.evaluate(() => window._game.yaw); };
+    let y0 = await yaw();
+    await touch('touchStart', [look]);
+    for (let i = 1; i <= 5; i += 1) await touch('touchMove', [{ ...look, x: look.x + i * 30 }]);
+    await touch('touchEnd', []);
+    const single = (await yaw()) - y0;
+    y0 = await yaw();
+    await touch('touchStart', [hold]);
+    assert.equal(await frame.evaluate(() => window._game.keys.left), true, 'the D-pad is held');
+    await touch('touchStart', [hold, look]);
+    for (let i = 1; i <= 5; i += 1) await touch('touchMove', [hold, { ...look, x: look.x + i * 30 }]);
+    const twoFingers = (await yaw()) - y0;
+    assert.ok(Math.abs(single) > 0.3, `one finger turns the view (${single})`);
+    assert.ok(Math.abs(twoFingers - single) < 0.01, `with the D-pad held, the second finger turns it the same (${twoFingers} vs ${single})`);
+    await touch('touchEnd', []);
+    // the D-pad finger lifts while the view finger stays: the view finger goes on turning. CDP cannot lift
+    // one finger of two, so these touches are made in the page (the game only reads identifiers and x/y).
+    const lifted = await frame.evaluate(() => {
+      const g = window._game;
+      const canvas = document.querySelector('#canvas-container canvas');
+      const btn = document.getElementById('btn-touch-left');
+      const at = (id, el, x) => new Touch({ identifier: id, target: el, clientX: x, clientY: 120 });
+      const fire = (el, type, changed, all) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, changedTouches: changed, touches: all }));
+      const pad = at(11, btn, 30);
+      const view = at(12, canvas, 300);
+      fire(btn, 'touchstart', [pad], [pad]);
+      fire(canvas, 'touchstart', [view], [pad, view]);
+      fire(btn, 'touchend', [pad], [view]);
+      const y0 = g.yaw;
+      const moved = at(12, canvas, 360);
+      fire(canvas, 'touchmove', [moved], [moved]);
+      const turned = g.yaw - y0;
+      fire(canvas, 'touchend', [moved], []);
+      return { turned, left: g.keys.left };
+    });
+    assert.equal(lifted.left, false, 'the D-pad is let go');
+    assert.ok(Math.abs(lifted.turned) > 0.1, `still turning after the other finger lifted (${lifted.turned})`);
+    // a held touch button is let go when the window loses focus
+    await touch('touchStart', [hold]);
+    await frame.evaluate(() => window.dispatchEvent(new Event('blur')));
+    assert.equal(await frame.evaluate(() => window._game.keys.left), false, 'released on blur');
+    assert.equal(await frame.locator('#touch-controls .pressed').count(), 0);
+    await touch('touchEnd', []);
+    // the victory screen's replay button
+    await frame.evaluate(() => window._game.triggerVictory());
+    await waitShown(who, 'victory-screen');
+    assert.deepEqual(await reachable('victory-screen', 'victory-restart-btn'), { inWindow: true, hit: true, topCut: false });
+    assert.deepEqual(errors, []);
+  } finally {
+    await phone.close();
   }
 });
 

@@ -88,6 +88,7 @@
   // 포인터 잠금: 허용되지 않거나 브라우저가 막으면 잠금 없이 계속 플레이한다
   // (이동은 키보드, 시선은 마우스를 누른 채 끌기).
   const lockState = { fallback: false };
+  let graphicsLost = false; // 3D 화면(WebGL)을 잃었다: 배너가 그 안내를 계속 보여 준다
 
   function showConn(text, ok) {
     const dot = document.getElementById('server-status-dot');
@@ -97,7 +98,7 @@
     if (pill) pill.style.borderColor = ok ? '#10b981' : '#e74c3c';
     if (txt) txt.textContent = text;
     const banner = document.getElementById('conn-banner');
-    if (banner) banner.style.display = (!ok && sessionId) ? 'block' : 'none';
+    if (banner) banner.style.display = ((!ok && sessionId) || graphicsLost) ? 'block' : 'none';
   }
 
   function releaseLock() {
@@ -212,6 +213,7 @@
   }
 
   // --- 사운드 시스템 (Web Audio API) ---
+  const AMBIENT_GAIN = 0.04;
   class SoundManager {
     constructor() {
       this.ctx = null;
@@ -229,6 +231,8 @@
 
     toggleMute() {
       this.muted = !this.muted;
+      // The ambient noise is one endless node, not a sound per event: mute it here too.
+      if (this.ambientNode) this.ambientNode.gain.value = this.muted ? 0 : AMBIENT_GAIN;
       return this.muted;
     }
 
@@ -249,7 +253,7 @@
       filter.frequency.setValueAtTime(140, this.ctx.currentTime);
 
       const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.04, this.ctx.currentTime);
+      gain.gain.value = this.muted ? 0 : AMBIENT_GAIN;
 
       whiteNoise.connect(filter);
       filter.connect(gain);
@@ -763,6 +767,7 @@
       this.stepTimer = 0;
 
       this.keys = { forward: false, backward: false, left: false, right: false, sprint: false };
+      this.sound = sound; // 시험에서 소리 상태를 보려고 둔다
 
       // Three.js 코어
       this.scene = null;
@@ -814,6 +819,18 @@
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       container.appendChild(this.renderer.domElement);
+      // 그래픽 메모리가 모자라 3D 화면을 잃으면 멈춘 화면만 남는다: 무엇을 하면 되는지 알려 준다.
+      const banner = document.getElementById('conn-banner');
+      const connText = banner ? banner.textContent : '';
+      this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        graphicsLost = true;
+        if (banner) { banner.textContent = '화면을 그리지 못하고 있어요. 새로고침해 주세요.'; banner.style.display = 'block'; }
+      });
+      this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+        graphicsLost = false;
+        if (banner) { banner.textContent = connText; banner.style.display = 'none'; }
+      });
 
       const handleResize = () => {
         this.camera.aspect = window.innerWidth / window.innerHeight;
@@ -1087,14 +1104,15 @@
 
       // 0번은 튜토리얼 퀴즈, 1~8번은 기본 8문항 매핑
       const quiz = (stageNum === 0) ? TUTORIAL_QUIZ : quizList[(stageNum - 1) % quizList.length];
-      if (this.quizBoardMesh) {
-        this.quizBoardMesh.material.map = TextureGenerator.createQuizBoardTexture(quiz, stageNum);
-        this.quizBoardMesh.material.needsUpdate = true;
-      }
-      if (this.stageSignMesh) {
-        this.stageSignMesh.material.map = TextureGenerator.createSignTexture(stageNum);
-        this.stageSignMesh.material.needsUpdate = true;
-      }
+      // 새 텍스처로 바꿀 때 예전 것은 GPU에서 내린다(그러지 않으면 골목을 바꿀 때마다 두 장씩 쌓인다).
+      const swapMap = (mesh, texture) => {
+        const old = mesh.material.map;
+        mesh.material.map = texture;
+        mesh.material.needsUpdate = true;
+        if (old && old !== texture) old.dispose();
+      };
+      if (this.quizBoardMesh) swapMap(this.quizBoardMesh, TextureGenerator.createQuizBoardTexture(quiz, stageNum));
+      if (this.stageSignMesh) swapMap(this.stageSignMesh, TextureGenerator.createSignTexture(stageNum));
 
       // 셔터 상태 초기화 (열림)
       if (this.shutterFront) this.shutterFront.position.y = 5.5;
@@ -1156,6 +1174,7 @@
           blocker.style.pointerEvents = 'none';
         } else {
           this.isLocked = false;
+          this.releaseKeys();
           const modalOpen = document.getElementById('explanation-modal').style.display === 'flex' ||
                             document.getElementById('victory-screen').style.display === 'flex';
           if (!modalOpen) {
@@ -1202,6 +1221,10 @@
           case 'ShiftLeft': case 'ShiftRight': this.keys.sprint = false; break;
         }
       });
+
+      // 다른 창으로 가거나 iframe 밖을 누르면 keyup이 오지 않는다: 돌아왔을 때 혼자 걸어가지 않게 놓는다.
+      window.addEventListener('blur', () => this.releaseKeys());
+      document.addEventListener('visibilitychange', () => { if (document.hidden) this.releaseKeys(); });
 
       // 모바일 & 태블릿 터치 컨트롤러 바인딩
       this.setupTouchControls();
@@ -1260,23 +1283,31 @@
         uTurnBtn.addEventListener('click', doUTurn);
       }
 
-      // 화면 상단/중앙 터치 드래그로 시선 회전 (Touch Look)
+      // 화면 터치 드래그로 시선 회전 (Touch Look)
+      // 손가락을 identifier로 구별한다: 방향 패드를 누르고 있는 손가락(touches[0])이 아니라
+      // 화면에 새로 댄 손가락을 따라가야 걸으면서 방향을 틀 수 있다.
+      let lookId = null;
       let lastTouchX = 0;
       let lastTouchY = 0;
-      let isTouchingLook = false;
+      // 버튼과 덮개 창(스크롤하려고 끄는 손가락) 위의 터치는 시선을 돌리지 않는다.
+      const notLookArea = (el) => !(el instanceof Element) || !!el.closest('#touch-controls, .hud-btn, #lobby-modal, #blocker, #explanation-modal, #victory-screen, #session-ended-modal');
+      const findTouch = (list, id) => { for (const t of list) if (t.identifier === id) return t; return null; };
 
       window.addEventListener('touchstart', (e) => {
-        if (e.target.closest('#touch-controls') || e.target.closest('.hud-btn') || e.target.closest('#lobby-box') || e.target.closest('.modal-content')) return;
-        if (e.touches && e.touches.length > 0) {
-          isTouchingLook = true;
-          lastTouchX = e.touches[0].clientX;
-          lastTouchY = e.touches[0].clientY;
+        if (lookId !== null) return;
+        for (const t of e.changedTouches) {
+          if (notLookArea(t.target)) continue;
+          lookId = t.identifier;
+          lastTouchX = t.clientX;
+          lastTouchY = t.clientY;
+          return;
         }
       }, { passive: true });
 
       window.addEventListener('touchmove', (e) => {
-        if (!isTouchingLook || !e.touches || e.touches.length === 0) return;
-        const touch = e.touches[0];
+        if (lookId === null) return;
+        const touch = findTouch(e.changedTouches, lookId);
+        if (!touch) return;
         const dx = touch.clientX - lastTouchX;
         const dy = touch.clientY - lastTouchY;
         lastTouchX = touch.clientX;
@@ -1288,9 +1319,17 @@
         this.pitch = Math.max(-Math.PI / 2.3, Math.min(Math.PI / 2.3, this.pitch));
       }, { passive: true });
 
-      window.addEventListener('touchend', () => {
-        isTouchingLook = false;
-      }, { passive: true });
+      const endLook = (e) => { if (lookId !== null && findTouch(e.changedTouches, lookId)) lookId = null; };
+      window.addEventListener('touchend', endLook, { passive: true });
+      window.addEventListener('touchcancel', endLook, { passive: true });
+      this.releaseLook = () => { lookId = null; };
+    }
+
+    /** 눌려 있던 키·터치 버튼을 모두 놓는다(창 밖으로 포커스가 나가면 keyup이 오지 않는다). */
+    releaseKeys() {
+      for (const k of Object.keys(this.keys)) this.keys[k] = false;
+      if (this.releaseLook) this.releaseLook();
+      document.querySelectorAll('#touch-controls .pressed').forEach((el) => el.classList.remove('pressed'));
     }
 
     setupUIEvents() {
