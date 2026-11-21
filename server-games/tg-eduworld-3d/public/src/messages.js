@@ -12,6 +12,7 @@
   CLASS_FULL:'이 학급에는 학생이 30명까지 들어올 수 있어요.',
   CLASS_FROZEN:'선생님이 잠시 멈췄어요.',
   TAB_REPLACED:'다른 창에서 다시 입장했어요. 이 창에서는 새로고침 후 이어갈 수 있습니다.',
+  RUN_REPLACED:'방을 다시 열기 전에 열어 둔 창입니다. 새로고침해 새 방으로 들어가 주세요.',
   TAB_INVALID:'창 정보가 올바르지 않습니다. 페이지를 새로고침해 주세요.',
   CONNECT_REQUIRED:'수업에 연결되어 있지 않습니다. 다시 입장해 주세요.',
   CONNECT_RECOVERY_INVALID:'연결을 되살리지 못했습니다. 다시 입장해 주세요.',
@@ -186,6 +187,7 @@
  // Short, plain sentences for children (grades 3 to 6). Anything not listed here falls back to `messages`.
  const studentMessages={
   TAB_REPLACED:'다른 창에서 다시 들어왔어요. 이 창은 새로고침하면 이어서 할 수 있어요.',
+  RUN_REPLACED:'선생님이 방을 다시 열었어요. 새로고침하면 새 방으로 들어갈 수 있어요.',
   SESSION_EXPIRED:'들어온 시간이 끝났어요. 다시 들어와 주세요.',
   SESSION_ENDED:'수업이 끝났거나 연결이 끊겼어요. 다시 들어와 주세요.',
   CLASS_FORBIDDEN:'이 수업에는 들어갈 수 없어요. 선생님께 물어보세요.',

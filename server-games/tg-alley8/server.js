@@ -211,6 +211,7 @@ const server = http.createServer((req, res) => {
   const ctx = requireContext(req, res);
   if (!ctx) return;
   if (!state.guard(req, res, ctx)) return; // 503 until the saved state is back
+  if (!rooms.guard(req, res, ctx)) return; // 409 RUN_REPLACED: a tab from before the room was reopened
   if (pathname.startsWith('/api/')) { sendJson(res, 404, { error: 'not_found' }); return; }
   // The role decides which folder a page comes from: "/" is public/<role>/, "/x" is public/<role>/x.
   // The shared parts (tg-client.js, vendor/) are the same for both.
@@ -229,6 +230,7 @@ server.on('upgrade', (req, socket) => {
   if (!state.isRestored(ctx.class_id)) {
     return rejectUpgrade(socket, 503, { 'x-thinkgrow-state': 'required', 'Retry-After': '1' }, 'Service Unavailable');
   }
+  if (rooms.isReplaced(ctx)) return rejectUpgrade(socket, 409, {}, 'Conflict'); // a tab from before the room was reopened
   if (pathname !== '/ws/teacher' && pathname !== '/ws/student') return rejectUpgrade(socket, 404, {}, 'Not Found');
   // The route must match the caller's role: a student cannot use the teacher route (and the other way round).
   if ((pathname === '/ws/teacher') !== (ctx.role === 'teacher')) return rejectUpgrade(socket, 403, {}, 'Forbidden');

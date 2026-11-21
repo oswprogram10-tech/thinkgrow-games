@@ -639,7 +639,7 @@
     live = false;
     stream?.close();
     blocked = true;
-    $('#pause-title').textContent = value.error === 'TAB_REPLACED' ? '다른 창에서 들어왔어요' : ['SESSION_ENDED', 'SESSION_EXPIRED', 'CLASS_FORBIDDEN'].includes(value.error) ? '수업에서 나왔어요' : '다시 들어와 주세요';
+    $('#pause-title').textContent = value.error === 'TAB_REPLACED' ? '다른 창에서 들어왔어요' : value.error === 'RUN_REPLACED' ? '선생님이 방을 다시 열었어요' : ['SESSION_ENDED', 'SESSION_EXPIRED', 'CLASS_FORBIDDEN'].includes(value.error) ? '수업에서 나왔어요' : '다시 들어와 주세요';
     $('#pause-copy').textContent = window.EduMessages.explain(value.error, { role: 'student' });
     $('#reconnect').hidden = false;
     $('#pause-help').hidden = true;
@@ -724,7 +724,7 @@
     try {
       await command('move', { x: x / norm, z: z / norm, seq: ++seq,...(state.run.mode==='explore'?{spaceEpoch:state.run.players.find(p=>p.id===state.actor.id)?.spaceEpoch||0}:{}) });
     } catch (error) {
-      if (['TAB_REPLACED', 'SESSION_EXPIRED'].includes(error.code)) block({ error: error.code });
+      if (['TAB_REPLACED', 'SESSION_EXPIRED', 'RUN_REPLACED'].includes(error.code)) block({ error: error.code });
       else if (error.code === 'RATE_LIMIT') { walkPausedUntil = Date.now() + 1500; notice(window.EduMessages.explain(error,{role:actorRole()})); }
       else if (!['ROUND_STALE', 'CLASS_FROZEN'].includes(error.code)) notice(window.EduMessages.explain(error,{role:actorRole()}));
     } finally {

@@ -1161,3 +1161,28 @@ test('eduworld: the 31st student is refused (CLASS_FULL) and the teacher is told
   assert.equal(m.snapshot(t, 'cf').class.turnedAway, 2, 'two students, each counted once');
   assert.equal(m.snapshot(m.contextActor(who('student', 1, 'cf')), 'cf').class.turnedAway, undefined, 'students are not told');
 });
+
+test('eduworld: after the room is reopened, a tab from before is refused (RUN_REPLACED) and the running run stays', async () => {
+  const proc = await start();
+  await restore(proc, 'c4');
+  const t1 = who('teacher', 1, 'c4', 'r1'), s1 = who('student', 1, 'c4', 'r1');
+  await call(proc, s1, 'GET', '/api/me');
+  const t2 = who('teacher', 1, 'c4', 'r2'), s2 = [1, 2].map((n) => who('student', n, 'c4', 'r2'));
+  for (const s of s2) await call(proc, s, 'GET', '/api/me');
+  const record = await publishLesson(proc, t2, lessonWithModels(1));
+  const started = await call(proc, t2, 'POST', '/api/start', { classId: 'c4', lessonId: record.id, revisionId: record.revisions[0].id, mode: 'lesson' });
+  const runId = started.json().run.id;
+  const old = await call(proc, s1, 'GET', '/api/me');
+  assert.equal(old.status, 409);
+  assert.equal(old.json().error, 'RUN_REPLACED');
+  assert.equal((await call(proc, t1, 'GET', '/api/state?classId=c4')).status, 409, 'the old teacher tab too');
+  const stream = await openStream(`${proc.base}/api/events?classId=c4&tabId=tab-old-tab-1`, header(s1));
+  const ev = await stream.next();
+  assert.equal(ev.event, 'blocked');
+  assert.equal(JSON.parse(ev.data).error, 'RUN_REPLACED');
+  stream.close();
+  assert.equal((await call(proc, t2, 'GET', '/api/state?classId=c4')).json().run.id, runId, 'the running run is untouched');
+  // the saved copy names the run id the class left, so a fresh process refuses it too
+  assert.deepEqual((await http(`${proc.base}/__thinkgrow/state?class_id=c4`)).json().state.retired, ['r1']);
+  proc.stop();
+});

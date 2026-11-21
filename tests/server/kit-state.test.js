@@ -29,6 +29,7 @@ async function boot({ persist = true } = {}) {
     const ctx = requireContext(req, res);
     if (!ctx) return;
     if (!state.guard(req, res, ctx)) return;
+    if (!rooms.guard(req, res, ctx)) return;
     const room = rooms.for(ctx);
     if (req.method === 'POST') room.n += 1;
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -182,4 +183,26 @@ test('state: persist needs its three parts and rejects the reserved file backend
   const state = createState();
   assert.throws(() => state.persist({}), TypeError);
   assert.throws(() => state.persist({ rooms: {}, exportState() {}, importState() {}, backend: {} }), /not implemented/);
+});
+
+test('state: a reopened class remembers the run ids it left, across a restart, and refuses them (409 RUN_REPLACED)', async () => {
+  const a = await start();
+  await put(a, 'c1', { state: null });
+  await http(`${a.url}/x`, { headers: ctxHeader('c1', 'run-1'), method: 'POST' });
+  await http(`${a.url}/x`, { headers: ctxHeader('c1', 'run-2'), method: 'POST' }); // the teacher reopened the room
+  await http(`${a.url}/x`, { headers: ctxHeader('c1', 'run-2'), method: 'POST' });
+  const old = await http(`${a.url}/x`, { headers: ctxHeader('c1', 'run-1'), method: 'POST' }); // a tab from before
+  assert.equal(old.status, 409);
+  assert.equal(old.json().error, 'RUN_REPLACED');
+  assert.equal((await http(`${a.url}/x`, { headers: ctxHeader('c1', 'run-2') })).json().n, 2, 'the running room is untouched');
+  const saved = (await get(a, 'c1')).json().state;
+  assert.deepEqual(saved, { run_id: 'run-2', data: { n: 2 }, retired: ['run-1'] });
+  // a fresh process restored from that copy refuses run-1 too
+  const b = await start();
+  assert.equal((await put(b, 'c1', { state: saved })).status, 204);
+  assert.equal((await http(`${b.url}/x`, { headers: ctxHeader('c1', 'run-1') })).status, 409);
+  assert.equal((await http(`${b.url}/x`, { headers: ctxHeader('c1', 'run-2') })).json().n, 2);
+  // a class that was never reopened saves exactly what it saved before (no retired key)
+  await put(b, 'c2', { state: { run_id: 'r', data: { n: 1 } } });
+  assert.deepEqual((await get(b, 'c2')).json().state, { run_id: 'r', data: { n: 1 } });
 });

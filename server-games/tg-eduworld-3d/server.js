@@ -296,6 +296,13 @@ const server = http.createServer((req, res) => {
   const ctx = requireContext(req, res);
   if (!ctx) return undefined;
   if (!state.guard(req, res, ctx)) return undefined; // 503 until the saved state is back
+  // A tab from before the room was reopened: 409 RUN_REPLACED (the live stream is told with a blocked event, which an
+  // EventSource can read, so the screen stops retrying and says why).
+  if (route === '/api/events' && rooms.isReplaced(ctx)) {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
+    return res.end('event: blocked\ndata: {"error":"RUN_REPLACED"}\n\n');
+  }
+  if (!rooms.guard(req, res, ctx)) return undefined;
   if (route.startsWith('/api/')) {
     handleApi(req, res, route, url, ctx).catch((error) => failure(res, error));
     return undefined;
