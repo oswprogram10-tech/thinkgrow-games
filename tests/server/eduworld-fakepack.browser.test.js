@@ -1,0 +1,344 @@
+// tg-eduworld-3d in headless Chrome through the local test gateway with a FAKE asset pack: the catalog
+// parts are built from data/asset-catalog.json (so the teacher's library and the lesson's models are
+// real), but no GLB exists, so every model download is a 404. This needs no pack build folder, so
+// the screens' behaviour is guarded on any machine that has Chrome.
+// Needs Playwright (NODE_PATH) and Chrome (TEST_BROWSER_EXECUTABLE, else /opt/pw-browsers/chromium,
+// else the "chrome" channel). TG_SKIP_BROWSER=1 skips it.
+// Each test uses its own class (c1, c2, ...) so they do not affect each other.
+import { test, after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { ROOT, startTestGateway } from './helpers.js';
+
+const PACK_ID = 'eduworld-library';
+const require = createRequire(import.meta.url);
+const GAME_DIR = join(ROOT, 'server-games', 'tg-eduworld-3d');
+const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
+
+async function loadPlaywright() {
+  try { return await import('playwright'); } catch { return require('playwright'); }
+}
+
+let browser;
+let gw;
+let packDir;
+let skipReason = skip;
+const contexts = [];
+const problems = []; // console errors/warnings and page errors, with the screen's name
+const launchers = new Map();
+
+function slowFrames(context) {
+  // Several 3D screens drawn on the CPU (SwiftShader) at full rate leave the browser too busy; draw 5 frames a second.
+  return context.addInitScript(() => {
+    window.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 200);
+    window.cancelAnimationFrame = (id) => clearTimeout(id);
+  });
+}
+
+async function newContext() {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  await slowFrames(context);
+  contexts.push(context);
+  return context;
+}
+
+function buildFakePack(dir) {
+  const catalog = JSON.parse(readFileSync(join(GAME_DIR, 'data', 'asset-catalog.json'), 'utf8'));
+  const groupAt = catalog.fields.indexOf('libraryGroup');
+  const groups = new Map();
+  for (const row of catalog.assets) {
+    const key = row[groupAt];
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  const parts = [];
+  for (const [key, rows] of groups) {
+    const body = Buffer.from(JSON.stringify({ fields: catalog.fields, assets: rows }));
+    const hash = createHash('sha256').update(body).digest('hex');
+    mkdirSync(join(dir, 'blobs', hash.slice(0, 2)), { recursive: true });
+    writeFileSync(join(dir, 'blobs', hash.slice(0, 2), `${hash}.json`), gzipSync(body));
+    parts.push({ key, hash, count: rows.length });
+  }
+  mkdirSync(join(dir, 'packs', PACK_ID, '1'), { recursive: true });
+  writeFileSync(join(dir, 'packs', PACK_ID, '1', 'pack.json'), JSON.stringify({ id: PACK_ID, version: '1', catalog: { parts } }));
+}
+
+before(async () => {
+  if (skip) return;
+  const { chromium } = await loadPlaywright();
+  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'];
+  const exe = process.env.TEST_BROWSER_EXECUTABLE || (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : '');
+  try {
+    browser = await chromium.launch(exe ? { executablePath: exe, headless: true, args } : { channel: 'chrome', headless: true, args });
+  } catch (err) {
+    skipReason = `cannot start Chrome: ${String(err.message).split('\n')[0]}`;
+    return;
+  }
+  packDir = mkdtempSync(join(tmpdir(), 'tg-fakepack-'));
+  buildFakePack(packDir);
+  gw = await startTestGateway({ writeDelayMs: 300, intervalMs: 1000, assetPacks: { [PACK_ID]: packDir } });
+});
+
+after(async () => {
+  for (const c of contexts) await c.close().catch(() => {});
+  await browser?.close().catch(() => {});
+  await gw?.close().catch(() => {});
+  if (packDir) rmSync(packDir, { recursive: true, force: true });
+});
+
+/** Open a screen of class `klass` from that class's launcher page; wait until `ready` is true in its frame. */
+async function enter(context, klass, role, student, ready) {
+  const key = `${klass}`;
+  let launcher = launchers.get(context)?.get(key);
+  if (!launcher) {
+    launcher = await context.newPage();
+    await launcher.goto(`${gw.appOrigin}/?game=tg-eduworld-3d&class=${klass}&students=3`, { timeout: 90000 });
+    if (!launchers.has(context)) launchers.set(context, new Map());
+    launchers.get(context).set(key, launcher);
+  }
+  const name = `${klass}/${role}${role === 'student' ? student : ''}`;
+  const popup = context.waitForEvent('page', { timeout: 90000 });
+  await launcher.click(role === 'teacher' ? `[data-class="${klass}"] button[data-role="teacher"]` : `[data-class="${klass}"] button[data-student="${student}"]`, { noWaitAfter: true });
+  const page = await popup;
+  page.on('pageerror', (e) => problems.push({ name, type: 'pageerror', text: e.message }));
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) problems.push({ name, type: m.type(), text: m.text().slice(0, 300) }); });
+  const end = Date.now() + 120000;
+  for (;;) { // the game server may still be starting (503): wait and look again
+    try {
+      const frame = await (await page.waitForSelector('iframe')).contentFrame();
+      await frame.waitForFunction(ready, null, { timeout: 5000, polling: 200 });
+      return { page, frame };
+    } catch (e) { if (Date.now() > end) throw e; }
+  }
+}
+const TEACHER_READY = () => document.getElementById('teacher-name')?.textContent.trim().length > 0;
+const STUDENT_READY = () => window.EduWorldRoom?.state?.()?.actor?.role === 'student';
+const teacher = (ctx, k) => enter(ctx, k, 'teacher', 1, TEACHER_READY);
+const student = (ctx, k, n) => enter(ctx, k, 'student', n, STUDENT_READY);
+const text = (f, id) => f.evaluate((i) => document.getElementById(i)?.textContent ?? '', id);
+const versionSaved = (f) => f.waitForFunction(() => /판본 1개/.test(document.getElementById('lesson-version').textContent), null, { timeout: 15000 });
+const reviewAndPublish = async (f) => {
+  await f.fill('#standard-code', '[4영01-02]');
+  await f.check('#reviewed');
+  await f.click('#publish-lesson');
+  await versionSaved(f);
+};
+
+// A lesson with `count` catalog models (one per kind, small enough to place near the middle).
+function lessonWithModels(count) {
+  const L = require(join(GAME_DIR, 'public', 'src', 'lessons.js'));
+  const AS = require(join(GAME_DIR, 'public', 'src', 'assets.js'));
+  const lesson = L.defaultLesson('english');
+  lesson.title = '모델 수업';
+  lesson.curriculum = { ...lesson.curriculum, reviewed: true, standardCode: 'X' };
+  const kinds = new Set();
+  const picked = [];
+  for (const spec of AS.list()) {
+    if (!spec.glb || !spec.id.startsWith('model:') || spec.collision.width > 1.4 || spec.collision.depth > 1.4 || kinds.has(spec.libraryGroup)) continue;
+    kinds.add(spec.libraryGroup);
+    picked.push(spec.id);
+    if (picked.length === count) break;
+  }
+  const spots = [];
+  for (let x = -24; x <= 24; x += 1.5) for (let z = -24; z <= 24; z += 1.5) spots.push([x, z]);
+  spots.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+  for (const [x, z] of spots) {
+    if (lesson.assets.length === picked.length) break;
+    const next = { ...lesson, assets: [...lesson.assets, { id: `m${lesson.assets.length}`, assetId: picked[lesson.assets.length], x, z, rotation: 0, scale: 1 }] };
+    try { L.validate(next); lesson.assets = next.assets; } catch { /* spot taken */ }
+  }
+  assert.equal(lesson.assets.length, count, 'lesson has the wanted models');
+  return lesson;
+}
+
+// Save + publish a lesson and start a run through the screen's own API object.
+const startRunWith = (frame, lesson) => frame.evaluate(async (data) => {
+  const api = window.EduApi;
+  const rec = await api.request('lessons', { method: 'POST', data });
+  const pub = await api.request('lessons/' + rec.id + '/publish', { method: 'POST', data: { expectedVersion: rec.version } });
+  const me = await api.request('me');
+  await api.request('start', { method: 'POST', data: { classId: me.actor.classId, lessonId: rec.id, revisionId: pub.revisions[0].id, mode: 'lesson' } });
+}, lesson);
+
+const t = (name, fn) => test(`browser: ${name}`, { skip: false, timeout: 300000 }, async (ctx) => {
+  if (skipReason) return ctx.skip(skipReason);
+  try { await fn(ctx); } finally { // free this test's screens: leftover 3D pages slow every later test
+    for (const c of contexts.splice(0)) { launchers.delete(c); await c.close().catch(() => {}); }
+  }
+});
+
+t('teacher start flow: hint, review and save, run panel picks it, start with two students', async () => {
+  const context = await newContext();
+  const tc = await teacher(context, 'c1');
+  const f = tc.frame;
+  await f.click('[data-panel="run-panel"]');
+  await f.waitForTimeout(800);
+  const empty = await f.evaluate(() => ({ disabled: document.getElementById('start-run').disabled, hint: document.getElementById('run-hint').textContent, practice: !!document.getElementById('practice') }));
+  assert.equal(empty.disabled, true);
+  assert.ok(empty.hint.trim().length > 0, 'a hint says why start is off');
+  assert.equal(empty.practice, false);
+  await f.click('[data-panel="lesson-panel"]');
+  await reviewAndPublish(f);
+  for (const n of [1, 2]) await student(context, 'c1', n);
+  await f.click('[data-panel="run-panel"]');
+  await f.waitForTimeout(1000);
+  const ready = await f.evaluate(() => ({ lesson: document.getElementById('run-lesson').selectedOptions[0]?.textContent, revision: document.getElementById('run-revision').selectedOptions[0]?.textContent, disabled: document.getElementById('start-run').disabled }));
+  assert.ok(ready.lesson && ready.lesson.trim().length > 0, 'the run panel chose the saved lesson');
+  assert.match(ready.revision, /판본 1/);
+  assert.equal(ready.disabled, false);
+  await f.click('#start-run');
+  await f.waitForFunction(() => /진행 중/.test(document.getElementById('live-summary').textContent), null, { timeout: 15000 });
+  assert.equal(await f.evaluate(() => !!document.getElementById('practice')), false);
+});
+
+t('late student joins as waiting, no blocked banner, help request reaches the teacher', async () => {
+  const context = await newContext();
+  const tc = await teacher(context, 'c2');
+  const f = tc.frame;
+  await reviewAndPublish(f);
+  const s1 = await student(context, 'c2', 1);
+  await student(context, 'c2', 2);
+  await f.click('[data-panel="run-panel"]');
+  await f.waitForTimeout(800);
+  await f.click('#start-run');
+  await s1.frame.waitForFunction(() => window.EduWorldRoom.state()?.run?.status === 'running', null, { timeout: 30000 });
+  const s3 = await enter(context, 'c2', 'student', 3, () => window.EduWorldRoom?.state?.()?.run?.pair);
+  const late = await s3.frame.evaluate(() => ({ role: window.EduWorldRoom.state().run.pair.role, hidden: document.getElementById('pause-banner').hidden }));
+  assert.equal(late.role, 'waiting');
+  assert.equal(late.hidden, true, 'no blocked banner');
+  const name = await s3.frame.evaluate(() => window.EduWorldRoom.state().actor.name);
+  assert.ok(name);
+  await s3.frame.click('#help');
+  await f.waitForFunction((n) => document.getElementById('live-summary').textContent.includes(n), name, { timeout: 15000 });
+});
+
+t('missing models: few requests, all 404, one notice', async () => {
+  const context = await newContext();
+  const tc = await teacher(context, 'c3');
+  const s1 = await student(context, 'c3', 1);
+  await student(context, 'c3', 2);
+  const bucket = gw.buckets.get(PACK_ID);
+  await startRunWith(tc.frame, lessonWithModels(3));
+  await s1.frame.waitForFunction(() => window.EduWorldRoom.state()?.run?.status === 'running', null, { timeout: 30000 });
+  const mark = bucket.requests.length;
+  const notices = [];
+  for (let i = 0; i < 60; i++) {
+    await s1.page.waitForTimeout(500);
+    const n = await s1.frame.evaluate(() => { const el = document.getElementById('room-notice'); return el && !el.hidden ? el.textContent : ''; });
+    if (n && notices.at(-1) !== n) notices.push(n);
+  }
+  const requests = bucket.requests.slice(mark);
+  assert.ok(requests.length <= 2 * 3, `bucket requests ${requests.length} <= screens x models`);
+  assert.ok(requests.every((r) => r.status === 404), `statuses ${[...new Set(requests.map((r) => r.status))]}`);
+  assert.equal(notices.filter((n) => /일부 모형을 불러오지 못해/.test(n)).length, 1, JSON.stringify(notices));
+});
+
+t('device without WebGL: notice shown, canvas hidden, task panel drawn', async () => {
+  const context = await newContext();
+  await context.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return /webgl/i.test(type) ? null : get.call(this, type, ...rest); };
+  });
+  const tc = await teacher(context, 'c4');
+  await reviewAndPublish(tc.frame);
+  const s1 = await student(context, 'c4', 1);
+  await student(context, 'c4', 2);
+  await tc.frame.click('[data-panel="run-panel"]');
+  await tc.frame.waitForTimeout(800);
+  await tc.frame.click('#start-run');
+  await s1.frame.waitForFunction(() => window.EduWorldRoom.state()?.run?.pair, null, { timeout: 30000 });
+  await s1.page.waitForTimeout(1500);
+  const r = await s1.frame.evaluate(() => ({ note: !!document.querySelector('.no-3d') && document.querySelector('.no-3d').getBoundingClientRect().height > 0, canvasHidden: document.getElementById('room-scene').hidden, panel: document.getElementById('task-panel').innerText.trim().length }));
+  assert.equal(r.note, true);
+  assert.equal(r.canvasHidden, true);
+  assert.ok(r.panel > 0, 'task panel has content');
+});
+
+t('teacher files: worksheet download, compact JSON export, import clears review', async () => {
+  const context = await newContext();
+  const tc = await teacher(context, 'c5');
+  const f = tc.frame;
+  await f.fill('#standard-code', 'X');
+  await f.check('#reviewed');
+  await f.click('#publish-lesson');
+  await versionSaved(f);
+  const urlBefore = f.url();
+  let dl = tc.page.waitForEvent('download', { timeout: 15000 });
+  await f.click('#worksheet');
+  const sheet = await dl;
+  const html = readFileSync(await sheet.path(), 'utf8');
+  assert.equal(sheet.suggestedFilename(), 'eduworld-worksheet-r1.html');
+  assert.match(html, /판본 1/);
+  assert.match(html, /onclick="print\(\)"/);
+  assert.ok(!/classroom\.css/.test(html), 'no external css');
+  assert.equal(f.url(), urlBefore, 'the screen stays');
+  dl = tc.page.waitForEvent('download', { timeout: 15000 });
+  await f.click('#export-lesson');
+  const file = await (await dl).path();
+  assert.ok(!readFileSync(file, 'utf8').includes('\n'), 'one line');
+  await f.setInputFiles('#import-lesson', file);
+  await f.waitForFunction(() => document.getElementById('import-lesson').value === '' && !document.getElementById('reviewed').checked, null, { timeout: 15000 });
+});
+
+t('delete a lesson needs two presses; unsaved edits are marked and "new lesson" needs two presses', async () => {
+  const context = await newContext();
+  const tc = await teacher(context, 'c6');
+  const f = tc.frame;
+  await f.click('#save-lesson');
+  await f.waitForFunction(() => document.getElementById('library').options.length > 1, null, { timeout: 15000 });
+  const options = await f.evaluate(() => document.getElementById('library').options.length);
+  await f.selectOption('#library', { index: 1 });
+  const label = await text(f, 'delete-lesson');
+  await f.click('#delete-lesson');
+  assert.notEqual(await text(f, 'delete-lesson'), label, 'first press arms the button');
+  assert.equal(await f.evaluate(() => document.getElementById('library').options.length), options, 'nothing deleted yet');
+  await f.click('#delete-lesson');
+  await f.waitForFunction((n) => document.getElementById('library').options.length < n, options, { timeout: 15000 });
+  // dirty mark
+  const mark = () => f.evaluate(() => !document.getElementById('lesson-dirty').hidden);
+  await f.click('#save-lesson');
+  await f.waitForTimeout(1000);
+  assert.equal(await mark(), false, 'clean after save');
+  await f.fill('#lesson-title', '바꾼 제목');
+  assert.equal(await mark(), true, 'dirty after edit');
+  await f.click('#new-lesson');
+  await f.waitForTimeout(300);
+  assert.equal(await f.inputValue('#lesson-title'), '바꾼 제목', 'first press keeps the edit');
+  await f.click('#new-lesson');
+  await f.waitForTimeout(500);
+  assert.notEqual(await f.inputValue('#lesson-title'), '바꾼 제목', 'second press starts a new lesson');
+  assert.equal(await mark(), false);
+});
+
+t('error messages: Korean for an empty title, earlier window told it was replaced', async () => {
+  const context = await newContext();
+  const tc = await teacher(context, 'c7');
+  await tc.frame.fill('#lesson-title', '');
+  await tc.frame.click('#save-lesson');
+  await tc.frame.waitForFunction(() => /[가-힣]/.test(document.getElementById('notice').textContent), null, { timeout: 10000 });
+  const notice = await text(tc.frame, 'notice');
+  assert.ok(!/^[\sA-Za-z_:.\d-]+$/.test(notice.trim()), `notice is not an English code: ${notice}`);
+  const a = await student(context, 'c7', 1);
+  await student(context, 'c7', 1);
+  await a.frame.waitForFunction(() => !document.getElementById('pause-banner').hidden, null, { timeout: 30000 });
+  assert.match(await text(a.frame, 'pause-title'), /다른 창에서 들어왔어요/);
+});
+
+t('no page errors, and no console errors beyond the expected ones', async () => {
+  const expected = [
+    /status of 404|GLB load failed/, // models that are not in the fake pack
+    /status of 503/, // state restore while the game server starts
+    /GL Driver|GPU stall|WebGL|webgl|GroupMarker/i, // software GL notes and the test that removes WebGL
+    /ERR_|EventSource|stream|connection/i, // a stream cut when the same student opens a second window
+    /Failed to load resource/, // the resource lines the browser logs for the above
+  ];
+  const pageErrors = problems.filter((p) => p.type === 'pageerror');
+  assert.deepEqual(pageErrors, []);
+  const unexpected = problems.filter((p) => !expected.some((re) => re.test(p.text)));
+  assert.deepEqual(unexpected, []);
+});
