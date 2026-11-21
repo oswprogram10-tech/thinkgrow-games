@@ -321,11 +321,11 @@ test('package: CLI builds, repeats, and fails with exit code 1 on a bad game', (
 // Hashes of the zips of games that do not share content, taken before content_sharing existed (the
 // five games other than tg-edu-runner-3d, whose own files change in this card). They must not move.
 // (tg-eduworld-3d left this list in GAME-S4: it shares lessons now, so its zip and manifest changed.)
-// tg-alley8's own files changed in 1.0.1 and 1.1.0 (fixes from docs/reviews/alley8-analysis-2026-11-21.md); its hash
-// is that of 1.1.0, still without content_sharing.
+// tg-alley8's own files changed in 1.0.1, 1.1.0 and 1.2.0 (fixes from docs/reviews/alley8-analysis-2026-11-21.md); its hash
+// is that of 1.2.0, still without content_sharing.
 const ZIP_HASHES_BEFORE_SHARING = {
   '_example': 'dfcbe3224592ad554dad064c8b141e1f6a9d6904d78aa0907076e1c5175dad63',
-  'tg-alley8': '541fd587ab76f0b81aaea3db579e9010f8da2107aa7f2533496aeaf08a66d628',
+  'tg-alley8': 'f16670fd368aca3c5cac7eb1bf4dac7f80bc73fc7c0bffbf89d65cb4422040be',
   'tg-donut': '5d1e682608f210fe0213ebaa075120a657a4e9a4acd19ff59d4e643939581b9d',
   'tg-pico': '4fa9f7dd65b0e1c947bf1e067f9c881e13b81d64206dfcd46bf7137a8a3479ec',
 };

@@ -159,6 +159,34 @@ body {
 .quiz-edit-row { display: flex; gap: 1rem; }
 .quiz-edit-row > div { flex: 1; }
 
+.quiz-set-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.quiz-set-row label { font-size: 0.85rem; color: #8b949e; }
+.quiz-set-row select {
+  background: #0d1117; border: 1px solid #30363d; color: #e6edf3;
+  padding: 0.4rem 0.5rem; border-radius: 4px; font-family: inherit;
+}
+.quiz-add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+.quiz-add-row .editor-hint { margin-bottom: 0; }
+.quiz-edit-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+.quiz-edit-title { font-weight: bold; color: #e6edf3; }
+.btn-del-quiz {
+  background: transparent; color: #ff7b72; border: 1px solid #6e3630; border-radius: 6px;
+  padding: 0.25rem 0.75rem; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+}
+.btn-del-quiz:hover { background: #3d1f1d; }
+.btn-del-quiz:disabled { opacity: 0.5; cursor: not-allowed; background: transparent; }
+
+.settings-panel {
+  margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid #30363d;
+  font-size: 0.8rem; color: #c9d1d9; max-width: 320px;
+}
+.settings-panel label { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+.settings-panel input { accent-color: #238636; cursor: pointer; }
+.set-check { font-weight: 600; }
+.set-help { color: #8b949e; margin: 0.15rem 0 0.5rem; }
+.set-group { display: flex; flex-direction: column; gap: 0.2rem; }
+.set-title { color: #8b949e; font-weight: 600; }
+
 .stats-ranking { margin-bottom: 2rem; }
 .rank-item {
   display: flex; align-items: center; gap: 1rem; padding: 0.75rem;
@@ -176,6 +204,10 @@ body {
 
 @media (max-width: 900px) {
   .header { flex-wrap: wrap; gap: 0.5rem; }
+  .room-panel { flex-wrap: wrap; gap: 1rem; padding: 1rem; }
+  .room-actions { flex-basis: 100%; min-width: 0; }
+  .settings-panel { max-width: none; }
+  .quiz-set-row select { flex: 1; min-width: 0; }
   .main-content { grid-template-columns: 1fr; }
   .student-list-section { grid-row: auto; grid-column: auto; }
 }

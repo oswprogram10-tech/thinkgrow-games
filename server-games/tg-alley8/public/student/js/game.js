@@ -9,10 +9,10 @@
   // --- 튜토리얼 퀴즈 (0번 골목 전용) ---
   const TUTORIAL_QUIZ = {
     id: 0,
-    subject: "튜토리얼",
-    question: "골목길에 오신 것을 환영합니다! 알림판 문제가 맞으면 앞(직진 ⬆), 틀리면 뒤(유턴 ⬇)로 걷습니다. 1번 골목으로 출발하려면 앞으로 직진하세요!",
+    subject: "연습",
+    question: "여기는 연습 골목이에요. 알림판 문제가 맞으면(O) 앞으로, 틀리면(X) 뒤로 걸어가요. 앞으로 걸어가서 1번 골목으로 가 보세요!",
     answer: "O",
-    explanation: "0번 골목은 게임 방법을 배우는 튜토리얼입니다. 알림판의 설명이 맞을 때는 앞(직진), 틀릴 때는 뒤(유턴)로 이동합니다. 앞으로 직진하여 1번 골목으로 이동하세요!"
+    explanation: "연습 골목에서는 앞으로 걸어가면 돼요. 문제가 맞으면(O) 앞으로, 틀리면(X) 뒤로 돌아서 걸어가요."
   };
 
   // --- 기본 퀴즈 데이터 (1번~8번 골목) ---
@@ -88,6 +88,70 @@
   let joinedHere = false;      // 지금 연결에서 join_ok를 받았나(받기 전에는 보고를 모아 둔다: 새 판인지 모른다)
   let sessionEndedNow = false;
 
+  // 수업 설정(교사가 정함): 문제 순서 섞기, 틀렸을 때 1번부터(restart) 또는 그 골목만(retry)
+  let settings = { shuffle: true, onWrong: 'restart' };
+  // 이번 판(1번 골목부터 한 번 도는 동안) 1~8번 골목에 낼 문제의 번호(quizList의 index)
+  let order = null;
+  const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function shuffledIndexes(n) {
+    const a = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  /** 새 판의 문제 순서: 섞기면 학생마다 새로 섞고, 문제가 8개보다 많으면 앞의 8개, 적으면 돌아가며 쓴다. */
+  function newOrder() {
+    const n = quizList.length;
+    const base = settings.shuffle ? shuffledIndexes(n) : Array.from({ length: n }, (_, i) => i);
+    order = Array.from({ length: 8 }, (_, i) => base[i % n]);
+  }
+  function questionIndex(stage) {
+    if (!order) newOrder();
+    return order[(stage - 1) % 8] % quizList.length;
+  }
+  function quizFor(stage) {
+    return stage === 0 ? TUTORIAL_QUIZ : quizList[questionIndex(stage)];
+  }
+  /** 틀렸을 때 돌아갈 골목 */
+  function backStageAfterWrong(stage) {
+    if (stage === 0) return 0;
+    return settings.onWrong === 'retry' ? stage : 1;
+  }
+  function applySettings(value) {
+    if (!value || typeof value !== 'object') return;
+    settings = { shuffle: value.shuffle !== false, onWrong: value.onWrong === 'retry' ? 'retry' : 'restart' };
+    const rule = document.getElementById('rule-wrong');
+    if (rule) rule.textContent = settings.onWrong === 'retry' ? '틀리면 그 골목을 다시 해요.' : '틀리면 1번 골목부터 다시 해요.';
+  }
+
+  // 소리로 읽어 주기(기기에 한국어 음성이 있을 때). 없으면 읽기 버튼을 숨긴다.
+  const canSpeak = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+  function speak(text) {
+    if (!canSpeak || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    } catch { /* 읽어 주지 못해도 게임은 계속된다 */ }
+  }
+  function stopSpeaking() { if (canSpeak) { try { window.speechSynthesis.cancel(); } catch { /* ignore */ } } }
+
+  /** 버튼에 포커스(창이 열리면 키보드로 바로 누를 수 있게) */
+  function focusSoon(id) {
+    setTimeout(() => { const el = document.getElementById(id); if (el && el.offsetParent !== null) el.focus(); }, 60);
+  }
+  /** 시작·일시정지 덮개: 숨길 때는 inert로 Tab·화면 읽기에서도 빼고, 보일 때는 시작 버튼에 포커스 */
+  function setBlocker(on) {
+    const blocker = document.getElementById('blocker');
+    if (!blocker) return;
+    blocker.style.opacity = on ? '1' : '0';
+    blocker.style.pointerEvents = on ? 'auto' : 'none';
+    blocker.inert = !on;
+    if (on && blocker.style.display !== 'none') focusSoon('start-btn');
+  }
+
   // 포인터 잠금: 허용되지 않거나 브라우저가 막으면 잠금 없이 계속 플레이한다
   // (이동은 키보드, 시선은 마우스를 누른 채 끌기).
   const lockState = { fallback: false };
@@ -114,9 +178,7 @@
       lockState.fallback = true;
       if (game) {
         game.isLocked = true;
-        const blocker = document.getElementById('blocker');
-        blocker.style.opacity = '0';
-        blocker.style.pointerEvents = 'none';
+        setBlocker(false);
       }
     };
     try {
@@ -137,8 +199,11 @@
 
   function applyQuiz(list) {
     if (Array.isArray(list) && list.length > 0) {
+      // 같은 판에 다시 붙을 때도 오므로, 문제가 실제로 바뀌었을 때만 순서를 새로 정하고 다시 그린다.
+      const changed = JSON.stringify(list) !== JSON.stringify(quizList);
       quizList = list;
-      if (window._game) window._game.updateQuizDisplays();
+      if (changed || !order) newOrder();
+      if (changed && window._game) window._game.updateQuizDisplays();
     }
   }
 
@@ -149,12 +214,14 @@
     sessionId = msg.sessionId;
     joinedRunId = msg.run_id;
     joinedHere = true; // 이 연결로 보고해도 된다(새 판이면 아래에서 옛 보고를 먼저 버린다)
+    applySettings(msg.settings);
     applyQuiz(msg.quizData);
     showConn('🟢 선생님 게임 서버 연결됨', true);
     if (firstTime) {
       if (msg.progress && game) game.restoreProgress(msg.progress);
       document.getElementById('lobby-modal').style.display = 'none';
       document.getElementById('blocker').style.display = 'flex';
+      setBlocker(true);
     } else if (newRun && game) {
       // 선생님이 방을 다시 열었다: 새 판이 시작된다. 옛 판에 하려던 보고는 버린다.
       pendingReports = [];
@@ -162,12 +229,11 @@
       releaseLock();
       document.getElementById('explanation-modal').style.display = 'none';
       document.getElementById('victory-screen').style.display = 'none';
+      newOrder();
       game.restoreProgress(msg.progress || { stage: 0, status: 'playing', attempts: 0 });
       game.startTime = Date.now();
-      const blocker = document.getElementById('blocker');
-      blocker.style.display = 'flex';
-      blocker.style.opacity = '1';
-      blocker.style.pointerEvents = 'auto';
+      document.getElementById('blocker').style.display = 'flex';
+      setBlocker(true);
     } else if (game) {
       // 같은 판에서 다시 붙었다: 끊긴 동안의 보고를 차례대로 보내고, 마지막 자리를 한 번 더 알린다.
       flushReports();
@@ -191,6 +257,9 @@
           showConn('입장할 수 없어요: ' + (msg.reason || ''), false);
         } else if (msg.type === 'quiz_update') {
           applyQuiz(msg.quizData);
+        } else if (msg.type === 'settings_update') {
+          // 섞기는 다음에 1번 골목부터 시작할 때, 오답 규칙은 다음 오답부터 쓰인다.
+          applySettings(msg.settings);
         } else if (msg.type === 'session_ended') {
           showSessionEnded(true);
         } else if (msg.type === 'progress_sync') {
@@ -234,10 +303,12 @@
   }
 
   // 틀린 횟수는 서버가 센다(attempts를 보내지 않는다).
-  function wsReport(stage, status, wrongQuestion) {
+  // wrongQuestion: 틀린 골목 번호, question: 그 골목에 나온 문제 번호(1부터, 섞기 때문에 골목 번호와 다르다)
+  function wsReport(stage, status, wrongQuestion, question) {
     if (window._game) window._game.sessionStatus = status || window._game.sessionStatus;
     const data = { type: 'progress_update', stage: stage, status: status };
     if (wrongQuestion !== undefined && wrongQuestion !== null) data.wrongQuestion = wrongQuestion;
+    if (question) data.question = question;
     lastReport = { stage, status };
     sendReport(data);
   }
@@ -506,10 +577,10 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = 'bold 42px "Malgun Gothic", sans-serif';
-      ctx.fillText(stageNumber === 0 ? '우리 동네 안심 튜토리얼' : '우리 동네 안심 귀갓길', 256, 75);
+      ctx.fillText(stageNumber === 0 ? '우리 동네 연습 골목' : '우리 동네 안심 귀갓길', 256, 75);
       ctx.font = stageNumber === 0 ? '900 68px "Malgun Gothic", sans-serif' : '900 88px "Malgun Gothic", sans-serif';
       ctx.fillStyle = '#ffeaa7';
-      ctx.fillText(stageNumber === 0 ? '튜토리얼 골목' : `${stageNumber}번 골목`, 256, 165);
+      ctx.fillText(stageNumber === 0 ? '연습 골목' : `${stageNumber}번 골목`, 256, 165);
       return new THREE.CanvasTexture(canvas);
     },
 
@@ -528,7 +599,7 @@
       ctx.font = 'bold 40px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(stageNum === 0 ? `[알림판] 0번 골목 - 튜토리얼 (게임 방법)` : `[알림판] ${stageNum}번 골목 - 안전·지식 퀴즈`, 50, 68);
+      ctx.fillText(stageNum === 0 ? '[알림판] 연습 골목 - 게임 방법' : `[알림판] ${stageNum}번 골목 - O/X 문제`, 50, 68);
 
       // 과목 칸은 글자 폭에 맞춘다(넘치면 글자를 줄인다).
       const subjectText = `과목: ${quiz.subject || '-'}`;
@@ -561,7 +632,7 @@
       ctx.font = '900 32px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('[ 참 (O): 직진 ⬆ ]       |       [ 거짓 (X): 뒤로 돌기 ⬇ ]', 512, 447);
+      ctx.fillText('[ 맞으면 O: 앞으로 ⬆ ]       |       [ 틀리면 X: 뒤로 ⬇ ]', 512, 447);
 
       return new THREE.CanvasTexture(canvas);
     },
@@ -838,8 +909,9 @@
       this.headBobTimer = 0;
       this.stepTimer = 0;
 
-      this.keys = { forward: false, backward: false, left: false, right: false, sprint: false };
+      this.keys = { forward: false, backward: false, left: false, right: false, turnLeft: false, turnRight: false, sprint: false };
       this.sound = sound; // 시험에서 소리 상태를 보려고 둔다
+      this.quizFor = quizFor; // 시험용: 골목에 나온 문제
       // 시험용: 알림판에 문제가 어떻게 들어가는지(글자 크기, 줄)
       this.boardLayout = (text) => TextureGenerator.layoutQuestion(document.createElement('canvas').getContext('2d'), text);
 
@@ -942,8 +1014,8 @@
       this.textures.house3 = TextureGenerator.createHouse3();
       this.textures.house4 = TextureGenerator.createHouse4();
 
-      this.textures.signForward = TextureGenerator.createCorridorSign('⬆ 참 (O) 직진 통로', true);
-      this.textures.signBackward = TextureGenerator.createCorridorSign('⬇ 거짓 (X) 유턴 통로', false);
+      this.textures.signForward = TextureGenerator.createCorridorSign('⬆ 맞으면(O) 앞으로', true);
+      this.textures.signBackward = TextureGenerator.createCorridorSign('⬇ 틀리면(X) 뒤로', false);
     }
 
     buildWorld() {
@@ -1167,7 +1239,7 @@
       const hudProgress = document.getElementById('hud-progress-fill');
 
       if (stageNum === 0) {
-        if (hudStageNum) hudStageNum.innerText = '튜토리얼';
+        if (hudStageNum) hudStageNum.innerText = '연습';
         if (hudStageMax) hudStageMax.innerText = '';
         if (hudProgress) hudProgress.style.width = '0%';
       } else {
@@ -1177,7 +1249,8 @@
       }
 
       // 0번은 튜토리얼 퀴즈, 1~8번은 기본 8문항 매핑
-      const quiz = (stageNum === 0) ? TUTORIAL_QUIZ : quizList[(stageNum - 1) % quizList.length];
+      const quiz = quizFor(stageNum);
+      this.showQuestionBand(stageNum, quiz);
       // 새 텍스처로 바꿀 때 예전 것은 GPU에서 내린다(그러지 않으면 골목을 바꿀 때마다 두 장씩 쌓인다).
       const swapMap = (mesh, texture) => {
         const old = mesh.material.map;
@@ -1199,6 +1272,26 @@
         this.exitLight.intensity = 3.5;
         this.exitLight.color.setHex(0xffea79);
       }
+    }
+
+    /** 화면 아래(휴대폰은 위) 문제 띠: 3D 알림판을 읽기 어려워도 문제를 크게 보고 들을 수 있게(aria-live). */
+    showQuestionBand(stageNum, quiz) {
+      const text = quiz && quiz.question ? quiz.question : '';
+      const stageEl = document.getElementById('qb-stage');
+      const subjectEl = document.getElementById('qb-subject');
+      const textEl = document.getElementById('qb-text');
+      if (!textEl) return;
+      if (this.bandKey === `${stageNum}|${text}`) return; // 같은 내용이면 다시 읽히지 않게 그대로 둔다
+      this.bandKey = `${stageNum}|${text}`;
+      stopSpeaking();
+      stageEl.textContent = stageNum === 0 ? '연습 골목' : `${stageNum}번 골목`;
+      subjectEl.textContent = quiz && quiz.subject ? quiz.subject : '';
+      textEl.textContent = text;
+    }
+
+    currentQuestionText() {
+      const quiz = quizFor(this.currentStage);
+      return quiz ? `${this.currentStage === 0 ? '연습 골목' : `${this.currentStage}번 골목`}. ${quiz.question}` : '';
     }
 
     updateQuizDisplays() {
@@ -1244,17 +1337,15 @@
       document.addEventListener('pointerlockchange', () => {
         if (document.pointerLockElement === document.body) {
           this.isLocked = true;
-          blocker.style.opacity = '0';
-          blocker.style.pointerEvents = 'none';
+          setBlocker(false);
         } else {
           this.isLocked = false;
           this.releaseKeys();
           const modalOpen = document.getElementById('explanation-modal').style.display === 'flex' ||
                             document.getElementById('victory-screen').style.display === 'flex';
           if (!modalOpen) {
-            blocker.style.opacity = '1';
-            blocker.style.pointerEvents = 'auto';
             startBtn.innerText = '계속 플레이하기 (클릭)';
+            setBlocker(true);
           }
         }
       });
@@ -1263,8 +1354,7 @@
         // 잠금이 거부됐다(권한 없음 등): 잠금 없이 계속 플레이한다.
         lockState.fallback = true;
         this.isLocked = true;
-        blocker.style.opacity = '0';
-        blocker.style.pointerEvents = 'none';
+        setBlocker(false);
       });
 
       document.addEventListener('mousemove', (e) => {
@@ -1276,13 +1366,18 @@
         this.pitch = Math.max(-Math.PI / 2.3, Math.min(Math.PI / 2.3, this.pitch));
       });
 
+      // 키보드만으로도 할 수 있게: ←/→와 Q/E는 돌기, A/D는 옆걸음, R은 알림판 쪽 보기, T는 문제 듣기.
       window.addEventListener('keydown', (e) => {
         switch (e.code) {
           case 'KeyW': case 'ArrowUp': this.keys.forward = true; break;
           case 'KeyS': case 'ArrowDown': this.keys.backward = true; break;
-          case 'KeyA': case 'ArrowLeft': this.keys.left = true; break;
-          case 'KeyD': case 'ArrowRight': this.keys.right = true; break;
+          case 'KeyA': this.keys.left = true; break;
+          case 'KeyD': this.keys.right = true; break;
+          case 'KeyQ': case 'ArrowLeft': this.keys.turnLeft = true; break;
+          case 'KeyE': case 'ArrowRight': this.keys.turnRight = true; break;
           case 'ShiftLeft': case 'ShiftRight': this.keys.sprint = true; break;
+          case 'KeyR': if (this.isLocked) this.faceBoard(); break;
+          case 'KeyT': if (this.isLocked) speak(this.currentQuestionText()); break;
         }
       });
 
@@ -1290,8 +1385,10 @@
         switch (e.code) {
           case 'KeyW': case 'ArrowUp': this.keys.forward = false; break;
           case 'KeyS': case 'ArrowDown': this.keys.backward = false; break;
-          case 'KeyA': case 'ArrowLeft': this.keys.left = false; break;
-          case 'KeyD': case 'ArrowRight': this.keys.right = false; break;
+          case 'KeyA': this.keys.left = false; break;
+          case 'KeyD': this.keys.right = false; break;
+          case 'KeyQ': case 'ArrowLeft': this.keys.turnLeft = false; break;
+          case 'KeyE': case 'ArrowRight': this.keys.turnRight = false; break;
           case 'ShiftLeft': case 'ShiftRight': this.keys.sprint = false; break;
         }
       });
@@ -1305,15 +1402,21 @@
     }
 
     setupTouchControls() {
-      const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth < 1024);
+      // 화면 폭이 아니라 포인터 종류로 판단한다(좁은 PC 창에서 터치 패드가 뜨지 않게).
+      const media = (q) => !!(window.matchMedia && window.matchMedia(q).matches);
+      const isTouch = media('(any-pointer: coarse)') || ('ontouchstart' in window);
+      const hasMouse = media('(any-pointer: fine)');
       const touchContainer = document.getElementById('touch-controls');
       if (!touchContainer) return;
 
       if (isTouch) {
         touchContainer.style.display = 'flex';
+        document.body.classList.add('touch'); // 문제 띠를 방향 패드와 겹치지 않는 자리로
         const guideBar = document.getElementById('guide-bar');
         if (guideBar) {
-          guideBar.innerHTML = '<div><span class="key-tag">터치 패드</span> 이동 & 회전</div>';
+          const touchGuide = '<div><span class="key-tag">터치</span> 패드로 걷기 · 화면 끌어 돌기</div>';
+          // 터치와 키보드가 함께 있는 기기(터치 크롬북)는 두 안내를 모두 보인다.
+          guideBar.innerHTML = hasMouse ? guideBar.innerHTML + touchGuide : touchGuide;
         }
       }
 
@@ -1364,7 +1467,7 @@
       let lastTouchX = 0;
       let lastTouchY = 0;
       // 버튼과 덮개 창(스크롤하려고 끄는 손가락) 위의 터치는 시선을 돌리지 않는다.
-      const notLookArea = (el) => !(el instanceof Element) || !!el.closest('#touch-controls, .hud-btn, #lobby-modal, #blocker, #explanation-modal, #victory-screen, #session-ended-modal');
+      const notLookArea = (el) => !(el instanceof Element) || !!el.closest('#touch-controls, .hud-btn, #question-band, #lobby-modal, #blocker, #explanation-modal, #victory-screen, #session-ended-modal');
       const findTouch = (list, id) => { for (const t of list) if (t.identifier === id) return t; return null; };
 
       window.addEventListener('touchstart', (e) => {
@@ -1399,6 +1502,14 @@
       this.releaseLook = () => { lookId = null; };
     }
 
+    /** 알림판(옆벽 x=-2.15, z=0) 쪽으로 돈다 */
+    faceBoard() {
+      const dx = -2.15 - this.playerPos.x;
+      const dz = 0 - this.playerPos.z;
+      this.yaw = Math.atan2(-dx, -dz);
+      this.pitch = 0;
+    }
+
     /** 눌려 있던 키·터치 버튼을 모두 놓는다(창 밖으로 포커스가 나가면 keyup이 오지 않는다). */
     releaseKeys() {
       for (const k of Object.keys(this.keys)) this.keys[k] = false;
@@ -1414,6 +1525,13 @@
         soundIcon.innerText = isMuted ? '🔇' : '🔊';
       });
 
+      // 읽어 주기 버튼(음성이 없는 기기에서는 숨김)
+      const qbSpeak = document.getElementById('qb-speak');
+      const explSpeak = document.getElementById('modal-speak-btn');
+      if (!canSpeak) { if (qbSpeak) qbSpeak.hidden = true; if (explSpeak) explSpeak.hidden = true; }
+      if (qbSpeak) qbSpeak.addEventListener('click', () => speak(this.currentQuestionText()));
+      if (explSpeak) explSpeak.addEventListener('click', () => speak(this.explanationSpeech));
+
       document.getElementById('modal-retry-btn').addEventListener('click', () => {
         document.getElementById('explanation-modal').style.display = 'none';
         this.resetAfterMistake();
@@ -1422,8 +1540,10 @@
 
       document.getElementById('victory-restart-btn').addEventListener('click', () => {
         document.getElementById('victory-screen').style.display = 'none';
-        // 승리 후 재도전 시에도 튜토리얼을 건너뛰고 1번 골목부터 재시작
+        // 승리 후 재도전 시에도 튜토리얼을 건너뛰고 1번 골목부터, 새 문제 순서로
         this.currentStage = 1;
+        this.resetStage = 1;
+        newOrder();
         this.resetAfterMistake();
         this.startTime = Date.now();
         this.attemptsCount = 0;
@@ -1442,7 +1562,7 @@
     checkCorridorTransition() {
       if (this.isTransitioning) return;
       const k = this.currentStage;
-      const quiz = (k === 0) ? TUTORIAL_QUIZ : quizList[(k - 1) % quizList.length];
+      const quiz = quizFor(k);
       const correctAns = quiz.answer.toUpperCase();
 
       // 1. 전방 직진 통로(O) 진입 판정 (Z >= 18)
@@ -1480,7 +1600,7 @@
           // 오답: 앞의 셔터가 닫히며 차단되고 오답 해설창 노출
           this.isTransitioning = true;
           if (this.shutterFront) this.shutterFront.position.y = 1.8;
-          this.triggerWrongAnswer(quiz, 'O', '직진 (O 선택)');
+          this.triggerWrongAnswer(quiz, 'O', '앞으로 (O)');
         }
       }
 
@@ -1520,7 +1640,7 @@
           // 오답: 앞의 셔터가 닫히며 차단되고 오답 해설창 노출
           this.isTransitioning = true;
           if (this.shutterBack) this.shutterBack.position.y = 1.8;
-          this.triggerWrongAnswer(quiz, 'X', '유턴 (X 선택)');
+          this.triggerWrongAnswer(quiz, 'X', '뒤로 (X)');
         }
       }
     }
@@ -1529,33 +1649,40 @@
       sound.playWrong();
       this.attemptsCount++;
 
-      // 만약 튜토리얼(0번)에서 틀렸다면 0번 유지, 1번 이후에서 틀렸다면 1번 골목으로 리셋됨을 보고
-      const resetStage = (this.currentStage === 0) ? 0 : 1;
-      wsReport(resetStage, 'wrong', this.currentStage);
+      // 돌아갈 골목: 연습 골목이면 그대로, 아니면 수업 설정대로 1번 골목(restart) 또는 이 골목(retry).
+      // 다시 시작할 때 같은 골목으로 가도록 기억해 둔다(그사이 교사가 설정을 바꿔도 서버와 어긋나지 않게).
+      const k = this.currentStage;
+      const resetStage = backStageAfterWrong(k);
+      this.resetStage = resetStage;
+      this.reorderOnReset = k > 0 && resetStage !== k; // 1번부터 다시 하면 새 문제 순서
+      wsReport(resetStage, 'wrong', k, k > 0 ? questionIndex(k) + 1 : null);
 
       releaseLock();
 
       const modal = document.getElementById('explanation-modal');
       document.getElementById('modal-question-text').innerText = `"${quiz.question}"`;
       document.getElementById('modal-user-choice').innerText = choiceText;
-      document.getElementById('modal-correct-choice').innerText = quiz.answer === 'O' ? '직진 (O)' : '유턴 (X)';
+      document.getElementById('modal-correct-choice').innerText = quiz.answer === 'O' ? '앞으로 (O)' : '뒤로 (X)';
+      this.explanationSpeech = `${quiz.question} 정답은 ${quiz.answer === 'O' ? '오, 맞아요' : '엑스, 틀려요'}. ${quiz.explanation || ''}`;
       document.getElementById('modal-explanation-text').innerText = quiz.explanation;
 
       const retryBtn = document.getElementById('modal-retry-btn');
-      if (this.currentStage === 0) {
-        retryBtn.innerText = '튜토리얼 다시 확인하기';
-      } else {
-        retryBtn.innerText = '1번 골목에서 다시 시작하기';
-      }
+      if (k === 0) retryBtn.innerText = '연습 골목 다시 하기';
+      else if (resetStage === k) retryBtn.innerText = `${k}번 골목 다시 하기`;
+      else retryBtn.innerText = '1번 골목부터 다시 하기';
 
       modal.style.display = 'flex';
+      focusSoon('modal-retry-btn');
       this.isTransitioning = false;
     }
 
     resetAfterMistake() {
-      // 0번(튜토리얼)은 처음 실행할 때만 진입!
-      // 문제를 틀리면 1번 골목으로 되돌아감!
-      const targetStage = (this.currentStage === 0) ? 0 : 1;
+      // 오답 때 정한 골목으로 돌아간다(승리 뒤 다시 하기는 1번 골목). 1번부터 다시 하면 새 문제 순서.
+      const targetStage = this.resetStage != null ? this.resetStage : backStageAfterWrong(this.currentStage);
+      this.resetStage = null;
+      if (this.reorderOnReset) newOrder();
+      this.reorderOnReset = false;
+      stopSpeaking();
       // 다시 시작하는 동안(0.25초) 예전 위치로 같은 판정이 되풀이되지 않게 막는다.
       // (포인터 잠금 없이 하는 플레이에서는 바로 움직일 수 있어서 필요하다. 아래 타이머가 다시 푼다.)
       this.isTransitioning = true;
@@ -1592,11 +1719,15 @@
       const victoryScreen = document.getElementById('victory-screen');
       document.getElementById('victory-stats').innerText = `틀린 횟수: ${this.attemptsCount}회 | 걸린 시간: ${minutes}분 ${seconds}초`;
       victoryScreen.style.display = 'flex';
+      focusSoon('victory-restart-btn');
       this.isTransitioning = false;
     }
 
     updatePlayerPhysics(delta) {
       if (!this.isLocked || !sessionId) return;
+
+      const turn = (this.keys.turnRight ? 1 : 0) - (this.keys.turnLeft ? 1 : 0);
+      if (turn) this.yaw -= turn * 2.2 * delta;
 
       this.camera.rotation.order = 'YXZ';
       this.camera.rotation.y = this.yaw;
@@ -1659,8 +1790,10 @@
       this.checkCorridorTransition();
 
       // 카메라 반영
-      this.camera.position.x = this.playerPos.x + Math.cos(this.headBobTimer * 0.5) * 0.02;
-      this.camera.position.y = this.playerPos.y + Math.sin(this.headBobTimer) * 0.04;
+      // 움직임 줄이기를 켠 기기에서는 머리 흔들림이 없다
+      const bob = reduceMotion ? 0 : 1;
+      this.camera.position.x = this.playerPos.x + Math.cos(this.headBobTimer * 0.5) * 0.02 * bob;
+      this.camera.position.y = this.playerPos.y + Math.sin(this.headBobTimer) * 0.04 * bob;
       this.camera.position.z = this.playerPos.z;
     }
 

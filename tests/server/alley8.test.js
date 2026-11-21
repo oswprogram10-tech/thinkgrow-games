@@ -441,6 +441,45 @@ test('alley8: with fewer than 8 questions, a wrong answer is counted for the que
   t.close(); s.close();
 });
 
+test('alley8: class settings (shuffle, what a wrong answer does) and the grade-band question sets', async () => {
+  assert.equal((await restore(game, 'c6')).status, 204);
+  const t = await teacherOf(game, 'c6');
+  const { info } = await snapshot(t);
+  assert.deepEqual(info.settings, { shuffle: true, onWrong: 'restart' }, 'shuffling is on by default; a wrong answer goes back to stage 1');
+  assert.deepEqual(info.quizSets.map((set) => [set.id, set.name, set.quizzes.length]), [['g12', '1~2학년', 10], ['g34', '3~4학년', 10], ['g56', '5~6학년', 10]]);
+  for (const set of info.quizSets) {
+    const answers = set.quizzes.map((q) => q.answer);
+    assert.equal(answers.filter((a) => a === 'O').length, 5, `${set.name}: as many O as X`);
+    t.send(JSON.stringify({ type: 'update_quiz', quizData: set.quizzes }));
+    assert.equal((await t.until('quiz_saved')).quizData.length, 10, `${set.name} can be saved as it is (within the edit limits)`);
+  }
+  const s = await studentOf(game, 1, 'c6', 'run-1', '마루');
+  assert.deepEqual((await enterRoom(s)).settings, { shuffle: true, onWrong: 'restart' });
+  for (const bad of [null, { shuffle: 'yes', onWrong: 'retry' }, { shuffle: false, onWrong: 'lives' }]) {
+    t.send(JSON.stringify({ type: 'update_settings', settings: bad }));
+    assert.ok((await t.until('settings_error')).reason, JSON.stringify(bad));
+  }
+  s.send(JSON.stringify({ type: 'update_settings', settings: { shuffle: false, onWrong: 'retry' } }));
+  assert.equal((await s.until('error')).reason, 'teacher_only');
+  t.send(JSON.stringify({ type: 'update_settings', settings: { shuffle: false, onWrong: 'retry' } }));
+  assert.deepEqual((await t.until('settings_saved')).settings, { shuffle: false, onWrong: 'retry' });
+  assert.deepEqual((await s.until('settings_update')).settings, { shuffle: false, onWrong: 'retry' });
+  // "그 골목만 다시": a wrong answer at stage 3 stays at stage 3; the screen names the question it showed
+  walkTo(s, 0, 3);
+  report(s, { stage: 3, status: 'wrong', wrongQuestion: 3, question: 7 });
+  const wrong = await updateAt(t, 3, 'wrong');
+  assert.equal(wrong.attempts, 1);
+  report(s, { stage: 3, status: 'playing' });
+  await updateAt(t, 3, 'playing');
+  t.mark();
+  t.send(JSON.stringify({ type: 'get_stats' }));
+  assert.deepEqual((await t.until('stats')).stats.wrongByQuestion, { 7: { students: 1, times: 1 } }, 'counted for the question the screen showed');
+  // the settings are class data: a new run keeps them
+  const t2 = await teacherOf(game, 'c6', 'run-2');
+  assert.deepEqual((await snapshot(t2)).info.settings, { shuffle: false, onWrong: 'retry' });
+  t.close(); t2.close(); s.close();
+});
+
 // ------------------------------------------------------------------ quizzes, end of session, runs, state
 const EDITED = [
   { id: 1, subject: '수정', question: '하늘은 파랗다.', answer: 'O', explanation: '맑은 날에는 파랗게 보여요.' },

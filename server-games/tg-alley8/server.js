@@ -20,7 +20,7 @@ const MAX_QUIZZES = 20;
 const MAX_STUDENTS = 500;
 const MAX_WRONG_LOG = 2000;
 const STATUSES = new Set(['playing', 'wrong', 'finished']);
-const TEACHER_ONLY = new Set(['teacher_init', 'update_quiz', 'end_session', 'get_stats']);
+const TEACHER_ONLY = new Set(['teacher_init', 'update_quiz', 'end_session', 'get_stats', 'update_settings']);
 // What a teacher may write (the quiz board shows about 60 characters large, up to 120 smaller).
 const EDIT_LIMITS = { subject: 12, question: 120, explanation: 300 };
 const LIMIT_NAMES = { subject: '과목', question: '질문', explanation: '해설' };
@@ -80,6 +80,30 @@ function defaultQuizzes() {
   return [];
 }
 const DEFAULT_QUIZZES = defaultQuizzes();
+
+/** Ready-made question sets by grade band (teachers load one into the editor and save it). */
+function quizSets() {
+  try {
+    const sets = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'quiz_sets.json'), 'utf8'));
+    return sets
+      .map((set) => ({ id: cleanText(set.id, 20), name: cleanText(set.name, 40), quizzes: normalizeQuizzes(set.quizzes) }))
+      .filter((set) => set.id && set.name && set.quizzes);
+  } catch { return []; }
+}
+const QUIZ_SETS = quizSets();
+
+// Class settings (kept when the room is reopened, like the quizzes):
+// shuffle: each student gets the questions in an order of their own, new on every start from stage 1
+// (and 8 of them when there are more); onWrong: after a wrong answer, back to stage 1 or the same stage.
+const DEFAULT_SETTINGS = { shuffle: true, onWrong: 'restart' };
+const ON_WRONG = new Set(['restart', 'retry']);
+function normalizeSettings(value) {
+  const v = value && typeof value === 'object' ? value : {};
+  return {
+    shuffle: typeof v.shuffle === 'boolean' ? v.shuffle : DEFAULT_SETTINGS.shuffle,
+    onWrong: ON_WRONG.has(v.onWrong) ? v.onWrong : DEFAULT_SETTINGS.onWrong,
+  };
+}
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
 function newPupil(name) {
@@ -92,6 +116,7 @@ function createRoom(ctx, previous) {
   return {
     // Class data: kept when the teacher reopens the room (carried over from `previous`).
     quizData: previous && previous.quizData ? copy(previous.quizData) : copy(DEFAULT_QUIZZES),
+    settings: normalizeSettings(previous && previous.settings),
     // One run's data: starts empty on every run.
     students: new Map(), // actor_id -> pupil (socket is a live connection or null)
     sessionEnded: false,
@@ -110,6 +135,7 @@ state.persist({
   rooms,
   exportState: (room) => ({
     quizData: room.quizData,
+    settings: room.settings,
     sessionEnded: room.sessionEnded,
     students: [...room.students.entries()].map(([id, s]) => [id, { ...s, socket: null }]),
   }),
@@ -117,6 +143,7 @@ state.persist({
     const room = createRoom(ctx, null);
     const quizData = normalizeQuizzes(data && data.quizData);
     if (quizData) room.quizData = quizData;
+    room.settings = normalizeSettings(data && data.settings);
     room.sessionEnded = !!(data && data.sessionEnded === true);
     if (data && Array.isArray(data.students)) {
       for (const entry of data.students.slice(0, MAX_STUDENTS)) {
@@ -182,7 +209,7 @@ function computeStats(room) {
 }
 
 function sendTeacherSnapshot(room, conn) {
-  send(conn, { type: 'server_info', quizData: room.quizData, defaultQuizzes: DEFAULT_QUIZZES, sessionEnded: room.sessionEnded });
+  send(conn, { type: 'server_info', quizData: room.quizData, defaultQuizzes: DEFAULT_QUIZZES, quizSets: QUIZ_SETS, settings: room.settings, sessionEnded: room.sessionEnded });
   send(conn, { type: 'student_list', students: [...room.students.entries()].map(([id, s]) => pupilView(id, s)) });
   if (room.sessionEnded) send(conn, { type: 'final_stats', stats: computeStats(room) });
 }
@@ -196,6 +223,15 @@ function handleTeacher(room, conn, msg) {
     room.quizData = quizData;
     for (const s of room.students.values()) send(s.socket, { type: 'quiz_update', quizData });
     broadcastTeachers(room, { type: 'quiz_saved', quizData });
+  } else if (msg.type === 'update_settings') {
+    const v = msg.settings;
+    if (!v || typeof v !== 'object' || typeof v.shuffle !== 'boolean' || !ON_WRONG.has(v.onWrong)) {
+      send(conn, { type: 'settings_error', reason: '설정 값이 올바르지 않습니다.' });
+      return;
+    }
+    room.settings = { shuffle: v.shuffle, onWrong: v.onWrong };
+    for (const s of room.students.values()) send(s.socket, { type: 'settings_update', settings: room.settings });
+    broadcastTeachers(room, { type: 'settings_saved', settings: room.settings });
   } else if (msg.type === 'get_stats') {
     send(conn, { type: 'stats', stats: computeStats(room) });
   } else if (msg.type === 'end_session') {
@@ -218,7 +254,7 @@ function handleJoin(room, conn, ctx) {
   pupil.replayStage = null;
   room.students.set(id, pupil);
   send(conn, {
-    type: 'join_ok', sessionId: id, run_id: ctx.run_id, quizData: room.quizData, sessionEnded: room.sessionEnded,
+    type: 'join_ok', sessionId: id, run_id: ctx.run_id, quizData: room.quizData, settings: room.settings, sessionEnded: room.sessionEnded,
     progress: { stage: pupil.stage, status: pupil.status, attempts: pupil.attempts },
   });
   broadcastTeachers(room, { type: 'student_joined', ...pupilView(id, pupil) });
@@ -243,10 +279,23 @@ function stepOf(s, stage, status, wrong) {
     // is (after reconnecting) names none. So a second wrong answer after a reload is counted, not taken as 'same'.
     if (wrong === null) return stage === at && s.status === 'wrong' ? 'same' : null;
     if (at === 0) return stage === 0 && wrong === 0 ? 'wrong' : null;
-    return stage === 1 && wrong === at ? 'wrong' : null;
+    // back to stage 1 (onWrong 'restart') or the same stage ('retry'); either is taken, so a report made
+    // just before the teacher changed the setting is not refused
+    return (stage === 1 || stage === at) && wrong === at ? 'wrong' : null;
   }
   if (status === 'finished') return stage === 8 && at === 8 ? 'finish' : null;
   return null;
+}
+
+/**
+ * The number of the question a stage showed. The screen says it (with shuffling, stage N shows a question
+ * of its own order); without a usable number, stage N shows question ((N - 1) mod count) + 1.
+ */
+function questionOf(room, stage, msg) {
+  const count = room.quizData.length;
+  const q = Number(msg.question);
+  if (Number.isInteger(q) && q >= 1 && q <= count) return q;
+  return ((stage - 1) % count) + 1;
 }
 
 function handleProgress(room, conn, id, msg) {
@@ -275,9 +324,9 @@ function handleProgress(room, conn, id, msg) {
   if (step === 'wrong') {
     // The server counts the wrong answers itself; what the screen says it counted is not taken.
     if (s.attempts < 100000) s.attempts += 1;
-    // Kept as the number of the question (stage N shows question ((N - 1) mod count) + 1), so the stats
-    // match the teacher's list also when there are fewer than 8 questions.
-    if (wrong >= 1 && wrong <= 8 && s.wrongQuestions.length < MAX_WRONG_LOG) s.wrongQuestions.push(((wrong - 1) % room.quizData.length) + 1);
+    // Kept as the number of the question the stage showed (see questionOf), so the stats match the
+    // teacher's list whatever the order and the number of questions.
+    if (wrong >= 1 && wrong <= 8 && s.wrongQuestions.length < MAX_WRONG_LOG) s.wrongQuestions.push(questionOf(room, wrong, msg));
   }
   s.stage = stage;
   s.status = status;

@@ -5,6 +5,9 @@ let ws = null;
 let students = {};
 let currentQuizData = [];
 let defaultQuizzes = [];
+let quizSets = [];
+let serverSettings = { shuffle: false, onWrong: 'restart' };
+const MAX_QUIZZES = 20;
 let sessionStats = null;
 let sessionEnded = false;
 let statsDismissedAfterEnd = false;
@@ -65,6 +68,42 @@ function applyEndedState(ended) {
   if (!sessionEnded) statsDismissedAfterEnd = false;
 }
 
+function applySettingsToUi() {
+  document.getElementById('set-shuffle').checked = !!serverSettings.shuffle;
+  document.querySelectorAll('input[name="set-onwrong"]').forEach(r => { r.checked = r.value === serverSettings.onWrong; });
+}
+
+function acceptSettings(s) {
+  if (!s || typeof s !== 'object') return;
+  serverSettings = { shuffle: !!s.shuffle, onWrong: s.onWrong === 'retry' ? 'retry' : 'restart' };
+  applySettingsToUi();
+}
+
+function sendSettings() {
+  const checked = document.querySelector('input[name="set-onwrong"]:checked');
+  const settings = {
+    shuffle: document.getElementById('set-shuffle').checked,
+    onWrong: checked ? checked.value : serverSettings.onWrong,
+  };
+  if (!sendToServer({ type: 'update_settings', settings })) {
+    notify('서버와 연결이 끊겨 있어요. 연결되면 다시 눌러 주세요.');
+    applySettingsToUi();
+  }
+}
+
+function buildQuizSetSelect() {
+  const sel = document.getElementById('quiz-set-select');
+  sel.innerHTML = '';
+  const add = (value, name) => {
+    const o = document.createElement('option');
+    o.value = value;
+    o.textContent = name;
+    sel.appendChild(o);
+  };
+  add('default', '기본 문제');
+  quizSets.forEach(set => add(set.id, set.name));
+}
+
 function sendToServer(obj) {
   return ws ? ws.send(JSON.stringify(obj)) : false;
 }
@@ -82,10 +121,20 @@ function connect() {
       switch(msg.type) {
         case 'server_info':
           if (Array.isArray(msg.defaultQuizzes)) defaultQuizzes = msg.defaultQuizzes;
+          if (Array.isArray(msg.quizSets)) { quizSets = msg.quizSets; buildQuizSetSelect(); }
+          acceptSettings(msg.settings);
           currentQuizData = msg.quizData && msg.quizData.length ? msg.quizData : defaultQuizzes.map(q => ({ ...q }));
           buildRail();
           renderQuizListView();
           applyEndedState(msg.sessionEnded);
+          break;
+        case 'settings_saved':
+          acceptSettings(msg.settings);
+          notify('수업 설정을 저장했어요.');
+          break;
+        case 'settings_error':
+          notify(msg.reason || '수업 설정을 저장하지 못했어요.');
+          applySettingsToUi();
           break;
         case 'student_list':
           students = {};
@@ -223,6 +272,10 @@ function renderEditor(list) {
     const editCard = document.createElement('div');
     editCard.className = 'quiz-edit-card';
     editCard.innerHTML = `
+      <div class="quiz-edit-head">
+        <span class="quiz-edit-title">${idx + 1}번 문제</span>
+        <button type="button" class="btn-del-quiz" data-idx="${idx}" ${list.length <= 1 ? 'disabled' : ''}>삭제</button>
+      </div>
       <div class="quiz-edit-row">
         <div><label>과목</label><input type="text" id="edit-subj-${idx}" maxlength="12" value="${escapeHtml(q.subject)}"></div>
         <div><label>정답 (O 또는 X)</label>
@@ -238,6 +291,7 @@ function renderEditor(list) {
     `;
     editorList.appendChild(editCard);
   });
+  document.getElementById('btn-add-quiz').disabled = list.length >= MAX_QUIZZES;
 }
 
 document.getElementById('quiz-editor-list').addEventListener('input', (e) => {
@@ -246,6 +300,38 @@ document.getElementById('quiz-editor-list').addEventListener('input', (e) => {
   const c = document.getElementById(`edit-q-count-${m[1]}`);
   if (c) c.textContent = `${e.target.value.length}/120`;
 });
+
+document.getElementById('quiz-editor-list').addEventListener('click', (e) => {
+  const btn = e.target.closest && e.target.closest('.btn-del-quiz');
+  if (!btn || btn.disabled) return;
+  const list = collectQuizEdits();
+  if (list.length <= 1) return;
+  list.splice(Number(btn.dataset.idx), 1);
+  editorError('');
+  renderEditor(list);
+});
+
+document.getElementById('btn-add-quiz').addEventListener('click', () => {
+  const list = collectQuizEdits();
+  if (list.length >= MAX_QUIZZES) return;
+  list.push({ id: list.length + 1, subject: '', question: '', answer: 'O', explanation: '' });
+  editorError('');
+  renderEditor(list);
+});
+
+document.getElementById('btn-load-quiz-set').addEventListener('click', async () => {
+  const sel = document.getElementById('quiz-set-select');
+  const set = quizSets.find(x => x.id === sel.value);
+  const source = set ? set.quizzes : defaultQuizzes;
+  const name = set ? set.name : '기본 문제';
+  if (await askConfirm(`편집 칸을 「${name}」 문제로 바꿀까요? 저장해야 학생들에게 반영돼요.`)) {
+    editorError('');
+    renderEditor((source || []).map(q => ({ ...q })));
+  }
+});
+
+document.getElementById('set-shuffle').addEventListener('change', sendSettings);
+document.querySelectorAll('input[name="set-onwrong"]').forEach(r => r.addEventListener('change', sendSettings));
 
 function collectQuizEdits() {
   const newQuiz = [];
