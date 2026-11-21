@@ -33,7 +33,9 @@ const PACK = require('./data/asset-pack.json');
 
 const VERSION = '1.0.0';
 const PORT = Number(process.env.PORT) || 8080;
-const MAX_STREAMS_PER_CLASS = 64;
+// 30 students, the teacher's screens and a few reconnects that overlap. Each stream is one concurrent request for
+// Cloud Run (game.json max_concurrency 160: two classes in a lesson at once with room to spare).
+const MAX_STREAMS_PER_CLASS = 40;
 // A shared lesson is checked like a saved one (Lessons.validateDraft: 64,000 bytes at most); the import request
 // carries it with where it came from, so its body may be a little larger than the other requests' 64KB.
 const IMPORT_BODY_LIMIT = 80 * 1024;

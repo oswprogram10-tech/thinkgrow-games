@@ -146,3 +146,5 @@ body.map-lab{overflow:hidden;background:#172b36;color:#eaf5f5}
 @media(min-width:2400px){html{font-size:150%}}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.student-tile.needs-help{border:2px solid #8a4a35;background:#fff4e9}
+.student-tile .help-flag{display:inline-block;align-self:flex-start;margin:2px 0 4px;padding:2px 8px;border-radius:999px;background:#8a4a35;color:#fffdf2;font-size:.8125rem;font-weight:700}

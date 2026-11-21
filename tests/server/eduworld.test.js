@@ -1097,7 +1097,7 @@ test('eduworld: a stream over the class limit is refused with a blocked event (a
   const t = who('teacher', 1);
   assert.equal((await call(proc, t, 'GET', '/api/me')).status, 200);
   const open = [];
-  for (let i = 0; i < 64; i += 1) open.push(await openStream(`${proc.base}/api/events?classId=c1`, header(t)));
+  for (let i = 0; i < 40; i += 1) open.push(await openStream(`${proc.base}/api/events?classId=c1`, header(t)));
   for (const s of open) assert.equal((await s.next()).event, 'message');
   const over = await openStream(`${proc.base}/api/events?classId=c1`, header(t));
   assert.equal(over.status, 200);
