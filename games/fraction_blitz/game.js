@@ -1,24 +1,39 @@
-// fraction_blitz: 30 seconds of fraction multiplication. Runs inside the ThinkGrow shell (SDK) or alone as practice.
+// fraction_blitz: a timed run of fraction multiplication. Runs inside the ThinkGrow shell (SDK) or alone as practice.
 import * as sdk from './thinkgrow-game-sdk.js';
-import { ANSWER_DELAY_MS, TOTAL_TIME_SEC, buildResult, gainFor } from './result.js';
-import { DEFAULT_LEVEL, makeQuestion, parts, sameValue, speak, text } from './fractions.js';
+import { RIGHT_DELAY_MS, THINK_MS, TOTAL_TIME_SEC, WRONG_DELAY_MS, buildResult, gainFor } from './result.js';
+import { DEFAULT_LEVEL, explain, makeQuestion, parts, sameValue, speak, text } from './fractions.js';
 
-const TOTAL_TIME = TOTAL_TIME_SEC;
 const $ = (id) => document.getElementById(id);
+const TICK_MS = 100;
+const REVIEW_MAX = 5; // wrong answers listed on the end screen
 
 // 게임 상태
+let seconds = TOTAL_TIME_SEC; // length of a run
+let level = DEFAULT_LEVEL;
 let score = 0;
 let combo = 0;
 let correctCount = 0;
 let answeredCount = 0;
-let timeLeft = TOTAL_TIME;
-let timerInterval = null;
-let nextTimer = null;
+let mistakes = []; // { left, right, answer, chosen }
 let current = null; // { key, left, right, answer, choices }
-let level = DEFAULT_LEVEL;
 let playing = false;
-let startedAt = null; // performance.now() at the start of the current run
-let endedAt = null;
+let phase = 'idle'; // think (choices locked) | answer | feedback
+let enableAt = 0; // play time when the choices unlock
+let nextAt = 0; // play time of the next question
+let lastSecond = -1;
+let ticker = null;
+
+// Play clock: performance.now() minus pauses. Every rule (unlock, next question, end) reads it.
+let startedAt = null;
+let endedPlayMs = null;
+let paused = false;
+let pausedAt = 0;
+let pausedTotal = 0;
+const playMs = () => {
+  if (startedAt === null) return 0;
+  if (endedPlayMs !== null) return endedPlayMs;
+  return (paused ? pausedAt : performance.now()) - startedAt - pausedTotal;
+};
 
 // 셸 연결 상태
 let inShell = false; // ready() succeeded
@@ -31,10 +46,10 @@ let teacherEnded = false;
 const canReport = () => inShell && !practice && !exited;
 const mustSend = () => inShell && !practice && !resultSent;
 
-function setNotice(text) { $('notice').textContent = text; }
+function setNotice(message) { $('notice').textContent = message; }
 
 function startGame() {
-  if (exited || teacherEnded) return;
+  if (exited || teacherEnded || paused) return;
   if (inShell && resultSent) {
     practice = true; // the result of this session is already sent: further runs are practice
     setNotice('결과를 이미 보냈어요. 이번 도전은 연습이라 결과를 보내지 않아요.');
@@ -43,27 +58,52 @@ function startGame() {
   combo = 0;
   correctCount = 0;
   answeredCount = 0;
-  timeLeft = TOTAL_TIME;
+  mistakes = [];
   playing = true;
   startedAt = performance.now();
-  endedAt = null;
+  endedPlayMs = null;
+  pausedTotal = 0;
+  lastSecond = -1;
   $('startScreen').style.display = 'none';
   $('endScreen').style.display = 'none';
   $('scoreDisplay').innerText = `${score}점`;
   $('comboTag').innerText = '';
-  $('timerBar').style.width = '100%';
 
   if (canReport()) sdk.reportProgress(0).catch(() => {});
-
   nextQuestion();
+  drawClock(0);
+  if (ticker) clearInterval(ticker);
+  ticker = setInterval(tick, TICK_MS);
+}
 
-  if (timerInterval) clearInterval(timerInterval);
-  timerInterval = setInterval(() => {
-    timeLeft--;
-    $('timerBar').style.width = `${(timeLeft / TOTAL_TIME) * 100}%`;
-    if (canReport()) sdk.reportProgress(Math.min(1, (TOTAL_TIME - timeLeft) / TOTAL_TIME)).catch(() => {});
-    if (timeLeft <= 0) endGame();
-  }, 1000);
+/** Runs every TICK_MS. Deadlines are compared with the play clock, so late ticks never add time. */
+function tick() {
+  if (!playing || paused) return;
+  const t = playMs();
+  if (t >= seconds * 1000) { endGame(); return; }
+  drawClock(t);
+  if (phase === 'think' && t >= enableAt) unlockChoices();
+  else if (phase === 'feedback' && t >= nextAt) nextQuestion();
+}
+
+function drawClock(t, report = true) {
+  const left = Math.max(0, seconds * 1000 - t);
+  $('timerBar').style.transform = `scaleX(${left / (seconds * 1000)})`;
+  const whole = Math.floor(t / 1000);
+  if (whole !== lastSecond) {
+    lastSecond = whole;
+    $('timeText').textContent = `${Math.ceil(left / 1000)}초`;
+    if (report && canReport() && whole > 0) sdk.reportProgress(Math.min(1, t / (seconds * 1000))).catch(() => {});
+  }
+}
+
+function setChoicesEnabled(on) {
+  document.querySelectorAll('.choice-btn').forEach((b) => { b.disabled = !on; });
+}
+
+function unlockChoices() {
+  phase = 'answer';
+  setChoicesEnabled(!paused);
 }
 
 /** A fraction drawn as in the textbook: whole number, stacked fraction, or both (mixed number). */
@@ -109,51 +149,73 @@ function nextQuestion() {
     const btn = document.createElement('button');
     btn.className = 'choice-btn';
     btn.type = 'button';
+    btn.disabled = true; // unlocked after THINK_MS
     btn.setAttribute('aria-label', speak(value));
     btn.appendChild(fractionNode(value));
     btn.addEventListener('click', () => selectAnswer(value, btn));
     return btn;
   }));
+  $('comboTag').innerText = '';
+  phase = 'think';
+  enableAt = playMs() + THINK_MS;
 }
 
-function selectAnswer(ans, btn) {
-  // An answer at or after the 30 s mark (before the timer tick ends the run) does not count:
-  // result.js relies on this when it computes the maximum score.
-  if (!playing || performance.now() - startedAt >= TOTAL_TIME * 1000) return;
-  document.querySelectorAll('.choice-btn').forEach((b) => { b.disabled = true; });
+function selectAnswer(value, btn) {
+  // Only an unlocked question, before the end, counts. result.js relies on this for the maximum score.
+  const t = playMs();
+  if (!playing || paused || phase !== 'answer' || t >= seconds * 1000) return;
+  phase = 'feedback';
+  setChoicesEnabled(false);
 
-  answeredCount++;
-  if (sameValue(ans, current.answer)) {
+  answeredCount += 1;
+  if (sameValue(value, current.answer)) {
     btn.classList.add('correct');
-    combo++;
+    combo += 1;
     const gain = gainFor(combo);
     score += gain;
-    correctCount++;
-    $('comboTag').innerText = `🔥 ${combo} 콤보 달성! (+${gain}점)`;
+    correctCount += 1;
+    $('comboTag').innerText = combo >= 2 ? `🔥 ${combo} 콤보! (+${gain}점)` : `정답! (+${gain}점)`;
+    nextAt = t + RIGHT_DELAY_MS;
   } else {
     btn.classList.add('wrong');
+    document.querySelectorAll('.choice-btn').forEach((b, i) => {
+      if (sameValue(current.choices[i], current.answer)) b.classList.add('answer');
+    });
     combo = 0;
-    $('comboTag').innerText = `오답! (정답: ${text(current.answer)})`;
+    mistakes.push({ left: current.left, right: current.right, answer: current.answer, chosen: value });
+    $('comboTag').innerText = `오답! 정답은 ${text(current.answer)} · ${explain(current.left, current.right)}`;
+    nextAt = t + WRONG_DELAY_MS;
   }
   $('scoreDisplay').innerText = `${score}점`;
-
-  if (nextTimer) clearTimeout(nextTimer);
-  nextTimer = setTimeout(() => {
-    nextTimer = null;
-    if (playing && timeLeft > 0) nextQuestion();
-  }, ANSWER_DELAY_MS);
 }
 
 function stopRun() {
+  if (playing) endedPlayMs = Math.min(playMs(), seconds * 1000);
   playing = false;
-  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-  if (nextTimer) { clearTimeout(nextTimer); nextTimer = null; }
-  if (startedAt !== null && endedAt === null) endedAt = performance.now();
+  phase = 'idle';
+  if (ticker) { clearInterval(ticker); ticker = null; }
+  if (endedPlayMs !== null) drawClock(endedPlayMs, false);
 }
 
 function currentResult() {
-  const durationMs = startedAt === null ? 0 : (endedAt ?? performance.now()) - startedAt;
-  return buildResult({ score, correct: correctCount, total: answeredCount, durationMs });
+  return buildResult({ score, correct: correctCount, total: answeredCount, durationMs: startedAt === null ? 0 : playMs(), seconds });
+}
+
+function setPaused(on) {
+  if (on === paused || exited) return;
+  if (on) {
+    pausedAt = performance.now();
+    paused = true;
+    setChoicesEnabled(false);
+    $('startBtn').disabled = true;
+    setNotice('선생님이 잠시 멈췄어요.');
+  } else {
+    pausedTotal += performance.now() - pausedAt;
+    paused = false;
+    if (phase === 'answer') setChoicesEnabled(true);
+    $('startBtn').disabled = teacherEnded;
+    setNotice('');
+  }
 }
 
 function setStatus(text, fail = false) {
@@ -195,7 +257,14 @@ async function deliver() {
 
 function showEnd() {
   $('finalScoreText').innerText = `${score}점`;
-  $('finalDescText').innerText = practice ? '연습 기록이에요.' : `${answeredCount}문제 중 ${correctCount}문제를 맞혔어요.`;
+  $('finalDescText').innerText = `${answeredCount}문제 중 ${correctCount}문제를 맞혔어요.${practice ? ' (연습)' : ''}`;
+  const review = $('reviewList');
+  review.replaceChildren(...mistakes.slice(0, REVIEW_MAX).map((m) => {
+    const li = document.createElement('li');
+    li.textContent = `${text(m.left)} × ${text(m.right)} = ${text(m.answer)} (고른 답 ${text(m.chosen)})`;
+    return li;
+  }));
+  $('reviewBox').hidden = mistakes.length === 0;
   if (!inShell) setStatus('연습 모드라 결과를 보내지 않아요.');
   else if (practice) setStatus('이번 도전은 연습이라 결과를 보내지 않아요.');
   else setStatus('');
@@ -238,6 +307,8 @@ async function connect() {
     inShell = true;
     $('playerNameTag').innerText = `참가자: ${info.alias}`;
     $('hud').hidden = false;
+    sdk.onPause(() => setPaused(true));
+    sdk.onResume(() => setPaused(false));
     sdk.onEnd(onTeacherEnd);
   } catch {
     inShell = false; // no shell answered: practice mode
@@ -250,5 +321,4 @@ $('resendBtn').addEventListener('click', deliver);
 $('exitBtn').addEventListener('click', onExitClick);
 
 $('playerNameTag').innerText = '참가자: 연습';
-nextQuestion();
-connect().finally(() => { $('startBtn').disabled = false; });
+connect().finally(() => { $('startBtn').disabled = paused || teacherEnded; });

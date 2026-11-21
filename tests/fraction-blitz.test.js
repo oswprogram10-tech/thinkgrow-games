@@ -13,8 +13,8 @@ import { checkManifest } from '../tools/lib/manifest.js';
 import { readZip } from '../tools/lib/zip.js';
 import { DEFAULT_START_INFO, startDevShell } from '../tools/dev-shell/server.js';
 import { ROOT } from './helpers.js';
-import { ANSWER_DELAY_MS, MAX_SCORE, TOTAL_TIME_SEC, buildResult, gainFor, maxAnswers, maxScore } from '../games/fraction_blitz/result.js';
-import { LEVELS, frac, isLowest, keyOf, makeQuestion, mul, parts, sameValue, shuffle, speak, text } from '../games/fraction_blitz/fractions.js';
+import { MAX_SCORE, RIGHT_DELAY_MS, THINK_MS, TOTAL_TIME_SEC, WRONG_DELAY_MS, buildResult, gainFor, maxAnswers, maxScore, runSeconds } from '../games/fraction_blitz/result.js';
+import { LEVELS, explain, frac, isLowest, keyOf, makeQuestion, mul, parts, sameValue, shuffle, speak, text } from '../games/fraction_blitz/fractions.js';
 
 const GAME_DIR = join(ROOT, 'games', 'fraction_blitz');
 const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
@@ -57,29 +57,38 @@ test('sources have no inline scripts, no on*= attributes, no external addresses 
 
 test('maxScore is the fixed bound derived from the game rules', () => {
   assert.equal(TOTAL_TIME_SEC, 30);
-  assert.equal(ANSWER_DELAY_MS, 550);
-  assert.equal(maxAnswers(), 55); // answers at t = 0, 550, ..., 29700 ms
-  assert.equal(maxAnswers(30, 1000), 30);
-  assert.equal(gainFor(1), 12);
-  assert.equal(gainFor(55), 120);
-  assert.equal(MAX_SCORE, 3630); // 55 * 10 + 2 * (55 * 56 / 2)
+  assert.equal(THINK_MS, 800);
+  assert.equal(RIGHT_DELAY_MS, 550);
+  assert.ok(WRONG_DELAY_MS > RIGHT_DELAY_MS, 'a wrong answer costs time');
+  assert.equal(maxAnswers(), 22); // answers at t = 800, 2150, ..., 29150 ms
+  assert.equal(maxAnswers(1), 1);
+  assert.equal(maxAnswers(0.5), 0);
+  assert.deepEqual([1, 2, 5, 6, 40].map(gainFor), [12, 14, 20, 20, 20]); // the combo bonus stops at 5
+  assert.equal(MAX_SCORE, 420); // 12 + 14 + 16 + 18 + 20 + 17 * 20
   assert.equal(maxScore(), MAX_SCORE);
-  assert.equal(maxScore(1, 1000), 12); // one answer, combo 1
+  assert.equal(maxScore(60), 80 + (maxAnswers(60) - 5) * 20);
+  assert.deepEqual([undefined, 19, 20, 45, 120, 121, 30.5, '60'].map(runSeconds), [30, 30, 20, 45, 120, 30, 30, 30]);
+});
+
+test('random pressing scores less than solving', () => {
+  // Expected time per answer of a blind guess (1 in 4) vs a pupil who takes 3 s and is right 90% of the time.
+  const guess = THINK_MS + 0.25 * RIGHT_DELAY_MS + 0.75 * WRONG_DELAY_MS;
+  const guessPoints = (30000 / guess) * 0.25 * gainFor(1);
+  const solvePoints = (30000 / (3000 + 0.9 * RIGHT_DELAY_MS + 0.1 * WRONG_DELAY_MS)) * 0.9 * gainFor(1);
+  assert.ok(solvePoints > 2 * guessPoints, `${solvePoints} vs ${guessPoints}`);
 });
 
 test('buildResult keeps the score inside 0..maxScore and the counts consistent', () => {
-  assert.deepEqual(buildResult({ score: 0, correct: 0, total: 0, durationMs: 0 }), { score: 0, maxScore: 3630, correct: 0, total: 0, durationMs: 0 });
-  assert.deepEqual(buildResult({ score: 36, correct: 3, total: 4, durationMs: 30012.6 }), { score: 36, maxScore: 3630, correct: 3, total: 4, durationMs: 30013 });
-  assert.equal(buildResult({ score: MAX_SCORE, correct: 55, total: 55, durationMs: 29700 }).score, MAX_SCORE);
+  assert.deepEqual(buildResult({ score: 0, correct: 0, total: 0, durationMs: 0 }), { score: 0, maxScore: 420, correct: 0, total: 0, durationMs: 0 });
+  assert.deepEqual(buildResult({ score: 36, correct: 3, total: 4, durationMs: 30012.6 }), { score: 36, maxScore: 420, correct: 3, total: 4, durationMs: 30013 });
+  assert.equal(buildResult({ score: MAX_SCORE, correct: 22, total: 22, durationMs: 29150 }).score, MAX_SCORE);
   assert.equal(buildResult({ score: MAX_SCORE + 1, correct: 1, total: 1, durationMs: 1 }).score, MAX_SCORE, 'clamped to the maximum');
   assert.equal(buildResult({ score: -5, correct: 0, total: 0, durationMs: -1 }).score, 0);
   assert.equal(buildResult({ score: -5, correct: 0, total: 0, durationMs: -1 }).durationMs, 0);
   assert.equal(buildResult({ score: 10, correct: 9, total: 4, durationMs: 1 }).correct, 4, 'correct never exceeds total');
   assert.equal(buildResult({ score: NaN, correct: NaN, total: NaN, durationMs: NaN }).score, 0);
-  // A best-case run (every answer right, as fast as the game allows) is exactly the maximum.
-  let best = 0;
-  for (let combo = 1; combo <= maxAnswers(); combo += 1) best += gainFor(combo);
-  assert.equal(best, MAX_SCORE);
+  assert.equal(buildResult({ score: 900, correct: 40, total: 40, durationMs: 60000, seconds: 60 }).maxScore, maxScore(60));
+  assert.equal(buildResult({ score: 0, correct: 0, total: 0, durationMs: 0, seconds: 999 }).maxScore, MAX_SCORE, 'a bad length falls back to 30 s');
 });
 
 test('fractions: lowest terms, value comparison, textbook forms and Korean reading', () => {
@@ -100,6 +109,9 @@ test('fractions: lowest terms, value comparison, textbook forms and Korean readi
   assert.equal(speak(frac(6, 3)), '2');
   assert.equal(text(frac(7, 2)), '3 1/2');
   assert.equal(text(frac(1, 10)), '1/10');
+  assert.equal(explain(frac(2, 3), frac(3, 4)), '분자 2×3=6, 분모 3×4=12 → 6/12 = 1/2');
+  assert.equal(explain(frac(1, 3), frac(1, 4)), '분자 1×1=1, 분모 3×4=12 → 1/12');
+  assert.equal(explain(frac(7), frac(1, 2)), '7×1=7, 분모 2 그대로 → 7/2 = 3 1/2');
 });
 
 test('every generated question has four different choices in lowest terms and exactly one right answer', () => {
@@ -203,7 +215,7 @@ test('browser: fraction_blitz starts, scores a correct answer, ends with one res
 
     const index = await rightChoice(game);
     await game.locator('.choice-btn').nth(index).click();
-    await game.getByText('1 콤보 달성').waitFor({ timeout: 3000 });
+    await game.getByText('정답! (+12점)').waitFor({ timeout: 3000 });
 
     await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
     await page.waitForFunction(() => window.__devShell.state.exited === true, null, { timeout: 10000, polling: 50 });
@@ -271,6 +283,35 @@ test('browser: the 30 second timer sends the result once; retry then is practice
   }
 });
 
+test('browser: a teacher pause stops the clock and the choices until resume', { skip, timeout: 90000 }, async () => {
+  const { shell, page, problems, game } = await openShell('pause');
+  try {
+    await game.getByRole('button', { name: '도전 시작하기' }).click();
+    await game.locator('.choice-btn:not([disabled])').first().waitFor({ timeout: 3000 });
+    await page.click('#pause');
+    await game.getByText('선생님이 잠시 멈췄어요.').waitFor({ timeout: 3000 });
+    const before = await game.locator('#timeText').innerText();
+    assert.equal(await game.locator('.choice-btn:not([disabled])').count(), 0, 'choices are locked while paused');
+    await page.waitForTimeout(2500);
+    assert.equal(await game.locator('#timeText').innerText(), before, 'the clock does not move while paused');
+    await page.click('#resume');
+    await game.locator('.choice-btn:not([disabled])').first().waitFor({ timeout: 3000 });
+    assert.equal(await game.locator('#notice').innerText(), '');
+    const index = await rightChoice(game);
+    await game.locator('.choice-btn').nth(index).click();
+    await game.getByText('정답! (+12점)').waitFor({ timeout: 3000 });
+    await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+    await page.waitForFunction(() => window.__devShell.state.exited === true, null, { timeout: 10000, polling: 50 });
+    const state = await page.evaluate(() => JSON.parse(JSON.stringify(window.__devShell.state)));
+    assert.equal(state.result.score, 12);
+    assert.ok(state.result.durationMs < 2500, `play time leaves the pause out: ${state.result.durationMs}`);
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
 test('browser: a teacher end shows a notice in the game', { skip, timeout: 90000 }, async () => {
   const { shell, page, game } = await openShell('teacher');
   try {
@@ -305,6 +346,7 @@ test('browser: without a shell the game runs alone as practice and has no end bu
     await page.getByText('참가자: 연습').waitFor({ timeout: 10000 });
     await page.getByRole('button', { name: '도전 시작하기' }).click();
     await page.locator('.choice-btn').first().click();
+    await page.getByText(/정답!|오답!/).waitFor({ timeout: 3000 });
     assert.equal(await page.getByRole('button', { name: '게임 끝내기' }).isVisible(), false);
     assert.deepEqual(errors, []);
   } finally {

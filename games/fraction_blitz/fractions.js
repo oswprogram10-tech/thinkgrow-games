@@ -129,3 +129,16 @@ export function makeQuestion(level = DEFAULT_LEVEL, rng = Math.random, avoid = n
   }
   throw new Error('could not make a question');
 }
+
+/** Short working for the answer, shown after a wrong choice: "분자 2×3=6, 분모 3×4=12 → 6/12 = 1/2". */
+export function explain(left, right) {
+  const answer = mul(left, right);
+  const [k, f] = left.d === 1 ? [left.n, right] : right.d === 1 ? [right.n, left] : [null, null];
+  const raw = k === null ? { n: left.n * right.n, d: left.d * right.d } : { n: k * f.n, d: f.d };
+  const steps = k === null
+    ? `분자 ${left.n}×${right.n}=${raw.n}, 분모 ${left.d}×${right.d}=${raw.d}`
+    : `${k}×${f.n}=${raw.n}, 분모 ${f.d} 그대로`;
+  const rawText = `${raw.n}/${raw.d}`;
+  const final = text(answer);
+  return final === rawText ? `${steps} → ${rawText}` : `${steps} → ${rawText} = ${final}`;
+}
