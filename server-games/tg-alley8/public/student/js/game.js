@@ -113,7 +113,7 @@
 
   function showSessionEnded(on) {
     sessionEndedNow = on;
-    if (on) releaseLock();
+    if (on) { releaseLock(); pendingChoice = null; hideJudgeWait(); }
     const endModal = document.getElementById('session-ended-modal');
     if (endModal) endModal.style.display = on ? 'flex' : 'none';
   }
@@ -128,10 +128,17 @@
   function send(data) {
     return !!(joinedHere && wsHandle && wsHandle.isOpen && wsHandle.send(JSON.stringify(data)));
   }
-  /** 다시 하기·다시 플레이: 지금 보내거나, 같은 판에 다시 붙을 때 보낸다. */
+  /** 모아 둔 다시 하기·다시 플레이를 차례대로 보낸다(보내지 못한 것부터는 남긴다). 보낸 것이 있었으면 true. */
+  function flushOutbox() {
+    let sent = false;
+    while (outbox.length && send(outbox[0])) { outbox.shift(); sent = true; }
+    return sent;
+  }
+  /** 다시 하기·다시 플레이: 앞에 모아 둔 것을 먼저 보내고 지금 보내거나, 같은 판에 다시 붙을 때 보낸다. */
   function sendOut(data) {
+    flushOutbox();
     if (!outbox.length && send(data)) return;
-    if (outbox.length < 20) outbox.push(data);
+    if (outbox.length < 20 && !outbox.some((d) => d.type === data.type)) outbox.push(data);
   }
   function sendChoice() {
     if (pendingChoice) send({ type: 'choose', stage: pendingChoice.stage, choice: pendingChoice.choice });
@@ -152,7 +159,7 @@
       document.getElementById('lobby-modal').style.display = 'none';
       document.getElementById('blocker').style.display = 'flex';
       setBlocker(p.status !== 'finished'); // 이미 탈출했으면 승리 화면이 앞에 있다(그 버튼에 포커스)
-      if (game) game.restoreProgress(p);
+      if (game) game.restoreProgress(p, msg.wrong);
     } else if (newRun && game) {
       // 선생님이 방을 다시 열었다: 새 판이 시작된다. 옛 판에 보내려던 것은 버린다.
       outbox = [];
@@ -161,22 +168,23 @@
       releaseLock();
       document.getElementById('explanation-modal').style.display = 'none';
       document.getElementById('victory-screen').style.display = 'none';
-      game.restoreProgress(p);
+      game.restoreProgress(p, msg.wrong);
       game.startTime = Date.now();
       document.getElementById('blocker').style.display = 'flex';
       setBlocker(true);
     } else if (game) {
       // 같은 판에 다시 붙었다. 판정을 기다리던 통로가 있으면: 서버도 그 골목에 있으면 다시 묻고,
       // 아니면(판정은 났는데 답을 못 받음) 서버가 아는 자리로 맞춘다.
+      // 끊긴 동안 누른 다시 하기·다시 플레이를 먼저 보낸다. 보냈으면 서버의 자리가 그만큼 바뀌므로, 기다리던
+      // 통로는 서버가 그 골목을 시작한 뒤(최소 시간)에 다시 묻는다. 맞지 않으면 서버가 자리를 알려 준다.
+      const flushed = flushOutbox();
       if (pendingChoice) {
-        if (p.stage === pendingChoice.stage && p.status === 'playing') sendChoice();
-        else { pendingChoice = null; hideJudgeWait(); game.restoreProgress(p); }
-      } else if (outbox.length) {
-        const queued = outbox;
-        outbox = [];
-        for (const data of queued) sendOut(data);
-      } else if (p.stage !== game.currentStage || p.status !== game.sessionStatus) {
-        game.restoreProgress(p);
+        if (flushed) setTimeout(sendChoice, 450);
+        else if (p.stage === pendingChoice.stage && p.status === 'playing') sendChoice();
+        else { pendingChoice = null; hideJudgeWait(); game.restoreProgress(p, msg.wrong); }
+      } else if (!flushed && !(p.status === 'wrong' && game.sessionStatus === 'wrong')
+                 && (p.stage !== game.currentStage || p.status !== game.sessionStatus)) {
+        game.restoreProgress(p, msg.wrong);
       }
     }
     showSessionEnded(msg.sessionEnded === true);
@@ -213,7 +221,7 @@
           pendingChoice = null;
           hideJudgeWait();
           applyQuestions(msg.questions);
-          if (game && msg.progress) game.restoreProgress(msg.progress);
+          if (game && msg.progress) game.restoreProgress(msg.progress, msg.wrong);
         }
       },
       onclose: function (e) {
@@ -920,6 +928,7 @@
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        this.renderer.render(this.scene, this.camera); // 덮여 있어 그리기를 멈춘 동안에도 빈 캔버스가 비치지 않게
       };
       window.addEventListener('resize', handleResize);
       window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
@@ -1170,6 +1179,23 @@
 
     loadStage(stageNum) {
       this.currentStage = stageNum;
+      this.drawStage(stageNum);
+
+      // 셔터 상태 초기화 (열림)
+      if (this.shutterFront) this.shutterFront.position.y = 5.5;
+      if (this.shutterBack) this.shutterBack.position.y = 5.5;
+      this.shutterFrontClosed = false;
+      this.shutterBackClosed = false;
+
+      // 8번 골목인 경우 출구 조명 밝기 강화
+      if (stageNum === 8 && this.exitLight) {
+        this.exitLight.intensity = 3.5;
+        this.exitLight.color.setHex(0xffea79);
+      }
+    }
+
+    /** 골목 번호·알림판·표지판·문제 띠만 다시 그린다(셔터와 위치는 그대로: 문제가 새로 와도 쓴다). */
+    drawStage(stageNum) {
 
       const hudStageNum = document.getElementById('hud-stage-num');
       const hudStageMax = document.getElementById('hud-stage-max');
@@ -1197,18 +1223,6 @@
       };
       if (this.quizBoardMesh) swapMap(this.quizBoardMesh, TextureGenerator.createQuizBoardTexture(quiz, stageNum));
       if (this.stageSignMesh) swapMap(this.stageSignMesh, TextureGenerator.createSignTexture(stageNum));
-
-      // 셔터 상태 초기화 (열림)
-      if (this.shutterFront) this.shutterFront.position.y = 5.5;
-      if (this.shutterBack) this.shutterBack.position.y = 5.5;
-      this.shutterFrontClosed = false;
-      this.shutterBackClosed = false;
-
-      // 8번 골목인 경우 출구 조명 밝기 강화
-      if (stageNum === 8 && this.exitLight) {
-        this.exitLight.intensity = 3.5;
-        this.exitLight.color.setHex(0xffea79);
-      }
     }
 
     /** 화면 아래(휴대폰은 위) 문제 띠: 3D 알림판을 읽기 어려워도 문제를 크게 보고 들을 수 있게(aria-live). */
@@ -1234,10 +1248,10 @@
     }
 
     updateQuizDisplays() {
-      this.loadStage(this.currentStage);
+      this.drawStage(this.currentStage);
     }
 
-    restoreProgress(progress) {
+    restoreProgress(progress, wrong) {
       if (!progress || typeof progress !== 'object') return false;
       const stage = Number(progress.stage);
       const attempts = Number(progress.attempts);
@@ -1246,8 +1260,9 @@
 
       this.sessionStatus = validStatuses.includes(progress.status) ? progress.status : 'playing';
       this.resetStage = null;
-      if (this.sessionStatus === 'wrong') {
-        // 해설 창이 열린 채 새로고침했거나 다시 붙었다: 창은 없으니 그 골목을 다시 하는 것으로 한다.
+      const reopen = this.sessionStatus === 'wrong' && wrong && Number.isInteger(wrong.stage) ? wrong : null;
+      if (this.sessionStatus === 'wrong' && !reopen) {
+        // 오답 상태인데 그 판정을 모른다(서버가 다시 켜짐 등): 그 골목을 다시 하는 것으로 한다.
         sendOut({ type: 'retry' });
         this.sessionStatus = 'playing';
       }
@@ -1268,6 +1283,8 @@
         if (victory) victory.style.display = 'flex';
         focusSoon('victory-restart-btn');
       }
+      // 해설 창이 열린 채 새로고침했거나 다시 붙었다: 서버가 다시 보내 준 판정으로 해설 창을 다시 띄운다.
+      if (reopen) { releaseLock(); this.showWrongModal(reopen.stage, reopen); }
       return true;
     }
 
@@ -1557,15 +1574,20 @@
     triggerWrongAnswer(k, v) {
       sound.playWrong();
       this.attemptsCount++;
+      if (Array.isArray(v.questions)) applyQuestions(v.questions); // 1번부터 다시: 새 문제
+      releaseLock();
+      this.showWrongModal(k, v);
+      this.isTransitioning = false;
+    }
+
+    /** k번 골목의 오답 해설 창(서버의 판정 v: 내 선택, 정답, 해설, 돌아갈 골목) */
+    showWrongModal(k, v) {
       this.sessionStatus = 'wrong';
       const quiz = quizFor(k);
       const question = v.question || quiz.question;
       const explanation = v.explanation || (k === 0 ? TUTORIAL_QUIZ.explanation : '');
       const resetStage = v.next && Number.isInteger(v.next.stage) ? v.next.stage : (k === 0 ? 0 : 1);
       this.resetStage = resetStage;
-      if (Array.isArray(v.questions)) applyQuestions(v.questions); // 1번부터 다시: 새 문제
-
-      releaseLock();
 
       const modal = document.getElementById('explanation-modal');
       document.getElementById('modal-question-text').innerText = `"${question}"`;
@@ -1581,7 +1603,6 @@
 
       modal.style.display = 'flex';
       focusSoon('modal-retry-btn');
-      this.isTransitioning = false;
     }
 
     resetAfterMistake() {

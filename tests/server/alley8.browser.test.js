@@ -15,7 +15,8 @@ import { ROOT, http, sleep, startTestGateway, waitUntil } from './helpers.js';
 
 // `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
 const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
-  : process.execArgv.some((a) => a.startsWith('--test-skip-pattern') && a.includes('browser')) ? 'browser tests filtered out (npm run test:unit)' : false;
+  : ((a) => { const i = a.findIndex((x) => x.startsWith('--test-skip-pattern')); const p = i < 0 ? '' : a[i].includes('=') ? a[i].slice(a[i].indexOf('=') + 1) : a[i + 1] || ''; return /^\^?browser:$/.test(p); })(process.execArgv)
+    ? 'browser tests filtered out (npm run test:unit)' : false;
 const GAME = 'tg-alley8';
 // The server gives each student its own order of questions ("문제 순서 섞기" is on by default) and never the
 // answers: the answer of a stage is found by its question in the teacher's quiz list.
@@ -442,11 +443,31 @@ test('browser: the pointer lock is refused (the game does not ask for it): the g
     await s.frame.waitForFunction(() => window._game.currentStage === 2 && !window._game.isTransitioning, null, { timeout: 15000 });
     await t.frame.waitForFunction(() => [...document.querySelectorAll('#student-list .student-item')].some((el) => el.textContent.includes('2번 골목') && el.textContent.includes('틀린 횟수: 2회')), null, { timeout: 20000 });
     assert.equal(await s.frame.evaluate(() => document.getElementById('blocker').inert), true, 'the hidden start screen is out of the Tab order');
+    // the game server goes down with the explanation open: "다시 하기" and the next passage wait, and are done
+    // when it is back (the retry first, then the choice)
+    await s.frame.waitForFunction(() => !window._game.isTransitioning, null, { timeout: 15000 });
+    await walk(s, wrongWay(await answerAt(s, 2, t)));
+    await waitShown(s, 'explanation-modal');
+    const right = await answerAt(s, 2, t);
+    await sleep(1500); // the gateway keeps the state
+    const panel2 = await launcher('n1', gw2);
+    await panel2.click('#kill', { noWaitAfter: true });
+    await panel2.waitForSelector('#server-status:has-text("killed")');
+    await s.frame.waitForFunction(() => document.getElementById('server-status-text').textContent.includes('끊겼'), null, { timeout: 20000 });
+    await s.frame.click('#modal-retry-btn');
+    await s.frame.waitForFunction(() => window._game.currentStage === 2 && !window._game.isTransitioning, null, { timeout: 15000 });
+    await walk(s, right);
+    await s.frame.waitForFunction(() => document.getElementById('judge-wait').style.display === 'block', null, { timeout: 5000 });
+    await panel2.click('#revive', { noWaitAfter: true });
+    await panel2.waitForSelector('#server-status:has-text("running")');
+    await s.frame.waitForFunction(() => window._game.currentStage === 3, null, { timeout: 30000, polling: 100 });
+    assert.equal(await s.frame.evaluate(() => document.getElementById('judge-wait').style.display), 'none');
     assert.deepEqual(s.errors, []);
     // the browser says why (once per try) and nothing else is wrong; that message belongs to this test only
     const mine = consoleErrors.splice(errorsBefore);
     assert.ok(mine.some((m) => /pointer lock/i.test(m)), 'the browser refused the lock');
-    assert.deepEqual(mine.filter((m) => !/pointer lock|Failed to load resource/i.test(m)), []);
+    // the game server was killed on purpose above: its WebSocket errors belong here too
+    assert.deepEqual(mine.filter((m) => !/pointer lock|Failed to load resource|WebSocket connection to/i.test(m)), []);
   } finally {
     await gw2.close();
   }

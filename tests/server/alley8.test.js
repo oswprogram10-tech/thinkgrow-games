@@ -390,7 +390,7 @@ test('alley8: a student who escaped and plays again keeps the record (status, at
   assert.equal((await restore(game, 'c3')).status, 204);
   const t = await teacherOf(game, 'c3');
   const quizzes = (await snapshot(t)).info.quizData;
-  const s = await studentOf(game, 1, 'c3', 'run-1', '최도윤');
+  let s = await studentOf(game, 1, 'c3', 'run-1', '최도윤');
   await enterRoom(s);
   await pass(s, quizzes, 0, 3);
   await miss(s, quizzes, 3);
@@ -410,7 +410,15 @@ test('alley8: a student who escaped and plays again keeps the record (status, at
     'the record stays; only where the student is now is shown',
   );
   await s.until('questions');
-  await miss(s, quizzes, 1);
+  await pass(s, quizzes, 1, 2);
+  // the connection drops in the middle of the replay: the replay goes on where it was
+  const replayQuestions = latestQuestions(s);
+  s.close();
+  s = await studentOf(game, 1, 'c3', 'run-1', '최도윤');
+  const rejoined = await enterRoom(s);
+  assert.deepEqual(rejoined.progress, { stage: 2, status: 'playing', attempts: 1 });
+  assert.deepEqual(rejoined.questions, replayQuestions, 'the same questions');
+  await miss(s, quizzes, 2);
   assert.equal((await t.until('student_update')).attempts, 1, 'wrong answers made while replaying do not change the record');
   await escape(s, quizzes, 1);
   let again;
@@ -454,18 +462,28 @@ test('alley8: the stats count each student once per question (and the wrong answ
   await sleep(MIN_CHOICE_MS + 30);
   c.mark();
   c.send(JSON.stringify({ type: 'choose', stage: 1, choice: 'X' }));
-  assert.deepEqual((await c.until('progress_sync')).progress, { stage: 1, status: 'wrong', attempts: 1 });
+  const held = await c.until('progress_sync');
+  assert.deepEqual(held.progress, { stage: 1, status: 'wrong', attempts: 1 });
+  assert.equal(held.wrong.stage, 1, 'the verdict comes again (the explanation is to be shown)');
+  // reconnecting with the explanation open: the verdict comes again with join_ok
+  c.close();
+  const c2 = await studentOf(game, 4, 'c4', 'run-1', '라희');
+  const back = await enterRoom(c2);
+  assert.equal(back.progress.status, 'wrong');
+  assert.deepEqual([back.wrong.stage, back.wrong.answer, back.wrong.question], [1, quizzes[0].answer, quizzes[0].question]);
+  c2.send(JSON.stringify({ type: 'retry' }));
+  await updateAt(t, 1, 'playing');
   t.mark();
   t.send(JSON.stringify({ type: 'get_stats' }));
   const { stats } = await t.until('stats');
   assert.deepEqual(stats.wrongByQuestion, { 1: { students: 2, times: 2 }, 2: { students: 2, times: 3 } });
-  assert.deepEqual(stats.ranking.map((r) => [r.name, r.status, r.attempts]), [['나래', 'finished', 2], ['가람', 'playing', 2], ['라희', 'wrong', 1]], 'the escaped first');
+  assert.deepEqual(stats.ranking.map((r) => [r.name, r.status, r.attempts]), [['나래', 'finished', 2], ['가람', 'playing', 2], ['라희', 'playing', 1]], 'the escaped first');
   assert.equal(stats.ranking[1].elapsedSec, null, 'no time for who has not escaped');
   const student = await studentOf(game, 3, 'c4', 'run-1', '다솜');
   await enterRoom(student);
   student.send(JSON.stringify({ type: 'get_stats' }));
   assert.equal((await student.until('error')).reason, 'teacher_only');
-  t.close(); a.close(); b.close(); c.close(); student.close();
+  t.close(); a.close(); b.close(); c2.close(); student.close();
 });
 
 test('alley8: with fewer than 8 questions, a wrong answer is counted for the question the stage showed', async () => {
@@ -485,16 +503,23 @@ test('alley8: with fewer than 8 questions, a wrong answer is counted for the que
   t.mark();
   t.send(JSON.stringify({ type: 'get_stats' }));
   assert.deepEqual((await t.until('stats')).stats.wrongByQuestion, { 2: { students: 1, times: 1 } });
-  // the teacher reorders the list: the wrong answers follow their question (found by its text)
+  // an explanation is fixed: the student's questions do not change (nothing is sent)
   s.mark();
+  t.send(JSON.stringify({ type: 'update_quiz', quizData: three.map((q, i) => (i === 0 ? { ...q, explanation: '고친 해설' } : q)) }));
+  await t.until('quiz_saved');
+  assert.equal(await s.quiet('questions'), true, 'same questions at the same alleys');
+  // the teacher reorders the list: each alley keeps its question, the wrong answers follow their question
   t.send(JSON.stringify({ type: 'update_quiz', quizData: [three[1], three[2], three[0]] }));
   await t.until('quiz_saved');
-  assert.equal((await s.until('questions')).questions[0].question, '문제 둘', 'the student gets the new questions (without answers)');
+  assert.equal(await s.quiet('questions'), true, 'reordering the list does not change what the student sees');
   t.mark();
   t.send(JSON.stringify({ type: 'get_stats' }));
   assert.deepEqual((await t.until('stats')).stats.wrongByQuestion, { 1: { students: 1, times: 1 } }, '"문제 둘" is question 1 now');
   t.send(JSON.stringify({ type: 'update_quiz', quizData: [three[0], three[2]] }));
   await t.until('quiz_saved');
+  const now = (await s.until('questions')).questions.map((q) => q.question);
+  assert.equal(now.includes('문제 둘'), false, 'a removed question is replaced at its alleys');
+  assert.deepEqual([now[0], now[2]], ['문제 하나', '문제 셋'], 'the others stay where they were');
   t.mark();
   t.send(JSON.stringify({ type: 'get_stats' }));
   assert.deepEqual((await t.until('stats')).stats.wrongByQuestion, {}, 'a question that is gone takes its wrong answers with it');

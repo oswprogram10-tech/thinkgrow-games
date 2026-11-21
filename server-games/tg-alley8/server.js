@@ -135,6 +135,21 @@ function newPupil(name, room) {
     order: newOrder(room), enteredAt: Date.now(), replay: null, socket: null,
   };
 }
+/** An order whose removed questions (null) are filled with questions not used yet (then any, cycling). */
+function followOrder(room, kept) {
+  const n = room.quizData.length;
+  const used = new Set(kept.filter((i) => i !== null && i !== undefined && i < n));
+  if (!used.size) return newOrder(room); // the whole list was replaced: a new go of questions
+  const base = room.settings.shuffle ? shuffledIndexes(n) : Array.from({ length: n }, (_, i) => i);
+  const spare = base.filter((i) => !used.has(i));
+  let k = 0;
+  return kept.map((i) => {
+    if (i !== null && i !== undefined && i < n) return i;
+    const pick = spare.length ? spare[k % spare.length] : Math.floor(Math.random() * n);
+    k += 1;
+    return pick;
+  });
+}
 const validOrder = (order, count) => Array.isArray(order) && order.length === 8 && order.every((i) => Number.isInteger(i) && i >= 0 && i < count);
 
 function createRoom(ctx, previous) {
@@ -164,7 +179,7 @@ state.persist({
     sessionEnded: room.sessionEnded,
     // not kept: the connection, the replay (a reconnecting screen shows the victory screen) and enteredAt
     students: [...room.students.entries()].map(([id, s]) => {
-      const { socket, replay, enteredAt, ...kept } = s;
+      const { socket, replay, enteredAt, lastWrong, ...kept } = s;
       return [id, kept];
     }),
   }),
@@ -251,16 +266,20 @@ function handleTeacher(room, conn, msg) {
   } else if (msg.type === 'update_quiz') {
     const { quizData, error } = checkQuizEdit(msg.quizData);
     if (error) { send(conn, { type: 'quiz_error', reason: error }); return; }
-    // The wrong answers are kept as question numbers: carry them over to the same question in the new list
-    // (found by its text), and drop those of questions that are gone.
-    const where = new Map(quizData.map((q, i) => [q.question, i + 1]));
-    const moved = room.quizData.map((q) => where.get(q.question) || null);
+    // Questions are followed by their text: the wrong answers move to the same question's new number (those
+    // of removed questions go), and each student keeps the same question at the same alley. Only alleys whose
+    // question is gone (or whose text changed) get another one, so an edit of an explanation changes nothing
+    // a student sees, and a choice on its way is judged with the question the student read.
+    const where = new Map(quizData.map((q, i) => [q.question, i]));
+    const moved = room.quizData.map((q) => (where.has(q.question) ? where.get(q.question) : null));
+    const shownBefore = new Map([...room.students.values()].map((s) => [s, JSON.stringify(questionsOf(room, current(s)))]));
     room.quizData = quizData;
     for (const s of room.students.values()) {
-      s.wrongQuestions = s.wrongQuestions.map((n) => moved[n - 1] || null).filter(Boolean);
-      s.order = newOrder(room);
-      if (s.replay) s.replay.order = newOrder(room);
-      send(s.socket, { type: 'questions', questions: questionsOf(room, current(s)) });
+      s.wrongQuestions = s.wrongQuestions.map((n) => moved[n - 1]).filter((i) => i !== null && i !== undefined).map((i) => i + 1);
+      const plays = [s, s.replay].filter(Boolean);
+      for (const p of plays) p.order = followOrder(room, p.order.map((i) => moved[i]));
+      const now = questionsOf(room, current(s));
+      if (JSON.stringify(now) !== shownBefore.get(s)) send(s.socket, { type: 'questions', questions: now });
     }
     broadcastTeachers(room, { type: 'quiz_saved', quizData });
   } else if (msg.type === 'update_settings') {
@@ -290,12 +309,13 @@ function handleJoin(room, conn, ctx) {
   const pupil = old || newPupil(ctx.display_name, room);
   pupil.name = ctx.display_name;
   pupil.socket = conn;
-  // A screen that (re)joins shows an escaped student the victory screen (a replay starts again from there).
-  pupil.replay = null;
   room.students.set(id, pupil);
+  // A screen that (re)joins goes on where the student is (a replay too, while the server runs). With the
+  // explanation of a wrong answer still open, the verdict is sent again so it can be shown.
+  const p = current(pupil);
   send(conn, {
     type: 'join_ok', sessionId: id, run_id: ctx.run_id, settings: room.settings, sessionEnded: room.sessionEnded,
-    progress: progressOf(pupil), questions: questionsOf(room, pupil),
+    progress: progressOf(pupil), questions: questionsOf(room, p), wrong: p.status === 'wrong' ? p.lastWrong || null : null,
   });
   broadcastTeachers(room, { type: 'student_joined', ...pupilView(id, pupil) });
   return id;
@@ -310,7 +330,8 @@ function questionsOf(room, p) {
 }
 /** A report that does not fit where the student is: the screen is told where the server has the student. */
 function sync(room, conn, s) {
-  send(conn, { type: 'progress_sync', progress: progressOf(s), questions: questionsOf(room, current(s)) });
+  const p = current(s);
+  send(conn, { type: 'progress_sync', progress: progressOf(s), questions: questionsOf(room, p), wrong: p.status === 'wrong' ? p.lastWrong || null : null });
 }
 
 /**
@@ -357,6 +378,7 @@ function handleChoose(room, conn, id, msg) {
     }
   }
   verdict.next = { stage: p.stage, status: p.status };
+  p.lastWrong = verdict.correct ? null : verdict; // shown again if the screen reconnects before "다시 하기"
   send(conn, verdict);
   broadcastTeachers(room, { type: 'student_update', ...pupilView(id, s) });
   // Told when the last student escapes (not again for a replay or a reconnect).
@@ -373,6 +395,7 @@ function handleRetry(room, conn, id) {
   const p = current(s);
   if (p.status !== 'wrong') { sync(room, conn, s); return; }
   p.status = 'playing';
+  p.lastWrong = null;
   p.enteredAt = Date.now();
   broadcastTeachers(room, { type: 'student_update', ...pupilView(id, s) });
 }

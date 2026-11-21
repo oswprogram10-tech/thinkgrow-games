@@ -23,7 +23,8 @@ const PACK_DIR = process.env.TG_EDUWORLD_PACK_DIR || resolve(ROOT, '..', 'thinkg
 const PACK_FILE = join(PACK_DIR, 'packs', PACK_ID, '1', 'pack.json');
 // `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
 const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
-  : process.execArgv.some((a) => a.startsWith('--test-skip-pattern') && a.includes('browser')) ? 'browser tests filtered out (npm run test:unit)'
+  : ((a) => { const i = a.findIndex((x) => x.startsWith('--test-skip-pattern')); const p = i < 0 ? '' : a[i].includes('=') ? a[i].slice(a[i].indexOf('=') + 1) : a[i + 1] || ''; return /^\^?browser:$/.test(p); })(process.execArgv)
+    ? 'browser tests filtered out (npm run test:unit)'
   : !existsSync(PACK_FILE) ? `asset pack build folder not found: ${PACK_FILE} (set TG_EDUWORLD_PACK_DIR to the app's scripts/eduworld_asset_pack.py output)` : false;
 
 const require = createRequire(import.meta.url);

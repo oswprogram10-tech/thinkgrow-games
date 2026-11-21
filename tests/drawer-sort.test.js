@@ -18,7 +18,8 @@ const GAME_DIR = join(ROOT, 'games', 'drawer-sort');
 const STAGE_COUNT = 10; // STAGES_DATA.length in sources/drawer-sort/src/data/stages.ts
 // `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
 const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
-  : process.execArgv.some((a) => a.startsWith('--test-skip-pattern') && a.includes('browser')) ? 'browser tests filtered out (npm run test:unit)' : false;
+  : ((a) => { const i = a.findIndex((x) => x.startsWith('--test-skip-pattern')); const p = i < 0 ? '' : a[i].includes('=') ? a[i].slice(a[i].indexOf('=') + 1) : a[i + 1] || ''; return /^\^?browser:$/.test(p); })(process.execArgv)
+    ? 'browser tests filtered out (npm run test:unit)' : false;
 
 test('drawer-sort manifest passes the manifest check', () => {
   const manifest = JSON.parse(readFileSync(join(GAME_DIR, 'manifest.json'), 'utf8'));
