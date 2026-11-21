@@ -129,6 +129,9 @@ function withRows(record) {
   return { ...record, assetRows: Assets.rowsFor(ids) };
 }
 
+// The worksheet is a file the teacher downloads and opens on its own (no link back, its own style).
+const WORKSHEET_CSS = 'body{font-family:sans-serif;padding:30px;max-width:800px;margin:auto;color:#222;background:#fff}svg{width:100%;max-height:380px;border:1px solid #ccc;fill:#608669}svg text{font:12px sans-serif;fill:#333}p{margin:18px 0;font-size:12pt}h2{margin-top:30px}button{font:inherit;padding:8px 16px}@media print{.no-print{display:none}body{padding:0;max-width:none}}';
+
 function worksheetMap(lesson) {
   const world = Lessons.worldFor(lesson), bounds = world.bounds || { minX: -42, minZ: -42, maxX: 42, maxZ: 42 }, span = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ), scale = 380 / span, px = (x) => 20 + (x - bounds.minX) * scale, pz = (z) => 20 + (z - bounds.minZ) * scale;
   let shapes = '';
@@ -213,6 +216,8 @@ async function handleApi(req, res, route, url, ctx) {
     const input = await body(req);
     let draft;
     try { draft = Lessons.validateDraft(input); } catch (e) { throw new Fault(e.message); }
+    // a file from elsewhere is reviewed again by this teacher (as a lesson taken from the sharing is)
+    draft.curriculum = { ...draft.curriculum, reviewed: false };
     return send(res, 200, withRows({ draft }));
   }
   // Lesson sharing between teachers (GAME-S4). The teacher screen hands a share it took from the app's sharing
@@ -257,7 +262,7 @@ async function handleApi(req, res, route, url, ctx) {
     if (revisionId && !revision) throw new Fault('REVISION_NOT_FOUND', 404);
     const lesson = revision ? revision.lesson : record.draft;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Disposition': 'inline', 'Cache-Control': 'no-store' });
-    res.end('<!doctype html><html lang="ko"><meta charset="utf-8"><title>' + escapeHtml(lesson.title) + ' 학습지</title><link rel="stylesheet" href="../classroom.css"><body class="worksheet"><p><a href="../teacher.html">← 교사 작업실로 돌아가기</a></p><h1>' + escapeHtml(lesson.title) + '</h1><p>이름 __________ 짝 __________ 날짜 __________</p><p>지도 번호 ' + lesson.seed + ' · ' + (revision ? '판본 ' + revision.number : '초안') + ' · ' + (lesson.curriculum.reviewed ? '교사 검수 표시' : '검수 전 연습') + '</p>' + worksheetMap(lesson) + '<h2>안내자 기록</h2><p>상대에게 설명할 내용: __________________________________________</p><h2>이동자·제작자 기록</h2><p>따라 한 순서와 결과: __________________________________________</p><p>역할을 바꾼 뒤 알게 된 점: ____________________________________</p><p>성취기준: ' + escapeHtml(lesson.curriculum.standardCode || '검수 전') + '</p><p>자료 출처: ' + escapeHtml(lesson.curriculum.source) + '</p><p>브라우저의 인쇄 메뉴에서 출력하거나 PDF로 저장하세요.</p></body></html>');
+    res.end('<!doctype html><html lang="ko"><meta charset="utf-8"><title>' + escapeHtml(lesson.title) + ' 학습지</title><style>' + WORKSHEET_CSS + '</style><body class="worksheet"><p class="no-print"><button type="button" onclick="print()">인쇄하기</button></p><h1>' + escapeHtml(lesson.title) + '</h1><p>이름 __________ 짝 __________ 날짜 __________</p><p>지도 번호 ' + lesson.seed + ' · ' + (revision ? '판본 ' + revision.number : '초안') + ' · ' + (lesson.curriculum.reviewed ? '교사 검수 표시' : '검수 전 연습') + '</p>' + worksheetMap(lesson) + '<h2>안내자 기록</h2><p>상대에게 설명할 내용: __________________________________________</p><h2>이동자·제작자 기록</h2><p>따라 한 순서와 결과: __________________________________________</p><p>역할을 바꾼 뒤 알게 된 점: ____________________________________</p><p>성취기준: ' + escapeHtml(lesson.curriculum.standardCode || '검수 전') + '</p><p>자료 출처: ' + escapeHtml(lesson.curriculum.source) + '</p><p class="no-print">위 "인쇄하기" 버튼이나 브라우저의 인쇄 메뉴로 출력하거나 PDF로 저장하세요.</p></body></html>');
     return undefined;
   }
   throw new Fault('API_NOT_FOUND', 404);

@@ -20,7 +20,7 @@
   $('#lesson-version').textContent=record?'저장 버전 '+record.version+' · 판본 '+record.revisions.length+'개':'아직 저장하지 않은 수업';candidates();
   // a lesson taken from the sharing names who shared it (text only: another teacher wrote the name)
   const origin=record?.sharedFrom;$('#lesson-origin').hidden=!origin;$('#lesson-origin').textContent=origin?origin.authorName+' 선생님의 나눔에서 가져옴':'';
-  $('#worksheet').hidden=!record;if(record)$('#worksheet').href=TgClient.url('api/worksheet?'+new URLSearchParams({lessonId:record.id}));editor.setLesson(draft);
+  $('#worksheet').hidden=!record;editor.setLesson(draft);
  }
  function candidates(){const target=$('#map-candidates');target.replaceChildren();const base=draft.seed;for(const offset of [0,17,101]){const seed=(base+offset)>>>0,button=document.createElement('button');button.type='button';button.textContent='지도 '+seed;button.addEventListener('click',safe(async()=>editor.changeSeed(seed)));target.append(button);}}
  async function refresh(){
@@ -75,8 +75,12 @@
  $('#lesson-seed').addEventListener('change',safe(async()=>{editor.changeSeed(Core.parseSeed($('#lesson-seed').value.trim()));}));
  $('#save-lesson').addEventListener('click',safe(save));
  $('#publish-lesson').addEventListener('click',safe(async()=>{await save();record=useRecord(await api.request('lessons/'+record.id+'/publish',{method:'POST',data:{expectedVersion:record.version}}));draft=Lessons.clone(record.draft);fill();await refresh();$('#run-lesson').value=record.id;revisions(true);notice('변하지 않는 수업 판본을 저장했습니다. "수업 운영"에서 이 판본으로 시작할 수 있습니다.');}));
- $('#export-lesson').addEventListener('click',safe(async()=>api.download('eduworld-lesson.json',readDraft())));
- $('#import-lesson').addEventListener('change',safe(async event=>{const file=event.target.files[0];if(!file)return;if(file.size>64000)throw Error('수업 파일은 64KB 이하로 준비해 주세요.');let value;try{value=JSON.parse(await file.text());}catch{throw Error('수업 파일을 읽지 못했습니다. JSON 파일인지 확인해 주세요.');}const checked=useRecord(await api.request('lessons/check',{method:'POST',data:value}));draft=Lessons.validateDraft(checked.draft);record=null;fill();event.target.value='';notice('수업 파일을 불러왔습니다. 초안 저장으로 내 자료실에 보관하세요.');}));
+ // The worksheet is downloaded as a file (opening it here would replace this screen and lose unsaved edits): the newest
+ // revision when there is one, else the saved draft.
+ $('#worksheet').addEventListener('click',safe(async()=>{if(!record)return;const revision=record.revisions.at(-1),query=new URLSearchParams({lessonId:record.id,...(revision?{revisionId:revision.id}:{})});const response=await TgClient.fetch('api/worksheet?'+query);if(!response.ok)throw Error('학습지를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.');api.download('학습지-'+record.draft.title.replace(/[\\/:*?"<>|]/g,'_')+'.html',await response.text(),'text/html');notice((revision?'판본 '+revision.number:'저장한 초안')+' 학습지를 내려받았습니다. 파일을 열어 인쇄하세요.');}));
+ // compact JSON: what was exported can always be imported again (the server checks the size)
+ $('#export-lesson').addEventListener('click',safe(async()=>api.download('eduworld-lesson.json',JSON.stringify(readDraft()))));
+ $('#import-lesson').addEventListener('change',safe(async event=>{const file=event.target.files[0];if(!file)return;event.target.value='';if(file.size>1024*1024)throw Error('수업 파일이 너무 큽니다. 에듀월드에서 내보낸 JSON 파일인지 확인해 주세요.');let value;try{value=JSON.parse(await file.text());}catch{throw Error('수업 파일을 읽지 못했습니다. JSON 파일인지 확인해 주세요.');}const checked=useRecord(await api.request('lessons/check',{method:'POST',data:value}));draft=Lessons.validateDraft(checked.draft);record=null;fill();notice('수업 파일을 불러왔습니다. 내용을 검토하고 검수 표시를 다시 한 뒤 초안 저장으로 보관하세요.');}));
  $('#run-lesson').addEventListener('change',()=>revisions(true));
  $('#start-run').addEventListener('click',safe(async()=>{await api.request('start',{method:'POST',data:{classId,lessonId:$('#run-lesson').value,revisionId:$('#run-revision').value||null,mode:$('#run-mode')?.value||'lesson'}});await live();notice('수업을 시작했습니다. 학생 화면이 바로 바뀝니다.');}));
  document.querySelectorAll('[data-control]').forEach(button=>button.addEventListener('click',safe(async()=>{if(!runState?.run)throw Error('진행 중인 수업을 선택해 주세요.');await api.request('control',{method:'POST',data:{classId,runId:runState.run.id,action:button.dataset.control}});})));

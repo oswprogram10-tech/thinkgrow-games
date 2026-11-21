@@ -238,6 +238,8 @@ test('eduworld: an imported lesson file is checked by the server, which answers 
   assert.equal(checked.status, 200, checked.text);
   assert.equal(checked.json().draft.assets.length, 3);
   assert.equal(checked.json().assetRows.assets.length, 3);
+  assert.equal(lesson.curriculum.reviewed, true);
+  assert.equal(checked.json().draft.curriculum.reviewed, false, 'a file from elsewhere is reviewed again');
   assert.deepEqual((await call(proc, t, 'GET', '/api/lessons')).json(), [], 'nothing saved');
   const bad = { ...lesson, assets: [{ ...lesson.assets[0], assetId: 'model:not-there-1' }] };
   assert.equal((await call(proc, t, 'POST', '/api/lessons/check', bad)).json().error, 'ASSET_UNKNOWN');
