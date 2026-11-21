@@ -1,2 +1,403 @@
-// Toolbar and glass panels of the full-screen 3D editor (filled in by step 1's UI work).
-(() => { 'use strict'; window.EduEditor3DUI = { mount() {} }; })();
+// Toolbar and glass panels of the full-screen 3D editor (plan step 1). Plain DOM, no framework.
+// editor3d.js owns the layer and gives us `e3d.api()`; this file only draws the toolbar (bottom centre) and the
+// panel that opens above it, and talks to the map editor through that api. Text that comes from the page
+// (option labels) is always put in with textContent. The icons are fixed SVG strings in this file, turned into
+// elements by toSvg() with createElementNS: no markup sink (innerHTML & co.) is used anywhere.
+(() => {
+ 'use strict';
+
+ const el = (tag, className, text, attrs) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  if (attrs) for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+ };
+ const button = (className, text, label, attrs) => el('button', className, text, { type: 'button', ...(label ? { 'aria-label': label } : {}), ...attrs });
+ const mod = (n, m) => ((n % m) + m) % m;
+ const fire = (node, types) => { for (const type of types) node.dispatchEvent(new Event(type, { bubbles: true })); };
+
+ // ---- static SVG (stroke white 2px, 48 box)
+ const SVG_OPEN = '<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
+ const svg = (inner) => SVG_OPEN + inner + '</svg>';
+ const SVG_NS = 'http://www.w3.org/2000/svg';
+ // Build SVG elements from one of this file's fixed icon strings (tags with "quoted" attributes, nested <g>).
+ function toSvg(markup) {
+  const frag = document.createDocumentFragment(), stack = [frag];
+  for (const m of String(markup || '').matchAll(/<(\/?)([a-zA-Z]+)([^>]*?)(\/?)>/g)) {
+   const [, closing, tag, attrs, selfClosing] = m;
+   if (closing) { if (stack.length > 1) stack.pop(); continue; }
+   const node = document.createElementNS(SVG_NS, tag);
+   for (const a of attrs.matchAll(/([a-zA-Z:-]+)="([^"]*)"/g)) node.setAttribute(a[1], a[2]);
+   stack[stack.length - 1].append(node);
+   if (!selfClosing) stack.push(node);
+  }
+  return frag;
+ }
+ const SHAPES = {
+  'road-sketch': '<path d="M7 33c7-16 13 6 20-8s9-9 14-11"/><path d="M35 9l5 5"/>',
+  'road-straight': '<path d="M9 39L39 9"/><circle cx="9" cy="39" r="3"/><circle cx="39" cy="9" r="3"/>',
+  'road-curve': '<path d="M9 39C9 18 20 10 39 10"/><circle cx="9" cy="39" r="3"/><circle cx="39" cy="10" r="3"/>',
+  'road-grid': '<path d="M17 8v32M31 8v32M8 17h32M8 31h32"/>',
+  'road-parallel': '<path d="M8 30L30 8M18 40L40 18"/>',
+  'road-circle': '<circle cx="24" cy="24" r="10"/><path d="M24 4v10M24 34v10M4 24h10M34 24h10"/>',
+  'road-node': '<path d="M8 36l16-16 16 8"/><circle cx="8" cy="36" r="3"/><circle cx="24" cy="20" r="3"/><circle cx="40" cy="28" r="3"/>',
+  'road-segment': '<circle cx="10" cy="34" r="4"/><circle cx="38" cy="14" r="4"/><path d="M14 31l20-14" stroke-dasharray="3 4"/>',
+  'road-delete': '<path d="M6 36l36-10"/><path d="M18 10l12 12M30 10L18 22"/>',
+  closure: '<circle cx="24" cy="24" r="15"/><path d="M15 24h18"/>',
+  building: '<path d="M9 22L24 8l15 14"/><path d="M13 20v20h22V20"/><path d="M20 40V30h8v10"/>',
+  sign: '<path d="M24 20v22"/><rect x="10" y="7" width="28" height="15" rx="3"/>',
+  tree: '<circle cx="24" cy="18" r="11"/><path d="M24 29v13"/>',
+  erase: '<path d="M10 32l16-18 12 11-12 13H16z"/><path d="M20 38h20"/>',
+  raise: '<path d="M6 38c8 0 8-14 18-14s10 14 18 14"/><path d="M24 6v12M18 12l6-6 6 6"/>',
+  lower: '<path d="M6 24c8 0 8 14 18 14s10-14 18-14"/><path d="M24 42V30M18 36l6 6 6-6"/>',
+  smooth: '<path d="M6 18c6-6 12 6 18 0s12 6 18 0"/><path d="M6 30c6-6 12 6 18 0s12 6 18 0"/>',
+  land: '<path d="M6 36h36"/><path d="M10 36c4-12 10-16 14-16s10 4 14 16"/><path d="M24 6v8M20 10h8"/>',
+  water: '<path d="M6 28c4-4 8 4 12 0s8 4 12 0 8 4 12 0"/><path d="M24 6c5 7 8 11 8 15a8 8 0 01-16 0c0-4 3-8 8-15z"/>',
+  'landmark:park': '<circle cx="18" cy="17" r="9"/><path d="M18 26v14M8 40h32"/><path d="M32 40V30h8v10"/>',
+  'landmark:library': '<path d="M8 12h14c2 0 2 2 2 2v26s0-2-2-2H8z"/><path d="M40 12H26c-2 0-2 2-2 2v26s0-2 2-2h14z"/>',
+  'landmark:museum': '<path d="M6 18L24 7l18 11z"/><path d="M12 22v14M20 22v14M28 22v14M36 22v14M6 40h36"/>',
+  dot: '<circle cx="24" cy="24" r="8"/>',
+ };
+ const HOUSE = '<path d="M10 23L24 9l14 14"/><path d="M14 21v17h20V21"/><path d="M21 38V29h6v9"/>';
+ const BAR = {
+  // toolbar icons, 24 box
+  view: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  road: '<path d="M9 3L4 21M15 3l5 18"/><path d="M12 5v2M12 11v2M12 17v2"/>',
+  things: '<path d="M3 11l9-8 9 8"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-6h4v6"/>',
+  land: '<path d="M2 20l7-12 4 6 3-4 6 10z"/>',
+  place: '<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  settings: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+ };
+ const barIcon = (key) => '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + BAR[key] + '</svg>';
+
+ // ---- tool names (copied from editor-menu.js, which does not export them)
+ const TOOL_NAMES = {
+  'road-sketch': '자유 곡선 길', 'road-straight': '곧은 길', 'road-curve': '굽은 길', 'road-grid': '격자 도로망', 'road-parallel': '평행 도로',
+  'road-circle': '원형 길·회전교차로', 'road-node': '길 점 추가·옮기기', 'road-segment': '두 점 잇기', 'road-delete': '길 지우기', closure: '길 막기·풀기',
+  building: '임시 건물', sign: '표지판', tree: '나무', erase: '놓은 것 지우기',
+  raise: '높이 올리기', lower: '높이 낮추기', smooth: '고르게 다듬기', land: '땅 늘리기', water: '땅 깎아 물 만들기',
+  'landmark:park': '공원 입구', 'landmark:library': '도서관 입구', 'landmark:museum': '박물관 입구',
+ };
+ const SIM_NOTE = '지금은 가운데 2D 지도에서 편집해요. 3D에서 바로 편집하기는 다음 단계에서 열려요.';
+ const CATEGORY_TOOLS = {
+  road: ['road-sketch', 'road-straight', 'road-curve', 'road-grid', 'road-parallel', 'road-circle', 'road-node', 'road-segment', 'road-delete', 'closure'],
+  things: ['building', 'sign', 'tree', 'erase'],
+  land: ['raise', 'lower', 'smooth', 'land', 'water'],
+  place: ['landmark:park', 'landmark:library', 'landmark:museum'],
+ };
+ const TITLES = { view: '둘러보기', road: '길 만들기', things: '건물·물건 놓기', land: '땅 다듬기', place: '수업 장소 정하기', settings: '설정', more: '더 보기' };
+ const BUTTONS = [['view', '보기'], ['road', '길'], ['things', '건물·물건'], ['land', '땅'], ['place', '수업 장소'], ['settings', '설정'], ['more', '더 보기']];
+ const ROTATIONS = Array.from({ length: 24 }, (_, i) => i * 15);
+ const SCALES = [0.6, 0.8, 1, 1.2, 1.5, 2];
+ const ELEVATIONS = [0, 2, 4, 6, 8];
+
+ // ---- carousel icons: each returns { node, set(item, index) }
+ const iconHolder = (inner) => { const node = el('div', 'e3d-ico'); node.append(toSvg(inner)); return node; };
+ // kind icons: shapes stacked, the chosen one fades in
+ function kindIcon(items) {
+  const node = iconHolder(), shapes = items.map((item) => { const s = el('span', 'e3d-shape'); s.append(toSvg(svg(SHAPES[item.value] || SHAPES.dot))); node.append(s); return s; });
+  return { node, set: (item, i) => shapes.forEach((s, n) => s.classList.toggle('on', n === i)) };
+ }
+ // width: a road bar that gets thicker
+ function widthIcon() {
+  const node = iconHolder(svg('<rect class="e3d-bar" x="4" y="19" width="40" height="10" rx="2" fill="rgba(255,255,255,.22)"/><path d="M8 24h6M21 24h6M34 24h6" stroke-dasharray="1 0"/>'));
+  const bar = node.querySelector('.e3d-bar');
+  return { node, set: (item) => { bar.style.transform = `scaleY(${Math.min(2, Math.max(0.35, (Number(item.value) || 6.4) / 6.4))})`; } };
+ }
+ // elevation: the road lifts up, pillars grow under it
+ function liftIcon() {
+  const node = iconHolder(svg('<path d="M4 42h40"/><g class="e3d-pil"><path d="M12 24v18M24 24v18M36 24v18"/></g><g class="e3d-lift"><rect x="4" y="22" width="40" height="7" rx="2" fill="rgba(255,255,255,.22)"/></g>'));
+  const lift = node.querySelector('.e3d-lift'), pil = node.querySelector('.e3d-pil');
+  return { node, set: (item) => { const m = Number(item.value) || 0; lift.style.transform = `translateY(${12 - m * 2}px)`; pil.style.transform = `scaleY(${m ? 0.25 + m / 8 * 0.45 : 0.01})`; pil.style.opacity = m ? '1' : '0'; } };
+ }
+ // brush size: a circle that grows
+ function brushIcon() {
+  const node = iconHolder(svg('<circle class="e3d-circ" cx="24" cy="24" r="14" fill="rgba(255,255,255,.14)"/><circle cx="24" cy="24" r="2" fill="#fff"/>'));
+  const c = node.querySelector('.e3d-circ');
+  return { node, set: (item, i, n) => { c.style.transform = `scale(${0.3 + 0.7 * (n > 1 ? i / (n - 1) : 1)})`; } };
+ }
+ // rotation: a house that turns (the shortest way round, so 345 -> 0 does not spin back)
+ function rotateIcon() {
+  const node = iconHolder(svg(`<g class="e3d-house">${HOUSE}</g>`)), house = node.querySelector('.e3d-house');
+  let shown = 0;
+  return { node, set: (item) => { const target = Number(item.value) || 0; shown += mod(target - shown + 180, 360) - 180; house.style.transform = `rotate(${shown}deg)`; } };
+ }
+ // scale: a house that grows
+ function scaleIcon() {
+  const node = iconHolder(svg(`<g class="e3d-house">${HOUSE}</g>`)), house = node.querySelector('.e3d-house');
+  return { node, set: (item) => { house.style.transform = `scale(${0.5 + 0.5 * (Number(item.value) || 1)})`; } };
+ }
+
+ function carousel({ label, noun, items, index = 0, icon, onChange }) {
+  const col = el('div', 'e3d-col');
+  const prev = button('e3d-chev', '‹', `이전 ${noun}`), next = button('e3d-chev', '›', `다음 ${noun}`);
+  const value = el('div', 'e3d-val', '', { 'aria-live': 'polite' });
+  const picker = el('div', 'e3d-pick');
+  picker.append(prev, value, next);
+  col.append(el('span', 'e3d-col-label', label), icon.node, picker);
+  let current = 0;
+  const show = (i) => { current = mod(i, items.length); value.textContent = items[current].text; icon.set(items[current], current, items.length); };
+  prev.addEventListener('click', () => { show(current - 1); onChange?.(items[current], current); });
+  next.addEventListener('click', () => { show(current + 1); onChange?.(items[current], current); });
+  show(index);
+  return { el: col, items, set: (i) => show(i), setValue: (v) => { const i = items.findIndex((it) => String(it.value) === String(v)); if (i >= 0) show(i); return i >= 0; }, index: () => current };
+ }
+
+ function switchRow(name, get, set) {
+  const row = el('div', 'e3d-switch-row');
+  const sw = button('e3d-switch', null, name, { role: 'switch' });
+  sw.append(el('span', 'e3d-knob'));
+  const sync = () => sw.setAttribute('aria-checked', String(Boolean(get())));
+  sw.addEventListener('click', () => { try { set(!get()); } catch (e) { /* the map editor reports its own errors */ } sync(); });
+  sync();
+  row.append(el('span', 'e3d-switch-name', name), sw);
+  return { el: row, sync };
+ }
+
+ function mount(e3d) {
+  if (e3d.ui) { e3d.ui.refresh(); return; }
+  const api = e3d.api(), editor = api.editor;
+  // editor.$ only searches the editor's own root; while the 2D map is large, its road bar (road-elevation) lives in our layer
+  const $ = (id) => editor.$(id) || e3d.root.querySelector(`[data-map="${id}"]`);
+  const ui = e3d.ui = {};
+  const tools = () => new Map(api.tools().map((t) => [t.value, t]));
+  let current = 'view', isOpen = false, panelId = null, carousels = [], switches = [], hideTimer = 0, fitTimer = 0;
+
+  // ---- DOM: panel host above the toolbar
+  const host = el('div', 'e3d-panel-host');
+  host.hidden = true;
+  const panel = el('div', 'e3d-panel e3d-glass', null, { role: 'region' });
+  const head = el('div', 'e3d-panel-head');
+  const title = el('h2', 'e3d-panel-title', '');
+  const closeBtn = button('e3d-icon-button', '×', '패널 닫기');
+  head.append(title, closeBtn);
+  const fit = el('div', 'e3d-fit'), body = el('div', 'e3d-body');
+  fit.append(body);
+  panel.append(head, fit);
+  host.append(panel);
+
+  const bar = el('div', 'e3d-bar e3d-glass', null, { role: 'toolbar', 'aria-label': '3D 편집 도구' });
+  const pill = el('span', 'e3d-bar-pill', null, { 'aria-hidden': 'true' });
+  bar.append(pill);
+  const buttons = {};
+  for (const [id, name] of BUTTONS) {
+   const b = buttons[id] = button('e3d-bar-btn', null, name, { 'aria-pressed': 'false', title: name });
+   b.append(toSvg(barIcon(id === 'road' ? 'road' : id)));
+   b.addEventListener('click', () => (isOpen && current === id ? closePanel() : choose(id)));
+   bar.append(b);
+  }
+  api.dock.append(host, bar);
+  // the large 2D map is sized from the dock height (see classroom.css)
+  const measure = () => e3d.root.style.setProperty('--e3d-dock-h', api.dock.offsetHeight + 'px');
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(api.dock); else window.addEventListener('resize', measure);
+  measure();
+  closeBtn.addEventListener('click', () => closePanel());
+
+  const placePill = (still) => {
+   const b = buttons[current];
+   if (!b || !b.offsetWidth) return;
+   if (still) pill.classList.add('e3d-still');
+   pill.style.transform = `translateX(${b.offsetLeft}px)`;
+   if (still) { void pill.offsetWidth; pill.classList.remove('e3d-still'); }
+  };
+  const markButtons = () => { for (const [id] of BUTTONS) buttons[id].setAttribute('aria-pressed', String(id === current)); };
+
+  // ---- panel contents
+  const toolItems = (id) => { const have = tools(); return CATEGORY_TOOLS[id].filter((v) => have.has(v)).map((v) => ({ value: v, text: TOOL_NAMES[v] || have.get(v).label })); };
+  // the carousel that picks the tool; also puts the editor into tool mode on the 2D map
+  function toolCarousel(id, label, noun) {
+   const items = toolItems(id);
+   if (!items.length) return null;
+   const at = items.findIndex((it) => it.value === api.tool());
+   const apply = (item) => { api.setTool(item.value); api.setMode('tool'); api.big2D(true); };
+   const c = carousel({ label, noun, items, index: Math.max(0, at), icon: kindIcon(items), onChange: apply });
+   c.tool = true;
+   apply(items[c.index()]);
+   return c;
+  }
+  const selectCarousel = (select, label, noun, icon) => {
+   if (!select) return null;
+   const items = [...select.options].map((o) => ({ value: o.value, text: o.textContent }));
+   if (!items.length) return null;
+   const c = carousel({ label, noun, items, index: Math.max(0, select.selectedIndex), icon, onChange: (item) => { select.value = item.value; fire(select, ['change']); } });
+   return c;
+  };
+  const numberCarousel = (input, label, noun, items, icon) => {
+   if (!input) return null;
+   const near = items.reduce((best, it, i) => (Math.abs(it.value - Number(input.value)) < Math.abs(items[best].value - Number(input.value)) ? i : best), 0);
+   return carousel({ label, noun, items, index: near, icon, onChange: (item) => { input.value = String(item.value); fire(input, ['input', 'change']); } });
+  };
+  const note = (text) => el('p', 'e3d-note', text);
+
+  const BUILD = {
+   view() {
+    const col = el('div', 'e3d-col e3d-col-wide');
+    const list = el('dl', 'e3d-keys');
+    for (const [k, v] of [['이동', 'W A S D·방향키, 가운데 드래그, 화면 가장자리'], ['회전', '오른쪽 드래그·Q E'], ['기울이기', 'R F'], ['확대', '휠·+ −'], ['처음 시점', 'Home']]) list.append(el('dt', null, k), el('dd', null, v));
+    const reset = button('e3d-pill-btn', '처음 시점으로', '처음 시점으로 돌아가기');
+    reset.addEventListener('click', () => api.resetCamera());
+    col.append(el('span', 'e3d-col-label', '카메라'), list, reset);
+    return { cols: [col] };
+   },
+   road() {
+    if (editor.lesson?.map?.roadMode !== 'manual') {
+     const col = el('div', 'e3d-col e3d-col-wide');
+     col.append(note('이 수업의 길은 자동으로 만들어졌어요. 길을 직접 그리려면 먼저 어떻게 시작할지 골라 주세요.'));
+     const row = el('div', 'e3d-btn-row');
+     for (const [text, id] of [['지금 길을 가져와 직접 고치기', 'road-manual'], ['길 없이 처음부터 그리기', 'road-empty']]) {
+      const b = button('e3d-pill-btn', text, text);
+      b.addEventListener('click', () => { try { $(id)?.click(); } catch (e) { /* reported by the editor */ } render('road', true); });
+      row.append(b);
+     }
+     col.append(row);
+     return { cols: [col] };
+    }
+    const cols = [
+     toolCarousel('road', '길 종류', '길 종류'),
+     selectCarousel($('river-width'), '길 폭', '길 폭', widthIcon()),
+     numberCarousel($('road-elevation'), '길 높이', '길 높이', ELEVATIONS.map((m) => ({ value: m, text: m ? `+${m}m` : '지상' })), liftIcon()),
+    ];
+    return { cols, foot: SIM_NOTE };
+   },
+   things() {
+    return {
+     cols: [
+      toolCarousel('things', '종류', '종류'),
+      numberCarousel($('rotation'), '돌리기', '돌리는 각도', ROTATIONS.map((d) => ({ value: d, text: `${d}°` })), rotateIcon()),
+      numberCarousel($('scale'), '크기', '크기', SCALES.map((s) => ({ value: s, text: `${s}배` })), scaleIcon()),
+     ],
+     extra: $('road-align') ? [switchRow('길 옆에 맞추기', () => api.check('road-align'), (on) => api.setCheck('road-align', on))] : [],
+     foot: '등록된 모델은 2D 지도 옆 모델 목록에서 골라요. ' + SIM_NOTE,
+    };
+   },
+   land() {
+    return { cols: [toolCarousel('land', '붓 종류', '붓 종류'), selectCarousel($('brush'), '붓 크기', '붓 크기', brushIcon())], foot: SIM_NOTE };
+   },
+   place() {
+    return { cols: [toolCarousel('place', '장소', '장소')], foot: SIM_NOTE };
+   },
+   settings() {
+    const col = el('div', 'e3d-col e3d-col-wide');
+    const rows = [
+     switchRow('화면 가장자리로 이동', () => api.edgeScroll(), (on) => api.setEdgeScroll(on)),
+     switchRow('격자 보기', () => api.check('grid'), (on) => api.setCheck('grid', on)),
+     switchRow('높이 숫자', () => api.check('numbers'), (on) => api.setCheck('numbers', on)),
+     switchRow('걸어 보기', () => api.walking(), (on) => api.walk(on)),
+    ];
+    col.append(el('span', 'e3d-col-label', '화면과 이동'), ...rows.map((r) => r.el));
+    return { cols: [col], switches: rows };
+   },
+   more() {
+    const col = el('div', 'e3d-col e3d-col-wide');
+    const row = el('div', 'e3d-btn-row');
+    const mk = (text, fn) => { const b = button('e3d-pill-btn', text, text); b.addEventListener('click', () => { fn(); refreshMore(); }); row.append(b); return b; };
+    const big = mk('2D 크게 보기', () => api.big2D(!api.isBig()));
+    big.dataset.role = 'big';
+    const undo = mk('되돌리기', () => api.undo()); undo.dataset.role = 'undo';
+    const redo = mk('다시', () => api.redo()); redo.dataset.role = 'redo';
+    mk('처음 시점', () => api.resetCamera());
+    mk('나가기', () => api.exit());
+    const keys = el('dl', 'e3d-keys e3d-keys-compact');
+    for (const [k, v] of [['이동', 'W A S D·방향키'], ['회전', 'Q E·오른쪽 드래그'], ['기울이기', 'R F'], ['확대', '휠·+ −'], ['처음 시점', 'Home'], ['되돌리기', 'Ctrl+Z'], ['다시', 'Ctrl+Shift+Z'], ['취소·닫기', 'Esc']]) keys.append(el('dt', null, k), el('dd', null, v));
+    col.append(row, keys);
+    return { cols: [col] };
+   },
+  };
+  function refreshMore() {
+   const set = (role, fn) => { const b = body.querySelector(`[data-role="${role}"]`); if (b) fn(b); };
+   set('big', (b) => b.setAttribute('aria-pressed', String(api.isBig())));
+   set('undo', (b) => { b.disabled = !api.canUndo(); });
+   set('redo', (b) => { b.disabled = !api.canRedo(); });
+  }
+
+  function build(id) {
+   const out = BUILD[id]();
+   const frag = el('div', 'e3d-content');
+   const cols = el('div', 'e3d-cols');
+   carousels = out.cols.filter(Boolean);
+   const real = out.cols.filter(Boolean).map((c) => c.el || c);
+   if (!real.length) cols.append(el('div', 'e3d-col e3d-col-wide', '쓸 수 있는 도구가 없어요.'));
+   real.forEach((node, i) => { node.style.setProperty('--i', String(i)); cols.append(node); });
+   frag.append(cols);
+   if (out.extra?.length) { const ex = el('div', 'e3d-extra'); for (const s of out.extra) ex.append(s.el); frag.append(ex); }
+   if (out.foot) frag.append(el('p', 'e3d-foot', out.foot));
+   switches = [...(out.switches || []), ...(out.extra || [])];
+   return frag;
+  }
+
+  // paint the panel; with `animate` the height follows the new content and the columns fade in one by one
+  function render(id, animate) {
+   panelId = id;
+   title.textContent = TITLES[id];
+   panel.setAttribute('aria-label', TITLES[id]);
+   clearTimeout(fitTimer);
+   const from = fit.offsetHeight;
+   if (animate) fit.style.height = from + 'px';
+   body.replaceChildren(build(id));
+   if (id === 'more') refreshMore();
+   if (animate) {
+    body.classList.remove('e3d-stagger'); void body.offsetWidth; body.classList.add('e3d-stagger');
+    const to = body.offsetHeight;
+    void fit.offsetHeight;
+    fit.style.height = to + 'px';
+    fitTimer = setTimeout(() => { fit.style.height = ''; }, 280);
+   } else { fit.style.height = ''; body.classList.remove('e3d-stagger'); }
+  }
+
+  function openPanel(id) {
+   clearTimeout(hideTimer);
+   const was = isOpen;
+   isOpen = true;
+   host.hidden = false;
+   panel.classList.remove('e3d-out');
+   if (!was) { panel.classList.remove('e3d-in'); void panel.offsetWidth; panel.classList.add('e3d-in'); }
+   render(id, was);
+  }
+  function closePanel(immediate) {
+   if (!isOpen) return;
+   isOpen = false;
+   clearTimeout(hideTimer);
+   if (immediate) { host.hidden = true; panel.classList.remove('e3d-in', 'e3d-out'); return; }
+   panel.classList.remove('e3d-in');
+   panel.classList.add('e3d-out');
+   hideTimer = setTimeout(() => { if (!isOpen) { host.hidden = true; panel.classList.remove('e3d-out'); } }, 170);
+  }
+
+  function choose(id) {
+   current = id;
+   markButtons();
+   placePill();
+   if (id === 'view') { api.setMode('view'); api.big2D(false); }
+   openPanel(id);
+  }
+
+  // ---- keep in sync with the editor
+  const syncTool = () => {
+   if (!isOpen) return;
+   for (const c of carousels) if (c.tool) c.setValue(api.tool());
+  };
+  $('tool').addEventListener('change', syncTool);
+  api.on((type) => {
+   if (type === 'escape' && isOpen) { closePanel(); return true; }
+   if (type === 'close') { closePanel(true); return false; }
+   if (type === 'settings' || type === 'big2d') { switches.forEach((s) => s.sync()); if (isOpen && panelId === 'more') refreshMore(); }
+   return false;
+  });
+  window.addEventListener('resize', () => placePill(true));
+
+  ui.refresh = () => {
+   closePanel(true);
+   current = 'view';
+   api.setMode('view');
+   markButtons();
+   placePill(true);
+   // the layer was hidden until now, so measure again a moment later too
+   setTimeout(() => placePill(true), 60);
+  };
+  ui.refresh();
+ }
+
+ window.EduEditor3DUI = { mount };
+})();

@@ -240,3 +240,64 @@ html.e3d-open,html.e3d-open body{overflow:hidden}
 @keyframes e3d-rise{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
 .e3d-enter{border-radius:999px}
 @media (prefers-reduced-motion:reduce){.e3d *,.e3d *::before,.e3d *::after{animation-duration:1ms!important;transition-duration:1ms!important}}
+/* ---- 3D editor toolbar and panels (src/editor3d-ui.js) */
+.e3d .e3d-dock{width:min(760px,92vw)}
+.e3d .e3d-panel-host{width:100%;display:flex;justify-content:center}
+.e3d .e3d-panel-host[hidden]{display:none}
+.e3d .e3d-panel{width:100%;box-sizing:border-box;border-radius:18px;padding:18px 20px 14px;max-height:calc(100vh - 120px);overflow:auto}
+.e3d .e3d-panel.e3d-in{animation:e3d-panel-in 220ms var(--e3d-ease)}
+.e3d .e3d-panel.e3d-out{animation:e3d-panel-out 160ms var(--e3d-ease) forwards}
+@keyframes e3d-panel-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes e3d-panel-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(8px)}}
+.e3d .e3d-panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.e3d .e3d-panel-title{margin:0;font-size:15px;font-weight:600}
+.e3d .e3d-fit{overflow:hidden;transition:height 240ms var(--e3d-ease)}
+.e3d .e3d-cols{display:flex;align-items:stretch}
+.e3d .e3d-col{flex:1 1 0;min-width:0;padding:0 18px;display:flex;flex-direction:column;align-items:stretch;gap:6px;border-left:1px solid rgba(255,255,255,.12)}
+.e3d .e3d-col:first-child{border-left:0;padding-left:0}
+.e3d .e3d-col:last-child{padding-right:0}
+.e3d .e3d-col-wide{align-items:stretch}
+.e3d .e3d-col-label{font-size:12px;color:var(--e3d-muted)}
+.e3d .e3d-stagger .e3d-col{animation:e3d-col-in 240ms var(--e3d-ease) both;animation-delay:calc(var(--i,0) * 50ms)}
+@keyframes e3d-col-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.e3d .e3d-ico{position:relative;height:72px;display:grid;place-items:center}
+.e3d .e3d-ico::before{content:"";position:absolute;inset:0 14%;background:radial-gradient(circle,rgba(255,255,255,.5) 1px,transparent 1.7px) 0 0/8px 8px;-webkit-mask:radial-gradient(ellipse at center,#000 15%,transparent 70%);mask:radial-gradient(ellipse at center,#000 15%,transparent 70%);opacity:.55;pointer-events:none}
+.e3d .e3d-ico svg{position:relative;width:56px;height:56px;overflow:visible}
+.e3d .e3d-shape{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transform:scale(.82);transition:opacity 380ms ease-out,transform 380ms ease-out}
+.e3d .e3d-shape.on{opacity:1;transform:none}
+.e3d .e3d-bar,.e3d .e3d-circ,.e3d .e3d-lift,.e3d .e3d-pil,.e3d .e3d-house{transform-box:fill-box;transform-origin:center;transition:transform 380ms ease-out,opacity 380ms ease-out}
+.e3d .e3d-pil{transform-origin:50% 100%}
+.e3d .e3d-pick{display:flex;align-items:center;gap:6px}
+.e3d .e3d-val{flex:1;text-align:center;font-size:18px;font-weight:650;color:#fff;min-height:1.3em}
+.e3d .e3d-chev{flex:0 0 32px;width:32px;height:32px;border-radius:50%;border:0;background:transparent;cursor:pointer;font-size:20px;line-height:1;transition:background 120ms}
+.e3d .e3d-chev:hover{background:rgba(255,255,255,.16)}
+.e3d .e3d-switch-row,.e3d .e3d-extra .e3d-switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0}
+.e3d .e3d-extra{margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)}
+.e3d .e3d-switch-name{font-size:14px}
+.e3d .e3d-switch{position:relative;flex:0 0 34px;width:34px;height:20px;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.22);cursor:pointer;transition:background 160ms}
+.e3d .e3d-switch[aria-checked=true]{background:rgba(255,255,255,.55)}
+.e3d .e3d-knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform 160ms var(--e3d-ease)}
+.e3d .e3d-switch[aria-checked=true] .e3d-knob{transform:translateX(14px)}
+.e3d .e3d-foot{margin:12px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:var(--e3d-muted)}
+.e3d .e3d-note{margin:0 0 8px;font-size:13px;color:var(--e3d-muted);line-height:1.5}
+.e3d .e3d-btn-row{display:flex;flex-wrap:wrap;gap:8px}
+.e3d .e3d-pill-btn{align-self:flex-start;border:1px solid var(--e3d-edge);border-radius:999px;padding:8px 16px;background:rgba(255,255,255,.08);cursor:pointer;transition:background 120ms}
+.e3d .e3d-pill-btn:hover:not(:disabled){background:rgba(255,255,255,.18)}
+.e3d .e3d-pill-btn[aria-pressed=true]{background:var(--e3d-on)}
+.e3d .e3d-pill-btn:disabled{opacity:.4;cursor:default}
+.e3d .e3d-keys{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:4px 0 10px;font-size:13px}
+.e3d .e3d-keys dt{color:var(--e3d-muted)}
+.e3d .e3d-keys dd{margin:0}
+.e3d .e3d-keys-compact{grid-template-columns:max-content 1fr max-content 1fr;font-size:12px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}
+.e3d .e3d-bar{position:relative;display:flex;gap:4px;padding:6px;border-radius:999px}
+.e3d .e3d-bar-pill{position:absolute;left:6px;top:6px;width:40px;height:40px;border-radius:50%;background:var(--e3d-on);transition:transform 200ms var(--e3d-ease);pointer-events:none}
+.e3d .e3d-bar-pill.e3d-still{transition:none}
+.e3d .e3d-bar-btn{position:relative;z-index:1;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;display:grid;place-items:center;transition:background 120ms}
+.e3d .e3d-bar-btn:hover{background:var(--e3d-hover)}
+.e3d .e3d-bar-btn svg{width:22px;height:22px}
+@media (max-width:760px){.e3d .e3d-cols{flex-direction:column;gap:10px}.e3d .e3d-col{border-left:0;padding:0}}
+.e3d .e3d-chev,.e3d .e3d-switch,.e3d .e3d-bar-btn,.e3d .e3d-pill-btn,.e3d .e3d-icon-button{min-height:0;box-shadow:none;font-weight:inherit}
+.e3d .e3d-pill-btn{font-weight:500;min-height:0}
+/* the large 2D map stays above the panels: it sits at the top and is sized by the dock height (set by editor3d-ui.js) */
+.e3d .e3d-big{--cw:min(720px,calc(100vh - var(--e3d-dock-h,80px) - 170px));top:16px;transform:translateX(-50%);width:max(340px,calc(var(--cw) + 28px));max-height:calc(100vh - var(--e3d-dock-h,80px) - 40px)}
+.e3d .e3d-big-host canvas{width:var(--cw);max-width:100%;margin:0 auto}

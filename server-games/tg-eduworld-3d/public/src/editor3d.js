@@ -7,10 +7,7 @@
 (() => {
  'use strict';
  const EDGE = 24; // px from the screen edge where the camera starts to move
- const SETTINGS_KEY = 'eduworld.editor3d.v1';
- const readSettings = () => { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch { return {}; } };
- const writeSettings = (value) => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(value)); } catch { /* private window: fine */ } };
- const typing = (target) => Boolean(target?.closest?.('input,textarea,select,[contenteditable="true"]'));
+  const typing = (target) => Boolean(target?.closest?.('input,textarea,select,[contenteditable="true"]'));
  const el = (tag, className, text, attrs) => {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -23,7 +20,8 @@
  class Editor3D {
   constructor(editor) {
    this.editor = editor;
-   this.settings = { edgeScroll: true, ...readSettings() };
+   // (kept for this page only: the screens store nothing in the browser)
+   this.settings = { edgeScroll: true };
    this.held = new Set();
    this.pointer = null; // last pointer position over the layer {x, y, overStage}
    this.drag = null;
@@ -239,7 +237,7 @@
    view.freePan(vx * speed, vy * speed);
   }
 
-  setEdgeScroll(on) { this.settings.edgeScroll = Boolean(on); writeSettings(this.settings); this.emit('settings'); }
+  setEdgeScroll(on) { this.settings.edgeScroll = Boolean(on); this.emit('settings'); }
 
   // ---- minimap: the 2D map, scaled, with the part the camera sees
   drawMinimap() {
