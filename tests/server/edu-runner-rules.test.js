@@ -71,6 +71,13 @@ test('rules: what a screen is told: no answers before a gate, the wrong side whi
   assert.equal(Rules.progressFor(map, p).hintWrong, 'X', 'question 1 is O: X is the side to avoid');
   assert.equal(Rules.progressFor(map, p).review, null);
   assert.deepEqual(Rules.revealFor(map, 0), { correctAnswer: 'O', explanation: '해설' });
-  p.endReason = 'stopped';
-  assert.deepEqual(Rules.progressFor(map, p).review, [{ correctAnswer: 'O', explanation: '해설' }, { correctAnswer: 'X', explanation: '' }]);
+  p.endReason = 'eliminated';
+  assert.equal(Rules.progressFor(map, p).review, null, 'out early while the others still run: not the answers ahead');
+  assert.deepEqual(Rules.progressFor(map, p, true).review, [{ correctAnswer: 'O', explanation: '해설' }, { correctAnswer: 'X', explanation: '' }], 'when the lesson is over');
+});
+
+test('rules: without a magnet the coin radius is 2 m from the very start (the grace is only after a magnet)', () => {
+  const { at, apply } = setup([{ type: 'coin', d: 30 }]);
+  assert.match(apply('interaction', at(500, 15, { objectId: 't-0' })), /위치/);
+  assert.equal(apply('interaction', at(2600, 29, { objectId: 't-0' })), null);
 });

@@ -285,7 +285,7 @@ state.persist({
           && Number.isFinite(course.base) && Number.isFinite(course.finishDist);
         if (!okCourse) course = Rules.createCourse(map);
         room.lesson = { map, course, status: l.status, createdAt: num(l.createdAt, 0, 1e15, Date.now()),
-          archivedId: typeof l.archivedId === 'string' && room.history.some((h) => h.id === l.archivedId) ? l.archivedId : null };
+          archivedId: typeof l.archivedId === 'string' && l.archivedId.length <= 80 ? l.archivedId : null }; // kept even if the teacher deleted that saved copy (it must not come back)
         if (Array.isArray(d.players)) {
           for (const raw of d.players.slice(0, MAX_PLAYERS)) {
             const p = restorePlayer(raw, map);
@@ -340,7 +340,7 @@ function roomSnapshot(room) {
     studentCount: players.length, count, stats,
     weak: weakOf(stats),
     students: players.map((p) => ({ studentId: p.id, nickname: p.nickname, connected: p.connected, ready: !!p.ready, qIndex: p.qIndex, lives: p.lives, score: p.score, finished: p.finished, eliminated: p.eliminated, endReason: p.endReason, correct: p.answers.filter((a) => a && a.isCorrect).length })),
-    historyId: lesson.archivedId || null,
+    historyId: lesson.archivedId && room.history.some((h) => h.id === lesson.archivedId) ? lesson.archivedId : null,
   };
 }
 
@@ -591,7 +591,7 @@ async function handleApi(req, res, pathname, ctx) {
     archiveLesson(room); // normally saved when it ended already; this keeps nothing twice
     room.lesson = { map, course: Rules.createCourse(map), status: 'WAITING', createdAt: Date.now(), archivedId: null };
     for (const [id, p] of room.players) if (!p.connected) room.players.delete(id); // students of the last lesson who left are not in this one
-    for (const p of room.players.values()) Object.assign(p, Rules.createProgress(map.rules), { startedAt: null }); // a new lesson: everyone starts over
+    for (const p of room.players.values()) Object.assign(p, Rules.createProgress(map.rules), { startedAt: null, ready: false }); // a new lesson: everyone starts over
     io.to(playerChannel(room.class_id)).emit('lesson:ready');
     pushHostNow(room);
     return sendJson(res, 200, { title: map.title, status: room.lesson.status });
@@ -720,7 +720,7 @@ io.on('connection', (socket) => {
       r.players.set(p.id, p);
     }
     socket.data.studentId = p.id;
-    ack({ ok: true, studentId: p.id, nickname: p.nickname, status: lesson.status, game: startPayload(lesson), progress: Rules.progressFor(lesson.map, p) });
+    ack({ ok: true, studentId: p.id, nickname: p.nickname, status: lesson.status, game: startPayload(lesson), progress: Rules.progressFor(lesson.map, p, lesson.status === 'FINISHED') });
     return pushRoster(r);
   });
 
@@ -750,7 +750,7 @@ io.on('connection', (socket) => {
     if (!r.lesson) return ack({ error: '수업이 없습니다.' });
     if (r.lesson.status === 'FINISHED') return ack({ ok: true });
     endLesson(r);
-    for (const p of r.players.values()) if (p.socketId) io.to(p.socketId).emit('game:ended', { progress: Rules.progressFor(r.lesson.map, p) });
+    for (const p of r.players.values()) if (p.socketId) io.to(p.socketId).emit('game:ended', { progress: Rules.progressFor(r.lesson.map, p, true) });
     pushHostNow(r);
     return ack({ ok: true });
   });
@@ -761,12 +761,12 @@ io.on('connection', (socket) => {
     if (!p || p.socketId !== socket.id) return ack({ error: '학생 인증이 필요합니다.' });
     if (r.lesson.status !== 'RUNNING') return ack({ error: '진행 중인 수업이 아닙니다.' });
     const { map } = r.lesson;
-    if (kind === 'finish' && p.eliminated) return ack({ ok: true, progress: Rules.progressFor(map, p) });
+    if (kind === 'finish' && p.eliminated) return ack({ ok: true, progress: Rules.progressFor(map, p, r.lesson.status === 'FINISHED') });
     const gate = p.qIndex;
     const error = Rules.applyEvent(map, r.lesson.course, p, kind, event);
-    if (error) return ack({ error, progress: Rules.progressFor(map, p) });
+    if (error) return ack({ error, progress: Rules.progressFor(map, p, r.lesson.status === 'FINISHED') });
     pushHost(r);
-    return ack({ ok: true, progress: Rules.progressFor(map, p), reveal: kind === 'gate' ? Rules.revealFor(map, gate) : undefined });
+    return ack({ ok: true, progress: Rules.progressFor(map, p, r.lesson.status === 'FINISHED'), reveal: kind === 'gate' ? Rules.revealFor(map, gate) : undefined });
   };
   onObject('player:passed_gate', playerEvent('gate'));
   onObject('player:interaction', playerEvent('interaction'));

@@ -837,10 +837,30 @@ test('edu-runner: the middle lane is no answer; "ready" per connection; a new le
   assert.equal(after.length, 2, 'the running lesson was saved when the room was reopened');
   assert.equal((await call(game, t2, 'GET', `/api/history/${after[0].id}`)).json().students[0].endReason, 'stopped');
 
+  // a deleted saved lesson stays deleted, also after the state is restored and a new lesson is opened
+  assert.equal((await call(game, t2, 'POST', '/api/rooms', { mapId: map.id })).status, 200, 'the reopened room has no lesson yet');
+  const run2Host = await openSocket(game, t2);
+  await ask(run2Host, 'host:join');
+  const s4 = await openSocket(game, ctxOf('student', 'student-c1-4', 'c1', 'run-2', '학생4'));
+  await ask(s4, 'room:join');
+  assert.equal((await ask(run2Host, 'game:start_signal')).ok, true);
+  await ask(run2Host, 'game:end');
+  const ended3 = (await call(game, t2, 'GET', '/api/history')).json();
+  assert.equal(ended3.length, 3);
+  assert.equal((await call(game, t2, 'DELETE', `/api/history/${ended3[0].id}`)).status, 200);
+  assert.equal((await ask(run2Host, 'host:join')).snapshot.historyId, null, 'the dashboard does not point at the deleted copy');
+  const st3 = (await http(`${game.url}/__thinkgrow/state?class_id=c1`)).json().state;
+  const game3 = await startGame();
+  await restore(game3, 'c1', st3);
+  assert.equal((await call(game3, t2, 'POST', '/api/rooms', { mapId: map.id })).status, 200);
+  assert.deepEqual((await call(game3, t2, 'GET', '/api/history')).json().map((h) => h.id), ended3.slice(1).map((h) => h.id), 'not saved again');
+  game3.stop();
+  s4.disconnect(); run2Host.disconnect();
+
   // a broken %-escape is a 404, not a server error; delete
   assert.equal((await call(game, t2, 'GET', '/api/history/%E0%A4%A')).status, 404);
   assert.equal((await call(game, t2, 'GET', '/api/maps/%E0%A4%A')).status, 404);
   assert.equal((await call(game, t2, 'DELETE', `/api/history/${after[1].id}`)).status, 200);
-  assert.deepEqual((await call(game, t2, 'GET', '/api/history')).json().map((h) => h.id), [after[0].id]);
+  assert.deepEqual((await call(game, t2, 'GET', '/api/history')).json().map((h) => h.id), [ended3[1].id], 'only the one saved when the room was reopened is left');
   game.stop();
 });

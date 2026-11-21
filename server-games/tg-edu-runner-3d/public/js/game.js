@@ -1601,8 +1601,10 @@ function syncFromServer(progress) {
   S.combo = progress.combo;
   S.shield = !!progress.shield;
   S.coinCount = progress.coinCount;
-  S.hintActive = !!progress.hintActive;
-  S.hintWrong = progress.hintWrong || null;
+  if (progress.qIndex === S.qi) { // an older answer (before the last gate) must not bring back that gate's hint
+    S.hintActive = !!progress.hintActive;
+    S.hintWrong = progress.hintWrong || null;
+  }
   if (progress.review) S.review = progress.review;
   if ($('resultScore')) $('resultScore').textContent = S.score;
   updateHud();
@@ -1623,7 +1625,7 @@ function localAnswer(event, body) {
   const ev = { ...body, timeMs: Math.round(S.time * 1000), distance: S.d };
   const gate = localProgress.qIndex;
   const error = Rules.applyEvent(game, game.course, localProgress, kind, ev, 1 + ev.timeMs);
-  return { ok: !error, error: error || undefined, progress: Rules.progressFor(game, localProgress), reveal: !error && kind === 'gate' ? Rules.revealFor(game, gate) : undefined };
+  return { ok: !error, error: error || undefined, progress: Rules.progressFor(game, localProgress, !!localProgress.endReason), reveal: !error && kind === 'gate' ? Rules.revealFor(game, gate) : undefined };
 }
 
 function reportAction(event, body = {}, onAnswer) {
@@ -1636,7 +1638,7 @@ function reportAction(event, body = {}, onAnswer) {
     // A coin, item or obstacle the rules did not count (the screen and the server see it a frame apart):
     // the numbers above are already the rules', so the run simply goes on.
     if (event === 'player:interaction') return;
-    if (S.endReason === 'stopped') return;
+    if (S.endReason === 'stopped' || S.state === 'over') return; // the result screen stays (e.g. eliminated a moment earlier)
     cancelCountdown();
     if (S.state !== 'over') S.state = 'wait';
     stopBGM();

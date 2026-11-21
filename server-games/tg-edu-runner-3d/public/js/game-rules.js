@@ -57,11 +57,13 @@
    * The progress a screen is told: the snapshot, the wrong side of the next gate while a hint is active,
    * and every answer once this run has ended (for the result screen).
    */
-  function progressFor(map, p) {
+  function progressFor(map, p, lessonOver = false) {
     const out = snapshot(p);
     const q = map.questions[p.qIndex];
     out.hintWrong = p.hintActive && q ? (q.correctAnswer === 'O' ? 'X' : 'O') : null;
-    out.review = p.endReason ? map.questions.map((_, i) => revealFor(map, i)) : null;
+    // every answer only when the whole lesson is over: a student who finished or dropped out early must not be
+    // able to pass the answers of questions not yet reached to the others still running
+    out.review = lessonOver ? map.questions.map((_, i) => revealFor(map, i)) : null;
     return out;
   }
   function movementError(course, p, event, now) {
@@ -96,7 +98,7 @@
     } else if (kind === 'interaction') {
       const object = course.objects.find(x => x.id === event.objectId);
       if (!object || p.consumed.has(object.id)) return '이미 처리되었거나 존재하지 않는 오브젝트입니다.';
-      const radius = object.type === 'coin' && p.magnetUntil + MAGNET_GRACE_MS > event.timeMs ? 17 : 2;
+      const radius = object.type === 'coin' && p.magnetUntil > 0 && p.magnetUntil + MAGNET_GRACE_MS > event.timeMs ? 17 : 2;
       if (Math.abs(object.d - event.distance) > radius) return '오브젝트 위치가 올바르지 않습니다.';
       if (object.type === 'obstacle') {
         if (p.boostUntil > event.timeMs) p.score += 25;
