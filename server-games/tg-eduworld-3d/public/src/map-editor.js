@@ -271,7 +271,7 @@
   }
   notice(text,error=false){this.$('status').textContent=text;this.$('status').classList.toggle('error',error);this.onNotice(text,error);}
   undo(){
-    this.cancelRiver();this.cancelRoad();if(!this.history.length)return;
+    this.previewLesson=null;this.cancelRiver();this.cancelRoad();if(!this.history.length)return;
     this.future.push(L.clone(this.lesson));
     this.lesson=this.history.pop();
     this.fill();this.render();
@@ -279,7 +279,7 @@
     this.notice('직전 편집으로 되돌렸습니다.');
   }
   redo(){
-    this.cancelRiver();this.cancelRoad();if(!this.future.length)return;
+    this.previewLesson=null;this.cancelRiver();this.cancelRoad();if(!this.future.length)return;
     this.history.push(L.clone(this.lesson));
     this.lesson=this.future.pop();
     this.fill();this.render();
@@ -289,7 +289,7 @@
   saveDraft(){
     return L.validateDraft(this.lesson);
   }
-  setLesson(lesson,{keepHistory=false}={}){this.cancelRiver();this.cancelRoad();this.lesson=L.clone(lesson);this.selectedProcessId=this.lesson?.processLessons?.[0]?.id||null;if(!keepHistory){this.history=[];this.future=[];}this.fill();this.render();}
+  setLesson(lesson,{keepHistory=false}={}){this.previewLesson=null;this.cancelRiver();this.cancelRoad();this.lesson=L.clone(lesson);this.selectedProcessId=this.lesson?.processLessons?.[0]?.id||null;if(!keepHistory){this.history=[];this.future=[];}this.fill();this.render();}
   fill(){
    const map=this.lesson.map||M.defaults();
    for(const id of ['width','depth','shape','terrain','relief','elevation','layout']){this.$(id).value=id==='terrain'?(map.terrain||'standard'):map[id];this.$(id).disabled=this.lesson.schema!==2;}
@@ -308,6 +308,7 @@
     this.$('road-badge').textContent=isManual?'수동 도로 편집':'자동 생성 도로';this.fillProcessLessons();
   }
   commit(next,text,info={}){
+   this.previewLesson=null; // a preview shows the lesson as it was: an edit ends it
    let valid=L.validateDraft(next),entryReport=null;
    if(this.autoConnectBuildings&&!info.skipAutoEntries&&valid.schema===2&&window.EduSpaces){
     try{

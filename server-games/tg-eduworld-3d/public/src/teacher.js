@@ -3,7 +3,8 @@
  // The teacher of this class comes from the gateway: no login, no class codes. The class is the
  // gateway's class; its lessons stay when the room is reopened, the runs start again.
  let record=null,draft=Lessons.defaultLesson(),classes=[],library=[],runState=null,noticeTimer,classId=null,stream=null,streamLive=false,renderTimer=null;
- const editor=new window.EduMapEditor($('#map-editor'),{lesson:draft,onNotice:notice,onChange:(value,info={})=>{draft=value;$('#lesson-seed').value=draft.seed;if(info.fork){record=null;$('#lesson-title').value=draft.title;$('#reviewed').checked=false;$('#lesson-version').textContent='아직 저장하지 않은 새 지형 수업';$('#worksheet').hidden=true;}}});
+ let dirty=false,discardArmed=null; // (unsaved edits, see markDirty below)
+ const editor=new window.EduMapEditor($('#map-editor'),{lesson:draft,onNotice:notice,onChange:(value,info={})=>{draft=value;markDirty(true);$('#lesson-seed').value=draft.seed;if(info.fork){record=null;$('#lesson-title').value=draft.title;$('#reviewed').checked=false;$('#lesson-version').textContent='아직 저장하지 않은 새 지형 수업';$('#worksheet').hidden=true;}}});
  function notice(value,error=false){clearTimeout(noticeTimer);$('#notice').textContent=value;$('#notice').classList.toggle('error',error);$('#notice').hidden=false;noticeTimer=setTimeout(()=>$('#notice').hidden=true,error?10000:4500);}
  const safe=fn=>async event=>{try{await fn(event);}catch(error){notice(window.EduMessages.explain(error,{role:'teacher'}),true);}};
  function options(select,rows,current,placeholder){select.replaceChildren();if(placeholder){const option=document.createElement('option');option.value='';option.textContent=placeholder;select.append(option);}for(const row of rows){const option=document.createElement('option');option.value=row.id;option.textContent=row.title;select.append(option);}if(rows.some(r=>r.id===current))select.value=current;}
@@ -14,13 +15,13 @@
   draft.curriculum={grades:$('#grades').value.split(',').map(Number),standardCode:$('#standard-code').value.trim(),source:$('#source-url').value.trim(),reviewed:$('#reviewed').checked,notes:$('#review-notes').value};
   return Lessons.validateDraft(draft);
  }
- function fill(){
+ function fill({keepHistory=false}={}){
   $('#lesson-title').value=draft.title;$('#subject').value=draft.subject;$('#lesson-seed').value=draft.seed;
   $('#grades').value=draft.curriculum.grades[0]<5?'3,4':'5,6';$('#standard-code').value=draft.curriculum.standardCode;$('#source-url').value=draft.curriculum.source;$('#reviewed').checked=draft.curriculum.reviewed;$('#review-notes').value=draft.curriculum.notes;
   $('#lesson-version').textContent=record?'저장 버전 '+record.version+' · 판본 '+record.revisions.length+'개':'아직 저장하지 않은 수업';candidates();
   // a lesson taken from the sharing names who shared it (text only: another teacher wrote the name)
   const origin=record?.sharedFrom;$('#lesson-origin').hidden=!origin;$('#lesson-origin').textContent=origin?origin.authorName+' 선생님의 나눔에서 가져옴':'';
-  $('#worksheet').hidden=!record;editor.setLesson(draft);
+  $('#worksheet').hidden=!record;editor.setLesson(draft,{keepHistory});
  }
  function candidates(){const target=$('#map-candidates');target.replaceChildren();const base=draft.seed;for(const offset of [0,17,101]){const seed=(base+offset)>>>0,button=document.createElement('button');button.type='button';button.textContent='지도 '+seed;button.addEventListener('click',safe(async()=>editor.changeSeed(seed)));target.append(button);}}
  async function refresh(){
@@ -41,7 +42,7 @@
   const selected=library.find(l=>l.id===$('#run-lesson').value),revision=selected?.revisions.find(r=>r.id===$('#run-revision').value),ready=Boolean(revision?.exploreReady),option=$('#run-mode').querySelector('option[value="explore"]');
   option.disabled=!ready;option.textContent=ready?'자유 탐험 · 건물 출입':'자유 탐험 · 건물 출입 (출입할 건물을 먼저 연결해 주세요)';if(!ready&&$('#run-mode').value==='explore')$('#run-mode').value='lesson';
  }
- async function save(){const input=readDraft();record=useRecord(record?await api.request('lessons/'+record.id+'/update',{method:'POST',data:{expectedVersion:record.version,lesson:input}}):await api.request('lessons',{method:'POST',data:input}));draft=Lessons.clone(record.draft);fill();await refresh();notice('초안을 저장했습니다.');}
+ async function save(){const input=readDraft();record=useRecord(record?await api.request('lessons/'+record.id+'/update',{method:'POST',data:{expectedVersion:record.version,lesson:input}}):await api.request('lessons',{method:'POST',data:input}));draft=Lessons.clone(record.draft);fill({keepHistory:true});markDirty(false);await refresh();notice('초안을 저장했습니다.');}
  function render(){
   const run=runState?.run;const roster=classes.find(c=>c.id===classId)?.students||[];
   for(const id of ['#pair-first','#pair-second'])options($(id),roster.map(student=>({id:student.id,title:student.name})),$(id).value);
@@ -65,7 +66,7 @@
   $('#teacher-name').textContent=result.actor.name;await refresh();fill();subscribe();
  }
  document.querySelectorAll('[data-panel]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.studio-panel').forEach(panel=>panel.hidden=panel.id!==button.dataset.panel);document.querySelectorAll('[data-panel]').forEach(other=>other.classList.toggle('selected',other===button));if(button.dataset.panel==='run-panel')live().catch(e=>notice(e.message,true));}));
- $('#load-lesson').addEventListener('click',safe(async()=>{if(!$('#library').value)return;record=useRecord(await api.request('lessons/'+$('#library').value));draft=Lessons.clone(record.draft);fill();notice('최신 저장본을 불러왔습니다.');}));
+ $('#load-lesson').addEventListener('click',safe(async()=>{if(!$('#library').value||!mayDiscard('load'))return;record=useRecord(await api.request('lessons/'+$('#library').value));draft=Lessons.clone(record.draft);fill();markDirty(false);notice('최신 저장본을 불러왔습니다.');}));
  // Deleting a saved lesson takes two presses (dialogs are blocked in the sandbox): the first arms the button for 5 s.
  let deleteArmed=null;
  $('#delete-lesson').addEventListener('click',safe(async()=>{
@@ -73,20 +74,20 @@
   if(deleteArmed?.id!==id){clearTimeout(deleteArmed?.timer);deleteArmed={id,timer:setTimeout(()=>{deleteArmed=null;button.textContent='삭제';},5000)};button.textContent='한 번 더 누르면 삭제';notice('"'+row.draft.title+'" 수업과 판본을 모두 지웁니다. 지우려면 5초 안에 한 번 더 누르세요.');return;}
   clearTimeout(deleteArmed.timer);deleteArmed=null;button.textContent='삭제';
   await api.request('lessons/'+id+'/delete',{method:'POST',data:{expectedVersion:row.version}});
-  const open=record?.id===id;if(open){record=null;fill();}await refresh();
+  const open=record?.id===id;if(open){record=null;fill({keepHistory:true});markDirty(true);}await refresh();
   notice(open?'수업을 삭제했습니다. 편집기의 내용은 저장하지 않은 초안으로 남아 있습니다.':'수업을 삭제했습니다.');
  }));
- $('#new-lesson').addEventListener('click',safe(async()=>{draft=Lessons.defaultLesson($('#subject').value,Core.parseSeed($('#lesson-seed').value.trim()));record=null;fill();notice('새 수업 초안을 만들었습니다.');}));
+ $('#new-lesson').addEventListener('click',safe(async()=>{if(!mayDiscard('new'))return;draft=Lessons.defaultLesson($('#subject').value,Core.parseSeed($('#lesson-seed').value.trim()));record=null;fill();markDirty(false);notice('새 수업 초안을 만들었습니다.');}));
  $('#lesson-seed').addEventListener('change',safe(async()=>{editor.changeSeed(Core.parseSeed($('#lesson-seed').value.trim()));}));
  $('#save-lesson').addEventListener('click',safe(save));
- $('#publish-lesson').addEventListener('click',safe(async()=>{await save();record=useRecord(await api.request('lessons/'+record.id+'/publish',{method:'POST',data:{expectedVersion:record.version}}));draft=Lessons.clone(record.draft);fill();await refresh();$('#run-lesson').value=record.id;revisions(true);notice('변하지 않는 수업 판본을 저장했습니다. "수업 운영"에서 이 판본으로 시작할 수 있습니다.');}));
+ $('#publish-lesson').addEventListener('click',safe(async()=>{await save();record=useRecord(await api.request('lessons/'+record.id+'/publish',{method:'POST',data:{expectedVersion:record.version}}));draft=Lessons.clone(record.draft);fill({keepHistory:true});markDirty(false);await refresh();$('#run-lesson').value=record.id;revisions(true);notice('변하지 않는 수업 판본을 저장했습니다. "수업 운영"에서 이 판본으로 시작할 수 있습니다.');}));
  // The worksheet is downloaded as a file (opening it here would replace this screen and lose unsaved edits): the newest
  // revision when there is one, else the saved draft.
  $('#worksheet').addEventListener('click',safe(async()=>{if(!record)return;const revision=record.revisions.at(-1),query=new URLSearchParams({lessonId:record.id,...(revision?{revisionId:revision.id}:{})});const response=await TgClient.fetch('api/worksheet?'+query);if(!response.ok)throw Error('학습지를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.');// (an ASCII name: the sandboxed frame turns a download name with Korean letters into "download")
 api.download('eduworld-worksheet-'+(revision?'r'+revision.number:'draft')+'.html',await response.text(),'text/html');notice((revision?'판본 '+revision.number:'저장한 초안')+' 학습지를 내려받았습니다. 파일을 열어 인쇄하세요.');}));
  // compact JSON: what was exported can always be imported again (the server checks the size)
  $('#export-lesson').addEventListener('click',safe(async()=>api.download('eduworld-lesson.json',JSON.stringify(readDraft()))));
- $('#import-lesson').addEventListener('change',safe(async event=>{const file=event.target.files[0];if(!file)return;event.target.value='';if(file.size>1024*1024)throw Error('수업 파일이 너무 큽니다. 에듀월드에서 내보낸 JSON 파일인지 확인해 주세요.');let value;try{value=JSON.parse(await file.text());}catch{throw Error('수업 파일을 읽지 못했습니다. JSON 파일인지 확인해 주세요.');}const checked=useRecord(await api.request('lessons/check',{method:'POST',data:value}));draft=Lessons.validateDraft(checked.draft);record=null;fill();notice('수업 파일을 불러왔습니다. 내용을 검토하고 검수 표시를 다시 한 뒤 초안 저장으로 보관하세요.');}));
+ $('#import-lesson').addEventListener('change',safe(async event=>{const file=event.target.files[0];if(!file)return;event.target.value='';if(!mayDiscard('import'))return;if(file.size>1024*1024)throw Error('수업 파일이 너무 큽니다. 에듀월드에서 내보낸 JSON 파일인지 확인해 주세요.');let value;try{value=JSON.parse(await file.text());}catch{throw Error('수업 파일을 읽지 못했습니다. JSON 파일인지 확인해 주세요.');}const checked=useRecord(await api.request('lessons/check',{method:'POST',data:value}));draft=Lessons.validateDraft(checked.draft);record=null;fill();markDirty(true);notice('수업 파일을 불러왔습니다. 내용을 검토하고 검수 표시를 다시 한 뒤 초안 저장으로 보관하세요.');}));
  $('#run-lesson').addEventListener('change',()=>revisions(true));$('#run-revision').addEventListener('change',exploreOption);
  $('#start-run').addEventListener('click',safe(async()=>{await api.request('start',{method:'POST',data:{classId,lessonId:$('#run-lesson').value,revisionId:$('#run-revision').value||null,mode:$('#run-mode')?.value||'lesson'}});await live();notice('수업을 시작했습니다. 학생 화면이 바로 바뀝니다.');}));
  document.querySelectorAll('[data-control]').forEach(button=>button.addEventListener('click',safe(async()=>{if(!runState?.run)throw Error('진행 중인 수업을 선택해 주세요.');await api.request('control',{method:'POST',data:{classId,runId:runState.run.id,action:button.dataset.control}});})));
@@ -96,7 +97,13 @@ api.download('eduworld-worksheet-'+(revision?'r'+revision.number:'draft')+'.html
  // Polling only while the stream is down (the original polled every 1.5 s all the time).
  setInterval(()=>{if(!streamLive&&classId&&!$('#run-panel').hidden&&!document.hidden)live().catch(()=>{});},5000);
  // (src/share.js, the lesson sharing, uses the lesson list and opens a lesson in the editor)
- async function open(id){record=useRecord(await api.request('lessons/'+id));draft=Lessons.clone(record.draft);fill();await refresh();document.querySelector('[data-panel="lesson-panel"]').click();}
+ // Unsaved edits: a mark next to the version, and actions that would replace the editor's lesson (new, load, import,
+ // open from the sharing, the 3D room) take a second press within 5 s while there are unsaved edits (no dialogs here).
+ function markDirty(value){dirty=value;$('#lesson-dirty').hidden=!value;}
+ function mayDiscard(key){if(!dirty)return true;if(discardArmed?.key===key&&Date.now()<discardArmed.until){discardArmed=null;return true;}discardArmed={key,until:Date.now()+5000};notice('저장하지 않은 변경이 있습니다. 버리고 계속하려면 5초 안에 한 번 더 누르세요. 남기려면 먼저 "초안 저장"을 누르세요.');return false;}
+ for(const id of ['#lesson-title','#subject','#grades','#standard-code','#source-url','#review-notes','#reviewed'])$(id).addEventListener('input',()=>markDirty(true));
+ $('#open-monitor').addEventListener('click',event=>{if(!mayDiscard('monitor'))event.preventDefault();});
+ async function open(id){if(!mayDiscard('open:'+id))return;record=useRecord(await api.request('lessons/'+id));draft=Lessons.clone(record.draft);fill();markDirty(false);await refresh();document.querySelector('[data-panel="lesson-panel"]').click();}
  window.EduWorldTeacher=Object.freeze({state:()=>runState,live:()=>streamLive,lessons:()=>library.map(row=>Lessons.clone(row)),record:()=>record?Lessons.clone(record):null,refresh,open,notice});
  enter().catch(error=>notice(window.EduMessages.explain(error,{role:'teacher'}),true));
 })();
