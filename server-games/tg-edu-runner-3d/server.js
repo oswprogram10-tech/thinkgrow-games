@@ -113,6 +113,8 @@ function cleanMap(b) {
         theme: ['DESERT', 'FOREST', 'SPACE'].includes(rules.theme) ? rules.theme : 'DESERT',
         shuffle: !!rules.shuffle,
         chaser: rules.chaser !== false, // the golem that runs behind the student (a teacher can turn it off for young or anxious students)
+        keepGoing: !!rules.keepGoing, // no hearts left: keep answering to the end (the score stops) instead of being out
+        waitAtGate: !!rules.waitAtGate, // the runner stops before each gate until the student picks O or X
       },
       questions,
     },
@@ -174,7 +176,7 @@ function exportSharedMap(m) {
   const { title, description, gradeLevel, subject, tags, license, rules, questions } = m;
   return {
     format: MAP_FORMAT, title, description, gradeLevel, subject, tags: [...tags], license,
-    rules: { timeLimit: rules.timeLimit, speed: rules.speed, maxLives: rules.maxLives, theme: rules.theme, shuffle: rules.shuffle, chaser: rules.chaser !== false },
+    rules: { timeLimit: rules.timeLimit, speed: rules.speed, maxLives: rules.maxLives, theme: rules.theme, shuffle: rules.shuffle, chaser: rules.chaser !== false, keepGoing: !!rules.keepGoing, waitAtGate: !!rules.waitAtGate },
     questions: questions.map((q) => ({ statement: q.statement, correctAnswer: q.correctAnswer, explanation: q.explanation })),
   };
 }
@@ -194,7 +196,7 @@ function sampleMaps() {
   const base = { authorId: null, authorName: '에듀런 팀', tags: [], license: 'CC-BY', allowFork: true, isPublic: true, forkedFromId: null, sharedFrom: null, playCount: 0, forkCount: 0, createdAt: new Date().toISOString() };
   return [
     { ...base, id: uid(), shareSlug: 'SCI4-EARTH', title: '지구와 달 탐험', description: '초등 4학년 과학 형성평가 샘플', gradeLevel: '초등 3~4학년', subject: '과학', tags: ['지구', '달'],
-      rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 3, theme: 'DESERT', shuffle: false, chaser: true },
+      rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 3, theme: 'DESERT', shuffle: false, chaser: true, keepGoing: false, waitAtGate: false },
       questions: [
         sampleQ(1, '지구는 태양 주위를 돈다.', 'O', '지구는 태양 주위를 1년에 한 바퀴 공전합니다.'),
         sampleQ(2, '달은 스스로 빛을 낸다.', 'X', '달은 태양빛을 반사하여 빛나 보입니다.'),
@@ -203,7 +205,7 @@ function sampleMaps() {
         sampleQ(5, '물은 100℃에서 끓는다. (1기압)', 'O', '1기압에서 물의 끓는점은 100℃입니다.'),
       ] },
     { ...base, id: uid(), shareSlug: 'MATH2-ODD', title: '홀수와 짝수 챌린지', description: '초등 2학년 수학', gradeLevel: '초등 1~2학년', subject: '수학', tags: ['수와 연산'],
-      rules: { timeLimit: 8, speed: 'SLOW', maxLives: 5, theme: 'FOREST', shuffle: true, chaser: true },
+      rules: { timeLimit: 8, speed: 'SLOW', maxLives: 5, theme: 'FOREST', shuffle: true, chaser: true, keepGoing: false, waitAtGate: false },
       questions: [
         sampleQ(1, '7은 홀수이다.', 'O', '2로 나누어 나머지가 1이면 홀수입니다.'),
         sampleQ(2, '10은 홀수이다.', 'X', '10은 2로 나누어떨어지는 짝수입니다.'),
@@ -306,7 +308,7 @@ function restorePlayer(raw, map) {
   n('boostUntil', 0, 1e12); n('magnetUntil', 0, 1e12); n('invUntil', 0, 1e12); n('timeMs', 0, 1e12); n('distance', 0, 1e9);
   p.qIndex = Math.floor(p.qIndex);
   p.shield = !!raw.shield; p.hintActive = !!raw.hintActive;
-  p.finished = !!raw.finished; p.eliminated = !!raw.eliminated;
+  p.finished = !!raw.finished; p.eliminated = !!raw.eliminated; p.out = !!raw.out;
   p.endReason = ['completed', 'eliminated', 'stopped'].includes(raw.endReason) ? raw.endReason : null;
   p.answers = Array.isArray(raw.answers)
     ? raw.answers.slice(0, map.questions.length).map((a) => (a && typeof a === 'object'
@@ -339,7 +341,7 @@ function roomSnapshot(room) {
     status: lesson.status, title: lesson.map.title, total, unlimitedLives: lesson.map.rules.maxLives === 0,
     studentCount: players.length, count, stats,
     weak: weakOf(stats),
-    students: players.map((p) => ({ studentId: p.id, nickname: p.nickname, connected: p.connected, ready: !!p.ready, qIndex: p.qIndex, lives: p.lives, score: p.score, finished: p.finished, eliminated: p.eliminated, endReason: p.endReason, correct: p.answers.filter((a) => a && a.isCorrect).length })),
+    students: players.map((p) => ({ studentId: p.id, nickname: p.nickname, connected: p.connected, ready: !!p.ready, out: !!p.out, qIndex: p.qIndex, lives: p.lives, score: p.score, finished: p.finished, eliminated: p.eliminated, endReason: p.endReason, correct: p.answers.filter((a) => a && a.isCorrect).length })),
     historyId: lesson.archivedId && room.history.some((h) => h.id === lesson.archivedId) ? lesson.archivedId : null,
   };
 }
@@ -369,7 +371,7 @@ function cleanHistoryEntry(raw) {
   const students = (Array.isArray(raw.students) ? raw.students : []).slice(0, MAX_PLAYERS).filter((x) => x && typeof x === 'object').map((x) => ({
     nickname: text(x.nickname, 40) || '학생',
     score: num(x.score, 0, 1e9, 0), lives: num(x.lives, 0, 1000, 0), qIndex: Math.floor(num(x.qIndex, 0, total, 0)),
-    finished: !!x.finished, eliminated: !!x.eliminated, endReason: END_REASONS.includes(x.endReason) ? x.endReason : 'stopped',
+    finished: !!x.finished, eliminated: !!x.eliminated, out: !!x.out, endReason: END_REASONS.includes(x.endReason) ? x.endReason : 'stopped',
     answers: (Array.isArray(x.answers) ? x.answers : []).slice(0, total).map((a) => (a && typeof a === 'object' ? { choice: choiceOf(a.choice), isCorrect: !!a.isCorrect } : null)),
   }));
   return { id: raw.id, title: text(raw.title, MAX_TITLE) || '수업', endedAt: num(raw.endedAt, 0, 1e15, 0), total, unlimitedLives: !!raw.unlimitedLives, stats, students };
@@ -399,7 +401,7 @@ function historyView(h) {
     status: 'FINISHED', title: h.title, total: h.total, unlimitedLives: h.unlimitedLives, endedAt: h.endedAt, historyId: h.id,
     studentCount: h.students.length, count, stats, weak: weakOf(stats),
     students: h.students.map((x, i) => ({ studentId: `s${i}`, nickname: x.nickname, connected: false, qIndex: x.qIndex, lives: x.lives, score: x.score,
-      finished: x.finished, eliminated: x.eliminated, endReason: x.endReason, correct: x.answers.filter((a) => a && a.isCorrect).length, answers: x.answers })),
+      finished: x.finished, eliminated: x.eliminated, out: x.out, endReason: x.endReason, correct: x.answers.filter((a) => a && a.isCorrect).length, answers: x.answers })),
   };
 }
 

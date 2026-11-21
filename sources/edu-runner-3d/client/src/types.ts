@@ -1,7 +1,10 @@
 export type Answer = 'O' | 'X';
 
 export interface Question { id: string; order?: number; statement: string; correctAnswer: Answer; explanation: string }
-export interface Rules { timeLimit: number; speed: 'SLOW' | 'NORMAL' | 'FAST'; maxLives: number; theme: 'DESERT' | 'FOREST' | 'SPACE'; shuffle: boolean; chaser?: boolean }
+export interface Rules { timeLimit: number; speed: 'SLOW' | 'NORMAL' | 'FAST'; maxLives: number; theme: 'DESERT' | 'FOREST' | 'SPACE'; shuffle: boolean; chaser?: boolean;
+  keepGoing?: boolean; // no hearts left: keep answering to the end (the score stops) instead of being out
+  waitAtGate?: boolean; // stop before each gate until the student picks O or X
+}
 
 export interface QuizMap {
   id?: string;
@@ -22,6 +25,7 @@ export interface StudentRow {
   studentId: string; nickname: string; connected: boolean; qIndex: number; lives: number; score: number; finished: boolean; eliminated: boolean;
   endReason: 'completed' | 'eliminated' | 'stopped' | null; correct: number;
   ready?: boolean; // pressed "준비됐어요" on this connection (the game frame has the keyboard)
+  out?: boolean; // no hearts left under "keep going" (still answering)
   answers?: { choice: Choice; isCorrect: boolean }[]; // only in a past lesson (history)
 }
 export interface QStat { index: number; statement: string; answered: number; correct: number; noAnswer?: number; rate: number | null }

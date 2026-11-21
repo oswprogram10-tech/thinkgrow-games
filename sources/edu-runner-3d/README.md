@@ -33,3 +33,4 @@ npm run build:three          # 학생 화면용 three.js 일부 -> ../../server-
 - 끝낸 수업은 학급마다 최근 20개가 학생별 응답과 함께 남습니다(`GET /api/history`, `GET·DELETE /api/history/:id`, 교사 화면 「지난 수업 결과」).
 - 같은 학급의 교사는 학급의 맵을 모두 봅니다(고치기·지우기는 만든 사람만). 다른 학급으로는 파일 내보내기/가져오기(`GET /api/maps/:id/export`, `POST /api/maps/import`).
 - 문항 글이 길면 자르지 않고 거부합니다(지문·해설 200자, 제목 60자, 설명 300자). 문항당 시간 5~30초, 「뒤쫓는 골렘」 켜기/끄기(`rules.chaser`).
+- 모드(맵 규칙): `rules.waitAtGate` 「멈춰서 고르기」 — 게이트 14m 앞에서 멈추고 O/X를 골라야 다시 달림(학생 화면만 다름, 서버 검사는 같음). `rules.keepGoing` 「끝까지 풀기」 — 하트가 0이 되어도 탈락하지 않고(`progress.out`) 답은 계속 기록, 점수·하트만 멈춤. 둘 다 없으면 꺼짐(예전 맵은 예전대로).

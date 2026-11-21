@@ -81,3 +81,22 @@ test('rules: without a magnet the coin radius is 2 m from the very start (the gr
   assert.match(apply('interaction', at(500, 15, { objectId: 't-0' })), /위치/);
   assert.equal(apply('interaction', at(2600, 29, { objectId: 't-0' })), null);
 });
+
+test('rules: "keep going": no hearts left is not the end; answers still count, the score and hearts stop', () => {
+  const run = (keepGoing) => {
+    const t = setup([{ type: 'obstacle', subType: 'log', d: 30 }, { type: 'coin', d: 40 }], { maxLives: 1, keepGoing });
+    assert.equal(t.apply('interaction', t.at(2000, 30, { objectId: 't-0' })), null);
+    return t;
+  };
+  const out = run(true);
+  assert.deepEqual([out.p.lives, out.p.out, out.p.eliminated, out.p.endReason], [0, true, false, null]);
+  assert.equal(out.apply('interaction', out.at(3500, 40, { objectId: 't-1' })), null);
+  assert.deepEqual([out.p.coinCount, out.p.score], [1, 0], 'a coin is counted, but no points');
+  const gate = out.course.gateDist[0];
+  assert.equal(out.apply('gate', out.at(6000, gate, { qIndex: 0, choice: 'O' })), null);
+  assert.deepEqual([out.p.answers[0].isCorrect, out.p.score, out.p.lives], [true, 0, 0], 'the right answer is recorded; no score, no heart below 0');
+  assert.equal(Rules.snapshot(out.p).out, true);
+
+  const ended = run(false);
+  assert.deepEqual([ended.p.eliminated, ended.p.endReason, ended.p.out], [true, 'eliminated', false], 'without the rule it is the end, as before');
+});

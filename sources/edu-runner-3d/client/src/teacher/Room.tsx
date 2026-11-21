@@ -100,7 +100,7 @@ function exportSheet(s: Snapshot) {
       x.correct,
       s.total,
       s.unlimitedLives ? '∞' : x.lives,
-      x.eliminated ? '탈락' : x.finished ? '완주' : s.status === 'FINISHED' ? '수업 종료(미완주)' : '진행 중'
+      (x.eliminated ? '탈락' : x.finished ? '완주' : s.status === 'FINISHED' ? '수업 종료(미완주)' : '진행 중') + (x.out ? ' (하트 소진 뒤 계속)' : '')
     ]);
   });
 
@@ -356,7 +356,9 @@ export function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; n
                       {st.eliminated ? (
                         <span className="text-rose-400 font-bold">탈락</span>
                       ) : st.finished ? (
-                        <span className="text-emerald-400 font-bold">완주</span>
+                        <span className="text-emerald-400 font-bold">완주{st.out && <span className="text-amber-300 font-normal"> (하트 0)</span>}</span>
+                      ) : st.out ? (
+                        <span className="text-amber-300">{s.status === 'FINISHED' ? '수업 종료(하트 0)' : '하트 0 · 계속 풀기'}</span>
                       ) : (
                         <span className="text-indigo-400">{s.status === 'FINISHED' ? '수업 종료(미완주)' : '러닝 중'}</span>
                       )}

@@ -21,6 +21,7 @@ const overlay = $('overlay');
 const SPEED = Rules.SPEED;
 const MAX_BOOST = 1.4;
 const LANE_X = 2;
+const WAIT_BEFORE_GATE = 14; // m: where "stop and choose" stands (the course keeps 32 m before a gate free of objects)
 const THEMES = {
   DESERT: { sky: 0xf5d9a8, ground: 0xc89852, deco: 0x9a641a, curb: 0x7c4e12, ambient: 0xfacc15, fogDist: [40, 140] },
   FOREST: { sky: 0xa8dcf5, ground: 0x3d7a3d, deco: 0x1f4a24, curb: 0x4a4a4a, ambient: 0x4ade80, fogDist: [40, 130] },
@@ -898,6 +899,9 @@ function initRun(resume) {
     monsterRoar: 0,
     lastStepSw: 0,
     coinCount: resume && resume.coinCount ? resume.coinCount : 0,
+    out: !!resume?.out, // no hearts left under "keep going": still answering, the score stays
+    gateChosen: -1, // the gate the student has already picked a side for ("stop and choose" mode)
+    waiting: false, // stopped before a gate until a side is picked
   };
 
   if (LOCAL_RULES) localProgress = null;
@@ -932,6 +936,7 @@ function moveLane(dir) {
   S.lastDir = dir;
   if (inGateZone()) {
     S.lane = dir < 0 ? -1 : 1;
+    S.gateChosen = S.qi; // a side is picked: "stop and choose" goes on
   } else {
     S.lane = Math.max(-1, Math.min(1, S.lane + dir));
   }
@@ -968,6 +973,7 @@ addEventListener('keydown', e => {
 function chooseSide(sign) {
   if (!S || S.state !== 'run') return;
   S.lastDir = sign === 'O' ? -1 : 1;
+  S.gateChosen = S.qi;
   S.lane = sign === 'O' ? -1 : 1;
 }
 const oxPad = $('oxPad');
@@ -1197,6 +1203,7 @@ function endRun(reason = 'completed', report = true) {
   overlay.style.display = 'flex';
   overlay.innerHTML = `<h1>${eliminated ? '😵 라이프 소진!' : reason === 'stopped' ? '■ 선생님이 수업을 종료했습니다' : '🏁 레이스 완주!'}</h1>
     <p style="font-size:1.4rem;font-weight:bold;margin:10px 0">⭐ <span id="resultScore">${S.score}</span>점 · 정답 <span id="resultCorrect"></span> / ${game.questions.length}</p>
+    ${S.out ? '<p style="color:#fcd34d;margin:4px 0">💔 하트를 다 쓴 뒤로는 점수가 멈췄지만, 끝까지 풀었어요!</p>' : ''}
     <div id="review" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
     <div style="margin-top:14px">
       ${DEMO_MAP ? '<button onclick="location.reload()">다시 달리기</button>' + backLink()
@@ -1236,8 +1243,12 @@ function update(dt) {
 
   const isBoosting = S.boostTimer > 0;
   const mult = isBoosting ? 1.55 : (S.stun > 0 ? 0.35 : S.slow > 0 ? 0.6 : 1);
-  const speed = S.base * S.boost * mult;
-  S.d += speed * dt;
+  let speed = S.base * S.boost * mult;
+  // "Stop and choose" (rules.waitAtGate): stand still WAIT_BEFORE_GATE m before the gate until O or X is picked.
+  const stopAt = game.rules.waitAtGate && S.qi < game.questions.length && S.gateChosen !== S.qi ? S.gateDist[S.qi] - WAIT_BEFORE_GATE : Infinity;
+  S.waiting = S.d + speed * dt >= stopAt;
+  if (S.waiting) { S.d = Math.max(S.d, stopAt); speed = 0; }
+  else S.d += speed * dt;
   S.x += (S.lane * LANE_X - S.x) * Math.min(1, dt * 13);
   S.vy -= 25 * dt;
   S.y = Math.max(0, S.y + S.vy * dt);
@@ -1265,7 +1276,7 @@ function update(dt) {
     spawnParticles(S.x, groundY + S.y + 0.5, -S.d + 0.5, 0xec4899, 4, 0.3);
   }
 
-  const runSw = Math.sin(S.time * (isBoosting ? 22 : 15)) * 0.55;
+  const runSw = S.waiting ? 0 : Math.sin(S.time * (isBoosting ? 22 : 15)) * 0.55;
   legL.rotation.x = runSw;
   legR.rotation.x = -runSw;
   armL.rotation.x = -runSw;
@@ -1431,7 +1442,7 @@ function update(dt) {
           sfx.monsterRoar();
           sfx.hit();
           spawnParticles(S.x, groundY + 1, -S.d, 0xef4444, 25, 0.9);
-          showExpl(game.rules.maxLives > 0 ? '💥 장애물 충돌! 목숨 -1' : '💥 장애물 충돌!', false, 1100);
+          showExpl(game.rules.maxLives > 0 && !S.out ? '💥 장애물 충돌! 목숨 -1' : '💥 장애물 충돌!', false, 1100);
         }
         updateHud();
       }
@@ -1505,14 +1516,17 @@ function update(dt) {
 
     if (rem <= 0) {
       judge();
-    } else if (rem <= game.rules.timeLimit * speed + 0.001) {
+    } else if (S.waiting || rem <= game.rules.timeLimit * speed + 0.001) {
       const boxEl = $('qbox');
       boxEl.style.display = 'block';
       setOxPad(true);
       if (ttsOn && spokenQ !== S.qi) { spokenQ = S.qi; speak(`${S.qi + 1}번. ${q.statement}`); }
       const secRem = Math.max(0, rem / Math.max(speed, 1)).toFixed(1);
       const hintText = S.hintActive ? '<span style="color:#c084fc">🔮 힌트 발동 중: 정답 레인이 유도됩니다!</span> · ' : '';
-      boxEl.innerHTML = `Q${S.qi + 1}. ${esc(q.statement)}<span class="cd">⏱ ${secRem}초 남음 · ${hintText}왼쪽 ⭕ / 오른쪽 ❌ (가운데는 무응답)</span>`;
+      const how = game.rules.waitAtGate
+        ? (S.waiting ? '⏸ 고르면 출발해요' : '앞에서 멈춰요') + ` · ${hintText}← 왼쪽 ⭕ / 오른쪽 ❌ →`
+        : `⏱ ${secRem}초 남음 · ${hintText}왼쪽 ⭕ / 오른쪽 ❌ (가운데는 무응답)`;
+      boxEl.innerHTML = `Q${S.qi + 1}. ${esc(q.statement)}<span class="cd">${how}</span>`;
     }
   } else if (S.d >= S.finishDist) {
     endRun('completed');
@@ -1568,7 +1582,7 @@ function updateItemHud() {
 function updateHud() {
   $('hScore').textContent = '⭐ ' + S.score;
   $('hProg').textContent = `문항 ${Math.min(S.qi + 1, game.questions.length)} / ${game.questions.length}`;
-  $('hLives').textContent = game.rules.maxLives === 0 ? '❤ ∞' : S.lives > 5 ? `❤×${S.lives}` : '❤'.repeat(Math.max(0, S.lives));
+  $('hLives').textContent = game.rules.maxLives === 0 ? '❤ ∞' : S.out ? '💔 끝까지!' : S.lives > 5 ? `❤×${S.lives}` : '❤'.repeat(Math.max(0, S.lives));
   $('combo').textContent = S.combo >= 2 ? `🔥 콤보 x${S.combo}` : '';
   $('fbar').style.width = Math.min(100, (S.combo % 5) * 20 + (S.combo >= 5 ? 20 : 0)) + '%';
   updateItemHud();
@@ -1601,6 +1615,8 @@ function syncFromServer(progress) {
   S.combo = progress.combo;
   S.shield = !!progress.shield;
   S.coinCount = progress.coinCount;
+  if (progress.out && !S.out && S.state === 'run') showExpl('💔 하트를 다 썼어요! 탈락하지 않고 끝까지 풀어요. (점수는 여기서 멈춰요)', false, 3000);
+  S.out = !!progress.out;
   if (progress.qIndex === S.qi) { // an older answer (before the last gate) must not bring back that gate's hint
     S.hintActive = !!progress.hintActive;
     S.hintWrong = progress.hintWrong || null;

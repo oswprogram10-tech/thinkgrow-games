@@ -33,7 +33,8 @@
   function createProgress(rules) {
     return { qIndex: 0, lives: rules.maxLives, score: 0, combo: 0, answers: [], coinCount: 0,
       shield: false, hintActive: false, boostUntil: 0, magnetUntil: 0, invUntil: 0,
-      timeMs: 0, distance: 0, consumed: new Set(), finished: false, eliminated: false, endReason: null };
+      timeMs: 0, distance: 0, consumed: new Set(), finished: false, eliminated: false, endReason: null,
+      out: false }; // out: no hearts left under the "keep going" rule (still answering, the score stays)
   }
   function snapshot(p) {
     return { qIndex: p.qIndex, lives: p.lives, score: p.score, combo: p.combo, answers: p.answers,
@@ -41,7 +42,7 @@
       boostTimer: Math.max(0, p.boostUntil - p.timeMs) / 1000,
       magnetTimer: Math.max(0, p.magnetUntil - p.timeMs) / 1000,
       inv: Math.max(0, p.invUntil - p.timeMs) / 1000,
-      finished: p.finished, eliminated: p.eliminated, endReason: p.endReason,
+      finished: p.finished, eliminated: p.eliminated, endReason: p.endReason, out: !!p.out,
       consumed: [...p.consumed] };
   }
   /** What a question looks like before it is answered: no answer, no explanation (they come with revealFor). */
@@ -88,12 +89,12 @@
       p.hintActive = false;
       if (isCorrect) {
         p.combo++;
-        p.score += 100 + Math.min(p.combo, 5) * 20;
+        if (!p.out) p.score += 100 + Math.min(p.combo, 5) * 20;
       } else if (p.shield) p.shield = false;
       else {
         p.combo = 0;
         p.invUntil = event.timeMs + 2000;
-        if (map.rules.maxLives > 0) p.lives--;
+        if (map.rules.maxLives > 0 && !p.out) p.lives--;
       }
     } else if (kind === 'interaction') {
       const object = course.objects.find(x => x.id === event.objectId);
@@ -101,20 +102,20 @@
       const radius = object.type === 'coin' && p.magnetUntil > 0 && p.magnetUntil + MAGNET_GRACE_MS > event.timeMs ? 17 : 2;
       if (Math.abs(object.d - event.distance) > radius) return '오브젝트 위치가 올바르지 않습니다.';
       if (object.type === 'obstacle') {
-        if (p.boostUntil > event.timeMs) p.score += 25;
+        if (p.boostUntil > event.timeMs) { if (!p.out) p.score += 25; }
         else if (p.invUntil > event.timeMs) {
           // still invulnerable here (the screen's timer can end a frame earlier): the hit does nothing
         } else {
           if (p.shield) p.shield = false;
           else {
-            if (map.rules.maxLives > 0) p.lives--;
+            if (map.rules.maxLives > 0 && !p.out) p.lives--;
             p.invUntil = event.timeMs + 1300;
           }
         }
       } else if (object.type === 'coin') {
         p.coinCount++;
-        p.score += 10;
-        if (p.coinCount % 15 === 0 && map.rules.maxLives > 0) p.lives++;
+        if (!p.out) p.score += 10;
+        if (p.coinCount % 15 === 0 && map.rules.maxLives > 0 && !p.out) p.lives++;
       } else if (object.itemType === 'SHIELD') p.shield = true;
       else if (object.itemType === 'HINT') p.hintActive = true;
       else if (object.itemType === 'MAGNET') p.magnetUntil = event.timeMs + 8000;
@@ -130,9 +131,13 @@
     } else return '알 수 없는 이벤트입니다.';
     p.timeMs = event.timeMs;
     p.distance = event.distance;
-    if (map.rules.maxLives > 0 && p.lives <= 0) {
-      p.eliminated = true;
-      p.endReason = 'eliminated';
+    if (map.rules.maxLives > 0 && p.lives <= 0 && !p.out) {
+      // "keep going": no hearts left is not the end; the student answers every question, the score stops here
+      if (map.rules.keepGoing) p.out = true;
+      else {
+        p.eliminated = true;
+        p.endReason = 'eliminated';
+      }
     }
     return null;
   }

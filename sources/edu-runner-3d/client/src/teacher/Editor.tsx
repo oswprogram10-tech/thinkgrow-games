@@ -16,7 +16,7 @@ const blankQ = (): Question => ({ id: uuid(), statement: '', correctAnswer: 'O',
 const blankMap = (): QuizMap => ({
   title: '', description: '', gradeLevel: '초등 3~4학년', subject: '과학', tags: [], license: 'CC-BY-NC', allowFork: true, isPublic: false, shareSlug: '',
   // unlimited hearts by default: with hearts, three obstacles end the run of a student who knows every answer
-  rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 0, theme: 'DESERT', shuffle: false, chaser: true },
+  rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 0, theme: 'DESERT', shuffle: false, chaser: true, keepGoing: true, waitAtGate: false },
   questions: [
     { id: uuid(), statement: '지구는 둥근 공 모양이다.', correctAnswer: 'O', explanation: '지구는 약간 타원형에 가까운 둥근 공 모양입니다.' },
     { id: uuid(), statement: '달은 스스로 빛을 내는 천체이다.', correctAnswer: 'X', explanation: '달은 햇빛을 반사하여 밝게 보이는 것입니다.' },
@@ -250,7 +250,7 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
                 items={['0', '1', '2', '3', '4', '5']}
                 onChange={v => setRules({ maxLives: +v })}
               />
-              <span className="text-[11px] text-slate-400">{r.maxLives === 0 ? '완주 보장(무제한)' : `오답·장애물 ${r.maxLives}번이면 탈락`}</span>
+              <span className="text-[11px] text-slate-400">{r.maxLives === 0 ? '완주 보장(무제한)' : r.keepGoing ? `오답·장애물 ${r.maxLives}번이면 점수가 멈춤` : `오답·장애물 ${r.maxLives}번이면 탈락`}</span>
             </div>
 
             <div>
@@ -274,6 +274,35 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
                 <option value="0">순서대로 출제</option>
                 <option value="1">무작위 셔플 출제</option>
               </select>
+            </div>
+
+            <div>
+              <label htmlFor="map-pace" className="text-xs text-slate-400">게이트 앞에서</label>
+              <select
+                id="map-pace"
+                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 text-sm w-full"
+                value={r.waitAtGate ? '1' : '0'}
+                onChange={e => setRules({ waitAtGate: e.target.value === '1' })}
+              >
+                <option value="0">달리면서 고르기 (시간 제한)</option>
+                <option value="1">멈춰서 고르기 (천천히 생각)</option>
+              </select>
+              <span className="text-[11px] text-slate-400">{r.waitAtGate ? '게이트 앞에서 멈추고, O나 X를 골라야 다시 달립니다.' : '문항당 시간 안에 길을 골라야 합니다.'}</span>
+            </div>
+
+            <div>
+              <label htmlFor="map-out" className="text-xs text-slate-400">하트를 다 잃으면</label>
+              <select
+                id="map-out"
+                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 text-sm w-full"
+                value={r.keepGoing ? '1' : '0'}
+                disabled={r.maxLives === 0}
+                onChange={e => setRules({ keepGoing: e.target.value === '1' })}
+              >
+                <option value="1">끝까지 풀기 (점수만 멈춤)</option>
+                <option value="0">탈락 (거기서 끝)</option>
+              </select>
+              <span className="text-[11px] text-slate-400">{r.maxLives === 0 ? '하트 무제한이라 쓰이지 않습니다.' : r.keepGoing ? '모든 학생이 모든 문항을 풉니다.' : '탈락한 학생은 남은 문항을 풀지 못합니다.'}</span>
             </div>
 
             <div>
