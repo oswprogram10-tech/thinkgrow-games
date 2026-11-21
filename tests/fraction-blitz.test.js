@@ -451,6 +451,41 @@ test('browser: keyboard only, and what a screen reader gets', { skip, timeout: 6
   }
 });
 
+test('browser: the choices fit on phones (upright and sideways), a 40-character alias stays on one line, reduced motion has no transitions', { skip, timeout: 60000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  const alone = await serveAlone();
+  try {
+    for (const [w, h] of [[320, 568], [390, 844], [844, 390], [740, 360]]) {
+      const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
+      try {
+        await page.clock.install();
+        await page.goto(alone.url);
+        await page.locator('#startBtn:not([disabled])').waitFor();
+        // As in the shell: the HUD is shown and the alias is as long as the start info allows.
+        await page.evaluate(() => { document.getElementById('hud').hidden = false; document.getElementById('playerNameTag').innerText = `참가자: ${'가'.repeat(40)}`; });
+        await page.click('#startBtn');
+        await page.clock.runFor(900);
+        const m = await page.evaluate(() => ({
+          lastChoice: Math.max(...[...document.querySelectorAll('.choice-btn')].map((b) => b.getBoundingClientRect().bottom)),
+          hScroll: document.documentElement.scrollWidth > innerWidth,
+          nameHeight: document.getElementById('playerNameTag').getBoundingClientRect().height,
+          scoreHeight: document.getElementById('scoreDisplay').getBoundingClientRect().height,
+          transition: getComputedStyle(document.querySelector('.choice-btn')).transitionDuration,
+        }));
+        assert.ok(m.lastChoice <= h, `${w}x${h}: last choice ends at ${m.lastChoice}`);
+        assert.equal(m.hScroll, false, `${w}x${h}: no sideways scroll`);
+        assert.ok(m.nameHeight < 30 && m.scoreHeight < 30, `${w}x${h}: name and score on one line`);
+        assert.equal(m.transition, '0s');
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await alone.close();
+  }
+});
+
 test('browser: framed by a page that is not a shell, the game says so and plays as practice', { skip, timeout: 60000 }, async () => {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
