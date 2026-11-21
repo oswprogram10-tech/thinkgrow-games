@@ -110,6 +110,40 @@ test('error reports are capped per run', async () => {
   assert.equal(code(core.receive(m('error', { code: 'E', message: 'x' }))), 'RATE_LIMITED');
 });
 
+const CONTENT = { id: 'set-1', title: '3단원 낱말', items: [
+  { id: 'p1', title: '과학', pairs: [{ left: '자석', right: '철을 끌어당기는 물체' }, { left: '증발', right: '물이 수증기로 날아가는 현상' }] },
+] };
+const WITH_CONTENT = { ...EXAMPLE_MANIFEST, permissions: ['result', 'content'] };
+
+test('content: null without a set, the set without answers with one, permission checked', async () => {
+  assert.equal(code((await readyCore()).receive(m('content'))), 'PERMISSION_DENIED');
+  const none = await readyCore({ manifest: WITH_CONTENT });
+  assert.deepEqual(none.receive(m('content')).reply.payload.data, { set: null });
+  const core = await readyCore({ manifest: WITH_CONTENT, content: CONTENT });
+  const { set } = core.receive(m('content')).reply.payload.data;
+  assert.equal(set.items.length, 1);
+  const [item] = set.items;
+  assert.equal(item.type, 'matching');
+  assert.deepEqual(item.left.map((c) => c.text).sort(), ['자석', '증발']);
+  assert.ok(!JSON.stringify(set).includes('pairs'), 'no answer key in the projection');
+  const suffix = (id) => id.slice(1);
+  for (const l of item.left) for (const r of item.right) assert.notEqual(suffix(l.id), suffix(r.id), 'ids do not pair up by name');
+});
+
+test('check: right and wrong pairs, unknown items, and nothing after the end', async () => {
+  const core = await readyCore({ manifest: WITH_CONTENT, content: CONTENT });
+  const { set: { items: [item] } } = core.receive(m('content')).reply.payload.data;
+  const left = Object.fromEntries(item.left.map((c) => [c.text, c.id]));
+  const right = Object.fromEntries(item.right.map((c) => [c.text, c.id]));
+  const ask = (l, r, itemId = 'p1') => core.receive(m('check', { itemId, leftId: l, rightId: r }));
+  assert.deepEqual(ask(left['자석'], right['철을 끌어당기는 물체']).reply.payload.data, { correct: true });
+  assert.deepEqual(ask(left['자석'], right['물이 수증기로 날아가는 현상']).reply.payload.data, { correct: false });
+  assert.equal(code(ask(left['자석'], right['철을 끌어당기는 물체'], 'p9')), 'UNKNOWN_ITEM');
+  assert.deepEqual(core.state.checks.map((c) => c.correct), [true, false]);
+  core.event('end', { reason: 'teacher' });
+  assert.equal(code(ask(left['증발'], right['물이 수증기로 날아가는 현상'])), 'RUN_ENDED');
+});
+
 test('SDK and shell-core talk end to end', async () => {
   const core = await makeCore({ minProgressGapMs: 0 });
   const w = wireToCore(core, fakeWindows());

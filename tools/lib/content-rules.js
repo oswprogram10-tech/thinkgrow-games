@@ -14,6 +14,8 @@ export const PERMISSION_CALLS = {
   submitResult: 'result',
   saveState: 'save',
   loadState: 'save',
+  loadContent: 'content',
+  checkAnswer: 'content',
 };
 
 function attrs(source) {

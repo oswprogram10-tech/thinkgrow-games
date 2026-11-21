@@ -46,12 +46,34 @@ test('valid messages pass their schema', () => {
     pause: msg('pause', {}),
     resume: msg('resume', {}),
     end: msg('end', { reason: 'teacher' }),
+    content: msg('content', {}),
+    check: msg('check', { itemId: 'item-1', leftId: 'l7x2', rightId: 'r9q4' }),
   };
   for (const [type, m] of Object.entries(ok)) {
     assert.deepEqual(validate(schema(index.messages[type].schema), m), [], type);
     assert.deepEqual(validate(schema(index.envelope), m), [], `${type} envelope`);
   }
   assert.deepEqual(validate(schema('reply.schema.json'), msg('reply', { ok: false, error: { code: 'NOT_READY', message: 'x' } })), []);
+});
+
+test('content and check: payload and reply data shapes (no answers in the content set)', () => {
+  const bad = [
+    msg('check', { itemId: 'i', leftId: 'l' }),
+    msg('check', { itemId: 'i', leftId: 'l', rightId: 'x'.repeat(129) }),
+    msg('check', { itemId: 'i', leftId: 'l', rightId: 'r', extra: 1 }),
+    msg('content', { setId: 'mine' }),
+  ];
+  for (const m of bad) assert.notDeepEqual(validate(schema(`${m.type}.schema.json`), m), [], JSON.stringify(m.payload));
+  const data = schema('content-data.schema.json');
+  const card = (id, text) => ({ id, text });
+  const item = { id: 'p1', type: 'matching', title: '낱말', left: [card('a', '자석'), card('b', '증발')], right: [card('c', '철을 끌어당김'), card('d', '물이 날아감')] };
+  assert.deepEqual(validate(data, { set: null }), []);
+  assert.deepEqual(validate(data, { set: { id: 's1', title: '3단원', items: [item] } }), []);
+  assert.notDeepEqual(validate(data, { set: { id: 's1', title: 't', items: [{ ...item, pairs: [['a', 'c']] }] } }), [], 'answers cannot ride along');
+  assert.notDeepEqual(validate(data, { set: { id: 's1', title: 't', items: [{ ...item, left: [card('a', 'x')] }] } }), [], 'at least two cards a side');
+  assert.notDeepEqual(validate(data, {}), []);
+  assert.deepEqual(validate(schema('check-data.schema.json'), { correct: false }), []);
+  assert.notDeepEqual(validate(schema('check-data.schema.json'), { correct: 'yes' }), []);
 });
 
 test('bad messages are rejected', () => {
@@ -102,14 +124,15 @@ test('every message the SDK sends passes its schema', async () => {
   const answer = () => {
     const m = w.sent.at(-1).message;
     const data = m.type === 'ready'
-      ? { runId: 'r', alias: 'a', lang: 'ko', mode: 'play', config: {}, permissions: ['result', 'progress', 'save'] }
-      : m.type === 'load' ? { state: null } : {};
+      ? { runId: 'r', alias: 'a', lang: 'ko', mode: 'play', config: {}, permissions: ['result', 'progress', 'save', 'content'] }
+      : m.type === 'load' ? { state: null } : m.type === 'content' ? { set: null } : m.type === 'check' ? { correct: true } : {};
     w.deliver(replyTo(m, { ok: true, data }));
   };
   const calls = [
     () => sdk.ready(), () => sdk.reportProgress(0.4, 'a'), () => sdk.saveState({ a: [1, 2, '가'] }),
     () => sdk.loadState(), () => sdk.reportError(new TypeError('x is undefined'), 'main'),
     () => sdk.submitResult({ score: 3, maxScore: 5, durationMs: 10, correct: 3, total: 5 }),
+    () => sdk.loadContent(), () => sdk.checkAnswer('item-1', 'l1', 'r1'),
   ];
   for (const call of calls) { const p = call(); answer(); await p; }
   sdk.exit('completed');
@@ -117,7 +140,7 @@ test('every message the SDK sends passes its schema', async () => {
     const file = sets[1].index.messages[message.type].schema;
     assert.deepEqual(validate(sets[1].files[file], message), [], message.type);
   }
-  assert.equal(w.sent.length, 7);
+  assert.equal(w.sent.length, 9);
 });
 
 test('validator basics', () => {

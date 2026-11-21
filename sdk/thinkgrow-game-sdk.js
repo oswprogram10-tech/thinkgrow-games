@@ -15,14 +15,14 @@
  */
 
 export const SDK_NAME = 'thinkgrow';
-export const SDK_VERSION = '1.0.0';
+export const SDK_VERSION = '1.1.0';
 export const SDK_MAJOR = 1;
 export const MAX_STATE_BYTES = 32 * 1024;
 export const MAX_MESSAGE_BYTES = 64 * 1024;
 export const DEFAULT_TIMEOUT_MS = 5000;
 export const READY_TIMEOUT_MS = 10000;
 export const PROGRESS_INTERVAL_MS = 1000;
-export const PERMISSIONS = Object.freeze(['result', 'progress', 'save']);
+export const PERMISSIONS = Object.freeze(['result', 'progress', 'save', 'content']);
 
 /**
  * Message types of protocol v1. `reply: true` means the sender waits for a
@@ -34,6 +34,8 @@ export const MESSAGE_TYPES = Object.freeze({
   result: { from: 'game', reply: true, permission: 'result' },
   save: { from: 'game', reply: true, permission: 'save' },
   load: { from: 'game', reply: true, permission: 'save' },
+  content: { from: 'game', reply: true, permission: 'content' },
+  check: { from: 'game', reply: true, permission: 'content' },
   error: { from: 'game', reply: true, permission: null },
   exit: { from: 'game', reply: false, permission: null },
   reply: { from: 'shell', reply: false, permission: null },
@@ -63,6 +65,7 @@ export class SdkError extends Error {
 }
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const CONTENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 
 /** UTF-8 byte length of the JSON form of `value`; throws SdkError if not JSON-safe. */
 export function jsonByteLength(value) {
@@ -338,6 +341,32 @@ export function createGameSdk(options = {}) {
       });
     },
 
+    /**
+     * The content set the teacher chose for this run (since 1.1.0), or null when there is none.
+     * { id, title, items: [{ id, type: 'matching', title, left: [{ id, text }], right: [{ id, text }] }] }.
+     * The answers are not in it: ask checkAnswer() whether two cards belong together.
+     */
+    loadContent() {
+      return guard(() => {
+        requireUsable('content');
+        return request('content', {}).then((data) => (data && typeof data === 'object' && data.set ? data.set : null));
+      });
+    },
+
+    /** Ask the shell (the server) whether left card `leftId` and right card `rightId` of item `itemId` are a pair. Resolves true or false. */
+    checkAnswer(itemId, leftId, rightId) {
+      return guard(() => {
+        requireUsable('content');
+        if (ended) throw new SdkError('RUN_ENDED', 'the run has ended');
+        for (const [name, value] of [['itemId', itemId], ['leftId', leftId], ['rightId', rightId]]) {
+          if (typeof value !== 'string' || !CONTENT_ID_PATTERN.test(value)) {
+            throw new SdkError('INVALID_PAYLOAD', `${name} must be 1..128 letters, digits, _ or -`);
+          }
+        }
+        return request('check', { itemId, leftId, rightId }).then((data) => !!(data && data.correct === true));
+      });
+    },
+
     onPause(fn) { return subscribe('pause', fn); },
     onResume(fn) { return subscribe('resume', fn); },
     onEnd(fn) { return subscribe('end', fn); },
@@ -395,6 +424,8 @@ export const reportProgress = (value, stage) => getSdk().reportProgress(value, s
 export const submitResult = (result) => getSdk().submitResult(result);
 export const saveState = (state) => getSdk().saveState(state);
 export const loadState = () => getSdk().loadState();
+export const loadContent = () => getSdk().loadContent();
+export const checkAnswer = (itemId, leftId, rightId) => getSdk().checkAnswer(itemId, leftId, rightId);
 export const onPause = (fn) => getSdk().onPause(fn);
 export const onResume = (fn) => getSdk().onResume(fn);
 export const onEnd = (fn) => getSdk().onEnd(fn);

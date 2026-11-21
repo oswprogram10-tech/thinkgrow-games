@@ -10,7 +10,7 @@
     "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[a-zA-Z0-9.]+)?$" },
     "entry": { "type": "string", "minLength": 6, "maxLength": 200, "pattern": "^[^/\\\\:][^\\\\:]*\\.html$" },
     "sdk": { "type": "string", "pattern": "^[1-9][0-9]{0,2}$", "description": "SDK major version, e.g. \"1\"" },
-    "permissions": { "type": "array", "uniqueItems": true, "maxItems": 3, "items": { "enum": ["result", "progress", "save"] } },
+    "permissions": { "type": "array", "uniqueItems": true, "maxItems": 4, "items": { "enum": ["result", "progress", "save", "content"] } },
     "author": { "type": "string", "minLength": 1, "maxLength": 100 },
     "description": { "type": "string", "maxLength": 1000 },
     "category": { "type": "string", "maxLength": 60 }

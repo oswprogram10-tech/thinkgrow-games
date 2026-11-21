@@ -56,6 +56,7 @@ export async function makeCore(overrides = {}) {
     schemas: await schemaSets(),
     now: overrides.now,
     minProgressGapMs: overrides.minProgressGapMs,
+    content: overrides.content,
   });
 }
 

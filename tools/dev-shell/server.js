@@ -4,6 +4,7 @@
 //   node tools/dev-shell/server.js games/<id>            serve the folder (rebuilt on every reload)
 //   node tools/dev-shell/server.js dist/<id>-<ver>.zip   serve a built package
 //   options: --port 4710 (shell; the game origin uses port+1) --host 127.0.0.1
+//            --content set.json  a fake teacher content set (tools/dev-shell/shell-core.js: options.content)
 //
 // Two origins, like production: the shell page on one port, the game on another,
 // with the production sandbox and CSP headers on every game response.
@@ -75,7 +76,7 @@ function listen(server, port, host) {
  * Start both servers. Port 0 picks free ports (tests).
  * @returns {Promise<{shellUrl: string, shellOrigin: string, gameOrigin: string, close: () => Promise<void>}>}
  */
-export async function startDevShell({ source, port = 4710, gamePort, host = '127.0.0.1', startInfo = DEFAULT_START_INFO, quiet = false }) {
+export async function startDevShell({ source, port = 4710, gamePort, host = '127.0.0.1', startInfo = DEFAULT_START_INFO, content = null, quiet = false }) {
   const abs = resolve(source);
   if (!existsSync(abs)) throw new Error(`없는 경로입니다: ${source}`);
   let game = loadGame(abs);
@@ -107,7 +108,7 @@ export async function startDevShell({ source, port = 4710, gamePort, host = '127
       const body = JSON.stringify({
         source: game.mode, manifest: game.manifest, errors: game.errors, warnings: game.warnings,
         gameOrigin, gameUrl: game.manifest ? `${gameOrigin}/${game.manifest.entry}` : null,
-        sandbox: IFRAME_SANDBOX, startInfo,
+        sandbox: IFRAME_SANDBOX, startInfo, content,
       });
       return send(res, 200, body, { 'Content-Type': TYPES['.json'], ...shellHeaders });
     }
@@ -145,6 +146,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === '--port') opts.port = Number(argv[++i]);
     else if (argv[i] === '--host') opts.host = argv[++i];
+    else if (argv[i] === '--content') opts.content = JSON.parse(readFileSync(argv[++i], 'utf8'));
     else opts.source = argv[i];
   }
   if (!opts.source) {

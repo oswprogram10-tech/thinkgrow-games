@@ -75,7 +75,7 @@ function start() {
   }
   log.length = 0;
   $('log').replaceChildren();
-  core = createShellCore({ manifest: info.manifest, startInfo, schemas });
+  core = createShellCore({ manifest: info.manifest, startInfo, schemas, content: info.content });
   frame = document.createElement('iframe');
   frame.setAttribute('sandbox', info.sandbox);
   frame.setAttribute('title', info.manifest.name || info.manifest.id);

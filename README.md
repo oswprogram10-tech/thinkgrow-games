@@ -76,7 +76,7 @@ Access-Control-Allow-Origin: *
 - `alert`/`confirm`/`prompt`/`window.open`이 동작하지 않습니다.
 - 앱과는 SDK의 `postMessage`로만 대화합니다.
 
-## SDK (`sdk/thinkgrow-game-sdk.js`, v1.0.0)
+## SDK (`sdk/thinkgrow-game-sdk.js`, v1.1.0)
 
 ```js
 import * as sdk from './thinkgrow-game-sdk.js';   // 패키저가 패키지 맨 위에 넣는 파일
@@ -87,6 +87,8 @@ await sdk.saveState({ level: 3 });           // JSON 값, 32KB 이하           
 sdk.reportProgress(0.4, 'q2');               // 0~1, 초당 1회로 합쳐서 보냄    (권한 progress)
 await sdk.submitResult({ score, maxScore, durationMs, correct, total });  // 실행당 1회 (권한 result)
 sdk.onPause(fn); sdk.onResume(fn); sdk.onEnd(fn);   // 교사가 멈춤·재개·종료할 때
+const set = await sdk.loadContent();         // 교사가 고른 문항 세트(정답 없음) 또는 null (권한 content, 1.1.0)
+await sdk.checkAnswer(itemId, leftId, rightId); // 두 카드가 짝인지 셸(서버)이 판정 → true/false (권한 content, 1.1.0)
 sdk.reportError(err, 'where');               // 코드와 짧은 메시지만. 이메일·긴 숫자·URL 쿼리는 지움
 sdk.exit('completed');                       // 게임이 스스로 끝냄(응답을 기다리지 않음)
 ```
@@ -107,9 +109,13 @@ sdk.exit('completed');                       // 게임이 스스로 끝냄(응�
 | `result` | 게임→셸 | ack | result | `{ score, maxScore, durationMs, correct?, total? }` |
 | `save` | 게임→셸 | ack | save | `{ state }` (JSON 32KB 이하) |
 | `load` | 게임→셸 | `{ state }` | save | `{}` |
+| `content` | 게임→셸 | `{ set }` (아래) | content | `{}` |
+| `check` | 게임→셸 | `{ correct }` | content | `{ itemId, leftId, rightId }` |
 | `error` | 게임→셸 | ack | - | `{ code, message, where? }` |
 | `exit` | 게임→셸 | 없음 | - | `{ reason? }` |
 | `pause` / `resume` / `end` | 셸→게임 | 없음 | - | `{}` / `{}` / `{ reason? }` |
+
+`content`의 `set`은 `null` 또는 `{ id, title, items: [{ id, type: 'matching', title, left: [{ id, text }], right: [{ id, text }] }] }`입니다(문항 1~30개, 한쪽 카드 2~8장). 정답 짝은 들어 있지 않고, 카드 id도 짝을 드러내지 않습니다. 짝 판정은 `check`로 셸에 묻고, 앱은 서버에서 채점·기록합니다. 가짜 실행 화면은 `--content set.json`(정답 포함 형식: `tools/dev-shell/shell-core.js`의 `options.content`)으로 시험할 수 있습니다.
 
 메시지마다 JSON 스키마가 `sdk/schema/v1/<type>.schema.json`에 있고, `sdk/schema/v1/index.json`에 방향·응답 여부·권한·상한이 모여 있습니다. `sdk/schema/validate.js`는 이 스키마들이 쓰는 키워드만 구현한 작은 검사기입니다(모르는 키워드가 있으면 오류).
 
@@ -143,7 +149,7 @@ sdk.exit('completed');                       // 게임이 스스로 끝냄(응�
 | `version` | `1.0.0` 형식(SemVer, `-beta.1` 같은 꼬리 허용) |
 | `entry` | 패키지 안의 `.html` 상대 경로 |
 | `sdk` | SDK 주 버전 문자열. 이 저장소는 지금 `"1"`만 빌드 |
-| `permissions` | `result`, `progress`, `save` 중 쓰는 것. 코드가 쓰는데 선언하지 않으면 패키징 거부, 선언만 하고 안 쓰면 경고 |
+| `permissions` | `result`, `progress`, `save`, `content` 중 쓰는 것. 코드가 쓰는데 선언하지 않으면 패키징 거부, 선언만 하고 안 쓰면 경고 |
 | `author`, `name` | 1~100자 |
 
 다른 필드는 거부합니다. 패키저가 zip에 넣는 `manifest.json`에는 앱 업로드 경로가 읽는 필드(`schema_version: "1.0"`, `runtime: {type: "static", entry_file}`, `endpoints`, `transports`, `storage`)와 `sdkVersion`을 더합니다.

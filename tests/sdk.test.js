@@ -131,6 +131,35 @@ test('calls before ready() and undeclared permissions are refused locally', asyn
   assert.equal(s.w.sent.length, 1, 'only ready was sent');
 });
 
+test('loadContent and checkAnswer need the content permission and pass the shell answers through', async () => {
+  const denied = await readySdk();
+  await assert.rejects(denied.sdk.loadContent(), { code: 'PERMISSION_DENIED' });
+  await assert.rejects(denied.sdk.checkAnswer('i', 'l', 'r'), { code: 'PERMISSION_DENIED' });
+  const { w, sdk } = await readySdk({ ...START, permissions: ['result', 'content'] });
+  let p = sdk.loadContent();
+  assert.deepEqual(w.sent.at(-1).message.payload, {});
+  w.deliver(replyTo(w.sent.at(-1).message, { ok: true, data: { set: null } }));
+  assert.equal(await p, null);
+  const set = { id: 's', title: 't', items: [] };
+  p = sdk.loadContent();
+  w.deliver(replyTo(w.sent.at(-1).message, { ok: true, data: { set } }));
+  assert.deepEqual(await p, set);
+  p = sdk.checkAnswer('item-1', 'lA', 'rB');
+  assert.deepEqual(w.sent.at(-1).message.payload, { itemId: 'item-1', leftId: 'lA', rightId: 'rB' });
+  w.deliver(replyTo(w.sent.at(-1).message, { ok: true, data: { correct: true } }));
+  assert.equal(await p, true);
+  p = sdk.checkAnswer('item-1', 'lA', 'rC');
+  w.deliver(replyTo(w.sent.at(-1).message, { ok: true, data: { correct: false } }));
+  assert.equal(await p, false);
+  const sent = w.sent.length;
+  await assert.rejects(sdk.checkAnswer('item 1', 'l', 'r'), { code: 'INVALID_PAYLOAD' });
+  await assert.rejects(sdk.checkAnswer('i', '', 'r'), { code: 'INVALID_PAYLOAD' });
+  await assert.rejects(sdk.checkAnswer('i', 'l', 'r'.repeat(129)), { code: 'INVALID_PAYLOAD' });
+  assert.equal(w.sent.length, sent, 'bad ids never leave the game');
+  w.deliver({ sdk: 'thinkgrow', v: 1, id: 's-end', type: 'end', payload: { reason: 'teacher' } });
+  await assert.rejects(sdk.checkAnswer('i', 'l', 'r'), { code: 'RUN_ENDED' });
+});
+
 test('submitResult: payload checks and once per run', async () => {
   const { w, sdk } = await readySdk();
   await assert.rejects(sdk.submitResult({ score: 5, maxScore: 3, durationMs: 1 }), { code: 'INVALID_PAYLOAD' });

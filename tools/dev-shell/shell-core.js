@@ -23,17 +23,22 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
  * @param {number} [options.currentMajor]
  * @param {() => number} [options.now]
  * @param {number} [options.minProgressGapMs] shell-side limit; the SDK sends at most 1/s
+ * @param {object} [options.content] fake teacher content set, answers included:
+ *        { id, title, items: [{ id, title, pairs: [{ left: 'text', right: 'text' }] }] }.
+ *        The game gets it without the answers (opaque card ids) and asks with `check`.
  */
 export function createShellCore({ manifest, startInfo, schemas, currentMajor = SDK_MAJOR,
-  now = () => Date.now(), minProgressGapMs = 900, maxErrors = 20 }) {
+  now = () => Date.now(), minProgressGapMs = 900, maxErrors = 20, content = null }) {
   const permissions = Array.isArray(manifest.permissions) ? [...manifest.permissions] : [];
   const gameMajor = Number(manifest.sdk) || currentMajor;
   let eventCounter = 0;
   const state = {
     ready: false, paused: false, ended: false, exited: false, exitReason: null,
     progress: null, result: null, saved: null, hasSaved: false, errors: [], lastProgressAt: -Infinity,
+    checks: [],
   };
   let info = null;
+  const contentSet = buildContent(content);
 
   function reply(request, payload) {
     return { sdk: SDK_NAME, v: request.v, id: request.id, type: 'reply', payload };
@@ -124,6 +129,16 @@ export function createShellCore({ manifest, startInfo, schemas, currentMajor = S
       }
       case 'load':
         return done({ state: state.hasSaved ? JSON.parse(JSON.stringify(state.saved)) : null });
+      case 'content':
+        return done({ set: contentSet ? contentSet.projection : null });
+      case 'check': {
+        if (state.ended) return reject('RUN_ENDED', 'the run has ended');
+        const key = contentSet?.keys.get(p.itemId);
+        if (!key) return reject('UNKNOWN_ITEM', 'no such item in the content set');
+        const correct = key.has(`${p.leftId} ${p.rightId}`);
+        state.checks.push({ itemId: p.itemId, leftId: p.leftId, rightId: p.rightId, correct });
+        return done({ correct });
+      }
       case 'error': {
         if (state.errors.length >= maxErrors) return reject('RATE_LIMITED', 'too many errors this run');
         state.errors.push({ ...p });
@@ -155,6 +170,35 @@ export function createShellCore({ manifest, startInfo, schemas, currentMajor = S
   }
 
   return { receive, event, state, get startInfo() { return info; } };
+}
+
+const token = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+const shuffled = (items) => {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+/**
+ * The game's view of a fake content set (no answers, random card ids that do not pair up by name)
+ * and the answer keys the shell keeps: itemId -> Set of "leftId rightId".
+ */
+function buildContent(content) {
+  if (!content) return null;
+  const keys = new Map();
+  const items = content.items.map((item) => {
+    const pairs = item.pairs.map((pair) => ({ ...pair, l: `l${token()}`, r: `r${token()}` }));
+    keys.set(item.id, new Set(pairs.map((pair) => `${pair.l} ${pair.r}`)));
+    return {
+      id: item.id, type: 'matching', title: item.title ?? '',
+      left: shuffled(pairs.map((pair) => ({ id: pair.l, text: pair.left }))),
+      right: shuffled(pairs.map((pair) => ({ id: pair.r, text: pair.right }))),
+    };
+  });
+  return { projection: { id: content.id, title: content.title ?? '', items }, keys };
 }
 
 /** Load one schema set given a fetcher (browser: fetch; Node: readFile). */
