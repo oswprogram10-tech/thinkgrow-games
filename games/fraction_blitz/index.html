@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>분수 스피드 챌린지 (Fraction Blitz)</title>
+  <title>분수 블리츠</title>
   <style>
     :root {
       --bg: #0d0f17;
@@ -16,7 +16,7 @@
       --text: #f8fafc;
       --text-muted: #94a3b8;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', system-ui, -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
     body {
       background: var(--bg);
       color: var(--text);
@@ -37,13 +37,13 @@
       border-radius: 24px;
       padding: 28px 24px;
       box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
-      backdrop-filter: blur(16px);
       text-align: center;
       position: relative;
     }
 
     .game-header {
       display: flex;
+      gap: 8px;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 20px;
@@ -63,22 +63,27 @@
       font-size: 18px;
       font-weight: 700;
       color: #38bdf8;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
+    /* A long alias (up to 40 characters) stays on one line. */
+    #playerNameTag { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+    .timer-row { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
     .timer-bar-wrap {
-      width: 100%;
+      flex: 1;
       height: 8px;
       background: rgba(255, 255, 255, 0.08);
       border-radius: 9999px;
       overflow: hidden;
-      margin-bottom: 24px;
     }
     .timer-bar {
       height: 100%;
       width: 100%;
       background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
-      transition: width 1s linear;
+      transform-origin: left center;
     }
+    .time-text { font-size: 15px; font-weight: 700; color: var(--text); min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
 
     .question-card {
       background: rgba(15, 23, 42, 0.6);
@@ -109,8 +114,11 @@
       text-align: center;
       font-size: 26px;
     }
-    .frac-top { border-bottom: 2px solid #ffffff; padding: 0 4px; }
+    .frac-top { border-bottom: 2px solid currentColor; padding: 0 4px; }
     .frac-bot { padding: 0 4px; }
+    .num { display: inline-flex; align-items: center; gap: 4px; }
+    .choice-btn .frac { font-size: 20px; }
+    .choice-btn .frac-top { border-bottom-width: 2px; }
 
     .choices-grid {
       display: grid;
@@ -119,8 +127,8 @@
       margin-bottom: 20px;
     }
     .choice-btn {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.4);
       border-radius: 14px;
       padding: 16px;
       font-size: 20px;
@@ -129,28 +137,45 @@
       cursor: pointer;
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .choice-btn:hover {
+    .choice-btn:not(:disabled):hover {
       background: rgba(139, 92, 246, 0.2);
       border-color: var(--accent-violet);
       transform: translateY(-2px);
     }
+    /* Locked choices (thinking time, after an answer) are dimmed; the judged ones are not. */
+    .choice-btn:disabled { cursor: default; }
+    .choice-btn:disabled:not(.correct):not(.wrong):not(.answer) { opacity: 0.6; }
     .choice-btn.correct {
       background: rgba(16, 185, 129, 0.3) !important;
       border-color: #10b981 !important;
-      color: #34d399 !important;
+      color: #6ee7b7 !important;
+    }
+    /* A mark besides the colour: ✓ right, ✗ wrong. */
+    .choice-btn.correct::after, .choice-btn.answer::after, .choice-btn.wrong::after {
+      position: absolute; top: 4px; right: 10px; font-size: 18px; font-weight: 800;
+    }
+    .choice-btn.correct::after, .choice-btn.answer::after { content: '✓'; color: #6ee7b7; }
+    .choice-btn.wrong::after { content: '✗'; color: #fecaca; }
+    .choice-btn.answer {
+      border-color: #10b981 !important;
+      box-shadow: inset 0 0 0 2px #10b981;
     }
     .choice-btn.wrong {
       background: rgba(239, 68, 68, 0.3) !important;
       border-color: #ef4444 !important;
-      color: #f87171 !important;
+      color: #fecaca !important;
     }
 
     .combo-tag {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
       color: #fbbf24;
-      height: 20px;
+      min-height: 40px; /* two lines: the working after a wrong answer does not move the question */
+      margin-bottom: 8px;
+      line-height: 1.4;
     }
+    .review { margin: 16px 0 0; font-size: 13px; color: var(--text-muted); text-align: left; }
+    .review ul { margin: 6px 0 0 18px; line-height: 1.6; }
 
     /* Start / Finish Overlay */
     .screen-overlay {
@@ -158,10 +183,12 @@
       top: 0; left: 0; right: 0; bottom: 0;
       background: rgba(13, 15, 23, 0.95);
       border-radius: 24px;
+      overflow-y: auto; /* a long end screen scrolls inside the card instead of spilling out */
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      justify-content: safe center; /* when it overflows, start at the top so all of it can be scrolled to */
       padding: 24px;
       z-index: 10;
     }
@@ -191,18 +218,73 @@
       transform: scale(1.05);
       box-shadow: 0 0 24px rgba(255, 255, 255, 0.4);
     }
-      .hud { width: 100%; max-width: 540px; margin-top: 12px; display: flex; justify-content: flex-end; }
+    .hud { width: 100%; max-width: 540px; margin-top: 12px; display: flex; justify-content: flex-end; }
     .btn-exit {
       background: transparent; color: var(--text-muted); border: 1px solid var(--border);
       font-size: 13px; font-weight: 600; padding: 8px 18px; border-radius: 9999px; cursor: pointer;
     }
     .btn-exit:hover { color: var(--text); border-color: var(--text-muted); }
     .btn-exit:disabled { opacity: 0.5; cursor: default; }
+    .exit-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: 14px; color: var(--text); text-align: right; }
+    .btn-exit-yes { color: #fca5a5; border-color: rgba(248, 113, 113, 0.6); }
     .notice { min-height: 20px; margin-top: 10px; font-size: 14px; font-weight: 600; color: #fbbf24; text-align: center; }
     .status-line { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; min-height: 18px; }
     .status-line.fail { color: #f87171; }
+    .settings { font-size: 14px; font-weight: 600; color: #c4b5fd; margin-bottom: 18px; }
     .end-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
     [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .covered > :not(.screen-overlay) { visibility: hidden; }
+    .choice-btn { position: relative; }
+    .key-hint { position: absolute; top: 6px; left: 10px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+    #endScreen:focus { outline: none; }
+
+    /* Phone held sideways (and other short screens): question and choices side by side. */
+    @media (max-height: 560px) and (min-width: 600px) {
+      body { padding: 8px; justify-content: flex-start; }
+      .game-container {
+        max-width: 860px;
+        padding: 12px 18px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas: "header header" "timer timer" "combo combo" "question choices";
+        column-gap: 16px;
+      }
+      .game-header { grid-area: header; margin-bottom: 8px; padding-bottom: 8px; }
+      .timer-row { grid-area: timer; margin-bottom: 6px; }
+      .combo-tag { grid-area: combo; margin-bottom: 6px; }
+      .question-card { grid-area: question; margin-bottom: 0; padding: 12px; display: flex; flex-direction: column; justify-content: center; }
+      .choices-grid { grid-area: choices; margin-bottom: 0; gap: 8px; }
+      .choice-btn { padding: 8px; }
+      .hud, .notice { max-width: 860px; margin-top: 6px; }
+      .screen-overlay { padding: 12px; overflow-y: auto; justify-content: flex-start; }
+      .overlay-desc { margin-bottom: 12px; }
+    }
+
+    /* Short phones held upright: less padding so the four choices stay on screen. */
+    @media (max-height: 700px) and (max-width: 599px) {
+      body { padding: 8px; }
+      .game-container { padding: 16px 14px; }
+      .game-header { margin-bottom: 12px; padding-bottom: 8px; }
+      .timer-row { margin-bottom: 10px; }
+      .question-card { padding: 14px 10px; margin-bottom: 14px; }
+      .choices-grid { margin-bottom: 0; }
+      .choice-btn { padding: 10px; }
+      .screen-overlay { padding: 14px; }
+    }
+
+    /* Classroom TV and big monitors: the same layout, larger. */
+    @media (min-width: 1600px) and (min-height: 900px) {
+      .game-container, .hud, .notice { zoom: 1.5; }
+    }
+    @media (min-width: 2800px) and (min-height: 1600px) {
+      .game-container, .hud, .notice { zoom: 2.5; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+      .choice-btn:not(:disabled):hover, .btn-start:hover { transform: none; }
+    }
   </style>
   <script type="module" src="./game.js"></script>
 </head>
@@ -210,17 +292,18 @@
 
 <div class="game-container">
   <!-- Start Screen -->
-  <div class="screen-overlay" id="startScreen">
-    <div class="badge" style="margin-bottom: 12px;">수학 2022 개정 학습 게임</div>
-    <div class="overlay-title">⚡ 분수 스피드 챌린지</div>
-    <div class="overlay-desc">제시된 분수 곱셈/연산 문제를 빠르게 풀어보세요!<br>30초 동안 많이 맞힐수록, 연속으로 맞힐수록 높은 점수를 받아요.</div>
+  <div class="screen-overlay" id="startScreen" role="dialog" aria-labelledby="startTitle" aria-describedby="startDesc">
+    <div class="badge" style="margin-bottom: 12px;">5학년 2학기 · 분수의 곱셈</div>
+    <div class="overlay-title" id="startTitle">⚡ 분수 블리츠</div>
+    <div class="overlay-desc" id="startDesc">분수의 곱셈 문제를 빠르게 풀어 보세요! 답은 기약분수로 골라요.<br>제한 시간 안에 많이 맞힐수록, 연속으로 맞힐수록 점수가 높아요.<br>틀리면 풀이를 보여 주느라 시간이 조금 지나가요.</div>
+    <div class="settings" id="settingsText"></div>
     <button class="btn-start" id="startBtn" type="button" disabled>도전 시작하기</button>
   </div>
 
   <!-- End Screen -->
-  <div class="screen-overlay" id="endScreen" style="display: none;">
+  <div class="screen-overlay" id="endScreen" style="display: none;" role="dialog" tabindex="-1" aria-labelledby="endTitle" aria-describedby="finalScoreText finalDescText">
     <div class="badge" style="margin-bottom: 12px;">도전 완료!</div>
-    <div class="overlay-title">🎉 최종 점수</div>
+    <div class="overlay-title" id="endTitle">🎉 최종 점수</div>
     <div style="font-size: 48px; font-weight: 800; color: #38bdf8; margin: 12px 0;" id="finalScoreText">0점</div>
     <div class="overlay-desc" id="finalDescText"></div>
     <div class="status-line" id="sendStatus" role="status"></div>
@@ -228,6 +311,7 @@
       <button class="btn-start" id="resendBtn" type="button" hidden>다시 보내기</button>
       <button class="btn-start" id="retryBtn" type="button">다시 도전하기</button>
     </div>
+    <div class="review" id="reviewBox" hidden>틀린 문제 다시 보기<ul id="reviewList"></ul></div>
   </div>
 
   <!-- Active Game UI -->
@@ -236,21 +320,16 @@
     <span class="score-badge" id="scoreDisplay">0점</span>
   </div>
 
-  <div class="timer-bar-wrap">
-    <div class="timer-bar" id="timerBar"></div>
+  <div class="timer-row">
+    <div class="timer-bar-wrap" id="timerWrap" role="progressbar" aria-label="남은 시간(초)" aria-valuemin="0" aria-valuemax="30" aria-valuenow="30"><div class="timer-bar" id="timerBar"></div></div>
+    <span class="time-text" id="timeText" aria-hidden="true">30초</span>
   </div>
 
   <div class="combo-tag" id="comboTag"></div>
 
   <div class="question-card">
-    <div class="question-title">다음 식의 알맞은 계산 결과를 고르세요:</div>
-    <div class="math-expr" id="mathExpr">
-      <div class="frac"><span class="frac-top">1</span><span class="frac-bot">2</span></div>
-      <span>×</span>
-      <div class="frac"><span class="frac-top">1</span><span class="frac-bot">3</span></div>
-      <span>=</span>
-      <span>?</span>
-    </div>
+    <div class="question-title">계산 결과를 기약분수로 고르세요</div>
+    <div class="math-expr" id="mathExpr" role="img"></div>
   </div>
 
   <div class="choices-grid" id="choicesGrid"></div>
@@ -258,8 +337,15 @@
 
 <div class="hud" id="hud" hidden>
   <button class="btn-exit" id="exitBtn" type="button">게임 끝내기</button>
+  <div class="exit-ask" id="exitAsk" role="group" aria-labelledby="exitAskText" hidden>
+    <span id="exitAskText"></span>
+    <button class="btn-exit btn-exit-yes" id="exitYes" type="button">끝내기</button>
+    <button class="btn-exit" id="exitNo" type="button">계속하기</button>
+  </div>
 </div>
 <div class="notice" id="notice" role="status" aria-live="polite"></div>
+<div class="sr-only" id="announce" aria-live="polite"></div>
+<div class="sr-only" id="announceFeedback" aria-live="polite"></div>
 
 </body>
 </html>
