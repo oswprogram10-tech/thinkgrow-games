@@ -48,8 +48,19 @@
   for(const id of ['#pair-first','#pair-second'])options($(id),roster.map(student=>({id:student.id,title:student.name})),$(id).value);
   $('#open-monitor').hidden=!run;if(run)$('#open-monitor').href='room.html';const target=$('#live-students');target.replaceChildren();
   if(!run){$('#live-summary').textContent='아직 시작한 수업이 없습니다. 학생 '+roster.length+'명이 들어와 있어요.';return;}
-  $('#live-summary').textContent=run.lesson.title+' · '+(run.status==='ended'?'종료':run.frozen?'일시 정지':'진행 중')+' · 완료 '+run.completedRounds+'/'+run.totalRounds+'회 · '+(run.practice?'검수 전 연습':'검수 판본');
-  for(const player of run.players){const tile=document.createElement('div');tile.className='student-tile';const title=document.createElement('strong');title.textContent=player.name+(player.help?' · 도움 요청':'');const line=document.createElement('span');const pair=run.pairs.find(p=>p.members.includes(player.id));const role=pair?.status==='complete'?'완료':pair?.members[pair.round%2]===player.id?'안내자':'이동자·제작자';line.textContent=(run.mode==='explore'?'자유 탐험 · '+player.locationName:role)+' · '+(player.online?'접속 중':'재접속 대기');tile.append(title,line);
+  // The class at a glance: who is connected, who asked for help (named), who waits for a partner, rounds done.
+  // Students who asked for help come first, then those not connected. (The summary is a live region: it is only
+  // written when it changes.)
+  const players=run.players,names=Object.fromEntries(players.map(p=>[p.id,p.name])),helping=players.filter(p=>p.help);
+  const waiting=run.mode==='explore'?[]:run.pairs.filter(p=>p.members.length<2&&p.status!=='complete').flatMap(p=>p.members);
+  const summary=run.lesson.title+' · '+(run.status==='ended'?'종료':run.frozen?'일시 정지':'진행 중')+' · 접속 '+players.filter(p=>p.online).length+'/'+players.length+'명'+(helping.length?' · 도움 요청 '+helping.length+'명('+helping.map(p=>p.name).join(', ')+')':'')+(waiting.length?' · 짝 기다리는 학생 '+waiting.length+'명':'')+(run.mode==='explore'?'':' · 완료 '+run.completedRounds+'/'+run.totalRounds+'회');
+  if($('#live-summary').textContent!==summary)$('#live-summary').textContent=summary;
+  const ordered=[...players].sort((a,b)=>Number(Boolean(b.help))-Number(Boolean(a.help))||Number(Boolean(a.online))-Number(Boolean(b.online))||a.name.localeCompare(b.name,'ko'));
+  for(const player of ordered){const tile=document.createElement('div');tile.className='student-tile'+(player.help?' needs-help':'');const title=document.createElement('strong');title.textContent=player.name;tile.append(title);
+   if(player.help){const flag=document.createElement('span');flag.className='help-flag';flag.textContent='도움 요청';tile.append(flag);}
+   const line=document.createElement('span'),pair=run.pairs.find(p=>p.members.includes(player.id)),partner=pair?.members.find(id=>id!==player.id);
+   const role=pair?.status==='complete'?'완료':!pair||pair.members.length<2?'짝 기다리는 중':pair.members[pair.round%2]===player.id?'안내자':'이동자·제작자';
+   line.textContent=(run.mode==='explore'?'자유 탐험 · '+player.locationName:role+(partner?' · 짝 '+(names[partner]||''):'')+(pair?.attempts?' · 다시 시도 '+pair.attempts+'번':''))+' · '+(player.online?'접속 중':'재접속 대기');tile.append(line);
    if(run.status==='running'){const gather=document.createElement('button');gather.textContent='이 학생 광장 이동';gather.addEventListener('click',safe(async()=>{await api.request('control',{method:'POST',data:{classId,runId:run.id,action:'teleport',studentId:player.id,x:0,z:0}});}));tile.append(gather);if(player.help){const help=document.createElement('button');help.textContent='도움 확인';help.addEventListener('click',safe(async()=>{await api.request('control',{method:'POST',data:{classId,runId:run.id,action:'ack-help',studentId:player.id}});}));tile.append(help);}}
    target.append(tile);
   }
@@ -93,7 +104,8 @@ api.download('eduworld-worksheet-'+(revision?'r'+revision.number:'draft')+'.html
  document.querySelectorAll('[data-control]').forEach(button=>button.addEventListener('click',safe(async()=>{if(!runState?.run)throw Error('진행 중인 수업을 선택해 주세요.');await api.request('control',{method:'POST',data:{classId,runId:runState.run.id,action:button.dataset.control}});})));
  $('#assign-pair').addEventListener('click',safe(async()=>{if(!runState?.run)throw Error('진행 중인 수업을 선택해 주세요.');await api.request('control',{method:'POST',data:{classId,runId:runState.run.id,action:'assign-pair',studentId:$('#pair-first').value,partnerId:$('#pair-second').value}});notice('대기·완료 학생으로 새 짝을 배정했습니다.');}));
  $('#refresh-run').addEventListener('click',safe(live));
- $('#export-results').addEventListener('click',()=>{if(runState?.run)api.download('eduworld-results.json',{class:runState.class,title:runState.run.lesson.title,runId:runState.run.id,results:runState.run.results,practice:runState.run.practice});});
+ // The results file: rounds done, who played with whom (names), attempts, and the written answers of observation steps.
+ $('#export-results').addEventListener('click',()=>{const run=runState?.run;if(!run)return;const names=Object.fromEntries(run.players.map(p=>[p.id,p.name]));api.download('eduworld-results.json',JSON.stringify({class:runState.class,title:run.lesson.title,runId:run.id,status:run.status,students:run.players.map(p=>({id:p.id,name:p.name})),pairs:run.pairs.map(p=>({members:p.members.map(id=>({id,name:names[id]||''})),round:p.round,status:p.status,attempts:p.attempts})),results:run.results,processResponses:run.processResponses||[]}));});
  // Polling only while the stream is down (the original polled every 1.5 s all the time).
  setInterval(()=>{if(!streamLive&&classId&&!$('#run-panel').hidden&&!document.hidden)live().catch(()=>{});},5000);
  // (src/share.js, the lesson sharing, uses the lesson list and opens a lesson in the editor)

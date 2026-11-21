@@ -387,6 +387,9 @@ test('eduworld: a student who comes after the start joins the run as waiting; th
   await call(proc, s5, 'GET', '/api/me');
   await connectTab(proc, s5, 'tab-student-5');
   assert.equal((await state(s5, 'tab-student-5')).json().run.pair.role, 'waiting');
+  const help = await call(proc, s5, 'POST', '/api/command', { classId: 'c1', runId, requestId: 'req-waiting-help', tabId: 'tab-student-5', action: 'help' });
+  assert.equal(help.status, 200, `a waiting student can ask for help: ${help.text}`);
+  assert.ok((await call(proc, who('teacher', 1), 'GET', '/api/state?classId=c1')).json().run.players.find((p) => p.id === s5.actor_id).help);
 
   // after the end, a student who was never in the run sees no run (not an error)
   assert.equal((await call(proc, who('teacher', 1), 'POST', '/api/control', { classId: 'c1', runId, action: 'end' })).status, 200);

@@ -185,7 +185,9 @@ class Classroom{
     return result;
    }
   if(run.mode==='explore'){let result;try{result=SpacesRuntime.command(this,run,actor,input);}catch(error){if(error.status===409)throw new Fault(error.message,409);throw error;}if(input.action!=='move'){run.receipts[receiptKey]=clone(result);if(Object.keys(run.receipts).length>5000)delete run.receipts[Object.keys(run.receipts)[0]];this.save();}return result;}
-  const pair=this.pairFor(run,actor.id);need(input.round===pair.round,'ROUND_STALE',409);need(pair.members.length===2&&pair.status==='active','PAIR_NOT_ACTIVE',409);
+  const pair=this.pairFor(run,actor.id);
+  // a help request is always taken: a student waiting for a partner, or done, may need the teacher most
+  if(input.action!=='help'){need(input.round===pair.round,'ROUND_STALE',409);need(pair.members.length===2&&pair.status==='active','PAIR_NOT_ACTIVE',409);}
   need(input.action==='help'||!run.frozen,'CLASS_FROZEN',409);const role=this.role(pair,actor.id),task=this.task(run,pair),a=run.actors[actor.id];let result={ok:true};
   if(input.action==='help'){a.help=true;this.save();}
   else if(input.action==='guide'){
