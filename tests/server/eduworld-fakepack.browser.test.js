@@ -1050,6 +1050,13 @@ t('map editor: underground view in the 3D layer: draw a cave, open its view, wal
   assert.equal(await f.evaluate(() => window.EduWorldTeacher.mapEditor().previewViewMode), 'surface', 'Esc goes back to the surface');
   await f.click('.e3d-exit');
   assert.ok(await f.evaluate(() => Boolean(document.querySelector('#map-editor [data-map="cave-view"]')) && Boolean(document.querySelector('#map-editor [data-map="cave-section"]'))), 'cave controls back in the page editor');
+  // the page editor's own preview: a perspective camera underground, its orthographic camera again on the surface
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.fold(false));
+  await f.click('#map-editor [data-map="cave-view"]');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await f.click('#map-editor [data-map="cave-exit"]');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isOrthographicCamera, null, { timeout: 10000 });
+  assert.deepEqual(await f.evaluate(() => { const v = window.EduWorldTeacher.mapEditor().view; return { fog: Boolean(v.scene.fog), labels: v.labels.every((l) => l.visible) }; }), { fog: false, labels: true });
 });
 
 t('no page errors, and no console errors beyond the expected ones', async () => {

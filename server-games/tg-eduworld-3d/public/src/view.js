@@ -244,6 +244,14 @@
    this.camera.updateProjectionMatrix();
    return true;
   }
+  // back from the underground look: the surface background and the place labels (and, with the
+  // orthographic camera, no fog: the free camera sets its own each frame)
+  leaveCaveLook(){
+   if(!this.caveSaved)return;
+   if(this.caveSaved.background)this.scene.background=this.caveSaved.background;
+   this.caveSaved=null;for(const label of this.labels)label.visible=true;
+   if(!this.freeMode&&this.scene)this.scene.fog=null;
+  }
   setCaveStation(index){
    if(!this.caveStations||!this.caveStations.length)return;
    const count=this.caveStations.length;
@@ -476,6 +484,7 @@
   // from `distance` away, turned by `yaw` and raised by `tilt`. The orthographic camera stays for every other use.
   setFreeCamera(on){
    if(on===Boolean(this.freeMode))return;
+   if(this.caveLens){this.camera=this.caveLens.ortho;this.caveLens=null;this.leaveCaveLook();} // (the preview's cave lens first goes back to its own camera)
    if(on){
     if(!this.perspectiveCamera)this.perspectiveCamera=new T.PerspectiveCamera(45,this.width/this.height,.5,2000);
     this.orthoCamera=this.camera;this.camera=this.perspectiveCamera;this.freeMode=true;this.drag=null;
@@ -522,7 +531,7 @@
    const groundY=this.world?M.heightAt(this.world,f.x,f.z):0;f.y=Number.isFinite(f.y)?f.y+(groundY-f.y)*(1-Math.exp(-6*delta)):groundY; // follow hills softly
    const d=f.distance;cam.position.set(f.x+Math.sin(f.yaw)*Math.cos(f.tilt)*d,f.y+Math.sin(f.tilt)*d,f.z+Math.cos(f.yaw)*Math.cos(f.tilt)*d);cam.lookAt(f.x,f.y,f.z);
    cam.aspect=this.width/this.height;cam.near=Math.max(.3,d*.01);cam.far=d*6+300;cam.updateProjectionMatrix();
-   if(this.caveSaved){if(this.caveSaved.background)this.scene.background=this.caveSaved.background;this.caveSaved=null;for(const label of this.labels)label.visible=true;}
+   this.leaveCaveLook();
    const background=this.scene.background||new T.Color(0xdce5d4);
    if(!this.scene.fog)this.scene.fog=new T.Fog(background.clone(),d*1.8,d*5);else{this.scene.fog.color.copy(background);this.scene.fog.near=d*1.8;this.scene.fog.far=d*5;}
    const labelScale=Math.max(1,Math.min(3,d/55));for(const label of this.labels)label.scale.set(5.8*(label.userData.aspect||1)*labelScale,1.45*labelScale,1);
@@ -619,6 +628,11 @@
     }
    const self=this.positions.get(this.selfId)||new T.Vector3(0,ground(0,0),0);this.me.visible=!this.editor;this.me.position.set(self.x,self.y+.2,self.z);this.marker.visible=Boolean(this.goal);if(this.goal)this.marker.position.set(this.goal.x,ground(this.goal.x,this.goal.z)+.22,this.goal.z);
    const cells=this.work||[];this.voxels.count=cells.length;cells.forEach((cell,index)=>{const [x,y,z]=cell.split(',').map(Number);this.dummy.position.set((x-1)*1.15,this.workBase+.6+y*1.15,6+(z-1)*1.15);this.dummy.rotation.set(0,0,0);this.dummy.scale.set(1,1,1);this.dummy.updateMatrix();this.voxels.setMatrixAt(index,this.dummy.matrix);});this.voxels.instanceMatrix.needsUpdate=true;
+   if(this.editor&&!this.freeMode){
+    const want=Boolean(this.caveViewMode&&this.caveStations?.length);
+    if(want&&!this.caveLens){if(!this.perspectiveCamera)this.perspectiveCamera=new T.PerspectiveCamera(45,this.width/this.height,.05,90);this.caveLens={ortho:this.camera};this.camera=this.perspectiveCamera;}
+    else if(!want&&this.caveLens){this.camera=this.caveLens.ortho;this.caveLens=null;this.leaveCaveLook();}
+   }
    if(this.caveViewMode&&this.caveCamera()){for(const label of this.labels)label.scale.set(5.8*(label.userData.aspect||1),1.45,1);this.renderer.render(this.scene,this.camera);if(this.firstFrame===null){this.firstFrame=performance.now()-this.started;this.pageFirstFrame=performance.now();}if(rawDelta>0)this.frames.push(rawDelta*1000);if(this.frames.length>1800)this.frames.shift();this.watchSpeed(rawDelta*1000);return;}
    if(this.freeMode&&this.free){if(this.editorWalk&&this.editorWalkPos){this.free.x=this.editorWalkPos.x;this.free.z=this.editorWalkPos.z;}this.onFreeFrame?.(delta);this.placeFreeCamera(delta);this.renderer.render(this.scene,this.camera);if(this.firstFrame===null){this.firstFrame=performance.now()-this.started;this.pageFirstFrame=performance.now();}if(rawDelta>0)this.frames.push(rawDelta*1000);if(this.frames.length>1800)this.frames.shift();this.watchSpeed(rawDelta*1000);return;}
    const bounds=this.world.bounds,extent=bounds?Math.max(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ):84;
