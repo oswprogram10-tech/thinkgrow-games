@@ -59,13 +59,13 @@
   const run=runState?.run;const roster=classes.find(c=>c.id===classId)?.students||[];
   for(const id of ['#pair-first','#pair-second'])options($(id),roster.map(student=>({id:student.id,title:student.name})),$(id).value);
   $('#open-monitor').hidden=!run;if(run)$('#open-monitor').href='room.html';const target=$('#live-students');target.replaceChildren();
-  if(!run){$('#live-summary').textContent='아직 시작한 수업이 없습니다. 학생 '+roster.length+'명이 들어와 있어요.';return;}
+  if(!run){$('#live-summary').textContent='아직 시작한 수업이 없습니다. 학생 '+roster.length+'명이 들어와 있어요.'+(runState?.class?.turnedAway?' 정원 30명이 차서 들어오지 못한 학생이 '+runState.class.turnedAway+'명 있어요.':'');return;}
   // The class at a glance: who is connected, who asked for help (named), who waits for a partner, rounds done.
   // Students who asked for help come first, then those not connected. (The summary is a live region: it is only
   // written when it changes.)
   const players=run.players,names=Object.fromEntries(players.map(p=>[p.id,p.name])),helping=players.filter(p=>p.help);
   const waiting=run.mode==='explore'?[]:run.pairs.filter(p=>p.members.length<2&&p.status!=='complete').flatMap(p=>p.members);
-  const summary=run.lesson.title+' · '+(run.status==='ended'?'종료':run.frozen?'일시 정지':'진행 중')+' · 접속 '+players.filter(p=>p.online).length+'/'+players.length+'명'+(helping.length?' · 도움 요청 '+helping.length+'명('+helping.map(p=>p.name).join(', ')+')':'')+(waiting.length?' · 짝 기다리는 학생 '+waiting.length+'명':'')+(run.mode==='explore'?'':' · 완료 '+run.completedRounds+'/'+run.totalRounds+'회');
+  const summary=run.lesson.title+' · '+(run.status==='ended'?'종료':run.frozen?'일시 정지':'진행 중')+' · 접속 '+players.filter(p=>p.online).length+'/'+players.length+'명'+(helping.length?' · 도움 요청 '+helping.length+'명('+helping.map(p=>p.name).join(', ')+')':'')+(waiting.length?' · 짝 기다리는 학생 '+waiting.length+'명':'')+(run.mode==='explore'?'':' · 완료 '+run.completedRounds+'/'+run.totalRounds+'회')+(runState.class?.turnedAway?' · 정원 30명이 차서 들어오지 못한 학생 '+runState.class.turnedAway+'명':'');
   if($('#live-summary').textContent!==summary)$('#live-summary').textContent=summary;
   const ordered=[...players].sort((a,b)=>Number(Boolean(b.help))-Number(Boolean(a.help))||Number(Boolean(a.online))-Number(Boolean(b.online))||a.name.localeCompare(b.name,'ko'));
   for(const player of ordered){const tile=document.createElement('div');tile.className='student-tile'+(player.help?' needs-help':'');const title=document.createElement('strong');title.textContent=player.name;tile.append(title);

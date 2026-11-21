@@ -1152,3 +1152,12 @@ test('eduworld: the teacher demo avatar walks like a student (same walk), and a 
   assert.ok(Number.isFinite(demo.y) && demo.surfaceId, 'it stands on a surface');
   assert.equal(demo.heading, Math.atan2(0, -1));
 });
+
+test('eduworld: the 31st student is refused (CLASS_FULL) and the teacher is told how many could not come in', () => {
+  const m = modelRoom('cf');
+  const t = m.contextActor(who('teacher', 1, 'cf'));
+  for (let n = 1; n <= 30; n += 1) m.contextActor(who('student', n, 'cf'));
+  for (const n of [31, 32, 31]) assert.throws(() => m.contextActor(who('student', n, 'cf')), /CLASS_FULL/);
+  assert.equal(m.snapshot(t, 'cf').class.turnedAway, 2, 'two students, each counted once');
+  assert.equal(m.snapshot(m.contextActor(who('student', 1, 'cf')), 'cf').class.turnedAway, undefined, 'students are not told');
+});

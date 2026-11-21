@@ -10,6 +10,8 @@ class Fault extends Error{constructor(code,status=400,extra=null){super(code);th
 const LESSON_FORMAT='tg-eduworld-lesson/v1',MAX_LESSONS=100,SHARE_ID=/^[0-9a-f]{64}$/;
 // Ended runs kept per class (compacted: results, written answers and the roster, without the lesson copy).
 const KEEP_ENDED_RUNS=20;
+// Students one room (one run_id) takes in; the 31st is refused with CLASS_FULL and counted for the teacher.
+const CLASS_LIMIT=30;
 // The share a lesson was imported from, as the app named it: {id (64 hex), authorName (40 characters)} or null.
 function cleanSource(source){
  if(source===undefined||source===null)return null;
@@ -53,12 +55,14 @@ class Classroom{
   const row=this.data.classes[classId];
   if(actor.role==='student'){
    const known=row.students.find(s=>s.id===actor.id);
-   if(!known){need(row.students.length<30,'CLASS_FULL',409);row.students.push({id:actor.id,name:actor.name,code:null});this.save();}
+   if(!known){if(row.students.length>=CLASS_LIMIT){this.turnedAway(row,actor);need(false,'CLASS_FULL',409);}row.students.push({id:actor.id,name:actor.name,code:null});this.save();}
    else if(known.name!==actor.name){known.name=actor.name;for(const run of Object.values(this.data.runs))if(run.actors[actor.id])run.actors[actor.id].name=actor.name;this.save();}
    this.joinRunning(row,actor);
   }else if(!row.ownerId){row.ownerId=actor.id;this.save();}
   return actor;
  }
+ // Students refused because the class was full: the teacher's screen says how many (ids only, at most 20 kept).
+ turnedAway(row,actor){row.turnedAway=row.turnedAway||[];if(row.turnedAway.includes(actor.id)||row.turnedAway.length>=20)return;row.turnedAway.push(actor.id);try{this.save();}catch{/* the refusal stands either way */}}
  newPair(lesson,members,message){const first=this.randomInt(16),second=this.randomInt(8)*2+(1-first%2); // (round 2 gets the other half of a two-way task: the new runner did not just guide it)
   return {id:id(),members,round:0,variants:[first,second],status:'active',phase:firstPhase(lesson),message,work:[],attempts:0};}
  // A student who comes in after the start (late, a slow tablet, another device) joins the running run as a
@@ -343,11 +347,11 @@ class Classroom{
   const row=this.classFor(actor,classId),run=this.data.runs[row.currentRun];
   if(run?.mode==='explore')for(const a of Object.values(run.actors))SpacesRuntime.recover(this,run,a);
   // (a student who came only after the run ended was never in it: nothing to show, not an error)
-  if(!run||(actor.role==='student'&&!run.actors[actor.id]))return {actor:{id:actor.id,name:actor.name,role:actor.role},class:{id:row.id,title:row.title},run:null};
+  if(!run||(actor.role==='student'&&!run.actors[actor.id]))return {actor:{id:actor.id,name:actor.name,role:actor.role},class:{id:row.id,title:row.title,...(actor.role==='teacher'?{turnedAway:(row.turnedAway||[]).length}:{})},run:null};
   const common={actor:{id:actor.id,name:actor.name,role:actor.role},class:{id:row.id,title:row.title},run:{id:run.id,status:run.status,frozen:run.frozen,practice:run.practice,...(lessonless?{}:{lesson:clone(run.lesson),assetRows:this.assetRows(run)}),layers:{sea:true,cave:true},hash:run.worldHash||Lessons.worldFor(run.lesson).fingerprint,players:Object.values(run.actors).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y??Lessons.heightAt(run.lesson,a.x,a.z),z:a.z,heading:a.heading,help:a.help,online:(this.connections.get(a.id)?.seen||0)>this.now()-15000})),completedRounds:Object.keys(run.results).length,totalRounds:Object.keys(run.results).length+run.pairs.filter(p=>p.members.length===2&&p.status==='active').reduce((sum,p)=>sum+2-p.round,0),process:run.process?clone(run.process):null,...(lessonless?{}:{processLessons:clone(run.lesson.processLessons||[])}),teacherDemo:(run.teacherDemo&&run.teacherDemo.active&&((run.teacherDemo.lastSeen||0)>this.now()-15000))?clone(run.teacherDemo):null}};
    if(run.teacherDemo&&run.teacherDemo.active&&((run.teacherDemo.lastSeen||0)<=this.now()-15000)){run.teacherDemo.active=false;this.dirty=true;}
   if(run.mode==='explore'){common.run.mode='explore';common.run.totalRounds=0;common.run.completedRounds=0;const where=this.locations(run);common.run.players=common.run.players.map(p=>({...p,...where.get(p.id)}));if(actor.role==='student')common.run.selfSequence=run.actors[actor.id].lastSeq;}
-  if(actor.role==='teacher'){common.run.pairs=run.pairs.map(p=>({...clone(p),task:this.task(run,p)}));common.run.results=Object.values(run.results).map(clone);common.run.processResponses=Object.values(run.processResponses||{}).map(clone);return common;}
+  if(actor.role==='teacher'){common.class.turnedAway=(row.turnedAway||[]).length;common.run.pairs=run.pairs.map(p=>({...clone(p),task:this.task(run,p)}));common.run.results=Object.values(run.results).map(clone);common.run.processResponses=Object.values(run.processResponses||{}).map(clone);return common;}
   // (a student sees whether others are connected, not who asked the teacher for help; the demo avatar is a position)
   common.run.players=common.run.players.map(p=>p.id===actor.id?p:{...p,help:false});
   if(common.run.teacherDemo){const d=common.run.teacherDemo;common.run.teacherDemo={active:true,x:d.x,y:d.y,z:d.z,heading:d.heading};}
