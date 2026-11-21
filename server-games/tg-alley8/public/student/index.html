@@ -37,14 +37,18 @@
   </div>
 
   <!-- 지금 문제: 3D 알림판을 읽기 어려워도 크게 보고 들을 수 있게. 바뀌면 화면 읽기 프로그램이 읽는다. -->
-  <div id="question-band" role="region" aria-label="지금 문제" aria-live="polite">
-    <div class="qb-head">
-      <span id="qb-stage" class="qb-stage">연습 골목</span>
-      <span id="qb-subject" class="qb-subject"></span>
-      <button id="qb-speak" class="qb-speak" type="button" aria-label="문제 읽어 주기">🔈 듣기</button>
+  <div id="question-band" role="region" aria-label="지금 문제">
+    <button id="qb-speak" class="qb-speak" type="button" aria-label="문제 읽어 주기">🔈 듣기</button>
+    <!-- 골목이 바뀌면 이 부분이 한 번에(atomic) 읽힌다. 듣기 버튼은 이 밖에 있어 함께 읽히지 않는다. -->
+    <div id="qb-live" aria-live="polite" aria-atomic="true">
+      <div class="qb-head">
+        <span id="qb-stage" class="qb-stage">연습 골목</span>
+        <span id="qb-subject" class="qb-subject"></span>
+      </div>
+      <div id="qb-text" class="qb-text"></div>
     </div>
-    <div id="qb-text" class="qb-text"></div>
   </div>
+  <div id="judge-wait" role="status">선생님 서버에서 확인하는 중…</div>
 
   <!-- 모바일 & 태블릿 터치 가상 조작 컨트롤러 -->
   <div id="touch-controls" style="display:none;">

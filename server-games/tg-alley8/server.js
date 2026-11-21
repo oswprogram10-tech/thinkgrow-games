@@ -17,7 +17,13 @@ const PUBLIC = path.join(__dirname, 'public');
 const serve = serveStatic(PUBLIC);
 
 const MAX_QUIZZES = 20;
-const MAX_STUDENTS = 500;
+const MAX_STUDENTS = 200; // per class; the service takes 250 connections at once (game.json max_concurrency)
+// The server judges the answers (the screens never get them). Between two choices of a student there is at
+// least this much time: a screen needs 0.6 s between alleys anyway, so only a script choosing blindly is slowed.
+const MIN_CHOICE_MS = 400;
+const TUTORIAL_ANSWER = 'O';
+// Messages a student connection may send: 10 a second on average, 30 at once (more are dropped).
+const RATE = { perSecond: 10, burst: 30 };
 const MAX_WRONG_LOG = 2000;
 const STATUSES = new Set(['playing', 'wrong', 'finished']);
 const TEACHER_ONLY = new Set(['teacher_init', 'update_quiz', 'end_session', 'get_stats', 'update_settings']);
@@ -106,11 +112,30 @@ function normalizeSettings(value) {
 }
 const copy = (value) => JSON.parse(JSON.stringify(value));
 
-function newPupil(name) {
-  // replayStage: where a student who has escaped in this run is while playing again (null when not replaying).
-  // startedAt: when the student first left the tutorial for stage 1 (the time of a run is counted from there).
-  return { name, stage: 0, status: 'playing', attempts: 0, wrongQuestions: [], joinedAt: Date.now(), startedAt: null, finishedAt: null, replayStage: null, socket: null };
+function shuffledIndexes(n) {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
 }
+/** The questions of stages 1..8 for one go from stage 1: shuffled when the class says so, 8 of more, cycling under 8. */
+function newOrder(room) {
+  const n = room.quizData.length;
+  const base = room.settings.shuffle ? shuffledIndexes(n) : Array.from({ length: n }, (_, i) => i);
+  return Array.from({ length: 8 }, (_, i) => base[i % n]);
+}
+
+/**
+ * A student. The record of the run is stage/status/attempts/wrongQuestions/startedAt/finishedAt; `order` is
+ * the questions of the current go and `enteredAt` when the current alley began. After the escape the record
+ * stays; playing again ("처음부터 다시 플레이") runs in `replay` ({stage, status, order, enteredAt}).
+ */
+function newPupil(name, room) {
+  return {
+    name, stage: 0, status: 'playing', attempts: 0, wrongQuestions: [], joinedAt: Date.now(), startedAt: null, finishedAt: null,
+    order: newOrder(room), enteredAt: Date.now(), replay: null, socket: null,
+  };
+}
+const validOrder = (order, count) => Array.isArray(order) && order.length === 8 && order.every((i) => Number.isInteger(i) && i >= 0 && i < count);
 
 function createRoom(ctx, previous) {
   return {
@@ -137,7 +162,11 @@ state.persist({
     quizData: room.quizData,
     settings: room.settings,
     sessionEnded: room.sessionEnded,
-    students: [...room.students.entries()].map(([id, s]) => [id, { ...s, socket: null }]),
+    // not kept: the connection, the replay (a reconnecting screen shows the victory screen) and enteredAt
+    students: [...room.students.entries()].map(([id, s]) => {
+      const { socket, replay, enteredAt, ...kept } = s;
+      return [id, kept];
+    }),
   }),
   importState: (ctx, data) => {
     const room = createRoom(ctx, null);
@@ -158,7 +187,9 @@ state.persist({
           joinedAt: Number(s.joinedAt) || Date.now(),
           startedAt: s.startedAt ? Number(s.startedAt) : null,
           finishedAt: s.finishedAt ? Number(s.finishedAt) : null,
-          replayStage: Number.isInteger(s.replayStage) && s.replayStage >= 0 && s.replayStage <= 8 ? s.replayStage : null,
+          order: validOrder(s.order, room.quizData.length) ? s.order.slice() : newOrder(room),
+          enteredAt: 0,
+          replay: null,
           socket: null,
         });
       }
@@ -174,7 +205,7 @@ const broadcastTeachers = (room, obj) => { const text = json(obj); for (const t 
 function pupilView(id, s) {
   return {
     id, name: s.name, stage: s.stage, status: s.status, attempts: s.attempts, finishedAt: s.finishedAt,
-    replayStage: s.replayStage ?? null, connected: !!s.socket,
+    replayStage: s.replay && s.replay.status !== 'finished' ? s.replay.stage : null, connected: !!s.socket,
   };
 }
 
@@ -220,8 +251,17 @@ function handleTeacher(room, conn, msg) {
   } else if (msg.type === 'update_quiz') {
     const { quizData, error } = checkQuizEdit(msg.quizData);
     if (error) { send(conn, { type: 'quiz_error', reason: error }); return; }
+    // The wrong answers are kept as question numbers: carry them over to the same question in the new list
+    // (found by its text), and drop those of questions that are gone.
+    const where = new Map(quizData.map((q, i) => [q.question, i + 1]));
+    const moved = room.quizData.map((q) => where.get(q.question) || null);
     room.quizData = quizData;
-    for (const s of room.students.values()) send(s.socket, { type: 'quiz_update', quizData });
+    for (const s of room.students.values()) {
+      s.wrongQuestions = s.wrongQuestions.map((n) => moved[n - 1] || null).filter(Boolean);
+      s.order = newOrder(room);
+      if (s.replay) s.replay.order = newOrder(room);
+      send(s.socket, { type: 'questions', questions: questionsOf(room, current(s)) });
+    }
     broadcastTeachers(room, { type: 'quiz_saved', quizData });
   } else if (msg.type === 'update_settings') {
     const v = msg.settings;
@@ -247,95 +287,105 @@ function handleJoin(room, conn, ctx) {
   const old = room.students.get(id);
   if (!old && room.students.size >= MAX_STUDENTS) { send(conn, { type: 'join_error', reason: '이 방은 가득 찼습니다.' }); return null; }
   if (old && old.socket && old.socket !== conn) { const prev = old.socket; old.socket = null; prev.close(4001); }
-  const pupil = old || newPupil(ctx.display_name);
+  const pupil = old || newPupil(ctx.display_name, room);
   pupil.name = ctx.display_name;
   pupil.socket = conn;
-  // A screen that (re)joins shows an escaped student the victory screen; a replay reports itself again.
-  pupil.replayStage = null;
+  // A screen that (re)joins shows an escaped student the victory screen (a replay starts again from there).
+  pupil.replay = null;
   room.students.set(id, pupil);
   send(conn, {
-    type: 'join_ok', sessionId: id, run_id: ctx.run_id, quizData: room.quizData, settings: room.settings, sessionEnded: room.sessionEnded,
-    progress: { stage: pupil.stage, status: pupil.status, attempts: pupil.attempts },
+    type: 'join_ok', sessionId: id, run_id: ctx.run_id, settings: room.settings, sessionEnded: room.sessionEnded,
+    progress: progressOf(pupil), questions: questionsOf(room, pupil),
   });
   broadcastTeachers(room, { type: 'student_joined', ...pupilView(id, pupil) });
   return id;
 }
 
-/**
- * What a progress report may do from where the student is, the way the game itself moves:
- * 'advance' one stage (playing), 'same' (a screen that tells again where it is, or retries after a wrong
- * answer), 'wrong' (back to stage 1, or 0 in the tutorial, naming the stage that was wrong), 'finish'
- * (only from stage 8). Anything else (a skipped stage, an escape from stage 3, a wrong answer for another
- * question) is not a step of the game and is refused.
- */
-function stepOf(s, stage, status, wrong) {
-  const at = s.stage;
-  if (status === 'playing') {
-    if (stage === at + 1 && at < 8) return 'advance';
-    return stage === at ? 'same' : null;
-  }
-  if (status === 'wrong') {
-    // A wrong answer always names its stage (0 in the tutorial); a screen that only tells again where it
-    // is (after reconnecting) names none. So a second wrong answer after a reload is counted, not taken as 'same'.
-    if (wrong === null) return stage === at && s.status === 'wrong' ? 'same' : null;
-    if (at === 0) return stage === 0 && wrong === 0 ? 'wrong' : null;
-    // back to stage 1 (onWrong 'restart') or the same stage ('retry'); either is taken, so a report made
-    // just before the teacher changed the setting is not refused
-    return (stage === 1 || stage === at) && wrong === at ? 'wrong' : null;
-  }
-  if (status === 'finished') return stage === 8 && at === 8 ? 'finish' : null;
-  return null;
+/** What the student plays now: the replay after an escape, otherwise the run itself. */
+const current = (s) => (s.status === 'finished' && s.replay ? s.replay : s);
+const progressOf = (s) => { const p = current(s); return { stage: p.stage, status: p.status, attempts: s.attempts }; };
+/** The questions of stages 1..8, without the answers (the screen draws them; the server judges). */
+function questionsOf(room, p) {
+  return p.order.map((i) => { const q = room.quizData[i % room.quizData.length]; return { subject: q.subject, question: q.question }; });
+}
+/** A report that does not fit where the student is: the screen is told where the server has the student. */
+function sync(room, conn, s) {
+  send(conn, { type: 'progress_sync', progress: progressOf(s), questions: questionsOf(room, current(s)) });
 }
 
 /**
- * The number of the question a stage showed. The screen says it (with shuffling, stage N shows a question
- * of its own order); without a usable number, stage N shows question ((N - 1) mod count) + 1.
+ * The student walked into a passage at the end of an alley: 'O' (forward) or 'X' (back). The server judges
+ * it with the question it gave for that alley. Right: the next alley (or out after alley 8). Wrong: back to
+ * stage 1 with new questions (onWrong 'restart') or the same alley ('retry'); the tutorial stays at 0.
  */
-function questionOf(room, stage, msg) {
-  const count = room.quizData.length;
-  const q = Number(msg.question);
-  if (Number.isInteger(q) && q >= 1 && q <= count) return q;
-  return ((stage - 1) % count) + 1;
-}
-
-function handleProgress(room, conn, id, msg) {
+function handleChoose(room, conn, id, msg) {
   const s = room.students.get(id);
   if (!s || s.socket !== conn) return;
   if (room.sessionEnded) { send(conn, { type: 'session_ended' }); return; }
-  const stage = Number(msg.stage);
-  if (msg.stage === null || msg.stage === '' || !Number.isInteger(stage) || stage < 0 || stage > 8) return;
-  if (!STATUSES.has(msg.status)) return;
-  const status = msg.status;
-  if (s.status === 'finished') {
-    // Escaped in this run: the record stays as it was (status, stage, attempts, wrong answers, time).
-    // Playing again ("처음부터 다시 플레이") only shows the teacher where the student is now.
-    s.replayStage = status === 'finished' ? null : stage;
-    broadcastTeachers(room, { type: 'student_update', ...pupilView(id, s) });
-    return;
+  const p = current(s);
+  const stage = msg.stage;
+  const choice = msg.choice;
+  if (p.status !== 'playing' || stage !== p.stage || (choice !== 'O' && choice !== 'X')) { sync(room, conn, s); return; }
+  const now = Date.now();
+  if (now - p.enteredAt < MIN_CHOICE_MS) { sync(room, conn, s); return; }
+  const index = stage === 0 ? -1 : p.order[stage - 1] % room.quizData.length;
+  const quiz = stage === 0 ? null : room.quizData[index];
+  const answer = stage === 0 ? TUTORIAL_ANSWER : quiz.answer;
+  const onRecord = p === s;
+  const verdict = { type: 'judged', stage, choice, correct: choice === answer };
+  if (verdict.correct) {
+    if (stage === 8) {
+      p.status = 'finished';
+      if (onRecord) s.finishedAt = now;
+    } else {
+      p.stage = stage + 1;
+      p.enteredAt = now;
+      if (onRecord && stage === 0 && !s.startedAt) s.startedAt = now;
+    }
+  } else {
+    const back = stage === 0 ? 0 : (room.settings.onWrong === 'retry' ? stage : 1);
+    if (onRecord) {
+      if (s.attempts < 100000) s.attempts += 1;
+      if (quiz && s.wrongQuestions.length < MAX_WRONG_LOG) s.wrongQuestions.push(index + 1);
+    }
+    p.stage = back;
+    p.status = 'wrong';
+    Object.assign(verdict, { answer, explanation: quiz ? quiz.explanation : null, question: quiz ? quiz.question : null, subject: quiz ? quiz.subject : null });
+    if (stage > 0 && back === 1 && room.settings.onWrong === 'restart') {
+      p.order = newOrder(room); // starting again from stage 1: new questions, so the answers cannot be learned by heart
+      verdict.questions = questionsOf(room, p);
+    }
   }
-  const wrong = msg.wrongQuestion === undefined || msg.wrongQuestion === null ? null : Number(msg.wrongQuestion);
-  const step = stepOf(s, stage, status, wrong);
-  if (!step) {
-    // Not a step of the game: the screen is told where the server has the student, and follows it.
-    send(conn, { type: 'progress_sync', progress: { stage: s.stage, status: s.status, attempts: s.attempts } });
-    return;
-  }
-  if (step === 'advance' && stage === 1 && !s.startedAt) s.startedAt = Date.now();
-  if (step === 'wrong') {
-    // The server counts the wrong answers itself; what the screen says it counted is not taken.
-    if (s.attempts < 100000) s.attempts += 1;
-    // Kept as the number of the question the stage showed (see questionOf), so the stats match the
-    // teacher's list whatever the order and the number of questions.
-    if (wrong >= 1 && wrong <= 8 && s.wrongQuestions.length < MAX_WRONG_LOG) s.wrongQuestions.push(questionOf(room, wrong, msg));
-  }
-  s.stage = stage;
-  s.status = status;
-  if (step === 'finish') s.finishedAt = Date.now();
+  verdict.next = { stage: p.stage, status: p.status };
+  send(conn, verdict);
   broadcastTeachers(room, { type: 'student_update', ...pupilView(id, s) });
-  // Told once, when the last student escapes (not again on every later report or reconnect).
-  if (step === 'finish' && [...room.students.values()].every((st) => st.status === 'finished')) {
+  // Told when the last student escapes (not again for a replay or a reconnect).
+  if (onRecord && p.status === 'finished' && [...room.students.values()].every((st) => st.status === 'finished')) {
     broadcastTeachers(room, { type: 'all_finished', stats: computeStats(room) });
   }
+}
+
+/** "다시 하기" after the explanation of a wrong answer: the alley starts again. */
+function handleRetry(room, conn, id) {
+  const s = room.students.get(id);
+  if (!s || s.socket !== conn) return;
+  if (room.sessionEnded) { send(conn, { type: 'session_ended' }); return; }
+  const p = current(s);
+  if (p.status !== 'wrong') { sync(room, conn, s); return; }
+  p.status = 'playing';
+  p.enteredAt = Date.now();
+  broadcastTeachers(room, { type: 'student_update', ...pupilView(id, s) });
+}
+
+/** "처음부터 다시 플레이" after the escape: a replay from stage 1 with new questions; the record stays. */
+function handleReplay(room, conn, id) {
+  const s = room.students.get(id);
+  if (!s || s.socket !== conn) return;
+  if (room.sessionEnded) { send(conn, { type: 'session_ended' }); return; }
+  if (s.status !== 'finished') { sync(room, conn, s); return; }
+  s.replay = { stage: 1, status: 'playing', order: newOrder(room), enteredAt: Date.now() };
+  send(conn, { type: 'questions', questions: questionsOf(room, s.replay) });
+  broadcastTeachers(room, { type: 'student_update', ...pupilView(id, s) });
 }
 
 const server = http.createServer((req, res) => {
@@ -376,14 +426,28 @@ server.on('upgrade', (req, socket) => {
   if (ctx.role === 'teacher') {
     room.teachers.add(conn);
   }
+  // L11: a student connection that sends too much is not answered (a token bucket per connection)
+  const bucket = { tokens: RATE.burst, at: Date.now() };
+  const allowed = () => {
+    const now = Date.now();
+    bucket.tokens = Math.min(RATE.burst, bucket.tokens + ((now - bucket.at) / 1000) * RATE.perSecond);
+    bucket.at = now;
+    if (bucket.tokens < 1) return false;
+    bucket.tokens -= 1;
+    return true;
+  };
   conn.on('message', (text) => {
+    if (ctx.role !== 'teacher' && !allowed()) return;
     let msg;
     try { msg = JSON.parse(text); } catch { return; }
     if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return;
     if (ctx.role === 'teacher') { handleTeacher(room, conn, msg); return; }
     if (TEACHER_ONLY.has(msg.type)) { send(conn, { type: 'error', reason: 'teacher_only' }); return; }
     if (msg.type === 'student_join') id = handleJoin(room, conn, ctx) || id;
-    else if (msg.type === 'progress_update' && id) handleProgress(room, conn, id, msg);
+    else if (!id) return;
+    else if (msg.type === 'choose') handleChoose(room, conn, id, msg);
+    else if (msg.type === 'retry') handleRetry(room, conn, id);
+    else if (msg.type === 'replay') handleReplay(room, conn, id);
   });
   conn.on('close', () => {
     if (ctx.role === 'teacher') { room.teachers.delete(conn); return; }

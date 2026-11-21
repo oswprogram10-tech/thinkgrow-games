@@ -15,107 +15,28 @@
     explanation: "연습 골목에서는 앞으로 걸어가면 돼요. 문제가 맞으면(O) 앞으로, 틀리면(X) 뒤로 돌아서 걸어가요."
   };
 
-  // --- 기본 퀴즈 데이터 (1번~8번 골목) ---
-  const DEFAULT_QUIZ_DATA = [
-    {
-      "id": 1,
-      "subject": "생활안전",
-      "question": "횡단보도의 초록불이 깜빡일 때는 지금 바로 뛰어 건너야 한다.",
-      "answer": "X",
-      "explanation": "초록불이 깜빡일 때는 무리하게 건너지 말고, 다음 보행 신호를 안전선 뒤에서 기다려야 해요."
-    },
-    {
-      "id": 2,
-      "subject": "과학",
-      "question": "식물은 햇빛을 받아 잎에서 스스로 영양분을 만든다.",
-      "answer": "O",
-      "explanation": "식물은 잎 속의 엽록체에서 햇빛, 물, 이산화탄소를 이용해 광합성을 하여 양분을 만듭니다."
-    },
-    {
-      "id": 3,
-      "subject": "수학",
-      "question": "직사각형의 네 각의 크기의 합은 180도이다.",
-      "answer": "X",
-      "explanation": "직사각형의 네 각은 모두 90도(직각)이므로, 90° × 4 = 360도입니다. (180도는 삼각형의 세 각의 합)"
-    },
-    {
-      "id": 4,
-      "subject": "사회",
-      "question": "소방서는 우리 고장의 안전을 지켜주는 공공기관이다.",
-      "answer": "O",
-      "explanation": "소방서, 경찰서, 주민센터, 보건소 등은 주민들의 생활과 안전을 돕기 위해 세워진 공공기관입니다."
-    },
-    {
-      "id": 5,
-      "subject": "환경",
-      "question": "투명 페트병은 비닐 라벨을 떼지 않고 그대로 분리배출해야 한다.",
-      "answer": "X",
-      "explanation": "투명 페트병은 내용물을 비우고 라벨 비닐을 깨끗이 떼어낸 뒤, 압착하여 따로 배출해야 재활용이 가능합니다."
-    },
-    {
-      "id": 6,
-      "subject": "국어",
-      "question": "'감기 빨리 낳으세요'와 '나으세요' 중 맞는 표현은 '나으세요'이다.",
-      "answer": "O",
-      "explanation": "병이나 상처가 치료되는 것은 '낫다(나으세요)'이며, 아기나 알을 몸 밖으로 내보내는 것은 '낳다'입니다."
-    },
-    {
-      "id": 7,
-      "subject": "디지털",
-      "question": "온라인 게임 채팅창에 내 전화번호나 집 주소를 알려주어도 안전하다.",
-      "answer": "X",
-      "explanation": "이름, 전화번호, 집 주소, 학교 등 개인정보는 온라인상에서 낯선 사람에게 절대 공개하면 안 됩니다."
-    },
-    {
-      "id": 8,
-      "subject": "상식",
-      "question": "대한민국 국기(태극기)의 네 모서리 괘는 '건·곤·감·리'이다.",
-      "answer": "O",
-      "explanation": "태극기의 네 모서리 괘는 하늘(건), 땅(곤), 달과 물(감), 해와 불(리)을 상징하는 '건·곤·감·리'입니다."
-    }
-  ];
-
-  let quizList = JSON.parse(JSON.stringify(DEFAULT_QUIZ_DATA));
+  // --- 1~8번 골목의 문제: 서버가 학생마다 정해 보낸다(과목과 질문만. 정답은 서버만 알고, 판정도 서버가 한다) ---
+  let questions = [];
 
   // --- WebSocket 교사 서버 연동 (TgClient.socket: 끊기면 스스로 다시 붙는다) ---
   let sessionId = null;        // join_ok를 받은 뒤의 내 id (이 값이 있어야 움직일 수 있다)
   let joinedRunId = null;      // 마지막으로 입장한 판(run)
   let playerName = '익명';
   let wsHandle = null;
-  // 진행 보고: 끊긴 동안의 보고는 모았다가 다시 붙으면 차례대로 보낸다(서버는 단계를 하나씩 따라가며 검사한다).
-  let pendingReports = [];
-  let lastReport = null;       // 마지막으로 알린 자리(같은 판에 다시 붙으면 다시 알린다)
-  let joinedHere = false;      // 지금 연결에서 join_ok를 받았나(받기 전에는 보고를 모아 둔다: 새 판인지 모른다)
+  // 서버에 보낼 것: 고른 통로(choose)는 판정을 기다리는 동안 pendingChoice로, 다시 하기(retry)·다시 플레이(replay)는
+  // 끊긴 동안 outbox에 모아 두었다가 같은 판에 다시 붙으면 보낸다(새 판이면 버린다).
+  let outbox = [];
+  let pendingChoice = null;    // { stage, choice }
+  let joinedHere = false;      // 지금 연결에서 join_ok를 받았나(받기 전에는 모아 둔다: 새 판인지 모른다)
   let sessionEndedNow = false;
 
-  // 수업 설정(교사가 정함): 문제 순서 섞기, 틀렸을 때 1번부터(restart) 또는 그 골목만(retry)
+  // 수업 설정(교사가 정함): 틀렸을 때 1번부터(restart) 또는 그 골목만(retry). 섞기는 서버가 문제를 정할 때 쓴다.
   let settings = { shuffle: true, onWrong: 'restart' };
-  // 이번 판(1번 골목부터 한 번 도는 동안) 1~8번 골목에 낼 문제의 번호(quizList의 index)
-  let order = null;
   const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  function shuffledIndexes(n) {
-    const a = Array.from({ length: n }, (_, i) => i);
-    for (let i = n - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-    return a;
-  }
-  /** 새 판의 문제 순서: 섞기면 학생마다 새로 섞고, 문제가 8개보다 많으면 앞의 8개, 적으면 돌아가며 쓴다. */
-  function newOrder() {
-    const n = quizList.length;
-    const base = settings.shuffle ? shuffledIndexes(n) : Array.from({ length: n }, (_, i) => i);
-    order = Array.from({ length: 8 }, (_, i) => base[i % n]);
-  }
-  function questionIndex(stage) {
-    if (!order) newOrder();
-    return order[(stage - 1) % 8] % quizList.length;
-  }
   function quizFor(stage) {
-    return stage === 0 ? TUTORIAL_QUIZ : quizList[questionIndex(stage)];
-  }
-  /** 틀렸을 때 돌아갈 골목 */
-  function backStageAfterWrong(stage) {
-    if (stage === 0) return 0;
-    return settings.onWrong === 'retry' ? stage : 1;
+    if (stage === 0) return TUTORIAL_QUIZ;
+    return questions[stage - 1] || { subject: '', question: '선생님 서버에서 문제를 받는 중이에요.' };
   }
   function applySettings(value) {
     if (!value || typeof value !== 'object') return;
@@ -197,14 +118,23 @@
     if (endModal) endModal.style.display = on ? 'flex' : 'none';
   }
 
-  function applyQuiz(list) {
-    if (Array.isArray(list) && list.length > 0) {
-      // 같은 판에 다시 붙을 때도 오므로, 문제가 실제로 바뀌었을 때만 순서를 새로 정하고 다시 그린다.
-      const changed = JSON.stringify(list) !== JSON.stringify(quizList);
-      quizList = list;
-      if (changed || !order) newOrder();
-      if (changed && window._game) window._game.updateQuizDisplays();
-    }
+  function applyQuestions(list) {
+    if (!Array.isArray(list) || list.length !== 8) return;
+    const changed = JSON.stringify(list) !== JSON.stringify(questions);
+    questions = list.map((q) => ({ subject: String(q.subject || ''), question: String(q.question || '') }));
+    if (changed && window._game) window._game.updateQuizDisplays();
+  }
+
+  function send(data) {
+    return !!(joinedHere && wsHandle && wsHandle.isOpen && wsHandle.send(JSON.stringify(data)));
+  }
+  /** 다시 하기·다시 플레이: 지금 보내거나, 같은 판에 다시 붙을 때 보낸다. */
+  function sendOut(data) {
+    if (!outbox.length && send(data)) return;
+    if (outbox.length < 20) outbox.push(data);
+  }
+  function sendChoice() {
+    if (pendingChoice) send({ type: 'choose', stage: pendingChoice.stage, choice: pendingChoice.choice });
   }
 
   function onJoinOk(msg) {
@@ -213,31 +143,41 @@
     const newRun = !firstTime && msg.run_id !== joinedRunId;
     sessionId = msg.sessionId;
     joinedRunId = msg.run_id;
-    joinedHere = true; // 이 연결로 보고해도 된다(새 판이면 아래에서 옛 보고를 먼저 버린다)
+    joinedHere = true;
     applySettings(msg.settings);
-    applyQuiz(msg.quizData);
+    applyQuestions(msg.questions);
     showConn('🟢 선생님 게임 서버 연결됨', true);
+    const p = msg.progress || { stage: 0, status: 'playing', attempts: 0 };
     if (firstTime) {
-      if (msg.progress && game) game.restoreProgress(msg.progress);
       document.getElementById('lobby-modal').style.display = 'none';
       document.getElementById('blocker').style.display = 'flex';
-      setBlocker(true);
+      setBlocker(p.status !== 'finished'); // 이미 탈출했으면 승리 화면이 앞에 있다(그 버튼에 포커스)
+      if (game) game.restoreProgress(p);
     } else if (newRun && game) {
-      // 선생님이 방을 다시 열었다: 새 판이 시작된다. 옛 판에 하려던 보고는 버린다.
-      pendingReports = [];
-      lastReport = null;
+      // 선생님이 방을 다시 열었다: 새 판이 시작된다. 옛 판에 보내려던 것은 버린다.
+      outbox = [];
+      pendingChoice = null;
+      hideJudgeWait();
       releaseLock();
       document.getElementById('explanation-modal').style.display = 'none';
       document.getElementById('victory-screen').style.display = 'none';
-      newOrder();
-      game.restoreProgress(msg.progress || { stage: 0, status: 'playing', attempts: 0 });
+      game.restoreProgress(p);
       game.startTime = Date.now();
       document.getElementById('blocker').style.display = 'flex';
       setBlocker(true);
     } else if (game) {
-      // 같은 판에서 다시 붙었다: 끊긴 동안의 보고를 차례대로 보내고, 마지막 자리를 한 번 더 알린다.
-      flushReports();
-      if (lastReport) sendReport({ type: 'progress_update', stage: lastReport.stage, status: lastReport.status });
+      // 같은 판에 다시 붙었다. 판정을 기다리던 통로가 있으면: 서버도 그 골목에 있으면 다시 묻고,
+      // 아니면(판정은 났는데 답을 못 받음) 서버가 아는 자리로 맞춘다.
+      if (pendingChoice) {
+        if (p.stage === pendingChoice.stage && p.status === 'playing') sendChoice();
+        else { pendingChoice = null; hideJudgeWait(); game.restoreProgress(p); }
+      } else if (outbox.length) {
+        const queued = outbox;
+        outbox = [];
+        for (const data of queued) sendOut(data);
+      } else if (p.stage !== game.currentStage || p.status !== game.sessionStatus) {
+        game.restoreProgress(p);
+      }
     }
     showSessionEnded(msg.sessionEnded === true);
   }
@@ -251,23 +191,29 @@
       onmessage: function (e) {
         let msg;
         try { msg = JSON.parse(e.data); } catch { return; }
+        const game = window._game;
         if (msg.type === 'join_ok') {
           onJoinOk(msg);
         } else if (msg.type === 'join_error') {
           showConn('입장할 수 없어요: ' + (msg.reason || ''), false);
-        } else if (msg.type === 'quiz_update') {
-          applyQuiz(msg.quizData);
+        } else if (msg.type === 'questions') {
+          applyQuestions(msg.questions);
+        } else if (msg.type === 'judged') {
+          if (game && pendingChoice && msg.stage === pendingChoice.stage) {
+            pendingChoice = null;
+            hideJudgeWait();
+            game.applyVerdict(msg);
+          }
         } else if (msg.type === 'settings_update') {
-          // 섞기는 다음에 1번 골목부터 시작할 때, 오답 규칙은 다음 오답부터 쓰인다.
-          applySettings(msg.settings);
+          applySettings(msg.settings); // 오답 규칙은 다음 오답부터 쓰인다
         } else if (msg.type === 'session_ended') {
           showSessionEnded(true);
         } else if (msg.type === 'progress_sync') {
-          // 서버가 받지 않은 보고(건너뛴 단계 등): 서버가 아는 자리로 맞춘다.
-          if (window._game && msg.progress) {
-            window._game.restoreProgress(msg.progress);
-            lastReport = { stage: window._game.currentStage, status: window._game.sessionStatus };
-          }
+          // 서버가 받지 않은 것(골목이 다름, 너무 빠름 등): 서버가 아는 자리로 맞춘다.
+          pendingChoice = null;
+          hideJudgeWait();
+          applyQuestions(msg.questions);
+          if (game && msg.progress) game.restoreProgress(msg.progress);
         }
       },
       onclose: function (e) {
@@ -276,7 +222,9 @@
           // 같은 계정이 다른 화면에서 열렸다: 이 화면은 멈춘다(다시 붙으면 서로 밀어내기 때문).
           wsHandle.close();
           sessionId = null;
-          pendingReports = [];
+          outbox = [];
+          pendingChoice = null;
+          hideJudgeWait();
           releaseLock();
           const txt = document.getElementById('server-status-text');
           if (txt) txt.textContent = '다른 화면에서 접속해서 이 화면은 멈췄어요.';
@@ -289,28 +237,16 @@
     });
   }
 
-  /** Send now, or keep it for when the connection is back (in order, at most 200). */
-  function sendReport(data) {
-    if (joinedHere && !pendingReports.length && wsHandle && wsHandle.isOpen && wsHandle.send(JSON.stringify(data))) return;
-    if (pendingReports.length < 200) pendingReports.push(data);
+  // 판정을 기다리는 동안(보통 아주 짧다) 0.4초가 넘으면 "확인하는 중"을 보인다.
+  let judgeWaitTimer = null;
+  function showJudgeWaitSoon() {
+    clearTimeout(judgeWaitTimer);
+    judgeWaitTimer = setTimeout(() => { const el = document.getElementById('judge-wait'); if (el) el.style.display = 'block'; }, 400);
   }
-
-  /** After a join_ok of the same run: the reports kept while disconnected, in order. */
-  function flushReports() {
-    const queued = pendingReports;
-    pendingReports = [];
-    for (const data of queued) sendReport(data);
-  }
-
-  // 틀린 횟수는 서버가 센다(attempts를 보내지 않는다).
-  // wrongQuestion: 틀린 골목 번호, question: 그 골목에 나온 문제 번호(1부터, 섞기 때문에 골목 번호와 다르다)
-  function wsReport(stage, status, wrongQuestion, question) {
-    if (window._game) window._game.sessionStatus = status || window._game.sessionStatus;
-    const data = { type: 'progress_update', stage: stage, status: status };
-    if (wrongQuestion !== undefined && wrongQuestion !== null) data.wrongQuestion = wrongQuestion;
-    if (question) data.question = question;
-    lastReport = { stage, status };
-    sendReport(data);
+  function hideJudgeWait() {
+    clearTimeout(judgeWaitTimer);
+    const el = document.getElementById('judge-wait');
+    if (el) el.style.display = 'none';
   }
 
   // --- 사운드 시스템 (Web Audio API) ---
@@ -963,7 +899,8 @@
 
       this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       this.renderer.setSize(window.innerWidth, window.innerHeight);
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      // 픽셀 비율은 1.5까지(고해상도 화면에서 GPU가 그릴 점이 2배 대신 1.5배로)
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       container.appendChild(this.renderer.domElement);
       // 그래픽 메모리가 모자라 3D 화면을 잃으면 멈춘 화면만 남는다: 무엇을 하면 되는지 알려 준다.
       const banner = document.getElementById('conn-banner');
@@ -982,7 +919,7 @@
         this.camera.aspect = window.innerWidth / window.innerHeight;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(window.innerWidth, window.innerHeight);
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       };
       window.addEventListener('resize', handleResize);
       window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
@@ -1281,11 +1218,13 @@
       const subjectEl = document.getElementById('qb-subject');
       const textEl = document.getElementById('qb-text');
       if (!textEl) return;
-      if (this.bandKey === `${stageNum}|${text}`) return; // 같은 내용이면 다시 읽히지 않게 그대로 둔다
-      this.bandKey = `${stageNum}|${text}`;
+      const subject = quiz && quiz.subject ? quiz.subject : '';
+      const key = `${stageNum}|${subject}|${text}`;
+      if (this.bandKey === key) return; // 같은 내용이면 다시 읽히지 않게 그대로 둔다
+      this.bandKey = key;
       stopSpeaking();
       stageEl.textContent = stageNum === 0 ? '연습 골목' : `${stageNum}번 골목`;
-      subjectEl.textContent = quiz && quiz.subject ? quiz.subject : '';
+      subjectEl.textContent = subject;
       textEl.textContent = text;
     }
 
@@ -1306,6 +1245,12 @@
       if (!Number.isInteger(stage) || stage < 0 || stage > 8) return false;
 
       this.sessionStatus = validStatuses.includes(progress.status) ? progress.status : 'playing';
+      this.resetStage = null;
+      if (this.sessionStatus === 'wrong') {
+        // 해설 창이 열린 채 새로고침했거나 다시 붙었다: 창은 없으니 그 골목을 다시 하는 것으로 한다.
+        sendOut({ type: 'retry' });
+        this.sessionStatus = 'playing';
+      }
       this.currentStage = stage;
       this.attemptsCount = Number.isInteger(attempts) && attempts >= 0 ? attempts : 0;
       this.epoch += 1; // 진행 중이던 전환 타이머는 이제 맞지 않는다
@@ -1321,6 +1266,7 @@
         const victory = document.getElementById('victory-screen');
         if (stats) stats.innerText = `틀린 횟수: ${this.attemptsCount}회 | 이미 탈출했어요`;
         if (victory) victory.style.display = 'flex';
+        focusSoon('victory-restart-btn');
       }
       return true;
     }
@@ -1368,6 +1314,7 @@
 
       // 키보드만으로도 할 수 있게: ←/→와 Q/E는 돌기, A/D는 옆걸음, R은 알림판 쪽 보기, T는 문제 듣기.
       window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.altKey || e.metaKey) return; // 브라우저 단축키(Ctrl+R 등)는 게임이 받지 않는다
         switch (e.code) {
           case 'KeyW': case 'ArrowUp': this.keys.forward = true; break;
           case 'KeyS': case 'ArrowDown': this.keys.backward = true; break;
@@ -1529,21 +1476,23 @@
       const qbSpeak = document.getElementById('qb-speak');
       const explSpeak = document.getElementById('modal-speak-btn');
       if (!canSpeak) { if (qbSpeak) qbSpeak.hidden = true; if (explSpeak) explSpeak.hidden = true; }
-      if (qbSpeak) qbSpeak.addEventListener('click', () => speak(this.currentQuestionText()));
+      // 누른 뒤 포커스를 놓아, 걷는 동안 Space·Enter가 다시 읽기를 누르지 않게 한다
+      if (qbSpeak) qbSpeak.addEventListener('click', () => { speak(this.currentQuestionText()); qbSpeak.blur(); });
       if (explSpeak) explSpeak.addEventListener('click', () => speak(this.explanationSpeech));
 
       document.getElementById('modal-retry-btn').addEventListener('click', () => {
         document.getElementById('explanation-modal').style.display = 'none';
+        sendOut({ type: 'retry' });
         this.resetAfterMistake();
         requestLock(this);
       });
 
       document.getElementById('victory-restart-btn').addEventListener('click', () => {
         document.getElementById('victory-screen').style.display = 'none';
-        // 승리 후 재도전 시에도 튜토리얼을 건너뛰고 1번 골목부터, 새 문제 순서로
+        // 승리 후 다시 하기: 연습 골목을 건너뛰고 1번 골목부터. 새 문제는 서버가 보낸다(기록은 그대로).
         this.currentStage = 1;
         this.resetStage = 1;
-        newOrder();
+        sendOut({ type: 'replay' });
         this.resetAfterMistake();
         this.startTime = Date.now();
         this.attemptsCount = 0;
@@ -1558,113 +1507,72 @@
       wsStart();
     }
 
-    // 통로 진입 판정 (물리적 연속 보행 루프)
+    // 통로 진입 판정 (물리적 연속 보행 루프): 통로 끝에 닿으면 어느 통로인지 서버에 알리고 판정을 기다린다.
     checkCorridorTransition() {
-      if (this.isTransitioning) return;
-      const k = this.currentStage;
-      const quiz = quizFor(k);
-      const correctAns = quiz.answer.toUpperCase();
-
-      // 1. 전방 직진 통로(O) 진입 판정 (Z >= 18)
-      if (this.playerPos.z >= 18.0) {
-        if (correctAns === 'O') {
-          // 정답: 셔터가 뒤에서 닫히고, 걸어서 다음 골목으로 이동
-          this.isTransitioning = true;
-          sound.playCorrect();
-          sound.playShutter();
-          this.shutterFrontClosed = true;
-          if (this.shutterFront) this.shutterFront.position.y = 1.8; // 셔터 닫힘
-
-          // 8번 골목을 통과한 경우 -> 승리 화면
-          if (k >= 8) {
-            wsReport(8, 'finished', null);
-            this.triggerVictory();
-            return;
-          }
-
-          // 통로를 계속 걸어가는 동안 다음 골목으로 매끄럽게 전환
-          const epoch = this.epoch;
-          setTimeout(() => {
-            if (epoch !== this.epoch) return;
-            if (k === 0) this.startTime = Date.now(); // 걸린 시간은 1번 골목부터 잰다
-            this.loadStage(k + 1);
-            wsReport(k + 1, 'playing', null);
-            // 통로를 통과하여 다음 골목 입구(Z = -10)에서 자연스럽게 걸어나옴
-            this.playerPos.z = -10.0;
-            // 후방 셔터는 loadStage가 연 상태 그대로 둔다. 원본은 여기서 후방 셔터를 닫았는데,
-            // 닫히면 z가 -15.5에서 막혀 유턴 판정(z <= -18)에 닿을 수 없어서 정답이 X인 골목을
-            // 통과할 수 없었다(튜토리얼 다음 골목부터). 뒤로 가는 것이 곧 X 선택이다.
-            this.isTransitioning = false;
-          }, 600);
-        } else {
-          // 오답: 앞의 셔터가 닫히며 차단되고 오답 해설창 노출
-          this.isTransitioning = true;
-          if (this.shutterFront) this.shutterFront.position.y = 1.8;
-          this.triggerWrongAnswer(quiz, 'O', '앞으로 (O)');
-        }
-      }
-
-      // 2. 후방 유턴 통로(X) 진입 판정 (Z <= -18)
-      else if (this.playerPos.z <= -18.0) {
-        if (correctAns === 'X') {
-          // 정답: 셔터가 뒤에서 닫히고, 걸어서 다음 골목으로 이동
-          this.isTransitioning = true;
-          sound.playCorrect();
-          sound.playShutter();
-          this.shutterBackClosed = true;
-          if (this.shutterBack) this.shutterBack.position.y = 1.8; // 셔터 닫힘
-
-          // 8번 골목을 통과한 경우 -> 승리 화면
-          if (k >= 8) {
-            wsReport(8, 'finished', null);
-            this.triggerVictory();
-            return;
-          }
-
-          // 통로를 계속 걸어가는 동안 다음 골목으로 매끄럽게 전환
-          const epoch = this.epoch;
-          setTimeout(() => {
-            if (epoch !== this.epoch) return;
-            if (k === 0) this.startTime = Date.now(); // 걸린 시간은 1번 골목부터 잰다
-            this.loadStage(k + 1);
-            wsReport(k + 1, 'playing', null);
-            // 통로를 통과하여 다음 골목 입구(Z = -10)에서 앞(+Z)을 향해 걸어나옴
-            this.playerPos.z = -10.0;
-            this.yaw = Math.PI; // 다음 골목길 앞쪽(+Z)을 바라봄
-            // 후방 셔터는 loadStage가 연 상태 그대로 둔다. 원본은 여기서 후방 셔터를 닫았는데,
-            // 닫히면 z가 -15.5에서 막혀 유턴 판정(z <= -18)에 닿을 수 없어서 정답이 X인 골목을
-            // 통과할 수 없었다(튜토리얼 다음 골목부터). 뒤로 가는 것이 곧 X 선택이다.
-            this.isTransitioning = false;
-          }, 600);
-        } else {
-          // 오답: 앞의 셔터가 닫히며 차단되고 오답 해설창 노출
-          this.isTransitioning = true;
-          if (this.shutterBack) this.shutterBack.position.y = 1.8;
-          this.triggerWrongAnswer(quiz, 'X', '뒤로 (X)');
-        }
-      }
+      if (this.isTransitioning || pendingChoice) return;
+      const z = this.playerPos.z;
+      if (z < 18.0 && z > -18.0) return;
+      const choice = z >= 18.0 ? 'O' : 'X';
+      this.isTransitioning = true;
+      // 고른 쪽 셔터를 내린다(맞으면 그 뒤로 지나가고, 틀리면 막힌다)
+      const shutter = choice === 'O' ? this.shutterFront : this.shutterBack;
+      if (shutter) shutter.position.y = 1.8;
+      pendingChoice = { stage: this.currentStage, choice };
+      showJudgeWaitSoon();
+      sendChoice(); // 끊겨 있으면 다시 붙을 때 보낸다
     }
 
-    triggerWrongAnswer(quiz, userChoice, choiceText) {
+    /** 서버의 판정: 맞으면 다음 골목(또는 탈출), 틀리면 해설 창. */
+    applyVerdict(v) {
+      const k = this.currentStage;
+      if (v.stage !== k) return;
+      if (v.correct) this.passCorridor(v.choice, k, v.next || {});
+      else this.triggerWrongAnswer(k, v);
+    }
+
+    passCorridor(choice, k, next) {
+      sound.playCorrect();
+      sound.playShutter();
+      // 지나간 통로의 셔터가 닫힌다(0.6초 동안 그 앞에 머문다)
+      if (choice === 'O') this.shutterFrontClosed = true; else this.shutterBackClosed = true;
+      if (next.status === 'finished') {
+        this.sessionStatus = 'finished';
+        this.triggerVictory();
+        return;
+      }
+      const epoch = this.epoch;
+      setTimeout(() => {
+        if (epoch !== this.epoch) return;
+        if (k === 0) this.startTime = Date.now(); // 걸린 시간은 1번 골목부터 잰다
+        this.sessionStatus = 'playing';
+        this.loadStage(Number.isInteger(next.stage) ? next.stage : k + 1);
+        // 다음 골목 입구(Z = -10)에서 앞(+Z)을 보고 시작한다. 뒤 셔터는 loadStage가 연 채로 둔다(5dbb30d:
+        // 닫혀 있으면 뒤 통로에 닿지 못해 정답이 X인 골목을 지나갈 수 없었다).
+        this.playerPos.z = -10.0;
+        if (choice === 'X') this.yaw = Math.PI;
+        this.isTransitioning = false;
+      }, 600);
+    }
+
+    triggerWrongAnswer(k, v) {
       sound.playWrong();
       this.attemptsCount++;
-
-      // 돌아갈 골목: 연습 골목이면 그대로, 아니면 수업 설정대로 1번 골목(restart) 또는 이 골목(retry).
-      // 다시 시작할 때 같은 골목으로 가도록 기억해 둔다(그사이 교사가 설정을 바꿔도 서버와 어긋나지 않게).
-      const k = this.currentStage;
-      const resetStage = backStageAfterWrong(k);
+      this.sessionStatus = 'wrong';
+      const quiz = quizFor(k);
+      const question = v.question || quiz.question;
+      const explanation = v.explanation || (k === 0 ? TUTORIAL_QUIZ.explanation : '');
+      const resetStage = v.next && Number.isInteger(v.next.stage) ? v.next.stage : (k === 0 ? 0 : 1);
       this.resetStage = resetStage;
-      this.reorderOnReset = k > 0 && resetStage !== k; // 1번부터 다시 하면 새 문제 순서
-      wsReport(resetStage, 'wrong', k, k > 0 ? questionIndex(k) + 1 : null);
+      if (Array.isArray(v.questions)) applyQuestions(v.questions); // 1번부터 다시: 새 문제
 
       releaseLock();
 
       const modal = document.getElementById('explanation-modal');
-      document.getElementById('modal-question-text').innerText = `"${quiz.question}"`;
-      document.getElementById('modal-user-choice').innerText = choiceText;
-      document.getElementById('modal-correct-choice').innerText = quiz.answer === 'O' ? '앞으로 (O)' : '뒤로 (X)';
-      this.explanationSpeech = `${quiz.question} 정답은 ${quiz.answer === 'O' ? '오, 맞아요' : '엑스, 틀려요'}. ${quiz.explanation || ''}`;
-      document.getElementById('modal-explanation-text').innerText = quiz.explanation;
+      document.getElementById('modal-question-text').innerText = `"${question}"`;
+      document.getElementById('modal-user-choice').innerText = v.choice === 'O' ? '앞으로 (O)' : '뒤로 (X)';
+      document.getElementById('modal-correct-choice').innerText = v.answer === 'O' ? '앞으로 (O)' : '뒤로 (X)';
+      document.getElementById('modal-explanation-text').innerText = explanation;
+      this.explanationSpeech = `${question} 정답은 ${v.answer === 'O' ? '오, 맞아요' : '엑스, 틀려요'}. ${explanation}`;
 
       const retryBtn = document.getElementById('modal-retry-btn');
       if (k === 0) retryBtn.innerText = '연습 골목 다시 하기';
@@ -1677,14 +1585,11 @@
     }
 
     resetAfterMistake() {
-      // 오답 때 정한 골목으로 돌아간다(승리 뒤 다시 하기는 1번 골목). 1번부터 다시 하면 새 문제 순서.
-      const targetStage = this.resetStage != null ? this.resetStage : backStageAfterWrong(this.currentStage);
+      // 오답 때 서버가 정한 골목으로 돌아간다(승리 뒤 다시 하기는 1번 골목).
+      const targetStage = this.resetStage != null ? this.resetStage : (this.currentStage === 0 ? 0 : 1);
       this.resetStage = null;
-      if (this.reorderOnReset) newOrder();
-      this.reorderOnReset = false;
       stopSpeaking();
       // 다시 시작하는 동안(0.25초) 예전 위치로 같은 판정이 되풀이되지 않게 막는다.
-      // (포인터 잠금 없이 하는 플레이에서는 바로 움직일 수 있어서 필요하다. 아래 타이머가 다시 푼다.)
       this.isTransitioning = true;
 
       const fadeOverlay = document.getElementById('fade-overlay');
@@ -1694,12 +1599,12 @@
       const epoch = this.epoch;
       setTimeout(() => {
         if (epoch !== this.epoch) { fadeOverlay.style.opacity = '0'; return; }
+        this.sessionStatus = 'playing';
         this.loadStage(targetStage);
         this.playerPos.set(0, 1.6, -10);
         this.playerVel.set(0, 0, 0);
         this.yaw = Math.PI;
         this.pitch = 0;
-        wsReport(targetStage, 'playing', null);
 
         setTimeout(() => {
           fadeOverlay.style.opacity = '0';
@@ -1797,12 +1702,23 @@
       this.camera.position.z = this.playerPos.z;
     }
 
+    sceneCovered() {
+      if (document.hidden) return true;
+      const shown = (id) => { const el = document.getElementById(id); return !!el && el.style.display === 'flex'; };
+      if (shown('victory-screen') || shown('explanation-modal') || shown('session-ended-modal')) return true;
+      const lobby = document.getElementById('lobby-modal');
+      if (lobby && lobby.style.display !== 'none') return true;
+      const blocker = document.getElementById('blocker');
+      return !!blocker && blocker.style.display === 'flex' && blocker.style.opacity === '1';
+    }
+
     animate(now) {
       requestAnimationFrame(this.animate.bind(this));
       const delta = Math.min((now - this.lastTime) / 1000, 0.1);
       this.lastTime = now;
       this.updatePlayerPhysics(delta);
-      this.renderer.render(this.scene, this.camera);
+      // 탭이 숨었거나 3D가 창에 덮여 안 보이면 그리지 않는다(저사양 기기의 전지와 열)
+      if (!this.sceneCovered()) this.renderer.render(this.scene, this.camera);
     }
   }
 

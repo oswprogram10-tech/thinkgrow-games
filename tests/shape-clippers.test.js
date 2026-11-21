@@ -16,7 +16,9 @@ import { ROOT } from './helpers.js';
 
 const GAME_DIR = join(ROOT, 'games', 'shape-clippers');
 const STAGE_COUNT = 14; // stages.ts (STAGES.length) in sources/shape-clippers/src
-const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
+// `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
+const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
+  : process.execArgv.some((a) => a.startsWith('--test-skip-pattern') && a.includes('browser')) ? 'browser tests filtered out (npm run test:unit)' : false;
 
 test('shape-clippers manifest passes the manifest check', () => {
   const manifest = JSON.parse(readFileSync(join(GAME_DIR, 'manifest.json'), 'utf8'));

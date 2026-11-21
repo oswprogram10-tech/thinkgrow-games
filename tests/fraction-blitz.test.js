@@ -16,7 +16,9 @@ import { ROOT } from './helpers.js';
 import { ANSWER_DELAY_MS, MAX_SCORE, TOTAL_TIME_SEC, buildResult, gainFor, maxAnswers, maxScore } from '../games/fraction_blitz/result.js';
 
 const GAME_DIR = join(ROOT, 'games', 'fraction_blitz');
-const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
+// `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
+const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
+  : process.execArgv.some((a) => a.startsWith('--test-skip-pattern') && a.includes('browser')) ? 'browser tests filtered out (npm run test:unit)' : false;
 
 test('fraction_blitz manifest passes the manifest check', () => {
   const manifest = JSON.parse(readFileSync(join(GAME_DIR, 'manifest.json'), 'utf8'));

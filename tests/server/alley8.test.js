@@ -127,11 +127,35 @@ async function connect(game, route, headers) {
 const teacherOf = (game, klass = 'c1', run = 'run-1') => connect(game, '/ws/teacher', ctxHeader('teacher', 'teacher-1', klass, run, '김은지 선생님'));
 const studentOf = (game, n, klass = 'c1', run = 'run-1', name = `학생${n}`) => connect(game, '/ws/student', ctxHeader('student', `student-${klass}-${n}`, klass, run, name));
 const enterRoom = async (w) => { w.send(JSON.stringify({ type: 'student_join' })); return w.until('join_ok'); };
-const report = (w, fields) => w.send(JSON.stringify({ type: 'progress_update', ...fields }));
-/** Report the stages one by one, the way the game moves (the server refuses a skipped stage). */
-const walkTo = (w, from, to) => { for (let stage = from + 1; stage <= to; stage += 1) report(w, { stage, status: 'playing' }); };
-/** From where the student is to the end, and out. */
-const escape = (w, from) => { walkTo(w, from, 8); report(w, { stage: 8, status: 'finished' }); };
+// The server judges: a student says which passage it walked into ('choose'), the server answers 'judged'.
+const MIN_CHOICE_MS = 400; // as in server.js
+const choose = async (w, stage, choice) => {
+  await sleep(MIN_CHOICE_MS + 30);
+  w.send(JSON.stringify({ type: 'choose', stage, choice }));
+  return w.until('judged');
+};
+/** The questions the server gave this student last (join_ok, questions, a verdict or a sync). */
+const latestQuestions = (w) => { for (let i = w.seen.length - 1; i >= 0; i -= 1) if (Array.isArray(w.seen[i].questions)) return w.seen[i].questions; return null; };
+/** The right passage at a stage, from the class's quizzes (the student never gets the answers). */
+const answerAt = (w, quizzes, stage) => (stage === 0 ? 'O' : quizzes.find((q) => q.question === latestQuestions(w)[stage - 1].question).answer);
+const flip = (a) => (a === 'O' ? 'X' : 'O');
+/** Right answers from `from` up to `to` (the student is then at `to`). */
+const pass = async (w, quizzes, from, to) => {
+  for (let stage = from; stage < to; stage += 1) assert.equal((await choose(w, stage, answerAt(w, quizzes, stage))).correct, true, `stage ${stage}`);
+};
+/** From `from` to the end, and out. */
+const escape = async (w, quizzes, from) => {
+  await pass(w, quizzes, from, 8);
+  assert.deepEqual((await choose(w, 8, answerAt(w, quizzes, 8))).next, { stage: 8, status: 'finished' });
+};
+/** A wrong answer at `stage`, then "다시 하기". Returns the verdict. */
+const miss = async (w, quizzes, stage) => {
+  const v = await choose(w, stage, flip(answerAt(w, quizzes, stage)));
+  assert.equal(v.correct, false);
+  w.send(JSON.stringify({ type: 'retry' }));
+  return v;
+};
+const setSettings = async (t, settings) => { t.send(JSON.stringify({ type: 'update_settings', settings })); return t.until('settings_saved'); };
 /** The teacher's next student_update for this stage (and status). */
 const updateAt = async (t, stage, status) => {
   for (;;) { const m = await t.until('student_update'); if (m.stage === stage && (!status || m.status === status)) return m; }
@@ -249,13 +273,15 @@ test('alley8: a student cannot use teacher messages (no quiz change, no end of s
 });
 
 // ------------------------------------------------------------------ a run, the teacher's view, classes
-test('alley8: joining, progress, results; classes never mix; bad progress is ignored', async () => {
+test('alley8: joining, judging by the server, results; classes never mix; what is not a step of the game is refused', async () => {
   const t = await teacherOf(game, 'c1');
   const { info, list } = await snapshot(t);
   assert.equal(info.quizData.length, 8);
   assert.equal(info.sessionEnded, false);
   assert.deepEqual(list, []);
   assert.equal('roomCode' in info, false, 'no room code any more');
+  await setSettings(t, { shuffle: false, onWrong: 'restart' }); // the stats below are by question number
+  const quizzes = info.quizData;
 
   const a = await studentOf(game, 1, 'c1', 'run-1', '김하늘');
   const b = await studentOf(game, 2, 'c1', 'run-1', '이서준');
@@ -263,7 +289,9 @@ test('alley8: joining, progress, results; classes never mix; bad progress is ign
   const joined = await enterRoom(a);
   assert.deepEqual(joined.progress, { stage: 0, status: 'playing', attempts: 0 });
   assert.equal(joined.run_id, 'run-1');
-  assert.equal(joined.quizData.length, 8);
+  assert.equal('quizData' in joined, false, 'the students never get the quiz list with the answers');
+  assert.equal(joined.questions.length, 8);
+  assert.ok(joined.questions.every((q) => Object.keys(q).sort().join() === 'question,subject'), 'questions without answers');
   const tj = await t.until('student_joined');
   assert.equal(tj.name, '김하늘');
   assert.equal(tj.id, 'student-c1-1', 'people are told apart by actor_id, not by name');
@@ -271,30 +299,36 @@ test('alley8: joining, progress, results; classes never mix; bad progress is ign
   await enterRoom(other);
   await t.until('student_joined', { timeout: 2000 });
 
-  walkTo(a, 0, 3);
+  await pass(a, quizzes, 0, 3);
   await updateAt(t, 3);
   t.mark();
-  report(a, { stage: 99, status: 'playing', attempts: 0 }); // out of range: ignored
-  report(a, { stage: 'x' });
-  report(a, { stage: null, status: 'playing' });
-  assert.equal(await t.quiet('student_update'), true);
-  // not a step of the game: refused, and the screen is told where the server has the student
   a.mark();
+  // too fast: right after an alley began, a choice is not judged
+  a.send(JSON.stringify({ type: 'choose', stage: 3, choice: 'X' }));
+  assert.deepEqual((await a.until('progress_sync')).progress, { stage: 3, status: 'playing', attempts: 0 });
+  // not a step of the game: refused, the screen is told where the server has the student
   for (const forged of [
-    { stage: 8, status: 'finished', attempts: 0 },       // out from stage 3
-    { stage: 5, status: 'playing' },                     // a stage skipped
-    { stage: 1, status: 'wrong', wrongQuestion: 5 },      // a wrong answer for another stage
-    { stage: 2, status: 'wrong', wrongQuestion: 3 },      // a wrong answer does not go back to stage 2
+    { type: 'choose', stage: 5, choice: 'O' },     // another alley
+    { type: 'choose', stage: 3, choice: 'maybe' }, // not a passage
+    { type: 'choose', stage: '3', choice: 'O' },   // not a number
+    { type: 'retry' },                             // nothing to retry
+    { type: 'replay' },                            // not escaped
   ]) {
-    report(a, forged);
-    assert.deepEqual((await a.until('progress_sync')).progress, { stage: 3, status: 'playing', attempts: 0 }, JSON.stringify(forged));
+    await sleep(MIN_CHOICE_MS + 30);
+    a.send(JSON.stringify(forged));
+    const sync = await a.until('progress_sync');
+    assert.deepEqual(sync.progress, { stage: 3, status: 'playing', attempts: 0 }, JSON.stringify(forged));
+    assert.equal(sync.questions.length, 8);
   }
+  a.send(JSON.stringify({ type: 'progress_update', stage: 8, status: 'finished' })); // the old report: ignored
   assert.equal(await t.quiet('student_update'), true, 'the teacher sees nothing of it');
-  report(a, { stage: 1, status: 'wrong', attempts: 99, wrongQuestion: 3 });
-  const wrong = await t.until('student_update');
-  assert.deepEqual({ stage: wrong.stage, status: wrong.status, attempts: wrong.attempts }, { stage: 1, status: 'wrong', attempts: 1 }, 'the server counts the wrong answers itself');
-  report(a, { stage: 1, status: 'playing' }); // "1번 골목에서 다시 시작하기"
-  assert.equal((await updateAt(t, 1, 'playing')).attempts, 1);
+  // a wrong answer: the server counts it and says what was right; back to stage 1 with new questions
+  const v = await miss(a, quizzes, 3);
+  assert.deepEqual([v.answer, v.next], [quizzes[2].answer, { stage: 1, status: 'wrong' }]);
+  assert.equal(v.explanation, quizzes[2].explanation);
+  assert.equal(v.questions.length, 8, 'new questions for the new go from stage 1');
+  assert.equal((await updateAt(t, 1, 'wrong')).attempts, 1);
+  assert.equal((await updateAt(t, 1, 'playing')).attempts, 1, '"다시 하기" goes on at stage 1');
 
   const view = await snapshot(t);
   assert.deepEqual(view.list.map((s) => s.name).sort(), ['김하늘', '이서준'], 'class c2 is not in c1');
@@ -304,9 +338,9 @@ test('alley8: joining, progress, results; classes never mix; bad progress is ign
 
   // the whole class finished: the teacher is told with the stats
   t.mark();
-  escape(a, 1);
-  assert.equal(await t.quiet('all_finished', 500), true, 'one student is not everybody');
-  escape(b, 0);
+  await escape(a, quizzes, 1);
+  assert.equal(await t.quiet('all_finished', 300), true, 'one student is not everybody');
+  await escape(b, quizzes, 0);
   const done = await t.until('all_finished');
   assert.equal(done.stats.totalStudents, 2);
   assert.deepEqual(done.stats.ranking.map((r) => [r.name, r.status]), [['김하늘', 'finished'], ['이서준', 'finished']], 'escaped in order');
@@ -317,6 +351,18 @@ test('alley8: joining, progress, results; classes never mix; bad progress is ign
     assert.equal('wrongQuestions' in r, false, 'the list of wrong answers stays on the server');
   }
   t.close(); a.close(); b.close(); other.close();
+});
+
+test('alley8: a student connection that sends too much is not answered (10 a second, 30 at once)', async () => {
+  const s = await studentOf(game, 9, 'c2', 'run-1', '바다');
+  await enterRoom(s);
+  s.mark();
+  const from = s.seen.length;
+  for (let i = 0; i < 80; i += 1) s.send(JSON.stringify({ type: 'retry' })); // each would get a progress_sync
+  await sleep(600);
+  const answered = s.seen.slice(from).filter((m) => m.type === 'progress_sync').length;
+  assert.ok(answered >= 25 && answered <= 40, `answered ${answered} of 80`);
+  s.close();
 });
 
 test('alley8: a student who reconnects keeps the progress; the same account on a second screen replaces the first', async () => {
@@ -343,47 +389,45 @@ test('alley8: a student who escaped and plays again keeps the record (status, at
   // class c3 so that the counts of c1 in the other tests stay as they are
   assert.equal((await restore(game, 'c3')).status, 204);
   const t = await teacherOf(game, 'c3');
-  await snapshot(t);
+  const quizzes = (await snapshot(t)).info.quizData;
   const s = await studentOf(game, 1, 'c3', 'run-1', '최도윤');
   await enterRoom(s);
-  walkTo(s, 0, 3);
-  report(s, { stage: 1, status: 'wrong', wrongQuestion: 3 });
-  await updateAt(t, 1, 'wrong');
-  report(s, { stage: 1, status: 'playing' });
-  escape(s, 1);
+  await pass(s, quizzes, 0, 3);
+  await miss(s, quizzes, 3);
+  await updateAt(t, 1, 'playing');
+  await escape(s, quizzes, 1);
   const escaped = await updateAt(t, 8, 'finished');
-  assert.equal(escaped.status, 'finished');
   assert.ok(escaped.finishedAt);
   assert.equal(escaped.replayStage, null);
   await t.until('all_finished'); // the only student of the class escaped
-  // "처음부터 다시 플레이": the screen restarts at stage 1 with 0 attempts and reports as it plays
+  // "처음부터 다시 플레이": a replay from stage 1 with new questions
   t.mark();
-  report(s, { stage: 1, status: 'playing', attempts: 0 });
+  s.send(JSON.stringify({ type: 'replay' }));
   const replaying = await t.until('student_update');
   assert.deepEqual(
     { status: replaying.status, stage: replaying.stage, attempts: replaying.attempts, finishedAt: replaying.finishedAt, replayStage: replaying.replayStage },
     { status: 'finished', stage: 8, attempts: 1, finishedAt: escaped.finishedAt, replayStage: 1 },
     'the record stays; only where the student is now is shown',
   );
-  report(s, { stage: 1, status: 'wrong', attempts: 5, wrongQuestion: 2 });
-  assert.equal((await t.until('student_update')).attempts, 1, 'attempts made while replaying do not change the record');
-  report(s, { stage: 8, status: 'finished', attempts: 1 });
-  const again = await t.until('student_update');
+  await s.until('questions');
+  await miss(s, quizzes, 1);
+  assert.equal((await t.until('student_update')).attempts, 1, 'wrong answers made while replaying do not change the record');
+  await escape(s, quizzes, 1);
+  let again;
+  for (;;) { again = await t.until('student_update'); if (again.replayStage === null) break; }
   assert.equal(again.finishedAt, escaped.finishedAt, 'a second escape does not move the first time');
-  assert.equal(again.replayStage, null);
   assert.equal(await t.quiet('all_finished'), true, 'all_finished is not told again for a replay or a second escape');
-  // a screen that reconnects reports "finished" again: not told again either
+  // a screen that reconnects shows the victory screen (the replay is not kept)
   s.close();
   const back = await studentOf(game, 1, 'c3', 'run-1', '최도윤');
   assert.equal((await enterRoom(back)).progress.status, 'finished');
-  assert.equal((await t.until('student_joined')).replayStage, null, 'the new screen shows the victory screen, not a replay');
-  report(back, { stage: 8, status: 'finished', attempts: 1 });
-  await t.until('student_update');
+  assert.equal((await t.until('student_joined')).replayStage, null);
   assert.equal(await t.quiet('all_finished'), true);
   t.mark();
   t.send(JSON.stringify({ type: 'end_session' }));
   const final = await t.until('final_stats');
-  assert.deepEqual(final.stats.wrongByQuestion, { 3: { students: 1, times: 1 } }, 'wrong answers made while replaying are not counted');
+  const rows = Object.values(final.stats.wrongByQuestion);
+  assert.deepEqual(rows, [{ students: 1, times: 1 }], 'only the wrong answer of the run, not those of the replay');
   assert.equal(final.stats.ranking[0].attempts, 1);
   t.close(); back.close();
 });
@@ -393,51 +437,67 @@ test('alley8: the stats count each student once per question (and the wrong answ
   const t = await teacherOf(game, 'c4');
   const { info } = await snapshot(t);
   assert.equal(info.defaultQuizzes.length, 8, 'the defaults come from the server (for "기본값 복원")');
+  await setSettings(t, { shuffle: false, onWrong: 'restart' }); // question N at stage N
+  const quizzes = info.quizData;
   const a = await studentOf(game, 1, 'c4', 'run-1', '가람');
   const b = await studentOf(game, 2, 'c4', 'run-1', '나래');
   await enterRoom(a); await enterRoom(b);
-  // walk from `from` to `stage`, answer it wrongly, and start again at stage 1
-  const wrongAt = (w, from, stage) => { walkTo(w, from, stage); report(w, { stage: 1, status: 'wrong', wrongQuestion: stage }); report(w, { stage: 1, status: 'playing' }); };
-  wrongAt(a, 0, 2); wrongAt(a, 1, 2); // a: question 2 twice
-  wrongAt(b, 0, 2); wrongAt(b, 1, 1); // b: question 2 once, question 1 once
-  escape(b, 1);
-  await updateAt(t, 8, 'finished');
+  await Promise.all([
+    (async () => { await pass(a, quizzes, 0, 2); await miss(a, quizzes, 2); await pass(a, quizzes, 1, 2); await miss(a, quizzes, 2); })(), // a: question 2 twice
+    (async () => { await pass(b, quizzes, 0, 2); await miss(b, quizzes, 2); await miss(b, quizzes, 1); await escape(b, quizzes, 1); })(), // b: 2 once, 1 once
+  ]);
+  // a choice while the explanation is open (status 'wrong') is not judged, so it is not counted again
+  const c = await studentOf(game, 4, 'c4', 'run-1', '라희');
+  await enterRoom(c);
+  await pass(c, quizzes, 0, 1);
+  assert.equal((await choose(c, 1, flip(answerAt(c, quizzes, 1)))).correct, false);
+  await sleep(MIN_CHOICE_MS + 30);
+  c.mark();
+  c.send(JSON.stringify({ type: 'choose', stage: 1, choice: 'X' }));
+  assert.deepEqual((await c.until('progress_sync')).progress, { stage: 1, status: 'wrong', attempts: 1 });
   t.mark();
   t.send(JSON.stringify({ type: 'get_stats' }));
   const { stats } = await t.until('stats');
-  assert.deepEqual(stats.wrongByQuestion, { 1: { students: 1, times: 1 }, 2: { students: 2, times: 3 } });
-  assert.deepEqual(stats.ranking.map((r) => [r.name, r.status, r.attempts]), [['나래', 'finished', 2], ['가람', 'playing', 2]], 'the escaped first');
+  assert.deepEqual(stats.wrongByQuestion, { 1: { students: 2, times: 2 }, 2: { students: 2, times: 3 } });
+  assert.deepEqual(stats.ranking.map((r) => [r.name, r.status, r.attempts]), [['나래', 'finished', 2], ['가람', 'playing', 2], ['라희', 'wrong', 1]], 'the escaped first');
   assert.equal(stats.ranking[1].elapsedSec, null, 'no time for who has not escaped');
-  // a screen reloaded while the explanation is open tells "stage 1, wrong" again (no question): not counted;
-  // the next wrong answer there names its stage and is counted
-  report(a, { stage: 1, status: 'wrong', wrongQuestion: 1 });
-  assert.equal((await updateAt(t, 1, 'wrong')).attempts, 3);
-  report(a, { stage: 1, status: 'wrong' });
-  assert.equal((await updateAt(t, 1, 'wrong')).attempts, 3, 'telling again is not a wrong answer');
-  report(a, { stage: 1, status: 'wrong', wrongQuestion: 1 });
-  assert.equal((await updateAt(t, 1, 'wrong')).attempts, 4, 'a second wrong answer after a reload is counted');
   const student = await studentOf(game, 3, 'c4', 'run-1', '다솜');
   await enterRoom(student);
   student.send(JSON.stringify({ type: 'get_stats' }));
   assert.equal((await student.until('error')).reason, 'teacher_only');
-  t.close(); a.close(); b.close(); student.close();
+  t.close(); a.close(); b.close(); c.close(); student.close();
 });
 
 test('alley8: with fewer than 8 questions, a wrong answer is counted for the question the stage showed', async () => {
   assert.equal((await restore(game, 'c5')).status, 204);
   const t = await teacherOf(game, 'c5');
   await snapshot(t);
-  const three = ['하나', '둘', '셋'].map((q, i) => ({ subject: '과목', question: `문제 ${q}`, answer: 'O', explanation: '', id: i + 1 }));
+  await setSettings(t, { shuffle: false, onWrong: 'restart' });
+  const three = ['하나', '둘', '셋'].map((q, i) => ({ subject: '과목', question: `문제 ${q}`, answer: i === 1 ? 'X' : 'O', explanation: '', id: i + 1 }));
   t.send(JSON.stringify({ type: 'update_quiz', quizData: three }));
-  await t.until('quiz_saved');
+  const { quizData } = await t.until('quiz_saved');
   const s = await studentOf(game, 1, 'c5', 'run-1', '라온');
-  await enterRoom(s);
-  walkTo(s, 0, 5);
-  report(s, { stage: 1, status: 'wrong', wrongQuestion: 5 }); // stage 5 shows question 2 of 3
-  await updateAt(t, 1, 'wrong');
+  const joined = await enterRoom(s);
+  assert.deepEqual(joined.questions.map((q) => q.question), ['문제 하나', '문제 둘', '문제 셋', '문제 하나', '문제 둘', '문제 셋', '문제 하나', '문제 둘'], 'cycling under 8');
+  await pass(s, quizData, 0, 5);
+  await miss(s, quizData, 5); // stage 5 shows question 2 of 3
+  await updateAt(t, 1, 'playing');
   t.mark();
   t.send(JSON.stringify({ type: 'get_stats' }));
   assert.deepEqual((await t.until('stats')).stats.wrongByQuestion, { 2: { students: 1, times: 1 } });
+  // the teacher reorders the list: the wrong answers follow their question (found by its text)
+  s.mark();
+  t.send(JSON.stringify({ type: 'update_quiz', quizData: [three[1], three[2], three[0]] }));
+  await t.until('quiz_saved');
+  assert.equal((await s.until('questions')).questions[0].question, '문제 둘', 'the student gets the new questions (without answers)');
+  t.mark();
+  t.send(JSON.stringify({ type: 'get_stats' }));
+  assert.deepEqual((await t.until('stats')).stats.wrongByQuestion, { 1: { students: 1, times: 1 } }, '"문제 둘" is question 1 now');
+  t.send(JSON.stringify({ type: 'update_quiz', quizData: [three[0], three[2]] }));
+  await t.until('quiz_saved');
+  t.mark();
+  t.send(JSON.stringify({ type: 'get_stats' }));
+  assert.deepEqual((await t.until('stats')).stats.wrongByQuestion, {}, 'a question that is gone takes its wrong answers with it');
   t.close(); s.close();
 });
 
@@ -464,16 +524,20 @@ test('alley8: class settings (shuffle, what a wrong answer does) and the grade-b
   t.send(JSON.stringify({ type: 'update_settings', settings: { shuffle: false, onWrong: 'retry' } }));
   assert.deepEqual((await t.until('settings_saved')).settings, { shuffle: false, onWrong: 'retry' });
   assert.deepEqual((await s.until('settings_update')).settings, { shuffle: false, onWrong: 'retry' });
-  // "그 골목만 다시": a wrong answer at stage 3 stays at stage 3; the screen names the question it showed
-  walkTo(s, 0, 3);
-  report(s, { stage: 3, status: 'wrong', wrongQuestion: 3, question: 7 });
-  const wrong = await updateAt(t, 3, 'wrong');
-  assert.equal(wrong.attempts, 1);
-  report(s, { stage: 3, status: 'playing' });
+  // "그 골목만 다시": a wrong answer at stage 3 stays at stage 3 with the same questions; counted for the
+  // question the student was given at stage 3 (the order was shuffled when the student joined)
+  const quizzes = info.quizSets[2].quizzes; // the last set saved above
+  await pass(s, quizzes, 0, 3);
+  const shown = latestQuestions(s)[2].question;
+  const v = await miss(s, quizzes, 3);
+  assert.deepEqual(v.next, { stage: 3, status: 'wrong' });
+  assert.equal('questions' in v, false, 'the same questions');
+  assert.equal((await updateAt(t, 3, 'wrong')).attempts, 1);
   await updateAt(t, 3, 'playing');
   t.mark();
   t.send(JSON.stringify({ type: 'get_stats' }));
-  assert.deepEqual((await t.until('stats')).stats.wrongByQuestion, { 7: { students: 1, times: 1 } }, 'counted for the question the screen showed');
+  const number = quizzes.findIndex((q) => q.question === shown) + 1;
+  assert.deepEqual((await t.until('stats')).stats.wrongByQuestion, { [number]: { students: 1, times: 1 } }, 'counted for the question the student was given');
   // the settings are class data: a new run keeps them
   const t2 = await teacherOf(game, 'c6', 'run-2');
   assert.deepEqual((await snapshot(t2)).info.settings, { shuffle: false, onWrong: 'retry' });
@@ -498,8 +562,9 @@ test('alley8: the teacher edits the quizzes (checked, normalised, sent to the st
   assert.equal(saved.quizData.length, 2);
   assert.equal(saved.quizData[1].answer, 'X', 'the answer is upper-cased');
   assert.deepEqual(saved.quizData.map((q) => q.id), [1, 2]);
-  const pushed = await s.until('quiz_update');
-  assert.equal(pushed.quizData[0].question, '하늘은 파랗다.');
+  const pushed = await s.until('questions');
+  assert.equal(pushed.questions[0].question, '하늘은 파랗다.', 'the student gets the new questions (c1 does not shuffle)');
+  assert.ok(pushed.questions.every((q) => !('answer' in q) && !('explanation' in q)), 'without answers');
   t.close(); s.close();
 });
 
@@ -526,7 +591,7 @@ test('alley8: an edit with a blank question is refused with its number (nothing 
     t.send(JSON.stringify({ type: 'update_quiz', quizData: long }));
     assert.match((await t.until('quiz_error')).reason, new RegExp(`2번 문제의 ${name}.*${max}자까지`));
   }
-  assert.equal(await s.quiet('quiz_update'), true, 'the students get nothing');
+  assert.equal(await s.quiet('questions'), true, 'the students get nothing');
   const { info } = await snapshot(t);
   assert.deepEqual(info.quizData.map((q) => q.question), EDITED.map((q) => q.question), 'the saved quizzes are unchanged');
   t.close(); s.close();
@@ -536,7 +601,7 @@ test('alley8: ending the session stops the students and shows the results; progr
   const t = await teacherOf(game, 'c1');
   const s = await studentOf(game, 3, 'c1', 'run-1', '박지우');
   await enterRoom(s);
-  walkTo(s, 0, 4);
+  await pass(s, (await snapshot(t)).info.quizData, 0, 4);
   await updateAt(t, 4);
   t.mark();
   t.send(JSON.stringify({ type: 'end_session' }));
@@ -544,7 +609,8 @@ test('alley8: ending the session stops the students and shows the results; progr
   assert.ok(final.stats.ranking.length >= 3);
   await s.until('session_ended');
   t.mark();
-  report(s, { stage: 5, status: 'playing', attempts: 2 });
+  await sleep(MIN_CHOICE_MS + 30);
+  s.send(JSON.stringify({ type: 'choose', stage: 4, choice: 'O' }));
   await s.until('session_ended');
   assert.equal(await t.quiet('student_update'), true, 'progress after the end is not taken');
   // a screen that connects after the end is told, and a teacher who comes back sees the results again
@@ -572,7 +638,8 @@ test('alley8: state is exported, a new process takes it, and the classroom is th
   assert.ok(list.every((s) => s.connected === false), 'no one is connected to a new process');
   const same = (await http(`${fresh.url}/__thinkgrow/state?class_id=c1`)).json();
   assert.deepEqual(same.state, exported.state, 'exported state of the new process equals what it took');
-  assert.ok(exported.state.data.students.every(([, s]) => s.socket === null), 'no live connection in the saved state');
+  assert.ok(exported.state.data.students.every(([, s]) => !('socket' in s) && !('replay' in s) && !('enteredAt' in s)), 'no live connection, replay or alley timer in the saved state');
+  assert.ok(exported.state.data.students.every(([, s]) => Array.isArray(s.order) && s.order.length === 8), 'each student\'s questions are kept');
   t.close();
   await fresh.stop();
 });
@@ -591,7 +658,7 @@ test('alley8: reopening the room (new run_id) starts a new run: students and res
   assert.deepEqual(joined.progress, { stage: 0, status: 'playing', attempts: 0 });
   assert.equal(joined.run_id, 'run-2');
   assert.equal(joined.sessionEnded, false);
-  walkTo(s, 0, 2);
+  await pass(s, info.quizData, 0, 2);
   assert.equal((await updateAt(t, 2)).stage, 2);
   t.close(); s.close();
 });

@@ -16,7 +16,9 @@ import { ROOT } from './helpers.js';
 
 const GAME_DIR = join(ROOT, 'games', 'colorful-lab');
 const STAGE_COUNT = 12; // chapters.ts (stages of all chapters) in sources/colorful-lab/src
-const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
+// `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
+const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
+  : process.execArgv.some((a) => a.startsWith('--test-skip-pattern') && a.includes('browser')) ? 'browser tests filtered out (npm run test:unit)' : false;
 
 test('colorful-lab manifest passes the manifest check', () => {
   const manifest = JSON.parse(readFileSync(join(GAME_DIR, 'manifest.json'), 'utf8'));

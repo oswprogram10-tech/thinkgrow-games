@@ -13,11 +13,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, http, sleep, startTestGateway, waitUntil } from './helpers.js';
 
-const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
+// `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
+const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
+  : process.execArgv.some((a) => a.startsWith('--test-skip-pattern') && a.includes('browser')) ? 'browser tests filtered out (npm run test:unit)' : false;
 const GAME = 'tg-alley8';
-// The questions come in an order of each student's own ("문제 순서 섞기" is on by default): the answer of a
-// stage is read from the game.
-const answerAt = (who, stage) => who.frame.evaluate((st) => window._game.quizFor(st).answer, stage);
+// The server gives each student its own order of questions ("문제 순서 섞기" is on by default) and never the
+// answers: the answer of a stage is found by its question in the teacher's quiz list.
+const quizOnTeacher = (t, text) => t.frame.evaluate((q) => {
+  const item = [...document.querySelectorAll('#quiz-list-view .quiz-item')].find((el) => el.querySelector('.quiz-question').textContent === q);
+  return item ? { answer: item.querySelector('.quiz-answer').textContent.replace('정답:', '').trim(), explanation: item.querySelector('.quiz-explanation').textContent } : null;
+}, text);
+const answerAt = async (who, stage, t = teacher) => {
+  if (stage === 0) return 'O';
+  const text = await who.frame.evaluate((st) => window._game.quizFor(st).question, stage);
+  return (await quizOnTeacher(t, text)).answer;
+};
 const wrongWay = (answer) => (answer === 'O' ? 'X' : 'O');
 
 async function loadPlaywright() {
@@ -99,12 +109,12 @@ async function walk(who, answer) {
   }, answer);
   assert.equal(backClosed, false, 'the back shutter is open while a corridor is played (the U-turn passage is reachable)');
 }
-async function playTo(who, stage) {
+async function playTo(who, stage, t = teacher) {
   for (;;) {
     const at = await stageOf(who);
     if (at >= stage) return;
     await who.frame.waitForFunction(() => !window._game.isTransitioning, null, { timeout: 15000, polling: 100 });
-    await walk(who, at === 0 ? 'O' : await answerAt(who, at));
+    await walk(who, await answerAt(who, at, t));
     await who.frame.waitForFunction((from) => window._game.currentStage > from, at, { timeout: 15000, polling: 100 });
   }
 }
@@ -219,10 +229,12 @@ test('browser: the students walk the game; the teacher follows them; a mistake i
   // anna chooses wrongly in corridor 3: the explanation of that question shows, the teacher sees one wrong answer
   await anna.frame.waitForFunction(() => !window._game.isTransitioning, null, { timeout: 15000 });
   const third = await anna.frame.evaluate(() => window._game.quizFor(3));
+  assert.equal('answer' in third, false, 'the screen does not know the answer');
   assert.equal(await anna.frame.locator('#qb-text').textContent(), third.question, 'the question band shows the question of this alley');
-  await walk(anna, wrongWay(third.answer));
+  const key = await quizOnTeacher(teacher, third.question);
+  await walk(anna, wrongWay(key.answer));
   await waitShown(anna, 'explanation-modal');
-  assert.equal(await anna.frame.locator('#modal-explanation-text').textContent(), third.explanation);
+  assert.equal(await anna.frame.locator('#modal-explanation-text').textContent(), key.explanation, 'the server sends the explanation with its verdict');
   await anna.frame.waitForFunction(() => document.activeElement && document.activeElement.id === 'modal-retry-btn', null, { timeout: 5000 });
   await teacherSees(teacher, '김하늘', '틀린 횟수: 1회');
   await anna.frame.click('#modal-retry-btn');
@@ -384,18 +396,19 @@ test('browser: the pointer lock is refused (the game does not ask for it): the g
     await s.frame.waitForFunction(() => window._game.isLocked === true, null, { timeout: 10000 });
     assert.equal(await s.frame.evaluate(() => !!document.pointerLockElement), false, 'no pointer lock was given');
     await s.frame.waitForFunction(() => getComputedStyle(document.getElementById('blocker')).opacity === '0', null, { timeout: 10000 });
-    await playTo(s, 3);
+    await playTo(s, 3, t);
     await t.frame.waitForFunction(() => [...document.querySelectorAll('#student-list .student-item')].some((el) => el.textContent.includes('3번 골목')), null, { timeout: 20000 });
     // a wrong answer opens the explanation (the lock state is released) and retrying goes on
     await s.frame.waitForFunction(() => !window._game.isTransitioning, null, { timeout: 15000 });
-    await walk(s, wrongWay(await answerAt(s, 3)));
+    await walk(s, wrongWay(await answerAt(s, 3, t)));
     await waitShown(s, 'explanation-modal');
     assert.equal(await s.frame.locator('#modal-retry-btn').textContent(), '1번 골목부터 다시 하기');
     assert.equal(await s.frame.evaluate(() => window._game.isLocked), false, 'standing still while the explanation is open');
     await s.frame.click('#modal-retry-btn');
     await s.frame.waitForFunction(() => window._game.isLocked === true && window._game.currentStage === 1 && !window._game.isTransitioning, null, { timeout: 15000 });
     // back at stage 1 with a new order, not shuffled now: stage 1 is question 1 of the list (answer X)
-    assert.deepEqual(await s.frame.evaluate(() => [window._game.quizFor(1).question, window._game.quizFor(1).answer]), ['횡단보도의 초록불이 깜빡일 때는 지금 바로 뛰어 건너야 한다.', 'X']);
+    assert.equal(await s.frame.evaluate(() => window._game.quizFor(1).question), '횡단보도의 초록불이 깜빡일 때는 지금 바로 뛰어 건너야 한다.');
+    assert.equal(await answerAt(s, 1, t), 'X');
     // stage 1 (answer X) by really walking back with the S key, through the movement limits (no teleport
     // over them): the U-turn passage must be reachable on foot. Start near it, the software renderer is slow.
     await s.frame.evaluate(() => { window._game.playerPos.z = -16; });
@@ -422,7 +435,7 @@ test('browser: the pointer lock is refused (the game does not ask for it): the g
     await t.frame.check('input[name="set-onwrong"][value="retry"]');
     await s.frame.waitForFunction(() => document.getElementById('rule-wrong').textContent.includes('그 골목'), null, { timeout: 10000 });
     await s.frame.waitForFunction(() => !window._game.isTransitioning, null, { timeout: 15000 });
-    await walk(s, wrongWay(await answerAt(s, 2)));
+    await walk(s, wrongWay(await answerAt(s, 2, t)));
     await waitShown(s, 'explanation-modal');
     assert.equal(await s.frame.locator('#modal-retry-btn').textContent(), '2번 골목 다시 하기');
     await s.frame.click('#modal-retry-btn');

@@ -17,7 +17,9 @@ import { PAIR_POINTS, buildResult, maxScore } from '../games/word_match/result.j
 
 const GAME_DIR = join(ROOT, 'games', 'word_match');
 const PAIR_COUNT = 4; // PAIRS.length in games/word_match/game.js
-const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
+// `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
+const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
+  : process.execArgv.some((a) => a.startsWith('--test-skip-pattern') && a.includes('browser')) ? 'browser tests filtered out (npm run test:unit)' : false;
 
 test('word_match manifest passes the manifest check', () => {
   const manifest = JSON.parse(readFileSync(join(GAME_DIR, 'manifest.json'), 'utf8'));
