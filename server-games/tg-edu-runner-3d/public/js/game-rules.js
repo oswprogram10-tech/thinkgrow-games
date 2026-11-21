@@ -4,7 +4,8 @@
   else root.EduRules = factory();
 })(globalThis, function () {
   const SPEED = { SLOW: 9, NORMAL: 12, FAST: 15 };
-  const COUNTDOWN_MS = 2650;
+  const COUNTDOWN_MS = 2650; // the screen counts 3, 2, 1 (one beat each) and shows RUN! for COUNTDOWN_LAST_MS
+  const COUNTDOWN_LAST_MS = 400;
   // A coin that the magnet was pulling when it ran out is still counted for this long (the screen and the server
   // measure time a frame apart; without it the last pulled coins were refused and the run stopped).
   const MAGNET_GRACE_MS = 1000;
@@ -42,6 +43,26 @@
       inv: Math.max(0, p.invUntil - p.timeMs) / 1000,
       finished: p.finished, eliminated: p.eliminated, endReason: p.endReason,
       consumed: [...p.consumed] };
+  }
+  /** What a question looks like before it is answered: no answer, no explanation (they come with revealFor). */
+  function hideAnswers(questions) {
+    return questions.map(q => ({ id: q.id, order: q.order, statement: q.statement }));
+  }
+  /** The answer of one question, told after its gate is passed. */
+  function revealFor(map, i) {
+    const q = map.questions[i];
+    return q ? { correctAnswer: q.correctAnswer, explanation: q.explanation || '' } : null;
+  }
+  /**
+   * The progress a screen is told: the snapshot, the wrong side of the next gate while a hint is active,
+   * and every answer once this run has ended (for the result screen).
+   */
+  function progressFor(map, p) {
+    const out = snapshot(p);
+    const q = map.questions[p.qIndex];
+    out.hintWrong = p.hintActive && q ? (q.correctAnswer === 'O' ? 'X' : 'O') : null;
+    out.review = p.endReason ? map.questions.map((_, i) => revealFor(map, i)) : null;
+    return out;
   }
   function movementError(course, p, event, now) {
     const { timeMs, distance } = event;
@@ -113,5 +134,5 @@
     }
     return null;
   }
-  return { COUNTDOWN_MS, SPEED, MAGNET_GRACE_MS, createCourse, createProgress, snapshot, applyEvent };
+  return { COUNTDOWN_MS, COUNTDOWN_LAST_MS, SPEED, MAGNET_GRACE_MS, createCourse, createProgress, snapshot, applyEvent, hideAnswers, revealFor, progressFor };
 });

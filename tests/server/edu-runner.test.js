@@ -765,20 +765,28 @@ test('edu-runner: the middle lane is no answer; "ready" per connection; a new le
   // the middle lane: choice null = no answer (not correct); a missing choice is still refused
   const started = new Promise((resolve) => s1b.once('game:started', resolve));
   assert.equal((await ask(host, 'game:start_signal')).ok, true);
-  const course = (await started).course;
+  const payload = await started;
+  const course = payload.course;
+  // the answers are not sent before a gate (a student could read them in the browser's tools)
+  assert.deepEqual(payload.questions.map((q) => Object.keys(q).sort()), [['id', 'order', 'statement'], ['id', 'order', 'statement']]);
+  assert.equal(JSON.stringify(payload).includes('correctAnswer'), false);
   const fastest = (d) => Math.ceil((d / (course.base * 1.4 * 1.55)) * 1000) + 50;
   await sleep(Rules.COUNTDOWN_MS + 600 + fastest(course.gateDist[0]));
   const at = { timeMs: fastest(course.gateDist[0]), distance: course.gateDist[0] };
   const none = await ask(s1b, 'player:passed_gate', { qIndex: 0, choice: null, ...at });
   assert.equal(none.ok, true, JSON.stringify(none));
   assert.deepEqual([none.progress.answers[0].choice, none.progress.answers[0].isCorrect, none.progress.combo], [null, false, 0]);
+  assert.deepEqual(none.reveal, { correctAnswer: 'O', explanation: '' }, 'the answer of the gate just passed comes back with it');
+  assert.equal(none.progress.review, null, 'not the other answers while the run goes on');
   assert.match((await ask(s2, 'player:passed_gate', { qIndex: 0, ...at })).error, /답/);
   assert.equal((await ask(s2, 'player:passed_gate', { qIndex: 0, choice: 'O', ...at })).ok, true);
   snap = (await ask(host, 'host:join')).snapshot;
   assert.deepEqual([snap.stats[0].answered, snap.stats[0].correct, snap.stats[0].noAnswer, snap.stats[0].rate], [2, 1, 1, 50]);
 
-  // the end saves the lesson; it is listed, readable, by name only, teacher only
+  // the end saves the lesson; it is listed, readable, by name only, teacher only; the students get every answer
+  const ended = new Promise((resolve) => s1b.once('game:ended', resolve));
   await ask(host, 'game:end');
+  assert.deepEqual((await ended).progress.review.map((r) => r.correctAnswer), ['O', 'X']);
   snap = (await ask(host, 'host:join')).snapshot;
   assert.ok(snap.historyId);
   const list = (await call(game, t, 'GET', '/api/history')).json();

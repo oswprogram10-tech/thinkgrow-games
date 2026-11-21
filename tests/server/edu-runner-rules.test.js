@@ -61,3 +61,16 @@ test('rules: hearts: obstacles and wrong answers take one, 15 coins give one, un
   assert.equal(u.p.lives, 0);
   assert.equal(u.p.eliminated, false, 'unlimited hearts');
 });
+
+test('rules: what a screen is told: no answers before a gate, the wrong side while a hint is active, all answers at the end', () => {
+  const { map, p, at, apply } = setup([{ type: 'item', itemType: 'HINT', d: 10 }]);
+  map.questions.forEach((q, i) => Object.assign(q, { id: `q${i}`, order: i + 1, statement: `문항 ${i + 1}`, explanation: i ? '' : '해설' }));
+  assert.deepEqual(Rules.hideAnswers(map.questions), [{ id: 'q0', order: 1, statement: '문항 1' }, { id: 'q1', order: 2, statement: '문항 2' }]);
+  assert.equal(Rules.progressFor(map, p).hintWrong, null);
+  assert.equal(apply('interaction', at(1000, 10, { objectId: 't-0' })), null);
+  assert.equal(Rules.progressFor(map, p).hintWrong, 'X', 'question 1 is O: X is the side to avoid');
+  assert.equal(Rules.progressFor(map, p).review, null);
+  assert.deepEqual(Rules.revealFor(map, 0), { correctAnswer: 'O', explanation: '해설' });
+  p.endReason = 'stopped';
+  assert.deepEqual(Rules.progressFor(map, p).review, [{ correctAnswer: 'O', explanation: '해설' }, { correctAnswer: 'X', explanation: '' }]);
+});

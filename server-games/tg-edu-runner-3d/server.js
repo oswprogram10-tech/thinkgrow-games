@@ -418,7 +418,9 @@ function pushRoster(room) {
   pushHostNow(room);
 }
 
-const startPayload = (lesson) => ({ title: lesson.map.title, rules: lesson.map.rules, questions: lesson.map.questions, course: lesson.course });
+// The answers are not sent before a gate is passed (they used to be, readable in the browser's tools):
+// a gate's answer comes back with its ack (reveal), all answers once the run has ended (progress.review).
+const startPayload = (lesson) => ({ title: lesson.map.title, rules: lesson.map.rules, questions: Rules.hideAnswers(lesson.map.questions), course: lesson.course });
 
 function endLesson(room) {
   room.lesson.status = 'FINISHED';
@@ -713,7 +715,7 @@ io.on('connection', (socket) => {
       r.players.set(p.id, p);
     }
     socket.data.studentId = p.id;
-    ack({ ok: true, studentId: p.id, nickname: p.nickname, status: lesson.status, game: startPayload(lesson), progress: Rules.snapshot(p) });
+    ack({ ok: true, studentId: p.id, nickname: p.nickname, status: lesson.status, game: startPayload(lesson), progress: Rules.progressFor(lesson.map, p) });
     return pushRoster(r);
   });
 
@@ -743,7 +745,7 @@ io.on('connection', (socket) => {
     if (!r.lesson) return ack({ error: '수업이 없습니다.' });
     if (r.lesson.status === 'FINISHED') return ack({ ok: true });
     endLesson(r);
-    for (const p of r.players.values()) if (p.socketId) io.to(p.socketId).emit('game:ended', { progress: Rules.snapshot(p) });
+    for (const p of r.players.values()) if (p.socketId) io.to(p.socketId).emit('game:ended', { progress: Rules.progressFor(r.lesson.map, p) });
     pushHostNow(r);
     return ack({ ok: true });
   });
@@ -753,11 +755,13 @@ io.on('connection', (socket) => {
     const p = ctx.role === 'student' && r.lesson ? r.players.get(ctx.actor_id) : null;
     if (!p || p.socketId !== socket.id) return ack({ error: '학생 인증이 필요합니다.' });
     if (r.lesson.status !== 'RUNNING') return ack({ error: '진행 중인 수업이 아닙니다.' });
-    if (kind === 'finish' && p.eliminated) return ack({ ok: true, progress: Rules.snapshot(p) });
-    const error = Rules.applyEvent(r.lesson.map, r.lesson.course, p, kind, event);
-    if (error) return ack({ error, progress: Rules.snapshot(p) });
+    const { map } = r.lesson;
+    if (kind === 'finish' && p.eliminated) return ack({ ok: true, progress: Rules.progressFor(map, p) });
+    const gate = p.qIndex;
+    const error = Rules.applyEvent(map, r.lesson.course, p, kind, event);
+    if (error) return ack({ error, progress: Rules.progressFor(map, p) });
     pushHost(r);
-    return ack({ ok: true, progress: Rules.snapshot(p) });
+    return ack({ ok: true, progress: Rules.progressFor(map, p), reveal: kind === 'gate' ? Rules.revealFor(map, gate) : undefined });
   };
   onObject('player:passed_gate', playerEvent('gate'));
   onObject('player:interaction', playerEvent('interaction'));

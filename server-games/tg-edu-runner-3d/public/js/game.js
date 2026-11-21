@@ -6,14 +6,16 @@ const Rules = globalThis.EduRules;
 /* =============== 파라미터 / 상태 =============== */
 const params = new URLSearchParams(location.search);
 const DEMO_MAP = params.get('map'); // 교사 미리보기/연습 모드 (수업 없이 혼자 달리기)
-const LOCAL_RULES = !!DEMO_MAP; // practice decides elimination on the screen; a lesson takes it from the server
+// Score, hearts, combo, shield, elimination and the answers are decided by game-rules.js only: by the server in a
+// lesson, by the same functions on this page in practice (localAnswer). This file draws and plays them.
+const LOCAL_RULES = !!DEMO_MAP;
 const ME = TgClient.me || {};
 let nickname = ME.display_name || '연습생'; // the server's name for me replaces this after joining
 const IS_TEACHER = ME.role === 'teacher';
 const $ = id => document.getElementById(id);
 const overlay = $('overlay');
 
-const SPEED = { SLOW: 9, NORMAL: 12, FAST: 15 };
+const SPEED = Rules.SPEED;
 const MAX_BOOST = 1.4;
 const LANE_X = 2;
 const THEMES = {
@@ -867,6 +869,9 @@ function initRun(resume) {
     shield: !!resume?.shield,
     magnetTimer: resume?.magnetTimer || 0,
     hintActive: !!resume?.hintActive,
+    hintWrong: resume?.hintWrong || null, // the wrong side of the next gate while a hint is active (from the rules)
+    reveals: [], // answers of the gates passed in this run (told after each gate)
+    review: resume?.review || null, // every answer, once the run has ended
     boostTimer: resume?.boostTimer || 0,
     monsterDist: 5.2,
     monsterTargetDist: 5.2,
@@ -875,6 +880,7 @@ function initRun(resume) {
     coinCount: resume && resume.coinCount ? resume.coinCount : 0,
   };
 
+  if (LOCAL_RULES) localProgress = null;
   camSmoothY = getTrackY(startDist);
   const mGroundY = getTrackY(startDist - 5.2);
   monsterGroup.visible = true;
@@ -1065,53 +1071,51 @@ function applyPowerup(type) {
 }
 
 function judge() {
-  const qn = S.qi, q = game.questions[qn];
+  const qn = S.qi;
   // left = O, right = X, the middle lane is no answer (it used to count as X, so a student who never steered "answered" X)
   const choice = S.x < -0.7 ? 'O' : S.x > 0.7 ? 'X' : null;
-  const isCorrect = choice !== null && choice === q.correctAnswer;
-  S.answers[qn] = { choice, isCorrect };
+  S.qi++;
+  S.hintActive = false; // the hint was for this gate
+  S.hintWrong = null;
+  $('qbox').style.display = 'none';
+  updateHud();
+  // The answer is not on this page before the gate: it comes back with the rules' answer (reveal).
+  reportAction('player:passed_gate', { qIndex: qn, choice }, res => {
+    const a = res.progress && res.progress.answers[qn];
+    if (res.reveal && a) showJudgement(qn, a, res.reveal, res.progress);
+  });
+}
 
-  S.hintActive = false;
-
-  if (isCorrect) {
-    S.combo++;
+/** Sound, particles, the chaser and the message for one gate (before the numbers are taken from progress). */
+function showJudgement(qn, a, reveal, progress) {
+  S.answers[qn] = { choice: a.choice, isCorrect: a.isCorrect };
+  S.reveals[qn] = reveal;
+  if (S.state !== 'run') return;
+  const why = reveal.explanation ? `<br><small style="opacity:.9">${esc(reveal.explanation)}</small>` : '';
+  if (a.isCorrect) {
     S.boost = Math.min(MAX_BOOST, S.boost + 0.08);
-    S.score += 100 + Math.min(S.combo, 5) * 20;
     S.monsterTargetDist = Math.min(6.5, S.monsterTargetDist + 1.6); // 정답 시 몬스터 후퇴
     sfx.ok();
     spawnParticles(S.x, 2.5, -S.d, 0x22c55e, 40, 1.2);
     spawnParticles(S.x, 2.0, -S.d, 0xfacc15, 25, 0.9);
-    showExpl(`⭕ 정답! 콤보 ${S.combo}`, true, 1000);
+    showExpl(`⭕ 정답! 콤보 ${progress.combo}`, true, 1000);
+  } else if (S.shield && !progress.shield) { // the shield took the wrong answer
+    S.monsterTargetDist = 2.4;
+    sfx.shieldBreak();
+    spawnParticles(S.x, 1.5, -S.d, 0x38bdf8, 30, 1.0);
+    showExpl(`🛡️ 실드가 오답 피해를 막았습니다! 정답은 ${reveal.correctAnswer}${why}`, true, 1800);
   } else {
-    if (S.shield) {
-      S.shield = false;
-      shieldMesh.visible = false;
-      S.monsterTargetDist = 2.4;
-      sfx.shieldBreak();
-      spawnParticles(S.x, 1.5, -S.d, 0x38bdf8, 30, 1.0);
-      showExpl(`🛡️ 실드가 오답 피해를 막았습니다!<br><small>정답: ${q.correctAnswer} (${esc(q.explanation || '')})</small>`, true, 1800);
-    } else {
-      S.combo = 0;
-      S.boost = 1;
-      S.stun = 0.8;
-      S.shake = 0.65;
-      S.inv = 2.0;
-      S.monsterTargetDist = 1.5; // [Phase C] 오답 시 등 뒤 1.5m까지 성큼 돌진!
-      S.monsterRoar = 1.5;
-      sfx.monsterRoar();
-      if (game.rules.maxLives > 0) S.lives--;
-      sfx.bad();
-      spawnParticles(S.x, 1.5, -S.d, 0xef4444, 30, 0.8);
-      showExpl(`${choice === null ? '⏺ 가운데 길은 답이 아니에요!' : '❌ 오답!'} 정답은 ${q.correctAnswer}<br><small style="opacity:.9">${esc(q.explanation || '')}</small>`, false, 1600);
-    }
+    S.boost = 1;
+    S.stun = 0.8;
+    S.shake = 0.65;
+    S.inv = 2.0;
+    S.monsterTargetDist = 1.5; // 오답 시 등 뒤 1.5m까지 성큼 돌진!
+    S.monsterRoar = 1.5;
+    sfx.monsterRoar();
+    sfx.bad();
+    spawnParticles(S.x, 1.5, -S.d, 0xef4444, 30, 0.8);
+    showExpl(`${a.choice === null ? '⏺ 가운데 길은 답이 아니에요!' : '❌ 오답!'} 정답은 ${reveal.correctAnswer}${why}`, false, 1600);
   }
-
-  S.qi++;
-  $('qbox').style.display = 'none';
-  updateHud();
-
-  reportAction('player:passed_gate', { qIndex: qn, choice });
-  if (LOCAL_RULES && game.rules.maxLives > 0 && S.lives <= 0) endRun('eliminated'); // in a lesson the server decides
 }
 
 function endRun(reason = 'completed', report = true) {
@@ -1124,7 +1128,6 @@ function endRun(reason = 'completed', report = true) {
   hideExpl();
   $('qbox').style.display = 'none';
 
-  const correct = S.answers.filter(a => a && a.isCorrect).length;
   if (reason === 'completed') {
     sfx.finish();
     monsterGroup.visible = false;
@@ -1138,19 +1141,28 @@ function endRun(reason = 'completed', report = true) {
 
   if (report && reason === 'completed') reportAction('player:finished');
 
-  const review = game.questions.map((q, i) => {
-    const a = S.answers[i];
-    return `<div class="rev ${a && a.isCorrect ? 'ok' : 'no'}">${i + 1}. ${esc(q.statement)}<small>내 답: ${a ? (a.choice || '무응답') : '—'} / 정답: ${q.correctAnswer}${q.explanation ? ' · ' + esc(q.explanation) : ''}</small></div>`;
-  }).join('');
-
   overlay.style.display = 'flex';
   overlay.innerHTML = `<h1>${eliminated ? '😵 라이프 소진!' : reason === 'stopped' ? '■ 선생님이 수업을 종료했습니다' : '🏁 레이스 완주!'}</h1>
-    <p style="font-size:1.4rem;font-weight:bold;margin:10px 0">⭐ <span id="resultScore">${S.score}</span>점 · 정답 ${correct} / ${game.questions.length}</p>
-    ${review}
+    <p style="font-size:1.4rem;font-weight:bold;margin:10px 0">⭐ <span id="resultScore">${S.score}</span>점 · 정답 <span id="resultCorrect"></span> / ${game.questions.length}</p>
+    <div id="review" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
     <div style="margin-top:14px">
       ${DEMO_MAP ? '<button onclick="location.reload()">다시 달리기</button>' + backLink()
              : '<p class="muted" style="margin-bottom:10px">교사 관제 화면에 현재까지의 기록이 집계되었습니다.</p>'}
     </div>`;
+  renderReview();
+}
+
+/** The result list: my answer and, once known, the right one and its explanation. */
+function renderReview() {
+  const el = $('review');
+  if (!el || !S) return;
+  $('resultCorrect').textContent = S.answers.filter(a => a && a.isCorrect).length;
+  el.innerHTML = game.questions.map((q, i) => {
+    const a = S.answers[i];
+    const r = (S.review && S.review[i]) || S.reveals[i] || null;
+    const right = r ? `정답: ${r.correctAnswer}${r.explanation ? ' · ' + esc(r.explanation) : ''}` : '정답은 선생님이 수업을 마치면 보여요';
+    return `<div class="rev ${a && a.isCorrect ? 'ok' : 'no'}">${i + 1}. ${esc(q.statement)}<small>내 답: ${a ? (a.choice || '무응답') : '—'} / ${right}</small></div>`;
+  }).join('');
 }
 
 function update(dt) {
@@ -1337,7 +1349,6 @@ function update(dt) {
     if (isBoosting && Math.abs(o.position.z + S.d) < 1.0 && Math.abs(o.position.x - S.x) < 1.2) {
       u.active = false;
       o.visible = false;
-      S.score += 25;
       reportInteraction(u.objectId);
       sfx.hit();
       spawnParticles(o.position.x, 1, o.position.z, 0xf97316, 20, 1.2);
@@ -1349,8 +1360,9 @@ function update(dt) {
       const isHit = u.type === 'low' ? S.y < 0.75 : S.sliding <= 0;
       if (isHit) {
         u.hit = true;
+        const hadShield = S.shield; // in practice the rules answer at once and may already have used it up
         reportInteraction(u.objectId);
-        if (S.shield) {
+        if (hadShield) {
           S.shield = false;
           shieldMesh.visible = false;
           S.monsterTargetDist = 2.4;
@@ -1362,21 +1374,12 @@ function update(dt) {
           S.slow = 0; // 감속 제거 (속도 유지)
           S.shake = 0.45;
           S.inv = 1.3; // 피격 무적 시간
-          if (game.rules.maxLives > 0) {
-            S.lives--;
-          }
           S.monsterTargetDist = 1.8;
           S.monsterRoar = 1.2;
           sfx.monsterRoar();
           sfx.hit();
           spawnParticles(S.x, groundY + 1, -S.d, 0xef4444, 25, 0.9);
           showExpl(game.rules.maxLives > 0 ? '💥 장애물 충돌! 목숨 -1' : '💥 장애물 충돌!', false, 1100);
-
-          if (LOCAL_RULES && game.rules.maxLives > 0 && S.lives <= 0) { // in a lesson the server decides
-            updateHud();
-            endRun('eliminated');
-            return;
-          }
         }
         updateHud();
       }
@@ -1408,22 +1411,10 @@ function update(dt) {
     if (Math.abs(c.position.z + S.d) < 0.75 && Math.abs(c.position.x - S.x) < 0.95 && S.y < 1.9) {
       u.active = false;
       c.visible = false;
-      S.score += 10;
-      S.coinCount = (S.coinCount || 0) + 1;
-      reportInteraction(u.objectId);
+      reportInteraction(u.objectId); // +10 and a heart every 15 coins: the rules (see syncFromServer)
       S.monsterTargetDist = Math.min(6.5, S.monsterTargetDist + 0.05); // 코인 수집 시 몬스터를 조금씩 밀어냄
-
-      // [사용자 요청] 동전 15개마다 추가 목숨 +1 지급!
-      if (S.coinCount % 15 === 0 && game.rules.maxLives > 0) {
-        S.lives++;
-        sfx.lifeUp();
-        spawnParticles(S.x, groundY + 1.6, -S.d, 0xec4899, 30, 1.0);
-        showExpl(`💖 동전 15개 수집! 추가 목숨 +1 획득! (현재 ❤ ${S.lives})`, true, 1400);
-      } else {
-        sfx.coin();
-        spawnParticles(c.position.x, 1.2, c.position.z, 0xfacc15, 6, 0.4);
-      }
-      updateHud();
+      sfx.coin();
+      spawnParticles(c.position.x, 1.2, c.position.z, 0xfacc15, 6, 0.4);
     }
   });
 
@@ -1449,11 +1440,10 @@ function update(dt) {
     const rem = S.gateDist[S.qi] - S.d;
     const q = game.questions[S.qi];
 
-    if (S.hintActive && rem < 60) {
+    if (S.hintActive && S.hintWrong && rem < 60) {
       const activeGate = gates.find(g => g.userData.q === S.qi);
       if (activeGate && activeGate.userData.gateParts) {
-        const wrongSign = q.correctAnswer === 'O' ? 'X' : 'O';
-        const wrongPart = activeGate.userData.gateParts[wrongSign];
+        const wrongPart = activeGate.userData.gateParts[S.hintWrong];
         if (wrongPart) {
           wrongPart.curtain.material.opacity = 0.08;
           wrongPart.guideLine.material.opacity = 0.08;
@@ -1549,33 +1539,59 @@ function backLink() {
   return IS_TEACHER ? '<a href="' + TgClient.url('') + '">교사 페이지</a>' : '';
 }
 
-/** Score, hearts, combo and shield are the server's: take them from every answer it sends. */
+/** Score, hearts, combo, shield, the hint and elimination are the rules': take them from every answer. */
 function syncFromServer(progress) {
   if (!S || !progress) return;
+  const gainedHeart = game.rules.maxLives > 0 && progress.lives > S.lives && progress.coinCount > S.coinCount;
   S.score = progress.score;
   S.lives = progress.lives;
   S.combo = progress.combo;
   S.shield = !!progress.shield;
   S.coinCount = progress.coinCount;
+  S.hintActive = !!progress.hintActive;
+  S.hintWrong = progress.hintWrong || null;
+  if (progress.review) S.review = progress.review;
   if ($('resultScore')) $('resultScore').textContent = S.score;
   updateHud();
+  if (gainedHeart && S.state === 'run') {
+    sfx.lifeUp();
+    spawnParticles(S.x, 1.6, -S.d, 0xec4899, 30, 1.0);
+    showExpl(`💖 동전 15개 수집! 하트 +1 (지금 ❤ ${S.lives})`, true, 1400);
+  }
   if (progress.eliminated && S.state === 'run') endRun('eliminated', false);
+  if (S.state === 'over') renderReview();
 }
 
-function reportAction(event, body = {}) {
-  if (!socket?.connected || !joined || !S) return;
-  socket.emit(event, { ...body, timeMs: Math.round(S.time * 1000), distance: S.d }, res => {
-    if (res?.progress) syncFromServer(res.progress);
-    if (!res?.error) return;
-    // A coin, item or obstacle the server did not count (the screen and the server see it a frame apart):
-    // the numbers above are already the server's, so the run simply goes on.
+// Practice: the rules run on this page exactly as the server runs them in a lesson.
+let localProgress = null;
+function localAnswer(event, body) {
+  if (!localProgress) localProgress = { ...Rules.createProgress(game.rules), startedAt: 1 };
+  const kind = { 'player:passed_gate': 'gate', 'player:interaction': 'interaction', 'player:finished': 'finish' }[event];
+  const ev = { ...body, timeMs: Math.round(S.time * 1000), distance: S.d };
+  const gate = localProgress.qIndex;
+  const error = Rules.applyEvent(game, game.course, localProgress, kind, ev, 1 + ev.timeMs);
+  return { ok: !error, error: error || undefined, progress: Rules.progressFor(game, localProgress), reveal: !error && kind === 'gate' ? Rules.revealFor(game, gate) : undefined };
+}
+
+function reportAction(event, body = {}, onAnswer) {
+  if (!S) return;
+  const handle = res => {
+    if (!res) return;
+    if (onAnswer) onAnswer(res); // before the numbers change (it compares the shield before and after)
+    if (res.progress) syncFromServer(res.progress);
+    if (!res.error) return;
+    // A coin, item or obstacle the rules did not count (the screen and the server see it a frame apart):
+    // the numbers above are already the rules', so the run simply goes on.
     if (event === 'player:interaction') return;
     if (S.endReason === 'stopped') return;
     cancelCountdown();
     if (S.state !== 'over') S.state = 'wait';
     stopBGM();
     showWaiting('⚠ ' + esc(res.error) + '<br><button onclick="location.reload()">기록을 복구하고 다시 연결</button>');
-  });
+  };
+  if (LOCAL_RULES) return handle(localAnswer(event, body));
+  if (!socket?.connected || !joined) return;
+  socket.emit(event, { ...body, timeMs: Math.round(S.time * 1000), distance: S.d }, handle);
 }
 
 function reportInteraction(objectId) {
@@ -1623,9 +1639,9 @@ function countdownThen(cb, resume) {
         S.state = 'run';
         startBGM();
         cb && cb();
-      }, 400);
+      }, Rules.COUNTDOWN_LAST_MS);
     }
-  }, 750);
+  }, (Rules.COUNTDOWN_MS - Rules.COUNTDOWN_LAST_MS) / 3); // the server lets the run start COUNTDOWN_MS after the signal
 }
 
 function showWaiting(msg) {
