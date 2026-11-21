@@ -7,6 +7,9 @@
 //   WRONG_DELAY_MS later, while the right choice and the working are shown. Losing that time
 //   is the cost of a guess, so pressing at random scores less than solving.
 // - A right answer that makes the combo `c` (1, 2, 3, ...) earns 10 + 2 * min(c, 5) points.
+//
+// For a server-side plausibility check (the score is computed in the browser): with c right
+// answers, 12 * c <= score <= the sum of gainFor(1..c), and total <= maxAnswers(seconds).
 
 export const TOTAL_TIME_SEC = 30; // default length of one run
 export const MIN_SECONDS = 20;

@@ -32,7 +32,7 @@ test('fraction_blitz builds a package that passes the app-rule check, with the S
   const built = buildPackage(GAME_DIR);
   assert.equal(built.ok, true, built.errors.join('\n'));
   assert.deepEqual(built.warnings, []);
-  assert.equal(built.fileName, 'tg-fraction-blitz-1.0.0.zip');
+  assert.equal(built.fileName, 'tg-fraction-blitz-1.1.0.zip');
   assert.ok(built.files.includes('thinkgrow-game-sdk.js'));
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
@@ -163,7 +163,7 @@ after(async () => {
   if (tmp) rmSync(tmp, { recursive: true, force: true });
 });
 
-async function openShell(name, startInfo = {}) {
+async function openShell(name, startInfo = {}, { clock = false } = {}) {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
   tmp ??= mkdtempSync(join(tmpdir(), 'tg-fb-'));
@@ -179,6 +179,7 @@ async function openShell(name, startInfo = {}) {
     if (/favicon/.test(msg.location().url)) return; // the dev shell has no favicon
     if (msg.type() === 'error' || /content security policy|refused to/i.test(msg.text())) problems.push(`console ${msg.type()}: ${msg.text()} ${msg.location().url}`);
   });
+  if (clock) await page.clock.install(); // fake timers in the shell and the game frame
   await page.goto(shell.shellUrl);
   await page.waitForFunction(() => window.__devShell?.loaded && window.__devShell.state?.ready === true, null, { timeout: 15000, polling: 50 });
   return { shell, page, problems, game: page.frameLocator('iframe') };
@@ -261,15 +262,16 @@ test('browser: ending before the start sends score 0 and exits', { skip, timeout
   }
 });
 
-test('browser: the 30 second timer sends the result once; retry then is practice and sends nothing', { skip, timeout: 120000 }, async () => {
-  const { shell, page, problems, game } = await openShell('timer');
+test('browser: the 30 second timer sends the result once; retry then is practice and sends nothing', { skip, timeout: 90000 }, async () => {
+  const { shell, page, problems, game } = await openShell('timer', {}, { clock: true });
   try {
     await game.getByRole('button', { name: '도전 시작하기' }).click();
-    await game.getByText('결과를 보냈습니다.').waitFor({ timeout: 45000 });
+    for (let s = 0; s < 31; s += 1) await page.clock.runFor(1000); // second by second, as the progress reports go
+    await game.getByText('결과를 보냈습니다.').waitFor({ timeout: 5000 });
     const state = await page.evaluate(() => JSON.parse(JSON.stringify(window.__devShell.state)));
     assert.equal(state.result.score, 0);
     assert.equal(state.result.total, 0);
-    assert.ok(state.result.durationMs >= 29000 && state.result.durationMs <= 33000, `durationMs ${state.result.durationMs}`);
+    assert.equal(state.result.durationMs, 30000, 'play time is exactly the run length');
     assert.ok(state.result.score <= state.result.maxScore);
     assert.equal(state.exited, false, 'the game does not exit by itself');
 
@@ -283,6 +285,27 @@ test('browser: the 30 second timer sends the result once; retry then is practice
     assert.equal(incoming.filter((e) => e.type === 'result').length, 1);
     assert.ok(incoming.filter((e) => e.type === 'progress').length >= 5, 'progress is reported while playing');
     assert.deepEqual(incoming.filter((e) => !e.accepted), []);
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: the fastest perfect player stays within maxScore', { skip, timeout: 120000 }, async () => {
+  const { shell, page, problems, game } = await openShell('best', {}, { clock: true });
+  try {
+    await game.getByRole('button', { name: '도전 시작하기' }).click();
+    for (let step = 0; step < 320; step += 1) { // 32 s in 100 ms steps: answer right the moment the choices unlock
+      await page.clock.runFor(100);
+      if (await game.locator('.choice-btn:not([disabled])').count()) await game.locator('.choice-btn').nth(await rightChoice(game)).click();
+    }
+    await game.getByText('결과를 보냈습니다.').waitFor({ timeout: 5000 });
+    const { result } = await page.evaluate(() => JSON.parse(JSON.stringify(window.__devShell.state)));
+    assert.equal(result.correct, result.total);
+    assert.ok(result.total >= 18 && result.total <= maxAnswers(), `answers ${result.total}`);
+    assert.ok(result.score <= result.maxScore && result.maxScore === MAX_SCORE, `score ${result.score} of ${result.maxScore}`);
+    assert.ok(result.score >= 0.8 * MAX_SCORE, 'maxScore is reachable, not a far-off bound');
     assert.deepEqual(problems, []);
   } finally {
     await page.close();
