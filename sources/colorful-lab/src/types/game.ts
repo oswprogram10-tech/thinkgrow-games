@@ -29,7 +29,7 @@ export interface PaintColor {
   icon: string;
 }
 
-export type ToolMode = 'brush' | 'eraser' | 'picker';
+export type ToolMode = 'brush' | 'eraser';
 export type BrushSize = 'small' | 'medium' | 'large' | 'splat';
 
 export interface Point {
@@ -64,7 +64,9 @@ export type ObjectType =
   | 'bulb'
   | 'motor_fan'
   | 'lab_door'
-  | 'exit_portal';
+  | 'exit_portal'
+  | 'cliff_wall'   // 1-3: rock wall; only the grown vine crosses it
+  | 'chasm';       // 2-2: gap; only the pulled-in magnet bridge crosses it
 
 export interface InteractiveObject {
   id: string;
@@ -86,6 +88,8 @@ export interface InteractiveObject {
   isSolved: boolean;
   metadata?: Record<string, any>;
   reactionFeedback?: string;
+  // What happens when a brush that does not work here is used (a short science note, M11).
+  wrongBrushFeedback?: Partial<Record<BrushProperty, string>>;
 }
 
 export interface ScienceConceptSummary {
@@ -107,9 +111,10 @@ export interface Stage {
   availableBrushes: BrushProperty[];
   playerStart: Point;
   objects: InteractiveObject[];
-  circuitWires?: { x: number; y: number; isConductive: boolean }[];
   clearConditionDescription: string;
   conceptSummary: ScienceConceptSummary;
+  // Chapter 4: 'parallel' needs every device on its own branch.
+  circuitMode?: 'series' | 'parallel';
 }
 
 export interface Chapter {
@@ -119,14 +124,4 @@ export interface Chapter {
   targetGrades: string;
   coverColor: string;
   stages: Stage[];
-}
-
-export interface JournalDiscovery {
-  id: string;
-  title: string;
-  chapterId: number;
-  date: string;
-  category: ScienceCategory;
-  summary: [string, string, string];
-  icon: string;
 }

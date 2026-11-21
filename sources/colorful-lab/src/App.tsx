@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { CHAPTERS_DATA } from './data/chapters';
-import type { BrushProperty, BrushSize, ToolMode, InteractiveObject, Point } from './types/game';
+import type { BrushProperty, BrushSize, ToolMode, Point } from './types/game';
 import { CanvasRenderer } from './components/CanvasRenderer';
 import { PaletteBar } from './components/PaletteBar';
 import { HeaderBar } from './components/HeaderBar';
@@ -12,11 +12,17 @@ import { VirtualJoystick } from './components/VirtualJoystick';
 import { soundEngine } from './utils/audio';
 import { EndNotice } from './components/EndNotice';
 import type { EndState } from './components/EndNotice';
-import { connect, progress, finish, onEnd } from './thinkgrow';
+import { connect, progress, finish, onEnd, onPauseResume, saveProgress, loadProgress } from './thinkgrow';
+import type { StartInfo } from './thinkgrow';
+import { ConnectNotice } from './components/ConnectNotice';
+import type { ConnectState } from './components/ConnectNotice';
 import { computeResult, countCleared, allCleared } from './result';
+import { chaptersFromConfig, clearedFromSaved, elapsedFromSaved, progressToSave } from './logic/session.ts';
 
-// Every stage counts for the result (no stars: score = stages cleared, maxScore = all stages).
-const STAGE_IDS = CHAPTERS_DATA.flatMap((chapter) => chapter.stages.map((stage) => stage.id));
+const ALL_CHAPTER_IDS = CHAPTERS_DATA.map((c) => c.id);
+// Every stage of the chapters in play counts for the result (no stars: score = stages cleared).
+const stageIdsOf = (chapterIds: number[]) =>
+  CHAPTERS_DATA.filter((c) => chapterIds.includes(c.id)).flatMap((chapter) => chapter.stages.map((stage) => stage.id));
 // How long "result sent" stays on screen before the game leaves.
 const EXIT_DELAY_MS = 1500;
 
@@ -30,22 +36,38 @@ export const App: React.FC = () => {
   const [sdkMode, setSdkMode] = useState<string | null>(null);
   const isStudentRun = sdkMode === 'play';
   const [endState, setEndState] = useState<EndState | null>(null);
-  const startedAtRef = useRef<number>(Date.now());
+  const startedAtRef = useRef<number>(0); // set when the game starts (connect effect)
   const clearedRef = useRef<Set<string>>(new Set());
   const sendingRef = useRef<'idle' | 'sending' | 'sent'>('idle');
   const teacherEndedRef = useRef(false);
+  // Teacher pause: the game stands still and the paused time is left out of durationMs.
+  const [paused, setPaused] = useState(false);
+  const pausedAtRef = useRef<number | null>(null);
+  const pausedTotalRef = useRef(0);
+  const bgmBeforePauseRef = useRef(false);
+  // The journal was opened from the clear window: closing it brings the clear window back.
+  const journalFromVictoryRef = useRef(false);
+  // Chapters in play: all of them, or the teacher's choice from the start info (M9).
+  const [chapterIds, setChapterIds] = useState<number[]>(ALL_CHAPTER_IDS);
+  const chapters = useMemo(() => CHAPTERS_DATA.filter((c) => chapterIds.includes(c.id)), [chapterIds]);
+  const stageIds = useMemo(() => stageIdsOf(chapterIds), [chapterIds]);
+  const stageIdsRef = useRef<string[]>(stageIdsOf(ALL_CHAPTER_IDS));
 
   // Current Chapter & Stage
   const currentChapter = useMemo(() => {
-    return CHAPTERS_DATA.find((c) => c.id === currentChapterId) || CHAPTERS_DATA[0];
-  }, [currentChapterId]);
+    return chapters.find((c) => c.id === currentChapterId) || chapters[0];
+  }, [chapters, currentChapterId]);
 
   const currentStage = useMemo(() => {
     return currentChapter.stages.find((s) => s.stageNumber === currentStageNumber) || currentChapter.stages[0];
   }, [currentChapter, currentStageNumber]);
 
   // Painting Tools State
-  const [activeBrush, setActiveBrush] = useState<BrushProperty>(currentStage.availableBrushes[0] || 'WATER');
+  // The brush picked in this room; a new room starts with its own first brush.
+  const [brushChoice, setBrushChoice] = useState<{ stageId: string; brush: BrushProperty } | null>(null);
+  const activeBrush: BrushProperty =
+    brushChoice?.stageId === currentStage.id ? brushChoice.brush : currentStage.availableBrushes[0] || 'WATER';
+  const setActiveBrush = useCallback((brush: BrushProperty) => setBrushChoice({ stageId: currentStage.id, brush }), [currentStage.id]);
   const [toolMode, setToolMode] = useState<ToolMode>('brush');
   const [brushSize, setBrushSize] = useState<BrushSize>('medium');
   const [canvasKey, setCanvasKey] = useState<number>(0);
@@ -58,41 +80,123 @@ export const App: React.FC = () => {
   const [isBgmOn, setIsBgmOn] = useState<boolean>(false);
 
   // Virtual Joystick State for Touch
-  const [joystickVector, setJoystickVector] = useState<Point>({ x: 0, y: 0 });
-  const [isTouchDevice, setIsTouchDevice] = useState<boolean>(false);
+  // The joystick writes to a ref: moving it does not re-render the app (L9).
+  const joystickRef = useRef<Point>({ x: 0, y: 0 });
+  // Shown on phones and tablets (coarse pointer) or after the first real touch - not on every
+  // laptop that merely has a touch screen (L4).
+  const [showJoystick, setShowJoystick] = useState<boolean>(
+    () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches,
+  );
+
+  // In a shell that did not answer (M14): ask, retry, or practise with a reminder on screen.
+  const [connectState, setConnectState] = useState<ConnectState | null>(null);
+  const currentStageIdRef = useRef<string>('');
+
+  // Use the shell's start info: teacher pause/end, the teacher's chapters, progress saved earlier in this run.
+  // `initial`: at start-up (jump to the next room to play). Otherwise a late connection after a retry:
+  // rooms cleared meanwhile still count and the student stays in the current room when it is in range.
+  const applyConnection = useCallback(async (info: StartInfo, initial: boolean, isAlive: () => boolean) => {
+    if (!isAlive()) return;
+    setSdkMode(info.mode);
+    onEnd(() => {
+      teacherEndedRef.current = true;
+      soundEngine.stopBGM();
+      setIsBgmOn(false);
+      setEndState('ended');
+    });
+    onPauseResume(
+      () => {
+        if (pausedAtRef.current !== null) return;
+        pausedAtRef.current = Date.now();
+        bgmBeforePauseRef.current = soundEngine.isBgmOn();
+        soundEngine.stopBGM();
+        setIsBgmOn(false);
+        setPaused(true);
+      },
+      () => {
+        if (pausedAtRef.current === null) return;
+        pausedTotalRef.current += Date.now() - pausedAtRef.current;
+        pausedAtRef.current = null;
+        if (bgmBeforePauseRef.current && !teacherEndedRef.current) {
+          soundEngine.startBGM();
+          setIsBgmOn(true);
+        }
+        setPaused(false);
+      },
+    );
+    const ids = chaptersFromConfig(info.config, ALL_CHAPTER_IDS);
+    const idsInPlay = stageIdsOf(ids);
+    stageIdsRef.current = idsInPlay;
+    setChapterIds(ids);
+    const saved = await loadProgress();
+    if (!isAlive()) return;
+    const cleared = new Set([
+      ...clearedFromSaved(saved, idsInPlay),
+      ...[...clearedRef.current].filter((id) => idsInPlay.includes(id)),
+    ]);
+    if (initial) startedAtRef.current = Date.now() - elapsedFromSaved(saved);
+    clearedRef.current = cleared;
+    setSolvedStages(new Set(cleared));
+    if (!initial && cleared.size > 0) {
+      const pausedMs = pausedTotalRef.current + (pausedAtRef.current !== null ? Date.now() - pausedAtRef.current : 0);
+      saveProgress(progressToSave(cleared, Date.now() - startedAtRef.current - pausedMs));
+    }
+    if (initial || !idsInPlay.includes(currentStageIdRef.current)) {
+      const stages = CHAPTERS_DATA.flatMap((c) => c.stages).filter((st) => idsInPlay.includes(st.id));
+      const next = stages.find((st) => !cleared.has(st.id)) ?? stages[0];
+      if (next) {
+        setCurrentChapterId(next.chapterId);
+        setCurrentStageNumber(next.stageNumber);
+        setCanvasKey((k) => k + 1);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     let alive = true;
-    connect().then((info) => {
+    startedAtRef.current = Date.now();
+    connect().then(async (r) => {
       if (!alive) return;
-      if (info) {
-        setSdkMode(info.mode);
-        // Student run: the game already starts on stage 1-1, no teacher screens.
-        onEnd(() => {
-          teacherEndedRef.current = true;
-          setEndState('ended');
-        });
-      }
-      setBooting(false);
+      if (r.kind === 'ok') await applyConnection(r.info, true, () => alive);
+      else if (r.kind === 'failed') setConnectState('failed');
+      if (alive) setBooting(false);
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [applyConnection]);
+
+  const retryConnect = useCallback(async () => {
+    setConnectState('retrying');
+    const r = await connect();
+    if (r.kind === 'ok') {
+      await applyConnection(r.info, false, () => true);
+      setConnectState(null);
+    } else {
+      setConnectState('failed');
+    }
+  }, [applyConnection]);
 
   // Send the result once, then leave. A failed send can be tried again.
   const sendResult = useCallback(async () => {
     if (teacherEndedRef.current || sendingRef.current !== 'idle') return;
     sendingRef.current = 'sending';
     setEndState('sending');
-    const r = computeResult(clearedRef.current, STAGE_IDS, Date.now() - startedAtRef.current);
+    const pausedMs = pausedTotalRef.current + (pausedAtRef.current !== null ? Date.now() - pausedAtRef.current : 0);
+    const r = computeResult(clearedRef.current, stageIdsRef.current, Date.now() - startedAtRef.current - pausedMs);
     const outcome = await finish(r.score, r.maxScore, r.correct, r.total, r.durationMs, {
       onSent: () => {
         sendingRef.current = 'sent';
-        setEndState('sent');
+        if (!teacherEndedRef.current) setEndState('sent');
       },
       exitDelayMs: EXIT_DELAY_MS,
     });
+    // The teacher ended the run while the result was on its way (L13): the end notice stays,
+    // whatever the shell answered (a "다시 보내기" button would do nothing any more).
+    if (teacherEndedRef.current) {
+      setEndState('ended');
+      return;
+    }
     if (outcome === 'failed') {
       sendingRef.current = 'idle';
       setEndState('failed');
@@ -102,18 +206,19 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  // Detect touch screen capability
   useEffect(() => {
-    const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    setIsTouchDevice(hasTouch);
-  }, []);
+    if (showJoystick) return;
+    const onPointer = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') setShowJoystick(true);
+    };
+    window.addEventListener('pointerdown', onPointer);
+    return () => window.removeEventListener('pointerdown', onPointer);
+  }, [showJoystick]);
 
-  // Update active brush when stage changes to stage's default brush
   useEffect(() => {
-    if (currentStage.availableBrushes.length > 0) {
-      setActiveBrush(currentStage.availableBrushes[0]);
-    }
-  }, [currentStage]);
+    currentStageIdRef.current = currentStage.id;
+  }, [currentStage.id]);
+
 
   // Handle stage switching
   const handleSelectStage = useCallback((chapterId: number, stageNumber: number) => {
@@ -122,35 +227,30 @@ export const App: React.FC = () => {
     setCanvasKey((prev) => prev + 1);
   }, []);
 
-  // Handle when an object is scientifically solved
-  const handleObjectSolved = useCallback((_obj: InteractiveObject, _feedback: string) => {
-    // Record solved state
-  }, []);
-
   // Handle Stage Clear
   const handleStageClear = useCallback(() => {
-    // The canvas calls this every frame while the player stands in the exit: report each stage once.
-    // The ref is updated first, so a repeated call cannot report the same stage twice.
+    // The canvas calls this when the player steps into the exit. Report each stage once.
+    if (teacherEndedRef.current) return;
     if (!clearedRef.current.has(currentStage.id)) {
       clearedRef.current = new Set(clearedRef.current).add(currentStage.id);
-      progress(countCleared(clearedRef.current, STAGE_IDS), STAGE_IDS.length, currentStage.id);
+      const ids = stageIdsRef.current;
+      progress(countCleared(clearedRef.current, ids), ids.length, currentStage.id);
+      const pausedMs = pausedTotalRef.current + (pausedAtRef.current !== null ? Date.now() - pausedAtRef.current : 0);
+      saveProgress(progressToSave(clearedRef.current, Date.now() - startedAtRef.current - pausedMs));
     }
-    setSolvedStages((prev) => {
-      const updated = new Set(prev);
-      updated.add(currentStage.id);
-      return updated;
-    });
+    setSolvedStages((prev) => (prev.has(currentStage.id) ? prev : new Set(prev).add(currentStage.id)));
     setIsVictoryOpen(true);
   }, [currentStage.id]);
 
   // Advance to next stage or chapter
   const handleNextStage = useCallback(() => {
     setIsVictoryOpen(false);
+    const chapterIndex = chapters.findIndex((c) => c.id === currentChapter.id);
     if (currentStageNumber < currentChapter.stages.length) {
       setCurrentStageNumber(currentStageNumber + 1);
       setCanvasKey((prev) => prev + 1);
-    } else if (currentChapterId < CHAPTERS_DATA.length) {
-      setCurrentChapterId(currentChapterId + 1);
+    } else if (chapterIndex >= 0 && chapterIndex < chapters.length - 1) {
+      setCurrentChapterId(chapters[chapterIndex + 1].id);
       setCurrentStageNumber(1);
       setCanvasKey((prev) => prev + 1);
     } else if (isStudentRun) {
@@ -158,14 +258,14 @@ export const App: React.FC = () => {
       // when every stage is cleared; otherwise the student stays on this stage.
     } else {
       // Loop or restart
-      setCurrentChapterId(1);
+      setCurrentChapterId(chapters[0].id);
       setCurrentStageNumber(1);
       setCanvasKey((prev) => prev + 1);
     }
-  }, [currentStageNumber, currentChapter.stages.length, currentChapterId, isStudentRun]);
+  }, [chapters, currentChapter, currentStageNumber, isStudentRun]);
 
   // Every stage cleared: send the result once the last clear screen (and the journal) is closed.
-  const everyStageCleared = allCleared(solvedStages, STAGE_IDS);
+  const everyStageCleared = allCleared(solvedStages, stageIds);
   useEffect(() => {
     if (sdkMode && everyStageCleared && !isVictoryOpen && !isJournalOpen) void sendResult();
   }, [sdkMode, everyStageCleared, isVictoryOpen, isJournalOpen, sendResult]);
@@ -193,19 +293,19 @@ export const App: React.FC = () => {
     );
   }
 
-  const isLastStage = currentChapterId === CHAPTERS_DATA.length && currentStageNumber === currentChapter.stages.length;
+  const isLastStage = currentChapter.id === chapters[chapters.length - 1].id && currentStage.stageNumber === currentChapter.stages.length;
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-slate-900 flex flex-col items-center justify-between p-2 md:p-3 select-none">
+    <div className="relative w-screen h-screen overflow-hidden bg-slate-900 flex flex-col items-center gap-2 p-2 md:p-3 select-none">
       {/* 1. Header Bar */}
       <HeaderBar
-        chapters={CHAPTERS_DATA}
+        chapters={chapters}
         currentChapter={currentChapter}
         currentStage={currentStage}
         onSelectStage={handleSelectStage}
         onOpenJournal={() => setIsJournalOpen(true)}
         onOpenGuide={() => setIsGuideOpen(true)}
-        solvedStagesCount={solvedStages.size}
+        solvedStagesCount={countCleared(solvedStages, stageIds)}
         onFinishGame={isStudentRun ? () => void sendResult() : undefined}
         finishDisabled={endState !== null && endState !== 'failed'}
       />
@@ -215,25 +315,33 @@ export const App: React.FC = () => {
         hint={currentStage.hint}
         curriculum={currentStage.curriculum}
         stageTitle={currentStage.title}
+        goal={currentStage.clearConditionDescription}
+        story={currentStage.introStory}
       />
 
-      {/* 3. Main Dual-Layer Canvas Viewport */}
-      <div className="relative flex-1 w-full flex items-center justify-center max-h-[600px]">
+      {/* 3. Canvas + palette. The canvas keeps 4:3 and fills the space that is left (H2).
+          On short landscape screens the palette sits to the right of the canvas. */}
+      <div className="flex-1 min-h-0 w-full max-w-[64rem] flex flex-col short:flex-row gap-2">
+      <div className="canvas-area relative flex-1 min-h-0 min-w-0 flex items-center justify-center">
         <CanvasRenderer
           key={`${currentStage.id}-${canvasKey}`}
           stage={currentStage}
           activeBrush={activeBrush}
           toolMode={toolMode}
           brushSize={brushSize}
-          onObjectSolved={handleObjectSolved}
           onStageClear={handleStageClear}
-          joystickVector={joystickVector}
+          joystickRef={joystickRef}
+          frozen={paused || endState === 'ended' || isGuideOpen || isJournalOpen || isVictoryOpen || connectState === 'failed' || connectState === 'retrying'}
         />
 
         {/* On-screen Virtual Joystick (Available on Touch Devices / Smartboards) */}
-        {isTouchDevice && (
+        {showJoystick && (
           <div className="absolute bottom-4 left-4 z-40">
-            <VirtualJoystick onMove={setJoystickVector} />
+            <VirtualJoystick
+              onMove={(v) => {
+                joystickRef.current = v;
+              }}
+            />
           </div>
         )}
       </div>
@@ -253,12 +361,19 @@ export const App: React.FC = () => {
         isBgmOn={isBgmOn}
         onToggleBgm={handleToggleBgm}
       />
+      </div>
 
       {/* 5. Modals */}
       <ScienceJournalModal
         isOpen={isJournalOpen}
-        onClose={() => setIsJournalOpen(false)}
-        chapters={CHAPTERS_DATA}
+        onClose={() => {
+          setIsJournalOpen(false);
+          if (journalFromVictoryRef.current) {
+            journalFromVictoryRef.current = false;
+            setIsVictoryOpen(true);
+          }
+        }}
+        chapters={chapters}
         solvedStages={solvedStages}
       />
 
@@ -267,10 +382,12 @@ export const App: React.FC = () => {
         stage={currentStage}
         onNextStage={handleNextStage}
         onOpenJournal={() => {
+          journalFromVictoryRef.current = true;
           setIsVictoryOpen(false);
           setIsJournalOpen(true);
         }}
         isLastStage={isLastStage}
+        lastStageLabel={isStudentRun ? (everyStageCleared ? '결과 보내고 마치기' : '닫기') : undefined}
       />
 
       <GuideModal
@@ -278,7 +395,9 @@ export const App: React.FC = () => {
         onClose={() => setIsGuideOpen(false)}
       />
 
-      <EndNotice state={endState} onRetry={() => void sendResult()} />
+      <EndNotice state={endState ?? (paused ? 'paused' : null)} onRetry={() => void sendResult()} />
+
+      <ConnectNotice state={connectState} onRetry={() => void retryConnect()} onPractice={() => setConnectState('offline')} />
     </div>
   );
 };
