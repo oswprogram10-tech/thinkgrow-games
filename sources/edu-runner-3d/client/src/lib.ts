@@ -50,8 +50,17 @@ export function parseCSV(text: string): string[][] {
 
 export function csvToQuestions(text: string): Question[] {
   return parseCSV(text)
-    .filter(r => r.length >= 2 && r[0].trim() && /^[oOxX]$|^(참|거짓|맞|틀)/.test(r[1].trim()))
-    .map(r => ({ id: uuid(), statement: r[0].trim(), correctAnswer: /^[oO]|^(참|맞)/.test(r[1].trim()) ? 'O' : 'X', explanation: (r[2] || '').trim() }));
+    .filter(r => r.length >= 2 && r[0].trim() && /^[oOxXｏｘ○◯⭕×✕❌]$|^(참|거짓|맞|틀)/u.test(r[1].trim()))
+    .map(r => ({ id: uuid(), statement: r[0].trim(), correctAnswer: /^[oOｏ○◯⭕]|^(참|맞)/u.test(r[1].trim()) ? 'O' : 'X', explanation: (r[2] || '').trim() }));
+}
+
+/**
+ * A text file as a string: UTF-8 (with or without BOM), or, when that is not valid UTF-8, the Korean
+ * Windows encoding (EUC-KR/CP949) that Excel's plain "CSV" saves (File.text() would turn it into �).
+ */
+export function decodeText(bytes: ArrayBuffer): string {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder('euc-kr').decode(bytes); }
 }
 
 /** Today as YYYY-MM-DD (local time), for file names. */
@@ -62,6 +71,13 @@ export function downloadCsv(filename: string, rows: (string | number)[][]): void
   const csv = '﻿' + rows.map(r => r.map(v => `"${(typeof v === 'string' && /^[\s]*[=+@-]/.test(v) ? "'" + v : String(v ?? '')).replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = filename; a.click();
+}
+
+/** A JSON file to save (a map to take to another class). */
+export function downloadJson(filename: string, value: unknown): void {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }));
   a.download = filename; a.click();
 }
 

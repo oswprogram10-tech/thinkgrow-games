@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>에듀런 3D - 플레이</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:'Malgun Gothic',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -49,6 +49,13 @@ canvas{display:block;width:100%;height:100%}
   #touch button{width:56px;height:56px}
 }
 #focusHint{display:none;bottom:96px;left:50%;transform:translateX(-50%);background:#78350fee;border:2px solid #fbbf24;border-radius:12px;padding:8px 14px;font-weight:800;font-size:1rem;z-index:6;max-width:92vw;box-sizing:border-box;text-align:center}
+#oxPad{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);display:flex;gap:12px;z-index:6}
+#oxPad[hidden]{display:none}
+#oxPad button{border:0;border-radius:14px;padding:10px 18px;font-size:1.15rem;font-weight:900;color:#fff;cursor:pointer;box-shadow:0 4px 12px #0007}
+#oxPad button[data-ox="O"]{background:#15803d}#oxPad button[data-ox="X"]{background:#b91c1c}
+#ttsToggle[aria-pressed="true"]{background:#4338ca;border-color:#a5b4fc}
+#ttsToggle{background:#1e293b99;border:1px solid #475569;border-radius:10px;padding:4px 10px;font-size:.9rem;color:#fff}
+@media (prefers-reduced-motion: reduce){#dangerVignette.active{animation:none}.item-badge,#expl{animation:none}#trackBarFill,#fever .b i{transition:none}}
 #dangerVignette{position:fixed;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 60px 20px rgba(239,68,68,0);transition:box-shadow .2s ease}
 #dangerVignette.active{box-shadow:inset 0 0 85px 30px rgba(239,68,68,0.5);animation:dangerPulse .45s infinite alternate ease-in-out}
 @keyframes dangerPulse{from{box-shadow:inset 0 0 65px 25px rgba(239,68,68,0.35)}to{box-shadow:inset 0 0 110px 45px rgba(239,68,68,0.65)}}
@@ -61,17 +68,19 @@ canvas{display:block;width:100%;height:100%}
   <span id="hProg"></span>
   <div style="display:flex;align-items:center;gap:10px">
     <span id="hLives"></span>
-    <button id="soundToggle" class="clickable">🔊 소리 켜짐</button>
+    <button id="ttsToggle" class="clickable" hidden aria-pressed="false" aria-label="문제 읽어 주기" title="문제 읽어 주기">🗣</button>
+    <button id="soundToggle" class="clickable" aria-pressed="true" aria-label="소리" title="소리">🔊</button>
   </div>
 </div>
 <div id="trackBarContainer"><div id="trackBarFill"></div></div>
 <div id="itemHUD"></div>
-<div id="qbox" class="hud"></div>
-<div id="expl" class="hud"></div>
+<div id="qbox" class="hud" role="status" aria-live="polite"></div>
+<div id="expl" class="hud" role="status" aria-live="polite"></div>
+<div id="oxPad" hidden><button type="button" data-ox="O" aria-label="O, 왼쪽 길로">⭕ O</button><button type="button" data-ox="X" aria-label="X, 오른쪽 길로">❌ X</button></div>
 <div id="fever" class="hud"><span id="combo"></span><div class="b"><i id="fbar"></i></div></div>
 <div id="countdown" class="hud"></div>
-<div id="touch"><div><button data-k="left">◀</button><button data-k="right">▶</button></div><div><button data-k="slide">▼</button><button data-k="jump">▲</button></div></div>
-<div id="overlay"><h1>로딩 중…</h1></div>
+<div id="touch"><div><button data-k="left" aria-label="왼쪽으로">◀</button><button data-k="right" aria-label="오른쪽으로">▶</button></div><div><button data-k="slide" aria-label="숙이기">▼</button><button data-k="jump" aria-label="점프">▲</button></div></div>
+<div id="overlay" role="status" aria-live="polite"><h1>로딩 중…</h1></div>
 <script src="tg-client.js"></script>
 <script src="tg-socket.io.js"></script>
 <script type="module" src="js/game.js"></script>

@@ -12,6 +12,9 @@ const LOCAL_RULES = !!DEMO_MAP;
 const ME = TgClient.me || {};
 let nickname = ME.display_name || '연습생'; // the server's name for me replaces this after joining
 const IS_TEACHER = ME.role === 'teacher';
+// Less motion (the OS setting): no camera shake, no field-of-view swings, fewer particles, no pulsing.
+const REDUCED_MOTION = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const chaserOn = () => !game || !game.rules || game.rules.chaser !== false; // the teacher can turn the golem off
 const $ = id => document.getElementById(id);
 const overlay = $('overlay');
 
@@ -97,7 +100,7 @@ const sfx = {
     playTone(95 + Math.random() * 20, 0.035, 'square', 0.02);
   },
   monsterRoar: () => {
-    if (isMuted) return;
+    if (isMuted || !chaserOn()) return;
     try {
       const ctx = getAudioContext();
       const o = ctx.createOscillator();
@@ -159,7 +162,8 @@ const soundToggleBtn = $('soundToggle');
 if (soundToggleBtn) {
   soundToggleBtn.onclick = () => {
     isMuted = !isMuted;
-    soundToggleBtn.textContent = isMuted ? '🔇 소리 꺼짐' : '🔊 소리 켜짐';
+    soundToggleBtn.textContent = isMuted ? '🔇' : '🔊';
+    soundToggleBtn.setAttribute('aria-pressed', String(!isMuted));
     if (isMuted) stopBGM();
     else if (S && S.state === 'run') startBGM();
   };
@@ -456,6 +460,7 @@ for (let i = 0; i < MAX_PARTICLES; i++) {
 }
 
 function spawnParticles(x, y, z, colorHex, count = 30, speedMult = 1) {
+  if (REDUCED_MOTION) count = Math.ceil(count / 4);
   let spawned = 0;
   for (const p of particles) {
     if (!p.visible) {
@@ -883,8 +888,10 @@ function initRun(resume) {
   if (LOCAL_RULES) localProgress = null;
   camSmoothY = getTrackY(startDist);
   const mGroundY = getTrackY(startDist - 5.2);
-  monsterGroup.visible = true;
-  monsterBlob.visible = true;
+  monsterGroup.visible = chaserOn();
+  monsterBlob.visible = chaserOn();
+  spokenQ = -1;
+  setOxPad(false);
   monsterGroup.position.set(0, mGroundY, -(startDist - 5.2));
   monsterGroup.rotation.x = -Math.atan(getTrackSlope(startDist - 5.2));
   monsterBlob.position.set(0, mGroundY + 0.03, -(startDist - 5.2));
@@ -938,7 +945,36 @@ addEventListener('keydown', e => {
   else if (k === 'arrowright' || k === 'd') moveLane(1);
   else if (k === ' ' || k === 'arrowup' || k === 'w') { e.preventDefault(); jump(); }
   else if (k === 'arrowdown' || k === 's') slide();
+  else if (k === 'o') chooseSide('O');
+  else if (k === 'x') chooseSide('X');
 });
+
+/** O/X buttons (and the o / x keys) while a question is shown: pick a side without steering. */
+function chooseSide(sign) {
+  if (!S || S.state !== 'run') return;
+  S.lastDir = sign === 'O' ? -1 : 1;
+  S.lane = sign === 'O' ? -1 : 1;
+}
+const oxPad = $('oxPad');
+function setOxPad(on) { if (oxPad.hidden === on) oxPad.hidden = !on; }
+oxPad.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); chooseSide(b.dataset.ox); }));
+oxPad.querySelectorAll('button').forEach(b => b.addEventListener('click', () => chooseSide(b.dataset.ox))); // keyboard (Enter / Space)
+
+// Read the question aloud (the student turns it on; useful for young readers).
+let ttsOn = false;
+let spokenQ = -1;
+function speak(text) {
+  try { const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* not available */ }
+}
+const ttsBtn = $('ttsToggle');
+if ('speechSynthesis' in window) {
+  ttsBtn.hidden = false;
+  ttsBtn.onclick = () => {
+    ttsOn = !ttsOn;
+    ttsBtn.setAttribute('aria-pressed', String(ttsOn));
+    if (!ttsOn) { try { speechSynthesis.cancel(); } catch { /* */ } } else spokenQ = -1;
+  };
+}
 
 document.querySelectorAll('#touch button').forEach(b => {
   b.addEventListener('pointerdown', e => {
@@ -1078,6 +1114,7 @@ function judge() {
   S.hintActive = false; // the hint was for this gate
   S.hintWrong = null;
   $('qbox').style.display = 'none';
+  setOxPad(false);
   updateHud();
   // The answer is not on this page before the gate: it comes back with the rules' answer (reveal).
   reportAction('player:passed_gate', { qIndex: qn, choice }, res => {
@@ -1114,7 +1151,8 @@ function showJudgement(qn, a, reveal, progress) {
     sfx.monsterRoar();
     sfx.bad();
     spawnParticles(S.x, 1.5, -S.d, 0xef4444, 30, 0.8);
-    showExpl(`${a.choice === null ? '⏺ 가운데 길은 답이 아니에요!' : '❌ 오답!'} 정답은 ${reveal.correctAnswer}${why}`, false, 1600);
+    // long enough to read the explanation while running (it is on the result screen again at the end)
+    showExpl(`${a.choice === null ? '⏺ 가운데 길은 답이 아니에요!' : '❌ 오답!'} 정답은 ${reveal.correctAnswer}${why}`, false, Math.min(6000, 1600 + 60 * (reveal.explanation || '').length));
   }
 }
 
@@ -1253,7 +1291,7 @@ function update(dt) {
   // 화면 테두리 위험 비네트 (몬스터가 2.8m 이내로 접근하거나 포효 시)
   const dangerVignette = $('dangerVignette');
   if (dangerVignette) {
-    if (S.monsterDist < 2.8 || S.monsterRoar > 0) {
+    if (chaserOn() && (S.monsterDist < 2.8 || S.monsterRoar > 0)) {
       dangerVignette.classList.add('active');
     } else {
       dangerVignette.classList.remove('active');
@@ -1456,6 +1494,8 @@ function update(dt) {
     } else if (rem <= game.rules.timeLimit * speed + 0.001) {
       const boxEl = $('qbox');
       boxEl.style.display = 'block';
+      setOxPad(true);
+      if (ttsOn && spokenQ !== S.qi) { spokenQ = S.qi; speak(`${S.qi + 1}번. ${q.statement}`); }
       const secRem = Math.max(0, rem / Math.max(speed, 1)).toFixed(1);
       const hintText = S.hintActive ? '<span style="color:#c084fc">🔮 힌트 발동 중: 정답 레인이 유도됩니다!</span> · ' : '';
       boxEl.innerHTML = `Q${S.qi + 1}. ${esc(q.statement)}<span class="cd">⏱ ${secRem}초 남음 · ${hintText}왼쪽 ⭕ / 오른쪽 ❌ (가운데는 무응답)</span>`;
@@ -1471,13 +1511,13 @@ function update(dt) {
     trackBarFill.style.width = ratio + '%';
   }
 
-  const targetFov = isBoosting ? 76 : (62 + (S.boost - 1) * 22);
+  const targetFov = REDUCED_MOTION ? 64 : isBoosting ? 76 : (62 + (S.boost - 1) * 22);
   camera.fov += (targetFov - camera.fov) * 0.08;
   camera.updateProjectionMatrix();
 
   // [Phase D] 카메라 Y축 부드러운 댐핑 추종 (언덕 오르내림 시 캐릭터 상하 이동감 극대화)
   camSmoothY += (groundY - camSmoothY) * Math.min(1, dt * 4.2);
-  const sh = S.shake > 0 ? (Math.random() - 0.5) * 0.45 * S.shake : 0;
+  const sh = S.shake > 0 && !REDUCED_MOTION ? (Math.random() - 0.5) * 0.45 * S.shake : 0;
   camera.position.set(S.x * 0.6 + sh, camSmoothY + 4.3 + sh, -S.d + (isBoosting ? 8.2 : 7.2));
   camera.lookAt(S.x * 0.45, camSmoothY + 1.3, -S.d - 8);
 

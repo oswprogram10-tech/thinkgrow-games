@@ -1,7 +1,7 @@
 export type Answer = 'O' | 'X';
 
 export interface Question { id: string; order?: number; statement: string; correctAnswer: Answer; explanation: string }
-export interface Rules { timeLimit: number; speed: 'SLOW' | 'NORMAL' | 'FAST'; maxLives: number; theme: 'DESERT' | 'FOREST' | 'SPACE'; shuffle: boolean }
+export interface Rules { timeLimit: number; speed: 'SLOW' | 'NORMAL' | 'FAST'; maxLives: number; theme: 'DESERT' | 'FOREST' | 'SPACE'; shuffle: boolean; chaser?: boolean }
 
 export interface QuizMap {
   id?: string;

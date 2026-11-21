@@ -48,6 +48,7 @@ const num = (value, min, max, fallback) => {
 const MAX_TITLE = 60;
 const MAX_DESCRIPTION = 300;
 const MAX_TEXT = 200; // a statement or an explanation
+const MAX_TIME_LIMIT = 30; // seconds per question
 const tooLong = (value, max) => typeof value === 'string' && Array.from(value).length > max;
 /** 'O' / 'X' from what a teacher may write (o, x, ○, ×, ⭕, ❌ …); null for anything else. */
 function answerOf(value) {
@@ -106,11 +107,12 @@ function cleanMap(b) {
       allowFork: b.allowFork !== false,
       isPublic: !!b.isPublic,
       rules: {
-        timeLimit: Math.min(15, Math.max(5, +rules.timeLimit || 7)),
+        timeLimit: Math.min(MAX_TIME_LIMIT, Math.max(5, +rules.timeLimit || 7)), // up to 30 s: a 1st grader reads slowly
         speed: ['SLOW', 'NORMAL', 'FAST'].includes(rules.speed) ? rules.speed : 'NORMAL',
         maxLives: livesOf(rules.maxLives), // 0 = unlimited
         theme: ['DESERT', 'FOREST', 'SPACE'].includes(rules.theme) ? rules.theme : 'DESERT',
         shuffle: !!rules.shuffle,
+        chaser: rules.chaser !== false, // the golem that runs behind the student (a teacher can turn it off for young or anxious students)
       },
       questions,
     },
@@ -172,7 +174,7 @@ function exportSharedMap(m) {
   const { title, description, gradeLevel, subject, tags, license, rules, questions } = m;
   return {
     format: MAP_FORMAT, title, description, gradeLevel, subject, tags: [...tags], license,
-    rules: { timeLimit: rules.timeLimit, speed: rules.speed, maxLives: rules.maxLives, theme: rules.theme, shuffle: rules.shuffle },
+    rules: { timeLimit: rules.timeLimit, speed: rules.speed, maxLives: rules.maxLives, theme: rules.theme, shuffle: rules.shuffle, chaser: rules.chaser !== false },
     questions: questions.map((q) => ({ statement: q.statement, correctAnswer: q.correctAnswer, explanation: q.explanation })),
   };
 }
@@ -192,7 +194,7 @@ function sampleMaps() {
   const base = { authorId: null, authorName: '에듀런 팀', tags: [], license: 'CC-BY', allowFork: true, isPublic: true, forkedFromId: null, sharedFrom: null, playCount: 0, forkCount: 0, createdAt: new Date().toISOString() };
   return [
     { ...base, id: uid(), shareSlug: 'SCI4-EARTH', title: '지구와 달 탐험', description: '초등 4학년 과학 형성평가 샘플', gradeLevel: '초등 3~4학년', subject: '과학', tags: ['지구', '달'],
-      rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 3, theme: 'DESERT', shuffle: false },
+      rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 3, theme: 'DESERT', shuffle: false, chaser: true },
       questions: [
         sampleQ(1, '지구는 태양 주위를 돈다.', 'O', '지구는 태양 주위를 1년에 한 바퀴 공전합니다.'),
         sampleQ(2, '달은 스스로 빛을 낸다.', 'X', '달은 태양빛을 반사하여 빛나 보입니다.'),
@@ -201,7 +203,7 @@ function sampleMaps() {
         sampleQ(5, '물은 100℃에서 끓는다. (1기압)', 'O', '1기압에서 물의 끓는점은 100℃입니다.'),
       ] },
     { ...base, id: uid(), shareSlug: 'MATH2-ODD', title: '홀수와 짝수 챌린지', description: '초등 2학년 수학', gradeLevel: '초등 1~2학년', subject: '수학', tags: ['수와 연산'],
-      rules: { timeLimit: 8, speed: 'SLOW', maxLives: 5, theme: 'FOREST', shuffle: true },
+      rules: { timeLimit: 8, speed: 'SLOW', maxLives: 5, theme: 'FOREST', shuffle: true, chaser: true },
       questions: [
         sampleQ(1, '7은 홀수이다.', 'O', '2로 나누어 나머지가 1이면 홀수입니다.'),
         sampleQ(2, '10은 홀수이다.', 'X', '10은 2로 나누어떨어지는 짝수입니다.'),
@@ -448,7 +450,10 @@ function safeDecode(part) {
   try { return decodeURIComponent(part); } catch { return null; }
 }
 
-const isPublicTo = (m, ctx) => m.isPublic || (m.authorId && m.authorId === ctx.actor_id);
+// Every teacher of the class sees the maps of the class (a co-teacher could not see the homeroom teacher's maps
+// at all); only the author edits or deletes, and a copy needs allowFork. The room is the class, so nothing
+// of another class is ever visible.
+const isPublicTo = (m, ctx) => ctx.role === 'teacher' || m.isPublic;
 
 async function handleApi(req, res, pathname, ctx) {
   const room = rooms.for(ctx);

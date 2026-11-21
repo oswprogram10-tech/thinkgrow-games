@@ -169,7 +169,7 @@ test('browser: the teacher makes a map (a confirm without browser dialogs), open
   await teacher.frame.locator('select:has(option[value="초등 5~6학년"])').selectOption('초등 5~6학년');
   await teacher.frame.locator('select:has(option[value="과학"])').selectOption('과학');
   await teacher.frame.getByPlaceholder('지구와달, 형성평가').fill('시험, 달리기');
-  assert.equal(await teacher.frame.getByText('다른 선생님이 복제하여 수정할 수 있도록 허용').count(), 1);
+  assert.equal(await teacher.frame.getByText('이 학급의 다른 선생님이 복제해 고칠 수 있게 허용').count(), 1);
   assert.equal(await teacher.frame.getByText(/저작권 서약|허브에 발행|공개 발행/).count(), 0, 'the public switch and the pledge are hidden');
   // short and fast: 1 question, FAST, 5 s per gate, hearts unlimited
   await teacher.frame.locator('input[type=range]').fill('5');

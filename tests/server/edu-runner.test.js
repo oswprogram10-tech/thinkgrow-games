@@ -261,7 +261,12 @@ test('edu-runner: an empty class has the 2 samples; meta has no middle or high s
   assert.equal((await call(game, t, 'GET', '/api/maps?mine=1')).json().length, 1);
   assert.equal((await call(game, t, 'GET', `/api/maps/${saved.id}`)).status, 200);
   assert.equal((await call(game, t, 'GET', `/api/maps/${saved.shareSlug.toLowerCase()}`)).status, 200, 'by slug too');
-  assert.equal((await call(game, other, 'GET', `/api/maps/${saved.id}`)).status, 404, 'a private map of someone else is not visible');
+  const seen = await call(game, other, 'GET', `/api/maps/${saved.id}`);
+  assert.equal(seen.status, 200, 'a co-teacher of the class sees the maps of the class');
+  assert.equal(seen.json().mine, false);
+  assert.ok((await call(game, other, 'GET', '/api/maps')).json().some((m) => m.id === saved.id), 'and in the list');
+  await restore(game, 'c2');
+  assert.equal((await call(game, teacher('c2'), 'GET', `/api/maps/${saved.id}`)).status, 404, 'a teacher of another class does not');
 
   // edit: author only
   const edited = await call(game, t, 'PUT', `/api/maps/${saved.id}`, { ...ONE_QUESTION, title: '바꾼 제목', questions: [...ONE_QUESTION.questions, { statement: '달은 빛난다.', correctAnswer: 'X', explanation: '' }] });
@@ -274,7 +279,7 @@ test('edu-runner: an empty class has the 2 samples; meta has no middle or high s
   const tryPublic = await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, isPublic: true, pledge: true });
   assert.equal(tryPublic.status, 200);
   assert.equal(tryPublic.json().isPublic, false, 'a save always leaves isPublic false');
-  assert.equal((await call(game, other, 'GET', `/api/maps/${tryPublic.json().id}`)).status, 404, 'and another teacher cannot see it');
+  assert.equal((await call(game, other, 'PUT', `/api/maps/${tryPublic.json().id}`, ONE_QUESTION)).status, 403, 'and another teacher cannot change it');
 
   // fork: a sample (public) and my own; the copy is mine and private
   const copy = (await call(game, t, 'POST', `/api/maps/${samples[0].id}/fork`)).json();
@@ -284,9 +289,11 @@ test('edu-runner: an empty class has the 2 samples; meta has no middle or high s
   assert.match(copy.title, /\(복사본\)$/);
   assert.notEqual(copy.questions[0].id, samples[0].questions[0].id, 'new question ids');
   assert.equal((await call(game, t, 'GET', '/api/maps')).json().find((m) => m.id === samples[0].id).forkCount, 1);
-  assert.equal((await call(game, other, 'POST', `/api/maps/${saved.id}/fork`)).status, 404, 'private maps of others are not forkable');
+  const coCopy = await call(game, other, 'POST', `/api/maps/${saved.id}/fork`);
+  assert.equal(coCopy.status, 200, 'a co-teacher may copy a map that allows it');
+  assert.equal(coCopy.json().mine, true);
   assert.equal((await call(game, t, 'PUT', `/api/maps/${saved.id}`, { ...ONE_QUESTION, allowFork: false, isPublic: true, pledge: true })).json().isPublic, false);
-  assert.equal((await call(game, other, 'POST', `/api/maps/${saved.id}/fork`)).status, 404, 'a map is never public: not forkable by others');
+  assert.equal((await call(game, other, 'POST', `/api/maps/${saved.id}/fork`)).status, 403, 'not when the author does not allow copies');
 
   // delete
   assert.equal((await call(game, t, 'DELETE', `/api/maps/${saved.id}`)).status, 200);
@@ -316,12 +323,15 @@ test('edu-runner: map size and count are limited on the server (boundaries)', { 
   assert.equal([...edge.questions[0].statement].length, 200);
   assert.deepEqual(edge.questions.map((x) => x.correctAnswer), ['X', 'O', 'X'], 'x, ○ and × are read as answers; an empty row is dropped');
   assert.equal(edge.rules.maxLives, 0, '"0" is unlimited hearts, not the default 3');
+  const slow = (await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, rules: { timeLimit: 30, chaser: false } })).json();
+  assert.deepEqual([slow.rules.timeLimit, slow.rules.chaser], [30, false], 'up to 30 s per question (young readers); the chaser can be off');
+  assert.equal((await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, rules: { timeLimit: 99 } })).json().rules.timeLimit, 30);
   assert.equal((await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, questions: 'x' })).status, 400);
   assert.equal((await call(game, t, 'POST', '/api/maps', [1, 2])).status, 400);
   const huge = await http(`${game.url}/api/maps`, { method: 'POST', headers: { ...headerOf(t), ...JSON_HEADERS }, body: JSON.stringify({ ...ONE_QUESTION, description: 'x'.repeat(300 * 1024) }) });
   assert.equal(huge.status, 413, 'a body over 256KB');
-  // the class is full at 100 maps (2 samples + 2 made above = 4)
-  for (let i = 0; i < 96; i += 1) assert.equal((await call(game, t, 'POST', '/api/maps', ONE_QUESTION)).status, 200, `map ${i}`);
+  // the class is full at 100 maps (2 samples + 4 made above = 6)
+  for (let i = 0; i < 94; i += 1) assert.equal((await call(game, t, 'POST', '/api/maps', ONE_QUESTION)).status, 200, `map ${i}`);
   const full = await call(game, t, 'POST', '/api/maps', ONE_QUESTION);
   assert.equal(full.status, 409);
   const sample = (await call(game, t, 'GET', '/api/maps?q=지구와 달')).json()[0];
@@ -615,7 +625,7 @@ test('edu-runner export: only my own map, only for a teacher, and nothing that p
   assert.deepEqual(Object.keys(data).sort(), ['description', 'format', 'gradeLevel', 'license', 'questions', 'rules', 'subject', 'tags', 'title']);
   assert.equal(data.format, FORMAT);
   assert.deepEqual(data.questions, [{ statement: '지구는 둥글다.', correctAnswer: 'O', explanation: '둥근 모양입니다.' }]);
-  assert.deepEqual(Object.keys(data.rules).sort(), ['maxLives', 'shuffle', 'speed', 'theme', 'timeLimit']);
+  assert.deepEqual(Object.keys(data.rules).sort(), ['chaser', 'maxLives', 'shuffle', 'speed', 'theme', 'timeLimit']);
   const flat = JSON.stringify(data);
   for (const secret of [saved.id, 'teacher-1', '김은지', 'c1', 'MYSLUG', saved.createdAt, 'authorId', 'authorName', 'playCount', 'forkCount', 'isPublic', 'forkedFromId', 'sharedFrom']) {
     assert.ok(!flat.includes(secret), `the export has no ${secret}`);

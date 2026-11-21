@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen, Flame, User, Copy, Play, Rocket,
   Trash2, Edit3, Plus, Sparkles, Tag, Share2, Download
 } from 'lucide-react';
 import type { Library, SavedMap, QuizMap, RoomInfo } from '../types';
-import { api, toast, gamePath } from '../lib';
+import { api, toast, gamePath, decodeText, downloadJson } from '../lib';
 import { PublishModal } from './Share';
 import { HistoryList } from './History';
 
@@ -92,6 +92,14 @@ export function MapCard({ m, mode, nav, onChanged, lib }: { m: SavedMap; mode: '
                 </button>
               )}
               <button
+                className="btn btn-sec btn-sm flex items-center justify-center gap-1"
+                title="파일로 내보내기 (다른 학급에서 가져오기)"
+                aria-label="파일로 내보내기"
+                onClick={() => run(async () => downloadJson(`edurun-map-${m.shareSlug || 'map'}.json`, await api(`/maps/${encodeURIComponent(m.id)}/export`)))}
+              >
+                <Download className="w-3.5 h-3.5" />
+              </button>
+              <button
                 className="btn btn-bad btn-sm flex items-center justify-center"
                 title="삭제"
                 onClick={() => setConfirmDelete(true)}
@@ -123,6 +131,27 @@ export function MapCard({ m, mode, nav, onChanged, lib }: { m: SavedMap; mode: '
   );
 }
 
+/* ---------- 파일에서 가져오기 (다른 학급에서 내보낸 맵) ---------- */
+function ImportFile({ onDone }: { onDone: () => void }) {
+  const file = useRef<HTMLInputElement>(null);
+  const pick = async (f: File) => {
+    try {
+      const data = JSON.parse(decodeText(await f.arrayBuffer()));
+      await api('/maps/import', { method: 'POST', body: { data } }); // the server checks it like a save
+      toast('맵을 가져왔습니다.');
+      onDone();
+    } catch (e) { toast(e instanceof SyntaxError ? '에듀런 맵 파일이 아닙니다.' : (e as Error).message); }
+  };
+  return (
+    <>
+      <input ref={file} type="file" accept=".json,application/json" hidden onChange={e => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ''; }} />
+      <button className="btn btn-sec flex items-center gap-1.5 whitespace-nowrap" onClick={() => file.current?.click()}>
+        <Download className="w-4 h-4 rotate-180" /> 파일에서 가져오기
+      </button>
+    </>
+  );
+}
+
 /* ---------- 내 보관함 ---------- */
 export function Library({ nav, lib }: { nav: Nav; lib: Library | null }) {
   const [list, setList] = useState<SavedMap[]>([]);
@@ -143,8 +172,9 @@ export function Library({ nav, lib }: { nav: Nav; lib: Library | null }) {
           <h2 className="text-2xl font-bold flex items-center gap-2">
             <BookOpen className="w-6 h-6 text-indigo-400" /> 내 퀴즈 보관함
           </h2>
-          <p className="text-sm text-slate-400">이 학급에서 쓰는 퀴즈 맵입니다. 내가 만든 맵은 고치거나 지울 수 있고, 샘플 맵은 복제해서 고칠 수 있습니다.</p>
+          <p className="text-sm text-slate-400">이 학급의 퀴즈 맵입니다(같은 학급 선생님과 함께 봅니다). 내가 만든 맵은 고치거나 지울 수 있고, 다른 맵은 복제해서 고칠 수 있습니다. 다른 학급에서 쓰려면 ⬇ 파일로 내보낸 뒤 그 학급에서 가져오세요.</p>
         </div>
+        <ImportFile onDone={load} />
         <button className="btn flex items-center gap-1.5 whitespace-nowrap shadow-md shadow-indigo-600/30" onClick={() => nav.go('editor')}>
           <Plus className="w-4 h-4" /> 새 퀴즈 만들기
         </button>

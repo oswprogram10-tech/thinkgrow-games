@@ -62,7 +62,7 @@ function Lobby({ s, onStart }: { s: Snapshot; onStart: () => void }) {
             </span>
           ))}
           {!s.students.length && (
-            <p className="text-slate-500 text-xs py-4 w-full text-center">
+            <p className="text-slate-400 text-xs py-4 w-full text-center">
               학생들이 대기실에 입장하기를 기다리는 중입니다…
             </p>
           )}
@@ -89,9 +89,9 @@ function Lobby({ s, onStart }: { s: Snapshot; onStart: () => void }) {
 /* ---------- 성적표 내보내기 ---------- */
 function exportSheet(s: Snapshot) {
   const rows: (string | number)[][] = [
-    ['순위', '닉네임', '획득 점수', '정답수', '총 문항수', '남은 라이프', '상태']
+    ['순위(정답수→점수)', '닉네임', '획득 점수', '정답수', '총 문항수', '남은 라이프', '상태']
   ];
-  const sorted = [...s.students].sort((a, b) => b.score - a.score);
+  const sorted = [...s.students].sort((a, b) => b.correct - a.correct || b.score - a.score);
   sorted.forEach((x, i) => {
     rows.push([
       i + 1,
@@ -139,8 +139,12 @@ export function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; n
     try { exportSheet(s.historyId && !s.students.some(x => x.answers) ? await api<Snapshot>(`/history/${encodeURIComponent(s.historyId)}`) : s); }
     catch (e) { toast((e as Error).message); }
   };
+  const [hideScores, setHideScores] = useState(false); // for the class screen: no score ranking in front of everyone
   const c = s.count, t = s.studentCount || 1;
-  const sortedStudents = [...s.students].sort((a, b) => b.score - a.score);
+  // Right answers first (what the lesson measures), then score (coins count in it too); by name when scores are hidden.
+  const sortedStudents = [...s.students].sort(hideScores
+    ? (a, b) => a.nickname.localeCompare(b.nickname, 'ko')
+    : (a, b) => b.correct - a.correct || b.score - a.score);
 
   // 40% 이상 오답률(=정답률 60% 미만) 취약 개념
   const weakQuestions = s.stats.filter(st => st.answered >= 1 && st.rate !== null && st.rate < 60);
@@ -220,7 +224,7 @@ export function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; n
             <div className="w-7 h-7 rounded-full bg-slate-700 text-slate-200 flex items-center justify-center text-xs font-mono font-bold my-1">
               {gateDistribution[0] || 0}
             </div>
-            <span className="text-[10px] text-slate-500">Q1 전</span>
+            <span className="text-[10px] text-slate-400">Q1 전</span>
           </div>
 
           {Array.from({ length: s.total }).map((_, idx) => (
@@ -235,11 +239,11 @@ export function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; n
                 <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-bold my-1 border ${
                   (gateDistribution[idx + 1] || 0) > 0 
                     ? 'bg-indigo-600 border-indigo-400 text-white' 
-                    : 'bg-slate-800 border-slate-700 text-slate-500'
+                    : 'bg-slate-800 border-slate-700 text-slate-400'
                 }`}>
                   {gateDistribution[idx + 1] || 0}
                 </div>
-                <span className="text-[10px] text-slate-500">통과</span>
+                <span className="text-[10px] text-slate-400">통과</span>
               </div>
             </div>
           ))}
@@ -314,8 +318,11 @@ export function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; n
         {/* 실시간 학생 현황 테이블 */}
         <div className="card border border-slate-700/80 bg-slate-800/90">
           <h3 className="text-base font-bold text-white mb-3 flex items-center justify-between">
-            <span>실시간 학생 랭킹 & 현황</span>
-            <span className="text-xs text-slate-400 font-normal">점수순 정렬</span>
+            <span>학생 현황</span>
+            <label className="!m-0 flex items-center gap-1.5 text-xs text-slate-300 font-normal cursor-pointer">
+              <input type="checkbox" className="w-4 h-4" checked={hideScores} onChange={e => setHideScores(e.target.checked)} />
+              점수 숨기기 (화면에 띄울 때)
+            </label>
           </h3>
 
           <div className="max-h-[360px] overflow-y-auto">
@@ -326,7 +333,7 @@ export function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; n
                   <th className="py-2 px-1">진행도</th>
                   <th className="py-2 px-1 text-center">정답</th>
                   <th className="py-2 px-1 text-center">하트</th>
-                  <th className="py-2 px-1 text-right">점수</th>
+                  {!hideScores && <th className="py-2 px-1 text-right">점수</th>}
                   <th className="py-2 px-1 text-center">상태</th>
                 </tr>
               </thead>
@@ -335,7 +342,7 @@ export function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; n
                   <tr key={st.studentId} className="hover:bg-slate-700/30">
                     <td className="py-2 px-1 font-semibold text-slate-200">
                       {st.nickname}
-                      {!st.connected && <span className="text-[10px] text-slate-500 ml-1">📴</span>}
+                      {!st.connected && <span className="text-[10px] text-slate-400 ml-1">📴</span>}
                     </td>
                     <td className="py-2 px-1 w-24">
                       <div className="bar bg-slate-900 h-2">
@@ -344,7 +351,7 @@ export function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; n
                     </td>
                     <td className="py-2 px-1 text-center font-mono">{st.correct}/{s.total}</td>
                     <td className="py-2 px-1 text-center font-mono text-rose-400">{s.unlimitedLives ? '∞' : st.lives}❤</td>
-                    <td className="py-2 px-1 text-right font-mono font-bold text-amber-400">{st.score}</td>
+                    {!hideScores && <td className="py-2 px-1 text-right font-mono font-bold text-amber-400">{st.score}</td>}
                     <td className="py-2 px-1 text-center">
                       {st.eliminated ? (
                         <span className="text-rose-400 font-bold">탈락</span>
@@ -358,7 +365,7 @@ export function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; n
                 ))}
                 {!sortedStudents.length && (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-slate-500">접속한 학생이 없습니다.</td>
+                    <td colSpan={hideScores ? 5 : 6} className="py-6 text-center text-slate-400">접속한 학생이 없습니다.</td>
                   </tr>
                 )}
               </tbody>
