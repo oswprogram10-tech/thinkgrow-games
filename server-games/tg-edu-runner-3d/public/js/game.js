@@ -682,6 +682,7 @@ for (let i = 0; i < 8; i++) {
 }
 
 /* =============== 입체 3D OX 분기 게이트 =============== */
+const gateRingGeo = new THREE.TorusGeometry(0.55, 0.16, 8, 18);
 function makeGate() {
   const g = new THREE.Group();
   
@@ -708,7 +709,7 @@ function makeGate() {
     const emblemGroup = new THREE.Group();
     if (sign === 'O') {
       // 거대한 3D 그린 토러스 링
-      const oMesh = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.16, 8, 18), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+      const oMesh = new THREE.Mesh(gateRingGeo, mat(0xffffff)); // shared by the three gates (drawn together)
       emblemGroup.add(oMesh);
     } else {
       // 거대한 3D 레드 X 교차 바
@@ -1821,11 +1822,22 @@ async function boot() {
 // draw calls a frame). They stay as plain objects that the game moves, shows and hides as before, but they are
 // not in the scene: every frame each (geometry, material) pair is drawn once as an InstancedMesh of the visible ones.
 const shown = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
+// keepInScene: for objects that stay in the scene because they also have see-through parts (the gate curtains and
+// floor guides keep their own draw, sorted by distance as before). Only their opaque meshes are batched; those move
+// to layer 1, which the camera does not draw, so they are not drawn twice.
+const BATCHED_LAYER = 1;
 class Batch {
-  constructor(roots) {
+  constructor(roots, { keepInScene = false } = {}) {
     this.roots = roots;
     this.meshes = [];
-    for (const r of roots) r.traverse(o => { if (o.isMesh) this.meshes.push(o); });
+    for (const r of roots) r.traverse(o => {
+      if (!o.isMesh) return;
+      if (keepInScene) {
+        if (o.material.transparent) return;
+        o.layers.set(BATCHED_LAYER);
+      }
+      this.meshes.push(o);
+    });
     this.capacity = new Map(); // geometry -> how many meshes use it (the most one InstancedMesh can need)
     for (const m of this.meshes) this.capacity.set(m.geometry, (this.capacity.get(m.geometry) || 0) + 1);
     this.drawn = new Map(); // geometry + material -> InstancedMesh (made when first needed; a particle changes material)
@@ -1849,7 +1861,8 @@ class Batch {
     for (const inst of this.drawn.values()) { inst.visible = inst.count > 0; inst.instanceMatrix.needsUpdate = true; }
   }
 }
-const batches = [new Batch(torches), new Batch(pillars), new Batch(obstacles), new Batch(coins), new Batch(particles), new Batch([ambientGroup])];
+const batches = [new Batch(torches), new Batch(pillars), new Batch(obstacles), new Batch(coins), new Batch(particles), new Batch([ambientGroup]),
+  new Batch(gates, { keepInScene: true }), new Batch([monsterGroup], { keepInScene: true }), new Batch([finishGroup], { keepInScene: true })];
 
 const clock = new THREE.Clock();
 const dangerVignette = $('dangerVignette');
