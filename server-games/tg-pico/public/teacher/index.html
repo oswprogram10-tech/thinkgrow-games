@@ -1001,7 +1001,9 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'pico_class_report.csv';
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        a.download = `pico_class_report_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.csv`;
         document.body.appendChild(a);
         a.click();
         a.remove();

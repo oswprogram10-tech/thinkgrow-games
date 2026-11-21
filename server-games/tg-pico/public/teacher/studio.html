@@ -374,8 +374,9 @@
       </div>
 
       <div class="inspector-card">
-        <label class="field-label" for="quizInput">목표 수식 / 문장 입력 (띄어쓰기로 나눠요):</label>
-        <input type="text" id="quizInput" value="5 × 4 = 20">
+        <label class="field-label" for="quizInput">문제 입력 (띄어쓰기로 낱말을 나눠요):</label>
+        <input type="text" id="quizInput" value="5 × [4] = [20]" aria-describedby="quizHelp">
+        <div class="field-label" id="quizHelp" style="line-height:1.5;margin-top:4px;">[낱말]은 학생이 채울 빈칸(숨은 정답 칸 「?」과 흩어진 블록)이고, 괄호 없는 낱말은 정답 칸에 인쇄돼 있어요. 괄호를 하나도 안 쓰면 모든 낱말이 빈칸이에요.<br>예) <code>5 × [4] = [20]</code> · <code>나는 학교에 갑니다</code></div>
         <button class="btn-primary" id="btnGenerateBlocks" style="font-size: 12px; padding: 5px;">블록 및 소켓 생성</button>
       </div>
 
@@ -574,8 +575,8 @@
           exitDoor: { x: e.exitDoor.x, y: e.exitDoor.y },
           switches: e.switches.map(s => ({ x: s.x, y: s.y, linkedDoor: s.linkedDoor || 0 })),
           doors: e.doors.map(d => ({ x: d.x, y: d.y, h: d.h || 3 })),
-          sockets: e.sockets.map(s => ({ x: s.x, y: s.y, token: String(s.token ?? '') })),
-          blocks: e.blocks.map(b => ({ text: String(b.text ?? ''), x: b.x, y: b.y, heavy: b.heavy === true }))
+          sockets: e.sockets.map(s => { const o = { x: s.x, y: s.y, token: String(s.token ?? '') }; if (s.hidden === true) o.hidden = true; return o; }),
+          blocks: e.blocks.map(b => { const o = { text: String(b.text ?? ''), x: b.x, y: b.y, heavy: b.heavy === true }; if (b.fixed === true) o.fixed = true; return o; })
         }
       };
     }
@@ -634,27 +635,27 @@
         }
       }
     }
-    function drawBlock(x, y, w, h, text, heavy, state) {
-      ctx.fillStyle = state === 1 ? '#10b981' : heavy ? '#475569' : '#e9d8a6';
+    function drawBlock(x, y, w, h, text, heavy, state, fixed) {
+      ctx.fillStyle = fixed ? '#cbd5e1' : state === 1 ? '#10b981' : heavy ? '#475569' : '#e9d8a6';
       ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = state === 2 ? '#ef4444' : '#1e293b';
+      ctx.strokeStyle = state === 2 ? '#ef4444' : fixed ? '#64748b' : '#1e293b';
       ctx.lineWidth = state === 2 ? 3 : 1.5;
       ctx.strokeRect(x, y, w, h);
-      ctx.fillStyle = heavy || state === 1 ? '#fff' : '#111';
+      ctx.fillStyle = fixed ? '#0f172a' : heavy || state === 1 ? '#fff' : '#111';
       ctx.font = 'bold 15px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(text, x + w / 2, y + h / 2 + 5, w - 4);
       ctx.textAlign = 'start';
     }
-    function drawSocket(cx, cy, token, filled) {
+    function drawSocket(cx, cy, token, filled, hidden) {
       ctx.strokeStyle = filled ? '#10b981' : '#94a3b8';
       ctx.lineWidth = 2;
       ctx.strokeRect(cx * CELL + 2, cy * CELL + 2, CELL - 4, CELL - 4);
-      if (!filled && token) {
+      if (!filled && (token || hidden)) {
         ctx.fillStyle = 'rgba(148,163,184,.6)';
         ctx.font = '13px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(token, cx * CELL + CELL / 2, cy * CELL + CELL / 2 + 4, CELL - 8);
+        ctx.fillText(hidden ? '?' : token, cx * CELL + CELL / 2, cy * CELL + CELL / 2 + 4, CELL - 8);
         ctx.textAlign = 'start';
       }
     }
@@ -710,8 +711,8 @@
       // 학생 시작 위치 미리보기
       const sp = entities.playersSpawn;
       [0, 1].forEach(i => drawPlayer({ x: sp.x * CELL + 2 + i * 4, y: sp.y * CELL + CELL - 28, w: 22, h: 28, facing: 1 }, i ? '' : '시작', PLAYER_COLORS[i]));
-      entities.sockets.forEach(sc => drawSocket(sc.x, sc.y, sc.token, false));
-      entities.blocks.forEach(b => drawBlock(b.x * CELL + 3, b.y * CELL + CELL - 30, 30, 30, b.text, b.heavy, 0));
+      entities.sockets.forEach(sc => drawSocket(sc.x, sc.y, sc.token, false, sc.hidden === true));
+      entities.blocks.forEach(b => drawBlock(b.x * CELL + 3, b.y * CELL + CELL - 30, 30, 30, b.text, b.heavy, 0, b.fixed === true));
       // 키보드 커서
       if (document.activeElement === canvas) {
         ctx.strokeStyle = '#60a5fa';
@@ -759,8 +760,8 @@
         if (h > 8) { ctx.fillStyle = '#f59e0b'; ctx.fillRect(dr.x + 4, dr.y + h / 2, 6, 6); }
       });
       drawExit(E.exitRect(world), world.exitOpen);
-      world.sockets.forEach(s => drawSocket(s.cx, s.cy, s.token, s.filled >= 0));
-      world.blocks.forEach(b => drawBlock(b.x, b.y, b.w, b.h, b.text, b.heavy, b.locked ? 1 : b.wrongAt >= 0 ? 2 : 0));
+      world.sockets.forEach(s => drawSocket(s.cx, s.cy, s.token, s.filled >= 0, s.hidden === true));
+      world.blocks.forEach(b => drawBlock(b.x, b.y, b.w, b.h, b.text, b.heavy, b.locked ? 1 : b.wrongAt >= 0 ? 2 : 0, b.fixed === true));
       world.players.forEach(p => drawPlayer(p, p.name, PLAYER_COLORS[p.color] || '#888'));
       if (world.cleared) {
         const w = COLS * CELL;
@@ -859,14 +860,14 @@
     }
     const freeCell = (c, r, occ) => grid[r][c] === T.EMPTY && isFloor(c, r) && !occ.has(cellKey(c, r));
     // 바닥 위 빈 칸을 아래 줄부터, 왼쪽에서 오른쪽으로. 가능하면 한 칸씩 띄운다.
-    function pickFloorCells(n, occ) {
+    function pickFloorCells(n, occ, strict) {
       const all = [];
       for (let r = ROWS - 2; r >= 0; r--) for (let c = 0; c < COLS; c++) if (freeCell(c, r, occ)) all.push({ x: c, y: r });
       const picked = [];
       const taken = new Set();
       const near = (p) => taken.has(cellKey(p.x - 1, p.y)) || taken.has(cellKey(p.x + 1, p.y)) || occ.has(cellKey(p.x - 1, p.y)) || occ.has(cellKey(p.x + 1, p.y));
       for (const p of all) { if (picked.length >= n) break; if (!near(p)) { picked.push(p); taken.add(cellKey(p.x, p.y)); } }
-      for (const p of all) { if (picked.length >= n) break; if (!taken.has(cellKey(p.x, p.y))) { picked.push(p); taken.add(cellKey(p.x, p.y)); } }
+      if (!strict) for (const p of all) { if (picked.length >= n) break; if (!taken.has(cellKey(p.x, p.y))) { picked.push(p); taken.add(cellKey(p.x, p.y)); } }
       return { cells: picked, capacity: all.length };
     }
     // 정답 칸을 놓을 한 줄: 바닥 위에서 이어진 빈 칸. 아래 줄부터, 오른쪽 끝에 붙여서.
@@ -893,9 +894,10 @@
       entities.sockets.forEach(s => {
         const text = String(s.token ?? '');
         if (!text) return;
-        const i = entities.blocks.findIndex((b, k) => !used.has(k) && String(b.text) === text);
+        let i = entities.blocks.findIndex((b, k) => !used.has(k) && b.fixed === true && b.x === s.x && b.y === s.y && String(b.text) === text);
+        if (i < 0) i = entities.blocks.findIndex((b, k) => !used.has(k) && b.fixed !== true && String(b.text) === text);
         if (i >= 0) used.add(i);
-        tokens.push({ text, heavy: i >= 0 && entities.blocks[i].heavy === true });
+        tokens.push({ text, heavy: i >= 0 && entities.blocks[i].heavy === true, fixed: i >= 0 && entities.blocks[i].fixed === true });
       });
       const decoys = [];
       entities.blocks.forEach((b, i) => { if (!used.has(i) && String(b.text) !== '') decoys.push(i); });
@@ -908,7 +910,7 @@
       tokens.forEach(t => {
         const chip = document.createElement('span');
         chip.className = `token-chip${t.heavy ? ' heavy' : ''}`;
-        chip.textContent = t.heavy ? `${t.text} (협동)` : t.text;
+        chip.textContent = t.heavy ? `${t.text} (협동)` : t.fixed ? `${t.text} (인쇄)` : t.text;
         gen.appendChild(chip);
       });
       const dl = document.getElementById('decoyBlocksList');
@@ -928,14 +930,28 @@
       });
     }
 
+    // 문제 글(교사 "스테이지 만들기"와 같은 규칙): [낱말]은 빈칸, 나머지는 인쇄된 낱말. 검사는 엔진의 parseProblem이 한다.
+    function problemTextFromMap() {
+      const socks = entities.sockets.slice().sort((a, b) => a.y - b.y || a.x - b.x).filter(s => String(s.token ?? '') !== '');
+      if (!socks.length) return 'a';
+      const anyHidden = socks.some(s => s.hidden === true);
+      return socks.map(s => (anyHidden && s.hidden === true ? `[${s.token}]` : String(s.token))).join(' ');
+    }
+    // 함정 글자를 엔진 규칙으로 검사한다. 엔진이 없으면 막지 않고 통과시킨다.
+    function checkDecoys(texts) {
+      if (!E || !E.parseProblem) return { ok: true, decoys: texts };
+      return E.parseProblem(problemTextFromMap(), texts.join(' '));
+    }
+
     document.getElementById('btnGenerateBlocks').addEventListener('click', () => {
-      const tokens = document.getElementById('quizInput').value.split(/\s+/).filter(Boolean);
-      if (!tokens.length) { notify('수식이나 문장을 입력해 주세요. 띄어쓰기로 블록이 나뉘어요.', true); return; }
-      const longTok = tokens.find(t => Array.from(t).length > TOKEN_MAX);
-      if (longTok) { notify(`블록 하나는 ${TOKEN_MAX}글자까지예요. 「${longTok}」가 너무 길어요.`, true); return; }
-      const n = tokens.length;
-      // 지울 것: 예전 퀴즈 블록과 정답 칸. 돌(글자 없는 블록)과 함정 블록은 그대로 둔다.
+      const decoyInput = document.getElementById('decoyInput');
+      const newDecoys = decoyInput.value.split(/[\s,]+/).filter(Boolean);
+      // 예전 퀴즈 블록과 정답 칸은 지우고, 돌(글자 없는 블록)과 함정 블록은 그대로 둔다.
       const old = classifyBlocks();
+      const keptDecoys = old.decoys.map(i => String(entities.blocks[i].text));
+      const parsed = E.parseProblem(document.getElementById('quizInput').value, keptDecoys.concat(newDecoys).join(' '));
+      if (!parsed.ok) { notify(parsed.error, true, 9000); return; }
+      const n = parsed.tokens.length;
       const occ = occupiedCells(old.used, true);
       const row = findSocketRow(n, occ);
       if (!row.cells) {
@@ -943,28 +959,40 @@
         return;
       }
       row.cells.forEach(p => occ.add(cellKey(p.x, p.y)));
-      const spots = pickFloorCells(n, occ);
-      if (spots.cells.length < n) {
-        notify(`블록을 놓을 빈 바닥이 ${spots.cells.length}칸뿐이라 낱말을 ${spots.cells.length}개까지 만들 수 있어요(지금 ${n}개). 바닥을 더 그리거나 낱말을 줄여 주세요.`, true, 9000);
+      const loose = parsed.tokens.filter(t => t.blank).map(t => t.text).concat(newDecoys);
+      const spots = pickFloorCells(loose.length, occ, true);
+      if (spots.cells.length < loose.length) {
+        notify(`블록 사이를 한 칸씩 띄워 놓을 빈 바닥이 ${spots.cells.length}칸뿐이라 ${spots.cells.length}개까지 놓을 수 있어요(지금 ${loose.length}개). 바닥을 더 그리거나 빈칸·함정을 줄여 주세요.`, true, 9000);
         return;
       }
       entities.blocks = entities.blocks.filter((b, i) => !old.used.has(i));
-      entities.sockets = row.cells.map((p, i) => ({ x: p.x, y: p.y, token: tokens[i] }));
-      spots.cells.sort((a, b) => a.x - b.x).forEach((p, i) => {
-        entities.blocks.push({ text: tokens[i], x: p.x, y: p.y, heavy: n >= 3 && i === 2 });
+      entities.sockets = row.cells.map((p, i) => {
+        const t = parsed.tokens[i];
+        const sk = { x: p.x, y: p.y, token: t.text };
+        if (t.blank) sk.hidden = true;
+        return sk;
       });
+      parsed.tokens.forEach((t, i) => {
+        if (!t.blank) entities.blocks.push({ text: t.text, x: row.cells[i].x, y: row.cells[i].y, heavy: false, fixed: true });
+      });
+      const askedCount = parsed.tokens.filter(t => t.blank).length;
+      spots.cells.sort((a, b) => a.x - b.x).forEach((p, i) => {
+        entities.blocks.push({ text: loose[i], x: p.x, y: p.y, heavy: askedCount >= 3 && i === 2 });
+      });
+      decoyInput.value = '';
       afterEdit();
-      notify(`블록 ${n}개와 정답 칸 ${n}개를 놓았어요.`);
+      notify(`정답 칸 ${n}개(빈칸 ${askedCount}개)와 블록 ${loose.length}개를 놓았어요.`);
     });
 
-    // 함정(오답) 블록: 글자만 같은 정답 칸이 없는 블록. 빈 바닥 칸에 놓는다.
+    // 함정(오답) 블록: 글자만 같은 정답 칸이 없는 블록. 빈 바닥 칸에 한 칸씩 띄워 놓는다.
     document.getElementById('btnAddDecoy').addEventListener('click', () => {
       const input = document.getElementById('decoyInput');
       const texts = input.value.split(/[\s,]+/).filter(Boolean);
       if (!texts.length) { notify('함정 블록에 쓸 글자를 입력해 주세요. 예: 8, 15, +', true); return; }
-      const longTok = texts.find(t => Array.from(t).length > TOKEN_MAX);
-      if (longTok) { notify(`블록 하나는 ${TOKEN_MAX}글자까지예요. 「${longTok}」가 너무 길어요.`, true); return; }
-      const spots = pickFloorCells(texts.length, occupiedCells(new Set(), false));
+      const have = classifyBlocks().decoys.map(i => String(entities.blocks[i].text));
+      const chk = checkDecoys(have.concat(texts));
+      if (!chk.ok) { notify(chk.error, true, 9000); return; }
+      const spots = pickFloorCells(texts.length, occupiedCells(new Set(), false), true);
       if (spots.cells.length < texts.length) {
         notify(spots.cells.length ? `블록을 놓을 빈 바닥이 ${spots.cells.length}칸뿐이에요. ${spots.cells.length}개까지 추가할 수 있어요.` : '블록을 놓을 빈 바닥이 없어요. 바닥을 더 그려 주세요.', true);
         return;

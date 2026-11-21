@@ -461,6 +461,28 @@ test('browser: the studio starts from the built-in stage and sends a map to the 
   await waitText(teacher, '#notice', '불러왔어요');
   assert.equal(await teacher.frame.evaluate(() => entities.blocks.length), 12);
   assert.equal(await teacher.frame.inputValue('#mapTitleInput'), '곱셈 공장 2');
+  // the quiz generator reads the teacher's problem syntax: [word] is a blank (hidden socket + loose block), the rest is printed
+  await teacher.frame.fill('#quizInput', '5 × [4 = 20');
+  await teacher.frame.click('#btnGenerateBlocks');
+  await waitText(teacher, '#notice', '[ ] 는 낱말 하나를 통째로 감싸야 해요');
+  assert.equal(await teacher.frame.locator('#notice.error').count(), 1);
+  await teacher.frame.fill('#quizInput', '5 × [4] = [20]');
+  await teacher.frame.fill('#decoyInput', '8');
+  await teacher.frame.click('#btnGenerateBlocks');
+  await waitText(teacher, '#notice', '정답 칸 5개');
+  const made = await teacher.frame.evaluate(() => ({
+    sockets: entities.sockets.map((s) => ({ t: s.token, h: s.hidden === true })),
+    fixed: entities.blocks.filter((b) => b.fixed === true).map((b) => b.text),
+    loose: entities.blocks.filter((b) => b.fixed !== true && b.text !== '').map((b) => b.text).sort(),
+  }));
+  assert.deepEqual(made.sockets.map((s) => s.t), ['5', '×', '4', '=', '20']);
+  assert.deepEqual(made.sockets.map((s) => s.h), [false, false, true, false, true]);
+  assert.deepEqual(made.fixed, ['5', '×', '=']);
+  assert.deepEqual(made.loose, ['20', '4', '8']);
+  await waitText(teacher, '#problemList', '문제 없음');
+  const sent = await teacher.frame.evaluate(() => currentStageData().entities);
+  assert.equal(sent.sockets.filter((s) => s.hidden === true).length, 2);
+  assert.equal(sent.blocks.filter((b) => b.fixed === true).length, 3);
   // delete the empty-block one again (needs a second press), leaving one map
   const row = '#savedMaps .saved-row:has-text("블록이 없는 맵") button:has-text("지우기")';
   await teacher.frame.click(row);
@@ -588,7 +610,7 @@ test('browser: the stage is cleared only when both are in the exit, and only the
   const download = teacher.page.waitForEvent('download', { timeout: T });
   await teacher.frame.click('#csvSave');
   const file = await download;
-  assert.equal(file.suggestedFilename(), 'pico_class_report.csv');
+  assert.match(file.suggestedFilename(), /^pico_class_report_\d{4}-\d{2}-\d{2}\.csv$/);
   const saved = readFileSync(await file.path(), 'utf8');
   assert.ok(saved.startsWith('﻿모둠,조원 명단'), 'with the byte order mark so a spreadsheet reads the Korean');
   assert.match(saved, /3모둠.*김하늘 \/ 이서준.*Stage 1\(/);
