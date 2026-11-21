@@ -231,7 +231,8 @@
    this.canvas.addEventListener('pointerleave',()=>{if(!this.roadSketch){this.hoverPoint=null;this.draw();}});
    this.canvas.addEventListener('pointercancel',()=>{if(this.stroke){this.lesson=this.stroke.before;this.stroke=null;}if(this.riverDrag){this.lesson=this.riverDrag.before;this.riverDrag=null;}if(this.roadDrag){this.lesson=this.roadDrag.before;this.roadDrag=null;}if(this.roadSketch)this.roadSketch=null;this.roadHint();this.render();});
    this.$('asset-category').addEventListener('change',()=>{this.assetPage=1;this.openAssetGroup(this.$('asset-category').value);this.populateAssetOptions();});
-   this.$('asset-search').addEventListener('input',()=>{this.assetPage=1;this.populateAssetOptions();});
+   // (typing is collected for 200 ms: the list of thousands of models is filtered once per pause, not per key)
+   this.$('asset-search').addEventListener('input',()=>{this.assetPage=1;clearTimeout(this.searchTimer);this.searchTimer=setTimeout(()=>this.populateAssetOptions(),200);});
    this.$('asset-more').addEventListener('click',()=>{this.assetPage++;this.populateAssetOptions();});
    this.populateAssetOptions();
    this.fill();this.render();
@@ -257,7 +258,9 @@
    category.replaceChildren(...[{value:'',label:'불러온 모든 종류'},...families.map(name=>({value:name,label:label(name)}))].map(row=>{const option=document.createElement('option');option.value=row.value;option.textContent=row.label;return option;}));
    if(families.includes(prior))category.value=prior;
    const needle=this.$('asset-search').value.trim().toLocaleLowerCase(),selected=this.$('tool').value.replace(/^asset:/,'');
-   const matches=all.filter(item=>(!category.value||groupOf(item)===category.value)&&(!needle||(item.searchText||[item.name,item.englishName,item.id,item.package?.path].join(' ')).toLocaleLowerCase().includes(needle))).sort((a,b)=>groupOf(a).localeCompare(groupOf(b),'ko')||a.name.localeCompare(b.name,'ko')||a.id.localeCompare(b.id));
+   // The loaded models, sorted and with their lower-case search text, are kept until more models are loaded.
+   if(!this.assetIndex||this.assetIndex.size!==all.length){const collator=new Intl.Collator('ko');this.assetIndex={size:all.length,rows:all.map(item=>({item,group:groupOf(item),text:(item.searchText||[item.name,item.englishName,item.id,item.package?.path].join(' ')).toLocaleLowerCase()})).sort((a,b)=>collator.compare(a.group,b.group)||collator.compare(a.item.name,b.item.name)||(a.item.id<b.item.id?-1:a.item.id>b.item.id?1:0))};}
+   const matches=this.assetIndex.rows.filter(row=>(!category.value||row.group===category.value)&&(!needle||row.text.includes(needle))).map(row=>row.item);
    const limit=this.assetPage*80,shown=matches.slice(0,limit);this.assetGroup.replaceChildren();
    for(const item of shown){const option=document.createElement('option');option.value='asset:'+item.id;option.textContent=groupOf(item)+' · '+item.name;option.title=item.package?.path||item.id;this.assetGroup.append(option);}
    const picked=all.find(item=>item.id===selected);
