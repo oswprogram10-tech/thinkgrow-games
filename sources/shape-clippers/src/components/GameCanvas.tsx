@@ -1,11 +1,10 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react';
-import { CharacterState, FlyingPiece, Point, StageDefinition } from '../types/game';
+import React, { useRef, useEffect, useState, useCallback, startTransition } from 'react';
+import { AreaData, CharacterState, FlyingPiece, Point, StageDefinition } from '../types/game';
 import {
   calculateCentroid,
   calculatePolygonArea,
   checkIntersection,
-  clipPolygons,
-  calculateIoU,
+  cutPolygon,
   transformPolygon,
   localToWorld,
   worldToLocal,
@@ -14,27 +13,144 @@ import {
   createRoundedRect,
   formatAsFraction,
 } from '../utils/geometry';
+import { judgeFraction, judgeSilhouette } from '../utils/judge';
 import { sounds } from '../utils/audio';
 import confetti from 'canvas-confetti';
+
+// Main-thread confetti: the default instance uses a blob: Worker, which the game CSP blocks.
+let celebrate: confetti.CreateTypes | null = null;
+function fireConfetti() {
+  try {
+    celebrate ??= confetti.create(undefined, { resize: true, useWorker: false });
+    void celebrate({
+      particleCount: 120,
+      spread: 80,
+      origin: { y: 0.6 },
+      colors: ['#FF6B6B', '#4DABF7', '#FFD43B', '#51CF66'],
+      disableForReducedMotion: true,
+    });
+  } catch {
+    /* a decoration only: never let it stop the stage from counting */
+  }
+}
+
+function prefersReducedMotion(): boolean {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
+type CharId = 'nemoni' | 'semoni';
 
 interface GameCanvasProps {
   stage: StageDefinition;
   showGrid: boolean;
   showProtractor: boolean;
   snapAngle: number; // 0 (free), 15, 45, 90
-  onStageComplete: () => void;
-  onAreaUpdate: (data: {
-    nemoniRatio: number;
-    semoniRatio: number;
-    iouAccuracy: number;
-    isSuccess: boolean;
-  }) => void;
-  activeCharId: 'nemoni' | 'semoni';
-  setActiveCharId: (id: 'nemoni' | 'semoni') => void;
+  onStageComplete: (stageId: string) => void;
+  onAreaUpdate: (data: AreaData) => void;
+  activeCharId: CharId;
+  setActiveCharId: (id: CharId) => void;
+  /** False while a window is open over the board, the teacher paused or ended the run. */
+  inputEnabled: boolean;
 }
 
 const CANVAS_WIDTH = 960;
 const CANVAS_HEIGHT = 600;
+/** Keyboard and drag keep the centre this far from the edges. */
+const EDGE = 60;
+const MOVE_STEP = 8;
+/** Rotation step for keys and buttons when the snap is off. */
+const FREE_ROTATE_STEP = 5;
+const NAMES: Record<CharId, string> = { nemoni: '네모니', semoni: '세모니' };
+
+function makeCharacter(id: CharId, stage: StageDefinition): CharacterState {
+  const start = id === 'nemoni' ? stage.nemoniStart : stage.semoniStart;
+  const shape = start.shape ?? (id === 'nemoni' ? 'roundSquare' : 'circle');
+  const basePoly = shape === 'circle' ? createCircle(70) : shape === 'square' ? createSquare(140) : createRoundedRect(140, 140, 24);
+  const area = calculatePolygonArea(basePoly);
+  return {
+    id,
+    name: NAMES[id],
+    color:
+      id === 'nemoni'
+        ? { fill: '#FF6B6B', stroke: '#C92A2A', inner: '#FFA8A8', shadow: 'rgba(201, 42, 42, 0.25)', eye: '#212529' }
+        : { fill: '#4DABF7', stroke: '#1864AB', inner: '#A5D8FF', shadow: 'rgba(24, 100, 171, 0.25)', eye: '#212529' },
+    position: { x: start.x, y: start.y },
+    rotation: start.rotation,
+    polygon: basePoly,
+    initialPolygon: basePoly,
+    initialArea: area,
+    currentArea: area,
+    history: [basePoly],
+    expression: 'idle',
+  };
+}
+
+function worldOf(c: CharacterState): Point[] {
+  return transformPolygon(c.polygon, c.position, c.rotation);
+}
+
+function pointInPolygon(p: Point, poly: Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function clampPos(x: number, y: number) {
+  return {
+    x: Math.max(EDGE, Math.min(CANVAS_WIDTH - EDGE, x)),
+    y: Math.max(EDGE, Math.min(CANVAS_HEIGHT - EDGE, y)),
+  };
+}
+
+const CUT_REFUSED: Record<string, string> = {
+  'no-overlap': '두 도형이 겹쳐있지 않아요! 먼저 몸을 겹쳐주세요.',
+  vanish: '도형이 완전히 잘려 사라질 수 없어요!',
+  'too-small': '더 이상 자르면 너무 작아져요! (최소 크기 10% 유지)',
+  hole: '가운데에 구멍을 낼 수는 없어요. 가장자리에 겹쳐서 잘라 보세요.',
+  error: '지금은 자를 수 없어요. 조금 옮겨서 다시 해 보세요.',
+};
+
+/** Work out the HUD data and whether the stage is cleared. */
+function evaluate(stage: StageDefinition, nemoni: CharacterState, semoni: CharacterState): AreaData {
+  const nemoniRatio = nemoni.currentArea / nemoni.initialArea;
+  const semoniRatio = semoni.currentArea / semoni.initialArea;
+  if (stage.type === 'fraction_scale' && stage.fractionGoal) {
+    const goal = stage.fractionGoal;
+    const scale = goal.scalePosition;
+    // The body that is left, not the original centre: after a cut they can be 35 px apart.
+    const c = localToWorld(calculateCentroid(nemoni.polygon), nemoni.position, nemoni.rotation);
+    const onScale = c[0] >= scale.x - scale.width / 2 && c[0] <= scale.x + scale.width / 2 && Math.abs(c[1] - (scale.y - 60)) < 70;
+    const ratioOk = judgeFraction(nemoniRatio, goal.targetNumerator / goal.targetDenominator, goal.tolerance);
+    return {
+      nemoniRatio,
+      semoniRatio,
+      kind: 'fraction',
+      fill: 0,
+      overflow: 0,
+      onScale,
+      isSuccess: ratioOk && onScale,
+      reason: !ratioOk ? 'ratio' : !onScale ? 'off-scale' : 'ok',
+    };
+  }
+  if (stage.targetSilhouette) {
+    const t = stage.targetSilhouette;
+    const target = transformPolygon(t.polygon, t.position, t.rotation);
+    const a = judgeSilhouette(worldOf(nemoni), target);
+    const b = judgeSilhouette(worldOf(semoni), target);
+    const score = (j: typeof a) => (j.pass ? 10 : 0) + j.fill - j.overflow;
+    const best = score(b) > score(a) ? b : a;
+    return { nemoniRatio, semoniRatio, kind: 'silhouette', fill: best.fill, overflow: best.overflow, onScale: false, isSuccess: best.pass, reason: best.reason };
+  }
+  return { nemoniRatio, semoniRatio, kind: 'silhouette', fill: 0, overflow: 0, onScale: false, isSuccess: false, reason: 'fill' };
+}
 
 export const GameCanvas: React.FC<GameCanvasProps> = ({
   stage,
@@ -45,262 +161,134 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   onAreaUpdate,
   activeCharId,
   setActiveCharId,
+  inputEnabled,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Characters state
-  const [nemoni, setNemoni] = useState<CharacterState>(() => {
-    const basePoly =
-      stage.nemoniStart.shape === 'circle'
-        ? createCircle(70)
-        : stage.nemoniStart.shape === 'square'
-        ? createSquare(140)
-        : createRoundedRect(140, 140, 24);
-    const area = calculatePolygonArea(basePoly);
-    return {
-      id: 'nemoni',
-      name: '네모니',
-      color: {
-        fill: '#FF6B6B',
-        stroke: '#C92A2A',
-        inner: '#FFA8A8',
-        shadow: 'rgba(201, 42, 42, 0.25)',
-        eye: '#212529',
-      },
-      position: { x: stage.nemoniStart.x, y: stage.nemoniStart.y },
-      rotation: stage.nemoniStart.rotation,
-      polygon: basePoly,
-      initialPolygon: basePoly,
-      initialArea: area,
-      currentArea: area,
-      history: [basePoly],
-      isPinned: false,
-      expression: 'idle',
-    };
-  });
-
-  const [semoni, setSemoni] = useState<CharacterState>(() => {
-    const basePoly =
-      stage.semoniStart.shape === 'square'
-        ? createSquare(140)
-        : createCircle(70);
-    const area = calculatePolygonArea(basePoly);
-    return {
-      id: 'semoni',
-      name: '세모니',
-      color: {
-        fill: '#4DABF7',
-        stroke: '#1864AB',
-        inner: '#A5D8FF',
-        shadow: 'rgba(24, 100, 171, 0.25)',
-        eye: '#212529',
-      },
-      position: { x: stage.semoniStart.x, y: stage.semoniStart.y },
-      rotation: stage.semoniStart.rotation,
-      polygon: basePoly,
-      initialPolygon: basePoly,
-      initialArea: area,
-      currentArea: area,
-      history: [basePoly],
-      isPinned: false,
-      expression: 'idle',
-    };
-  });
-
-  const [flyingPieces, setFlyingPieces] = useState<FlyingPiece[]>([]);
+  // The board is re-mounted (key) for every stage and every restart, so the initial state is the stage start.
+  const [nemoni, setNemoni] = useState<CharacterState>(() => makeCharacter('nemoni', stage));
+  const [semoni, setSemoni] = useState<CharacterState>(() => makeCharacter('semoni', stage));
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isCompleted, setIsCompleted] = useState<boolean>(false);
+  const [announce, setAnnounce] = useState('');
 
-  // Dragging state
+  const flyingRef = useRef<FlyingPiece[]>([]);
+  const overlapRef = useRef<Point[][]>([]);
+  const dirtyRef = useRef(true);
+  const timersRef = useRef<number[]>([]);
+  const reducedMotion = useRef(prefersReducedMotion());
+  const later = useCallback((fn: () => void, ms: number) => {
+    timersRef.current.push(window.setTimeout(fn, ms));
+  }, []);
+  useEffect(() => () => timersRef.current.forEach((t) => window.clearTimeout(t)), []);
+
   const dragRef = useRef<{
-    isDragging: boolean;
-    charId: 'nemoni' | 'semoni' | null;
+    pointerId: number | null;
+    charId: CharId | null;
     startMouse: { x: number; y: number };
     startCharPos: { x: number; y: number };
-  }>({
-    isDragging: false,
-    charId: null,
-    startMouse: { x: 0, y: 0 },
-    startCharPos: { x: 0, y: 0 },
-  });
+  }>({ pointerId: null, charId: null, startMouse: { x: 0, y: 0 }, startCharPos: { x: 0, y: 0 } });
 
-  // Re-initialize characters when stage changes
+  const showToast = useCallback(
+    (msg: string) => {
+      setToastMessage(msg);
+      setAnnounce(msg);
+      later(() => setToastMessage((current) => (current === msg ? null : current)), 2500);
+    },
+    [later],
+  );
+
+  const setterOf = (id: CharId) => (id === 'nemoni' ? setNemoni : setSemoni);
+  const canAct = inputEnabled && !isCompleted;
+
+  // ---- Evaluation: only when a shape moves or changes (not every frame) ----
+  const completedRef = useRef(false);
+  const lastReportRef = useRef('');
   useEffect(() => {
-    const nemoniBase =
-      stage.nemoniStart.shape === 'circle'
-        ? createCircle(70)
-        : stage.nemoniStart.shape === 'square'
-        ? createSquare(140)
-        : createRoundedRect(140, 140, 24);
-    const nemoniArea = calculatePolygonArea(nemoniBase);
+    overlapRef.current = checkIntersection(worldOf(nemoni), worldOf(semoni)) ?? [];
+    dirtyRef.current = true;
+    if (completedRef.current) return;
+    const data = evaluate(stage, nemoni, semoni);
+    // Tell the HUD only when what it shows changes, and as a non-urgent update: each key press otherwise
+    // chains a synchronous HUD render onto the board render, and React stops after 50 nested updates.
+    const shown = [Math.round(data.nemoniRatio * 1000), Math.round(data.fill * 100), Math.round(data.overflow * 100), data.reason, data.onScale, data.isSuccess].join();
+    if (shown !== lastReportRef.current) {
+      lastReportRef.current = shown;
+      startTransition(() => onAreaUpdate(data));
+    }
+    if (data.isSuccess) {
+      completedRef.current = true;
+      setIsCompleted(true);
+      setAnnounce(`${stage.title} 성공! ${stage.summaryCard.title}`);
+      sounds.playSnapSound();
+      sounds.playSuccessFanfare();
+      fireConfetti();
+      // Not cleared on unmount on purpose: closing the clear window early must still count the stage.
+      window.setTimeout(() => onStageComplete(stage.id), 1200);
+    }
+    // onAreaUpdate / onStageComplete are read when a shape changes; they need not trigger a re-check.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nemoni, semoni, stage]);
 
-    setNemoni((prev) => ({
-      ...prev,
-      position: { x: stage.nemoniStart.x, y: stage.nemoniStart.y },
-      rotation: stage.nemoniStart.rotation,
-      polygon: nemoniBase,
-      initialPolygon: nemoniBase,
-      initialArea: nemoniArea,
-      currentArea: nemoniArea,
-      history: [nemoniBase],
-      expression: 'idle',
-    }));
+  useEffect(() => {
+    dirtyRef.current = true;
+  }, [showGrid, showProtractor, snapAngle, activeCharId]);
 
-    const semoniBase =
-      stage.semoniStart.shape === 'square'
-        ? createSquare(140)
-        : createCircle(70);
-    const semoniArea = calculatePolygonArea(semoniBase);
-
-    setSemoni((prev) => ({
-      ...prev,
-      position: { x: stage.semoniStart.x, y: stage.semoniStart.y },
-      rotation: stage.semoniStart.rotation,
-      polygon: semoniBase,
-      initialPolygon: semoniBase,
-      initialArea: semoniArea,
-      currentArea: semoniArea,
-      history: [semoniBase],
-      expression: 'idle',
-    }));
-
-    setFlyingPieces([]);
-    setIsCompleted(false);
-    setToastMessage(null);
-  }, [stage]);
-
-  // Show toast notification
-  const showToast = useCallback((msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage((current) => (current === msg ? null : current));
-    }, 2500);
-  }, []);
-
-  // Cut active character with inactive character
-  const performCut = useCallback(
-    (targetId?: 'nemoni' | 'semoni') => {
-      if (isCompleted) return;
-      const cutTargetId = targetId || activeCharId;
-      const cutterId = cutTargetId === 'nemoni' ? 'semoni' : 'nemoni';
-
-      const target = cutTargetId === 'nemoni' ? nemoni : semoni;
-      const cutter = cutterId === 'nemoni' ? nemoni : semoni;
-
-      const targetWorld = transformPolygon(target.polygon, target.position, target.rotation);
-      const cutterWorld = transformPolygon(cutter.polygon, cutter.position, cutter.rotation);
-
-      const intersection = checkIntersection(targetWorld, cutterWorld);
-      if (!intersection || intersection.length === 0) {
-        showToast('두 도형이 겹쳐있지 않아요! 먼저 몸을 겹쳐주세요.');
-        return;
+  // ---- Actions ----
+  const performCut = useCallback(() => {
+    if (!canAct) return;
+    const targetId = activeCharId;
+    const target = targetId === 'nemoni' ? nemoni : semoni;
+    const cutter = targetId === 'nemoni' ? semoni : nemoni;
+    const r = cutPolygon(worldOf(target), worldOf(cutter), target.initialArea * 0.1);
+    if (r.status !== 'ok') {
+      if (r.status === 'too-small') sounds.playPopSound();
+      showToast(CUT_REFUSED[r.status]);
+      return;
+    }
+    sounds.playSnipSound();
+    const newLocal = r.main.map((p) => worldToLocal(p, target.position, target.rotation));
+    if (r.severed.length > 0) {
+      sounds.playPopSound();
+      if (!reducedMotion.current) {
+        flyingRef.current.push(
+          ...r.severed.map((poly, idx) => {
+            const c = calculateCentroid(poly);
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 2 + Math.random() * 4;
+            return {
+              id: `flying-${Date.now()}-${idx}`,
+              polygon: poly,
+              color: target.color.fill,
+              stroke: target.color.stroke,
+              position: { x: c[0], y: c[1] },
+              velocity: { x: Math.cos(angle) * speed, y: -Math.abs(Math.sin(angle) * speed) - 2 },
+              rotation: 0,
+              angularVelocity: (Math.random() - 0.5) * 8,
+              opacity: 1,
+              life: 1,
+            };
+          }),
+        );
       }
+    }
+    const setter = setterOf(targetId);
+    setter((prev) => ({ ...prev, polygon: newLocal, currentArea: r.area, history: [...prev.history, newLocal], expression: 'surprised' }));
+    later(() => setter((prev) => ({ ...prev, expression: 'happy' })), 600);
+    setAnnounce(`${NAMES[targetId]}를 잘랐어요. 남은 넓이 ${formatAsFraction(r.area / target.initialArea).fractionText} (${Math.round((r.area / target.initialArea) * 100)}%)`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCharId, canAct, nemoni, semoni, showToast, later]);
 
-      // Difference: target minus cutter
-      const clipResult = clipPolygons(targetWorld, cutterWorld, 'difference_A_sub_B');
+  const performReset = useCallback(() => {
+    if (!canAct) return;
+    sounds.playResetSound();
+    setterOf(activeCharId)((prev) => ({ ...prev, polygon: prev.initialPolygon, currentArea: prev.initialArea, history: [prev.initialPolygon], expression: 'idle' }));
+    showToast('원래 모양으로 복원되었습니다!');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCharId, canAct, showToast]);
 
-      if (!clipResult || clipResult.mainPolygon.length === 0) {
-        showToast('도형이 완전히 잘려 사라질 수 없어요!');
-        return;
-      }
-
-      const newArea = calculatePolygonArea(clipResult.mainPolygon);
-      if (newArea < target.initialArea * 0.1) {
-        sounds.playPopSound();
-        showToast('더 이상 자르면 너무 작아져요! (최소 크기 10% 유지)');
-        return;
-      }
-
-      sounds.playSnipSound();
-
-      // Convert world polygon back to local space relative to target position & rotation
-      const newLocalPolygon = clipResult.mainPolygon.map((p) =>
-        worldToLocal(p, target.position, target.rotation)
-      );
-
-      // Handle severed pieces: spawn flying particles!
-      if (clipResult.severedPieces.length > 0) {
-        sounds.playPopSound();
-        const newFlying: FlyingPiece[] = clipResult.severedPieces.map((poly, idx) => {
-          const c = calculateCentroid(poly);
-          const angle = Math.random() * Math.PI * 2;
-          const speed = 2 + Math.random() * 4;
-          return {
-            id: `flying-${Date.now()}-${idx}`,
-            polygon: poly,
-            color: target.color.fill,
-            stroke: target.color.stroke,
-            position: { x: c[0], y: c[1] },
-            velocity: {
-              x: Math.cos(angle) * speed,
-              y: -Math.abs(Math.sin(angle) * speed) - 2,
-            },
-            rotation: 0,
-            angularVelocity: (Math.random() - 0.5) * 8,
-            opacity: 1,
-            life: 1,
-          };
-        });
-        setFlyingPieces((prev) => [...prev, ...newFlying]);
-      }
-
-      // Update state and history
-      if (cutTargetId === 'nemoni') {
-        setNemoni((prev) => ({
-          ...prev,
-          polygon: newLocalPolygon,
-          currentArea: newArea,
-          history: [...prev.history, newLocalPolygon],
-          expression: 'surprised',
-        }));
-        setTimeout(() => {
-          setNemoni((prev) => ({ ...prev, expression: 'happy' }));
-        }, 600);
-      } else {
-        setSemoni((prev) => ({
-          ...prev,
-          polygon: newLocalPolygon,
-          currentArea: newArea,
-          history: [...prev.history, newLocalPolygon],
-          expression: 'surprised',
-        }));
-        setTimeout(() => {
-          setSemoni((prev) => ({ ...prev, expression: 'happy' }));
-        }, 600);
-      }
-    },
-    [activeCharId, isCompleted, nemoni, semoni, showToast]
-  );
-
-  // Undo / Reset character
-  const performReset = useCallback(
-    (targetId?: 'nemoni' | 'semoni') => {
-      const resetId = targetId || activeCharId;
-      sounds.playResetSound();
-      if (resetId === 'nemoni') {
-        setNemoni((prev) => ({
-          ...prev,
-          polygon: prev.initialPolygon,
-          currentArea: prev.initialArea,
-          history: [prev.initialPolygon],
-          expression: 'idle',
-        }));
-      } else {
-        setSemoni((prev) => ({
-          ...prev,
-          polygon: prev.initialPolygon,
-          currentArea: prev.initialArea,
-          history: [prev.initialPolygon],
-          expression: 'idle',
-        }));
-      }
-      showToast('원래 모양으로 복원되었습니다!');
-    },
-    [activeCharId, showToast]
-  );
-
-  // Undo single step
   const performUndo = useCallback(() => {
+    if (!canAct) return;
     const cur = activeCharId === 'nemoni' ? nemoni : semoni;
     if (cur.history.length <= 1) {
       showToast('더 이상 되돌릴 수 없어요.');
@@ -309,448 +297,318 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     sounds.playResetSound();
     const newHistory = cur.history.slice(0, -1);
     const prevPoly = newHistory[newHistory.length - 1];
-    const prevArea = calculatePolygonArea(prevPoly);
+    setterOf(activeCharId)((prev) => ({ ...prev, polygon: prevPoly, currentArea: calculatePolygonArea(prevPoly), history: newHistory, expression: 'idle' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCharId, canAct, nemoni, semoni, showToast]);
 
-    if (activeCharId === 'nemoni') {
-      setNemoni((prev) => ({
-        ...prev,
-        polygon: prevPoly,
-        currentArea: prevArea,
-        history: newHistory,
-        expression: 'idle',
-      }));
-    } else {
-      setSemoni((prev) => ({
-        ...prev,
-        polygon: prevPoly,
-        currentArea: prevArea,
-        history: newHistory,
-        expression: 'idle',
-      }));
-    }
-  }, [activeCharId, nemoni, semoni, showToast]);
-
-  // Movement & Rotation methods
   const moveActive = useCallback(
     (dx: number, dy: number) => {
-      if (isCompleted) return;
-      const setter = activeCharId === 'nemoni' ? setNemoni : setSemoni;
-      setter((prev) => ({
-        ...prev,
-        position: {
-          x: Math.max(50, Math.min(CANVAS_WIDTH - 50, prev.position.x + dx)),
-          y: Math.max(50, Math.min(CANVAS_HEIGHT - 50, prev.position.y + dy)),
-        },
-      }));
+      if (!canAct) return;
+      setterOf(activeCharId)((prev) => ({ ...prev, position: clampPos(prev.position.x + dx, prev.position.y + dy) }));
     },
-    [activeCharId, isCompleted]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeCharId, canAct],
   );
 
   const rotateActive = useCallback(
-    (deltaDeg: number) => {
-      if (isCompleted) return;
-      const setter = activeCharId === 'nemoni' ? setNemoni : setSemoni;
-      setter((prev) => {
-        let newRot = (prev.rotation + deltaDeg) % 360;
-        if (newRot < 0) newRot += 360;
-        if (snapAngle > 0) {
-          newRot = Math.round(newRot / snapAngle) * snapAngle;
-        }
-        return { ...prev, rotation: newRot };
+    (direction: 1 | -1) => {
+      if (!canAct) return;
+      const step = snapAngle > 0 ? snapAngle : FREE_ROTATE_STEP;
+      setterOf(activeCharId)((prev) => {
+        let rot = prev.rotation + direction * step;
+        if (snapAngle > 0) rot = Math.round(rot / snapAngle) * snapAngle;
+        rot = ((rot % 360) + 360) % 360;
+        return { ...prev, rotation: rot };
       });
     },
-    [activeCharId, isCompleted, snapAngle]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeCharId, canAct, snapAngle],
   );
 
-  // Keyboard controls
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-
-      switch (e.key) {
-        case 'ArrowLeft':
-        case 'a':
-        case 'A':
-          moveActive(-8, 0);
-          e.preventDefault();
-          break;
-        case 'ArrowRight':
-        case 'd':
-        case 'D':
-          moveActive(8, 0);
-          e.preventDefault();
-          break;
-        case 'ArrowUp':
-        case 'w':
-        case 'W':
-          moveActive(0, -8);
-          e.preventDefault();
-          break;
-        case 'ArrowDown':
-        case 's':
-        case 'S':
-          moveActive(0, 8);
-          e.preventDefault();
-          break;
-        case 'q':
-        case 'Q':
-          rotateActive(snapAngle > 0 ? -snapAngle : -5);
-          e.preventDefault();
-          break;
-        case 'e':
-        case 'E':
-          rotateActive(snapAngle > 0 ? snapAngle : 5);
-          e.preventDefault();
-          break;
-        case 'Tab':
-          setActiveCharId(activeCharId === 'nemoni' ? 'semoni' : 'nemoni');
-          sounds.playClickSound();
-          e.preventDefault();
-          break;
-        case ' ':
-        case 'f':
-        case 'F':
-          performCut();
-          e.preventDefault();
-          break;
-        case 'r':
-        case 'R':
-          performReset();
-          e.preventDefault();
-          break;
-        case 'z':
-        case 'Z':
-          if (e.ctrlKey || e.metaKey) {
-            performUndo();
-            e.preventDefault();
-          }
-          break;
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [moveActive, rotateActive, activeCharId, setActiveCharId, performCut, performReset, performUndo, snapAngle]);
-
-  // Mouse & Touch Dragging
-  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = CANVAS_WIDTH / rect.width;
-    const scaleY = CANVAS_HEIGHT / rect.height;
-    const mouseX = (e.clientX - rect.left) * scaleX;
-    const mouseY = (e.clientY - rect.top) * scaleY;
-
-    // Check hit test for Nemoni or Semoni
-    const distNemoni = Math.hypot(mouseX - nemoni.position.x, mouseY - nemoni.position.y);
-    const distSemoni = Math.hypot(mouseX - semoni.position.x, mouseY - semoni.position.y);
-
-    let hitChar: 'nemoni' | 'semoni' | null = null;
-    if (distNemoni < 80 && distNemoni <= distSemoni) {
-      hitChar = 'nemoni';
-    } else if (distSemoni < 80) {
-      hitChar = 'semoni';
-    }
-
-    if (hitChar) {
-      setActiveCharId(hitChar);
-      dragRef.current = {
-        isDragging: true,
-        charId: hitChar,
-        startMouse: { x: mouseX, y: mouseY },
-        startCharPos: {
-          x: hitChar === 'nemoni' ? nemoni.position.x : semoni.position.x,
-          y: hitChar === 'nemoni' ? nemoni.position.y : semoni.position.y,
-        },
-      };
+  const selectChar = useCallback(
+    (id: CharId) => {
+      if (!inputEnabled) return;
+      setActiveCharId(id);
       sounds.playClickSound();
-      (e.target as HTMLElement).setPointerCapture(e.pointerId);
+      setAnnounce(`${NAMES[id]}를 조작해요. 자르기를 누르면 ${NAMES[id]}가 잘려요.`);
+    },
+    [inputEnabled, setActiveCharId],
+  );
+
+  // ---- Keyboard ----
+  // Tab is left to the browser (moving focus), and Space/Enter on a focused button press that button.
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  keyRef.current = (e: KeyboardEvent) => {
+    if (!inputEnabled) return;
+    const target = e.target instanceof HTMLElement ? e.target : null;
+    if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'z' || e.key === 'Z')) {
+        if (!e.repeat) performUndo();
+        e.preventDefault();
+      }
+      return; // Ctrl+R and other browser shortcuts stay with the browser
     }
+    const onControl = !!target?.closest('button, a, [role="button"]');
+    if (onControl && (e.key === ' ' || e.key === 'Enter')) return;
+    // Holding a key repeats moves and turns, but not cuts, resets or character switches.
+    if (e.repeat && !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'A', 'd', 'D', 'w', 'W', 's', 'S', 'q', 'Q', 'e', 'E'].includes(e.key)) {
+      if (e.key === ' ') e.preventDefault();
+      return;
+    }
+    const handled = () => e.preventDefault();
+    switch (e.key) {
+      case 'ArrowLeft': case 'a': case 'A': moveActive(-MOVE_STEP, 0); handled(); break;
+      case 'ArrowRight': case 'd': case 'D': moveActive(MOVE_STEP, 0); handled(); break;
+      case 'ArrowUp': case 'w': case 'W': moveActive(0, -MOVE_STEP); handled(); break;
+      case 'ArrowDown': case 's': case 'S': moveActive(0, MOVE_STEP); handled(); break;
+      case 'q': case 'Q': rotateActive(-1); handled(); break;
+      case 'e': case 'E': rotateActive(1); handled(); break;
+      case '1': selectChar('nemoni'); handled(); break;
+      case '2': selectChar('semoni'); handled(); break;
+      case ' ': case 'f': case 'F': performCut(); handled(); break;
+      case 'r': case 'R': performReset(); handled(); break;
+    }
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => keyRef.current(e);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // ---- Pointer: one finger drags one character; other fingers are ignored ----
+  const toBoard = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return { x: ((e.clientX - rect.left) * CANVAS_WIDTH) / rect.width, y: ((e.clientY - rect.top) * CANVAS_HEIGHT) / rect.height };
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!canAct || dragRef.current.pointerId !== null) return;
+    const m = toBoard(e);
+    const p: Point = [m.x, m.y];
+    // Semoni is drawn on top, so it wins where they overlap.
+    let hit: CharId | null = pointInPolygon(p, worldOf(semoni)) ? 'semoni' : pointInPolygon(p, worldOf(nemoni)) ? 'nemoni' : null;
+    if (!hit) {
+      const near = (c: CharacterState) => Math.min(...worldOf(c).map(([x, y]) => Math.hypot(x - m.x, y - m.y)));
+      const dn = near(nemoni);
+      const ds = near(semoni);
+      if (Math.min(dn, ds) < 20) hit = ds < dn ? 'semoni' : 'nemoni';
+    }
+    if (!hit) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      return; // without capture a release outside the board would leave the drag stuck
+    }
+    if (hit !== activeCharId) setActiveCharId(hit);
+    const c = hit === 'nemoni' ? nemoni : semoni;
+    dragRef.current = { pointerId: e.pointerId, charId: hit, startMouse: m, startCharPos: { ...c.position } };
+    sounds.playClickSound();
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!dragRef.current.isDragging || !dragRef.current.charId) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = CANVAS_WIDTH / rect.width;
-    const scaleY = CANVAS_HEIGHT / rect.height;
-    const mouseX = (e.clientX - rect.left) * scaleX;
-    const mouseY = (e.clientY - rect.top) * scaleY;
+    const d = dragRef.current;
+    if (d.pointerId !== e.pointerId || !d.charId) return;
+    if (!canAct) return;
+    const m = toBoard(e);
+    const pos = clampPos(d.startCharPos.x + m.x - d.startMouse.x, d.startCharPos.y + m.y - d.startMouse.y);
+    setterOf(d.charId)((prev) => ({ ...prev, position: pos }));
+  };
 
-    const dx = mouseX - dragRef.current.startMouse.x;
-    const dy = mouseY - dragRef.current.startMouse.y;
-
-    const newX = Math.max(60, Math.min(CANVAS_WIDTH - 60, dragRef.current.startCharPos.x + dx));
-    const newY = Math.max(60, Math.min(CANVAS_HEIGHT - 60, dragRef.current.startCharPos.y + dy));
-
-    if (dragRef.current.charId === 'nemoni') {
-      setNemoni((prev) => ({ ...prev, position: { x: newX, y: newY } }));
-    } else {
-      setSemoni((prev) => ({ ...prev, position: { x: newX, y: newY } }));
+  const endDrag = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (dragRef.current.pointerId !== e.pointerId) return;
+    dragRef.current = { ...dragRef.current, pointerId: null, charId: null };
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    dragRef.current.isDragging = false;
-    dragRef.current.charId = null;
-    try {
-      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-    } catch {}
-  };
-
-  // Evaluation and Game Loop
+  // ---- Drawing: one loop for the life of the board; draws only when something changed ----
+  const drawState = useRef({ nemoni, semoni, stage, showGrid, showProtractor, snapAngle, activeCharId });
+  drawState.current = { nemoni, semoni, stage, showGrid, showProtractor, snapAngle, activeCharId };
   useEffect(() => {
-    let animId: number;
+    dirtyRef.current = true;
+  }, [nemoni, semoni]);
 
-    const checkSuccess = () => {
-      if (isCompleted) return;
-
-      const nemoniWorld = transformPolygon(nemoni.polygon, nemoni.position, nemoni.rotation);
-      const semoniWorld = transformPolygon(semoni.polygon, semoni.position, semoni.rotation);
-
-      const nemoniRatio = nemoni.currentArea / nemoni.initialArea;
-      const semoniRatio = semoni.currentArea / semoni.initialArea;
-
-      let iouAccuracy = 0;
-      let stagePassed = false;
-
-      // 1. Silhouette stage
-      if (stage.type === 'silhouette' && stage.targetSilhouette) {
-        const targetWorld = transformPolygon(
-          stage.targetSilhouette.polygon,
-          stage.targetSilhouette.position,
-          stage.targetSilhouette.rotation
-        );
-
-        // Check Nemoni
-        const nemoniIoU = calculateIoU(nemoniWorld, targetWorld);
-        const semoniIoU = calculateIoU(semoniWorld, targetWorld);
-
-        const bestIoU = Math.max(nemoniIoU.accuracy, semoniIoU.accuracy);
-        iouAccuracy = bestIoU;
-
-        if (nemoniIoU.isSuccess || semoniIoU.isSuccess) {
-          stagePassed = true;
-        }
-      }
-      // 2. Fraction scale stage
-      else if (stage.type === 'fraction_scale' && stage.fractionGoal) {
-        const goal = stage.fractionGoal;
-        const scale = goal.scalePosition;
-
-        // Check if Nemoni is positioned on scale
-        const nemoniOnScale =
-          nemoni.position.x >= scale.x - scale.width / 2 &&
-          nemoni.position.x <= scale.x + scale.width / 2 &&
-          Math.abs(nemoni.position.y - (scale.y - 60)) < 70;
-
-        const targetRatio = goal.targetNumerator / goal.targetDenominator;
-        const diff = Math.abs(nemoniRatio - targetRatio);
-
-        iouAccuracy = Math.max(0, 1 - diff * 2);
-
-        if (nemoniOnScale && diff <= goal.tolerance) {
-          stagePassed = true;
-        }
-      }
-
-      onAreaUpdate({
-        nemoniRatio,
-        semoniRatio,
-        iouAccuracy,
-        isSuccess: stagePassed,
-      });
-
-      if (stagePassed && !isCompleted) {
-        setIsCompleted(true);
-        sounds.playSnapSound();
-        sounds.playSuccessFanfare();
-        confetti({
-          particleCount: 120,
-          spread: 80,
-          origin: { y: 0.6 },
-          colors: ['#FF6B6B', '#4DABF7', '#FFD43B', '#51CF66'],
-        });
-        setTimeout(() => {
-          onStageComplete();
-        }, 1200);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    // Backing store follows the shown size and the screen density (sharp on tablets and TVs).
+    let scale = 1;
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const next = Math.max(1, Math.min(3, (rect.width * dpr) / CANVAS_WIDTH));
+      if (Math.abs(next - scale) > 0.05 || canvas.width !== Math.round(CANVAS_WIDTH * next)) {
+        scale = next;
+        canvas.width = Math.round(CANVAS_WIDTH * scale);
+        canvas.height = Math.round(CANVAS_HEIGHT * scale);
+        dirtyRef.current = true;
       }
     };
+    resize();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    ro?.observe(canvas);
 
-    // Flying particle physics update & render
-    const render = () => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      // Update flying pieces
-      setFlyingPieces((prev) =>
-        prev
+    let animId = 0;
+    const frame = () => {
+      animId = requestAnimationFrame(frame);
+      const pieces = flyingRef.current;
+      if (!dirtyRef.current && pieces.length === 0) return;
+      dirtyRef.current = false;
+      if (pieces.length > 0) {
+        flyingRef.current = pieces
           .map((piece) => ({
             ...piece,
-            position: {
-              x: piece.position.x + piece.velocity.x,
-              y: piece.position.y + piece.velocity.y,
-            },
-            velocity: {
-              x: piece.velocity.x * 0.98,
-              y: piece.velocity.y + 0.25, // gravity
-            },
+            position: { x: piece.position.x + piece.velocity.x, y: piece.position.y + piece.velocity.y },
+            velocity: { x: piece.velocity.x * 0.98, y: piece.velocity.y + 0.25 },
             rotation: piece.rotation + piece.angularVelocity,
             life: piece.life - 0.02,
             opacity: Math.max(0, piece.life),
           }))
-          .filter((p) => p.life > 0)
-      );
-
-      // Clear Canvas
-      ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-      // 1. Draw Paper Grid Background
-      drawBackgroundGrid(ctx, showGrid);
-
-      // 2. Draw Stage Elements (Symmetry axis, Scale, Silhouette)
-      drawStageElements(ctx, stage);
-
-      // 3. Draw Overlap Preview (semi-transparent hatching and scissor icon)
-      drawOverlapPreview(ctx, nemoni, semoni);
-
-      // 4. Draw Characters (Nemoni, Semoni)
-      drawCharacter(ctx, nemoni, activeCharId === 'nemoni');
-      drawCharacter(ctx, semoni, activeCharId === 'semoni');
-
-      // 5. Draw Protractor Guide on active character
-      if (showProtractor) {
-        const activeChar = activeCharId === 'nemoni' ? nemoni : semoni;
-        drawProtractor(ctx, activeChar.position, activeChar.rotation, snapAngle);
+          .filter((p) => p.life > 0);
+        if (flyingRef.current.length === 0) dirtyRef.current = true; // one more frame to clear the last piece
       }
-
-      // 6. Draw Flying Severed Pieces
-      drawFlyingPieces(ctx, flyingPieces);
-
-      checkSuccess();
-      animId = requestAnimationFrame(render);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const s = drawState.current;
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      drawBackgroundGrid(ctx, s.showGrid);
+      drawStageElements(ctx, s.stage);
+      drawOverlapPreview(ctx, overlapRef.current);
+      drawCharacter(ctx, s.nemoni, s.activeCharId === 'nemoni');
+      drawCharacter(ctx, s.semoni, s.activeCharId === 'semoni');
+      if (s.showProtractor) {
+        const c = s.activeCharId === 'nemoni' ? s.nemoni : s.semoni;
+        drawProtractor(ctx, c.position, c.rotation);
+      }
+      drawFlyingPieces(ctx, flyingRef.current);
     };
+    animId = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(animId);
+      ro?.disconnect();
+    };
+  }, []);
 
-    animId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(animId);
-  }, [
-    nemoni,
-    semoni,
-    stage,
-    isCompleted,
-    showGrid,
-    showProtractor,
-    snapAngle,
-    activeCharId,
-    flyingPieces,
-    onAreaUpdate,
-    onStageComplete,
-  ]);
+  // ---- Controls shared by the on-board overlay (tablets and up) and the stacked layout (phones) ----
+  const activeName = NAMES[activeCharId];
+  // Mouse clicks do not take focus, so Space keeps meaning "cut" afterwards; keyboard focus still works.
+  const noFocusOnClick = (e: React.MouseEvent) => e.preventDefault();
+
+  const instruction = (
+    <>
+      <div className="text-xs font-bold text-indigo-700 mb-0.5">{stage.curriculumTopic}</div>
+      <div className="text-sm font-bold text-slate-800 leading-snug">{stage.instruction}</div>
+    </>
+  );
+
+  const switcher = (
+    <div role="group" aria-label="조작할 캐릭터" className="flex items-center bg-white/90 backdrop-blur-md p-1.5 rounded-2xl shadow-md border border-slate-200 gap-1.5">
+      {(['nemoni', 'semoni'] as const).map((id, i) => (
+        <button
+          key={id}
+          onMouseDown={noFocusOnClick}
+          onClick={() => selectChar(id)}
+          aria-pressed={activeCharId === id}
+          className={`px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all flex items-center gap-1.5 ${
+            activeCharId === id
+              ? `${id === 'nemoni' ? 'bg-red-600' : 'bg-sky-700'} text-white shadow-sm scale-105`
+              : 'text-slate-700 hover:bg-slate-100'
+          }`}
+          title={`${NAMES[id]} 조작 (${i + 1} 키)`}
+        >
+          <span className={`w-2.5 h-2.5 ${id === 'nemoni' ? 'rounded-sm' : 'rounded-full'} bg-current opacity-80 inline-block`} />
+          {NAMES[id]} 조작 ({i + 1})
+        </button>
+      ))}
+    </div>
+  );
+
+  const toolbar = (
+    <div role="toolbar" aria-label="자르기와 회전" className="flex items-center gap-1 sm:gap-2 whitespace-nowrap bg-white/95 backdrop-blur-md px-2 sm:px-4 py-2 rounded-2xl shadow-xl border border-slate-200">
+      <button
+        onMouseDown={noFocusOnClick}
+        onClick={() => rotateActive(-1)}
+        className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-1 active:scale-95 transition-all"
+        title={`반시계방향 ${snapAngle > 0 ? snapAngle : FREE_ROTATE_STEP}° 회전 (Q)`}
+      >
+        <span aria-hidden="true">↶</span> 좌회전
+      </button>
+      <button
+        onMouseDown={noFocusOnClick}
+        onClick={() => performCut()}
+        className="px-3 sm:px-5 py-2.5 bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white rounded-xl font-black text-sm shadow-md flex items-center gap-1.5 active:scale-95 transition-all"
+        title={`${activeName}에서 겹친 부분을 잘라 내요 (스페이스바)`}
+      >
+        <span aria-hidden="true" className="text-base">✂️</span> {activeName} 자르기
+      </button>
+      <button
+        onMouseDown={noFocusOnClick}
+        onClick={() => rotateActive(1)}
+        className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-1 active:scale-95 transition-all"
+        title={`시계방향 ${snapAngle > 0 ? snapAngle : FREE_ROTATE_STEP}° 회전 (E)`}
+      >
+        우회전 <span aria-hidden="true">↷</span>
+      </button>
+      <div className="hidden sm:block w-px h-6 bg-slate-200 mx-1" />
+      <button
+        onMouseDown={noFocusOnClick}
+        onClick={() => performReset()}
+        className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-1 active:scale-95 transition-all"
+        title="원래 모양으로 복원 (R)"
+      >
+        ↺ 복원
+      </button>
+    </div>
+  );
 
   return (
-    <div className="relative w-full h-full flex flex-col items-center justify-center select-none bg-slate-100 p-2">
-      {/* Canvas container with paper shadow */}
-      <div className="relative w-full max-w-[960px] aspect-[960/600] rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-300 bg-white">
+    <div className="relative w-full flex flex-col items-center select-none p-2 gap-2">
+      {/* Phones: instruction and character buttons above the board, so they do not cover it */}
+      <div className="sm:hidden w-full flex flex-col gap-2">
+        <div className="bg-white px-3 py-2 rounded-xl shadow-sm border border-slate-200">{instruction}</div>
+        <div className="flex justify-center">{switcher}</div>
+      </div>
+
+      <div className="relative w-full max-w-[max(320px,min(60rem,calc((100dvh-17.5rem)*1.6)))] aspect-[960/600] rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-300 bg-white">
         <canvas
           ref={canvasRef}
           width={CANVAS_WIDTH}
           height={CANVAS_HEIGHT}
+          role="img"
+          aria-label={`${stage.title} 놀이판. 네모니와 세모니를 겹쳐 자르고 목표에 맞추는 곳이에요.`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onLostPointerCapture={endDrag}
           className="w-full h-full cursor-grab active:cursor-grabbing touch-none"
         />
 
-        {/* Toast Alert Message */}
         {toastMessage && (
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-amber-500 text-white px-5 py-2.5 rounded-full shadow-lg font-bold text-sm tracking-wide flex items-center gap-2 animate-bounce">
-            <span>✂️</span>
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-amber-700 text-white px-5 py-2.5 rounded-full shadow-lg font-bold text-sm tracking-wide flex items-center gap-2 motion-safe:animate-bounce max-w-[90%]">
+            <span aria-hidden="true">✂️</span>
             <span>{toastMessage}</span>
           </div>
         )}
 
-        {/* On-Canvas Stage Instruction Badge */}
-        <div className="absolute top-4 left-4 bg-white/90 backdrop-blur-md px-4 py-2 rounded-xl shadow-md border border-slate-200 pointer-events-none max-w-sm">
-          <div className="text-xs font-bold text-indigo-600 uppercase tracking-wider mb-0.5">
-            {stage.curriculumTopic}
-          </div>
-          <div className="text-sm font-bold text-slate-800 leading-tight">
-            {stage.instruction}
-          </div>
+        <div className="hidden sm:block absolute top-4 left-4 bg-white/90 backdrop-blur-md px-4 py-2 rounded-xl shadow-md border border-slate-200 pointer-events-none max-w-sm">
+          {instruction}
         </div>
+        <div className="hidden sm:block absolute top-4 right-4">{switcher}</div>
+        <div className="hidden sm:block absolute bottom-4 left-1/2 -translate-x-1/2">{toolbar}</div>
+      </div>
 
-        {/* Active Character Switcher Pill */}
-        <div className="absolute top-4 right-4 flex items-center bg-white/90 backdrop-blur-md p-1.5 rounded-2xl shadow-md border border-slate-200 gap-1.5">
-          <button
-            onClick={() => {
-              setActiveCharId('nemoni');
-              sounds.playClickSound();
-            }}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
-              activeCharId === 'nemoni'
-                ? 'bg-red-500 text-white shadow-sm scale-105'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <span className="w-2.5 h-2.5 rounded-sm bg-white/80 inline-block" />
-            네모니 조작 (1)
-          </button>
-          <button
-            onClick={() => {
-              setActiveCharId('semoni');
-              sounds.playClickSound();
-            }}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 ${
-              activeCharId === 'semoni'
-                ? 'bg-sky-500 text-white shadow-sm scale-105'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <span className="w-2.5 h-2.5 rounded-full bg-white/80 inline-block" />
-            세모니 조작 (2)
-          </button>
-        </div>
+      {/* Phones: the toolbar below the board */}
+      <div className="sm:hidden flex justify-center w-full">{toolbar}</div>
 
-        {/* Mobile & Touch Quick Controls Toolbar */}
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-white/95 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl border border-slate-200">
-          <button
-            onClick={() => rotateActive(snapAngle > 0 ? -snapAngle : -15)}
-            className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-1 active:scale-95 transition-all"
-            title="반시계방향 회전 (Q)"
-          >
-            🔄 좌회전
-          </button>
-
-          <button
-            onClick={() => performCut()}
-            className="px-5 py-2.5 bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-600 hover:to-amber-600 text-white rounded-xl font-black text-sm shadow-md flex items-center gap-1.5 active:scale-95 transition-all"
-            title="겹친 부분 싹둑 자르기 (스페이스바)"
-          >
-            <span className="text-base">✂️</span> 싹둑! 자르기
-          </button>
-
-          <button
-            onClick={() => rotateActive(snapAngle > 0 ? snapAngle : 15)}
-            className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-1 active:scale-95 transition-all"
-            title="시계방향 회전 (E)"
-          >
-            우회전 🔄
-          </button>
-
-          <div className="w-px h-6 bg-slate-200 mx-1" />
-
-          <button
-            onClick={() => performReset()}
-            className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl font-bold text-xs flex items-center gap-1 active:scale-95 transition-all"
-            title="원래 모양으로 복원 (R)"
-          >
-            ↺ 복원
-          </button>
-        </div>
+      {/* Screen readers: what just happened (cuts, refusals, clear) */}
+      <div className="sr-only" aria-live="polite" role="status">
+        {announce}
       </div>
     </div>
   );
@@ -761,7 +619,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 // ----------------------------------------------------
 
 function drawBackgroundGrid(ctx: CanvasRenderingContext2D, showGrid: boolean) {
-  // Soft graph paper pattern
   ctx.fillStyle = '#FAFCFF';
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
@@ -769,7 +626,6 @@ function drawBackgroundGrid(ctx: CanvasRenderingContext2D, showGrid: boolean) {
   ctx.lineWidth = 1;
 
   if (showGrid) {
-    // Detailed grid lines
     ctx.strokeStyle = '#E2E8F0';
     for (let x = 0; x <= CANVAS_WIDTH; x += step) {
       ctx.beginPath();
@@ -783,15 +639,12 @@ function drawBackgroundGrid(ctx: CanvasRenderingContext2D, showGrid: boolean) {
       ctx.lineTo(CANVAS_WIDTH, y);
       ctx.stroke();
     }
-
-    // Grid coordinates numbers every 4 squares
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = '10px Fredoka, sans-serif';
+    ctx.fillStyle = '#64748B';
+    ctx.font = '12px sans-serif';
     for (let x = step * 4; x < CANVAS_WIDTH; x += step * 4) {
       ctx.fillText(`${x / step}칸`, x + 3, 14);
     }
   } else {
-    // Subtle dotted grid
     ctx.fillStyle = '#CBD5E1';
     for (let x = step; x < CANVAS_WIDTH; x += step) {
       for (let y = step; y < CANVAS_HEIGHT; y += step) {
@@ -801,44 +654,88 @@ function drawBackgroundGrid(ctx: CanvasRenderingContext2D, showGrid: boolean) {
   }
 }
 
+function tracePolygon(ctx: CanvasRenderingContext2D, poly: Point[]) {
+  ctx.beginPath();
+  poly.forEach(([x, y], idx) => (idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+  ctx.closePath();
+}
+
 function drawStageElements(ctx: CanvasRenderingContext2D, stage: StageDefinition) {
-  // 1. Draw Target Silhouette
+  // Fraction picture: the whole, split into equal parts (dashed), behind the target.
+  if (stage.fractionWhole) {
+    const w = stage.fractionWhole;
+    const half = w.size / 2;
+    ctx.save();
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
+    ctx.strokeRect(w.x - half, w.y - half, w.size, w.size);
+    for (let c = 1; c < w.cols; c++) {
+      const x = w.x - half + (w.size * c) / w.cols;
+      ctx.beginPath();
+      ctx.moveTo(x, w.y - half);
+      ctx.lineTo(x, w.y + half);
+      ctx.stroke();
+    }
+    for (let r = 1; r < w.rows; r++) {
+      const y = w.y - half + (w.size * r) / w.rows;
+      ctx.beginPath();
+      ctx.moveTo(w.x - half, y);
+      ctx.lineTo(w.x + half, y);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#475569';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`전체 = ${w.rows * w.cols}조각`, w.x, w.y + half + 18);
+    ctx.restore();
+  }
+
+  // Line symmetry: the given left wing is the target mirrored over the axis.
+  if (stage.symmetryGoal?.type === 'line' && stage.symmetryGoal.axisX && stage.targetSilhouette) {
+    const ax = stage.symmetryGoal.axisX;
+    const sil = stage.targetSilhouette;
+    const mirrored = transformPolygon(sil.polygon, sil.position, sil.rotation).map(([x, y]) => [2 * ax - x, y] as Point);
+    ctx.save();
+    ctx.fillStyle = 'rgba(236, 72, 153, 0.25)';
+    ctx.strokeStyle = '#BE185D';
+    ctx.lineWidth = 3;
+    tracePolygon(ctx, mirrored);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#9D174D';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('왼쪽 날개', 2 * ax - sil.position.x, sil.position.y - 80);
+    ctx.restore();
+  }
+
   if (stage.targetSilhouette) {
     const sil = stage.targetSilhouette;
     const worldPoly = transformPolygon(sil.polygon, sil.position, sil.rotation);
-
     ctx.save();
     ctx.fillStyle = 'rgba(79, 70, 229, 0.08)';
-    ctx.strokeStyle = '#6366F1';
+    ctx.strokeStyle = '#4F46E5';
     ctx.lineWidth = 3;
     ctx.setLineDash([8, 6]);
-
-    ctx.beginPath();
-    worldPoly.forEach(([x, y], idx) => {
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
+    tracePolygon(ctx, worldPoly);
     ctx.fill();
     ctx.stroke();
-
-    // Target Label
     if (sil.label) {
       ctx.setLineDash([]);
-      ctx.fillStyle = '#4F46E5';
-      ctx.font = 'bold 13px Jua, sans-serif';
+      ctx.fillStyle = '#4338CA';
+      ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(sil.label, sil.position.x, sil.position.y - 80);
+      const top = Math.min(...worldPoly.map((p) => p[1]));
+      ctx.fillText(sil.label, sil.position.x, Math.min(sil.position.y - 80, top - 12));
     }
     ctx.restore();
   }
 
-  // 2. Draw Fraction Scale Goal
   if (stage.fractionGoal) {
     const scale = stage.fractionGoal.scalePosition;
     ctx.save();
-
-    // Scale Base
     ctx.fillStyle = '#64748B';
     ctx.beginPath();
     ctx.moveTo(scale.x - 30, scale.y + 40);
@@ -846,73 +743,67 @@ function drawStageElements(ctx: CanvasRenderingContext2D, stage: StageDefinition
     ctx.lineTo(scale.x, scale.y + 10);
     ctx.closePath();
     ctx.fill();
-
-    // Scale Platform Pan
     ctx.fillStyle = '#334155';
     ctx.fillRect(scale.x - scale.width / 2, scale.y, scale.width, 14);
-
-    // Scale Label
     ctx.fillStyle = '#0F172A';
-    ctx.font = 'bold 15px Jua, sans-serif';
+    ctx.font = 'bold 15px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
       `⚖️ 분수 저울: 목표 ${stage.fractionGoal.targetNumerator}/${stage.fractionGoal.targetDenominator} (${stage.fractionGoal.targetPercentage}%)`,
       scale.x,
-      scale.y + 65
+      scale.y + 65,
     );
-
     ctx.restore();
   }
 
-  // 3. Draw Symmetry Axis
-  if (stage.symmetryGoal && stage.symmetryGoal.axisX) {
+  if (stage.symmetryGoal?.type === 'line' && stage.symmetryGoal.axisX) {
     const ax = stage.symmetryGoal.axisX;
     ctx.save();
-    ctx.strokeStyle = '#EC4899';
+    ctx.strokeStyle = '#DB2777';
     ctx.lineWidth = 2.5;
     ctx.setLineDash([6, 6]);
     ctx.beginPath();
     ctx.moveTo(ax, 40);
     ctx.lineTo(ax, CANVAS_HEIGHT - 40);
     ctx.stroke();
-
     ctx.setLineDash([]);
-    ctx.fillStyle = '#BE185D';
-    ctx.font = 'bold 13px Jua, sans-serif';
+    ctx.fillStyle = '#9D174D';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'left';
+    // Beside the line, clear of the instruction card (top) and the toolbar (bottom).
+    ctx.fillText('대칭축', ax + 8, 150);
+    ctx.restore();
+  }
+
+  if (stage.symmetryGoal?.type === 'point' && stage.symmetryGoal.center) {
+    const c = stage.symmetryGoal.center;
+    ctx.save();
+    ctx.fillStyle = '#DB2777';
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#9D174D';
+    ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('대칭축 (Symmetry Axis)', ax, 30);
+    ctx.fillText('대칭의 중심', c.x, c.y + 100);
     ctx.restore();
   }
 }
 
-function drawOverlapPreview(
-  ctx: CanvasRenderingContext2D,
-  nemoni: CharacterState,
-  semoni: CharacterState
-) {
-  const nemoniWorld = transformPolygon(nemoni.polygon, nemoni.position, nemoni.rotation);
-  const semoniWorld = transformPolygon(semoni.polygon, semoni.position, semoni.rotation);
-
-  const overlapPieces = checkIntersection(nemoniWorld, semoniWorld);
-  if (!overlapPieces || overlapPieces.length === 0) return;
-
+function drawOverlapPreview(ctx: CanvasRenderingContext2D, overlapPieces: Point[][]) {
+  if (overlapPieces.length === 0) return;
   ctx.save();
   for (const piece of overlapPieces) {
     ctx.fillStyle = 'rgba(255, 230, 0, 0.4)';
     ctx.strokeStyle = '#D97706';
     ctx.lineWidth = 2;
     ctx.setLineDash([4, 4]);
-
-    ctx.beginPath();
-    piece.forEach(([x, y], idx) => {
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
+    tracePolygon(ctx, piece);
     ctx.fill();
     ctx.stroke();
-
-    // Draw cute Scissor mark at overlap centroid
     const c = calculateCentroid(piece);
     ctx.font = '20px sans-serif';
     ctx.textAlign = 'center';
@@ -922,62 +813,34 @@ function drawOverlapPreview(
   ctx.restore();
 }
 
-function drawCharacter(
-  ctx: CanvasRenderingContext2D,
-  char: CharacterState,
-  isActive: boolean
-) {
+function drawCharacter(ctx: CanvasRenderingContext2D, char: CharacterState, isActive: boolean) {
   const worldPoly = transformPolygon(char.polygon, char.position, char.rotation);
   if (worldPoly.length < 3) return;
 
   ctx.save();
-
-  // Active Glow Aura
   if (isActive) {
     ctx.shadowColor = char.color.fill;
     ctx.shadowBlur = 18;
   }
-
-  // Draw Body Polygon
   ctx.fillStyle = char.color.fill;
   ctx.strokeStyle = char.color.stroke;
   ctx.lineWidth = 4;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-
-  ctx.beginPath();
-  worldPoly.forEach(([x, y], idx) => {
-    if (idx === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
-  ctx.closePath();
+  tracePolygon(ctx, worldPoly);
   ctx.fill();
   ctx.stroke();
-
-  // Reset shadow for inner details
   ctx.shadowBlur = 0;
 
-  // Draw Centroid Eyes & Face
-  const centroidWorld = localToWorld(
-    calculateCentroid(char.polygon),
-    char.position,
-    char.rotation
-  );
-
+  const centroidWorld = localToWorld(calculateCentroid(char.polygon), char.position, char.rotation);
   drawCharacterFace(ctx, centroidWorld, char.rotation, char.expression, char.color.eye);
 
-  // Active Player Tag on Top
   if (isActive) {
     ctx.fillStyle = '#1E293B';
-    ctx.font = 'bold 12px Jua, sans-serif';
+    ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(
-      `▼ ${char.name} (조작중)`,
-      char.position.x,
-      char.position.y - 85
-    );
+    ctx.fillText(`▼ ${char.name} (조작중 · 잘리는 쪽)`, centroidWorld[0], Math.min(...worldPoly.map((p) => p[1])) - 10);
   }
-
   ctx.restore();
 }
 
@@ -986,7 +849,7 @@ function drawCharacterFace(
   pos: Point,
   rotationDeg: number,
   expression: CharacterState['expression'],
-  eyeColor: string
+  eyeColor: string,
 ) {
   ctx.save();
   ctx.translate(pos[0], pos[1]);
@@ -996,40 +859,31 @@ function drawCharacterFace(
   const eyeY = -4;
 
   if (expression === 'surprised') {
-    // Wide open eyes 'O O'
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.arc(-eyeSpacing, eyeY, 9, 0, Math.PI * 2);
     ctx.arc(eyeSpacing, eyeY, 9, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.fillStyle = eyeColor;
     ctx.beginPath();
     ctx.arc(-eyeSpacing, eyeY, 5, 0, Math.PI * 2);
     ctx.arc(eyeSpacing, eyeY, 5, 0, Math.PI * 2);
     ctx.fill();
-
-    // 'O' Mouth
     ctx.strokeStyle = eyeColor;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(0, 10, 6, 0, Math.PI * 2);
     ctx.stroke();
   } else if (expression === 'happy') {
-    // Happy squint eyes '^ ^'
     ctx.strokeStyle = eyeColor;
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
-
     ctx.beginPath();
     ctx.arc(-eyeSpacing, eyeY + 2, 7, Math.PI, 0);
     ctx.stroke();
-
     ctx.beginPath();
     ctx.arc(eyeSpacing, eyeY + 2, 7, Math.PI, 0);
     ctx.stroke();
-
-    // Big happy smile
     ctx.fillStyle = '#E11D48';
     ctx.beginPath();
     ctx.arc(0, 8, 8, 0, Math.PI);
@@ -1037,28 +891,21 @@ function drawCharacterFace(
     ctx.fill();
     ctx.stroke();
   } else {
-    // Normal cute eyes
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.arc(-eyeSpacing, eyeY, 7.5, 0, Math.PI * 2);
     ctx.arc(eyeSpacing, eyeY, 7.5, 0, Math.PI * 2);
     ctx.fill();
-
-    // Pupils
     ctx.fillStyle = eyeColor;
     ctx.beginPath();
     ctx.arc(-eyeSpacing + 1, eyeY, 4.5, 0, Math.PI * 2);
     ctx.arc(eyeSpacing + 1, eyeY, 4.5, 0, Math.PI * 2);
     ctx.fill();
-
-    // Catchlight twinkle
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.arc(-eyeSpacing + 2.5, eyeY - 2, 2, 0, Math.PI * 2);
     ctx.arc(eyeSpacing + 2.5, eyeY - 2, 2, 0, Math.PI * 2);
     ctx.fill();
-
-    // Cute smile
     ctx.strokeStyle = eyeColor;
     ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
@@ -1066,101 +913,74 @@ function drawCharacterFace(
     ctx.arc(0, 6, 6, 0.2, Math.PI - 0.2);
     ctx.stroke();
   }
-
   ctx.restore();
 }
 
-function drawProtractor(
-  ctx: CanvasRenderingContext2D,
-  pos: { x: number; y: number },
-  rotationDeg: number,
-  snapAngle: number
-) {
+function drawProtractor(ctx: CanvasRenderingContext2D, pos: { x: number; y: number }, rotationDeg: number) {
   ctx.save();
   ctx.translate(pos.x, pos.y);
-
   const radius = 95;
 
-  // Outer translucent circle
-  ctx.strokeStyle = 'rgba(79, 70, 229, 0.4)';
+  ctx.strokeStyle = 'rgba(79, 70, 229, 0.5)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Degree markings
-  ctx.font = '9px Fredoka, sans-serif';
+  ctx.font = '11px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#6366F1';
-
+  ctx.fillStyle = '#4338CA';
   for (let deg = 0; deg < 360; deg += 15) {
     const rad = (deg * Math.PI) / 180;
-    const isMajor = deg % 45 === 0;
-    const isRightAngle = deg % 90 === 0;
-
-    const innerR = isRightAngle ? radius - 14 : isMajor ? radius - 10 : radius - 6;
-
+    // Numbers at 30°, 45°, 60°, 90° ... (every multiple of 30 or 45), short ticks at the other 15° steps.
+    const labelled = deg % 30 === 0 || deg % 45 === 0;
+    const innerR = deg % 90 === 0 ? radius - 14 : labelled ? radius - 10 : radius - 6;
     ctx.beginPath();
     ctx.moveTo(Math.cos(rad) * innerR, Math.sin(rad) * innerR);
     ctx.lineTo(Math.cos(rad) * radius, Math.sin(rad) * radius);
     ctx.stroke();
-
-    if (isMajor) {
+    if (labelled) {
       const textR = radius + 14;
       ctx.fillText(`${deg}°`, Math.cos(rad) * textR, Math.sin(rad) * textR);
     }
   }
 
-  // Pointer indicating current angle
   const currentRad = (rotationDeg * Math.PI) / 180;
-  ctx.strokeStyle = '#EF4444';
+  ctx.strokeStyle = '#DC2626';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(0, 0);
   ctx.lineTo(Math.cos(currentRad) * radius, Math.sin(currentRad) * radius);
   ctx.stroke();
 
-  // Angle Badge Center
   ctx.fillStyle = '#1E1B4B';
   ctx.beginPath();
   ctx.arc(0, 0, 18, 0, Math.PI * 2);
   ctx.fill();
-
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 10px Fredoka, sans-serif';
+  ctx.font = 'bold 11px sans-serif';
   ctx.fillText(`${Math.round(rotationDeg)}°`, 0, 0);
-
   ctx.restore();
 }
 
 function drawFlyingPieces(ctx: CanvasRenderingContext2D, pieces: FlyingPiece[]) {
   if (pieces.length === 0) return;
-
   ctx.save();
   for (const piece of pieces) {
     ctx.globalAlpha = piece.opacity;
     ctx.fillStyle = piece.color;
     ctx.strokeStyle = piece.stroke;
     ctx.lineWidth = 2;
-
     ctx.save();
     ctx.translate(piece.position.x, piece.position.y);
     ctx.rotate((piece.rotation * Math.PI) / 180);
-
     const c = calculateCentroid(piece.polygon);
-
-    ctx.beginPath();
-    piece.polygon.forEach(([x, y], idx) => {
-      const lx = x - c[0];
-      const ly = y - c[1];
-      if (idx === 0) ctx.moveTo(lx, ly);
-      else ctx.lineTo(lx, ly);
-    });
-    ctx.closePath();
+    tracePolygon(ctx, piece.polygon.map(([x, y]) => [x - c[0], y - c[1]] as Point));
     ctx.fill();
     ctx.stroke();
     ctx.restore();
   }
   ctx.restore();
 }
+

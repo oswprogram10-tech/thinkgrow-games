@@ -27,7 +27,7 @@ test('shape-clippers manifest passes the manifest check', () => {
   assert.deepEqual(r.errors, []);
   assert.deepEqual(r.warnings, []);
   assert.equal(manifest.id, 'tg-shape-clippers');
-  assert.deepEqual(manifest.permissions, ['result', 'progress']);
+  assert.deepEqual(manifest.permissions, ['result', 'progress', 'save']);
 });
 
 test('shape-clippers builds a package that passes the app-rule check, with the SDK on top', () => {
@@ -40,7 +40,7 @@ test('shape-clippers builds a package that passes the app-rule check, with the S
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
   assert.equal(check.manifest.sdk, '1');
-  assert.deepEqual(check.manifest.permissions, ['result', 'progress']);
+  assert.deepEqual(check.manifest.permissions, ['result', 'progress', 'save']);
   const paths = readZip(built.zip).map((e) => e.path);
   assert.ok(paths.includes('thinkgrow-game-sdk.js'));
   assert.ok(paths.includes('index.html'));
@@ -161,6 +161,171 @@ test('browser: a teacher end shows a notice in the game', { skip, timeout: 90000
     await game.getByText('선생님이 게임을 끝냈습니다').waitFor({ timeout: 5000 });
   } finally {
     await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: clearing a stage sends progress and the confetti draws without breaking the CSP', { skip, timeout: 90000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  tmp ??= mkdtempSync(join(tmpdir(), 'tg-shape-clippers-'));
+  const built = buildPackage(GAME_DIR);
+  const zipPath = join(tmp, `clear-${built.fileName}`);
+  writeFileSync(zipPath, built.zip);
+  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode: 'play' } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const problems = [];
+  page.on('pageerror', (err) => problems.push(`pageerror: ${err.message}`));
+  page.on('console', (msg) => {
+    if (/favicon/.test(msg.location().url)) return;
+    if (msg.type() === 'error' || /content security policy|refused to/i.test(msg.text())) problems.push(`console ${msg.type()}: ${msg.text()}`);
+  });
+  try {
+    await page.goto(shell.shellUrl);
+    await page.waitForFunction(() => window.__devShell?.loaded && window.__devShell.state?.ready === true, null, { timeout: 15000, polling: 50 });
+    const game = page.frameLocator('iframe');
+    await game.getByRole('button', { name: /스테이지:/ }).click();
+    await game.getByRole('button', { name: /3-1\. 1\/2/ }).click();
+    // Stage 3-1: semoni covers the right half of nemoni, nemoni is cut to 1/2 and moved onto the scale.
+    await game.getByRole('img', { name: /놀이판. 네모니와 세모니/ }).click({ position: { x: 5, y: 5 } }); // an empty corner of the board
+    await page.keyboard.press('2'); // semoni
+    for (let i = 0; i < 11; i++) await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('1'); // nemoni
+    await page.keyboard.press('Space');
+    // What is left of nemoni (its left half) has to stand on the scale.
+    for (let i = 0; i < 46; i++) await page.keyboard.press('ArrowRight');
+    await game.getByText('스테이지 클리어!').waitFor({ timeout: 5000 });
+    await page.waitForFunction(() => window.__devShell.state.progress?.stage === '3-1', null, { timeout: 5000, polling: 50 });
+    const progress = await page.evaluate(() => window.__devShell.state.progress);
+    assert.equal(progress.value, 1 / STAGE_COUNT);
+    // The confetti canvas stays a normal 2D canvas (a blocked worker would have taken it over).
+    const frame = page.frames().find((f) => f !== page.mainFrame());
+    const confetti = await frame.evaluate(() => {
+      const c = document.querySelector('body > canvas');
+      try { return c ? (c.getContext('2d') ? 'ok' : 'no context') : 'no canvas'; } catch (err) { return err.name; }
+    });
+    assert.equal(confetti, 'ok');
+    // The cleared stage is saved for the next lesson (permission "save").
+    await page.waitForFunction(() => window.__devShell.state.hasSaved === true, null, { timeout: 5000, polling: 50 });
+    assert.deepEqual(await page.evaluate(() => window.__devShell.state.saved), { v: 1, cleared: ['3-1'] });
+    // Keyboard: the clear window takes focus on "next", and Enter moves on.
+    await frame.waitForFunction(() => /다음 스테이지로/.test(document.activeElement?.textContent ?? ''), null, { timeout: 5000 });
+    await page.keyboard.press('Enter');
+    await game.getByRole('button', { name: /스테이지: 3-2/ }).waitFor({ timeout: 5000 });
+    // Tab moves focus between buttons (the game no longer takes Tab for itself).
+    await frame.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('Tab');
+    assert.equal(await frame.evaluate(() => document.activeElement?.tagName), 'BUTTON');
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: pause freezes the board, Space after a mouse click still cuts, switching tabs keeps the board', { skip, timeout: 90000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  tmp ??= mkdtempSync(join(tmpdir(), 'tg-shape-clippers-'));
+  const built = buildPackage(GAME_DIR);
+  const zipPath = join(tmp, `pause-${built.fileName}`);
+  writeFileSync(zipPath, built.zip);
+  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode: 'play' } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    await page.goto(shell.shellUrl);
+    await page.waitForFunction(() => window.__devShell?.loaded && window.__devShell.state?.ready === true, null, { timeout: 15000, polling: 50 });
+    const game = page.frameLocator('iframe');
+    const frame = () => page.frames().find((f) => f !== page.mainFrame());
+    await game.getByRole('button', { name: /게임 끝내기/ }).waitFor({ timeout: 15000 });
+    // Stage 1-1: the fill gauge changes as soon as nemoni moves over the target frame.
+    const gauge = () => game.getByText(/% \/ 88% 이상/).innerText();
+    const right = async (n) => { for (let i = 0; i < n; i++) await page.keyboard.press('ArrowRight'); };
+    // The HUD is updated as a non-urgent render: poll for a change, or wait a moment before saying "no change".
+    const changedFrom = async (prev) => {
+      for (let i = 0; i < 40; i++) { const now = await gauge(); if (now !== prev) return now; await page.waitForTimeout(50); }
+      return prev;
+    };
+    const settled = async () => { await page.waitForTimeout(400); return gauge(); };
+    await game.getByRole('img', { name: /놀이판. 네모니와 세모니/ }).click({ position: { x: 5, y: 5 } });
+    const g0 = await gauge();
+    await right(45);
+    await changedFrom(g0);
+    const g1 = await settled();
+    assert.notEqual(g1, g0, 'keys move nemoni before the pause (control)');
+
+    // A mouse click on a tool button must not leave Space pressing that button.
+    const grid = game.getByRole('button', { name: '모눈종이' }).first();
+    await grid.click();
+    const pressed = await grid.getAttribute('aria-pressed');
+    await page.keyboard.press('Space');
+    assert.equal(await grid.getAttribute('aria-pressed'), pressed, 'Space did not toggle the grid again');
+
+    await page.click('#pause');
+    await game.getByText('선생님이 잠시 멈췄어요').waitFor({ timeout: 5000 });
+    // The shell buttons take the keyboard focus; give it back to the game (here: the pause notice).
+    await game.getByText('선생님이 잠시 멈췄어요').click();
+    assert.equal(await frame().evaluate(() => document.hasFocus()), true, 'the game has the keyboard');
+    await right(5);
+    assert.equal(await settled(), g1, 'keys do nothing while paused');
+    assert.equal(await game.getByRole('button', { name: /게임 끝내기/ }).isDisabled(), true, 'cannot hand in during a pause');
+    await page.click('#resume');
+    await game.getByText('선생님이 잠시 멈췄어요').waitFor({ state: 'hidden', timeout: 5000 });
+    await game.getByRole('img', { name: /놀이판. 네모니와 세모니/ }).click({ position: { x: 5, y: 5 } });
+    await right(5);
+    await changedFrom(g1);
+    const g2 = await settled();
+    assert.notEqual(g2, g1, 'keys work again after resume');
+
+    // Leaving for the sandbox and coming back keeps the board as it was.
+    await game.getByRole('button', { name: /자유 실험실/ }).click();
+    await game.getByRole('button', { name: /모험 모드/ }).click();
+    assert.equal(await settled(), g2);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: Tailwind spacing applies and nothing is pushed out of reach on short or narrow screens', { skip, timeout: 90000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  tmp ??= mkdtempSync(join(tmpdir(), 'tg-shape-clippers-'));
+  const built = buildPackage(GAME_DIR);
+  const zipPath = join(tmp, `layout-${built.fileName}`);
+  writeFileSync(zipPath, built.zip);
+  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode: 'play' } });
+  try {
+    for (const [width, height] of [[844, 390], [768, 1024], [1366, 768]]) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      try {
+        await page.goto(shell.shellUrl);
+        await page.waitForFunction(() => window.__devShell?.loaded && window.__devShell.state?.ready === true, null, { timeout: 15000, polling: 50 });
+        const frame = page.frames().find((f) => f !== page.mainFrame());
+        await frame.getByRole('button', { name: /게임 끝내기/ }).waitFor({ timeout: 15000 });
+        const m = await frame.evaluate(() => {
+          const end = [...document.querySelectorAll('button')].find((b) => /게임 끝내기/.test(b.textContent));
+          const r = end.getBoundingClientRect();
+          const main = document.querySelector('main');
+          main.scrollTop = 0;
+          const small = [...document.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((b) => b.width > 0 && b.height < 24);
+          return {
+            padding: parseFloat(getComputedStyle(end).paddingLeft),
+            endInView: r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+            hudBelowMainTop: main.querySelector('h2').getBoundingClientRect().top >= main.getBoundingClientRect().top,
+            smallButtons: small.length,
+          };
+        });
+        const where = `${width}x${height}`;
+        assert.ok(m.padding > 0, `${where}: button padding is applied (an unlayered * reset would zero it)`);
+        assert.ok(m.endInView, `${where}: the end button is fully on screen`);
+        assert.ok(m.hudBelowMainTop, `${where}: the top HUD can be scrolled to`);
+        assert.equal(m.smallButtons, 0, `${where}: no button is shorter than 24px`);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
     await shell.close();
   }
 });
