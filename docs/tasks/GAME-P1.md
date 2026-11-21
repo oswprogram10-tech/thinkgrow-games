@@ -33,7 +33,7 @@ GAME-V9의 "게임 규칙·맵·그래픽은 바꾸지 않는다"는 이 카드�
 | 2 | 서버가 모둠마다 판을 돌린다. 입력(`INPUT`) → 상태(`SNAPSHOT`, 초당 20번). 서버가 클리어를 판정하고, 스테이지 묶음·맵을 보내고, 재접속을 처리하고, 메시지 횟수를 제한한다. 시작 규칙(진행 중인 모둠은 다시 시작하지 않음, 빈 모둠은 시작하지 않음). 학생의 `STAGE_CLEARED_EVENT`와 `*_SYNC` 중계를 없앤다. | 끝 |
 | 3 | 학생 화면: 입력 보내기, 받은 상태를 0.1초 늦춰 부드럽게 그리기. 판 비율 유지, 터치 버튼을 판 밖으로, 고해상도. 한국어 문구와 조작법. 색 대비. 화면 읽기 안내 | 끝 |
 | 4 | 교사 화면·스튜디오: 스테이지 묶음 고르기, 모둠 타이머, '블록 제자리' 버튼. 스튜디오 시험 플레이를 공용 엔진으로 하고 맵 검사(`checkMap`) 결과를 보여 준다. 캔버스 맞춤과 포인터 입력 | 끝 |
-| 5 | 학년·과목별 기본 스테이지 묶음(교사 검토 필요) | |
+| 5 | ~~학년·과목별 기본 스테이지 묶음~~ → 교사가 문제를 직접 입력(스테이지 만들기) | 끝 |
 | 6 | 브라우저 시험: 학생 둘이 한 모둠에서 서로 보이는지, 스위치를 밟고 지나가기, 무거운 블록, 모두 출구, 개발자 도구로 클리어를 보내도 안 되는지, 재접속, 30명 모의 부하 | `tests/server/pico.browser.test.js` 16개 끝(키·포인터 입력만 씀). 30명 모의 부하는 아직 |
 
 2~4단계는 함께 들어가야 게임이 다시 끝까지 돈다. 학생 화면이 새 메시지를 알아야 하기 때문이다. 그래서 2~4단계를 한 묶음으로 넣었다. 이 묶음에 맞춰 단위 시험 `tests/server/pico.test.js`를 고쳤다. 학생이 보낸 클리어는 무시하고, 실제로 걸어서 모두 출구에 들어가야 클리어되는지 본다.
@@ -74,7 +74,8 @@ GAME-V9의 "게임 규칙·맵·그래픽은 바꾸지 않는다"는 이 카드�
 - `TEACHER_COMMAND {action, message}`: `action`은 `SEND_HINT`, `FORCE_OPEN_DOOR`, `RESET_BLOCKS` 중 하나다. 문과 블록은 서버 판에서 이미 바뀌었으므로 화면은 안내만 한다.
 
 교사 → 서버
-- 그대로: `REGISTER_TEACHER_DASHBOARD`, `CONFIG_SUBJECT_ROOM`(학년이 없으면 지금 값을 유지), `PAUSE_STAGE_COMMAND`, `END_GROUP_SESSION`.
+- 그대로: `REGISTER_TEACHER_DASHBOARD`, `PAUSE_STAGE_COMMAND`, `END_GROUP_SESSION`.
+- 없앤 것(2026-11-21): `CONFIG_SUBJECT_ROOM`과 수업 과목·학년·단원 설정. 무엇을 할지는 스테이지 묶음이 정한다. 학생 대기 화면의 과목 글자와 결과 CSV의 과목·단원 칸도 뺐다.
 - `START_STAGE_COMMAND {groupId}`: `0`이면 접속자가 있고 WAITING·CLEARED·PAUSED인 모둠만 시작한다. 진행 중인 모둠은 다시 시작하지 않는다.
 - `TEACHER_INTERVENE {groupId, action}`: `action`은 `SEND_HINT`(message 포함), `FORCE_OPEN_DOOR`, `RESET_BLOCKS` 중 하나다.
 - `SET_STAGE_SET {stages}`: `[{mapId} | {problem, decoys}]`, 20개까지. 빈 목록이면 기본 스테이지를 쓴다. n단계는 목록의 n번째이고, 목록보다 길어지면 마지막 것을 쓴다. 문제 하나라도 쓸 수 없으면 `ERROR {code:'stage_set', message:'N단계 문제: …'}`를 보내고 아무것도 바꾸지 않는다. 예전 `{mapIds}`도 받는다.

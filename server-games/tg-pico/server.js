@@ -50,11 +50,11 @@ const MAP_TOKEN_CHARS = 20;
 const SUBJECTS = new Set(['MATH', 'KOREAN', 'SCIENCE', 'SOCIAL', 'ENGLISH', 'CUSTOM']);
 const STATUSES = new Set(['WAITING', 'IN_PROGRESS', 'PAUSED', 'CLEARED', 'CLOSED', 'STUCK']);
 const TEACHER_EVENTS = new Set([
-  'REGISTER_TEACHER_DASHBOARD', 'CONFIG_SUBJECT_ROOM', 'START_STAGE_COMMAND',
+  'REGISTER_TEACHER_DASHBOARD', 'START_STAGE_COMMAND',
   'PAUSE_STAGE_COMMAND', 'END_GROUP_SESSION', 'TEACHER_INTERVENE', 'SET_STAGE_SET',
 ]);
 const STAGE_EVENT_KINDS = new Set(['socket_filled', 'socket_wrong', 'block_returned', 'exit_open']);
-const DEFAULT_CONFIG = { subject: 'MATH', grade: 2, unitTitle: '곱셈구구', stageSet: [] };
+const DEFAULT_CONFIG = { stageSet: [] }; // what to play is the stage set (problems the teacher typed, studio maps)
 
 function cleanText(value, max) {
   return typeof value === 'string' ? Array.from(value.replace(/[\u0000-\u001f\u007f]/g, ' ')).slice(0, max).join('').trim() : '';
@@ -187,9 +187,6 @@ state.persist({
     if (!data || typeof data !== 'object') return room;
     if (data.config && typeof data.config === 'object') {
       room.config = {
-        subject: SUBJECTS.has(data.config.subject) ? data.config.subject : DEFAULT_CONFIG.subject,
-        grade: isInt(data.config.grade, 1, 6) ? data.config.grade : DEFAULT_CONFIG.grade,
-        unitTitle: cleanText(data.config.unitTitle, 100),
         stageSet: Array.isArray(data.config.stageSet) ? data.config.stageSet.slice(0, MAX_STAGES) : [],
       };
     }
@@ -277,7 +274,7 @@ function groupView(room, g) {
 function sessionView(room) {
   const groups = {};
   for (const [id, g] of Object.entries(room.groups)) groups[id] = groupView(room, g);
-  return { subject: room.config.subject, grade: room.config.grade, unitTitle: room.config.unitTitle, stageSet: room.config.stageSet, totalGroups: TOTAL_GROUPS, groups };
+  return { stageSet: room.config.stageSet, totalGroups: TOTAL_GROUPS, groups };
 }
 
 function broadcastTeachers(room, obj) { const text = json(obj); for (const t of room.teachers) t.send(text); }
@@ -414,7 +411,7 @@ function sendGroupState(room, st, id) {
   const g = room.groups[st.groupId];
   send(st.socket, {
     event: 'JOIN_GROUP_SUCCESS', groupId: g.groupId, studentName: st.name, currentStage: g.currentStage, status: g.status,
-    subject: room.config.subject, unitTitle: room.config.unitTitle, members: publicMembers(membersOf(room, g.groupId)),
+    members: publicMembers(membersOf(room, g.groupId)),
   });
   if (!g.world) return;
   if (g.status === 'IN_PROGRESS') send(st.socket, { ...stageMessage(g, id, 'STAGE_START_SIGNAL'), resume: true });
@@ -479,14 +476,14 @@ function csvCell(value) {
   return `"${text.replace(/"/g, '""')}"`;
 }
 function buildCsv(room) {
-  let csv = '﻿모둠,과목,단원,조원 명단,클리어 스테이지 수,총 소요 시간,세부 기록\n';
+  let csv = '﻿모둠,조원 명단,클리어 스테이지 수,총 소요 시간,세부 기록\n';
   for (let i = 1; i <= TOTAL_GROUPS; i += 1) {
     const g = room.groups[i];
     const names = [...room.participants[i].values()];
     const members = names.join(' / ') || '없음';
     const detail = g.clearedStages.map((s) => `Stage ${s.stageId}(${s.clearTimeStr})`).join('; ') || '기록 없음';
     const total = `${Math.floor(g.totalSeconds / 60)}분 ${Math.floor(g.totalSeconds % 60)}초`;
-    csv += [`${i}모둠`, room.config.subject, room.config.unitTitle, members, g.clearedStages.length, total, detail].map(csvCell).join(',') + '\n';
+    csv += [`${i}모둠`, members, g.clearedStages.length, total, detail].map(csvCell).join(',') + '\n';
   }
   return csv;
 }
@@ -504,17 +501,6 @@ function handleTeacher(room, conn, msg) {
     case 'REGISTER_TEACHER_DASHBOARD':
       send(conn, { event: 'INIT_DASHBOARD_STATE', sessionState: sessionView(room), maps: room.maps.map(mapSummary), stageSet: room.config.stageSet, serverNow: Date.now() });
       break;
-    case 'CONFIG_SUBJECT_ROOM': {
-      room.config = {
-        ...room.config,
-        subject: SUBJECTS.has(msg.subject) ? msg.subject : 'MATH',
-        grade: isInt(msg.grade, 1, 6) ? msg.grade : room.config.grade,
-        unitTitle: cleanText(msg.unitTitle, 100),
-      };
-      broadcastTeachers(room, { event: 'SESSION_CONFIG_CHANGED', sessionState: sessionView(room), stageSet: room.config.stageSet, serverNow: Date.now() });
-      for (const s of room.students.values()) send(s.socket, { event: 'SESSION_CONFIG_CHANGED', subject: room.config.subject, unitTitle: room.config.unitTitle });
-      break;
-    }
     case 'SET_STAGE_SET': {
       // {stages: [{mapId} | {problem, decoys}]}; the first GAME-P1 format {mapIds: [...]} is still taken
       const list = Array.isArray(msg.stages) ? msg.stages : Array.isArray(msg.mapIds) ? msg.mapIds : [];
@@ -640,7 +626,6 @@ function handleHello(room, conn, ctx) {
   const closedGroups = Object.values(room.groups).filter((g) => g.isClosed).map((g) => g.groupId);
   send(conn, {
     event: 'HELLO_OK', run_id: ctx.run_id, studentName: st.name, totalGroups: TOTAL_GROUPS, closedGroups, hasGroup: !!st.groupId,
-    subject: room.config.subject, unitTitle: room.config.unitTitle,
   });
   if (fullOnReturn) send(conn, { event: 'JOIN_GROUP_REJECTED', code: 'GROUP_FULL', message: `그사이 모둠이 ${GROUP_SIZE}명으로 다 찼어요. 다른 모둠을 골라 주세요.` });
   if (st.groupId) {

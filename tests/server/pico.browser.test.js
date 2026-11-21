@@ -590,7 +590,7 @@ test('browser: the stage is cleared only when both are in the exit, and only the
   const file = await download;
   assert.equal(file.suggestedFilename(), 'pico_class_report.csv');
   const saved = readFileSync(await file.path(), 'utf8');
-  assert.ok(saved.startsWith('﻿모둠,과목,단원,조원 명단'), 'with the byte order mark so a spreadsheet reads the Korean');
+  assert.ok(saved.startsWith('﻿모둠,조원 명단'), 'with the byte order mark so a spreadsheet reads the Korean');
   assert.match(saved, /3모둠.*김하늘 \/ 이서준.*Stage 1\(/);
   assert.match(saved, /2모둠.*박지우/);
   assert.equal(saved.trim().split('\n').length, 7);

@@ -278,7 +278,6 @@
       <span class="member-tag">나 (대기 중)</span>
     </div>
 
-    <div style="font-size: 12px; color: var(--muted); margin-bottom: 18px;" id="waitingUnitText">수학: 괄호와 곱셈 퍼즐</div>
     <button class="btn-join btn-secondary" id="btnLeaveGroup" onclick="leaveGroup()">다른 모둠 고르기</button>
   </section>
 
@@ -480,9 +479,6 @@
       }
     }
 
-    function setUnitText(subject, unitTitle) {
-      if (unitTitle) $('waitingUnitText').textContent = `${subjectKo(subject) || '수학'}: ${unitTitle}`;
-    }
 
     function setStagePill(n) { $('hudStagePill').textContent = `${n}단계`; }
 
@@ -498,7 +494,6 @@
         myName = msg.studentName || myName;
         $('myNameText').textContent = myName || '-';
         markClosedGroups(msg.closedGroups);
-        setUnitText(msg.subject, msg.unitTitle);
         setServerStatus(true, '선생님 서버 연결됨');
         if (!msg.hasGroup && myGroupId && !isSessionEnded) backToLobby('모둠에서 나왔어요. 다시 골라 주세요.');
       } else if (msg.event === 'JOIN_GROUP_SUCCESS') {
@@ -509,7 +504,6 @@
         $('waitGroupNameText').textContent = `${myGroupId}모둠 대기실`;
         $('hudGroupName').textContent = `${myGroupId}모둠`;
         setStagePill(currentStage);
-        setUnitText(msg.subject, msg.unitTitle);
         renderMemberList(msg.members || []);
         showLobbyError('');
         if ($('screenLobby').classList.contains('active')) switchScreen('waiting');
@@ -523,7 +517,6 @@
       } else if (msg.event === 'NEW_PLAYER_JOINED' || msg.event === 'PLAYER_DISCONNECTED') {
         renderMemberList(msg.members || []);
       } else if (msg.event === 'SESSION_CONFIG_CHANGED') {
-        setUnitText(msg.subject, msg.unitTitle);
       } else if (msg.event === 'STAGE_START_SIGNAL') {
         onStageSignal(msg, true);
       } else if (msg.event === 'STAGE_PAUSE_SIGNAL') {
@@ -628,7 +621,7 @@
       elapsedBase = Math.max(0, Number(msg.elapsedSeconds) || 0);
       elapsedAt = Date.now();
       $('hudQuizGoal').textContent = goalText(world);
-      $('helpSub').textContent = [subjectKo(mapInfo.subject), mapInfo.title].filter(Boolean).join(' · ');
+      $('helpSub').textContent = [mapInfo.subject === 'CUSTOM' ? '' : subjectKo(mapInfo.subject), mapInfo.title].filter(Boolean).join(' · ');
       cleared = !!(msg.snapshot && (msg.snapshot.x & 2));
       isSessionEnded = false;
       hideGameState();

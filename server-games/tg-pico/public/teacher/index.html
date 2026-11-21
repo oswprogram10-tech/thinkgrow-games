@@ -261,23 +261,6 @@
   <!-- 컨트롤 바 -->
   <div class="control-bar">
     <div class="course-selector">
-      <label for="courseSubject">수업 과목:</label>
-      <select id="courseSubject" onchange="updateCourseConfig()">
-        <option value="MATH" data-unit="괄호와 혼합계산">수학 (Math) - 괄호와 혼합계산</option>
-        <option value="KOREAN" data-unit="문장 성분과 어순 정렬">국어 (Korean) - 문장 성분과 어순 정렬</option>
-        <option value="SCIENCE" data-unit="생태계 먹이사슬과 상태변화">과학 (Science) - 생태계 먹이사슬과 상태변화</option>
-        <option value="SOCIAL" data-unit="역사 연대기 배열">사회 (Social) - 역사 연대기 배열</option>
-        <option value="ENGLISH" data-unit="5형식 문장 구성">영어 (English) - 5형식 문장 구성</option>
-        <option value="CUSTOM" data-unit="스튜디오 제작 맵">커스텀 맵 (스튜디오 제작 맵)</option>
-      </select>
-      <label for="courseGrade">학년:</label>
-      <select id="courseGrade" onchange="updateCourseConfig()">
-        <option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option>
-        <option value="4" selected>4학년</option><option value="5">5학년</option><option value="6">6학년</option>
-      </select>
-    </div>
-
-    <div class="course-selector">
       <button id="btnStageSet" onclick="openStageSet()">🗂 스테이지 만들기</button>
       <span id="stageSetInfo" class="stage-set-info" aria-live="polite"></span>
     </div>
@@ -487,7 +470,6 @@
       if (msg.event === 'INIT_DASHBOARD_STATE') {
         sessionData = msg.sessionState;
         savedMaps = msg.maps || [];
-        syncConfigControls();
         syncTimers(sessionData.groups, msg.serverNow);
         renderGroups();
         renderMapInfo();
@@ -495,7 +477,6 @@
       } else if (msg.event === 'SESSION_CONFIG_CHANGED') {
         if (!sessionData) return;
         sessionData = msg.sessionState;
-        syncConfigControls(); // 다른 교사 탭에서 바꾼 과목·학년도 따라간다
         syncTimers(sessionData.groups, msg.serverNow);
         renderGroups();
       } else if (msg.event === 'MAPS_CHANGED') {
@@ -526,24 +507,6 @@
     function renderMapInfo() {
       const el = $('mapInfo');
       el.textContent = savedMaps.length ? `스튜디오에서 올린 맵 ${savedMaps.length}개 보관 중` : '';
-    }
-
-    // ─── 과목·학년 ───
-    function syncConfigControls() {
-      if (!sessionData) return;
-      const subject = $('courseSubject');
-      const grade = $('courseGrade');
-      if (sessionData.subject && Array.from(subject.options).some(o => o.value === sessionData.subject)) subject.value = sessionData.subject;
-      if (sessionData.grade && Number(sessionData.grade) >= 1 && Number(sessionData.grade) <= 6) grade.value = String(sessionData.grade);
-    }
-    function updateCourseConfig() {
-      const select = $('courseSubject');
-      sendCmd({
-        event: 'CONFIG_SUBJECT_ROOM',
-        subject: select.value,
-        grade: Number($('courseGrade').value),
-        unitTitle: select.selectedOptions[0].dataset.unit || ''
-      });
     }
 
     // ─── 스테이지 만들기: 문제를 직접 쓰거나 스튜디오 맵을 고른다 ───

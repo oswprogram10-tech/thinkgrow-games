@@ -250,7 +250,7 @@ test('pico: a student cannot use teacher actions (start, pause, end, hint, open 
     { event: 'START_STAGE_COMMAND', groupId: 0 }, { event: 'PAUSE_STAGE_COMMAND', groupId: 0 }, { event: 'END_GROUP_SESSION', groupId: 1 },
     { event: 'TEACHER_INTERVENE', groupId: 1, action: 'SEND_HINT', message: '가짜 힌트' },
     { event: 'TEACHER_INTERVENE', groupId: 1, action: 'FORCE_OPEN_DOOR' },
-    { event: 'CONFIG_SUBJECT_ROOM', subject: 'SOCIAL', unitTitle: 'hack' }, { event: 'REGISTER_TEACHER_DASHBOARD' },
+    { event: 'SET_STAGE_SET', stages: [{ problem: 'hack' }] }, { event: 'REGISTER_TEACHER_DASHBOARD' },
   ]) {
     s.mark();
     s.say(msg);
@@ -286,7 +286,7 @@ test('pico: groups; two students with the same name are two people; groups and c
   assert.deepEqual((await t.until('SESSION_CONFIG_CHANGED')).stageSet, [{ mapId: walkId }], 'unknown map ids are dropped');
   assert.equal(t.init.sessionState.totalGroups, 6);
   assert.equal(Object.keys(t.init.sessionState.groups).length, 6);
-  assert.equal(t.init.sessionState.subject, 'MATH');
+  assert.equal('subject' in t.init.sessionState, false, 'no subject setting: the stage set says what is played');
   const a = await studentOf(game, 1, 'c1', 'run-1', '김하늘');
   const b = await studentOf(game, 2, 'c1', 'run-1', '김하늘'); // same name, another person
   const c = await studentOf(game, 3, 'c1', 'run-1', '이서준');
@@ -488,9 +488,9 @@ test('pico: the results CSV lists every group and everybody who took part (names
   assert.match(res.headers['content-type'], /text\/csv/);
   assert.match(res.headers['content-disposition'], /attachment; filename="pico_class_report\.csv"/);
   const lines = res.text.replace(/^﻿/, '').trim().split('\n');
-  assert.equal(lines[0], '모둠,과목,단원,조원 명단,클리어 스테이지 수,총 소요 시간,세부 기록');
+  assert.equal(lines[0], '모둠,조원 명단,클리어 스테이지 수,총 소요 시간,세부 기록');
   assert.equal(lines.length, 7, 'header and six groups');
-  assert.match(lines[1], /^"1모둠","MATH".*김하늘 \/ 김하늘/);
+  assert.match(lines[1], /^"1모둠","김하늘 \/ 김하늘"/);
   assert.match(lines[1], /Stage 1\(00:0\d\)/, 'the cleared stage is in the details');
   assert.match(lines[2], /이서준/, 'group 2 had a student who left it');
   assert.match(lines[4], /"'=1\+1"/, 'a formula is not left as it is');
@@ -598,7 +598,7 @@ test('pico: the teacher is told when the map list changes (every teacher screen 
 // ------------------------------------------------------------------ state, runs
 test('pico: state is exported, a new process takes it, and the classroom is the same (maps, groups, progress, results)', async () => {
   const t = await teacherOf(game, 'c1');
-  t.say({ event: 'CONFIG_SUBJECT_ROOM', subject: 'SCIENCE', unitTitle: '과학 (Science) - 생태계 먹이사슬과 상태변화' });
+  t.say({ event: 'SET_STAGE_SET', stages: [{ problem: '3 + 4 = 7' }] });
   await t.until('SESSION_CONFIG_CHANGED');
   const exported = (await http(`${game.url}/__thinkgrow/state?class_id=c1`)).json();
   assert.equal(exported.loaded, true);
@@ -612,7 +612,7 @@ test('pico: state is exported, a new process takes it, and the classroom is the 
   assert.equal((await restore(fresh, 'c1', exported.state)).status, 204);
   const tf = await teacherOf(fresh, 'c1');
   const st = tf.init.sessionState;
-  assert.equal(st.subject, 'SCIENCE');
+  assert.deepEqual(st.stageSet, [{ problem: '3 + 4 = 7', decoys: [] }]);
   assert.equal(tf.init.maps.length, 19);
   assert.equal(st.groups[1].status, 'CLOSED');
   assert.equal(st.groups[1].clearedStages.length, 1);
@@ -665,7 +665,7 @@ test('pico: reopening the room (new run_id) starts a new run: groups, progress a
   const { sessionState: st, maps } = t.init;
   assert.deepEqual(Object.values(st.groups).map((g) => [g.status, g.currentStage, g.clearedStages.length, g.members.length, g.isClosed]), Array(6).fill(['WAITING', 1, 0, 0, false]));
   assert.equal(maps.length, 19, 'the class\'s maps carry over');
-  assert.equal(st.subject, 'SCIENCE', 'the lesson setting carries over');
+  assert.deepEqual(st.stageSet, [{ problem: '3 + 4 = 7', decoys: [] }], 'the lesson setting (the stage set) carries over');
   await waitUntil(() => oldTeacher.closeCode === 1001 && oldStudent.closeCode === 1001, { message: 'sockets of the old run are closed' });
   const s = await studentOf(game, 3, 'c1', 'run-2', '이서준');
   const ok = await hello(s);
