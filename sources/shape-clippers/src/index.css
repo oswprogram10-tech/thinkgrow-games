@@ -38,3 +38,19 @@ body {
 h1, h2, h3, h4, .font-heading {
   font-family: 'Jua', 'Fredoka', 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
 }
+
+/* Large screens (classroom TV, projector): everything is sized in rem, so a larger root size scales the
+   header, the HUD and the board together. */
+@media (min-width: 1600px) and (min-height: 900px) {
+  html {
+    font-size: 20px;
+  }
+}
+
+/* Reduced motion: no pop-in or bounce animations. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-bounceOnce {
+    animation: none;
+  }
+}

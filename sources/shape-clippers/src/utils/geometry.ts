@@ -241,8 +241,50 @@ export function clipPolygons(
       totalPiecesCount: allPieces.length,
     };
   } catch (err) {
-    console.error('Clipping error:', err);
+    clipErrorHandler?.(err);
     return null;
+  }
+}
+
+export type CutOutcome =
+  | { status: 'ok'; main: Point[]; severed: Point[][]; area: number }
+  | { status: 'no-overlap' | 'vanish' | 'too-small' | 'hole' | 'error' };
+
+let clipErrorHandler: ((err: unknown) => void) | null = null;
+/** Called when the clipping library throws (the game forwards it to the platform as an error report). */
+export function setClipErrorHandler(fn: ((err: unknown) => void) | null) {
+  clipErrorHandler = fn;
+}
+
+/**
+ * The game's cut: `target` minus `cutter` (world coordinates). The largest piece stays the body, smaller
+ * pieces fly off. Refused when the shapes do not overlap, when nothing would be left, when the body would
+ * drop below `minArea`, or when the cutter sits wholly inside the target (a hole cannot be shown).
+ */
+export function cutPolygon(target: Point[], cutter: Point[], minArea: number): CutOutcome {
+  try {
+    const ringA = toClosedRing(target);
+    const ringB = toClosedRing(cutter);
+    if (ringA.length < 4 || ringB.length < 4) return { status: 'error' };
+    const overlap = polygonClipping.intersection([[ringA]], [[ringB]]);
+    const overlapArea = (overlap ?? []).reduce((sum, poly) => sum + (poly?.[0] ? calculatePolygonArea(cleanRing(poly[0])) : 0), 0);
+    if (overlapArea <= 10) return { status: 'no-overlap' };
+    const raw = polygonClipping.difference([[ringA]], [[ringB]]);
+    const pieces: { polygon: Point[]; area: number; holes: number }[] = [];
+    for (const poly of raw ?? []) {
+      if (!poly || poly.length === 0) continue;
+      const cleaned = cleanRing(poly[0]);
+      const area = calculatePolygonArea(cleaned);
+      if (cleaned.length >= 3 && area > 20) pieces.push({ polygon: cleaned, area, holes: poly.length - 1 });
+    }
+    if (pieces.length === 0) return { status: 'vanish' };
+    pieces.sort((a, b) => b.area - a.area);
+    if (pieces[0].holes > 0) return { status: 'hole' };
+    if (pieces[0].area < minArea) return { status: 'too-small' };
+    return { status: 'ok', main: pieces[0].polygon, severed: pieces.slice(1).map((p) => p.polygon), area: pieces[0].area };
+  } catch (err) {
+    clipErrorHandler?.(err);
+    return { status: 'error' };
   }
 }
 
@@ -268,7 +310,8 @@ export function checkIntersection(polyAWorld: Point[], polyBWorld: Point[]): Poi
       }
     }
     return intersectionPieces.length > 0 ? intersectionPieces : null;
-  } catch {
+  } catch (err) {
+    clipErrorHandler?.(err);
     return null;
   }
 }
@@ -429,7 +472,9 @@ export function createParallelogram(width: number, height: number, skew: number)
 }
 
 /**
- * Format an area ratio into kid-friendly fractions (e.g. 0.75 -> 3/4)
+ * Format an area ratio for children. A fraction is shown only when the ratio really is that fraction
+ * (within half a percent); near a common fraction the text says which side it is on, so 47% is never
+ * labelled "1/2".
  */
 export function formatAsFraction(ratio: number): {
   fractionText: string;
@@ -439,52 +484,40 @@ export function formatAsFraction(ratio: number): {
   denominator: number;
 } {
   const percentage = Math.round(ratio * 100);
+  const percentageText = `${percentage}%`;
   const commonFractions = [
-    { num: 1, den: 8, val: 1 / 8 },
-    { num: 1, den: 4, val: 1 / 4 },
-    { num: 3, den: 8, val: 3 / 8 },
-    { num: 1, den: 3, val: 1 / 3 },
-    { num: 1, den: 2, val: 1 / 2 },
-    { num: 5, den: 8, val: 5 / 8 },
-    { num: 2, den: 3, val: 2 / 3 },
-    { num: 3, den: 4, val: 3 / 4 },
-    { num: 7, den: 8, val: 7 / 8 },
-    { num: 1, den: 1, val: 1.0 },
+    { num: 1, den: 8 },
+    { num: 1, den: 4 },
+    { num: 1, den: 3 },
+    { num: 3, den: 8 },
+    { num: 1, den: 2 },
+    { num: 5, den: 8 },
+    { num: 2, den: 3 },
+    { num: 3, den: 4 },
+    { num: 7, den: 8 },
+    { num: 1, den: 1 },
   ];
-
   let best = commonFractions[commonFractions.length - 1];
-  let minDiff = 999;
+  let minDiff = Infinity;
   for (const f of commonFractions) {
-    const diff = Math.abs(f.val - ratio);
-    if (diff < minDiff) {
+    const diff = Math.abs(f.num / f.den - ratio);
+    if (diff < minDiff - 1e-12) {
       minDiff = diff;
       best = f;
     }
   }
-
-  // If close enough (< 4% diff), show fraction
-  if (minDiff < 0.04) {
-    if (best.den === 1) {
-      return {
-        fractionText: '1 (전체)',
-        percentageText: `${percentage}%`,
-        percentage,
-        numerator: 1,
-        denominator: 1,
-      };
-    }
-    return {
-      fractionText: `${best.num}/${best.den}`,
-      percentageText: `${percentage}%`,
-      percentage,
-      numerator: best.num,
-      denominator: best.den,
-    };
+  const name = best.den === 1 ? '1 (전체)' : `${best.num}/${best.den}`;
+  const plain = best.den === 1 ? '전체' : name;
+  if (minDiff < 0.005) {
+    return { fractionText: name, percentageText, percentage, numerator: best.num, denominator: best.den };
   }
-
+  if (minDiff <= 0.04 + 1e-9) {
+    const side = ratio < best.num / best.den ? '작음' : '큼';
+    return { fractionText: `${plain}보다 조금 ${side}`, percentageText, percentage, numerator: best.num, denominator: best.den };
+  }
   return {
-    fractionText: `약 ${(ratio).toFixed(2)}`,
-    percentageText: `${percentage}%`,
+    fractionText: `약 ${Number(ratio.toFixed(2))}`,
+    percentageText,
     percentage,
     numerator: Math.round(ratio * 10),
     denominator: 10,

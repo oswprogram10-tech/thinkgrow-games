@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "entry": "index.html",
   "sdk": "1",
-  "permissions": ["result", "progress"],
+  "permissions": ["result", "progress", "save"],
   "author": "ThinkGrow",
   "description": "도형을 겹치고 자르는 조작 퍼즐로 넓이와 도형의 성질을 탐구합니다.",
   "category": "수학"
