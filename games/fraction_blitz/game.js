@@ -1,19 +1,10 @@
 // fraction_blitz: 30 seconds of fraction multiplication. Runs inside the ThinkGrow shell (SDK) or alone as practice.
 import * as sdk from './thinkgrow-game-sdk.js';
 import { ANSWER_DELAY_MS, TOTAL_TIME_SEC, buildResult, gainFor } from './result.js';
+import { DEFAULT_LEVEL, makeQuestion, parts, sameValue, speak, text } from './fractions.js';
 
 const TOTAL_TIME = TOTAL_TIME_SEC;
 const $ = (id) => document.getElementById(id);
-
-// 문제 은행 (초등 분수 곱셈 핵심 원리)
-const QUESTIONS = [
-  { top1: 1, bot1: 2, top2: 1, bot2: 3, correct: '1/6', options: ['1/6', '2/5', '1/5', '2/6'] },
-  { top1: 2, bot1: 3, top2: 3, bot2: 4, correct: '1/2', options: ['1/2', '5/7', '6/12', '2/7'] },
-  { top1: 1, bot1: 4, top2: 1, bot2: 2, correct: '1/8', options: ['1/8', '2/6', '1/6', '2/8'] },
-  { top1: 3, bot1: 5, top2: 1, bot2: 3, correct: '1/5', options: ['1/5', '3/15', '4/8', '1/8'] },
-  { top1: 3, bot1: 4, top2: 2, bot2: 3, correct: '1/2', options: ['1/2', '5/7', '6/7', '3/6'] },
-  { top1: 2, bot1: 5, top2: 1, bot2: 4, correct: '1/10', options: ['1/10', '3/9', '2/9', '1/20'] },
-];
 
 // 게임 상태
 let score = 0;
@@ -23,7 +14,8 @@ let answeredCount = 0;
 let timeLeft = TOTAL_TIME;
 let timerInterval = null;
 let nextTimer = null;
-let currentCorrect = '';
+let current = null; // { key, left, right, answer, choices }
+let level = DEFAULT_LEVEL;
 let playing = false;
 let startedAt = null; // performance.now() at the start of the current run
 let endedAt = null;
@@ -74,35 +66,55 @@ function startGame() {
   }, 1000);
 }
 
-function nextQuestion() {
-  const q = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
-  currentCorrect = q.correct;
+/** A fraction drawn as in the textbook: whole number, stacked fraction, or both (mixed number). */
+function fractionNode(f) {
+  const p = parts(f);
+  const wrap = document.createElement('span');
+  wrap.className = 'num';
+  if (p.whole || p.n === 0) {
+    const w = document.createElement('span');
+    w.className = 'whole';
+    w.textContent = String(p.whole);
+    wrap.appendChild(w);
+  }
+  if (p.n) {
+    const box = document.createElement('span');
+    box.className = 'frac';
+    const top = document.createElement('span');
+    top.className = 'frac-top';
+    top.textContent = String(p.n);
+    const bot = document.createElement('span');
+    bot.className = 'frac-bot';
+    bot.textContent = String(p.d);
+    box.append(top, bot);
+    wrap.appendChild(box);
+  }
+  return wrap;
+}
 
-  $('mathExpr').innerHTML = `
-    <div class="frac"><span class="frac-top">${q.top1}</span><span class="frac-bot">${q.bot1}</span></div>
-    <span>×</span>
-    <div class="frac"><span class="frac-top">${q.top2}</span><span class="frac-bot">${q.bot2}</span></div>
-    <span>=</span>
-    <span>?</span>
-  `;
+function symbol(value) {
+  const s = document.createElement('span');
+  s.textContent = value;
+  return s;
+}
+
+function nextQuestion() {
+  current = makeQuestion(level, Math.random, current?.key ?? null);
+  const expr = $('mathExpr');
+  expr.replaceChildren(fractionNode(current.left), symbol('×'), fractionNode(current.right), symbol('='), symbol('?'));
+  expr.setAttribute('aria-label', `${speak(current.left)} 곱하기 ${speak(current.right)}, 계산 결과는?`);
 
   const grid = $('choicesGrid');
-  grid.innerHTML = '';
-  const shuffled = [...q.options].sort(() => Math.random() - 0.5);
-  shuffled.forEach((opt) => {
+  grid.replaceChildren(...current.choices.map((value) => {
     const btn = document.createElement('button');
     btn.className = 'choice-btn';
     btn.type = 'button';
-    btn.innerText = opt;
-    btn.addEventListener('click', () => selectAnswer(opt, btn));
-    grid.appendChild(btn);
-  });
+    btn.setAttribute('aria-label', speak(value));
+    btn.appendChild(fractionNode(value));
+    btn.addEventListener('click', () => selectAnswer(value, btn));
+    return btn;
+  }));
 }
-
-const rational = (value) => {
-  const match = String(value).trim().match(/^(-?\d+)\s*\/\s*(\d+)$/);
-  return match && Number(match[2]) !== 0 ? [Number(match[1]), Number(match[2])] : null;
-};
 
 function selectAnswer(ans, btn) {
   // An answer at or after the 30 s mark (before the timer tick ends the run) does not count:
@@ -110,10 +122,8 @@ function selectAnswer(ans, btn) {
   if (!playing || performance.now() - startedAt >= TOTAL_TIME * 1000) return;
   document.querySelectorAll('.choice-btn').forEach((b) => { b.disabled = true; });
 
-  const left = rational(ans);
-  const right = rational(currentCorrect);
   answeredCount++;
-  if (ans === currentCorrect || (left && right && left[0] * right[1] === right[0] * left[1])) {
+  if (sameValue(ans, current.answer)) {
     btn.classList.add('correct');
     combo++;
     const gain = gainFor(combo);
@@ -123,7 +133,7 @@ function selectAnswer(ans, btn) {
   } else {
     btn.classList.add('wrong');
     combo = 0;
-    $('comboTag').innerText = `오답! (정답: ${currentCorrect})`;
+    $('comboTag').innerText = `오답! (정답: ${text(current.answer)})`;
   }
   $('scoreDisplay').innerText = `${score}점`;
 

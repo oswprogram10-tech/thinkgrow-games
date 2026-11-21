@@ -14,6 +14,7 @@ import { readZip } from '../tools/lib/zip.js';
 import { DEFAULT_START_INFO, startDevShell } from '../tools/dev-shell/server.js';
 import { ROOT } from './helpers.js';
 import { ANSWER_DELAY_MS, MAX_SCORE, TOTAL_TIME_SEC, buildResult, gainFor, maxAnswers, maxScore } from '../games/fraction_blitz/result.js';
+import { LEVELS, frac, isLowest, keyOf, makeQuestion, mul, parts, sameValue, shuffle, speak, text } from '../games/fraction_blitz/fractions.js';
 
 const GAME_DIR = join(ROOT, 'games', 'fraction_blitz');
 const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
@@ -36,13 +37,13 @@ test('fraction_blitz builds a package that passes the app-rule check, with the S
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
   const paths = readZip(built.zip).map((e) => e.path).sort();
-  assert.deepEqual(paths, ['game.js', 'index.html', 'manifest.json', 'result.js', 'thinkgrow-game-sdk.js']);
+  assert.deepEqual(paths, ['fractions.js', 'game.js', 'index.html', 'manifest.json', 'result.js', 'thinkgrow-game-sdk.js']);
 });
 
 test('sources have no inline scripts, no on*= attributes, no external addresses and no old SDK', () => {
   const html = readFileSync(join(GAME_DIR, 'index.html'), 'utf8');
   const js = readFileSync(join(GAME_DIR, 'game.js'), 'utf8');
-  assert.deepEqual(checkHtml('index.html', html, new Set(['index.html', 'game.js', 'result.js', 'thinkgrow-game-sdk.js'])).errors, []);
+  assert.deepEqual(checkHtml('index.html', html, new Set(['index.html', 'game.js', 'result.js', 'fractions.js', 'thinkgrow-game-sdk.js'])).errors, []);
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/i, 'no inline <script>');
   assert.doesNotMatch(html, /<[a-z][^>]*?\son[a-z]+\s*=/i, 'no on*= attributes');
   assert.doesNotMatch(html, /(?:href|src)=["']https?:|googleapis|gstatic/i);
@@ -79,6 +80,58 @@ test('buildResult keeps the score inside 0..maxScore and the counts consistent',
   let best = 0;
   for (let combo = 1; combo <= maxAnswers(); combo += 1) best += gainFor(combo);
   assert.equal(best, MAX_SCORE);
+});
+
+test('fractions: lowest terms, value comparison, textbook forms and Korean reading', () => {
+  assert.deepEqual(frac(6, 12), { n: 1, d: 2 });
+  assert.deepEqual(frac(0, 5), { n: 0, d: 1 });
+  assert.deepEqual(frac(3, -6), { n: -1, d: 2 });
+  assert.throws(() => frac(1, 0), RangeError);
+  assert.deepEqual(mul(frac(2, 3), frac(3, 4)), { n: 1, d: 2 });
+  assert.deepEqual(mul(frac(7), frac(1, 2)), { n: 7, d: 2 });
+  assert.equal(sameValue({ n: 6, d: 12 }, { n: 1, d: 2 }), true);
+  assert.equal(sameValue({ n: 2, d: 2 }, frac(1)), true);
+  assert.equal(sameValue(frac(1, 3), frac(1, 2)), false);
+  assert.deepEqual(parts(frac(7, 2)), { whole: 3, n: 1, d: 2 });
+  assert.deepEqual(parts(frac(4, 2)), { whole: 2, n: 0, d: 1 });
+  assert.deepEqual(parts(frac(0, 3)), { whole: 0, n: 0, d: 1 });
+  assert.equal(speak(frac(2, 3)), '3분의 2');
+  assert.equal(speak(frac(3, 2)), '1과 2분의 1');
+  assert.equal(speak(frac(6, 3)), '2');
+  assert.equal(text(frac(7, 2)), '3 1/2');
+  assert.equal(text(frac(1, 10)), '1/10');
+});
+
+test('every generated question has four different choices in lowest terms and exactly one right answer', () => {
+  for (const level of Object.keys(LEVELS).map(Number)) {
+    let previous = null;
+    for (let i = 0; i < 3000; i += 1) {
+      const q = makeQuestion(level, Math.random, previous);
+      assert.notEqual(q.key, previous, 'the same question is not asked twice in a row');
+      previous = q.key;
+      assert.deepEqual(q.answer, mul(q.left, q.right));
+      assert.equal(q.choices.length, 4);
+      assert.equal(new Set(q.choices.map(keyOf)).size, 4, `different values: ${q.choices.map(keyOf)}`);
+      assert.equal(q.choices.filter((c) => sameValue(c, q.answer)).length, 1);
+      assert.ok(q.choices.every((c) => isLowest(c) && c.n > 0 && c.d <= 99));
+      if (level === 1) assert.ok(q.left.n === 1 && q.right.n === 1);
+      if (level === 2) assert.ok(q.left.d > 1 && q.right.d > 1 && q.left.n < q.left.d && q.right.n < q.right.d);
+      if (level === 3) assert.ok((q.left.d === 1) !== (q.right.d === 1));
+    }
+  }
+});
+
+test('the right answer lands on each of the four buttons about equally often', () => {
+  const counts = [0, 0, 0, 0];
+  const N = 40000;
+  for (let i = 0; i < N; i += 1) {
+    const q = makeQuestion(2);
+    counts[q.choices.findIndex((c) => sameValue(c, q.answer))] += 1;
+  }
+  for (const c of counts) assert.ok(Math.abs(c / N - 0.25) < 0.015, `positions ${counts}`);
+  // shuffle() is Fisher–Yates: a fixed rng gives a known order, and items are kept
+  assert.deepEqual(shuffle([1, 2, 3, 4], () => 0), [2, 3, 4, 1]);
+  assert.deepEqual(shuffle([1, 2, 3, 4]).sort(), [1, 2, 3, 4]);
 });
 
 // --- headless Chrome -------------------------------------------------------------------------
@@ -119,6 +172,23 @@ async function openShell(name) {
   return { shell, page, problems, game: page.frameLocator('iframe') };
 }
 
+/** Index of the right choice on screen: read the numbers drawn in the question and in each button. */
+async function rightChoice(scope) {
+  // Self-contained: Playwright sends its source into the game frame.
+  const readAll = (els) => els.map((el) => {
+    const w = el.querySelector('.whole');
+    const top = el.querySelector('.frac-top');
+    const bot = el.querySelector('.frac-bot');
+    const d = bot ? Number(bot.textContent) : 1;
+    return [(w ? Number(w.textContent) : 0) * d + (top ? Number(top.textContent) : 0), d];
+  });
+  const [[a, b], [c, d]] = await scope.locator('#mathExpr .num').evaluateAll(readAll);
+  const values = await scope.locator('.choice-btn .num').evaluateAll(readAll);
+  const index = values.findIndex(([n, m]) => n * b * d === a * c * m);
+  assert.ok(index >= 0, `a right choice exists among ${JSON.stringify(values)}`);
+  return index;
+}
+
 const shellLog = (page) => page.evaluate(() => window.__devShell.log.map((e) => ({ dir: e.dir, type: e.type, accepted: e.accepted })));
 
 test('browser: fraction_blitz starts, scores a correct answer, ends with one result and exit', { skip, timeout: 90000 }, async () => {
@@ -131,15 +201,7 @@ test('browser: fraction_blitz starts, scores a correct answer, ends with one res
     await start.click();
     await game.locator('#startScreen').waitFor({ state: 'hidden' });
 
-    // Solve the shown question: the right choice has the same value as top1/bot1 * top2/bot2.
-    const tops = (await game.locator('#mathExpr .frac-top').allInnerTexts()).map(Number);
-    const bots = (await game.locator('#mathExpr .frac-bot').allInnerTexts()).map(Number);
-    const choices = await game.locator('.choice-btn').allInnerTexts();
-    const index = choices.findIndex((c) => {
-      const [n, d] = c.split('/').map(Number);
-      return n * bots[0] * bots[1] === tops[0] * tops[1] * d;
-    });
-    assert.ok(index >= 0, `a correct choice exists among ${choices}`);
+    const index = await rightChoice(game);
     await game.locator('.choice-btn').nth(index).click();
     await game.getByText('1 콤보 달성').waitFor({ timeout: 3000 });
 

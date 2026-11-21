@@ -109,8 +109,11 @@
       text-align: center;
       font-size: 26px;
     }
-    .frac-top { border-bottom: 2px solid #ffffff; padding: 0 4px; }
+    .frac-top { border-bottom: 2px solid currentColor; padding: 0 4px; }
     .frac-bot { padding: 0 4px; }
+    .num { display: inline-flex; align-items: center; gap: 4px; }
+    .choice-btn .frac { font-size: 20px; }
+    .choice-btn .frac-top { border-bottom-width: 2px; }
 
     .choices-grid {
       display: grid;
@@ -243,14 +246,8 @@
   <div class="combo-tag" id="comboTag"></div>
 
   <div class="question-card">
-    <div class="question-title">다음 식의 알맞은 계산 결과를 고르세요:</div>
-    <div class="math-expr" id="mathExpr">
-      <div class="frac"><span class="frac-top">1</span><span class="frac-bot">2</span></div>
-      <span>×</span>
-      <div class="frac"><span class="frac-top">1</span><span class="frac-bot">3</span></div>
-      <span>=</span>
-      <span>?</span>
-    </div>
+    <div class="question-title">계산 결과를 기약분수로 고르세요</div>
+    <div class="math-expr" id="mathExpr"></div>
   </div>
 
   <div class="choices-grid" id="choicesGrid"></div>
