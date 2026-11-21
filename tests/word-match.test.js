@@ -211,7 +211,7 @@ async function wrongPair(root) {
   const [a, b] = await openTerms(root);
   await card(root, a).click();
   await card(root, DEF_OF.get(b)).click();
-  await root.locator('.tile.selected').first().waitFor({ state: 'hidden', timeout: 3000 });
+  await root.locator('.tile.wrong').first().waitFor({ state: 'detached', timeout: 3000 });
 }
 
 test('browser: matching every pair sends one result automatically; retry is practice only', { skip, timeout: 90000 }, async () => {
@@ -456,6 +456,101 @@ test('browser: the teacher config picks the word set and the number of pairs', {
   } finally {
     await page.close();
     await shell.close();
+  }
+});
+
+test('browser: keyboard only: every card is a Tab stop, Enter and Space choose, and the run ends with the result', { skip, timeout: 90000 }, async () => {
+  const { shell, page, problems, game } = await openShell('keyboard');
+  try {
+    await game.getByRole('button', { name: '게임 시작' }).focus();
+    await page.keyboard.press('Enter');
+    await game.locator('.tile').first().waitFor();
+    // Tab from the first card visits all 12 cards (6 terms, then 6 definitions).
+    const frame = page.frames().find((f) => f !== page.mainFrame());
+    const visited = new Set();
+    for (let i = 0; i < PAIR_COUNT * 2; i += 1) {
+      visited.add(await frame.evaluate(() => document.activeElement.textContent));
+      await page.keyboard.press('Tab');
+    }
+    assert.equal(visited.size, PAIR_COUNT * 2, 'each card takes focus');
+    assert.equal(await game.getByRole('group', { name: '낱말' }).getByRole('button').count(), PAIR_COUNT);
+    let key = 'Enter';
+    for (let left = (await openTerms(game)).length; left > 0; left -= 1) {
+      const [term] = await openTerms(game);
+      await card(game, term).focus();
+      await page.keyboard.press(key);
+      assert.equal(await card(game, term).getAttribute('aria-pressed'), 'true');
+      await card(game, DEF_OF.get(term)).focus();
+      await page.keyboard.press(key);
+      key = key === 'Enter' ? 'Space' : 'Enter';
+    }
+    await game.getByText('결과를 보냈어요.').waitFor({ timeout: 5000 });
+    assert.equal(await frame.evaluate(() => document.activeElement.id), 'endTitle', 'focus moves to the end screen');
+    assert.equal((await shellState(page)).result.correct, PAIR_COUNT);
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: layout from a 320px phone to a 1920px TV: nothing outside the card, no word split, no sideways scroll', { skip, timeout: 120000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  const { contents } = inspectZip(buildPackage(GAME_DIR).zip);
+  const { createServer } = await import('node:http');
+  const server = createServer((req, res) => {
+    const name = new URL(req.url, 'http://x').pathname.replace(/^\/+/, '') || 'index.html';
+    const data = contents.get(name);
+    if (!data) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': name.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript; charset=utf-8' });
+    res.end(data);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const measure = () => {
+    const g = document.getElementById('game').getBoundingClientRect();
+    const outside = [...document.querySelectorAll('#game *')].filter((el) => {
+      if (!el.getClientRects().length) return false;
+      const r = el.getBoundingClientRect();
+      return r.left < g.left - 1 || r.right > g.right + 1 || r.top < g.top - 1 || r.bottom > g.bottom + 1;
+    }).map((el) => el.id || el.className || el.tagName);
+    const split = [];
+    for (const t of document.querySelectorAll('.tile, .review li')) {
+      const walker = document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const text = node.textContent;
+        let from = 0;
+        for (const w of text.split(/\s+/).filter(Boolean)) {
+          const start = text.indexOf(w, from);
+          from = start + w.length;
+          const r = document.createRange();
+          r.setStart(node, start);
+          r.setEnd(node, start + w.length);
+          if (new Set([...r.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))).size > 1) split.push(w);
+        }
+      }
+    }
+    return { outside, split, sideways: document.documentElement.scrollWidth > innerWidth };
+  };
+  try {
+    for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [1920, 1080]]) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      try {
+        await page.goto(`http://127.0.0.1:${server.address().port}/`);
+        await page.locator('#startBtn:not([disabled])').waitFor({ timeout: 10000 });
+        const clean = { outside: [], split: [], sideways: false };
+        assert.deepEqual(await page.evaluate(measure), clean, `${width}x${height} start`);
+        await page.click('#startBtn');
+        assert.deepEqual(await page.evaluate(measure), clean, `${width}x${height} cards`);
+        await matchAll(page);
+        await page.locator('#endScreen').waitFor({ state: 'visible' });
+        assert.deepEqual(await page.evaluate(measure), clean, `${width}x${height} end`);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
   }
 });
 

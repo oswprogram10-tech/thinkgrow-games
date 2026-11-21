@@ -7,14 +7,21 @@
   <style>
     :root {
       --bg: #0b0f19;
-      --card-bg: rgba(22, 27, 46, 0.9);
-      --border: rgba(255, 255, 255, 0.12);
+      --card-bg: #151a2b;
+      --tile-bg: #20263a;
+      --border: rgba(255, 255, 255, 0.16);
       --accent: #10b981;
       --text: #f8fafc;
-      --text-muted: #94a3b8;
+      --text-muted: #a3b0c2;
+      --select: #60a5fa;
+      --wrong: #f87171;
+      --focus: #fbbf24;
+      /* grows with the screen: 15px on a phone, about 28px on a 1920px classroom TV */
+      --fs: clamp(15px, 0.55rem + 1vw, 30px);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', system-ui, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
+      font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
@@ -23,156 +30,201 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
+      font-size: var(--fs);
+      word-break: keep-all; /* Korean: break between words, not inside them */
+      overflow-wrap: anywhere; /* …but a single long word still never overflows */
     }
-    .game-container {
+    .game {
+      position: relative;
       width: 100%;
-      max-width: 580px;
+      max-width: min(94vw, 1100px);
       background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: 24px;
-      padding: 24px;
-      text-align: center;
-      box-shadow: 0 20px 48px rgba(0,0,0,0.6);
-      position: relative;
+      padding: clamp(14px, 2vw, 32px);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
     }
     .header {
       display: flex;
-      justify-content: space-between;
+      flex-wrap: wrap;
       align-items: center;
-      margin-bottom: 20px;
-      padding-bottom: 12px;
+      gap: 8px 12px;
+      margin-bottom: 0.8em;
+      padding-bottom: 0.6em;
       border-bottom: 1px solid var(--border);
     }
     .badge {
+      display: inline-block;
       background: rgba(16, 185, 129, 0.2);
-      border: 1px solid rgba(16, 185, 129, 0.4);
+      border: 1px solid rgba(16, 185, 129, 0.45);
       color: #6ee7b7;
-      font-size: 12px;
+      font-size: 0.8em;
       padding: 4px 10px;
       border-radius: 9999px;
       font-weight: 600;
     }
-    .score { font-size: 18px; font-weight: 700; color: #10b981; }
-    .score .miss { font-size: 13px; font-weight: 600; color: var(--text-muted); }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 20px;
-    }
-    .tile {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 8px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text);
-      cursor: pointer;
-      min-height: 72px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s;
-    }
-    .tile:hover {
-      background: rgba(16, 185, 129, 0.15);
-      border-color: var(--accent);
-      transform: translateY(-2px);
-    }
-    .tile.selected {
-      background: rgba(59, 130, 246, 0.3);
-      border-color: #3b82f6;
-      color: #93c5fd;
-    }
-    .tile.matched {
-      background: rgba(16, 185, 129, 0.25) !important;
-      border-color: #10b981 !important;
-      color: #6ee7b7 !important;
-      pointer-events: none;
-      opacity: 0.6;
-    }
+    .player { min-width: 0; max-width: 100%; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .score { margin-left: auto; font-size: 1.15em; font-weight: 700; color: #34d399; white-space: nowrap; flex-shrink: 0; }
+    .score .miss { font-size: 0.7em; font-weight: 600; color: var(--text-muted); }
+    .hud { flex-shrink: 0; }
+    .screen { text-align: center; padding: 1em 0.5em; }
+    .screen h1, .screen h2 { font-size: 1.5em; margin: 0.4em 0; }
+    .screen h2:focus { outline: none; }
+    .lead { color: var(--text-muted); margin-bottom: 1.2em; line-height: 1.6; }
     .btn-start {
       background: #ffffff;
       color: #000;
-      font-size: 16px;
+      font: inherit;
       font-weight: 700;
       border: none;
-      padding: 12px 32px;
+      padding: 0.6em 1.8em;
       border-radius: 9999px;
       cursor: pointer;
     }
-    .screen-overlay {
-      position: absolute;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(11, 15, 25, 0.95);
-      border-radius: 24px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      z-index: 10;
-    }
-      .hud { width: 100%; max-width: 580px; margin-top: 12px; display: flex; justify-content: flex-end; }
+    .btn-start:disabled { opacity: 0.5; cursor: default; }
     .btn-exit {
       background: transparent; color: var(--text-muted); border: 1px solid var(--border);
-      font-size: 13px; font-weight: 600; padding: 8px 18px; border-radius: 9999px; cursor: pointer;
+      font: inherit; font-size: 0.85em; font-weight: 600; padding: 0.4em 1em; border-radius: 9999px; cursor: pointer;
     }
-    .btn-exit:hover { color: var(--text); border-color: var(--text-muted); }
     .btn-exit:disabled { opacity: 0.5; cursor: default; }
-    .notice { min-height: 20px; margin-top: 10px; font-size: 14px; font-weight: 600; color: #fbbf24; text-align: center; }
-    .status-line { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; min-height: 18px; }
-    .status-line.fail { color: #f87171; }
-    .end-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-    .screen-overlay.pause { z-index: 20; }
+    button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+    .board { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.8em; }
+    .col h2 { font-size: 0.85em; color: var(--text-muted); font-weight: 600; margin-bottom: 0.4em; text-align: center; }
+    .cards { display: grid; gap: 0.5em; }
+    .tile {
+      position: relative;
+      width: 100%;
+      min-height: 2.9em;
+      padding: 0.5em 0.7em;
+      background: var(--tile-bg);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font: inherit;
+      font-weight: 600;
+      line-height: 1.35;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
+    }
+    .tile.term { font-size: 1.1em; }
+    .tile.def { font-weight: 500; }
+    .tile::before { position: absolute; left: 0.4em; top: 50%; transform: translateY(-50%); font-weight: 800; }
+    /* hover only for a real mouse: a touch screen keeps :hover after a tap */
+    @media (hover: hover) and (pointer: fine) {
+      .tile:not(:disabled):hover { border-color: var(--accent); transform: translateY(-2px); }
+    }
+    /* chosen: thick blue border and a ▸ mark, not colour alone */
+    .tile[aria-pressed="true"] { border: 4px solid var(--select); background: #24365a; padding: calc(0.5em - 2px) 1.4em; }
+    .tile[aria-pressed="true"]::before { content: "▸" / ""; color: var(--select); }
+    /* wrong pair: red border, ✕ mark and a short shake */
+    .tile.wrong { border: 4px solid var(--wrong); background: #3a2026; padding: calc(0.5em - 2px) 1.4em; animation: shake 0.3s; }
+    .tile.wrong::before { content: "✕" / ""; color: var(--wrong); }
+    /* found: ✓ mark and a dashed border; text keeps a 4.5:1 contrast */
+    .tile.matched { background: #143329; border: 2px dashed #34d399; color: #bbf7d0; cursor: default; padding-left: 1.4em; padding-right: 1.4em; }
+    .tile.matched::before { content: "✓" / ""; color: #34d399; }
+    @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+    .feedback { min-height: 1.5em; margin-top: 0.7em; text-align: center; font-weight: 600; }
+    .feedback.good { color: #6ee7b7; }
+    .feedback.bad { color: #fca5a5; }
+
+    .final-score { font-size: 2.6em; font-weight: 800; color: #34d399; margin: 0.2em 0 0; }
+    .final-detail { color: var(--text-muted); margin-bottom: 0.6em; }
+    .status-line { color: var(--text-muted); margin: 0.6em 0; min-height: 1.4em; }
+    .status-line.fail { color: var(--wrong); }
+    .review { list-style: none; text-align: left; max-width: 40em; margin: 0.8em auto; display: grid; gap: 0.35em; }
+    .review li { padding: 0.4em 0.7em; border-radius: 10px; background: var(--tile-bg); line-height: 1.4; }
+    .review li.missed { border-left: 4px solid var(--text-muted); }
+    .review li.found { border-left: 4px solid #34d399; }
+    .review b { color: var(--text); }
+    .end-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 0.8em; }
+
+    .pause-overlay {
+      position: absolute; inset: 0; z-index: 20; border-radius: 24px;
+      background: rgba(11, 15, 25, 0.95);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px;
+    }
+    .pause-overlay h2 { font-size: 1.4em; }
+    .pause-overlay p { color: var(--text-muted); margin-top: 0.5em; }
+    .notice { min-height: 1.4em; margin-top: 0.6em; font-weight: 600; color: #fbbf24; text-align: center; }
+
+    /* phone held sideways: little height, so put each column's cards side by side */
+    @media (orientation: landscape) and (max-height: 500px) {
+      body { padding: 8px; justify-content: flex-start; }
+      .game { padding: 10px 14px; }
+      .cards { grid-template-columns: 1fr 1fr; gap: 0.4em; }
+      .tile { min-height: 2.4em; padding: 0.3em 0.5em; }
+      .header { margin-bottom: 0.4em; padding-bottom: 0.3em; }
+      .col h2 { margin-bottom: 0.2em; }
+      .feedback { margin-top: 0.3em; }
+      .notice:empty { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tile { transition: none; }
+      .tile:not(:disabled):hover { transform: none; }
+      .tile.wrong { animation: none; }
+    }
     [hidden] { display: none !important; }
   </style>
   <script type="module" src="./game.js"></script>
 </head>
 <body>
 
-<div class="game-container">
-  <div class="screen-overlay" id="startScreen">
-    <div class="badge" id="setBadge" style="margin-bottom: 12px;"></div>
-    <h2 style="font-size: 24px; margin-bottom: 8px;">🧩 어휘 매칭</h2>
-    <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">
+<main class="game" id="game">
+  <div class="header">
+    <span class="badge player" id="playerTag">참가자: 연습</span>
+    <span class="score"><span id="scoreDisplay">0점</span> <small id="missDisplay" class="miss">틀린 횟수 0</small></span>
+    <div class="hud" id="hud" hidden>
+      <button class="btn-exit" id="exitBtn" type="button">게임 끝내기</button>
+    </div>
+  </div>
+
+  <section class="screen" id="startScreen" aria-labelledby="startTitle">
+    <div class="badge" id="setBadge"></div>
+    <h1 id="startTitle"><span aria-hidden="true">🧩 </span>어휘 매칭</h1>
+    <p class="lead">
       낱말 카드와 그 뜻 카드를 짝지어 보세요!<br>
       짝을 맞추면 25점, 틀리면 5점이 깎여요.
     </p>
     <button class="btn-start" id="startBtn" type="button" disabled>게임 시작</button>
-    <p class="status-line" id="connectStatus" role="status" style="margin: 12px 0 0;"></p>
-  </div>
+    <p class="status-line" id="connectStatus" role="status"></p>
+  </section>
 
-  <div class="screen-overlay" id="endScreen" style="display: none;">
-    <div class="badge" id="endBadge" style="margin-bottom: 12px;">클리어!</div>
-    <h2 style="font-size: 24px; margin-bottom: 8px;" id="endTitle">🎉 모든 짝을 찾았습니다!</h2>
-    <div style="font-size: 42px; font-weight: 800; color: #10b981; margin: 12px 0 4px;" id="finalScoreText">0점</div>
-    <div style="font-size: 14px; color: var(--text-muted); margin-bottom: 12px;" id="finalDetail"></div>
-    <div class="status-line" id="sendStatus" role="status"></div>
+  <section id="board" hidden aria-label="카드">
+    <div class="board">
+      <div class="col" role="group" aria-labelledby="termHead">
+        <h2 id="termHead">낱말</h2>
+        <div class="cards" id="terms"></div>
+      </div>
+      <div class="col" role="group" aria-labelledby="defHead">
+        <h2 id="defHead">뜻</h2>
+        <div class="cards" id="defs"></div>
+      </div>
+    </div>
+    <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="screen" id="endScreen" hidden aria-labelledby="endTitle">
+    <div class="badge" id="endBadge">클리어!</div>
+    <h2 id="endTitle" tabindex="-1">모든 짝을 찾았어요!</h2>
+    <p class="final-score" id="finalScoreText">0점</p>
+    <p class="final-detail" id="finalDetail"></p>
+    <p class="status-line" id="sendStatus" role="status"></p>
+    <ul class="review" id="reviewList" aria-label="낱말과 뜻 다시 보기"></ul>
     <div class="end-actions">
       <button class="btn-start" id="resendBtn" type="button" hidden>다시 보내기</button>
       <button class="btn-start" id="retryBtn" type="button">다시 하기</button>
     </div>
+  </section>
+
+  <div class="pause-overlay" id="pauseScreen" hidden role="status">
+    <h2><span aria-hidden="true">⏸ </span>선생님이 잠시 멈췄어요</h2>
+    <p>다시 시작할 때까지 기다려 주세요.</p>
   </div>
 
-  <div class="screen-overlay pause" id="pauseScreen" hidden>
-    <h2 style="font-size: 22px;">⏸ 선생님이 잠시 멈췄어요</h2>
-    <p style="color: var(--text-muted); font-size: 14px; margin-top: 8px;">다시 시작할 때까지 기다려 주세요.</p>
-  </div>
-
-  <div class="header">
-    <span class="badge" id="playerTag">참가자: 연습</span>
-    <span class="score"><span id="scoreDisplay">0점</span> <small id="missDisplay" class="miss">틀린 횟수 0</small></span>
-  </div>
-
-  <div class="grid" id="grid"></div>
-</div>
-
-<div class="hud" id="hud" hidden>
-  <button class="btn-exit" id="exitBtn" type="button">게임 끝내기</button>
-</div>
-<div class="notice" id="notice" role="status" aria-live="polite"></div>
+  <p class="notice" id="notice" role="status" aria-live="polite"></p>
+</main>
 
 </body>
 </html>

@@ -6,7 +6,7 @@ import { pickPairs, readConfig, shuffle } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 
-const MISMATCH_MS = 500;
+const MISMATCH_MS = 900; // a wrong pair stays marked this long, so it can be read
 const FINISH_MS = 500;
 const PROGRESS_SETTLE_MS = 1500; // how long exit waits for a progress report still in flight
 // Shell error codes that do not go away when the same result is sent again.
@@ -62,8 +62,8 @@ function startGame() {
   endedAt = null;
   pausedMs = 0;
   pauseStartedAt = null;
-  $('startScreen').style.display = 'none';
-  $('endScreen').style.display = 'none';
+  showScreen('board');
+  setFeedback('');
   showScore();
 
   if (canReport()) progressInFlight = sdk.reportProgress(0).catch(() => {});
@@ -71,51 +71,89 @@ function startGame() {
   deck = pickPairs(wordConfig.set, wordConfig.pairCount);
   const items = shuffle(deck.flatMap((p, index) => [{ index, text: p.term, type: 'term' }, { index, text: p.def, type: 'def' }]));
 
-  const grid = $('grid');
-  grid.innerHTML = '';
-  items.forEach((item) => {
-    const tile = document.createElement('div');
-    tile.className = `tile ${item.type}`;
-    tile.innerText = item.text;
-    pairOf.set(tile, item.index);
-    tile.addEventListener('click', () => onTileClick(tile));
-    grid.appendChild(tile);
-  });
+  // Terms on the left, definitions on the right, each column in its own random order.
+  for (const type of ['term', 'def']) {
+    const column = $(type === 'term' ? 'terms' : 'defs');
+    column.replaceChildren(...shuffle(deck.map((p, index) => ({ index, text: p[type] }))).map((item) => {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = `tile ${type}`;
+      tile.textContent = item.text;
+      tile.setAttribute('aria-pressed', 'false');
+      pairOf.set(tile, item.index);
+      tile.addEventListener('click', () => onTileClick(tile));
+      return tile;
+    }));
+  }
+  $('terms').querySelector('.tile').focus();
+}
+
+/** Show one of the three screens: start, board or end. */
+function showScreen(name) {
+  $('startScreen').hidden = name !== 'start';
+  $('board').hidden = name !== 'board';
+  $('endScreen').hidden = name !== 'end';
+}
+
+function setFeedback(text, kind = '') {
+  const el = $('feedback');
+  el.textContent = text;
+  el.className = `feedback ${kind}`;
+}
+
+const isTerm = (tile) => tile.classList.contains('term');
+
+function select(tile, on) {
+  tile.setAttribute('aria-pressed', on ? 'true' : 'false');
 }
 
 function showScore() {
-  $('scoreDisplay').innerText = `${scoreOf(matchedPairs, mistakes)}점`;
-  $('missDisplay').innerText = `틀린 횟수 ${mistakes}`;
+  $('scoreDisplay').textContent = `${scoreOf(matchedPairs, mistakes)}점`;
+  $('missDisplay').textContent = `틀린 횟수 ${mistakes}`;
 }
 
 function onTileClick(tile) {
-  if (!playing || paused || locked || tile.classList.contains('matched') || tile === selectedTile) return;
-
-  if (!selectedTile) {
+  if (!playing || paused || locked || tile.classList.contains('matched')) return;
+  if (tile === selectedTile) { // a second press puts the card down again
+    select(tile, false);
+    selectedTile = null;
+    return;
+  }
+  if (!selectedTile || isTerm(selectedTile) === isTerm(tile)) {
+    // the first card, or another card of the same column: that one is chosen instead (no penalty)
+    if (selectedTile) select(selectedTile, false);
     selectedTile = tile;
-    tile.classList.add('selected');
+    select(tile, true);
     return;
   }
   const first = selectedTile;
+  const [term, def] = isTerm(first) ? [first, tile] : [tile, first];
+  selectedTile = null;
   if (pairOf.get(first) === pairOf.get(tile)) {
-    first.classList.remove('selected');
-    first.classList.add('matched');
-    tile.classList.add('matched');
+    for (const t of [first, tile]) {
+      select(t, false);
+      t.classList.add('matched');
+      t.disabled = true;
+    }
     matchedPairs++;
     showScore();
-    selectedTile = null;
+    setFeedback(`짝이에요! ${term.textContent}: ${def.textContent}. 지금 ${scoreOf(matchedPairs, mistakes)}점.`, 'good');
     if (canReport()) progressInFlight = sdk.reportProgress(matchedPairs / deck.length).catch(() => {});
     if (matchedPairs === deck.length) finishTimer = setTimeout(endGame, FINISH_MS);
+    else ($('terms').querySelector('.tile:not(.matched)') || $('defs').querySelector('.tile:not(.matched)')).focus();
   } else {
-    tile.classList.add('selected');
     mistakes++;
     showScore();
+    setFeedback(`짝이 아니에요. 5점이 깎였어요. "${term.textContent}"의 뜻을 다시 찾아보세요.`, 'bad');
+    select(tile, false);
+    select(first, false);
+    first.classList.add('wrong');
+    tile.classList.add('wrong');
     locked = true;
     mismatchTimer = setTimeout(() => {
       mismatchTimer = null;
-      first.classList.remove('selected');
-      tile.classList.remove('selected');
-      selectedTile = null;
+      first.classList.remove('wrong');
+      tile.classList.remove('wrong');
       locked = false;
     }, MISMATCH_MS);
   }
@@ -186,16 +224,33 @@ function deliver() {
 function showEnd() {
   const all = deck.length > 0 && matchedPairs === deck.length;
   $('endBadge').textContent = all ? '클리어!' : '여기까지!';
-  $('endTitle').innerText = all ? '🎉 모든 짝을 찾았어요!' : `짝 ${matchedPairs}개를 찾았어요.`;
-  $('finalScoreText').innerText = `${scoreOf(matchedPairs, mistakes)}점`;
-  $('finalDetail').innerText = `맞춘 짝 ${matchedPairs}개 · 틀린 횟수 ${mistakes}번`;
+  $('endTitle').textContent = all ? '모든 짝을 찾았어요!' : `짝 ${matchedPairs}개를 찾았어요.`;
+  $('finalScoreText').textContent = `${scoreOf(matchedPairs, mistakes)}점`;
+  $('finalDetail').textContent = `맞춘 짝 ${matchedPairs}개 · 틀린 횟수 ${mistakes}번`;
   if (!inShell) setStatus('연습 모드라 결과를 보내지 않아요.');
   else if (preview) setStatus('미리보기라 결과를 보내지 않아요.');
   else if (practice) setStatus('이번 판은 연습이라 결과를 보내지 않아요.');
   else if (!sending && !resultSent && !sendGaveUp) setStatus(''); // keep "보내는 중"/"보냈어요" when shown again
-  $('startScreen').style.display = 'none';
-  $('endScreen').style.display = 'flex';
+  showReview();
+  const wasShown = !$('endScreen').hidden;
+  showScreen('end');
   refreshButtons();
+  if (!wasShown) $('endTitle').focus();
+}
+
+/** All pairs of the run again, found ones marked, so the end screen doubles as a review. */
+function showReview() {
+  const found = new Set();
+  for (const t of $('terms').querySelectorAll('.tile.matched')) found.add(pairOf.get(t));
+  $('reviewList').replaceChildren(...deck.map((p, index) => {
+    const li = document.createElement('li');
+    const ok = found.has(index);
+    li.className = ok ? 'found' : 'missed';
+    const b = document.createElement('b');
+    b.textContent = p.term;
+    li.append(ok ? '✓ ' : '· ', b, ` : ${p.def}${ok ? '' : ' (못 찾음)'}`);
+    return li;
+  }));
 }
 
 async function endGame() {
@@ -236,7 +291,7 @@ async function onResendClick() {
 async function onTeacherEnd() {
   if (teacherEnded) return;
   teacherEnded = true;
-  const onEndScreen = !playing && $('endScreen').style.display === 'flex';
+  const onEndScreen = !playing && !$('endScreen').hidden;
   stopRun();
   setPaused(false);
   setNotice('선생님이 게임을 끝냈어요.');
@@ -251,6 +306,7 @@ function setPaused(value) {
   if (value && playing) pauseStartedAt = performance.now();
   if (!value && pauseStartedAt !== null) { pausedMs += performance.now() - pauseStartedAt; pauseStartedAt = null; }
   $('pauseScreen').hidden = !value;
+  $('board').inert = value;
   refreshButtons();
 }
 
@@ -272,7 +328,7 @@ async function connect() {
   showWordSet();
   preview = info.mode === 'preview';
   $('connectStatus').textContent = preview ? '미리보기예요. 결과는 보내지 않아요.' : '';
-  $('playerTag').innerText = `참가자: ${info.alias}${preview ? ' (미리보기)' : ''}`;
+  $('playerTag').textContent = `참가자: ${info.alias}${preview ? ' (미리보기)' : ''}`;
   $('hud').hidden = false;
   sdk.onEnd(() => { onTeacherEnd(); });
   sdk.onPause(() => setPaused(true));
