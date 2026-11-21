@@ -34,8 +34,9 @@ let lastReportedSec = -1;
 // 셸 연결 상태
 const PROGRESS_SETTLE_MS = 1500; // how long exit waits for a progress report still in flight
 // Shell error codes that do not go away when the same result is sent again.
+// The last four are the app's own codes (cloud/game_service.py): the room closed or restarted, or the game was withdrawn.
 const PERMANENT_ERRORS = new Set(['INVALID_PAYLOAD', 'PERMISSION_DENIED', 'VERSION_UNSUPPORTED', 'NOT_READY',
-  'EXITED', 'RUN_ENDED', 'MESSAGE_TOO_LARGE']);
+  'EXITED', 'RUN_ENDED', 'MESSAGE_TOO_LARGE', 'ROOM_STOPPED', 'RUN_CHANGED', 'ROOM_NOT_JOINED', 'GAME_REVOKED']);
 let inShell = false; // ready() succeeded
 let preview = false; // the teacher previews the game: nothing is sent
 let practice = false; // this run is practice only: nothing is sent

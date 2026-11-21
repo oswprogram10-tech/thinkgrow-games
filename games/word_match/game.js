@@ -10,8 +10,9 @@ const MISMATCH_MS = 900; // a wrong pair stays marked this long, so it can be re
 const FINISH_MS = 500;
 const PROGRESS_SETTLE_MS = 1500; // how long exit waits for a progress report still in flight
 // Shell error codes that do not go away when the same result is sent again.
+// The last four are the app's own codes (cloud/game_service.py): the room closed or restarted, or the game was withdrawn.
 const PERMANENT_ERRORS = new Set(['INVALID_PAYLOAD', 'PERMISSION_DENIED', 'VERSION_UNSUPPORTED', 'NOT_READY',
-  'EXITED', 'RUN_ENDED', 'MESSAGE_TOO_LARGE']);
+  'EXITED', 'RUN_ENDED', 'MESSAGE_TOO_LARGE', 'ROOM_STOPPED', 'RUN_CHANGED', 'ROOM_NOT_JOINED', 'GAME_REVOKED']);
 
 let wordConfig = readConfig(null); // the word set and pair count (teacher config in the shell)
 let deck = []; // the pairs of this run

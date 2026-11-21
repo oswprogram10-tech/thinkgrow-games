@@ -347,6 +347,20 @@ test('browser: a lost result can be sent again, and the end button then exits', 
   }
 });
 
+test('browser: the app refusing a result because the room closed does not trap the player', { skip, timeout: 90000 }, async () => {
+  const { shell, page, game } = await openShell('refused-app', { refuseResult: 'ROOM_STOPPED' });
+  try {
+    await game.getByRole('button', { name: '도전 시작하기' }).click();
+    await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+    await waitExit(page);
+    assert.equal(await game.locator('#sendStatus').innerText(), '결과를 보내지 못했어요. 선생님께 알려 주세요.');
+    assert.equal((await shellState(page)).exitReason, 'error');
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
 test('browser: a result the shell refuses for good does not trap the player', { skip, timeout: 90000 }, async () => {
   const { shell, page, game } = await openShell('refused', { refuseResult: 'RUN_ENDED' });
   try {
