@@ -212,12 +212,22 @@
     .stage-title { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tag.solo { background: rgba(210,153,34,.18); color: var(--warning); border: 1px solid rgba(210,153,34,.4); }
     .stage-set-info { font-size: 12px; color: var(--muted); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .set-list { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; }
-    .set-row { display: flex; align-items: center; gap: 6px; font-size: 13px; background: #0d1117; border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
-    .set-row label { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }
-    .set-row .set-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .set-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+    .set-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; background: #0d1117; border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+    .set-row .set-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .set-row .set-no { color: var(--blue); font-weight: bold; min-width: 3.2em; }
     .set-row button { padding: 2px 8px; font-size: 12px; }
+    .set-row .set-fields { flex: 1 1 100%; order: 5; display: flex; flex-wrap: wrap; gap: 6px; }
+    .set-row .set-problem { flex: 3 1 220px; }
+    .set-row .set-decoys { flex: 1 1 120px; }
+    .set-row .dlg-input { width: auto; padding: 5px 8px; }
+    .set-check { flex: 1 1 100%; order: 6; font-size: 12px; color: var(--muted); }
+    .set-check.err { color: #f85149; }
+    .set-add { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .set-add select { max-width: 200px; }
+    .set-help { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .set-help code { background: #0d1117; padding: 1px 4px; border-radius: 3px; color: var(--text); }
+    .set-error { font-size: 12px; color: #f85149; }
     .dlg-back { position: fixed; inset: 0; background: rgba(1,4,9,.7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     .dlg-back[hidden] { display: none; }
     .dlg-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 20px; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
@@ -268,7 +278,7 @@
     </div>
 
     <div class="course-selector">
-      <button id="btnStageSet" onclick="openStageSet()">🗂 스테이지 묶음</button>
+      <button id="btnStageSet" onclick="openStageSet()">🗂 스테이지 만들기</button>
       <span id="stageSetInfo" class="stage-set-info" aria-live="polite"></span>
     </div>
 
@@ -326,11 +336,18 @@
 
   <!-- 스테이지 묶음 창 -->
   <div id="setDlg" class="dlg-back" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
-    <div class="dlg-box" style="max-width:560px">
-      <div id="setTitle" class="dlg-title">스테이지 묶음</div>
-      <div class="dlg-text">체크한 맵이 1단계, 2단계… 순서로 나와요. 단계가 묶음보다 길어지면 마지막 맵을 써요. 아무것도 고르지 않으면 기본 스테이지를 써요.</div>
+    <div class="dlg-box" style="max-width:640px">
+      <div id="setTitle" class="dlg-title">스테이지 만들기</div>
+      <div class="set-help">1단계, 2단계… 순서로 나와요. 단계가 목록보다 길어지면 마지막 단계를 써요. 비워 두면 기본 스테이지를 써요.<br>
+        문제 쓰는 법: 빈칸은 [대괄호]로 감싸요. 예) <code>5 × [4] = [20]</code> (빈칸만 채우기) · 대괄호가 없으면 낱말을 모두 순서대로 맞춰요. 예) <code>나는 학교에 갑니다</code> (순서 맞추기)</div>
       <div id="setList" class="set-list"></div>
+      <div class="set-add">
+        <button id="setAddProblem" data-key="addP">문제 추가</button>
+        <button id="setAddMap" data-key="addM">맵 추가</button>
+        <select id="setMapPick" aria-label="추가할 맵"></select>
+      </div>
       <div id="setNote" class="dlg-count" style="text-align:left"></div>
+      <div id="setError" class="set-error" role="alert"></div>
       <div class="dlg-actions">
         <button id="setDefault">기본 스테이지만</button>
         <button id="setNo">취소</button>
@@ -340,6 +357,7 @@
   </div>
 
   <script src="tg-client.js"></script>
+  <script src="engine.js"></script>
   <script>
     function openMapStudio() {
       location.href = TgClient.url('studio.html');
@@ -465,7 +483,7 @@
 
     function handleServerMessage(msg) {
       // 스테이지 묶음은 어떤 메시지에 실려 와도 따른다.
-      if (Array.isArray(msg.stageSet)) { stageSet = msg.stageSet.slice(); renderStageSet(); }
+      if (Array.isArray(msg.stageSet)) { stageSet = msg.stageSet.slice(); renderStageSet(); stageSetSaved(); }
       if (msg.event === 'INIT_DASHBOARD_STATE') {
         sessionData = msg.sessionState;
         savedMaps = msg.maps || [];
@@ -497,7 +515,11 @@
         syncTimers(msg.groups, msg.serverNow);
         renderGroups();
       } else if (msg.event === 'ERROR') {
-        addFeedLog(msg.message || '문제가 생겼어요.');
+        if (msg.code === 'stage_set' && !$('setDlg').hidden) {
+          savePending = false;
+          $('setError').textContent = msg.message || '스테이지를 저장할 수 없어요.';
+          updateSaveState();
+        } else addFeedLog(msg.message || '문제가 생겼어요.');
       }
     }
 
@@ -524,88 +546,163 @@
       });
     }
 
-    // ─── 스테이지 묶음 ───
+    // ─── 스테이지 만들기: 문제를 직접 쓰거나 스튜디오 맵을 고른다 ───
     const mapTitle = (id) => { const m = savedMaps.find(x => x.id === id); return m ? m.title : '(지워진 맵)'; };
+    const splitDecoys = (t) => String(t || '').split(/[\s,]+/).filter(Boolean);
+    const entryLabel = (e) => (e.problem ? e.problem : `(맵) ${mapTitle(e.mapId)}`);
     function renderStageSet() {
       const el = $('stageSetInfo');
-      const text = stageSet.length ? stageSet.map((id, i) => `${i + 1}단계: ${mapTitle(id)}`).join(', ') : '기본 스테이지';
+      const text = stageSet.length ? stageSet.map((e, i) => `${i + 1}단계: ${entryLabel(e)}`).join(', ') : '기본 스테이지';
       el.textContent = text;
       el.title = text;
     }
+    // 초안: {kind:'problem', text, decoys} | {kind:'map', id}
     let setDraft = [];
+    let savePending = false;
+    const MAX_STAGES = 20;
+    const draftOf = (e) => (e.problem ? { kind: 'problem', text: e.problem, decoys: (e.decoys || []).join(', ') } : { kind: 'map', id: e.mapId });
     function openStageSet() {
-      setDraft = stageSet.filter(id => savedMaps.some(m => m.id === id));
-      $('setNote').textContent = savedMaps.length ? '' : '스튜디오에서 맵을 서버로 보내면 여기에 나타나요. 지금은 기본 스테이지만 쓸 수 있어요.';
+      setDraft = stageSet.map(draftOf).filter(d => d.kind === 'problem' || savedMaps.some(m => m.id === d.id));
+      savePending = false;
+      $('setError').textContent = '';
       renderStageSetList();
-      showModal($('setDlg'), closeStageSet, $('setYes'));
+      showModal($('setDlg'), closeStageSet, $('setAddProblem'));
     }
-    function closeStageSet() { hideModal($('setDlg')); }
+    function closeStageSet() { savePending = false; hideModal($('setDlg')); }
+    function checkProblem(d) {
+      return PicoEngine.parseProblem(d.text, d.decoys);
+    }
+    function previewText(r, d) {
+      if (!r.ok) return r.error;
+      const asked = r.tokens.filter(t => t.blank).map(t => t.text).join(', ');
+      return `학생 화면: ${r.display} · 블록: ${asked}${r.decoys.length ? ` (+함정 ${r.decoys.join(', ')})` : ''}`;
+    }
+    function updateSaveState() {
+      const bad = setDraft.some(d => d.kind === 'problem' && !checkProblem(d).ok);
+      $('setYes').disabled = bad || savePending;
+      $('setAddProblem').disabled = setDraft.length >= MAX_STAGES;
+      $('setAddMap').disabled = setDraft.length >= MAX_STAGES || !savedMaps.length;
+      $('setMapPick').disabled = !savedMaps.length;
+      $('setNote').textContent = savedMaps.length ? (setDraft.length ? '' : '저장하면 기본 스테이지만 써요.') : '스튜디오에서 맵을 서버로 보내면 "맵 추가"로 고를 수 있어요.';
+    }
     function renderStageSetList(focusKey) {
       const list = $('setList');
       list.innerHTML = '';
-      setDraft = setDraft.filter(id => savedMaps.some(m => m.id === id));
-      const rows = setDraft.concat(savedMaps.map(m => m.id).filter(id => !setDraft.includes(id)));
-      rows.forEach((id) => {
-        const at = setDraft.indexOf(id);
+      setDraft = setDraft.filter(d => d.kind === 'problem' || savedMaps.some(m => m.id === d.id));
+      const pick = $('setMapPick');
+      const prevPick = pick.value;
+      pick.innerHTML = '';
+      savedMaps.forEach((m) => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.title; pick.appendChild(o); });
+      if (savedMaps.some(m => m.id === prevPick)) pick.value = prevPick;
+      setDraft.forEach((d, at) => {
         const row = document.createElement('div');
         row.className = 'set-row';
-        const label = document.createElement('label');
-        const cb = document.createElement('input');
-        cb.type = 'checkbox';
-        cb.checked = at >= 0;
-        cb.dataset.key = `cb${id}`;
-        cb.onchange = () => {
-          if (cb.checked) setDraft.push(id); else setDraft = setDraft.filter(x => x !== id);
-          renderStageSetList(`cb${id}`);
-        };
+        row.dataset.kind = d.kind;
         const no = document.createElement('span');
         no.className = 'set-no';
-        no.textContent = at >= 0 ? `${at + 1}단계` : '';
+        no.textContent = `${at + 1}단계`;
+        row.appendChild(no);
         const name = document.createElement('span');
         name.className = 'set-name';
-        name.textContent = mapTitle(id);
-        name.title = mapTitle(id);
-        label.append(cb, no, name);
-        row.appendChild(label);
-        if (at >= 0) {
-          const move = (dir) => {
-            const j = at + dir;
-            if (j < 0 || j >= setDraft.length) return;
-            [setDraft[at], setDraft[j]] = [setDraft[j], setDraft[at]];
-            renderStageSetList(`${dir < 0 ? 'up' : 'dn'}${id}`);
+        const label = d.kind === 'map' ? `(맵) ${mapTitle(d.id)}` : '문제';
+        name.textContent = label;
+        name.title = label;
+        row.appendChild(name);
+        const mk = (text, aria, key, fn, disabled) => {
+          const b = document.createElement('button');
+          b.textContent = text;
+          b.setAttribute('aria-label', `${at + 1}단계 ${aria}`);
+          b.dataset.key = `${key}${at}`;
+          b.disabled = !!disabled;
+          b.onclick = fn;
+          return b;
+        };
+        const move = (dir) => {
+          const j = at + dir;
+          if (j < 0 || j >= setDraft.length) return;
+          [setDraft[at], setDraft[j]] = [setDraft[j], setDraft[at]];
+          renderStageSetList(`${dir < 0 ? 'up' : 'dn'}${j}`);
+        };
+        row.append(
+          mk('▲', '앞으로', 'up', () => move(-1), at === 0),
+          mk('▼', '뒤로', 'dn', () => move(1), at === setDraft.length - 1),
+          mk('✕', '지우기', 'rm', () => { setDraft.splice(at, 1); renderStageSetList(setDraft.length ? `rm${Math.min(at, setDraft.length - 1)}` : 'addP'); })
+        );
+        if (d.kind === 'problem') {
+          const fields = document.createElement('div');
+          fields.className = 'set-fields';
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'dlg-input set-problem';
+          inp.value = d.text;
+          inp.placeholder = '문제  예) 5 × [4] = [20]';
+          inp.setAttribute('aria-label', `${at + 1}단계 문제`);
+          inp.dataset.key = `in${at}`;
+          const dec = document.createElement('input');
+          dec.type = 'text';
+          dec.className = 'dlg-input set-decoys';
+          dec.value = d.decoys;
+          dec.placeholder = '함정 블록(선택)  예) 8, 12';
+          dec.setAttribute('aria-label', `${at + 1}단계 함정 블록`);
+          dec.dataset.key = `dc${at}`;
+          fields.append(inp, dec);
+          row.appendChild(fields);
+          const check = document.createElement('div');
+          check.className = 'set-check';
+          check.setAttribute('aria-live', 'polite');
+          const refresh = () => {
+            d.text = inp.value;
+            d.decoys = dec.value;
+            const r = checkProblem(d);
+            check.textContent = previewText(r, d);
+            check.classList.toggle('err', !r.ok);
+            $('setError').textContent = '';
+            updateSaveState();
           };
-          const up = document.createElement('button');
-          up.textContent = '▲';
-          up.setAttribute('aria-label', `${mapTitle(id)} 앞 단계로`);
-          up.dataset.key = `up${id}`;
-          up.disabled = at === 0;
-          up.onclick = () => move(-1);
-          const dn = document.createElement('button');
-          dn.textContent = '▼';
-          dn.setAttribute('aria-label', `${mapTitle(id)} 뒤 단계로`);
-          dn.dataset.key = `dn${id}`;
-          dn.disabled = at === setDraft.length - 1;
-          dn.onclick = () => move(1);
-          row.append(up, dn);
+          inp.oninput = refresh;
+          dec.oninput = refresh;
+          row.appendChild(check);
+          const r0 = checkProblem(d);
+          check.textContent = previewText(r0, d);
+          check.classList.toggle('err', !r0.ok);
         }
         list.appendChild(row);
       });
+      updateSaveState();
       if (focusKey) {
-        let t = Array.from(list.querySelectorAll('[data-key]')).find(e => e.dataset.key === focusKey);
-        if (!t || t.disabled) t = Array.from(list.querySelectorAll('[data-key]')).find(e => e.dataset.key === focusKey.replace(/^(up|dn)/, 'cb'));
+        const all = () => Array.from($('setDlg').querySelectorAll('[data-key]'));
+        let t = all().find(e => e.dataset.key === focusKey);
+        if (!t || t.disabled) t = all().find(e => e.dataset.key === focusKey.replace(/^(up|dn)/, 'rm') && !e.disabled) || $('setAddProblem');
         if (t) t.focus();
       }
     }
-    $('setDefault').onclick = () => { setDraft = []; renderStageSetList(); $('setNote').textContent = '저장하면 기본 스테이지만 써요.'; };
+    $('setAddProblem').onclick = () => {
+      if (setDraft.length >= MAX_STAGES) return;
+      setDraft.push({ kind: 'problem', text: '', decoys: '' });
+      renderStageSetList(`in${setDraft.length - 1}`);
+    };
+    $('setAddMap').onclick = () => {
+      const id = $('setMapPick').value;
+      if (setDraft.length >= MAX_STAGES || !savedMaps.some(m => m.id === id)) return;
+      setDraft.push({ kind: 'map', id });
+      renderStageSetList(`dn${setDraft.length - 1}`);
+    };
+    $('setDefault').onclick = () => { setDraft = []; $('setError').textContent = ''; renderStageSetList('addP'); };
     $('setNo').onclick = closeStageSet;
     $('setYes').onclick = () => {
-      if (sendCmd({ event: 'SET_STAGE_SET', mapIds: setDraft.slice() })) {
-        stageSet = setDraft.slice(); // 서버가 같은 값을 돌려주면 그대로 맞는다
-        renderStageSet();
-        addFeedLog(stageSet.length ? `스테이지 묶음을 바꿨어요: ${$('stageSetInfo').textContent}` : '스테이지 묶음을 기본 스테이지로 바꿨어요.');
-      }
-      closeStageSet();
+      if (savePending || setDraft.some(d => d.kind === 'problem' && !checkProblem(d).ok)) return;
+      const stages = setDraft.map(d => (d.kind === 'map' ? { mapId: d.id } : { problem: d.text, decoys: splitDecoys(d.decoys) }));
+      $('setError').textContent = '';
+      // the dialog stays open until the server answers: the new stage set closes it, an error shows in it
+      savePending = true;
+      updateSaveState();
+      if (!sendCmd({ event: 'SET_STAGE_SET', stages })) { savePending = false; updateSaveState(); $('setError').textContent = '서버에 연결되어 있지 않아요. 잠시 뒤에 다시 눌러 주세요.'; }
     };
+    function stageSetSaved() {
+      if (!savePending) return;
+      closeStageSet();
+      addFeedLog(stageSet.length ? `스테이지를 바꿨어요: ${$('stageSetInfo').textContent}` : '스테이지를 기본 스테이지로 바꿨어요.');
+    }
 
     // ─── 모둠 타이머(M8): 받은 값과 받은 시각으로 화면에서 1초마다 계산 ───
     const timers = {};
