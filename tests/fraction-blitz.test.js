@@ -215,7 +215,7 @@ test('browser: fraction_blitz starts, scores a correct answer, ends with one res
   try {
     assert.equal(await page.locator('iframe').getAttribute('sandbox'), 'allow-scripts allow-forms');
     await game.getByRole('button', { name: '게임 끝내기', exact: true }).waitFor({ timeout: 15000 });
-    await game.getByText('참가자: 연습생 7').waitFor({ timeout: 5000 });
+    await game.getByText('참가자: 연습생 7').waitFor({ state: 'attached', timeout: 5000 });
     const start = game.getByRole('button', { name: '도전 시작하기' });
     await start.click();
     await game.locator('#startScreen').waitFor({ state: 'hidden' });
@@ -402,12 +402,49 @@ test('browser: without a shell the game runs alone as practice and has no end bu
   page.on('pageerror', (err) => errors.push(err.message));
   try {
     await page.goto(alone.url);
-    await page.getByText('참가자: 연습').waitFor({ timeout: 10000 });
+    await page.getByText('참가자: 연습').waitFor({ state: 'attached', timeout: 10000 });
     await page.getByRole('button', { name: '도전 시작하기' }).click();
     await page.locator('.choice-btn').first().click();
     await page.getByText(/정답!|오답!/).waitFor({ timeout: 3000 });
     assert.equal(await page.getByRole('button', { name: '게임 끝내기' }).isVisible(), false);
     assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+    await alone.close();
+  }
+});
+
+test('browser: keyboard only, and what a screen reader gets', { skip, timeout: 60000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  const alone = await serveAlone();
+  const page = await browser.newPage({ viewport: { width: 800, height: 900 } });
+  const focused = () => page.evaluate(() => document.activeElement?.className || document.activeElement?.id || document.activeElement?.tagName);
+  try {
+    await page.clock.install();
+    await page.goto(alone.url);
+    await page.locator('#startBtn:not([disabled])').waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'startBtn', 'the start button has the focus');
+    // Behind the start screen nothing can be read or focused.
+    assert.doesNotMatch(await page.locator('body').ariaSnapshot(), /참가자|button "1번/);
+    await page.keyboard.press('Enter');
+    await page.clock.runFor(900);
+    assert.match(await focused(), /choice-btn/, 'the first choice takes the focus');
+    const snap = await page.locator('.question-card').ariaSnapshot();
+    assert.match(snap, /img "\d+분의 \d+ 곱하기 \d+분의 \d+, 계산 결과는\?"/);
+    assert.match(await page.locator('#choicesGrid').ariaSnapshot(), /button "1번, \d+분의 \d+"/);
+    await page.keyboard.press('2'); // key 2 presses the second choice
+    await page.getByText(/정답!|오답!/).waitFor({ timeout: 3000 });
+    assert.ok(await page.locator('.choice-btn:nth-child(2)').evaluate((b) => b.classList.contains('correct') || b.classList.contains('wrong')));
+    await page.clock.runFor(50);
+    assert.match(await page.locator('#announceFeedback').textContent(), /^(정답! \d+점\.|오답! 정답은 [\d과분의 ]+\.)$/, 'the result is read out');
+    await page.clock.runFor(2700); // next question unlocks
+    assert.match(await focused(), /choice-btn/, 'focus comes back to the new choices');
+    await page.keyboard.press('Enter');
+    await page.clock.runFor(40000);
+    await page.locator('#endScreen').waitFor({ state: 'visible' });
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'retryBtn', 'the end screen focuses 다시 도전하기');
+    assert.equal(await page.locator('#timerWrap').getAttribute('aria-valuenow'), '0');
   } finally {
     await page.close();
     await alone.close();

@@ -52,6 +52,19 @@ const mustSend = () => recording() && !practice && !resultSent;
 
 function setNotice(message) { $('notice').textContent = message; }
 
+/** Read out by screen readers (visually hidden live region). */
+function announce(message, region = 'announce') {
+  const el = $(region);
+  el.textContent = '';
+  requestAnimationFrame(() => { el.textContent = message; });
+}
+
+/** While the start or end screen is up, the game behind it can be neither seen, read nor focused. */
+function setCovered(on) {
+  document.querySelector('.game-container').classList.toggle('covered', on);
+  for (const el of document.querySelectorAll('.game-container > :not(.screen-overlay)')) el.inert = on;
+}
+
 function startGame() {
   if (exited || teacherEnded || paused) return;
   if (inShell && resultSent) {
@@ -66,10 +79,12 @@ function startGame() {
   playing = true;
   startedAt = performance.now();
   endedPlayMs = null;
+  $('timerWrap').setAttribute('aria-valuemax', String(seconds));
   pausedTotal = 0;
   lastSecond = -1;
   $('startScreen').style.display = 'none';
   $('endScreen').style.display = 'none';
+  setCovered(false);
   $('scoreDisplay').innerText = `${score}점`;
   $('comboTag').innerText = '';
 
@@ -96,7 +111,10 @@ function drawClock(t, report = true) {
   const whole = Math.floor(t / 1000);
   if (whole !== lastSecond) {
     lastSecond = whole;
-    $('timeText').textContent = `${Math.ceil(left / 1000)}초`;
+    const secondsLeft = Math.ceil(left / 1000);
+    $('timeText').textContent = `${secondsLeft}초`;
+    $('timerWrap').setAttribute('aria-valuenow', String(secondsLeft));
+    if (report && playing && secondsLeft === 10 && seconds > 10) announce('10초 남았어요.');
     if (report && canReport() && whole > 0) sdk.reportProgress(Math.min(1, t / (seconds * 1000))).catch(() => {});
   }
 }
@@ -108,6 +126,20 @@ function setChoicesEnabled(on) {
 function unlockChoices() {
   phase = 'answer';
   setChoicesEnabled(!paused);
+  // Keyboard players keep their place: the first choice takes the focus the old (removed) buttons had.
+  const active = document.activeElement;
+  if (!paused && (!active || active === document.body || $('choicesGrid').contains(active))) {
+    document.querySelector('.choice-btn')?.focus({ preventScroll: true });
+  }
+}
+
+/** Keys 1-4 press the choices in reading order (left to right, top to bottom). */
+function onKey(event) {
+  if (event.altKey || event.ctrlKey || event.metaKey || phase !== 'answer' || paused) return;
+  const n = Number(event.key);
+  if (!Number.isInteger(n) || n < 1 || n > 4) return;
+  const btn = document.querySelectorAll('.choice-btn')[n - 1];
+  if (btn && !btn.disabled) { event.preventDefault(); btn.click(); }
 }
 
 /** A fraction drawn as in the textbook: whole number, stacked fraction, or both (mixed number). */
@@ -146,16 +178,22 @@ function nextQuestion() {
   current = makeQuestion(level, Math.random, current?.key ?? null);
   const expr = $('mathExpr');
   expr.replaceChildren(fractionNode(current.left), symbol('×'), fractionNode(current.right), symbol('='), symbol('?'));
-  expr.setAttribute('aria-label', `${speak(current.left)} 곱하기 ${speak(current.right)}, 계산 결과는?`);
+  const question = `${speak(current.left)} 곱하기 ${speak(current.right)}, 계산 결과는?`;
+  expr.setAttribute('aria-label', question);
+  if (playing) announce(question);
 
   const grid = $('choicesGrid');
-  grid.replaceChildren(...current.choices.map((value) => {
+  grid.replaceChildren(...current.choices.map((value, i) => {
     const btn = document.createElement('button');
     btn.className = 'choice-btn';
     btn.type = 'button';
     btn.disabled = true; // unlocked after THINK_MS
-    btn.setAttribute('aria-label', speak(value));
-    btn.appendChild(fractionNode(value));
+    btn.setAttribute('aria-label', `${i + 1}번, ${speak(value)}`);
+    const hint = document.createElement('span');
+    hint.className = 'key-hint';
+    hint.setAttribute('aria-hidden', 'true');
+    hint.textContent = String(i + 1);
+    btn.append(hint, fractionNode(value));
     btn.addEventListener('click', () => selectAnswer(value, btn));
     return btn;
   }));
@@ -179,6 +217,7 @@ function selectAnswer(value, btn) {
     score += gain;
     correctCount += 1;
     $('comboTag').innerText = combo >= 2 ? `🔥 ${combo} 콤보! (+${gain}점)` : `정답! (+${gain}점)`;
+    announce(`정답! ${gain}점.`, 'announceFeedback');
     nextAt = t + RIGHT_DELAY_MS;
   } else {
     btn.classList.add('wrong');
@@ -188,6 +227,7 @@ function selectAnswer(value, btn) {
     combo = 0;
     mistakes.push({ left: current.left, right: current.right, answer: current.answer, chosen: value });
     $('comboTag').innerText = `오답! 정답은 ${text(current.answer)} · ${explain(current.left, current.right)}`;
+    announce(`오답! 정답은 ${speak(current.answer)}.`, 'announceFeedback');
     nextAt = t + WRONG_DELAY_MS;
   }
   $('scoreDisplay').innerText = `${score}점`;
@@ -276,7 +316,10 @@ function showEnd() {
   else if (teacherEnded && !resultDue) setStatus('선생님이 끝내서 이번 점수는 기록되지 않아요.');
   else if (!sending && !resultSent) setStatus('');
   $('endScreen').style.display = 'flex';
+  setCovered(true);
   refreshEndButtons();
+  const first = ['resendBtn', 'retryBtn'].map($).find((b) => !b.hidden && !b.disabled);
+  (first ?? $('endScreen')).focus({ preventScroll: true });
 }
 
 async function endGame() {
@@ -363,6 +406,8 @@ async function connect() {
   }
 }
 
+document.addEventListener('keydown', onKey);
+setCovered(true);
 $('startBtn').addEventListener('click', startGame);
 $('retryBtn').addEventListener('click', startGame);
 $('resendBtn').addEventListener('click', deliver);
@@ -371,4 +416,7 @@ $('exitYes').addEventListener('click', exitNow);
 $('exitNo').addEventListener('click', () => { closeExitAsk(); $('exitBtn').focus(); });
 
 if (window.parent === window) $('playerNameTag').innerText = '참가자: 연습';
-connect().finally(() => { $('startBtn').disabled = paused || teacherEnded; });
+connect().finally(() => {
+  $('startBtn').disabled = paused || teacherEnded;
+  if (!$('startBtn').disabled) $('startBtn').focus({ preventScroll: true });
+});
