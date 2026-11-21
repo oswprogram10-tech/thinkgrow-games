@@ -1131,3 +1131,24 @@ test('eduworld: a student does not see who asked for help; the demo avatar reach
     assert.ok(second >= 0 && second < 16);
   }
 });
+
+test('eduworld: the teacher demo avatar walks like a student (same walk), and a run needs a reviewed revision', () => {
+  let now = 1e12;
+  const data = empty();
+  data.classes.cw = { id: 'cw', ownerId: null, title: '우리 반', code: null, students: [], currentRun: null };
+  const m = new Classroom(new MemoryStore(data), { classId: 'cw', packVersion: '1', now: () => now });
+  const t = m.contextActor(who('teacher', 1, 'cw'));
+  for (const n of [1, 2]) m.contextActor(who('student', n, 'cw'));
+  const lesson = Lessons.defaultLesson('english');
+  lesson.curriculum = { ...lesson.curriculum, reviewed: true, standardCode: 'X' };
+  const rec = m.createLesson(t, lesson);
+  assert.throws(() => m.start(t, { classId: 'cw', lessonId: rec.id, practice: true }), /PUBLISHED_REVISION_REQUIRED/);
+  const pub = m.publish(t, rec.id, rec.version);
+  const runId = m.start(t, { classId: 'cw', lessonId: rec.id, revisionId: pub.revisions[0].id }).run.id;
+  m.control(t, { classId: 'cw', runId, action: 'demo_start', x: 0, z: 0 });
+  for (let seq = 1; seq <= 4; seq += 1) { now += 100; m.control(t, { classId: 'cw', runId, action: 'demo_move', dx: 0, dz: -1, seq }); }
+  const demo = m.data.runs[runId].teacherDemo;
+  assert.ok(demo.z < -1, `the demo avatar walked north: z=${demo.z}`);
+  assert.ok(Number.isFinite(demo.y) && demo.surfaceId, 'it stands on a surface');
+  assert.equal(demo.heading, Math.atan2(0, -1));
+});

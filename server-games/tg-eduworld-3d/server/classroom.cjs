@@ -37,7 +37,7 @@ const clone=Lessons.clone;
 // The first phase of a round for this lesson's subject.
 const firstPhase=lesson=>lesson.subject==='english'?'checkpoint':lesson.subject==='social'?'guide':'work';
 class Classroom{
- constructor(store,{classId,now=()=>Date.now(),proxy=true,randomInt=crypto.randomInt,packVersion=null}={}){this.classId=classId;this.packVersion=packVersion;this.randomInt=randomInt;this.store=store;this.now=now;this.proxy=proxy;this.connections=new Map();this.moves=new Map();this.dirty=false;}
+ constructor(store,{classId,now=()=>Date.now(),randomInt=crypto.randomInt,packVersion=null}={}){this.classId=classId;this.packVersion=packVersion;this.randomInt=randomInt;this.store=store;this.now=now;this.connections=new Map();this.moves=new Map();this.dirty=false;}
  get data(){return this.store.data;}
  save(){this.store.save();this.dirty=false;}
  flush(){if(this.dirty)this.save();}
@@ -141,14 +141,14 @@ class Classroom{
  // (each revision says whether it can run as free exploration: a building to enter or a walkable surface; not saved)
  library(actor){this.teacher(actor);return Object.values(this.data.lessons).map(row=>{const copy=clone(row);for(const r of copy.revisions)r.exploreReady=Boolean(Spaces.bindingList(r.lesson).length||Spaces.hasWalkSurfaces(r.lesson));return copy;});}
  classes(actor){this.teacher(actor);return Object.values(this.data.classes).map(clone);}
- start(actor,{classId,lessonId,revisionId=null,practice=false,mode='lesson'}){
+ start(actor,{classId,lessonId,revisionId=null,mode='lesson'}){
   const row=this.owner(actor,classId),record=this.lessonOwner(actor,lessonId);const old=this.data.runs[row.currentRun];need(!old||old.status==='ended','RUN_ALREADY_ACTIVE',409);
   need(row.students.length>=2,'NEED_TWO_STUDENTS',409);this.compactRuns(row.currentRun);need(Object.keys(this.data.runs).length<200,'RUN_ARCHIVE_LIMIT',409);
   const revision=revisionId?record.revisions.find(r=>r.id===revisionId):null;need(!revisionId||revision,'REVISION_NOT_FOUND',404);
-  need(revision||(practice&&!this.proxy),'PUBLISHED_REVISION_REQUIRED',409);
-  const lesson=clone(revision?revision.lesson:record.draft);try{Lessons.validate(lesson,{overlap:false});}catch(e){throw new Fault(e.message,400);}need(!this.proxy||lesson.curriculum.reviewed,'CURRICULUM_REVIEW_REQUIRED',409);
+  need(revision,'PUBLISHED_REVISION_REQUIRED',409); // a run starts from a reviewed revision only
+  const lesson=clone(revision?revision.lesson:record.draft);try{Lessons.validate(lesson,{overlap:false});}catch(e){throw new Fault(e.message,400);}need(lesson.curriculum.reviewed,'CURRICULUM_REVIEW_REQUIRED',409);
   need(['lesson','explore'].includes(mode),'RUN_MODE_INVALID');need(mode!=='explore'||Spaces.bindingList(lesson).length||Spaces.hasWalkSurfaces(lesson),'INTERIOR_NOT_READY');
-  const run={id:id(),classId,ownerId:actor.id,lessonId,revisionId:revision?.id||null,practice:!revision,lesson,status:'running',frozen:false,process:null,processResponses:{},createdAt:this.now(),pairs:[],actors:{},receipts:{},results:{}};
+  const run={id:id(),classId,ownerId:actor.id,lessonId,revisionId:revision?.id||null,practice:false,lesson,status:'running',frozen:false,process:null,processResponses:{},createdAt:this.now(),pairs:[],actors:{},receipts:{},results:{}};
   row.students.forEach(s=>{run.actors[s.id]={id:s.id,name:s.name,x:0,y:Lessons.heightAt(lesson,0,0),z:0,heading:Math.PI,lastSeq:0,help:false};});
   for(let i=0;i<row.students.length;i+=2)run.pairs.push(this.newPair(lesson,row.students.slice(i,i+2).map(s=>s.id),''));
   if(mode==='explore'){run.mode='explore';for(const a of Object.values(run.actors))Object.assign(a,{spaceId:'outdoor',floorId:'ground',spaceEpoch:0});}
@@ -158,6 +158,27 @@ class Classroom{
  pairFor(run,actorId){const pair=run.pairs.find(p=>p.members.includes(actorId));need(pair,'PAIR_NOT_FOUND',409);return pair;}
  role(pair,actorId){if(pair.status==='complete')return 'complete';if(pair.members.length<2)return 'waiting';return pair.members[pair.round%2]===actorId?'navigator':'runner';}
  task(run,pair){return Tasks.taskFor(run.lesson,pair.variants?.[pair.round]??pair.round);}
+ // One move of a walker (a student, or the teacher's demo avatar) in a lesson run: dt seconds at SPEED in 25 ms steps,
+ // x then z, over walkable ground, roads and bridges (with their height) and walk surfaces (decks, stairs).
+ // (Free exploration walks with Spaces.moveActor in server/spaces.cjs instead.)
+ walk(run,mover,dx,dz,dt){
+  const lesson=run.lesson,world=Lessons.worldFor(lesson),length=Math.max(1,Math.hypot(dx,dz));
+  const advance=to=>{
+   if(lesson.schema===2&&Spaces.nearWalkSurface(lesson,world,mover,to))Spaces.moveActor(lesson,world,mover,to);
+   else if(Lessons.canStep(lesson,mover,to)){
+    mover.x=to.x;mover.z=to.z;
+    const surf=MapModule.roadSurfaceAt(world,to.x,to.z,mover.y,lesson.closures);
+    mover.y=surf?surf.height:Lessons.heightAt(lesson,to.x,to.z);
+    mover.surfaceId=surf?surf.surfaceId:'ground';
+   }
+  };
+  for(let remaining=dt;remaining>0;){const step=Math.min(.025,remaining),x=mover.x+dx/length*Core.SPEED*step,z=mover.z+dz/length*Core.SPEED*step;advance({x,z:mover.z});advance({x:mover.x,z});remaining-=step;}
+  const surf=MapModule.roadSurfaceAt(world,mover.x,mover.z,mover.y,lesson.closures);
+  if(surf){mover.y=surf.height;mover.surfaceId=surf.surfaceId;}
+  else if(lesson.schema===2&&Spaces.nearWalkSurface(lesson,world,mover,mover))mover.y=Spaces.surfaceHeight(lesson,world,mover);
+  else{mover.y=Lessons.heightAt(lesson,mover.x,mover.z);mover.surfaceId='ground';}
+  if(dx||dz)mover.heading=Math.atan2(dx,dz);
+ }
  finish(run,pair){
   const key=pair.id+':'+pair.round;if(run.results[key])return;
   run.results[key]={pairId:pair.id,round:pair.round,navigator:pair.members[pair.round%2],runner:pair.members[(pair.round+1)%2],subject:run.lesson.subject,completedAt:this.now(),attempts:pair.attempts};
@@ -208,22 +229,7 @@ class Classroom{
    if(input.seq>a.lastSeq){
     const now=this.now(),key=run.id+':'+actor.id,last=this.moves.get(key)??now-100,dt=Math.min(Math.max((now-last)/1000,0),.25);this.moves.set(key,now);
     const dx=Number(input.x),dz=Number(input.z);need(Number.isFinite(dx)&&Number.isFinite(dz)&&Math.abs(dx)<=1&&Math.abs(dz)<=1,'MOVEMENT_INVALID');
-    const length=Math.max(1,Math.hypot(dx,dz));let remaining=dt;
-    const world=Lessons.worldFor(run.lesson),advance=to=>{
-      if(run.lesson.schema===2&&Spaces.nearWalkSurface(run.lesson,world,a,to))Spaces.moveActor(run.lesson,world,a,to);
-      else if(Lessons.canStep(run.lesson,a,to)){
-        a.x=to.x;a.z=to.z;
-        const surf=MapModule.roadSurfaceAt(world,to.x,to.z,a.y,run.lesson.closures);
-        a.y=surf?surf.height:Lessons.heightAt(run.lesson,to.x,to.z);
-        a.surfaceId=surf?surf.surfaceId:'ground';
-      }
-     };
-     while(remaining>0){const step=Math.min(.025,remaining),x=a.x+dx/length*Core.SPEED*step,z=a.z+dz/length*Core.SPEED*step;advance({x,z:a.z});advance({x:a.x,z});remaining-=step;}
-     const surf=MapModule.roadSurfaceAt(world,a.x,a.z,a.y,run.lesson.closures);
-     if(surf){a.y=surf.height;a.surfaceId=surf.surfaceId;}
-     else if(run.lesson.schema===2&&Spaces.nearWalkSurface(run.lesson,world,a,a)){a.y=Spaces.surfaceHeight(run.lesson,world,a);}
-     else{a.y=Lessons.heightAt(run.lesson,a.x,a.z);a.surfaceId='ground';}
-     if(dx||dz)a.heading=Math.atan2(dx,dz);a.lastSeq=input.seq;this.dirty=true;
+    this.walk(run,a,dx,dz,dt);a.lastSeq=input.seq;this.dirty=true;
     if(task.kind==='route'&&pair.phase==='checkpoint'&&Math.hypot(a.x-task.checkpoint.x,a.z-task.checkpoint.z)<1.25){pair.phase='guide';this.save();}
     if(['route','facility'].includes(task.kind)&&pair.phase==='travel'&&Math.hypot(a.x-task.target.x,a.z-task.target.z)<1.25)this.finish(run,pair);
    }
@@ -294,30 +300,7 @@ class Classroom{
     this.moves.set(key,now);
     const mdx=Number(dx),mdz=Number(dz);
     need(Number.isFinite(mdx)&&Number.isFinite(mdz)&&Math.abs(mdx)<=1&&Math.abs(mdz)<=1,'MOVEMENT_INVALID');
-    const length=Math.max(1,Math.hypot(mdx,mdz));let remaining=dt;
-    const world=Lessons.worldFor(run.lesson);
-    const advance=to=>{
-     if(run.lesson.schema===2&&Spaces.nearWalkSurface(run.lesson,world,run.teacherDemo,to)){
-      Spaces.moveActor(run.lesson,world,run.teacherDemo,to);
-     }else if(Lessons.canStep(run.lesson,run.teacherDemo,to)){
-      run.teacherDemo.x=to.x;run.teacherDemo.z=to.z;
-      const surf=MapModule.roadSurfaceAt(world,to.x,to.z,run.teacherDemo.y,run.lesson.closures);
-      run.teacherDemo.y=surf?surf.height:Lessons.heightAt(run.lesson,to.x,to.z);
-      run.teacherDemo.surfaceId=surf?surf.surfaceId:'ground';
-     }
-    };
-    while(remaining>0){
-     const step=Math.min(.025,remaining),nx=run.teacherDemo.x+mdx/length*Core.SPEED*step,nz=run.teacherDemo.z+mdz/length*Core.SPEED*step;
-     advance({x:nx,z:run.teacherDemo.z});advance({x:run.teacherDemo.x,z:nz});remaining-=step;
-    }
-    const surf=MapModule.roadSurfaceAt(world,run.teacherDemo.x,run.teacherDemo.z,run.teacherDemo.y,run.lesson.closures);
-    if(surf){run.teacherDemo.y=surf.height;run.teacherDemo.surfaceId=surf.surfaceId;}
-    else if(run.lesson.schema===2&&Spaces.nearWalkSurface(run.lesson,world,run.teacherDemo,run.teacherDemo)){
-     run.teacherDemo.y=Spaces.surfaceHeight(run.lesson,world,run.teacherDemo);
-    }else{
-     run.teacherDemo.y=Lessons.heightAt(run.lesson,run.teacherDemo.x,run.teacherDemo.z);run.teacherDemo.surfaceId='ground';
-    }
-    if(mdx||mdz)run.teacherDemo.heading=Math.atan2(mdx,mdz);
+    this.walk(run,run.teacherDemo,mdx,mdz,dt);
     run.teacherDemo.lastSeq=seq;
     run.teacherDemo.lastSeen=this.now();
     this.dirty=true;

@@ -57,7 +57,7 @@ function createRoom(ctx, previous) {
 
 function roomFor(ctx, data) {
   const store = new MemoryStore(data);
-  const model = new Classroom(store, { classId: ctx.class_id, proxy: true, packVersion: PACK.version });
+  const model = new Classroom(store, { classId: ctx.class_id, packVersion: PACK.version });
   return {
     class_id: ctx.class_id,
     run_id: ctx.run_id,
