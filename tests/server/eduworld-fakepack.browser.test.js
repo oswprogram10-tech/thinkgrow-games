@@ -852,6 +852,57 @@ t('map editor: the card starts folded to the 3D launcher on a wide window; unfol
   assert.deepEqual(narrow, { folded: false, launcher: false });
 });
 
+// 3D editor, review fixes: Esc and a cancelled pointer stop a drag without saving it; Space on a focused
+// toolbar button presses it (the camera keys leave the controls alone); a press on a road point without
+// moving it is no edit; closing gives the focus back and frees the page behind.
+t('map editor: Esc and pointer cancel stop a 3D drag unsaved; Space presses a focused button; no empty edits; focus back', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c16');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
+  await f.focus('.e3d-launch');
+  await page.keyboard.press('Enter');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  assert.ok(await f.evaluate(() => [...document.body.children].filter((n) => !n.classList.contains('e3d')).every((n) => n.hasAttribute('inert'))), 'the page behind is inert');
+  const frameBox = await page.locator('iframe').first().boundingBox();
+  const cx = frameBox.x + frameBox.width / 2, cy = frameBox.y + frameBox.height / 2;
+  const hist = () => f.evaluate(() => window.EduWorldTeacher.mapEditor().history.length);
+  await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(), api = ed.e3d.api(); api.big2D(false); api.setTool('raise'); api.setMode('tool'); ed.view.free.tilt = 1.2; });
+  await page.waitForTimeout(600);
+  // Esc in the middle of a brush stroke
+  let h = await hist();
+  await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 40, cy + 10, { steps: 5 });
+  assert.ok(await f.evaluate(() => Boolean(window.EduWorldTeacher.mapEditor().stroke)), 'a stroke is going on');
+  await page.keyboard.press('Escape');
+  await page.mouse.up(); await page.waitForTimeout(500);
+  assert.equal(await hist(), h, 'Esc: nothing saved');
+  assert.equal(await f.evaluate(() => window.EduWorldTeacher.mapEditor().lesson.map.heightEdits.length), 0);
+  // a cancelled pointer (the system took it) in the middle of a stroke
+  await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 40, cy + 10, { steps: 5 });
+  await f.evaluate(() => { const c = window.EduWorldTeacher.mapEditor().view.canvas; c.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true })); });
+  await page.mouse.up(); await page.waitForTimeout(500);
+  assert.equal(await hist(), h, 'pointer cancel: nothing saved');
+  // Space on a focused toolbar button presses it
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().setMode('view'));
+  const settings = f.locator('.e3d-bar-btn').nth(5);
+  await settings.focus();
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(400);
+  assert.equal(await settings.getAttribute('aria-pressed'), 'true', 'Space pressed the focused button');
+  await page.keyboard.press('Escape');
+  // a press on a road point without moving it is no edit
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().$('road-manual').click());
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().lesson.map.roadMode === 'manual', null, { timeout: 10000 });
+  h = await hist();
+  await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(), n = ed.lesson.map.roadGraph.nodes[0]; ed.e3d.api().setTool('road-node'); ed.toolDown({ x: n.x, z: n.z }, { pointerId: 5, button: 0, capture: { setPointerCapture() {} }, surface: '3d' }); /* (no real pointer here) */ ed.toolUp({ x: n.x, z: n.z }, { pointerId: 5 }); });
+  assert.equal(await hist(), h, 'pressing a road point without moving it is no edit');
+  // closing gives the focus back to the launcher and frees the page
+  await f.click('.e3d-exit');
+  await page.waitForTimeout(500);
+  const after = await f.evaluate(() => ({ focus: document.activeElement?.className || '', inert: [...document.body.children].some((n) => n.hasAttribute('inert')) }));
+  assert.match(after.focus, /e3d-launch/); assert.equal(after.inert, false);
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded

@@ -635,9 +635,9 @@
    }
    if(tool.startsWith('landmark:'))return{kind:'landmark',x,z,rotation:0,width:2.4,depth:2.4,blocked:null,offRoad:!M.walkable(world,x,z)};
    if(tool==='erase'){
-    let best=null;for(const a of this.lesson.assets){const d=Math.hypot(a.x-x,a.z-z);if(d<7&&(!best||d<best.d))best={a,d};}
-    if(!best)return null;const spec=A?.get(best.a.assetId||'builtin:'+best.a.type),s=best.a.scale||1;
-    return{kind:'erase',x:best.a.x,z:best.a.z,rotation:best.a.rotation||0,width:(spec?.collision?.width||2)*s,depth:(spec?.collision?.depth||2)*s,blocked:'지울 물건'};
+    const target=this.eraseTarget(this.lesson,x,z);if(!target)return null;
+    if(target.field==='assets'){const a=this.lesson.assets[target.index],spec=A?.get(a.assetId||'builtin:'+a.type),s=a.scale||1;return{kind:'erase',x:a.x,z:a.z,rotation:a.rotation||0,width:(spec?.collision?.width||2)*s,depth:(spec?.collision?.depth||2)*s,blocked:'지울 물건'};}
+    return{kind:'erase',x:target.x,z:target.z,rotation:0,width:3,depth:3,blocked:target.field==='seafloor'?'지울 해저 수심 지점':'지울 지형 요소'};
    }
    if(tool==='closure'&&world.segments){
     let best=null;for(const edge of world.segments){const d=M.edgeDistance(x,z,edge);if(d<=6&&(!best||d<best.d))best={edge,d};}
@@ -680,6 +680,15 @@
    const b=this.bounds(),vertex=['raise','lower','smooth'].includes(tool),i=vertex?Math.round((point.x-b.minX)/12):Math.floor((point.x-b.minX)/12),j=vertex?Math.round((point.z-b.minZ)/12):Math.floor((point.z-b.minZ)/12),radius=Number(this.$('brush').value)||0;
    const x=b.minX+(vertex?i:i+.5)*12,z=b.minZ+(vertex?j:j+.5)*12;
    return{tool,x,z,reach:(radius+.5)*12,vertex};
+  }
+  // What the eraser takes at a map point: the nearest placed asset, terrain feature (any of its points) or
+  // sea-depth spot within 7 units. The click and the 3D preview both use this, so they always agree.
+  eraseTarget(lesson,x,z){
+   const choices=lesson.assets.map((asset,index)=>({field:'assets',index,x:asset.x,z:asset.z,distance:Math.hypot(asset.x-x,asset.z-z)}));
+   for(const [index,feature]of (lesson.features||[]).entries()){if(feature.points)for(const p of feature.points)choices.push({field:'features',index,x:p.x,z:p.z,distance:Math.hypot(p.x-x,p.z-z)});else choices.push({field:'features',index,x:feature.x,z:feature.z,distance:Math.hypot(feature.x-x,feature.z-z)});}
+   for(const [index,spot]of ((lesson.seafloor||{}).spots||[]).entries())choices.push({field:'seafloor',index,x:spot.x,z:spot.z,distance:Math.hypot(spot.x-x,spot.z-z)});
+   choices.sort((a,b)=>a.distance-b.distance);
+   return choices[0]?.distance<7?choices[0]:null;
   }
   // Select & move (3D view): move or turn one placed asset, or move a lesson place, as one edit (one undo).
   // sel = {kind:'asset'|'landmark', id}. The lesson check refuses a spot where it cannot stand.
@@ -750,10 +759,12 @@
     const node=graph.nodes.find(n=>n.id===this.roadDrag.id);if(!node)return;
     node.x=Math.round(x*10)/10;node.z=Math.round(z*10)/10;
    }
+   this.roadDrag.moved=true;
    this.draw();
   }
   endRoadDrag(){
    if(!this.roadDrag)return;
+   if(!this.roadDrag.moved){this.lesson=this.roadDrag.before;this.roadDrag=null;this.draw();return;} // pressed, not moved: no edit
    const before=this.roadDrag.before,next=this.lesson;
    const isCp=this.roadDrag.type==='cp';
    this.roadDrag=null;
@@ -977,13 +988,10 @@
      }
      this.commit(next,target.name+' 위치를 지정했습니다.');return;}
    else if(tool==='closure'){let segments=world.segments;if(!segments){segments=[];for(const a of C.ROADS)for(const b of C.ROADS){if(b<36)segments.push({a:{x:a,z:b},b:{x:a,z:b+12}});if(a<36)segments.push({a:{x:a,z:b},b:{x:a+12,z:b}});}}const sorted=[...segments].sort((a,b)=>M.edgeDistance(x,z,a)-M.edgeDistance(x,z,b)),candidate=sorted[0];if(!candidate||M.edgeDistance(x,z,candidate)>6)throw Error('통제할 도로 가까이를 눌러 주세요.');const edge={a:{...candidate.a},b:{...candidate.b}},id=L.edgeKey(edge);next.closures=next.closures.some(e=>L.edgeKey(e)===id)?next.closures.filter(e=>L.edgeKey(e)!==id):[...next.closures,edge];}
-   else if(tool==='erase'){const choices=next.assets.map((asset,index)=>({field:'assets',index,distance:Math.hypot(asset.x-x,asset.z-z)}));
-    for(const [index,feature]of (next.features||[]).entries()){if(feature.points)for(const p of feature.points)choices.push({field:'features',index,distance:Math.hypot(p.x-x,p.z-z)});else choices.push({field:'features',index,distance:Math.hypot(feature.x-x,feature.z-z)});}
-    for(const [index,spot]of ((next.seafloor||{}).spots||[]).entries())choices.push({field:'seafloor',index,distance:Math.hypot(spot.x-x,spot.z-z)});
-    choices.sort((a,b)=>a.distance-b.distance);if(!(choices[0]?.distance<7))throw Error('직접 놓은 물건이나 지형 요소 가까이를 눌러 주세요.');
-    if(choices[0].field==='assets')next.assets.splice(choices[0].index,1);
-    else if(choices[0].field==='seafloor')next.seafloor.spots.splice(choices[0].index,1);
-    else next.features.splice(choices[0].index,1);}
+   else if(tool==='erase'){const target=this.eraseTarget(next,x,z);if(!target)throw Error('직접 놓은 물건이나 지형 요소 가까이를 눌러 주세요.');
+    if(target.field==='assets')next.assets.splice(target.index,1);
+    else if(target.field==='seafloor')next.seafloor.spots.splice(target.index,1);
+    else next.features.splice(target.index,1);}
    else if(tool.startsWith('asset:')){
     const assetId=tool.slice(6),spec=A?.get(assetId),scale=Number(this.$('scale').value),rotation=Number(this.$('rotation').value),building=spec?.category==='building',placement=this.placementTransform(x,z,assetId,rotation,scale,world,{building});if(placement.blocked)throw Error(placement.blocked);
     const asset={id:crypto.randomUUID(),assetId,type:spec?.legacyType||'building',x:Math.round(placement.x*100)/100,z:Math.round(placement.z*100)/100,rotation:placement.rotation,scale};

@@ -37,7 +37,7 @@
    root.hidden = true;
    this.stage = el('div', 'e3d-stage');
    const top = el('div', 'e3d-top');
-   this.exitButton = el('button', 'e3d-exit e3d-glass', '← 나가기', { type: 'button', 'aria-label': '3D 편집 화면 닫기' });
+   this.exitButton = el('button', 'e3d-exit e3d-glass', '← 나가기', { type: 'button', 'aria-label': '나가기 (3D 편집 화면 닫기)' });
    const title = el('div', 'e3d-title e3d-glass');
    this.titleText = el('strong', null, '');
    this.stateText = el('span', 'e3d-state', '');
@@ -94,6 +94,10 @@
    window.addEventListener('blur', this.onBlur);
    ed.overlayNotice = (text, error) => this.say(text, error);
    this.isOpen = true;
+   // the page behind is out of reach (Tab, screen readers) while the layer is open; focus goes back on close
+   this.opener = document.activeElement;
+   this.inerted = [...document.body.children].filter((node) => node !== this.root && !node.hasAttribute('inert'));
+   for (const node of this.inerted) node.setAttribute('inert', '');
    this.refreshTitle();
    this.titleTimer = setInterval(() => this.refreshTitle(), 1000);
    view.resize();
@@ -118,11 +122,15 @@
    window.removeEventListener('blur', this.onBlur);
    ed.overlayNotice = null;
    clearInterval(this.titleTimer);
-   this.held.clear(); this.drag = null; this.pointer = null;
+   this.held.clear(); this.drag = null; this.pointer = null; this.space = false;
+   for (const node of this.inerted || []) node.removeAttribute('inert');
+   this.inerted = null;
    this.isOpen = false;
    view.resize();
    ed.render();
    this.emit('close');
+   const back = this.opener?.isConnected && this.opener.offsetParent !== null ? this.opener : document.querySelector('.e3d-launch:not([hidden])') || document.querySelector('.e3d-enter:not([hidden])');
+   back?.focus?.();
   }
 
   refreshTitle() {
@@ -200,7 +208,7 @@
     if (!mv.moved && Math.hypot(event.clientX - mv.startX, event.clientY - mv.startY) < 4) return;
     mv.moved = true;
     const ground = view.pickGround(event.clientX, event.clientY);
-    if (ground) { mv.to = { x: ground.x + mv.dx, z: ground.z + mv.dz }; this.showMoveGhost(mv); }
+    if (ground) { mv.to = { x: ground.x + mv.dx, z: ground.z + mv.dz }; mv.dirty = true; } // (drawn in frame(): once per frame, not per pointer event)
     return;
    }
    if (!d && this.toolDragging(event.pointerId)) { const point = view.pickGround(event.clientX, event.clientY); if (point) this.editor.toolMove(point, { pointerId: event.pointerId, surface: '3d' }); return; }
@@ -222,6 +230,7 @@
    }
    const d = this.drag;
    if (!d && this.toolDragging(event.pointerId)) {
+    if (type === 'pointercancel') { this.editor.toolCancel(); this.previewKey = null; return; } // (the 2D map undoes a cancelled drag too)
     const point = type === 'pointerup' ? this.editor.view.pickGround(event.clientX, event.clientY) : null;
     const before = this.editor.lesson;
     this.editor.toolUp(point, { pointerId: event.pointerId, surface: '3d' });
@@ -273,7 +282,9 @@
   }
 
   drawSelection() {
-   const view = this.editor.view;
+   const view = this.editor.view, ed = this.editor;
+   if (this.selected && this.selectionDrawn?.lesson === ed.lesson && this.selectionDrawn.id === this.selected.id && view.selectionMark?.parent === view.scene) return;
+   this.selectionDrawn = this.selected ? { lesson: ed.lesson, id: this.selected.id } : null;
    const box = this.selected && this.boxOf(this.selected);
    if (this.selected && !box) this.selected = null; // gone (undone or erased)
    view.showSelection(box || null);
@@ -356,7 +367,7 @@
   // and drawn once more, when the button is let go)
   followStroke() {
    const ed = this.editor;
-   if (!ed.stroke) { this.strokeDrawnAt = 0; return; }
+   if (!ed.stroke && !ed.roadDrag && !ed.riverDrag) { this.strokeDrawnAt = 0; return; }
    const now = performance.now();
    if (now - (this.strokeDrawnAt || 0) < 300) return;
    this.strokeDrawnAt = now;
@@ -375,6 +386,18 @@
   keyDown(event) {
    if (!this.isOpen || typing(event.target)) return;
    const ed = this.editor;
+   // keys pressed on the toolbar, a panel or a card keep their own meaning (Space/Enter press a button)
+   const inUi = Boolean(event.target && event.target !== this.root && this.root.contains(event.target) && !this.stage.contains(event.target));
+   const busy = Boolean(this.moving) || [ed.roadSketch, ed.roadDrag, ed.stroke, ed.riverDrag].some(Boolean);
+   if (event.code === 'Escape' && busy) {
+    // Esc stops what is being dragged, nothing is saved
+    event.preventDefault();
+    if (this.moving) { this.moving = null; ed.view.hidePlacement(); } else ed.toolCancel();
+    this.previewKey = null; this.say('하던 끌기를 취소했어요.');
+    return;
+   }
+   if (busy && ((event.ctrlKey || event.metaKey) && event.code === 'KeyZ' || event.code === 'Delete' || event.code === 'Backspace')) { event.preventDefault(); return; }
+   if (inUi && ['Space', 'Enter', 'NumpadEnter', 'Delete', 'Backspace', 'BracketLeft', 'BracketRight'].includes(event.code)) return;
    if ((event.ctrlKey || event.metaKey) && event.code === 'KeyZ') { event.preventDefault(); try { event.shiftKey ? ed.redo() : ed.undo(); } catch (e) { ed.notice(String(e.message || e), true); } return; }
    if (this.selected && this.mode === 'view') {
     if (event.code === 'Escape') { event.preventDefault(); this.select(null); return; }
@@ -397,6 +420,7 @@
    if (event.code === 'Home') { event.preventDefault(); ed.view.freeReset(); return; }
    if ((event.code === 'BracketLeft' || event.code === 'BracketRight') && this.mode === 'tool') { event.preventDefault(); this.turn(event.code === 'BracketLeft' ? -15 : 15); return; }
    const k = KEYS[event.code];
+   if (k && inUi) return; // (arrows and letters on a focused control are left to it)
    if (k && !event.ctrlKey && !event.metaKey && !event.altKey) { this.held.add(k); event.preventDefault(); }
   }
 
@@ -413,6 +437,7 @@
    if (h.has('up') || h.has('down')) view.freeRotate(0, ((h.has('up') ? 1 : 0) - (h.has('down') ? 1 : 0)) * 0.9 * delta);
    if (h.has('in') || h.has('out')) view.freeZoom(Math.exp(((h.has('out') ? 1 : 0) - (h.has('in') ? 1 : 0)) * 1.4 * delta));
    this.edgeMove(delta);
+   if (this.moving?.dirty) { this.moving.dirty = false; this.showMoveGhost(this.moving); }
    if (this.selected) this.drawSelection();
    this.followStroke();
    this.updatePreview();
@@ -580,7 +605,8 @@
    state.textContent = [badge, summary].filter(Boolean).join(' · ');
   };
   const draw = editor.draw.bind(editor);
-  editor.draw = (...args) => { const out = draw(...args); refresh(); return out; };
+  let hadView = Boolean(editor.view);
+  editor.draw = (...args) => { const out = draw(...args); if (Boolean(editor.view) !== hadView) { hadView = Boolean(editor.view); layout(); } refresh(); return out; }; // (the 3D view may come late)
   layout();
   window.addEventListener('resize', layout);
   // the preview's view is made on the first render: look again a little later

@@ -327,6 +327,8 @@
    },
    road() {
     if (editor.lesson?.map?.roadMode !== 'manual') {
+     // (no road tool can be used yet: a click on the scene must not use the tool chosen before)
+     api.setMode('view');
      const col = el('div', 'e3d-col e3d-col-wide');
      col.append(note('이 수업의 길은 자동으로 만들어졌어요. 길을 직접 그리려면 먼저 어떻게 시작할지 골라 주세요.'));
      const row = el('div', 'e3d-btn-row');
