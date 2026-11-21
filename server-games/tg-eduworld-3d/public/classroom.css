@@ -322,3 +322,13 @@ html.e3d-open,html.e3d-open body{overflow:hidden}
 .e3d .e3d-panel.e3d-compact .e3d-fit{display:none}
 .e3d .e3d-panel.e3d-compact{padding-bottom:10px;cursor:pointer}
 .e3d .e3d-panel.e3d-compact .e3d-panel-title::after{content:'  ·  눌러서 펼치기';font-weight:400;font-size:12px;color:var(--e3d-muted)}
+/* map editor card folded to the 3D launcher (desktop, src/editor3d.js attach) */
+#map-editor.e3d-folded>:not(.e3d-launcher){display:none!important}
+.e3d-launcher{display:grid;grid-template-columns:1fr 220px;gap:18px;align-items:center;margin-bottom:8px}
+.e3d-launcher[hidden]{display:none}
+.e3d-launcher h3{margin:0 0 6px;font-size:1.05rem}
+.e3d-launcher p{margin:0 0 8px}
+.e3d-launcher-state{color:var(--muted);font-size:.85rem}
+.e3d-launcher-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 8px}
+.e3d-launcher-map{width:220px;height:220px;border-radius:14px;background:#accbd0;cursor:pointer;display:block}
+#map-editor:not(.e3d-folded) .e3d-launcher{border-bottom:1px solid var(--line);padding-bottom:12px}

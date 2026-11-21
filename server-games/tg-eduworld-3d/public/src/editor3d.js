@@ -529,19 +529,62 @@
   }
  }
 
- // The entry button sits in the editor menu bar. Desktop only: a wide window with WebGL.
+ // Desktop (a wide window with WebGL): the full-screen 3D editor is the way in. The map editor card starts
+ // folded to a launcher (map thumbnail, readiness, the 3D button); the full card (map base, rivers,
+ // observation processes, the 2D tools) opens with one press. Narrow windows and no WebGL: the card as before.
  function attach(root, editor) {
   if (!editor || editor.e3d) return editor?.e3d;
   const e3d = editor.e3d = new Editor3D(editor);
+  const open = () => { if (e3d.open()) window.EduEditor3DUI?.mount(e3d); };
   const bar = root.querySelector('.editor-menu-bar') || root;
-  const button = el('button', 'e3d-enter', '🧭 3D로 크게 편집 (시험 중)', { type: 'button', title: '지도를 화면 가득 3D로 보며 돌아다녀요' });
-  const fits = () => { button.hidden = !editor.view || window.innerWidth < 1100; };
-  button.addEventListener('click', () => { if (e3d.open()) window.EduEditor3DUI?.mount(e3d); });
+  const button = el('button', 'e3d-enter', '🧭 3D로 편집', { type: 'button', title: '지도를 화면 가득 3D로 보며 편집해요' });
+  button.addEventListener('click', open);
   bar.insertBefore(button, bar.querySelector('.editor-menu-fill')?.nextSibling || null);
-  fits();
-  window.addEventListener('resize', fits);
+
+  const launcher = el('section', 'e3d-launcher', null, { 'aria-label': '지도 편집' });
+  const text = el('div', 'e3d-launcher-text');
+  const heading = el('h3', null, '지도 편집');
+  const lead = el('p', null, '지도를 화면 가득 3D로 보며 길을 긋고, 건물과 수업 장소를 놓고, 땅을 다듬어요.');
+  const state = el('p', 'e3d-launcher-state', '');
+  const actions = el('div', 'e3d-launcher-actions');
+  const go = el('button', 'primary e3d-launch', '🧭 3D로 지도 편집하기', { type: 'button' });
+  const unfold = el('button', 'e3d-unfold', '기존 편집 화면 펼치기', { type: 'button', 'aria-expanded': 'false' });
+  const note = el('p', 'fineprint', '지도 크기·지형 같은 지도 바탕, 하천, 관찰 과정은 기존 편집 화면에서 정해요.');
+  actions.append(go, unfold);
+  text.append(heading, lead, state, actions, note);
+  const thumb = el('canvas', 'e3d-launcher-map', null, { width: '360', height: '360', role: 'img', 'aria-label': '지금 지도 미리보기' });
+  launcher.append(text, thumb);
+  root.prepend(launcher);
+  go.addEventListener('click', open);
+  thumb.addEventListener('click', open);
+
+  let folded = true;
+  const wide = () => Boolean(editor.view) && window.innerWidth >= 1100;
+  const layout = () => {
+   const on = wide();
+   launcher.hidden = !on;
+   button.hidden = !on;
+   root.classList.toggle('e3d-folded', on && folded);
+   unfold.textContent = folded ? '기존 편집 화면 펼치기' : '기존 편집 화면 접기';
+   unfold.setAttribute('aria-expanded', String(!folded));
+  };
+  unfold.addEventListener('click', () => { folded = !folded; layout(); if (!folded) editor.render(); });
+  e3d.fold = (on) => { folded = Boolean(on); layout(); };
+  // thumbnail and state follow the editor's own drawing
+  const refresh = () => {
+   if (launcher.hidden) return;
+   const ctx = thumb.getContext('2d');
+   ctx.clearRect(0, 0, thumb.width, thumb.height);
+   ctx.drawImage(editor.canvas, 0, 0, thumb.width, thumb.height);
+   const badge = editor.$('readiness-badge')?.textContent?.trim(), summary = editor.$('summary')?.textContent?.trim();
+   state.textContent = [badge, summary].filter(Boolean).join(' · ');
+  };
+  const draw = editor.draw.bind(editor);
+  editor.draw = (...args) => { const out = draw(...args); refresh(); return out; };
+  layout();
+  window.addEventListener('resize', layout);
   // the preview's view is made on the first render: look again a little later
-  setTimeout(fits, 1500);
+  setTimeout(() => { layout(); refresh(); }, 1500);
   return e3d;
  }
 
