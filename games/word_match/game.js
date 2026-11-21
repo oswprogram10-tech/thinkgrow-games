@@ -1,5 +1,8 @@
 // word_match: match each term with its meaning. Runs inside the ThinkGrow shell (SDK) or alone as practice.
-// Whether two cards form a pair is decided here, in the game (the new SDK has no server-side answer check).
+// Two sources of pairs:
+// - the built-in word sets (words.js): the game knows the pairs and decides itself;
+// - the teacher's content set (sdk.loadContent, permission "content"): one matching item per round, the
+//   game gets the cards without the answers and asks the shell (the app server) with sdk.checkAnswer.
 import * as sdk from './thinkgrow-game-sdk.js';
 import { MISS_PENALTY, buildResult, scoreOf } from './result.js';
 import { pickPairs, readConfig, shuffle } from './words.js';
@@ -15,12 +18,17 @@ const PERMANENT_ERRORS = new Set(['INVALID_PAYLOAD', 'PERMISSION_DENIED', 'VERSI
   'EXITED', 'RUN_ENDED', 'MESSAGE_TOO_LARGE', 'ROOM_STOPPED', 'RUN_CHANGED', 'ROOM_NOT_JOINED', 'GAME_REVOKED']);
 
 let wordConfig = readConfig(null); // the word set and pair count (teacher config in the shell)
-let deck = []; // the pairs of this run
-const pairOf = new WeakMap(); // card -> index of its pair in deck (kept out of the DOM)
+let teacherSet = null; // the teacher's content set (no answers), or null for the built-in words
+let rounds = []; // this run: [{ title, itemId?, pairCount, left: [card], right: [card] }]
+let roundIndex = 0;
+let roundMatched = 0;
+let foundPairs = []; // [{ round, left, right }] texts of the pairs found this run
+const pairOf = new WeakMap(); // built-in words: card -> index of its pair (kept out of the DOM)
+const cardIdOf = new WeakMap(); // teacher content: card -> its opaque id from the shell
 let selectedTile = null;
 let matchedPairs = 0;
 let mistakes = 0;
-let locked = false; // while a mismatch is shown
+let locked = false; // while a pair is being checked or a mismatch is shown
 let playing = false;
 let startedAt = null;
 let endedAt = null;
@@ -58,6 +66,7 @@ function startGame() {
   if (mismatchTimer) { clearTimeout(mismatchTimer); mismatchTimer = null; }
   matchedPairs = 0;
   mistakes = 0;
+  foundPairs = [];
   selectedTile = null;
   locked = false;
   playing = true;
@@ -71,22 +80,48 @@ function startGame() {
 
   if (canReport()) progressInFlight = sdk.reportProgress(0).catch(() => {});
 
-  deck = pickPairs(wordConfig.set, wordConfig.pairCount);
-  // Terms on the left, definitions on the right, each column in its own random order.
-  for (const type of ['term', 'def']) {
-    const column = $(type === 'term' ? 'terms' : 'defs');
-    column.replaceChildren(...shuffle(deck.map((p, index) => ({ index, text: p[type] }))).map((item) => {
+  rounds = teacherSet ? teacherSet.items.map((item) => ({
+    title: item.title, itemId: item.id, pairCount: item.pairCount,
+    left: item.left.map((c) => ({ id: c.id, text: c.text })), right: item.right.map((c) => ({ id: c.id, text: c.text })),
+  })) : [(() => {
+    const deck = pickPairs(wordConfig.set, wordConfig.pairCount);
+    return { title: '', pairCount: deck.length, left: deck.map((p, index) => ({ index, text: p.term })),
+      right: deck.map((p, index) => ({ index, text: p.def })) };
+  })()];
+  showRound(0);
+}
+
+const totalPairs = () => rounds.reduce((sum, r) => sum + r.pairCount, 0);
+
+/** Lay out round `index`: left cards (terms) and right cards (meanings), each column in its own random order. */
+function showRound(index) {
+  roundIndex = index;
+  roundMatched = 0;
+  const round = rounds[index];
+  $('roundTitle').hidden = !teacherSet;
+  $('roundTitle').textContent = teacherSet ? `문항 ${index + 1}/${rounds.length}${round.title ? ` · ${round.title}` : ''}` : '';
+  $('termHead').textContent = teacherSet ? '왼쪽' : '낱말';
+  $('defHead').textContent = teacherSet ? '오른쪽' : '뜻';
+  for (const [side, type] of [['left', 'term'], ['right', 'def']]) {
+    $(type === 'term' ? 'terms' : 'defs').replaceChildren(...shuffle(round[side]).map((card) => {
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.className = `tile ${type}`;
-      tile.textContent = item.text;
+      tile.textContent = card.text;
       tile.setAttribute('aria-pressed', 'false');
-      pairOf.set(tile, item.index);
+      if (card.id !== undefined) cardIdOf.set(tile, card.id);
+      else pairOf.set(tile, card.index);
       tile.addEventListener('click', () => onTileClick(tile));
       return tile;
     }));
   }
   $('terms').querySelector('.tile').focus();
+}
+
+/** Are the two cards a pair? The game knows for its own words; for teacher content the shell (server) decides. */
+function isPair(term, def) {
+  if (!teacherSet) return Promise.resolve(pairOf.get(term) === pairOf.get(def));
+  return sdk.checkAnswer(rounds[roundIndex].itemId, cardIdOf.get(term), cardIdOf.get(def));
 }
 
 /** Show one of the three screens: start, board or end. */
@@ -113,7 +148,7 @@ function showScore() {
   $('missDisplay').textContent = `틀린 횟수 ${mistakes}`;
 }
 
-function onTileClick(tile) {
+async function onTileClick(tile) {
   if (!playing || paused || locked || tile.classList.contains('matched')) return;
   if (tile === selectedTile) { // a second press puts the card down again
     select(tile, false);
@@ -130,18 +165,46 @@ function onTileClick(tile) {
   const first = selectedTile;
   const [term, def] = isTerm(first) ? [first, tile] : [tile, first];
   selectedTile = null;
-  if (pairOf.get(first) === pairOf.get(tile)) {
+  const run = startedAt;
+  locked = true;
+  tile.classList.add('checking');
+  first.classList.add('checking');
+  let pair;
+  try {
+    pair = await isPair(term, def);
+  } catch {
+    pair = null; // the shell could not answer: no penalty, choose again
+  }
+  tile.classList.remove('checking');
+  first.classList.remove('checking');
+  if (!playing || startedAt !== run) return; // the run ended (or restarted) while asking
+  locked = false;
+  if (pair === null) {
+    select(first, false);
+    setFeedback('짝인지 확인하지 못했어요. 다시 골라 주세요.', 'bad');
+    return;
+  }
+  if (pair) {
     for (const t of [first, tile]) {
       select(t, false);
       t.classList.add('matched');
       t.disabled = true;
     }
     matchedPairs++;
+    roundMatched++;
+    foundPairs.push({ round: roundIndex, left: term.textContent, right: def.textContent });
     showScore();
     setFeedback(`짝이에요! ${term.textContent}: ${def.textContent}. 지금 ${scoreOf(matchedPairs, mistakes)}점.`, 'good');
-    if (canReport()) progressInFlight = sdk.reportProgress(matchedPairs / deck.length).catch(() => {});
-    if (matchedPairs === deck.length) finishTimer = setTimeout(endGame, FINISH_MS);
-    else ($('terms').querySelector('.tile:not(.matched)') || $('defs').querySelector('.tile:not(.matched)')).focus();
+    if (canReport()) progressInFlight = sdk.reportProgress(matchedPairs / totalPairs()).catch(() => {});
+    if (roundMatched < rounds[roundIndex].pairCount) {
+      ($('terms').querySelector('.tile:not(.matched)') || $('defs').querySelector('.tile:not(.matched)')).focus();
+    } else if (roundIndex + 1 < rounds.length) {
+      locked = true;
+      setFeedback(`문항 ${roundIndex + 1}을 다 풀었어요! 다음 문항으로 넘어가요.`, 'good');
+      finishTimer = setTimeout(() => { finishTimer = null; locked = false; showRound(roundIndex + 1); }, FINISH_MS * 2);
+    } else {
+      finishTimer = setTimeout(endGame, FINISH_MS);
+    }
   } else {
     mistakes++;
     showScore();
@@ -170,7 +233,12 @@ function stopRun() {
 
 function currentResult() {
   const durationMs = startedAt === null ? 0 : (endedAt ?? performance.now()) - startedAt - pausedMs;
-  return buildResult({ matched: matchedPairs, mistakes, pairCount: deck.length || wordConfig.pairCount, durationMs });
+  return buildResult({ matched: matchedPairs, mistakes, pairCount: rounds.length ? totalPairs() : plannedPairs(), durationMs });
+}
+
+/** Pairs a run will have, before it starts (a result sent before the start still needs a total). */
+function plannedPairs() {
+  return teacherSet ? teacherSet.items.reduce((sum, item) => sum + item.pairCount, 0) : wordConfig.pairCount;
 }
 
 function setStatus(text, fail = false) {
@@ -225,7 +293,7 @@ function deliver() {
 }
 
 function showEnd() {
-  const all = deck.length > 0 && matchedPairs === deck.length;
+  const all = rounds.length > 0 && matchedPairs === totalPairs();
   $('endBadge').textContent = all ? '클리어!' : '여기까지!';
   $('endTitle').textContent = all ? '모든 짝을 찾았어요!' : `짝 ${matchedPairs}개를 찾았어요.`;
   $('finalScoreText').textContent = `${scoreOf(matchedPairs, mistakes)}점`;
@@ -241,19 +309,35 @@ function showEnd() {
   if (!wasShown) $('endTitle').focus();
 }
 
-/** All pairs of the run again, found ones marked, so the end screen doubles as a review. */
+/**
+ * The pairs of the run again, so the end screen doubles as a review. Built-in words: every pair, found ones marked.
+ * Teacher content: the found pairs and, per item, how many were missed (the game never learns the answers).
+ */
 function showReview() {
-  const found = new Set();
-  for (const t of $('terms').querySelectorAll('.tile.matched')) found.add(pairOf.get(t));
-  $('reviewList').replaceChildren(...deck.map((p, index) => {
+  const line = (cls, mark, left, rest) => {
     const li = document.createElement('li');
-    const ok = found.has(index);
-    li.className = ok ? 'found' : 'missed';
+    li.className = cls;
     const b = document.createElement('b');
-    b.textContent = p.term;
-    li.append(ok ? '✓ ' : '· ', b, ` : ${p.def}${ok ? '' : ' (못 찾음)'}`);
+    b.textContent = left;
+    li.append(mark, b, rest);
     return li;
-  }));
+  };
+  if (!teacherSet) {
+    const found = new Set(foundPairs.map((f) => f.left));
+    const round = rounds[0];
+    $('reviewList').replaceChildren(...(round ? round.left : []).map((card) => {
+      const def = round.right.find((d) => d.index === card.index).text;
+      return found.has(card.text) ? line('found', '✓ ', card.text, ` : ${def}`) : line('missed', '· ', card.text, ` : ${def} (못 찾음)`);
+    }));
+    return;
+  }
+  const rows = [];
+  rounds.forEach((round, i) => {
+    for (const f of foundPairs.filter((p) => p.round === i)) rows.push(line('found', '✓ ', f.left, ` : ${f.right}`));
+    const missed = round.pairCount - foundPairs.filter((p) => p.round === i).length;
+    if (missed > 0) rows.push(line('missed', '· ', `문항 ${i + 1}${round.title ? ` ${round.title}` : ''}`, ` : 못 찾은 짝 ${missed}개`));
+  });
+  $('reviewList').replaceChildren(...rows);
 }
 
 async function endGame() {
@@ -333,6 +417,13 @@ async function connect() {
   }
   inShell = true;
   wordConfig = readConfig(info.config);
+  if (Array.isArray(info.permissions) && info.permissions.includes('content')) {
+    try {
+      teacherSet = usableSet(await sdk.loadContent());
+    } catch {
+      teacherSet = null; // the shell has no content for this game: the built-in words
+    }
+  }
   showWordSet();
   preview = info.mode === 'preview';
   $('connectStatus').textContent = preview ? '미리보기예요. 결과는 보내지 않아요.' : '';
@@ -343,8 +434,19 @@ async function connect() {
   sdk.onResume(() => setPaused(false));
 }
 
+/** The teacher's set with only the matching items a round can use, or null. */
+function usableSet(set) {
+  if (!set || !Array.isArray(set.items)) return null;
+  const items = set.items.filter((item) => item && item.type === 'matching' && Number.isInteger(item.pairCount)
+    && item.pairCount >= 1 && Array.isArray(item.left) && Array.isArray(item.right)
+    && item.pairCount <= Math.min(item.left.length, item.right.length));
+  return items.length ? { ...set, items } : null;
+}
+
 function showWordSet() {
-  $('setBadge').textContent = `${wordConfig.set.label} 낱말 · ${wordConfig.pairCount}쌍`;
+  $('setBadge').textContent = teacherSet
+    ? `선생님 문항 · ${teacherSet.title || '문항 세트'} · 문항 ${teacherSet.items.length}개 · 짝 ${plannedPairs()}개`
+    : `${wordConfig.set.label} 낱말 · ${wordConfig.pairCount}쌍`;
 }
 
 $('startBtn').addEventListener('click', startGame);

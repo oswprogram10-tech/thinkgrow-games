@@ -27,7 +27,7 @@ test('word_match manifest passes the manifest check', () => {
   assert.deepEqual(r.errors, []);
   assert.deepEqual(r.warnings, []);
   assert.equal(manifest.id, 'tg-word-match');
-  assert.deepEqual(manifest.permissions, ['result', 'progress']);
+  assert.deepEqual(manifest.permissions, ['result', 'progress', 'content']);
 });
 
 test('word_match builds a package that passes the app-rule check, with the SDK on top', () => {
@@ -139,7 +139,7 @@ after(async () => {
   if (tmp) rmSync(tmp, { recursive: true, force: true });
 });
 
-async function openShell(name, { mode = 'play', config = {}, delayResultMs = null, dropResult = false, refuseResult = null } = {}) {
+async function openShell(name, { mode = 'play', config = {}, content = null, delayResultMs = null, dropResult = false, refuseResult = null, dropCheck = false } = {}) {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
   tmp ??= mkdtempSync(join(tmpdir(), 'tg-wm-'));
@@ -147,8 +147,17 @@ async function openShell(name, { mode = 'play', config = {}, delayResultMs = nul
   assert.equal(built.ok, true, built.errors.join('\n'));
   const zipPath = join(tmp, `${name}-${built.fileName}`);
   writeFileSync(zipPath, built.zip);
-  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode, config } });
+  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode, config }, content });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  if (dropCheck) {
+    // The shell never answers a check (as if the app server did not respond); window.__dropCheck switches it off.
+    await page.addInitScript(() => {
+      window.__dropCheck = true;
+      window.addEventListener('message', (e) => {
+        if (window.__dropCheck && e.data && e.data.type === 'check') e.stopImmediatePropagation();
+      });
+    });
+  }
   if (refuseResult) {
     // A shell that refuses every result with the given error code.
     await page.addInitScript((code) => {
@@ -640,6 +649,78 @@ test('browser: layout from a 320px phone to a 1920px TV: nothing outside the car
     }
   } finally {
     await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+// A teacher's content set as the dev shell takes it (answers included); the game sees it without them.
+const TEACHER_SET = { id: 'set-7', title: '3단원 복습', items: [
+  { id: 'p-capital', title: '나라와 수도', pairs: [{ left: '한국', right: '서울' }, { left: '일본', right: '도쿄' }, { left: '프랑스', right: '파리' }], extraRight: ['베를린'] },
+  { id: 'p-animal', title: '동물과 사는 곳', pairs: [{ left: '펭귄', right: '남극' }, { left: '낙타', right: '사막' }] },
+] };
+const TEACHER_ANSWER = new Map(TEACHER_SET.items.flatMap((item) => item.pairs.map((p) => [p.left, p.right])));
+
+async function matchTeacherRound(game) {
+  for (;;) {
+    const lefts = await game.locator('.tile.term:not(.matched)').allInnerTexts();
+    const left = lefts.find((t) => TEACHER_ANSWER.has(t));
+    if (!left) return;
+    const before = await game.locator('.tile.matched').count();
+    await card(game, left).click();
+    await card(game, TEACHER_ANSWER.get(left)).click();
+    await game.locator('.tile.matched').nth(before + 1).waitFor({ timeout: 5000 }).catch(() => {});
+    if (await game.locator('.tile.term:not(.matched)').count() === 0 || !(await game.locator('#board').isVisible())) return;
+  }
+}
+
+test('browser: teacher content: rounds from the set, the shell decides each pair, the result counts all pairs', { skip, timeout: 90000 }, async () => {
+  const { shell, page, problems, game } = await openShell('teacher-set', { content: TEACHER_SET });
+  try {
+    await game.getByText('선생님 문항 · 3단원 복습 · 문항 2개 · 짝 5개').waitFor({ timeout: 5000 });
+    await game.getByRole('button', { name: '게임 시작' }).click();
+    await game.getByText('문항 1/2 · 나라와 수도').waitFor({ timeout: 3000 });
+    assert.equal(await game.locator('.tile.def').count(), 4, 'the card without a partner is on the board');
+    assert.equal(await game.locator('#termHead').innerText(), '왼쪽');
+    // The page holds no answer: no card id, no pair, only the texts.
+    const frame = page.frames().find((f) => f !== page.mainFrame());
+    const attrs = await frame.evaluate(() => [...new Set([...document.querySelectorAll('.tile')].flatMap((t) => t.getAttributeNames()))].sort());
+    assert.deepEqual(attrs, ['aria-pressed', 'class', 'type'], 'cards carry no ids or answers');
+    // One wrong try: 한국 with 베를린 (a card without a partner).
+    await card(game, '한국').click();
+    await card(game, '베를린').click();
+    await game.locator('.tile.wrong').first().waitFor({ state: 'detached', timeout: 3000 });
+    assert.equal(await game.locator('#missDisplay').innerText(), '틀린 횟수 1');
+    await matchTeacherRound(game);
+    await game.getByText('문항 2/2 · 동물과 사는 곳').waitFor({ timeout: 5000 });
+    await matchTeacherRound(game);
+    await game.getByText('결과를 보냈어요.').waitFor({ timeout: 5000 });
+    const state = await shellState(page);
+    assert.deepEqual({ ...state.result, durationMs: 0 }, { score: 5 * PAIR_POINTS - MISS_PENALTY, maxScore: 5 * PAIR_POINTS, correct: 5, total: 5, durationMs: 0 });
+    assert.deepEqual(state.checks.map((c) => c.correct), [false, true, true, true, true, true]);
+    assert.equal(await game.locator('#reviewList li.found').count(), 5);
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: teacher content: a check the shell does not answer costs nothing and can be tried again', { skip, timeout: 90000 }, async () => {
+  const { shell, page, game } = await openShell('teacher-set-lost', { content: TEACHER_SET, dropCheck: true });
+  try {
+    await game.getByRole('button', { name: '게임 시작' }).click();
+    await card(game, '한국').click();
+    await card(game, '서울').click();
+    await game.getByText('짝인지 확인하지 못했어요. 다시 골라 주세요.').waitFor({ timeout: 10000 });
+    assert.equal(await game.locator('#missDisplay').innerText(), '틀린 횟수 0');
+    assert.equal(await game.locator('.tile.matched').count(), 0);
+    await page.evaluate(() => { window.__dropCheck = false; });
+    await card(game, '한국').click();
+    await card(game, '서울').click();
+    await game.locator('.tile.matched').nth(1).waitFor({ timeout: 5000 });
+    assert.equal(await game.locator('#scoreDisplay').innerText(), `${PAIR_POINTS}점`);
+  } finally {
+    await page.close();
+    await shell.close();
   }
 });
 

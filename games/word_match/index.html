@@ -125,6 +125,8 @@
     .tile.matched::before { content: "✓" / ""; color: #34d399; }
     @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 
+    .round-title { text-align: center; font-weight: 700; margin-bottom: 0.6em; }
+    .tile.checking { opacity: 0.7; cursor: progress; }
     .feedback { min-height: 1.5em; margin-top: 0.7em; text-align: center; font-weight: 600; }
     .feedback.good { color: #6ee7b7; }
     .feedback.bad { color: #fca5a5; }
@@ -204,6 +206,7 @@
   </section>
 
   <section id="board" hidden aria-label="카드">
+    <p class="round-title" id="roundTitle" hidden></p>
     <div class="board">
       <div class="col" role="group" aria-labelledby="termHead">
         <h2 id="termHead">낱말</h2>
