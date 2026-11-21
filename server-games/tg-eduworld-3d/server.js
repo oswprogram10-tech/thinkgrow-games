@@ -149,11 +149,12 @@ function worksheetMap(lesson) {
 
 function openStream(req, res, room, current, url) {
   const { model } = room;
-  if (room.clients.size >= MAX_STREAMS_PER_CLASS) throw new Fault('STREAM_CAPACITY', 429);
   const classId = url.searchParams.get('classId'), tabId = url.searchParams.get('tabId');
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.write(': connected\n\n');
   try {
+    // (told as an event like the other refusals: an EventSource cannot read a status and would retry forever)
+    if (room.clients.size >= MAX_STREAMS_PER_CLASS) throw new Fault('STREAM_CAPACITY', 429);
     model.classFor(current, classId);
     // A student's tab registers again by itself on every (re)connect: after a server restart the
     // in-memory tab list is empty, and another open tab still wins over this one (TAB_REPLACED).

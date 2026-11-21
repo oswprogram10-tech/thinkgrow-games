@@ -1,10 +1,13 @@
 (() => {
  'use strict';const T=window.THREE,M=window.EduMap,X=window.EduTerrain;
  class WorldView{
-  constructor(canvas,{editor=false,onAssetError=()=>{}}={}){
+  constructor(canvas,{editor=false,onAssetError=()=>{},onContextChange=()=>{}}={}){
    this.canvas=canvas;this.editor=editor;this.onAssetError=onAssetError;this.models=new Map();this.pendingModels=new Map();this.assetErrors=new Map();this.modelTimings=new Map();this.sharedMaterials=new Set();this.modelUseClock=0;this.disposed=false;this.low=false;this.overview=false;this.hash=null;this.layerKey='';this.processKey='none';this.positions=new Map();this.targets=[];this.frames=[];this.started=performance.now();this.firstFrame=null;this.raf=null;this.zoom=1;this.yaw=0;this.tilt=.72;this.drag=null;this.labels=[];this.followTeacher=false;this.editorWalk=false;this.editorWalkPos=null;
    this.box=new T.BoxGeometry(1,1,1);this.sphere=new T.SphereGeometry(1,10,8);this.tree=new T.IcosahedronGeometry(1,0);this.cone=new T.ConeGeometry(1,1,9);this.pyr=new T.ConeGeometry(1,1,4);this.geo=new Set([this.box,this.sphere,this.tree,this.cone,this.pyr]);
-   this.renderer=new T.WebGLRenderer({canvas,antialias:true});this.renderer.outputEncoding=T.sRGBEncoding;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.95;
+   this.renderer=new T.WebGLRenderer({canvas,antialias:true});
+   // A low-end device may drop the GPU context: say so, and draw everything again once it comes back.
+   this.contextLost=event=>{event.preventDefault();onContextChange(false);};this.contextRestored=()=>{this.hash=null;if(this.state)this.update(this.state);onContextChange(true);};
+   canvas.addEventListener('webglcontextlost',this.contextLost);canvas.addEventListener('webglcontextrestored',this.contextRestored);this.renderer.outputEncoding=T.sRGBEncoding;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.95;
    this.camera=new T.OrthographicCamera(-30,30,30,-30,.1,1800);this.dummy=new T.Object3D();this.previous=null;this.frame=this.frame.bind(this);this.resize=this.resize.bind(this);window.addEventListener('resize',this.resize);
    this.wheel=event=>{event.preventDefault();this.zoom=Math.max(.22,Math.min(4,this.zoom*Math.exp(event.deltaY*.001)));};
    this.down=event=>{if(this.placementMode&&event.button===0&&!event.altKey)return;this.drag={id:event.pointerId,x:event.clientX,y:event.clientY,pan:event.button===1||event.button===2||event.shiftKey};canvas.setPointerCapture(event.pointerId);};
@@ -220,25 +223,38 @@
   }
   caveStationCount(){return this.caveStations?this.caveStations.length:0;}
   requestModel(spec){
-   // A failed model is tried again after a pause (network error, pack not reachable); until then and
-   // while it loads, the scene shows a plain box of the model's collision size in its place.
-   const failedAt=this.assetErrors.get(spec.id);
-   if(this.models.has(spec.id)||this.pendingModels.has(spec.id)||(failedAt!==undefined&&performance.now()-failedAt<15000))return;
-   this.assetErrors.delete(spec.id);
+   // While a model loads, or after it failed, the scene shows a plain box of its collision size in its place.
+   // A failure that a retry cannot fix (missing file, wrong hash, too large, textures, a broken file) is not tried
+   // again; a passing one (timeout, network, server busy) is tried again after 15, 30 and 60 s, then given up.
+   // Models that arrive close together are drawn with one rebuild (300 ms), and a failure is told once per lesson.
+   const failed=this.assetErrors.get(spec.id);
+   if(this.models.has(spec.id)||this.pendingModels.has(spec.id)||(failed&&(failed.final||performance.now()<failed.retryAt)))return;
    const started=performance.now();
    const pending=window.EduAssets.loadModel(spec).then(model=>{
-    this.pendingModels.delete(spec.id);
+    this.pendingModels.delete(spec.id);this.assetErrors.delete(spec.id);
     this.modelTimings.set(spec.id,{loadMs:performance.now()-started,byteLength:model.byteLength||0,failed:false});
     if(this.disposed){for(const mesh of model.meshes){mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.dispose();}return;}
     model.lastUsed=++this.modelUseClock;this.models.set(spec.id,model);
     for(const mesh of model.meshes){this.geo.add(mesh.geometry);this.sharedMaterials.add(mesh.material);}
-    if(this.state?.run&&this.state.run.hash===this.hash){const state=this.state;this.hash=null;this.update(state);}
+    this.scheduleRebuild(300);
    }).catch(error=>{
-    this.pendingModels.delete(spec.id);this.assetErrors.set(spec.id,performance.now());this.modelTimings.set(spec.id,{loadMs:performance.now()-started,byteLength:0,failed:true});
-    console.warn('EduWorld GLB load failed:',spec.id,error&&error.message);
-    if(!this.disposed){this.onAssetError(spec.name,error);clearTimeout(this.assetRetryTimer);this.assetRetryTimer=setTimeout(()=>{if(!this.disposed&&this.state?.run){const state=this.state;this.hash=null;this.update(state);}},15500);}
+    this.pendingModels.delete(spec.id);
+    const text=String(error&&(error.code||error.message)||''),final=/http-4|hash|too-large|bad-kind|not-approved|TEXTURE_UNSUPPORTED|GLB_|ASSET_/.test(text)&&!/http-40[8]|http-429/.test(text);
+    const tries=((failed&&failed.tries)||0)+1,delay=[15000,30000,60000][tries-1];
+    this.assetErrors.set(spec.id,{tries,final:final||!delay,retryAt:performance.now()+(delay||0)});
+    this.modelTimings.set(spec.id,{loadMs:performance.now()-started,byteLength:0,failed:true});
+    console.warn('EduWorld GLB load failed:',spec.id,text);
+    if(this.disposed)return;
+    const lesson=this.state?.run?.id||'editor';if(this.assetErrorToldFor!==lesson){this.assetErrorToldFor=lesson;this.onAssetError(spec.name,error);}
+    if(!final&&delay)this.scheduleRebuild(delay+500);
    });
    this.pendingModels.set(spec.id,pending);
+  }
+  // One rebuild of the scene for whatever arrived (or is due to be tried again) in the meantime.
+  scheduleRebuild(ms){
+   if(this.rebuildTimer&&this.rebuildAt<=performance.now()+ms)return;
+   clearTimeout(this.rebuildTimer);this.rebuildAt=performance.now()+ms;
+   this.rebuildTimer=setTimeout(()=>{this.rebuildTimer=null;if(!this.disposed&&this.state?.run){const state=this.state;this.hash=null;this.update(state);}},ms);
   }
   build(lesson,hash){
    this.disposeScene();this.hash=hash;this.lesson=lesson;this.walkRoofBatches=[];this.walkRoofFocus=null;this.caveInterior=null;this.caveStations=null;const baseWorld=window.EduLessons.worldFor(lesson);let world=baseWorld,derived=null;
@@ -485,7 +501,7 @@
    if(this.firstFrame===null){this.firstFrame=performance.now()-this.started;this.pageFirstFrame=performance.now();}if(rawDelta>0)this.frames.push(rawDelta*1000);if(this.frames.length>1800)this.frames.shift();
   }
   metrics(){const sorted=[...this.frames].sort((a,b)=>a-b),mean=sorted.reduce((a,b)=>a+b,0)/(sorted.length||1),glbLoads=[...this.modelTimings.values()].filter(item=>!item.failed).map(item=>item.loadMs).sort((a,b)=>a-b);return {sampleFrames:sorted.length,rendererFirstFrameMs:this.firstFrame,pageFirstFrameMs:this.pageFirstFrame,fps:mean?1000/mean:0,frameP95Ms:sorted[Math.floor(sorted.length*.95)]||null,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,geometries:this.renderer.info.memory.geometries,textures:this.renderer.info.memory.textures,heapBytes:performance.memory?.usedJSHeapSize??null,loadedGlbModels:this.models.size,pendingGlbModels:this.pendingModels.size,failedGlbModels:this.assetErrors.size,glbLoadedBytes:[...this.modelTimings.values()].reduce((sum,item)=>sum+item.byteLength,0),glbLoadP95Ms:glbLoads.length?glbLoads[Math.floor(glbLoads.length*.95)]:null,physicalDeviceVerified:false,schoolNetworkVerified:false};}
-  dispose(){this.interiorView?.dispose();this.disposed=true;cancelAnimationFrame(this.raf);window.removeEventListener('resize',this.resize);this.observer?.disconnect();this.canvas.removeEventListener('wheel',this.wheel);this.canvas.removeEventListener('pointerdown',this.down);this.canvas.removeEventListener('pointermove',this.move);for(const name of ['pointerup','pointercancel','lostpointercapture'])this.canvas.removeEventListener(name,this.up);this.disposeScene();this.geo.forEach(g=>g.dispose());for(const material of this.sharedMaterials){material.map?.dispose();material.dispose();}this.renderer.dispose();}
+  dispose(){clearTimeout(this.rebuildTimer);this.canvas.removeEventListener('webglcontextlost',this.contextLost);this.canvas.removeEventListener('webglcontextrestored',this.contextRestored);this.interiorView?.dispose();this.disposed=true;cancelAnimationFrame(this.raf);window.removeEventListener('resize',this.resize);this.observer?.disconnect();this.canvas.removeEventListener('wheel',this.wheel);this.canvas.removeEventListener('pointerdown',this.down);this.canvas.removeEventListener('pointermove',this.move);for(const name of ['pointerup','pointercancel','lostpointercapture'])this.canvas.removeEventListener(name,this.up);this.disposeScene();this.geo.forEach(g=>g.dispose());for(const material of this.sharedMaterials){material.map?.dispose();material.dispose();}this.renderer.dispose();}
  }
  window.EduWorldView=WorldView;
 })();

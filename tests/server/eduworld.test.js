@@ -1087,3 +1087,20 @@ test('eduworld: walking alone does not change the saved copy; a real change does
   assert.ok(runner.x > 0, 'the walk is in the saved copy with the next real change');
   proc.stop();
 });
+
+test('eduworld: a stream over the class limit is refused with a blocked event (an EventSource cannot read a status)', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const t = who('teacher', 1);
+  assert.equal((await call(proc, t, 'GET', '/api/me')).status, 200);
+  const open = [];
+  for (let i = 0; i < 64; i += 1) open.push(await openStream(`${proc.base}/api/events?classId=c1`, header(t)));
+  for (const s of open) assert.equal((await s.next()).event, 'message');
+  const over = await openStream(`${proc.base}/api/events?classId=c1`, header(t));
+  assert.equal(over.status, 200);
+  const ev = await over.next();
+  assert.equal(ev.event, 'blocked');
+  assert.equal(JSON.parse(ev.data).error, 'STREAM_CAPACITY');
+  for (const s of [...open, over]) s.close();
+  proc.stop();
+});

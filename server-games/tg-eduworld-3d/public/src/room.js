@@ -3,6 +3,7 @@
   const $ = s => document.querySelector(s), api = window.EduApi;
   // The class comes from the gateway (window.ThinkgrowGame / api/me), not from the address.
   let classId = null, live = false;
+  let viewFailed = false;
   let state, stream, view, lastState = 0, signature = '', seq = 0, busy = false, noticeTimer, localProgram = [], blocked = false;
   const actorRole = () => state?.actor?.role || 'student';
   api.role = 'student';
@@ -500,9 +501,27 @@
     }
     $('#connection').textContent = '연결됨';
     $('#connection').classList.remove('offline');
-    if (!view) { view = new window.EduWorldView($('#room-scene'), { onAssetError: name => notice((name || '모델') + '을(를) 불러오지 못해 상자로 표시했어요. 잠시 뒤 다시 받아 봅니다.') }); }
-    attachViewMode();
-    view.update(state);
+    // The 3D town. A device that cannot draw it (no WebGL, a GPU the browser blocks) or a lesson the scene cannot
+    // build must not stop the lesson: the task panel and the partner's messages still work, so say so and go on.
+    if (!viewFailed) {
+      try {
+        if (!view) view = new window.EduWorldView($('#room-scene'), {
+          onAssetError: () => notice('일부 모형을 불러오지 못해 상자로 보여 줘요. 수업은 그대로 할 수 있어요.'),
+          onContextChange: ok => notice(ok ? '화면을 다시 그렸어요.' : '화면을 다시 그리는 중이에요. 잠시 기다려 주세요.'),
+        });
+        attachViewMode();
+        view.update(state);
+      } catch (error) {
+        console.warn('EduWorld 3D view', error);
+        viewFailed = true;
+        try { view?.dispose(); } catch { /* already broken */ }
+        view = null;
+        $('#room-scene').hidden = true;
+        const note = node('p', '이 기기에서는 3D 화면을 보여 줄 수 없어요. 과제 안내와 짝의 메시지로 함께 할 수 있어요. 선생님께 알려 주세요.', 'no-3d');
+        note.setAttribute('role', 'status');
+        $('#room-scene').after(note);
+      }
+    }
     updateCaveControls();
     updateFollowTeacherButton();
     $('#room-name').textContent = state.actor.name;
@@ -551,11 +570,23 @@
     await refresh();
   }
 
+  // The live stream retries by itself (1, 2, 4, 8 s). A refusal that comes as an HTTP error (the gateway's session ended,
+  // the server is gone) never says why, so after a minute without a connection the screen offers to enter again.
+  let offlineSince = 0, offlineTimer = null;
   function offline() {
     live = false;
     clear();
     $('#connection').textContent = '재연결 중';
     $('#connection').classList.add('offline');
+    if (!offlineSince) offlineSince = Date.now();
+    clearTimeout(offlineTimer);
+    offlineTimer = setTimeout(() => {
+      if (live || blocked) return;
+      $('#pause-banner').hidden = false;
+      $('#pause-title').textContent = '연결이 잘 안 돼요';
+      $('#pause-copy').textContent = '계속 다시 연결하고 있어요. 오래 걸리면 "다시 입장"을 누르거나 선생님께 알려 주세요.';
+      $('#reconnect').hidden = false;
+    }, Math.max(0, 60000 - (Date.now() - offlineSince)));
   }
 
   function block(value) {
@@ -575,9 +606,20 @@
   }
 
   // One stream for this screen. While it is open there is no polling: the server pushes changes.
+  function online() {
+    live = true;
+    offlineSince = 0;
+    clearTimeout(offlineTimer);
+    if (!blocked && $('#pause-title').textContent === '연결이 잘 안 돼요') {
+      $('#pause-title').textContent = '선생님이 잠시 멈췄어요.';
+      $('#pause-copy').textContent = '다음 안내를 기다려 주세요.';
+      $('#reconnect').hidden = true;
+      $('#pause-banner').hidden = !(state?.run?.frozen && state.actor.role === 'student');
+    }
+  }
   function subscribe() {
     stream?.close();
-    stream = api.events(classId, { onState: value => { live = true; receive(value); }, onBlocked: block, onOpen: () => { live = true; }, onDrop: offline });
+    stream = api.events(classId, { onState: value => { online(); receive(value); }, onBlocked: block, onOpen: online, onDrop: offline });
   }
 
   document.querySelectorAll('[data-vector]').forEach(element => {
