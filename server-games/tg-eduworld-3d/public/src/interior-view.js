@@ -13,7 +13,7 @@
     if(model.extras.profileId!==profileId||model.extras.profileVersion!==1){this.release(model);throw Error('INTERIOR_MODEL_MISMATCH');}
     model.used=++this.used;this.cache.set(profileId,model);this.errors.delete(profileId);
     this.trim(profileId);return model;
-   }).catch(error=>{const message=error.name==='AbortError'?'실내 불러오기 시간이 지났습니다. 다시 시도해 주세요.':'실내를 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.';if(!this.disposed)this.errors.set(profileId,message);throw Error(message);}).finally(()=>{clearTimeout(timer);this.pending.delete(profileId);this.controllers.delete(profileId);});
+   }).catch(error=>{const message=error.name==='AbortError'?'실내 불러오기 시간이 지났습니다. 다시 시도해 주세요.':'실내를 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.';if(!this.disposed){this.errors.set(profileId,message);this.onError?.(profileId,message);}throw Error(message);}).finally(()=>{clearTimeout(timer);this.pending.delete(profileId);this.controllers.delete(profileId);});
    this.pending.set(profileId,task);return task;
   }
   release(model){const g=new Set(),m=new Set();for(const part of model.meshes||[]){g.add(part.geometry);m.add(part.material);}g.forEach(x=>x.dispose());m.forEach(x=>{x.map?.dispose();x.dispose();});}
