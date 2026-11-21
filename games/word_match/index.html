@@ -138,6 +138,11 @@
     .review li.missed { border-left: 4px solid var(--text-muted); }
     .review li.found { border-left: 4px solid #34d399; }
     .review b { color: var(--text); }
+    /* wide screens: the review in two columns, so the end screen (with 다시 하기) fits a 768px-high Chromebook */
+    @media (min-width: 900px) {
+      .review { grid-template-columns: 1fr 1fr; max-width: none; font-size: 0.85em; }
+      .final-score { font-size: 2.2em; }
+    }
     .end-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 0.8em; }
 
     .pause-overlay {
@@ -163,9 +168,9 @@
     /* narrow phones: less padding and a wider term column, so a 4-letter term fits on one line */
     @media (max-width: 420px) {
       .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0.6em; }
-      .tile { padding: 0.5em 0.35em 0.5em 1.05em; }
+      .tile { padding: 0.5em 0.3em 0.5em 1.3em; }
       .tile.term { font-size: 1em; }
-      .tile::before { left: 0.3em; }
+      .tile::before { left: 0.35em; font-size: 0.85em; } /* a smaller mark with room before the text */
     }
     @media (prefers-reduced-motion: reduce) {
       .tile { transition: none; }

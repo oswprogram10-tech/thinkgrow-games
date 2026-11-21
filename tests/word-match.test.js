@@ -616,6 +616,10 @@ test('browser: layout from a 320px phone to a 1920px TV: nothing outside the car
         await matchAll(page);
         await page.locator('#endScreen').waitFor({ state: 'visible' });
         assert.deepEqual(await page.evaluate(measure), clean, `${width}x${height} end`);
+        if (width >= 1024) {
+          const bottom = await page.locator('#retryBtn').evaluate((el) => el.getBoundingClientRect().bottom);
+          assert.ok(bottom <= height, `${width}x${height}: 다시 하기 is on screen without scrolling (${bottom}px)`);
+        }
       } finally {
         await page.close();
       }
