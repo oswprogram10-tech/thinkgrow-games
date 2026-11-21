@@ -6,6 +6,7 @@ const Rules = globalThis.EduRules;
 /* =============== 파라미터 / 상태 =============== */
 const params = new URLSearchParams(location.search);
 const DEMO_MAP = params.get('map'); // 교사 미리보기/연습 모드 (수업 없이 혼자 달리기)
+const LOCAL_RULES = !!DEMO_MAP; // practice decides elimination on the screen; a lesson takes it from the server
 const ME = TgClient.me || {};
 let nickname = ME.display_name || '연습생'; // the server's name for me replaces this after joining
 const IS_TEACHER = ME.role === 'teacher';
@@ -1065,8 +1066,9 @@ function applyPowerup(type) {
 
 function judge() {
   const qn = S.qi, q = game.questions[qn];
-  const choice = S.x < 0 ? 'O' : 'X';
-  const isCorrect = choice === q.correctAnswer;
+  // left = O, right = X, the middle lane is no answer (it used to count as X, so a student who never steered "answered" X)
+  const choice = S.x < -0.7 ? 'O' : S.x > 0.7 ? 'X' : null;
+  const isCorrect = choice !== null && choice === q.correctAnswer;
   S.answers[qn] = { choice, isCorrect };
 
   S.hintActive = false;
@@ -1100,7 +1102,7 @@ function judge() {
       if (game.rules.maxLives > 0) S.lives--;
       sfx.bad();
       spawnParticles(S.x, 1.5, -S.d, 0xef4444, 30, 0.8);
-      showExpl(`❌ 오답! 정답은 ${q.correctAnswer}<br><small style="opacity:.9">${esc(q.explanation || '')}</small>`, false, 1600);
+      showExpl(`${choice === null ? '⏺ 가운데 길은 답이 아니에요!' : '❌ 오답!'} 정답은 ${q.correctAnswer}<br><small style="opacity:.9">${esc(q.explanation || '')}</small>`, false, 1600);
     }
   }
 
@@ -1109,7 +1111,7 @@ function judge() {
   updateHud();
 
   reportAction('player:passed_gate', { qIndex: qn, choice });
-  if (game.rules.maxLives > 0 && S.lives <= 0) endRun('eliminated');
+  if (LOCAL_RULES && game.rules.maxLives > 0 && S.lives <= 0) endRun('eliminated'); // in a lesson the server decides
 }
 
 function endRun(reason = 'completed', report = true) {
@@ -1138,7 +1140,7 @@ function endRun(reason = 'completed', report = true) {
 
   const review = game.questions.map((q, i) => {
     const a = S.answers[i];
-    return `<div class="rev ${a && a.isCorrect ? 'ok' : 'no'}">${i + 1}. ${esc(q.statement)}<small>내 답: ${a ? a.choice : '—'} / 정답: ${q.correctAnswer}${q.explanation ? ' · ' + esc(q.explanation) : ''}</small></div>`;
+    return `<div class="rev ${a && a.isCorrect ? 'ok' : 'no'}">${i + 1}. ${esc(q.statement)}<small>내 답: ${a ? (a.choice || '무응답') : '—'} / 정답: ${q.correctAnswer}${q.explanation ? ' · ' + esc(q.explanation) : ''}</small></div>`;
   }).join('');
 
   overlay.style.display = 'flex';
@@ -1368,9 +1370,9 @@ function update(dt) {
           sfx.monsterRoar();
           sfx.hit();
           spawnParticles(S.x, groundY + 1, -S.d, 0xef4444, 25, 0.9);
-          showExpl(`💥 장애물 충돌! 목숨 -1 (질주 속도 유지)`, false, 1100);
+          showExpl(game.rules.maxLives > 0 ? '💥 장애물 충돌! 목숨 -1' : '💥 장애물 충돌!', false, 1100);
 
-          if (game.rules.maxLives > 0 && S.lives <= 0) {
+          if (LOCAL_RULES && game.rules.maxLives > 0 && S.lives <= 0) { // in a lesson the server decides
             updateHud();
             endRun('eliminated');
             return;
@@ -1412,10 +1414,8 @@ function update(dt) {
       S.monsterTargetDist = Math.min(6.5, S.monsterTargetDist + 0.05); // 코인 수집 시 몬스터를 조금씩 밀어냄
 
       // [사용자 요청] 동전 15개마다 추가 목숨 +1 지급!
-      if (S.coinCount % 15 === 0) {
-        if (game.rules.maxLives > 0) {
-          S.lives++;
-        }
+      if (S.coinCount % 15 === 0 && game.rules.maxLives > 0) {
+        S.lives++;
         sfx.lifeUp();
         spawnParticles(S.x, groundY + 1.6, -S.d, 0xec4899, 30, 1.0);
         showExpl(`💖 동전 15개 수집! 추가 목숨 +1 획득! (현재 ❤ ${S.lives})`, true, 1400);
@@ -1468,7 +1468,7 @@ function update(dt) {
       boxEl.style.display = 'block';
       const secRem = Math.max(0, rem / Math.max(speed, 1)).toFixed(1);
       const hintText = S.hintActive ? '<span style="color:#c084fc">🔮 힌트 발동 중: 정답 레인이 유도됩니다!</span> · ' : '';
-      boxEl.innerHTML = `Q${S.qi + 1}. ${esc(q.statement)}<span class="cd">⏱ ${secRem}초 남음 · ${hintText}왼쪽 ⭕ / 오른쪽 ❌</span>`;
+      boxEl.innerHTML = `Q${S.qi + 1}. ${esc(q.statement)}<span class="cd">⏱ ${secRem}초 남음 · ${hintText}왼쪽 ⭕ / 오른쪽 ❌ (가운데는 무응답)</span>`;
     }
   } else if (S.d >= S.finishDist) {
     endRun('completed');
@@ -1500,29 +1500,32 @@ function esc(s) {
   return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
+// The badges are made once and only shown, hidden or re-labelled: rebuilding them every frame restarted
+// their pop-in animation at opacity 0, so they were never visible.
+const itemBadges = {};
+function setBadge(key, on, label) {
+  let el = itemBadges[key];
+  if (!el) {
+    el = itemBadges[key] = document.createElement('div');
+    el.className = 'item-badge ' + key;
+    el.hidden = true;
+    $('itemHUD').appendChild(el);
+  }
+  if (el.hidden === on) el.hidden = !on;
+  if (on && el.textContent !== label) el.textContent = label;
+}
 function updateItemHud() {
-  const itemContainer = $('itemHUD');
-  if (!itemContainer || !S) return;
-  const badges = [];
-  if (S.shield) {
-    badges.push('<div class="item-badge shield">🛡️ 실드 활성 (1회 보호)</div>');
-  }
-  if (S.magnetTimer > 0) {
-    badges.push(`<div class="item-badge magnet">🧲 자석 ${S.magnetTimer.toFixed(1)}s</div>`);
-  }
-  if (S.hintActive) {
-    badges.push('<div class="item-badge hint">🔮 힌트 레이더 대기</div>');
-  }
-  if (S.boostTimer > 0) {
-    badges.push(`<div class="item-badge boost">🪽 피버 부스트 ${S.boostTimer.toFixed(1)}s</div>`);
-  }
-  itemContainer.innerHTML = badges.join('');
+  if (!S) return;
+  setBadge('shield', !!S.shield, '🛡️ 실드 활성 (1회 보호)');
+  setBadge('magnet', S.magnetTimer > 0, `🧲 자석 ${S.magnetTimer.toFixed(1)}초`);
+  setBadge('hint', !!S.hintActive, '🔮 힌트: 다음 게이트의 오답 쪽이 흐려져요');
+  setBadge('boost', S.boostTimer > 0, `🪽 피버 부스트 ${S.boostTimer.toFixed(1)}초`);
 }
 
 function updateHud() {
   $('hScore').textContent = '⭐ ' + S.score;
   $('hProg').textContent = `문항 ${Math.min(S.qi + 1, game.questions.length)} / ${game.questions.length}`;
-  $('hLives').textContent = game.rules.maxLives === 0 ? '❤ ∞' : '❤'.repeat(Math.max(0, S.lives));
+  $('hLives').textContent = game.rules.maxLives === 0 ? '❤ ∞' : S.lives > 5 ? `❤×${S.lives}` : '❤'.repeat(Math.max(0, S.lives));
   $('combo').textContent = S.combo >= 2 ? `🔥 콤보 x${S.combo}` : '';
   $('fbar').style.width = Math.min(100, (S.combo % 5) * 20 + (S.combo >= 5 ? 20 : 0)) + '%';
   updateItemHud();
@@ -1546,21 +1549,32 @@ function backLink() {
   return IS_TEACHER ? '<a href="' + TgClient.url('') + '">교사 페이지</a>' : '';
 }
 
+/** Score, hearts, combo and shield are the server's: take them from every answer it sends. */
+function syncFromServer(progress) {
+  if (!S || !progress) return;
+  S.score = progress.score;
+  S.lives = progress.lives;
+  S.combo = progress.combo;
+  S.shield = !!progress.shield;
+  S.coinCount = progress.coinCount;
+  if ($('resultScore')) $('resultScore').textContent = S.score;
+  updateHud();
+  if (progress.eliminated && S.state === 'run') endRun('eliminated', false);
+}
+
 function reportAction(event, body = {}) {
   if (!socket?.connected || !joined || !S) return;
   socket.emit(event, { ...body, timeMs: Math.round(S.time * 1000), distance: S.d }, res => {
-    if (res?.error) {
-      if (S.endReason === 'stopped') return;
-      cancelCountdown();
-      if (S.state !== 'over') S.state = 'wait';
-      stopBGM();
-      showWaiting('⚠ ' + esc(res.error) + '<br><button onclick="location.reload()">기록을 복구하고 다시 연결</button>');
-    } else if (event === 'player:finished' && res?.progress) {
-      S.score = res.progress.score;
-      S.lives = res.progress.lives;
-      if ($('resultScore')) $('resultScore').textContent = S.score;
-      updateHud();
-    }
+    if (res?.progress) syncFromServer(res.progress);
+    if (!res?.error) return;
+    // A coin, item or obstacle the server did not count (the screen and the server see it a frame apart):
+    // the numbers above are already the server's, so the run simply goes on.
+    if (event === 'player:interaction') return;
+    if (S.endReason === 'stopped') return;
+    cancelCountdown();
+    if (S.state !== 'over') S.state = 'wait';
+    stopBGM();
+    showWaiting('⚠ ' + esc(res.error) + '<br><button onclick="location.reload()">기록을 복구하고 다시 연결</button>');
   });
 }
 
@@ -1619,6 +1633,38 @@ function showWaiting(msg) {
   overlay.innerHTML = `<h1>🏃 ${esc(nickname)}</h1><p style="font-size:1.3rem">${msg}</p>`;
 }
 
+/**
+ * In the lobby: "준비됐어요". Pressing it puts the keyboard in this game frame (the page around it has it until
+ * the student clicks in here; a lesson starts by itself, so nobody ever did) and allows the sound to play.
+ */
+let isReady = false;
+function showLobby(msg) {
+  showWaiting(msg + (isReady
+    ? '<br><span style="color:#86efac">✋ 준비 완료! 선생님이 시작하면 방향키(← →)나 화면 버튼으로 움직여요.</span>'
+    : '<br><button id="readyBtn" type="button">✋ 준비됐어요</button><br><small style="color:#cbd5e1">이 버튼을 눌러야 키보드로 움직일 수 있어요.</small>'));
+  const btn = $('readyBtn');
+  if (btn) btn.onclick = () => {
+    getAudioContext();
+    socket?.emit('player:ready', {}, () => {});
+    isReady = true;
+    showLobby(msg);
+  };
+}
+
+// While running: if the keyboard is outside this frame, say how to get it back (the arrow keys would do nothing).
+const focusHint = document.createElement('div');
+focusHint.id = 'focusHint';
+focusHint.className = 'hud';
+focusHint.setAttribute('role', 'status');
+focusHint.textContent = '⌨ 게임 화면을 한 번 눌러 주세요. 그래야 방향키로 움직일 수 있어요.';
+document.body.appendChild(focusHint);
+let touchUsed = false;
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') touchUsed = true; }, true);
+setInterval(() => {
+  const show = !!S && S.state === 'run' && !touchUsed && !document.hasFocus();
+  focusHint.style.display = show ? 'block' : 'none';
+}, 400);
+
 function startGame(resume) {
   countdownThen(null, resume);
 }
@@ -1649,7 +1695,7 @@ async function boot() {
     nickname = res.nickname || nickname;
     if (res.status === 'NONE') {
       started = false;
-      showWaiting(`<b>${esc(nickname)}</b>님, 입장 완료!<br>선생님이 수업을 만들 때까지 잠시만 기다려 주세요…`);
+      showLobby(`<b>${esc(nickname)}</b>님, 입장 완료!<br>선생님이 수업을 만들 때까지 잠시만 기다려 주세요…`);
     } else if (res.progress.endReason || res.status === 'FINISHED') {
       started = true;
       initRun(res.progress);
@@ -1659,7 +1705,8 @@ async function boot() {
       startGame(res.progress);
     } else {
       started = false;
-      showWaiting(`<b>${esc(res.nickname)}</b>님, 대기실 입장 완료!<br>선생님이 시작할 때까지 잠시만 기다려 주세요…`);
+      if (isReady) socket.emit('player:ready', {}, () => {}); // a new connection asks again; the frame still has the keyboard
+      showLobby(`<b>${esc(res.nickname)}</b>님, 대기실 입장 완료!<br>선생님이 시작할 때까지 잠시만 기다려 주세요…`);
     }
   });
 

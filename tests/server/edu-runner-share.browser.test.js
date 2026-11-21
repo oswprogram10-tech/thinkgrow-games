@@ -194,7 +194,7 @@ test('browser: B finds it, previews it as plain text, imports it, and a lesson w
   // a lesson with the imported map; student 1 of class c2 runs it
   await tab(b, /내 보관함/);
   await copy.first().getByRole('button', { name: /즉시 방 만들기/ }).click();
-  await waitText(b, '교실 대기실 투사 모드');
+  await waitText(b, '교실 대기실');
   await student.frame.evaluate(() => location.reload());
   await waitOverlay(student, /대기실 입장 완료/);
   await b.frame.getByRole('button', { name: /게임 시작/ }).click();

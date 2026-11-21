@@ -8,9 +8,10 @@ import { Library, type Nav } from './teacher/Maps';
 import { QuizEditor } from './teacher/Editor';
 import { Hub, MyShares } from './teacher/Share';
 import { Room } from './teacher/Room';
+import { HistoryView } from './teacher/History';
 
 // No login and no join screen here: the gateway already knows who the teacher is and which class this is.
-type View = { name: 'library' } | { name: 'editor'; map?: SavedMap } | { name: 'room'; room: RoomInfo } | { name: 'share' } | { name: 'myshares' };
+type View = { name: 'library' } | { name: 'editor'; map?: SavedMap } | { name: 'room'; room: RoomInfo } | { name: 'share' } | { name: 'myshares' } | { name: 'history'; id: string };
 const TABS: { id: View['name']; label: string; icon: typeof BookOpen; sharing?: boolean }[] = [
   { id: 'library', label: '내 보관함', icon: BookOpen },
   { id: 'editor', label: '퀴즈 만들기', icon: PlusCircle },
@@ -44,29 +45,29 @@ function Suite() {
 
   const nav: Nav = {
     go: (v, arg) => {
-      setView(v === 'editor' ? { name: 'editor', map: arg as SavedMap | undefined } : v === 'room' ? { name: 'room', room: arg as RoomInfo } : ({ name: v } as View));
+      setView(v === 'editor' ? { name: 'editor', map: arg as SavedMap | undefined } : v === 'room' ? { name: 'room', room: arg as RoomInfo } : v === 'history' ? { name: 'history', id: String(arg) } : ({ name: v } as View));
     },
   };
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-4 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-6 py-3 shadow-md">
-        <div className="flex items-center gap-6">
+      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-4 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 sm:px-6 py-3 shadow-md">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 min-w-0">
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => nav.go('library')}>
             <span className="text-2xl">🏃</span>
             <div>
               <strong className="text-lg font-extrabold text-white tracking-tight">에듀런 3D</strong>
-              <span className="ml-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-900/80 text-indigo-300 border border-indigo-700/50">
-                Teacher CMS
+              <span className="ml-1.5 hidden sm:inline text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-900/80 text-indigo-300 border border-indigo-700/50">
+                교사용
               </span>
             </div>
           </div>
 
-          <nav className="flex items-center gap-1">
+          <nav className="flex flex-wrap items-center gap-1">
             {TABS.filter(t => !t.sharing || lib).map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
-                className={`flex items-center gap-1.5 cursor-pointer rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
+                className={`flex items-center gap-1.5 whitespace-nowrap cursor-pointer rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
                   view.name === id
                     ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
@@ -108,6 +109,7 @@ function Suite() {
         {view.name === 'share' && lib && <Hub lib={lib} nav={nav} />}
         {view.name === 'myshares' && lib && <MyShares lib={lib} />}
         {view.name === 'room' && <Room nav={nav} />}
+        {view.name === 'history' && <HistoryView key={view.id} id={view.id} nav={nav} />}
       </main>
     </>
   );

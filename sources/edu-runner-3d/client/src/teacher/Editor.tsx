@@ -5,6 +5,11 @@ import {
 } from 'lucide-react';
 import type { Library, Meta, QuizMap, Question, SavedMap } from '../types';
 import { api, toast, uuid, csvToQuestions, downloadCsv } from '../lib';
+
+const MAX_TEXT = 200; // a statement or an explanation (the server refuses longer ones)
+const Count = ({ n, max }: { n: number; max: number }) => (
+  <span className={`block text-right text-[11px] ${n >= max ? 'text-amber-300' : 'text-slate-400'}`}>{n}/{max}</span>
+);
 import { PublishModal } from './Share';
 
 const blankQ = (): Question => ({ id: uuid(), statement: '', correctAnswer: 'O', explanation: '' });
@@ -93,7 +98,7 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
       ['지구는 타원형에 가까운 둥근 모양이다.', 'O', '지구 자전 원심력으로 인해 약간 납작한 타원체입니다.'],
       ['물은 1기압에서 100도에 끓는다.', 'O', '1기압 기준 순수한 물의 끓는점은 100℃입니다.']
     ];
-    downloadCsv('OX_퀴즈_양식_템플릿.csv', rows);
+    downloadCsv('edurun-ox-template.csv', rows);
     toast('CSV 양식 템플릿이 다운로드되었습니다.');
   };
 
@@ -160,6 +165,7 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
             <label className="text-xs text-slate-400">설명 및 수업 활용 팁</label>
             <textarea
               rows={2}
+              maxLength={300}
               placeholder="예: 초등 4학년 1학기 과학 단원 마무리 5분 형성평가용으로 적합합니다."
               value={d.description}
               onChange={e => setD({ ...d, description: e.target.value })}
@@ -236,7 +242,7 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
                 items={['0', '1', '2', '3', '4', '5']}
                 onChange={v => setRules({ maxLives: +v })}
               />
-              <span className="text-[11px] text-slate-500">{r.maxLives === 0 ? '완주 보장(무제한)' : `${r.maxLives}회 오답 시 탈락`}</span>
+              <span className="text-[11px] text-slate-500">{r.maxLives === 0 ? '완주 보장(무제한)' : `오답·장애물 ${r.maxLives}번이면 탈락`}</span>
             </div>
 
             <div>
@@ -290,11 +296,14 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
             <div>
               <textarea
                 rows={2}
+                maxLength={MAX_TEXT}
+                aria-label={`${i + 1}번 문항 지문`}
                 placeholder="지문 (예: 달은 스스로 빛을 내는 천체이다.)"
                 value={q.statement}
                 onChange={e => patchQ(i, { statement: e.target.value })}
                 className="text-sm font-medium"
               />
+              <Count n={Array.from(q.statement).length} max={MAX_TEXT} />
             </div>
 
             <div className="flex gap-1.5 pt-0.5">
@@ -317,11 +326,14 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
             <div>
               <textarea
                 rows={2}
-                placeholder="오답 해설 (오답 통과 시 화면 상단에 1.5초간 노출될 짧은 설명)"
+                maxLength={MAX_TEXT}
+                aria-label={`${i + 1}번 문항 해설`}
+                placeholder="해설 (틀렸을 때 달리는 화면에 잠깐, 끝난 뒤 결과 화면에 다시 나옵니다)"
                 value={q.explanation}
                 onChange={e => patchQ(i, { explanation: e.target.value })}
                 className="text-xs text-slate-300"
               />
+              <Count n={Array.from(q.explanation).length} max={MAX_TEXT} />
             </div>
 
             <div className="flex md:flex-col gap-1 pt-1 justify-end">

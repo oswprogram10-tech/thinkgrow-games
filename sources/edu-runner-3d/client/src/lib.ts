@@ -54,6 +54,10 @@ export function csvToQuestions(text: string): Question[] {
     .map(r => ({ id: uuid(), statement: r[0].trim(), correctAnswer: /^[oO]|^(참|맞)/.test(r[1].trim()) ? 'O' : 'X', explanation: (r[2] || '').trim() }));
 }
 
+/** Today as YYYY-MM-DD (local time), for file names. */
+export const today = (): string => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+// File names are plain ASCII: some Chrome builds save a Korean <a download> name of a blob as "download" (no extension).
 export function downloadCsv(filename: string, rows: (string | number)[][]): void {
   const csv = '﻿' + rows.map(r => r.map(v => `"${(typeof v === 'string' && /^[\s]*[=+@-]/.test(v) ? "'" + v : String(v ?? '')).replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const a = document.createElement('a');

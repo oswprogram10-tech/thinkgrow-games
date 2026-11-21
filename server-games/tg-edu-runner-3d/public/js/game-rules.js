@@ -5,6 +5,9 @@
 })(globalThis, function () {
   const SPEED = { SLOW: 9, NORMAL: 12, FAST: 15 };
   const COUNTDOWN_MS = 2650;
+  // A coin that the magnet was pulling when it ran out is still counted for this long (the screen and the server
+  // measure time a frame apart; without it the last pulled coins were refused and the run stopped).
+  const MAGNET_GRACE_MS = 1000;
   function createCourse(map, random = Math.random) {
     const base = SPEED[map.rules.speed] || 12;
     const gap = map.rules.timeLimit * base * 1.4 + 38;
@@ -53,9 +56,10 @@
     const error = movementError(course, p, event, now);
     if (error) return error;
     if (kind === 'gate') {
-      if (!Number.isInteger(event.qIndex) || event.qIndex !== p.qIndex || event.qIndex >= map.questions.length || !['O', 'X'].includes(event.choice)) return '문항 순서 또는 답이 올바르지 않습니다.';
+      // choice null: the gate was passed in the middle lane, which is no answer (counted as not correct)
+      if (!Number.isInteger(event.qIndex) || event.qIndex !== p.qIndex || event.qIndex >= map.questions.length || !['O', 'X', null].includes(event.choice)) return '문항 순서 또는 답이 올바르지 않습니다.';
       if (Math.abs(event.distance - course.gateDist[p.qIndex]) > 2) return '게이트 위치가 올바르지 않습니다.';
-      const isCorrect = event.choice === map.questions[p.qIndex].correctAnswer;
+      const isCorrect = event.choice !== null && event.choice === map.questions[p.qIndex].correctAnswer;
       p.answers.push({ choice: event.choice, isCorrect, timeMs: event.timeMs });
       p.qIndex++;
       p.hintActive = false;
@@ -71,12 +75,13 @@
     } else if (kind === 'interaction') {
       const object = course.objects.find(x => x.id === event.objectId);
       if (!object || p.consumed.has(object.id)) return '이미 처리되었거나 존재하지 않는 오브젝트입니다.';
-      const radius = object.type === 'coin' && p.magnetUntil > event.timeMs ? 17 : 2;
+      const radius = object.type === 'coin' && p.magnetUntil + MAGNET_GRACE_MS > event.timeMs ? 17 : 2;
       if (Math.abs(object.d - event.distance) > radius) return '오브젝트 위치가 올바르지 않습니다.';
       if (object.type === 'obstacle') {
         if (p.boostUntil > event.timeMs) p.score += 25;
-        else {
-          if (p.invUntil > event.timeMs) return '무적 상태의 충돌입니다.';
+        else if (p.invUntil > event.timeMs) {
+          // still invulnerable here (the screen's timer can end a frame earlier): the hit does nothing
+        } else {
           if (p.shield) p.shield = false;
           else {
             if (map.rules.maxLives > 0) p.lives--;
@@ -108,5 +113,5 @@
     }
     return null;
   }
-  return { COUNTDOWN_MS, createCourse, createProgress, snapshot, applyEvent };
+  return { COUNTDOWN_MS, SPEED, MAGNET_GRACE_MS, createCourse, createProgress, snapshot, applyEvent };
 });

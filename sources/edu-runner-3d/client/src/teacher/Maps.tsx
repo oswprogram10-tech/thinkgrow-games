@@ -6,8 +6,9 @@ import {
 import type { Library, SavedMap, QuizMap, RoomInfo } from '../types';
 import { api, toast, gamePath } from '../lib';
 import { PublishModal } from './Share';
+import { HistoryList } from './History';
 
-export interface Nav { go: (v: 'library' | 'share' | 'myshares' | 'editor' | 'room', arg?: unknown) => void }
+export interface Nav { go: (v: 'library' | 'share' | 'myshares' | 'editor' | 'room' | 'history', arg?: unknown) => void }
 
 const GRID = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5';
 
@@ -137,14 +138,14 @@ export function Library({ nav, lib }: { nav: Nav; lib: Library | null }) {
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3 mb-6">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div className="min-w-0 flex-1 basis-64">
           <h2 className="text-2xl font-bold flex items-center gap-2">
             <BookOpen className="w-6 h-6 text-indigo-400" /> 내 퀴즈 보관함
           </h2>
           <p className="text-sm text-slate-400">이 학급에서 쓰는 퀴즈 맵입니다. 내가 만든 맵은 고치거나 지울 수 있고, 샘플 맵은 복제해서 고칠 수 있습니다.</p>
         </div>
-        <button className="btn flex items-center gap-1.5 shadow-md shadow-indigo-600/30" onClick={() => nav.go('editor')}>
+        <button className="btn flex items-center gap-1.5 whitespace-nowrap shadow-md shadow-indigo-600/30" onClick={() => nav.go('editor')}>
           <Plus className="w-4 h-4" /> 새 퀴즈 만들기
         </button>
       </div>
@@ -166,6 +167,7 @@ export function Library({ nav, lib }: { nav: Nav; lib: Library | null }) {
           )}
         </div>
       )}
+      <HistoryList nav={nav} />
     </>
   );
 }

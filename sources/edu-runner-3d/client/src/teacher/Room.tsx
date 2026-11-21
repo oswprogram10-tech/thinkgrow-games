@@ -6,13 +6,15 @@ import {
   Sparkles, Trophy
 } from 'lucide-react';
 import type { Snapshot } from '../types';
-import { toast, downloadCsv, gameSocketPath } from '../lib';
+import { api, toast, downloadCsv, gameSocketPath, today } from '../lib';
 import type { Nav } from './Maps';
 
 const pct = (n: number, t: number) => (t ? Math.round((n / t) * 100) : 0);
 
 /* ---------- 대기실 화면 (Host Lobby & Projection View) ---------- */
 function Lobby({ s, onStart }: { s: Snapshot; onStart: () => void }) {
+  const online = s.students.filter(x => x.connected).length;
+  const ready = s.students.filter(x => x.connected && x.ready).length;
   // The page address and the code are not needed: students open this game from the class and land in this lesson.
   const goFullscreen = () => {
     // Fullscreen is only a convenience; a refusal (or no support) must not become an error.
@@ -22,12 +24,15 @@ function Lobby({ s, onStart }: { s: Snapshot; onStart: () => void }) {
   return (
     <div className="max-w-4xl mx-auto text-center py-4">
       <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-900/60 border border-indigo-700/50 text-indigo-300 text-xs font-semibold mb-3">
-        <Sparkles className="w-3.5 h-3.5 text-amber-400" /> 교실 대기실 투사 모드 (Beam Projection)
+        <Sparkles className="w-3.5 h-3.5 text-amber-400" /> 교실 대기실 (화면에 띄워 두세요)
       </div>
 
       <h1 className="text-3xl font-extrabold text-white mb-2">{s.title}</h1>
       <p className="text-slate-300 text-sm mb-6">
         학생들은 이 학급의 게임 화면을 열면 바로 이 수업에 들어옵니다. 모두 모이면 시작하세요.
+      </p>
+      <p className="text-amber-200 text-sm mb-6">
+        학생에게 화면의 <b>「✋ 준비됐어요」</b>를 누르게 해 주세요. 크롬북·컴퓨터는 이 버튼을 눌러야 방향키로 움직일 수 있습니다.
       </p>
 
       {/* 실시간 접속 학생 명단 */}
@@ -36,7 +41,7 @@ function Lobby({ s, onStart }: { s: Snapshot; onStart: () => void }) {
           <h3 className="text-base font-bold text-white flex items-center gap-2">
             <Users className="w-4 h-4 text-indigo-400" />
             현재 접속한 학생
-            <span className="text-indigo-400 font-mono">({s.studentCount}명)</span>
+            <span className="text-indigo-400 font-mono">({online}명 · 준비 {ready}명)</span>
           </h3>
           <span className="text-xs text-slate-400">학생이 들어오면 즉시 나타납니다</span>
         </div>
@@ -51,6 +56,7 @@ function Lobby({ s, onStart }: { s: Snapshot; onStart: () => void }) {
                   : 'bg-slate-700 text-slate-400 border border-slate-600'
               }`}
             >
+              {x.connected && x.ready && '✋ '}
               {x.nickname}
               {!x.connected && ' (오프라인)'}
             </span>
@@ -71,7 +77,7 @@ function Lobby({ s, onStart }: { s: Snapshot; onStart: () => void }) {
         <button
           className="btn btn-ok flex items-center gap-2 px-10 py-3 text-lg font-bold shadow-lg shadow-emerald-700/40"
           onClick={onStart}
-          disabled={s.studentCount === 0}
+          disabled={online === 0}
         >
           <Play className="w-5 h-5 fill-current" /> 게임 시작!
         </button>
@@ -93,30 +99,46 @@ function exportSheet(s: Snapshot) {
       x.score,
       x.correct,
       s.total,
-      x.lives,
+      s.unlimitedLives ? '∞' : x.lives,
       x.eliminated ? '탈락' : x.finished ? '완주' : s.status === 'FINISHED' ? '수업 종료(미완주)' : '진행 중'
     ]);
   });
 
   rows.push([]);
-  rows.push(['문항 번호', '지문', '정답률(%)', '정답수', '응답자수']);
+  rows.push(['문항 번호', '지문', '정답률(%)', '정답수', '응답자수', '무응답수(가운데 길)']);
   s.stats.forEach(x => {
     rows.push([
       `Q${x.index + 1}`,
       x.statement,
       x.rate ?? '-',
       x.correct,
-      x.answered
+      x.answered,
+      x.noAnswer ?? 0
     ]);
   });
 
-  downloadCsv('에듀런_수업성적표.csv', rows);
-  toast('성적표 CSV 파일이 다운로드되었습니다.');
+  if (s.students.some(x => x.answers)) {
+    rows.push([]);
+    rows.push(['학생별 응답 (O·X, - 는 무응답, 빈칸은 도달 못 함)']);
+    rows.push(['닉네임', ...s.stats.map(x => `Q${x.index + 1}`)]);
+    sorted.forEach(x => rows.push([x.nickname, ...s.stats.map((_, i) => {
+      const a = x.answers?.[i];
+      return !a ? '' : `${a.choice ?? '-'}${a.isCorrect ? '(정답)' : ''}`;
+    })]));
+  }
+
+  downloadCsv(`edurun-results-${today()}.csv`, rows);
+  toast('성적표 CSV 파일을 내려받았습니다.');
 }
 
 /* ---------- 실시간 관제 및 결과 대시보드 (Live Monitor & Report) ---------- */
-function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; nav: Nav }) {
+export function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; nav: Nav }) {
   const [confirmEnd, setConfirmEnd] = useState(false); // in-screen confirmation (no confirm() in the sandbox)
+  // A finished lesson is saved with every student's answers: the CSV is made from that copy.
+  const download = async () => {
+    try { exportSheet(s.historyId && !s.students.some(x => x.answers) ? await api<Snapshot>(`/history/${encodeURIComponent(s.historyId)}`) : s); }
+    catch (e) { toast((e as Error).message); }
+  };
   const c = s.count, t = s.studentCount || 1;
   const sortedStudents = [...s.students].sort((a, b) => b.score - a.score);
 
@@ -140,6 +162,7 @@ function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; nav: Nav
             <span className={`chip text-xs font-bold ${s.status === 'RUNNING' ? 'bg-emerald-900 text-emerald-300' : 'bg-slate-700 text-slate-300'}`}>
               {s.status === 'RUNNING' ? '● 실시간 레이스 중' : '■ 수업 종료됨'}
             </span>
+            {s.endedAt ? <span className="text-xs text-slate-400 ml-2">{new Date(s.endedAt).toLocaleString('ko-KR')}</span> : null}
           </div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
             <Trophy className="w-6 h-6 text-amber-400" /> {s.title}
@@ -164,8 +187,8 @@ function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; nav: Nav
               내 보관함으로
             </button>
           )}
-          <button className="btn btn-sec flex items-center gap-1.5 text-xs" onClick={() => exportSheet(s)}>
-            <Download className="w-3.5 h-3.5" /> 성적표 다운로드 (Excel)
+          <button className="btn btn-sec flex items-center gap-1.5 text-xs" onClick={download}>
+            <Download className="w-3.5 h-3.5" /> 성적표 내려받기 (CSV)
           </button>
         </div>
       </div>
@@ -197,26 +220,26 @@ function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; nav: Nav
             <div className="w-7 h-7 rounded-full bg-slate-700 text-slate-200 flex items-center justify-center text-xs font-mono font-bold my-1">
               {gateDistribution[0] || 0}
             </div>
-            <span className="text-[10px] text-slate-500">대기/스타트</span>
+            <span className="text-[10px] text-slate-500">Q1 전</span>
           </div>
 
           {Array.from({ length: s.total }).map((_, idx) => (
             <div key={idx} className="flex-1 flex items-center min-w-[60px]">
               <div className="flex-1 h-1 bg-slate-700 relative">
-                {gateDistribution[idx] > 0 && (
+                {gateDistribution[idx + 1] > 0 && (
                   <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-indigo-500 animate-ping opacity-75" />
                 )}
               </div>
               <div className="flex flex-col items-center text-center">
                 <span className="text-[10px] text-slate-400">Q{idx + 1}</span>
                 <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-bold my-1 border ${
-                  (gateDistribution[idx] || 0) > 0 
+                  (gateDistribution[idx + 1] || 0) > 0 
                     ? 'bg-indigo-600 border-indigo-400 text-white' 
                     : 'bg-slate-800 border-slate-700 text-slate-500'
                 }`}>
-                  {gateDistribution[idx] || 0}
+                  {gateDistribution[idx + 1] || 0}
                 </div>
-                <span className="text-[10px] text-slate-500">게이트</span>
+                <span className="text-[10px] text-slate-500">통과</span>
               </div>
             </div>
           ))}
@@ -225,7 +248,7 @@ function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; nav: Nav
 
           <div className="flex flex-col items-center text-center min-w-[50px]">
             <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-0.5">
-              <Flag className="w-3 h-3" /> GOAL
+              <Flag className="w-3 h-3" /> 결승
             </span>
             <div className="w-7 h-7 rounded-full bg-emerald-700 border border-emerald-500 text-white flex items-center justify-center text-xs font-mono font-bold my-1">
               {c.finished}
@@ -274,6 +297,7 @@ function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; nav: Nav
                   </span>
                   <span className={`font-mono font-bold shrink-0 ${x.rate !== null && x.rate < 60 ? 'text-rose-400' : 'text-emerald-400'}`}>
                     {x.rate === null ? '응답 대기' : `${x.rate}% (${x.correct}/${x.answered}명)`}
+                    {x.noAnswer ? <span className="ml-1 text-amber-300">무응답 {x.noAnswer}</span> : null}
                   </span>
                 </div>
                 <div className="bar bg-slate-800 h-2">
@@ -319,7 +343,7 @@ function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; nav: Nav
                       </div>
                     </td>
                     <td className="py-2 px-1 text-center font-mono">{st.correct}/{s.total}</td>
-                    <td className="py-2 px-1 text-center font-mono text-rose-400">{st.lives}❤</td>
+                    <td className="py-2 px-1 text-center font-mono text-rose-400">{s.unlimitedLives ? '∞' : st.lives}❤</td>
                     <td className="py-2 px-1 text-right font-mono font-bold text-amber-400">{st.score}</td>
                     <td className="py-2 px-1 text-center">
                       {st.eliminated ? (

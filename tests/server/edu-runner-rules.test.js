@@ -1,0 +1,63 @@
+// tg-edu-runner-3d rules (public/js/game-rules.js) without a server: coins, items, obstacles, hearts and the timing
+// edges where the screen and the server see the same moment a frame apart.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { ROOT } from './helpers.js';
+
+const Rules = createRequire(import.meta.url)(join(ROOT, 'server-games', 'tg-edu-runner-3d', 'public', 'js', 'game-rules.js'));
+
+/** A fixed course: one gate at 65 m and the objects we put on it. */
+function setup(objects, rules = {}) {
+  const map = { rules: { speed: 'NORMAL', timeLimit: 7, maxLives: 3, ...rules }, questions: [{ correctAnswer: 'O' }, { correctAnswer: 'X' }] };
+  const course = { ...Rules.createCourse(map, () => 0.99), objects: objects.map((o, i) => ({ id: `t-${i}`, lane: 0, ...o })) };
+  const p = { ...Rules.createProgress(map.rules), startedAt: 1 };
+  const at = (timeMs, distance, extra = {}) => ({ timeMs, distance, ...extra });
+  const apply = (kind, event) => Rules.applyEvent(map, course, p, kind, event, 1 + event.timeMs);
+  return { map, course, p, at, apply };
+}
+
+test('rules: a coin pulled by the magnet still counts for MAGNET_GRACE_MS after the magnet ends, not later', () => {
+  const { p, at, apply } = setup([{ type: 'item', itemType: 'MAGNET', d: 10 }, { type: 'coin', d: 120 }, { type: 'coin', d: 125 }]);
+  assert.equal(apply('interaction', at(1000, 10, { objectId: 't-0' })), null);
+  assert.equal(p.magnetUntil, 9000);
+  // 0.5 s after the magnet ran out, 10 m short of the coin: the magnet was pulling it
+  assert.equal(apply('interaction', at(9000 + Rules.MAGNET_GRACE_MS - 500, 110, { objectId: 't-1' })), null);
+  assert.equal(p.coinCount, 1);
+  // after the grace the ordinary 2 m rule is back
+  assert.match(apply('interaction', at(9000 + Rules.MAGNET_GRACE_MS + 100, 116, { objectId: 't-2' })), /위치/);
+  assert.equal(p.coinCount, 1);
+});
+
+test('rules: an obstacle hit while still invulnerable does nothing (no refusal, no heart lost) and is used up', () => {
+  const { p, at, apply } = setup([{ type: 'obstacle', subType: 'log', d: 30 }, { type: 'obstacle', subType: 'log', d: 40 }]);
+  assert.equal(apply('interaction', at(2000, 30, { objectId: 't-0' })), null);
+  assert.equal(p.lives, 2);
+  assert.equal(p.invUntil, 3300);
+  assert.equal(apply('interaction', at(3290, 40, { objectId: 't-1' })), null, 'one frame before the end of the invulnerability');
+  assert.equal(p.lives, 2);
+  assert.ok(p.consumed.has('t-1'));
+});
+
+test('rules: right after a boost the 0.5 s of invulnerability is the server\'s, so a hit there is not refused', () => {
+  const { p, at, apply } = setup([{ type: 'item', itemType: 'BOOST', d: 10 }, { type: 'obstacle', subType: 'arch', d: 100 }]);
+  assert.equal(apply('interaction', at(1000, 10, { objectId: 't-0' })), null);
+  assert.equal(p.invUntil, 6500);
+  assert.equal(apply('interaction', at(6480, 100, { objectId: 't-1' })), null);
+  assert.equal(p.lives, 3);
+});
+
+test('rules: hearts: obstacles and wrong answers take one, 15 coins give one, unlimited hearts never end the run', () => {
+  const coins = Array.from({ length: 15 }, (_, i) => ({ type: 'coin', d: 20 + i }));
+  const { p, at, apply } = setup([...coins, { type: 'obstacle', subType: 'stones', d: 50 }]);
+  coins.forEach((c, i) => assert.equal(apply('interaction', at(2000 + i * 100, c.d, { objectId: `t-${i}` })), null));
+  assert.equal(p.lives, 4, '15 coins');
+  assert.equal(apply('interaction', at(5000, 50, { objectId: 't-15' })), null);
+  assert.equal(p.lives, 3);
+
+  const u = setup([{ type: 'obstacle', subType: 'log', d: 30 }], { maxLives: 0 });
+  assert.equal(u.apply('interaction', u.at(2000, 30, { objectId: 't-0' })), null);
+  assert.equal(u.p.lives, 0);
+  assert.equal(u.p.eliminated, false, 'unlimited hearts');
+});
