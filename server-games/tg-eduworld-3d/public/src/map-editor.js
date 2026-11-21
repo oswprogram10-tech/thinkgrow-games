@@ -133,7 +133,7 @@
     const opt=document.createElement('option');opt.value=val;opt.textContent=label;roadGroup.append(opt);
    }
    toolSelect.append(roadGroup);
-   this.$('road-manual')?.insertAdjacentHTML?.('afterend','<button data-map="road-sketch-shortcut" type="button">자유 곡선 도로 그리기</button>');
+   this.$('road-manual')?.insertAdjacentHTML?.('afterend','<button data-map="road-sketch-shortcut" type="button">자유 곡선 도로 그리기</button><button data-map="road-empty" type="button">길 없이 처음부터 그리기</button>');
    this.$('river-width')?.closest?.('.map-tools')?.insertAdjacentHTML?.('beforeend','<label>건물 도로 정렬 거리<input data-map="road-setback" type="number" min="0" max="8" step="0.5" value="1.5"></label>');
    this.$('snap')?.closest?.('.row')?.insertAdjacentHTML?.('beforeend','<label class="check"><input data-map="road-align" type="checkbox" checked>건물을 가까운 도로 옆에 맞춤</label><label class="check"><input data-map="building-grid" type="checkbox">건물 격자 맞춤</label>');
    this.$('tool')?.closest?.('.map-tools')?.insertAdjacentHTML?.('beforebegin','<p class="fineprint" data-map="city-editor-help">도로는 버튼을 누르고 지도에서 드래그해 그립니다. 기존 도로 위에서 시작하거나 끝내면 교차점에 연결됩니다. 건물은 도로변 자동 정렬을 끄거나 도로에서 떨어진 곳을 눌러 자유롭게 배치할 수 있습니다.</p>');
@@ -161,11 +161,16 @@
    this.$('upgrade').addEventListener('click',safe(()=>{const next=L.defaultLesson(this.lesson.subject,this.lesson.seed);next.title=(this.lesson.title+' · 새 지형').slice(0,80);next.curriculum=L.clone(this.lesson.curriculum);next.curriculum.reviewed=false;this.commit(next,'새 지형 복사본을 만들었습니다.',{fork:true});}));
    this.$('undo').addEventListener('click',safe(()=>this.undo()));
    this.$('redo').addEventListener('click',safe(()=>this.redo()));
-   this.$('clear').addEventListener('click',safe(()=>{const next=L.clone(this.lesson);next.assets=[];next.closures=[];next.landmarks=L.clone(L.POIS);if(next.map){next.map.cellEdits=[];next.map.heightEdits=[];}if(next.features)next.features=[];if(next.seafloor)next.seafloor={...next.seafloor,spots:[]};this.commit(next,'수동 지형·하천·입구·프롭·통제 편집을 초기화했습니다. 취소로 되돌릴 수 있습니다.');}));
+   this.$('clear').addEventListener('click',safe(()=>{const next=L.clone(this.lesson);next.assets=[];next.closures=[];next.landmarks=L.clone(L.POIS);if(next.map){next.map.cellEdits=[];next.map.heightEdits=[];}if(next.features)next.features=[];if(next.seafloor)next.seafloor={...next.seafloor,spots:[]};this.commit(next,'수동 지형·하천·입구·물건·통제 편집을 초기화했습니다. 취소로 되돌릴 수 있습니다.');}));
    this.$('road-manual').addEventListener('click',safe(()=>{
     if(this.lesson.schema!==2)throw Error('새 지형으로 복사한 뒤 사용해 주세요.');
     const next=L.clone(this.lesson);this.ensureManualRoad(next);
     this.commit(next,'목적지 연결 도로와 광장 주변 도로를 편집 가능한 도로망으로 가져왔습니다. 필요한 곳은 자유 곡선 도로 도구로 이어 그리세요.');
+   }));
+   this.$('road-empty').addEventListener('click',safe(()=>{
+    if(this.lesson.schema!==2)throw Error('새 지형으로 복사한 뒤 사용해 주세요.');
+    const next=L.clone(this.lesson);next.map.roadMode='manual';next.map.roadGraph={version:2,nodes:[],segments:[]};
+    this.commit(next,'길을 모두 비웠습니다. 시작 지점(0, 0)에서 수업 장소까지 길을 이어 그려야 수업을 시작할 수 있어요. 되돌리기로 돌아갈 수 있습니다.');
    }));
    this.$('road-auto').addEventListener('click',safe(()=>{
     const next=L.clone(this.lesson);next.map.roadMode='auto';delete next.map.roadGraph;
@@ -312,6 +317,7 @@
    this.$('apply').disabled=this.lesson.schema!==2;this.$('legacy').hidden=this.lesson.schema===2;this.$('upgrade').hidden=this.lesson.schema===2;this.$('undo').disabled=!this.history.length;this.$('redo').disabled=!this.future.length;
    const isManual=this.lesson.schema===2&&map.roadMode==='manual';
    this.$('road-manual').hidden=isManual||this.lesson.schema!==2;
+   this.$('road-empty').hidden=this.lesson.schema!==2||(isManual&&!map.roadGraph?.segments?.length);
    this.$('road-auto').hidden=!isManual;
    this.readiness=L.checkReadiness(this.lesson);
     const readyBadge=this.$('readiness-badge');
@@ -496,9 +502,9 @@
    if(!selected.size)throw Error('ROAD_GRAPH_INVALID');
    const byId=new Map(world.segments.map(edge=>[edge.id,edge]));
    for(const id of selected){const edge=byId.get(id);if(edge){nodeIds.add(edge.from);nodeIds.add(edge.to);}}
-   if(nodeIds.size>100||selected.size>120)throw Error('목적지 연결에 필요한 도로가 편집 한도(노드 100개, 구간 120개)를 넘습니다. 자동 도로를 유지하거나 맵 크기를 줄여 주세요.');
+   if(nodeIds.size>M.ROAD_LIMITS.nodes||selected.size>M.ROAD_LIMITS.segments)throw Error(`목적지 연결에 필요한 도로가 편집 한도(노드 ${M.ROAD_LIMITS.nodes}개, 구간 ${M.ROAD_LIMITS.segments}개)를 넘습니다. 자동 도로를 유지하거나 맵 크기를 줄여 주세요.`);
    const extras=[...world.segments].filter(edge=>!selected.has(edge.id)).sort((a,b)=>M.edgeDistance(0,0,a)-M.edgeDistance(0,0,b));
-   for(const edge of extras){if(selected.size>=104||nodeIds.size>=84)break;if(!nodeIds.has(edge.from)&&!nodeIds.has(edge.to))continue;selected.add(edge.id);nodeIds.add(edge.from);nodeIds.add(edge.to);}
+   for(const edge of extras){if(selected.size>=60||nodeIds.size>=50)break;if(!nodeIds.has(edge.from)&&!nodeIds.has(edge.to))continue;selected.add(edge.id);nodeIds.add(edge.from);nodeIds.add(edge.to);}
    const nodes=[],segments=[],safeId=new Map();
    for(const id of nodeIds){const point=world.nodeById.get(id);if(!point)continue;const nextId='n'+nodes.length;safeId.set(id,nextId);nodes.push({id:nextId,x:point.x,z:point.z});}
    for(const id of selected){const edge=byId.get(id);if(!edge||!safeId.has(edge.from)||!safeId.has(edge.to))continue;const item={id:'s'+segments.length,from:safeId.get(edge.from),to:safeId.get(edge.to),width:edge.width||6.4};if(edge.controlPoints?.length)item.controlPoints=edge.controlPoints.map(p=>({x:p.x,z:p.z}));segments.push(item);}
@@ -516,15 +522,15 @@
    if(best.index===0&&best.projected.t<.12)return graph.nodes.find(item=>item.id===best.edge.from)||null;
    if(best.index===best.points.length-2&&best.projected.t>.88)return graph.nodes.find(item=>item.id===best.edge.to)||null;
    const old=graph.segments.find(item=>item.id===best.edge.id),from=graph.nodes.find(item=>item.id===old?.from),to=graph.nodes.find(item=>item.id===old?.to);if(!old||!from||!to)return null;
-   if(graph.nodes.length>=100||graph.segments.length>=120)throw Error('도로망 한도에 도달해 도로 교차점을 추가할 수 없습니다. 기존 도로를 정리해 주세요.');
+   if(graph.nodes.length>=M.ROAD_LIMITS.nodes||graph.segments.length>=M.ROAD_LIMITS.segments)throw Error('도로망 한도에 도달해 도로 교차점을 추가할 수 없습니다. 기존 도로를 정리해 주세요.');
    const t=clamp((best.index+best.projected.t)/(best.points.length-1),.001,.999),raw=old.controlPoints||[],p0={x:from.x,z:from.z},p3={x:to.x,z:to.z};let c1,c2;
    if(raw.length===2){c1=raw[0];c2=raw[1];}
    else if(raw.length===1){c1={x:p0.x+(raw[0].x-p0.x)*2/3,z:p0.z+(raw[0].z-p0.z)*2/3};c2={x:p3.x+(raw[0].x-p3.x)*2/3,z:p3.z+(raw[0].z-p3.z)*2/3};}
    else{c1={x:p0.x+(p3.x-p0.x)/3,z:p0.z+(p3.z-p0.z)/3};c2={x:p0.x+(p3.x-p0.x)*2/3,z:p0.z+(p3.z-p0.z)*2/3};}
-   const mix=(a,b,u=t)=>({x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u}),a=mix(p0,c1),b=mix(c1,c2),c=mix(c2,p3),d=mix(a,b),e=mix(b,c),middle=mix(d,e),junction={id:'n-'+crypto.randomUUID().replaceAll('-','').slice(0,12),x:Math.round(middle.x*1000)/1000,z:Math.round(middle.z*1000)/1000};
+   const mix=(a,b,u=t)=>({x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u}),a=mix(p0,c1),b=mix(c1,c2),c=mix(c2,p3),d=mix(a,b),e=mix(b,c),middle=mix(d,e),junction={id:'n-'+crypto.randomUUID().replaceAll('-','').slice(0,8),x:Math.round(middle.x*1000)/1000,z:Math.round(middle.z*1000)/1000};
    graph.nodes.push(junction);graph.segments.splice(graph.segments.indexOf(old),1,
-    {id:'s-'+crypto.randomUUID().replaceAll('-','').slice(0,12),from:old.from,to:junction.id,width:old.width,controlPoints:[a,d]},
-    {id:'s-'+crypto.randomUUID().replaceAll('-','').slice(0,12),from:junction.id,to:old.to,width:old.width,controlPoints:[e,c]});
+    {id:'s-'+crypto.randomUUID().replaceAll('-','').slice(0,8),from:old.from,to:junction.id,width:old.width,controlPoints:[a,d]},
+    {id:'s-'+crypto.randomUUID().replaceAll('-','').slice(0,8),from:junction.id,to:old.to,width:old.width,controlPoints:[e,c]});
    return junction;
   }
   beginRoadSketch(x,z,pointerId,captureTarget=this.canvas){
@@ -554,20 +560,22 @@
      if(existing&&last?.id===existing.id)continue;
      if(last&&Math.hypot(point.x-last.x,point.z-last.z)<2)continue;
      let node=existing;
-     if(!node){if(graph.nodes.length>=100)throw Error('도로망 점 한도에 도달했습니다. 짧은 구간으로 나누거나 필요 없는 도로 점을 지워 주세요.');node={id:'n-'+crypto.randomUUID().replaceAll('-','').slice(0,12),x:point.x,z:point.z};graph.nodes.push(node);}
+     if(!node){if(graph.nodes.length>=M.ROAD_LIMITS.nodes)throw Error('도로망 점 한도에 도달했습니다. 짧은 구간으로 나누거나 필요 없는 도로 점을 지워 주세요.');node={id:'n-'+crypto.randomUUID().replaceAll('-','').slice(0,8),x:point.x,z:point.z};graph.nodes.push(node);}
      route.push(node);
     }
     if(route.length<2)throw Error('서로 다른 도로 점 두 곳을 선택해 주세요.');
     const visited=new Set();for(const node of route){if(visited.has(node.id))throw Error('같은 교차점을 두 번 지나는 도로는 한 번에 그릴 수 없습니다.');visited.add(node.id);}
+    let crossings=0;
     for(let i=0;i+1<route.length;i++){
      const a=route[i],b=route[i+1],pair=[a.id,b.id].sort().join('|');
      if(graph.segments.some(edge=>[edge.from,edge.to].sort().join('|')===pair))throw Error('이미 도로로 연결된 두 점입니다.');
      const previous=route[Math.max(0,i-1)],following=route[Math.min(route.length-1,i+2)];
      const control1={x:a.x+(b.x-previous.x)/6,z:a.z+(b.z-previous.z)/6},control2={x:b.x-(following.x-a.x)/6,z:b.z-(following.z-a.z)/6};
-     if(graph.segments.length>=120)throw Error('도로 구간 한도에 도달했습니다. 기존 도로를 정리한 뒤 다시 그려 주세요.');
-     graph.segments.push({id:'s-'+crypto.randomUUID().replaceAll('-','').slice(0,12),from:a.id,to:b.id,width:sketch.width,controlPoints:[control1,control2]});
+     if(graph.segments.length>=M.ROAD_LIMITS.segments)throw Error('도로 구간 한도에 도달했습니다. 기존 도로를 정리한 뒤 다시 그려 주세요.');
+     // crossings with roads at the same height become junctions (same rule as the straight/curve tools)
+     crossings+=this.addRoadSegmentWithAutoJunction(graph,a,b,sketch.width,true,[control1,control2]).nodes.length;
     }
-    this.commit(next,'드래그한 곡선 도로를 추가했습니다.'+(start||end?' 기존 도로망에 연결했습니다.':' 시작점이나 끝점을 기존 도로 점에 맞추면 도로망과 연결됩니다.'));
+    this.commit(next,'드래그한 곡선 도로를 추가했습니다.'+(crossings?` 지나간 길 ${crossings}곳에 교차로를 만들었습니다.`:'')+(start||end?' 기존 도로망에 연결했습니다.':crossings?'':' 시작점이나 끝점을 기존 도로 점에 맞추면 도로망과 연결됩니다.'));
    }catch(error){this.fill();this.render();this.notice(EM.explain(error,{role:'teacher'}),true);}
   }
   nearestRoadsidePlacement(x,z,assetId,inputRotation,scale,world){
@@ -580,8 +588,16 @@
    if(!closest||closest.distance>34)return null;
    const tangent=closest.tangent,left={x:-tangent.z,z:tangent.x},side=(x-closest.point.x)*left.x+(z-closest.point.z)*left.z<0?-1:1;
    const setback=clamp(Number(this.$('road-setback').value)||0,0,8),entrance=spec.entrance,localLength=Math.hypot(entrance?.normalX??0,entrance?.normalZ??1)||1,localFacing={x:(entrance?.normalX??0)/localLength,z:(entrance?.normalZ??1)/localLength},halfExtent=(Math.abs(localFacing.x)*spec.collision.width+Math.abs(localFacing.z)*spec.collision.depth)*scale/2;
-   const facing={x:-side*left.x,z:-side*left.z},rotation=(Math.atan2(facing.x,facing.z)-Math.atan2(localFacing.x,localFacing.z))*180/Math.PI,angle=rotation*Math.PI/180,doorProjection=(entrance?.x??0)*localFacing.x+(entrance?.z??0)*localFacing.z,entryLocal={x:(entrance?.x??0)+localFacing.x*Math.max(0,halfExtent-doorProjection),z:(entrance?.z??0)+localFacing.z*Math.max(0,halfExtent-doorProjection)},entryWorld={x:entryLocal.x*Math.cos(angle)+entryLocal.z*Math.sin(angle),z:-entryLocal.x*Math.sin(angle)+entryLocal.z*Math.cos(angle)},doorOffset=(closest.edge.width||6.4)/2+setback;
-   return{x:closest.point.x-facing.x*doorOffset-entryWorld.x*scale,z:closest.point.z-facing.z*doorOffset-entryWorld.z*scale,rotation,entryLocal,roadPoint:closest.point,roadDistance:closest.distance,edge:closest.edge};
+   const facing={x:-side*left.x,z:-side*left.z},rotation=(Math.atan2(facing.x,facing.z)-Math.atan2(localFacing.x,localFacing.z))*180/Math.PI,angle=rotation*Math.PI/180,doorProjection=(entrance?.x??0)*localFacing.x+(entrance?.z??0)*localFacing.z,entryLocal={x:(entrance?.x??0)+localFacing.x*Math.max(0,halfExtent-doorProjection),z:(entrance?.z??0)+localFacing.z*Math.max(0,halfExtent-doorProjection)},entryWorld={x:entryLocal.x*Math.cos(angle)+entryLocal.z*Math.sin(angle),z:-entryLocal.x*Math.sin(angle)+entryLocal.z*Math.cos(angle)};
+   // Between two close roads (town blocks are 12 units apart) the asked gap can push the back of
+   // the building onto the next road: step the gap down until the footprint is clear, as the
+   // lesson check does it (on land, off every road).
+   const c=Math.cos(angle),sn=Math.sin(angle),size=[spec.collision.width*scale,spec.collision.depth*scale],stepsX=Math.max(1,Math.ceil(size[0]/2)),stepsZ=Math.max(1,Math.ceil(size[1]/2));
+   const clear=(cx,cz)=>{for(let ix=0;ix<=stepsX;ix++)for(let iz=0;iz<=stepsZ;iz++){const u=-size[0]/2+size[0]*ix/stepsX,v=-size[1]/2+size[1]*iz/stepsZ,px=cx+u*c+v*sn,pz=cz-u*sn+v*c;if(!M.onLand(world,px,pz)||M.walkable(world,px,pz))return false;}return true;};
+   const at=gap=>{const doorOffset=(closest.edge.width||6.4)/2+gap;return{x:closest.point.x-facing.x*doorOffset-entryWorld.x*scale,z:closest.point.z-facing.z*doorOffset-entryWorld.z*scale,rotation,entryLocal,roadPoint:closest.point,roadDistance:closest.distance,edge:closest.edge,setback:gap};};
+   for(const gap of [...new Set([setback,setback/2,0.3,0])]){const placed=at(gap);if(clear(Math.round(placed.x*100)/100,Math.round(placed.z*100)/100))return placed;}
+   // shown red while hovering; placing it explains why
+   return{...at(setback),blocked:'여기는 길과 길 사이가 좁아 이 건물이 들어가지 않아요. 더 넓은 길가를 누르거나 크기를 줄여 보세요. 길 맞춤을 끄면 자유롭게 놓을 수 있어요.'};
   }
   placementTransform(x,z,assetId,rotation,scale,world,{building=false}={}){
    const spec=A?.get(assetId),aligned=building?this.nearestRoadsidePlacement(x,z,assetId,rotation,scale,world):null;
@@ -856,16 +872,16 @@
    else if(tool==='erase'){const choices=next.assets.map((asset,index)=>({field:'assets',index,distance:Math.hypot(asset.x-x,asset.z-z)}));
     for(const [index,feature]of (next.features||[]).entries()){if(feature.points)for(const p of feature.points)choices.push({field:'features',index,distance:Math.hypot(p.x-x,p.z-z)});else choices.push({field:'features',index,distance:Math.hypot(feature.x-x,feature.z-z)});}
     for(const [index,spot]of ((next.seafloor||{}).spots||[]).entries())choices.push({field:'seafloor',index,distance:Math.hypot(spot.x-x,spot.z-z)});
-    choices.sort((a,b)=>a.distance-b.distance);if(!(choices[0]?.distance<7))throw Error('직접 추가한 프롭이나 지형 요소 가까이를 눌러 주세요.');
+    choices.sort((a,b)=>a.distance-b.distance);if(!(choices[0]?.distance<7))throw Error('직접 놓은 물건이나 지형 요소 가까이를 눌러 주세요.');
     if(choices[0].field==='assets')next.assets.splice(choices[0].index,1);
     else if(choices[0].field==='seafloor')next.seafloor.spots.splice(choices[0].index,1);
     else next.features.splice(choices[0].index,1);}
    else if(tool.startsWith('asset:')){
-    const assetId=tool.slice(6),spec=A?.get(assetId),scale=Number(this.$('scale').value),rotation=Number(this.$('rotation').value),building=spec?.category==='building',placement=this.placementTransform(x,z,assetId,rotation,scale,world,{building});
+    const assetId=tool.slice(6),spec=A?.get(assetId),scale=Number(this.$('scale').value),rotation=Number(this.$('rotation').value),building=spec?.category==='building',placement=this.placementTransform(x,z,assetId,rotation,scale,world,{building});if(placement.blocked)throw Error(placement.blocked);
     const asset={id:crypto.randomUUID(),assetId,type:spec?.legacyType||'building',x:Math.round(placement.x*100)/100,z:Math.round(placement.z*100)/100,rotation:placement.rotation,scale};
     next.assets.push(asset);
    }else{
-    const assetId='builtin:'+tool,spec=A?.get(assetId),scale=Number(this.$('scale').value),rotation=Number(this.$('rotation').value),building=spec?.category==='building',placement=this.placementTransform(x,z,assetId,rotation,scale,world,{building});
+    const assetId='builtin:'+tool,spec=A?.get(assetId),scale=Number(this.$('scale').value),rotation=Number(this.$('rotation').value),building=spec?.category==='building',placement=this.placementTransform(x,z,assetId,rotation,scale,world,{building});if(placement.blocked)throw Error(placement.blocked);
     const asset={type:tool,x:Math.round(placement.x*100)/100,z:Math.round(placement.z*100)/100};if(next.schema===2)Object.assign(asset,{id:crypto.randomUUID(),assetId,rotation:placement.rotation,scale});next.assets.push(asset);}
    if(next.interiors)next.interiors.bindings=next.interiors.bindings.filter(b=>next.assets.some(a=>a.id===b.instanceId));this.commit(next,'배치를 적용했습니다. 초안을 저장하면 보관됩니다.');
   }
@@ -963,7 +979,7 @@
    const selectedTool=this.$('tool').value,selectedAssetId=selectedTool.startsWith('asset:')?selectedTool.slice(6):['building','tree','sign'].includes(selectedTool)?'builtin:'+selectedTool:null,selectedSpec=selectedAssetId?A?.get(selectedAssetId):null;
    if(this.hoverPoint&&selectedSpec&&['building','nature','prop'].includes(selectedSpec.category)){
     const size=Number(this.$('scale').value)||1,rotation=Number(this.$('rotation').value)||0,building=selectedSpec.category==='building',placement=this.placementTransform(this.hoverPoint.x,this.hoverPoint.z,selectedAssetId,rotation,size,world,{building}),w=selectedSpec.collision.width*size,d=selectedSpec.collision.depth*size;
-    ctx.save();ctx.globalAlpha=.72;ctx.translate(px(placement.x),pz(placement.z));ctx.rotate(-placement.rotation*Math.PI/180);ctx.fillStyle=placement.roadPoint?'#8bd8c7':'#e6ca84';ctx.strokeStyle=placement.roadPoint?'#287968':'#8e6130';ctx.lineWidth=2;ctx.fillRect(-w*t.scale/2,-d*t.scale/2,w*t.scale,d*t.scale);ctx.strokeRect(-w*t.scale/2,-d*t.scale/2,w*t.scale,d*t.scale);if(building){const entrance=placement.entryLocal||selectedSpec.entrance||{x:0,z:d/2},markW=Math.min(2.4,w*.4),markD=Math.max(.7,d*.18);ctx.fillStyle='#fff5d9';ctx.fillRect(((entrance.x||0)*size-markW/2)*t.scale,((entrance.z??d/2)*size-markD/2)*t.scale,markW*t.scale,markD*t.scale);}ctx.restore();
+    ctx.save();ctx.globalAlpha=.72;ctx.translate(px(placement.x),pz(placement.z));ctx.rotate(-placement.rotation*Math.PI/180);ctx.fillStyle=placement.blocked?'#f0a39a':placement.roadPoint?'#8bd8c7':'#e6ca84';ctx.strokeStyle=placement.blocked?'#a3362a':placement.roadPoint?'#287968':'#8e6130';ctx.lineWidth=2;ctx.fillRect(-w*t.scale/2,-d*t.scale/2,w*t.scale,d*t.scale);ctx.strokeRect(-w*t.scale/2,-d*t.scale/2,w*t.scale,d*t.scale);if(building){const entrance=placement.entryLocal||selectedSpec.entrance||{x:0,z:d/2},markW=Math.min(2.4,w*.4),markD=Math.max(.7,d*.18);ctx.fillStyle='#fff5d9';ctx.fillRect(((entrance.x||0)*size-markW/2)*t.scale,((entrance.z??d/2)*size-markD/2)*t.scale,markW*t.scale,markD*t.scale);}ctx.restore();
     if(placement.roadPoint){ctx.save();ctx.strokeStyle='#287968';ctx.setLineDash([3,3]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px(placement.x),pz(placement.z));ctx.lineTo(px(placement.roadPoint.x),pz(placement.roadPoint.z));ctx.stroke();ctx.restore();}
    }
    for(const p of this.lesson.landmarks){
@@ -976,7 +992,8 @@
    this.$('hash').textContent='MAP '+world.fingerprint;
    if(world.terrain){
     const heights=world.terrain.heights;
-    const roadDesc=world.map?.roadMode==='manual'?' · 수동 도로망 ('+world.nodes.length+'노드)':' · 자동 도로 ('+world.segments.length+'구간)';
+    const lessonKB=Math.round(new TextEncoder().encode(JSON.stringify(this.lesson)).byteLength/100)/10;
+    const roadDesc=world.map?.roadMode==='manual'?` · 직접 그린 길 (점 ${world.nodes.length}/${M.ROAD_LIMITS.nodes} · 구간 ${world.segments.length}/${M.ROAD_LIMITS.segments}) · 수업 크기 ${lessonKB}/64KB`:' · 자동 도로 ('+world.segments.length+'구간)';
     this.$('summary').textContent=world.terrain.width+'×'+world.terrain.depth+'칸 · 땅 '+world.terrain.cells.filter(Boolean).length+'칸 · 높이 '+Math.min(...heights).toFixed(1)+'~'+Math.max(...heights).toFixed(1)+roadDesc+((this.lesson.features||[]).length?' · 지형 요소 '+this.lesson.features.length+'개':'');
    }else this.$('summary').textContent='이전 평면 지도 · 지도 번호 '+this.lesson.seed;
   }
@@ -1122,15 +1139,18 @@
 
    findOrCreateNode(graph, x, z, y=0, forceNew=false){
     if(!forceNew){
-      let best = null;
+      let best = null, world = null;
       for(const n of graph.nodes){
         const d = Math.hypot(n.x - x, n.z - z);
-        const yDiff = Math.abs((n.y || 0) - y);
+        if(d > 3.0) continue;
+        // a node without y is on the ground (see addRoadSegmentWithAutoJunction)
+        const ny = Number.isFinite(n.y) ? n.y : Math.round(M.heightAt(world ||= L.worldFor(this.lesson), n.x, n.z)*10)/10;
+        const yDiff = Math.abs(ny - y);
         if(d <= 3.0 && yDiff <= 0.5 && (!best || d < best.d)) best = { node: n, d };
       }
       if(best) return best.node;
     }
-    if(graph.nodes.length >= 100) throw Error('도로 노드 한도(100개)에 도달했습니다. 기존 도로를 정리해 주세요.');
+    if(graph.nodes.length >= M.ROAD_LIMITS.nodes) throw Error(`도로 노드 한도(${M.ROAD_LIMITS.nodes}개)에 도달했습니다. 기존 도로를 정리해 주세요.`);
     const nid = 'n-' + crypto.randomUUID().slice(0, 8);
     const node = { id: nid, x: Math.round(x*10)/10, y: Math.round(y*10)/10, z: Math.round(z*10)/10 };
     graph.nodes.push(node);
@@ -1138,25 +1158,29 @@
    }
 
    addRoadSegmentWithAutoJunction(graph, aNode, bNode, width, isCurve=false, controlPoints=null){
-    if(graph.nodes.length >= 100 || graph.segments.length >= 120){
-      throw Error('도로망 편집 한도(노드 100개, 구간 120개)에 도달했습니다. 기존 도로를 정리해 주세요.');
+    if(graph.nodes.length >= M.ROAD_LIMITS.nodes || graph.segments.length >= M.ROAD_LIMITS.segments){
+      throw Error(`도로망 편집 한도(노드 ${M.ROAD_LIMITS.nodes}개, 구간 ${M.ROAD_LIMITS.segments}개)에 도달했습니다. 기존 도로를 정리해 주세요.`);
     }
     const len = Math.hypot(bNode.x - aNode.x, bNode.z - aNode.z);
     if(len < 1.5) throw Error('도로 구간 길이가 너무 짧습니다 (최소 1.5단위).');
-    const yA = aNode.y || 0, yB = bNode.y || 0;
+    // Node heights are absolute. A node without y (imported from the automatic network, or drawn
+    // with the free-curve tool) sits on the ground, as map.js treats it: never compare it as 0.
+    const world = L.worldFor(this.lesson);
+    const groundAt = (x, z) => Math.round(M.heightAt(world, x, z)*10)/10;
+    const nodeY = n => Number.isFinite(n.y) ? n.y : groundAt(n.x, n.z);
+    const yA = nodeY(aNode), yB = nodeY(bNode);
     const slope = Math.abs(yB - yA) / len;
     if(slope > 0.55) throw Error('ROAD_TOO_STEEP');
-    const world = L.worldFor(this.lesson);
-    const groundA = Math.round(M.heightAt(world, aNode.x, aNode.z)*10)/10;
-    const groundB = Math.round(M.heightAt(world, bNode.x, bNode.z)*10)/10;
-    const elevA = Math.max(0, (aNode.y || 0) - groundA);
-    const elevB = Math.max(0, (bNode.y || 0) - groundB);
+    const elevA = Math.max(0, yA - groundAt(aNode.x, aNode.z));
+    const elevB = Math.max(0, yB - groundAt(bNode.x, bNode.z));
     let segType = 'ground';
     if(elevA >= 3.0 && elevB >= 3.0){
       segType = 'bridge';
-    }else if((elevA >= 2.5 && elevB <= 1.0) || (elevB >= 2.5 && elevA <= 1.0) || Math.abs((aNode.y || 0) - (bNode.y || 0)) > 2.0){
+    }else if((elevA >= 2.5 && elevB <= 1.0) || (elevB >= 2.5 && elevA <= 1.0) || Math.abs(elevA - elevB) > 2.0){
       segType = 'ramp';
     }
+    // Height of a road at a point: ground roads follow the terrain, bridges and ramps are straight.
+    const roadY = (type, y0, y1, t, x, z) => type === 'bridge' || type === 'ramp' ? y0 + (y1 - y0) * t : groundAt(x, z);
 
     // Helper: 2D segment intersection
     const segmentIntersect = (p1, p2, p3, p4) => {
@@ -1173,29 +1197,18 @@
       return null;
     };
 
-    const sampleSeg = (n1, n2, cpList, N=24) => {
-      const pts = [];
-      for(let i=0; i<=N; i++){
-        const t = i / N;
-        if(cpList && cpList.length >= 1){
-          const cp = cpList[0];
-          const u = 1 - t;
-          pts.push({ x: u*u*n1.x + 2*u*t*cp.x + t*t*n2.x, z: u*u*n1.z + 2*u*t*cp.z + t*t*n2.z, t });
-        }else{
-          pts.push({ x: n1.x + (n2.x - n1.x)*t, z: n1.z + (n2.z - n1.z)*t, t });
-        }
+    // Same curve as map.js draws: one control point = quadratic, two = cubic (free-curve tool).
+    const sampleSeg = (n1, n2, cpList, N=24) => M.sampleCurve(n1, n2, cpList || [], N);
+    const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x)*t, z: a.z + (b.z - a.z)*t });
+    const r1 = p => ({ x: Math.round(p.x*10)/10, z: Math.round(p.z*10)/10 });
+    // de Casteljau split at t: control points of the two halves.
+    const splitCurve = (p0, cps, p3, t) => {
+      if(cps.length === 1){
+        const a = lerp(p0, cps[0], t), b = lerp(cps[0], p3, t);
+        return { mid: lerp(a, b, t), left: [a], right: [b] };
       }
-      return pts;
-    };
-
-    const splitQuad = (p0, p1, p2, t) => {
-      const p01 = { x: (1-t)*p0.x + t*p1.x, z: (1-t)*p0.z + t*p1.z };
-      const p12 = { x: (1-t)*p1.x + t*p2.x, z: (1-t)*p1.z + t*p2.z };
-      const pSplit = { x: (1-t)*p01.x + t*p12.x, z: (1-t)*p01.z + t*p12.z };
-      return {
-        left: { a: p0, b: pSplit, cp: p01 },
-        right: { a: pSplit, b: p2, cp: p12 }
-      };
+      const a = lerp(p0, cps[0], t), b = lerp(cps[0], cps[1], t), c = lerp(cps[1], p3, t), d = lerp(a, b, t), e = lerp(b, c, t);
+      return { mid: lerp(d, e, t), left: [a, d], right: [e, c] };
     };
 
     const isNewCurve = Boolean(isCurve && controlPoints && controlPoints.length >= 1);
@@ -1212,8 +1225,8 @@
       if(!isNewCurve && !isOldCurve){
         const hit = segmentIntersect(aNode, bNode, oA, oB);
         if(hit && hit.t1 > 0.01 && hit.t1 < 0.99 && hit.t2 > 0.01 && hit.t2 < 0.99){
-          const yNew = yA + (yB - yA) * hit.t1;
-          const yOld = (oA.y || 0) + ((oB.y || 0) - (oA.y || 0)) * hit.t2;
+          const yNew = roadY(segType, yA, yB, hit.t1, hit.x, hit.z);
+          const yOld = roadY(oldSeg.type, nodeY(oA), nodeY(oB), hit.t2, hit.x, hit.z);
           const diff = Math.abs(yNew - yOld);
           if(diff > 0.25 && diff < 4.0){
             throw Error('교차 지점 도로 간 높이차(0.25~4.0)가 불충분하여 충돌합니다. 입체교차를 위해 높이를 4단위 이상 띄우거나 같은 높이로 맞추세요.');
@@ -1232,8 +1245,8 @@
               const tNew = (i + hit.t1) / (pA.length - 1);
               const tOld = (j + hit.t2) / (pB.length - 1);
               if(tNew > 0.01 && tNew < 0.99 && tOld > 0.01 && tOld < 0.99){
-                const yNew = yA + (yB - yA) * tNew;
-                const yOld = (oA.y || 0) + ((oB.y || 0) - (oA.y || 0)) * tOld;
+                const yNew = roadY(segType, yA, yB, tNew, hit.x, hit.z);
+                const yOld = roadY(oldSeg.type, nodeY(oA), nodeY(oB), tOld, hit.x, hit.z);
                 const diff = Math.abs(yNew - yOld);
                 if(diff > 0.25 && diff < 4.0){
                   throw Error('교차 지점 도로 간 높이차(0.25~4.0)가 불충분하여 충돌합니다. 입체교차를 위해 높이를 4단위 이상 띄우거나 같은 높이로 맞추세요.');
@@ -1249,7 +1262,7 @@
     }
 
     if(hits.length === 0){
-      const seg = { id: 's-' + crypto.randomUUID().slice(0,8), from: aNode.id, to: bNode.id, width, type: segType };
+      const seg = { id: 's-' + crypto.randomUUID().slice(0,8), from: aNode.id, to: bNode.id, width, ...(segType !== 'ground' ? { type: segType } : {}) };
       if(isCurve && controlPoints?.length) seg.controlPoints = controlPoints;
       graph.segments.push(seg);
       return { nodes: [], segments: [seg] };
@@ -1257,8 +1270,8 @@
 
     hits.sort((a, b) => a.tNew - b.tNew);
 
-    if(graph.nodes.length + hits.length > 100 || graph.segments.length + hits.length * 2 > 120){
-      throw Error('도로망 편집 한도(노드 100개, 구간 120개)를 초과합니다.');
+    if(graph.nodes.length + hits.length > M.ROAD_LIMITS.nodes || graph.segments.length + hits.length * 2 > M.ROAD_LIMITS.segments){
+      throw Error(`도로망 편집 한도(노드 ${M.ROAD_LIMITS.nodes}개, 구간 ${M.ROAD_LIMITS.segments}개)를 초과합니다.`);
     }
 
     for(const h of hits){
@@ -1268,41 +1281,40 @@
       const sIdx = graph.segments.findIndex(s => s.id === h.oldSeg.id);
       if(sIdx !== -1){
         const old = graph.segments[sIdx];
-        const segA = { id: 's-' + crypto.randomUUID().slice(0,8), from: old.from, to: jNode.id, width: old.width, type: old.type };
-        const segB = { id: 's-' + crypto.randomUUID().slice(0,8), from: jNode.id, to: old.to, width: old.width, type: old.type };
+        const segA = { id: 's-' + crypto.randomUUID().slice(0,8), from: old.from, to: jNode.id, width: old.width, ...(old.type && old.type !== 'ground' ? { type: old.type } : {}) };
+        const segB = { id: 's-' + crypto.randomUUID().slice(0,8), from: jNode.id, to: old.to, width: old.width, ...(old.type && old.type !== 'ground' ? { type: old.type } : {}) };
         if(old.controlPoints && old.controlPoints.length >= 1){
-          const split = splitQuad(h.oA, old.controlPoints[0], h.oB, h.tOld);
-          segA.controlPoints = [{ x: Math.round(split.left.cp.x*10)/10, z: Math.round(split.left.cp.z*10)/10 }];
-          segB.controlPoints = [{ x: Math.round(split.right.cp.x*10)/10, z: Math.round(split.right.cp.z*10)/10 }];
+          const split = splitCurve(h.oA, old.controlPoints, h.oB, h.tOld);
+          segA.controlPoints = split.left.map(r1);
+          segB.controlPoints = split.right.map(r1);
         }
         graph.segments.splice(sIdx, 1, segA, segB);
       }
     }
 
     let prev = aNode;
-    let curP0 = aNode, curP1 = controlPoints?.[0], curP2 = bNode;
+    let curP0 = aNode, curCps = controlPoints || [], curP2 = bNode;
     let curT = 0;
     const newAddedSegs = [];
 
     for(let i=0; i<hits.length; i++){
       const curJ = hits[i].jNode;
-      const s = { id: 's-' + crypto.randomUUID().slice(0,8), from: prev.id, to: curJ.id, width, type: segType };
+      const s = { id: 's-' + crypto.randomUUID().slice(0,8), from: prev.id, to: curJ.id, width, ...(segType !== 'ground' ? { type: segType } : {}) };
       if(isNewCurve){
         const localT = (hits[i].tNew - curT) / (1 - curT);
-        const split = splitQuad(curP0, curP1, curP2, localT);
-        s.controlPoints = [{ x: Math.round(split.left.cp.x*10)/10, z: Math.round(split.left.cp.z*10)/10 }];
-        curP0 = split.right.a;
-        curP1 = split.right.cp;
-        curP2 = split.right.b;
+        const split = splitCurve(curP0, curCps, curP2, localT);
+        s.controlPoints = split.left.map(r1);
+        curP0 = split.mid;
+        curCps = split.right;
         curT = hits[i].tNew;
       }
       graph.segments.push(s);
       newAddedSegs.push(s);
       prev = curJ;
     }
-    const lastSeg = { id: 's-' + crypto.randomUUID().slice(0,8), from: prev.id, to: bNode.id, width, type: segType };
+    const lastSeg = { id: 's-' + crypto.randomUUID().slice(0,8), from: prev.id, to: bNode.id, width, ...(segType !== 'ground' ? { type: segType } : {}) };
     if(isNewCurve){
-      lastSeg.controlPoints = [{ x: Math.round(curP1.x*10)/10, z: Math.round(curP1.z*10)/10 }];
+      lastSeg.controlPoints = curCps.map(r1);
     }
     graph.segments.push(lastSeg);
     newAddedSegs.push(lastSeg);
@@ -1423,8 +1435,8 @@
       const stepU=Lu/Nu;
       const stepV=Lv/Nv;
 
-      if(graph.nodes.length + (Nu+1)*(Nv+1) > 100 || graph.segments.length + (Nu+1)*Nv + (Nv+1)*Nu > 120){
-        throw Error('도로망 편집 한도(노드 100개, 구간 120개)를 초과합니다.');
+      if(graph.nodes.length + (Nu+1)*(Nv+1) > M.ROAD_LIMITS.nodes || graph.segments.length + (Nu+1)*Nv + (Nv+1)*Nu > M.ROAD_LIMITS.segments){
+        throw Error(`도로망 편집 한도(노드 ${M.ROAD_LIMITS.nodes}개, 구간 ${M.ROAD_LIMITS.segments}개)를 초과합니다.`);
       }
 
       const gridNodes=[];

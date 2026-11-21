@@ -181,9 +181,10 @@
     manual.textContent = '직접 길 그리기로 바꾸기'; auto.textContent = '자동 길로 되돌리기';
     const shortcut = $('road-sketch-shortcut'); if (shortcut) shortcut.hidden = true;
     actions.append(manual, auto);
+    const empty = $('road-empty'); if (empty) actions.append(empty);
     if (shortcut) actions.append(shortcut);
     box.append(actions);
-    cat.note = el('p', 'editor-menu-note', "먼저 '직접 길 그리기로 바꾸기'를 누르세요. 그러면 길 도구를 쓸 수 있어요.");
+    cat.note = el('p', 'editor-menu-note', "먼저 '직접 길 그리기로 바꾸기'(지금 마을 길을 가져와 고치기)나 '길 없이 처음부터 그리기'를 누르세요. 그러면 길 도구를 쓸 수 있어요.");
     box.append(cat.note);
    }
    if (cat.id === 'models') {
@@ -285,12 +286,15 @@
   if ($('process-bar')) process.append($('process-bar'));
   if ($('process-editor')) process.append($('process-editor'));
 
-  // ---- bars the editor shows and hides itself while drawing: always visible, outside the tabs
+  // ---- bars the editor shows and hides itself while drawing: always visible, outside the tabs.
+  // They sit right under the map, never above it: a bar that appears when a drag starts must not
+  // push the map down under the pointer (the stroke would jump to another place).
   const live = el('div', 'editor-menu-live');
   for (const id of ['river-bar', 'road-bar', 'section-panel']) if ($(id)) live.append($(id));
 
-  menu.append(head, legacy, ...order.map((key) => panels[key]), live);
+  menu.append(head, legacy, ...order.map((key) => panels[key]));
   root.prepend(menu);
+  if ($('canvas')) $('canvas').after(live); else menu.append(live);
   // empty wrappers left behind
   for (const row of [...root.querySelectorAll(':scope > .row, :scope > .map-settings')]) if (!row.children.length) row.remove();
 

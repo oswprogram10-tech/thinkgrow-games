@@ -114,7 +114,7 @@
       ids.add(p.id);lesson.landmarks.push({id:p.id,name:p.name.trim(),x:p.x,z:p.z});
     }
     if(!Array.isArray(value.assets)||value.assets.length>(lesson.schema===2?200:40)||!Array.isArray(value.closures)||value.closures.length>(lesson.schema===2?100:24))fail('ASSETS_INVALID');
-    const baseWorld=lesson.schema===2?MapGen.generate(lesson.seed,lesson.map):null,assetIds=new Set();
+    const baseWorld=lesson.schema===2?MapGen.generate(lesson.seed,lesson.map,{anchors:lesson.landmarks}):null,assetIds=new Set();
     for(const [index,item]of value.assets.entries()){
       if(!item||!Number.isFinite(item.x)||!Number.isFinite(item.z))fail('ASSET_PLACEMENT');
       if(lesson.schema===1){
@@ -325,7 +325,7 @@
   const worlds=new Map();
  function worldFor(lesson){
   const cacheKey=JSON.stringify(lesson);if(worlds.has(cacheKey))return worlds.get(cacheKey);
-  const world=lesson.schema===2?{...MapGen.generate(lesson.seed,lesson.map)}:Core.generateWorld(lesson.seed);
+  const world=lesson.schema===2?{...MapGen.generate(lesson.seed,lesson.map,{anchors:lesson.landmarks})}:Core.generateWorld(lesson.seed);
   world.landmarks=Object.fromEntries((lesson.landmarks||[]).map(p=>[p.id,p]));world.assets=clone(lesson.assets||[]);world.closures=clone(lesson.closures||[]);world.clearedTrees=new Set(lesson.clearedTrees||[]);
   if(world.clearedTrees.size>0&&world.trees){world.trees=world.trees.filter(t=>!world.clearedTrees.has(t.id));}
   if(lesson.schema===2){

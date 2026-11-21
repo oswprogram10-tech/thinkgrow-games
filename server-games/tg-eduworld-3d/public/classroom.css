@@ -151,6 +151,7 @@ body.map-lab{overflow:hidden;background:#172b36;color:#eaf5f5}
 /* Korean wraps between words, not inside them ("격자 표/시"); a very long word may still break. Check labels keep one line. */
 body{word-break:keep-all;overflow-wrap:break-word}
 .check{flex-shrink:0;white-space:nowrap}
+.row .check{flex:0 0 auto}
 /* Teacher map editor menu (src/editor-menu.js): fixed head, four step tabs, tool tiles */
 .editor-menu [hidden]{display:none!important}
 .editor-menu-head{position:sticky;top:72px;z-index:4;background:var(--paper);margin:-4px -4px 10px;padding:4px 4px 0;border-bottom:1px solid var(--line)}

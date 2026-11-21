@@ -282,13 +282,13 @@
  }
  function pilot(base,validate){
   const lesson=clone(base);lesson.title='건물 출입 체험 지도';lesson.map={...MapGen.defaults(),shape:'rectangle',relief:'flat',elevation:0,terrain:'standard'};lesson.assets=[];lesson.features=[];lesson.interiorsVersion=1;lesson.interiors={bindings:[]};
-  const world=MapGen.generate(lesson.seed,lesson.map);
+  const world=MapGen.generate(lesson.seed,lesson.map,{anchors:lesson.landmarks});
   const choices=[['pilot-library',0,1],['pilot-home',45,.8],['pilot-courtyard',0,1]];
   const spots=[];for(let z=-42;z<=42;z+=12)for(let x=-42;x<=42;x+=12)if(Math.hypot(x,z)>=14)spots.push({x,z});spots.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)||a.z-b.z||a.x-b.x);
   for(const [id,rotation,scale]of choices){let placed=false;
    for(const {x,z}of spots){if(placed)break;
     const a={id:'entry-'+id,assetId:PROFILES[id].assetId,type:'building',x,z,rotation,scale};
-    try{const next={...lesson,assets:[...lesson.assets,a]};const checked=validate(next);checked.interiorsVersion=1;checked.interiors=connect(checked,MapGen.generate(checked.seed,checked.map),a.id,id);validate(checked);Object.assign(lesson,checked);placed=true;}catch{}
+    try{const next={...lesson,assets:[...lesson.assets,a]};const checked=validate(next);checked.interiorsVersion=1;checked.interiors=connect(checked,MapGen.generate(checked.seed,checked.map,{anchors:checked.landmarks}),a.id,id);validate(checked);Object.assign(lesson,checked);placed=true;}catch{}
    }
    if(!placed)fail('INTERIOR_PILOT_PLACEMENT');
   }

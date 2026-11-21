@@ -7,6 +7,8 @@
  const TERRAINS={standard:'기본 지형',river:'강 계곡형',coast:'해안형',arid:'건조형',glacial:'빙하형',karst:'카르스트형',volcanic:'화산형',structural:'구조형',icesheet:'빙상형',archipelago:'군도형',rias:'리아스 해안형',plains:'초원형'};
  const round=n=>Math.round(n*1000)/1000,key=(x,z)=>x+','+z;
  const fail=code=>{throw Error(code);},clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+ // Hand-drawn road network size. 200 nodes + 300 curved segments is about 55KB of the 64KB lesson.
+ const ROAD_LIMITS=Object.freeze({nodes:200,segments:300});
  function sampleCurve(a,b,controlPoints=[],samples=12){
   if(!Array.isArray(controlPoints)||controlPoints.length===0){
    const pts=[];for(let i=0;i<=samples;i++){const t=i/samples;pts.push({x:round(a.x+(b.x-a.x)*t),z:round(a.z+(b.z-a.z)*t)});}
@@ -27,8 +29,8 @@
   if(!graph||typeof graph!=='object')fail('ROAD_GRAPH_INVALID');
   if(graph.version!==1)fail('ROAD_GRAPH_INVALID');
   const minNodes = options.allowEmpty ? 0 : 1;
-  if(!Array.isArray(graph.nodes)||graph.nodes.length<minNodes||graph.nodes.length>100)fail('ROAD_GRAPH_INVALID');
-  if(!Array.isArray(graph.segments)||graph.segments.length>120)fail('ROAD_GRAPH_INVALID');
+  if(!Array.isArray(graph.nodes)||graph.nodes.length<minNodes||graph.nodes.length>ROAD_LIMITS.nodes)fail('ROAD_GRAPH_INVALID');
+  if(!Array.isArray(graph.segments)||graph.segments.length>ROAD_LIMITS.segments)fail('ROAD_GRAPH_INVALID');
   const nodes=[],nodeIds=new Set();
   for(const n of graph.nodes){
    if(!n||typeof n.id!=='string'||!/^[A-Za-z0-9_-]{1,32}$/.test(n.id)||nodeIds.has(n.id))fail('ROAD_GRAPH_INVALID');
@@ -69,8 +71,8 @@
   if(!graph||typeof graph!=='object')fail('ROAD_GRAPH_INVALID');
   if(graph.version!==2)fail('ROAD_GRAPH_INVALID');
   const minNodes = options.allowEmpty ? 0 : 0; // v2 can have 0 nodes in empty road network
-  if(!Array.isArray(graph.nodes)||graph.nodes.length<minNodes||graph.nodes.length>100)fail('ROAD_GRAPH_INVALID');
-  if(!Array.isArray(graph.segments)||graph.segments.length>120)fail('ROAD_GRAPH_INVALID');
+  if(!Array.isArray(graph.nodes)||graph.nodes.length<minNodes||graph.nodes.length>ROAD_LIMITS.nodes)fail('ROAD_GRAPH_INVALID');
+  if(!Array.isArray(graph.segments)||graph.segments.length>ROAD_LIMITS.segments)fail('ROAD_GRAPH_INVALID');
   const nodes=[],nodeIds=new Set();
   for(const n of graph.nodes){
    if(!n||typeof n.id!=='string'||!/^[A-Za-z0-9_-]{1,32}$/.test(n.id)||nodeIds.has(n.id))fail('ROAD_GRAPH_INVALID');
@@ -208,7 +210,14 @@ function attachWater(world,areas){
    if(pts.length>2){for(const pt of pts){if(waterAt(water,pt.x,pt.z)){blocked.add(edge.id);break;}}}
    else for(let n=0;n<=12;n++){if(waterAt(water,edge.a.x+(edge.b.x-edge.a.x)*n/12,edge.a.z+(edge.b.z-edge.a.z)*n/12)){blocked.add(edge.id);break;}}
   }
-  world.waterSegments=blocked;return world;
+  world.waterSegments=blocked;
+  // Generated buildings and trees are placed before the river, the teacher's lakes and curved
+  // manual roads are known: drop the ones that would stand in water or on a road.
+  // (New arrays: generate() caches the world these lists came from.)
+  const wet=(x,z)=>waterAt(water,x,z);
+  if(world.buildings?.length)world.buildings=world.buildings.filter(b=>{const hx=b.width/2-.2,hz=b.depth/2-.2;return ![[0,0],[-hx,-hz],[hx,-hz],[-hx,hz],[hx,hz]].some(([dx,dz])=>wet(b.x+dx,b.z+dz)||Boolean(roadSurfaceAt(world,b.x+dx,b.z+dz)));});
+  if(world.trees?.length&&(rivers.length||lakes.length))world.trees=world.trees.filter(t=>!wet(t.x,t.z));
+  return world;
  }
  function braidedRivers(feature,seed){
   const [a,b]=feature.points,random=Core.randomFor((seed^0x3ad2b)^Math.imul(Math.abs(a.x)*31+1,Math.abs(a.z)*17+1)),length=Math.hypot(b.x-a.x,b.z-a.z);
@@ -343,8 +352,10 @@ function attachWater(world,areas){
   return {side,base:Math.min(40+(room?noise(seed+559,.3,.3)*room:0),Math.max(40,alongExtent-12))};
  }
  const cache=new Map();
- function generate(seedValue,input){
-  const seed=Core.parseSeed(seedValue),map=normalize(input),cacheKey=seed+':'+JSON.stringify(map);if(cache.has(cacheKey))return cache.get(cacheKey);
+ // options.anchors: the lesson's places ({x,z}). The automatic town keeps a road to each of them.
+ function generate(seedValue,input,options={}){
+  const anchors=(Array.isArray(options.anchors)?options.anchors:[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)).map(p=>({x:p.x,z:p.z}));
+  const seed=Core.parseSeed(seedValue),map=normalize(input),cacheKey=seed+':'+JSON.stringify(map)+(anchors.length&&map.layout==='town'&&map.roadMode!=='manual'?':'+JSON.stringify(anchors):'');if(cache.has(cacheKey))return cache.get(cacheKey);
   const {width:w,depth:h}=map,minX=-Math.floor(w/2)*CELL,minZ=-Math.floor(h/2)*CELL,random=Core.randomFor(seed),cells=[],heights=[],phase=random()*Math.PI*2;
   const coast=map.terrain==='coast'?coastProfile(seed,w,h):null,rias=map.terrain==='rias',archipelago=map.terrain==='archipelago'?3+Math.floor(Core.randomFor(seed^0x51ed270b)()*3):0;
   const islands=[];
@@ -433,7 +444,10 @@ function attachWater(world,areas){
   for(const edit of map.heightEdits)heights[edit.j*(w+1)+edit.i]=edit.height;
   let nodes,nodeById,segments=[],adjacency=new Map(),roadIndex=new Map();
   if(map.roadMode==='manual'&&map.roadGraph){
-   nodes=map.roadGraph.nodes.map(n=>({id:n.id,x:n.x,z:n.z,y:n.y!==undefined?n.y:round(heights[Math.round((n.z-minZ)/CELL)*(w+1)+Math.round((n.x-minX)/CELL)]||0)}));
+   // a node without y sits on the ground: the same interpolated height its ground segments use
+   // (the nearest vertex was up to ~1 unit off, a step students could not walk up onto a ramp/bridge)
+   const groundWorld={bounds:{minX,minZ,maxX:minX+w*CELL,maxZ:minZ+h*CELL},terrain:{width:w,depth:h,cellSize:CELL,cells,heights}};
+   nodes=map.roadGraph.nodes.map(n=>({id:n.id,x:n.x,z:n.z,y:n.y!==undefined?n.y:round(heightAt(groundWorld,n.x,n.z))}));
    nodeById=new Map(nodes.map(n=>[n.id,n]));
    for(const s of map.roadGraph.segments){
     const fn=nodeById.get(s.from),tn=nodeById.get(s.to);
@@ -469,8 +483,29 @@ function attachWater(world,areas){
    for(const node of nodes)for(const [dx,dz]of [[CELL,0],[0,CELL]]){const other=nodeById.get(key(node.x+dx,node.z+dz));if(other&&[0,1/6,2/6,3/6,4/6,5/6,1].every(t=>riverClear({x:node.x+(other.x-node.x)*t,z:node.z+(other.z-node.z)*t})))candidates.push({id:edgeKey(node,other),from:node.id,to:other.id,a:{x:node.x,z:node.z},b:{x:other.x,z:other.z},width:6.4});}
    const selected=new Map(),union=new Map(nodes.map(n=>[n.id,n.id])),find=id=>{let current=id;while(union.get(current)!==current)current=union.get(current);while(union.get(id)!==id){const next=union.get(id);union.set(id,current);id=next;}return current;},add=edge=>{selected.set(edge.id,edge);const a=find(edge.from),b=find(edge.to);if(a!==b)union.set(a,b);};
    for(const edge of candidates)if([edge.a,edge.b].every(p=>Math.abs(p.x)<=24&&Math.abs(p.z)<=24))add(edge);
-   const ranked=candidates.map(edge=>({edge,rank:random()})).sort((a,b)=>a.rank-b.rank);for(const {edge}of ranked)if(find(edge.from)!==find(edge.to))add(edge);
-   for(const edge of candidates){const horizontal=edge.a.z===edge.b.z,coordinate=horizontal?edge.a.z:edge.a.x,ring=Math.max(Math.abs(edge.a.x),Math.abs(edge.a.z));const chance=map.layout==='branches'?.055:map.layout==='loops'?.20:.46;if(random()<chance||(map.layout==='town'&&Math.abs(Math.round(coordinate/CELL))%3===0)||(map.layout==='loops'&&ring>=Math.min(w,h)*CELL*.28&&random()<.7))add(edge);}
+   if(map.layout==='town'){
+    // Big blocks: streets on every third grid line (36 units) both ways, at a seeded offset, plus
+    // the plaza above and a short road to each lesson place. Every street piece the coast or a
+    // river cuts off is joined back by the shortest way, or dropped when it cannot be reached.
+    const phaseX=Math.floor(random()*3)*CELL,phaseZ=Math.floor(random()*3)*CELL,onLine=(v,phase)=>(((v-phase)%(3*CELL))+3*CELL)%(3*CELL)===0;
+    for(const edge of candidates){const horizontal=edge.a.z===edge.b.z;if(horizontal?onLine(edge.a.z,phaseZ):onLine(edge.a.x,phaseX))add(edge);}
+    for(const p of anchors){let best=null;for(const edge of candidates){const d=pointDistance(p.x,p.z,edge.a,edge.b).distance;if(d<=CELL/2+.01&&(!best||d<best.d))best={edge,d};}if(best)add(best.edge);}
+    const links=new Map(nodes.map(n=>[n.id,[]]));for(const edge of candidates){links.get(edge.from).push(edge);links.get(edge.to).push(edge);}
+    const used=()=>{const ids=new Set();for(const edge of selected.values()){ids.add(edge.from);ids.add(edge.to);}return ids;};
+    for(let guard=0;guard<64;guard++){
+     const main=find(spawn.id),loose=[...used()].filter(id=>find(id)!==main);if(!loose.length)break;
+     // shortest candidate path from the spawn's network to the nearest loose piece
+     const parent=new Map(),queue=[];for(const id of used())if(find(id)===main){parent.set(id,null);queue.push(id);}
+     let hit=null;for(let n=0;n<queue.length&&!hit;n++){for(const edge of links.get(queue[n])){const other=edge.from===queue[n]?edge.to:edge.from;if(parent.has(other))continue;parent.set(other,{from:queue[n],edge});if(loose.includes(other)){hit=other;break;}queue.push(other);}}
+     if(!hit)break;
+     for(let id=hit;parent.get(id);id=parent.get(id).from)add(parent.get(id).edge);
+    }
+    const main=find(spawn.id);for(const [id,edge]of selected)if(find(edge.from)!==main)selected.delete(id);
+    const kept=used();nodes=nodes.filter(n=>kept.has(n.id));nodeById=new Map(nodes.map(n=>[n.id,n]));
+   }else{
+    const ranked=candidates.map(edge=>({edge,rank:random()})).sort((a,b)=>a.rank-b.rank);for(const {edge}of ranked)if(find(edge.from)!==find(edge.to))add(edge);
+    for(const edge of candidates){const ring=Math.max(Math.abs(edge.a.x),Math.abs(edge.a.z));const chance=map.layout==='branches'?.055:.20;if(random()<chance||(map.layout==='loops'&&ring>=Math.min(w,h)*CELL*.28&&random()<.7))add(edge);}
+   }
    segments=[...selected.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
    adjacency=new Map(nodes.map(n=>[n.id,[]]));
    for(const segment of segments){adjacency.get(segment.from).push(segment);adjacency.get(segment.to).push(segment);for(let bz=Math.floor((Math.min(segment.a.z,segment.b.z)-3.2)/CELL);bz<=Math.floor((Math.max(segment.a.z,segment.b.z)+3.2)/CELL);bz++)for(let bx=Math.floor((Math.min(segment.a.x,segment.b.x)-3.2)/CELL);bx<=Math.floor((Math.max(segment.a.x,segment.b.x)+3.2)/CELL);bx++){const id=key(bx,bz);if(!roadIndex.has(id))roadIndex.set(id,[]);roadIndex.get(id).push(segment);}}
@@ -539,5 +574,5 @@ function attachWater(world,areas){
   if(map.roadMode==='auto')delete hashMap.roadMode;if(map.buildMode==='town'||!map.buildMode)delete hashMap.buildMode;
   world.terrainHash=Core.fingerprint({seed,map:hashMap,cells,heights,roads:segments});world.fingerprint=world.terrainHash;if(cache.size>=20)cache.delete(cache.keys().next().value);cache.set(cacheKey,world);return world;
  }
- return Object.freeze({VERSION,CELL,HALF_ROAD,MAX_GRADE,SHAPES,RELIEFS,LAYOUTS,TERRAINS,defaults,normalize,normalizeRoadGraph,normalizeRoadGraphV2,sampleCurve,edgeDistance,edgeHalfRoad,generate,heightAt,onLand,walkable,canStep,path,pointDistance,polylineDistance,signedPolylineDistance,distanceToWater,attachWater,attachSeafloor,seafloorDepthAt,inWater,braidedRivers,groundStyle,edgeKey,closureCollision,roadSurfaceAt,edgeElevation});
+ return Object.freeze({VERSION,ROAD_LIMITS,CELL,HALF_ROAD,MAX_GRADE,SHAPES,RELIEFS,LAYOUTS,TERRAINS,defaults,normalize,normalizeRoadGraph,normalizeRoadGraphV2,sampleCurve,edgeDistance,edgeHalfRoad,generate,heightAt,onLand,walkable,canStep,path,pointDistance,polylineDistance,signedPolylineDistance,distanceToWater,attachWater,attachSeafloor,seafloorDepthAt,inWater,braidedRivers,groundStyle,edgeKey,closureCollision,roadSurfaceAt,edgeElevation});
 });
