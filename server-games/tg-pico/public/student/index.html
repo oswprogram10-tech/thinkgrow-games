@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>에듀 파크 - 학생용 플레이어</title>
+  <title>피코</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -231,7 +231,7 @@
   <section class="screen active" id="screenLobby">
     <div class="lobby-card">
       <div class="logo-badge">
-        <span aria-hidden="true">🐾</span> 에듀 파크
+        <span aria-hidden="true">🐾</span> 피코
       </div>
       <div class="lobby-subtitle">친구들과 함께 푸는 협동 퍼즐 게임</div>
 
@@ -599,9 +599,11 @@
     // ─── 4. 판: 시작·멈춤·스냅샷·이벤트 ───
     function goalText(w) {
       if (!w || !w.sockets.length) return '모두 출구로!';
-      const tokens = w.sockets.slice().sort((a, b) => a.cy - b.cy || a.cx - b.cx).map(s => s.token).filter(Boolean);
+      const sorted = w.sockets.slice().sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+      if (sorted.every(s => s.hidden)) return '목표: 낱말을 순서대로 맞추고 모두 출구로!';
+      const tokens = sorted.map(s => (s.hidden ? '□' : s.token)).filter(Boolean);
       if (!tokens.length) return '정답 칸을 채우고 모두 출구로!';
-      return `목표: ${tokens.join(' ')} 을 완성하고 모두 출구로!`;
+      return `목표: ${tokens.join(' ')} 를 완성하고 모두 출구로!`;
     }
 
     function onStageSignal(msg, isStart) {
@@ -938,10 +940,10 @@
         ctx.lineWidth = 2;
         ctx.strokeRect(x + 2, y + 2, C - 4, C - 4);
         ctx.restore();
-        if (s.filled < 0 && s.token) {
-          ctx.fillStyle = 'rgba(226,232,240,0.55)';
-          ctx.font = `700 15px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(s.token, x + C / 2, y + C / 2, C - 8);
+        if (s.filled < 0 && (s.hidden || s.token)) {
+          ctx.fillStyle = s.hidden ? 'rgba(251,191,36,0.85)' : 'rgba(226,232,240,0.55)';
+          ctx.font = `800 ${s.hidden ? 20 : 15}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(s.hidden ? '?' : s.token, x + C / 2, y + C / 2, C - 8);
         }
       }
 
@@ -1005,18 +1007,31 @@
         for (let o = -b.h; o < b.w; o += 9) { ctx.beginPath(); ctx.moveTo(b.x + o, b.y + b.h); ctx.lineTo(b.x + o + b.h, b.y); ctx.stroke(); }
         ctx.restore();
       } else {
-        ctx.fillStyle = b.locked ? '#bbf7d0' : (b.text === '' ? '#9ca3af' : '#f1e4c3');
+        ctx.fillStyle = b.fixed ? '#cbd5e1' : b.locked ? '#bbf7d0' : (b.text === '' ? '#9ca3af' : '#f1e4c3');
         roundRect(ctx, b.x, b.y, b.w, b.h, 4); ctx.fill();
       }
       ctx.lineWidth = wrong ? 3 : (b.heavy ? 3 : 2);
-      ctx.strokeStyle = wrong ? '#ef4444' : b.locked ? '#16a34a' : b.heavy ? '#4c3a8a' : '#8b6b3d';
+      ctx.strokeStyle = wrong ? '#ef4444' : b.fixed ? '#64748b' : b.locked ? '#16a34a' : b.heavy ? '#4c3a8a' : '#8b6b3d';
       roundRect(ctx, b.x + 1, b.y + 1, b.w - 2, b.h - 2, 4); ctx.stroke();
-      ctx.fillStyle = '#111827'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = b.fixed ? '#0f172a' : '#111827'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       if (b.text !== '') {
-        const size = b.text.length > 2 ? 11 : 16;
+        // the word must fit the block: up to 3 characters on one line, more on two lines; the size shrinks to fit
+        const chars = Array.from(b.text);
+        const lines = chars.length > 3 ? [chars.slice(0, Math.ceil(chars.length / 2)).join(''), chars.slice(Math.ceil(chars.length / 2)).join('')] : [b.text];
+        const maxW = b.w - 6;
+        const areaH = b.heavy ? 19 : 26;
+        let size = Math.min(16, Math.floor(areaH / lines.length));
+        for (; size > 6; size -= 0.5) {
+          ctx.font = `800 ${size}px ${FONT}`;
+          if (Math.max(...lines.map(l => ctx.measureText(l).width)) <= maxW) break;
+        }
         ctx.font = `800 ${size}px ${FONT}`;
-        if (b.heavy) { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.strokeText(b.text, b.x + b.w / 2, b.y + b.h / 2 - 3, b.w - 4); }
-        ctx.fillText(b.text, b.x + b.w / 2, b.y + b.h / 2 - (b.heavy ? 3 : 0), b.w - 4);
+        const cy = b.y + (b.heavy ? 12 : b.h / 2);
+        lines.forEach((l, k) => {
+          const ly = cy + (k - (lines.length - 1) / 2) * size;
+          if (b.heavy) { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.strokeText(l, b.x + b.w / 2, ly, b.w - 4); }
+          ctx.fillText(l, b.x + b.w / 2, ly, b.w - 4);
+        });
       } else {
         ctx.fillStyle = '#6b7280'; ctx.fillRect(b.x + 7, b.y + 9, 6, 3); ctx.fillRect(b.x + 17, b.y + 16, 6, 3);
       }
@@ -1024,7 +1039,7 @@
         ctx.fillStyle = '#1f1537'; ctx.font = `800 8px ${FONT}`; ctx.textBaseline = 'alphabetic';
         ctx.fillText('무거움', b.x + b.w / 2, b.y + b.h - 3);
       }
-      if (b.locked) {
+      if (b.locked && !b.fixed) {
         ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(b.x + b.w - 5, b.y + 5, 7, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.font = `800 10px ${FONT}`; ctx.textBaseline = 'middle'; ctx.fillText('✓', b.x + b.w - 5, b.y + 5.5);
       } else if (wrong) {

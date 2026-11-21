@@ -411,7 +411,7 @@ test('browser: the studio starts from the built-in stage and sends a map to the 
   const download = teacher.page.waitForEvent('download', { timeout: T });
   await teacher.frame.click('#btnExportJson');
   const file = await download;
-  assert.match(file.suggestedFilename(), /^edupark_stage_\d+\.json$/);
+  assert.match(file.suggestedFilename(), /^pico_stage_\d+\.json$/);
   const json = JSON.parse(readFileSync(await file.path(), 'utf8'));
   assert.equal(json.grid.length, 18);
   assert.equal(json.entities.playersSpawn.x, 3, 'the studio moves the start one cell right of the built-in stage');
@@ -586,7 +586,7 @@ test('browser: the stage is cleared only when both are in the exit, and only the
   const download = teacher.page.waitForEvent('download', { timeout: T });
   await teacher.frame.click('#csvSave');
   const file = await download;
-  assert.equal(file.suggestedFilename(), 'edupark_class_report.csv');
+  assert.equal(file.suggestedFilename(), 'pico_class_report.csv');
   const saved = readFileSync(await file.path(), 'utf8');
   assert.ok(saved.startsWith('﻿모둠,과목,단원,조원 명단'), 'with the byte order mark so a spreadsheet reads the Korean');
   assert.match(saved, /3모둠.*김하늘 \/ 이서준.*Stage 1\(/);

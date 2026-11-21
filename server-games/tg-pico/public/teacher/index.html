@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>에듀 파크 (Edu-Park) - 교사용 실시간 관제 대시보드</title>
+  <title>피코 - 선생님 관제 화면</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -236,7 +236,7 @@
   <!-- 헤더 바 -->
   <header>
     <div class="header-title">
-      <span>🎮 에듀 파크 (Edu-Park) 관제센터</span>
+      <span>🎮 피코 관제 화면</span>
       <div class="status-badge">
         <span class="status-dot"></span>
         <span id="serverInfoText">ONLINE (연결 중...)</span>
@@ -810,7 +810,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'edupark_class_report.csv';
+        a.download = 'pico_class_report.csv';
         document.body.appendChild(a);
         a.click();
         a.remove();
