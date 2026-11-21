@@ -329,8 +329,86 @@ t('error messages: Korean for an empty title, earlier window told it was replace
   assert.match(await text(a.frame, 'pause-title'), /다른 창에서 들어왔어요/);
 });
 
+// A textured model made here: one quad, a base colour texture (a 1024x1024 PNG, red on the left half, blue on the
+// right) and a normal texture that the screens leave out. Returns the GLB bytes as a plain array.
+function texturedGlb() {
+  const { deflateSync } = require('node:zlib');
+  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (buf) => { let c = 0xffffffff; for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type, data) => { const out = Buffer.alloc(12 + data.length); out.writeUInt32BE(data.length, 0); out.write(type, 4, 'ascii'); data.copy(out, 8); out.writeUInt32BE(crc(Buffer.concat([Buffer.from(type, 'ascii'), data])), 8 + data.length); return out; };
+  const size = 1024, raw = Buffer.alloc((size * 3 + 1) * size);
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) { const at = y * (size * 3 + 1) + 1 + x * 3; raw[at] = x < size / 2 ? 220 : 20; raw[at + 1] = 20; raw[at + 2] = x < size / 2 ? 20 : 220; }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  const positions = Buffer.from(new Float32Array([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1]).buffer);
+  const uvs = Buffer.from(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]).buffer);
+  const indices = Buffer.from(new Uint16Array([0, 2, 1, 0, 3, 2]).buffer);
+  const pad = (b) => Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]);
+  const parts = [positions, uvs, pad(indices), pad(png)];
+  const offsets = []; let at = 0; for (const b of parts) { offsets.push(at); at += b.length; }
+  const bin = Buffer.concat(parts);
+  const json = {
+    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0, TEXCOORD_0: 1 }, indices: 2, material: 0 }] }],
+    materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0 }, normalTexture: { index: 0 } }],
+    textures: [{ source: 0, sampler: 0 }], samplers: [{ wrapS: 33071, wrapT: 33071 }], images: [{ bufferView: 3, mimeType: 'image/png' }],
+    buffers: [{ byteLength: bin.length }],
+    bufferViews: [{ buffer: 0, byteOffset: offsets[0], byteLength: positions.length }, { buffer: 0, byteOffset: offsets[1], byteLength: uvs.length }, { buffer: 0, byteOffset: offsets[2], byteLength: indices.length }, { buffer: 0, byteOffset: offsets[3], byteLength: png.length }],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 4, type: 'VEC3', min: [-1, 0, -1], max: [1, 0, 1] },
+      { bufferView: 1, componentType: 5126, count: 4, type: 'VEC2' },
+      { bufferView: 2, componentType: 5123, count: 6, type: 'SCALAR' },
+    ],
+  };
+  const jsonBytes = Buffer.from(JSON.stringify(json)); const jsonPadded = Buffer.concat([jsonBytes, Buffer.alloc((4 - (jsonBytes.length % 4)) % 4, 0x20)]);
+  const total = 12 + 8 + jsonPadded.length + 8 + bin.length, glb = Buffer.alloc(total);
+  glb.writeUInt32LE(0x46546c67, 0); glb.writeUInt32LE(2, 4); glb.writeUInt32LE(total, 8);
+  glb.writeUInt32LE(jsonPadded.length, 12); glb.writeUInt32LE(0x4e4f534a, 16); jsonPadded.copy(glb, 20);
+  glb.writeUInt32LE(bin.length, 20 + jsonPadded.length); glb.writeUInt32LE(0x004e4942, 24 + jsonPadded.length); bin.copy(glb, 28 + jsonPadded.length);
+  return [...glb];
+}
+
+t('textured model: drawn with its base colour texture (scaled to 512px, 256px in the light mode), other textures left out', async () => {
+  const context = await newContext();
+  const tc = await teacher(context, 'c8');
+  const result = await tc.frame.evaluate(async (bytes) => {
+    const L = window.EduGLBLoader, read = async () => { const wanted = []; const model = await L.withTextures(L.parse(new Uint8Array(bytes).buffer, wanted), wanted); const material = model.meshes[0].material; return { map: material.map ? { w: material.map.image.width, h: material.map.image.height, flipY: material.map.flipY } : null, normalMap: material.normalMap || null, leftover: 'json' in model || 'binary' in model }; };
+    const normal = await read();
+    L.setTextureSize(256); const light = await read(); L.setTextureSize(512);
+    // a texture that cannot be decoded: the model is still drawn, with its base colour
+    const broken = new Uint8Array(bytes); const at = broken.findIndex((b, i) => b === 0x89 && broken[i + 1] === 0x50 && broken[i + 2] === 0x4e && broken[i + 3] === 0x47); broken[at + 1] = 0;
+    const wanted = []; const model = await L.withTextures(L.parse(broken.buffer, wanted), wanted);
+    return { normal, light, brokenMeshes: model.meshes.length, brokenMap: Boolean(model.meshes[0].material.map) };
+  }, texturedGlb());
+  assert.deepEqual(result.normal.map, { w: 512, h: 512, flipY: false }, 'the 1024px texture is scaled to 512px');
+  assert.equal(result.normal.normalMap, null, 'the normal texture is left out');
+  assert.equal(result.normal.leftover, false, 'the file buffers are not kept on the model');
+  assert.equal(result.light.map.w, 256);
+  assert.equal(result.brokenMeshes, 1);
+  assert.equal(result.brokenMap, false);
+  // drawn from above: the left half red, the right half blue (texture orientation and colour space; the quad has no
+  // normals of its own, so this also checks the ones the loader works out)
+  const pixels = await tc.frame.evaluate(async (bytes) => {
+    const T = window.THREE, L = window.EduGLBLoader, wanted = [];
+    const model = await L.withTextures(L.parse(new Uint8Array(bytes).buffer, wanted), wanted);
+    model.meshes[0].material.side = T.DoubleSide;
+    const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 64;
+    const renderer = new T.WebGLRenderer({ canvas, preserveDrawingBuffer: true }); renderer.outputEncoding = T.sRGBEncoding;
+    const scene = new T.Scene(); scene.add(new T.AmbientLight(0xffffff, 1)); scene.add(model.scene);
+    const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 10); camera.position.set(0, 5, 0); camera.up.set(0, 0, -1); camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+    const gl = renderer.getContext(), px = new Uint8Array(4), at = (x, y) => { gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [...px.slice(0, 3)]; };
+    const out = { left: at(16, 32), right: at(48, 32) };
+    renderer.dispose();
+    return out;
+  }, texturedGlb());
+  assert.ok(pixels.left[0] > 150 && pixels.left[2] < 80, `left is red: ${pixels.left}`);
+  assert.ok(pixels.right[2] > 150 && pixels.right[0] < 80, `right is blue: ${pixels.right}`);
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
+    /GLB texture skipped/, // the test of a texture that cannot be decoded
     /status of 404|GLB load failed/, // models that are not in the fake pack
     /status of 503/, // state restore while the game server starts
     /GL Driver|GPU stall|WebGL|webgl|GroupMarker/i, // software GL notes and the test that removes WebGL

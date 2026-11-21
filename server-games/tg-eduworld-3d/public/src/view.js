@@ -434,7 +434,7 @@
   // (a failed interior is told at once, so the way out can be offered before anything else changes in the class)
   newInteriorView(){const view=new window.EduInteriorView();view.onError=(profileId,message)=>this.onInteriorError(profileId,message);return view;}
   interiorError(profileId){return this.interiorView?.errors.get(profileId)||null;}
-  setLow(value){this.low=value;this.resize();}
+  setLow(value){this.low=value;this.resize();window.EduGLBLoader?.setTextureSize?.(value?256:512);}
   // Frames are summed over about 5 s (a gap over 5 s, a hidden tab coming back, is left out): under 20 frames a second
   // on average is told once through onSlow, and the room turns the light mode on.
   watchSpeed(ms){if(this.low||this.slowTold||!(ms>0)||ms>5000)return;const w=this.speedWindow||(this.speedWindow={sum:0,n:0});w.sum+=ms;w.n++;if(w.sum<5000)return;const slow=w.sum/w.n>50;this.speedWindow=null;if(slow){this.slowTold=true;this.onSlow();}}

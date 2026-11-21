@@ -63,9 +63,11 @@
     return new component.Type(result.values);
   }
 
-  function materialFor(definition, vertexColors) {
+  // Textures: only the base colour texture is drawn (on TEXCOORD_0); normal, metal/roughness, occlusion and emissive
+  // textures are left out rather than refusing the model. The image is attached after parsing (withTextures below);
+  // until then, or if it cannot be decoded, the material shows its base colour factor.
+  function materialFor(definition, vertexColors, wanted) {
     const pbr = definition?.pbrMetallicRoughness || {}, factor = pbr.baseColorFactor || [1, 1, 1, 1];
-    if (pbr.baseColorTexture || pbr.metallicRoughnessTexture || definition?.normalTexture || definition?.occlusionTexture || definition?.emissiveTexture) fail('TEXTURE_UNSUPPORTED');
     const color = new T.Color().setRGB(factor[0], factor[1], factor[2]);
     const alphaMode = definition?.alphaMode || 'OPAQUE';
     const params = {
@@ -79,9 +81,15 @@
       depthWrite: alphaMode !== 'BLEND',
       side: definition?.doubleSided ? T.DoubleSide : T.FrontSide
     };
-    if (definition?.extensions?.KHR_materials_unlit) return new T.MeshBasicMaterial(params);
-    if (definition?.emissiveFactor) params.emissive = new T.Color().setRGB(...definition.emissiveFactor);
-    return new T.MeshStandardMaterial(params);
+    let material;
+    if (definition?.extensions?.KHR_materials_unlit) material = new T.MeshBasicMaterial(params);
+    else {
+      if (definition?.emissiveFactor && !definition.emissiveTexture) params.emissive = new T.Color().setRGB(...definition.emissiveFactor);
+      material = new T.MeshStandardMaterial(params);
+    }
+    const texture = pbr.baseColorTexture;
+    if (texture && Number.isInteger(texture.index) && (texture.texCoord ?? 0) === 0 && wanted) wanted.push({ material, index: texture.index });
+    return material;
   }
 
   function geometryFor(json, binary, primitive) {
@@ -105,17 +113,19 @@
       vertexColors = true;
     }
     if (primitive.indices !== undefined) geometry.setIndex(new T.BufferAttribute(indexArray(json, binary, primitive.indices), 1));
+    // (a model without normals would be drawn black by lit materials: work them out from the triangles)
+    if (!geometry.getAttribute('normal')) geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
     return { geometry, vertexColors };
   }
 
-  function parse(buffer) {
+  function parse(buffer, wanted = null) {
     if (!T) fail('THREE_MISSING');
     const { json, binary } = chunks(buffer), meshes = [];
     for (const definition of json.meshes || []) {
       const primitives = [];
       for (const primitive of definition.primitives || []) {
-        const built = geometryFor(json, binary, primitive), material = materialFor(json.materials?.[primitive.material], built.vertexColors);
+        const built = geometryFor(json, binary, primitive), material = materialFor(json.materials?.[primitive.material], built.vertexColors, wanted);
         primitives.push({ geometry: built.geometry, material });
       }
       meshes.push(primitives);
@@ -151,7 +161,54 @@
     };
     for (const index of sceneDef.nodes || []) scene.add(makeNode(index));
     scene.updateMatrixWorld(true);
-    return { scene, meshes: parts, extras: json.asset.extras || {}, byteLength: buffer.byteLength };
+    return { scene, meshes: parts, extras: json.asset.extras || {}, byteLength: buffer.byteLength, json, binary };
+  }
+
+  const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+  const WRAP = { 33071: 'ClampToEdgeWrapping', 33648: 'MirroredRepeatWrapping', 10497: 'RepeatWrapping' };
+  const MAX_TEXTURES = 8, MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+  // The largest side of a decoded texture (a 512px texture is about 1.3MB of GPU memory with mipmaps; the model
+  // cache keeps at most 80 models). The light mode asks for 256.
+  let textureSize = 512;
+
+  /** Decode the base colour images a parsed model asked for and put them on its materials. Never throws. */
+  async function withTextures(model, wanted) {
+    const { json, binary } = model;
+    delete model.json; delete model.binary;
+    if (!wanted.length || typeof createImageBitmap !== 'function') return model;
+    const made = new Map();
+    const textureFor = async (index) => {
+      if (made.has(index)) return made.get(index);
+      if (made.size >= MAX_TEXTURES) return null;
+      const job = (async () => {
+        const def = json.textures?.[index], image = def && json.images?.[def.extensions?.EXT_texture_webp?.source ?? def.source];
+        const view = image && json.bufferViews?.[image.bufferView];
+        if (!view || view.buffer !== 0 || !IMAGE_TYPES.includes(image.mimeType)) return null;
+        const start = view.byteOffset || 0, length = view.byteLength;
+        if (!Number.isInteger(length) || length <= 0 || length > MAX_IMAGE_BYTES || start + length > binary.byteLength) return null;
+        const blob = new Blob([new Uint8Array(binary, start, length)], { type: image.mimeType });
+        const probe = await createImageBitmap(blob);
+        const scale = Math.min(1, textureSize / Math.max(probe.width, probe.height));
+        let bitmap = probe;
+        if (scale < 1) { bitmap = await createImageBitmap(probe, { resizeWidth: Math.max(1, Math.round(probe.width * scale)), resizeHeight: Math.max(1, Math.round(probe.height * scale)), resizeQuality: 'medium' }); probe.close(); }
+        const texture = new T.Texture(bitmap);
+        texture.flipY = false; // glTF images start at the top left
+        if (T.SRGBColorSpace && 'colorSpace' in texture) texture.colorSpace = T.SRGBColorSpace; else if (T.sRGBEncoding !== undefined) texture.encoding = T.sRGBEncoding;
+        const sampler = json.samplers?.[def.sampler] || {};
+        texture.wrapS = T[WRAP[sampler.wrapS] || 'RepeatWrapping'];
+        texture.wrapT = T[WRAP[sampler.wrapT] || 'RepeatWrapping'];
+        texture.needsUpdate = true;
+        texture.addEventListener('dispose', () => bitmap.close?.());
+        return texture;
+      })().catch((error) => { console.warn('EduWorld GLB texture skipped:', error && error.message); return null; });
+      made.set(index, job);
+      return job;
+    };
+    for (const { material, index } of wanted) {
+      const texture = await textureFor(index);
+      if (texture) { material.map = texture; material.needsUpdate = true; }
+    }
+    return model;
   }
 
   // Bytes come from the asset pack through the launch page (window.ThinkgrowGame.assets), by content
@@ -165,8 +222,9 @@
     if (signal && signal.aborted) throw aborted();
     const download = source.load({ ...(pack ? { pack } : {}), hash, kind: 'glb' });
     const buffer = signal ? await Promise.race([download, new Promise((_, reject) => signal.addEventListener('abort', () => reject(aborted()), { once: true }))]) : await download;
-    return parse(buffer);
+    const wanted = [];
+    return withTextures(parse(buffer, wanted), wanted);
   }
 
-  root.EduGLBLoader = Object.freeze({ loadHash, parse });
+  root.EduGLBLoader = Object.freeze({ loadHash, parse, withTextures, setTextureSize(size) { textureSize = size === 256 ? 256 : 512; } });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
