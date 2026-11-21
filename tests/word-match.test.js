@@ -65,6 +65,7 @@ test('score helpers: 25 points per pair, maxScore = 25 x pairs', () => {
   assert.equal(buildResult({ matched: 9, pairCount: 4, durationMs: 1 }).score, 100, 'matched is clamped to the pair count');
   assert.equal(buildResult({ matched: -1, pairCount: 4, durationMs: -5 }).score, 0);
   assert.equal(buildResult({ matched: NaN, pairCount: 4, durationMs: NaN }).durationMs, 0);
+  assert.equal(buildResult({ matched: 1, pairCount: 4, durationMs: 9e7 }).durationMs, 86400000, 'durationMs stays within the schema (24 h)');
 });
 
 // --- headless Chrome -------------------------------------------------------------------------
@@ -84,7 +85,7 @@ after(async () => {
   if (tmp) rmSync(tmp, { recursive: true, force: true });
 });
 
-async function openShell(name) {
+async function openShell(name, { mode = 'play', delayResultMs = null, dropResult = false, refuseResult = null } = {}) {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
   tmp ??= mkdtempSync(join(tmpdir(), 'tg-wm-'));
@@ -92,8 +93,36 @@ async function openShell(name) {
   assert.equal(built.ok, true, built.errors.join('\n'));
   const zipPath = join(tmp, `${name}-${built.fileName}`);
   writeFileSync(zipPath, built.zip);
-  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode: 'play' } });
+  const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode } });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  if (refuseResult) {
+    // A shell that refuses every result with the given error code.
+    await page.addInitScript((code) => {
+      window.addEventListener('message', (e) => {
+        if (!e.data || e.data.type !== 'result') return;
+        e.stopImmediatePropagation();
+        e.source.postMessage({ sdk: 'thinkgrow', v: e.data.v, id: e.data.id, type: 'reply', payload: { ok: false, error: { code, message: 'refused' } } }, '*');
+      });
+    }, refuseResult);
+  }
+  if (delayResultMs !== null || dropResult) {
+    // A slow or lossy shell: hold back (or drop) the game's result messages before the dev shell sees them.
+    // window.__dropResult can be switched off later to let the next result through.
+    await page.addInitScript(({ delay, drop }) => {
+      window.__dropResult = drop;
+      window.addEventListener('message', (e) => {
+        if (!e.data || e.data.type !== 'result' || e.__late) return;
+        if (window.__dropResult) { e.stopImmediatePropagation(); return; }
+        if (delay === null) return;
+        e.stopImmediatePropagation();
+        setTimeout(() => {
+          const late = new MessageEvent('message', { data: e.data, source: e.source, origin: e.origin });
+          late.__late = true;
+          window.dispatchEvent(late);
+        }, delay);
+      });
+    }, { delay: delayResultMs, drop: dropResult });
+  }
   const problems = [];
   page.on('pageerror', (err) => problems.push(`pageerror: ${err.message}`));
   page.on('console', (msg) => {
@@ -134,7 +163,7 @@ test('browser: matching every pair sends one result automatically; retry is prac
     assert.equal(await game.locator('#scoreDisplay').innerText(), '0점');
 
     for (let id = 1; id <= PAIR_COUNT; id += 1) await matchPair(game, id);
-    await game.getByText('결과를 보냈습니다.').waitFor({ timeout: 10000 });
+    await game.getByText('결과를 보냈어요.').waitFor({ timeout: 10000 });
     const state = await shellState(page);
     assert.equal(state.result.score, PAIR_POINTS * PAIR_COUNT);
     assert.equal(state.result.maxScore, 100);
@@ -200,12 +229,146 @@ test('browser: ending before the start sends score 0 and exits', { skip, timeout
   }
 });
 
-test('browser: a teacher end shows a notice in the game', { skip, timeout: 90000 }, async () => {
-  const { shell, page, game } = await openShell('teacher');
+test('browser: a teacher end in the middle of a run sends the score so far and locks the game', { skip, timeout: 90000 }, async () => {
+  const { shell, page, problems, game } = await openShell('teacher');
   try {
-    await game.getByRole('button', { name: '게임 끝내기', exact: true }).waitFor({ timeout: 15000 });
+    await game.getByRole('button', { name: '게임 시작' }).click();
+    await matchPair(game, 1);
+    await matchPair(game, 2);
     await page.click('#end');
-    await game.getByText('선생님이 게임을 끝냈습니다').waitFor({ timeout: 5000 });
+    await game.getByText('선생님이 게임을 끝냈어요.').waitFor({ timeout: 5000 });
+    await game.getByText('결과를 보냈어요.').waitFor({ timeout: 5000 });
+    const state = await shellState(page);
+    assert.equal(state.result.correct, 2);
+    assert.equal(state.result.score, 2 * PAIR_POINTS);
+    assert.equal(await game.locator('#endBadge').innerText(), '여기까지!');
+    assert.equal(await game.getByRole('button', { name: '게임 끝내기', exact: true }).isDisabled(), true);
+    assert.equal(await game.getByRole('button', { name: '다시 하기' }).isVisible(), false);
+    assert.equal((await shellLog(page)).filter((e) => e.dir === 'in' && e.type === 'result').length, 1);
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: a teacher end right after the last pair still sends the full result', { skip, timeout: 90000 }, async () => {
+  const { shell, page, game } = await openShell('teacher-last');
+  try {
+    await game.getByRole('button', { name: '게임 시작' }).click();
+    for (let id = 1; id <= PAIR_COUNT; id += 1) await matchPair(game, id);
+    await page.click('#end'); // inside the 500 ms before the end screen
+    await game.getByText('결과를 보냈어요.').waitFor({ timeout: 5000 });
+    assert.equal((await shellState(page)).result.correct, PAIR_COUNT);
+    assert.equal(await game.locator('#endBadge').innerText(), '클리어!');
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: while the teacher pauses, cards do not react and the pause is left out of durationMs', { skip, timeout: 90000 }, async () => {
+  const { shell, page, game } = await openShell('pause');
+  try {
+    await game.getByRole('button', { name: '게임 시작' }).click();
+    await page.click('#pause');
+    await game.getByText('선생님이 잠시 멈췄어요').waitFor({ timeout: 3000 });
+    const tiles = game.locator('.tile[data-id="1"]');
+    await tiles.nth(0).click({ force: true });
+    await tiles.nth(1).click({ force: true });
+    assert.equal(await game.locator('#scoreDisplay').innerText(), '0점');
+    await page.waitForTimeout(1500);
+    await page.click('#resume');
+    await game.locator('#pauseScreen').waitFor({ state: 'hidden', timeout: 3000 });
+    await matchPair(game, 1);
+    assert.equal(await game.locator('#scoreDisplay').innerText(), `${PAIR_POINTS}점`);
+    await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+    await waitExit(page);
+    assert.ok((await shellState(page)).result.durationMs < 1500, 'the 1.5 s pause is not counted');
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: pressing the end button while the automatic send is in flight exits once it is delivered', { skip, timeout: 90000 }, async () => {
+  const { shell, page, game } = await openShell('exit-sending', { delayResultMs: 1500 });
+  try {
+    await game.getByRole('button', { name: '게임 시작' }).click();
+    for (let id = 1; id <= PAIR_COUNT; id += 1) await matchPair(game, id);
+    await game.getByText('결과를 보내는 중이에요…').waitFor({ timeout: 3000 });
+    await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+    assert.equal(await game.locator('#sendStatus').innerText(), '결과를 보내는 중이에요…', 'the status is not wiped');
+    await waitExit(page);
+    const incoming = (await shellLog(page)).filter((e) => e.dir === 'in');
+    assert.equal(incoming.filter((e) => e.type === 'result').length, 1);
+    assert.deepEqual(incoming.filter((e) => !e.accepted), [], 'no progress arrives after the exit');
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: the end button right after the last pair keeps the sent status', { skip, timeout: 90000 }, async () => {
+  const { shell, page, game } = await openShell('exit-finish');
+  try {
+    await game.getByRole('button', { name: '게임 시작' }).click();
+    for (let id = 1; id <= PAIR_COUNT; id += 1) await matchPair(game, id);
+    await game.getByRole('button', { name: '게임 끝내기', exact: true }).click(); // inside the 500 ms finish delay
+    await waitExit(page);
+    await page.waitForTimeout(800); // the old finish timer fired here and wiped the status
+    assert.equal(await game.locator('#sendStatus').innerText(), '결과를 보냈어요.');
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: a lost result can be sent again, and the end button then exits', { skip, timeout: 90000 }, async () => {
+  const { shell, page, game } = await openShell('resend', { dropResult: true });
+  try {
+    await game.getByRole('button', { name: '게임 시작' }).click();
+    await matchPair(game, 1);
+    await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+    await game.getByText('결과를 보내지 못했어요. 잠시 뒤 다시 보내 주세요.').waitFor({ timeout: 10000 });
+    assert.equal(await game.getByRole('button', { name: '다시 하기' }).isVisible(), false);
+    await page.evaluate(() => { window.__dropResult = false; });
+    await game.getByRole('button', { name: '다시 보내기' }).click();
+    await waitExit(page); // the player asked to end: no second press needed
+    assert.equal((await shellState(page)).result.correct, 1);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: a result the shell refuses for good does not trap the player', { skip, timeout: 90000 }, async () => {
+  const { shell, page, game } = await openShell('refused', { refuseResult: 'RUN_ENDED' });
+  try {
+    await game.getByRole('button', { name: '게임 시작' }).click();
+    await matchPair(game, 1);
+    await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+    await waitExit(page);
+    assert.equal(await game.locator('#sendStatus').innerText(), '결과를 보내지 못했어요. 선생님께 알려 주세요.');
+    assert.equal((await shellState(page)).exitReason, 'error');
+    assert.equal(await game.getByRole('button', { name: '다시 보내기' }).isVisible(), false);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+});
+
+test('browser: in preview mode nothing is sent', { skip, timeout: 90000 }, async () => {
+  const { shell, page, game } = await openShell('preview', { mode: 'preview' });
+  try {
+    await game.getByText('참가자: 연습생 7 (미리보기)').waitFor({ timeout: 5000 });
+    await game.getByRole('button', { name: '게임 시작' }).click();
+    for (let id = 1; id <= PAIR_COUNT; id += 1) await matchPair(game, id);
+    await game.getByText('미리보기라 결과를 보내지 않아요.').waitFor({ timeout: 5000 });
+    await game.getByRole('button', { name: '게임 끝내기', exact: true }).click();
+    await waitExit(page);
+    const types = (await shellLog(page)).filter((e) => e.dir === 'in').map((e) => e.type);
+    assert.deepEqual(types.filter((t) => t === 'result' || t === 'progress'), []);
   } finally {
     await page.close();
     await shell.close();

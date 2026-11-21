@@ -124,6 +124,7 @@
     .status-line { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; min-height: 18px; }
     .status-line.fail { color: #f87171; }
     .end-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .screen-overlay.pause { z-index: 20; }
     [hidden] { display: none !important; }
   </style>
   <script type="module" src="./game.js"></script>
@@ -136,13 +137,14 @@
     <h2 style="font-size: 24px; margin-bottom: 8px;">🧩 교과 개념 단어 매칭</h2>
     <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">
       개념 단어와 그에 알맞은 뜻(설명) 카드를 짝지어 보세요!<br>
-      짝을 맞힐 때마다 점수를 얻어요.
+      짝을 맞출 때마다 점수를 얻어요.
     </p>
     <button class="btn-start" id="startBtn" type="button" disabled>게임 시작</button>
+    <p class="status-line" id="connectStatus" role="status" style="margin: 12px 0 0;"></p>
   </div>
 
   <div class="screen-overlay" id="endScreen" style="display: none;">
-    <div class="badge" style="margin-bottom: 12px;">클리어!</div>
+    <div class="badge" id="endBadge" style="margin-bottom: 12px;">클리어!</div>
     <h2 style="font-size: 24px; margin-bottom: 8px;" id="endTitle">🎉 모든 짝을 찾았습니다!</h2>
     <div style="font-size: 42px; font-weight: 800; color: #10b981; margin: 12px 0;" id="finalScoreText">0점</div>
     <div class="status-line" id="sendStatus" role="status"></div>
@@ -150,6 +152,11 @@
       <button class="btn-start" id="resendBtn" type="button" hidden>다시 보내기</button>
       <button class="btn-start" id="retryBtn" type="button">다시 하기</button>
     </div>
+  </div>
+
+  <div class="screen-overlay pause" id="pauseScreen" hidden>
+    <h2 style="font-size: 22px;">⏸ 선생님이 잠시 멈췄어요</h2>
+    <p style="color: var(--text-muted); font-size: 14px; margin-top: 8px;">다시 시작할 때까지 기다려 주세요.</p>
   </div>
 
   <div class="header">
