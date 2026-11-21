@@ -227,7 +227,7 @@ body, html {
 }
 
 .start-btn {
-  background: linear-gradient(135deg, #e67e22, #f39c12);
+  background: linear-gradient(135deg, #a04f00, #b35900);
   color: white;
   border: none;
   padding: 16px 46px;
@@ -240,6 +240,7 @@ body, html {
 }
 
 .start-btn:hover {
+  background: linear-gradient(135deg, #b35900, #b85c00);
   transform: translateY(-3px) scale(1.03);
   box-shadow: 0 12px 30px rgba(243, 156, 18, 0.6);
 }
@@ -356,7 +357,7 @@ body, html {
 }
 
 .modal-retry-btn {
-  background: #eb4d4b;
+  background: #c0392b;
   color: white;
   border: none;
   padding: 12px 30px;
@@ -368,7 +369,7 @@ body, html {
 }
 
 .modal-retry-btn:hover {
-  background: #ff5252;
+  background: #a93226;
   transform: translateY(-2px);
 }
 
@@ -434,7 +435,7 @@ body, html {
 }
 
 .victory-restart-btn {
-  background: linear-gradient(135deg, #27ae60, #2ecc71);
+  background: linear-gradient(135deg, #1d7a43, #1e8048);
   color: white;
   border: none;
   padding: 16px 44px;
@@ -645,12 +646,12 @@ body, html {
 }
 
 .touch-act-btn.act-forward {
-  background: linear-gradient(135deg, rgba(39, 174, 96, 0.9), rgba(46, 204, 113, 0.9));
+  background: linear-gradient(135deg, rgba(29, 122, 67, 0.95), rgba(30, 128, 72, 0.95));
   color: #fff;
 }
 
 .touch-act-btn.act-uturn {
-  background: linear-gradient(135deg, rgba(192, 57, 43, 0.9), rgba(231, 76, 60, 0.9));
+  background: linear-gradient(135deg, rgba(176, 48, 36, 0.95), rgba(192, 57, 43, 0.95));
   color: #fff;
 }
 

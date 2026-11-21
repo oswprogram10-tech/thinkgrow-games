@@ -81,8 +81,10 @@
   let sessionId = null;        // join_ok를 받은 뒤의 내 id (이 값이 있어야 움직일 수 있다)
   let joinedRunId = null;      // 마지막으로 입장한 판(run)
   let playerName = '익명';
-  let attemptsForServer = 0;
   let wsHandle = null;
+  // 진행 보고: 끊긴 동안의 보고는 모았다가 다시 붙으면 차례대로 보낸다(서버는 단계를 하나씩 따라가며 검사한다).
+  let pendingReports = [];
+  let lastReport = null;       // 마지막으로 알린 자리(같은 판에 다시 붙으면 다시 알린다)
   let sessionEndedNow = false;
 
   // 포인터 잠금: 허용되지 않거나 브라우저가 막으면 잠금 없이 계속 플레이한다
@@ -152,7 +154,9 @@
       document.getElementById('lobby-modal').style.display = 'none';
       document.getElementById('blocker').style.display = 'flex';
     } else if (newRun && game) {
-      // 선생님이 방을 다시 열었다: 새 판이 시작된다.
+      // 선생님이 방을 다시 열었다: 새 판이 시작된다. 옛 판에 하려던 보고는 버린다.
+      pendingReports = [];
+      lastReport = null;
       releaseLock();
       document.getElementById('explanation-modal').style.display = 'none';
       document.getElementById('victory-screen').style.display = 'none';
@@ -163,8 +167,8 @@
       blocker.style.opacity = '1';
       blocker.style.pointerEvents = 'auto';
     } else if (game) {
-      // 같은 판에서 다시 붙었다: 내 화면의 진행이 기준이다. 서버가 놓친 것을 다시 알려 준다.
-      wsReport(game.currentStage, game.sessionStatus, null);
+      // 같은 판에서 다시 붙었다: 모아 둔 보고는 붙자마자 보냈다. 마지막 자리를 한 번 더 알린다.
+      if (lastReport) sendReport({ type: 'progress_update', stage: lastReport.stage, status: lastReport.status });
     }
     showSessionEnded(msg.sessionEnded === true);
   }
@@ -173,6 +177,10 @@
     wsHandle = TgClient.socket('ws/student', {
       onopen: function () {
         wsHandle.send(JSON.stringify({ type: 'student_join' }));
+        // 끊긴 동안 한 보고를 차례대로(입장 다음에 처리된다). 새 판이면 서버가 받지 않고 지금 자리를 알려 준다.
+        const queued = pendingReports;
+        pendingReports = [];
+        for (const data of queued) sendReport(data);
       },
       onmessage: function (e) {
         let msg;
@@ -185,6 +193,12 @@
           applyQuiz(msg.quizData);
         } else if (msg.type === 'session_ended') {
           showSessionEnded(true);
+        } else if (msg.type === 'progress_sync') {
+          // 서버가 받지 않은 보고(건너뛴 단계 등): 서버가 아는 자리로 맞춘다.
+          if (window._game && msg.progress) {
+            window._game.restoreProgress(msg.progress);
+            lastReport = { stage: window._game.currentStage, status: window._game.sessionStatus };
+          }
         }
       },
       onclose: function (e) {
@@ -192,6 +206,7 @@
           // 같은 계정이 다른 화면에서 열렸다: 이 화면은 멈춘다(다시 붙으면 서로 밀어내기 때문).
           wsHandle.close();
           sessionId = null;
+          pendingReports = [];
           releaseLock();
           const txt = document.getElementById('server-status-text');
           if (txt) txt.textContent = '다른 화면에서 접속해서 이 화면은 멈췄어요.';
@@ -204,12 +219,19 @@
     });
   }
 
+  /** Send now, or keep it for when the connection is back (in order, at most 200). */
+  function sendReport(data) {
+    if (wsHandle && wsHandle.isOpen && wsHandle.send(JSON.stringify(data))) return;
+    if (pendingReports.length < 200) pendingReports.push(data);
+  }
+
+  // 틀린 횟수는 서버가 센다(attempts를 보내지 않는다).
   function wsReport(stage, status, wrongQuestion) {
     if (window._game) window._game.sessionStatus = status || window._game.sessionStatus;
-    if (!wsHandle || !wsHandle.isOpen) return;
-    const data = { type: 'progress_update', stage: stage, status: status, attempts: attemptsForServer };
+    const data = { type: 'progress_update', stage: stage, status: status };
     if (wrongQuestion !== undefined && wrongQuestion !== null) data.wrongQuestion = wrongQuestion;
-    wsHandle.send(JSON.stringify(data));
+    lastReport = { stage, status };
+    sendReport(data);
   }
 
   // --- 사운드 시스템 (Web Audio API) ---
@@ -376,6 +398,31 @@
 
   const sound = new SoundManager();
 
+  // 알림판에서 문제 글이 들어가는 칸(1024×512 캔버스): 과목 칸 아래부터 정답 안내 띠 위까지.
+  const BOARD_TEXT = { top: 198, bottom: 402, width: 900 };
+
+  /** 줄 나누기: 띄어쓰기에서 먼저 나누고, 한 낱말이 한 줄보다 길면 글자 단위로 나눈다. */
+  function wrapText(ctx, text, maxWidth) {
+    const lines = [];
+    let line = '';
+    const fits = (t) => ctx.measureText(t).width <= maxWidth;
+    for (const word of text.split(/(\s+)/)) {
+      if (!word) continue;
+      if (fits(line + word)) { line += word; continue; }
+      if (line.trim()) lines.push(line.trimEnd());
+      line = word.trimStart();
+      while (line && !fits(line)) {
+        const chars = Array.from(line);
+        let n = chars.length - 1;
+        while (n > 1 && !fits(chars.slice(0, n).join(''))) n -= 1;
+        lines.push(chars.slice(0, n).join(''));
+        line = chars.slice(n).join('');
+      }
+    }
+    if (line.trim()) lines.push(line.trimEnd());
+    return lines.length ? lines : [''];
+  }
+
   // --- 절차적 텍스처 생성기 ---
   const TextureGenerator = {
     createBrick() {
@@ -475,35 +522,30 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(stageNum === 0 ? `[알림판] 0번 골목 - 튜토리얼 (게임 방법)` : `[알림판] ${stageNum}번 골목 - 안전·지식 퀴즈`, 50, 68);
 
+      // 과목 칸은 글자 폭에 맞춘다(넘치면 글자를 줄인다).
+      const subjectText = `과목: ${quiz.subject || '-'}`;
+      let subjectSize = 30;
+      ctx.font = `bold ${subjectSize}px "Malgun Gothic", sans-serif`;
+      while (ctx.measureText(subjectText).width > 860 && subjectSize > 16) {
+        subjectSize -= 2;
+        ctx.font = `bold ${subjectSize}px "Malgun Gothic", sans-serif`;
+      }
+      const chipW = Math.min(900, Math.max(220, ctx.measureText(subjectText).width + 40));
       ctx.fillStyle = '#0984e3';
       ctx.beginPath();
-      ctx.roundRect ? ctx.roundRect(50, 130, 220, 50, 12) : ctx.fillRect(50, 130, 220, 50);
+      ctx.roundRect ? ctx.roundRect(50, 130, chipW, 50, 12) : ctx.rect(50, 130, chipW, 50);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 30px "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`과목: ${quiz.subject}`, 160, 155);
+      ctx.fillText(subjectText, 50 + chipW / 2, 155);
 
+      // 문제는 과목 칸과 아래 띠 사이에 다 들어가게: 길면 글자를 줄이고, 그래도 넘치면 끝을 "…"로.
+      const board = TextureGenerator.layoutQuestion(ctx, quiz.question);
       ctx.fillStyle = '#f5f6fa';
-      ctx.font = 'bold 38px "Malgun Gothic", sans-serif';
+      ctx.font = `bold ${board.size}px "Malgun Gothic", sans-serif`;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      const maxLineWidth = 900, lineHeight = 56, startX = 60;
-      let startY = 210;
-      const words = quiz.question.split('');
-      let currentLine = '';
-      for (let i = 0; i < words.length; i++) {
-        const testLine = currentLine + words[i];
-        const metrics = ctx.measureText(testLine);
-        if (metrics.width > maxLineWidth && i > 0) {
-          ctx.fillText(currentLine, startX, startY);
-          currentLine = words[i];
-          startY += lineHeight;
-        } else {
-          currentLine = testLine;
-        }
-      }
-      ctx.fillText(currentLine, startX, startY);
+      board.lines.forEach((line, i) => ctx.fillText(line, 60, BOARD_TEXT.top + i * board.lineHeight));
 
       ctx.fillStyle = '#2d3436';
       ctx.fillRect(28, 410, 968, 74);
@@ -516,11 +558,31 @@
       return new THREE.CanvasTexture(canvas);
     },
 
+    /** Lines of a question on the board: the largest size (38px down to 22px) at which it fits. */
+    layoutQuestion(ctx, text) {
+      const height = BOARD_TEXT.bottom - BOARD_TEXT.top;
+      let last = null;
+      for (let size = 38; size >= 22; size -= 2) {
+        ctx.font = `bold ${size}px "Malgun Gothic", sans-serif`;
+        const lineHeight = Math.round(size * 1.42);
+        const lines = wrapText(ctx, String(text || ''), BOARD_TEXT.width);
+        last = { size, lineHeight, lines, cut: false };
+        if (lines.length * lineHeight <= height) return last;
+      }
+      // still too long at the smallest size (only an old saved quiz can be): keep what fits and end with "…"
+      const keep = Math.max(1, Math.floor(height / last.lineHeight));
+      const lines = last.lines.slice(0, keep);
+      const chars = Array.from(lines[keep - 1]);
+      while (chars.length && ctx.measureText(chars.join('') + '…').width > BOARD_TEXT.width) chars.pop();
+      lines[keep - 1] = chars.join('') + '…';
+      return { ...last, lines, cut: true };
+    },
+
     createCorridorSign(text, isGreen) {
       const canvas = document.createElement('canvas');
       canvas.width = 512; canvas.height = 128;
       const ctx = canvas.getContext('2d');
-      ctx.fillStyle = isGreen ? '#20bf6b' : '#eb3b5a';
+      ctx.fillStyle = isGreen ? '#1d7a43' : '#b03024'; // 흰 글자와 대비 4.5 이상
       ctx.fillRect(0, 0, 512, 128);
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 6;
@@ -757,6 +819,8 @@
       this.startTime = Date.now();
       this.isLocked = false;
       this.isTransitioning = false;
+      // 판이 바뀌거나 서버 기준으로 다시 맞추면 1 늘어난다: 그 전에 건 전환 타이머는 아무것도 하지 않는다.
+      this.epoch = 0;
 
       // 물리 및 카메라
       this.playerPos = new THREE.Vector3(0, 1.6, -10);
@@ -768,6 +832,8 @@
 
       this.keys = { forward: false, backward: false, left: false, right: false, sprint: false };
       this.sound = sound; // 시험에서 소리 상태를 보려고 둔다
+      // 시험용: 알림판에 문제가 어떻게 들어가는지(글자 크기, 줄)
+      this.boardLayout = (text) => TextureGenerator.layoutQuestion(document.createElement('canvas').getContext('2d'), text);
 
       // Three.js 코어
       this.scene = null;
@@ -869,7 +935,7 @@
       this.textures.house4 = TextureGenerator.createHouse4();
 
       this.textures.signForward = TextureGenerator.createCorridorSign('⬆ 참 (O) 직진 통로', true);
-      this.textures.signBackward = TextureGenerator.createCorridorSign('⬇ 거짓 (X) 유턴 통로', true);
+      this.textures.signBackward = TextureGenerator.createCorridorSign('⬇ 거짓 (X) 유턴 통로', false);
     }
 
     buildWorld() {
@@ -1141,7 +1207,7 @@
       this.sessionStatus = validStatuses.includes(progress.status) ? progress.status : 'playing';
       this.currentStage = stage;
       this.attemptsCount = Number.isInteger(attempts) && attempts >= 0 ? attempts : 0;
-      attemptsForServer = this.attemptsCount;
+      this.epoch += 1; // 진행 중이던 전환 타이머는 이제 맞지 않는다
       this.playerPos.set(0, 1.6, -10);
       this.playerVel.set(0, 0, 0);
       this.yaw = Math.PI;
@@ -1152,7 +1218,7 @@
       if (this.sessionStatus === 'finished') {
         const stats = document.getElementById('victory-stats');
         const victory = document.getElementById('victory-screen');
-        if (stats) stats.innerText = `총 재도전 횟수: ${this.attemptsCount}회 | 이전 완료 기록`;
+        if (stats) stats.innerText = `틀린 횟수: ${this.attemptsCount}회 | 이미 탈출했어요`;
         if (victory) victory.style.display = 'flex';
       }
       return true;
@@ -1353,7 +1419,6 @@
         this.resetAfterMistake();
         this.startTime = Date.now();
         this.attemptsCount = 0;
-        attemptsForServer = 0;
         requestLock(this);
       });
 
@@ -1390,7 +1455,10 @@
           }
 
           // 통로를 계속 걸어가는 동안 다음 골목으로 매끄럽게 전환
+          const epoch = this.epoch;
           setTimeout(() => {
+            if (epoch !== this.epoch) return;
+            if (k === 0) this.startTime = Date.now(); // 걸린 시간은 1번 골목부터 잰다
             this.loadStage(k + 1);
             wsReport(k + 1, 'playing', null);
             // 통로를 통과하여 다음 골목 입구(Z = -10)에서 자연스럽게 걸어나옴
@@ -1426,7 +1494,10 @@
           }
 
           // 통로를 계속 걸어가는 동안 다음 골목으로 매끄럽게 전환
+          const epoch = this.epoch;
           setTimeout(() => {
+            if (epoch !== this.epoch) return;
+            if (k === 0) this.startTime = Date.now(); // 걸린 시간은 1번 골목부터 잰다
             this.loadStage(k + 1);
             wsReport(k + 1, 'playing', null);
             // 통로를 통과하여 다음 골목 입구(Z = -10)에서 앞(+Z)을 향해 걸어나옴
@@ -1449,7 +1520,6 @@
     triggerWrongAnswer(quiz, userChoice, choiceText) {
       sound.playWrong();
       this.attemptsCount++;
-      attemptsForServer++;
 
       // 만약 튜토리얼(0번)에서 틀렸다면 0번 유지, 1번 이후에서 틀렸다면 1번 골목으로 리셋됨을 보고
       const resetStage = (this.currentStage === 0) ? 0 : 1;
@@ -1486,7 +1556,9 @@
       fadeOverlay.style.opacity = '1';
       sound.playWhoosh();
 
+      const epoch = this.epoch;
       setTimeout(() => {
+        if (epoch !== this.epoch) { fadeOverlay.style.opacity = '0'; return; }
         this.loadStage(targetStage);
         this.playerPos.set(0, 1.6, -10);
         this.playerVel.set(0, 0, 0);
@@ -1510,7 +1582,7 @@
       releaseLock();
 
       const victoryScreen = document.getElementById('victory-screen');
-      document.getElementById('victory-stats').innerText = `총 재도전 횟수: ${this.attemptsCount}회 | 탈출 소요 시간: ${minutes}분 ${seconds}초`;
+      document.getElementById('victory-stats').innerText = `틀린 횟수: ${this.attemptsCount}회 | 걸린 시간: ${minutes}분 ${seconds}초`;
       victoryScreen.style.display = 'flex';
       this.isTransitioning = false;
     }

@@ -20,7 +20,10 @@ const MAX_QUIZZES = 20;
 const MAX_STUDENTS = 500;
 const MAX_WRONG_LOG = 2000;
 const STATUSES = new Set(['playing', 'wrong', 'finished']);
-const TEACHER_ONLY = new Set(['teacher_init', 'update_quiz', 'end_session']);
+const TEACHER_ONLY = new Set(['teacher_init', 'update_quiz', 'end_session', 'get_stats']);
+// What a teacher may write (the quiz board shows about 60 characters large, up to 120 smaller).
+const EDIT_LIMITS = { subject: 12, question: 120, explanation: 300 };
+const LIMIT_NAMES = { subject: '과목', question: '질문', explanation: '해설' };
 
 function cleanText(value, max) {
   return typeof value === 'string' ? Array.from(value.replace(/[\u0000-\u001f\u007f]/g, ' ')).slice(0, max).join('') : '';
@@ -59,6 +62,10 @@ function checkQuizEdit(list) {
     const q = list[i];
     if (!q || typeof q !== 'object') return { error: `${i + 1}번 문제가 올바르지 않습니다.` };
     if (!cleanText(q.question, 300).trim()) return { error: `${i + 1}번 문제의 질문이 비어 있어요.` };
+    for (const [key, max] of Object.entries(EDIT_LIMITS)) {
+      const text = typeof q[key] === 'string' ? q[key].trim() : '';
+      if (Array.from(text).length > max) return { error: `${i + 1}번 문제의 ${LIMIT_NAMES[key]}은(는) ${max}자까지 쓸 수 있어요.` };
+    }
     const answer = typeof q.answer === 'string' ? q.answer.toUpperCase() : '';
     if (answer !== 'O' && answer !== 'X') return { error: `${i + 1}번 문제의 정답은 O 또는 X여야 해요.` };
   }
@@ -77,7 +84,8 @@ const copy = (value) => JSON.parse(JSON.stringify(value));
 
 function newPupil(name) {
   // replayStage: where a student who has escaped in this run is while playing again (null when not replaying).
-  return { name, stage: 0, status: 'playing', attempts: 0, wrongQuestions: [], joinedAt: Date.now(), finishedAt: null, replayStage: null, socket: null };
+  // startedAt: when the student first left the tutorial for stage 1 (the time of a run is counted from there).
+  return { name, stage: 0, status: 'playing', attempts: 0, wrongQuestions: [], joinedAt: Date.now(), startedAt: null, finishedAt: null, replayStage: null, socket: null };
 }
 
 function createRoom(ctx, previous) {
@@ -116,11 +124,12 @@ state.persist({
         const s = entry[1];
         room.students.set(entry[0], {
           name: cleanText(s.name, 40) || '익명',
-          stage: Number.isInteger(s.stage) ? s.stage : 0,
+          stage: Number.isInteger(s.stage) && s.stage >= 0 && s.stage <= 8 ? s.stage : 0,
           status: STATUSES.has(s.status) ? s.status : 'playing',
           attempts: Number.isInteger(s.attempts) ? s.attempts : 0,
           wrongQuestions: Array.isArray(s.wrongQuestions) ? s.wrongQuestions.filter(Number.isInteger).slice(0, MAX_WRONG_LOG) : [],
           joinedAt: Number(s.joinedAt) || Date.now(),
+          startedAt: s.startedAt ? Number(s.startedAt) : null,
           finishedAt: s.finishedAt ? Number(s.finishedAt) : null,
           replayStage: Number.isInteger(s.replayStage) && s.replayStage >= 0 && s.replayStage <= 8 ? s.replayStage : null,
           socket: null,
@@ -145,25 +154,35 @@ function pupilView(id, s) {
 function computeStats(room) {
   const list = [];
   room.students.forEach((s, id) => {
+    const finished = s.status === 'finished';
     list.push({
       id, name: s.name, stage: s.stage, status: s.status, attempts: s.attempts,
-      wrongQuestions: s.wrongQuestions, joinedAt: s.joinedAt, finishedAt: s.finishedAt,
-      elapsedSec: s.finishedAt ? Math.floor((s.finishedAt - s.joinedAt) / 1000) : null,
+      startedAt: s.startedAt, finishedAt: finished ? s.finishedAt : null,
+      elapsedSec: finished && s.finishedAt ? Math.max(0, Math.floor((s.finishedAt - (s.startedAt || s.joinedAt)) / 1000)) : null,
     });
   });
+  // Escaped first (who escaped earlier first), then the others by how far they are, then by name.
   list.sort((a, b) => {
-    if (a.status === 'finished' && b.status !== 'finished') return -1;
-    if (b.status === 'finished' && a.status !== 'finished') return 1;
-    if (a.finishedAt && b.finishedAt) return a.finishedAt - b.finishedAt;
-    return (b.stage || 0) - (a.stage || 0);
+    const fa = a.status === 'finished'; const fb = b.status === 'finished';
+    if (fa !== fb) return fa ? -1 : 1;
+    if (fa) return (a.finishedAt || 0) - (b.finishedAt || 0);
+    return (b.stage - a.stage) || a.name.localeCompare(b.name, 'ko');
   });
+  // Per question: how many students got it wrong (each counted once) and how many wrong answers in all.
   const wrongByQuestion = {};
-  room.students.forEach((s) => { (s.wrongQuestions || []).forEach((q) => { wrongByQuestion[q] = (wrongByQuestion[q] || 0) + 1; }); });
+  room.students.forEach((s) => {
+    const seen = new Set();
+    for (const q of s.wrongQuestions || []) {
+      const row = wrongByQuestion[q] || (wrongByQuestion[q] = { students: 0, times: 0 });
+      row.times += 1;
+      if (!seen.has(q)) { seen.add(q); row.students += 1; }
+    }
+  });
   return { ranking: list, wrongByQuestion, totalStudents: room.students.size };
 }
 
 function sendTeacherSnapshot(room, conn) {
-  send(conn, { type: 'server_info', quizData: room.quizData, sessionEnded: room.sessionEnded });
+  send(conn, { type: 'server_info', quizData: room.quizData, defaultQuizzes: DEFAULT_QUIZZES, sessionEnded: room.sessionEnded });
   send(conn, { type: 'student_list', students: [...room.students.entries()].map(([id, s]) => pupilView(id, s)) });
   if (room.sessionEnded) send(conn, { type: 'final_stats', stats: computeStats(room) });
 }
@@ -177,6 +196,8 @@ function handleTeacher(room, conn, msg) {
     room.quizData = quizData;
     for (const s of room.students.values()) send(s.socket, { type: 'quiz_update', quizData });
     broadcastTeachers(room, { type: 'quiz_saved', quizData });
+  } else if (msg.type === 'get_stats') {
+    send(conn, { type: 'stats', stats: computeStats(room) });
   } else if (msg.type === 'end_session') {
     room.sessionEnded = true;
     const stats = computeStats(room);
@@ -204,13 +225,36 @@ function handleJoin(room, conn, ctx) {
   return id;
 }
 
+/**
+ * What a progress report may do from where the student is, the way the game itself moves:
+ * 'advance' one stage (playing), 'same' (a screen that tells again where it is, or retries after a wrong
+ * answer), 'wrong' (back to stage 1, or 0 in the tutorial, naming the stage that was wrong), 'finish'
+ * (only from stage 8). Anything else (a skipped stage, an escape from stage 3, a wrong answer for another
+ * question) is not a step of the game and is refused.
+ */
+function stepOf(s, stage, status, wrong) {
+  const at = s.stage;
+  if (status === 'playing') {
+    if (stage === at + 1 && at < 8) return 'advance';
+    return stage === at ? 'same' : null;
+  }
+  if (status === 'wrong') {
+    if (stage === at && s.status === 'wrong') return 'same';
+    if (at === 0) return stage === 0 ? 'wrong' : null;
+    return stage === 1 && wrong === at ? 'wrong' : null;
+  }
+  if (status === 'finished') return stage === 8 && at === 8 ? 'finish' : null;
+  return null;
+}
+
 function handleProgress(room, conn, id, msg) {
   const s = room.students.get(id);
   if (!s || s.socket !== conn) return;
   if (room.sessionEnded) { send(conn, { type: 'session_ended' }); return; }
   const stage = Number(msg.stage);
-  if (!Number.isInteger(stage) || stage < 0 || stage > 8) return;
-  const status = STATUSES.has(msg.status) ? msg.status : s.status;
+  if (msg.stage === null || msg.stage === '' || !Number.isInteger(stage) || stage < 0 || stage > 8) return;
+  if (!STATUSES.has(msg.status)) return;
+  const status = msg.status;
   if (s.status === 'finished') {
     // Escaped in this run: the record stays as it was (status, stage, attempts, wrong answers, time).
     // Playing again ("처음부터 다시 플레이") only shows the teacher where the student is now.
@@ -218,17 +262,25 @@ function handleProgress(room, conn, id, msg) {
     broadcastTeachers(room, { type: 'student_update', ...pupilView(id, s) });
     return;
   }
+  const wrong = msg.wrongQuestion === undefined || msg.wrongQuestion === null ? null : Number(msg.wrongQuestion);
+  const step = stepOf(s, stage, status, wrong);
+  if (!step) {
+    // Not a step of the game: the screen is told where the server has the student, and follows it.
+    send(conn, { type: 'progress_sync', progress: { stage: s.stage, status: s.status, attempts: s.attempts } });
+    return;
+  }
+  if (step === 'advance' && stage === 1 && !s.startedAt) s.startedAt = Date.now();
+  if (step === 'wrong') {
+    // The server counts the wrong answers itself; what the screen says it counted is not taken.
+    if (s.attempts < 100000) s.attempts += 1;
+    if (wrong >= 1 && wrong <= 8 && s.wrongQuestions.length < MAX_WRONG_LOG) s.wrongQuestions.push(wrong);
+  }
   s.stage = stage;
   s.status = status;
-  const attempts = Number(msg.attempts);
-  if (Number.isInteger(attempts) && attempts >= 0 && attempts < 100000) s.attempts = attempts;
-  const wrong = Number(msg.wrongQuestion);
-  if (Number.isInteger(wrong) && wrong >= 1 && wrong <= 8 && s.wrongQuestions.length < MAX_WRONG_LOG) s.wrongQuestions.push(wrong);
-  if (status === 'finished') s.finishedAt = Date.now();
+  if (step === 'finish') s.finishedAt = Date.now();
   broadcastTeachers(room, { type: 'student_update', ...pupilView(id, s) });
   // Told once, when the last student escapes (not again on every later report or reconnect).
-  const all = [...room.students.values()];
-  if (status === 'finished' && all.every((st) => st.status === 'finished')) {
+  if (step === 'finish' && [...room.students.values()].every((st) => st.status === 'finished')) {
     broadcastTeachers(room, { type: 'all_finished', stats: computeStats(room) });
   }
 }

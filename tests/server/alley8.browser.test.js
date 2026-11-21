@@ -188,6 +188,16 @@ test('browser: the sound button mutes the ambient noise too; changing the stage 
   });
   assert.equal(counts.after, counts.before, `textures after six stage changes: ${counts.after}, before: ${counts.before}`);
   assert.equal(await stageOf(bom), 0, 'bom is back at the tutorial');
+  // the quiz board fits the question: smaller letters for a long one (up to the 120 a teacher may write)
+  const layout = (text) => bom.frame.evaluate((t) => { const l = window._game.boardLayout(t); return { size: l.size, lines: l.lines.length, height: l.lines.length * l.lineHeight, cut: l.cut, text: l.lines.join('') }; }, text);
+  const short = await layout('식물은 햇빛을 받아 잎에서 스스로 영양분을 만든다.');
+  assert.deepEqual([short.size, short.lines, short.cut], [38, 1, false], 'a short question stays large');
+  const long = await layout('가나다라마바사아자차'.repeat(12));
+  assert.equal(long.cut, false, '120 characters fit whole');
+  assert.ok(long.size < 38 && long.height <= 204, `120 characters: ${long.size}px, ${long.lines} lines, ${long.height}px high`);
+  assert.equal(long.text, '가나다라마바사아자차'.repeat(12));
+  const old = await layout('가'.repeat(300)); // only an old saved quiz can be this long
+  assert.ok(old.cut && old.height <= 204, 'too long even when small: what fits, ending with …');
 });
 
 test('browser: no status polling while the socket is connected (zero HTTP requests from the game pages in steady state)', { skip, timeout: 60000 }, async () => {
@@ -208,7 +218,7 @@ test('browser: the students walk the game; the teacher follows them; a mistake i
   await walk(anna, 'O');
   await waitShown(anna, 'explanation-modal');
   assert.match(await anna.frame.locator('#modal-explanation-text').textContent(), /90도/);
-  await teacherSees(teacher, '김하늘', '시도: 1회');
+  await teacherSees(teacher, '김하늘', '틀린 횟수: 1회');
   await anna.frame.click('#modal-retry-btn');
   await anna.frame.waitForFunction(() => window._game.currentStage === 1 && !window._game.isTransitioning, null, { timeout: 15000 });
   await waitShown(anna, 'explanation-modal', false);
@@ -228,12 +238,12 @@ test('browser: the students walk the game; the teacher follows them; a mistake i
 });
 
 test('browser: playing again after escaping ("처음부터 다시 플레이") keeps the escape and the attempts on the teacher\'s screen', { skip, timeout: 60000 }, async () => {
-  await teacherSees(teacher, '김하늘', '시도: 1회');
+  await teacherSees(teacher, '김하늘', '틀린 횟수: 1회');
   assert.match(await anna.frame.locator('#victory-screen').textContent(), /기록은 그대로/);
   await anna.frame.click('#victory-restart-btn');
   await anna.frame.waitForFunction(() => window._game.currentStage === 1 && !window._game.isTransitioning, null, { timeout: 15000 });
   await teacherSees(teacher, '김하늘', '탈출 성공 · 다시 하는 중(1번 골목)');
-  await teacherSees(teacher, '김하늘', '시도: 1회');
+  await teacherSees(teacher, '김하늘', '틀린 횟수: 1회');
   assert.equal(await teacher.frame.locator('#cnt-finished').textContent(), '2', 'still two escaped');
   assert.equal(await teacher.frame.locator('#avatars-9 .student-tag').count(), 2, 'still on the exit node');
 });
@@ -245,7 +255,7 @@ test('browser: one student\'s connection is cut; the game goes on locally, comes
   assert.equal(await chan.frame.evaluate(() => window._game.currentStage), 3, 'the screen keeps the game');
   await teacherSees(teacher, '박지우', '3번 골목'); // still on stage 3 in the list
   await waitShown(chan, 'conn-banner', false, 30000);
-  await teacherSees(teacher, '박지우', '진행 중');
+  await teacher.frame.waitForFunction(() => [...document.querySelectorAll('#student-list .student-item')].some((el) => el.textContent.includes('박지우') && el.textContent.includes('진행 중') && !el.textContent.includes('접속 끊김')), null, { timeout: 20000, polling: 100 });
   // progress made offline is reported after reconnecting
   await chan.frame.evaluate(() => window.__wss[window.__wss.length - 1].close());
   await waitShown(chan, 'conn-banner');
@@ -310,7 +320,11 @@ test('browser: ending the session stops the students and shows the results; reop
   const ranking = await teacher.frame.locator('#stats-ranking').textContent();
   assert.ok(ranking.includes('김하늘') && ranking.includes('이서준') && ranking.includes('박지우'));
   assert.match(ranking, /탈출/);
-  assert.match(ranking, /진행중\(Stage 4\)/);
+  assert.match(ranking, /진행 중\(4번 골목\)/);
+  assert.doesNotMatch(ranking, /Stage/);
+  assert.equal(await teacher.frame.locator('#stats-ranking .rank-medal', { hasText: /🥇|🥈|🥉/ }).count(), 2, 'medals only for the two who escaped');
+  assert.equal(await teacher.frame.locator('#ended-banner').isVisible(), true, 'the teacher sees that the run is ended');
+  assert.equal(await teacher.frame.locator('#btn-end-session').isDisabled(), true);
   for (const who of [anna, bom, chan]) await waitShown(who, 'session-ended-modal');
   // the teacher reloads the page of the results: they are still there
   await teacher.page.reload();

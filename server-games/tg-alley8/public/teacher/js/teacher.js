@@ -1,21 +1,14 @@
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
-const DEFAULT_QUIZ_DATA = [
-  {"id":1,"subject":"생활안전","question":"횡단보도의 초록불이 깜빡일 때는 지금 바로 뛰어 건너야 한다.","answer":"X","explanation":"초록불이 깜빡일 때는 무리하게 건너지 말고, 다음 보행 신호를 안전선 뒤에서 기다려야 해요."},
-  {"id":2,"subject":"과학","question":"식물은 햇빛을 받아 잎에서 스스로 영양분을 만든다.","answer":"O","explanation":"식물은 잎 속의 엽록체에서 햇빛, 물, 이산화탄소를 이용해 광합성을 하여 양분을 만듭니다."},
-  {"id":3,"subject":"수학","question":"직사각형의 네 각의 크기의 합은 180도이다.","answer":"X","explanation":"직사각형의 네 각은 모두 90도(직각)이므로, 90° × 4 = 360도입니다."},
-  {"id":4,"subject":"사회","question":"소방서는 우리 고장의 안전을 지켜주는 공공기관이다.","answer":"O","explanation":"소방서, 경찰서, 주민센터, 보건소 등은 주민들의 생활과 안전을 돕기 위해 세워진 공공기관입니다."},
-  {"id":5,"subject":"환경","question":"투명 페트병은 비닐 라벨을 떼지 않고 그대로 분리배출해야 한다.","answer":"X","explanation":"투명 페트병은 내용물을 비우고 라벨 비닐을 깨끗이 떼어낸 뒤, 압착하여 따로 배출해야 재활용이 가능합니다."},
-  {"id":6,"subject":"국어","question":"'감기 빨리 낳으세요'와 '나으세요' 중 맞는 표현은 '나으세요'이다.","answer":"O","explanation":"병이나 상처가 치료되는 것은 '낫다(나으세요)'이며, 아기나 알을 몸 밖으로 내보내는 것은 '낳다'입니다."},
-  {"id":7,"subject":"디지털","question":"온라인 게임 채팅창에 내 전화번호나 집 주소를 알려주어도 안전하다.","answer":"X","explanation":"이름, 전화번호, 집 주소, 학교 등 개인정보는 온라인상에서 낯선 사람에게 절대 공개하면 안 됩니다."},
-  {"id":8,"subject":"상식","question":"대한민국 국기(태극기)의 네 모서리 괘는 '건·곤·감·리'이다.","answer":"O","explanation":"태극기의 네 모서리 괘는 하늘(건), 땅(곤), 달과 물(감), 해와 불(리)을 상징하는 '건·곤·감·리'입니다."}
-];
-
 let ws = null;
 let students = {};
 let currentQuizData = [];
+let defaultQuizzes = [];
 let sessionStats = null;
+let sessionEnded = false;
+let statsDismissedAfterEnd = false;
+let waitingStats = false;
 
 // 화면 안 확인 창 (confirm 대신). 확인하면 true, 취소하면 false로 풀린다.
 function askConfirm(message) {
@@ -44,11 +37,32 @@ function editorError(text) {
   document.getElementById('quiz-edit-error').textContent = text || '';
 }
 
+function stageText(stage) {
+  return stage === 0 ? '튜토리얼' : `${stage}번 골목`;
+}
+
 function studentBadge(s) {
-  if (s.connected === false) return '접속 끊김';
-  if (s.status !== 'finished') return '진행 중';
-  if (s.replayStage == null) return '탈출 성공';
-  return `탈출 성공 · 다시 하는 중(${s.replayStage === 0 ? '튜토리얼' : `${s.replayStage}번 골목`})`;
+  if (s.status === 'finished') {
+    if (s.replayStage == null) return '탈출 성공';
+    return `탈출 성공 · 다시 하는 중(${stageText(s.replayStage)})`;
+  }
+  if (s.status === 'wrong') return '오답 해설 보는 중';
+  return '진행 중';
+}
+
+function formatElapsed(sec) {
+  if (typeof sec !== 'number') return '-';
+  return `${Math.floor(sec / 60)}분 ${sec % 60}초`;
+}
+
+function applyEndedState(ended) {
+  sessionEnded = !!ended;
+  const banner = document.getElementById('ended-banner');
+  const btn = document.getElementById('btn-end-session');
+  banner.hidden = !sessionEnded;
+  btn.disabled = sessionEnded;
+  btn.textContent = sessionEnded ? '마감됨' : '🏁 세션 마감';
+  if (!sessionEnded) statsDismissedAfterEnd = false;
 }
 
 function sendToServer(obj) {
@@ -67,9 +81,11 @@ function connect() {
       try { msg = JSON.parse(e.data); } catch { return; }
       switch(msg.type) {
         case 'server_info':
-          currentQuizData = msg.quizData && msg.quizData.length ? msg.quizData : [...DEFAULT_QUIZ_DATA];
+          if (Array.isArray(msg.defaultQuizzes)) defaultQuizzes = msg.defaultQuizzes;
+          currentQuizData = msg.quizData && msg.quizData.length ? msg.quizData : defaultQuizzes.map(q => ({ ...q }));
           buildRail();
-          renderQuizList();
+          renderQuizListView();
+          applyEndedState(msg.sessionEnded);
           break;
         case 'student_list':
           students = {};
@@ -89,17 +105,25 @@ function connect() {
           if (msg.quizData) currentQuizData = msg.quizData;
           document.getElementById('quiz-edit-modal').classList.remove('active');
           editorError('');
-          renderQuizList();
-          notify('퀴즈를 저장하고 학생들에게 배포했어요.');
+          renderQuizListView();
+          notify(sessionEnded ? '퀴즈를 저장했어요. 다음 판부터 쓰여요.' : '퀴즈를 저장하고 학생들에게 배포했어요.');
           break;
         case 'quiz_error':
           notify(msg.reason || '퀴즈를 저장하지 못했어요.');
           editorError(msg.reason || '퀴즈를 저장하지 못했어요.');
           break;
         case 'final_stats':
+          sessionStats = msg.stats;
+          applyEndedState(true);
+          if (!statsDismissedAfterEnd) showStats(msg.stats);
+          break;
         case 'all_finished':
           sessionStats = msg.stats;
-          showStats(msg.stats);
+          notify('모든 학생이 탈출했어요. 📊 결과 보기로 결과를 볼 수 있어요.');
+          break;
+        case 'stats':
+          sessionStats = msg.stats;
+          if (waitingStats) { waitingStats = false; showStats(msg.stats); }
           break;
       }
     },
@@ -148,14 +172,13 @@ function renderStudentList() {
     const item = document.createElement('div');
     item.className = 'student-item';
     const init = s.name.charAt(0);
-    const stageText = s.stage === 0 ? '튜토리얼' : `${s.stage}번 골목`;
     item.innerHTML = `
       <div class="student-avatar">${escapeHtml(init)}</div>
       <div class="student-info">
         <div class="student-name">${escapeHtml(s.name)}</div>
-        <div class="student-meta">현재 ${escapeHtml(stageText)} | 시도: ${escapeHtml(s.attempts)}회</div>
+        <div class="student-meta">현재 ${escapeHtml(stageText(s.stage))} | 틀린 횟수: ${escapeHtml(s.attempts)}회</div>
       </div>
-      <div class="student-status-badge ${escapeHtml(s.status)}">${escapeHtml(studentBadge(s))}</div>
+      <div class="student-status-badge ${escapeHtml(s.status)}">${escapeHtml(studentBadge(s))}</div>${s.connected === false ? '<span class="conn-tag">접속 끊김</span>' : ''}
     `;
     list.appendChild(item);
   });
@@ -175,14 +198,10 @@ function renderAll() {
   renderCounters();
 }
 
-function renderQuizList() {
+function renderQuizListView() {
   const listView = document.getElementById('quiz-list-view');
-  const editorList = document.getElementById('quiz-editor-list');
   listView.innerHTML = '';
-  editorList.innerHTML = '';
-
   currentQuizData.forEach((q, idx) => {
-    // List view
     const item = document.createElement('div');
     item.className = 'quiz-item';
     item.innerHTML = `
@@ -194,13 +213,18 @@ function renderQuizList() {
       <div class="quiz-explanation">${escapeHtml(q.explanation)}</div>
     `;
     listView.appendChild(item);
+  });
+}
 
-    // Editor view
+function renderEditor(list) {
+  const editorList = document.getElementById('quiz-editor-list');
+  editorList.innerHTML = '';
+  list.forEach((q, idx) => {
     const editCard = document.createElement('div');
     editCard.className = 'quiz-edit-card';
     editCard.innerHTML = `
       <div class="quiz-edit-row">
-        <div><label>문제 번호/과목</label><input type="text" id="edit-subj-${idx}" value="${escapeHtml(q.subject)}"></div>
+        <div><label>과목</label><input type="text" id="edit-subj-${idx}" maxlength="12" value="${escapeHtml(q.subject)}"></div>
         <div><label>정답 (O 또는 X)</label>
           <select id="edit-ans-${idx}">
             <option value="O" ${q.answer==='O'?'selected':''}>O</option>
@@ -208,16 +232,25 @@ function renderQuizList() {
           </select>
         </div>
       </div>
-      <label>질문</label><textarea id="edit-q-${idx}">${escapeHtml(q.question)}</textarea>
-      <label>해설</label><textarea id="edit-exp-${idx}">${escapeHtml(q.explanation)}</textarea>
+      <label>질문</label><textarea id="edit-q-${idx}" maxlength="120">${escapeHtml(q.question)}</textarea>
+      <span class="char-count" id="edit-q-count-${idx}">${(q.question || '').length}/120</span>
+      <label>해설</label><textarea id="edit-exp-${idx}" maxlength="300">${escapeHtml(q.explanation)}</textarea>
     `;
     editorList.appendChild(editCard);
   });
 }
 
+document.getElementById('quiz-editor-list').addEventListener('input', (e) => {
+  const m = /^edit-q-(\d+)$/.exec(e.target.id || '');
+  if (!m) return;
+  const c = document.getElementById(`edit-q-count-${m[1]}`);
+  if (c) c.textContent = `${e.target.value.length}/120`;
+});
+
 function collectQuizEdits() {
   const newQuiz = [];
-  currentQuizData.forEach((_, idx) => {
+  const count = document.querySelectorAll('#quiz-editor-list .quiz-edit-card').length;
+  for (let idx = 0; idx < count; idx++) {
     newQuiz.push({
       id: idx + 1,
       subject: document.getElementById(`edit-subj-${idx}`).value,
@@ -225,7 +258,7 @@ function collectQuizEdits() {
       answer: document.getElementById(`edit-ans-${idx}`).value,
       explanation: document.getElementById(`edit-exp-${idx}`).value
     });
-  });
+  }
   return newQuiz;
 }
 
@@ -233,18 +266,24 @@ function showStats(stats) {
   const modal = document.getElementById('stats-modal');
   const rankView = document.getElementById('stats-ranking');
   const wrongView = document.getElementById('stats-wrong-bars');
-  
+
   rankView.innerHTML = '';
-  stats.ranking.forEach((r, idx) => {
-    const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx+1}위`;
-    const timeStr = r.elapsedSec ? `${r.elapsedSec}초` : '-';
+  let place = 0;
+  (stats.ranking || []).forEach((r) => {
+    const done = r.status === 'finished';
+    let medal = '–';
+    if (done) {
+      place++;
+      medal = place === 1 ? '🥇' : place === 2 ? '🥈' : place === 3 ? '🥉' : `${place}위`;
+    }
+    const statusStr = done ? '탈출' : `진행 중(${stageText(r.stage || 0)})`;
     const item = document.createElement('div');
     item.className = 'rank-item';
     item.innerHTML = `
-      <div class="rank-medal">${medal}</div>
+      <div class="rank-medal">${escapeHtml(medal)}</div>
       <div class="rank-info">
         <div class="student-name">${escapeHtml(r.name)}</div>
-        <div class="rank-meta">소요시간: ${escapeHtml(timeStr)} | 총 시도: ${escapeHtml(r.attempts)} | 상태: ${escapeHtml(r.status === 'finished'?'탈출':'진행중(Stage '+r.stage+')')}</div>
+        <div class="rank-meta">걸린 시간: ${escapeHtml(formatElapsed(r.elapsedSec))} | 틀린 횟수: ${escapeHtml(r.attempts)}회 | 상태: ${escapeHtml(statusStr)}</div>
       </div>
     `;
     rankView.appendChild(item);
@@ -252,30 +291,48 @@ function showStats(stats) {
 
   wrongView.innerHTML = '';
   const totalSt = stats.totalStudents || 1;
-  Object.keys(stats.wrongByQuestion).forEach(qNum => {
-    const count = stats.wrongByQuestion[qNum];
-    const pct = Math.min(100, Math.round((count / totalSt) * 100));
-    const row = document.createElement('div');
-    row.className = 'wrong-bar-row';
-    row.innerHTML = `
-      <div class="wrong-label">Q${escapeHtml(qNum)}</div>
-      <div class="wrong-bar-container"><div class="wrong-bar-fill" style="width:${pct}%"></div></div>
-      <div class="wrong-count">${escapeHtml(count)}명</div>
-    `;
-    wrongView.appendChild(row);
+  const wrong = stats.wrongByQuestion || {};
+  const rows = [];
+  currentQuizData.forEach((q, idx) => {
+    const w = wrong[String(idx + 1)];
+    if (w && w.students > 0) rows.push({ n: idx + 1, q, w });
   });
+  rows.sort((a, b) => b.w.students - a.w.students);
+  if (!rows.length) {
+    wrongView.innerHTML = '<div class="empty-note">틀린 문제가 없어요.</div>';
+  } else {
+    const note = document.createElement('div');
+    note.className = 'wrong-note';
+    note.textContent = '막대: 틀린 학생 비율 · 괄호: 틀린 횟수 합';
+    wrongView.appendChild(note);
+    rows.forEach(({ n, q, w }) => {
+      const pct = Math.min(100, Math.round((w.students / totalSt) * 100));
+      const text = String(q.question || '');
+      const label = `Q${n}. ${text.slice(0, 24)}${text.length > 24 ? '…' : ''}`;
+      const row = document.createElement('div');
+      row.className = 'wrong-bar-row';
+      row.innerHTML = `
+        <div class="wrong-label" title="${escapeHtml(label)}">${escapeHtml(label)}</div>
+        <div class="wrong-bar-container"><div class="wrong-bar-fill" style="width:${pct}%"></div></div>
+        <div class="wrong-count">${escapeHtml(w.students)}명 (${escapeHtml(w.times)}번)</div>
+      `;
+      wrongView.appendChild(row);
+    });
+  }
 
   modal.classList.add('active');
 }
 
 document.getElementById('btn-end-session').addEventListener('click', async () => {
   if (await askConfirm('세션을 마감하면 학생들의 화면이 멈추고 결과를 집계합니다. 마감하시겠습니까?')) {
+    statsDismissedAfterEnd = false;
     sendToServer({ type: 'end_session' });
   }
 });
 
 document.getElementById('btn-open-quiz-edit').addEventListener('click', () => {
   editorError('');
+  renderEditor(currentQuizData);
   document.getElementById('quiz-edit-modal').classList.add('active');
 });
 
@@ -286,8 +343,8 @@ document.getElementById('btn-close-quiz-edit').addEventListener('click', () => {
 
 document.getElementById('btn-reset-quizzes').addEventListener('click', async () => {
   if(await askConfirm('모든 퀴즈를 기본값으로 되돌리시겠습니까?')) {
-    currentQuizData = [...DEFAULT_QUIZ_DATA];
-    renderQuizList();
+    editorError('');
+    renderEditor(defaultQuizzes.map(q => ({ ...q })));
   }
 });
 
@@ -304,6 +361,15 @@ document.getElementById('btn-broadcast-quiz').addEventListener('click', async ()
 
 document.getElementById('btn-close-stats').addEventListener('click', () => {
   document.getElementById('stats-modal').classList.remove('active');
+  if (sessionEnded) statsDismissedAfterEnd = true;
+});
+
+document.getElementById('btn-show-stats').addEventListener('click', () => {
+  waitingStats = true;
+  if (!sendToServer({ type: 'get_stats' })) {
+    waitingStats = false;
+    notify('서버와 연결이 끊겨 있어요. 연결되면 다시 눌러 주세요.');
+  }
 });
 
 connect();
