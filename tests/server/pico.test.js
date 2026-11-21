@@ -1,4 +1,4 @@
-// tg-pico (피코 파크) as a server game, without a browser: the packaged game is unpacked into a temp
+// tg-pico (피코) as a server game, without a browser: the packaged game is unpacked into a temp
 // folder and run as its own process (like the gateway does), then driven with hand-made context
 // headers and WebSocket clients: identity, roles, groups, classes, runs, custom maps, results, state keeping.
 import { test, after } from 'node:test';
@@ -283,7 +283,7 @@ test('pico: groups; two students with the same name are two people; groups and c
   const walkId = up.json().map.id;
   t.mark();
   t.say({ event: 'SET_STAGE_SET', mapIds: [walkId, 'no-such-map'] });
-  assert.deepEqual((await t.until('SESSION_CONFIG_CHANGED')).stageSet, [walkId], 'unknown map ids are dropped');
+  assert.deepEqual((await t.until('SESSION_CONFIG_CHANGED')).stageSet, [{ mapId: walkId }], 'unknown map ids are dropped');
   assert.equal(t.init.sessionState.totalGroups, 6);
   assert.equal(Object.keys(t.init.sessionState.groups).length, 6);
   assert.equal(t.init.sessionState.subject, 'MATH');
@@ -486,7 +486,7 @@ test('pico: the results CSV lists every group and everybody who took part (names
   const res = await ask(game, '/api/report/csv', ctxHeader('teacher', 'teacher-1'));
   assert.equal(res.status, 200);
   assert.match(res.headers['content-type'], /text\/csv/);
-  assert.match(res.headers['content-disposition'], /attachment; filename="edupark_class_report\.csv"/);
+  assert.match(res.headers['content-disposition'], /attachment; filename="pico_class_report\.csv"/);
   const lines = res.text.replace(/^﻿/, '').trim().split('\n');
   assert.equal(lines[0], '모둠,과목,단원,조원 명단,클리어 스테이지 수,총 소요 시간,세부 기록');
   assert.equal(lines.length, 7, 'header and six groups');
@@ -723,4 +723,33 @@ test('pico: a screen that comes back after its group cleared is told so; a group
   assert.equal(ok.hasGroup, false, 'no seventh character: the returning student picks a group again');
   assert.equal((await two.until('JOIN_GROUP_REJECTED')).code, 'GROUP_FULL');
   for (const s of [t, back, seventh, two, ...six.slice(2)]) s.close();
+});
+
+test('pico: the teacher types the problems; the students get the board without the answers; a problem that cannot be used is refused with a reason', async () => {
+  assert.equal((await restore(game, 'c8')).status, 204);
+  const t = await teacherOf(game, 'c8');
+  t.mark();
+  t.say({ event: 'SET_STAGE_SET', stages: [{ problem: '5 × [4] = [20]', decoys: ['8'] }, { problem: '가나다라마바사 1' }] });
+  const refused = await t.until('ERROR');
+  assert.match(refused.message, /^2단계 문제: .*너무 길어요/);
+  assert.deepEqual((await view(t)).stageSet, [], 'nothing changed');
+  t.mark();
+  t.say({ event: 'SET_STAGE_SET', stages: [{ problem: '5  ×  [4] = [20]', decoys: '8' }, { problem: '나는 학교에 갑니다' }] });
+  const set = (await t.until('SESSION_CONFIG_CHANGED')).stageSet;
+  assert.deepEqual(set, [{ problem: '5 × [4] = [20]', decoys: ['8'] }, { problem: '나는 학교에 갑니다', decoys: [] }]);
+  const a = await studentOf(game, 1, 'c8');
+  await hello(a, 1);
+  t.say({ event: 'START_STAGE_COMMAND', groupId: 1 });
+  const start = await a.until('STAGE_START_SIGNAL');
+  const text = JSON.stringify(start);
+  assert.equal(start.map.title, '5 × □ = □');
+  assert.equal(start.map.problem, undefined, 'the teacher\'s answer is not sent to students');
+  const hidden = start.map.entities.sockets.filter((q) => q.hidden);
+  assert.equal(hidden.length, 2);
+  assert.ok(hidden.every((q) => q.token === ''), 'the asked words are not on the students\' board');
+  assert.deepEqual(start.map.entities.sockets.filter((q) => !q.hidden).map((q) => q.token), ['5', '×', '=']);
+  assert.ok(!/"token":"(4|20)"/.test(text));
+  assert.deepEqual(start.map.entities.blocks.filter((b) => !b.fixed && b.text).map((b) => b.text).sort(), ['20', '4', '8']);
+  assert.equal((await view(t)).sessionState.groups[1].stageTitle, '5 × [4] = [20]', 'the teacher sees the problem with its answer');
+  a.close(); t.close();
 });

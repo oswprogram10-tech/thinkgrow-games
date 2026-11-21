@@ -368,3 +368,44 @@ test('engine: the same inputs always give the same board (the server and a repla
   };
   assert.equal(once(), once());
 });
+
+// ------------------------------------------------------------- stages from a teacher's problem
+test('engine: a teacher\'s problem is read into words and blanks, with clear reasons when it cannot be used', () => {
+  const all = E.parseProblem('나는  학교에 갑니다');
+  assert.equal(all.ok, true);
+  assert.deepEqual(all.tokens.map((t) => [t.text, t.blank]), [['나는', true], ['학교에', true], ['갑니다', true]], 'no brackets: every word is asked');
+  assert.equal(all.display, '낱말 3개를 순서대로', 'the title does not give the answer');
+  const some = E.parseProblem('5 × [4] = [20]', '8, 15');
+  assert.deepEqual(some.tokens.map((t) => [t.text, t.blank]), [['5', false], ['×', false], ['4', true], ['=', false], ['20', true]]);
+  assert.deepEqual(some.decoys, ['8', '15']);
+  assert.equal(some.display, '5 × □ = □');
+  for (const [text, decoys, words] of [['', '', '입력'], ['[4 + 5', '', '감싸야'], ['1 2 3 4 5 6 7 8', '', '7개'], ['1 2 3 4 5 6 7', '', '6개까지'], ['가나다라마바사 1', '', '너무 길어요'], ['1 + 1 = 2', 'a b c d', '함정'], ['나는 [학교에] 간다', 'a b c d', '함정']]) {
+    const r = E.parseProblem(text, decoys);
+    assert.equal(r.ok, false, text);
+    assert.match(r.error, new RegExp(words), text);
+  }
+});
+
+test('engine: a problem stage hides the asked words, mixes the blocks, prints the given words, and one student can solve it', () => {
+  for (const [text, decoys] of [['5 × [4] = [20]', '8'], ['나는 학교에 갑니다', ''], ['3 + 4 = 7', '']]) {
+    const r = E.stageFromProblem(text, decoys);
+    assert.equal(r.ok, true, text);
+    assert.deepEqual(E.checkMap(r.map), [], text);
+    const w = E.createWorld(r.map);
+    const asked = w.sockets.filter((s) => s.hidden);
+    assert.ok(asked.length > 0 && w.sockets.filter((s) => !s.hidden).every((s) => s.filled >= 0), 'given words are already in place');
+    const looseOrder = w.blocks.filter((b) => !b.fixed && b.text).map((b) => b.text);
+    assert.notDeepEqual(looseOrder.slice(0, asked.length), asked.map((s) => s.token), 'the blocks do not start in the answer order');
+    E.addPlayer(w, 0, {});
+    const events = [];
+    const sw = w.switches[0];
+    assert.ok(placeBlock(w, 0, '', sw.x + sw.w / 2, events), 'stone on the switch');
+    for (const s of asked) {
+      assert.ok(placeBlock(w, 0, s.token, s.cx * CELL + CELL / 2, events), `${text}: ${s.token} placed`);
+      assert.equal(blockOf(w, s.token).locked, true, `${text}: ${s.token} locked`);
+    }
+    assert.equal(w.exitOpen, true, text);
+    const decoyBlocks = w.blocks.filter((b) => decoys.split(/[\s,]+/).filter(Boolean).includes(b.text));
+    assert.ok(decoyBlocks.every((b) => !b.locked), 'decoys are never taken');
+  }
+});

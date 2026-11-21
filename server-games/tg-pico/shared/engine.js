@@ -89,6 +89,106 @@
     };
   }
 
+  // ------------------------------------------------------------- stages from a teacher's problem
+  const PROBLEM = { MAX_TOKENS: 7, MAX_DECOYS: 3, MAX_TOKEN_CHARS: 6, MAX_TEXT_CHARS: 80 };
+  const chars = (t) => Array.from(t).length;
+  // Problem layout: start 1, stone 3, switch 5, door 13, loose blocks every other cell (a character fits
+  // between two blocks), the sockets end at column 27, the exit ledge is columns 30-31.
+  const P_LAYOUT = { spawn: 1, stone: 3, switchAt: 5, door: 13, left: [7, 9, 11], rightFrom: 15, lastSocket: 27 };
+  const firstSocket = (n) => P_LAYOUT.lastSocket - n + 1;
+  /** Cells where the loose blocks of a problem with n words start (every other cell, both sides of the door). */
+  function looseCells(n) {
+    const cells = P_LAYOUT.left.slice();
+    for (let c = P_LAYOUT.rightFrom; c <= firstSocket(n) - 2; c += 2) cells.push(c);
+    return cells;
+  }
+
+  /**
+   * Read a teacher's problem. Words are split by spaces. A word in [brackets] is a blank the group fills with
+   * a block; the other words are printed in their sockets. Without any brackets every word is a blank (put
+   * the words in order). Decoys are wrong blocks (spaces or commas between them).
+   * @returns {{ok: true, tokens: {text: string, blank: boolean}[], decoys: string[], display: string} | {ok: false, error: string}}
+   */
+  function parseProblem(text, decoys = '') {
+    const bad = (error) => ({ ok: false, error });
+    const raw = typeof text === 'string' ? text.replace(/\s+/g, ' ').trim() : '';
+    if (!raw) return bad('문제를 입력해 주세요.');
+    if (chars(raw) > PROBLEM.MAX_TEXT_CHARS) return bad(`문제는 ${PROBLEM.MAX_TEXT_CHARS}자까지 쓸 수 있어요.`);
+    const words = raw.split(' ');
+    const anyBracket = words.some((w) => /^\[.*\]$/.test(w));
+    if (/[[\]]/.test(raw.replace(/(^|\s)\[[^\s[\]]+\](?=\s|$)/g, ' '))) return bad('[ ] 는 낱말 하나를 통째로 감싸야 해요. 예: 5 × [4] = [20]');
+    const tokens = words.map((w) => {
+      const blank = anyBracket ? /^\[.*\]$/.test(w) : true;
+      return { text: blank && anyBracket ? w.slice(1, -1) : w, blank };
+    });
+    if (tokens.length > PROBLEM.MAX_TOKENS) return bad(`낱말은 ${PROBLEM.MAX_TOKENS}개까지 쓸 수 있어요(지금 ${tokens.length}개).`);
+    const long = tokens.find((t) => chars(t.text) > PROBLEM.MAX_TOKEN_CHARS);
+    if (long) return bad(`「${long.text}」이(가) 너무 길어요. 낱말 하나는 ${PROBLEM.MAX_TOKEN_CHARS}자까지예요.`);
+    const list = (typeof decoys === 'string' ? decoys : Array.isArray(decoys) ? decoys.join(' ') : '').split(/[\s,]+/).filter(Boolean);
+    if (list.length > PROBLEM.MAX_DECOYS) return bad(`함정 블록은 ${PROBLEM.MAX_DECOYS}개까지예요.`);
+    const longDecoy = list.find((t) => chars(t) > PROBLEM.MAX_TOKEN_CHARS);
+    if (longDecoy) return bad(`함정 블록 「${longDecoy}」이(가) 너무 길어요.`);
+    const blanks = tokens.filter((t) => t.blank).length;
+    const room = looseCells(tokens.length).length;
+    if (blanks + list.length > room) return bad(`낱말이 ${tokens.length}개인 문제는 빈칸과 함정 블록을 합쳐 ${room}개까지 놓을 수 있어요(지금 ${blanks + list.length}개). 빈칸이나 함정을 줄여 주세요.`);
+    const display = blanks === tokens.length ? `낱말 ${tokens.length}개를 순서대로` : tokens.map((t) => (t.blank ? '□' : t.text)).join(' ');
+    return { ok: true, tokens, decoys: list, display };
+  }
+
+  /** The same order every time for the same problem (server and screens agree), but not the answer's order. */
+  function shuffled(items, seedText) {
+    let h = 2166136261;
+    for (const ch of seedText) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    const out = items.slice();
+    for (let i = out.length - 1; i > 0; i -= 1) {
+      h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+      const j = h % (i + 1);
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    // never hand out the blanks already in answer order when they could be mixed
+    if (out.length > 1 && out.every((x, i) => x === items[i])) out.push(out.shift());
+    return out;
+  }
+
+  /**
+   * A stage built from a teacher's problem on the built-in layout: a stone or a friend holds the switch, the
+   * door cannot be jumped, the sockets stand in a row before the exit ledge, the blocks start mixed up on
+   * both sides of the door, and when two or more words are asked one of them is heavy (two pushers).
+   * @returns {{ok: true, map: object} | {ok: false, error: string}}
+   */
+  function stageFromProblem(text, decoys = '') {
+    const parsed = parseProblem(text, decoys);
+    if (!parsed.ok) return parsed;
+    const n = parsed.tokens.length;
+    const first = firstSocket(n);
+    const grid = emptyGrid();
+    for (let c = 0; c < COLS; c += 1) grid[ROWS - 1][c] = TILE.SOLID;
+    for (let r = 15; r <= 16; r += 1) for (let c = 30; c < COLS; c += 1) grid[r][c] = TILE.SOLID;
+    const sockets = parsed.tokens.map((t, k) => ({ x: first + k, y: 16, token: t.text, hidden: t.blank }));
+    const fixed = parsed.tokens.map((t, k) => ({ t, k })).filter(({ t }) => !t.blank)
+      .map(({ t, k }) => ({ text: t.text, x: first + k, y: 16, heavy: false, fixed: true }));
+    const asked = parsed.tokens.filter((t) => t.blank).map((t) => t.text);
+    const loose = shuffled(asked.map((t) => ({ text: t, decoy: false })).concat(parsed.decoys.map((t) => ({ text: t, decoy: true }))), parsed.tokens.map((t) => t.text).join(' '));
+    const cells = looseCells(n);
+    const heavyIndex = asked.length >= 2 ? loose.findIndex((b) => !b.decoy) : -1;
+    const blocks = [{ text: '', x: P_LAYOUT.stone, y: 16, heavy: false }]
+      .concat(loose.map((b, k) => ({ text: b.text, x: cells[k], y: 16, heavy: k === heavyIndex })))
+      .concat(fixed);
+    const answer = parsed.tokens.some((t) => !t.blank) ? parsed.tokens.map((t) => (t.blank ? `[${t.text}]` : t.text)).join(' ') : parsed.tokens.map((t) => t.text).join(' ');
+    return {
+      ok: true,
+      map: {
+        title: Array.from(parsed.display).slice(0, 60).join(''), subject: 'CUSTOM', time_limit: 300, grid,
+        entities: {
+          playersSpawn: { x: P_LAYOUT.spawn, y: 16 }, exitDoor: { x: 30, y: 14 },
+          switches: [{ x: P_LAYOUT.switchAt, y: 16, linkedDoor: 0 }], doors: [{ x: P_LAYOUT.door, y: 16, h: 4 }],
+          sockets, blocks,
+        },
+        problem: { text: answer, decoys: parsed.decoys }, // for the teacher only (the screens show `title`)
+      },
+    };
+  }
+
   /** Problems that make a map unfair or unplayable (empty list when fine). Messages are for teachers. */
   function checkMap(map) {
     const problems = [];
@@ -106,6 +206,9 @@
     const doors = (e.doors || []).length;
     (e.switches || []).forEach((s, i) => { if ((s.linkedDoor || 0) >= doors) problems.push(`스위치 ${i + 1}번에 이어진 문이 없습니다.`); });
     (e.doors || []).forEach((d, i) => { if (d.y - (d.h || 3) + 1 < 0) problems.push(`문 ${i + 1}번이 판 위로 넘칩니다.`); });
+    (e.blocks || []).forEach((b, i) => {
+      if (b.fixed && !(e.sockets || []).some((q) => q.x === b.x && q.y === b.y && (q.token || '') === (b.text || ''))) problems.push(`미리 놓인 블록 ${i + 1}번이 맞는 정답 칸 위에 있지 않습니다.`);
+    });
     const tokens = (e.sockets || []).map((s) => s.token || '').filter(Boolean);
     const texts = (e.blocks || []).map((b) => b.text || '');
     for (const t of new Set(tokens)) {
@@ -136,19 +239,26 @@
       players: [],
       blocks: (e.blocks || []).map((b, i) => {
         const home = blockHome(b);
-        return { i, text: String(b.text ?? ''), heavy: b.heavy === true, home, x: home.x, y: home.y, w: BLOCK, h: BLOCK, vx: 0, vy: 0, onGround: false, locked: false, wrongAt: -1, wrongTicks: 0 };
+        // fixed: printed in its socket from the start (a word of the problem that is given, not asked)
+        return { i, text: String(b.text ?? ''), heavy: b.heavy === true, fixed: b.fixed === true, home, x: home.x, y: home.y, w: BLOCK, h: BLOCK, vx: 0, vy: 0, onGround: false, locked: b.fixed === true, wrongAt: -1, wrongTicks: 0 };
       }),
       switches: (e.switches || []).map((s) => ({ x: s.x * CELL + 5, y: s.y * CELL + CELL - 12, w: CELL - 10, h: 12, door: s.linkedDoor || 0, pressed: false })),
       doors: (e.doors || []).map((d) => {
         const h = d.h || 3;
         return { x: d.x * CELL + (CELL - DOOR_W) / 2, y: (d.y - h + 1) * CELL, w: DOOR_W, h: h * CELL, progress: 0 };
       }),
-      sockets: (e.sockets || []).map((s) => ({ cx: s.x, cy: s.y, token: String(s.token ?? ''), filled: -1 })),
+      // hidden: the screen shows "?" instead of the token (the answer is not printed on the floor)
+      sockets: (e.sockets || []).map((s) => ({ cx: s.x, cy: s.y, token: String(s.token ?? ''), hidden: s.hidden === true, filled: -1 })),
       doorsForced: false,
       exitOpen: false,
       cleared: false,
     };
-    world.exitOpen = world.sockets.length === 0;
+    for (const b of world.blocks) {
+      if (!b.fixed) continue;
+      const at = world.sockets.findIndex((q) => q.filled < 0 && q.cx * CELL + (CELL - BLOCK) / 2 === b.home.x && (q.cy + 1) * CELL === b.home.y + BLOCK);
+      if (at >= 0) world.sockets[at].filled = b.i;
+    }
+    world.exitOpen = world.sockets.every((q) => q.filled >= 0);
     return world;
   }
 
@@ -442,7 +552,7 @@
 
   return {
     CELL, COLS, ROWS, STEP_MS, PLAYER_W, PLAYER_H, BLOCK, MAX_PLAYERS, TILE, ONEWAY_TOP,
-    defaultStage, checkMap, createWorld, addPlayer, removePlayer, setActive, setInput, forceOpenDoors, resetBlocks,
+    defaultStage, checkMap, parseProblem, stageFromProblem, PROBLEM, createWorld, addPlayer, removePlayer, setActive, setInput, forceOpenDoors, resetBlocks,
     step, snapshot, applySnapshot, exitRect, overlap,
   };
 }));

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>에듀 파크 (Edu-Park) - 교사용 맵 커스텀 스튜디오</title>
+  <title>피코 - 맵 스튜디오</title>
   <style>
     :root {
       --bg-dark: #12151c;
@@ -253,7 +253,7 @@
     <div class="header-left">
       <a class="back" id="backLink" href="./">← 관제 화면</a>
       <div class="logo">
-        <span>🎮 에듀 파크</span>
+        <span>🎮 피코</span>
         <span class="badge">MAP STUDIO</span>
       </div>
       <div class="select-group">
@@ -983,7 +983,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `edupark_stage_${Date.now()}.json`;
+        a.download = `pico_stage_${Date.now()}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();

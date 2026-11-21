@@ -1,5 +1,5 @@
 'use strict';
-// 피코 파크 (pico) as a server game: one room per class, six groups (모둠) per room, WebSocket for the
+// 피코 (pico) as a server game: one room per class, six groups (모둠) per room, WebSocket for the
 // teacher (/ws/teacher) and the students (/ws/student). Identity comes from the gateway (kit/context):
 // there is no join code, no name field, no QR. A student is told apart by actor_id (two students with
 // the same name are two people). Custom maps made in the studio are uploaded over HTTP and are class data.
@@ -109,8 +109,8 @@ function validateMap(input) {
   };
   const switches = list('switches', (s) => (s.linkedDoor === undefined || isInt(s.linkedDoor, 0, MAP_LIMITS.doors - 1) ? { x: s.x, y: s.y, linkedDoor: s.linkedDoor || 0 } : null));
   const doors = list('doors', (d) => (d.h === undefined || isInt(d.h, 1, MAP_ROWS) ? { x: d.x, y: d.y, h: d.h || 3, open: false } : null));
-  const sockets = list('sockets', (s) => ({ x: s.x, y: s.y, token: cleanText(s.token, MAP_TOKEN_CHARS) }));
-  const blocks = list('blocks', (b) => ({ text: cleanText(b.text, MAP_TOKEN_CHARS), x: b.x, y: b.y, heavy: b.heavy === true }));
+  const sockets = list('sockets', (s) => ({ x: s.x, y: s.y, token: cleanText(s.token, MAP_TOKEN_CHARS), hidden: s.hidden === true }));
+  const blocks = list('blocks', (b) => ({ text: cleanText(b.text, MAP_TOKEN_CHARS), x: b.x, y: b.y, heavy: b.heavy === true, fixed: b.fixed === true }));
   const lists = { switches, doors, sockets, blocks };
   for (const [name, value] of Object.entries(lists)) {
     if (value === null) return bad('맵의 놓인 물건 정보가 올바르지 않습니다.');
@@ -190,7 +190,7 @@ state.persist({
         subject: SUBJECTS.has(data.config.subject) ? data.config.subject : DEFAULT_CONFIG.subject,
         grade: isInt(data.config.grade, 1, 6) ? data.config.grade : DEFAULT_CONFIG.grade,
         unitTitle: cleanText(data.config.unitTitle, 100),
-        stageSet: Array.isArray(data.config.stageSet) ? data.config.stageSet.filter((id) => typeof id === 'string').slice(0, MAX_MAPS) : [],
+        stageSet: Array.isArray(data.config.stageSet) ? data.config.stageSet.slice(0, MAX_STAGES) : [],
       };
     }
     if (Array.isArray(data.maps)) {
@@ -239,7 +239,7 @@ state.persist({
         }
       }
     }
-    room.config.stageSet = room.config.stageSet.filter((id) => room.maps.some((m) => m.id === id));
+    room.config.stageSet = cleanStages(room, room.config.stageSet);
     // A stage that was running or paused is laid out again from its map; the students come back onto it.
     for (const g of Object.values(room.groups)) if (g.status === 'IN_PROGRESS' || g.status === 'PAUSED') buildBoard(room, g);
     return room;
@@ -271,7 +271,7 @@ function groupView(room, g) {
     currentStage: g.currentStage, stageStartTime: g.stageStartTime, stageElapsedSeconds: g.stageElapsedSeconds,
     isStarted: g.isStarted, isClosed: g.isClosed, clearedStages: g.clearedStages, totalSeconds: g.totalSeconds, status: g.status,
     characters: g.world ? g.world.players.filter((p) => p.active).length : 0,
-    stageTitle: g.map && (g.status === 'IN_PROGRESS' || g.status === 'PAUSED') ? g.map.title : titleForStage(room, g.currentStage),
+    stageTitle: g.map && (g.status === 'IN_PROGRESS' || g.status === 'PAUSED') ? (g.map.problem ? g.map.problem.text : g.map.title) : titleForStage(room, g.currentStage),
   };
 }
 function sessionView(room) {
@@ -289,17 +289,58 @@ const updateGroups = (room) => broadcastTeachers(room, { event: 'DASHBOARD_UPDAT
 
 // ---------------------------------------------------------------- boards (one per group, GAME-P1)
 const DEFAULT_STAGE_TITLE = PicoEngine.defaultStage().title;
-const stageSetMaps = (room) => room.config.stageSet.map((id) => room.maps.find((m) => m.id === id)).filter(Boolean);
-function titleForStage(room, n) {
-  const set = stageSetMaps(room);
-  return set.length ? set[Math.min(n, set.length) - 1].title : DEFAULT_STAGE_TITLE;
+const MAX_STAGES = 20;
+
+/**
+ * One entry of the teacher's stage set, checked: {mapId} (a studio map this class holds) or
+ * {problem, decoys} (a problem the teacher typed; the board is built from it). Returns null for a map that is
+ * not there; {error} for a problem that cannot be used.
+ */
+function cleanStage(room, entry) {
+  if (typeof entry === 'string') entry = { mapId: entry }; // the first GAME-P1 format: a bare map id
+  if (!entry || typeof entry !== 'object') return null;
+  if (typeof entry.mapId === 'string') return room.maps.some((m) => m.id === entry.mapId) ? { mapId: entry.mapId } : null;
+  if (typeof entry.problem === 'string') {
+    const decoys = Array.isArray(entry.decoys) ? entry.decoys.filter((d) => typeof d === 'string').join(' ') : typeof entry.decoys === 'string' ? entry.decoys : '';
+    const parsed = PicoEngine.parseProblem(entry.problem, decoys);
+    if (!parsed.ok) return { error: parsed.error };
+    const built = PicoEngine.stageFromProblem(entry.problem, decoys);
+    return { problem: built.map.problem.text, decoys: parsed.decoys };
+  }
+  return null;
 }
-/** The map of stage n: the n-th map of the teacher's stage set (the last one past its end), or the built-in stage. */
+const cleanStages = (room, list) => (Array.isArray(list) ? list : []).map((e) => cleanStage(room, e)).filter((e) => e && !e.error).slice(0, MAX_STAGES);
+const stageEntry = (room, n) => (room.config.stageSet.length ? room.config.stageSet[Math.min(n, room.config.stageSet.length) - 1] : null);
+
+/** The title the teacher sees for stage n (a typed problem shows its answer: the dashboard is the teacher's). */
+function titleForStage(room, n) {
+  const entry = stageEntry(room, n);
+  if (!entry) return DEFAULT_STAGE_TITLE;
+  if (entry.problem) return entry.problem;
+  const m = room.maps.find((x) => x.id === entry.mapId);
+  return m ? m.title : DEFAULT_STAGE_TITLE;
+}
+/** The map of stage n: the n-th entry of the teacher's stage set (the last one past its end), or the built-in stage. */
 function mapForStage(room, n) {
-  const set = stageSetMaps(room);
-  if (!set.length) return PicoEngine.defaultStage();
-  const m = set[Math.min(n, set.length) - 1];
-  return { title: m.title, subject: m.subject, time_limit: m.time_limit, grid: m.grid, entities: m.entities };
+  const entry = stageEntry(room, n);
+  if (entry && entry.problem) {
+    const built = PicoEngine.stageFromProblem(entry.problem, entry.decoys.join(' '));
+    if (built.ok) return built.map;
+  } else if (entry) {
+    const m = room.maps.find((x) => x.id === entry.mapId);
+    if (m) return { title: m.title, subject: m.subject, time_limit: m.time_limit, grid: m.grid, entities: m.entities };
+  }
+  return PicoEngine.defaultStage();
+}
+
+/** The map as the students' screens get it: the asked words and the teacher's answer are left out. */
+function publicMap(map) {
+  if (!map) return map;
+  const { problem, ...rest } = map;
+  return {
+    ...rest,
+    entities: { ...map.entities, sockets: (map.entities.sockets || []).map((q) => (q.hidden ? { ...q, token: '' } : q)) },
+  };
 }
 
 /** Lay out the board of the group's current stage, with a character for every student in the group who is here. */
@@ -361,7 +402,7 @@ function stageMessage(g, id, event, now = Date.now()) {
   return {
     event, stageId: g.currentStage, attempt: g.attempt, resume: event === 'STAGE_START_SIGNAL' ? g.resumeFlag === true : undefined,
     elapsedSeconds: elapsedOf(g, now), timeLimit: g.map ? g.map.time_limit : null,
-    map: g.map, roster: rosterOf(g), you: g.slots.has(id) ? g.slots.get(id) : null, snapshot: PicoEngine.snapshot(g.world),
+    map: publicMap(g.map), roster: rosterOf(g), you: g.slots.has(id) ? g.slots.get(id) : null, snapshot: PicoEngine.snapshot(g.world),
   };
 }
 function sendStageToGroup(room, g, event, now = Date.now()) {
@@ -419,7 +460,11 @@ function tickGroup(room, g, now) {
   for (let i = 0; i < steps && !cleared; i += 1) {
     for (const e of PicoEngine.step(g.world)) {
       if (e.type === 'cleared') cleared = true;
-      else if (STAGE_EVENT_KINDS.has(e.type)) broadcastGroup(room, g.groupId, { event: 'STAGE_EVENT', kind: e.type, text: e.text, token: e.token });
+      else if (STAGE_EVENT_KINDS.has(e.type)) {
+        const socket = typeof e.socket === 'number' ? g.world.sockets[e.socket] : null;
+        // a wrong block in a hidden socket must not tell the answer
+        broadcastGroup(room, g.groupId, { event: 'STAGE_EVENT', kind: e.type, text: e.text, token: socket && socket.hidden ? undefined : e.token });
+      }
     }
   }
   broadcastGroup(room, g.groupId, { event: 'SNAPSHOT', stageId: g.currentStage, attempt: g.attempt, s: PicoEngine.snapshot(g.world) });
@@ -471,8 +516,13 @@ function handleTeacher(room, conn, msg) {
       break;
     }
     case 'SET_STAGE_SET': {
-      const ids = Array.isArray(msg.mapIds) ? msg.mapIds.filter((id) => typeof id === 'string' && room.maps.some((m) => m.id === id)) : [];
-      room.config.stageSet = [...new Set(ids)].slice(0, MAX_MAPS);
+      // {stages: [{mapId} | {problem, decoys}]}; the first GAME-P1 format {mapIds: [...]} is still taken
+      const list = Array.isArray(msg.stages) ? msg.stages : Array.isArray(msg.mapIds) ? msg.mapIds : [];
+      if (list.length > MAX_STAGES) { send(conn, { event: 'ERROR', code: 'stage_set', message: `스테이지는 ${MAX_STAGES}개까지 담을 수 있어요.` }); return; }
+      const checked = list.map((e) => cleanStage(room, e));
+      const bad = checked.findIndex((e) => e && e.error);
+      if (bad >= 0) { send(conn, { event: 'ERROR', code: 'stage_set', message: `${bad + 1}단계 문제: ${checked[bad].error}` }); return; }
+      room.config.stageSet = checked.filter(Boolean);
       broadcastTeachers(room, { event: 'SESSION_CONFIG_CHANGED', sessionState: sessionView(room), stageSet: room.config.stageSet, serverNow: Date.now() });
       break;
     }
@@ -689,7 +739,7 @@ async function handleApi(req, res, pathname, ctx, room) {
     const data = Buffer.from(buildCsv(room), 'utf8');
     res.writeHead(200, {
       'Content-Type': 'text/csv; charset=utf-8', 'Content-Length': data.length, 'Cache-Control': 'no-store',
-      'Content-Disposition': 'attachment; filename="edupark_class_report.csv"',
+      'Content-Disposition': 'attachment; filename="pico_class_report.csv"',
     });
     res.end(data);
     return;
@@ -717,7 +767,7 @@ async function handleApi(req, res, pathname, ctx, room) {
     if (req.method === 'GET') { sendJson(res, 200, { map: room.maps[at] }); return; }
     if (req.method === 'DELETE') {
       const [gone] = room.maps.splice(at, 1);
-      room.config.stageSet = room.config.stageSet.filter((id) => id !== gone.id);
+      room.config.stageSet = room.config.stageSet.filter((e) => e.mapId !== gone.id);
       broadcastTeachers(room, { event: 'MAPS_CHANGED', maps: room.maps.map(mapSummary), stageSet: room.config.stageSet });
       sendJson(res, 200, { maps: room.maps.map(mapSummary) });
       return;
