@@ -1,11 +1,11 @@
 {
   "id": "tg-drawer-sort",
   "name": "정리 퍼즐",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry": "index.html",
   "sdk": "1",
   "permissions": ["result", "progress"],
   "author": "ThinkGrow",
   "description": "물건과 낱말을 살펴보고 규칙에 맞게 분류하며 관찰력과 어휘력을 기르는 단계형 퍼즐입니다.",
-  "category": "국어/창의"
+  "category": "과학/국어/수학"
 }

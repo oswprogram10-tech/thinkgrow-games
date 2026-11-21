@@ -14,21 +14,13 @@ class SoundEngine {
       this.ctx = new AudioCtx();
     }
     if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      void this.ctx.resume().catch(() => undefined);
     }
     return this.ctx;
   }
 
-  public setMuted(muted: boolean) {
-    this.isMuted = muted;
-  }
-
   public toggleMute(): boolean {
     this.isMuted = !this.isMuted;
-    return this.isMuted;
-  }
-
-  public getIsMuted(): boolean {
     return this.isMuted;
   }
 
@@ -154,6 +146,27 @@ class SoundEngine {
 
     osc.start(now);
     osc.stop(now + 0.07);
+  }
+
+  // 4-1. 물성 힌트 - 금속 (Metal) : "땡" 맑은 금속음
+  public playMetalClink() {
+    if (this.isMuted) return;
+    const ctx = this.getContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    [1320, 2110].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(idx === 0 ? 0.16 : 0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.4);
+    });
   }
 
   // 5. 물성 힌트 - 액체 (Liquid) : "찰랑찰랑" 물소리 필터 노이즈

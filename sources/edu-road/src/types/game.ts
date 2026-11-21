@@ -19,11 +19,6 @@ export type ToolType =
 
 export type Category = 'food' | 'commute' | 'emergency' | 'school' | 'eco_bus';
 
-export interface GridCoord {
-  x: number;
-  y: number;
-}
-
 export type GridPosition = [number, number];
 
 export interface TrafficLightData {
@@ -51,6 +46,7 @@ export interface Building {
   // Multi-tier logistics (Stage 2: Farm -> Factory -> Mart)
   requiresItem?: Category;
   storedItems?: number;
+  lastLaunchTime?: number; // game time of the last vehicle launch (spawn spacing)
 }
 
 export interface Vehicle {
@@ -71,7 +67,9 @@ export interface Vehicle {
   state: 'moving' | 'waiting' | 'arrived';
   waitTime: number;
   capacity?: number;
-  passengers?: number;
+  passengers?: number; // demand units carried/reserved (bus up to capacity, others 1)
+  seq: number; // spawn order, unique and increasing (crossing priority)
+  blockedTime: number; // continuous seconds blocked by other vehicles
 }
 
 export interface SpawnRule {
@@ -140,4 +138,6 @@ export interface StageResultStats {
   bottleneckWaitScore: number;
   pollutionLevel?: number;
   reason: 'target_reached' | 'traffic_paralysis' | 'pollution_overflow';
+  cause?: 'unconnected' | 'congested';
+  failedBuildingName?: string;
 }

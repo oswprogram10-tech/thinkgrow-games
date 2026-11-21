@@ -9,7 +9,7 @@
 |---|---|---|---|
 | `drawer-sort/` | `tg-drawer-sort` | `sources/drawer-sort/` (React+Vite) | 별 합, 최대 2 × 단계 수 |
 | `shape-clippers/` | `tg-shape-clippers` | `sources/shape-clippers/` (React+Vite) | 깬 단계 수 / 14 |
-| `edu-road/` | `tg-edu-road` | `sources/edu-road/` (React+Vite) | 깬 미션 단계 수 / 4 |
+| `edu-road/` | `tg-edu-road` | `sources/edu-road/` (React+Vite) | 깬 미션 단계 수 / 4 (교사가 `config.stages`로 고르면 그 수) |
 | `colorful-lab/` | `tg-colorful-lab` | `sources/colorful-lab/` (React+Vite) | 깬 단계 수 / 12 |
 | `fraction_blitz/` | `tg-fraction-blitz` | 이 폴더 그대로(빌드 없음) | 30초 점수 / 3630 |
 | `word_match/` | `tg-word-match` | 이 폴더 그대로(빌드 없음) | 25 × 맞춘 짝 / 100 |
