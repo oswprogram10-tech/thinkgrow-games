@@ -322,6 +322,34 @@ html.e3d-open,html.e3d-open body{overflow:hidden}
 .e3d .e3d-panel.e3d-compact .e3d-fit{display:none}
 .e3d .e3d-panel.e3d-compact{padding-bottom:10px;cursor:pointer}
 .e3d .e3d-panel.e3d-compact .e3d-panel-title::after{content:'  ·  눌러서 펼치기';font-weight:400;font-size:12px;color:var(--e3d-muted)}
+/* shortcut help, first-time guide and the short model search (editor3d-ui.js) */
+.e3d .e3d-help,.e3d .e3d-guide{position:absolute;box-sizing:border-box;border-radius:18px;padding:16px 20px 18px;z-index:5;outline:0}
+.e3d .e3d-help[hidden],.e3d .e3d-guide[hidden]{display:none}
+.e3d .e3d-help.e3d-in,.e3d .e3d-guide.e3d-in{animation:e3d-panel-in 220ms var(--e3d-ease)}
+.e3d .e3d-help{inset:0;margin:auto;width:min(640px,92vw);height:fit-content;max-height:calc(100vh - 48px);overflow:auto}
+.e3d .e3d-guide{top:70px;left:0;right:0;margin:0 auto;width:min(560px,90vw)}
+.e3d .e3d-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.e3d .e3d-card-title{margin:0;font-size:15px;font-weight:600}
+.e3d .e3d-help-groups{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px}
+.e3d .e3d-help-group .e3d-keys{margin:6px 0 8px}
+.e3d .e3d-guide-steps{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:10px}
+.e3d .e3d-guide-step{display:flex;gap:12px;align-items:center}
+.e3d .e3d-guide-ico{flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:var(--e3d-on);display:grid;place-items:center}
+.e3d .e3d-guide-ico svg{width:22px;height:22px}
+.e3d .e3d-guide-copy{display:flex;flex-direction:column;gap:1px;font-size:13px;line-height:1.4}
+.e3d .e3d-guide-copy strong{font-size:14px}
+.e3d .e3d-guide-copy span{color:var(--e3d-muted)}
+/* the guide never takes presses meant for the scene: only its buttons are live */
+.e3d .e3d-guide{pointer-events:none}
+.e3d .e3d-guide button{pointer-events:auto}
+.e3d .e3d-guide-actions{justify-content:flex-end}
+.e3d .e3d-guide-actions .e3d-pill-btn{align-self:auto}
+.e3d .e3d-chips.e3d-chips-short{grid-template-columns:repeat(5,minmax(0,1fr));overflow-x:auto}
+.e3d .e3d-more-results{align-self:flex-start;min-height:0;padding:2px 4px;border:0;background:transparent;box-shadow:none;color:var(--e3d-muted);font:inherit;font-size:12px;font-weight:inherit;text-decoration:underline;cursor:pointer}
+.e3d .e3d-more-results:hover{color:var(--e3d-text)}
+.e3d .e3d-more-results[hidden]{display:none}
+@media (max-width:640px){.e3d .e3d-help-groups{grid-template-columns:1fr}}
+
 /* map editor card folded to the 3D launcher (desktop, src/editor3d.js attach) */
 #map-editor.e3d-folded>:not(.e3d-launcher){display:none!important}
 .e3d-launcher{display:grid;grid-template-columns:1fr 220px;gap:18px;align-items:center;margin-bottom:8px}

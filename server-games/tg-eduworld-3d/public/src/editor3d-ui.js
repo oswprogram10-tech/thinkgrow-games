@@ -263,14 +263,26 @@
    const wrap = el('div', 'e3d-models');
    const input = el('input', 'e3d-search', null, { type: 'text', 'aria-label': '모델 이름 검색', placeholder: '모델 이름으로 찾기', autocomplete: 'off', spellcheck: 'false' });
    const chips = el('div', 'e3d-chips'), status = el('p', 'e3d-models-status');
-   wrap.append(el('span', 'e3d-col-label', '등록된 모델'), input, status, chips);
+   // short list (one row) by default; "more" shows up to MODEL_MAX. A new query or a reopened panel starts short again.
+   const MODEL_SHORT = 5, MODEL_MAX = 12;
+   let expanded = false;
+   const more = button('e3d-more-results', null, null);
+   more.hidden = true;
+   more.addEventListener('click', () => { expanded = true; refresh(); modelChips[MODEL_SHORT]?.node.focus(); });
+   wrap.append(el('span', 'e3d-col-label', '등록된 모델'), input, status, chips, more);
    searchInput = input;
    modelChips = [];
    const mark = () => { const tool = api.tool(); for (const { node, id } of modelChips) node.setAttribute('aria-pressed', String('asset:' + id === tool)); };
    const refresh = () => {
-    const found = loadState === 'done' ? api.models(input.value, 12) : [];
+    const all = loadState === 'done' ? api.models(input.value, MODEL_MAX) : [];
+    const found = expanded ? all : all.slice(0, MODEL_SHORT);
     modelChips = [];
     chips.replaceChildren();
+    chips.classList.toggle('e3d-chips-short', !expanded);
+    const rest = all.length - found.length;
+    more.hidden = rest <= 0;
+    more.textContent = `결과 더 보기 (${rest}개 더)`;
+    more.setAttribute('aria-label', `결과 더 보기, ${rest}개 더`);
     status.textContent = loadState === 'loading' ? '모델 목록을 불러오는 중…' : loadState === 'done' && !found.length ? '찾는 모델이 없어요.' : '';
     for (const m of found) {
      const chip = button('e3d-chip', null, m.name, { 'aria-pressed': 'false' });
@@ -290,13 +302,13 @@
     try { Promise.resolve(api.loadModels()).then(done, done); } catch (e) { done(); }
    };
    let timer = 0;
-   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(refresh, 200); });
+   input.addEventListener('input', () => { expanded = false; clearTimeout(timer); timer = setTimeout(refresh, 200); });
    input.addEventListener('focus', load, { once: true });
    // the core ignores keys while typing, so Escape is handled here: clear first, then leave the box
    input.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     event.stopPropagation();
-    if (input.value) { input.value = ''; clearTimeout(timer); refresh(); } else input.blur();
+    if (input.value) { input.value = ''; expanded = false; clearTimeout(timer); refresh(); } else input.blur();
    });
    refresh();
    load();
@@ -374,6 +386,8 @@
     const undo = mk('되돌리기', () => api.undo()); undo.dataset.role = 'undo';
     const redo = mk('다시', () => api.redo()); redo.dataset.role = 'redo';
     mk('처음 시점', () => api.resetCamera());
+    mk('단축키 도움말 (?)', () => showHelp(false));
+    mk('처음 안내 다시 보기', () => showGuide());
     mk('나가기', () => api.exit());
     const keys = el('dl', 'e3d-keys e3d-keys-compact');
     for (const [k, v] of [['이동', 'W A S D·방향키'], ['회전', 'Q E·오른쪽 드래그'], ['기울이기', 'R F'], ['확대', '휠·+ −'], ['처음 시점', 'Home'], ['되돌리기', 'Ctrl+Z'], ['다시', 'Ctrl+Shift+Z'], ['취소·닫기', 'Esc']]) keys.append(el('dt', null, k), el('dd', null, v));
@@ -465,6 +479,108 @@
    openPanel(id);
   }
 
+  // ---- shortcut help card and first-time guide (glass cards on the layer; neither blocks the scene)
+  const HELP_GROUPS = [
+   ['카메라', [['이동', 'W A S D·방향키'], ['회전', 'Q E'], ['기울이기', 'R F'], ['확대', '휠·+ −'], ['처음 시점', 'Home'], ['화면 가장자리로 이동', '마우스를 가장자리에 대면 움직여요'], ['끌어서 이동', '가운데 드래그·Space+드래그'], ['끌어서 회전', '오른쪽 드래그']]],
+   ['편집', [['도구 사용', '왼쪽 클릭·드래그'], ['돌리기', '[ ]'], ['단계 취소', '오른쪽 짧게 클릭·Esc'], ['되돌리기', 'Ctrl+Z'], ['다시', 'Ctrl+Shift+Z']]],
+   ['고르기 (보기 도구)', [['고르기', '누르기'], ['옮기기', '끌기'], ['돌리기', '[ ]'], ['지우기', 'Delete'], ['해제', 'Esc']]],
+   ['도움말', [['이 도움말', '?']]],
+  ];
+  const card = (cls, id, title, closeLabel) => {
+   const node = el('div', `${cls} e3d-glass`, null, { role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': id, tabindex: '-1' });
+   const h = el('div', 'e3d-card-head');
+   const t = el('h2', 'e3d-card-title', title, { id });
+   const x = button('e3d-icon-button', '×', closeLabel);
+   h.append(t, x);
+   node.append(h);
+   node.hidden = true;
+   return { node, close: x };
+  };
+  const popIn = (node) => { node.hidden = false; node.classList.remove('e3d-in'); void node.offsetWidth; node.classList.add('e3d-in'); };
+  const canvasFocus = () => e3d.stage.querySelector('canvas')?.focus?.();
+
+  const help = card('e3d-help', 'e3d-help-title', '단축키 도움말', '단축키 도움말 닫기');
+  const helpBody = el('div', 'e3d-help-groups');
+  for (const [name, rows] of HELP_GROUPS) {
+   const g = el('section', 'e3d-help-group');
+   const list = el('dl', 'e3d-keys');
+   for (const [k, v] of rows) list.append(el('dt', null, k), el('dd', null, v));
+   g.append(el('h3', 'e3d-col-label', name), list);
+   helpBody.append(g);
+  }
+  help.node.append(helpBody);
+  let helpReturn = null;
+  const helpOpen = () => !help.node.hidden;
+  function showHelp(byKey) {
+   if (helpOpen()) return;
+   helpReturn = document.activeElement;
+   popIn(help.node);
+   if (byKey) help.node.focus();
+  }
+  function hideHelp() {
+   if (!helpOpen()) return;
+   const active = document.activeElement, had = help.node.contains(active) || active === document.body;
+   help.node.hidden = true;
+   help.node.classList.remove('e3d-in');
+   const back = helpReturn;
+   helpReturn = null;
+   if (!had) return;
+   if (back && back.isConnected && !back.closest('[hidden]') && back.focus) back.focus(); else canvasFocus();
+  }
+  help.close.addEventListener('click', hideHelp);
+
+  const GUIDE_STEPS = [
+   ['둘러보기', '끌거나 W A S D로 움직이고, 휠로 확대해요.', '<path d="M4 24s8-13 20-13 20 13 20 13-8 13-20 13S4 24 4 24z"/><circle cx="24" cy="24" r="6"/>'],
+   ['도구 고르기', '아래 막대에서 길·건물·땅·장소를 골라요.', '<rect x="6" y="30" width="36" height="12" rx="6"/><circle cx="16" cy="36" r="2"/><circle cx="24" cy="36" r="2"/><circle cx="32" cy="36" r="2"/><path d="M24 6v14M18 14l6 6 6-6"/>'],
+   ['바로 편집', '장면을 누르면 편집돼요. 초록은 놓을 수 있는 곳, 빨강은 안 되는 곳이에요.', '<path d="M12 8l22 14-10 2-5 10z"/><circle cx="38" cy="38" r="5"/>'],
+   ['고치기', '보기 도구로 눌러 고르고 끌어서 옮겨요. 실수는 Ctrl+Z로 되돌려요.', '<path d="M14 16H30a9 9 0 010 18H16"/><path d="M20 10l-6 6 6 6"/>'],
+  ];
+  const guide = card('e3d-guide', 'e3d-guide-title', '3D 지도 편집 시작하기', '안내 닫기');
+  const steps = el('ol', 'e3d-guide-steps');
+  for (const [name, text, icon] of GUIDE_STEPS) {
+   const li = el('li', 'e3d-guide-step');
+   const ico = el('span', 'e3d-guide-ico');
+   ico.append(toSvg(svg(icon)));
+   const copy = el('span', 'e3d-guide-copy');
+   copy.append(el('strong', null, name), el('span', null, text));
+   li.append(ico, copy);
+   steps.append(li);
+  }
+  const guideActions = el('div', 'e3d-btn-row e3d-guide-actions');
+  const startBtn = button('e3d-pill-btn', '시작하기', '안내 닫고 시작하기');
+  const keysBtn = button('e3d-pill-btn', '단축키 보기', '단축키 도움말 보기');
+  guideActions.append(startBtn, keysBtn);
+  guide.node.append(steps, guideActions);
+  let guideAt = 0;
+  const guideOpen = () => !guide.node.hidden;
+  function showGuide() {
+   guideAt = performance.now();
+   popIn(guide.node);
+  }
+  function hideGuide() {
+   if (!guideOpen()) return;
+   const had = guide.node.contains(document.activeElement);
+   guide.node.hidden = true;
+   guide.node.classList.remove('e3d-in');
+   if (had) canvasFocus();
+  }
+  guide.close.addEventListener('click', hideGuide);
+  startBtn.addEventListener('click', hideGuide);
+  keysBtn.addEventListener('click', () => { hideGuide(); showHelp(false); });
+  e3d.root.append(guide.node, help.node);
+  // Any press outside the guide closes it; the press is only observed (capture phase), so it still reaches the scene.
+  e3d.root.addEventListener('pointerdown', (event) => { if (guideOpen() && event.timeStamp >= guideAt && !guide.node.contains(event.target)) hideGuide(); }, true);
+  // `?` toggles the help while the layer is open; the first key that is not Tab closes the guide.
+  window.addEventListener('keydown', (event) => {
+   if (e3d.root.hidden) return;
+   if (guideOpen() && event.timeStamp >= guideAt && event.key !== 'Tab') hideGuide();
+   if (event.key !== '?' || event.ctrlKey || event.metaKey || event.altKey) return;
+   const t = event.target, tag = t?.tagName;
+   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) return;
+   event.preventDefault();
+   if (helpOpen()) hideHelp(); else showHelp(true);
+  });
+
   // ---- keep in sync with the editor
   const syncTool = () => {
    if (!isOpen) return;
@@ -478,6 +594,9 @@
   const rotation = $('rotation');
   if (rotation) for (const type of ['input', 'change']) rotation.addEventListener(type, syncNumbers);
   api.on((type) => {
+   if (type === 'escape' && helpOpen()) { hideHelp(); return true; }
+   if (type === 'escape' && guideOpen()) { hideGuide(); return true; }
+   if (type === 'close') { hideHelp(); hideGuide(); }
    if (type === 'escape' && isOpen && searchInput?.isConnected && document.activeElement === searchInput && searchInput.value) {
     searchInput.value = '';
     fire(searchInput, ['input']);
@@ -501,6 +620,7 @@
    setTimeout(() => placePill(true), 60);
   };
   ui.refresh();
+  showGuide(); // once per page load: mount() runs only the first time the layer opens
  }
 
  window.EduEditor3DUI = { mount };
