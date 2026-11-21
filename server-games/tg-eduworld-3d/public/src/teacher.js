@@ -42,7 +42,19 @@
   const selected=library.find(l=>l.id===$('#run-lesson').value),revision=selected?.revisions.find(r=>r.id===$('#run-revision').value),ready=Boolean(revision?.exploreReady),option=$('#run-mode').querySelector('option[value="explore"]');
   option.disabled=!ready;option.textContent=ready?'자유 탐험 · 건물 출입':'자유 탐험 · 건물 출입 (출입할 건물을 먼저 연결해 주세요)';if(!ready&&$('#run-mode').value==='explore')$('#run-mode').value='lesson';
  }
- async function save(){const input=readDraft();record=useRecord(record?await api.request('lessons/'+record.id+'/update',{method:'POST',data:{expectedVersion:record.version,lesson:input}}):await api.request('lessons',{method:'POST',data:input}));draft=Lessons.clone(record.draft);fill({keepHistory:true});markDirty(false);await refresh();notice('초안을 저장했습니다.');}
+ // Saving over an edit made elsewhere (another window, a co-teacher): the first press says so, a second press within
+ // 5 s saves these edits over the newest version.
+ let conflictArmed=null;
+ async function update(input){
+  try{return await api.request('lessons/'+record.id+'/update',{method:'POST',data:{expectedVersion:record.version,lesson:input}});}
+  catch(error){
+   if(error.code!=='EDIT_CONFLICT')throw error;
+   if(conflictArmed?.id===record.id&&Date.now()<conflictArmed.until){conflictArmed=null;const latest=await api.request('lessons/'+record.id);return api.request('lessons/'+record.id+'/update',{method:'POST',data:{expectedVersion:latest.version,lesson:input}});}
+   conflictArmed={id:record.id,until:Date.now()+5000};
+   throw Error('다른 창이나 다른 선생님이 이 수업을 먼저 저장했습니다. 내 편집으로 덮어쓰려면 5초 안에 "초안 저장"을 한 번 더 누르세요. 최신 저장본을 보려면 "불러오기"를 누르세요.');
+  }
+ }
+ async function save(){const input=readDraft();record=useRecord(record?await update(input):await api.request('lessons',{method:'POST',data:input}));draft=Lessons.clone(record.draft);fill({keepHistory:true});markDirty(false);await refresh();notice('초안을 저장했습니다.');}
  function render(){
   const run=runState?.run;const roster=classes.find(c=>c.id===classId)?.students||[];
   for(const id of ['#pair-first','#pair-second'])options($(id),roster.map(student=>({id:student.id,title:student.name})),$(id).value);

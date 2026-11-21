@@ -277,18 +277,44 @@
   }
 
   // ---------------------------------------------------------------- windows inside the screen
-  let layer = null;
+  let layer = null, opener = null, inerted = [];
+  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
   function openWindow(label, children) {
-    closeWindow();
+    // A window opened over another one keeps the first opener, so closing returns to the button the person pressed.
+    const returnTo = layer ? opener : document.activeElement;
+    closeWindow(false);
+    opener = returnTo;
     const box = el('div', { className: 'share-window', attrs: { role: 'dialog', 'aria-label': label, 'aria-modal': 'true' } }, children);
     layer = el('div', { className: 'share-layer' }, [box]);
-    layer.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeWindow(); });
+    layer.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { closeWindow(); return; }
+      if (event.key !== 'Tab') return;
+      // Tab stays inside the window.
+      const items = [...box.querySelectorAll(FOCUSABLE)].filter((item) => !item.hidden && item.offsetParent !== null);
+      if (!items.length) { event.preventDefault(); box.focus(); return; }
+      const first = items[0], last = items[items.length - 1], active = document.activeElement;
+      if (event.shiftKey && (active === first || !box.contains(active))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (active === last || !box.contains(active))) { event.preventDefault(); first.focus(); }
+    });
+    box.tabIndex = -1;
+    // The page behind the window cannot be reached while it is open.
+    inerted = [...document.body.children].filter((item) => !item.inert && item.tagName !== 'SCRIPT');
+    for (const item of inerted) item.inert = true;
     document.body.append(layer);
     const first = box.querySelector('input, textarea, select, button');
-    if (first) first.focus();
+    (first || box).focus();
     return box;
   }
-  function closeWindow() { if (layer) { layer.remove(); layer = null; } }
+  function closeWindow(restoreFocus = true) {
+    if (!layer) return;
+    layer.remove();
+    layer = null;
+    for (const item of inerted) item.inert = false;
+    inerted = [];
+    const target = opener;
+    opener = null;
+    if (restoreFocus && target && target.isConnected && typeof target.focus === 'function') target.focus();
+  }
 
   function openReport(row) {
     const name = 'share-report-reason';
