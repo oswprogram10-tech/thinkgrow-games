@@ -192,32 +192,6 @@ class SoundManager {
   }
 
   /**
-   * Bell chime for fraction balance scale
-   */
-  public playScaleDing() {
-    if (this.muted) return;
-    try {
-      this.initCtx();
-      if (!this.ctx) return;
-      const now = this.ctx.currentTime;
-
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(1046.5, now); // C6
-
-      gain.gain.setValueAtTime(0.35, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.52);
-    } catch {}
-  }
-
-  /**
    * Tactile click for UI buttons
    */
   public playClickSound() {
