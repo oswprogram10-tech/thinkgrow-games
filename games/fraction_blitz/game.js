@@ -1,7 +1,7 @@
 // fraction_blitz: a timed run of fraction multiplication. Runs inside the ThinkGrow shell (SDK) or alone as practice.
 import * as sdk from './thinkgrow-game-sdk.js';
-import { RIGHT_DELAY_MS, THINK_MS, TOTAL_TIME_SEC, WRONG_DELAY_MS, buildResult, gainFor } from './result.js';
-import { DEFAULT_LEVEL, explain, makeQuestion, parts, sameValue, speak, text } from './fractions.js';
+import { RIGHT_DELAY_MS, THINK_MS, TOTAL_TIME_SEC, WRONG_DELAY_MS, buildResult, gainFor, runSeconds } from './result.js';
+import { DEFAULT_LEVEL, LEVELS, explain, makeQuestion, parts, sameValue, speak, text } from './fractions.js';
 
 const $ = (id) => document.getElementById(id);
 const TICK_MS = 100;
@@ -51,6 +51,25 @@ const canReport = () => recording() && !practice && !exited;
 const mustSend = () => recording() && !practice && !resultSent;
 
 function setNotice(message) { $('notice').textContent = message; }
+
+/**
+ * Teacher settings from the start info: config.seconds (20..120, default 30) and
+ * config.level (1 단위분수 × 단위분수, 2 진분수 × 진분수, 3 자연수 × 진분수; default 2).
+ * Anything else is ignored.
+ */
+function applyConfig(config) {
+  const c = config && typeof config === 'object' ? config : {};
+  seconds = runSeconds(c.seconds);
+  level = Object.hasOwn(LEVELS, String(c.level)) ? Number(c.level) : DEFAULT_LEVEL;
+  showSettings();
+}
+
+function showSettings() {
+  $('settingsText').textContent = `${LEVELS[level]} · ${seconds}초`;
+  $('timeText').textContent = `${seconds}초`;
+  $('timerWrap').setAttribute('aria-valuemax', String(seconds));
+  $('timerWrap').setAttribute('aria-valuenow', String(seconds));
+}
 
 /** Read out by screen readers (visually hidden live region). */
 function announce(message, region = 'announce') {
@@ -390,6 +409,7 @@ async function connect() {
     const info = await sdk.ready();
     inShell = true;
     mode = info.mode;
+    applyConfig(info.config);
     $('playerNameTag').innerText = `참가자: ${info.alias ?? ''}`;
     $('hud').hidden = false;
     sdk.onPause(() => setPaused(true));
@@ -407,6 +427,7 @@ async function connect() {
 }
 
 document.addEventListener('keydown', onKey);
+showSettings();
 setCovered(true);
 $('startBtn').addEventListener('click', startGame);
 $('retryBtn').addEventListener('click', startGame);

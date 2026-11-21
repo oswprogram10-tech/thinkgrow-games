@@ -353,6 +353,32 @@ test('browser: 게임 끝내기 asks first, and 계속하기 keeps playing', { s
   }
 });
 
+test('browser: teacher settings (config.seconds, config.level) change the run and its maxScore', { skip, timeout: 90000 }, async () => {
+  const { shell, page, problems, game } = await openShell('config', { config: { seconds: 20, level: 3 } });
+  try {
+    await game.getByText('자연수 × 진분수 · 20초').waitFor({ timeout: 5000 });
+    await game.getByRole('button', { name: '도전 시작하기' }).click();
+    await game.locator('#mathExpr .whole').first().waitFor({ state: 'attached', timeout: 3000 });
+    assert.equal(await game.locator('#mathExpr .whole').count(), 1, 'one whole number in the question');
+    assert.equal(await game.locator('#timerWrap').getAttribute('aria-valuemax'), '20');
+    await pressEnd(game);
+    await page.waitForFunction(() => window.__devShell.state.exited === true, null, { timeout: 10000, polling: 50 });
+    const state = await page.evaluate(() => JSON.parse(JSON.stringify(window.__devShell.state)));
+    assert.equal(state.result.maxScore, maxScore(20));
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
+    await shell.close();
+  }
+  const bad = await openShell('config-bad', { config: { seconds: 5000, level: 'x' } });
+  try {
+    await bad.game.getByText('진분수 × 진분수 · 30초').waitFor({ timeout: 5000 });
+  } finally {
+    await bad.page.close();
+    await bad.shell.close();
+  }
+});
+
 for (const mode of ['preview', 'practice']) {
   test(`browser: mode ${mode} is not recorded: no result, no progress, and the exit leaves at once`, { skip, timeout: 90000 }, async () => {
     const { shell, page, problems, game } = await openShell(mode, { mode });
@@ -432,7 +458,7 @@ test('browser: keyboard only, and what a screen reader gets', { skip, timeout: 6
     assert.match(await focused(), /choice-btn/, 'the first choice takes the focus');
     const snap = await page.locator('.question-card').ariaSnapshot();
     assert.match(snap, /img "\d+분의 \d+ 곱하기 \d+분의 \d+, 계산 결과는\?"/);
-    assert.match(await page.locator('#choicesGrid').ariaSnapshot(), /button "1번, \d+분의 \d+"/);
+    assert.match(await page.locator('#choicesGrid').ariaSnapshot(), /button "1번, (\d+과 )?\d+분의 \d+"/);
     await page.keyboard.press('2'); // key 2 presses the second choice
     await page.getByText(/정답!|오답!/).waitFor({ timeout: 3000 });
     assert.ok(await page.locator('.choice-btn:nth-child(2)').evaluate((b) => b.classList.contains('correct') || b.classList.contains('wrong')));

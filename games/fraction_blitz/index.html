@@ -228,6 +228,7 @@
     .notice { min-height: 20px; margin-top: 10px; font-size: 14px; font-weight: 600; color: #fbbf24; text-align: center; }
     .status-line { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; min-height: 18px; }
     .status-line.fail { color: #f87171; }
+    .settings { font-size: 14px; font-weight: 600; color: #c4b5fd; margin-bottom: 18px; }
     .end-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
     [hidden] { display: none !important; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -292,7 +293,8 @@
   <div class="screen-overlay" id="startScreen" role="dialog" aria-labelledby="startTitle" aria-describedby="startDesc">
     <div class="badge" style="margin-bottom: 12px;">5학년 2학기 · 분수의 곱셈</div>
     <div class="overlay-title" id="startTitle">⚡ 분수 블리츠</div>
-    <div class="overlay-desc" id="startDesc">분수의 곱셈 문제를 빠르게 풀어 보세요! 답은 기약분수로 골라요.<br>정해진 시간 안에 많이 맞힐수록, 연속으로 맞힐수록 점수가 높아요.<br>틀리면 풀이를 보여 주느라 시간이 조금 지나가요.</div>
+    <div class="overlay-desc" id="startDesc">분수의 곱셈 문제를 빠르게 풀어 보세요! 답은 기약분수로 골라요.<br>제한 시간 안에 많이 맞힐수록, 연속으로 맞힐수록 점수가 높아요.<br>틀리면 풀이를 보여 주느라 시간이 조금 지나가요.</div>
+    <div class="settings" id="settingsText"></div>
     <button class="btn-start" id="startBtn" type="button" disabled>도전 시작하기</button>
   </div>
 
