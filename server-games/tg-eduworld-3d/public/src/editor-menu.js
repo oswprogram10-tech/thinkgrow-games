@@ -293,6 +293,7 @@
   for (const id of ['river-bar', 'road-bar', 'section-panel']) if ($(id)) live.append($(id));
 
   menu.append(head, legacy, ...order.map((key) => panels[key]));
+  editor.menuPanels = panels; // (the full-screen 3D editor borrows the map-base and process steps)
   root.prepend(menu);
   if ($('canvas')) $('canvas').after(live); else menu.append(live);
   // empty wrappers left behind

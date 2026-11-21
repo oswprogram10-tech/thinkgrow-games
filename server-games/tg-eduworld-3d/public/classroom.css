@@ -360,3 +360,8 @@ html.e3d-open,html.e3d-open body{overflow:hidden}
 .e3d-launcher-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 8px}
 .e3d-launcher-map{width:220px;height:220px;border-radius:14px;background:#accbd0;cursor:pointer;display:block}
 #map-editor:not(.e3d-folded) .e3d-launcher{border-bottom:1px solid var(--line);padding-bottom:12px}
+/* the editor's cross-section panel, shown in the 3D layer (src/editor3d.js) */
+.e3d-section{position:absolute;left:16px;top:72px;width:min(620px,46vw);border-radius:18px;padding:10px 12px}
+.e3d-section:not(:has(>[data-map="section-panel"]:not([hidden]))){display:none}
+.e3d-section canvas{width:100%;height:auto;border-radius:10px;display:block;background:rgba(255,255,255,.85)}
+.e3d-section .tag{background:transparent;color:var(--e3d-text);font-weight:600}

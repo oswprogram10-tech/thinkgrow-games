@@ -636,7 +636,7 @@ t('map editor: draw roads on the 3D scene: free curve, straight road with juncti
   const area = await f.evaluate(() => {
     const ed = window.EduWorldTeacher.mapEditor(), M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson), api = ed.e3d.api();
     api.big2D(false); api.setTool('road-sketch'); api.setMode('tool');
-    for (let x = -70; x <= 50; x += 6) for (let z = -70; z <= 50; z += 6) {
+    for (let x = -70; x <= 50; x += 3) for (let z = -70; z <= 50; z += 3) {
       const pts = [[x, z], [x + 10, z + 8], [x + 20, z]];
       if (pts.every(([px, pz]) => M.onLand(world, px, pz) && !M.walkable(world, px, pz) && Math.min(...world.segments.map((e) => M.edgeDistance(px, pz, e))) > 8)) {
         ed.view.freeLookAt(x + 10, z + 4); ed.view.free.distance = 60; ed.view.free.tilt = 1.3; return pts.map(([px, pz]) => ({ x: px, z: pz }));
@@ -901,6 +901,83 @@ t('map editor: Esc and pointer cancel stop a 3D drag unsaved; Space presses a fo
   await page.waitForTimeout(500);
   const after = await f.evaluate(() => ({ focus: document.activeElement?.className || '', inert: [...document.body.children].some((n) => n.hasAttribute('inert')) }));
   assert.match(after.focus, /e3d-launch/); assert.equal(after.inert, false);
+});
+
+// 3D editor: terrain features on the 3D scene. A river drawn with clicks and Enter, an area feature and a point
+// feature placed by a click, a cross-section shown in the layer, and a process focus picked on the scene.
+t('map editor: terrain on the 3D scene: river by clicks + Enter, area and point features, cross-section, process focus', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c17');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
+  await f.click('.e3d-launch');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await page.keyboard.press('Escape'); // (the first-time guide)
+  const frameBox = await page.locator('iframe').first().boundingBox();
+  const screenOf = (p) => f.evaluate(({ x, z }) => {
+    const ed = window.EduWorldTeacher.mapEditor(), view = ed.view, M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson);
+    view.camera.updateMatrixWorld(true);
+    const v = new THREE.Vector3(x, M.heightAt(world, x, z), z).project(view.camera), r = view.canvas.getBoundingClientRect();
+    return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+  }, p).then((q) => ({ x: q.x + frameBox.x, y: q.y + frameBox.y }));
+  // open land away from roads, seen from above
+  const spot = await f.evaluate(() => {
+    const ed = window.EduWorldTeacher.mapEditor(), M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson), api = ed.e3d.api();
+    api.big2D(false);
+    for (let x = -70; x <= 50; x += 3) for (let z = -70; z <= 50; z += 3) {
+      const pts = [[x, z], [x + 10, z + 3], [x + 5, z + 9]];
+      if (pts.every(([px, pz]) => M.onLand(world, px, pz) && Math.min(...world.segments.map((e) => M.edgeDistance(px, pz, e))) > 5)) {
+        ed.view.freeLookAt(x + 5, z + 4); ed.view.free.distance = 45; ed.view.free.tilt = 1.3; return pts.map(([px, pz]) => ({ x: px, z: pz }));
+      }
+    }
+    return null;
+  });
+  assert.ok(spot, 'open land');
+  await page.waitForTimeout(1200);
+  const features = () => f.evaluate(() => (window.EduWorldTeacher.mapEditor().lesson.features || []).length);
+  const use = (tool) => f.evaluate((t) => { const api = window.EduWorldTeacher.mapEditor().e3d.api(); api.setTool(t); api.setMode('tool'); return api.tool() === t && api.usableIn3D(); }, tool);
+  // a river: two clicks, Enter
+  assert.ok(await use('tool:river-draw'), 'the river tool is usable on the scene');
+  let n = await features();
+  const a = await screenOf(spot[0]), b = await screenOf(spot[1]);
+  await page.mouse.click(a.x, a.y); await page.mouse.click(b.x, b.y);
+  assert.equal(await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().draftPoints()), 2);
+  await page.keyboard.press('Enter');
+  await f.waitForFunction((k) => (window.EduWorldTeacher.mapEditor().lesson.features || []).length === k + 1, n, { timeout: 10000 });
+  // an area feature (a small lake) and a point feature (a spring) by one click each
+  n = await features();
+  assert.ok(await use('tool:lake-small'));
+  // (somewhere clear of the new river: water features may not overlap)
+  const lakeAt = await f.evaluate((river) => {
+    const ed = window.EduWorldTeacher.mapEditor(), M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson);
+    for (let r = 14; r <= 40; r += 3) for (let k = 0; k < 16; k++) {
+      const x = river[0].x + Math.cos(k / 16 * Math.PI * 2) * r, z = river[0].z + Math.sin(k / 16 * Math.PI * 2) * r;
+      if (M.onLand(world, x, z) && Math.min(...world.segments.map((e) => M.edgeDistance(x, z, e))) > 12 && Math.hypot(x - river[1].x, z - river[1].z) > 14) { ed.view.freeLookAt(x, z); return { x, z }; }
+    }
+    return null;
+  }, spot);
+  assert.ok(lakeAt, 'room for a lake');
+  await page.waitForTimeout(1000);
+  const c = await screenOf(lakeAt);
+  await page.mouse.click(c.x, c.y);
+  await page.waitForTimeout(800);
+  assert.equal(await features(), n + 1, 'lake: ' + await f.evaluate(() => document.querySelector('.e3d-toast')?.textContent));
+  assert.ok(await use('tool:spring'));
+  await page.mouse.click(c.x + 40, c.y - 40);
+  await f.waitForFunction((k) => (window.EduWorldTeacher.mapEditor().lesson.features || []).length === k + 2, n, { timeout: 10000 });
+  // a cross-section: two clicks, the section card shows in the layer
+  assert.ok(await use('section'));
+  await page.mouse.click(c.x - 60, c.y); await page.mouse.click(c.x + 60, c.y); await page.waitForTimeout(500);
+  assert.ok(await f.evaluate(() => { const p = document.querySelector('.e3d [data-map="section-panel"]'); return Boolean(p && !p.hidden && p.getBoundingClientRect().width > 100); }), 'the cross-section shows in the layer');
+  // a process focus picked by a click on the scene
+  await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); ed.e3d.api().setMode('view'); ed.pickingProcessFocus = true; });
+  await page.mouse.click(c.x, c.y); await page.waitForTimeout(400);
+  const focusWant = lakeAt;
+  const focus = await f.evaluate(() => ({ x: Number(window.EduWorldTeacher.mapEditor().$('pl-focus-x').value), z: Number(window.EduWorldTeacher.mapEditor().$('pl-focus-z').value) }));
+  assert.ok(Math.hypot(focus.x - focusWant.x, focus.z - focusWant.z) < 1.5, `process focus at ${focus.x},${focus.z}`);
+  // closing puts the section panel back into the page editor
+  await f.click('.e3d-exit');
+  assert.ok(await f.evaluate(() => Boolean(document.querySelector('#map-editor [data-map="section-panel"]'))));
 });
 
 t('no page errors, and no console errors beyond the expected ones', async () => {

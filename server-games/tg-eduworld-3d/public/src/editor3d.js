@@ -56,9 +56,11 @@
    this.bigHost = el('div', 'e3d-big-host');
    big.append(bigHead, this.bigHost);
    this.dock = el('div', 'e3d-dock');
+   // the 지층 단면 (cross-section) the section tool draws: the editor's own panel, borrowed while the layer is open
+   this.sectionHost = el('div', 'e3d-section e3d-glass', null, { role: 'region', 'aria-label': '지층 단면' });
    this.toast = el('div', 'e3d-toast e3d-glass', null, { role: 'status', 'aria-live': 'polite' });
    this.toast.hidden = true;
-   root.append(this.stage, top, mini, big, this.dock, this.toast);
+   root.append(this.stage, top, mini, big, this.sectionHost, this.dock, this.toast);
    document.body.append(root);
 
    this.exitButton.addEventListener('click', () => this.close());
@@ -93,6 +95,8 @@
    window.addEventListener('keyup', this.onKeyUp, true);
    window.addEventListener('blur', this.onBlur);
    ed.overlayNotice = (text, error) => this.say(text, error);
+   this.sectionPanel = ed.$('section-panel');
+   if (this.sectionPanel) { this.sectionHome = { parent: this.sectionPanel.parentNode, next: this.sectionPanel.nextSibling }; this.sectionHost.append(this.sectionPanel); }
    this.isOpen = true;
    // the page behind is out of reach (Tab, screen readers) while the layer is open; focus goes back on close
    this.opener = document.activeElement;
@@ -110,6 +114,8 @@
    if (!this.isOpen) return;
    const ed = this.editor, view = ed.view;
    this.big2D(false);
+   this.returnBorrowed();
+   if (this.sectionPanel && this.sectionHome) { const { parent, next } = this.sectionHome; parent.insertBefore(this.sectionPanel, next && next.parentNode === parent ? next : null); this.sectionPanel = null; }
    view.hidePlacement(); view.hideSelection(); this.selected = null; this.moving = null; this.previewKey = null; this.hoverAt = null;
    view.setFreeCamera(false);
    view.onFreeFrame = null;
@@ -177,6 +183,11 @@
    if (event.target !== view.canvas) return;
    event.preventDefault();
    view.canvas.focus?.();
+   if (event.button === 0 && this.editor.pickingProcessFocus) {
+    const point = view.pickGround(event.clientX, event.clientY);
+    if (point) this.editor.toolDown(point, { pointerId: event.pointerId, button: 0, capture: view.canvas, surface: '3d' }); else this.say('땅 위를 눌러 주세요.', true);
+    return;
+   }
    if (event.button === 0 && this.mode === 'view' && !this.space) {
     const hit = this.hitTest(event.clientX, event.clientY);
     if (hit) {
@@ -318,6 +329,7 @@
    const tool = ed.$('tool').value;
    if (tool.startsWith('road-')) { this.updateRoadGuide(p, tool); return; }
    if (['raise', 'lower', 'smooth', 'land', 'water'].includes(tool)) { this.updateBrush(p, tool); return; }
+   if (tool.startsWith('tool:') || ['river-move', 'river-delete', 'section', 'process', 'seafloor-spot', 'seafloor-spot-delete'].includes(tool)) { this.updateFeature(p, tool); return; }
    const key = [p.x, p.y, tool, ed.$('rotation').value, ed.$('scale').value, ed.history.length, ed.future.length, view.free?.x, view.free?.z, view.free?.distance, view.free?.yaw, view.free?.tilt].join('|');
    if (key === this.previewKey) return;
    this.previewKey = key;
@@ -363,6 +375,35 @@
    this.previewNote = { raise: '끌면 원 안의 땅이 높아져요.', lower: '끌면 원 안의 땅이 낮아져요.', smooth: '끌면 원 안의 땅이 고르게 다듬어져요.', land: '끌면 원 안의 물이 땅이 돼요.', water: '끌면 원 안의 땅이 깎여 물이 돼요.' }[tool] || '';
   }
 
+  // terrain features, rivers and lines, cross-sections, processes, sea depth: a ring where the click lands (the
+  // area tools show their real reach), and the line drawn so far for the line tools
+  updateFeature(p, tool) {
+   const ed = this.editor, view = ed.view, draft = ed.riverDraft;
+   const key = ['feature', p.x, p.y, tool, draft ? draft.points.length : -1, ed.$('brush')?.value, ed.$('river-width')?.value, ed.history.length, view.free?.x, view.free?.z, view.free?.distance, view.free?.yaw, view.free?.tilt].join('|');
+   if (key === this.previewKey) return;
+   this.previewKey = key;
+   const point = view.pickGround(p.x, p.y);
+   const now = performance.now();
+   if (point && now - (this.hoverSyncAt || 0) > 100) { this.hoverSyncAt = now; ed.hoverPoint = point; ed.draw(); }
+   if (!point) { view.hidePlacement(); return; }
+   const info = tool.startsWith('tool:') ? ed.toolInfo() : null;
+   if (draft?.points?.length) {
+    view.showRoadGuide({ lines: [[...draft.points, { x: point.x, z: point.z }]], width: Math.max(2, Number(ed.$('river-width')?.value) || 4), cursor: point });
+    this.previewNote = `점 ${draft.points.length}개 · 누를 때마다 점이 더해져요. Enter나 '완료'로 마치고, 오른쪽 짧게 클릭으로 마지막 점을 지워요.`;
+    return;
+   }
+   let reach = 4;
+   if (info?.usage === 'area' && info.spec?.radius) { try { reach = ed.brushValue(info.spec.radius); } catch { reach = 8; } }
+   else if (tool === 'process') reach = 10;
+   else if (tool === 'river-move' || tool === 'river-delete') reach = 3;
+   view.showBrushRing({ x: point.x, z: point.z, reach, tool: 'water' });
+   this.previewNote = info?.usage === 'line' || info?.usage === 'stamp-line' ? '누를 때마다 점이 더해져요. 두 점 이상 찍고 Enter나 \'완료\'로 마쳐요.'
+    : tool === 'section' ? '두 곳을 차례로 누르면 그 사이 땅속 단면이 보여요.'
+    : tool === 'process' ? '누른 곳을 중심으로 지형이 변하는 과정을 미리 봐요(저장되지 않아요).'
+    : tool === 'river-move' ? '옮길 하천 점을 눌러 끌어요.' : tool === 'river-delete' ? '지울 하천 점을 눌러요.'
+    : info?.usage === 'area' ? '누른 곳을 중심으로 원 크기만큼 놓여요. 크기는 붓 크기로 정해요.' : '누른 곳에 놓여요.';
+  }
+
   // while a brush stroke is going on, the 3D scene follows it at most every 0.3 s (the stroke is saved,
   // and drawn once more, when the button is let go)
   followStroke() {
@@ -396,6 +437,8 @@
     this.previewKey = null; this.say('하던 끌기를 취소했어요.');
     return;
    }
+   if (ed.riverDraft && !inUi && (event.code === 'Enter' || event.code === 'NumpadEnter')) { event.preventDefault(); try { ed.finishRiver(); } catch (e) { ed.notice(window.EduMessages?.explain?.(e, { role: 'teacher' }) || String(e.message || e), true); } this.previewKey = null; return; }
+   if (ed.riverDraft && event.code === 'Escape') { event.preventDefault(); ed.cancelRiver(true); this.previewKey = null; return; }
    if (busy && ((event.ctrlKey || event.metaKey) && event.code === 'KeyZ' || event.code === 'Delete' || event.code === 'Backspace')) { event.preventDefault(); return; }
    if (inUi && ['Space', 'Enter', 'NumpadEnter', 'Delete', 'Backspace', 'BracketLeft', 'BracketRight'].includes(event.code)) return;
    if ((event.ctrlKey || event.metaKey) && event.code === 'KeyZ') { event.preventDefault(); try { event.shiftKey ? ed.redo() : ed.undo(); } catch (e) { ed.notice(String(e.message || e), true); } return; }
@@ -437,6 +480,7 @@
    if (h.has('up') || h.has('down')) view.freeRotate(0, ((h.has('up') ? 1 : 0) - (h.has('down') ? 1 : 0)) * 0.9 * delta);
    if (h.has('in') || h.has('out')) view.freeZoom(Math.exp(((h.has('out') ? 1 : 0) - (h.has('in') ? 1 : 0)) * 1.4 * delta));
    this.edgeMove(delta);
+   if (this.editor.previewLesson !== this.shownPreview) { this.shownPreview = this.editor.previewLesson; try { this.editor.render(); } catch { /* the editor reports it */ } }
    if (this.moving?.dirty) { this.moving.dirty = false; this.showMoveGhost(this.moving); }
    if (this.selected) this.drawSelection();
    this.followStroke();
@@ -498,6 +542,18 @@
    this.toastTimer = setTimeout(() => { this.toast.hidden = true; }, error ? 4200 : 2400);
   }
 
+  // ---- borrowed controls: a part of the page's map editor (the map-base step, the process step) is moved into a
+  // glass panel while it shows there, with its own listeners, and put back where it was afterwards
+  borrow(node, host) {
+   if (!node || !host) return;
+   (this.borrowed ||= []).push({ node, parent: node.parentNode, next: node.nextSibling, hidden: node.hidden });
+   host.append(node); node.hidden = false;
+  }
+  returnBorrowed() {
+   for (const b of (this.borrowed || []).reverse()) { if (!b.parent) continue; b.parent.insertBefore(b.node, b.next && b.next.parentNode === b.parent ? b.next : null); b.node.hidden = b.hidden; }
+   this.borrowed = [];
+  }
+
   // ---- for the toolbar and panels (editor3d-ui.js)
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   emit(type, detail = {}) { let handled = false; for (const fn of this.listeners) if (fn(type, detail) === true) handled = true; return handled; }
@@ -531,6 +587,14 @@
     },
     modelName: (id) => window.EduAssets?.get(id)?.name || '',
     rotate: (step) => self.turn(step),
+    // a part of the page's map editor (menuPanel('base'|'process')), moved into a panel while it is shown there
+    menuPanel: (id) => ed.menuPanels?.[id] || null,
+    borrow: (node, host) => self.borrow(node, host),
+    returnBorrowed: () => self.returnBorrowed(),
+    // the line being drawn by a line tool (rivers, …): points so far, finish, give up
+    draftPoints: () => ed.riverDraft?.points?.length || 0,
+    finishDraft() { try { ed.finishRiver(); } catch (e) { ed.notice(window.EduMessages?.explain?.(e, { role: 'teacher' }) || String(e.message || e), true); } self.previewKey = null; },
+    cancelDraft() { ed.cancelRiver(true); self.previewKey = null; },
     // why the ghost under the pointer is red (or a hint about it), '' when nothing to say
     previewNote: () => self.previewNote || '',
     big2D: (on) => self.big2D(on),
@@ -574,7 +638,7 @@
   const actions = el('div', 'e3d-launcher-actions');
   const go = el('button', 'primary e3d-launch', '🧭 3D로 지도 편집하기', { type: 'button' });
   const unfold = el('button', 'e3d-unfold', '기존 편집 화면 펼치기', { type: 'button', 'aria-expanded': 'false' });
-  const note = el('p', 'fineprint', '지도 크기·지형 같은 지도 바탕, 하천, 관찰 과정은 기존 편집 화면에서 정해요.');
+  const note = el('p', 'fineprint', '지도 바탕, 길, 건물, 땅, 하천·지형, 수업 장소, 관찰 과정을 모두 3D 화면에서 편집해요. 기존 편집 화면도 그대로 쓸 수 있어요.');
   actions.append(go, unfold);
   text.append(heading, lead, state, actions, note);
   const thumb = el('canvas', 'e3d-launcher-map', null, { width: '360', height: '360', role: 'img', 'aria-label': '지금 지도 미리보기' });

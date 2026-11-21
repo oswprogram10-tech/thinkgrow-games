@@ -715,7 +715,7 @@
    this.commit(next,'고른 물건을 지웠습니다.');
   }
   // tools the 3D view can use (the others still work on the 2D map)
-  usableIn3D(tool=this.$('tool').value){return ['raise','lower','smooth','land','water'].includes(tool)||tool.startsWith('road-')||tool==='building'||tool==='sign'||tool==='tree'||tool==='erase'||tool==='closure'||tool.startsWith('asset:')||tool.startsWith('landmark:');}
+  usableIn3D(tool=this.$('tool').value){if(tool.startsWith('tool:'))return Boolean(this.toolInfo());if(['river-move','river-delete','section','process','seafloor-spot','seafloor-spot-delete'].includes(tool))return true;return ['raise','lower','smooth','land','water'].includes(tool)||tool.startsWith('road-')||tool==='building'||tool==='sign'||tool==='tree'||tool==='erase'||tool==='closure'||tool.startsWith('asset:')||tool.startsWith('landmark:');}
   placementTransform(x,z,assetId,rotation,scale,world,{building=false}={}){
    const spec=A?.get(assetId),aligned=building?this.nearestRoadsidePlacement(x,z,assetId,rotation,scale,world):null;
    if(aligned)return aligned;
