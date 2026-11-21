@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>스마트 도넛 카운티 - 교사용 관제 센터</title>
+  <title>도넛 마을 - 교사용 관제 센터</title>
   <script src="tg-client.js"></script>
   <style>
     :root {
@@ -27,6 +27,8 @@
       display: flex;
       flex-direction: column;
     }
+    :focus-visible { outline: 3px solid #4F46E5; outline-offset: 2px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
     header {
       background: #FFFFFF;
@@ -80,13 +82,18 @@
       gap: 6px;
       transition: all 0.15s;
     }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sm { white-space: nowrap; }
     .btn-primary { background: var(--primary); color: white; }
-    .btn-primary:hover { background: var(--primary-light); }
-    .btn-secondary { background: var(--secondary); color: white; }
-    .btn-danger { background: var(--danger); color: white; }
-    .btn-warning { background: var(--warning); color: white; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-light); }
+    .btn-secondary { background: #047857; color: white; }
+    .btn-danger { background: #DC2626; color: white; }
+    .btn-warning { background: var(--warning); color: #1F2937; }
     .btn-outline { background: white; border: 1.5px solid #D1D5DB; color: #374151; }
-    .btn-outline:hover { background: #F3F4F6; }
+    .btn-outline:hover:not(:disabled) { background: #F3F4F6; }
+    .btn-sm { padding: 6px 10px; font-size: 0.85rem; border-radius: 8px; }
+    .btn[aria-pressed="true"] { border-color: #4F46E5; background: #EEF2FF; color: #3730A3; }
+    .preset-row .btn.selected { border: 3px solid #4F46E5; padding: 8.5px 18.5px; background: #EEF2FF; color: #3730A3; }
 
     /* 대기실 (Lobby) */
     .lobby-grid {
@@ -165,7 +172,7 @@
 
     .rank-row {
       display: grid;
-      grid-template-columns: 50px 140px 1fr 140px 100px;
+      grid-template-columns: 50px 170px 1fr 140px 100px;
       align-items: center;
       background: #FFFFFF;
       padding: 14px 20px;
@@ -174,6 +181,7 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.02);
       transition: transform 0.3s ease;
     }
+    .rank-row > * { min-width: 0; overflow-wrap: anywhere; }
 
     .rank-row.rank-1 { border-color: #FBBF24; background: #FFFBEB; }
     .rank-row.rank-2 { border-color: #94A3B8; background: #F8FAFC; }
@@ -197,16 +205,80 @@
       background: linear-gradient(90deg, #4F46E5, #10B981);
       transition: width 0.4s ease;
     }
+
+    .conn-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; flex: none; }
+    .conn-dot.on { background: #10B981; border: 2px solid #10B981; }
+    .conn-dot.off { background: #FFFFFF; border: 2px solid #6B7280; }
+    .conn-off-text { font-size: 0.75rem; font-weight: 700; color: #4B5563; margin-left: 6px; }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .preset-group { margin-bottom: 10px; }
+    .preset-title { font-size: 0.8rem; font-weight: 800; color: #6B7280; margin-bottom: 6px; }
+    .setup-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .bar-row { border-top: 1px solid #E5E7EB; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .control-right { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+
+    /* 퀴즈 편집기 */
+    .field-label { font-size: 0.85rem; font-weight: 700; color: #4B5563; display: block; margin-bottom: 6px; }
+    .field-input { width: 100%; min-width: 0; padding: 10px 14px; border: 1.5px solid #D1D5DB; border-radius: 8px; font-size: 1rem; font-family: inherit; }
+    .section-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 6px; }
+    .hint { font-size: 0.85rem; color: #6B7280; line-height: 1.5; margin-bottom: 10px; }
+    .editor-q { border: 1.5px solid #E5E7EB; border-radius: 12px; padding: 14px; margin-bottom: 12px; background: #FAFAFA; }
+    .editor-q.has-error { border-color: #DC2626; background: #FEF2F2; }
+    .q-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .q-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+    .q-target { display: flex; align-items: center; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+    .q-target input { width: 90px; }
+    .item-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .item-row .field-input { flex: 1 1 auto; padding: 8px 10px; }
+    .item-correct { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; font-weight: 700; white-space: nowrap; flex: none; }
+    .item-correct input { width: 20px; height: 20px; }
+    .q-error { color: #B91C1C; font-weight: 700; font-size: 0.85rem; margin-top: 8px; }
+    .q-error:empty { display: none; }
+    .paste-box { border-top: 1px solid #E5E7EB; padding-top: 16px; margin: 16px 0 20px; }
+    .paste-example { background: #F3F4F6; border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; margin-bottom: 10px; }
+
+    /* 문항별 결과 표 */
+    .stats-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.9rem; }
+    .stats-table th, .stats-table td { border-bottom: 1px solid #E5E7EB; padding: 8px 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    .stats-table th { background: #F3F4F6; font-weight: 800; }
+
+    /* 휴대폰·좁은 태블릿: 한 줄로 쌓는다 */
+    @media (max-width: 700px) {
+      header { padding: 10px 14px; flex-wrap: wrap; gap: 6px; }
+      .brand { font-size: 1.05rem; }
+      .main-container { padding: 14px; }
+      .card { padding: 18px; }
+      .setup-grid { grid-template-columns: 1fr; }
+      .lobby-grid { grid-template-columns: 1fr; gap: 14px; }
+      .control-bar { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px 16px; }
+      .control-right { justify-content: space-between; gap: 10px; }
+      .rank-row { grid-template-columns: 40px 1fr auto; row-gap: 6px; padding: 12px 14px; }
+      .rank-row > :nth-child(3) { grid-column: 1 / -1; order: 5; padding: 0 !important; }
+      .rank-row > :nth-child(n+4) { font-size: 0.85rem; white-space: nowrap; }
+      #finalLeaderboard .rank-row { grid-template-columns: 40px 1fr; }
+      #finalLeaderboard .rank-row > :nth-child(n+3) { grid-column: 2; order: 0; }
+      .editor-q { padding: 10px; }
+      .item-row { gap: 6px; }
+      .item-row .btn { padding: 6px 8px; }
+      .stats-table { font-size: 0.8rem; }
+      .stats-table th, .stats-table td { padding: 6px 4px; }
+    }
+    /* 움직임 줄이기를 켠 기기: 칩 튀어나옴·전환을 끈다 */
+    @media (prefers-reduced-motion: reduce) {
+      .student-chip { animation: none; }
+      .progress-fill, .rank-row, .btn { transition: none; }
+    }
   </style>
 </head>
 <body>
 
   <header>
     <div class="brand">
-      <span style="font-size:1.6rem;">🍩</span>
-      <span>스마트 도넛 카운티 : 교사용 관제 센터</span>
+      <span style="font-size:1.6rem;" aria-hidden="true">🍩</span>
+      <span>도넛 마을 : 교사용 관제 센터</span>
     </div>
-    <div id="connStatus" style="font-size:0.85rem; font-weight:700; color:#6B7280; display:flex; align-items:center; gap:6px;">
+    <div id="connStatus" role="status" style="font-size:0.85rem; font-weight:700; color:#6B7280; display:flex; align-items:center; gap:6px;">
       <span id="connDot" style="width:8px; height:8px; border-radius:50%; background:#9CA3AF; display:inline-block;"></span>
       <span id="connText">서버에 연결하는 중…</span>
     </div>
@@ -216,7 +288,7 @@
 
   <!-- 화면 안 확인 창 (confirm 대신) -->
   <div id="confirmOverlay" style="display:none; position:fixed; inset:0; background:rgba(17,24,39,0.55); align-items:center; justify-content:center; z-index:50;">
-    <div style="background:#FFFFFF; border-radius:16px; padding:24px 28px; max-width:420px; width:90%; box-shadow:0 20px 50px rgba(0,0,0,0.3); text-align:center;" role="alertdialog" aria-labelledby="confirmText">
+    <div style="background:#FFFFFF; border-radius:16px; padding:24px 28px; max-width:420px; width:90%; box-shadow:0 20px 50px rgba(0,0,0,0.3); text-align:center;" role="alertdialog" aria-modal="true" aria-labelledby="confirmText">
       <p id="confirmText" style="font-weight:700; font-size:1.05rem; margin-bottom:18px;"></p>
       <div style="display:flex; gap:10px; justify-content:center;">
         <button class="btn btn-outline" id="confirmNo">아니요</button>
@@ -231,29 +303,74 @@
     <section class="step-view active" id="viewSetup">
       <div class="card">
         <h2 style="font-size:1.3rem; font-weight:800; margin-bottom:12px;">📚 퀴즈 룸 개설 설정</h2>
-        <div style="display:grid; grid-template-columns: 2fr 1fr; gap:16px; margin-bottom:16px;">
+        <div class="setup-grid">
           <div>
-            <label style="font-size:0.85rem; font-weight:700; color:#4B5563; display:block; margin-bottom:6px;">수업/퀴즈 방 제목</label>
-            <input type="text" id="setupRoomTitle" style="width:100%; padding:10px 14px; border:1.5px solid #D1D5DB; border-radius:8px; font-size:1rem;" value="지구 온난화와 기후변화 퀴즈 배틀">
+            <label class="field-label" for="setupRoomTitle">수업/퀴즈 방 제목</label>
+            <input type="text" id="setupRoomTitle" class="field-input" maxlength="100" value="도넛 마을 퀴즈">
           </div>
           <div>
-            <label style="font-size:0.85rem; font-weight:700; color:#4B5563; display:block; margin-bottom:6px;">제한 시간 (초)</label>
-            <input type="number" id="setupTimeLimit" style="width:100%; padding:10px 14px; border:1.5px solid #D1D5DB; border-radius:8px; font-size:1rem;" value="180">
+            <label class="field-label" for="setupTimeLimit">제한 시간 (초, 10~3600)</label>
+            <input type="number" id="setupTimeLimit" class="field-input" min="10" max="3600" step="1" aria-describedby="timeError" value="180">
+            <div id="timeError" class="q-error"></div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:20px;" id="presetBox">
+          <span class="field-label">퀴즈 프리셋 선택 (고르면 아래 편집기 내용이 바뀝니다)</span>
+          <div class="preset-group">
+            <div class="preset-title">1~2학년</div>
+            <div class="preset-row">
+              <button type="button" class="btn btn-outline" data-preset="lowerGrades" aria-pressed="false">🍓 과일과 동물 친구 (3문항)</button>
+            </div>
+          </div>
+          <div class="preset-group">
+            <div class="preset-title">3~4학년</div>
+            <div class="preset-row">
+              <button type="button" class="btn btn-outline" data-preset="middleGrades" aria-pressed="false">🔬 곤충·자석·식물 (3문항)</button>
+            </div>
+          </div>
+          <div class="preset-group">
+            <div class="preset-title">5~6학년</div>
+            <div class="preset-row">
+              <button type="button" class="btn btn-outline" data-preset="climate" aria-pressed="true">🌍 기후와 에너지 (4문항)</button>
+              <button type="button" class="btn btn-outline" data-preset="history" aria-pressed="false">📜 한국사 유물 (3문항)</button>
+              <button type="button" class="btn btn-outline" data-preset="health" aria-pressed="false">🍎 인체와 영양 (3문항)</button>
+            </div>
           </div>
         </div>
 
         <div style="margin-bottom:20px;">
-          <span style="font-size:0.85rem; font-weight:700; color:#4B5563; display:block; margin-bottom:6px;">퀴즈 프리셋 선택</span>
-          <div style="display:flex; gap:8px;">
-            <button class="btn btn-outline" onclick="selectPreset('climate')">🌍 기후와 에너지 (4문항)</button>
-            <button class="btn btn-outline" onclick="selectPreset('history')">📜 한국사 유물 (3문항)</button>
-            <button class="btn btn-outline" onclick="selectPreset('health')">🍎 인체와 영양 (3문항)</button>
+          <h3 class="section-title">✏️ 퀴즈 내용 고치기</h3>
+          <p class="hint">문항마다 지문과 보기를 쓰고, 정답인 보기에 체크하세요. 목표 수는 그 문항에서 삼켜야 하는 정답 개수입니다.</p>
+          <div id="quizEditor"></div>
+          <div id="editorError" class="q-error"></div>
+          <button type="button" class="btn btn-outline" id="addQuestionBtn" onclick="addQuestion()">➕ 문항 추가</button>
+        </div>
+
+        <div class="paste-box">
+          <h3 class="section-title">📋 붙여넣기로 만들기</h3>
+          <p class="hint">빈 줄로 문항을 나눕니다. 문항의 첫 줄은 지문, 다음 줄들은 보기이고, 정답 보기는 앞에 * 를 붙입니다.</p>
+          <pre class="paste-example">과일을 모두 삼키세요
+*사과
+*바나나
+자동차
+연필
+
+집에서 키우는 동물을 모두 삼키세요
+*강아지
+*고양이
+사자</pre>
+          <label class="field-label" for="pasteText">여기에 붙여넣기</label>
+          <textarea id="pasteText" class="field-input" rows="6" style="resize:vertical;"></textarea>
+          <div style="margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" id="applyPasteBtn" onclick="applyPaste()">적용</button>
+            <span id="pasteResult" class="hint" style="margin:0;" role="status"></span>
           </div>
         </div>
 
-        <div style="border-top:1px solid #E5E7EB; padding-top:20px; display:flex; justify-content:space-between; align-items:center;">
+        <div class="bar-row">
           <span style="font-size:0.9rem; color:#6B7280;">선택된 퀴즈 문항 수: <b id="setupQCount" style="color:#4F46E5;">4문항</b></span>
-          <button class="btn btn-primary" style="font-size:1.1rem; padding:12px 28px;" onclick="createRoom()">
+          <button class="btn btn-primary" id="createRoomBtn" style="font-size:1.1rem; padding:12px 28px;" onclick="createRoom()">
             🚀 학생 참여 방 열기
           </button>
         </div>
@@ -275,22 +392,22 @@
         <!-- 우측: 접속자 현황 및 게임 시작 -->
         <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
           <div>
-            <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 12px;">
               <h2 style="font-size:1.3rem; font-weight:800;">🎒 접속한 학생 목록 (<span id="studentCount" style="color:#4F46E5;">0</span>명)</h2>
               <span style="font-size:0.85rem; color:#6B7280;">학생이 게임을 열면 즉시 표시됩니다.</span>
             </div>
 
             <div class="student-chips-container" id="studentChips">
               <!-- 학생 칩 목록 동적 표시 -->
-              <p style="color:#9CA3AF; font-size:0.9rem; margin-top:20px;" id="emptyStudentNotice">
+              <p style="color:#6B7280; font-size:0.9rem; margin-top:20px;" id="emptyStudentNotice">
                 아직 접속한 학생이 없습니다. 학생들에게 게임을 열도록 안내해 주세요.
               </p>
             </div>
           </div>
 
-          <div style="border-top:1px solid #E5E7EB; padding-top:20px; display:flex; justify-content:space-between; align-items:center;">
+          <div class="bar-row">
             <button class="btn btn-outline" onclick="switchStep('setup')">⚙️ 퀴즈 수정으로 돌아가기</button>
-            <button class="btn btn-secondary" style="font-size:1.15rem; padding:12px 32px;" onclick="startGame()">
+            <button class="btn btn-secondary" id="startGameBtn" style="font-size:1.15rem; padding:12px 32px;" onclick="startGame()">
               🎮 게임 일괄 시작!
             </button>
           </div>
@@ -303,23 +420,26 @@
       <div class="control-bar">
         <div>
           <span style="font-size:0.85rem; color:#C7D2FE;">우리 반 실시간 관제</span>
-          <h2 style="font-size:1.3rem; font-weight:800;" id="liveRoomTitle">퀴즈 배틀 진행 중</h2>
+          <h2 style="font-size:1.3rem; font-weight:800;" id="liveRoomTitle">도넛 마을 퀴즈 진행 중</h2>
         </div>
 
-        <div style="display:flex; align-items:center; gap:20px;">
+        <div class="control-right">
           <div style="font-size:1.4rem; font-family:monospace; font-weight:800; background:#312E81; padding:6px 16px; border-radius:10px;">
             ⏳ <span id="liveTimer">180s</span>
           </div>
 
           <div style="display:flex; gap:8px;">
             <button class="btn btn-warning" id="pauseBtn" onclick="togglePauseGame()">⏸ 일시정지</button>
-            <button class="btn btn-danger" onclick="endGame()">🛑 게임 종료</button>
+            <button class="btn btn-danger" id="endGameBtn" onclick="endGame()">🛑 게임 종료</button>
           </div>
         </div>
       </div>
 
       <div class="card">
-        <h3 style="font-size:1.1rem; font-weight:800; margin-bottom:16px;">🏆 학생 실시간 순위 및 성장 현황</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+          <h3 style="font-size:1.1rem; font-weight:800;">🏆 학생 실시간 순위 및 성장 현황</h3>
+          <button type="button" class="btn btn-outline btn-sm presenter-toggle" aria-pressed="false" onclick="togglePresenter()" title="켜면 1~3등만 이름이 보이고 오답 수는 숨깁니다.">🎬 발표용 보기</button>
+        </div>
         <div class="leaderboard-list" id="liveLeaderboard">
           <!-- 학생 실시간 랭킹 행 동적 렌더링 -->
         </div>
@@ -329,12 +449,25 @@
     <!-- ─── [STEP 4] 최종 결과 발표 ─── -->
     <section class="step-view" id="viewResult">
       <div class="card" style="text-align:center; padding:40px 24px;">
-        <span style="font-size:3.5rem;">🎉</span>
+        <span style="font-size:3.5rem;" aria-hidden="true">🎉</span>
         <h1 style="font-size:2rem; font-weight:900; margin-top:8px;">게임 종료 & 최종 결과!</h1>
-        <p style="color:#6B7280; margin-bottom:24px;">모든 학생들이 제한 시간 동안 멋지게 도넛 홀을 성장시켰습니다.</p>
+        <p style="color:#6B7280; margin-bottom:16px;">모두 수고했어요! 이번 게임의 결과입니다.</p>
+
+        <div style="margin-bottom:16px;">
+          <button type="button" class="btn btn-outline btn-sm presenter-toggle" aria-pressed="false" onclick="togglePresenter()" title="켜면 1~3등만 이름이 보이고 오답 수는 숨깁니다.">🎬 발표용 보기</button>
+        </div>
 
         <div class="leaderboard-list" id="finalLeaderboard" style="max-width:800px; margin:0 auto 30px auto; text-align:left;">
           <!-- 최종 결과 목록 -->
+        </div>
+
+        <div id="statsBox" style="display:none; max-width:800px; margin:0 auto 30px auto; text-align:left;">
+          <h3 class="section-title">📊 문항별 결과</h3>
+          <table class="stats-table">
+            <colgroup><col style="width:12%"><col style="width:36%"><col style="width:20%"><col style="width:32%"></colgroup>
+            <thead><tr><th scope="col">문항</th><th scope="col">지문</th><th scope="col">마친 학생</th><th scope="col">많이 헷갈린 오답</th></tr></thead>
+            <tbody id="statsBody"></tbody>
+          </table>
         </div>
 
         <button class="btn btn-primary" style="padding:12px 30px; font-size:1rem;" onclick="newRoom()">
@@ -351,6 +484,78 @@ function escapeHtml(value) {
 }
     // 퀴즈 프리셋 데이터
     const QUIZ_PRESETS = {
+      lowerGrades: {
+        title: "과일과 동물 친구 찾기",
+        timeLimit: 120,
+        questions: [
+          {
+            prompt: "과일을 모두 삼키세요!",
+            targetCorrectCount: 2,
+            items: [
+              { text: "사과", isCorrect: true },
+              { text: "바나나", isCorrect: true },
+              { text: "자동차", isCorrect: false },
+              { text: "연필", isCorrect: false }
+            ]
+          },
+          {
+            prompt: "집에서 키우는 동물을 모두 삼키세요!",
+            targetCorrectCount: 2,
+            items: [
+              { text: "강아지", isCorrect: true },
+              { text: "고양이", isCorrect: true },
+              { text: "사자", isCorrect: false },
+              { text: "호랑이", isCorrect: false }
+            ]
+          },
+          {
+            prompt: "하늘을 나는 것을 모두 삼키세요!",
+            targetCorrectCount: 2,
+            items: [
+              { text: "새", isCorrect: true },
+              { text: "비행기", isCorrect: true },
+              { text: "물고기", isCorrect: false },
+              { text: "자동차", isCorrect: false }
+            ]
+          }
+        ]
+      },
+      middleGrades: {
+        title: "과학 탐험: 곤충, 자석, 식물",
+        timeLimit: 150,
+        questions: [
+          {
+            prompt: "곤충을 모두 삼키세요! (다리가 6개예요)",
+            targetCorrectCount: 2,
+            items: [
+              { text: "개미", isCorrect: true },
+              { text: "나비", isCorrect: true },
+              { text: "거미", isCorrect: false },
+              { text: "달팽이", isCorrect: false }
+            ]
+          },
+          {
+            prompt: "자석에 붙는 물체를 모두 삼키세요!",
+            targetCorrectCount: 2,
+            items: [
+              { text: "쇠못", isCorrect: true },
+              { text: "쇠 클립", isCorrect: true },
+              { text: "알루미늄 포일", isCorrect: false },
+              { text: "유리구슬", isCorrect: false }
+            ]
+          },
+          {
+            prompt: "식물이 자라는 데 필요한 것을 모두 삼키세요!",
+            targetCorrectCount: 2,
+            items: [
+              { text: "햇빛", isCorrect: true },
+              { text: "물", isCorrect: true },
+              { text: "소금", isCorrect: false },
+              { text: "사탕", isCorrect: false }
+            ]
+          }
+        ]
+      },
       climate: {
         title: "지구 온난화와 기후변화 탐험",
         timeLimit: 180,
@@ -366,7 +571,7 @@ function escapeHtml(value) {
             ]
           },
           {
-            prompt: "다음 중 무한히 쓸 수 있는 친환경 '재생 가능 에너지'를 삼키세요!",
+            prompt: "다음 중 다시 채워져서 계속 쓸 수 있는 '재생 가능 에너지'를 삼키세요!",
             targetCorrectCount: 2,
             items: [
               { text: "태양광 발전", isCorrect: true },
@@ -386,12 +591,13 @@ function escapeHtml(value) {
             ]
           },
           {
-            prompt: "지구 환경을 지키기 위한 탄소 배출 저감 행동을 모두 삼키세요!",
+            prompt: "공기 중 이산화탄소를 줄이는 데 도움이 되는 행동을 모두 삼키세요!",
             targetCorrectCount: 2,
             items: [
               { text: "대중교통 버스 타기", isCorrect: true },
               { text: "나무 심기", isCorrect: true },
-              { text: "전기 낭비하기", isCorrect: false }
+              { text: "전기 낭비하기", isCorrect: false },
+              { text: "가까운 거리도 자동차 타기", isCorrect: false }
             ]
           }
         ]
@@ -411,7 +617,7 @@ function escapeHtml(value) {
             ]
           },
           {
-            prompt: "임진왜란에서 나라를 구한 이순신 장군의 무기와 유적을 삼키세요!",
+            prompt: "임진왜란에서 나라를 구한 이순신 장군과 관련된 것을 삼키세요!",
             targetCorrectCount: 2,
             items: [
               { text: "거북선", isCorrect: true },
@@ -445,7 +651,7 @@ function escapeHtml(value) {
             ]
           },
           {
-            prompt: "산소를 온몸에 공급하고 호흡을 담당하는 중요한 기관을 삼키세요!",
+            prompt: "숨쉬기와 혈액 순환을 맡아 우리 몸에 산소를 보내는 기관을 삼키세요!",
             targetCorrectCount: 2,
             items: [
               { text: "심장", isCorrect: true },
@@ -468,14 +674,37 @@ function escapeHtml(value) {
 
     const clonePreset = (key) => JSON.parse(JSON.stringify(QUIZ_PRESETS[key]));
     let selectedQuiz = clonePreset('climate');
+    let presetKey = 'climate'; // which preset button shows as chosen; cleared when the teacher edits by hand
+    let showErrorsNow = false; // after a failed "open room" try, the editor keeps showing problems as they are fixed
+    let presenterMode = false; // screen variable only: names hidden below 3rd place, wrong counts hidden
+    let lastStats = null;      // per-question stats from the server (absent on older servers)
     let studentsMap = {};
     let isPaused = false;
     let roomState = null;      // 'setup' | 'lobby' | 'playing' | 'paused' | 'ended' (from the server)
-    let remaining = 0;         // seconds left, re-synced from the server on every snapshot
+    // The server owns the clock and ends the game by itself; this screen only shows the time left,
+    // counted from when the last snapshot arrived (wall clock, so a hidden tab shows the right time again).
+    const clock = { ms: 0, at: 0, running: false };
+    let totalCorrect = 0;      // how many correct answers the quiz in play can give (for the progress bars)
     let configLoaded = false;  // the saved quiz of this class is read once, so later snapshots never overwrite edits
-    let endSent = false;
 
-    // ─── 알림과 확인 창 (화면 안에서 처리: alert/confirm은 샌드박스에서 막힘) ───
+    const MAX_QUESTIONS = 30, MAX_ITEMS = 12, MAX_PROMPT = 200, MAX_ITEM = 60, MAX_TITLE = 100, MAX_BODY = 128 * 1024;
+
+    // small DOM builder: user text only ever goes in through textContent / value
+    function h(tag, attrs, ...kids) {
+      const node = document.createElement(tag);
+      Object.entries(attrs || {}).forEach(([k, v]) => {
+        if (v === false || v == null) return;
+        if (k === 'class') node.className = v;
+        else if (k === 'text') node.textContent = v;
+        else if (k === 'value' || k === 'checked' || k === 'disabled') node[k] = v;
+        else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+        else node.setAttribute(k, v === true ? '' : String(v));
+      });
+      kids.forEach((kid) => node.append(kid));
+      return node;
+    }
+
+    // ─── 알림과 확인 창 (화면 안에서 처리: 브라우저 기본 창은 샌드박스에서 막힘) ───
     function notify(message) {
       const box = document.getElementById('notice');
       box.textContent = message;
@@ -485,23 +714,51 @@ function escapeHtml(value) {
     function confirmBox(message) {
       return new Promise((resolve) => {
         const overlay = document.getElementById('confirmOverlay');
+        const yes = document.getElementById('confirmYes');
+        const no = document.getElementById('confirmNo');
+        const opener = document.activeElement;
+        const behind = [document.querySelector('header'), document.querySelector('main')];
         document.getElementById('confirmText').textContent = message;
         overlay.style.display = 'flex';
+        behind.forEach((n) => { if (n) n.inert = true; });
+        const onKey = (e) => {
+          if (e.key === 'Escape') { e.preventDefault(); done(false); }
+          else if (e.key === 'Tab') {
+            // keep Tab inside the two buttons
+            const order = [no, yes];
+            const at = order.indexOf(document.activeElement);
+            e.preventDefault();
+            order[(at + (e.shiftKey ? order.length - 1 : 1)) % order.length].focus();
+          }
+        };
         const done = (answer) => {
+          document.removeEventListener('keydown', onKey, true);
           overlay.style.display = 'none';
-          document.getElementById('confirmYes').onclick = null;
-          document.getElementById('confirmNo').onclick = null;
+          yes.onclick = null;
+          no.onclick = null;
+          behind.forEach((n) => { if (n) n.inert = false; });
+          if (opener && typeof opener.focus === 'function' && document.contains(opener)) opener.focus();
           resolve(answer);
         };
-        document.getElementById('confirmYes').onclick = () => done(true);
-        document.getElementById('confirmNo').onclick = () => done(false);
+        document.addEventListener('keydown', onKey, true);
+        yes.onclick = () => done(true);
+        no.onclick = () => done(false);
+        no.focus();
       });
+    }
+
+    // a button stays disabled while its request runs, so a double press cannot send it twice
+    async function busy(buttonId, work) {
+      const btn = document.getElementById(buttonId);
+      if (btn.disabled) return undefined;
+      btn.disabled = true;
+      try { return await work(); } finally { btn.disabled = false; }
     }
 
     function setConn(ok) {
       const el = document.getElementById('connStatus');
-      el.style.color = ok ? '#10B981' : '#DC2626';
-      document.getElementById('connDot').style.background = ok ? '#10B981' : '#DC2626';
+      el.style.color = ok ? '#047857' : '#DC2626';
+      document.getElementById('connDot').style.background = ok ? '#047857' : '#DC2626';
       document.getElementById('connText').textContent = ok ? '서버 연결됨' : '연결이 끊겼습니다. 다시 연결하는 중…';
     }
 
@@ -510,16 +767,186 @@ function escapeHtml(value) {
       document.getElementById('view' + stepId.charAt(0).toUpperCase() + stepId.slice(1)).classList.add('active');
     }
 
+    // ─── 퀴즈 검사 (서버 규칙과 같음) ───
+    function validateQuiz(quiz) {
+      const general = [];
+      const perQ = [];
+      const clean = [];
+      const qs = Array.isArray(quiz.questions) ? quiz.questions : [];
+      if (qs.length < 1) general.push('문항을 1개 이상 만들어 주세요.');
+      if (qs.length > MAX_QUESTIONS) general.push('문항은 ' + MAX_QUESTIONS + '개까지 만들 수 있어요.');
+      if (String(quiz.title || '').length > MAX_TITLE) general.push('제목은 ' + MAX_TITLE + '자까지 쓸 수 있어요.');
+      qs.forEach((q) => {
+        const errs = [];
+        const prompt = String((q && q.prompt) ?? '').trim();
+        const rawItems = Array.isArray(q && q.items) ? q.items : [];
+        const items = rawItems
+          .map((it) => ({ text: String((it && it.text) ?? '').trim(), isCorrect: !!it && it.isCorrect === true }))
+          .filter((it) => it.text !== '');
+        if (!prompt) errs.push('지문을 입력해 주세요.');
+        else if (prompt.length > MAX_PROMPT) errs.push('지문은 ' + MAX_PROMPT + '자까지 쓸 수 있어요.');
+        if (items.length < 1) errs.push('보기를 1개 이상 입력해 주세요.');
+        if (items.length > MAX_ITEMS) errs.push('보기는 ' + MAX_ITEMS + '개까지 만들 수 있어요. (빈 보기는 세지 않아요)');
+        if (items.some((it) => it.text.length > MAX_ITEM)) errs.push('보기 한 개는 ' + MAX_ITEM + '자까지 쓸 수 있어요.');
+        const correct = items.filter((it) => it.isCorrect).length;
+        if (items.length >= 1 && correct < 1) {
+          errs.push(rawItems.some((it) => it && it.isCorrect === true) ? '정답으로 체크한 보기에 글을 써 주세요.' : '정답을 하나 이상 체크해 주세요.');
+        }
+        const target = Number(q && q.targetCorrectCount);
+        if (!Number.isInteger(target) || target < 1 || target > 10) errs.push('목표 수는 1~10 사이의 숫자로 적어 주세요.');
+        perQ.push(errs);
+        clean.push({ prompt, targetCorrectCount: Math.min(Math.max(1, Number.isInteger(target) ? target : 1), 10, Math.max(1, correct)), items });
+      });
+      const result = { general, perQ, clean: { title: String(quiz.title || '').trim(), timeLimit: quiz.timeLimit, questions: clean }, count: 0 };
+      if (!general.length && !perQ.some((e) => e.length) && new Blob([JSON.stringify(result.clean)]).size > MAX_BODY - 2048) {
+        general.push('퀴즈가 너무 길어요. 문항이나 보기를 줄여 주세요.');
+      }
+      result.count = general.length + perQ.reduce((n, e) => n + e.length, 0);
+      return result;
+    }
+
+    function paintErrors(check) {
+      const cards = document.querySelectorAll('#quizEditor .editor-q');
+      cards.forEach((card, i) => {
+        const msg = check ? ((check.perQ[i] || []).join(' ')) : '';
+        card.querySelector('.q-error').textContent = msg;
+        card.classList.toggle('has-error', !!msg);
+      });
+      document.getElementById('editorError').textContent = check ? check.general.join(' ') : '';
+    }
+
+    function setTimeError(message) {
+      document.getElementById('timeError').textContent = message;
+      document.getElementById('setupTimeLimit').setAttribute('aria-invalid', message ? 'true' : 'false');
+    }
+
+    // ─── 퀴즈 편집기 ───
+    function updatePresetButtons() {
+      document.querySelectorAll('[data-preset]').forEach((b) => {
+        const on = b.dataset.preset === presetKey;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.classList.toggle('selected', on);
+      });
+    }
+
+    function onEdited() {
+      presetKey = null;
+      updatePresetButtons();
+      if (showErrorsNow) paintErrors(validateQuiz(selectedQuiz));
+    }
+
+    function buildQuestion(q, qi) {
+      q.items = Array.isArray(q.items) ? q.items : [];
+      const n = qi + 1;
+      const last = selectedQuiz.questions.length - 1;
+      const itemRows = q.items.map((it, ii) => {
+        const cid = 'q' + qi + 'i' + ii + 'c';
+        return h('div', { class: 'item-row' },
+          h('label', { class: 'item-correct', for: cid },
+            h('input', { type: 'checkbox', id: cid, checked: it.isCorrect === true, onchange: (e) => { it.isCorrect = e.target.checked; onEdited(); } }),
+            '정답'),
+          h('input', { type: 'text', class: 'field-input', id: 'q' + qi + 'i' + ii, maxlength: MAX_ITEM, value: it.text || '', 'aria-label': '문항 ' + n + ' 보기 ' + (ii + 1), oninput: (e) => { it.text = e.target.value; onEdited(); } }),
+          h('button', { type: 'button', class: 'btn btn-outline btn-sm', 'aria-label': '문항 ' + n + ' 보기 ' + (ii + 1) + ' 삭제', onclick: () => { q.items.splice(ii, 1); onEdited(); renderEditor('#q' + qi + 'add'); } }, '삭제'));
+      });
+      return h('div', { class: 'editor-q' },
+        h('div', { class: 'q-head' },
+          h('strong', { text: '문항 ' + n }),
+          h('div', { class: 'q-tools' },
+            h('button', { type: 'button', id: 'q' + qi + 'up', class: 'btn btn-outline btn-sm', disabled: qi === 0, 'aria-label': '문항 ' + n + ' 위로', onclick: () => moveQuestion(qi, -1) }, '▲ 위로'),
+            h('button', { type: 'button', id: 'q' + qi + 'down', class: 'btn btn-outline btn-sm', disabled: qi === last, 'aria-label': '문항 ' + n + ' 아래로', onclick: () => moveQuestion(qi, 1) }, '▼ 아래로'),
+            h('button', { type: 'button', class: 'btn btn-outline btn-sm', 'aria-label': '문항 ' + n + ' 삭제', onclick: () => deleteQuestion(qi) }, '🗑 문항 삭제'))),
+        h('label', { class: 'field-label', for: 'q' + qi + 'p' }, '지문'),
+        h('input', { type: 'text', class: 'field-input', id: 'q' + qi + 'p', maxlength: MAX_PROMPT, value: q.prompt || '', oninput: (e) => { q.prompt = e.target.value; onEdited(); } }),
+        h('div', { class: 'q-target' },
+          h('label', { class: 'field-label', for: 'q' + qi + 't', style: 'margin:0;' }, '목표 수'),
+          h('input', { type: 'number', class: 'field-input', id: 'q' + qi + 't', min: 1, max: 10, step: 1, value: q.targetCorrectCount ?? '', oninput: (e) => { q.targetCorrectCount = e.target.value === '' ? null : Number(e.target.value); onEdited(); } })),
+        h('div', {}, ...itemRows),
+        h('button', { type: 'button', id: 'q' + qi + 'add', class: 'btn btn-outline btn-sm', disabled: q.items.length >= MAX_ITEMS, onclick: () => { q.items.push({ text: '', isCorrect: false }); onEdited(); renderEditor('#q' + qi + 'i' + (q.items.length - 1)); } }, '➕ 보기 추가'),
+        h('div', { class: 'q-error', 'aria-live': 'polite' }));
+    }
+
+    function renderEditor(focusSelector) {
+      const root = document.getElementById('quizEditor');
+      root.textContent = '';
+      selectedQuiz.questions.forEach((q, qi) => root.appendChild(buildQuestion(q, qi)));
+      document.getElementById('addQuestionBtn').disabled = selectedQuiz.questions.length >= MAX_QUESTIONS;
+      document.getElementById('setupQCount').textContent = selectedQuiz.questions.length + '문항';
+      if (showErrorsNow) paintErrors(validateQuiz(selectedQuiz));
+      if (focusSelector) {
+        const target = document.querySelector(focusSelector);
+        if (target && !target.disabled) target.focus();
+      }
+    }
+
+    function addQuestion() {
+      selectedQuiz.questions.push({ prompt: '', targetCorrectCount: 1, items: [{ text: '', isCorrect: true }, { text: '', isCorrect: false }] });
+      onEdited();
+      renderEditor('#q' + (selectedQuiz.questions.length - 1) + 'p');
+    }
+
+    function deleteQuestion(qi) {
+      selectedQuiz.questions.splice(qi, 1);
+      onEdited();
+      renderEditor(selectedQuiz.questions.length ? '#q' + Math.min(qi, selectedQuiz.questions.length - 1) + 'p' : '#addQuestionBtn');
+    }
+
+    function moveQuestion(qi, dir) {
+      const to = qi + dir;
+      if (to < 0 || to >= selectedQuiz.questions.length) return;
+      const qs = selectedQuiz.questions;
+      [qs[qi], qs[to]] = [qs[to], qs[qi]];
+      onEdited();
+      renderEditor('#q' + to + (dir < 0 ? 'up' : 'down'));
+    }
+
+    // 붙여넣기: 빈 줄로 문항을 나누고, 첫 줄은 지문, 나머지는 보기(앞에 * 가 있으면 정답)
+    function parsePastedQuiz(text) {
+      return String(text).replace(/\r\n?/g, '\n').split(/\n[ \t　]*\n/)
+        .map((block) => block.split('\n').map((line) => line.trim()).filter(Boolean))
+        .filter((lines) => lines.length)
+        .map((lines) => {
+          const items = lines.slice(1).map((line) => {
+            const m = /^[*＊]\s*(.*)$/.exec(line);
+            return m ? { text: m[1].trim(), isCorrect: true } : { text: line, isCorrect: false };
+          });
+          const correct = items.filter((it) => it.isCorrect).length;
+          return { prompt: lines[0], targetCorrectCount: Math.min(10, Math.max(1, correct)), items };
+        });
+    }
+
+    async function applyPaste() {
+      const result = document.getElementById('pasteResult');
+      const parsed = parsePastedQuiz(document.getElementById('pasteText').value);
+      if (!parsed.length) { result.textContent = '붙여넣은 글에서 문항을 찾지 못했어요. 위의 예시처럼 써 주세요.'; return; }
+      if (!await confirmBox('지금 편집기의 내용이 붙여넣은 ' + parsed.length + '문항으로 바뀝니다. 계속할까요?')) return;
+      selectedQuiz.questions = parsed;
+      presetKey = null;
+      showErrorsNow = true;
+      showQuizInputs();
+      result.textContent = parsed.length + '문항으로 바꿨어요. 빨간 글씨가 있으면 고쳐 주세요.';
+    }
+
+    // the editor edits selectedQuiz in place; showQuizInputs() redraws everything from it
     function showQuizInputs() {
       document.getElementById('setupRoomTitle').value = selectedQuiz.title;
       document.getElementById('setupTimeLimit').value = selectedQuiz.timeLimit;
-      document.getElementById('setupQCount').textContent = selectedQuiz.questions.length + '문항';
+      setTimeError('');
+      renderEditor();
+      updatePresetButtons();
     }
 
     function selectPreset(key) {
       selectedQuiz = clonePreset(key);
+      presetKey = key;
+      showErrorsNow = false;
+      document.getElementById('pasteResult').textContent = '';
       showQuizInputs();
     }
+    document.getElementById('presetBox').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-preset]');
+      if (btn) selectPreset(btn.dataset.preset);
+    });
+    document.getElementById('setupRoomTitle').addEventListener('input', onEdited);
 
     async function post(path, payload) {
       try {
@@ -530,7 +957,7 @@ function escapeHtml(value) {
         });
         const json = await res.json().catch(() => ({}));
         if (res.ok && json.success) { notify(''); return json; }
-        notify(json.error === 'wrong_state' ? '지금은 할 수 없는 동작입니다. 화면을 확인해 주세요.' : json.error === 'bad_quiz' ? '퀴즈 내용을 확인해 주세요.' : '요청이 처리되지 않았습니다.');
+        notify(json.error === 'wrong_state' ? '지금은 할 수 없는 동작입니다. 화면을 확인해 주세요.' : json.error === 'bad_quiz' ? '퀴즈 내용을 확인해 주세요.' : json.error === 'bad_body' ? '보낼 내용이 너무 길거나 올바르지 않습니다. 퀴즈를 확인해 주세요.' : '요청이 처리되지 않았습니다.');
       } catch (e) {
         notify('서버에 연결하지 못했습니다. 잠시 뒤 다시 눌러 주세요.');
       }
@@ -539,19 +966,36 @@ function escapeHtml(value) {
 
     // ─── 방 열기: 퀴즈를 서버(학급 데이터)에 저장하고 대기실로 ───
     async function createRoom() {
-      selectedQuiz.title = document.getElementById('setupRoomTitle').value.trim() || selectedQuiz.title;
-      selectedQuiz.timeLimit = parseInt(document.getElementById('setupTimeLimit').value, 10) || 180;
-      const json = await post('api/room/open', { title: selectedQuiz.title, timeLimit: selectedQuiz.timeLimit, quizData: selectedQuiz });
-      if (!json) return;
-      document.getElementById('liveRoomTitle').textContent = selectedQuiz.title;
-      switchStep('lobby');
-      renderLobbyStudents();
+      await busy('createRoomBtn', async () => {
+        selectedQuiz.title = document.getElementById('setupRoomTitle').value.trim() || selectedQuiz.title || '도넛 마을 퀴즈';
+        const timeInput = document.getElementById('setupTimeLimit');
+        const raw = timeInput.value.trim();
+        const time = Number(raw);
+        const timeOk = raw !== '' && Number.isInteger(time) && time >= 10 && time <= 3600;
+        setTimeError(timeOk ? '' : '제한 시간은 10초부터 3600초(1시간) 사이의 숫자로 적어 주세요.');
+        if (timeOk) selectedQuiz.timeLimit = time;
+        const check = validateQuiz(selectedQuiz);
+        showErrorsNow = true;
+        paintErrors(check);
+        if (!timeOk || check.count) {
+          notify('퀴즈 내용을 확인해 주세요. 빨간 글씨로 적힌 곳을 고치면 방을 열 수 있어요.');
+          const bad = timeOk ? document.querySelector('#quizEditor .has-error input') : timeInput;
+          if (bad) { bad.scrollIntoView({ block: 'center' }); bad.focus(); }
+          return;
+        }
+        const json = await post('api/room/open', { title: selectedQuiz.title, timeLimit: selectedQuiz.timeLimit, quizData: check.clean });
+        if (!json) return;
+        document.getElementById('liveRoomTitle').textContent = selectedQuiz.title;
+        switchStep('lobby');
+        renderLobbyStudents();
+      });
     }
 
     // ─── 서버가 알려 주는 방 상태 (끊겼다 다시 붙으면 서버가 지금 상태 전체를 다시 보냄) ───
     function applySnapshot(snap) {
       studentsMap = {};
       (snap.students || []).forEach((s) => { studentsMap[s.id] = s; });
+      lastStats = snap.stats || null;
 
       if (!configLoaded) {
         configLoaded = true;
@@ -559,6 +1003,7 @@ function escapeHtml(value) {
           selectedQuiz = JSON.parse(JSON.stringify(snap.config.quizData));
           selectedQuiz.title = snap.config.title;
           selectedQuiz.timeLimit = snap.config.timeLimit;
+          presetKey = null;
         }
         showQuizInputs();
       }
@@ -567,8 +1012,10 @@ function escapeHtml(value) {
       const changed = snap.state !== roomState;
       roomState = snap.state;
       isPaused = snap.state === 'paused';
-      remaining = snap.remaining;
-      if (snap.state === 'playing' || snap.state === 'paused') endSent = false;
+      clock.ms = (snap.remaining || 0) * 1000;
+      clock.at = Date.now();
+      clock.running = snap.state === 'playing';
+      if (snap.config) totalCorrect = snap.config.quizData.questions.reduce((n, q) => n + (q.targetCorrectCount || 1), 0);
       renderTimer();
       renderPauseButton();
 
@@ -581,6 +1028,7 @@ function escapeHtml(value) {
       renderLobbyStudents();
       renderLiveLeaderboard();
       if (snap.state === 'ended') renderFinalResults();
+      renderStats();
     }
 
     function connectSSE() {
@@ -607,7 +1055,7 @@ function escapeHtml(value) {
       document.getElementById('studentCount').textContent = list.filter(s => s.connected).length;
 
       if (list.length === 0) {
-        container.innerHTML = '<p style="color:#9CA3AF; font-size:0.9rem;" id="emptyStudentNotice">아직 접속한 학생이 없습니다. 학생들이 게임을 열면 바로 표시됩니다.</p>';
+        container.innerHTML = '<p style="color:#6B7280; font-size:0.9rem;" id="emptyStudentNotice">아직 접속한 학생이 없습니다. 학생들이 게임을 열면 바로 표시됩니다.</p>';
         return;
       }
 
@@ -616,19 +1064,21 @@ function escapeHtml(value) {
         const chip = document.createElement('div');
         chip.className = 'student-chip';
         chip.innerHTML = `<span>👤</span> <span>${escapeHtml(s.name)}</span> ` +
-          (s.connected ? '<span style="font-size:0.75rem; color:#10B981;">준비완료</span>' : '<span style="font-size:0.75rem; color:#9CA3AF;">연결 끊김</span>');
+          (s.connected ? '<span style="font-size:0.75rem; color:#047857;">준비완료</span>' : '<span style="font-size:0.75rem; color:#6B7280;">연결 끊김</span>');
         container.appendChild(chip);
       });
     }
 
     // ─── 게임 일괄 시작 (Start Game) ───
     async function startGame() {
-      if (!Object.values(studentsMap).some(s => s.connected)) {
-        if (!await confirmBox('접속한 학생이 없습니다. 테스트로 혼자 진행하시겠습니까?')) return;
-      }
-      const json = await post('api/room/control', { action: 'start' });
-      if (!json) return;
-      switchStep('live');
+      await busy('startGameBtn', async () => {
+        if (!Object.values(studentsMap).some(s => s.connected)) {
+          if (!await confirmBox('접속한 학생이 없습니다. 테스트로 혼자 진행하시겠습니까?')) return;
+        }
+        const json = await post('api/room/control', { action: 'start' });
+        if (!json) return;
+        switchStep('live');
+      });
     }
 
     // 일시정지 / 재개
@@ -639,15 +1089,18 @@ function escapeHtml(value) {
     }
 
     async function togglePauseGame() {
-      await post('api/room/control', { action: isPaused ? 'resume' : 'pause' });
+      await busy('pauseBtn', () => post('api/room/control', { action: isPaused ? 'resume' : 'pause' }));
     }
 
-    // 게임 종료
+    // 게임 종료 (반 전체가 끝나므로 한 번 더 묻는다)
     async function endGame() {
-      const json = await post('api/room/control', { action: 'end' });
-      if (!json) return;
-      switchStep('result');
-      renderFinalResults();
+      await busy('endGameBtn', async () => {
+        if (!await confirmBox('지금 게임을 끝낼까요? 학생 모두의 게임이 끝납니다.')) return;
+        const json = await post('api/room/control', { action: 'end' });
+        if (!json) return;
+        switchStep('result');
+        renderFinalResults();
+      });
     }
 
     async function newRoom() {
@@ -655,20 +1108,58 @@ function escapeHtml(value) {
       if (json) switchStep('setup');
     }
 
+    const clockText = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+
     function renderTimer() {
-      document.getElementById('liveTimer').textContent = `${Math.max(0, remaining)}s`;
+      const left = Math.max(0, clock.ms - (clock.running ? Date.now() - clock.at : 0));
+      document.getElementById('liveTimer').textContent = clockText(Math.ceil(left / 1000));
     }
 
-    // 제한 시간: 남은 시간은 서버가 알려 주고, 화면은 1초마다 줄여서 보여 준다 (요청 없음)
-    setInterval(() => {
-      if (roomState !== 'playing') return;
-      remaining--;
-      renderTimer();
-      if (remaining <= 0 && !endSent) {
-        endSent = true;
-        endGame();
-      }
-    }, 1000);
+    // 제한 시간: 서버가 세고 끝낸다. 화면은 보여 주기만 한다 (요청 없음)
+    setInterval(() => { if (clock.running) renderTimer(); }, 500);
+
+    // 순위: 맞춘 정답이 많은 순 → 오답이 적은 순 → 먼저 다 푼 순 → 이름
+    function rankOrder(a, b) {
+      return (b.correctCount || 0) - (a.correctCount || 0)
+        || (a.wrongCount || 0) - (b.wrongCount || 0)
+        || (b.finished ? 1 : 0) - (a.finished ? 1 : 0)
+        || (a.finished && b.finished ? (a.finishSec || 0) - (b.finishSec || 0) : 0)
+        || String(a.name).localeCompare(String(b.name), 'ko');
+    }
+    const doneText = (s) => (s.finished ? `완료 ✓ ${clockText(s.finishSec || 0)}` : 'Q' + escapeHtml(s.stage || 1));
+
+    // 발표용 보기: 1~3등만 이름, 나머지는 "N등". 오답 수는 숨긴다.
+    const shownName = (s, rank) => (presenterMode && rank > 3 ? `${rank}등` : s.name);
+    function renderPresenterButtons() {
+      document.querySelectorAll('.presenter-toggle').forEach((b) => {
+        b.setAttribute('aria-pressed', presenterMode ? 'true' : 'false');
+        b.textContent = presenterMode ? '🎬 발표용 보기: 켜짐' : '🎬 발표용 보기';
+      });
+    }
+    function togglePresenter() {
+      presenterMode = !presenterMode;
+      renderPresenterButtons();
+      renderLiveLeaderboard();
+      renderFinalResults();
+    }
+
+    // 문항별 결과 표 (이름이 없으므로 발표용 보기와 상관없이 보여 준다)
+    function renderStats() {
+      const box = document.getElementById('statsBox');
+      const body = document.getElementById('statsBody');
+      const qs = lastStats && Array.isArray(lastStats.questions) ? lastStats.questions : null;
+      if (!qs || !qs.length) { box.style.display = 'none'; body.textContent = ''; return; }
+      box.style.display = 'block';
+      body.textContent = '';
+      qs.forEach((q, i) => {
+        const wrong = (Array.isArray(q.wrong) ? q.wrong : []).slice(0, 3).map((w) => `${w.text} (${w.count}회)`).join(', ');
+        body.appendChild(h('tr', {},
+          h('td', { text: String(i + 1) }),
+          h('td', { text: q.prompt || '' }),
+          h('td', { text: `${q.done || 0} / ${q.reached || 0}` }),
+          h('td', { text: wrong || '-' })));
+      });
+    }
 
     connectSSE();
 
@@ -677,37 +1168,38 @@ function escapeHtml(value) {
       const container = document.getElementById('liveLeaderboard');
       const list = Object.values(studentsMap);
 
-      // 홀 크기(radius) 기준 내림차순 정렬
-      list.sort((a, b) => (b.radius || 40) - (a.radius || 40));
+      list.sort(rankOrder);
 
       container.innerHTML = '';
       if (list.length === 0) {
-        container.innerHTML = '<p style="color:#9CA3AF; text-align:center; padding:20px;">플레이 중인 학생이 없습니다.</p>';
+        container.innerHTML = '<p style="color:#6B7280; text-align:center; padding:20px;">플레이 중인 학생이 없습니다.</p>';
         return;
       }
-
-      const maxR = 250;
 
       list.forEach((s, idx) => {
         const rank = idx + 1;
         const rad = Math.round(s.radius || 40);
-        const progress = Math.min(100, Math.max(10, (rad / maxR) * 100));
+        const progress = totalCorrect ? Math.min(100, Math.max(4, ((s.correctCount || 0) / totalCorrect) * 100)) : 4;
+        const conn = s.connected
+          ? '<span class="conn-dot on" aria-hidden="true"></span><span class="sr-only">연결됨</span>'
+          : '<span class="conn-dot off" aria-hidden="true"></span><span class="conn-off-text">끊김</span>';
 
         const row = document.createElement('div');
         row.className = `rank-row ${rank <= 3 ? 'rank-' + rank : ''}`;
         row.innerHTML = `
           <div class="rank-badge">${rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : rank}</div>
-          <div style="font-weight:800; font-size:1.05rem;">${escapeHtml(s.name)}</div>
+          <div style="font-weight:800; font-size:1.05rem;">${conn}${escapeHtml(shownName(s, rank))}</div>
           <div style="padding:0 12px;">
             <div class="progress-track">
               <div class="progress-fill" style="width:${progress}%;"></div>
             </div>
           </div>
           <div style="font-weight:700; color:#4F46E5;">
-            크기: <b>${rad}px</b> (Q${escapeHtml(s.stage || 1)})
+            크기: <b>${rad}px</b> (${doneText(s)})
           </div>
-          <div style="font-size:0.85rem; color:#059669; font-weight:700;">
-            정답: ${escapeHtml(s.correctCount || 0)}개
+          <div style="font-size:0.85rem; font-weight:700;">
+            <span style="color:#047857;">정답: ${escapeHtml(s.correctCount || 0)}개</span>
+            ${presenterMode ? '' : `<span style="color:#B91C1C;">· 오답 ${escapeHtml(s.wrongCount || 0)}</span>`}
           </div>
         `;
         container.appendChild(row);
@@ -718,7 +1210,7 @@ function escapeHtml(value) {
     function renderFinalResults() {
       const container = document.getElementById('finalLeaderboard');
       const list = Object.values(studentsMap);
-      list.sort((a, b) => (b.radius || 40) - (a.radius || 40));
+      list.sort(rankOrder);
 
       container.innerHTML = '';
       list.forEach((s, idx) => {
@@ -728,14 +1220,17 @@ function escapeHtml(value) {
         row.className = `rank-row ${rank <= 3 ? 'rank-' + rank : ''}`;
         row.innerHTML = `
           <div class="rank-badge">${rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : rank}</div>
-          <div style="font-weight:800; font-size:1.1rem;">${escapeHtml(s.name)}</div>
-          <div style="font-weight:700; color:#4F46E5;">최종 홀 크기: ${rad}px</div>
-          <div style="color:#059669; font-weight:700;">맞춘 정답: ${escapeHtml(s.correctCount || 0)}개</div>
-          <div style="color:#EF4444; font-weight:700;">오답: ${escapeHtml(s.wrongCount || 0)}회</div>
+          <div style="font-weight:800; font-size:1.1rem;">${escapeHtml(shownName(s, rank))}</div>
+          <div style="font-weight:700; color:#4F46E5;">크기 ${rad}px · ${s.finished ? `완료 ${clockText(s.finishSec || 0)}` : '미완료'}</div>
+          <div style="color:#047857; font-weight:700;">맞춘 정답: ${escapeHtml(s.correctCount || 0)}개</div>
+          ${presenterMode ? '' : `<div style="color:#B91C1C; font-weight:700;">오답: ${escapeHtml(s.wrongCount || 0)}회</div>`}
         `;
         container.appendChild(row);
       });
     }
+
+    showQuizInputs();
+    renderPresenterButtons();
   </script>
 </body>
 </html>

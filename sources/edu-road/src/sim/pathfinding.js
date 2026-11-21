@@ -1,25 +1,21 @@
-import type { GridPosition, TileType } from '../types/game';
+// A* road pathfinding. Plain JS (see pathfinding.d.ts) so `node --test` can run it without a build.
 
-interface Node {
-  x: number;
-  y: number;
-  g: number;
-  h: number;
-  f: number;
-  parent: Node | null;
-}
+/** @typedef {import('../types/game').GridPosition} GridPosition */
+/** @typedef {import('../types/game').TileType} TileType */
+/** @typedef {{x:number,y:number,g:number,h:number,f:number,parent:Node|null}} Node */
 
-export function heuristic(a: GridPosition, b: GridPosition): number {
+/** @param {GridPosition} a @param {GridPosition} b */
+export function heuristic(a, b) {
   // Manhattan distance
   return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
 }
 
-export function isPassable(
-  grid: TileType[][],
-  pos: GridPosition,
-  targetPos: GridPosition,
-  originPos: GridPosition
-): boolean {
+/**
+ * Bus lanes are bus-only; every other vehicle type treats them as blocked.
+ * @param {TileType[][]} grid @param {GridPosition} pos @param {GridPosition} targetPos @param {GridPosition} originPos
+ * @param {string} [vehicleType]
+ */
+export function isPassable(grid, pos, targetPos, originPos, vehicleType = 'car') {
   const [x, y] = pos;
   const width = grid.length;
   const height = grid[0]?.length || 0;
@@ -37,26 +33,30 @@ export function isPassable(
   }
 
   if (tile === 'bus_lane') {
-    return true; // Both can pass, but bus gets massive speed / no congestion penalty
+    return vehicleType === 'bus'; // bus-only lane
   }
 
   return false;
 }
 
-export function findPath(
-  grid: TileType[][],
-  start: GridPosition,
-  goal: GridPosition,
-  congestionMap: number[][],
-  vehicleType: string = 'car'
-): GridPosition[] | null {
+/**
+ * @param {TileType[][]} grid
+ * @param {GridPosition} start
+ * @param {GridPosition} goal
+ * @param {number[][]} congestionMap
+ * @param {string} [vehicleType]
+ * @returns {GridPosition[] | null}
+ */
+export function findPath(grid, start, goal, congestionMap, vehicleType = 'car') {
   const width = grid.length;
   if (width === 0) return null;
 
-  const openList: Node[] = [];
-  const closedSet = new Set<string>();
+  /** @type {Node[]} */
+  const openList = [];
+  const closedSet = new Set();
 
-  const startNode: Node = {
+  /** @type {Node} */
+  const startNode = {
     x: start[0],
     y: start[1],
     g: 0,
@@ -67,7 +67,7 @@ export function findPath(
 
   openList.push(startNode);
 
-  const key = (x: number, y: number) => `${x},${y}`;
+  const key = (/** @type {number} */ x, /** @type {number} */ y) => `${x},${y}`;
 
   const directions = [
     [0, -1], // Up
@@ -90,8 +90,10 @@ export function findPath(
 
     if (current.x === goal[0] && current.y === goal[1]) {
       // Reconstruct path
-      const path: GridPosition[] = [];
-      let curr: Node | null = current;
+      /** @type {GridPosition[]} */
+      const path = [];
+      /** @type {Node | null} */
+      let curr = current;
       while (curr !== null) {
         path.unshift([curr.x, curr.y]);
         curr = curr.parent;
@@ -108,7 +110,7 @@ export function findPath(
 
       if (closedSet.has(neighborKey)) continue;
 
-      if (!isPassable(grid, [nx, ny], goal, start)) {
+      if (!isPassable(grid, [nx, ny], goal, start, vehicleType)) {
         continue;
       }
 
@@ -124,10 +126,8 @@ export function findPath(
         stepCost += congestion * 0.35; // Congestion penalty
       }
 
-      // Roundabout encourages smooth routing
-      if (tile === 'roundabout') {
-        stepCost *= 0.8;
-      }
+      // A roundabout costs like a road: its benefit (no stopping at the junction) happens in the
+      // simulation, not as a routing discount toward a tile that is driven at 0.8x speed.
 
       const g = current.g + stepCost;
       const h = heuristic([nx, ny], goal);
