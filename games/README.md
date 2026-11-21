@@ -12,7 +12,7 @@
 | `edu-road/` | `tg-edu-road` | `sources/edu-road/` (React+Vite) | 깬 미션 단계 수 / 4 |
 | `colorful-lab/` | `tg-colorful-lab` | `sources/colorful-lab/` (React+Vite) | 깬 단계 수 / 12 |
 | `fraction_blitz/` | `tg-fraction-blitz` | 이 폴더 그대로(빌드 없음) | 30초 점수 / 3630 |
-| `word_match/` | `tg-word-match` | 이 폴더 그대로(빌드 없음) | 25 × 맞춘 짝 − 5 × 틀린 횟수(0 이상) / 25 × 짝 수(기본 6쌍 = 150) |
+| `word_match/` | `tg-word-match` | 이 폴더 그대로(빌드 없음) | 25 × 맞춘 짝 − 10 × 틀린 횟수(0 이상) / 25 × 짝 수(기본 6쌍 = 150) |
 
 `sources/`가 있는 게임은 `npm run build:source -- <폴더>`로 다시 빌드해 이 폴더를 갱신합니다(빌드본도 커밋합니다).
 

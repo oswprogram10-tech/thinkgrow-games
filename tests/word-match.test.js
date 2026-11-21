@@ -55,22 +55,23 @@ test('sources have no inline scripts, no on*= attributes, no external addresses 
   }
   assert.match(js, /from '\.\/thinkgrow-game-sdk\.js'/);
   assert.match(html, /게임 끝내기/);
+  assert.ok(html.includes(`틀리면 ${MISS_PENALTY}점이 깎여요`), 'the start screen states the penalty');
   assert.doesNotMatch(js, /dataset\.id|data-id/, 'the pair of a card is not written into the DOM');
 });
 
-test('score helpers: 25 points per pair, minus 5 per wrong try (not below 0), maxScore = 25 x pairs', () => {
+test('score helpers: 25 points per pair, minus 10 per wrong try (not below 0), maxScore = 25 x pairs', () => {
   assert.equal(PAIR_POINTS, 25);
-  assert.equal(MISS_PENALTY, 5);
+  assert.equal(MISS_PENALTY, 10);
   assert.equal(maxScore(PAIR_COUNT), 150);
   assert.deepEqual(buildResult({ matched: 0, pairCount: 6, durationMs: 0 }), { score: 0, maxScore: 150, correct: 0, total: 6, durationMs: 0 });
-  assert.deepEqual(buildResult({ matched: 2, mistakes: 3, pairCount: 6, durationMs: 1234.4 }), { score: 35, maxScore: 150, correct: 2, total: 6, durationMs: 1234 });
+  assert.deepEqual(buildResult({ matched: 2, mistakes: 3, pairCount: 6, durationMs: 1234.4 }), { score: 20, maxScore: 150, correct: 2, total: 6, durationMs: 1234 });
   assert.deepEqual(buildResult({ matched: 6, pairCount: 6, durationMs: 9000 }), { score: 150, maxScore: 150, correct: 6, total: 6, durationMs: 9000 });
   assert.equal(buildResult({ matched: 1, mistakes: 9, pairCount: 6, durationMs: 1 }).score, 0, 'never below 0');
   assert.equal(buildResult({ matched: 9, pairCount: 6, durationMs: 1 }).score, 150, 'matched is clamped to the pair count');
   assert.equal(buildResult({ matched: -1, mistakes: -4, pairCount: 6, durationMs: -5 }).score, 0);
   assert.equal(buildResult({ matched: NaN, pairCount: 6, durationMs: NaN }).durationMs, 0);
   assert.equal(buildResult({ matched: 1, pairCount: 6, durationMs: 9e7 }).durationMs, 86400000, 'durationMs stays within the schema (24 h)');
-  assert.equal(scoreOf(3, 2), 65);
+  assert.equal(scoreOf(3, 2), 55);
 });
 
 test('word sets: no definition contains its own term, cards stay short, terms are unique', () => {
@@ -232,7 +233,7 @@ test('browser: matching every pair sends one result automatically; retry is prac
     await matchAll(game);
     await game.getByText('결과를 보냈어요.').waitFor({ timeout: 10000 });
     const state = await shellState(page);
-    assert.equal(state.result.score, PAIR_POINTS * PAIR_COUNT - MISS_PENALTY, 'one wrong try costs 5 points');
+    assert.equal(state.result.score, PAIR_POINTS * PAIR_COUNT - MISS_PENALTY, 'one wrong try costs 10 points');
     assert.equal(state.result.maxScore, maxScore(PAIR_COUNT));
     assert.equal(state.result.correct, PAIR_COUNT);
     assert.equal(state.result.total, PAIR_COUNT);

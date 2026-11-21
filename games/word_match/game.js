@@ -1,7 +1,7 @@
 // word_match: match each term with its meaning. Runs inside the ThinkGrow shell (SDK) or alone as practice.
 // Whether two cards form a pair is decided here, in the game (the new SDK has no server-side answer check).
 import * as sdk from './thinkgrow-game-sdk.js';
-import { buildResult, scoreOf } from './result.js';
+import { MISS_PENALTY, buildResult, scoreOf } from './result.js';
 import { pickPairs, readConfig, shuffle } from './words.js';
 
 const $ = (id) => document.getElementById(id);
@@ -144,7 +144,7 @@ function onTileClick(tile) {
   } else {
     mistakes++;
     showScore();
-    setFeedback(`짝이 아니에요. 5점이 깎였어요. "${term.textContent}"의 뜻을 다시 찾아보세요.`, 'bad');
+    setFeedback(`짝이 아니에요. ${MISS_PENALTY}점이 깎였어요. "${term.textContent}"의 뜻을 다시 찾아보세요.`, 'bad');
     select(tile, false);
     select(first, false);
     first.classList.add('wrong');
