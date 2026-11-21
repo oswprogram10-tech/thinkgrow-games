@@ -862,7 +862,10 @@
     // 바닥 위 빈 칸을 아래 줄부터, 왼쪽에서 오른쪽으로. 가능하면 한 칸씩 띄운다.
     function pickFloorCells(n, occ, strict) {
       const all = [];
-      for (let r = ROWS - 2; r >= 0; r--) for (let c = 0; c < COLS; c++) if (freeCell(c, r, occ)) all.push({ x: c, y: r });
+      // a block needs an empty floor cell on both sides (a character stands there to push it either way):
+      // never at the board's edge or against a wall (PicoEngine.checkMap calls that a problem)
+      const roomBeside = (c, r) => c > 0 && c < COLS - 1 && grid[r][c - 1] !== 1 && grid[r][c - 1] !== 2 && grid[r][c + 1] !== 1 && grid[r][c + 1] !== 2;
+      for (let r = ROWS - 2; r >= 0; r--) for (let c = 0; c < COLS; c++) if (freeCell(c, r, occ) && roomBeside(c, r)) all.push({ x: c, y: r });
       const picked = [];
       const taken = new Set();
       const near = (p) => taken.has(cellKey(p.x - 1, p.y)) || taken.has(cellKey(p.x + 1, p.y)) || occ.has(cellKey(p.x - 1, p.y)) || occ.has(cellKey(p.x + 1, p.y));

@@ -462,6 +462,7 @@ test('browser: the studio starts from the built-in stage and sends a map to the 
   assert.equal(await teacher.frame.evaluate(() => entities.blocks.length), 12);
   assert.equal(await teacher.frame.inputValue('#mapTitleInput'), '곱셈 공장 2');
   // the quiz generator reads the teacher's problem syntax: [word] is a blank (hidden socket + loose block), the rest is printed
+  await teacher.frame.evaluate(() => { entities.blocks = entities.blocks.filter((b) => b.y !== 2); afterEdit(); }); // the six painted blocks would count as decoys (at most 3)
   await teacher.frame.fill('#quizInput', '5 × [4 = 20');
   await teacher.frame.click('#btnGenerateBlocks');
   await waitText(teacher, '#notice', '[ ] 는 낱말 하나를 통째로 감싸야 해요');

@@ -81,6 +81,9 @@ test('engine: the built-in stage has no map problems, and the map checker names 
   });
   const problems = E.checkMap(bad).join('\n');
   for (const words of ['시작 위치', '출구', '바닥이 없어', '모자랍니다', '이어진 문', '판 위로']) assert.match(problems, new RegExp(words));
+  const edge = E.defaultStage();
+  edge.entities.blocks.push({ text: 'x', x: 0, y: 16 });
+  assert.match(E.checkMap(edge).join('\n'), /판 끝에 붙어 있어/, 'a block nobody can get behind is a problem');
 });
 
 test('engine: one student clears the built-in stage by the rules alone, filling the sockets nearest first', () => {

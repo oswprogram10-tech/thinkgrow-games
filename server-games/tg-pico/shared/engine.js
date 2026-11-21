@@ -202,7 +202,11 @@
       if (!standable(s.x, s.y + 1)) problems.push(`정답 칸 ${i + 1}번 아래에 바닥이 없어 블록을 밀어 넣을 수 없습니다.`);
       if (solid(s.x, s.y)) problems.push(`정답 칸 ${i + 1}번이 벽 속에 있습니다.`);
     });
-    (e.blocks || []).forEach((b, i) => { if (solid(b.x, b.y)) problems.push(`블록 ${i + 1}번이 벽 속에 있습니다.`); });
+    (e.blocks || []).forEach((b, i) => {
+      if (solid(b.x, b.y)) problems.push(`블록 ${i + 1}번이 벽 속에 있습니다.`);
+      // a loose block against the board's edge or a wall cannot be pushed away from it (nobody fits behind it)
+      else if (!b.fixed && (b.x === 0 || b.x === COLS - 1 || solid(b.x - 1, b.y) || solid(b.x + 1, b.y))) problems.push(`블록 ${i + 1}번이 벽이나 판 끝에 붙어 있어 한쪽으로 밀 수 없습니다. 한 칸 띄워 놓아 주세요.`);
+    });
     const doors = (e.doors || []).length;
     (e.switches || []).forEach((s, i) => { if ((s.linkedDoor || 0) >= doors) problems.push(`스위치 ${i + 1}번에 이어진 문이 없습니다.`); });
     (e.doors || []).forEach((d, i) => { if (d.y - (d.h || 3) + 1 < 0) problems.push(`문 ${i + 1}번이 판 위로 넘칩니다.`); });
