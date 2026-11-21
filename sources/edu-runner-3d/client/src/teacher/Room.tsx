@@ -383,6 +383,7 @@ export function Room({ nav }: { nav: Nav }) {
   const [sock, setSock] = useState<Socket | null>(null);
   const [error, setError] = useState('');
   const [online, setOnline] = useState(true);
+  const [dropped, setDropped] = useState(false); // the room was reopened: this page's connection is over
 
   useEffect(() => {
     setSnap(undefined);
@@ -394,12 +395,13 @@ export function Room({ nav }: { nav: Nav }) {
       else { setError(''); setSnap(res.snapshot ?? null); }
     });
     s.on('connect', () => { setOnline(true); join(); });
-    s.on('disconnect', () => setOnline(false));
+    s.on('disconnect', (reason: string) => { setOnline(false); if (reason === 'io server disconnect') setDropped(true); }); // no reconnect after that
     s.on('dashboard:update', (x: Snapshot | null) => setSnap(x));
     setSock(s);
     return () => { s.disconnect(); };
   }, []);
 
+  if (dropped) return <div className="card"><p>수업 방이 새로 열려 이 화면의 연결이 끝났습니다.</p><button className="btn mt-3" onClick={() => location.reload()}>다시 열기</button></div>;
   if (error) return <div className="card"><p>{error}</p><button className="btn mt-3" onClick={() => nav.go('library')}>내 보관함으로</button></div>;
   if (snap === null) return <div className="card"><p>열려 있는 수업이 없습니다.</p><button className="btn mt-3" onClick={() => nav.go('library')}>내 보관함으로</button></div>;
   if (!snap || !sock) return <p className="text-muted text-center py-12">관제 서버에 연결하는 중…</p>;

@@ -1,6 +1,6 @@
 {
   "name": "tg-edu-runner-3d",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "ThinkGrow edu-runner-3d (server game)",
   "scripts": { "start": "node server.js" },

@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three/three.module.js';
+import * as THREE from '../vendor/three/three.lite.js'; // the parts of three.js this screen uses (sources/edu-runner-3d: npm run build:three)
 import './game-rules.js';
 const Rules = globalThis.EduRules;
 // tg-client.js (loaded before this module) gives TgClient: session-path addresses, retrying fetch, who I am.
@@ -188,7 +188,15 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
-const mat = (c, opts = {}) => new THREE.MeshLambertMaterial({ color: c, ...opts });
+// One material per colour (and options), shared by every mesh that uses it: the scene had ~740 materials, one per box.
+// A material whose colour changes later (decoMat, by theme) is made on its own, never through this cache.
+const matCache = new Map();
+const mat = (c, opts = {}) => {
+  const key = c + JSON.stringify(opts);
+  let m = matCache.get(key);
+  if (!m) matCache.set(key, m = new THREE.MeshLambertMaterial({ color: c, ...opts }));
+  return m;
+};
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
 function box(w, h, d, color, opts = {}) {
   const m = new THREE.Mesh(boxGeo, mat(color, opts));
@@ -431,7 +439,7 @@ for (let i = 0; i < TORCH_N; i++) {
 
 const PILLAR_N = 18;
 const pillars = [];
-const decoMat = mat(0x9a641a);
+const decoMat = new THREE.MeshLambertMaterial({ color: 0x9a641a }); // its colour follows the theme: not shared
 for (let i = 0; i < PILLAR_N; i++) {
   const pg = new THREE.Group();
   const pL = new THREE.Mesh(boxGeo, decoMat);
@@ -451,8 +459,14 @@ for (let i = 0; i < PILLAR_N; i++) {
 const MAX_PARTICLES = 140;
 const particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
 const particles = [];
+const particleMats = new Map(); // one material per particle colour (a particle takes the one of its colour)
+const particleMat = (hex) => {
+  let m = particleMats.get(hex);
+  if (!m) particleMats.set(hex, m = new THREE.MeshBasicMaterial({ color: hex }));
+  return m;
+};
 for (let i = 0; i < MAX_PARTICLES; i++) {
-  const pMesh = new THREE.Mesh(particleGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  const pMesh = new THREE.Mesh(particleGeo, particleMat(0xffffff));
   pMesh.visible = false;
   pMesh.userData = { vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1 };
   scene.add(pMesh);
@@ -461,12 +475,13 @@ for (let i = 0; i < MAX_PARTICLES; i++) {
 
 function spawnParticles(x, y, z, colorHex, count = 30, speedMult = 1) {
   if (REDUCED_MOTION) count = Math.ceil(count / 4);
+  else if (lowQuality) count = Math.ceil(count / 2);
   let spawned = 0;
   for (const p of particles) {
     if (!p.visible) {
       p.visible = true;
       p.position.set(x, y, z);
-      p.material.color.setHex(colorHex);
+      p.material = particleMat(colorHex);
       const angle = Math.random() * Math.PI * 2;
       const spd = (3 + Math.random() * 6) * speedMult;
       p.userData.vx = Math.cos(angle) * spd * 0.8;
@@ -1289,7 +1304,6 @@ function update(dt) {
   monsterBlob.position.set(monsterGroup.position.x, mGroundY + 0.03, mZ);
 
   // 화면 테두리 위험 비네트 (몬스터가 2.8m 이내로 접근하거나 포효 시)
-  const dangerVignette = $('dangerVignette');
   if (dangerVignette) {
     if (chaserOn() && (S.monsterDist < 2.8 || S.monsterRoar > 0)) {
       dangerVignette.classList.add('active');
@@ -1319,14 +1333,14 @@ function update(dt) {
   }
 
   // [Phase B] 횃불 불꽃 일렁임 애니메이션
-  torchFlames.forEach(tf => {
+  if (!lowQuality) torchFlames.forEach(tf => {
     const flicker = Math.sin(S.time * 10 + tf.phase) * 0.08 + 1.0;
     tf.flameCore.scale.set(flicker, flicker * 1.15, flicker);
     tf.flameGlow.scale.set(flicker * 0.9, flicker * 1.1, flicker * 0.9);
   });
 
   // [Phase D] 환경 앰비언스 부유 파티클 시뮬레이션
-  ambientParticles.forEach(p => {
+  if (ambientGroup.visible) ambientParticles.forEach(p => {
     p.rotation.x += p.userData.rx;
     p.rotation.y += p.userData.ry;
     p.position.y += p.userData.speedY * dt;
@@ -1505,7 +1519,6 @@ function update(dt) {
   }
 
   // 상단 미니 트랙 프로그레스 바 갱신
-  const trackBarFill = $('trackBarFill');
   if (trackBarFill && S.finishDist > 0) {
     const ratio = Math.min(100, Math.max(0, (S.d / S.finishDist) * 100));
     trackBarFill.style.width = ratio + '%';
@@ -1768,13 +1781,15 @@ async function boot() {
 
   socket.on('connect', join); // every (re)connect says hello again; the server sends the progress back
   socket.on('lesson:ready', () => { cancelCountdown(); started = false; join(); }); // the teacher opened a (new) lesson
-  socket.on('disconnect', () => {
+  socket.on('disconnect', reason => {
     joined = false;
     cancelCountdown();
     if (S && S.state !== 'over') S.state = 'wait';
     stopBGM();
     started = false;
-    showWaiting('연결이 끊겼습니다. 서버에 다시 연결하고 기록을 복구하는 중…');
+    // The server dropped this page on purpose (the teacher reopened the room): Socket.IO does not reconnect then.
+    if (reason === 'io server disconnect') showWaiting('선생님이 수업 방을 새로 열었습니다.<br><button onclick="location.reload()">게임 화면 다시 열기</button>');
+    else showWaiting('연결이 끊겼습니다. 서버에 다시 연결하고 기록을 복구하는 중…');
   });
   socket.on('game:started', g => {
     if (started) return;
@@ -1794,9 +1809,30 @@ async function boot() {
 
 /* =============== 메인 렌더링 루프 =============== */
 const clock = new THREE.Clock();
+const dangerVignette = $('dangerVignette');
+const trackBarFill = $('trackBarFill');
+// Slow device (a low-end Chromebook): after ~2 s of running at under ~35 fps, draw fewer pixels and
+// fewer decorations. Decided once; nothing about the game changes.
+let lowQuality = false;
+let slowFrames = 0;
+let runFrames = 0;
+function adaptQuality(dt) {
+  if (lowQuality || !S || S.state !== 'run') return;
+  runFrames++;
+  if (dt > 1 / 35) slowFrames++;
+  if (runFrames < 120) return;
+  if (slowFrames > 60) {
+    lowQuality = true;
+    renderer.setPixelRatio(1);
+    resize();
+    ambientGroup.visible = false;
+  } else { runFrames = 0; slowFrames = 0; }
+}
 function loop() {
   requestAnimationFrame(loop);
-  update(Math.min(clock.getDelta(), 0.05));
+  const dt = clock.getDelta();
+  adaptQuality(dt);
+  update(Math.min(dt, 0.05));
   if (!S || S.state === 'wait') {
     camera.position.set(0, 4.3, 7.2);
     camera.lookAt(0, 1.3, -8);

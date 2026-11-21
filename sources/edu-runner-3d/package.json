@@ -6,7 +6,8 @@
   "description": "Edu-Runner 3D: teacher screen source (builds into server-games/tg-edu-runner-3d/public/teacher)",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build"
+    "build": "tsc && vite build",
+    "build:three": "vite build --config vite.three.config.ts"
   },
   "dependencies": {
     "lucide-react": "^1.56.0",

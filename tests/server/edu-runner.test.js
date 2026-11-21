@@ -114,7 +114,7 @@ test('edu-runner: the package is built, identical when built twice, has the vend
   assert.equal(buildServerPackage(GAME).zip.equals(built.zip), true, 'same input, same zip');
   const paths = entries.map((e) => e.path);
   for (const p of ['manifest.json', 'server.js', 'package.json', 'package-lock.json', 'public/play.html', 'public/js/game.js', 'public/js/game-rules.js',
-    'public/vendor/three/three.module.js', 'public/vendor/three/three.core.js', 'public/vendor/three/LICENSE', 'public/teacher/index.html']) {
+    'public/vendor/three/three.lite.js', 'public/vendor/three/LICENSE', 'public/teacher/index.html']) {
     assert.ok(paths.includes(p), `${p} is in the zip`);
   }
   assert.ok(!paths.some((p) => p.includes('node_modules')), 'no node_modules in the zip');

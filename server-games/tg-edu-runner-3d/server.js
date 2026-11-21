@@ -30,7 +30,7 @@ const MAX_MAPS = 100; // per class: 100 maps x ~10KB typical, far below the 12MB
 const MAX_MAP_BODY = 256 * 1024;
 const MAP_FORMAT = 'tg-edu-runner-map/v1'; // the "format" of a map exported for sharing (GAME-S3)
 const SHARE_ID = /^[0-9a-f]{64}$/; // an id of the app's content sharing
-const MAX_PLAYERS = 200;
+const MAX_PLAYERS = 70; // game.json max_concurrency is 80 connections on the one server (students + teacher screens)
 const HOST_PUSH_MS = 200; // the dashboard is pushed at most this often while students play
 const MAX_HISTORY = 20; // finished lessons kept per class
 
