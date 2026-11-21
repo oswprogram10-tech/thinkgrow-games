@@ -536,6 +536,18 @@
    if(!group.children.length)return;
    group.userData.anchor={x:0,y:0,z:0};this.placementPreview=group;this.scene.add(group);
   }
+  // Terrain brush reach: a ring laid on the ground (it follows the hills) and a dot at the brush's centre.
+  showBrushRing({x,z,reach=6,tool='raise'}={}){
+   this.hidePlacement();if(!this.scene||!this.world)return;
+   const color={raise:0x2fe3bd,lower:0xffb347,smooth:0xffffff,land:0x8fd16a,water:0x6cb8ff}[tool]||0xffffff,group=new T.Group(),pts=[];
+   for(let k=0;k<=64;k++){const a=k/64*Math.PI*2,px=x+Math.cos(a)*reach,pz=z+Math.sin(a)*reach;pts.push(new T.Vector3(px,M.heightAt(this.world,px,pz)+.35,pz));}
+   const ring=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color,transparent:true,opacity:.95,depthTest:false}));ring.renderOrder=4;group.add(ring);
+   const fill=new T.Mesh(new T.CircleGeometry(reach,48),new T.MeshBasicMaterial({color,transparent:true,opacity:.16,depthWrite:false,depthTest:false,side:T.DoubleSide}));fill.rotation.x=-Math.PI/2;fill.position.set(x,M.heightAt(this.world,x,z)+.3,z);fill.renderOrder=3;group.add(fill);
+   // (a band along the edge: a one-pixel line alone was hard to see from far away)
+   const band=new T.Mesh(new T.RingGeometry(reach*.93,reach,64),new T.MeshBasicMaterial({color,transparent:true,opacity:.6,depthWrite:false,depthTest:false,side:T.DoubleSide}));band.rotation.x=-Math.PI/2;band.position.copy(fill.position);band.renderOrder=4;group.add(band);
+   const dot=new T.Mesh(new T.CircleGeometry(.9,20),new T.MeshBasicMaterial({color,depthTest:false,side:T.DoubleSide}));dot.rotation.x=-Math.PI/2;dot.position.set(x,M.heightAt(this.world,x,z)+.45,z);dot.renderOrder=5;group.add(dot);
+   group.userData.anchor={x:0,y:0,z:0};this.placementPreview=group;this.scene.add(group);
+  }
   // a short settle (0.92 -> 1) of the ghost where something was just placed
   pulsePlacement(){if(this.placementPreview)this.placePulse={group:this.placementPreview,t0:performance.now()};}
   hidePlacement(){if(!this.placementPreview)return;this.placementPreview.traverse(item=>{if(!item.userData.sharedGeometry)item.geometry?.dispose();item.material?.dispose();});this.placementPreview.parent?.remove(this.placementPreview);this.placementPreview=null;}

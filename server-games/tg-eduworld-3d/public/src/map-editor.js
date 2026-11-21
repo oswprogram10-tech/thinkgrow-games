@@ -673,8 +673,16 @@
    if(!sketch&&guide&&guide.length>1&&world.segments&&!(draft?.tool==='road-grid'||draft?.tool==='road-circle'))for(const edge of world.segments){const pts=edge.points?.length>1?edge.points:[edge.a,edge.b];for(let i=0;i+1<guide.length;i++)for(let j=0;j+1<pts.length;j++){const hit=segX(guide[i],guide[i+1],pts[j],pts[j+1]);if(hit&&!crossings.some(c=>Math.hypot(c.x-hit.x,c.z-hit.z)<1.5))crossings.push(hit);}}
    return{lines,width,snap:snapped&&(snapped.node||snapped.edge)?{x:snapped.x,z:snapped.z}:null,cursor:snapped,crossings,elevation:Number(this.$('road-elevation')?.value||0)};
   }
+  // The terrain brush under a map point, for the 3D view: the vertex (height brushes) or cell (land brushes)
+  // it would start from, and the reach of the chosen brush size in map units.
+  brushPreview(point){
+   const tool=this.$('tool').value;if(!point||!['raise','lower','smooth','land','water'].includes(tool)||this.lesson.schema!==2)return null;
+   const b=this.bounds(),vertex=['raise','lower','smooth'].includes(tool),i=vertex?Math.round((point.x-b.minX)/12):Math.floor((point.x-b.minX)/12),j=vertex?Math.round((point.z-b.minZ)/12):Math.floor((point.z-b.minZ)/12),radius=Number(this.$('brush').value)||0;
+   const x=b.minX+(vertex?i:i+.5)*12,z=b.minZ+(vertex?j:j+.5)*12;
+   return{tool,x,z,reach:(radius+.5)*12,vertex};
+  }
   // tools the 3D view can use (the others still work on the 2D map)
-  usableIn3D(tool=this.$('tool').value){return tool.startsWith('road-')||tool==='building'||tool==='sign'||tool==='tree'||tool==='erase'||tool==='closure'||tool.startsWith('asset:')||tool.startsWith('landmark:');}
+  usableIn3D(tool=this.$('tool').value){return ['raise','lower','smooth','land','water'].includes(tool)||tool.startsWith('road-')||tool==='building'||tool==='sign'||tool==='tree'||tool==='erase'||tool==='closure'||tool.startsWith('asset:')||tool.startsWith('landmark:');}
   placementTransform(x,z,assetId,rotation,scale,world,{building=false}={}){
    const spec=A?.get(assetId),aligned=building?this.nearestRoadsidePlacement(x,z,assetId,rotation,scale,world):null;
    if(aligned)return aligned;

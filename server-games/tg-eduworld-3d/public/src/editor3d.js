@@ -225,6 +225,7 @@
    if (this.mode !== 'tool' || !p || this.drag || !ed.usableIn3D()) { if (this.previewKey) { view.hidePlacement(); this.previewKey = null; } return; }
    const tool = ed.$('tool').value;
    if (tool.startsWith('road-')) { this.updateRoadGuide(p, tool); return; }
+   if (['raise', 'lower', 'smooth', 'land', 'water'].includes(tool)) { this.updateBrush(p, tool); return; }
    const key = [p.x, p.y, tool, ed.$('rotation').value, ed.$('scale').value, ed.history.length, ed.future.length, view.free?.x, view.free?.z, view.free?.distance, view.free?.yaw, view.free?.tilt].join('|');
    if (key === this.previewKey) return;
    this.previewKey = key;
@@ -254,6 +255,31 @@
    if (!guide) { view.hidePlacement(); return; }
    view.showRoadGuide(guide);
    this.previewNote = guide.crossings.length ? `이 길은 ${guide.crossings.length}곳에서 다른 길과 만나 교차로가 생겨요.` : guide.snap ? '기존 길에 이어져요.' : '';
+  }
+
+  updateBrush(p, tool) {
+   const ed = this.editor, view = ed.view;
+   const key = ['brush', p.x, p.y, tool, ed.$('brush')?.value, ed.history.length, ed.future.length, this.strokeDrawnAt || 0, view.free?.x, view.free?.z, view.free?.distance, view.free?.yaw, view.free?.tilt].join('|');
+   if (key === this.previewKey) return;
+   this.previewKey = key;
+   const point = view.pickGround(p.x, p.y);
+   const now = performance.now();
+   if (point && now - (this.hoverSyncAt || 0) > 100) { this.hoverSyncAt = now; ed.hoverPoint = point; ed.draw(); }
+   const brush = point ? ed.brushPreview(point) : null;
+   if (!brush) { view.hidePlacement(); return; }
+   view.showBrushRing(brush);
+   this.previewNote = { raise: '끌면 원 안의 땅이 높아져요.', lower: '끌면 원 안의 땅이 낮아져요.', smooth: '끌면 원 안의 땅이 고르게 다듬어져요.', land: '끌면 원 안의 물이 땅이 돼요.', water: '끌면 원 안의 땅이 깎여 물이 돼요.' }[tool] || '';
+  }
+
+  // while a brush stroke is going on, the 3D scene follows it at most every 0.3 s (the stroke is saved,
+  // and drawn once more, when the button is let go)
+  followStroke() {
+   const ed = this.editor;
+   if (!ed.stroke) { this.strokeDrawnAt = 0; return; }
+   const now = performance.now();
+   if (now - (this.strokeDrawnAt || 0) < 300) return;
+   this.strokeDrawnAt = now;
+   try { ed.render(); } catch { /* the stroke reports its own errors */ }
   }
 
   // [ and ] turn what is being placed by 15 degrees
@@ -296,6 +322,7 @@
    if (h.has('up') || h.has('down')) view.freeRotate(0, ((h.has('up') ? 1 : 0) - (h.has('down') ? 1 : 0)) * 0.9 * delta);
    if (h.has('in') || h.has('out')) view.freeZoom(Math.exp(((h.has('out') ? 1 : 0) - (h.has('in') ? 1 : 0)) * 1.4 * delta));
    this.edgeMove(delta);
+   this.followStroke();
    this.updatePreview();
    this.drawMinimap();
   }

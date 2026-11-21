@@ -685,6 +685,67 @@ t('map editor: draw roads on the 3D scene: free curve, straight road with juncti
   assert.ok(moved && Math.hypot(moved.x - (node.x + 3), moved.z - (node.z + 4)) < 1.5, `point moved to ${moved?.x},${moved?.z}`);
 });
 
+// 3D editor step 4: terrain brushes on the 3D scene. A ring shows the brush's reach; while the button is
+// held the scene follows the stroke; letting go saves it once (one undo); and a press on the scene gives
+// the same height edits as a press on the 2D map at that point.
+t('map editor: terrain brush on the 3D scene: reach ring, live stroke, one undo, same as the 2D map', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c13');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-enter:not([hidden])', { timeout: 30000 });
+  await f.click('.e3d-enter');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  const frameBox = await page.locator('iframe').first().boundingBox();
+  const screenOf = (p) => f.evaluate(({ x, z }) => {
+    const ed = window.EduWorldTeacher.mapEditor(), view = ed.view, M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson);
+    view.camera.updateMatrixWorld(true);
+    const v = new THREE.Vector3(x, M.heightAt(world, x, z), z).project(view.camera), r = view.canvas.getBoundingClientRect();
+    return { x: r.left + (v.x + 1) / 2 * r.width + 0, y: r.top + (1 - v.y) / 2 * r.height };
+  }, p).then((q) => ({ x: q.x + frameBox.x, y: q.y + frameBox.y }));
+  // a vertex well inside the land, away from roads, seen from above
+  const spot = await f.evaluate(() => {
+    const ed = window.EduWorldTeacher.mapEditor(), M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson), api = ed.e3d.api(), b = world.bounds;
+    api.big2D(false); api.setTool('raise'); api.setMode('tool'); ed.$('brush').value = '1';
+    for (let i = 3; i < 18; i++) for (let j = 3; j < 18; j++) {
+      const x = b.minX + i * 12, z = b.minZ + j * 12;
+      if ([[-14, -14], [14, -14], [-14, 14], [14, 14]].every(([dx, dz]) => M.onLand(world, x + dx, z + dz)) && Math.min(...world.segments.map((e) => M.edgeDistance(x, z, e))) > 8) {
+        ed.view.freeLookAt(x, z); ed.view.free.distance = 70; ed.view.free.tilt = 1.2; return { x, z };
+      }
+    }
+    return null;
+  });
+  assert.ok(spot, 'land for the brush');
+  await page.waitForTimeout(1200);
+  const at = await screenOf(spot);
+  await page.mouse.move(at.x, at.y, { steps: 3 }); await page.waitForTimeout(800);
+  assert.equal(await f.evaluate(() => window.EduWorldTeacher.mapEditor().view.placementPreview?.children.length), 4, 'the reach ring is shown');
+  const start = await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); return { hash: ed.view.hash, history: ed.history.length, height: window.EduMap.heightAt(window.EduLessons.worldFor(ed.lesson), 0, 0) }; });
+  // a held stroke: the scene follows before the button is let go
+  await page.mouse.down();
+  const near = await screenOf({ x: spot.x + 12, z: spot.z });
+  await page.mouse.move(near.x, near.y, { steps: 6 });
+  await page.waitForTimeout(1500);
+  assert.notEqual(await f.evaluate(() => window.EduWorldTeacher.mapEditor().view.hash), start.hash, 'the 3D scene follows the stroke');
+  await page.mouse.up();
+  await f.waitForFunction((n) => window.EduWorldTeacher.mapEditor().history.length === n + 1, start.history, { timeout: 10000 });
+  const raised = await f.evaluate((p) => { const ed = window.EduWorldTeacher.mapEditor(), w = window.EduLessons.worldFor(ed.lesson); return { edits: ed.lesson.map.heightEdits.length, base: window.EduMap.heightAt(window.EduLessons.worldFor({ ...ed.lesson, map: { ...ed.lesson.map, heightEdits: [] } }), p.x, p.z), now: window.EduMap.heightAt(w, p.x, p.z) }; }, spot);
+  assert.ok(raised.edits > 0 && raised.now > raised.base, `the ground rose: ${JSON.stringify(raised)}`);
+  // one press on the 3D scene and one on the 2D map at the same point give the same edits
+  await page.keyboard.press('Control+KeyZ');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().lesson.map.heightEdits.length === 0, null, { timeout: 10000 });
+  await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.up();
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().lesson.map.heightEdits.length > 0, null, { timeout: 10000 });
+  const in3d = await f.evaluate(() => JSON.stringify(window.EduWorldTeacher.mapEditor().lesson.map.heightEdits));
+  await page.keyboard.press('Control+KeyZ');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().lesson.map.heightEdits.length === 0, null, { timeout: 10000 });
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().big2D(true));
+  await page.waitForTimeout(500);
+  const at2d = await f.evaluate(({ x, z }) => { const ed = window.EduWorldTeacher.mapEditor(), t = ed.transform(), r = ed.canvas.getBoundingClientRect(); return { x: r.left + ((x - t.minX) * t.scale + t.ox) * r.width / 600, y: r.top + ((z - t.minZ) * t.scale + t.oz) * r.height / 600 }; }, spot);
+  await page.mouse.move(frameBox.x + at2d.x, frameBox.y + at2d.y); await page.mouse.down(); await page.mouse.up();
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().lesson.map.heightEdits.length > 0, null, { timeout: 10000 });
+  assert.equal(await f.evaluate(() => JSON.stringify(window.EduWorldTeacher.mapEditor().lesson.map.heightEdits)), in3d);
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded

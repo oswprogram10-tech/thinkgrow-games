@@ -82,8 +82,8 @@
   raise: '높이 올리기', lower: '높이 낮추기', smooth: '고르게 다듬기', land: '땅 늘리기', water: '땅 깎아 물 만들기',
   'landmark:park': '공원 입구', 'landmark:library': '도서관 입구', 'landmark:museum': '박물관 입구',
  };
- const SIM_NOTE = '지금은 가운데 2D 지도에서 편집해요. 3D에서 바로 편집하기는 다음 단계에서 열려요.';
  const ROAD_NOTE = '3D 화면에서 끌거나 눌러 길을 그려요. 밝은 원은 기존 길에 이어지는 곳, 주황 원은 교차로가 생기는 곳이에요. 오른쪽 짧게 클릭이나 Esc로 취소해요.';
+ const BRUSH_NOTE = '3D 화면에서 누른 채 끌면 원 안의 땅이 바뀌어요. 원의 크기는 붓 크기로 정해요. 손을 떼면 한 번에 저장되고, 되돌리기 한 번으로 돌아가요.';
  const PLACE_NOTE = '3D 화면에서 원하는 자리를 누르면 놓여요. 놓을 수 없는 자리는 빨갛게 보여요. [ ] 키로 돌려요.';
  const THREE_D_PANELS = ['things', 'place'];
  const CATEGORY_TOOLS = {
@@ -347,7 +347,7 @@
     };
    },
    land() {
-    return { cols: [toolCarousel('land', '붓 종류', '붓 종류'), selectCarousel($('brush'), '붓 크기', '붓 크기', brushIcon())], foot: SIM_NOTE };
+    return { cols: [toolCarousel('land', '붓 종류', '붓 종류', true), selectCarousel($('brush'), '붓 크기', '붓 크기', brushIcon())], foot: BRUSH_NOTE, hint: true };
    },
    place() {
     return { cols: [toolCarousel('place', '장소', '장소', true)], foot: PLACE_NOTE, hint: true };
