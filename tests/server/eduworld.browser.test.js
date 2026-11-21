@@ -173,6 +173,7 @@ test('browser: the teacher enters without a login; the catalog shows the kinds a
   assert.equal(hitsOf(teacher).filter((h) => h.kind === 'pack').length, 1, 'pack.json once');
   assert.equal(hitsOf(teacher).filter((h) => h.kind === 'json').length, 0, 'no part before a kind is chosen');
   const smallest = [...parts].sort((a, b) => a.count - b.count)[0];
+  await teacher.frame.click('.editor-menu-chip:has-text("건물·모델")'); // the model search sits under the editor menu's "건물·모델" chip
   await teacher.frame.selectOption('[data-map="asset-category"]', smallest.key);
   await teacher.frame.waitForFunction(() => /GLB 모델/.test(document.querySelector('[data-map="asset-count"]').textContent), null, { timeout: 30000 });
   const partHits = hitsOf(teacher).filter((h) => h.kind === 'json');

@@ -266,6 +266,8 @@
    const picked=all.find(item=>item.id===selected);
    if(picked&&!shown.some(item=>item.id===picked.id)){const option=document.createElement('option');option.value='asset:'+picked.id;option.textContent='현재 선택 · '+picked.name;option.title=picked.package?.path||picked.id;this.assetGroup.append(option);}
    if(!this.toolOptionsAdded){this.$('tool').append(this.assetGroup);this.toolOptionsAdded=true;}
+   // (rebuilding the list dropped the chosen model's option, which reset the tool to the first one: choose it again)
+   if(picked&&this.$('tool').value!=='asset:'+picked.id)this.$('tool').value='asset:'+picked.id;
    if(this.assetLoading===category.value&&category.value)return;
    const glbCount=matches.filter(item=>item.glb).length,blockoutCount=matches.length-glbCount;
    const rest=!category.value&&waiting.length?' · 아직 불러오지 않은 종류 '+waiting.length+'개는 종류를 고르면 불러옵니다.':' · 이름이나 종류로 찾을 수 있어요.';
