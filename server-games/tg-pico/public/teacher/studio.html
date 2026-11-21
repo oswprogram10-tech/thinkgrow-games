@@ -391,6 +391,7 @@
           <input type="text" id="decoyInput" placeholder="예: 8, 15, +" style="flex: 1; min-width: 0;">
           <button class="btn-secondary" id="btnAddDecoy" style="padding: 4px 8px;">추가</button>
         </div>
+        <div class="field-label" style="line-height:1.5">「블록 및 소켓 생성」을 누르면 맵의 함정 블록은 여기에 적은 것으로 바뀌어요. 생성한 뒤에는 「추가」로 더 넣을 수 있어요.</div>
         <div class="blocks-list" id="decoyBlocksList"></div>
       </div>
 
@@ -949,26 +950,31 @@
     document.getElementById('btnGenerateBlocks').addEventListener('click', () => {
       const decoyInput = document.getElementById('decoyInput');
       const newDecoys = decoyInput.value.split(/[\s,]+/).filter(Boolean);
-      // 예전 퀴즈 블록과 정답 칸은 지우고, 돌(글자 없는 블록)과 함정 블록은 그대로 둔다.
+      // 예전 퀴즈 블록·정답 칸·함정 블록은 지우고 새로 놓는다(함정은 함정 칸에 적은 것으로 바뀐다). 돌(글자 없는 블록)은 그대로 둔다.
       const old = classifyBlocks();
-      const keptDecoys = old.decoys.map(i => String(entities.blocks[i].text));
-      const parsed = E.parseProblem(document.getElementById('quizInput').value, keptDecoys.concat(newDecoys).join(' '));
+      const gone = new Set([...old.used, ...old.decoys]);
+      const parsed = E.parseProblem(document.getElementById('quizInput').value, newDecoys.join(' '));
       if (!parsed.ok) { notify(parsed.error, true, 9000); return; }
       const n = parsed.tokens.length;
-      const occ = occupiedCells(old.used, true);
+      const occ = occupiedCells(gone, true);
       const row = findSocketRow(n, occ);
       if (!row.cells) {
         notify(`정답 칸을 한 줄에 놓을 바닥이 ${row.longest}칸뿐이라 낱말을 ${row.longest}개까지 만들 수 있어요(지금 ${n}개). 바닥을 더 그리거나 낱말을 줄여 주세요.`, true, 9000);
         return;
       }
       row.cells.forEach(p => occ.add(cellKey(p.x, p.y)));
-      const loose = parsed.tokens.filter(t => t.blank).map(t => t.text).concat(newDecoys);
+      const asked = parsed.tokens.filter(t => t.blank).map(t => t.text);
+      // 블록은 섞어서 놓는다(정답 순서로 늘어놓으면 답이 보인다). 빈칸이 둘 이상이면 그중 하나는 무거운 블록(둘이 민다).
+      const loose = asked.map(t => ({ text: t, asked: true })).concat(parsed.decoys.map(t => ({ text: t, asked: false })));
+      for (let i = loose.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [loose[i], loose[j]] = [loose[j], loose[i]]; }
+      if (loose.length > 1 && loose.every((b, i) => b.text === asked[i])) loose.push(loose.shift());
+      const heavyAt = asked.length >= 2 ? loose.findIndex(b => b.asked) : -1;
       const spots = pickFloorCells(loose.length, occ, true);
       if (spots.cells.length < loose.length) {
         notify(`블록 사이를 한 칸씩 띄워 놓을 빈 바닥이 ${spots.cells.length}칸뿐이라 ${spots.cells.length}개까지 놓을 수 있어요(지금 ${loose.length}개). 바닥을 더 그리거나 빈칸·함정을 줄여 주세요.`, true, 9000);
         return;
       }
-      entities.blocks = entities.blocks.filter((b, i) => !old.used.has(i));
+      entities.blocks = entities.blocks.filter((b, i) => !gone.has(i));
       entities.sockets = row.cells.map((p, i) => {
         const t = parsed.tokens[i];
         const sk = { x: p.x, y: p.y, token: t.text };
@@ -978,9 +984,9 @@
       parsed.tokens.forEach((t, i) => {
         if (!t.blank) entities.blocks.push({ text: t.text, x: row.cells[i].x, y: row.cells[i].y, heavy: false, fixed: true });
       });
-      const askedCount = parsed.tokens.filter(t => t.blank).length;
+      const askedCount = asked.length;
       spots.cells.sort((a, b) => a.x - b.x).forEach((p, i) => {
-        entities.blocks.push({ text: loose[i], x: p.x, y: p.y, heavy: askedCount >= 3 && i === 2 });
+        entities.blocks.push({ text: loose[i].text, x: p.x, y: p.y, heavy: i === heavyAt });
       });
       decoyInput.value = '';
       afterEdit();

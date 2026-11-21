@@ -462,7 +462,7 @@ test('browser: the studio starts from the built-in stage and sends a map to the 
   assert.equal(await teacher.frame.evaluate(() => entities.blocks.length), 12);
   assert.equal(await teacher.frame.inputValue('#mapTitleInput'), '곱셈 공장 2');
   // the quiz generator reads the teacher's problem syntax: [word] is a blank (hidden socket + loose block), the rest is printed
-  await teacher.frame.evaluate(() => { entities.blocks = entities.blocks.filter((b) => b.y !== 2); afterEdit(); }); // the six painted blocks would count as decoys (at most 3)
+  assert.equal(await teacher.frame.evaluate(() => entities.blocks.filter((b) => b.y === 2).length), 6, 'six painted blocks (they count as decoys) are on the map');
   await teacher.frame.fill('#quizInput', '5 × [4 = 20');
   await teacher.frame.click('#btnGenerateBlocks');
   await waitText(teacher, '#notice', '[ ] 는 낱말 하나를 통째로 감싸야 해요');
@@ -480,6 +480,8 @@ test('browser: the studio starts from the built-in stage and sends a map to the 
   assert.deepEqual(made.sockets.map((s) => s.h), [false, false, true, false, true]);
   assert.deepEqual(made.fixed, ['5', '×', '=']);
   assert.deepEqual(made.loose, ['20', '4', '8']);
+  assert.equal(await teacher.frame.evaluate(() => entities.blocks.filter((b) => b.y === 2).length), 0, 'generating replaced the old decoys with the ones typed in the field');
+  assert.deepEqual(await teacher.frame.evaluate(() => entities.blocks.filter((b) => b.heavy).map((b) => b.text).filter((t) => t === '4' || t === '20').length), 1, 'one asked block is heavy');
   await waitText(teacher, '#problemList', '문제 없음');
   const sent = await teacher.frame.evaluate(() => currentStageData().entities);
   assert.equal(sent.sockets.filter((s) => s.hidden === true).length, 2);
