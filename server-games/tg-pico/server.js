@@ -48,7 +48,9 @@ const MAP_TITLE_CHARS = 60;
 const MAP_TOKEN_CHARS = 20;
 
 const SUBJECTS = new Set(['MATH', 'KOREAN', 'SCIENCE', 'SOCIAL', 'ENGLISH', 'CUSTOM']);
-const STATUSES = new Set(['WAITING', 'IN_PROGRESS', 'PAUSED', 'CLEARED', 'CLOSED', 'STUCK']);
+const STATUSES = new Set(['WAITING', 'IN_PROGRESS', 'PAUSED', 'TIME_UP', 'CLEARED', 'CLOSED', 'STUCK']);
+const DEFAULT_TIME_LIMIT = 300;
+const EXTRA_SECONDS = 60; // "1분 더" after the time is up
 const TEACHER_EVENTS = new Set([
   'REGISTER_TEACHER_DASHBOARD', 'START_STAGE_COMMAND',
   'PAUSE_STAGE_COMMAND', 'END_GROUP_SESSION', 'TEACHER_INTERVENE', 'SET_STAGE_SET',
@@ -132,7 +134,7 @@ const newGroup = (groupId) => ({
   groupId, currentStage: 1, stageStartTime: null, stageElapsedSeconds: 0, isStarted: false, isClosed: false,
   clearedStages: [], totalSeconds: 0, status: 'WAITING', attempt: 0,
   // the board (not saved: a restarted server lays the stage out again from its map)
-  world: null, map: null, slots: new Map(), away: new Map(), lastStepAt: 0, stepDebt: 0,
+  world: null, map: null, slots: new Map(), away: new Map(), benched: new Set(), lastStepAt: 0, stepDebt: 0, timeLimit: null,
 });
 
 function createRoom(ctx, previous) {
@@ -171,7 +173,7 @@ state.persist({
     for (const [id, g] of Object.entries(room.groups)) {
       // A running stage is saved as whole 30 s steps, so the saved copy does not change every second.
       const running = g.isStarted && g.stageStartTime ? Math.floor(Math.max(0, (now - g.stageStartTime) / 1000) / 30) * 30 : 0;
-      const { world, map, slots, away, lastStepAt, stepDebt, resumeFlag, ...saved } = g;
+      const { world, map, slots, away, benched, lastStepAt, stepDebt, resumeFlag, ...saved } = g;
       groups[id] = { ...saved, stageStartTime: null, stageElapsedSeconds: g.stageElapsedSeconds + running };
     }
     return {
@@ -203,6 +205,7 @@ state.persist({
       const g = room.groups[i];
       g.currentStage = isInt(s.currentStage, 1, 100000) ? s.currentStage : 1;
       g.attempt = isInt(s.attempt, 0, 1e9) ? s.attempt : 0;
+      g.timeLimit = isInt(s.timeLimit, 1, 100000) ? s.timeLimit : null;
       g.isClosed = s.isClosed === true;
       g.isStarted = s.isStarted === true && !g.isClosed;
       g.stageElapsedSeconds = Number.isFinite(s.stageElapsedSeconds) && s.stageElapsedSeconds >= 0 ? s.stageElapsedSeconds : 0;
@@ -238,7 +241,12 @@ state.persist({
     }
     room.config.stageSet = cleanStages(room, room.config.stageSet);
     // A stage that was running or paused is laid out again from its map; the students come back onto it.
-    for (const g of Object.values(room.groups)) if (g.status === 'IN_PROGRESS' || g.status === 'PAUSED') buildBoard(room, g);
+    for (const g of Object.values(room.groups)) {
+      if (g.status !== 'IN_PROGRESS' && g.status !== 'PAUSED' && g.status !== 'TIME_UP') continue;
+      const savedLimit = savedGroups[g.groupId] && savedGroups[g.groupId].timeLimit;
+      buildBoard(room, g);
+      if (isInt(savedLimit, 1, 100000)) g.timeLimit = savedLimit; // "1분 더" given before the restart is kept
+    }
     return room;
   },
 });
@@ -264,10 +272,11 @@ const publicMembers = (list) => list.map((m) => ({ name: m.name, colorIndex: m.c
 
 function groupView(room, g) {
   return {
-    groupId: g.groupId, members: membersOf(room, g.groupId).map((m) => ({ name: m.name, colorIndex: m.colorIndex })),
+    // the teacher also gets each member's character slot (to take a student out of this stage) and whether they are out
+    groupId: g.groupId, members: membersOf(room, g.groupId).map((m) => ({ name: m.name, colorIndex: m.colorIndex, slot: g.slots.has(m.id) ? g.slots.get(m.id) : null, benched: g.benched.has(m.id) })),
     currentStage: g.currentStage, stageStartTime: g.stageStartTime, stageElapsedSeconds: g.stageElapsedSeconds,
     isStarted: g.isStarted, isClosed: g.isClosed, clearedStages: g.clearedStages, totalSeconds: g.totalSeconds, status: g.status,
-    characters: g.world ? g.world.players.filter((p) => p.active).length : 0,
+    characters: g.world ? g.world.players.filter((p) => p.active).length : 0, timeLimit: g.timeLimit,
     stageTitle: g.map && (g.status === 'IN_PROGRESS' || g.status === 'PAUSED') ? (g.map.problem ? g.map.problem.text : g.map.title) : titleForStage(room, g.currentStage),
   };
 }
@@ -302,7 +311,9 @@ function cleanStage(room, entry) {
     const parsed = PicoEngine.parseProblem(entry.problem, decoys);
     if (!parsed.ok) return { error: parsed.error };
     const built = PicoEngine.stageFromProblem(entry.problem, decoys);
-    return { problem: built.map.problem.text, decoys: parsed.decoys };
+    const timeLimit = entry.timeLimit === undefined || entry.timeLimit === null ? DEFAULT_TIME_LIMIT : Number(entry.timeLimit);
+    if (!isInt(timeLimit, 30, 600)) return { error: '제한 시간은 30초에서 600초 사이여야 해요.' };
+    return { problem: built.map.problem.text, decoys: parsed.decoys, timeLimit };
   }
   return null;
 }
@@ -322,7 +333,7 @@ function mapForStage(room, n) {
   const entry = stageEntry(room, n);
   if (entry && entry.problem) {
     const built = PicoEngine.stageFromProblem(entry.problem, entry.decoys.join(' '));
-    if (built.ok) return built.map;
+    if (built.ok) return { ...built.map, time_limit: entry.timeLimit || DEFAULT_TIME_LIMIT };
   } else if (entry) {
     const m = room.maps.find((x) => x.id === entry.mapId);
     if (m) return { title: m.title, subject: m.subject, time_limit: m.time_limit, grid: m.grid, entities: m.entities };
@@ -352,8 +363,10 @@ function buildBoard(room, g) {
   for (const timer of g.away.values()) clearTimeout(timer);
   g.away.clear();
   g.slots = new Map();
+  g.benched = new Set(); // taking a student out lasts one stage
   g.world = world;
   g.map = map;
+  g.timeLimit = isInt(Number(map.time_limit), 1, 100000) ? Number(map.time_limit) : DEFAULT_TIME_LIMIT;
   g.lastStepAt = Date.now();
   g.stepDebt = 0;
   for (const [id, st] of room.students) if (st.groupId === g.groupId && st.socket) giveCharacter(g, id, st);
@@ -364,7 +377,7 @@ function giveCharacter(g, id, st) {
   if (!g.world) return null;
   if (g.slots.has(id)) {
     const slot = g.slots.get(id);
-    PicoEngine.setActive(g.world, slot, true);
+    PicoEngine.setActive(g.world, slot, !g.benched.has(id)); // a student the teacher took out stays out
     const p = g.world.players.find((q) => q.slot === slot);
     if (p) p.name = st.name;
     if (g.away.has(id)) { clearTimeout(g.away.get(id)); g.away.delete(id); }
@@ -398,7 +411,7 @@ const sendRoster = (room, g) => broadcastGroup(room, g.groupId, { event: 'ROSTER
 function stageMessage(g, id, event, now = Date.now()) {
   return {
     event, stageId: g.currentStage, attempt: g.attempt, resume: event === 'STAGE_START_SIGNAL' ? g.resumeFlag === true : undefined,
-    elapsedSeconds: elapsedOf(g, now), timeLimit: g.map ? g.map.time_limit : null,
+    elapsedSeconds: elapsedOf(g, now), timeLimit: g.timeLimit, benched: g.benched.has(id),
     map: publicMap(g.map), roster: rosterOf(g), you: g.slots.has(id) ? g.slots.get(id) : null, snapshot: PicoEngine.snapshot(g.world),
   };
 }
@@ -416,7 +429,10 @@ function sendGroupState(room, st, id) {
   if (!g.world) return;
   if (g.status === 'IN_PROGRESS') send(st.socket, { ...stageMessage(g, id, 'STAGE_START_SIGNAL'), resume: true });
   else if (g.status === 'PAUSED') send(st.socket, stageMessage(g, id, 'STAGE_PAUSE_SIGNAL'));
-  else if (g.status === 'CLEARED' && g.clearedStages.length) {
+  else if (g.status === 'TIME_UP') {
+    send(st.socket, stageMessage(g, id, 'STAGE_PAUSE_SIGNAL'));
+    send(st.socket, { event: 'STAGE_TIME_UP', stageId: g.currentStage, attempt: g.attempt, elapsedSeconds: g.stageElapsedSeconds, timeLimit: g.timeLimit });
+  } else if (g.status === 'CLEARED' && g.clearedStages.length) {
     const last = g.clearedStages[g.clearedStages.length - 1];
     send(st.socket, { event: 'STAGE_CLEARED', stageId: last.stageId, clearTimeStr: last.clearTimeStr, nextStage: g.currentStage });
   }
@@ -466,6 +482,36 @@ function tickGroup(room, g, now) {
   }
   broadcastGroup(room, g.groupId, { event: 'SNAPSHOT', stageId: g.currentStage, attempt: g.attempt, s: PicoEngine.snapshot(g.world) });
   if (cleared) clearStage(room, g);
+  else if (g.timeLimit && elapsedOf(g, now) >= g.timeLimit) timeUp(room, g, now);
+}
+
+/** The stage's time ran out: the board stops and the teacher is told (they give a minute more or start it again). */
+function timeUp(room, g, now) {
+  g.stageElapsedSeconds += Math.max(0, (now - g.stageStartTime) / 1000);
+  g.stageStartTime = null;
+  g.isStarted = false;
+  g.status = 'TIME_UP';
+  for (const p of g.world.players) PicoEngine.setInput(g.world, p.slot, {});
+  broadcastGroup(room, g.groupId, { event: 'STAGE_TIME_UP', stageId: g.currentStage, attempt: g.attempt, elapsedSeconds: g.stageElapsedSeconds, timeLimit: g.timeLimit });
+  broadcastTeachers(room, { event: 'LOG_STAGE_TIME_UP', groupId: g.groupId, stageId: g.currentStage, timeLimit: g.timeLimit, groups: sessionView(room).groups, serverNow: Date.now() });
+}
+
+/** Start a group's stage: a fresh board (new attempt), or the same board going on (resume). */
+function startGroup(room, g, resume, now) {
+  if (!resume) {
+    g.stageElapsedSeconds = 0;
+    g.attempt += 1;
+    buildBoard(room, g);
+  } else if (g.status === 'TIME_UP') {
+    g.timeLimit = Math.ceil(g.stageElapsedSeconds) + EXTRA_SECONDS; // a minute more from now
+  }
+  g.isStarted = true;
+  g.status = 'IN_PROGRESS';
+  g.stageStartTime = now;
+  g.lastStepAt = now;
+  g.stepDebt = 0;
+  g.resumeFlag = resume;
+  sendStageToGroup(room, g, 'STAGE_START_SIGNAL', now);
 }
 setInterval(tickBoards, TICK_MS).unref();
 
@@ -519,19 +565,8 @@ function handleTeacher(room, conn, msg) {
         // a running stage is never started again (that would throw away the group's progress and time)
         if (g.isClosed || g.status === 'IN_PROGRESS') continue;
         if (all && membersOf(room, g.groupId).length === 0) continue; // "start all" leaves empty groups waiting
-        const resume = g.status === 'PAUSED' && !!g.world;
-        if (!resume) {
-          g.stageElapsedSeconds = 0;
-          g.attempt += 1;
-          buildBoard(room, g);
-        }
-        g.isStarted = true;
-        g.status = 'IN_PROGRESS';
-        g.stageStartTime = now;
-        g.lastStepAt = now;
-        g.stepDebt = 0;
-        g.resumeFlag = resume;
-        sendStageToGroup(room, g, 'STAGE_START_SIGNAL', now);
+        if (all && g.status === 'TIME_UP') continue; // a group whose time ran out waits for the teacher's own choice
+        startGroup(room, g, (g.status === 'PAUSED' || g.status === 'TIME_UP') && !!g.world, now);
       }
       updateGroups(room);
       break;
@@ -591,6 +626,29 @@ function handleTeacher(room, conn, msg) {
       } else if (msg.action === 'RESET_BLOCKS') {
         if (g.world) PicoEngine.resetBlocks(g.world);
         broadcastGroup(room, gid, { event: 'TEACHER_COMMAND', action: 'RESET_BLOCKS', message: '선생님이 블록을 제자리로 돌려 주셨어요.' });
+      } else if (msg.action === 'RESTART_STAGE') {
+        // the same stage again from the start (a new board, the time from zero)
+        if (g.isClosed || !g.world || g.status === 'CLEARED' || g.status === 'WAITING') { send(conn, { event: 'ERROR', message: `${gid}모둠은 지금 다시 할 단계가 없어요.` }); return; }
+        startGroup(room, g, false, Date.now());
+        broadcastGroup(room, gid, { event: 'TEACHER_COMMAND', action: 'RESTART_STAGE', message: '선생님이 이 단계를 처음부터 다시 시작했어요.' });
+        updateGroups(room);
+      } else if (msg.action === 'BENCH' || msg.action === 'UNBENCH') {
+        // take a student out of this stage (away from the screen, not playing) or put them back
+        const pair = [...g.slots].find(([, slot]) => slot === Number(msg.slot));
+        if (!g.world || !pair) { send(conn, { event: 'ERROR', message: '그 학생의 캐릭터가 지금 판에 없어요.' }); return; }
+        const [id, slot] = pair;
+        const st = room.students.get(id);
+        if (msg.action === 'BENCH') {
+          g.benched.add(id);
+          PicoEngine.setActive(g.world, slot, false);
+          send(st && st.socket, { event: 'TEACHER_COMMAND', action: 'BENCHED', message: '선생님이 이번 단계에서는 쉬게 했어요. 다음 단계에서 다시 함께해요.' });
+        } else {
+          g.benched.delete(id);
+          if (st && st.socket) PicoEngine.setActive(g.world, slot, true);
+          send(st && st.socket, { event: 'TEACHER_COMMAND', action: 'UNBENCHED', message: '선생님이 다시 함께하게 했어요.' });
+        }
+        sendRoster(room, g);
+        updateGroups(room);
       }
       break;
     }
@@ -664,7 +722,7 @@ function handleJoin(room, conn, id, msg) {
 function handleInput(room, id, st, msg) {
   if (!st.groupId) return;
   const g = room.groups[st.groupId];
-  if (!g.isStarted || !g.world || !g.slots.has(id)) return;
+  if (!g.isStarted || !g.world || !g.slots.has(id) || g.benched.has(id)) return;
   PicoEngine.setInput(g.world, g.slots.get(id), { left: msg.left === true, right: msg.right === true, jump: msg.jump === true });
 }
 

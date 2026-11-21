@@ -48,6 +48,18 @@ GAME-V9의 "게임 규칙·맵·그래픽은 바꾸지 않는다"는 이 카드�
 - 학생에게는 정답을 보내지 않는다. 빈칸 자리의 글자는 빈 문자열로, 교사용 정답 문장(`problem`)은 빼고 보낸다. 틀린 블록 안내에도 정답을 싣지 않는다.
 - 스테이지 묶음 한 칸은 `{mapId}`(스튜디오 맵) 또는 `{problem, decoys}`(교사가 쓴 문제)다. 묶음은 학급 데이터라 방을 다시 열어도 남는다.
 
+## 수업 운영 보완(2026-11-21)
+- 학생을 이번 단계에서 빼기: `TEACHER_INTERVENE {groupId, action:'BENCH'|'UNBENCH', slot}`.
+  - 뺀 학생의 캐릭터는 흐리게 남는다. 출구 조건에 세지 않고, 그 학생의 입력도 받지 않는다.
+  - 그 학생에게 `TEACHER_COMMAND {action:'BENCHED'|'UNBENCHED'}`를 보낸다.
+  - 다음 단계(새 판)가 되면 다시 함께한다.
+  - 교사용 모둠 정보의 `members[]`에 `slot`과 `benched`를 싣는다.
+- 제한 시간
+  - 문제마다 `timeLimit`(30~600초, 기본 300)을 둔다. 맵은 맵의 `time_limit`을 쓴다.
+  - 시간이 다 되면 서버가 판을 멈추고 상태를 `TIME_UP`으로 둔다. 모둠에는 `STAGE_TIME_UP {stageId, attempt, elapsedSeconds, timeLimit}`을, 교사에게는 `LOG_STAGE_TIME_UP {groupId, stageId, timeLimit, groups}`를 보낸다.
+  - 교사가 그 모둠을 시작하면 같은 판에서 1분 더 이어 간다. "기다리는 모둠 모두 시작"은 `TIME_UP` 모둠을 건드리지 않는다.
+- 처음부터 다시: `TEACHER_INTERVENE {groupId, action:'RESTART_STAGE'}`. 진행 중·멈춤·시간 종료인 단계를 새 판으로(시도 번호 +1, 시간 0) 다시 시작한다.
+
 ## 메시지 규약(2~4단계)
 모든 메시지는 JSON 텍스트 한 개다. 바뀌지 않은 메시지는 "그대로"라고 적었다.
 
