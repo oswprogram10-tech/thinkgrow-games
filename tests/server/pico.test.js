@@ -1,4 +1,4 @@
-// tg-pico (피코 파크) as a server game, without a browser: the packaged game is unpacked into a temp
+// tg-pico (피코) as a server game, without a browser: the packaged game is unpacked into a temp
 // folder and run as its own process (like the gateway does), then driven with hand-made context
 // headers and WebSocket clients: identity, roles, groups, classes, runs, custom maps, results, state keeping.
 import { test, after } from 'node:test';
@@ -250,7 +250,7 @@ test('pico: a student cannot use teacher actions (start, pause, end, hint, open 
     { event: 'START_STAGE_COMMAND', groupId: 0 }, { event: 'PAUSE_STAGE_COMMAND', groupId: 0 }, { event: 'END_GROUP_SESSION', groupId: 1 },
     { event: 'TEACHER_INTERVENE', groupId: 1, action: 'SEND_HINT', message: '가짜 힌트' },
     { event: 'TEACHER_INTERVENE', groupId: 1, action: 'FORCE_OPEN_DOOR' },
-    { event: 'CONFIG_SUBJECT_ROOM', subject: 'SOCIAL', unitTitle: 'hack' }, { event: 'REGISTER_TEACHER_DASHBOARD' },
+    { event: 'SET_STAGE_SET', stages: [{ problem: 'hack' }] }, { event: 'REGISTER_TEACHER_DASHBOARD' },
   ]) {
     s.mark();
     s.say(msg);
@@ -268,11 +268,25 @@ test('pico: a student cannot use teacher actions (start, pause, end, hint, open 
 });
 
 // ------------------------------------------------------------------ groups, results, classes
+/** A tiny stage for the tests: start at x=2, a wall at x=7, the exit at x=6 (no sockets): walking right clears it. */
+const walkMap = (title = '걸어서 탈출') => {
+  const grid = Array.from({ length: 18 }, (_, r) => Array.from({ length: 32 }, (_, c) => (r === 17 || (r === 16 && c === 7) ? 1 : 0)));
+  return { title, subject: 'CUSTOM', time_limit: 60, grid, entities: { playersSpawn: { x: 2, y: 16 }, exitDoor: { x: 6, y: 16 }, switches: [], doors: [], sockets: [], blocks: [] } };
+};
+const walkRight = (...ws) => { for (const w of ws) w.say({ event: 'INPUT', left: false, right: true, jump: false }); };
+
 test('pico: groups; two students with the same name are two people; groups and classes never affect each other', async () => {
   const t = await teacherOf(game, 'c1');
+  // stage 1 of this class is a short walk (the built-in stage needs real play); the map is removed at the end
+  const up = await ask(game, '/api/maps', ctxHeader('teacher', 'teacher-1'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: walkMap() });
+  assert.equal(up.status, 201);
+  const walkId = up.json().map.id;
+  t.mark();
+  t.say({ event: 'SET_STAGE_SET', mapIds: [walkId, 'no-such-map'] });
+  assert.deepEqual((await t.until('SESSION_CONFIG_CHANGED')).stageSet, [{ mapId: walkId }], 'unknown map ids are dropped');
   assert.equal(t.init.sessionState.totalGroups, 6);
   assert.equal(Object.keys(t.init.sessionState.groups).length, 6);
-  assert.equal(t.init.sessionState.subject, 'MATH');
+  assert.equal('subject' in t.init.sessionState, false, 'no subject setting: the stage set says what is played');
   const a = await studentOf(game, 1, 'c1', 'run-1', '김하늘');
   const b = await studentOf(game, 2, 'c1', 'run-1', '김하늘'); // same name, another person
   const c = await studentOf(game, 3, 'c1', 'run-1', '이서준');
@@ -306,25 +320,40 @@ test('pico: groups; two students with the same name are two people; groups and c
   t.say({ event: 'START_STAGE_COMMAND', groupId: 1 });
   const start = await a.until('STAGE_START_SIGNAL');
   assert.deepEqual({ stageId: start.stageId, resume: start.resume, elapsedSeconds: start.elapsedSeconds }, { stageId: 1, resume: false, elapsedSeconds: 0 });
-  await b.until('STAGE_START_SIGNAL');
+  assert.equal(start.map.title, '걸어서 탈출');
+  assert.equal(start.you, 0, 'one character each: the first one in the group is slot 0');
+  assert.deepEqual(Object.values(start.roster).map((r) => r.name), ['김하늘', '김하늘']);
+  assert.equal(start.snapshot.p.length, 2);
+  assert.equal((await b.until('STAGE_START_SIGNAL')).you, 1);
+  const snap = await a.until('SNAPSHOT');
+  assert.equal(snap.stageId, 1);
+  assert.equal(await c.quiet('SNAPSHOT'), true, 'group 2 gets no board');
   assert.equal(await c.quiet('STAGE_START_SIGNAL'), true, 'group 2 was not started');
   assert.equal(await other.quiet('STAGE_START_SIGNAL'), true, 'class c2 was not started');
   assert.equal((await view(t)).sessionState.groups[2].status, 'WAITING');
-  // a student of group 2 reporting a clear while its group has not started changes nothing
+  // a student cannot claim a clear any more (the server's board decides), in a waiting or a running group
   c.say({ event: 'STAGE_CLEARED_EVENT' });
-  assert.equal((await view(t)).sessionState.groups[2].clearedStages.length, 0);
-  // group 1 clears: only group 1 and the teacher hear it; group 2's progress is untouched
-  t.mark(); c.mark();
-  await sleep(1100);
   a.say({ event: 'STAGE_CLEARED_EVENT' });
+  await sleep(300);
+  const v1 = (await view(t)).sessionState;
+  assert.equal(v1.groups[2].clearedStages.length, 0);
+  assert.equal(v1.groups[1].clearedStages.length, 0, 'a claimed clear is not a clear');
+  assert.equal(v1.groups[1].characters, 2);
+  // only A walks into the exit: not cleared, B is still outside
+  t.mark(); c.mark();
+  walkRight(a);
+  assert.equal(await t.quiet('LOG_STAGE_CLEARED', 1200), true, 'not everyone is in the exit');
+  // B walks in too: the server clears the stage for the whole group
+  walkRight(b);
   const log = await t.until('LOG_STAGE_CLEARED');
   assert.equal(log.groupId, 1);
   assert.equal(log.stageId, 1);
   assert.match(log.clearTimeStr, /^00:0[1-9]$/);
-  const announced = await b.until('ROOM_STAGE_CLEARED_ANNOUNCEMENT');
+  const announced = await b.until('STAGE_CLEARED');
   assert.equal(announced.nextStage, 2);
-  assert.equal(await c.quiet('ROOM_STAGE_CLEARED_ANNOUNCEMENT'), true);
-  a.say({ event: 'STAGE_CLEARED_EVENT' }); // a second report of the same stage is not counted again
+  assert.equal((await a.until('STAGE_CLEARED')).stageId, 1, 'every screen of the group hears it');
+  assert.equal(await c.quiet('STAGE_CLEARED'), true);
+  a.say({ event: 'STAGE_CLEARED_EVENT' });
   const s2 = (await view(t)).sessionState;
   assert.equal(s2.groups[1].clearedStages.length, 1);
   assert.equal(s2.groups[1].currentStage, 2);
@@ -336,15 +365,14 @@ test('pico: groups; two students with the same name are two people; groups and c
   assert.equal(tc2.init.sessionState.groups[1].clearedStages.length, 0);
   assert.ok(!JSON.stringify(tc2.init.sessionState).includes('이서준'));
   tc2.close();
-  // relayed packets stay inside the group and are size limited
-  c.mark(); b.mark(); a.mark();
-  a.say({ event: 'PLAYER_POS_SYNC', x: 3, y: 4 });
-  assert.equal((await b.until('PLAYER_POS_SYNC')).x, 3);
-  assert.equal(await c.quiet('PLAYER_POS_SYNC'), true, 'another group does not get the position');
-  assert.equal(await a.quiet('PLAYER_POS_SYNC'), true, 'not echoed to the sender');
+  // the old position relay is gone: a student cannot put things on friends' screens
   b.mark();
-  a.say({ event: 'BLOCK_SYNC', blob: 'x'.repeat(5000) });
-  assert.equal(await b.quiet('BLOCK_SYNC'), true, 'an oversized packet is dropped');
+  a.say({ event: 'PLAYER_POS_SYNC', x: 3, y: 4 });
+  assert.equal(await b.quiet('PLAYER_POS_SYNC'), true);
+  // the test map leaves (stage 2 of group 1 is then the built-in stage); the stage set forgets it
+  t.mark();
+  assert.equal((await ask(game, `/api/maps/${walkId}`, ctxHeader('teacher', 'teacher-1'), { method: 'DELETE' })).status, 200);
+  assert.deepEqual((await view(t)).stageSet, []);
   t.close(); a.close(); b.close(); c.close(); other.close();
 });
 
@@ -455,16 +483,23 @@ test('pico: the results CSV lists every group and everybody who took part (names
   const odd = await studentOf(game, 9, 'c1', 'run-1', '=1+1');
   await hello(odd, 4);
   odd.close();
+  const passer = await studentOf(game, 8, 'c1', 'run-1', '잠깐학생');
+  await hello(passer, 5);
+  passer.say({ event: 'LEAVE_GROUP' });
+  await passer.until('LEFT_GROUP');
+  passer.close();
   const res = await ask(game, '/api/report/csv', ctxHeader('teacher', 'teacher-1'));
   assert.equal(res.status, 200);
   assert.match(res.headers['content-type'], /text\/csv/);
-  assert.match(res.headers['content-disposition'], /attachment; filename="edupark_class_report\.csv"/);
+  assert.match(res.headers['content-disposition'], /attachment; filename="pico_class_report_\d{4}-\d{2}-\d{2}\.csv"/, 'the file name has the date');
   const lines = res.text.replace(/^﻿/, '').trim().split('\n');
-  assert.equal(lines[0], '모둠,과목,단원,조원 명단,클리어 스테이지 수,총 소요 시간,세부 기록');
+  assert.equal(lines[0], '모둠,조원 명단,클리어 스테이지 수,총 소요 시간,세부 기록');
   assert.equal(lines.length, 7, 'header and six groups');
-  assert.match(lines[1], /^"1모둠","MATH".*김하늘 \/ 김하늘/);
+  assert.match(lines[1], /^"1모둠","김하늘 \/ 김하늘"/);
   assert.match(lines[1], /Stage 1\(00:0\d\)/, 'the cleared stage is in the details');
-  assert.match(lines[2], /이서준/, 'group 2 had a student who left it');
+  assert.match(lines[2], /이서준/, 'group 2: the student played there (start all) and left it later');
+  assert.match(lines[3], /이서준/, 'the group the student is in now lists them');
+  assert.doesNotMatch(lines[5], /잠깐학생/, 'someone who only looked in on group 5 (no board there) is not listed');
   assert.match(lines[4], /"'=1\+1"/, 'a formula is not left as it is');
   assert.match(lines[6], /"없음".*"기록 없음"/);
   assert.equal((await ask(game, '/api/report/csv', ctxHeader('teacher', 'teacher-1', 'c2'))).text.includes('=1+1'), false, 'class c2 has its own results');
@@ -570,7 +605,7 @@ test('pico: the teacher is told when the map list changes (every teacher screen 
 // ------------------------------------------------------------------ state, runs
 test('pico: state is exported, a new process takes it, and the classroom is the same (maps, groups, progress, results)', async () => {
   const t = await teacherOf(game, 'c1');
-  t.say({ event: 'CONFIG_SUBJECT_ROOM', subject: 'SCIENCE', unitTitle: '과학 (Science) - 생태계 먹이사슬과 상태변화' });
+  t.say({ event: 'SET_STAGE_SET', stages: [{ problem: '3 + 4 = 7' }] });
   await t.until('SESSION_CONFIG_CHANGED');
   const exported = (await http(`${game.url}/__thinkgrow/state?class_id=c1`)).json();
   assert.equal(exported.loaded, true);
@@ -584,7 +619,7 @@ test('pico: state is exported, a new process takes it, and the classroom is the 
   assert.equal((await restore(fresh, 'c1', exported.state)).status, 204);
   const tf = await teacherOf(fresh, 'c1');
   const st = tf.init.sessionState;
-  assert.equal(st.subject, 'SCIENCE');
+  assert.deepEqual(st.stageSet, [{ problem: '3 + 4 = 7', decoys: [], timeLimit: 300 }]);
   assert.equal(tf.init.maps.length, 19);
   assert.equal(st.groups[1].status, 'CLOSED');
   assert.equal(st.groups[1].clearedStages.length, 1);
@@ -637,7 +672,7 @@ test('pico: reopening the room (new run_id) starts a new run: groups, progress a
   const { sessionState: st, maps } = t.init;
   assert.deepEqual(Object.values(st.groups).map((g) => [g.status, g.currentStage, g.clearedStages.length, g.members.length, g.isClosed]), Array(6).fill(['WAITING', 1, 0, 0, false]));
   assert.equal(maps.length, 19, 'the class\'s maps carry over');
-  assert.equal(st.subject, 'SCIENCE', 'the lesson setting carries over');
+  assert.deepEqual(st.stageSet, [{ problem: '3 + 4 = 7', decoys: [], timeLimit: 300 }], 'the lesson setting (the stage set) carries over');
   await waitUntil(() => oldTeacher.closeCode === 1001 && oldStudent.closeCode === 1001, { message: 'sockets of the old run are closed' });
   const s = await studentOf(game, 3, 'c1', 'run-2', '이서준');
   const ok = await hello(s);
@@ -650,4 +685,184 @@ test('pico: reopening the room (new run_id) starts a new run: groups, progress a
   const exported = (await http(`${game.url}/__thinkgrow/state?class_id=c1`)).json();
   assert.equal(exported.state.run_id, 'run-2');
   t.close(); s.close();
+});
+
+test('pico: a screen that comes back after its group cleared is told so; a group of six keeps the place of a member who is away', { timeout: 60000 }, async () => {
+  assert.equal((await restore(game, 'c9')).status, 204);
+  const t = await teacherOf(game, 'c9');
+  const up = await ask(game, '/api/maps', ctxHeader('teacher', 'teacher-1', 'c9'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: walkMap() });
+  t.say({ event: 'SET_STAGE_SET', mapIds: [up.json().map.id] });
+  await t.until('SESSION_CONFIG_CHANGED');
+  // six students fill group 1
+  const six = [];
+  for (let n = 1; n <= 6; n += 1) { const s = await studentOf(game, n, 'c9'); await hello(s, 1); six.push(s); }
+  const seventh = await studentOf(game, 7, 'c9');
+  await hello(seventh);
+  seventh.say({ event: 'JOIN_GROUP_REQUEST', groupId: 1 });
+  assert.equal((await seventh.until('JOIN_GROUP_REJECTED')).code, 'GROUP_FULL');
+  t.say({ event: 'START_STAGE_COMMAND', groupId: 1 });
+  for (const s of six) await s.until('STAGE_START_SIGNAL');
+  // student 1 goes away; the place is kept while the character waits (10 s)
+  six[0].close();
+  await sleep(200);
+  seventh.mark();
+  seventh.say({ event: 'JOIN_GROUP_REQUEST', groupId: 1 });
+  assert.equal((await seventh.until('JOIN_GROUP_REJECTED')).code, 'GROUP_FULL', 'the away member still has a place');
+  // the five others walk into the exit: the away character does not count (it is inactive), the stage clears
+  walkRight(...six.slice(1));
+  await t.until('LOG_STAGE_CLEARED', { timeout: 8000 });
+  // student 1 comes back after the clear: the screen is told the stage was cleared
+  const back = await studentOf(game, 1, 'c9');
+  await hello(back);
+  const cleared = await back.until('STAGE_CLEARED');
+  assert.equal(cleared.stageId, 1);
+  assert.equal(cleared.nextStage, 2);
+  // student 2 goes away for longer than 10 s and the seventh takes the free place; when 2 returns, the group is full
+  six[1].close();
+  await sleep(10600);
+  seventh.mark();
+  seventh.say({ event: 'JOIN_GROUP_REQUEST', groupId: 1 });
+  await seventh.until('JOIN_GROUP_SUCCESS');
+  t.say({ event: 'START_STAGE_COMMAND', groupId: 1 });
+  await seventh.until('STAGE_START_SIGNAL');
+  const two = await studentOf(game, 2, 'c9');
+  const ok = await hello(two);
+  assert.equal(ok.hasGroup, false, 'no seventh character: the returning student picks a group again');
+  assert.equal((await two.until('JOIN_GROUP_REJECTED')).code, 'GROUP_FULL');
+  for (const s of [t, back, seventh, two, ...six.slice(2)]) s.close();
+});
+
+test('pico: the teacher types the problems; the students get the board without the answers; a problem that cannot be used is refused with a reason', async () => {
+  assert.equal((await restore(game, 'c8')).status, 204);
+  const t = await teacherOf(game, 'c8');
+  t.mark();
+  t.say({ event: 'SET_STAGE_SET', stages: [{ problem: '5 × [4] = [20]', decoys: ['8'] }, { problem: '가나다라마바사 1' }] });
+  const refused = await t.until('ERROR');
+  assert.match(refused.message, /^2단계 문제: .*너무 길어요/);
+  assert.deepEqual((await view(t)).stageSet, [], 'nothing changed');
+  t.mark();
+  t.say({ event: 'SET_STAGE_SET', stages: [{ problem: '5  ×  [4] = [20]', decoys: '8' }, { problem: '나는 학교에 갑니다' }] });
+  const set = (await t.until('SESSION_CONFIG_CHANGED')).stageSet;
+  assert.deepEqual(set, [{ problem: '5 × [4] = [20]', decoys: ['8'], timeLimit: 300 }, { problem: '나는 학교에 갑니다', decoys: [], timeLimit: 300 }]);
+  const a = await studentOf(game, 1, 'c8');
+  await hello(a, 1);
+  t.say({ event: 'START_STAGE_COMMAND', groupId: 1 });
+  const start = await a.until('STAGE_START_SIGNAL');
+  const text = JSON.stringify(start);
+  assert.equal(start.map.title, '5 × □ = □');
+  assert.equal(start.map.problem, undefined, 'the teacher\'s answer is not sent to students');
+  const hidden = start.map.entities.sockets.filter((q) => q.hidden);
+  assert.equal(hidden.length, 2);
+  assert.ok(hidden.every((q) => q.token === ''), 'the asked words are not on the students\' board');
+  assert.deepEqual(start.map.entities.sockets.filter((q) => !q.hidden).map((q) => q.token), ['5', '×', '=']);
+  assert.ok(!/"token":"(4|20)"/.test(text));
+  assert.deepEqual(start.map.entities.blocks.filter((b) => !b.fixed && b.text).map((b) => b.text).sort(), ['20', '4', '8']);
+  assert.equal((await view(t)).sessionState.groups[1].stageTitle, '5 × [4] = [20]', 'the teacher sees the problem with its answer');
+  a.close(); t.close();
+});
+
+test('pico: when the time is up the board stops and the teacher is told; a minute more goes on, "다시 하기" starts it again', { timeout: 30000 }, async () => {
+  // a class whose group 1 is restored 298.5 s into a 300 s stage (a typed problem)
+  const saved = {
+    run_id: 'run-1',
+    data: {
+      config: { stageSet: [{ problem: '3 + [4] = 7', decoys: [], timeLimit: 300 }] }, maps: [],
+      groups: { 1: { currentStage: 1, isStarted: true, isClosed: false, stageElapsedSeconds: 298.5, clearedStages: [], totalSeconds: 0, status: 'IN_PROGRESS', attempt: 1 } },
+      students: [['student-c7-1', { name: '학생1', groupId: 1, colorIdx: 0, joinedAt: 1 }]], participants: { 1: [['student-c7-1', '학생1']] },
+    },
+  };
+  assert.equal((await restore(game, 'c7', saved)).status, 204);
+  const t = await teacherOf(game, 'c7');
+  const a = await studentOf(game, 1, 'c7');
+  await hello(a);
+  const running = await a.until('STAGE_START_SIGNAL');
+  assert.equal(running.timeLimit, 300);
+  const up = await t.until('LOG_STAGE_TIME_UP', { timeout: 6000 });
+  assert.equal(up.groupId, 1);
+  assert.equal(up.groups[1].status, 'TIME_UP');
+  const told = await a.until('STAGE_TIME_UP');
+  assert.ok(told.elapsedSeconds >= 300);
+  a.mark();
+  await sleep(300);
+  assert.equal(await a.quiet('SNAPSHOT', 300), true, 'the board stopped');
+  // "start all" leaves it for the teacher's own choice
+  t.say({ event: 'START_STAGE_COMMAND', groupId: 0 });
+  assert.equal((await view(t)).sessionState.groups[1].status, 'TIME_UP');
+  // a minute more: the same board goes on with the limit one minute later
+  t.say({ event: 'START_STAGE_COMMAND', groupId: 1 });
+  const more = await a.until('STAGE_START_SIGNAL');
+  assert.equal(more.resume, true);
+  assert.equal(more.attempt, 1);
+  assert.ok(more.timeLimit >= 360 && more.timeLimit <= 362, `limit ${more.timeLimit}`);
+  // start it again from the beginning: a new attempt, the time from zero
+  a.mark();
+  t.say({ event: 'TEACHER_INTERVENE', groupId: 1, action: 'RESTART_STAGE' });
+  const again = await a.until('STAGE_START_SIGNAL');
+  assert.deepEqual([again.resume, again.attempt, again.elapsedSeconds, again.timeLimit], [false, 2, 0, 300]);
+  assert.equal((await a.until('TEACHER_COMMAND')).action, 'RESTART_STAGE');
+  a.close(); t.close();
+});
+
+test('pico: the teacher takes an idle student out of this stage: the others can clear without them; they are back next stage', { timeout: 30000 }, async () => {
+  assert.equal((await restore(game, 'c6')).status, 204);
+  const t = await teacherOf(game, 'c6');
+  const up = await ask(game, '/api/maps', ctxHeader('teacher', 'teacher-1', 'c6'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: walkMap() });
+  t.say({ event: 'SET_STAGE_SET', stages: [{ mapId: up.json().map.id }] });
+  await t.until('SESSION_CONFIG_CHANGED');
+  const a = await studentOf(game, 1, 'c6');
+  const idle = await studentOf(game, 2, 'c6', 'run-1', '쉬는학생');
+  await hello(a, 1); await hello(idle, 1);
+  t.say({ event: 'START_STAGE_COMMAND', groupId: 1 });
+  await a.until('STAGE_START_SIGNAL');
+  await idle.until('STAGE_START_SIGNAL');
+  const member = (await view(t)).sessionState.groups[1].members.find((m) => m.name === '쉬는학생');
+  assert.equal(member.slot, 1);
+  assert.equal(member.benched, false);
+  // A alone in the exit: not cleared while the idle student counts
+  t.mark();
+  walkRight(a);
+  assert.equal(await t.quiet('LOG_STAGE_CLEARED', 1200), true);
+  // the teacher takes the idle one out: the stage clears; the student is told and their keys do nothing
+  idle.mark();
+  t.say({ event: 'TEACHER_INTERVENE', groupId: 1, action: 'BENCH', slot: member.slot });
+  assert.equal((await idle.until('TEACHER_COMMAND')).action, 'BENCHED');
+  await t.until('LOG_STAGE_CLEARED', { timeout: 5000 });
+  // next stage: everybody plays again
+  idle.mark();
+  t.say({ event: 'START_STAGE_COMMAND', groupId: 1 });
+  const next = await idle.until('STAGE_START_SIGNAL');
+  assert.equal(next.benched, false);
+  assert.equal((await view(t)).sessionState.groups[1].members.find((m) => m.name === '쉬는학생').benched, false);
+  // a slot that is not on the board is refused
+  t.mark();
+  t.say({ event: 'TEACHER_INTERVENE', groupId: 1, action: 'BENCH', slot: 5 });
+  assert.match((await t.until('ERROR')).message, /판에 없어요/);
+  a.close(); idle.close(); t.close();
+});
+
+test('pico: leaving a group and coming straight back gets the same character where it was (no fresh start by switching groups)', { timeout: 30000 }, async () => {
+  assert.equal((await restore(game, 'c5')).status, 204);
+  const t = await teacherOf(game, 'c5');
+  const up = await ask(game, '/api/maps', ctxHeader('teacher', 'teacher-1', 'c5'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: walkMap() });
+  t.say({ event: 'SET_STAGE_SET', stages: [{ mapId: up.json().map.id }] });
+  await t.until('SESSION_CONFIG_CHANGED');
+  const a = await studentOf(game, 1, 'c5');
+  const b = await studentOf(game, 2, 'c5');
+  await hello(a, 1); await hello(b, 1);
+  t.say({ event: 'START_STAGE_COMMAND', groupId: 1 });
+  const start = await a.until('STAGE_START_SIGNAL');
+  const startX = start.snapshot.p.find((p) => p[0] === start.you)[1];
+  a.say({ event: 'INPUT', left: false, right: true, jump: false });
+  await sleep(250);
+  a.say({ event: 'INPUT', left: false, right: false, jump: false });
+  await sleep(150);
+  a.mark();
+  a.say({ event: 'LEAVE_GROUP' });
+  await a.until('LEFT_GROUP');
+  a.say({ event: 'JOIN_GROUP_REQUEST', groupId: 1 });
+  const back = await a.until('STAGE_START_SIGNAL');
+  assert.equal(back.you, start.you, 'the same character');
+  const x = back.snapshot.p.find((p) => p[0] === back.you)[1];
+  assert.ok(x > startX + 20, `still where it walked to (${x} > ${startX})`);
+  a.close(); b.close(); t.close();
 });
