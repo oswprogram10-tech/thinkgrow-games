@@ -17,7 +17,10 @@ import { MAX_SCORE, RIGHT_DELAY_MS, THINK_MS, TOTAL_TIME_SEC, WRONG_DELAY_MS, bu
 import { LEVELS, explain, frac, isLowest, keyOf, makeQuestion, mul, parts, sameValue, shuffle, speak, text } from '../games/fraction_blitz/fractions.js';
 
 const GAME_DIR = join(ROOT, 'games', 'fraction_blitz');
-const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
+// `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
+const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
+  : ((a) => { const i = a.findIndex((x) => x.startsWith('--test-skip-pattern')); const p = i < 0 ? '' : a[i].includes('=') ? a[i].slice(a[i].indexOf('=') + 1) : a[i + 1] || ''; return /^\^?browser:$/.test(p); })(process.execArgv)
+    ? 'browser tests filtered out (npm run test:unit)' : false;
 
 test('fraction_blitz manifest passes the manifest check', () => {
   const manifest = JSON.parse(readFileSync(join(GAME_DIR, 'manifest.json'), 'utf8'));

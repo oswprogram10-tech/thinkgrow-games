@@ -16,7 +16,10 @@ import { DEFAULT_START_INFO, startDevShell } from '../tools/dev-shell/server.js'
 import { ROOT } from './helpers.js';
 
 const GAME_DIR = join(ROOT, 'games', 'drawer-sort');
-const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
+// `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
+const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
+  : ((a) => { const i = a.findIndex((x) => x.startsWith('--test-skip-pattern')); const p = i < 0 ? '' : a[i].includes('=') ? a[i].slice(a[i].indexOf('=') + 1) : a[i + 1] || ''; return /^\^?browser:$/.test(p); })(process.execArgv)
+    ? 'browser tests filtered out (npm run test:unit)' : false;
 
 // What a student has to do in each stage: item name -> drawer label (sources/drawer-sort/src/data/stages.ts).
 const SOLUTION = [
