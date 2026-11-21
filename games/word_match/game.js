@@ -39,6 +39,7 @@ let exitRequested = false; // the player pressed 게임 끝내기 and the game e
 let exited = false;
 let teacherEnded = false;
 let progressInFlight = Promise.resolve();
+let focusBeforePause = null; // given back on resume (inert drops it)
 
 const canReport = () => inShell && !preview && !practice && !exited && !teacherEnded;
 const mustSend = () => inShell && !preview && !practice && !resultSent && !sendGaveUp;
@@ -47,9 +48,10 @@ function setNotice(text) { $('notice').textContent = text; }
 
 function startGame() {
   if (exited || teacherEnded || paused) return;
-  if (inShell && resultSent) {
-    practice = true; // the result of this session is already sent: further runs are practice
-    setNotice('결과를 이미 보냈어요. 이번 판은 연습이라 결과를 보내지 않아요.');
+  if (inShell && (resultSent || sendGaveUp)) {
+    practice = true; // the result of this session is sent (or refused for good): further runs are practice
+    setNotice(resultSent ? '결과를 이미 보냈어요. 이번 판은 연습이라 결과를 보내지 않아요.'
+      : '이번 판은 연습이라 결과를 보내지 않아요.');
   }
   if (finishTimer) { clearTimeout(finishTimer); finishTimer = null; }
   if (mismatchTimer) { clearTimeout(mismatchTimer); mismatchTimer = null; }
@@ -69,8 +71,6 @@ function startGame() {
   if (canReport()) progressInFlight = sdk.reportProgress(0).catch(() => {});
 
   deck = pickPairs(wordConfig.set, wordConfig.pairCount);
-  const items = shuffle(deck.flatMap((p, index) => [{ index, text: p.term, type: 'term' }, { index, text: p.def, type: 'def' }]));
-
   // Terms on the left, definitions on the right, each column in its own random order.
   for (const type of ['term', 'def']) {
     const column = $(type === 'term' ? 'terms' : 'defs');
@@ -180,11 +180,13 @@ function setStatus(text, fail = false) {
 
 function refreshButtons() {
   // In the shell, until the result is delivered the only way forward is to send it again.
-  $('resendBtn').hidden = !(mustSend() && !sending && !exited);
+  // The resend button stays in place (disabled) while sending, so keyboard focus is not lost.
+  $('resendBtn').hidden = !(mustSend() && !exited);
+  $('resendBtn').disabled = !!sending || paused;
   $('retryBtn').hidden = mustSend() || exited || teacherEnded;
   $('retryBtn').disabled = paused || exited || teacherEnded;
   $('startBtn').disabled = paused || exited || teacherEnded;
-  $('exitBtn').disabled = exited || teacherEnded;
+  $('exitBtn').disabled = paused || exited || teacherEnded;
 }
 
 /**
@@ -279,11 +281,12 @@ async function onExitClick() {
     showEnd();
     await deliver();
   }
-  if (mustSend()) return; // not delivered: the player can send it again, and the game exits after that
+  if (mustSend() || teacherEnded) return; // not delivered (send again, then it exits), or the teacher ended the run
   await finishExit();
 }
 
 async function onResendClick() {
+  if (paused) return;
   await deliver();
   if (exitRequested && !mustSend() && !teacherEnded) await finishExit();
 }
@@ -305,9 +308,13 @@ function setPaused(value) {
   paused = value;
   if (value && playing) pauseStartedAt = performance.now();
   if (!value && pauseStartedAt !== null) { pausedMs += performance.now() - pauseStartedAt; pauseStartedAt = null; }
+  if (value) focusBeforePause = document.activeElement;
   $('pauseScreen').hidden = !value;
   $('board').inert = value;
+  setNotice(value ? '선생님이 잠시 멈췄어요.' : ''); // the notice is a live region: screen readers hear it
   refreshButtons();
+  if (!value && focusBeforePause && document.contains(focusBeforePause) && !focusBeforePause.disabled) focusBeforePause.focus();
+  if (!value) focusBeforePause = null;
 }
 
 async function connect() {
