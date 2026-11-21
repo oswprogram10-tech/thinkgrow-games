@@ -2,84 +2,37 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>스마트 도넛 카운티 - 학생용 플레이어</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>도넛 마을 - 학생용 플레이어</title>
   <script src="tg-client.js"></script>
   <style>
     :root {
       --primary: #4F46E5;
-      --secondary: #10B981;
-      --danger: #EF4444;
-      --warning: #F59E0B;
       --bg: #F4EDE2;
       --text: #1F2937;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       overflow: hidden;
+      overscroll-behavior: none;
       height: 100vh;
       width: 100vw;
       display: flex;
       flex-direction: column;
+      user-select: none;
     }
+    button { font: inherit; cursor: pointer; }
+    :focus-visible { outline: 3px solid #1D4ED8; outline-offset: 2px; }
 
-    /* ─── 단계별 화면 전환 ─── */
+    /* ─── 화면 전환 ─── */
     .screen { position: absolute; inset: 0; display: none; width: 100%; height: 100%; }
     .screen.active { display: flex; }
 
-    /* 1. 방 접속 화면 */
-    #screenJoin {
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at 50% 50%, #EEF2FF 0%, #E0E7FF 100%);
-      padding: 20px;
-    }
-
-    .join-card {
-      background: #FFFFFF;
-      width: 100%;
-      max-width: 400px;
-      border-radius: 24px;
-      padding: 32px 28px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.08);
-      text-align: center;
-    }
-
-    .input-field {
-      width: 100%;
-      padding: 14px 18px;
-      border: 2px solid #E5E7EB;
-      border-radius: 12px;
-      font-size: 1.1rem;
-      font-weight: 700;
-      margin-bottom: 14px;
-      outline: none;
-      text-align: center;
-      transition: border-color 0.2s;
-    }
-    .input-field:focus { border-color: var(--primary); }
-
-    .btn-join {
-      width: 100%;
-      padding: 16px;
-      background: var(--primary);
-      color: white;
-      border: none;
-      border-radius: 14px;
-      font-size: 1.15rem;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
-      transition: transform 0.1s;
-    }
-    .btn-join:active { transform: scale(0.98); }
-
-    /* 2. 대기실 화면 */
+    /* 1. 대기 화면 */
     #screenWaiting {
       flex-direction: column;
       align-items: center;
@@ -97,7 +50,7 @@
     }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-    /* 3. 인게임 화면 */
+    /* 2. 게임 화면 */
     #screenGame {
       flex-direction: column;
       position: relative;
@@ -128,13 +81,59 @@
       align-items: center;
       gap: 10px;
     }
+    .hud-prompt { flex: 1; max-width: 60%; min-width: 0; }
+    .hud-stage { flex: none; background: #4F46E5; color: white; font-size: 0.75rem; font-weight: 800; padding: 2px 8px; border-radius: 12px; white-space: nowrap; }
+    /* 지문은 잘라 내지 않고 세 줄까지 보여 준다 */
+    #gameHUDPrompt {
+      flex: 1; min-width: 0;
+      font-weight: 700; font-size: 1rem; line-height: 1.35;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .icon-btn {
+      flex: none; border: 1.5px solid #C7D2FE; background: #EEF2FF; color: #3730A3;
+      border-radius: 10px; padding: 4px 8px; font-size: 0.85rem; font-weight: 800;
+    }
+    .icon-btn[aria-pressed="true"] { background: #3730A3; color: #FFFFFF; border-color: #3730A3; }
+    .hud-goal { min-width: 200px; flex-direction: column; gap: 4px; align-items: stretch; }
+    .hud-goal-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.85rem; font-weight: 800; white-space: nowrap; }
+    @media (max-width: 520px) {
+      .hud-bar { flex-direction: column; align-items: stretch; }
+      .hud-prompt { max-width: none; }
+      .hud-goal { min-width: 0; }
+    }
 
     #gameCanvas {
       width: 100%;
       height: 100%;
       display: block;
       cursor: crosshair;
+      touch-action: none; /* 끌어도 화면이 스크롤되거나 새로고침되지 않게 */
     }
+
+    .feedback {
+      position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60;
+      padding: 10px 18px; border-radius: 999px; font-weight: 800; font-size: 1.1rem;
+      background: #FFFFFF; box-shadow: 0 6px 18px rgba(0,0,0,0.15); pointer-events: none;
+      opacity: 0; transition: opacity 0.2s; max-width: calc(100% - 32px); width: max-content; text-align: center;
+    }
+    .feedback.show { opacity: 1; }
+    .feedback.good { color: #047857; }
+    .feedback.bad { color: #B91C1C; }
+
+    /* 버튼으로 고르기 (마우스·손가락으로 끌기 어려운 학생, 화면 읽기 프로그램) */
+    .pick-panel {
+      position: absolute; left: 12px; right: 12px; bottom: 104px; z-index: 55;
+      background: rgba(255,255,255,0.97); border-radius: 16px; padding: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    }
+    .pick-panel[hidden] { display: none; }
+    .pick-title { font-weight: 800; font-size: 0.95rem; margin-bottom: 8px; }
+    .pick-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pick-list button {
+      border: 2px solid #CBD5E1; background: #FFFFFF; color: #1E293B; border-radius: 12px;
+      padding: 10px 14px; font-size: 1.05rem; font-weight: 700;
+    }
+    .pick-list button:hover { border-color: #4F46E5; }
 
     .pause-overlay {
       position: absolute;
@@ -147,10 +146,12 @@
       justify-content: center;
       color: white;
       z-index: 80;
+      text-align: center;
+      padding: 20px;
     }
     .pause-overlay.show { display: flex; }
 
-    /* 4. 결과 모달 */
+    /* 3. 결과 */
     .result-overlay {
       position: absolute;
       inset: 0;
@@ -172,94 +173,112 @@
       text-align: center;
       box-shadow: 0 20px 50px rgba(0,0,0,0.3);
     }
+
+    /* 움직임 줄이기를 켠 기기: 돌기·흔들기를 끈다 */
+    @media (prefers-reduced-motion: reduce) {
+      .donut-spinner { animation: none; }
+      .feedback { transition: none; }
+    }
   </style>
 </head>
 <body>
 
-  <!-- ─── 2. 대기실 화면 (Waiting Lobby) ─── -->
-  <div id="connBanner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:60; background:#FEF2F2; color:#B91C1C; text-align:center; font-weight:700; font-size:0.85rem; padding:6px 10px;">연결이 끊겼어요. 다시 연결하는 중…</div>
+  <div id="connBanner" role="status" style="display:none; position:fixed; top:0; left:0; right:0; z-index:60; background:#FEF2F2; color:#B91C1C; text-align:center; font-weight:700; font-size:0.9rem; padding:6px 10px;">연결이 끊겼어요. 다시 연결하는 중…</div>
 
+  <!-- ─── 1. 대기 화면 ─── -->
   <section class="screen active" id="screenWaiting">
-    <div class="donut-spinner">🍩</div>
-    <h2 style="font-size:1.5rem; font-weight:800; color:#1E1B4B; margin-bottom:8px;">준비 완료! 대기 중입니다</h2>
-    <p style="color:#6B7280; font-size:0.95rem; margin-bottom:16px;">
+    <div class="donut-spinner" aria-hidden="true">🍩</div>
+    <h2 style="font-size:1.5rem; font-weight:800; color:#1E1B4B; margin-bottom:8px;">준비 완료! 기다리는 중이에요</h2>
+    <p style="color:#4B5563; font-size:1rem; margin-bottom:16px;" role="status">
       <b id="waitStudentName" style="color:#4F46E5;">학생</b>님, <span id="waitMessage">선생님이 게임을 시작할 때까지 잠시 기다려주세요!</span>
     </p>
-    <div style="background:#EEF2FF; padding:8px 18px; border-radius:20px; font-size:0.85rem; font-weight:700; color:#4338CA;">
-      참여 룸: <span id="waitRoomTitle">퀴즈 배틀</span>
+    <div style="background:#EEF2FF; padding:8px 18px; border-radius:20px; font-size:0.9rem; font-weight:700; color:#3730A3;">
+      오늘의 퀴즈: <span id="waitRoomTitle">도넛 마을 퀴즈</span>
     </div>
   </section>
 
-  <!-- ─── 3. 인게임 화면 (In-Game 2.5D Canvas) ─── -->
+  <!-- ─── 2. 게임 화면 ─── -->
   <section class="screen" id="screenGame">
     <div class="hud-bar">
-      <!-- 문항 지문 -->
-      <div class="hud-card" style="flex:1; max-width:60%;">
-        <span style="background:#4F46E5; color:white; font-size:0.75rem; font-weight:800; padding:2px 8px; border-radius:12px;" id="gameHUDStage">Q 1</span>
-        <span style="font-weight:700; font-size:0.92rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" id="gameHUDPrompt">문제를 로딩 중...</span>
+      <!-- 문항 지문 (바뀌면 화면 읽기 프로그램이 읽음) -->
+      <div class="hud-card hud-prompt">
+        <span class="hud-stage" id="gameHUDStage">Q 1</span>
+        <span id="gameHUDPrompt" aria-live="polite">문제를 불러오는 중...</span>
+        <button class="icon-btn" id="readAloud" type="button" aria-label="문제 읽어 주기" hidden>🔊</button>
       </div>
 
-      <!-- 타이머 및 정답 게이지 -->
-      <div class="hud-card" style="min-width:180px; flex-direction:column; gap:4px; align-items:stretch;">
-        <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:800;">
-          <span style="color:#059669;">🎯 정답: <b id="gameHUDGoal">0 / 2개</b></span>
-          <span style="color:#4F46E5;">크기: <b id="gameHUDRadius">40px</b></span>
+      <!-- 정답 게이지, 크기, 남은 시간 -->
+      <div class="hud-card hud-goal">
+        <div class="hud-goal-row">
+          <span style="color:#047857;">🎯 정답: <b id="gameHUDGoal">0 / 2개</b></span>
+          <span style="color:#4F46E5;">크기: <b id="gameHUDRadius">40</b></span>
+          <span style="color:#1F2937;">⏳ <b id="gameHUDTime">0:00</b></span>
         </div>
-        <div style="height:6px; background:#E5E7EB; border-radius:999px; overflow:hidden;">
+        <div style="height:6px; background:#E5E7EB; border-radius:999px; overflow:hidden;" aria-hidden="true">
           <div id="gameHUDProgress" style="height:100%; width:0%; background:linear-gradient(90deg, #4F46E5, #10B981); transition:width 0.3s ease;"></div>
         </div>
+        <button class="icon-btn" id="pickToggle" type="button" aria-pressed="false" aria-controls="pickPanel">🔘 버튼으로 고르기</button>
       </div>
     </div>
 
-    <!-- 2.5D 게임 캔버스 -->
-    <canvas id="gameCanvas"></canvas>
+    <!-- 정답·오답 알림 (화면 읽기 프로그램도 읽음) -->
+    <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
 
-    <!-- 일시정지 오버레이 -->
-    <div class="pause-overlay" id="pauseOverlay">
-      <span style="font-size:3rem; margin-bottom:12px;">⏸</span>
-      <h2 style="font-size:1.6rem; font-weight:900;">선생님이 게임을 잠시 멈췄습니다</h2>
-      <p style="color:#D1D5DB; margin-top:6px;">선생님의 안내에 집중해 주세요!</p>
+    <!-- 게임 판: 마우스·손가락으로 끌거나, 방향키·WASD로 구멍을 움직인다 -->
+    <canvas id="gameCanvas" tabindex="0" role="application" aria-label="도넛 구멍 조종판. 방향키나 W, A, S, D 키로 구멍을 움직여 정답을 삼켜요." aria-describedby="gameHUDPrompt"></canvas>
+
+    <div class="pick-panel" id="pickPanel" hidden>
+      <p class="pick-title">삼킬 것을 고르세요</p>
+      <div class="pick-list" id="pickList"></div>
     </div>
 
-    <!-- 최종 결과 오버레이 -->
-    <div class="result-overlay" id="resultOverlay">
+    <!-- 일시정지 -->
+    <div class="pause-overlay" id="pauseOverlay" role="status">
+      <span style="font-size:3rem; margin-bottom:12px;" aria-hidden="true">⏸</span>
+      <h2 style="font-size:1.6rem; font-weight:900;">선생님이 게임을 잠시 멈췄어요</h2>
+      <p style="color:#E5E7EB; margin-top:6px;">선생님의 안내에 집중해 주세요!</p>
+    </div>
+
+    <!-- 결과 -->
+    <div class="result-overlay" id="resultOverlay" role="dialog" aria-labelledby="resultTitle">
       <div class="result-card">
-        <span style="font-size:3.5rem;">🏆</span>
-        <h2 style="font-size:1.6rem; font-weight:900; margin-top:8px;">게임 완료!</h2>
-        <p style="color:#6B7280; font-size:0.9rem; margin-bottom:16px;">수고하셨습니다! 내 최종 성장 결과입니다.</p>
+        <span style="font-size:3.5rem;" aria-hidden="true">🏆</span>
+        <h2 id="resultTitle" style="font-size:1.6rem; font-weight:900; margin-top:8px;">게임 완료!</h2>
+        <p style="color:#4B5563; font-size:0.95rem; margin-bottom:16px;">수고했어요! 내 결과예요.</p>
 
         <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-bottom:16px;">
           <div style="background:#F9FAFB; padding:10px; border-radius:12px; border:1px solid #E5E7EB;">
-            <div style="font-size:0.75rem; color:#6B7280;">최종 크기</div>
-            <div style="font-size:1.2rem; font-weight:900; color:#4F46E5;"><span id="resRadius">120</span>px</div>
+            <div style="font-size:0.8rem; color:#4B5563;">도넛 크기</div>
+            <div style="font-size:1.2rem; font-weight:900; color:#4F46E5;"><span id="resRadius">40</span></div>
           </div>
           <div style="background:#F9FAFB; padding:10px; border-radius:12px; border:1px solid #E5E7EB;">
-            <div style="font-size:0.75rem; color:#6B7280;">맞춘 정답</div>
-            <div style="font-size:1.2rem; font-weight:900; color:#10B981;"><span id="resCorrect">5</span>개</div>
+            <div style="font-size:0.8rem; color:#4B5563;">맞춘 정답</div>
+            <div style="font-size:1.2rem; font-weight:900; color:#047857;"><span id="resCorrect">0</span>개</div>
           </div>
           <div style="background:#F9FAFB; padding:10px; border-radius:12px; border:1px solid #E5E7EB;">
-            <div style="font-size:0.75rem; color:#6B7280;">오답 횟수</div>
-            <div style="font-size:1.2rem; font-weight:900; color:#EF4444;"><span id="resWrong">1</span>회</div>
+            <div style="font-size:0.8rem; color:#4B5563;">오답 횟수</div>
+            <div style="font-size:1.2rem; font-weight:900; color:#B91C1C;"><span id="resWrong">0</span>회</div>
           </div>
         </div>
 
-        <p style="font-size:0.85rem; color:#4B5563; font-weight:700; background:#EEF2FF; padding:10px; border-radius:10px;">
-          선생님 화면의 최종 순위표와 오답 노트를 함께 확인하세요! 👏
+        <p style="font-size:0.9rem; color:#374151; font-weight:700; background:#EEF2FF; padding:10px; border-radius:10px;">
+          선생님 화면의 최종 순위표를 함께 확인하세요! 👏
         </p>
       </div>
     </div>
   </section>
 
-  <!-- ─────────────────────────────────────────── -->
-  <!--             STUDENT SCRIPT ENGINE           -->
-  <!-- ─────────────────────────────────────────── -->
   <script>
     // 입장 화면 없음: 관문이 학급과 사람을 이미 확인했으므로 열면 바로 우리 반 방이다.
     // 이름은 서버가 준 것(display_name)이고, 화면이 보낸 이름이나 id는 서버가 믿지 않는다.
+    // 정답인지는 서버가 정한다: 이 화면은 어떤 보기가 정답인지 모르고, "몇 번 문항의 몇 번 보기를 삼켰다"만 보낸다.
     let myName = (TgClient.me && TgClient.me.display_name) || '';
     let currentQuizData = null;
     let gameEngine = null;
     let currentGameId = null;   // 이 화면이 지금 플레이 중인 판 (서버가 주는 game_id)
+    // 남은 시간은 서버가 센다. 화면은 받은 값과 받은 때부터 흐른 시간으로 보여 주기만 한다.
+    const clock = { ms: 0, at: 0, running: false };
+    const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     document.getElementById('waitStudentName').textContent = myName || '학생';
 
@@ -276,32 +295,53 @@
       document.getElementById('waitMessage').textContent = text;
     }
 
+    function showResult(me) {
+      document.getElementById('resRadius').textContent = me.radius;
+      document.getElementById('resCorrect').textContent = me.correctCount;
+      document.getElementById('resWrong').textContent = me.wrongCount;
+      document.getElementById('resultOverlay').classList.add('show');
+    }
+
     // 서버가 알려 주는 방 상태. 끊겼다 다시 붙으면 서버가 지금 상태 전체를 다시 보내므로 같은 함수가 그대로 맞춘다.
     function applyRoom(snap) {
       if (snap.me && snap.me.name) { myName = snap.me.name; document.getElementById('waitStudentName').textContent = myName; }
-      document.getElementById('waitRoomTitle').textContent = snap.title || '퀴즈 배틀';
+      document.getElementById('waitRoomTitle').textContent = snap.title || '도넛 마을 퀴즈';
+
+      clock.ms = (snap.remaining || 0) * 1000;
+      clock.at = Date.now();
+      clock.running = snap.state === 'playing';
+      showTime();
 
       if (snap.state === 'playing' || snap.state === 'paused') {
         if (snap.quizData) currentQuizData = snap.quizData;
         if (currentGameId !== snap.game_id && currentQuizData) {
           currentGameId = snap.game_id;
-          startInGame();
+          startInGame(snap.me); // 새로고침·다시 들어온 경우 서버에 남은 내 기록부터 이어 한다
+        } else if (gameEngine && gameEngine.isRunning && snap.me && answers.queue.length === 0) {
+          gameEngine.applyMe(snap.me); // 다시 붙었을 때: 서버가 옛 기록으로 돌아갔을 수도 있으니 그 기록에 맞춘다
         }
         const paused = snap.state === 'paused';
         document.getElementById('pauseOverlay').classList.toggle('show', paused);
-        if (gameEngine) gameEngine.isPaused = paused;
+        if (gameEngine) { gameEngine.isPaused = paused; if (!paused) ensureLoop(); }
       } else if (snap.state === 'ended') {
         document.getElementById('pauseOverlay').classList.remove('show');
         if (gameEngine && currentGameId === snap.game_id) {
           if (gameEngine.isRunning) gameEngine.endGame();
+        } else if (snap.me && (snap.me.correctCount > 0 || snap.me.wrongCount > 0)) {
+          // 끝난 판에 다시 들어온 학생: 서버에 남은 내 결과를 보여 준다
+          if (gameEngine) gameEngine.isRunning = false;
+          currentGameId = snap.game_id;
+          switchScreen('game');
+          showResult(snap.me);
         } else {
-          setWaitMessage('이번 게임은 끝났습니다. 선생님이 다음 게임을 준비할 때까지 기다려 주세요.');
+          setWaitMessage('이번 게임은 끝났어요. 선생님이 다음 게임을 준비할 때까지 기다려 주세요.');
           switchScreen('waiting');
         }
       } else {
         // setup / lobby: 새 판을 기다리는 중
-        if (gameEngine) { gameEngine.isRunning = false; gameEngine.isPaused = false; }
+        if (gameEngine) { gameEngine.isRunning = false; gameEngine.isPaused = false; gameEngine.stageGen += 1; }
         currentGameId = null;
+        answers.clear();
         document.getElementById('pauseOverlay').classList.remove('show');
         document.getElementById('resultOverlay').classList.remove('show');
         setWaitMessage(snap.state === 'lobby' ? '선생님이 게임을 시작할 때까지 잠시 기다려주세요!' : '선생님이 퀴즈를 준비하고 있어요. 잠시만 기다려주세요!');
@@ -309,45 +349,145 @@
       }
     }
 
-    // 실시간 연결(SSE) 하나로 모든 것을 받는다. 연결이 있는 동안에는 상태를 묻는 요청이 없다.
+    // ─── 답 보내기: 하나씩 차례로. 연결이 끊기면 같은 번호로 다시 보낸다 (서버는 같은 번호에 같은 결과를 준다) ───
+    const answers = {
+      queue: [],
+      busy: false,
+      delay: 1000,
+      push(answer) { this.queue.push(answer); this.flush(); },
+      clear() { this.queue = []; },
+      async flush() {
+        if (this.busy || this.queue.length === 0) return;
+        this.busy = true;
+        const a = this.queue[0];
+        let reply = null;
+        try {
+          const res = await TgClient.fetch('api/student/answer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ game_id: a.game_id, seq: a.seq, stage: a.stage, item: a.item })
+          });
+          if (res.status !== 429 && res.status < 500) reply = await res.json().catch(() => (res.status >= 400 ? { success: false } : null));
+        } catch { reply = null; }
+        this.busy = false;
+        if (!reply) {
+          // 다시 보내기: 1·2·4·8초 간격 (연결이 돌아오면 onopen이 바로 다시 부른다)
+          const wait = this.delay;
+          this.delay = Math.min(8000, this.delay * 2);
+          clearTimeout(this.retry);
+          this.retry = setTimeout(() => this.flush(), wait);
+          return;
+        }
+        this.delay = 1000;
+        if (this.queue[0] === a) this.queue.shift();
+        if (gameEngine && a.game_id === currentGameId) gameEngine.onJudged(a, reply);
+        this.flush();
+      },
+    };
+
+    // 실시간 연결(SSE) 하나로 방 상태를 받는다. 연결이 있는 동안에는 상태를 묻는 요청이 없다.
     TgClient.sse('api/stream', {
       onopen: () => {
         showConnection(true);
-        // 서버가 다시 시작되며 옛 기록으로 돌아갔을 수 있으니 내 진행을 한 번 다시 알린다
-        if (gameEngine && currentGameId) gameEngine.reportProgress();
+        answers.delay = 1000;
+        answers.flush(); // 끊긴 동안 쌓인 답을 보낸다
       },
       onerror: () => showConnection(false),
       on: { room_updated: (e) => applyRoom(JSON.parse(e.data)) }
     });
 
-    // ─── 인게임 게임 플레이 시작 ───
-    function startInGame() {
+    function showTime() {
+      const left = Math.max(0, clock.ms - (clock.running ? Date.now() - clock.at : 0));
+      const sec = Math.ceil(left / 1000);
+      document.getElementById('gameHUDTime').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    }
+    setInterval(() => { if (clock.running) showTime(); }, 500);
+
+    // ─── 문제 읽어 주기 ───
+    const readButton = document.getElementById('readAloud');
+    if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function') {
+      readButton.hidden = false;
+      readButton.addEventListener('click', () => {
+        if (!gameEngine) return;
+        const q = gameEngine.quizData && gameEngine.quizData.questions[gameEngine.currentQIndex];
+        if (!q) return;
+        const words = `${q.prompt}. 보기: ${q.items.map((it) => it.text).join(', ')}`;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(words);
+          u.lang = 'ko-KR';
+          u.rate = 0.9;
+          window.speechSynthesis.speak(u);
+        } catch { /* 소리를 낼 수 없는 기기 */ }
+      });
+    }
+
+    // ─── 버튼으로 고르기 ───
+    const pickToggle = document.getElementById('pickToggle');
+    pickToggle.addEventListener('click', () => {
+      const on = pickToggle.getAttribute('aria-pressed') !== 'true';
+      pickToggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+      document.getElementById('pickPanel').hidden = !on;
+      if (gameEngine) gameEngine.renderPick();
+    });
+
+    // ─── 게임 시작 ───
+    function startInGame(me) {
       switchScreen('game');
       document.getElementById('resultOverlay').classList.remove('show');
       document.getElementById('pauseOverlay').classList.remove('show');
+      answers.clear();
       const canvas = document.getElementById('gameCanvas');
-      if (!gameEngine) {
-        gameEngine = new StudentGameEngine(canvas);
-        function loop() {
-          gameEngine.update();
+      if (!gameEngine) gameEngine = new StudentGameEngine(canvas);
+      gameEngine.start(currentQuizData, me);
+      ensureLoop();
+      try { canvas.focus({ preventScroll: true }); } catch { /* 포커스를 줄 수 없는 화면 */ }
+    }
+
+    // 그리기 반복: 게임이 돌 때만 돈다 (대기·결과·일시정지 화면에서는 멈춰 배터리를 아낀다).
+    // 움직임은 지난 프레임부터 흐른 시간(dt)에 맞춰서, 60Hz와 120Hz 화면에서 같은 빠르기다.
+    let looping = false;
+    function ensureLoop() {
+      if (looping || !gameEngine) return;
+      looping = true;
+      let last = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(50, Math.max(0, now - last));
+        last = now;
+        try {
+          gameEngine.update(dt);
           gameEngine.draw();
-          requestAnimationFrame(loop);
+        } catch (err) {
+          console.error(err); // 한 프레임이 실패해도 게임은 계속된다
         }
-        requestAnimationFrame(loop);
-      }
-      gameEngine.start(currentQuizData);
+        if (gameEngine.isRunning && !gameEngine.isPaused) requestAnimationFrame(tick); else looping = false;
+      };
+      requestAnimationFrame(tick);
     }
 
     /* =====================================================================
-     * 학생용 2.5D 도넛 카운티 경량 물리 엔진 (이모지 + 절차적 SVG)
+     * 학생 게임 엔진: 구멍이 물건에 닿으면 삼키고, 서버에 판정을 물어 그 결과대로 커지거나 작아진다.
      * ===================================================================== */
-    const KOREAN_DICT = {
-      "이산화탄소": { emoji: "🧯" }, "메탄": { emoji: "⛽" }, "산소": { emoji: "🥫" }, "질소": { emoji: "🍿" },
-      "태양광": { emoji: "☀️" }, "풍력": { emoji: "🍃" }, "석탄": { emoji: "🪨" }, "원유": { emoji: "🛢️" },
-      "플라스틱": { emoji: "🧴" }, "사과": { emoji: "🍎" }, "측우기": { emoji: "🏺" }, "거북선": { emoji: "⛵" },
-      "훈민정음": { emoji: "📕" }, "탄수화물": { emoji: "🍞" }, "단백질": { emoji: "🥩" }, "지방": { emoji: "🧀" },
-      "심장": { emoji: "🫀" }, "폐": { emoji: "🫁" }
+    // 보기 글의 첫 낱말(괄호 앞)이 꼭 맞을 때만 그림을 붙인다. 없으면 글자만 보여 준다.
+    const EMOJI = {
+      이산화탄소: '🏭', 메탄: '🐄', 산소: '🫧', 질소: '🌫️', 태양광: '☀️', 풍력: '🌬️', 석탄: '⚫', 원유: '🛢️',
+      플라스틱: '🧴', 스티로폼: '📦', 사과: '🍎', 신문지: '📰', 대중교통: '🚌', 나무: '🌳', 전기: '💡', 가까운: '🚗',
+      측우기: '🌧️', 앙부일구: '🕰️', 스마트폰: '📱', 컴퓨터: '💻', 거북선: '🚢', 난중일기: '📔', 비행기: '✈️',
+      훈민정음: '📜', 조선왕조실록: '📚', 만화책: '📖', 탄수화물: '🍚', 단백질: '🥚', 지방: '🧈', 모래: '⏳',
+      심장: '❤️', 폐: '🫁', 손톱: '💅', 규칙적인: '🏃', 충분한: '😴', 매일: '🎮',
+      바나나: '🍌', 포도: '🍇', 딸기: '🍓', 수박: '🍉', 귤: '🍊', 배: '🍐', 복숭아: '🍑', 자동차: '🚗', 연필: '✏️',
+      책: '📕', 공: '⚽', 강아지: '🐶', 고양이: '🐱', 토끼: '🐰', 개미: '🐜', 나비: '🦋', 벌: '🐝', 꿀벌: '🐝',
+      거미: '🕷️', 잠자리: '🪰', 무당벌레: '🐞', 메뚜기: '🦗', 물: '💧', 햇빛: '☀️', 흙: '🪴', 공기: '💨',
+      못: '🔩', 클립: '📎', 가위: '✂️', 지우개: '🧽', 종이: '📄', 유리컵: '🥛', 나무젓가락: '🥢', 숟가락: '🥄',
+      의자: '🪑', 우유: '🥛', 당근: '🥕', 양파: '🧅', 감자: '🥔', 물고기: '🐟', 닭: '🐔', 개구리: '🐸',
     };
+    function emojiFor(text) {
+      const first = String(text).replace(/\(.*?\)/g, ' ').trim().split(/\s+/)[0] || '';
+      return Object.prototype.hasOwnProperty.call(EMOJI, first) ? EMOJI[first] : null;
+    }
+
+    // 자판 위치(e.code)로 본다: 한글 입력 상태에서도 W·A·S·D가 같은 자리다
+    const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
 
     class StudentGameEngine {
       constructor(canvas) {
@@ -355,33 +495,80 @@
         this.ctx = canvas.getContext('2d');
         this.width = 0;
         this.height = 0;
+        this.dpr = 1;
 
-        this.hole = { x: 0, y: 0, targetX: 0, targetY: 0, radius: 40, targetRadius: 40, minRadius: 40 };
+        this.hole = { x: 0, y: 0, targetX: 0, targetY: 0, radius: 40, targetRadius: 40 };
         this.props = [];
-        this.particles = [];
         this.screenShake = 0;
         this.isPaused = false;
         this.isRunning = false;
+        this.quizData = null;
 
         this.currentQIndex = 0;
         this.stageCorrectCount = 0;
         this.stats = { correct: 0, wrong: 0 };
+        this.stageGen = 0;      // 문항이 바뀔 때마다 1 올림: 앞 문항에서 예약한 물건이 다음 문항에 끼지 않게
+        this.topInset = 100;    // 위쪽 HUD 아래부터 물건이 다님
+        this.taken = new Set(); // 이번 문항에서 이미 맞힌 보기 번호 (서버가 알려 줌). 다시 나오지 않는다
+        this.seq = 0;           // 답 번호 (서버는 더 큰 번호만 새 답으로 센다)
+        this.frozenUntil = 0;   // 오답을 삼키면 잠깐 구멍이 멈춘다
+        this.bg = null;         // 바닥 격자를 한 번만 그려 둔 캔버스
+        this.keys = new Set();  // 누르고 있는 방향키
+        this.waiting = new Set(); // 오답이라 잠깐 뒤에 다시 나올 보기 번호
 
         this.initInput();
         this.resize();
       }
 
+      measureHud() {
+        const box = document.querySelector('.hud-bar').getBoundingClientRect();
+        this.topInset = box.height > 0 ? Math.round(box.bottom) + 8 : 100;
+      }
+
+      /** 물건 크기와 이름표 글자 크기: 화면 짧은 변에 맞춘다 (작은 폰 24px ~ 큰 화면 34px). */
+      propRadius() { return Math.round(Math.min(34, Math.max(24, Math.min(this.width, this.height) * 0.035))); }
+      labelSize() { return Math.round(Math.min(20, Math.max(14, Math.min(this.width, this.height) * 0.026))); }
+
+      /** 반지름 r인 물건이 다닐 수 있는 범위 (화면이 아주 작아도 min <= max). */
+      bounds(r) {
+        const minX = r + 20, minY = Math.max(r + 20, this.topInset + r + this.labelSize() + 12);
+        return { minX, maxX: Math.max(minX, this.width - r - 20), minY, maxY: Math.max(minY, this.height - r - 20) };
+      }
+
+      /** 보이는 구멍 크기: 점수(targetRadius)는 계속 커지지만 화면에서는 짧은 변의 30% 근처에서 멈춘다. */
+      visualRadius(size) {
+        const cap = Math.max(70, Math.min(this.width, this.height) * 0.3);
+        const extra = size - 40;
+        if (extra <= 0) return size;
+        return 40 + (cap - 40) * (1 - Math.exp(-extra / (cap - 40)));
+      }
+
       resize() {
         this.width = window.innerWidth;
         this.height = window.innerHeight;
-        this.canvas.width = this.width;
-        this.canvas.height = this.height;
+        this.dpr = Math.min(3, window.devicePixelRatio || 1); // 고해상도 화면에서 흐리지 않게
+        this.canvas.width = Math.round(this.width * this.dpr);
+        this.canvas.height = Math.round(this.height * this.dpr);
+        this.bg = null;
+        this.measureHud();
         if (this.hole.x === 0) {
           this.hole.x = this.width / 2;
           this.hole.y = this.height / 2;
           this.hole.targetX = this.hole.x;
           this.hole.targetY = this.hole.y;
         }
+        // 화면을 돌리거나 크기가 바뀌면 구멍과 물건을 새 화면 안으로 옮긴다
+        const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+        for (const k of ['x', 'targetX']) this.hole[k] = clamp(this.hole[k], 0, this.width);
+        for (const k of ['y', 'targetY']) this.hole[k] = clamp(this.hole[k], 0, this.height);
+        const r = this.propRadius();
+        for (const p of this.props) {
+          p.radius = r;
+          const b = this.bounds(p.radius);
+          p.x = clamp(p.x, b.minX, b.maxX);
+          p.y = clamp(p.y, b.minY, b.maxY);
+        }
+        if (!looping && this.quizData) this.draw(); // 멈춰 있는 화면도 새 크기로 다시 그린다
       }
 
       initInput() {
@@ -390,28 +577,78 @@
           this.hole.targetX = e.clientX;
           this.hole.targetY = e.clientY;
         });
-        window.addEventListener('touchmove', (e) => {
+        // 손가락: 구멍을 손가락보다 조금 위에 두어 무엇을 삼키는지 보이게 한다
+        const touch = (e) => {
           if (e.touches.length > 0) {
             this.hole.targetX = e.touches[0].clientX;
-            this.hole.targetY = e.touches[0].clientY;
+            this.hole.targetY = e.touches[0].clientY - 40;
           }
-        }, { passive: false });
+        };
+        this.canvas.addEventListener('touchstart', touch, { passive: true });
+        this.canvas.addEventListener('touchmove', (e) => { touch(e); e.preventDefault(); }, { passive: false });
+        // 키보드: 방향키·WASD
+        window.addEventListener('keydown', (e) => {
+          if (!KEYS[e.code] || !this.isRunning || e.ctrlKey || e.metaKey || e.altKey) return;
+          if (e.target && e.target.tagName === 'BUTTON' && document.getElementById('pickPanel').contains(e.target)) return;
+          this.keys.add(e.code);
+          e.preventDefault();
+        });
+        window.addEventListener('keyup', (e) => { this.keys.delete(e.code); });
+        window.addEventListener('blur', () => this.keys.clear());
       }
 
-      start(quizData) {
+      /** me: 서버에 남은 내 기록 (새로고침·다시 들어온 경우). 있으면 그 문항·점수부터 이어 한다. */
+      start(quizData, me) {
         this.quizData = quizData || { questions: [] };
-        this.currentQIndex = 0;
-        this.hole.radius = 40;
-        this.hole.targetRadius = 40;
-        this.hole.minRadius = 40;
+        this.seq = me && me.seq ? me.seq : 0;
         this.stats = { correct: 0, wrong: 0 };
+        this.hole.targetRadius = 40;
         this.isRunning = true;
         this.isPaused = false;
-
-        this.loadStage(0);
+        this.frozenUntil = 0;
+        this.keys.clear();
+        this.feedback('');
+        const fresh = { radius: 40, stage: 1, correctCount: 0, wrongCount: 0, finished: false, taken: [], seq: this.seq };
+        this.currentQIndex = -1; // applyMe가 문항을 연다
+        this.applyMe(me || fresh);
+        this.hole.radius = this.visualRadius(this.hole.targetRadius);
       }
 
-      loadStage(idx) {
+      /** 서버가 알려 준 내 기록에 화면을 맞춘다 (판정 뒤, 이어 하기). */
+      applyMe(me) {
+        if (!me) return;
+        this.stats = { correct: me.correctCount, wrong: me.wrongCount };
+        this.hole.targetRadius = Math.max(0, me.radius);
+        this.seq = Math.max(this.seq, me.seq || 0);
+        if (me.finished) {
+          if (this.isRunning) this.endGame();
+          else showResult(me);
+          return;
+        }
+        const idx = Math.max(0, me.stage - 1);
+        if (idx !== this.currentQIndex) {
+          this.loadStage(idx, me.taken || []);
+          return;
+        }
+        this.taken = new Set(me.taken || []);
+        this.stageCorrectCount = this.taken.size;
+        this.restock();
+        this.updateHUD();
+      }
+
+      /** 서버 기록으로 아직 맞히지 않았는데 화면에도, 판정 대기에도, 다시 나올 차례에도 없는 보기를 다시 내놓는다. */
+      restock() {
+        const q = this.quizData && this.quizData.questions[this.currentQIndex];
+        if (!q || !this.isRunning) return;
+        q.items.forEach((item, i) => {
+          if (this.taken.has(i) || this.waiting.has(i)) return;
+          if (this.props.some((p) => p.itemIndex === i)) return;
+          if (answers.queue.some((a) => a.gen === this.stageGen && a.item === i)) return;
+          this.spawnProp(item.text, i);
+        });
+      }
+
+      loadStage(idx, taken = []) {
         this.currentQIndex = idx;
         const q = this.quizData.questions[idx];
         if (!q) {
@@ -419,172 +656,185 @@
           return;
         }
 
-        this.hole.minRadius = this.hole.radius;
-        this.stageCorrectCount = 0;
+        this.stageGen += 1;
+        this.waiting = new Set();
+        this.taken = new Set(taken || []);
+        this.stageCorrectCount = this.taken.size;
         this.props = [];
 
         q.items.forEach((item, i) => {
-          this.spawnProp(item.text, item.isCorrect);
+          if (!this.taken.has(i)) this.spawnProp(item.text, i);
         });
 
         this.updateHUD();
-        this.reportProgress();
+        this.renderPick();
       }
 
-      spawnProp(text, isCorrect) {
-        const pad = 100;
-        let x, y;
-        do {
-          x = pad + Math.random() * (this.width - pad * 2);
-          y = Math.max(100, pad + Math.random() * (this.height - pad * 2));
-        } while (Math.hypot(x - this.hole.x, y - this.hole.y) < this.hole.radius + 60);
-
-        let emoji = null;
-        for (const [kw, p] of Object.entries(KOREAN_DICT)) {
-          if (text.includes(kw)) { emoji = p.emoji; break; }
+      spawnProp(text, itemIndex) {
+        // 구멍에서 떨어진 자리를 몇 번만 찾아본다. 못 찾으면 그중 가장 먼 자리 (끝없이 찾다가 화면이 멈추지 않게).
+        const r = this.propRadius();
+        const b = this.bounds(r);
+        const far = this.hole.radius + 60;
+        let x = b.minX, y = b.minY, best = -1;
+        for (let tries = 0; tries < 40; tries++) {
+          const cx = b.minX + Math.random() * (b.maxX - b.minX);
+          const cy = b.minY + Math.random() * (b.maxY - b.minY);
+          const d = Math.hypot(cx - this.hole.x, cy - this.hole.y);
+          if (d > best) { best = d; x = cx; y = cy; }
+          if (d >= far) break;
         }
 
         const angle = Math.random() * Math.PI * 2;
         const speed = 0.5 + Math.random() * 0.6;
 
         this.props.push({
-          id: Date.now() + Math.random(),
           text: text,
-          isCorrect: isCorrect,
-          emoji: emoji,
+          itemIndex: itemIndex,
+          emoji: emojiFor(text),
           x: x, y: y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           wanderAngle: angle,
           cruiseSpeed: speed,
-          radius: 24,
+          radius: r,
           scale: 1.0,
           alpha: 1.0,
-          state: 'idle',
-          teeterTimer: 0
+          state: 'idle'
         });
+        this.renderPick();
       }
 
-      update() {
+      update(dt = 16.7) {
         if (!this.isRunning || this.isPaused) return;
+        // 60Hz 한 프레임(16.7ms)을 1로 놓고, 프레임마다 곱하던 값은 거듭제곱으로 바꾼다
+        const k = dt / 16.7;
+        const ease = (rate) => 1 - Math.pow(1 - rate, k);
 
-        this.hole.x += (this.hole.targetX - this.hole.x) * 0.22;
-        this.hole.y += (this.hole.targetY - this.hole.y) * 0.22;
-        this.hole.radius += (this.hole.targetRadius - this.hole.radius) * 0.12;
-
-        if (this.screenShake > 0) this.screenShake *= 0.88;
-
-        // 정답 고갈 방지
-        const activeCorrect = this.props.filter(p => p.state !== 'falling' && p.isCorrect).length;
-        if (activeCorrect < 2) {
-          const q = this.quizData.questions[this.currentQIndex];
-          if (q) {
-            const corrects = q.items.filter(it => it.isCorrect);
-            if (corrects.length > 0) {
-              const r = corrects[Math.floor(Math.random() * corrects.length)];
-              this.spawnProp(r.text, true);
-            }
-          }
+        // 방향키: 누르고 있는 동안 목표 위치를 옮긴다
+        if (this.keys.size) {
+          let dx = 0, dy = 0;
+          for (const key of this.keys) { dx += KEYS[key][0]; dy += KEYS[key][1]; }
+          const step = 6 * k;
+          this.hole.targetX = Math.min(this.width, Math.max(0, this.hole.targetX + dx * step));
+          this.hole.targetY = Math.min(this.height, Math.max(0, this.hole.targetY + dy * step));
         }
+        if (performance.now() >= this.frozenUntil) {
+          this.hole.x += (this.hole.targetX - this.hole.x) * ease(0.22);
+          this.hole.y += (this.hole.targetY - this.hole.y) * ease(0.22);
+        }
+        this.hole.radius += (this.visualRadius(this.hole.targetRadius) - this.hole.radius) * ease(0.12);
+
+        if (this.screenShake > 0) this.screenShake *= Math.pow(0.88, k);
 
         for (let i = this.props.length - 1; i >= 0; i--) {
           const p = this.props[i];
 
           if (p.state === 'falling') {
-            p.x += (this.hole.x - p.x) * 0.22;
-            p.y += (this.hole.y - p.y) * 0.22;
-            p.scale *= 0.82;
-            p.alpha -= 0.08;
+            p.x += (this.hole.x - p.x) * ease(0.22);
+            p.y += (this.hole.y - p.y) * ease(0.22);
+            p.scale *= Math.pow(0.82, k);
+            p.alpha -= 0.08 * k;
             if (p.scale < 0.08 || p.alpha <= 0) {
+              // 먼저 빼고 나서 처리한다 (처리 중에 this.props가 새 배열로 바뀔 수 있음)
+              const list = this.props;
+              list.splice(i, 1);
               this.onSwallow(p);
-              this.props.splice(i, 1);
+              if (this.props !== list) break;
             }
             continue;
           }
 
-          // 유영 이동
-          p.wanderAngle += (Math.random() - 0.5) * 0.12;
+          // 떠다니기
+          p.wanderAngle += (Math.random() - 0.5) * 0.12 * k;
           const tvx = Math.cos(p.wanderAngle) * p.cruiseSpeed;
           const tvy = Math.sin(p.wanderAngle) * p.cruiseSpeed;
-          p.vx += (tvx - p.vx) * 0.06;
-          p.vy += (tvy - p.vy) * 0.06;
-          p.x += p.vx;
-          p.y += p.vy;
+          p.vx += (tvx - p.vx) * ease(0.06);
+          p.vy += (tvy - p.vy) * ease(0.06);
+          p.x += p.vx * k;
+          p.y += p.vy * k;
 
-          // 바운더리 체크
-          const minX = p.radius + 20, maxX = this.width - p.radius - 20;
-          const minY = p.radius + 95, maxY = this.height - p.radius - 20;
-          if (p.x < minX || p.x > maxX) { p.vx *= -1; p.wanderAngle = Math.PI - p.wanderAngle; }
-          if (p.y < minY || p.y > maxY) { p.vy *= -1; p.wanderAngle = -p.wanderAngle; }
+          // 경계에 닿으면 방향을 바꾸고 위치도 안으로 되돌린다 (안 되돌리면 경계 밖에서 떨기만 함)
+          const { minX, maxX, minY, maxY } = this.bounds(p.radius);
+          if (p.x < minX || p.x > maxX) { p.vx *= -1; p.wanderAngle = Math.PI - p.wanderAngle; p.x = Math.min(maxX, Math.max(minX, p.x)); }
+          if (p.y < minY || p.y > maxY) { p.vy *= -1; p.wanderAngle = -p.wanderAngle; p.y = Math.min(maxY, Math.max(minY, p.y)); }
 
-          const dist = Math.hypot(p.x - this.hole.x, p.y - this.hole.y);
-
-          // 홀보다 클 때 튕김
-          if (p.radius > this.hole.radius) {
-            if (dist < this.hole.radius + p.radius) {
-              p.vx = (p.x - this.hole.x) * 0.1;
-              p.vy = (p.y - this.hole.y) * 0.1;
-            }
-            continue;
-          }
-
-          // 흡수 / 걸침 판정
-          if (dist < this.hole.radius * 0.65) {
-            p.state = 'falling';
-          } else if (dist < this.hole.radius + p.radius * 0.35) {
-            p.state = 'teetering';
-            p.teeterTimer += 0.2;
-            p.rotation = Math.sin(p.teeterTimer) * 0.3;
-          } else {
-            p.state = 'idle';
-          }
+          // 구멍 안쪽에 들어오면 빠진다
+          if (Math.hypot(p.x - this.hole.x, p.y - this.hole.y) < this.hole.radius * 0.65) p.state = 'falling';
         }
       }
 
+      /** 물건이 구멍에 빠졌다: 서버에 판정을 묻는다 (결과는 onJudged). */
       onSwallow(p) {
-        const q = this.quizData.questions[this.currentQIndex];
-        if (p.isCorrect) {
-          this.stats.correct++;
-          this.stageCorrectCount++;
-          this.hole.targetRadius += 25;
-
-          const targetCount = q ? (q.targetCorrectCount || 2) : 2;
-          if (this.stageCorrectCount >= targetCount) {
-            this.loadStage(this.currentQIndex + 1);
-            return;
-          }
-
-          setTimeout(() => {
-            if (this.isRunning) this.spawnProp(p.text, true);
-          }, 1500);
-        } else {
-          this.stats.wrong++;
-          this.hole.targetRadius = Math.max(this.hole.minRadius, this.hole.targetRadius - 15);
-          this.screenShake = 10;
-          setTimeout(() => {
-            if (this.isRunning) this.spawnProp(p.text, false);
-          }, 1800);
-        }
-
-        this.updateHUD();
-        this.reportProgress();
+        if (!currentGameId) return;
+        this.seq += 1;
+        answers.push({ game_id: currentGameId, seq: this.seq, stage: this.currentQIndex + 1, item: p.itemIndex, text: p.text, gen: this.stageGen });
+        this.renderPick();
       }
 
-      // 교사 관제 센터로 실시간 상태 보고 (Progress Ping)
-      reportProgress() {
-        // 누구의 기록인지는 서버가 정한다(보내지 않는다). 정답·오답이 생길 때와 끝날 때만 보낸다.
-        const data = {
-          radius: Math.round(this.hole.radius),
-          stage: this.currentQIndex + 1,
-          correctCount: this.stats.correct,
-          wrongCount: this.stats.wrong
-        };
+      /** 서버의 판정이 왔다. */
+      onJudged(a, reply) {
+        const judged = reply && reply.success && typeof reply.correct === 'boolean';
+        const sameStage = a.gen === this.stageGen;
+        if (judged && !reply.repeat) {
+          if (reply.correct) {
+            this.feedback('정답! 🎉', 'good');
+          } else {
+            // 오답: 구멍이 작아지고 잠깐 멈춘다. 같은 보기는 조금 뒤 다시 나온다.
+            if (!reduceMotion) this.screenShake = 10;
+            this.frozenUntil = performance.now() + 800;
+            this.feedback(`앗, '${a.text}'은(는) 아니에요. 다시 생각해 봐요!`, 'bad');
+            const gen = this.stageGen;
+            this.waiting.add(a.item);
+            setTimeout(() => {
+              if (this.stageGen !== gen) return;
+              this.waiting.delete(a.item);
+              if (this.isRunning && !this.props.some((p) => p.itemIndex === a.item)) this.spawnProp(a.text, a.item);
+            }, 1800);
+          }
+        } else if (!judged && sameStage && this.isRunning && !(reply && reply.me && reply.me.stage - 1 !== this.currentQIndex)) {
+          // 판정을 못 받은 물건(다른 판·늦은 답 등)은 다시 내놓는다
+          if (!this.props.some((p) => p.itemIndex === a.item)) this.spawnProp(a.text, a.item);
+        }
+        if (reply && reply.me) this.applyMe(reply.me);
+        if (!this.isRunning && reply && reply.me) showResult(reply.me);
+      }
 
-        TgClient.fetch('api/student/update', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        }).catch(() => {});
+      feedback(text, kind) {
+        const el = document.getElementById('feedback');
+        clearTimeout(this.feedbackTimer);
+        el.textContent = text;
+        el.className = `feedback ${kind || ''} ${text ? 'show' : ''}`;
+        if (text) this.feedbackTimer = setTimeout(() => el.classList.remove('show'), 1600);
+      }
+
+      /** 버튼으로 고르기: 지금 떠 있는 물건을 버튼으로 보여 준다. 누르면 그 물건을 삼킨다. */
+      renderPick() {
+        const panel = document.getElementById('pickPanel');
+        if (panel.hidden) return;
+        const list = document.getElementById('pickList');
+        const focused = list.contains(document.activeElement) ? Number(document.activeElement.dataset.item) : null;
+        const seen = new Set();
+        const buttons = [];
+        for (const p of this.props) {
+          if (p.state === 'falling' || seen.has(p.itemIndex)) continue;
+          seen.add(p.itemIndex);
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.dataset.item = String(p.itemIndex);
+          b.textContent = `${p.emoji ? p.emoji + ' ' : ''}${p.text}`;
+          b.addEventListener('click', () => {
+            const target = this.props.find((x) => x.itemIndex === p.itemIndex && x.state !== 'falling');
+            if (!target || !this.isRunning || this.isPaused) return;
+            target.state = 'falling';
+            this.hole.targetX = target.x;
+            this.hole.targetY = target.y;
+            setTimeout(() => this.renderPick(), 50);
+          });
+          buttons.push(b);
+        }
+        list.replaceChildren(...buttons);
+        // 키보드로 고르던 학생의 포커스를 지킨다: 같은 보기, 없으면 첫 버튼
+        if (focused !== null) (buttons.find((b) => Number(b.dataset.item) === focused) || buttons[0] || document.getElementById('pickToggle')).focus();
       }
 
       updateHUD() {
@@ -592,100 +842,109 @@
         if (!q) return;
 
         document.getElementById('gameHUDStage').textContent = `Q ${this.currentQIndex + 1}`;
-        document.getElementById('gameHUDPrompt').textContent = q.prompt;
+        const prompt = document.getElementById('gameHUDPrompt');
+        if (prompt.textContent !== q.prompt) prompt.textContent = q.prompt;
 
-        const tar = q.targetCorrectCount || 2;
+        const tar = q.targetCorrectCount || 1;
         document.getElementById('gameHUDGoal').textContent = `${this.stageCorrectCount} / ${tar}개`;
-        document.getElementById('gameHUDRadius').textContent = `${Math.round(this.hole.radius)}px`;
+        document.getElementById('gameHUDRadius').textContent = `${Math.round(this.hole.targetRadius)}`;
 
         const prog = Math.min(100, (this.stageCorrectCount / tar) * 100);
         document.getElementById('gameHUDProgress').style.width = `${prog}%`;
+        this.measureHud(); // 지문 줄 수에 따라 HUD 높이가 바뀐다
       }
 
       endGame() {
         this.isRunning = false;
-        document.getElementById('resRadius').textContent = Math.round(this.hole.radius);
-        document.getElementById('resCorrect').textContent = this.stats.correct;
-        document.getElementById('resWrong').textContent = this.stats.wrong;
-        document.getElementById('resultOverlay').classList.add('show');
-        this.reportProgress();
+        this.keys.clear();
+        this.feedback('');
+        showResult({ radius: Math.round(this.hole.targetRadius), correctCount: this.stats.correct, wrongCount: this.stats.wrong });
       }
 
       draw() {
-        this.ctx.save();
+        const ctx = this.ctx;
+        ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        ctx.save();
         if (this.screenShake > 0) {
-          this.ctx.translate((Math.random() - 0.5) * this.screenShake, (Math.random() - 0.5) * this.screenShake);
+          ctx.translate((Math.random() - 0.5) * this.screenShake, (Math.random() - 0.5) * this.screenShake);
         }
-        this.ctx.clearRect(0, 0, this.width, this.height);
+        ctx.clearRect(0, 0, this.width, this.height);
 
-        // 바닥 격자
-        this.ctx.fillStyle = '#F4EDE2';
-        this.ctx.fillRect(0, 0, this.width, this.height);
-        this.ctx.fillStyle = '#E8DEC9';
-        for (let x = 40; x < this.width; x += 40) {
-          for (let y = 40; y < this.height; y += 40) {
-            this.ctx.fillRect(x - 1, y - 1, 2, 2);
+        // 바닥 격자 (한 번 그려 두고 붙인다)
+        if (!this.bg) {
+          this.bg = document.createElement('canvas');
+          this.bg.width = this.canvas.width;
+          this.bg.height = this.canvas.height;
+          const g = this.bg.getContext('2d');
+          g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+          g.fillStyle = '#F4EDE2';
+          g.fillRect(0, 0, this.width, this.height);
+          g.fillStyle = '#E8DEC9';
+          for (let x = 40; x < this.width; x += 40) {
+            for (let y = 40; y < this.height; y += 40) g.fillRect(x - 1, y - 1, 2, 2);
           }
         }
+        ctx.drawImage(this.bg, 0, 0, this.width, this.height);
 
-        // 홀 그리기
+        // 구멍
         const h = this.hole;
-        this.ctx.beginPath();
-        this.ctx.arc(h.x, h.y, h.radius + 3, 0, Math.PI * 2);
-        this.ctx.fillStyle = '#D8C7B0';
-        this.ctx.fill();
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.radius + 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#B8A587';
+        ctx.fill();
 
-        const grad = this.ctx.createRadialGradient(h.x, h.y, h.radius * 0.1, h.x, h.y, h.radius);
+        const grad = ctx.createRadialGradient(h.x, h.y, h.radius * 0.1, h.x, h.y, h.radius);
         grad.addColorStop(0, '#0A0B10');
         grad.addColorStop(1, '#25293A');
-        this.ctx.beginPath();
-        this.ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
-        this.ctx.fillStyle = grad;
-        this.ctx.fill();
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
 
-        // 사물들 그리기
+        // 물건
+        const labelPx = this.labelSize();
         this.props.forEach((p) => {
-          this.ctx.save();
-          this.ctx.translate(p.x, p.y);
-          this.ctx.globalAlpha = p.alpha;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.globalAlpha = Math.max(0, p.alpha);
 
-          // 원형 사물 베이스
-          this.ctx.beginPath();
-          this.ctx.arc(0, 0, p.radius * p.scale, 0, Math.PI * 2);
-          this.ctx.fillStyle = '#FFFFFF';
-          this.ctx.strokeStyle = '#CBD5E1';
-          this.ctx.lineWidth = 2;
-          this.ctx.fill();
-          this.ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, p.radius * p.scale, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#94A3B8';
+          ctx.lineWidth = 2;
+          ctx.fill();
+          ctx.stroke();
 
-          // 이모지 또는 그래픽
-          this.ctx.font = `${p.radius * 1.1 * p.scale}px sans-serif`;
-          this.ctx.textAlign = 'center';
-          this.ctx.textBaseline = 'middle';
-          this.ctx.fillText(p.emoji || '📦', 0, 2);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          if (p.emoji) {
+            ctx.font = `${p.radius * 1.1 * p.scale}px sans-serif`;
+            ctx.fillText(p.emoji, 0, 2);
+          }
 
-          // 스마트 빌보드 핀 (수평 고정 텍스트 라벨)
-          const metrics = this.ctx.measureText(p.text);
-          const w = metrics.width + 16;
-          const h = 22;
-          const yOff = -p.radius * p.scale - 14;
+          // 이름표: 그릴 글꼴로 바꾼 뒤에 폭을 잰다
+          ctx.font = `bold ${labelPx}px sans-serif`;
+          const w = ctx.measureText(p.text).width + 16;
+          const lh = labelPx + 10;
+          const yOff = -p.radius * p.scale - lh / 2 - 4;
 
-          this.ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-          this.ctx.strokeStyle = '#E2E8F0';
-          this.ctx.lineWidth = 1;
-          this.ctx.beginPath();
-          this.ctx.roundRect(-w / 2, yOff - h / 2, w, h, 6);
-          this.ctx.fill();
-          this.ctx.stroke();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(-w / 2, yOff - lh / 2, w, lh, 6);
+          else ctx.rect(-w / 2, yOff - lh / 2, w, lh); // roundRect가 없는 옛 브라우저
+          ctx.fill();
+          ctx.stroke();
 
-          this.ctx.fillStyle = '#1E293B';
-          this.ctx.font = 'bold 11px sans-serif';
-          this.ctx.fillText(p.text, 0, yOff);
+          ctx.fillStyle = '#1E293B';
+          ctx.fillText(p.text, 0, yOff + 1);
 
-          this.ctx.restore();
+          ctx.restore();
         });
 
-        this.ctx.restore();
+        ctx.restore();
       }
     }
   </script>
