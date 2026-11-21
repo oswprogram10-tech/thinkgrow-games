@@ -608,13 +608,45 @@
    // Between two close roads (town blocks are 12 units apart) the asked gap can push the back of
    // the building onto the next road: step the gap down until the footprint is clear, as the
    // lesson check does it (on land, off every road).
-   const c=Math.cos(angle),sn=Math.sin(angle),size=[spec.collision.width*scale,spec.collision.depth*scale],stepsX=Math.max(1,Math.ceil(size[0]/2)),stepsZ=Math.max(1,Math.ceil(size[1]/2));
-   const clear=(cx,cz)=>{for(let ix=0;ix<=stepsX;ix++)for(let iz=0;iz<=stepsZ;iz++){const u=-size[0]/2+size[0]*ix/stepsX,v=-size[1]/2+size[1]*iz/stepsZ,px=cx+u*c+v*sn,pz=cz-u*sn+v*c;if(!M.onLand(world,px,pz)||M.walkable(world,px,pz))return false;}return true;};
+   const clear=(cx,cz)=>this.footprintClear(world,cx,cz,spec,scale,rotation);
    const at=gap=>{const doorOffset=(closest.edge.width||6.4)/2+gap;return{x:closest.point.x-facing.x*doorOffset-entryWorld.x*scale,z:closest.point.z-facing.z*doorOffset-entryWorld.z*scale,rotation,entryLocal,roadPoint:closest.point,roadDistance:closest.distance,edge:closest.edge,setback:gap};};
    for(const gap of [...new Set([setback,setback/2,0.3,0])]){const placed=at(gap);if(clear(Math.round(placed.x*100)/100,Math.round(placed.z*100)/100))return placed;}
    // shown red while hovering; placing it explains why
    return{...at(setback),blocked:'여기는 길과 길 사이가 좁아 이 건물이 들어가지 않아요. 더 넓은 길가를 누르거나 크기를 줄여 보세요. 길 맞춤을 끄면 자유롭게 놓을 수 있어요.'};
   }
+  // The footprint test of the lesson check (lessons.js validateDraft): every sample on land and off the roads.
+  footprintClear(world,x,z,spec,scale,rotationDeg){
+   const angle=rotationDeg*Math.PI/180,c=Math.cos(angle),sn=Math.sin(angle),size=[spec.collision.width*scale,spec.collision.depth*scale],stepsX=Math.max(1,Math.ceil(size[0]/2)),stepsZ=Math.max(1,Math.ceil(size[1]/2));
+   for(let ix=0;ix<=stepsX;ix++)for(let iz=0;iz<=stepsZ;iz++){const u=-size[0]/2+size[0]*ix/stepsX,v=-size[1]/2+size[1]*iz/stepsZ,px=x+u*c+v*sn,pz=z-u*sn+v*c;if(!M.onLand(world,px,pz)||M.walkable(world,px,pz))return false;}
+   return true;
+  }
+  // What the chosen tool would do at a map point, for a preview drawn before the click (the 3D view's ghost).
+  // Only the tools the 3D view can use; null for the others or when nothing is under the point.
+  placementPreview(point){
+   if(!point||this.lesson.schema!==2)return null;
+   const tool=this.$('tool').value,world=L.worldFor(this.lesson),{x,z}=point;
+   if(tool==='building'||tool==='sign'||tool==='tree'||tool.startsWith('asset:')){
+    const assetId=tool.startsWith('asset:')?tool.slice(6):'builtin:'+tool,spec=A?.get(assetId);if(!spec?.collision)return null;
+    const scale=Number(this.$('scale').value)||1,rotation=Number(this.$('rotation').value)||0,building=spec.category==='building';
+    const placed=this.placementTransform(x,z,assetId,rotation,scale,world,{building});
+    const blocked=placed.blocked||(this.footprintClear(world,Math.round(placed.x*100)/100,Math.round(placed.z*100)/100,spec,scale,placed.rotation)?null:'건물·나무 같은 물건은 땅 위, 길에 닿지 않는 곳에 놓아 주세요.');
+    return{kind:'asset',x:placed.x,z:placed.z,rotation:placed.rotation,width:spec.collision.width*scale,depth:spec.collision.depth*scale,spec,scale,roadPoint:placed.roadPoint||null,blocked};
+   }
+   if(tool.startsWith('landmark:'))return{kind:'landmark',x,z,rotation:0,width:2.4,depth:2.4,blocked:null,offRoad:!M.walkable(world,x,z)};
+   if(tool==='erase'){
+    let best=null;for(const a of this.lesson.assets){const d=Math.hypot(a.x-x,a.z-z);if(d<7&&(!best||d<best.d))best={a,d};}
+    if(!best)return null;const spec=A?.get(best.a.assetId||'builtin:'+best.a.type),s=best.a.scale||1;
+    return{kind:'erase',x:best.a.x,z:best.a.z,rotation:best.a.rotation||0,width:(spec?.collision?.width||2)*s,depth:(spec?.collision?.depth||2)*s,blocked:'지울 물건'};
+   }
+   if(tool==='closure'&&world.segments){
+    let best=null;for(const edge of world.segments){const d=M.edgeDistance(x,z,edge);if(d<=6&&(!best||d<best.d))best={edge,d};}
+    if(!best)return null;const pts=best.edge.points?.length>1?best.edge.points:[best.edge.a,best.edge.b],mid=pts[Math.floor(pts.length/2)];
+    return{kind:'closure',x:mid.x,z:mid.z,rotation:0,width:(best.edge.width||6.4),depth:.2,points:pts,blocked:(this.lesson.closures||[]).some(c=>L.edgeKey(c)===L.edgeKey(best.edge))?'통제 풀기':null};
+   }
+   return null;
+  }
+  // tools the 3D view can use (the others still work on the 2D map)
+  usableIn3D(tool=this.$('tool').value){return tool==='building'||tool==='sign'||tool==='tree'||tool==='erase'||tool==='closure'||tool.startsWith('asset:')||tool.startsWith('landmark:');}
   placementTransform(x,z,assetId,rotation,scale,world,{building=false}={}){
    const spec=A?.get(assetId),aligned=building?this.nearestRoadsidePlacement(x,z,assetId,rotation,scale,world):null;
    if(aligned)return aligned;

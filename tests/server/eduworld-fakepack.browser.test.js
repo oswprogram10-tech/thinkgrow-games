@@ -523,6 +523,94 @@ t('map editor: full-screen 3D layer, free perspective camera, edge scrolling, pi
   assert.deepEqual(back, { hidden: true, preview: true, map: true, ortho: true });
 });
 
+// 3D editor step 2: placing on the 3D scene. A click on the scene gives the same building as a click on the
+// 2D map at that point; the ghost turns red where nothing can stand and the click is refused; a lesson place
+// moves; the eraser removes what was placed.
+t('map editor: place on the 3D scene, same as the 2D map; blocked spots refused; places move; eraser', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c11');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-enter:not([hidden])', { timeout: 30000 });
+  await f.click('.e3d-enter');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  // a spot clearly beside a road, then the camera looks at it from close by
+  const spot = await f.evaluate(() => {
+    const ed = window.EduWorldTeacher.mapEditor(), api = ed.e3d.api(), M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson);
+    api.big2D(false); api.setTool('building'); api.setMode('tool');
+    for (let x = -80; x <= 80; x += 3) for (let z = -80; z <= 80; z += 3) {
+      // the nearest road must be clearly the nearest (not a corner between two), so a pixel cannot change it
+      // (pieces of the same straight road count as one: compare with roads running another way)
+      const dir = (e) => { const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
+      const rows = world.segments.map((e) => ({ d: M.edgeDistance(x, z, e), u: dir(e) })).sort((p, q) => p.d - q.d), near = rows[0], d = near.d;
+      const other = rows.find((r) => Math.abs(r.u[0] * near.u[0] + r.u[1] * near.u[1]) < 0.9);
+      if (d >= 4 && d <= 7 && (!other || other.d - d > 3) && M.onLand(world, x, z) && !ed.placementPreview({ x, z })?.blocked) { const v = ed.view; v.freeLookAt(x, z); v.free.distance = 45; v.free.tilt = 1.1; return { x, z }; }
+    }
+    return null;
+  });
+  assert.ok(spot, 'a free spot beside a road');
+  await page.waitForTimeout(1200);
+  const screenOf = (p) => f.evaluate(({ x, z }) => {
+    const ed = window.EduWorldTeacher.mapEditor(), view = ed.view, M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson);
+    view.camera.updateMatrixWorld(true);
+    const v = new THREE.Vector3(x, M.heightAt(world, x, z), z).project(view.camera), r = view.canvas.getBoundingClientRect();
+    return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+  }, p);
+  const frameBox = await page.locator('iframe').first().boundingBox();
+  const at = await screenOf(spot);
+  await page.mouse.move(frameBox.x + at.x, frameBox.y + at.y, { steps: 3 });
+  await page.waitForTimeout(800);
+  assert.ok(await f.evaluate(() => Boolean(window.EduWorldTeacher.mapEditor().view.placementPreview)), 'a ghost under the pointer');
+  const count = await f.evaluate(() => window.EduWorldTeacher.mapEditor().lesson.assets.length);
+  await page.mouse.click(frameBox.x + at.x, frameBox.y + at.y);
+  await f.waitForFunction((n) => window.EduWorldTeacher.mapEditor().lesson.assets.length === n + 1, count, { timeout: 10000 });
+  const in3d = await f.evaluate(() => { const a = window.EduWorldTeacher.mapEditor().lesson.assets.at(-1); return { x: a.x, z: a.z, rotation: a.rotation }; });
+  // the same point on the 2D map (opened large inside the layer)
+  await page.keyboard.press('Control+KeyZ');
+  await f.waitForFunction((n) => window.EduWorldTeacher.mapEditor().lesson.assets.length === n, count, { timeout: 10000 });
+  const hit = await f.evaluate(({ x, y }) => window.EduWorldTeacher.mapEditor().view.pickGround(x, y), at);
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().big2D(true));
+  await page.waitForTimeout(500);
+  const at2d = await f.evaluate(({ x, z }) => { const ed = window.EduWorldTeacher.mapEditor(), t = ed.transform(), r = ed.canvas.getBoundingClientRect(); return { x: r.left + ((x - t.minX) * t.scale + t.ox) * r.width / 600, y: r.top + ((z - t.minZ) * t.scale + t.oz) * r.height / 600 }; }, hit);
+  await page.mouse.click(frameBox.x + at2d.x, frameBox.y + at2d.y);
+  await f.waitForFunction((n) => window.EduWorldTeacher.mapEditor().lesson.assets.length === n + 1, count, { timeout: 10000 });
+  const in2d = await f.evaluate(() => { const a = window.EduWorldTeacher.mapEditor().lesson.assets.at(-1); return { x: a.x, z: a.z, rotation: a.rotation }; });
+  assert.ok(Math.hypot(in2d.x - in3d.x, in2d.z - in3d.z) < 0.6, `3D ${JSON.stringify(in3d)} vs 2D ${JSON.stringify(in2d)}`);
+  assert.equal(in2d.rotation, in3d.rotation);
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().big2D(false));
+  // a tree in the middle of a road: red ghost, the click is refused with a notice
+  const road = await f.evaluate(() => {
+    const ed = window.EduWorldTeacher.mapEditor(), api = ed.e3d.api(), seg = window.EduLessons.worldFor(ed.lesson).segments.find((e) => Math.hypot((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2) < 30);
+    api.setTool('tree'); api.setMode('tool'); api.setCheck('snap', false); // (grid snap would move the tree to a cell centre)
+    const p = { x: (seg.a.x + seg.b.x) / 2, z: (seg.a.z + seg.b.z) / 2 };
+    ed.view.freeLookAt(p.x, p.z);
+    return { ...p, blocked: Boolean(ed.placementPreview(p)?.blocked) };
+  });
+  assert.ok(road.blocked, 'a tree on a road is blocked');
+  await page.waitForTimeout(1200);
+  const onRoad = await screenOf(road);
+  await page.mouse.move(frameBox.x + onRoad.x, frameBox.y + onRoad.y, { steps: 3 });
+  await page.waitForTimeout(800);
+  assert.equal(await f.evaluate(() => window.EduWorldTeacher.mapEditor().view.placementPreview?.children[0]?.material.color.getHex()), 0xff6f5e, 'the ghost is red');
+  const before = await f.evaluate(() => window.EduWorldTeacher.mapEditor().lesson.assets.length);
+  await page.mouse.click(frameBox.x + onRoad.x, frameBox.y + onRoad.y);
+  await page.waitForTimeout(800);
+  assert.equal(await f.evaluate(() => window.EduWorldTeacher.mapEditor().lesson.assets.length), before, 'nothing placed on the road');
+  assert.ok(await f.evaluate(() => !document.querySelector('.e3d-toast').hidden), 'a notice says why');
+  // the park entrance moves to a clicked road point
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().setTool('landmark:park'));
+  await page.mouse.click(frameBox.x + onRoad.x, frameBox.y + onRoad.y);
+  await page.waitForTimeout(800);
+  const park = await f.evaluate(() => window.EduWorldTeacher.mapEditor().lesson.landmarks.find((p) => p.id === 'park'));
+  assert.ok(Math.hypot(park.x - road.x, park.z - road.z) < 1, `park at ${park.x},${park.z}`);
+  // the eraser removes the building placed beside the road
+  await f.evaluate((p) => { const ed = window.EduWorldTeacher.mapEditor(); ed.e3d.api().setTool('erase'); ed.view.freeLookAt(p.x, p.z); }, in2d);
+  await page.waitForTimeout(1200);
+  const onBuilding = await screenOf(in2d);
+  const n = await f.evaluate(() => window.EduWorldTeacher.mapEditor().lesson.assets.length);
+  await page.mouse.click(frameBox.x + onBuilding.x, frameBox.y + onBuilding.y);
+  await f.waitForFunction((k) => window.EduWorldTeacher.mapEditor().lesson.assets.length === k - 1, n, { timeout: 10000 });
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded

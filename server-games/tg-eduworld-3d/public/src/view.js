@@ -490,6 +490,7 @@
   // the four corners of the view on the ground (for the minimap)
   freeFootprint(){const r=this.canvas.getBoundingClientRect();return [[r.left,r.top],[r.right,r.top],[r.right,r.bottom],[r.left,r.bottom]].map(([x,y])=>this.groundAtScreen(x,y)).filter(Boolean);}
   placeFreeCamera(delta){
+   const pulse=this.placePulse;if(pulse){const k=Math.min(1,(performance.now()-pulse.t0)/180),e=1-Math.pow(1-k,3),sc=.92+.08*e;if(pulse.group.parent){const a=pulse.group.userData.anchor||{x:0,y:0,z:0};pulse.group.scale.set(sc,sc,sc);pulse.group.position.set(a.x*(1-sc),a.y*(1-sc),a.z*(1-sc));}if(k>=1)this.placePulse=null;}
    const f=this.free,cam=this.camera;if(!f||!cam)return;
    const groundY=this.world?M.heightAt(this.world,f.x,f.z):0;f.y=Number.isFinite(f.y)?f.y+(groundY-f.y)*(1-Math.exp(-6*delta)):groundY; // follow hills softly
    const d=f.distance;cam.position.set(f.x+Math.sin(f.yaw)*Math.cos(f.tilt)*d,f.y+Math.sin(f.tilt)*d,f.z+Math.cos(f.yaw)*Math.cos(f.tilt)*d);cam.lookAt(f.x,f.y,f.z);
@@ -505,14 +506,16 @@
    ray.setFromCamera(new T.Vector2((clientX-r.left)/r.width*2-1,-(clientY-r.top)/r.height*2+1),this.camera);
    const hit=ray.intersectObject(this.groundMesh,false)[0];return hit?{x:hit.point.x,y:hit.point.y,z:hit.point.z}:null;
   }
-  showPlacement(point,{width=2,depth=2,rotation=0,points=[],spec=null,scale=1}={}){
+  showPlacement(point,{width=2,depth=2,rotation=0,points=[],spec=null,scale=1,blocked=false}={}){
    this.hidePlacement();if(!point||!this.scene)return;
-   const group=new T.Group(),material=new T.MeshBasicMaterial({color:0x68e7d0,transparent:true,opacity:.35,depthWrite:false,side:T.DoubleSide});
+   const tint=blocked?0xff6f5e:0x68e7d0,group=new T.Group(),material=new T.MeshBasicMaterial({color:tint,transparent:true,opacity:.35,depthWrite:false,side:T.DoubleSide});
    const box=new T.Mesh(new T.BoxGeometry(width,.25,depth),material);box.position.set(point.x,point.y+.3,point.z);box.rotation.y=rotation;group.add(box);
-   if(points.length>1){const positions=points.map(p=>new T.Vector3(p.x,p.y??M.heightAt(this.world,p.x,p.z)+.35,p.z));group.add(new T.Line(new T.BufferGeometry().setFromPoints(positions),new T.LineBasicMaterial({color:0x68ffe0,depthTest:false})));const ribbon=[];for(let i=1;i<positions.length;i++){const a=positions[i-1],b=positions[i],length=Math.hypot(b.x-a.x,b.z-a.z);if(length<.01)continue;const dx=-(b.z-a.z)/length*width/2,dz=(b.x-a.x)/length*width/2;const p=[a.x-dx,a.y,a.z-dz],q=[a.x+dx,a.y,a.z+dz],r=[b.x-dx,b.y,b.z-dz],s=[b.x+dx,b.y,b.z+dz];ribbon.push(...p,...q,...r,...q,...s,...r);}const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(ribbon,3));group.add(new T.Mesh(geometry,new T.MeshBasicMaterial({color:0x53d8b9,transparent:true,opacity:.5,side:T.DoubleSide,depthWrite:false})));}
+   if(points.length>1){const positions=points.map(p=>new T.Vector3(p.x,p.y??M.heightAt(this.world,p.x,p.z)+.35,p.z));group.add(new T.Line(new T.BufferGeometry().setFromPoints(positions),new T.LineBasicMaterial({color:blocked?0xff8a7a:0x68ffe0,depthTest:false})));const ribbon=[];for(let i=1;i<positions.length;i++){const a=positions[i-1],b=positions[i],length=Math.hypot(b.x-a.x,b.z-a.z);if(length<.01)continue;const dx=-(b.z-a.z)/length*width/2,dz=(b.x-a.x)/length*width/2;const p=[a.x-dx,a.y,a.z-dz],q=[a.x+dx,a.y,a.z+dz],r=[b.x-dx,b.y,b.z-dz],s=[b.x+dx,b.y,b.z+dz];ribbon.push(...p,...q,...r,...q,...s,...r);}const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(ribbon,3));group.add(new T.Mesh(geometry,new T.MeshBasicMaterial({color:0x53d8b9,transparent:true,opacity:.5,side:T.DoubleSide,depthWrite:false})));}
    if(spec?.glb){this.requestModel(spec);const model=this.models.get(spec.id);if(model){const placement=new T.Matrix4().compose(new T.Vector3(point.x,point.y+.05,point.z),new T.Quaternion().setFromEuler(new T.Euler(0,rotation,0)),new T.Vector3(scale*(spec.glb.modelScale||spec.modelScale||1),scale*(spec.glb.modelScale||spec.modelScale||1),scale*(spec.glb.modelScale||spec.modelScale||1)));for(const source of model.meshes){const mesh=new T.Mesh(source.geometry,source.material.clone());mesh.material.transparent=true;mesh.material.opacity=.65;mesh.material.depthWrite=false;mesh.matrix.copy(placement).multiply(source.matrixWorld);mesh.matrixAutoUpdate=false;mesh.userData.sharedGeometry=true;group.add(mesh);}}}
-   this.placementPreview=group;this.scene.add(group);
+   group.userData.anchor={x:point.x,y:point.y,z:point.z};this.placementPreview=group;this.scene.add(group);
   }
+  // a short settle (0.92 -> 1) of the ghost where something was just placed
+  pulsePlacement(){if(this.placementPreview)this.placePulse={group:this.placementPreview,t0:performance.now()};}
   hidePlacement(){if(!this.placementPreview)return;this.placementPreview.traverse(item=>{if(!item.userData.sharedGeometry)item.geometry?.dispose();item.material?.dispose();});this.placementPreview.parent?.remove(this.placementPreview);this.placementPreview=null;}
   frame(time){
    this.raf=requestAnimationFrame(this.frame);const rawDelta=this.previous===null?0:(time-this.previous)/1000,delta=Math.min(rawDelta,.1);this.previous=time;if(!this.scene||this.width<2||this.height<2)return;

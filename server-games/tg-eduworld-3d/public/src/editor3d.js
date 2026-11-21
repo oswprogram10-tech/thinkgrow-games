@@ -69,7 +69,8 @@
    root.addEventListener('pointerleave', () => { this.pointer = null; });
    this.stage.addEventListener('contextmenu', (event) => event.preventDefault());
    this.stage.addEventListener('pointerdown', (event) => this.down(event));
-   this.stage.addEventListener('pointermove', (event) => this.move(event));
+   this.stage.addEventListener('pointermove', (event) => { this.hoverAt = event.target === this.editor.view?.canvas ? { x: event.clientX, y: event.clientY } : null; this.move(event); });
+   this.stage.addEventListener('pointerleave', () => { this.hoverAt = null; this.editor.view?.hidePlacement(); this.previewKey = null; });
    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) this.stage.addEventListener(type, (event) => this.up(event, type));
    this.stage.addEventListener('wheel', (event) => { event.preventDefault(); this.editor.view?.freeZoom(Math.exp(event.deltaY * 0.0015), event.clientX, event.clientY); }, { passive: false });
    this.onKeyDown = (event) => this.keyDown(event);
@@ -105,6 +106,7 @@
    if (!this.isOpen) return;
    const ed = this.editor, view = ed.view;
    this.big2D(false);
+   view.hidePlacement(); this.previewKey = null; this.hoverAt = null;
    view.setFreeCamera(false);
    view.onFreeFrame = null;
    const { canvas, parent, next } = this.home;
@@ -169,7 +171,7 @@
    view.canvas.focus?.();
    const pan = event.button === 1 || (event.button === 0 && (this.space || this.mode === 'view'));
    const rotate = event.button === 2;
-   if (!pan && !rotate) { this.emit('stage-click', { event }); return; }
+   if (!pan && !rotate) { this.place(event); this.emit('stage-click', { event }); return; }
    this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, kind: rotate ? 'rotate' : 'pan', button: event.button };
    view.canvas.setPointerCapture(event.pointerId);
   }
@@ -191,6 +193,47 @@
    if (type === 'pointerup' && d.button === 2 && Math.hypot(event.clientX - d.startX, event.clientY - d.startY) < 4) this.editor.handleCancelStep();
   }
 
+  // a left click on the scene with a tool: the same tool input as the 2D map, at the ground point under the pointer
+  place(event) {
+   const ed = this.editor, view = ed.view;
+   if (event.button !== 0) return;
+   if (!ed.usableIn3D()) { this.say('이 도구는 지금은 2D 지도에서 써요. 아래 패널에서 2D 지도를 열어 편집해 주세요.'); return; }
+   const point = view.pickGround(event.clientX, event.clientY);
+   if (!point) { this.say('땅 위를 눌러 주세요.', true); return; }
+   const before = ed.lesson;
+   ed.toolDown(point, { pointerId: event.pointerId, button: 0, shiftKey: event.shiftKey, capture: view.canvas, surface: '3d' });
+   if (ed.lesson !== before) { view.pulsePlacement(); this.previewKey = null; }
+  }
+
+  // the ghost under the pointer: what the tool would do there (asset, place, eraser target, road to close)
+  updatePreview() {
+   const ed = this.editor, view = ed.view, p = this.hoverAt;
+   if (this.mode !== 'tool' || !p || this.drag || !ed.usableIn3D()) { if (this.previewKey) { view.hidePlacement(); this.previewKey = null; } return; }
+   const tool = ed.$('tool').value, key = [p.x, p.y, tool, ed.$('rotation').value, ed.$('scale').value, ed.history.length, ed.future.length, view.free?.x, view.free?.z, view.free?.distance, view.free?.yaw, view.free?.tilt].join('|');
+   if (key === this.previewKey) return;
+   this.previewKey = key;
+   const point = view.pickGround(p.x, p.y);
+   if (!point) { view.hidePlacement(); return; }
+   const now = performance.now();
+   if (now - (this.hoverSyncAt || 0) > 100) { this.hoverSyncAt = now; ed.hoverPoint = point; ed.draw(); } // the 2D map (and the minimap) shows it too
+   let preview = null;
+   try { preview = ed.placementPreview(point); } catch { preview = null; }
+   if (!preview) { view.hidePlacement(); return; }
+   const M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson), y = M.heightAt(world, preview.x, preview.z);
+   const points = preview.points ? preview.points.map((q) => ({ x: q.x, y: (q.y ?? M.heightAt(world, q.x, q.z)) + 0.35, z: q.z })) : [];
+   view.showPlacement({ x: preview.x, y, z: preview.z }, { width: preview.width, depth: preview.depth, rotation: (preview.rotation || 0) * Math.PI / 180, points, spec: preview.spec?.glb ? preview.spec : null, scale: preview.scale || 1, blocked: Boolean(preview.blocked) });
+   this.previewNote = preview.blocked && preview.kind === 'asset' ? preview.blocked : preview.offRoad ? '길 위가 아니에요. 학생이 닿을 수 있게 길 위를 고르면 좋아요.' : '';
+  }
+
+  // [ and ] turn what is being placed by 15 degrees
+  turn(step) {
+   const box = this.editor.$('rotation');
+   if (!box) return;
+   box.value = String((((Number(box.value) || 0) + step) % 360 + 360) % 360);
+   box.dispatchEvent(new Event('input', { bubbles: true })); box.dispatchEvent(new Event('change', { bubbles: true }));
+   this.previewKey = null;
+  }
+
   keyDown(event) {
    if (!this.isOpen || typing(event.target)) return;
    const ed = this.editor;
@@ -204,6 +247,7 @@
    if (ed.walkMode) return; // the walker uses W A S D and the arrows
    if (event.code === 'Space') { this.space = true; event.preventDefault(); return; }
    if (event.code === 'Home') { event.preventDefault(); ed.view.freeReset(); return; }
+   if ((event.code === 'BracketLeft' || event.code === 'BracketRight') && this.mode === 'tool') { event.preventDefault(); this.turn(event.code === 'BracketLeft' ? -15 : 15); return; }
    const k = KEYS[event.code];
    if (k && !event.ctrlKey && !event.metaKey && !event.altKey) { this.held.add(k); event.preventDefault(); }
   }
@@ -221,6 +265,7 @@
    if (h.has('up') || h.has('down')) view.freeRotate(0, ((h.has('up') ? 1 : 0) - (h.has('down') ? 1 : 0)) * 0.9 * delta);
    if (h.has('in') || h.has('out')) view.freeZoom(Math.exp(((h.has('out') ? 1 : 0) - (h.has('in') ? 1 : 0)) * 1.4 * delta));
    this.edgeMove(delta);
+   this.updatePreview();
    this.drawMinimap();
   }
 
@@ -291,7 +336,26 @@
     tool: () => ed.$('tool').value,
     setTool(value) { const select = ed.$('tool'); if (select.value !== value) { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })); } },
     mode: () => self.mode,
-    setMode(mode) { self.mode = mode === 'tool' ? 'tool' : 'view'; self.root.dataset.mode = self.mode; self.emit('mode'); },
+    setMode(mode) { self.mode = mode === 'tool' ? 'tool' : 'view'; self.root.dataset.mode = self.mode; if (self.mode !== 'tool') { ed.view?.hidePlacement(); self.previewKey = null; } self.emit('mode'); },
+    // can the chosen tool be used on the 3D scene (else it is used on the 2D map)
+    usableIn3D: (value) => ed.usableIn3D(value),
+    // registered models: load every kind (resolves when the lists are in), search by name, choose one as the tool
+    loadModels() { ed.openAllAssetGroups(); return ed.allGroupsJob || Promise.resolve(); },
+    models(query = '', limit = 24) {
+     const A = window.EduAssets, needle = String(query).trim().toLocaleLowerCase();
+     return (A?.list?.() || []).filter((item) => item.glb && !item.id.startsWith('builtin:') && (!needle || [item.name, item.englishName, item.libraryGroup].join(' ').toLocaleLowerCase().includes(needle))).slice(0, limit).map((item) => ({ id: item.id, name: item.name, group: item.libraryGroup || '' }));
+    },
+    useModel(id) {
+     const select = ed.$('tool'), value = 'asset:' + id, spec = window.EduAssets?.get(id);
+     if (!spec) return false;
+     if (![...select.options].some((o) => o.value === value)) { const option = document.createElement('option'); option.value = value; option.textContent = '현재 선택 · ' + spec.name; (ed.assetGroup || select).append(option); }
+     if (select.value !== value) { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })); }
+     return true;
+    },
+    modelName: (id) => window.EduAssets?.get(id)?.name || '',
+    rotate: (step) => self.turn(step),
+    // why the ghost under the pointer is red (or a hint about it), '' when nothing to say
+    previewNote: () => self.previewNote || '',
     big2D: (on) => self.big2D(on),
     isBig: () => Boolean(self.isBig),
     edgeScroll: () => self.settings.edgeScroll,
