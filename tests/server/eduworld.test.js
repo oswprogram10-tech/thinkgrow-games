@@ -1011,3 +1011,76 @@ test('explain turns codes into Korean', () => {
     assert.ok(studentMessages[code], code);
   }
 });
+
+// ---------------------------------------------------------------- what a class keeps (lessons, ended runs, saved copy)
+test('eduworld: a teacher deletes a saved lesson (current version only); a started run keeps its copy', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const t = who('teacher', 1);
+  const { record, snapshot } = await startLesson(proc);
+  const del = (body, ctx = t) => call(proc, ctx, 'POST', `/api/lessons/${record.id}/delete`, body);
+  assert.equal((await del({ expectedVersion: record.version }, who('student', 1))).status, 403);
+  assert.equal((await del({ expectedVersion: record.version - 1 })).json().error, 'EDIT_CONFLICT');
+  const done = await del({ expectedVersion: record.version });
+  assert.equal(done.status, 200, done.text);
+  assert.deepEqual((await call(proc, t, 'GET', '/api/lessons')).json(), []);
+  const now = (await call(proc, t, 'GET', '/api/state?classId=c1')).json();
+  assert.equal(now.run.id, snapshot.run.id);
+  assert.equal(now.run.lesson.title, record.draft.title, 'the running run still has its lesson');
+  assert.equal((await del({ expectedVersion: record.version })).json().error, 'LESSON_FORBIDDEN');
+  proc.stop();
+});
+
+test('eduworld: ended runs keep only results, answers and the roster, and at most 20 stay', () => {
+  const m = modelRoom('ck');
+  const t = m.contextActor(who('teacher', 1, 'ck'));
+  for (const n of [1, 2]) m.contextActor(who('student', n, 'ck'));
+  const lesson = Lessons.defaultLesson('english');
+  lesson.curriculum = { ...lesson.curriculum, reviewed: true, standardCode: 'X' };
+  const rec = m.createLesson(t, lesson);
+  const pub = m.publish(t, rec.id, rec.version);
+  const ids = [];
+  for (let k = 0; k < 25; k += 1) {
+    const runId = m.start(t, { classId: 'ck', lessonId: rec.id, revisionId: pub.revisions[0].id }).run.id;
+    ids.push(runId);
+    m.data.runs[runId].results['x:0'] = { pairId: 'x', round: 0 };
+    m.control(t, { classId: 'ck', runId, action: 'end' });
+    assert.deepEqual(m.data.runs[runId].receipts, {}, 'receipts go when a run ends');
+  }
+  const runs = Object.values(m.data.runs);
+  assert.equal(runs.length, 21, '20 ended runs and the current one');
+  const current = m.data.runs[ids.at(-1)];
+  assert.ok(current.lesson && !current.compact, 'the current run is whole');
+  const old = m.data.runs[ids.at(-2)];
+  assert.equal(old.compact, true);
+  assert.equal(old.lesson, undefined);
+  assert.deepEqual(old.results, { 'x:0': { pairId: 'x', round: 0 } });
+  assert.deepEqual(Object.values(old.actors).map((a) => a.name).sort(), ['학생1', '학생2']);
+  assert.equal(m.data.runs[ids[0]], undefined, 'the oldest went');
+  // a failed start leaves the ended current run whole (the screens still read it)
+  assert.throws(() => m.start(t, { classId: 'ck', lessonId: rec.id, revisionId: 'nope' }), /REVISION_NOT_FOUND/);
+  assert.ok(m.data.runs[ids.at(-1)].lesson);
+  assert.ok(m.snapshot(t, 'ck').run.lesson);
+});
+
+test('eduworld: walking alone does not change the saved copy; a real change does', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const { snapshot } = await startLesson(proc);
+  const students = [who('student', 1), who('student', 2)];
+  for (const [i, s] of students.entries()) await connectTab(proc, s, `tab-student-${i + 1}`);
+  const roles = [];
+  for (const [i, s] of students.entries()) roles.push((await call(proc, s, 'GET', `/api/state?classId=c1&tabId=tab-student-${i + 1}`)).json().run.pair.role);
+  const r = roles.indexOf('runner');
+  const saved = async () => (await http(`${proc.base}/__thinkgrow/state?class_id=c1`)).json();
+  const before = await saved();
+  for (let n = 1; n <= 3; n += 1) await call(proc, students[r], 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: `req-walk-${n}`, tabId: `tab-student-${r + 1}`, action: 'move', x: 1, z: 0, seq: n });
+  const unchanged = await http(`${proc.base}/__thinkgrow/state?class_id=c1&have=${before.digest}`);
+  assert.equal(unchanged.status, 304, 'the gateway has nothing new to save');
+  await call(proc, students[1 - r], 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: 'req-help-walk', tabId: `tab-student-${2 - r}`, action: 'help' });
+  const after = await saved();
+  assert.notEqual(after.digest, before.digest);
+  const runner = Object.values(after.state.data.runs[snapshot.run.id].actors).find((a) => a.id === students[r].actor_id);
+  assert.ok(runner.x > 0, 'the walk is in the saved copy with the next real change');
+  proc.stop();
+});

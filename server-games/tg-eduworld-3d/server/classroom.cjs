@@ -8,6 +8,8 @@ function lessonAssetRows(lesson){const ids=[];const walk=v=>{if(Array.isArray(v)
 // extra: more fields for the error answer ({message, assetIds}); only lesson import uses it.
 class Fault extends Error{constructor(code,status=400,extra=null){super(code);this.code=code;this.status=status;this.extra=extra;}}
 const LESSON_FORMAT='tg-eduworld-lesson/v1',MAX_LESSONS=100,SHARE_ID=/^[0-9a-f]{64}$/;
+// Ended runs kept per class (compacted: results, written answers and the roster, without the lesson copy).
+const KEEP_ENDED_RUNS=20;
 // The share a lesson was imported from, as the app named it: {id (64 hex), authorName (40 characters)} or null.
 function cleanSource(source){
  if(source===undefined||source===null)return null;
@@ -122,11 +124,24 @@ class Classroom{
  publish(actor,lessonId,expectedVersion){const row=this.lessonOwner(actor,lessonId);need(row.version===expectedVersion,'EDIT_CONFLICT',409);try{Lessons.validate(row.draft,{overlap:false});}catch(e){throw new Fault(e.message,400);}need(row.draft.curriculum.reviewed&&row.draft.curriculum.standardCode.trim(),'CURRICULUM_REVIEW_REQUIRED',409);need(row.revisions.length<50,'REVISION_LIMIT',409);
   const revision={id:id(),number:row.revisions.length+1,lesson:clone(row.draft),createdAt:this.now()};row.revisions.push(revision);row.version++;this.save();return clone(row);
  }
+ // A teacher of this class deletes a saved lesson (with its revisions). A run already started keeps its own copy.
+ deleteLesson(actor,lessonId,expectedVersion){const row=this.lessonOwner(actor,lessonId);need(row.version===expectedVersion,'EDIT_CONFLICT',409);delete this.data.lessons[lessonId];this.save();return {ok:true,id:lessonId};}
+ // Ended runs that are not the class's current run keep only what may be looked back at (who played with whom,
+ // results, written answers); the lesson copy, positions and request receipts go. At most KEEP_ENDED_RUNS stay.
+ compactRuns(currentId){
+  for(const r of Object.values(this.data.runs)){
+   if(r.id===currentId||r.status!=='ended'||r.compact)continue;
+   this.data.runs[r.id]={id:r.id,classId:r.classId,ownerId:r.ownerId,lessonId:r.lessonId,revisionId:r.revisionId,status:'ended',compact:true,title:r.lesson?.title||'',subject:r.lesson?.subject||'',mode:r.mode||'lesson',createdAt:r.createdAt,endedAt:r.endedAt||null,
+    pairs:(r.pairs||[]).map(p=>({id:p.id,members:[...p.members],round:p.round,status:p.status,attempts:p.attempts})),actors:Object.fromEntries(Object.values(r.actors||{}).map(a=>[a.id,{id:a.id,name:a.name}])),results:r.results||{},processResponses:r.processResponses||{}};
+  }
+  const kept=Object.values(this.data.runs).filter(r=>r.compact).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  for(const r of kept.slice(0,Math.max(0,kept.length-KEEP_ENDED_RUNS)))delete this.data.runs[r.id];
+ }
  library(actor){this.teacher(actor);return Object.values(this.data.lessons).map(clone);}
  classes(actor){this.teacher(actor);return Object.values(this.data.classes).map(clone);}
  start(actor,{classId,lessonId,revisionId=null,practice=false,mode='lesson'}){
   const row=this.owner(actor,classId),record=this.lessonOwner(actor,lessonId);const old=this.data.runs[row.currentRun];need(!old||old.status==='ended','RUN_ALREADY_ACTIVE',409);
-  need(row.students.length>=2,'NEED_TWO_STUDENTS',409);need(Object.keys(this.data.runs).length<200,'RUN_ARCHIVE_LIMIT',409);
+  need(row.students.length>=2,'NEED_TWO_STUDENTS',409);this.compactRuns(row.currentRun);need(Object.keys(this.data.runs).length<200,'RUN_ARCHIVE_LIMIT',409);
   const revision=revisionId?record.revisions.find(r=>r.id===revisionId):null;need(!revisionId||revision,'REVISION_NOT_FOUND',404);
   need(revision||(practice&&!this.proxy),'PUBLISHED_REVISION_REQUIRED',409);
   const lesson=clone(revision?revision.lesson:record.draft);try{Lessons.validate(lesson,{overlap:false});}catch(e){throw new Fault(e.message,400);}need(!this.proxy||lesson.curriculum.reviewed,'CURRICULUM_REVIEW_REQUIRED',409);
@@ -135,7 +150,7 @@ class Classroom{
   row.students.forEach(s=>{run.actors[s.id]={id:s.id,name:s.name,x:0,y:Lessons.heightAt(lesson,0,0),z:0,heading:Math.PI,lastSeq:0,help:false};});
   for(let i=0;i<row.students.length;i+=2)run.pairs.push(this.newPair(lesson,row.students.slice(i,i+2).map(s=>s.id),''));
   if(mode==='explore'){run.mode='explore';for(const a of Object.values(run.actors))Object.assign(a,{spaceId:'outdoor',floorId:'ground',spaceEpoch:0});}
-  run.worldHash=Lessons.worldFor(lesson).fingerprint;this.data.runs[run.id]=run;row.currentRun=run.id;this.save();return this.snapshot(actor,classId);
+  run.worldHash=Lessons.worldFor(lesson).fingerprint;this.data.runs[run.id]=run;row.currentRun=run.id;this.compactRuns(run.id);this.save();return this.snapshot(actor,classId);
  }
  runFor(actor,classId,runId){this.classFor(actor,classId);const row=this.data.classes[classId],run=this.data.runs[row.currentRun];need(run&&run.id===runId&&run.status==='running','RUN_STALE',409);return run;}
  pairFor(run,actorId){const pair=run.pairs.find(p=>p.members.includes(actorId));need(pair,'PAIR_NOT_FOUND',409);return pair;}
@@ -229,7 +244,7 @@ class Classroom{
  }
  control(actor,{classId,runId,action,studentId,partnerId,x,z,processId,stepIndex,dx,dz,seq}){
   this.owner(actor,classId);const run=this.runFor(actor,classId,runId);
-  if(action==='freeze'){run.frozen=true;if(run.mode==='explore')for(const a of Object.values(run.actors)){delete a.pendingEntry;a.spaceEpoch=(a.spaceEpoch||0)+1;this.moves.delete(run.id+':'+a.id);}}else if(action==='resume')run.frozen=false;else if(action==='end'){run.status='ended';if(run.mode==='explore')for(const a of Object.values(run.actors))SpacesRuntime.reset(this,run,a);}
+  if(action==='freeze'){run.frozen=true;if(run.mode==='explore')for(const a of Object.values(run.actors)){delete a.pendingEntry;a.spaceEpoch=(a.spaceEpoch||0)+1;this.moves.delete(run.id+':'+a.id);}}else if(action==='resume')run.frozen=false;else if(action==='end'){run.status='ended';run.endedAt=this.now();run.receipts={};if(run.mode==='explore')for(const a of Object.values(run.actors))SpacesRuntime.reset(this,run,a);}
   else if(action==='gather'){for(const a of Object.values(run.actors)){if(run.mode==='explore')SpacesRuntime.reset(this,run,a);else{a.x=0;a.y=Lessons.heightAt(run.lesson,0,0);a.z=0;}}}
   else if(action==='teleport'){need(run.actors[studentId]&&Number.isFinite(x)&&Number.isFinite(z)&&Lessons.walkable(run.lesson,x,z),'TELEPORT_INVALID');run.actors[studentId].x=x;run.actors[studentId].y=Lessons.heightAt(run.lesson,x,z);run.actors[studentId].z=z;if(run.mode==='explore')SpacesRuntime.reset(this,run,run.actors[studentId],{x,z});}
   else if(action==='assign-pair'){
@@ -321,7 +336,9 @@ class Classroom{
    if(run.teacherDemo)run.teacherDemo.active=false;
    this.dirty=true;
   }
-  else throw new Fault('CONTROL_INVALID');this.save();return {ok:true};
+  else throw new Fault('CONTROL_INVALID');
+  // the demo avatar walks like a student: marked dirty, saved with the next real change or the periodic flush
+  if(!['demo_move','demo_ping','demo_keepalive'].includes(action))this.save();return {ok:true};
  }
  // The catalog rows of the models this run's lesson uses (students never load the catalog).
  assetRows(run){if(!this.rowsCache)this.rowsCache=new Map();if(!this.rowsCache.has(run.id)){this.rowsCache.set(run.id,lessonAssetRows(run.lesson));if(this.rowsCache.size>20)this.rowsCache.delete(this.rowsCache.keys().next().value);}return this.rowsCache.get(run.id);}

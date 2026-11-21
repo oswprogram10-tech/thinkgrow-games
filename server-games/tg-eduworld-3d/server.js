@@ -73,7 +73,10 @@ const rooms = createRooms({ create: createRoom });
 
 state.persist({
   rooms,
-  exportState: (room) => room.store.data,
+  // What the gateway saves is the class data as of its last real save (store.lastGood). A move only marks the
+  // data dirty, so while students just walk the saved copy does not change and the gateway's pull is a 304;
+  // positions reach the saved copy at the next real change or within POSITION_SAVE_MS (flushed below).
+  exportState: (room) => JSON.parse(room.store.lastGood),
   importState: (ctx, saved) => {
     const data = checkData(saved);
     // A saved class may only hold itself: refuse a copy that names other classes (same rule as the
@@ -169,6 +172,14 @@ function openStream(req, res, room, current, url) {
 }
 
 let streamBytes = 0;
+// Positions and the teacher's demo avatar change without a save (model.dirty): keep them at most this old in
+// the saved copy. A server that stops loses at most that much walking, never progress.
+const POSITION_SAVE_MS = 30000;
+const flusher = setInterval(() => {
+  for (const { room } of rooms.all()) { try { room.model.flush(); } catch { /* STATE_WRITE_FAILED: the last good copy stays */ } }
+}, POSITION_SAVE_MS);
+flusher.unref();
+
 const ticker = setInterval(() => {
   const now = Date.now();
   for (const { room } of rooms.all()) for (const client of [...room.clients]) streamBytes += client.connection.tick(now);
@@ -210,8 +221,9 @@ async function handleApi(req, res, route, url, ctx) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Fault('LESSON_FORMAT_INVALID');
     return send(res, 200, withRows(model.importLesson(current, input.data, input.source)));
   }
-  const lessonMatch = route.match(/^\/api\/lessons\/([A-Za-z0-9_-]+)(\/(?:publish|update|export))?$/);
+  const lessonMatch = route.match(/^\/api\/lessons\/([A-Za-z0-9_-]+)(\/(?:publish|update|export|delete))?$/);
   if (lessonMatch) {
+    if (lessonMatch[2] === '/delete' && req.method === 'POST') { const data = await body(req); return send(res, 200, model.deleteLesson(current, lessonMatch[1], data.expectedVersion)); }
     if (lessonMatch[2] === '/export' && req.method === 'GET') return send(res, 200, model.exportLesson(current, lessonMatch[1]));
     if (lessonMatch[2] === '/publish' && req.method === 'POST') { const data = await body(req); return send(res, 200, withRows(model.publish(current, lessonMatch[1], data.expectedVersion))); }
     if (!lessonMatch[2] && req.method === 'GET') return send(res, 200, withRows(model.lessonOwner(current, lessonMatch[1])));

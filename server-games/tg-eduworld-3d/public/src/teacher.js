@@ -61,6 +61,16 @@
  }
  document.querySelectorAll('[data-panel]').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.studio-panel').forEach(panel=>panel.hidden=panel.id!==button.dataset.panel);document.querySelectorAll('[data-panel]').forEach(other=>other.classList.toggle('selected',other===button));if(button.dataset.panel==='run-panel')live().catch(e=>notice(e.message,true));}));
  $('#load-lesson').addEventListener('click',safe(async()=>{if(!$('#library').value)return;record=useRecord(await api.request('lessons/'+$('#library').value));draft=Lessons.clone(record.draft);fill();notice('최신 저장본을 불러왔습니다.');}));
+ // Deleting a saved lesson takes two presses (dialogs are blocked in the sandbox): the first arms the button for 5 s.
+ let deleteArmed=null;
+ $('#delete-lesson').addEventListener('click',safe(async()=>{
+  const id=$('#library').value,row=library.find(l=>l.id===id),button=$('#delete-lesson');if(!row)throw Error('삭제할 수업을 먼저 골라 주세요.');
+  if(deleteArmed?.id!==id){clearTimeout(deleteArmed?.timer);deleteArmed={id,timer:setTimeout(()=>{deleteArmed=null;button.textContent='삭제';},5000)};button.textContent='한 번 더 누르면 삭제';notice('"'+row.draft.title+'" 수업과 판본을 모두 지웁니다. 지우려면 5초 안에 한 번 더 누르세요.');return;}
+  clearTimeout(deleteArmed.timer);deleteArmed=null;button.textContent='삭제';
+  await api.request('lessons/'+id+'/delete',{method:'POST',data:{expectedVersion:row.version}});
+  const open=record?.id===id;if(open){record=null;fill();}await refresh();
+  notice(open?'수업을 삭제했습니다. 편집기의 내용은 저장하지 않은 초안으로 남아 있습니다.':'수업을 삭제했습니다.');
+ }));
  $('#new-lesson').addEventListener('click',safe(async()=>{draft=Lessons.defaultLesson($('#subject').value,Core.parseSeed($('#lesson-seed').value.trim()));record=null;fill();notice('새 수업 초안을 만들었습니다.');}));
  $('#lesson-seed').addEventListener('change',safe(async()=>{editor.changeSeed(Core.parseSeed($('#lesson-seed').value.trim()));}));
  $('#save-lesson').addEventListener('click',safe(save));
