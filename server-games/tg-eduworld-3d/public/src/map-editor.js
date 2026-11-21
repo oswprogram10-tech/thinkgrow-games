@@ -169,7 +169,7 @@
    }));
    this.$('road-empty').addEventListener('click',safe(()=>{
     if(this.lesson.schema!==2)throw Error('새 지형으로 복사한 뒤 사용해 주세요.');
-    const next=L.clone(this.lesson);next.map.roadMode='manual';next.map.roadGraph={version:2,nodes:[],segments:[]};
+    const next=L.clone(this.lesson);next.map.roadMode='manual';next.map.roadGraph={version:2,nodes:[],segments:[]};next.closures=[];
     this.commit(next,'길을 모두 비웠습니다. 시작 지점(0, 0)에서 수업 장소까지 길을 이어 그려야 수업을 시작할 수 있어요. 되돌리기로 돌아갈 수 있습니다.');
    }));
    this.$('road-auto').addEventListener('click',safe(()=>{
@@ -527,10 +527,10 @@
    if(raw.length===2){c1=raw[0];c2=raw[1];}
    else if(raw.length===1){c1={x:p0.x+(raw[0].x-p0.x)*2/3,z:p0.z+(raw[0].z-p0.z)*2/3};c2={x:p3.x+(raw[0].x-p3.x)*2/3,z:p3.z+(raw[0].z-p3.z)*2/3};}
    else{c1={x:p0.x+(p3.x-p0.x)/3,z:p0.z+(p3.z-p0.z)/3};c2={x:p0.x+(p3.x-p0.x)*2/3,z:p0.z+(p3.z-p0.z)*2/3};}
-   const mix=(a,b,u=t)=>({x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u}),a=mix(p0,c1),b=mix(c1,c2),c=mix(c2,p3),d=mix(a,b),e=mix(b,c),middle=mix(d,e),junction={id:'n-'+crypto.randomUUID().replaceAll('-','').slice(0,8),x:Math.round(middle.x*1000)/1000,z:Math.round(middle.z*1000)/1000};
+   const mix=(a,b,u=t)=>({x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u}),a=mix(p0,c1),b=mix(c1,c2),c=mix(c2,p3),d=mix(a,b),e=mix(b,c),middle=mix(d,e),junction={id:this.roadId(graph,'n'),x:Math.round(middle.x*1000)/1000,z:Math.round(middle.z*1000)/1000};
    graph.nodes.push(junction);graph.segments.splice(graph.segments.indexOf(old),1,
-    {id:'s-'+crypto.randomUUID().replaceAll('-','').slice(0,8),from:old.from,to:junction.id,width:old.width,controlPoints:[a,d]},
-    {id:'s-'+crypto.randomUUID().replaceAll('-','').slice(0,8),from:junction.id,to:old.to,width:old.width,controlPoints:[e,c]});
+    {id:this.roadId(graph,'s'),from:old.from,to:junction.id,width:old.width,controlPoints:[a,d].map(p=>({x:Math.round(p.x*10)/10,z:Math.round(p.z*10)/10}))},
+    {id:this.roadId(graph,'s'),from:junction.id,to:old.to,width:old.width,controlPoints:[e,c].map(p=>({x:Math.round(p.x*10)/10,z:Math.round(p.z*10)/10}))});
    return junction;
   }
   beginRoadSketch(x,z,pointerId,captureTarget=this.canvas){
@@ -560,7 +560,7 @@
      if(existing&&last?.id===existing.id)continue;
      if(last&&Math.hypot(point.x-last.x,point.z-last.z)<2)continue;
      let node=existing;
-     if(!node){if(graph.nodes.length>=M.ROAD_LIMITS.nodes)throw Error('도로망 점 한도에 도달했습니다. 짧은 구간으로 나누거나 필요 없는 도로 점을 지워 주세요.');node={id:'n-'+crypto.randomUUID().replaceAll('-','').slice(0,8),x:point.x,z:point.z};graph.nodes.push(node);}
+     if(!node){if(graph.nodes.length>=M.ROAD_LIMITS.nodes)throw Error('도로망 점 한도에 도달했습니다. 짧은 구간으로 나누거나 필요 없는 도로 점을 지워 주세요.');node={id:this.roadId(graph,'n'),x:point.x,z:point.z};graph.nodes.push(node);}
      route.push(node);
     }
     if(route.length<2)throw Error('서로 다른 도로 점 두 곳을 선택해 주세요.');
@@ -813,7 +813,7 @@
     }
     if(this.roadDraft.from===best.node.id)throw Error('서로 다른 두 노드를 선택해 주세요.');
     const width=Number(this.$('river-width').value)||6.4;
-    graph.segments.push({id:'s-'+crypto.randomUUID().slice(0,8),from:this.roadDraft.from,to:best.node.id,width});
+    graph.segments.push({id:this.roadId(graph,'s'),from:this.roadDraft.from,to:best.node.id,width});
     this.roadDraft=null;this.roadHint();
     this.commit(next,'두 노드를 직선 도로 구간으로 연결했습니다.');return;}
    if(tool==='road-curve'){
@@ -832,7 +832,7 @@
     if(!best)throw Error('곡선 도로의 도착 노드 가까이를 클릭해 주세요.');
     if(this.roadDraft.from===best.node.id)throw Error('시작점과 다른 도착 노드를 클릭해 주세요.');
     const width=Number(this.$('river-width').value)||6.4;
-    graph.segments.push({id:'s-'+crypto.randomUUID().slice(0,8),from:this.roadDraft.from,to:best.node.id,width,controlPoints:[this.roadDraft.control]});
+    graph.segments.push({id:this.roadId(graph,'s'),from:this.roadDraft.from,to:best.node.id,width,controlPoints:[this.roadDraft.control]});
     this.roadDraft=null;this.roadHint();
     this.commit(next,'곡선 도로 구간을 연결했습니다.');return;}
    if(tool==='road-delete'){
@@ -1151,15 +1151,20 @@
       if(best) return best.node;
     }
     if(graph.nodes.length >= M.ROAD_LIMITS.nodes) throw Error(`도로 노드 한도(${M.ROAD_LIMITS.nodes}개)에 도달했습니다. 기존 도로를 정리해 주세요.`);
-    const nid = 'n-' + crypto.randomUUID().slice(0, 8);
+    const nid = this.roadId(graph, 'n');
     const node = { id: nid, x: Math.round(x*10)/10, y: Math.round(y*10)/10, z: Math.round(z*10)/10 };
     graph.nodes.push(node);
     return node;
    }
 
+   // short random id, never one the graph already has
+   roadId(graph, prefix){
+    for(;;){const id=prefix+'-'+crypto.randomUUID().replaceAll('-','').slice(0,8);if(!graph.nodes.some(n=>n.id===id)&&!graph.segments.some(s=>s.id===id))return id;}
+   }
+
    addRoadSegmentWithAutoJunction(graph, aNode, bNode, width, isCurve=false, controlPoints=null){
-    if(graph.nodes.length >= M.ROAD_LIMITS.nodes || graph.segments.length >= M.ROAD_LIMITS.segments){
-      throw Error(`도로망 편집 한도(노드 ${M.ROAD_LIMITS.nodes}개, 구간 ${M.ROAD_LIMITS.segments}개)에 도달했습니다. 기존 도로를 정리해 주세요.`);
+    if(graph.segments.length >= M.ROAD_LIMITS.segments){
+      throw Error(`도로망 편집 한도(구간 ${M.ROAD_LIMITS.segments}개)에 도달했습니다. 기존 도로를 정리해 주세요.`);
     }
     const len = Math.hypot(bNode.x - aNode.x, bNode.z - aNode.z);
     if(len < 1.5) throw Error('도로 구간 길이가 너무 짧습니다 (최소 1.5단위).');
@@ -1262,34 +1267,48 @@
     }
 
     if(hits.length === 0){
-      const seg = { id: 's-' + crypto.randomUUID().slice(0,8), from: aNode.id, to: bNode.id, width, ...(segType !== 'ground' ? { type: segType } : {}) };
-      if(isCurve && controlPoints?.length) seg.controlPoints = controlPoints;
+      const seg = { id: this.roadId(graph, 's'), from: aNode.id, to: bNode.id, width, ...(segType !== 'ground' ? { type: segType } : {}) };
+      if(isCurve && controlPoints?.length) seg.controlPoints = controlPoints.map(r1);
       graph.segments.push(seg);
       return { nodes: [], segments: [seg] };
     }
 
     hits.sort((a, b) => a.tNew - b.tNew);
 
-    if(graph.nodes.length + hits.length > M.ROAD_LIMITS.nodes || graph.segments.length + hits.length * 2 > M.ROAD_LIMITS.segments){
+    // each crossing adds a node and splits an old and the new road: 2 more segments each, plus the new road itself
+    if(graph.nodes.length + hits.length > M.ROAD_LIMITS.nodes || graph.segments.length + hits.length * 2 + 1 > M.ROAD_LIMITS.segments){
       throw Error(`도로망 편집 한도(노드 ${M.ROAD_LIMITS.nodes}개, 구간 ${M.ROAD_LIMITS.segments}개)를 초과합니다.`);
     }
 
+    const byOld = new Map();
     for(const h of hits){
-      const jNode = { id: 'n-' + crypto.randomUUID().slice(0,8), x: Math.round(h.x*10)/10, y: Math.round(h.y*10)/10, z: Math.round(h.z*10)/10 };
+      const jNode = { id: this.roadId(graph, 'n'), x: Math.round(h.x*10)/10, y: Math.round(h.y*10)/10, z: Math.round(h.z*10)/10 };
       graph.nodes.push(jNode);
       h.jNode = jNode;
-      const sIdx = graph.segments.findIndex(s => s.id === h.oldSeg.id);
-      if(sIdx !== -1){
-        const old = graph.segments[sIdx];
-        const segA = { id: 's-' + crypto.randomUUID().slice(0,8), from: old.from, to: jNode.id, width: old.width, ...(old.type && old.type !== 'ground' ? { type: old.type } : {}) };
-        const segB = { id: 's-' + crypto.randomUUID().slice(0,8), from: jNode.id, to: old.to, width: old.width, ...(old.type && old.type !== 'ground' ? { type: old.type } : {}) };
-        if(old.controlPoints && old.controlPoints.length >= 1){
-          const split = splitCurve(h.oA, old.controlPoints, h.oB, h.tOld);
-          segA.controlPoints = split.left.map(r1);
-          segB.controlPoints = split.right.map(r1);
+      if(!byOld.has(h.oldSeg.id)) byOld.set(h.oldSeg.id, []);
+      byOld.get(h.oldSeg.id).push(h);
+    }
+    // an old road crossed more than once is cut at every crossing, in order along it
+    for(const [oldId, group] of byOld){
+      const sIdx = graph.segments.findIndex(s => s.id === oldId);
+      if(sIdx === -1) continue;
+      const old = graph.segments[sIdx], kind = old.type && old.type !== 'ground' ? { type: old.type } : {};
+      group.sort((a, b) => a.tOld - b.tOld);
+      const pieces = [];
+      let from = old.from, p0 = group[0].oA, cps = old.controlPoints || [], prevT = 0;
+      for(const h of group){
+        const piece = { id: this.roadId(graph, 's'), from, to: h.jNode.id, width: old.width, ...kind };
+        if(cps.length){
+          const split = splitCurve(p0, cps, h.oB, (h.tOld - prevT) / (1 - prevT));
+          piece.controlPoints = split.left.map(r1);
+          p0 = split.mid; cps = split.right; prevT = h.tOld;
         }
-        graph.segments.splice(sIdx, 1, segA, segB);
+        pieces.push(piece);
+        from = h.jNode.id;
       }
+      const tail = { id: this.roadId(graph, 's'), from, to: old.to, width: old.width, ...kind };
+      if(cps.length) tail.controlPoints = cps.map(r1);
+      graph.segments.splice(sIdx, 1, ...pieces, tail);
     }
 
     let prev = aNode;
@@ -1299,7 +1318,7 @@
 
     for(let i=0; i<hits.length; i++){
       const curJ = hits[i].jNode;
-      const s = { id: 's-' + crypto.randomUUID().slice(0,8), from: prev.id, to: curJ.id, width, ...(segType !== 'ground' ? { type: segType } : {}) };
+      const s = { id: this.roadId(graph, 's'), from: prev.id, to: curJ.id, width, ...(segType !== 'ground' ? { type: segType } : {}) };
       if(isNewCurve){
         const localT = (hits[i].tNew - curT) / (1 - curT);
         const split = splitCurve(curP0, curCps, curP2, localT);
@@ -1312,12 +1331,34 @@
       newAddedSegs.push(s);
       prev = curJ;
     }
-    const lastSeg = { id: 's-' + crypto.randomUUID().slice(0,8), from: prev.id, to: bNode.id, width, ...(segType !== 'ground' ? { type: segType } : {}) };
+    const lastSeg = { id: this.roadId(graph, 's'), from: prev.id, to: bNode.id, width, ...(segType !== 'ground' ? { type: segType } : {}) };
     if(isNewCurve){
       lastSeg.controlPoints = curCps.map(r1);
     }
     graph.segments.push(lastSeg);
     newAddedSegs.push(lastSeg);
+
+    // Crossing the same road twice leaves the old and the new road both joining the same two
+    // junctions, which a road network may not have: give the new piece its own midpoint.
+    const midNodes = [];
+    const pairOf = seg => [seg.from, seg.to].sort().join('|');
+    for(const seg of [...newAddedSegs]){
+      if(!graph.segments.some(other => other !== seg && pairOf(other) === pairOf(seg))) continue;
+      if(graph.nodes.length + 1 > M.ROAD_LIMITS.nodes || graph.segments.length + 1 > M.ROAD_LIMITS.segments)
+        throw Error(`도로망 편집 한도(노드 ${M.ROAD_LIMITS.nodes}개, 구간 ${M.ROAD_LIMITS.segments}개)를 초과합니다.`);
+      const from = graph.nodes.find(n => n.id === seg.from), to = graph.nodes.find(n => n.id === seg.to);
+      let mid, left = null, right = null;
+      if(seg.controlPoints?.length){ const split = splitCurve(from, seg.controlPoints, to, 0.5); mid = split.mid; left = split.left.map(r1); right = split.right.map(r1); }
+      else mid = lerp(from, to, 0.5);
+      const midY = roadY(seg.type || 'ground', nodeY(from), nodeY(to), 0.5, mid.x, mid.z);
+      const node = { id: this.roadId(graph, 'n'), x: Math.round(mid.x*10)/10, y: Math.round(midY*10)/10, z: Math.round(mid.z*10)/10 };
+      graph.nodes.push(node); midNodes.push(node);
+      const second = { id: this.roadId(graph, 's'), from: node.id, to: seg.to, width: seg.width, ...(seg.type ? { type: seg.type } : {}) };
+      seg.to = node.id;
+      if(left){ seg.controlPoints = left; second.controlPoints = right; }
+      graph.segments.splice(graph.segments.indexOf(seg) + 1, 0, second);
+      newAddedSegs.splice(newAddedSegs.indexOf(seg) + 1, 0, second);
+    }
 
     return { nodes: hits.map(h => h.jNode), segments: newAddedSegs };
    }

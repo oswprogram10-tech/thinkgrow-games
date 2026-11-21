@@ -133,7 +133,7 @@
   SPAWN_BLOCKED:'광장을 막는 배치는 사용할 수 없습니다.',
   CLOSURE_INVALID:'이 지도에 있는 도로 구간을 골라 주세요.',
   CLOSURE_DUPLICATE:'이미 통행을 막은 도로 구간입니다.',
-  DESTINATION_UNREACHABLE:'시작 지점(0, 0)에서 수업 장소까지 길이 이어져 있지 않아요. 길을 이어 그리거나, 하천·호수가 길을 끊지 않았는지 확인해 주세요.',
+  DESTINATION_UNREACHABLE:'시작 지점(0, 0)에서 목적지(수업 장소)까지 길이 이어져 있지 않아요. 길을 이어 그리거나, 하천·호수가 길을 끊지 않았는지 확인해 주세요.',
   FEATURE_LIMIT:'지형 요소는 한 수업에 60개까지 저장할 수 있어요.',
   FEATURE_INVALID:'지형 요소의 형식을 확인해 주세요.',
   FEATURES_VERSION_INVALID:'지원하지 않는 지형 요소 버전입니다. 최신 형식으로 다시 저장해 주세요.',
@@ -181,7 +181,7 @@
   ROAD_CONTROL_OUT_OF_BOUNDS:'도로 곡선의 제어점이 지도 범위를 벗어났습니다. 점을 지도 안으로 옮겨 주세요.',
   ROAD_SEGMENT_OFF_LAND:'도로 구간이 지도 밖이나 바다로 나갈 수 없습니다.',
   ROAD_SEGMENT_IN_WATER:'도로가 물(하천·호수)을 건널 수 없습니다. 다리는 아직 지원되지 않습니다.',
-  ROAD_TOO_STEEP:'도로의 경사가 너무 가파릅니다 (최대 55%).',
+  ROAD_TOO_STEEP:'이 길은 너무 가팔라요. 완만한 쪽으로 돌아가게 그리거나 땅 높이를 다듬어 주세요.',
   ROAD_SPAWN_DISCONNECTED:'시작 지점(0, 0)과 연결된 도로가 필요합니다.'
  };
  // Short, plain sentences for children (grades 3 to 6). Anything not listed here falls back to `messages`.

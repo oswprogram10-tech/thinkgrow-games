@@ -1,7 +1,8 @@
 // eduworld-3d map generator (public/src/map.js) and the lesson world built on it (lessons.js), in
 // plain node: the automatic town (big blocks, every street reachable, places joined to the streets),
 // determinism, roads drawn by hand (ground height of nodes without y, walking along a free curve),
-// generated buildings and trees kept off water, and the hand-drawn road limits against the 64KB lesson.
+// generated buildings and trees kept off water, the hand-drawn road limits against the 64KB lesson, and
+// the editor's road junctions (map-editor.js, called without a page).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -112,4 +113,64 @@ test('eduworld map: a road network at the hand-drawn limits still fits in a less
   const bytes = new TextEncoder().encode(JSON.stringify(lesson)).byteLength;
   assert.ok(bytes < 58000, `${bytes} bytes leaves too little of the 64000 for places, models and terrain`);
   assert.throws(() => M.normalizeRoadGraphV2({ version: 2, nodes: [...nodes, { id: 'n-x', x: 0, z: 0 }], segments }), /ROAD_GRAPH_INVALID/);
+});
+
+test('eduworld map: a closed road piece of the old town keeps its road (its closure stays valid)', () => {
+  let checked = 0;
+  for (const seed of [13, 26, 39, 52, 65]) {
+    const lesson = reviewed(L.defaultLesson('english', seed));
+    const plain = M.generate(lesson.seed, lesson.map);
+    // an off-line grid piece (x 48 is not a street line), one cell long, on land
+    const edge = [[48, 60], [48, -60], [-48, 60], [-48, -60]].map(([x, z]) => ({ a: { x, z }, b: { x, z: z + 12 } }))
+      .find((e) => M.onLand(plain, e.a.x + 1, e.a.z + 1) && M.onLand(plain, e.b.x - 1, e.b.z - 1) && !M.walkable(plain, e.a.x, e.a.z + 6));
+    if (!edge) continue;
+    const closed = { ...lesson, closures: [edge] };
+    try { L.validate(closed); } catch (error) { if (error.message !== 'CLOSURE_INVALID') continue; throw error; } // e.g. cut by water
+    const key = M.edgeKey(edge.a, edge.b);
+    assert.ok(L.worldFor(closed).segments.some((seg) => M.edgeKey(seg.a, seg.b) === key), 'the closed piece is still a road');
+    checked++;
+  }
+  assert.ok(checked >= 2, `only ${checked} seeds had an off-street piece to close`);
+});
+
+test('eduworld editor: crossings become junctions, a road crossed twice stays a valid network, the segment limit holds', async () => {
+  globalThis.window.EduMap = M; globalThis.window.EduLessons = L;
+  globalThis.window.EduWorldCore ??= require(join(SRC, 'core.js'));
+  globalThis.window.EduMessages ??= require(join(SRC, 'messages.js'));
+  require(join(SRC, 'map-editor.js'));
+  const P = globalThis.window.EduMapEditor.prototype;
+  const lesson = L.defaultLesson('english', 5);
+  lesson.map = { ...lesson.map, elevation: 4, roadMode: 'manual', roadGraph: { version: 2, nodes: [], segments: [] } };
+  const editor = { lesson, roadId: P.roadId };
+  const add = (graph, a, b, curve) => P.addRoadSegmentWithAutoJunction.call(editor, graph, a, b, 6.4, Boolean(curve), curve || null);
+  // a cubic arc crossed twice by a straight road
+  const graph = { version: 2, nodes: [{ id: 'a', x: -40, z: 0 }, { id: 'b', x: 40, z: 0 }, { id: 'c', x: -50, z: 20 }, { id: 'd', x: 50, z: 20 }], segments: [] };
+  add(graph, graph.nodes[0], graph.nodes[1], [{ x: -20, z: 50 }, { x: 20, z: 50 }]);
+  const { nodes: junctions } = add(graph, graph.nodes[2], graph.nodes[3]);
+  assert.equal(junctions.length, 2);
+  for (const j of junctions) assert.equal(graph.segments.filter((s) => s.from === j.id || s.to === j.id).length, 4);
+  lesson.map.roadGraph = graph;
+  const world = M.generate(lesson.seed, lesson.map);
+  const arc = M.sampleCurve({ x: -40, z: 0 }, { x: 40, z: 0 }, [{ x: -20, z: 50 }, { x: 20, z: 50 }], 400);
+  for (const seg of world.segments) if (seg.controlPoints.length) for (const p of seg.points) {
+    assert.ok(Math.min(...arc.map((q) => Math.hypot(p.x - q.x, p.z - q.z))) < 0.5, 'a split piece left the original curve');
+  }
+  // the network is a single piece reachable from 'c'
+  assert.ok(world.segments.length >= 7);
+  // segment limit: a crossing needs 3 more segments
+  const full = { version: 2, nodes: [{ id: 'q1', x: -30, z: -5 }, { id: 'q2', x: 30, z: -5 }], segments: [{ id: 'cross', from: 'q1', to: 'q2', width: 6.4 }] };
+  // filler far away (z 100), never crossed: 150 points, each joined to the next and (but one) to the one after; with 'cross' that is 3 under the limit
+  for (let i = 0; i < 150; i++) full.nodes.push({ id: 'p' + i, x: -110 + i * 1.4, z: 100 });
+  for (let i = 0; i < 149; i++) full.segments.push({ id: 'f' + i, from: 'p' + i, to: 'p' + (i + 1), width: 4 });
+  for (let i = 0; i < 147; i++) full.segments.push({ id: 'g' + i, from: 'p' + i, to: 'p' + (i + 2), width: 4 });
+  assert.equal(full.segments.length, M.ROAD_LIMITS.segments - 3);
+  const x = { id: 'x1', x: 0, z: -20 }, y = { id: 'x2', x: 0, z: 10 };
+  full.nodes.push(x, y);
+  add(full, x, y);
+  assert.equal(full.segments.length, M.ROAD_LIMITS.segments);
+  // at 298 a crossing (3 more) would make 301: refused before anything changes
+  full.segments.splice(full.segments.findIndex((seg) => seg.id === 'f0'), 2);
+  assert.equal(full.segments.length, M.ROAD_LIMITS.segments - 2);
+  assert.throws(() => add(full, { id: 'x3', x: 5, z: -20 }, { id: 'x4', x: 5, z: 10 }), /한도/);
+  assert.equal(full.segments.length, M.ROAD_LIMITS.segments - 2);
 });

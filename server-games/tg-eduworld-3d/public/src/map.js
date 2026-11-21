@@ -353,9 +353,11 @@ function attachWater(world,areas){
  }
  const cache=new Map();
  // options.anchors: the lesson's places ({x,z}). The automatic town keeps a road to each of them.
+ // what the automatic town must keep a road under: the lesson's places and closed road pieces
+ function anchorsFor(lesson){return [...(lesson?.landmarks||[]).map(p=>({x:p.x,z:p.z})),...(lesson?.closures||[]).filter(c=>c?.a&&c?.b).map(c=>({x:(c.a.x+c.b.x)/2,z:(c.a.z+c.b.z)/2}))];}
  function generate(seedValue,input,options={}){
   const anchors=(Array.isArray(options.anchors)?options.anchors:[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)).map(p=>({x:p.x,z:p.z}));
-  const seed=Core.parseSeed(seedValue),map=normalize(input),cacheKey=seed+':'+JSON.stringify(map)+(anchors.length&&map.layout==='town'&&map.roadMode!=='manual'?':'+JSON.stringify(anchors):'');if(cache.has(cacheKey))return cache.get(cacheKey);
+  const seed=Core.parseSeed(seedValue),map=normalize(input),cacheKey=seed+':'+JSON.stringify(map)+(anchors.length&&map.layout==='town'&&!(map.roadMode==='manual'&&map.roadGraph)?':'+JSON.stringify(anchors):'');if(cache.has(cacheKey))return cache.get(cacheKey);
   const {width:w,depth:h}=map,minX=-Math.floor(w/2)*CELL,minZ=-Math.floor(h/2)*CELL,random=Core.randomFor(seed),cells=[],heights=[],phase=random()*Math.PI*2;
   const coast=map.terrain==='coast'?coastProfile(seed,w,h):null,rias=map.terrain==='rias',archipelago=map.terrain==='archipelago'?3+Math.floor(Core.randomFor(seed^0x51ed270b)()*3):0;
   const islands=[];
@@ -484,11 +486,12 @@ function attachWater(world,areas){
    const selected=new Map(),union=new Map(nodes.map(n=>[n.id,n.id])),find=id=>{let current=id;while(union.get(current)!==current)current=union.get(current);while(union.get(id)!==id){const next=union.get(id);union.set(id,current);id=next;}return current;},add=edge=>{selected.set(edge.id,edge);const a=find(edge.from),b=find(edge.to);if(a!==b)union.set(a,b);};
    for(const edge of candidates)if([edge.a,edge.b].every(p=>Math.abs(p.x)<=24&&Math.abs(p.z)<=24))add(edge);
    if(map.layout==='town'){
-    // Big blocks: streets on every third grid line (36 units) both ways, at a seeded offset, plus
-    // the plaza above and a short road to each lesson place. Every street piece the coast or a
-    // river cuts off is joined back by the shortest way, or dropped when it cannot be reached.
-    const phaseX=Math.floor(random()*3)*CELL,phaseZ=Math.floor(random()*3)*CELL,onLine=(v,phase)=>(((v-phase)%(3*CELL))+3*CELL)%(3*CELL)===0;
-    for(const edge of candidates){const horizontal=edge.a.z===edge.b.z;if(horizontal?onLine(edge.a.z,phaseZ):onLine(edge.a.x,phaseX))add(edge);}
+    // Big blocks: streets on every third grid line (36 units) both ways, plus the plaza above and
+    // the road under each lesson place and closure. The lines are the ones the earlier, denser town
+    // always had, so places, closures and models made on it stay valid. Every street piece the coast
+    // or a river cuts off is joined back by the shortest way, or dropped when it cannot be reached.
+    const onLine=v=>Math.abs(Math.round(v/CELL))%3===0;
+    for(const edge of candidates){const horizontal=edge.a.z===edge.b.z;if(horizontal?onLine(edge.a.z):onLine(edge.a.x))add(edge);}
     for(const p of anchors){let best=null;for(const edge of candidates){const d=pointDistance(p.x,p.z,edge.a,edge.b).distance;if(d<=CELL/2+.01&&(!best||d<best.d))best={edge,d};}if(best)add(best.edge);}
     const links=new Map(nodes.map(n=>[n.id,[]]));for(const edge of candidates){links.get(edge.from).push(edge);links.get(edge.to).push(edge);}
     const used=()=>{const ids=new Set();for(const edge of selected.values()){ids.add(edge.from);ids.add(edge.to);}return ids;};
@@ -574,5 +577,5 @@ function attachWater(world,areas){
   if(map.roadMode==='auto')delete hashMap.roadMode;if(map.buildMode==='town'||!map.buildMode)delete hashMap.buildMode;
   world.terrainHash=Core.fingerprint({seed,map:hashMap,cells,heights,roads:segments});world.fingerprint=world.terrainHash;if(cache.size>=20)cache.delete(cache.keys().next().value);cache.set(cacheKey,world);return world;
  }
- return Object.freeze({VERSION,ROAD_LIMITS,CELL,HALF_ROAD,MAX_GRADE,SHAPES,RELIEFS,LAYOUTS,TERRAINS,defaults,normalize,normalizeRoadGraph,normalizeRoadGraphV2,sampleCurve,edgeDistance,edgeHalfRoad,generate,heightAt,onLand,walkable,canStep,path,pointDistance,polylineDistance,signedPolylineDistance,distanceToWater,attachWater,attachSeafloor,seafloorDepthAt,inWater,braidedRivers,groundStyle,edgeKey,closureCollision,roadSurfaceAt,edgeElevation});
+ return Object.freeze({VERSION,ROAD_LIMITS,anchorsFor,CELL,HALF_ROAD,MAX_GRADE,SHAPES,RELIEFS,LAYOUTS,TERRAINS,defaults,normalize,normalizeRoadGraph,normalizeRoadGraphV2,sampleCurve,edgeDistance,edgeHalfRoad,generate,heightAt,onLand,walkable,canStep,path,pointDistance,polylineDistance,signedPolylineDistance,distanceToWater,attachWater,attachSeafloor,seafloorDepthAt,inWater,braidedRivers,groundStyle,edgeKey,closureCollision,roadSurfaceAt,edgeElevation});
 });
