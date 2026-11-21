@@ -953,6 +953,7 @@ test('eduworld: a late student joins a free exploration run too, outdoors at the
   lesson.curriculum = { ...lesson.curriculum, reviewed: true, standardCode: 'X' };
   const rec = m.createLesson(t, lesson);
   const pub = m.publish(t, rec.id, rec.version);
+  assert.equal(m.library(t)[0].revisions[0].exploreReady, false, 'no building to enter: the screen turns free exploration off');
   const runId = m.start(t, { classId: 'cx', lessonId: rec.id, revisionId: pub.revisions[0].id }).run.id;
   // (the default lessons have no building to enter, so the run is turned into exploration the way start() does it)
   const run = m.data.runs[runId];

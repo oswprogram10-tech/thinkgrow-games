@@ -137,7 +137,8 @@ class Classroom{
   const kept=Object.values(this.data.runs).filter(r=>r.compact).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
   for(const r of kept.slice(0,Math.max(0,kept.length-KEEP_ENDED_RUNS)))delete this.data.runs[r.id];
  }
- library(actor){this.teacher(actor);return Object.values(this.data.lessons).map(clone);}
+ // (each revision says whether it can run as free exploration: a building to enter or a walkable surface; not saved)
+ library(actor){this.teacher(actor);return Object.values(this.data.lessons).map(row=>{const copy=clone(row);for(const r of copy.revisions)r.exploreReady=Boolean(Spaces.bindingList(r.lesson).length||Spaces.hasWalkSurfaces(r.lesson));return copy;});}
  classes(actor){this.teacher(actor);return Object.values(this.data.classes).map(clone);}
  start(actor,{classId,lessonId,revisionId=null,practice=false,mode='lesson'}){
   const row=this.owner(actor,classId),record=this.lessonOwner(actor,lessonId);const old=this.data.runs[row.currentRun];need(!old||old.status==='ended','RUN_ALREADY_ACTIVE',409);
@@ -164,7 +165,7 @@ class Classroom{
   this.save();
  }
  command(actor,input,tabId){
-  need(actor.role==='student','STUDENT_REQUIRED',403);this.tab(actor,tabId);const run=this.runFor(actor,input.classId,input.runId);
+  this.locMemo=null;need(actor.role==='student','STUDENT_REQUIRED',403);this.tab(actor,tabId);const run=this.runFor(actor,input.classId,input.runId);
   need(typeof input.requestId==='string'&&/^[A-Za-z0-9_-]{8,100}$/.test(input.requestId),'REQUEST_ID');
   const receiptKey=actor.id+':'+input.requestId;if(run.receipts[receiptKey])return clone(run.receipts[receiptKey]);
    if(input.action==='process_answer'){
@@ -243,6 +244,7 @@ class Classroom{
   return result;
  }
  control(actor,{classId,runId,action,studentId,partnerId,x,z,processId,stepIndex,dx,dz,seq}){
+  this.locMemo=null;
   this.owner(actor,classId);const run=this.runFor(actor,classId,runId);
   if(action==='freeze'){run.frozen=true;if(run.mode==='explore')for(const a of Object.values(run.actors)){delete a.pendingEntry;a.spaceEpoch=(a.spaceEpoch||0)+1;this.moves.delete(run.id+':'+a.id);}}else if(action==='resume')run.frozen=false;else if(action==='end'){run.status='ended';run.endedAt=this.now();run.receipts={};if(run.mode==='explore')for(const a of Object.values(run.actors))SpacesRuntime.reset(this,run,a);}
   else if(action==='gather'){for(const a of Object.values(run.actors)){if(run.mode==='explore')SpacesRuntime.reset(this,run,a);else{a.x=0;a.y=Lessons.heightAt(run.lesson,0,0);a.z=0;}}}
@@ -342,6 +344,14 @@ class Classroom{
  }
  // The catalog rows of the models this run's lesson uses (students never load the catalog).
  assetRows(run){if(!this.rowsCache)this.rowsCache=new Map();if(!this.rowsCache.has(run.id)){this.rowsCache.set(run.id,lessonAssetRows(run.lesson));if(this.rowsCache.size>20)this.rowsCache.delete(this.rowsCache.keys().next().value);}return this.rowsCache.get(run.id);}
+ // Where every explorer is (outdoors, a raised platform, inside a building). The stream reads a snapshot per connection
+ // every 100ms; this is the same for all of them, so it is worked out once (the world once) and kept until the next
+ // command or control, or 50ms.
+ locations(run){
+  const now=this.now();if(this.locMemo&&this.locMemo.run===run&&now-this.locMemo.at<50)return this.locMemo.map;
+  const world=Lessons.worldFor(run.lesson),map=new Map(Object.values(run.actors).map(a=>[a.id,SpacesRuntime.location(run,a,world)]));
+  this.locMemo={run,at:now,map};return map;
+ }
  // lessonless: the stream sends the lesson once (full message) and leaves it out of later updates.
  snapshot(actor,classId,{lessonless=false}={}){
   const row=this.classFor(actor,classId),run=this.data.runs[row.currentRun];
@@ -350,7 +360,7 @@ class Classroom{
   if(!run||(actor.role==='student'&&!run.actors[actor.id]))return {actor:{id:actor.id,name:actor.name,role:actor.role},class:{id:row.id,title:row.title},run:null};
   const common={actor:{id:actor.id,name:actor.name,role:actor.role},class:{id:row.id,title:row.title},run:{id:run.id,status:run.status,frozen:run.frozen,practice:run.practice,...(lessonless?{}:{lesson:clone(run.lesson),assetRows:this.assetRows(run)}),layers:{sea:true,cave:true},hash:run.worldHash||Lessons.worldFor(run.lesson).fingerprint,players:Object.values(run.actors).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y??Lessons.heightAt(run.lesson,a.x,a.z),z:a.z,heading:a.heading,help:a.help,online:(this.connections.get(a.id)?.seen||0)>this.now()-15000})),completedRounds:Object.keys(run.results).length,totalRounds:Object.keys(run.results).length+run.pairs.filter(p=>p.members.length===2&&p.status==='active').reduce((sum,p)=>sum+2-p.round,0),process:run.process?clone(run.process):null,...(lessonless?{}:{processLessons:clone(run.lesson.processLessons||[])}),teacherDemo:(run.teacherDemo&&run.teacherDemo.active&&((run.teacherDemo.lastSeen||0)>this.now()-15000))?clone(run.teacherDemo):null}};
    if(run.teacherDemo&&run.teacherDemo.active&&((run.teacherDemo.lastSeen||0)<=this.now()-15000)){run.teacherDemo.active=false;this.dirty=true;}
-  if(run.mode==='explore'){common.run.mode='explore';common.run.totalRounds=0;common.run.completedRounds=0;common.run.players=common.run.players.map(p=>({...p,...SpacesRuntime.location(run,run.actors[p.id])}));if(actor.role==='student')common.run.selfSequence=run.actors[actor.id].lastSeq;}
+  if(run.mode==='explore'){common.run.mode='explore';common.run.totalRounds=0;common.run.completedRounds=0;const where=this.locations(run);common.run.players=common.run.players.map(p=>({...p,...where.get(p.id)}));if(actor.role==='student')common.run.selfSequence=run.actors[actor.id].lastSeq;}
   if(actor.role==='teacher'){common.run.pairs=run.pairs.map(p=>({...clone(p),task:this.task(run,p)}));common.run.results=Object.values(run.results).map(clone);common.run.processResponses=Object.values(run.processResponses||{}).map(clone);return common;}
   if(!lessonless)common.run.lesson.curriculum.notes='';common.run.myProcessResponse=(run.process&&run.processResponses)?(clone(run.processResponses[actor.id+':'+run.process.processId+':'+run.process.step.id]||null)):null;const pair=this.pairFor(run,actor.id),role=this.role(pair,actor.id),task=this.task(run,pair);
   const mine={id:pair.id,round:pair.round,status:pair.status,role,phase:pair.phase,message:pair.message,partner:pair.members.find(x=>x!==actor.id),work:clone(pair.work),seq:run.actors[actor.id].lastSeq,kind:task.kind};

@@ -605,7 +605,7 @@
 
   setInterval(async () => {
     const pair = state?.run?.pair;
-    if (busy || blocked || document.hidden || !live || Date.now() < walkPausedUntil || state?.run?.status !== 'running' || state.run.frozen || state.run?.process || entryControls?.busy || (state.run.mode!=='explore'&&(pair?.role !== 'runner' || pair.kind === 'program'))) return;
+    if (state?.actor?.role !== 'student' || busy || blocked || document.hidden || !live || Date.now() < walkPausedUntil || state?.run?.status !== 'running' || state.run.frozen || state.run?.process || entryControls?.busy || (state.run.mode!=='explore'&&(pair?.role !== 'runner' || pair.kind === 'program'))) return;
     let x = 0, z = 0;
     keys.forEach(key => { x += vectors[key][0]; z += vectors[key][1]; });
     pointers.forEach(v => { x += v[0]; z += v[1]; });
