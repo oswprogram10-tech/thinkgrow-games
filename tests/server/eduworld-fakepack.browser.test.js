@@ -406,6 +406,64 @@ t('textured model: drawn with its base colour texture (scaled to 512px, 256px in
   assert.ok(pixels.right[2] > 150 && pixels.right[0] < 80, `right is blue: ${pixels.right}`);
 });
 
+// 3D editor step 0 (docs/plans/eduworld-3d-free-camera-editor-2026-11-21.md): a pixel of the 3D view picks the
+// map point drawn there, from several camera angles; and a tool gives the same result whichever surface
+// hands it the point (the 2D map's click, or the tool input the 3D view will use).
+t('map editor: 3D view picks the map point under a pixel; tool input is the same from any surface', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c9');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForFunction(() => { const v = window.EduWorldTeacher.mapEditor()?.view; return Boolean(v?.groundMesh && v.camera && v.width > 2); }, null, { timeout: 30000 });
+  for (const camera of [{ yaw: 0, tilt: 0.72, zoom: 1 }, { yaw: 0.8, tilt: 0.72, zoom: 1.4 }, { yaw: -1.9, tilt: 0.45, zoom: 0.6 }]) {
+    await f.evaluate((c) => Object.assign(window.EduWorldTeacher.mapEditor().view, c, { panX: 0, panZ: 0 }), camera);
+    await f.waitForTimeout(1000); // a few (slowed) frames: the camera is placed in frame()
+    const misses = await f.evaluate(() => {
+      const ed = window.EduWorldTeacher.mapEditor(), view = ed.view, M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson);
+      const r = view.canvas.getBoundingClientRect(), out = [];
+      view.camera.updateMatrixWorld(true);
+      for (let x = -18; x <= 18; x += 6) for (let z = -18; z <= 18; z += 6) {
+        if (!M.onLand(world, x, z)) continue;
+        const v = new THREE.Vector3(x, M.heightAt(world, x, z), z).project(view.camera);
+        if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue; // outside the view
+        const hit = view.pickGround(r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height);
+        if (!hit || Math.hypot(hit.x - x, hit.z - z) > 0.5) out.push({ x, z, hit });
+      }
+      return out;
+    });
+    assert.deepEqual(misses, [], `camera ${JSON.stringify(camera)}`);
+  }
+  // the same building click through the tool input (as the 3D view will call it) and through the 2D map
+  const first = await f.evaluate(() => {
+    const ed = window.EduWorldTeacher.mapEditor();
+    ed.$('tool').value = 'building';
+    // points clearly beside a road (4..7 units from its middle), so a pixel of rounding cannot change the side
+    const world = window.EduLessons.worldFor(ed.lesson), M = window.EduMap, spots = [];
+    for (let x = -60; x <= 60; x += 3) for (let z = -60; z <= 60; z += 3) {
+      const d = Math.min(...world.segments.map((e) => M.edgeDistance(x, z, e)));
+      if (d >= 4 && d <= 7 && M.onLand(world, x, z)) spots.push([x, z]);
+    }
+    for (const [x, z] of spots.slice(0, 40)) {
+      const before = ed.lesson.assets.length;
+      ed.toolDown({ x, z }, { pointerId: 7, button: 0, shiftKey: false, capture: ed.view.canvas, surface: '3d' });
+      if (ed.lesson.assets.length > before) { const a = ed.lesson.assets.at(-1); return { x, z, asset: { x: a.x, z: a.z, rotation: a.rotation } }; }
+    }
+    return null;
+  });
+  assert.ok(first, 'a building could be placed through the tool input');
+  await f.click('[data-map="undo"]', { force: true });
+  await f.evaluate(() => document.querySelector('[data-map="canvas"]').scrollIntoView({ block: 'center' }));
+  const at = await f.evaluate(({ x, z }) => {
+    const ed = window.EduWorldTeacher.mapEditor(), t = ed.transform(), r = ed.canvas.getBoundingClientRect();
+    return { x: r.left + ((x - t.minX) * t.scale + t.ox) * r.width / 600, y: r.top + ((z - t.minZ) * t.scale + t.oz) * r.height / 600, count: ed.lesson.assets.length };
+  }, first);
+  const box = await page.locator('iframe').first().boundingBox();
+  await page.mouse.click(box.x + at.x, box.y + at.y);
+  await f.waitForFunction((n) => window.EduWorldTeacher.mapEditor().lesson.assets.length === n + 1, at.count, { timeout: 10000 });
+  const second = await f.evaluate(() => { const a = window.EduWorldTeacher.mapEditor().lesson.assets.at(-1); return { x: a.x, z: a.z, rotation: a.rotation }; });
+  assert.ok(Math.hypot(second.x - first.asset.x, second.z - first.asset.z) < 0.5, `2D ${JSON.stringify(second)} vs tool input ${JSON.stringify(first.asset)}`);
+  assert.equal(second.rotation, first.asset.rotation);
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded

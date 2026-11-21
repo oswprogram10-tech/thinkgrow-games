@@ -139,6 +139,6 @@ api.download('eduworld-worksheet-'+(revision?'r'+revision.number:'draft')+'.html
  for(const id of ['#lesson-title','#subject','#grades','#standard-code','#source-url','#review-notes','#reviewed'])$(id).addEventListener('input',()=>markDirty(true));
  $('#open-monitor').addEventListener('click',event=>{if(!mayDiscard('monitor'))event.preventDefault();});
  async function open(id){if(!mayDiscard('open:'+id))return;record=useRecord(await api.request('lessons/'+id));draft=Lessons.clone(record.draft);fill();markDirty(false);await refresh();document.querySelector('[data-panel="lesson-panel"]').click();}
- window.EduWorldTeacher=Object.freeze({state:()=>runState,live:()=>streamLive,lessons:()=>library.map(row=>Lessons.clone(row)),record:()=>record?Lessons.clone(record):null,refresh,open,notice});
+ window.EduWorldTeacher=Object.freeze({mapEditor:()=>editor,state:()=>runState,live:()=>streamLive,lessons:()=>library.map(row=>Lessons.clone(row)),record:()=>record?Lessons.clone(record):null,refresh,open,notice});
  enter().catch(error=>notice(window.EduMessages.explain(error,{role:'teacher'}),true));
 })();

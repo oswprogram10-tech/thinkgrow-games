@@ -1,6 +1,8 @@
 (() => {
  'use strict';const M=window.EduMap,L=window.EduLessons,C=window.EduWorldCore,T=window.EduTerrain,A=window.EduAssets,EM=window.EduMessages;
  const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+ // run a tool action; a refusal becomes the editor's notice (same as the constructor's safe())
+ const safeRun=(fn,editor)=>{try{fn();}catch(error){editor.notice(EM.explain(error,{role:'teacher'}),true);}};
  function simplifyRoadPath(points,tolerance=1.5){
   if(points.length<=2)return points.map(p=>({x:p.x,z:p.z}));
   const keep=new Set([0,points.length-1]),stack=[[0,points.length-1]];
@@ -196,28 +198,14 @@
    for(const id of ['grid','numbers','road-align','building-grid'])this.$(id).addEventListener('change',()=>this.draw());this.$('road-setback').addEventListener('input',()=>this.draw());this.$('coordinate').addEventListener('click',safe(()=>this.single(Number(this.$('x').value),Number(this.$('z').value))));
    this.$('camera').addEventListener('click',()=>this.view?.resetCamera());this.$('zoom-in').addEventListener('click',()=>{if(this.view)this.view.zoom=Math.max(.22,this.view.zoom*.8);});this.$('zoom-out').addEventListener('click',()=>{if(this.view)this.view.zoom=Math.min(4,this.view.zoom*1.25);});this.$('pl-add').addEventListener('click',safe(()=>this.addProcess()));this.$('pl-load-default').addEventListener('click',safe(()=>this.loadDefaultProcesses()));this.$('pl-delete').addEventListener('click',safe(()=>this.deleteProcess()));this.$('pl-select').addEventListener('change',()=>{this.selectedProcessId=this.$('pl-select').value;this.fillProcessLessons();});this.$('pl-pick-focus').addEventListener('click',()=>{this.pickingProcessFocus=true;this.notice('지도에서 관찰 중심 좌표를 클릭하세요.');this.$('pl-focus-hint').textContent='지도를 클릭하면 해당 좌표가 관찰 중심으로 지정됩니다.';});this.$('pl-add-step').addEventListener('click',safe(()=>this.addProcessStep()));this.$('pl-save').addEventListener('click',safe(()=>this.saveProcess()));this.$('pl-preview').addEventListener('click',()=>this.previewCurrentProcess());for(let n=0;n<4;n++)this.$('pl-step-delete-'+n).addEventListener('click',safe(()=>this.deleteProcessStep(n)));
    this.canvas.style.touchAction='none';
+   // The 2D map only turns pointer events into map points; what a tool does with a point lives in
+   // toolDown/toolMove/toolUp/toolHover/toolLeave/toolCancel, which the 3D view can feed as well.
    this.canvas.addEventListener('pointerdown',event=>{
     if(event.button===2){event.preventDefault();this.handleCancelStep();return;}
-    event.preventDefault();const point=this.pointer(event);
-    if(this.pickingProcessFocus){this.pickingProcessFocus=false;this.$('pl-focus-x').value=Math.round(point.x*10)/10;this.$('pl-focus-z').value=Math.round(point.z*10)/10;this.$('pl-focus-hint').textContent='좌표 ('+Math.round(point.x*10)/10+', '+Math.round(point.z*10)/10+')를 지정했습니다. 초안 반영을 눌러 저장하세요.';this.notice('관찰 중심 좌표를 ('+Math.round(point.x*10)/10+', '+Math.round(point.z*10)/10+')로 지정했습니다.');this.draw();return;}
-    const currentTool=this.$('tool').value;
-    if(['road-straight','road-curve','road-grid','road-parallel','road-circle','road-segment','road-node','road-delete'].includes(currentTool)){
-      safe(()=>this.handleRoadToolClick(point.x,point.z,event.shiftKey))();
-      return;
-    }
-    if(currentTool==='road-sketch'){safe(()=>this.beginRoadSketch(point.x,point.z,event.pointerId))();return;}
-    if(currentTool==='river-move'){this.beginRiverDrag(point.x,point.z,event.pointerId);return;}
-    if(currentTool==='road-node'&&this.beginRoadDrag(point.x,point.z,event.pointerId))return;
-    if(this.isBrush()){this.stroke={before:L.clone(this.lesson),visited:new Set(),id:event.pointerId};this.canvas.setPointerCapture(event.pointerId);this.paint(point.x,point.z);}else safe(()=>this.single(point.x,point.z))();
+    event.preventDefault();this.toolDown(this.pointer(event),{pointerId:event.pointerId,button:event.button,shiftKey:event.shiftKey,capture:this.canvas,surface:'2d'});
    });
    this.canvas.addEventListener('contextmenu',event=>{event.preventDefault();this.handleCancelStep();});
-   this.canvas.addEventListener('pointermove',event=>{
-    if(this.stroke?.id===event.pointerId){const point=this.pointer(event);this.paint(point.x,point.z);}
-    else if(this.riverDrag?.pointerId===event.pointerId){const point=this.pointer(event);this.moveRiverDrag(point.x,point.z);}
-    else if(this.roadDrag?.pointerId===event.pointerId){const point=this.pointer(event);this.moveRoadDrag(point.x,point.z);}
-    else if(this.roadSketch?.pointerId===event.pointerId){const point=this.pointer(event);this.appendRoadSketch(point.x,point.z);}
-    else{this.hoverPoint=this.pointer(event);this.draw();}
-   });
+   this.canvas.addEventListener('pointermove',event=>{if(!this.toolMove(this.pointer(event),{pointerId:event.pointerId,surface:'2d'}))this.toolHover(this.pointer(event),{surface:'2d'});});
    this.$('walk-mode').addEventListener('click',()=>this.toggleWalkMode());
    this.$('walk-reset').addEventListener('click',()=>this.toggleWalkMode(true));
    this.$('walk-exit').addEventListener('click',()=>this.toggleWalkMode(false));
@@ -232,9 +220,9 @@
     if(this.riverDraft){if(event.code==='Enter'){event.preventDefault();safe(()=>this.finishRiver())();}else if(event.code==='Escape'){event.preventDefault();this.cancelRiver(true);}}
     if((this.roadDraft||this.roadSketch)&&event.code==='Escape'){event.preventDefault();this.cancelRoad(true);}
    });
-   for(const type of ['pointerup','lostpointercapture'])this.canvas.addEventListener(type,event=>{if(this.roadSketch?.pointerId===event.pointerId)this.finishRoadSketch(event.pointerId,type==='pointerup'?this.pointer(event):null);this.endStroke();this.endRiverDrag();this.endRoadDrag();});
-   this.canvas.addEventListener('pointerleave',()=>{if(!this.roadSketch){this.hoverPoint=null;this.draw();}});
-   this.canvas.addEventListener('pointercancel',()=>{if(this.stroke){this.lesson=this.stroke.before;this.stroke=null;}if(this.riverDrag){this.lesson=this.riverDrag.before;this.riverDrag=null;}if(this.roadDrag){this.lesson=this.roadDrag.before;this.roadDrag=null;}if(this.roadSketch)this.roadSketch=null;this.roadHint();this.render();});
+   for(const type of ['pointerup','lostpointercapture'])this.canvas.addEventListener(type,event=>this.toolUp(type==='pointerup'?this.pointer(event):null,{pointerId:event.pointerId,surface:'2d'}));
+   this.canvas.addEventListener('pointerleave',()=>this.toolLeave());
+   this.canvas.addEventListener('pointercancel',()=>this.toolCancel());
    this.$('asset-category').addEventListener('change',()=>{this.assetPage=1;this.openAssetGroup(this.$('asset-category').value);this.populateAssetOptions();});
    // (typing is collected for 200 ms: the list of thousands of models is filtered once per pause, not per key)
    this.$('asset-search').addEventListener('input',()=>{this.assetPage=1;clearTimeout(this.searchTimer);this.searchTimer=setTimeout(()=>{if(this.$('asset-search').value.trim()&&!this.$('asset-category').value)this.openAllAssetGroups();this.populateAssetOptions();},200);});
@@ -533,6 +521,33 @@
     {id:this.roadId(graph,'s'),from:junction.id,to:old.to,width:old.width,controlPoints:[e,c].map(p=>({x:Math.round(p.x*10)/10,z:Math.round(p.z*10)/10}))});
    return junction;
   }
+  // ---- tool input, the same for every surface (point = map {x,z}; info = {pointerId, button, shiftKey, capture, surface})
+  toolDown(point,info){
+   const{pointerId,shiftKey=false,capture=this.canvas}=info;
+   if(this.pickingProcessFocus){this.pickingProcessFocus=false;this.$('pl-focus-x').value=Math.round(point.x*10)/10;this.$('pl-focus-z').value=Math.round(point.z*10)/10;this.$('pl-focus-hint').textContent='좌표 ('+Math.round(point.x*10)/10+', '+Math.round(point.z*10)/10+')를 지정했습니다. 초안 반영을 눌러 저장하세요.';this.notice('관찰 중심 좌표를 ('+Math.round(point.x*10)/10+', '+Math.round(point.z*10)/10+')로 지정했습니다.');this.draw();return;}
+   const currentTool=this.$('tool').value;
+   if(['road-straight','road-curve','road-grid','road-parallel','road-circle','road-segment','road-node','road-delete'].includes(currentTool)){
+     safeRun(()=>this.handleRoadToolClick(point.x,point.z,shiftKey),this);
+     return;
+   }
+   if(currentTool==='road-sketch'){safeRun(()=>this.beginRoadSketch(point.x,point.z,pointerId,capture),this);return;}
+   if(currentTool==='river-move'){this.beginRiverDrag(point.x,point.z,pointerId,capture);return;}
+   if(currentTool==='road-node'&&this.beginRoadDrag(point.x,point.z,pointerId,capture))return;
+   if(this.isBrush()){this.stroke={before:L.clone(this.lesson),visited:new Set(),id:pointerId};capture.setPointerCapture(pointerId);this.paint(point.x,point.z);}else safeRun(()=>this.single(point.x,point.z),this);
+  }
+  // true when a drag in progress took the point
+  toolMove(point,{pointerId}){
+   if(this.stroke?.id===pointerId){this.paint(point.x,point.z);return true;}
+   if(this.riverDrag?.pointerId===pointerId){this.moveRiverDrag(point.x,point.z);return true;}
+   if(this.roadDrag?.pointerId===pointerId){this.moveRoadDrag(point.x,point.z);return true;}
+   if(this.roadSketch?.pointerId===pointerId){this.appendRoadSketch(point.x,point.z);return true;}
+   return false;
+  }
+  toolHover(point){this.hoverPoint=point;this.draw();}
+  // point is null when the pointer was lost rather than released
+  toolUp(point,{pointerId}){if(this.roadSketch?.pointerId===pointerId)this.finishRoadSketch(pointerId,point);this.endStroke();this.endRiverDrag();this.endRoadDrag();}
+  toolLeave(){if(!this.roadSketch){this.hoverPoint=null;this.draw();}}
+  toolCancel(){if(this.stroke){this.lesson=this.stroke.before;this.stroke=null;}if(this.riverDrag){this.lesson=this.riverDrag.before;this.riverDrag=null;}if(this.roadDrag){this.lesson=this.roadDrag.before;this.roadDrag=null;}if(this.roadSketch)this.roadSketch=null;this.roadHint();this.render();}
   beginRoadSketch(x,z,pointerId,captureTarget=this.canvas){
    if(this.lesson.schema!==2)throw Error('새 지형으로 복사한 뒤 사용해 주세요.');
    if(this.lesson.map.roadMode!=='manual')throw Error('먼저 수동 도로 편집으로 전환해 주세요.');
