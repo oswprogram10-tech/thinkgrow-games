@@ -66,12 +66,14 @@ test('content and check: payload and reply data shapes (no answers in the conten
   for (const m of bad) assert.notDeepEqual(validate(schema(`${m.type}.schema.json`), m), [], JSON.stringify(m.payload));
   const data = schema('content-data.schema.json');
   const card = (id, text) => ({ id, text });
-  const item = { id: 'p1', type: 'matching', title: '낱말', left: [card('a', '자석'), card('b', '증발')], right: [card('c', '철을 끌어당김'), card('d', '물이 날아감')] };
+  const item = { id: 'p1', type: 'matching', title: '낱말', pairCount: 2, left: [card('a', '자석'), card('b', '증발')], right: [card('c', '철을 끌어당김'), card('d', '물이 날아감')] };
   assert.deepEqual(validate(data, { set: null }), []);
   assert.deepEqual(validate(data, { set: { id: 's1', title: '3단원', items: [item] } }), []);
   assert.notDeepEqual(validate(data, { set: { id: 's1', title: 't', items: [{ ...item, pairs: [['a', 'c']] }] } }), [], 'answers cannot ride along');
   assert.notDeepEqual(validate(data, { set: { id: 's1', title: 't', items: [{ ...item, left: [card('a', 'x')] }] } }), [], 'at least two cards a side');
   assert.notDeepEqual(validate(data, {}), []);
+  const { pairCount, ...noCount } = item;
+  assert.notDeepEqual(validate(data, { set: { id: 's1', title: 't', items: [noCount] } }), [], 'pairCount is required');
   assert.deepEqual(validate(schema('check-data.schema.json'), { correct: false }), []);
   assert.notDeepEqual(validate(schema('check-data.schema.json'), { correct: 'yes' }), []);
 });

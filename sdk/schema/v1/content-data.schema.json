@@ -40,6 +40,7 @@
                   "id",
                   "type",
                   "title",
+                  "pairCount",
                   "left",
                   "right"
                 ],
@@ -56,6 +57,12 @@
                   "title": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "pairCount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8,
+                    "description": "how many pairs the item has (cards without a partner may be among left and right); not which ones"
                   },
                   "left": {
                     "type": "array",

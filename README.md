@@ -115,7 +115,7 @@ sdk.exit('completed');                       // 게임이 스스로 끝냄(응�
 | `exit` | 게임→셸 | 없음 | - | `{ reason? }` |
 | `pause` / `resume` / `end` | 셸→게임 | 없음 | - | `{}` / `{}` / `{ reason? }` |
 
-`content`의 `set`은 `null` 또는 `{ id, title, items: [{ id, type: 'matching', title, left: [{ id, text }], right: [{ id, text }] }] }`입니다(문항 1~30개, 한쪽 카드 2~8장). 정답 짝은 들어 있지 않고, 카드 id도 짝을 드러내지 않습니다. 짝 판정은 `check`로 셸에 묻고, 앱은 서버에서 채점·기록합니다. 가짜 실행 화면은 `--content set.json`(정답 포함 형식: `tools/dev-shell/shell-core.js`의 `options.content`)으로 시험할 수 있습니다.
+`content`의 `set`은 `null` 또는 `{ id, title, items: [{ id, type: 'matching', title, pairCount, left: [{ id, text }], right: [{ id, text }] }] }`입니다(문항 1~30개, 한쪽 카드 2~8장). `pairCount`는 그 문항의 짝 수입니다(짝 없는 카드가 섞여 있을 수 있음). 정답 짝은 들어 있지 않고, 카드 id도 짝을 드러내지 않습니다. 짝 판정은 `check`로 셸에 묻고, 앱은 서버에서 채점·기록합니다. 가짜 실행 화면은 `--content set.json`(정답 포함 형식: `tools/dev-shell/shell-core.js`의 `options.content`)으로 시험할 수 있습니다.
 
 메시지마다 JSON 스키마가 `sdk/schema/v1/<type>.schema.json`에 있고, `sdk/schema/v1/index.json`에 방향·응답 여부·권한·상한이 모여 있습니다. `sdk/schema/validate.js`는 이 스키마들이 쓰는 키워드만 구현한 작은 검사기입니다(모르는 키워드가 있으면 오류).
 

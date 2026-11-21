@@ -24,7 +24,8 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
  * @param {() => number} [options.now]
  * @param {number} [options.minProgressGapMs] shell-side limit; the SDK sends at most 1/s
  * @param {object} [options.content] fake teacher content set, answers included:
- *        { id, title, items: [{ id, title, pairs: [{ left: 'text', right: 'text' }] }] }.
+ *        { id, title, items: [{ id, title, pairs: [{ left: 'text', right: 'text' }], extraLeft?: [...], extraRight?: [...] }] }.
+ *        extraLeft/extraRight are texts of cards without a partner.
  *        The game gets it without the answers (opaque card ids) and asks with `check`.
  */
 export function createShellCore({ manifest, startInfo, schemas, currentMajor = SDK_MAJOR,
@@ -193,9 +194,11 @@ function buildContent(content) {
     const pairs = item.pairs.map((pair) => ({ ...pair, l: `l${token()}`, r: `r${token()}` }));
     keys.set(item.id, new Set(pairs.map((pair) => `${pair.l} ${pair.r}`)));
     return {
-      id: item.id, type: 'matching', title: item.title ?? '',
-      left: shuffled(pairs.map((pair) => ({ id: pair.l, text: pair.left }))),
-      right: shuffled(pairs.map((pair) => ({ id: pair.r, text: pair.right }))),
+      id: item.id, type: 'matching', title: item.title ?? '', pairCount: pairs.length,
+      left: shuffled([...pairs.map((pair) => ({ id: pair.l, text: pair.left })),
+        ...(item.extraLeft ?? []).map((text) => ({ id: `l${token()}`, text }))]),
+      right: shuffled([...pairs.map((pair) => ({ id: pair.r, text: pair.right })),
+        ...(item.extraRight ?? []).map((text) => ({ id: `r${token()}`, text }))]),
     };
   });
   return { projection: { id: content.id, title: content.title ?? '', items }, keys };

@@ -343,7 +343,7 @@ export function createGameSdk(options = {}) {
 
     /**
      * The content set the teacher chose for this run (since 1.1.0), or null when there is none.
-     * { id, title, items: [{ id, type: 'matching', title, left: [{ id, text }], right: [{ id, text }] }] }.
+     * { id, title, items: [{ id, type: 'matching', title, pairCount, left: [{ id, text }], right: [{ id, text }] }] }.
      * The answers are not in it: ask checkAnswer() whether two cards belong together.
      */
     loadContent() {

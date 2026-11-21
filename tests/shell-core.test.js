@@ -124,6 +124,7 @@ test('content: null without a set, the set without answers with one, permission 
   assert.equal(set.items.length, 1);
   const [item] = set.items;
   assert.equal(item.type, 'matching');
+  assert.equal(item.pairCount, 2);
   assert.deepEqual(item.left.map((c) => c.text).sort(), ['자석', '증발']);
   assert.ok(!JSON.stringify(set).includes('pairs'), 'no answer key in the projection');
   const suffix = (id) => id.slice(1);
