@@ -133,6 +133,7 @@ const mapSummary = (m) => ({ id: m.id, title: m.title, subject: m.subject, time_
 const newGroup = (groupId) => ({
   groupId, currentStage: 1, stageStartTime: null, stageElapsedSeconds: 0, isStarted: false, isClosed: false,
   clearedStages: [], totalSeconds: 0, status: 'WAITING', attempt: 0,
+  played: [], // actor ids that had a character on this group's board in this run (for the results)
   // the board (not saved: a restarted server lays the stage out again from its map)
   world: null, map: null, slots: new Map(), away: new Map(), benched: new Set(), lastStepAt: 0, stepDebt: 0, timeLimit: null,
 });
@@ -151,8 +152,10 @@ function createRoom(ctx, previous) {
     participants, // groupId -> Map(actor_id -> name): everybody who was in the group, even after leaving
     teachers: new Set(), // live teacher connections
     disposed: false,
+    updateTimer: null,
     dispose() {
       this.disposed = true;
+      if (this.updateTimer) clearTimeout(this.updateTimer);
       for (const g of Object.values(this.groups)) for (const timer of g.away.values()) clearTimeout(timer);
       for (const t of this.teachers) t.close(1001);
       for (const s of this.students.values()) if (s.socket) s.socket.close(1001);
@@ -212,6 +215,7 @@ state.persist({
       g.stageStartTime = g.isStarted ? Date.now() : null; // the time the server was away is not counted
       g.totalSeconds = Number.isFinite(s.totalSeconds) && s.totalSeconds >= 0 ? s.totalSeconds : 0;
       g.status = g.isClosed ? 'CLOSED' : g.isStarted ? 'IN_PROGRESS' : (STATUSES.has(s.status) && s.status !== 'IN_PROGRESS' && s.status !== 'CLOSED' ? s.status : 'WAITING');
+      if (Array.isArray(s.played)) g.played = s.played.filter((x) => typeof x === 'string').slice(0, MAX_STUDENTS);
       if (Array.isArray(s.clearedStages)) {
         for (const c of s.clearedStages.slice(0, MAX_CLEARED)) {
           if (!c || !isInt(c.stageId, 1, 100000) || !Number.isFinite(c.rawSeconds) || c.rawSeconds < 0) continue;
@@ -291,7 +295,14 @@ function broadcastGroup(room, gid, obj, exceptConn = null) {
   const text = json(obj);
   for (const s of room.students.values()) if (s.groupId === gid && s.socket && s.socket !== exceptConn) s.socket.send(text);
 }
-const updateGroups = (room) => broadcastTeachers(room, { event: 'DASHBOARD_UPDATE_GROUPS', groups: sessionView(room).groups, serverNow: Date.now() });
+/** Tell the teachers how the groups stand; many changes within 100 ms go out as one message. */
+function updateGroups(room) {
+  if (room.updateTimer || room.disposed) return;
+  room.updateTimer = setTimeout(() => {
+    room.updateTimer = null;
+    if (!room.disposed) broadcastTeachers(room, { event: 'DASHBOARD_UPDATE_GROUPS', groups: sessionView(room).groups, serverNow: Date.now() });
+  }, 100);
+}
 
 // ---------------------------------------------------------------- boards (one per group, GAME-P1)
 const DEFAULT_STAGE_TITLE = PicoEngine.defaultStage().title;
@@ -369,11 +380,11 @@ function buildBoard(room, g) {
   g.timeLimit = isInt(Number(map.time_limit), 1, 100000) ? Number(map.time_limit) : DEFAULT_TIME_LIMIT;
   g.lastStepAt = Date.now();
   g.stepDebt = 0;
-  for (const [id, st] of room.students) if (st.groupId === g.groupId && st.socket) giveCharacter(g, id, st);
+  for (const [id, st] of room.students) if (st.groupId === g.groupId && st.socket) giveCharacter(g, id, st, room);
 }
 
 /** The student's character on the group's board (a new one at the start when needed). Returns the slot or null. */
-function giveCharacter(g, id, st) {
+function giveCharacter(g, id, st, room = null) {
   if (!g.world) return null;
   if (g.slots.has(id)) {
     const slot = g.slots.get(id);
@@ -383,13 +394,19 @@ function giveCharacter(g, id, st) {
     if (g.away.has(id)) { clearTimeout(g.away.get(id)); g.away.delete(id); }
     return slot;
   }
-  const used = new Set(g.slots.values());
+  let used = new Set(g.slots.values());
+  if (used.size >= GROUP_SIZE && room) {
+    // the board is full of characters: let go of one kept for a student who left this group
+    const gone = [...g.slots.keys()].find((other) => { const o = room.students.get(other); return !o || o.groupId !== g.groupId; });
+    if (gone) { takeCharacter(g, gone); used = new Set(g.slots.values()); }
+  }
   let slot = 0;
   while (used.has(slot)) slot += 1;
   if (slot >= GROUP_SIZE) return null;
   if (!PicoEngine.addPlayer(g.world, slot, { name: st.name, color: slot })) return null;
   g.slots.set(id, slot);
   st.colorIdx = slot;
+  if (!g.played.includes(id) && g.played.length < MAX_STUDENTS) g.played.push(id);
   return slot;
 }
 
@@ -525,7 +542,8 @@ function buildCsv(room) {
   let csv = '﻿모둠,조원 명단,클리어 스테이지 수,총 소요 시간,세부 기록\n';
   for (let i = 1; i <= TOTAL_GROUPS; i += 1) {
     const g = room.groups[i];
-    const names = [...room.participants[i].values()];
+    // who played on this group's board, or is in the group now (not someone who only looked in on the way)
+    const names = [...room.participants[i].entries()].filter(([id]) => g.played.includes(id) || (room.students.get(id) || {}).groupId === i).map(([, name]) => name);
     const members = names.join(' / ') || '없음';
     const detail = g.clearedStages.map((s) => `Stage ${s.stageId}(${s.clearTimeStr})`).join('; ') || '기록 없음';
     const total = `${Math.floor(g.totalSeconds / 60)}분 ${Math.floor(g.totalSeconds % 60)}초`;
@@ -662,7 +680,8 @@ function leaveGroup(room, st, id) {
   st.groupId = null;
   if (!gid) return;
   const g = room.groups[gid];
-  if (g.slots.has(id)) { takeCharacter(g, id); sendRoster(room, g); }
+  // the character waits AWAY_MS where it is (coming straight back gets the same one, not a fresh start)
+  if (g.slots.has(id)) { holdCharacter(room, g, id, st); sendRoster(room, g); }
   broadcastGroup(room, gid, { event: 'PLAYER_DISCONNECTED', studentName: st.name, members: publicMembers(membersOf(room, gid)) });
 }
 
@@ -688,7 +707,7 @@ function handleHello(room, conn, ctx) {
   if (fullOnReturn) send(conn, { event: 'JOIN_GROUP_REJECTED', code: 'GROUP_FULL', message: `그사이 모둠이 ${GROUP_SIZE}명으로 다 찼어요. 다른 모둠을 골라 주세요.` });
   if (st.groupId) {
     const g = room.groups[st.groupId];
-    if (g.world) { giveCharacter(g, id, st); sendRoster(room, g); }
+    if (g.world) { giveCharacter(g, id, st, room); sendRoster(room, g); }
     sendGroupState(room, st, id);
     broadcastGroup(room, st.groupId, { event: 'NEW_PLAYER_JOINED', members: publicMembers(membersOf(room, st.groupId)) }, conn);
   }
@@ -713,7 +732,7 @@ function handleJoin(room, conn, id, msg) {
   if (st.groupId && st.groupId !== gid) leaveGroup(room, st, id);
   st.groupId = gid;
   room.participants[gid].set(id, st.name);
-  if (g.world) { giveCharacter(g, id, st); sendRoster(room, g); }
+  if (g.world) { giveCharacter(g, id, st, room); sendRoster(room, g); }
   sendGroupState(room, st, id);
   broadcastGroup(room, gid, { event: 'NEW_PLAYER_JOINED', members: publicMembers(membersOf(room, gid)) }, conn);
   updateGroups(room);
@@ -726,21 +745,26 @@ function handleInput(room, id, st, msg) {
   PicoEngine.setInput(g.world, g.slots.get(id), { left: msg.left === true, right: msg.right === true, jump: msg.jump === true });
 }
 
+/** The character stands still; after AWAY_MS it leaves the board unless its student is back in the group. */
+function holdCharacter(room, g, id, st) {
+  PicoEngine.setActive(g.world, g.slots.get(id), false);
+  if (g.away.has(id)) clearTimeout(g.away.get(id));
+  g.away.set(id, setTimeout(() => {
+    g.away.delete(id);
+    if ((st.socket && st.groupId === g.groupId) || !g.slots.has(id)) return;
+    takeCharacter(g, id);
+    sendRoster(room, g);
+    updateGroups(room);
+  }, AWAY_MS));
+}
+
 /** The screen of a student in a group is gone: the character stands still, and leaves the board after AWAY_MS. */
 function studentGone(room, id, st) {
   const gid = st.groupId;
   if (!gid || room.disposed) return;
   const g = room.groups[gid];
   if (g.world && g.slots.has(id)) {
-    PicoEngine.setActive(g.world, g.slots.get(id), false);
-    if (g.away.has(id)) clearTimeout(g.away.get(id));
-    g.away.set(id, setTimeout(() => {
-      g.away.delete(id);
-      if (st.socket || !g.slots.has(id)) return;
-      takeCharacter(g, id);
-      sendRoster(room, g);
-      updateGroups(room);
-    }, AWAY_MS));
+    holdCharacter(room, g, id, st);
     sendRoster(room, g);
   }
   broadcastGroup(room, gid, { event: 'PLAYER_DISCONNECTED', studentName: st.name, members: publicMembers(membersOf(room, gid)) });
@@ -782,7 +806,7 @@ async function handleApi(req, res, pathname, ctx, room) {
     const data = Buffer.from(buildCsv(room), 'utf8');
     res.writeHead(200, {
       'Content-Type': 'text/csv; charset=utf-8', 'Content-Length': data.length, 'Cache-Control': 'no-store',
-      'Content-Disposition': 'attachment; filename="pico_class_report.csv"',
+      'Content-Disposition': `attachment; filename="pico_class_report_${new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10)}.csv"`, // Korean date
     });
     res.end(data);
     return;
