@@ -1,324 +1,194 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import confetti from 'canvas-confetti';
 import type { 
   Building, 
-  GridPosition, 
   StageData, 
   StageResultStats, 
   TileType, 
   ToolType, 
   TrafficLightData, 
-  UpgradeCard, 
-  Vehicle 
+  UpgradeCard 
 } from '../types/game';
-import { findPath } from '../utils/pathfinding';
+import { applyTool, createStageState, step } from '../sim/engine';
+import type { ApplyToolResult, EngineEvent, EngineState, StageOutcome } from '../sim/engine';
 import { sounds } from '../utils/audio';
 import { getRandomUpgrades } from '../data/upgrades';
 
-function createInitialGrid(stage: StageData): TileType[][] {
-  const [cols, rows] = stage.grid_size;
-  const grid: TileType[][] = Array.from({ length: cols }, () => 
-    Array.from({ length: rows }, () => 'empty')
-  );
+const EVENT_SOUNDS: Record<EngineEvent, (() => void) | null> = {
+  pinPop: () => sounds.playPinPop(),
+  warning: () => sounds.playWarning(),
+  siren: () => sounds.playSiren(),
+  delivery: () => sounds.playDelivery(),
+  victory: () => sounds.playVictory(),
+  trafficJam: () => sounds.playTrafficJam(),
+  weekly: () => sounds.playWeeklyUpgrade(),
+};
 
-  stage.river_tiles.forEach(([rx, ry]) => {
-    if (rx < cols && ry < rows) {
-      grid[rx][ry] = 'water';
-    }
-  });
+// What a tile change reports back: the engine result plus the tile and light as they were before.
+export type ModifyResult = ApplyToolResult & { before: TileType | undefined; hadLight: boolean };
 
-  stage.mountain_tiles.forEach(([mx, my]) => {
-    if (mx < cols && my < rows) {
-      grid[mx][my] = 'mountain';
-    }
-  });
-
-  return grid;
+function buildResult(stage: StageData, o: StageOutcome): StageResultStats {
+  const t = o.bottleneckTile;
+  // 1-based, in plain words for grade 3-6
+  const bottleneckName = t ? `왼쪽에서 ${t[0] + 1}번째, 위에서 ${t[1] + 1}번째 칸` : '';
+  return {
+    stageId: stage.stage_id,
+    stageTitle: stage.title,
+    isSuccess: o.isSuccess,
+    score: o.score,
+    targetScore: stage.clear_condition.target_score,
+    elapsedSeconds: o.elapsed,
+    inGameDays: Math.floor(o.elapsed / 8.5) + 1,
+    bottleneckTile: t,
+    bottleneckName,
+    bottleneckWaitScore: o.bottleneckWait,
+    ...(o.reason === 'target_reached' || o.reason === 'pollution_overflow' ? { pollutionLevel: o.pollution } : {}),
+    reason: o.reason,
+    ...(o.cause ? { cause: o.cause } : {}),
+    ...(o.building ? { failedBuildingName: o.building } : {}),
+  };
 }
 
-function createInitialBuildings(stage: StageData): Building[] {
-  return stage.spawn_rules.map((rule, idx) => ({
-    id: `b_${idx}_${rule.category}_${rule.pos[0]}_${rule.pos[1]}`,
-    type: rule.type,
-    category: rule.category,
-    color: rule.color,
-    pos: rule.pos,
-    name: rule.name,
-    icon: rule.icon || (rule.type === 'producer' ? '🌾' : '🏪'),
-    demandCount: rule.type === 'consumer' ? 1 : 0,
-    maxDemand: 6,
-    overloadTime: 0,
-    demandIntervalSec: rule.demand_interval_sec || 6.0,
-    lastDemandTime: 0,
-    spawnTimeSec: rule.time_sec,
-    isActive: rule.time_sec === 0,
-    requiresItem: rule.requires_item,
-    storedItems: 0,
-  }));
+// How often continuously changing values (time, pollution, demand summary) reach React state.
+const PUBLISH_MS = 125;
+
+// What the board summary and the overload announcements read: identity, activity, demand, overload on/off.
+function buildingsSig(buildings: Building[]): string {
+  let out = '';
+  for (const b of buildings) out += `${b.id}:${b.isActive ? b.demandCount : '-'}${b.overloadTime > 0 ? '!' : ''}|`;
+  return out;
 }
 
-export function useGameSimulation(initialStage: StageData) {
+/**
+ * The live engine state (vehicles, buildings, lights, congestion, score, time ...) lives in `live`, a ref the
+ * rAF loop rewrites every frame and the canvas draws from. React state only holds what the UI shows:
+ * values that change continuously are copied over at ~8 Hz, discrete changes at once.
+ *
+ * @param externalPause true while something outside the game board holds time still: the teacher
+ *   paused or ended the run, a result is being sent, or a help / stage list / guide window is open.
+ */
+export function useGameSimulation(initialStage: StageData, externalPause: boolean = false) {
+  const externalPauseRef = useRef(externalPause);
+  useLayoutEffect(() => {
+    externalPauseRef.current = externalPause;
+  }, [externalPause]);
+
+  const [initial] = useState(() => createStageState(initialStage));
+  const live = useRef<EngineState>(initial);
+  const stageRef = useRef<StageData>(initialStage);
   const [stage, setStage] = useState<StageData>(initialStage);
   const [gridSize, setGridSize] = useState<[number, number]>(initialStage.grid_size);
-  const [grid, setGrid] = useState<TileType[][]>(() => createInitialGrid(initialStage));
+  const [grid, setGrid] = useState<TileType[][]>(initial.grid);
   const [resources, setResources] = useState(() => ({ ...initialStage.initial_resources }));
-  const [buildings, setBuildings] = useState<Building[]>(() => createInitialBuildings(initialStage));
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [trafficLights, setTrafficLights] = useState<Map<string, TrafficLightData>>(new Map());
+  const [buildings, setBuildings] = useState<Building[]>(initial.buildings);
 
-  // Game flow states
+  // Throttled copies of the live state
   const [score, setScore] = useState<number>(0);
-  const [gameSpeed, setGameSpeed] = useState<number>(1); // 0 = pause, 1 = normal, 2 = fast, 3 = super
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
-  const [pollutionLevel, setPollutionLevel] = useState<number>(() => initialStage.has_pollution_meter ? 15 : 0);
+  const [pollutionLevel, setPollutionLevel] = useState<number>(initial.pollution);
+  const publishedRef = useRef({ at: 0, sig: buildingsSig(initial.buildings) });
+
+  // Game flow states. The tick reads speed and the two modal flags through refs, set together with the state.
+  const [gameSpeed, setGameSpeedState] = useState<number>(1); // 0 = pause, 1 = normal, 2 = fast, 3 = super
+  const speedRef = useRef(1);
+  const [upgradeModalOpen, setUpgradeModalState] = useState<boolean>(false);
+  const upgradeOpenRef = useRef(false);
+  const [reportModalOpen, setReportModalState] = useState<boolean>(false);
+  const reportOpenRef = useRef(false);
   const [activeTool, setActiveTool] = useState<ToolType>('road');
   const [showHeatmap, setShowHeatmap] = useState<boolean>(false);
-
-  // Upgrade modal state
-  const [upgradeModalOpen, setUpgradeModalOpen] = useState<boolean>(false);
   const [upgradeChoices, setUpgradeChoices] = useState<UpgradeCard[]>([]);
-
-  // Result report state
-  const [reportModalOpen, setReportModalOpen] = useState<boolean>(false);
   const [stageResult, setStageResult] = useState<StageResultStats | null>(null);
 
-  // Bottleneck & Congestion Heatmap
-  const [congestionMap, setCongestionMap] = useState<number[][]>(() => {
-    const [cols, rows] = initialStage.grid_size;
-    return Array.from({ length: cols }, () => Array.from({ length: rows }, () => 0));
-  });
-  const [peakBottleneck, setPeakBottleneck] = useState<{ pos: GridPosition; score: number } | null>(null);
+  const setGameSpeed = useCallback((speed: number) => {
+    speedRef.current = speed;
+    setGameSpeedState(speed);
+  }, []);
+  const setUpgradeModalOpen = useCallback((open: boolean) => {
+    upgradeOpenRef.current = open;
+    setUpgradeModalState(open);
+  }, []);
+  const setReportModalOpen = useCallback((open: boolean) => {
+    reportOpenRef.current = open;
+    setReportModalState(open);
+  }, []);
 
-  // Ref tracking latest state for requestAnimationFrame
-  const stateRef = useRef({
-    grid,
-    resources,
-    buildings,
-    vehicles,
-    trafficLights,
-    congestionMap,
-    peakBottleneck,
-    score,
-    elapsedSeconds,
-    pollutionLevel,
-    gameSpeed,
-    stage,
-    upgradeModalOpen,
-    reportModalOpen,
-    lastWeekCheck: 0,
-  });
-
-  // Keep stateRef up to date safely in effect
-  useEffect(() => {
-    stateRef.current = {
-      grid,
-      resources,
-      buildings,
-      vehicles,
-      trafficLights,
-      congestionMap,
-      peakBottleneck,
-      score,
-      elapsedSeconds,
-      pollutionLevel,
-      gameSpeed,
-      stage,
-      upgradeModalOpen,
-      reportModalOpen,
-      lastWeekCheck: stateRef.current.lastWeekCheck,
-    };
-  }, [
-    grid,
-    resources,
-    buildings,
-    vehicles,
-    trafficLights,
-    congestionMap,
-    peakBottleneck,
-    score,
-    elapsedSeconds,
-    pollutionLevel,
-    gameSpeed,
-    stage,
-    upgradeModalOpen,
-    reportModalOpen,
-  ]);
+  // Copy the live values the UI shows into React state. `force` also refreshes the building list.
+  const publish = useCallback((now: number, force: boolean = false) => {
+    const s = live.current;
+    publishedRef.current.at = now;
+    setScore(s.score);
+    setElapsedSeconds(s.elapsed);
+    setPollutionLevel(s.pollution);
+    const sig = buildingsSig(s.buildings);
+    if (force || sig !== publishedRef.current.sig) {
+      publishedRef.current.sig = sig;
+      setBuildings(s.buildings);
+    }
+  }, []);
 
   // Load a new stage
   const loadStage = useCallback((newStage: StageData) => {
+    stageRef.current = newStage;
+    live.current = createStageState(newStage);
     setStage(newStage);
-    const [cols, rows] = newStage.grid_size;
     setGridSize(newStage.grid_size);
-
-    setGrid(createInitialGrid(newStage));
-    setResources({ ...newStage.initial_resources });
-    setScore(0);
-    setElapsedSeconds(0);
-    setPollutionLevel(newStage.has_pollution_meter ? 15 : 0);
-    setVehicles([]);
-    setTrafficLights(new Map());
+    setGrid(live.current.grid);
+    setResources({ ...live.current.resources });
+    publish(performance.now(), true);
     setUpgradeModalOpen(false);
     setReportModalOpen(false);
     setStageResult(null);
     setGameSpeed(1);
+  }, [publish, setUpgradeModalOpen, setReportModalOpen, setGameSpeed]);
 
-    const newCongestion: number[][] = Array.from({ length: cols }, () => 
-      Array.from({ length: rows }, () => 0)
-    );
-    setCongestionMap(newCongestion);
-    setPeakBottleneck(null);
-    stateRef.current.lastWeekCheck = 0;
+  // Retry the same stage but keep the drawn roads, resources and traffic lights.
+  const retryKeepRoads = useCallback(() => {
+    const cur = live.current;
+    const fresh = createStageState(stageRef.current);
+    const lights = new Map<string, TrafficLightData>();
+    cur.trafficLights.forEach((tl, key) => lights.set(key, { ...tl, timer: 0, state: 'NS_GREEN' }));
+    live.current = { ...fresh, grid: cur.grid, resources: cur.resources, trafficLights: lights };
+    publish(performance.now(), true);
+    setUpgradeModalOpen(false);
+    setReportModalOpen(false);
+    setStageResult(null);
+    setGameSpeed(1);
+  }, [publish, setUpgradeModalOpen, setReportModalOpen, setGameSpeed]);
 
-    setBuildings(createInitialBuildings(newStage));
+  // Tool modifier handler (Place / Erase tiles). All rules live in the pure applyTool.
+  const handleModifyTile = useCallback((x: number, y: number, tool: ToolType, isRightClick: boolean = false): ModifyResult => {
+    const cur = live.current;
+    const before = cur.grid[x]?.[y];
+    const hadLight = cur.trafficLights.has(`${x},${y}`);
+    const r = applyTool(cur, cur.buildings, x, y, tool, isRightClick);
+    const out: ModifyResult = { ...r, before, hadLight };
+    if (!r.changed) return out;
+    live.current = { ...cur, grid: r.board.grid, resources: r.board.resources, trafficLights: r.board.trafficLights };
+    setGrid(r.board.grid);
+    setResources(r.board.resources);
+    if (r.sound === 'draw') sounds.playRoadDraw();
+    else if (r.sound === 'erase') sounds.playRoadErase();
+    return out;
   }, []);
-
-  // Tool modifier handler (Place / Erase tiles)
-  const handleModifyTile = useCallback((x: number, y: number, tool: ToolType, isRightClick: boolean = false) => {
-    setGrid(prevGrid => {
-      const currentTile = prevGrid[x]?.[y];
-      if (!currentTile) return prevGrid;
-
-      // Cannot overwrite active buildings
-      const isBuilding = buildings.some(b => b.isActive && b.pos[0] === x && b.pos[1] === y);
-      if (isBuilding) return prevGrid;
-
-      const nextGrid = prevGrid.map(col => [...col]);
-
-      // Right-click or 'eraser' tool -> Demolish & Refund
-      if (isRightClick || tool === 'eraser') {
-        if (currentTile === 'road' || currentTile === 'bus_lane') {
-          // Refund road tile
-          setResources(r => ({ ...r, road_tiles: r.road_tiles + 1 }));
-          nextGrid[x][y] = 'empty';
-          sounds.playRoadErase();
-        } else if (currentTile === 'bridge') {
-          // Refund bridge
-          setResources(r => ({ ...r, bridges: r.bridges + 1 }));
-          nextGrid[x][y] = 'water';
-          sounds.playRoadErase();
-        } else if (currentTile === 'tunnel') {
-          // Refund tunnel
-          setResources(r => ({ ...r, tunnels: r.tunnels + 1 }));
-          nextGrid[x][y] = 'mountain';
-          sounds.playRoadErase();
-        } else if (currentTile === 'roundabout') {
-          // Refund roundabout
-          setResources(r => ({ ...r, roundabouts: r.roundabouts + 1 }));
-          nextGrid[x][y] = 'empty';
-          sounds.playRoadErase();
-        }
-
-        // If traffic light was here, remove and refund
-        const tlKey = `${x},${y}`;
-        if (trafficLights.has(tlKey)) {
-          setTrafficLights(prev => {
-            const next = new Map(prev);
-            next.delete(tlKey);
-            return next;
-          });
-          setResources(r => ({ ...r, traffic_lights: r.traffic_lights + 1 }));
-        }
-
-        return nextGrid;
-      }
-
-      // Tool: Road
-      if (tool === 'road') {
-        if (currentTile === 'empty' && resources.road_tiles > 0) {
-          nextGrid[x][y] = 'road';
-          setResources(r => ({ ...r, road_tiles: r.road_tiles - 1 }));
-          sounds.playRoadDraw();
-        } else if (currentTile === 'water' && resources.bridges > 0) {
-          // Auto-bridge on water if bridge resource is available
-          nextGrid[x][y] = 'bridge';
-          setResources(r => ({ ...r, bridges: r.bridges - 1 }));
-          sounds.playRoadDraw();
-        } else if (currentTile === 'mountain' && resources.tunnels > 0) {
-          // Auto-tunnel through mountain if tunnel resource is available
-          nextGrid[x][y] = 'tunnel';
-          setResources(r => ({ ...r, tunnels: r.tunnels - 1 }));
-          sounds.playRoadDraw();
-        }
-      }
-
-      // Tool: Bridge
-      if (tool === 'bridge' && currentTile === 'water' && resources.bridges > 0) {
-        nextGrid[x][y] = 'bridge';
-        setResources(r => ({ ...r, bridges: r.bridges - 1 }));
-        sounds.playRoadDraw();
-      }
-
-      // Tool: Tunnel
-      if (tool === 'tunnel' && currentTile === 'mountain' && resources.tunnels > 0) {
-        nextGrid[x][y] = 'tunnel';
-        setResources(r => ({ ...r, tunnels: r.tunnels - 1 }));
-        sounds.playRoadDraw();
-      }
-
-      // Tool: Roundabout
-      if (tool === 'roundabout' && resources.roundabouts > 0) {
-        if (currentTile === 'empty' || currentTile === 'road') {
-          if (currentTile === 'road') {
-            // Refund existing road tile
-            setResources(r => ({ ...r, road_tiles: r.road_tiles + 1 }));
-          }
-          nextGrid[x][y] = 'roundabout';
-          setResources(r => ({ ...r, roundabouts: r.roundabouts - 1 }));
-          sounds.playRoadDraw();
-        }
-      }
-
-      // Tool: Bus Lane
-      if (tool === 'bus_lane' && resources.bus_lanes > 0) {
-        if (currentTile === 'empty' || currentTile === 'road') {
-          nextGrid[x][y] = 'bus_lane';
-          setResources(r => ({ ...r, bus_lanes: r.bus_lanes - 1 }));
-          sounds.playRoadDraw();
-        }
-      }
-
-      // Tool: Traffic Light
-      if (tool === 'traffic_light' && resources.traffic_lights > 0) {
-        if (currentTile === 'road' || currentTile === 'bus_lane') {
-          const tlKey = `${x},${y}`;
-          if (!trafficLights.has(tlKey)) {
-            setTrafficLights(prev => {
-              const next = new Map(prev);
-              next.set(tlKey, {
-                pos: [x, y],
-                state: 'NS_GREEN',
-                timer: 0,
-                interval: 4.0, // 4 sec cycle
-              });
-              return next;
-            });
-            setResources(r => ({ ...r, traffic_lights: r.traffic_lights - 1 }));
-            sounds.playRoadDraw();
-          }
-        }
-      }
-
-      return nextGrid;
-    });
-  }, [buildings, resources, trafficLights]);
 
   // Handle Weekly Upgrade Selection
   const handleSelectUpgrade = useCallback((card: UpgradeCard) => {
     sounds.playUpgrade();
-    setResources(prev => {
-      const next = { ...prev };
-      if (card.reward.road_tiles) next.road_tiles += card.reward.road_tiles;
-      if (card.reward.bridges) next.bridges += card.reward.bridges;
-      if (card.reward.tunnels) next.tunnels += card.reward.tunnels;
-      if (card.reward.roundabouts) next.roundabouts += card.reward.roundabouts;
-      if (card.reward.traffic_lights) next.traffic_lights += card.reward.traffic_lights;
-      if (card.reward.bus_lanes) next.bus_lanes += card.reward.bus_lanes;
-      return next;
-    });
+    const cur = live.current;
+    const next = { ...cur.resources };
+    if (card.reward.road_tiles) next.road_tiles += card.reward.road_tiles;
+    if (card.reward.bridges) next.bridges += card.reward.bridges;
+    if (card.reward.tunnels) next.tunnels += card.reward.tunnels;
+    if (card.reward.roundabouts) next.roundabouts += card.reward.roundabouts;
+    if (card.reward.traffic_lights) next.traffic_lights += card.reward.traffic_lights;
+    if (card.reward.bus_lanes) next.bus_lanes += card.reward.bus_lanes;
+    live.current = { ...cur, resources: next };
+    setResources(next);
     setUpgradeModalOpen(false);
-  }, []);
+  }, [setUpgradeModalOpen]);
 
-  // Main Simulation Loop
+  // Main Simulation Loop (one rAF loop for the whole mount)
   useEffect(() => {
     let lastTime = performance.now();
     let animId: number;
@@ -327,413 +197,34 @@ export function useGameSimulation(initialStage: StageData) {
       const deltaSec = Math.min((currentTime - lastTime) / 1000, 0.1);
       lastTime = currentTime;
 
-      const {
-        grid: currGrid,
-        buildings: currBuildings,
-        vehicles: currVehicles,
-        trafficLights: currTrafficLights,
-        congestionMap: currCongestion,
-        gameSpeed: currSpeed,
-        stage: currStage,
-        elapsedSeconds: currElapsed,
-        upgradeModalOpen: isUpgradeOpen,
-        reportModalOpen: isReportOpen,
-        lastWeekCheck,
-      } = stateRef.current;
-
-      // If paused or modal open, do not advance physics
-      if (currSpeed === 0 || isUpgradeOpen || isReportOpen) {
+      // If paused or modal open, do not advance physics (and nothing is published)
+      if (speedRef.current === 0 || upgradeOpenRef.current || reportOpenRef.current || externalPauseRef.current) {
         animId = requestAnimationFrame(tick);
         return;
       }
 
-      const simDelta = deltaSec * currSpeed;
-      const nextElapsed = currElapsed + simDelta;
-      setElapsedSeconds(nextElapsed);
+      const prev = live.current;
+      const stageNow = stageRef.current;
+      const { state: next, events, outcome } = step(prev, stageNow, deltaSec * speedRef.current, Math.random);
+      live.current = next;
 
-      // 1. Weekly Upgrade Trigger: Every 60 seconds of game time (1 in-game week)
-      const currentWeekNumber = Math.floor(nextElapsed / 60);
-      if (currentWeekNumber > lastWeekCheck && nextElapsed > 15) {
-        stateRef.current.lastWeekCheck = currentWeekNumber;
-        sounds.playWeeklyUpgrade();
-        setUpgradeChoices(getRandomUpgrades(3));
+      // Deliveries, the weekly card and the end publish at once; the rest at ~8 Hz.
+      if (next.score !== prev.score || events.includes('weekly') || outcome || currentTime - publishedRef.current.at >= PUBLISH_MS) {
+        publish(currentTime);
+      }
+
+      // One sound per kind per frame (several buildings can pop a pin in the same frame).
+      new Set(events).forEach(ev => EVENT_SOUNDS[ev]?.());
+      if (events.includes('victory')) {
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, disableForReducedMotion: true });
+      }
+      if (events.includes('weekly')) {
+        setUpgradeChoices(getRandomUpgrades(3, Math.random, stageNow));
         setUpgradeModalOpen(true);
       }
-
-      // 2. Activate scheduled buildings according to spawn rules
-      const updatedBuildings = currBuildings.map(b => {
-        if (!b.isActive && nextElapsed >= b.spawnTimeSec) {
-          sounds.playPinPop();
-          return { ...b, isActive: true };
-        }
-        return b;
-      });
-
-      // 3. Update Demand Pins & Overload Timers on Consumer/Hub Buildings
-      let gameOverTriggered = false;
-      const newBuildingsState = updatedBuildings.map(b => {
-        if (!b.isActive) return b;
-
-        let nextDemandCount = b.demandCount;
-        let nextOverloadTime = b.overloadTime;
-        let nextLastDemand = b.lastDemandTime;
-
-        if (b.type === 'consumer' || b.type === 'hub') {
-          // Demand spawn interval
-          if (nextElapsed - nextLastDemand >= b.demandIntervalSec) {
-            nextLastDemand = nextElapsed;
-            if (nextDemandCount < b.maxDemand) {
-              nextDemandCount += 1;
-              sounds.playPinPop();
-            }
-          }
-
-          // Overload check
-          if (nextDemandCount >= 5) {
-            nextOverloadTime += simDelta;
-            if (nextOverloadTime > 5.0 && Math.floor(nextOverloadTime * 2) % 4 === 0) {
-              sounds.playWarning();
-            }
-
-            if (nextOverloadTime >= currStage.clear_condition.max_overload_time) {
-              gameOverTriggered = true;
-            }
-          } else if (nextOverloadTime > 0) {
-            // Calm down overload if demand is reduced
-            nextOverloadTime = Math.max(0, nextOverloadTime - simDelta * 0.8);
-          }
-        }
-
-        return {
-          ...b,
-          demandCount: nextDemandCount,
-          overloadTime: nextOverloadTime,
-          lastDemandTime: nextLastDemand,
-        };
-      });
-
-      // Check Traffic Paralysis Game Over
-      if (gameOverTriggered && !stateRef.current.reportModalOpen) {
-        sounds.playTrafficJam();
-        const [cols, rows] = currStage.grid_size;
-        let highestCong = 0;
-        let highestTile: GridPosition = [Math.floor(cols / 2), Math.floor(rows / 2)];
-        for (let x = 0; x < cols; x++) {
-          for (let y = 0; y < rows; y++) {
-            if ((currCongestion[x]?.[y] || 0) > highestCong) {
-              highestCong = currCongestion[x][y];
-              highestTile = [x, y];
-            }
-          }
-        }
-
-        setStageResult({
-          stageId: currStage.stage_id,
-          stageTitle: currStage.title,
-          isSuccess: false,
-          score: stateRef.current.score,
-          targetScore: currStage.clear_condition.target_score,
-          elapsedSeconds: nextElapsed,
-          inGameDays: Math.floor(nextElapsed / 8.5) + 1,
-          bottleneckTile: highestTile,
-          bottleneckName: `(${highestTile[0]}, ${highestTile[1]}) 병목 교차로`,
-          bottleneckWaitScore: highestCong,
-          reason: 'traffic_paralysis',
-        });
+      if (outcome) {
+        setStageResult(buildResult(stageNow, outcome));
         setReportModalOpen(true);
-        animId = requestAnimationFrame(tick);
-        return;
-      }
-
-      // 4. Update Traffic Light Cycle Phases
-      const updatedTrafficLights = new Map(currTrafficLights);
-      updatedTrafficLights.forEach((tl, key) => {
-        let newTimer = tl.timer + simDelta;
-        let newState = tl.state;
-        if (newTimer >= tl.interval) {
-          newTimer = 0;
-          newState = tl.state === 'NS_GREEN' ? 'EW_GREEN' : 'NS_GREEN';
-        }
-        updatedTrafficLights.set(key, {
-          ...tl,
-          timer: newTimer,
-          state: newState,
-        });
-      });
-      setTrafficLights(updatedTrafficLights);
-
-      // 5. Update Congestion Heatmap Decay & Tracking
-      const [cols, rows] = currStage.grid_size;
-      const nextCongestion = currCongestion.map(col => col.map(val => Math.max(0, val - simDelta * 0.25)));
-
-      // 6. Spawn Vehicles from Producers towards Consumers with active demand
-      const updatedVehicles = [...currVehicles];
-
-      // Group active vehicles by origin
-      const vehiclesByOrigin = new Map<string, number>();
-      updatedVehicles.forEach(v => {
-        vehiclesByOrigin.set(v.originId, (vehiclesByOrigin.get(v.originId) || 0) + 1);
-      });
-
-      // Group consumers with active unserviced demands
-      newBuildingsState.forEach(producer => {
-        if (!producer.isActive || producer.type !== 'producer') return;
-
-        const activeCount = vehiclesByOrigin.get(producer.id) || 0;
-        const maxCapacity = producer.category === 'eco_bus' ? 2 : 3;
-
-        if (activeCount < maxCapacity) {
-          // Find consumer matching category or multi-stage logistics
-          let candidateTarget: Building | undefined;
-
-          if (currStage.stage_id === 'stage_02_logistics') {
-            // Stage 2: Farm -> Processing Factory (Hub) -> Mart (Consumer)
-            const hub = newBuildingsState.find(b => b.isActive && b.type === 'hub');
-            const mart = newBuildingsState.find(b => b.isActive && b.type === 'consumer');
-
-            if (producer.category === 'food' && hub && (hub.storedItems || 0) < 5) {
-              candidateTarget = hub;
-            } else if (mart && mart.demandCount > 0) {
-              candidateTarget = mart;
-            }
-          } else {
-            // Match same category
-            candidateTarget = newBuildingsState.find(
-              b => b.isActive && 
-              (b.type === 'consumer' || b.type === 'hub') && 
-              b.category === producer.category && 
-              b.demandCount > 0
-            );
-          }
-
-          if (candidateTarget) {
-            // A* Pathfinding with congestion weighting
-            const vType = producer.category === 'eco_bus' ? 'bus' : 
-                          producer.category === 'emergency' ? 'firetruck' : 'car';
-
-            const path = findPath(currGrid, producer.pos, candidateTarget.pos, nextCongestion, vType);
-
-            if (path && path.length >= 2) {
-              // Spawn vehicle!
-              const newVehicle: Vehicle = {
-                id: `veh_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-                category: producer.category,
-                color: producer.color,
-                type: vType,
-                originId: producer.id,
-                targetId: candidateTarget.id,
-                isReturn: false,
-                pos: { x: path[0][0], y: path[0][1] },
-                gridPos: path[0],
-                path,
-                pathIndex: 0,
-                speed: vType === 'bus' ? 2.4 : vType === 'firetruck' ? 3.0 : 2.2,
-                currentSpeed: 2.2,
-                heading: Math.atan2(path[1][1] - path[0][1], path[1][0] - path[0][0]),
-                state: 'moving',
-                waitTime: 0,
-                capacity: vType === 'bus' ? 4 : 1,
-              };
-
-              updatedVehicles.push(newVehicle);
-              vehiclesByOrigin.set(producer.id, activeCount + 1);
-
-              if (vType === 'firetruck') {
-                sounds.playSiren();
-              }
-            }
-          }
-        }
-      });
-
-      // 7. Advance Vehicle Movement, AI collision avoidance & Delivery arrival
-      let scoreIncrement = 0;
-      let idleTimeAccumulator = 0;
-
-      const survivingVehicles: Vehicle[] = [];
-
-      for (let i = 0; i < updatedVehicles.length; i++) {
-        const v = updatedVehicles[i];
-        let targetWaypoint = v.path[v.pathIndex + 1];
-
-        if (!targetWaypoint) {
-          // Reached destination!
-          if (!v.isReturn) {
-            // Delivered item at destination!
-            const targetBuilding = newBuildingsState.find(b => b.id === v.targetId);
-            if (targetBuilding) {
-              if (targetBuilding.type === 'consumer' && targetBuilding.demandCount > 0) {
-                targetBuilding.demandCount = Math.max(0, targetBuilding.demandCount - 1);
-                scoreIncrement += 1;
-                sounds.playDelivery();
-              } else if (targetBuilding.type === 'hub') {
-                targetBuilding.storedItems = (targetBuilding.storedItems || 0) + 1;
-                scoreIncrement += 1;
-                sounds.playDelivery();
-              }
-            }
-
-            // Reverse path to return home
-            v.isReturn = true;
-            v.path = [...v.path].reverse();
-            v.pathIndex = 0;
-            survivingVehicles.push(v);
-          } else {
-            // Returned to garage! Vehicle completed round trip
-            continue;
-          }
-          continue;
-        }
-
-        // Check ahead for other vehicles to prevent bumper collisions
-        let isBlocked = false;
-        for (let j = 0; j < updatedVehicles.length; j++) {
-          if (i === j) continue;
-          const other = updatedVehicles[j];
-          const distSq = (v.pos.x - other.pos.x) ** 2 + (v.pos.y - other.pos.y) ** 2;
-          if (distSq < 0.65) {
-            // If other vehicle is closer to the waypoint than v, v must wait
-            const distV = (v.pos.x - targetWaypoint[0]) ** 2 + (v.pos.y - targetWaypoint[1]) ** 2;
-            const distO = (other.pos.x - targetWaypoint[0]) ** 2 + (other.pos.y - targetWaypoint[1]) ** 2;
-            if (distO < distV) {
-              isBlocked = true;
-              break;
-            }
-          }
-        }
-
-        // Check Traffic Light status at current or target tile
-        const nextTileKey = `${targetWaypoint[0]},${targetWaypoint[1]}`;
-        const tl = updatedTrafficLights.get(nextTileKey);
-        if (tl) {
-          const moveDx = targetWaypoint[0] - v.gridPos[0];
-          const moveDy = targetWaypoint[1] - v.gridPos[1];
-          // If vertical movement and light is EW_GREEN -> wait
-          if (Math.abs(moveDy) > 0 && tl.state === 'EW_GREEN') {
-            isBlocked = true;
-          }
-          // If horizontal movement and light is NS_GREEN -> wait
-          if (Math.abs(moveDx) > 0 && tl.state === 'NS_GREEN') {
-            isBlocked = true;
-          }
-        }
-
-        if (isBlocked) {
-          v.state = 'waiting';
-          v.waitTime += simDelta;
-          idleTimeAccumulator += simDelta;
-
-          // Add to congestion heatmap
-          const gx = Math.round(v.pos.x);
-          const gy = Math.round(v.pos.y);
-          if (gx >= 0 && gx < cols && gy >= 0 && gy < rows) {
-            nextCongestion[gx][gy] = Math.min(10.0, (nextCongestion[gx][gy] || 0) + simDelta * 1.5);
-          }
-        } else {
-          v.state = 'moving';
-          const dx = targetWaypoint[0] - v.pos.x;
-          const dy = targetWaypoint[1] - v.pos.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-
-          // Update heading angle smoothly
-          const targetHeading = Math.atan2(dy, dx);
-          v.heading = targetHeading;
-
-          const moveStep = v.speed * simDelta;
-          if (dist <= moveStep) {
-            // Reached this waypoint, step to next
-            v.pos.x = targetWaypoint[0];
-            v.pos.y = targetWaypoint[1];
-            v.gridPos = targetWaypoint;
-            v.pathIndex += 1;
-          } else {
-            // Interpolate position
-            v.pos.x += (dx / dist) * moveStep;
-            v.pos.y += (dy / dist) * moveStep;
-            v.gridPos = [Math.round(v.pos.x), Math.round(v.pos.y)];
-          }
-        }
-
-        survivingVehicles.push(v);
-      }
-
-      setVehicles(survivingVehicles);
-      setBuildings(newBuildingsState);
-      setCongestionMap(nextCongestion);
-
-      // Track Peak Bottleneck
-      let maxWait = 0;
-      let maxCoord: GridPosition | null = null;
-      for (let x = 0; x < cols; x++) {
-        for (let y = 0; y < rows; y++) {
-          if (nextCongestion[x][y] > maxWait) {
-            maxWait = nextCongestion[x][y];
-            maxCoord = [x, y];
-          }
-        }
-      }
-      if (maxCoord && maxWait > 1.5) {
-        setPeakBottleneck({ pos: maxCoord, score: maxWait });
-      }
-
-      // Update Stage 4 Carbon Pollution
-      if (currStage.has_pollution_meter) {
-        setPollutionLevel(prev => {
-          // Idling cars increase pollution, clear deliveries reduce pollution
-          const pollutionDelta = idleTimeAccumulator * 0.15 - scoreIncrement * 0.4;
-          const nextVal = Math.max(5, Math.min(100, prev + pollutionDelta));
-          if (nextVal >= 100 && !stateRef.current.reportModalOpen) {
-            sounds.playTrafficJam();
-            setStageResult({
-              stageId: currStage.stage_id,
-              stageTitle: currStage.title,
-              isSuccess: false,
-              score: stateRef.current.score,
-              targetScore: currStage.clear_condition.target_score,
-              elapsedSeconds: nextElapsed,
-              inGameDays: Math.floor(nextElapsed / 8.5) + 1,
-              bottleneckTile: maxCoord,
-              bottleneckName: maxCoord ? `(${maxCoord[0]}, ${maxCoord[1]}) 상습 정체구간` : '도심 교차로',
-              bottleneckWaitScore: maxWait,
-              pollutionLevel: nextVal,
-              reason: 'pollution_overflow',
-            });
-            setReportModalOpen(true);
-          }
-          return nextVal;
-        });
-      }
-
-      // Check Stage Clear Victory
-      if (scoreIncrement > 0) {
-        setScore(prev => {
-          const newScore = prev + scoreIncrement;
-          if (newScore >= currStage.clear_condition.target_score && !stateRef.current.reportModalOpen) {
-            sounds.playVictory();
-            confetti({
-              particleCount: 100,
-              spread: 70,
-              origin: { y: 0.6 }
-            });
-
-            setStageResult({
-              stageId: currStage.stage_id,
-              stageTitle: currStage.title,
-              isSuccess: true,
-              score: newScore,
-              targetScore: currStage.clear_condition.target_score,
-              elapsedSeconds: nextElapsed,
-              inGameDays: Math.floor(nextElapsed / 8.5) + 1,
-              bottleneckTile: maxCoord,
-              bottleneckName: maxCoord ? `(${maxCoord[0]}, ${maxCoord[1]}) 주요 교차로` : '중앙 연결로',
-              bottleneckWaitScore: maxWait,
-              pollutionLevel: stateRef.current.pollutionLevel,
-              reason: 'target_reached',
-            });
-            setReportModalOpen(true);
-          }
-          return newScore;
-        });
       }
 
       animId = requestAnimationFrame(tick);
@@ -741,7 +232,7 @@ export function useGameSimulation(initialStage: StageData) {
 
     animId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animId);
-  }, []);
+  }, [publish, setUpgradeModalOpen, setReportModalOpen]);
 
   return {
     stage,
@@ -749,8 +240,7 @@ export function useGameSimulation(initialStage: StageData) {
     grid,
     resources,
     buildings,
-    vehicles,
-    trafficLights,
+    live,
     score,
     gameSpeed,
     elapsedSeconds,
@@ -761,15 +251,13 @@ export function useGameSimulation(initialStage: StageData) {
     upgradeChoices,
     reportModalOpen,
     stageResult,
-    congestionMap,
-    peakBottleneck,
     setGameSpeed,
     setActiveTool,
     setShowHeatmap,
     setReportModalOpen,
-    setUpgradeModalOpen,
     handleModifyTile,
     handleSelectUpgrade,
     loadStage,
+    retryKeepRoads,
   };
 }
