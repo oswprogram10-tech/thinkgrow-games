@@ -106,7 +106,7 @@ function Suite() {
         )}
         {view.name === 'library' && <Library nav={nav} lib={lib} />}
         {view.name === 'editor' && meta && <QuizEditor key={view.map?.id ?? 'new'} initial={view.map} meta={meta} lib={lib} />}
-        {view.name === 'share' && lib && <Hub lib={lib} nav={nav} />}
+        {view.name === 'share' && lib && <Hub lib={lib} />}
         {view.name === 'myshares' && lib && <MyShares lib={lib} />}
         {view.name === 'room' && <Room nav={nav} />}
         {view.name === 'history' && <HistoryView key={view.id} id={view.id} nav={nav} />}

@@ -247,8 +247,9 @@ test('edu-runner: an empty class has the 2 samples; meta has no middle or high s
   assert.deepEqual(meta.GRADES, ['초등 1~2학년', '초등 3~4학년', '초등 5~6학년', '전학년']);
   assert.doesNotMatch(JSON.stringify(meta), /중등|고등|중학|고교|고1|중1/);
   const samples = (await call(game, t, 'GET', '/api/maps')).json();
-  assert.deepEqual(samples.map((m) => m.shareSlug).sort(), ['MATH2-ODD', 'SCI4-EARTH']);
-  assert.equal(samples.every((m) => m.mine === false && m.isPublic === true), true);
+  assert.deepEqual(samples.map((m) => m.title).sort(), ['지구와 달 탐험', '홀수와 짝수 챌린지']);
+  assert.equal(samples.every((m) => m.mine === false), true);
+  assert.deepEqual(samples.map((m) => ['shareSlug', 'isPublic', 'forkCount'].filter((k) => k in m)), [[], []], 'fields of the old public hub are gone');
   assert.deepEqual((await call(game, t, 'GET', '/api/maps?mine=1')).json(), [], 'mine is only mine');
 
   const saved = (await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, gradeLevel: '중등', subject: '물리' })).json();
@@ -257,10 +258,10 @@ test('edu-runner: an empty class has the 2 samples; meta has no middle or high s
   assert.equal(saved.mine, true);
   assert.equal(saved.authorName, '김은지 선생님');
   assert.equal(saved.questions[0].order, 1);
-  assert.ok(Object.keys(saved).includes('shareSlug') && Object.keys(saved).includes('forkedFromId') && Object.keys(saved).includes('playCount'), 'the original response shape');
+  assert.ok(['forkedFromId', 'playCount', 'sharedFrom', 'allowFork'].every((k) => k in saved), 'the response shape');
   assert.equal((await call(game, t, 'GET', '/api/maps?mine=1')).json().length, 1);
   assert.equal((await call(game, t, 'GET', `/api/maps/${saved.id}`)).status, 200);
-  assert.equal((await call(game, t, 'GET', `/api/maps/${saved.shareSlug.toLowerCase()}`)).status, 200, 'by slug too');
+  assert.equal((await call(game, t, 'GET', '/api/maps/MAP-NOPE')).status, 404, 'by id only');
   const seen = await call(game, other, 'GET', `/api/maps/${saved.id}`);
   assert.equal(seen.status, 200, 'a co-teacher of the class sees the maps of the class');
   assert.equal(seen.json().mine, false);
@@ -278,21 +279,19 @@ test('edu-runner: an empty class has the 2 samples; meta has no middle or high s
   // GAME-S3: maps are shared through the app's sharing, never public inside the class by a flag
   const tryPublic = await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, isPublic: true, pledge: true });
   assert.equal(tryPublic.status, 200);
-  assert.equal(tryPublic.json().isPublic, false, 'a save always leaves isPublic false');
+  assert.equal('isPublic' in tryPublic.json(), false, 'there is no public flag');
   assert.equal((await call(game, other, 'PUT', `/api/maps/${tryPublic.json().id}`, ONE_QUESTION)).status, 403, 'and another teacher cannot change it');
 
   // fork: a sample (public) and my own; the copy is mine and private
   const copy = (await call(game, t, 'POST', `/api/maps/${samples[0].id}/fork`)).json();
   assert.equal(copy.mine, true);
-  assert.equal(copy.isPublic, false);
   assert.equal(copy.forkedFromId, samples[0].id);
   assert.match(copy.title, /\(복사본\)$/);
   assert.notEqual(copy.questions[0].id, samples[0].questions[0].id, 'new question ids');
-  assert.equal((await call(game, t, 'GET', '/api/maps')).json().find((m) => m.id === samples[0].id).forkCount, 1);
   const coCopy = await call(game, other, 'POST', `/api/maps/${saved.id}/fork`);
   assert.equal(coCopy.status, 200, 'a co-teacher may copy a map that allows it');
   assert.equal(coCopy.json().mine, true);
-  assert.equal((await call(game, t, 'PUT', `/api/maps/${saved.id}`, { ...ONE_QUESTION, allowFork: false, isPublic: true, pledge: true })).json().isPublic, false);
+  assert.equal((await call(game, t, 'PUT', `/api/maps/${saved.id}`, { ...ONE_QUESTION, allowFork: false, isPublic: true })).status, 200);
   assert.equal((await call(game, other, 'POST', `/api/maps/${saved.id}/fork`)).status, 403, 'not when the author does not allow copies');
 
   // delete
@@ -337,7 +336,7 @@ test('edu-runner: map size and count are limited on the server (boundaries)', { 
   for (let i = 0; i < 93; i += 1) assert.equal((await call(game, t, 'POST', '/api/maps', ONE_QUESTION)).status, 200, `map ${i}`);
   const full = await call(game, t, 'POST', '/api/maps', ONE_QUESTION);
   assert.equal(full.status, 409);
-  const sample = (await call(game, t, 'GET', '/api/maps?q=지구와 달')).json()[0];
+  const sample = (await call(game, t, 'GET', '/api/maps')).json().find((m) => m.title === '지구와 달 탐험');
   assert.equal((await call(game, t, 'POST', `/api/maps/${sample.id}/fork`)).status, 409, 'a fork counts too');
   game.stop();
 });
@@ -665,10 +664,8 @@ test('edu-runner import: same checks as a save, unknown fields dropped, an indep
   assert.equal(map.authorName, '김은지 선생님', 'the author is the importing teacher (the display name of the context)');
   assert.equal(map.mine, true);
   assert.equal(map.playCount, 0);
-  assert.equal(map.forkCount, 0);
-  assert.equal(map.isPublic, false);
+  assert.equal(['forkCount', 'isPublic', 'shareSlug'].some((k) => k in map), false);
   assert.equal(map.forkedFromId, null);
-  assert.notEqual(map.shareSlug, 'TAKEN');
   assert.notEqual(map.createdAt, '2001-01-01T00:00:00Z');
   assert.equal(Array.from(map.title).length, 60, 'a title of exactly 60 characters is kept whole');
   assert.match(map.title, /^<script>/, 'kept as text (the screens escape it)');
@@ -684,7 +681,6 @@ test('edu-runner import: same checks as a save, unknown fields dropped, an indep
   // independent: change one, the other stays
   const second = (await call(game, t, 'POST', '/api/maps/import', { data: sharedData(), source: { id: SHARE_ID, author_name: '박 선생님' } })).json();
   assert.notEqual(second.id, map.id);
-  assert.notEqual(second.shareSlug, map.shareSlug);
   await call(game, t, 'PUT', `/api/maps/${second.id}`, { ...second, title: '고친 제목', questions: [{ statement: '새 문항', correctAnswer: 'X', explanation: '' }] });
   assert.equal((await call(game, t, 'GET', `/api/maps/${second.id}`)).json().sharedFrom.id, SHARE_ID, 'the origin note survives an edit');
   assert.equal((await call(game, t, 'GET', `/api/maps/${map.id}`)).json().title, map.title, 'the first copy did not change');

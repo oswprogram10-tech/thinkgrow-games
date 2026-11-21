@@ -9,12 +9,12 @@ export interface Rules { timeLimit: number; speed: 'SLOW' | 'NORMAL' | 'FAST'; m
 export interface QuizMap {
   id?: string;
   title: string; description: string; gradeLevel: string; subject: string; tags: string[];
-  license: string; allowFork: boolean; isPublic: boolean; shareSlug: string;
+  license: string; allowFork: boolean;
   rules: Rules; questions: Question[];
-  authorName?: string; playCount?: number; forkCount?: number; mine?: boolean;
+  authorName?: string; playCount?: number; mine?: boolean;
   sharedFrom?: { id: string; authorName: string } | null; // set when the map was imported from a teacher's sharing
 }
-export type SavedMap = QuizMap & { id: string; playCount: number; forkCount: number };
+export type SavedMap = QuizMap & { id: string; playCount: number };
 
 export interface Meta { SUBJECTS: string[]; GRADES: string[]; LICENSES: string[] }
 // The lesson of this class (there is one at a time; no room code, no host token).

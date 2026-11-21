@@ -14,7 +14,7 @@ import { PublishModal } from './Share';
 
 const blankQ = (): Question => ({ id: uuid(), statement: '', correctAnswer: 'O', explanation: '' });
 const blankMap = (): QuizMap => ({
-  title: '', description: '', gradeLevel: '초등 3~4학년', subject: '과학', tags: [], license: 'CC-BY-NC', allowFork: true, isPublic: false, shareSlug: '',
+  title: '', description: '', gradeLevel: '초등 3~4학년', subject: '과학', tags: [], license: 'CC-BY-NC', allowFork: true,
   // unlimited hearts by default: with hearts, three obstacles end the run of a student who knows every answer
   rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 0, theme: 'DESERT', shuffle: false, chaser: true, keepGoing: true, waitAtGate: false },
   questions: [
@@ -66,7 +66,7 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
       toast('최소 1개 이상의 지문을 입력해 주세요.');
       return false;
     }
-    const body = { ...draft, isPublic: false }; // maps are shared through the app's sharing, never by a flag
+    const body = draft;
     try {
       const saved = draft.id
         ? await api<SavedMap>('/maps/' + draft.id, { method: 'PUT', body })

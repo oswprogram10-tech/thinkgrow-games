@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Search, Sparkles, Globe, X, Tag, User, BookOpen, Download, Flag, ArrowLeft, Share2, Undo2, CheckCircle2 } from 'lucide-react';
-import type { Library, QuizMap, SavedMap, ShareDetail, ShareRow } from '../types';
+import type { Library, SavedMap, ShareDetail, ShareRow } from '../types';
 import { SHARE_GRADES, SHARE_KIND, SHARE_SUBJECTS, api, previewOf, shareError, shareGrade, shareSubject, toast } from '../lib';
-import type { Nav } from './Maps';
 
 // Everything that comes from the sharing (titles, descriptions, tags, questions, names) was written by another
 // teacher. It is only ever put on the screen as React text, never as markup.
@@ -83,7 +82,7 @@ function ReportModal({ lib, row, onClose }: { lib: Library; row: ShareRow; onClo
 }
 
 /* ---------- 자료 자세히 보기 ---------- */
-function ShareDetailView({ lib, row, importedIds, onBack, onImported }: { lib: Library; row: ShareRow; importedIds: string[]; onBack: () => void; onImported: (id: string) => void; nav?: Nav }) {
+function ShareDetailView({ lib, row, importedIds, onBack, onImported }: { lib: Library; row: ShareRow; importedIds: string[]; onBack: () => void; onImported: (id: string) => void }) {
   const [detail, setDetail] = useState<ShareDetail | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -156,7 +155,7 @@ function ShareDetailView({ lib, row, importedIds, onBack, onImported }: { lib: L
 }
 
 /* ---------- 나눔 탭 ---------- */
-export function Hub({ lib, nav }: { lib: Library; nav: Nav }) {
+export function Hub({ lib }: { lib: Library }) {
   const [q, setQ] = useState('');
   const [grade, setGrade] = useState('');
   const [subject, setSubject] = useState('');
@@ -182,7 +181,7 @@ export function Hub({ lib, nav }: { lib: Library; nav: Nav }) {
     api<SavedMap[]>('/maps?mine=1').then(list => setImportedIds(list.map(m => m.sharedFrom?.id).filter((x): x is string => !!x))).catch(() => { /* only a hint */ });
   }, [open]);
 
-  if (open) return <ShareDetailView lib={lib} row={open} importedIds={importedIds} nav={nav} onBack={() => setOpen(null)} onImported={id => setImportedIds(prev => [...prev, id])} />;
+  if (open) return <ShareDetailView lib={lib} row={open} importedIds={importedIds} onBack={() => setOpen(null)} onImported={id => setImportedIds(prev => [...prev, id])} />;
 
   const chip = (value: string, current: string, set: (v: string) => void) => (
     <button key={value} className={'btn btn-sm m-0.5 text-xs ' + (current === value ? 'bg-indigo-600 text-white font-bold' : 'btn-sec text-slate-300')} onClick={() => set(current === value ? '' : value)}>{value}</button>
@@ -337,4 +336,3 @@ export function MyShares({ lib }: { lib: Library }) {
   );
 }
 
-export type { QuizMap };

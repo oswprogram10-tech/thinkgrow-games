@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   BookOpen, Flame, User, Copy, Play, Rocket,
-  Trash2, Edit3, Plus, Sparkles, Tag, Share2, Download
+  Trash2, Edit3, Plus, Sparkles, Share2, Download
 } from 'lucide-react';
-import type { Library, SavedMap, QuizMap, RoomInfo } from '../types';
+import type { Library, SavedMap, RoomInfo } from '../types';
 import { api, toast, gamePath, decodeText, downloadJson } from '../lib';
 import { PublishModal } from './Share';
 import { HistoryList } from './History';
@@ -28,10 +28,6 @@ export function MapCard({ m, mode, nav, onChanged, lib }: { m: SavedMap; mode: '
             <span className="chip bg-emerald-900/60 text-emerald-300 font-semibold">{m.subject}</span>
             <span className="chip bg-slate-700 text-slate-300">{m.license}</span>
           </div>
-          <span className="flex items-center gap-1 text-xs font-mono text-slate-400 px-1.5 py-0.5 rounded bg-slate-900/70 border border-slate-700/50">
-            <Tag className="w-3 h-3" />
-            #{m.shareSlug}
-          </span>
         </div>
 
         <h3 className="text-lg font-bold text-white mb-1.5 line-clamp-1">{m.title}</h3>
@@ -95,7 +91,7 @@ export function MapCard({ m, mode, nav, onChanged, lib }: { m: SavedMap; mode: '
                 className="btn btn-sec btn-sm flex items-center justify-center gap-1"
                 title="파일로 내보내기 (다른 학급에서 가져오기)"
                 aria-label="파일로 내보내기"
-                onClick={() => run(async () => downloadJson(`edurun-map-${m.shareSlug || 'map'}.json`, await api(`/maps/${encodeURIComponent(m.id)}/export`)))}
+                onClick={() => run(async () => downloadJson(`edurun-map-${m.id.slice(0, 8)}.json`, await api(`/maps/${encodeURIComponent(m.id)}/export`)))}
               >
                 <Download className="w-3.5 h-3.5" />
               </button>
@@ -158,7 +154,7 @@ export function Library({ nav, lib }: { nav: Nav; lib: Library | null }) {
   const [loading, setLoading] = useState(true);
   const load = () => {
     setLoading(true);
-    api<SavedMap[]>('/maps?sort=latest')
+    api<SavedMap[]>('/maps') // newest first
       .then(setList)
       .catch(e => toast(e.message))
       .finally(() => setLoading(false));
@@ -202,4 +198,3 @@ export function Library({ nav, lib }: { nav: Nav; lib: Library | null }) {
   );
 }
 
-export type { QuizMap };

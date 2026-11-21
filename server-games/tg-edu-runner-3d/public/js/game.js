@@ -236,7 +236,7 @@ blob.rotation.x = -Math.PI / 2;
 blob.position.y = 0.03;
 scene.add(player, blob);
 
-/* =============== [Phase C] 템플런 추적자 몬스터 (수호 골렘 / Quiz Golem) =============== */
+/* =============== 템플런 추적자 몬스터 (수호 골렘 / Quiz Golem) =============== */
 const monsterGroup = new THREE.Group();
 
 // 몸체 (상체/어깨가 매우 거대하고 위압적인 실루엣의 사원 석재)
@@ -327,7 +327,7 @@ monsterBlob.position.y = 0.03;
 
 scene.add(monsterGroup, monsterBlob);
 
-/* =============== [Phase B & D] 완전 무봉제 연속 롤러코스터 도로 (Seamless Road Ribbon) =============== */
+/* =============== 완전 무봉제 연속 롤러코스터 도로 (Seamless Road Ribbon) =============== */
 let roadCanvas = null;
 let roadCtx = null;
 let roadTex = null;
@@ -401,7 +401,7 @@ const SEG_Z = 120; // 2m마다 세그먼트 (총 120구간 = 240m)
 const roadGeo = new THREE.PlaneGeometry(8.6, TOTAL_TRACK_LEN, 2, SEG_Z);
 roadGeo.rotateX(-Math.PI / 2); // XZ 평면으로 눕힘
 
-const roadMat = new THREE.MeshLambertMaterial({ map: roadTex, roughness: 0.8 });
+const roadMat = new THREE.MeshLambertMaterial({ map: roadTex });
 const roadMesh = new THREE.Mesh(roadGeo, roadMat);
 roadMesh.position.set(0, 0, 0);
 scene.add(roadMesh);
@@ -516,7 +516,7 @@ function updateParticles(dt) {
   }
 }
 
-/* =============== [Phase B] 템플런형 3D 장애물 모델링 =============== */
+/* =============== 템플런형 3D 장애물 모델링 =============== */
 const obstacles = [], coins = [], itemPool = [];
 
 // 1) 쓰러진 이끼 고목 (Fallen Mossy Log) 생성
@@ -686,7 +686,7 @@ for (let i = 0; i < 8; i++) {
   itemPool.push(itemGroup);
 }
 
-/* =============== [Phase B] 입체 3D OX 분기 게이트 =============== */
+/* =============== 입체 3D OX 분기 게이트 =============== */
 function makeGate() {
   const g = new THREE.Group();
   
@@ -709,7 +709,7 @@ function makeGate() {
     beam.position.set(x, 4.0, 0);
     g.add(beam);
 
-    // [Phase B] 입체 3D O / 3D X 심볼 조형물!
+    // 입체 3D O / 3D X 심볼 조형물!
     const emblemGroup = new THREE.Group();
     if (sign === 'O') {
       // 거대한 3D 그린 토러스 링
@@ -767,7 +767,7 @@ finishGroup.add(finishBeam, finishPostL, finishPostR, finishLineFloor);
 finishGroup.visible = false;
 scene.add(finishGroup);
 
-/* =============== [Phase D] 트랙 고저차 (Elevation & Curvature) 엔진 =============== */
+/* =============== 트랙 고저차 (Elevation & Curvature) 엔진 =============== */
 function getTrackY(d) {
   if (!S) return 0;
   // 각 퀴즈 게이트 주변(진입 28m 전 ~ 통과 후 14m) 및 결승선 앞뒤는 시야 확보를 위해 부드럽게 평탄화 (Flat)
@@ -802,7 +802,7 @@ function getTrackSlope(d) {
   return (getTrackY(d + delta) - getTrackY(d - delta)) / (delta * 2);
 }
 
-/* =============== [Phase D] 환경 앰비언스 부유 파티클 (Ambient Motes) =============== */
+/* =============== 환경 앰비언스 부유 파티클 (Ambient Motes) =============== */
 const ambientGroup = new THREE.Group();
 const ambientMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.65 });
 const ambientGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
@@ -882,8 +882,8 @@ function initRun(resume) {
   S = {
     base, gateDist, finishDist, qi, state: 'run', time: (resume?.timeMs || 0) / 1000,
     d: startDist,
-    lane: 0, x: 0, y: 0, vy: 0, sliding: 0, lastDir: -1,
-    boost: Math.min(MAX_BOOST, 1 + (resume?.combo || 0) * 0.08), slow: 0, inv: resume?.inv || 0, stun: 0, shake: 0,
+    lane: 0, x: 0, y: 0, vy: 0, sliding: 0,
+    boost: Math.min(MAX_BOOST, 1 + (resume?.combo || 0) * 0.08), inv: resume?.inv || 0, stun: 0, shake: 0,
     lives: resume ? resume.lives : game.rules.maxLives, score: resume ? resume.score : 0,
     combo: resume?.combo || 0, answers: resume && resume.answers ? resume.answers : [],
     courseIndex: 0, consumed: new Set(resume?.consumed || []), explTimer: 0,
@@ -933,7 +933,6 @@ function inGateZone() {
 
 function moveLane(dir) {
   if (!S || S.state !== 'run') return;
-  S.lastDir = dir;
   if (inGateZone()) {
     S.lane = dir < 0 ? -1 : 1;
     S.gateChosen = S.qi; // a side is picked: "stop and choose" goes on
@@ -972,7 +971,6 @@ addEventListener('keydown', e => {
 /** O/X buttons (and the o / x keys) while a question is shown: pick a side without steering. */
 function chooseSide(sign) {
   if (!S || S.state !== 'run') return;
-  S.lastDir = sign === 'O' ? -1 : 1;
   S.gateChosen = S.qi;
   S.lane = sign === 'O' ? -1 : 1;
 }
@@ -1045,7 +1043,7 @@ function spawnAhead() {
         item.visible = true;
       }
     } else if (object.type === 'obstacle') {
-      // [Phase B] 템플런형 장애물 스폰 (점프용 고목/석재 vs 슬라이딩용 불꽃아치)
+      // 템플런형 장애물 스폰 (점프용 고목/석재 vs 슬라이딩용 불꽃아치)
       const o = acquire(obstacles);
       if (o) {
         const isLow = object.subType !== 'arch';
@@ -1207,7 +1205,7 @@ function endRun(reason = 'completed', report = true) {
     <div id="review" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
     <div style="margin-top:14px">
       ${DEMO_MAP ? '<button onclick="location.reload()">다시 달리기</button>' + backLink()
-             : '<p class="muted" style="margin-bottom:10px">교사 관제 화면에 현재까지의 기록이 집계되었습니다.</p>'}
+             : '<p style="margin-bottom:10px;color:#cbd5e1">교사 관제 화면에 현재까지의 기록이 집계되었습니다.</p>'}
     </div>`;
   renderReview();
 }
@@ -1229,7 +1227,6 @@ function update(dt) {
   if (!S || S.state !== 'run') return;
   S.time += dt;
   S.stun = Math.max(0, S.stun - dt);
-  S.slow = Math.max(0, S.slow - dt);
   S.inv = Math.max(0, S.inv - dt);
   S.shake = Math.max(0, S.shake - dt);
   S.sliding = Math.max(0, S.sliding - dt);
@@ -1242,7 +1239,7 @@ function update(dt) {
   }
 
   const isBoosting = S.boostTimer > 0;
-  const mult = isBoosting ? 1.55 : (S.stun > 0 ? 0.35 : S.slow > 0 ? 0.6 : 1);
+  const mult = isBoosting ? 1.55 : (S.stun > 0 ? 0.35 : 1);
   let speed = S.base * S.boost * mult;
   // "Stop and choose" (rules.waitAtGate): stand still WAIT_BEFORE_GATE m before the gate until O or X is picked.
   const stopAt = game.rules.waitAtGate && S.qi < game.questions.length && S.gateChosen !== S.qi ? S.gateDist[S.qi] - WAIT_BEFORE_GATE : Infinity;
@@ -1254,7 +1251,7 @@ function update(dt) {
   S.y = Math.max(0, S.y + S.vy * dt);
   if (S.y === 0 && S.vy < 0) S.vy = 0;
 
-  // [Phase D] 현재 위치의 지형 고저차 및 경사각 계산
+  // 현재 위치의 지형 고저차 및 경사각 계산
   const groundY = getTrackY(S.d);
   const slope = getTrackSlope(S.d);
 
@@ -1283,7 +1280,7 @@ function update(dt) {
   armR.rotation.x = runSw;
   blob.position.set(S.x, groundY + 0.03, -S.d);
 
-  // [Phase D] 러닝 풋스텝 발소리 (지면 접촉 시 리듬감 있는 가벼운 탭음)
+  // 러닝 풋스텝 발소리 (지면 접촉 시 리듬감 있는 가벼운 탭음)
   if (S.y === 0 && S.sliding <= 0) {
     if ((runSw > 0 && S.lastStepSw <= 0) || (runSw < 0 && S.lastStepSw >= 0)) {
       sfx.step();
@@ -1291,11 +1288,11 @@ function update(dt) {
   }
   S.lastStepSw = runSw;
 
-  // [Phase C & D] 추적자 몬스터 물리, 지형 높이/경사각 안착 및 3D 애니메이션
+  // 추적자 몬스터 물리, 지형 높이/경사각 안착 및 3D 애니메이션
   if (S.monsterRoar > 0) S.monsterRoar = Math.max(0, S.monsterRoar - dt);
 
   // 평상시 완만한 기본 거리(5.2m) 복구 (장애물에 걸리지 않고 잘 달릴 때)
-  if (S.monsterTargetDist < 5.2 && S.stun <= 0 && S.slow <= 0) {
+  if (S.monsterTargetDist < 5.2 && S.stun <= 0) {
     S.monsterTargetDist += dt * 0.4;
   }
 
@@ -1343,14 +1340,14 @@ function update(dt) {
     mCore.scale.set(1.0, 1.0, 1.0);
   }
 
-  // [Phase B] 횃불 불꽃 일렁임 애니메이션
+  // 횃불 불꽃 일렁임 애니메이션
   if (!lowQuality) torchFlames.forEach(tf => {
     const flicker = Math.sin(S.time * 10 + tf.phase) * 0.08 + 1.0;
     tf.flameCore.scale.set(flicker, flicker * 1.15, flicker);
     tf.flameGlow.scale.set(flicker * 0.9, flicker * 1.1, flicker * 0.9);
   });
 
-  // [Phase D] 환경 앰비언스 부유 파티클 시뮬레이션
+  // 환경 앰비언스 부유 파티클 시뮬레이션
   if (ambientGroup.visible) ambientParticles.forEach(p => {
     p.rotation.x += p.userData.rx;
     p.rotation.y += p.userData.ry;
@@ -1365,7 +1362,7 @@ function update(dt) {
   // 파티클 물리 갱신
   updateParticles(dt);
 
-  // [Phase B & D] 완전 무봉제 연속 도로 버텍스 및 환경 오브젝트 실시간 갱신
+  // 완전 무봉제 연속 도로 버텍스 및 환경 오브젝트 실시간 갱신
   updateRoad(S.d - 12);
   spawnAhead();
 
@@ -1389,7 +1386,7 @@ function update(dt) {
     }
   });
 
-  // 2) [Phase B] 장애물 충돌 검사 및 불꽃 아치 화염 애니메이션
+  // 2) 장애물 충돌 검사 및 불꽃 아치 화염 애니메이션
   obstacles.forEach(o => {
     const u = o.userData;
     if (!u.active) return;
@@ -1433,8 +1430,7 @@ function update(dt) {
           spawnParticles(S.x, groundY + 1, -S.d, 0x38bdf8, 25, 0.8);
           showExpl('🛡️ 실드가 장애물 충돌을 막아냈습니다!', true, 1000);
         } else {
-          // [사용자 요청] 장애물에 닿아도 목숨을 하나 까서 느려지지 않게 처리!
-          S.slow = 0; // 감속 제거 (속도 유지)
+          // 장애물에 닿으면 목숨이 줄지만 속도는 그대로
           S.shake = 0.45;
           S.inv = 1.3; // 피격 무적 시간
           S.monsterTargetDist = 1.8;
@@ -1481,7 +1477,7 @@ function update(dt) {
     }
   });
 
-  // 4) [Phase B] 게이트 입체 엠블럼 회전 & 힌트 연출
+  // 4) 게이트 입체 엠블럼 회전 & 힌트 연출
   gates.forEach(g => {
     if (g.visible && g.position.z > -S.d + 14) {
       g.visible = false;
@@ -1542,7 +1538,7 @@ function update(dt) {
   camera.fov += (targetFov - camera.fov) * 0.08;
   camera.updateProjectionMatrix();
 
-  // [Phase D] 카메라 Y축 부드러운 댐핑 추종 (언덕 오르내림 시 캐릭터 상하 이동감 극대화)
+  // 카메라 Y축 부드러운 댐핑 추종 (언덕 오르내림 시 캐릭터 상하 이동감 극대화)
   camSmoothY += (groundY - camSmoothY) * Math.min(1, dt * 4.2);
   const sh = S.shake > 0 && !REDUCED_MOTION ? (Math.random() - 0.5) * 0.45 * S.shake : 0;
   camera.position.set(S.x * 0.6 + sh, camSmoothY + 4.3 + sh, -S.d + (isBoosting ? 8.2 : 7.2));
@@ -1678,7 +1674,7 @@ function cancelCountdown() {
   $('countdown').style.display = 'none';
 }
 
-function countdownThen(cb, resume) {
+function countdownThen(resume) {
   cancelCountdown();
   const version = countdownVersion;
   overlay.style.display = 'none';
@@ -1709,7 +1705,6 @@ function countdownThen(cb, resume) {
         el.style.display = 'none';
         S.state = 'run';
         startBGM();
-        cb && cb();
       }, Rules.COUNTDOWN_LAST_MS);
     }
   }, (Rules.COUNTDOWN_MS - Rules.COUNTDOWN_LAST_MS) / 3); // the server lets the run start COUNTDOWN_MS after the signal
@@ -1753,7 +1748,7 @@ setInterval(() => {
 }, 400);
 
 function startGame(resume) {
-  countdownThen(null, resume);
+  countdownThen(resume);
 }
 
 async function boot() {
