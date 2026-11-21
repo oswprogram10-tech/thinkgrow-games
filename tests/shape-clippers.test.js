@@ -311,6 +311,14 @@ test('browser: Tailwind spacing applies and nothing is pushed out of reach on sh
             endInView: r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
             hudBelowMainTop: main.querySelector('h2').getBoundingClientRect().top >= main.getBoundingClientRect().top,
             smallButtons: small.length,
+            // The character buttons and the cut button sit on the board only when the board is 42rem wide or more.
+            ...(() => {
+              const board = document.querySelector('canvas[role="img"]').getBoundingClientRect();
+              const shown = (re) => [...document.querySelectorAll('button')].find((b) => re.test(b.textContent) && b.getBoundingClientRect().width > 0).getBoundingClientRect();
+              const inside = (r) => r.left >= board.left && r.right <= board.right && r.top >= board.top && r.bottom <= board.bottom;
+              const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+              return { boardWide: board.width >= 42 * rem - 8, controlsOnBoard: inside(shown(/네모니 조작/)) || inside(shown(/자르기/)), bothSame: inside(shown(/네모니 조작/)) === inside(shown(/자르기/)) };
+            })(),
           };
         });
         const where = `${width}x${height}`;
@@ -318,6 +326,8 @@ test('browser: Tailwind spacing applies and nothing is pushed out of reach on sh
         assert.ok(m.endInView, `${where}: the end button is fully on screen`);
         assert.ok(m.hudBelowMainTop, `${where}: the top HUD can be scrolled to`);
         assert.equal(m.smallButtons, 0, `${where}: no button is shorter than 24px`);
+        assert.ok(m.bothSame, `${where}: the board controls are either all on the board or all around it`);
+        if (!m.boardWide) assert.equal(m.controlsOnBoard, false, `${where}: a small board is not covered by its controls`);
       } finally {
         await page.close();
       }
