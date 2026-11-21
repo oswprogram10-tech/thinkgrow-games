@@ -85,6 +85,7 @@
   // 진행 보고: 끊긴 동안의 보고는 모았다가 다시 붙으면 차례대로 보낸다(서버는 단계를 하나씩 따라가며 검사한다).
   let pendingReports = [];
   let lastReport = null;       // 마지막으로 알린 자리(같은 판에 다시 붙으면 다시 알린다)
+  let joinedHere = false;      // 지금 연결에서 join_ok를 받았나(받기 전에는 보고를 모아 둔다: 새 판인지 모른다)
   let sessionEndedNow = false;
 
   // 포인터 잠금: 허용되지 않거나 브라우저가 막으면 잠금 없이 계속 플레이한다
@@ -147,6 +148,7 @@
     const newRun = !firstTime && msg.run_id !== joinedRunId;
     sessionId = msg.sessionId;
     joinedRunId = msg.run_id;
+    joinedHere = true; // 이 연결로 보고해도 된다(새 판이면 아래에서 옛 보고를 먼저 버린다)
     applyQuiz(msg.quizData);
     showConn('🟢 선생님 게임 서버 연결됨', true);
     if (firstTime) {
@@ -167,7 +169,8 @@
       blocker.style.opacity = '1';
       blocker.style.pointerEvents = 'auto';
     } else if (game) {
-      // 같은 판에서 다시 붙었다: 모아 둔 보고는 붙자마자 보냈다. 마지막 자리를 한 번 더 알린다.
+      // 같은 판에서 다시 붙었다: 끊긴 동안의 보고를 차례대로 보내고, 마지막 자리를 한 번 더 알린다.
+      flushReports();
       if (lastReport) sendReport({ type: 'progress_update', stage: lastReport.stage, status: lastReport.status });
     }
     showSessionEnded(msg.sessionEnded === true);
@@ -176,11 +179,8 @@
   function wsStart() {
     wsHandle = TgClient.socket('ws/student', {
       onopen: function () {
+        joinedHere = false;
         wsHandle.send(JSON.stringify({ type: 'student_join' }));
-        // 끊긴 동안 한 보고를 차례대로(입장 다음에 처리된다). 새 판이면 서버가 받지 않고 지금 자리를 알려 준다.
-        const queued = pendingReports;
-        pendingReports = [];
-        for (const data of queued) sendReport(data);
       },
       onmessage: function (e) {
         let msg;
@@ -202,6 +202,7 @@
         }
       },
       onclose: function (e) {
+        joinedHere = false;
         if (e && e.code === 4001) {
           // 같은 계정이 다른 화면에서 열렸다: 이 화면은 멈춘다(다시 붙으면 서로 밀어내기 때문).
           wsHandle.close();
@@ -221,8 +222,15 @@
 
   /** Send now, or keep it for when the connection is back (in order, at most 200). */
   function sendReport(data) {
-    if (wsHandle && wsHandle.isOpen && wsHandle.send(JSON.stringify(data))) return;
+    if (joinedHere && !pendingReports.length && wsHandle && wsHandle.isOpen && wsHandle.send(JSON.stringify(data))) return;
     if (pendingReports.length < 200) pendingReports.push(data);
+  }
+
+  /** After a join_ok of the same run: the reports kept while disconnected, in order. */
+  function flushReports() {
+    const queued = pendingReports;
+    pendingReports = [];
+    for (const data of queued) sendReport(data);
   }
 
   // 틀린 횟수는 서버가 센다(attempts를 보내지 않는다).

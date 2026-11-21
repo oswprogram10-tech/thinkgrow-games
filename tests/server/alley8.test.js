@@ -408,11 +408,37 @@ test('alley8: the stats count each student once per question (and the wrong answ
   assert.deepEqual(stats.wrongByQuestion, { 1: { students: 1, times: 1 }, 2: { students: 2, times: 3 } });
   assert.deepEqual(stats.ranking.map((r) => [r.name, r.status, r.attempts]), [['나래', 'finished', 2], ['가람', 'playing', 2]], 'the escaped first');
   assert.equal(stats.ranking[1].elapsedSec, null, 'no time for who has not escaped');
+  // a screen reloaded while the explanation is open tells "stage 1, wrong" again (no question): not counted;
+  // the next wrong answer there names its stage and is counted
+  report(a, { stage: 1, status: 'wrong', wrongQuestion: 1 });
+  assert.equal((await updateAt(t, 1, 'wrong')).attempts, 3);
+  report(a, { stage: 1, status: 'wrong' });
+  assert.equal((await updateAt(t, 1, 'wrong')).attempts, 3, 'telling again is not a wrong answer');
+  report(a, { stage: 1, status: 'wrong', wrongQuestion: 1 });
+  assert.equal((await updateAt(t, 1, 'wrong')).attempts, 4, 'a second wrong answer after a reload is counted');
   const student = await studentOf(game, 3, 'c4', 'run-1', '다솜');
   await enterRoom(student);
   student.send(JSON.stringify({ type: 'get_stats' }));
   assert.equal((await student.until('error')).reason, 'teacher_only');
   t.close(); a.close(); b.close(); student.close();
+});
+
+test('alley8: with fewer than 8 questions, a wrong answer is counted for the question the stage showed', async () => {
+  assert.equal((await restore(game, 'c5')).status, 204);
+  const t = await teacherOf(game, 'c5');
+  await snapshot(t);
+  const three = ['하나', '둘', '셋'].map((q, i) => ({ subject: '과목', question: `문제 ${q}`, answer: 'O', explanation: '', id: i + 1 }));
+  t.send(JSON.stringify({ type: 'update_quiz', quizData: three }));
+  await t.until('quiz_saved');
+  const s = await studentOf(game, 1, 'c5', 'run-1', '라온');
+  await enterRoom(s);
+  walkTo(s, 0, 5);
+  report(s, { stage: 1, status: 'wrong', wrongQuestion: 5 }); // stage 5 shows question 2 of 3
+  await updateAt(t, 1, 'wrong');
+  t.mark();
+  t.send(JSON.stringify({ type: 'get_stats' }));
+  assert.deepEqual((await t.until('stats')).stats.wrongByQuestion, { 2: { students: 1, times: 1 } });
+  t.close(); s.close();
 });
 
 // ------------------------------------------------------------------ quizzes, end of session, runs, state

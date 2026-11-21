@@ -239,8 +239,10 @@ function stepOf(s, stage, status, wrong) {
     return stage === at ? 'same' : null;
   }
   if (status === 'wrong') {
-    if (stage === at && s.status === 'wrong') return 'same';
-    if (at === 0) return stage === 0 ? 'wrong' : null;
+    // A wrong answer always names its stage (0 in the tutorial); a screen that only tells again where it
+    // is (after reconnecting) names none. So a second wrong answer after a reload is counted, not taken as 'same'.
+    if (wrong === null) return stage === at && s.status === 'wrong' ? 'same' : null;
+    if (at === 0) return stage === 0 && wrong === 0 ? 'wrong' : null;
     return stage === 1 && wrong === at ? 'wrong' : null;
   }
   if (status === 'finished') return stage === 8 && at === 8 ? 'finish' : null;
@@ -273,7 +275,9 @@ function handleProgress(room, conn, id, msg) {
   if (step === 'wrong') {
     // The server counts the wrong answers itself; what the screen says it counted is not taken.
     if (s.attempts < 100000) s.attempts += 1;
-    if (wrong >= 1 && wrong <= 8 && s.wrongQuestions.length < MAX_WRONG_LOG) s.wrongQuestions.push(wrong);
+    // Kept as the number of the question (stage N shows question ((N - 1) mod count) + 1), so the stats
+    // match the teacher's list also when there are fewer than 8 questions.
+    if (wrong >= 1 && wrong <= 8 && s.wrongQuestions.length < MAX_WRONG_LOG) s.wrongQuestions.push(((wrong - 1) % room.quizData.length) + 1);
   }
   s.stage = stage;
   s.status = status;

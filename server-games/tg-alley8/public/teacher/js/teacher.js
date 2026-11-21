@@ -350,8 +350,16 @@ document.getElementById('btn-reset-quizzes').addEventListener('click', async () 
 
 document.getElementById('btn-broadcast-quiz').addEventListener('click', async () => {
   // A blank question would leave a stage without a question: say which one before asking anything.
-  const blank = collectQuizEdits().findIndex((q) => !q.question.trim());
+  const edits = collectQuizEdits();
+  const blank = edits.findIndex((q) => !q.question.trim());
   if (blank >= 0) { editorError(`${blank + 1}번 문제의 질문이 비어 있어요.`); return; }
+  // An old saved quiz may be longer than what can be written now: say which one before the server refuses it.
+  const limits = [['subject', 12, '과목'], ['question', 120, '질문'], ['explanation', 300, '해설']];
+  for (let i = 0; i < edits.length; i++) {
+    for (const [key, max, name] of limits) {
+      if (Array.from(String(edits[i][key] || '').trim()).length > max) { editorError(`${i + 1}번 문제의 ${name}은(는) ${max}자까지 쓸 수 있어요.`); return; }
+    }
+  }
   editorError('');
   if(await askConfirm('퀴즈를 저장하고 학생들에게 즉시 배포하시겠습니까?')) {
     const newData = collectQuizEdits();
