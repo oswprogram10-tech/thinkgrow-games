@@ -68,6 +68,9 @@
   road: '<path d="M9 3L4 21M15 3l5 18"/><path d="M12 5v2M12 11v2M12 17v2"/>',
   things: '<path d="M3 11l9-8 9 8"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-6h4v6"/>',
   land: '<path d="M2 20l7-12 4 6 3-4 6 10z"/>',
+  terrain: '<path d="M3 16l5-8 4 6 3-4 6 6"/><path d="M3 21c3-2 6 2 9 0s6 2 9 0"/>',
+  base: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  process: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/>',
   place: '<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   settings: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
@@ -92,8 +95,26 @@
   land: ['raise', 'lower', 'smooth', 'land', 'water'],
   place: ['landmark:park', 'landmark:library', 'landmark:museum'],
  };
- const TITLES = { view: '둘러보기', road: '길 만들기', things: '건물·물건 놓기', land: '땅 다듬기', place: '수업 장소 정하기', settings: '설정', more: '더 보기' };
- const BUTTONS = [['view', '보기'], ['road', '길'], ['things', '건물·물건'], ['land', '땅'], ['place', '수업 장소'], ['settings', '설정'], ['more', '더 보기']];
+ const TITLES = { view: '둘러보기', road: '길 만들기', things: '건물·물건 놓기', land: '땅 다듬기', terrain: '지형 요소', place: '수업 장소 정하기', base: '지도 바탕', process: '관찰 과정', settings: '설정', more: '더 보기' };
+ const BUTTONS = [['view', '보기'], ['road', '길'], ['things', '건물·물건'], ['land', '땅'], ['terrain', '지형'], ['place', '장소'], ['base', '지도 바탕'], ['process', '관찰 과정'], ['settings', '설정'], ['more', '더 보기']];
+ const BASE_NOTE = "고른 뒤 '맵 설정 적용'을 눌러야 지도가 바뀌어요. 되돌리기로 돌아갈 수 있어요.";
+ const PROCESS_NOTE = "'지도 클릭으로 중심 좌표 지정'을 누른 뒤 3D 장면을 누르면 그곳이 중심이 돼요. '3D 관찰 미리보기'는 장면에 바로 보여요.";
+ const TERRAIN_NOTE = "3D 화면을 눌러 놓아요. 하천·선 모양은 점을 차례로 찍고 Enter로 마쳐요. 면적 지형의 크기는 '크기'로 정해요.";
+ // terrain tools: option groups left out (road tools and registered models have their own panels) and the extra group
+ const TERRAIN_SKIP = ['도로 편집 도구 (수동 모드)', '등록된 에셋 및 모델'];
+ const TERRAIN_EXTRA_GROUP = '하천 점·바다·단면';
+ const TERRAIN_EXTRA = [['river-move', '하천 점 옮기기'], ['river-delete', '하천 점 지우기'], ['seafloor-spot', '해저 수심 지점'], ['seafloor-spot-delete', '해저 수심 지점 지우기'], ['section', '지층 단면 보기']];
+ // the generic icon of a group: decided from the group name
+ const terrainKind = (group) => (group === TERRAIN_EXTRA_GROUP ? 'edit' : /스탬프/.test(group) ? 'stamp' : /선형/.test(group) ? 'line' : /면적/.test(group) ? 'area' : /점 요소/.test(group) ? 'point' : /수중/.test(group) ? 'sea' : /지하/.test(group) ? 'cave' : 'area');
+ const TERRAIN_SHAPES = {
+  line: '<path d="M5 30c6-14 10 10 16-2s10-12 22-8"/>',
+  area: '<path d="M10 28c-3-9 5-17 14-15s17 4 15 14-10 12-18 11-9-4-11-10z"/>',
+  point: '<path d="M24 42s-12-10-12-20a12 12 0 0124 0c0 10-12 20-12 20z"/><circle cx="24" cy="22" r="4"/>',
+  stamp: '<path d="M18 8h12v14H18z"/><path d="M10 28h28v6H10z"/><path d="M8 41h32"/>',
+  sea: '<path d="M5 20c4-5 8 5 12 0s8 5 12 0 8 5 12 0"/><path d="M5 31c4-5 8 5 12 0s8 5 12 0 8 5 12 0"/>',
+  cave: '<path d="M8 41V26a16 16 0 0132 0v15"/><path d="M16 41V28a8 8 0 0116 0v13"/>',
+  edit: '<path d="M18 22V10a3 3 0 016 0v14l4-1a3 3 0 013 3v6c0 6-4 10-10 10-5 0-8-3-10-7l-4-8a3 3 0 015-2l3 4"/>',
+ };
  const ROTATIONS = Array.from({ length: 24 }, (_, i) => i * 15);
  const SCALES = [0.6, 0.8, 1, 1.2, 1.5, 2];
  const ELEVATIONS = [0, 2, 4, 6, 8];
@@ -135,7 +156,15 @@
   return { node, set: (item) => { house.style.transform = `scale(${0.5 + 0.5 * (Number(item.value) || 1)})`; } };
  }
 
+ // terrain kinds: generic shapes stacked, the one of the item's `kind` fades in
+ function terrainIcon() {
+  const node = iconHolder(), shapes = {};
+  for (const [kind, inner] of Object.entries(TERRAIN_SHAPES)) { const sp = shapes[kind] = el('span', 'e3d-shape'); sp.append(toSvg(svg(inner))); node.append(sp); }
+  return { node, set: (item) => { for (const [kind, sp] of Object.entries(shapes)) sp.classList.toggle('on', kind === item.kind); } };
+ }
+
  function carousel({ label, noun, items, index = 0, icon, onChange }) {
+  let list = items;
   const col = el('div', 'e3d-col');
   const prev = button('e3d-chev', '‹', `이전 ${noun}`), next = button('e3d-chev', '›', `다음 ${noun}`);
   const value = el('div', 'e3d-val', '', { 'aria-live': 'polite' });
@@ -143,13 +172,15 @@
   picker.append(prev, value, next);
   col.append(el('span', 'e3d-col-label', label), icon.node, picker);
   let current = 0;
-  const show = (i) => { current = mod(i, items.length); value.textContent = items[current].text; icon.set(items[current], current, items.length); };
-  prev.addEventListener('click', () => { show(current - 1); onChange?.(items[current], current); });
-  next.addEventListener('click', () => { show(current + 1); onChange?.(items[current], current); });
+  const show = (i) => { current = mod(i, list.length); value.textContent = list[current].text; icon.set(list[current], current, list.length); };
+  prev.addEventListener('click', () => { show(current - 1); onChange?.(list[current], current); });
+  next.addEventListener('click', () => { show(current + 1); onChange?.(list[current], current); });
   show(index);
   // show a value that is not one of the items (e.g. a registered model); `iconIndex` picks the icon state
-  const custom = (text, item, iconIndex) => { value.textContent = text; icon.set(item, iconIndex, items.length + 1); };
-  return { el: col, items, custom, set: (i) => show(i), setValue: (v) => { const i = items.findIndex((it) => String(it.value) === String(v)); if (i >= 0) show(i); return i >= 0; }, index: () => current };
+  const custom = (text, item, iconIndex) => { value.textContent = text; icon.set(item, iconIndex, list.length + 1); };
+  // replace the items (the terrain panel's second carousel follows its first)
+  const setItems = (next, i = 0) => { list = next; show(i); };
+  return { el: col, get items() { return list; }, custom, setItems, set: (i) => show(i), setValue: (v) => { const i = list.findIndex((it) => String(it.value) === String(v)); if (i >= 0) show(i); return i >= 0; }, index: () => current };
  }
 
  function switchRow(name, get, set) {
@@ -170,7 +201,7 @@
   const $ = (id) => editor.$(id) || e3d.root.querySelector(`[data-map="${id}"]`);
   const ui = e3d.ui = {};
   const tools = () => new Map(api.tools().map((t) => [t.value, t]));
-  let current = 'view', isOpen = false, panelId = null, carousels = [], switches = [], hideTimer = 0, fitTimer = 0, hintTimer = 0, searchInput = null, loadState = 'idle', modelChips = [];
+  let current = 'view', isOpen = false, panelId = null, carousels = [], switches = [], hideTimer = 0, fitTimer = 0, hintTimer = 0, searchInput = null, loadState = 'idle', modelChips = [], terrainChips = [], terrainSync = null;
 
   // ---- DOM: panel host above the toolbar
   const host = el('div', 'e3d-panel-host');
@@ -182,7 +213,16 @@
   head.append(title, closeBtn);
   const fit = el('div', 'e3d-fit'), body = el('div', 'e3d-body');
   fit.append(body);
-  panel.append(head, fit);
+  // line draft row of the terrain panel: it sits outside `fit`, so it stays visible while the panel is folded to its title
+  const draft = el('div', 'e3d-draft');
+  draft.hidden = true;
+  const draftCount = el('span', 'e3d-draft-count', '', { 'aria-live': 'polite' });
+  const draftFinish = button('e3d-pill-btn', '완료 (Enter)', '선 그리기 완료');
+  const draftCancel = button('e3d-pill-btn', '그리기 취소', '선 그리기 취소');
+  draftFinish.addEventListener('click', () => { api.finishDraft(); updateHint(); });
+  draftCancel.addEventListener('click', () => { api.cancelDraft(); updateHint(); });
+  draft.append(draftCount, draftFinish, draftCancel);
+  panel.append(head, draft, fit);
   host.append(panel);
   // Working on the scene folds the panel to its title line, so it does not cover where you are editing;
   // pointing at it (or its title, or Tab into it) opens it again.
@@ -315,6 +355,103 @@
    return { el: wrap, refresh };
   }
 
+  // ---- terrain tools: groups from the tool select's optgroups (+ one extra group), carousels and a search over all of them
+  function terrainGroups() {
+   const all = api.tools(), have = new Map(all.map((t) => [t.value, t])), groups = [], byName = new Map();
+   for (const t of all) {
+    if (!t.group || TERRAIN_SKIP.includes(t.group)) continue;
+    let g = byName.get(t.group);
+    if (!g) { g = { name: t.group, kind: terrainKind(t.group), items: [] }; byName.set(t.group, g); groups.push(g); }
+    g.items.push({ value: t.value, text: t.label, group: t.group, kind: g.kind });
+   }
+   const extra = TERRAIN_EXTRA.filter(([v]) => have.has(v)).map(([v, name]) => ({ value: v, text: have.get(v).label || name, group: TERRAIN_EXTRA_GROUP, kind: 'edit' }));
+   if (extra.length) groups.push({ name: TERRAIN_EXTRA_GROUP, kind: 'edit', items: extra });
+   return groups;
+  }
+  const TERRAIN_SHORT = 5, TERRAIN_MAX = 12;
+  function terrainSearch(groups, pick) {
+   const wrap = el('div', 'e3d-models');
+   const input = el('input', 'e3d-search', null, { type: 'text', 'aria-label': '지형 이름 검색', placeholder: '지형 이름으로 찾기', autocomplete: 'off', spellcheck: 'false' });
+   const chips = el('div', 'e3d-chips'), status = el('p', 'e3d-models-status');
+   const more = button('e3d-more-results', null, null);
+   more.hidden = true;
+   wrap.append(el('span', 'e3d-col-label', '지형 찾기'), input, status, chips, more);
+   const everything = groups.flatMap((g) => g.items);
+   let expanded = false, timer = 0;
+   terrainChips = [];
+   const mark = () => { const tool = api.tool(); for (const { node, value } of terrainChips) node.setAttribute('aria-pressed', String(value === tool)); };
+   const refresh = () => {
+    const needle = input.value.trim().toLocaleLowerCase();
+    const all = needle ? everything.filter((it) => (it.text + ' ' + it.group).toLocaleLowerCase().includes(needle)) : [];
+    const found = expanded ? all.slice(0, TERRAIN_MAX) : all.slice(0, TERRAIN_SHORT);
+    terrainChips = [];
+    chips.replaceChildren();
+    chips.classList.toggle('e3d-chips-short', !expanded);
+    const rest = Math.min(all.length, TERRAIN_MAX) - found.length;
+    more.hidden = rest <= 0;
+    more.textContent = `결과 더 보기 (${rest}개 더)`;
+    more.setAttribute('aria-label', `결과 더 보기, ${rest}개 더`);
+    status.textContent = needle && !found.length ? '찾는 지형이 없어요.' : '';
+    for (const it of found) {
+     const chip = button('e3d-chip', null, it.text, { 'aria-pressed': 'false' });
+     chip.append(el('span', 'e3d-chip-name', it.text), el('span', 'e3d-chip-group', it.group));
+     chip.addEventListener('click', () => { pick(it); mark(); });
+     chips.append(chip);
+     terrainChips.push({ node: chip, value: it.value });
+    }
+    mark();
+   };
+   more.addEventListener('click', () => { expanded = true; refresh(); terrainChips[TERRAIN_SHORT]?.node.focus(); });
+   input.addEventListener('input', () => { expanded = false; clearTimeout(timer); timer = setTimeout(refresh, 200); });
+   // the core ignores keys while typing, so Escape is handled here: clear first, then leave the box
+   input.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    if (input.value) { input.value = ''; expanded = false; clearTimeout(timer); refresh(); } else input.blur();
+   });
+   searchInput = input;
+   refresh();
+   return { el: wrap };
+  }
+  // the second carousel's tools are used on the 3D scene (a line tool starts a draft there)
+  const applyTerrain = (item) => { api.setTool(item.value); api.setMode('tool'); api.big2D(false); };
+  function terrainPanel() {
+   const groups = terrainGroups();
+   if (!groups.length) return { cols: [], foot: TERRAIN_NOTE };
+   const tool = api.tool();
+   let gi = groups.findIndex((g) => g.items.some((it) => it.value === tool));
+   const known = gi >= 0;
+   if (!known) gi = 0;
+   const ii = known ? groups[gi].items.findIndex((it) => it.value === tool) : 0;
+   const groupItems = groups.map((g) => ({ value: g.name, text: g.name, kind: g.kind }));
+   const itemC = carousel({ label: '요소', noun: '요소', items: groups[gi].items, index: ii, icon: terrainIcon(), onChange: applyTerrain });
+   const groupC = carousel({
+    label: '분류', noun: '분류', items: groupItems, index: gi, icon: terrainIcon(),
+    onChange: (_, i) => { itemC.setItems(groups[i].items, 0); applyTerrain(groups[i].items[0]); },
+   });
+   const brushC = selectCarousel($('brush'), '크기 (면적 지형)', '크기', brushIcon());
+   // follow the tool select (the search, the 2D panel, a 2D-map shortcut)
+   terrainSync = () => {
+    const now = api.tool(), at = groups.findIndex((g) => g.items.some((it) => it.value === now));
+    if (at < 0) return;
+    if (groupC.index() !== at) { groupC.set(at); itemC.setItems(groups[at].items, 0); }
+    itemC.setValue(now);
+   };
+   const pick = (it) => { applyTerrain(it); terrainSync(); };
+   const search = terrainSearch(groups, pick);
+   if (known) applyTerrain(groups[gi].items[ii]); else applyTerrain(groups[0].items[0]);
+   return { cols: [groupC, itemC, brushC], models: search, foot: TERRAIN_NOTE, hint: true };
+  }
+  // base / process: the page editor's own step panel, moved into a scrollable glass body while this panel shows
+  function borrowedPanel(id, foot) {
+   const wrap = el('div', 'e3d-borrow');
+   const node = api.menuPanel(id);
+   if (node) api.borrow(node, wrap); else wrap.append(note('이 화면은 지금 쓸 수 없어요.'));
+   // Escape in a text box only leaves the box (the layer's own Escape handling ignores typing keys)
+   wrap.addEventListener('keydown', (event) => { if (event.key === 'Escape' && /^(INPUT|TEXTAREA)$/.test(event.target?.tagName || '')) event.target.blur(); });
+   return { cols: [], body: wrap, foot };
+  }
+
   const BUILD = {
    view() {
     const col = el('div', 'e3d-col e3d-col-wide');
@@ -363,6 +500,9 @@
    land() {
     return { cols: [toolCarousel('land', '붓 종류', '붓 종류', true), selectCarousel($('brush'), '붓 크기', '붓 크기', brushIcon())], foot: BRUSH_NOTE, hint: true };
    },
+   terrain: () => terrainPanel(),
+   base() { api.setMode('view'); api.big2D(false); return borrowedPanel('base', BASE_NOTE); },
+   process() { api.setMode('view'); api.big2D(false); return borrowedPanel('process', PROCESS_NOTE); },
    place() {
     return { cols: [toolCarousel('place', '장소', '장소', true)], foot: PLACE_NOTE, hint: true };
    },
@@ -374,6 +514,8 @@
      switchRow('높이 숫자', () => api.check('numbers'), (on) => api.setCheck('numbers', on)),
      // (on: trees, signs and models jump to the middle of a map cell; off: they stay where you click)
      switchRow('물건을 격자 칸 가운데에 맞추기', () => api.check('snap'), (on) => api.setCheck('snap', on)),
+     ...($('layer-sea') ? [switchRow('수중 보기', () => api.check('layer-sea'), (on) => api.setCheck('layer-sea', on))] : []),
+     ...($('layer-cave') ? [switchRow('지하 보기', () => api.check('layer-cave'), (on) => api.setCheck('layer-cave', on))] : []),
      switchRow('걸어 보기', () => api.walking(), (on) => api.walk(on)),
     ];
     col.append(el('span', 'e3d-col-label', '화면과 이동'), ...rows.map((r) => r.el));
@@ -410,9 +552,12 @@
    const cols = el('div', 'e3d-cols');
    carousels = out.cols.filter(Boolean);
    const real = out.cols.filter(Boolean).map((c) => c.el || c);
-   if (!real.length) cols.append(el('div', 'e3d-col e3d-col-wide', '쓸 수 있는 도구가 없어요.'));
-   real.forEach((node, i) => { node.style.setProperty('--i', String(i)); cols.append(node); });
-   frag.append(cols);
+   if (out.body) frag.append(out.body);
+   else {
+    if (!real.length) cols.append(el('div', 'e3d-col e3d-col-wide', '쓸 수 있는 도구가 없어요.'));
+    real.forEach((node, i) => { node.style.setProperty('--i', String(i)); cols.append(node); });
+    frag.append(cols);
+   }
    if (out.models) frag.append(out.models.el);
    if (out.extra?.length) { const ex = el('div', 'e3d-extra'); for (const s of out.extra) ex.append(s.el); frag.append(ex); }
    if (out.foot) frag.append(el('p', 'e3d-foot', out.foot));
@@ -423,11 +568,16 @@
 
   // paint the panel; with `animate` the height follows the new content and the columns fade in one by one
   function render(id, animate) {
+   api.returnBorrowed(); // a borrowed form never stays in a panel it does not belong to
+   terrainSync = null;
+   draft.hidden = true;
    panelId = id;
    title.textContent = TITLES[id];
    panel.setAttribute('aria-label', TITLES[id]);
    clearTimeout(fitTimer);
-   if (id !== 'things') { searchInput = null; modelChips = []; }
+   if (id !== 'things' && id !== 'terrain') searchInput = null;
+   if (id !== 'things') modelChips = [];
+   if (id !== 'terrain') terrainChips = [];
    const from = fit.offsetHeight;
    if (animate) fit.style.height = from + 'px';
    body.replaceChildren(build(id));
@@ -455,6 +605,9 @@
   }
   // the ghost-preview note under the footnote; only while a 3D-capable tool is in use
   function updateHint() {
+   const n = panelId === 'terrain' ? api.draftPoints() : 0;
+   draft.hidden = n <= 0;
+   if (n > 0 && draftCount.textContent !== `점 ${n}개`) draftCount.textContent = `점 ${n}개`;
    const node = body.querySelector('.e3d-hint');
    if (!node) return;
    let text = '';
@@ -464,6 +617,7 @@
   function closePanel(immediate) {
    if (!isOpen) return;
    isOpen = false;
+   api.returnBorrowed();
    clearInterval(hintTimer);
    hintTimer = 0;
    clearTimeout(hideTimer);
@@ -588,6 +742,9 @@
    if (!isOpen) return;
    for (const c of carousels) if (c.tool) syncKind(c);
    const tool = api.tool();
+   if (panelId === 'terrain') { terrainSync?.(); for (const m of terrainChips) m.node.setAttribute('aria-pressed', String(m.value === tool)); }
+   // the process step: a tool the 3D scene can use works there, anything else leaves the scene for looking
+   if (panelId === 'process') api.setMode(api.usableIn3D(tool) ? 'tool' : 'view');
    for (const m of modelChips) m.node.setAttribute('aria-pressed', String('asset:' + m.id === tool));
   };
   $('tool').addEventListener('change', syncTool);
@@ -598,7 +755,7 @@
   api.on((type) => {
    if (type === 'escape' && helpOpen()) { hideHelp(); return true; }
    if (type === 'escape' && guideOpen()) { hideGuide(); return true; }
-   if (type === 'close') { hideHelp(); hideGuide(); }
+   if (type === 'close') { hideHelp(); hideGuide(); api.returnBorrowed(); }
    if (type === 'escape' && isOpen && searchInput?.isConnected && document.activeElement === searchInput && searchInput.value) {
     searchInput.value = '';
     fire(searchInput, ['input']);

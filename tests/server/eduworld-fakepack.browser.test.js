@@ -980,6 +980,29 @@ t('map editor: terrain on the 3D scene: river by clicks + Enter, area and point 
   assert.ok(await f.evaluate(() => Boolean(document.querySelector('#map-editor [data-map="section-panel"]'))));
 });
 
+// 3D editor: the map-base and process steps work inside the layer. The page editor's own forms are borrowed
+// into the glass panels (one copy of every control), a map-base change applies, and both forms go back home.
+t('map editor: map base and processes in the 3D layer: borrowed forms work and go back to the page editor', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c18');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
+  await f.click('.e3d-launch');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await page.keyboard.press('Escape'); // (the first-time guide)
+  await f.click('.e3d-bar-btn[aria-label*="지도 바탕"]');
+  await f.waitForFunction(() => Boolean(document.querySelector('.e3d [data-map="width"]')), null, { timeout: 5000 });
+  await f.evaluate(() => { const d = document.querySelector('.e3d [data-map="width"]').closest('details'); if (d) d.open = true; });
+  await f.fill('.e3d [data-map="width"]', '12');
+  await f.click('.e3d [data-map="apply"]');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().lesson.map.width === 12, null, { timeout: 10000 });
+  await f.click('.e3d-bar-btn[aria-label*="관찰 과정"]');
+  await f.waitForFunction(() => Boolean(document.querySelector('.e3d [data-map="process-editor"]')) && Boolean(document.querySelector('#map-editor [data-map="width"]')), null, { timeout: 5000 });
+  await f.click('.e3d-exit');
+  const home = await f.evaluate(() => ({ base: Boolean(document.querySelector('#map-editor [data-map="width"]')), process: Boolean(document.querySelector('#map-editor [data-map="process-editor"]')), inLayer: document.querySelectorAll('.e3d [data-map]').length }));
+  assert.deepEqual(home, { base: true, process: true, inLayer: 0 });
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded

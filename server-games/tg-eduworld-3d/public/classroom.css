@@ -350,6 +350,47 @@ html.e3d-open,html.e3d-open body{overflow:hidden}
 .e3d .e3d-more-results[hidden]{display:none}
 @media (max-width:640px){.e3d .e3d-help-groups{grid-template-columns:1fr}}
 
+/* terrain panel (line draft row) and the page's map-base / process steps borrowed into glass panels (editor3d-ui.js) */
+.e3d .e3d-draft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:8px 12px;border:1px solid var(--e3d-edge);border-radius:12px;background:rgba(255,255,255,.08)}
+.e3d .e3d-draft[hidden]{display:none}
+.e3d .e3d-draft-count{font-size:14px;font-weight:600;margin-right:auto}
+.e3d .e3d-draft .e3d-pill-btn{align-self:auto;padding:6px 14px}
+.e3d .e3d-borrow{max-height:min(58vh,520px);overflow:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;color:var(--e3d-text);font-size:14px}
+.e3d .e3d-borrow [hidden]{display:none!important}
+.e3d .e3d-borrow label,.e3d .e3d-borrow p,.e3d .e3d-borrow span,.e3d .e3d-borrow summary,.e3d .e3d-borrow strong,.e3d .e3d-borrow legend,.e3d .e3d-borrow li,.e3d .e3d-borrow h3,.e3d .e3d-borrow h4{color:var(--e3d-text)}
+.e3d .e3d-borrow label{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;font-size:13px}
+.e3d .e3d-borrow label.check,.e3d .e3d-borrow .check{flex-direction:row;align-items:center;gap:6px}
+.e3d .e3d-borrow .fineprint,.e3d .e3d-borrow .editor-menu-lead,.e3d .e3d-borrow .editor-menu-sub,.e3d .e3d-borrow .tag,.e3d .e3d-borrow small{color:var(--e3d-muted);background:transparent}
+.e3d .e3d-borrow .editor-menu-lead{margin:0 0 10px;font-size:13px;line-height:1.55}
+.e3d .e3d-borrow .fineprint{font-size:12px;line-height:1.5}
+.e3d .e3d-borrow select,.e3d .e3d-borrow input,.e3d .e3d-borrow textarea{box-sizing:border-box;max-width:100%;min-height:0;padding:7px 10px;border:1px solid var(--e3d-edge);border-radius:10px;background:rgba(255,255,255,.12);color:var(--e3d-text);font:inherit;font-size:14px;outline:0;color-scheme:dark}
+.e3d .e3d-borrow input[type=checkbox],.e3d .e3d-borrow input[type=radio]{width:auto;padding:0;accent-color:#bfe6c9}
+.e3d .e3d-borrow select:focus,.e3d .e3d-borrow input:focus,.e3d .e3d-borrow textarea:focus{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.18)}
+.e3d .e3d-borrow option{color:#1d2a22}
+.e3d .e3d-borrow input::placeholder,.e3d .e3d-borrow textarea::placeholder{color:var(--e3d-muted)}
+.e3d .e3d-borrow button{min-height:0;padding:7px 14px;border:1px solid var(--e3d-edge);border-radius:999px;background:rgba(255,255,255,.1);color:var(--e3d-text);box-shadow:none;font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:background 120ms}
+.e3d .e3d-borrow button:hover:not(:disabled){background:rgba(255,255,255,.2)}
+.e3d .e3d-borrow button.primary{background:rgba(255,255,255,.26);border-color:rgba(255,255,255,.4);font-weight:600}
+.e3d .e3d-borrow button.primary:hover:not(:disabled){background:rgba(255,255,255,.36)}
+.e3d .e3d-borrow button:disabled{opacity:.4;cursor:default}
+.e3d .e3d-borrow button[aria-pressed=true],.e3d .e3d-borrow .editor-menu-tile[aria-pressed=true]{background:var(--e3d-on);border-color:rgba(255,255,255,.6);color:#fff}
+.e3d .e3d-borrow details{margin:10px 0;padding:0 12px;border:1px solid var(--e3d-edge);border-radius:12px;background:rgba(255,255,255,.06)}
+.e3d .e3d-borrow details>summary{min-height:0;padding:8px 0;cursor:pointer;font-weight:600;list-style-position:inside}
+.e3d .e3d-borrow details[open]>summary{margin-bottom:4px}
+.e3d .e3d-borrow .editor-menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.e3d .e3d-borrow .editor-menu-actions,.e3d .e3d-borrow .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.e3d .e3d-borrow .editor-menu-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:4px 0 8px}
+.e3d .e3d-borrow .editor-menu-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:8px 6px;border-radius:12px;text-align:center;line-height:1.25}
+.e3d .e3d-borrow .editor-menu-name{font-size:13px;color:inherit}
+.e3d .e3d-borrow .editor-menu-note{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,214,120,.18);color:var(--e3d-text);font-size:13px}
+.e3d .e3d-borrow .editor-menu-now{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.08);color:var(--e3d-text);font-size:13px}
+.e3d .e3d-borrow .notice{color:var(--e3d-text)}
+.e3d .e3d-borrow .process-lesson-editor,.e3d .e3d-borrow .process-card,.e3d .e3d-borrow .step-card,.e3d .e3d-borrow .process-response-item,.e3d .e3d-borrow .entry-editor{background:rgba(255,255,255,.06);border-color:var(--e3d-edge);color:var(--e3d-text)}
+.e3d .e3d-borrow .process-lesson-editor{margin-top:12px;padding:12px}
+.e3d .e3d-borrow .process-card .guide{background:rgba(255,255,255,.08);color:var(--e3d-text)}
+.e3d .e3d-borrow .process-card .question,.e3d .e3d-borrow .process-card h2,.e3d .e3d-borrow .process-lesson-editor h3{color:var(--e3d-text)}
+.e3d .e3d-borrow input[type=range]{padding:0;background:transparent;border:0;accent-color:#bfe6c9}
+
 /* map editor card folded to the 3D launcher (desktop, src/editor3d.js attach) */
 #map-editor.e3d-folded>:not(.e3d-launcher){display:none!important}
 .e3d-launcher{display:grid;grid-template-columns:1fr 220px;gap:18px;align-items:center;margin-bottom:8px}
