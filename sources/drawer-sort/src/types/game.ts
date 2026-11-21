@@ -8,9 +8,9 @@ export interface ItemData {
   item_id: string;
   name: string;
   tag: string;         // 'solid', 'liquid', 'gas', 'magnetic', 'noun', 'verb', 'length', etc.
-  sub_tag?: string;     // 'wood', 'drink', 'iron', '2char', 'red', etc.
-  size_value: number;   // 1 to 5 for sequence ordering
-  color?: string;       // HEX or color code for sorting
+  sub_tag?: string;     // 'wood', 'drink', 'iron', 'red', etc.
+  size_value: number;   // 1 to 7, drawn size (pencil length, bead number)
+  color?: string;       // HEX colour of the drawing
   shape?: string;       // for math shapes
   hint_motion: HintMotion;
   hint_text: string;
@@ -52,7 +52,8 @@ export interface StageData {
   containers: ContainerSlotData[];
   items: ItemData[];
   primary_rule: RuleCriteria;
-  hidden_rule?: RuleCriteria;
+  /** A question for after the clear: another way to sort the same things. Not scored. */
+  think_more?: string;
   cat_gimmick_interval?: number; // seconds
 }
 
@@ -62,16 +63,15 @@ export interface PlacedItemState {
   y: number;
   rotation: number;
   slot_id?: string | null; // null if on workspace
+  slot_index?: number | null;
   is_snapped: boolean;
 }
 
 export interface EvaluationResult {
-  isCleared: boolean;
-  ruleType: 'PRIMARY' | 'HIDDEN' | 'NONE';
-  starsEarned: number; // 1 or 2
-  feedbackTitle: string;
-  feedbackMessage: string;
-  conceptSummary: string;
+  starsEarned: 1 | 2;
+  wrongDrops: number;
+  /** Every stage of this run is cleared (the card then offers to send the result). */
+  allCleared: boolean;
 }
 
-export type CatActionState = 'IDLE' | 'WARNING' | 'SWIPE_IN' | 'POKE' | 'SWIPE_OUT' | 'SCARED_OFF';
+export type CatActionState = 'IDLE' | 'WARNING' | 'SWIPE_IN' | 'SWIPE_OUT' | 'SCARED_OFF';

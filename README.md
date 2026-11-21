@@ -8,7 +8,7 @@ ThinkGrow 게임 전용 저장소입니다. 게임을 앱 코드와 떼어 **버
 
 | 폴더 | 내용 |
 |---|---|
-| `sources/<이름>/` | 빌드가 필요한 게임의 소스(React+Vite 등). `npm run build:source -- <이름>`이 빌드해 `games/<이름>/`에 넣음. 지금은 `drawer-sort`(나머지는 단계 T에서 옮겨 옴) |
+| `sources/<이름>/` | 빌드가 필요한 게임의 소스(React+Vite 등). `npm run build:source -- <이름>`이 빌드해 `games/<이름>/`에 넣음. 지금은 `drawer-sort`, `shape-clippers`, `edu-road`, `colorful-lab`, `edu-runner-3d` |
 | `games/<이름>/` | 게임 하나가 폴더 하나. 예제 `games/_example/`, 빌드본 `games/drawer-sort/`(manifest id는 `tg-drawer-sort`). 폴더 이름은 manifest id와 같거나, `tg-<폴더 이름>`(`_`는 `-`)이어야 함 |
 | `server-games/<이름>/` | **서버형 게임**(서버 프로그램이 있는 게임). 예제 `server-games/_example/`. 만드는 법은 `server-games/README.md` |
 | `server-kit/` | 서버형 게임의 공용 모듈(신원·방·상태 보관·정적 서빙·WebSocket·화면용 `TgClient`). 패키지 안에서 `kit/`가 됨 |

@@ -1,5 +1,5 @@
 // src/data/stages.ts
-import { StageData } from '../types/game';
+import type { StageData } from '../types/game';
 
 export const STAGES_DATA: StageData[] = [
   // ==========================================
@@ -114,7 +114,7 @@ export const STAGES_DATA: StageData[] = [
         item_id: 'item_balloon',
         name: '헬륨 풍선',
         tag: 'gas',
-        sub_tag: 'air',
+        sub_tag: 'helium',
         size_value: 4,
         hint_motion: 'gas_float',
         hint_text: '공기보다 가벼운 헬륨 기체가 들어있어 둥실둥실 떠오릅니다.',
@@ -131,13 +131,7 @@ export const STAGES_DATA: StageData[] = [
       clear_message: '고체, 액체, 기체의 성질에 따라 서랍에 알맞게 정돈했습니다!',
       concept_summary: '고체는 모양과 부피가 일정하고, 액체는 모양이 변하며, 기체는 공간을 가득 채우며 퍼집니다.',
     },
-    hidden_rule: {
-      rule_id: 'RULE_SCI_CONTAINER',
-      rule_name: '자립 물체 vs 밀폐 보관 물체',
-      type: 'special',
-      clear_message: '히든 규칙 발견! 스스로 모양을 유지하는 물체와 보관용기가 꼭 필요한 물체로 구분했어요.',
-      concept_summary: '흐르거나 퍼져나가는 액체와 기체는 담아둘 그릇이나 용기가 반드시 필요합니다.',
-    },
+    think_more: '모양을 스스로 유지하는 물체와 담을 그릇이 꼭 필요한 물체로 나누면 어떻게 묶일까요?',
   },
 
   {
@@ -216,7 +210,7 @@ export const STAGES_DATA: StageData[] = [
         tag: 'nonmagnetic',
         sub_tag: 'metal_noniron',
         size_value: 4,
-        hint_motion: 'rigid_knock',
+        hint_motion: 'metal_clink',
         hint_text: '금속이지만 알루미늄 재질이라 자석에 달라붙지 않아요.',
         init_pos: [1120, 280],
         init_rotation: 5,
@@ -255,13 +249,7 @@ export const STAGES_DATA: StageData[] = [
       clear_message: '자석에 붙는 철 제품과 붙지 않는 비철 물건을 바르게 나눴습니다!',
       concept_summary: '자석은 모든 금속이 아니라 오직 "철(쇠)"로 된 물체만 끌어당깁니다.',
     },
-    hidden_rule: {
-      rule_id: 'RULE_MAG_METAL',
-      rule_name: '금속 vs 비금속 분류',
-      type: 'special',
-      clear_message: '히든 규칙 달성! 자석 반응과 상관없이 금속 재질과 비금속 재질을 나누었습니다.',
-      concept_summary: '알루미늄도 금속이지만 철이 아니어서 자석에 붙지 않는 신기한 성질이 있어요.',
-    },
+    think_more: '알루미늄 캔도 금속이에요. 금속과 금속이 아닌 것으로 다시 나누면 자석에 붙는 것과 같아질까요?',
   },
 
   {
@@ -304,7 +292,7 @@ export const STAGES_DATA: StageData[] = [
         tag: 'soluble',
         sub_tag: 'white',
         size_value: 1,
-        hint_motion: 'liquid_slosh',
+        hint_motion: 'rigid_knock',
         hint_text: '하얀 소금은 물에 빠르게 녹아 짠맛을 내는 투명한 소금물이 됩니다.',
         init_pos: [400, 260],
         init_rotation: -6,
@@ -328,7 +316,7 @@ export const STAGES_DATA: StageData[] = [
         tag: 'soluble',
         sub_tag: 'red',
         size_value: 1,
-        hint_motion: 'liquid_slosh',
+        hint_motion: 'rigid_knock',
         hint_text: '붉은 색소가 물 전체에 골고루 녹아 맑은 빨간 물이 됩니다.',
         init_pos: [880, 240],
         init_rotation: -8,
@@ -379,13 +367,7 @@ export const STAGES_DATA: StageData[] = [
       clear_message: '물에 녹는 물질과 녹지 않는 물질을 바르게 구별했습니다!',
       concept_summary: '어떤 물질이 다른 물질에 골고루 녹아 들어가는 현상을 "용해"라고 합니다.',
     },
-    hidden_rule: {
-      rule_id: 'RULE_COLOR_GRADIENT',
-      rule_name: '가루 색상 계열 정돈',
-      type: 'special',
-      clear_message: '히든 규칙 달성! 가루의 색조를 밝은 톤과 어두운 톤으로 감각적으로 배치했어요.',
-      concept_summary: '물질마다 고유한 색과 알갱이 모양을 가지고 있어요.',
-    },
+    think_more: '가루를 밝은 색과 어두운 색으로 나누면, 녹는 것끼리 같이 묶일까요?',
   },
 
   // ==========================================
@@ -398,7 +380,7 @@ export const STAGES_DATA: StageData[] = [
     subject: '국어',
     theme_space: '원목 책상 위의 가죽 3칸 바인더',
     description: '흩어진 낱말 스티커의 성격을 파악하여 이름씨, 움직씨, 그림씨 칸에 정리하세요.',
-    guide_question: '낱말이 무엇의 이름인지, 움직임인지, 성질이나 상태를 꾸며주는지 생각해 보세요!',
+    guide_question: '낱말이 무엇의 이름인지, 움직임인지, 성질이나 상태를 나타내는지 생각해 보세요!',
     cat_gimmick_interval: 20,
     containers: [
       {
@@ -486,7 +468,7 @@ export const STAGES_DATA: StageData[] = [
       },
       {
         item_id: 'item_yellow',
-        name: '노란',
+        name: '노랗다',
         tag: 'adj',
         sub_tag: '2char',
         size_value: 2,
@@ -498,7 +480,7 @@ export const STAGES_DATA: StageData[] = [
       },
       {
         item_id: 'item_clean',
-        name: '깨끗한',
+        name: '깨끗하다',
         tag: 'adj',
         sub_tag: '3char',
         size_value: 3,
@@ -517,13 +499,7 @@ export const STAGES_DATA: StageData[] = [
       clear_message: '단어의 기능에 맞춰 이름씨, 움직씨, 그림씨 바인더에 완벽히 꽂았습니다!',
       concept_summary: '이름씨는 사물의 이름, 움직씨는 행동과 변화, 그림씨는 모습이나 느낌을 나타냅니다.',
     },
-    hidden_rule: {
-      rule_id: 'RULE_CHAR_LENGTH',
-      rule_name: '글자 수(2글자 vs 3글자) 정렬',
-      type: 'special',
-      clear_message: '히든 규칙 달성! 각 바인더에 2글자 낱말과 3글자 낱말을 균형 있게 짝지었어요.',
-      concept_summary: '낱말은 글자의 수와 짜임새에 따라서도 재미있게 분류할 수 있어요.',
-    },
+    think_more: '낱말의 끝 글자를 살펴보세요. 움직씨와 그림씨는 어떤 글자로 끝나나요? 이름씨는 어떤가요?',
   },
 
   {
@@ -536,20 +512,20 @@ export const STAGES_DATA: StageData[] = [
     guide_question: '가방, 나비, 다람쥐... 첫 글자의 자음(ㄱ, ㄴ, ㄷ, ㄹ, ㅁ, ㅂ) 순서를 맞춰보세요!',
     cat_gimmick_interval: 18,
     containers: [
-      { slot_id: 'SLOT_DICT_1', label: '1번 (ㄱ)', accept_tags: ['order_1'], capacity: 1, pos: [330, 800], width: 170, height: 240, theme: 'shelf' },
-      { slot_id: 'SLOT_DICT_2', label: '2번 (ㄴ)', accept_tags: ['order_2'], capacity: 1, pos: [580, 800], width: 170, height: 240, theme: 'shelf' },
-      { slot_id: 'SLOT_DICT_3', label: '3번 (ㄷ)', accept_tags: ['order_3'], capacity: 1, pos: [830, 800], width: 170, height: 240, theme: 'shelf' },
-      { slot_id: 'SLOT_DICT_4', label: '4번 (ㄹ)', accept_tags: ['order_4'], capacity: 1, pos: [1090, 800], width: 170, height: 240, theme: 'shelf' },
-      { slot_id: 'SLOT_DICT_5', label: '5번 (ㅁ)', accept_tags: ['order_5'], capacity: 1, pos: [1340, 800], width: 170, height: 240, theme: 'shelf' },
-      { slot_id: 'SLOT_DICT_6', label: '6번 (ㅂ)', accept_tags: ['order_6'], capacity: 1, pos: [1590, 800], width: 170, height: 240, theme: 'shelf' },
+      { slot_id: 'SLOT_DICT_1', label: '1번', accept_tags: ['order_1'], capacity: 1, pos: [330, 800], width: 170, height: 240, theme: 'shelf' },
+      { slot_id: 'SLOT_DICT_2', label: '2번', accept_tags: ['order_2'], capacity: 1, pos: [580, 800], width: 170, height: 240, theme: 'shelf' },
+      { slot_id: 'SLOT_DICT_3', label: '3번', accept_tags: ['order_3'], capacity: 1, pos: [830, 800], width: 170, height: 240, theme: 'shelf' },
+      { slot_id: 'SLOT_DICT_4', label: '4번', accept_tags: ['order_4'], capacity: 1, pos: [1090, 800], width: 170, height: 240, theme: 'shelf' },
+      { slot_id: 'SLOT_DICT_5', label: '5번', accept_tags: ['order_5'], capacity: 1, pos: [1340, 800], width: 170, height: 240, theme: 'shelf' },
+      { slot_id: 'SLOT_DICT_6', label: '6번', accept_tags: ['order_6'], capacity: 1, pos: [1590, 800], width: 170, height: 240, theme: 'shelf' },
     ],
     items: [
-      { item_id: 'item_bag', name: '가방', tag: 'order_1', sub_tag: 'thing', size_value: 1, hint_motion: 'paper_flutter', hint_text: '첫소리 자음 "ㄱ"으로 시작해요.', init_pos: [400, 260], init_rotation: -8, custom_icon: 'book_spine' },
+      { item_id: 'item_bag', name: '가방', tag: 'order_1', sub_tag: 'thing', size_value: 1, hint_motion: 'paper_flutter', hint_text: '첫소리 자음 "ㄱ"으로 시작해요.', init_pos: [400, 280], init_rotation: -8, custom_icon: 'book_spine' },
       { item_id: 'item_butterfly', name: '나비', tag: 'order_2', sub_tag: 'animal', size_value: 2, hint_motion: 'paper_flutter', hint_text: '첫소리 자음 "ㄴ"으로 시작해요.', init_pos: [650, 300], init_rotation: 12, custom_icon: 'book_spine' },
-      { item_id: 'item_squirrel', name: '다람쥐', tag: 'order_3', sub_tag: 'animal', size_value: 3, hint_motion: 'paper_flutter', hint_text: '첫소리 자음 "ㄷ"으로 시작해요.', init_pos: [890, 250], init_rotation: -4, custom_icon: 'book_spine' },
-      { item_id: 'item_radio', name: '라디오', tag: 'order_4', sub_tag: 'thing', size_value: 4, hint_motion: 'paper_flutter', hint_text: '첫소리 자음 "ㄹ"로 시작해요.', init_pos: [1130, 290], init_rotation: 7, custom_icon: 'book_spine' },
-      { item_id: 'item_wagon', name: '마차', tag: 'order_5', sub_tag: 'thing', size_value: 5, hint_motion: 'paper_flutter', hint_text: '첫소리 자음 "ㅁ"으로 시작해요.', init_pos: [1370, 240], init_rotation: -10, custom_icon: 'book_spine' },
-      { item_id: 'item_banana', name: '바나나', tag: 'order_6', sub_tag: 'food', size_value: 6, hint_motion: 'paper_flutter', hint_text: '첫소리 자음 "ㅂ"으로 시작해요.', init_pos: [1600, 280], init_rotation: 6, custom_icon: 'book_spine' },
+      { item_id: 'item_squirrel', name: '다람쥐', tag: 'order_3', sub_tag: 'animal', size_value: 3, hint_motion: 'paper_flutter', hint_text: '첫소리 자음 "ㄷ"으로 시작해요.', init_pos: [890, 270], init_rotation: -4, custom_icon: 'book_spine' },
+      { item_id: 'item_radio', name: '라디오', tag: 'order_4', sub_tag: 'thing', size_value: 4, hint_motion: 'paper_flutter', hint_text: '첫소리 자음 "ㄹ"로 시작해요.', init_pos: [1130, 300], init_rotation: 7, custom_icon: 'book_spine' },
+      { item_id: 'item_wagon', name: '마차', tag: 'order_5', sub_tag: 'thing', size_value: 5, hint_motion: 'paper_flutter', hint_text: '첫소리 자음 "ㅁ"으로 시작해요.', init_pos: [1370, 270], init_rotation: -10, custom_icon: 'book_spine' },
+      { item_id: 'item_banana', name: '바나나', tag: 'order_6', sub_tag: 'food', size_value: 6, hint_motion: 'paper_flutter', hint_text: '첫소리 자음 "ㅂ"으로 시작해요.', init_pos: [1600, 290], init_rotation: 6, custom_icon: 'book_spine' },
     ],
     primary_rule: {
       rule_id: 'RULE_DICT_ORDER',
@@ -558,13 +534,7 @@ export const STAGES_DATA: StageData[] = [
       clear_message: '국어사전 순서(ㄱ→ㄴ→ㄷ→ㄹ→ㅁ→ㅂ)에 맞춰 책장에 반듯하게 꽂았습니다!',
       concept_summary: '국어사전은 첫소리 자음의 차례(ㄱ, ㄴ, ㄷ, ㄹ, ㅁ, ㅂ, ...)대로 단어를 싣습니다.',
     },
-    hidden_rule: {
-      rule_id: 'RULE_SEMANTIC_CAT',
-      rule_name: '의미 범주별 분류 (동물/사물/음식)',
-      type: 'special',
-      clear_message: '히든 규칙 발견! 단어의 뜻에 따라 생물(동물), 사물, 음식으로 묶어 배치했습니다.',
-      concept_summary: '단어는 철자뿐만 아니라 뜻의 공통점에 따라서도 체계적으로 묶을 수 있어요.',
-    },
+    think_more: '같은 낱말을 뜻(동물, 물건, 음식)으로 나누면 어떻게 묶일까요?',
   },
 
   {
@@ -573,20 +543,20 @@ export const STAGES_DATA: StageData[] = [
     stage_title: '2-3. 이야기 필름 상자',
     subject: '국어',
     theme_space: '슬라이드 필름 4구 현상 트레이',
-    description: '이야기(흥부놀부)의 일어난 차례(원인과 결과)에 맞춰 4컷 카드를 순서대로 배열하세요.',
+    description: '이야기(흥부놀부)에서 일이 일어난 차례에 맞춰 4컷 카드를 순서대로 놓으세요.',
     guide_question: '어떤 일이 먼저 일어났고, 그 결과 어떤 일이 생겼는지 시간 순서를 맞춰보세요!',
     cat_gimmick_interval: 18,
     containers: [
-      { slot_id: 'SLOT_FILM_1', label: '1단계 (원인)', accept_tags: ['step_1'], capacity: 1, pos: [400, 800], width: 230, height: 230, theme: 'tray' },
-      { slot_id: 'SLOT_FILM_2', label: '2단계 (전개)', accept_tags: ['step_2'], capacity: 1, pos: [770, 800], width: 230, height: 230, theme: 'tray' },
-      { slot_id: 'SLOT_FILM_3', label: '3단계 (결과)', accept_tags: ['step_3'], capacity: 1, pos: [1140, 800], width: 230, height: 230, theme: 'tray' },
-      { slot_id: 'SLOT_FILM_4', label: '4단계 (결말)', accept_tags: ['step_4'], capacity: 1, pos: [1510, 800], width: 230, height: 230, theme: 'tray' },
+      { slot_id: 'SLOT_FILM_1', label: '1번째 장면', accept_tags: ['step_1'], capacity: 1, pos: [400, 800], width: 230, height: 230, theme: 'tray' },
+      { slot_id: 'SLOT_FILM_2', label: '2번째 장면', accept_tags: ['step_2'], capacity: 1, pos: [770, 800], width: 230, height: 230, theme: 'tray' },
+      { slot_id: 'SLOT_FILM_3', label: '3번째 장면', accept_tags: ['step_3'], capacity: 1, pos: [1140, 800], width: 230, height: 230, theme: 'tray' },
+      { slot_id: 'SLOT_FILM_4', label: '4번째 장면', accept_tags: ['step_4'], capacity: 1, pos: [1510, 800], width: 230, height: 230, theme: 'tray' },
     ],
     items: [
-      { item_id: 'item_story_1', name: '① 다친 제비 치료', tag: 'step_1', sub_tag: 'heungbu', size_value: 1, hint_motion: 'paper_flutter', hint_text: '흥부가 다리가 부러진 제비를 정성스레 치료해 주었어요.', init_pos: [440, 270], init_rotation: -7, custom_icon: 'film_card' },
-      { item_id: 'item_story_2', name: '② 박씨 선물', tag: 'step_2', sub_tag: 'heungbu', size_value: 2, hint_motion: 'paper_flutter', hint_text: '은혜를 갚으러 돌아온 제비가 박씨를 물어다 주었어요.', init_pos: [800, 310], init_rotation: 11, custom_icon: 'film_card' },
-      { item_id: 'item_story_3', name: '③ 커다란 박 타기', tag: 'step_3', sub_tag: 'heungbu', size_value: 3, hint_motion: 'paper_flutter', hint_text: '가을이 되어 지붕 위의 커다란 박을 톱으로 슬근슬근 탔어요.', init_pos: [1160, 250], init_rotation: -5, custom_icon: 'film_card' },
-      { item_id: 'item_story_4', name: '④ 금은보화 펑!', tag: 'step_4', sub_tag: 'heungbu', size_value: 4, hint_motion: 'paper_flutter', hint_text: '박 속에서 번쩍번쩍 금은보화와 쌀이 쏟아져 나와 부자가 되었어요.', init_pos: [1500, 290], init_rotation: 9, custom_icon: 'film_card' },
+      { item_id: 'item_story_1', name: '다친 제비 치료', tag: 'step_1', sub_tag: 'heungbu', size_value: 1, hint_motion: 'paper_flutter', hint_text: '흥부가 다리가 부러진 제비를 정성스레 치료해 주었어요.', init_pos: [440, 270], init_rotation: -7, custom_icon: 'film_card' },
+      { item_id: 'item_story_2', name: '박씨 선물', tag: 'step_2', sub_tag: 'heungbu', size_value: 2, hint_motion: 'paper_flutter', hint_text: '은혜를 갚으러 돌아온 제비가 박씨를 물어다 주었어요.', init_pos: [800, 310], init_rotation: 11, custom_icon: 'film_card' },
+      { item_id: 'item_story_3', name: '커다란 박 타기', tag: 'step_3', sub_tag: 'heungbu', size_value: 3, hint_motion: 'paper_flutter', hint_text: '가을이 되어 지붕 위의 커다란 박을 톱으로 슬근슬근 탔어요.', init_pos: [1160, 250], init_rotation: -5, custom_icon: 'film_card' },
+      { item_id: 'item_story_4', name: '금은보화 펑!', tag: 'step_4', sub_tag: 'heungbu', size_value: 4, hint_motion: 'paper_flutter', hint_text: '박 속에서 번쩍번쩍 금은보화와 쌀이 쏟아져 나와 부자가 되었어요.', init_pos: [1500, 290], init_rotation: 9, custom_icon: 'film_card' },
     ],
     primary_rule: {
       rule_id: 'RULE_STORY_ORDER',
@@ -595,13 +565,7 @@ export const STAGES_DATA: StageData[] = [
       clear_message: '일어난 일의 차례(원인과 결과)에 맞춰 이야기 필름을 알맞게 완성했습니다!',
       concept_summary: '이야기는 시간의 흐름과 인과 관계(원인과 결과)를 파악하며 읽으면 머릿속에 쏙쏙 정리돼요.',
     },
-    hidden_rule: {
-      rule_id: 'RULE_STORY_PAIR',
-      rule_name: '인물 중심 짝맞추기',
-      type: 'special',
-      clear_message: '히든 클리어! 착한 마음씨와 보답이라는 인과 관계를 완벽히 이해했습니다.',
-      concept_summary: '이야기 속 인물의 행동에는 항상 까닭과 결과가 뒤따릅니다.',
-    },
+    think_more: '흥부가 한 착한 일과 그 덕분에 생긴 일을 짝지어 말해 볼까요?',
   },
 
   // ==========================================
@@ -626,13 +590,13 @@ export const STAGES_DATA: StageData[] = [
       { slot_id: 'SLOT_PENCIL_7', label: '7 (가장 긺)', accept_tags: ['len_7'], capacity: 1, pos: [1590, 800], width: 140, height: 260, theme: 'wood' },
     ],
     items: [
-      { item_id: 'pencil_blue', name: '파란 연필 (3cm)', tag: 'len_1', color: '#3B82F6', size_value: 1, hint_motion: 'rigid_knock', hint_text: '길이가 3cm로 가장 몽당연필이에요.', init_pos: [350, 260], init_rotation: 12, custom_icon: 'pencil' },
-      { item_id: 'pencil_orange', name: '주황 연필 (6cm)', tag: 'len_2', color: '#F97316', size_value: 2, hint_motion: 'rigid_knock', hint_text: '길이가 6cm인 색연필이에요.', init_pos: [550, 310], init_rotation: -8, custom_icon: 'pencil' },
-      { item_id: 'pencil_green', name: '초록 연필 (9cm)', tag: 'len_3', color: '#10B981', size_value: 3, hint_motion: 'rigid_knock', hint_text: '길이가 9cm인 색연필이에요.', init_pos: [760, 250], init_rotation: 6, custom_icon: 'pencil' },
-      { item_id: 'pencil_red', name: '빨간 연필 (12cm)', tag: 'len_4', color: '#EF4444', size_value: 4, hint_motion: 'rigid_knock', hint_text: '길이가 12cm인 색연필이에요.', init_pos: [970, 290], init_rotation: -10, custom_icon: 'pencil' },
-      { item_id: 'pencil_yellow', name: '노란 연필 (15cm)', tag: 'len_5', color: '#EAB308', size_value: 5, hint_motion: 'rigid_knock', hint_text: '길이가 15cm인 색연필이에요.', init_pos: [1180, 240], init_rotation: 14, custom_icon: 'pencil' },
-      { item_id: 'pencil_indigo', name: '남색 연필 (18cm)', tag: 'len_6', color: '#4338CA', size_value: 6, hint_motion: 'rigid_knock', hint_text: '길이가 18cm인 색연필이에요.', init_pos: [1390, 280], init_rotation: -7, custom_icon: 'pencil' },
-      { item_id: 'pencil_purple', name: '보라 연필 (21cm)', tag: 'len_7', color: '#A855F7', size_value: 7, hint_motion: 'rigid_knock', hint_text: '길이가 21cm로 가장 긴 새 연필이에요.', init_pos: [1600, 260], init_rotation: 5, custom_icon: 'pencil' },
+      { item_id: 'pencil_blue', name: '파란 연필', tag: 'len_1', color: '#3B82F6', size_value: 1, hint_motion: 'rigid_knock', hint_text: '많이 써서 짧아진 몽당연필이에요.', init_pos: [350, 260], init_rotation: 12, custom_icon: 'pencil' },
+      { item_id: 'pencil_orange', name: '주황 연필', tag: 'len_2', color: '#F97316', size_value: 2, hint_motion: 'rigid_knock', hint_text: '다른 연필과 한쪽 끝을 맞추어 길이를 견주어 보세요.', init_pos: [550, 310], init_rotation: -8, custom_icon: 'pencil' },
+      { item_id: 'pencil_green', name: '초록 연필', tag: 'len_3', color: '#10B981', size_value: 3, hint_motion: 'rigid_knock', hint_text: '다른 연필과 한쪽 끝을 맞추어 길이를 견주어 보세요.', init_pos: [760, 250], init_rotation: 6, custom_icon: 'pencil' },
+      { item_id: 'pencil_red', name: '빨간 연필', tag: 'len_4', color: '#EF4444', size_value: 4, hint_motion: 'rigid_knock', hint_text: '다른 연필과 한쪽 끝을 맞추어 길이를 견주어 보세요.', init_pos: [970, 290], init_rotation: -10, custom_icon: 'pencil' },
+      { item_id: 'pencil_yellow', name: '노란 연필', tag: 'len_5', color: '#EAB308', size_value: 5, hint_motion: 'rigid_knock', hint_text: '다른 연필과 한쪽 끝을 맞추어 길이를 견주어 보세요.', init_pos: [1180, 240], init_rotation: 14, custom_icon: 'pencil' },
+      { item_id: 'pencil_indigo', name: '남색 연필', tag: 'len_6', color: '#4338CA', size_value: 6, hint_motion: 'rigid_knock', hint_text: '다른 연필과 한쪽 끝을 맞추어 길이를 견주어 보세요.', init_pos: [1390, 280], init_rotation: -7, custom_icon: 'pencil' },
+      { item_id: 'pencil_purple', name: '보라 연필', tag: 'len_7', color: '#A855F7', size_value: 7, hint_motion: 'rigid_knock', hint_text: '아직 깎지 않은 새 연필이에요.', init_pos: [1600, 260], init_rotation: 5, custom_icon: 'pencil' },
     ],
     primary_rule: {
       rule_id: 'RULE_LENGTH_ASC',
@@ -641,13 +605,7 @@ export const STAGES_DATA: StageData[] = [
       clear_message: '가장 짧은 연필부터 가장 긴 연필까지 계단식으로 가지런히 정돈했습니다!',
       concept_summary: '길이를 비교할 때는 한쪽 끝을 가지런히 맞춘 뒤 다른 쪽 끝의 길이를 비교합니다.',
     },
-    hidden_rule: {
-      rule_id: 'RULE_RAINBOW_COLOR',
-      rule_name: '무지개 색상 순서 정렬',
-      type: 'special',
-      clear_message: '히든 규칙 발견! 빨→주→노→초→파→남→보 무지개 색상 순서대로 예쁘게 꽂았어요.',
-      concept_summary: '사물은 수치 규칙뿐 아니라 색채의 자연스러운 규칙으로도 정리할 수 있어요.',
-    },
+    think_more: '연필을 무지개 색 순서(빨주노초파남보)로 놓으면 길이 순서와 같을까요?',
   },
 
   {
@@ -662,7 +620,7 @@ export const STAGES_DATA: StageData[] = [
     containers: [
       {
         slot_id: 'SLOT_RIGHT_1',
-        label: '직각 1개 상자 (직각삼각형)',
+        label: '직각이 1개인 상자',
         sub_label: '직각이 딱 1개 있어요',
         accept_tags: ['right_1'],
         capacity: 3,
@@ -673,7 +631,7 @@ export const STAGES_DATA: StageData[] = [
       },
       {
         slot_id: 'SLOT_RIGHT_4',
-        label: '직각 4개 상자 (사각형)',
+        label: '직각이 4개인 상자',
         sub_label: '네 각이 모두 직각이에요',
         accept_tags: ['right_4'],
         capacity: 3,
@@ -684,12 +642,12 @@ export const STAGES_DATA: StageData[] = [
       },
     ],
     items: [
-      { item_id: 'shape_tri_1', name: '작은 직각삼각형', tag: 'right_1', sub_tag: 'tri', size_value: 2, hint_motion: 'rigid_knock', hint_text: '한 각이 직각인 삼각형 조각이에요.', init_pos: [400, 260], init_rotation: 10, custom_icon: 'shape_tri' },
-      { item_id: 'shape_tri_2', name: '늘씬한 직각삼각형', tag: 'right_1', sub_tag: 'tri', size_value: 3, hint_motion: 'rigid_knock', hint_text: '뾰족하지만 아래쪽에 직각 1개가 숨어있어요.', init_pos: [640, 300], init_rotation: -8, custom_icon: 'shape_tri' },
-      { item_id: 'shape_tri_3', name: '이등변 직각삼각형', tag: 'right_1', sub_tag: 'tri', size_value: 3, hint_motion: 'rigid_knock', hint_text: '두 변의 길이가 같고 한 각이 직각이에요.', init_pos: [880, 250], init_rotation: 14, custom_icon: 'shape_tri' },
-      { item_id: 'shape_sq_1', name: '정사각형 블록', tag: 'right_4', sub_tag: 'quad', size_value: 3, hint_motion: 'rigid_knock', hint_text: '네 각이 모두 직각이고 네 변의 길이가 같아요.', init_pos: [1120, 290], init_rotation: -6, custom_icon: 'shape_sq' },
-      { item_id: 'shape_rect_1', name: '가로 직사각형 블록', tag: 'right_4', sub_tag: 'quad', size_value: 4, hint_motion: 'rigid_knock', hint_text: '마주 보는 변의 길이가 같고 네 각이 모두 직각이에요.', init_pos: [1360, 240], init_rotation: 8, custom_icon: 'shape_rect' },
-      { item_id: 'shape_rect_2', name: '세로 직사각형 블록', tag: 'right_4', sub_tag: 'quad', size_value: 4, hint_motion: 'rigid_knock', hint_text: '반듯한 모서리 4개가 모두 직각을 이룹니다.', init_pos: [1580, 280], init_rotation: -11, custom_icon: 'shape_rect' },
+      { item_id: 'shape_tri_1', name: '나무 조각 가', tag: 'right_1', sub_tag: 'tri', size_value: 2, hint_motion: 'rigid_knock', hint_text: '모서리마다 직각인지 삼각자를 대 보세요.', init_pos: [400, 260], init_rotation: 10, custom_icon: 'shape_tri' },
+      { item_id: 'shape_tri_2', name: '나무 조각 나', tag: 'right_1', sub_tag: 'tri', size_value: 3, hint_motion: 'rigid_knock', hint_text: '뾰족한 모서리와 반듯한 모서리를 찾아보세요.', init_pos: [640, 300], init_rotation: -8, custom_icon: 'shape_tri' },
+      { item_id: 'shape_tri_3', name: '나무 조각 다', tag: 'right_1', sub_tag: 'tri', size_value: 3, hint_motion: 'rigid_knock', hint_text: '두 변의 길이가 같아요. 직각은 몇 개일까요?', init_pos: [880, 250], init_rotation: 14, custom_icon: 'shape_tri' },
+      { item_id: 'shape_sq_1', name: '나무 조각 라', tag: 'right_4', sub_tag: 'quad', size_value: 3, hint_motion: 'rigid_knock', hint_text: '네 변의 길이가 같아요. 직각은 몇 개일까요?', init_pos: [1120, 290], init_rotation: -6, custom_icon: 'shape_sq' },
+      { item_id: 'shape_rect_1', name: '나무 조각 마', tag: 'right_4', sub_tag: 'quad', size_value: 4, hint_motion: 'rigid_knock', hint_text: '마주 보는 변의 길이가 같아요. 모서리를 하나씩 살펴보세요.', init_pos: [1360, 240], init_rotation: 8, custom_icon: 'shape_rect' },
+      { item_id: 'shape_rect_2', name: '나무 조각 바', tag: 'right_4', sub_tag: 'quad', size_value: 4, hint_motion: 'rigid_knock', hint_text: '세로로 긴 조각이에요. 모서리를 하나씩 살펴보세요.', init_pos: [1580, 280], init_rotation: -11, custom_icon: 'shape_rect' },
     ],
     primary_rule: {
       rule_id: 'RULE_RIGHT_ANGLES',
@@ -699,13 +657,7 @@ export const STAGES_DATA: StageData[] = [
       clear_message: '도형 속 직각의 개수를 정확히 파악하여 상자에 알맞게 넣었습니다!',
       concept_summary: '종이를 반듯하게 두 번 접었을 때 생기는 각을 "직각"이라고 합니다.',
     },
-    hidden_rule: {
-      rule_id: 'RULE_TESSELLATION',
-      rule_name: '변의 개수(삼각형 vs 사각형) 분류',
-      type: 'special',
-      clear_message: '히든 클리어! 각뿐만 아니라 변의 개수(3개와 4개)의 원리도 함께 발견했습니다.',
-      concept_summary: '도형은 변의 수와 각의 크기에 따라 삼각형, 사각형 등으로 분류됩니다.',
-    },
+    think_more: '직각의 개수 말고 변의 개수로 나누어도 같은 상자끼리 묶일까요? 왜 그럴까요?',
   },
 
   {
@@ -728,9 +680,9 @@ export const STAGES_DATA: StageData[] = [
       { item_id: 'bead_2', name: '빨간 구슬 (2)', tag: 'num_2', sub_tag: 'even', color: '#EF4444', size_value: 2, hint_motion: 'rigid_knock', hint_text: '첫 번째 구슬이에요. 숫자 2가 적혀 있어요.', init_pos: [420, 270], init_rotation: 0, custom_icon: 'bead' },
       { item_id: 'bead_4', name: '파란 구슬 (4)', tag: 'num_4', sub_tag: 'even', color: '#3B82F6', size_value: 4, hint_motion: 'rigid_knock', hint_text: '두 번째 구슬이에요. 2가 더 커져 4가 되었어요.', init_pos: [680, 310], init_rotation: 5, custom_icon: 'bead' },
       { item_id: 'bead_6', name: '노란 구슬 (6)', tag: 'num_6', sub_tag: 'even', color: '#EAB308', size_value: 6, hint_motion: 'rigid_knock', hint_text: '세 번째 구슬이에요. 4에서 2가 더 커진 6이에요.', init_pos: [940, 250], init_rotation: -4, custom_icon: 'bead' },
-      { item_id: 'bead_8', name: '빨간 구슬 (8)', tag: 'num_8', sub_tag: 'even', color: '#EF4444', size_value: 8, hint_motion: 'rigid_knock', hint_text: '6에서 2가 더 늘어나면 바로 이 구슬(8)이 와야 해요!', init_pos: [1200, 290], init_rotation: 7, custom_icon: 'bead' },
+      { item_id: 'bead_8', name: '빨간 구슬 (8)', tag: 'num_8', sub_tag: 'even', color: '#EF4444', size_value: 8, hint_motion: 'rigid_knock', hint_text: '숫자 8이 적힌 구슬이에요.', init_pos: [1200, 290], init_rotation: 7, custom_icon: 'bead' },
       { item_id: 'bead_10', name: '파란 구슬 (10)', tag: 'num_10', sub_tag: 'even', color: '#3B82F6', size_value: 10, hint_motion: 'rigid_knock', hint_text: '다섯 번째 구슬이에요. 8 다음 10이 왔어요.', init_pos: [1460, 240], init_rotation: -5, custom_icon: 'bead' },
-      { item_id: 'bead_7', name: '함정 구슬 (7)', tag: 'num_7', sub_tag: 'odd', color: '#10B981', size_value: 7, hint_motion: 'rigid_knock', hint_text: '홀수 7이에요. 2씩 늘어나는 규칙에는 맞지 않아요.', init_pos: [1680, 280], init_rotation: 9, custom_icon: 'bead' },
+      { item_id: 'bead_7', name: '초록 구슬 (7)', tag: 'num_7', sub_tag: 'odd', color: '#10B981', size_value: 7, hint_motion: 'rigid_knock', hint_text: '숫자 7이 적힌 구슬이에요.', init_pos: [1680, 280], init_rotation: 9, custom_icon: 'bead' },
     ],
     primary_rule: {
       rule_id: 'RULE_BEAD_SEQUENCE',
@@ -739,13 +691,7 @@ export const STAGES_DATA: StageData[] = [
       clear_message: '2씩 늘어나는 짝수 규칙(2→4→6→8→10)을 찾아 빈자리를 알맞게 꿰었습니다!',
       concept_summary: '수가 일정한 크기(2씩)만큼 늘어나는 규칙을 찾아 빈칸의 수를 추론할 수 있어요.',
     },
-    hidden_rule: {
-      rule_id: 'RULE_COLOR_PATTERN',
-      rule_name: '색상 반복 패턴 (빨-파-노)',
-      type: 'special',
-      clear_message: '히든 규칙 발견! 수뿐만 아니라 빨강-파랑-노랑 색상의 주기적 반복 패턴도 찾아냈어요.',
-      concept_summary: '무늬나 색깔, 수는 일정한 마디가 반복되는 패턴을 이룰 수 있습니다.',
-    },
+    think_more: '구슬 색깔에도 규칙이 있을까요? 빨강, 파랑, 노랑 다음에는 무슨 색이 올까요?',
   },
 
   // ==========================================
@@ -797,19 +743,19 @@ export const STAGES_DATA: StageData[] = [
     ],
     items: [
       // 과학 3개
-      { item_id: 'boss_sci_beaker', name: '실험 비커', tag: 'boss_sci', sub_tag: 'liquid', size_value: 3, hint_motion: 'liquid_slosh', hint_text: '용해와 상태 실험에 썼던 비커예요.', init_pos: [350, 240], init_rotation: -8, custom_icon: 'beaker_water' },
-      { item_id: 'boss_sci_magnet', name: '말굽 자석', tag: 'boss_sci', sub_tag: 'magnetic', size_value: 3, hint_motion: 'metal_clink', hint_text: '쇠를 끌어당기는 말굽자석이에요.', init_pos: [520, 310], init_rotation: 12, custom_icon: 'magnet_horseshoe' },
-      { item_id: 'boss_sci_ice', name: '얼음 덩어리', tag: 'boss_sci', sub_tag: 'solid', size_value: 2, hint_motion: 'rigid_knock', hint_text: '고체 상태를 배울 때 관찰했던 얼음이에요.', init_pos: [690, 250], init_rotation: -5, custom_icon: 'ice' },
+      { item_id: 'boss_sci_beaker', name: '실험 비커', tag: 'boss_sci', sub_tag: 'liquid', size_value: 3, hint_motion: 'liquid_slosh', hint_text: '용해와 상태 실험에 썼던 비커예요.', init_pos: [260, 250], init_rotation: -8, custom_icon: 'beaker_water' },
+      { item_id: 'boss_sci_magnet', name: '말굽 자석', tag: 'boss_sci', sub_tag: 'magnetic', size_value: 3, hint_motion: 'metal_clink', hint_text: '쇠를 끌어당기는 말굽자석이에요.', init_pos: [440, 330], init_rotation: 12, custom_icon: 'magnet_horseshoe' },
+      { item_id: 'boss_sci_ice', name: '얼음 덩어리', tag: 'boss_sci', sub_tag: 'solid', size_value: 2, hint_motion: 'rigid_knock', hint_text: '고체 상태를 배울 때 관찰했던 얼음이에요.', init_pos: [620, 250], init_rotation: -5, custom_icon: 'ice' },
 
       // 국어 3개
-      { item_id: 'boss_kor_card1', name: '움직씨 스티커', tag: 'boss_kor', sub_tag: 'verb', size_value: 2, hint_motion: 'paper_flutter', hint_text: '동작을 나타내는 움직씨 카드예요.', init_pos: [860, 290], init_rotation: 7, custom_icon: 'word_card' },
-      { item_id: 'boss_kor_dict', name: '두꺼운 국어사전', tag: 'boss_kor', sub_tag: 'order', size_value: 4, hint_motion: 'paper_flutter', hint_text: 'ㄱ, ㄴ, ㄷ 순서로 단어를 찾는 사전이에요.', init_pos: [1030, 240], init_rotation: -10, custom_icon: 'book_spine' },
-      { item_id: 'boss_kor_film', name: '이야기 삽화 카드', tag: 'boss_kor', sub_tag: 'story', size_value: 2, hint_motion: 'paper_flutter', hint_text: '흥부놀부 전래동화 장면 카드예요.', init_pos: [1200, 300], init_rotation: 9, custom_icon: 'film_card' },
+      { item_id: 'boss_kor_card1', name: '움직씨 스티커', tag: 'boss_kor', sub_tag: 'verb', size_value: 2, hint_motion: 'paper_flutter', hint_text: '동작을 나타내는 움직씨 카드예요.', init_pos: [800, 330], init_rotation: 7, custom_icon: 'word_card' },
+      { item_id: 'boss_kor_dict', name: '두꺼운 국어사전', tag: 'boss_kor', sub_tag: 'order', size_value: 4, hint_motion: 'paper_flutter', hint_text: 'ㄱ, ㄴ, ㄷ 순서로 단어를 찾는 사전이에요.', init_pos: [980, 280], init_rotation: -10, custom_icon: 'book_spine' },
+      { item_id: 'boss_kor_film', name: '이야기 삽화 카드', tag: 'boss_kor', sub_tag: 'story', size_value: 2, hint_motion: 'paper_flutter', hint_text: '흥부놀부 전래동화 장면 카드예요.', init_pos: [1160, 340], init_rotation: 9, custom_icon: 'film_card' },
 
       // 수학 3개
-      { item_id: 'boss_math_pencil', name: '길이 비교 색연필', tag: 'boss_math', sub_tag: 'len', size_value: 3, hint_motion: 'rigid_knock', hint_text: '길이를 재고 비교할 때 썼던 색연필이에요.', init_pos: [1370, 250], init_rotation: -6, custom_icon: 'pencil' },
-      { item_id: 'boss_math_tri', name: '직각 삼각자', tag: 'boss_math', sub_tag: 'angle', size_value: 3, hint_motion: 'rigid_knock', hint_text: '직각(90도)을 잴 때 쓰는 투명 삼각자예요.', init_pos: [1540, 290], init_rotation: 14, custom_icon: 'shape_tri' },
-      { item_id: 'boss_math_bead', name: '규칙 8번 구슬', tag: 'boss_math', sub_tag: 'pattern', size_value: 2, hint_motion: 'rigid_knock', hint_text: '2씩 커지는 수의 규칙 구슬이에요.', init_pos: [1700, 240], init_rotation: -4, custom_icon: 'bead' },
+      { item_id: 'boss_math_pencil', name: '길이 비교 색연필', tag: 'boss_math', sub_tag: 'len', size_value: 3, hint_motion: 'rigid_knock', hint_text: '길이를 재고 비교할 때 썼던 색연필이에요.', init_pos: [1340, 260], init_rotation: -6, custom_icon: 'pencil' },
+      { item_id: 'boss_math_tri', name: '직각 삼각자', tag: 'boss_math', sub_tag: 'angle', size_value: 3, hint_motion: 'rigid_knock', hint_text: '직각(90도)을 잴 때 쓰는 투명 삼각자예요.', init_pos: [1520, 330], init_rotation: 14, custom_icon: 'shape_tri' },
+      { item_id: 'boss_math_bead', name: '규칙 8번 구슬', tag: 'boss_math', sub_tag: 'pattern', size_value: 2, hint_motion: 'rigid_knock', hint_text: '2씩 커지는 수의 규칙 구슬이에요.', init_pos: [1700, 260], init_rotation: -4, custom_icon: 'bead' },
     ],
     primary_rule: {
       rule_id: 'RULE_BOSS_SUBJECT',
@@ -819,12 +765,6 @@ export const STAGES_DATA: StageData[] = [
       clear_message: '과학, 국어, 수학의 모든 교구와 개념들을 알맞은 사물함에 대청소 완료했습니다!',
       concept_summary: '우리가 배운 과학의 물질, 국어의 낱말, 수학의 규칙들이 모두 제자리를 찾았어요!',
     },
-    hidden_rule: {
-      rule_id: 'RULE_BOSS_DEFENSE',
-      rule_name: '고양이 방어 마스터 클리어',
-      type: 'special',
-      clear_message: '히든 마스터 클리어! 고양이 발의 장난을 침착하게 방어해내며 정리 정돈을 완수했습니다!',
-      concept_summary: '방해요소가 있어도 기준과 원리를 확실히 알면 언제든 올바르게 정리할 수 있습니다.',
-    },
+    think_more: '과목 말고 다른 기준(예: 쓰는 곳, 재질)으로 나누면 어떻게 묶일까요?',
   },
 ];
