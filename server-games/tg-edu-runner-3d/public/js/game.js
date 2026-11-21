@@ -434,7 +434,6 @@ for (let i = 0; i < TORCH_N; i++) {
   const torchL = createTorchPedestal(-4.6, 0);
   const torchR = createTorchPedestal(4.6, 0);
   tg.add(torchL, torchR);
-  scene.add(tg);
   torches.push(tg);
 }
 
@@ -452,7 +451,6 @@ for (let i = 0; i < PILLAR_N; i++) {
   pR.scale.set(1.4, hR, 1.4);
   pR.position.set(6.2 + Math.random() * 1.5, hR / 2, 0);
   pg.add(pL, pR);
-  scene.add(pg);
   pillars.push(pg);
 }
 
@@ -470,7 +468,6 @@ for (let i = 0; i < MAX_PARTICLES; i++) {
   const pMesh = new THREE.Mesh(particleGeo, particleMat(0xffffff));
   pMesh.visible = false;
   pMesh.userData = { vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1 };
-  scene.add(pMesh);
   particles.push(pMesh);
 }
 
@@ -520,10 +517,10 @@ function updateParticles(dt) {
 const obstacles = [], coins = [], itemPool = [];
 
 // 1) 쓰러진 이끼 고목 (Fallen Mossy Log) 생성
+const trunkGeo = new THREE.CylinderGeometry(0.32, 0.32, 1.85, 8); // shared by every log (batched below)
 function createFallenLogMesh() {
   const g = new THREE.Group();
   // 갈색 통나무
-  const trunkGeo = new THREE.CylinderGeometry(0.32, 0.32, 1.85, 8);
   const trunkMat = mat(0x5c3d1e);
   const trunk = new THREE.Mesh(trunkGeo, trunkMat);
   trunk.rotation.z = Math.PI / 2;
@@ -619,7 +616,6 @@ for (let i = 0; i < 14; i++) {
     active: false, 
     hit: false 
   };
-  scene.add(g);
   obstacles.push(g);
 }
 
@@ -631,7 +627,6 @@ for (let i = 0; i < 35; i++) {
   c.rotation.x = Math.PI / 2;
   c.visible = false;
   c.userData = { active: false };
-  scene.add(c);
   coins.push(c);
 }
 
@@ -825,7 +820,6 @@ for (let i = 0; i < 35; i++) {
   ambientGroup.add(p);
   ambientParticles.push(p);
 }
-scene.add(ambientGroup);
 
 /* =============== 게임 루프 및 메카닉 =============== */
 function updateRoad(startD) {
@@ -874,7 +868,8 @@ function applyTheme(name) {
 
 function initRun(resume) {
   const base = SPEED[game.rules.speed] || 12;
-  game.course ||= Rules.createCourse(game);
+  // A lesson sends a seed: the same course as the server's, without sending thousands of objects. Practice: a new one.
+  game.course ||= Number.isInteger(game.seed) ? Rules.courseFor(game, game.seed) : Rules.createCourse(game);
   const { gateDist, finishDist } = game.course;
   const qi = resume ? Math.min(resume.qIndex, game.questions.length) : 0;
   const startDist = resume?.distance ?? (qi > 0 ? gateDist[qi - 1] + 12 : 0);
@@ -1821,6 +1816,41 @@ async function boot() {
 }
 
 /* =============== 메인 렌더링 루프 =============== */
+/* =============== 한꺼번에 그리기 (instancing) =============== */
+// Torches, side pillars, obstacles, coins, particles and floating motes are many small meshes (they were ~180
+// draw calls a frame). They stay as plain objects that the game moves, shows and hides as before, but they are
+// not in the scene: every frame each (geometry, material) pair is drawn once as an InstancedMesh of the visible ones.
+const shown = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
+class Batch {
+  constructor(roots) {
+    this.roots = roots;
+    this.meshes = [];
+    for (const r of roots) r.traverse(o => { if (o.isMesh) this.meshes.push(o); });
+    this.capacity = new Map(); // geometry -> how many meshes use it (the most one InstancedMesh can need)
+    for (const m of this.meshes) this.capacity.set(m.geometry, (this.capacity.get(m.geometry) || 0) + 1);
+    this.drawn = new Map(); // geometry + material -> InstancedMesh (made when first needed; a particle changes material)
+  }
+  sync() {
+    for (const r of this.roots) r.updateMatrixWorld(true);
+    for (const inst of this.drawn.values()) inst.count = 0;
+    for (const m of this.meshes) {
+      if (!shown(m)) continue;
+      const key = m.geometry.uuid + m.material.uuid;
+      let inst = this.drawn.get(key);
+      if (!inst) {
+        inst = new THREE.InstancedMesh(m.geometry, m.material, this.capacity.get(m.geometry));
+        inst.frustumCulled = false; // the instances move: a bounding sphere computed once would be wrong
+        inst.count = 0;
+        scene.add(inst);
+        this.drawn.set(key, inst);
+      }
+      inst.setMatrixAt(inst.count++, m.matrixWorld);
+    }
+    for (const inst of this.drawn.values()) { inst.visible = inst.count > 0; inst.instanceMatrix.needsUpdate = true; }
+  }
+}
+const batches = [new Batch(torches), new Batch(pillars), new Batch(obstacles), new Batch(coins), new Batch(particles), new Batch([ambientGroup])];
+
 const clock = new THREE.Clock();
 const dangerVignette = $('dangerVignette');
 const trackBarFill = $('trackBarFill');
@@ -1850,6 +1880,7 @@ function loop() {
     camera.position.set(0, 4.3, 7.2);
     camera.lookAt(0, 1.3, -8);
   }
+  for (const b of batches) b.sync();
   renderer.render(scene, camera);
 }
 

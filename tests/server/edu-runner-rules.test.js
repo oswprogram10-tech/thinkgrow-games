@@ -100,3 +100,19 @@ test('rules: "keep going": no hearts left is not the end; answers still count, t
   const ended = run(false);
   assert.deepEqual([ended.p.eliminated, ended.p.endReason, ended.p.out], [true, 'eliminated', false], 'without the rule it is the end, as before');
 });
+
+test('rules: a seed gives the same course every time (server and screen), another seed another course', () => {
+  const map = { rules: { speed: 'FAST', timeLimit: 9 }, questions: Array.from({ length: 12 }, () => ({})) };
+  const a = JSON.stringify(Rules.courseFor(map, 12345));
+  assert.equal(JSON.stringify(Rules.courseFor(map, 12345)), a);
+  assert.notEqual(JSON.stringify(Rules.courseFor(map, 54321)), a);
+  assert.ok(Rules.courseFor(map, 1).objects.length > 50);
+});
+
+test('rules: an event answer leaves out the used-up list (it only grows); a resume carries it', () => {
+  const { map, p, at, apply } = setup([{ type: 'coin', d: 30 }]);
+  map.questions.forEach((q, i) => Object.assign(q, { statement: `문항 ${i + 1}` }));
+  assert.equal(apply('interaction', at(2600, 30, { objectId: 't-0' })), null);
+  assert.equal(Rules.progressFor(map, p, false, false).consumed, undefined);
+  assert.deepEqual(Rules.progressFor(map, p).consumed, ['t-0']);
+});

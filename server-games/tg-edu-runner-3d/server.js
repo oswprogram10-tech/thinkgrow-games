@@ -8,7 +8,7 @@
 // Data in a room, and which side of "reopen the room" (run_id changes) it lives on:
 //   class data (copied to the next run in create(ctx, previous)):  maps (the quiz maps / question sets),
 //     including where a map was imported from (sharedFrom: the share id and the sharer's name)
-//   one run (starts empty again):  lesson (map copy + course + status), players and their progress
+//   one run (starts empty again):  lesson (map copy + course seed + status), players and their progress
 const http = require('node:http');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -237,7 +237,7 @@ function createRoom(ctx, previous) {
     class_id: ctx ? ctx.class_id : '',
     maps: previous && Array.isArray(previous.maps) ? previous.maps : sampleMaps(), // class data
     history: previous && Array.isArray(previous.history) ? previous.history : [], // class data: finished lessons, newest first
-    lesson: null, // one run from here on: {map, course, status, createdAt, archivedId}
+    lesson: null, // one run from here on: {map, seed, course (made from the seed, not saved), status, createdAt, archivedId}
     players: new Map(), // actor_id -> player (progress, nickname, connected)
     sockets: new Set(), // live Socket.IO sockets of this room (not saved)
     hostTimer: null,
@@ -263,7 +263,7 @@ state.persist({
   exportState: (room) => ({
     maps: room.maps,
     history: room.history,
-    lesson: room.lesson,
+    lesson: room.lesson && { ...room.lesson, course: room.lesson.seed !== null ? undefined : room.lesson.course }, // the seed is enough
     players: [...room.players.values()].map(exportPlayer),
   }),
   importState: (ctx, data) => {
@@ -277,11 +277,13 @@ state.persist({
       if (map && map.questions.length) {
         const keepIds = Array.isArray(l.map.questions) ? l.map.questions.map((q) => q && q.id) : [];
         map.questions.forEach((q, i) => { if (typeof keepIds[i] === 'string') q.id = keepIds[i]; });
-        let course = l.course;
+        // The course comes back from its seed. A lesson saved before seeds keeps the course it carried.
+        const seed = Number.isInteger(l.seed) && l.seed >= 0 && l.seed < 2 ** 31 ? l.seed : null;
+        let course = seed !== null ? Rules.courseFor(map, seed) : l.course;
         const okCourse = course && Array.isArray(course.gateDist) && course.gateDist.length === map.questions.length && Array.isArray(course.objects)
           && Number.isFinite(course.base) && Number.isFinite(course.finishDist);
         if (!okCourse) course = Rules.createCourse(map);
-        room.lesson = { map, course, status: l.status, createdAt: num(l.createdAt, 0, 1e15, Date.now()),
+        room.lesson = { map, seed, course, status: l.status, createdAt: num(l.createdAt, 0, 1e15, Date.now()),
           archivedId: typeof l.archivedId === 'string' && l.archivedId.length <= 80 ? l.archivedId : null }; // kept even if the teacher deleted that saved copy (it must not come back)
         if (Array.isArray(d.players)) {
           for (const raw of d.players.slice(0, MAX_PLAYERS)) {
@@ -419,7 +421,9 @@ function pushRoster(room) {
 
 // The answers are not sent before a gate is passed (they used to be, readable in the browser's tools):
 // a gate's answer comes back with its ack (reveal), all answers once the run has ended (progress.review).
-const startPayload = (lesson) => ({ title: lesson.map.title, rules: lesson.map.rules, questions: Rules.hideAnswers(lesson.map.questions), course: lesson.course });
+// The screen makes the course from the seed (Rules.courseFor); only a lesson saved before seeds sends its course.
+const startPayload = (lesson) => ({ title: lesson.map.title, rules: lesson.map.rules, questions: Rules.hideAnswers(lesson.map.questions),
+  ...(lesson.seed !== null ? { seed: lesson.seed } : { course: lesson.course }) });
 
 function endLesson(room) {
   room.lesson.status = 'FINISHED';
@@ -565,7 +569,8 @@ async function handleApi(req, res, pathname, ctx) {
     map.questions.forEach((q, i) => { q.order = i + 1; });
     m.playCount += 1;
     archiveLesson(room); // normally saved when it ended already; this keeps nothing twice
-    room.lesson = { map, course: Rules.createCourse(map), status: 'WAITING', createdAt: Date.now(), archivedId: null };
+    const seed = crypto.randomInt(2 ** 31);
+    room.lesson = { map, seed, course: Rules.courseFor(map, seed), status: 'WAITING', createdAt: Date.now(), archivedId: null };
     for (const [id, p] of room.players) if (!p.connected) room.players.delete(id); // students of the last lesson who left are not in this one
     for (const p of room.players.values()) Object.assign(p, Rules.createProgress(map.rules), { startedAt: null, ready: false }); // a new lesson: everyone starts over
     io.to(playerChannel(room.class_id)).emit('lesson:ready');
@@ -737,12 +742,12 @@ io.on('connection', (socket) => {
     if (!p || p.socketId !== socket.id) return ack({ error: '학생 인증이 필요합니다.' });
     if (r.lesson.status !== 'RUNNING') return ack({ error: '진행 중인 수업이 아닙니다.' });
     const { map } = r.lesson;
-    if (kind === 'finish' && p.eliminated) return ack({ ok: true, progress: Rules.progressFor(map, p, r.lesson.status === 'FINISHED') });
+    if (kind === 'finish' && p.eliminated) return ack({ ok: true, progress: Rules.progressFor(map, p, r.lesson.status === 'FINISHED', false) });
     const gate = p.qIndex;
     const error = Rules.applyEvent(map, r.lesson.course, p, kind, event);
-    if (error) return ack({ error, progress: Rules.progressFor(map, p, r.lesson.status === 'FINISHED') });
+    if (error) return ack({ error, progress: Rules.progressFor(map, p, r.lesson.status === 'FINISHED', false) });
     pushHost(r);
-    return ack({ ok: true, progress: Rules.progressFor(map, p, r.lesson.status === 'FINISHED'), reveal: kind === 'gate' ? Rules.revealFor(map, gate) : undefined });
+    return ack({ ok: true, progress: Rules.progressFor(map, p, r.lesson.status === 'FINISHED', false), reveal: kind === 'gate' ? Rules.revealFor(map, gate) : undefined });
   };
   onObject('player:passed_gate', playerEvent('gate'));
   onObject('player:interaction', playerEvent('interaction'));

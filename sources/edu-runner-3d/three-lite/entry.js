@@ -3,6 +3,6 @@
 // was 2.1 MB uncompressed on every student's first load). Add a name here when game.js uses a new one.
 export {
   BoxGeometry, CanvasTexture, CircleGeometry, Clock, Color, CylinderGeometry, DirectionalLight, DoubleSide, Fog, Group,
-  HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, PerspectiveCamera, PlaneGeometry,
+  HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, PerspectiveCamera, PlaneGeometry,
   RepeatWrapping, Scene, SphereGeometry, TorusGeometry, WebGLRenderer,
 } from 'three';

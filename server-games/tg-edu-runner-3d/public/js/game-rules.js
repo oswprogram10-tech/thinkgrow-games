@@ -30,20 +30,43 @@
     }
     return { base, gateDist, finishDist, objects };
   }
+  /** A seeded random number generator (mulberry32): the same seed gives the same course on the server and the screen. */
+  function seededRandom(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  /** The course of a lesson from its seed: only the seed is sent and saved, not thousands of objects. */
+  function courseFor(map, seed) {
+    return createCourse(map, seededRandom(seed));
+  }
+  // Objects by id (an event names one; the course can hold thousands): built once per course.
+  const objectIndex = new WeakMap();
+  function objectById(course, id) {
+    let byId = objectIndex.get(course);
+    if (!byId) objectIndex.set(course, byId = new Map(course.objects.map(o => [o.id, o])));
+    return byId.get(id);
+  }
   function createProgress(rules) {
     return { qIndex: 0, lives: rules.maxLives, score: 0, combo: 0, answers: [], coinCount: 0,
       shield: false, hintActive: false, boostUntil: 0, magnetUntil: 0, invUntil: 0,
       timeMs: 0, distance: 0, consumed: new Set(), finished: false, eliminated: false, endReason: null,
       out: false }; // out: no hearts left under the "keep going" rule (still answering, the score stays)
   }
-  function snapshot(p) {
+  /** withConsumed: the used-up objects (a growing list) only when a screen resumes a run, not with every event. */
+  function snapshot(p, withConsumed = true) {
     return { qIndex: p.qIndex, lives: p.lives, score: p.score, combo: p.combo, answers: p.answers,
       coinCount: p.coinCount, shield: p.shield, hintActive: p.hintActive, timeMs: p.timeMs, distance: p.distance,
       boostTimer: Math.max(0, p.boostUntil - p.timeMs) / 1000,
       magnetTimer: Math.max(0, p.magnetUntil - p.timeMs) / 1000,
       inv: Math.max(0, p.invUntil - p.timeMs) / 1000,
       finished: p.finished, eliminated: p.eliminated, endReason: p.endReason, out: !!p.out,
-      consumed: [...p.consumed] };
+      consumed: withConsumed ? [...p.consumed] : undefined };
   }
   /** What a question looks like before it is answered: no answer, no explanation (they come with revealFor). */
   function hideAnswers(questions) {
@@ -58,8 +81,8 @@
    * The progress a screen is told: the snapshot, the wrong side of the next gate while a hint is active,
    * and every answer once this run has ended (for the result screen).
    */
-  function progressFor(map, p, lessonOver = false) {
-    const out = snapshot(p);
+  function progressFor(map, p, lessonOver = false, withConsumed = true) {
+    const out = snapshot(p, withConsumed);
     const q = map.questions[p.qIndex];
     out.hintWrong = p.hintActive && q ? (q.correctAnswer === 'O' ? 'X' : 'O') : null;
     // every answer only when the whole lesson is over: a student who finished or dropped out early must not be
@@ -97,7 +120,7 @@
         if (map.rules.maxLives > 0 && !p.out) p.lives--;
       }
     } else if (kind === 'interaction') {
-      const object = course.objects.find(x => x.id === event.objectId);
+      const object = typeof event.objectId === 'string' ? objectById(course, event.objectId) : null;
       if (!object || p.consumed.has(object.id)) return '이미 처리되었거나 존재하지 않는 오브젝트입니다.';
       const radius = object.type === 'coin' && p.magnetUntil > 0 && p.magnetUntil + MAGNET_GRACE_MS > event.timeMs ? 17 : 2;
       if (Math.abs(object.d - event.distance) > radius) return '오브젝트 위치가 올바르지 않습니다.';
@@ -141,5 +164,5 @@
     }
     return null;
   }
-  return { COUNTDOWN_MS, COUNTDOWN_LAST_MS, SPEED, MAGNET_GRACE_MS, createCourse, createProgress, snapshot, applyEvent, hideAnswers, revealFor, progressFor };
+  return { seededRandom, courseFor, COUNTDOWN_MS, COUNTDOWN_LAST_MS, SPEED, MAGNET_GRACE_MS, createCourse, createProgress, snapshot, applyEvent, hideAnswers, revealFor, progressFor };
 });

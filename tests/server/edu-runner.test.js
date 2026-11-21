@@ -376,7 +376,10 @@ test('edu-runner: lesson flow over both transports: join, start, gate, finish, r
   assert.match((await ask(host, 'game:start_signal')).error, /이미 시작/);
   const payload = await started;
   assert.equal(payload.questions.length, 1);
-  const course = payload.course;
+  // the course is not sent: a seed, from which the screen makes the same course as the server
+  assert.equal('course' in payload, false);
+  assert.ok(Number.isInteger(payload.seed));
+  const course = Rules.courseFor({ rules: payload.rules, questions: payload.questions }, payload.seed);
   assert.equal(course.gateDist.length, 1);
   const t0 = Date.now();
 
@@ -534,6 +537,7 @@ test('edu-runner: exported state goes into a fresh process and gives the same st
   const exported = (await http(`${a.url}/__thinkgrow/state?class_id=c1`)).json();
   assert.equal(exported.loaded, true);
   assert.equal(exported.state.data.lesson.status, 'RUNNING');
+  assert.ok(Number.isInteger(exported.state.data.lesson.seed) && !('course' in exported.state.data.lesson), 'the seed is saved, not the course');
   assert.equal(exported.state.data.players.length, 1);
   assert.equal(exported.state.data.players[0].connected, false, 'connections are not saved');
   assert.equal(JSON.stringify(exported.state).includes('socketId":"'), false);
@@ -551,7 +555,7 @@ test('edu-runner: exported state goes into a fresh process and gives the same st
   const back = await ask(s2, 'room:join');
   assert.equal(back.status, 'RUNNING');
   assert.equal(back.studentId, 'student-c1-1');
-  assert.equal(back.game.course.finishDist, exported.state.data.lesson.course.finishDist, 'the same course');
+  assert.equal(back.game.seed, exported.state.data.lesson.seed, 'the same course (the same seed)');
   assert.equal(saved.id.length > 10, true);
   // garbage in the saved state is not trusted
   const c = await startGame();
@@ -775,7 +779,7 @@ test('edu-runner: the middle lane is no answer; "ready" per connection; a new le
   const started = new Promise((resolve) => s1b.once('game:started', resolve));
   assert.equal((await ask(host, 'game:start_signal')).ok, true);
   const payload = await started;
-  const course = payload.course;
+  const course = Rules.courseFor({ rules: payload.rules, questions: payload.questions }, payload.seed);
   // the answers are not sent before a gate (a student could read them in the browser's tools)
   assert.deepEqual(payload.questions.map((q) => Object.keys(q).sort()), [['id', 'order', 'statement'], ['id', 'order', 'statement']]);
   assert.equal(JSON.stringify(payload).includes('correctAnswer'), false);
@@ -862,4 +866,26 @@ test('edu-runner: the middle lane is no answer; "ready" per connection; a new le
   assert.equal((await call(game, t2, 'DELETE', `/api/history/${after[1].id}`)).status, 200);
   assert.deepEqual((await call(game, t2, 'GET', '/api/history')).json().map((h) => h.id), [ended3[1].id], 'only the one saved when the room was reopened is left');
   game.stop();
+});
+
+test('edu-runner: a lesson saved before course seeds (whole course, no seed) still comes back and sends its course', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher();
+  await openLesson(game, t);
+  const s = await openSocket(game, student(1));
+  await ask(s, 'room:join');
+  const state = (await http(`${game.url}/__thinkgrow/state?class_id=c1`)).json().state;
+  const { lesson } = state.data;
+  const course = Rules.courseFor(lesson.map, lesson.seed);
+  course.gateDist[0] += 3; // a course that is not the one of any seed, as an old save would carry
+  state.data.lesson = { ...lesson, seed: undefined, course };
+  const old = await startGame();
+  assert.equal((await restore(old, 'c1', state)).status, 204);
+  const s2 = await openSocket(old, student(1));
+  const back = await ask(s2, 'room:join');
+  assert.equal(back.game.seed, undefined);
+  assert.deepEqual(back.game.course.gateDist, course.gateDist, 'the saved course itself');
+  s.disconnect(); s2.disconnect();
+  game.stop(); old.stop();
 });
