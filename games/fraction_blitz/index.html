@@ -202,6 +202,7 @@
     .status-line { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; min-height: 18px; }
     .status-line.fail { color: #f87171; }
     .end-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .screen-overlay.pause { z-index: 20; }
     [hidden] { display: none !important; }
   </style>
   <script type="module" src="./game.js"></script>
@@ -215,6 +216,13 @@
     <div class="overlay-title">⚡ 분수 스피드 챌린지</div>
     <div class="overlay-desc">제시된 분수 곱셈/연산 문제를 빠르게 풀어보세요!<br>30초 동안 많이 맞힐수록, 연속으로 맞힐수록 높은 점수를 받아요.</div>
     <button class="btn-start" id="startBtn" type="button" disabled>도전 시작하기</button>
+    <div class="status-line" id="connectStatus" role="status" style="margin: 12px 0 0;"></div>
+  </div>
+
+  <!-- Pause (the teacher paused the class) -->
+  <div class="screen-overlay pause" id="pauseScreen" hidden>
+    <div class="overlay-title"><span aria-hidden="true">⏸ </span>선생님이 잠시 멈췄어요</div>
+    <div class="overlay-desc">시간도 멈춰 있어요. 다시 시작할 때까지 기다려 주세요.</div>
   </div>
 
   <!-- End Screen -->
