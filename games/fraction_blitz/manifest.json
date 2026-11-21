@@ -6,6 +6,6 @@
   "sdk": "1",
   "permissions": ["result", "progress"],
   "author": "생각쑥쑥",
-  "description": "분수 덧셈과 뺄셈을 빠르게 계산하는 스피드 미니게임",
+  "description": "분수의 곱셈(5학년 2학기)을 30초 동안 빠르게 풀어 기약분수로 답하는 스피드 미니게임",
   "category": "수학"
 }
