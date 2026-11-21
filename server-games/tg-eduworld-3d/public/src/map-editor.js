@@ -232,7 +232,7 @@
    this.canvas.addEventListener('pointercancel',()=>{if(this.stroke){this.lesson=this.stroke.before;this.stroke=null;}if(this.riverDrag){this.lesson=this.riverDrag.before;this.riverDrag=null;}if(this.roadDrag){this.lesson=this.roadDrag.before;this.roadDrag=null;}if(this.roadSketch)this.roadSketch=null;this.roadHint();this.render();});
    this.$('asset-category').addEventListener('change',()=>{this.assetPage=1;this.openAssetGroup(this.$('asset-category').value);this.populateAssetOptions();});
    // (typing is collected for 200 ms: the list of thousands of models is filtered once per pause, not per key)
-   this.$('asset-search').addEventListener('input',()=>{this.assetPage=1;clearTimeout(this.searchTimer);this.searchTimer=setTimeout(()=>this.populateAssetOptions(),200);});
+   this.$('asset-search').addEventListener('input',()=>{this.assetPage=1;clearTimeout(this.searchTimer);this.searchTimer=setTimeout(()=>{if(this.$('asset-search').value.trim()&&!this.$('asset-category').value)this.openAllAssetGroups();this.populateAssetOptions();},200);});
    this.$('asset-more').addEventListener('click',()=>{this.assetPage++;this.populateAssetOptions();});
    this.populateAssetOptions();
    this.fill();this.render();
@@ -246,6 +246,17 @@
    this.assetLoading=key;this.$('asset-count').textContent=key+' 모델 목록을 불러오는 중입니다…';
    A.loadGroup(key).then(()=>{if(this.assetLoading===key)this.assetLoading=null;this.populateAssetOptions();})
     .catch(error=>{if(this.assetLoading===key)this.assetLoading=null;this.$('asset-count').textContent=key+' 모델 목록을 불러오지 못했습니다. 종류를 다시 골라 다시 시도해 주세요.';this.notice('모델 목록을 불러오지 못했습니다: '+EM.explain(error,{role:'teacher'}),true);});
+  }
+  // A search over 'all kinds' fetches every kind not loaded yet (all at once; each kind joins the results as it arrives),
+  // so a model is found by its name without first guessing its kind. A kind that fails is tried again with the next search.
+  openAllAssetGroups(){
+   if(this.allGroupsJob||!A?.loadGroup)return;
+   const waiting=(A?.libraryGroups?.()||[]).filter(g=>!g.loaded);if(!waiting.length)return;
+   this.allGroupsLoading={done:0,total:waiting.length};
+   this.allGroupsJob=Promise.allSettled(waiting.map(g=>A.loadGroup(g.key).then(()=>{this.allGroupsLoading.done++;this.populateAssetOptions();}))).then(results=>{
+    const failed=results.filter(r=>r.status==='rejected').length;this.allGroupsLoading=null;this.allGroupsJob=null;this.populateAssetOptions();
+    if(failed)this.notice('모델 종류 '+failed+'개의 목록을 불러오지 못했습니다. 다시 검색하면 다시 불러옵니다.',true);
+   });
   }
   populateAssetOptions(){
    if(!this.assetGroup)return;
@@ -270,7 +281,7 @@
    if(picked&&this.$('tool').value!=='asset:'+picked.id)this.$('tool').value='asset:'+picked.id;
    if(this.assetLoading===category.value&&category.value)return;
    const glbCount=matches.filter(item=>item.glb).length,blockoutCount=matches.length-glbCount;
-   const rest=!category.value&&waiting.length?' · 아직 불러오지 않은 종류 '+waiting.length+'개는 종류를 고르면 불러옵니다.':' · 이름이나 종류로 찾을 수 있어요.';
+   const rest=!category.value&&this.allGroupsLoading?' · 모든 종류 목록을 불러오는 중입니다 ('+this.allGroupsLoading.done+'/'+this.allGroupsLoading.total+')':!category.value&&waiting.length?' · 검색하면 나머지 종류 '+waiting.length+'개도 불러와 함께 찾아요.':' · 이름이나 종류로 찾을 수 있어요.';
    this.$('asset-count').textContent=glbCount.toLocaleString('ko-KR')+'개 GLB 모델'+(blockoutCount?' · 임시 모델 '+blockoutCount.toLocaleString('ko-KR')+'개':'')+' 중 '+shown.length.toLocaleString('ko-KR')+'개 표시'+rest;
    const more=this.$('asset-more');more.hidden=shown.length>=matches.length;more.textContent='모델 더 보기 ('+shown.length.toLocaleString('ko-KR')+'개 표시 중)';
   }
