@@ -19,7 +19,7 @@
    dialog.querySelector('canvas').focus();
   }
   clear(){this.keys.clear();this.pointers.clear();}
-  update(){this.actor.locationName=(S.bySpace(this.lesson,this.actor.spaceId)?.spec.name||S.walkLocation(this.lesson,L.worldFor(this.lesson),this.actor)||'마을 밖')+(this.actor.spaceId==='outdoor'?'':' · 1층');this.view.update(this.state);this.controls?.update();}
+  update(){const inside=S.bySpace(this.lesson,this.actor.spaceId);this.actor.locationName=inside?S.insideName(inside,this.actor):S.walkLocation(this.lesson,L.worldFor(this.lesson),this.actor)||'마을 밖';this.view.update(this.state);this.controls?.update();}
   async command(action,data){
    if(data.spaceEpoch!==this.actor.spaceEpoch)throw Error('SPACE_STALE');const a=this.actor,world=L.worldFor(this.lesson),entry=S.bySpace(this.lesson,a.spaceId);
    if(action==='talk'){const o=S.objectIn(this.lesson,a.spaceId,data.objectId);if(!o?.talk)throw Error('OBJECT_NOT_FOUND');if(S.objectDistance(o,a)>S.REACH)throw Error('OBJECT_TOO_FAR'); // (the teacher tries a conversation: nothing is kept)

@@ -19,14 +19,16 @@ export const pilotLesson = () => reviewed(S.pilot(L.defaultLesson('english', 731
 
 const catalogField = (row, key) => row[catalog.fields.indexOf(key)];
 /** A flat town with one catalog building of each given use, each joined to the roads the way the editor does it. */
-export function generatedLesson(types = ['library', 'shop', 'cafe', 'learning', 'clinic', 'culture', 'home', 'office', 'workshop', 'transport']) {
+export function generatedLesson(types = ['library', 'shop', 'cafe', 'learning', 'clinic', 'culture', 'home', 'office', 'workshop', 'transport'], { large = false } = {}) {
   const base = L.defaultLesson('english', 731204);
   let lesson = L.validateDraft({ ...base, map: { ...M.defaults(), shape: 'rectangle', relief: 'flat', elevation: 0, terrain: 'standard' }, assets: [], features: [] });
   const spots = [];
   for (let z = -66; z <= 66; z += 12) for (let x = -66; x <= 66; x += 12) if (Math.hypot(x, z) >= 14) spots.push({ x, z });
   spots.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z) || a.z - b.z || a.x - b.x); // (nearest the start first, as the pilot map)
   for (const type of types) {
-    const row = catalog.assets.find((r) => catalogField(r, 'category') === 'building' && catalogField(r, 'interiorType') === type && catalogField(r, 'collisionWidth') > 5 && catalogField(r, 'collisionWidth') < 7.5 && catalogField(r, 'collisionDepth') < 7);
+    // (large: a building whose floor is split into rooms, step 7 of the interior expansion)
+    const fits = (r) => (large ? catalogField(r, 'collisionWidth') >= 9 && catalogField(r, 'collisionWidth') < 13 && catalogField(r, 'collisionDepth') >= 7.5 && catalogField(r, 'collisionDepth') < 11 : catalogField(r, 'collisionWidth') > 5 && catalogField(r, 'collisionWidth') < 7.5 && catalogField(r, 'collisionDepth') < 7);
+    const row = catalog.assets.find((r) => catalogField(r, 'category') === 'building' && catalogField(r, 'interiorType') === type && fits(r));
     if (!row) continue;
     for (const { x, z } of spots) {
       const asset = { id: 'b-' + type, assetId: catalogField(row, 'id'), type: 'building', x, z, rotation: 0, scale: 1 };

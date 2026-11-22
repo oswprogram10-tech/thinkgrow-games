@@ -60,7 +60,7 @@
    this.editor=editor;this.id=instanceId;this.yaw=0;this.closed=false;this.selected=null;this.armed=null;this.drag=null;
    const entry=S.resolve(editor.lesson,instanceId);if(!entry?.profile.generated)throw Error('INTERIOR_NOT_READY');
    const dialog=document.createElement('dialog');this.dialog=dialog;dialog.className='interior-editor-dialog';
-   dialog.innerHTML='<header class="row spread"><strong data-ie="title">실내 편집</strong><button type="button" data-ie="close">닫기</button></header><div class="interior-editor-body"><div class="interior-editor-stage"><canvas data-ie="scene" tabindex="0" aria-label="실내 편집 화면 · 물건을 눌러 고르고 끌어서 옮깁니다"></canvas><div class="row wrap interior-editor-view"><button type="button" data-ie="turn-view">보는 방향 돌리기</button><span class="fineprint" data-ie="hint">물건을 눌러 고르고 끌어서 옮깁니다. 노란 문 손잡이를 끌면 문이 벽을 따라 움직입니다.</span></div></div><aside class="interior-editor-side"><section><h4>고른 물건</h4><p class="fineprint" data-ie="picked">물건을 눌러 고르세요.</p><div class="row wrap"><button type="button" data-ie="turn">90° 돌리기</button><button type="button" data-ie="remove">빼기</button></div><div class="row wrap interior-editor-nudge"><button type="button" data-ie="nudge" data-dx="-1" data-dz="0" aria-label="왼쪽으로 옮기기">←</button><button type="button" data-ie="nudge" data-dx="0" data-dz="-1" aria-label="안쪽으로 옮기기">↑</button><button type="button" data-ie="nudge" data-dx="0" data-dz="1" aria-label="문 쪽으로 옮기기">↓</button><button type="button" data-ie="nudge" data-dx="1" data-dz="0" aria-label="오른쪽으로 옮기기">→</button></div></section><section><h4>놓기</h4><label>가구 <select data-ie="piece"></select></label><button type="button" data-ie="add-piece">가구 놓기</button><label>카탈로그 소품 <input type="search" data-ie="prop-search" placeholder="이름으로 찾기"></label><select data-ie="prop" aria-label="카탈로그 소품"></select><button type="button" data-ie="add-prop">소품 놓기</button><label>인물 <select data-ie="person"></select></label><button type="button" data-ie="add-person">인물 놓기</button><p class="fineprint">놓기를 누른 뒤 바닥을 누르면 그 자리에 놓입니다.</p></section><section data-ie="object-box"><h4>살펴볼 물건</h4><p class="fineprint" data-ie="object-hint">물건을 고르면, 학생이 다가가 살펴볼 내용을 적을 수 있습니다.</p><label>제목 (40자) <input data-ie="obj-title" maxlength="40"></label><label>글 (300자) <textarea data-ie="obj-text" maxlength="300" rows="3"></textarea></label><label>질문 (선택, 300자) <textarea data-ie="obj-question" maxlength="300" rows="2"></textarea></label><div class="row wrap"><button type="button" data-ie="obj-save">내용 저장</button><button type="button" data-ie="obj-clear">살펴보기 빼기</button></div></section><section data-ie="talk-box" hidden><h4>인물 대화</h4><p class="fineprint">학생이 1.5칸 안으로 다가가 "말 걸기"를 누르면 시작 말부터 대화합니다. 고른 답과 적은 말은 교사 화면에 남습니다.</p><label>이름 (20자) <input data-ie="talk-name" maxlength="20"></label><div class="row wrap"><select data-ie="talk-template" aria-label="대화 틀"><option value="way">길 묻기 (영어)</option><option value="shop">물건 사기</option><option value="clinic">진료 접수</option></select><button type="button" data-ie="talk-apply">틀로 바꾸기</button></div><div data-ie="talk-nodes"></div><div class="row wrap"><button type="button" class="primary" data-ie="talk-save">대화 저장</button><button type="button" data-ie="talk-try">미리 해 보기</button></div><div data-ie="talk-preview" class="talk-preview" hidden></div></section><section><h4>수업 장소</h4><select data-ie="place" aria-label="수업 장소"></select><div class="row wrap"><button type="button" data-ie="place-in">이 방에 두기</button><button type="button" data-ie="place-out">밖으로 빼기</button></div></section><section><h4>배치</h4><div class="row wrap"><button type="button" data-ie="variant">다시 생성</button><button type="button" data-ie="reset">자동 배치로 되돌리기</button><button type="button" data-ie="undo">되돌리기</button></div></section><p class="fineprint" data-ie="status" role="status" aria-live="polite"></p></aside></div>';
+   dialog.innerHTML='<header class="row spread"><strong data-ie="title">실내 편집</strong><button type="button" data-ie="close">닫기</button></header><div class="interior-editor-body"><div class="interior-editor-stage"><canvas data-ie="scene" tabindex="0" aria-label="실내 편집 화면 · 물건을 눌러 고르고 끌어서 옮깁니다"></canvas><div class="row wrap interior-editor-view"><button type="button" data-ie="turn-view">보는 방향 돌리기</button><span class="fineprint" data-ie="hint">물건을 눌러 고르고 끌어서 옮깁니다. 노란 문 손잡이를 끌면 문이 벽을 따라 움직입니다.</span></div></div><aside class="interior-editor-side"><section data-ie="rooms-box"><h4>방</h4><label class="check"><input type="checkbox" data-ie="split"> 방 나누기</label><p class="fineprint" data-ie="split-hint"></p><div data-ie="room-fields"><select data-ie="room" aria-label="방"></select><label>이름 (20자) <input data-ie="room-name" maxlength="20"></label><label>용도 <select data-ie="room-use"></select></label><div class="row wrap"><button type="button" data-ie="room-save">방 저장</button><button type="button" data-ie="split-variant">방 나누기 다시 생성</button></div></div></section><section><h4>고른 물건</h4><p class="fineprint" data-ie="picked">물건을 눌러 고르세요.</p><div class="row wrap"><button type="button" data-ie="turn">90° 돌리기</button><button type="button" data-ie="remove">빼기</button></div><div class="row wrap interior-editor-nudge"><button type="button" data-ie="nudge" data-dx="-1" data-dz="0" aria-label="왼쪽으로 옮기기">←</button><button type="button" data-ie="nudge" data-dx="0" data-dz="-1" aria-label="안쪽으로 옮기기">↑</button><button type="button" data-ie="nudge" data-dx="0" data-dz="1" aria-label="문 쪽으로 옮기기">↓</button><button type="button" data-ie="nudge" data-dx="1" data-dz="0" aria-label="오른쪽으로 옮기기">→</button></div></section><section><h4>놓기</h4><label>가구 <select data-ie="piece"></select></label><button type="button" data-ie="add-piece">가구 놓기</button><label>카탈로그 소품 <input type="search" data-ie="prop-search" placeholder="이름으로 찾기"></label><select data-ie="prop" aria-label="카탈로그 소품"></select><button type="button" data-ie="add-prop">소품 놓기</button><label>인물 <select data-ie="person"></select></label><button type="button" data-ie="add-person">인물 놓기</button><p class="fineprint">놓기를 누른 뒤 바닥을 누르면 그 자리에 놓입니다.</p></section><section data-ie="object-box"><h4>살펴볼 물건</h4><p class="fineprint" data-ie="object-hint">물건을 고르면, 학생이 다가가 살펴볼 내용을 적을 수 있습니다.</p><label>제목 (40자) <input data-ie="obj-title" maxlength="40"></label><label>글 (300자) <textarea data-ie="obj-text" maxlength="300" rows="3"></textarea></label><label>질문 (선택, 300자) <textarea data-ie="obj-question" maxlength="300" rows="2"></textarea></label><div class="row wrap"><button type="button" data-ie="obj-save">내용 저장</button><button type="button" data-ie="obj-clear">살펴보기 빼기</button></div></section><section data-ie="talk-box" hidden><h4>인물 대화</h4><p class="fineprint">학생이 1.5칸 안으로 다가가 "말 걸기"를 누르면 시작 말부터 대화합니다. 고른 답과 적은 말은 교사 화면에 남습니다.</p><label>이름 (20자) <input data-ie="talk-name" maxlength="20"></label><div class="row wrap"><select data-ie="talk-template" aria-label="대화 틀"><option value="way">길 묻기 (영어)</option><option value="shop">물건 사기</option><option value="clinic">진료 접수</option></select><button type="button" data-ie="talk-apply">틀로 바꾸기</button></div><div data-ie="talk-nodes"></div><div class="row wrap"><button type="button" class="primary" data-ie="talk-save">대화 저장</button><button type="button" data-ie="talk-try">미리 해 보기</button></div><div data-ie="talk-preview" class="talk-preview" hidden></div></section><section><h4>수업 장소</h4><select data-ie="place" aria-label="수업 장소"></select><div class="row wrap"><button type="button" data-ie="place-in">이 방에 두기</button><button type="button" data-ie="place-out">밖으로 빼기</button></div></section><section><h4>배치</h4><div class="row wrap"><button type="button" data-ie="variant">다시 생성</button><button type="button" data-ie="reset">자동 배치로 되돌리기</button><button type="button" data-ie="undo">되돌리기</button></div></section><p class="fineprint" data-ie="status" role="status" aria-live="polite"></p></aside></div>';
    this.$=id=>dialog.querySelector('[data-ie="'+id+'"]');
    document.body.append(dialog);dialog.showModal();if(editor.view)editor.view.suspended=true;
    const canvas=this.$('scene');this.canvas=canvas;
@@ -70,6 +70,7 @@
    this.ghost=new T.Mesh(new T.BoxGeometry(1,1,1),material(0x3a9a6a));this.ghost.visible=false;this.ghost.renderOrder=5;
    this.mark=new T.Mesh(new T.BoxGeometry(1,1,1),material(0xe0a43c,.35));this.mark.visible=false;
    this.clear=new T.Mesh(new T.PlaneGeometry(1,1),material(0xe8c45a,.28));this.clear.rotation.x=-Math.PI/2;
+   this.innerHandles=[];this.roomMark=new T.Mesh(new T.PlaneGeometry(1,1),material(0x7fb08f,.18));this.roomMark.rotation.x=-Math.PI/2;this.roomMark.visible=false;
    this.handle=new T.Mesh(new T.BoxGeometry(.9,.12,.45),new T.MeshBasicMaterial({color:0xe0b23c}));this.handle.name='door-handle';
    // the lists: pieces a made room has, the catalog's props (found by name), the lesson's places
    this.$('piece').replaceChildren(...S.ADD_PIECES.map(k=>{const o=document.createElement('option');o.value=k;o.textContent=LABELS[k]||k;return o;}));
@@ -103,10 +104,18 @@
      this.edit(layout=>S.adopt(layout,p,mine,{info}),'‘'+title+'’을(를) 살펴볼 물건으로 저장했습니다. 자동 가구가 직접 놓은 가구로 바뀌어, 다시 생성하거나 문을 옮겨도 그 자리에 남습니다.');this.pick(mine);return;}
     this.edit(layout=>({...layout,added:(layout.added||[]).map(a=>a.id===id?{...a,info}:a)}),'‘'+title+'’을(를) 살펴볼 물건으로 저장했습니다. 학생이 다가가면 "살펴보기"가 보입니다.');});
    this.$('obj-clear').onclick=safe(()=>{const id=this.selected;if(!id)return;this.edit(layout=>({...layout,added:(layout.added||[]).map(a=>{if(a.id!==id)return a;const {info,...rest}=a;return rest;})}),'살펴보기를 뺐습니다. 물건은 그대로 둡니다.');});
+   // rooms (step 7): the split on or off, another split, a room's name and use; a change of the split furnishes the
+   // floor again (what the teacher put there stays)
+   this.$('room-use').replaceChildren(...S.ROOM_USES.map(u=>el('option',{value:u,text:S.ROOM_NAMES[u]})));
+   this.$('split').onchange=safe(()=>{const on=this.$('split').checked;this.editPlan(()=>on?{version:1,rooms:'auto'}:null,on?'방을 나눴습니다. 가구는 방마다 다시 놓입니다.':'방 나누기를 껐습니다. 한 방으로 돌아갑니다.');});
+   this.$('room').onchange=()=>this.showRoom();
+   this.$('room-save').onclick=safe(()=>{const id=this.$('room').value,name=this.$('room-name').value.trim(),use=this.$('room-use').value,room=this.room.rooms.find(r=>r.id===id);if(!room)return;
+    const usesChanged=room.use!==use;this.editPlan(plan=>({...plan,names:{...(plan.names||{}),[id]:name||undefined},uses:{...(plan.uses||{}),[id]:use}}),usesChanged?'방 용도를 바꾸고 가구를 다시 놓았습니다.':'방 이름을 바꿨습니다.',!usesChanged);});
+   this.$('split-variant').onclick=safe(()=>this.editPlan(plan=>({...plan,variant:((plan.variant||0)+1)%100}),'방을 다시 나눴습니다. 직접 놓은 물건은 그대로 둡니다.'));
    this.$('reset').onclick=safe(()=>this.edit(()=>null,'자동 배치로 되돌렸습니다.'));
    this.$('undo').onclick=safe(()=>{this.editor.undo();this.selected=null;this.refresh();});
    canvas.addEventListener('pointerdown',safe(e=>this.down(e)));canvas.addEventListener('pointermove',e=>this.move(e));
-   canvas.addEventListener('pointerup',safe(e=>this.up(e)));canvas.addEventListener('pointercancel',()=>{const door=this.drag?.door;this.disarm();if(door)this.refresh();});
+   canvas.addEventListener('pointerup',safe(e=>this.up(e)));canvas.addEventListener('pointercancel',()=>{const door=this.drag?.door||this.drag?.inner;this.disarm();if(door)this.refresh();});
    canvas.addEventListener('keydown',safe(e=>{if((e.key==='Delete'||e.key==='Backspace')&&this.selected){e.preventDefault();this.removePiece(this.selected);}if(e.key==='r'&&this.selected)this.change(this.selected,{turn:90},'물건을 돌렸습니다.');}));
    this.resize=()=>{this.fitKey=null;this.draw();};window.addEventListener('resize',this.resize);
    // catalog props arrive after the room is drawn: draw again while any is on its way
@@ -128,10 +137,15 @@
    if(this.selected&&!this.piece(this.selected))this.selected=null;
    if(this.modelId!==this.room.id){if(this.model){this.scene?.remove(this.model.scene);this.rooms.release(this.model);}this.model=this.rooms.boxModel(this.room);this.modelId=this.room.id;
     this.scene=new T.Scene();this.scene.background=new T.Color(0xe6e5d9);this.scene.add(new T.HemisphereLight(0xfff8e9,0x9eaa9a,.8));const sun=new T.DirectionalLight(0xffffff,.45);sun.position.set(-4,9,5);this.scene.add(sun);
-    this.scene.add(this.model.scene,this.ghost,this.mark,this.handle,this.clear);this.rooms.scene=this.scene;this.rooms.placeKey=null;this.fitKey=null;}
+    this.scene.add(this.model.scene,this.ghost,this.mark,this.handle,this.clear,this.roomMark);this.innerHandles=[];this.rooms.scene=this.scene;this.rooms.placeKey=null;this.fitKey=null;}
    this.rooms.places(this.editor.lesson,'interior:'+this.id,null);
    this.handle.position.set(this.room.exit.x,.07,this.room.depth/2-.3);
    const dw=this.room.doorway;if(dw){this.clear.position.set(dw.x,.02,dw.z);this.clear.scale.set(dw.width,dw.depth,1);}
+   // the doors between rooms: a handle each (dragged along its wall), and the floor kept clear on both sides
+   for(const h of this.innerHandles){this.scene.remove(h);h.geometry.dispose();h.material.dispose();}this.innerHandles=[];
+   for(const door of this.room.innerDoors||[]){const h=new T.Mesh(new T.BoxGeometry(.9,.12,.45),new T.MeshBasicMaterial({color:0xe0b23c}));h.position.set(door.x,.07,door.z);h.userData.door=door;this.scene.add(h);this.innerHandles.push(h);
+    const zone=this.room.clear.find(c=>Math.abs(c.x-door.x)<.01),plane=new T.Mesh(new T.PlaneGeometry(zone.width,zone.depth),new T.MeshBasicMaterial({color:0xe8c45a,transparent:true,opacity:.22,depthWrite:false}));plane.rotation.x=-Math.PI/2;plane.position.set(zone.x,.021,zone.z);this.scene.add(plane);this.innerHandles.push(plane);}
+   this.fillRooms();
    this.fillPlaces();this.pick(this.selected);this.draw();
   }
   pick(id){
@@ -173,6 +187,7 @@
   floorAt(e){const hit=new T.Vector3();if(!this.ray(e).ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),hit))return null;return{x:snap(hit.x),z:snap(hit.z)};}
   pieceAt(e){
    const ray=this.ray(e);if(ray.intersectObject(this.handle).length)return'door';
+   for(const h of this.innerHandles)if(h.userData.door&&ray.intersectObject(h).length)return'inner:'+h.userData.door.id;
    for(const hit of ray.intersectObjects(this.model.scene.children,true)){if(!hit.object.visible)continue;let o=hit.object;while(o&&o.parent!==this.model.scene)o=o.parent;const name=(o?.name||'').replace(/^(model|prop)-/,'');
     const p=this.room.pieces.find(x=>name===x.id||name.startsWith(x.id+'-')||name==='added-'+x.id||name.startsWith('added-'+x.id+'-'));if(p)return p.id;}
    return null;
@@ -186,10 +201,12 @@
     try{return this.edit(layout=>{const id=nextId(layout,a.person?'person':a.kind==='model'?'prop':a.piece);return{...layout,added:[...(layout.added||[]),{id,piece:a.kind==='model'?'model':a.piece,x:at.x,z:at.z,...(a.kind==='model'?{assetId:a.assetId}:{}),...(a.person?{talk:{name:'인물',start:'n1',nodes:[{id:'n1',text:'안녕하세요!',choices:[{text:'안녕하세요.'}]}]}}:{})}]};},a.person?'인물을 놓았습니다. 인물을 눌러 대화를 고쳐 보세요.':a.kind==='model'?'소품을 놓았습니다.':'가구를 놓았습니다.');}catch(e){this.armed=a;throw e;}}
    const id=this.pieceAt(e);
    if(id==='door'){this.drag={door:true,x:this.room.exit.x};this.canvas.setPointerCapture(e.pointerId);return;}
+   if(id?.startsWith('inner:')){const h=this.innerHandles.find(x=>x.userData.door?.id===id.slice(6));this.drag={inner:h.userData.door,handle:h,x:h.userData.door.x};this.canvas.setPointerCapture(e.pointerId);return;}
    this.pick(id);if(id&&at){const p=this.piece(id);this.drag={id,dx:p.x-at.x,dz:p.z-at.z,x:p.x,z:p.z,moved:false};this.canvas.setPointerCapture(e.pointerId);}
   }
   move(e){
    const at=this.floorAt(e);if(!at)return;
+   if(this.drag?.inner){const d=this.drag.inner,x=Math.max(d.min,Math.min(d.max,at.x));this.drag.x=x;this.drag.handle.position.x=x;this.draw();return;}
    if(this.drag?.door){const x=Math.max(-(this.room.width/2-1.1),Math.min(this.room.width/2-1.1,at.x));this.drag.x=x;this.handle.position.x=x;this.draw();return;}
    if(this.drag){const x=snap(at.x+this.drag.dx),z=snap(at.z+this.drag.dz);if(x===this.drag.x&&z===this.drag.z)return;this.drag.x=x;this.drag.z=z;this.drag.moved=true;this.preview(this.withMove(this.drag.id,{x,z}),this.drag.id);return;}
    if(this.armed&&this.armed.kind!=='place'){const a=this.armed;if(a.at&&a.at.x===at.x&&a.at.z===at.z)return;a.at=at;
@@ -197,6 +214,8 @@
   }
   up(e){
    if(!this.drag)return;const d=this.drag;this.drag=null;this.ghost.visible=false;
+   if(d.inner){if(Math.abs(d.x-d.inner.x)<.05||d.inner.max<=d.inner.min){this.refresh();return;}const t=Math.round((d.x-d.inner.min)/(d.inner.max-d.inner.min)*100)/100;
+    this.editPlan(plan=>({...plan,doors:{...(plan.doors||{}),[d.inner.id]:t}}),'방 사이 문을 옮겼습니다. 가구는 방마다 다시 놓입니다.');return;}
    if(d.door){if(Math.abs(d.x-this.room.exit.x)<.05){this.refresh();return;}const next=L.clone(this.editor.lesson),entrance=S.doorEntrance(next,this.id,d.x),b=S.bindingList(next).find(x=>x.instanceId===this.id);
     if(b?.layout){const keep={...(b.layout.variant?{variant:b.layout.variant}:{}),...(b.layout.added?{added:b.layout.added}:{})};if(Object.keys(keep).length)b.layout=keep;else delete b.layout;}
     try{next.interiors=S.connect(next,L.worldFor(next),this.id,null,entrance);this.editor.commit(next,'문을 옮기고 접근 통로를 다시 이었습니다. 자동으로 놓인 가구는 새 문에 맞춰 다시 놓입니다.');}
@@ -213,6 +232,24 @@
   // ---- changes: a layout made from the current one (null: no layout), as a lesson
   draft(make){const next=L.clone(this.editor.lesson),b=S.bindingList(next).find(x=>x.instanceId===this.id);if(!b)throw Error('INTERIOR_NOT_READY');const layout=make(L.clone(b.layout||{}));
    const clean=layout&&Object.fromEntries(Object.entries(layout).filter(([,v])=>v!==undefined&&!(Array.isArray(v)&&!v.length)&&v!==0));if(clean&&Object.keys(clean).length)b.layout=clean;else delete b.layout;return next;}
+  // a change of the plan (null: no plan, one room as before). Unless only names change, the made pieces' records
+  // (taken out, moved) go, as the floor is furnished again; what the teacher put there stays
+  editPlan(make,text,keepLayout=false){
+   const next=L.clone(this.editor.lesson),b=S.bindingList(next).find(x=>x.instanceId===this.id);if(!b)throw Error('INTERIOR_NOT_READY');
+   const plan=make(L.clone(b.plan||{version:1,rooms:'auto'}));
+   if(plan){for(const k of ['names','uses','doors'])if(plan[k]){for(const key of Object.keys(plan[k]))if(plan[k][key]===undefined)delete plan[k][key];if(!Object.keys(plan[k]).length)delete plan[k];}b.plan=plan;}else delete b.plan;
+   if(!keepLayout&&b.layout){const keep={...(b.layout.variant?{variant:b.layout.variant}:{}),...(b.layout.added?{added:b.layout.added}:{})};if(Object.keys(keep).length)b.layout=keep;else delete b.layout;}
+   try{this.editor.commit(next,text);this.say(text);}finally{this.selected=null;this.refresh();}
+  }
+  fillRooms(){
+   const asset=this.editor.lesson.assets.find(a=>a.id===this.id),spec=asset&&window.EduAssets.get(asset.assetId),plan=this.binding()?.plan,can=spec&&S.splitsByDefault(spec,asset,this.binding()?.entrance);
+   this.$('split').checked=Boolean(plan&&plan.rooms!=='single');this.$('split').disabled=!can&&!plan;
+   this.$('split-hint').textContent=!can&&!plan?'이 건물은 좁아서 방 하나입니다.':plan?'방 '+this.room.rooms.length+'개 · 방 사이 벽의 노란 손잡이를 끌면 그 문이 벽을 따라 움직입니다.':'넓은 건물은 앞쪽 방과 뒤쪽 방들로 나눌 수 있습니다.';
+   const keep=this.$('room').value;this.$('room').replaceChildren(...this.room.rooms.map(r=>el('option',{value:r.id,text:S.roomName(this.entry(),r.id)+' ('+r.width+'×'+r.depth+')'})));
+   if(this.room.rooms.some(r=>r.id===keep))this.$('room').value=keep;this.$('room-fields').hidden=!plan;this.$('split-variant').disabled=this.room.rooms.length<2;this.showRoom();
+  }
+  showRoom(){const r=this.room.rooms.find(x=>x.id===this.$('room').value);if(!r)return;this.$('room-name').value=S.roomName(this.entry(),r.id);this.$('room-use').value=r.use;
+   this.roomMark.visible=this.room.rooms.length>1;this.roomMark.position.set(r.x,.015,r.z);this.roomMark.scale.set(r.width,r.depth,1);this.draw();}
   edit(make,text){const next=this.draft(make);try{this.editor.commit(next,text);this.say(text);}catch(e){const why=WHY[this.entry(next)?.profile.blockedBy?.why];if(why&&e.message==='INTERIOR_LAYOUT_BLOCKED')throw Error('실내 배치가 막혀 있습니다. '+why);throw e;}finally{this.refresh();}}
   withMove(id,{x,z,turn=0}){return layout=>{
    const added=(layout.added||[]).find(a=>a.id===id);
@@ -226,7 +263,7 @@
   placeOutside(){const next=L.clone(this.editor.lesson),place=next.landmarks.find(p=>p.id===this.$('place').value),entry=this.entry();if(!place||!entry)return;delete place.space;place.x=entry.outside.x;place.z=entry.outside.z;
    try{this.editor.commit(next,place.name+'을(를) 건물 밖 문 앞으로 옮겼습니다.');this.say(place.name+'을(를) 건물 밖 문 앞으로 옮겼습니다.');}finally{this.refresh();}}
   dispose(){if(this.closed)return;this.closed=true;clearInterval(this.timer);window.removeEventListener('resize',this.resize);if(this.model)this.rooms.release(this.model);
-   for(const m of [this.ghost,this.mark,this.handle,this.clear]){m.geometry.dispose();m.material.dispose();}this.rooms.placeGroup?.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();});
+   for(const m of [this.ghost,this.mark,this.handle,this.clear,this.roomMark,...this.innerHandles]){m.geometry.dispose();m.material.dispose();}this.rooms.placeGroup?.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();});
    this.renderer.dispose();this.dialog.close();this.dialog.remove();if(this.editor.view){this.editor.view.suspended=false;this.editor.render?.();}if(this.editor.interiorEditor===this)this.editor.interiorEditor=null;}
  }
  window.EduInteriorEditor=InteriorEditor;

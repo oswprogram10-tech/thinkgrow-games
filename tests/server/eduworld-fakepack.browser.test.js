@@ -1511,6 +1511,79 @@ t('map editor: room editor: a person put down, a conversation from a template, c
   if (process.env.EDUWORLD_SHOTS) await (await f.$('dialog.interior-editor-dialog[open]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'talk-editor.png') });
 });
 
+// A floor of several rooms (step 7): a student in a large building sees the front room, named; the room editor
+// renames a room, changes its use, moves the door between rooms, and turns the split off and on.
+t('entry preview: a large building is split into rooms: the camera keeps to the room in view, which is named', async () => {
+  // (the editor's entry preview starts at the door: a large building fits only far from the map's start)
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c28');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().loadModels());
+  const lesson = generatedLesson(['office'], { large: true }), id = lesson.interiors.bindings[0].instanceId;
+  await f.evaluate((data) => window.EduWorldTeacher.mapEditor().commit(data, '방 시험 지도'), lesson);
+  await f.evaluate((i) => { const ee = window.EduWorldTeacher.mapEditor().entryEditor; ee.$('asset').value = i; ee.$('asset').dispatchEvent(new Event('change', { bubbles: true })); ee.$('preview').click(); }, id);
+  await f.waitForSelector('dialog.entry-preview-dialog[open]', { timeout: 10000 });
+  await page.waitForTimeout(800);
+  await f.evaluate(() => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyE', key: 'e', bubbles: true })); });
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().entryPreview?.view?.metrics()?.interior?.room === 'r1', null, { timeout: 15000 });
+  const names = await f.evaluate((i) => { const S = window.EduSpaces, ed = window.EduWorldTeacher.mapEditor(); return S.resolve(ed.lesson, i).profile.rooms.map((r) => r.name); }, id);
+  assert.match(await f.textContent('dialog.entry-preview-dialog [data-entry="location"]'), new RegExp('1층 · ' + names[0]));
+  // walking north through the door between rooms: the camera goes to the room behind
+  await f.evaluate((i) => { const pv = window.EduWorldTeacher.mapEditor().entryPreview, S = window.EduSpaces, door = S.resolve(pv.lesson, i).profile.innerDoors[0]; Object.assign(pv.actor, { x: door.x, z: door.z + 1 }); pv.update(); }, id);
+  await f.evaluate(() => new Promise((done) => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', bubbles: true })); setTimeout(() => { window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', bubbles: true })); done(); }, 1200); }));
+  await f.waitForFunction(() => /^r[2-4]$/.test(window.EduWorldTeacher.mapEditor().entryPreview.view.metrics()?.interior?.room || ''), null, { timeout: 10000 });
+  assert.match(await f.textContent('dialog.entry-preview-dialog [data-entry="location"]'), new RegExp('1층 · (' + names.slice(1).join('|') + ')'));
+  if (process.env.EDUWORLD_SHOTS) { await page.waitForTimeout(1200); await (await f.$('dialog.entry-preview-dialog[open]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'rooms-preview.png') }); }
+});
+
+t('map editor: room editor on a split floor: rename, use, the door between rooms, split off and on', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c29');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().loadModels());
+  const lesson = generatedLesson(['office'], { large: true }), id = lesson.interiors.bindings[0].instanceId;
+  await f.evaluate((data) => window.EduWorldTeacher.mapEditor().commit(data, '방 시험 지도'), lesson);
+  await f.evaluate((i) => window.EduWorldTeacher.mapEditor().entryEditor.openInterior(i), id);
+  await f.waitForSelector('dialog.interior-editor-dialog[open]', { timeout: 10000 });
+  const frameBox = await page.locator('iframe').first().boundingBox();
+  const at = (x, z) => f.evaluate(([x, z]) => { const ie = window.EduWorldTeacher.mapEditor().interiorEditor, v = new THREE.Vector3(x, 0, z).project(ie.camera), r = ie.canvas.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, [x, z]).then((p) => ({ x: p.x + frameBox.x, y: p.y + frameBox.y }));
+  const ie = (name) => `dialog.interior-editor-dialog [data-ie="${name}"]`;
+  const state = () => f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(), e = ed.interiorEditor, b = ed.lesson.interiors.bindings[0]; return { plan: b.plan || null, rooms: e.room.rooms.map((r) => [r.id, r.use]), doors: e.room.innerDoors, status: e.$('status').textContent, options: [...e.$('room').options].map((o) => o.textContent) }; });
+  let s = await state();
+  assert.equal(await f.isChecked(ie('split')), true);
+  assert.ok(s.rooms.length >= 2 && s.options.length === s.rooms.length);
+  await f.selectOption(ie('room'), 'r2');
+  await f.fill(ie('room-name'), '교무실');
+  await f.click(ie('room-save')); await page.waitForTimeout(400);
+  s = await state();
+  assert.equal(s.plan.names.r2, '교무실');
+  assert.ok(s.options.some((o) => o.startsWith('교무실')));
+  await f.selectOption(ie('room'), 'r2');
+  await f.selectOption(ie('room-use'), 'storage');
+  await f.click(ie('room-save')); await page.waitForTimeout(400);
+  s = await state();
+  assert.deepEqual(s.rooms.find((r) => r[0] === 'r2'), ['r2', 'storage']);
+  // the door between rooms, dragged along its wall
+  const door = s.doors[0];
+  await f.$eval(ie('scene'), (c) => c.scrollIntoView({ block: 'center' }));
+  let p = await at(door.x, door.z); await page.mouse.move(p.x, p.y); await page.mouse.down();
+  for (let i = 1; i <= 6; i++) { p = await at(door.x + (door.min - door.x) * i / 6, door.z); await page.mouse.move(p.x, p.y); await page.waitForTimeout(30); }
+  await page.mouse.up(); await page.waitForTimeout(600);
+  s = await state();
+  assert.equal(s.plan.doors?.d1, 0, s.status);
+  assert.ok(Math.abs(s.doors[0].x - door.min) < 0.05);
+  if (process.env.EDUWORLD_SHOTS) await (await f.$('dialog.interior-editor-dialog[open]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'rooms-editor.png') });
+  // split off: one room, no plan; on again
+  await f.uncheck(ie('split')); await page.waitForTimeout(400);
+  s = await state();
+  assert.equal(s.plan, null);
+  assert.equal(s.rooms.length, 1);
+  await f.check(ie('split')); await page.waitForTimeout(400);
+  assert.deepEqual((await state()).plan, { version: 1, rooms: 'auto' });
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded

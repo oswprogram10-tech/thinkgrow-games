@@ -114,8 +114,14 @@
  // (the same use the shared rooms of version 1 are chosen by). The room is boxes, as the shared rooms
  // are, drawn by the interior view without a model file. The same building in the same lesson always
  // gives the same room (server and screens alike); moving or turning the building keeps it.
- const GEN_VERSION=1,GEN_SCALE=1.4,GEN_MIN=6,GEN_MAX=18,DOOR_WIDTH=1.2,GRID=.5;
- const FLOORS={home:'#D7C5A2',courtyard:'#D8CEAF',shop:'#D7D2BA',cafe:'#D9CDB2',learning:'#D5CEAD',library:'#D8CAB0',culture:'#DCD8C6',clinic:'#D7E1D7',office:'#D7D2BA',workshop:'#CAC8B6',transport:'#D4D5C3',hall:'#D7C5A2'};
+ const GEN_VERSION=1,GEN_SCALE=1.4,GEN_MIN=6,GEN_MAX=18,PLAN_MAX=30,SPLIT_W=12,SPLIT_D=10,DOOR_WIDTH=1.2,GRID=.5;
+ const FLOORS={waiting:'#D7E1D7',lobby:'#D7C5A2',stacks:'#D8CAB0',storage:'#CAC8B6',exam:'#D7E1D7',bedroom:'#D7C5A2',meeting:'#D7D2BA',home:'#D7C5A2',courtyard:'#D8CEAF',shop:'#D7D2BA',cafe:'#D9CDB2',learning:'#D5CEAD',library:'#D8CAB0',culture:'#DCD8C6',clinic:'#D7E1D7',office:'#D7D2BA',workshop:'#CAC8B6',transport:'#D4D5C3',hall:'#D7C5A2'};
+ // rooms of a floor split into several (binding.plan, step 7): what each use is called, and what a building
+ // of each use has: its front room (by the way in) and the rooms behind it
+ const ROOM_NAMES={waiting:'대기실',lobby:'로비',library:'열람실',shop:'매장',cafe:'홀',learning:'교실',clinic:'진료 공간',culture:'전시실',home:'거실',courtyard:'마당',office:'사무실',workshop:'작업장',transport:'대합실',hall:'홀',stacks:'서고',storage:'창고',exam:'진료실',bedroom:'방',meeting:'회의실'};
+ const ROOM_USES=Object.freeze(Object.keys(ROOM_NAMES).filter(u=>u!=='courtyard'));
+ const ROOM_PLANS={library:['library','stacks','learning'],shop:['shop','storage'],cafe:['cafe','storage'],learning:['lobby','learning','learning','learning'],clinic:['waiting','exam','exam'],
+  culture:['lobby','culture','culture'],home:['home','bedroom','bedroom'],courtyard:['home','bedroom','bedroom'],office:['office','meeting','office'],workshop:['workshop','storage'],transport:['transport','hall'],hall:['lobby','hall']};
  const NAMES={home:'주거 실내',courtyard:'마당·중정 주거 실내',shop:'상점 실내',cafe:'식당·카페 실내',learning:'학교·교육 실내',library:'도서관·열람 실내',culture:'전시·문화 실내',clinic:'의료·보건 실내',office:'공공시설·사무 실내',workshop:'작업장·창고 실내',transport:'역·교통시설 실내',hall:'공용 홀 실내'};
  const PILOT_TYPES={'pilot-library':'library','pilot-home':'home','pilot-courtyard':'courtyard'};
  function hashText(text){let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
@@ -201,6 +207,29 @@
    add(P.board('information',-far*Math.min(w/2-2,2.5),back+.15,2.8,'#829DA7'),'board');
    grid(left+1.6,right-1.6,back+2.4,front-2.4,3.2,2,(x,z,i,j)=>add(P.bench('waiting-'+i+'-'+j,x,z,2.4)));
    add(P.crate('luggage',far*(w/2-.7),front-2.2,.9,'#B6A383'));
+  }else if(type==='waiting'){ // the front room of a clinic
+   add(P.counter('reception',deskX,deskZ,1.9,.7,'#B7C9BD'),'desk');
+   grid(left+1.4,right-1.4,back+1.8,front-2.4,2.4,1.5,(x,z,i,j)=>add(P.bench('waiting-'+i+'-'+j,x,z,1.8)));
+   add(P.planter('plant',far*(w/2-.6),back+.6));
+  }else if(type==='lobby'){ // the front room of a school, a museum, a hall
+   add(P.counter('reception',deskX,deskZ,1.9,.7,'#B7C9BD'),'desk');
+   for(const s of [-1,1])add(P.bench('lobby-bench-'+(s<0?'left':'right'),s*(w/2-1.2),(back+front)/2,1.8));
+   add(P.planter('plant',-far*(w/2-.6),back+.6));
+  }else if(type==='stacks'){ // a closed stack room (rooms of a library)
+   alongBack(2.2,.3,(x,i)=>add(P.shelf('stack-back-'+i,x,back+.4,2.2,'+z')));
+   grid(left+1.6,right-1.6,back+2,front-2.2,2.8,2,(x,z,i,j)=>add(P.shelf('stack-'+i+'-'+j,x,z,2.2,'+z','#B7A584',1.6)));
+  }else if(type==='storage'){
+   alongBack(2,.3,(x,i)=>add(P.shelf('rack-'+i,x,back+.4,2,'+z','#A99A7C',1.9)));
+   for(let i=0;i<4;i++)add(P.crate('box-'+i,(i%2?1:-1)*(w/2-1),back+1.8+Math.floor(i/2)*1.4,1,['#C0AA83','#C8B58E','#B39A79','#B6A383'][i]));
+  }else if(type==='exam'){
+   add(P.bed('exam-bed',left+1.2,back+1.4));add(P.table('exam-desk',right-1.3,back+1,1.4,.7),'desk');add(P.stool('exam-stool',right-1.3,back+1.75));
+   add(P.shelf('exam-shelf',right-.4,front-2.2,1.4,'-x','#C6CFC8',1.6));
+  }else if(type==='bedroom'){
+   add(P.bed('bed',left+1.2,back+1.4));add(P.shelf('wardrobe',right-.4,back+1.2,1.6,'-x','#B49B77',2));
+   add(P.table('study-desk',right-1.4,front-1.8,1.2,.6),'desk');add(P.rug('rug',0,.2,Math.min(2.2,w-3),1.4),'decor');
+  }else if(type==='meeting'){
+   const len=Math.min(w-3,3.4),z=(back+front)/2-.3;add(P.board('meeting-board',0,back+.15,Math.min(w*.5,3)),'board');add(P.table('meeting-table',0,z,len,1.2),'desk');
+   for(let i=0;i<Math.max(1,Math.floor(len/1.1));i++)for(const s of [-1,1])add(P.stool('meeting-seat-'+i+'-'+(s<0?'a':'b'),-len/2+.55+i*1.1,z+s*.95));
   }else{ // hall
    add([box('platform',0,back+.9,Math.min(w-2,5),1.2,.28,'#C2AC83')],'stage');
    for(const s of [-1,1])add(P.planter('planter-'+(s<0?'left':'right'),s*(w/2-.6),back+.6));
@@ -235,6 +264,22 @@
   const moved=(l.moved||[]).filter(m=>m.id!==piece.id),out={...l,removed:[...(l.removed||[]).filter(x=>x!==piece.id),piece.id],added:[...(l.added||[]),{id,piece:piece.recipe.piece,x:snap(piece.x),z:snap(piece.z),...(piece.rotation?{rotation:piece.rotation}:{}),args:piece.recipe.args,...extra}]};
   if(moved.length)out.moved=moved;else delete out.moved;return out;
  }
+ // a binding's plan as a lesson keeps it (step 7): split or one room, another split, the rooms' names and uses,
+ // where each door between rooms is along its wall (0 to 1)
+ function normalizePlan(value){
+  if(value===undefined)return undefined;const bad=()=>fail('INTERIOR_PLAN_INVALID'),plain=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  if(!plain(value)||value.version!==1||!['auto','single'].includes(value.rooms))bad();
+  const out={version:1,rooms:value.rooms};
+  if(value.variant!==undefined){if(!Number.isInteger(value.variant)||value.variant<0||value.variant>99)bad();if(value.variant)out.variant=value.variant;}
+  const map=(field,key,check,clean)=>{const v=value[field];if(v===undefined)return;if(!plain(v)||Object.keys(v).length>8||!Object.entries(v).every(([k,x])=>key.test(k)&&check(x)))bad();const o={};for(const k of Object.keys(v).sort())o[k]=clean(v[k]);if(Object.keys(o).length)out[field]=o;};
+  map('names',/^r[1-9]$/,x=>typeof x==='string'&&x.trim().length>0&&x.trim().length<=20,x=>x.trim());
+  map('uses',/^r[1-9]$/,x=>ROOM_USES.includes(x),x=>x);
+  map('doors',/^d[1-9]$/,x=>Number.isFinite(x)&&x>=0&&x<=1,x=>Math.round(x*100)/100);
+  return out;
+ }
+ // a new building's floor is split into rooms when it is wide and deep enough (its plan says so: older ones keep one room)
+ function splitsByDefault(spec,asset,entrance){const scale=asset.scale||1,e=entranceFor(spec,entrance),along=(e.normalZ?spec.collision.width:spec.collision.depth)*scale,across=(e.normalZ?spec.collision.depth:spec.collision.width)*scale;
+  return Math.min(PLAN_MAX,half(along*GEN_SCALE))>=SPLIT_W&&Math.min(PLAN_MAX,half(across*GEN_SCALE))>=SPLIT_D;}
  // a binding's layout as a lesson keeps it (LAYOUT is checked again with the room in normalize)
  // an object students look at (step 5): a title, a text and a question (the text and question only for the
  // student who inspects it, near it, through the server)
@@ -293,6 +338,33 @@
   for(const [wall,x]of [['wall-west',-w/2+.1],['wall-east',w/2-.1]])for(let i=0,n=Math.max(1,Math.floor(d/3.4));i<n;i++)boxes.push(pane(wall+'-window-'+i,x,-d/2+d*(i+.5)/n,false));
   return boxes;
  }
+ // A floor as rooms (binding.plan, step 7). With no plan, or one room: the whole floor, as before. Split: a front
+ // room along the wall with the way in, and 1 to 3 rooms behind it side by side, each with a door into the front
+ // room (where along its wall: plan.doors). plan.variant: another split (the front room's depth, how many behind)
+ function splitRooms(w,d,doorX,type,plan){
+  const single={rooms:[{id:'r1',use:plan?.uses?.r1||type,x:0,z:0,width:w,depth:d,doorX}],walls:[],clear:[],doors:[]};
+  if(!plan||plan.rooms==='single'||w<SPLIT_W||d<SPLIT_D)return single;
+  const v=plan.variant||0,style=v%3,front=style===2?3.5:half(Math.max(4.5,Math.min(d-5,d*(style===1?.5:.4)))),wallZ=round(d/2-front),backDepth=round(wallZ+d/2);
+  if(backDepth<4.5)return single;
+  const k=Math.max(1,Math.min(3,Math.floor(w/(v>=3?6:7.5)))),uses=ROOM_PLANS[type]||[type,'hall'],rooms=[],walls=[],clear=[],doors=[];
+  rooms.push({id:'r1',use:plan.uses?.r1||uses[0],x:0,z:round((wallZ+d/2)/2),width:w,depth:front,doorX});
+  const gaps=[];
+  for(let j=0;j<k;j++){const width=w/k,x=round(-w/2+width*(j+.5)),id='r'+(j+2),t=plan.doors?.['d'+(j+1)]??.5,doorAt=width<2.6?x:round(x-width/2+1.1+(width-2.2)*t);
+   rooms.push({id,use:plan.uses?.[id]||uses[1+(j%Math.max(1,uses.length-1))]||'hall',x,z:round((-d/2+wallZ)/2),width:round(width),depth:backDepth,doorX:round(doorAt-x)});
+   doors.push({id:'d'+(j+1),room:id,x:doorAt,z:wallZ,min:round(x-width/2+1.1),max:round(x+width/2-1.1)});gaps.push(doorAt);
+   clear.push({x:doorAt,z:wallZ,width:DOOR_WIDTH+1,depth:3.2});
+   if(j)walls.push(box('inner-v-'+j,round(-w/2+width*j),round((-d/2+wallZ)/2),.15,backDepth,3,'#E6DCC6'));}
+  // the wall between the front room and the rooms behind, with a gap and a lintel at each door
+  let from=-w/2;gaps.sort((a,b)=>a-b).forEach((g,i)=>{const to=g-DOOR_WIDTH/2;if(to-from>.05)walls.push(box('inner-h-'+i,round((from+to)/2),wallZ,round(to-from),.15,3,'#E6DCC6'));walls.push(box('inner-lintel-'+i,g,wallZ,DOOR_WIDTH,.15,.3,'#CCB894',false,2.7));from=g+DOOR_WIDTH/2;});
+  if(w/2-from>.05)walls.push(box('inner-h-'+gaps.length,round((from+w/2)/2),wallZ,round(w/2-from),.15,3,'#E6DCC6'));
+  return{rooms,walls,clear,doors};
+ }
+ // the room a point of a floor is in (null: none, on a wall)
+ function roomAt(p,x,z){return(p?.rooms||[]).find(r=>Math.abs(x-r.x)<=r.width/2&&Math.abs(z-r.z)<=r.depth/2)||null;}
+ // a room's name: the teacher's (plan.names), or its use's (numbered when two rooms share it)
+ function roomName(entry,roomId){return entry?.binding?.plan?.names?.[roomId]||entry?.profile.rooms?.find(r=>r.id===roomId)?.name||'';}
+ // where a student inside is, as people read it: the building, the floor, and the room on a floor of several
+ function insideName(entry,actor){const room=entry.profile.rooms?.length>1&&roomAt(entry.profile,actor.x,actor.z);return entry.spec.name+' · 1층'+(room?' · '+roomName(entry,room.id):'');}
  // the entrance (as connect takes it) that puts a made room's door at `doorX` along its wall: the editor's door handle
  function doorEntrance(lesson,instanceId,doorX){
   const asset=lesson.assets.find(a=>a.id===instanceId),spec=asset&&Assets.get(asset.assetId),binding=bindingList(lesson).find(b=>b.instanceId===instanceId),entry=resolve(lesson,instanceId);if(!spec||!binding||!entry?.profile.generated)fail('INTERIOR_NOT_READY');
@@ -307,17 +379,19 @@
  function generatedProfile(lesson,asset,spec,binding){
   const type=interiorType(spec);if(!type)return null;
   const entrance=entranceFor(spec,binding.entrance),scale=asset.scale||1,n={x:entrance.normalX,z:entrance.normalZ};
-  const layout=binding.layout||null,variant=layout?.variant||0;
-  // (a room with no changes is the same room it was before rooms could be changed: same key, same id)
-  const base=[GEN_VERSION,spec.id,scale,entrance.x,entrance.z,n.x,n.z,lesson.seed,asset.id,...(variant?[variant]:[])],key=JSON.stringify(layout?[...base,{...layout,...(layout.added?{added:layout.added.map(({info,talk,...a})=>({...a,...(info?{info:true}:{}),...(talk?{talk:true}:{})}))}:{})}]:base);
+  const layout=binding.layout||null,variant=layout?.variant||0,plan=binding.plan||null,cap=plan?PLAN_MAX:GEN_MAX;
+  // (a room with no changes is the same room it was before rooms could be changed: same key, same id; the rooms'
+  // names are not part of it: see roomName)
+  const base=[GEN_VERSION,spec.id,scale,entrance.x,entrance.z,n.x,n.z,lesson.seed,asset.id,...(variant?[variant]:[]),...(plan?[{...plan,names:undefined}]:[])],key=JSON.stringify(layout?[...base,{...layout,...(layout.added?{added:layout.added.map(({info,talk,...a})=>({...a,...(info?{info:true}:{}),...(talk?{talk:true}:{})}))}:{})}]:base);
   if(roomCache.has(key)){const room=roomCache.get(key);roomCache.delete(key);roomCache.set(key,room);return room;} // (kept as the most recent)
   // the wall with the door runs along the building's width (door at the front or back) or its depth (a side)
   const alongDoor=(n.z?spec.collision.width:spec.collision.depth)*scale,across=(n.z?spec.collision.depth:spec.collision.width)*scale;
-  const w=Math.max(GEN_MIN,Math.min(GEN_MAX,half(alongDoor*GEN_SCALE))),d=Math.max(GEN_MIN,Math.min(GEN_MAX,half(across*GEN_SCALE)));
+  const w=Math.max(GEN_MIN,Math.min(cap,half(alongDoor*GEN_SCALE))),d=Math.max(GEN_MIN,Math.min(cap,half(across*GEN_SCALE)));
   // where the door is along its wall, seen from outside (left to right), kept 1.1 from the corners
   const lateral=(n.z>0?entrance.x:n.z<0?-entrance.x:n.x>0?-entrance.z:entrance.z)*scale;
   const doorX=round(Math.max(-(w/2-1.1),Math.min(w/2-1.1,Math.round(lateral/(alongDoor/2||1)*(w/2)*10)/10)));
-  const random=randomFrom(hashText(JSON.stringify(base))),boxes=shell(w,d,doorX,FLOORS[type]||FLOORS.hall);
+  const split=splitRooms(w,d,doorX,type,plan),floor=()=>[...shell(w,d,doorX,FLOORS[split.rooms[0].use]||FLOORS[type]||FLOORS.hall),...split.walls];
+  const random=randomFrom(hashText(JSON.stringify(base))),boxes=floor();
   const p={id:'gen-'+hashText(key).toString(36)+hashText(key+'#').toString(36),name:NAMES[type]||NAMES.hall,assetId:null,version:2,generated:true,templateType:type,width:w,depth:d,height:3,
    spawn:{x:doorX,y:0,z:round(d/2-.9)},exit:{x:doorX,z:round(d/2-.48)},exitRadius:.95,glb:null,courtyard:type==='courtyard',boxes};
   // place each piece unless it overlaps one already there, blocks the way in, or cuts off part of the floor
@@ -332,15 +406,23 @@
    for(let q=0;q<queue.length;q++){const c=cells[queue[q]];for(const [dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){const k=index.get(Math.round(c.x/GRID+dx)+','+Math.round(c.z/GRID+dz));if(k!==undefined&&!seen.has(k)){seen.add(k);queue.push(k);}}}
    return cells.length>0&&seen.size===cells.length&&interiorWalkable(p,p.spawn.x,p.spawn.z)&&interiorWalkable(p,p.exit.x,p.exit.z);};
   p.doorway={x:round(doorway.x),z:round(doorway.z),width:doorway.width,depth:doorway.depth}; // (kept clear: the editor shows it)
+  // the rooms (one, or the split), each with its use's name (numbered when two share it), and the doors between them
+  const named=split.rooms.map(r=>ROOM_NAMES[r.use]||'방');
+  p.rooms=split.rooms.map((r,i)=>({id:r.id,use:r.use,x:r.x,z:r.z,width:r.width,depth:r.depth,name:named[i]+(named.filter(x=>x===named[i]).length>1?' '+(named.slice(0,i+1).filter(x=>x===named[i]).length):'')}));
+  p.innerDoors=split.doors;p.clear=split.clear;
   // (the made pieces leave room for what the teacher added: those are placed first)
-  const reserved=(layout?.added||[]).flatMap(a=>addedPiece(a).parts),placed=solids(reserved);let pieces=[];
+  const reserved=(layout?.added||[]).flatMap(a=>addedPiece(a).parts),placed=solids(reserved),clear=[doorway,...split.clear];let pieces=[];
   p.boxes.push(...reserved); // (so the floor each made piece leaves open counts them too; the boxes are made again below)
-  for(const item of furnish(type,w,d,doorX,random,variant)){
-   const s=solids(item.parts);
-   if(!item.parts.every(inside)||s.some(b=>overlaps(b,doorway,0)||placed.some(o=>overlaps(b,o,.15))))continue;
-   const before=p.boxes.length;p.boxes.push(...item.parts);
-   if(s.length&&!reachAll()){p.boxes.length=before;continue;}
-   placed.push(...s);pieces.push({id:pieceId(item.parts),source:'generated',kind:item.role,parts:item.parts,rotation:0,...(item.parts.recipe?{recipe:item.parts.recipe}:{})});
+  // each room furnished for its use; with several rooms, a piece's name starts with its room's ('r2-desk')
+  for(const room of split.rooms){
+   const prefix=split.rooms.length>1?room.id+'-':'',inRoom=b=>Math.abs(b.x-room.x)+b.width/2<=room.width/2-.1&&Math.abs(b.z-room.z)+b.depth/2<=room.depth/2-.1;
+   for(const item of furnish(room.use,room.width,room.depth,room.doorX,random,variant)){
+    const parts=prefix?Object.assign(item.parts.map(b=>({...b,name:prefix+b.name,x:round(b.x+room.x),z:round(b.z+room.z)})),{recipe:item.parts.recipe}):item.parts,s=solids(parts);
+    if(!parts.every(inRoom)||s.some(b=>clear.some(c=>overlaps(b,c,0))||placed.some(o=>overlaps(b,o,.15))))continue;
+    const before=p.boxes.length;p.boxes.push(...parts);
+    if(s.length&&!reachAll()){p.boxes.length=before;continue;}
+    placed.push(...s);pieces.push({id:pieceId(parts),source:'generated',kind:item.role,parts,rotation:0,...(parts.recipe?{recipe:parts.recipe}:{})});
+   }
   }
   // the teacher's changes on top (binding.layout): pieces taken out, moved or turned, added. These are not
   // left out quietly as the made ones are: a change that does not fit marks the room blocked (normalize refuses it)
@@ -349,12 +431,12 @@
    const removed=new Set(layout.removed||[]),moved=new Map((layout.moved||[]).map(m=>[m.id,m]));
    pieces=pieces.filter(x=>!removed.has(x.id)).map(x=>moved.has(x.id)?{...x,parts:placeAt(x.parts,moved.get(x.id)),rotation:moved.get(x.id).rotation||0,edited:true}:x);
    for(const a of layout.added||[]){const added=addedPiece(a);if(added.model)p.models.push(added.model);pieces.push({id:a.id,source:'added',kind:a.piece,parts:added.parts,rotation:a.rotation||0,edited:true,...(a.assetId?{assetId:a.assetId}:{}),...(a.info?{info:a.info}:{}),...(a.talk?{talk:true}:{})});}
-   p.boxes=[...shell(w,d,doorX,FLOORS[type]||FLOORS.hall),...pieces.flatMap(x=>x.parts)];
+   p.boxes=[...floor(),...pieces.flatMap(x=>x.parts)];
    const ids=pieces.map(x=>x.id);if(new Set(ids).size!==ids.length){p.blocked='INTERIOR_LAYOUT_INVALID';p.blockedBy={id:ids.find((x,i)=>ids.indexOf(x)!==i),why:'id'};} // (an added piece named as a made one)
    // (what stops it, for the editor: the first piece that does not fit and why)
    const stop=(id,why)=>{if(!p.blocked){p.blocked='INTERIOR_LAYOUT_BLOCKED';p.blockedBy={id,why};}};
    for(const x of pieces.filter(y=>y.edited)){const s=solids(x.parts),others=pieces.filter(y=>y!==x).flatMap(y=>solids(y.parts));
-    if(!x.parts.every(inside))stop(x.id,'wall');else if(s.some(b=>overlaps(b,doorway,0)))stop(x.id,'door');else if(s.some(b=>others.some(o=>overlaps(b,o,0))))stop(x.id,'overlap');}
+    if(!x.parts.every(inside)||s.some(b=>split.walls.some(wl=>wl.solid&&overlaps(b,wl,0))))stop(x.id,'wall');else if(s.some(b=>clear.some(c=>overlaps(b,c,0))))stop(x.id,'door');else if(s.some(b=>others.some(o=>overlaps(b,o,0))))stop(x.id,'overlap');}
    if(!p.blocked&&!reachAll())stop(null,'reach');
   }
   // the pieces as the editor picks them: where each is and how big
@@ -513,8 +595,9 @@
    const asset=lesson.assets.find(a=>a.id===b.instanceId),p=version===1&&PROFILES[b.profileId];
    const spec=asset&&Assets.get(asset.assetId);if(version===1?!compatible(spec,p):!interiorType(spec))fail('INTERIOR_ASSET_MISMATCH');
    const layout=version===2?normalizeLayout(b.layout,spec):undefined;if(layout&&++layouts>MAX_LAYOUTS)fail('INTERIOR_LAYOUT_LIMIT');
-   people+=(layout?.added||[]).filter(a=>a.talk).length;if(people>MAX_PEOPLE)fail('INTERIOR_PEOPLE_LIMIT');if(version===1&&b.layout!==undefined)fail('INTERIORS_INVALID');
-   const binding={instanceId:b.instanceId,...(version===1?{profileId:b.profileId}:{}),...(b.entrance!==undefined?{entrance:normalizeEntrance(spec,b.entrance)}:{}),...(layout?{layout}:{})};
+   people+=(layout?.added||[]).filter(a=>a.talk).length;if(people>MAX_PEOPLE)fail('INTERIOR_PEOPLE_LIMIT');if(version===1&&(b.layout!==undefined||b.plan!==undefined))fail('INTERIORS_INVALID');
+   const plan=version===2?normalizePlan(b.plan):undefined;
+   const binding={instanceId:b.instanceId,...(version===1?{profileId:b.profileId}:{}),...(b.entrance!==undefined?{entrance:normalizeEntrance(spec,b.entrance)}:{}),...(plan?{plan}:{}),...(layout?{layout}:{})};
    const approach=b.approach.map(a=>{if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.z))fail('INTERIOR_ACCESS_INVALID');return{x:round(a.x),z:round(a.z)};});
    const candidate={...lesson,interiorsVersion:version,interiors:{bindings:[{...binding,approach}]}},entry=resolve(candidate,b.instanceId),start=approach[0],end=approach.at(-1);
    if(!MapGen.walkable(world,start.x,start.z,lesson.closures)||!MapGen.path(world,{x:0,z:0},start,lesson.closures)||Math.hypot(end.x-entry.outside.x,end.z-entry.outside.z)>.05)fail('INTERIOR_ACCESS_INVALID');
@@ -542,7 +625,7 @@
   const version=profileId?1:versionFor(lesson),asset=lesson.assets.find(a=>a.id===instanceId),spec=asset&&Assets.get(asset.assetId),p=version===1?(profileId?PROFILES[profileId]:profileForAsset(spec)):null;
   if(version===1?!compatible(spec,p):!interiorType(spec))fail('INTERIOR_ASSET_MISMATCH');
   const previous=bindingList(lesson).find(b=>b.instanceId===instanceId),rawEntrance=entranceOverride===undefined?previous?.entrance:entranceOverride;
-  const binding={instanceId,...(version===1?{profileId:p.id}:{}),...(rawEntrance?{entrance:normalizeEntrance(spec,rawEntrance)}:{}),...(version===2&&previous?.layout?{layout:previous.layout}:{})};
+  const binding={instanceId,...(version===1?{profileId:p.id}:{}),...(rawEntrance?{entrance:normalizeEntrance(spec,rawEntrance)}:{}),...(version===2&&previous?.plan?{plan:previous.plan}:version===2&&!previous&&splitsByDefault(spec,asset,rawEntrance)?{plan:{version:1,rooms:'auto'}}:{}),...(version===2&&previous?.layout?{layout:previous.layout}:{})};
   const bindings=bindingList(lesson).filter(b=>b.instanceId!==instanceId),draft={...lesson,interiorsVersion:version,interiors:{bindings:[...bindings,{...binding,approach:[]}]}},entry=resolve(draft,instanceId);
   if(!entry)fail('INTERIOR_ASSET_MISMATCH');
   if(entry.profile.blocked)fail(entry.profile.blocked); // (the room itself, whatever the path)
@@ -595,5 +678,5 @@
   }
   return validate(lesson);
  }
- return Object.freeze({VERSION,GEN_VERSION,ADD_PIECES,MAX_NODES,isPerson,adopt,REACH,MAX_OBJECTS,doorEntrance,objectIn,objectDistance,nearObject,checkSteps,versionFor,placePoint,roomReach,checkPlaces,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
+ return Object.freeze({VERSION,GEN_VERSION,ADD_PIECES,ROOM_USES,ROOM_NAMES,roomAt,roomName,insideName,splitsByDefault,MAX_NODES,isPerson,adopt,REACH,MAX_OBJECTS,doorEntrance,objectIn,objectDistance,nearObject,checkSteps,versionFor,placePoint,roomReach,checkPlaces,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
 });

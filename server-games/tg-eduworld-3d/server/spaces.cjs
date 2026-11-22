@@ -78,5 +78,5 @@ function command(model,run,actor,input){
  }
  need(false,'ACTION_INVALID');
 }
-function location(run,a,world=L.worldFor(run.lesson)){const entry=S.bySpace(run.lesson,a.spaceId),raised=!entry&&S.walkLocation(run.lesson,world,a);return{spaceId:a.spaceId||'outdoor',floorId:raised?'raised-platform':a.floorId||'ground',spaceEpoch:a.spaceEpoch||0,locationName:entry?entry.spec.name+' · 1층':raised||'마을 밖'};}
+function location(run,a,world=L.worldFor(run.lesson)){const entry=S.bySpace(run.lesson,a.spaceId),raised=!entry&&S.walkLocation(run.lesson,world,a);return{spaceId:a.spaceId||'outdoor',floorId:raised?'raised-platform':a.floorId||'ground',spaceEpoch:a.spaceEpoch||0,locationName:entry?S.insideName(entry,a):raised||'마을 밖'};}
 module.exports={reset,recover,command,location};

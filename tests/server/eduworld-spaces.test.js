@@ -721,3 +721,76 @@ test('eduworld spaces (people, server): a conversation goes node by node, near t
   if (S.objectDistance(person, actor(0)) > S.REACH) assert.equal(cmd(0, { action: 'talk', objectId: 'my-person-1' }).error, 'OBJECT_TOO_FAR');
   assert.equal(cmd(1, { action: 'talk', objectId: 'my-person-1' }).error, 'NOT_INSIDE');
 });
+
+// ---- Step 7: a floor of several rooms (binding.plan) ----
+test('eduworld spaces (rooms of a floor): a large new building is split into a front room and rooms behind, each reached through its door', () => {
+  const lesson = generatedLesson(['office'], { large: true });
+  const b = S.bindingList(lesson)[0], entry = S.resolve(lesson, b.instanceId), p = entry.profile;
+  assert.deepEqual(b.plan, { version: 1, rooms: 'auto' }, 'joined with a plan');
+  assert.ok(p.rooms.length >= 2, 'rooms: ' + p.rooms.map((r) => r.name));
+  assert.equal(S.roomAt(p, p.spawn.x, p.spawn.z).id, 'r1', 'the way in is in the front room');
+  // every room has floor a student reaches from the door; pieces are named after their room
+  for (const room of p.rooms) {
+    let reached = false;
+    for (let z = room.z - room.depth / 2 + 0.5; z < room.z + room.depth / 2 && !reached; z += 0.5) for (let x = room.x - room.width / 2 + 0.5; x < room.x + room.width / 2 && !reached; x += 0.5) reached = S.roomReach(p, { x, z });
+    assert.ok(reached, room.id + ' is reached');
+  }
+  assert.ok(p.pieces.filter((x) => x.source === 'generated').every((x) => /^r[1-9]-/.test(x.id)), 'r1-..., r2-...');
+  // the wall between rooms holds; its door lets through
+  const door = p.innerDoors[0];
+  assert.equal(S.interiorWalkable(p, door.x + 2, door.z), false, 'the wall');
+  assert.equal(S.interiorWalkable(p, door.x, door.z), true, 'the door');
+  assert.equal(S.insideName(entry, { x: p.spawn.x, z: p.spawn.z }), entry.spec.name + ' · 1층 · ' + p.rooms[0].name);
+  // a small building keeps one room and no plan, as before
+  const small = generatedLesson(['office']);
+  assert.equal(S.bindingList(small)[0].plan, undefined);
+  assert.equal(S.resolve(small, S.bindingList(small)[0].instanceId).profile.rooms.length, 1);
+});
+
+test('eduworld spaces (rooms of a floor): names, uses, doors and another split; what is refused', () => {
+  const lesson = generatedLesson(['office'], { large: true });
+  const id = S.bindingList(lesson)[0].instanceId, p = S.resolve(lesson, id).profile;
+  const withPlan = (plan, layout) => ({ ...lesson, interiors: { ...lesson.interiors, bindings: S.bindingList(lesson).map((x) => (x.instanceId === id ? { ...x, plan, ...(layout ? { layout } : {}) } : x)) } });
+  const room = (plan) => S.resolve(L.validateDraft(withPlan(plan)), id);
+  // a name is not part of the room's shape; it is read from the lesson
+  const named = room({ version: 1, rooms: 'auto', names: { r2: '교무실' } });
+  assert.equal(named.profile.id, p.id);
+  assert.equal(S.roomName(named, 'r2'), '교무실');
+  // a use furnishes the room again
+  const used = room({ version: 1, rooms: 'auto', uses: { r2: 'storage' } });
+  assert.equal(used.profile.rooms[1].use, 'storage');
+  assert.ok(used.profile.pieces.some((x) => x.id.startsWith('r2-rack') || x.id.startsWith('r2-box')));
+  // a door along its wall
+  const moved = room({ version: 1, rooms: 'auto', doors: { d1: 0 } });
+  assert.equal(moved.profile.innerDoors[0].x, p.innerDoors[0].min);
+  // another split
+  assert.notDeepEqual(room({ version: 1, rooms: 'auto', variant: 1 }).profile.rooms.map((r) => [r.width, r.depth]), p.rooms.map((r) => [r.width, r.depth]));
+  // one room
+  assert.equal(room({ version: 1, rooms: 'single' }).profile.rooms.length, 1);
+  // refused: the format, a piece through the wall between rooms, one in a door's way
+  for (const bad of [{ version: 2, rooms: 'auto' }, { version: 1, rooms: 'many' }, { version: 1, rooms: 'auto', names: { r2: '' } }, { version: 1, rooms: 'auto', names: { x: 'a' } },
+    { version: 1, rooms: 'auto', uses: { r2: 'castle' } }, { version: 1, rooms: 'auto', doors: { d1: 2 } }, { version: 1, rooms: 'auto', variant: -1 }])
+    assert.equal(outcome(withPlan(bad)), 'INTERIOR_PLAN_INVALID', JSON.stringify(bad));
+  const door = p.innerDoors[0];
+  const blockedBy = (added) => S.resolve(withPlan(b(lesson).plan, { added: [added] }), id).profile.blockedBy?.why;
+  function b(l) { return S.bindingList(l)[0]; }
+  assert.equal(blockedBy({ id: 'my-crate-1', piece: 'crate', x: door.x + 2.5, z: door.z }), 'wall');
+  assert.equal(blockedBy({ id: 'my-crate-1', piece: 'crate', x: door.x, z: door.z - 1.2 }), 'door');
+  const pilot = pilotLesson(), first = S.bindingList(pilot)[0];
+  assert.equal(outcome({ ...pilot, interiors: { ...pilot.interiors, bindings: S.bindingList(pilot).map((x) => (x === first ? { ...x, plan: { version: 1, rooms: 'auto' } } : x)) } }), 'INTERIORS_INVALID', 'not for a shared room');
+});
+
+test('eduworld spaces (rooms of a floor, server): a student walks from the front room through a door into a room behind', () => {
+  const { run, cmd, actor, walk } = exploreRun(generatedLesson(['office'], { large: true }));
+  const entry = S.resolve(run.lesson, S.bindingList(run.lesson)[0].instanceId), p = entry.profile, door = p.innerDoors[0];
+  Object.assign(actor(0), { x: entry.outside.x, z: entry.outside.z });
+  cmd(0, { action: 'enter_commit', token: cmd(0, { action: 'enter_prepare', instanceId: entry.asset.id }).token });
+  Object.assign(actor(0), { x: door.x, z: door.z + 1 });
+  assert.equal(S.roomAt(p, actor(0).x, actor(0).z).id, 'r1');
+  walk(0, 0, -1, 1);
+  assert.equal(S.roomAt(p, actor(0).x, actor(0).z).id, door.room, 'through the door');
+  // and not through the wall beside it
+  Object.assign(actor(0), { x: door.x + 2.5, z: door.z + 1 });
+  walk(0, 0, -1, 1);
+  assert.equal(S.roomAt(p, actor(0).x, actor(0).z).id, 'r1');
+});

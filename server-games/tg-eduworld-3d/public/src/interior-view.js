@@ -53,7 +53,7 @@
    this.scene.add(new T.HemisphereLight(0xfff8e9,0x9eaa9a,.8));const sun=new T.DirectionalLight(0xffffff,.45);sun.position.set(-4,9,5);this.scene.add(sun);
    this.scene.add(model.scene);this.lastSpace=entry.spaceId;this.activeProfile=entry.profile.id;this.zoomBase=host?.zoom||1;this.trim(entry.profile.id);return true;
   }
-  place(p,yaw,tilt,distance){const centerY=p.height/3;this.camera.position.set(Math.sin(yaw)*Math.cos(tilt)*distance,centerY+Math.sin(tilt)*distance,Math.cos(yaw)*Math.cos(tilt)*distance);this.camera.lookAt(0,centerY,0);this.camera.updateMatrixWorld(true);}
+  place(p,yaw,tilt,distance,center={x:0,z:0}){const centerY=p.height/3;this.camera.position.set(center.x+Math.sin(yaw)*Math.cos(tilt)*distance,centerY+Math.sin(tilt)*distance,center.z+Math.cos(yaw)*Math.cos(tilt)*distance);this.camera.lookAt(center.x,centerY,center.z);this.camera.updateMatrixWorld(true);}
   // the lesson's places in this room: a ring on the floor and the name above it; the task's goal ringed brighter
   places(lesson,spaceId,goal){
    const list=(lesson.landmarks||[]).filter(p=>p.space===spaceId),key=JSON.stringify([spaceId,list,goal?.space===spaceId?[goal.x,goal.z]:null]);
@@ -92,18 +92,30 @@
    }
    // a perspective camera, as outdoors: as near as the whole room still fits (the zoom moves it nearer)
    const aspect=host.width/host.height,yaw=host.yaw,tilt=Math.max(.7,Math.min(1.3,host.tilt)),zoom=Math.max(.7,Math.min(1.8,host.zoom/(this.zoomBase||1)));
-   const fitKey=[p.width,p.depth,yaw.toFixed(3),tilt.toFixed(3),aspect.toFixed(3)].join();
+   // a floor of several rooms (step 7): the camera keeps to the room the student is in (moving there smoothly);
+   // the teacher, or a floor of one room, sees the whole floor
+   const self=state.actor.role==='student'&&targets.find(t=>t.id===state.actor.id),room=(p.rooms?.length>1&&self&&S.roomAt(p,self.x,self.z))||this.focusRoom&&p.rooms?.find(r=>r.id===this.focusRoom.id)&&this.focusRoom||null;
+   if(room)this.focusRoom=room;const focus=room||{id:'all',x:0,z:0,width:p.width,depth:p.depth};
+   const fitKey=[p.id,focus.id,p.width,p.depth,yaw.toFixed(3),tilt.toFixed(3),aspect.toFixed(3)].join();
    if(this.fitKey!==fitKey){this.fitKey=fitKey;this.camera.aspect=aspect;this.camera.updateProjectionMatrix();
-    const fits=distance=>{this.place(p,yaw,tilt,distance);for(const x of [-p.width/2,p.width/2])for(const y of [0,p.height])for(const z of [-p.depth/2,p.depth/2]){const v=new T.Vector3(x,y,z).project(this.camera);if(Math.abs(v.x)>.9||Math.abs(v.y)>.9||v.z>1)return false;}return true;};
-    let near=2,far=120;for(let i=0;i<14;i++){const mid=(near+far)/2;if(fits(mid))far=mid;else near=mid;}this.fitDistance=far;}
-   this.place(p,yaw,tilt,this.fitDistance/zoom);
-   for(const part of this.cache.get(p.id).meshes){const name=part.parent?.name||'';part.visible=!((name.startsWith('wall-south')||name==='door-lintel')&&Math.cos(yaw)>.25)&&!(name.startsWith('wall-north')&&Math.cos(yaw)<-.25)&&!(name.startsWith('wall-east')&&Math.sin(yaw)>.25)&&!(name.startsWith('wall-west')&&Math.sin(yaw)<-.25);}
+    const fits=distance=>{this.place(p,yaw,tilt,distance,focus);for(const x of [focus.x-focus.width/2,focus.x+focus.width/2])for(const y of [0,p.height])for(const z of [focus.z-focus.depth/2,focus.z+focus.depth/2]){const v=new T.Vector3(x,y,z).project(this.camera);if(Math.abs(v.x)>.9||Math.abs(v.y)>.9||v.z>1)return false;}return true;};
+    let near=2,far=120;for(let i=0;i<14;i++){const mid=(near+far)/2;if(fits(mid))far=mid;else near=mid;}if(this.fitDistance&&this.focusId&&this.focusId!==focus.id&&this.lastProfile===p.id)this.fitFrom=this.fitDistance;this.fitDistance=far;this.focusId=focus.id;this.lastProfile=p.id;}
+   if(!this.center||this.centerProfile!==p.id){this.center={x:focus.x,z:focus.z};this.centerProfile=p.id;this.fitFrom=null;}
+   const k=1-Math.exp(-6*(delta||0));this.center.x+=(focus.x-this.center.x)*k;this.center.z+=(focus.z-this.center.z)*k;
+   if(this.fitFrom){this.fitFrom+=(this.fitDistance-this.fitFrom)*k;if(Math.abs(this.fitFrom-this.fitDistance)<.01)this.fitFrom=null;}
+   this.place(p,yaw,tilt,(this.fitFrom||this.fitDistance)/zoom,this.center);
+   const dx=Math.sin(yaw),dz=Math.cos(yaw),reach=Math.abs(dx)*focus.width/2+Math.abs(dz)*focus.depth/2;
+   for(const part of this.cache.get(p.id).meshes){const name=part.parent?.name||'';
+    if(p.rooms?.length>1){ // (every wall, outer or between rooms, on the camera's side of the room in view is cut away)
+     // (and tall furniture of the rooms in front of it: it would hide the room)
+     const wall=/^(wall-|door-lintel|inner-)/.test(name),c=part.position,ahead=((c.x-focus.x)*dx+(c.z-focus.z)*dz)-reach;part.visible=wall?ahead<-.3:!(ahead>.3&&(part.geometry.parameters?.height||0)>1.2);continue;}
+    part.visible=!((name.startsWith('wall-south')||name==='door-lintel')&&Math.cos(yaw)>.25)&&!(name.startsWith('wall-north')&&Math.cos(yaw)<-.25)&&!(name.startsWith('wall-east')&&Math.sin(yaw)>.25)&&!(name.startsWith('wall-west')&&Math.sin(yaw)<-.25);}
    this.places(state.run.lesson,spaceId,host.interiorGoal);
    host.renderer.render(this.scene,this.camera);return true;
   }
   // what the room on screen is (for the screen's metrics): its id, how many boxes, which walls show
   describe(){const model=this.activeProfile&&this.cache.get(this.activeProfile);if(!model||!this.scene)return null;
-   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,objects:model.meshes.filter(m=>/^info-/.test(m.parent?.name||'')).length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort()};}
+   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,objects:model.meshes.filter(m=>/^info-/.test(m.parent?.name||'')).length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort(),room:this.focusRoom&&this.lastProfile===this.activeProfile?this.focusRoom.id:null};}
   dispose(){this.disposed=true;for(const controller of this.controllers.values())controller.abort();this.controllers.clear();this.clearScene();for(const model of this.cache.values())this.release(model);this.cache.clear();this.errors.clear();}
  }
  window.EduInteriorView=InteriorView;
