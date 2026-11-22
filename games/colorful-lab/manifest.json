@@ -1,7 +1,7 @@
 {
   "id": "tg-colorful-lab",
   "name": "컬러풀 랩: 빛과 색의 연구소",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "entry": "index.html",
   "sdk": "1",
   "permissions": ["result", "progress", "save"],

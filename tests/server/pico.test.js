@@ -866,3 +866,32 @@ test('pico: leaving a group and coming straight back gets the same character whe
   assert.ok(x > startX + 20, `still where it walked to (${x} > ${startX})`);
   a.close(); b.close(); t.close();
 });
+
+/** A stage where a wrong block always stops in a hidden socket: start x=1, block X at 5, the socket at 7 (asks "A"), a stopper block at 8 against a wall at 9. */
+const wrongMap = (title = '틀린 블록') => {
+  const grid = Array.from({ length: 18 }, (_, r) => Array.from({ length: 32 }, (_, c) => (r === 17 || (r === 16 && c === 9) ? 1 : 0)));
+  return {
+    title, subject: 'CUSTOM', time_limit: 120, grid,
+    entities: { playersSpawn: { x: 1, y: 16 }, exitDoor: { x: 20, y: 16 }, switches: [], doors: [], sockets: [{ x: 7, y: 16, token: 'A', hidden: true }], blocks: [{ text: 'X', x: 5, y: 16 }, { text: 'S', x: 8, y: 16 }] },
+  };
+};
+
+test('pico: a wrong block in a hidden socket is told to the group without the answer', { timeout: 30000 }, async () => {
+  assert.equal((await restore(game, 'c4')).status, 204);
+  const t = await teacherOf(game, 'c4');
+  const up = await ask(game, '/api/maps', ctxHeader('teacher', 'teacher-1', 'c4'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: wrongMap() });
+  assert.equal(up.status, 201);
+  t.say({ event: 'SET_STAGE_SET', stages: [{ mapId: up.json().map.id }] });
+  await t.until('SESSION_CONFIG_CHANGED');
+  const a = await studentOf(game, 1, 'c4');
+  await hello(a, 1);
+  t.say({ event: 'START_STAGE_COMMAND', groupId: 1 });
+  const start = await a.until('STAGE_START_SIGNAL');
+  assert.deepEqual(start.map.entities.sockets.map((q) => [q.token, q.hidden]), [['', true]], 'the asked word is not sent');
+  walkRight(a); // pushes X until it stops against the stopper, right inside the socket
+  const wrong = await a.until('STAGE_EVENT', { timeout: 8000 });
+  assert.equal(wrong.kind, 'socket_wrong');
+  assert.equal(wrong.text, 'X');
+  assert.equal('token' in wrong, false, 'the right word ("A") is not in the notice');
+  a.close(); t.close();
+});
