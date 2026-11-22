@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import type { Chapter, Stage } from '../types/game';
-import { BookOpen, HelpCircle, LogOut } from 'lucide-react';
+import { BookOpen, GraduationCap, HelpCircle, LogOut } from 'lucide-react';
 import { soundEngine } from '../utils/audio';
 
 interface HeaderBarProps {
@@ -14,6 +14,8 @@ interface HeaderBarProps {
   // Student run inside the ThinkGrow shell: send the result and leave.
   onFinishGame?: () => void;
   finishDisabled?: boolean;
+  // Teacher preview (or no shell): opens the teacher view.
+  onOpenTeacherGuide?: () => void;
 }
 
 export const HeaderBar: React.FC<HeaderBarProps> = ({
@@ -26,6 +28,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   solvedStagesCount,
   onFinishGame,
   finishDisabled,
+  onOpenTeacherGuide,
 }) => {
   // Chosen with the mouse: hand the focus back to the game so the arrow keys walk again.
   // Chosen with the keyboard: keep the focus so the arrow keys can keep choosing.
@@ -92,8 +95,22 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           </div>
         </div>
 
-        {/* Journal, end, guide */}
+        {/* Teacher view, journal, end, guide */}
         <div className="flex items-center gap-2">
+          {onOpenTeacherGuide && (
+            <button
+              onClick={() => {
+                soundEngine.playClick();
+                onOpenTeacherGuide();
+              }}
+              className="key px-3 h-9 text-sm"
+              aria-label="교사용 안내"
+            >
+              <GraduationCap className="w-4 h-4" aria-hidden="true" />
+              <span className="short:sr-only">교사용 안내</span>
+            </button>
+          )}
+
           <button
             onClick={() => {
               soundEngine.playClick();

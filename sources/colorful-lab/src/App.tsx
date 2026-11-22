@@ -8,6 +8,7 @@ import { HintCard } from './components/HintCard';
 import { ScienceJournalModal } from './components/ScienceJournalModal';
 import { VictoryModal } from './components/VictoryModal';
 import { GuideModal } from './components/GuideModal';
+import { TeacherGuideModal } from './components/TeacherGuideModal';
 import { VirtualJoystick } from './components/VirtualJoystick';
 import { soundEngine } from './utils/audio';
 import { EndNotice } from './components/EndNotice';
@@ -35,6 +36,9 @@ export const App: React.FC = () => {
   const [booting, setBooting] = useState(true);
   const [sdkMode, setSdkMode] = useState<string | null>(null);
   const isStudentRun = sdkMode === 'play';
+  // Teacher view: the shell's teacher preview, or the game opened on its own (no shell at all).
+  const [noShell, setNoShell] = useState(false);
+  const isTeacherView = sdkMode === 'preview' || noShell;
   const [endState, setEndState] = useState<EndState | null>(null);
   const startedAtRef = useRef<number>(0); // set when the game starts (connect effect)
   const clearedRef = useRef<Set<string>>(new Set());
@@ -76,6 +80,7 @@ export const App: React.FC = () => {
   const [isJournalOpen, setIsJournalOpen] = useState<boolean>(false);
   const [isVictoryOpen, setIsVictoryOpen] = useState<boolean>(false);
   const [isGuideOpen, setIsGuideOpen] = useState<boolean>(false);
+  const [isTeacherGuideOpen, setIsTeacherGuideOpen] = useState<boolean>(false);
   const [isMuted, setIsMuted] = useState<boolean>(soundEngine.isMuted);
   const [isBgmOn, setIsBgmOn] = useState<boolean>(false);
 
@@ -159,6 +164,7 @@ export const App: React.FC = () => {
       if (!alive) return;
       if (r.kind === 'ok') await applyConnection(r.info, true, () => alive);
       else if (r.kind === 'failed') setConnectState('failed');
+      else setNoShell(true);
       if (alive) setBooting(false);
     });
     return () => {
@@ -308,6 +314,7 @@ export const App: React.FC = () => {
         solvedStagesCount={countCleared(solvedStages, stageIds)}
         onFinishGame={isStudentRun ? () => void sendResult() : undefined}
         finishDisabled={endState !== null && endState !== 'failed'}
+        onOpenTeacherGuide={isTeacherView ? () => setIsTeacherGuideOpen(true) : undefined}
       />
 
       {/* 2. Educational Hint Card */}
@@ -331,7 +338,7 @@ export const App: React.FC = () => {
           brushSize={brushSize}
           onStageClear={handleStageClear}
           joystickRef={joystickRef}
-          frozen={paused || endState === 'ended' || isGuideOpen || isJournalOpen || isVictoryOpen || connectState === 'failed' || connectState === 'retrying'}
+          frozen={paused || endState === 'ended' || isGuideOpen || isTeacherGuideOpen || isJournalOpen || isVictoryOpen || connectState === 'failed' || connectState === 'retrying'}
         />
 
         {/* On-screen Virtual Joystick (Available on Touch Devices / Smartboards) */}
@@ -396,6 +403,17 @@ export const App: React.FC = () => {
         isOpen={isGuideOpen}
         onClose={() => setIsGuideOpen(false)}
       />
+
+      {isTeacherView && (
+        <TeacherGuideModal
+          isOpen={isTeacherGuideOpen}
+          onClose={() => setIsTeacherGuideOpen(false)}
+          chapters={chapters}
+          currentChapter={currentChapter}
+          currentStage={currentStage}
+          onSelectStage={handleSelectStage}
+        />
+      )}
 
       <EndNotice state={endState ?? (paused ? 'paused' : null)} onRetry={() => void sendResult()} />
 
