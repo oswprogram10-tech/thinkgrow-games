@@ -1575,13 +1575,88 @@ t('map editor: room editor on a split floor: rename, use, the door between rooms
   assert.equal(s.plan.doors?.d1, 0, s.status);
   assert.ok(Math.abs(s.doors[0].x - door.min) < 0.05);
   if (process.env.EDUWORLD_SHOTS) await (await f.$('dialog.interior-editor-dialog[open]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'rooms-editor.png') });
-  // split off: one room, no plan; on again
+  // split off: one room (the building's floors stay: it is a tall one); on again
+  const floors = s.plan.floors;
   await f.uncheck(ie('split')); await page.waitForTimeout(400);
   s = await state();
-  assert.equal(s.plan, null);
+  assert.deepEqual(s.plan, floors ? { version: 1, rooms: 'single', floors } : null);
   assert.equal(s.rooms.length, 1);
   await f.check(ie('split')); await page.waitForTimeout(400);
-  assert.deepEqual((await state()).plan, { version: 1, rooms: 'auto' });
+  assert.deepEqual((await state()).plan, { version: 1, rooms: 'auto', ...(floors ? { floors } : {}) });
+});
+
+// Floors (step 8): in the entry preview a student goes up the stairs and down to the basement; the room editor adds
+// floors, edits the one above, and will not take away a floor with something on it.
+const shopWithFloors = () => { const l = generatedLesson(['shop']); return { ...l, interiors: { ...l.interiors, bindings: l.interiors.bindings.map((b) => ({ ...b, plan: { version: 1, rooms: 'single', floors: 2, basements: 1 } })) } }; };
+t('entry preview: up the stairs to the 2nd floor and down to the basement; the floor in view is the student\'s', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c30');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().loadModels());
+  await f.evaluate((data) => window.EduWorldTeacher.mapEditor().commit(data, '층 시험 지도'), shopWithFloors());
+  await f.evaluate(() => { const ee = window.EduWorldTeacher.mapEditor().entryEditor; ee.$('asset').value = 'b-shop'; ee.$('asset').dispatchEvent(new Event('change', { bubbles: true })); ee.$('preview').click(); });
+  await f.waitForSelector('dialog.entry-preview-dialog[open]', { timeout: 10000 });
+  await page.waitForTimeout(800);
+  const press = (code) => f.evaluate((c) => { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code: c, key: 'e', bubbles: true })); }, code);
+  const shown = () => f.evaluate(() => { const pv = window.EduWorldTeacher.mapEditor().entryPreview, S = window.EduSpaces, entry = S.bySpace(pv.lesson, pv.actor.spaceId); return { floorId: pv.actor.floorId, profile: pv.view.metrics()?.interior?.profileId, want: entry && S.floorProfile(entry, pv.actor.floorId).id, location: document.querySelector('dialog.entry-preview-dialog [data-entry="location"]').textContent, up: document.querySelector('dialog.entry-preview-dialog [data-entry="stairs-up"]'), }; }).then((x) => ({ ...x, up: undefined }));
+  const toStairs = () => f.evaluate(() => { const pv = window.EduWorldTeacher.mapEditor().entryPreview, S = window.EduSpaces, s = S.floorProfile(S.bySpace(pv.lesson, pv.actor.spaceId), pv.actor.floorId).stairs; Object.assign(pv.actor, { x: s.x, z: s.z }); pv.update(); });
+  await press('KeyE');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().entryPreview.actor.floorId === 'floor-01' && window.EduWorldTeacher.mapEditor().entryPreview.view.metrics()?.interior, null, { timeout: 15000 });
+  await toStairs();
+  await f.waitForFunction(() => !document.querySelector('dialog.entry-preview-dialog [data-entry="stairs-up"]').hidden, null, { timeout: 5000 });
+  assert.match(await f.textContent('dialog.entry-preview-dialog [data-entry="stairs-up"]'), /↑ 2층으로 · E/);
+  assert.match(await f.textContent('dialog.entry-preview-dialog [data-entry="stairs-down"]'), /↓ 지하 1층으로/);
+  await press('KeyE');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().entryPreview.actor.floorId === 'floor-02', null, { timeout: 10000 });
+  await f.waitForFunction(() => { const pv = window.EduWorldTeacher.mapEditor().entryPreview, S = window.EduSpaces; return pv.view.metrics()?.interior?.profileId === S.floorProfile(S.bySpace(pv.lesson, pv.actor.spaceId), 'floor-02').id; }, null, { timeout: 10000 });
+  let now = await shown();
+  assert.match(now.location, /2층$/);
+  if (process.env.EDUWORLD_SHOTS) { await page.waitForTimeout(1000); await (await f.$('dialog.entry-preview-dialog[open]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'floor-2.png') }); }
+  // down: the ground floor, then the basement (on the ground floor's stairs, "down" is a button)
+  await toStairs(); await page.waitForTimeout(300); await press('KeyE');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().entryPreview.actor.floorId === 'floor-01', null, { timeout: 10000 });
+  await toStairs(); await page.waitForTimeout(300);
+  await f.click('dialog.entry-preview-dialog [data-entry="stairs-down"]');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().entryPreview.actor.floorId === 'floor-b1', null, { timeout: 10000 });
+  await f.waitForFunction(() => { const pv = window.EduWorldTeacher.mapEditor().entryPreview, S = window.EduSpaces; return pv.view.metrics()?.interior?.profileId === S.floorProfile(S.bySpace(pv.lesson, pv.actor.spaceId), 'floor-b1').id; }, null, { timeout: 10000 });
+  now = await shown();
+  assert.match(now.location, /지하 1층$/);
+  if (process.env.EDUWORLD_SHOTS) { await page.waitForTimeout(1000); await (await f.$('dialog.entry-preview-dialog[open]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'floor-b1.png') }); }
+});
+
+t('map editor: room editor: floors added, the 2nd floor edited, a floor with something on it is not taken away', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c31');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().loadModels());
+  await f.evaluate((data) => window.EduWorldTeacher.mapEditor().commit(data, '층 편집 지도'), generatedLesson(['shop']));
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().entryEditor.openInterior('b-shop'));
+  await f.waitForSelector('dialog.interior-editor-dialog[open]', { timeout: 10000 });
+  const ie = (name) => `dialog.interior-editor-dialog [data-ie="${name}"]`;
+  const plan = () => f.evaluate(() => window.EduWorldTeacher.mapEditor().lesson.interiors.bindings[0].plan || null);
+  assert.equal(await f.isHidden(ie('floor-tabs')), true, 'one floor: no tabs');
+  await f.selectOption(ie('floors-up'), '2'); await f.selectOption(ie('floors-down'), '1');
+  await f.click(ie('floors-save')); await page.waitForTimeout(500);
+  assert.deepEqual(await plan(), { version: 1, rooms: 'single', floors: 2, basements: 1 });
+  assert.deepEqual(await f.$$eval(ie('floor-tabs') + ' button', (b) => b.map((x) => x.textContent)), ['지하 1층', '1층', '2층']);
+  await f.click(ie('floor-tabs') + ' button:has-text("2층")'); await page.waitForTimeout(300);
+  assert.match(await f.textContent(ie('title')), /· 2층 \(/);
+  // a stool put on the 2nd floor: kept in that floor's settings
+  const frameBox = await page.locator('iframe').first().boundingBox();
+  const at = (x, z) => f.evaluate(([x, z]) => { const e = window.EduWorldTeacher.mapEditor().interiorEditor, v = new THREE.Vector3(x, 0, z).project(e.camera), r = e.canvas.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, [x, z]).then((p) => ({ x: p.x + frameBox.x, y: p.y + frameBox.y }));
+  await f.selectOption(ie('piece'), 'stool'); await f.click(ie('add-piece'));
+  await f.$eval(ie('scene'), (c) => c.scrollIntoView({ block: 'center' }));
+  const spot = await f.evaluate(() => { const e = window.EduWorldTeacher.mapEditor().interiorEditor, S = window.EduSpaces, p = e.room; for (let z = -2; z <= 2; z += 0.5) for (let x = -2; x <= 2; x += 0.5) if (S.interiorWalkable(p, x, z) && Math.abs(x - p.stairs.x) > 2 && Math.abs(z - p.stairs.z) > 0) return { x, z }; return null; });
+  const p = await at(spot.x, spot.z); await page.mouse.click(p.x, p.y); await page.waitForTimeout(500);
+  const saved = await plan();
+  assert.deepEqual(saved.levels['2'].layout.added.map((a) => a.id), ['my-stool-1']);
+  if (process.env.EDUWORLD_SHOTS) await (await f.$('dialog.interior-editor-dialog[open]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'floors-editor.png') });
+  // taking the 2nd floor away is refused while the stool is there
+  await f.selectOption(ie('floors-up'), '1'); await f.click(ie('floors-save')); await page.waitForTimeout(400);
+  assert.match(await f.textContent(ie('status')), /2층에 직접 놓은 물건이\(가\) 있어 층을 줄일 수 없습니다/);
+  assert.equal((await plan()).floors, 2);
 });
 
 t('no page errors, and no console errors beyond the expected ones', async () => {

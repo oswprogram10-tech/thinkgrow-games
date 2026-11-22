@@ -30,8 +30,10 @@
    if(action==='enter_prepare'){const r=S.nearest(this.lesson,a);if(!r||r.asset.id!==data.instanceId)throw Error('ENTRANCE_TOO_FAR');this.pending={instanceId:r.asset.id,token:crypto.randomUUID(),expires:Date.now()+12000};return{token:this.pending.token,profileId:r.profile.id};}
    if(action==='enter_cancel'){this.pending=null;return{ok:true};}
    if(action==='enter_commit'){const p=this.pending,r=p&&S.resolve(this.lesson,p.instanceId);if(!p||p.token!==data.token||p.expires<Date.now()||!r||S.nearest(this.lesson,a)?.asset.id!==r.asset.id)throw Error('ENTRY_EXPIRED');a.spaceId=r.spaceId;a.floorId='floor-01';a.spaceEpoch++;Object.assign(a,S.spawn(r.profile));this.pending=null;}
-   else if(action==='exit'||action==='space_rescue'){if(!entry||action==='exit'&&Math.hypot(a.x-entry.profile.exit.x,a.z-entry.profile.exit.z)>entry.profile.exitRadius)throw Error('EXIT_TOO_FAR');Object.assign(a,S.safeOutside(this.lesson,world,entry));a.spaceId='outdoor';a.floorId='ground';a.spaceEpoch++;}
-   else if(action==='return_to_entry'){if(!entry)throw Error('NOT_INSIDE');Object.assign(a,S.spawn(entry.profile));a.spaceEpoch++;}
+   else if(action==='floor_change'){const p=entry&&S.floorProfile(entry,a.floorId),st=p?.stairs;if(!st||Math.abs(a.x-st.x)>st.width/2+.3||Math.abs(a.z-st.z)>st.depth/2+.3)throw Error('STAIRS_TOO_FAR');if(data.to!==st.up&&data.to!==st.down)throw Error('FLOOR_INVALID');
+    const next=entry.floor(data.to);a.floorId=S.floorIdOf(data.to);Object.assign(a,{x:next.spawn.x,z:next.spawn.z,y:0});a.spaceEpoch++;}
+   else if(action==='exit'||action==='space_rescue'){if(!entry||action==='exit'&&(S.levelOf(a.floorId)!=='1'||Math.hypot(a.x-entry.profile.exit.x,a.z-entry.profile.exit.z)>entry.profile.exitRadius))throw Error('EXIT_TOO_FAR');Object.assign(a,S.safeOutside(this.lesson,world,entry));a.spaceId='outdoor';a.floorId='ground';a.spaceEpoch++;}
+   else if(action==='return_to_entry'){if(!entry)throw Error('NOT_INSIDE');Object.assign(a,S.spawn(entry.profile));a.floorId='floor-01';a.spaceEpoch++;}
    else if(action==='move'){const norm=Math.max(1,Math.hypot(data.x,data.z));for(let i=0;i<4;i++){const x=a.x+data.x/norm*5.4*.025,z=a.z+data.z/norm*5.4*.025;S.moveActor(this.lesson,world,a,{x,z:a.z});S.moveActor(this.lesson,world,a,{x:a.x,z});}a.y=a.spaceId==='outdoor'?S.surfaceHeight(this.lesson,world,a):0;a.heading=Math.atan2(data.x,data.z);this.pending=null;}
    this.update();return{ok:true};
   }

@@ -26,15 +26,15 @@ function command(model,run,actor,input){
  }
  if(['exit','return_to_entry','space_rescue'].includes(input.action)){
   const entry=S.bySpace(run.lesson,a.spaceId);need(entry,'NOT_INSIDE');
-  if(input.action==='return_to_entry'){Object.assign(a,S.spawn(entry.profile));a.spaceEpoch++;delete a.pendingEntry;model.moves.delete(run.id+':'+a.id);}
-  else {need(input.action==='space_rescue'||Math.hypot(a.x-entry.profile.exit.x,a.z-entry.profile.exit.z)<=entry.profile.exitRadius,'EXIT_TOO_FAR');const point=S.safeOutside(run.lesson,world,entry);reset(model,run,a,point);}
+  if(input.action==='return_to_entry'){Object.assign(a,S.spawn(entry.profile));a.floorId='floor-01';a.spaceEpoch++;delete a.pendingEntry;model.moves.delete(run.id+':'+a.id);}
+  else {need(input.action==='space_rescue'||S.levelOf(a.floorId)==='1'&&Math.hypot(a.x-entry.profile.exit.x,a.z-entry.profile.exit.z)<=entry.profile.exitRadius,'EXIT_TOO_FAR');const point=S.safeOutside(run.lesson,world,entry);reset(model,run,a,point);}
   return{ok:true,spaceId:a.spaceId,spaceEpoch:a.spaceEpoch};
  }
  // looking at an object (step 5): only near it, in its room; its words go to this student only. With `answer`,
  // the student's answer to its question is kept for the teacher (the last one counts)
  if(input.action==='inspect'){
   need((a.spaceId||'outdoor')!=='outdoor','NOT_INSIDE');
-  const o=S.objectIn(run.lesson,a.spaceId,input.objectId);need(o&&!o.talk,'OBJECT_NOT_FOUND');need(S.objectDistance(o,a)<=S.REACH,'OBJECT_TOO_FAR');
+  const o=S.objectIn(run.lesson,a.spaceId,input.objectId);need(o&&!o.talk&&o.floor===S.floorIdOf(S.levelOf(a.floorId)),'OBJECT_NOT_FOUND');need(S.objectDistance(o,a)<=S.REACH,'OBJECT_TOO_FAR');
   const key=a.id+':'+a.spaceId+':'+o.id;
   if(input.answer!==undefined){
    need(typeof input.answer==='string'&&o.question,'ANSWER_INVALID');const answer=input.answer.trim().slice(0,500);need(answer,'ANSWER_INVALID');
@@ -48,7 +48,7 @@ function command(model,run,actor,input){
  // and kept for the teacher. With no node: the conversation starts again
  if(input.action==='talk'){
   need((a.spaceId||'outdoor')!=='outdoor','NOT_INSIDE');
-  const o=S.objectIn(run.lesson,a.spaceId,input.objectId);need(o?.talk,'OBJECT_NOT_FOUND');need(S.objectDistance(o,a)<=S.REACH,'OBJECT_TOO_FAR');
+  const o=S.objectIn(run.lesson,a.spaceId,input.objectId);need(o?.talk&&o.floor===S.floorIdOf(S.levelOf(a.floorId)),'OBJECT_NOT_FOUND');need(S.objectDistance(o,a)<=S.REACH,'OBJECT_TOO_FAR');
   if(!run.talks)run.talks={};const key=a.id+':'+a.spaceId+':'+o.id,talk=o.talk;
   if(input.node===undefined)run.talks[key]={node:talk.start};
   else{
@@ -60,6 +60,13 @@ function command(model,run,actor,input){
   }
   const now=talk.nodes.find(n=>n.id===run.talks[key].node);
   return{ok:true,person:{id:o.id,space:o.space,name:talk.name},node:now?{id:now.id,text:now.text,...(now.choices?{choices:now.choices.map(c=>c.text)}:{write:{prompt:now.write.prompt}})}:null};
+ }
+ // the stairs (step 8): from the stairs of a floor to the floor above or below; the student comes out by the stairs
+ if(input.action==='floor_change'){
+  const entry=S.bySpace(run.lesson,a.spaceId);need(entry,'NOT_INSIDE');const p=S.floorProfile(entry,a.floorId),s=p.stairs;
+  need(s&&Math.abs(a.x-s.x)<=s.width/2+.3&&Math.abs(a.z-s.z)<=s.depth/2+.3,'STAIRS_TOO_FAR');need(input.to&&(input.to===s.up||input.to===s.down),'FLOOR_INVALID');
+  const next=entry.floor(input.to);a.floorId=S.floorIdOf(input.to);Object.assign(a,{x:next.spawn.x,z:next.spawn.z,y:0});a.spaceEpoch++;delete a.pendingEntry;model.moves.delete(run.id+':'+a.id);
+  return{ok:true,floorId:a.floorId,spaceEpoch:a.spaceEpoch};
  }
  if(input.action==='move'){
   need(Number.isInteger(input.seq)&&input.seq>0,'SEQUENCE_INVALID');

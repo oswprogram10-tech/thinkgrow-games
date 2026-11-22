@@ -89,7 +89,7 @@
     }
     for(const target of (lesson.landmarks||[])){
       const entry=target.space&&Spaces.bySpace(lesson,target.space);
-      if(target.space?!(entry&&path(lesson,{x:0,z:0},entry.binding.approach[0])&&Spaces.roomReach(entry.profile,target)):!path(lesson,{x:0,z:0},target)){
+      if(target.space?!(entry&&path(lesson,{x:0,z:0},entry.binding.approach[0])&&Spaces.placeReach(entry,target)):!path(lesson,{x:0,z:0},target)){
         unreachableLandmarks.push(target.id);
         reasons.push('목적지에 도달할 수 없습니다: '+(target.name||target.id));
       }
@@ -116,7 +116,8 @@
     for(const p of value.landmarks){
       if(!p||typeof p.id!=='string'||!/^[a-z][a-z0-9_-]{0,23}$/.test(p.id)||Math.abs(p.x)>500||Math.abs(p.z)>500||ids.has(p.id)||typeof p.name!=='string'||p.name.length>32||!p.name.trim()||!Number.isFinite(p.x)||!Number.isFinite(p.z)||(p.space!==undefined&&(typeof p.space!=='string'||!/^interior:[A-Za-z0-9_-]{1,64}$/.test(p.space))))fail('LANDMARK_INVALID');
       // (space: a place inside a building, checked once the buildings' rooms are known)
-      ids.add(p.id);lesson.landmarks.push({id:p.id,name:p.name.trim(),x:p.x,z:p.z,...(p.space!==undefined?{space:p.space}:{})});
+      ids.add(p.id);if(p.floor!==undefined&&(p.space===undefined||![-2,-1,2,3].includes(p.floor)))fail('LANDMARK_INSIDE_INVALID'); // (a floor other than the ground one: step 8)
+      lesson.landmarks.push({id:p.id,name:p.name.trim(),x:p.x,z:p.z,...(p.space!==undefined?{space:p.space}:{}),...(p.floor!==undefined?{floor:p.floor}:{})});
     }
     if(!Array.isArray(value.assets)||value.assets.length>(lesson.schema===2?200:40)||!Array.isArray(value.closures)||value.closures.length>(lesson.schema===2?100:24))fail('ASSETS_INVALID');
     const baseWorld=lesson.schema===2?MapGen.generate(lesson.seed,lesson.map,{anchors:MapGen.anchorsFor({landmarks:lesson.landmarks,closures:Array.isArray(value.closures)?value.closures:[]})}):null,assetIds=new Set();

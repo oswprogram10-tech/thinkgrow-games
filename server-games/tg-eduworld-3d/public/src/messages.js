@@ -81,6 +81,8 @@
   INTERIOR_PEOPLE_LIMIT:'대화하는 인물은 한 수업에 12명까지입니다.',
   TALK_STALE:'대화가 바뀌었어요. 다시 말을 걸어 주세요.',
   TALK_CHOICE_INVALID:'고를 수 없는 답입니다. 다시 말을 걸어 주세요.',
+  STAIRS_TOO_FAR:'계단 위에서 다시 해 주세요.',
+  FLOOR_INVALID:'그 층으로는 이 계단으로 갈 수 없습니다.',
   OBJECT_TOO_FAR:'물건에 더 가까이 가서 살펴봐 주세요.',
   OBJECT_NOT_FOUND:'이 방에 그 물건이 없습니다. 화면을 새로고침해 주세요.',
   STEP_AT_INVALID:'과정 단계가 가리키는 실내 물건이 없습니다. 단계의 물건을 다시 골라 주세요.',

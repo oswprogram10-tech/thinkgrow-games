@@ -39,6 +39,11 @@
      for(const part of source.meshes){const mesh=new T.Mesh(part.geometry,part.material);mesh.matrix.copy(placement).multiply(part.matrixWorld);mesh.matrixAutoUpdate=false;group.add(mesh);meshes.push(mesh);}
      const stand=scene.getObjectByName('model-'+m.id);if(stand)stand.visible=false;scene.add(group);model.props[m.id]='ready';
     }).catch(()=>{model.props[m.id]='failed';});}
+   // the stairs (step 8): which floors they go to, over them
+   if(p.stairs&&typeof document!=='undefined'){const text=[p.stairs.up&&'↑ '+S.levelName(p.stairs.up),p.stairs.down&&'↓ '+S.levelName(p.stairs.down)].filter(Boolean).join('  '),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    canvas.width=256;canvas.height=64;ctx.fillStyle='#fffdf0';ctx.fillRect(0,0,256,64);ctx.fillStyle='#6d5a2d';ctx.font='700 26px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('계단 '+text,128,32);
+    const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;const sprite=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}));sprite.position.set(p.stairs.x,2.3,p.stairs.z);sprite.scale.set(2.4,.6,1);
+    const group=new T.Group();group.name='stairs-label';group.add(sprite);scene.add(group);meshes.push(sprite);}
    return model;
   }
   // a person in the room on screen turns to look at a point (the student talking with them); null: back as placed
@@ -47,20 +52,21 @@
   release(model){model.released=true;const g=new Set(),m=new Set();for(const part of model.meshes||[]){g.add(part.geometry);m.add(part.material);}g.forEach(x=>x.dispose());m.forEach(x=>{x.map?.dispose();x.dispose();});}
   trim(keep){while(this.cache.size>2){const victim=[...this.cache.entries()].filter(([id])=>id!==keep&&id!==this.activeProfile).sort((a,b)=>a[1].used-b[1].used)[0];if(!victim)break;this.release(victim[1]);this.cache.delete(victim[0]);}}
   clearScene(){if(!this.scene)return;for(const player of this.players.values()){player.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});}this.players.clear();for(const model of this.cache.values())if(model.scene.parent===this.scene)this.scene.remove(model.scene);this.scene=null;}
-  mount(entry,host){
-   const model=this.cache.get(entry.profile.id);if(!model)return false;
-   this.clearScene();this.scene=new T.Scene();this.scene.background=new T.Color(0xe6e5d9);
-   this.scene.add(new T.HemisphereLight(0xfff8e9,0x9eaa9a,.8));const sun=new T.DirectionalLight(0xffffff,.45);sun.position.set(-4,9,5);this.scene.add(sun);
-   this.scene.add(model.scene);this.lastSpace=entry.spaceId;this.activeProfile=entry.profile.id;this.zoomBase=host?.zoom||1;this.trim(entry.profile.id);return true;
+  mount(entry,host,p=entry.profile){
+   const model=this.cache.get(p.id);if(!model)return false;
+   // (a basement: no daylight, a little darker, still bright enough to see things by)
+   this.clearScene();this.scene=new T.Scene();this.scene.background=new T.Color(p.basement?0xc9c6bc:0xe6e5d9);
+   this.scene.add(new T.HemisphereLight(0xfff8e9,0x9eaa9a,p.basement?.68:.8));const sun=new T.DirectionalLight(p.basement?0xfff1d6:0xffffff,p.basement?.32:.45);sun.position.set(-4,9,5);this.scene.add(sun);
+   this.scene.add(model.scene);this.lastSpace=entry.spaceId;this.activeProfile=p.id;this.zoomBase=host?.zoom||1;this.trim(p.id);return true;
   }
   place(p,yaw,tilt,distance,center={x:0,z:0}){const centerY=p.height/3;this.camera.position.set(center.x+Math.sin(yaw)*Math.cos(tilt)*distance,centerY+Math.sin(tilt)*distance,center.z+Math.cos(yaw)*Math.cos(tilt)*distance);this.camera.lookAt(center.x,centerY,center.z);this.camera.updateMatrixWorld(true);}
   // the lesson's places in this room: a ring on the floor and the name above it; the task's goal ringed brighter
-  places(lesson,spaceId,goal){
-   const list=(lesson.landmarks||[]).filter(p=>p.space===spaceId),key=JSON.stringify([spaceId,list,goal?.space===spaceId?[goal.x,goal.z]:null]);
+  places(lesson,spaceId,goal,level='1'){
+   const list=(lesson.landmarks||[]).filter(p=>p.space===spaceId&&S.levelOfPlace(p)===level),key=JSON.stringify([spaceId,level,list,goal?.space===spaceId?[goal.x,goal.z]:null]);
    if(this.placeKey===key&&this.placeGroup?.parent===this.scene)return;this.placeKey=key;
    if(this.placeGroup){this.placeGroup.parent?.remove(this.placeGroup);this.placeGroup.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();});}
    const group=new T.Group();group.name='places';this.placeGroup=group;this.scene.add(group);
-   for(const p of list){const isGoal=goal&&goal.space===spaceId&&Math.hypot(goal.x-p.x,goal.z-p.z)<.01;
+   for(const p of list){const isGoal=goal&&goal.space===spaceId&&S.levelOfPlace(goal)===level&&Math.hypot(goal.x-p.x,goal.z-p.z)<.01;
     const ring=new T.Mesh(new T.RingGeometry(isGoal?.55:.45,isGoal?.8:.62,32),new T.MeshBasicMaterial({color:new T.Color(isGoal?0xe0a43c:0xb28b44).convertSRGBToLinear(),side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.03,p.z);group.add(ring);
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),font='700 26px sans-serif';ctx.font=font;const width=Math.max(160,Math.min(512,Math.ceil(ctx.measureText(p.name).width)+32));canvas.width=width;canvas.height=56;
     ctx.fillStyle='#fffdf0';ctx.fillRect(0,0,width,56);ctx.fillStyle='#6d805d';ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.name,width/2,28);
@@ -75,16 +81,17 @@
   }
   frame(host,spaceId,delta){
    const state=host.state,entry=S.bySpace(state.run.lesson,spaceId);if(!entry)return false;
-   const p=entry.profile;
+   // the floor in view (step 8): the student's own; the teacher's chosen one
+   const level=S.levelOf(host.displayFloor),p=S.floorProfile(entry,host.displayFloor);
    if(!this.cache.has(p.id)){
     if(!this.pending.has(p.id)&&!this.errors.has(p.id))this.prepare(p).catch(()=>{});
     if(this.lastSpace!==spaceId){this.clearScene();this.scene=new T.Scene();this.scene.background=new T.Color(0xe6e5d9);this.lastSpace=spaceId;}
     host.renderer.render(this.scene,this.camera);return true;
    }
-   if(this.activeProfile!==p.id||!this.scene||this.lastSpace!==spaceId||this.scene.children.length===0)this.mount(entry,host);
+   if(this.activeProfile!==p.id||!this.scene||this.lastSpace!==spaceId||this.scene.children.length===0)this.mount(entry,host,p);
    // A loading scene has no loaded model yet; mount it when loading completes.
-   if(!this.scene.children.some(child=>child===this.cache.get(p.id).scene))this.mount(entry,host);
-   const targets=state.run.players.filter(a=>(a.spaceId||'outdoor')===spaceId),visible=new Set(targets.map(x=>x.id));
+   if(!this.scene.children.some(child=>child===this.cache.get(p.id).scene))this.mount(entry,host,p);
+   const targets=state.run.players.filter(a=>(a.spaceId||'outdoor')===spaceId&&S.levelOf(a.floorId)===level),visible=new Set(targets.map(x=>x.id));
    for(const [id,mesh]of this.players)mesh.visible=visible.has(id);
    for(const target of targets){const mesh=this.players.get(target.id)||this.avatar(target.id),epoch=target.spaceEpoch||0;
     if(mesh.userData.epoch!==epoch){mesh.position.set(target.x,target.y||0,target.z);mesh.userData.epoch=epoch;}
@@ -94,8 +101,8 @@
    const aspect=host.width/host.height,yaw=host.yaw,tilt=Math.max(.7,Math.min(1.3,host.tilt)),zoom=Math.max(.7,Math.min(1.8,host.zoom/(this.zoomBase||1)));
    // a floor of several rooms (step 7): the camera keeps to the room the student is in (moving there smoothly);
    // the teacher, or a floor of one room, sees the whole floor
-   const self=state.actor.role==='student'&&targets.find(t=>t.id===state.actor.id),room=(p.rooms?.length>1&&self&&S.roomAt(p,self.x,self.z))||this.focusRoom&&p.rooms?.find(r=>r.id===this.focusRoom.id)&&this.focusRoom||null;
-   if(room)this.focusRoom=room;const focus=room||{id:'all',x:0,z:0,width:p.width,depth:p.depth};
+   const self=state.actor.role==='student'&&targets.find(t=>t.id===state.actor.id),room=(p.rooms?.length>1&&self&&S.roomAt(p,self.x,self.z))||(p.rooms?.length>1&&this.focusRoom?.profileId===p.id?this.focusRoom:null);
+   if(room)this.focusRoom={...room,profileId:p.id};const focus=room||{id:'all',x:0,z:0,width:p.width,depth:p.depth};
    const fitKey=[p.id,focus.id,p.width,p.depth,yaw.toFixed(3),tilt.toFixed(3),aspect.toFixed(3)].join();
    if(this.fitKey!==fitKey){this.fitKey=fitKey;this.camera.aspect=aspect;this.camera.updateProjectionMatrix();
     const fits=distance=>{this.place(p,yaw,tilt,distance,focus);for(const x of [focus.x-focus.width/2,focus.x+focus.width/2])for(const y of [0,p.height])for(const z of [focus.z-focus.depth/2,focus.z+focus.depth/2]){const v=new T.Vector3(x,y,z).project(this.camera);if(Math.abs(v.x)>.9||Math.abs(v.y)>.9||v.z>1)return false;}return true;};
@@ -108,14 +115,16 @@
    for(const part of this.cache.get(p.id).meshes){const name=part.parent?.name||'';
     if(p.rooms?.length>1){ // (every wall, outer or between rooms, on the camera's side of the room in view is cut away)
      // (and tall furniture of the rooms in front of it: it would hide the room)
-     const wall=/^(wall-|door-lintel|inner-)/.test(name),c=part.position,ahead=((c.x-focus.x)*dx+(c.z-focus.z)*dz)-reach;part.visible=wall?ahead<-.3:!(ahead>.3&&(part.geometry.parameters?.height||0)>1.2);continue;}
+     // (a wall hides only when all of it is on that side: a long side wall stays)
+     const wall=/^(wall-|door-lintel|inner-)/.test(name),c=part.position,g=part.geometry.parameters||{},ahead=((c.x-focus.x)*dx+(c.z-focus.z)*dz)-reach,near=ahead-Math.abs(dx)*(g.width||0)/2-Math.abs(dz)*(g.depth||0)/2;
+     part.visible=wall?near<-.3:!(ahead>.3&&(g.height||0)>1.2);continue;}
     part.visible=!((name.startsWith('wall-south')||name==='door-lintel')&&Math.cos(yaw)>.25)&&!(name.startsWith('wall-north')&&Math.cos(yaw)<-.25)&&!(name.startsWith('wall-east')&&Math.sin(yaw)>.25)&&!(name.startsWith('wall-west')&&Math.sin(yaw)<-.25);}
-   this.places(state.run.lesson,spaceId,host.interiorGoal);
+   this.places(state.run.lesson,spaceId,host.interiorGoal,level);
    host.renderer.render(this.scene,this.camera);return true;
   }
   // what the room on screen is (for the screen's metrics): its id, how many boxes, which walls show
   describe(){const model=this.activeProfile&&this.cache.get(this.activeProfile);if(!model||!this.scene)return null;
-   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,objects:model.meshes.filter(m=>/^info-/.test(m.parent?.name||'')).length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort(),room:this.focusRoom&&this.lastProfile===this.activeProfile?this.focusRoom.id:null};}
+   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,objects:model.meshes.filter(m=>/^info-/.test(m.parent?.name||'')).length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort(),room:this.focusRoom&&this.focusRoom.profileId===this.activeProfile?this.focusRoom.id:null};}
   dispose(){this.disposed=true;for(const controller of this.controllers.values())controller.abort();this.controllers.clear();this.clearScene();for(const model of this.cache.values())this.release(model);this.cache.clear();this.errors.clear();}
  }
  window.EduInteriorView=InteriorView;

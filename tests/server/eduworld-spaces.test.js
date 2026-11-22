@@ -726,7 +726,7 @@ test('eduworld spaces (people, server): a conversation goes node by node, near t
 test('eduworld spaces (rooms of a floor): a large new building is split into a front room and rooms behind, each reached through its door', () => {
   const lesson = generatedLesson(['office'], { large: true });
   const b = S.bindingList(lesson)[0], entry = S.resolve(lesson, b.instanceId), p = entry.profile;
-  assert.deepEqual(b.plan, { version: 1, rooms: 'auto' }, 'joined with a plan');
+  assert.equal(b.plan?.rooms, 'auto', 'joined with a plan that splits');
   assert.ok(p.rooms.length >= 2, 'rooms: ' + p.rooms.map((r) => r.name));
   assert.equal(S.roomAt(p, p.spawn.x, p.spawn.z).id, 'r1', 'the way in is in the front room');
   // every room has floor a student reaches from the door; pieces are named after their room
@@ -741,8 +741,8 @@ test('eduworld spaces (rooms of a floor): a large new building is split into a f
   assert.equal(S.interiorWalkable(p, door.x + 2, door.z), false, 'the wall');
   assert.equal(S.interiorWalkable(p, door.x, door.z), true, 'the door');
   assert.equal(S.insideName(entry, { x: p.spawn.x, z: p.spawn.z }), entry.spec.name + ' · 1층 · ' + p.rooms[0].name);
-  // a small building keeps one room and no plan, as before
-  const small = generatedLesson(['office']);
+  // a small, low building keeps one room and no plan, as before
+  const small = generatedLesson(['shop']);
   assert.equal(S.bindingList(small)[0].plan, undefined);
   assert.equal(S.resolve(small, S.bindingList(small)[0].instanceId).profile.rooms.length, 1);
 });
@@ -751,7 +751,7 @@ test('eduworld spaces (rooms of a floor): names, uses, doors and another split; 
   const lesson = generatedLesson(['office'], { large: true });
   const id = S.bindingList(lesson)[0].instanceId, p = S.resolve(lesson, id).profile;
   const withPlan = (plan, layout) => ({ ...lesson, interiors: { ...lesson.interiors, bindings: S.bindingList(lesson).map((x) => (x.instanceId === id ? { ...x, plan, ...(layout ? { layout } : {}) } : x)) } });
-  const room = (plan) => S.resolve(L.validateDraft(withPlan(plan)), id);
+  const base = S.bindingList(lesson)[0].plan, room = (plan) => S.resolve(L.validateDraft(withPlan({ ...base, ...plan })), id);
   // a name is not part of the room's shape; it is read from the lesson
   const named = room({ version: 1, rooms: 'auto', names: { r2: '교무실' } });
   assert.equal(named.profile.id, p.id);
@@ -793,4 +793,92 @@ test('eduworld spaces (rooms of a floor, server): a student walks from the front
   Object.assign(actor(0), { x: door.x + 2.5, z: door.z + 1 });
   walk(0, 0, -1, 1);
   assert.equal(S.roomAt(p, actor(0).x, actor(0).z).id, 'r1');
+});
+
+// ---- Step 8: floors above ground and below ----
+/** The shop with `plan` set (floors, basements, levels). */
+const withFloors = (plan, lesson = generatedLesson(['shop'])) => L.validateDraft({ ...lesson, interiors: { ...lesson.interiors, bindings: S.bindingList(lesson).map((b) => (b.instanceId === 'b-shop' ? { ...b, plan: { version: 1, rooms: 'single', ...plan } } : b)) } });
+
+test('eduworld spaces (floors): floors above and below, joined by stairs at the same spot; a basement has no windows', () => {
+  const lesson = withFloors({ floors: 2, basements: 1 }), entry = S.resolve(lesson, 'b-shop');
+  assert.deepEqual(entry.levels, ['b1', '1', '2']);
+  const ground = entry.profile, up = entry.floor('2'), down = entry.floor('b1');
+  assert.deepEqual([ground.stairs.up, ground.stairs.down, up.stairs.up, up.stairs.down, down.stairs.up, down.stairs.down], ['2', 'b1', null, '1', '1', null]);
+  assert.deepEqual([up.stairs.x, up.stairs.z, down.stairs.x], [ground.stairs.x, ground.stairs.z, ground.stairs.x], 'the same spot');
+  assert.ok(ground.exit && !up.exit && !down.exit, 'the way out is on the ground floor only');
+  assert.ok(up.boxes.some((b) => b.name === 'wall-south') && !up.boxes.some((b) => b.name === 'door-lintel'), 'no door above');
+  assert.ok(down.basement && !down.boxes.some((b) => /window/.test(b.name)), 'no windows below');
+  assert.ok(up.boxes.some((b) => /window/.test(b.name)));
+  for (const [level, p] of Object.entries({ 1: ground, 2: up, b1: down })) {
+    assert.ok(S.interiorWalkable(p, p.stairs.x, p.stairs.z), level + ': the stairs are clear');
+    assert.ok(S.roomReach(p, { x: p.stairs.x, z: p.stairs.z }), level + ': reached');
+  }
+  assert.notEqual(up.id, ground.id);
+  assert.ok(up.pieces.every((x) => x.source !== 'generated' || /^l2-/.test(x.id)), 'pieces named after their floor');
+  assert.equal(S.insideName(entry, { floorId: 'floor-b1', x: 0, z: 0 }), entry.spec.name + ' · 지하 1층');
+  // a building with a plan of one floor is as it was
+  const one = withFloors({}), noFloors = S.resolve(one, 'b-shop').profile;
+  assert.equal(noFloors.stairs, null);
+  // refused: too many, below 1, over 4 in all, settings for a floor that is not there, an id used on two floors
+  for (const bad of [{ floors: 4 }, { floors: 0 }, { basements: 3 }, { floors: 3, basements: 2 }, { floors: 2, levels: { 3: { variant: 1 } } }, { floors: 2, levels: { 1: { variant: 1 } } }])
+    assert.equal(outcome({ ...one, interiors: { ...one.interiors, bindings: [{ ...S.bindingList(one)[0], plan: { version: 1, rooms: 'single', ...bad } }] } }), 'INTERIOR_PLAN_INVALID', JSON.stringify(bad));
+  const spot = (p) => { for (let z = -2; z <= 2; z += 0.5) for (let x = -2; x <= 2; x += 0.5) if (S.interiorWalkable(p, x, z) && Math.abs(x - p.stairs.x) > 2) return { x, z }; return null; };
+  const at = spot(up), crate = { id: 'my-crate-1', piece: 'stool', ...at };
+  const upLayout = withFloors({ floors: 2, levels: { 2: { layout: { added: [crate] } } } });
+  assert.ok(S.resolve(upLayout, 'b-shop').floor('2').pieces.some((x) => x.id === 'my-crate-1'), 'a piece on the floor above');
+  assert.ok(!S.resolve(upLayout, 'b-shop').profile.pieces.some((x) => x.id === 'my-crate-1'));
+  assert.equal(outcome({ ...upLayout, interiors: { ...upLayout.interiors, bindings: [{ ...S.bindingList(upLayout)[0], layout: { added: [{ ...crate }] } }] } }), 'INTERIOR_LAYOUT_INVALID', 'the same id on two floors');
+});
+
+test('eduworld spaces (floors): places and objects on a floor; readiness goes up the stairs', () => {
+  const lesson = withFloors({ floors: 2 }), up = S.resolve(lesson, 'b-shop').floor('2');
+  let spot = null;
+  for (let z = -2; z <= 2 && !spot; z += 0.5) for (let x = -2; x <= 2 && !spot; x += 0.5) if (S.roomReach(up, { x, z }) && Math.abs(x - up.stairs.x) > 2) spot = { x, z };
+  const placed = (floor) => ({ ...lesson, landmarks: lesson.landmarks.map((p) => (p.id === 'library' ? { ...p, ...spot, space: 'interior:b-shop', ...(floor !== undefined ? { floor } : {}) } : p)) });
+  const ok = L.validateDraft(placed(2));
+  assert.equal(ok.landmarks.find((p) => p.id === 'library').floor, 2);
+  assert.equal(L.checkReadiness(ok).ready, true, L.checkReadiness(ok).reasons.join(', '));
+  assert.equal(outcome(placed(3)), 'LANDMARK_INSIDE_INVALID', 'no 3rd floor');
+  assert.equal(outcome(placed(0)), 'LANDMARK_INSIDE_INVALID');
+  assert.equal(outcome({ ...lesson, landmarks: lesson.landmarks.map((p) => (p.id === 'library' ? { ...p, floor: 2 } : p)) }), 'LANDMARK_INSIDE_INVALID', 'a floor needs a building');
+  // an object on the floor above: found there, with its floor
+  const words = withFloors({ floors: 2, levels: { 2: { layout: { added: [{ id: 'my-display-1', piece: 'display', ...spot, info: { title: '2층 전시' } }] } } } });
+  const object = S.objectIn(words, 'interior:b-shop', 'my-display-1');
+  assert.deepEqual([object.floor, object.title], ['floor-02', '2층 전시']);
+  assert.equal(S.nearObject(words, { spaceId: 'interior:b-shop', floorId: 'floor-02', x: object.x, z: object.z + object.depth / 2 + 0.5 })?.id, 'my-display-1');
+  assert.equal(S.nearObject(words, { spaceId: 'interior:b-shop', floorId: 'floor-01', x: object.x, z: object.z + object.depth / 2 + 0.5 }), null, 'not from the floor below');
+});
+
+test('eduworld spaces (floors, server): up and down the stairs, out only from the ground floor, objects on their floor only', () => {
+  const lesson = withFloors({ floors: 2, basements: 1, levels: { 2: { layout: { added: [{ id: 'my-display-1', piece: 'display', x: 0, z: 0.5, info: { title: '위층 전시', text: '2층에만 있어요.' } }] } } } });
+  const { run, cmd, actor } = exploreRun(lesson);
+  const entry = S.resolve(run.lesson, 'b-shop'), s = entry.profile.stairs;
+  Object.assign(actor(0), { x: entry.outside.x, z: entry.outside.z });
+  cmd(0, { action: 'enter_commit', token: cmd(0, { action: 'enter_prepare', instanceId: 'b-shop' }).token });
+  assert.equal(actor(0).floorId, 'floor-01');
+  assert.equal(cmd(0, { action: 'floor_change', to: '2' }).error, 'STAIRS_TOO_FAR');
+  Object.assign(actor(0), { x: s.x, z: s.z });
+  assert.equal(cmd(0, { action: 'floor_change', to: '3' }).error, 'FLOOR_INVALID');
+  const went = cmd(0, { action: 'floor_change', to: '2' });
+  assert.equal(went.floorId, 'floor-02');
+  assert.deepEqual([actor(0).x, actor(0).z], [entry.floor('2').spawn.x, entry.floor('2').spawn.z]);
+  assert.match(S.insideName(entry, actor(0)), / · 2층$/);
+  // the object above, from above only
+  const object = S.objectIn(run.lesson, 'interior:b-shop', 'my-display-1');
+  Object.assign(actor(0), { x: object.x, z: object.z + object.depth / 2 + 0.5 });
+  assert.equal(cmd(0, { action: 'inspect', objectId: 'my-display-1' }).object.text, '2층에만 있어요.');
+  // no way out here: the exit's spot on this floor is not an exit
+  Object.assign(actor(0), { x: entry.profile.exit.x, z: entry.profile.exit.z });
+  assert.equal(cmd(0, { action: 'exit' }).error, 'EXIT_TOO_FAR');
+  // down twice: the ground floor, then the basement; and the object is not there
+  Object.assign(actor(0), { x: s.x, z: s.z });
+  assert.equal(cmd(0, { action: 'floor_change', to: '1' }).floorId, 'floor-01');
+  Object.assign(actor(0), { x: s.x, z: s.z });
+  assert.equal(cmd(0, { action: 'floor_change', to: 'b1' }).floorId, 'floor-b1');
+  Object.assign(actor(0), { x: object.x, z: object.z + object.depth / 2 + 0.5 });
+  assert.equal(cmd(0, { action: 'inspect', objectId: 'my-display-1' }).error, 'OBJECT_NOT_FOUND');
+  // back to the way in: the ground floor
+  cmd(0, { action: 'return_to_entry' });
+  assert.equal(actor(0).floorId, 'floor-01');
+  assert.equal(cmd(0, { action: 'exit' }).spaceId, 'outdoor');
 });

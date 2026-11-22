@@ -39,7 +39,7 @@ const clone=Lessons.clone;
 // a building's entry commands, and whether a run's students have spaces (explore runs, and lesson runs of maps with buildings to enter)
 // the words of the objects in rooms are for the student who inspects one, near it: a student's copy of the lesson has their titles only
 function hideObjectWords(lesson){for(const b of lesson.interiors?.bindings||[])for(const a of b.layout?.added||[]){if(a.info)a.info={title:a.info.title};if(a.talk)a.talk={name:a.talk.name};}}
-const SPACE_ACTIONS=['enter_prepare','enter_commit','enter_cancel','exit','return_to_entry','space_rescue','inspect','talk'];
+const SPACE_ACTIONS=['enter_prepare','enter_commit','enter_cancel','exit','return_to_entry','space_rescue','inspect','talk','floor_change'];
 const spacesIn=run=>Object.values(run.actors).some(a=>a.spaceId!==undefined);
 // The first phase of a round for this lesson's subject.
 const firstPhase=lesson=>lesson.subject==='english'?'checkpoint':lesson.subject==='social'?'guide':'work';
@@ -174,7 +174,7 @@ class Classroom{
  // (Free exploration walks with Spaces.moveActor in server/spaces.cjs instead.)
  // A task's checkpoint or place is reached in its own space: a place inside a building only in that room.
  arrive(run,pair,task,a){
-  const at=p=>p&&(a.spaceId||'outdoor')===(p.space||'outdoor')&&Math.hypot(a.x-p.x,a.z-p.z)<1.25;
+  const at=p=>p&&(a.spaceId||'outdoor')===(p.space||'outdoor')&&(!p.space||Spaces.levelOf(a.floorId)===Spaces.levelOfPlace(p))&&Math.hypot(a.x-p.x,a.z-p.z)<1.25; // (inside: on the place's floor too)
   if(task.kind==='route'&&pair.phase==='checkpoint'&&at(task.checkpoint)){pair.phase='guide';this.save();}
   if(['route','facility'].includes(task.kind)&&pair.phase==='travel'&&at(task.target))this.finish(run,pair);
  }
@@ -225,7 +225,7 @@ class Classroom{
     // a step done in front of an object: a student who walks (explore, or the pair's runner) answers there
     const at=run.process.step.at,me=run.actors[actor.id];
     const walks=me?.spaceId!==undefined&&(run.mode==='explore'||this.role(this.pairFor(run,actor.id),actor.id)==='runner'); // (the pair's guide does not walk: answers anywhere)
-    if(at&&walks){const o=Spaces.objectIn(run.lesson,at.space,at.objectId);need(o&&me.spaceId===at.space&&Spaces.objectDistance(o,me)<=Spaces.REACH,'OBJECT_TOO_FAR',409);}
+    if(at&&walks){const o=Spaces.objectIn(run.lesson,at.space,at.objectId);need(o&&me.spaceId===at.space&&me.floorId===o.floor&&Spaces.objectDistance(o,me)<=Spaces.REACH,'OBJECT_TOO_FAR',409);}
     const answer=text(input.answer,500);
     const key=actor.id+':'+run.process.processId+':'+run.process.step.id;
     const responseItem={studentId:actor.id,studentName:actor.name,processId:run.process.processId,stepId:run.process.step.id,stepIndex:run.process.stepIndex,answer,submittedAt:this.now()};
