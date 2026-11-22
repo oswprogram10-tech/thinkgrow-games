@@ -11,11 +11,13 @@ cd sources/edu-runner-3d
 npm ci --ignore-scripts      # 설치 스크립트는 돌리지 않습니다
 npm run build                # tsc(형 검사) 후 vite build -> ../../server-games/tg-edu-runner-3d/public/teacher/
 npm run build:three          # 학생 화면용 three.js 일부 -> ../../server-games/tg-edu-runner-3d/public/vendor/three/three.lite.js
+npm run build:models         # 3D 모델(models/, Kenney CC0) -> ../../server-games/tg-edu-runner-3d/public/js/models.js
 ```
 
 - 소스를 고쳤으면 빌드한 뒤 `public/teacher/`의 변경까지 함께 커밋합니다(`assets/` 파일 이름은 내용 해시라 바뀝니다).
 - 새 의존 모듈을 더하지 않습니다. 더하면 `package-lock.json`의 `resolved`가 모두 `https://registry.npmjs.org/`인지 확인합니다.
 - `three`는 이 화면(교사 화면)이 쓰지 않습니다. 학생 화면이 읽는 three.js는 `npm run build:three`로 만듭니다: `three-lite/entry.js`에 적은 것만 묶어(트리 셰이킹) `server-games/tg-edu-runner-3d/public/vendor/three/three.lite.js`로 냅니다(커밋함, 약 540KB, 전체 라이브러리 2.1MB 대신). 학생 화면(`public/js/game.js`)이 three의 새 클래스를 쓰면 `entry.js`에 이름을 더하고 다시 빌드합니다.
+- 3D 모델은 `models/`의 Kenney CC0 GLB입니다(출처·커밋은 `models/CREDITS.md`). `npm run build:models`(`tools/build-models.mjs`)가 팔레트 색을 정점 색으로 굽고, 게임 크기로 맞추고, 외곽선용 매끈한 법선을 더해 `public/js/models.js`(약 90KB, 커밋함)로 냅니다. 게임은 실행 중에 모델이나 이미지를 받지 않습니다(샌드박스 프레임). 모델을 더하려면 GLB와 그 키트의 `colormap.png`를 `models/<키트>/`에 넣고 `tools/build-models.mjs`의 `MODELS`에 크기와 함께 적습니다.
 
 ## 화면이 지키는 것
 

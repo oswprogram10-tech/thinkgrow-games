@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three/three.lite.js'; // the parts of three.js this screen uses (sources/edu-runner-3d: npm run build:three)
 import './game-rules.js';
+import MODELS from './models.js'; // CC0 models by Kenney, built by sources/edu-runner-3d (npm run build:models)
 const Rules = globalThis.EduRules;
 // tg-client.js (loaded before this module) gives TgClient: session-path addresses, retrying fetch, who I am.
 
@@ -198,9 +199,62 @@ const matCache = new Map();
 const mat = (c, opts = {}) => {
   const key = c + JSON.stringify(opts);
   let m = matCache.get(key);
-  if (!m) matCache.set(key, m = new THREE.MeshLambertMaterial({ color: c, ...opts }));
+  if (!m) matCache.set(key, m = new THREE.MeshToonMaterial({ color: c, ...opts }));
   return m;
 };
+
+/* =============== Models (toon shading, black outline) =============== */
+// Each model is its colour per vertex (one shared material) plus an inverted hull for the outline: the same mesh,
+// pushed out along its smoothed normals and drawn black from the back. Both are shared by every copy (batched).
+const OUTLINE = 0.035; // m
+const toonMat = new THREE.MeshToonMaterial({ vertexColors: true });
+const inkMat = new THREE.MeshBasicMaterial({ color: 0x14121a, side: THREE.BackSide });
+const fromB64 = (text, T) => { const bin = atob(text); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new T(u8.buffer); };
+function modelGeos(d) {
+  const p = fromB64(d.p, Float32Array), o = fromB64(d.o, Int8Array);
+  const index = new THREE.BufferAttribute(fromB64(d.i, Uint16Array), 1);
+  const fill = new THREE.BufferGeometry();
+  fill.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  fill.setAttribute('normal', new THREE.BufferAttribute(fromB64(d.n, Int8Array), 3, true));
+  fill.setAttribute('color', new THREE.BufferAttribute(fromB64(d.c, Uint8Array), 3, true));
+  fill.setIndex(index);
+  const hull = new Float32Array(p.length);
+  for (let k = 0; k < p.length; k++) hull[k] = p[k] + (o[k] / 127) * OUTLINE;
+  const line = new THREE.BufferGeometry();
+  line.setAttribute('position', new THREE.BufferAttribute(hull, 3));
+  line.setIndex(index);
+  return { fill, line };
+}
+const modelCache = new Map();
+/** A copy of a model (feet at y = 0; centre: its middle at y = 0 instead). */
+function model(name, { centre = false } = {}) {
+  let g = modelCache.get(name);
+  if (!g) modelCache.set(name, g = modelGeos(MODELS[name]));
+  const group = new THREE.Group();
+  const fill = new THREE.Mesh(g.fill, toonMat), line = new THREE.Mesh(g.line, inkMat);
+  if (centre) fill.position.y = line.position.y = -MODELS[name].size[1] / 2;
+  group.add(fill, line);
+  return group;
+}
+/** A model made of parts that turn about their joints (the runner): { root, parts: name -> group }. */
+function partsModel(name) {
+  const root = new THREE.Group(), parts = {};
+  const list = MODELS[name].parts;
+  list.forEach((pt, k) => {
+    const g = new THREE.Group();
+    const up = pt.parent >= 0 ? list[pt.parent].at : [0, 0, 0];
+    g.position.set(pt.at[0] - up[0], pt.at[1] - up[1], pt.at[2] - up[2]);
+    if (pt.p) {
+      const key = `${name}:${k}`;
+      let geos = modelCache.get(key);
+      if (!geos) modelCache.set(key, geos = modelGeos(pt));
+      g.add(new THREE.Mesh(geos.fill, toonMat), new THREE.Mesh(geos.line, inkMat));
+    }
+    (pt.parent >= 0 ? parts[list[pt.parent].name] : root).add(g);
+    parts[pt.name] = g;
+  });
+  return { root, parts };
+}
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
 function box(w, h, d, color, opts = {}) {
   const m = new THREE.Mesh(boxGeo, mat(color, opts));
@@ -210,20 +264,8 @@ function box(w, h, d, color, opts = {}) {
 
 /* =============== 플레이어 모델 & 쉴드 돔 =============== */
 const player = new THREE.Group();
-const body = box(0.8, 1.0, 0.55, 0x3b82f6);
-body.position.y = 0.8;
-const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), mat(0xfcd34d));
-head.position.y = 1.55;
-const cap = box(0.4, 0.1, 0.45, 0xef4444);
-cap.position.set(0, 1.75, 0.05);
-const armL = box(0.2, 0.7, 0.25, 0x60a5fa);
-armL.position.set(-0.55, 0.85, 0);
-const armR = box(0.2, 0.7, 0.25, 0x60a5fa);
-armR.position.set(0.55, 0.85, 0);
-const legL = box(0.28, 0.55, 0.3, 0x1e3a8a);
-legL.position.set(-0.22, 0.27, 0);
-const legR = box(0.28, 0.55, 0.3, 0x1e3a8a);
-legR.position.set(0.22, 0.27, 0);
+const runner = partsModel('runner'); // a small robot (Kenney, CC0): legs, torso, arms and antenna turn about their joints
+const { 'arm-left': armL, 'arm-right': armR, 'leg-left': legL, 'leg-right': legR } = runner.parts;
 
 const shieldMesh = new THREE.Mesh(
   new THREE.SphereGeometry(1.2, 16, 12),
@@ -232,7 +274,7 @@ const shieldMesh = new THREE.Mesh(
 shieldMesh.position.y = 1.0;
 shieldMesh.visible = false;
 
-player.add(body, head, cap, armL, armR, legL, legR, shieldMesh);
+player.add(runner.root, shieldMesh);
 
 const blob = new THREE.Mesh(new THREE.CircleGeometry(0.65, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 }));
 blob.rotation.x = -Math.PI / 2;
@@ -420,23 +462,10 @@ roadMesh.position.set(0, 0, 0);
 scene.add(roadMesh);
 
 // 횃불 및 사원 기둥 환경 오브젝트 풀
-const torchFlames = [];
-function createTorchPedestal(x, z) {
-  const g = new THREE.Group();
-  const base = box(0.5, 0.4, 0.5, 0x475569);
-  base.position.y = 0.2;
-  const pillar = box(0.3, 1.4, 0.3, 0x64748b);
-  pillar.position.y = 1.1;
-  const bowl = box(0.6, 0.25, 0.6, 0x334155);
-  bowl.position.y = 1.9;
-  const flameCore = box(0.25, 0.45, 0.25, 0xf97316);
-  flameCore.position.y = 2.2;
-  const flameGlow = box(0.18, 0.35, 0.18, 0xfacc15);
-  flameGlow.position.y = 2.22;
-  g.add(base, pillar, bowl, flameCore, flameGlow);
-  g.position.set(x, 0, z);
-
-  torchFlames.push({ flameCore, flameGlow, phase: Math.random() * Math.PI * 2 });
+function createTorchPedestal(x, z) { // a bush at the side of the road (Kenney, CC0)
+  const g = model('bush');
+  g.position.set(x + Math.sign(x) * 0.6, 0, z);
+  g.rotation.y = Math.random() * Math.PI * 2;
   return g;
 }
 
@@ -452,18 +481,16 @@ for (let i = 0; i < TORCH_N; i++) {
 
 const PILLAR_N = 18;
 const pillars = [];
-const decoMat = new THREE.MeshLambertMaterial({ color: 0x9a641a }); // its colour follows the theme: not shared
+const decoMat = new THREE.MeshToonMaterial({ color: 0x9a641a }); // its colour follows the theme: not shared
 for (let i = 0; i < PILLAR_N; i++) {
-  const pg = new THREE.Group();
-  const pL = new THREE.Mesh(boxGeo, decoMat);
-  const pR = new THREE.Mesh(boxGeo, decoMat);
-  const hL = 2.5 + Math.random() * 4.5;
-  const hR = 2.5 + Math.random() * 4.5;
-  pL.scale.set(1.4, hL, 1.4);
-  pL.position.set(-6.2 - Math.random() * 1.5, hL / 2, 0);
-  pR.scale.set(1.4, hR, 1.4);
-  pR.position.set(6.2 + Math.random() * 1.5, hR / 2, 0);
-  pg.add(pL, pR);
+  const pg = new THREE.Group(); // a tree on each side of the road
+  for (const side of [-1, 1]) {
+    const t = model('tree');
+    t.scale.setScalar(0.7 + Math.random() * 0.6);
+    t.rotation.y = Math.random() * Math.PI * 2;
+    t.position.set(side * (6.4 + Math.random() * 2), 0, (Math.random() - 0.5) * 4);
+    pg.add(t);
+  }
   pillars.push(pg);
 }
 
@@ -530,52 +557,11 @@ function updateParticles(dt) {
 /* =============== 템플런형 3D 장애물 모델링 =============== */
 const obstacles = [], coins = [], itemPool = [];
 
-// 1) 쓰러진 이끼 고목 (Fallen Mossy Log) 생성
-const trunkGeo = new THREE.CylinderGeometry(0.32, 0.32, 1.85, 8); // shared by every log (batched below)
-function createFallenLogMesh() {
-  const g = new THREE.Group();
-  // 갈색 통나무
-  const trunkMat = mat(0x5c3d1e);
-  const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-  trunk.rotation.z = Math.PI / 2;
-  trunk.position.y = 0.32;
-  g.add(trunk);
+// 1) low obstacle "log": a low wall
+function createFallenLogMesh() { return model('wall'); } // a low wall (Kenney, CC0): jump over it
 
-  // 부러진 옹이 나뭇가지 2개
-  const knot1 = box(0.18, 0.25, 0.18, 0x4a2e12);
-  knot1.position.set(-0.4, 0.55, 0.1);
-  const knot2 = box(0.15, 0.22, 0.15, 0x4a2e12);
-  knot2.position.set(0.4, 0.52, -0.1);
-  g.add(knot1, knot2);
-
-  // 초록색 이끼 패치
-  const moss1 = box(0.4, 0.08, 0.3, 0x2e7d32);
-  moss1.position.set(0.1, 0.62, 0);
-  const moss2 = box(0.3, 0.08, 0.25, 0x388e3c);
-  moss2.position.set(-0.5, 0.61, -0.05);
-  g.add(moss1, moss2);
-
-  return g;
-}
-
-// 2) 고대 신전 무너진 석재 파편 (Ruin Stones) 생성
-function createRuinStonesMesh() {
-  const g = new THREE.Group();
-  const stone1 = box(0.85, 0.45, 0.6, 0x64748b);
-  stone1.position.set(-0.35, 0.22, 0);
-  stone1.rotation.y = 0.2;
-
-  const stone2 = box(0.95, 0.55, 0.65, 0x475569);
-  stone2.position.set(0.3, 0.27, -0.05);
-  stone2.rotation.z = -0.15;
-
-  const stoneTop = box(0.6, 0.3, 0.5, 0x94a3b8);
-  stoneTop.position.set(0, 0.62, 0);
-  stoneTop.rotation.y = -0.3;
-
-  g.add(stone1, stone2, stoneTop);
-  return g;
-}
+// 2) low obstacle "stones": a heap of bricks
+function createRuinStonesMesh() { return model('bricks'); } // a heap of bricks (Kenney, CC0): jump over it
 
 // 3) 불타는 고대 룬문자 아치 (Flaming Runestone Arch) 생성
 function createFlamingArchMesh() {
@@ -634,11 +620,8 @@ for (let i = 0; i < 14; i++) {
 }
 
 // 코인 풀
-const coinGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.08, 12);
-const coinMat = mat(0xfacc15);
 for (let i = 0; i < 35; i++) {
-  const c = new THREE.Mesh(coinGeo, coinMat);
-  c.rotation.x = Math.PI / 2;
+  const c = model('coin', { centre: true });
   c.visible = false;
   c.userData = { active: false };
   coins.push(c);
@@ -1660,12 +1643,6 @@ function update(dt) {
     mCore.scale.set(1.0, 1.0, 1.0);
   }
 
-  // 횃불 불꽃 일렁임 애니메이션
-  if (!lowQuality) torchFlames.forEach(tf => {
-    const flicker = Math.sin(S.time * 10 + tf.phase) * 0.08 + 1.0;
-    tf.flameCore.scale.set(flicker, flicker * 1.15, flicker);
-    tf.flameGlow.scale.set(flicker * 0.9, flicker * 1.1, flicker * 0.9);
-  });
 
   // 환경 앰비언스 부유 파티클 시뮬레이션
   attach(ambientGroup, S.d, false);
@@ -1766,7 +1743,7 @@ function update(dt) {
   coins.forEach(c => {
     const u = c.userData;
     if (!u.active) return;
-    c.rotation.z += dt * 5.5;
+    c.rotation.y += dt * 4;
 
     if (isMagnet) {
       const dz = Math.abs(c.position.z + S.d);

@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "build:three": "vite build --config vite.three.config.ts"
+    "build:three": "vite build --config vite.three.config.ts",
+    "build:models": "node tools/build-models.mjs"
   },
   "dependencies": {
     "@fontsource/anton": "^5.3.0",

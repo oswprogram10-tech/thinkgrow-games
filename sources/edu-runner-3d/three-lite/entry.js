@@ -4,5 +4,5 @@
 export {
   BoxGeometry, CanvasTexture, CircleGeometry, Clock, Color, CylinderGeometry, DirectionalLight, DoubleSide, Fog, Group,
   HemisphereLight, InstancedMesh, Mesh, Object3D, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry, PerspectiveCamera, PlaneGeometry,
-  RepeatWrapping, Scene, SphereGeometry, TorusGeometry, Vector3, WebGLRenderer,
+  BackSide, BufferAttribute, BufferGeometry, MeshToonMaterial, RepeatWrapping, Scene, SphereGeometry, TorusGeometry, Vector3, WebGLRenderer,
 } from 'three';
