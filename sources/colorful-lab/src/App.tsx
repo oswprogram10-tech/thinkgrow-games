@@ -289,14 +289,14 @@ export const App: React.FC = () => {
   // Waiting for the shell's hello (a moment at most; without a shell it is immediate).
   if (booting) {
     return (
-      <div className="w-screen h-screen flex items-center justify-center bg-slate-900 text-slate-400 font-bold">불러오는 중...</div>
+      <div className="w-screen h-screen flex items-center justify-center bg-white text-support font-bold">불러오는 중...</div>
     );
   }
 
   const isLastStage = currentChapter.id === chapters[chapters.length - 1].id && currentStage.stageNumber === currentChapter.stages.length;
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-slate-900 flex flex-col items-center gap-2 p-2 md:p-3 select-none">
+    <div className="relative w-screen h-screen overflow-hidden bg-white flex flex-col items-center gap-2 p-2 md:p-3 select-none">
       {/* 1. Header Bar */}
       <HeaderBar
         chapters={chapters}
@@ -388,6 +388,8 @@ export const App: React.FC = () => {
         }}
         isLastStage={isLastStage}
         lastStageLabel={isStudentRun ? (everyStageCleared ? '결과 보내고 마치기' : '닫기') : undefined}
+        clearedCount={countCleared(solvedStages, stageIds)}
+        totalCount={stageIds.length}
       />
 
       <GuideModal

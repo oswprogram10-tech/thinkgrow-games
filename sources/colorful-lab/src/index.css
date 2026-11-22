@@ -22,18 +22,101 @@
     width: 100vw;
     height: 100vh;
     overflow: hidden;
-    background-color: #0f172a;
+    background-color: #ffffff;
+    color: var(--ink);
     font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
   }
 }
 
 .font-jua {
   font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .font-gowun {
   font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+}
+
+/* ---- Design tokens: "놀이 버튼" (white stage, toy-key controls; colour belongs to the paints) ----
+   Primary reference: a playful learning app's toy-key buttons (12px corners, a 4px lower lip, no blur shadows),
+   white stage, 2px light rules instead of boxes. Borrowed: paint-dipped brush tips in the palette,
+   and a result bar for reactions (green = it worked, yellow = think again, blue = good to know). */
+:root {
+  --ink: #3c3c3c;          /* text */
+  --support: #5f5f5f;      /* secondary text (7:1 on white) */
+  --rule: #e5e5e5;         /* 2px dividers and key rims */
+  --rule-lip: #d4d4d4;     /* lower lip of white keys */
+  --stage: #ffffff;        /* page and panels */
+  --wash: #f7f7f7;         /* hover on white keys */
+  --go: #15803d;           /* success and "continue" only (white text 5.0:1) */
+  --go-lip: #0f5c2c;
+  --go-hover: #166534;
+  --go-wash: #dcfce7;      /* success result bar */
+  --go-ink: #14532d;
+  --think-wash: #fef3c7;   /* "think again" result bar */
+  --think-edge: #f2c94c;
+  --think-ink: #713f12;
+  --sel: #ddf4ff;          /* selected key (brush, size, step) */
+  --sel-edge: #84d8ff;
+  --sel-ink: #0b5c8a;
+  --stop-ink: #b42318;     /* leaving the game */
+}
+
+/* Toy key: the only button shape in the game. */
+.key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 12px;
+  border: 2px solid var(--rule);
+  border-bottom: 4px solid var(--rule-lip);
+  background: var(--stage);
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.2;
+  transition: transform 80ms ease-out, border-bottom-width 80ms ease-out, background-color 120ms;
+}
+.key:hover:not(:disabled) { background: var(--wash); }
+.key:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 2px; }
+.key:disabled { opacity: 0.5; cursor: not-allowed; }
+.key:focus-visible { outline: 3px solid var(--sel-edge); outline-offset: 2px; }
+.key[aria-pressed='true'],
+.key[aria-current='step'] {
+  background: var(--sel);
+  border-color: var(--sel-edge);
+  color: var(--sel-ink);
+}
+.key-go {
+  background: var(--go);
+  border-color: var(--go-lip);
+  color: #ffffff;
+}
+.key-go:hover:not(:disabled) { background: var(--go-hover); }
+.key-stop { color: var(--stop-ink); }
+
+/* Panels: white with a 2px rule, no heavy borders or offset shadows. */
+.sheet {
+  background: var(--stage);
+  border: 2px solid var(--rule);
+  border-radius: 20px;
+}
+.rule-b { border-bottom: 2px solid var(--rule); }
+.rule-t { border-top: 2px solid var(--rule); }
+.text-ink { color: var(--ink); }
+.text-support { color: var(--support); }
+
+/* Result bar for reactions (rises from the bottom of the canvas). */
+.result-bar {
+  animation: resultUp 0.22s ease-out;
+  border-top: 2px solid transparent;
+}
+.result-bar[data-tone='success'] { background: var(--go-wash); color: var(--go-ink); border-color: #86efac; }
+.result-bar[data-tone='think'] { background: var(--think-wash); color: var(--think-ink); border-color: var(--think-edge); }
+.result-bar[data-tone='info'] { background: var(--sel); color: var(--sel-ink); border-color: var(--sel-edge); }
+@keyframes resultUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
 }
 
 /* Touch screens: every control at least 44x44 px so small fingers hit it (L8). */
@@ -54,45 +137,11 @@
   width: min(100cqw, calc(100cqh * 4 / 3));
 }
 
-/* Reaction message: a gentle pop instead of a bounce that never stops (L7). */
-.feedback-banner {
-  animation: bannerIn 0.25s ease-out;
-}
-@keyframes bannerIn {
-  from { transform: translate(-50%, -6px); opacity: 0; }
-  to { transform: translate(-50%, 0); opacity: 1; }
-}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* Card and button styles */
-.lab-card {
-  background: #ffffff;
-  border: 3px solid #1e293b;
-  box-shadow: 4px 4px 0px #1e293b;
-  border-radius: 14px;
-}
-
-.lab-card-sm {
-  background: #ffffff;
-  border: 2px solid #1e293b;
-  box-shadow: 2px 2px 0px #1e293b;
-  border-radius: 10px;
-}
-
-.lab-btn {
-  border: 2.5px solid #1e293b;
-  box-shadow: 2px 3px 0px #1e293b;
-  transition: all 0.1s ease-in-out;
-}
-
-.lab-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 0px 0px 0px #1e293b;
 }
 

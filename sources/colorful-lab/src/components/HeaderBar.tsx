@@ -31,28 +31,23 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   // Chosen with the keyboard: keep the focus so the arrow keys can keep choosing.
   const pickedWithPointerRef = useRef(false);
   return (
-    <header className="w-full max-w-[64rem] shrink-0 lab-card bg-white border-3 border-slate-900 p-2.5 short:p-1.5 shadow-sm">
+    <header className="w-full max-w-[64rem] shrink-0 rule-b pb-2 short:pb-1">
       <div className="flex flex-wrap short:flex-nowrap items-center justify-between gap-2.5 short:gap-1.5">
-        {/* Title & Brand */}
+        {/* Wordmark: three paint drops and the name */}
         <div className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-400 via-rose-400 to-indigo-400 border-2 border-slate-900 flex items-center justify-center text-lg shadow-xs">
-            🧪
-          </div>
+          <span className="flex -space-x-1" aria-hidden="true">
+            <span className="w-3.5 h-3.5 rounded-full bg-[#38bdf8] ring-2 ring-white" />
+            <span className="w-3.5 h-3.5 rounded-full bg-[#fde047] ring-2 ring-white" />
+            <span className="w-3.5 h-3.5 rounded-full bg-[#f472b6] ring-2 ring-white" />
+          </span>
           <div>
-            <h1 className="font-jua text-lg text-slate-900 leading-tight flex items-center gap-1.5">
-              <span>컬러풀 랩</span>
-              <span className="short:hidden text-xs bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded-md font-sans font-bold">
-                초등 과학
-              </span>
-            </h1>
-            <p className="font-gowun text-xs text-slate-600 hidden sm:block short:hidden">
-              마법 물감으로 되살리는 빛과 색의 과학 연구소
-            </p>
+            <h1 className="font-jua text-xl text-ink leading-tight">컬러풀 랩</h1>
+            <p className="text-xs text-support hidden sm:block short:hidden">마법 물감으로 되살리는 빛과 색의 연구소</p>
           </div>
         </div>
 
-        {/* Chapter & Stage Selectors */}
-        <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-300">
+        {/* Chapter & stage */}
+        <div className="flex items-center gap-1.5">
           <select
             value={currentChapter.id}
             aria-label="단원 고르기"
@@ -67,7 +62,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               onSelectStage(Number(e.target.value), 1);
               if (pickedWithPointerRef.current) e.currentTarget.blur();
             }}
-            className="font-jua text-sm bg-white text-slate-800 py-1 px-2 rounded-lg border border-slate-400 cursor-pointer"
+            className="key text-sm py-1.5 px-2 cursor-pointer"
           >
             {chapters.map((ch) => (
               <option key={ch.id} value={ch.id}>
@@ -88,11 +83,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                     soundEngine.playClick();
                     onSelectStage(currentChapter.id, st.stageNumber);
                   }}
-                  className={`min-w-8 h-8 rounded-md font-jua text-sm flex items-center justify-center border transition-all ${
-                    isCur
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-200'
-                  }`}
+                  className="key min-w-9 h-9 text-sm"
                 >
                   {st.stageNumber}
                 </button>
@@ -101,19 +92,19 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           </div>
         </div>
 
-        {/* Buttons: Journal & Guide */}
+        {/* Journal, end, guide */}
         <div className="flex items-center gap-2">
           <button
             onClick={() => {
               soundEngine.playClick();
               onOpenJournal();
             }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 border-2 border-slate-800 rounded-xl font-jua text-sm text-slate-800 lab-btn"
+            className="key px-3 h-9 text-sm"
             aria-label={`관찰 일지 (통과한 방 ${solvedStagesCount}개)`}
           >
-            <BookOpen className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
+            <BookOpen className="w-4 h-4" aria-hidden="true" />
             <span>관찰 일지</span>
-            <span className="bg-amber-400 text-slate-900 text-xs px-1.5 rounded-full font-bold" aria-hidden="true">
+            <span className="min-w-5 px-1.5 rounded-full bg-[var(--go)] text-white text-xs leading-5" aria-hidden="true">
               {solvedStagesCount}
             </span>
           </button>
@@ -125,10 +116,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 onFinishGame();
               }}
               disabled={finishDisabled}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-rose-700 hover:bg-rose-800 disabled:opacity-50 disabled:cursor-not-allowed border-2 border-slate-800 rounded-xl font-jua text-sm text-white lab-btn"
+              className="key key-stop px-3 h-9 text-sm"
               title="지금까지의 결과를 보내고 게임을 끝냅니다"
             >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <LogOut className="w-4 h-4" aria-hidden="true" />
               <span>게임 끝내기</span>
             </button>
           )}
@@ -138,11 +129,11 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
               soundEngine.playClick();
               onOpenGuide();
             }}
-            className="p-1.5 bg-white hover:bg-slate-100 border-2 border-slate-800 rounded-xl text-slate-700 lab-btn"
+            className="key w-9 h-9"
             title="조작 방법과 실험 안내"
             aria-label="조작 방법과 실험 안내"
           >
-            <HelpCircle className="w-4 h-4" aria-hidden="true" />
+            <HelpCircle className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
       </div>

@@ -2,17 +2,28 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { BrushProperty, BrushSize, ToolMode } from '../types/game';
 import { ALL_BRUSHES } from '../data/brushes';
 import { soundEngine } from '../utils/audio';
-import { Eraser, RotateCcw, Volume2, VolumeX, Music } from 'lucide-react';
+import { RotateCcw, Volume2, VolumeX, Music } from 'lucide-react';
 
-// Text on a coloured button: white when it is readable (4.5:1), otherwise dark (M8).
-function relativeLuminance(hex: string): number {
-  const v = hex.replace('#', '');
-  const ch = [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
-}
-function textColorOn(hex: string): string {
-  return 1.05 / (relativeLuminance(hex) + 0.05) >= 4.5 ? '#ffffff' : '#0f172a';
-}
+// A brush whose bristles are dipped in the paint: the colour lives on the tip, not on the button.
+const BrushIcon: React.FC<{ color: string }> = ({ color }) => (
+  <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0" aria-hidden="true">
+    <g transform="rotate(35 16 16)">
+      <rect x="13.5" y="1.5" width="5" height="15" rx="2.5" fill="#e9c897" stroke="#8a6a43" strokeWidth="1.5" />
+      <rect x="12.5" y="15.5" width="7" height="5" rx="1" fill="#d5dbe3" stroke="#6b7280" strokeWidth="1.5" />
+      <path d="M12.5 20.5h7c0 4-1.6 8.5-3.5 10-1.9-1.5-3.5-6-3.5-10z" fill={color} stroke="rgba(0,0,0,0.35)" strokeWidth="1.5" strokeLinejoin="round" />
+    </g>
+  </svg>
+);
+
+const SpongeIcon: React.FC = () => (
+  <svg viewBox="0 0 32 32" className="w-7 h-7 shrink-0" aria-hidden="true">
+    <rect x="4" y="9" width="24" height="15" rx="4" fill="#fde68a" stroke="#a16207" strokeWidth="1.5" />
+    <circle cx="10" cy="14" r="1.6" fill="#d97706" />
+    <circle cx="17" cy="18" r="1.8" fill="#d97706" />
+    <circle cx="23" cy="13" r="1.4" fill="#d97706" />
+    <circle cx="12" cy="20" r="1.2" fill="#d97706" />
+  </svg>
+);
 
 interface PaletteBarProps {
   availableBrushes: BrushProperty[];
@@ -59,13 +70,10 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
   };
 
   return (
-    <div className="w-full shrink-0 p-3 lab-card bg-amber-50 border-3 border-slate-900 shadow-md short:w-56 short:p-2 short:overflow-y-auto">
+    <div className="w-full shrink-0 rule-t pt-2 short:w-56 short:pt-0 short:border-t-0 short:overflow-y-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Available Stage Brushes */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-jua text-sm text-slate-700 mr-1 flex items-center gap-1 short:hidden">
-            🎨 팔레트:
-          </span>
+        {/* Paints of this room */}
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="물감">
           {stageBrushes.map((brush) => {
             const isSelected = toolMode === 'brush' && activeBrush === brush.id;
             return (
@@ -83,37 +91,27 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
                   // Chosen with the mouse: give the keys back to the game (Space paints).
                   if (e.detail > 0) e.currentTarget.blur();
                 }}
-                className={`relative group flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 transition-all lab-btn ${
-                  isSelected
-                    ? 'border-slate-900 ring-2 ring-slate-900 scale-105 shadow-md -translate-y-0.5'
-                    : 'border-slate-400 bg-white hover:border-slate-700'
-                }`}
-                style={{
-                  backgroundColor: isSelected ? brush.color : '#ffffff',
-                  color: isSelected ? textColorOn(brush.color) : '#1e293b',
-                }}
+                className="key group relative h-11 pl-1.5 pr-3 text-sm"
               >
-                <span className="text-base" aria-hidden="true">{brush.icon}</span>
-                <span className="font-jua text-sm font-bold whitespace-nowrap short:sr-only">
-                  {brush.name}
-                </span>
+                <BrushIcon color={brush.color} />
+                <span className="whitespace-nowrap short:sr-only">{brush.name}</span>
 
-                {/* Educational Tooltip on Hover */}
+                {/* Science tip: hover, keyboard focus or a tap */}
                 <div
                   id={`tip-${brush.id}`}
                   role="tooltip"
-                  className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 ${touchTip === brush.id ? 'flex' : 'hidden'} group-hover:flex group-focus-visible:flex flex-col w-60 p-2.5 bg-slate-900 text-white text-sm rounded-xl shadow-xl z-50 pointer-events-none`}
+                  className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 ${touchTip === brush.id ? 'flex' : 'hidden'} group-hover:flex group-focus-visible:flex flex-col w-60 p-3 bg-[var(--ink)] text-white text-sm text-left font-normal rounded-xl z-50 pointer-events-none`}
                 >
-                  <div className="font-jua text-amber-300 text-sm mb-1">{brush.name} ({brush.subname})</div>
-                  <div className="text-xs text-slate-200 mb-1">{brush.grade}</div>
-                  <div className="text-xs text-slate-100">{brush.scienceTip}</div>
-                  <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900" />
+                  <div className="font-jua text-sm mb-1">{brush.name} · {brush.subname}</div>
+                  <div className="text-xs text-white/80 mb-1">{brush.grade}</div>
+                  <div className="text-xs leading-relaxed">{brush.scienceTip}</div>
+                  <div className="absolute top-full left-1/2 -translate-x-1/2 border-[6px] border-transparent border-t-[var(--ink)]" />
                 </div>
               </button>
             );
           })}
 
-          {/* Eraser / Sponge Tool */}
+          {/* Sponge (eraser) */}
           <button
             aria-pressed={toolMode === 'eraser'}
             onClick={(e) => {
@@ -121,38 +119,28 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
               onSetToolMode(toolMode === 'eraser' ? 'brush' : 'eraser');
               if (e.detail > 0) e.currentTarget.blur();
             }}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 transition-all lab-btn ${
-              toolMode === 'eraser'
-                ? 'bg-amber-200 border-slate-900 ring-2 ring-slate-900 scale-105'
-                : 'bg-white border-slate-400 hover:border-slate-700'
-            }`}
+            className="key h-11 pl-1.5 pr-3 text-sm"
           >
-            <Eraser className="w-4 h-4 text-slate-700" aria-hidden="true" />
-            <span className="font-jua text-sm text-slate-800 short:sr-only">지우개 스펀지</span>
+            <SpongeIcon />
+            <span className="short:sr-only">지우개 스펀지</span>
           </button>
         </div>
 
-        {/* Brush Size Selector & Sound Controls */}
-        <div className="flex flex-wrap items-center gap-3 short:gap-1.5">
-          {/* Brush Sizes */}
-          <div className="flex items-center bg-white rounded-xl border-2 border-slate-800 p-1 gap-1" role="group" aria-label="붓 크기">
+        {/* Brush size, start over, sound */}
+        <div className="flex flex-wrap items-center gap-2 short:gap-1.5">
+          <div className="flex items-center gap-1" role="group" aria-label="붓 크기">
             {(['small', 'medium', 'large', 'splat'] as BrushSize[]).map((size) => {
               const labels = { small: '소', medium: '중', large: '대', splat: '팡팡' };
-              const isCur = brushSize === size;
               return (
                 <button
                   key={size}
-                  aria-pressed={isCur}
+                  aria-pressed={brushSize === size}
                   onClick={(e) => {
                     soundEngine.playClick();
                     onSetBrushSize(size);
                     if (e.detail > 0) e.currentTarget.blur();
                   }}
-                  className={`px-2 py-1 rounded-lg font-jua text-sm whitespace-nowrap transition-all ${
-                    isCur
-                      ? 'bg-slate-900 text-white font-bold shadow-sm'
-                      : 'text-slate-700 hover:bg-slate-100'
-                  }`}
+                  className="key h-9 min-w-9 px-2 text-sm whitespace-nowrap"
                 >
                   {labels[size]}
                 </button>
@@ -160,7 +148,6 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
             })}
           </div>
 
-          {/* Canvas Clear Button */}
           <button
             onClick={() => {
               soundEngine.playClick();
@@ -168,30 +155,26 @@ export const PaletteBar: React.FC<PaletteBarProps> = ({
             }}
             title="물감 깨끗이 닦아내기"
             aria-label="이 방을 처음부터 다시 하기 (물감을 모두 닦아요)"
-            className="p-1.5 bg-white border-2 border-slate-800 rounded-xl hover:bg-rose-50 lab-btn text-rose-700"
+            className="key w-9 h-9"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
           </button>
 
-          {/* Sound Mute */}
           <button
             onClick={onToggleMute}
             title={isMuted ? '소리 켜기' : '소리 끄기'}
             aria-label={isMuted ? '소리 켜기' : '소리 끄기'}
-            className="p-1.5 bg-white border-2 border-slate-800 rounded-xl hover:bg-slate-100 lab-btn text-slate-700"
+            className="key w-9 h-9"
           >
             {isMuted ? <VolumeX className="w-4 h-4" aria-hidden="true" /> : <Volume2 className="w-4 h-4" aria-hidden="true" />}
           </button>
 
-          {/* BGM Toggle */}
           <button
             onClick={onToggleBgm}
             title={isBgmOn ? '배경음악 끄기' : '배경음악 켜기'}
             aria-label={isBgmOn ? '배경음악 끄기' : '배경음악 켜기'}
             aria-pressed={isBgmOn}
-            className={`p-1.5 border-2 border-slate-800 rounded-xl lab-btn ${
-              isBgmOn ? 'bg-indigo-100 text-indigo-700' : 'bg-white text-slate-600'
-            }`}
+            className="key w-9 h-9"
           >
             <Music className="w-4 h-4" aria-hidden="true" />
           </button>
