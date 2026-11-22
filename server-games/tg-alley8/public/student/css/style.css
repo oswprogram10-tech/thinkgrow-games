@@ -293,13 +293,35 @@ button { font-family: inherit; }
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-bottom: 14px;
+  /* a left-aligned column in the middle of the box: the badges line up, a wrapped line hangs under its text */
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 14px;
+  text-align: left;
   color: var(--text-2);
   font-size: 1.02rem;
   line-height: 1.5;
   word-break: keep-all;
 }
+.rule-list li { display: flex; align-items: flex-start; }
 .rule-list strong { color: var(--text); }
+.rule-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: -1px 10px 0 0;
+  border-radius: 50%;
+  font-family: var(--display);
+  font-size: 0.9rem;
+  line-height: 1;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+}
+.rule-n.ok { background: rgba(87, 242, 135, 0.16); color: var(--ok); }
+.rule-n.bad { background: rgba(255, 107, 110, 0.16); color: var(--bad); }
 .rule-note {
   font-size: 0.9rem;
   color: var(--text-3);
@@ -732,6 +754,7 @@ button { font-family: inherit; }
   }
   #instructions-box, #lobby-box, .ended-box { padding: 28px 20px 24px; border-radius: var(--r-panel); }
   .game-title { font-size: 3rem; }
+  .rule-list { font-size: 0.95rem; }
   .modal-content { padding: 18px 18px 18px; border-radius: 24px; }
   .modal-header .icon { width: 40px; height: 40px; font-size: 1.2rem; }
   .modal-header h2 { font-size: 1.35rem; }
@@ -755,6 +778,7 @@ button { font-family: inherit; }
   .game-title { font-size: 2rem; margin-bottom: 2px; }
   .game-subtitle { font-size: 0.85rem; margin-bottom: 8px; }
   .rule-list { gap: 2px; margin-bottom: 6px; font-size: 0.82rem; line-height: 1.35; }
+  .rule-n { width: 20px; height: 20px; font-size: 0.75rem; margin: -1px 6px 0 0; }
   .rule-note { margin-bottom: 8px; font-size: 0.8rem; }
   .start-btn, .modal-retry-btn, .victory-restart-btn { padding: 9px 20px; font-size: 1rem; }
   .modal-content { padding: 10px 16px 12px; border-radius: 20px; }
