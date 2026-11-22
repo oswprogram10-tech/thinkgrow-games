@@ -82,8 +82,8 @@
     const dot = document.getElementById('server-status-dot');
     const pill = document.getElementById('server-status-pill');
     const txt = document.getElementById('server-status-text');
-    if (dot) dot.style.background = ok ? '#10b981' : '#e74c3c';
-    if (pill) pill.style.borderColor = ok ? '#10b981' : '#e74c3c';
+    if (dot) dot.style.background = ok ? '#57f287' : '#ff6b6e';
+    if (pill) pill.style.borderColor = ok ? 'rgba(87, 242, 135, 0.45)' : 'rgba(255, 107, 110, 0.45)';
     if (txt) txt.textContent = text;
     const banner = document.getElementById('conn-banner');
     if (banner) banner.style.display = ((!ok && sessionId) || graphicsLost) ? 'block' : 'none';
@@ -1307,7 +1307,7 @@
           const modalOpen = document.getElementById('explanation-modal').style.display === 'flex' ||
                             document.getElementById('victory-screen').style.display === 'flex';
           if (!modalOpen) {
-            startBtn.innerText = '계속 플레이하기 (클릭)';
+            startBtn.innerText = '이어서 걷기';
             setBlocker(true);
           }
         }
