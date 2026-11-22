@@ -202,6 +202,15 @@ test('eduworld map: no generated building stands by a lesson place', () => {
   }
 });
 
+// the map editor's methods without a page (as the junction test above loads them)
+const editorProto = () => {
+  globalThis.window.EduMap = M; globalThis.window.EduLessons = L;
+  globalThis.window.EduWorldCore ??= require(join(SRC, 'core.js'));
+  globalThis.window.EduMessages ??= require(join(SRC, 'messages.js'));
+  require(join(SRC, 'map-editor.js'));
+  return globalThis.window.EduMapEditor.prototype;
+};
+
 // generation 2 (new lessons): higher relief, islands bridged, fewer mazes and dead ends, per-cell random
 const gen1 = (map) => { const m = { ...map }; delete m.generation; return m; };
 
@@ -285,8 +294,7 @@ test('eduworld map: in generation 2 a land change in one corner moves no buildin
 });
 
 test('eduworld editor: a generation 2 island map turns into hand-drawn roads with its bridges kept', () => {
-  require(join(SRC, 'map-editor.js'));
-  const P = globalThis.window.EduMapEditor.prototype;
+  const P = editorProto();
   let bridges = 0;
   for (const seed of [999, 11, 7919, 42]) for (const layout of ['town', 'loops', 'branches']) {
     const lesson = L.defaultLesson('english', 731204);
@@ -302,4 +310,27 @@ test('eduworld editor: a generation 2 island map turns into hand-drawn roads wit
     bridges += manual.segments.filter((s) => s.type === 'bridge').length;
   }
   assert.ok(bridges > 0, 'bridges kept as bridges');
+});
+
+test('eduworld editor: editing the roads by hand takes every road of the map, or leaves room when they do not fit', () => {
+  const P = editorProto();
+  const take = (map) => {
+    const lesson = L.defaultLesson('english', 731204);
+    lesson.map = { ...lesson.map, ...map };
+    const editor = { lesson }, next = L.clone(lesson);
+    P.ensureManualRoad.call(editor, next);
+    return { auto: L.worldFor(lesson), manual: L.worldFor(next), graph: next.map.roadGraph, text: P.importedRoadsText.call(editor) };
+  };
+  const all = take({});
+  assert.equal(all.graph.segments.length, all.auto.segments.length, 'the whole town comes along (it was 60 pieces)');
+  assert.match(all.text, /모두/);
+  const big = take({ shape: 'rectangle', layout: 'loops' });
+  assert.ok(big.auto.segments.length > M.ROAD_LIMITS.segments || new Set(big.auto.segments.flatMap((e) => [e.from, e.to])).size > M.ROAD_LIMITS.nodes);
+  assert.ok(big.graph.nodes.length <= M.ROAD_LIMITS.nodes * 0.85 && big.graph.segments.length <= M.ROAD_LIMITS.segments * 0.85, 'room left to draw');
+  assert.ok(big.graph.segments.length > 150);
+  const start = big.manual.nodes.reduce((best, n) => (Math.hypot(n.x, n.z) < Math.hypot(best.x, best.z) ? n : best)).id;
+  const seen = new Set([start]), queue = [start];
+  for (let i = 0; i < queue.length; i++) for (const e of big.manual.adjacency.get(queue[i]) || []) { const o = e.from === queue[i] ? e.to : e.from; if (!seen.has(o)) { seen.add(o); queue.push(o); } }
+  assert.equal(seen.size, big.manual.nodes.length, 'what is taken is one network from the start');
+  assert.match(big.text, /빠졌습니다/);
 });

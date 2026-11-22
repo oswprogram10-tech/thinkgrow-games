@@ -168,7 +168,7 @@
    this.$('road-manual').addEventListener('click',safe(()=>{
     if(this.lesson.schema!==2)throw Error('새 지형으로 복사한 뒤 사용해 주세요.');
     const next=L.clone(this.lesson);this.ensureManualRoad(next);
-    this.commit(next,'목적지 연결 도로와 광장 주변 도로를 편집 가능한 도로망으로 가져왔습니다. 필요한 곳은 자유 곡선 도로 도구로 이어 그리세요.');
+    this.commit(next,this.importedRoadsText()+' 필요한 곳은 자유 곡선 도로 도구로 이어 그리세요.');
    }));
    this.$('road-empty').addEventListener('click',safe(()=>{
     if(this.lesson.schema!==2)throw Error('새 지형으로 복사한 뒤 사용해 주세요.');
@@ -182,7 +182,7 @@
    this.$('tool').addEventListener('change',()=>{if(!this.lineTools())this.cancelRiver();this.cancelRoad();this.$('process-bar').hidden=this.$('tool').value!=='process';this.previewLesson=null;this.draw();});
    this.$('road-sketch-shortcut').addEventListener('click',safe(()=>{
     if(this.lesson.schema!==2)throw Error('새 지형으로 복사한 뒤 사용해 주세요.');
-    const imported=this.lesson.map.roadMode!=='manual';if(imported){const next=L.clone(this.lesson);this.ensureManualRoad(next);this.commit(next,'목적지 연결 도로와 광장 주변 도로를 편집 가능한 도로망으로 가져왔습니다.');}
+    const imported=this.lesson.map.roadMode!=='manual';if(imported){const next=L.clone(this.lesson);this.ensureManualRoad(next);this.commit(next,this.importedRoadsText());}
     this.$('tool').value='road-sketch';this.$('tool').dispatchEvent(new Event('change',{bubbles:true}));this.canvas.focus();this.notice((imported?'자동 도로 중 광장 주변과 목적지 연결 구간을 가져왔습니다. ':'')+'지도에서 마우스나 펜을 드래그해 곡선 도로를 그리세요. 기존 도로의 어느 지점에서 시작하거나 끝내도 교차점으로 연결됩니다.');
    }));
    for(const id of ['layer-sea','layer-cave'])this.$(id).addEventListener('change',()=>{this.draw();this.render();});
@@ -471,6 +471,7 @@
   cancelRiver(notice=false){if(!this.riverDraft)return;this.riverDraft=null;this.riverHint();this.draw();if(notice)this.notice('그리기를 취소했습니다.');}
   cancelRoad(notice=false){const active=Boolean(this.roadDraft||this.roadSketch);if(!active)return;this.roadDraft=null;this.roadSketch=null;this.roadHint();this.draw();if(notice)this.notice('도로 그리기를 취소했습니다.');}
   roadHint(){const draft=this.roadDraft;if(this.roadSketch){this.$('road-bar').hidden=false;this.$('road-hint').textContent='드래그를 놓으면 곡선 도로를 만듭니다. 기존 도로 점 가까이에서 시작하거나 끝내면 연결됩니다 (Esc 취소).';return;}if(!draft){this.$('road-bar').hidden=true;this.$('road-hint').textContent='';return;}this.$('road-bar').hidden=false;this.$('road-hint').textContent=draft.step===1?'연결할 다음 노드를 클릭하세요 (취소는 Esc).':'곡선 제어점을 클릭한 후 끝 노드를 클릭하세요.';}
+  importedRoadsText(){return this.roadsLeftOut>0?`길이 편집 한도(구간 ${M.ROAD_LIMITS.segments}개, 길 점 ${M.ROAD_LIMITS.nodes}개)보다 많아, 새로 그릴 여유를 남기고 출발점에서 가까운 길부터 가져왔습니다. 먼 길 ${this.roadsLeftOut}구간은 빠졌습니다.`:'지금 길을 모두 편집 가능한 도로망으로 가져왔습니다.';}
   ensureManualRoad(next){
    if(next.map.roadMode==='manual'&&next.map.roadGraph)return next.map.roadGraph;
    const world=L.worldFor(next),selected=new Set(),nodeIds=new Set();
@@ -493,7 +494,17 @@
    for(const id of selected){const edge=byId.get(id);if(edge){nodeIds.add(edge.from);nodeIds.add(edge.to);}}
    if(nodeIds.size>M.ROAD_LIMITS.nodes||selected.size>M.ROAD_LIMITS.segments)throw Error(`목적지 연결에 필요한 도로가 편집 한도(노드 ${M.ROAD_LIMITS.nodes}개, 구간 ${M.ROAD_LIMITS.segments}개)를 넘습니다. 자동 도로를 유지하거나 맵 크기를 줄여 주세요.`);
    const extras=[...world.segments].filter(edge=>!selected.has(edge.id)).sort((a,b)=>M.edgeDistance(0,0,a)-M.edgeDistance(0,0,b));
-   for(const edge of extras){if(selected.size>=60||nodeIds.size>=50)break;if(!nodeIds.has(edge.from)&&!nodeIds.has(edge.to))continue;selected.add(edge.id);nodeIds.add(edge.from);nodeIds.add(edge.to);}
+   // every other road comes too, nearest the start first, each joined to what is already taken, up to the
+   // hand-drawn limits (only a big map's far roads can be left out). (It took 60 pieces before: the
+   // outer streets of the town vanished when a teacher began to edit the roads by hand.)
+   // When not all of them fit, about 15% of the limits stays free so the teacher can still draw.
+   const allNodes=new Set(world.segments.flatMap(edge=>[edge.from,edge.to])),fits=allNodes.size<=M.ROAD_LIMITS.nodes&&world.segments.length<=M.ROAD_LIMITS.segments;
+   const maxSegments=fits?M.ROAD_LIMITS.segments:Math.floor(M.ROAD_LIMITS.segments*.85),maxNodes=fits?M.ROAD_LIMITS.nodes:Math.floor(M.ROAD_LIMITS.nodes*.85);
+   for(let grew=true;grew;){grew=false;
+    for(const edge of extras){if(selected.has(edge.id))continue;const joined=nodeIds.has(edge.from),other=nodeIds.has(edge.to);if(!joined&&!other)continue;
+     if(selected.size>=maxSegments||nodeIds.size+(joined&&other?0:1)>maxNodes)continue;
+     selected.add(edge.id);nodeIds.add(edge.from);nodeIds.add(edge.to);grew=true;}}
+   this.roadsLeftOut=world.segments.length-selected.size;
    const nodes=[],segments=[],safeId=new Map();
    for(const id of nodeIds){const point=world.nodeById.get(id);if(!point)continue;const nextId='n'+nodes.length;safeId.set(id,nextId);nodes.push({id:nextId,x:point.x,z:point.z});}
    for(const id of selected){const edge=byId.get(id);if(!edge||!safeId.has(edge.from)||!safeId.has(edge.to))continue;const item={id:'s'+segments.length,from:safeId.get(edge.from),to:safeId.get(edge.to),width:edge.width||6.4};if(edge.controlPoints?.length)item.controlPoints=edge.controlPoints.map(p=>({x:p.x,z:p.z}));if(edge.type==='bridge')item.type='bridge';segments.push(item);}

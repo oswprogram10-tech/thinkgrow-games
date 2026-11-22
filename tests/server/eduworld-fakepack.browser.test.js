@@ -633,13 +633,14 @@ t('map editor: draw roads on the 3D scene: free curve, straight road with juncti
     return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
   }, p).then((q) => ({ x: q.x + frameBox.x, y: q.y + frameBox.y })); // (page coordinates: add where the game frame is)
   const frameBox = await page.locator('iframe').first().boundingBox();
-  // an open stretch of land with no road, seen from above
+  // an open stretch of land with no road, seen from above (inside a town block: the roads taken for hand
+  // editing are all the town's streets, so the stretch is short enough to fit between them)
   const area = await f.evaluate(() => {
     const ed = window.EduWorldTeacher.mapEditor(), M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson), api = ed.e3d.api();
     api.big2D(false); api.setTool('road-sketch'); api.setMode('tool');
-    for (let x = -70; x <= 50; x += 3) for (let z = -70; z <= 50; z += 3) {
-      const pts = [[x, z], [x + 10, z + 8], [x + 20, z]];
-      if (pts.every(([px, pz]) => M.onLand(world, px, pz) && !M.walkable(world, px, pz) && Math.min(...world.segments.map((e) => M.edgeDistance(px, pz, e))) > 8)) {
+    for (let x = -70; x <= 50; x += 2) for (let z = -70; z <= 50; z += 2) {
+      const pts = [[x, z], [x + 7, z + 5], [x + 14, z]];
+      if (pts.every(([px, pz]) => M.onLand(world, px, pz) && !M.walkable(world, px, pz) && Math.min(...world.segments.map((e) => M.edgeDistance(px, pz, e))) > 7.6)) {
         ed.view.freeLookAt(x + 10, z + 4); ed.view.free.distance = 60; ed.view.free.tilt = 1.3; return pts.map(([px, pz]) => ({ x: px, z: pz }));
       }
     }
