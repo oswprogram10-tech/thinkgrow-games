@@ -34,7 +34,7 @@
  // kinds of road (what they are made of) and the width each starts at; 'avenue' (asphalt with pale sidewalks) is
  // what every road was before kinds, and is not written down (a lesson without kinds is unchanged)
  const ROAD_KINDS=Object.freeze({avenue:{name:'큰길',width:6.4},alley:{name:'골목',width:4},sidewalk:{name:'인도',width:3},dirt:{name:'흙길',width:3},deck:{name:'나무 데크길',width:2.4},stone:{name:'돌길',width:4.5}});
- const ROAD_WIDTH={min:2,max:12},AUTO_WIDTH={min:3,max:8};
+ const ROAD_WIDTH={min:2,max:12},AUTO_WIDTH={min:3,max:7.2}; // (an automatic road wider than 7.2 would reach the buildings set along it)
  // a segment's kind as kept: none for an avenue, else its name; a kind that is not one is refused
  function roadKind(value){if(value===undefined||value==='avenue')return undefined;if(!Object.hasOwn(ROAD_KINDS,value))fail('ROAD_GRAPH_INVALID');return value;}
  // the automatic roads as main and side: a main road is on the way (fewest roads) from the start to a place, or out to the edge
@@ -47,7 +47,7 @@
   const main=new Set();
   for(const p of [...anchors,...ends]){let best=null;for(const n of nodes){if(!prev.has(n.id))continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(!best||d<best.d)best={n,d};}
    for(let id=best?.n.id,s=prev.get(id);s;id=s.from===id?s.to:s.from,s=prev.get(id))main.add(s.id);}
-  return segments.map(s=>{const style=main.has(s.id)?roads.main:roads.side,kind=s.type==='bridge'?'avenue':style.kind;return{...s,width:style.width,...(kind!=='avenue'?{kind}:{})};});
+  return segments.map(s=>{const style=main.has(s.id)?roads.main:roads.side,kind=s.type==='bridge'?'avenue':style.kind;return{...s,width:s.type==='bridge'?s.width:style.width,...(kind!=='avenue'?{kind}:{})};});
  }
  function normalizeRoadGraph(graph, options={}){
   if(!graph||typeof graph!=='object')fail('ROAD_GRAPH_INVALID');
@@ -590,7 +590,7 @@ function attachWater(world,areas){
    segments=[...selected.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
    if(map.roads)segments=styleRoads(segments,nodes,spawn,anchors,map.roads);
    adjacency=new Map(nodes.map(n=>[n.id,[]]));
-   for(const segment of segments){const m=Math.max(3.2,(segment.width||6.4)/2);adjacency.get(segment.from).push(segment);adjacency.get(segment.to).push(segment);for(let bz=Math.floor((Math.min(segment.a.z,segment.b.z)-m)/CELL);bz<=Math.floor((Math.max(segment.a.z,segment.b.z)+m)/CELL);bz++)for(let bx=Math.floor((Math.min(segment.a.x,segment.b.x)-3.2)/CELL);bx<=Math.floor((Math.max(segment.a.x,segment.b.x)+3.2)/CELL);bx++){const id=key(bx,bz);if(!roadIndex.has(id))roadIndex.set(id,[]);roadIndex.get(id).push(segment);}}
+   for(const segment of segments){const m=Math.max(3.2,(segment.width||6.4)/2);adjacency.get(segment.from).push(segment);adjacency.get(segment.to).push(segment);for(let bz=Math.floor((Math.min(segment.a.z,segment.b.z)-m)/CELL);bz<=Math.floor((Math.max(segment.a.z,segment.b.z)+m)/CELL);bz++)for(let bx=Math.floor((Math.min(segment.a.x,segment.b.x)-m)/CELL);bx<=Math.floor((Math.max(segment.a.x,segment.b.x)+m)/CELL);bx++){const id=key(bx,bz);if(!roadIndex.has(id))roadIndex.set(id,[]);roadIndex.get(id).push(segment);}}
   }
   const world={seed,generatorVersion:VERSION,map,bounds:{minX,minZ,maxX:minX+w*CELL,maxZ:minZ+h*CELL},terrain:{width:w,depth:h,cellSize:CELL,cells,heights},nodes,segments,nodeById,adjacency,roadIndex,spawn:{x:0,z:0},buildings:[],trees:[]};
   if(wadis)world.wadis=wadis;

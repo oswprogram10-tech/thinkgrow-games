@@ -374,7 +374,7 @@
 
   updateRoadGuide(p, tool) {
    const ed = this.editor, view = ed.view, draft = ed.roadDraft, sketch = ed.roadSketch;
-   const key = ['road', p.x, p.y, tool, draft ? JSON.stringify(draft) : '', sketch ? sketch.points.length : -1, ed.history.length, ed.future.length, ed.$('river-width')?.value, ed.$('road-elevation')?.value, view.free?.x, view.free?.z, view.free?.distance, view.free?.yaw, view.free?.tilt].join('|');
+   const key = ['road', p.x, p.y, tool, draft ? JSON.stringify(draft) : '', sketch ? sketch.points.length : -1, ed.history.length, ed.future.length, ed.$('road-width')?.value, ed.$('road-kind')?.value, ed.$('road-elevation')?.value, view.free?.x, view.free?.z, view.free?.distance, view.free?.yaw, view.free?.tilt].join('|');
    if (key === this.previewKey) return;
    this.previewKey = key;
    const point = view.pickGround(p.x, p.y);

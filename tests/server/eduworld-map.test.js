@@ -437,3 +437,16 @@ test('eduworld map: a hand-drawn road segment keeps its kind and a width of 2 to
   const manual = L.worldFor(L.validateDraft(next));
   assert.deepEqual(manual.segments.map((x) => [x.kind, x.width]).sort(), L.worldFor(styled).segments.filter((x) => x.type !== 'bridge').map((x) => [x.kind, x.width]).concat(L.worldFor(styled).segments.filter((x) => x.type === 'bridge').map((x) => [x.kind, x.width])).sort());
 });
+
+test('eduworld map: styled automatic roads keep their bridges 6.4 wide; widths over 7.2 are refused', () => {
+  let bridges = 0;
+  for (const seed of [999, 11, 7919, 42]) {
+    const lesson = L.defaultLesson('english', 731204);
+    lesson.seed = seed; lesson.map = { ...lesson.map, terrain: 'archipelago', roads: { main: { kind: 'stone', width: 7 }, side: { kind: 'dirt', width: 3 } } };
+    const world = L.worldFor(L.validateDraft(lesson));
+    for (const e of world.segments.filter((s) => s.type === 'bridge')) { bridges++; assert.equal(e.width, 6.4); assert.equal(e.kind, undefined); }
+  }
+  assert.ok(bridges > 0, 'some bridges');
+  const lesson = L.defaultLesson('english', 731204);
+  assert.throws(() => L.validateDraft({ ...lesson, map: { ...lesson.map, roads: { main: { kind: 'avenue', width: 7.4 }, side: { kind: 'alley', width: 4 } } } }), /MAP_SETTINGS/);
+});

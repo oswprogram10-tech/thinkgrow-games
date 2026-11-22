@@ -356,7 +356,7 @@
    const isRoad = value.startsWith('road-'), isPlace = value.startsWith('asset:') || ['tree', 'building', 'sign'].includes(value);
    const show = {
     brush: BRUSH_TOOLS.includes(value),
-    'river-width': isRoad || Boolean(editor.lineTools?.()),
+    'river-width': !isRoad && Boolean(editor.lineTools?.()), // (a road's kind and width are in the road bar)
     'seafloor-depth': value.startsWith('seafloor-'),
     rotation: isPlace, scale: isPlace, 'road-setback': isPlace,
    };

@@ -479,8 +479,9 @@
      return { cols: [col] };
     }
     const cols = [
-     toolCarousel('road', '길 종류', '길 종류', true),
-     selectCarousel($('river-width'), '길 폭', '길 폭', widthIcon()),
+     toolCarousel('road', '그리기 도구', '그리기 도구', true),
+     selectCarousel($('road-kind'), '길 종류', '길 종류', widthIcon()),
+     numberCarousel($('road-width'), '길 폭', '길 폭', [2, 2.4, 3, 3.4, 4, 4.5, 5, 6, 6.4, 7, 8, 10, 12].map((m) => ({ value: m, text: m + 'm' })), widthIcon()),
      numberCarousel($('road-elevation'), '길 높이', '길 높이', ELEVATIONS.map((m) => ({ value: m, text: m ? `+${m}m` : '지상' })), liftIcon()),
     ];
     return { cols, foot: ROAD_NOTE, hint: true };
@@ -753,6 +754,7 @@
   const syncNumbers = () => { if (isOpen) for (const c of carousels) c.sync?.(); };
   const rotation = $('rotation');
   if (rotation) for (const type of ['input', 'change']) rotation.addEventListener(type, syncNumbers);
+  $('road-kind')?.addEventListener('change', syncNumbers); // (a kind of road sets its width)
   api.on((type) => {
    if (type === 'escape' && helpOpen()) { hideHelp(); return true; }
    if (type === 'escape' && guideOpen()) { hideGuide(); return true; }
