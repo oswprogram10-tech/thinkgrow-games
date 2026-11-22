@@ -64,7 +64,7 @@ function applyEndedState(ended) {
   const btn = document.getElementById('btn-end-session');
   banner.hidden = !sessionEnded;
   btn.disabled = sessionEnded;
-  btn.textContent = sessionEnded ? '마감됨' : '🏁 세션 마감';
+  btn.textContent = sessionEnded ? '마감됨' : '세션 마감';
   if (!sessionEnded) statsDismissedAfterEnd = false;
 }
 
@@ -363,7 +363,7 @@ function showStats(stats) {
   let place = 0;
   (stats.ranking || []).forEach((r) => {
     const done = r.status === 'finished';
-    let medal = '–';
+    let medal = '-';
     if (done) {
       place++;
       medal = String(place);

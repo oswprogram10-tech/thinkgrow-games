@@ -64,6 +64,7 @@ input:focus-visible, textarea:focus-visible {
   border-radius: 12px; padding: 0.6rem 1rem; font-weight: 600;
 }
 .ended-banner[hidden] { display: none; }
+[hidden] { display: none !important; }
 .room-panel, .tracker-section, .quiz-section, .student-list-section, .modal-box {
   background: var(--glass); border: 1px solid var(--line); border-radius: 24px;
 }
