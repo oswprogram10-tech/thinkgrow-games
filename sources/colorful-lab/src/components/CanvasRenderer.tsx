@@ -1317,6 +1317,12 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     const coords = getCanvasCoords(e);
     pointersRef.current.set(e.pointerId, coords);
     playerRef.current.isPainting = true;
+    // Painting near the bottom: move the result bar out of the way so the strokes stay visible.
+    if (coords.y > 480 && bannerTimerRef.current !== null) {
+      window.clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = null;
+      setFeedbackBanner(null);
+    }
 
     // Right-click is eraser
     const isRightClick = e.button === 2;

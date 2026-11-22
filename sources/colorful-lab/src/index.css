@@ -43,7 +43,7 @@
    and a result bar for reactions (green = it worked, yellow = think again, blue = good to know). */
 :root {
   --ink: #3c3c3c;          /* text */
-  --support: #5f5f5f;      /* secondary text (7:1 on white) */
+  --support: #5f5f5f;      /* secondary text (6.4:1 on white) */
   --rule: #e5e5e5;         /* 2px dividers and key rims */
   --rule-lip: #d4d4d4;     /* lower lip of white keys */
   --stage: #ffffff;        /* page and panels */
@@ -86,6 +86,9 @@
   background: var(--sel);
   border-color: var(--sel-edge);
   color: var(--sel-ink);
+  /* stays pushed in, so the choice shows without relying on colour */
+  transform: translateY(2px);
+  border-bottom-width: 2px;
 }
 .key-go {
   background: var(--go);
@@ -101,10 +104,13 @@
   border: 2px solid var(--rule);
   border-radius: 20px;
 }
-.rule-b { border-bottom: 2px solid var(--rule); }
-.rule-t { border-top: 2px solid var(--rule); }
-.text-ink { color: var(--ink); }
-.text-support { color: var(--support); }
+/* In the components layer so utilities (e.g. short:border-t-0) can still override them. */
+@layer components {
+  .rule-b { border-bottom: 2px solid var(--rule); }
+  .rule-t { border-top: 2px solid var(--rule); }
+  .text-ink { color: var(--ink); }
+  .text-support { color: var(--support); }
+}
 
 /* Result bar for reactions (rises from the bottom of the canvas). */
 .result-bar {
