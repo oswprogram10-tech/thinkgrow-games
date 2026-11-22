@@ -42,6 +42,7 @@ interface Drag {
   offsetX: number;
   offsetY: number;
   width: number;
+  compact: boolean;
   moved: boolean;
 }
 
@@ -115,7 +116,10 @@ export const App: React.FC = () => {
   const [tilts, setTilts] = useState<Record<string, number>>({});
   const [draggingItemId, setDraggingItemId] = useState<string | null>(null);
   const dragRef = useRef<Drag | null>(null);
-  const [ghost, setGhost] = useState<{ itemId: string; x: number; y: number; width: number } | null>(null);
+  const [ghost, setGhost] = useState<{ itemId: string; x: number; y: number; width: number; compact: boolean } | null>(null);
+  // After an item moves by a button press, keyboard focus follows it (its tile is a new element).
+  const focusItemRef = useRef<string | null>(null);
+  const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [dropHover, setDropHover] = useState<string | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const selectedRef = useRef<string | null>(null);
@@ -124,7 +128,7 @@ export const App: React.FC = () => {
   const wrongDropsRef = useRef(0); // this attempt: decides ★1 or ★2
   const wrongInARowRef = useRef(0); // calls the cat
   const mainRef = useRef<HTMLElement>(null);
-  const trayRef = useRef<HTMLElement>(null);
+  const trayRef = useRef<HTMLDivElement>(null);
   const drawersRef = useRef<HTMLElement>(null);
 
   // Cat paw
@@ -208,6 +212,7 @@ export const App: React.FC = () => {
       setGhost(null);
       setDropHover(null);
       setSelectedItemId(null);
+      if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
       setShakingSlotId(null);
       wrongDropsRef.current = 0;
       wrongInARowRef.current = 0;
@@ -268,7 +273,13 @@ export const App: React.FC = () => {
     return () => clearInterval(timer);
   }, [catBlocked, catSeconds, startCat]);
 
-  useEffect(() => () => clearCatTimer(), []);
+  useEffect(
+    () => () => {
+      clearCatTimer();
+      if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+    },
+    [],
+  );
 
   // The paw mixes up the workbench: loose items change places and tilt. Nothing leaves a drawer.
   const handleCatPawStrike = () => {
@@ -355,7 +366,8 @@ export const App: React.FC = () => {
 
     sound.playReject();
     setShakingSlotId(container.slot_id);
-    setTimeout(() => setShakingSlotId(null), 350);
+    if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+    shakeTimerRef.current = setTimeout(() => setShakingSlotId(null), 350);
     if (result.outcome === 'wrong') {
       wrongDropsRef.current += 1;
       wrongInARowRef.current += 1;
@@ -370,11 +382,12 @@ export const App: React.FC = () => {
     }
   };
 
-  const returnToTray = (itemId: string) => {
+  const returnToTray = (itemId: string, keepFocus = false) => {
     const item = itemById.get(itemId);
     setSelectedItemId(null);
     if (!item || !itemsRef.current[itemId]?.is_snapped) return;
     setItems(unplace(itemsRef.current, itemId));
+    if (keepFocus) focusItemRef.current = itemId;
     announce(`${item.name}을 작업대로 돌려놓았어요.`);
   };
 
@@ -396,9 +409,30 @@ export const App: React.FC = () => {
     announce(next && item ? `${item.name}을 골랐어요. 넣을 서랍을 고르세요.` : '고르기를 그만두었어요.');
   };
 
+  /** A tap on an item: pick it, or with another item picked and this one in a drawer, put the picked one there. */
+  const tapItem = (itemId: string) => {
+    const picked = selectedRef.current;
+    const here = itemsRef.current[itemId];
+    if (picked && picked !== itemId && here?.is_snapped && here.slot_id) {
+      const container = containerById.get(here.slot_id);
+      if (container) {
+        tryPlace(picked, container);
+        return;
+      }
+    }
+    toggleSelect(itemId);
+  };
+
   // Latest handlers for the window listeners below (they are added once per drag).
-  const handlersRef = useRef({ dropOn, toggleSelect });
-  handlersRef.current = { dropOn, toggleSelect };
+  const handlersRef = useRef({ dropOn, tapItem });
+  handlersRef.current = { dropOn, tapItem };
+
+  useEffect(() => {
+    const id = focusItemRef.current;
+    if (!id) return;
+    focusItemRef.current = null;
+    document.querySelector<HTMLElement>(`[role=button][data-item="${CSS.escape(id)}"]`)?.focus();
+  });
 
   const handleItemPointerDown = (e: React.PointerEvent, itemId: string) => {
     if (dragRef.current || blocked) return; // one finger at a time
@@ -416,6 +450,7 @@ export const App: React.FC = () => {
       offsetX: e.clientX - rect.left,
       offsetY: e.clientY - rect.top,
       width: rect.width,
+      compact: !!itemsRef.current[itemId]?.is_snapped,
       moved: false,
     };
     try {
@@ -440,15 +475,23 @@ export const App: React.FC = () => {
       if (!dragRef.current?.moved) return;
       for (const el of [drawersRef.current, trayRef.current, mainRef.current]) {
         if (!el || el.scrollHeight <= el.clientHeight + 1) continue;
+        const overflowY = getComputedStyle(el).overflowY;
+        if (overflowY !== 'auto' && overflowY !== 'scroll') continue;
         const r = el.getBoundingClientRect();
         if (pointer.x < r.left || pointer.x > r.right) continue;
         const edge = Math.min(64, r.height / 4);
         const dy = pointer.y < r.top + edge ? -14 : pointer.y > r.bottom - edge ? 14 : 0;
-        if (dy) {
-          el.scrollTop += dy;
-          frame = requestAnimationFrame(autoScroll);
-          return;
+        if (!dy) continue;
+        const before = el.scrollTop;
+        el.scrollTop += dy;
+        if (el.scrollTop === before) return; // at the end: stop until the pointer moves again
+        const target = dropTargetAt(pointer.x, pointer.y);
+        if (target !== hover) {
+          hover = target;
+          setDropHover(target);
         }
+        frame = requestAnimationFrame(autoScroll);
+        return;
       }
     };
 
@@ -460,7 +503,7 @@ export const App: React.FC = () => {
       pointer.y = e.clientY;
       if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < TAP_SLOP) return;
       d.moved = true;
-      setGhost({ itemId: d.itemId, x: e.clientX - d.offsetX, y: e.clientY - d.offsetY, width: d.width });
+      setGhost({ itemId: d.itemId, x: e.clientX - d.offsetX, y: e.clientY - d.offsetY, width: d.width, compact: d.compact });
       const target = dropTargetAt(e.clientX, e.clientY);
       if (target !== hover) {
         hover = target;
@@ -476,7 +519,7 @@ export const App: React.FC = () => {
       // Paused or ended while the item was held: nothing happens.
       if (blockedRef.current) return;
       if (!d.moved) {
-        if (released) handlersRef.current.toggleSelect(d.itemId);
+        if (released) handlersRef.current.tapItem(d.itemId);
         return;
       }
       if (released) handlersRef.current.dropOn(d.itemId, dropTargetAt(x, y));
@@ -676,9 +719,8 @@ export const App: React.FC = () => {
 
         <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto land:overflow-hidden">
           <div className="mx-auto w-full max-w-[110rem] p-3 sm:p-5 flex flex-col gap-3 sm:gap-5 land:flex-row land:h-full">
-            {/* Workbench */}
+            {/* Workbench: the outer box holds the cat (it must not scroll away), the inner box scrolls */}
             <section
-              ref={trayRef}
               data-drop="tray"
               aria-labelledby="tray-title"
               onClick={() => {
@@ -687,38 +729,37 @@ export const App: React.FC = () => {
                 else if (selectedItemId) setSelectedItemId(null);
               }}
               style={{ '--tray-w': currentStage.items.length >= 8 ? '58%' : '50%' } as React.CSSProperties}
-              className={`relative rounded-3xl border-2 border-dashed p-3 sm:p-5 bg-gradient-to-b from-[#FFFDF8] to-[#F3EDE2] land:w-[var(--tray-w)] land:shrink-0 land:overflow-y-auto ${
+              className={`relative overflow-hidden rounded-3xl border-2 border-dashed bg-gradient-to-b from-[#FFFDF8] to-[#F3EDE2] land:w-[var(--tray-w)] land:shrink-0 ${
                 dropHover === 'tray' ? 'border-sky-500 ring-4 ring-sky-300' : 'border-[#D8CEBA]'
               }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <h2 id="tray-title" className="text-lg sm:text-xl font-black text-stone-800">
-                  작업대
-                </h2>
-                {badge && <span className="px-3 py-1 rounded-full text-sm sm:text-base font-black bg-sky-100 text-sky-900 border-2 border-sky-300">{badge}</span>}
-              </div>
-              <p className="text-base sm:text-lg text-stone-800 leading-snug mb-1">{currentStage.guide_question}</p>
-              <p className="text-sm sm:text-base text-stone-600 mb-3">물건을 서랍으로 끌어 넣거나, 물건을 누른 다음 서랍을 누르세요.</p>
-
-              <div role="group" aria-label="정리할 물건" className="flex flex-wrap justify-center items-end gap-x-2 gap-y-3 sm:gap-x-3 min-h-[6rem]">
-                {loose.map((id) => tile(id, false, null))}
-                {loose.length === 0 && <p className="self-center text-base text-stone-600">작업대가 비었어요.</p>}
-              </div>
-
-              {selectedPlaced && (
-                <div className="mt-3 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      returnToTray(selectedPlaced);
-                    }}
-                    className="min-h-[44px] min-w-[44px] px-4 py-2 rounded-2xl bg-white border-2 border-sky-500 text-sky-900 font-bold text-base outline-none focus-visible:ring-4 focus-visible:ring-sky-600"
-                  >
-                    작업대로 돌려놓기
-                  </button>
+              <div ref={trayRef} className="p-3 sm:p-5 land:h-full land:overflow-y-auto">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <h2 id="tray-title" className="text-lg sm:text-xl font-black text-stone-800 mr-auto">
+                    작업대
+                  </h2>
+                  {badge && <span className="px-3 py-1 rounded-full text-sm sm:text-base font-black bg-sky-100 text-sky-900 border-2 border-sky-300">{badge}</span>}
+                  {selectedPlaced && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        returnToTray(selectedPlaced, true);
+                      }}
+                      className="min-h-[44px] min-w-[44px] px-4 py-1.5 rounded-2xl bg-white border-2 border-sky-500 text-sky-900 font-bold text-base outline-none focus-visible:ring-4 focus-visible:ring-sky-600"
+                    >
+                      작업대로 돌려놓기
+                    </button>
+                  )}
                 </div>
-              )}
+                <p className="text-base sm:text-lg text-stone-800 leading-snug mb-1">{currentStage.guide_question}</p>
+                <p className="text-sm sm:text-base text-stone-600 mb-3">물건을 서랍으로 끌어 넣거나, 물건을 누른 다음 서랍을 누르세요.</p>
+
+                <div role="group" aria-label="정리할 물건" className="flex flex-wrap justify-center items-end gap-x-2 gap-y-3 sm:gap-x-3 min-h-[6rem]">
+                  {loose.map((id) => tile(id, false, null))}
+                  {loose.length === 0 && <p className="self-center text-base text-stone-600">작업대가 비었어요.</p>}
+                </div>
+              </div>
 
               {catEnabled && (
                 <CatPawGimmick catState={catState} onPawStrike={handleCatPawStrike} onCatDefended={handleCatDefended} onAnimationEnd={handleCatGone} />
@@ -804,7 +845,7 @@ export const App: React.FC = () => {
         ghostItem &&
         createPortal(
           <div className="fixed z-[80] pointer-events-none scale-110" style={{ left: ghost.x, top: ghost.y, width: ghost.width }}>
-            <ItemTile item={ghostItem} ghost />
+            <ItemTile item={ghostItem} ghost compact={ghost.compact} />
           </div>,
           document.body,
         )}

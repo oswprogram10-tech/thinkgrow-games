@@ -483,6 +483,13 @@ test('browser: on a 390px phone held upright everything fits the width, text is 
     await itemIn(game, '각얼음').click();
     await game.getByRole('button', { name: '작업대로 돌려놓기' }).click();
     assert.equal(await itemIn(game, '각얼음').getAttribute('aria-label'), '각얼음');
+    assert.equal(await itemIn(game, '각얼음').evaluate((el) => el === document.activeElement), true, 'focus follows the item back to the workbench');
+    // With an item picked, tapping an item that sits in a drawer puts the picked one into that drawer.
+    await itemIn(game, '나무 블록').click();
+    await drawerIn(game, '고체 서랍').click();
+    await itemIn(game, '각얼음').click();
+    await itemIn(game, '나무 블록').click();
+    assert.equal(await itemIn(game, '각얼음').getAttribute('aria-label'), '각얼음, 고체 서랍에 있음');
     assert.deepEqual(problems, []);
   } finally {
     await close();
