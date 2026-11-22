@@ -97,6 +97,7 @@ const totalPairs = () => rounds.reduce((sum, r) => sum + r.pairCount, 0);
 function showRound(index) {
   roundIndex = index;
   roundMatched = 0;
+  setFeedback(''); // the "next item" message belongs to the round that just ended
   const round = rounds[index];
   $('roundTitle').hidden = !teacherSet;
   $('roundTitle').textContent = teacherSet ? `문항 ${index + 1}/${rounds.length}${round.title ? ` · ${round.title}` : ''}` : '';

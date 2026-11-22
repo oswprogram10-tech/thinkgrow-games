@@ -694,6 +694,7 @@ test('browser: teacher content: rounds from the set, the shell decides each pair
     assert.equal(await game.locator('#missDisplay').innerText(), '틀린 횟수 1');
     await matchTeacherRound(game);
     await game.getByText('문항 2/2 · 동물과 사는 곳').waitFor({ timeout: 5000 });
+    assert.equal(await game.locator('#feedback').innerText(), '', 'the message of the previous item is gone');
     await matchTeacherRound(game);
     await game.getByText('결과를 보냈어요.').waitFor({ timeout: 5000 });
     const state = await shellState(page);
