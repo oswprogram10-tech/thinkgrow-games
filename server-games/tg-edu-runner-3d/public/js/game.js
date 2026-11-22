@@ -1862,7 +1862,8 @@ class Batch {
   }
 }
 const batches = [new Batch(torches), new Batch(pillars), new Batch(obstacles), new Batch(coins), new Batch(particles), new Batch([ambientGroup]),
-  new Batch(gates, { keepInScene: true }), new Batch([monsterGroup], { keepInScene: true }), new Batch([finishGroup], { keepInScene: true })];
+  new Batch(gates, { keepInScene: true }), new Batch([monsterGroup], { keepInScene: true }), new Batch([finishGroup], { keepInScene: true }),
+  new Batch([player], { keepInScene: true })]; // the see-through shield dome stays an ordinary object
 
 const clock = new THREE.Clock();
 const dangerVignette = $('dangerVignette');

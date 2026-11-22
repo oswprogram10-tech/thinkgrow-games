@@ -60,7 +60,7 @@ export function MapCard({ m, mode, nav, onChanged, lib }: { m: SavedMap; mode: '
 
         <div className="flex flex-wrap gap-1.5">
           <button
-            className="btn btn-ok btn-sm flex-1 flex items-center justify-center gap-1.5 shadow-sm"
+            className="btn btn-ok btn-sm w-full whitespace-nowrap flex items-center justify-center gap-1.5 shadow-sm"
             onClick={() => run(async () => nav.go('room', await api<RoomInfo>('/rooms', { method: 'POST', body: { mapId: m.id } })))}
           >
             <Rocket className="w-3.5 h-3.5" /> 즉시 방 만들기

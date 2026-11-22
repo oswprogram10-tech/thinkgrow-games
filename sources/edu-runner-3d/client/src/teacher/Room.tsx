@@ -46,7 +46,7 @@ function Lobby({ s, onStart }: { s: Snapshot; onStart: () => void }) {
           <span className="text-xs text-slate-400">학생이 들어오면 즉시 나타납니다</span>
         </div>
 
-        <div className="min-h-[80px] max-h-[160px] overflow-y-auto flex flex-wrap gap-2 p-1">
+        <div className="min-h-[80px] max-h-[160px] overflow-y-auto flex flex-wrap content-start items-start gap-2 p-1">
           {s.students.map(x => (
             <span
               key={x.studentId}
@@ -230,7 +230,7 @@ export function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; n
           {Array.from({ length: s.total }).map((_, idx) => (
             <div key={idx} className="flex-1 flex items-center min-w-[60px]">
               <div className="flex-1 h-1 bg-slate-700 relative">
-                {gateDistribution[idx + 1] > 0 && (
+                {gateDistribution[idx] > 0 && (
                   <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-indigo-500 animate-ping opacity-75" />
                 )}
               </div>
@@ -248,7 +248,11 @@ export function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; n
             </div>
           ))}
 
-          <div className="flex-1 h-1 bg-slate-700" />
+          <div className="flex-1 h-1 bg-slate-700 relative">
+            {gateDistribution[s.total] > 0 && (
+              <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-indigo-500 animate-ping opacity-75" />
+            )}
+          </div>
 
           <div className="flex flex-col items-center text-center min-w-[50px]">
             <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-0.5">
