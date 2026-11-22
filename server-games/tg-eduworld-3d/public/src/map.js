@@ -347,6 +347,8 @@ function attachWater(world,areas){
   }
   return null;
  }
+ // a small random stream of a cell's own: things placed per cell can vary without touching the shared stream
+ function cellRandom(seed,i,j){return Core.randomFor(((seed^Math.imul(i+1,73856093)^Math.imul(j+1,19349663))>>>0));}
  function coastProfile(seed,w,h){
   const side=Math.floor(noise(seed+557,.13,.7)*4)%4,alongExtent=(side<2?w:h)*CELL/2,room=Math.max(0,alongExtent-52);
   return {side,base:Math.min(40+(room?noise(seed+559,.3,.3)*room:0),Math.max(40,alongExtent-12))};
@@ -357,7 +359,7 @@ function attachWater(world,areas){
  function anchorsFor(lesson){return [...(lesson?.landmarks||[]).map(p=>({x:p.x,z:p.z})),...(lesson?.closures||[]).filter(c=>c?.a&&c?.b).map(c=>({x:(c.a.x+c.b.x)/2,z:(c.a.z+c.b.z)/2}))];}
  function generate(seedValue,input,options={}){
   const anchors=(Array.isArray(options.anchors)?options.anchors:[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)).map(p=>({x:p.x,z:p.z}));
-  const seed=Core.parseSeed(seedValue),map=normalize(input),cacheKey=seed+':'+JSON.stringify(map)+(anchors.length&&map.layout==='town'&&!(map.roadMode==='manual'&&map.roadGraph)?':'+JSON.stringify(anchors):'');if(cache.has(cacheKey))return cache.get(cacheKey);
+  const seed=Core.parseSeed(seedValue),map=normalize(input),cacheKey=seed+':'+JSON.stringify(map)+(anchors.length?':'+JSON.stringify(anchors):''); // (places shape the town's roads and keep buildings away)if(cache.has(cacheKey))return cache.get(cacheKey);
   const {width:w,depth:h}=map,minX=-Math.floor(w/2)*CELL,minZ=-Math.floor(h/2)*CELL,random=Core.randomFor(seed),cells=[],heights=[],phase=random()*Math.PI*2;
   const coast=map.terrain==='coast'?coastProfile(seed,w,h):null,rias=map.terrain==='rias',archipelago=map.terrain==='archipelago'?3+Math.floor(Core.randomFor(seed^0x51ed270b)()*3):0;
   const islands=[];
@@ -546,7 +548,7 @@ function attachWater(world,areas){
   }else{
    for(const edge of segments){const samples=12;for(let n=0;n<samples;n++){const a={x:edge.a.x+(edge.b.x-edge.a.x)*n/samples,z:edge.a.z+(edge.b.z-edge.a.z)*n/samples},b={x:edge.a.x+(edge.b.x-edge.a.x)*(n+1)/samples,z:edge.a.z+(edge.b.z-edge.a.z)*(n+1)/samples};if(Math.abs(heightAt(world,b.x,b.z)-heightAt(world,a.x,a.z))>MAX_GRADE+.001)fail('MAP_ROAD_TOO_STEEP');}}
   }
-  const palette=[0xc69780,0xc5b17c,0x91ada0,0xb0a2bd,0xd3a27a,0x95a9b9,0xb4b69a];
+  const palette=[0xc69780,0xc5b17c,0x91ada0,0xb0a2bd,0xd3a27a,0x95a9b9,0xb4b69a],treeCells=[];
   const isNature = map.buildMode === 'nature';
   for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(cells[j*w+i]){
    const x=minX+(i+.5)*CELL,z=minZ+(j+.5)*CELL;if((x===6&&z===-18)||(x===-18&&z===-18)||(x===-6&&z===6))continue;
@@ -554,13 +556,26 @@ function attachWater(world,areas){
    if(adjacent&&random()<density){
      const width=4.5+random()*.4,depth=4.5+random()*.4,baseY=Math.max(...[-1,1].flatMap(dx=>[-1,1].map(dz=>heightAt(world,x+dx*width/2,z+dz*depth/2))));
      const bHeight=2.7+random()*3.3, bColor=palette[Math.floor(random()*palette.length)];
-     if(!isNature) world.buildings.push({x,z,width,depth,height:bHeight,color:bColor,baseY});
+     // (no building within 3 units of a lesson place; the three cells skipped above are where the places used to be)
+     const byPlace=anchors.some(p=>Math.abs(p.x-x)<width/2+3&&Math.abs(p.z-z)<depth/2+3);
+     if(!isNature&&!byPlace) world.buildings.push({x,z,width,depth,height:bHeight,color:bColor,baseY});
    }
    if(random()<.40){
-     const tx=x+2.4,tz=z-2.4;
+     // (the id keeps the old fixed spot, so trees a teacher removed stay removed; the tree itself moves, below)
+     const treeId='tree_'+Math.round((x+2.4)*10)+'_'+Math.round((z-2.4)*10);
      const treeScale=.65+random()*.25;
-     const treeId='tree_'+Math.round(tx*10)+'_'+Math.round(tz*10);
-     world.trees.push({id:treeId,x:tx,z:tz,baseY:heightAt(world,tx,tz),scale:treeScale,color:0x789968});
+     treeCells.push({i,j,x,z,id:treeId,scale:treeScale});
+   }
+  }
+  // Trees: a spot of their own in the cell (from the cell's own hash, not the shared random stream, so nothing
+  // else moves), clear of the roads and of the buildings; a cell with no clear spot has no tree.
+  for(const cell of treeCells){
+   const spot=cellRandom(seed,cell.i,cell.j);
+   for(let k=0;k<6;k++){
+    const tx=round(cell.x+(spot()-.5)*9),tz=round(cell.z+(spot()-.5)*9);
+    if(!onLand(world,tx,tz)||nearby(world,tx,tz).some(edge=>edgeDistance(tx,tz,edge)<edgeHalfRoad(edge)+1.3))continue;
+    if(world.buildings.some(b=>Math.abs(tx-b.x)<b.width/2+1&&Math.abs(tz-b.z)<b.depth/2+1))continue;
+    world.trees.push({id:cell.id,x:tx,z:tz,baseY:heightAt(world,tx,tz),scale:cell.scale,color:0x789968});break;
    }
   }
   if(isNature){

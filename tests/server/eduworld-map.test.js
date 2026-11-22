@@ -174,3 +174,30 @@ test('eduworld editor: crossings become junctions, a road crossed twice stays a 
   assert.throws(() => add(full, { id: 'x3', x: 5, z: -20 }, { id: 'x4', x: 5, z: 10 }), /한도/);
   assert.equal(full.segments.length, M.ROAD_LIMITS.segments - 2);
 });
+
+test('eduworld map: trees stand off the roads and the buildings, not on one grid spot; a removed tree stays removed', () => {
+  const spots = new Set();
+  for (const seed of [11, 731204, 4242]) for (const layout of ['town', 'branches', 'loops']) {
+    const lesson = L.defaultLesson('english', seed);
+    lesson.map = { ...lesson.map, layout };
+    const world = L.worldFor(lesson);
+    for (const t of world.trees) {
+      assert.ok(!world.segments.some((e) => M.edgeDistance(t.x, t.z, e) < M.edgeHalfRoad(e) + 1.2), `tree ${t.id} on a road`);
+      assert.ok(!world.buildings.some((b) => Math.abs(t.x - b.x) < b.width / 2 + 0.9 && Math.abs(t.z - b.z) < b.depth / 2 + 0.9), `tree ${t.id} in a building`);
+      spots.add(`${((t.x - world.bounds.minX) % 12).toFixed(0)},${((t.z - world.bounds.minZ) % 12).toFixed(0)}`);
+    }
+    // the ids keep their old form (cell centre + 2.4, − 2.4): a teacher's removed trees still match
+    const gone = world.trees.slice(0, 3).map((t) => t.id);
+    assert.ok(gone.every((id) => /^tree_-?\d+_-?\d+$/.test(id)));
+    const cleared = L.worldFor({ ...lesson, clearedTrees: gone });
+    assert.ok(!cleared.trees.some((t) => gone.includes(t.id)));
+  }
+  assert.ok(spots.size > 20, `trees vary their spot in the cell (${spots.size} spots)`);
+});
+
+test('eduworld map: no generated building stands by a lesson place', () => {
+  for (const seed of [11, 731204, 4242, 99]) {
+    const lesson = L.defaultLesson('english', seed), world = L.worldFor(lesson);
+    for (const p of lesson.landmarks) assert.ok(!world.buildings.some((b) => Math.abs(p.x - b.x) < b.width / 2 + 1.5 && Math.abs(p.z - b.z) < b.depth / 2 + 1.5), `seed ${seed}: a building by ${p.id}`);
+  }
+});
