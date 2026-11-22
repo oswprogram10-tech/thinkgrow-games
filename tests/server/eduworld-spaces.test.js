@@ -360,3 +360,113 @@ test('eduworld spaces (places, server): in a lesson run, the walking student tak
   const navigator = students.find((s) => s.id === pair.members[pair.round % 2]);
   assert.throws(() => room.command(navigator, { classId: 'c1', runId, round: pair.round, requestId: 'req-nav-000001', action: 'enter_prepare', instanceId: entry.asset.id, spaceEpoch: 0 }, `tab-student-${students.indexOf(navigator) + 1}`), /RUNNER_REQUIRED/);
 });
+
+// ---- Step 4: the teacher's changes to a made room (binding.layout) ----
+/** The lesson with the given binding's layout set (or removed with undefined). */
+const withLayout = (lesson, instanceId, layout) => ({ ...lesson, interiors: { ...lesson.interiors, bindings: S.bindingList(lesson).map((b) => (b.instanceId === instanceId ? { ...b, layout } : b)) } });
+const outcome = (value) => { try { L.validateDraft(value); return 'accepted'; } catch (error) { return error.message; } };
+/** The first floor spot (a 0.5 grid, nearest the middle first) where `added` fits in the room. */
+function freeSpot(lesson, instanceId, added, before = []) {
+  const room = S.resolve(lesson, instanceId).profile, spots = [];
+  for (let z = -room.depth / 2 + 1; z <= room.depth / 2 - 1; z += 0.5) for (let x = -room.width / 2 + 1; x <= room.width / 2 - 1; x += 0.5) spots.push({ x, z });
+  spots.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+  for (const spot of spots) { const layout = { added: [...before, { ...added, ...spot }] }; if (outcome(withLayout(lesson, instanceId, layout)) === 'accepted') return spot; }
+  return null;
+}
+
+test('eduworld spaces (layout): a made room lists its pieces; a teacher takes one out, moves one, adds one', () => {
+  const lesson = generatedLesson(['library', 'shop']);
+  const room = S.resolve(lesson, 'b-shop').profile;
+  const ids = room.pieces.map((p) => p.id);
+  assert.ok(ids.length >= 4 && new Set(ids).size === ids.length, 'pieces with their own ids: ' + ids);
+  assert.ok(ids.every((id) => /^[a-z0-9][a-z0-9-]{0,39}$/.test(id)));
+  // taken out: the piece and its boxes are gone; nothing else changes
+  const gone = ids.find((id) => id.startsWith('aisle'));
+  const without = L.validateDraft(withLayout(lesson, 'b-shop', { removed: [gone] }));
+  const emptier = S.resolve(without, 'b-shop').profile;
+  assert.ok(!emptier.pieces.some((p) => p.id === gone) && !emptier.boxes.some((b) => b.name.startsWith(gone + '-') || b.name === gone));
+  assert.equal(emptier.pieces.length, ids.length - 1);
+  assert.notEqual(emptier.id, room.id, 'a changed room is another room');
+  assert.equal(S.resolve(lesson, 'b-shop').profile.id, room.id, 'and the one with no changes is the one it was');
+  // moved and turned, into the space the aisle left
+  const plant = room.pieces.find((p) => p.id === 'corner-plant');
+  const moved = L.validateDraft(withLayout(lesson, 'b-shop', { removed: [gone], moved: [{ id: 'corner-plant', x: 0, z: -0.5, rotation: 90 }] }));
+  const there = S.resolve(moved, 'b-shop').profile.pieces.find((p) => p.id === 'corner-plant');
+  assert.deepEqual([there.x, there.z, there.rotation], [0, -0.5, 90]);
+  assert.deepEqual([there.width, there.depth], [plant.depth, plant.width]);
+  // added: a made-room piece and a catalog prop (its collision box holds; its model is listed to draw)
+  const table = freeSpot(lesson, 'b-shop', { id: 'extra-table', piece: 'table' });
+  assert.ok(table, 'a table fits somewhere');
+  const prop = A.list().find((s) => s.category === 'prop' && s.glb && s.collision.width < 1);
+  const bin = freeSpot(lesson, 'b-shop', { id: 'bin', piece: 'model', assetId: prop.id }, [{ id: 'extra-table', piece: 'table', ...table }]);
+  const added = L.validateDraft(withLayout(lesson, 'b-shop', { added: [{ id: 'extra-table', piece: 'table', ...table }, { id: 'bin', piece: 'model', assetId: prop.id, ...bin }] }));
+  const furnished = S.resolve(added, 'b-shop').profile;
+  assert.deepEqual(furnished.pieces.filter((p) => p.source === 'added').map((p) => p.id), ['extra-table', 'bin']);
+  assert.deepEqual(furnished.models.map((m) => [m.id, m.assetId]), [['bin', prop.id]]);
+  const stand = furnished.boxes.find((b) => b.name === 'model-bin');
+  assert.ok(stand.hidden && stand.solid === (prop.collision.blocking !== false));
+  assert.equal(S.interiorWalkable(furnished, bin.x, bin.z), false, 'the prop holds');
+  // the layout is part of what the lesson is (its fingerprint), and a re-join keeps it
+  assert.notEqual(L.worldFor(added).fingerprint, L.worldFor(lesson).fingerprint);
+  const rejoined = S.connect(added, L.worldFor(added), 'b-shop');
+  assert.deepEqual(rejoined.bindings.find((b) => b.instanceId === 'b-shop').layout, S.bindingList(added).find((b) => b.instanceId === 'b-shop').layout);
+});
+
+test('eduworld spaces (layout): a change that does not fit, or a malformed one, is refused, not dropped', () => {
+  const lesson = generatedLesson(['library', 'shop']);
+  const room = S.resolve(lesson, 'b-shop').profile, ids = room.pieces.map((p) => p.id);
+  const blocked = (layout) => outcome(withLayout(lesson, 'b-shop', layout));
+  assert.equal(blocked({ moved: [{ id: ids[0], x: room.exit.x, z: room.exit.z }] }), 'INTERIOR_LAYOUT_BLOCKED', 'in the doorway');
+  assert.equal(blocked({ moved: [{ id: 'corner-plant', x: room.width / 2, z: 0 }] }), 'INTERIOR_LAYOUT_BLOCKED', 'through the wall');
+  const other = room.pieces.find((p) => p.id === 'back-stock');
+  assert.equal(blocked({ added: [{ id: 'crate-x', piece: 'crate', x: other.x, z: other.z }] }), 'INTERIOR_LAYOUT_BLOCKED', 'on another piece');
+  assert.equal(blocked({ added: [{ id: 'wall-a', piece: 'counter', x: 0, z: 1.2, rotation: 0 }, { id: 'wall-b', piece: 'counter', x: -2.2, z: 1.2 }, { id: 'wall-c', piece: 'counter', x: 2.2, z: 1.2 }] }), 'INTERIOR_LAYOUT_BLOCKED', 'a row across the room that cuts the back off');
+  for (const bad of [[], { variant: 100 }, { variant: 1.5 }, { removed: ['Bad Id'] }, { removed: ['a', 'a'] }, { moved: [{ id: 'desk', x: 0, z: 0, rotation: 45 }] }, { moved: [{ id: 'desk', x: 20, z: 0 }] },
+    { added: [{ id: 'x', piece: 'throne', x: 0, z: 0 }] }, { added: [{ id: 'x', piece: 'model', assetId: 'builtin:building', x: 0, z: 0 }] }, { added: [{ id: 'x', piece: 'table', x: 0, z: 0 }, { id: 'x', piece: 'stool', x: 1, z: 0 }] }])
+    assert.equal(blocked(bad), 'INTERIOR_LAYOUT_INVALID', JSON.stringify(bad));
+  // a version 1 room (a shared one) has no layout
+  const pilot = pilotLesson(), first = S.bindingList(pilot)[0];
+  assert.equal(outcome(withLayout(pilot, first.instanceId, { removed: ['x'] })), 'INTERIORS_INVALID');
+  // a place inside where the teacher then puts a piece: the place is refused, as one in the furniture is
+  const placeAt = (spot) => ({ ...lesson, landmarks: lesson.landmarks.map((p) => (p.id === 'library' ? { ...p, ...spot, space: 'interior:b-shop' } : p)) });
+  const onStool = (spot) => withLayout(placeAt(spot), 'b-shop', { added: [{ id: 'on-place', piece: 'stool', ...spot }] });
+  let spot = null;
+  for (let z = -2; z <= 2 && !spot; z += 0.5) for (let x = -2; x <= 2 && !spot; x += 0.5) if (outcome(placeAt({ x, z })) === 'accepted' && outcome(withLayout(lesson, 'b-shop', { added: [{ id: 'on-place', piece: 'stool', x, z }] })) === 'accepted') spot = { x, z };
+  assert.ok(spot, 'a spot where the place and a stool each fit');
+  assert.equal(outcome(onStool(spot)), 'LANDMARK_INSIDE_INVALID');
+});
+
+test('eduworld spaces (layout): another arrangement (variant) furnishes the room again, the same each time', () => {
+  const lesson = generatedLesson(['library']);
+  const plain = S.resolve(lesson, 'b-library').profile;
+  const again = (variant) => S.resolve(L.validateDraft(withLayout(lesson, 'b-library', { variant })), 'b-library').profile;
+  const one = again(1);
+  assert.notDeepEqual(one.pieces.map((p) => [p.id, p.x, p.z]), plain.pieces.map((p) => [p.id, p.x, p.z]));
+  assert.deepEqual(again(1).boxes, one.boxes);
+  assert.equal(L.validateDraft(withLayout(lesson, 'b-library', { variant: 0 })).interiors.bindings.find((b) => b.instanceId === 'b-library').layout, undefined, 'variant 0 with no changes is no layout');
+  // what the teacher added stays where it is in every arrangement: the made pieces leave room for it
+  const spot = freeSpot(lesson, 'b-library', { id: 'mine', piece: 'crate' });
+  for (let variant = 0; variant < 6; variant++) {
+    const room = S.resolve(L.validateDraft(withLayout(lesson, 'b-library', { variant, added: [{ id: 'mine', piece: 'crate', ...spot }] })), 'b-library').profile;
+    assert.deepEqual(room.pieces.filter((p) => p.source === 'added').map((p) => [p.x, p.z]), [[spot.x, spot.z]]);
+  }
+});
+
+test('eduworld spaces (layout): the door handle moves a made room\'s door along its wall, and the path follows', () => {
+  const lesson = generatedLesson(['library', 'shop']);
+  for (const id of ['b-library', 'b-shop']) {
+    const room = S.resolve(lesson, id).profile, target = room.exit.x > 0 ? -1 : 1;
+    const entrance = S.doorEntrance(lesson, id, target);
+    let moved;
+    try { moved = L.validateDraft({ ...lesson, interiors: S.connect(lesson, L.worldFor(lesson), id, null, entrance) }); } catch (error) { assert.match(error.message, /INTERIOR_ACCESS_BLOCKED|INTERIOR_FOOTPRINT/); continue; }
+    const after = S.resolve(moved, id);
+    assert.ok(Math.abs(after.profile.exit.x - target) <= 0.1, id + ': the door is where the handle left it (' + after.profile.exit.x + ')');
+    assert.equal(after.profile.width, room.width);
+    assert.deepEqual(after.binding.entrance, entrance);
+  }
+  // past the corner it stops 1.1 from it
+  const room = S.resolve(lesson, 'b-shop').profile, far = S.doorEntrance(lesson, 'b-shop', 99);
+  const asset = lesson.assets.find((a) => a.id === 'b-shop');
+  assert.ok(Math.abs(far.x) * (asset.scale || 1) <= A.get(asset.assetId).collision.width / 2, 'still on the wall');
+  assert.equal(S.generatedProfile(lesson, asset, A.get(asset.assetId), { instanceId: 'b-shop', entrance: far }).exit.x, room.width / 2 - 1.1);
+});

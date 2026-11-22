@@ -1283,6 +1283,91 @@ t('lesson run: the walking student goes into the building with the place and see
   });
 });
 
+// The teacher's room editor (step 4): from the 3D editor, a made room is picked, dragged, taken out, added to,
+// its door moved along the wall; a change that does not fit is refused with its reason; undo, another
+// arrangement and the automatic one. Keys pressed in the room editor do not reach the 3D editor behind it.
+t('map editor: room editor from the 3D editor: pick, drag, take out, add, door handle, refused, undo, rearrange, automatic', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c24');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
+  await f.click('.e3d-launch');
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.freeMode === true, null, { timeout: 10000 });
+  await page.keyboard.press('Escape'); // (the first-time guide)
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().loadModels()); // (the catalog buildings)
+  await f.evaluate((data) => window.EduWorldTeacher.mapEditor().commit(data, '실내 편집 시험 지도'), withPlaceInside(generatedLesson(['library', 'shop', 'cafe']), 'museum', 'b-shop'));
+  // selecting the building shows "실내 편집"; a tree or nothing does not
+  assert.equal(await f.isVisible('.e3d-room'), false);
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.select({ kind: 'asset', id: 'b-shop', name: '가구점' }));
+  await f.waitForSelector('.e3d-room', { state: 'visible', timeout: 5000 });
+  await f.click('.e3d-room');
+  await f.waitForSelector('dialog.interior-editor-dialog[open]', { timeout: 10000 });
+  await page.waitForTimeout(600);
+  const frameBox = await page.locator('iframe').first().boundingBox();
+  const at = (x, z) => f.evaluate(([x, z]) => { const ie = window.EduWorldTeacher.mapEditor().interiorEditor, v = new THREE.Vector3(x, 0, z).project(ie.camera), r = ie.canvas.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, [x, z]).then((p) => ({ x: p.x + frameBox.x, y: p.y + frameBox.y }));
+  const state = () => f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(), ie = ed.interiorEditor, b = ed.lesson.interiors.bindings.find((x) => x.instanceId === 'b-shop'); return { layout: b.layout || null, selected: ie.selected, status: ie.$('status').textContent, pieces: Object.fromEntries(ie.room.pieces.map((p) => [p.id, [p.x, p.z]])), exit: ie.room.exit, depth: ie.room.depth, ring: ie.rooms.placeGroup.children.length, e3d: ed.e3d.api().selected()?.id ?? null }; });
+  const ie = (name) => `dialog.interior-editor-dialog [data-ie="${name}"]`;
+  const drag = async (from, to) => { let p = await at(...from); await page.mouse.move(p.x, p.y); await page.mouse.down(); for (let i = 1; i <= 8; i++) { p = await at(from[0] + (to[0] - from[0]) * i / 8, from[1] + (to[1] - from[1]) * i / 8); await page.mouse.move(p.x, p.y); await page.waitForTimeout(30); } await page.mouse.up(); await page.waitForTimeout(400); };
+  let s = await state();
+  assert.equal(s.layout, null);
+  assert.ok(s.ring >= 2, 'the place inside is ringed and named');
+  const pieces = Object.keys(s.pieces);
+  // pick the middle shelf by pressing on it, and take it out with Delete (the building in the 3D editor stays)
+  const aisle = pieces.find((id) => id.startsWith('aisle'));
+  let p = await at(...s.pieces[aisle]); await page.mouse.click(p.x, p.y); await page.waitForTimeout(200);
+  assert.equal((await state()).selected, aisle);
+  await page.keyboard.press('Delete'); await page.waitForTimeout(400);
+  s = await state();
+  assert.deepEqual(s.layout, { removed: [aisle] });
+  assert.ok(!(aisle in s.pieces));
+  assert.equal(s.e3d, 'b-shop', 'Delete in the room editor did not erase the building');
+  assert.ok(await f.evaluate(() => window.EduWorldTeacher.mapEditor().lesson.assets.some((a) => a.id === 'b-shop')));
+  // drag the corner plant to where the shelf was
+  const plant = pieces.find((id) => id.includes('plant'));
+  await drag(s.pieces[plant], [0, -0.5]);
+  s = await state();
+  assert.deepEqual(s.layout.moved, [{ id: plant, x: 0, z: -0.5 }]);
+  assert.deepEqual(s.pieces[plant], [0, -0.5]);
+  // a table in front of the door: red while it is held there, refused with the reason when put down
+  await f.selectOption(ie('piece'), 'table');
+  await f.click(ie('add-piece'));
+  p = await at(s.exit.x, s.exit.z - 1.5); await page.mouse.move(p.x, p.y); await page.mouse.move(p.x + 3, p.y); await page.waitForTimeout(300);
+  assert.match(await f.textContent(ie('hint')), /놓을 수 없습니다.*문 앞/);
+  await page.mouse.click(p.x, p.y); await page.waitForTimeout(400);
+  s = await state();
+  assert.match(s.status, /문 앞 노란 바닥/);
+  assert.equal(s.layout.added, undefined, 'nothing was added');
+  // a table where it fits: green, then added
+  await f.click(ie('add-piece'));
+  p = await at(-1.5, -1); await page.mouse.move(p.x, p.y); await page.mouse.move(p.x + 3, p.y); await page.waitForTimeout(300);
+  assert.match(await f.textContent(ie('hint')), /놓을 수 있습니다/);
+  await page.mouse.click(p.x, p.y); await page.waitForTimeout(400);
+  s = await state();
+  assert.deepEqual(s.layout.added, [{ id: 'table-1', piece: 'table', x: -1.5, z: -1 }]);
+  // the door handle: dragged along the wall, the door moves and the room is furnished again around it
+  // (where a road can reach the door depends on the map: the first spot along the wall that one can)
+  const before = s.exit.x, shift = await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(), S = window.EduSpaces, L = window.EduLessons, x0 = ed.interiorEditor.room.exit.x;
+    return [-1.5, 1.5, -1, 1, -2, 2].find((d) => { try { S.connect(ed.lesson, L.worldFor(ed.lesson), 'b-shop', null, S.doorEntrance(ed.lesson, 'b-shop', x0 + d)); return true; } catch { return false; } }); });
+  assert.ok(shift, 'some door spot along the wall has a path');
+  await drag([s.exit.x, s.depth / 2 - 0.3], [s.exit.x + shift, s.depth / 2 - 0.3]);
+  await f.waitForFunction((x) => Math.abs(window.EduWorldTeacher.mapEditor().interiorEditor.room.exit.x - x) > 0.4, before, { timeout: 5000 }).catch(async (e) => { throw Error('the door did not move: ' + (await state()).status, { cause: e }); });
+  s = await state();
+  assert.ok(Math.abs(s.exit.x - (before + shift)) <= 0.15, 'the door is where the handle was left: ' + s.exit.x);
+  assert.equal(s.layout.removed, undefined, 'the automatic pieces were furnished again for the new door');
+  // undo takes the door back; another arrangement keeps what the teacher added; automatic clears it all
+  await f.click(ie('undo')); await page.waitForTimeout(400);
+  assert.equal((await state()).exit.x, before);
+  await f.click(ie('variant')); await page.waitForTimeout(400);
+  s = await state();
+  assert.equal(s.layout.variant, 1);
+  assert.deepEqual(s.layout.added.map((a) => a.id), ['table-1']);
+  await f.click(ie('reset')); await page.waitForTimeout(400);
+  assert.equal((await state()).layout, null);
+  if (process.env.EDUWORLD_SHOTS) await (await f.$('dialog.interior-editor-dialog[open]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'room-editor.png') });
+  await f.click(ie('close'));
+  assert.equal(await f.$('dialog.interior-editor-dialog'), null);
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded

@@ -42,7 +42,11 @@
    this.titleText = el('strong', null, '');
    this.stateText = el('span', 'e3d-state', '');
    title.append(this.titleText, this.stateText);
-   top.append(this.exitButton, title);
+   // a building with a made room (version 2): its room editor (interior-editor.js), shown while it is selected
+   this.roomButton = el('button', 'e3d-exit e3d-glass e3d-room', '실내 편집', { type: 'button', title: '고른 건물의 실내를 편집해요 (건물을 두 번 눌러도 열려요)' });
+   this.roomButton.hidden = true;
+   this.roomButton.addEventListener('click', () => this.openRoom());
+   top.append(this.exitButton, title, this.roomButton);
    const mini = this.minimap = el('div', 'e3d-minimap e3d-glass');
    this.miniCanvas = el('canvas', null, null, { width: '440', height: '440', 'aria-label': '미니맵: 누르면 그곳으로 이동해요', role: 'img' });
    this.bigButton = el('button', 'e3d-mini-big', '2D 크게', { type: 'button' });
@@ -72,6 +76,7 @@
    root.addEventListener('pointermove', (event) => { this.pointer = { x: event.clientX, y: event.clientY, overStage: event.target === this.editor.view?.canvas }; }, { passive: true });
    root.addEventListener('pointerleave', () => { this.pointer = null; });
    this.stage.addEventListener('contextmenu', (event) => event.preventDefault());
+   this.stage.addEventListener('dblclick', () => { if (this.mode === 'view' && this.roomFor(this.selected)) this.openRoom(); });
    this.stage.addEventListener('pointerdown', (event) => this.down(event));
    this.stage.addEventListener('pointermove', (event) => { this.hoverAt = event.target === this.editor.view?.canvas ? { x: event.clientX, y: event.clientY } : null; this.move(event); });
    this.stage.addEventListener('pointerleave', () => { this.hoverAt = null; this.editor.view?.hidePlacement(); this.previewKey = null; });
@@ -297,9 +302,16 @@
    return null;
   }
 
+  roomFor(sel) { return sel?.kind === 'asset' && window.EduSpaces?.resolve(this.editor.lesson, sel.id)?.profile.generated ? sel.id : null; }
+  openRoom() {
+   const id = this.roomFor(this.selected); if (!id) return;
+   try { this.editor.entryEditor.openInterior(id); } catch (e) { this.say(window.EduMessages?.explain?.(e, { role: 'teacher' }) || String(e.message || e), true); }
+  }
+
   select(sel) {
    this.selected = sel ? { kind: sel.kind, id: sel.id, name: sel.name } : null;
    this.drawSelection();
+   this.roomButton.hidden = !this.roomFor(this.selected);
    this.emit('select', { selected: this.selected });
   }
 
@@ -439,7 +451,7 @@
   }
 
   keyDown(event) {
-   if (!this.isOpen || typing(event.target)) return;
+   if (!this.isOpen || typing(event.target) || event.target?.closest?.('dialog[open]') || (this.editor.interiorEditor && !this.editor.interiorEditor.closed)) return;
    const ed = this.editor;
    // keys pressed on the toolbar, a panel or a card keep their own meaning (Space/Enter press a button)
    const inUi = Boolean(event.target && event.target !== this.root && this.root.contains(event.target) && !this.stage.contains(event.target));

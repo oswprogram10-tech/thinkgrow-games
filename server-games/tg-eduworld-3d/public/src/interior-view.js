@@ -24,9 +24,20 @@
    const scene=new T.Group(),meshes=[],materials=new Map();
    const material=color=>{if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness:1}));return materials.get(color);};
    for(const b of p.boxes){const group=new T.Group();group.name=b.name;const mesh=new T.Mesh(new T.BoxGeometry(b.width,b.height,b.depth),material(b.color));mesh.position.set(b.x,(b.y||0)+b.height/2,b.z);group.add(mesh);scene.add(group);meshes.push(mesh);}
-   return {scene,meshes,extras:{profileId:p.id,profileVersion:p.version}};
+   const model={scene,meshes,extras:{profileId:p.id,profileVersion:p.version},props:{}};
+   // catalog props a teacher put in the room: their collision box stands in (a plain box) until the model comes,
+   // then the model takes its place; one that does not come leaves the box
+   for(const m of p.models||[]){const spec=window.EduAssets?.get(m.assetId);if(!spec?.glb)continue;model.props[m.id]='loading';
+    window.EduAssets.loadModel(spec).then(source=>{
+     if(model.released){for(const part of source.meshes){part.geometry.dispose();part.material.map?.dispose();part.material.dispose();}return;}
+     const s=m.scale*(spec.glb.modelScale||spec.modelScale||1),placement=new T.Matrix4().compose(new T.Vector3(m.x,0,m.z),new T.Quaternion().setFromEuler(new T.Euler(0,m.rotation*Math.PI/180,0)),new T.Vector3(s,s,s));
+     const group=new T.Group();group.name='prop-'+m.id;
+     for(const part of source.meshes){const mesh=new T.Mesh(part.geometry,part.material);mesh.matrix.copy(placement).multiply(part.matrixWorld);mesh.matrixAutoUpdate=false;group.add(mesh);meshes.push(mesh);}
+     const stand=scene.getObjectByName('model-'+m.id);if(stand)stand.visible=false;scene.add(group);model.props[m.id]='ready';
+    }).catch(()=>{model.props[m.id]='failed';});}
+   return model;
   }
-  release(model){const g=new Set(),m=new Set();for(const part of model.meshes||[]){g.add(part.geometry);m.add(part.material);}g.forEach(x=>x.dispose());m.forEach(x=>{x.map?.dispose();x.dispose();});}
+  release(model){model.released=true;const g=new Set(),m=new Set();for(const part of model.meshes||[]){g.add(part.geometry);m.add(part.material);}g.forEach(x=>x.dispose());m.forEach(x=>{x.map?.dispose();x.dispose();});}
   trim(keep){while(this.cache.size>2){const victim=[...this.cache.entries()].filter(([id])=>id!==keep&&id!==this.activeProfile).sort((a,b)=>a[1].used-b[1].used)[0];if(!victim)break;this.release(victim[1]);this.cache.delete(victim[0]);}}
   clearScene(){if(!this.scene)return;for(const player of this.players.values()){player.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});}this.players.clear();for(const model of this.cache.values())if(model.scene.parent===this.scene)this.scene.remove(model.scene);this.scene=null;}
   mount(entry,host){
@@ -85,7 +96,7 @@
   }
   // what the room on screen is (for the screen's metrics): its id, how many boxes, which walls show
   describe(){const model=this.activeProfile&&this.cache.get(this.activeProfile);if(!model||!this.scene)return null;
-   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort()};}
+   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort()};}
   dispose(){this.disposed=true;for(const controller of this.controllers.values())controller.abort();this.controllers.clear();this.clearScene();for(const model of this.cache.values())this.release(model);this.cache.clear();this.errors.clear();}
  }
  window.EduInteriorView=InteriorView;

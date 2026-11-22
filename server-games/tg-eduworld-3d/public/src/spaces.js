@@ -142,9 +142,9 @@
   rug:(n,x,z,w,d,color='#C9B9A0')=>[box(n,x,z,w,d,.02,color,false)]
  };
  // what a room of each use holds, in the order it is placed (later pieces are left out when they do not fit)
- function furnish(type,w,d,doorX,random){
+ function furnish(type,w,d,doorX,random,variant=0){
   const P=PIECES,items=[],add=(parts,role='furniture')=>items.push({parts,role}),back=-d/2,front=d/2,left=-w/2,right=w/2;
-  const far=doorX>0?-1:1,deskX=far*(w/2-1.4),deskZ=front-1.7; // (a desk by the door, on the side away from it)
+  const far=(doorX>0?-1:1)*(variant%2?-1:1),deskX=far*(w/2-1.4),deskZ=front-1.7; // (a desk by the door, on the side away from it)
   const grid=(x0,x1,z0,z1,stepX,stepZ,make)=>{const nx=Math.max(1,Math.floor((x1-x0)/stepX)),nz=Math.max(1,Math.floor((z1-z0)/stepZ));
    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)make(x0+(x1-x0)*(i+.5)/nx,z0+(z1-z0)*(j+.5)/nz,i,j);};
   const alongBack=(len,gap,make)=>{const n=Math.max(1,Math.floor((w-1.2)/(len+gap)));for(let i=0;i<n;i++)make(left+.6+(w-1.2)*(i+.5)/n,i);};
@@ -206,6 +206,38 @@
   if(random()<.5)add(P.planter('corner-plant',-far*(w/2-.6),front-.8));
   return items;
  }
+ // a piece's id: the common start of its boxes' names ('reading-0-0' for 'reading-0-0-top', '-leg-...')
+ function pieceId(parts){let id=parts[0].name;const whole=n=>n===id||n.startsWith(id+'-');while(id&&!parts.every(b=>whole(b.name)))id=id.includes('-')?id.slice(0,id.lastIndexOf('-')):'';return id||parts[0].name;}
+ function bounds(parts){const solid=parts.filter(b=>b.solid),use=solid.length?solid:parts,x0=Math.min(...use.map(b=>b.x-b.width/2)),x1=Math.max(...use.map(b=>b.x+b.width/2)),z0=Math.min(...use.map(b=>b.z-b.depth/2)),z1=Math.max(...use.map(b=>b.z+b.depth/2));return{x:(x0+x1)/2,z:(z0+z1)/2,width:x1-x0,depth:z1-z0};}
+ // a piece moved to (x, z) and turned by `rotation` (0, 90, 180, 270 degrees, as a placed model turns) around its middle
+ function placeAt(parts,{x,z,rotation=0}){const c=bounds(parts),r=((rotation%360)+360)%360,swap=r===90||r===270;
+  return parts.map(b=>{const dx=b.x-c.x,dz=b.z-c.z,[ox,oz]=r===90?[dz,-dx]:r===180?[-dx,-dz]:r===270?[-dz,dx]:[dx,dz];return{...b,x:round(x+ox),z:round(z+oz),...(swap?{width:b.depth,depth:b.width}:{})};});}
+ // what a teacher can add: the made rooms' pieces, or a catalog model (props) as its collision box
+ const ADD_PIECES=Object.freeze(['table','stool','shelf','bench','counter','board','bed','sofa','display','planter','crate','rug']);
+ function addedPiece(a){
+  if(a.piece==='model'){const spec=Assets.get(a.assetId),scale=a.scale||1,w=Math.max(.3,spec.collision.width*scale),d=Math.max(.3,spec.collision.depth*scale),r=((a.rotation||0)%360+360)%360,swap=r===90||r===270;
+   const part={...box('model-'+a.id,a.x,a.z,swap?d:w,swap?w:d,Math.max(.4,(spec.dimensions?.height||1)*scale),'#B89B73',spec.collision.blocking!==false),hidden:true};
+   return{parts:[part],model:{id:a.id,assetId:a.assetId,x:a.x,z:a.z,rotation:r,scale}};}
+  const n='added-'+a.id,make={table:()=>PIECES.table(n,0,0),stool:()=>PIECES.stool(n,0,0),shelf:()=>PIECES.shelf(n,0,0,1.8,'+z'),bench:()=>PIECES.bench(n,0,0),counter:()=>PIECES.counter(n,0,0,1.8,.7),
+   board:()=>PIECES.board(n,0,0,2.4),bed:()=>PIECES.bed(n,0,0),sofa:()=>PIECES.sofa(n,0,0),display:()=>PIECES.display(n,0,0),planter:()=>PIECES.planter(n,0,0),crate:()=>PIECES.crate(n,0,0),rug:()=>PIECES.rug(n,0,0,2,1.4)}[a.piece];
+  return{parts:placeAt(make(),{x:a.x,z:a.z,rotation:a.rotation||0})};
+ }
+ // a binding's layout as a lesson keeps it (LAYOUT is checked again with the room in normalize)
+ function normalizeLayout(value,spec){
+  if(value===undefined)return undefined;
+  if(!value||typeof value!=='object'||Array.isArray(value))fail('INTERIOR_LAYOUT_INVALID');
+  const id=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,39}$/.test(v),turn=r=>[0,90,180,270].includes(r??0),coord=v=>Number.isFinite(v)&&Math.abs(v)<=9.5,out={};
+  if(value.variant!==undefined){if(!Number.isInteger(value.variant)||value.variant<0||value.variant>99)fail('INTERIOR_LAYOUT_INVALID');if(value.variant)out.variant=value.variant;}
+  if(value.removed!==undefined){if(!Array.isArray(value.removed)||value.removed.length>80||!value.removed.every(id)||new Set(value.removed).size!==value.removed.length)fail('INTERIOR_LAYOUT_INVALID');if(value.removed.length)out.removed=[...value.removed];}
+  if(value.moved!==undefined){if(!Array.isArray(value.moved)||value.moved.length>80||!value.moved.every(m=>m&&id(m.id)&&coord(m.x)&&coord(m.z)&&turn(m.rotation))||new Set(value.moved.map(m=>m.id)).size!==value.moved.length)fail('INTERIOR_LAYOUT_INVALID');
+   if(value.moved.length)out.moved=value.moved.map(m=>({id:m.id,x:Math.round(m.x*20)/20,z:Math.round(m.z*20)/20,...(m.rotation?{rotation:m.rotation}:{})}));}
+  if(value.added!==undefined){if(!Array.isArray(value.added)||value.added.length>40||new Set(value.added.map(a=>a?.id)).size!==value.added.length)fail('INTERIOR_LAYOUT_INVALID');
+   out.added=value.added.map(a=>{const model=a?.piece==='model',spec=model&&typeof a.assetId==='string'&&Assets.get(a.assetId);
+    if(!a||!id(a.id)||!(ADD_PIECES.includes(a.piece)||model&&spec&&spec.category==='prop')||!coord(a.x)||!coord(a.z)||!turn(a.rotation)||(model&&(!Number.isFinite(a.scale??1)||(a.scale??1)<.4||(a.scale??1)>2.5)))fail('INTERIOR_LAYOUT_INVALID');
+    return{id:a.id,piece:a.piece,x:Math.round(a.x*20)/20,z:Math.round(a.z*20)/20,...(a.rotation?{rotation:a.rotation}:{}),...(model?{assetId:a.assetId,...(a.scale&&a.scale!==1?{scale:Math.round(a.scale*100)/100}:{})}:{})};});
+   if(!out.added.length)delete out.added;}
+  return Object.keys(out).length?out:undefined;
+ }
  function shell(w,d,doorX,floor){
   const boxes=[box('floor',0,0,w,d,.12,floor,false,-.12),box('wall-north',0,-d/2,w,.15,3,'#EEE4CF'),box('wall-west',-w/2,0,.15,d,3,'#EEE4CF'),box('wall-east',w/2,0,.15,d,3,'#EEE4CF')];
   const l0=-w/2,l1=doorX-DOOR_WIDTH/2,r0=doorX+DOOR_WIDTH/2,r1=w/2;
@@ -218,6 +250,13 @@
   for(const [wall,x]of [['wall-west',-w/2+.1],['wall-east',w/2-.1]])for(let i=0,n=Math.max(1,Math.floor(d/3.4));i<n;i++)boxes.push(pane(wall+'-window-'+i,x,-d/2+d*(i+.5)/n,false));
   return boxes;
  }
+ // the entrance (as connect takes it) that puts a made room's door at `doorX` along its wall: the editor's door handle
+ function doorEntrance(lesson,instanceId,doorX){
+  const asset=lesson.assets.find(a=>a.id===instanceId),spec=asset&&Assets.get(asset.assetId),binding=bindingList(lesson).find(b=>b.instanceId===instanceId),entry=resolve(lesson,instanceId);if(!spec||!binding||!entry?.profile.generated)fail('INTERIOR_NOT_READY');
+  const e=entranceFor(spec,binding.entrance),scale=asset.scale||1,alongDoor=(e.normalZ?spec.collision.width:spec.collision.depth)*scale,w=entry.profile.width;
+  const x=Math.max(-(w/2-1.1),Math.min(w/2-1.1,doorX)),lateral=round(x/(w/2)*(alongDoor/2)/scale);
+  return e.normalZ>0?{x:lateral,z:e.z,normalX:0,normalZ:1}:e.normalZ<0?{x:-lateral,z:e.z,normalX:0,normalZ:-1}:e.normalX>0?{x:e.x,z:-lateral,normalX:1,normalZ:0}:{x:e.x,z:lateral,normalX:-1,normalZ:0};
+ }
  function interiorType(spec){const p=profileForAsset(spec);return p?PILOT_TYPES[p.id]||p.templateType||p.id.replace(/^shared-/,''):null;}
  // The room. `key` is everything it depends on: the building's model and size, its door, the lesson's map
  // number, the building's id and this generator's version.
@@ -225,7 +264,9 @@
  function generatedProfile(lesson,asset,spec,binding){
   const type=interiorType(spec);if(!type)return null;
   const entrance=entranceFor(spec,binding.entrance),scale=asset.scale||1,n={x:entrance.normalX,z:entrance.normalZ};
-  const key=JSON.stringify([GEN_VERSION,spec.id,scale,entrance.x,entrance.z,n.x,n.z,lesson.seed,asset.id]);
+  const layout=binding.layout||null,variant=layout?.variant||0;
+  // (a room with no changes is the same room it was before rooms could be changed: same key, same id)
+  const base=[GEN_VERSION,spec.id,scale,entrance.x,entrance.z,n.x,n.z,lesson.seed,asset.id,...(variant?[variant]:[])],key=JSON.stringify(layout?[...base,layout]:base);
   if(roomCache.has(key)){const room=roomCache.get(key);roomCache.delete(key);roomCache.set(key,room);return room;} // (kept as the most recent)
   // the wall with the door runs along the building's width (door at the front or back) or its depth (a side)
   const alongDoor=(n.z?spec.collision.width:spec.collision.depth)*scale,across=(n.z?spec.collision.depth:spec.collision.width)*scale;
@@ -233,7 +274,7 @@
   // where the door is along its wall, seen from outside (left to right), kept 1.1 from the corners
   const lateral=(n.z>0?entrance.x:n.z<0?-entrance.x:n.x>0?-entrance.z:entrance.z)*scale;
   const doorX=round(Math.max(-(w/2-1.1),Math.min(w/2-1.1,Math.round(lateral/(alongDoor/2||1)*(w/2)*10)/10)));
-  const random=randomFrom(hashText(key)),boxes=shell(w,d,doorX,FLOORS[type]||FLOORS.hall);
+  const random=randomFrom(hashText(JSON.stringify(base))),boxes=shell(w,d,doorX,FLOORS[type]||FLOORS.hall);
   const p={id:'gen-'+hashText(key).toString(36)+hashText(key+'#').toString(36),name:NAMES[type]||NAMES.hall,assetId:null,version:2,generated:true,templateType:type,width:w,depth:d,height:3,
    spawn:{x:doorX,y:0,z:round(d/2-.9)},exit:{x:doorX,z:round(d/2-.48)},exitRadius:.95,glb:null,courtyard:type==='courtyard',boxes};
   // place each piece unless it overlaps one already there, blocks the way in, or cuts off part of the floor
@@ -247,14 +288,32 @@
    const seen=new Set([start]),queue=[start];
    for(let q=0;q<queue.length;q++){const c=cells[queue[q]];for(const [dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){const k=index.get(Math.round(c.x/GRID+dx)+','+Math.round(c.z/GRID+dz));if(k!==undefined&&!seen.has(k)){seen.add(k);queue.push(k);}}}
    return cells.length>0&&seen.size===cells.length&&interiorWalkable(p,p.spawn.x,p.spawn.z)&&interiorWalkable(p,p.exit.x,p.exit.z);};
-  const placed=[];
-  for(const item of furnish(type,w,d,doorX,random)){
+  p.doorway={x:round(doorway.x),z:round(doorway.z),width:doorway.width,depth:doorway.depth}; // (kept clear: the editor shows it)
+  // (the made pieces leave room for what the teacher added: those are placed first)
+  const placed=(layout?.added||[]).flatMap(a=>solids(addedPiece(a).parts));let pieces=[];
+  for(const item of furnish(type,w,d,doorX,random,variant)){
    const s=solids(item.parts);
    if(!item.parts.every(inside)||s.some(b=>overlaps(b,doorway,0)||placed.some(o=>overlaps(b,o,.15))))continue;
    const before=p.boxes.length;p.boxes.push(...item.parts);
    if(s.length&&!reachAll()){p.boxes.length=before;continue;}
-   placed.push(...s);
+   placed.push(...s);pieces.push({id:pieceId(item.parts),source:'generated',kind:item.role,parts:item.parts,rotation:0});
   }
+  // the teacher's changes on top (binding.layout): pieces taken out, moved or turned, added. These are not
+  // left out quietly as the made ones are: a change that does not fit marks the room blocked (normalize refuses it)
+  p.models=[];
+  if(layout){
+   const removed=new Set(layout.removed||[]),moved=new Map((layout.moved||[]).map(m=>[m.id,m]));
+   pieces=pieces.filter(x=>!removed.has(x.id)).map(x=>moved.has(x.id)?{...x,parts:placeAt(x.parts,moved.get(x.id)),rotation:moved.get(x.id).rotation||0,edited:true}:x);
+   for(const a of layout.added||[]){const added=addedPiece(a);if(added.model)p.models.push(added.model);pieces.push({id:a.id,source:'added',kind:a.piece,parts:added.parts,rotation:a.rotation||0,edited:true,...(a.assetId?{assetId:a.assetId}:{})});}
+   p.boxes=[...shell(w,d,doorX,FLOORS[type]||FLOORS.hall),...pieces.flatMap(x=>x.parts)];
+   // (what stops it, for the editor: the first piece that does not fit and why)
+   const stop=(id,why)=>{if(!p.blocked){p.blocked='INTERIOR_LAYOUT_BLOCKED';p.blockedBy={id,why};}};
+   for(const x of pieces.filter(y=>y.edited)){const s=solids(x.parts),others=pieces.filter(y=>y!==x).flatMap(y=>solids(y.parts));
+    if(!x.parts.every(inside))stop(x.id,'wall');else if(s.some(b=>overlaps(b,doorway,0)))stop(x.id,'door');else if(s.some(b=>others.some(o=>overlaps(b,o,0))))stop(x.id,'overlap');}
+   if(!p.blocked&&!reachAll())stop(null,'reach');
+  }
+  // the pieces as the editor picks them: where each is and how big
+  p.pieces=pieces.map(x=>{const b=bounds(x.parts);return{id:x.id,source:x.source,kind:x.kind,x:round(b.x),z:round(b.z),width:round(b.width),depth:round(b.depth),rotation:x.rotation,...(x.assetId?{assetId:x.assetId}:{})};});
   // a back-wall window with something tall in front of it (a board, a shelf, a counter) is left out
   p.boxes=p.boxes.filter(b=>!b.name.startsWith('wall-north-window-')||!p.boxes.some(o=>!/^(wall|floor|door)/.test(o.name)&&o.z-o.depth/2<-d/2+.9&&(o.y||0)+o.height>1.15&&Math.abs(o.x-b.x)<(o.width+b.width)/2));
   freeze(p);
@@ -389,10 +448,12 @@
    if(!b||typeof b.instanceId!=='string'||seen.has(b.instanceId)||(version===1?!PROFILES[b.profileId]:b.profileId!==undefined)||!Array.isArray(b.approach)||b.approach.length<2||b.approach.length>8)fail('INTERIORS_INVALID');
    const asset=lesson.assets.find(a=>a.id===b.instanceId),p=version===1&&PROFILES[b.profileId];
    const spec=asset&&Assets.get(asset.assetId);if(version===1?!compatible(spec,p):!interiorType(spec))fail('INTERIOR_ASSET_MISMATCH');
-   const binding={instanceId:b.instanceId,...(version===1?{profileId:b.profileId}:{}),...(b.entrance!==undefined?{entrance:normalizeEntrance(spec,b.entrance)}:{})};
+   const layout=version===2?normalizeLayout(b.layout,spec):undefined;if(version===1&&b.layout!==undefined)fail('INTERIORS_INVALID');
+   const binding={instanceId:b.instanceId,...(version===1?{profileId:b.profileId}:{}),...(b.entrance!==undefined?{entrance:normalizeEntrance(spec,b.entrance)}:{}),...(layout?{layout}:{})};
    const approach=b.approach.map(a=>{if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.z))fail('INTERIOR_ACCESS_INVALID');return{x:round(a.x),z:round(a.z)};});
    const candidate={...lesson,interiorsVersion:version,interiors:{bindings:[{...binding,approach}]}},entry=resolve(candidate,b.instanceId),start=approach[0],end=approach.at(-1);
    if(!MapGen.walkable(world,start.x,start.z,lesson.closures)||!MapGen.path(world,{x:0,z:0},start,lesson.closures)||Math.hypot(end.x-entry.outside.x,end.z-entry.outside.z)>.05)fail('INTERIOR_ACCESS_INVALID');
+   if(version===2&&entry.profile.blocked)fail(entry.profile.blocked); // (the teacher's changes to the room)
    // Entry-enabled footprints use the same Y rotation as the renderer; legacy placements are not rewritten.
    checkFootprint(lesson,world,asset,spec);
    let length=0;
@@ -416,9 +477,10 @@
   const version=profileId?1:versionFor(lesson),asset=lesson.assets.find(a=>a.id===instanceId),spec=asset&&Assets.get(asset.assetId),p=version===1?(profileId?PROFILES[profileId]:profileForAsset(spec)):null;
   if(version===1?!compatible(spec,p):!interiorType(spec))fail('INTERIOR_ASSET_MISMATCH');
   const previous=bindingList(lesson).find(b=>b.instanceId===instanceId),rawEntrance=entranceOverride===undefined?previous?.entrance:entranceOverride;
-  const binding={instanceId,...(version===1?{profileId:p.id}:{}),...(rawEntrance?{entrance:normalizeEntrance(spec,rawEntrance)}:{})};
+  const binding={instanceId,...(version===1?{profileId:p.id}:{}),...(rawEntrance?{entrance:normalizeEntrance(spec,rawEntrance)}:{}),...(version===2&&previous?.layout?{layout:previous.layout}:{})};
   const bindings=bindingList(lesson).filter(b=>b.instanceId!==instanceId),draft={...lesson,interiorsVersion:version,interiors:{bindings:[...bindings,{...binding,approach:[]}]}},entry=resolve(draft,instanceId);
   if(!entry)fail('INTERIOR_ASSET_MISMATCH');
+  if(entry.profile.blocked)fail(entry.profile.blocked); // (the room itself, whatever the path)
   checkFootprint(lesson,world,asset,spec);
   const candidates=[],seen=new Set();
   const add=(x,z)=>{const a={x:round(x),z:round(z)},d=Math.hypot(a.x-entry.outside.x,a.z-entry.outside.z),key=a.x+','+a.z;
@@ -468,5 +530,5 @@
   }
   return validate(lesson);
  }
- return Object.freeze({VERSION,GEN_VERSION,versionFor,placePoint,roomReach,checkPlaces,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
+ return Object.freeze({VERSION,GEN_VERSION,ADD_PIECES,doorEntrance,versionFor,placePoint,roomReach,checkPlaces,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
 });
