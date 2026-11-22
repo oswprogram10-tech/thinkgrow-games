@@ -7,8 +7,11 @@
  const TERRAINS={standard:'기본 지형',river:'강 계곡형',coast:'해안형',arid:'건조형',glacial:'빙하형',karst:'카르스트형',volcanic:'화산형',structural:'구조형',icesheet:'빙상형',archipelago:'군도형',rias:'리아스 해안형',plains:'초원형'};
  const round=n=>Math.round(n*1000)/1000,key=(x,z)=>x+','+z;
  const fail=code=>{throw Error(code);},clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
- // Hand-drawn road network size. 200 nodes + 300 curved segments is about 55KB of the 64KB lesson.
- const ROAD_LIMITS=Object.freeze({nodes:200,segments:300});
+ // Hand-drawn road network size. The lesson's size (64KB, of which the editor lets edits use 60KB:
+ // EduLessons.EDIT_BYTES) is what really bounds it: 400 nodes + 600 segments drawn in the editor would be
+ // about 70KB, but the roads taken from a generated map are compact (the biggest, 361 nodes + 492
+ // segments, are about 43KB), so the counts leave room for them and the editor checks the bytes.
+ const ROAD_LIMITS=Object.freeze({nodes:400,segments:600});
  function sampleCurve(a,b,controlPoints=[],samples=12){
   if(!Array.isArray(controlPoints)||controlPoints.length===0){
    const pts=[];for(let i=0;i<=samples;i++){const t=i/samples;pts.push({x:round(a.x+(b.x-a.x)*t),z:round(a.z+(b.z-a.z)*t)});}

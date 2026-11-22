@@ -104,15 +104,33 @@ test('eduworld map: generated buildings and trees never stand in the river or a 
   }
 });
 
-test('eduworld map: a road network at the hand-drawn limits still fits in a lesson', () => {
+test('eduworld map: the lesson size, not the road counts, bounds a hand-drawn network; the editor stops an edit past it', () => {
   const lesson = L.defaultLesson('english'), { nodes: maxNodes, segments: maxSegments } = M.ROAD_LIMITS;
   const id = (p, n) => `${p}-${n.toString(16).padStart(8, '0')}`;
-  const nodes = Array.from({ length: maxNodes }, (_, i) => ({ id: id('n', i), x: -112.3 + (i % 20) * 11.1, y: 5.4, z: -101.7 + Math.floor(i / 20) * 11.3 }));
-  const segments = Array.from({ length: maxSegments }, (_, i) => ({ id: id('s', i), from: nodes[i % maxNodes].id, to: nodes[(i + 7) % maxNodes].id, width: 6.4, controlPoints: [{ x: -12.3, z: 45.6 }, { x: -13.4, z: 47.8 }] }));
-  lesson.map = { ...lesson.map, roadMode: 'manual', roadGraph: { version: 2, nodes, segments } };
-  const bytes = new TextEncoder().encode(JSON.stringify(lesson)).byteLength;
-  assert.ok(bytes < 58000, `${bytes} bytes leaves too little of the 64000 for places, models and terrain`);
-  assert.throws(() => M.normalizeRoadGraphV2({ version: 2, nodes: [...nodes, { id: 'n-x', x: 0, z: 0 }], segments }), /ROAD_GRAPH_INVALID/);
+  const graph = (nodeCount, segmentCount) => {
+    const nodes = Array.from({ length: nodeCount }, (_, i) => ({ id: id('n', i), x: -112.3 + (i % 20) * 11.1, y: 5.4, z: -101.7 + Math.floor(i / 20) * 10.6 }));
+    const segments = Array.from({ length: segmentCount }, (_, i) => ({ id: id('s', i), from: nodes[i % nodeCount].id, to: nodes[(i + 1 + Math.floor(i / nodeCount)) % nodeCount].id, width: 6.4, ...(i % 10 < 3 ? { controlPoints: [{ x: -12.3, z: 45.6 }, { x: -13.4, z: 47.8 }] } : {}) }));
+    return { version: 2, nodes, segments };
+  };
+  // the counts themselves are accepted up to the limits, and not past them
+  const full = M.normalizeRoadGraphV2(graph(maxNodes, maxSegments));
+  assert.equal(full.segments.length, maxSegments);
+  assert.throws(() => M.normalizeRoadGraphV2({ ...graph(maxNodes, maxSegments), nodes: [...graph(maxNodes, maxSegments).nodes, { id: 'n-x', x: 0, z: 0 }] }), /ROAD_GRAPH_INVALID/);
+  // ... but so many drawn roads do not fit a lesson: the size is what stops them
+  assert.ok(L.bytesOf({ ...lesson, map: { ...lesson.map, roadMode: 'manual', roadGraph: full } }) > L.MAX_BYTES);
+  assert.throws(() => L.validateDraft({ ...lesson, map: { ...lesson.map, roadMode: 'manual', roadGraph: full } }), /LESSON_INVALID/);
+  // the editor stops an edit that takes the lesson over EDIT_BYTES (and says so), not one that shrinks it
+  const P = editorProto();
+  const flat = { ...lesson, map: { ...lesson.map, shape: 'rectangle', elevation: 1 } }; // (every node on land, no steep piece)
+  const editor = { lesson: flat, history: [], future: [], autoConnectBuildings: false, fill() {}, render() {}, onChange() {}, notice() {}, entryEditor: null };
+  const big = { ...flat, map: { ...flat.map, roadMode: 'manual', roadGraph: graph(296, 444) } };
+  assert.ok(L.bytesOf(big) > L.EDIT_BYTES && L.bytesOf(big) <= L.MAX_BYTES, `${L.bytesOf(big)} bytes`);
+  assert.throws(() => P.commit.call(editor, big, 'x'), /편집 한도\(60KB\)/);
+  assert.equal(editor.lesson, flat, 'nothing changed');
+  editor.lesson = L.validateDraft(big); // (the editor always holds a validated lesson)
+  const smaller = { ...big, map: { ...big.map, roadGraph: graph(294, 440) } };
+  P.commit.call(editor, smaller, 'x');
+  assert.equal(editor.lesson.map.roadGraph.segments.length, 440, 'a smaller lesson may be saved');
 });
 
 test('eduworld map: a closed road piece of the old town keeps its road (its closure stays valid)', () => {
@@ -159,10 +177,12 @@ test('eduworld editor: crossings become junctions, a road crossed twice stays a 
   assert.ok(world.segments.length >= 7);
   // segment limit: a crossing needs 3 more segments
   const full = { version: 2, nodes: [{ id: 'q1', x: -30, z: -5 }, { id: 'q2', x: 30, z: -5 }], segments: [{ id: 'cross', from: 'q1', to: 'q2', width: 6.4 }] };
-  // filler far away (z 100), never crossed: 150 points, each joined to the next and (but one) to the one after; with 'cross' that is 3 under the limit
-  for (let i = 0; i < 150; i++) full.nodes.push({ id: 'p' + i, x: -110 + i * 1.4, z: 100 });
-  for (let i = 0; i < 149; i++) full.segments.push({ id: 'f' + i, from: 'p' + i, to: 'p' + (i + 1), width: 4 });
-  for (let i = 0; i < 147; i++) full.segments.push({ id: 'g' + i, from: 'p' + i, to: 'p' + (i + 2), width: 4 });
+  // filler far away (z 100 and on), never crossed: half the segment limit in points, each joined to the next
+  // and most to the one after; with 'cross' that is 3 under the limit
+  const K = Math.ceil(M.ROAD_LIMITS.segments / 2);
+  for (let i = 0; i < K; i++) full.nodes.push({ id: 'p' + i, x: -110 + (i % 150) * 1.4, z: 100 + Math.floor(i / 150) * 6 });
+  for (let i = 0; i < K - 1; i++) full.segments.push({ id: 'f' + i, from: 'p' + i, to: 'p' + (i + 1), width: 4 });
+  for (let i = 0; i < M.ROAD_LIMITS.segments - 4 - (K - 1); i++) full.segments.push({ id: 'g' + i, from: 'p' + i, to: 'p' + (i + 2), width: 4 });
   assert.equal(full.segments.length, M.ROAD_LIMITS.segments - 3);
   const x = { id: 'x1', x: 0, z: -20 }, y = { id: 'x2', x: 0, z: 10 };
   full.nodes.push(x, y);
@@ -319,18 +339,21 @@ test('eduworld editor: editing the roads by hand takes every road of the map, or
     lesson.map = { ...lesson.map, ...map };
     const editor = { lesson }, next = L.clone(lesson);
     P.ensureManualRoad.call(editor, next);
-    return { auto: L.worldFor(lesson), manual: L.worldFor(next), graph: next.map.roadGraph, text: P.importedRoadsText.call(editor) };
+    return { auto: L.worldFor(lesson), manual: L.worldFor(next), graph: next.map.roadGraph, lesson: L.validateDraft(next), text: P.importedRoadsText.call(editor) };
   };
   const all = take({});
   assert.equal(all.graph.segments.length, all.auto.segments.length, 'the whole town comes along (it was 60 pieces)');
   assert.match(all.text, /모두/);
-  const big = take({ shape: 'rectangle', layout: 'loops' });
-  assert.ok(big.auto.segments.length > M.ROAD_LIMITS.segments || new Set(big.auto.segments.flatMap((e) => [e.from, e.to])).size > M.ROAD_LIMITS.nodes);
-  assert.ok(big.graph.nodes.length <= M.ROAD_LIMITS.nodes * 0.85 && big.graph.segments.length <= M.ROAD_LIMITS.segments * 0.85, 'room left to draw');
-  assert.ok(big.graph.segments.length > 150);
-  const start = big.manual.nodes.reduce((best, n) => (Math.hypot(n.x, n.z) < Math.hypot(best.x, best.z) ? n : best)).id;
+  // the biggest generated network (20x20 rectangle, loops: 361 points, 492 pieces) comes whole too
+  const biggest = take({ shape: 'rectangle', layout: 'loops' });
+  assert.equal(biggest.graph.segments.length, biggest.auto.segments.length);
+  // a lesson already heavy (every land and height edit) takes the nearest roads, leaving room to draw
+  const heavy = take({ shape: 'rectangle', layout: 'loops', cellEdits: Array.from({ length: 400 }, (_, k) => ({ i: k % 20, j: Math.floor(k / 20), land: true })), heightEdits: Array.from({ length: 441 }, (_, k) => ({ i: k % 21, j: Math.floor(k / 21), height: 5.123 })) });
+  assert.ok(heavy.graph.segments.length > 150 && heavy.graph.segments.length < heavy.auto.segments.length);
+  assert.ok(L.bytesOf(heavy.lesson) < L.EDIT_BYTES - 3000, `room left to draw (${L.bytesOf(heavy.lesson)} bytes)`);
+  const start = heavy.manual.nodes.reduce((best, n) => (Math.hypot(n.x, n.z) < Math.hypot(best.x, best.z) ? n : best)).id;
   const seen = new Set([start]), queue = [start];
-  for (let i = 0; i < queue.length; i++) for (const e of big.manual.adjacency.get(queue[i]) || []) { const o = e.from === queue[i] ? e.to : e.from; if (!seen.has(o)) { seen.add(o); queue.push(o); } }
-  assert.equal(seen.size, big.manual.nodes.length, 'what is taken is one network from the start');
-  assert.match(big.text, /빠졌습니다/);
+  for (let i = 0; i < queue.length; i++) for (const e of heavy.manual.adjacency.get(queue[i]) || []) { const o = e.from === queue[i] ? e.to : e.from; if (!seen.has(o)) { seen.add(o); queue.push(o); } }
+  assert.equal(seen.size, heavy.manual.nodes.length, 'what is taken is one network from the start');
+  assert.match(heavy.text, /빠졌습니다/);
 });

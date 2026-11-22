@@ -97,8 +97,11 @@
   }
   // overlap:false re-checks a stored lesson: model ids must still exist, but placement overlap is only
   // checked when a lesson is saved (sizes may change between asset pack versions; plan 4-5).
+  // a lesson's size: what the server takes (MAX_BYTES), and what the editor lets an edit reach (EDIT_BYTES:
+  // the server adds the pack version, and a stored draft may be normalized again on publish)
+  const MAX_BYTES=64000,EDIT_BYTES=60000,bytesOf=value=>new TextEncoder().encode(JSON.stringify(value)).byteLength;
   function validateDraft(value,{overlap=true}={}){
-    if(!value||typeof value!=='object'||Array.isArray(value)||new TextEncoder().encode(JSON.stringify(value)).byteLength>64000)fail('LESSON_INVALID');
+    if(!value||typeof value!=='object'||Array.isArray(value)||bytesOf(value)>MAX_BYTES)fail('LESSON_INVALID');
     if(!((value.schema===1&&value.generatorVersion===Core.GENERATOR_VERSION)||(value.schema===2&&value.generatorVersion===MapGen.VERSION)))fail('LESSON_VERSION');
     if(typeof value.title!=='string'||!value.title.trim()||value.title.length>80||!SUBJECTS[value.subject])fail('LESSON_TITLE_OR_SUBJECT');
     const lesson={schema:value.schema,title:value.title.trim(),subject:value.subject,seed:Core.parseSeed(value.seed),generatorVersion:value.generatorVersion,landmarks:[],assets:[],closures:[],curriculum:{}};
@@ -353,5 +356,5 @@
     for(const c of commands){if(c==='left')heading=(heading+3)%4;else if(c==='right')heading=(heading+1)%4;else {const [dx,dz]=vectors[heading];for(let i=0;i<12;i++){x+=dx;z+=dz;if(!canStep(lesson,{x:x-dx,z:z-dz},{x,z}))fail('UNSAFE_ROUTE');trail.push({x,z});}}}
     return {x,y:heightAt(lesson,x,z),z,heading,trail};
   }
-  return {SUBJECTS,POIS,SOURCE,DEFAULT_PROCESS_LESSONS,clone,defaultLesson,legacyDefault,validate,validateDraft,checkReadiness,walkable,canStep,heightAt,path,worldFor,program,edgeKey};
+  return {MAX_BYTES,EDIT_BYTES,bytesOf,SUBJECTS,POIS,SOURCE,DEFAULT_PROCESS_LESSONS,clone,defaultLesson,legacyDefault,validate,validateDraft,checkReadiness,walkable,canStep,heightAt,path,worldFor,program,edgeKey};
 });

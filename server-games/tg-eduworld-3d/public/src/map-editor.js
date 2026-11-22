@@ -392,6 +392,9 @@
      }
      valid.clearedTrees=Array.from(clearedSet);
    }
+   // the lesson's size: an edit may not take it over L.EDIT_BYTES (it may still shrink a lesson that is over)
+   const bytes=L.bytesOf(valid);
+   if(bytes>L.EDIT_BYTES&&bytes>L.bytesOf(this.lesson))throw Error(`이렇게 바꾸면 수업 크기가 ${Math.round(bytes/100)/10}KB가 되어 편집 한도(${L.EDIT_BYTES/1000}KB)를 넘습니다. 쓰지 않는 모델·지형 요소·길·땅 편집을 정리한 뒤 다시 해 주세요.`);
    this.history.push(L.clone(this.lesson));if(this.history.length>30)this.history.shift();this.future=[];this.lesson=valid;this.fill();this.render();this.onChange(L.clone(valid),info);this.notice(text);if(entryReport)this.entryEditor?.showReport(entryReport);
   }
   changeSeed(seed){const next=L.clone(this.lesson);next.seed=C.parseSeed(seed);this.commit(next,'새 지도 번호로 땅 모양과 길을 생성했습니다. 수동 배치는 유지됩니다.');}
@@ -471,7 +474,7 @@
   cancelRiver(notice=false){if(!this.riverDraft)return;this.riverDraft=null;this.riverHint();this.draw();if(notice)this.notice('그리기를 취소했습니다.');}
   cancelRoad(notice=false){const active=Boolean(this.roadDraft||this.roadSketch);if(!active)return;this.roadDraft=null;this.roadSketch=null;this.roadHint();this.draw();if(notice)this.notice('도로 그리기를 취소했습니다.');}
   roadHint(){const draft=this.roadDraft;if(this.roadSketch){this.$('road-bar').hidden=false;this.$('road-hint').textContent='드래그를 놓으면 곡선 도로를 만듭니다. 기존 도로 점 가까이에서 시작하거나 끝내면 연결됩니다 (Esc 취소).';return;}if(!draft){this.$('road-bar').hidden=true;this.$('road-hint').textContent='';return;}this.$('road-bar').hidden=false;this.$('road-hint').textContent=draft.step===1?'연결할 다음 노드를 클릭하세요 (취소는 Esc).':'곡선 제어점을 클릭한 후 끝 노드를 클릭하세요.';}
-  importedRoadsText(){return this.roadsLeftOut>0?`길이 편집 한도(구간 ${M.ROAD_LIMITS.segments}개, 길 점 ${M.ROAD_LIMITS.nodes}개)보다 많아, 새로 그릴 여유를 남기고 출발점에서 가까운 길부터 가져왔습니다. 먼 길 ${this.roadsLeftOut}구간은 빠졌습니다.`:'지금 길을 모두 편집 가능한 도로망으로 가져왔습니다.';}
+  importedRoadsText(){return this.roadsLeftOut>0?`길이 많아 수업 크기(${L.EDIT_BYTES/1000}KB)나 길 개수(구간 ${M.ROAD_LIMITS.segments}개, 길 점 ${M.ROAD_LIMITS.nodes}개) 한도에 걸려, 새로 그릴 여유를 남기고 출발점에서 가까운 길부터 가져왔습니다. 먼 길 ${this.roadsLeftOut}구간은 빠졌습니다.`:'지금 길을 모두 편집 가능한 도로망으로 가져왔습니다.';}
   ensureManualRoad(next){
    if(next.map.roadMode==='manual'&&next.map.roadGraph)return next.map.roadGraph;
    const world=L.worldFor(next),selected=new Set(),nodeIds=new Set();
@@ -498,18 +501,33 @@
    // hand-drawn limits (only a big map's far roads can be left out). (It took 60 pieces before: the
    // outer streets of the town vanished when a teacher began to edit the roads by hand.)
    // When not all of them fit, about 15% of the limits stays free so the teacher can still draw.
-   const allNodes=new Set(world.segments.flatMap(edge=>[edge.from,edge.to])),fits=allNodes.size<=M.ROAD_LIMITS.nodes&&world.segments.length<=M.ROAD_LIMITS.segments;
+   const required=selected.size,allNodes=new Set(world.segments.flatMap(edge=>[edge.from,edge.to])),fits=allNodes.size<=M.ROAD_LIMITS.nodes&&world.segments.length<=M.ROAD_LIMITS.segments;
    const maxSegments=fits?M.ROAD_LIMITS.segments:Math.floor(M.ROAD_LIMITS.segments*.85),maxNodes=fits?M.ROAD_LIMITS.nodes:Math.floor(M.ROAD_LIMITS.nodes*.85);
    for(let grew=true;grew;){grew=false;
     for(const edge of extras){if(selected.has(edge.id))continue;const joined=nodeIds.has(edge.from),other=nodeIds.has(edge.to);if(!joined&&!other)continue;
      if(selected.size>=maxSegments||nodeIds.size+(joined&&other?0:1)>maxNodes)continue;
      selected.add(edge.id);nodeIds.add(edge.from);nodeIds.add(edge.to);grew=true;}}
-   this.roadsLeftOut=world.segments.length-selected.size;
-   const nodes=[],segments=[],safeId=new Map();
-   for(const id of nodeIds){const point=world.nodeById.get(id);if(!point)continue;const nextId='n'+nodes.length;safeId.set(id,nextId);nodes.push({id:nextId,x:point.x,z:point.z});}
-   for(const id of selected){const edge=byId.get(id);if(!edge||!safeId.has(edge.from)||!safeId.has(edge.to))continue;const item={id:'s'+segments.length,from:safeId.get(edge.from),to:safeId.get(edge.to),width:edge.width||6.4};if(edge.controlPoints?.length)item.controlPoints=edge.controlPoints.map(p=>({x:p.x,z:p.z}));if(edge.type==='bridge')item.type='bridge';segments.push(item);}
-   // (a generation 2 island bridge stays a bridge: only the version 2 graph has segment types)
-   next.map.roadMode='manual';next.map.roadGraph={version:segments.some(s=>s.type)?2:1,nodes,segments};
+   // a graph from the first `count` roads taken (the roads to the places, then the others in the order
+   // taken: every prefix is one network)
+   const order=[...selected],graphOf=count=>{
+    const ids=order.slice(0,count),nodes=[],segments=[],safeId=new Map();
+    for(const id of ids){const edge=byId.get(id);if(!edge)continue;for(const end of [edge.from,edge.to])if(!safeId.has(end)){const point=world.nodeById.get(end);if(!point)continue;const nextId='n'+nodes.length;safeId.set(end,nextId);nodes.push({id:nextId,x:point.x,z:point.z});}}
+    for(const id of ids){const edge=byId.get(id);if(!edge||!safeId.has(edge.from)||!safeId.has(edge.to))continue;const item={id:'s'+segments.length,from:safeId.get(edge.from),to:safeId.get(edge.to),width:edge.width||6.4};if(edge.controlPoints?.length)item.controlPoints=edge.controlPoints.map(p=>({x:p.x,z:p.z}));if(edge.type==='bridge')item.type='bridge';segments.push(item);}
+    // (a generation 2 island bridge stays a bridge: only the version 2 graph has segment types)
+    return segments.some(s=>s.type)?M.normalizeRoadGraphV2({version:2,nodes,segments}):{version:1,nodes,segments};
+   };
+   // the lesson's size bounds it too (L.EDIT_BYTES): when not everything fits, about 15% of the room left
+   // after the rest of the lesson stays free for drawing
+   const sizeWith=graph=>L.bytesOf({...next,map:{...next.map,roadMode:'manual',roadGraph:graph}});
+   let count=order.length;
+   if(!fits||sizeWith(graphOf(count))>L.EDIT_BYTES){
+    const base=sizeWith({version:1,nodes:[],segments:[]}),target=base+(L.EDIT_BYTES-base)*.85;
+    let lo=required,hi=count;while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(sizeWith(graphOf(mid))<=target)lo=mid;else hi=mid-1;}
+    count=lo;
+   }
+   const graph=graphOf(count);
+   this.roadsLeftOut=world.segments.length-graph.segments.length;
+   next.map.roadMode='manual';next.map.roadGraph=graph;
    return next.map.roadGraph;
   }
   snapRoadNode(graph,x,z,radius=7.5){let best=null;for(const node of graph.nodes){const distance=Math.hypot(node.x-x,node.z-z);if(distance<=radius&&(!best||distance<best.distance))best={node,distance};}return best?.node||null;}
@@ -1120,8 +1138,8 @@
    this.$('hash').textContent='MAP '+world.fingerprint;
    if(world.terrain){
     const heights=world.terrain.heights;
-    const lessonKB=Math.round(new TextEncoder().encode(JSON.stringify(this.lesson)).byteLength/100)/10;
-    const roadDesc=world.map?.roadMode==='manual'?` · 직접 그린 길 (점 ${world.nodes.length}/${M.ROAD_LIMITS.nodes} · 구간 ${world.segments.length}/${M.ROAD_LIMITS.segments}) · 수업 크기 ${lessonKB}/64KB`:' · 자동 도로 ('+world.segments.length+'구간)';
+    const lessonKB=Math.round(L.bytesOf(this.lesson)/100)/10;
+    const roadDesc=(world.map?.roadMode==='manual'?` · 직접 그린 길 (점 ${world.nodes.length}/${M.ROAD_LIMITS.nodes} · 구간 ${world.segments.length}/${M.ROAD_LIMITS.segments})`:' · 자동 도로 ('+world.segments.length+'구간)')+` · 수업 크기 ${lessonKB}/${L.EDIT_BYTES/1000}KB`;
     this.$('summary').textContent=world.terrain.width+'×'+world.terrain.depth+'칸 · 땅 '+world.terrain.cells.filter(Boolean).length+'칸 · 높이 '+Math.min(...heights).toFixed(1)+'~'+Math.max(...heights).toFixed(1)+roadDesc+((this.lesson.features||[]).length?' · 지형 요소 '+this.lesson.features.length+'개':'');
    }else this.$('summary').textContent='이전 평면 지도 · 지도 번호 '+this.lesson.seed;
   }
