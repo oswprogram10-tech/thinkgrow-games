@@ -8,10 +8,12 @@
    // A low-end device may drop the GPU context: say so, and draw everything again once it comes back.
    this.contextLost=event=>{event.preventDefault();onContextChange(false);};this.contextRestored=()=>{this.hash=null;if(this.state)this.update(this.state);onContextChange(true);};
    canvas.addEventListener('webglcontextlost',this.contextLost);canvas.addEventListener('webglcontextrestored',this.contextRestored);this.renderer.outputEncoding=T.sRGBEncoding;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.95;
-   this.camera=new T.OrthographicCamera(-30,30,30,-30,.1,1800);this.dummy=new T.Object3D();this.previous=null;this.frame=this.frame.bind(this);this.resize=this.resize.bind(this);window.addEventListener('resize',this.resize);
+   this.camera=new T.OrthographicCamera(-30,30,30,-30,.1,1800);
+   // the map editor's preview sees the map in perspective (the class screens keep the orthographic camera)
+   if(editor){this.perspectiveCamera=new T.PerspectiveCamera(45,1,.5,2000);this.camera=this.perspectiveCamera;}this.dummy=new T.Object3D();this.previous=null;this.frame=this.frame.bind(this);this.resize=this.resize.bind(this);window.addEventListener('resize',this.resize);
    this.wheel=event=>{if(this.freeMode)return;event.preventDefault();this.zoom=Math.max(.22,Math.min(4,this.zoom*Math.exp(event.deltaY*.001)));};
    this.down=event=>{if(this.freeMode||this.placementMode&&event.button===0&&!event.altKey)return;this.drag={id:event.pointerId,x:event.clientX,y:event.clientY,pan:event.button===1||event.button===2||event.shiftKey};canvas.setPointerCapture(event.pointerId);};
-   this.move=event=>{if(this.freeMode||this.drag?.id!==event.pointerId)return;const dx=event.clientX-this.drag.x,dy=event.clientY-this.drag.y;if(this.drag.pan){const k=(this.camera.right-this.camera.left)/this.width;this.panX=(this.panX||0)+(-dx*Math.cos(this.yaw)-dy*Math.sin(this.yaw))*k;this.panZ=(this.panZ||0)+(dx*Math.sin(this.yaw)-dy*Math.cos(this.yaw))*k;}else{this.yaw-=dx*.007;this.tilt=Math.max(.35,Math.min(1.4,this.tilt+dy*.005));}this.drag.x=event.clientX;this.drag.y=event.clientY;};
+   this.move=event=>{if(this.freeMode||this.drag?.id!==event.pointerId)return;const dx=event.clientX-this.drag.x,dy=event.clientY-this.drag.y;if(this.drag.pan){const k=(this.camera.isPerspectiveCamera?2*(this.viewSize||21)*this.width/this.height:this.camera.right-this.camera.left)/this.width;this.panX=(this.panX||0)+(-dx*Math.cos(this.yaw)-dy*Math.sin(this.yaw))*k;this.panZ=(this.panZ||0)+(dx*Math.sin(this.yaw)-dy*Math.cos(this.yaw))*k;}else{this.yaw-=dx*.007;this.tilt=Math.max(.35,Math.min(1.4,this.tilt+dy*.005));}this.drag.x=event.clientX;this.drag.y=event.clientY;};
    this.up=()=>{this.drag=null;};
    canvas.addEventListener('wheel',this.wheel,{passive:false});canvas.addEventListener('pointerdown',this.down);canvas.addEventListener('pointermove',this.move);for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,this.up);canvas.style.touchAction='none';
    this.observer=typeof ResizeObserver==='function'?new ResizeObserver(this.resize):null;this.observer?.observe(canvas);this.resize();this.raf=requestAnimationFrame(this.frame);
@@ -654,7 +656,15 @@
    }
    if(!isFollowing){focus.x+=this.panX||0;focus.z+=this.panZ||0;}
    const size=(procFocus?34:(this.overview&&!isFollowing?extent*.50:21))*this.zoom,aspect=this.width/this.height,distance=procFocus?68:(this.overview&&!isFollowing?extent*1.4:62);
-   this.camera.position.set(focus.x+Math.sin(this.yaw)*Math.cos(this.tilt)*distance,focus.y+Math.sin(this.tilt)*distance,focus.z+Math.cos(this.yaw)*Math.cos(this.tilt)*distance);this.camera.lookAt(focus);Object.assign(this.camera,{left:-size*aspect,right:size*aspect,top:size,bottom:-size});this.camera.updateProjectionMatrix();
+   this.viewSize=size;
+   if(this.camera.isPerspectiveCamera){
+    // as far away as it takes to show the same height of map as the orthographic view would (`size` above and below the focus)
+    const d=size/Math.tan(this.camera.fov*Math.PI/360);
+    this.camera.position.set(focus.x+Math.sin(this.yaw)*Math.cos(this.tilt)*d,focus.y+Math.sin(this.tilt)*d,focus.z+Math.cos(this.yaw)*Math.cos(this.tilt)*d);this.camera.lookAt(focus);
+    Object.assign(this.camera,{aspect,near:Math.max(.3,d*.01),far:d*6+300});this.camera.updateProjectionMatrix();
+   }else{
+    this.camera.position.set(focus.x+Math.sin(this.yaw)*Math.cos(this.tilt)*distance,focus.y+Math.sin(this.tilt)*distance,focus.z+Math.cos(this.yaw)*Math.cos(this.tilt)*distance);this.camera.lookAt(focus);Object.assign(this.camera,{left:-size*aspect,right:size*aspect,top:size,bottom:-size});this.camera.updateProjectionMatrix();
+   }
    const labelScale=Math.max(1,Math.min(2.5,size/35));for(const label of this.labels)label.scale.set(5.8*(label.userData.aspect||1)*labelScale,1.45*labelScale,1);this.renderer.render(this.scene,this.camera);
    if(this.firstFrame===null){this.firstFrame=performance.now()-this.started;this.pageFirstFrame=performance.now();}if(rawDelta>0)this.frames.push(rawDelta*1000);if(this.frames.length>1800)this.frames.shift();this.watchSpeed(rawDelta*1000);
   }

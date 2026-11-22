@@ -415,6 +415,7 @@ t('map editor: 3D view picks the map point under a pixel; tool input is the same
   await page.setViewportSize({ width: 1440, height: 900 });
   await f.waitForFunction(() => Boolean(window.EduWorldTeacher.mapEditor()?.e3d?.fold), null, { timeout: 30000 });
   await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.fold(false)); // this test uses the card's own 2D map and preview
+  assert.ok(await f.evaluate(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera), 'the editor preview sees the map in perspective');
   await f.waitForFunction(() => { const v = window.EduWorldTeacher.mapEditor()?.view; return Boolean(v?.groundMesh && v.camera && v.width > 2); }, null, { timeout: 30000 });
   for (const camera of [{ yaw: 0, tilt: 0.72, zoom: 1 }, { yaw: 0.8, tilt: 0.72, zoom: 1.4 }, { yaw: -1.9, tilt: 0.45, zoom: 0.6 }]) {
     await f.evaluate((c) => Object.assign(window.EduWorldTeacher.mapEditor().view, c, { panX: 0, panZ: 0 }), camera);
@@ -474,7 +475,7 @@ t('map editor: full-screen 3D layer, free perspective camera, edge scrolling, pi
   await page.setViewportSize({ width: 1440, height: 900 });
   await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 }); // (the map editor card starts folded to the 3D launcher)
   await f.click('.e3d-launch');
-  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera && !document.querySelector('.e3d').hidden, null, { timeout: 10000 });
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.freeMode === true && !document.querySelector('.e3d').hidden, null, { timeout: 10000 });
   const cam = () => f.evaluate(() => ({ ...window.EduWorldTeacher.mapEditor().view.free }));
   const frameBox = await page.locator('iframe').first().boundingBox();
   const cx = frameBox.x + frameBox.width / 2, cy = frameBox.y + frameBox.height / 2;
@@ -521,8 +522,8 @@ t('map editor: full-screen 3D layer, free perspective camera, edge scrolling, pi
   // closing puts everything back
   await page.keyboard.press('Escape');
   await f.click('.e3d-exit');
-  const back = await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); return { hidden: document.querySelector('.e3d').hidden, preview: Boolean(document.querySelector('.map-preview [data-map="preview"]')), map: Boolean(document.querySelector('.map-surfaces [data-map="canvas"]')), ortho: ed.view.camera.isOrthographicCamera }; });
-  assert.deepEqual(back, { hidden: true, preview: true, map: true, ortho: true });
+  const back = await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); return { hidden: document.querySelector('.e3d').hidden, preview: Boolean(document.querySelector('.map-preview [data-map="preview"]')), map: Boolean(document.querySelector('.map-surfaces [data-map="canvas"]')), free: Boolean(ed.view.freeMode) }; });
+  assert.deepEqual(back, { hidden: true, preview: true, map: true, free: false });
 });
 
 // 3D editor step 2: placing on the 3D scene. A click on the scene gives the same building as a click on the
@@ -534,7 +535,7 @@ t('map editor: place on the 3D scene, same as the 2D map; blocked spots refused;
   await page.setViewportSize({ width: 1440, height: 900 });
   await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 }); // (the map editor card starts folded to the 3D launcher)
   await f.click('.e3d-launch');
-  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.freeMode === true, null, { timeout: 10000 });
   // a spot clearly beside a road, then the camera looks at it from close by
   const spot = await f.evaluate(() => {
     const ed = window.EduWorldTeacher.mapEditor(), api = ed.e3d.api(), M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson);
@@ -622,7 +623,7 @@ t('map editor: draw roads on the 3D scene: free curve, straight road with juncti
   await page.setViewportSize({ width: 1440, height: 900 });
   await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 }); // (the map editor card starts folded to the 3D launcher)
   await f.click('.e3d-launch');
-  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.freeMode === true, null, { timeout: 10000 });
   await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); ed.$('road-manual').click(); });
   await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().lesson.map.roadMode === 'manual', null, { timeout: 10000 });
   const screenOf = (p) => f.evaluate(({ x, z }) => {
@@ -696,7 +697,7 @@ t('map editor: terrain brush on the 3D scene: reach ring, live stroke, one undo,
   await page.setViewportSize({ width: 1440, height: 900 });
   await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 }); // (the map editor card starts folded to the 3D launcher)
   await f.click('.e3d-launch');
-  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.freeMode === true, null, { timeout: 10000 });
   const frameBox = await page.locator('iframe').first().boundingBox();
   const screenOf = (p) => f.evaluate(({ x, z }) => {
     const ed = window.EduWorldTeacher.mapEditor(), view = ed.view, M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson);
@@ -757,7 +758,7 @@ t('map editor: select and move on the 3D scene: outline, drag, turn, refused dro
   await page.setViewportSize({ width: 1440, height: 900 });
   await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 }); // (the map editor card starts folded to the 3D launcher)
   await f.click('.e3d-launch');
-  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.freeMode === true, null, { timeout: 10000 });
   const frameBox = await page.locator('iframe').first().boundingBox();
   const screenOf = (p, up = 0) => f.evaluate(({ x, z, up }) => {
     const ed = window.EduWorldTeacher.mapEditor(), view = ed.view, M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson);
@@ -862,7 +863,7 @@ t('map editor: Esc and pointer cancel stop a 3D drag unsaved; Space presses a fo
   await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
   await f.focus('.e3d-launch');
   await page.keyboard.press('Enter');
-  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.freeMode === true, null, { timeout: 10000 });
   assert.ok(await f.evaluate(() => [...document.body.children].filter((n) => !n.classList.contains('e3d')).every((n) => n.hasAttribute('inert'))), 'the page behind is inert');
   const frameBox = await page.locator('iframe').first().boundingBox();
   const cx = frameBox.x + frameBox.width / 2, cy = frameBox.y + frameBox.height / 2;
@@ -911,7 +912,7 @@ t('map editor: terrain on the 3D scene: river by clicks + Enter, area and point 
   await page.setViewportSize({ width: 1440, height: 900 });
   await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
   await f.click('.e3d-launch');
-  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.freeMode === true, null, { timeout: 10000 });
   await page.keyboard.press('Escape'); // (the first-time guide)
   const frameBox = await page.locator('iframe').first().boundingBox();
   const screenOf = (p) => f.evaluate(({ x, z }) => {
@@ -988,7 +989,7 @@ t('map editor: map base and processes in the 3D layer: borrowed forms work and g
   await page.setViewportSize({ width: 1440, height: 900 });
   await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
   await f.click('.e3d-launch');
-  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.freeMode === true, null, { timeout: 10000 });
   await page.keyboard.press('Escape'); // (the first-time guide)
   await f.click('.e3d-bar-btn[aria-label*="지도 바탕"]');
   await f.waitForFunction(() => Boolean(document.querySelector('.e3d [data-map="width"]')), null, { timeout: 5000 });
@@ -1012,7 +1013,7 @@ t('map editor: underground view in the 3D layer: draw a cave, open its view, wal
   await page.setViewportSize({ width: 1440, height: 900 });
   await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
   await f.click('.e3d-launch');
-  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.freeMode === true, null, { timeout: 10000 });
   await page.keyboard.press('Escape'); // (the first-time guide)
   const frameBox = await page.locator('iframe').first().boundingBox();
   const screenOf = (p) => f.evaluate(({ x, z }) => {
@@ -1053,9 +1054,9 @@ t('map editor: underground view in the 3D layer: draw a cave, open its view, wal
   // the page editor's own preview: a perspective camera underground, its orthographic camera again on the surface
   await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.fold(false));
   await f.click('#map-editor [data-map="cave-view"]');
-  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isPerspectiveCamera, null, { timeout: 10000 });
+  await f.waitForFunction(() => { const v = window.EduWorldTeacher.mapEditor().view; return v.camera.isPerspectiveCamera && Boolean(v.caveLens) && Boolean(v.scene.fog); }, null, { timeout: 10000 });
   await f.click('#map-editor [data-map="cave-exit"]');
-  await f.waitForFunction(() => window.EduWorldTeacher.mapEditor().view.camera.isOrthographicCamera, null, { timeout: 10000 });
+  await f.waitForFunction(() => { const v = window.EduWorldTeacher.mapEditor().view; return v.camera.isPerspectiveCamera && !v.caveLens; }, null, { timeout: 10000 });
   assert.deepEqual(await f.evaluate(() => { const v = window.EduWorldTeacher.mapEditor().view; return { fog: Boolean(v.scene.fog), labels: v.labels.every((l) => l.visible) }; }), { fog: false, labels: true });
 });
 
