@@ -135,7 +135,8 @@
       font-weight: 600;
       color: var(--text);
       cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      /* Not `all`: visibility must change at once when the start/end screen covers the board. */
+      transition: background-color 0.2s, border-color 0.2s, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s;
     }
     .choice-btn:not(:disabled):hover {
       background: rgba(139, 92, 246, 0.2);
@@ -228,6 +229,8 @@
     .exit-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: 14px; color: var(--text); text-align: right; }
     .btn-exit-yes { color: #fca5a5; border-color: rgba(248, 113, 113, 0.6); }
     .notice { min-height: 20px; margin-top: 10px; font-size: 14px; font-weight: 600; color: #fbbf24; text-align: center; }
+    .overlay-badge { margin-bottom: 12px; }
+    .final-score { font-size: 48px; font-weight: 800; color: #38bdf8; margin: 12px 0; }
     .status-line { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; min-height: 18px; }
     .status-line.fail { color: #f87171; }
     .settings { font-size: 14px; font-weight: 600; color: #c4b5fd; margin-bottom: 18px; }
@@ -258,7 +261,13 @@
       .choice-btn { padding: 8px; }
       .hud, .notice { max-width: 860px; margin-top: 6px; }
       .screen-overlay { padding: 12px; overflow-y: auto; justify-content: flex-start; }
-      .overlay-desc { margin-bottom: 12px; }
+      .overlay-desc { margin-bottom: 6px; }
+      /* The end screen fits the short card: 다시 도전하기 is in view without scrolling. */
+      .overlay-badge { margin-bottom: 6px; }
+      .overlay-title { font-size: 20px; margin-bottom: 4px; }
+      .final-score { font-size: 32px; margin: 2px 0; }
+      .status-line { margin-bottom: 8px; }
+      .review { margin-top: 10px; }
     }
 
     /* Short phones held upright: less padding so the four choices stay on screen. */
@@ -293,7 +302,7 @@
 <div class="game-container">
   <!-- Start Screen -->
   <div class="screen-overlay" id="startScreen" role="dialog" aria-labelledby="startTitle" aria-describedby="startDesc">
-    <div class="badge" style="margin-bottom: 12px;">5학년 2학기 · 분수의 곱셈</div>
+    <div class="badge overlay-badge">5학년 2학기 · 분수의 곱셈</div>
     <div class="overlay-title" id="startTitle">⚡ 분수 블리츠</div>
     <div class="overlay-desc" id="startDesc">분수의 곱셈 문제를 빠르게 풀어 보세요! 답은 기약분수로 골라요.<br>제한 시간 안에 많이 맞힐수록, 연속으로 맞힐수록 점수가 높아요.<br>틀리면 풀이를 보여 주느라 시간이 조금 지나가요.</div>
     <div class="settings" id="settingsText"></div>
@@ -302,9 +311,9 @@
 
   <!-- End Screen -->
   <div class="screen-overlay" id="endScreen" style="display: none;" role="dialog" tabindex="-1" aria-labelledby="endTitle" aria-describedby="finalScoreText finalDescText">
-    <div class="badge" style="margin-bottom: 12px;">도전 완료!</div>
+    <div class="badge overlay-badge">도전 완료!</div>
     <div class="overlay-title" id="endTitle">🎉 최종 점수</div>
-    <div style="font-size: 48px; font-weight: 800; color: #38bdf8; margin: 12px 0;" id="finalScoreText">0점</div>
+    <div class="final-score" id="finalScoreText">0점</div>
     <div class="overlay-desc" id="finalDescText"></div>
     <div class="status-line" id="sendStatus" role="status"></div>
     <div class="end-actions">

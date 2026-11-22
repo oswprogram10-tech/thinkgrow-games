@@ -17,7 +17,10 @@ import { MAX_SCORE, RIGHT_DELAY_MS, THINK_MS, TOTAL_TIME_SEC, WRONG_DELAY_MS, bu
 import { LEVELS, explain, frac, isLowest, keyOf, makeQuestion, mul, parts, sameValue, shuffle, speak, text } from '../games/fraction_blitz/fractions.js';
 
 const GAME_DIR = join(ROOT, 'games', 'fraction_blitz');
-const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
+// `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
+const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
+  : ((a) => { const i = a.findIndex((x) => x.startsWith('--test-skip-pattern')); const p = i < 0 ? '' : a[i].includes('=') ? a[i].slice(a[i].indexOf('=') + 1) : a[i + 1] || ''; return /^\^?browser:$/.test(p); })(process.execArgv)
+    ? 'browser tests filtered out (npm run test:unit)' : false;
 
 test('fraction_blitz manifest passes the manifest check', () => {
   const manifest = JSON.parse(readFileSync(join(GAME_DIR, 'manifest.json'), 'utf8'));
@@ -32,7 +35,7 @@ test('fraction_blitz builds a package that passes the app-rule check, with the S
   const built = buildPackage(GAME_DIR);
   assert.equal(built.ok, true, built.errors.join('\n'));
   assert.deepEqual(built.warnings, []);
-  assert.equal(built.fileName, 'tg-fraction-blitz-1.1.0.zip');
+  assert.equal(built.fileName, 'tg-fraction-blitz-1.1.1.zip');
   assert.ok(built.files.includes('thinkgrow-game-sdk.js'));
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
@@ -498,6 +501,8 @@ test('browser: keyboard only, and what a screen reader gets', { skip, timeout: 6
     assert.equal(await page.evaluate(() => document.activeElement.id), 'retryBtn', 'the end screen focuses 다시 도전하기');
     assert.equal(await page.locator('#timerWrap').getAttribute('aria-valuenow'), '0');
     assert.equal(await page.locator('.choice-btn:not([disabled])').count(), 0, 'no choice stays live after time is up');
+    // The board is hidden at once (no fading transition on visibility): nothing shows through the end screen.
+    assert.deepEqual(await page.locator('.choice-btn').evaluateAll((bs) => [...new Set(bs.map((b) => getComputedStyle(b).visibility))]), ['hidden']);
   } finally {
     await page.close();
     await alone.close();
@@ -530,6 +535,15 @@ test('browser: the choices fit on phones (upright and sideways), a 40-character 
         assert.equal(m.hScroll, false, `${w}x${h}: no sideways scroll`);
         assert.ok(m.nameHeight < 30 && m.scoreHeight < 30, `${w}x${h}: name and score on one line`);
         assert.equal(m.transition, '0s');
+        // Let the run end: 다시 도전하기 must be inside the end screen card without scrolling.
+        await page.clock.runFor(35000);
+        await page.locator('#endScreen').waitFor({ state: 'visible' });
+        const end = await page.evaluate(() => {
+          const card = document.getElementById('endScreen').getBoundingClientRect();
+          const btn = document.getElementById('retryBtn').getBoundingClientRect();
+          return { card: [card.top, card.bottom], btn: [btn.top, btn.bottom] };
+        });
+        assert.ok(end.btn[0] >= end.card[0] && end.btn[1] <= end.card[1] && end.btn[1] <= h, `${w}x${h}: 다시 도전하기 ${end.btn} inside the card ${end.card}`);
       } finally {
         await page.close();
       }

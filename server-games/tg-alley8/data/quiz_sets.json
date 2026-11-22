@@ -1,0 +1,50 @@
+[
+  {
+    "id": "g12",
+    "name": "1~2학년",
+    "quizzes": [
+      { "subject": "안전", "question": "초록불이 켜지면 왼쪽과 오른쪽을 살피고 횡단보도를 건너요.", "answer": "O", "explanation": "초록불이 켜져도 차가 멈췄는지 왼쪽, 오른쪽을 살핀 뒤 건너요." },
+      { "subject": "수학", "question": "3 더하기 4는 8이에요.", "answer": "X", "explanation": "3 + 4 = 7이에요." },
+      { "subject": "생활", "question": "밥을 먹기 전에는 비누로 손을 씻어요.", "answer": "O", "explanation": "비누로 손을 씻으면 손에 묻은 세균을 없앨 수 있어요." },
+      { "subject": "자연", "question": "개구리는 알에서 바로 개구리 모양으로 태어나요.", "answer": "X", "explanation": "개구리 알에서는 올챙이가 나와요. 올챙이가 자라서 개구리가 돼요." },
+      { "subject": "수학", "question": "삼각형은 꼭짓점이 3개예요.", "answer": "O", "explanation": "삼각형은 변이 3개, 꼭짓점이 3개예요." },
+      { "subject": "안전", "question": "엘리베이터 문이 닫힐 때 손으로 막아도 괜찮아요.", "answer": "X", "explanation": "문에 손이 끼일 수 있어 위험해요. 다음 엘리베이터를 기다려요." },
+      { "subject": "계절", "question": "겨울은 여름보다 낮이 더 길어요.", "answer": "X", "explanation": "겨울에는 해가 늦게 뜨고 일찍 져서 낮이 짧아요. 여름에 낮이 더 길어요." },
+      { "subject": "국어", "question": "'고마워요'는 도움을 받았을 때 하는 말이에요.", "answer": "O", "explanation": "도움을 받았을 때는 '고마워요', '감사합니다'라고 말해요." },
+      { "subject": "수학", "question": "10은 7보다 작은 수예요.", "answer": "X", "explanation": "10은 7보다 3 큰 수예요." },
+      { "subject": "생활", "question": "친구의 물건을 쓰고 싶을 때는 먼저 물어봐요.", "answer": "O", "explanation": "다른 사람의 물건은 허락을 받고 써요." }
+    ]
+  },
+  {
+    "id": "g34",
+    "name": "3~4학년",
+    "quizzes": [
+      { "subject": "과학", "question": "자석의 같은 극끼리는 서로 끌어당겨요.", "answer": "X", "explanation": "같은 극끼리는 밀어 내고, 다른 극끼리는 끌어당겨요." },
+      { "subject": "수학", "question": "직사각형의 네 각은 모두 직각이에요.", "answer": "O", "explanation": "직사각형은 네 각이 모두 직각(90도)인 사각형이에요." },
+      { "subject": "사회", "question": "소방서와 경찰서는 주민의 안전을 지키는 공공 기관이에요.", "answer": "O", "explanation": "공공 기관은 주민 모두를 위해 나라나 지역에서 세운 곳이에요. 주민센터, 보건소도 공공 기관이에요." },
+      { "subject": "과학", "question": "물이 얼어 얼음이 되면 부피가 줄어들어요.", "answer": "X", "explanation": "물이 얼면 부피가 늘어나요. 그래서 물을 가득 채운 병을 얼리면 터질 수 있어요." },
+      { "subject": "수학", "question": "1시간은 60분이에요.", "answer": "O", "explanation": "1시간은 60분, 1분은 60초예요." },
+      { "subject": "과학", "question": "곤충의 다리는 모두 8개예요.", "answer": "X", "explanation": "곤충의 다리는 6개예요. 다리가 8개인 거미는 곤충이 아니에요." },
+      { "subject": "국어", "question": "묻는 문장의 끝에는 물음표(?)를 써요.", "answer": "O", "explanation": "묻는 문장 끝에는 물음표(?), 설명하는 문장 끝에는 마침표(.)를 써요." },
+      { "subject": "수학", "question": "분수 1/2은 1/4보다 작아요.", "answer": "X", "explanation": "똑같이 둘로 나눈 하나(1/2)가 넷으로 나눈 하나(1/4)보다 커요." },
+      { "subject": "사회", "question": "지도에서 위쪽은 보통 북쪽을 나타내요.", "answer": "O", "explanation": "방위표가 따로 없으면 지도의 위쪽이 북쪽이에요." },
+      { "subject": "과학", "question": "식물의 줄기는 땅속의 물을 흡수하는 일을 해요.", "answer": "X", "explanation": "땅속의 물을 흡수하는 것은 뿌리예요. 줄기는 뿌리가 흡수한 물을 잎까지 옮겨요." }
+    ]
+  },
+  {
+    "id": "g56",
+    "name": "5~6학년",
+    "quizzes": [
+      { "subject": "과학", "question": "식물은 잎에서 햇빛을 이용해 스스로 양분을 만들어요.", "answer": "O", "explanation": "식물은 잎에서 빛, 물, 이산화 탄소로 양분을 만들어요. 이것을 광합성이라고 해요." },
+      { "subject": "수학", "question": "삼각형의 세 각의 크기를 더하면 180도예요.", "answer": "O", "explanation": "어떤 삼각형이든 세 각의 크기의 합은 180도예요. 사각형은 360도예요." },
+      { "subject": "사회", "question": "우리나라의 국회는 법을 만드는 일을 해요.", "answer": "O", "explanation": "국회는 법을 만들고, 정부는 법에 따라 나라 살림을 하고, 법원은 법에 따라 재판을 해요." },
+      { "subject": "과학", "question": "지구는 하루에 한 바퀴씩 태양 주위를 돌아요.", "answer": "X", "explanation": "지구는 하루에 한 바퀴 스스로 돌고(자전), 1년에 한 바퀴 태양 주위를 돌아요(공전)." },
+      { "subject": "수학", "question": "0.5와 1/2은 크기가 같은 수예요.", "answer": "O", "explanation": "1/2을 소수로 나타내면 0.5예요." },
+      { "subject": "과학", "question": "산성 용액에 푸른색 리트머스 종이를 넣으면 붉게 변해요.", "answer": "O", "explanation": "산성 용액은 푸른색 리트머스 종이를 붉게, 염기성 용액은 붉은색 리트머스 종이를 푸르게 바꿔요." },
+      { "subject": "디지털", "question": "인터넷에서 찾은 사진은 누구나 마음대로 써도 돼요.", "answer": "X", "explanation": "사진에도 저작권이 있어요. 써도 되는지 확인하고, 쓸 때는 출처를 밝혀요." },
+      { "subject": "역사", "question": "조선을 세운 사람은 세종대왕이에요.", "answer": "X", "explanation": "조선을 세운 사람은 이성계(태조)예요. 세종대왕은 조선의 네 번째 임금으로 훈민정음을 만들었어요." },
+      { "subject": "수학", "question": "원의 지름은 반지름의 3배예요.", "answer": "X", "explanation": "원의 지름은 반지름의 2배예요." },
+      { "subject": "과학", "question": "물은 100도에서 얼고 0도에서 끓어요.", "answer": "X", "explanation": "물은 보통 0도에서 얼고 100도에서 끓어요." }
+    ]
+  }
+]

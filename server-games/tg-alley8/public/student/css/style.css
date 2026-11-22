@@ -34,6 +34,9 @@ body, html {
   width: 100%;
   height: 100%;
   z-index: 1;
+  /* Dragging on the 3D view turns the view: the browser must not take it as a scroll or a pinch
+     (it would then hold back the touchmove events of a second finger). */
+  touch-action: none;
 }
 
 /* Crosshair */
@@ -224,7 +227,7 @@ body, html {
 }
 
 .start-btn {
-  background: linear-gradient(135deg, #e67e22, #f39c12);
+  background: linear-gradient(135deg, #a04f00, #b35900);
   color: white;
   border: none;
   padding: 16px 46px;
@@ -237,6 +240,7 @@ body, html {
 }
 
 .start-btn:hover {
+  background: linear-gradient(135deg, #b35900, #b85c00);
   transform: translateY(-3px) scale(1.03);
   box-shadow: 0 12px 30px rgba(243, 156, 18, 0.6);
 }
@@ -353,7 +357,7 @@ body, html {
 }
 
 .modal-retry-btn {
-  background: #eb4d4b;
+  background: #c0392b;
   color: white;
   border: none;
   padding: 12px 30px;
@@ -365,7 +369,7 @@ body, html {
 }
 
 .modal-retry-btn:hover {
-  background: #ff5252;
+  background: #a93226;
   transform: translateY(-2px);
 }
 
@@ -424,8 +428,14 @@ body, html {
   margin-bottom: 32px;
 }
 
+.victory-note {
+  font-size: 0.9rem;
+  color: #c8d0d8;
+  margin-bottom: 16px;
+}
+
 .victory-restart-btn {
-  background: linear-gradient(135deg, #27ae60, #2ecc71);
+  background: linear-gradient(135deg, #1d7a43, #1e8048);
   color: white;
   border: none;
   padding: 16px 44px;
@@ -533,6 +543,22 @@ body, html {
 }
 
 /* ==========================================================================
+   Overlays that may be taller than the screen (phones held sideways):
+   the overlay scrolls, and the box is centred by auto margins, which turn
+   into top alignment when the box does not fit (plain align-items: center
+   would push the top and the button out of reach on both sides).
+   ========================================================================== */
+#blocker, #explanation-modal, #victory-screen {
+  align-items: flex-start;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 0;
+}
+#instructions-box, #explanation-modal .modal-content, .victory-box {
+  margin: auto;
+}
+
+/* ==========================================================================
    Mobile & Tablet Touch Controls & Responsive HUD
    ========================================================================== */
 #touch-controls {
@@ -620,12 +646,12 @@ body, html {
 }
 
 .touch-act-btn.act-forward {
-  background: linear-gradient(135deg, rgba(39, 174, 96, 0.9), rgba(46, 204, 113, 0.9));
+  background: linear-gradient(135deg, rgba(29, 122, 67, 0.95), rgba(30, 128, 72, 0.95));
   color: #fff;
 }
 
 .touch-act-btn.act-uturn {
-  background: linear-gradient(135deg, rgba(192, 57, 43, 0.9), rgba(231, 76, 60, 0.9));
+  background: linear-gradient(135deg, rgba(176, 48, 36, 0.95), rgba(192, 57, 43, 0.95));
   color: #fff;
 }
 
@@ -714,4 +740,114 @@ body, html {
   #guide-bar {
     display: none;
   }
+}
+
+/* Low screens (phones held sideways): smaller boxes, so the buttons fit without scrolling where possible. */
+@media (max-height: 500px) {
+  #instructions-box, #explanation-modal .modal-content, .victory-box {
+    padding: 14px 22px;
+  }
+  .game-title { font-size: 1.5rem; margin-bottom: 2px; }
+  .game-subtitle { font-size: 0.85rem; margin-bottom: 8px; }
+  .rule-box { padding: 8px 12px; margin-bottom: 10px; line-height: 1.4; font-size: 0.82rem; }
+  .start-btn { padding: 9px 30px; font-size: 1.05rem; }
+  .modal-header { margin-bottom: 8px; }
+  .modal-header .icon { font-size: 1.4rem; }
+  .modal-header h2 { font-size: 1.15rem; }
+  .modal-quiz-preview { padding: 8px 12px; margin-bottom: 8px; font-size: 0.88rem; line-height: 1.45; }
+  .modal-answer-comparison { margin-bottom: 8px; }
+  .answer-chip { padding: 4px 10px; font-size: 0.85rem; }
+  .answer-chip div[id] { font-size: 1.05rem !important; }
+  .modal-explanation { padding: 8px 12px; margin-bottom: 10px; font-size: 0.85rem; line-height: 1.45; }
+  .modal-retry-btn { padding: 8px 22px; font-size: 0.95rem; }
+  .victory-trophy { font-size: 2.4rem; margin-bottom: 4px; }
+  .victory-title { font-size: 1.6rem; margin-bottom: 4px; }
+  .victory-desc { font-size: 0.88rem; line-height: 1.45; margin-bottom: 10px; }
+  .victory-note { margin-bottom: 8px; }
+  #victory-stats { margin-bottom: 10px !important; font-size: 0.95rem !important; }
+  .victory-restart-btn { padding: 9px 30px; font-size: 1rem; }
+}
+
+/* ==========================================================================
+   Question band: the question of this alley in large letters (and read aloud
+   with the button), so it can be read without facing the 3D board.
+   ========================================================================== */
+#question-band {
+  position: absolute;
+  left: 50%;
+  bottom: 84px;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 32px));
+  background: rgba(15, 18, 24, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  padding: 10px 16px 12px;
+  z-index: 12;
+  color: #f5f6fa;
+  backdrop-filter: blur(6px);
+}
+.qb-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  font-size: 0.85rem;
+  color: #c8d0d8;
+}
+.qb-stage { font-weight: 800; color: #ffeaa7; }
+.qb-subject:empty { display: none; }
+.qb-subject { background: #0b5cad; color: #fff; padding: 1px 8px; border-radius: 8px; }
+.qb-speak {
+  float: right;
+  margin-left: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 14px;
+  padding: 3px 10px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.qb-speak:focus-visible, .start-btn:focus-visible, .modal-retry-btn:focus-visible, .victory-restart-btn:focus-visible, .hud-btn:focus-visible {
+  outline: 3px solid #ffeaa7;
+  outline-offset: 2px;
+}
+.modal-explanation .qb-speak { margin-left: 6px; vertical-align: middle; }
+.qb-text {
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+/* the key guide stays on one line, so the band above it does not meet it */
+#guide-bar > div { white-space: nowrap; }
+
+/* touch screens: the D-pad and the action buttons are at the bottom, so the band goes under the HUD */
+body.touch #question-band { bottom: auto; top: 112px; }
+@media (max-height: 500px) {
+  #question-band { bottom: 8px; padding: 6px 12px 8px; }
+  body.touch #question-band { top: auto; bottom: 8px; left: 150px; right: 160px; width: auto; transform: none; }
+  .qb-head { font-size: 0.75rem; margin-bottom: 2px; }
+  .qb-text { font-size: 0.95rem; line-height: 1.35; }
+}
+
+/* Reduce motion: no bouncing, popping or sliding (the head bob is turned off in game.js) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* waiting for the server's verdict at the end of a passage (only shown after 0.4 s) */
+#judge-wait {
+  display: none;
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 45;
+  background: rgba(15, 18, 24, 0.9);
+  color: #f5f6fa;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 12px;
+  padding: 10px 18px;
+  font-weight: 700;
 }

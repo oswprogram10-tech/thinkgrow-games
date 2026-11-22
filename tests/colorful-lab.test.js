@@ -16,7 +16,10 @@ import { ROOT } from './helpers.js';
 
 const GAME_DIR = join(ROOT, 'games', 'colorful-lab');
 const STAGE_COUNT = 12; // chapters.ts (stages of all chapters) in sources/colorful-lab/src
-const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
+// `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
+const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
+  : ((a) => { const i = a.findIndex((x) => x.startsWith('--test-skip-pattern')); const p = i < 0 ? '' : a[i].includes('=') ? a[i].slice(a[i].indexOf('=') + 1) : a[i + 1] || ''; return /^\^?browser:$/.test(p); })(process.execArgv)
+    ? 'browser tests filtered out (npm run test:unit)' : false;
 
 test('colorful-lab manifest passes the manifest check', () => {
   const manifest = JSON.parse(readFileSync(join(GAME_DIR, 'manifest.json'), 'utf8'));
@@ -32,7 +35,7 @@ test('colorful-lab builds a package that passes the app-rule check, with the SDK
   assert.equal(built.ok, true, built.errors.join('\n'));
   // The bundle (React) mentions network calls; the game never makes one. Nothing else may warn.
   assert.deepEqual(built.warnings.filter((w) => !/네트워크 호출은 CSP/.test(w)), []);
-  assert.equal(built.fileName, 'tg-colorful-lab-1.1.0.zip');
+  assert.equal(built.fileName, 'tg-colorful-lab-1.1.1.zip');
   assert.ok(built.files.includes('thinkgrow-game-sdk.js'), 'the SDK file is in the package');
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
