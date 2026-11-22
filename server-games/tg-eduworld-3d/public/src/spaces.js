@@ -289,7 +289,7 @@
   if(value.basements!==undefined){if(![0,1,2].includes(value.basements))bad();if(value.basements)out.basements=value.basements;}
   if((out.floors||1)+(out.basements||0)>4)bad();
   if(value.levels!==undefined){const levels=levelsOf({plan:out});if(!plain(value.levels)||!Object.keys(value.levels).every(k=>k!=='1'&&levels.includes(k)))bad();
-   const o={};for(const k of Object.keys(value.levels).sort()){const sub=normalizePlan({version:1,rooms:out.rooms,...value.levels[k],floors:undefined,basements:undefined,levels:undefined}),lv={};
+   const o={};for(const k of Object.keys(value.levels).sort()){if(!plain(value.levels[k]))bad();const sub=normalizePlan({version:1,rooms:out.rooms,...value.levels[k],floors:undefined,basements:undefined,levels:undefined}),lv={};
     for(const f of ['variant','names','uses','doors'])if(sub[f]!==undefined)lv[f]=sub[f];if(value.levels[k].layout!==undefined){const layout=normalizeLayout(value.levels[k].layout,spec);if(layout)lv.layout=layout;}
     if(Object.keys(lv).length)o[k]=lv;}
    if(Object.keys(o).length)out.levels=o;}
@@ -438,7 +438,10 @@
   if(stairs)split.clear.push({x:stairs.x,z:stairs.z,width:stairs.width+.4,depth:stairs.depth+.4});
   const steps=()=>stairs?Array.from({length:6},(_,i)=>box('stairs-step-'+i,stairs.x,round(stairs.z+stairs.depth/2-.22-i*.43),stairs.width,.4,.04+(stairs.up?i*.02:0),i%2?'#B9A684':'#CDBB96',false)):[];
   const floor=()=>[...shell(w,d,doorX,below?'#BDB8AA':FLOORS[split.rooms[0].use]||FLOORS[type]||FLOORS.hall,{door:level==='1',windows:!below,wall:below?'#CFCBC0':'#EEE4CF'}),...split.walls,...steps()];
-  const random=randomFrom(hashText(JSON.stringify(base))),boxes=floor();
+  // (the furniture's random draws do not depend on how many floors there are: adding one keeps every floor's
+  // furniture, and the teacher's records of it, where they were)
+  const seed=plan&&(plan.floors||plan.basements)?base.map(x=>x&&x.version===1&&x.rooms?{...x,floors:undefined,basements:undefined}:x):base;
+  const random=randomFrom(hashText(JSON.stringify(seed))),boxes=floor();
   const p={id:'gen-'+hashText(key).toString(36)+hashText(key+'#').toString(36),name:NAMES[type]||NAMES.hall,assetId:null,version:2,generated:true,templateType:type,width:w,depth:d,height:3,
    spawn:level==='1'?{x:doorX,y:0,z:round(d/2-.9)}:{x:stairs.x,y:0,z:round(stairs.z+.8)},exit:level==='1'?{x:doorX,z:round(d/2-.48)}:null,exitRadius:.95,glb:null,courtyard:type==='courtyard',boxes,level,basement:below,stairs};
   // place each piece unless it overlaps one already there, blocks the way in, or cuts off part of the floor
@@ -652,7 +655,7 @@
    if(!b||typeof b.instanceId!=='string'||seen.has(b.instanceId)||(version===1?!PROFILES[b.profileId]:b.profileId!==undefined)||!Array.isArray(b.approach)||b.approach.length<2||b.approach.length>8)fail('INTERIORS_INVALID');
    const asset=lesson.assets.find(a=>a.id===b.instanceId),p=version===1&&PROFILES[b.profileId];
    const spec=asset&&Assets.get(asset.assetId);if(version===1?!compatible(spec,p):!interiorType(spec))fail('INTERIOR_ASSET_MISMATCH');
-   const layout=version===2?normalizeLayout(b.layout,spec):undefined;if(layout&&++layouts>MAX_LAYOUTS)fail('INTERIOR_LAYOUT_LIMIT');
+   const layout=version===2?normalizeLayout(b.layout,spec):undefined;layouts+=Object.values(b.plan?.levels||{}).filter(l=>l?.layout).length;if(layout&&++layouts>MAX_LAYOUTS||layouts>MAX_LAYOUTS)fail('INTERIOR_LAYOUT_LIMIT');
    people+=(layout?.added||[]).filter(a=>a.talk).length;if(people>MAX_PEOPLE)fail('INTERIOR_PEOPLE_LIMIT');if(version===1&&(b.layout!==undefined||b.plan!==undefined))fail('INTERIORS_INVALID');
    const plan=version===2?normalizePlan(b.plan,spec):undefined;
    // (the teacher's pieces on every floor: ids of their own across floors, and people counted for the lesson)

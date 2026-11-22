@@ -882,3 +882,25 @@ test('eduworld spaces (floors, server): up and down the stairs, out only from th
   assert.equal(actor(0).floorId, 'floor-01');
   assert.equal(cmd(0, { action: 'exit' }).spaceId, 'outdoor');
 });
+
+test('eduworld spaces (floors): adding floors keeps the ground floor\'s furniture; a floor taken away sends its students to the way in', () => {
+  const one = withFloors({}), two = withFloors({ floors: 2, basements: 1 });
+  const ground = S.resolve(one, 'b-shop').profile, withStairs = S.resolve(two, 'b-shop').profile;
+  const kept = withStairs.pieces.filter((x) => x.source === 'generated').map((x) => [x.id, x.x, x.z]);
+  assert.ok(kept.length > 0 && kept.every((k) => ground.pieces.some((x) => x.id === k[0] && x.x === k[1] && x.z === k[2])), 'the same pieces where they were (some leave room for the stairs)');
+  // a null floor setting is refused as a plan, not a crash
+  assert.equal(outcome({ ...one, interiors: { ...one.interiors, bindings: [{ ...S.bindingList(one)[0], plan: { version: 1, rooms: 'single', floors: 2, levels: { 2: null } } }] } }), 'INTERIOR_PLAN_INVALID');
+  // a student upstairs when the lesson loses that floor goes back to the ground floor's way in
+  const { run, cmd, actor } = exploreRun(two);
+  const entry = S.resolve(run.lesson, 'b-shop');
+  Object.assign(actor(0), { x: entry.outside.x, z: entry.outside.z });
+  cmd(0, { action: 'enter_commit', token: cmd(0, { action: 'enter_prepare', instanceId: 'b-shop' }).token });
+  Object.assign(actor(0), { x: entry.profile.stairs.x, z: entry.profile.stairs.z });
+  cmd(0, { action: 'floor_change', to: '2' });
+  assert.equal(actor(0).floorId, 'floor-02');
+  run.lesson = withFloors({});
+  const epoch = actor(0).spaceEpoch;
+  cmd(0, { action: 'move', x: 0, z: 1, seq: 99, spaceEpoch: epoch });
+  assert.equal(actor(0).floorId, 'floor-01');
+  assert.equal(actor(0).spaceEpoch, epoch + 1);
+});

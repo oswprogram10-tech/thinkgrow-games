@@ -2,7 +2,9 @@
 const crypto=require('node:crypto'),S=require('../public/src/spaces.js'),L=require('../public/src/lessons.js'),C=require('../public/src/core.js');
 const need=(v,c)=>{if(!v){const e=Error(c);e.status=409;throw e;}};
 function reset(model,run,a,point={x:0,z:0}){a.spaceId='outdoor';a.floorId='ground';a.spaceEpoch=(a.spaceEpoch||0)+1;a.x=point.x;a.z=point.z;a.y=L.heightAt(run.lesson,a.x,a.z);delete a.pendingEntry;model.moves.delete(run.id+':'+a.id);}
-function recover(model,run,a){if(a.spaceId&&a.spaceId!=='outdoor'&&!S.bySpace(run.lesson,a.spaceId)){reset(model,run,a);model.dirty=true;}}
+function recover(model,run,a){if(!a.spaceId||a.spaceId==='outdoor')return;const entry=S.bySpace(run.lesson,a.spaceId);if(!entry){reset(model,run,a);model.dirty=true;return;}
+ // (a floor taken away from the building: back to the way in)
+ if(!entry.levels.includes(S.levelOf(a.floorId))){Object.assign(a,S.spawn(entry.profile));a.floorId='floor-01';a.spaceEpoch=(a.spaceEpoch||0)+1;delete a.pendingEntry;model.moves.delete(run.id+':'+a.id);model.dirty=true;}}
 function command(model,run,actor,input){
  const a=run.actors[actor.id];need(a,'STUDENT_NOT_FOUND');recover(model,run,a);
  need(input.action==='help'||!run.frozen,'CLASS_FROZEN');need(input.action==='help'||!run.process||Boolean(run.process.step?.at),'PROCESS_ACTIVE'); // (a step done in front of an object: students walk there)
@@ -20,7 +22,7 @@ function command(model,run,actor,input){
  if(input.action==='enter_commit'){
   const p=a.pendingEntry;need(p&&p.token===input.token&&p.epoch===epoch&&p.expires>model.now(),'ENTRY_EXPIRED');
   const entry=S.resolve(run.lesson,p.instanceId);need(entry&&S.nearest(run.lesson,a)?.asset.id===entry.asset.id,'ENTRANCE_TOO_FAR');
-  const peers=Object.values(run.actors).filter(other=>other.id!==a.id&&other.spaceId===entry.spaceId).length;
+  const peers=Object.values(run.actors).filter(other=>other.id!==a.id&&other.spaceId===entry.spaceId&&S.levelOf(other.floorId)==='1').length;
   const point=S.spawn(entry.profile,peers);a.spaceId=entry.spaceId;a.floorId='floor-01';a.spaceEpoch=epoch+1;Object.assign(a,point);a.heading=Math.PI;delete a.pendingEntry;model.moves.delete(run.id+':'+a.id);
   return {ok:true,spaceId:a.spaceId,spaceEpoch:a.spaceEpoch};
  }

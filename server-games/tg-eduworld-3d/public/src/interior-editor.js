@@ -107,7 +107,8 @@
    // rooms (step 7): the split on or off, another split, a room's name and use; a change of the split furnishes the
    // floor again (what the teacher put there stays)
    this.$('room-use').replaceChildren(...S.ROOM_USES.map(u=>el('option',{value:u,text:S.ROOM_NAMES[u]})));
-   this.$('split').onchange=safe(()=>{const on=this.$('split').checked,plan=this.binding()?.plan,floors=plan?{...(plan.floors?{floors:plan.floors}:{}),...(plan.basements?{basements:plan.basements}:{})}:{};this.editPlan(()=>on?{version:1,rooms:'auto',...floors}:Object.keys(floors).length?{version:1,rooms:'single',...floors}:null,on?'방을 나눴습니다. 가구는 방마다 다시 놓입니다.':'방 나누기를 껐습니다. 한 방으로 돌아갑니다.',false,true);});
+   // (the other floors keep what the teacher put there; their rooms' names, uses and doors go with the old split)
+   this.$('split').onchange=safe(()=>{const on=this.$('split').checked,plan=this.binding()?.plan,levels=Object.fromEntries(Object.entries(plan?.levels||{}).filter(([,l])=>l.layout).map(([k,l])=>[k,{layout:l.layout}])),floors=plan?{...(plan.floors?{floors:plan.floors}:{}),...(plan.basements?{basements:plan.basements}:{}),...(Object.keys(levels).length?{levels}:{})}:{};this.editPlan(()=>on?{version:1,rooms:'auto',...floors}:Object.keys(floors).length?{version:1,rooms:'single',...floors}:null,on?'방을 나눴습니다. 가구는 방마다 다시 놓입니다.':'방 나누기를 껐습니다. 한 방으로 돌아갑니다.',false,true);});
    this.$('room').onchange=()=>this.showRoom();
    this.level='1';
    this.$('floors-save').onclick=safe(()=>this.setFloors(Number(this.$('floors-up').value),Number(this.$('floors-down').value)));
@@ -266,8 +267,8 @@
     if((lesson.processLessons||[]).some(pr=>pr.steps.some(st=>st.at&&st.at.space==='interior:'+this.id&&S.objectIn(lesson,st.at.space,st.at.objectId)?.level===level)))what.push('과정 단계');
     if(what.length)throw Error(S.levelName(level)+'에 '+what.join(', ')+'이(가) 있어 층을 줄일 수 없습니다. 먼저 옮기거나 빼 주세요.');}
    const asset=lesson.assets.find(a=>a.id===this.id),spec=asset&&window.EduAssets.get(asset.assetId),can=spec&&S.splitsByDefault(spec,asset,b?.entrance);
-   this.editPlan(p=>{const out={...(plan?p:{version:1,rooms:can?'auto':'single'}),floors:up,basements:down};if(out.levels){for(const l of gone)delete out.levels[l];if(!Object.keys(out.levels).length)delete out.levels;}if(up===1)delete out.floors;if(!down)delete out.basements;return out;},
-    '층을 지상 '+up+'개, 지하 '+down+'개로 바꿨습니다. 계단이 생기거나 바뀐 층의 가구는 다시 놓입니다.',false,true);
+   this.editPlan(p=>{const out={...(plan?p:{version:1,rooms:'single'}),floors:up,basements:down};if(out.levels){for(const l of gone)delete out.levels[l];if(!Object.keys(out.levels).length)delete out.levels;}if(up===1)delete out.floors;if(!down)delete out.basements;return out;},
+    '층을 지상 '+up+'개, 지하 '+down+'개로 바꿨습니다. 계단 자리에 있던 가구만 빠집니다.',true,true);
    if(!keep.includes(this.level)){this.level='1';this.refresh();}
   }
   fillFloors(){const entry=this.entry(),plan=this.binding()?.plan;this.$('floors-up').value=String(plan?.floors||1);this.$('floors-down').value=String(plan?.basements||0);

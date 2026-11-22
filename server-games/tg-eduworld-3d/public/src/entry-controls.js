@@ -75,7 +75,7 @@
    if(this.busy&&(run.frozen||run.status!=='running')){this.cancelled=true;this.rejectLoad?.(Error('ENTRY_CANCELLED'));}
    this.$('observe-label').hidden=!teacher;
    if(teacher){const options=[{id:'outdoor',name:'마을 밖'},...S.bindingList(run.lesson).map(b=>S.resolve(run.lesson,b.instanceId)).filter(Boolean).flatMap(r=>r.levels.length>1?[...r.levels].reverse().map(level=>({id:r.spaceId+'|'+S.floorIdOf(level),name:r.spec.name+' · '+S.levelName(level)})):[{id:r.spaceId,name:r.spec.name}])],signature=JSON.stringify(options);
-    if(this.options!==signature){const value=this.$('observe').value;this.$('observe').replaceChildren(...options.map(o=>{const item=document.createElement('option');item.value=o.id;item.textContent=o.name;return item;}));if(options.some(o=>o.id===value))this.$('observe').value=value;this.options=signature;}
+    if(this.options!==signature){const value=this.$('observe').value;this.$('observe').replaceChildren(...options.map(o=>{const item=document.createElement('option');item.value=o.id;item.textContent=o.name;return item;}));if(options.some(o=>o.id===value))this.$('observe').value=value;else{const view=this.getView();if(view?.observedSpace){view.observedSpace=options[0].id;view.observedFloor='floor-01';}} /* (a building or floor taken away) */this.options=signature;}
     this.$('location').textContent='교사 관찰';this.$('action').hidden=true;this.$('return').hidden=true;return;
    }
    this.$('location').textContent=a?.locationName||(inside?'건물 안 · 1층':'마을 밖');
