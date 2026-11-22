@@ -426,7 +426,7 @@ export const App: React.FC = () => {
               <p className="text-slate-700 leading-relaxed">
                 • <b>지금 조작 중인 캐릭터가 잘려요.</b> 다른 캐릭터와 겹친 부분만큼 싹둑 잘려 나가요. 자르기 버튼에 잘리는 캐릭터 이름이 나와요.
                 <br />• 조작할 캐릭터는 <kbd className="bg-white px-1.5 py-0.5 rounded border border-rule font-bold">1</kbd> 네모니,{' '}
-                <kbd className="bg-white px-1.5 py-0.5 rounded border border-rule font-bold">2</kbd> 세모니 키나 놀이판의 버튼, 또는 캐릭터를 직접 눌러 바꿔요.
+                <kbd className="bg-white px-1.5 py-0.5 rounded border border-rule font-bold">2</kbd> 세모니 키, 또는 놀이판에서 도형을 직접 눌러 바꿔요.
                 <br />• 조작하지 않는 캐릭터는 키보드로는 움직이지 않아요. 손가락이나 마우스로는 둘 다 끌 수 있어요.
               </p>
             </div>

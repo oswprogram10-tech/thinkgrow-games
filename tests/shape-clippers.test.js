@@ -223,7 +223,7 @@ test('browser: clearing a stage sends progress and the confetti draws without br
   }
 });
 
-test('browser: pause freezes the board, Space after a mouse click still cuts, switching tabs keeps the board', { skip, timeout: 90000 }, async () => {
+test('browser: tapping a shape picks it, pause freezes the board, Space after a click still cuts, switching tabs keeps the board', { skip, timeout: 90000 }, async () => {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
   tmp ??= mkdtempSync(join(tmpdir(), 'tg-shape-clippers-'));
@@ -248,7 +248,17 @@ test('browser: pause freezes the board, Space after a mouse click still cuts, sw
       return prev;
     };
     const settled = async () => { await page.waitForTimeout(400); return gauge(); };
-    await game.getByRole('img', { name: /놀이판. 네모니와 세모니/ }).click({ position: { x: 24, y: 24 } });
+    // There are no character buttons: tapping a shape on the board picks it (stage 1-1: nemoni at 340,350 and
+    // semoni at 500,350 on the 960x600 board).
+    const board = game.getByRole('img', { name: /놀이판. 네모니와 세모니/ });
+    const at = async (x, y) => { const b = await board.boundingBox(); return { x: (x / 960) * b.width, y: (y / 600) * b.height }; };
+    const cutButton = game.getByRole('button', { name: /자르기$/ });
+    assert.equal(await game.getByRole('group', { name: /잘릴 캐릭터/ }).count(), 0, 'no character switch buttons');
+    await board.click({ position: await at(500, 350) });
+    assert.match(await cutButton.innerText(), /세모니 자르기/, 'tapping semoni picks it');
+    await board.click({ position: await at(340, 350) });
+    assert.match(await cutButton.innerText(), /네모니 자르기/, 'tapping nemoni picks it back');
+    await board.click({ position: { x: 24, y: 24 } });
     const g0 = await gauge();
     await right(45);
     await changedFrom(g0);

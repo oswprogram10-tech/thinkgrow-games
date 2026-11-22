@@ -551,24 +551,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       <section className="play-controls flex flex-col gap-2.5" aria-label="조작">
         {meter}
-        <div role="group" aria-label="잘릴 캐릭터 고르기" className="grid grid-cols-2 gap-1 rounded-2xl bg-white border border-rule p-1">
-          {(['nemoni', 'semoni'] as const).map((id, i) => (
-            <button
-              key={id}
-              onMouseDown={noFocusOnClick}
-              onClick={() => selectChar(id)}
-              aria-pressed={activeCharId === id}
-              aria-label={`${NAMES[id]} 조작 (${i + 1} 키)`}
-              title={`${NAMES[id]} 조작 (${i + 1} 키)`}
-              className={`h-11 rounded-xl flex items-center justify-center gap-2 font-display text-lg transition-colors ${
-                activeCharId === id ? 'bg-ink text-white' : 'text-body hover:bg-oat'
-              }`}
-            >
-              <CharacterChip id={id} />
-              {NAMES[id]}
-            </button>
-          ))}
-        </div>
+        {/* No character buttons: a tap (or click) on a shape picks it; keys 1 and 2 do the same. */}
+        <p className="text-sm text-muted px-1">
+          조작할 도형은 놀이판에서 직접 눌러 골라요. <span className="whitespace-nowrap">(키보드 1·2)</span>
+        </p>
         <div className="grid grid-cols-3 gap-2">
           <button onMouseDown={noFocusOnClick} onClick={() => rotateActive(-1)} className={toolBtn} title={`왼쪽으로 ${step}° 돌리기 (Q)`}>
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
@@ -603,22 +589,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     </div>
   );
 };
-
-/** Small face of a character for its button (square = nemoni, diamond = semoni). */
-const CharacterChip: React.FC<{ id: CharId }> = ({ id }) => (
-  <svg viewBox="0 0 40 40" className="w-7 h-7 shrink-0" aria-hidden="true">
-    {id === 'nemoni' ? (
-      <rect x="4" y="4" width="32" height="32" rx="5" fill="#FF6B6B" stroke="#C92A2A" strokeWidth="3" />
-    ) : (
-      <rect x="8" y="8" width="24" height="24" rx="4" transform="rotate(45 20 20)" fill="#4DABF7" stroke="#1864AB" strokeWidth="3" />
-    )}
-    <circle cx="14" cy="18" r="3.4" fill="#fff" />
-    <circle cx="26" cy="18" r="3.4" fill="#fff" />
-    <circle cx="14.6" cy="18" r="1.9" fill="#212529" />
-    <circle cx="26.6" cy="18" r="1.9" fill="#212529" />
-    <path d="M16 25q4 3 8 0" stroke="#212529" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-  </svg>
-);
 
 // ----------------------------------------------------
 // Canvas Helper Drawing Functions
