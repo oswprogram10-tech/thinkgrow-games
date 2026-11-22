@@ -15,7 +15,7 @@
    this.down=e=>{if(vectors[e.code]&&!e.target?.closest?.('input,textarea,select,button')){e.preventDefault();this.keys.add(e.code);}};this.up=e=>this.keys.delete(e.code);this.blur=()=>this.clear();
    window.addEventListener('keydown',this.down);window.addEventListener('keyup',this.up);window.addEventListener('blur',this.blur);document.addEventListener('visibilitychange',this.blur);
    for(const b of dialog.querySelectorAll('[data-vector]')){b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);this.pointers.set(e.pointerId,b.dataset.vector.split(',').map(Number));});for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,e=>this.pointers.delete(e.pointerId));}
-   this.timer=setInterval(()=>{if(this.closed||document.hidden||this.controls.busy)return;let x=0,z=0;for(const key of this.keys){x+=vectors[key][0];z+=vectors[key][1];}for(const p of this.pointers.values()){x+=p[0];z+=p[1];}if(x||z)this.command('move',{x,z,spaceEpoch:this.actor.spaceEpoch});this.controls.update();},100);
+   this.timer=setInterval(()=>{if(this.closed||document.hidden||this.controls.busy)return;let x=0,z=0;for(const key of this.keys){x+=vectors[key][0];z+=vectors[key][1];}for(const p of this.pointers.values()){x+=p[0];z+=p[1];}this.controls.walk(x,z);if(x||z)this.command('move',{x,z,spaceEpoch:this.actor.spaceEpoch});this.controls.update();},100);
    dialog.querySelector('canvas').focus();
   }
   clear(){this.keys.clear();this.pointers.clear();}

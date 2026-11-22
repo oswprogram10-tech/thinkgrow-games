@@ -10,6 +10,10 @@
   let disposed = false;
   const keys = new Set(), pointers = new Map(), vectors = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 
+  // a short dark fade over the scene when the student goes in or out of a building
+  function fadeScene(){const host=$('#room-scene')?.parentElement;if(!host)return;let veil=host.querySelector('.space-fade');
+   if(!veil){veil=document.createElement('div');veil.className='space-fade';veil.dataset.count='0';veil.setAttribute('aria-hidden','true');host.append(veil);}
+   veil.classList.remove('on');void veil.offsetWidth;veil.classList.add('on');veil.dataset.count=String(Number(veil.dataset.count)+1);}
   let entryControls=null;
   if(window.EduEntryControls){const panel=document.createElement('section');panel.id='building-entry';(document.querySelector('.room-stack')||document.body).append(panel);entryControls=new window.EduEntryControls(panel,{getState:()=>state,getView:()=>view,send:(action,data)=>command(action,data),refresh:()=>refresh(),onTransition:()=>clear(),onError:text=>notice(text)});}
 
@@ -597,7 +601,7 @@
       renderTask();
     }
     if (pair) seq = Math.max(seq, pair.seq);
-    if(state.run?.mode==='explore'){seq=Math.max(seq,state.run.selfSequence||0);const mine=state.run.players.find(p=>p.id===state.actor.id),before=old?.run?.players?.find(p=>p.id===state.actor.id);if(mine?.spaceEpoch!==before?.spaceEpoch)clear();}
+    if(state.run?.mode==='explore'){seq=Math.max(seq,state.run.selfSequence||0);const mine=state.run.players.find(p=>p.id===state.actor.id),before=old?.run?.players?.find(p=>p.id===state.actor.id);if(mine?.spaceEpoch!==before?.spaceEpoch)clear();if(before&&mine&&(mine.spaceId||'outdoor')!==(before.spaceId||'outdoor'))fadeScene();}
     entryControls?.update();
     const frozen = state.run?.frozen && state.actor.role === 'student';
     setBanner(frozen || blocked);
@@ -718,6 +722,7 @@
     let x = 0, z = 0;
     keys.forEach(key => { x += vectors[key][0]; z += vectors[key][1]; });
     pointers.forEach(v => { x += v[0]; z += v[1]; });
+    entryControls?.walk(x, z); // (walking into a door goes in)
     if (!x && !z) return;
     const norm = Math.max(1, Math.hypot(x, z));
     busy = true;

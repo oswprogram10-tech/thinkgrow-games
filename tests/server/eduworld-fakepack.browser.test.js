@@ -1166,7 +1166,7 @@ t('map view: road corners are round; bridge decks slope with the bridge; railing
 // student walks the roads to a building's door, enters with E (the room loads first), is inside for the other
 // student too, and goes out again with E. `standIns`: the room models of version 1 rooms are not in this
 // repository (see standInRooms); version 2 rooms are made from boxes and need none.
-async function walkInAndOut(klass, lesson, { standIns = false, inside = null } = {}) {
+async function walkInAndOut(klass, lesson, { standIns = false, inside = null, byWalking = false } = {}) {
   const context = await newContext();
   if (standIns) await standInRooms(context);
   const tc = await teacher(context, klass);
@@ -1204,17 +1204,19 @@ async function walkInAndOut(klass, lesson, { standIns = false, inside = null } =
     }
   }
   const atDoor = await me();
-  assert.ok(Math.hypot(atDoor.x - entry.outside.x, atDoor.z - entry.outside.z) < 1.15, `at the door (${atDoor.x.toFixed(2)}, ${atDoor.z.toFixed(2)})`);
+  assert.ok(Math.hypot(atDoor.x - entry.outside.x, atDoor.z - entry.outside.z) < 1.15, `at the door (${atDoor.x.toFixed(2)}, ${atDoor.z.toFixed(2)}); page problems: ${JSON.stringify(problems.slice(-6))}`);
   await f.waitForFunction(() => /들어가기/.test(document.querySelector('[data-entry="action"]')?.textContent || ''), null, { timeout: 10000 });
-  await press('KeyE');
+  // (byWalking: keep walking into the door instead of E)
+  const intoDoor = Math.abs(entry.outward.x) > Math.abs(entry.outward.z) ? (entry.outward.x > 0 ? 'KeyA' : 'KeyD') : (entry.outward.z > 0 ? 'KeyW' : 'KeyS');
+  if (byWalking) await pulse(intoDoor, 1600); else await press('KeyE');
   await f.waitForFunction((space) => { const s = window.EduWorldRoom.state(); return s.run.players.find((p) => p.id === s.actor.id)?.spaceId === space; }, entry.spaceId, { timeout: 30000 })
     .catch(async (e) => { throw Error(`not inside: ${await f.evaluate(() => document.querySelector('[data-entry="hint"]')?.textContent)} (${e.message.split('\n')[0]})`); });
   assert.match(await f.evaluate(() => document.querySelector('[data-entry="location"]')?.textContent || ''), /1층/);
   await s2.frame.waitForFunction((space) => window.EduWorldRoom.state().run.players.some((p) => p.spaceId === space), entry.spaceId, { timeout: 15000 });
-  // out again: the room's spawn is by its exit
+  // out again: the room's spawn is by its exit (byWalking: walk away from it, then back out through it)
   if (inside) await inside({ s1, s2, entry });
-  await f.waitForFunction(() => /나가기/.test(document.querySelector('[data-entry="action"]')?.textContent || ''), null, { timeout: 10000 });
-  await press('KeyE');
+  if (byWalking) { await s1.page.waitForTimeout(1200); await pulse('KeyW', 700); await settled(); await pulse('KeyS', 2500); }
+  else { await f.waitForFunction(() => /나가기/.test(document.querySelector('[data-entry="action"]')?.textContent || ''), null, { timeout: 10000 }); await press('KeyE'); }
   await f.waitForFunction(() => { const s = window.EduWorldRoom.state(); return s.run.players.find((p) => p.id === s.actor.id)?.spaceId === 'outdoor'; }, null, { timeout: 15000 });
   const out = await me();
   assert.ok(Math.hypot(out.x - entry.outside.x, out.z - entry.outside.z) < 3, 'outside by the door');
@@ -1225,16 +1227,21 @@ t('explore run: a student walks to a door, goes in with E and out again (version
   await walkInAndOut('c21', pilotLesson(), { standIns: true });
 });
 
-t('explore run: a room made for the building (version 2) is drawn from its boxes, walls cut away toward the camera', async () => {
+t('explore run: walking into a made room (version 2) and out again: a fade, "안에 1명" outside, the room drawn from its boxes', async () => {
   // (the shop: its access path is short. The test's walker steers to 0.7 per axis, so a long, 1.8 wide path can lose it)
   await walkInAndOut('c22', generatedLesson(['shop']), {
-    inside: async ({ s1, entry }) => {
+    byWalking: true,
+    inside: async ({ s1, s2, entry }) => {
       const f = s1.frame;
+      // going in faded the scene once; the other student, outdoors, sees "안에 1명" over the door
+      assert.equal(await f.evaluate(() => document.querySelector('.space-fade')?.dataset.count), '1');
+      await s2.frame.waitForFunction((id) => window.EduWorldRoom.metrics()?.occupancy?.[id] === 1, entry.asset.id, { timeout: 15000 });
       // the room on screen is the one made for this building, all its boxes, and seen from the start camera
       // (south-east) the walls toward the camera are cut away
       await f.waitForFunction((id) => window.EduWorldRoom.metrics()?.interior?.profileId === id, entry.profile.id, { timeout: 15000 });
       const shown = await f.evaluate(() => window.EduWorldRoom.metrics().interior);
       assert.equal(shown.version, 2);
+      assert.equal(shown.camera, 'perspective');
       assert.equal(shown.meshes, entry.profile.boxes.length);
       const walls = entry.profile.boxes.filter((b) => /^(wall-|door-lintel)/.test(b.name)).map((b) => b.name);
       assert.ok(shown.walls.length > 0 && shown.walls.length < walls.length, `walls shown: ${shown.walls.join(', ')}`);

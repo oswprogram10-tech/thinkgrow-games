@@ -41,7 +41,7 @@ function command(model,run,actor,input){
     S.moveActor(run.lesson,world,a,{x:a.x,z});
     remaining-=t;
    }
-   a.y=(a.spaceId||'outdoor')==='outdoor'?S.surfaceHeight(run.lesson,world,a):0;if(dx||dz)a.heading=Math.atan2(dx,dz);a.lastSeq=input.seq;delete a.pendingEntry;model.dirty=true;
+   a.y=(a.spaceId||'outdoor')==='outdoor'?S.surfaceHeight(run.lesson,world,a):0;if(dx||dz)a.heading=Math.atan2(dx,dz);a.lastSeq=input.seq;if(a.pendingEntry&&S.nearest(run.lesson,a)?.asset.id!==a.pendingEntry.instanceId)delete a.pendingEntry;model.dirty=true; // (walking away from the door drops an entry; walking into it, which is how one walks in, does not)
   }
   return{ok:true,x:a.x,y:a.y,z:a.z,seq:a.lastSeq,spaceId:a.spaceId||'outdoor',spaceEpoch:a.spaceEpoch||0};
  }

@@ -119,7 +119,7 @@ test('eduworld spaces (server): entering takes a door-side prepare and a commit 
   assert.equal(seen.spaceId, entry.spaceId);
 });
 
-test('eduworld spaces (server): an entry runs out after 12 s, after a step, or when cancelled', () => {
+test('eduworld spaces (server): an entry runs out after 12 s, when the student walks away, or when cancelled', () => {
   const { run, cmd, actor, clock } = exploreRun();
   const entry = S.resolve(run.lesson, S.bindingList(run.lesson)[0].instanceId);
   const atDoor = () => Object.assign(actor(0), { x: entry.outside.x, z: entry.outside.z });
@@ -130,7 +130,12 @@ test('eduworld spaces (server): an entry runs out after 12 s, after a step, or w
   prepared = cmd(0, { action: 'enter_prepare', instanceId: entry.asset.id });
   clock.t += 100;
   cmd(0, { action: 'move', x: 0, z: 0, seq: (actor(0).lastSeq || 0) + 1 });
-  assert.equal(cmd(0, { action: 'enter_commit', token: prepared.token }).error, 'ENTRY_EXPIRED', 'a move drops the entry');
+  assert.equal(cmd(0, { action: 'enter_commit', token: prepared.token }).ok, true, 'a move that goes nowhere (walking into the door) keeps the entry');
+  cmd(0, { action: 'exit' });
+  atDoor();
+  prepared = cmd(0, { action: 'enter_prepare', instanceId: entry.asset.id });
+  for (let k = 0; k < 3; k++) { clock.t += 100; cmd(0, { action: 'move', x: entry.outward.x, z: entry.outward.z, seq: (actor(0).lastSeq || 0) + 1 }); }
+  assert.equal(cmd(0, { action: 'enter_commit', token: prepared.token }).error, 'ENTRY_EXPIRED', 'walking away drops the entry');
   atDoor();
   prepared = cmd(0, { action: 'enter_prepare', instanceId: entry.asset.id });
   assert.deepEqual(cmd(0, { action: 'enter_cancel', token: prepared.token }), { ok: true });

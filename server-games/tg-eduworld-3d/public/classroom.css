@@ -415,3 +415,8 @@ html.e3d-open,html.e3d-open body{overflow:hidden}
 .e3d-cave .fineprint{color:var(--e3d-muted);font-size:12px;margin:0}
 .e3d-cave canvas{width:100%;height:auto;border-radius:10px;background:rgba(255,255,255,.85)}
 .e3d-cave canvas[hidden]{display:none}
+/* going in or out of a building: a short dark fade over the scene */
+.space-fade{position:fixed;inset:0;background:#1f2a25;opacity:0;pointer-events:none;z-index:5}
+.space-fade.on{animation:space-fade .5s ease-out}
+@keyframes space-fade{from{opacity:.8}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.space-fade.on{animation:none}}

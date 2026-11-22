@@ -2,7 +2,7 @@
  'use strict';
  const T=window.THREE,S=window.EduSpaces;
  class InteriorView{
-  constructor(){this.cache=new Map();this.pending=new Map();this.controllers=new Map();this.errors=new Map();this.scene=null;this.camera=new T.OrthographicCamera(-5,5,5,-5,.05,100);this.players=new Map();this.lastSpace=null;this.used=0;this.disposed=false;}
+  constructor(){this.cache=new Map();this.pending=new Map();this.controllers=new Map();this.errors=new Map();this.scene=null;this.camera=new T.PerspectiveCamera(40,1,.1,200);this.players=new Map();this.lastSpace=null;this.used=0;this.disposed=false;}
   // `source`: a room (a built-in profile, or one made for a building: generated) or a built-in profile's id
   prepare(source){
    const p=source&&typeof source==='object'?source:S.PROFILES[source];if(!p)return Promise.reject(Error('INTERIOR_NOT_READY'));const profileId=p.id;
@@ -35,6 +35,7 @@
    this.scene.add(new T.HemisphereLight(0xfff8e9,0x9eaa9a,.8));const sun=new T.DirectionalLight(0xffffff,.45);sun.position.set(-4,9,5);this.scene.add(sun);
    this.scene.add(model.scene);this.lastSpace=entry.spaceId;this.activeProfile=entry.profile.id;this.zoomBase=host?.zoom||1;this.trim(entry.profile.id);return true;
   }
+  place(p,yaw,tilt,distance){const centerY=p.height/3;this.camera.position.set(Math.sin(yaw)*Math.cos(tilt)*distance,centerY+Math.sin(tilt)*distance,Math.cos(yaw)*Math.cos(tilt)*distance);this.camera.lookAt(0,centerY,0);this.camera.updateMatrixWorld(true);}
   avatar(id){
    const material=color=>new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness:1});
    const group=new T.Group(),body=new T.Mesh(new T.BoxGeometry(.45,.65,.35),material(0x4c805f));body.position.y=1.2;group.add(body);
@@ -59,17 +60,19 @@
     if(mesh.userData.epoch!==epoch){mesh.position.set(target.x,target.y||0,target.z);mesh.userData.epoch=epoch;}
     mesh.position.lerp(new T.Vector3(target.x,target.y||0,target.z),1-Math.exp(-18*delta));mesh.rotation.y=target.heading||0;mesh.visible=true;
    }
-   const aspect=host.width/host.height,yaw=host.yaw,tilt=Math.max(.7,Math.min(1.3,host.tilt));
-   const centerY=p.height/2;this.camera.position.set(Math.sin(yaw)*Math.cos(tilt)*15,centerY+Math.sin(tilt)*15,Math.cos(yaw)*Math.cos(tilt)*15);this.camera.lookAt(0,centerY,0);this.camera.updateMatrixWorld(true);
-   let halfX=0,halfY=0;for(const x of [-p.width/2,p.width/2])for(const y of [0,p.height])for(const z of [-p.depth/2,p.depth/2]){const v=new T.Vector3(x,y,z).applyMatrix4(this.camera.matrixWorldInverse);halfX=Math.max(halfX,Math.abs(v.x));halfY=Math.max(halfY,Math.abs(v.y));}
-   const size=Math.max(halfY,halfX/aspect)*1.13*Math.max(.7,Math.min(1.8,host.zoom/(this.zoomBase||1)));
-   Object.assign(this.camera,{left:-size*aspect,right:size*aspect,top:size,bottom:-size});this.camera.updateProjectionMatrix();
+   // a perspective camera, as outdoors: as near as the whole room still fits (the zoom moves it nearer)
+   const aspect=host.width/host.height,yaw=host.yaw,tilt=Math.max(.7,Math.min(1.3,host.tilt)),zoom=Math.max(.7,Math.min(1.8,host.zoom/(this.zoomBase||1)));
+   const fitKey=[p.width,p.depth,yaw.toFixed(3),tilt.toFixed(3),aspect.toFixed(3)].join();
+   if(this.fitKey!==fitKey){this.fitKey=fitKey;this.camera.aspect=aspect;this.camera.updateProjectionMatrix();
+    const fits=distance=>{this.place(p,yaw,tilt,distance);for(const x of [-p.width/2,p.width/2])for(const y of [0,p.height])for(const z of [-p.depth/2,p.depth/2]){const v=new T.Vector3(x,y,z).project(this.camera);if(Math.abs(v.x)>.9||Math.abs(v.y)>.9||v.z>1)return false;}return true;};
+    let near=2,far=120;for(let i=0;i<14;i++){const mid=(near+far)/2;if(fits(mid))far=mid;else near=mid;}this.fitDistance=far;}
+   this.place(p,yaw,tilt,this.fitDistance/zoom);
    for(const part of this.cache.get(p.id).meshes){const name=part.parent?.name||'';part.visible=!((name.startsWith('wall-south')||name==='door-lintel')&&Math.cos(yaw)>.25)&&!(name.startsWith('wall-north')&&Math.cos(yaw)<-.25)&&!(name.startsWith('wall-east')&&Math.sin(yaw)>.25)&&!(name.startsWith('wall-west')&&Math.sin(yaw)<-.25);}
    host.renderer.render(this.scene,this.camera);return true;
   }
   // what the room on screen is (for the screen's metrics): its id, how many boxes, which walls show
   describe(){const model=this.activeProfile&&this.cache.get(this.activeProfile);if(!model||!this.scene)return null;
-   return {profileId:this.activeProfile,version:model.extras.profileVersion,meshes:model.meshes.length,walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort()};}
+   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',meshes:model.meshes.length,walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort()};}
   dispose(){this.disposed=true;for(const controller of this.controllers.values())controller.abort();this.controllers.clear();this.clearScene();for(const model of this.cache.values())this.release(model);this.cache.clear();this.errors.clear();}
  }
  window.EduInteriorView=InteriorView;

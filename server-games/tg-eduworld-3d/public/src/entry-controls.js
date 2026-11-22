@@ -14,8 +14,28 @@
    this.key=event=>{if(event.code==='KeyE'&&!event.repeat&&!root.hidden&&!event.target?.closest?.('input,textarea,select,button,a,[contenteditable="true"]')){event.preventDefault();this.activate();}};
    window.addEventListener('keydown',this.key);this.update();
   }
+  // Walking: pushing into a door from in front of it goes in, as E does. Inside, walking out through the exit
+  // goes out, but only after the student has walked away from it once (the room's start point is by the
+  // exit), and after going out, walking in again waits until the keys are let go of or turned away from the
+  // door. `x, z`: the student's own movement keys this moment (0, 0 when none).
+  walk(x,z){
+   const state=this.getState(),a=this.actor(),length=Math.hypot(x,z);
+   if(length<.5){this.entryArmed=true;return;}
+   if(!a||this.busy||this.closed||state?.run?.mode!=='explore'||state.actor.role!=='student'||state.run.frozen||state.run.status!=='running'||state.run.process||Date.now()<(this.walkPause||0))return;
+   const dx=x/length,dz=z/length;
+   if((a.spaceId||'outdoor')==='outdoor'){
+    const entry=S.nearest(state.run.lesson,a),into=entry?-(dx*entry.outward.x+dz*entry.outward.z):0;
+    if(into<.3)this.entryArmed=true;
+    else if(into>.7&&this.entryArmed!==false){this.exitArmed=false;this.activate();}
+    return;
+   }
+   const r=S.bySpace(state.run.lesson,a.spaceId);if(!r)return;
+   const distance=Math.hypot(a.x-r.profile.exit.x,a.z-r.profile.exit.z);
+   if(distance>r.profile.exitRadius+.35)this.exitArmed=true;
+   else if(this.exitArmed&&distance<=r.profile.exitRadius&&dz>.7){this.exitArmed=false;this.entryArmed=false;this.command('exit');}
+  }
   actor(){const state=this.getState();return state?.run?.players?.find(p=>p.id===state.actor.id);}
-  async command(action){if(this.busy||this.closed)return;this.busy=true;this.onTransition();try{const a=this.actor();await this.send(action,{spaceEpoch:a?.spaceEpoch||0});await this.refresh();}catch(e){this.error(e);}finally{this.busy=false;this.update();this.onTransition();}}
+  async command(action){if(this.busy||this.closed)return;this.busy=true;this.onTransition();try{const a=this.actor();await this.send(action,{spaceEpoch:a?.spaceEpoch||0});await this.refresh();if(action==='exit'||action==='space_rescue')this.entryArmed=false;}catch(e){this.error(e);}finally{this.busy=false;this.walkPause=Date.now()+1000;this.update();this.onTransition();}}
   error(e){if(e.message==='ENTRY_CANCELLED')return;const text=explain[e.code||e.message]||window.EduMessages.explain(e,{role:(a=>a?a.role:'teacher')(this.getState()?.actor)});this.$('hint').textContent=text;this.onError(text);}
   async activate(){
    const state=this.getState(),a=this.actor();if(this.busy||this.closed||state?.run?.mode!=='explore'||state.actor.role!=='student'||!a||state.run.frozen||state.run.status!=='running'||state.run.process)return;
@@ -33,7 +53,7 @@
     const current=this.getState();if(this.cancelled||this.closed||current.run?.id!==runId||current.run.frozen||current.run.status!=='running'||(this.actor()?.spaceEpoch||0)!==epoch)throw Error('ENTRY_CANCELLED');
     await this.send('enter_commit',{token,spaceEpoch:epoch});token=null;await this.refresh();this.$('hint').textContent='출구 가까이에서 나가기를 누르면 밖으로 돌아갑니다.';
    }catch(e){this.error(e);if(token){try{await this.send('enter_cancel',{token,spaceEpoch:epoch});}catch{}}}
-   finally{clearTimeout(timer);this.rejectLoad=null;this.busy=false;this.onTransition();if(!this.closed)this.update();}
+   finally{clearTimeout(timer);this.rejectLoad=null;this.busy=false;this.walkPause=Date.now()+1000;this.exitArmed=false;this.onTransition();if(!this.closed)this.update();}
   }
   update(){
    const state=this.getState(),run=state?.run;this.root.hidden=!run||run.mode!=='explore';if(this.root.hidden)return;
