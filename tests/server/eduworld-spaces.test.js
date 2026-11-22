@@ -904,3 +904,13 @@ test('eduworld spaces (floors): adding floors keeps the ground floor\'s furnitur
   assert.equal(actor(0).floorId, 'floor-01');
   assert.equal(actor(0).spaceEpoch, epoch + 1);
 });
+
+test('eduworld spaces (rooms of a floor, server): pushing into the wall beside a door slides the student through it', () => {
+  const { run, cmd, actor, walk } = exploreRun(generatedLesson(['office'], { large: true }));
+  const entry = S.resolve(run.lesson, S.bindingList(run.lesson)[0].instanceId), door = entry.profile.innerDoors[0];
+  Object.assign(actor(0), { x: entry.outside.x, z: entry.outside.z });
+  cmd(0, { action: 'enter_commit', token: cmd(0, { action: 'enter_prepare', instanceId: entry.asset.id }).token });
+  Object.assign(actor(0), { x: door.x + 0.7, z: door.z + 1 });
+  walk(0, 0, -1, 1.5);
+  assert.equal(S.roomAt(entry.profile, actor(0).x, actor(0).z)?.id, door.room, 'through the door, 0.7 to its side');
+});

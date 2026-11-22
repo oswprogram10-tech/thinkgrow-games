@@ -753,7 +753,7 @@
 
   setInterval(async () => {
     const pair = state?.run?.pair;
-    if (state?.actor?.role !== 'student' || busy || blocked || document.hidden || !live || Date.now() < walkPausedUntil || state?.run?.status !== 'running' || state.run.frozen || state.run?.process || entryControls?.busy || (state.run.mode!=='explore'&&(pair?.role !== 'runner' || pair.kind === 'program'))) return;
+    if (state?.actor?.role !== 'student' || busy || blocked || document.hidden || !live || Date.now() < walkPausedUntil || state?.run?.status !== 'running' || state.run.frozen || (state.run?.process && !state.run.process.step?.at) || entryControls?.busy || (state.run.mode!=='explore'&&(pair?.role !== 'runner' || pair.kind === 'program'))) return;
     let x = 0, z = 0;
     keys.forEach(key => { x += vectors[key][0]; z += vectors[key][1]; });
     pointers.forEach(v => { x += v[0]; z += v[1]; });
@@ -766,7 +766,8 @@
     } catch (error) {
       if (['TAB_REPLACED', 'SESSION_EXPIRED', 'RUN_REPLACED'].includes(error.code)) block({ error: error.code });
       else if (error.code === 'RATE_LIMIT') { walkPausedUntil = Date.now() + 1500; notice(window.EduMessages.explain(error,{role:actorRole()})); }
-      else if (!['ROUND_STALE', 'CLASS_FROZEN'].includes(error.code)) notice(window.EduMessages.explain(error,{role:actorRole()}));
+      // (SPACE_STALE: a step sent just as the student went in, out, or up or down the stairs: the next one has the new epoch)
+      else if (!['ROUND_STALE', 'CLASS_FROZEN', 'SPACE_STALE'].includes(error.code)) notice(window.EduMessages.explain(error,{role:actorRole()}));
     } finally {
       busy = false;
     }

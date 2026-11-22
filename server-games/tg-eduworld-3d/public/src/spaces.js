@@ -368,7 +368,8 @@
  function splitRooms(w,d,doorX,usesFor,plan){
   const single={rooms:[{id:'r1',use:plan?.uses?.r1||usesFor.single,x:0,z:0,width:w,depth:d,doorX}],walls:[],clear:[],doors:[]};
   if(!plan||plan.rooms==='single'||w<SPLIT_W||d<SPLIT_D)return single;
-  const v=plan.variant||0,style=v%3,front=style===2?3.5:half(Math.max(4.5,Math.min(d-5,d*(style===1?.5:.4)))),wallZ=round(d/2-front),backDepth=round(wallZ+d/2);
+  // (a door between rooms is wider than the way in: a student walks through it with the keys, and is 0.7 across)
+  const INNER_DOOR=1.6,v=plan.variant||0,style=v%3,front=style===2?3.5:half(Math.max(4.5,Math.min(d-5,d*(style===1?.5:.4)))),wallZ=round(d/2-front),backDepth=round(wallZ+d/2);
   if(backDepth<4.5)return single;
   const k=Math.max(1,Math.min(3,Math.floor(w/(v>=3?6:7.5)))),uses=usesFor.list,rooms=[],walls=[],clear=[],doors=[];
   rooms.push({id:'r1',use:plan.uses?.r1||uses[0],x:0,z:round((wallZ+d/2)/2),width:w,depth:front,doorX});
@@ -376,10 +377,10 @@
   for(let j=0;j<k;j++){const width=w/k,x=round(-w/2+width*(j+.5)),id='r'+(j+2),t=plan.doors?.['d'+(j+1)]??.5,doorAt=width<2.6?x:round(x-width/2+1.1+(width-2.2)*t);
    rooms.push({id,use:plan.uses?.[id]||uses[1+(j%Math.max(1,uses.length-1))]||'hall',x,z:round((-d/2+wallZ)/2),width:round(width),depth:backDepth,doorX:round(doorAt-x)});
    doors.push({id:'d'+(j+1),room:id,x:doorAt,z:wallZ,min:round(x-width/2+1.1),max:round(x+width/2-1.1)});gaps.push(doorAt);
-   clear.push({x:doorAt,z:wallZ,width:DOOR_WIDTH+1,depth:3.2});
+   clear.push({x:doorAt,z:wallZ,width:INNER_DOOR+1,depth:3.2});
    if(j)walls.push(box('inner-v-'+j,round(-w/2+width*j),round((-d/2+wallZ)/2),.15,backDepth,3,'#E6DCC6'));}
   // the wall between the front room and the rooms behind, with a gap and a lintel at each door
-  let from=-w/2;gaps.sort((a,b)=>a-b).forEach((g,i)=>{const to=g-DOOR_WIDTH/2;if(to-from>.05)walls.push(box('inner-h-'+i,round((from+to)/2),wallZ,round(to-from),.15,3,'#E6DCC6'));walls.push(box('inner-lintel-'+i,g,wallZ,DOOR_WIDTH,.15,.3,'#CCB894',false,2.7));from=g+DOOR_WIDTH/2;});
+  let from=-w/2;gaps.sort((a,b)=>a-b).forEach((g,i)=>{const to=g-INNER_DOOR/2;if(to-from>.05)walls.push(box('inner-h-'+i,round((from+to)/2),wallZ,round(to-from),.15,3,'#E6DCC6'));walls.push(box('inner-lintel-'+i,g,wallZ,INNER_DOOR,.15,.3,'#CCB894',false,2.7));from=g+INNER_DOOR/2;});
   if(w/2-from>.05)walls.push(box('inner-h-'+gaps.length,round((from+w/2)/2),wallZ,round(w/2-from),.15,3,'#E6DCC6'));
   return{rooms,walls,clear,doors};
  }
@@ -629,7 +630,16 @@
   if(!groundWalkable(lesson,world,to.x,to.z))return null;
   return dist<1e-8||Math.abs(ground-MapGen.heightAt(world,actor.x,actor.z))<=dist*MapGen.MAX_GRADE+.002?{height:ground}:null;
  }
- function moveActor(lesson,world,actor,to){const result=movement(lesson,world,actor,to);if(!result)return false;actor.x=to.x;actor.z=to.z;actor.y=result.height;return true;}
+ function moveActor(lesson,world,actor,to){const result=movement(lesson,world,actor,to);if(!result)return doorAssist(lesson,world,actor,to);actor.x=to.x;actor.z=to.z;actor.y=result.height;return true;}
+ // a step toward a wall between rooms right beside its door (within 1): the student slides toward the door's middle
+ // instead of stopping at the corner, as one does walking through a doorway with the keys
+ function doorAssist(lesson,world,actor,to){
+  if((actor.spaceId||'outdoor')==='outdoor'||to.x!==actor.x||to.z===actor.z)return false;
+  const entry=bySpace(lesson,actor.spaceId),p=entry&&floorProfile(entry,actor.floorId),step=Math.abs(to.z-actor.z);
+  const door=(p?.innerDoors||[]).find(d=>Math.abs(d.x-actor.x)>.01&&Math.abs(d.x-actor.x)<1&&Math.abs(d.z-actor.z)<1.2&&Math.sign(d.z-actor.z)===Math.sign(to.z-actor.z));
+  if(!door)return false;const x=actor.x+Math.sign(door.x-actor.x)*Math.min(step,Math.abs(door.x-actor.x));
+  const result=movement(lesson,world,actor,{x,z:actor.z});if(!result)return false;actor.x=x;actor.y=result.height;return true;
+ }
  function surfaceHeight(lesson,world,actor){return currentSupport(walkRows(lesson,world),actor)?.height??MapGen.heightAt(world,actor.x,actor.z);}
  function nearWalkSurface(lesson,world,actor,to=actor){return walkRows(lesson,world).some(row=>[actor,to].some(point=>{const p=local(row.placement,point);return['deck','stairs','approach'].some(k=>inRect(p,row.data[k]));}));}
  function walkLocation(lesson,world,actor){const current=currentSupport(walkRows(lesson,world),actor);return current?current.row.data.name.replace('계단·마루',current.kind==='deck'?'마루':'계단'):null;}
