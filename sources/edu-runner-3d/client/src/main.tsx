@@ -51,30 +51,24 @@ function Suite() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-4 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 sm:px-6 py-3 shadow-md">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 min-w-0">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => nav.go('library')}>
-            <span className="text-2xl">🏃</span>
-            <div>
-              <strong className="text-lg font-extrabold text-white tracking-tight">에듀런 3D</strong>
-              <span className="ml-1.5 hidden sm:inline text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-900/80 text-indigo-300 border border-indigo-700/50">
-                교사용
-              </span>
-            </div>
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 sm:px-6">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="flex cursor-pointer items-center gap-2" onClick={() => nav.go('library')}>
+            <span className="num text-3xl text-paper" aria-hidden="true">EDURUN</span>
+            <span className="num rounded-full bg-paper px-2.5 py-1 text-sm text-ink" aria-hidden="true">3D</span>
+            <span className="sr-only">에듀런 3D</span>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-1">
+          <nav className="flex flex-wrap items-center gap-2">
             {TABS.filter(t => !t.sharing || lib).map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
-                className={`flex items-center gap-1.5 whitespace-nowrap cursor-pointer rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${
-                  view.name === id
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                className={`flex min-h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-ink px-3.5 py-1.5 text-sm font-bold text-ink transition-transform active:scale-[0.955] ${
+                  view.name === id ? 'bg-lemon' : 'bg-paper'
                 }`}
                 onClick={() => nav.go(id)}
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="h-4 w-4" />
                 {label}
               </button>
             ))}
@@ -83,21 +77,22 @@ function Suite() {
 
         <div className="flex items-center gap-3">
           {who && (
-            <div className="hidden sm:flex items-center gap-2 text-xs text-slate-300 bg-slate-800/80 border border-slate-700/60 px-3 py-1.5 rounded-xl">
-              <User className="w-3.5 h-3.5 text-indigo-400" />
-              <span className="font-semibold">{who}</span>
+            <div className="hidden items-center gap-2 rounded-full border-2 border-paper px-3 py-1 text-xs font-bold text-paper sm:flex">
+              <User className="h-3.5 w-3.5" />
+              <span>{who}</span>
             </div>
           )}
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1240px] p-4 sm:p-6 pb-20">
+      <div className="m-3 rounded-[32px] bg-paper text-ink">
+      <main className="mx-auto max-w-[1240px] p-5 pb-20 sm:p-8">
         {view.name !== 'room' && rooms.length > 0 && (
-          <section className="card mb-6" aria-label="내 수업">
-            <h2 className="font-bold mb-3">진행한 수업으로 돌아가기</h2>
+          <section className="mb-6 rounded-[24px] border-2 border-ink bg-lemon p-5" aria-label="내 수업">
+            <h2 className="mb-3 font-black">진행한 수업으로 돌아가기</h2>
             <div className="flex flex-wrap gap-2">
               {rooms.map(room => (
-                <button key={room.title} className="btn btn-sec text-xs" onClick={() => nav.go('room', room)}>
+                <button key={room.title} className="btn btn-sec btn-sm" onClick={() => nav.go('room', room)}>
                   {room.title} · {room.status === 'FINISHED' ? '결과 보기' : room.status === 'WAITING' ? '대기실' : '관제 재개'}
                 </button>
               ))}
@@ -111,6 +106,7 @@ function Suite() {
         {view.name === 'room' && <Room nav={nav} />}
         {view.name === 'history' && <HistoryView key={view.id} id={view.id} nav={nav} />}
       </main>
+      </div>
     </>
   );
 }

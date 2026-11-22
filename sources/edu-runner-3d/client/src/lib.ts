@@ -29,7 +29,7 @@ export async function api<T>(path: string, opt: { method?: string; body?: unknow
 }
 
 export function toast(msg: string): void {
-  const t = document.createElement('div'); t.className = 'fixed bottom-5 left-1/2 z-30 -translate-x-1/2 rounded-xl bg-black/85 px-[18px] py-2.5 text-slate-100'; t.textContent = msg;
+  const t = document.createElement('div'); t.className = 'fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-5 py-3 font-bold text-paper'; t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
 }
 
@@ -48,10 +48,29 @@ export function parseCSV(text: string): string[][] {
   return rows;
 }
 
-export function csvToQuestions(text: string): Question[] {
-  return parseCSV(text)
-    .filter(r => r.length >= 2 && r[0].trim() && /^[oOxXｏｘ○◯⭕×✕❌]$|^(참|거짓|맞|틀)/u.test(r[1].trim()))
-    .map(r => ({ id: uuid(), statement: r[0].trim(), correctAnswer: /^[oOｏ○◯⭕]|^(참|맞)/u.test(r[1].trim()) ? 'O' : 'X', explanation: (r[2] || '').trim() }));
+// The answer cell: a mark or a word. In the 2nd cell a word may go on ("맞음(O)"); further right only the bare mark/word counts.
+const ANSWER_START = /^[oOxXｏｘ○◯⭕×✕❌]$|^(참|거짓|맞|틀)/u;
+const ANSWER_ONLY = /^([oOxXｏｘ○◯⭕×✕❌]|참|거짓|맞음|틀림|맞다|틀리다)$/u;
+
+/**
+ * Questions from a CSV or tab-separated file: statement, O or X, explanation.
+ * A hand-written file often has a comma inside the text without quotes ("물은 0도에서 얼고, 100도에서 끓는다,O,…"):
+ * the answer is then looked for further right, the cells before it are the statement and those after it the explanation.
+ * `skipped` counts the rows that could not be read (a heading in the first row is not counted).
+ */
+export function csvImport(text: string): { questions: Question[]; skipped: number } {
+  const questions: Question[] = [];
+  let skipped = 0;
+  parseCSV(text).forEach((r, rowIndex) => {
+    if (!r.some(c => c.trim())) return;
+    let at = r.length >= 2 && ANSWER_START.test(r[1].trim()) ? 1 : -1;
+    for (let i = 2; at < 0 && i < r.length; i++) if (ANSWER_ONLY.test(r[i].trim())) at = i;
+    const statement = r.slice(0, Math.max(at, 0)).join(',').trim();
+    if (at < 0 || !statement) { if (rowIndex > 0) skipped++; return; }
+    const a = r[at].trim();
+    questions.push({ id: uuid(), statement, correctAnswer: /^[oOｏ○◯⭕]|^(참|맞)/u.test(a) ? 'O' : 'X', explanation: r.slice(at + 1).join(',').trim() });
+  });
+  return { questions, skipped };
 }
 
 /**

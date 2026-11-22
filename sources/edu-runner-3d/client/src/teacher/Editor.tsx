@@ -4,11 +4,11 @@ import {
   Copy, Trash2, Plus, Sparkles, Share2
 } from 'lucide-react';
 import type { Library, Meta, QuizMap, Question, SavedMap } from '../types';
-import { api, toast, uuid, csvToQuestions, decodeText, downloadCsv } from '../lib';
+import { api, toast, uuid, csvImport, decodeText, downloadCsv } from '../lib';
 
 const MAX_TEXT = 200; // a statement or an explanation (the server refuses longer ones)
 const Count = ({ n, max }: { n: number; max: number }) => (
-  <span className={`block text-right text-[11px] ${n >= max ? 'text-amber-300' : 'text-slate-400'}`}>{n}/{max}</span>
+  <span className={`block text-right text-xs ${n >= max ? 'font-bold text-ink' : 'text-gray-600'}`}>{n}/{max}</span>
 );
 import { PublishModal } from './Share';
 
@@ -28,7 +28,7 @@ function Select({ id, value, items, onChange }: { id?: string; value: string; it
   return (
     <select
       id={id}
-      className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 text-sm focus:border-indigo-500 focus:outline-none"
+      className="text-sm"
       value={value}
       onChange={e => onChange(e.target.value)}
     >
@@ -83,10 +83,11 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
   // CSV 일괄 임포트
   const importCsv = async (f: File) => {
     try {
-      const qs = csvToQuestions(decodeText(await f.arrayBuffer()));
+      const { questions: qs, skipped } = csvImport(decodeText(await f.arrayBuffer()));
       if (!qs.length) return toast('유효한 문항이 없습니다. 형식: 지문, O 또는 X, 해설');
-      setQs(d.questions.filter(q => q.statement.trim()).concat(qs));
-      toast(`${qs.length}개 문항을 성공적으로 가져왔습니다.`);
+      // the file is read asynchronously: add to the questions as they are now, not as they were when the file was picked
+      setD(cur => { const kept = cur.questions.filter(q => q.statement.trim()); return { ...cur, questions: kept.concat(qs) }; });
+      toast(`${qs.length}개 문항을 가져왔습니다.` + (skipped ? ` 읽지 못한 줄 ${skipped}개는 건너뛰었습니다(정답 칸에 O 또는 X가 없음).` : ''));
     } catch (e) {
       toast('CSV 파일을 읽는 중 오류가 발생했습니다.');
     }
@@ -105,33 +106,31 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
   };
 
   const oxBtn = (on: boolean, isO: boolean) =>
-    `flex-1 cursor-pointer rounded-lg border-0 py-2.5 font-black text-sm transition-all ${
-      on
-        ? (isO ? 'bg-emerald-600 text-white shadow-md shadow-emerald-700/50 scale-[1.02]' : 'bg-rose-600 text-white shadow-md shadow-rose-700/50 scale-[1.02]')
-        : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+    `flex-1 cursor-pointer rounded-full border-2 border-ink py-2.5 text-sm font-black text-ink transition-transform active:scale-[0.955] ${
+      on ? (isO ? 'bg-mint' : 'bg-orange') : 'bg-paper'
     }`;
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2">
-            <Sparkles className="w-6 h-6 text-indigo-400" /> {d.id ? '퀴즈 세트 편집' : '신규 퀴즈 세트 제작'}
+          <h2 className="text-3xl font-black flex items-center gap-2">
+            <Sparkles className="h-7 w-7" /> {d.id ? '퀴즈 세트 편집' : '신규 퀴즈 세트 제작'}
           </h2>
-          <p className="text-sm text-slate-400">문항 지문과 O/X 정답, 3D 러닝 주행 룰을 설정합니다.</p>
+          <p className="text-sm text-gray-600">문항 지문과 O/X 정답, 3D 러닝 주행 룰을 설정합니다.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="btn btn-sec flex items-center gap-1.5 text-xs" onClick={downloadTemplate} title="CSV 템플릿 다운로드">
+          <button className="btn btn-sec btn-sm" onClick={downloadTemplate} title="CSV 템플릿 다운로드">
             <Download className="w-3.5 h-3.5" /> 양식 받기
           </button>
-          <button className="btn btn-sec flex items-center gap-1.5 text-xs" onClick={() => file.current?.click()}>
+          <button className="btn btn-sec btn-sm" onClick={() => file.current?.click()}>
             <Upload className="w-3.5 h-3.5" /> CSV 가져오기
           </button>
-          <button className="btn flex items-center gap-1.5 text-xs shadow-md shadow-indigo-600/30" onClick={() => persist(d)}>
+          <button className="btn btn-primary btn-sm" onClick={() => persist(d)}>
             <Save className="w-3.5 h-3.5" /> 저장
           </button>
           {lib && d.id && d.mine !== false && (
-            <button className="btn btn-sec flex items-center gap-1.5 text-xs" onClick={() => setPub(true)} title="저장한 내용을 다른 선생님과 나눕니다">
+            <button className="btn btn-sec btn-sm" onClick={() => setPub(true)} title="저장한 내용을 다른 선생님과 나눕니다">
               <Share2 className="w-3.5 h-3.5" /> 나눔에 올리기
             </button>
           )}
@@ -151,8 +150,8 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
       />
 
       {/* 기본 정보 및 게임 룰 설정 패널 */}
-      <div className="card mb-6 border border-slate-700/80 bg-slate-800/90 shadow-lg">
-        <label htmlFor="map-title" className="text-xs font-bold text-slate-300">퀴즈 세트 제목</label>
+      <div className="card mb-6">
+        <label htmlFor="map-title">퀴즈 세트 제목</label>
         <input
           id="map-title"
           maxLength={60}
@@ -162,10 +161,10 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
           className="text-base font-semibold"
         />
 
-        <div className="mt-4 pt-4 border-t border-slate-700/70">
-          <h4 className="text-xs font-bold text-indigo-300 mb-3 uppercase tracking-wider">📚 맵 정보</h4>
+        <div className="mt-4 border-t-2 border-ink pt-4">
+          <h4 className="mb-3 text-base font-black">📚 맵 정보</h4>
           <div className="mb-3">
-            <label htmlFor="map-desc" className="text-xs text-slate-400">설명 및 수업 활용 팁</label>
+            <label htmlFor="map-desc">설명 및 수업 활용 팁</label>
             <textarea
               id="map-desc"
               rows={2}
@@ -177,19 +176,19 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
           </div>
           <div className={ROW}>
             <div>
-              <label htmlFor="map-grade" className="text-xs text-slate-400">대상 학년군</label>
+              <label htmlFor="map-grade">대상 학년군</label>
               <Select id="map-grade" value={d.gradeLevel} items={meta.GRADES} onChange={v => setD({ ...d, gradeLevel: v })} />
             </div>
             <div>
-              <label htmlFor="map-subject" className="text-xs text-slate-400">교과 분류</label>
+              <label htmlFor="map-subject">교과 분류</label>
               <Select id="map-subject" value={d.subject} items={meta.SUBJECTS} onChange={v => setD({ ...d, subject: v })} />
             </div>
             <div>
-              <label htmlFor="map-license" className="text-xs text-slate-400">라이선스</label>
+              <label htmlFor="map-license">라이선스</label>
               <Select id="map-license" value={d.license} items={meta.LICENSES} onChange={v => setD({ ...d, license: v })} />
             </div>
             <div>
-              <label htmlFor="map-tags" className="text-xs text-slate-400">태그 (쉼표로 구분)</label>
+              <label htmlFor="map-tags">태그 (쉼표로 구분)</label>
               <input
                 id="map-tags"
                 className="text-sm"
@@ -199,11 +198,11 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
               />
             </div>
             <div>
-              <label className="text-xs text-slate-400">복제</label>
-              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300 py-2">
+              <label>복제</label>
+              <label className="!mt-0 flex cursor-pointer items-center gap-2 py-2 text-sm">
                 <input
                   type="checkbox"
-                  className="w-4 h-4 rounded text-indigo-600"
+                  className="h-4 w-4 accent-black"
                   checked={d.allowFork}
                   onChange={e => setD({ ...d, allowFork: e.target.checked })}
                 />
@@ -213,11 +212,11 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
           </div>
         </div>
 
-        <div className="mt-4 pt-4 border-t border-slate-700/70">
-          <h4 className="text-xs font-bold text-indigo-300 mb-3 uppercase tracking-wider">🏃 3D 러닝 룰 커스터마이징</h4>
+        <div className="mt-4 border-t-2 border-ink pt-4">
+          <h4 className="mb-3 text-base font-black">🏃 3D 러닝 룰 커스터마이징</h4>
           <div className={ROW}>
             <div>
-              <label htmlFor="map-time" className="text-xs text-slate-400">문항당 시간 (5~30초, 저학년은 길게)</label>
+              <label htmlFor="map-time">문항당 시간 (5~30초, 저학년은 길게)</label>
               <div className="flex items-center gap-2">
                 <input
                   id="map-time"
@@ -226,14 +225,14 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
                   max={30}
                   value={r.timeLimit}
                   onChange={e => setRules({ timeLimit: +e.target.value })}
-                  className="flex-1 accent-indigo-500 cursor-pointer"
+                  className="flex-1 cursor-pointer accent-black"
                 />
-                <span className="font-mono text-sm font-bold text-indigo-400 w-8 text-right">{r.timeLimit}초</span>
+                <span className="num w-10 text-right text-lg">{r.timeLimit}초</span>
               </div>
             </div>
 
             <div>
-              <label htmlFor="map-speed" className="text-xs text-slate-400">시작 달리기 속도</label>
+              <label htmlFor="map-speed">시작 달리기 속도</label>
               <Select
                 id="map-speed"
                 value={r.speed}
@@ -243,18 +242,18 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
             </div>
 
             <div>
-              <label htmlFor="map-lives" className="text-xs text-slate-400">하트(라이프)</label>
+              <label htmlFor="map-lives">하트(라이프)</label>
               <Select
                 id="map-lives"
                 value={String(r.maxLives)}
                 items={['0', '1', '2', '3', '4', '5']}
                 onChange={v => setRules({ maxLives: +v })}
               />
-              <span className="text-[11px] text-slate-400">{r.maxLives === 0 ? '완주 보장(무제한)' : r.keepGoing ? `오답·장애물 ${r.maxLives}번이면 점수가 멈춤` : `오답·장애물 ${r.maxLives}번이면 탈락`}</span>
+              <span className="text-xs text-gray-600">{r.maxLives === 0 ? '완주 보장(무제한)' : r.keepGoing ? `오답·장애물 ${r.maxLives}번이면 점수가 멈춤` : `오답·장애물 ${r.maxLives}번이면 탈락`}</span>
             </div>
 
             <div>
-              <label htmlFor="map-theme" className="text-xs text-slate-400">3D 트랙 테마</label>
+              <label htmlFor="map-theme">3D 트랙 테마</label>
               <Select
                 id="map-theme"
                 value={r.theme}
@@ -264,10 +263,10 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
             </div>
 
             <div>
-              <label htmlFor="map-shuffle" className="text-xs text-slate-400">문항 셔플</label>
+              <label htmlFor="map-shuffle">문항 셔플</label>
               <select
                 id="map-shuffle"
-                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 text-sm w-full"
+                className="text-sm"
                 value={r.shuffle ? '1' : '0'}
                 onChange={e => setRules({ shuffle: e.target.value === '1' })}
               >
@@ -277,24 +276,24 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
             </div>
 
             <div>
-              <label htmlFor="map-pace" className="text-xs text-slate-400">게이트 앞에서</label>
+              <label htmlFor="map-pace">게이트 앞에서</label>
               <select
                 id="map-pace"
-                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 text-sm w-full"
+                className="text-sm"
                 value={r.waitAtGate ? '1' : '0'}
                 onChange={e => setRules({ waitAtGate: e.target.value === '1' })}
               >
                 <option value="0">달리면서 고르기 (시간 제한)</option>
                 <option value="1">멈춰서 고르기 (천천히 생각)</option>
               </select>
-              <span className="text-[11px] text-slate-400">{r.waitAtGate ? '게이트 앞에서 멈추고, O나 X를 골라야 다시 달립니다.' : '문항당 시간 안에 길을 골라야 합니다.'}</span>
+              <span className="text-xs text-gray-600">{r.waitAtGate ? '게이트 앞에서 멈추고, O나 X를 골라야 다시 달립니다.' : '문항당 시간 안에 길을 골라야 합니다.'}</span>
             </div>
 
             <div>
-              <label htmlFor="map-out" className="text-xs text-slate-400">하트를 다 잃으면</label>
+              <label htmlFor="map-out">하트를 다 잃으면</label>
               <select
                 id="map-out"
-                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 text-sm w-full"
+                className="text-sm"
                 value={r.keepGoing ? '1' : '0'}
                 disabled={r.maxLives === 0}
                 onChange={e => setRules({ keepGoing: e.target.value === '1' })}
@@ -302,14 +301,14 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
                 <option value="1">끝까지 풀기 (점수만 멈춤)</option>
                 <option value="0">탈락 (거기서 끝)</option>
               </select>
-              <span className="text-[11px] text-slate-400">{r.maxLives === 0 ? '하트 무제한이라 쓰이지 않습니다.' : r.keepGoing ? '모든 학생이 모든 문항을 풉니다.' : '탈락한 학생은 남은 문항을 풀지 못합니다.'}</span>
+              <span className="text-xs text-gray-600">{r.maxLives === 0 ? '하트 무제한이라 쓰이지 않습니다.' : r.keepGoing ? '모든 학생이 모든 문항을 풉니다.' : '탈락한 학생은 남은 문항을 풀지 못합니다.'}</span>
             </div>
 
             <div>
-              <label htmlFor="map-chaser" className="text-xs text-slate-400">뒤쫓는 골렘</label>
+              <label htmlFor="map-chaser">뒤쫓는 골렘</label>
               <select
                 id="map-chaser"
-                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 text-sm w-full"
+                className="text-sm"
                 value={r.chaser === false ? '0' : '1'}
                 onChange={e => setRules({ chaser: e.target.value === '1' })}
               >
@@ -322,26 +321,27 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
       </div>
 
       {/* 문항 리스트 */}
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-lg font-bold flex items-center gap-2">
+      <div className="rounded-[32px] border-2 border-ink bg-ice p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="mb-0 flex items-center gap-2 text-xl font-black">
           <span>문항 리스트</span>
-          <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-indigo-900 text-indigo-300">총 {d.questions.length}문항</span>
+          <span className="chip bg-paper">총 {d.questions.length}문항</span>
         </h3>
         <button
-          className="btn btn-sec btn-sm flex items-center gap-1 text-xs"
+          className="btn btn-sec btn-sm"
           onClick={() => setQs([...d.questions, blankQ()])}
         >
           <Plus className="w-3.5 h-3.5" /> 문항 추가
         </button>
       </div>
 
-      <div className="space-y-3 mb-6">
+      <div className="space-y-3">
         {d.questions.map((q, i) => (
           <div
-            className="grid grid-cols-1 md:grid-cols-[40px_1fr_120px_1fr_auto] items-start gap-2.5 rounded-xl bg-slate-800/90 border border-slate-700/80 p-3 shadow-sm transition-all hover:border-slate-600"
+            className="grid grid-cols-1 md:grid-cols-[48px_1fr_150px_1fr_auto] items-start gap-2.5 card !p-3"
             key={q.id}
           >
-            <div className="flex md:flex-col items-center justify-center font-bold text-slate-400 pt-2 font-mono">
+            <div className="num flex items-center justify-center pt-2 text-2xl md:flex-col">
               Q{i + 1}
             </div>
 
@@ -353,7 +353,7 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
                 placeholder="지문 (예: 달은 스스로 빛을 내는 천체이다.)"
                 value={q.statement}
                 onChange={e => patchQ(i, { statement: e.target.value })}
-                className="text-sm font-medium"
+                className="text-sm"
               />
               <Count n={Array.from(q.statement).length} max={MAX_TEXT} />
             </div>
@@ -383,7 +383,7 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
                 placeholder="해설 (틀렸을 때 달리는 화면에 잠깐, 끝난 뒤 결과 화면에 다시 나옵니다)"
                 value={q.explanation}
                 onChange={e => patchQ(i, { explanation: e.target.value })}
-                className="text-xs text-slate-300"
+                className="text-sm"
               />
               <Count n={Array.from(q.explanation).length} max={MAX_TEXT} />
             </div>
@@ -391,7 +391,7 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
             <div className="flex md:flex-col gap-1 pt-1 justify-end">
               <div className="flex gap-1">
                 <button
-                  className="btn btn-sec btn-sm !p-1.5"
+                  className="btn btn-sec btn-sm !px-2.5"
                   title="위로 이동"
                   onClick={() => swap(i, i - 1)}
                   disabled={i === 0}
@@ -399,7 +399,7 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
                   <ArrowUp className="w-3.5 h-3.5" />
                 </button>
                 <button
-                  className="btn btn-sec btn-sm !p-1.5"
+                  className="btn btn-sec btn-sm !px-2.5"
                   title="아래로 이동"
                   onClick={() => swap(i, i + 1)}
                   disabled={i === d.questions.length - 1}
@@ -409,14 +409,14 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
               </div>
               <div className="flex gap-1">
                 <button
-                  className="btn btn-sec btn-sm !p-1.5"
+                  className="btn btn-sec btn-sm !px-2.5"
                   title="문항 복제"
                   onClick={() => { const a = [...d.questions]; a.splice(i + 1, 0, { ...q, id: uuid() }); setQs(a); }}
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </button>
                 <button
-                  className="btn btn-bad btn-sm !p-1.5"
+                  className="btn btn-bad btn-sm !px-2.5"
                   title="삭제"
                   onClick={() => setQs(d.questions.filter((_, k) => k !== i))}
                 >
@@ -428,9 +428,11 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
         ))}
       </div>
 
-      <div className="flex justify-center pb-12">
+      </div>
+
+      <div className="flex justify-center pb-12 pt-6">
         <button
-          className="btn btn-sec flex items-center gap-2 px-8 py-3"
+          className="btn btn-sec px-8"
           onClick={() => setQs([...d.questions, blankQ()])}
         >
           <Plus className="w-5 h-5" /> 새 문항 추가하기

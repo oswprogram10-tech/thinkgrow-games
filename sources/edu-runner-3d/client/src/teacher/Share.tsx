@@ -13,28 +13,28 @@ const STATUS: Record<string, string> = { published: '나눔 중', withdrawn: '�
 /* ---------- 나눔 목록의 카드 ---------- */
 function ShareCard({ row, imported, onOpen }: { row: ShareRow; imported: boolean; onOpen: () => void }) {
   return (
-    <div className="card flex flex-col justify-between border border-slate-700/60 bg-slate-800/90 shadow-lg" data-share-id={row.id}>
+    <div className="card flex flex-col justify-between" data-share-id={row.id}>
       <div>
         <div className="flex flex-wrap gap-1.5 mb-2">
-          {row.grade_band && <span className="chip bg-indigo-900/60 text-indigo-300 font-semibold">{row.grade_band}</span>}
-          {row.subject && <span className="chip bg-emerald-900/60 text-emerald-300 font-semibold">{row.subject}</span>}
-          {row.is_owner && <span className="chip bg-sky-900/60 text-sky-300">내가 올림</span>}
-          {imported && <span className="chip bg-amber-900/60 text-amber-300">이미 가져옴</span>}
+          {row.grade_band && <span className="chip bg-lilac">{row.grade_band}</span>}
+          {row.subject && <span className="chip bg-mint">{row.subject}</span>}
+          {row.is_owner && <span className="chip bg-toy">내가 올림</span>}
+          {imported && <span className="chip bg-lemon">이미 가져옴</span>}
         </div>
-        <h3 className="text-lg font-bold text-white mb-1.5 line-clamp-1">{row.title}</h3>
-        <p className="text-sm text-slate-400 mb-3 line-clamp-2 min-h-[2.5rem]">{row.description || '설명이 없습니다.'}</p>
+        <h3 className="mb-1.5 line-clamp-1 text-lg font-black">{row.title}</h3>
+        <p className="mb-3 line-clamp-2 text-sm text-gray-600 min-h-[2.5rem]">{row.description || '설명이 없습니다.'}</p>
         {row.tags.length > 0 && (
           <div className="flex flex-wrap gap-1 mb-3">
-            {row.tags.map(tag => <span key={tag} className="text-[11px] bg-slate-900/60 text-slate-400 px-2 py-0.5 rounded-md border border-slate-700/40">#{tag}</span>)}
+            {row.tags.map(tag => <span key={tag} className="rounded-full border-2 border-ink bg-paper px-2 py-0.5 text-xs font-bold text-gray-600">#{tag}</span>)}
           </div>
         )}
       </div>
       <div>
-        <div className="flex items-center justify-between border-t border-slate-700/60 pt-2.5 mb-3 text-xs text-slate-400">
+        <div className="mb-3 flex items-center justify-between gap-2 border-t-2 border-ink pt-2.5 text-xs font-bold text-gray-600">
           <span className="flex items-center gap-1"><User className="w-3.5 h-3.5" /> {row.author_name} 선생님</span>
-          <span className="flex items-center gap-1"><Download className="w-3.5 h-3.5 text-amber-500" /> 가져간 횟수 {row.import_count}</span>
+          <span className="flex items-center gap-1"><Download className="h-3.5 w-3.5" /> 가져간 횟수 {row.import_count}</span>
         </div>
-        <button className="btn btn-sm w-full" onClick={onOpen}>자세히 보기</button>
+        <button className="btn btn-primary w-full" onClick={onOpen}>자세히 보기</button>
       </div>
     </div>
   );
@@ -57,16 +57,16 @@ function ReportModal({ lib, row, onClose }: { lib: Library; row: ShareRow; onClo
     } catch (e) { toast(shareError(e)); setBusy(false); }
   };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" role="dialog" aria-label="신고">
-      <div className="w-full max-w-md rounded-2xl bg-slate-800 border border-slate-700 shadow-2xl p-6">
-        <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-700">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2"><Flag className="w-4 h-4 text-rose-400" /> 이 자료 신고하기</h2>
-          <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700" aria-label="닫기"><X className="w-5 h-5" /></button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-label="신고">
+      <div className="w-full max-w-md rounded-[32px] border-2 border-ink bg-paper p-6">
+        <div className="flex items-center justify-between mb-3 border-b-2 border-ink pb-3">
+          <h2 className="flex items-center gap-2 text-lg font-black"><Flag className="h-4 w-4" /> 이 자료 신고하기</h2>
+          <button onClick={onClose} className="rounded-full border-2 border-ink bg-paper p-1 text-ink" aria-label="닫기"><X className="w-5 h-5" /></button>
         </div>
-        <p className="text-xs text-slate-400 mb-3">「{row.title}」에 문제가 있으면 알려 주세요. 운영자가 확인합니다.</p>
+        <p className="mb-3 text-xs text-gray-600">「{row.title}」에 문제가 있으면 알려 주세요. 운영자가 확인합니다.</p>
         <div className="space-y-1.5 mb-3">
           {REASONS.map(x => (
-            <label key={x} className="flex items-center gap-2 cursor-pointer text-sm text-slate-200 !mt-0 !mb-0">
+            <label key={x} className="flex items-center gap-2 cursor-pointer text-sm !mb-0 !mt-0">
               <input type="radio" name="report-reason" checked={reason === x} onChange={() => setReason(x)} className="!w-auto" /> {x}
             </label>
           ))}
@@ -112,38 +112,38 @@ function ShareDetailView({ lib, row, importedIds, onBack, onImported }: { lib: L
 
   return (
     <>
-      <button className="btn btn-sec btn-sm mb-4 flex items-center gap-1" onClick={onBack}><ArrowLeft className="w-3.5 h-3.5" /> 목록으로</button>
-      <div className="card border border-slate-700/70 bg-slate-800/80 mb-5" id="share-detail">
+      <button className="btn btn-sec btn-sm mb-4" onClick={onBack}><ArrowLeft className="w-3.5 h-3.5" /> 목록으로</button>
+      <div className="card mb-5" id="share-detail">
         <div className="flex flex-wrap gap-1.5 mb-2">
-          {row.grade_band && <span className="chip bg-indigo-900/60 text-indigo-300 font-semibold">{row.grade_band}</span>}
-          {row.subject && <span className="chip bg-emerald-900/60 text-emerald-300 font-semibold">{row.subject}</span>}
+          {row.grade_band && <span className="chip bg-lilac">{row.grade_band}</span>}
+          {row.subject && <span className="chip bg-mint">{row.subject}</span>}
         </div>
-        <h2 className="text-2xl font-bold text-white mb-1">{row.title}</h2>
-        <p className="text-sm text-slate-400 mb-1">{row.author_name} 선생님 · {when(row.published_at)} · 가져간 횟수 {row.import_count}</p>
-        <p className="text-sm text-slate-300 mb-3 whitespace-pre-wrap">{row.description || '설명이 없습니다.'}</p>
-        {row.tags.length > 0 && <div className="flex flex-wrap gap-1 mb-3">{row.tags.map(t => <span key={t} className="text-[11px] bg-slate-900/60 text-slate-400 px-2 py-0.5 rounded-md border border-slate-700/40">#{t}</span>)}</div>}
-        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-700/60">
-          <button className="btn btn-ok flex items-center gap-1.5" disabled={busy || !preview || row.is_owner} onClick={doImport}>
+        <h2 className="mb-1 text-3xl font-black">{row.title}</h2>
+        <p className="mb-1 text-sm text-gray-600">{row.author_name} 선생님 · {when(row.published_at)} · 가져간 횟수 {row.import_count}</p>
+        <p className="mb-3 whitespace-pre-wrap text-sm">{row.description || '설명이 없습니다.'}</p>
+        {row.tags.length > 0 && <div className="flex flex-wrap gap-1 mb-3">{row.tags.map(t => <span key={t} className="rounded-full border-2 border-ink bg-paper px-2 py-0.5 text-xs font-bold text-gray-600">#{t}</span>)}</div>}
+        <div className="flex flex-wrap items-center gap-2 border-t-2 border-ink pt-3">
+          <button className="btn btn-ok" disabled={busy || !preview || row.is_owner} onClick={doImport}>
             <Download className="w-4 h-4" /> {already ? '다시 가져오기' : '내 보관함으로 가져오기'}
           </button>
-          {already && <span className="text-xs text-amber-300 flex items-center gap-1" id="already-imported"><CheckCircle2 className="w-3.5 h-3.5" /> 이미 가져옴 · 다시 가져오면 사본이 하나 더 생깁니다.</span>}
-          {row.is_owner && <span className="text-xs text-slate-400">내가 올린 자료입니다.</span>}
-          {!row.is_owner && <button className="btn btn-sec btn-sm flex items-center gap-1 ml-auto" onClick={() => setReport(true)}><Flag className="w-3.5 h-3.5 text-rose-400" /> 신고</button>}
+          {already && <span className="flex items-center gap-1 rounded-full border-2 border-ink bg-lemon px-3 py-1 text-xs font-bold" id="already-imported"><CheckCircle2 className="w-3.5 h-3.5" /> 이미 가져옴 · 다시 가져오면 사본이 하나 더 생깁니다.</span>}
+          {row.is_owner && <span className="text-xs text-gray-600">내가 올린 자료입니다.</span>}
+          {!row.is_owner && <button className="btn btn-sec btn-sm ml-auto" onClick={() => setReport(true)}><Flag className="h-3.5 w-3.5" /> 신고</button>}
         </div>
-        <p className="text-xs text-slate-500 mt-2">가져온 맵은 내 학급의 독립된 사본입니다. 고쳐도 원본은 바뀌지 않고, 원본이 철회돼도 남습니다.</p>
+        <p className="mt-2 text-xs text-gray-600">가져온 맵은 내 학급의 독립된 사본입니다. 고쳐도 원본은 바뀌지 않고, 원본이 철회돼도 남습니다.</p>
       </div>
 
-      {error && <p className="text-rose-300 text-sm" role="alert">{error}</p>}
-      {!error && !preview && <p className="text-muted py-6 text-center">문항을 불러오는 중…</p>}
+      {error && <p className="text-sm font-bold text-ink" role="alert">{error}</p>}
+      {!error && !preview && <p className="py-6 text-center text-gray-600">문항을 불러오는 중…</p>}
       {preview && (
-        <div className="card border border-slate-700/70 bg-slate-800/80" aria-label="문항 미리보기">
-          <h3 className="font-bold mb-3 flex items-center gap-2"><BookOpen className="w-4 h-4 text-indigo-400" /> 문항 {preview.questions.length}개 (미리보기)</h3>
+        <div className="card" aria-label="문항 미리보기">
+          <h3 className="mb-3 flex items-center gap-2 font-black"><BookOpen className="h-4 w-4" /> 문항 {preview.questions.length}개 (미리보기)</h3>
           <ol className="space-y-2">
             {preview.questions.map((q, i) => (
-              <li key={i} className="rounded-lg bg-slate-900/60 border border-slate-700/50 px-3 py-2 text-sm">
-                <div className="flex items-start gap-2"><span className="font-mono text-slate-400">Q{i + 1}</span><span className="flex-1 text-slate-100 whitespace-pre-wrap">{q.statement}</span>
-                  <span className={'font-black ' + (q.answer === 'O' ? 'text-emerald-400' : 'text-rose-400')}>{q.answer}</span></div>
-                {q.explanation && <p className="text-xs text-slate-400 mt-1 ml-7 whitespace-pre-wrap">{q.explanation}</p>}
+              <li key={i} className="rounded-[16px] border-2 border-ink bg-paper px-3 py-2 text-sm">
+                <div className="flex items-start gap-2"><span className="num text-base">Q{i + 1}</span><span className="flex-1 whitespace-pre-wrap">{q.statement}</span>
+                  <span className={'rounded-full border-2 border-ink px-2.5 text-sm font-black ' + (q.answer === 'O' ? 'bg-mint' : 'bg-orange')}>{q.answer}</span></div>
+                {q.explanation && <p className="ml-7 mt-1 whitespace-pre-wrap text-xs text-gray-600">{q.explanation}</p>}
               </li>
             ))}
           </ol>
@@ -184,33 +184,33 @@ export function Hub({ lib }: { lib: Library }) {
   if (open) return <ShareDetailView lib={lib} row={open} importedIds={importedIds} onBack={() => setOpen(null)} onImported={id => setImportedIds(prev => [...prev, id])} />;
 
   const chip = (value: string, current: string, set: (v: string) => void) => (
-    <button key={value} className={'btn btn-sm m-0.5 text-xs ' + (current === value ? 'bg-indigo-600 text-white font-bold' : 'btn-sec text-slate-300')} onClick={() => set(current === value ? '' : value)}>{value}</button>
+    <button key={value} className={'btn btn-sm m-0.5 text-xs ' + (current === value ? 'bg-lemon' : 'btn-sec')} onClick={() => set(current === value ? '' : value)}>{value}</button>
   );
 
   return (
     <>
       <div className="mb-6">
-        <h2 className="text-2xl font-bold flex items-center gap-2"><Sparkles className="w-6 h-6 text-amber-400" /> 선생님들의 맵 나눔</h2>
-        <p className="text-sm text-slate-400">이 게임을 쓰는 다른 선생님이 올린 맵을 찾아 내 보관함으로 가져옵니다. 가져온 맵은 내 학급의 독립된 사본입니다.</p>
+        <h2 className="flex items-center gap-2 text-3xl font-black"><Sparkles className="h-7 w-7" /> 선생님들의 맵 나눔</h2>
+        <p className="text-sm text-gray-600">이 게임을 쓰는 다른 선생님이 올린 맵을 찾아 내 보관함으로 가져옵니다. 가져온 맵은 내 학급의 독립된 사본입니다.</p>
       </div>
-      <div className="card mb-6 border border-slate-700/70 bg-slate-800/80">
+      <div className="card mb-6">
         <div className="relative mb-3">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+          <Search className="absolute left-3 top-3 h-4 w-4" />
           <input className="pl-9" placeholder="제목, 설명, 태그로 찾기…" maxLength={100} value={q} onChange={e => setQ(e.target.value)} aria-label="검색어" />
         </div>
-        <div className="space-y-2 pt-2 border-t border-slate-700/60">
-          <div className="flex flex-wrap items-center gap-1.5"><span className="text-xs font-semibold text-slate-400 min-w-[36px]">학년:</span>{SHARE_GRADES.map(x => chip(x, grade, setGrade))}</div>
-          <div className="flex flex-wrap items-center gap-1.5"><span className="text-xs font-semibold text-slate-400 min-w-[36px]">교과:</span>{SHARE_SUBJECTS.map(x => chip(x, subject, setSubject))}</div>
+        <div className="space-y-2 border-t-2 border-ink pt-2">
+          <div className="flex flex-wrap items-center gap-1.5"><span className="min-w-[36px] text-xs font-black">학년:</span>{SHARE_GRADES.map(x => chip(x, grade, setGrade))}</div>
+          <div className="flex flex-wrap items-center gap-1.5"><span className="min-w-[36px] text-xs font-black">교과:</span>{SHARE_SUBJECTS.map(x => chip(x, subject, setSubject))}</div>
         </div>
       </div>
-      {error && <p className="text-rose-300 text-sm mb-3" role="alert">{error}</p>}
+      {error && <p className="text-sm font-bold text-ink mb-3" role="alert">{error}</p>}
       <div className={GRID}>
         {rows.map(row => <ShareCard key={row.id} row={row} imported={importedIds.includes(row.id)} onOpen={() => setOpen(row)} />)}
         {!loading && !error && !rows.length && (
-          <div className="col-span-full card text-center py-12"><Search className="w-8 h-8 text-slate-500 mx-auto mb-2" /><p className="text-muted">조건에 맞는 나눔 맵이 없습니다.</p></div>
+          <div className="col-span-full card text-center py-12"><Search className="mx-auto mb-2 h-8 w-8" /><p className="text-gray-600">조건에 맞는 나눔 맵이 없습니다.</p></div>
         )}
       </div>
-      {loading && <p className="text-muted py-6 text-center">나눔 맵을 찾는 중…</p>}
+      {loading && <p className="py-6 text-center text-gray-600">나눔 맵을 찾는 중…</p>}
       {!loading && cursor && <div className="text-center mt-5"><button className="btn btn-sec" onClick={() => load(cursor)}>더 보기</button></div>}
     </>
   );
@@ -239,48 +239,48 @@ export function PublishModal({ lib, map, onClose }: { lib: Library; map: SavedMa
   };
 
   const select = (value: string, items: string[], set: (v: string) => void, label: string) => (
-    <select className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 text-sm" value={value} onChange={e => set(e.target.value)} aria-label={label}>
+    <select className="text-sm" value={value} onChange={e => set(e.target.value)} aria-label={label}>
       <option value="">선택 안 함</option>
       {items.map(x => <option key={x} value={x}>{x}</option>)}
     </select>
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" role="dialog" aria-label="나눔에 올리기">
-      <div className="max-h-[92vh] w-full max-w-xl overflow-auto rounded-2xl bg-slate-800 border border-slate-700 shadow-2xl p-6">
-        <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-700">
-          <div className="flex items-center gap-2"><Globe className="w-5 h-5 text-indigo-400" /><h2 className="text-xl font-bold text-white">나눔에 올리기</h2></div>
-          <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700" aria-label="닫기"><X className="w-5 h-5" /></button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-label="나눔에 올리기">
+      <div className="max-h-[92vh] w-full max-w-xl overflow-auto rounded-[32px] border-2 border-ink bg-paper p-6">
+        <div className="flex items-center justify-between mb-4 border-b-2 border-ink pb-3">
+          <div className="flex items-center gap-2"><Globe className="h-5 w-5" /><h2 className="mb-0 text-xl font-black">나눔에 올리기</h2></div>
+          <button onClick={onClose} className="rounded-full border-2 border-ink bg-paper p-1 text-ink" aria-label="닫기"><X className="w-5 h-5" /></button>
         </div>
-        <p className="text-xs text-slate-400 mb-4">이 게임을 쓰는 다른 선생님들이 찾아서 가져갈 수 있습니다. 아래 정보와 문항이 올라갑니다. 학급, 학생, 내 계정에 관한 정보는 올라가지 않습니다.</p>
+        <p className="mb-4 text-xs text-gray-600">이 게임을 쓰는 다른 선생님들이 찾아서 가져갈 수 있습니다. 아래 정보와 문항이 올라갑니다. 학급, 학생, 내 계정에 관한 정보는 올라가지 않습니다.</p>
         <div className="space-y-4 text-sm">
-          <div><label className="text-xs font-bold text-slate-300">제목 (80자까지)</label><input maxLength={80} value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></div>
+          <div><label>제목 (80자까지)</label><input maxLength={80} value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></div>
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="text-xs font-bold text-slate-300">학년군</label>{select(f.grade, SHARE_GRADES, v => setF({ ...f, grade: v }), '학년군')}</div>
-            <div><label className="text-xs font-bold text-slate-300">교과</label>{select(f.subject, SHARE_SUBJECTS, v => setF({ ...f, subject: v }), '교과')}</div>
+            <div><label>학년군</label>{select(f.grade, SHARE_GRADES, v => setF({ ...f, grade: v }), '학년군')}</div>
+            <div><label>교과</label>{select(f.subject, SHARE_SUBJECTS, v => setF({ ...f, subject: v }), '교과')}</div>
           </div>
-          <div><label className="text-xs font-bold text-slate-300">설명 (500자까지)</label><textarea rows={2} maxLength={500} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></div>
+          <div><label>설명 (500자까지)</label><textarea rows={2} maxLength={500} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></div>
           <div>
-            <label className="text-xs font-bold text-slate-300">태그 (쉼표로 구분, 10개까지)</label>
-            <div className="relative"><Tag className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" /><input className="pl-9 text-sm" value={f.tags} onChange={e => setF({ ...f, tags: e.target.value })} /></div>
+            <label>태그 (쉼표로 구분, 10개까지)</label>
+            <div className="relative"><Tag className="absolute left-3 top-2.5 h-4 w-4" /><input className="pl-9 text-sm" value={f.tags} onChange={e => setF({ ...f, tags: e.target.value })} /></div>
           </div>
-          <p className="text-xs text-slate-400">문항 {map.questions.length}개와 규칙(제한 시간, 속도, 하트, 테마)이 함께 올라갑니다. 저장한 내용이 올라가니, 고친 것이 있으면 먼저 저장해 주세요.</p>
-          <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-700/60 space-y-2">
-            <label className="flex items-start gap-2 cursor-pointer text-xs text-amber-300 font-semibold !mt-0 !mb-0">
-              <input type="checkbox" className="w-4 h-4 mt-0.5 !w-4" checked={rights} onChange={e => setRights(e.target.checked)} />
+          <p className="text-xs text-gray-600">문항 {map.questions.length}개와 규칙(제한 시간, 속도, 하트, 테마)이 함께 올라갑니다. 저장한 내용이 올라가니, 고친 것이 있으면 먼저 저장해 주세요.</p>
+          <div className="space-y-2 rounded-[24px] border-2 border-ink bg-lilac p-3">
+            <label className="flex items-start gap-2 cursor-pointer text-sm font-bold !mb-0 !mt-0">
+              <input type="checkbox" className="mt-0.5 !h-4 !w-4 accent-black" checked={rights} onChange={e => setRights(e.target.checked)} />
               내가 만들었거나 나눌 권리가 있는 자료입니다. 타인의 저작권을 침해하지 않으며 건전한 교육 콘텐츠임을 서약합니다.
             </label>
-            <label className="flex items-start gap-2 cursor-pointer text-xs text-amber-300 font-semibold !mt-0 !mb-0">
-              <input type="checkbox" className="w-4 h-4 mt-0.5 !w-4" checked={privacy} onChange={e => setPrivacy(e.target.checked)} />
+            <label className="flex items-start gap-2 cursor-pointer text-sm font-bold !mb-0 !mt-0">
+              <input type="checkbox" className="mt-0.5 !h-4 !w-4 accent-black" checked={privacy} onChange={e => setPrivacy(e.target.checked)} />
               학생 이름·사진 등 개인정보가 들어 있지 않습니다.
             </label>
           </div>
-          <p className="text-xs text-rose-300">올린 것은 고칠 수 없습니다. 고치려면 철회하고 다시 올리세요.</p>
-          {problem && <p className="text-xs text-rose-300" role="alert">{problem}</p>}
+          <p className="text-xs font-bold text-ink">올린 것은 고칠 수 없습니다. 고치려면 철회하고 다시 올리세요.</p>
+          {problem && <p className="text-xs font-bold text-ink" role="alert">{problem}</p>}
         </div>
-        <div className="flex justify-end gap-2.5 mt-6 pt-4 border-t border-slate-700">
+        <div className="flex justify-end gap-2.5 mt-6 border-t-2 border-ink pt-4">
           <button className="btn btn-sec btn-sm" onClick={onClose}>취소</button>
-          <button className="btn btn-sm flex items-center gap-1.5" id="publish-submit" disabled={busy || !rights || !privacy || !!problem} onClick={submit}><Sparkles className="w-4 h-4" /> 나눔에 올리기</button>
+          <button className="btn btn-primary btn-sm" id="publish-submit" disabled={busy || !rights || !privacy || !!problem} onClick={submit}><Sparkles className="w-4 h-4" /> 나눔에 올리기</button>
         </div>
       </div>
     </div>
@@ -301,33 +301,33 @@ export function MyShares({ lib }: { lib: Library }) {
   return (
     <>
       <div className="mb-6">
-        <h2 className="text-2xl font-bold flex items-center gap-2"><Share2 className="w-6 h-6 text-indigo-400" /> 내 나눔</h2>
-        <p className="text-sm text-slate-400">내가 올린 맵입니다. 올린 것은 고칠 수 없고, 철회할 수 있습니다. 철회해도 이미 가져간 선생님의 사본은 남습니다.</p>
+        <h2 className="flex items-center gap-2 text-3xl font-black"><Share2 className="h-7 w-7" /> 내 나눔</h2>
+        <p className="text-sm text-gray-600">내가 올린 맵입니다. 올린 것은 고칠 수 없고, 철회할 수 있습니다. 철회해도 이미 가져간 선생님의 사본은 남습니다.</p>
       </div>
-      {error && <p className="text-rose-300 text-sm" role="alert">{error}</p>}
-      {!rows && !error && <p className="text-muted py-8 text-center">불러오는 중…</p>}
-      {rows && !rows.length && <div className="card text-center py-12 border border-dashed border-slate-700"><p className="text-slate-300">아직 올린 맵이 없습니다. 내 보관함의 맵에서 「나눔에 올리기」를 눌러 보세요.</p></div>}
+      {error && <p className="text-sm font-bold text-ink" role="alert">{error}</p>}
+      {!rows && !error && <p className="py-8 text-center text-gray-600">불러오는 중…</p>}
+      {rows && !rows.length && <div className="card border-dashed py-12 text-center"><p className="font-bold">아직 올린 맵이 없습니다. 내 보관함의 맵에서 「나눔에 올리기」를 눌러 보세요.</p></div>}
       <div className="space-y-3">
         {rows?.map(r => {
           const status = r.status ?? 'published';
           return (
-            <div key={r.id} className="card border border-slate-700/60 bg-slate-800/90 flex flex-wrap items-center justify-between gap-3" data-share-id={r.id} data-status={status}>
+            <div key={r.id} className="card flex flex-wrap items-center justify-between gap-3" data-share-id={r.id} data-status={status}>
               <div className="min-w-0">
-                <h3 className="font-bold text-white truncate">{r.title}</h3>
-                <p className="text-xs text-slate-400">{when(r.published_at)} · 가져간 횟수 {r.import_count}</p>
+                <h3 className="truncate font-black">{r.title}</h3>
+                <p className="text-xs text-gray-600">{when(r.published_at)} · 가져간 횟수 {r.import_count}</p>
               </div>
               <div className="flex items-center gap-2">
-                <span className={'chip ' + (status === 'published' ? 'bg-emerald-900/60 text-emerald-300' : status === 'hidden' ? 'bg-rose-900/60 text-rose-300' : 'bg-slate-700 text-slate-300')}>{STATUS[status] ?? status}</span>
-                {status === 'published' && confirm !== r.id && <button className="btn btn-sec btn-sm flex items-center gap-1" onClick={() => setConfirm(r.id)}><Undo2 className="w-3.5 h-3.5" /> 철회</button>}
+                <span className={'chip ' + (status === 'published' ? 'bg-mint' : status === 'hidden' ? 'bg-orange' : 'bg-paper')}>{STATUS[status] ?? status}</span>
+                {status === 'published' && confirm !== r.id && <button className="btn btn-sec btn-sm" onClick={() => setConfirm(r.id)}><Undo2 className="w-3.5 h-3.5" /> 철회</button>}
                 {confirm === r.id && (
-                  <span className="flex items-center gap-1.5 rounded-lg border border-rose-800/70 bg-rose-950/60 px-3 py-1.5 text-xs text-rose-200" role="alertdialog" aria-label="철회 확인">
+                  <span className="flex flex-wrap items-center gap-1.5 rounded-full border-2 border-ink bg-lemon px-3 py-1 text-sm font-bold text-ink" role="alertdialog" aria-label="철회 확인">
                     나눔을 철회할까요?
                     <button className="btn btn-bad btn-sm" onClick={() => withdraw(r.id)}>철회</button>
                     <button className="btn btn-sec btn-sm" onClick={() => setConfirm(null)}>취소</button>
                   </span>
                 )}
               </div>
-              {status === 'hidden' && <p className="w-full text-xs text-rose-300">운영자가 이 자료를 숨겼습니다. 다른 선생님에게 보이지 않고, 같은 내용은 다시 올릴 수 없습니다.</p>}
+              {status === 'hidden' && <p className="w-full text-xs font-bold">운영자가 이 자료를 숨겼습니다. 다른 선생님에게 보이지 않고, 같은 내용은 다시 올릴 수 없습니다.</p>}
             </div>
           );
         })}

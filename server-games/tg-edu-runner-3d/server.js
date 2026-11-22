@@ -690,6 +690,11 @@ io.on('connection', (socket) => {
       p.connected = true; p.socketId = socket.id; p.ready = false;
     } else {
       if (lesson.status === 'FINISHED') return ack({ error: '이미 종료된 수업입니다.' });
+      if (r.players.size >= MAX_PLAYERS && lesson.status === 'WAITING') {
+        // before the start a student who left holds nothing worth keeping: their place goes to the one coming in
+        const gone = [...r.players.values()].find((x) => !x.connected);
+        if (gone) r.players.delete(gone.id);
+      }
       if (r.players.size >= MAX_PLAYERS) return ack({ error: '이 수업은 가득 찼습니다.' });
       let nick = cleanNick(ctx.display_name);
       const base = nick;

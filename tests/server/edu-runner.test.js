@@ -889,3 +889,26 @@ test('edu-runner: a lesson saved before course seeds (whole course, no seed) sti
   s.disconnect(); s2.disconnect();
   game.stop(); old.stop();
 });
+
+test('edu-runner: a full lobby gives the place of a student who left to a new one; a full class with everyone there is refused', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher();
+  await openLesson(game, t);
+  const socks = [];
+  for (let n = 1; n <= 70; n++) {
+    const s = await openSocket(game, student(n));
+    assert.equal((await ask(s, 'room:join')).ok, true, `student ${n}`);
+    socks.push(s);
+  }
+  const host = await openSocket(game, t);
+  socks[0].disconnect();
+  await waitUntil(async () => (await ask(host, 'host:join')).snapshot.students.some((x) => !x.connected), { message: 'student 1 gone' });
+  const late = await openSocket(game, student(71));
+  assert.equal((await ask(late, 'room:join')).ok, true, 'the place of student 1');
+  const snap = (await ask(host, 'host:join')).snapshot;
+  assert.equal(snap.students.length, 70);
+  assert.equal(snap.students.some((x) => x.nickname === '학생1'), false);
+  const over = await openSocket(game, student(72));
+  assert.match((await ask(over, 'room:join')).error, /가득/);
+});

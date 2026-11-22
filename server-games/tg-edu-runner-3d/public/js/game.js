@@ -967,7 +967,8 @@ addEventListener('keydown', e => {
 /** O/X buttons (and the o / x keys) while a question is shown: pick a side without steering. */
 function chooseSide(sign) {
   if (!S || S.state !== 'run') return;
-  S.gateChosen = S.qi;
+  // as with the arrows: only near the gate does a pick count for "stop and choose" (far ahead it is just a lane change)
+  if (inGateZone()) S.gateChosen = S.qi;
   S.lane = sign === 'O' ? -1 : 1;
 }
 const oxPad = $('oxPad');
