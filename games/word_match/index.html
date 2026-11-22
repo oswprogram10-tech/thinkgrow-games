@@ -5,25 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>어휘 매칭</title>
   <style>
+    /*
+      Visual direction (Refero research, 2026-11-22): a white canvas with near-black heavy lettering, pill
+      actions and flat outlined cards; colour lives only in objects, each with one job:
+        cyan = the card you chose, green = a found pair and progress, orange = a wrong pair,
+        black = actions and the teacher's pause. State colours always carry black text (contrast >= 6:1)
+        and a mark (→ ✓ ✕), so colour is never the only signal.
+    */
     :root {
-      --bg: #0b0f19;
-      --card-bg: #151a2b;
-      --tile-bg: #20263a;
-      --border: rgba(255, 255, 255, 0.16);
-      --accent: #10b981;
-      --text: #f8fafc;
-      --text-muted: #a3b0c2;
-      --select: #60a5fa;
-      --wrong: #f87171;
-      --focus: #fbbf24;
-      /* grows with the screen: 15px on a phone, about 28px on a 1920px classroom TV */
+      --canvas: #ffffff;
+      --page: #f3f3f3;
+      --ink: #111111;
+      --secondary: #585858;
+      --muted: #6b6b6b;
+      --edge: #e2e2e2;
+      --soft: #f3f3f3;
+      --cyan: #01b6ff;
+      --orange: #ff5e19;
+      --green: #0dd14e;
+      --mint: #e4f9e7;
+      /* grows with the screen: 15px on a phone, about 30px on a 1920px classroom TV */
       --fs: clamp(15px, 0.55rem + 1vw, 30px);
+      --r-card: 22px;
+      --r-stage: 32px;
+      --r-pill: 999px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+      background: var(--page);
+      color: var(--ink);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -31,6 +42,8 @@
       justify-content: center;
       padding: 16px;
       font-size: var(--fs);
+      font-weight: 700;
+      line-height: 1.35;
       word-break: keep-all; /* Korean: break between words, not inside them */
       overflow-wrap: anywhere; /* …but a single long word still never overflows */
     }
@@ -38,145 +51,176 @@
       position: relative;
       width: 100%;
       max-width: min(94vw, 1100px);
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: clamp(14px, 2vw, 32px);
-      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+      background: var(--canvas);
+      border: 2px solid var(--edge);
+      border-radius: var(--r-stage);
+      padding: clamp(14px, 2.4vw, 36px);
     }
-    .header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 12px;
-      margin-bottom: 0.8em;
-      padding-bottom: 0.6em;
-      border-bottom: 1px solid var(--border);
-    }
+    h1, h2 { font-weight: 900; line-height: 1.1; text-wrap: balance; }
+
+    /* header: who, score, leave */
+    .header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 0.9em; }
     .badge {
       display: inline-block;
-      background: rgba(16, 185, 129, 0.2);
-      border: 1px solid rgba(16, 185, 129, 0.45);
-      color: #6ee7b7;
+      background: var(--soft);
+      color: var(--ink);
       font-size: 0.8em;
-      padding: 4px 10px;
-      border-radius: 9999px;
-      font-weight: 600;
+      font-weight: 800;
+      padding: 0.35em 0.9em;
+      border-radius: var(--r-pill);
     }
     .player { min-width: 0; max-width: 100%; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .score { margin-left: auto; font-size: 1.15em; font-weight: 700; color: #34d399; white-space: nowrap; flex-shrink: 0; }
-    .score .miss { font-size: max(13px, 0.7em); font-weight: 600; color: var(--text-muted); }
+    .score { margin-left: auto; font-size: 1.25em; font-weight: 900; white-space: nowrap; flex-shrink: 0; }
+    .score .miss { font-size: max(13px, 0.62em); font-weight: 800; color: var(--muted); margin-left: 0.3em; }
     .hud { flex-shrink: 0; }
-    .screen { text-align: center; padding: 1em 0.5em; }
-    .screen h1, .screen h2 { font-size: 1.5em; margin: 0.4em 0; }
-    .screen h2:focus { outline: none; }
-    .lead { color: var(--text-muted); margin-bottom: 1.2em; line-height: 1.6; }
+
+    /* actions: black pill for the main step, outlined pill for leaving */
     .btn-start {
-      background: #ffffff;
-      color: #000;
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 2.9em;
+      padding: 0 1.8em;
+      background: var(--ink);
+      color: #ffffff;
       font: inherit;
-      font-weight: 700;
+      font-size: 1.15em;
+      font-weight: 900;
       border: none;
-      padding: 0.6em 1.8em;
-      border-radius: 9999px;
+      border-radius: var(--r-pill);
       cursor: pointer;
     }
-    .btn-start:disabled { opacity: 0.5; cursor: default; }
+    .btn-start:hover:not(:disabled) { background: #333333; }
+    .btn-start:disabled { opacity: 0.4; cursor: default; }
     .btn-exit {
-      background: transparent; color: var(--text-muted); border: 1px solid var(--border);
-      font: inherit; font-size: 0.85em; font-weight: 600; padding: 0.4em 1em; border-radius: 9999px; cursor: pointer;
+      background: transparent; color: var(--ink);
+      font: inherit; font-size: 0.85em; font-weight: 900;
+      min-height: 2.5em; padding: 0 1.1em;
+      border: none; box-shadow: inset 0 0 0 2px var(--ink);
+      border-radius: var(--r-pill); cursor: pointer;
     }
-    .btn-exit:disabled { opacity: 0.5; cursor: default; }
-    button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .btn-exit:hover:not(:disabled) { background: var(--soft); }
+    .btn-exit:disabled { opacity: 0.4; cursor: default; }
+    button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
+    /* start: a clear centre with colour blocks resting in the corners */
+    .screen { position: relative; text-align: center; }
+    #startScreen { padding: clamp(28px, 6vw, 72px) 1em; overflow: hidden; border-radius: var(--r-card); background: var(--soft); }
+    #startScreen h1 { font-size: 2.3em; margin: 0.45em 0 0.35em; }
+    .lead { color: var(--secondary); max-width: 26em; margin: 0 auto 1.3em; }
+    .status-line { color: var(--muted); margin: 0.8em 0 0; min-height: 1.4em; }
+    .status-line.fail { color: var(--ink); }
+    .status-line.fail::before { content: "✕" / ""; display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; margin-right: 0.35em; border-radius: 50%; background: var(--orange); color: var(--ink); font-size: 0.8em; font-weight: 900; }
+    .decor { position: absolute; inset: 0; pointer-events: none; }
+    .decor span { position: absolute; border-radius: 18px; }
+    .decor .d1 { width: 3.4em; height: 3.4em; left: 0.9em; top: 0.9em; background: var(--cyan); }
+    .decor .d2 { width: 2.2em; height: 2.2em; left: 3.2em; top: 3.4em; background: var(--ink); border-radius: 12px; }
+    .decor .d3 { width: 3.8em; height: 2.6em; right: 0.9em; bottom: 0.9em; background: var(--orange); }
+    .decor .d4 { width: 1.6em; height: 1.6em; right: 4.2em; bottom: 3em; background: var(--green); border-radius: 50%; }
+    #startScreen > :not(.decor) { position: relative; }
+    #startScreen .badge { background: var(--canvas); }
+
+    /* board */
+    .progress { height: 0.75em; background: var(--soft); border-radius: var(--r-pill); overflow: hidden; margin-bottom: 0.9em; }
+    .progress > span { display: block; height: 100%; width: 0; background: var(--green); border-radius: var(--r-pill); transition: width 0.3s ease-out; }
+    .round-title { text-align: center; font-weight: 900; font-size: 1.1em; margin-bottom: 0.7em; }
     .board { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.8em; }
-    .col h2 { font-size: 0.85em; color: var(--text-muted); font-weight: 600; margin-bottom: 0.4em; text-align: center; }
+    .col h2 { font-size: 0.8em; font-weight: 900; color: var(--muted); margin-bottom: 0.45em; text-align: center; }
     .cards { display: grid; gap: 0.5em; }
     .tile {
       position: relative;
       width: 100%;
       min-height: 2.9em;
-      padding: 0.5em 1.4em; /* room for the ▸ ✕ ✓ marks, the same in every state so text never re-wraps */
-      background: var(--tile-bg);
-      border: 2px solid var(--border);
-      border-radius: 12px;
-      color: var(--text);
+      padding: 0.5em 1.4em; /* room for the → ✕ ✓ marks, the same in every state so text never re-wraps */
+      background: var(--canvas);
+      border: 2px solid var(--edge);
+      border-radius: var(--r-card);
+      color: var(--ink);
       font: inherit;
-      font-weight: 600;
-      line-height: 1.35;
+      font-weight: 700;
+      line-height: 1.3;
+      text-wrap: balance; /* no single word left alone on the last line */
       cursor: pointer;
       transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
     }
-    .tile.term { font-size: 1.1em; }
-    .tile.def { font-weight: 500; }
-    .tile::before { position: absolute; left: 0.4em; top: 50%; transform: translateY(-50%); font-weight: 800; }
+    .tile.term { font-size: 1.1em; font-weight: 900; }
+    .tile::before { position: absolute; left: 0.45em; top: 50%; transform: translateY(-50%); font-weight: 900; }
     /* hover only for a real mouse: a touch screen keeps :hover after a tap */
     @media (hover: hover) and (pointer: fine) {
-      .tile:not(:disabled):hover { border-color: var(--accent); transform: translateY(-2px); }
+      .tile:not(:disabled):hover { background: var(--soft); border-color: #c9c9c9; }
     }
-    /* chosen: thick blue border and a ▸ mark, not colour alone */
-    .tile[aria-pressed="true"] { border-color: var(--select); box-shadow: inset 0 0 0 2px var(--select); background: #24365a; }
-    .tile[aria-pressed="true"]::before { content: "▸" / ""; color: var(--select); }
-    /* wrong pair: red border, ✕ mark and a short shake */
-    .tile.wrong { border-color: var(--wrong); box-shadow: inset 0 0 0 2px var(--wrong); background: #3a2026; animation: shake 0.3s; }
-    .tile.wrong::before { content: "✕" / ""; color: var(--wrong); }
-    /* found: ✓ mark and a dashed border; text keeps a 4.5:1 contrast */
-    .tile.matched { background: #143329; border: 2px dashed #34d399; color: #bbf7d0; cursor: default; }
-    .tile.matched::before { content: "✓" / ""; color: #34d399; }
+    .tile[aria-pressed="true"] { background: var(--cyan); border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+    .tile[aria-pressed="true"]::before { content: "→" / ""; }
+    .tile.wrong { background: var(--orange); border-color: var(--orange); animation: shake 0.3s; }
+    .tile.wrong::before { content: "✕" / ""; }
+    .tile.matched { background: var(--green); border-color: var(--green); cursor: default; }
+    .tile.matched::before { content: "✓" / ""; }
+    .tile.checking { background: var(--soft); border-style: dashed; border-color: var(--ink); cursor: progress; }
     @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 
-    .round-title { text-align: center; font-weight: 700; margin-bottom: 0.6em; }
-    .tile.checking { opacity: 0.7; cursor: progress; }
-    .feedback { min-height: 1.5em; margin-top: 0.7em; text-align: center; font-weight: 600; }
-    .feedback.good { color: #6ee7b7; }
-    .feedback.bad { color: #fca5a5; }
-
-    .final-score { font-size: 2.6em; font-weight: 800; color: #34d399; margin: 0.2em 0 0; }
-    .final-detail { color: var(--text-muted); margin-bottom: 0.6em; }
-    .status-line { color: var(--text-muted); margin: 0.6em 0; min-height: 1.4em; }
-    .status-line.fail { color: var(--wrong); }
-    .review { list-style: none; text-align: left; max-width: 40em; margin: 0.8em auto; display: grid; gap: 0.35em; }
-    .review li { padding: 0.4em 0.7em; border-radius: 10px; background: var(--tile-bg); line-height: 1.4; }
-    .review li.missed { border-left: 4px solid var(--text-muted); }
-    .review li.found { border-left: 4px solid #34d399; }
-    .review b { color: var(--text); }
-    /* wide screens: the review in two columns, so the end screen (with 다시 하기) fits a 768px-high Chromebook */
-    @media (min-width: 900px) {
-      .review { grid-template-columns: 1fr 1fr; max-width: none; font-size: 0.85em; }
-      .final-score { font-size: 2.2em; }
+    .feedback { min-height: 1.5em; margin-top: 0.8em; text-align: center; font-weight: 800; }
+    .feedback.good::before, .feedback.bad::before {
+      display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; margin-right: 0.4em;
+      border-radius: 50%; font-size: 0.85em; font-weight: 900; color: var(--ink); vertical-align: 0.05em;
     }
-    .end-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 0.8em; }
+    .feedback.good::before { content: "✓" / ""; background: var(--green); }
+    .feedback.bad::before { content: "✕" / ""; background: var(--orange); }
 
+    /* end: the score on a white panel framed in cyan */
+    .result-frame { background: var(--cyan); border-radius: var(--r-stage); padding: clamp(10px, 2.4vw, 32px); }
+    .result-panel { background: var(--canvas); border-radius: var(--r-card); padding: clamp(18px, 3.5vw, 48px) clamp(14px, 3vw, 40px); }
+    #endBadge.clear { background: var(--green); }
+    #endScreen h2 { font-size: 1.6em; margin: 0.45em 0 0.2em; }
+    #endScreen h2:focus { outline: none; }
+    .final-score { font-size: 3.2em; font-weight: 900; line-height: 1; margin: 0.15em 0 0.1em; }
+    .final-detail { color: var(--secondary); }
+    .review { list-style: none; text-align: left; margin: 1em auto 0; display: grid; gap: 0.4em; }
+    .review li { padding: 0.55em 0.9em; border-radius: 16px; background: var(--soft); line-height: 1.4; text-wrap: pretty; }
+    .review li::before { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; margin-right: 0.55em; vertical-align: 0.05em; border-radius: 50%; font-size: 0.8em; font-weight: 900; }
+    .review li.found::before { content: "✓" / ""; background: var(--green); color: var(--ink); }
+    .review li.missed::before { content: "–" / ""; background: var(--canvas); color: var(--muted); box-shadow: inset 0 0 0 2px var(--edge); }
+    .review b { font-weight: 900; }
+    .end-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 1.2em; }
+
+    /* the teacher's pause: a black chapter over the whole game */
     .pause-overlay {
-      position: absolute; inset: 0; z-index: 20; border-radius: 24px;
-      background: rgba(11, 15, 25, 0.95);
+      position: absolute; inset: 0; z-index: 20; border-radius: calc(var(--r-stage) - 2px);
+      background: var(--ink); color: #ffffff;
       display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px;
     }
-    .pause-overlay h2 { font-size: 1.4em; }
-    .pause-overlay p { color: var(--text-muted); margin-top: 0.5em; }
-    .notice { min-height: 1.4em; margin-top: 0.6em; font-weight: 600; color: #fbbf24; text-align: center; }
+    .pause-overlay h2 { font-size: 1.6em; }
+    .pause-overlay p { color: #c8c8c8; margin-top: 0.5em; }
+    .notice { min-height: 1.4em; margin-top: 0.8em; font-weight: 800; text-align: center; }
+    .notice:empty { margin: 0; min-height: 0; }
 
+    /* wide screens: the review in two columns, so the end screen (with 다시 하기) fits a 768px-high Chromebook */
+    @media (min-width: 900px) {
+      .review { grid-template-columns: 1fr 1fr; font-size: 0.82em; gap: 0.35em; margin-top: 0.8em; }
+      .final-score { font-size: 2.5em; }
+      .result-frame { padding: clamp(10px, 1.4vw, 22px); }
+      .result-panel { padding: clamp(14px, 2vw, 30px) clamp(14px, 2.6vw, 40px); }
+      #endScreen h2 { font-size: 1.35em; margin: 0.35em 0 0.15em; }
+      .end-actions { margin-top: 0.9em; }
+    }
     /* phone held sideways: little height, so put each column's cards side by side */
     @media (orientation: landscape) and (max-height: 500px) {
       body { padding: 8px; justify-content: flex-start; }
       .game { padding: 10px 14px; }
       .cards { grid-template-columns: 1fr 1fr; gap: 0.4em; }
       .tile { min-height: 2.4em; padding: 0.3em 1.2em; }
-      .header { margin-bottom: 0.4em; padding-bottom: 0.3em; }
+      .header { margin-bottom: 0.4em; }
+      .progress { margin-bottom: 0.4em; }
       .col h2 { margin-bottom: 0.2em; }
       .feedback { margin-top: 0.3em; }
-      .notice:empty { display: none; }
     }
     /* narrow phones: less padding and a wider term column, so a 4-letter term fits on one line */
     @media (max-width: 420px) {
       .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0.6em; }
-      .tile { padding: 0.5em 0.3em 0.5em 1.3em; }
+      .tile { padding: 0.5em 0.3em 0.5em 1.3em; border-radius: 18px; }
       .tile.term { font-size: 1em; }
-      .tile::before { left: 0.35em; font-size: 0.85em; } /* a smaller mark with room before the text */
+      .tile::before { left: 0.35em; font-size: 0.85em; }
+      .decor { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .tile { transition: none; }
-      .tile:not(:disabled):hover { transform: none; }
+      .tile, .progress > span { transition: none; }
       .tile.wrong { animation: none; }
     }
     [hidden] { display: none !important; }
@@ -195,8 +239,9 @@
   </div>
 
   <section class="screen" id="startScreen" aria-labelledby="startTitle">
+    <div class="decor" aria-hidden="true"><span class="d1"></span><span class="d2"></span><span class="d3"></span><span class="d4"></span></div>
     <div class="badge" id="setBadge"></div>
-    <h1 id="startTitle"><span aria-hidden="true">🧩 </span>어휘 매칭</h1>
+    <h1 id="startTitle">어휘 매칭</h1>
     <p class="lead">
       낱말 카드와 그 뜻 카드를 짝지어 보세요!<br>
       짝을 맞추면 25점, 틀리면 10점이 깎여요.
@@ -206,6 +251,7 @@
   </section>
 
   <section id="board" hidden aria-label="카드">
+    <div class="progress" aria-hidden="true"><span id="progressFill"></span></div>
     <p class="round-title" id="roundTitle" hidden></p>
     <div class="board">
       <div class="col" role="group" aria-labelledby="termHead">
@@ -221,6 +267,7 @@
   </section>
 
   <section class="screen" id="endScreen" hidden aria-labelledby="endTitle">
+   <div class="result-frame"><div class="result-panel">
     <div class="badge" id="endBadge">클리어!</div>
     <h2 id="endTitle" tabindex="-1">모든 짝을 찾았어요!</h2>
     <p class="final-score" id="finalScoreText">0점</p>
@@ -231,10 +278,11 @@
       <button class="btn-start" id="resendBtn" type="button" hidden>다시 보내기</button>
       <button class="btn-start" id="retryBtn" type="button">다시 하기</button>
     </div>
+   </div></div>
   </section>
 
   <div class="pause-overlay" id="pauseScreen" hidden role="status">
-    <h2><span aria-hidden="true">⏸ </span>선생님이 잠시 멈췄어요</h2>
+    <h2>선생님이 잠시 멈췄어요</h2>
     <p>다시 시작할 때까지 기다려 주세요.</p>
   </div>
 

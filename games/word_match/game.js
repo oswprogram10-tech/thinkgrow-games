@@ -147,6 +147,8 @@ function select(tile, on) {
 function showScore() {
   $('scoreDisplay').textContent = `${scoreOf(matchedPairs, mistakes)}점`;
   $('missDisplay').textContent = `틀린 횟수 ${mistakes}`;
+  const total = rounds.length ? totalPairs() : 0;
+  $('progressFill').style.width = `${total ? Math.round((matchedPairs / total) * 100) : 0}%`;
 }
 
 async function onTileClick(tile) {
@@ -296,6 +298,7 @@ function deliver() {
 function showEnd() {
   const all = rounds.length > 0 && matchedPairs === totalPairs();
   $('endBadge').textContent = all ? '클리어!' : '여기까지!';
+  $('endBadge').classList.toggle('clear', all);
   $('endTitle').textContent = all ? '모든 짝을 찾았어요!' : `짝 ${matchedPairs}개를 찾았어요.`;
   $('finalScoreText').textContent = `${scoreOf(matchedPairs, mistakes)}점`;
   $('finalDetail').textContent = `맞춘 짝 ${matchedPairs}개 · 틀린 횟수 ${mistakes}번`;
@@ -320,7 +323,7 @@ function showReview() {
     li.className = cls;
     const b = document.createElement('b');
     b.textContent = left;
-    li.append(mark, b, rest);
+    li.append(b, rest); // the ✓ / – mark is drawn by CSS (li.found / li.missed), not read out twice
     return li;
   };
   if (!teacherSet) {
