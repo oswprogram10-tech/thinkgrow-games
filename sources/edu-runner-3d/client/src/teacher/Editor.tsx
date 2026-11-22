@@ -216,7 +216,7 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
           <h4 className="mb-3 text-base font-black">🏃 3D 러닝 룰 커스터마이징</h4>
           <div className={ROW}>
             <div>
-              <label htmlFor="map-time">문항당 시간 (5~30초, 저학년은 길게)</label>
+              <label htmlFor="map-time">갈림길까지 생각할 시간 (5~30초, 저학년은 길게)</label>
               <div className="flex items-center gap-2">
                 <input
                   id="map-time"
@@ -273,20 +273,6 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
                 <option value="0">순서대로 출제</option>
                 <option value="1">무작위 셔플 출제</option>
               </select>
-            </div>
-
-            <div>
-              <label htmlFor="map-pace">게이트 앞에서</label>
-              <select
-                id="map-pace"
-                className="text-sm"
-                value={r.waitAtGate ? '1' : '0'}
-                onChange={e => setRules({ waitAtGate: e.target.value === '1' })}
-              >
-                <option value="0">달리면서 고르기 (시간 제한)</option>
-                <option value="1">멈춰서 고르기 (천천히 생각)</option>
-              </select>
-              <span className="text-xs text-gray-600">{r.waitAtGate ? '게이트 앞에서 멈추고, O나 X를 골라야 다시 달립니다.' : '문항당 시간 안에 길을 골라야 합니다.'}</span>
             </div>
 
             <div>

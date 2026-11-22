@@ -140,3 +140,35 @@ test('rules: with the golem a hit or a wrong answer is a stumble; another one wi
   u.apply('interaction', u.at(5000, 20, { objectId: 't-1' }));
   assert.deepEqual([u.p.lives, u.p.caught, u.p.eliminated], [0, 1, false]);
 });
+
+test('rules: corners lie only between two questions, clear of the junctions; objects there are taken away; a seed keeps its objects', () => {
+  const map = { rules: { speed: 'NORMAL', timeLimit: 7 }, questions: Array.from({ length: 6 }, () => ({})) };
+  for (const seed of [1, 2, 3, 12345]) {
+    const c = Rules.courseFor(map, seed);
+    const turns = c.objects.filter((o) => o.type === 'turn');
+    assert.ok(turns.length >= 5, `seed ${seed}: a corner or more between each two questions`);
+    for (const t of turns) {
+      assert.ok([-1, 1].includes(t.dir));
+      assert.ok(c.gateDist.every((g) => t.d < g - 47 || t.d > g + 33), `seed ${seed}: corner ${t.d} clear of the junctions`);
+      assert.ok(t.d < c.finishDist - 47 && t.d > 33);
+      assert.ok(c.objects.every((o) => o === t || o.d <= t.d - 16 || o.d >= t.d + 14), `seed ${seed}: nothing at corner ${t.d}`);
+    }
+    assert.deepEqual(c.objects.map((o) => o.d), [...c.objects.map((o) => o.d)].sort((a, b) => a - b), 'in order of distance');
+    // the corners are drawn after the objects: the objects keep the ids (and places) they were made with, in order
+    const n = c.objects.filter((o) => o.type !== 'turn').map((o) => Number(o.id.replace('track-', '')));
+    assert.ok(n.every((x, i) => i === 0 || x > n[i - 1]));
+  }
+  assert.equal(Rules.courseFor({ rules: map.rules, questions: [{}] }, 1).objects.some((o) => o.type === 'turn'), false, 'one question: no corner');
+});
+
+test('rules: a corner not taken is a hit (a stumble with the golem, a heart without); not twice; not while invulnerable', () => {
+  const { p, at, apply } = setup([{ type: 'turn', d: 30, dir: 1 }, { type: 'turn', d: 40, dir: -1 }], { chaser: false });
+  assert.equal(apply('interaction', at(2500, 30, { objectId: 't-0' })), null);
+  assert.equal(p.lives, 2);
+  assert.match(apply('interaction', at(2600, 31, { objectId: 't-0' })), /이미/);
+  assert.equal(apply('interaction', at(3000, 40, { objectId: 't-1' })), null, 'still invulnerable: nothing');
+  assert.equal(p.lives, 2);
+  const g = setup([{ type: 'turn', d: 30, dir: 1 }], { chaser: true });
+  g.apply('interaction', g.at(2500, 30, { objectId: 't-0' }));
+  assert.deepEqual([g.p.lives, g.p.stumbleUntil > 0], [3, true]);
+});

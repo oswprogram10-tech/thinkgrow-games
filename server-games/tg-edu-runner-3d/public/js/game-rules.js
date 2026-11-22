@@ -12,6 +12,9 @@
   // The chaser (rules.chaser, on unless the teacher turns it off): a hit or a wrong answer makes the runner stumble and
   // the golem close in; another one before STUMBLE_MS is over and it catches up (one heart). Without it every hit is a heart.
   const STUMBLE_MS = 4000;
+  // Corners stay this far after a question junction (or the start) and before the next one (or the finish).
+  const TURN_AFTER = 34;
+  const TURN_BEFORE = 48;
   function createCourse(map, random = Math.random) {
     const base = SPEED[map.rules.speed] || 12;
     const gap = map.rules.timeLimit * base * 1.4 + 38;
@@ -31,7 +34,21 @@
         add({ type: 'obstacle', d: at, lane, subType: low ? (random() < 0.5 ? 'log' : 'stones') : 'arch' });
       } else for (let i = 0; i < 4; i++) add({ type: 'coin', d: at + i * 2.2, lane });
     }
-    return { base, gateDist, finishDist, objects };
+    // Corners: the path turns left or right and the student turns with it (a missed corner is a hit, like an obstacle).
+    // Only between two questions, clear of the question junctions (turning there is the answer), the start and the
+    // finish. Made after the objects so a seed keeps the objects it had; the objects at a corner are taken away.
+    const anchors = [0, ...gateDist, finishDist];
+    const turns = [];
+    for (let i = 0; i + 1 < anchors.length; i++) {
+      const from = anchors[i] + TURN_AFTER, to = anchors[i + 1] - TURN_BEFORE;
+      if (to < from) continue;
+      const n = Math.max(1, Math.floor((to - from) / 75)); // about one every 75-150 m, at least 37 m apart
+      for (let k = 0; k < n; k++) turns.push({ d: Math.round(from + (to - from) * (k + 0.25 + random() * 0.5) / n), dir: random() < 0.5 ? -1 : 1 });
+    }
+    const kept = objects.filter(o => !turns.some(t => o.d > t.d - 16 && o.d < t.d + 14));
+    turns.forEach((t, k) => kept.push({ id: 'turn-' + k, type: 'turn', d: t.d, lane: 0, dir: t.dir }));
+    kept.sort((a, b) => a.d - b.d);
+    return { base, gateDist, finishDist, objects: kept };
   }
   /** A seeded random number generator (mulberry32): the same seed gives the same course on the server and the screen. */
   function seededRandom(seed) {
@@ -137,7 +154,7 @@
       if (!object || p.consumed.has(object.id)) return '이미 처리되었거나 존재하지 않는 오브젝트입니다.';
       const radius = object.type === 'coin' && p.magnetUntil > 0 && p.magnetUntil + MAGNET_GRACE_MS > event.timeMs ? 17 : 2;
       if (Math.abs(object.d - event.distance) > radius) return '오브젝트 위치가 올바르지 않습니다.';
-      if (object.type === 'obstacle') {
+      if (object.type === 'obstacle' || object.type === 'turn') { // 'turn': a corner the runner did not take
         if (p.boostUntil > event.timeMs) { if (!p.out) p.score += 25; }
         else if (p.invUntil > event.timeMs) {
           // still invulnerable here (the screen's timer can end a frame earlier): the hit does nothing

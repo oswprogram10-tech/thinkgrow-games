@@ -3,7 +3,7 @@ export type Answer = 'O' | 'X';
 export interface Question { id: string; order?: number; statement: string; correctAnswer: Answer; explanation: string }
 export interface Rules { timeLimit: number; speed: 'SLOW' | 'NORMAL' | 'FAST'; maxLives: number; theme: 'DESERT' | 'FOREST' | 'SPACE'; shuffle: boolean; chaser?: boolean;
   keepGoing?: boolean; // no hearts left: keep answering to the end (the score stops) instead of being out
-  waitAtGate?: boolean; // stop before each gate until the student picks O or X
+  waitAtGate?: boolean; // no longer used: every runner now waits at a question junction until a side is picked (kept for old maps)
 }
 
 export interface QuizMap {

@@ -24,7 +24,6 @@ const MAX_BOOST = 1.4; // the top speed (the server's movement check allows up t
 const CHASER_FAR = 12;
 const CHASER_CLOSE = 1.5;
 const LANE_X = 2;
-const WAIT_BEFORE_GATE = 14; // m: where "stop and choose" stands (the course keeps 32 m before a gate free of objects)
 const THEMES = {
   DESERT: { sky: 0xf5d9a8, ground: 0xc89852, deco: 0x9a641a, curb: 0x7c4e12, ambient: 0xfacc15, fogDist: [40, 140] },
   FOREST: { sky: 0xa8dcf5, ground: 0x3d7a3d, deco: 0x1f4a24, curb: 0x4a4a4a, ambient: 0x4ade80, fogDist: [40, 130] },
@@ -36,6 +35,7 @@ let joined = false;   // the server has accepted this connection into the lesson
 let socket = null;
 let S = null;         // 런 상태
 let isMuted = false;
+let camYaw = 0; // the camera's heading: follows the stretch the runner is on, a moment late at a turn
 let camSmoothY = 0;
 let countdownInterval = null;
 let countdownTimeout = null;
@@ -339,6 +339,7 @@ scene.add(monsterGroup, monsterBlob);
 let roadCanvas = null;
 let roadCtx = null;
 let roadTex = null;
+let stripTex = null; // the same picture for the road strips of a run (one repeat per 8 m, in their uv)
 
 function initRoadTexture() {
   roadCanvas = document.createElement('canvas');
@@ -348,7 +349,10 @@ function initRoadTexture() {
   roadTex = new THREE.CanvasTexture(roadCanvas);
   roadTex.wrapS = THREE.RepeatWrapping;
   roadTex.wrapT = THREE.RepeatWrapping;
-  roadTex.repeat.set(1, 30);
+  roadTex.repeat.set(1, 30); // the straight road of the waiting screen
+  stripTex = new THREE.CanvasTexture(roadCanvas);
+  stripTex.wrapS = THREE.RepeatWrapping;
+  stripTex.wrapT = THREE.RepeatWrapping;
 }
 
 function updateRoadTextureTheme(themeName) {
@@ -398,6 +402,7 @@ function updateRoadTextureTheme(themeName) {
   }
 
   roadTex.needsUpdate = true;
+  stripTex.needsUpdate = true;
 }
 
 initRoadTexture();
@@ -480,6 +485,7 @@ for (let i = 0; i < MAX_PARTICLES; i++) {
 }
 
 function spawnParticles(x, y, z, colorHex, count = 30, speedMult = 1) {
+  if (pathSegs.length) ({ x, y, z } = segAt(-z).frame.localToWorld(_pv.set(x, y, z))); // the particles live in the world
   if (REDUCED_MOTION) count = Math.ceil(count / 4);
   else if (lowQuality) count = Math.ceil(count / 2);
   let spawned = 0;
@@ -795,6 +801,11 @@ function getTrackY(d) {
   if (d < 30) {
     damp = Math.min(damp, Math.max(0, d / 30));
   }
+  // exactly flat for 6 m around a turn (the corner square joins two stretches), then back to the hills over 20 m
+  if (S.turnDs) for (const c of S.turnDs) {
+    const diff = Math.abs(d - c);
+    if (diff < 26) damp = Math.min(damp, diff < 6 ? 0 : (1 - Math.cos(((diff - 6) / 20) * Math.PI)) * 0.5);
+  }
 
   // 완만한 언덕과 골짜기 (파장 110m, 진폭 1.45m + 2차 파장 60m, 진폭 0.5m)
   const wave = Math.sin(d * 0.055) * 1.45 + Math.sin(d * 0.11 + 1.2) * 0.5;
@@ -804,6 +815,134 @@ function getTrackY(d) {
 function getTrackSlope(d) {
   const delta = 1.5;
   return (getTrackY(d + delta) - getTrackY(d - delta)) / (delta * 2);
+}
+
+/* =============== The path: straight stretches joined by turns =============== */
+// Everything on the track is placed in "path space": x across the road, y up, z = -(distance run). Each straight
+// stretch has a root that bends path space into the world (its start point and heading), so the code that places
+// and hits things keeps working in path space. Corners come from the course (a fixed side); at a question the path
+// ends in a T and goes on to the side the student picks (left O, right X), so the path after an unanswered
+// question is not known yet and nothing is put there.
+const HALF_W = 4.3; // half the road
+const TURN_WINDOW = 12; // m before a corner where the arrow of its side turns (instead of changing lane)
+const TURN_GRACE = 0.6; // m past the corner point where a late turn is still taken
+const STOP_BEFORE_JUNCTION = 3; // m before a question junction where the runner waits until a side is picked
+const BRANCH_LEN = 40; // the two branches drawn at a junction before a side is picked
+let turnPoints = []; // { d, dir (-1 left, 1 right, null: a question not answered yet), kind: 'corner' | 'gate', id, q, done }
+let pathSegs = []; // { d0, d1, phi, root (in the scene), frame (outside it: for the batched pools), meshes, ghosts }
+const _pv = new THREE.Vector3();
+
+/** A root that maps path space to the world for a stretch starting at d0 (world point `at`) with heading phi. */
+function segRoot(d0, phi, at) {
+  const make = (o) => {
+    o.rotation.y = phi;
+    o.position.set(at.x + d0 * Math.sin(phi), 0, at.z + d0 * Math.cos(phi));
+    o.updateMatrixWorld(true);
+    return o;
+  };
+  const root = make(new THREE.Group());
+  scene.add(root);
+  return { root, frame: make(new THREE.Object3D()) };
+}
+
+/** The road between two distances, following the hills (path space). */
+function roadStrip(from, to) {
+  const rows = Math.max(1, Math.ceil((to - from) / 2));
+  const geo = new THREE.PlaneGeometry(HALF_W * 2, 1, 2, rows);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, uv = geo.attributes.uv;
+  for (let j = 0; j <= rows; j++) {
+    const d = to - ((to - from) * j) / rows; // the first row is the far end, as the plane is made (faces up)
+    for (let i = 0; i < 3; i++) { const k = j * 3 + i; pos.setY(k, getTrackY(d)); pos.setZ(k, -d); uv.setY(k, d / 8); }
+  }
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, roadStripMat);
+}
+const roadStripMat = new THREE.MeshLambertMaterial({ map: stripTex });
+
+function wallBox(w, h, depth, x, y, z) {
+  const m = new THREE.Mesh(boxGeo, decoMat);
+  m.scale.set(w, h, depth);
+  m.position.set(x, y, z);
+  return m;
+}
+
+const turnAngle = (dir) => (dir < 0 ? Math.PI / 2 : -Math.PI / 2);
+
+/** The two roads drawn at a question junction until the student picks one. */
+function branch(seg, d, dir) {
+  const r = segRoot(d, seg.phi + turnAngle(dir), seg.root.localToWorld(new THREE.Vector3(0, 0, -d)));
+  r.root.add(roadStrip(d + HALF_W, d + HALF_W + BRANCH_LEN));
+  return { dir, root: r.root };
+}
+
+function dropRoot(root) {
+  scene.remove(root);
+  root.traverse(o => { if (o.isMesh && o.geometry !== boxGeo) o.geometry.dispose(); });
+}
+
+/** The next stretch: its road (the last one runs past the finish) and, at its end, walls or the two branches. */
+function addSeg(d0, phi, at) {
+  const k = pathSegs.length;
+  const end = turnPoints[k]; // the turn that ends this stretch (none: it runs to the finish)
+  const seg = { d0, d1: end ? end.d : Infinity, phi, ...segRoot(d0, phi, at), ghosts: [] };
+  seg.root.add(roadStrip(k === 0 ? -40 : d0 + HALF_W, end ? end.d + HALF_W : S.finishDist + 90));
+  if (end && end.kind === 'corner') {
+    seg.root.add(wallBox(HALF_W * 2 + 1.6, 2.6, 0.8, 0, 1.3, -(end.d + HALF_W + 0.4))); // ahead
+    seg.root.add(wallBox(0.8, 2.6, HALF_W * 2 + 0.8, -end.dir * (HALF_W + 0.4), 1.3, -end.d)); // the side it does not go
+  } else if (end) {
+    // a question: its gate (O on the left, X on the right) stands ahead; the road goes on to both sides
+    seg.ghosts = [-1, 1].map(dir => branch(seg, end.d, dir));
+  }
+  pathSegs.push(seg);
+  return seg;
+}
+
+/** The stretches after the turns whose side is known: every corner, a question once it is answered. */
+function extendPath() {
+  for (;;) {
+    const last = pathSegs[pathSegs.length - 1];
+    const t = turnPoints[pathSegs.length - 1];
+    if (!t || t.dir == null) return;
+    for (const g of last.ghosts) if (g.dir === t.dir) dropRoot(g.root); // the real road takes the place of its branch
+    last.ghosts = last.ghosts.filter(g => g.dir !== t.dir);
+    addSeg(t.d, last.phi + turnAngle(t.dir), last.root.localToWorld(new THREE.Vector3(0, 0, -t.d)));
+  }
+}
+
+function resetPath() {
+  for (const seg of pathSegs) { dropRoot(seg.root); seg.ghosts.forEach(g => dropRoot(g.root)); }
+  pathSegs = [];
+  turnPoints = [
+    ...game.course.objects.filter(o => o.type === 'turn').map(o => ({ d: o.d, dir: o.dir, kind: 'corner', id: o.id, done: false })),
+    ...S.gateDist.map((d, q) => ({ d, dir: null, kind: 'gate', q, done: false })),
+  ].sort((a, b) => a.d - b.d);
+  S.turnDs = turnPoints.map(t => t.d);
+  // a run that resumes: the turns behind it are taken (a question to the side of its answer)
+  for (const t of turnPoints) {
+    if (t.d > S.d) break;
+    t.done = true;
+    if (t.kind === 'gate') t.dir = S.answers[t.q] && S.answers[t.q].choice === 'X' ? 1 : -1;
+  }
+  addSeg(0, 0, new THREE.Vector3());
+  extendPath();
+  roadMesh.visible = false;
+}
+
+function segAt(d) {
+  for (let k = pathSegs.length - 1; k > 0; k--) if (d >= pathSegs[k].d0) return pathSegs[k];
+  return pathSegs[0];
+}
+/** How far the path is known (up to the next unanswered question). */
+const knownTo = () => pathSegs[pathSegs.length - 1].d1;
+const nextTurn = () => turnPoints.find(t => !t.done);
+
+/** Put an object of path space under the stretch of distance d (inScene: drawn by the scene, else batched). */
+function attach(o, d, inScene) {
+  if (!pathSegs.length) return;
+  const seg = segAt(d);
+  const parent = inScene ? seg.root : seg.frame;
+  if (o.parent !== parent) parent.add(o);
 }
 
 /* =============== 환경 앰비언스 부유 파티클 (Ambient Motes) =============== */
@@ -832,6 +971,11 @@ for (let i = 0; i < 35; i++) {
 
 /* =============== 게임 루프 및 메카닉 =============== */
 function updateRoad(startD) {
+  if (!pathSegs.length) updateStraightRoad(startD);
+  updateDecorations(startD);
+}
+
+function updateStraightRoad(startD) {
   const pos = roadGeo.attributes.position;
   const stepD = TOTAL_TRACK_LEN / SEG_Z; // 2.0m 간격 세그먼트
   for (let j = 0; j <= SEG_Z; j++) {
@@ -846,14 +990,15 @@ function updateRoad(startD) {
   }
   pos.needsUpdate = true;
   roadGeo.computeVertexNormals();
+}
 
+function updateDecorations(startD) {
   // 환경 횃불 스탠드 배치 (18m 간격)
   const torchSpacing = 18;
   torches.forEach((tg, idx) => {
     const baseTorchD = Math.floor(startD / torchSpacing) * torchSpacing + idx * torchSpacing;
     const tD = baseTorchD < startD ? baseTorchD + TORCH_N * torchSpacing : baseTorchD;
-    tg.position.set(0, getTrackY(tD), -tD);
-    tg.rotation.x = -Math.atan(getTrackSlope(tD));
+    placeDeco(tg, tD);
   });
 
   // 환경 사원 기둥 배치 (14m 간격)
@@ -861,9 +1006,19 @@ function updateRoad(startD) {
   pillars.forEach((pg, idx) => {
     const basePillarD = Math.floor(startD / pillarSpacing) * pillarSpacing + idx * pillarSpacing;
     const pD = basePillarD < startD ? basePillarD + PILLAR_N * pillarSpacing : basePillarD;
-    pg.position.set(0, getTrackY(pD), -pD);
-    pg.rotation.x = -Math.atan(getTrackSlope(pD));
+    placeDeco(pg, pD);
   });
+}
+
+/** A torch pair or pillar pair at distance d: not at a turn, not after the next unanswered question. */
+function placeDeco(o, d) {
+  if (pathSegs.length) {
+    o.visible = d < knownTo() - 12 && !turnPoints.some(t => Math.abs(d - t.d) < 10);
+    if (!o.visible) return;
+    attach(o, d, false);
+  }
+  o.position.set(0, getTrackY(d), -d);
+  o.rotation.x = -Math.atan(getTrackSlope(d));
 }
 
 function applyTheme(name) {
@@ -906,12 +1061,24 @@ function initRun(resume) {
     lastStepSw: 0,
     coinCount: resume && resume.coinCount ? resume.coinCount : 0,
     out: !!resume?.out, // no hearts left under "keep going": still answering, the score stays
-    gateChosen: -1, // the gate the student has already picked a side for ("stop and choose" mode)
-    waiting: false, // stopped before a gate until a side is picked
+    gateChosen: -1, // the question whose side is picked (gateChoice): the runner turns that way at its junction
+    gateChoice: null,
+    waiting: false, // stopped before a junction until a side is picked
+    turnQueued: null, // the corner the runner will turn at (its arrow was pressed in time)
+    yawLag: 0, // the runner turns over a moment after the world has turned
   };
 
   if (LOCAL_RULES) localProgress = null;
+  resetPath();
+  camYaw = segAt(startDist).phi;
   camSmoothY = getTrackY(startDist);
+  player.position.set(0, camSmoothY, -startDist);
+  player.rotation.set(0, 0, 0);
+  blob.position.set(0, camSmoothY + 0.03, -startDist);
+  attach(player, startDist, true);
+  attach(blob, startDist, true);
+  attach(monsterGroup, startDist - CHASER_FAR, true);
+  attach(monsterBlob, startDist - CHASER_FAR, true);
   const mGroundY = getTrackY(startDist - CHASER_FAR);
   monsterGroup.visible = chaserOn();
   monsterBlob.visible = chaserOn();
@@ -937,11 +1104,22 @@ function inGateZone() {
   return S.qi < game.questions.length && S.gateDist[S.qi] - S.d < 24;
 }
 
+/** Pick the side of the question ahead (O = left, X = right): the runner turns that way at its junction. */
+function pickSide(sign) {
+  S.gateChosen = S.qi;
+  S.gateChoice = sign;
+  oxPad.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ox === sign)));
+}
+
 function moveLane(dir) {
   if (!S || S.state !== 'run') return;
-  if (inGateZone()) {
+  const t = nextTurn();
+  if (t && t.kind === 'corner' && dir === t.dir && t.d - S.d < TURN_WINDOW) {
+    S.turnQueued = t; // turns at the corner
+    S.lane = dir;
+  } else if (inGateZone()) {
     S.lane = dir < 0 ? -1 : 1;
-    S.gateChosen = S.qi; // a side is picked: "stop and choose" goes on
+    pickSide(dir < 0 ? 'O' : 'X');
   } else {
     S.lane = Math.max(-1, Math.min(1, S.lane + dir));
   }
@@ -974,12 +1152,10 @@ addEventListener('keydown', e => {
   else if (k === 'x') chooseSide('X');
 });
 
-/** O/X buttons (and the o / x keys) while a question is shown: pick a side without steering. */
+/** O/X buttons (and the o / x keys) while a question is shown: pick its side (the lane stays free for dodging). */
 function chooseSide(sign) {
-  if (!S || S.state !== 'run') return;
-  // as with the arrows: only near the gate does a pick count for "stop and choose" (far ahead it is just a lane change)
-  if (inGateZone()) S.gateChosen = S.qi;
-  S.lane = sign === 'O' ? -1 : 1;
+  if (!S || S.state !== 'run' || !S.questionShown) return;
+  pickSide(sign);
 }
 const oxPad = $('oxPad');
 function setOxPad(on) { if (oxPad.hidden === on) oxPad.hidden = !on; }
@@ -1031,10 +1207,11 @@ function acquire(pool) { return pool.find(o => !o.userData.active); }
 
 function spawnAhead() {
   const objects = game.course.objects;
-  while (S.courseIndex < objects.length && objects[S.courseIndex].d < S.d + 115) {
+  const until = Math.min(S.d + 115, knownTo() - 4);
+  while (S.courseIndex < objects.length && objects[S.courseIndex].d < until) {
     const object = objects[S.courseIndex++];
     const { d, lane } = object;
-    if (d < S.d - 14 || S.consumed.has(object.id)) continue;
+    if (d < S.d - 14 || S.consumed.has(object.id) || object.type === 'turn') continue;
     if (object.type === 'item') {
       // 아이템 스폰
       const item = acquire(itemPool);
@@ -1046,6 +1223,7 @@ function spawnAhead() {
         ITEM_TYPES.forEach(t => {
           item.userData.subMeshes[t].visible = (t === itemType);
         });
+        attach(item, d, true);
         item.position.set(lane * LANE_X, getTrackY(d) + 1.0, -d);
         item.visible = true;
       }
@@ -1063,6 +1241,7 @@ function spawnAhead() {
         o.userData.flamingArch.visible = (type === 'over');
 
         const yO = getTrackY(d);
+        attach(o, d, false);
         o.position.set(lane * LANE_X, yO, -d);
         o.rotation.x = -Math.atan(getTrackSlope(d));
         o.visible = true;
@@ -1074,18 +1253,20 @@ function spawnAhead() {
       c.userData.active = true;
       c.userData.objectId = object.id;
       c.visible = true;
+      attach(c, d, false);
       c.position.set(lane * LANE_X, getTrackY(d) + 1.1, -d);
     }
   }
 
   // OX 분기 게이트 프리팹 배치
   for (let i = S.qi; i < Math.min(S.qi + 2, game.questions.length); i++) {
-    if (S.gateDist[i] - S.d < 150 && !gates.some(g => g.userData.q === i)) {
+    if (S.gateDist[i] - S.d < 150 && S.gateDist[i] <= knownTo() && !gates.some(g => g.userData.q === i)) {
       const g = gates.find(x => !x.visible);
       if (!g) break;
       g.userData.q = i;
       const gy = getTrackY(S.gateDist[i]);
-      g.position.set(0, gy, -S.gateDist[i]);
+      attach(g, S.gateDist[i], true);
+      g.position.set(0, gy, -(S.gateDist[i] + HALF_W + 0.6)); // the wall of the T: O on the left, X on the right
       g.rotation.x = -Math.atan(getTrackSlope(S.gateDist[i]));
       g.visible = true;
 
@@ -1093,14 +1274,15 @@ function spawnAhead() {
         ['O', 'X'].forEach(sign => {
           const part = g.userData.gateParts[sign];
           if (part) {
-            part.curtain.material.opacity = 0.35;
+            part.curtain.material.opacity = 0.85;
             part.guideLine.material.opacity = 0.4;
           }
         });
       }
     }
   }
-  if (S.finishDist - S.d < 150) {
+  if (S.finishDist - S.d < 150 && S.finishDist < knownTo()) {
+    attach(finishGroup, S.finishDist, true);
     finishGroup.visible = true;
     finishGroup.position.set(0, getTrackY(S.finishDist), -S.finishDist);
     finishGroup.rotation.x = -Math.atan(getTrackSlope(S.finishDist));
@@ -1155,11 +1337,44 @@ function stumble(what) {
   return `${what} 골렘이 바짝 따라와요`;
 }
 
+/** The runner takes a turn (the side is known): the next stretch, the middle lane, the body turning over a moment. */
+function takeTurn(t) {
+  t.done = true;
+  S.turnQueued = null;
+  extendPath();
+  S.yawLag -= turnAngle(t.dir);
+  S.lane = 0;
+  S.x = 0;
+}
+
+/** A corner not taken: the wall, as an obstacle (nothing while boosting or still invulnerable). */
+function missCorner(t) {
+  if (S.boostTimer > 0 || S.inv > 0) return;
+  const hadShield = S.shield;
+  reportInteraction(t.id);
+  sfx.hit();
+  if (hadShield) {
+    S.shield = false;
+    shieldMesh.visible = false;
+    sfx.shieldBreak();
+    showExpl('🛡️ 실드가 막았어요', true, 900);
+  } else {
+    S.inv = 1.3;
+    showExpl(stumble('벽에 쿵! 길을 따라 꺾어요.'), false, 1500);
+  }
+  updateHud();
+}
+
 function judge() {
   const qn = S.qi;
-  // left = O, right = X, the middle lane is no answer (it used to count as X, so a student who never steered "answered" X)
-  const choice = S.x < -0.7 ? 'O' : S.x > 0.7 ? 'X' : null;
+  const choice = S.gateChoice; // the runner only passes a junction with a side picked
   S.qi++;
+  S.gateChoice = null;
+  S.questionShown = false;
+  oxPad.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  const t = turnPoints.find(x => x.kind === 'gate' && x.q === qn);
+  t.dir = choice === 'X' ? 1 : -1;
+  takeTurn(t);
   S.hintActive = false; // the hint was for this gate
   S.hintWrong = null;
   $('qbox').style.display = 'none';
@@ -1189,7 +1404,7 @@ function showJudgement(qn, a, reveal, progress) {
   } else {
     S.inv = 2.0;
     sfx.bad();
-    const what = stumble(a.choice === null ? '가운데 길은 답이 아니에요.' : '오답!');
+    const what = stumble('오답!');
     // long enough to read the explanation while running (it is on the result screen again at the end)
     showExpl(`${what} 정답은 ${reveal.correctAnswer}${why}`, false, Math.min(6000, 1600 + 60 * (reveal.explanation || '').length));
   }
@@ -1267,12 +1482,24 @@ function update(dt) {
   const isBoosting = S.boostTimer > 0;
   const mult = isBoosting ? 1.55 : (S.stun > 0 ? 0.35 : 1);
   let speed = S.base * S.boost * mult;
-  // "Stop and choose" (rules.waitAtGate): stand still WAIT_BEFORE_GATE m before the gate until O or X is picked.
-  const stopAt = game.rules.waitAtGate && S.qi < game.questions.length && S.gateChosen !== S.qi ? S.gateDist[S.qi] - WAIT_BEFORE_GATE : Infinity;
+  // A question junction: stand still in front of it until O or X is picked.
+  const stopAt = S.qi < game.questions.length && S.gateChosen !== S.qi ? S.gateDist[S.qi] - STOP_BEFORE_JUNCTION : Infinity;
   S.waiting = S.d + speed * dt >= stopAt;
   if (S.waiting) { S.d = Math.max(S.d, stopAt); speed = 0; }
   else S.d += speed * dt;
   S.x += (S.lane * LANE_X - S.x) * Math.min(1, dt * 13);
+
+  // a corner: turn with the path (its arrow was pressed in time), or hit the wall and be turned
+  const turn = nextTurn();
+  if (turn && turn.kind === 'corner') {
+    if (S.turnQueued === turn && S.d >= turn.d) takeTurn(turn);
+    else if (S.d >= turn.d + TURN_GRACE) { missCorner(turn); takeTurn(turn); }
+  }
+  S.yawLag *= Math.exp(-dt * 9);
+  for (const seg of pathSegs) {
+    seg.root.visible = seg.d0 < S.d + 190 && seg.d1 + HALF_W > S.d - 30;
+    for (const g of seg.ghosts) g.root.visible = seg.root.visible;
+  }
   S.vy -= 25 * dt;
   S.y = Math.max(0, S.y + S.vy * dt);
   if (S.y === 0 && S.vy < 0) S.vy = 0;
@@ -1283,7 +1510,10 @@ function update(dt) {
 
   // 플레이어 포즈, 경사각 & 애니메이션
   player.position.set(S.x, groundY + S.y, -S.d);
+  attach(player, S.d, true);
+  attach(blob, S.d, true);
   player.rotation.x = -Math.atan(slope);
+  player.rotation.y = S.yawLag;
   player.scale.y = S.sliding > 0 ? 0.5 : 1;
   player.visible = S.inv > 0 && !isBoosting ? Math.floor(S.time * 16) % 2 === 0 : true;
 
@@ -1318,7 +1548,7 @@ function update(dt) {
   if (S.monsterRoar > 0) S.monsterRoar = Math.max(0, S.monsterRoar - dt);
 
   // Right behind while the runner stumbles (closer still when it catches up), out of sight otherwise.
-  S.monsterTargetDist = S.grab > 0 ? 0.6 : S.stumble > 0 ? CHASER_CLOSE : CHASER_FAR;
+  S.monsterTargetDist = S.grab > 0 ? 0.6 : S.stumble > 0 ? CHASER_CLOSE : S.waiting ? 3.4 : CHASER_FAR;
   const chaseSpeed = S.monsterTargetDist < S.monsterDist ? 5.2 : 0.9;
   S.monsterDist += (S.monsterTargetDist - S.monsterDist) * Math.min(1, dt * chaseSpeed);
 
@@ -1328,6 +1558,8 @@ function update(dt) {
   const mGroundY = getTrackY(mDist);
   const mSlope = getTrackSlope(mDist);
 
+  attach(monsterGroup, mDist, true);
+  attach(monsterBlob, mDist, true);
   monsterGroup.position.z = mZ;
   monsterGroup.position.y = mGroundY;
   monsterGroup.position.x += (S.x - monsterGroup.position.x) * Math.min(1, dt * 7.5);
@@ -1371,6 +1603,7 @@ function update(dt) {
   });
 
   // 환경 앰비언스 부유 파티클 시뮬레이션
+  attach(ambientGroup, S.d, false);
   if (ambientGroup.visible) ambientParticles.forEach(p => {
     p.rotation.x += p.userData.rx;
     p.rotation.y += p.userData.ry;
@@ -1520,7 +1753,7 @@ function update(dt) {
       if (activeGate && activeGate.userData.gateParts) {
         const wrongPart = activeGate.userData.gateParts[S.hintWrong];
         if (wrongPart) {
-          wrongPart.curtain.material.opacity = 0.08;
+          wrongPart.curtain.material.opacity = 0.25;
           wrongPart.guideLine.material.opacity = 0.08;
         }
       }
@@ -1531,13 +1764,15 @@ function update(dt) {
     } else if (S.waiting || rem <= game.rules.timeLimit * speed + 0.001) {
       const boxEl = $('qbox');
       boxEl.style.display = 'block';
+      S.questionShown = true;
       setOxPad(true);
       if (ttsOn && spokenQ !== S.qi) { spokenQ = S.qi; speak(`${S.qi + 1}번. ${q.statement}`); }
       const secRem = Math.max(0, rem / Math.max(speed, 1)).toFixed(1);
       const hintText = S.hintActive ? '<span class="h">🔮 힌트: 틀린 쪽이 흐려져요</span>' : '';
-      const how = game.rules.waitAtGate
-        ? `<span class="t">${S.waiting ? '⏸ 고르면 출발해요' : '앞에서 멈춰요'}</span>${hintText}<span class="how">← 왼쪽 O · 오른쪽 X →</span>`
-        : `<span class="t">⏱ <span class="num">${secRem}</span>초 남음</span>${hintText}<span class="how">왼쪽 O · 오른쪽 X · 가운데는 무응답</span>`;
+      const picked = S.gateChosen === S.qi ? `<span class="t">${S.gateChoice === 'O' ? '← O로 꺾어요' : 'X로 꺾어요 →'}</span>` : '';
+      const how = S.waiting
+        ? `<span class="t">⏸ 골라야 지나가요</span>${hintText}<span class="how">← 왼쪽 길 O · 오른쪽 길 X →</span>`
+        : `${picked || `<span class="t">⏱ <span class="num">${secRem}</span>초</span>`}${hintText}<span class="how">갈림길에서 ← 왼쪽 O · 오른쪽 X →</span>`;
       boxEl.innerHTML = `<span class="qn">Q${S.qi + 1}</span>${esc(q.statement)}<span class="cd">${how}</span>`;
     }
   } else if (S.d >= S.finishDist) {
@@ -1555,13 +1790,26 @@ function update(dt) {
   camera.updateProjectionMatrix();
 
   // 카메라 Y축 부드러운 댐핑 추종 (언덕 오르내림 시 캐릭터 상하 이동감 극대화)
-  camSmoothY += (groundY - camSmoothY) * Math.min(1, dt * 4.2);
-  const sh = S.shake > 0 && !REDUCED_MOTION ? (Math.random() - 0.5) * 0.45 * S.shake : 0;
-  camera.position.set(S.x * 0.7 + sh, camSmoothY + 3.0 + sh, -S.d + (isBoosting ? 6.4 : 5.6));
-  camera.lookAt(S.x * 0.5, camSmoothY + 1.4, -S.d - 12);
+  placeCamera(dt, groundY, isBoosting);
 
   if (S.explTimer > 0 && (S.explTimer -= dt) <= 0) hideExpl();
   updateItemHud();
+}
+
+/** The camera behind the runner, turning with the path over a moment (also during the countdown). */
+function placeCamera(dt, groundY, isBoosting) {
+  camSmoothY += (groundY - camSmoothY) * Math.min(1, dt * 4.2);
+  const sh = S.shake > 0 && !REDUCED_MOTION ? (Math.random() - 0.5) * 0.45 * S.shake : 0;
+  const seg = segAt(S.d);
+  let turnLeft = seg.phi - camYaw;
+  turnLeft = Math.atan2(Math.sin(turnLeft), Math.cos(turnLeft));
+  camYaw += REDUCED_MOTION ? turnLeft : turnLeft * Math.min(1, dt * 7);
+  const at = seg.root.localToWorld(_pv.set(S.x, camSmoothY, -S.d));
+  const cy = Math.cos(camYaw), sy = Math.sin(camYaw);
+  const back = isBoosting ? 6.4 : 5.6;
+  const ox = -0.3 * S.x + sh, lx = -0.5 * S.x;
+  camera.position.set(at.x + ox * cy + back * sy, at.y + 3.0 + sh, at.z - ox * sy + back * cy);
+  camera.lookAt(at.x + lx * cy - 12 * sy, at.y + 1.4, at.z - lx * sy - 12 * cy);
 }
 
 /* =============== HUD & UI =============== */
@@ -1910,10 +2158,10 @@ function loop() {
   const dt = clock.getDelta();
   adaptQuality(dt);
   update(Math.min(dt, 0.05));
-  if (!S || S.state === 'wait') {
+  if (!S || !pathSegs.length) {
     camera.position.set(0, 4.3, 7.2);
     camera.lookAt(0, 1.3, -8);
-  }
+  } else if (S.state === 'wait') placeCamera(1 / 60, getTrackY(S.d), false);
   for (const b of batches) b.sync();
   renderer.render(scene, camera);
 }
