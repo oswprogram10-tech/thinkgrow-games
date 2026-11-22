@@ -142,7 +142,7 @@
    const added=p?.source==='added'&&this.binding()?.layout?.added?.find(a=>a.id===p.id),info=added?.info;
    const adoptable=p?.source==='generated'&&Boolean(p.recipe),talk=added?.talk;
    for(const k of ['obj-title','obj-text','obj-question','obj-save'])this.$(k).disabled=(!added&&!adoptable)||Boolean(talk);
-   this.$('talk-box').hidden=!talk;if(talk&&this.talkFor!==p.id+':'+this.room.id){this.talkFor=p.id+':'+this.room.id;this.$('talk-name').value=talk.name;this.talkForm.show(talk);this.$('talk-preview').hidden=true;}this.$('obj-clear').disabled=!info;
+   this.$('talk-box').hidden=!talk;if(talk&&this.talkFor!==p.id+':'+JSON.stringify(talk)){this.talkFor=p.id+':'+JSON.stringify(talk);this.$('talk-name').value=talk.name;this.talkForm.show(talk);this.$('talk-preview').hidden=true;}this.$('obj-clear').disabled=!info;
    if(this.objectFor!==(p?.id||null)+':'+this.room.id){this.objectFor=(p?.id||null)+':'+this.room.id;this.$('obj-title').value=info?.title||'';this.$('obj-text').value=info?.text||'';this.$('obj-question').value=info?.question||'';}
    this.$('object-hint').textContent=talk?'대화하는 인물입니다. 아래 "인물 대화"에서 고쳐 주세요.':!p?'물건을 고르면, 학생이 다가가 살펴볼 내용을 적을 수 있습니다.':adoptable?'자동으로 놓인 물건입니다. 내용을 저장하면 같은 모양의 직접 놓은 물건으로 바뀌어, 다시 생성하거나 문을 옮겨도 그 자리에 남습니다.':!added?'이 물건은 살펴볼 물건으로 만들 수 없습니다.':info?'살펴볼 물건입니다. 학생이 1.5칸 안으로 다가가면 살펴볼 수 있습니다.':'제목과 글을 적고 저장하면 살펴볼 물건이 됩니다.';for(const b of this.dialog.querySelectorAll('[data-ie="nudge"]'))b.disabled=!p;
    this.mark.visible=Boolean(p);if(p){this.mark.position.set(p.x,.6,p.z);this.mark.scale.set(p.width+.12,1.2,p.depth+.12);}

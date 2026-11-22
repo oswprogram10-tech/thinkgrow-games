@@ -711,6 +711,11 @@ test('eduworld spaces (people, server): a conversation goes node by node, near t
   const said = room.snapshot(teacher, 'c1').run.talkResponses;
   assert.deepEqual(said.map((x) => [x.studentName, x.node, x.choice ?? x.answer, x.mark ?? null]), [['학생1', 'n1', 'Library where?', 'retry'], ['학생1', 'n3', 'Where is the library?', null], ['학생1', 'n2', 'Thank you!', null], ['학생1', 'n4', 'Bye!', null]]);
   assert.equal(room.snapshot(students[0], 'c1').run.talkResponses, undefined);
+  // talking again keeps one answer per node, the last: a student repeating it cannot crowd out the others
+  for (let k = 0; k < 30; k++) { cmd(0, { action: 'talk', objectId: 'my-person-1' }); cmd(0, { action: 'talk', objectId: 'my-person-1', node: 'n1', choice: k % 2 }); }
+  const again = room.snapshot(teacher, 'c1').run.talkResponses;
+  assert.equal(again.length, 4);
+  assert.equal(again.find((x) => x.node === 'n1').choice, 'Library where?');
   // far, or outside: refused
   Object.assign(actor(0), { x: entry.profile.exit.x, z: entry.profile.exit.z });
   if (S.objectDistance(person, actor(0)) > S.REACH) assert.equal(cmd(0, { action: 'talk', objectId: 'my-person-1' }).error, 'OBJECT_TOO_FAR');

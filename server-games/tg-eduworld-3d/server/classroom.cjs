@@ -142,7 +142,7 @@ class Classroom{
   for(const r of Object.values(this.data.runs)){
    if(r.id===currentId||r.status!=='ended'||r.compact)continue;
    this.data.runs[r.id]={id:r.id,classId:r.classId,ownerId:r.ownerId,lessonId:r.lessonId,revisionId:r.revisionId,status:'ended',compact:true,title:r.lesson?.title||'',subject:r.lesson?.subject||'',mode:r.mode||'lesson',createdAt:r.createdAt,endedAt:r.endedAt||null,
-    pairs:(r.pairs||[]).map(p=>({id:p.id,members:[...p.members],round:p.round,status:p.status,attempts:p.attempts})),actors:Object.fromEntries(Object.values(r.actors||{}).map(a=>[a.id,{id:a.id,name:a.name}])),results:r.results||{},processResponses:r.processResponses||{},objectResponses:r.objectResponses||{},talkResponses:r.talkResponses||[]};
+    pairs:(r.pairs||[]).map(p=>({id:p.id,members:[...p.members],round:p.round,status:p.status,attempts:p.attempts})),actors:Object.fromEntries(Object.values(r.actors||{}).map(a=>[a.id,{id:a.id,name:a.name}])),results:r.results||{},processResponses:r.processResponses||{},objectResponses:r.objectResponses||{},talkResponses:r.talkResponses||{}};
   }
   const kept=Object.values(this.data.runs).filter(r=>r.compact).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
   for(const r of kept.slice(0,Math.max(0,kept.length-KEEP_ENDED_RUNS)))delete this.data.runs[r.id];
@@ -380,7 +380,7 @@ class Classroom{
    if(run.teacherDemo&&run.teacherDemo.active&&((run.teacherDemo.lastSeen||0)<=this.now()-15000)){run.teacherDemo.active=false;this.dirty=true;}
   if(run.mode==='explore'){common.run.mode='explore';common.run.totalRounds=0;common.run.completedRounds=0;const where=this.locations(run);common.run.players=common.run.players.map(p=>({...p,...where.get(p.id)}));if(actor.role==='student')common.run.selfSequence=run.actors[actor.id].lastSeq;}
   else if(spacesIn(run)){common.run.spaces=true;const where=this.locations(run);common.run.players=common.run.players.map(p=>({...p,...where.get(p.id)}));}
-  if(actor.role==='teacher'){common.class.turnedAway=(row.turnedAway||[]).length;common.run.pairs=run.pairs.map(p=>({...clone(p),task:this.task(run,p)}));common.run.results=Object.values(run.results).map(clone);common.run.processResponses=Object.values(run.processResponses||{}).map(clone);common.run.objectResponses=Object.values(run.objectResponses||{}).map(clone);common.run.talkResponses=(run.talkResponses||[]).slice(-500).map(clone);return common;}
+  if(actor.role==='teacher'){common.class.turnedAway=(row.turnedAway||[]).length;common.run.pairs=run.pairs.map(p=>({...clone(p),task:this.task(run,p)}));common.run.results=Object.values(run.results).map(clone);common.run.processResponses=Object.values(run.processResponses||{}).map(clone);common.run.objectResponses=Object.values(run.objectResponses||{}).map(clone);common.run.talkResponses=Object.values(run.talkResponses||{}).sort((a,b)=>a.submittedAt-b.submittedAt).map(clone);return common;}
   // (a student sees whether others are connected, not who asked the teacher for help; the demo avatar is a position)
   common.run.players=common.run.players.map(p=>p.id===actor.id?p:{...p,help:false});
   if(common.run.teacherDemo){const d=common.run.teacherDemo;common.run.teacherDemo={active:true,x:d.x,y:d.y,z:d.z,heading:d.heading};}

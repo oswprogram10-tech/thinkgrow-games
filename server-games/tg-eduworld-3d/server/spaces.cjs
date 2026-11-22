@@ -53,7 +53,8 @@ function command(model,run,actor,input){
   if(input.node===undefined)run.talks[key]={node:talk.start};
   else{
    const at=run.talks[key];need(at&&at.node&&input.node===at.node,'TALK_STALE');const node=talk.nodes.find(n=>n.id===at.node);need(node,'TALK_STALE');
-   const record=extra=>{if(!run.talkResponses)run.talkResponses=[];run.talkResponses.push({studentId:a.id,studentName:a.name,space:a.spaceId,objectId:o.id,name:talk.name,node:node.id,said:node.text,...extra,submittedAt:model.now()});if(run.talkResponses.length>5000)run.talkResponses.shift();};
+   // (the last answer of each student to each node: as many as students x nodes, whatever one student repeats)
+   const record=extra=>{if(!run.talkResponses||Array.isArray(run.talkResponses))run.talkResponses={};run.talkResponses[a.id+':'+a.spaceId+':'+o.id+':'+node.id]={studentId:a.id,studentName:a.name,space:a.spaceId,objectId:o.id,name:talk.name,node:node.id,said:node.text,...extra,submittedAt:model.now()};};
    if(node.choices){need(Number.isInteger(input.choice)&&input.choice>=0&&input.choice<node.choices.length,'TALK_CHOICE_INVALID');const c=node.choices[input.choice];record({choice:c.text,...(c.mark?{mark:c.mark}:{})});at.node=c.next||null;}
    else{need(typeof input.answer==='string'&&input.answer.trim(),'ANSWER_INVALID');record({prompt:node.write.prompt,answer:input.answer.trim().slice(0,200)});at.node=node.write.next||null;}
   }

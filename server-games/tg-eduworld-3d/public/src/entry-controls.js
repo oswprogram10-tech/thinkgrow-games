@@ -17,7 +17,7 @@
    this.$('rescue').addEventListener('click',()=>this.command('space_rescue'));
    this.$('cancel').addEventListener('click',()=>{this.cancelled=true;this.rejectLoad?.(Error('ENTRY_CANCELLED'));this.$('hint').textContent='진입을 취소하고 있어요.';});
    this.$('observe').addEventListener('change',()=>{const view=getView();if(view){view.observedSpace=this.$('observe').value;view.update(getState());}this.update();});
-   this.key=event=>{if(event.code==='KeyE'&&!event.repeat&&!root.hidden&&!event.target?.closest?.('input,textarea,select,button,a,[contenteditable="true"]')){event.preventDefault();this.activate();}};
+   this.key=event=>{if(event.code==='KeyE'&&!event.repeat&&!root.hidden&&!this.card&&!event.target?.closest?.('input,textarea,select,button,a,[contenteditable="true"]')){event.preventDefault();this.activate();}};
    window.addEventListener('keydown',this.key);this.update();
   }
   // Walking: pushing into a door from in front of it goes in, as E does. Inside, walking out through the exit
@@ -85,8 +85,13 @@
   look(near){return near.kind==='talk'?this.talk(near.id):this.inspect(near.id);}
   // talking with a person: the server sends the node the student is at; `step` answers it ({node, choice} or {node, answer})
   async talk(objectId,step={}){
-   if(this.closed)return;const a=this.actor();
-   try{const result=await this.send('talk',{objectId,spaceEpoch:a?.spaceEpoch||0,...step});if(this.closed)return;this.showTalk(result);this.update();}catch(e){this.error(e);if(e.message==='TALK_STALE'&&this.card)this.closeCard();}
+   // one step at a time (a double click sends one); an answer whose card was closed meanwhile is not shown
+   if(this.closed||this.talking)return;const a=this.actor(),ticket=this.cardTicket||0,answering=step.node!==undefined;
+   if(answering&&this.card)for(const b of this.card.node.querySelectorAll('.talk-body button,.talk-body textarea'))b.disabled=true;
+   this.talking=true;
+   try{const result=await this.send('talk',{objectId,spaceEpoch:a?.spaceEpoch||0,...step});if(this.closed||answering&&(ticket!==(this.cardTicket||0)||!this.card))return;this.showTalk(result);this.update();}
+   catch(e){this.error(e);if(this.card)for(const b of this.card.node.querySelectorAll('.talk-body button,.talk-body textarea'))b.disabled=false;}
+   finally{this.talking=false;}
   }
   showTalk({person,node}){
    if(!this.card||this.card.id!==person.id||this.card.space!==person.space||this.card.kind!=='talk'){
@@ -123,7 +128,7 @@
    if(this.cardParts){if(answer&&!this.cardParts.box.value)this.cardParts.box.value=answer;this.cardParts.submit.textContent=answer?'답 다시 보내기':'답 보내기';if(sent)this.cardStatus('답을 선생님께 보냈어요.');else if(answer)this.cardStatus('보낸 답이 있어요. 고쳐서 다시 보낼 수 있어요.');}
   }
   cardStatus(text){if(this.cardParts)this.cardParts.status.textContent=text;}
-  closeCard(){if(!this.card)return;if(this.card.kind==='talk')this.getView?.()?.faceInterior?.(this.card.id,null);this.card.node.remove();this.card=null;this.cardParts=null;window.removeEventListener('keydown',this.escape);this.getView?.()?.canvas?.focus?.();}
+  closeCard(){if(!this.card)return;this.cardTicket=(this.cardTicket||0)+1;if(this.card.kind==='talk')this.getView?.()?.faceInterior?.(this.card.id,null);this.card.node.remove();this.card=null;this.cardParts=null;window.removeEventListener('keydown',this.escape);this.getView?.()?.canvas?.focus?.();}
   dispose(){this.closeCard();this.closed=true;this.cancelled=true;this.rejectLoad?.(Error('ENTRY_CANCELLED'));window.removeEventListener('keydown',this.key);}
  }
  window.EduEntryControls=EntryControls;
