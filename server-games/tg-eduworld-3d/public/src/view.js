@@ -59,26 +59,41 @@
      quad(v(p000,cy-hy),v(p010,cy+hy),v(p011,cy+hy),v(p001,cy-hy));
      quad(v(p100,cy-hy),v(p101,cy-hy),v(p111,cy+hy),v(p110,cy+hy));
    };
-   const elevatedRibbon=(width,offset)=>{
+   // `clip`: edge -> lengths kept off its two ends, per side (the pale edges where two bridges part);
+   // `inner`: the strip starts that far from the middle (the pale edge only from under the asphalt's edge
+   // out, so that lying on uneven ground it does not rise over the asphalt)
+   const elevatedRibbon=(width,offset,clip,inner=0)=>{
      const positions=[];
      for(const edge of world.segments){
        if(edge.type!=='bridge'&&edge.type!=='ramp')continue;
        const pts=(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];
-       const w=edge.width?(width*edge.width/6.4):width;
+       const w=edge.width?(width*edge.width/6.4):width,mid=edge.width?(inner*edge.width/6.4):inner;
+       let total=0;for(let s=0;s+1<pts.length;s++)total+=Math.hypot(pts[s+1].x-pts[s].x,pts[s+1].z-pts[s].z);
+       const cuts=clip?.get(edge)||{neg:[0,0],pos:[0,0]};
+       let along=0;
        for(let s=0;s+1<pts.length;s++){
          const pA=pts[s],pB=pts[s+1],length=Math.hypot(pB.x-pA.x,pB.z-pA.z);
          if(length<1e-6)continue;
+         const pieceAlong=along;along+=length;
          const dx=(pB.x-pA.x)/length,dz=(pB.z-pA.z)/length,n=Math.ceil(length/1.5);
          const yA=pA.y!==undefined?pA.y:M.heightAt(world,pA.x,pA.z);
          const yB=pB.y!==undefined?pB.y:M.heightAt(world,pB.x,pB.z);
+         // the surface never goes under the ground (a straight bridge leaving a slope had its edges
+         // buried): there it lies on the ground as a road on the ground does (over water the ground is
+         // far below, and near the shore the two meet smoothly)
          const p=(along,across)=>{
            const x=pA.x+dx*along-dz*across,z=pA.z+dz*along+dx*across;
-           const t=along/length,y=yA+(yB-yA)*t+offset;
-           return [x,y,z];
+           const t=along/length,line=yA+(yB-yA)*t;
+           return [x,Math.max(line,M.heightAt(world,x,z))+offset,z];
          };
-         for(let i=0;i<n;i++)for(const [left,right]of [[-w/2,0],[0,w/2]]){
-           const a=p(length*i/n,left),b=p(length*(i+1)/n,left),c=p(length*i/n,right),d=p(length*(i+1)/n,right);
+         for(const [left,right,key]of [[-w/2,-mid,'neg'],[mid,w/2,'pos']]){
+          const from=Math.max(0,cuts[key][0]-pieceAlong),to=Math.min(length,total-cuts[key][1]-pieceAlong);
+          if(to-from<0.05)continue;
+          const at=k=>from+(to-from)*k/n;
+          for(let i=0;i<n;i++){
+           const a=p(at(i),left),b=p(at(i+1),left),c=p(at(i),right),d=p(at(i+1),right);
            positions.push(...a,...c,...b,...b,...c,...d);
+          }
          }
        }
      }
@@ -101,24 +116,35 @@
    // (and where two of them leave one point at an angle, each stops where their railings would cross)
    const piecesOf=edge=>(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];
    const leaving=(edge,id)=>{const p=piecesOf(edge),[o,q]=id===edge.from?[p[0],p[1]]:[p[p.length-1],p[p.length-2]],l=Math.hypot(q.x-o.x,q.z-o.z)||1;return {x:(q.x-o.x)/l,z:(q.z-o.z)/l};};
-   // [deck, railings]: the deck stops only for a ground road (a deck bending at a point stays whole)
+   // {ground, neg, pos}: the deck stops only for a ground road (a deck bending at a point stays whole); the
+   // railing and pale edge of a side stop also where another bridge leaves on that side (neg / pos: the
+   // side to the left / right of the edge's direction, as the surface ribbon counts `across`)
    const groundAt=(edge,id)=>{
-     let half=0,cross=0;const mine=leaving(edge,id),w=edge.width||6.4;
+     let half=0;const cut={neg:0,pos:0},mine=leaving(edge,id),w=edge.width||6.4;
+     const forward=id===edge.from?mine:{x:-mine.x,z:-mine.z}; // (the edge's own direction at that end)
      for(const other of world.adjacency?.get(id)||[]){
        if(other===edge)continue;
        if(other.type!=='bridge'&&other.type!=='ramp'){half=Math.max(half,(other.width||6.4)/2);continue;}
        const theirs=leaving(other,id),angle=Math.acos(Math.max(-1,Math.min(1,mine.x*theirs.x+mine.z*theirs.z)));
-       if(angle<Math.PI-0.05)cross=Math.max(cross,(Math.max(w,other.width||6.4)/2+0.3)/Math.tan(Math.max(angle,0.2)/2));
+       if(angle>=Math.PI-0.05)continue;
+       const length=(Math.max(w,other.width||6.4)/2+0.3)/Math.tan(Math.max(angle,0.2)/2),side=theirs.x*-forward.z+theirs.z*forward.x;
+       if(side>=-1e-6)cut.pos=Math.max(cut.pos,length);
+       if(side<=1e-6)cut.neg=Math.max(cut.neg,length);
      }
      const ground=half?half+0.4:0;
-     return [ground,Math.max(ground,cross)];
+     // (at a junction on the ground the deck also stops where two bridges part, or a corner of it shows
+     // between them; out over the water it goes on, joining the next piece)
+     return {ground:ground?Math.max(ground,cut.neg,cut.pos):0,neg:Math.max(ground,cut.neg),pos:Math.max(ground,cut.pos),edgeNeg:cut.neg,edgePos:cut.pos};
    };
+   const edgeClip=new Map();
    for(const edge of world.segments){
      if(edge.type!=='bridge'&&edge.type!=='ramp')continue;
      const pts=(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];
      const w=edge.width||6.4;
      let total=0;for(let s=0;s+1<pts.length;s++)total+=Math.hypot(pts[s+1].x-pts[s].x,pts[s+1].z-pts[s].z);
-     const [deckStart,railStart]=groundAt(edge,edge.from).map(t=>Math.min(t,total*.45)),[deckEnd,railEnd]=groundAt(edge,edge.to).map(t=>Math.min(t,total*.45));
+     const cap=t=>Math.min(t,total*.45),start=groundAt(edge,edge.from),end=groundAt(edge,edge.to);
+     const deckStart=cap(start.ground),deckEnd=cap(end.ground);
+     edgeClip.set(edge,{neg:[cap(start.edgeNeg),cap(end.edgeNeg)],pos:[cap(start.edgePos),cap(end.edgePos)]});
      let along=0;
      for(let s=0;s+1<pts.length;s++){
        const pA=pts[s],pB=pts[s+1],dx=pB.x-pA.x,dz=pB.z-pA.z,len=Math.hypot(dx,dz);
@@ -126,11 +152,12 @@
        const yA=pA.y!==undefined?pA.y:M.heightAt(world,pA.x,pA.z);
        const yB=pB.y!==undefined?pB.y:M.heightAt(world,pB.x,pB.z);
        const span=(start,end)=>[Math.max(0,start-along),Math.min(len,total-end-along)];
-       const [d0,d1]=span(deckStart,deckEnd),[r0,r1]=span(railStart,railEnd);
-       along+=len;
+       const [d0,d1]=span(deckStart,deckEnd);
        const dirX=dx/len,dirZ=dz/len;
        if(d1-d0>=0.05)slab(deckPositions,pA,dirX,dirZ,len,yA,yB,d0,d1,0,(w+0.3)/2,-0.4,0);
-       if(r1-r0>=0.05)for(const side of [-1,1])slab(railingPositions,pA,dirX,dirZ,len,yA,yB,r0,r1,side*(w/2+0.05),0.09,0.005,0.555);
+       // (a slab's +across is the ribbon's neg side)
+       for(const [side,key] of [[1,'neg'],[-1,'pos']]){const [r0,r1]=span(cap(start[key]),cap(end[key]));if(r1-r0>=0.05)slab(railingPositions,pA,dirX,dirZ,len,yA,yB,r0,r1,side*(w/2+0.05),0.09,0.005,0.555);}
+       along+=len;
      }
      if(edge.type==='bridge'){
        const pts=(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];
@@ -152,7 +179,9 @@
      }
    }
    if(deckPositions.length)this.mesh(deckPositions,null,this.mat(0xb5a995));
-   const borderPos=elevatedRibbon(6.4,0.02),asphaltPos=elevatedRibbon(4.6,0.04);
+   // (the same heights over the surface as the roads on the ground: 0.02 / 0.04 put the ground road's
+   // pale edge over the bridge's asphalt where the two meet)
+   const borderPos=elevatedRibbon(6.4,0.08,edgeClip,4.6/2-0.15),asphaltPos=elevatedRibbon(4.6,0.115);
    if(borderPos.length)this.mesh(borderPos,null,this.mat(0xd9d2bd));
    if(asphaltPos.length)this.mesh(asphaltPos,null,this.mat(0x7d897e));
    if(railingPositions.length)this.mesh(railingPositions,null,this.mat(0x5a6358));

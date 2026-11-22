@@ -1073,7 +1073,8 @@ t('map editor: underground view in the 3D layer: draw a cave, open its view, wal
 });
 
 // Island bridges (generation 2 archipelago): the deck follows the bridge's slope (a level deck stood out of
-// the road at the low end), and the railings stop before a junction with a ground road.
+// the road at the low end), the railings stop before a junction with a ground road, and the bridge's
+// surface lies over the ground and over the ground road's pale edges where they meet.
 t('map view: bridge decks slope with the bridge; railings stop before the junctions', async () => {
   const context = await newContext();
   const { page, frame: f } = await teacher(context, 'c20');
@@ -1103,11 +1104,16 @@ t('map view: bridge decks slope with the bridge; railings stop before the juncti
     const junctions = [...new Set(bridges.flatMap((b) => [b.from, b.to]))].filter((id) => world.adjacency.get(id).some((e) => e.type !== 'bridge' && e.type !== 'ramp')).map((id) => world.nodeById.get(id));
     const rails = vertices(0x5a6358);
     const nearest = Math.min(...junctions.flatMap((n) => rails.map((v) => Math.hypot(v.x - n.x, v.z - n.z))));
-    return { bridges: bridges.length, junctions: junctions.length, worstDeck, nearest };
+    // every road surface (asphalt) lies 0.115 over the ground at least, bridges too: a bridge's surface at
+    // 0.04 over its straight line went under a ground road's pale edge (0.08) and under sloping ground
+    let lowest = Infinity;
+    for (const v of vertices(0x7d897e)) lowest = Math.min(lowest, v.y - M.heightAt(world, v.x, v.z));
+    return { bridges: bridges.length, junctions: junctions.length, worstDeck, nearest, lowest };
   });
   assert.ok(result.bridges >= 2 && result.junctions >= 2, JSON.stringify(result));
   assert.ok(result.worstDeck < 0.02, `the deck leaves the bridge line by ${result.worstDeck.toFixed(2)}`);
   assert.ok(result.nearest > 3.5, `a railing ${result.nearest.toFixed(2)} from a junction's middle`);
+  assert.ok(result.lowest > 0.1, `road surface ${result.lowest.toFixed(2)} over the ground`);
 });
 
 t('no page errors, and no console errors beyond the expected ones', async () => {
