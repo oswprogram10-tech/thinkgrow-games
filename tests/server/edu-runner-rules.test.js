@@ -192,6 +192,16 @@ test('rules: gaps are clear of the corners, the junctions and the start; objects
     }
   }
   assert.ok(total >= 5, 'gaps are there');
+  // turned off: no gap, and the rest of the course (corners, objects) is the same as with them
+  const off = { rules: { ...map.rules, gaps: false }, questions: map.questions };
+  for (const seed of [1, 2, 3]) {
+    const withGaps = Rules.courseFor(map, seed);
+    const without = Rules.courseFor(off, seed);
+    assert.equal(without.objects.some((o) => o.type === 'gap'), false);
+    assert.deepEqual(without.objects.filter((o) => o.type === 'turn'), withGaps.objects.filter((o) => o.type === 'turn'), 'the same corners');
+    const ids = new Set(without.objects.map((o) => o.id));
+    assert.ok(withGaps.objects.every((o) => o.type === 'gap' || ids.has(o.id)), 'the same objects (less those at the gaps)');
+  }
   const { p, at, apply } = setup([{ type: 'gap', d: 30, len: 3 }]);
   assert.equal(apply('interaction', at(2500, 29.6, { objectId: 't-0' })), null);
   assert.equal(p.lives, 2, 'without the golem: a heart');

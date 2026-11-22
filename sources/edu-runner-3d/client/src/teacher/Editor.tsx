@@ -16,7 +16,7 @@ const blankQ = (): Question => ({ id: uuid(), statement: '', correctAnswer: 'O',
 const blankMap = (): QuizMap => ({
   title: '', description: '', gradeLevel: '초등 3~4학년', subject: '과학', tags: [], license: 'CC-BY-NC', allowFork: true,
   // unlimited hearts by default: with hearts, three obstacles end the run of a student who knows every answer
-  rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 0, theme: 'DESERT', shuffle: false, chaser: true, keepGoing: true, waitAtGate: false },
+  rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 0, theme: 'DESERT', shuffle: false, chaser: true, keepGoing: true, waitAtGate: false, gaps: true },
   questions: [
     { id: uuid(), statement: '지구는 둥근 공 모양이다.', correctAnswer: 'O', explanation: '지구는 약간 타원형에 가까운 둥근 공 모양입니다.' },
     { id: uuid(), statement: '달은 스스로 빛을 내는 천체이다.', correctAnswer: 'X', explanation: '달은 햇빛을 반사하여 밝게 보이는 것입니다.' },
@@ -298,9 +298,24 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
                 value={r.chaser === false ? '0' : '1'}
                 onChange={e => setRules({ chaser: e.target.value === '1' })}
               >
-                <option value="1">나옴 (부딪히면 바짝 쫓아옴, 4초 안에 또 부딪히면 잡힘)</option>
-                <option value="0">안 나옴 (부딪힐 때마다 하트 −1, 저학년)</option>
+                <option value="1">나옴</option>
+                <option value="0">안 나옴 (저학년)</option>
               </select>
+              <span className="text-xs text-gray-600">{r.chaser === false ? '부딪힐 때마다 하트가 하나 줄어듭니다.' : '부딪히면 바짝 쫓아오고, 4초 안에 또 부딪히면 잡혀 하트가 줄어듭니다.'}</span>
+            </div>
+
+            <div>
+              <label htmlFor="map-gaps">길의 틈</label>
+              <select
+                id="map-gaps"
+                className="text-sm"
+                value={r.gaps === false ? '0' : '1'}
+                onChange={e => setRules({ gaps: e.target.value === '1' })}
+              >
+                <option value="1">있음 (점프로 넘기)</option>
+                <option value="0">없음 (저학년)</option>
+              </select>
+              <span className="text-xs text-gray-600">{r.gaps === false ? '길이 끊기지 않습니다. 모퉁이와 장애물은 그대로입니다.' : '빠지면 장애물에 부딪힌 것과 같고, 건너편에서 다시 달립니다.'}</span>
             </div>
           </div>
         </div>

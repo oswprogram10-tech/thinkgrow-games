@@ -324,7 +324,9 @@ test('edu-runner: map size and count are limited on the server (boundaries)', { 
   assert.equal(edge.rules.maxLives, 0, '"0" is unlimited hearts, not the default 3');
   const slow = (await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, rules: { timeLimit: 30, chaser: false } })).json();
   assert.deepEqual([slow.rules.timeLimit, slow.rules.chaser], [30, false], 'up to 30 s per question (young readers); the chaser can be off');
-  const modes = (await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, rules: { maxLives: 2, keepGoing: true, waitAtGate: true } })).json();
+  assert.equal(slow.rules.gaps, true, 'gaps in the road unless turned off');
+  const modes = (await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, rules: { maxLives: 2, keepGoing: true, waitAtGate: true, gaps: false } })).json();
+  assert.equal(modes.rules.gaps, false, 'no gaps (young students)');
   assert.deepEqual([modes.rules.keepGoing, modes.rules.waitAtGate], [true, true], 'the two modes are kept');
   assert.deepEqual([slow.rules.keepGoing, slow.rules.waitAtGate], [false, false], 'off unless asked for (old maps behave as before)');
   assert.equal((await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, rules: { timeLimit: 99 } })).json().rules.timeLimit, 30);
@@ -631,7 +633,7 @@ test('edu-runner export: only my own map, only for a teacher, and nothing that p
   assert.deepEqual(Object.keys(data).sort(), ['description', 'format', 'gradeLevel', 'license', 'questions', 'rules', 'subject', 'tags', 'title']);
   assert.equal(data.format, FORMAT);
   assert.deepEqual(data.questions, [{ statement: '지구는 둥글다.', correctAnswer: 'O', explanation: '둥근 모양입니다.' }]);
-  assert.deepEqual(Object.keys(data.rules).sort(), ['chaser', 'keepGoing', 'maxLives', 'shuffle', 'speed', 'theme', 'timeLimit', 'waitAtGate']);
+  assert.deepEqual(Object.keys(data.rules).sort(), ['chaser', 'gaps', 'keepGoing', 'maxLives', 'shuffle', 'speed', 'theme', 'timeLimit', 'waitAtGate']);
   const flat = JSON.stringify(data);
   for (const secret of [saved.id, 'teacher-1', '김은지', 'c1', 'MYSLUG', saved.createdAt, 'authorId', 'authorName', 'playCount', 'forkCount', 'isPublic', 'forkedFromId', 'sharedFrom']) {
     assert.ok(!flat.includes(secret), `the export has no ${secret}`);

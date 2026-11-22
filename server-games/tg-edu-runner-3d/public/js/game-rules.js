@@ -51,7 +51,7 @@
     }
     // Gaps: drawn after the corners (a seed still keeps its objects); d is the middle of the gap.
     const gaps = [];
-    for (let i = 0; i + 1 < anchors.length; i++) {
+    if (map.rules.gaps !== false) for (let i = 0; i + 1 < anchors.length; i++) { // a teacher can leave them out
       const to = anchors[i + 1] - 40;
       for (let d = anchors[i] + (i === 0 ? 30 : 24) + random() * 14; d < to; d += 38 + random() * 34) {
         if (random() < 0.75 && !turns.some(t => Math.abs(t.d - d) < 22)) gaps.push(Math.round(d));

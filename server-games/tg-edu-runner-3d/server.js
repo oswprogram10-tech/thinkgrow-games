@@ -118,7 +118,8 @@ function cleanMap(b) {
         shuffle: !!rules.shuffle,
         chaser: rules.chaser !== false, // the golem that runs behind the student (a teacher can turn it off for young or anxious students)
         keepGoing: !!rules.keepGoing, // no hearts left: keep answering to the end (the score stops) instead of being out
-        waitAtGate: !!rules.waitAtGate, // the runner stops before each gate until the student picks O or X
+        waitAtGate: !!rules.waitAtGate, // no longer used (every runner waits at a junction); kept for old maps
+        gaps: rules.gaps !== false, // gaps in the road to jump over (a teacher can leave them out for young students)
       },
       questions,
     },
@@ -171,7 +172,7 @@ function exportSharedMap(m) {
   const { title, description, gradeLevel, subject, tags, license, rules, questions } = m;
   return {
     format: MAP_FORMAT, title, description, gradeLevel, subject, tags: [...tags], license,
-    rules: { timeLimit: rules.timeLimit, speed: rules.speed, maxLives: rules.maxLives, theme: rules.theme, shuffle: rules.shuffle, chaser: rules.chaser !== false, keepGoing: !!rules.keepGoing, waitAtGate: !!rules.waitAtGate },
+    rules: { timeLimit: rules.timeLimit, speed: rules.speed, maxLives: rules.maxLives, theme: rules.theme, shuffle: rules.shuffle, chaser: rules.chaser !== false, keepGoing: !!rules.keepGoing, waitAtGate: !!rules.waitAtGate, gaps: rules.gaps !== false },
     questions: questions.map((q) => ({ statement: q.statement, correctAnswer: q.correctAnswer, explanation: q.explanation })),
   };
 }
@@ -191,7 +192,7 @@ function sampleMaps() {
   const base = { authorId: null, authorName: '에듀런 팀', tags: [], license: 'CC-BY', allowFork: true, forkedFromId: null, sharedFrom: null, playCount: 0, createdAt: new Date().toISOString() };
   return [
     { ...base, id: uid(), title: '지구와 달 탐험', description: '초등 4학년 과학 형성평가 샘플', gradeLevel: '초등 3~4학년', subject: '과학', tags: ['지구', '달'],
-      rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 3, theme: 'DESERT', shuffle: false, chaser: true, keepGoing: false, waitAtGate: false },
+      rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 3, theme: 'DESERT', shuffle: false, chaser: true, keepGoing: false, waitAtGate: false, gaps: true },
       questions: [
         sampleQ(1, '지구는 태양 주위를 돈다.', 'O', '지구는 태양 주위를 1년에 한 바퀴 공전합니다.'),
         sampleQ(2, '달은 스스로 빛을 낸다.', 'X', '달은 태양빛을 반사하여 빛나 보입니다.'),
@@ -200,7 +201,7 @@ function sampleMaps() {
         sampleQ(5, '물은 100℃에서 끓는다. (1기압)', 'O', '1기압에서 물의 끓는점은 100℃입니다.'),
       ] },
     { ...base, id: uid(), title: '홀수와 짝수 챌린지', description: '초등 2학년 수학', gradeLevel: '초등 1~2학년', subject: '수학', tags: ['수와 연산'],
-      rules: { timeLimit: 8, speed: 'SLOW', maxLives: 5, theme: 'FOREST', shuffle: true, chaser: true, keepGoing: false, waitAtGate: false },
+      rules: { timeLimit: 8, speed: 'SLOW', maxLives: 5, theme: 'FOREST', shuffle: true, chaser: true, keepGoing: false, waitAtGate: false, gaps: true },
       questions: [
         sampleQ(1, '7은 홀수이다.', 'O', '2로 나누어 나머지가 1이면 홀수입니다.'),
         sampleQ(2, '10은 홀수이다.', 'X', '10은 2로 나누어떨어지는 짝수입니다.'),
