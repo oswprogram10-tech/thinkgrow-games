@@ -136,6 +136,36 @@ test('eduworld map: the lesson size, not the road counts, bounds a hand-drawn ne
   assert.throws(() => P.commit.call(editor, { ...editor.lesson, title: editor.lesson.title + ' 더' }, 'x'), /이미 .*KB로 편집 한도\(60KB\)를 넘어/);
 });
 
+test('eduworld editor: a terrain brush stroke stops at the lesson edit size and keeps what it painted', () => {
+  const P = editorProto();
+  const id = (p, n) => `${p}-${n.toString(16).padStart(8, '0')}`;
+  const base = L.defaultLesson('english');
+  const flat = { ...base, map: { ...base.map, shape: 'rectangle', elevation: 1 } };
+  // roads that bring the lesson just under the edit size
+  let lesson = null;
+  for (let n = 200; n < 400; n += 2) {
+    const nodes = Array.from({ length: n }, (_, i) => ({ id: id('n', i), x: -112.3 + (i % 20) * 11.1, z: -101.7 + Math.floor(i / 20) * 10.6 }));
+    const segments = Array.from({ length: Math.floor(n * 1.5) }, (_, i) => ({ id: id('s', i), from: nodes[i % n].id, to: nodes[(i + 1 + Math.floor(i / n)) % n].id, width: 6.4 }));
+    const next = L.validateDraft({ ...flat, map: { ...flat.map, roadMode: 'manual', roadGraph: { version: 2, nodes, segments } } });
+    if (L.bytesOf(next) > L.EDIT_BYTES - 1500) break;
+    lesson = next;
+  }
+  assert.ok(lesson && L.bytesOf(lesson) < L.EDIT_BYTES);
+  const notes = [];
+  const fields = { tool: { value: 'raise' }, brush: { value: '0' }, 'brush-strength': { value: '1' } };
+  const editor = { lesson, history: [], future: [], autoConnectBuildings: false, $: (k) => fields[k] || { value: '', checked: false }, fill() {}, render() {}, draw() {}, onChange() {}, notice: (t, error) => notes.push({ t, error }), entryEditor: null };
+  for (const k of ['bounds', 'modifyBrush', 'paint', 'endStroke', 'commit']) editor[k] = P[k];
+  editor.stroke = { before: L.clone(lesson), visited: new Set(), id: 1 };
+  for (let z = -100; z <= 100; z += 12) for (let x = -100; x <= 100; x += 12) editor.paint(x, z);
+  assert.ok(editor.stroke.capped, 'the stroke reached the size');
+  assert.ok(notes.some((n) => /붓이 여기서 멈췄어요/.test(n.t)));
+  const painted = editor.lesson.map.heightEdits.length;
+  assert.ok(painted > 0);
+  editor.endStroke();
+  assert.equal(editor.lesson.map.heightEdits.length, painted, 'what was painted is saved, not thrown away');
+  assert.ok(L.bytesOf(editor.lesson) <= L.EDIT_BYTES);
+});
+
 test('eduworld map: a closed road piece of the old town keeps its road (its closure stays valid)', () => {
   let checked = 0;
   for (const seed of [13, 26, 39, 52, 65]) {

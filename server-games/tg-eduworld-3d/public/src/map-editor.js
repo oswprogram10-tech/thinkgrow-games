@@ -84,6 +84,69 @@
   return newlyCleared;
  }
 
+ // the generated trees a lesson's roads and models stand on (besides those already cleared): they are
+ // cleared when an edit is saved (commit), and counted when the size of an edit is worked out beforehand
+ function treesCleared(valid){
+     const worldNoClear=L.worldFor({...valid,clearedTrees:[]});
+     const autoTrees=worldNoClear.trees||[];
+     const clearedSet=new Set(valid.clearedTrees||[]);
+     for(const seg of (worldNoClear.segments||[])){
+       const pts=(seg.points&&seg.points.length>=2)?seg.points:[seg.a,seg.b];
+       const w=seg.width||6.4, r=w/2+0.6;
+       const isBridge=seg.type==='bridge', isRamp=seg.type==='ramp';
+       for(const tree of autoTrees){
+         if(clearedSet.has(tree.id))continue;
+         let minDist=Infinity, alongT=0;
+         for(let i=0;i+1<pts.length;i++){
+           const proj=M.pointDistance(tree.x,tree.z,pts[i],pts[i+1]);
+           if(proj.distance<minDist){minDist=proj.distance;alongT=(i+proj.t)/(pts.length-1);}
+         }
+         if(minDist<=r){
+           if(isBridge){
+             const yA=pts[0].y!==undefined?pts[0].y:M.heightAt(worldNoClear,pts[0].x,pts[0].z);
+             const yB=pts[pts.length-1].y!==undefined?pts[pts.length-1].y:M.heightAt(worldNoClear,pts[pts.length-1].x,pts[pts.length-1].z);
+             const deckY=(yA+(yB-yA)*alongT)-0.4;
+             const treeTop=(tree.baseY||M.heightAt(worldNoClear,tree.x,tree.z))+2.5*tree.scale;
+             let hitsPillar=false;
+             const len=Math.hypot(pts[pts.length-1].x-pts[0].x,pts[pts.length-1].z-pts[0].z);
+             const count=Math.max(1,Math.round(len/12));
+             for(let k=0;k<=count;k++){
+               const px=pts[0].x+(pts[pts.length-1].x-pts[0].x)*(k/count);
+               const pz=pts[0].z+(pts[pts.length-1].z-pts[0].z)*(k/count);
+               if(Math.hypot(tree.x-px,tree.z-pz)<=(1.1/2+0.6*tree.scale+0.3)){hitsPillar=true;break;}
+             }
+             if(deckY-treeTop>=3.0&&!hitsPillar)continue;
+           }else if(isRamp){
+             const yA=pts[0].y!==undefined?pts[0].y:M.heightAt(worldNoClear,pts[0].x,pts[0].z);
+             const yB=pts[pts.length-1].y!==undefined?pts[pts.length-1].y:M.heightAt(worldNoClear,pts[pts.length-1].x,pts[pts.length-1].z);
+             const deckY=(yA+(yB-yA)*alongT)-0.4;
+             const treeTop=(tree.baseY||M.heightAt(worldNoClear,tree.x,tree.z))+2.5*tree.scale;
+             if(deckY-treeTop>=3.0)continue;
+           }
+           clearedSet.add(tree.id);
+         }
+       }
+     }
+     for(const asset of (valid.assets||[])){
+       const spec=A?.get(asset.assetId);
+       const scale=asset.scale||1;
+       const w=(spec?.collision?.width||4)*scale, d=(spec?.collision?.depth||4)*scale;
+       const rot=(asset.rotation||0)*Math.PI/180;
+       const cos=Math.cos(-rot), sin=Math.sin(-rot);
+       const hx=w/2, hz=d/2;
+       for(const tree of autoTrees){
+         if(clearedSet.has(tree.id))continue;
+         const dx=tree.x-asset.x, dz=tree.z-asset.z;
+         const lx=dx*cos-dz*sin, lz=dx*sin+dz*cos;
+         const cx=Math.max(-hx,Math.min(hx,lx)), cz=Math.max(-hz,Math.min(hz,lz));
+         const treeRad=0.6*(tree.scale||1);
+         if((lx-cx)**2+(lz-cz)**2<=treeRad**2){
+           clearedSet.add(tree.id);
+         }
+       }
+     }
+     return Array.from(clearedSet);
+ }
  class MapEditor{
   constructor(root,{lesson,onChange=()=>{},onNotice=()=>{}}={}){
    this.root=root;this.onChange=onChange;this.onNotice=onNotice;this.previewViewMode='surface';this.caveStation=0;this.history=[];this.future=[];this.stroke=null;this.riverDraft=null;this.riverDrag=null;this.roadDraft=null;this.roadDrag=null;this.roadSketch=null;this.hoverPoint=null;this.section=null;this.processFocus=null;this.previewLesson=null;this.lesson=L.clone(lesson||L.defaultLesson());this.view=null;this.selectedProcessId=this.lesson?.processLessons?.[0]?.id||null;this.pickingProcessFocus=false;
@@ -335,67 +398,7 @@
     // building is still placed
     if(valid!==plain&&over(valid)&&!over(plain)){valid=plain;entryReport=null;text=plainText+' (수업 크기 한도 때문에 출입 자동 연결은 하지 않았습니다.)';}
    }
-   if(valid.schema===2){
-     const worldNoClear=L.worldFor({...valid,clearedTrees:[]});
-     const autoTrees=worldNoClear.trees||[];
-     const clearedSet=new Set(valid.clearedTrees||[]);
-     for(const seg of (worldNoClear.segments||[])){
-       const pts=(seg.points&&seg.points.length>=2)?seg.points:[seg.a,seg.b];
-       const w=seg.width||6.4, r=w/2+0.6;
-       const isBridge=seg.type==='bridge', isRamp=seg.type==='ramp';
-       for(const tree of autoTrees){
-         if(clearedSet.has(tree.id))continue;
-         let minDist=Infinity, alongT=0;
-         for(let i=0;i+1<pts.length;i++){
-           const proj=M.pointDistance(tree.x,tree.z,pts[i],pts[i+1]);
-           if(proj.distance<minDist){minDist=proj.distance;alongT=(i+proj.t)/(pts.length-1);}
-         }
-         if(minDist<=r){
-           if(isBridge){
-             const yA=pts[0].y!==undefined?pts[0].y:M.heightAt(worldNoClear,pts[0].x,pts[0].z);
-             const yB=pts[pts.length-1].y!==undefined?pts[pts.length-1].y:M.heightAt(worldNoClear,pts[pts.length-1].x,pts[pts.length-1].z);
-             const deckY=(yA+(yB-yA)*alongT)-0.4;
-             const treeTop=(tree.baseY||M.heightAt(worldNoClear,tree.x,tree.z))+2.5*tree.scale;
-             let hitsPillar=false;
-             const len=Math.hypot(pts[pts.length-1].x-pts[0].x,pts[pts.length-1].z-pts[0].z);
-             const count=Math.max(1,Math.round(len/12));
-             for(let k=0;k<=count;k++){
-               const px=pts[0].x+(pts[pts.length-1].x-pts[0].x)*(k/count);
-               const pz=pts[0].z+(pts[pts.length-1].z-pts[0].z)*(k/count);
-               if(Math.hypot(tree.x-px,tree.z-pz)<=(1.1/2+0.6*tree.scale+0.3)){hitsPillar=true;break;}
-             }
-             if(deckY-treeTop>=3.0&&!hitsPillar)continue;
-           }else if(isRamp){
-             const yA=pts[0].y!==undefined?pts[0].y:M.heightAt(worldNoClear,pts[0].x,pts[0].z);
-             const yB=pts[pts.length-1].y!==undefined?pts[pts.length-1].y:M.heightAt(worldNoClear,pts[pts.length-1].x,pts[pts.length-1].z);
-             const deckY=(yA+(yB-yA)*alongT)-0.4;
-             const treeTop=(tree.baseY||M.heightAt(worldNoClear,tree.x,tree.z))+2.5*tree.scale;
-             if(deckY-treeTop>=3.0)continue;
-           }
-           clearedSet.add(tree.id);
-         }
-       }
-     }
-     for(const asset of (valid.assets||[])){
-       const spec=A?.get(asset.assetId);
-       const scale=asset.scale||1;
-       const w=(spec?.collision?.width||4)*scale, d=(spec?.collision?.depth||4)*scale;
-       const rot=(asset.rotation||0)*Math.PI/180;
-       const cos=Math.cos(-rot), sin=Math.sin(-rot);
-       const hx=w/2, hz=d/2;
-       for(const tree of autoTrees){
-         if(clearedSet.has(tree.id))continue;
-         const dx=tree.x-asset.x, dz=tree.z-asset.z;
-         const lx=dx*cos-dz*sin, lz=dx*sin+dz*cos;
-         const cx=Math.max(-hx,Math.min(hx,lx)), cz=Math.max(-hz,Math.min(hz,lz));
-         const treeRad=0.6*(tree.scale||1);
-         if((lx-cx)**2+(lz-cz)**2<=treeRad**2){
-           clearedSet.add(tree.id);
-         }
-       }
-     }
-     valid.clearedTrees=Array.from(clearedSet);
-   }
+   if(valid.schema===2)valid.clearedTrees=treesCleared(valid);
    // the lesson's size: an edit may not take it over L.EDIT_BYTES (it may still shrink a lesson that is over).
    // Entrances joined on their own are left out first: the building is still placed.
    if(over(valid)){
@@ -448,7 +451,7 @@
   transform(){const b=this.bounds(),scale=Math.min(560/(b.maxX-b.minX),560/(b.maxZ-b.minZ));return {...b,scale,ox:(600-(b.maxX-b.minX)*scale)/2,oz:(600-(b.maxZ-b.minZ)*scale)/2};}
   pointer(event){const rect=this.canvas.getBoundingClientRect(),t=this.transform();return {x:((event.clientX-rect.left)*600/rect.width-t.ox)/t.scale+t.minX,z:((event.clientY-rect.top)*600/rect.height-t.oz)/t.scale+t.minZ};}
   isBrush(){return ['land','water','raise','lower','smooth'].includes(this.$('tool').value);}
-  paint(x,z){if(!this.stroke)return;try{const tool=this.$('tool').value;if(this.lesson.schema!==2)throw Error('새 지형으로 복사한 뒤 지형 붓을 사용해 주세요.');const map=this.lesson.map,b=this.bounds(),vertex=['raise','lower','smooth'].includes(tool),i=vertex?Math.round((x-b.minX)/12):Math.floor((x-b.minX)/12),j=vertex?Math.round((z-b.minZ)/12):Math.floor((z-b.minZ)/12),id=i+','+j;if(this.stroke.visited.has(id))return;this.stroke.visited.add(id);this.modifyBrush(this.lesson,x,z);this.draw();}catch(error){this.lesson=this.stroke.before;this.stroke=null;this.render();this.notice(EM.explain(error,{role:'teacher'}),true);}}
+  paint(x,z){if(!this.stroke)return;try{const tool=this.$('tool').value;if(this.lesson.schema!==2)throw Error('새 지형으로 복사한 뒤 지형 붓을 사용해 주세요.');const map=this.lesson.map,b=this.bounds(),vertex=['raise','lower','smooth'].includes(tool),i=vertex?Math.round((x-b.minX)/12):Math.floor((x-b.minX)/12),j=vertex?Math.round((z-b.minZ)/12):Math.floor((z-b.minZ)/12),id=i+','+j;if(this.stroke.visited.has(id))return;this.stroke.visited.add(id);const kept=L.clone(this.lesson);this.modifyBrush(this.lesson,x,z);if(this.stroke.beforeBytes===undefined)this.stroke.beforeBytes=L.bytesOf(this.stroke.before);const bytes=L.bytesOf(this.lesson);if(bytes>L.EDIT_BYTES&&bytes>this.stroke.beforeBytes){this.lesson=kept;if(!this.stroke.capped){this.stroke.capped=true;this.notice(`수업 크기가 편집 한도(${L.EDIT_BYTES/1000}KB)에 닿아 붓이 여기서 멈췄어요. 손을 떼면 여기까지 저장돼요.`,true);}return;}this.draw();}catch(error){this.lesson=this.stroke.before;this.stroke=null;this.render();this.notice(EM.explain(error,{role:'teacher'}),true);}}
   endStroke(){if(!this.stroke)return;const before=this.stroke.before,next=this.lesson;this.stroke=null;this.lesson=before;try{this.commit(next,'지형 붓 편집을 적용했습니다.');}catch(error){this.fill();this.render();this.notice(EM.explain(error,{role:'teacher'}),true);}}
   modifyBrush(lesson,x,z){const map=lesson.map;if(!map)throw Error('새 지형으로 복사한 뒤 사용해 주세요.');const world=L.worldFor(lesson),b=world.bounds,tool=this.$('tool').value,vertex=['raise','lower','smooth'].includes(tool),i=vertex?Math.round((x-b.minX)/12):Math.floor((x-b.minX)/12),j=vertex?Math.round((z-b.minZ)/12):Math.floor((z-b.minZ)/12),radius=Number(this.$('brush').value);if(i<0||j<0||i>=map.width+(vertex?1:0)||j>=map.depth+(vertex?1:0))throw Error('MAP_EDIT_POSITION');
    const field=vertex?'heightEdits':'cellEdits',edits=new Map(map[field].map(edit=>[edit.i+','+edit.j,edit]));for(let dj=-radius;dj<=radius;dj++)for(let di=-radius;di<=radius;di++){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=map.width+(vertex?1:0)||nj>=map.depth+(vertex?1:0)||Math.hypot(di,dj)>radius+.25)continue;const id=ni+','+nj;if(!vertex){edits.set(id,{i:ni,j:nj,land:tool==='land'});continue;}const current=world.terrain.heights[nj*(map.width+1)+ni];let height=current;if(tool==='smooth'){const nearby=[];for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ix=ni+dx,iz=nj+dz;if(ix>=0&&iz>=0&&ix<=map.width&&iz<=map.depth)nearby.push(world.terrain.heights[iz*(map.width+1)+ix]);}height=(current+nearby.reduce((a,b)=>a+b,0)/nearby.length)/2;}else height=current+(tool==='raise'?1:-1)/(1+Math.hypot(di,dj)*.6);edits.set(id,{i:ni,j:nj,height:Math.round(Math.max(.6,Math.min(32,height))*1000)/1000});}map[field]=[...edits.values()];
@@ -525,7 +528,8 @@
    };
    // the lesson's size bounds it too (L.EDIT_BYTES): when not everything fits, about 15% of the room left
    // after the rest of the lesson stays free for drawing
-   const sizeWith=graph=>L.bytesOf({...next,map:{...next.map,roadMode:'manual',roadGraph:graph}});
+   // (with the trees the saving will clear under the roads, as commit does)
+   const sizeWith=graph=>{const lesson={...next,map:{...next.map,roadMode:'manual',roadGraph:graph}};let cleared=null;if(lesson.schema===2&&graph.segments.length)try{cleared=treesCleared(lesson);}catch(e){cleared=null;}return L.bytesOf(cleared?{...lesson,clearedTrees:cleared}:lesson);};
    let count=order.length;
    if(!fits||sizeWith(graphOf(count))>L.EDIT_BYTES){
     const base=sizeWith({version:1,nodes:[],segments:[]}),target=base+(L.EDIT_BYTES-base)*.85;

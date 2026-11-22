@@ -1072,6 +1072,44 @@ t('map editor: underground view in the 3D layer: draw a cave, open its view, wal
   assert.deepEqual(await f.evaluate(() => { const v = window.EduWorldTeacher.mapEditor().view; return { fog: Boolean(v.scene.fog), labels: v.labels.every((l) => l.visible) }; }), { fog: false, labels: true });
 });
 
+// Island bridges (generation 2 archipelago): the deck follows the bridge's slope (a level deck stood out of
+// the road at the low end), and the railings stop before a junction with a ground road.
+t('map view: bridge decks slope with the bridge; railings stop before the junctions', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c20');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForFunction(() => Boolean(window.EduWorldTeacher.mapEditor()?.e3d?.fold), null, { timeout: 30000 });
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.fold(false));
+  await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); ed.lesson.seed = 999; ed.$('terrain').value = 'archipelago'; ed.applySettings(); });
+  const hex = (c) => new THREE.Color(c).convertSRGBToLinear().getHex();
+  await f.waitForFunction((deck) => window.EduWorldTeacher.mapEditor().view.scene.children.some((m) => m.isMesh && m.material?.color?.getHex() === deck), await f.evaluate((c) => new THREE.Color(c).convertSRGBToLinear().getHex(), 0xb5a995), { timeout: 30000 });
+  const result = await f.evaluate(() => {
+    const ed = window.EduWorldTeacher.mapEditor(), M = window.EduMap, world = window.EduLessons.worldFor(ed.lesson), scene = ed.view.scene;
+    const colour = (c) => new THREE.Color(c).convertSRGBToLinear().getHex();
+    const vertices = (c) => scene.children.filter((m) => m.isMesh && m.material?.color?.getHex() === colour(c)).flatMap((m) => { const a = m.geometry.attributes.position.array, out = []; for (let i = 0; i < a.length; i += 3) out.push({ x: a[i], y: a[i + 1], z: a[i + 2] }); return out; });
+    const bridges = world.segments.filter((s) => s.type === 'bridge');
+    let worstDeck = 0;
+    for (const v of vertices(0xb5a995)) {
+      // (a corner where two bridges leave one point may be nearer the other one: the least miss counts)
+      let miss = Infinity;
+      for (const b of bridges) {
+        const p = M.pointDistance(v.x, v.z, b.a, b.b);
+        if (p.distance > 3.5) continue;
+        const yA = world.nodeById.get(b.from).y, yB = world.nodeById.get(b.to).y, line = yA + (yB - yA) * p.t;
+        miss = Math.min(miss, Math.max(0, v.y - line - 0.01, line - 0.41 - v.y)); // (the deck is 0.4 thick, its top on the line)
+      }
+      worstDeck = Math.max(worstDeck, miss);
+    }
+    const junctions = [...new Set(bridges.flatMap((b) => [b.from, b.to]))].filter((id) => world.adjacency.get(id).some((e) => e.type !== 'bridge' && e.type !== 'ramp')).map((id) => world.nodeById.get(id));
+    const rails = vertices(0x5a6358);
+    const nearest = Math.min(...junctions.flatMap((n) => rails.map((v) => Math.hypot(v.x - n.x, v.z - n.z))));
+    return { bridges: bridges.length, junctions: junctions.length, worstDeck, nearest };
+  });
+  assert.ok(result.bridges >= 2 && result.junctions >= 2, JSON.stringify(result));
+  assert.ok(result.worstDeck < 0.02, `the deck leaves the bridge line by ${result.worstDeck.toFixed(2)}`);
+  assert.ok(result.nearest > 3.5, `a railing ${result.nearest.toFixed(2)} from a junction's middle`);
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded
