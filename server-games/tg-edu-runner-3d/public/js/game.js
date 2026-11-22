@@ -860,6 +860,30 @@ function roadStrip(from, to) {
 }
 const roadStripMat = new THREE.MeshLambertMaterial({ map: stripTex });
 
+/**
+ * The road between two distances, left open at the gaps (S.gaps), with the edge of the road under each side of a gap
+ * so the hole reads as one. Adds the meshes to root; returns the strips (their geometry is the stretch's own).
+ */
+function addRoad(root, from, to) {
+  const strips = [];
+  let at = from;
+  const piece = (a, b) => { if (b - a > 0.05) { const m = roadStrip(a, b); root.add(m); strips.push(m); } };
+  for (const g of S.gaps) {
+    if (g.b <= from || g.a >= to) continue;
+    piece(at, Math.max(at, g.a));
+    for (const [d, z] of [[g.a, -(g.a - 0.3)], [g.b, -(g.b + 0.3)]]) {
+      if (d <= from || d >= to) continue;
+      root.add(wallBox(HALF_W * 2, 1.6, 0.6, 0, getTrackY(d) - 0.8, z)); // the edge of the road under it
+      const lip = box(HALF_W * 2, 0.06, 0.6, 0xffd731); // a bright edge, seen from far
+      lip.position.set(0, getTrackY(d) + 0.03, z);
+      root.add(lip);
+    }
+    at = Math.max(at, g.b);
+  }
+  piece(at, to);
+  return strips;
+}
+
 function wallBox(w, h, depth, x, y, z) {
   const m = new THREE.Mesh(boxGeo, decoMat);
   m.scale.set(w, h, depth);
@@ -872,9 +896,7 @@ const turnAngle = (dir) => (dir < 0 ? Math.PI / 2 : -Math.PI / 2);
 /** The two roads drawn at a question junction until the student picks one. */
 function branch(seg, d, dir) {
   const r = segRoot(d, seg.phi + turnAngle(dir), seg.root.localToWorld(new THREE.Vector3(0, 0, -d)));
-  const strip = roadStrip(d + HALF_W, d + HALF_W + BRANCH_LEN);
-  r.root.add(strip);
-  return { dir, root: r.root, strips: [strip] };
+  return { dir, root: r.root, strips: addRoad(r.root, d + HALF_W, d + HALF_W + BRANCH_LEN) };
 }
 
 /** Take a stretch (or a branch) out of the scene. Only its own road strips are disposed: the pooled objects
@@ -889,8 +911,7 @@ function addSeg(d0, phi, at) {
   const k = pathSegs.length;
   const end = turnPoints[k]; // the turn that ends this stretch (none: it runs to the finish)
   const seg = { d0, d1: end ? end.d : Infinity, phi, ...segRoot(d0, phi, at), ghosts: [] };
-  seg.strips = [roadStrip(k === 0 ? -40 : d0 + HALF_W, end ? end.d + HALF_W : S.finishDist + 90)];
-  seg.root.add(seg.strips[0]);
+  seg.strips = addRoad(seg.root, k === 0 ? -40 : d0 + HALF_W, end ? end.d + HALF_W : S.finishDist + 90);
   if (end && end.kind === 'corner') {
     seg.root.add(wallBox(HALF_W * 2 + 1.6, 2.6, 0.8, 0, 1.3, -(end.d + HALF_W + 0.4))); // ahead
     seg.root.add(wallBox(0.8, 2.6, HALF_W * 2 + 0.8, -end.dir * (HALF_W + 0.4), 1.3, -end.d)); // the side it does not go
@@ -923,6 +944,7 @@ function resetPath() {
     ...S.gateDist.map((d, q) => ({ d, dir: null, kind: 'gate', q, done: false })),
   ].sort((a, b) => a.d - b.d);
   S.turnDs = turnPoints.map(t => t.d);
+  S.gaps = game.course.objects.filter(o => o.type === 'gap').map(o => ({ a: o.d - o.len / 2, b: o.d + o.len / 2, id: o.id }));
   // a run that resumes: the turns behind it are taken (a question to the side of its answer)
   for (const t of turnPoints) {
     if (t.d > S.d) break;
@@ -1070,6 +1092,8 @@ function initRun(resume) {
     gateChoice: null,
     waiting: false, // stopped before a junction until a side is picked
     turnQueued: null, // the corner the runner will turn at (its arrow was pressed in time)
+    falling: 0, // seconds left of a fall into a gap
+    fell: null, // the gap fallen into (once each)
     yawLag: 0, // the runner turns over a moment after the world has turned
   };
 
@@ -1216,7 +1240,7 @@ function spawnAhead() {
   while (S.courseIndex < objects.length && objects[S.courseIndex].d < until) {
     const object = objects[S.courseIndex++];
     const { d, lane } = object;
-    if (d < S.d - 14 || S.consumed.has(object.id) || object.type === 'turn') continue;
+    if (d < S.d - 14 || S.consumed.has(object.id) || object.type === 'turn' || object.type === 'gap') continue;
     if (object.type === 'item') {
       // 아이템 스폰
       const item = acquire(itemPool);
@@ -1350,6 +1374,31 @@ function takeTurn(t) {
   S.yawLag -= turnAngle(t.dir);
   S.lane = 0;
   S.x = 0;
+}
+
+const overGap = () => S.gaps.some(g => S.d > g.a - 0.2 && S.d < g.b + 0.2);
+
+/** Not in the air over a gap: a hit (a shield bounces the runner over instead; nothing while still invulnerable). */
+function fallIn(gap) {
+  S.fell = gap.id; // once per gap
+  if (S.inv <= 0) reportInteraction(gap.id);
+  if (S.shield && S.inv <= 0) {
+    S.shield = false;
+    shieldMesh.visible = false;
+    S.vy = 8; // a hop over the gap
+    sfx.shieldBreak();
+    showExpl('🛡️ 실드가 막았어요', true, 900);
+    updateHud();
+    return;
+  }
+  S.falling = 0.7;
+  S.vy = -3;
+  sfx.hit();
+  if (S.inv <= 0) {
+    S.inv = 1.3;
+    showExpl(stumble('발을 헛디뎠어요!'), false, 1400);
+  }
+  updateHud();
 }
 
 /** A corner not taken: the wall, as an obstacle (nothing while boosting or still invulnerable). */
@@ -1506,8 +1555,18 @@ function update(dt) {
     for (const g of seg.ghosts) g.root.visible = seg.root.visible;
   }
   S.vy -= 25 * dt;
-  S.y = Math.max(0, S.y + S.vy * dt);
-  if (S.y === 0 && S.vy < 0) S.vy = 0;
+  // a gap in the road: over it in the air, or falling in (the wings of a boost carry the runner over)
+  const gap = S.gaps.find(g => S.d > g.a && S.d < g.b);
+  if (gap && S.fell !== gap.id && S.falling <= 0 && S.y <= 0 && S.boostTimer <= 0) fallIn(gap);
+  if (S.falling > 0) {
+    // down into the gap, then back on the road past it (not before the runner is past the gap)
+    S.y = Math.max(-9, S.y + S.vy * dt);
+    S.falling = Math.max(0.001, S.falling - dt);
+    if (S.falling <= 0.001 && !overGap()) { S.falling = 0; S.y = 0; S.vy = 0; S.inv = Math.max(S.inv, 0.8); }
+  } else {
+    S.y = Math.max(0, S.y + S.vy * dt);
+    if (S.y === 0 && S.vy < 0) S.vy = 0;
+  }
 
   // 현재 위치의 지형 고저차 및 경사각 계산
   const groundY = getTrackY(S.d);
@@ -1540,6 +1599,7 @@ function update(dt) {
   armL.rotation.x = -runSw;
   armR.rotation.x = runSw;
   blob.position.set(S.x, groundY + 0.03, -S.d);
+  blob.visible = !S.falling && !overGap();
 
   // 러닝 풋스텝 발소리 (지면 접촉 시 리듬감 있는 가벼운 탭음)
   if (S.y === 0 && S.sliding <= 0) {

@@ -15,6 +15,8 @@
   // Corners stay this far after a question junction (or the start) and before the next one (or the finish).
   const TURN_AFTER = 34;
   const TURN_BEFORE = 48;
+  // Gaps in the road (to jump over; falling in is a hit): this long, clear of the turns and the question junctions.
+  const GAP_LEN = 3;
   function createCourse(map, random = Math.random) {
     const base = SPEED[map.rules.speed] || 12;
     const gap = map.rules.timeLimit * base * 1.4 + 38;
@@ -47,8 +49,17 @@
       const first = random() < 0.5 ? -1 : 1;
       for (let k = 0; k < n; k++) turns.push({ d: Math.round(from + (to - from) * (k + 0.25 + random() * 0.5) / n), dir: k % 2 ? -first : first });
     }
-    const kept = objects.filter(o => !turns.some(t => o.d > t.d - 16 && o.d < t.d + 14));
+    // Gaps: drawn after the corners (a seed still keeps its objects); d is the middle of the gap.
+    const gaps = [];
+    for (let i = 0; i + 1 < anchors.length; i++) {
+      const to = anchors[i + 1] - 40;
+      for (let d = anchors[i] + (i === 0 ? 30 : 24) + random() * 14; d < to; d += 38 + random() * 34) {
+        if (random() < 0.75 && !turns.some(t => Math.abs(t.d - d) < 22)) gaps.push(Math.round(d));
+      }
+    }
+    const kept = objects.filter(o => !turns.some(t => o.d > t.d - 16 && o.d < t.d + 14) && !gaps.some(g => o.d > g - 12 && o.d < g + 10));
     turns.forEach((t, k) => kept.push({ id: 'turn-' + k, type: 'turn', d: t.d, lane: 0, dir: t.dir }));
+    gaps.forEach((d, k) => kept.push({ id: 'gap-' + k, type: 'gap', d, lane: 0, len: GAP_LEN }));
     kept.sort((a, b) => a.d - b.d);
     return { base, gateDist, finishDist, objects: kept };
   }
@@ -156,7 +167,8 @@
       if (!object || p.consumed.has(object.id)) return '이미 처리되었거나 존재하지 않는 오브젝트입니다.';
       const radius = object.type === 'coin' && p.magnetUntil > 0 && p.magnetUntil + MAGNET_GRACE_MS > event.timeMs ? 17 : 2;
       if (Math.abs(object.d - event.distance) > radius) return '오브젝트 위치가 올바르지 않습니다.';
-      if (object.type === 'obstacle' || object.type === 'turn') { // 'turn': a corner the runner did not take
+      // 'turn': a corner the runner did not take; 'gap': a gap in the road the runner fell into
+      if (object.type === 'obstacle' || object.type === 'turn' || object.type === 'gap') {
         if (p.boostUntil > event.timeMs) { if (!p.out) p.score += 25; }
         else if (p.invUntil > event.timeMs) {
           // still invulnerable here (the screen's timer can end a frame earlier): the hit does nothing
@@ -193,5 +205,5 @@
     }
     return null;
   }
-  return { seededRandom, courseFor, COUNTDOWN_MS, COUNTDOWN_LAST_MS, SPEED, MAGNET_GRACE_MS, STUMBLE_MS, createCourse, createProgress, snapshot, applyEvent, hideAnswers, revealFor, progressFor };
+  return { seededRandom, courseFor, COUNTDOWN_MS, COUNTDOWN_LAST_MS, SPEED, MAGNET_GRACE_MS, STUMBLE_MS, GAP_LEN, createCourse, createProgress, snapshot, applyEvent, hideAnswers, revealFor, progressFor };
 });

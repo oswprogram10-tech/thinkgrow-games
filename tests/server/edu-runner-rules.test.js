@@ -157,7 +157,7 @@ test('rules: corners lie only between two questions, clear of the junctions; obj
     // two corners with no question between them turn opposite ways (the path does not come round onto itself)
     turns.forEach((t, i) => { const u = turns[i + 1]; if (u && !c.gateDist.some((g) => g > t.d && g < u.d)) assert.equal(u.dir, -t.dir); });
     // the corners are drawn after the objects: the objects keep the ids (and places) they were made with, in order
-    const n = c.objects.filter((o) => o.type !== 'turn').map((o) => Number(o.id.replace('track-', '')));
+    const n = c.objects.filter((o) => o.id.startsWith('track-')).map((o) => Number(o.id.replace('track-', '')));
     assert.ok(n.every((x, i) => i === 0 || x > n[i - 1]));
   }
   assert.equal(Rules.courseFor({ rules: map.rules, questions: [{}] }, 1).objects.some((o) => o.type === 'turn'), false, 'one question: no corner');
@@ -173,4 +173,26 @@ test('rules: a corner not taken is a hit (a stumble with the golem, a heart with
   const g = setup([{ type: 'turn', d: 30, dir: 1 }], { chaser: true });
   g.apply('interaction', g.at(2500, 30, { objectId: 't-0' }));
   assert.deepEqual([g.p.lives, g.p.stumbleUntil > 0], [3, true]);
+});
+
+test('rules: gaps are clear of the corners, the junctions and the start; objects there are taken away; falling in is a hit', () => {
+  const map = { rules: { speed: 'NORMAL', timeLimit: 10 }, questions: Array.from({ length: 6 }, () => ({})) };
+  let total = 0;
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const c = Rules.courseFor(map, seed);
+    const turns = c.objects.filter((o) => o.type === 'turn');
+    const gaps = c.objects.filter((o) => o.type === 'gap');
+    total += gaps.length;
+    for (const g of gaps) {
+      assert.equal(g.len, Rules.GAP_LEN);
+      assert.ok(turns.every((t) => Math.abs(t.d - g.d) >= 22), `seed ${seed}: gap ${g.d} clear of the corners`);
+      assert.ok(c.gateDist.every((q) => g.d < q - 39 || g.d > q + 23), `seed ${seed}: gap ${g.d} clear of the junctions`);
+      assert.ok(g.d >= 30 && g.d < c.finishDist - 39);
+      assert.ok(c.objects.every((o) => o === g || o.d <= g.d - 12 || o.d >= g.d + 10), `seed ${seed}: nothing at gap ${g.d}`);
+    }
+  }
+  assert.ok(total >= 5, 'gaps are there');
+  const { p, at, apply } = setup([{ type: 'gap', d: 30, len: 3 }]);
+  assert.equal(apply('interaction', at(2500, 29.6, { objectId: 't-0' })), null);
+  assert.equal(p.lives, 2, 'without the golem: a heart');
 });
