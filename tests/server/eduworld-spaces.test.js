@@ -492,13 +492,18 @@ function withObject({ at = false } = {}) {
 test('eduworld spaces (objects): a piece the teacher put in a room can be an object to look at, with a title, a text and a question', () => {
   const lesson = withObject();
   const room = S.resolve(lesson, 'b-shop').profile;
-  assert.deepEqual(room.objects.map((o) => [o.id, o.title]), [['my-display-1', WORDS.title]]);
+  assert.deepEqual(room.objects.map((o) => o.id), ['my-display-1']);
   const object = S.objectIn(lesson, 'interior:b-shop', 'my-display-1');
   assert.equal(object.text, WORDS.text);
   assert.equal(object.question, WORDS.question);
   // its words are not part of the room's shape: the room is the same with them taken out (a student's copy)
   const titleOnly = withLayout(lesson, 'b-shop', { added: [{ ...S.bindingList(lesson)[0].layout.added[0], info: { title: WORDS.title } }] });
   assert.equal(S.resolve(titleOnly, 'b-shop').profile.id, room.id);
+  // (and a new title is read from the lesson, not from the room kept for its shape)
+  const renamed = withLayout(lesson, 'b-shop', { added: [{ ...S.bindingList(lesson)[0].layout.added[0], info: { title: '새 저울' } }] });
+  const near = { spaceId: 'interior:b-shop', x: object.x, z: object.z + object.depth / 2 + 0.5 };
+  assert.equal(S.nearObject(renamed, near).title, '새 저울');
+  assert.equal(S.nearObject(lesson, near).title, WORDS.title);
   // near it: within 1.5 of its edge
   assert.equal(S.nearObject(lesson, { spaceId: 'interior:b-shop', x: object.x, z: object.z + object.depth / 2 + 1.4 })?.id, 'my-display-1');
   assert.equal(S.nearObject(lesson, { spaceId: 'interior:b-shop', x: object.x, z: object.z + object.depth / 2 + 1.6 }), null);
@@ -571,4 +576,25 @@ test('eduworld spaces (objects, server): a process step done in front of an obje
   for (const sign of [1, -1]) { const p = { x: object.x, z: object.z + sign * (object.depth / 2 + 0.5) }; if (S.interiorWalkable(entry.profile, p.x, p.z)) { Object.assign(actor(0), p); break; } }
   assert.equal(answer(0).submitted, true);
   assert.equal(room.snapshot(teacher, 'c1').run.processResponses[0].answer, '보였어요');
+});
+
+test('eduworld spaces (objects, server): in a pair lesson, the guide (who does not walk) answers a step at an object from anywhere', () => {
+  const lesson = withObject({ at: true });
+  const clock = { t: 1e6 }, data = empty();
+  data.classes.c1 = { id: 'c1', ownerId: null, title: '우리 반', code: null, students: [], currentRun: null };
+  const room = new Classroom(new MemoryStore(data), { classId: 'c1', packVersion: '1', now: () => clock.t });
+  const who = (role, n) => ({ actor_id: `${role}-c1-${n}`, role, game_id: 'tg-eduworld-3d', class_id: 'c1', room_code: 'room', run_id: 'r1', version: '1.0.0', display_name: role === 'teacher' ? '선생님' : `학생${n}` });
+  const teacher = room.contextActor(who('teacher', 1)), students = [1, 2].map((n) => room.contextActor(who('student', n)));
+  const rec = room.createLesson(teacher, lesson), pub = room.publish(teacher, rec.id, rec.version);
+  students.forEach((st, i) => room.connect(st, `tab-student-${i + 1}`));
+  const run = room.data.runs[room.start(teacher, { classId: 'c1', lessonId: rec.id, revisionId: pub.revisions[0].id, mode: 'lesson' }).run.id];
+  const process = run.lesson.processLessons[0];
+  room.control(teacher, { classId: 'c1', runId: run.id, action: 'process_start', processId: process.id });
+  room.control(teacher, { classId: 'c1', runId: run.id, action: 'process_step', stepIndex: 1 });
+  let n = 0;
+  const answer = (st, i) => { try { return room.command(st, { classId: 'c1', runId: run.id, requestId: 'req-pair-' + String(++n).padStart(4, '0'), round: 0, action: 'process_answer', processId: process.id, stepId: process.steps[1].id, answer: '봤어요' }, `tab-student-${i + 1}`); } catch (error) { return { error: error.message }; } };
+  const pair = run.pairs.find((p) => p.members.includes(students[0].id)), roles = Object.fromEntries(pair.members.map((id) => [id, room.role(pair, id)]));
+  const guide = students.findIndex((st) => roles[st.id] === 'navigator'), walker = 1 - guide;
+  assert.equal(answer(students[guide], guide).submitted, true, 'the guide answers from where they are');
+  assert.equal(answer(students[walker], walker).error, 'OBJECT_TOO_FAR', 'the walker answers in front of the object');
 });

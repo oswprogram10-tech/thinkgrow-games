@@ -1240,7 +1240,7 @@
    // where a step is answered: anywhere, or in front of an object in a room (the objects the room editor made)
    fillStepPlaces(select,at){
     if(!select)return;const S=window.EduSpaces,options=[['','관찰 중인 지도 어디서나']];
-    for(const b of S?.bindingList(this.lesson)||[]){const entry=S.resolve(this.lesson,b.instanceId);for(const o of entry?.profile.objects||[])options.push([JSON.stringify({space:entry.spaceId,objectId:o.id}),entry.spec.name+' 안 · '+o.title]);}
+    for(const b of S?.bindingList(this.lesson)||[]){const entry=S.resolve(this.lesson,b.instanceId);for(const o of entry?.profile.objects||[])options.push([JSON.stringify({space:entry.spaceId,objectId:o.id}),entry.spec.name+' 안 · '+(S.objectIn(this.lesson,entry.spaceId,o.id)?.title||o.id)]);}
     const value=at?JSON.stringify({space:at.space,objectId:at.objectId}):'';if(value&&!options.some(o=>o[0]===value))options.push([value,'(없어진 물건)']);
     select.replaceChildren(...options.map(([v,text])=>{const o=document.createElement('option');o.value=v;o.textContent=text;return o;}));select.value=value;
    }

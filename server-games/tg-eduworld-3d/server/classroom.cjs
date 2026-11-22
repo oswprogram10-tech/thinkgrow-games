@@ -224,7 +224,8 @@ class Classroom{
     need(typeof input.stepId==='string'&&input.stepId===run.process.step.id,'STEP_MISMATCH',409);
     // a step done in front of an object: a student who walks (explore, or the pair's runner) answers there
     const at=run.process.step.at,me=run.actors[actor.id];
-    if(at&&me?.spaceId!==undefined){const o=Spaces.objectIn(run.lesson,at.space,at.objectId);need(o&&me.spaceId===at.space&&Spaces.objectDistance(o,me)<=Spaces.REACH,'OBJECT_TOO_FAR',409);}
+    const walks=me?.spaceId!==undefined&&(run.mode==='explore'||this.role(this.pairFor(run,actor.id),actor.id)==='runner'); // (the pair's guide does not walk: answers anywhere)
+    if(at&&walks){const o=Spaces.objectIn(run.lesson,at.space,at.objectId);need(o&&me.spaceId===at.space&&Spaces.objectDistance(o,me)<=Spaces.REACH,'OBJECT_TOO_FAR',409);}
     const answer=text(input.answer,500);
     const key=actor.id+':'+run.process.processId+':'+run.process.step.id;
     const responseItem={studentId:actor.id,studentName:actor.name,processId:run.process.processId,stepId:run.process.step.id,stepIndex:run.process.stepIndex,answer,submittedAt:this.now()};

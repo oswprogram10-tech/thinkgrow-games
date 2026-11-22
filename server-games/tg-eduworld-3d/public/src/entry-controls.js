@@ -45,8 +45,7 @@
   error(e){if(e.message==='ENTRY_CANCELLED')return;const text=explain[e.code||e.message]||window.EduMessages.explain(e,{role:(a=>a?a.role:'teacher')(this.getState()?.actor)});this.$('hint').textContent=text;this.onError(text);}
   async activate(){
    const state=this.getState(),a=this.actor();if(this.busy||this.closed||!spaceRun(state)||state.actor.role!=='student'||!a||state.run.frozen||state.run.status!=='running'||held(state.run))return;
-   if((a.spaceId||'outdoor')!=='outdoor'){const r=S.bySpace(state.run.lesson,a.spaceId);if(r&&Math.hypot(a.x-r.profile.exit.x,a.z-r.profile.exit.z)<=r.profile.exitRadius){if(!state.run.process)await this.command('exit');return;}const near=S.nearObject(state.run.lesson,a);if(near)await this.inspect(near.id);return;}
-   if(state.run.process)return;
+   if((a.spaceId||'outdoor')!=='outdoor'){const r=S.bySpace(state.run.lesson,a.spaceId);if(r&&Math.hypot(a.x-r.profile.exit.x,a.z-r.profile.exit.z)<=r.profile.exitRadius){await this.command('exit');return;}const near=S.nearObject(state.run.lesson,a);if(near)await this.inspect(near.id);return;}
    const entry=S.nearest(state.run.lesson,a);if(!entry)return;
    this.busy=true;this.cancelled=false;this.onTransition();this.$('hint').textContent='실내를 준비하고 있어요.';this.update();
    let token=null,timer;
@@ -74,7 +73,7 @@
    this.$('location').textContent=a?.locationName||(inside?'건물 안 · 1층':'마을 밖');
    const entry=inside?S.bySpace(run.lesson,a.spaceId):S.nearest(run.lesson,a||{}),exitReady=inside&&entry&&Math.hypot(a.x-entry.profile.exit.x,a.z-entry.profile.exit.z)<=entry.profile.exitRadius;
    this.$('action').hidden=!entry||inside&&!exitReady;this.$('action').textContent=inside?'나가기 · E':'들어가기 · E';
-   this.$('action').disabled=this.busy||run.frozen||run.status!=='running'||Boolean(run.process);
+   this.$('action').disabled=this.busy||run.frozen||run.status!=='running'||held(run);
    const near=inside?S.nearObject(run.lesson,a):null;this.$('inspect').hidden=!near;if(near)this.$('inspect').textContent='살펴보기 · '+near.title+(exitReady?'':' · E');this.$('inspect').disabled=this.busy||run.frozen||run.status!=='running'||held(run);
    if(this.card&&(!inside||a.spaceId!==this.card.space||!S.objectIn(run.lesson,this.card.space,this.card.id)||S.objectDistance(S.objectIn(run.lesson,this.card.space,this.card.id),a)>S.REACH+.5))this.closeCard();
    this.$('return').hidden=!inside;this.$('return').disabled=this.busy||run.frozen||run.status!=='running';
@@ -85,7 +84,7 @@
   // the object's card: its words come from the server (near it only); its question takes an answer for the teacher
   async inspect(objectId,answer){
    if(this.closed)return;const a=this.actor(),data={objectId,spaceEpoch:a?.spaceEpoch||0,...(answer!==undefined?{answer}:{})};
-   try{const result=await this.send('inspect',data);this.showCard(result.object,result.answer,answer!==undefined);}catch(e){this.error(e);}
+   try{const result=await this.send('inspect',data);if(this.closed)return;this.showCard(result.object,result.answer,answer!==undefined);this.update();}catch(e){this.error(e);}
   }
   showCard(object,answer,sent){
    if(!this.card||this.card.id!==object.id||this.card.space!==object.space){

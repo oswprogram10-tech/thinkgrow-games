@@ -326,8 +326,9 @@
   }
   // the pieces as the editor picks them: where each is and how big
   p.pieces=pieces.map(x=>{const b=bounds(x.parts);return{id:x.id,source:x.source,kind:x.kind,x:round(b.x),z:round(b.z),width:round(b.width),depth:round(b.depth),rotation:x.rotation,...(x.assetId?{assetId:x.assetId}:{}),...(x.info?{object:true}:{})};});
-  // the objects to look at: where they are and their title (their words are looked up from the lesson: see objectIn)
-  p.objects=p.pieces.filter(x=>x.object).map(({id,x,z,width,depth})=>({id,x,z,width,depth,title:pieces.find(y=>y.id===id).info.title}));
+  // the objects to look at: where they are (their title and words are looked up from the lesson, as a room
+  // is kept for its shape only: see objectIn)
+  p.objects=p.pieces.filter(x=>x.object).map(({id,x,z,width,depth})=>({id,x,z,width,depth}));
   // a back-wall window with something tall in front of it (a board, a shelf, a counter) is left out
   p.boxes=p.boxes.filter(b=>!b.name.startsWith('wall-north-window-')||!p.boxes.some(o=>!/^(wall|floor|door)/.test(o.name)&&o.z-o.depth/2<-d/2+.9&&(o.y||0)+o.height>1.15&&Math.abs(o.x-b.x)<(o.width+b.width)/2));
   freeze(p);
@@ -356,7 +357,8 @@
  function objectDistance(object,point){return Math.hypot(Math.max(0,Math.abs(point.x-object.x)-object.width/2),Math.max(0,Math.abs(point.z-object.z)-object.depth/2));}
  function nearObject(lesson,actor,maxDistance=REACH){
   const entry=actor&&bySpace(lesson,actor.spaceId);if(!entry)return null;let best=null;
-  for(const o of entry.profile.objects||[]){const d=objectDistance(o,actor);if(d<=maxDistance&&(!best||d<best.distance))best={...o,space:actor.spaceId,distance:d};}return best;
+  for(const o of entry.profile.objects||[]){const d=objectDistance(o,actor);if(d<=maxDistance&&(!best||d<best.distance))best={...o,space:actor.spaceId,distance:d};}
+  return best&&{...best,title:entry.binding.layout?.added?.find(a=>a.id===best.id)?.info?.title||''};
  }
  // a process step done in front of an object (step.at): the object is there
  function checkSteps(lesson){for(const p of lesson.processLessons||[])for(const step of p.steps)if(step.at&&!objectIn(lesson,step.at.space,step.at.objectId))fail('STEP_AT_INVALID');}
