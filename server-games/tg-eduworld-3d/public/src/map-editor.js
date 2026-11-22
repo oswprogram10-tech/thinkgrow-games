@@ -496,8 +496,9 @@
    for(const edge of extras){if(selected.size>=60||nodeIds.size>=50)break;if(!nodeIds.has(edge.from)&&!nodeIds.has(edge.to))continue;selected.add(edge.id);nodeIds.add(edge.from);nodeIds.add(edge.to);}
    const nodes=[],segments=[],safeId=new Map();
    for(const id of nodeIds){const point=world.nodeById.get(id);if(!point)continue;const nextId='n'+nodes.length;safeId.set(id,nextId);nodes.push({id:nextId,x:point.x,z:point.z});}
-   for(const id of selected){const edge=byId.get(id);if(!edge||!safeId.has(edge.from)||!safeId.has(edge.to))continue;const item={id:'s'+segments.length,from:safeId.get(edge.from),to:safeId.get(edge.to),width:edge.width||6.4};if(edge.controlPoints?.length)item.controlPoints=edge.controlPoints.map(p=>({x:p.x,z:p.z}));segments.push(item);}
-   next.map.roadMode='manual';next.map.roadGraph={version:1,nodes,segments};
+   for(const id of selected){const edge=byId.get(id);if(!edge||!safeId.has(edge.from)||!safeId.has(edge.to))continue;const item={id:'s'+segments.length,from:safeId.get(edge.from),to:safeId.get(edge.to),width:edge.width||6.4};if(edge.controlPoints?.length)item.controlPoints=edge.controlPoints.map(p=>({x:p.x,z:p.z}));if(edge.type==='bridge')item.type='bridge';segments.push(item);}
+   // (a generation 2 island bridge stays a bridge: only the version 2 graph has segment types)
+   next.map.roadMode='manual';next.map.roadGraph={version:segments.some(s=>s.type)?2:1,nodes,segments};
    return next.map.roadGraph;
   }
   snapRoadNode(graph,x,z,radius=7.5){let best=null;for(const node of graph.nodes){const distance=Math.hypot(node.x-x,node.z-z);if(distance<=radius&&(!best||distance<best.distance))best={node,distance};}return best?.node||null;}

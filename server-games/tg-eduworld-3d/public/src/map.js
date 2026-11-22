@@ -501,9 +501,15 @@ function attachWater(world,areas){
     const used=new Set();for(const edge of selected.values()){used.add(edge.from);used.add(edge.to);}
     const main=[...used].filter(id=>pieceOf.get(id)===0).map(id=>nodeById.get(id));
     const pieces=new Map();for(const id of used){const piece=pieceOf.get(id);if(piece>0){if(!pieces.has(piece))pieces.set(piece,[]);pieces.get(piece).push(nodeById.get(id));}}
+    // (the deck runs straight between its two ends: it must not go into the ground on the way, as a road
+    // drawn by hand may not either, so the nearest pair that clears the ground is taken)
+    const ground={bounds:{minX,minZ,maxX:minX+w*CELL,maxZ:minZ+h*CELL},terrain:{width:w,depth:h,cellSize:CELL,cells,heights}};
+    const clears=(a,b,d)=>{const steps=Math.ceil(d/2);for(let k=1;k<steps;k++){const t=k/steps;if(a.y+(b.y-a.y)*t<heightAt(ground,a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t)-.05)return false;}return true;};
     for(const island of pieces.values()){
-     let best=null;for(const a of main)for(const b of island){const d=Math.hypot(a.x-b.x,a.z-b.z);if(!best||d<best.d)best={a,b,d};}
-     if(!best||best.d>120||Math.abs(best.a.y-best.b.y)/best.d>MAX_GRADE)continue;
+     const pairs=[];for(const a of main)for(const b of island){const d=Math.hypot(a.x-b.x,a.z-b.z);if(d<=120&&Math.abs(a.y-b.y)/d<=MAX_GRADE)pairs.push({a,b,d});}
+     pairs.sort((p,q)=>p.d-q.d||(p.a.id+p.b.id<q.a.id+q.b.id?-1:1));
+     const best=pairs.find(p=>clears(p.a,p.b,p.d));
+     if(!best)continue;
      const bridge={id:'bridge:'+edgeKey(best.a,best.b),from:best.a.id,to:best.b.id,a:{x:best.a.x,z:best.a.z},b:{x:best.b.x,z:best.b.z},width:6.4,type:'bridge'};
      add(bridge);
     }

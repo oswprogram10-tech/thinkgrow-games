@@ -283,3 +283,23 @@ test('eduworld map: in generation 2 a land change in one corner moves no buildin
   assert.deepEqual(sig(M.generate(11, { ...map, ...edit })), sig(M.generate(11, map)));
   assert.notDeepEqual(sig(M.generate(11, gen1({ ...map, ...edit }))), sig(M.generate(11, gen1(map))), 'the old shared stream did move them');
 });
+
+test('eduworld editor: a generation 2 island map turns into hand-drawn roads with its bridges kept', () => {
+  require(join(SRC, 'map-editor.js'));
+  const P = globalThis.window.EduMapEditor.prototype;
+  let bridges = 0;
+  for (const seed of [999, 11, 7919, 42]) for (const layout of ['town', 'loops', 'branches']) {
+    const lesson = L.defaultLesson('english', 731204);
+    lesson.seed = seed; lesson.map = { ...lesson.map, terrain: 'archipelago', layout };
+    const world = L.worldFor(lesson);
+    for (const e of world.segments.filter((s) => s.type === 'bridge')) {
+      const a = world.nodeById.get(e.from), b = world.nodeById.get(e.to);
+      for (let t = 0.05; t < 1; t += 0.05) assert.ok(a.y + (b.y - a.y) * t >= M.heightAt(world, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t) - 0.06, `seed ${seed}: a bridge goes into the ground`);
+    }
+    const next = L.clone(lesson);
+    P.ensureManualRoad.call({ lesson }, next);
+    const manual = L.worldFor(next);
+    bridges += manual.segments.filter((s) => s.type === 'bridge').length;
+  }
+  assert.ok(bridges > 0, 'bridges kept as bridges');
+});
