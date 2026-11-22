@@ -116,3 +116,25 @@ test('stages: bridges are needed - water, rivers, chasms and cliffs cannot be wa
     assert.equal(canReachExit(s, forced, fakeRules), false, `${s.id}: the barrier can be walked around`);
   }
 });
+
+test('stages: texts shown to students have no English words (M10)', { skip }, async () => {
+  const { CHAPTERS_DATA } = await import(new URL('../src/data/chapters.ts', import.meta.url));
+  const { ALL_BRUSHES, ERASER_TOOL } = await import(new URL('../src/data/brushes.ts', import.meta.url));
+  const texts = [];
+  for (const c of CHAPTERS_DATA) {
+    texts.push([`chapter ${c.id}`, c.title], [`chapter ${c.id}`, c.theme], [`chapter ${c.id}`, c.targetGrades]);
+    for (const s of c.stages) {
+      for (const key of ['title', 'subtitle', 'curriculum', 'introStory', 'hint', 'clearConditionDescription']) texts.push([`${s.id}.${key}`, s[key]]);
+      const cs = s.conceptSummary;
+      texts.push([`${s.id}.concept`, cs.title], [`${s.id}.concept`, cs.gradeCurriculum], [`${s.id}.funFact`, cs.funFact], ...cs.keyPoints.map((k) => [`${s.id}.keyPoints`, k]));
+      for (const o of s.objects) {
+        texts.push([`${s.id}/${o.id}.name`, o.name]);
+        if (o.reactionFeedback) texts.push([`${s.id}/${o.id}.reactionFeedback`, o.reactionFeedback]);
+        for (const m of Object.values(o.wrongBrushFeedback ?? {})) texts.push([`${s.id}/${o.id}.wrongBrushFeedback`, m]);
+      }
+    }
+  }
+  for (const b of [...ALL_BRUSHES, ERASER_TOOL]) for (const key of ['name', 'subname', 'grade', 'description', 'scienceTip']) texts.push([`brush ${b.id}.${key}`, b[key]]);
+  const english = texts.filter(([, t]) => /[A-Za-z]{3,}/.test(t ?? ''));
+  assert.deepEqual(english, [], 'English words in student-facing text');
+});
