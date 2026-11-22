@@ -320,7 +320,8 @@
   }
   commit(next,text,info={}){
    this.previewLesson=null; // a preview shows the lesson as it was: an edit ends it
-   let valid=L.validateDraft(next),entryReport=null;
+   let valid=L.validateDraft(next),entryReport=null;const plain=valid,plainText=text;
+   const before=L.bytesOf(this.lesson),over=value=>{const n=L.bytesOf(value);return n>L.EDIT_BYTES&&n>before;};
    if(this.autoConnectBuildings&&!info.skipAutoEntries&&valid.schema===2&&window.EduSpaces){
     try{
      const previous=new Set(this.lesson.assets.map(asset=>asset.id)),added=valid.assets.filter(asset=>!previous.has(asset.id)&&A?.get(asset.assetId)?.glb&&window.EduSpaces.profileForAsset(asset.assetId)).map(asset=>asset.id);
@@ -330,6 +331,9 @@
       text+=' 출입 '+entryReport.connected.length+'개 자동 연결'+(entryReport.failed.length?' · '+entryReport.failed.length+'개는 입구 연결을 조정해 주세요.':'.');
      }
     }catch(e){}
+    // entrances joined on their own are left out when they alone take the lesson over the size: the
+    // building is still placed
+    if(valid!==plain&&over(valid)&&!over(plain)){valid=plain;entryReport=null;text=plainText+' (수업 크기 한도 때문에 출입 자동 연결은 하지 않았습니다.)';}
    }
    if(valid.schema===2){
      const worldNoClear=L.worldFor({...valid,clearedTrees:[]});
@@ -392,9 +396,12 @@
      }
      valid.clearedTrees=Array.from(clearedSet);
    }
-   // the lesson's size: an edit may not take it over L.EDIT_BYTES (it may still shrink a lesson that is over)
-   const bytes=L.bytesOf(valid);
-   if(bytes>L.EDIT_BYTES&&bytes>L.bytesOf(this.lesson))throw Error(`이렇게 바꾸면 수업 크기가 ${Math.round(bytes/100)/10}KB가 되어 편집 한도(${L.EDIT_BYTES/1000}KB)를 넘습니다. 쓰지 않는 모델·지형 요소·길·땅 편집을 정리한 뒤 다시 해 주세요.`);
+   // the lesson's size: an edit may not take it over L.EDIT_BYTES (it may still shrink a lesson that is over).
+   // Entrances joined on their own are left out first: the building is still placed.
+   if(over(valid)){
+    const kb=n=>Math.round(n/100)/10,limit=L.EDIT_BYTES/1000;
+    throw Error(before>L.EDIT_BYTES?`수업 크기가 이미 ${kb(before)}KB로 편집 한도(${limit}KB)를 넘어, 크기를 늘리는 편집은 할 수 없습니다. 쓰지 않는 모델·지형 요소·길·땅 편집을 지워 ${limit}KB 아래로 줄여 주세요.`:`이렇게 바꾸면 수업 크기가 ${kb(L.bytesOf(valid))}KB가 되어 편집 한도(${limit}KB)를 넘습니다. 쓰지 않는 모델·지형 요소·길·땅 편집을 정리한 뒤 다시 해 주세요.`);
+   }
    this.history.push(L.clone(this.lesson));if(this.history.length>30)this.history.shift();this.future=[];this.lesson=valid;this.fill();this.render();this.onChange(L.clone(valid),info);this.notice(text);if(entryReport)this.entryEditor?.showReport(entryReport);
   }
   changeSeed(seed){const next=L.clone(this.lesson);next.seed=C.parseSeed(seed);this.commit(next,'새 지도 번호로 땅 모양과 길을 생성했습니다. 수동 배치는 유지됩니다.');}

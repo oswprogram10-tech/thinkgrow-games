@@ -101,6 +101,7 @@
    // (and where two of them leave one point at an angle, each stops where their railings would cross)
    const piecesOf=edge=>(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];
    const leaving=(edge,id)=>{const p=piecesOf(edge),[o,q]=id===edge.from?[p[0],p[1]]:[p[p.length-1],p[p.length-2]],l=Math.hypot(q.x-o.x,q.z-o.z)||1;return {x:(q.x-o.x)/l,z:(q.z-o.z)/l};};
+   // [deck, railings]: the deck stops only for a ground road (a deck bending at a point stays whole)
    const groundAt=(edge,id)=>{
      let half=0,cross=0;const mine=leaving(edge,id),w=edge.width||6.4;
      for(const other of world.adjacency?.get(id)||[]){
@@ -109,26 +110,27 @@
        const theirs=leaving(other,id),angle=Math.acos(Math.max(-1,Math.min(1,mine.x*theirs.x+mine.z*theirs.z)));
        if(angle<Math.PI-0.05)cross=Math.max(cross,(Math.max(w,other.width||6.4)/2+0.3)/Math.tan(Math.max(angle,0.2)/2));
      }
-     return Math.max(half?half+0.4:0,cross);
+     const ground=half?half+0.4:0;
+     return [ground,Math.max(ground,cross)];
    };
    for(const edge of world.segments){
      if(edge.type!=='bridge'&&edge.type!=='ramp')continue;
      const pts=(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];
      const w=edge.width||6.4;
      let total=0;for(let s=0;s+1<pts.length;s++)total+=Math.hypot(pts[s+1].x-pts[s].x,pts[s+1].z-pts[s].z);
-     const trimStart=Math.min(groundAt(edge,edge.from),total*.45),trimEnd=Math.min(groundAt(edge,edge.to),total*.45);
+     const [deckStart,railStart]=groundAt(edge,edge.from).map(t=>Math.min(t,total*.45)),[deckEnd,railEnd]=groundAt(edge,edge.to).map(t=>Math.min(t,total*.45));
      let along=0;
      for(let s=0;s+1<pts.length;s++){
        const pA=pts[s],pB=pts[s+1],dx=pB.x-pA.x,dz=pB.z-pA.z,len=Math.hypot(dx,dz);
        if(len<1e-6)continue;
        const yA=pA.y!==undefined?pA.y:M.heightAt(world,pA.x,pA.z);
        const yB=pB.y!==undefined?pB.y:M.heightAt(world,pB.x,pB.z);
-       const t0=Math.max(0,trimStart-along),t1=Math.min(len,total-trimEnd-along);
+       const span=(start,end)=>[Math.max(0,start-along),Math.min(len,total-end-along)];
+       const [d0,d1]=span(deckStart,deckEnd),[r0,r1]=span(railStart,railEnd);
        along+=len;
-       if(t1-t0<0.05)continue;
        const dirX=dx/len,dirZ=dz/len;
-       slab(deckPositions,pA,dirX,dirZ,len,yA,yB,t0,t1,0,(w+0.3)/2,-0.4,0);
-       for(const side of [-1,1])slab(railingPositions,pA,dirX,dirZ,len,yA,yB,t0,t1,side*(w/2+0.05),0.09,0.005,0.555);
+       if(d1-d0>=0.05)slab(deckPositions,pA,dirX,dirZ,len,yA,yB,d0,d1,0,(w+0.3)/2,-0.4,0);
+       if(r1-r0>=0.05)for(const side of [-1,1])slab(railingPositions,pA,dirX,dirZ,len,yA,yB,r0,r1,side*(w/2+0.05),0.09,0.005,0.555);
      }
      if(edge.type==='bridge'){
        const pts=(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];

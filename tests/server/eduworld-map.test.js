@@ -131,6 +131,9 @@ test('eduworld map: the lesson size, not the road counts, bounds a hand-drawn ne
   const smaller = { ...big, map: { ...big.map, roadGraph: graph(294, 440) } };
   P.commit.call(editor, smaller, 'x');
   assert.equal(editor.lesson.map.roadGraph.segments.length, 440, 'a smaller lesson may be saved');
+  // a lesson already over: anything that grows it is refused, saying why
+  assert.ok(L.bytesOf(editor.lesson) > L.EDIT_BYTES);
+  assert.throws(() => P.commit.call(editor, { ...editor.lesson, title: editor.lesson.title + ' 더' }, 'x'), /이미 .*KB로 편집 한도\(60KB\)를 넘어/);
 });
 
 test('eduworld map: a closed road piece of the old town keeps its road (its closure stays valid)', () => {
