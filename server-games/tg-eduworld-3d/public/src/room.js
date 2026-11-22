@@ -355,6 +355,20 @@
         box.append(list);
         target.append(box);
       }
+      // conversations with people in rooms (step 6): what each student chose or wrote, newest first
+      const talkAnswers = [...(run.talkResponses || [])].reverse().slice(0, 60);
+      if (talkAnswers.length) {
+        const box = node('div', '', 'process-card talk-answers');
+        box.append(node('span', '인물 대화', 'eyebrow'), node('h2', '학생 대화 ' + (run.talkResponses || []).length + '개'));
+        const list = node('div', '', 'process-responses');
+        for (const r of talkAnswers) {
+          const item = node('div', '', 'process-response-item' + (r.mark ? ' mark-' + r.mark : ''));
+          item.append(node('strong', r.studentName + ' → ' + r.name + ': '), document.createTextNode('“' + r.said + '” — ' + (r.choice !== undefined ? r.choice : '(적음) ' + r.answer) + (r.mark === 'good' ? ' ✓' : r.mark === 'retry' ? ' ↺' : '')));
+          list.append(item);
+        }
+        box.append(list);
+        target.append(box);
+      }
       return;
     }
 

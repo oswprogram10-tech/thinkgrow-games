@@ -639,3 +639,80 @@ test('eduworld spaces (objects): a made piece becomes one the teacher put there,
   for (const args of [[0.1], [20], ['up'], [2, '+z', 'red'], [2, '+z', '#AABBCC', 2, 5], 'x']) assert.equal(bad(args), 'INTERIOR_LAYOUT_INVALID', JSON.stringify(args));
   assert.equal(outcome(withLayout(library, 'b-library', { added: [{ id: 'my-x-1', piece: 'model', assetId: 'model:ew3d-prop-street-trashbin-002', x: 0, z: 0, args: [] }] })), 'INTERIOR_LAYOUT_INVALID');
 });
+
+// ---- Step 6: people to talk with ----
+const PERSON = 'model:ew3d-c132-family-outing-visitor-001-v1';
+const TALK = { name: '안내원', start: 'n1', nodes: [
+  { id: 'n1', text: 'Hello! Can I help you?', choices: [{ text: 'Where is the library?', next: 'n2', mark: 'good' }, { text: 'Library where?', next: 'n3', mark: 'retry' }] },
+  { id: 'n2', text: 'Go straight and turn left.', write: { prompt: 'Say thank you.', next: 'n4' } },
+  { id: 'n3', text: 'Sorry? Ask me in a full sentence.', choices: [{ text: 'Where is the library?', next: 'n2' }] },
+  { id: 'n4', text: 'You are welcome!', choices: [{ text: 'Bye!' }] }] };
+/** The shop with a person who talks (TALK) where one fits. */
+function withPerson(talk = TALK) {
+  const lesson = generatedLesson(['shop']);
+  const spot = freeSpot(lesson, 'b-shop', { id: 'my-person-1', piece: 'model', assetId: PERSON });
+  return L.validateDraft(withLayout(lesson, 'b-shop', { added: [{ id: 'my-person-1', piece: 'model', assetId: PERSON, ...spot, talk }] }));
+}
+
+test('eduworld spaces (people): a person model can hold a conversation; it is checked node by node', () => {
+  const lesson = withPerson(), room = S.resolve(lesson, 'b-shop').profile;
+  assert.deepEqual(room.objects.map((o) => [o.id, o.kind]), [['my-person-1', 'talk']]);
+  const person = S.objectIn(lesson, 'interior:b-shop', 'my-person-1');
+  assert.equal(person.name, '안내원');
+  assert.equal(person.talk.nodes.length, 4);
+  assert.equal(S.nearObject(lesson, { spaceId: 'interior:b-shop', x: person.x, z: person.z + person.depth / 2 + 0.5 }).title, '안내원');
+  // the words are not part of the room's shape
+  const nameOnly = withLayout(lesson, 'b-shop', { added: [{ ...S.bindingList(lesson)[0].layout.added[0], talk: { name: '안내원' } }] });
+  assert.equal(S.resolve(nameOnly, 'b-shop').profile.id, room.id);
+  // refused
+  const base = S.bindingList(lesson)[0].layout.added[0];
+  const talkAs = (change, talk = TALK) => outcome(withLayout(lesson, 'b-shop', { added: [{ ...base, talk, ...change }] }));
+  const nodes = (f) => ({ ...TALK, nodes: f(JSON.parse(JSON.stringify(TALK.nodes))) });
+  assert.equal(talkAs({ assetId: 'model:ew3d-prop-street-trashbin-002' }), 'INTERIOR_TALK_INVALID', 'not a person');
+  assert.equal(talkAs({ info: { title: 'x' } }), 'INTERIOR_TALK_INVALID', 'both words and talk');
+  assert.equal(talkAs({}, { ...TALK, start: 'n9' }), 'INTERIOR_TALK_INVALID', 'no start');
+  assert.equal(talkAs({}, nodes((n) => { n[0].choices[0].next = 'n9'; return n; })), 'INTERIOR_TALK_INVALID', 'next to nowhere');
+  assert.equal(talkAs({}, nodes((n) => { n[0].choices = [n[0].choices[0]]; n[2].choices[0].next = undefined; return n; })), 'INTERIOR_TALK_INVALID', 'n3 cannot be reached');
+  assert.equal(talkAs({}, nodes((n) => { n[1].choices = [{ text: 'x' }]; return n; })), 'INTERIOR_TALK_INVALID', 'choices and a line to write');
+  assert.equal(talkAs({}, nodes((n) => { n[0].choices.push({ text: 'a' }, { text: 'b' }); return n; })), 'INTERIOR_TALK_INVALID', '4 answers');
+  assert.equal(talkAs({}, nodes((n) => { n[0].text = 'x'.repeat(161); return n; })), 'INTERIOR_TALK_INVALID', 'too long');
+  assert.equal(talkAs({}, { ...TALK, nodes: [...TALK.nodes, ...Array.from({ length: 5 }, (_, i) => ({ id: 'm' + i, text: 'x', choices: [{ text: 'y' }] }))] }), 'INTERIOR_TALK_INVALID', '9 nodes');
+  assert.equal(talkAs({}, { ...TALK, name: '' }), 'INTERIOR_TALK_INVALID', 'no name');
+  const four = Array.from({ length: 4 }, (_, i) => ({ id: 'my-person-' + (i + 1), piece: 'model', assetId: PERSON, x: -2 + i * 1.3, z: 0.5, talk: TALK }));
+  assert.equal(outcome(withLayout(lesson, 'b-shop', { removed: room.pieces.filter((p) => p.source === 'generated').map((p) => p.id), added: four })), 'INTERIOR_LAYOUT_INVALID', '4 people in a room');
+  // a step can be answered in front of a person
+  const at = outcome({ ...lesson, processLessons: lesson.processLessons.map((p, i) => (i ? p : { ...p, steps: p.steps.map((st, k) => (k ? { ...st, at: { space: 'interior:b-shop', objectId: 'my-person-1' } } : st)) })) });
+  assert.equal(at, 'accepted');
+});
+
+test('eduworld spaces (people, server): a conversation goes node by node, near the person only; the teacher sees each answer', () => {
+  const { room, run, teacher, students, cmd, actor } = exploreRun(withPerson());
+  const entry = S.resolve(run.lesson, 'b-shop'), person = S.objectIn(run.lesson, 'interior:b-shop', 'my-person-1');
+  // students' copies: the name only
+  assert.deepEqual(S.bindingList(room.snapshot(students[0], 'c1').run.lesson)[0].layout.added[0].talk, { name: '안내원' });
+  Object.assign(actor(0), { x: entry.outside.x, z: entry.outside.z });
+  cmd(0, { action: 'enter_commit', token: cmd(0, { action: 'enter_prepare', instanceId: 'b-shop' }).token });
+  for (const p of [{ x: person.x, z: person.z + person.depth / 2 + 0.5 }, { x: person.x, z: person.z - person.depth / 2 - 0.5 }, { x: person.x + person.width / 2 + 0.5, z: person.z }, { x: person.x - person.width / 2 - 0.5, z: person.z }]) if (S.interiorWalkable(entry.profile, p.x, p.z)) { Object.assign(actor(0), p); break; }
+  assert.ok(S.objectDistance(person, actor(0)) <= S.REACH);
+  assert.equal(cmd(0, { action: 'inspect', objectId: 'my-person-1' }).error, 'OBJECT_NOT_FOUND', 'a person is talked with, not inspected');
+  let r = cmd(0, { action: 'talk', objectId: 'my-person-1' });
+  assert.deepEqual(r.node, { id: 'n1', text: 'Hello! Can I help you?', choices: ['Where is the library?', 'Library where?'] });
+  assert.equal(cmd(0, { action: 'talk', objectId: 'my-person-1', node: 'n2', choice: 0 }).error, 'TALK_STALE', 'only the node the student is at');
+  assert.equal(cmd(0, { action: 'talk', objectId: 'my-person-1', node: 'n1', choice: 5 }).error, 'TALK_CHOICE_INVALID');
+  r = cmd(0, { action: 'talk', objectId: 'my-person-1', node: 'n1', choice: 1 });
+  assert.equal(r.node.id, 'n3');
+  r = cmd(0, { action: 'talk', objectId: 'my-person-1', node: 'n3', choice: 0 });
+  assert.deepEqual(r.node, { id: 'n2', text: 'Go straight and turn left.', write: { prompt: 'Say thank you.' } });
+  assert.equal(cmd(0, { action: 'talk', objectId: 'my-person-1', node: 'n2', answer: ' ' }).error, 'ANSWER_INVALID');
+  r = cmd(0, { action: 'talk', objectId: 'my-person-1', node: 'n2', answer: 'Thank you!' });
+  r = cmd(0, { action: 'talk', objectId: 'my-person-1', node: 'n4', choice: 0 });
+  assert.equal(r.node, null, 'the end');
+  assert.equal(cmd(0, { action: 'talk', objectId: 'my-person-1' }).node.id, 'n1', 'and again from the start');
+  const said = room.snapshot(teacher, 'c1').run.talkResponses;
+  assert.deepEqual(said.map((x) => [x.studentName, x.node, x.choice ?? x.answer, x.mark ?? null]), [['학생1', 'n1', 'Library where?', 'retry'], ['학생1', 'n3', 'Where is the library?', null], ['학생1', 'n2', 'Thank you!', null], ['학생1', 'n4', 'Bye!', null]]);
+  assert.equal(room.snapshot(students[0], 'c1').run.talkResponses, undefined);
+  // far, or outside: refused
+  Object.assign(actor(0), { x: entry.profile.exit.x, z: entry.profile.exit.z });
+  if (S.objectDistance(person, actor(0)) > S.REACH) assert.equal(cmd(0, { action: 'talk', objectId: 'my-person-1' }).error, 'OBJECT_TOO_FAR');
+  assert.equal(cmd(1, { action: 'talk', objectId: 'my-person-1' }).error, 'NOT_INSIDE');
+});

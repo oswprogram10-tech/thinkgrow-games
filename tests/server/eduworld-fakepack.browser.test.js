@@ -1428,6 +1428,89 @@ t('explore run: a student looks at an object in a room: the card with its words,
   });
 });
 
+// People (step 6): a student by a person in the shop talks with them: answers chosen, a line written, the end;
+// the teacher gets what was said. In the room editor, a person is put down and their conversation changed.
+t('explore run: a student talks with a person in a room: choices, a written line, the end; the teacher sees it', async () => {
+  const L = require(join(GAME_DIR, 'public', 'src', 'lessons.js')), S = require(join(GAME_DIR, 'public', 'src', 'spaces.js'));
+  const base = generatedLesson(['shop']), binding = S.bindingList(base)[0], spawn = S.resolve(base, binding.instanceId).profile.spawn;
+  const talk = { name: '안내원', start: 'n1', nodes: [{ id: 'n1', text: 'Hello! Can I help you?', choices: [{ text: 'Where is the library?', next: 'n2', mark: 'good' }, { text: 'No, thanks.' }] }, { id: 'n2', text: 'Turn left at the bank.', write: { prompt: 'Say thank you.' } }] };
+  let lesson = null;
+  for (const dx of [1.5, -1.5, 1.75, -1.75, 2]) for (const dz of [0, -0.5, 0.25]) {
+    if (lesson) break;
+    try {
+      const next = L.validateDraft({ ...base, interiors: { ...base.interiors, bindings: [{ ...binding, layout: { added: [{ id: 'my-person-1', piece: 'model', assetId: 'model:ew3d-c132-family-outing-visitor-001-v1', x: spawn.x + dx, z: spawn.z + dz, talk }] } }] } });
+      if (S.nearObject(next, { spaceId: 'interior:' + binding.instanceId, ...spawn })) lesson = next;
+    } catch { /* the next spot */ }
+  }
+  assert.ok(lesson, 'a spot for the person near the way in');
+  await walkInAndOut('c26', lesson, {
+    inside: async ({ s1, tc }) => {
+      const f = s1.frame;
+      assert.equal(await f.evaluate(() => JSON.stringify(window.EduWorldRoom.state().run.lesson).includes('Turn left')), false, 'the conversation is not in the student\'s copy');
+      await f.waitForFunction(() => { const b = document.querySelector('[data-entry="inspect"]'); return b && !b.hidden && /말 걸기 · 안내원/.test(b.textContent); }, null, { timeout: 10000 });
+      await f.click('[data-entry="inspect"]');
+      await f.waitForSelector('.talk-card .talk-choices button', { timeout: 10000 });
+      assert.match(await f.textContent('.talk-card .talk-said'), /Hello! Can I help you\?/);
+      await f.click('.talk-card .talk-choices button >> nth=0');
+      await f.waitForFunction(() => /Turn left at the bank/.test(document.querySelector('.talk-card .talk-said')?.textContent || ''), null, { timeout: 10000 });
+      await f.fill('.talk-card textarea', 'Thank you!');
+      if (process.env.EDUWORLD_SHOTS) await s1.page.screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'talk-card.png') });
+      await f.click('.talk-card button.primary');
+      await f.waitForFunction(() => /대화가 끝났어요/.test(document.querySelector('.talk-card')?.textContent || ''), null, { timeout: 10000 });
+      await f.click('.talk-card header button');
+      assert.equal(await f.$('.talk-card'), null);
+      const said = await tc.frame.evaluate(async () => { const me = await window.EduApi.request('me'); return (await window.EduApi.request('state?' + new URLSearchParams({ classId: me.actor.classId }))).run.talkResponses; });
+      assert.deepEqual(said.map((r) => [r.node, r.choice ?? r.answer, r.mark ?? null]), [['n1', 'Where is the library?', 'good'], ['n2', 'Thank you!', null]]);
+    },
+  });
+});
+
+t('map editor: room editor: a person put down, a conversation from a template, changed, saved and tried', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c27');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await f.waitForSelector('.e3d-launch', { state: 'visible', timeout: 30000 });
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().loadModels());
+  await f.evaluate((data) => window.EduWorldTeacher.mapEditor().commit(data, '인물 시험 지도'), generatedLesson(['shop']));
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().entryEditor.openInterior('b-shop'));
+  await f.waitForSelector('dialog.interior-editor-dialog[open]', { timeout: 10000 });
+  const frameBox = await page.locator('iframe').first().boundingBox();
+  const at = (x, z) => f.evaluate(([x, z]) => { const ie = window.EduWorldTeacher.mapEditor().interiorEditor, v = new THREE.Vector3(x, 0, z).project(ie.camera), r = ie.canvas.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, [x, z]).then((p) => ({ x: p.x + frameBox.x, y: p.y + frameBox.y }));
+  const ie = (name) => `dialog.interior-editor-dialog [data-ie="${name}"]`;
+  const added = () => f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); return ed.lesson.interiors.bindings[0].layout?.added || []; });
+  assert.ok((await f.$$eval(ie('person') + ' option', (o) => o.length)) > 100, 'the catalog people');
+  await f.click(ie('add-person'));
+  const p = await at(-1.5, 0.5); await page.mouse.click(p.x, p.y); await page.waitForTimeout(500);
+  let list = await added();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, 'my-person-1');
+  assert.equal(list[0].talk.start, 'n1', 'a first conversation to change');
+  await f.$eval(ie('scene'), (c) => c.scrollIntoView({ block: 'center' }));
+  const q = await at(-1.5, 0.5); await page.mouse.click(q.x, q.y); await page.waitForTimeout(300);
+  await f.waitForSelector(ie('talk-box') + ':not([hidden])', { timeout: 5000 });
+  assert.equal(await f.isDisabled(ie('obj-save')), true, 'a person talks; it has no words to look at');
+  await f.selectOption(ie('talk-template'), 'clinic');
+  await f.click(ie('talk-apply'));
+  await f.fill(ie('talk-name'), '간호사');
+  await f.fill(ie('talk-nodes') + ' .talk-node >> nth=0 >> [data-talk="text"]', '안녕하세요. 어디가 아파서 왔어요?');
+  await f.click(ie('talk-save')); await page.waitForTimeout(500);
+  list = await added();
+  assert.equal(list[0].talk.name, '간호사');
+  assert.equal(list[0].talk.nodes[0].text, '안녕하세요. 어디가 아파서 왔어요?');
+  assert.equal(list[0].talk.nodes.length, 3);
+  // a broken conversation is refused with the reason, and nothing changes
+  await f.click(ie('talk-nodes') + ' .talk-node >> nth=0 >> button:has-text("×") >> nth=0');
+  await f.fill(ie('talk-nodes') + ' .talk-node >> nth=0 >> [data-talk="choice"] >> nth=0', '');
+  await f.click(ie('talk-save')); await page.waitForTimeout(400);
+  assert.match(await f.textContent(ie('status')), /대화를 확인해 주세요/);
+  assert.equal((await added())[0].talk.nodes[0].choices.length, 2);
+  // tried in the side panel
+  await f.click(ie('talk-try'));
+  await f.waitForSelector(ie('talk-preview') + ':not([hidden])');
+  assert.match(await f.textContent(ie('talk-preview')), /간호사: /);
+  if (process.env.EDUWORLD_SHOTS) await (await f.$('dialog.interior-editor-dialog[open]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'talk-editor.png') });
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded

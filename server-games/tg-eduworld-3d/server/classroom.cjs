@@ -38,8 +38,8 @@ const text=(value,max=80)=>{need(typeof value==='string'&&value.trim().length>0&
 const clone=Lessons.clone;
 // a building's entry commands, and whether a run's students have spaces (explore runs, and lesson runs of maps with buildings to enter)
 // the words of the objects in rooms are for the student who inspects one, near it: a student's copy of the lesson has their titles only
-function hideObjectWords(lesson){for(const b of lesson.interiors?.bindings||[])for(const a of b.layout?.added||[])if(a.info)a.info={title:a.info.title};}
-const SPACE_ACTIONS=['enter_prepare','enter_commit','enter_cancel','exit','return_to_entry','space_rescue','inspect'];
+function hideObjectWords(lesson){for(const b of lesson.interiors?.bindings||[])for(const a of b.layout?.added||[]){if(a.info)a.info={title:a.info.title};if(a.talk)a.talk={name:a.talk.name};}}
+const SPACE_ACTIONS=['enter_prepare','enter_commit','enter_cancel','exit','return_to_entry','space_rescue','inspect','talk'];
 const spacesIn=run=>Object.values(run.actors).some(a=>a.spaceId!==undefined);
 // The first phase of a round for this lesson's subject.
 const firstPhase=lesson=>lesson.subject==='english'?'checkpoint':lesson.subject==='social'?'guide':'work';
@@ -142,7 +142,7 @@ class Classroom{
   for(const r of Object.values(this.data.runs)){
    if(r.id===currentId||r.status!=='ended'||r.compact)continue;
    this.data.runs[r.id]={id:r.id,classId:r.classId,ownerId:r.ownerId,lessonId:r.lessonId,revisionId:r.revisionId,status:'ended',compact:true,title:r.lesson?.title||'',subject:r.lesson?.subject||'',mode:r.mode||'lesson',createdAt:r.createdAt,endedAt:r.endedAt||null,
-    pairs:(r.pairs||[]).map(p=>({id:p.id,members:[...p.members],round:p.round,status:p.status,attempts:p.attempts})),actors:Object.fromEntries(Object.values(r.actors||{}).map(a=>[a.id,{id:a.id,name:a.name}])),results:r.results||{},processResponses:r.processResponses||{},objectResponses:r.objectResponses||{}};
+    pairs:(r.pairs||[]).map(p=>({id:p.id,members:[...p.members],round:p.round,status:p.status,attempts:p.attempts})),actors:Object.fromEntries(Object.values(r.actors||{}).map(a=>[a.id,{id:a.id,name:a.name}])),results:r.results||{},processResponses:r.processResponses||{},objectResponses:r.objectResponses||{},talkResponses:r.talkResponses||[]};
   }
   const kept=Object.values(this.data.runs).filter(r=>r.compact).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
   for(const r of kept.slice(0,Math.max(0,kept.length-KEEP_ENDED_RUNS)))delete this.data.runs[r.id];
@@ -380,7 +380,7 @@ class Classroom{
    if(run.teacherDemo&&run.teacherDemo.active&&((run.teacherDemo.lastSeen||0)<=this.now()-15000)){run.teacherDemo.active=false;this.dirty=true;}
   if(run.mode==='explore'){common.run.mode='explore';common.run.totalRounds=0;common.run.completedRounds=0;const where=this.locations(run);common.run.players=common.run.players.map(p=>({...p,...where.get(p.id)}));if(actor.role==='student')common.run.selfSequence=run.actors[actor.id].lastSeq;}
   else if(spacesIn(run)){common.run.spaces=true;const where=this.locations(run);common.run.players=common.run.players.map(p=>({...p,...where.get(p.id)}));}
-  if(actor.role==='teacher'){common.class.turnedAway=(row.turnedAway||[]).length;common.run.pairs=run.pairs.map(p=>({...clone(p),task:this.task(run,p)}));common.run.results=Object.values(run.results).map(clone);common.run.processResponses=Object.values(run.processResponses||{}).map(clone);common.run.objectResponses=Object.values(run.objectResponses||{}).map(clone);return common;}
+  if(actor.role==='teacher'){common.class.turnedAway=(row.turnedAway||[]).length;common.run.pairs=run.pairs.map(p=>({...clone(p),task:this.task(run,p)}));common.run.results=Object.values(run.results).map(clone);common.run.processResponses=Object.values(run.processResponses||{}).map(clone);common.run.objectResponses=Object.values(run.objectResponses||{}).map(clone);common.run.talkResponses=(run.talkResponses||[]).slice(-500).map(clone);return common;}
   // (a student sees whether others are connected, not who asked the teacher for help; the demo avatar is a position)
   common.run.players=common.run.players.map(p=>p.id===actor.id?p:{...p,help:false});
   if(common.run.teacherDemo){const d=common.run.teacherDemo;common.run.teacherDemo={active:true,x:d.x,y:d.y,z:d.z,heading:d.heading};}

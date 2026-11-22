@@ -238,7 +238,27 @@
  // a binding's layout as a lesson keeps it (LAYOUT is checked again with the room in normalize)
  // an object students look at (step 5): a title, a text and a question (the text and question only for the
  // student who inspects it, near it, through the server)
- const MAX_OBJECTS=12,MAX_LAYOUTS=12;
+ const MAX_OBJECTS=12,MAX_LAYOUTS=12,MAX_PEOPLE_ROOM=3,MAX_PEOPLE=12,MAX_NODES=8;
+ // a person's conversation (step 6): what they say (nodes), and for each either up to 3 answers to choose, each
+ // leading to another node or ending, or a line the student writes. Every node can be reached from the start
+ function normalizeTalk(value){
+  const bad=()=>fail('INTERIOR_TALK_INVALID'),str=(v,max,need=true)=>typeof v==='string'&&v.trim().length<=max&&(!need||v.trim().length>0),nid=v=>typeof v==='string'&&/^[a-z0-9][a-z0-9-]{0,19}$/.test(v);
+  if(!value||typeof value!=='object'||Array.isArray(value)||!str(value.name,20)||!Array.isArray(value.nodes)||!value.nodes.length||value.nodes.length>MAX_NODES)bad();
+  const ids=value.nodes.map(n=>n?.id);if(!ids.every(nid)||new Set(ids).size!==ids.length||!ids.includes(value.start))bad();
+  const next=v=>v===undefined||ids.includes(v);
+  const nodes=value.nodes.map(n=>{
+   if(!str(n.text,160)||(n.choices!==undefined)===(n.write!==undefined))bad();
+   if(n.choices!==undefined){if(!Array.isArray(n.choices)||!n.choices.length||n.choices.length>3||!n.choices.every(c=>c&&str(c.text,60)&&next(c.next)&&(c.mark===undefined||['good','retry'].includes(c.mark))))bad();
+    return{id:n.id,text:n.text.trim(),choices:n.choices.map(c=>({text:c.text.trim(),...(c.next!==undefined?{next:c.next}:{}),...(c.mark?{mark:c.mark}:{})}))};}
+   if(!n.write||typeof n.write!=='object'||!str(n.write.prompt,60)||!next(n.write.next))bad();
+   return{id:n.id,text:n.text.trim(),write:{prompt:n.write.prompt.trim(),...(n.write.next!==undefined?{next:n.write.next}:{})}};
+  });
+  const seen=new Set([value.start]),queue=[value.start];
+  for(let i=0;i<queue.length;i++){const n=nodes.find(x=>x.id===queue[i]);for(const to of [...(n.choices||[]).map(c=>c.next),n.write?.next])if(to&&!seen.has(to)){seen.add(to);queue.push(to);}}
+  if(seen.size!==nodes.length)bad();
+  return{name:value.name.trim(),start:value.start,nodes};
+ }
+ const isPerson=spec=>Boolean(spec)&&spec.libraryGroup==='인물';
  function normalizeInfo(value){
   if(!value||typeof value!=='object'||Array.isArray(value)||typeof value.title!=='string'||!value.title.trim()||value.title.trim().length>40||
    (value.text!==undefined&&(typeof value.text!=='string'||value.text.length>300))||(value.question!==undefined&&(typeof value.question!=='string'||value.question.length>300)))fail('INTERIOR_OBJECT_INVALID');
@@ -256,8 +276,8 @@
   if(value.added!==undefined){if(!Array.isArray(value.added)||value.added.length>40||new Set(value.added.map(a=>a?.id)).size!==value.added.length)fail('INTERIOR_LAYOUT_INVALID');
    out.added=value.added.map(a=>{const model=a?.piece==='model',spec=model&&typeof a.assetId==='string'&&Assets.get(a.assetId);
     if(!a||!id(a.id)||(a.args!==undefined&&(model||!ADD_PIECES.includes(a.piece)||!argsValid(a.piece,a.args)))||!(ADD_PIECES.includes(a.piece)||model&&spec&&spec.category==='prop'&&spec.collision&&spec.collision.blocking!==false&&!spec.walkSurface)||!coord(a.x)||!coord(a.z)||!turn(a.rotation)||(model&&(!Number.isFinite(a.scale??1)||(a.scale??1)<.4||(a.scale??1)>2.5)))fail('INTERIOR_LAYOUT_INVALID');
-    return{id:a.id,piece:a.piece,x:Math.round(a.x*20)/20,z:Math.round(a.z*20)/20,...(a.rotation?{rotation:a.rotation}:{}),...(model?{assetId:a.assetId,...(a.scale&&a.scale!==1?{scale:Math.round(a.scale*100)/100}:{})}:{}),...(a.args!==undefined?{args:a.args.map(v=>typeof v==='number'?round(v):v)}:{}),...(a.info!==undefined?{info:normalizeInfo(a.info)}:{})};});
-   if(out.added.filter(a=>a.info).length>MAX_OBJECTS)fail('INTERIOR_LAYOUT_INVALID');
+    return{id:a.id,piece:a.piece,x:Math.round(a.x*20)/20,z:Math.round(a.z*20)/20,...(a.rotation?{rotation:a.rotation}:{}),...(model?{assetId:a.assetId,...(a.scale&&a.scale!==1?{scale:Math.round(a.scale*100)/100}:{})}:{}),...(a.args!==undefined?{args:a.args.map(v=>typeof v==='number'?round(v):v)}:{}),...(a.info!==undefined?{info:normalizeInfo(a.info)}:{}),...(a.talk!==undefined?{talk:(a.info!==undefined||!model||!isPerson(spec)?fail('INTERIOR_TALK_INVALID'):normalizeTalk(a.talk))}:{})};});
+   if(out.added.filter(a=>a.info).length>MAX_OBJECTS||out.added.filter(a=>a.talk).length>MAX_PEOPLE_ROOM)fail('INTERIOR_LAYOUT_INVALID');
    if(!out.added.length)delete out.added;}
   return Object.keys(out).length?out:undefined;
  }
@@ -289,7 +309,7 @@
   const entrance=entranceFor(spec,binding.entrance),scale=asset.scale||1,n={x:entrance.normalX,z:entrance.normalZ};
   const layout=binding.layout||null,variant=layout?.variant||0;
   // (a room with no changes is the same room it was before rooms could be changed: same key, same id)
-  const base=[GEN_VERSION,spec.id,scale,entrance.x,entrance.z,n.x,n.z,lesson.seed,asset.id,...(variant?[variant]:[])],key=JSON.stringify(layout?[...base,{...layout,...(layout.added?{added:layout.added.map(({info,...a})=>({...a,...(info?{info:true}:{})}))}:{})}]:base);
+  const base=[GEN_VERSION,spec.id,scale,entrance.x,entrance.z,n.x,n.z,lesson.seed,asset.id,...(variant?[variant]:[])],key=JSON.stringify(layout?[...base,{...layout,...(layout.added?{added:layout.added.map(({info,talk,...a})=>({...a,...(info?{info:true}:{}),...(talk?{talk:true}:{})}))}:{})}]:base);
   if(roomCache.has(key)){const room=roomCache.get(key);roomCache.delete(key);roomCache.set(key,room);return room;} // (kept as the most recent)
   // the wall with the door runs along the building's width (door at the front or back) or its depth (a side)
   const alongDoor=(n.z?spec.collision.width:spec.collision.depth)*scale,across=(n.z?spec.collision.depth:spec.collision.width)*scale;
@@ -328,7 +348,7 @@
   if(layout){
    const removed=new Set(layout.removed||[]),moved=new Map((layout.moved||[]).map(m=>[m.id,m]));
    pieces=pieces.filter(x=>!removed.has(x.id)).map(x=>moved.has(x.id)?{...x,parts:placeAt(x.parts,moved.get(x.id)),rotation:moved.get(x.id).rotation||0,edited:true}:x);
-   for(const a of layout.added||[]){const added=addedPiece(a);if(added.model)p.models.push(added.model);pieces.push({id:a.id,source:'added',kind:a.piece,parts:added.parts,rotation:a.rotation||0,edited:true,...(a.assetId?{assetId:a.assetId}:{}),...(a.info?{info:a.info}:{})});}
+   for(const a of layout.added||[]){const added=addedPiece(a);if(added.model)p.models.push(added.model);pieces.push({id:a.id,source:'added',kind:a.piece,parts:added.parts,rotation:a.rotation||0,edited:true,...(a.assetId?{assetId:a.assetId}:{}),...(a.info?{info:a.info}:{}),...(a.talk?{talk:true}:{})});}
    p.boxes=[...shell(w,d,doorX,FLOORS[type]||FLOORS.hall),...pieces.flatMap(x=>x.parts)];
    const ids=pieces.map(x=>x.id);if(new Set(ids).size!==ids.length){p.blocked='INTERIOR_LAYOUT_INVALID';p.blockedBy={id:ids.find((x,i)=>ids.indexOf(x)!==i),why:'id'};} // (an added piece named as a made one)
    // (what stops it, for the editor: the first piece that does not fit and why)
@@ -338,10 +358,10 @@
    if(!p.blocked&&!reachAll())stop(null,'reach');
   }
   // the pieces as the editor picks them: where each is and how big
-  p.pieces=pieces.map(x=>{const b=bounds(x.parts);return{id:x.id,source:x.source,kind:x.kind,x:round(b.x),z:round(b.z),width:round(b.width),depth:round(b.depth),rotation:x.rotation,...(x.assetId?{assetId:x.assetId}:{}),...(x.info?{object:true}:{}),...(x.recipe?{recipe:x.recipe}:{})};});
+  p.pieces=pieces.map(x=>{const b=bounds(x.parts);return{id:x.id,source:x.source,kind:x.kind,x:round(b.x),z:round(b.z),width:round(b.width),depth:round(b.depth),rotation:x.rotation,...(x.assetId?{assetId:x.assetId}:{}),...(x.info||x.talk?{object:true}:{}),...(x.talk?{person:true}:{}),...(x.recipe?{recipe:x.recipe}:{})};});
   // the objects to look at: where they are (their title and words are looked up from the lesson, as a room
   // is kept for its shape only: see objectIn)
-  p.objects=p.pieces.filter(x=>x.object).map(({id,x,z,width,depth})=>({id,x,z,width,depth}));
+  p.objects=p.pieces.filter(x=>x.object).map(({id,x,z,width,depth,person})=>({id,x,z,width,depth,kind:person?'talk':'info'}));
   // a back-wall window with something tall in front of it (a board, a shelf, a counter) is left out
   p.boxes=p.boxes.filter(b=>!b.name.startsWith('wall-north-window-')||!p.boxes.some(o=>!/^(wall|floor|door)/.test(o.name)&&o.z-o.depth/2<-d/2+.9&&(o.y||0)+o.height>1.15&&Math.abs(o.x-b.x)<(o.width+b.width)/2));
   freeze(p);
@@ -363,7 +383,8 @@
  // an object in a room, with its words (from the lesson's layout) and where it stands
  function objectIn(lesson,spaceId,objectId){
   const entry=typeof spaceId==='string'&&SPACE.test(spaceId)&&bySpace(lesson,spaceId),at=entry&&entry.profile.objects?.find(o=>o.id===objectId);if(!at)return null;
-  const info=entry.binding.layout?.added?.find(a=>a.id===objectId)?.info;return info?{...at,...info,space:spaceId}:null;
+  const added=entry.binding.layout?.added?.find(a=>a.id===objectId);if(added?.info)return{...at,...added.info,space:spaceId};
+  return added?.talk?{...at,title:added.talk.name,name:added.talk.name,talk:added.talk,space:spaceId}:null;
  }
  // how far a point is from an object's edge (its footprint); a student looks at it from REACH or nearer
  const REACH=1.5;
@@ -371,7 +392,7 @@
  function nearObject(lesson,actor,maxDistance=REACH){
   const entry=actor&&bySpace(lesson,actor.spaceId);if(!entry)return null;let best=null;
   for(const o of entry.profile.objects||[]){const d=objectDistance(o,actor);if(d<=maxDistance&&(!best||d<best.distance))best={...o,space:actor.spaceId,distance:d};}
-  return best&&{...best,title:entry.binding.layout?.added?.find(a=>a.id===best.id)?.info?.title||''};
+  const added=best&&entry.binding.layout?.added?.find(a=>a.id===best.id);return best&&{...best,title:added?.info?.title||added?.talk?.name||''};
  }
  // a process step done in front of an object (step.at): the object is there
  function checkSteps(lesson){for(const p of lesson.processLessons||[])for(const step of p.steps)if(step.at&&!objectIn(lesson,step.at.space,step.at.objectId))fail('STEP_AT_INVALID');}
@@ -485,13 +506,14 @@
  function normalize(lesson,value,version,world){
   if(version!==1&&version!==2)fail('INTERIORS_VERSION_INVALID');
   if(lesson.schema!==2||!value||!Array.isArray(value.bindings)||value.bindings.length>MAX_BINDINGS)fail('INTERIORS_INVALID');
-  const result={bindings:[]},seen=new Set();let layouts=0;
+  const result={bindings:[]},seen=new Set();let layouts=0,people=0;
   for(const b of value.bindings){
    // (version 2: no profile id, the room is made from the building)
    if(!b||typeof b.instanceId!=='string'||seen.has(b.instanceId)||(version===1?!PROFILES[b.profileId]:b.profileId!==undefined)||!Array.isArray(b.approach)||b.approach.length<2||b.approach.length>8)fail('INTERIORS_INVALID');
    const asset=lesson.assets.find(a=>a.id===b.instanceId),p=version===1&&PROFILES[b.profileId];
    const spec=asset&&Assets.get(asset.assetId);if(version===1?!compatible(spec,p):!interiorType(spec))fail('INTERIOR_ASSET_MISMATCH');
-   const layout=version===2?normalizeLayout(b.layout,spec):undefined;if(layout&&++layouts>MAX_LAYOUTS)fail('INTERIOR_LAYOUT_LIMIT');if(version===1&&b.layout!==undefined)fail('INTERIORS_INVALID');
+   const layout=version===2?normalizeLayout(b.layout,spec):undefined;if(layout&&++layouts>MAX_LAYOUTS)fail('INTERIOR_LAYOUT_LIMIT');
+   people+=(layout?.added||[]).filter(a=>a.talk).length;if(people>MAX_PEOPLE)fail('INTERIOR_PEOPLE_LIMIT');if(version===1&&b.layout!==undefined)fail('INTERIORS_INVALID');
    const binding={instanceId:b.instanceId,...(version===1?{profileId:b.profileId}:{}),...(b.entrance!==undefined?{entrance:normalizeEntrance(spec,b.entrance)}:{}),...(layout?{layout}:{})};
    const approach=b.approach.map(a=>{if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.z))fail('INTERIOR_ACCESS_INVALID');return{x:round(a.x),z:round(a.z)};});
    const candidate={...lesson,interiorsVersion:version,interiors:{bindings:[{...binding,approach}]}},entry=resolve(candidate,b.instanceId),start=approach[0],end=approach.at(-1);
@@ -573,5 +595,5 @@
   }
   return validate(lesson);
  }
- return Object.freeze({VERSION,GEN_VERSION,ADD_PIECES,adopt,REACH,MAX_OBJECTS,doorEntrance,objectIn,objectDistance,nearObject,checkSteps,versionFor,placePoint,roomReach,checkPlaces,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
+ return Object.freeze({VERSION,GEN_VERSION,ADD_PIECES,MAX_NODES,isPerson,adopt,REACH,MAX_OBJECTS,doorEntrance,objectIn,objectDistance,nearObject,checkSteps,versionFor,placePoint,roomReach,checkPlaces,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
 });

@@ -12,7 +12,7 @@
    root.classList.add('entry-controls');root.innerHTML='<span data-entry="location" role="status" aria-live="polite"></span><button type="button" data-entry="action" hidden>들어가기</button><button type="button" data-entry="inspect" hidden>살펴보기 · E</button><button type="button" data-entry="return" hidden>입구로 돌아가기</button><button type="button" data-entry="cancel" hidden>진입 취소</button><button type="button" data-entry="rescue" hidden>밖으로 복귀</button><label data-entry="observe-label" hidden>관찰 공간<select data-entry="observe" aria-label="관찰할 건물"></select></label><span data-entry="hint" class="fineprint" role="status"></span>';
    this.$=name=>root.querySelector('[data-entry="'+name+'"]');
    this.$('action').addEventListener('click',()=>this.activate());
-   this.$('inspect').addEventListener('click',()=>{const near=S.nearObject(this.getState()?.run?.lesson,this.actor());if(near)this.inspect(near.id);});
+   this.$('inspect').addEventListener('click',()=>{const near=S.nearObject(this.getState()?.run?.lesson,this.actor());if(near)this.look(near);});
    this.$('return').addEventListener('click',()=>this.command('return_to_entry'));
    this.$('rescue').addEventListener('click',()=>this.command('space_rescue'));
    this.$('cancel').addEventListener('click',()=>{this.cancelled=true;this.rejectLoad?.(Error('ENTRY_CANCELLED'));this.$('hint').textContent='진입을 취소하고 있어요.';});
@@ -45,7 +45,7 @@
   error(e){if(e.message==='ENTRY_CANCELLED')return;const text=explain[e.code||e.message]||window.EduMessages.explain(e,{role:(a=>a?a.role:'teacher')(this.getState()?.actor)});this.$('hint').textContent=text;this.onError(text);}
   async activate(){
    const state=this.getState(),a=this.actor();if(this.busy||this.closed||!spaceRun(state)||state.actor.role!=='student'||!a||state.run.frozen||state.run.status!=='running'||held(state.run))return;
-   if((a.spaceId||'outdoor')!=='outdoor'){const r=S.bySpace(state.run.lesson,a.spaceId);if(r&&Math.hypot(a.x-r.profile.exit.x,a.z-r.profile.exit.z)<=r.profile.exitRadius){await this.command('exit');return;}const near=S.nearObject(state.run.lesson,a);if(near)await this.inspect(near.id);return;}
+   if((a.spaceId||'outdoor')!=='outdoor'){const r=S.bySpace(state.run.lesson,a.spaceId);if(r&&Math.hypot(a.x-r.profile.exit.x,a.z-r.profile.exit.z)<=r.profile.exitRadius){await this.command('exit');return;}const near=S.nearObject(state.run.lesson,a);if(near)await this.look(near);return;}
    const entry=S.nearest(state.run.lesson,a);if(!entry)return;
    this.busy=true;this.cancelled=false;this.onTransition();this.$('hint').textContent='실내를 준비하고 있어요.';this.update();
    let token=null,timer;
@@ -74,7 +74,7 @@
    const entry=inside?S.bySpace(run.lesson,a.spaceId):S.nearest(run.lesson,a||{}),exitReady=inside&&entry&&Math.hypot(a.x-entry.profile.exit.x,a.z-entry.profile.exit.z)<=entry.profile.exitRadius;
    this.$('action').hidden=!entry||inside&&!exitReady;this.$('action').textContent=inside?'나가기 · E':'들어가기 · E';
    this.$('action').disabled=this.busy||run.frozen||run.status!=='running'||held(run);
-   const near=inside?S.nearObject(run.lesson,a):null;this.$('inspect').hidden=!near;if(near)this.$('inspect').textContent='살펴보기 · '+near.title+(exitReady?'':' · E');this.$('inspect').disabled=this.busy||run.frozen||run.status!=='running'||held(run);
+   const near=inside?S.nearObject(run.lesson,a):null;this.$('inspect').hidden=!near;if(near)this.$('inspect').textContent=(near.kind==='talk'?'말 걸기 · ':'살펴보기 · ')+near.title+(exitReady?'':' · E');this.$('inspect').disabled=this.busy||run.frozen||run.status!=='running'||held(run);
    if(this.card&&(!inside||a.spaceId!==this.card.space||!S.objectIn(run.lesson,this.card.space,this.card.id)||S.objectDistance(S.objectIn(run.lesson,this.card.space,this.card.id),a)>S.REACH+.5))this.closeCard();
    this.$('return').hidden=!inside;this.$('return').disabled=this.busy||run.frozen||run.status!=='running';
    this.$('cancel').hidden=!this.busy||inside;
@@ -82,6 +82,29 @@
    this.$('rescue').disabled=run.frozen||run.status!=='running';
   }
   // the object's card: its words come from the server (near it only); its question takes an answer for the teacher
+  look(near){return near.kind==='talk'?this.talk(near.id):this.inspect(near.id);}
+  // talking with a person: the server sends the node the student is at; `step` answers it ({node, choice} or {node, answer})
+  async talk(objectId,step={}){
+   if(this.closed)return;const a=this.actor();
+   try{const result=await this.send('talk',{objectId,spaceEpoch:a?.spaceEpoch||0,...step});if(this.closed)return;this.showTalk(result);this.update();}catch(e){this.error(e);if(e.message==='TALK_STALE'&&this.card)this.closeCard();}
+  }
+  showTalk({person,node}){
+   if(!this.card||this.card.id!==person.id||this.card.space!==person.space||this.card.kind!=='talk'){
+    this.closeCard();const card=document.createElement('section');card.className='object-card talk-card';card.setAttribute('role','dialog');card.setAttribute('aria-label',person.name+'와(과) 대화');
+    const head=document.createElement('header'),title=document.createElement('h2'),close=document.createElement('button');title.textContent=person.name;close.type='button';close.textContent='대화 끝내기';close.addEventListener('click',()=>this.closeCard());head.append(title,close);
+    const body=document.createElement('div');body.className='talk-body';card.append(head,body);
+    this.escape=event=>{if(event.code==='Escape'&&this.card){event.preventDefault();this.closeCard();}};window.addEventListener('keydown',this.escape);
+    (this.root.parentElement||document.body).append(card);this.card={id:person.id,space:person.space,node:card,kind:'talk',body};
+    const a=this.actor();if(a)this.getView?.()?.faceInterior?.(person.id,a);
+   }
+   const body=this.card.body,said=document.createElement('p');said.className='talk-said';body.replaceChildren(said);
+   if(!node){said.textContent='대화가 끝났어요.';const again=document.createElement('button');again.type='button';again.textContent='처음부터 다시';again.addEventListener('click',()=>this.talk(person.id));body.append(again);again.focus();return;}
+   said.textContent=node.text;
+   if(node.choices){const list=document.createElement('div');list.className='talk-choices';node.choices.forEach((text,i)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',()=>this.talk(person.id,{node:node.id,choice:i}));list.append(b);});body.append(list);list.querySelector('button')?.focus();return;}
+   const q=document.createElement('p');q.className='question';q.textContent=node.write.prompt;const box=document.createElement('textarea');box.maxLength=200;box.setAttribute('aria-label',node.write.prompt);
+   const send=document.createElement('button');send.type='button';send.className='primary';send.textContent='보내기';send.addEventListener('click',()=>{const value=box.value.trim();if(!value){status.textContent='말을 적어 주세요.';return;}this.talk(person.id,{node:node.id,answer:value});});
+   const status=document.createElement('p');status.className='fineprint';status.setAttribute('role','status');body.append(q,box,send,status);box.focus();
+  }
   async inspect(objectId,answer){
    if(this.closed)return;const a=this.actor(),data={objectId,spaceEpoch:a?.spaceEpoch||0,...(answer!==undefined?{answer}:{})};
    try{const result=await this.send('inspect',data);if(this.closed)return;this.showCard(result.object,result.answer,answer!==undefined);this.update();}catch(e){this.error(e);}
@@ -100,7 +123,7 @@
    if(this.cardParts){if(answer&&!this.cardParts.box.value)this.cardParts.box.value=answer;this.cardParts.submit.textContent=answer?'답 다시 보내기':'답 보내기';if(sent)this.cardStatus('답을 선생님께 보냈어요.');else if(answer)this.cardStatus('보낸 답이 있어요. 고쳐서 다시 보낼 수 있어요.');}
   }
   cardStatus(text){if(this.cardParts)this.cardParts.status.textContent=text;}
-  closeCard(){if(!this.card)return;this.card.node.remove();this.card=null;this.cardParts=null;window.removeEventListener('keydown',this.escape);this.getView?.()?.canvas?.focus?.();}
+  closeCard(){if(!this.card)return;if(this.card.kind==='talk')this.getView?.()?.faceInterior?.(this.card.id,null);this.card.node.remove();this.card=null;this.cardParts=null;window.removeEventListener('keydown',this.escape);this.getView?.()?.canvas?.focus?.();}
   dispose(){this.closeCard();this.closed=true;this.cancelled=true;this.rejectLoad?.(Error('ENTRY_CANCELLED'));window.removeEventListener('keydown',this.key);}
  }
  window.EduEntryControls=EntryControls;

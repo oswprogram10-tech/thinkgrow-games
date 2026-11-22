@@ -34,7 +34,7 @@ function command(model,run,actor,input){
  // the student's answer to its question is kept for the teacher (the last one counts)
  if(input.action==='inspect'){
   need((a.spaceId||'outdoor')!=='outdoor','NOT_INSIDE');
-  const o=S.objectIn(run.lesson,a.spaceId,input.objectId);need(o,'OBJECT_NOT_FOUND');need(S.objectDistance(o,a)<=S.REACH,'OBJECT_TOO_FAR');
+  const o=S.objectIn(run.lesson,a.spaceId,input.objectId);need(o&&!o.talk,'OBJECT_NOT_FOUND');need(S.objectDistance(o,a)<=S.REACH,'OBJECT_TOO_FAR');
   const key=a.id+':'+a.spaceId+':'+o.id;
   if(input.answer!==undefined){
    need(typeof input.answer==='string'&&o.question,'ANSWER_INVALID');const answer=input.answer.trim().slice(0,500);need(answer,'ANSWER_INVALID');
@@ -42,6 +42,23 @@ function command(model,run,actor,input){
    run.objectResponses[key]={studentId:a.id,studentName:a.name,space:a.spaceId,objectId:o.id,title:o.title,question:o.question,answer,submittedAt:model.now()};
   }
   return{ok:true,object:{id:o.id,space:o.space,title:o.title,text:o.text||'',question:o.question||''},answer:run.objectResponses?.[key]?.answer??null};
+ }
+ // talking with a person (step 6): near them, in their room. The server keeps where each student is in the
+ // conversation and sends only the node they are at; a choice or a written line is taken only for that node,
+ // and kept for the teacher. With no node: the conversation starts again
+ if(input.action==='talk'){
+  need((a.spaceId||'outdoor')!=='outdoor','NOT_INSIDE');
+  const o=S.objectIn(run.lesson,a.spaceId,input.objectId);need(o?.talk,'OBJECT_NOT_FOUND');need(S.objectDistance(o,a)<=S.REACH,'OBJECT_TOO_FAR');
+  if(!run.talks)run.talks={};const key=a.id+':'+a.spaceId+':'+o.id,talk=o.talk;
+  if(input.node===undefined)run.talks[key]={node:talk.start};
+  else{
+   const at=run.talks[key];need(at&&at.node&&input.node===at.node,'TALK_STALE');const node=talk.nodes.find(n=>n.id===at.node);need(node,'TALK_STALE');
+   const record=extra=>{if(!run.talkResponses)run.talkResponses=[];run.talkResponses.push({studentId:a.id,studentName:a.name,space:a.spaceId,objectId:o.id,name:talk.name,node:node.id,said:node.text,...extra,submittedAt:model.now()});if(run.talkResponses.length>5000)run.talkResponses.shift();};
+   if(node.choices){need(Number.isInteger(input.choice)&&input.choice>=0&&input.choice<node.choices.length,'TALK_CHOICE_INVALID');const c=node.choices[input.choice];record({choice:c.text,...(c.mark?{mark:c.mark}:{})});at.node=c.next||null;}
+   else{need(typeof input.answer==='string'&&input.answer.trim(),'ANSWER_INVALID');record({prompt:node.write.prompt,answer:input.answer.trim().slice(0,200)});at.node=node.write.next||null;}
+  }
+  const now=talk.nodes.find(n=>n.id===run.talks[key].node);
+  return{ok:true,person:{id:o.id,space:o.space,name:talk.name},node:now?{id:now.id,text:now.text,...(now.choices?{choices:now.choices.map(c=>c.text)}:{write:{prompt:now.write.prompt}})}:null};
  }
  if(input.action==='move'){
   need(Number.isInteger(input.seq)&&input.seq>0,'SEQUENCE_INVALID');

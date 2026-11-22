@@ -27,19 +27,23 @@
    const model={scene,meshes,extras:{profileId:p.id,profileVersion:p.version},props:{}};
    // objects to look at (step 5): a gold marker floating over each
    for(const o of p.objects||[]){const group=new T.Group();group.name='info-'+o.id;const top=Math.max(1,...p.boxes.filter(b=>b.name==='model-'+o.id||b.name.startsWith('added-'+o.id+'-')||b.name==='added-'+o.id).map(b=>(b.y||0)+b.height));
-    const mesh=new T.Mesh(new T.OctahedronGeometry(.22),new T.MeshStandardMaterial({color:new T.Color(0xe0a43c).convertSRGBToLinear(),emissive:new T.Color(0x6b4a10),roughness:.6}));mesh.position.set(o.x,top+.45,o.z);group.add(mesh);scene.add(group);meshes.push(mesh);}
+    const talk=o.kind==='talk',mesh=new T.Mesh(talk?new T.SphereGeometry(.18,12,8):new T.OctahedronGeometry(.22),new T.MeshStandardMaterial({color:new T.Color(talk?0x4f9a8f:0xe0a43c).convertSRGBToLinear(),emissive:new T.Color(talk?0x173f39:0x6b4a10),roughness:.6}));mesh.position.set(o.x,top+.45,o.z);group.add(mesh);scene.add(group);meshes.push(mesh);}
    // catalog props a teacher put in the room: their collision box stands in (a plain box) until the model comes,
    // then the model takes its place; one that does not come leaves the box
    for(const m of p.models||[]){const spec=window.EduAssets?.get(m.assetId);if(!spec?.glb)continue;model.props[m.id]='loading';
     window.EduAssets.loadModel(spec).then(source=>{
      if(model.released){for(const part of source.meshes){part.geometry.dispose();part.material.map?.dispose();part.material.dispose();}return;}
-     const s=m.scale*(spec.glb.modelScale||spec.modelScale||1),placement=new T.Matrix4().compose(new T.Vector3(m.x,0,m.z),new T.Quaternion().setFromEuler(new T.Euler(0,m.rotation*Math.PI/180,0)),new T.Vector3(s,s,s));
-     const group=new T.Group();group.name='prop-'+m.id;
+     // (the group stands where the prop is, so a person can turn where they stand: see face)
+     const s=m.scale*(spec.glb.modelScale||spec.modelScale||1),placement=new T.Matrix4().compose(new T.Vector3(0,0,0),new T.Quaternion().setFromEuler(new T.Euler(0,m.rotation*Math.PI/180,0)),new T.Vector3(s,s,s));
+     const group=new T.Group();group.name='prop-'+m.id;group.position.set(m.x,0,m.z);group.userData.rotation=m.rotation*Math.PI/180;
      for(const part of source.meshes){const mesh=new T.Mesh(part.geometry,part.material);mesh.matrix.copy(placement).multiply(part.matrixWorld);mesh.matrixAutoUpdate=false;group.add(mesh);meshes.push(mesh);}
      const stand=scene.getObjectByName('model-'+m.id);if(stand)stand.visible=false;scene.add(group);model.props[m.id]='ready';
     }).catch(()=>{model.props[m.id]='failed';});}
    return model;
   }
+  // a person in the room on screen turns to look at a point (the student talking with them); null: back as placed
+  face(id,point){const model=this.activeProfile&&this.cache.get(this.activeProfile),group=model?.scene.getObjectByName('prop-'+id);if(!group)return false;
+   group.rotation.y=point?Math.atan2(point.x-group.position.x,point.z-group.position.z)-group.userData.rotation:0;return true;}
   release(model){model.released=true;const g=new Set(),m=new Set();for(const part of model.meshes||[]){g.add(part.geometry);m.add(part.material);}g.forEach(x=>x.dispose());m.forEach(x=>{x.map?.dispose();x.dispose();});}
   trim(keep){while(this.cache.size>2){const victim=[...this.cache.entries()].filter(([id])=>id!==keep&&id!==this.activeProfile).sort((a,b)=>a[1].used-b[1].used)[0];if(!victim)break;this.release(victim[1]);this.cache.delete(victim[0]);}}
   clearScene(){if(!this.scene)return;for(const player of this.players.values()){player.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});}this.players.clear();for(const model of this.cache.values())if(model.scene.parent===this.scene)this.scene.remove(model.scene);this.scene=null;}

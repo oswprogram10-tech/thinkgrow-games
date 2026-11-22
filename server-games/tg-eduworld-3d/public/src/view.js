@@ -568,6 +568,7 @@
   prepareInterior(profileId){if(!this.interiorView)this.interiorView=this.newInteriorView();return this.interiorView.prepare(profileId);}
   // (a failed interior is told at once, so the way out can be offered before anything else changes in the class)
   newInteriorView(){const view=new window.EduInteriorView();view.onError=(profileId,message)=>this.onInteriorError(profileId,message);return view;}
+  faceInterior(id,point){return this.interiorView?.face(id,point)||false;}
   interiorError(profileId){return this.interiorView?.errors.get(profileId)||null;}
   setLow(value){this.low=value;this.resize();window.EduGLBLoader?.setTextureSize?.(value?256:512);}
   // Frames are summed over about 5 s (a gap over 5 s, a hidden tab coming back, is left out): under 20 frames a second
