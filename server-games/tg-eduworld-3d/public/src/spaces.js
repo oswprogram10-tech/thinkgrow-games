@@ -226,15 +226,15 @@
   const type=interiorType(spec);if(!type)return null;
   const entrance=entranceFor(spec,binding.entrance),scale=asset.scale||1,n={x:entrance.normalX,z:entrance.normalZ};
   const key=JSON.stringify([GEN_VERSION,spec.id,scale,entrance.x,entrance.z,n.x,n.z,lesson.seed,asset.id]);
-  if(roomCache.has(key))return roomCache.get(key);
+  if(roomCache.has(key)){const room=roomCache.get(key);roomCache.delete(key);roomCache.set(key,room);return room;} // (kept as the most recent)
   // the wall with the door runs along the building's width (door at the front or back) or its depth (a side)
   const alongDoor=(n.z?spec.collision.width:spec.collision.depth)*scale,across=(n.z?spec.collision.depth:spec.collision.width)*scale;
   const w=Math.max(GEN_MIN,Math.min(GEN_MAX,half(alongDoor*GEN_SCALE))),d=Math.max(GEN_MIN,Math.min(GEN_MAX,half(across*GEN_SCALE)));
   // where the door is along its wall, seen from outside (left to right), kept 1.1 from the corners
-  const lateral=n.z>0?entrance.x:n.z<0?-entrance.x:n.x>0?-entrance.z:entrance.z;
+  const lateral=(n.z>0?entrance.x:n.z<0?-entrance.x:n.x>0?-entrance.z:entrance.z)*scale;
   const doorX=round(Math.max(-(w/2-1.1),Math.min(w/2-1.1,Math.round(lateral/(alongDoor/2||1)*(w/2)*10)/10)));
   const random=randomFrom(hashText(key)),boxes=shell(w,d,doorX,FLOORS[type]||FLOORS.hall);
-  const p={id:'gen-'+hashText(key).toString(36),name:NAMES[type]||NAMES.hall,assetId:null,version:2,generated:true,templateType:type,width:w,depth:d,height:3,
+  const p={id:'gen-'+hashText(key).toString(36)+hashText(key+'#').toString(36),name:NAMES[type]||NAMES.hall,assetId:null,version:2,generated:true,templateType:type,width:w,depth:d,height:3,
    spawn:{x:doorX,y:0,z:round(d/2-.9)},exit:{x:doorX,z:round(d/2-.48)},exitRadius:.95,glb:null,courtyard:type==='courtyard',boxes};
   // place each piece unless it overlaps one already there, blocks the way in, or cuts off part of the floor
   const solids=parts=>parts.filter(b=>b.solid);
@@ -258,7 +258,7 @@
   // a back-wall window with something tall in front of it (a board, a shelf, a counter) is left out
   p.boxes=p.boxes.filter(b=>!b.name.startsWith('wall-north-window-')||!p.boxes.some(o=>!/^(wall|floor|door)/.test(o.name)&&o.z-o.depth/2<-d/2+.9&&(o.y||0)+o.height>1.15&&Math.abs(o.x-b.x)<(o.width+b.width)/2));
   freeze(p);
-  if(roomCache.size>400)roomCache.delete(roomCache.keys().next().value);
+  if(roomCache.size>2000)roomCache.delete(roomCache.keys().next().value); // (the least recently used)
   roomCache.set(key,p);return p;
  }
  function versionFor(lesson){return bindingList(lesson).length?(lesson.interiorsVersion===2?2:1):2;}
@@ -277,8 +277,10 @@
  function bindingList(lesson){return lesson.interiors?.bindings||[];}
  function resolve(lesson,instanceId){
   const binding=bindingList(lesson).find(b=>b.instanceId===instanceId),asset=lesson.assets.find(a=>a.id===instanceId),spec=asset&&Assets.get(asset.assetId),generated=lesson.interiorsVersion===2;
-  const p=binding&&spec&&(generated?generatedProfile(lesson,asset,spec,binding):PROFILES[binding.profileId]);
-  if(!binding||!asset||!p||(!generated&&!compatible(spec,p)))return null;
+  // (a made room is built only when something asks for it: finding the nearest door needs only where
+  // the door is outside, and runs for every building at every step)
+  const p=binding&&spec&&!generated?PROFILES[binding.profileId]:null;
+  if(!binding||!asset||!spec||(generated?!interiorType(spec):!compatible(spec,p)))return null;
   const entrance=entranceFor(spec,binding.entrance),n={x:entrance.normalX,z:entrance.normalZ},scale=asset.scale||1;
   let localOutside;
   // Existing three pilot bindings keep their original doorway/corridor coordinates.
@@ -286,7 +288,9 @@
   else {const extent=Math.abs(n.x)*spec.collision.width/2+Math.abs(n.z)*spec.collision.depth/2,gap=Math.max(0,extent-entrance.x*n.x-entrance.z*n.z)+1.05/scale;
    localOutside={x:entrance.x+n.x*gap,z:entrance.z+n.z*gap};}
   const outside=transform(asset,localOutside),worldNormal=transform({...asset,x:0,z:0,scale:1},n);
-  return {binding,asset,spec,profile:p,entrance,outside,outward:worldNormal,door:transform(asset,entrance),spaceId:'interior:'+instanceId};
+  const result={binding,asset,spec,profile:p,entrance,outside,outward:worldNormal,door:transform(asset,entrance),spaceId:'interior:'+instanceId};
+  if(generated){let room=null;Object.defineProperty(result,'profile',{enumerable:true,get:()=>room||(room=generatedProfile(lesson,asset,spec,binding))});}
+  return result;
  }
  function bySpace(lesson,spaceId){return typeof spaceId==='string'&&spaceId.startsWith('interior:')?resolve(lesson,spaceId.slice(9)):null;}
  function circleBox(x,z,box,r=RADIUS){const dx=Math.max(Math.abs(x-box.x)-box.width/2,0),dz=Math.max(Math.abs(z-box.z)-box.depth/2,0);return dx*dx+dz*dz<r*r-1e-8;}
@@ -396,6 +400,7 @@
  }
  // A profile id asks for a version 1 room (the pilot map); without one, the lesson's version decides (versionFor).
  function connect(lesson,world,instanceId,profileId,entranceOverride){
+  if(profileId&&lesson.interiorsVersion===2)fail('INTERIORS_INVALID'); // (a shared room in a lesson of made rooms)
   const version=profileId?1:versionFor(lesson),asset=lesson.assets.find(a=>a.id===instanceId),spec=asset&&Assets.get(asset.assetId),p=version===1?(profileId?PROFILES[profileId]:profileForAsset(spec)):null;
   if(version===1?!compatible(spec,p):!interiorType(spec))fail('INTERIOR_ASSET_MISMATCH');
   const previous=bindingList(lesson).find(b=>b.instanceId===instanceId),rawEntrance=entranceOverride===undefined?previous?.entrance:entranceOverride;
@@ -451,5 +456,5 @@
   }
   return validate(lesson);
  }
- return Object.freeze({VERSION,versionFor,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
+ return Object.freeze({VERSION,GEN_VERSION,versionFor,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
 });

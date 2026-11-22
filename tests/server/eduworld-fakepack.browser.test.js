@@ -1226,7 +1226,8 @@ t('explore run: a student walks to a door, goes in with E and out again (version
 });
 
 t('explore run: a room made for the building (version 2) is drawn from its boxes, walls cut away toward the camera', async () => {
-  await walkInAndOut('c22', generatedLesson(['library', 'shop']), {
+  // (the shop: its access path is short. The test's walker steers to 0.7 per axis, so a long, 1.8 wide path can lose it)
+  await walkInAndOut('c22', generatedLesson(['shop']), {
     inside: async ({ s1, entry }) => {
       const f = s1.frame;
       // the room on screen is the one made for this building, all its boxes, and seen from the start camera

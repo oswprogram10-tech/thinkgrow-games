@@ -344,7 +344,7 @@
    }
    MapGen.attachWater(world,{rivers,lakes});
   }
-  world.fingerprint=lesson.schema===2?Core.fingerprint({generator:MapGen.VERSION,terrain:world.terrainHash,landmarks:lesson.landmarks,assets:lesson.assets,closures:lesson.closures,...(lesson.clearedTrees?.length?{clearedTrees:lesson.clearedTrees}:{}),...(lesson.features?.length?{features:lesson.features}:{}),...(lesson.seafloor?.spots?.length?{seafloor:lesson.seafloor}:{}),...(lesson.map?.roadMode==='manual'?{roadMode:'manual',roadGraph:lesson.map.roadGraph}:{}),...(lesson.interiors?.bindings?.length?{interiorsVersion:1,interiors:lesson.interiors}:{})}):Core.fingerprint({generator:world.generatorVersion,lesson,buildings:world.buildings,trees:world.trees});
+  world.fingerprint=lesson.schema===2?Core.fingerprint({generator:MapGen.VERSION,terrain:world.terrainHash,landmarks:lesson.landmarks,assets:lesson.assets,closures:lesson.closures,...(lesson.clearedTrees?.length?{clearedTrees:lesson.clearedTrees}:{}),...(lesson.features?.length?{features:lesson.features}:{}),...(lesson.seafloor?.spots?.length?{seafloor:lesson.seafloor}:{}),...(lesson.map?.roadMode==='manual'?{roadMode:'manual',roadGraph:lesson.map.roadGraph}:{}),...(lesson.interiors?.bindings?.length?{interiorsVersion:lesson.interiorsVersion===2?2:1,...(lesson.interiorsVersion===2?{roomGenerator:Spaces.GEN_VERSION}:{}),interiors:lesson.interiors}:{})}):Core.fingerprint({generator:world.generatorVersion,lesson,buildings:world.buildings,trees:world.trees});
   if(worlds.size>=24)worlds.delete(worlds.keys().next().value);worlds.set(cacheKey,world);return world;
  }
   function heightAt(lesson,x,z){return lesson.schema===2?MapGen.heightAt(worldFor(lesson),x,z):0;}

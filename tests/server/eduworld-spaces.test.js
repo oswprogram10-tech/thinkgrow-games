@@ -261,3 +261,33 @@ test('eduworld spaces (rooms, server): a student goes into a made room, the wall
   assert.equal(cmd(0, { action: 'return_to_entry' }).ok, true);
   assert.equal(cmd(0, { action: 'exit' }).spaceId, 'outdoor');
 });
+
+test('eduworld spaces (rooms): a scaled building keeps its door where it is outside; the room is made only when asked for', () => {
+  // a building with its door off the middle (x 3.25 of a 10.3 wide front)
+  const spec = A.get('model:ew3d-landmark-sky-23-v1'), binding = { instanceId: 'x' };
+  assert.ok(spec && Math.abs(spec.entrance.x) > 2, 'the test building');
+  for (const scale of [0.6, 1, 2]) {
+    const p = S.generatedProfile({ seed: 1 }, { id: 'x', assetId: spec.id, scale }, spec, binding);
+    const want = Math.max(-(p.width / 2 - 1.1), Math.min(p.width / 2 - 1.1, spec.entrance.x / (spec.collision.width / 2) * (p.width / 2)));
+    assert.ok(Math.abs(p.spawn.x - want) < 0.06, `scale ${scale}: door at ${p.spawn.x}, outside it is at ${want.toFixed(2)}`);
+  }
+  // finding the nearest door does not build the rooms
+  const lesson = generatedLesson(['library', 'shop']);
+  let built = 0;
+  for (const b of S.bindingList(lesson)) {
+    const entry = S.resolve(lesson, b.instanceId);
+    const descriptor = Object.getOwnPropertyDescriptor(entry, 'profile');
+    assert.equal(typeof descriptor.get, 'function', 'the room is a getter');
+    built += entry.profile ? 1 : 0;
+  }
+  assert.equal(built, S.bindingList(lesson).length);
+});
+
+test('eduworld spaces (rooms): a lesson of made rooms refuses a shared room, and its fingerprint names the room maker', () => {
+  const lesson = generatedLesson(['library', 'shop']);
+  const b = S.bindingList(lesson)[0];
+  assert.throws(() => S.connect(lesson, L.worldFor(lesson), b.instanceId, 'shared-library'), /INTERIORS_INVALID/);
+  const plain = L.worldFor(lesson).fingerprint;
+  const asVersion1 = L.worldFor({ ...lesson, interiorsVersion: 1 }).fingerprint;
+  assert.notEqual(plain, asVersion1, 'the version is part of the fingerprint');
+});

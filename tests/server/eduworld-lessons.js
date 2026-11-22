@@ -24,6 +24,7 @@ export function generatedLesson(types = ['library', 'shop', 'cafe', 'learning', 
   let lesson = L.validateDraft({ ...base, map: { ...M.defaults(), shape: 'rectangle', relief: 'flat', elevation: 0, terrain: 'standard' }, assets: [], features: [] });
   const spots = [];
   for (let z = -66; z <= 66; z += 12) for (let x = -66; x <= 66; x += 12) if (Math.hypot(x, z) >= 14) spots.push({ x, z });
+  spots.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z) || a.z - b.z || a.x - b.x); // (nearest the start first, as the pilot map)
   for (const type of types) {
     const row = catalog.assets.find((r) => catalogField(r, 'category') === 'building' && catalogField(r, 'interiorType') === type && catalogField(r, 'collisionWidth') > 5 && catalogField(r, 'collisionWidth') < 7.5 && catalogField(r, 'collisionDepth') < 7);
     if (!row) continue;
