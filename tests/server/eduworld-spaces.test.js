@@ -598,3 +598,44 @@ test('eduworld spaces (objects, server): in a pair lesson, the guide (who does n
   assert.equal(answer(students[guide], guide).submitted, true, 'the guide answers from where they are');
   assert.equal(answer(students[walker], walker).error, 'OBJECT_TOO_FAR', 'the walker answers in front of the object');
 });
+
+test('eduworld spaces (objects): a made piece becomes one the teacher put there, the same shape at the same place, and then stays', () => {
+  const types = ['library', 'shop', 'cafe', 'learning', 'clinic', 'culture', 'home', 'office', 'workshop', 'transport'];
+  const lesson = generatedLesson(types);
+  // (a piece's boxes: its name and what follows, not another piece's whose name starts the same, as reading-0-0-seat-a)
+  const shape = (room, prefix) => room.boxes.filter((b) => (b.name === prefix || b.name.startsWith(prefix + '-')) && !room.pieces.some((p) => p.id !== prefix && p.id.startsWith(prefix + '-') && (b.name === p.id || b.name.startsWith(p.id + '-')))).map((b) => [b.width, b.depth, b.height, b.y, b.color, b.solid].join()).sort();
+  let count = 0;
+  for (const b of S.bindingList(lesson)) {
+    const room = S.resolve(lesson, b.instanceId).profile;
+    for (const piece of room.pieces) {
+      assert.ok(piece.recipe, `${b.instanceId} ${piece.id} has a recipe`);
+      const id = 'my-' + piece.recipe.piece + '-1';
+      const next = L.validateDraft(withLayout(lesson, b.instanceId, S.adopt(undefined, piece, id, { info: { title: piece.id } })));
+      const after = S.resolve(next, b.instanceId).profile, mine = after.pieces.find((p) => p.id === id);
+      assert.ok(!after.pieces.some((p) => p.id === piece.id), 'the made piece is gone');
+      assert.ok(Math.abs(mine.x - piece.x) <= 0.03 && Math.abs(mine.z - piece.z) <= 0.03, `${piece.id} stays where it was`);
+      assert.deepEqual(shape(after, 'added-' + id), shape(room, piece.id), `${piece.id} keeps its shape`);
+      assert.deepEqual(after.objects.map((o) => o.id), [id]);
+      count++;
+    }
+  }
+  assert.ok(count > 40, count + ' pieces');
+  // it stays where it is in another arrangement; a moved and turned made piece keeps its move and turn
+  const library = generatedLesson(['library']), room = S.resolve(library, 'b-library').profile;
+  const desk = room.pieces.find((p) => p.id === 'desk');
+  const adopted = S.adopt({ variant: 0 }, desk, 'my-counter-1', { info: { title: '안내 데스크' } });
+  for (const variant of [0, 1, 2]) {
+    const next = S.resolve(L.validateDraft(withLayout(library, 'b-library', { ...adopted, variant })), 'b-library').profile;
+    assert.deepEqual(next.pieces.filter((p) => p.source === 'added').map((p) => [p.id, p.x, p.z]), [['my-counter-1', desk.x, desk.z]]);
+  }
+  const turned = S.resolve(L.validateDraft(withLayout(library, 'b-library', { removed: room.pieces.filter((p) => p.id.startsWith('reading')).map((p) => p.id), moved: [{ id: 'desk', x: 0, z: 0, rotation: 90 }] })), 'b-library');
+  const movedDesk = turned.profile.pieces.find((p) => p.id === 'desk');
+  const again = S.resolve(L.validateDraft(withLayout(library, 'b-library', S.adopt(turned.binding.layout, movedDesk, 'my-counter-1'))), 'b-library').profile;
+  const mine = again.pieces.find((p) => p.id === 'my-counter-1');
+  assert.deepEqual([mine.x, mine.z, mine.width, mine.depth, mine.rotation], [0, 0, movedDesk.width, movedDesk.depth, 90]);
+  assert.equal(S.bindingList(L.validateDraft(withLayout(library, 'b-library', S.adopt(turned.binding.layout, movedDesk, 'my-counter-1')))).find((x) => x.instanceId === 'b-library').layout.moved, undefined, 'its move went with it');
+  // args are checked: sizes, which way, colours
+  const bad = (args) => outcome(withLayout(library, 'b-library', { added: [{ id: 'my-shelf-1', piece: 'shelf', x: 0, z: 0, args }] }));
+  for (const args of [[0.1], [20], ['up'], [2, '+z', 'red'], [2, '+z', '#AABBCC', 2, 5], 'x']) assert.equal(bad(args), 'INTERIOR_LAYOUT_INVALID', JSON.stringify(args));
+  assert.equal(outcome(withLayout(library, 'b-library', { added: [{ id: 'my-x-1', piece: 'model', assetId: 'model:ew3d-prop-street-trashbin-002', x: 0, z: 0, args: [] }] })), 'INTERIOR_LAYOUT_INVALID');
+});

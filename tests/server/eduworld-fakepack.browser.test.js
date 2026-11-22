@@ -1354,8 +1354,15 @@ t('map editor: room editor from the 3D editor: pick, drag, take out, add, door h
   assert.equal(await f.evaluate(() => window.EduWorldTeacher.mapEditor().interiorEditor.model.meshes.filter((m) => /^info-/.test(m.parent?.name || '')).length), 1, 'a marker over it');
   await f.$eval(ie('scene'), (c) => c.scrollIntoView({ block: 'center' })); // (typing in the side panel scrolled the dialog)
   p = await at(...s.pieces['back-stock']); await page.mouse.click(p.x, p.y); await page.waitForTimeout(200);
-  assert.equal(await f.isDisabled(ie('obj-save')), true);
   assert.equal((await state()).selected, 'back-stock');
+  // an automatic piece too: saving its words makes it one the teacher put there, same shape, same place
+  assert.equal(await f.inputValue(ie('obj-title')), '');
+  await f.fill(ie('obj-title'), '물건 진열대'); await f.click(ie('obj-save')); await page.waitForTimeout(400);
+  s = await state();
+  assert.equal(s.selected, 'my-shelf-1');
+  assert.ok(s.layout.removed.includes('back-stock') && !('back-stock' in s.pieces));
+  assert.deepEqual(s.pieces['my-shelf-1'], [0, -3.1]);
+  assert.deepEqual(s.layout.added.find((a) => a.id === 'my-shelf-1').info, { title: '물건 진열대' });
   // the door handle: dragged along the wall, the door moves and the room is furnished again around it
   // (where a road can reach the door depends on the map: the first spot along the wall that one can)
   const before = s.exit.x, shift = await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(), S = window.EduSpaces, L = window.EduLessons, x0 = ed.interiorEditor.room.exit.x;
@@ -1372,7 +1379,8 @@ t('map editor: room editor from the 3D editor: pick, drag, take out, add, door h
   await f.click(ie('variant')); await page.waitForTimeout(400);
   s = await state();
   assert.equal(s.layout.variant, 1);
-  assert.deepEqual(s.layout.added.map((a) => a.id), ['my-table-1']);
+  assert.deepEqual(s.layout.added.map((a) => a.id), ['my-table-1', 'my-shelf-1'], 'what the teacher put there, and the shelf made theirs, stay');
+  assert.deepEqual(s.pieces['my-shelf-1'], [0, -3.1]);
   await f.click(ie('reset')); await page.waitForTimeout(400);
   assert.equal((await state()).layout, null);
   if (process.env.EDUWORLD_SHOTS) await (await f.$('dialog.interior-editor-dialog[open]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'room-editor.png') });

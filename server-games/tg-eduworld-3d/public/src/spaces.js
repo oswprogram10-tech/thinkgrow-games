@@ -141,9 +141,12 @@
   crate:(n,x,z,s=1.1,color='#C0AA83')=>[box(n,x,z,s,s,.85,color)],
   rug:(n,x,z,w,d,color='#C9B9A0')=>[box(n,x,z,w,d,.02,color,false)]
  };
+ // the same pieces, each keeping how it was made (its recipe: the piece and its sizes and colours), so a made piece
+ // can become one the teacher put there, the same in shape (see ARGS)
+ const RECORDED=Object.fromEntries(Object.entries(PIECES).map(([piece,make])=>[piece,(n,x,z,...args)=>Object.assign(make(n,x,z,...args),{recipe:{piece,args:args.map(v=>typeof v==='number'?round(v):v)}})]));
  // what a room of each use holds, in the order it is placed (later pieces are left out when they do not fit)
  function furnish(type,w,d,doorX,random,variant=0){
-  const P=PIECES,items=[],add=(parts,role='furniture')=>items.push({parts,role}),back=-d/2,front=d/2,left=-w/2,right=w/2;
+  const P=RECORDED,items=[],add=(parts,role='furniture')=>items.push({parts,role}),back=-d/2,front=d/2,left=-w/2,right=w/2;
   const far=(doorX>0?-1:1)*(variant%2?-1:1),deskX=far*(w/2-1.4),deskZ=front-1.7; // (a desk by the door, on the side away from it)
   const grid=(x0,x1,z0,z1,stepX,stepZ,make)=>{const nx=Math.max(1,Math.floor((x1-x0)/stepX)),nz=Math.max(1,Math.floor((z1-z0)/stepZ));
    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)make(x0+(x1-x0)*(i+.5)/nx,z0+(z1-z0)*(j+.5)/nz,i,j);};
@@ -213,14 +216,24 @@
  function placeAt(parts,{x,z,rotation=0}){const c=bounds(parts),r=((rotation%360)+360)%360,swap=r===90||r===270;
   return parts.map(b=>{const dx=b.x-c.x,dz=b.z-c.z,[ox,oz]=r===90?[dz,-dx]:r===180?[-dx,-dz]:r===270?[-dz,dx]:[dx,dz];return{...b,x:round(x+ox),z:round(z+oz),...(swap?{width:b.depth,depth:b.width}:{})};});}
  // what a teacher can add: the made rooms' pieces, or a catalog model (props) as its collision box
+ const ARGS={table:'nnc',stool:'c',shelf:'nfcn',bench:'nc',counter:'nncn',board:'nc',bed:'',sofa:'n',display:'c',planter:'',crate:'nc',rug:'nnc'};
+ function argsValid(piece,args){const sig=ARGS[piece];return Array.isArray(args)&&args.length<=sig.length&&args.every((v,i)=>sig[i]==='n'?Number.isFinite(v)&&v>=.2&&v<=8:sig[i]==='f'?['+z','-z','+x','-x'].includes(v):typeof v==='string'&&/^#[0-9A-Fa-f]{6}$/.test(v));}
  const ADD_PIECES=Object.freeze(['table','stool','shelf','bench','counter','board','bed','sofa','display','planter','crate','rug']);
  function addedPiece(a){
   if(a.piece==='model'){const spec=Assets.get(a.assetId),scale=a.scale||1,w=Math.max(.3,spec.collision.width*scale),d=Math.max(.3,spec.collision.depth*scale),r=((a.rotation||0)%360+360)%360,swap=r===90||r===270;
    const part={...box('model-'+a.id,a.x,a.z,swap?d:w,swap?w:d,Math.max(.4,(spec.dimensions?.height||1)*scale),'#B89B73',spec.collision.blocking!==false),hidden:true};
    return{parts:[part],model:{id:a.id,assetId:a.assetId,x:a.x,z:a.z,rotation:r,scale}};}
-  const n='added-'+a.id,make={table:()=>PIECES.table(n,0,0),stool:()=>PIECES.stool(n,0,0),shelf:()=>PIECES.shelf(n,0,0,1.8,'+z'),bench:()=>PIECES.bench(n,0,0),counter:()=>PIECES.counter(n,0,0,1.8,.7),
+  const n='added-'+a.id;if(a.args)return{parts:placeAt(PIECES[a.piece](n,0,0,...a.args),{x:a.x,z:a.z,rotation:a.rotation||0})};
+  const make={table:()=>PIECES.table(n,0,0),stool:()=>PIECES.stool(n,0,0),shelf:()=>PIECES.shelf(n,0,0,1.8,'+z'),bench:()=>PIECES.bench(n,0,0),counter:()=>PIECES.counter(n,0,0,1.8,.7),
    board:()=>PIECES.board(n,0,0,2.4),bed:()=>PIECES.bed(n,0,0),sofa:()=>PIECES.sofa(n,0,0),display:()=>PIECES.display(n,0,0),planter:()=>PIECES.planter(n,0,0),crate:()=>PIECES.crate(n,0,0),rug:()=>PIECES.rug(n,0,0,2,1.4)}[a.piece];
   return{parts:placeAt(make(),{x:a.x,z:a.z,rotation:a.rotation||0})};
+ }
+ // a made piece (one of room.pieces) as one the teacher put there: the same shape at the same place, under `id`,
+ // with `extra` (its words). It then stays when the room is furnished again (another arrangement, a moved door)
+ function adopt(layout,piece,id,extra={}){
+  if(!piece||piece.source!=='generated'||!piece.recipe)fail('INTERIOR_OBJECT_INVALID');const l=layout||{},snap=v=>Math.round(v*20)/20;
+  const moved=(l.moved||[]).filter(m=>m.id!==piece.id),out={...l,removed:[...(l.removed||[]).filter(x=>x!==piece.id),piece.id],added:[...(l.added||[]),{id,piece:piece.recipe.piece,x:snap(piece.x),z:snap(piece.z),...(piece.rotation?{rotation:piece.rotation}:{}),args:piece.recipe.args,...extra}]};
+  if(moved.length)out.moved=moved;else delete out.moved;return out;
  }
  // a binding's layout as a lesson keeps it (LAYOUT is checked again with the room in normalize)
  // an object students look at (step 5): a title, a text and a question (the text and question only for the
@@ -242,8 +255,8 @@
    if(value.moved.length)out.moved=value.moved.map(m=>({id:m.id,x:Math.round(m.x*20)/20,z:Math.round(m.z*20)/20,...(m.rotation?{rotation:m.rotation}:{})}));}
   if(value.added!==undefined){if(!Array.isArray(value.added)||value.added.length>40||new Set(value.added.map(a=>a?.id)).size!==value.added.length)fail('INTERIOR_LAYOUT_INVALID');
    out.added=value.added.map(a=>{const model=a?.piece==='model',spec=model&&typeof a.assetId==='string'&&Assets.get(a.assetId);
-    if(!a||!id(a.id)||!(ADD_PIECES.includes(a.piece)||model&&spec&&spec.category==='prop'&&spec.collision&&spec.collision.blocking!==false&&!spec.walkSurface)||!coord(a.x)||!coord(a.z)||!turn(a.rotation)||(model&&(!Number.isFinite(a.scale??1)||(a.scale??1)<.4||(a.scale??1)>2.5)))fail('INTERIOR_LAYOUT_INVALID');
-    return{id:a.id,piece:a.piece,x:Math.round(a.x*20)/20,z:Math.round(a.z*20)/20,...(a.rotation?{rotation:a.rotation}:{}),...(model?{assetId:a.assetId,...(a.scale&&a.scale!==1?{scale:Math.round(a.scale*100)/100}:{})}:{}),...(a.info!==undefined?{info:normalizeInfo(a.info)}:{})};});
+    if(!a||!id(a.id)||(a.args!==undefined&&(model||!ADD_PIECES.includes(a.piece)||!argsValid(a.piece,a.args)))||!(ADD_PIECES.includes(a.piece)||model&&spec&&spec.category==='prop'&&spec.collision&&spec.collision.blocking!==false&&!spec.walkSurface)||!coord(a.x)||!coord(a.z)||!turn(a.rotation)||(model&&(!Number.isFinite(a.scale??1)||(a.scale??1)<.4||(a.scale??1)>2.5)))fail('INTERIOR_LAYOUT_INVALID');
+    return{id:a.id,piece:a.piece,x:Math.round(a.x*20)/20,z:Math.round(a.z*20)/20,...(a.rotation?{rotation:a.rotation}:{}),...(model?{assetId:a.assetId,...(a.scale&&a.scale!==1?{scale:Math.round(a.scale*100)/100}:{})}:{}),...(a.args!==undefined?{args:a.args.map(v=>typeof v==='number'?round(v):v)}:{}),...(a.info!==undefined?{info:normalizeInfo(a.info)}:{})};});
    if(out.added.filter(a=>a.info).length>MAX_OBJECTS)fail('INTERIOR_LAYOUT_INVALID');
    if(!out.added.length)delete out.added;}
   return Object.keys(out).length?out:undefined;
@@ -307,7 +320,7 @@
    if(!item.parts.every(inside)||s.some(b=>overlaps(b,doorway,0)||placed.some(o=>overlaps(b,o,.15))))continue;
    const before=p.boxes.length;p.boxes.push(...item.parts);
    if(s.length&&!reachAll()){p.boxes.length=before;continue;}
-   placed.push(...s);pieces.push({id:pieceId(item.parts),source:'generated',kind:item.role,parts:item.parts,rotation:0});
+   placed.push(...s);pieces.push({id:pieceId(item.parts),source:'generated',kind:item.role,parts:item.parts,rotation:0,...(item.parts.recipe?{recipe:item.parts.recipe}:{})});
   }
   // the teacher's changes on top (binding.layout): pieces taken out, moved or turned, added. These are not
   // left out quietly as the made ones are: a change that does not fit marks the room blocked (normalize refuses it)
@@ -325,7 +338,7 @@
    if(!p.blocked&&!reachAll())stop(null,'reach');
   }
   // the pieces as the editor picks them: where each is and how big
-  p.pieces=pieces.map(x=>{const b=bounds(x.parts);return{id:x.id,source:x.source,kind:x.kind,x:round(b.x),z:round(b.z),width:round(b.width),depth:round(b.depth),rotation:x.rotation,...(x.assetId?{assetId:x.assetId}:{}),...(x.info?{object:true}:{})};});
+  p.pieces=pieces.map(x=>{const b=bounds(x.parts);return{id:x.id,source:x.source,kind:x.kind,x:round(b.x),z:round(b.z),width:round(b.width),depth:round(b.depth),rotation:x.rotation,...(x.assetId?{assetId:x.assetId}:{}),...(x.info?{object:true}:{}),...(x.recipe?{recipe:x.recipe}:{})};});
   // the objects to look at: where they are (their title and words are looked up from the lesson, as a room
   // is kept for its shape only: see objectIn)
   p.objects=p.pieces.filter(x=>x.object).map(({id,x,z,width,depth})=>({id,x,z,width,depth}));
@@ -560,5 +573,5 @@
   }
   return validate(lesson);
  }
- return Object.freeze({VERSION,GEN_VERSION,ADD_PIECES,REACH,MAX_OBJECTS,doorEntrance,objectIn,objectDistance,nearObject,checkSteps,versionFor,placePoint,roomReach,checkPlaces,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
+ return Object.freeze({VERSION,GEN_VERSION,ADD_PIECES,adopt,REACH,MAX_OBJECTS,doorEntrance,objectIn,objectDistance,nearObject,checkSteps,versionFor,placePoint,roomReach,checkPlaces,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
 });
