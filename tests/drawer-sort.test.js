@@ -50,7 +50,7 @@ test('drawer-sort builds a package that passes the app-rule check, with the SDK 
   assert.equal(built.ok, true, built.errors.join('\n'));
   // The bundle (React) mentions network calls; the game never makes one. Nothing else may warn.
   assert.deepEqual(built.warnings.filter((w) => !/네트워크 호출은 CSP/.test(w)), []);
-  assert.equal(built.fileName, 'tg-drawer-sort-1.1.0.zip');
+  assert.equal(built.fileName, 'tg-drawer-sort-1.1.1.zip');
   assert.ok(built.files.includes('thinkgrow-game-sdk.js'), 'the SDK file is in the package');
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
@@ -231,6 +231,15 @@ test('browser: playing all ten stages: ★2 only without a wrong drop, one progr
       const card = game.getByRole('dialog');
       await card.waitFor({ timeout: 5000 });
       const heading = await card.locator('h2').innerText();
+      if (i === 1) {
+        // Confetti is drawn behind the card (its own canvas under the window), never over the text.
+        const where = await card.evaluate((d) => ({
+          first: d.parentElement.firstElementChild.tagName,
+          confettiInLayer: !!d.parentElement.querySelector(':scope > canvas[data-confetti]'),
+          canvasOnBody: [...document.body.children].some((e) => e.tagName === 'CANVAS'),
+        }));
+        assert.deepEqual(where, { first: 'CANVAS', confettiInLayer: true, canvasOnBody: false });
+      }
       if (i === 0) assert.match(heading, /서랍 정돈 성공/, 'a wrong drop gives ★1');
       else assert.match(heading, /한 번에 정리 성공/, `${title}: no wrong drop gives ★2`);
       assert.match(await card.innerText(), /생각해 보기/);
