@@ -64,6 +64,12 @@ function buildFakePack(dir) {
     writeFileSync(join(dir, 'blobs', hash.slice(0, 2), `${hash}.json`), gzipSync(body));
     parts.push({ key, hash, count: rows.length });
   }
+  // stand-in room models under their own hashes (the built-in interior rooms are not in this repository; a
+  // test that enters a building points the page's pack file list at them, see standInRooms)
+  for (const room of standInRoomModels()) {
+    mkdirSync(join(dir, 'blobs', room.hash.slice(0, 2)), { recursive: true });
+    writeFileSync(join(dir, 'blobs', room.hash.slice(0, 2), `${room.hash}.glb`), gzipSync(room.glb));
+  }
   mkdirSync(join(dir, 'packs', PACK_ID, '1'), { recursive: true });
   writeFileSync(join(dir, 'packs', PACK_ID, '1', 'pack.json'), JSON.stringify({ id: PACK_ID, version: '1', catalog: { parts } }));
 }
@@ -90,6 +96,29 @@ after(async () => {
   await gw?.close().catch(() => {});
   if (packDir) rmSync(packDir, { recursive: true, force: true });
 });
+
+/** One stand-in model per built-in interior room ('interiors/<profileId>-v1.glb'): a small quad that says which
+ * room it is (asset.extras profileId / profileVersion, which the interior view checks). */
+let roomModels = null;
+function standInRoomModels() {
+  if (roomModels) return roomModels;
+  const files = JSON.parse(readFileSync(join(GAME_DIR, 'data', 'asset-pack.json'), 'utf8')).files || {};
+  roomModels = Object.keys(files).filter((path) => /^interiors\/.+-v1\.glb$/.test(path)).map((path) => {
+    const glb = Buffer.from(texturedGlb({ profileId: path.slice('interiors/'.length, -'-v1.glb'.length), profileVersion: 1 }));
+    return { path, glb, hash: createHash('sha256').update(glb).digest('hex') };
+  });
+  return roomModels;
+}
+/** In this browser context the page's pack file list points the built-in interior rooms at their stand-ins, so a
+ * student's entry (which loads the room first) can finish. */
+async function standInRooms(context) {
+  const rooms = new Map(standInRoomModels().map((room) => [room.path, room.hash]));
+  await context.route('**/src/asset-files.js', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/"(interiors\/[^"]+)":\{"hash":"[a-f0-9]{64}"/g, (all, path) => (rooms.has(path) ? `"${path}":{"hash":"${rooms.get(path)}"` : all));
+    await route.fulfill({ response, body });
+  });
+}
 
 /** Open a screen of class `klass` from that class's launcher page; wait until `ready` is true in its frame. */
 async function enter(context, klass, role, student, ready) {
@@ -331,7 +360,7 @@ t('error messages: Korean for an empty title, earlier window told it was replace
 
 // A textured model made here: one quad, a base colour texture (a 1024x1024 PNG, red on the left half, blue on the
 // right) and a normal texture that the screens leave out. Returns the GLB bytes as a plain array.
-function texturedGlb() {
+function texturedGlb(extras = null) {
   const { deflateSync } = require('node:zlib');
   const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
   const crc = (buf) => { let c = 0xffffffff; for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
@@ -348,7 +377,7 @@ function texturedGlb() {
   const offsets = []; let at = 0; for (const b of parts) { offsets.push(at); at += b.length; }
   const bin = Buffer.concat(parts);
   const json = {
-    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
+    asset: { version: '2.0', ...(extras ? { extras } : {}) }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
     meshes: [{ primitives: [{ attributes: { POSITION: 0, TEXCOORD_0: 1 }, indices: 2, material: 0 }] }],
     materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0 }, normalTexture: { index: 0 } }],
     textures: [{ source: 0, sampler: 0 }], samplers: [{ wrapS: 33071, wrapT: 33071 }], images: [{ bufferView: 3, mimeType: 'image/png' }],
@@ -1130,6 +1159,65 @@ t('map view: road corners are round; bridge decks slope with the bridge; railing
   assert.ok(result.worstDeck < 0.02, `the deck leaves the bridge line by ${result.worstDeck.toFixed(2)}`);
   assert.ok(result.nearest > 3.5, `a railing ${result.nearest.toFixed(2)} from a junction's middle`);
   assert.ok(result.lowest > 0.1, `road surface ${result.lowest.toFixed(2)} over the ground`);
+});
+
+// Enterable buildings as they are now (step 0 of docs/plans/eduworld-3d-enterable-buildings-2026-11-22.md): in a
+// free-exploration run of the pilot map, a student walks the roads to a building's door, enters with E
+// (the room loads first), is inside for the other student too, and goes out again with E.
+t('explore run: a student walks to a door, goes in with E and out again', async () => {
+  const context = await newContext();
+  await standInRooms(context);
+  const tc = await teacher(context, 'c21');
+  const s1 = await student(context, 'c21', 1);
+  const s2 = await student(context, 'c21', 2);
+  const L = require(join(GAME_DIR, 'public', 'src', 'lessons.js')), S = require(join(GAME_DIR, 'public', 'src', 'spaces.js')), M = require(join(GAME_DIR, 'public', 'src', 'map.js'));
+  const lesson = S.pilot(L.defaultLesson('english', 731204), L.validateDraft);
+  lesson.curriculum = { ...lesson.curriculum, reviewed: true, standardCode: 'X' };
+  await tc.frame.evaluate(async (data) => {
+    const api = window.EduApi;
+    const rec = await api.request('lessons', { method: 'POST', data });
+    const pub = await api.request('lessons/' + rec.id + '/publish', { method: 'POST', data: { expectedVersion: rec.version } });
+    const me = await api.request('me');
+    await api.request('start', { method: 'POST', data: { classId: me.actor.classId, lessonId: rec.id, revisionId: pub.revisions[0].id, mode: 'explore' } });
+  }, lesson);
+  const f = s1.frame;
+  await f.waitForFunction(() => window.EduWorldRoom.state()?.run?.mode === 'explore', null, { timeout: 30000 });
+  const me = () => f.evaluate(() => { const s = window.EduWorldRoom.state(); return s.run.players.find((p) => p.id === s.actor.id); });
+  // the road path from the start to the library's access path, then the access path to its door
+  const world = L.worldFor(lesson), binding = S.bindingList(lesson)[0], entry = S.resolve(lesson, binding.instanceId);
+  const route = [...(M.path(world, { x: 0, z: 0 }, binding.approach[0], lesson.closures) || []), ...binding.approach];
+  // (the game listens for keys on its own frame's window). The position the page shows comes about a second
+  // late, so the student is steered in pulses: hold a key for the distance's time, let go, wait until the
+  // position settles, look again.
+  const SPEED = require(join(GAME_DIR, 'public', 'src', 'core.js')).SPEED;
+  const pulse = (code, ms) => f.evaluate(([c, t]) => new Promise((done) => { document.dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })); setTimeout(() => { document.dispatchEvent(new KeyboardEvent('keyup', { code: c, bubbles: true })); done(); }, t); }), [code, ms]);
+  const settled = async () => { let last = await me(); for (;;) { await s1.page.waitForTimeout(700); const now = await me(); if (Math.hypot(now.x - last.x, now.z - last.z) < 0.01) return now; last = now; } };
+  const press = (code) => f.evaluate((c) => { for (const t of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(t, { code: c, key: 'e', bubbles: true })); }, code);
+  let p = await settled();
+  for (const point of route) {
+    for (let guard = 0; guard < 12; guard++) {
+      const dx = point.x - p.x, dz = point.z - p.z;
+      if (Math.abs(dx) < 0.7 && Math.abs(dz) < 0.7) break; // (one move command can go 1.35: SPEED x its 0.25 s cap)
+      const [code, d] = Math.abs(dx) >= Math.abs(dz) ? [dx > 0 ? 'KeyD' : 'KeyA', Math.abs(dx)] : [dz > 0 ? 'KeyS' : 'KeyW', Math.abs(dz)];
+      await pulse(code, Math.max(60, Math.min(4000, (d / SPEED) * 1000)));
+      p = await settled();
+    }
+  }
+  const atDoor = await me();
+  assert.ok(Math.hypot(atDoor.x - entry.outside.x, atDoor.z - entry.outside.z) < 1.15, `at the door (${atDoor.x.toFixed(2)}, ${atDoor.z.toFixed(2)})`);
+  await f.waitForFunction(() => /들어가기/.test(document.querySelector('[data-entry="action"]')?.textContent || ''), null, { timeout: 10000 });
+  await press('KeyE');
+  await f.waitForFunction((space) => { const s = window.EduWorldRoom.state(); return s.run.players.find((p) => p.id === s.actor.id)?.spaceId === space; }, entry.spaceId, { timeout: 30000 })
+    .catch(async (e) => { throw Error(`not inside: ${await f.evaluate(() => document.querySelector('[data-entry="hint"]')?.textContent)} (${e.message.split('\n')[0]})`); });
+  assert.match(await f.evaluate(() => document.querySelector('[data-entry="location"]')?.textContent || ''), /1층/);
+  await s2.frame.waitForFunction((space) => window.EduWorldRoom.state().run.players.some((p) => p.spaceId === space), entry.spaceId, { timeout: 15000 });
+  // out again: the room's spawn is by its exit
+  await f.waitForFunction(() => /나가기/.test(document.querySelector('[data-entry="action"]')?.textContent || ''), null, { timeout: 10000 });
+  await press('KeyE');
+  await f.waitForFunction(() => { const s = window.EduWorldRoom.state(); return s.run.players.find((p) => p.id === s.actor.id)?.spaceId === 'outdoor'; }, null, { timeout: 15000 });
+  const out = await me();
+  assert.ok(Math.hypot(out.x - entry.outside.x, out.z - entry.outside.z) < 3, 'outside by the door');
+  assert.equal(out.spaceEpoch, 2);
 });
 
 t('no page errors, and no console errors beyond the expected ones', async () => {
