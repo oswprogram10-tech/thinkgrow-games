@@ -346,6 +346,7 @@ function showEnd() {
   refreshEndButtons();
   const first = ['resendBtn', 'retryBtn'].map($).find((b) => !b.hidden && !b.disabled);
   (first ?? $('endScreen')).focus({ preventScroll: true });
+  first?.scrollIntoView({ block: 'nearest' }); // inside the end screen when it has to scroll
 }
 
 async function endGame() {

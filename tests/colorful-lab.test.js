@@ -35,7 +35,7 @@ test('colorful-lab builds a package that passes the app-rule check, with the SDK
   assert.equal(built.ok, true, built.errors.join('\n'));
   // The bundle (React) mentions network calls; the game never makes one. Nothing else may warn.
   assert.deepEqual(built.warnings.filter((w) => !/네트워크 호출은 CSP/.test(w)), []);
-  assert.equal(built.fileName, 'tg-colorful-lab-1.1.0.zip');
+  assert.equal(built.fileName, 'tg-colorful-lab-1.1.1.zip');
   assert.ok(built.files.includes('thinkgrow-game-sdk.js'), 'the SDK file is in the package');
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
