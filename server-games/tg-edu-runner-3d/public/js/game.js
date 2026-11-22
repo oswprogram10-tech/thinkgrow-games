@@ -1195,14 +1195,16 @@ function endRun(reason = 'completed', report = true) {
   if (report && reason === 'completed') reportAction('player:finished');
 
   overlay.style.display = 'flex';
-  overlay.innerHTML = `<h1>${eliminated ? '😵 라이프 소진!' : reason === 'stopped' ? '■ 선생님이 수업을 종료했습니다' : '🏁 레이스 완주!'}</h1>
-    <p style="font-size:1.4rem;font-weight:bold;margin:10px 0">⭐ <span id="resultScore">${S.score}</span>점 · 정답 <span id="resultCorrect"></span> / ${game.questions.length}</p>
-    ${S.out ? '<p style="color:#fcd34d;margin:4px 0">💔 하트를 다 쓴 뒤로는 점수가 멈췄지만, 끝까지 풀었어요!</p>' : ''}
-    <div id="review" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>
-    <div style="margin-top:14px">
+  overlay.innerHTML = `<div class="room">
+    <h1>${eliminated ? '😵 라이프 소진!' : reason === 'stopped' ? '■ 선생님이 수업을 종료했습니다' : '🏁 레이스 완주!'}</h1>
+    <div class="score">⭐ <span class="num" id="resultScore">${S.score}</span><b>점</b></div>
+    <p class="tally">정답 <span id="resultCorrect"></span> / ${game.questions.length}</p>
+    ${S.out ? '<p class="out">💔 하트를 다 쓴 뒤로는 점수가 멈췄지만, 끝까지 풀었어요!</p>' : ''}
+    <div id="review"></div>
+    <div style="margin-top:16px">
       ${DEMO_MAP ? '<button onclick="location.reload()">다시 달리기</button>' + backLink()
-             : '<p style="margin-bottom:10px;color:#cbd5e1">교사 관제 화면에 현재까지의 기록이 집계되었습니다.</p>'}
-    </div>`;
+             : '<p class="note">교사 관제 화면에 현재까지의 기록이 집계되었습니다.</p>'}
+    </div></div>`;
   renderReview();
 }
 
@@ -1215,7 +1217,8 @@ function renderReview() {
     const a = S.answers[i];
     const r = (S.review && S.review[i]) || S.reveals[i] || null;
     const right = r ? `정답: ${r.correctAnswer}${r.explanation ? ' · ' + esc(r.explanation) : ''}` : '정답은 선생님이 수업을 마치면 보여요';
-    return `<div class="rev ${a && a.isCorrect ? 'ok' : 'no'}">${i + 1}. ${esc(q.statement)}<small>내 답: ${a ? (a.choice || '무응답') : '—'} / ${right}</small></div>`;
+    const mine = a ? (a.choice || '–') : '';
+    return `<div class="rev ${a && a.isCorrect ? 'ok' : 'no'}"><span class="mark" aria-hidden="true">${mine}</span><div>${i + 1}. ${esc(q.statement)}<small>내 답: ${a ? (a.choice || '무응답') : '—'} / ${right}</small></div></div>`;
   }).join('');
 }
 
@@ -1514,11 +1517,11 @@ function update(dt) {
       setOxPad(true);
       if (ttsOn && spokenQ !== S.qi) { spokenQ = S.qi; speak(`${S.qi + 1}번. ${q.statement}`); }
       const secRem = Math.max(0, rem / Math.max(speed, 1)).toFixed(1);
-      const hintText = S.hintActive ? '<span style="color:#c084fc">🔮 힌트 발동 중: 정답 레인이 유도됩니다!</span> · ' : '';
+      const hintText = S.hintActive ? '<span class="h">🔮 힌트: 틀린 쪽이 흐려져요</span>' : '';
       const how = game.rules.waitAtGate
-        ? (S.waiting ? '⏸ 고르면 출발해요' : '앞에서 멈춰요') + ` · ${hintText}← 왼쪽 ⭕ / 오른쪽 ❌ →`
-        : `⏱ ${secRem}초 남음 · ${hintText}왼쪽 ⭕ / 오른쪽 ❌ (가운데는 무응답)`;
-      boxEl.innerHTML = `Q${S.qi + 1}. ${esc(q.statement)}<span class="cd">${how}</span>`;
+        ? `<span class="t">${S.waiting ? '⏸ 고르면 출발해요' : '앞에서 멈춰요'}</span>${hintText}<span class="how">← 왼쪽 O · 오른쪽 X →</span>`
+        : `<span class="t">⏱ <span class="num">${secRem}</span>초 남음</span>${hintText}<span class="how">왼쪽 O · 오른쪽 X · 가운데는 무응답</span>`;
+      boxEl.innerHTML = `<span class="qn">Q${S.qi + 1}</span>${esc(q.statement)}<span class="cd">${how}</span>`;
     }
   } else if (S.d >= S.finishDist) {
     endRun('completed');
@@ -1572,8 +1575,8 @@ function updateItemHud() {
 }
 
 function updateHud() {
-  $('hScore').textContent = '⭐ ' + S.score;
-  $('hProg').textContent = `문항 ${Math.min(S.qi + 1, game.questions.length)} / ${game.questions.length}`;
+  $('hScore').innerHTML = `⭐ <span class="num">${Number(S.score) || 0}</span>`;
+  $('hProg').innerHTML = `문항 <span class="num">${Math.min(S.qi + 1, game.questions.length)} / ${game.questions.length}</span>`;
   $('hLives').textContent = game.rules.maxLives === 0 ? '❤ ∞' : S.out ? '💔 끝까지!' : S.lives > 5 ? `❤×${S.lives}` : '❤'.repeat(Math.max(0, S.lives));
   $('combo').textContent = S.combo >= 2 ? `🔥 콤보 x${S.combo}` : '';
   $('fbar').style.width = Math.min(100, (S.combo % 5) * 20 + (S.combo >= 5 ? 20 : 0)) + '%';
@@ -1706,9 +1709,9 @@ function countdownThen(resume) {
   }, (Rules.COUNTDOWN_MS - Rules.COUNTDOWN_LAST_MS) / 3); // the server lets the run start COUNTDOWN_MS after the signal
 }
 
-function showWaiting(msg) {
+function showWaiting(msg, roomClass = '') {
   overlay.style.display = 'flex';
-  overlay.innerHTML = `<h1>🏃 ${esc(nickname)}</h1><p style="font-size:1.3rem">${msg}</p>`;
+  overlay.innerHTML = `<div class="room ${roomClass}"><h1>🏃 ${esc(nickname)}</h1><p>${msg}</p></div>`;
 }
 
 /**
@@ -1718,8 +1721,8 @@ function showWaiting(msg) {
 let isReady = false;
 function showLobby(msg) {
   showWaiting(msg + (isReady
-    ? '<br><span style="color:#86efac">✋ 준비 완료! 선생님이 시작하면 방향키(← →)나 화면 버튼으로 움직여요.</span>'
-    : '<br><button id="readyBtn" type="button">✋ 준비됐어요</button><br><small style="color:#cbd5e1">이 버튼을 눌러야 키보드로 움직일 수 있어요.</small>'));
+    ? '<br><span class="done">✋ 준비 완료! 선생님이 시작하면 방향키(← →)나 화면 버튼으로 움직여요.</span>'
+    : '<br><button id="readyBtn" type="button">✋ 준비됐어요</button><br><small>이 버튼을 눌러야 키보드로 움직일 수 있어요.</small>'), 'lobby');
   const btn = $('readyBtn');
   if (btn) btn.onclick = () => {
     getAudioContext();
@@ -1755,7 +1758,7 @@ async function boot() {
     if (!r || !r.ok) return showWaiting('맵을 불러올 수 없습니다.' + backLink());
     const m = await r.json();
     game = { title: m.title, rules: m.rules, questions: m.questions };
-    overlay.innerHTML = `<h1>${esc(m.title)}</h1><p style="font-size:1.1rem;margin:12px 0">🎮 연습 모드 · 방향키 / 스와이프로 O/X 게이트를 통과하세요!</p><button id="st">▶ 게임 시작</button>${backLink()}`;
+    overlay.innerHTML = `<div class="room"><h1>${esc(m.title)}</h1><p>🎮 연습 모드 · 방향키 / 스와이프로 O/X 게이트를 통과하세요!</p><button id="st">▶ 게임 시작</button>${backLink()}</div>`;
     $('st').onclick = () => startGame();
     return;
   }
