@@ -3,8 +3,10 @@
  const T=window.THREE,S=window.EduSpaces;
  class InteriorView{
   constructor(){this.cache=new Map();this.pending=new Map();this.controllers=new Map();this.errors=new Map();this.scene=null;this.camera=new T.OrthographicCamera(-5,5,5,-5,.05,100);this.players=new Map();this.lastSpace=null;this.used=0;this.disposed=false;}
-  prepare(profileId){
-   const p=S.PROFILES[profileId];if(!p)return Promise.reject(Error('INTERIOR_NOT_READY'));
+  // `source`: a room (a built-in profile, or one made for a building: generated) or a built-in profile's id
+  prepare(source){
+   const p=source&&typeof source==='object'?source:S.PROFILES[source];if(!p)return Promise.reject(Error('INTERIOR_NOT_READY'));const profileId=p.id;
+   if(p.generated&&!this.cache.has(profileId)){const model=this.boxModel(p);model.used=++this.used;this.cache.set(profileId,model);this.errors.delete(profileId);this.trim(profileId);return Promise.resolve(model);}
    if(this.cache.has(profileId)){this.cache.get(profileId).used=++this.used;return Promise.resolve(this.cache.get(profileId));}
    if(this.pending.has(profileId))return this.pending.get(profileId);
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);this.controllers.set(profileId,controller);
@@ -15,6 +17,14 @@
     this.trim(profileId);return model;
    }).catch(error=>{const message=error.name==='AbortError'?'실내 불러오기 시간이 지났습니다. 다시 시도해 주세요.':'실내를 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.';if(!this.disposed){this.errors.set(profileId,message);this.onError?.(profileId,message);}throw Error(message);}).finally(()=>{clearTimeout(timer);this.pending.delete(profileId);this.controllers.delete(profileId);});
    this.pending.set(profileId,task);return task;
+  }
+  // a room made for a building is boxes (as the built-in rooms' models are): one group per box, named as
+  // the box, so the walls between the camera and the room hide the same way
+  boxModel(p){
+   const scene=new T.Group(),meshes=[],materials=new Map();
+   const material=color=>{if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness:1}));return materials.get(color);};
+   for(const b of p.boxes){const group=new T.Group();group.name=b.name;const mesh=new T.Mesh(new T.BoxGeometry(b.width,b.height,b.depth),material(b.color));mesh.position.set(b.x,(b.y||0)+b.height/2,b.z);group.add(mesh);scene.add(group);meshes.push(mesh);}
+   return {scene,meshes,extras:{profileId:p.id,profileVersion:p.version}};
   }
   release(model){const g=new Set(),m=new Set();for(const part of model.meshes||[]){g.add(part.geometry);m.add(part.material);}g.forEach(x=>x.dispose());m.forEach(x=>{x.map?.dispose();x.dispose();});}
   trim(keep){while(this.cache.size>2){const victim=[...this.cache.entries()].filter(([id])=>id!==keep&&id!==this.activeProfile).sort((a,b)=>a[1].used-b[1].used)[0];if(!victim)break;this.release(victim[1]);this.cache.delete(victim[0]);}}
@@ -36,7 +46,7 @@
    const state=host.state,entry=S.bySpace(state.run.lesson,spaceId);if(!entry)return false;
    const p=entry.profile;
    if(!this.cache.has(p.id)){
-    if(!this.pending.has(p.id)&&!this.errors.has(p.id))this.prepare(p.id).catch(()=>{});
+    if(!this.pending.has(p.id)&&!this.errors.has(p.id))this.prepare(p).catch(()=>{});
     if(this.lastSpace!==spaceId){this.clearScene();this.scene=new T.Scene();this.scene.background=new T.Color(0xe6e5d9);this.lastSpace=spaceId;}
     host.renderer.render(this.scene,this.camera);return true;
    }
@@ -57,6 +67,9 @@
    for(const part of this.cache.get(p.id).meshes){const name=part.parent?.name||'';part.visible=!((name.startsWith('wall-south')||name==='door-lintel')&&Math.cos(yaw)>.25)&&!(name.startsWith('wall-north')&&Math.cos(yaw)<-.25)&&!(name.startsWith('wall-east')&&Math.sin(yaw)>.25)&&!(name.startsWith('wall-west')&&Math.sin(yaw)<-.25);}
    host.renderer.render(this.scene,this.camera);return true;
   }
+  // what the room on screen is (for the screen's metrics): its id, how many boxes, which walls show
+  describe(){const model=this.activeProfile&&this.cache.get(this.activeProfile);if(!model||!this.scene)return null;
+   return {profileId:this.activeProfile,version:model.extras.profileVersion,meshes:model.meshes.length,walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort()};}
   dispose(){this.disposed=true;for(const controller of this.controllers.values())controller.abort();this.controllers.clear();this.clearScene();for(const model of this.cache.values())this.release(model);this.cache.clear();this.errors.clear();}
  }
  window.EduInteriorView=InteriorView;

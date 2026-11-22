@@ -390,7 +390,7 @@
      const previous=new Set(this.lesson.assets.map(asset=>asset.id)),added=valid.assets.filter(asset=>!previous.has(asset.id)&&A?.get(asset.assetId)?.glb&&window.EduSpaces.profileForAsset(asset.assetId)).map(asset=>asset.id);
      if(added.length){
       entryReport=window.EduSpaces.connectAll(valid,L.worldFor(valid),{instanceIds:added});
-      if(entryReport.connected.length)valid=L.validateDraft({...valid,interiorsVersion:1,interiors:entryReport.interiors});
+      if(entryReport.connected.length)valid=L.validateDraft({...valid,interiorsVersion:entryReport.version,interiors:entryReport.interiors});
       text+=' 출입 '+entryReport.connected.length+'개 자동 연결'+(entryReport.failed.length?' · '+entryReport.failed.length+'개는 입구 연결을 조정해 주세요.':'.');
      }
     }catch(e){}

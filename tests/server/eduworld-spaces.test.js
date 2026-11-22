@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { ROOT } from './helpers.js';
+import { pilotLesson, generatedLesson } from './eduworld-lessons.js';
 
 const require = createRequire(import.meta.url);
 const GAME = join(ROOT, 'server-games', 'tg-eduworld-3d');
@@ -21,13 +22,10 @@ const { Classroom } = require(join(GAME, 'server', 'classroom.cjs'));
 const { MemoryStore, empty } = require(join(GAME, 'server', 'store.cjs'));
 const catalog = require(join(GAME, 'data', 'asset-catalog.json'));
 
-const pilotLesson = () => {
-  const lesson = S.pilot(L.defaultLesson('english', 731204), L.validateDraft);
-  return { ...lesson, curriculum: { ...lesson.curriculum, reviewed: true, standardCode: 'X' } };
-};
-
+// the pilot map's world fingerprint before version 2 rooms existed (the commit before step 1)
+const PILOT_FINGERPRINT = 'd9cc5375';
 /** A class with a teacher and two students in a free-exploration run of the pilot map, on a test clock. */
-function exploreRun() {
+function exploreRun(lessonValue = pilotLesson()) {
   const clock = { t: 1e6 };
   const data = empty();
   data.classes.c1 = { id: 'c1', ownerId: null, title: '우리 반', code: null, students: [], currentRun: null };
@@ -35,7 +33,7 @@ function exploreRun() {
   const who = (role, n) => ({ actor_id: `${role}-c1-${n}`, role, game_id: 'tg-eduworld-3d', class_id: 'c1', room_code: 'room', run_id: 'r1', version: '1.0.0', display_name: role === 'teacher' ? '선생님' : `학생${n}` });
   const teacher = room.contextActor(who('teacher', 1));
   const students = [1, 2].map((n) => room.contextActor(who('student', n)));
-  const rec = room.createLesson(teacher, pilotLesson());
+  const rec = room.createLesson(teacher, lessonValue);
   const pub = room.publish(teacher, rec.id, rec.version);
   const runId = room.start(teacher, { classId: 'c1', lessonId: rec.id, revisionId: pub.revisions[0].id, mode: 'explore' }).run.id;
   students.forEach((s, i) => room.connect(s, `tab-student-${i + 1}`));
@@ -92,7 +90,8 @@ test('eduworld spaces: a lesson with a wrong access path or binding is refused, 
   const withBindings = (change) => { const next = L.clone(lesson); change(next.interiors.bindings, next); return next; };
   const refused = (next) => { try { L.validateDraft(next); return 'accepted'; } catch (error) { return error.message; } };
   assert.equal(refused(L.clone(lesson)), 'accepted');
-  assert.equal(refused({ ...L.clone(lesson), interiorsVersion: 2 }), 'INTERIORS_VERSION_INVALID');
+  assert.equal(refused({ ...L.clone(lesson), interiorsVersion: 3 }), 'INTERIORS_VERSION_INVALID');
+  assert.equal(refused({ ...L.clone(lesson), interiorsVersion: 2 }), 'INTERIORS_INVALID', 'version 1 bindings (with a profile id) under version 2');
   assert.equal(refused(withBindings((b) => b.push(L.clone(b[0])))), 'INTERIORS_INVALID', 'one building joined twice');
   assert.equal(refused(withBindings((b) => { b[0].approach = b[0].approach.slice(-1); })), 'INTERIORS_INVALID', 'a path of one point');
   assert.equal(refused(withBindings((b) => { b[0].approach.at(-1).x += 2; })), 'INTERIOR_ACCESS_INVALID', 'a path that misses the door');
@@ -177,4 +176,88 @@ test('eduworld spaces (server): two students entering one room do not stand on e
   assert.equal(actor(1).spaceId, actor(0).spaceId);
   assert.ok(Math.hypot(actor(0).x - actor(1).x, actor(0).z - actor(1).z) > 0.7);
   for (const i of [0, 1]) assert.ok(S.interiorWalkable(entry.profile, actor(i).x, actor(i).z));
+});
+
+// ---- Step 1: rooms made for each building (interiorsVersion 2) ----
+/** Every free spot of a room (0.25 grid) can be walked to from where a student comes in. */
+function allReachable(p) {
+  const step = 0.25, free = new Map(), key = (x, z) => Math.round(x / step) + ',' + Math.round(z / step);
+  for (let z = -p.depth / 2; z <= p.depth / 2; z += step) for (let x = -p.width / 2; x <= p.width / 2; x += step) if (S.interiorWalkable(p, x, z)) free.set(key(x, z), { x, z });
+  const start = [...free.values()].sort((a, b) => Math.hypot(a.x - p.spawn.x, a.z - p.spawn.z) - Math.hypot(b.x - p.spawn.x, b.z - p.spawn.z))[0];
+  const seen = new Set([key(start.x, start.z)]), queue = [start];
+  for (let i = 0; i < queue.length; i++) for (const [dx, dz] of [[step, 0], [-step, 0], [0, step], [0, -step]]) {
+    const k = key(queue[i].x + dx, queue[i].z + dz);
+    if (free.has(k) && !seen.has(k)) { seen.add(k); queue.push(free.get(k)); }
+  }
+  return { free: free.size, reached: seen.size };
+}
+
+test('eduworld spaces (rooms): a new lesson joins its buildings as version 2, each with a room made for it', () => {
+  const lesson = generatedLesson();
+  assert.equal(lesson.interiorsVersion, 2);
+  const bindings = S.bindingList(lesson);
+  assert.ok(bindings.length >= 9, `${bindings.length} buildings joined`);
+  const uses = new Set();
+  for (const b of bindings) {
+    assert.equal(b.profileId, undefined, 'no shared room id');
+    const entry = S.resolve(lesson, b.instanceId), p = entry.profile, spec = entry.spec;
+    uses.add(p.templateType);
+    assert.equal(p.generated, true);
+    // the room follows the building: 1.4 x its size, 6..18, the door wall along the building's front
+    for (const [room, outside] of [[p.width, spec.collision.width], [p.depth, spec.collision.depth]]) assert.equal(room, Math.max(6, Math.min(18, Math.round(outside * 1.4 * 2) / 2)));
+    // the door: where the outside door is along the front (seen from outside, left to right)
+    assert.ok(Math.abs(p.spawn.x - Math.max(-(p.width / 2 - 1.1), Math.min(p.width / 2 - 1.1, entry.entrance.x / (spec.collision.width / 2) * (p.width / 2)))) < 0.06, `${b.instanceId}: door at ${p.spawn.x}`);
+    // furnished, everything inside the walls, nothing cut off, the way in and out free
+    const pieces = p.boxes.filter((x) => x.solid && !/^wall-/.test(x.name));
+    assert.ok(pieces.length >= 3, `${b.instanceId} (${p.templateType}): ${pieces.length} solid pieces`);
+    for (const x of p.boxes) assert.ok(Math.abs(x.x) + x.width / 2 <= p.width / 2 + 0.08 && Math.abs(x.z) + x.depth / 2 <= p.depth / 2 + 0.08, `${x.name} inside`);
+    assert.ok(S.interiorWalkable(p, p.spawn.x, p.spawn.z) && S.interiorWalkable(p, p.exit.x, p.exit.z));
+    const reach = allReachable(p);
+    assert.equal(reach.reached, reach.free, `${b.instanceId}: every free spot can be walked to`);
+  }
+  assert.ok(uses.size >= 9, `rooms of ${uses.size} uses`);
+});
+
+test('eduworld spaces (rooms): the same building gives the same room, in another process too; a bigger one a bigger room', async () => {
+  const lesson = generatedLesson(['library', 'shop', 'home']);
+  const rooms = S.bindingList(lesson).map((b) => S.resolve(lesson, b.instanceId).profile);
+  const { spawnSync } = await import('node:child_process');
+  const script = `globalThis.window=globalThis;const L=require(${JSON.stringify(join(GAME, 'public', 'src', 'lessons.js'))}),S=require(${JSON.stringify(join(GAME, 'public', 'src', 'spaces.js'))});const lesson=JSON.parse(require('fs').readFileSync(0,'utf8'));process.stdout.write(JSON.stringify(S.bindingList(lesson).map(b=>S.resolve(lesson,b.instanceId).profile)));`;
+  const other = spawnSync(process.execPath, ['-e', script], { input: JSON.stringify(lesson), encoding: 'utf8' });
+  assert.equal(other.status, 0, other.stderr);
+  assert.deepEqual(JSON.parse(other.stdout), JSON.parse(JSON.stringify(rooms)));
+  // moving or turning the building keeps its room; scaling it up gives a bigger one
+  const b = S.bindingList(lesson)[0], asset = lesson.assets.find((a) => a.id === b.instanceId), spec = A.get(asset.assetId);
+  const room = (change) => S.generatedProfile(lesson, { ...asset, ...change }, spec, b);
+  assert.equal(room({ x: asset.x + 5, rotation: 90 }).id, room({}).id);
+  assert.ok(room({ scale: 1.6 }).width > room({}).width && room({ scale: 1.6 }).depth > room({}).depth);
+  // another lesson (map number) may furnish it differently, but the room keeps its size and door
+  const other2 = S.generatedProfile({ ...lesson, seed: 99 }, asset, spec, b);
+  assert.deepEqual([other2.width, other2.depth, other2.spawn], [room({}).width, room({}).depth, room({}).spawn]);
+});
+
+test('eduworld spaces (rooms): a lesson that has version 1 rooms keeps them, and its fingerprint', () => {
+  const lesson = pilotLesson();
+  assert.equal(lesson.interiorsVersion, 1);
+  assert.equal(S.versionFor(lesson), 1, 'joining one more building keeps version 1');
+  for (const b of S.bindingList(lesson)) assert.equal(S.resolve(lesson, b.instanceId).profile, S.PROFILES[b.profileId]);
+  // (the pilot map's fingerprint as computed before version 2 existed)
+  assert.equal(L.worldFor(lesson).fingerprint, PILOT_FINGERPRINT);
+  assert.equal(S.versionFor(L.defaultLesson('english')), 2, 'a lesson with no building joined yet starts at version 2');
+});
+
+test('eduworld spaces (rooms, server): a student goes into a made room, the walls and furniture hold, and out again', () => {
+  const lesson = generatedLesson(['library', 'cafe']);
+  const { run, cmd, actor, walk } = exploreRun(lesson);
+  const entry = S.resolve(run.lesson, S.bindingList(run.lesson)[0].instanceId);
+  Object.assign(actor(0), { x: entry.outside.x, z: entry.outside.z });
+  const prepared = cmd(0, { action: 'enter_prepare', instanceId: entry.asset.id });
+  assert.equal(prepared.profileId, entry.profile.id);
+  assert.equal(cmd(0, { action: 'enter_commit', token: prepared.token }).spaceId, entry.spaceId);
+  for (const [x, z] of [[0, -1], [1, 0], [-1, 0], [0, -1], [-1, 0], [0, 1]]) {
+    walk(0, x, z, 2.5);
+    assert.ok(S.interiorWalkable(entry.profile, actor(0).x, actor(0).z), `walking ${x},${z}`);
+  }
+  assert.equal(cmd(0, { action: 'return_to_entry' }).ok, true);
+  assert.equal(cmd(0, { action: 'exit' }).spaceId, 'outdoor');
 });

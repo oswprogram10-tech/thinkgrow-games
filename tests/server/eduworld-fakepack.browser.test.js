@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { ROOT, startTestGateway } from './helpers.js';
+import { pilotLesson, generatedLesson } from './eduworld-lessons.js';
 
 const PACK_ID = 'eduworld-library';
 const require = createRequire(import.meta.url);
@@ -1161,18 +1162,17 @@ t('map view: road corners are round; bridge decks slope with the bridge; railing
   assert.ok(result.lowest > 0.1, `road surface ${result.lowest.toFixed(2)} over the ground`);
 });
 
-// Enterable buildings as they are now (step 0 of docs/plans/eduworld-3d-enterable-buildings-2026-11-22.md): in a
-// free-exploration run of the pilot map, a student walks the roads to a building's door, enters with E
-// (the room loads first), is inside for the other student too, and goes out again with E.
-t('explore run: a student walks to a door, goes in with E and out again', async () => {
+// Enterable buildings (docs/plans/eduworld-3d-enterable-buildings-2026-11-22.md): in a free-exploration run, a
+// student walks the roads to a building's door, enters with E (the room loads first), is inside for the other
+// student too, and goes out again with E. `standIns`: the room models of version 1 rooms are not in this
+// repository (see standInRooms); version 2 rooms are made from boxes and need none.
+async function walkInAndOut(klass, lesson, { standIns = false, inside = null } = {}) {
   const context = await newContext();
-  await standInRooms(context);
-  const tc = await teacher(context, 'c21');
-  const s1 = await student(context, 'c21', 1);
-  const s2 = await student(context, 'c21', 2);
+  if (standIns) await standInRooms(context);
+  const tc = await teacher(context, klass);
+  const s1 = await student(context, klass, 1);
+  const s2 = await student(context, klass, 2);
   const L = require(join(GAME_DIR, 'public', 'src', 'lessons.js')), S = require(join(GAME_DIR, 'public', 'src', 'spaces.js')), M = require(join(GAME_DIR, 'public', 'src', 'map.js'));
-  const lesson = S.pilot(L.defaultLesson('english', 731204), L.validateDraft);
-  lesson.curriculum = { ...lesson.curriculum, reviewed: true, standardCode: 'X' };
   await tc.frame.evaluate(async (data) => {
     const api = window.EduApi;
     const rec = await api.request('lessons', { method: 'POST', data });
@@ -1212,12 +1212,34 @@ t('explore run: a student walks to a door, goes in with E and out again', async 
   assert.match(await f.evaluate(() => document.querySelector('[data-entry="location"]')?.textContent || ''), /1층/);
   await s2.frame.waitForFunction((space) => window.EduWorldRoom.state().run.players.some((p) => p.spaceId === space), entry.spaceId, { timeout: 15000 });
   // out again: the room's spawn is by its exit
+  if (inside) await inside({ s1, s2, entry });
   await f.waitForFunction(() => /나가기/.test(document.querySelector('[data-entry="action"]')?.textContent || ''), null, { timeout: 10000 });
   await press('KeyE');
   await f.waitForFunction(() => { const s = window.EduWorldRoom.state(); return s.run.players.find((p) => p.id === s.actor.id)?.spaceId === 'outdoor'; }, null, { timeout: 15000 });
   const out = await me();
   assert.ok(Math.hypot(out.x - entry.outside.x, out.z - entry.outside.z) < 3, 'outside by the door');
   assert.equal(out.spaceEpoch, 2);
+}
+
+t('explore run: a student walks to a door, goes in with E and out again (version 1 shared room)', async () => {
+  await walkInAndOut('c21', pilotLesson(), { standIns: true });
+});
+
+t('explore run: a room made for the building (version 2) is drawn from its boxes, walls cut away toward the camera', async () => {
+  await walkInAndOut('c22', generatedLesson(['library', 'shop']), {
+    inside: async ({ s1, entry }) => {
+      const f = s1.frame;
+      // the room on screen is the one made for this building, all its boxes, and seen from the start camera
+      // (south-east) the walls toward the camera are cut away
+      await f.waitForFunction((id) => window.EduWorldRoom.metrics()?.interior?.profileId === id, entry.profile.id, { timeout: 15000 });
+      const shown = await f.evaluate(() => window.EduWorldRoom.metrics().interior);
+      assert.equal(shown.version, 2);
+      assert.equal(shown.meshes, entry.profile.boxes.length);
+      const walls = entry.profile.boxes.filter((b) => /^(wall-|door-lintel)/.test(b.name)).map((b) => b.name);
+      assert.ok(shown.walls.length > 0 && shown.walls.length < walls.length, `walls shown: ${shown.walls.join(', ')}`);
+      if (process.env.EDUWORLD_SHOTS) { await s1.page.waitForTimeout(1500); await s1.page.screenshot({ path: join(process.env.EDUWORLD_SHOTS, `room-${entry.profile.templateType}.png`) }); }
+    },
+  });
 });
 
 t('no page errors, and no console errors beyond the expected ones', async () => {

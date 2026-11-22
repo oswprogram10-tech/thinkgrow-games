@@ -108,6 +108,160 @@
   return PROFILES['shared-'+(rules.find(([,pattern])=>pattern.test(text))?.[0]||'hall')];
  }
  function compatible(spec,p){return !!spec&&!!p&&(p.assetId?spec.id===p.assetId:profileForAsset(spec)?.id===p.id);}
+ // ---- Generated rooms (interiorsVersion 2) ----
+ // A room made for one placed building, from the building itself: its size (1.4 x the outside, 6..18),
+ // its door (on the same side and at the same place along the wall as the outside door), and its use
+ // (the same use the shared rooms of version 1 are chosen by). The room is boxes, as the shared rooms
+ // are, drawn by the interior view without a model file. The same building in the same lesson always
+ // gives the same room (server and screens alike); moving or turning the building keeps it.
+ const GEN_VERSION=1,GEN_SCALE=1.4,GEN_MIN=6,GEN_MAX=18,DOOR_WIDTH=1.2,GRID=.5;
+ const FLOORS={home:'#D7C5A2',courtyard:'#D8CEAF',shop:'#D7D2BA',cafe:'#D9CDB2',learning:'#D5CEAD',library:'#D8CAB0',culture:'#DCD8C6',clinic:'#D7E1D7',office:'#D7D2BA',workshop:'#CAC8B6',transport:'#D4D5C3',hall:'#D7C5A2'};
+ const NAMES={home:'주거 실내',courtyard:'마당·중정 주거 실내',shop:'상점 실내',cafe:'식당·카페 실내',learning:'학교·교육 실내',library:'도서관·열람 실내',culture:'전시·문화 실내',clinic:'의료·보건 실내',office:'공공시설·사무 실내',workshop:'작업장·창고 실내',transport:'역·교통시설 실내',hall:'공용 홀 실내'};
+ const PILOT_TYPES={'pilot-library':'library','pilot-home':'home','pilot-courtyard':'courtyard'};
+ function hashText(text){let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+ function randomFrom(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+ const half=n=>Math.round(n*2)/2;
+ // pieces of furniture: each a list of boxes (y is the bottom)
+ const box=(name,x,z,width,depth,height,color,solid=true,y=0)=>({name,x:round(x),y:round(y),z:round(z),width:round(width),height:round(height),depth:round(depth),color,solid});
+ const PIECES={
+  table:(n,x,z,w=1.5,d=.9,color='#C6AA7D')=>[box(n+'-top',x,z,w,d,.12,color,true,.72),...[-1,1].flatMap(dx=>[-1,1].map(dz=>box(n+'-leg-'+dx+'-'+dz,x+dx*(w/2-.12),z+dz*(d/2-.12),.12,.12,.72,'#967E5F',false)))],
+  stool:(n,x,z,color='#A4B7A4')=>[box(n,x,z,.45,.45,.45,color)],
+  // a shelf against a wall: `facing` is where its open front looks (+z, -z, +x, -x)
+  shelf:(n,x,z,len=1.8,facing='+z',color='#B49B77',height=1.85)=>{const along=facing[1]==='z',w=along?len:.5,d=along?.5:len,parts=[box(n+'-case',x,z,w,d,height,color)],sign=facing[0]==='+'?1:-1;
+   for(let row=0;row<3;row++)for(let col=0;col<5;col++){const t=-len/2+.17+col*(len-.3)/5,bw=(len-.4)/5,colr=['#91AC9B','#B9866D','#CABA83','#8EA7BC','#B9A3BE'][(col+row)%5];
+    parts.push(along?box(n+'-book-'+row+'-'+col,x+t+bw/2,z+sign*(.25+.015),bw,.05,.35,colr,false,.22+row*.5):box(n+'-book-'+row+'-'+col,x+sign*(.25+.015),z+t+bw/2,.05,bw,.35,colr,false,.22+row*.5));}
+   return parts;},
+  bench:(n,x,z,w=1.8,color='#A4B7A4')=>[box(n+'-seat',x,z,w,.55,.15,color,true,.38),box(n+'-back',x,z-.23,w,.1,.45,'#8CA590',true,.5),box(n+'-base',x,z,w-.25,.4,.38,'#9D8C72',false)],
+  counter:(n,x,z,w,d,color='#A8BBB0',height=.95)=>[box(n,x,z,w,d,height,color)],
+  board:(n,x,z,w,color='#678D7B')=>[box(n,x,z,w,.08,1.3,color,false,1)],
+  bed:(n,x,z)=>[box(n+'-base',x,z,1.5,2.1,.3,'#AF9879'),box(n+'-cover',x,z,1.48,2.05,.2,'#ACC9C0',false,.3),box(n+'-pillow',x,z-.75,1.15,.45,.14,'#F1E8D4',false,.5)],
+  sofa:(n,x,z,w=2)=>[box(n+'-seat',x,z,w,.85,.42,'#9FB3B8'),box(n+'-back',x,z-.32,w,.22,.45,'#8EA3A8',true,.42)],
+  display:(n,x,z,color='#A2B4BF')=>[box(n+'-stand',x,z,1.2,1.2,.65,'#C6B998'),box(n+'-exhibit',x,z,.6,.6,.8,color,false,.65)],
+  planter:(n,x,z)=>[box(n+'-pot',x,z,.65,.65,.5,'#B3A07E'),box(n+'-plant',x,z,.55,.55,.55,'#9FB48D',false,.5)],
+  crate:(n,x,z,s=1.1,color='#C0AA83')=>[box(n,x,z,s,s,.85,color)],
+  rug:(n,x,z,w,d,color='#C9B9A0')=>[box(n,x,z,w,d,.02,color,false)]
+ };
+ // what a room of each use holds, in the order it is placed (later pieces are left out when they do not fit)
+ function furnish(type,w,d,doorX,random){
+  const P=PIECES,items=[],add=(parts,role='furniture')=>items.push({parts,role}),back=-d/2,front=d/2,left=-w/2,right=w/2;
+  const far=doorX>0?-1:1,deskX=far*(w/2-1.4),deskZ=front-1.7; // (a desk by the door, on the side away from it)
+  const grid=(x0,x1,z0,z1,stepX,stepZ,make)=>{const nx=Math.max(1,Math.floor((x1-x0)/stepX)),nz=Math.max(1,Math.floor((z1-z0)/stepZ));
+   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)make(x0+(x1-x0)*(i+.5)/nx,z0+(z1-z0)*(j+.5)/nz,i,j);};
+  const alongBack=(len,gap,make)=>{const n=Math.max(1,Math.floor((w-1.2)/(len+gap)));for(let i=0;i<n;i++)make(left+.6+(w-1.2)*(i+.5)/n,i);};
+  const alongSide=(sign,len,gap,z0,z1,make)=>{const n=Math.max(0,Math.floor((z1-z0)/(len+gap)));for(let i=0;i<n;i++)make(sign*(w/2-.4),z0+(z1-z0)*(i+.5)/n,i);};
+  if(type==='library'){
+   alongBack(2.2,.3,(x,i)=>add(P.shelf('books-back-'+i,x,back+.4,2.2,'+z')));
+   for(const s of [-1,1])alongSide(s,2,.4,back+1.2,front-2.6,(x,z,i)=>add(P.shelf('books-'+(s<0?'left':'right')+'-'+i,x,z,2,s<0?'+x':'-x')));
+   add(P.counter('desk',deskX,deskZ,1.8,.7,'#90ACA0'),'desk');
+   grid(left+2,right-2,back+2.2,front-2.6,3,2.6,(x,z,i,j)=>{add(P.table('reading-'+i+'-'+j,x,z,1.7,1.1));for(const s of [-1,1])add(P.stool('reading-'+i+'-'+j+'-seat-'+(s<0?'a':'b'),x+s*.45,z+.95));});
+  }else if(type==='shop'){
+   add(P.shelf('back-stock',0,back+.4,Math.min(w-1.6,5),'+z'),'shelf');
+   add(P.counter('sales-counter',deskX,deskZ,1.9,.7),'desk');
+   grid(left+1.8,right-1.8,back+1.9,front-2.9,3.2,2.2,(x,z,i,j)=>add(P.shelf('aisle-'+i+'-'+j,x,z,2.2,'+z','#B7A584',1.3)));
+   for(const s of [-1,1])alongSide(s,1.6,.4,back+1.3,front-2.8,(x,z,i)=>add(P.shelf('wall-'+(s<0?'left':'right')+'-'+i,x,z,1.6,s<0?'+x':'-x')));
+  }else if(type==='cafe'){
+   add(P.counter('kitchen-counter',0,back+.45,Math.min(w-1.6,5),.65,'#B3C2B3',.9),'desk');
+   grid(left+1.2,right-1.2,back+1.8,front-1.9,2.7,2.2,(x,z,i,j)=>{add(P.table('table-'+i+'-'+j,x,z,.9,.9,'#C6AA7D'));for(const s of [-1,1])add(P.stool('table-'+i+'-'+j+'-seat-'+(s<0?'a':'b'),x+s*.95,z));});
+   add(P.counter('service-cabinet',left+.45,front-1.6,.6,1.3,'#C6AB87',1.35));
+  }else if(type==='learning'){
+   add(P.board('board',0,back+.15,Math.min(w*.45,4.5)),'board');
+   add(P.table('teacher-desk',far*Math.min(w/2-1.6,2.6),back+1.4,1.6,.7),'desk');
+   grid(left+1.4,right-1.4,back+2.6,front-1.8,2.1,1.8,(x,z,i,j)=>{add(P.table('desk-'+i+'-'+j,x,z,1.2,.6));add(P.stool('desk-'+i+'-'+j+'-seat',x,z+.75));});
+   add(P.shelf('learning-shelf',-far*(w/2-.4),back+1.6,1.6,-far>0?'-x':'+x'));
+  }else if(type==='clinic'){
+   add(P.counter('reception',deskX,deskZ,1.9,.7,'#B7C9BD'),'desk');
+   alongBack(2.4,.6,(x,i)=>{add(P.bed('exam-bed-'+i,x,back+1.3));});
+   for(let i=0;i<2;i++)add(P.bench('waiting-'+i,-far*(w/2-1.6),front-1.6-i*1.4,1.8));
+   add(P.planter('plant',far*(w/2-.6),back+.6));
+  }else if(type==='culture'){
+   add(P.board('wall-art',0,back+.15,Math.min(w*.4,3.5),'#A7BFA9'),'board');
+   grid(left+1.8,right-1.8,back+1.8,front-2.8,2.8,2.6,(x,z,i,j)=>add(P.display('display-'+i+'-'+j,x,z,['#A2B4BF','#B7A5B9','#C5B38D'][(i+j)%3]),'display'));
+   add(P.bench('viewing-seat',far*(w/2-1.6),front-2,1.8));
+  }else if(type==='home'||type==='courtyard'){
+   if(type==='courtyard')add([box('garden-border',0,0,2.2,2.2,.22,'#A99474'),box('garden',0,0,2,2,.15,'#A7B68A',false,.22)]);
+   add(P.bed('bed',left+1.2,back+1.4));
+   add(P.counter('kitchen',right-1.3,back+.45,Math.min(2.2,w/2-.6),.65,'#DFCEAF',.85));
+   add(P.table('dining',type==='courtyard'?right-1.8:far*1.2,type==='courtyard'?front-2.2:.2,1.4,.9));
+   add(P.sofa('sofa',type==='courtyard'?left+1.6:-far*(w/2-1.6),front-2.3,1.8));
+   add(P.shelf('cabinet',right-.4,0,1.2,'-x'));
+   add(P.rug('rug',0,.6,Math.min(2.6,w-3),1.8),'decor');
+  }else if(type==='office'){
+   add(P.counter('reception',deskX,deskZ,2,.75),'desk');
+   alongBack(2.4,.4,(x,i)=>add(P.shelf('documents-'+i,x,back+.4,2.2,'+z')));
+   grid(left+1.8,right-1.8,back+2,front-3,3,2.4,(x,z,i,j)=>{add(P.table('office-'+i+'-'+j,x,z,1.7,.85));add(P.stool('office-'+i+'-'+j+'-seat',x,z+.75));});
+  }else if(type==='workshop'){
+   grid(left+2,right-2,back+2,front-2.6,3.6,2.8,(x,z,i,j)=>add(P.table('workbench-'+i+'-'+j,x,z,2,1.1,'#B39A79')));
+   add(P.counter('equipment',left+1.2,back+.8,1.8,1.1,'#8FA7A5',1.4));
+   for(let i=0;i<3;i++)add(P.crate('crate-'+i,right-.9,back+.9+i*1.4,1.1,['#C0AA83','#C8B58E','#B39A79'][i]));
+  }else if(type==='transport'){
+   add(P.counter('ticket-counter',far*Math.min(w/2-2,3),back+.6,Math.min(3,w/2-.8),.8,'#A5BBB1',1),'desk');
+   add(P.board('information',-far*Math.min(w/2-2,2.5),back+.15,2.8,'#829DA7'),'board');
+   grid(left+1.6,right-1.6,back+2.4,front-2.4,3.2,2,(x,z,i,j)=>add(P.bench('waiting-'+i+'-'+j,x,z,2.4)));
+   add(P.crate('luggage',far*(w/2-.7),front-2.2,.9,'#B6A383'));
+  }else{ // hall
+   add([box('platform',0,back+.9,Math.min(w-2,5),1.2,.28,'#C2AC83')],'stage');
+   for(const s of [-1,1])add(P.planter('planter-'+(s<0?'left':'right'),s*(w/2-.6),back+.6));
+   grid(left+1.4,right-1.4,back+3,front-2.2,2.6,1.7,(x,z,i,j)=>add(P.bench('seat-'+i+'-'+j,x,z,2.2)));
+  }
+  if(random()<.5)add(P.planter('corner-plant',-far*(w/2-.6),front-.8));
+  return items;
+ }
+ function shell(w,d,doorX,floor){
+  const boxes=[box('floor',0,0,w,d,.12,floor,false,-.12),box('wall-north',0,-d/2,w,.15,3,'#EEE4CF'),box('wall-west',-w/2,0,.15,d,3,'#EEE4CF'),box('wall-east',w/2,0,.15,d,3,'#EEE4CF')];
+  const l0=-w/2,l1=doorX-DOOR_WIDTH/2,r0=doorX+DOOR_WIDTH/2,r1=w/2;
+  if(l1-l0>.05)boxes.push(box('wall-south-left',(l0+l1)/2,d/2,l1-l0,.15,3,'#EEE4CF'));
+  if(r1-r0>.05)boxes.push(box('wall-south-right',(r0+r1)/2,d/2,r1-r0,.15,3,'#EEE4CF'));
+  boxes.push(box('door-lintel',doorX,d/2,DOOR_WIDTH,.15,.3,'#CCB894',false,2.7));
+  // windows: flat panes on the inside of the back and side walls (named after the wall, so they hide with it)
+  const pane=(name,x,z,alongX)=>box(name,x,z,alongX?1.3:.04,alongX?.04:1.3,1.05,'#C2D7DA',false,1.15);
+  for(let i=0,n=Math.max(1,Math.floor(w/3.4));i<n;i++)boxes.push(pane('wall-north-window-'+i,-w/2+w*(i+.5)/n,-d/2+.1,true));
+  for(const [wall,x]of [['wall-west',-w/2+.1],['wall-east',w/2-.1]])for(let i=0,n=Math.max(1,Math.floor(d/3.4));i<n;i++)boxes.push(pane(wall+'-window-'+i,x,-d/2+d*(i+.5)/n,false));
+  return boxes;
+ }
+ function interiorType(spec){const p=profileForAsset(spec);return p?PILOT_TYPES[p.id]||p.templateType||p.id.replace(/^shared-/,''):null;}
+ // The room. `key` is everything it depends on: the building's model and size, its door, the lesson's map
+ // number, the building's id and this generator's version.
+ const roomCache=new Map();
+ function generatedProfile(lesson,asset,spec,binding){
+  const type=interiorType(spec);if(!type)return null;
+  const entrance=entranceFor(spec,binding.entrance),scale=asset.scale||1,n={x:entrance.normalX,z:entrance.normalZ};
+  const key=JSON.stringify([GEN_VERSION,spec.id,scale,entrance.x,entrance.z,n.x,n.z,lesson.seed,asset.id]);
+  if(roomCache.has(key))return roomCache.get(key);
+  // the wall with the door runs along the building's width (door at the front or back) or its depth (a side)
+  const alongDoor=(n.z?spec.collision.width:spec.collision.depth)*scale,across=(n.z?spec.collision.depth:spec.collision.width)*scale;
+  const w=Math.max(GEN_MIN,Math.min(GEN_MAX,half(alongDoor*GEN_SCALE))),d=Math.max(GEN_MIN,Math.min(GEN_MAX,half(across*GEN_SCALE)));
+  // where the door is along its wall, seen from outside (left to right), kept 1.1 from the corners
+  const lateral=n.z>0?entrance.x:n.z<0?-entrance.x:n.x>0?-entrance.z:entrance.z;
+  const doorX=round(Math.max(-(w/2-1.1),Math.min(w/2-1.1,Math.round(lateral/(alongDoor/2||1)*(w/2)*10)/10)));
+  const random=randomFrom(hashText(key)),boxes=shell(w,d,doorX,FLOORS[type]||FLOORS.hall);
+  const p={id:'gen-'+hashText(key).toString(36),name:NAMES[type]||NAMES.hall,assetId:null,version:2,generated:true,templateType:type,width:w,depth:d,height:3,
+   spawn:{x:doorX,y:0,z:round(d/2-.9)},exit:{x:doorX,z:round(d/2-.48)},exitRadius:.95,glb:null,courtyard:type==='courtyard',boxes};
+  // place each piece unless it overlaps one already there, blocks the way in, or cuts off part of the floor
+  const solids=parts=>parts.filter(b=>b.solid);
+  const overlaps=(a,b,gap)=>Math.abs(a.x-b.x)<(a.width+b.width)/2+gap&&Math.abs(a.z-b.z)<(a.depth+b.depth)/2+gap;
+  const inside=b=>Math.abs(b.x)+b.width/2<=w/2-.1&&Math.abs(b.z)+b.depth/2<=d/2-.1;
+  const doorway={x:doorX,z:d/2-1.1,width:DOOR_WIDTH+1,depth:2.2};
+  const reachAll=()=>{const cells=[],index=new Map();
+   for(let z=-d/2+GRID/2;z<d/2;z+=GRID)for(let x=-w/2+GRID/2;x<w/2;x+=GRID)if(interiorWalkable(p,x,z)){index.set(Math.round(x/GRID)+','+Math.round(z/GRID),cells.length);cells.push({x,z});}
+   const start=cells.reduce((best,c,i)=>Math.hypot(c.x-p.spawn.x,c.z-p.spawn.z)<Math.hypot(cells[best].x-p.spawn.x,cells[best].z-p.spawn.z)?i:best,0);
+   const seen=new Set([start]),queue=[start];
+   for(let q=0;q<queue.length;q++){const c=cells[queue[q]];for(const [dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){const k=index.get(Math.round(c.x/GRID+dx)+','+Math.round(c.z/GRID+dz));if(k!==undefined&&!seen.has(k)){seen.add(k);queue.push(k);}}}
+   return cells.length>0&&seen.size===cells.length&&interiorWalkable(p,p.spawn.x,p.spawn.z)&&interiorWalkable(p,p.exit.x,p.exit.z);};
+  const placed=[];
+  for(const item of furnish(type,w,d,doorX,random)){
+   const s=solids(item.parts);
+   if(!item.parts.every(inside)||s.some(b=>overlaps(b,doorway,0)||placed.some(o=>overlaps(b,o,.15))))continue;
+   const before=p.boxes.length;p.boxes.push(...item.parts);
+   if(s.length&&!reachAll()){p.boxes.length=before;continue;}
+   placed.push(...s);
+  }
+  // a back-wall window with something tall in front of it (a board, a shelf, a counter) is left out
+  p.boxes=p.boxes.filter(b=>!b.name.startsWith('wall-north-window-')||!p.boxes.some(o=>!/^(wall|floor|door)/.test(o.name)&&o.z-o.depth/2<-d/2+.9&&(o.y||0)+o.height>1.15&&Math.abs(o.x-b.x)<(o.width+b.width)/2));
+  freeze(p);
+  if(roomCache.size>400)roomCache.delete(roomCache.keys().next().value);
+  roomCache.set(key,p);return p;
+ }
+ function versionFor(lesson){return bindingList(lesson).length?(lesson.interiorsVersion===2?2:1):2;}
  function entranceFor(spec,override=null){
   const source=override||spec.entrance||{x:0,z:spec.dimensions.depth/2,source:'inferred-front'};
   return{x:source.x,z:source.z,normalX:source.normalX??0,normalZ:source.normalZ??1,source:override?'manual':source.source||'registered'};
@@ -122,12 +276,13 @@
  function local(asset,p){const a=(asset.rotation||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a),scale=asset.scale||1,dx=(p.x-asset.x)/scale,dz=(p.z-asset.z)/scale;return{x:dx*c-dz*s,z:dx*s+dz*c};}
  function bindingList(lesson){return lesson.interiors?.bindings||[];}
  function resolve(lesson,instanceId){
-  const binding=bindingList(lesson).find(b=>b.instanceId===instanceId),asset=lesson.assets.find(a=>a.id===instanceId),spec=asset&&Assets.get(asset.assetId),p=binding&&PROFILES[binding.profileId];
-  if(!binding||!asset||!compatible(spec,p))return null;
+  const binding=bindingList(lesson).find(b=>b.instanceId===instanceId),asset=lesson.assets.find(a=>a.id===instanceId),spec=asset&&Assets.get(asset.assetId),generated=lesson.interiorsVersion===2;
+  const p=binding&&spec&&(generated?generatedProfile(lesson,asset,spec,binding):PROFILES[binding.profileId]);
+  if(!binding||!asset||!p||(!generated&&!compatible(spec,p)))return null;
   const entrance=entranceFor(spec,binding.entrance),n={x:entrance.normalX,z:entrance.normalZ},scale=asset.scale||1;
   let localOutside;
   // Existing three pilot bindings keep their original doorway/corridor coordinates.
-  if(p.assetId&&!binding.entrance)localOutside={x:entrance.x,z:Math.max(entrance.z,spec.collision.depth/2)+.9};
+  if(!generated&&p.assetId&&!binding.entrance)localOutside={x:entrance.x,z:Math.max(entrance.z,spec.collision.depth/2)+.9};
   else {const extent=Math.abs(n.x)*spec.collision.width/2+Math.abs(n.z)*spec.collision.depth/2,gap=Math.max(0,extent-entrance.x*n.x-entrance.z*n.z)+1.05/scale;
    localOutside={x:entrance.x+n.x*gap,z:entrance.z+n.z*gap};}
   const outside=transform(asset,localOutside),worldNormal=transform({...asset,x:0,z:0,scale:1},n);
@@ -210,16 +365,17 @@
    if(!MapGen.onLand(world,q.x,q.z)||MapGen.inWater(world,q.x,q.z)||MapGen.walkable(world,q.x,q.z,lesson.closures)||obstacle(lesson,q.x,q.z,asset.id))fail('INTERIOR_ACCESS_BLOCKED');}
  }
  function normalize(lesson,value,version,world){
-  if(version!==1)fail('INTERIORS_VERSION_INVALID');
+  if(version!==1&&version!==2)fail('INTERIORS_VERSION_INVALID');
   if(lesson.schema!==2||!value||!Array.isArray(value.bindings)||value.bindings.length>MAX_BINDINGS)fail('INTERIORS_INVALID');
   const result={bindings:[]},seen=new Set();
   for(const b of value.bindings){
-   if(!b||typeof b.instanceId!=='string'||seen.has(b.instanceId)||!PROFILES[b.profileId]||!Array.isArray(b.approach)||b.approach.length<2||b.approach.length>8)fail('INTERIORS_INVALID');
-   const asset=lesson.assets.find(a=>a.id===b.instanceId),p=PROFILES[b.profileId];
-   const spec=asset&&Assets.get(asset.assetId);if(!compatible(spec,p))fail('INTERIOR_ASSET_MISMATCH');
-   const binding={instanceId:b.instanceId,profileId:b.profileId,...(b.entrance!==undefined?{entrance:normalizeEntrance(spec,b.entrance)}:{})};
+   // (version 2: no profile id, the room is made from the building)
+   if(!b||typeof b.instanceId!=='string'||seen.has(b.instanceId)||(version===1?!PROFILES[b.profileId]:b.profileId!==undefined)||!Array.isArray(b.approach)||b.approach.length<2||b.approach.length>8)fail('INTERIORS_INVALID');
+   const asset=lesson.assets.find(a=>a.id===b.instanceId),p=version===1&&PROFILES[b.profileId];
+   const spec=asset&&Assets.get(asset.assetId);if(version===1?!compatible(spec,p):!interiorType(spec))fail('INTERIOR_ASSET_MISMATCH');
+   const binding={instanceId:b.instanceId,...(version===1?{profileId:b.profileId}:{}),...(b.entrance!==undefined?{entrance:normalizeEntrance(spec,b.entrance)}:{})};
    const approach=b.approach.map(a=>{if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.z))fail('INTERIOR_ACCESS_INVALID');return{x:round(a.x),z:round(a.z)};});
-   const candidate={...lesson,interiors:{bindings:[{...binding,approach}]}},entry=resolve(candidate,b.instanceId),start=approach[0],end=approach.at(-1);
+   const candidate={...lesson,interiorsVersion:version,interiors:{bindings:[{...binding,approach}]}},entry=resolve(candidate,b.instanceId),start=approach[0],end=approach.at(-1);
    if(!MapGen.walkable(world,start.x,start.z,lesson.closures)||!MapGen.path(world,{x:0,z:0},start,lesson.closures)||Math.hypot(end.x-entry.outside.x,end.z-entry.outside.z)>.05)fail('INTERIOR_ACCESS_INVALID');
    // Entry-enabled footprints use the same Y rotation as the renderer; legacy placements are not rewritten.
    checkFootprint(lesson,world,asset,spec);
@@ -238,12 +394,13 @@
   }
   return result;
  }
+ // A profile id asks for a version 1 room (the pilot map); without one, the lesson's version decides (versionFor).
  function connect(lesson,world,instanceId,profileId,entranceOverride){
-  const asset=lesson.assets.find(a=>a.id===instanceId),spec=asset&&Assets.get(asset.assetId),p=profileId?PROFILES[profileId]:profileForAsset(spec);
-  if(!compatible(spec,p))fail('INTERIOR_ASSET_MISMATCH');
+  const version=profileId?1:versionFor(lesson),asset=lesson.assets.find(a=>a.id===instanceId),spec=asset&&Assets.get(asset.assetId),p=version===1?(profileId?PROFILES[profileId]:profileForAsset(spec)):null;
+  if(version===1?!compatible(spec,p):!interiorType(spec))fail('INTERIOR_ASSET_MISMATCH');
   const previous=bindingList(lesson).find(b=>b.instanceId===instanceId),rawEntrance=entranceOverride===undefined?previous?.entrance:entranceOverride;
-  const binding={instanceId,profileId:p.id,...(rawEntrance?{entrance:normalizeEntrance(spec,rawEntrance)}:{})};
-  const bindings=bindingList(lesson).filter(b=>b.instanceId!==instanceId),draft={...lesson,interiors:{bindings:[...bindings,{...binding,approach:[]}]}},entry=resolve(draft,instanceId);
+  const binding={instanceId,...(version===1?{profileId:p.id}:{}),...(rawEntrance?{entrance:normalizeEntrance(spec,rawEntrance)}:{})};
+  const bindings=bindingList(lesson).filter(b=>b.instanceId!==instanceId),draft={...lesson,interiorsVersion:version,interiors:{bindings:[...bindings,{...binding,approach:[]}]}},entry=resolve(draft,instanceId);
   if(!entry)fail('INTERIOR_ASSET_MISMATCH');
   checkFootprint(lesson,world,asset,spec);
   const candidates=[],seen=new Set();
@@ -261,16 +418,16 @@
     [a,{x:a.x,z:lead.z},lead,entry.outside],[a,{x:lead.x,z:a.z},lead,entry.outside]];
    for(const path of paths){const approach=path.filter((point,index)=>!index||Math.hypot(point.x-path[index-1].x,point.z-path[index-1].z)>.05);
     if(approach.length<2)continue;
-    try{const checked=normalize(lesson,{bindings:[{...binding,approach}]},1,world);return{bindings:[...bindings,...checked.bindings]};}
+    try{const checked=normalize(lesson,{bindings:[{...binding,approach}]},version,world);return{bindings:[...bindings,...checked.bindings]};}
     catch(error){if(!error.message.startsWith('INTERIOR'))throw error;}}
   }
   fail('INTERIOR_ACCESS_BLOCKED');
  }
  function connectAll(lesson,world,{instanceIds=null}={}){
-  const ids=instanceIds&&new Set(instanceIds),result={interiors:clone(lesson.interiors||{bindings:[]}),connected:[],existing:[],failed:[]};
+  const ids=instanceIds&&new Set(instanceIds),version=versionFor(lesson),result={interiors:clone(lesson.interiors||{bindings:[]}),version,connected:[],existing:[],failed:[]};
   for(const asset of lesson.assets){if(ids&&!ids.has(asset.id))continue;const spec=Assets.get(asset.assetId),p=profileForAsset(spec);if(!p)continue;
    if(result.interiors.bindings.some(b=>b.instanceId===asset.id)){result.existing.push(asset.id);continue;}
-   try{if(result.interiors.bindings.length>=MAX_BINDINGS)fail('INTERIORS_INVALID');result.interiors=connect({...lesson,interiors:result.interiors},world,asset.id,p.id);result.connected.push(asset.id);}
+   try{if(result.interiors.bindings.length>=MAX_BINDINGS)fail('INTERIORS_INVALID');result.interiors=connect({...lesson,interiorsVersion:version,interiors:result.interiors},world,asset.id,version===1?p.id:null);result.connected.push(asset.id);}
    catch(error){if(!error.message.startsWith('INTERIOR'))throw error;result.failed.push({instanceId:asset.id,name:spec.name,code:error.message});}}
   return result;
  }
@@ -294,5 +451,5 @@
   }
   return validate(lesson);
  }
- return Object.freeze({VERSION,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
+ return Object.freeze({VERSION,versionFor,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
 });

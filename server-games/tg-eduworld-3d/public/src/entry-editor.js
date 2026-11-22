@@ -47,10 +47,10 @@
    this.$('apply').onclick=safe(()=>{const next=L.clone(editor.lesson),binding=S.bindingList(next).find(b=>b.instanceId===this.$('asset').value);if(!binding)throw Error('INTERIOR_NOT_READY');binding.approach=this.$('path').value.trim().split(/\n+/).map(line=>{const n=line.trim().split(/[,\s]+/).map(Number);if(n.length!==2||!n.every(Number.isFinite))throw Error('INTERIOR_ACCESS_INVALID');return{x:n[0],z:n[1]};});editor.commit(next,'접근 통로를 반영했습니다.');});
    this.$('preview').onclick=safe(()=>{editor.entryPreview?.dispose();editor.entryPreview=new EntryPreview(editor,this.$('asset').value);});this.refresh();
   }
-  connectSelected(entrance){const next=L.clone(this.editor.lesson),asset=next.assets.find(a=>a.id===this.$('asset').value),p=S.profileForAsset(asset?.assetId);if(!p)throw Error('INTERIOR_NOT_READY');next.interiorsVersion=1;next.interiors=S.connect(next,L.worldFor(next),asset.id,p.id,entrance);this.editor.commit(next,'출입구와 접근 통로를 연결했습니다.');this.selection();}
+  connectSelected(entrance){const next=L.clone(this.editor.lesson),asset=next.assets.find(a=>a.id===this.$('asset').value),p=S.profileForAsset(asset?.assetId);if(!p)throw Error('INTERIOR_NOT_READY');next.interiorsVersion=S.versionFor(next);next.interiors=S.connect(next,L.worldFor(next),asset.id,next.interiorsVersion===1?p.id:null,entrance);this.editor.commit(next,'출입구와 접근 통로를 연결했습니다.');this.selection();}
   async connectBatch(){
    if(this.busy)return;if(this.editor.lesson.schema!==2)throw Error('새 지형으로 복사한 뒤 출입을 연결해 주세요.');
-   const original=this.editor.lesson,next=L.clone(original),world=L.worldFor(next),rows=next.assets.filter(a=>S.profileForAsset(a.assetId)),report={connected:[],existing:[],failed:[]};
+   const original=this.editor.lesson,next=L.clone(original),world=L.worldFor(next),rows=next.assets.filter(a=>S.profileForAsset(a.assetId)),report={connected:[],existing:[],failed:[]};next.interiorsVersion=S.versionFor(next);
    this.busy=true;this.$('batch').disabled=true;
    try{
     for(let i=0;i<rows.length;i++){
@@ -61,7 +61,7 @@
      if(i%4===3)await new Promise(resolve=>requestAnimationFrame(resolve));
     }
     if(this.editor.lesson!==original)throw Error('지도가 변경되어 일괄 연결을 멈췄습니다. 현재 지도에서 다시 실행해 주세요.');
-    if(report.connected.length){next.interiorsVersion=1;this.editor.commit(next,'건물 출입 '+report.connected.length+'개를 연결했습니다. 최근 편집 취소로 되돌릴 수 있습니다.',{skipAutoEntries:true});}
+    if(report.connected.length){this.editor.commit(next,'건물 출입 '+report.connected.length+'개를 연결했습니다. 최근 편집 취소로 되돌릴 수 있습니다.',{skipAutoEntries:true});}
     this.showReport(report);
    }finally{this.busy=false;this.$('batch').disabled=!rows.length;}
   }

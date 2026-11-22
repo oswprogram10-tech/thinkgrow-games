@@ -29,7 +29,7 @@
     if(this.cancelled)throw Error('ENTRY_CANCELLED');
     const cancelled=new Promise((_,reject)=>{this.rejectLoad=reject;});
     const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('실내 불러오기가 늦어지고 있어요. 다시 시도해 주세요.')),10000);});
-    await Promise.race([this.getView().prepareInterior(result.profileId),cancelled,timeout]);
+    await Promise.race([this.getView().prepareInterior(entry.profile.id===result.profileId?entry.profile:result.profileId),cancelled,timeout]);
     const current=this.getState();if(this.cancelled||this.closed||current.run?.id!==runId||current.run.frozen||current.run.status!=='running'||(this.actor()?.spaceEpoch||0)!==epoch)throw Error('ENTRY_CANCELLED');
     await this.send('enter_commit',{token,spaceEpoch:epoch});token=null;await this.refresh();this.$('hint').textContent='출구 가까이에서 나가기를 누르면 밖으로 돌아갑니다.';
    }catch(e){this.error(e);if(token){try{await this.send('enter_cancel',{token,spaceEpoch:epoch});}catch{}}}
