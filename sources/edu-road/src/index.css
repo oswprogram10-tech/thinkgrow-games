@@ -1,9 +1,32 @@
 @import "tailwindcss";
 
 :root {
+  /* Toy-key palette. Each colour has one role: green = go / success, blue = selected / info,
+     red = erase / failure / finish, yellow = score. Ink and rule colours are neutral. */
+  --tg-ink: #3c3c3c;
+  --tg-body: #4b4b4b;
+  --tg-muted: #6b6b6b; /* 5.3:1 on white */
+  --tg-rule: #e5e5e5;
+  --tg-soft: #f7f7f7;
+  --tg-green: #3a8700; /* white text 4.5:1 */
+  --tg-green-lip: #2a6300;
+  --tg-green-tint: #d7ffb8;
+  --tg-green-bright: #58cc02; /* graphics only (bars), never behind text */
+  --tg-green-ink: #2b6a00; /* on white 6.6:1, on tint 6.0:1 */
+  --tg-blue: #1cb0f6;
+  --tg-blue-lip: #1899d6;
+  --tg-blue-tint: #ddf4ff;
+  --tg-blue-ink: #14658f; /* on tint 5.6:1 */
+  --tg-red: #d92d2d; /* white text 4.8:1 */
+  --tg-red-lip: #a61f1f;
+  --tg-red-tint: #ffdfe0;
+  --tg-red-ink: #b42318; /* on white 6.6:1, on tint 5.3:1 */
+  --tg-yellow: #ffc800;
+  --tg-yellow-tint: #fff4c2;
+  --tg-yellow-ink: #4b3b00; /* on yellow 7.0:1 */
   font-family: -apple-system, BlinkMacSystemFont, "Pretendard Variable", "Pretendard", "Segoe UI", Roboto, "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-  color: #1e293b;
-  background-color: #f8fafc;
+  color: var(--tg-ink);
+  background-color: #ffffff;
   user-select: none;
   -webkit-user-select: none;
   /* Pinch-zoom stays possible; the game canvas sets touch-action: none itself. */
@@ -43,17 +66,17 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--tg-soft);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #c4c4c4;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #9a9a9a;
 }
 
 /* Short dialog entrance, only for people who have not asked for reduced motion. */
@@ -68,4 +91,67 @@
 @media (prefers-reduced-motion: no-preference) {
   .tg-pop { animation: tg-pop 0.2s ease-out; }
   .tg-fade { animation: tg-fade 0.2s ease-out; }
+}
+
+/* Visible keyboard focus everywhere. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--tg-blue);
+    outline-offset: 2px;
+  }
+}
+
+/* Toy keys: flat faces with a physical 4px lip, no blurred shadows. Utilities may still override. */
+@layer components {
+  .tk {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border: 2px solid var(--tk-face, var(--tg-rule));
+    border-bottom: 4px solid var(--tk-lip, var(--tg-rule));
+    border-radius: 12px;
+    background: var(--tk-face, #fff);
+    color: var(--tk-ink, var(--tg-body));
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.1s, border-color 0.1s;
+  }
+  .tk:disabled { cursor: not-allowed; }
+  .tk-primary { --tk-face: var(--tg-green); --tk-lip: var(--tg-green-lip); --tk-ink: #fff; }
+  .tk-primary:hover:not(:disabled) { --tk-face: #337a00; }
+  .tk-danger { --tk-face: var(--tg-red); --tk-lip: var(--tg-red-lip); --tk-ink: #fff; }
+  .tk-danger:hover:not(:disabled) { --tk-face: #c42626; }
+  .tk-white:hover:not(:disabled) { --tk-face: var(--tg-soft); }
+  /* Selected tool / choice / hovered card: the blue state. */
+  .tk-on,
+  .tk-toggle[aria-pressed="true"],
+  .tk-card:hover:not(:disabled),
+  .tk-card:focus-visible {
+    --tk-face: var(--tg-blue-tint);
+    --tk-ink: var(--tg-blue-ink);
+    border-color: var(--tg-blue);
+    border-bottom-color: var(--tg-blue-lip);
+  }
+  .tk-flat:disabled { --tk-face: var(--tg-soft); --tk-ink: var(--tg-muted); border-color: var(--tg-rule); border-bottom-width: 2px; }
+  .tk-card { border-radius: 16px; text-align: left; }
+  @media (prefers-reduced-motion: no-preference) {
+    .tk:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+      margin-bottom: 2px; /* keeps the outer height, so nothing around it moves */
+    }
+  }
+  /* Panels and dialogs: white, 2px rule, no blur shadow. */
+  .tg-panel {
+    background: #fff;
+    border: 2px solid var(--tg-rule);
+    border-radius: 16px;
+  }
+  .tg-chip {
+    display: inline-block;
+    border-radius: 8px;
+    padding: 0.125rem 0.5rem;
+    font-weight: 800;
+  }
 }

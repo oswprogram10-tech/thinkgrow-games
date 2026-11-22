@@ -12,7 +12,7 @@ const STEPS = [
   { icon: '📍⏸️', title: '핀이 5개 쌓이면 위험해요', text: "급하면 '멈춤'을 누르고 천천히 길을 고쳐요." },
 ];
 
-const BTN = 'min-h-11 min-w-11 px-5 py-2 rounded-xl font-bold text-sm transition-all cursor-pointer';
+const BTN = 'tk min-h-11 min-w-11 px-5 py-2 text-sm';
 
 // First-run guide: three short steps, shown once when a run starts. Esc (handled by the app) or "시작하기" closes it.
 export const FirstGuideModal: React.FC<FirstGuideModalProps> = ({ isOpen, onClose }) => {
@@ -25,24 +25,24 @@ export const FirstGuideModal: React.FC<FirstGuideModalProps> = ({ isOpen, onClos
   const item = STEPS[step];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
       <div
         ref={boxRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="first-guide-title"
-        className="bg-white rounded-3xl shadow-2xl border-4 border-emerald-200 max-w-md w-full p-6 text-center my-auto focus:outline-none"
+        className="tg-panel max-w-md w-full p-6 text-center my-auto focus:outline-none"
       >
-        <span className="inline-block text-xs font-black px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 mb-2">
+        <span className="tg-chip text-xs px-3 py-1 bg-[var(--tg-blue-tint)] text-[var(--tg-blue-ink)] mb-2">
           <span id="first-guide-title">처음 안내</span> {step + 1} / {STEPS.length}
         </span>
         <div aria-hidden="true" className="text-5xl my-3">{item.icon}</div>
-        <h3 className="text-lg font-black text-slate-800 mb-2">{item.title}</h3>
-        <p className="text-sm text-slate-700 leading-relaxed mb-5">{item.text}</p>
+        <h3 className="text-lg font-extrabold text-[var(--tg-ink)] mb-2">{item.title}</h3>
+        <p className="text-sm text-[var(--tg-body)] leading-relaxed mb-5">{item.text}</p>
         <div className="flex items-center justify-center gap-3">
           {step > 0 && (
-            <button type="button" onClick={() => setStep(step - 1)} className={`${BTN} bg-slate-100 hover:bg-slate-200 text-slate-700`}>
+            <button type="button" onClick={() => setStep(step - 1)} className={`${BTN} tk-white`}>
               이전
             </button>
           )}
@@ -50,7 +50,7 @@ export const FirstGuideModal: React.FC<FirstGuideModalProps> = ({ isOpen, onClos
             type="button"
             data-autofocus
             onClick={() => (last ? onClose() : setStep(step + 1))}
-            className={`${BTN} bg-emerald-700 hover:bg-emerald-800 text-white`}
+            className={`${BTN} tk-primary`}
           >
             {last ? '시작하기' : '다음'}
           </button>
