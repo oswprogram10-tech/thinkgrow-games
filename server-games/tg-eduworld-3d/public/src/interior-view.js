@@ -25,6 +25,9 @@
    const material=color=>{if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness:1}));return materials.get(color);};
    for(const b of p.boxes){const group=new T.Group();group.name=b.name;const mesh=new T.Mesh(new T.BoxGeometry(b.width,b.height,b.depth),material(b.color));mesh.position.set(b.x,(b.y||0)+b.height/2,b.z);group.add(mesh);scene.add(group);meshes.push(mesh);}
    const model={scene,meshes,extras:{profileId:p.id,profileVersion:p.version},props:{}};
+   // objects to look at (step 5): a gold marker floating over each
+   for(const o of p.objects||[]){const group=new T.Group();group.name='info-'+o.id;const top=Math.max(1,...p.boxes.filter(b=>b.name==='model-'+o.id||b.name.startsWith('added-'+o.id+'-')||b.name==='added-'+o.id).map(b=>(b.y||0)+b.height));
+    const mesh=new T.Mesh(new T.OctahedronGeometry(.22),new T.MeshStandardMaterial({color:new T.Color(0xe0a43c).convertSRGBToLinear(),emissive:new T.Color(0x6b4a10),roughness:.6}));mesh.position.set(o.x,top+.45,o.z);group.add(mesh);scene.add(group);meshes.push(mesh);}
    // catalog props a teacher put in the room: their collision box stands in (a plain box) until the model comes,
    // then the model takes its place; one that does not come leaves the box
    for(const m of p.models||[]){const spec=window.EduAssets?.get(m.assetId);if(!spec?.glb)continue;model.props[m.id]='loading';
@@ -96,7 +99,7 @@
   }
   // what the room on screen is (for the screen's metrics): its id, how many boxes, which walls show
   describe(){const model=this.activeProfile&&this.cache.get(this.activeProfile);if(!model||!this.scene)return null;
-   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort()};}
+   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,objects:model.meshes.filter(m=>/^info-/.test(m.parent?.name||'')).length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort()};}
   dispose(){this.disposed=true;for(const controller of this.controllers.values())controller.abort();this.controllers.clear();this.clearScene();for(const model of this.cache.values())this.release(model);this.cache.clear();this.errors.clear();}
  }
  window.EduInteriorView=InteriorView;

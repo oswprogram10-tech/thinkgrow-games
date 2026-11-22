@@ -305,8 +305,10 @@
          if(!Number.isFinite(step.progress)||step.progress<0||step.progress>1)fail('STEP_PROGRESS_INVALID');
          const progress=Math.round(step.progress*1000)/1000;
          if(steps.length>0&&progress<steps[steps.length-1].progress)fail('STEP_PROGRESS_INVALID');
+         // (a step done in front of an object in a building: checked with the rooms below)
+         if(step.at!==undefined&&(!step.at||typeof step.at.space!=='string'||!/^interior:[A-Za-z0-9_-]{1,80}$/.test(step.at.space)||typeof step.at.objectId!=='string'||!/^[a-z0-9][a-z0-9-]{0,39}$/.test(step.at.objectId)))fail('STEP_AT_INVALID');
          stepIds.add(step.id);
-         steps.push({id:step.id,title:step.title.trim(),guide:step.guide.trim(),question:step.question.trim(),progress});
+         steps.push({id:step.id,title:step.title.trim(),guide:step.guide.trim(),question:step.question.trim(),progress,...(step.at?{at:{space:step.at.space,objectId:step.at.objectId}}:{})});
        }
        procIds.add(item.id);
        lesson.processLessons.push({id:item.id,kind:item.kind,title:item.title.trim(),focus:{x:fx,z:fz},steps});
@@ -316,7 +318,7 @@
     if(!c||!Array.isArray(c.grades)||!c.grades.length||c.grades.some(n=>!Number.isInteger(n)||n<3||n>6)||typeof c.source!=='string'||c.source.length>400||!/^https:\/\//.test(c.source)||typeof c.standardCode!=='string'||c.standardCode.length>100||typeof c.notes!=='string'||c.notes.length>1000)fail('CURRICULUM_INVALID');
     lesson.curriculum={grades:[...new Set(c.grades)].sort(),source:c.source,standardCode:c.standardCode,reviewed:c.reviewed===true,notes:c.notes};
     if(value.interiors!==undefined||value.interiorsVersion!==undefined){lesson.interiors=Spaces.normalize(lesson,value.interiors===undefined?{bindings:[]}:value.interiors,value.interiorsVersion??1,worldFor(lesson));lesson.interiorsVersion=value.interiorsVersion===2?2:1;}
-    Spaces.checkPlaces(lesson);
+    Spaces.checkPlaces(lesson);Spaces.checkSteps(lesson);
     return lesson;
   }
   function validate(value,options){

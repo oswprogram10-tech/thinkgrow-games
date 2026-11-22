@@ -1234,7 +1234,7 @@ async function walkInAndOut(klass, lesson, { standIns = false, inside = null, by
   assert.match(await f.evaluate(() => document.querySelector('[data-entry="location"]')?.textContent || ''), /1층/);
   await s2.frame.waitForFunction((space) => window.EduWorldRoom.state().run.players.some((p) => p.spaceId === space), entry.spaceId, { timeout: 15000 });
   // out again: the room's spawn is by its exit (byWalking: walk away from it, then back out through it)
-  if (inside) await inside({ s1, s2, entry });
+  if (inside) await inside({ s1, s2, entry, tc });
   const insideEpoch = (await me()).spaceEpoch;
   if (byWalking) { await s1.page.waitForTimeout(1200); await pulse('KeyW', 700); await settled(); await pulse('KeyS', 2500); }
   else { await f.waitForFunction(() => /나가기/.test(document.querySelector('[data-entry="action"]')?.textContent || ''), null, { timeout: 10000 }); await press('KeyE'); }
@@ -1343,7 +1343,19 @@ t('map editor: room editor from the 3D editor: pick, drag, take out, add, door h
   assert.match(await f.textContent(ie('hint')), /놓을 수 있습니다/);
   await page.mouse.click(p.x, p.y); await page.waitForTimeout(400);
   s = await state();
-  assert.deepEqual(s.layout.added, [{ id: 'table-1', piece: 'table', x: -1.5, z: -1 }]);
+  assert.deepEqual(s.layout.added, [{ id: 'my-table-1', piece: 'table', x: -1.5, z: -1 }]);
+  // the table made an object to look at: its words saved with it; an automatic piece cannot be one
+  p = await at(-1.5, -1); await page.mouse.click(p.x, p.y); await page.waitForTimeout(200);
+  assert.equal((await state()).selected, 'my-table-1');
+  await f.fill(ie('obj-title'), '관찰 탁자'); await f.fill(ie('obj-text'), '돋보기로 잎을 살펴봐요.'); await f.fill(ie('obj-question'), '잎맥은 어떤 모양인가요?');
+  await f.click(ie('obj-save')); await page.waitForTimeout(400);
+  s = await state();
+  assert.deepEqual(s.layout.added[0].info, { title: '관찰 탁자', text: '돋보기로 잎을 살펴봐요.', question: '잎맥은 어떤 모양인가요?' });
+  assert.equal(await f.evaluate(() => window.EduWorldTeacher.mapEditor().interiorEditor.model.meshes.filter((m) => /^info-/.test(m.parent?.name || '')).length), 1, 'a marker over it');
+  await f.$eval(ie('scene'), (c) => c.scrollIntoView({ block: 'center' })); // (typing in the side panel scrolled the dialog)
+  p = await at(...s.pieces['back-stock']); await page.mouse.click(p.x, p.y); await page.waitForTimeout(200);
+  assert.equal(await f.isDisabled(ie('obj-save')), true);
+  assert.equal((await state()).selected, 'back-stock');
   // the door handle: dragged along the wall, the door moves and the room is furnished again around it
   // (where a road can reach the door depends on the map: the first spot along the wall that one can)
   const before = s.exit.x, shift = await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(), S = window.EduSpaces, L = window.EduLessons, x0 = ed.interiorEditor.room.exit.x;
@@ -1360,12 +1372,52 @@ t('map editor: room editor from the 3D editor: pick, drag, take out, add, door h
   await f.click(ie('variant')); await page.waitForTimeout(400);
   s = await state();
   assert.equal(s.layout.variant, 1);
-  assert.deepEqual(s.layout.added.map((a) => a.id), ['table-1']);
+  assert.deepEqual(s.layout.added.map((a) => a.id), ['my-table-1']);
   await f.click(ie('reset')); await page.waitForTimeout(400);
   assert.equal((await state()).layout, null);
   if (process.env.EDUWORLD_SHOTS) await (await f.$('dialog.interior-editor-dialog[open]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'room-editor.png') });
   await f.click(ie('close'));
   assert.equal(await f.$('dialog.interior-editor-dialog'), null);
+});
+
+// Objects to look at (step 5): a student inside the shop, by an object the teacher made, sees "살펴보기", opens its
+// card (its words come from the server), answers its question; the teacher gets the answer.
+t('explore run: a student looks at an object in a room: the card with its words, an answer the teacher gets', async () => {
+  const L = require(join(GAME_DIR, 'public', 'src', 'lessons.js')), S = require(join(GAME_DIR, 'public', 'src', 'spaces.js'));
+  const base = generatedLesson(['shop']), binding = S.bindingList(base)[0], spawn = S.resolve(base, binding.instanceId).profile.spawn;
+  const words = { title: '옛 저울', text: '쌀의 무게를 재던 저울입니다.', question: '추를 어느 쪽으로 옮길까요?' };
+  // a planter beside the doorway, near where a student comes in
+  let lesson = null;
+  for (const dx of [1.5, -1.5, 1.75, -1.75, 2]) for (const dz of [0, -0.5, 0.25]) {
+    if (lesson) break;
+    const added = [{ id: 'my-planter-1', piece: 'planter', x: spawn.x + dx, z: spawn.z + dz, info: words }];
+    try {
+      const next = L.validateDraft({ ...base, interiors: { ...base.interiors, bindings: [{ ...binding, layout: { added } }] } });
+      if (S.nearObject(next, { spaceId: 'interior:' + binding.instanceId, ...spawn })) lesson = next;
+    } catch { /* the next spot */ }
+  }
+  assert.ok(lesson, 'a spot for the object near the way in');
+  await walkInAndOut('c25', lesson, {
+    inside: async ({ s1, tc }) => {
+      const f = s1.frame;
+      await f.waitForFunction(() => window.EduWorldRoom.metrics()?.interior?.objects === 1, null, { timeout: 15000 });
+      // the student's copy has the title only; the words come when looking
+      assert.equal(await f.evaluate(() => JSON.stringify(window.EduWorldRoom.state().run.lesson).includes('쌀의 무게')), false);
+      await f.waitForFunction(() => { const b = document.querySelector('[data-entry="inspect"]'); return b && !b.hidden && /살펴보기 · 옛 저울/.test(b.textContent); }, null, { timeout: 10000 });
+      await f.click('[data-entry="inspect"]');
+      await f.waitForSelector('.object-card', { timeout: 10000 });
+      assert.match(await f.textContent('.object-card'), /쌀의 무게를 재던 저울입니다\.[\s\S]*추를 어느 쪽으로 옮길까요\?/);
+      await f.fill('.object-card textarea', '오른쪽');
+      await f.click('.object-card button.primary');
+      await f.waitForFunction(() => /선생님께 보냈어요/.test(document.querySelector('.object-card')?.textContent || ''), null, { timeout: 10000 });
+      if (process.env.EDUWORLD_SHOTS) await s1.page.screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'object-card.png') });
+      await f.click('.object-card header button');
+      assert.equal(await f.$('.object-card'), null);
+      // the teacher's state has the answer
+      const answers = await tc.frame.evaluate(async () => { const me = await window.EduApi.request('me'); return (await window.EduApi.request('state?' + new URLSearchParams({ classId: me.actor.classId }))).run.objectResponses; });
+      assert.deepEqual(answers.map((r) => [r.title, r.answer]), [['옛 저울', '오른쪽']]);
+    },
+  });
 });
 
 t('no page errors, and no console errors beyond the expected ones', async () => {

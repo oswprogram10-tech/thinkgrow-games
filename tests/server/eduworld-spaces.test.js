@@ -48,7 +48,7 @@ function exploreRun(lessonValue = pilotLesson()) {
   };
   const actor = (i) => run.actors[students[i].id];
   const walk = (i, x, z, seconds) => { for (let k = 0; k < seconds * 10; k++) { clock.t += 100; cmd(i, { action: 'move', x, z, seq: (actor(i).lastSeq || 0) + 1 }); } };
-  return { room, run, clock, students, cmd, actor, walk };
+  return { room, run, clock, teacher, students, cmd, actor, walk };
 }
 
 test('eduworld spaces: which buildings have an inside, and which inside they get', () => {
@@ -424,6 +424,12 @@ test('eduworld spaces (layout): a change that does not fit, or a malformed one, 
   for (const bad of [[], { variant: 100 }, { variant: 1.5 }, { removed: ['Bad Id'] }, { removed: ['a', 'a'] }, { moved: [{ id: 'desk', x: 0, z: 0, rotation: 45 }] }, { moved: [{ id: 'desk', x: 20, z: 0 }] },
     { added: [{ id: 'x', piece: 'throne', x: 0, z: 0 }] }, { added: [{ id: 'x', piece: 'model', assetId: 'builtin:building', x: 0, z: 0 }] }, { added: [{ id: 'x', piece: 'table', x: 0, z: 0 }, { id: 'x', piece: 'stool', x: 1, z: 0 }] }])
     assert.equal(blocked(bad), 'INTERIOR_LAYOUT_INVALID', JSON.stringify(bad));
+  // an added piece named as a made one (the editor names its own 'my-...') is refused, not mixed up with it
+  assert.equal(blocked({ added: [{ id: other.id, piece: 'stool', x: 0, z: 0 }] }), 'INTERIOR_LAYOUT_INVALID');
+  // the made pieces leave the floor open around an added one too: a spot is refused for cutting off floor only
+  // if it is refused with no made pieces at all
+  const sofa = (x, z, removed) => S.resolve(withLayout(lesson, 'b-shop', { ...(removed ? { removed: ids } : {}), added: [{ id: 'my-sofa-1', piece: 'sofa', x, z }] }), 'b-shop').profile.blockedBy?.why;
+  for (let z = -2.5; z <= 2.5; z += 0.5) for (let x = -2.5; x <= 2.5; x += 0.5) if (sofa(x, z) === 'reach') assert.equal(sofa(x, z, true), 'reach', `sofa at ${x}, ${z}`);
   // a version 1 room (a shared one) has no layout
   const pilot = pilotLesson(), first = S.bindingList(pilot)[0];
   assert.equal(outcome(withLayout(pilot, first.instanceId, { removed: ['x'] })), 'INTERIORS_INVALID');
@@ -469,4 +475,100 @@ test('eduworld spaces (layout): the door handle moves a made room\'s door along 
   const asset = lesson.assets.find((a) => a.id === 'b-shop');
   assert.ok(Math.abs(far.x) * (asset.scale || 1) <= A.get(asset.assetId).collision.width / 2, 'still on the wall');
   assert.equal(S.generatedProfile(lesson, asset, A.get(asset.assetId), { instanceId: 'b-shop', entrance: far }).exit.x, room.width / 2 - 1.1);
+});
+
+
+// ---- Step 5: objects to look at in rooms, and process steps done in front of one ----
+const WORDS = { title: '옛 저울', text: '쌀의 무게를 재던 저울입니다. 추를 옮겨 수평을 맞춥니다.', question: '추를 어느 쪽으로 옮기면 더 무거운 것을 잴 수 있을까요?' };
+/** The shop with a display the teacher made an object (and, with `at`, a process step answered in front of it). */
+function withObject({ at = false } = {}) {
+  const lesson = generatedLesson(['shop']);
+  const spot = freeSpot(lesson, 'b-shop', { id: 'my-display-1', piece: 'display' });
+  let next = withLayout(lesson, 'b-shop', { added: [{ id: 'my-display-1', piece: 'display', ...spot, info: WORDS }] });
+  if (at) next = { ...next, processLessons: next.processLessons.map((p, i) => (i ? p : { ...p, steps: p.steps.map((st, k) => (k === 1 ? { ...st, at: { space: 'interior:b-shop', objectId: 'my-display-1' } } : st)) })) };
+  return L.validateDraft(next);
+}
+
+test('eduworld spaces (objects): a piece the teacher put in a room can be an object to look at, with a title, a text and a question', () => {
+  const lesson = withObject();
+  const room = S.resolve(lesson, 'b-shop').profile;
+  assert.deepEqual(room.objects.map((o) => [o.id, o.title]), [['my-display-1', WORDS.title]]);
+  const object = S.objectIn(lesson, 'interior:b-shop', 'my-display-1');
+  assert.equal(object.text, WORDS.text);
+  assert.equal(object.question, WORDS.question);
+  // its words are not part of the room's shape: the room is the same with them taken out (a student's copy)
+  const titleOnly = withLayout(lesson, 'b-shop', { added: [{ ...S.bindingList(lesson)[0].layout.added[0], info: { title: WORDS.title } }] });
+  assert.equal(S.resolve(titleOnly, 'b-shop').profile.id, room.id);
+  // near it: within 1.5 of its edge
+  assert.equal(S.nearObject(lesson, { spaceId: 'interior:b-shop', x: object.x, z: object.z + object.depth / 2 + 1.4 })?.id, 'my-display-1');
+  assert.equal(S.nearObject(lesson, { spaceId: 'interior:b-shop', x: object.x, z: object.z + object.depth / 2 + 1.6 }), null);
+  assert.equal(S.nearObject(lesson, { spaceId: 'outdoor', x: object.x, z: object.z }), null);
+  // refused: no title, too long, a 13th object in a room, a step at an object that is not there
+  const words = (info) => outcome(withLayout(lesson, 'b-shop', { added: [{ id: 'my-display-1', piece: 'display', x: object.x, z: object.z, info }] }));
+  assert.equal(words({ title: ' ' }), 'INTERIOR_OBJECT_INVALID');
+  assert.equal(words({ title: 'x'.repeat(41) }), 'INTERIOR_OBJECT_INVALID');
+  assert.equal(words({ title: 'x', text: 'x'.repeat(301) }), 'INTERIOR_OBJECT_INVALID');
+  assert.equal(words({ title: 'x', question: 7 }), 'INTERIOR_OBJECT_INVALID');
+  const many = Array.from({ length: 13 }, (_, i) => ({ id: 'my-rug-' + i, piece: 'rug', x: 0, z: 0, info: { title: 'x' } }));
+  assert.equal(outcome(withLayout(lesson, 'b-shop', { added: many })), 'INTERIOR_LAYOUT_INVALID');
+  const stepAt = (at) => outcome({ ...lesson, processLessons: lesson.processLessons.map((p, i) => (i ? p : { ...p, steps: p.steps.map((st, k) => (k ? { ...st, at } : st)) })) });
+  assert.equal(stepAt({ space: 'interior:b-shop', objectId: 'my-display-1' }), 'accepted');
+  assert.equal(stepAt({ space: 'interior:b-shop', objectId: 'my-nothing' }), 'STEP_AT_INVALID');
+  assert.equal(stepAt({ space: 'interior:b-nowhere', objectId: 'my-display-1' }), 'STEP_AT_INVALID');
+  assert.equal(stepAt({ space: 'b-shop' }), 'STEP_AT_INVALID');
+});
+
+test('eduworld spaces (objects, server): a student looks at an object near it only, its words go to that student, the answer to the teacher', () => {
+  const { room, run, teacher, students, cmd, actor } = exploreRun(withObject());
+  const entry = S.resolve(run.lesson, 'b-shop'), object = S.objectIn(run.lesson, 'interior:b-shop', 'my-display-1');
+  // a student's copy of the lesson has the objects' titles only
+  const own = room.snapshot(students[0], 'c1').run.lesson;
+  assert.deepEqual(S.bindingList(own)[0].layout.added[0].info, { title: WORDS.title });
+  assert.equal(S.resolve(own, 'b-shop').profile.id, entry.profile.id, 'the student draws the same room');
+  assert.equal(S.bindingList(room.snapshot(teacher, 'c1').run.lesson)[0].layout.added[0].info.text, WORDS.text);
+  // outside, or inside but far: refused
+  assert.equal(cmd(0, { action: 'inspect', objectId: 'my-display-1' }).error, 'NOT_INSIDE');
+  Object.assign(actor(0), { x: entry.outside.x, z: entry.outside.z });
+  const prepared = cmd(0, { action: 'enter_prepare', instanceId: 'b-shop' });
+  cmd(0, { action: 'enter_commit', token: prepared.token });
+  Object.assign(actor(0), { x: entry.profile.exit.x, z: entry.profile.exit.z });
+  if (S.objectDistance(object, actor(0)) > S.REACH) assert.equal(cmd(0, { action: 'inspect', objectId: 'my-display-1' }).error, 'OBJECT_TOO_FAR');
+  assert.equal(cmd(0, { action: 'inspect', objectId: 'my-nothing' }).error, 'OBJECT_NOT_FOUND');
+  // near: the words, and an answer kept for the teacher (the last one counts)
+  let spot = null;
+  for (let dz = 0.4; dz < 1.5 && !spot; dz += 0.1) for (const sign of [1, -1]) { const p = { x: object.x, z: object.z + sign * (object.depth / 2 + dz) }; if (!spot && S.interiorWalkable(entry.profile, p.x, p.z)) spot = p; }
+  for (let dx = 0.4; dx < 1.5 && !spot; dx += 0.1) for (const sign of [1, -1]) { const p = { x: object.x + sign * (object.width / 2 + dx), z: object.z }; if (!spot && S.interiorWalkable(entry.profile, p.x, p.z)) spot = p; }
+  Object.assign(actor(0), spot);
+  const seen = cmd(0, { action: 'inspect', objectId: 'my-display-1' });
+  assert.deepEqual(seen.object, { id: 'my-display-1', space: 'interior:b-shop', ...WORDS });
+  assert.equal(seen.answer, null);
+  assert.equal(cmd(0, { action: 'inspect', objectId: 'my-display-1', answer: '  ' }).error, 'ANSWER_INVALID');
+  cmd(0, { action: 'inspect', objectId: 'my-display-1', answer: '왼쪽' });
+  assert.equal(cmd(0, { action: 'inspect', objectId: 'my-display-1', answer: '오른쪽으로 옮겨요' }).answer, '오른쪽으로 옮겨요');
+  const answers = room.snapshot(teacher, 'c1').run.objectResponses;
+  assert.deepEqual(answers.map((r) => [r.studentName, r.title, r.answer]), [['학생1', WORDS.title, '오른쪽으로 옮겨요']]);
+  assert.equal(room.snapshot(students[1], 'c1').run.objectResponses, undefined, 'students do not see the answers');
+});
+
+test('eduworld spaces (objects, server): a process step done in front of an object: students walk there and answer there', () => {
+  const { room, run, teacher, cmd, actor, walk } = exploreRun(withObject({ at: true }));
+  const entry = S.resolve(run.lesson, 'b-shop'), object = S.objectIn(run.lesson, 'interior:b-shop', 'my-display-1');
+  const process = run.lesson.processLessons[0];
+  room.control(teacher, { classId: 'c1', runId: run.id, action: 'process_start', processId: process.id });
+  // the first step holds everyone where they are
+  assert.equal(cmd(0, { action: 'move', x: 1, z: 0, seq: 1 }).error, 'PROCESS_ACTIVE');
+  room.control(teacher, { classId: 'c1', runId: run.id, action: 'process_step', stepIndex: 1 });
+  assert.deepEqual(run.process.step.at, { space: 'interior:b-shop', objectId: 'my-display-1' });
+  // the step at the object: walking, going in and answering there work; answering from elsewhere does not
+  const answer = (i) => cmd(i, { action: 'process_answer', processId: process.id, stepId: process.steps[1].id, answer: '보였어요' });
+  assert.equal(answer(0).error, 'OBJECT_TOO_FAR');
+  const before = { x: actor(0).x, z: actor(0).z };
+  walk(0, 1, 0, 0.5);
+  assert.notDeepEqual({ x: actor(0).x, z: actor(0).z }, before, 'the student moved');
+  Object.assign(actor(0), { x: entry.outside.x, z: entry.outside.z });
+  cmd(0, { action: 'enter_commit', token: cmd(0, { action: 'enter_prepare', instanceId: 'b-shop' }).token });
+  assert.equal(actor(0).spaceId, 'interior:b-shop');
+  for (const sign of [1, -1]) { const p = { x: object.x, z: object.z + sign * (object.depth / 2 + 0.5) }; if (S.interiorWalkable(entry.profile, p.x, p.z)) { Object.assign(actor(0), p); break; } }
+  assert.equal(answer(0).submitted, true);
+  assert.equal(room.snapshot(teacher, 'c1').run.processResponses[0].answer, '보였어요');
 });

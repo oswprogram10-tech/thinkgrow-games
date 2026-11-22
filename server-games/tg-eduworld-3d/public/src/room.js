@@ -90,6 +90,11 @@
     return element;
   }
 
+  // where a process step is done (step.at): the building and the object, as the student reads it
+  function stepPlace(run, at) {
+    const S = window.EduSpaces, o = S?.objectIn(run.lesson, at.space, at.objectId);
+    return (S?.bySpace(run.lesson, at.space)?.spec.name || '건물') + ' 안 ‘' + (o?.title || '물건') + '’';
+  }
   async function command(action, data = {}) {
     if (!state?.run) throw Error('진행 중인 수업이 없습니다.');
     const round = state.run.pair?.round ?? 0;
@@ -300,6 +305,7 @@
         const stepCount = p.stepCount || 3;
         procBox.append(node('span', '진행: ' + (stepIdx + 1) + ' / ' + stepCount + '단계 · ' + (p.step?.title || ''), 'tag'));
         if (p.step?.guide) procBox.append(node('p', p.step.guide, 'guide'));
+        if (p.step?.at) procBox.append(node('p', stepPlace(run, p.step.at) + ' 앞에서 답하는 단계입니다. 학생들이 그곳까지 걸어갈 수 있습니다.', 'fineprint'));
         if (p.step?.question) procBox.append(node('p', '질문: ' + p.step.question, 'question'));
 
         const stepBtns = node('div', '', 'row wrap');
@@ -335,6 +341,20 @@
         }
       }
       target.append(procBox);
+      // answers to the questions of objects in rooms (step 5), newest first
+      const objectAnswers = [...(run.objectResponses || [])].sort((a, b) => b.submittedAt - a.submittedAt);
+      if (objectAnswers.length) {
+        const box = node('div', '', 'process-card object-answers');
+        box.append(node('span', '실내 물건 질문', 'eyebrow'), node('h2', '학생 답 ' + objectAnswers.length + '개'));
+        const list = node('div', '', 'process-responses');
+        for (const r of objectAnswers) {
+          const item = node('div', '', 'process-response-item');
+          item.append(node('strong', r.studentName + ' · ' + (window.EduSpaces?.bySpace(run.lesson, r.space)?.spec.name || '건물') + ' · ' + r.title + ': '), document.createTextNode(r.answer));
+          list.append(item);
+        }
+        box.append(list);
+        target.append(box);
+      }
       return;
     }
 
@@ -345,6 +365,7 @@
       card.append(node('span', '지형 과정 관찰 수업', 'eyebrow'));
       card.append(node('h2', p.title + ' · ' + (p.step?.title || '')));
       if (p.step?.guide) card.append(node('p', p.step.guide, 'guide'));
+      if (p.step?.at) card.append(node('p', stepPlace(run, p.step.at) + ' 앞에 가서 살펴보고 답해요.', 'tag'));
       if (p.step?.question) card.append(node('p', p.step.question, 'question'));
 
       const myResp = run.myProcessResponse;

@@ -22,6 +22,7 @@
   update(){this.actor.locationName=(S.bySpace(this.lesson,this.actor.spaceId)?.spec.name||S.walkLocation(this.lesson,L.worldFor(this.lesson),this.actor)||'마을 밖')+(this.actor.spaceId==='outdoor'?'':' · 1층');this.view.update(this.state);this.controls?.update();}
   async command(action,data){
    if(data.spaceEpoch!==this.actor.spaceEpoch)throw Error('SPACE_STALE');const a=this.actor,world=L.worldFor(this.lesson),entry=S.bySpace(this.lesson,a.spaceId);
+   if(action==='inspect'){const o=S.objectIn(this.lesson,a.spaceId,data.objectId);if(!o)throw Error('OBJECT_NOT_FOUND');if(S.objectDistance(o,a)>S.REACH)throw Error('OBJECT_TOO_FAR');return{ok:true,object:{id:o.id,space:o.space,title:o.title,text:o.text||'',question:o.question||''},answer:data.answer??null};} // (the teacher tries an object: nothing is kept)
    if(action==='enter_prepare'){const r=S.nearest(this.lesson,a);if(!r||r.asset.id!==data.instanceId)throw Error('ENTRANCE_TOO_FAR');this.pending={instanceId:r.asset.id,token:crypto.randomUUID(),expires:Date.now()+12000};return{token:this.pending.token,profileId:r.profile.id};}
    if(action==='enter_cancel'){this.pending=null;return{ok:true};}
    if(action==='enter_commit'){const p=this.pending,r=p&&S.resolve(this.lesson,p.instanceId);if(!p||p.token!==data.token||p.expires<Date.now()||!r||S.nearest(this.lesson,a)?.asset.id!==r.asset.id)throw Error('ENTRY_EXPIRED');a.spaceId=r.spaceId;a.floorId='floor-01';a.spaceEpoch++;Object.assign(a,S.spawn(r.profile));this.pending=null;}
