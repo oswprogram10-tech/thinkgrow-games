@@ -5,245 +5,184 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>피코 - 맵 스튜디오</title>
   <style>
+    @font-face { font-family: "Galmuri11"; src: url("galmuri11-bold.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
     :root {
-      --bg-dark: #12151c;
-      --panel-bg: #1c212d;
-      --panel-border: #2e3646;
-      --accent-color: #2a9d8f;
-      --accent-hover: #26867a;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --danger: #e76f51;
-      --warning: #f4a261;
+      --sky: #dceefe;
+      --ink: #232629;
+      --secondary: #5c6066;
+      --muted: #989ea4;
+      --orange: #ff5e24;
+      --edge: rgba(35, 38, 41, 0.08);
+      --white: #fff;
+      --soft: #f3f9ff;
+      --peach: #ffefe9;
+      --chalk: #f6f8f7;
+      --ok: #2f9a45;
+      --danger-text: #c4281f;
+      --status-red: #f4352f;
+      --shadow-float: 0 49px 30px rgba(0,0,0,.01), 0 22px 22px rgba(0,0,0,.03), 0 5px 12px rgba(0,0,0,.03);
+      --shadow-window: 0 25px 50px -12px rgba(0,0,0,.25);
+      --pixel: "Galmuri11", monospace;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Pretendard", sans-serif;
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
-      user-select: none;
+      font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+      background: var(--sky);
+      color: var(--ink);
     }
-
-    /* 상단 헤더 바 */
     header {
-      background-color: var(--panel-bg);
-      border-bottom: 1px solid var(--panel-border);
-      padding: 10px 20px;
+      background: var(--white);
+      box-shadow: var(--shadow-float);
+      height: 72px;
+      padding: 0 28px;
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px 15px;
-      z-index: 10;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      flex: none;
     }
-    .header-left { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 15px; }
-    .logo { font-size: 18px; font-weight: bold; color: var(--accent-color); display: flex; align-items: center; gap: 8px; }
-    .badge { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: rgba(42, 157, 143, 0.2); color: var(--accent-color); }
-    
-    .select-group { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-    select, input[type="text"], input[type="number"] {
-      background: #0f1218;
-      border: 1px solid var(--panel-border);
-      color: var(--text-main);
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 13px;
+    .header-title { display: flex; align-items: center; gap: 14px; }
+    .brand { font-family: var(--pixel); font-weight: 400; font-size: 26px; line-height: 1; color: var(--ink); }
+    .brand span { color: var(--orange); }
+    .status-badge {
+      height: 28px; padding: 0 12px; border-radius: 9999px;
+      background: var(--chalk); box-shadow: 0 0 0 1px var(--edge);
+      font-size: 13px; font-weight: 600; color: var(--secondary);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+    .status-badge.off .status-dot { background: var(--status-red); }
+    select, input[type="text"], input[type="number"], .dlg-input {
+      background: var(--white);
+      border: 1px solid rgba(35,38,41,.16);
+      color: var(--ink);
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 14px;
       outline: none;
     }
-    select:focus, input:focus { border-color: var(--accent-color); }
-
-    .header-actions { display: flex; gap: 8px; }
+    textarea.dlg-input { height: auto; padding: 8px 12px; }
+    select:focus, input[type="text"]:focus, input[type="number"]:focus, .dlg-input:focus {
+      border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255,94,36,.25);
+    }
     button {
-      padding: 7px 14px;
+      font-family: inherit;
+      background: var(--white);
+      border: 0;
+      color: var(--ink);
+      height: 36px;
+      padding: 0 16px;
       border-radius: 6px;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      border: none;
-      transition: all 0.15s ease;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn-primary { background: var(--accent-color); color: #fff; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-secondary { background: #2a3142; color: var(--text-main); }
-    .btn-secondary:hover { background: #384259; }
-    .btn-play { background: #3b82f6; color: #fff; }
-    .btn-play.active { background: #ef4444; }
-
-    /* 메인 3단 레이아웃 */
-    main {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
-    }
-
-    /* 좌측 툴 팔레트 */
-    .palette {
-      width: 240px;
-      background: var(--panel-bg);
-      border-right: 1px solid var(--panel-border);
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-      padding: 15px;
-      overflow-y: auto;
-    }
-    .palette-section-title {
-      font-size: 12px;
-      font-weight: bold;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 8px;
-    }
-    .tool-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .tool-btn {
-      background: #141822;
-      border: 1px solid var(--panel-border);
-      color: var(--text-main);
-      padding: 10px 8px;
-      border-radius: 6px;
-      font-size: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: all 0.1s;
-    }
-    .tool-btn:hover { background: #22293a; border-color: #4b5563; }
-    .tool-btn.active { background: rgba(42, 157, 143, 0.2); border-color: var(--accent-color); color: var(--accent-color); }
-    .tool-icon { font-size: 18px; }
-
-    /* 중앙 캔버스 영역 */
-    .canvas-container {
-      flex: 1;
-      min-width: 0;
-      padding: 52px 12px 12px;
-      background: #090b0e;
-      display: flex;
-      flex-direction: column;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      position: relative;
-      overflow: hidden;
+      gap: 6px;
+      white-space: nowrap;
+      box-shadow: 0 0 0 1px rgba(35,38,41,.12), 0 1px 2px rgba(4,15,32,.12);
+    }
+    button:hover { background: #f6f8f7; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button:disabled:hover { background: var(--white); }
+    .btn-primary, .btn-primary:hover {
+      background: var(--orange); color: #fff; height: 48px; padding: 0 28px; border-radius: 8px; font-size: 16px; font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.17), 0 0 0 1px #ff5e24, 0 8px 5px rgba(4,15,32,.06), 0 4px 4px rgba(4,15,32,.1), 0 1px 2px rgba(4,15,32,.12);
+    }
+    .btn-primary:active { opacity: .85; }
+    .btn-primary:focus-visible {
+      outline: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.17), 0 0 0 1px #ff5e24, 0 8px 5px rgba(4,15,32,.06), 0 4px 4px rgba(4,15,32,.1), 0 1px 2px rgba(4,15,32,.12), 0 0 0 3px rgba(255,94,36,.35);
+    }
+    .btn-primary:disabled:hover { background: var(--orange); }
+    .btn-danger { color: var(--danger-text); }
+    .btn-orange, .btn-orange:hover:not(:disabled) { color: var(--orange); box-shadow: 0 0 0 1px var(--orange), 0 1px 2px rgba(4,15,32,.12); }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255,94,36,.35); }
+    .dlg-back { position: fixed; inset: 0; background: rgba(35,38,41,.35); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .dlg-back[hidden] { display: none; }
+    .dlg-box { background: var(--white); border-radius: 16px; padding: 24px; box-shadow: var(--shadow-float); width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 32px); overflow-y: auto; }
+    .dlg-title { font-family: var(--pixel); font-weight: 400; font-size: 24px; line-height: 1.3; }
+    .dlg-text { font-size: 14px; color: var(--secondary); line-height: 1.6; }
+    .dlg-input { width: 100%; resize: vertical; }
+    .dlg-count { font-size: 12px; color: var(--muted); text-align: right; }
+    .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; user-select: none; }
+    header { height: auto; min-height: 72px; flex-wrap: wrap; gap: 10px 16px; padding: 10px 28px; }
+    .header-left { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+    .select-group { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+    .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    a.back { color: var(--secondary); font-size: 14px; font-weight: 600; text-decoration: none; }
+    a.back:hover { color: var(--orange); }
+    .btn-play.active { color: var(--orange); box-shadow: 0 0 0 2px var(--orange); }
+
+    main { display: flex; flex: 1; min-height: 0; gap: 24px; padding: 20px 28px 28px; overflow: hidden; }
+
+    .palette, .inspector {
+      background: var(--white); border-radius: 16px; box-shadow: var(--shadow-float);
+      display: flex; flex-direction: column; gap: 18px; padding: 18px; overflow-y: auto; flex: none;
+    }
+    .palette { width: 240px; }
+    .inspector { width: 300px; gap: 14px; }
+    .palette-section-title { font-size: 13px; font-weight: 700; color: var(--secondary); margin-bottom: 8px; }
+    .tool-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .tool-btn { height: auto; padding: 10px 8px; flex-direction: column; gap: 6px; font-size: 12px; }
+    .tool-btn.active { color: var(--orange); box-shadow: 0 0 0 2px var(--orange); }
+    .tool-icon { font-size: 18px; }
+
+    .canvas-container {
+      flex: 1; min-width: 0; padding: 52px 12px 12px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; position: relative; overflow: hidden;
     }
     #editorCanvas {
-      touch-action: none;
-      outline-offset: 2px;
-      background: #131720;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-      border: 1px solid var(--panel-border);
-      cursor: crosshair;
+      touch-action: none; background: var(--white); border-radius: 16px; box-shadow: var(--shadow-window); cursor: crosshair;
     }
+    #editorCanvas:focus-visible { outline: 3px solid rgba(255,94,36,.45); outline-offset: 3px; }
     .canvas-hud {
-      position: absolute;
-      top: 15px;
-      left: 20px;
-      background: rgba(15, 18, 24, 0.85);
-      backdrop-filter: blur(4px);
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 12px;
-      color: var(--text-muted);
-      border: 1px solid var(--panel-border);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 15px;
-      max-width: calc(100% - 40px);
-      z-index: 5;
+      position: absolute; top: 6px; left: 12px; background: rgba(255,255,255,.9); padding: 6px 14px; min-height: 32px;
+      border-radius: 16px; font-size: 13px; font-weight: 600; color: var(--secondary); box-shadow: 0 0 0 1px var(--edge);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; max-width: calc(100% - 24px); z-index: 5;
     }
-    #editorCanvas:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #60a5fa; }
+    #guideTipText { color: var(--muted); font-weight: 500; }
+    #guideTipText.playing { color: var(--orange); font-weight: 700; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .problem-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 1.45; }
-    .problem-list li { padding-left: 18px; position: relative; color: var(--warning); }
+    .problem-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.5; }
+    .problem-list li { padding-left: 18px; position: relative; color: #b33a10; }
     .problem-list li::before { content: '⚠'; position: absolute; left: 0; }
-    .problem-list li.ok { color: #6ee7b7; }
+    .problem-list li.ok { color: var(--ok); }
     .problem-list li.ok::before { content: '✓'; }
-    .token-chip button { padding: 0 5px; font-size: 12px; background: rgba(0,0,0,.15); color: inherit; border-radius: 3px; line-height: 1.4; }
-    .token-chip.decoy { background: #f87171; color: #111; }
 
-    /* 우측 퀴즈 인스펙터 */
-    .inspector {
-      width: 280px;
-      background: var(--panel-bg);
-      border-left: 1px solid var(--panel-border);
-      padding: 15px;
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-      overflow-y: auto;
-    }
-    .inspector-card {
-      background: #141822;
-      border: 1px solid var(--panel-border);
-      border-radius: 8px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .field-label { font-size: 12px; color: var(--text-muted); }
-    .blocks-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      min-height: 40px;
-      background: #090b0e;
-      padding: 6px;
-      border-radius: 6px;
-    }
-    .token-chip {
-      background: #e9d8a6;
-      color: #111;
-      padding: 4px 8px;
-      border-radius: 4px;
-      font-size: 13px;
-      font-weight: bold;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .token-chip.heavy { background: #475569; color: #fff; }
+    .inspector-card { background: var(--soft); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .inspector-card input[type="text"], .inspector-card input[type="number"] { width: 100%; }
+    .inspector-card code { background: var(--white); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+    .field-label { font-size: 12px; font-weight: 600; color: var(--secondary); }
+    .blocks-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; background: var(--white); padding: 6px; border-radius: 8px; box-shadow: 0 0 0 1px var(--edge); }
+    .token-chip { background: var(--white); color: var(--ink); height: 28px; padding: 0 8px; border-radius: 6px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 4px; box-shadow: 0 0 0 2px var(--ink); }
+    .token-chip.heavy { background: #c9d3dc; color: var(--secondary); }
+    .token-chip.decoy { background: var(--peach); color: #b33a10; box-shadow: 0 0 0 2px #b33a10; }
+    .token-chip button { height: 20px; padding: 0 5px; font-size: 12px; background: rgba(35,38,41,.08); color: inherit; border-radius: 4px; box-shadow: none; line-height: 1.4; }
+    .token-chip button:hover { background: rgba(35,38,41,.16); }
 
-    /* 플레이테스트 배너 */
     .playtest-overlay {
-      position: static;
-      margin-top: 8px;
-      max-width: 100%;
-      background: rgba(30, 41, 59, 0.95);
-      border: 1px solid #3b82f6;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 12px;
-      color: #93c5fd;
-      display: none;
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 4px 16px;
-      z-index: 5;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      position: static; margin-top: 10px; max-width: 100%; background: var(--white); border-radius: 12px; padding: 8px 14px;
+      font-size: 13px; font-weight: 600; color: var(--secondary); display: none; flex-direction: row; flex-wrap: wrap; gap: 4px 16px;
+      z-index: 5; box-shadow: var(--shadow-float);
     }
     .playtest-overlay.active { display: flex; }
-    .notice { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: min(560px, 92vw); background: #1c212d; border: 1px solid var(--accent-color); color: var(--text-main); padding: 10px 18px; border-radius: 8px; font-size: 13px; z-index: 30; display: none; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
-    .notice.error { border-color: var(--danger); }
+    .playtest-overlay .pt-title { font-weight: 800; color: var(--ink); }
+    .playtest-overlay .pt-keys { color: var(--orange); }
+    .notice { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: min(560px, 92vw); background: var(--white); color: var(--ink); padding: 12px 20px; border-radius: 12px; font-size: 14px; z-index: 30; display: none; box-shadow: 0 0 0 1px var(--edge), var(--shadow-float); }
+    .notice.error { color: var(--danger-text); box-shadow: 0 0 0 1px rgba(196,40,31,.3), var(--shadow-float); }
     .notice.show { display: block; }
-    .saved-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+    .saved-row { display: flex; align-items: center; gap: 6px; font-size: 13px; }
     .saved-row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .saved-row button { padding: 3px 8px; font-size: 11px; }
-    a.back { color: var(--text-muted); font-size: 13px; text-decoration: none; }
-    a.back:hover { color: var(--text-main); }
+    .saved-row button { height: 28px; padding: 0 10px; font-size: 12px; }
+
+    @media(max-width:900px){header{padding:10px 16px}main{flex-direction:column;overflow:auto;padding:12px 16px 24px}.palette,.inspector{width:100%}.canvas-container{flex:none;min-height:360px}body{overflow:auto;height:auto;min-height:100vh}}
   </style>
 </head>
 <body>
@@ -252,10 +191,7 @@
   <header>
     <div class="header-left">
       <a class="back" id="backLink" href="./">← 관제 화면</a>
-      <div class="logo">
-        <span>🎮 피코</span>
-        <span class="badge">MAP STUDIO</span>
-      </div>
+      <div class="brand">맵 <span>스튜디오</span></div>
       <div class="select-group">
         <label for="subjectSelect" class="field-label">과목:</label>
         <select id="subjectSelect">
@@ -273,7 +209,7 @@
     </div>
 
     <div class="header-actions">
-      <button class="btn-secondary" id="btnExportJson">💾 JSON 저장</button>
+      <button id="btnExportJson">💾 JSON 저장</button>
       <button class="btn-play" id="btnPlaytest">▶ 테스트 플레이</button>
       <button class="btn-primary" id="btnSendToRoom">📤 서버로 전송</button>
     </div>
@@ -347,7 +283,7 @@
       <div class="canvas-hud">
         <span id="cursorPosText">좌표: [0, 0]</span>
         <span id="currentToolText">선택 도구: 일반 바닥</span>
-        <span id="guideTipText" style="color: var(--warning);">Tip: 끌어서 칠하거나, 캔버스를 선택한 뒤 방향키로 칸을 옮기고 Space/Enter로 놓아요.</span>
+        <span id="guideTipText">Tip: 끌어서 칠하거나, 캔버스를 선택한 뒤 방향키로 칸을 옮기고 Space/Enter로 놓아요.</span>
       </div>
 
       <canvas id="editorCanvas" width="960" height="540" tabindex="0" role="application"
@@ -356,11 +292,11 @@
 
       <!-- 테스트 플레이 안내 HUD -->
       <div class="playtest-overlay" id="playtestHud">
-        <div style="font-weight: bold; color: #fff;">🎮 테스트 플레이 중 (캐릭터 2명)</div>
+        <div class="pt-title">🎮 테스트 플레이 중 (캐릭터 2명)</div>
         <div>🔴 P1: ← → 이동, ↑ 점프</div>
         <div>🔵 P2: A D 이동, W 점프</div>
         <div id="playStatus">정답 칸 0/0</div>
-        <div style="color: var(--warning);">[R] 다시 시작 | [Esc] 또는 상단 버튼: 편집으로</div>
+        <div class="pt-keys">[R] 다시 시작 | [Esc] 또는 상단 버튼: 편집으로</div>
       </div>
     </section>
 
@@ -377,7 +313,7 @@
         <label class="field-label" for="quizInput">문제 입력 (띄어쓰기로 낱말을 나눠요):</label>
         <input type="text" id="quizInput" value="5 × [4] = [20]" aria-describedby="quizHelp">
         <div class="field-label" id="quizHelp" style="line-height:1.5;margin-top:4px;">[낱말]은 학생이 채울 빈칸(숨은 정답 칸 「?」과 흩어진 블록)이고, 괄호 없는 낱말은 정답 칸에 인쇄돼 있어요. 괄호를 하나도 안 쓰면 모든 낱말이 빈칸이에요.<br>예) <code>5 × [4] = [20]</code> · <code>나는 학교에 갑니다</code></div>
-        <button class="btn-primary" id="btnGenerateBlocks" style="font-size: 12px; padding: 5px;">블록 및 소켓 생성</button>
+        <button id="btnGenerateBlocks" style="height:32px;font-size:13px;">블록 및 소켓 생성</button>
       </div>
 
       <div class="inspector-card">
@@ -389,7 +325,7 @@
         <label class="field-label" for="decoyInput">함정(오답) 블록 추가:</label>
         <div style="display: flex; gap: 6px;">
           <input type="text" id="decoyInput" placeholder="예: 8, 15, +" style="flex: 1; min-width: 0;">
-          <button class="btn-secondary" id="btnAddDecoy" style="padding: 4px 8px;">추가</button>
+          <button id="btnAddDecoy" style="padding: 0 12px;">추가</button>
         </div>
         <div class="field-label" style="line-height:1.5">「블록 및 소켓 생성」을 누르면 맵의 함정 블록은 여기에 적은 것으로 바뀌어요. 생성한 뒤에는 「추가」로 더 넣을 수 있어요.</div>
         <div class="blocks-list" id="decoyBlocksList"></div>
@@ -411,6 +347,7 @@
 
   <script src="tg-client.js"></script>
   <script src="engine.js"></script>
+  <script src="render.js"></script>
   <script>
     const E = window.PicoEngine;
     const canvas = document.getElementById('editorCanvas');
@@ -611,112 +548,51 @@
     ['mapTitleInput', 'subjectSelect', 'timeLimitInput'].forEach(id => document.getElementById(id).addEventListener('input', () => { sendArmed = false; }));
 
     // ==========================================
-    // 그리기 (엔진 좌표, 캔버스에 맞춰 줄임)
+    // 그리기: 학생 화면과 같은 공용 그림(render.js) 위에 편집용 표시를 얹는다
     // ==========================================
-    function drawTiles() {
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const t = grid[r][c];
-          if (t === T.SOLID) {
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(c * CELL, r * CELL, CELL, CELL);
-            ctx.strokeStyle = '#475569';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(c * CELL, r * CELL, CELL, CELL);
-          } else if (t === T.CLIFF) {
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(c * CELL, r * CELL, CELL, CELL);
-            ctx.strokeStyle = '#64748b';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(c * CELL, r * CELL, CELL, CELL);
-          } else if (t === T.ONEWAY) {
-            ctx.fillStyle = '#ca8a04';
-            ctx.fillRect(c * CELL, r * CELL + (E ? E.ONEWAY_TOP : 10), CELL, 7);
-          }
-        }
-      }
-    }
-    function drawBlock(x, y, w, h, text, heavy, state, fixed) {
-      ctx.fillStyle = fixed ? '#cbd5e1' : state === 1 ? '#10b981' : heavy ? '#475569' : '#e9d8a6';
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = state === 2 ? '#ef4444' : fixed ? '#64748b' : '#1e293b';
-      ctx.lineWidth = state === 2 ? 3 : 1.5;
-      ctx.strokeRect(x, y, w, h);
-      ctx.fillStyle = fixed ? '#0f172a' : heavy || state === 1 ? '#fff' : '#111';
-      ctx.font = 'bold 15px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(text, x + w / 2, y + h / 2 + 5, w - 4);
-      ctx.textAlign = 'start';
-    }
-    function drawSocket(cx, cy, token, filled, hidden) {
-      ctx.strokeStyle = filled ? '#10b981' : '#94a3b8';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(cx * CELL + 2, cy * CELL + 2, CELL - 4, CELL - 4);
-      if (!filled && (token || hidden)) {
-        ctx.fillStyle = 'rgba(148,163,184,.6)';
-        ctx.font = '13px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(hidden ? '?' : token, cx * CELL + CELL / 2, cy * CELL + CELL / 2 + 4, CELL - 8);
-        ctx.textAlign = 'start';
-      }
-    }
-    function drawExit(rect, open) {
-      ctx.fillStyle = open ? '#2a9d8f' : 'rgba(42,157,143,.35)';
-      ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.fillText('EXIT', rect.x + 2, rect.y + 14);
-    }
-    const PLAYER_COLORS = ['#E63946', '#1D3557'];
-    function drawPlayer(p, label, color) {
-      ctx.fillStyle = color;
+    const R = window.PicoRender;
+    function roundPanel(x, y, w, h, r) {
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(p.x, p.y, p.w, p.h, 6); else ctx.rect(p.x, p.y, p.w, p.h);
-      ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      const face = p.facing >= 0 ? 4 : -4;
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(p.x + p.w / 2 - 5 + face, p.y + 6, 4, 6);
-      ctx.fillRect(p.x + p.w / 2 + 2 + face, p.y + 6, 4, 6);
-      ctx.fillStyle = '#111';
-      ctx.fillRect(p.x + p.w / 2 - 4 + face, p.y + 8, 2, 3);
-      ctx.fillRect(p.x + p.w / 2 + 3 + face, p.y + 8, 2, 3);
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(label, p.x + p.w / 2, p.y - 4);
-      ctx.textAlign = 'start';
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+    }
+    // 만들 수 없는 맵(편집 중간 상태)일 때: 하늘과 땅만 그리고 놓인 물건은 단순한 상자로 보여 준다
+    function drawFallback() {
+      const W = COLS * CELL; const H = ROWS * CELL;
+      if (R) { R.drawSky(ctx, W, H); R.drawTiles(ctx, { grid }); } else { ctx.fillStyle = '#dceefe'; ctx.fillRect(0, 0, W, H); }
+      ctx.lineWidth = 2;
+      entities.switches.forEach(sw => { ctx.fillStyle = '#ff5e24'; ctx.fillRect(sw.x * CELL + 5, sw.y * CELL + CELL - 12, CELL - 10, 12); });
+      entities.doors.forEach(dr => { ctx.fillStyle = '#ffb08f'; ctx.strokeStyle = '#232629'; const h = (dr.h || 3) * CELL; ctx.fillRect(dr.x * CELL + (CELL - 14) / 2, (dr.y - (dr.h || 3) + 1) * CELL, 14, h); });
+      ctx.fillStyle = '#232629'; ctx.fillRect(entities.exitDoor.x * CELL + 4, (entities.exitDoor.y - 1) * CELL, CELL - 8, 2 * CELL);
+      ctx.strokeStyle = '#232629';
+      entities.sockets.forEach(sc => ctx.strokeRect(sc.x * CELL + 2, sc.y * CELL + 2, CELL - 4, CELL - 4));
+      entities.blocks.forEach(b => { ctx.fillStyle = '#fff'; ctx.fillRect(b.x * CELL + 3, b.y * CELL + CELL - 30, 30, 30); ctx.strokeRect(b.x * CELL + 3, b.y * CELL + CELL - 30, 30, 30); });
     }
 
     function renderEditorCanvas() {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(K, 0, 0, K, 0, 0);
-      // 그리드 가이드선
-      ctx.strokeStyle = '#1e2433';
+      let drawn = false;
+      if (R && E) {
+        try {
+          const preview = E.createWorld(currentStageData());
+          E.addPlayer(preview, 0, { name: '시작', color: 0 });
+          E.addPlayer(preview, 1, { name: '', color: 1 });
+          R.drawWorld(ctx, preview, { mySlot: null, labelPx: 12 });
+          drawn = true;
+        } catch (err) { drawn = false; }
+      }
+      if (!drawn) drawFallback();
+      // 편집용 칸 안내선
+      ctx.strokeStyle = 'rgba(35,38,41,.08)';
       ctx.lineWidth = 1;
-      for (let c = 0; c <= COLS; c++) { ctx.beginPath(); ctx.moveTo(c * CELL, 0); ctx.lineTo(c * CELL, ROWS * CELL); ctx.stroke(); }
-      for (let r = 0; r <= ROWS; r++) { ctx.beginPath(); ctx.moveTo(0, r * CELL); ctx.lineTo(COLS * CELL, r * CELL); ctx.stroke(); }
-      drawTiles();
-      entities.switches.forEach(sw => {
-        ctx.fillStyle = '#e76f51';
-        ctx.fillRect(sw.x * CELL + 5, sw.y * CELL + CELL - 12, CELL - 10, 12);
-      });
-      entities.doors.forEach(dr => {
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(dr.x * CELL + (CELL - 14) / 2, (dr.y - (dr.h || 3) + 1) * CELL, 14, (dr.h || 3) * CELL);
-      });
-      drawExit({ x: entities.exitDoor.x * CELL + 4, y: (entities.exitDoor.y - 1) * CELL, w: CELL - 8, h: 2 * CELL }, true);
-      // 학생 시작 위치 미리보기
-      const sp = entities.playersSpawn;
-      [0, 1].forEach(i => drawPlayer({ x: sp.x * CELL + 2 + i * 4, y: sp.y * CELL + CELL - 28, w: 22, h: 28, facing: 1 }, i ? '' : '시작', PLAYER_COLORS[i]));
-      entities.sockets.forEach(sc => drawSocket(sc.x, sc.y, sc.token, false, sc.hidden === true));
-      entities.blocks.forEach(b => drawBlock(b.x * CELL + 3, b.y * CELL + CELL - 30, 30, 30, b.text, b.heavy, 0, b.fixed === true));
+      ctx.beginPath();
+      for (let c = 0; c <= COLS; c++) { ctx.moveTo(c * CELL, 0); ctx.lineTo(c * CELL, ROWS * CELL); }
+      for (let r = 0; r <= ROWS; r++) { ctx.moveTo(0, r * CELL); ctx.lineTo(COLS * CELL, r * CELL); }
+      ctx.stroke();
       // 키보드 커서
       if (document.activeElement === canvas) {
-        ctx.strokeStyle = '#60a5fa';
+        ctx.strokeStyle = '#ff5e24';
         ctx.lineWidth = 3;
         ctx.strokeRect(cursor.x * CELL + 1.5, cursor.y * CELL + 1.5, CELL - 3, CELL - 3);
       }
@@ -748,34 +624,21 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.setTransform(K, 0, 0, K, 0, 0);
-      drawTiles();
-      world.switches.forEach(sw => {
-        ctx.fillStyle = sw.pressed ? '#2a9d8f' : '#e76f51';
-        const dip = sw.pressed ? 5 : 0;
-        ctx.fillRect(sw.x, sw.y + dip, sw.w, sw.h - dip);
-      });
-      world.doors.forEach(dr => {
-        const h = dr.h * (1 - dr.progress);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(dr.x, dr.y, dr.w, h);
-        if (h > 8) { ctx.fillStyle = '#f59e0b'; ctx.fillRect(dr.x + 4, dr.y + h / 2, 6, 6); }
-      });
-      drawExit(E.exitRect(world), world.exitOpen);
-      world.sockets.forEach(s => drawSocket(s.cx, s.cy, s.token, s.filled >= 0, s.hidden === true));
-      world.blocks.forEach(b => drawBlock(b.x, b.y, b.w, b.h, b.text, b.heavy, b.locked ? 1 : b.wrongAt >= 0 ? 2 : 0, b.fixed === true));
-      world.players.forEach(p => drawPlayer(p, p.name, PLAYER_COLORS[p.color] || '#888'));
+      R.drawWorld(ctx, world, { mySlot: null, labelPx: 12 });
       if (world.cleared) {
         const w = COLS * CELL;
         const h = ROWS * CELL;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.fillRect(0, h / 2 - 60, w, 120);
-        ctx.fillStyle = '#22c55e';
-        ctx.font = 'bold 34px sans-serif';
+        ctx.fillStyle = '#fff';
+        roundPanel(w / 2 - 280, h / 2 - 64, 560, 128, 16);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(35,38,41,.08)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#232629';
+        ctx.font = '800 34px "Pretendard Variable", "Pretendard", -apple-system, "Malgun Gothic", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('🎉 클리어! 목표 완수!', w / 2, h / 2);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = '17px sans-serif';
-        ctx.fillText('[R] 다시 해 보기 · [Esc] 편집으로 돌아가기', w / 2, h / 2 + 36);
+        ctx.fillText('클리어! 목표 완수!', w / 2, h / 2 - 4);
+        ctx.fillStyle = '#5c6066';
+        ctx.font = '600 17px "Pretendard Variable", "Pretendard", -apple-system, "Malgun Gothic", sans-serif';
+        ctx.fillText('[R] 다시 해 보기 · [Esc] 편집으로 돌아가기', w / 2, h / 2 + 34);
         ctx.textAlign = 'start';
       }
       const filled = world.sockets.filter(s => s.filled >= 0).length;
@@ -820,7 +683,7 @@
         btn.classList.add('active');
         hud.classList.add('active');
         tip.innerText = '🎮 P1: 방향키(←, →, ↑) | P2: A, D, W | R: 다시 시작 | Esc: 복귀';
-        tip.style.color = '#3b82f6';
+        tip.classList.add('playing');
         canvas.style.cursor = 'default';
         fitCanvas();
         rafId = requestAnimationFrame(playtestLoop);
@@ -832,7 +695,7 @@
         btn.classList.remove('active');
         hud.classList.remove('active');
         tip.innerText = 'Tip: 끌어서 칠하거나, 캔버스를 선택한 뒤 방향키로 칸을 옮기고 Space/Enter로 놓아요.';
-        tip.style.color = 'var(--warning)';
+        tip.classList.remove('playing');
         canvas.style.cursor = 'crosshair';
         fitCanvas();
         renderEditorCanvas();
@@ -1073,12 +936,10 @@
         name.textContent = m.title;
         name.title = m.title;
         const load = document.createElement('button');
-        load.className = 'btn-secondary';
-        load.textContent = '불러오기';
+                load.textContent = '불러오기';
         load.onclick = () => loadSavedMap(m.id);
         const del = document.createElement('button');
-        del.className = 'btn-secondary';
-        del.textContent = '지우기';
+                del.textContent = '지우기';
         del.onclick = () => deleteSavedMap(m.id, m.title);
         row.append(name, load, del);
         box.appendChild(row);

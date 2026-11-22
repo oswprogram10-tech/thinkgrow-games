@@ -850,7 +850,7 @@ test('browser: teachers type the problems: live check, saved stages, hidden answ
     const ctx = document.createElement('canvas').getContext('2d');
     const out = {};
     for (const w of ['가', '사과', '학교에', '갑니다', '대한민국', '먹었습니다', '5', '12', '123', '1000', '×', '=']) {
-      const r = fitText(ctx, w, 26, 26, 16);
+      const r = PicoRender.fitText(ctx, w, 26, 26, 16); // the block text rule lives in shared/render.js
       out[w] = { lines: r.lines, size: r.size, width: Math.max(...r.lines.map((l) => ctx.measureText(l).width)) };
     }
     return out;
