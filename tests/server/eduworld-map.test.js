@@ -390,3 +390,50 @@ test('eduworld editor: editing the roads by hand takes every road of the map, or
   assert.equal(seen.size, heavy.manual.nodes.length, 'what is taken is one network from the start');
   assert.match(heavy.text, /빠졌습니다/);
 });
+
+// ---- Kinds and widths of road ----
+test('eduworld map: kinds of road and their widths; automatic roads as main and side', () => {
+  const lesson = L.defaultLesson('english', 731204), plain = L.worldFor(lesson);
+  const styled = (roads, base = lesson) => L.validateDraft({ ...base, map: { ...base.map, roads } });
+  // all avenues of 6.4: nothing kept, the same world
+  const same = styled({ main: { kind: 'avenue', width: 6.4 }, side: { kind: 'avenue', width: 6.4 } });
+  assert.equal(same.map.roads, undefined);
+  assert.equal(L.worldFor(same).fingerprint, plain.fingerprint);
+  assert.ok(plain.segments.every((s) => !s.kind && s.width === 6.4));
+  // main roads (from the start to the places and out to the edges) and the others
+  const town = styled({ main: { kind: 'avenue', width: 7 }, side: { kind: 'alley', width: 4 } }), world = L.worldFor(town);
+  const main = world.segments.filter((s) => !s.kind), side = world.segments.filter((s) => s.kind === 'alley');
+  assert.ok(main.length >= 10 && side.length > main.length, `${main.length} main, ${side.length} side`);
+  assert.ok(main.every((s) => s.width === 7) && side.every((s) => s.width === 4));
+  assert.notEqual(world.fingerprint, plain.fingerprint);
+  assert.equal(world.segments.length, plain.segments.length, 'the same roads, styled');
+  // every place's nearest road is reached from the start by main roads
+  const start = world.nodes.reduce((b, n) => (Math.hypot(n.x, n.z) < Math.hypot(b.x, b.z) ? n : b)).id, seen = new Set([start]), queue = [start];
+  for (let i = 0; i < queue.length; i++) for (const e of world.adjacency.get(queue[i]) || []) { if (e.kind) continue; const o = e.from === queue[i] ? e.to : e.from; if (!seen.has(o)) { seen.add(o); queue.push(o); } }
+  for (const p of M.anchorsFor(town)) { const n = world.nodes.reduce((b, x) => (Math.hypot(x.x - p.x, x.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? x : b)); assert.ok(seen.has(n.id), 'main roads reach ' + p.x + ',' + p.z); }
+  // a narrower road is walked narrower
+  const s = side.find((e) => e.a.z === e.b.z && e.type !== 'bridge'), mx = (s.a.x + s.b.x) / 2;
+  assert.equal(M.walkable(world, mx, s.a.z + 1.7), true);
+  assert.equal(M.walkable(plain, mx, s.a.z + 2.9), true, 'the avenue was wider');
+  // refused: a kind that is not one, a width out of 3..8 for the automatic roads
+  for (const bad of [{ main: { kind: 'highway', width: 6 }, side: { kind: 'alley', width: 4 } }, { main: { kind: 'avenue', width: 9 }, side: { kind: 'alley', width: 4 } }, { main: { kind: 'avenue', width: 6 } }])
+    assert.throws(() => styled(bad), /MAP_SETTINGS/, JSON.stringify(bad));
+});
+
+test('eduworld map: a hand-drawn road segment keeps its kind and a width of 2 to 12', () => {
+  const graph = (segment) => ({ version: 2, nodes: [{ id: 'a', x: 0, z: 0 }, { id: 'b', x: 24, z: 0 }], segments: [{ id: 's1', from: 'a', to: 'b', width: 6.4, ...segment }] });
+  const norm = (segment) => M.normalizeRoadGraphV2(graph(segment));
+  assert.deepEqual(norm({ kind: 'deck', width: 2.4 }).segments[0], { id: 's1', from: 'a', to: 'b', width: 2.4, kind: 'deck', type: 'ground' });
+  assert.equal(norm({ kind: 'avenue' }).segments[0].kind, undefined, 'an avenue is written as none');
+  assert.throws(() => norm({ kind: 'lava' }), /ROAD_GRAPH_INVALID/);
+  assert.throws(() => norm({ width: 1.5 }), /ROAD_GRAPH_INVALID/);
+  assert.throws(() => norm({ width: 13 }), /ROAD_GRAPH_INVALID/);
+  // in the world: the segment is that kind and width; importing the automatic roads keeps theirs
+  const lesson = L.defaultLesson('english', 731204), styled = L.validateDraft({ ...lesson, map: { ...lesson.map, roads: { main: { kind: 'stone', width: 5 }, side: { kind: 'dirt', width: 3 } } } });
+  const P = editorProto(), editor = { lesson: styled }, next = L.clone(styled);
+  P.ensureManualRoad.call(editor, next);
+  const kinds = new Set(next.map.roadGraph.segments.map((x) => x.kind));
+  assert.ok(kinds.has('stone') && kinds.has('dirt'));
+  const manual = L.worldFor(L.validateDraft(next));
+  assert.deepEqual(manual.segments.map((x) => [x.kind, x.width]).sort(), L.worldFor(styled).segments.filter((x) => x.type !== 'bridge').map((x) => [x.kind, x.width]).concat(L.worldFor(styled).segments.filter((x) => x.type === 'bridge').map((x) => [x.kind, x.width])).sort());
+});

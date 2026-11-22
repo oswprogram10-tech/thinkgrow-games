@@ -43,6 +43,7 @@
   'road-circle': '<circle cx="24" cy="24" r="10"/><path d="M24 4v10M24 34v10M4 24h10M34 24h10"/>',
   'road-node': '<path d="M8 36l16-16 16 8"/><circle cx="8" cy="36" r="3"/><circle cx="24" cy="20" r="3"/><circle cx="40" cy="28" r="3"/>',
   'road-segment': '<circle cx="10" cy="34" r="4"/><circle cx="38" cy="14" r="4"/><path d="M14 31l20-14" stroke-dasharray="3 4"/>',
+  'road-style': '<path d="M6 34l36-12" stroke-width="7" opacity=".35"/><path d="M6 34l36-12"/>',
   'road-delete': '<path d="M6 36l36-10"/><path d="M18 10l12 12M30 10L18 22"/>',
   closure: '<circle cx="24" cy="24" r="15"/><path d="M15 24h18"/>',
   building: '<path d="M9 22L24 8l15 14"/><path d="M13 20v20h22V20"/><path d="M20 40V30h8v10"/>',
@@ -80,7 +81,7 @@
  // ---- tool names (copied from editor-menu.js, which does not export them)
  const TOOL_NAMES = {
   'road-sketch': '자유 곡선 길', 'road-straight': '곧은 길', 'road-curve': '굽은 길', 'road-grid': '격자 도로망', 'road-parallel': '평행 도로',
-  'road-circle': '원형 길·회전교차로', 'road-node': '길 점 추가·옮기기', 'road-segment': '두 점 잇기', 'road-delete': '길 지우기', closure: '길 막기·풀기',
+  'road-circle': '원형 길·회전교차로', 'road-node': '길 점 추가·옮기기', 'road-segment': '두 점 잇기', 'road-style': '길 모양 바꾸기', 'road-delete': '길 지우기', closure: '길 막기·풀기',
   building: '임시 건물', sign: '표지판', tree: '나무', erase: '놓은 것 지우기',
   raise: '높이 올리기', lower: '높이 낮추기', smooth: '고르게 다듬기', land: '땅 늘리기', water: '땅 깎아 물 만들기',
   'landmark:park': '공원 입구', 'landmark:library': '도서관 입구', 'landmark:museum': '박물관 입구',
@@ -90,7 +91,7 @@
  const PLACE_NOTE = '3D 화면에서 원하는 자리를 누르면 놓여요. 놓을 수 없는 자리는 빨갛게 보여요. [ ] 키로 돌려요.';
  const THREE_D_PANELS = ['things', 'place'];
  const CATEGORY_TOOLS = {
-  road: ['road-sketch', 'road-straight', 'road-curve', 'road-grid', 'road-parallel', 'road-circle', 'road-node', 'road-segment', 'road-delete', 'closure'],
+  road: ['road-sketch', 'road-straight', 'road-curve', 'road-grid', 'road-parallel', 'road-circle', 'road-node', 'road-segment', 'road-style', 'road-delete', 'closure'],
   things: ['building', 'sign', 'tree', 'erase'],
   land: ['raise', 'lower', 'smooth', 'land', 'water'],
   place: ['landmark:park', 'landmark:library', 'landmark:museum'],

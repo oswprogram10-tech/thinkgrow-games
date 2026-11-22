@@ -31,6 +31,24 @@
  // default, the loops/branches/islands road rules, a random stream per cell for buildings and trees) apply only
  // to maps that say so. New lessons get it; a map without it is drawn exactly as before.
  function defaults(){return {version:VERSION,generation:2,width:20,depth:20,cellSize:CELL,shape:'island',terrain:'standard',relief:'hills',elevation:12,layout:'town',roadMode:'auto',buildMode:'town',cellEdits:[],heightEdits:[]};}
+ // kinds of road (what they are made of) and the width each starts at; 'avenue' (asphalt with pale sidewalks) is
+ // what every road was before kinds, and is not written down (a lesson without kinds is unchanged)
+ const ROAD_KINDS=Object.freeze({avenue:{name:'큰길',width:6.4},alley:{name:'골목',width:4},sidewalk:{name:'인도',width:3},dirt:{name:'흙길',width:3},deck:{name:'나무 데크길',width:2.4},stone:{name:'돌길',width:4.5}});
+ const ROAD_WIDTH={min:2,max:12},AUTO_WIDTH={min:3,max:8};
+ // a segment's kind as kept: none for an avenue, else its name; a kind that is not one is refused
+ function roadKind(value){if(value===undefined||value==='avenue')return undefined;if(!Object.hasOwn(ROAD_KINDS,value))fail('ROAD_GRAPH_INVALID');return value;}
+ // the automatic roads as main and side: a main road is on the way (fewest roads) from the start to a place, or out to the edge
+ function styleRoads(segments,nodes,spawn,anchors,roads){
+  const adj=new Map(nodes.map(n=>[n.id,[]]));for(const s of segments){adj.get(s.from)?.push(s);adj.get(s.to)?.push(s);}
+  const prev=new Map([[spawn.id,null]]),queue=[spawn.id];
+  for(let i=0;i<queue.length;i++)for(const s of adj.get(queue[i])||[]){const o=s.from===queue[i]?s.to:s.from;if(!prev.has(o)){prev.set(o,s);queue.push(o);}}
+  // (and the ways out to the network's four edges: the town's main streets)
+  const reached=nodes.filter(n=>prev.has(n.id)),edge=(f)=>reached.reduce((b,n)=>!b||f(n)>f(b)?n:b,null),ends=[edge(n=>n.x),edge(n=>-n.x),edge(n=>n.z),edge(n=>-n.z)].filter(Boolean).map(n=>({x:n.x,z:n.z}));
+  const main=new Set();
+  for(const p of [...anchors,...ends]){let best=null;for(const n of nodes){if(!prev.has(n.id))continue;const d=Math.hypot(n.x-p.x,n.z-p.z);if(!best||d<best.d)best={n,d};}
+   for(let id=best?.n.id,s=prev.get(id);s;id=s.from===id?s.to:s.from,s=prev.get(id))main.add(s.id);}
+  return segments.map(s=>{const style=main.has(s.id)?roads.main:roads.side,kind=s.type==='bridge'?'avenue':style.kind;return{...s,width:style.width,...(kind!=='avenue'?{kind}:{})};});
+ }
  function normalizeRoadGraph(graph, options={}){
   if(!graph||typeof graph!=='object')fail('ROAD_GRAPH_INVALID');
   if(graph.version!==1)fail('ROAD_GRAPH_INVALID');
@@ -52,13 +70,13 @@
    if(edgePairs.has(pair))fail('ROAD_GRAPH_INVALID');
    edgePairs.add(pair);segIds.add(s.id);
    const width=s.width!==undefined?Number(s.width):6.4;
-   if(!Number.isFinite(width)||width<4||width>12)fail('ROAD_GRAPH_INVALID');
+   if(!Number.isFinite(width)||width<ROAD_WIDTH.min||width>ROAD_WIDTH.max)fail('ROAD_GRAPH_INVALID');
    const fn=nodes.find(n=>n.id===s.from),tn=nodes.find(n=>n.id===s.to);
    if(fn&&tn&&fn.y!==undefined&&tn.y!==undefined){
     const len=Math.hypot(tn.x-fn.x,tn.z-fn.z);
     if(len>1e-4&&Math.abs(tn.y-fn.y)/len>MAX_GRADE+.002)fail('ROAD_TOO_STEEP');
    }
-   const seg={id:s.id,from:s.from,to:s.to,width:round(width)};
+   const seg={id:s.id,from:s.from,to:s.to,width:round(width)};const kind=roadKind(s.kind);if(kind)seg.kind=kind;
    if(Array.isArray(s.controlPoints)&&s.controlPoints.length>0){
     if(s.controlPoints.length>2)fail('ROAD_GRAPH_INVALID');
     const cps=[];
@@ -97,13 +115,13 @@
    if(edgePairs.has(pair))fail('ROAD_GRAPH_INVALID');
    edgePairs.add(pair);segIds.add(s.id);
    const width=s.width!==undefined?Number(s.width):6.4;
-   if(!Number.isFinite(width)||width<4||width>12)fail('ROAD_GRAPH_INVALID');
+   if(!Number.isFinite(width)||width<ROAD_WIDTH.min||width>ROAD_WIDTH.max)fail('ROAD_GRAPH_INVALID');
    const fn=nodes.find(n=>n.id===s.from),tn=nodes.find(n=>n.id===s.to);
    if(fn&&tn&&fn.y!==undefined&&tn.y!==undefined){
     const len=Math.hypot(tn.x-fn.x,tn.z-fn.z);
     if(len>1e-4&&Math.abs(tn.y-fn.y)/len>MAX_GRADE+.002)fail('ROAD_TOO_STEEP');
    }
-   const seg={id:s.id,from:s.from,to:s.to,width:round(width)};
+   const seg={id:s.id,from:s.from,to:s.to,width:round(width)};const kind=roadKind(s.kind);if(kind)seg.kind=kind;
    seg.type=['ground','bridge','ramp'].includes(s.type)?s.type:'ground';
    if(s.heightProfile&&Number.isFinite(s.heightProfile.fromY)&&Number.isFinite(s.heightProfile.toY)){
     seg.heightProfile={fromY:round(s.heightProfile.fromY),toY:round(s.heightProfile.toY)};
@@ -132,6 +150,11 @@
   if(buildMode==='nature'&&!input.roadMode)roadMode='manual';
   if(input.generation!==undefined&&input.generation!==1&&input.generation!==2)fail('MAP_SETTINGS');
   const map={version:VERSION,...(input.generation===2?{generation:2}:{}),width:input.width,depth:input.depth,cellSize:CELL,shape:input.shape,terrain:preset,relief:input.relief,elevation:round(input.elevation),layout:input.layout,roadMode,buildMode,cellEdits:[],heightEdits:[]};
+  // the automatic roads (step: kinds of road): main roads (from the start to the places) and the others, each a kind and
+  // a width; none: every road an avenue of 6.4, as before
+  if(input.roads!==undefined){const r=input.roads,part=v=>v&&typeof v==='object'&&Object.hasOwn(ROAD_KINDS,v.kind)&&Number.isFinite(v.width)&&v.width>=AUTO_WIDTH.min&&v.width<=AUTO_WIDTH.max;
+   if(!r||typeof r!=='object'||!part(r.main)||!part(r.side))fail('MAP_SETTINGS');
+   if(!(r.main.kind==='avenue'&&r.side.kind==='avenue'&&r.main.width===6.4&&r.side.width===6.4))map.roads={main:{kind:r.main.kind,width:round(r.main.width)},side:{kind:r.side.kind,width:round(r.side.width)}};}
   if(roadMode==='manual'){
    const rawGraph=input.roadGraph||(buildMode==='nature'?{version:2,nodes:[],segments:[]}:null);
    if(rawGraph){
@@ -474,7 +497,7 @@ function attachWater(world,areas){
      const t=i/(pts.length-1);
      pts[i].y=s.type==='bridge'||s.type==='ramp'?round(fromY+(toY-fromY)*t):round(heightAt({bounds:{minX,minZ,maxX:minX+w*CELL,maxZ:minZ+h*CELL},terrain:{width:w,depth:h,cellSize:CELL,cells,heights}},pts[i].x,pts[i].z));
     }
-    segments.push({id:s.id,from:s.from,to:s.to,a,b,width:s.width||6.4,points:pts,controlPoints:s.controlPoints||[],type:s.type||'ground',heightProfile:s.heightProfile||null});
+    segments.push({id:s.id,from:s.from,to:s.to,a,b,width:s.width||6.4,points:pts,controlPoints:s.controlPoints||[],type:s.type||'ground',heightProfile:s.heightProfile||null,...(s.kind?{kind:s.kind}:{})});
    }
    for(const n of nodes)adjacency.set(n.id,[]);
    for(const segment of segments){
@@ -565,8 +588,9 @@ function attachWater(world,areas){
     }
    }
    segments=[...selected.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+   if(map.roads)segments=styleRoads(segments,nodes,spawn,anchors,map.roads);
    adjacency=new Map(nodes.map(n=>[n.id,[]]));
-   for(const segment of segments){adjacency.get(segment.from).push(segment);adjacency.get(segment.to).push(segment);for(let bz=Math.floor((Math.min(segment.a.z,segment.b.z)-3.2)/CELL);bz<=Math.floor((Math.max(segment.a.z,segment.b.z)+3.2)/CELL);bz++)for(let bx=Math.floor((Math.min(segment.a.x,segment.b.x)-3.2)/CELL);bx<=Math.floor((Math.max(segment.a.x,segment.b.x)+3.2)/CELL);bx++){const id=key(bx,bz);if(!roadIndex.has(id))roadIndex.set(id,[]);roadIndex.get(id).push(segment);}}
+   for(const segment of segments){const m=Math.max(3.2,(segment.width||6.4)/2);adjacency.get(segment.from).push(segment);adjacency.get(segment.to).push(segment);for(let bz=Math.floor((Math.min(segment.a.z,segment.b.z)-m)/CELL);bz<=Math.floor((Math.max(segment.a.z,segment.b.z)+m)/CELL);bz++)for(let bx=Math.floor((Math.min(segment.a.x,segment.b.x)-3.2)/CELL);bx<=Math.floor((Math.max(segment.a.x,segment.b.x)+3.2)/CELL);bx++){const id=key(bx,bz);if(!roadIndex.has(id))roadIndex.set(id,[]);roadIndex.get(id).push(segment);}}
   }
   const world={seed,generatorVersion:VERSION,map,bounds:{minX,minZ,maxX:minX+w*CELL,maxZ:minZ+h*CELL},terrain:{width:w,depth:h,cellSize:CELL,cells,heights},nodes,segments,nodeById,adjacency,roadIndex,spawn:{x:0,z:0},buildings:[],trees:[]};
   if(wadis)world.wadis=wadis;
@@ -647,5 +671,5 @@ function attachWater(world,areas){
   if(map.roadMode==='auto')delete hashMap.roadMode;if(map.buildMode==='town'||!map.buildMode)delete hashMap.buildMode;
   world.terrainHash=Core.fingerprint({seed,map:hashMap,cells,heights,roads:segments});world.fingerprint=world.terrainHash;if(cache.size>=20)cache.delete(cache.keys().next().value);cache.set(cacheKey,world);return world;
  }
- return Object.freeze({VERSION,ROAD_LIMITS,anchorsFor,CELL,HALF_ROAD,MAX_GRADE,SHAPES,RELIEFS,LAYOUTS,TERRAINS,defaults,normalize,normalizeRoadGraph,normalizeRoadGraphV2,sampleCurve,edgeDistance,edgeHalfRoad,generate,heightAt,onLand,walkable,canStep,path,pointDistance,polylineDistance,signedPolylineDistance,distanceToWater,attachWater,attachSeafloor,seafloorDepthAt,inWater,braidedRivers,groundStyle,edgeKey,closureCollision,roadSurfaceAt,edgeElevation});
+ return Object.freeze({VERSION,ROAD_LIMITS,ROAD_KINDS,ROAD_WIDTH,AUTO_WIDTH,anchorsFor,CELL,HALF_ROAD,MAX_GRADE,SHAPES,RELIEFS,LAYOUTS,TERRAINS,defaults,normalize,normalizeRoadGraph,normalizeRoadGraphV2,sampleCurve,edgeDistance,edgeHalfRoad,generate,heightAt,onLand,walkable,canStep,path,pointDistance,polylineDistance,signedPolylineDistance,distanceToWater,attachWater,attachSeafloor,seafloorDepthAt,inWater,braidedRivers,groundStyle,edgeKey,closureCollision,roadSurfaceAt,edgeElevation});
 });

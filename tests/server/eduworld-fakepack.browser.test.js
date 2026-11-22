@@ -1659,6 +1659,38 @@ t('map editor: room editor: floors added, the 2nd floor edited, a floor with som
   assert.equal((await plan()).floors, 2);
 });
 
+// Kinds of road: the map settings make the automatic main roads stone and the others dirt; a hand-drawn road is a
+// wooden deck; the road style tool turns a segment into a sidewalk. The 3D view draws each kind.
+t('map editor: kinds and widths of road: automatic main and side roads, a deck drawn, a segment restyled', async () => {
+  const context = await newContext();
+  const { page, frame: f } = await teacher(context, 'c32');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const ed = (fn, arg) => f.evaluate(fn, arg);
+  await f.waitForFunction(() => Boolean(window.EduWorldTeacher.mapEditor()?.e3d?.fold), null, { timeout: 30000 });
+  await ed(() => window.EduWorldTeacher.mapEditor().e3d.fold(false));
+  // (the map settings are folded away in the card: set and applied as the form does)
+  await ed(() => { const e = window.EduWorldTeacher.mapEditor(), set = (id, v) => { e.$(id).value = v; }; set('roads-main-kind', 'stone'); set('roads-main-width', '5'); set('roads-side-kind', 'dirt'); set('roads-side-width', '3'); e.$('apply').click(); });
+  await page.waitForTimeout(600);
+  let s = await ed(() => { const e = window.EduWorldTeacher.mapEditor(), w = window.EduLessons.worldFor(e.lesson); return { roads: e.lesson.map.roads, kinds: [...new Set(w.segments.map((x) => (x.kind || 'avenue') + ':' + x.width))].sort() }; });
+  assert.deepEqual(s.roads, { main: { kind: 'stone', width: 5 }, side: { kind: 'dirt', width: 3 } });
+  assert.ok(s.kinds.includes('stone:5') && s.kinds.includes('dirt:3'), s.kinds.join(' '));
+  if (process.env.EDUWORLD_SHOTS) { await page.waitForTimeout(1500); await (await f.$('[data-map="preview"]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'roads-auto.png') }); }
+  // a hand-drawn deck: the road bar's kind sets its width
+  await ed(() => { const e = window.EduWorldTeacher.mapEditor(); e.$('tool').value = 'road-straight'; e.$('tool').dispatchEvent(new Event('change', { bubbles: true })); });
+  await ed(() => { const e = window.EduWorldTeacher.mapEditor(); e.$('road-kind').value = 'deck'; e.$('road-kind').dispatchEvent(new Event('change', { bubbles: true })); });
+  assert.equal(await ed(() => window.EduWorldTeacher.mapEditor().$('road-width').value), '2.4');
+  const drawn = await ed(() => { const e = window.EduWorldTeacher.mapEditor(); e.handleRoadToolClick(6, 6); e.handleRoadToolClick(30, 6); const g = e.lesson.map.roadGraph; return { mode: e.lesson.map.roadMode, decks: g.segments.filter((x) => x.kind === 'deck') }; });
+  assert.equal(drawn.mode, 'manual');
+  assert.ok(drawn.decks.length >= 1 && drawn.decks.every((x) => x.width === 2.4), 'a deck of 2.4 (split where it crosses roads)');
+  // the road style tool: a segment becomes a 4m sidewalk
+  const target = await ed(() => { const e = window.EduWorldTeacher.mapEditor(), w = window.EduLessons.worldFor(e.lesson), seg = w.segments.filter((x) => x.kind === 'dirt' && x.type !== 'bridge').sort((p, q) => Math.hypot(q.b.x - q.a.x, q.b.z - q.a.z) - Math.hypot(p.b.x - p.a.x, p.b.z - p.a.z))[0]; /* (the longest: its middle is far from any point) */ return { id: seg.id, x: (seg.a.x + seg.b.x) / 2, z: (seg.a.z + seg.b.z) / 2 }; });
+  await ed(() => { const e = window.EduWorldTeacher.mapEditor(); e.$('tool').value = 'road-style'; e.$('tool').dispatchEvent(new Event('change', { bubbles: true })); });
+  await ed(() => { const e = window.EduWorldTeacher.mapEditor(); e.$('road-kind').value = 'sidewalk'; e.$('road-width').value = '4'; });
+  const styled = await ed((t) => { const e = window.EduWorldTeacher.mapEditor(); e.handleRoadToolClick(t.x, t.z); return e.lesson.map.roadGraph.segments.find((x) => x.id === t.id); }, target);
+  assert.deepEqual([styled.kind, styled.width], ['sidewalk', 4]);
+  if (process.env.EDUWORLD_SHOTS) { await page.waitForTimeout(1500); await (await f.$('[data-map="preview"]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'roads-styled.png') }); await (await f.$('[data-map="canvas"]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'roads-2d.png') }).catch(() => {}); }
+});
+
 t('no page errors, and no console errors beyond the expected ones', async () => {
   const expected = [
     /GLB texture skipped/, // the test of a texture that cannot be decoded

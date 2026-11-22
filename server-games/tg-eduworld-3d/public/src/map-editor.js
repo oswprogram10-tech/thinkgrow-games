@@ -152,10 +152,12 @@
    this.root=root;this.onChange=onChange;this.onNotice=onNotice;this.previewViewMode='surface';this.caveStation=0;this.history=[];this.future=[];this.stroke=null;this.riverDraft=null;this.riverDrag=null;this.roadDraft=null;this.roadDrag=null;this.roadSketch=null;this.hoverPoint=null;this.section=null;this.processFocus=null;this.previewLesson=null;this.lesson=L.clone(lesson||L.defaultLesson());this.view=null;this.selectedProcessId=this.lesson?.processLessons?.[0]?.id||null;this.pickingProcessFocus=false;
     this.walkMode=false;this.walkPos=null;this.walkHeading=Math.PI;this.readiness=null;
     this.roadContinuous=false;this.roadElevation=0;
-   root.innerHTML=`<div class="map-settings"><label>생성 방식<select data-map="buildMode"><option value="town">마을 자동 생성</option><option value="nature">자연 지형부터 만들기</option></select></label><label>가로 칸 수<input data-map="width" type="number" min="6" max="20" value="20"></label><label>세로 칸 수<input data-map="depth" type="number" min="6" max="20" value="20"></label><label>땅 모양<select data-map="shape"></select></label><label>지형 프리셋<select data-map="terrain"></select></label><label>높이 모양<select data-map="relief"></select></label><label>고저차 강도<input data-map="elevation" type="number" min="0" max="24" step="1" value="12"></label><label>길 구성<select data-map="layout"></select></label></div><p class="fineprint">한 칸은 게임 좌표 12단위입니다. 최대 20×20칸(240×240단위). 크기·땅 모양·지형 프리셋 변경은 땅 붓을, 높이 설정 변경은 높이 붓을 초기화하며 되돌릴 수 있습니다.</p><div class="row wrap"><button data-map="apply" class="primary" type="button">맵 설정 적용</button><button data-map="upgrade" type="button" hidden>기존 수업을 새 지형으로 복사</button><button data-map="undo" type="button">최근 편집 취소</button><button data-map="redo" type="button">다시 실행</button><button data-map="clear" type="button">수동 편집 초기화</button><button data-map="road-manual" type="button">수동 도로 편집으로 전환</button><button data-map="road-auto" type="button" hidden>자동 도로로 되돌리기</button></div><p data-map="legacy" class="notice" hidden>이 수업은 이전 평면 지도입니다. 기존 모습과 저장 내용을 유지합니다. 새 지형 기능은 복사해서 사용하세요.</p><div class="map-surfaces"><div><div class="row spread"><span data-map="hash" class="tag"></span><span data-map="road-badge" class="tag"></span><span data-map="readiness-badge" class="tag"></span><span class="fineprint">북쪽 ↑ · 위에서 보기</span></div><canvas data-map="canvas" width="600" height="600" tabindex="0" aria-label="땅 모양·높이·배치 지도 편집 영역"></canvas><div class="row wrap"><label class="check"><input data-map="grid" type="checkbox" checked>격자 표시</label><label class="check"><input data-map="numbers" type="checkbox">높이 숫자</label><label class="check"><input data-map="snap" type="checkbox" checked>격자 맞춤</label><label class="check"><input data-map="layer-sea" type="checkbox">수중 보기</label><label class="check"><input data-map="layer-cave" type="checkbox">지하 보기</label></div></div><div class="map-preview"><div class="row spread"><span class="tag">3D 지형 미리보기</span><button type="button" data-map="camera">기본 시점</button></div><canvas data-map="preview" aria-label="고저차와 길의 3D 미리보기"></canvas><p class="fineprint">미리보기를 드래그하면 회전하고, 휠이나 크기 버튼으로 확대합니다. 편집은 왼쪽 지도에서 합니다.</p><div class="row"><button type="button" data-map="zoom-in">확대 +</button><button type="button" data-map="zoom-out">축소 −</button></div><div class="row wrap"><button type="button" data-map="cave-view" hidden>지하 시점 열기</button><button type="button" data-map="cave-prev" hidden>이전 관찰점</button><button type="button" data-map="cave-next" hidden>다음 관찰점</button><button type="button" data-map="cave-exit" hidden>표면 시점으로 복귀</button><span data-map="cave-hint" class="fineprint" hidden></span></div><canvas data-map="cave-section" width="600" height="150" aria-label="동굴 단면 미리보기" hidden></canvas><p data-map="preview-error" class="fineprint" hidden></p></div></div><p data-map="summary" class="map-summary"></p><div class="map-tools"><label>편집 도구<select data-map="tool"><option value="raise">높이 올리기</option><option value="lower">높이 낮추기</option><option value="smooth">높이 완만하게</option><option value="land">땅 늘리기</option><option value="water">땅 깎기</option><option value="river-move">하천 점 이동</option><option value="river-delete">하천 점 삭제</option><option value="section">지층 단면 보기</option><option value="process">과정 보기</option><option value="seafloor-spot">해저 수심 지점</option><option value="seafloor-spot-delete">해저 수심 지점 삭제</option><option value="tree">임시 나무</option><option value="building">임시 건물</option><option value="sign">임시 표지</option><option value="erase">추가 요소 지우기</option><option value="landmark:park">공원 입구</option><option value="landmark:library">도서관 입구</option><option value="landmark:museum">박물관 입구</option><option value="closure">도로 통제 켜기·끄기</option></select></label><label>붓 크기<select data-map="brush"><option value="0">한 지점</option><option value="1" selected>주변까지</option><option value="2">넓게</option></select></label><label>도로/선 폭<select data-map="river-width"><option value="4">좁게 (4단위)</option><option value="6.4" selected>보통 (6.4단위)</option><option value="9">넓게 (9단위)</option></select></label><label>해저 수심 (단위)<input data-map="seafloor-depth" type="number" min="1" max="40" step="0.5" value="18"></label><label>프롭 회전 °<input data-map="rotation" type="number" min="0" max="360" step="15" value="0"></label><label>프롭 크기<input data-map="scale" type="number" min="0.4" max="2.5" step="0.1" value="1"></label></div><div class="row wrap" data-map="river-bar" hidden><button data-map="river-finish" type="button" class="primary">완료</button><button data-map="river-cancel" type="button">그리기 취소</button><span data-map="river-hint" class="fineprint"></span></div><div class="row wrap" data-map="road-bar" hidden>
+   root.innerHTML=`<div class="map-settings"><label>생성 방식<select data-map="buildMode"><option value="town">마을 자동 생성</option><option value="nature">자연 지형부터 만들기</option></select></label><label>가로 칸 수<input data-map="width" type="number" min="6" max="20" value="20"></label><label>세로 칸 수<input data-map="depth" type="number" min="6" max="20" value="20"></label><label>땅 모양<select data-map="shape"></select></label><label>지형 프리셋<select data-map="terrain"></select></label><label>높이 모양<select data-map="relief"></select></label><label>고저차 강도<input data-map="elevation" type="number" min="0" max="24" step="1" value="12"></label><label>길 구성<select data-map="layout"></select></label><fieldset class="map-roads"><legend>자동 길 모양</legend><label>큰길(출발점에서 장소·가장자리로)<select data-map="roads-main-kind"><option value="avenue">큰길</option><option value="alley">골목</option><option value="sidewalk">인도·보행로</option><option value="dirt">흙길</option><option value="deck">나무 데크길</option><option value="stone">돌길</option></select></label><label>폭(m)<input data-map="roads-main-width" type="number" min="3" max="8" step="0.2" value="6.4"></label><label>나머지 길<select data-map="roads-side-kind"><option value="avenue">큰길</option><option value="alley">골목</option><option value="sidewalk">인도·보행로</option><option value="dirt">흙길</option><option value="deck">나무 데크길</option><option value="stone">돌길</option></select></label><label>폭(m)<input data-map="roads-side-width" type="number" min="3" max="8" step="0.2" value="6.4"></label></fieldset></div><p class="fineprint">한 칸은 게임 좌표 12단위입니다. 최대 20×20칸(240×240단위). 크기·땅 모양·지형 프리셋 변경은 땅 붓을, 높이 설정 변경은 높이 붓을 초기화하며 되돌릴 수 있습니다.</p><div class="row wrap"><button data-map="apply" class="primary" type="button">맵 설정 적용</button><button data-map="upgrade" type="button" hidden>기존 수업을 새 지형으로 복사</button><button data-map="undo" type="button">최근 편집 취소</button><button data-map="redo" type="button">다시 실행</button><button data-map="clear" type="button">수동 편집 초기화</button><button data-map="road-manual" type="button">수동 도로 편집으로 전환</button><button data-map="road-auto" type="button" hidden>자동 도로로 되돌리기</button></div><p data-map="legacy" class="notice" hidden>이 수업은 이전 평면 지도입니다. 기존 모습과 저장 내용을 유지합니다. 새 지형 기능은 복사해서 사용하세요.</p><div class="map-surfaces"><div><div class="row spread"><span data-map="hash" class="tag"></span><span data-map="road-badge" class="tag"></span><span data-map="readiness-badge" class="tag"></span><span class="fineprint">북쪽 ↑ · 위에서 보기</span></div><canvas data-map="canvas" width="600" height="600" tabindex="0" aria-label="땅 모양·높이·배치 지도 편집 영역"></canvas><div class="row wrap"><label class="check"><input data-map="grid" type="checkbox" checked>격자 표시</label><label class="check"><input data-map="numbers" type="checkbox">높이 숫자</label><label class="check"><input data-map="snap" type="checkbox" checked>격자 맞춤</label><label class="check"><input data-map="layer-sea" type="checkbox">수중 보기</label><label class="check"><input data-map="layer-cave" type="checkbox">지하 보기</label></div></div><div class="map-preview"><div class="row spread"><span class="tag">3D 지형 미리보기</span><button type="button" data-map="camera">기본 시점</button></div><canvas data-map="preview" aria-label="고저차와 길의 3D 미리보기"></canvas><p class="fineprint">미리보기를 드래그하면 회전하고, 휠이나 크기 버튼으로 확대합니다. 편집은 왼쪽 지도에서 합니다.</p><div class="row"><button type="button" data-map="zoom-in">확대 +</button><button type="button" data-map="zoom-out">축소 −</button></div><div class="row wrap"><button type="button" data-map="cave-view" hidden>지하 시점 열기</button><button type="button" data-map="cave-prev" hidden>이전 관찰점</button><button type="button" data-map="cave-next" hidden>다음 관찰점</button><button type="button" data-map="cave-exit" hidden>표면 시점으로 복귀</button><span data-map="cave-hint" class="fineprint" hidden></span></div><canvas data-map="cave-section" width="600" height="150" aria-label="동굴 단면 미리보기" hidden></canvas><p data-map="preview-error" class="fineprint" hidden></p></div></div><p data-map="summary" class="map-summary"></p><div class="map-tools"><label>편집 도구<select data-map="tool"><option value="raise">높이 올리기</option><option value="lower">높이 낮추기</option><option value="smooth">높이 완만하게</option><option value="land">땅 늘리기</option><option value="water">땅 깎기</option><option value="river-move">하천 점 이동</option><option value="river-delete">하천 점 삭제</option><option value="section">지층 단면 보기</option><option value="process">과정 보기</option><option value="seafloor-spot">해저 수심 지점</option><option value="seafloor-spot-delete">해저 수심 지점 삭제</option><option value="tree">임시 나무</option><option value="building">임시 건물</option><option value="sign">임시 표지</option><option value="erase">추가 요소 지우기</option><option value="landmark:park">공원 입구</option><option value="landmark:library">도서관 입구</option><option value="landmark:museum">박물관 입구</option><option value="closure">도로 통제 켜기·끄기</option></select></label><label>붓 크기<select data-map="brush"><option value="0">한 지점</option><option value="1" selected>주변까지</option><option value="2">넓게</option></select></label><label>도로/선 폭<select data-map="river-width"><option value="4">좁게 (4단위)</option><option value="6.4" selected>보통 (6.4단위)</option><option value="9">넓게 (9단위)</option></select></label><label>해저 수심 (단위)<input data-map="seafloor-depth" type="number" min="1" max="40" step="0.5" value="18"></label><label>프롭 회전 °<input data-map="rotation" type="number" min="0" max="360" step="15" value="0"></label><label>프롭 크기<input data-map="scale" type="number" min="0.4" max="2.5" step="0.1" value="1"></label></div><div class="row wrap" data-map="river-bar" hidden><button data-map="river-finish" type="button" class="primary">완료</button><button data-map="river-cancel" type="button">그리기 취소</button><span data-map="river-hint" class="fineprint"></span></div><div class="row wrap" data-map="road-bar" hidden>
   <button data-map="road-cancel" type="button">도로 그리기 취소 (Esc)</button>
   <button data-map="road-step-back" type="button">이전 단계 (우클릭)</button>
   <label class="check"><input data-map="road-continuous" type="checkbox">연속 배치</label>
+  <label>길 종류<select data-map="road-kind"><option value="avenue">큰길 (차도와 보도)</option><option value="alley">골목</option><option value="sidewalk">인도·보행로</option><option value="dirt">흙길</option><option value="deck">나무 데크길</option><option value="stone">돌길</option></select></label>
+  <label>길 폭(m)<input data-map="road-width" type="number" min="2" max="12" step="0.2" value="6.4"></label>
   <label>도로 높이<input data-map="road-elevation" type="number" min="0" max="24" step="2" value="0"></label>
   <button data-map="road-elev-up" type="button" class="small">+2m (교량)</button>
   <button data-map="road-elev-down" type="button" class="small">-2m</button>
@@ -194,12 +196,14 @@
   ['road-sketch','드래그로 자유 곡선 도로 그리기'],
   ['road-node','도로 점(노드) 추가/이동'],
   ['road-segment','기존 노드 간 직선 잇기'],
+  ['road-style','도로 구간 종류·폭 바꾸기'],
   ['road-delete','도로 노드/구간 삭제']
 ]){
     const opt=document.createElement('option');opt.value=val;opt.textContent=label;roadGroup.append(opt);
    }
    toolSelect.append(roadGroup);
    this.$('road-manual')?.insertAdjacentHTML?.('afterend','<button data-map="road-sketch-shortcut" type="button">자유 곡선 도로 그리기</button><button data-map="road-empty" type="button">길 없이 처음부터 그리기</button>');
+   this.$('road-kind')?.addEventListener('change',()=>{const k=M.ROAD_KINDS[this.$('road-kind').value];if(k)this.$('road-width').value=k.width;}); // (a kind starts at its width)
    this.$('river-width')?.closest?.('.map-tools')?.insertAdjacentHTML?.('beforeend','<label>건물 도로 정렬 거리<input data-map="road-setback" type="number" min="0" max="8" step="0.5" value="1.5"></label>');
    this.$('snap')?.closest?.('.row')?.insertAdjacentHTML?.('beforeend','<label class="check"><input data-map="road-align" type="checkbox" checked>건물을 가까운 도로 옆에 맞춤</label><label class="check"><input data-map="building-grid" type="checkbox">건물 격자 맞춤</label>');
    this.$('tool')?.closest?.('.map-tools')?.insertAdjacentHTML?.('beforebegin','<p class="fineprint" data-map="city-editor-help">도로는 버튼을 누르고 지도에서 드래그해 그립니다. 기존 도로 위에서 시작하거나 끝내면 교차점에 연결됩니다. 건물은 도로변 자동 정렬을 끄거나 도로에서 떨어진 곳을 눌러 자유롭게 배치할 수 있습니다.</p>');
@@ -366,6 +370,7 @@
   fill(){
    const map=this.lesson.map||M.defaults();
    for(const id of ['width','depth','shape','terrain','relief','elevation','layout']){this.$(id).value=id==='terrain'?(map.terrain||'standard'):map[id];this.$(id).disabled=this.lesson.schema!==2;}
+   for(const k of ['main','side'])if(this.$('roads-'+k+'-kind')){const r=map.roads?.[k]||{kind:'avenue',width:6.4};this.$('roads-'+k+'-kind').value=r.kind;this.$('roads-'+k+'-width').value=r.width;for(const f of ['kind','width'])this.$('roads-'+k+'-'+f).disabled=this.lesson.schema!==2||map.roadMode==='manual';}
    this.$('apply').disabled=this.lesson.schema!==2;this.$('legacy').hidden=this.lesson.schema===2;this.$('upgrade').hidden=this.lesson.schema===2;this.$('undo').disabled=!this.history.length;this.$('redo').disabled=!this.future.length;
    const isManual=this.lesson.schema===2&&map.roadMode==='manual';
    this.$('road-manual').hidden=isManual||this.lesson.schema!==2;
@@ -424,6 +429,8 @@
      elevation:Number(this.$('elevation').value),
      layout:this.$('layout').value
    };
+   // the automatic roads' kinds and widths (all avenues of 6.4: none kept, as before)
+   const part=k=>({kind:this.$('roads-'+k+'-kind').value,width:Number(this.$('roads-'+k+'-width').value)});if(this.$('roads-main-kind')){nextMap.roads={main:part('main'),side:part('side')};}
    if(nextMap.width!==old.width||nextMap.depth!==old.depth){nextMap.cellEdits=[];nextMap.heightEdits=[];}
    if(nextMap.shape!==old.shape||nextMap.terrain!==oldPreset)nextMap.cellEdits=[];
    if(nextMap.terrain!==oldPreset)nextMap.heightEdits=[];
@@ -522,7 +529,7 @@
    const order=[...selected],graphOf=count=>{
     const ids=order.slice(0,count),nodes=[],segments=[],safeId=new Map();
     for(const id of ids){const edge=byId.get(id);if(!edge)continue;for(const end of [edge.from,edge.to])if(!safeId.has(end)){const point=world.nodeById.get(end);if(!point)continue;const nextId='n'+nodes.length;safeId.set(end,nextId);nodes.push({id:nextId,x:point.x,z:point.z});}}
-    for(const id of ids){const edge=byId.get(id);if(!edge||!safeId.has(edge.from)||!safeId.has(edge.to))continue;const item={id:'s'+segments.length,from:safeId.get(edge.from),to:safeId.get(edge.to),width:edge.width||6.4};if(edge.controlPoints?.length)item.controlPoints=edge.controlPoints.map(p=>({x:p.x,z:p.z}));if(edge.type==='bridge')item.type='bridge';segments.push(item);}
+    for(const id of ids){const edge=byId.get(id);if(!edge||!safeId.has(edge.from)||!safeId.has(edge.to))continue;const item={id:'s'+segments.length,from:safeId.get(edge.from),to:safeId.get(edge.to),width:edge.width||6.4,...(edge.kind?{kind:edge.kind}:{})};if(edge.controlPoints?.length)item.controlPoints=edge.controlPoints.map(p=>({x:p.x,z:p.z}));if(edge.type==='bridge')item.type='bridge';segments.push(item);}
     // (a generation 2 island bridge stays a bridge: only the version 2 graph has segment types)
     return segments.some(s=>s.type)?M.normalizeRoadGraphV2({version:2,nodes,segments}):{version:1,nodes,segments};
    };
@@ -570,7 +577,7 @@
    const currentTool=this.$('tool').value;
    // (as its hint says: a point is dragged to move it; a press away from the points adds one)
    if(currentTool==='road-node'&&this.beginRoadDrag(point.x,point.z,pointerId,capture))return;
-   if(['road-straight','road-curve','road-grid','road-parallel','road-circle','road-segment','road-node','road-delete'].includes(currentTool)){
+   if(['road-straight','road-curve','road-grid','road-parallel','road-circle','road-segment','road-node','road-style','road-delete'].includes(currentTool)){
      safeRun(()=>this.handleRoadToolClick(point.x,point.z,shiftKey),this);
      return;
    }
@@ -595,7 +602,7 @@
    if(this.lesson.schema!==2)throw Error('새 지형으로 복사한 뒤 사용해 주세요.');
    if(this.lesson.map.roadMode!=='manual')throw Error('먼저 수동 도로 편집으로 전환해 주세요.');
    const next=L.clone(this.lesson),graph=this.ensureManualRoad(next),snap=this.snapRoadPosition(next,graph,x,z),point=snap?{x:snap.x,z:snap.z}:{x:Math.round(x*10)/10,z:Math.round(z*10)/10};
-   this.roadSketch={before:L.clone(this.lesson),next,pointerId,width:Number(this.$('river-width').value)||6.4,points:[point]};
+   this.roadSketch={before:L.clone(this.lesson),next,pointerId,width:this.roadWidth(),points:[point]};
    captureTarget.setPointerCapture(pointerId);this.roadHint();this.draw();
   }
   appendRoadSketch(x,z){
@@ -689,9 +696,12 @@
   }
   // What a road tool would draw now, for the 3D view: guide lines (map points), the road width, the point a
   // click would snap to, and where the new road would cross existing roads (junctions to be made).
+  // the road being drawn: its width (2 to 12) and kind (road bar); a kind sets the width it starts at
+  roadWidth(){const v=Number(this.$('road-width')?.value);return Number.isFinite(v)&&v>0?Math.max(M.ROAD_WIDTH.min,Math.min(M.ROAD_WIDTH.max,v)):6.4;}
+  roadKindField(){const k=this.$('road-kind')?.value;return k&&k!=='avenue'?{kind:k}:{};}
   roadGuide(point){
    const tool=this.$('tool').value;if(!tool.startsWith('road-')||this.lesson.schema!==2)return null;
-   const world=L.worldFor(this.lesson),width=Number(this.$('river-width')?.value||6.4),lines=[];
+   const world=L.worldFor(this.lesson),width=this.roadWidth(),lines=[];
    const snapped=point?this.snapInputPosition(point.x,point.z):null,draft=this.roadDraft,sketch=this.roadSketch;
    const curve=(a,c,b,n=24)=>Array.from({length:n+1},(_,i)=>{const t=i/n,u=1-t;return{x:u*u*a.x+2*u*t*c.x+t*t*b.x,z:u*u*a.z+2*u*t*c.z+t*t*b.z};});
    if(sketch)lines.push([...sketch.points,...(point?[{x:point.x,z:point.z}]:[])]);
@@ -940,7 +950,7 @@
   moveRiverDrag(x,z){if(!this.riverDrag)return;const feature=this.lesson.features?.find(item=>item.id===this.riverDrag.id);if(!feature)return;feature.points[this.riverDrag.index]={x:Math.round(x*10)/10,z:Math.round(z*10)/10};this.draw();}
   endRiverDrag(){if(!this.riverDrag)return;const before=this.riverDrag.before,next=this.lesson;this.riverDrag=null;this.lesson=before;try{this.commit(next,'하천 점을 옮겼습니다.');}catch(error){this.fill();this.render();this.notice(EM.explain(error,{role:'teacher'}),true);}}
   single(x,z){if(!Number.isFinite(x)||!Number.isFinite(z))throw Error('좌표를 확인해 주세요.');const tool=this.$('tool').value,info=this.toolInfo();
-   if(['road-straight','road-curve','road-grid','road-parallel','road-circle','road-segment','road-node','road-delete'].includes(tool)){
+   if(['road-straight','road-curve','road-grid','road-parallel','road-circle','road-segment','road-node','road-style','road-delete'].includes(tool)){
      this.handleRoadToolClick(x,z,false);
      return;
    }
@@ -972,8 +982,8 @@
      this.roadDraft={from:best.node.id,step:1};this.roadHint();this.notice('직선 도로를 연결할 도착 노드를 클릭하세요.');this.draw();return;
     }
     if(this.roadDraft.from===best.node.id)throw Error('서로 다른 두 노드를 선택해 주세요.');
-    const width=Number(this.$('river-width').value)||6.4;
-    graph.segments.push({id:this.roadId(graph,'s'),from:this.roadDraft.from,to:best.node.id,width});
+    const width=this.roadWidth();
+    graph.segments.push({id:this.roadId(graph,'s'),from:this.roadDraft.from,to:best.node.id,width,...this.roadKindField()});
     this.roadDraft=null;this.roadHint();
     this.commit(next,'두 노드를 직선 도로 구간으로 연결했습니다.');return;}
    if(tool==='road-curve'){
@@ -991,8 +1001,8 @@
     let best=null;for(const n of graph.nodes){const d=Math.hypot(n.x-x,n.z-z);if(d<6&&(!best||d<best.d))best={node:n,d};}
     if(!best)throw Error('곡선 도로의 도착 노드 가까이를 클릭해 주세요.');
     if(this.roadDraft.from===best.node.id)throw Error('시작점과 다른 도착 노드를 클릭해 주세요.');
-    const width=Number(this.$('river-width').value)||6.4;
-    graph.segments.push({id:this.roadId(graph,'s'),from:this.roadDraft.from,to:best.node.id,width,controlPoints:[this.roadDraft.control]});
+    const width=this.roadWidth();
+    graph.segments.push({id:this.roadId(graph,'s'),from:this.roadDraft.from,to:best.node.id,width,...this.roadKindField(),controlPoints:[this.roadDraft.control]});
     this.roadDraft=null;this.roadHint();
     this.commit(next,'곡선 도로 구간을 연결했습니다.');return;}
    if(tool==='road-delete'){
@@ -1047,7 +1057,7 @@
    if(world.terrain){const terrain=world.terrain,land=(i,j)=>i>=0&&j>=0&&i<terrain.width&&j<terrain.depth&&terrain.cells[j*terrain.width+i];for(let j=0;j<terrain.depth;j++)for(let i=0;i<terrain.width;i++){const x=t.minX+i*12,z=t.minZ+j*12;if(!terrain.cells[j*terrain.width+i])continue;const height=M.heightAt(world,x+6,z+6),beach=!land(i,j-1)||!land(i,j+1)||!land(i-1,j)||!land(i+1,j),style=M.groundStyle(world.map.terrain,height);ctx.fillStyle=beach?'hsl(45,42%,'+(72+height*.3)+'%)':style?'hsl('+style.hue.toFixed(1)+','+style.sat+'%,'+style.light.toFixed(1)+'%)':'hsl('+(94-height*1.5)+',22%,'+(65+height*.8)+'%)';ctx.fillRect(px(x),pz(z),12*t.scale+.4,12*t.scale+.4);if(this.$('grid').checked){ctx.strokeStyle='#708e6b33';ctx.lineWidth=.6;ctx.strokeRect(px(x),pz(z),12*t.scale,12*t.scale);}if(this.$('numbers').checked){ctx.fillStyle='#4c6547';ctx.font='9px sans-serif';ctx.fillText(height.toFixed(1),px(x+2),pz(z+8));}}
     ctx.strokeStyle='#f4efda';ctx.lineCap='round';ctx.lineJoin='round';
     for(const edge of world.segments){
-     ctx.lineWidth=(edge.width||6.4)*t.scale;
+     ctx.lineWidth=(edge.width||6.4)*t.scale;ctx.strokeStyle={alley:'#c9ccc2',sidewalk:'#ece4cf',dirt:'#d2b98f',deck:'#c39c74',stone:'#cfcabb'}[edge.kind]||'#f4efda'; // (the kinds of road, as in 3D)
      ctx.beginPath();
      if(edge.points&&edge.points.length>=2)edge.points.forEach((p,n)=>n?ctx.lineTo(px(p.x),pz(p.z)):ctx.moveTo(px(p.x),pz(p.z)));
      else{ctx.moveTo(px(edge.a.x),pz(edge.a.z));ctx.lineTo(px(edge.b.x),pz(edge.b.z));}
@@ -1436,7 +1446,7 @@
     }
 
     if(hits.length === 0){
-      const seg = { id: this.roadId(graph, 's'), from: aNode.id, to: bNode.id, width, ...(segType !== 'ground' ? { type: segType } : {}) };
+      const seg = { id: this.roadId(graph, 's'), from: aNode.id, to: bNode.id, width, ...(this.roadKindField?.() || {}), ...(segType !== 'ground' ? { type: segType } : {}) };
       if(isCurve && controlPoints?.length) seg.controlPoints = controlPoints.map(r1);
       graph.segments.push(seg);
       return { nodes: [], segments: [seg] };
@@ -1461,7 +1471,7 @@
     for(const [oldId, group] of byOld){
       const sIdx = graph.segments.findIndex(s => s.id === oldId);
       if(sIdx === -1) continue;
-      const old = graph.segments[sIdx], kind = old.type && old.type !== 'ground' ? { type: old.type } : {};
+      const old = graph.segments[sIdx], kind = { ...(old.type && old.type !== 'ground' ? { type: old.type } : {}), ...(old.kind ? { kind: old.kind } : {}) };
       group.sort((a, b) => a.tOld - b.tOld);
       const pieces = [];
       let from = old.from, p0 = group[0].oA, cps = old.controlPoints || [], prevT = 0;
@@ -1487,7 +1497,7 @@
 
     for(let i=0; i<hits.length; i++){
       const curJ = hits[i].jNode;
-      const s = { id: this.roadId(graph, 's'), from: prev.id, to: curJ.id, width, ...(segType !== 'ground' ? { type: segType } : {}) };
+      const s = { id: this.roadId(graph, 's'), from: prev.id, to: curJ.id, width, ...(this.roadKindField?.() || {}), ...(segType !== 'ground' ? { type: segType } : {}) };
       if(isNewCurve){
         const localT = (hits[i].tNew - curT) / (1 - curT);
         const split = splitCurve(curP0, curCps, curP2, localT);
@@ -1500,7 +1510,7 @@
       newAddedSegs.push(s);
       prev = curJ;
     }
-    const lastSeg = { id: this.roadId(graph, 's'), from: prev.id, to: bNode.id, width, ...(segType !== 'ground' ? { type: segType } : {}) };
+    const lastSeg = { id: this.roadId(graph, 's'), from: prev.id, to: bNode.id, width, ...(this.roadKindField?.() || {}), ...(segType !== 'ground' ? { type: segType } : {}) };
     if(isNewCurve){
       lastSeg.controlPoints = curCps.map(r1);
     }
@@ -1539,7 +1549,7 @@
     const tool=this.$('tool').value;
     const snapped=this.snapInputPosition(rawX, rawZ, shiftKey);
     const elev=Number(this.$('road-elevation')?.value||0);
-    const width=Number(this.$('river-width')?.value||6.4);
+    const width=this.roadWidth();
     const isContinuous=Boolean(this.$('road-continuous')?.checked);
     const world=L.worldFor(next);
 
@@ -1744,7 +1754,7 @@
       return;
     }
 
-    if(tool==='road-width'){
+    if(tool==='road-width'||tool==='road-style'){
       let best=null;
       for(const seg of graph.segments){
         const fn = graph.nodes.find(n => n.id === seg.from);
@@ -1765,12 +1775,12 @@
         }
       }
       if(best){
-        const oldW=best.seg.width||6.4;
-        best.seg.width=width;
-        this.commit(next,`도로 구간 폭을 ${oldW}에서 ${width}단위로 변경했습니다.`);
+        // (the kind and width in the road bar; a bridge keeps being one)
+        best.seg.width=width;delete best.seg.kind;Object.assign(best.seg,this.roadKindField());
+        this.commit(next,`도로 구간을 ${M.ROAD_KINDS[this.$('road-kind')?.value||'avenue'].name}, 폭 ${width}m로 바꿨습니다.`);
         return;
       }
-      throw Error('폭을 변경할 도로 구간 가까이를 클릭해 주세요.');
+      throw Error('바꿀 도로 구간 가까이를 클릭해 주세요.');
     }
 
     if(tool==='road-delete'){
@@ -1832,7 +1842,7 @@
     if(!this.hoverPoint) return;
     const ctx = this.ctx;
     const elev = Number(this.$('road-elevation')?.value || 0);
-    const width = Number(this.$('river-width')?.value || 6.4);
+    const width = this.roadWidth();
     const snapped = this.snapInputPosition(this.hoverPoint.x, this.hoverPoint.z);
 
     if(this.roadDraft?.tool === 'road-grid'){
