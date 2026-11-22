@@ -336,8 +336,11 @@
   // the ghost under the pointer: what the tool would do there (asset, place, eraser target, road to close)
   updatePreview() {
    const ed = this.editor, view = ed.view, p = this.hoverAt;
-   if (this.mode !== 'tool' || !p || this.drag || !ed.usableIn3D()) { if (this.previewKey) { view.hidePlacement(); this.previewKey = null; } return; }
+   if (this.mode !== 'tool' || !p || this.drag || !ed.usableIn3D()) { if (this.previewKey) { view.hidePlacement(); this.previewKey = null; } if (!this.drag) this.previewNote = ''; return; }
    const tool = ed.$('tool').value;
+   // a note belongs to the tool that wrote it (a road tool's crossings note stayed under the building tool
+   // until the pointer moved again)
+   if (this.noteTool !== tool) { this.previewNote = ''; this.noteTool = tool; }
    if (tool.startsWith('road-')) { this.updateRoadGuide(p, tool); return; }
    if (['raise', 'lower', 'smooth', 'land', 'water'].includes(tool)) { this.updateBrush(p, tool); return; }
    if (tool.startsWith('tool:') || ['river-move', 'river-delete', 'section', 'process', 'seafloor-spot', 'seafloor-spot-delete'].includes(tool)) { this.updateFeature(p, tool); return; }
@@ -614,7 +617,7 @@
     finishDraft() { try { ed.finishRiver(); } catch (e) { ed.notice(window.EduMessages?.explain?.(e, { role: 'teacher' }) || String(e.message || e), true); } self.previewKey = null; },
     cancelDraft() { ed.cancelRiver(true); self.previewKey = null; },
     // why the ghost under the pointer is red (or a hint about it), '' when nothing to say
-    previewNote: () => self.previewNote || '',
+    previewNote: () => (self.noteTool === ed.$('tool').value ? self.previewNote || '' : ''),
     big2D: (on) => self.big2D(on),
     isBig: () => Boolean(self.isBig),
     edgeScroll: () => self.settings.edgeScroll,

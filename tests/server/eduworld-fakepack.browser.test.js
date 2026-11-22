@@ -687,6 +687,17 @@ t('map editor: draw roads on the 3D scene: free curve, straight road with juncti
   await page.waitForTimeout(800);
   const moved = await f.evaluate((id) => window.EduWorldTeacher.mapEditor().lesson.map.roadGraph.nodes.find((n) => n.id === id), node.id);
   assert.ok(moved && Math.hypot(moved.x - (node.x + 3), moved.z - (node.z + 4)) < 1.5, `point moved to ${moved?.x},${moved?.z}`);
+  // a road tool's note does not stay under the next tool (it did until the pointer moved again)
+  await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().setTool('road-straight'));
+  await page.mouse.click(p1.x, p1.y);
+  await page.mouse.move(p2.x + 30, p2.y + 20, { steps: 5 }); await page.waitForTimeout(800);
+  assert.notEqual(await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.api().previewNote()), '', 'the road tool has a note');
+  // (the pointer goes from the scene to the toolbar, so the scene sees no more moves)
+  const bar = await f.locator('.e3d-bar-btn').nth(2).boundingBox();
+  await page.mouse.move(frameBox.x + bar.x + bar.width / 2, frameBox.y + bar.y + bar.height / 2, { steps: 4 }); await page.waitForTimeout(400);
+  assert.equal(await f.evaluate(() => { const api = window.EduWorldTeacher.mapEditor().e3d.api(); api.cancelDraft?.(); api.setTool('building'); return api.previewNote(); }), '', 'no road note under the building tool');
+  await page.waitForTimeout(600);
+  assert.ok(!/길/.test(await f.evaluate(() => document.querySelector('.e3d-hint')?.textContent || '')), 'the panel hint is not the road note');
 });
 
 // 3D editor step 4: terrain brushes on the 3D scene. A ring shows the brush's reach; while the button is
