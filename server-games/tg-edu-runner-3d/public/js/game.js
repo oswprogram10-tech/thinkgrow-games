@@ -872,13 +872,16 @@ const turnAngle = (dir) => (dir < 0 ? Math.PI / 2 : -Math.PI / 2);
 /** The two roads drawn at a question junction until the student picks one. */
 function branch(seg, d, dir) {
   const r = segRoot(d, seg.phi + turnAngle(dir), seg.root.localToWorld(new THREE.Vector3(0, 0, -d)));
-  r.root.add(roadStrip(d + HALF_W, d + HALF_W + BRANCH_LEN));
-  return { dir, root: r.root };
+  const strip = roadStrip(d + HALF_W, d + HALF_W + BRANCH_LEN);
+  r.root.add(strip);
+  return { dir, root: r.root, strips: [strip] };
 }
 
-function dropRoot(root) {
-  scene.remove(root);
-  root.traverse(o => { if (o.isMesh && o.geometry !== boxGeo) o.geometry.dispose(); });
+/** Take a stretch (or a branch) out of the scene. Only its own road strips are disposed: the pooled objects
+ * attached to it (runner, golem, gates, items) keep their shared geometry and are attached again when used. */
+function dropRoot(part) {
+  scene.remove(part.root);
+  for (const strip of part.strips) strip.geometry.dispose();
 }
 
 /** The next stretch: its road (the last one runs past the finish) and, at its end, walls or the two branches. */
@@ -886,7 +889,8 @@ function addSeg(d0, phi, at) {
   const k = pathSegs.length;
   const end = turnPoints[k]; // the turn that ends this stretch (none: it runs to the finish)
   const seg = { d0, d1: end ? end.d : Infinity, phi, ...segRoot(d0, phi, at), ghosts: [] };
-  seg.root.add(roadStrip(k === 0 ? -40 : d0 + HALF_W, end ? end.d + HALF_W : S.finishDist + 90));
+  seg.strips = [roadStrip(k === 0 ? -40 : d0 + HALF_W, end ? end.d + HALF_W : S.finishDist + 90)];
+  seg.root.add(seg.strips[0]);
   if (end && end.kind === 'corner') {
     seg.root.add(wallBox(HALF_W * 2 + 1.6, 2.6, 0.8, 0, 1.3, -(end.d + HALF_W + 0.4))); // ahead
     seg.root.add(wallBox(0.8, 2.6, HALF_W * 2 + 0.8, -end.dir * (HALF_W + 0.4), 1.3, -end.d)); // the side it does not go
@@ -904,14 +908,15 @@ function extendPath() {
     const last = pathSegs[pathSegs.length - 1];
     const t = turnPoints[pathSegs.length - 1];
     if (!t || t.dir == null) return;
-    for (const g of last.ghosts) if (g.dir === t.dir) dropRoot(g.root); // the real road takes the place of its branch
+    for (const g of last.ghosts) if (g.dir === t.dir) dropRoot(g); // the real road takes the place of its branch
     last.ghosts = last.ghosts.filter(g => g.dir !== t.dir);
     addSeg(t.d, last.phi + turnAngle(t.dir), last.root.localToWorld(new THREE.Vector3(0, 0, -t.d)));
   }
 }
 
 function resetPath() {
-  for (const seg of pathSegs) { dropRoot(seg.root); seg.ghosts.forEach(g => dropRoot(g.root)); }
+  for (const seg of pathSegs) { dropRoot(seg); seg.ghosts.forEach(dropRoot); }
+  oxPad.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
   pathSegs = [];
   turnPoints = [
     ...game.course.objects.filter(o => o.type === 'turn').map(o => ({ d: o.d, dir: o.dir, kind: 'corner', id: o.id, done: false })),
@@ -1117,7 +1122,7 @@ function moveLane(dir) {
   if (t && t.kind === 'corner' && dir === t.dir && t.d - S.d < TURN_WINDOW) {
     S.turnQueued = t; // turns at the corner
     S.lane = dir;
-  } else if (inGateZone()) {
+  } else if (inGateZone() && S.questionShown) {
     S.lane = dir < 0 ? -1 : 1;
     pickSide(dir < 0 ? 'O' : 'X');
   } else {

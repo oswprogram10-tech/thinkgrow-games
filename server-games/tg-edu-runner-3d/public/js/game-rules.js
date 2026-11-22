@@ -43,7 +43,9 @@
       const from = anchors[i] + TURN_AFTER, to = anchors[i + 1] - TURN_BEFORE;
       if (to < from) continue;
       const n = Math.max(1, Math.floor((to - from) / 75)); // about one every 75-150 m, at least 37 m apart
-      for (let k = 0; k < n; k++) turns.push({ d: Math.round(from + (to - from) * (k + 0.25 + random() * 0.5) / n), dir: random() < 0.5 ? -1 : 1 });
+      // zig-zag inside one stretch between questions: the path never comes round onto itself
+      const first = random() < 0.5 ? -1 : 1;
+      for (let k = 0; k < n; k++) turns.push({ d: Math.round(from + (to - from) * (k + 0.25 + random() * 0.5) / n), dir: k % 2 ? -first : first });
     }
     const kept = objects.filter(o => !turns.some(t => o.d > t.d - 16 && o.d < t.d + 14));
     turns.forEach((t, k) => kept.push({ id: 'turn-' + k, type: 'turn', d: t.d, lane: 0, dir: t.dir }));

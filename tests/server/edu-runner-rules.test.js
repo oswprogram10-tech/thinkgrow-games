@@ -142,7 +142,7 @@ test('rules: with the golem a hit or a wrong answer is a stumble; another one wi
 });
 
 test('rules: corners lie only between two questions, clear of the junctions; objects there are taken away; a seed keeps its objects', () => {
-  const map = { rules: { speed: 'NORMAL', timeLimit: 7 }, questions: Array.from({ length: 6 }, () => ({})) };
+  const map = { rules: { speed: 'NORMAL', timeLimit: 20 }, questions: Array.from({ length: 6 }, () => ({})) };
   for (const seed of [1, 2, 3, 12345]) {
     const c = Rules.courseFor(map, seed);
     const turns = c.objects.filter((o) => o.type === 'turn');
@@ -154,6 +154,8 @@ test('rules: corners lie only between two questions, clear of the junctions; obj
       assert.ok(c.objects.every((o) => o === t || o.d <= t.d - 16 || o.d >= t.d + 14), `seed ${seed}: nothing at corner ${t.d}`);
     }
     assert.deepEqual(c.objects.map((o) => o.d), [...c.objects.map((o) => o.d)].sort((a, b) => a - b), 'in order of distance');
+    // two corners with no question between them turn opposite ways (the path does not come round onto itself)
+    turns.forEach((t, i) => { const u = turns[i + 1]; if (u && !c.gateDist.some((g) => g > t.d && g < u.d)) assert.equal(u.dir, -t.dir); });
     // the corners are drawn after the objects: the objects keep the ids (and places) they were made with, in order
     const n = c.objects.filter((o) => o.type !== 'turn').map((o) => Number(o.id.replace('track-', '')));
     assert.ok(n.every((x, i) => i === 0 || x > n[i - 1]));
