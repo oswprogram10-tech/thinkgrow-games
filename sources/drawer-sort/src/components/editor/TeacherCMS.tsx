@@ -97,21 +97,13 @@ export const TeacherCMS: React.FC<TeacherCMSProps> = ({ isOpen, onClose, onLoadC
   };
 
   const buildStageObject = (): StageData => {
-    const slotCount = containers.length;
-    const spacing = 1400 / (slotCount + 1);
-    const startX = 260 + spacing;
-    const width = Math.min(360, Math.floor(spacing - 40)); // drawers never overlap
-
-    const builtContainers: ContainerSlotData[] = containers.map((c, idx) => ({
+    const builtContainers: ContainerSlotData[] = containers.map((c) => ({
       slot_id: c.id,
       label: c.label.trim(),
       sub_label: `분류: ${c.label.trim()}`,
       accept_tags: [c.tag],
       // Room for exactly the cards that belong here, so every stage can be cleared.
       capacity: Math.max(1, items.filter((it) => it.tag === c.tag).length),
-      pos: [startX + idx * spacing, 800],
-      width,
-      height: 220,
       theme: 'binder',
     }));
 
@@ -122,7 +114,6 @@ export const TeacherCMS: React.FC<TeacherCMSProps> = ({ isOpen, onClose, onLoadC
       size_value: 2,
       hint_motion: 'paper_flutter',
       hint_text: it.hint.trim() || '낱말의 뜻을 떠올려 보세요.',
-      init_pos: [400 + (idx % 5) * 280, 260 + Math.floor(idx / 5) * 150],
       init_rotation: -8 + ((idx * 5) % 16),
       custom_icon: 'word_card',
     }));

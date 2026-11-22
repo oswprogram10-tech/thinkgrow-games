@@ -1,15 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { accepts, findTargetContainer, firstFreeSlot, isStageCleared, placeInContainer, requiredItems, slotPosition, starsFor } from '../src/board.js';
+import { accepts, firstFreeSlot, initialItems, isStageCleared, placeInContainer, requiredItems, starsFor, unplace } from '../src/board.js';
 
-const box = (slot_id, tag, capacity, x) => ({ slot_id, label: slot_id, accept_tags: [tag], capacity, pos: [x, 800], width: 300, height: 200 });
-const item = (item_id, tag, sub_tag) => ({ item_id, name: item_id, tag, sub_tag, init_pos: [0, 0] });
+const box = (slot_id, tag, capacity) => ({ slot_id, label: slot_id, accept_tags: [tag], capacity });
+const item = (item_id, tag, sub_tag) => ({ item_id, name: item_id, tag, sub_tag });
 const stage = {
-  containers: [box('A', 'a', 2, 400), box('B', 'b', 1, 1000)],
+  containers: [box('A', 'a', 2), box('B', 'b', 1)],
   items: [item('a1', 'a'), item('a2', 'a'), item('b1', 'x', 'b'), item('trap', 'z')],
 };
-const loose = (id) => ({ item_id: id, x: 0, y: 0, rotation: 0, slot_id: null, slot_index: null, is_snapped: false });
-const start = () => Object.fromEntries(stage.items.map((i) => [i.item_id, loose(i.item_id)]));
 
 test('accepts by tag, sub_tag and wildcard; distractors are not required', () => {
   assert.equal(accepts(stage.containers[0], stage.items[0]), true);
@@ -19,15 +17,14 @@ test('accepts by tag, sub_tag and wildcard; distractors are not required', () =>
   assert.deepEqual(requiredItems(stage).map((i) => i.item_id), ['a1', 'a2', 'b1']);
 });
 
-test('drop target: inside a drawer (with margin) or none', () => {
-  assert.equal(findTargetContainer(stage, 400, 800).slot_id, 'A');
-  assert.equal(findTargetContainer(stage, 400 + 150 + 40, 800).slot_id, 'A', 'within the 45px margin');
-  assert.equal(findTargetContainer(stage, 400 + 150 + 50, 800), null);
-  assert.equal(findTargetContainer(stage, 700, 300), null);
+test('every item starts on the workbench', () => {
+  const s = initialItems(stage);
+  assert.deepEqual(Object.keys(s), ['a1', 'a2', 'b1', 'trap']);
+  for (const v of Object.values(s)) assert.deepEqual(v, { item_id: v.item_id, slot_id: null, slot_index: null, is_snapped: false });
 });
 
-test('placing: wrong drawer, full drawer, and the first free slot', () => {
-  let s = start();
+test('placing: wrong drawer, full drawer, the first free slot, and back to the workbench', () => {
+  let s = initialItems(stage);
   assert.equal(placeInContainer(s, stage, 'a1', stage.containers[1]).outcome, 'wrong');
   let r = placeInContainer(s, stage, 'a1', stage.containers[0]);
   assert.equal(r.outcome, 'snapped');
@@ -38,25 +35,21 @@ test('placing: wrong drawer, full drawer, and the first free slot', () => {
   // Picking up the first item and dropping it back puts it in its own (now free) slot, not on top of a2.
   r = placeInContainer(s, stage, 'a1', stage.containers[0]);
   assert.equal(r.next.a1.slot_index, 0);
-  assert.notEqual(r.next.a1.x, r.next.a2.x);
   // A third 'a' item would not fit.
-  const full = { ...s, extra: loose('extra') };
   const stage2 = { ...stage, items: [...stage.items, item('extra', 'a')] };
+  const full = { ...s, extra: { item_id: 'extra', slot_id: null, slot_index: null, is_snapped: false } };
   assert.equal(placeInContainer(full, stage2, 'extra', stage.containers[0]).outcome, 'full');
   assert.equal(firstFreeSlot(s, stage.containers[0]), -1);
   assert.equal(firstFreeSlot(s, stage.containers[0], 'a1'), 0);
-});
-
-test('slot positions are spread inside the drawer', () => {
-  const wide = { ...box('C', 'c', 3, 960), width: 440 };
-  assert.deepEqual([0, 1, 2].map((i) => slotPosition(wide, i).x), [840, 960, 1080]);
-  const narrow = box('N', 'n', 3, 960); // 300px: slots move closer together
-  assert.deepEqual([0, 1, 2].map((i) => slotPosition(narrow, i).x), [870, 960, 1050]);
-  assert.deepEqual(slotPosition(box('D', 'd', 1, 500), 0), { x: 500, y: 815 });
+  // Back to the workbench frees the slot.
+  const back = unplace(s, 'a1');
+  assert.deepEqual(back.a1, { item_id: 'a1', slot_id: null, slot_index: null, is_snapped: false });
+  assert.equal(firstFreeSlot(back, stage.containers[0]), 0);
+  assert.equal(unplace(s, 'nope'), s);
 });
 
 test('a stage is cleared when every required item is in a drawer; stars come from wrong drops', () => {
-  let s = start();
+  let s = initialItems(stage);
   assert.equal(isStageCleared(stage, s), false);
   for (const [id, c] of [['a1', 0], ['a2', 0], ['b1', 1]]) s = placeInContainer(s, stage, id, stage.containers[c]).next;
   assert.equal(isStageCleared(stage, s), true, 'the distractor stays out');

@@ -2,6 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Type grows with the screen: 15px on phones and tablets, about 18px on a Chromebook, 22px on a classroom TV.
+   Every size in the game is in rem, so the whole layout follows. */
+html {
+  font-size: clamp(15px, 0.6vw + 9.5px, 22px);
+}
+
+/* Item drawings are fixed-size SVG/HTML; zoom scales them with their layout box. */
+.item-art {
+  zoom: var(--art-zoom, 1);
+}
+.item-compact .item-art {
+  zoom: calc(var(--art-zoom, 1) * 0.7);
+}
+:root {
+  --art-zoom: 1;
+}
+@media (max-width: 640px) {
+  :root {
+    --art-zoom: 0.8;
+  }
+}
+/* Short landscape screens (Chromebooks, phones on their side): smaller drawings so the workbench fits. */
+@media (orientation: landscape) and (max-height: 820px) {
+  :root {
+    --art-zoom: 0.7;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  :root {
+    --art-zoom: 0.6;
+  }
+}
+
 @layer utilities {
   .writing-vertical {
     writing-mode: vertical-rl;

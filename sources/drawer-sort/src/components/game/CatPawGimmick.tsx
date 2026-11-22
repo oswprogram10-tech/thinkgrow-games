@@ -1,4 +1,6 @@
 // src/components/game/CatPawGimmick.tsx
+// The cat's paw comes down into the workbench. Drawn inside the workbench box (position: relative), so it
+// scales with the layout instead of a fixed board.
 import React, { useEffect, useRef, useState } from 'react';
 import { CatActionState } from '../../types/game';
 import { sound } from '../../utils/audio';
@@ -10,13 +12,8 @@ interface CatPawGimmickProps {
   onAnimationEnd: () => void;
 }
 
-export const CatPawGimmick: React.FC<CatPawGimmickProps> = ({
-  catState,
-  onCatDefended,
-  onPawStrike,
-  onAnimationEnd,
-}) => {
-  const [pawPosition, setPawPosition] = useState<{ x: number; y: number }>({ x: 960, y: -100 });
+export const CatPawGimmick: React.FC<CatPawGimmickProps> = ({ catState, onCatDefended, onPawStrike, onAnimationEnd }) => {
+  const [left, setLeft] = useState(50); // % of the workbench width
   // Latest callbacks without restarting the timers below on every parent render.
   const strikeRef = useRef(onPawStrike);
   const endRef = useRef(onAnimationEnd);
@@ -26,13 +23,11 @@ export const CatPawGimmick: React.FC<CatPawGimmickProps> = ({
   useEffect(() => {
     if (catState === 'WARNING') {
       sound.playCatMeow();
-      setPawPosition({ x: 600 + Math.random() * 700, y: -80 });
+      setLeft(20 + Math.random() * 60);
     } else if (catState === 'SWIPE_IN') {
-      setPawPosition((prev) => ({ ...prev, y: 320 }));
       const timer = setTimeout(() => strikeRef.current(), 350);
       return () => clearTimeout(timer);
     } else if (catState === 'SWIPE_OUT' || catState === 'SCARED_OFF') {
-      setPawPosition((prev) => ({ ...prev, y: -300 }));
       const timer = setTimeout(() => endRef.current(), 400);
       return () => clearTimeout(timer);
     }
@@ -42,8 +37,9 @@ export const CatPawGimmick: React.FC<CatPawGimmickProps> = ({
   if (catState === 'IDLE') return null;
   // Chased away by a tap, a click or the Esc key.
   const isHurt = catState === 'SCARED_OFF';
+  const pawDown = catState === 'SWIPE_IN';
 
-  const defend = (e: React.PointerEvent | React.MouseEvent) => {
+  const defend = (e: React.PointerEvent) => {
     e.stopPropagation();
     if (catState === 'SWIPE_IN' || catState === 'WARNING') {
       sound.playCatScared();
@@ -52,29 +48,26 @@ export const CatPawGimmick: React.FC<CatPawGimmickProps> = ({
   };
 
   return (
-    <div className="absolute inset-0 pointer-events-none z-50 overflow-hidden" aria-hidden="true">
+    <div className="absolute inset-0 pointer-events-none z-30 overflow-hidden rounded-3xl" aria-hidden="true">
       {catState === 'WARNING' && (
         <div
-          className="absolute top-6 transition-all duration-300 transform -translate-x-1/2 flex flex-col items-center motion-safe:animate-bounce pointer-events-auto cursor-pointer"
-          style={{ left: `${pawPosition.x}px` }}
+          className="absolute top-2 -translate-x-1/2 flex flex-col items-center motion-safe:animate-bounce pointer-events-auto cursor-pointer"
+          style={{ left: `${left}%` }}
           onPointerDown={defend}
         >
-          <div className="bg-amber-100 text-amber-900 border-2 border-amber-700 px-6 py-3 rounded-full shadow-lg font-bold text-2xl flex items-center gap-2">
-            <span>🐾</span>
-            <span>야옹~ (탭해서 쫓아내세요!)</span>
+          <div className="bg-amber-100 text-amber-900 border-2 border-amber-700 px-4 py-2 rounded-full shadow-lg font-bold text-base sm:text-lg whitespace-nowrap">
+            🐾 야옹~ (탭해서 쫓아내세요!)
           </div>
-          <div className="w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[12px] border-t-amber-700" />
+          <div className="w-0 h-0 border-l-[10px] border-l-transparent border-r-[10px] border-r-transparent border-t-[10px] border-t-amber-700" />
         </div>
       )}
 
       <div
-        className={`absolute transform -translate-x-1/2 pointer-events-auto cursor-pointer transition-transform duration-300 ease-out ${
-          isHurt ? 'scale-90 rotate-12 brightness-125' : ''
-        }`}
-        style={{ left: `${pawPosition.x}px`, top: `${pawPosition.y}px` }}
+        className="absolute top-0 w-24 sm:w-32 pointer-events-auto cursor-pointer transition-transform duration-300 ease-out"
+        style={{ left: `${left}%`, transform: `translate(-50%, ${pawDown ? '-25%' : '-105%'})${isHurt ? ' rotate(12deg)' : ''}` }}
         onPointerDown={defend}
       >
-        <svg width="220" height="380" viewBox="0 0 220 380" className="drop-shadow-2xl">
+        <svg viewBox="0 0 220 380" className="w-full h-auto drop-shadow-2xl">
           <path d="M 60 -100 L 70 240 Q 75 280 60 300 L 160 300 Q 145 280 150 240 L 160 -100 Z" fill="#D97706" stroke="#92400E" strokeWidth="4" />
           <path d="M 72 60 Q 110 50 148 60" stroke="#78350F" strokeWidth="8" strokeLinecap="round" fill="none" />
           <path d="M 75 140 Q 110 130 145 140" stroke="#78350F" strokeWidth="8" strokeLinecap="round" fill="none" />
@@ -85,16 +78,17 @@ export const CatPawGimmick: React.FC<CatPawGimmickProps> = ({
           <circle cx="95" cy="300" r="10" fill="#F472B6" stroke="#DB2777" strokeWidth="2" />
           <circle cx="125" cy="300" r="10" fill="#F472B6" stroke="#DB2777" strokeWidth="2" />
           <circle cx="148" cy="315" r="9" fill="#F472B6" stroke="#DB2777" strokeWidth="2" />
-          <path d="M 72 328 L 72 332" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
-          <path d="M 95 314 L 95 318" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
-          <path d="M 125 314 L 125 318" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
-          <path d="M 148 328 L 148 332" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
         </svg>
-
-        {isHurt && (
-          <div className="absolute top-60 left-10 bg-red-700 text-white font-extrabold text-2xl px-4 py-1.5 rounded-full shadow-lg">하악!!</div>
-        )}
       </div>
+
+      {isHurt && (
+        <div
+          className="absolute top-3 -translate-x-1/2 bg-red-700 text-white font-extrabold text-lg px-4 py-1.5 rounded-full shadow-lg"
+          style={{ left: `${left}%` }}
+        >
+          하악!!
+        </div>
+      )}
     </div>
   );
 };

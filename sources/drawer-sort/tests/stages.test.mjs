@@ -1,4 +1,4 @@
-// Stage data checks: every stage can be cleared, drawers fit the board, and names do not give the answer away.
+// Stage data checks: every stage can be cleared, no layout coordinates, and names do not give the answer away.
 // stages.ts is TypeScript; Node's own type stripping turns it into plain JS (no build, no dependency).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,21 +49,10 @@ test('stage data: ids unique, every stage clearable, room for exactly the items 
   }
 });
 
-test('stage data: drawers inside the board and apart; items start on the workbench', { skip }, async () => {
+test('stage data: layout is CSS only (no board coordinates left in the data)', { skip }, async () => {
   for (const s of await loadStages()) {
-    const cs = [...s.containers].sort((a, b) => a.pos[0] - b.pos[0]);
-    for (const c of cs) {
-      assert.ok(c.pos[0] - c.width / 2 >= 0 && c.pos[0] + c.width / 2 <= 1920, `${s.stage_id}: ${c.label} x`);
-      assert.ok(c.pos[1] - c.height / 2 >= 580 && c.pos[1] + c.height / 2 <= 1080, `${s.stage_id}: ${c.label} y`);
-    }
-    for (let i = 1; i < cs.length; i += 1) {
-      const gap = cs[i].pos[0] - cs[i].width / 2 - (cs[i - 1].pos[0] + cs[i - 1].width / 2);
-      assert.ok(gap >= 40, `${s.stage_id}: drawers ${cs[i - 1].label} and ${cs[i].label} are ${gap}px apart`);
-    }
-    for (const item of s.items) {
-      const [x, y] = item.init_pos;
-      assert.ok(x >= 120 && x <= 1800 && y >= 200 && y <= 520, `${s.stage_id}: ${item.name} starts at ${x},${y}`);
-    }
+    for (const c of s.containers) for (const key of ['pos', 'width', 'height']) assert.equal(c[key], undefined, `${s.stage_id}: ${c.label}.${key}`);
+    for (const item of s.items) assert.equal(item.init_pos, undefined, `${s.stage_id}: ${item.name}.init_pos`);
   }
 });
 
