@@ -292,37 +292,14 @@ button { font-family: inherit; }
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  text-align: left;
+  gap: 6px;
   margin-bottom: 14px;
-}
-.rule-list li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.05);
   color: var(--text-2);
-  line-height: 1.45;
+  font-size: 1.02rem;
+  line-height: 1.5;
   word-break: keep-all;
 }
 .rule-list strong { color: var(--text); }
-.rule-n {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--display);
-  font-size: 1rem;
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--text);
-}
-.rule-n.ok { background: rgba(87, 242, 135, 0.16); color: var(--ok); }
-.rule-n.bad { background: rgba(255, 107, 110, 0.16); color: var(--bad); }
 .rule-note {
   font-size: 0.9rem;
   color: var(--text-3);
@@ -777,9 +754,7 @@ button { font-family: inherit; }
   #instructions-box, #lobby-box, .ended-box { padding: 14px 22px; border-radius: 24px; }
   .game-title { font-size: 2rem; margin-bottom: 2px; }
   .game-subtitle { font-size: 0.85rem; margin-bottom: 8px; }
-  .rule-list { gap: 4px; margin-bottom: 6px; }
-  .rule-list li { padding: 4px 10px; font-size: 0.82rem; line-height: 1.35; border-radius: 10px; }
-  .rule-n { width: 22px; height: 22px; font-size: 0.8rem; }
+  .rule-list { gap: 2px; margin-bottom: 6px; font-size: 0.82rem; line-height: 1.35; }
   .rule-note { margin-bottom: 8px; font-size: 0.8rem; }
   .start-btn, .modal-retry-btn, .victory-restart-btn { padding: 9px 20px; font-size: 1rem; }
   .modal-content { padding: 10px 16px 12px; border-radius: 20px; }
