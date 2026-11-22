@@ -1,5 +1,66 @@
 @import "tailwindcss";
 
+/* Fonts (SIL OFL 1.1, see src/fonts/): cut down to the characters this game shows by scripts/subset-fonts.py.
+   Jua: rounded display face for titles, instructions and buttons. Gowun Dodum: soft reading face for text. */
+@font-face {
+  font-family: 'Jua';
+  src: url('./fonts/jua.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Gowun Dodum';
+  src: url('./fonts/gowun-dodum.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* Play-screen tokens ("lab bench"): warm oat page, a peach stage under a white board, black ink for the main
+   action, green only for progress and success, yellow only for advice. Character red and blue stay as they are. */
+@theme {
+  --font-display: 'Jua', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  --font-body: 'Gowun Dodum', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  --color-ink: #141414;
+  --color-body: #545454;
+  --color-muted: #6b6b6b;
+  --color-rule: #e4e1dc;
+  --color-oat: #f5f3f1;
+  --color-stage: #ffede0;
+  --color-go: #187a3a;
+  --color-go-soft: #e3f4e8;
+  --color-advice: #fbe29a;
+  --color-advice-ink: #3d3000;
+}
+
+/* Play layout. Narrow screens: instruction, board, controls stacked. From 900px wide, or 640px held sideways
+   (phones in landscape): the board fills the left and the instruction and controls form a panel on the right,
+   so nothing ever sits on top of the board. */
+.play {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'brief' 'board' 'controls';
+  width: 100%;
+}
+.play-brief { grid-area: brief; }
+.play-board { grid-area: board; display: flex; justify-content: center; align-items: center; min-width: 0; }
+.play-controls { grid-area: controls; }
+.play-stage { width: min(100%, calc((100dvh - 9rem) * 1.6)); min-width: min(300px, 100%); }
+@media (min-width: 900px), (min-width: 640px) and (orientation: landscape) {
+  .play-host { height: 100%; }
+  .play {
+    height: 100%;
+    gap: 16px;
+    padding: 16px;
+    grid-template-columns: minmax(0, 1fr) min(21rem, 42vw);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'board brief' 'board controls';
+  }
+  .play-board { container-type: size; min-height: 0; }
+  /* As large as the cell allows: width-limited or height-limited (the stage pads the 16:10 board by 12px). */
+  .play-stage { width: min(100cqw, calc((100cqh - 24px) * 1.6 + 24px)); }
+  .play-controls { overflow-y: auto; min-height: 0; }
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -29,14 +90,16 @@
 }
 
 body {
-  font-family: 'Noto Sans KR', 'Fredoka', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
-  background-color: #F1F5F9;
-  color: #0F172A;
+  font-family: var(--font-body);
+  background-color: var(--color-oat);
+  color: var(--color-ink);
   overflow-x: hidden;
 }
 
 h1, h2, h3, h4, .font-heading {
-  font-family: 'Jua', 'Fredoka', 'Noto Sans KR', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-wrap: balance;
 }
 
 /* Large screens (classroom TV, projector): everything is sized in rem, so a larger root size scales the
@@ -53,4 +116,23 @@ h1, h2, h3, h4, .font-heading {
   .animate-bounceOnce {
     animation: none;
   }
+}
+
+/* Jua and Gowun Dodum come in one weight. Text marked bold switches to the rounded display face instead of a
+   synthesized (smeared) bold, which keeps the emphasis and the look. */
+.font-semibold, .font-bold, .font-extrabold, .font-black, b, strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+/* Short screens held sideways (phones in landscape): keep the instruction, drop the longer explanation so the
+   cut button stays in reach; the explanation comes back in the clear window. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .play-brief .stage-concept { display: none; }
+  .play-brief h2 { font-size: 1.05rem; }
+  .play { padding: 8px; gap: 8px; }
+  /* Actions first (character, turn, cut), then the meter, advice and tools. */
+  .play-meter { order: 1; }
+  .play-advice { order: 2; }
+  .play-tools { order: 3; }
 }

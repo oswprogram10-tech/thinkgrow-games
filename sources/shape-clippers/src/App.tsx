@@ -2,11 +2,11 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { STAGES } from './data/stages';
 import { AreaData, EMPTY_AREA_DATA, StageDefinition } from './types/game';
 import { GameCanvas } from './components/GameCanvas';
-import { EducationalOverlay } from './components/EducationalOverlay';
+import { AdviceCard, ClearDialog, ShapeMeter, StageBrief, ToolRow } from './components/EducationalOverlay';
 import { SandboxSimulator } from './components/SandboxSimulator';
 import { StageSelector } from './components/StageSelector';
 import { Dialog } from './components/Dialog';
-import { Scissors, Layers, BookOpen, HelpCircle, Trophy, Gamepad2, LogOut } from 'lucide-react';
+import { Scissors, Layers, BookOpen, HelpCircle, Gamepad2, LogOut } from 'lucide-react';
 import { sounds } from './utils/audio';
 import { setClipErrorHandler } from './utils/geometry';
 import { EndNotice, EndState } from './components/EndNotice';
@@ -254,76 +254,77 @@ export const App: React.FC = () => {
 
   // Waiting for the shell's hello (a few seconds at most; without a shell it is immediate).
   if (booting) {
-    return <div className="w-screen h-screen flex items-center justify-center text-slate-600 font-bold">불러오는 중...</div>;
+    return <div className="w-screen h-screen flex items-center justify-center text-muted font-display text-lg">불러오는 중...</div>;
   }
 
   const shownNotice: EndState | null = endState ?? (paused ? 'paused' : null);
   const boardInput = !isSelectorOpen && !isControlsModalOpen && !areaData.isSuccess && !shownNotice && activeTab === 'adventure';
   const tabClass = (on: boolean) =>
-    `px-3.5 py-1.5 rounded-lg text-xs font-black whitespace-nowrap transition-all flex items-center gap-1.5 ${on ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-700 hover:text-slate-900'}`;
+    `h-10 px-3 sm:px-3.5 rounded-full font-display text-base whitespace-nowrap transition-colors flex items-center gap-1.5 ${on ? 'bg-white text-ink shadow-[0_1px_3px_rgba(0,0,0,0.12)]' : 'text-body hover:text-ink'}`;
+  const worldStages = stages.filter((s) => s.worldId === currentStage.worldId);
 
   return (
-    <div className="w-screen h-screen flex flex-col bg-slate-100 overflow-hidden select-none">
+    <div className="w-screen h-screen flex flex-col bg-oat text-ink overflow-hidden select-none">
       {/* While a notice (pause, sending, ended) covers the game, nothing behind it can be reached. */}
       <div className="contents" inert={!!shownNotice}>
-      <header className="min-h-14 bg-white border-b border-slate-200 px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 shrink-0 shadow-sm z-20">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 bg-gradient-to-tr from-red-500 to-amber-500 rounded-xl flex items-center justify-center text-white shadow-md" aria-hidden="true">
+      <header className="min-h-14 bg-white border-b border-rule px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 shrink-0 z-20">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 bg-[#FF6B6B] border-2 border-[#C92A2A] rounded-[10px] flex items-center justify-center text-white" aria-hidden="true">
             <Scissors className="w-5 h-5" />
           </div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-base font-black text-slate-800 tracking-tight whitespace-nowrap">싹둑! 도형 공작소</h1>
-            <span className="hidden xl:inline-block px-2 py-0.5 bg-indigo-50 text-indigo-800 text-xs font-black rounded-full border border-indigo-200">
-              초등 3~5학년 도형·분수·넓이
-            </span>
-          </div>
+          <h1 className="sr-only xl:not-sr-only text-xl text-ink whitespace-nowrap">싹둑! 도형 공작소</h1>
         </div>
 
-        {sandboxAllowed && (
-          <nav aria-label="모드" className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1">
-            <button
-              onClick={() => {
-                setActiveTab('adventure');
-                sounds.playClickSound();
-              }}
-              aria-pressed={activeTab === 'adventure'}
-              className={tabClass(activeTab === 'adventure')}
-            >
-              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                모험 모드<span className="hidden lg:inline"> (단원 퍼즐)</span>
-              </span>
-            </button>
-            <button
-              onClick={() => {
-                setActiveTab('sandbox');
-                sounds.playClickSound();
-              }}
-              aria-pressed={activeTab === 'sandbox'}
-              className={tabClass(activeTab === 'sandbox')}
-            >
-              <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                자유 실험실<span className="hidden lg:inline"> (자르기·합치기)</span>
-              </span>
-            </button>
-          </nav>
+        {activeTab === 'adventure' && (
+          <button
+            onClick={() => {
+              setIsSelectorOpen(true);
+              sounds.playClickSound();
+            }}
+            className="h-10 pl-3 pr-4 rounded-full border border-rule bg-white hover:bg-oat flex items-center gap-2.5 whitespace-nowrap"
+            title="스테이지 고르기"
+          >
+            {/* Stages of the current world: cleared (green), current (black, wide), still to do (grey). */}
+            <span className="flex items-center gap-1" aria-hidden="true">
+              {worldStages.map((s) => (
+                <i
+                  key={s.id}
+                  className={`block h-2.5 rounded-full ${s.id === currentStage.id ? 'w-6 bg-ink' : `w-2.5 ${completedStages.has(s.id) ? 'bg-go' : 'bg-rule'}`}`}
+                />
+              ))}
+            </span>
+            <span className="font-display text-base">
+              스테이지: {currentStage.id} ({countCleared(completedStages, stageIds)}/{stages.length})
+            </span>
+          </button>
         )}
 
-        <div className="flex items-center gap-2">
-          {activeTab === 'adventure' && (
-            <button
-              onClick={() => {
-                setIsSelectorOpen(true);
-                sounds.playClickSound();
-              }}
-              className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-xl text-xs font-black whitespace-nowrap flex items-center gap-1.5 transition-all"
-            >
-              <Trophy className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
-              <span>
-                스테이지: {currentStage.id} ({countCleared(completedStages, stageIds)}/{stages.length})
-              </span>
-            </button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {sandboxAllowed && (
+            <nav aria-label="모드" className="flex items-center bg-oat p-1 rounded-full gap-1">
+              <button
+                onClick={() => {
+                  setActiveTab('adventure');
+                  sounds.playClickSound();
+                }}
+                aria-pressed={activeTab === 'adventure'}
+                className={tabClass(activeTab === 'adventure')}
+              >
+                <BookOpen className="hidden sm:block w-4 h-4" aria-hidden="true" />
+                모험 모드
+              </button>
+              <button
+                onClick={() => {
+                  setActiveTab('sandbox');
+                  sounds.playClickSound();
+                }}
+                aria-pressed={activeTab === 'sandbox'}
+                className={tabClass(activeTab === 'sandbox')}
+              >
+                <Layers className="hidden sm:block w-4 h-4" aria-hidden="true" />
+                자유 실험실
+              </button>
+            </nav>
           )}
 
           {isStudentRun && (
@@ -333,10 +334,10 @@ export const App: React.FC = () => {
                 void sendResult();
               }}
               disabled={paused || (endState !== null && endState !== 'failed')}
-              className="px-3 py-1.5 bg-rose-700 hover:bg-rose-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs font-black whitespace-nowrap flex items-center gap-1.5 transition-all"
+              className="h-10 px-4 rounded-full border border-rule bg-white hover:bg-oat disabled:opacity-50 disabled:cursor-not-allowed text-ink font-display text-base whitespace-nowrap flex items-center gap-1.5"
               title="지금까지의 결과를 보내고 게임을 끝냅니다"
             >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <LogOut className="hidden sm:block w-4 h-4" aria-hidden="true" />
               <span>게임 끝내기</span>
             </button>
           )}
@@ -346,51 +347,48 @@ export const App: React.FC = () => {
               setIsControlsModalOpen(true);
               sounds.playClickSound();
             }}
-            className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1"
+            className="h-10 w-10 rounded-full border border-rule bg-white hover:bg-oat text-ink flex items-center justify-center"
             title="조작법 및 키보드 단축키 안내"
             aria-label="조작법"
           >
-            <HelpCircle className="w-4 h-4" aria-hidden="true" />
-            <span className="hidden md:inline" aria-hidden="true">
-              조작법
-            </span>
+            <HelpCircle className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col items-center p-3 overflow-y-auto">
+      <main className="flex-1 min-h-0 overflow-y-auto">
         {/* Both tabs stay mounted so switching keeps the cuts made so far. */}
-        <div className={`w-full max-w-[60rem] flex-col items-center my-auto ${activeTab === 'adventure' ? 'flex' : 'hidden'}`}>
-            <EducationalOverlay
-              stage={currentStage}
-              showGrid={showGrid}
-              setShowGrid={setShowGrid}
-              showProtractor={showProtractor}
-              setShowProtractor={setShowProtractor}
-              snapAngle={snapAngle}
-              setSnapAngle={setSnapAngle}
-              showHint={showHint}
-              setShowHint={setShowHint}
-              area={areaData}
-              onNextStage={handleNextStage}
-              onRestartStage={handleRestartStage}
-              isMuted={isMuted}
-              setIsMuted={setIsMuted}
-            />
-            <GameCanvas
-              key={`${currentStage.id}:${restartGeneration}`}
-              stage={currentStage}
-              showGrid={showGrid}
-              showProtractor={showProtractor}
-              snapAngle={snapAngle}
-              onStageComplete={handleStageComplete}
-              onAreaUpdate={setAreaData}
-              activeCharId={activeCharId}
-              setActiveCharId={setActiveCharId}
-              inputEnabled={boardInput}
-            />
+        <div className={`play-host w-full ${activeTab === 'adventure' ? 'block' : 'hidden'}`}>
+          <GameCanvas
+            key={`${currentStage.id}:${restartGeneration}`}
+            stage={currentStage}
+            showGrid={showGrid}
+            showProtractor={showProtractor}
+            snapAngle={snapAngle}
+            onStageComplete={handleStageComplete}
+            onAreaUpdate={setAreaData}
+            activeCharId={activeCharId}
+            setActiveCharId={setActiveCharId}
+            inputEnabled={boardInput}
+            brief={<StageBrief stage={currentStage} />}
+            meter={<ShapeMeter stage={currentStage} area={areaData} />}
+            advice={<AdviceCard stage={currentStage} area={areaData} showHint={showHint} setShowHint={setShowHint} />}
+            tools={
+              <ToolRow
+                showGrid={showGrid}
+                setShowGrid={setShowGrid}
+                showProtractor={showProtractor}
+                setShowProtractor={setShowProtractor}
+                snapAngle={snapAngle}
+                setSnapAngle={setSnapAngle}
+                isMuted={isMuted}
+                setIsMuted={setIsMuted}
+              />
+            }
+          />
+          {areaData.isSuccess && <ClearDialog stage={currentStage} onNextStage={handleNextStage} onRestartStage={handleRestartStage} />}
         </div>
-        <div className={`w-full flex-col items-center my-auto ${activeTab === 'sandbox' ? 'flex' : 'hidden'}`}>
+        <div className={`w-full p-3 flex-col items-center ${activeTab === 'sandbox' ? 'flex' : 'hidden'}`}>
           <SandboxSimulator />
         </div>
       </main>
@@ -405,10 +403,10 @@ export const App: React.FC = () => {
       />
 
       {isControlsModalOpen && (
-        <Dialog titleId="controls-title" onClose={() => setIsControlsModalOpen(false)} className="bg-white rounded-3xl shadow-2xl border-4 border-indigo-200 max-w-lg w-full p-6 animate-fadeIn max-h-[90vh] overflow-y-auto">
+        <Dialog titleId="controls-title" onClose={() => setIsControlsModalOpen(false)} className="bg-white rounded-3xl shadow-2xl border border-rule max-w-lg w-full p-6 animate-fadeIn max-h-[90vh] overflow-y-auto">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
             <div className="flex items-center gap-2">
-              <Gamepad2 className="w-6 h-6 text-indigo-700" aria-hidden="true" />
+              <Gamepad2 className="w-6 h-6 text-ink" aria-hidden="true" />
               <h3 id="controls-title" className="text-lg font-black text-slate-800">
                 〈싹둑! 도형 공작소〉 조작법
               </h3>
@@ -423,12 +421,12 @@ export const App: React.FC = () => {
           </div>
 
           <div className="space-y-4 text-sm">
-            <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-3.5">
-              <div className="font-black text-indigo-900 mb-1">누가 잘릴까요?</div>
+            <div className="bg-oat border border-rule rounded-2xl p-3.5">
+              <div className="font-black text-ink mb-1">누가 잘릴까요?</div>
               <p className="text-slate-700 leading-relaxed">
                 • <b>지금 조작 중인 캐릭터가 잘려요.</b> 다른 캐릭터와 겹친 부분만큼 싹둑 잘려 나가요. 자르기 버튼에 잘리는 캐릭터 이름이 나와요.
-                <br />• 조작할 캐릭터는 <kbd className="bg-white px-1.5 py-0.5 rounded border border-indigo-200 font-bold">1</kbd> 네모니,{' '}
-                <kbd className="bg-white px-1.5 py-0.5 rounded border border-indigo-200 font-bold">2</kbd> 세모니 키나 놀이판의 버튼, 또는 캐릭터를 직접 눌러 바꿔요.
+                <br />• 조작할 캐릭터는 <kbd className="bg-white px-1.5 py-0.5 rounded border border-rule font-bold">1</kbd> 네모니,{' '}
+                <kbd className="bg-white px-1.5 py-0.5 rounded border border-rule font-bold">2</kbd> 세모니 키나 놀이판의 버튼, 또는 캐릭터를 직접 눌러 바꿔요.
                 <br />• 조작하지 않는 캐릭터는 키보드로는 움직이지 않아요. 손가락이나 마우스로는 둘 다 끌 수 있어요.
               </p>
             </div>
@@ -479,7 +477,7 @@ export const App: React.FC = () => {
 
           <button
             onClick={() => setIsControlsModalOpen(false)}
-            className="mt-5 w-full py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white font-black rounded-xl text-sm transition-all"
+            className="mt-5 w-full py-2.5 bg-ink hover:bg-black text-white font-black rounded-xl text-sm transition-all"
           >
             확인하고 게임 시작하기
           </button>

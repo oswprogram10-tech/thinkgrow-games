@@ -187,7 +187,7 @@ test('browser: clearing a stage sends progress and the confetti draws without br
     await game.getByRole('button', { name: /스테이지:/ }).click();
     await game.getByRole('button', { name: /3-1\. 1\/2/ }).click();
     // Stage 3-1: semoni covers the right half of nemoni, nemoni is cut to 1/2 and moved onto the scale.
-    await game.getByRole('img', { name: /놀이판. 네모니와 세모니/ }).click({ position: { x: 5, y: 5 } }); // an empty corner of the board
+    await game.getByRole('img', { name: /놀이판. 네모니와 세모니/ }).click({ position: { x: 24, y: 24 } }); // an empty corner of the board
     await page.keyboard.press('2'); // semoni
     for (let i = 0; i < 11; i++) await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('1'); // nemoni
@@ -239,7 +239,8 @@ test('browser: pause freezes the board, Space after a mouse click still cuts, sw
     const frame = () => page.frames().find((f) => f !== page.mainFrame());
     await game.getByRole('button', { name: /게임 끝내기/ }).waitFor({ timeout: 15000 });
     // Stage 1-1: the fill gauge changes as soon as nemoni moves over the target frame.
-    const gauge = () => game.getByText(/% \/ 88% 이상/).innerText();
+    // The shape meter's small numbers line ("채움 N% · 넘침 …").
+    const gauge = () => game.getByText(/채움 \d+%/).innerText();
     const right = async (n) => { for (let i = 0; i < n; i++) await page.keyboard.press('ArrowRight'); };
     // The HUD is updated as a non-urgent render: poll for a change, or wait a moment before saying "no change".
     const changedFrom = async (prev) => {
@@ -247,7 +248,7 @@ test('browser: pause freezes the board, Space after a mouse click still cuts, sw
       return prev;
     };
     const settled = async () => { await page.waitForTimeout(400); return gauge(); };
-    await game.getByRole('img', { name: /놀이판. 네모니와 세모니/ }).click({ position: { x: 5, y: 5 } });
+    await game.getByRole('img', { name: /놀이판. 네모니와 세모니/ }).click({ position: { x: 24, y: 24 } });
     const g0 = await gauge();
     await right(45);
     await changedFrom(g0);
@@ -271,7 +272,7 @@ test('browser: pause freezes the board, Space after a mouse click still cuts, sw
     assert.equal(await game.getByRole('button', { name: /게임 끝내기/ }).isDisabled(), true, 'cannot hand in during a pause');
     await page.click('#resume');
     await game.getByText('선생님이 잠시 멈췄어요').waitFor({ state: 'hidden', timeout: 5000 });
-    await game.getByRole('img', { name: /놀이판. 네모니와 세모니/ }).click({ position: { x: 5, y: 5 } });
+    await game.getByRole('img', { name: /놀이판. 네모니와 세모니/ }).click({ position: { x: 24, y: 24 } });
     await right(5);
     await changedFrom(g1);
     const g2 = await settled();
@@ -287,7 +288,7 @@ test('browser: pause freezes the board, Space after a mouse click still cuts, sw
   }
 });
 
-test('browser: Tailwind spacing applies and nothing is pushed out of reach on short or narrow screens', { skip, timeout: 90000 }, async () => {
+test('browser: Tailwind spacing applies, nothing is out of reach and nothing covers the board', { skip, timeout: 90000 }, async () => {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
   tmp ??= mkdtempSync(join(tmpdir(), 'tg-shape-clippers-'));
@@ -296,7 +297,9 @@ test('browser: Tailwind spacing applies and nothing is pushed out of reach on sh
   writeFileSync(zipPath, built.zip);
   const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode: 'play' } });
   try {
-    for (const [width, height] of [[844, 390], [768, 1024], [1366, 768]]) {
+    // Phones (portrait, sideways at the 640px landscape threshold and at 844), a tablet, just under the 900px
+    // side-panel threshold, a Chromebook and a classroom TV (the board is widest there).
+    for (const [width, height] of [[360, 740], [640, 360], [844, 390], [768, 1024], [899, 700], [1366, 768], [1920, 1080]]) {
       const page = await browser.newPage({ viewport: { width, height } });
       try {
         await page.goto(shell.shellUrl);
@@ -314,13 +317,18 @@ test('browser: Tailwind spacing applies and nothing is pushed out of reach on sh
             endInView: r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
             hudBelowMainTop: main.querySelector('h2').getBoundingClientRect().top >= main.getBoundingClientRect().top,
             smallButtons: small.length,
-            // The character buttons and the cut button sit on the board only when the board is 42rem wide or more.
+            // Nothing sits on top of the board: no button and no instruction overlaps it.
             ...(() => {
               const board = document.querySelector('canvas[role="img"]').getBoundingClientRect();
-              const shown = (re) => [...document.querySelectorAll('button')].find((b) => re.test(b.textContent) && b.getBoundingClientRect().width > 0).getBoundingClientRect();
-              const inside = (r) => r.left >= board.left && r.right <= board.right && r.top >= board.top && r.bottom <= board.bottom;
-              const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-              return { boardWide: board.width >= 42 * rem - 8, controlsOnBoard: inside(shown(/네모니 조작/)) || inside(shown(/자르기/)), bothSame: inside(shown(/네모니 조작/)) === inside(shown(/자르기/)) };
+              const overlaps = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left < board.right && r.right > board.left && r.top < board.bottom && r.bottom > board.top; };
+              const onBoard = [...document.querySelectorAll('#root button, #root h2, #root p, #root [role="group"]')].filter((el) => !el.closest('[role="dialog"]') && !el.closest('.sr-only') && overlaps(el));
+              // The cut button can be reached: scrolled into view it is on screen and is what a tap there hits.
+              const cut = [...document.querySelectorAll('button')].find((b) => / 자르기$/.test(b.textContent.trim()) && b.getBoundingClientRect().width > 0);
+              cut.scrollIntoView({ block: 'nearest' });
+              const c = cut.getBoundingClientRect();
+              const hit = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2);
+              const cutReachable = c.top >= -1 && c.bottom <= innerHeight + 1 && c.left >= -1 && c.right <= innerWidth + 1 && !!hit && cut.contains(hit);
+              return { onBoard: onBoard.map((el) => el.textContent.trim().slice(0, 12)), boardWidth: Math.round(board.width), cutReachable, docOverflowX: document.documentElement.scrollWidth - innerWidth };
             })(),
           };
         });
@@ -329,8 +337,10 @@ test('browser: Tailwind spacing applies and nothing is pushed out of reach on sh
         assert.ok(m.endInView, `${where}: the end button is fully on screen`);
         assert.ok(m.hudBelowMainTop, `${where}: the top HUD can be scrolled to`);
         assert.equal(m.smallButtons, 0, `${where}: no button is shorter than 24px`);
-        assert.ok(m.bothSame, `${where}: the board controls are either all on the board or all around it`);
-        if (!m.boardWide) assert.equal(m.controlsOnBoard, false, `${where}: a small board is not covered by its controls`);
+        assert.deepEqual(m.onBoard, [], `${where}: nothing covers the board`);
+        assert.ok(m.boardWidth >= 240, `${where}: the board is at least 240px wide (${m.boardWidth})`);
+        assert.ok(m.cutReachable, `${where}: the cut button can be scrolled to and tapped`);
+        assert.ok(m.docOverflowX <= 0, `${where}: no sideways scrolling (${m.docOverflowX}px)`);
       } finally {
         await page.close();
       }
