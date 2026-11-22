@@ -168,7 +168,7 @@ function connect() {
           break;
         case 'all_finished':
           sessionStats = msg.stats;
-          notify('모든 학생이 탈출했어요. 📊 결과 보기로 결과를 볼 수 있어요.');
+          notify('모든 학생이 탈출했어요. "결과 보기"로 결과를 볼 수 있어요.');
           break;
         case 'stats':
           sessionStats = msg.stats;
@@ -353,6 +353,12 @@ function showStats(stats) {
   const rankView = document.getElementById('stats-ranking');
   const wrongView = document.getElementById('stats-wrong-bars');
 
+  const ranking = stats.ranking || [];
+  const finishedCount = ranking.filter((r) => r.status === 'finished').length;
+  const totalCount = stats.totalStudents || ranking.length;
+  document.getElementById('stats-summary').innerHTML =
+    `<div class="sum-big"><span class="sum-num">${escapeHtml(finishedCount)}</span><span class="sum-sep">/</span><span class="sum-num">${escapeHtml(totalCount)}</span></div><div class="sum-label">탈출한 학생 / 전체 학생</div>`;
+
   rankView.innerHTML = '';
   let place = 0;
   (stats.ranking || []).forEach((r) => {
@@ -360,11 +366,11 @@ function showStats(stats) {
     let medal = '–';
     if (done) {
       place++;
-      medal = place === 1 ? '🥇' : place === 2 ? '🥈' : place === 3 ? '🥉' : `${place}위`;
+      medal = String(place);
     }
     const statusStr = done ? '탈출' : `진행 중(${stageText(r.stage || 0)})`;
     const item = document.createElement('div');
-    item.className = 'rank-item';
+    item.className = done && place <= 3 ? 'rank-item top' : 'rank-item';
     item.innerHTML = `
       <div class="rank-medal">${escapeHtml(medal)}</div>
       <div class="rank-info">

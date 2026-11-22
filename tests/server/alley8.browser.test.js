@@ -342,7 +342,9 @@ test('browser: ending the session stops the students and shows the results; reop
   assert.match(ranking, /탈출/);
   assert.match(ranking, /진행 중\(4번 골목\)/);
   assert.doesNotMatch(ranking, /Stage/);
-  assert.equal(await teacher.frame.locator('#stats-ranking .rank-medal', { hasText: /🥇|🥈|🥉/ }).count(), 2, 'medals only for the two who escaped');
+  assert.deepEqual(await teacher.frame.locator('#stats-ranking .rank-medal').allTextContents(), ['1', '2', '–'], 'places only for the two who escaped');
+  assert.equal(await teacher.frame.locator('#stats-ranking .rank-item.top').count(), 2, 'the two who escaped are highlighted');
+  assert.equal(await teacher.frame.locator('#stats-summary').textContent().then((t) => t.replace(/\s+/g, '')), '2/3탈출한학생/전체학생');
   assert.equal(await teacher.frame.locator('#ended-banner').isVisible(), true, 'the teacher sees that the run is ended');
   assert.equal(await teacher.frame.locator('#btn-end-session').isDisabled(), true);
   for (const who of [anna, bom, chan]) await waitShown(who, 'session-ended-modal');

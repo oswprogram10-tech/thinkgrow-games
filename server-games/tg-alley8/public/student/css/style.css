@@ -550,6 +550,7 @@ button { font-family: inherit; }
 
 .victory-box {
   position: relative;
+  z-index: 1; /* above the ribbon, which comes after it */
   width: min(640px, calc(100% - 32px));
   padding: 24px 0;
 }
