@@ -35,7 +35,7 @@ test('fraction_blitz builds a package that passes the app-rule check, with the S
   const built = buildPackage(GAME_DIR);
   assert.equal(built.ok, true, built.errors.join('\n'));
   assert.deepEqual(built.warnings, []);
-  assert.equal(built.fileName, 'tg-fraction-blitz-1.1.0.zip');
+  assert.equal(built.fileName, 'tg-fraction-blitz-1.1.1.zip');
   assert.ok(built.files.includes('thinkgrow-game-sdk.js'));
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
