@@ -24,7 +24,10 @@
   }
   return pts;
  }
- function defaults(){return {version:VERSION,width:20,depth:20,cellSize:CELL,shape:'island',terrain:'standard',relief:'hills',elevation:8,layout:'town',roadMode:'auto',buildMode:'town',cellEdits:[],heightEdits:[]};}
+ // `generation` 2: the generator changes that would alter the maps of lessons made before them (more relief by
+ // default, the loops/branches/islands road rules, a random stream per cell for buildings and trees) apply only
+ // to maps that say so. New lessons get it; a map without it is drawn exactly as before.
+ function defaults(){return {version:VERSION,generation:2,width:20,depth:20,cellSize:CELL,shape:'island',terrain:'standard',relief:'hills',elevation:12,layout:'town',roadMode:'auto',buildMode:'town',cellEdits:[],heightEdits:[]};}
  function normalizeRoadGraph(graph, options={}){
   if(!graph||typeof graph!=='object')fail('ROAD_GRAPH_INVALID');
   if(graph.version!==1)fail('ROAD_GRAPH_INVALID');
@@ -124,7 +127,8 @@
   const buildMode=input.buildMode==='nature'?'nature':'town';
   let roadMode=input.roadMode==='manual'?'manual':'auto';
   if(buildMode==='nature'&&!input.roadMode)roadMode='manual';
-  const map={version:VERSION,width:input.width,depth:input.depth,cellSize:CELL,shape:input.shape,terrain:preset,relief:input.relief,elevation:round(input.elevation),layout:input.layout,roadMode,buildMode,cellEdits:[],heightEdits:[]};
+  if(input.generation!==undefined&&input.generation!==1&&input.generation!==2)fail('MAP_SETTINGS');
+  const map={version:VERSION,...(input.generation===2?{generation:2}:{}),width:input.width,depth:input.depth,cellSize:CELL,shape:input.shape,terrain:preset,relief:input.relief,elevation:round(input.elevation),layout:input.layout,roadMode,buildMode,cellEdits:[],heightEdits:[]};
   if(roadMode==='manual'){
    const rawGraph=input.roadGraph||(buildMode==='nature'?{version:2,nodes:[],segments:[]}:null);
    if(rawGraph){
@@ -358,8 +362,9 @@ function attachWater(world,areas){
  // what the automatic town must keep a road under: the lesson's places and closed road pieces
  function anchorsFor(lesson){return [...(lesson?.landmarks||[]).map(p=>({x:p.x,z:p.z})),...(lesson?.closures||[]).filter(c=>c?.a&&c?.b).map(c=>({x:(c.a.x+c.b.x)/2,z:(c.a.z+c.b.z)/2}))];}
  function generate(seedValue,input,options={}){
+  let gen2=false;
   const anchors=(Array.isArray(options.anchors)?options.anchors:[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)).map(p=>({x:p.x,z:p.z}));
-  const seed=Core.parseSeed(seedValue),map=normalize(input),cacheKey=seed+':'+JSON.stringify(map)+(anchors.length?':'+JSON.stringify(anchors):''); // (places shape the town's roads and keep buildings away)if(cache.has(cacheKey))return cache.get(cacheKey);
+  const seed=Core.parseSeed(seedValue),map=normalize(input);gen2=map.generation===2;const cacheKey=seed+':'+JSON.stringify(map)+(anchors.length?':'+JSON.stringify(anchors):''); // (places shape the town's roads and keep buildings away)if(cache.has(cacheKey))return cache.get(cacheKey);
   const {width:w,depth:h}=map,minX=-Math.floor(w/2)*CELL,minZ=-Math.floor(h/2)*CELL,random=Core.randomFor(seed),cells=[],heights=[],phase=random()*Math.PI*2;
   const coast=map.terrain==='coast'?coastProfile(seed,w,h):null,rias=map.terrain==='rias',archipelago=map.terrain==='archipelago'?3+Math.floor(Core.randomFor(seed^0x51ed270b)()*3):0;
   const islands=[];
@@ -482,9 +487,27 @@ function attachWater(world,areas){
   }else{
    const eligible=new Map();for(let j=1;j<h;j++)for(let i=1;i<w;i++)if(land(i-1,j-1)&&land(i,j-1)&&land(i-1,j)&&land(i,j)){const x=minX+i*CELL,z=minZ+j*CELL;eligible.set(key(x,z),{id:key(x,z),x,z,y:heights[j*(w+1)+i]});}
    const spawn=eligible.get('0,0');if(!spawn)fail('MAP_SPAWN_REMOVED');
-   nodes=[];const seen=new Set([spawn.id]),queue=[spawn];for(let n=0;n<queue.length;n++){const node=queue[n];nodes.push(node);for(const [dx,dz]of [[CELL,0],[0,CELL],[-CELL,0],[0,-CELL]]){const next=eligible.get(key(node.x+dx,node.z+dz));if(next&&!seen.has(next.id)){seen.add(next.id);queue.push(next);}}}
+   nodes=[];const seen=new Set([spawn.id]),queue=[spawn],pieceOf=new Map();
+   const spread=(start,piece)=>{const q=[start];for(let n=0;n<q.length;n++){const node=q[n];nodes.push(node);pieceOf.set(node.id,piece);for(const [dx,dz]of [[CELL,0],[0,CELL],[-CELL,0],[0,-CELL]]){const next=eligible.get(key(node.x+dx,node.z+dz));if(next&&!seen.has(next.id)){seen.add(next.id);q.push(next);}}}};
+   spread(spawn,0);
+   // generation 2: land pieces not joined to the start by land (islands) get roads too, and a bridge (below)
+   if(gen2){let piece=1;for(const node of eligible.values())if(!seen.has(node.id)){seen.add(node.id);spread(node,piece++);}}
    nodeById=new Map(nodes.map(n=>[n.id,n]));const candidates=[];const riverClear=point=>!generatedRiver||polylineDistance(point.x,point.z,generatedRiver.points)>generatedRiver.width/2+1.5;
    for(const node of nodes)for(const [dx,dz]of [[CELL,0],[0,CELL]]){const other=nodeById.get(key(node.x+dx,node.z+dz));if(other&&[0,1/6,2/6,3/6,4/6,5/6,1].every(t=>riverClear({x:node.x+(other.x-node.x)*t,z:node.z+(other.z-node.z)*t})))candidates.push({id:edgeKey(node,other),from:node.id,to:other.id,a:{x:node.x,z:node.z},b:{x:other.x,z:other.z},width:6.4});}
+   // generation 2: each island's roads join the start's network by one bridge, from its nearest road point,
+   // if the bridge is not too long and not too steep
+   const bridgeIslands=()=>{
+    if(!gen2)return;
+    const used=new Set();for(const edge of selected.values()){used.add(edge.from);used.add(edge.to);}
+    const main=[...used].filter(id=>pieceOf.get(id)===0).map(id=>nodeById.get(id));
+    const pieces=new Map();for(const id of used){const piece=pieceOf.get(id);if(piece>0){if(!pieces.has(piece))pieces.set(piece,[]);pieces.get(piece).push(nodeById.get(id));}}
+    for(const island of pieces.values()){
+     let best=null;for(const a of main)for(const b of island){const d=Math.hypot(a.x-b.x,a.z-b.z);if(!best||d<best.d)best={a,b,d};}
+     if(!best||best.d>120||Math.abs(best.a.y-best.b.y)/best.d>MAX_GRADE)continue;
+     const bridge={id:'bridge:'+edgeKey(best.a,best.b),from:best.a.id,to:best.b.id,a:{x:best.a.x,z:best.a.z},b:{x:best.b.x,z:best.b.z},width:6.4,type:'bridge'};
+     add(bridge);
+    }
+   };
    const selected=new Map(),union=new Map(nodes.map(n=>[n.id,n.id])),find=id=>{let current=id;while(union.get(current)!==current)current=union.get(current);while(union.get(id)!==id){const next=union.get(id);union.set(id,current);id=next;}return current;},add=edge=>{selected.set(edge.id,edge);const a=find(edge.from),b=find(edge.to);if(a!==b)union.set(a,b);};
    for(const edge of candidates)if([edge.a,edge.b].every(p=>Math.abs(p.x)<=24&&Math.abs(p.z)<=24))add(edge);
    if(map.layout==='town'){
@@ -495,6 +518,7 @@ function attachWater(world,areas){
     const onLine=v=>Math.abs(Math.round(v/CELL))%3===0;
     for(const edge of candidates){const horizontal=edge.a.z===edge.b.z;if(horizontal?onLine(edge.a.z):onLine(edge.a.x))add(edge);}
     for(const p of anchors){let best=null;for(const edge of candidates){const d=pointDistance(p.x,p.z,edge.a,edge.b).distance;if(d<=CELL/2+.01&&(!best||d<best.d))best={edge,d};}if(best)add(best.edge);}
+    bridgeIslands();
     const links=new Map(nodes.map(n=>[n.id,[]]));for(const edge of candidates){links.get(edge.from).push(edge);links.get(edge.to).push(edge);}
     const used=()=>{const ids=new Set();for(const edge of selected.values()){ids.add(edge.from);ids.add(edge.to);}return ids;};
     for(let guard=0;guard<64;guard++){
@@ -509,7 +533,26 @@ function attachWater(world,areas){
     const kept=used();nodes=nodes.filter(n=>kept.has(n.id));nodeById=new Map(nodes.map(n=>[n.id,n]));
    }else{
     const ranked=candidates.map(edge=>({edge,rank:random()})).sort((a,b)=>a.rank-b.rank);for(const {edge}of ranked)if(find(edge.from)!==find(edge.to))add(edge);
-    for(const edge of candidates){const ring=Math.max(Math.abs(edge.a.x),Math.abs(edge.a.z));const chance=map.layout==='branches'?.055:.20;if(random()<chance||(map.layout==='loops'&&ring>=Math.min(w,h)*CELL*.28&&random()<.7))add(edge);}
+    // (generation 2 loops: the earlier "ring" took 70% of every piece outside the middle square, which is
+    // most of the map and made the densest maze of the three. Now: 8% extra pieces, plus whole square
+    // rings on the lattice lines at about .28 and .44 of the way from the middle to the edge, so the loops
+    // are big and few.)
+    const ringAt=r=>Math.max(CELL,Math.round(Math.min(w,h)*CELL*r/CELL)*CELL),rings=gen2?[ringAt(.14),ringAt(.22)]:[],onRing=p=>rings.includes(Math.max(Math.abs(p.x),Math.abs(p.z)));
+    for(const edge of candidates){const ring=Math.max(Math.abs(edge.a.x),Math.abs(edge.a.z));const chance=map.layout==='branches'?.055:gen2?.08:.20;if(gen2&&map.layout==='loops'){if(random()<chance||(onRing(edge.a)&&onRing(edge.b)&&Math.max(Math.abs(edge.a.x),Math.abs(edge.a.z))===Math.max(Math.abs(edge.b.x),Math.abs(edge.b.z))))add(edge);continue;}if(random()<chance||(map.layout==='loops'&&ring>=Math.min(w,h)*CELL*.28&&random()<.7))add(edge);}
+    if(gen2){
+     // generation 2: a dead end goes on by one more piece to a road already there, which makes a loop:
+     // every dead end on loops, about half of them on branches (which should still branch off)
+     const degree=new Map();for(const edge of selected.values()){degree.set(edge.from,(degree.get(edge.from)||0)+1);degree.set(edge.to,(degree.get(edge.to)||0)+1);}
+     const touches=new Map(nodes.map(n=>[n.id,[]]));for(const edge of candidates){touches.get(edge.from).push(edge);touches.get(edge.to).push(edge);}
+     for(const id of [...degree.keys()].sort()){if(degree.get(id)!==1||(map.layout==='branches'&&random()<.5))continue;const on=touches.get(id).find(edge=>!selected.has(edge.id)&&(degree.get(edge.from===id?edge.to:edge.from)||0)>0);if(on){add(on);degree.set(on.from,(degree.get(on.from)||0)+1);degree.set(on.to,(degree.get(on.to)||0)+1);}}
+    }
+    bridgeIslands();
+    if(gen2){
+     // an island no bridge could reach keeps no roads: nobody could walk to them
+     const main=find(spawn.id);for(const [id,edge]of selected)if(find(edge.from)!==main)selected.delete(id);
+     const kept=new Set();for(const edge of selected.values()){kept.add(edge.from);kept.add(edge.to);}kept.add(spawn.id);
+     nodes=nodes.filter(n=>pieceOf.get(n.id)===0||kept.has(n.id));nodeById=new Map(nodes.map(n=>[n.id,n]));
+    }
    }
    segments=[...selected.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
    adjacency=new Map(nodes.map(n=>[n.id,[]]));
@@ -546,12 +589,14 @@ function attachWater(world,areas){
     }
    }
   }else{
-   for(const edge of segments){const samples=12;for(let n=0;n<samples;n++){const a={x:edge.a.x+(edge.b.x-edge.a.x)*n/samples,z:edge.a.z+(edge.b.z-edge.a.z)*n/samples},b={x:edge.a.x+(edge.b.x-edge.a.x)*(n+1)/samples,z:edge.a.z+(edge.b.z-edge.a.z)*(n+1)/samples};if(Math.abs(heightAt(world,b.x,b.z)-heightAt(world,a.x,a.z))>MAX_GRADE+.001)fail('MAP_ROAD_TOO_STEEP');}}
+   for(const edge of segments){if(edge.type==='bridge'){const fn=nodeById.get(edge.from),tn=nodeById.get(edge.to);if(Math.abs(tn.y-fn.y)/Math.hypot(tn.x-fn.x,tn.z-fn.z)>MAX_GRADE+.001)fail('MAP_ROAD_TOO_STEEP');continue;}const samples=12;for(let n=0;n<samples;n++){const a={x:edge.a.x+(edge.b.x-edge.a.x)*n/samples,z:edge.a.z+(edge.b.z-edge.a.z)*n/samples},b={x:edge.a.x+(edge.b.x-edge.a.x)*(n+1)/samples,z:edge.a.z+(edge.b.z-edge.a.z)*(n+1)/samples};if(Math.abs(heightAt(world,b.x,b.z)-heightAt(world,a.x,a.z))>MAX_GRADE+.001)fail('MAP_ROAD_TOO_STEEP');}}
   }
-  const palette=[0xc69780,0xc5b17c,0x91ada0,0xb0a2bd,0xd3a27a,0x95a9b9,0xb4b69a],treeCells=[];
+  const palette=[0xc69780,0xc5b17c,0x91ada0,0xb0a2bd,0xd3a27a,0x95a9b9,0xb4b69a],treeCells=[],sharedRandom=random;
   const isNature = map.buildMode === 'nature';
   for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(cells[j*w+i]){
-   const x=minX+(i+.5)*CELL,z=minZ+(j+.5)*CELL;if((x===6&&z===-18)||(x===-18&&z===-18)||(x===-6&&z===6))continue;
+   // generation 2: each cell draws from its own stream, so a road changed elsewhere moves no building or tree
+   const random=gen2?cellRandom(seed^0x5bd1e995,i,j):sharedRandom;
+   const x=minX+(i+.5)*CELL,z=minZ+(j+.5)*CELL;if(!gen2&&((x===6&&z===-18)||(x===-18&&z===-18)||(x===-6&&z===6)))continue;
    const adjacent=nearby(world,x,z).some(edge=>pointDistance(x,z,edge.a,edge.b).distance<7),density=map.layout==='branches'?.36:.68;
    if(adjacent&&random()<density){
      const width=4.5+random()*.4,depth=4.5+random()*.4,baseY=Math.max(...[-1,1].flatMap(dx=>[-1,1].map(dz=>heightAt(world,x+dx*width/2,z+dz*depth/2))));

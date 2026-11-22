@@ -201,3 +201,85 @@ test('eduworld map: no generated building stands by a lesson place', () => {
     for (const p of lesson.landmarks) assert.ok(!world.buildings.some((b) => Math.abs(p.x - b.x) < b.width / 2 + 1.5 && Math.abs(p.z - b.z) < b.depth / 2 + 1.5), `seed ${seed}: a building by ${p.id}`);
   }
 });
+
+// generation 2 (new lessons): higher relief, islands bridged, fewer mazes and dead ends, per-cell random
+const gen1 = (map) => { const m = { ...map }; delete m.generation; return m; };
+
+test('eduworld map: a new lesson is generation 2 with relief 12; an old map without it is unchanged', () => {
+  const lesson = L.defaultLesson('english', 11);
+  assert.equal(lesson.map.generation, 2);
+  assert.equal(lesson.map.elevation, 12);
+  // hashes of maps saved before generation 2 (computed with the earlier map.js)
+  const before = { town: ['8bde8ea6', '58fc7903'], loops: ['0d1d8a4d', '6132f1c8'], branches: ['e2a4e193', 'f5e8080f'] };
+  for (const [layout, [plain, islands]] of Object.entries(before)) {
+    const old = gen1({ ...M.defaults(), layout, elevation: 8 });
+    assert.equal(M.generate(11, old).terrainHash, plain, `${layout}: an old map changed`);
+    assert.equal(M.generate(11, { ...old, terrain: 'archipelago' }).terrainHash, islands, `${layout}: an old archipelago changed`);
+    assert.equal(M.generate(11, { ...old, generation: 1 }).terrainHash, plain, 'generation 1 is the same as none');
+  }
+  assert.throws(() => M.generate(11, { ...M.defaults(), generation: 3 }), /MAP_SETTINGS/);
+});
+
+test('eduworld map: generation 2 archipelago gives every island roads, joined to the start by a bridge', () => {
+  let bridges = 0, oldUnroaded = 0;
+  for (const layout of ['town', 'loops', 'branches']) for (const seed of [11, 7919, 42, 123, 999]) {
+    const map = { ...M.defaults(), layout, terrain: 'archipelago' };
+    for (const [world, isNew] of [[M.generate(seed, map), true], [M.generate(seed, gen1(map)), false]]) {
+      const { width: W, depth: H, cells, cellSize: C } = world.terrain, piece = new Int32Array(W * H).fill(-1);
+      let count = 0;
+      for (let k = 0; k < W * H; k++) if (cells[k] && piece[k] < 0) {
+        const queue = [k]; piece[k] = count;
+        for (let t = 0; t < queue.length; t++) {
+          const c = queue[t], i = c % W, j = (c / W) | 0;
+          for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const a = i + di, b = j + dj, kk = b * W + a;
+            if (a >= 0 && b >= 0 && a < W && b < H && cells[kk] && piece[kk] < 0) { piece[kk] = count; queue.push(kk); }
+          }
+        }
+        count++;
+      }
+      const roaded = new Set(world.nodes.map((n) => piece[Math.floor((n.z - world.bounds.minZ) / C - 0.5) * W + Math.floor((n.x - world.bounds.minX) / C - 0.5)]));
+      if (isNew) {
+        assert.equal(roaded.size, count, `${layout}/${seed}: an island has no road`);
+        assert.equal(reachable(world).size, world.nodes.length, `${layout}/${seed}: an island's roads are cut off`);
+        for (const e of world.segments.filter((s) => s.type === 'bridge')) {
+          const a = world.nodeById.get(e.from), b = world.nodeById.get(e.to);
+          assert.ok(Math.abs(a.y - b.y) / Math.hypot(a.x - b.x, a.z - b.z) <= M.MAX_GRADE + 1e-3, 'a bridge too steep');
+          bridges++;
+        }
+      } else oldUnroaded += count - roaded.size;
+    }
+  }
+  assert.ok(bridges >= 10, `bridges built (${bridges})`);
+  assert.ok(oldUnroaded > 0, 'the old archipelago left islands without roads');
+});
+
+test('eduworld map: generation 2 loops are fewer and bigger with no dead ends; branches keep fewer dead ends', () => {
+  const stats = (map) => {
+    let junctions = 0, dead = 0;
+    for (const seed of [11, 7919, 42, 123]) {
+      const world = M.generate(seed, { ...map, shape: 'rectangle' }), degree = new Map();
+      assert.equal(reachable(world).size, world.nodes.length);
+      for (const e of world.segments) { degree.set(e.from, (degree.get(e.from) || 0) + 1); degree.set(e.to, (degree.get(e.to) || 0) + 1); }
+      junctions += [...degree.values()].filter((d) => d >= 3).length; dead += [...degree.values()].filter((d) => d === 1).length;
+    }
+    return { junctions, dead };
+  };
+  const loops = { ...M.defaults(), layout: 'loops' }, branches = { ...M.defaults(), layout: 'branches' };
+  const [newLoops, oldLoops, newBranches, oldBranches] = [loops, gen1(loops), branches, gen1(branches)].map(stats);
+  assert.ok(newLoops.junctions < oldLoops.junctions * 0.8, `loops junctions ${newLoops.junctions} vs ${oldLoops.junctions}`);
+  assert.ok(newLoops.dead <= 2, `loops dead ends ${newLoops.dead}`);
+  assert.ok(newBranches.dead < oldBranches.dead * 0.6 && newBranches.dead > 0, `branches dead ends ${newBranches.dead} vs ${oldBranches.dead}`);
+});
+
+test('eduworld map: in generation 2 a land change in one corner moves no building or tree elsewhere', () => {
+  const map = { ...M.defaults(), shape: 'rectangle' };
+  const far = (x) => x.x > -60 || x.z > -60;
+  const sig = (world) => [
+    world.buildings.filter(far).map((b) => [b.x, b.z, b.width, b.depth, b.height, b.color].join()).sort(),
+    world.trees.filter(far).map((t) => [t.id, t.x, t.z, t.scale].join()).sort(),
+  ];
+  const edit = { cellEdits: [{ i: 1, j: 1, land: false }] };
+  assert.deepEqual(sig(M.generate(11, { ...map, ...edit })), sig(M.generate(11, map)));
+  assert.notDeepEqual(sig(M.generate(11, gen1({ ...map, ...edit }))), sig(M.generate(11, gen1(map))), 'the old shared stream did move them');
+});
