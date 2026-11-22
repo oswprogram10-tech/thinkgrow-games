@@ -20,9 +20,15 @@ const PicoEngine = require('./shared/engine');
 
 const PORT = Number(process.env.PORT) || 8080;
 // engine.js is the same file for the server and every screen; it is served outside the role folders like tg-client.js.
-const ENGINE_FILE = path.join(__dirname, 'shared', 'engine.js');
-const serve = serveStatic(path.join(__dirname, 'public'), { mounts: { '/engine.js': ENGINE_FILE } });
-const SHARED_PATHS = new Set(['/tg-client.js', '/engine.js']);
+// render.js (the board drawing used by the student screen and the studio) and the pixel font are shared the same way.
+const SHARED_DIR = path.join(__dirname, 'shared');
+const MOUNTS = {
+  '/engine.js': path.join(SHARED_DIR, 'engine.js'),
+  '/render.js': path.join(SHARED_DIR, 'render.js'),
+  '/galmuri11-bold.woff2': path.join(SHARED_DIR, 'fonts', 'Galmuri11-Bold.woff2'),
+};
+const serve = serveStatic(path.join(__dirname, 'public'), { mounts: MOUNTS });
+const SHARED_PATHS = new Set(['/tg-client.js', ...Object.keys(MOUNTS)]);
 
 // ---------------------------------------------------------------- limits
 const TOTAL_GROUPS = 6;
