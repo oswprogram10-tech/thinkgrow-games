@@ -281,7 +281,7 @@
     if (hit) { const dist = hit.distanceTo(local.origin); if (!best || dist < best.dist) best = { ...item, ...box, dist }; }
    };
    for (const asset of ed.lesson.assets) { const box = this.boxOf({ kind: 'asset', id: asset.id }, world); if (box) test({ kind: 'asset', id: asset.id, name: A?.get(asset.assetId || 'builtin:' + asset.type)?.name || '물건' }, box); }
-   for (const place of ed.lesson.landmarks || []) test({ kind: 'landmark', id: place.id, name: place.name }, { x: place.x, z: place.z, y: M.heightAt(world, place.x, place.z), width: 3, depth: 3, height: 4, rotation: 0 });
+   for (const place of ed.lesson.landmarks || []) if (!place.space) test({ kind: 'landmark', id: place.id, name: place.name }, { x: place.x, z: place.z, y: M.heightAt(world, place.x, place.z), width: 3, depth: 3, height: 4, rotation: 0 });
    return best;
   }
 

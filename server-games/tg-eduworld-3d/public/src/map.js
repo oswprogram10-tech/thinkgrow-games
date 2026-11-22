@@ -363,7 +363,8 @@ function attachWater(world,areas){
  const cache=new Map();
  // options.anchors: the lesson's places ({x,z}). The automatic town keeps a road to each of them.
  // what the automatic town must keep a road under: the lesson's places and closed road pieces
- function anchorsFor(lesson){return [...(lesson?.landmarks||[]).map(p=>({x:p.x,z:p.z})),...(lesson?.closures||[]).filter(c=>c?.a&&c?.b).map(c=>({x:(c.a.x+c.b.x)/2,z:(c.a.z+c.b.z)/2}))];}
+ // (a place inside a building is in its room: no road is drawn to it)
+ function anchorsFor(lesson){return [...(lesson?.landmarks||[]).filter(p=>!p.space).map(p=>({x:p.x,z:p.z})),...(lesson?.closures||[]).filter(c=>c?.a&&c?.b).map(c=>({x:(c.a.x+c.b.x)/2,z:(c.a.z+c.b.z)/2}))];}
  function generate(seedValue,input,options={}){
   let gen2=false;
   const anchors=(Array.isArray(options.anchors)?options.anchors:[]).filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z)).map(p=>({x:p.x,z:p.z}));

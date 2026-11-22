@@ -36,6 +36,9 @@ function unknownAssetIds(lesson){
 const need=(condition,code,status=400)=>{if(!condition)throw new Fault(code,status);};
 const text=(value,max=80)=>{need(typeof value==='string'&&value.trim().length>0&&value.length<=max,'TEXT_INVALID');return value.trim();};
 const clone=Lessons.clone;
+// a building's entry commands, and whether a run's students have spaces (explore runs, and lesson runs of maps with buildings to enter)
+const SPACE_ACTIONS=['enter_prepare','enter_commit','enter_cancel','exit','return_to_entry','space_rescue'];
+const spacesIn=run=>Object.values(run.actors).some(a=>a.spaceId!==undefined);
 // The first phase of a round for this lesson's subject.
 const firstPhase=lesson=>lesson.subject==='english'?'checkpoint':lesson.subject==='social'?'guide':'work';
 class Classroom{
@@ -156,6 +159,8 @@ class Classroom{
   row.students.forEach(s=>{run.actors[s.id]={id:s.id,name:s.name,x:0,y:Lessons.heightAt(lesson,0,0),z:0,heading:Math.PI,lastSeq:0,help:false};});
   for(let i=0;i<row.students.length;i+=2)run.pairs.push(this.newPair(lesson,row.students.slice(i,i+2).map(s=>s.id),''));
   if(mode==='explore'){run.mode='explore';for(const a of Object.values(run.actors))Object.assign(a,{spaceId:'outdoor',floorId:'ground',spaceEpoch:0});}
+  // (a lesson with buildings to enter: its students can go in too, the one who walks a task to a place inside)
+  else if(Spaces.bindingList(lesson).length)for(const a of Object.values(run.actors))Object.assign(a,{spaceId:'outdoor',floorId:'ground',spaceEpoch:0});
   run.worldHash=Lessons.worldFor(lesson).fingerprint;this.data.runs[run.id]=run;row.currentRun=run.id;this.compactRuns(run.id);this.save();return this.snapshot(actor,classId);
  }
  runFor(actor,classId,runId){this.classFor(actor,classId);const row=this.data.classes[classId],run=this.data.runs[row.currentRun];need(run&&run.id===runId&&run.status==='running','RUN_STALE',409);return run;}
@@ -165,11 +170,27 @@ class Classroom{
  // One move of a walker (a student, or the teacher's demo avatar) in a lesson run: dt seconds at SPEED in 25 ms steps,
  // x then z, over walkable ground, roads and bridges (with their height) and walk surfaces (decks, stairs).
  // (Free exploration walks with Spaces.moveActor in server/spaces.cjs instead.)
+ // A task's checkpoint or place is reached in its own space: a place inside a building only in that room.
+ arrive(run,pair,task,a){
+  const at=p=>p&&(a.spaceId||'outdoor')===(p.space||'outdoor')&&Math.hypot(a.x-p.x,a.z-p.z)<1.25;
+  if(task.kind==='route'&&pair.phase==='checkpoint'&&at(task.checkpoint)){pair.phase='guide';this.save();}
+  if(['route','facility'].includes(task.kind)&&pair.phase==='travel'&&at(task.target))this.finish(run,pair);
+ }
+ // A lesson-mode run's entry commands and steps in a room: the runner only, through the explore runtime.
+ spaceCommand(run,pair,actor,input,receiptKey){
+  need(input.round===pair.round,'ROUND_STALE',409);need(pair.members.length===2&&pair.status==='active','PAIR_NOT_ACTIVE',409);
+  const a=run.actors[actor.id],task=this.task(run,pair);need(this.role(pair,actor.id)==='runner'&&a.spaceId!==undefined&&task.kind!=='program','RUNNER_REQUIRED',403);
+  let result;try{result=SpacesRuntime.command(this,run,actor,input);}catch(error){if(error.status===409)throw new Fault(error.message,409);throw error;}
+  if(input.action==='move'){this.arrive(run,pair,task,a);this.dirty=true;}
+  else{run.receipts[receiptKey]=clone(result);if(Object.keys(run.receipts).length>5000)delete run.receipts[Object.keys(run.receipts)[0]];this.save();}
+  return result;
+ }
  walk(run,mover,dx,dz,dt){
   const lesson=run.lesson,world=Lessons.worldFor(lesson),length=Math.max(1,Math.hypot(dx,dz));
   const advance=to=>{
    if(lesson.schema===2&&Spaces.nearWalkSurface(lesson,world,mover,to))Spaces.moveActor(lesson,world,mover,to);
-   else if(Lessons.canStep(lesson,mover,to)){
+   else if(!Lessons.canStep(lesson,mover,to)){if(lesson.schema===2&&Spaces.bindingList(lesson).length&&Spaces.canMove(lesson,world,{...mover,spaceId:'outdoor'},to))Spaces.moveActor(lesson,world,mover,to);} // (a building's access path)
+   else{
     mover.x=to.x;mover.z=to.z;
     const surf=MapModule.roadSurfaceAt(world,to.x,to.z,mover.y,lesson.closures);
     mover.y=surf?surf.height:Lessons.heightAt(lesson,to.x,to.z);
@@ -186,7 +207,7 @@ class Classroom{
  finish(run,pair){
   const key=pair.id+':'+pair.round;if(run.results[key])return;
   run.results[key]={pairId:pair.id,round:pair.round,navigator:pair.members[pair.round%2],runner:pair.members[(pair.round+1)%2],subject:run.lesson.subject,completedAt:this.now(),attempts:pair.attempts};
-  if(pair.round===0){pair.round=1;pair.phase=firstPhase(run.lesson);pair.message='역할을 바꾸었어요.';pair.work=[];pair.attempts=0;for(const member of pair.members){const a=run.actors[member];a.x=0;a.y=Lessons.heightAt(run.lesson,0,0);a.z=0;a.heading=Math.PI;if(run.mode==='explore')SpacesRuntime.reset(this,run,a);this.moves.delete(run.id+':'+member);}}
+  if(pair.round===0){pair.round=1;pair.phase=firstPhase(run.lesson);pair.message='역할을 바꾸었어요.';pair.work=[];pair.attempts=0;for(const member of pair.members){const a=run.actors[member];a.x=0;a.y=Lessons.heightAt(run.lesson,0,0);a.z=0;a.heading=Math.PI;if(run.mode==='explore'||a.spaceId!==undefined)SpacesRuntime.reset(this,run,a);this.moves.delete(run.id+':'+member);}}
   else pair.status='complete';
   this.save();
  }
@@ -212,6 +233,7 @@ class Classroom{
    }
   if(run.mode==='explore'){let result;try{result=SpacesRuntime.command(this,run,actor,input);}catch(error){if(error.status===409)throw new Fault(error.message,409);throw error;}if(input.action!=='move'){run.receipts[receiptKey]=clone(result);if(Object.keys(run.receipts).length>5000)delete run.receipts[Object.keys(run.receipts)[0]];this.save();}return result;}
   const pair=this.pairFor(run,actor.id);
+  if(SPACE_ACTIONS.includes(input.action)||(input.action==='move'&&(run.actors[actor.id]?.spaceId||'outdoor')!=='outdoor'))return this.spaceCommand(run,pair,actor,input,receiptKey);
   // a help request is always taken: a student waiting for a partner, or done, may need the teacher most
   if(input.action!=='help'){need(input.round===pair.round,'ROUND_STALE',409);need(pair.members.length===2&&pair.status==='active','PAIR_NOT_ACTIVE',409);}
   need(input.action==='help'||!run.frozen,'CLASS_FROZEN',409);const role=this.role(pair,actor.id),task=this.task(run,pair),a=run.actors[actor.id];let result={ok:true};
@@ -234,8 +256,8 @@ class Classroom{
     const now=this.now(),key=run.id+':'+actor.id,last=this.moves.get(key)??now-100,dt=Math.min(Math.max((now-last)/1000,0),.25);this.moves.set(key,now);
     const dx=Number(input.x),dz=Number(input.z);need(Number.isFinite(dx)&&Number.isFinite(dz)&&Math.abs(dx)<=1&&Math.abs(dz)<=1,'MOVEMENT_INVALID');
     this.walk(run,a,dx,dz,dt);a.lastSeq=input.seq;this.dirty=true;
-    if(task.kind==='route'&&pair.phase==='checkpoint'&&Math.hypot(a.x-task.checkpoint.x,a.z-task.checkpoint.z)<1.25){pair.phase='guide';this.save();}
-    if(['route','facility'].includes(task.kind)&&pair.phase==='travel'&&Math.hypot(a.x-task.target.x,a.z-task.target.z)<1.25)this.finish(run,pair);
+    if(a.pendingEntry&&Spaces.nearest(run.lesson,a)?.asset.id!==a.pendingEntry.instanceId)delete a.pendingEntry;
+    this.arrive(run,pair,task,a);
    }
    result={ok:true,x:a.x,y:a.y,z:a.z,seq:a.lastSeq};
   }else if(input.action==='work'){
@@ -345,12 +367,13 @@ class Classroom{
  // lessonless: the stream sends the lesson once (full message) and leaves it out of later updates.
  snapshot(actor,classId,{lessonless=false}={}){
   const row=this.classFor(actor,classId),run=this.data.runs[row.currentRun];
-  if(run?.mode==='explore')for(const a of Object.values(run.actors))SpacesRuntime.recover(this,run,a);
+  if(run&&(run.mode==='explore'||spacesIn(run)))for(const a of Object.values(run.actors))SpacesRuntime.recover(this,run,a);
   // (a student who came only after the run ended was never in it: nothing to show, not an error)
   if(!run||(actor.role==='student'&&!run.actors[actor.id]))return {actor:{id:actor.id,name:actor.name,role:actor.role},class:{id:row.id,title:row.title,...(actor.role==='teacher'?{turnedAway:(row.turnedAway||[]).length}:{})},run:null};
   const common={actor:{id:actor.id,name:actor.name,role:actor.role},class:{id:row.id,title:row.title},run:{id:run.id,status:run.status,frozen:run.frozen,practice:run.practice,...(lessonless?{}:{lesson:clone(run.lesson),assetRows:this.assetRows(run)}),layers:{sea:true,cave:true},hash:run.worldHash||Lessons.worldFor(run.lesson).fingerprint,players:Object.values(run.actors).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y??Lessons.heightAt(run.lesson,a.x,a.z),z:a.z,heading:a.heading,help:a.help,online:(this.connections.get(a.id)?.seen||0)>this.now()-15000})),completedRounds:Object.keys(run.results).length,totalRounds:Object.keys(run.results).length+run.pairs.filter(p=>p.members.length===2&&p.status==='active').reduce((sum,p)=>sum+2-p.round,0),process:run.process?clone(run.process):null,...(lessonless?{}:{processLessons:clone(run.lesson.processLessons||[])}),teacherDemo:(run.teacherDemo&&run.teacherDemo.active&&((run.teacherDemo.lastSeen||0)>this.now()-15000))?clone(run.teacherDemo):null}};
    if(run.teacherDemo&&run.teacherDemo.active&&((run.teacherDemo.lastSeen||0)<=this.now()-15000)){run.teacherDemo.active=false;this.dirty=true;}
   if(run.mode==='explore'){common.run.mode='explore';common.run.totalRounds=0;common.run.completedRounds=0;const where=this.locations(run);common.run.players=common.run.players.map(p=>({...p,...where.get(p.id)}));if(actor.role==='student')common.run.selfSequence=run.actors[actor.id].lastSeq;}
+  else if(spacesIn(run)){common.run.spaces=true;const where=this.locations(run);common.run.players=common.run.players.map(p=>({...p,...where.get(p.id)}));}
   if(actor.role==='teacher'){common.class.turnedAway=(row.turnedAway||[]).length;common.run.pairs=run.pairs.map(p=>({...clone(p),task:this.task(run,p)}));common.run.results=Object.values(run.results).map(clone);common.run.processResponses=Object.values(run.processResponses||{}).map(clone);return common;}
   // (a student sees whether others are connected, not who asked the teacher for help; the demo avatar is a position)
   common.run.players=common.run.players.map(p=>p.id===actor.id?p:{...p,help:false});

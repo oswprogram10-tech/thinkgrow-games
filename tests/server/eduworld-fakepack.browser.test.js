@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { ROOT, startTestGateway } from './helpers.js';
-import { pilotLesson, generatedLesson } from './eduworld-lessons.js';
+import { pilotLesson, generatedLesson, withPlaceInside } from './eduworld-lessons.js';
 
 const PACK_ID = 'eduworld-library';
 const require = createRequire(import.meta.url);
@@ -1166,22 +1166,27 @@ t('map view: road corners are round; bridge decks slope with the bridge; railing
 // student walks the roads to a building's door, enters with E (the room loads first), is inside for the other
 // student too, and goes out again with E. `standIns`: the room models of version 1 rooms are not in this
 // repository (see standInRooms); version 2 rooms are made from boxes and need none.
-async function walkInAndOut(klass, lesson, { standIns = false, inside = null, byWalking = false } = {}) {
+async function walkInAndOut(klass, lesson, { standIns = false, inside = null, byWalking = false, mode = 'explore' } = {}) {
   const context = await newContext();
   if (standIns) await standInRooms(context);
   const tc = await teacher(context, klass);
-  const s1 = await student(context, klass, 1);
-  const s2 = await student(context, klass, 2);
+  const first = await student(context, klass, 1);
+  const second = await student(context, klass, 2);
   const L = require(join(GAME_DIR, 'public', 'src', 'lessons.js')), S = require(join(GAME_DIR, 'public', 'src', 'spaces.js')), M = require(join(GAME_DIR, 'public', 'src', 'map.js'));
   await tc.frame.evaluate(async (data) => {
     const api = window.EduApi;
     const rec = await api.request('lessons', { method: 'POST', data });
     const pub = await api.request('lessons/' + rec.id + '/publish', { method: 'POST', data: { expectedVersion: rec.version } });
     const me = await api.request('me');
-    await api.request('start', { method: 'POST', data: { classId: me.actor.classId, lessonId: rec.id, revisionId: pub.revisions[0].id, mode: 'explore' } });
-  }, lesson);
+    await api.request('start', { method: 'POST', data: { classId: me.actor.classId, lessonId: rec.id, revisionId: pub.revisions[0].id, mode: data.mode } });
+  }, { ...lesson, mode });
+  // (in a lesson run the student who walks the task is the one who walks in; the other guides)
+  await first.frame.waitForFunction(() => window.EduWorldRoom.state()?.run?.status === 'running', null, { timeout: 30000 });
+  const walksFirst = mode === 'explore' || await first.frame.waitForFunction(() => window.EduWorldRoom.state().run.pair?.role, null, { timeout: 30000 }).then((h) => h.jsonValue()) === 'runner';
+  const [s1, s2] = walksFirst ? [first, second] : [second, first];
+  await s1.page.bringToFront(); // (the walker's page in front: a page behind others may have its move timer slowed)
   const f = s1.frame;
-  await f.waitForFunction(() => window.EduWorldRoom.state()?.run?.mode === 'explore', null, { timeout: 30000 });
+  await f.waitForFunction((m) => (window.EduWorldRoom.state()?.run?.mode || 'lesson') === m, mode, { timeout: 30000 });
   const me = () => f.evaluate(() => { const s = window.EduWorldRoom.state(); return s.run.players.find((p) => p.id === s.actor.id); });
   // the road path from the start to the library's access path, then the access path to its door
   const world = L.worldFor(lesson), binding = S.bindingList(lesson)[0], entry = S.resolve(lesson, binding.instanceId);
@@ -1193,9 +1198,12 @@ async function walkInAndOut(klass, lesson, { standIns = false, inside = null, by
   const pulse = (code, ms) => f.evaluate(([c, t]) => new Promise((done) => { document.dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })); setTimeout(() => { document.dispatchEvent(new KeyboardEvent('keyup', { code: c, bubbles: true })); done(); }, t); }), [code, ms]);
   const settled = async () => { let last = await me(); for (;;) { await s1.page.waitForTimeout(700); const now = await me(); if (Math.hypot(now.x - last.x, now.z - last.z) < 0.01) return now; last = now; } };
   const press = (code) => f.evaluate((c) => { for (const t of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(t, { code: c, key: 'e', bubbles: true })); }, code);
+  // (walking up the access path to a door is walking into it: the student may go in on the way, which ends the walk)
+  const inBuilding = (q) => q.spaceId === entry.spaceId;
   let p = await settled();
-  for (const point of route) {
+  walk: for (const point of route) {
     for (let guard = 0; guard < 12; guard++) {
+      if (inBuilding(p)) break walk;
       const dx = point.x - p.x, dz = point.z - p.z;
       if (Math.abs(dx) < 0.7 && Math.abs(dz) < 0.7) break; // (one move command can go 1.35: SPEED x its 0.25 s cap)
       const [code, d] = Math.abs(dx) >= Math.abs(dz) ? [dx > 0 ? 'KeyD' : 'KeyA', Math.abs(dx)] : [dz > 0 ? 'KeyS' : 'KeyW', Math.abs(dz)];
@@ -1203,24 +1211,37 @@ async function walkInAndOut(klass, lesson, { standIns = false, inside = null, by
       p = await settled();
     }
   }
-  const atDoor = await me();
-  assert.ok(Math.hypot(atDoor.x - entry.outside.x, atDoor.z - entry.outside.z) < 1.15, `at the door (${atDoor.x.toFixed(2)}, ${atDoor.z.toFixed(2)}); page problems: ${JSON.stringify(problems.slice(-6))}`);
-  await f.waitForFunction(() => /들어가기/.test(document.querySelector('[data-entry="action"]')?.textContent || ''), null, { timeout: 10000 });
-  // (byWalking: keep walking into the door instead of E)
+  const diagnose = async () => `page problems: ${JSON.stringify(problems.filter((x) => !/503|Failed to load|GLB load failed|GL Driver/.test(x.text)).slice(-6))}; page: ${await f.evaluate(() => JSON.stringify({ hint: document.querySelector('[data-entry="hint"]')?.textContent, location: document.querySelector('[data-entry="location"]')?.textContent, notice: document.getElementById('room-notice')?.textContent }))}`;
   const intoDoor = Math.abs(entry.outward.x) > Math.abs(entry.outward.z) ? (entry.outward.x > 0 ? 'KeyA' : 'KeyD') : (entry.outward.z > 0 ? 'KeyW' : 'KeyS');
-  if (byWalking) await pulse(intoDoor, 1600); else await press('KeyE');
+  if (!inBuilding(await settled())) {
+    const atDoor = await me();
+    assert.ok(Math.hypot(atDoor.x - entry.outside.x, atDoor.z - entry.outside.z) < 1.15, `at the door (${atDoor.x.toFixed(2)}, ${atDoor.z.toFixed(2)}); ${await diagnose()}`);
+    if (byWalking) await pulse(intoDoor, 1600);
+  }
+  if (!byWalking) {
+    // E: if walking up to the door already took the student in, out with E first, then in again with E
+    if (inBuilding(await settled())) {
+      await f.waitForFunction(() => /나가기/.test(document.querySelector('[data-entry="action"]')?.textContent || ''), null, { timeout: 10000 });
+      await press('KeyE');
+      await f.waitForFunction(() => { const s = window.EduWorldRoom.state(); return s.run.players.find((p) => p.id === s.actor.id)?.spaceId === 'outdoor'; }, null, { timeout: 15000 });
+      await s1.page.waitForTimeout(1200); // (the pause after a change of space)
+    }
+    await f.waitForFunction(() => /들어가기/.test(document.querySelector('[data-entry="action"]')?.textContent || ''), null, { timeout: 10000 });
+    await press('KeyE');
+  }
   await f.waitForFunction((space) => { const s = window.EduWorldRoom.state(); return s.run.players.find((p) => p.id === s.actor.id)?.spaceId === space; }, entry.spaceId, { timeout: 30000 })
-    .catch(async (e) => { throw Error(`not inside: ${await f.evaluate(() => document.querySelector('[data-entry="hint"]')?.textContent)} (${e.message.split('\n')[0]})`); });
+    .catch(async (e) => { throw Error(`not inside: ${await diagnose()} (${e.message.split('\n')[0]})`); });
   assert.match(await f.evaluate(() => document.querySelector('[data-entry="location"]')?.textContent || ''), /1층/);
   await s2.frame.waitForFunction((space) => window.EduWorldRoom.state().run.players.some((p) => p.spaceId === space), entry.spaceId, { timeout: 15000 });
   // out again: the room's spawn is by its exit (byWalking: walk away from it, then back out through it)
   if (inside) await inside({ s1, s2, entry });
+  const insideEpoch = (await me()).spaceEpoch;
   if (byWalking) { await s1.page.waitForTimeout(1200); await pulse('KeyW', 700); await settled(); await pulse('KeyS', 2500); }
   else { await f.waitForFunction(() => /나가기/.test(document.querySelector('[data-entry="action"]')?.textContent || ''), null, { timeout: 10000 }); await press('KeyE'); }
   await f.waitForFunction(() => { const s = window.EduWorldRoom.state(); return s.run.players.find((p) => p.id === s.actor.id)?.spaceId === 'outdoor'; }, null, { timeout: 15000 });
   const out = await me();
   assert.ok(Math.hypot(out.x - entry.outside.x, out.z - entry.outside.z) < 3, 'outside by the door');
-  assert.equal(out.spaceEpoch, 2);
+  assert.equal(out.spaceEpoch, insideEpoch + 1);
 }
 
 t('explore run: a student walks to a door, goes in with E and out again (version 1 shared room)', async () => {
@@ -1246,6 +1267,18 @@ t('explore run: walking into a made room (version 2) and out again: a fade, "안
       const walls = entry.profile.boxes.filter((b) => /^(wall-|door-lintel)/.test(b.name)).map((b) => b.name);
       assert.ok(shown.walls.length > 0 && shown.walls.length < walls.length, `walls shown: ${shown.walls.join(', ')}`);
       if (process.env.EDUWORLD_SHOTS) { await s1.page.waitForTimeout(1500); await s1.page.screenshot({ path: join(process.env.EDUWORLD_SHOTS, `room-${entry.profile.templateType}.png`) }); }
+    },
+  });
+});
+
+// Places inside (step 3): in a lesson run of a map with buildings to enter, the student who walks the task goes into
+// the building its place is in and sees the place marked in the room; the student who guides gets no doors.
+t('lesson run: the walking student goes into the building with the place and sees it there; the guide has no doors', async () => {
+  await walkInAndOut('c23', withPlaceInside(generatedLesson(['shop']), 'library', 'b-shop'), {
+    mode: 'lesson',
+    inside: async ({ s1, s2, entry }) => {
+      await s1.frame.waitForFunction(() => window.EduWorldRoom.metrics()?.interior?.places >= 1, null, { timeout: 15000 });
+      assert.equal(await s2.frame.evaluate(() => document.getElementById('building-entry')?.hidden), true, 'the guide has no doors');
     },
   });
 });

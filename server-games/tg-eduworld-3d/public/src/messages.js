@@ -91,6 +91,7 @@
   CURRICULUM_INVALID:'학년과 성취기준 정보의 형식을 확인해 주세요.',
   LANDMARKS_INVALID:'수업 목적지 목록의 형식을 확인해 주세요.',
   LANDMARK_INVALID:'수업 목적지의 이름이나 좌표를 확인해 주세요.',
+  LANDMARK_INSIDE_INVALID:'건물 안 목적지는 출입이 연결된 건물의 실내 바닥에 두어야 해요. 건물 출입을 다시 연결하거나 목적지를 옮겨 주세요.',
   REQUIRED_LANDMARKS:'공원·도서관·박물관·연못·집결지 목적지가 모두 필요합니다.',
   SOURCE_INVALID:'나눔 자료 번호가 올바르지 않습니다.',
   BODY_TOO_LARGE:'수업 자료가 너무 큽니다.',

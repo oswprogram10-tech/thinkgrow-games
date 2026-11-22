@@ -42,3 +42,11 @@ export function generatedLesson(types = ['library', 'shop', 'cafe', 'learning', 
   }
   return reviewed(lesson);
 }
+
+/** The lesson with a place moved into a joined building's room, at the first spot of its floor a student can walk to. */
+export function withPlaceInside(lesson, placeId, buildingId) {
+  const room = S.resolve(lesson, buildingId).profile;
+  let spot = null;
+  for (let z = -room.depth / 2 + 1; z < room.depth / 2 - 2 && !spot; z += 0.5) for (let x = -room.width / 2 + 1; x < room.width / 2 - 1 && !spot; x += 0.5) if (S.roomReach(room, { x, z })) spot = { x, z };
+  return reviewed(L.validateDraft({ ...lesson, landmarks: lesson.landmarks.map((p) => (p.id === placeId ? { ...p, ...spot, space: 'interior:' + buildingId } : p)) }));
+}

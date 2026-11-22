@@ -1,6 +1,9 @@
 (() => {
  'use strict';const S=window.EduSpaces;
  const explain={ENTRANCE_TOO_FAR:'문 앞의 접근 통로에서 다시 시도해 주세요.',INTERIOR_NOT_READY:'이 건물의 실내를 아직 준비하고 있어요.',SPACE_STALE:'위치가 바뀌었습니다. 현재 위치에서 다시 시도해 주세요.',ENTRY_EXPIRED:'진입 준비 시간이 지났습니다. 다시 시도해 주세요.',EXIT_TOO_FAR:'출구 가까이에서 나가기를 눌러 주세요.',CLASS_FROZEN:'선생님이 잠시 멈췄어요.',INTERIOR_ACCESS_BLOCKED:'길에서 문까지 안전한 통로를 찾지 못했습니다. 건물 위치나 회전을 조정해 주세요.',INTERIOR_ENTRANCE_INVALID:'입구 좌표가 건물 범위를 벗어났습니다. 건물 중심을 기준으로 좌표와 방향을 확인해 주세요.',INTERIORS_INVALID:'이 지도에 저장할 출입 연결 수와 형식을 확인해 주세요.',INTERIOR_ASSET_MISMATCH:'이 건물에 맞는 체험 실내가 없습니다.'};
+ // where buildings are entered: explore runs; and lesson runs of maps with buildings, for the student who walks
+ // the task (the teacher sees them all)
+ const spaceRun=state=>state?.run?.mode==='explore'||Boolean(state?.run?.spaces)&&(state.actor.role==='teacher'||state.run.pair?.role==='runner');
  class EntryControls{
   constructor(root,{getState,getView,send,refresh=async()=>{},onTransition=()=>{},onError=()=>{}}){
    this.root=root;this.getState=getState;this.getView=getView;this.send=send;this.refresh=refresh;this.onTransition=onTransition;this.onError=onError;this.busy=false;this.closed=false;
@@ -21,7 +24,7 @@
   walk(x,z){
    const state=this.getState(),a=this.actor(),length=Math.hypot(x,z);
    if(length<.5){this.entryArmed=true;return;}
-   if(!a||this.busy||this.closed||state?.run?.mode!=='explore'||state.actor.role!=='student'||state.run.frozen||state.run.status!=='running'||state.run.process||Date.now()<(this.walkPause||0))return;
+   if(!a||this.busy||this.closed||!spaceRun(state)||state.actor.role!=='student'||state.run.frozen||state.run.status!=='running'||state.run.process||Date.now()<(this.walkPause||0))return;
    const dx=x/length,dz=z/length;
    if((a.spaceId||'outdoor')==='outdoor'){
     const entry=S.nearest(state.run.lesson,a),into=entry?-(dx*entry.outward.x+dz*entry.outward.z):0;
@@ -38,7 +41,7 @@
   async command(action){if(this.busy||this.closed)return;this.busy=true;this.onTransition();try{const a=this.actor();await this.send(action,{spaceEpoch:a?.spaceEpoch||0});await this.refresh();if(action==='exit'||action==='space_rescue')this.entryArmed=false;}catch(e){this.error(e);}finally{this.busy=false;this.walkPause=Date.now()+1000;this.update();this.onTransition();}}
   error(e){if(e.message==='ENTRY_CANCELLED')return;const text=explain[e.code||e.message]||window.EduMessages.explain(e,{role:(a=>a?a.role:'teacher')(this.getState()?.actor)});this.$('hint').textContent=text;this.onError(text);}
   async activate(){
-   const state=this.getState(),a=this.actor();if(this.busy||this.closed||state?.run?.mode!=='explore'||state.actor.role!=='student'||!a||state.run.frozen||state.run.status!=='running'||state.run.process)return;
+   const state=this.getState(),a=this.actor();if(this.busy||this.closed||!spaceRun(state)||state.actor.role!=='student'||!a||state.run.frozen||state.run.status!=='running'||state.run.process)return;
    if((a.spaceId||'outdoor')!=='outdoor'){const r=S.bySpace(state.run.lesson,a.spaceId);if(r&&Math.hypot(a.x-r.profile.exit.x,a.z-r.profile.exit.z)<=r.profile.exitRadius)await this.command('exit');return;}
    const entry=S.nearest(state.run.lesson,a);if(!entry)return;
    this.busy=true;this.cancelled=false;this.onTransition();this.$('hint').textContent='실내를 준비하고 있어요.';this.update();
@@ -56,7 +59,7 @@
    finally{clearTimeout(timer);this.rejectLoad=null;this.busy=false;this.walkPause=Date.now()+1000;this.exitArmed=false;this.onTransition();if(!this.closed)this.update();}
   }
   update(){
-   const state=this.getState(),run=state?.run;this.root.hidden=!run||run.mode!=='explore';if(this.root.hidden)return;
+   const state=this.getState(),run=state?.run;this.root.hidden=!run||!spaceRun(state);if(this.root.hidden)return;
    const teacher=state.actor.role==='teacher',a=this.actor(),inside=a&&(a.spaceId||'outdoor')!=='outdoor';
    if(this.busy&&(run.frozen||run.status!=='running')){this.cancelled=true;this.rejectLoad?.(Error('ENTRY_CANCELLED'));}
    this.$('observe-label').hidden=!teacher;

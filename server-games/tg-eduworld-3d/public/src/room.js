@@ -601,7 +601,7 @@
       renderTask();
     }
     if (pair) seq = Math.max(seq, pair.seq);
-    if(state.run?.mode==='explore'){seq=Math.max(seq,state.run.selfSequence||0);const mine=state.run.players.find(p=>p.id===state.actor.id),before=old?.run?.players?.find(p=>p.id===state.actor.id);if(mine?.spaceEpoch!==before?.spaceEpoch)clear();if(before&&mine&&(mine.spaceId||'outdoor')!==(before.spaceId||'outdoor'))fadeScene();}
+    if(state.run?.mode==='explore'||state.run?.spaces){if(state.run.mode==='explore')seq=Math.max(seq,state.run.selfSequence||0);const mine=state.run.players.find(p=>p.id===state.actor.id),before=old?.run?.players?.find(p=>p.id===state.actor.id);if(mine?.spaceEpoch!==before?.spaceEpoch)clear();if(before&&mine&&(mine.spaceId||'outdoor')!==(before.spaceId||'outdoor'))fadeScene();}
     entryControls?.update();
     const frozen = state.run?.frozen && state.actor.role === 'student';
     setBanner(frozen || blocked);
@@ -727,7 +727,7 @@
     const norm = Math.max(1, Math.hypot(x, z));
     busy = true;
     try {
-      await command('move', { x: x / norm, z: z / norm, seq: ++seq,...(state.run.mode==='explore'?{spaceEpoch:state.run.players.find(p=>p.id===state.actor.id)?.spaceEpoch||0}:{}) });
+      await command('move', { x: x / norm, z: z / norm, seq: ++seq,...(state.run.mode==='explore'||state.run.spaces?{spaceEpoch:state.run.players.find(p=>p.id===state.actor.id)?.spaceEpoch||0}:{}) });
     } catch (error) {
       if (['TAB_REPLACED', 'SESSION_EXPIRED', 'RUN_REPLACED'].includes(error.code)) block({ error: error.code });
       else if (error.code === 'RATE_LIMIT') { walkPausedUntil = Date.now() + 1500; notice(window.EduMessages.explain(error,{role:actorRole()})); }

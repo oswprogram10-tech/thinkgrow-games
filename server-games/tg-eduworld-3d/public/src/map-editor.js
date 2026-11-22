@@ -501,7 +501,7 @@
     const path=[];for(let id=end.id;id!==start.id;){const step=parent.get(id);path.unshift(step.edge);id=step.from;}
     return [startEdge,...path,endEdge];
    };
-   for(const target of next.landmarks){const path=routeEdges(target);if(!path.length)throw Error('ROAD_SPAWN_DISCONNECTED');for(const edge of path)selected.add(edge.id);}
+   for(const place of next.landmarks){const target=window.EduSpaces?.placePoint(next,place)||place,path=routeEdges(target);/* (a place inside: its building's door) */if(!path.length)throw Error('ROAD_SPAWN_DISCONNECTED');for(const edge of path)selected.add(edge.id);}
    if(!selected.size)throw Error('ROAD_GRAPH_INVALID');
    const byId=new Map(world.segments.map(edge=>[edge.id,edge]));
    for(const id of selected){const edge=byId.get(id);if(edge){nodeIds.add(edge.from);nodeIds.add(edge.to);}}
@@ -1139,11 +1139,14 @@
     ctx.save();ctx.globalAlpha=.72;ctx.translate(px(placement.x),pz(placement.z));ctx.rotate(-placement.rotation*Math.PI/180);ctx.fillStyle=placement.blocked?'#f0a39a':placement.roadPoint?'#8bd8c7':'#e6ca84';ctx.strokeStyle=placement.blocked?'#a3362a':placement.roadPoint?'#287968':'#8e6130';ctx.lineWidth=2;ctx.fillRect(-w*t.scale/2,-d*t.scale/2,w*t.scale,d*t.scale);ctx.strokeRect(-w*t.scale/2,-d*t.scale/2,w*t.scale,d*t.scale);if(building){const entrance=placement.entryLocal||selectedSpec.entrance||{x:0,z:d/2},markW=Math.min(2.4,w*.4),markD=Math.max(.7,d*.18);ctx.fillStyle='#fff5d9';ctx.fillRect(((entrance.x||0)*size-markW/2)*t.scale,((entrance.z??d/2)*size-markD/2)*t.scale,markW*t.scale,markD*t.scale);}ctx.restore();
     if(placement.roadPoint){ctx.save();ctx.strokeStyle='#287968';ctx.setLineDash([3,3]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px(placement.x),pz(placement.z));ctx.lineTo(px(placement.roadPoint.x),pz(placement.roadPoint.z));ctx.stroke();ctx.restore();}
    }
-   for(const p of this.lesson.landmarks){
-    const reachable=Boolean(L.path(this.lesson,{x:0,z:0},p));
+   const ready=L.checkReadiness(this.lesson).unreachableLandmarks;
+   for(const place of this.lesson.landmarks){
+    // (a place inside a building is drawn at the building's door)
+    const p=window.EduSpaces?.placePoint(this.lesson,place)||place;if(!p)continue;
+    const reachable=!ready.includes(place.id);
     ctx.fillStyle=reachable?'#b28b44':'#d9534f';ctx.beginPath();ctx.arc(px(p.x),pz(p.z),4,0,Math.PI*2);ctx.fill();
     ctx.font='10px sans-serif';ctx.fillStyle=reachable?'#405c3b':'#c9302c';
-    ctx.fillText(p.name+(reachable?'':' (단절)'),px(p.x)+6,pz(p.z)-5);
+    ctx.fillText(place.name+(place.space?' (건물 안)':'')+(reachable?'':' (단절)'),px(p.x)+6,pz(p.z)-5);
    }
    ctx.fillStyle='#3e7052';ctx.beginPath();ctx.arc(px(0),pz(0),4,0,Math.PI*2);ctx.fill();
    this.$('hash').textContent='MAP '+world.fingerprint;

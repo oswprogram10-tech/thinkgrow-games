@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { ROOT } from './helpers.js';
-import { pilotLesson, generatedLesson } from './eduworld-lessons.js';
+import { pilotLesson, generatedLesson, withPlaceInside } from './eduworld-lessons.js';
 
 const require = createRequire(import.meta.url);
 const GAME = join(ROOT, 'server-games', 'tg-eduworld-3d');
@@ -295,4 +295,68 @@ test('eduworld spaces (rooms): a lesson of made rooms refuses a shared room, and
   const plain = L.worldFor(lesson).fingerprint;
   const asVersion1 = L.worldFor({ ...lesson, interiorsVersion: 1 }).fingerprint;
   assert.notEqual(plain, asVersion1, 'the version is part of the fingerprint');
+});
+
+// ---- Step 3: lesson places inside buildings ----
+/** The generated town with its library place inside the library building and its museum place inside the museum. */
+const placesInside = () => withPlaceInside(withPlaceInside(generatedLesson(['library', 'culture', 'shop']), 'library', 'b-library'), 'museum', 'b-culture');
+
+test('eduworld spaces (places): a lesson place can be inside a building, on its floor, reached through its door', () => {
+  const lesson = placesInside();
+  const library = lesson.landmarks.find((p) => p.id === 'library');
+  assert.equal(library.space, 'interior:b-library');
+  assert.equal(L.checkReadiness(lesson).ready, true, L.checkReadiness(lesson).reasons.join(', '));
+  // outdoors it is found at its building's door; no road is drawn to its room coordinates
+  const door = S.placePoint(lesson, library), entry = S.resolve(lesson, 'b-library');
+  assert.deepEqual([door.x, door.z], [entry.outside.x, entry.outside.z]);
+  assert.ok(!M.anchorsFor(lesson).some((a) => a.x === library.x && a.z === library.z));
+  // refused: an unknown building, a spot in the furniture or outside the room, a malformed space
+  const withLibrary = (change) => ({ ...lesson, landmarks: lesson.landmarks.map((p) => (p.id === 'library' ? { ...p, ...change } : p)) });
+  const refused = (value) => { try { L.validateDraft(value); return 'accepted'; } catch (error) { return error.message; } };
+  assert.equal(refused(withLibrary({ space: 'interior:no-such-building' })), 'LANDMARK_INSIDE_INVALID');
+  const solid = entry.profile.boxes.find((b) => b.solid && !/^wall-/.test(b.name));
+  assert.equal(refused(withLibrary({ x: solid.x, z: solid.z })), 'LANDMARK_INSIDE_INVALID', 'in the furniture');
+  assert.equal(refused(withLibrary({ x: entry.profile.width, z: 0 })), 'LANDMARK_INSIDE_INVALID', 'beyond the walls');
+  assert.equal(refused(withLibrary({ space: 'library' })), 'LANDMARK_INVALID');
+});
+
+test('eduworld spaces (places, server): in a lesson run, the walking student takes the task into the building and arrives only there', () => {
+  const lesson = placesInside();
+  const clock = { t: 1e6 };
+  const data = empty();
+  data.classes.c1 = { id: 'c1', ownerId: null, title: '우리 반', code: null, students: [], currentRun: null };
+  const room = new Classroom(new MemoryStore(data), { classId: 'c1', packVersion: '1', now: () => clock.t, randomInt: () => 0 });
+  const who = (role, n) => ({ actor_id: `${role}-c1-${n}`, role, game_id: 'tg-eduworld-3d', class_id: 'c1', room_code: 'room', run_id: 'r1', version: '1.0.0', display_name: role === 'teacher' ? '선생님' : `학생${n}` });
+  const teacher = room.contextActor(who('teacher', 1)), students = [1, 2].map((n) => room.contextActor(who('student', n)));
+  const rec = room.createLesson(teacher, lesson), pub = room.publish(teacher, rec.id, rec.version);
+  const runId = room.start(teacher, { classId: 'c1', lessonId: rec.id, revisionId: pub.revisions[0].id }).run.id;
+  students.forEach((s, i) => room.connect(s, `tab-student-${i + 1}`));
+  const run = room.data.runs[runId], pair = run.pairs[0];
+  assert.equal(run.mode, undefined, 'a lesson run (not exploration)');
+  assert.ok(Object.values(run.actors).every((a) => a.spaceId === 'outdoor'), 'its students have spaces: the map has buildings to enter');
+  const runnerId = pair.members[(pair.round + 1) % 2], runner = students.find((s) => s.id === runnerId), a = run.actors[runnerId], tab = `tab-student-${students.indexOf(runner) + 1}`;
+  let request = 0;
+  const cmd = (input) => { try { return room.command(runner, { classId: 'c1', runId, round: pair.round, requestId: `req-${String(++request).padStart(6, '0')}`, spaceEpoch: a.spaceEpoch, ...input }, tab); } catch (error) { return { error: error.message }; } };
+  const task = room.task(run, pair);
+  assert.equal(task.target.space?.startsWith('interior:'), true, `the task's place (${task.target.id}) is inside`);
+  pair.phase = 'travel'; // (the guide has been given)
+  // at the same coordinates outdoors: not there
+  Object.assign(a, { x: task.target.x, z: task.target.z });
+  clock.t += 100; cmd({ action: 'move', x: 0, z: 0, seq: a.lastSeq + 1 });
+  assert.equal(pair.round, 0, 'not arrived outdoors');
+  // the access path can be walked in a lesson run too: from its start on the road to the door
+  const entry = S.bySpace(run.lesson, task.target.space);
+  Object.assign(a, { x: entry.binding.approach[0].x, z: entry.binding.approach[0].z });
+  for (let k = 0; k < 60 && Math.hypot(a.x - entry.outside.x, a.z - entry.outside.z) > 0.6; k++) { clock.t += 100; const dx = entry.outside.x - a.x, dz = entry.outside.z - a.z, n = Math.hypot(dx, dz); cmd({ action: 'move', x: dx / n, z: dz / n, seq: a.lastSeq + 1 }); }
+  assert.ok(Math.hypot(a.x - entry.outside.x, a.z - entry.outside.z) <= 0.6, `walked to the door (${a.x.toFixed(2)}, ${a.z.toFixed(2)})`);
+  // in, then to the place: arrived
+  const prepared = cmd({ action: 'enter_prepare', instanceId: entry.asset.id });
+  assert.equal(cmd({ action: 'enter_commit', token: prepared.token }).spaceId, task.target.space);
+  Object.assign(a, { x: task.target.x, z: task.target.z + 0.5 });
+  clock.t += 100; cmd({ action: 'move', x: 0, z: -1, seq: a.lastSeq + 1 });
+  assert.equal(pair.round, 1, 'arrived inside: the pair goes on to its next round');
+  assert.equal(a.spaceId, 'outdoor', 'the new round starts everyone outdoors at the start');
+  // the navigator (roles swap each round) cannot use the doors
+  const navigator = students.find((s) => s.id === pair.members[pair.round % 2]);
+  assert.throws(() => room.command(navigator, { classId: 'c1', runId, round: pair.round, requestId: 'req-nav-000001', action: 'enter_prepare', instanceId: entry.asset.id, spaceEpoch: 0 }, `tab-student-${students.indexOf(navigator) + 1}`), /RUNNER_REQUIRED/);
 });

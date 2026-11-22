@@ -261,6 +261,18 @@
   if(roomCache.size>2000)roomCache.delete(roomCache.keys().next().value); // (the least recently used)
   roomCache.set(key,p);return p;
  }
+ // ---- Places inside buildings (lesson.landmarks[].space = 'interior:<instanceId>', x and z in the room) ----
+ const SPACE=/^interior:[A-Za-z0-9_-]{1,64}$/;
+ // where a place is reached from outdoors: the place itself, or for a place inside, its building's door
+ function placePoint(lesson,place){if(!place?.space)return place;const entry=bySpace(lesson,place.space);return entry?{x:entry.outside.x,z:entry.outside.z,space:place.space,door:true}:null;}
+ // can a student walk in a room from where they come in to this point (0.25 grid, the student's size)
+ function roomReach(p,to){if(!interiorWalkable(p,to.x,to.z))return false;const step=.25,key=(x,z)=>Math.round(x/step)+','+Math.round(z/step),start={x:Math.round(p.spawn.x/step)*step,z:Math.round(p.spawn.z/step)*step};
+  if(!interiorWalkable(p,start.x,start.z))return false;const seen=new Set([key(start.x,start.z)]),queue=[start];
+  for(let i=0;i<queue.length;i++){const c=queue[i];if(Math.abs(c.x-to.x)<=step&&Math.abs(c.z-to.z)<=step)return true;
+   for(const [dx,dz]of [[step,0],[-step,0],[0,step],[0,-step]]){const x=c.x+dx,z=c.z+dz,k=key(x,z);if(!seen.has(k)&&interiorWalkable(p,x,z)){seen.add(k);queue.push({x,z});}}}
+  return false;}
+ // a lesson's places inside: each in a joined building, on its floor (LANDMARK_INSIDE_INVALID)
+ function checkPlaces(lesson){for(const place of lesson.landmarks||[]){if(place.space===undefined)continue;const entry=typeof place.space==='string'&&SPACE.test(place.space)&&bySpace(lesson,place.space);if(!entry||!interiorWalkable(entry.profile,place.x,place.z))fail('LANDMARK_INSIDE_INVALID');}}
  function versionFor(lesson){return bindingList(lesson).length?(lesson.interiorsVersion===2?2:1):2;}
  function entranceFor(spec,override=null){
   const source=override||spec.entrance||{x:0,z:spec.dimensions.depth/2,source:'inferred-front'};
@@ -456,5 +468,5 @@
   }
   return validate(lesson);
  }
- return Object.freeze({VERSION,GEN_VERSION,versionFor,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
+ return Object.freeze({VERSION,GEN_VERSION,versionFor,placePoint,roomReach,checkPlaces,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
 });

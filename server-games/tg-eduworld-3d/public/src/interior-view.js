@@ -36,6 +36,18 @@
    this.scene.add(model.scene);this.lastSpace=entry.spaceId;this.activeProfile=entry.profile.id;this.zoomBase=host?.zoom||1;this.trim(entry.profile.id);return true;
   }
   place(p,yaw,tilt,distance){const centerY=p.height/3;this.camera.position.set(Math.sin(yaw)*Math.cos(tilt)*distance,centerY+Math.sin(tilt)*distance,Math.cos(yaw)*Math.cos(tilt)*distance);this.camera.lookAt(0,centerY,0);this.camera.updateMatrixWorld(true);}
+  // the lesson's places in this room: a ring on the floor and the name above it; the task's goal ringed brighter
+  places(lesson,spaceId,goal){
+   const list=(lesson.landmarks||[]).filter(p=>p.space===spaceId),key=JSON.stringify([spaceId,list,goal?.space===spaceId?[goal.x,goal.z]:null]);
+   if(this.placeKey===key&&this.placeGroup?.parent===this.scene)return;this.placeKey=key;
+   if(this.placeGroup){this.placeGroup.parent?.remove(this.placeGroup);this.placeGroup.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();});}
+   const group=new T.Group();group.name='places';this.placeGroup=group;this.scene.add(group);
+   for(const p of list){const isGoal=goal&&goal.space===spaceId&&Math.hypot(goal.x-p.x,goal.z-p.z)<.01;
+    const ring=new T.Mesh(new T.RingGeometry(isGoal?.55:.45,isGoal?.8:.62,32),new T.MeshBasicMaterial({color:new T.Color(isGoal?0xe0a43c:0xb28b44).convertSRGBToLinear(),side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.03,p.z);group.add(ring);
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),font='700 26px sans-serif';ctx.font=font;const width=Math.max(160,Math.min(512,Math.ceil(ctx.measureText(p.name).width)+32));canvas.width=width;canvas.height=56;
+    ctx.fillStyle='#fffdf0';ctx.fillRect(0,0,width,56);ctx.fillStyle='#6d805d';ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.name,width/2,28);
+    const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;const sprite=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}));sprite.position.set(p.x,2.4,p.z);sprite.scale.set(2.2*width/256,.48,1);group.add(sprite);}
+  }
   avatar(id){
    const material=color=>new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness:1});
    const group=new T.Group(),body=new T.Mesh(new T.BoxGeometry(.45,.65,.35),material(0x4c805f));body.position.y=1.2;group.add(body);
@@ -68,11 +80,12 @@
     let near=2,far=120;for(let i=0;i<14;i++){const mid=(near+far)/2;if(fits(mid))far=mid;else near=mid;}this.fitDistance=far;}
    this.place(p,yaw,tilt,this.fitDistance/zoom);
    for(const part of this.cache.get(p.id).meshes){const name=part.parent?.name||'';part.visible=!((name.startsWith('wall-south')||name==='door-lintel')&&Math.cos(yaw)>.25)&&!(name.startsWith('wall-north')&&Math.cos(yaw)<-.25)&&!(name.startsWith('wall-east')&&Math.sin(yaw)>.25)&&!(name.startsWith('wall-west')&&Math.sin(yaw)<-.25);}
+   this.places(state.run.lesson,spaceId,host.interiorGoal);
    host.renderer.render(this.scene,this.camera);return true;
   }
   // what the room on screen is (for the screen's metrics): its id, how many boxes, which walls show
   describe(){const model=this.activeProfile&&this.cache.get(this.activeProfile);if(!model||!this.scene)return null;
-   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',meshes:model.meshes.length,walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort()};}
+   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort()};}
   dispose(){this.disposed=true;for(const controller of this.controllers.values())controller.abort();this.controllers.clear();this.clearScene();for(const model of this.cache.values())this.release(model);this.cache.clear();this.errors.clear();}
  }
  window.EduInteriorView=InteriorView;
