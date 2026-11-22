@@ -35,12 +35,12 @@ test('fraction_blitz builds a package that passes the app-rule check, with the S
   const built = buildPackage(GAME_DIR);
   assert.equal(built.ok, true, built.errors.join('\n'));
   assert.deepEqual(built.warnings, []);
-  assert.equal(built.fileName, 'tg-fraction-blitz-1.1.1.zip');
+  assert.equal(built.fileName, 'tg-fraction-blitz-1.2.0.zip');
   assert.ok(built.files.includes('thinkgrow-game-sdk.js'));
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
   const paths = readZip(built.zip).map((e) => e.path).sort();
-  assert.deepEqual(paths, ['fractions.js', 'game.js', 'index.html', 'manifest.json', 'result.js', 'thinkgrow-game-sdk.js']);
+  assert.deepEqual(paths, ['fonts/OFL.txt', 'fonts/nunito-900.woff2', 'fractions.js', 'game.js', 'index.html', 'manifest.json', 'result.js', 'thinkgrow-game-sdk.js']);
 });
 
 test('sources have no inline scripts, no on*= attributes, no external addresses and no old SDK', () => {
@@ -495,6 +495,8 @@ test('browser: keyboard only, and what a screen reader gets', { skip, timeout: 6
     assert.match(await page.locator('#announceFeedback').textContent(), /^(정답! \d+점\.|오답! 정답은 [\d과분의 ]+\.)$/, 'the result is read out');
     await page.clock.runFor(2700); // next question unlocks
     assert.match(await focused(), /choice-btn/, 'focus comes back to the new choices');
+    // Card and page colours change with every question.
+    assert.equal(await page.evaluate(() => document.body.dataset.palette), '1', 'the second question has the second colour pair');
     await page.keyboard.press('Enter');
     await page.clock.runFor(40000);
     await page.locator('#endScreen').waitFor({ state: 'visible' });
@@ -522,6 +524,13 @@ test('browser: the choices fit on phones (upright and sideways), a 40-character 
         await page.locator('#startBtn:not([disabled])').waitFor();
         // As in the shell: the HUD is shown and the alias is as long as the start info allows.
         await page.evaluate(() => { document.getElementById('hud').hidden = false; document.getElementById('playerNameTag').innerText = `참가자: ${'가'.repeat(40)}`; });
+        // The start screen fits its card: 도전 시작하기 is visible before anything is drawn.
+        const start = await page.evaluate(() => {
+          const card = document.getElementById('startScreen').getBoundingClientRect();
+          const btn = document.getElementById('startBtn').getBoundingClientRect();
+          return { card: [card.top, card.bottom], btn: [btn.top, btn.bottom] };
+        });
+        assert.ok(start.btn[0] >= start.card[0] && start.btn[1] <= start.card[1] && start.btn[1] <= h, `${w}x${h}: 도전 시작하기 ${start.btn} inside the card ${start.card}`);
         await page.click('#startBtn');
         await page.clock.runFor(900);
         const m = await page.evaluate(() => ({

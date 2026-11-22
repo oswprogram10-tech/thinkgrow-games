@@ -16,6 +16,8 @@ let correctCount = 0;
 let answeredCount = 0;
 let mistakes = []; // { left, right, answer, chosen }
 let current = null; // { key, left, right, answer, choices }
+let questionNo = 0; // picks the colour pair: card and page colours change with every question
+const PALETTES = 4; // [data-palette] rules in index.html
 let playing = false;
 let phase = 'idle'; // think (choices locked) | answer | feedback
 let enableAt = 0; // play time when the choices unlock
@@ -66,7 +68,7 @@ function applyConfig(config) {
 
 function showSettings() {
   $('settingsText').textContent = `${LEVELS[level]} · ${seconds}초`;
-  $('timeText').textContent = `${seconds}초`;
+  $('timeText').textContent = String(seconds);
   $('timerWrap').setAttribute('aria-valuemax', String(seconds));
   $('timerWrap').setAttribute('aria-valuenow', String(seconds));
 }
@@ -94,6 +96,7 @@ function startGame() {
   combo = 0;
   correctCount = 0;
   answeredCount = 0;
+  questionNo = 0;
   mistakes = [];
   playing = true;
   startedAt = performance.now();
@@ -105,6 +108,7 @@ function startGame() {
   $('endScreen').style.display = 'none';
   setCovered(false);
   $('scoreDisplay').innerText = `${score}점`;
+  drawTally();
   $('comboTag').innerText = '';
 
   if (canReport()) sdk.reportProgress(0).catch(() => {});
@@ -126,12 +130,12 @@ function tick() {
 
 function drawClock(t, report = true) {
   const left = Math.max(0, seconds * 1000 - t);
-  $('timerBar').style.transform = `scaleX(${left / (seconds * 1000)})`;
+  $('timerWrap').style.setProperty('--p', String(left / (seconds * 1000)));
   const whole = Math.floor(t / 1000);
   if (whole !== lastSecond) {
     lastSecond = whole;
     const secondsLeft = Math.ceil(left / 1000);
-    $('timeText').textContent = `${secondsLeft}초`;
+    $('timeText').textContent = String(secondsLeft);
     $('timerWrap').setAttribute('aria-valuenow', String(secondsLeft));
     if (report && playing && secondsLeft === 10 && seconds > 10) announce('10초 남았어요.');
     if (report && canReport() && whole > 0) sdk.reportProgress(Math.min(1, t / (seconds * 1000))).catch(() => {});
@@ -195,6 +199,8 @@ function symbol(value) {
 }
 
 function nextQuestion() {
+  document.body.dataset.palette = String(questionNo % PALETTES);
+  questionNo += 1;
   current = makeQuestion(level, Math.random, current?.key ?? null);
   const expr = $('mathExpr');
   expr.replaceChildren(fractionNode(current.left), symbol('×'), fractionNode(current.right), symbol('='), symbol('?'));
@@ -251,6 +257,13 @@ function selectAnswer(value, btn) {
     nextAt = t + WRONG_DELAY_MS;
   }
   $('scoreDisplay').innerText = `${score}점`;
+  drawTally();
+}
+
+/** The ✓/✗ counts at the top right of the card. */
+function drawTally() {
+  $('rightCount').textContent = String(correctCount);
+  $('wrongCount').textContent = String(answeredCount - correctCount);
 }
 
 function stopRun() {

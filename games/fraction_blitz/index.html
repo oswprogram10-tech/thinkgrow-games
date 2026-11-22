@@ -5,21 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>분수 블리츠</title>
   <style>
-    :root {
-      --bg: #0d0f17;
-      --card-bg: rgba(26, 31, 46, 0.85);
-      --border: rgba(255, 255, 255, 0.12);
-      --accent-blue: #3b82f6;
-      --accent-violet: #8b5cf6;
-      --accent-green: #10b981;
-      --accent-orange: #f59e0b;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
+    /* Direction "colour stage": a saturated card on a contrasting page, white heavy rounded numerals,
+       outlined pill choices, a ring timer and a ✓/✗ tally. Card and page colours change with every
+       question (data-palette on <body>). Only white text sits on the card colours (>= 5:1). */
+    @font-face {
+      font-family: 'Nunito Blitz';
+      src: url('./fonts/nunito-900.woff2') format('woff2');
+      font-weight: 900;
+      font-display: swap;
+      unicode-range: U+0020-007E, U+00D7; /* digits, Latin, × — Korean falls back to the system font */
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', system-ui, -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+    :root, [data-palette="0"] { --page: #ff4733; --card: #0b3fd6; }
+    [data-palette="1"] { --page: #ffc833; --card: #0a6e37; }
+    [data-palette="2"] { --page: #33beff; --card: #b52d17; }
+    [data-palette="3"] { --page: #ff8ac2; --card: #00636b; }
+    :root {
+      --ink: #111111;            /* text on the page colours (5.5:1 and up) */
+      --line: rgba(255, 255, 255, 0.7);
+      --num: 'Nunito Blitz', system-ui, -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      --ko: system-ui, -apple-system, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      --ok: #16a34a;
+      --no: #e11d48;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--ko); }
     body {
-      background: var(--bg);
-      color: var(--text);
+      background: var(--page);
+      color: #fff;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -27,220 +38,169 @@
       justify-content: center;
       padding: 16px;
       overflow-x: hidden;
+      transition: background-color 0.3s;
     }
 
     .game-container {
       width: 100%;
-      max-width: 540px;
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 28px 24px;
-      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
-      text-align: center;
+      max-width: 480px;
+      background: var(--card);
+      border-radius: 34px;
+      padding: 22px 20px 20px;
       position: relative;
-    }
-
-    .game-header {
       display: flex;
-      gap: 8px;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 20px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-    }
-    .badge {
-      background: rgba(139, 92, 246, 0.2);
-      border: 1px solid rgba(139, 92, 246, 0.4);
-      color: #c4b5fd;
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 9999px;
-      font-weight: 600;
-    }
-    .score-badge {
-      font-size: 18px;
-      font-weight: 700;
-      color: #38bdf8;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    /* A long alias (up to 40 characters) stays on one line. */
-    #playerNameTag { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .timer-row { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
-    .timer-bar-wrap {
-      flex: 1;
-      height: 8px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 9999px;
-      overflow: hidden;
-    }
-    .timer-bar {
-      height: 100%;
-      width: 100%;
-      background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
-      transform-origin: left center;
-    }
-    .time-text { font-size: 15px; font-weight: 700; color: var(--text); min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
-
-    .question-card {
-      background: rgba(15, 23, 42, 0.6);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 24px 16px;
-      margin-bottom: 24px;
-    }
-    .question-title {
-      font-size: 14px;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-    .math-expr {
-      font-size: 32px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-    }
-    .frac {
-      display: inline-flex;
       flex-direction: column;
-      vertical-align: middle;
-      text-align: center;
-      font-size: 26px;
+      transition: background-color 0.3s;
     }
-    .frac-top { border-bottom: 2px solid currentColor; padding: 0 4px; }
-    .frac-bot { padding: 0 4px; }
-    .num { display: inline-flex; align-items: center; gap: 4px; }
-    .choice-btn .frac { font-size: 20px; }
-    .choice-btn .frac-top { border-bottom-width: 2px; }
 
-    .choices-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 20px;
+    /* HUD: ring timer · name and score · ✓/✗ tally */
+    .game-header { display: flex; align-items: center; gap: 12px; }
+    .ring {
+      --p: 1;
+      flex: none;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: conic-gradient(#fff calc(var(--p) * 360deg), rgba(255, 255, 255, 0.25) 0);
+      display: grid; place-items: center;
     }
+    .ring .time-text {
+      width: 44px; height: 44px; border-radius: 50%; background: var(--card);
+      display: grid; place-items: center;
+      font: 900 20px/1 var(--num); color: #fff; font-variant-numeric: tabular-nums;
+      transition: background-color 0.3s;
+    }
+    .who { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    #playerNameTag { max-width: 100%; font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .score-badge { font: 900 20px/1.2 var(--num); white-space: nowrap; }
+    .tally {
+      flex: none;
+      display: flex; align-items: center; gap: 7px;
+      background: rgba(255, 255, 255, 0.16); border-radius: 999px; padding: 5px 7px;
+      font: 900 17px/1 var(--num);
+    }
+    .tally .dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; color: #fff; }
+    .tally .dot.ok { background: var(--ok); }
+    .tally .dot.no { background: var(--no); }
+    .tally .sep { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.4); }
+
+    /* Question */
+    .question-card { text-align: center; margin: 30px 0 26px; }
+    .question-title { font-size: 15px; font-weight: 700; color: #fff; }
+    .math-expr {
+      margin-top: 14px;
+      display: flex; align-items: center; justify-content: center; gap: 14px;
+      font: 900 52px/1 var(--num); color: #fff;
+    }
+    .math-expr .num { gap: 6px; }
+    .math-expr > span:not(.num) { font-size: 38px; }
+    .frac { display: inline-flex; flex-direction: column; align-items: center; text-align: center; }
+    .frac-top { border-bottom: 4px solid currentColor; padding: 0 6px 3px; }
+    .frac-bot { padding: 3px 6px 0; }
+    .num { display: inline-flex; align-items: center; gap: 4px; }
+
+    /* Choices: four outlined pills */
+    /* The question and choice areas keep their size even while empty (before the first question),
+       so the card does not grow at the start and the start screen always fits the card. */
+    .math-expr { min-height: 112px; }
+    .choices-grid { display: flex; flex-direction: column; gap: 10px; min-height: calc(4 * 66px + 3 * 10px); }
     .choice-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.4);
-      border-radius: 14px;
-      padding: 16px;
-      font-size: 20px;
-      font-weight: 600;
-      color: var(--text);
+      position: relative;
+      min-height: 66px;
+      border-radius: 999px;
+      border: 3px solid var(--line);
+      background: transparent;
+      color: #fff;
+      font: 900 22px/1 var(--num);
+      display: flex; align-items: center; justify-content: center;
       cursor: pointer;
       /* Not `all`: visibility must change at once when the start/end screen covers the board. */
-      transition: background-color 0.2s, border-color 0.2s, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.15s, opacity 0.15s;
     }
-    .choice-btn:not(:disabled):hover {
-      background: rgba(139, 92, 246, 0.2);
-      border-color: var(--accent-violet);
-      transform: translateY(-2px);
-    }
-    /* Locked choices (thinking time, after an answer) are dimmed; the judged ones are not. */
+    .choice-btn .frac-top { border-bottom-width: 3px; padding-bottom: 2px; }
+    .choice-btn .frac-bot { padding-top: 2px; }
+    .choice-btn:not(:disabled):hover { background: rgba(255, 255, 255, 0.14); }
+    .choice-btn:not(:disabled):active { transform: scale(0.98); }
+    .choice-btn:focus-visible, .btn-start:focus-visible, .btn-exit:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
     .choice-btn:disabled { cursor: default; }
-    .choice-btn:disabled:not(.correct):not(.wrong):not(.answer) { opacity: 0.6; }
-    .choice-btn.correct {
-      background: rgba(16, 185, 129, 0.3) !important;
-      border-color: #10b981 !important;
-      color: #6ee7b7 !important;
-    }
+    /* Locked choices (thinking time, after an answer) are dimmed; the judged ones are not. */
+    .choice-btn:disabled:not(.correct):not(.wrong):not(.answer) { opacity: 0.55; }
+    .key-hint { position: absolute; left: 22px; top: 50%; transform: translateY(-50%); font: 800 13px var(--num); color: #fff; }
+    .choice-btn.correct, .choice-btn.answer { background: #fff; border-color: #fff; color: var(--card); }
+    .choice-btn.correct .key-hint, .choice-btn.answer .key-hint { color: var(--card); }
+    .choice-btn.wrong { background: rgba(0, 0, 0, 0.28); border-color: transparent; color: #fff; }
     /* A mark besides the colour: ✓ right, ✗ wrong. */
     .choice-btn.correct::after, .choice-btn.answer::after, .choice-btn.wrong::after {
-      position: absolute; top: 4px; right: 10px; font-size: 18px; font-weight: 800;
+      position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+      width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+      font: 900 15px/1 var(--ko);
     }
-    .choice-btn.correct::after, .choice-btn.answer::after { content: '✓'; color: #6ee7b7; }
-    .choice-btn.wrong::after { content: '✗'; color: #fecaca; }
-    .choice-btn.answer {
-      border-color: #10b981 !important;
-      box-shadow: inset 0 0 0 2px #10b981;
-    }
-    .choice-btn.wrong {
-      background: rgba(239, 68, 68, 0.3) !important;
-      border-color: #ef4444 !important;
-      color: #fecaca !important;
-    }
+    .choice-btn.correct::after, .choice-btn.answer::after { content: '✓'; background: var(--ok); color: #fff; }
+    .choice-btn.wrong::after { content: '✗'; background: #fff; color: var(--no); }
 
-    .combo-tag {
-      font-size: 14px;
-      font-weight: 600;
-      color: #fbbf24;
-      min-height: 40px; /* two lines: the working after a wrong answer does not move the question */
-      margin-bottom: 8px;
-      line-height: 1.4;
-    }
-    .review { margin: 16px 0 0; font-size: 13px; color: var(--text-muted); text-align: left; }
-    .review ul { margin: 6px 0 0 18px; line-height: 1.6; }
+    /* Feedback and working: two lines kept free so nothing moves */
+    .combo-tag { order: 10; margin-top: 12px; min-height: 40px; font-size: 15px; font-weight: 800; line-height: 1.35; text-align: center; color: #fff; }
 
-    /* Start / Finish Overlay */
+    /* Start / end screens: the card itself */
     .screen-overlay {
-      position: absolute;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(13, 15, 23, 0.95);
-      border-radius: 24px;
+      position: absolute; inset: 0;
+      background: var(--card);
+      border-radius: 34px;
       overflow-y: auto; /* a long end screen scrolls inside the card instead of spilling out */
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      display: flex; flex-direction: column; align-items: center;
       justify-content: center;
       justify-content: safe center; /* when it overflows, start at the top so all of it can be scrolled to */
-      padding: 24px;
+      padding: 28px 24px;
       z-index: 10;
+      text-align: center;
+      transition: background-color 0.3s;
     }
-    .overlay-title {
-      font-size: 26px;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-    .overlay-desc {
-      font-size: 14px;
-      color: var(--text-muted);
-      margin-bottom: 24px;
-      line-height: 1.5;
-    }
+    .badge { display: inline-block; background: rgba(255, 255, 255, 0.18); color: #fff; font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
+    .overlay-badge { margin-bottom: 14px; }
+    .overlay-title { font: 900 34px/1.15 var(--num); margin-bottom: 10px; text-wrap: balance; }
+    .overlay-title .ko { font-family: var(--ko); font-weight: 800; }
+    .overlay-desc { font-size: 15px; font-weight: 600; line-height: 1.55; margin-bottom: 18px; text-wrap: balance; }
+    .settings { font-size: 14px; font-weight: 800; margin-bottom: 22px; background: rgba(0, 0, 0, 0.2); padding: 6px 14px; border-radius: 999px; }
+    .final-score { font: 900 64px/1.1 var(--num); margin: 4px 0 6px; }
     .btn-start {
-      background: #ffffff;
-      color: #000000;
-      font-size: 16px;
-      font-weight: 700;
-      border: none;
-      padding: 14px 36px;
-      border-radius: 9999px;
-      cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s;
+      min-width: 220px; min-height: 58px; padding: 0 30px;
+      background: #fff; color: var(--card); border: none; border-radius: 999px;
+      font-size: 18px; font-weight: 900; cursor: pointer;
+      transition: transform 0.15s;
     }
-    .btn-start:hover {
-      transform: scale(1.05);
-      box-shadow: 0 0 24px rgba(255, 255, 255, 0.4);
-    }
-    .hud { width: 100%; max-width: 540px; margin-top: 12px; display: flex; justify-content: flex-end; }
-    .btn-exit {
-      background: transparent; color: var(--text-muted); border: 1px solid var(--border);
-      font-size: 13px; font-weight: 600; padding: 8px 18px; border-radius: 9999px; cursor: pointer;
-    }
-    .btn-exit:hover { color: var(--text); border-color: var(--text-muted); }
-    .btn-exit:disabled { opacity: 0.5; cursor: default; }
-    .exit-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: 14px; color: var(--text); text-align: right; }
-    .btn-exit-yes { color: #fca5a5; border-color: rgba(248, 113, 113, 0.6); }
-    .notice { min-height: 20px; margin-top: 10px; font-size: 14px; font-weight: 600; color: #fbbf24; text-align: center; }
-    .overlay-badge { margin-bottom: 12px; }
-    .final-score { font-size: 48px; font-weight: 800; color: #38bdf8; margin: 12px 0; }
-    .status-line { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; min-height: 18px; }
-    .status-line.fail { color: #f87171; }
-    .settings { font-size: 14px; font-weight: 600; color: #c4b5fd; margin-bottom: 18px; }
+    .btn-start:not(:disabled):hover { transform: scale(1.03); }
+    .btn-start:disabled { opacity: 0.6; cursor: default; }
     .end-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .status-line { font-size: 14px; font-weight: 700; margin-bottom: 16px; min-height: 18px; }
+    .status-line.fail { background: rgba(0, 0, 0, 0.3); padding: 8px 14px; border-radius: 14px; }
+    .review { margin: 18px 0 0; font-size: 14px; font-weight: 700; text-align: left; }
+    .review ul { margin: 6px 0 0 18px; line-height: 1.6; font-weight: 600; }
+
+    /* Under the card, on the page colour */
+    .hud { width: 100%; max-width: 480px; margin-top: 12px; display: flex; justify-content: flex-end; }
+    .btn-exit { background: #fff; color: var(--ink); border: none; font-size: 14px; font-weight: 800; padding: 10px 18px; border-radius: 999px; cursor: pointer; }
+    .btn-exit:disabled { opacity: 0.5; cursor: default; }
+    .exit-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font-size: 14px; font-weight: 800; color: var(--ink); text-align: right; }
+    .btn-exit-yes { background: var(--ink); color: #fff; }
+    .notice { min-height: 20px; margin-top: 10px; font-size: 14px; font-weight: 800; color: var(--ink); text-align: center; }
+    .notice:not(:empty) { background: #fff; padding: 8px 16px; border-radius: 999px; }
     [hidden] { display: none !important; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     .covered > :not(.screen-overlay) { visibility: hidden; }
-    .choice-btn { position: relative; }
-    .key-hint { position: absolute; top: 6px; left: 10px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
     #endScreen:focus { outline: none; }
+
+    /* Short phones held upright: choices two by two so all four stay on screen. */
+    @media (max-height: 740px) and (max-width: 599px) {
+      body { padding: 8px; }
+      .game-container { padding: 16px 14px 14px; border-radius: 28px; }
+      .question-card { margin: 18px 0 16px; }
+      .math-expr { font-size: 44px; }
+      .math-expr { min-height: 96px; }
+      .choices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: calc(2 * 72px + 10px); }
+      .choice-btn { min-height: 72px; border-radius: 26px; }
+      .key-hint { left: 14px; top: 14px; transform: none; }
+      .choice-btn.correct::after, .choice-btn.answer::after, .choice-btn.wrong::after { right: 8px; top: 8px; transform: none; width: 24px; height: 24px; font-size: 12px; }
+      .screen-overlay { padding: 18px 14px; border-radius: 28px; }
+      .final-score { font-size: 52px; }
+    }
 
     /* Phone held sideways (and other short screens): question and choices side by side. */
     @media (max-height: 560px) and (min-width: 600px) {
@@ -250,36 +210,30 @@
         padding: 12px 18px;
         display: grid;
         grid-template-columns: 1fr 1fr;
-        grid-template-areas: "header header" "timer timer" "combo combo" "question choices";
-        column-gap: 16px;
+        grid-template-areas: "header header" "question choices" "combo combo";
+        column-gap: 18px;
+        border-radius: 26px;
       }
-      .game-header { grid-area: header; margin-bottom: 8px; padding-bottom: 8px; }
-      .timer-row { grid-area: timer; margin-bottom: 6px; }
-      .combo-tag { grid-area: combo; margin-bottom: 6px; }
-      .question-card { grid-area: question; margin-bottom: 0; padding: 12px; display: flex; flex-direction: column; justify-content: center; }
-      .choices-grid { grid-area: choices; margin-bottom: 0; gap: 8px; }
-      .choice-btn { padding: 8px; }
+      .game-header { grid-area: header; }
+      .question-card { grid-area: question; margin: 6px 0 0; align-self: center; }
+      .math-expr { font-size: 42px; }
+      .math-expr { min-height: 92px; }
+      .choices-grid { grid-area: choices; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; min-height: calc(2 * 62px + 8px); }
+      .choice-btn { min-height: 62px; border-radius: 22px; }
+      .key-hint { left: 12px; top: 10px; transform: none; }
+      .choice-btn.correct::after, .choice-btn.answer::after, .choice-btn.wrong::after { right: 8px; top: 8px; transform: none; width: 22px; height: 22px; font-size: 11px; }
+      .combo-tag { grid-area: combo; margin-top: 6px; }
       .hud, .notice { max-width: 860px; margin-top: 6px; }
-      .screen-overlay { padding: 12px; overflow-y: auto; justify-content: flex-start; }
-      .overlay-desc { margin-bottom: 6px; }
+      .screen-overlay { padding: 12px; justify-content: flex-start; border-radius: 26px; }
       /* The end screen fits the short card: 다시 도전하기 is in view without scrolling. */
       .overlay-badge { margin-bottom: 6px; }
-      .overlay-title { font-size: 20px; margin-bottom: 4px; }
-      .final-score { font-size: 32px; margin: 2px 0; }
+      .overlay-title { font-size: 22px; margin-bottom: 4px; }
+      .overlay-desc { margin-bottom: 6px; font-size: 14px; }
+      .settings { margin-bottom: 10px; }
+      .final-score { font-size: 36px; margin: 0 0 2px; }
+      .btn-start { min-height: 48px; }
       .status-line { margin-bottom: 8px; }
       .review { margin-top: 10px; }
-    }
-
-    /* Short phones held upright: less padding so the four choices stay on screen. */
-    @media (max-height: 700px) and (max-width: 599px) {
-      body { padding: 8px; }
-      .game-container { padding: 16px 14px; }
-      .game-header { margin-bottom: 12px; padding-bottom: 8px; }
-      .timer-row { margin-bottom: 10px; }
-      .question-card { padding: 14px 10px; margin-bottom: 14px; }
-      .choices-grid { margin-bottom: 0; }
-      .choice-btn { padding: 10px; }
-      .screen-overlay { padding: 14px; }
     }
 
     /* Classroom TV and big monitors: the same layout, larger. */
@@ -292,19 +246,19 @@
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
-      .choice-btn:not(:disabled):hover, .btn-start:hover { transform: none; }
+      .choice-btn:not(:disabled):active, .btn-start:not(:disabled):hover { transform: none; }
     }
   </style>
   <script type="module" src="./game.js"></script>
 </head>
-<body>
+<body data-palette="0">
 
 <div class="game-container">
   <!-- Start Screen -->
   <div class="screen-overlay" id="startScreen" role="dialog" aria-labelledby="startTitle" aria-describedby="startDesc">
     <div class="badge overlay-badge">5학년 2학기 · 분수의 곱셈</div>
-    <div class="overlay-title" id="startTitle">⚡ 분수 블리츠</div>
-    <div class="overlay-desc" id="startDesc">분수의 곱셈 문제를 빠르게 풀어 보세요! 답은 기약분수로 골라요.<br>제한 시간 안에 많이 맞힐수록, 연속으로 맞힐수록 점수가 높아요.<br>틀리면 풀이를 보여 주느라 시간이 조금 지나가요.</div>
+    <div class="overlay-title" id="startTitle">⚡ <span class="ko">분수 블리츠</span></div>
+    <div class="overlay-desc" id="startDesc">빨리, 연속으로 맞힐수록 점수가 올라가요.<br>틀리면 풀이를 보고 넘어가요.</div>
     <div class="settings" id="settingsText"></div>
     <button class="btn-start" id="startBtn" type="button" disabled>도전 시작하기</button>
   </div>
@@ -312,7 +266,7 @@
   <!-- End Screen -->
   <div class="screen-overlay" id="endScreen" style="display: none;" role="dialog" tabindex="-1" aria-labelledby="endTitle" aria-describedby="finalScoreText finalDescText">
     <div class="badge overlay-badge">도전 완료!</div>
-    <div class="overlay-title" id="endTitle">🎉 최종 점수</div>
+    <div class="overlay-title" id="endTitle"><span class="ko">최종 점수</span></div>
     <div class="final-score" id="finalScoreText">0점</div>
     <div class="overlay-desc" id="finalDescText"></div>
     <div class="status-line" id="sendStatus" role="status"></div>
@@ -325,16 +279,13 @@
 
   <!-- Active Game UI -->
   <div class="game-header">
-    <span class="badge" id="playerNameTag">참가자: 준비 중</span>
-    <span class="score-badge" id="scoreDisplay">0점</span>
+    <div class="ring" id="timerWrap" role="progressbar" aria-label="남은 시간(초)" aria-valuemin="0" aria-valuemax="30" aria-valuenow="30"><span class="time-text" id="timeText" aria-hidden="true">30</span></div>
+    <div class="who">
+      <span id="playerNameTag">참가자: 준비 중</span>
+      <span class="score-badge" id="scoreDisplay">0점</span>
+    </div>
+    <div class="tally" aria-hidden="true"><span class="dot ok">✓</span><span id="rightCount">0</span><span class="sep"></span><span id="wrongCount">0</span><span class="dot no">✗</span></div>
   </div>
-
-  <div class="timer-row">
-    <div class="timer-bar-wrap" id="timerWrap" role="progressbar" aria-label="남은 시간(초)" aria-valuemin="0" aria-valuemax="30" aria-valuenow="30"><div class="timer-bar" id="timerBar"></div></div>
-    <span class="time-text" id="timeText" aria-hidden="true">30초</span>
-  </div>
-
-  <div class="combo-tag" id="comboTag"></div>
 
   <div class="question-card">
     <div class="question-title">계산 결과를 기약분수로 고르세요</div>
@@ -342,6 +293,8 @@
   </div>
 
   <div class="choices-grid" id="choicesGrid"></div>
+
+  <div class="combo-tag" id="comboTag"></div>
 </div>
 
 <div class="hud" id="hud" hidden>
