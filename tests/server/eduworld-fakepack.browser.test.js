@@ -1075,12 +1075,28 @@ t('map editor: underground view in the 3D layer: draw a cave, open its view, wal
 // Island bridges (generation 2 archipelago): the deck follows the bridge's slope (a level deck stood out of
 // the road at the low end), the railings stop before a junction with a ground road, and the bridge's
 // surface lies over the ground and over the ground road's pale edges where they meet.
-t('map view: bridge decks slope with the bridge; railings stop before the junctions', async () => {
+t('map view: road corners are round; bridge decks slope with the bridge; railings stop before the junctions', async () => {
   const context = await newContext();
   const { page, frame: f } = await teacher(context, 'c20');
   await page.setViewportSize({ width: 1440, height: 900 });
   await f.waitForFunction(() => Boolean(window.EduWorldTeacher.mapEditor()?.e3d?.fold), null, { timeout: 30000 });
   await f.evaluate(() => window.EduWorldTeacher.mapEditor().e3d.fold(false));
+  await f.waitForFunction(() => { const v = window.EduWorldTeacher.mapEditor()?.view; return Boolean(v?.groundMesh && v.width > 2); }, null, { timeout: 30000 });
+  // roads on the ground: a bend's outer corner is road too (a round patch where roads meet), and the pale
+  // edges are drawn before the asphalt without depth, so the asphalt always lies over them
+  const ground = await f.evaluate(() => {
+    const ed = window.EduWorldTeacher.mapEditor(), world = window.EduLessons.worldFor(ed.lesson), scene = ed.view.scene;
+    const colour = (c) => new THREE.Color(c).convertSRGBToLinear().getHex();
+    const meshes = (c) => scene.children.filter((m) => m.isMesh && m.material?.color?.getHex() === colour(c));
+    const bend = world.nodes.find((n) => { const es = world.adjacency.get(n.id); if (es.length !== 2) return false; const d = es.map((e) => { const o = e.from === n.id ? e.b : e.a; return [Math.sign(o.x - n.x), Math.sign(o.z - n.z)]; }); return d[0][0] * d[1][0] + d[0][1] * d[1][1] === 0; });
+    const away = world.adjacency.get(bend.id).map((e) => { const o = e.from === bend.id ? e.b : e.a; return { x: Math.sign(bend.x - o.x), z: Math.sign(bend.z - o.z) }; });
+    const outer = { x: away[0].x + away[1].x, z: away[0].z + away[1].z }; // (the corner away from both roads)
+    let corner = false;
+    for (const m of meshes(0x7d897e)) { const a = m.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { const dx = a[i] - bend.x, dz = a[i + 2] - bend.z; if (Math.hypot(dx, dz) > 2 && dx * outer.x > 0.8 && dz * outer.z > 0.8) corner = true; } }
+    const edges = meshes(0xd9d2bd), asphalt = meshes(0x7d897e);
+    return { corner, order: edges.every((m) => m.renderOrder < Math.min(...asphalt.map((a) => a.renderOrder)) && m.material.depthWrite === false) };
+  });
+  assert.deepEqual(ground, { corner: true, order: true });
   await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); ed.lesson.seed = 999; ed.$('terrain').value = 'archipelago'; ed.applySettings(); });
   const hex = (c) => new THREE.Color(c).convertSRGBToLinear().getHex();
   await f.waitForFunction((deck) => window.EduWorldTeacher.mapEditor().view.scene.children.some((m) => m.isMesh && m.material?.color?.getHex() === deck), await f.evaluate((c) => new THREE.Color(c).convertSRGBToLinear().getHex(), 0xb5a995), { timeout: 30000 });

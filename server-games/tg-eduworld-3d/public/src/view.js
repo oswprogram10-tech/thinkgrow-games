@@ -18,6 +18,10 @@
    canvas.addEventListener('wheel',this.wheel,{passive:false});canvas.addEventListener('pointerdown',this.down);canvas.addEventListener('pointermove',this.move);for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,this.up);canvas.style.touchAction='none';
    this.observer=typeof ResizeObserver==='function'?new ResizeObserver(this.resize):null;this.observer?.observe(canvas);this.resize();this.raf=requestAnimationFrame(this.frame);
   }
+  // Road surfaces: the pale edges (sidewalks) are drawn first and keep no depth, the asphalt after them,
+  // so the asphalt always lies over an edge where the two overlap. On a slope the two are only 0.035
+  // apart and an edge poked through the asphalt of the crossing road.
+  roadLayer(mesh,asphalt){mesh.renderOrder=asphalt?2:1;if(!asphalt)mesh.material.depthWrite=false;return mesh;}
   mat(color){return new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness:1});}
   // Pixels drawn: at most 1.5x the screen's CSS pixels and at most 2.5 million in all (a 4K classroom TV at 1x would
   // otherwise draw 8.3 million with antialiasing every frame); the light mode draws at most 1x and 1.2 million.
@@ -40,7 +44,19 @@
    if(world.seafloor)this.buildSeafloor(world);
    this.buildCaveInterior(world);
    const ribbon=(width,offset)=>{const positions=[];for(const edge of world.segments){if(edge.type==='bridge'||edge.type==='ramp')continue;const pts=(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];const w=edge.width?(width*edge.width/6.4):width;for(let s=0;s+1<pts.length;s++){const pA=pts[s],pB=pts[s+1],length=Math.hypot(pB.x-pA.x,pB.z-pA.z);if(length<1e-6)continue;const dx=(pB.x-pA.x)/length,dz=(pB.z-pA.z)/length,n=Math.ceil(length/1.5);const p=(along,across)=>{const x=pA.x+dx*along-dz*across,z=pA.z+dz*along+dx*across;return [x,M.heightAt(world,x,z)+offset,z];};for(let i=0;i<n;i++)for(const [left,right]of [[-w/2,0],[0,w/2]]){const a=p(length*i/n,left),b=p(length*(i+1)/n,left),c=p(length*i/n,right),d=p(length*(i+1)/n,right);positions.push(...a,...c,...b,...b,...c,...d);}}}return positions;};
-   this.mesh(ribbon(6.4,.08),null,this.mat(0xd9d2bd));this.mesh(ribbon(4.6,.115),null,this.mat(0x7d897e));
+   // A round patch where roads on the ground meet (or end): each road's strips stop square at the point,
+   // which left the outer corner of a bend open and the inner one squared off.
+   const caps=(width,offset)=>{const positions=[],steps=20;
+    for(const node of world.nodes||[]){
+     const ground=(world.adjacency?.get(node.id)||[]).filter(e=>e.type!=='bridge'&&e.type!=='ramp');if(!ground.length)continue;
+     const base=M.heightAt(world,node.x,node.z);if(node.y!==undefined&&node.y>base+.25)continue; // (a raised point: a bridge's)
+     const r=width/2*Math.max(...ground.map(e=>(e.width||6.4)/6.4)),c=[node.x,base+offset,node.z];
+     const at=k=>{const a=k/steps*Math.PI*2,x=node.x+Math.cos(a)*r,z=node.z+Math.sin(a)*r;return [x,M.heightAt(world,x,z)+offset,z];};
+     for(let k=0;k<steps;k++)positions.push(...c,...at(k+1),...at(k));
+    }
+    return positions;};
+   this.roadLayer(this.mesh([...ribbon(6.4,.08),...caps(6.4,.08)],null,this.mat(0xd9d2bd)),false);
+   this.roadLayer(this.mesh([...ribbon(4.6,.115),...caps(4.6,.115)],null,this.mat(0x7d897e)),true);
   }
   buildBridgeStructures(world){
    if(!world.segments||!world.segments.length)return;
@@ -182,8 +198,8 @@
    // (the same heights over the surface as the roads on the ground: 0.02 / 0.04 put the ground road's
    // pale edge over the bridge's asphalt where the two meet)
    const borderPos=elevatedRibbon(6.4,0.08,edgeClip,4.6/2-0.15),asphaltPos=elevatedRibbon(4.6,0.115);
-   if(borderPos.length)this.mesh(borderPos,null,this.mat(0xd9d2bd));
-   if(asphaltPos.length)this.mesh(asphaltPos,null,this.mat(0x7d897e));
+   if(borderPos.length)this.roadLayer(this.mesh(borderPos,null,this.mat(0xd9d2bd)),false);
+   if(asphaltPos.length)this.roadLayer(this.mesh(asphaltPos,null,this.mat(0x7d897e)),true);
    if(railingPositions.length)this.mesh(railingPositions,null,this.mat(0x5a6358));
    if(pillarPositions.length)this.mesh(pillarPositions,null,this.mat(0x9a8f7c));
   }
