@@ -346,7 +346,7 @@ export function Dashboard({ s, onEnd, nav }: { s: Snapshot; onEnd: () => void; n
                   <tr key={st.studentId} className="hover:bg-slate-700/30">
                     <td className="py-2 px-1 font-semibold text-slate-200">
                       {st.nickname}
-                      {!st.connected && <span className="text-[10px] text-slate-400 ml-1">📴</span>}
+                      {!st.connected && s.status !== 'FINISHED' && <span className="text-[10px] text-slate-400 ml-1" title="연결 끊김">📴</span>}
                     </td>
                     <td className="py-2 px-1 w-24">
                       <div className="bar bg-slate-900 h-2">
