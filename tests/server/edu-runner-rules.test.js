@@ -8,9 +8,9 @@ import { ROOT } from './helpers.js';
 
 const Rules = createRequire(import.meta.url)(join(ROOT, 'server-games', 'tg-edu-runner-3d', 'public', 'js', 'game-rules.js'));
 
-/** A fixed course: one gate at 65 m and the objects we put on it. */
+/** A fixed course: one gate at 65 m and the objects we put on it. Without the golem unless asked (every hit a heart). */
 function setup(objects, rules = {}) {
-  const map = { rules: { speed: 'NORMAL', timeLimit: 7, maxLives: 3, ...rules }, questions: [{ correctAnswer: 'O' }, { correctAnswer: 'X' }] };
+  const map = { rules: { speed: 'NORMAL', timeLimit: 7, maxLives: 3, chaser: false, ...rules }, questions: [{ correctAnswer: 'O' }, { correctAnswer: 'X' }] };
   const course = { ...Rules.createCourse(map, () => 0.99), objects: objects.map((o, i) => ({ id: `t-${i}`, lane: 0, ...o })) };
   const p = { ...Rules.createProgress(map.rules), startedAt: 1 };
   const at = (timeMs, distance, extra = {}) => ({ timeMs, distance, ...extra });
@@ -115,4 +115,28 @@ test('rules: an event answer leaves out the used-up list (it only grows); a resu
   assert.equal(apply('interaction', at(2600, 30, { objectId: 't-0' })), null);
   assert.equal(Rules.progressFor(map, p, false, false).consumed, undefined);
   assert.deepEqual(Rules.progressFor(map, p).consumed, ['t-0']);
+});
+
+test('rules: with the golem a hit or a wrong answer is a stumble; another one within STUMBLE_MS is caught (a heart), then it starts over', () => {
+  const objs = [10, 20, 30, 40, 50].map((d) => ({ type: 'obstacle', subType: 'log', d }));
+  const { course, p, at, apply } = setup(objs, { chaser: true });
+  const hit = (i, t) => assert.equal(apply('interaction', at(t, objs[i].d, { objectId: `t-${i}` })), null);
+  hit(0, 2500);
+  assert.deepEqual([p.lives, p.caught, p.stumbleUntil], [3, 0, 2500 + Rules.STUMBLE_MS], 'the first hit: a stumble, no heart');
+  assert.equal(Rules.snapshot(p).stumble, Rules.STUMBLE_MS / 1000);
+  hit(1, 5000);
+  assert.deepEqual([p.lives, p.caught, p.stumbleUntil], [2, 1, 0], 'again while stumbling: caught');
+  hit(2, 9000);
+  assert.deepEqual([p.lives, p.caught], [2, 1], 'after a catch the next hit is a stumble again');
+  hit(3, 9000 + Rules.STUMBLE_MS + 500);
+  assert.deepEqual([p.lives, p.caught], [2, 1], 'the stumble was over: a new stumble');
+  // a wrong answer counts the same way (here while still stumbling: caught)
+  assert.equal(apply('gate', at(9000 + Rules.STUMBLE_MS + 1600, course.gateDist[0], { qIndex: 0, choice: 'X' })), null);
+  assert.deepEqual([p.answers[0].isCorrect, p.lives, p.caught, p.combo], [false, 1, 2, 0]);
+
+  // unlimited hearts: caught takes nothing and never ends the run
+  const u = setup(objs, { chaser: true, maxLives: 0 });
+  u.apply('interaction', u.at(2500, 10, { objectId: 't-0' }));
+  u.apply('interaction', u.at(5000, 20, { objectId: 't-1' }));
+  assert.deepEqual([u.p.lives, u.p.caught, u.p.eliminated], [0, 1, false]);
 });

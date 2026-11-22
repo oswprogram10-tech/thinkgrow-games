@@ -9,6 +9,9 @@
   // A coin that the magnet was pulling when it ran out is still counted for this long (the screen and the server
   // measure time a frame apart; without it the last pulled coins were refused and the run stopped).
   const MAGNET_GRACE_MS = 1000;
+  // The chaser (rules.chaser, on unless the teacher turns it off): a hit or a wrong answer makes the runner stumble and
+  // the golem close in; another one before STUMBLE_MS is over and it catches up (one heart). Without it every hit is a heart.
+  const STUMBLE_MS = 4000;
   function createCourse(map, random = Math.random) {
     const base = SPEED[map.rules.speed] || 12;
     const gap = map.rules.timeLimit * base * 1.4 + 38;
@@ -54,7 +57,7 @@
   }
   function createProgress(rules) {
     return { qIndex: 0, lives: rules.maxLives, score: 0, combo: 0, answers: [], coinCount: 0,
-      shield: false, hintActive: false, boostUntil: 0, magnetUntil: 0, invUntil: 0,
+      shield: false, hintActive: false, boostUntil: 0, magnetUntil: 0, invUntil: 0, stumbleUntil: 0, caught: 0,
       timeMs: 0, distance: 0, consumed: new Set(), finished: false, eliminated: false, endReason: null,
       out: false }; // out: no hearts left under the "keep going" rule (still answering, the score stays)
   }
@@ -65,6 +68,7 @@
       boostTimer: Math.max(0, p.boostUntil - p.timeMs) / 1000,
       magnetTimer: Math.max(0, p.magnetUntil - p.timeMs) / 1000,
       inv: Math.max(0, p.invUntil - p.timeMs) / 1000,
+      stumble: Math.max(0, p.stumbleUntil - p.timeMs) / 1000, caught: p.caught,
       finished: p.finished, eliminated: p.eliminated, endReason: p.endReason, out: !!p.out,
       consumed: withConsumed ? [...p.consumed] : undefined };
   }
@@ -98,6 +102,16 @@
     if (distance - p.distance > course.base * 1.4 * 1.55 * (timeMs - p.timeMs) / 1000 + 2) return '이동 거리가 올바르지 않습니다.';
     return null;
   }
+  /** A hit or a wrong answer that no shield took: a stumble, or (stumbling already, or no chaser) a heart. */
+  function hurt(map, p, timeMs, invMs) {
+    p.invUntil = timeMs + invMs;
+    if (map.rules.chaser !== false) {
+      if (!(p.stumbleUntil > timeMs)) { p.stumbleUntil = timeMs + STUMBLE_MS; return; }
+      p.stumbleUntil = 0; // caught: the golem lets go, the next hit is a stumble again
+      p.caught = (p.caught || 0) + 1;
+    }
+    if (map.rules.maxLives > 0 && !p.out) p.lives--;
+  }
   function applyEvent(map, course, p, kind, event, now = Date.now()) {
     if (p.finished || p.eliminated || p.endReason) return '이미 종료된 플레이입니다.';
     const error = movementError(course, p, event, now);
@@ -116,8 +130,7 @@
       } else if (p.shield) p.shield = false;
       else {
         p.combo = 0;
-        p.invUntil = event.timeMs + 2000;
-        if (map.rules.maxLives > 0 && !p.out) p.lives--;
+        hurt(map, p, event.timeMs, 2000);
       }
     } else if (kind === 'interaction') {
       const object = typeof event.objectId === 'string' ? objectById(course, event.objectId) : null;
@@ -130,10 +143,7 @@
           // still invulnerable here (the screen's timer can end a frame earlier): the hit does nothing
         } else {
           if (p.shield) p.shield = false;
-          else {
-            if (map.rules.maxLives > 0 && !p.out) p.lives--;
-            p.invUntil = event.timeMs + 1300;
-          }
+          else hurt(map, p, event.timeMs, 1300);
         }
       } else if (object.type === 'coin') {
         p.coinCount++;
@@ -164,5 +174,5 @@
     }
     return null;
   }
-  return { seededRandom, courseFor, COUNTDOWN_MS, COUNTDOWN_LAST_MS, SPEED, MAGNET_GRACE_MS, createCourse, createProgress, snapshot, applyEvent, hideAnswers, revealFor, progressFor };
+  return { seededRandom, courseFor, COUNTDOWN_MS, COUNTDOWN_LAST_MS, SPEED, MAGNET_GRACE_MS, STUMBLE_MS, createCourse, createProgress, snapshot, applyEvent, hideAnswers, revealFor, progressFor };
 });

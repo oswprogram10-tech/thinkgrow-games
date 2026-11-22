@@ -302,7 +302,7 @@ function restorePlayer(raw, map) {
   const p = Rules.createProgress(map.rules);
   const n = (key, min, max) => { p[key] = num(raw[key], min, max, p[key]); };
   n('qIndex', 0, map.questions.length); n('lives', 0, 1000); n('score', 0, 1e9); n('combo', 0, 1e6); n('coinCount', 0, 1e6);
-  n('boostUntil', 0, 1e12); n('magnetUntil', 0, 1e12); n('invUntil', 0, 1e12); n('timeMs', 0, 1e12); n('distance', 0, 1e9);
+  n('boostUntil', 0, 1e12); n('magnetUntil', 0, 1e12); n('invUntil', 0, 1e12); n('stumbleUntil', 0, 1e12); n('caught', 0, 1e6); n('timeMs', 0, 1e12); n('distance', 0, 1e9);
   p.qIndex = Math.floor(p.qIndex);
   p.shield = !!raw.shield; p.hintActive = !!raw.hintActive;
   p.finished = !!raw.finished; p.eliminated = !!raw.eliminated; p.out = !!raw.out;

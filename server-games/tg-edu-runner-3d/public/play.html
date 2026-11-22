@@ -44,7 +44,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--toy);outline-offset
 #qbox .cd .how{color:var(--gray);padding:3px 2px}
 
 /* feedback strip (right = mint, wrong = orange) */
-#expl{box-sizing:border-box;top:34%;left:50%;transform:translateX(-50%);width:min(560px,92vw);background:var(--orange);border:3px solid var(--ink);border-radius:22px;padding:14px 18px;text-align:center;font-size:clamp(1rem,3vw,1.3rem);font-weight:900;display:none;animation:pop .2s ease-out;word-break:keep-all}
+#expl{box-sizing:border-box;top:auto;bottom:168px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(560px,92vw);background:var(--orange);border:3px solid var(--ink);border-radius:22px;padding:8px 16px;text-align:center;font-size:clamp(.95rem,2.4vw,1.15rem);font-weight:900;display:none;animation:pop .2s ease-out;word-break:keep-all}
 #expl.good{background:var(--mint)}
 #expl small{display:block;margin-top:4px;font-weight:700;font-size:.85em}
 @keyframes pop{from{transform:translateX(-50%) scale(.85);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
@@ -105,6 +105,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--toy);outline-offset
   #soundToggle,#ttsToggle{width:34px;height:34px}
   #touch button{width:58px;height:58px}
   #oxPad{gap:8px;bottom:84px}
+  #expl{bottom:148px}
   #oxPad button{padding:4px 14px 4px 10px;font-size:.9rem}
 }
 /* short landscape screens (phones): the question goes to the left half so the O/X signs above the gates stay visible */
@@ -112,7 +113,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--toy);outline-offset
   #trackBarContainer{top:48px}
   #qbox{left:8px;transform:none;width:46vw;top:66px;padding:8px 12px;font-size:.95rem;text-align:left}
   #qbox .cd{justify-content:flex-start;margin-top:5px;font-size:.75rem}
-  #expl{top:auto;bottom:96px;font-size:.95rem;padding:8px 12px}
+  #expl{top:auto;bottom:124px;font-size:.95rem;padding:8px 12px}
   #itemHUD{bottom:auto;top:66px;left:auto;right:8px;align-items:flex-end}
   #fever{bottom:84px}
   #touch button{width:52px;height:52px}

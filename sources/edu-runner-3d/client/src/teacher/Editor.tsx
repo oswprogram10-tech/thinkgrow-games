@@ -312,8 +312,8 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
                 value={r.chaser === false ? '0' : '1'}
                 onChange={e => setRules({ chaser: e.target.value === '1' })}
               >
-                <option value="1">나옴 (긴장감)</option>
-                <option value="0">안 나옴 (저학년·무서워하는 학생)</option>
+                <option value="1">나옴 (부딪히면 바짝 쫓아옴, 4초 안에 또 부딪히면 잡힘)</option>
+                <option value="0">안 나옴 (부딪힐 때마다 하트 −1, 저학년)</option>
               </select>
             </div>
           </div>

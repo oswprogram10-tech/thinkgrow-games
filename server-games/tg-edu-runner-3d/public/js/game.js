@@ -19,7 +19,10 @@ const $ = id => document.getElementById(id);
 const overlay = $('overlay');
 
 const SPEED = Rules.SPEED;
-const MAX_BOOST = 1.4;
+const MAX_BOOST = 1.4; // the top speed (the server's movement check allows up to this, times 1.55 while boosting)
+// The golem waits out of sight behind the camera and comes up only when the runner stumbles.
+const CHASER_FAR = 12;
+const CHASER_CLOSE = 1.5;
 const LANE_X = 2;
 const WAIT_BEFORE_GATE = 14; // m: where "stop and choose" stands (the course keeps 32 m before a gate free of objects)
 const THEMES = {
@@ -325,6 +328,11 @@ const monsterBlob = new THREE.Mesh(
 monsterBlob.rotation.x = -Math.PI / 2;
 monsterBlob.position.y = 0.03;
 
+// Smaller than before and turned to run the same way as the student: from the low camera it is seen from behind,
+// low in the picture, without hiding the track ahead.
+monsterGroup.scale.setScalar(0.62);
+monsterGroup.rotation.y = Math.PI;
+monsterBlob.scale.setScalar(0.62);
 scene.add(monsterGroup, monsterBlob);
 
 /* =============== 완전 무봉제 연속 롤러코스터 도로 (Seamless Road Ribbon) =============== */
@@ -879,7 +887,9 @@ function initRun(resume) {
     base, gateDist, finishDist, qi, state: 'run', time: (resume?.timeMs || 0) / 1000,
     d: startDist,
     lane: 0, x: 0, y: 0, vy: 0, sliding: 0,
-    boost: Math.min(MAX_BOOST, 1 + (resume?.combo || 0) * 0.08), inv: resume?.inv || 0, stun: 0, shake: 0,
+    boost: 1, inv: resume?.inv || 0, stun: 0, shake: 0,
+    stumble: resume?.stumble || 0, // seconds the golem is right behind after a stumble (another hit then = caught)
+    grab: 0, caught: resume?.caught || 0,
     lives: resume ? resume.lives : game.rules.maxLives, score: resume ? resume.score : 0,
     combo: resume?.combo || 0, answers: resume && resume.answers ? resume.answers : [],
     courseIndex: 0, consumed: new Set(resume?.consumed || []), explTimer: 0,
@@ -890,8 +900,8 @@ function initRun(resume) {
     reveals: [], // answers of the gates passed in this run (told after each gate)
     review: resume?.review || null, // every answer, once the run has ended
     boostTimer: resume?.boostTimer || 0,
-    monsterDist: 5.2,
-    monsterTargetDist: 5.2,
+    monsterDist: CHASER_FAR,
+    monsterTargetDist: CHASER_FAR,
     monsterRoar: 0,
     lastStepSw: 0,
     coinCount: resume && resume.coinCount ? resume.coinCount : 0,
@@ -902,14 +912,14 @@ function initRun(resume) {
 
   if (LOCAL_RULES) localProgress = null;
   camSmoothY = getTrackY(startDist);
-  const mGroundY = getTrackY(startDist - 5.2);
+  const mGroundY = getTrackY(startDist - CHASER_FAR);
   monsterGroup.visible = chaserOn();
   monsterBlob.visible = chaserOn();
   spokenQ = -1;
   setOxPad(false);
-  monsterGroup.position.set(0, mGroundY, -(startDist - 5.2));
-  monsterGroup.rotation.x = -Math.atan(getTrackSlope(startDist - 5.2));
-  monsterBlob.position.set(0, mGroundY + 0.03, -(startDist - 5.2));
+  monsterGroup.position.set(0, mGroundY, -(startDist - CHASER_FAR));
+  monsterGroup.rotation.x = -Math.atan(getTrackSlope(startDist - CHASER_FAR));
+  monsterBlob.position.set(0, mGroundY + 0.03, -(startDist - CHASER_FAR));
   const dv = $('dangerVignette');
   if (dv) dv.classList.remove('active');
 
@@ -1102,24 +1112,47 @@ function applyPowerup(type) {
   if (type === 'SHIELD') {
     S.shield = true;
     shieldMesh.visible = true;
-    spawnParticles(S.x, 1.2, -S.d, 0x38bdf8, 25, 0.8);
-    showExpl('🛡️ 세이프 실드 획득! (오답/충돌 1회 면제)', true, 1200);
+    spawnParticles(S.x, 1.2, -S.d, 0x38bdf8, 10, 0.6);
+    showExpl('🛡️ 실드 · 한 번 막아 줘요', true, 1000);
   } else if (type === 'MAGNET') {
     S.magnetTimer = 8.0;
-    spawnParticles(S.x, 1.2, -S.d, 0xf59e0b, 25, 0.8);
-    showExpl('🧲 코인 자석 발동! (주변 코인 자동 흡수)', true, 1200);
+    spawnParticles(S.x, 1.2, -S.d, 0xf59e0b, 10, 0.6);
+    showExpl('🧲 자석 · 코인이 끌려와요', true, 1000);
   } else if (type === 'HINT') {
     S.hintActive = true;
-    spawnParticles(S.x, 1.2, -S.d, 0xa855f7, 25, 0.8);
-    showExpl('🔮 힌트 지우개 획득! (다음 게이트 오답 소거)', true, 1200);
+    spawnParticles(S.x, 1.2, -S.d, 0xa855f7, 10, 0.6);
+    showExpl('🔮 힌트 · 다음 문제의 틀린 쪽이 흐려져요', true, 1000);
   } else if (type === 'BOOST') {
     S.boostTimer = 5.0;
-    S.monsterTargetDist = 8.8; // 피버 질주로 몬스터를 멀리 따돌림!
+    S.stumble = 0; // the golem is left behind
     sfx.boost();
-    spawnParticles(S.x, 1.2, -S.d, 0xec4899, 35, 1.2);
-    showExpl('🪽 피버 윙 부스트 발동! (5초간 무적 질주)', true, 1200);
+    spawnParticles(S.x, 1.2, -S.d, 0xec4899, 12, 0.8);
+    showExpl('🪽 부스트 · 5초 동안 무적', true, 1000);
   }
   updateHud();
+}
+
+/**
+ * A hit or a wrong answer no shield took, as the rules count it: a stumble (the golem comes up behind), or, while still
+ * stumbling, caught (a heart, when there are hearts). Without the golem it is just the hit. Returns the message.
+ */
+function stumble(what) {
+  S.shake = 0.45;
+  const heart = game.rules.maxLives > 0 && !S.out ? ' ❤−1' : '';
+  if (!chaserOn()) return `${what}${heart}`;
+  sfx.monsterRoar();
+  if (S.stumble > 0) {
+    S.stumble = 0;
+    S.caught++;
+    S.grab = 0.9;
+    S.stun = 0.8;
+    S.monsterRoar = 1.5;
+    return `${what} 골렘에게 잡혔어요!${heart}`;
+  }
+  S.stumble = Rules.STUMBLE_MS / 1000;
+  S.stun = 0.35;
+  S.monsterRoar = 1.0;
+  return `${what} 골렘이 바짝 따라와요`;
 }
 
 function judge() {
@@ -1146,29 +1179,19 @@ function showJudgement(qn, a, reveal, progress) {
   if (S.state !== 'run') return;
   const why = reveal.explanation ? `<br><small style="opacity:.9">${esc(reveal.explanation)}</small>` : '';
   if (a.isCorrect) {
-    S.boost = Math.min(MAX_BOOST, S.boost + 0.08);
-    S.monsterTargetDist = Math.min(6.5, S.monsterTargetDist + 1.6); // 정답 시 몬스터 후퇴
     sfx.ok();
-    spawnParticles(S.x, 2.5, -S.d, 0x22c55e, 40, 1.2);
-    spawnParticles(S.x, 2.0, -S.d, 0xfacc15, 25, 0.9);
-    showExpl(`⭕ 정답! 콤보 ${progress.combo}`, true, 1000);
+    spawnParticles(S.x, 2.2, -S.d, 0x22c55e, 12, 0.8);
+    showExpl(`정답${progress.combo > 1 ? ` <span class="num">×${progress.combo}</span>` : ''}`, true, 800);
   } else if (S.shield && !progress.shield) { // the shield took the wrong answer
-    S.monsterTargetDist = 2.4;
     sfx.shieldBreak();
-    spawnParticles(S.x, 1.5, -S.d, 0x38bdf8, 30, 1.0);
-    showExpl(`🛡️ 실드가 오답 피해를 막았습니다! 정답은 ${reveal.correctAnswer}${why}`, true, 1800);
+    spawnParticles(S.x, 1.5, -S.d, 0x38bdf8, 12, 0.8);
+    showExpl(`🛡️ 실드가 막았어요 · 정답은 ${reveal.correctAnswer}${why}`, true, 1800);
   } else {
-    S.boost = 1;
-    S.stun = 0.8;
-    S.shake = 0.65;
     S.inv = 2.0;
-    S.monsterTargetDist = 1.5; // 오답 시 등 뒤 1.5m까지 성큼 돌진!
-    S.monsterRoar = 1.5;
-    sfx.monsterRoar();
     sfx.bad();
-    spawnParticles(S.x, 1.5, -S.d, 0xef4444, 30, 0.8);
+    const what = stumble(a.choice === null ? '가운데 길은 답이 아니에요.' : '오답!');
     // long enough to read the explanation while running (it is on the result screen again at the end)
-    showExpl(`${a.choice === null ? '⏺ 가운데 길은 답이 아니에요!' : '❌ 오답!'} 정답은 ${reveal.correctAnswer}${why}`, false, Math.min(6000, 1600 + 60 * (reveal.explanation || '').length));
+    showExpl(`${what} 정답은 ${reveal.correctAnswer}${why}`, false, Math.min(6000, 1600 + 60 * (reveal.explanation || '').length));
   }
 }
 
@@ -1187,8 +1210,6 @@ function endRun(reason = 'completed', report = true) {
     monsterGroup.visible = false;
     monsterBlob.visible = false;
   } else if (eliminated) {
-    // 탈락 시 몬스터가 덮치는 템플런 연출
-    S.monsterTargetDist = 0.6;
     S.monsterRoar = 2.0;
     sfx.monsterRoar();
   }
@@ -1238,6 +1259,11 @@ function update(dt) {
     S.inv = Math.max(S.inv, 0.5);
   }
 
+  // Faster the further the run goes (1 at the start, MAX_BOOST at the finish), whatever the answers.
+  // The question gap is made for MAX_BOOST, so the time to read is never below the teacher's time limit.
+  S.boost = 1 + (MAX_BOOST - 1) * Math.min(1, S.d / S.finishDist);
+  S.stumble = Math.max(0, S.stumble - dt);
+  S.grab = Math.max(0, S.grab - dt);
   const isBoosting = S.boostTimer > 0;
   const mult = isBoosting ? 1.55 : (S.stun > 0 ? 0.35 : 1);
   let speed = S.base * S.boost * mult;
@@ -1269,7 +1295,7 @@ function update(dt) {
     shieldMesh.visible = false;
   }
 
-  if (isBoosting && Math.random() < 0.6) {
+  if (isBoosting && Math.random() < 0.25) {
     spawnParticles(S.x, groundY + S.y + 0.5, -S.d + 0.5, 0xec4899, 4, 0.3);
   }
 
@@ -1291,12 +1317,9 @@ function update(dt) {
   // 추적자 몬스터 물리, 지형 높이/경사각 안착 및 3D 애니메이션
   if (S.monsterRoar > 0) S.monsterRoar = Math.max(0, S.monsterRoar - dt);
 
-  // 평상시 완만한 기본 거리(5.2m) 복구 (장애물에 걸리지 않고 잘 달릴 때)
-  if (S.monsterTargetDist < 5.2 && S.stun <= 0) {
-    S.monsterTargetDist += dt * 0.4;
-  }
-
-  const chaseSpeed = S.monsterTargetDist < S.monsterDist ? 5.2 : 2.2;
+  // Right behind while the runner stumbles (closer still when it catches up), out of sight otherwise.
+  S.monsterTargetDist = S.grab > 0 ? 0.6 : S.stumble > 0 ? CHASER_CLOSE : CHASER_FAR;
+  const chaseSpeed = S.monsterTargetDist < S.monsterDist ? 5.2 : 0.9;
   S.monsterDist += (S.monsterTargetDist - S.monsterDist) * Math.min(1, dt * chaseSpeed);
 
   // 몬스터 위치: 플레이어 뒤쪽 추적 및 지형 고저차 안착
@@ -1313,7 +1336,7 @@ function update(dt) {
 
   // 화면 테두리 위험 비네트 (몬스터가 2.8m 이내로 접근하거나 포효 시)
   if (dangerVignette) {
-    if (chaserOn() && (S.monsterDist < 2.8 || S.monsterRoar > 0)) {
+    if (chaserOn() && (S.stumble > 0 || S.grab > 0)) {
       dangerVignette.classList.add('active');
     } else {
       dangerVignette.classList.remove('active');
@@ -1425,20 +1448,14 @@ function update(dt) {
         if (hadShield) {
           S.shield = false;
           shieldMesh.visible = false;
-          S.monsterTargetDist = 2.4;
           sfx.shieldBreak();
-          spawnParticles(S.x, groundY + 1, -S.d, 0x38bdf8, 25, 0.8);
-          showExpl('🛡️ 실드가 장애물 충돌을 막아냈습니다!', true, 1000);
+          spawnParticles(S.x, groundY + 1, -S.d, 0x38bdf8, 12, 0.8);
+          showExpl('🛡️ 실드가 막았어요', true, 900);
         } else {
-          // 장애물에 닿으면 목숨이 줄지만 속도는 그대로
-          S.shake = 0.45;
           S.inv = 1.3; // 피격 무적 시간
-          S.monsterTargetDist = 1.8;
-          S.monsterRoar = 1.2;
-          sfx.monsterRoar();
           sfx.hit();
-          spawnParticles(S.x, groundY + 1, -S.d, 0xef4444, 25, 0.9);
-          showExpl(game.rules.maxLives > 0 && !S.out ? '💥 장애물 충돌! 목숨 -1' : '💥 장애물 충돌!', false, 1100);
+          spawnParticles(S.x, groundY + 1, -S.d, 0xef4444, 10, 0.7);
+          showExpl(stumble('쿵!'), false, 1300);
         }
         updateHud();
       }
@@ -1471,7 +1488,6 @@ function update(dt) {
       u.active = false;
       c.visible = false;
       reportInteraction(u.objectId); // +10 and a heart every 15 coins: the rules (see syncFromServer)
-      S.monsterTargetDist = Math.min(6.5, S.monsterTargetDist + 0.05); // 코인 수집 시 몬스터를 조금씩 밀어냄
       sfx.coin();
       spawnParticles(c.position.x, 1.2, c.position.z, 0xfacc15, 6, 0.4);
     }
@@ -1534,15 +1550,15 @@ function update(dt) {
     trackBarFill.style.width = ratio + '%';
   }
 
-  const targetFov = REDUCED_MOTION ? 64 : isBoosting ? 76 : (62 + (S.boost - 1) * 22);
+  const targetFov = REDUCED_MOTION ? 64 : isBoosting ? 78 : (60 + (S.boost - 1) * 30);
   camera.fov += (targetFov - camera.fov) * 0.08;
   camera.updateProjectionMatrix();
 
   // 카메라 Y축 부드러운 댐핑 추종 (언덕 오르내림 시 캐릭터 상하 이동감 극대화)
   camSmoothY += (groundY - camSmoothY) * Math.min(1, dt * 4.2);
   const sh = S.shake > 0 && !REDUCED_MOTION ? (Math.random() - 0.5) * 0.45 * S.shake : 0;
-  camera.position.set(S.x * 0.6 + sh, camSmoothY + 4.3 + sh, -S.d + (isBoosting ? 8.2 : 7.2));
-  camera.lookAt(S.x * 0.45, camSmoothY + 1.3, -S.d - 8);
+  camera.position.set(S.x * 0.7 + sh, camSmoothY + 3.0 + sh, -S.d + (isBoosting ? 6.4 : 5.6));
+  camera.lookAt(S.x * 0.5, camSmoothY + 1.4, -S.d - 12);
 
   if (S.explTimer > 0 && (S.explTimer -= dt) <= 0) hideExpl();
   updateItemHud();
