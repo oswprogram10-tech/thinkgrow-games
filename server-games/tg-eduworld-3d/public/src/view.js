@@ -84,21 +84,51 @@
      }
      return positions;
    };
+   // A box along a piece of the deck, sloped with it (from `t0` to `t1` along the piece, `across` off its
+   // middle, `hw` half wide, from `low` to `high` over the deck line). The boxes were level at the piece's
+   // middle height before: on a long sloped piece (an island bridge is one piece) the deck stood up out
+   // of the road at the low end and sank under it at the high end.
+   const slab=(positions,pA,dirX,dirZ,len,yA,yB,t0,t1,across,hw,low,high)=>{
+     const at=(lx,lz,dy)=>[pA.x+dirX*lz+dirZ*(across+lx),yA+(yB-yA)*lz/len+dy,pA.z+dirZ*lz-dirX*(across+lx)];
+     const p000=at(-hw,t0,low),p100=at(hw,t0,low),p010=at(-hw,t0,high),p110=at(hw,t0,high);
+     const p001=at(-hw,t1,low),p101=at(hw,t1,low),p011=at(-hw,t1,high),p111=at(hw,t1,high);
+     const quad=(pA,pB,pC,pD)=>{positions.push(...pA,...pB,...pC,...pA,...pC,...pD);};
+     quad(p010,p110,p111,p011);quad(p000,p001,p101,p100);quad(p001,p011,p111,p101);
+     quad(p000,p100,p110,p010);quad(p000,p010,p011,p001);quad(p100,p101,p111,p110);
+   };
+   // where a bridge or ramp meets a road on the ground, its deck and railings stop short of the junction
+   // (they ran to the junction's middle and, cut square to a slanting bridge, stuck out over the road)
+   // (and where two of them leave one point at an angle, each stops where their railings would cross)
+   const piecesOf=edge=>(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];
+   const leaving=(edge,id)=>{const p=piecesOf(edge),[o,q]=id===edge.from?[p[0],p[1]]:[p[p.length-1],p[p.length-2]],l=Math.hypot(q.x-o.x,q.z-o.z)||1;return {x:(q.x-o.x)/l,z:(q.z-o.z)/l};};
+   const groundAt=(edge,id)=>{
+     let half=0,cross=0;const mine=leaving(edge,id),w=edge.width||6.4;
+     for(const other of world.adjacency?.get(id)||[]){
+       if(other===edge)continue;
+       if(other.type!=='bridge'&&other.type!=='ramp'){half=Math.max(half,(other.width||6.4)/2);continue;}
+       const theirs=leaving(other,id),angle=Math.acos(Math.max(-1,Math.min(1,mine.x*theirs.x+mine.z*theirs.z)));
+       if(angle<Math.PI-0.05)cross=Math.max(cross,(Math.max(w,other.width||6.4)/2+0.3)/Math.tan(Math.max(angle,0.2)/2));
+     }
+     return Math.max(half?half+0.4:0,cross);
+   };
    for(const edge of world.segments){
      if(edge.type!=='bridge'&&edge.type!=='ramp')continue;
      const pts=(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];
      const w=edge.width||6.4;
+     let total=0;for(let s=0;s+1<pts.length;s++)total+=Math.hypot(pts[s+1].x-pts[s].x,pts[s+1].z-pts[s].z);
+     const trimStart=Math.min(groundAt(edge,edge.from),total*.45),trimEnd=Math.min(groundAt(edge,edge.to),total*.45);
+     let along=0;
      for(let s=0;s+1<pts.length;s++){
        const pA=pts[s],pB=pts[s+1],dx=pB.x-pA.x,dz=pB.z-pA.z,len=Math.hypot(dx,dz);
        if(len<1e-6)continue;
-       const angle=Math.atan2(dx,dz);
        const yA=pA.y!==undefined?pA.y:M.heightAt(world,pA.x,pA.z);
        const yB=pB.y!==undefined?pB.y:M.heightAt(world,pB.x,pB.z);
-       const cx=(pA.x+pB.x)/2,cz=(pA.z+pB.z)/2,cy=(yA+yB)/2;
-       addBox(deckPositions,cx,cy-0.2,cz,w+0.3,0.4,len,angle);
-       const nx=-Math.cos(angle)*(w/2+0.05),nz=Math.sin(angle)*(w/2+0.05);
-       addBox(railingPositions,cx+nx,cy+0.28,cz+nz,0.18,0.55,len,angle);
-       addBox(railingPositions,cx-nx,cy+0.28,cz-nz,0.18,0.55,len,angle);
+       const t0=Math.max(0,trimStart-along),t1=Math.min(len,total-trimEnd-along);
+       along+=len;
+       if(t1-t0<0.05)continue;
+       const dirX=dx/len,dirZ=dz/len;
+       slab(deckPositions,pA,dirX,dirZ,len,yA,yB,t0,t1,0,(w+0.3)/2,-0.4,0);
+       for(const side of [-1,1])slab(railingPositions,pA,dirX,dirZ,len,yA,yB,t0,t1,side*(w/2+0.05),0.09,0.005,0.555);
      }
      if(edge.type==='bridge'){
        const pts=(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];
