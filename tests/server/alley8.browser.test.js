@@ -177,8 +177,9 @@ test('browser: entering is automatic (no name, no room code); the 3D screen is r
   }
   const lock = await anna.frame.evaluate(() => ({ locked: !!document.pointerLockElement }));
   t.diagnostic(`pointer lock granted in headless Chrome: ${lock.locked}`);
-  // the game starts at the tutorial; the teacher sees "튜토리얼"
-  await teacherSees(teacher, '김하늘', '튜토리얼');
+  // the game starts at the tutorial; the teacher sees it named as on the students' screen
+  await teacherSees(teacher, '김하늘', '연습 골목');
+  assert.equal(await teacher.frame.locator('#stage-rail .stage-circle').first().textContent(), '연습');
   for (const who of [teacher, anna, bom, chan]) assert.deepEqual(who.errors, [], 'no page errors');
 });
 
@@ -363,7 +364,7 @@ test('browser: ending the session stops the students and shows the results; reop
     assert.equal(await shown(who, 'victory-screen'), false);
   }
   await teacher.frame.waitForFunction(() => document.querySelectorAll('#student-list .student-item').length === 3 && document.getElementById('cnt-finished').textContent === '0', null, { timeout: 30000 });
-  await teacherSees(teacher, '김하늘', '튜토리얼');
+  await teacherSees(teacher, '김하늘', '연습 골목');
   await teacher.frame.waitForFunction(() => document.querySelector('#quiz-list-view .quiz-question').textContent.includes('깜빡이면 뛰어서'), null, { timeout: 10000 });
   assert.equal(await teacher.frame.locator('#stats-modal.active').count(), 0, 'the new run is not ended');
   // and the new run can be played

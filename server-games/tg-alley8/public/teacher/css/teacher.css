@@ -107,6 +107,8 @@ body {
 .student-info { flex: 1; }
 .student-name { font-weight: bold; margin-bottom: 2px; }
 .student-meta { font-size: 0.8rem; color: #8b949e; }
+/* a narrow list breaks the line between the parts, never inside one ("0" and "회" stay together) */
+.student-meta span { white-space: nowrap; }
 .student-status-badge {
   font-size: 0.75rem; padding: 2px 8px; border-radius: 12px;
 }

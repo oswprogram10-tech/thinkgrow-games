@@ -41,7 +41,7 @@ function editorError(text) {
 }
 
 function stageText(stage) {
-  return stage === 0 ? '튜토리얼' : `${stage}번 골목`;
+  return stage === 0 ? '연습 골목' : `${stage}번 골목`; // the students' screen calls stage 0 "연습 골목" too
 }
 
 function studentBadge(s) {
@@ -190,7 +190,7 @@ function buildRail() {
     const node = document.createElement('div');
     node.className = `stage-node ${i===9 ? 'exit' : ''}`;
     node.innerHTML = `
-      <div class="stage-circle">${i===9 ? '탈출' : (i===0 ? '튜토' : i)}</div>
+      <div class="stage-circle">${i===9 ? '탈출' : (i===0 ? '연습' : i)}</div>
       <div id="avatars-${i}" class="student-avatars"></div>
     `;
     rail.appendChild(node);
@@ -225,7 +225,7 @@ function renderStudentList() {
       <div class="student-avatar">${escapeHtml(init)}</div>
       <div class="student-info">
         <div class="student-name">${escapeHtml(s.name)}</div>
-        <div class="student-meta">현재 ${escapeHtml(stageText(s.stage))} | 틀린 횟수: ${escapeHtml(s.attempts)}회</div>
+        <div class="student-meta"><span>현재 ${escapeHtml(stageText(s.stage))}</span> | <span>틀린 횟수: ${escapeHtml(s.attempts)}회</span></div>
       </div>
       <div class="student-status-badge ${escapeHtml(s.status)}">${escapeHtml(studentBadge(s))}</div>${s.connected === false ? '<span class="conn-tag">접속 끊김</span>' : ''}
     `;
