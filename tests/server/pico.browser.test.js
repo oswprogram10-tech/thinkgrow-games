@@ -589,7 +589,7 @@ test('browser: the stage is cleared only when both are in the exit, and only the
   await waitState(anna, (s) => { const me = s.world.players.find((p) => p.slot === s.mySlot); return me.x > 6 * 36 && me.x < 7 * 36; });
   await sleep(1500);
   assert.equal(await teacher.frame.locator(`${cardOf(3)} .history-item`).count(), 0, 'one in the exit is not a clear');
-  assert.doesNotMatch(await teacher.frame.locator('#feedContainer').textContent(), /3모둠\] Stage 1 클리어/);
+  assert.doesNotMatch(await teacher.frame.locator('#feedContainer').textContent(), /3모둠\] 1단계 탈출 성공/);
   assert.equal(await banner(anna), '');
   assert.equal(await banner(bom), '');
   assert.equal(await stateOf(bom, (s) => s.cleared), false);
@@ -599,9 +599,9 @@ test('browser: the stage is cleared only when both are in the exit, and only the
   await waitBanner(bom, '탈출 성공!');
   assert.equal(await stateOf(anna, (s) => s.cleared), true);
   assert.equal(await stateOf(bom, (s) => s.running), false);
-  await waitText(teacher, cardOf(3), 'Stage 1');
+  await waitText(teacher, cardOf(3), '1단계');
   await waitText(teacher, cardOf(3), '다음 단계 대기');
-  await waitText(teacher, '#feedContainer', '[3모둠] Stage 1 클리어');
+  await waitText(teacher, '#feedContainer', '[3모둠] 1단계 탈출 성공');
   assert.equal((await teacher.frame.locator(startCard(3)).textContent()).trim(), '▶ 다음 단계');
   assert.equal(await teacher.frame.locator(`${cardOf(3)} .history-item`).count(), 1);
   assert.equal(await teacher.frame.locator(`${cardOf(1)} .history-item`).count(), 0, 'group 1 has no clear');
@@ -612,14 +612,14 @@ test('browser: the stage is cleared only when both are in the exit, and only the
   await teacher.frame.getByText('결과 CSV 다운로드').click();
   await dialogOpen(teacher, 'csvDlg');
   const preview = await teacher.frame.locator('#csvText').inputValue();
-  assert.match(preview, /3모둠.*김하늘 \/ 이서준.*Stage 1\(/);
+  assert.match(preview, /3모둠.*김하늘 \/ 이서준.*1단계\(/);
   const download = teacher.page.waitForEvent('download', { timeout: T });
   await teacher.frame.click('#csvSave');
   const file = await download;
   assert.match(file.suggestedFilename(), /^pico_class_report_\d{4}-\d{2}-\d{2}\.csv$/);
   const saved = readFileSync(await file.path(), 'utf8');
   assert.ok(saved.startsWith('﻿모둠,조원 명단'), 'with the byte order mark so a spreadsheet reads the Korean');
-  assert.match(saved, /3모둠.*김하늘 \/ 이서준.*Stage 1\(/);
+  assert.match(saved, /3모둠.*김하늘 \/ 이서준.*1단계\(/);
   assert.match(saved, /2모둠.*박지우/);
   assert.equal(saved.trim().split('\n').length, 7);
   await teacher.page.keyboard.press('Escape'); // the CSV window closes with Escape too
@@ -647,7 +647,7 @@ test('browser: kill the game server; the screens reconnect by themselves after i
   await waitText(teacher, cardOf(2), '박지우');
   await waitText(teacher, cardOf(2), '진행 중');
   await waitText(teacher, cardOf(3), '다음 단계 대기');
-  await waitText(teacher, cardOf(3), 'Stage 1');
+  await waitText(teacher, cardOf(3), '1단계');
   await waitText(teacher, '#mapInfo', '2개');
   await waitText(teacher, '#stageSetInfo', '1단계: (맵) 걸어서 탈출');
   assert.equal(gw.runners.get(GAME).starts, 2);
@@ -1201,6 +1201,22 @@ const wrongMap = () => {
     entities: { playersSpawn: { x: 1, y: 16 }, exitDoor: { x: 20, y: 16 }, switches: [], doors: [], sockets: [{ x: 7, y: 16, token: 'A', hidden: true }], blocks: [{ text: 'X', x: 5, y: 16 }, { text: 'S', x: 8, y: 16 }] },
   };
 };
+
+test('browser: the goal line of the built-in stage (words shown in the sockets) is not "완성!" before any block is in', { skip, timeout: 120000 }, async () => {
+  const t = await enterAs('g1', 'teacher');
+  const a = await enterAs('g1', 'student', 1);
+  await t.frame.waitForSelector('.group-card');
+  await waitScreen(a, 'screenLobby');
+  await a.frame.waitForFunction(() => !document.getElementById('btnEnterRoom').disabled, null, { timeout: T });
+  await pickGroup(a, 1);
+  await t.frame.click(startCard(1));
+  await closeHelp(a);
+  await running(a);
+  const goal = (await a.frame.locator('#hudQuizGoal').textContent()).trim();
+  assert.doesNotMatch(goal, /^완성!/, goal);
+  assert.match(goal, /^목표:/);
+  assert.match(goal, /5 × 4 = 20/);
+});
 
 test('browser: a wrong block pushed into a blank (real key presses) shows the notice without the answer; a problem the server refuses shows its reason in the stage window', { skip, timeout: 180000 }, async () => {
   const t = await enterAs('w2', 'teacher');

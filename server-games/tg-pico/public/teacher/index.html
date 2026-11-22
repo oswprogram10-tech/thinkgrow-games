@@ -176,12 +176,12 @@
     .history-item { display: flex; justify-content: space-between; }
 
     .card-actions {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); /* buttons wrap to the next line instead of squeezing */
       gap: 6px;
       margin-top: auto;
     }
-    .btn-sm { padding: 4px 8px; font-size: 11px; flex: 1; justify-content: center; }
+    .btn-sm { padding: 6px 8px; font-size: 12px; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     .btn-danger { background: #7f1d1d; border-color: #991b1b; color: #fff; }
     .btn-danger:hover { background: #991b1b; }
     button:disabled { opacity: .45; cursor: not-allowed; }
@@ -512,7 +512,7 @@
         syncTimers(msg.groups, msg.serverNow);
         renderGroups();
       } else if (msg.event === 'LOG_STAGE_CLEARED') {
-        addFeedLog(`🎉 [${msg.groupId}모둠] Stage ${msg.stageId} 클리어! (소요 시간: ${msg.clearTimeStr})`, true);
+        addFeedLog(`🎉 [${msg.groupId}모둠] ${msg.stageId}단계 탈출 성공! (걸린 시간: ${msg.clearTimeStr})`, true);
         sessionData.groups = msg.groups;
         syncTimers(msg.groups, msg.serverNow);
         renderGroups();
@@ -794,7 +794,7 @@
         let historyHtml = '';
         if (g.clearedStages && g.clearedStages.length > 0) {
           historyHtml = g.clearedStages.map(s =>
-            `<div class="history-item"><span>Stage ${escapeHtml(s.stageId)}</span><span style="color: var(--accent); font-weight: bold;">${escapeHtml(s.clearTimeStr)}</span></div>`
+            `<div class="history-item"><span>${escapeHtml(s.stageId)}단계</span><span style="color: var(--accent); font-weight: bold;">${escapeHtml(s.clearTimeStr)}</span></div>`
           ).join('');
         } else {
           historyHtml = '<div style="color: #64748b;">클리어 기록 없음</div>';
@@ -821,7 +821,7 @@
 
           <div class="stage-badge">
             <div class="stage-name-box">
-              <span class="stage-name">Stage ${escapeHtml(g.currentStage)}</span>
+              <span class="stage-name">${escapeHtml(g.currentStage)}단계</span>
               ${stageTitle}
             </div>
             <div class="timer-box">

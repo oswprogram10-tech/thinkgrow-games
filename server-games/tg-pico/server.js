@@ -545,7 +545,7 @@ function buildCsv(room) {
     // who played on this group's board, or is in the group now (not someone who only looked in on the way)
     const names = [...room.participants[i].entries()].filter(([id]) => g.played.includes(id) || (room.students.get(id) || {}).groupId === i).map(([, name]) => name);
     const members = names.join(' / ') || '없음';
-    const detail = g.clearedStages.map((s) => `Stage ${s.stageId}(${s.clearTimeStr})`).join('; ') || '기록 없음';
+    const detail = g.clearedStages.map((s) => `${s.stageId}단계(${s.clearTimeStr})`).join('; ') || '기록 없음';
     const total = `${Math.floor(g.totalSeconds / 60)}분 ${Math.floor(g.totalSeconds % 60)}초`;
     csv += [`${i}모둠`, members, g.clearedStages.length, total, detail].map(csvCell).join(',') + '\n';
   }
