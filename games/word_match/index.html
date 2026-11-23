@@ -149,7 +149,10 @@
       cursor: pointer;
       transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
     }
-    .tile.term { font-size: 1.1em; font-weight: 900; }
+    /* the two sides look different: a word is a short pill, only as tall as its own text and centred on
+       its line; a meaning is the full card that sets the line's height. A thin rule runs between them. */
+    .tile.term { font-size: 1.1em; font-weight: 900; border-radius: 1.5em; align-self: center; }
+    .col + .col { border-left: 2px solid var(--edge); padding-left: 0.9em; }
     .tile::before { position: absolute; left: 0.45em; top: 50%; transform: translateY(-50%); font-weight: 900; }
     /* hover only for a real mouse: a touch screen keeps :hover after a tap */
     @media (hover: hover) and (pointer: fine) {
@@ -226,8 +229,10 @@
     }
     /* narrow phones: less padding and a wider term column, so a 4-letter term fits on one line */
     @media (max-width: 420px) {
-      .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0.6em; }
+      .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 0.6em; }
       .tile { padding: 0.5em 0.3em 0.5em 1.3em; border-radius: 18px; }
+      .tile.term { border-radius: 1.5em; }
+      .col + .col { border-left: 0; padding-left: 0; } /* no room for the rule: the pill shape alone tells the sides apart */
       .tile.term { font-size: 1em; }
       .tile::before { left: 0.35em; font-size: 0.85em; }
       .decor { display: none; }

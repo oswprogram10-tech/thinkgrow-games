@@ -627,13 +627,13 @@ test('browser: layout from a 320px phone to a 1920px TV: nothing outside the car
         }
       }
     }
-    // each left card sits on the same line as the right card in the same place, at the same height
-    const box = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; };
+    // each left card sits on the same line as the right card in the same place: centred on it, never taller
+    const box = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.top + r.height / 2), Math.round(r.height)]; };
     const lefts = [...document.querySelectorAll('#terms .tile')].filter((el) => el.getClientRects().length);
     const rights = [...document.querySelectorAll('#defs .tile')].filter((el) => el.getClientRects().length);
     const unaligned = lefts.slice(0, rights.length).flatMap((el, i) => {
       const [a, b] = [box(el), box(rights[i])];
-      return Math.abs(a[0] - b[0]) > 1 || Math.abs(a[1] - b[1]) > 1 ? [`${el.textContent}/${rights[i].textContent}`] : [];
+      return Math.abs(a[0] - b[0]) > 1 || a[1] > b[1] + 1 ? [`${el.textContent}/${rights[i].textContent}`] : [];
     });
     return { outside, split, sideways: document.documentElement.scrollWidth > innerWidth, unaligned };
   };
