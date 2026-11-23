@@ -236,6 +236,36 @@ function model(name, { centre = false } = {}) {
   group.add(fill, line);
   return group;
 }
+/** The outline (inverted hull) of a code-made geometry, made once per geometry: smoothed normals, pushed out. */
+const hulls = new Map();
+function hullOf(geo) {
+  let hull = hulls.get(geo);
+  if (hull) return hull;
+  const p = geo.attributes.position.array, n = geo.attributes.normal.array, sum = new Map();
+  const key = (k) => `${p[k * 3].toFixed(4)},${p[k * 3 + 1].toFixed(4)},${p[k * 3 + 2].toFixed(4)}`;
+  for (let k = 0; k < p.length / 3; k++) {
+    const s = sum.get(key(k)) || [0, 0, 0];
+    s[0] += n[k * 3]; s[1] += n[k * 3 + 1]; s[2] += n[k * 3 + 2];
+    sum.set(key(k), s);
+  }
+  const out = new Float32Array(p.length);
+  for (let k = 0; k < p.length / 3; k++) {
+    const s = sum.get(key(k)), l = Math.hypot(s[0], s[1], s[2]) || 1;
+    for (let c = 0; c < 3; c++) out[k * 3 + c] = p[k * 3 + c] + (s[c] / l) * OUTLINE;
+  }
+  hull = new THREE.BufferGeometry();
+  hull.setAttribute('position', new THREE.BufferAttribute(out, 3));
+  if (geo.index) hull.setIndex(geo.index);
+  hulls.set(geo, hull);
+  return hull;
+}
+/** A code-made shape in the same style as the models: toon colour and a black outline. */
+function outlined(geo, material) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(geo, material), new THREE.Mesh(hullOf(geo), inkMat));
+  return g;
+}
+
 /** A model made of parts that turn about their joints (the runner): { root, parts: name -> group }. */
 function partsModel(name) {
   const root = new THREE.Group(), parts = {};
@@ -281,100 +311,17 @@ blob.rotation.x = -Math.PI / 2;
 blob.position.y = 0.03;
 scene.add(player, blob);
 
-/* =============== 템플런 추적자 몬스터 (수호 골렘 / Quiz Golem) =============== */
+/* =============== The chaser: a flying robot (Kenney, CC0, without its blasters) =============== */
 const monsterGroup = new THREE.Group();
-
-// 몸체 (상체/어깨가 매우 거대하고 위압적인 실루엣의 사원 석재)
-const mBody = box(1.7, 1.5, 1.1, 0x1e293b);
-mBody.position.y = 1.55;
-
-// 거대한 바위 견갑
-const mShoulderL = box(0.65, 0.65, 0.75, 0x334155);
-mShoulderL.position.set(-1.1, 2.05, 0);
-const mShoulderR = box(0.65, 0.65, 0.75, 0x334155);
-mShoulderR.position.set(1.1, 2.05, 0);
-
-// 가슴 중앙 붉은 마그마 룬 코어
-const mCore = new THREE.Mesh(
-  new THREE.BoxGeometry(0.45, 0.45, 0.2),
-  new THREE.MeshLambertMaterial({ color: 0xef4444, emissive: 0xb91c1c })
-);
-mCore.position.set(0, 1.6, 0.52);
-
-// 머리 (사나운 이마와 위협적인 턱)
-const mHead = new THREE.Group();
-const mHeadBase = box(0.85, 0.8, 0.85, 0x1e293b);
-mHeadBase.position.y = 2.45;
-
-// 이글거리는 붉은 눈빛
-const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
-const eyeGeo = new THREE.BoxGeometry(0.16, 0.09, 0.1);
-const mEyeL = new THREE.Mesh(eyeGeo, eyeMat);
-mEyeL.position.set(-0.22, 2.5, 0.42);
-const mEyeR = new THREE.Mesh(eyeGeo, eyeMat);
-mEyeR.position.set(0.22, 2.5, 0.42);
-
-// 위협적인 바위 뿔
-const mHornL = box(0.18, 0.5, 0.18, 0x475569);
-mHornL.position.set(-0.42, 2.85, -0.05);
-mHornL.rotation.z = 0.35;
-mHornL.rotation.x = -0.15;
-const mHornR = box(0.18, 0.5, 0.18, 0x475569);
-mHornR.position.set(0.42, 2.85, -0.05);
-mHornR.rotation.z = -0.35;
-mHornR.rotation.x = -0.15;
-
-// 거친 턱
-const mJaw = box(0.55, 0.22, 0.3, 0x334155);
-mJaw.position.set(0, 2.15, 0.35);
-
-mHead.add(mHeadBase, mEyeL, mEyeR, mHornL, mHornR, mJaw);
-
-// 거대한 양팔과 바위 주먹
-const mArmGroupL = new THREE.Group();
-mArmGroupL.position.set(-1.1, 1.95, 0);
-const mArmUpperL = box(0.42, 1.0, 0.42, 0x334155);
-mArmUpperL.position.y = -0.5;
-const mFistL = box(0.55, 0.55, 0.6, 0x0f172a);
-mFistL.position.set(0, -1.1, 0.1);
-mArmGroupL.add(mArmUpperL, mFistL);
-
-const mArmGroupR = new THREE.Group();
-mArmGroupR.position.set(1.1, 1.95, 0);
-const mArmUpperR = box(0.42, 1.0, 0.42, 0x334155);
-mArmUpperR.position.y = -0.5;
-const mFistR = box(0.55, 0.55, 0.6, 0x0f172a);
-mFistR.position.set(0, -1.1, 0.1);
-mArmGroupR.add(mArmUpperR, mFistR);
-
-// 육중한 두 다리
-const mLegGroupL = new THREE.Group();
-mLegGroupL.position.set(-0.5, 0.85, 0);
-const mLegL = box(0.48, 0.85, 0.5, 0x1e293b);
-mLegL.position.y = -0.42;
-mLegGroupL.add(mLegL);
-
-const mLegGroupR = new THREE.Group();
-mLegGroupR.position.set(0.5, 0.85, 0);
-const mLegR = box(0.48, 0.85, 0.5, 0x1e293b);
-mLegR.position.y = -0.42;
-mLegGroupR.add(mLegR);
-
-monsterGroup.add(mBody, mShoulderL, mShoulderR, mCore, mHead, mArmGroupL, mArmGroupR, mLegGroupL, mLegGroupR);
-
-// 몬스터 바닥 그림자
+const chaser = partsModel('chaser');
+const { antenna: mAntenna } = chaser.parts;
+monsterGroup.add(chaser.root);
 const monsterBlob = new THREE.Mesh(
-  new THREE.CircleGeometry(1.3, 16),
-  new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 })
+  new THREE.CircleGeometry(0.75, 16),
+  new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4 })
 );
 monsterBlob.rotation.x = -Math.PI / 2;
 monsterBlob.position.y = 0.03;
-
-// Smaller than before and turned to run the same way as the student: from the low camera it is seen from behind,
-// low in the picture, without hiding the track ahead.
-monsterGroup.scale.setScalar(0.62);
-monsterGroup.rotation.y = Math.PI;
-monsterBlob.scale.setScalar(0.62);
 scene.add(monsterGroup, monsterBlob);
 
 /* =============== 완전 무봉제 연속 롤러코스터 도로 (Seamless Road Ribbon) =============== */
@@ -680,43 +627,33 @@ for (let i = 0; i < 8; i++) {
 
 /* =============== 입체 3D OX 분기 게이트 =============== */
 const gateRingGeo = new THREE.TorusGeometry(0.55, 0.16, 8, 18);
+const gateBoardGeo = new THREE.BoxGeometry(3.4, 1.0, 0.4);
+const gateBarGeo = new THREE.BoxGeometry(1.1, 0.26, 0.26);
+// O and X in the colours of the O/X buttons (mint and orange), white signs on the boards
+const GATE_COLOURS = { O: 0x55db9c, X: 0xfb4903 };
 function makeGate() {
   const g = new THREE.Group();
-  
-  // 웅장한 사원 양식 3개 기둥 (받침대 + 기둥 + 상단 주두)
-  [-3.8, 0, 3.8].forEach(x => {
-    const base = box(0.65, 0.4, 0.65, 0x1e293b);
-    base.position.set(x, 0.2, 0);
-    const p = box(0.45, 3.6, 0.45, 0x334155);
-    p.position.set(x, 2.0, 0);
-    const cap = box(0.65, 0.35, 0.65, 0x475569);
-    cap.position.set(x, 3.9, 0);
-    g.add(base, p, cap);
+  [-3.8, 0, 3.8].forEach(x => { // sandstone columns (Kenney, CC0)
+    const c = model('column');
+    c.position.set(x, 0, 0);
+    c.scale.set(0.7, 1, 0.7);
+    g.add(c);
   });
-
   const gateParts = {};
-
-  [[-1.9, 'O', 0x16a34a], [1.9, 'X', 0xdc2626]].forEach(([x, sign, c]) => {
-    // 상단 빔
-    const beam = box(3.4, 0.85, 0.6, c);
+  [[-1.9, 'O'], [1.9, 'X']].forEach(([x, sign]) => {
+    const c = GATE_COLOURS[sign];
+    const beam = outlined(gateBoardGeo, mat(c));
     beam.position.set(x, 4.0, 0);
     g.add(beam);
-
-    // 입체 3D O / 3D X 심볼 조형물!
     const emblemGroup = new THREE.Group();
-    if (sign === 'O') {
-      // 거대한 3D 그린 토러스 링
-      const oMesh = new THREE.Mesh(gateRingGeo, mat(0xffffff)); // shared by the three gates (drawn together)
-      emblemGroup.add(oMesh);
-    } else {
-      // 거대한 3D 레드 X 교차 바
-      const xBar1 = box(1.1, 0.28, 0.28, 0xffffff);
-      xBar1.rotation.z = Math.PI / 4;
-      const xBar2 = box(1.1, 0.28, 0.28, 0xffffff);
-      xBar2.rotation.z = -Math.PI / 4;
-      emblemGroup.add(xBar1, xBar2);
+    if (sign === 'O') emblemGroup.add(outlined(gateRingGeo, mat(0xffffff)));
+    else {
+      const a = outlined(gateBarGeo, mat(0xffffff)), b = outlined(gateBarGeo, mat(0xffffff));
+      a.rotation.z = Math.PI / 4;
+      b.rotation.z = -Math.PI / 4;
+      emblemGroup.add(a, b);
     }
-    emblemGroup.position.set(x, 4.0, 0.38);
+    emblemGroup.position.set(x, 4.0, 0.42);
     g.add(emblemGroup);
 
     // 게이트 통과 커튼 (반투명 발광)
@@ -1341,12 +1278,12 @@ function stumble(what) {
     S.grab = 0.9;
     S.stun = 0.8;
     S.monsterRoar = 1.5;
-    return `${what} 골렘에게 잡혔어요!${heart}`;
+    return `${what} 로봇에게 잡혔어요!${heart}`;
   }
   S.stumble = Rules.STUMBLE_MS / 1000;
   S.stun = 0.35;
   S.monsterRoar = 1.0;
-  return `${what} 골렘이 바짝 따라와요`;
+  return `${what} 로봇이 바짝 따라와요`;
 }
 
 /** The runner takes a turn (the side is known): the next stretch, the middle lane, the body turning over a moment. */
@@ -1596,7 +1533,7 @@ function update(dt) {
   if (S.monsterRoar > 0) S.monsterRoar = Math.max(0, S.monsterRoar - dt);
 
   // Right behind while the runner stumbles (closer still when it catches up), out of sight otherwise.
-  S.monsterTargetDist = S.grab > 0 ? 0.6 : S.stumble > 0 ? CHASER_CLOSE : S.waiting ? 3.4 : CHASER_FAR;
+  S.monsterTargetDist = S.grab > 0 ? 0.6 : S.stumble > 0 ? CHASER_CLOSE : CHASER_FAR;
   const chaseSpeed = S.monsterTargetDist < S.monsterDist ? 5.2 : 0.9;
   S.monsterDist += (S.monsterTargetDist - S.monsterDist) * Math.min(1, dt * chaseSpeed);
 
@@ -1610,7 +1547,9 @@ function update(dt) {
   attach(monsterBlob, mDist, true);
   monsterGroup.position.z = mZ;
   monsterGroup.position.y = mGroundY;
-  monsterGroup.position.x += (S.x - monsterGroup.position.x) * Math.min(1, dt * 7.5);
+  // beside the runner, not behind it (it would hide the runner from the camera): the side with more room
+  const chaseX = Math.max(-3, Math.min(3, S.x + (S.x > 0.5 ? -1.7 : 1.7)));
+  monsterGroup.position.x += (chaseX - monsterGroup.position.x) * Math.min(1, dt * 6);
   monsterGroup.rotation.x = -Math.atan(mSlope);
   monsterBlob.position.set(monsterGroup.position.x, mGroundY + 0.03, mZ);
 
@@ -1623,25 +1562,12 @@ function update(dt) {
     }
   }
 
-  // 몬스터 3D 달리기 & 포효 애니메이션
-  const mRunRate = isBoosting ? 8 : 11;
-  const mRunSw = Math.sin(S.time * mRunRate) * 0.55;
-  mLegGroupL.rotation.x = mRunSw;
-  mLegGroupR.rotation.x = -mRunSw;
-
-  if (S.monsterRoar > 0) {
-    // 덮치기/포효 자세: 플레이어를 향해 앞으로 번쩍 뻗은 양팔
-    mArmGroupL.rotation.x = -1.6 + Math.sin(S.time * 16) * 0.2;
-    mArmGroupR.rotation.x = -1.6 - Math.sin(S.time * 16) * 0.2;
-    mHead.rotation.x = -0.35 + Math.sin(S.time * 18) * 0.15;
-    mCore.scale.set(1.4, 1.4, 1.4);
-  } else {
-    // 묵직한 템플런 골렘 러닝 자세
-    mArmGroupL.rotation.x = -mRunSw * 1.15;
-    mArmGroupR.rotation.x = mRunSw * 1.15;
-    mHead.rotation.x = 0;
-    mCore.scale.set(1.0, 1.0, 1.0);
-  }
+  // the robot hovers, leans in while it chases and shakes when it roars
+  const roaring = S.monsterRoar > 0 && !REDUCED_MOTION;
+  chaser.root.position.y = 0.5 + Math.sin(S.time * 5) * 0.12;
+  chaser.root.rotation.x = roaring ? -0.38 + Math.sin(S.time * 18) * 0.08 : -0.15;
+  chaser.root.scale.setScalar(roaring ? 1 + Math.sin(S.time * 22) * 0.05 : 1);
+  mAntenna.rotation.z = Math.sin(S.time * 9) * 0.3;
 
 
   // 환경 앰비언스 부유 파티클 시뮬레이션

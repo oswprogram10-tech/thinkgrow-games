@@ -291,7 +291,7 @@ export function QuizEditor({ initial, meta, lib }: { initial?: SavedMap; meta: M
             </div>
 
             <div>
-              <label htmlFor="map-chaser">뒤쫓는 골렘</label>
+              <label htmlFor="map-chaser">뒤쫓는 로봇</label>
               <select
                 id="map-chaser"
                 className="text-sm"

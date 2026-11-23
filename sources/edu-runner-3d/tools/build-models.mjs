@@ -15,6 +15,9 @@ const OUT = join(HERE, '..', '..', '..', 'server-games', 'tg-edu-runner-3d', 'pu
 const MODELS = {
   runner: { file: 'platformer/character.glb', fit: ['y', 1.3], parts: true, turn: true },
   bush: { file: 'platformer/grass.glb', fit: ['y', 1.1] },
+  // the chaser: the flying robot without its blasters (no weapons in a children's game)
+  chaser: { file: 'fps/enemy-flying.glb', fit: ['y', 1.3], parts: true, turn: true, skip: ['blaster-left', 'blaster-right'] },
+  column: { file: 'basic/column.glb', fit: ['y', 3.6] },
   coin: { file: 'platformer/coin.glb', fit: ['y', 0.75], turn: true },
   wall: { file: 'fps/wall-low.glb', fit: ['x', 1.8] },
   bricks: { file: 'basic/bricks.glb', fit: ['z', 1.3] },
@@ -128,12 +131,14 @@ for (const [name, spec] of Object.entries(MODELS)) {
   const glb = readGlb(join(SRC, spec.file));
   const palette = readPng(join(SRC, dirname(spec.file), 'colormap.png'));
   const nodes = glb.json.nodes;
-  const roots = glb.json.scenes[glb.json.scene || 0].nodes;
+  const skip = new Set(spec.skip || []);
+  const roots = glb.json.scenes[glb.json.scene || 0].nodes.filter((k) => !skip.has(nodes[k].name));
   // the turn: the kits face +z, the runner and the coin face the camera's way (-z) in the game
   const turn = spec.turn ? [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1] : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   // the bounds of the whole model, to scale and place it (feet on y = 0, centred across)
   const all = { p: [] };
-  const walk = (k, m) => { const w = mul(m, trs(nodes[k])); if (nodes[k].mesh != null) all.p.push(...meshData(glb, nodes[k].mesh, w, palette).p); (nodes[k].children || []).forEach((c) => walk(c, w)); };
+  const kids = (k) => (nodes[k].children || []).filter((c) => !skip.has(nodes[c].name));
+  const walk = (k, m) => { const w = mul(m, trs(nodes[k])); if (nodes[k].mesh != null) all.p.push(...meshData(glb, nodes[k].mesh, w, palette).p); kids(k).forEach((c) => walk(c, w)); };
   roots.forEach((r) => walk(r, turn));
   const lo = [0, 1, 2].map((c) => Math.min(...all.p.filter((_, k) => k % 3 === c))), hi = [0, 1, 2].map((c) => Math.max(...all.p.filter((_, k) => k % 3 === c)));
   const axis = { x: 0, y: 1, z: 2 }[spec.fit[0]], s = spec.fit[1] / (hi[axis] - lo[axis]);
@@ -143,7 +148,7 @@ for (const [name, spec] of Object.entries(MODELS)) {
     const add = (k, m) => {
       const w = mul(m, trs(nodes[k]));
       if (nodes[k].mesh != null) { const d = meshData(glb, nodes[k].mesh, w, palette), base = merged.p.length / 3; merged.p.push(...d.p); merged.n.push(...d.n); merged.c.push(...d.c); merged.i.push(...d.i.map((x) => x + base)); }
-      (nodes[k].children || []).forEach((c) => add(c, w));
+      kids(k).forEach((c) => add(c, w));
     };
     roots.forEach((r) => add(r, fitM));
     out[name] = { size: hi.map((v, c) => +((v - lo[c]) * s).toFixed(3)), ...pack(merged) };
@@ -156,7 +161,7 @@ for (const [name, spec] of Object.entries(MODELS)) {
       const local = mul([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -origin[0], -origin[1], -origin[2], 1], w); // the mesh about the joint, in model axes
       const index = parts.length;
       parts.push({ name: nodes[k].name, parent, at: origin.map((v) => +v.toFixed(4)), ...(nodes[k].mesh != null ? pack(meshData(glb, nodes[k].mesh, local, palette)) : {}) });
-      (nodes[k].children || []).forEach((c) => add(c, w, index));
+      kids(k).forEach((c) => add(c, w, index));
     };
     roots.forEach((r) => add(r, fitM, -1));
     out[name] = { size: hi.map((v, c) => +((v - lo[c]) * s).toFixed(3)), parts };
