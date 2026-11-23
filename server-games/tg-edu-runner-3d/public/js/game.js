@@ -25,10 +25,12 @@ const MAX_BOOST = 1.4; // the top speed (the server's movement check allows up t
 const CHASER_FAR = 12;
 const CHASER_CLOSE = 1.5;
 const LANE_X = 1.9; // two lanes, left (-1) and right (1), under the O and X doors of a gate
+// sky: the horizon (and the fog: the land fades into it), skyTop: the top of the sky, land: the ground around the road
+// (none in space: the road floats among the stars), ground/curb: the road itself
 const THEMES = {
-  DESERT: { sky: 0xf5d9a8, ground: 0xc89852, deco: 0x9a641a, curb: 0x7c4e12, ambient: 0xfacc15, fogDist: [40, 140] },
-  FOREST: { sky: 0xa8dcf5, ground: 0x3d7a3d, deco: 0x1f4a24, curb: 0x4a4a4a, ambient: 0x4ade80, fogDist: [40, 130] },
-  SPACE: { sky: 0x070719, ground: 0x242450, deco: 0x6d28d9, curb: 0x3b82f6, ambient: 0x60a5fa, fogDist: [50, 160] },
+  DESERT: { sky: 0xfbe3b8, skyTop: 0xf2a65e, land: 0xe9c88c, ground: 0xc89852, deco: 0x9a641a, curb: 0x7c4e12, ambient: 0xfacc15, fogDist: [40, 140] },
+  FOREST: { sky: 0xd9f0fb, skyTop: 0x5fb6ec, land: 0x86c95f, ground: 0xc8b07f, deco: 0x1f4a24, curb: 0x6d5a3a, ambient: 0x4ade80, fogDist: [40, 130] },
+  SPACE: { sky: 0x1d1648, skyTop: 0x03030c, land: null, ground: 0x242450, deco: 0x6d28d9, curb: 0x3b82f6, ambient: 0x60a5fa, fogDist: [50, 160] },
 };
 
 let game = null;      // { title, rules, questions }
@@ -184,6 +186,69 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x444466, 1.2));
 const sun = new THREE.DirectionalLight(0xffffff, 1.3);
 sun.position.set(6, 14, 8);
 scene.add(sun);
+
+// The land around the road, a little lower than the road (the road is a low bank, a gap is a dark pit).
+const GROUND_Y = -0.35;
+const landCanvas = document.createElement('canvas');
+landCanvas.width = landCanvas.height = 128;
+{
+  const c = landCanvas.getContext('2d');
+  c.fillStyle = '#ffffff';
+  c.fillRect(0, 0, 128, 128);
+  // soft patches (grass tufts, sand ripples) so the land is seen to go by; the colour is the material's
+  for (let i = 0; i < 26; i++) {
+    c.fillStyle = `rgba(0, 0, 0, ${0.05 + Math.random() * 0.06})`;
+    const x = Math.random() * 128, y = Math.random() * 128, r = 3 + Math.random() * 9;
+    for (const [dx, dy] of [[0, 0], [128, 0], [-128, 0], [0, 128], [0, -128]]) { c.beginPath(); c.ellipse(x + dx, y + dy, r * 1.6, r, 0, 0, Math.PI * 2); c.fill(); }
+  }
+}
+const landTex = new THREE.CanvasTexture(landCanvas);
+landTex.wrapS = landTex.wrapT = THREE.RepeatWrapping;
+landTex.repeat.set(50, 50); // 8 m a tile
+const LAND_TILE = 8;
+const land = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshToonMaterial({ color: 0x86c95f, map: landTex }));
+land.rotation.x = -Math.PI / 2;
+land.position.y = GROUND_Y;
+scene.add(land);
+// the bottom of a gap: dark (a pit in the bank); not in space, where there is no land under the road
+const pitMat = new THREE.MeshBasicMaterial({ color: 0x2b2238 });
+
+/** The sky of a theme: its colour from the top down to the horizon (stars in space). */
+const skies = new Map();
+function skyOf(name, t) {
+  let tex = skies.get(name);
+  if (tex) return tex;
+  const c = document.createElement('canvas');
+  c.width = 4;
+  c.height = 256;
+  const g = c.getContext('2d'), hex = (v) => '#' + v.toString(16).padStart(6, '0');
+  const grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, hex(t.skyTop));
+  grad.addColorStop(0.62, hex(t.sky));
+  grad.addColorStop(1, hex(t.sky));
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 4, 256);
+  if (name === 'SPACE') {
+    // stars: a canvas about the shape of the screen, so they stay round dots when it is stretched over it
+    c.width = 1024;
+    c.height = 640;
+    const g2 = c.getContext('2d'), grad2 = g2.createLinearGradient(0, 0, 0, 640);
+    grad2.addColorStop(0, hex(t.skyTop));
+    grad2.addColorStop(0.62, hex(t.sky));
+    grad2.addColorStop(1, hex(t.sky));
+    g2.fillStyle = grad2;
+    g2.fillRect(0, 0, 1024, 640);
+    for (let i = 0; i < 140; i++) {
+      g2.fillStyle = `rgba(255, 255, 255, ${0.3 + Math.random() * 0.6})`;
+      g2.beginPath();
+      g2.arc(Math.random() * 1024, Math.random() * 400, 0.6 + Math.random() * 1.2, 0, Math.PI * 2);
+      g2.fill();
+    }
+  }
+  tex = new THREE.CanvasTexture(c);
+  skies.set(name, tex);
+  return tex;
+}
 
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -713,44 +778,9 @@ finishGroup.visible = false;
 scene.add(finishGroup);
 
 /* =============== 트랙 고저차 (Elevation & Curvature) 엔진 =============== */
-function getTrackY(d) {
-  if (!S) return 0;
-  // 각 퀴즈 게이트 주변(진입 28m 전 ~ 통과 후 14m) 및 결승선 앞뒤는 시야 확보를 위해 부드럽게 평탄화 (Flat)
-  let damp = 1.0;
-  if (S.gateDist) {
-    for (let i = 0; i < S.gateDist.length; i++) {
-      const g = S.gateDist[i];
-      const diff = Math.abs(d - (g - 8));
-      if (diff < 28) {
-        // 코사인 스무스스텝으로 0에 수렴
-        const factor = (1 - Math.cos((diff / 28) * Math.PI)) * 0.5;
-        damp = Math.min(damp, factor);
-      }
-    }
-  }
-  if (S.finishDist && Math.abs(d - S.finishDist) < 35) {
-    const diffF = Math.abs(d - S.finishDist);
-    const factorF = (1 - Math.cos((diffF / 35) * Math.PI)) * 0.5;
-    damp = Math.min(damp, factorF);
-  }
-  if (d < 30) {
-    damp = Math.min(damp, Math.max(0, d / 30));
-  }
-  // exactly flat for 6 m around a turn (the corner square joins two stretches), then back to the hills over 20 m
-  if (S.turnDs) for (const c of S.turnDs) {
-    const diff = Math.abs(d - c);
-    if (diff < 26) damp = Math.min(damp, diff < 6 ? 0 : (1 - Math.cos(((diff - 6) / 20) * Math.PI)) * 0.5);
-  }
-
-  // 완만한 언덕과 골짜기 (파장 110m, 진폭 1.45m + 2차 파장 60m, 진폭 0.5m)
-  const wave = Math.sin(d * 0.055) * 1.45 + Math.sin(d * 0.11 + 1.2) * 0.5;
-  return wave * damp;
-}
-
-function getTrackSlope(d) {
-  const delta = 1.5;
-  return (getTrackY(d + delta) - getTrackY(d - delta)) / (delta * 2);
-}
+// The track is flat: the land beside it is a plane, and hills made the road rise off it or sink into it.
+function getTrackY() { return 0; }
+function getTrackSlope() { return 0; }
 
 /* =============== The path: straight stretches joined by turns =============== */
 // Everything on the track is placed in "path space": x across the road, y up, z = -(distance run). Each straight
@@ -801,7 +831,7 @@ function roadStrip(from, to) {
 const roadStripMat = new THREE.MeshToonMaterial({ map: stripTex });
 // the side of the road, under its edge (its colour follows the theme, like decoMat)
 const skirtMat = new THREE.MeshToonMaterial({ color: 0x7c4e12, side: THREE.DoubleSide });
-const SKIRT = 1.1; // m
+const SKIRT = -GROUND_Y + 0.02; // m: from the road down to the land
 
 /** The two sides of a road strip, hanging under its edges. */
 function roadSkirt(from, to) {
@@ -837,6 +867,10 @@ function addRoad(root, from, to) {
       lip.position.set(0, getTrackY(d) + 0.03, z);
       root.add(lip);
     }
+    const pit = new THREE.Mesh(boxGeo, pitMat); // the bottom of the gap, just over the land
+    pit.scale.set(HALF_W * 2, 0.02, g.b - g.a);
+    pit.position.set(0, GROUND_Y + 0.02, -(g.a + g.b) / 2);
+    root.add(pit);
     at = Math.max(at, g.b);
   }
   piece(at, to);
@@ -900,16 +934,16 @@ function addSeg(d0, phi, at) {
   seg.strips = addRoad(seg.root, k === 0 ? -40 : d0 + HALF_W, end ? end.d + HALF_W : S.finishDist + 90);
   if (end && end.kind === 'corner') {
     const ahead = cornerWall();
-    ahead.position.set(0, 0, -(end.d + HALF_W + 0.55));
+    ahead.position.set(0, GROUND_Y, -(end.d + HALF_W + 0.55));
     const side = cornerWall(); // the side it does not go
     side.rotation.y = Math.PI / 2;
-    side.position.set(-end.dir * (HALF_W + 0.55), 0, -end.d);
+    side.position.set(-end.dir * (HALF_W + 0.55), GROUND_Y, -end.d);
     seg.root.add(ahead, side);
   } else if (end) {
     // a question: the road goes on to both sides (its O/X gate stands GATE_BEFORE m before the turn)
     seg.ghosts = [-1, 1].map(dir => branch(seg, end.d, dir));
     const ahead = cornerWall(); // the end of the T
-    ahead.position.set(0, 0, -(end.d + HALF_W + 0.55));
+    ahead.position.set(0, GROUND_Y, -(end.d + HALF_W + 0.55));
     seg.root.add(ahead);
   }
   pathSegs.push(seg);
@@ -936,7 +970,6 @@ function resetPath() {
     ...game.course.objects.filter(o => o.type === 'turn').map(o => ({ d: o.d, dir: o.dir, kind: 'corner', id: o.id, done: false })),
     ...S.gateDist.map((d, q) => ({ d, dir: null, kind: 'gate', q, done: false })),
   ].sort((a, b) => a.d - b.d);
-  S.turnDs = turnPoints.map(t => t.d);
   S.gaps = game.course.objects.filter(o => o.type === 'gap').map(o => ({ a: o.d - o.len / 2, b: o.d + o.len / 2, id: o.id }));
   // a run that resumes: the turns behind it are taken (a question to the side of its answer)
   for (const t of turnPoints) {
@@ -1037,13 +1070,15 @@ function placeDeco(o, d) {
     if (!o.visible) return;
     attach(o, d, false);
   }
-  o.position.set(0, getTrackY(d), -d);
-  o.rotation.x = -Math.atan(getTrackSlope(d));
+  o.position.set(0, GROUND_Y, -d); // on the land beside the road
 }
 
 function applyTheme(name) {
   const t = THEMES[name] || THEMES.DESERT;
-  scene.background = new THREE.Color(t.sky);
+  scene.background = skyOf(THEMES[name] ? name : 'DESERT', t);
+  land.visible = t.land != null;
+  if (t.land != null) land.material.color.set(t.land);
+  pitMat.visible = t.land != null;
   scene.fog = new THREE.Fog(t.sky, t.fogDist[0], t.fogDist[1]);
   decoMat.color.set(t.deco);
   skirtMat.color.set(t.curb);
@@ -2200,6 +2235,8 @@ function loop() {
     camera.position.set(0, 4.3, 7.2);
     camera.lookAt(0, 1.3, -8);
   } else if (S.state === 'wait') placeCamera(1 / 60, getTrackY(S.d), false);
+  land.position.x = Math.round(camera.position.x / LAND_TILE) * LAND_TILE; // the land goes with the camera, a tile at a time
+  land.position.z = Math.round(camera.position.z / LAND_TILE) * LAND_TILE;
   for (const b of batches) b.sync();
   renderer.render(scene, camera);
 }
