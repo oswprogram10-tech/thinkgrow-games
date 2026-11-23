@@ -847,6 +847,30 @@
     },
 
     /** 흰색 방사형 그라디언트(색은 material.color로 입힌다): 바닥 빛 웅덩이·가로등 후광·나방 */
+    /** 골목 입구 표시: 투명 바탕에 빛나는 O(초록 고리) 또는 X(빨강) */
+    createExitGlyph(isO) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      const color = isO ? '#57f287' : '#ff6b6e';
+      ctx.strokeStyle = color;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = color;
+      for (const [w, blur] of [[34, 28], [26, 0]]) { // 바깥 번짐 한 번, 선명한 선 한 번
+        ctx.lineWidth = w;
+        ctx.shadowBlur = blur;
+        ctx.beginPath();
+        if (isO) {
+          ctx.arc(128, 128, 78, 0, Math.PI * 2);
+        } else {
+          ctx.moveTo(62, 62); ctx.lineTo(194, 194);
+          ctx.moveTo(194, 62); ctx.lineTo(62, 194);
+        }
+        ctx.stroke();
+      }
+      return new THREE.CanvasTexture(canvas);
+    },
+
     createGlow() {
       const canvas = document.createElement('canvas');
       canvas.width = 128; canvas.height = 128;
@@ -1166,6 +1190,8 @@
       this.textures.windows = TextureGenerator.createWindows();
       this.textures.windows.wrapS = THREE.RepeatWrapping; this.textures.windows.wrapT = THREE.RepeatWrapping;
       this.textures.glow = TextureGenerator.createGlow();
+      this.textures.glyphO = TextureGenerator.createExitGlyph(true);
+      this.textures.glyphX = TextureGenerator.createExitGlyph(false);
       this.textures.softRect = TextureGenerator.createSoftRect();
       this.textures.grille = TextureGenerator.createGrille();
       this.textures.manhole = TextureGenerator.createManhole();
@@ -1300,7 +1326,10 @@
       // 9. 후방 유턴 연결 통로 (거짓/X 출구 통로, Z = -14 ~ -26)
       this.buildBackwardCorridor(alleyGroup);
 
-      // 10. 야경·소품·빛 효과(게임 판정과 무관한 꾸밈)
+      // 10. 입구의 O/X 표시: 앞(+z) 통로 위에 초록 O, 뒤(-z) 통로 위에 빨강 X, 바닥에도 같은 표시
+      this.buildExitMarks(alleyGroup);
+
+      // 11. 야경·소품·빛 효과(게임 판정과 무관한 꾸밈)
       this.buildSky();
       this.buildSkyline(alleyGroup);
       this.buildLightFx(alleyGroup);
@@ -1633,6 +1662,42 @@
       }
     }
 
+    buildExitMarks(parent) {
+      const plateMat = new THREE.MeshBasicMaterial({ color: 0x0b0e2a });
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 });
+      const plateGeo = new THREE.CircleGeometry(0.92, 32);
+      const ringGeo = new THREE.RingGeometry(0.92, 0.99, 32);
+      const glyphGeo = new THREE.PlaneGeometry(1.6, 1.6);
+      const floorGeo = new THREE.PlaneGeometry(1.8, 1.8);
+      for (const [isO, z, rotY] of [[true, 13.9, Math.PI], [false, -13.9, 0]]) {
+        const tex = isO ? this.textures.glyphO : this.textures.glyphX;
+        const color = isO ? 0x57f287 : 0xff6b6e;
+        // 통로 입구 위 간판: 어두운 원판, 얇은 테, 빛나는 기호, 뒤로 번지는 빛
+        const sign = new THREE.Group();
+        sign.position.set(0, 4.75, z);
+        sign.rotation.y = rotY;
+        const halo = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 3.3), new THREE.MeshBasicMaterial({
+          map: this.textures.glow, color, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        halo.position.z = -0.03;
+        sign.add(halo);
+        sign.add(new THREE.Mesh(plateGeo, plateMat));
+        const ring = new THREE.Mesh(ringGeo, ringMat); ring.position.z = 0.005; sign.add(ring);
+        const glyph = new THREE.Mesh(glyphGeo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+        glyph.position.z = 0.01;
+        sign.add(glyph);
+        parent.add(sign);
+        // 바닥에 칠한 표시(입구 2 m 앞): 아래를 보고 걸어도 보인다
+        const mark = new THREE.Mesh(floorGeo, new THREE.MeshBasicMaterial({
+          map: tex, transparent: true, opacity: 0.8, depthWrite: false,
+          polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+        }));
+        mark.rotation.set(-Math.PI / 2, 0, rotY);
+        mark.position.set(0, 0.025, z > 0 ? 11.9 : -11.9);
+        parent.add(mark);
+      }
+    }
+
     addStreetLamp(parent, x, z) {
       const pole = new THREE.Mesh(
         new THREE.CylinderGeometry(0.1, 0.12, 5.5, 12),
@@ -1673,7 +1738,8 @@
         new THREE.PlaneGeometry(2.4, 0.6),
         new THREE.MeshBasicMaterial({ map: this.textures.signForward })
       );
-      signMesh.position.set(0, 3.2, 14.1);
+      signMesh.position.set(0, 3.2, 13.95);
+      signMesh.rotation.y = Math.PI; // 골목 쪽(-z)을 본다
       parent.add(signMesh);
 
       const cLight = new THREE.PointLight(0xffb142, 1.2, 12);
@@ -1707,8 +1773,7 @@
         new THREE.PlaneGeometry(2.4, 0.6),
         new THREE.MeshBasicMaterial({ map: this.textures.signBackward })
       );
-      signMesh.position.set(0, 3.2, -14.1);
-      signMesh.rotation.y = Math.PI;
+      signMesh.position.set(0, 3.2, -13.95); // 골목 쪽(+z)을 본다
       parent.add(signMesh);
 
       const cLight = new THREE.PointLight(0xff9f43, 1.2, 12);
