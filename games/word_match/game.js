@@ -116,6 +116,11 @@ function showRound(index) {
       return tile;
     }));
   }
+  // the two columns share their rows (CSS subgrid): one row for the heading, then one per line of cards
+  const lines = Math.max(round.left.length, round.right.length);
+  const board = document.querySelector('.board');
+  board.style.setProperty('--rows', String(lines + 1));
+  board.style.setProperty('--rows-wide', String(Math.ceil(lines / 2) + 1)); // phone held sideways: two cards a line
   $('terms').querySelector('.tile').focus();
 }
 

@@ -591,7 +591,7 @@ test('browser: keyboard only: every card is a Tab stop, Enter and Space choose, 
   }
 });
 
-test('browser: layout from a 320px phone to a 1920px TV: nothing outside the card, no word split, no sideways scroll', { skip, timeout: 120000 }, async () => {
+test('browser: layout from a 320px phone to a 1920px TV: nothing outside the card, no word split, no sideways scroll, cards line up in rows', { skip, timeout: 120000 }, async () => {
   const { chromium } = await loadPlaywright();
   browser ??= await chromium.launch({ channel: 'chrome', headless: true });
   const { contents } = inspectZip(buildPackage(GAME_DIR).zip);
@@ -627,7 +627,15 @@ test('browser: layout from a 320px phone to a 1920px TV: nothing outside the car
         }
       }
     }
-    return { outside, split, sideways: document.documentElement.scrollWidth > innerWidth };
+    // each left card sits on the same line as the right card in the same place, at the same height
+    const box = (el) => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; };
+    const lefts = [...document.querySelectorAll('#terms .tile')].filter((el) => el.getClientRects().length);
+    const rights = [...document.querySelectorAll('#defs .tile')].filter((el) => el.getClientRects().length);
+    const unaligned = lefts.slice(0, rights.length).flatMap((el, i) => {
+      const [a, b] = [box(el), box(rights[i])];
+      return Math.abs(a[0] - b[0]) > 1 || Math.abs(a[1] - b[1]) > 1 ? [`${el.textContent}/${rights[i].textContent}`] : [];
+    });
+    return { outside, split, sideways: document.documentElement.scrollWidth > innerWidth, unaligned };
   };
   try {
     for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [1920, 1080]]) {
@@ -635,7 +643,7 @@ test('browser: layout from a 320px phone to a 1920px TV: nothing outside the car
       try {
         await page.goto(`http://127.0.0.1:${server.address().port}/`);
         await page.locator('#startBtn:not([disabled])').waitFor({ timeout: 10000 });
-        const clean = { outside: [], split: [], sideways: false };
+        const clean = { outside: [], split: [], sideways: false, unaligned: [] };
         assert.deepEqual(await page.evaluate(measure), clean, `${width}x${height} start`);
         await page.click('#startBtn');
         assert.deepEqual(await page.evaluate(measure), clean, `${width}x${height} cards`);
