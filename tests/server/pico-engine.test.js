@@ -606,3 +606,37 @@ test('engine: the snapshot tells who carries which block', () => {
   assert.equal(screen.blocks[blockOf(w, 'A').i].carriedBy, 0);
   assert.equal(screen.blocks[blockOf(w, 'H').i].carriedBy, -1);
 });
+
+test('engine: a block is never put down on the far side of a closed door, from either side', () => {
+  for (const facing of [1, -1]) {
+    const w = E.createWorld(flatMap({ blocks: [{ text: 'A', x: facing > 0 ? 5 : 26, y: 16 }], doors: [{ x: 17, y: 16, h: 4 }], switches: [{ x: 2, y: 10, linkedDoor: 0 }] }));
+    E.addPlayer(w, 0, {});
+    const me = playerOf(w, 0);
+    const a = blockOf(w, 'A');
+    me.x = facing > 0 ? a.x - me.w - 2 : a.x + a.w + 2; me.facing = facing; run(w, { 0: {} }, 10);
+    press(w, 0);
+    assert.equal(me.carrying, a.i, `lifted (facing ${facing})`);
+    const d = w.doors[0];
+    // walk into the closed door and press again
+    run(w, { 0: facing > 0 ? { right: true } : { left: true } }, 300);
+    run(w, { 0: {} }, 5);
+    assert.ok(facing > 0 ? Math.abs(me.x + me.w - d.x) < 1 : Math.abs(me.x - (d.x + d.w)) < 1, 'against the door');
+    assert.equal(E.dropSpot(w, me), null, 'no spot beyond the door');
+    press(w, 0);
+    assert.equal(me.carrying, a.i, `still carrying: the block did not go through the door (facing ${facing})`);
+  }
+});
+
+test('engine: no lifting while a friend is right above the head (it would fall through the block)', () => {
+  const w = E.createWorld(liftMap());
+  E.addPlayer(w, 0, {}); E.addPlayer(w, 1, {});
+  const me = playerOf(w, 0); const friend = playerOf(w, 1);
+  const a = blockOf(w, 'A');
+  stepUpTo(w, 0, a);
+  friend.x = me.x; friend.y = me.y - friend.h - 6; friend.vy = 0; // falling onto my head, not riding yet
+  E.setInput(w, 0, { grab: true }); E.step(w); E.setInput(w, 0, {});
+  assert.equal(me.carrying, -1, 'not lifted with a friend in the way');
+  run(w, { 0: {}, 1: {} }, 30);
+  assert.equal(friend.ridingOn, 0, 'the friend landed on my head');
+  assert.ok(!E.overlap(friend, me), 'and is not inside me');
+});

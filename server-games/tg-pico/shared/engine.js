@@ -452,8 +452,13 @@
     const box = { x: c * CELL + inset, y: p.y + p.h - b.h, w: b.w, h: b.h, vy: 0 };
     const looseBlocks = world.blocks.filter((o) => o !== b && free(o));
     const others = world.players.filter((o) => o !== p);
-    if (boxHitsTiles(world, box)) return null;
-    if (closedDoors(world).concat(looseBlocks, others).some((o) => overlap(box, o))) return null;
+    // the way from the character's front to the far side of that cell must be clear too (a door can stand
+    // in the gap between the character and the cell, so the block would land on the door's other side)
+    const near = dir > 0 ? p.x + p.w : box.x;
+    const far = dir > 0 ? box.x + box.w : p.x;
+    const reach = { x: Math.min(near, far), y: box.y, w: Math.abs(far - near), h: box.h };
+    if (boxHitsTiles(world, box) || boxHitsTiles(world, reach)) return null;
+    if (closedDoors(world).concat(looseBlocks, others).some((o) => overlap(box, o) || overlap(reach, o))) return null;
     let landed = null;
     for (let k = 0; k < ROWS * CELL / 4 && !landed; k += 1) {
       landed = moveY(world, box, 4, looseBlocks);
@@ -479,6 +484,9 @@
     if (world.players.some((o) => o.ridingOn === p.slot)) return; // a friend stands on my head
     const b = liftable(world, p);
     if (!b) return;
+    // nobody may be where the block goes (a friend just about to land on my head would fall through it)
+    const head = { x: p.x + p.w / 2 - b.w / 2, y: p.y - b.h, w: b.w, h: b.h };
+    if (world.players.some((o) => o !== p && overlap(head, o))) return;
     b.carriedBy = p.slot; b.wrongAt = -1; b.wrongTicks = 0; b.onGround = false;
     p.carrying = b.i;
     placeOnHead(p, b);

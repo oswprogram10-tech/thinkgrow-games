@@ -514,7 +514,7 @@ function timeUp(room, g, now) {
   g.stageStartTime = null;
   g.isStarted = false;
   g.status = 'TIME_UP';
-  for (const p of g.world.players) PicoEngine.setInput(g.world, p.slot, {});
+  for (const p of g.world.players) { PicoEngine.setInput(g.world, p.slot, {}); p.grabPressed = false; } // a press from before the pause does not act after it
   broadcastGroup(room, g.groupId, { event: 'STAGE_TIME_UP', stageId: g.currentStage, attempt: g.attempt, elapsedSeconds: g.stageElapsedSeconds, timeLimit: g.timeLimit });
   broadcastTeachers(room, { event: 'LOG_STAGE_TIME_UP', groupId: g.groupId, stageId: g.currentStage, timeLimit: g.timeLimit, groups: sessionView(room).groups, serverNow: Date.now() });
 }
@@ -602,7 +602,7 @@ function handleTeacher(room, conn, msg) {
         g.stageStartTime = null;
         g.isStarted = false;
         g.status = 'PAUSED';
-        if (g.world) for (const p of g.world.players) PicoEngine.setInput(g.world, p.slot, {});
+        if (g.world) for (const p of g.world.players) { PicoEngine.setInput(g.world, p.slot, {}); p.grabPressed = false; }
         if (g.world) sendStageToGroup(room, g, 'STAGE_PAUSE_SIGNAL');
       }
       updateGroups(room);

@@ -971,15 +971,18 @@
     function onGrabPressed() {
       if (!running || benched || !world) return;
       const before = myCarrying();
+      const meNow = world.players.find(p => p.slot === mySlot);
       clearTimeout(grabCheck);
+      if (meNow && !meNow.onGround) { showToast('땅에 서 있을 때만 들거나 내려놓을 수 있어요.', 2500); return; }
+      // wait long enough for the server's answer to come back over slow classroom wifi
       grabCheck = setTimeout(() => {
         if (!running || myCarrying() !== before) return;
         if (before >= 0) { showToast('여기에는 내려놓을 수 없어요. 앞 칸이 비어 있고 아래가 땅이어야 해요.', 3000); return; }
         const b = blockInFront(true);
         if (b && b.heavy) showToast('무거운 블록은 들 수 없어요. 둘이 같이 밀어요!', 3000);
         else if (!b) showToast('바로 앞에 붙어 있는 블록만 들 수 있어요.', 2500);
-        else showToast('지금은 이 블록을 들 수 없어요. 위에 친구가 있거나 땅에 서 있지 않아요.', 3000);
-      }, 400);
+        else showToast('지금은 이 블록을 들 수 없어요. 블록이나 내 머리 위에 친구가 있어요.', 3000);
+      }, 900);
     }
 
     // ─── 8. 배치: 하나의 배율, 판은 가운데, 터치 버튼은 판 밖 ───

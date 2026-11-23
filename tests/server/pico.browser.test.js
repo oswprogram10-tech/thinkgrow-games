@@ -718,6 +718,7 @@ test('browser: ↓ lifts the block in front over the head and puts it down in th
   const slot = await slotOf(s);
   const me = (pick) => stateOf(s, `(st) => (${pick})(st.world.players.find((p) => p.slot === ${slot}), st.world)`);
   // nothing in front at the start: the press says so
+  await waitUntil(() => me((p) => p.onGround), { timeout: 4000, message: 'standing on the floor' });
   await hold(s, 'ArrowDown', 80);
   await waitUntil(() => toastShown(s), { timeout: 4000, message: 'a hint after a press that lifted nothing' });
   assert.match(await s.frame.locator('#teacherToast').textContent(), /바로 앞에 붙어 있는 블록만/);
@@ -730,7 +731,8 @@ test('browser: ↓ lifts the block in front over the head and puts it down in th
   await sleep(400);
   await hold(s, 'ArrowDown', 80);
   await waitUntil(() => me((p) => p.carrying === 0), { timeout: 4000, message: 'the stone is lifted' });
-  assert.ok(await me((p, w) => Math.abs(w.blocks[0].y + w.blocks[0].h - p.y) < 2), 'the stone sits on the head');
+  // (the screen draws 0.1 s behind the server and smooths the rise, so wait for it to settle)
+  await waitUntil(() => me((p, w) => Math.abs(w.blocks[0].y + w.blocks[0].h - p.y) < 2), { timeout: 3000, message: 'the stone sits on the head' });
   assert.equal((await s.frame.locator('#hudNearBlock').textContent()).trim(), '들고 있는 블록: 돌');
   // carrying, the character walks as fast as before
   const x0 = await me((p) => p.x);
