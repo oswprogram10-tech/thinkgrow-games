@@ -1,9 +1,9 @@
 {
   "id": "tg-donut",
-  "name": "도넛 카운티",
-  "version": "1.0.0",
+  "name": "도넛 마을",
+  "version": "1.1.0",
   "category": "창의/퍼즐",
-  "description": "도넛 구멍을 키우며 미션을 달성하는 물리 퍼즐 게임",
+  "description": "구멍을 움직여 정답을 삼키는 퀴즈 게임. 교사가 문제를 고르거나 직접 만들고, 학생은 자기 기기에서 함께 풀며, 교사는 실시간 순위와 문항별 결과를 봅니다.",
   "author": "생각쑥쑥",
   "transports": ["http", "sse"],
   "permissions": { "identity": "display_name" },

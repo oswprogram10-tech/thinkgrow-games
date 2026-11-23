@@ -6,21 +6,34 @@
   background-color: #f8fafc;
   user-select: none;
   -webkit-user-select: none;
-  touch-action: none;
+  /* Pinch-zoom stays possible; the game canvas sets touch-action: none itself. */
+  touch-action: manipulation;
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+/* Tailwind's preflight already resets margin, padding and box-sizing. Rules here stay in
+   @layer base: an unlayered rule would beat every Tailwind utility (p-4, pt-14, mb-2 …). */
+@layer base {
+  html, body, #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
 
-html, body, #root {
-  width: 100vw;
-  height: 100vh;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
+  /* Classroom TVs and large monitors: every rem-based size (text, spacing) grows with the screen. */
+  @media (min-width: 1600px) and (min-height: 900px) {
+    html { font-size: 20px; }
+  }
+  @media (min-width: 2400px) and (min-height: 1300px) {
+    html { font-size: 26px; }
+  }
+
+  @supports (height: 100dvh) {
+    html, body, #root {
+      height: 100dvh;
+    }
+  }
 }
 
 /* Custom scrollbar */
@@ -41,4 +54,18 @@ html, body, #root {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+/* Short dialog entrance, only for people who have not asked for reduced motion. */
+@keyframes tg-pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes tg-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tg-pop { animation: tg-pop 0.2s ease-out; }
+  .tg-fade { animation: tg-fade 0.2s ease-out; }
 }

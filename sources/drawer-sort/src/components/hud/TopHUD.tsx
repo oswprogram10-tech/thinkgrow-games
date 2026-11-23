@@ -1,196 +1,125 @@
 // src/components/hud/TopHUD.tsx
+// Sizes are in virtual pixels of the 1920x1080 board, which is scaled down on small screens:
+// text and buttons are large here so they stay readable and easy to touch after scaling.
 import React from 'react';
 import { StageData } from '../../types/game';
-import { Search, RotateCcw, Volume2, VolumeX, Menu, PlusCircle, Star, LayoutDashboard, QrCode, LogOut } from 'lucide-react';
+import { Search, RotateCcw, Volume2, VolumeX, Menu, PlusCircle, Star, LayoutDashboard, LogOut } from 'lucide-react';
 import { sound } from '../../utils/audio';
 
 interface TopHUDProps {
   currentStage: StageData;
   starsEarned: number; // 0, 1, 2
   isMuted: boolean;
+  /** Small label next to the title, e.g. "연습" for a run that sends no result. */
+  badge?: string;
   onOpenHint: () => void;
   onResetItems: () => void;
   onToggleMute: () => void;
   onOpenStageSelect: () => void;
   onOpenTeacherBuilder?: () => void;
   onBackToDashboard?: () => void;
-  onOpenStudentJoin?: () => void;
-  // Student run inside the ThinkGrow shell: send the result and leave.
+  // Run inside the ThinkGrow shell: end the game (asks first).
   onFinishGame?: () => void;
   finishDisabled?: boolean;
 }
+
+const SUBJECT_COLOR: Record<string, string> = {
+  과학: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+  국어: 'bg-amber-100 text-amber-900 border-amber-300',
+  수학: 'bg-sky-100 text-sky-900 border-sky-300',
+};
+
+const BTN =
+  'flex items-center gap-2 px-5 py-3 rounded-2xl text-xl font-bold border-2 shadow-sm active:scale-95 transition-all focus-visible:outline focus-visible:outline-4 focus-visible:outline-sky-600';
 
 export const TopHUD: React.FC<TopHUDProps> = ({
   currentStage,
   starsEarned,
   isMuted,
+  badge,
   onOpenHint,
   onResetItems,
   onToggleMute,
   onOpenStageSelect,
   onOpenTeacherBuilder,
   onBackToDashboard,
-  onOpenStudentJoin,
   onFinishGame,
   finishDisabled,
 }) => {
-  const getSubjectColor = (subject: string) => {
-    switch (subject) {
-      case '과학':
-        return 'bg-emerald-100 text-emerald-800 border-emerald-300';
-      case '국어':
-        return 'bg-amber-100 text-amber-800 border-amber-300';
-      case '수학':
-        return 'bg-sky-100 text-sky-800 border-sky-300';
-      default:
-        return 'bg-purple-100 text-purple-800 border-purple-300';
-    }
+  const click = (fn: () => void) => () => {
+    sound.playClick();
+    fn();
   };
 
   return (
-    <header className="h-[96px] w-full bg-[#EFE9DB] border-b-2 border-[#D8CEBA] px-6 flex items-center justify-between shadow-sm relative z-40 select-none">
-      {/* Left: Stage Information & Stars & Back to Dashboard */}
-      <div className="flex items-center gap-3">
+    <header className="h-[120px] w-full bg-[#EFE9DB] border-b-2 border-[#D8CEBA] px-8 flex items-center justify-between gap-6 shadow-sm relative z-40 select-none">
+      <div className="flex items-center gap-4 min-w-0">
         {onBackToDashboard && (
-          <button
-            onClick={() => {
-              sound.playClick();
-              onBackToDashboard();
-            }}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-extrabold text-sm shadow-xs transition-colors"
-            title="교사용 대시보드로 돌아가기"
-          >
-            <LayoutDashboard className="w-4 h-4" />
+          <button onClick={click(onBackToDashboard)} className={`${BTN} bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-300`} title="교사용 대시보드로 돌아가기">
+            <LayoutDashboard className="w-6 h-6" aria-hidden="true" />
             <span>대시보드</span>
           </button>
         )}
 
-        <span
-          className={`px-3 py-1 rounded-full text-xs font-black border ${getSubjectColor(
-            currentStage.subject
-          )} shadow-xs`}
-        >
+        <span className={`px-4 py-1.5 rounded-full text-lg font-black border-2 shrink-0 ${SUBJECT_COLOR[currentStage.subject] ?? 'bg-purple-100 text-purple-900 border-purple-300'}`}>
           {currentStage.subject}
         </span>
-        <h1 className="text-xl font-black text-stone-900 tracking-tight flex items-center gap-2">
-          <span>{currentStage.stage_title}</span>
-        </h1>
+        <h1 className="text-3xl font-black text-stone-900 tracking-tight truncate">{currentStage.stage_title}</h1>
 
-        {/* Stars Display */}
-        <div className="flex items-center gap-1.5 ml-1 bg-stone-100/90 px-3 py-1 rounded-full border border-stone-200">
-          <Star
-            className={`w-5 h-5 transition-all duration-300 ${
-              starsEarned >= 1 ? 'text-amber-400 fill-amber-400 drop-shadow-sm scale-110' : 'text-stone-300'
-            }`}
-          />
-          <Star
-            className={`w-5 h-5 transition-all duration-300 ${
-              starsEarned >= 2 ? 'text-amber-400 fill-amber-400 drop-shadow-sm scale-110' : 'text-stone-300'
-            }`}
-          />
-          <span className="text-xs font-bold text-stone-600 ml-0.5">
-            {starsEarned === 0 ? '정돈 필요' : starsEarned === 1 ? '기본 (★1)' : '히든 (★2)'}
+        <div className="flex items-center gap-2 bg-stone-100/90 px-4 py-1.5 rounded-full border border-stone-200 shrink-0">
+          <Star aria-hidden="true" className={`w-8 h-8 ${starsEarned >= 1 ? 'text-amber-500 fill-amber-500' : 'text-stone-300'}`} />
+          <Star aria-hidden="true" className={`w-8 h-8 ${starsEarned >= 2 ? 'text-amber-500 fill-amber-500' : 'text-stone-300'}`} />
+          <span className="text-lg font-bold text-stone-700 ml-1">
+            {starsEarned === 0 ? '정돈 필요' : starsEarned === 1 ? '성공 (★1)' : '한 번에 성공 (★2)'}
           </span>
         </div>
+
+        {badge && (
+          <span className="px-4 py-1.5 rounded-full text-lg font-black bg-sky-100 text-sky-900 border-2 border-sky-300 shrink-0">{badge}</span>
+        )}
       </div>
 
-      {/* Right: Controller buttons */}
-      <div className="flex items-center gap-2.5">
-        {/* Student Join QR Button */}
-        {onOpenStudentJoin && (
-          <button
-            onClick={() => {
-              sound.playClick();
-              onOpenStudentJoin();
-            }}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs shadow-xs active:scale-95 transition-all animate-pulse"
-            title="학생 입장 QR 코드 띄우기"
-          >
-            <QrCode className="w-4 h-4" />
-            <span>학생 입장</span>
-          </button>
-        )}
-
-        {/* Hint button */}
-        <button
-          onClick={() => {
-            sound.playClick();
-            onOpenHint();
-          }}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-50 text-stone-700 border-2 border-stone-300 font-bold text-xs shadow-xs active:scale-95 transition-all"
-          title="관찰 힌트 보기"
-        >
-          <Search className="w-4 h-4 text-amber-600" />
+      <div className="flex items-center gap-3 shrink-0">
+        <button onClick={click(onOpenHint)} className={`${BTN} bg-white hover:bg-stone-50 text-stone-800 border-stone-300`}>
+          <Search className="w-6 h-6 text-amber-700" aria-hidden="true" />
           <span>힌트</span>
         </button>
 
-        {/* Reset items button */}
-        <button
-          onClick={() => {
-            sound.playClick();
-            onResetItems();
-          }}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-stone-50 text-stone-700 border-2 border-stone-300 font-bold text-xs shadow-xs active:scale-95 transition-all"
-          title="사물 위치 초기화"
-        >
-          <RotateCcw className="w-4 h-4 text-stone-600" />
+        <button onClick={click(onResetItems)} className={`${BTN} bg-white hover:bg-stone-50 text-stone-800 border-stone-300`} title="물건을 처음 자리로">
+          <RotateCcw className="w-6 h-6 text-stone-600" aria-hidden="true" />
           <span>초기화</span>
         </button>
 
-        {/* Audio Mute toggle */}
         <button
-          onClick={() => {
-            sound.playClick();
-            onToggleMute();
-          }}
-          className="p-2 rounded-xl bg-white hover:bg-stone-50 text-stone-700 border-2 border-stone-300 shadow-xs active:scale-95 transition-all"
-          title={isMuted ? '음소거 해제' : '음소거'}
+          onClick={click(onToggleMute)}
+          aria-label={isMuted ? '소리 켜기' : '소리 끄기'}
+          aria-pressed={isMuted}
+          className={`${BTN} px-4 bg-white hover:bg-stone-50 text-stone-800 border-stone-300`}
         >
-          {isMuted ? <VolumeX className="w-4 h-4 text-red-500" /> : <Volume2 className="w-4 h-4 text-stone-700" />}
+          {isMuted ? <VolumeX className="w-6 h-6 text-red-600" aria-hidden="true" /> : <Volume2 className="w-6 h-6" aria-hidden="true" />}
         </button>
 
-        {/* Teacher CMS Builder button */}
         {onOpenTeacherBuilder && (
-        <button
-          onClick={() => {
-            sound.playClick();
-            onOpenTeacherBuilder();
-          }}
-          className="flex items-center gap-1 px-3 py-2 rounded-xl bg-white hover:bg-stone-50 text-stone-800 font-bold text-xs border border-stone-300 shadow-xs active:scale-95 transition-all"
-          title="교사용 나만의 서랍장 만들기"
-        >
-          <PlusCircle className="w-3.5 h-3.5 text-amber-600" />
-          <span>문제 제작</span>
-        </button>
-        )}
-
-        {/* Student run: end the game and send the result */}
-        {onFinishGame && (
-          <button
-            onClick={() => {
-              sound.playClick();
-              onFinishGame();
-            }}
-            disabled={finishDisabled}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs shadow-xs active:scale-95 transition-all"
-            title="지금까지의 결과를 보내고 게임을 끝냅니다"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>게임 끝내기</span>
+          <button onClick={click(onOpenTeacherBuilder)} className={`${BTN} bg-white hover:bg-stone-50 text-stone-800 border-stone-300`} title="교사용 나만의 서랍장 만들기">
+            <PlusCircle className="w-6 h-6 text-amber-700" aria-hidden="true" />
+            <span>문제 제작</span>
           </button>
         )}
 
-        {/* Stage Menu button */}
-        <button
-          onClick={() => {
-            sound.playClick();
-            onOpenStageSelect();
-          }}
-          className="p-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white shadow-xs active:scale-95 transition-all"
-          title="전체 스테이지 목록"
-        >
-          <Menu className="w-4 h-4" />
+        <button onClick={click(onOpenStageSelect)} aria-label="전체 스테이지 목록" className={`${BTN} px-4 bg-stone-800 hover:bg-stone-900 text-white border-stone-800`}>
+          <Menu className="w-6 h-6" aria-hidden="true" />
         </button>
+
+        {onFinishGame && (
+          <button
+            onClick={click(onFinishGame)}
+            disabled={finishDisabled}
+            className={`${BTN} ml-6 bg-rose-700 hover:bg-rose-800 disabled:opacity-50 disabled:cursor-not-allowed text-white border-rose-700`}
+          >
+            <LogOut className="w-6 h-6" aria-hidden="true" />
+            <span>게임 끝내기</span>
+          </button>
+        )}
       </div>
     </header>
   );

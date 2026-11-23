@@ -1,9 +1,9 @@
 {
   "id": "tg-pico",
-  "name": "피코 파크",
+  "name": "피코",
   "version": "1.0.0",
   "category": "협동/퍼즐",
-  "description": "모둠 협동으로 퍼즐과 미로를 탈출하는 멀티플레이 게임",
+  "description": "모둠원이 캐릭터 하나씩 맡아 힘을 합쳐 문제 블록을 맞추고 탈출하는 협동 퍼즐 게임",
   "author": "생각쑥쑥",
   "transports": ["http", "websocket"],
   "permissions": { "identity": "display_name" },

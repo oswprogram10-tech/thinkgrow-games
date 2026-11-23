@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>에듀 파크 (Edu-Park) - 교사용 실시간 관제 대시보드</title>
+  <title>피코 - 선생님 관제 화면</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -51,6 +51,7 @@
     .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 
     .control-bar {
+      flex-wrap: wrap;
       background: #11141b;
       border-bottom: 1px solid var(--border);
       padding: 10px 24px;
@@ -120,7 +121,7 @@
     .group-card.cleared { border-color: var(--accent); }
     .group-card.paused { border-color: var(--warning); }
     .group-card.closed { border-color: var(--danger); opacity: .8; }
-    .group-card.stuck { border-color: var(--warning); }
+    .group-card.time_up { border-color: #f0883e; box-shadow: 0 0 0 1px rgba(240,136,62,.5); }
 
     .card-header {
       display: flex;
@@ -141,9 +142,27 @@
     }
     .stage-name { font-size: 13px; font-weight: 600; color: var(--blue); }
     .stage-timer { font-size: 16px; font-weight: bold; color: var(--warning); font-family: monospace; }
+    .timer-box { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+    .time-left { font-size: 11px; font-weight: 700; color: var(--muted); font-family: monospace; }
+    .time-left.low { color: var(--danger); }
+    .time-left[hidden] { display: none; }
 
     .members-tags { display: flex; flex-wrap: wrap; gap: 6px; }
     .tag { font-size: 11px; padding: 2px 8px; border-radius: 12px; background: #21262d; color: var(--muted); }
+    button.tag-btn { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--text); border: 1px dashed #484f58; cursor: pointer; }
+    button.tag-btn:hover { background: #30363d; border-color: var(--blue); }
+    .member-box { display: inline-flex; align-items: center; gap: 4px; }
+    .tag.benched { background: rgba(139,148,158,.18); color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(139,148,158,.6); }
+    .tag.resting { color: var(--warning); background: rgba(210,153,34,.15); }
+    button.tag-btn.back { border-style: solid; border-color: rgba(46,160,67,.5); color: var(--accent); }
+    .status-timeup { background: rgba(240,136,62,.18) !important; color: #f0883e !important; border: 1px solid rgba(240,136,62,.6); font-weight: 700; }
+    .timeup-bar { flex: none; background: #4a2508; border-bottom: 2px solid #f0883e; padding: 8px 24px; display: flex; flex-direction: column; gap: 6px; }
+    .timeup-bar[hidden] { display: none; }
+    .timeup-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .timeup-text { font-size: 15px; font-weight: 800; color: #ffd8b0; margin-right: 6px; }
+    .timeup-row button { padding: 5px 12px; }
+    .set-row .set-limit-box { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+    .set-row select.set-limit { padding: 5px 8px; }
 
     .clear-history {
       font-size: 12px;
@@ -206,6 +225,27 @@
     }
     .feed-item.clear { border-left-color: var(--accent); }
     .feed-time { color: var(--muted); font-size: 10px; }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+    .stage-name-box { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .stage-title { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tag.solo { background: rgba(210,153,34,.18); color: var(--warning); border: 1px solid rgba(210,153,34,.4); }
+    .stage-set-info { font-size: 12px; color: var(--muted); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .set-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+    .set-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; background: #0d1117; border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+    .set-row .set-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .set-row .set-no { color: var(--blue); font-weight: bold; min-width: 3.2em; }
+    .set-row button { padding: 2px 8px; font-size: 12px; }
+    .set-row .set-fields { flex: 1 1 100%; order: 5; display: flex; flex-wrap: wrap; gap: 6px; }
+    .set-row .set-problem { flex: 3 1 220px; }
+    .set-row .set-decoys { flex: 1 1 120px; }
+    .set-row .dlg-input { width: auto; padding: 5px 8px; }
+    .set-check { flex: 1 1 100%; order: 6; font-size: 12px; color: var(--muted); }
+    .set-check.err { color: #f85149; }
+    .set-add { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .set-add select { max-width: 200px; }
+    .set-help { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .set-help code { background: #0d1117; padding: 1px 4px; border-radius: 3px; color: var(--text); }
+    .set-error { font-size: 12px; color: #f85149; }
     .dlg-back { position: fixed; inset: 0; background: rgba(1,4,9,.7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     .dlg-back[hidden] { display: none; }
     .dlg-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 20px; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
@@ -221,10 +261,13 @@
 </head>
 <body>
 
+  <!-- 시간이 다 된 모둠 알림: 선생님이 고를 때까지 남는다 -->
+  <div id="timeUpBar" class="timeup-bar" role="alert" hidden></div>
+
   <!-- 헤더 바 -->
   <header>
     <div class="header-title">
-      <span>🎮 에듀 파크 (Edu-Park) 관제센터</span>
+      <span>🎮 피코 관제 화면</span>
       <div class="status-badge">
         <span class="status-dot"></span>
         <span id="serverInfoText">ONLINE (연결 중...)</span>
@@ -239,21 +282,14 @@
   <!-- 컨트롤 바 -->
   <div class="control-bar">
     <div class="course-selector">
-      <span>수업 과목:</span>
-      <select id="courseSubject" onchange="updateCourseConfig()">
-        <option value="MATH">수학 (Math) - 4학년 1학기 괄호와 혼합계산</option>
-        <option value="KOREAN">국어 (Korean) - 문장 성분과 어순 정렬</option>
-        <option value="SCIENCE">과학 (Science) - 생태계 먹이사슬과 상태변화</option>
-        <option value="SOCIAL">사회 (Social) - 역사 연대기 배열</option>
-        <option value="ENGLISH">영어 (English) - 5형식 문장 구성</option>
-        <option value="CUSTOM">커스텀 맵 (스튜디오 제작 맵)</option>
-      </select>
+      <button id="btnStageSet" onclick="openStageSet()">🗂 스테이지 만들기</button>
+      <span id="stageSetInfo" class="stage-set-info" aria-live="polite"></span>
     </div>
 
     <span id="mapInfo" style="font-size:12px;color:var(--muted)"></span>
 
     <div style="display: flex; gap: 8px;">
-      <button class="btn-green" onclick="startAllStages()">▶ 전체 일괄 시작</button>
+      <button class="btn-green" onclick="startAllStages()">▶ 기다리는 모둠 모두 시작</button>
       <button onclick="pauseAllStages()">⏸ 전체 일시 정지</button>
       <button class="btn-danger" onclick="endAllSessions()">■ 전체 종료</button>
     </div>
@@ -270,12 +306,7 @@
         <span>실시간 활동 로그</span>
         <span style="font-size: 11px; color: var(--muted);">LIVE</span>
       </div>
-      <div class="feed-container" id="feedContainer">
-        <div class="feed-item">
-          <div class="feed-time">15:00:00</div>
-          <div>서버가 초기화되었습니다. 학생들의 접속을 대기 중입니다.</div>
-        </div>
-      </div>
+      <div class="feed-container" id="feedContainer" aria-live="polite"></div>
     </div>
   </main>
 
@@ -307,7 +338,30 @@
     </div>
   </div>
 
+  <!-- 스테이지 묶음 창 -->
+  <div id="setDlg" class="dlg-back" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
+    <div class="dlg-box" style="max-width:640px">
+      <div id="setTitle" class="dlg-title">스테이지 만들기</div>
+      <div class="set-help">1단계, 2단계… 순서로 나와요. 단계가 목록보다 길어지면 마지막 단계를 써요. 비워 두면 기본 스테이지를 써요.<br>
+        문제 쓰는 법: 빈칸은 [대괄호]로 감싸요. 예) <code>5 × [4] = [20]</code> (빈칸만 채우기) · 대괄호가 없으면 낱말을 모두 순서대로 맞춰요. 예) <code>나는 학교에 갑니다</code> (순서 맞추기)</div>
+      <div id="setList" class="set-list"></div>
+      <div class="set-add">
+        <button id="setAddProblem" data-key="addP">문제 추가</button>
+        <button id="setAddMap" data-key="addM">맵 추가</button>
+        <select id="setMapPick" aria-label="추가할 맵"></select>
+      </div>
+      <div id="setNote" class="dlg-count" style="text-align:left"></div>
+      <div id="setError" class="set-error" role="alert"></div>
+      <div class="dlg-actions">
+        <button id="setDefault">기본 스테이지만</button>
+        <button id="setNo">취소</button>
+        <button id="setYes" class="btn-green">저장</button>
+      </div>
+    </div>
+  </div>
+
   <script src="tg-client.js"></script>
+  <script src="engine.js"></script>
   <script>
     function openMapStudio() {
       location.href = TgClient.url('studio.html');
@@ -315,12 +369,60 @@
     function escapeHtml(value) {
       return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     }
+    const $ = (id) => document.getElementById(id);
+
+    // ─── 창(대화상자) 공통: Esc로 취소, Tab은 창 안에서만, 닫으면 연 버튼으로 초점 복귀 ───
+    const modalStack = [];
+    function describeOpener(el) {
+      if (!el || el === document.body) return null;
+      const card = el.closest && el.closest('.group-card');
+      if (card && el.dataset && el.dataset.act) return { el, sel: `.group-card[data-group="${card.dataset.group}"] [data-act="${el.dataset.act}"]${el.dataset.slot ? `[data-slot="${el.dataset.slot}"]` : ''}` };
+      return { el, sel: el.id ? `#${el.id}` : null };
+    }
+    function focusables(root) {
+      return Array.from(root.querySelectorAll('button, textarea, input, select, [tabindex]'))
+        .filter(e => !e.disabled && !e.hidden && e.tabIndex >= 0 && e.offsetParent !== null);
+    }
+    function showModal(el, cancel, focusEl) {
+      modalStack.push({ el, cancel, opener: describeOpener(document.activeElement) });
+      el.hidden = false;
+      const first = focusEl || focusables(el)[0];
+      if (first) first.focus();
+    }
+    function hideModal(el) {
+      el.hidden = true;
+      const i = modalStack.findIndex(m => m.el === el);
+      if (i < 0) return;
+      const [m] = modalStack.splice(i, 1);
+      const o = m.opener;
+      if (!o) return;
+      // 카드는 갱신될 때마다 다시 만들어지므로 연 버튼은 선택자로 다시 찾는다.
+      const target = (o.sel && document.querySelector(o.sel)) || (o.el.isConnected ? o.el : null);
+      if (target && !target.disabled) target.focus();
+    }
+    document.addEventListener('keydown', (e) => {
+      const top = modalStack[modalStack.length - 1];
+      if (!top) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        top.cancel();
+      } else if (e.key === 'Tab') {
+        const list = focusables(top.el);
+        if (!list.length) { e.preventDefault(); return; }
+        const first = list[0];
+        const last = list[list.length - 1];
+        const at = document.activeElement;
+        if (!top.el.contains(at)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+      }
+    }, true);
 
     // ─── 화면 안 확인·입력 창 ───
     const HINT_MAX = 200;
     let dlgDone = null;
     function closeDialog(result) {
-      document.getElementById('dlg').hidden = true;
+      hideModal($('dlg'));
       const done = dlgDone;
       dlgDone = null;
       if (done) done(result);
@@ -330,18 +432,20 @@
       return openDialog({ title: '확인', text, yesLabel });
     }
     /** 입력 창. 확인하면 글자(앞뒤 공백 없이), 취소하면 null로 풀린다. */
-    function askText(text, initial, maxChars) {
-      return openDialog({ title: '힌트 보내기', text, input: true, initial, maxChars, yesLabel: '보내기' });
+    function askText(text, initial, maxChars, placeholder = '') {
+      return openDialog({ title: '힌트 보내기', text, input: true, initial, maxChars, placeholder, yesLabel: '보내기' });
     }
-    function openDialog({ title, text, yesLabel, input = false, initial = '', maxChars = HINT_MAX }) {
-      if (dlgDone) closeDialog(input ? null : false);
-      document.getElementById('dlgTitle').textContent = title;
-      document.getElementById('dlgText').textContent = text;
-      document.getElementById('dlgYes').textContent = yesLabel;
-      const box = document.getElementById('dlgInput');
-      const count = document.getElementById('dlgCount');
+    function cancelDialog() { closeDialog($('dlgInput').hidden ? false : null); }
+    function openDialog({ title, text, yesLabel, input = false, initial = '', maxChars = HINT_MAX, placeholder = '' }) {
+      if (dlgDone) closeDialog($('dlgInput').hidden ? false : null);
+      $('dlgTitle').textContent = title;
+      $('dlgText').textContent = text;
+      $('dlgYes').textContent = yesLabel;
+      const box = $('dlgInput');
+      const count = $('dlgCount');
       box.hidden = !input;
       count.hidden = !input;
+      box.placeholder = placeholder;
       if (input) {
         box.maxLength = maxChars;
         box.value = initial;
@@ -349,21 +453,23 @@
         box.oninput = update;
         update();
       }
-      document.getElementById('dlg').hidden = false;
-      (input ? box : document.getElementById('dlgYes')).focus();
-      return new Promise((resolve) => { dlgDone = resolve; });
+      const promise = new Promise((resolve) => { dlgDone = resolve; });
+      showModal($('dlg'), cancelDialog, input ? box : $('dlgYes'));
+      return promise;
     }
-    document.getElementById('dlgNo').onclick = () => closeDialog(document.getElementById('dlgInput').hidden ? false : null);
-    document.getElementById('dlgYes').onclick = () => {
-      const box = document.getElementById('dlgInput');
+    $('dlgNo').onclick = cancelDialog;
+    $('dlgYes').onclick = () => {
+      const box = $('dlgInput');
       closeDialog(box.hidden ? true : box.value.trim());
     };
 
     let sock = null;
     let sessionData = null;
     let savedMaps = [];
+    let stageSet = [];
+    const LOG_MAX = 200;
 
-    function setStatus(text) { document.getElementById('serverInfoText').innerText = text; }
+    function setStatus(text) { $('serverInfoText').innerText = text; }
 
     // 실시간 연결: TgClient.socket이 끊기면 스스로 다시 붙고, 붙을 때마다 관제 상태를 새로 받는다.
     function connectWs() {
@@ -380,38 +486,278 @@
     }
 
     function handleServerMessage(msg) {
+      // 스테이지 묶음은 어떤 메시지에 실려 와도 따른다.
+      if (Array.isArray(msg.stageSet)) { stageSet = msg.stageSet.slice(); renderStageSet(); stageSetSaved(); }
       if (msg.event === 'INIT_DASHBOARD_STATE') {
         sessionData = msg.sessionState;
         savedMaps = msg.maps || [];
-        document.getElementById('courseSubject').value = sessionData.subject;
+        syncTimers(sessionData.groups, msg.serverNow);
         renderGroups();
         renderMapInfo();
+        renderStageSet();
       } else if (msg.event === 'SESSION_CONFIG_CHANGED') {
-        if (sessionData) sessionData = msg.sessionState;
+        if (!sessionData) return;
+        sessionData = msg.sessionState;
+        syncTimers(sessionData.groups, msg.serverNow);
+        renderGroups();
       } else if (msg.event === 'MAPS_CHANGED') {
         savedMaps = msg.maps || [];
         renderMapInfo();
+        renderStageSet();
+        if (!$('setDlg').hidden) renderStageSetList();
       } else if (!sessionData) {
         return;
       } else if (msg.event === 'DASHBOARD_UPDATE_GROUPS') {
         sessionData.groups = msg.groups;
+        syncTimers(msg.groups, msg.serverNow);
         renderGroups();
       } else if (msg.event === 'LOG_STAGE_CLEARED') {
         addFeedLog(`🎉 [${msg.groupId}모둠] Stage ${msg.stageId} 클리어! (소요 시간: ${msg.clearTimeStr})`, true);
         sessionData.groups = msg.groups;
+        syncTimers(msg.groups, msg.serverNow);
+        renderGroups();
+      } else if (msg.event === 'LOG_STAGE_TIME_UP') {
+        addFeedLog(`⏰ [${msg.groupId}모둠] 시간이 다 됐어요 (제한 시간 ${limitLabel(msg.timeLimit)}). 1분 더 주거나 처음부터 다시 할 수 있어요.`);
+        timeUpDismissed.delete(String(msg.groupId));
+        if (msg.groups) sessionData.groups = msg.groups;
+        syncTimers(sessionData.groups, msg.serverNow);
         renderGroups();
       } else if (msg.event === 'ERROR') {
-        addFeedLog(msg.message || '문제가 생겼어요.');
+        if (msg.code === 'stage_set' && !$('setDlg').hidden) {
+          savePending = false;
+          $('setError').textContent = msg.message || '스테이지를 저장할 수 없어요.';
+          updateSaveState();
+        } else addFeedLog(msg.message || '문제가 생겼어요.');
       }
     }
 
     function renderMapInfo() {
-      const el = document.getElementById('mapInfo');
+      const el = $('mapInfo');
       el.textContent = savedMaps.length ? `스튜디오에서 올린 맵 ${savedMaps.length}개 보관 중` : '';
     }
 
+    // ─── 스테이지 만들기: 문제를 직접 쓰거나 스튜디오 맵을 고른다 ───
+    const mapTitle = (id) => { const m = savedMaps.find(x => x.id === id); return m ? m.title : '(지워진 맵)'; };
+    const splitDecoys = (t) => String(t || '').split(/[\s,]+/).filter(Boolean);
+    const DEFAULT_LIMIT = 300;
+    const limitLabel = (sec) => {
+      const n = Math.round(Number(sec) || 0);
+      if (n < 60) return `${n}초`;
+      return n % 60 === 0 ? `${n / 60}분` : `${Math.floor(n / 60)}분 ${n % 60}초`;
+    };
+    const entryLabel = (e) => (e.problem ? `${e.problem} (${limitLabel(e.timeLimit || DEFAULT_LIMIT)})` : `(맵) ${mapTitle(e.mapId)}`);
+    function renderStageSet() {
+      const el = $('stageSetInfo');
+      const text = stageSet.length ? stageSet.map((e, i) => `${i + 1}단계: ${entryLabel(e)}`).join(', ') : '기본 스테이지';
+      el.textContent = text;
+      el.title = text;
+    }
+    // 초안: {kind:'problem', text, decoys} | {kind:'map', id}
+    let setDraft = [];
+    let savePending = false;
+    const MAX_STAGES = 20;
+    const draftOf = (e) => (e.problem ? { kind: 'problem', text: e.problem, decoys: (e.decoys || []).join(', '), timeLimit: Number(e.timeLimit) || DEFAULT_LIMIT } : { kind: 'map', id: e.mapId });
+    function openStageSet() {
+      setDraft = stageSet.map(draftOf).filter(d => d.kind === 'problem' || savedMaps.some(m => m.id === d.id));
+      savePending = false;
+      $('setError').textContent = '';
+      renderStageSetList();
+      showModal($('setDlg'), closeStageSet, $('setAddProblem'));
+    }
+    function closeStageSet() { savePending = false; hideModal($('setDlg')); }
+    function checkProblem(d) {
+      return PicoEngine.parseProblem(d.text, d.decoys);
+    }
+    function previewText(r, d) {
+      if (!r.ok) return r.error;
+      const asked = r.tokens.filter(t => t.blank).map(t => t.text).join(', ');
+      return `학생 화면: ${r.display} · 블록: ${asked}${r.decoys.length ? ` (+함정 ${r.decoys.join(', ')})` : ''}`;
+    }
+    function updateSaveState() {
+      const bad = setDraft.some(d => d.kind === 'problem' && !checkProblem(d).ok);
+      $('setYes').disabled = bad || savePending;
+      $('setAddProblem').disabled = setDraft.length >= MAX_STAGES;
+      $('setAddMap').disabled = setDraft.length >= MAX_STAGES || !savedMaps.length;
+      $('setMapPick').disabled = !savedMaps.length;
+      $('setNote').textContent = savedMaps.length ? (setDraft.length ? '' : '저장하면 기본 스테이지만 써요.') : '스튜디오에서 맵을 서버로 보내면 "맵 추가"로 고를 수 있어요.';
+    }
+    function renderStageSetList(focusKey) {
+      const list = $('setList');
+      list.innerHTML = '';
+      setDraft = setDraft.filter(d => d.kind === 'problem' || savedMaps.some(m => m.id === d.id));
+      const pick = $('setMapPick');
+      const prevPick = pick.value;
+      pick.innerHTML = '';
+      savedMaps.forEach((m) => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.title; pick.appendChild(o); });
+      if (savedMaps.some(m => m.id === prevPick)) pick.value = prevPick;
+      setDraft.forEach((d, at) => {
+        const row = document.createElement('div');
+        row.className = 'set-row';
+        row.dataset.kind = d.kind;
+        const no = document.createElement('span');
+        no.className = 'set-no';
+        no.textContent = `${at + 1}단계`;
+        row.appendChild(no);
+        const name = document.createElement('span');
+        name.className = 'set-name';
+        const label = d.kind === 'map' ? `(맵) ${mapTitle(d.id)}` : '문제';
+        name.textContent = label;
+        name.title = label;
+        row.appendChild(name);
+        const mk = (text, aria, key, fn, disabled) => {
+          const b = document.createElement('button');
+          b.textContent = text;
+          b.setAttribute('aria-label', `${at + 1}단계 ${aria}`);
+          b.dataset.key = `${key}${at}`;
+          b.disabled = !!disabled;
+          b.onclick = fn;
+          return b;
+        };
+        const move = (dir) => {
+          const j = at + dir;
+          if (j < 0 || j >= setDraft.length) return;
+          [setDraft[at], setDraft[j]] = [setDraft[j], setDraft[at]];
+          renderStageSetList(`${dir < 0 ? 'up' : 'dn'}${j}`);
+        };
+        row.append(
+          mk('▲', '앞으로', 'up', () => move(-1), at === 0),
+          mk('▼', '뒤로', 'dn', () => move(1), at === setDraft.length - 1),
+          mk('✕', '지우기', 'rm', () => { setDraft.splice(at, 1); renderStageSetList(setDraft.length ? `rm${Math.min(at, setDraft.length - 1)}` : 'addP'); })
+        );
+        if (d.kind === 'problem') {
+          const fields = document.createElement('div');
+          fields.className = 'set-fields';
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'dlg-input set-problem';
+          inp.value = d.text;
+          inp.placeholder = '문제  예) 5 × [4] = [20]';
+          inp.setAttribute('aria-label', `${at + 1}단계 문제`);
+          inp.dataset.key = `in${at}`;
+          const dec = document.createElement('input');
+          dec.type = 'text';
+          dec.className = 'dlg-input set-decoys';
+          dec.value = d.decoys;
+          dec.placeholder = '함정 블록(선택)  예) 8, 12';
+          dec.setAttribute('aria-label', `${at + 1}단계 함정 블록`);
+          dec.dataset.key = `dc${at}`;
+          const limitBox = document.createElement('label');
+          limitBox.className = 'set-limit-box';
+          limitBox.append('제한 시간');
+          const sel = document.createElement('select');
+          sel.className = 'set-limit';
+          sel.setAttribute('aria-label', `${at + 1}단계 제한 시간`);
+          sel.dataset.key = `tl${at}`;
+          const seconds = [30, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600];
+          if (!seconds.includes(d.timeLimit)) { seconds.push(d.timeLimit); seconds.sort((x, y) => x - y); }
+          seconds.forEach((sec) => { const o = document.createElement('option'); o.value = String(sec); o.textContent = limitLabel(sec); sel.appendChild(o); });
+          sel.value = String(d.timeLimit);
+          limitBox.appendChild(sel);
+          fields.append(inp, dec, limitBox);
+          row.appendChild(fields);
+          const check = document.createElement('div');
+          check.className = 'set-check';
+          check.setAttribute('aria-live', 'polite');
+          const refresh = () => {
+            d.text = inp.value;
+            d.decoys = dec.value;
+            d.timeLimit = Number(sel.value) || DEFAULT_LIMIT;
+            const r = checkProblem(d);
+            check.textContent = previewText(r, d);
+            check.classList.toggle('err', !r.ok);
+            $('setError').textContent = '';
+            updateSaveState();
+          };
+          inp.oninput = refresh;
+          dec.oninput = refresh;
+          sel.onchange = refresh;
+          row.appendChild(check);
+          const r0 = checkProblem(d);
+          check.textContent = previewText(r0, d);
+          check.classList.toggle('err', !r0.ok);
+        }
+        list.appendChild(row);
+      });
+      updateSaveState();
+      if (focusKey) {
+        const all = () => Array.from($('setDlg').querySelectorAll('[data-key]'));
+        let t = all().find(e => e.dataset.key === focusKey);
+        if (!t || t.disabled) t = all().find(e => e.dataset.key === focusKey.replace(/^(up|dn)/, 'rm') && !e.disabled) || $('setAddProblem');
+        if (t) t.focus();
+      }
+    }
+    $('setAddProblem').onclick = () => {
+      if (setDraft.length >= MAX_STAGES) return;
+      setDraft.push({ kind: 'problem', text: '', decoys: '', timeLimit: DEFAULT_LIMIT });
+      renderStageSetList(`in${setDraft.length - 1}`);
+    };
+    $('setAddMap').onclick = () => {
+      const id = $('setMapPick').value;
+      if (setDraft.length >= MAX_STAGES || !savedMaps.some(m => m.id === id)) return;
+      setDraft.push({ kind: 'map', id });
+      renderStageSetList(`dn${setDraft.length - 1}`);
+    };
+    $('setDefault').onclick = () => { setDraft = []; $('setError').textContent = ''; renderStageSetList('addP'); };
+    $('setNo').onclick = closeStageSet;
+    $('setYes').onclick = () => {
+      if (savePending || setDraft.some(d => d.kind === 'problem' && !checkProblem(d).ok)) return;
+      const stages = setDraft.map(d => (d.kind === 'map' ? { mapId: d.id } : { problem: d.text, decoys: splitDecoys(d.decoys), timeLimit: d.timeLimit || DEFAULT_LIMIT }));
+      $('setError').textContent = '';
+      // the dialog stays open until the server answers: the new stage set closes it, an error shows in it
+      savePending = true;
+      updateSaveState();
+      if (!sendCmd({ event: 'SET_STAGE_SET', stages })) { savePending = false; updateSaveState(); $('setError').textContent = '서버에 연결되어 있지 않아요. 잠시 뒤에 다시 눌러 주세요.'; }
+    };
+    function stageSetSaved() {
+      if (!savePending) return;
+      closeStageSet();
+      addFeedLog(stageSet.length ? `스테이지를 바꿨어요: ${$('stageSetInfo').textContent}` : '스테이지를 기본 스테이지로 바꿨어요.');
+    }
+
+    // ─── 모둠 타이머(M8): 받은 값과 받은 시각으로 화면에서 1초마다 계산 ───
+    const timers = {};
+    function syncTimers(groups, serverNow) {
+      const now = Date.now();
+      for (const gid of Object.keys(groups || {})) {
+        const g = groups[gid];
+        const key = `${g.isStarted ? 1 : 0}|${g.stageStartTime}|${g.stageElapsedSeconds}|${g.currentStage}`;
+        const old = timers[gid];
+        if (old && old.key === key) continue; // 같은 판이 계속 흐르는 중: 받은 시각을 그대로 둔다
+        // 서버가 serverNow(밀리초)를 함께 보내면 이미 흐른 시간을 알 수 있다. 없으면 지금부터 센다.
+        const run = g.isStarted && g.stageStartTime && Number.isFinite(serverNow) ? Math.max(0, (serverNow - g.stageStartTime) / 1000) : 0;
+        timers[gid] = { key, base: Number(g.stageElapsedSeconds) || 0, since: g.isStarted ? now - run * 1000 : null };
+      }
+    }
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function tickTimers() {
+      const now = Date.now();
+      for (const gid of Object.keys(timers)) {
+        const el = $(`timer_${gid}`);
+        const t = timers[gid];
+        const elapsed = t.base + (t.since !== null ? (now - t.since) / 1000 : 0);
+        if (el) el.textContent = fmtTime(elapsed);
+        // 남은 시간: 제한 시간을 아는 단계(진행 중·멈춤·시간 종료)에서만
+        const left = $(`timeleft_${gid}`);
+        const g = sessionData && sessionData.groups && sessionData.groups[gid];
+        if (left && g) {
+          const playing = g.status === 'IN_PROGRESS' || g.status === 'PAUSED' || g.status === 'TIME_UP';
+          const limit = Number(g.timeLimit);
+          if (playing && limit > 0) {
+            const r = Math.max(0, Math.ceil(limit - elapsed));
+            left.hidden = false;
+            left.textContent = `남은 ${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`;
+            left.classList.toggle('low', r < 30);
+          } else left.hidden = true;
+        }
+      }
+    }
+    setInterval(tickTimers, 1000);
+
     function renderGroups() {
-      const container = document.getElementById('groupsContainer');
+      const container = $('groupsContainer');
       container.innerHTML = '';
       if (!sessionData || !sessionData.groups) return;
 
@@ -420,42 +766,68 @@
         const isClosed = Boolean(g.isClosed || g.status === 'CLOSED');
         const statusLabels = {
           WAITING: '대기', IN_PROGRESS: '진행 중', PAUSED: '일시 정지',
-          CLEARED: '다음 단계 대기', STUCK: '도움 필요', CLOSED: '종료됨'
+          TIME_UP: '시간 종료', CLEARED: '다음 단계 대기', CLOSED: '종료됨'
         };
         const statusColor = g.status === 'IN_PROGRESS' ? 'var(--accent)'
           : g.status === 'PAUSED' ? 'var(--warning)'
+          : g.status === 'TIME_UP' ? '#f0883e'
           : isClosed ? 'var(--danger)' : 'var(--muted)';
         const card = document.createElement('div');
         card.className = `group-card ${String(g.status || 'WAITING').toLowerCase()}`;
         card.dataset.group = g.groupId;
 
+        const empty = g.members.length === 0;
+        // 캐릭터가 있는 학생의 이름표는 버튼이다: 누르면 이번 단계에서 뺀다. 뺀 학생은 "쉬는 중"과 "다시 넣기".
         const membersHtml = g.members.length > 0
-          ? g.members.map(m => `<span class="tag">${escapeHtml(m.name)}</span>`).join('')
+          ? g.members.map((m) => {
+            const hasSlot = m.slot !== null && m.slot !== undefined;
+            const name = escapeHtml(m.name);
+            if (!hasSlot) return `<span class="tag">${name}</span>`;
+            if (m.benched) {
+              return `<span class="member-box"><span class="tag benched">${name}</span><span class="tag resting">쉬는 중</span>`
+                + `<button type="button" class="tag tag-btn back" data-act="unbench" data-slot="${m.slot}" aria-label="${name} 다시 넣기" ${isClosed ? 'disabled' : ''}>다시 넣기</button></span>`;
+            }
+            return `<button type="button" class="tag tag-btn" data-act="bench" data-slot="${m.slot}" aria-label="${name} 이번 단계에서 빼기" title="누르면 이번 단계에서 뺄 수 있어요" ${isClosed ? 'disabled' : ''}>${name}</button>`;
+          }).join('')
           : '<span class="tag" style="color: #64748b;">접속자 없음</span>';
 
         let historyHtml = '';
         if (g.clearedStages && g.clearedStages.length > 0) {
           historyHtml = g.clearedStages.map(s =>
-            `<div class="history-item"><span>Stage ${s.stageId}</span><span style="color: var(--accent); font-weight: bold;">${escapeHtml(s.clearTimeStr)}</span></div>`
+            `<div class="history-item"><span>Stage ${escapeHtml(s.stageId)}</span><span style="color: var(--accent); font-weight: bold;">${escapeHtml(s.clearTimeStr)}</span></div>`
           ).join('');
         } else {
           historyHtml = '<div style="color: #64748b;">클리어 기록 없음</div>';
         }
 
+        const running = g.status === 'IN_PROGRESS';
+        const startLabel = g.status === 'PAUSED' ? '▶ 계속' : g.status === 'TIME_UP' ? '▶ 1분 더 주고 계속' : g.status === 'CLEARED' ? '▶ 다음 단계' : '▶ 시작';
+        const canRestart = g.status === 'IN_PROGRESS' || g.status === 'PAUSED' || g.status === 'TIME_UP';
+        const noOne = empty ? 'disabled title="받을 학생이 없어요"' : '';
+        const solo = g.characters === 1 ? '<span class="tag solo" title="캐릭터가 하나뿐인 모둠">혼자</span>' : '';
+        const stageTitle = g.stageTitle ? `<span class="stage-title" title="${escapeHtml(g.stageTitle)}">${escapeHtml(g.stageTitle)}</span>` : '';
+
         card.innerHTML = `
           <div class="card-header">
             <div class="group-title">
-              <span>${g.groupId}모둠</span>
+              <span>${escapeHtml(g.groupId)}모둠</span>
               <span class="member-count">(${g.members.length}명)</span>
+              ${solo}
             </div>
-            <span class="tag" style="background: #21262d; color: ${statusColor};">
-              ${statusLabels[g.status] || '대기'}
+            <span class="tag ${g.status === 'TIME_UP' ? 'status-timeup' : ''}" style="background: #21262d; color: ${statusColor};">
+              ${g.status === 'TIME_UP' ? '⏰ ' : ''}${statusLabels[g.status] || '대기'}
             </span>
           </div>
 
           <div class="stage-badge">
-            <span class="stage-name">Stage ${g.currentStage}</span>
-            <span class="stage-timer" id="timer_${g.groupId}">00:00</span>
+            <div class="stage-name-box">
+              <span class="stage-name">Stage ${escapeHtml(g.currentStage)}</span>
+              ${stageTitle}
+            </div>
+            <div class="timer-box">
+              <span class="stage-timer" id="timer_${escapeHtml(g.groupId)}">00:00</span>
+              <span class="time-left" id="timeleft_${escapeHtml(g.groupId)}" hidden></span>
+            </div>
           </div>
 
           <div class="members-tags">${membersHtml}</div>
@@ -466,32 +838,92 @@
           </div>
 
           <div class="card-actions">
-            <button class="btn-sm" data-act="hint" ${isClosed ? 'disabled' : ''}>💡 힌트</button>
-            <button class="btn-sm" data-act="door" ${isClosed ? 'disabled' : ''}>🚪 문 열기</button>
+            <button class="btn-sm" data-act="hint" ${isClosed ? 'disabled' : noOne}>💡 힌트</button>
+            <button class="btn-sm" data-act="door" ${isClosed ? 'disabled' : noOne}>🚪 문 열기</button>
+            <button class="btn-sm" data-act="reset" ${isClosed ? 'disabled' : noOne}>🧱 블록 제자리</button>
             <button class="btn-sm" data-act="pause" ${isClosed || !g.isStarted ? 'disabled' : ''}>⏸ 정지</button>
-            <button class="btn-sm btn-green" data-act="start" ${isClosed ? 'disabled' : ''}>${g.status === 'PAUSED' ? '▶ 계속' : '▶ 시작'}</button>
+            <button class="btn-sm btn-green" data-act="start" ${isClosed || running ? 'disabled' : ''}>${startLabel}</button>
+            <button class="btn-sm" data-act="restart" ${isClosed || !canRestart ? 'disabled' : ''}>↺ 처음부터 다시</button>
             <button class="btn-sm btn-danger" data-act="end" ${isClosed ? 'disabled' : ''}>■ 종료</button>
           </div>
         `;
-        const actions = { hint: sendHint, door: forcePass, pause: pauseSingleGroup, start: startSingleGroup, end: endSingleGroup };
-        card.querySelectorAll('[data-act]').forEach(btn => { btn.onclick = () => actions[btn.dataset.act](g.groupId); });
+        const actions = { hint: sendHint, door: forcePass, reset: resetBlocks, pause: pauseSingleGroup, start: startSingleGroup, restart: restartGroup, end: endSingleGroup };
+        card.querySelectorAll('[data-act]').forEach(btn => {
+          if (btn.dataset.act === 'bench' || btn.dataset.act === 'unbench') {
+            const m = g.members.find(x => String(x.slot) === btn.dataset.slot);
+            btn.onclick = () => (btn.dataset.act === 'bench' ? benchMember : unbenchMember)(g.groupId, Number(btn.dataset.slot), m ? m.name : '');
+          } else btn.onclick = () => actions[btn.dataset.act](g.groupId);
+        });
         container.appendChild(card);
       }
+      syncTimeUpBar();
+      tickTimers();
+    }
+
+    // ─── 시간이 다 된 모둠 알림줄 ───
+    const timeUpOpen = new Set();      // 알림줄에 올라 있는 모둠
+    const timeUpDismissed = new Set(); // 선생님이 닫은 모둠(다시 시간 종료가 될 때까지 안 올린다)
+    let timeUpSig = '';
+    function syncTimeUpBar() {
+      const groups = (sessionData && sessionData.groups) || {};
+      for (const gid of Object.keys(groups)) {
+        if (groups[gid].status === 'TIME_UP') { if (!timeUpDismissed.has(gid)) timeUpOpen.add(gid); }
+        else { timeUpOpen.delete(gid); timeUpDismissed.delete(gid); } // 더는 시간 종료가 아니면 알림도 사라진다
+      }
+      for (const gid of Array.from(timeUpOpen)) if (!groups[gid]) timeUpOpen.delete(gid);
+      const list = Array.from(timeUpOpen).sort((a, b) => Number(a) - Number(b));
+      const sig = list.join(',');
+      if (sig === timeUpSig) return;
+      timeUpSig = sig;
+      const bar = $('timeUpBar');
+      bar.innerHTML = '';
+      bar.hidden = list.length === 0;
+      list.forEach((gid) => {
+        const row = document.createElement('div');
+        row.className = 'timeup-row';
+        row.dataset.group = gid;
+        const text = document.createElement('span');
+        text.className = 'timeup-text';
+        text.textContent = `⏰ ${gid}모둠 시간이 다 됐어요`;
+        const mk = (label, id, cls, fn) => { const b = document.createElement('button'); b.id = id; b.textContent = label; if (cls) b.className = cls; b.onclick = fn; return b; };
+        row.append(
+          text,
+          mk('1분 더 주고 계속', `tuGo_${gid}`, 'btn-green', () => startSingleGroup(Number(gid))),
+          mk('처음부터 다시', `tuRestart_${gid}`, '', () => restartGroup(Number(gid))),
+          mk('닫기', `tuClose_${gid}`, '', () => { timeUpDismissed.add(gid); timeUpOpen.delete(gid); syncTimeUpBar(); })
+        );
+        bar.appendChild(row);
+      });
+    }
+
+    async function benchMember(gid, slot, name) {
+      if (!await askConfirm(`「${name}」을(를) 이번 단계에서 뺄까요? 캐릭터는 흐리게 남고 출구 조건에서 빠져요. 다음 단계에서 다시 함께해요.`, '빼기')) return;
+      if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'BENCH', slot })) addFeedLog(`[${gid}모둠] ${name}을(를) 이번 단계에서 뺐어요.`);
+    }
+    function unbenchMember(gid, slot, name) {
+      if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'UNBENCH', slot })) addFeedLog(`[${gid}모둠] ${name}을(를) 다시 넣었어요.`);
+    }
+    async function restartGroup(gid) {
+      if (!await askConfirm(`[${gid}모둠]을(를) 이 단계 처음부터 다시 시작할까요? 판이 새로 놓이고 시간은 0부터 다시 세요.`, '처음부터 다시')) return;
+      if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'RESTART_STAGE' })) addFeedLog(`[${gid}모둠] 이 단계를 처음부터 다시 시작했어요.`);
     }
 
     function addFeedLog(text, isClear = false) {
-      const feed = document.getElementById('feedContainer');
+      const feed = $('feedContainer');
       const now = new Date().toTimeString().split(' ')[0];
       const div = document.createElement('div');
       div.className = `feed-item ${isClear ? 'clear' : ''}`;
       div.innerHTML = `<div class="feed-time">${now}</div><div>${escapeHtml(text)}</div>`;
       feed.insertBefore(div, feed.firstChild);
+      while (feed.children.length > LOG_MAX) feed.removeChild(feed.lastChild);
     }
 
     function sendCmd(obj) { return !!sock && sock.send(JSON.stringify(obj)); }
+    const hasMembers = (gid) => { const g = sessionData && sessionData.groups && sessionData.groups[gid]; return !!g && g.members.length > 0; };
+    function nobody(gid) { addFeedLog(`[${gid}모둠] 받을 학생이 없어요.`); }
 
     function startAllStages() {
-      if (sendCmd({ event: 'START_STAGE_COMMAND', groupId: 0 })) addFeedLog('전체 모둠의 스테이지를 일괄 시작했습니다.');
+      if (sendCmd({ event: 'START_STAGE_COMMAND', groupId: 0 })) addFeedLog('기다리는 모둠(대기·다음 단계·일시 정지, 접속자 있음)에 시작 신호를 보냈습니다.');
     }
 
     function pauseAllStages() {
@@ -513,11 +945,12 @@
     }
 
     function startSingleGroup(gid) {
-      if (sendCmd({ event: 'START_STAGE_COMMAND', groupId: gid })) addFeedLog(`[${gid}모둠] 스테이지를 시작했습니다.`);
+      if (sendCmd({ event: 'START_STAGE_COMMAND', groupId: gid })) addFeedLog(`[${gid}모둠] 스테이지 시작 신호를 보냈습니다.`);
     }
 
     async function sendHint(gid) {
-      const msg = await askText(`[${gid}모둠]에게 전송할 힌트를 입력하세요:`, '인간 사다리를 3단으로 쌓아 높은 곳의 연산 기호를 회수하세요!', HINT_MAX);
+      if (!hasMembers(gid)) { nobody(gid); return; }
+      const msg = await askText(`[${gid}모둠]에게 전송할 힌트를 입력하세요:`, '', HINT_MAX, '예: 친구 머리 위로 올라가 보세요');
       if (!msg) return;
       if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'SEND_HINT', message: msg })) {
         addFeedLog(`[${gid}모둠]에게 힌트 메시지를 전송했습니다.`);
@@ -525,17 +958,28 @@
     }
 
     async function forcePass(gid) {
-      if (!await askConfirm(`[${gid}모둠]의 잠긴 문을 원격으로 강제 개방하시겠습니까?`, '문 열기')) return;
+      if (!hasMembers(gid)) { nobody(gid); return; }
+      if (!await askConfirm(`[${gid}모둠]의 문을 모두 열까요? 이 단계가 끝날 때까지 문이 계속 열려 있어요.`, '문 열기')) return;
       if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'FORCE_OPEN_DOOR', message: '선생님이 문을 원격으로 열어주었습니다!' })) {
-        addFeedLog(`[${gid}모둠]의 문을 원격으로 강제 개방했습니다.`);
+        addFeedLog(`[${gid}모둠]의 문을 이 단계가 끝날 때까지 열어 두었습니다.`);
+      }
+    }
+
+    async function resetBlocks(gid) {
+      if (!hasMembers(gid)) { nobody(gid); return; }
+      if (!await askConfirm(`[${gid}모둠]의 잠기지 않은 블록을 모두 처음 자리로 돌릴까요? 이미 정답 칸에 잠긴 블록은 그대로예요.`, '블록 제자리')) return;
+      if (sendCmd({ event: 'TEACHER_INTERVENE', groupId: gid, action: 'RESET_BLOCKS' })) {
+        addFeedLog(`[${gid}모둠]의 블록을 처음 자리로 돌렸습니다.`);
       }
     }
 
     // ─── 결과 CSV ───
     let csvContent = '';
+    function closeCsv() { hideModal($('csvDlg')); }
     async function downloadCsv() {
-      const note = document.getElementById('csvNote');
+      const note = $('csvNote');
       note.textContent = '';
+      const opener = document.activeElement;
       try {
         const res = await TgClient.fetch('api/report/csv');
         if (!res.ok) throw new Error(String(res.status));
@@ -544,20 +988,22 @@
         addFeedLog('결과를 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
         return;
       }
-      document.getElementById('csvText').value = csvContent.replace(/^﻿/, '');
-      document.getElementById('csvDlg').hidden = false;
-      document.getElementById('csvSave').focus();
+      $('csvText').value = csvContent.replace(/^﻿/, '');
+      if (opener && opener.focus) opener.focus();
+      showModal($('csvDlg'), closeCsv, $('csvSave'));
     }
-    document.getElementById('csvClose').onclick = () => { document.getElementById('csvDlg').hidden = true; };
-    document.getElementById('csvSave').onclick = () => {
-      const note = document.getElementById('csvNote');
+    $('csvClose').onclick = closeCsv;
+    $('csvSave').onclick = () => {
+      const note = $('csvNote');
       try {
         // fetch().text() drops the byte order mark; the file needs it so a spreadsheet reads the Korean.
         const blob = new Blob(['﻿', csvContent.replace(/^﻿/, '')], { type: 'text/csv;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'edupark_class_report.csv';
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        a.download = `pico_class_report_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.csv`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -568,15 +1014,7 @@
       }
     };
 
-    function updateCourseConfig() {
-      const select = document.getElementById('courseSubject');
-      sendCmd({
-        event: 'CONFIG_SUBJECT_ROOM',
-        subject: select.value,
-        unitTitle: select.selectedOptions[0].text
-      });
-    }
-
+    renderStageSet();
     connectWs();
   </script>
 </body>
