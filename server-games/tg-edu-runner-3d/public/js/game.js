@@ -765,7 +765,10 @@ function getTrackSlope(d) {
 const HALF_W = 4.3; // half the road
 const TURN_WINDOW = 12; // m before a corner where the arrow of its side turns (instead of changing lane)
 const TURN_GRACE = 0.6; // m past the corner point where a late turn is still taken
-const STOP_BEFORE_JUNCTION = 3; // m before a question junction where the runner waits until a side is picked
+// The O/X gate stands across the road GATE_BEFORE m before the junction: the runner goes through the side it picked
+// (O on the left, X on the right) and turns that way at the junction; with no side picked it waits in front of the gate.
+const GATE_BEFORE = 8;
+const STOP_BEFORE_JUNCTION = GATE_BEFORE + 3; // m before a question junction where the runner waits until a side is picked
 const BRANCH_LEN = 40; // the two branches drawn at a junction before a side is picked
 let turnPoints = []; // { d, dir (-1 left, 1 right, null: a question not answered yet), kind: 'corner' | 'gate', id, q, done }
 let pathSegs = []; // { d0, d1, phi, root (in the scene), frame (outside it: for the batched pools), meshes, ghosts }
@@ -907,8 +910,11 @@ function addSeg(d0, phi, at) {
     side.position.set(-end.dir * (HALF_W + 0.55), 0, -end.d);
     seg.root.add(ahead, side);
   } else if (end) {
-    // a question: its gate (O on the left, X on the right) stands ahead; the road goes on to both sides
+    // a question: the road goes on to both sides (its O/X gate stands GATE_BEFORE m before the turn)
     seg.ghosts = [-1, 1].map(dir => branch(seg, end.d, dir));
+    const ahead = cornerWall(); // the end of the T
+    ahead.position.set(0, 0, -(end.d + HALF_W + 0.55));
+    seg.root.add(ahead);
   }
   pathSegs.push(seg);
   return seg;
@@ -1288,10 +1294,10 @@ function spawnAhead() {
       const g = gates.find(x => !x.visible);
       if (!g) break;
       g.userData.q = i;
-      const gy = getTrackY(S.gateDist[i]);
-      attach(g, S.gateDist[i], true);
-      g.position.set(0, gy, -(S.gateDist[i] + HALF_W + 0.6)); // the wall of the T: O on the left, X on the right
-      g.rotation.x = -Math.atan(getTrackSlope(S.gateDist[i]));
+      const gd = S.gateDist[i] - GATE_BEFORE; // across the road, before the turn
+      attach(g, gd, true);
+      g.position.set(0, getTrackY(gd), -gd);
+      g.rotation.x = -Math.atan(getTrackSlope(gd));
       g.visible = true;
 
       if (g.userData.gateParts) {
@@ -1536,6 +1542,8 @@ function update(dt) {
   S.waiting = S.d + speed * dt >= stopAt;
   if (S.waiting) { S.d = Math.max(S.d, stopAt); speed = 0; }
   else S.d += speed * dt;
+  // near the gate the runner keeps to the side it picked, to go through that side (the middle has a column)
+  if (S.qi < game.questions.length && S.gateChosen === S.qi && S.gateDist[S.qi] - S.d < GATE_BEFORE + 14) S.lane = S.gateChoice === 'O' ? -1 : 1;
   S.x += (S.lane * LANE_X - S.x) * Math.min(1, dt * 13);
 
   // a corner: turn with the path (its arrow was pressed in time), or hit the wall and be turned
