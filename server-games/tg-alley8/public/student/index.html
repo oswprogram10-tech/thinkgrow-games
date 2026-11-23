@@ -49,6 +49,15 @@
   </div>
   <div id="judge-wait" role="status">선생님 서버에서 확인하는 중…</div>
 
+  <!-- 새 골목에 들어서면 잠깐 가운데에 크게 뜨는 문제 카드(읽기는 문제 띠가 맡는다: aria-hidden) -->
+  <div id="question-intro" aria-hidden="true">
+    <div class="qi-head"><span id="qi-stage" class="qi-stage"></span><span id="qi-subject" class="qb-subject"></span></div>
+    <div id="qi-text" class="qi-text"></div>
+    <div class="qi-hint"><span class="qi-o">O</span> 맞으면 앞으로 <span class="qi-sep">·</span> <span class="qi-x">X</span> 틀리면 뒤로</div>
+  </div>
+  <!-- 이 골목에서 아직 알림판을 보지 않았고 알림판이 화면 밖일 때: 그쪽을 가리킨다(누르면 돈다) -->
+  <button id="board-arrow" type="button" hidden aria-label="알림판 쪽으로 돌기"><span class="ba-arrow" aria-hidden="true">◀</span> 알림판 보기<span class="ba-key"> (R)</span></button>
+
   <!-- 모바일 & 태블릿 터치 가상 조작 컨트롤러 -->
   <div id="touch-controls" style="display:none;">
     <!-- 좌측 가상 방향 패드 (D-Pad) -->

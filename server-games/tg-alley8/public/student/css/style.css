@@ -883,3 +883,130 @@ body.touch #question-band { bottom: auto; top: 150px; }
   padding: 12px 20px;
   font-weight: 700;
 }
+
+/* ==========================================================================
+   New alley: the question as a big card for a moment, then it shrinks into the band
+   ========================================================================== */
+#question-intro {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  width: min(680px, calc(100% - 32px));
+  max-height: calc(100% - 24px);
+  overflow: hidden;
+  z-index: 14;
+  pointer-events: none;
+  padding: 22px 26px 20px;
+  border-radius: var(--r-panel);
+  background: rgba(16, 20, 56, 0.94);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  text-align: center;
+  color: var(--text);
+}
+#question-intro.show { display: block; animation: introIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+#question-intro.leave { display: block; animation: introOut 0.4s ease-in forwards; }
+body.touch #question-intro.leave { animation-name: introOutUp; }
+@keyframes introIn {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.92); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+/* toward the band: at the bottom on computers, under the HUD on touch screens */
+@keyframes introOut {
+  to { opacity: 0; transform: translate(-50%, 30vh) scale(0.6); }
+}
+@keyframes introOutUp {
+  to { opacity: 0; transform: translate(-50%, -30vh) scale(0.6); }
+}
+.qi-head {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 0.95rem;
+  color: var(--text-2);
+}
+.qi-stage { font-family: var(--display); font-size: 1.3rem; color: var(--text); }
+.qi-text {
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.4;
+  word-break: keep-all;
+  text-wrap: balance;
+  margin-bottom: 14px;
+}
+.qi-hint { font-size: 0.95rem; color: var(--text-2); font-weight: 600; }
+.qi-o, .qi-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-family: var(--display);
+  font-size: 0.85rem;
+  vertical-align: middle;
+}
+.qi-o { background: rgba(87, 242, 135, 0.16); color: var(--ok); }
+.qi-x { background: rgba(255, 107, 110, 0.16); color: var(--bad); }
+.qi-sep { margin: 0 6px; color: var(--text-3); }
+/* the band glows once when the card has shrunk into it */
+#question-band.qb-flash { animation: bandFlash 0.9s ease-out; }
+@keyframes bandFlash {
+  0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.55); border-color: rgba(255, 255, 255, 0.7); }
+  100% { box-shadow: 0 0 0 14px rgba(255, 255, 255, 0); border-color: var(--line); }
+}
+@media (max-width: 768px) {
+  #question-intro { padding: 16px 16px 14px; border-radius: 24px; }
+  .qi-text { font-size: 1.3rem; }
+}
+@media (max-height: 500px) {
+  #question-intro { top: 50%; padding: 10px 16px; border-radius: 20px; }
+  .qi-head { margin-bottom: 4px; font-size: 0.8rem; }
+  .qi-stage { font-size: 1rem; }
+  .qi-text { font-size: 1.1rem; line-height: 1.3; margin-bottom: 6px; }
+  .qi-hint { font-size: 0.8rem; }
+}
+
+/* ==========================================================================
+   Where is the board? An edge arrow while it is off screen and not read yet
+   ========================================================================== */
+#board-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 13;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--r-btn);
+  background: var(--glass-solid);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+#board-arrow.left { left: 16px; animation: nudgeLeft 1.2s ease-in-out infinite; }
+#board-arrow.right { right: 16px; animation: nudgeRight 1.2s ease-in-out infinite; }
+#board-arrow.right .ba-arrow { order: 2; }
+#board-arrow.right .ba-arrow { transform: scaleX(-1); }
+#board-arrow:focus-visible { outline: 2px solid var(--action); outline-offset: 4px; }
+.ba-arrow { font-size: 1.1rem; }
+body.touch .ba-key { display: none; }
+@keyframes nudgeLeft { 50% { transform: translate(-6px, -50%); } }
+@keyframes nudgeRight { 50% { transform: translate(6px, -50%); } }
+/* phones held upright: between the question band (under the HUD) and the touch buttons */
+@media (orientation: portrait) {
+  body.touch #board-arrow { top: 64%; }
+}
+@media (max-height: 500px) {
+  #board-arrow { top: 38%; padding: 6px 12px; font-size: 0.85rem; }
+}

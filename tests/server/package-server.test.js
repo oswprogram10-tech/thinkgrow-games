@@ -327,7 +327,7 @@ test('package: CLI builds, repeats, and fails with exit code 1 on a bad game', (
 // (redesign, docs/design/alley8-design-2026-11-22.md); its hash is that of 1.4.0, still without content_sharing.
 const ZIP_HASHES_BEFORE_SHARING = {
   '_example': 'dfcbe3224592ad554dad064c8b141e1f6a9d6904d78aa0907076e1c5175dad63',
-  'tg-alley8': 'e39d25414a2f1dfdb43c183ba86e4273b2d01c91786810aaf47e4a1f4f286cf3',
+  'tg-alley8': 'adc87dca3b3b5e6399a53f10d6640496ae766dedc30624cb0447f4d3b55f3f74',
 };
 
 test('content_sharing: goes into manifest.permissions and passes the schema', () => {

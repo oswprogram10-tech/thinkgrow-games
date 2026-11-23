@@ -1790,6 +1790,11 @@
       this.currentStage = stageNum;
       this.drawStage(stageNum);
       this.applyStageLook(stageNum);
+      // 새 골목: 보이게 되면 문제 카드를 한 번 띄우고, 알림판을 아직 안 본 것으로 한다
+      this.hideQuestionIntro();
+      this.introPending = true;
+      this.boardSeen = false;
+      this.boardSeenTime = 0;
 
       // 셔터 상태 초기화 (열림)
       if (this.shutterFront) this.shutterFront.position.y = 5.5;
@@ -2041,7 +2046,7 @@
       let lastTouchX = 0;
       let lastTouchY = 0;
       // 버튼과 덮개 창(스크롤하려고 끄는 손가락) 위의 터치는 시선을 돌리지 않는다.
-      const notLookArea = (el) => !(el instanceof Element) || !!el.closest('#touch-controls, .hud-btn, #question-band, #lobby-modal, #blocker, #explanation-modal, #victory-screen, #session-ended-modal');
+      const notLookArea = (el) => !(el instanceof Element) || !!el.closest('#touch-controls, .hud-btn, #board-arrow, #question-band, #lobby-modal, #blocker, #explanation-modal, #victory-screen, #session-ended-modal');
       const findTouch = (list, id) => { for (const t of list) if (t.identifier === id) return t; return null; };
 
       window.addEventListener('touchstart', (e) => {
@@ -2082,6 +2087,7 @@
       const dz = 0 - this.playerPos.z;
       this.yaw = Math.atan2(-dx, -dz);
       this.pitch = 0;
+      this.boardSeen = true;
     }
 
     /** 눌려 있던 키·터치 버튼을 모두 놓는다(창 밖으로 포커스가 나가면 keyup이 오지 않는다). */
@@ -2092,6 +2098,8 @@
     }
 
     setupUIEvents() {
+      const boardArrow = document.getElementById('board-arrow');
+      if (boardArrow) boardArrow.addEventListener('click', () => { if (this.isLocked) this.faceBoard(); });
       const soundBtn = document.getElementById('btn-sound');
       const soundIcon = document.getElementById('sound-icon');
       soundBtn.addEventListener('click', () => {
@@ -2352,7 +2360,75 @@
       if (!this.sceneCovered()) {
         this.updateAmbience(now, delta);
         this.renderer.render(this.scene, this.camera);
+        this.updateQuestionCues(delta);
+      } else {
+        this.hideQuestionIntro();
+        this.setBoardArrow(null);
       }
+    }
+
+    /** 걷는 중일 때만: 새 골목의 문제 카드, 알림판 방향 화살표 */
+    updateQuestionCues(delta) {
+      const walking = this.isLocked && !this.isTransitioning && this.sessionStatus === 'playing' && !sessionEndedNow;
+      if (!walking) { this.setBoardArrow(null); return; }
+      if (this.introPending) { this.introPending = false; this.showQuestionIntro(this.currentStage); }
+      // 알림판 가운데가 화면 안에 있고 6 m 안이면 '보는 중': 0.8초 넘게 보면 이 골목에서는 화살표를 더 띄우지 않는다
+      const v = this.boardProbe || (this.boardProbe = new THREE.Vector3());
+      v.set(-2.15, 1.85, 0).applyMatrix4(this.camera.matrixWorldInverse); // 카메라 공간(앞이 -z)
+      const behind = v.z > -0.1;
+      let onScreen = false;
+      if (!behind) {
+        const ndc = v.clone().applyMatrix4(this.camera.projectionMatrix);
+        onScreen = Math.abs(ndc.x) < 0.9 && Math.abs(ndc.y) < 0.95;
+      }
+      if (onScreen && Math.abs(this.playerPos.z) < 6) {
+        this.boardSeenTime += delta;
+        if (this.boardSeenTime >= 0.8) this.boardSeen = true;
+      }
+      this.setBoardArrow(!this.boardSeen && !onScreen && Math.abs(this.playerPos.z) < 13 ? (v.x < 0 ? 'left' : 'right') : null);
+    }
+
+    setBoardArrow(side) {
+      if (this.boardArrowSide === side) return;
+      this.boardArrowSide = side;
+      const el = document.getElementById('board-arrow');
+      if (!el) return;
+      el.hidden = !side;
+      el.classList.toggle('left', side === 'left');
+      el.classList.toggle('right', side === 'right');
+    }
+
+    showQuestionIntro(stageNum) {
+      const el = document.getElementById('question-intro');
+      if (!el) return;
+      const quiz = quizFor(stageNum);
+      const text = quiz && quiz.question ? quiz.question : '';
+      if (!text) return;
+      document.getElementById('qi-stage').textContent = stageNum === 0 ? '연습 골목' : `${stageNum}번 골목`;
+      document.getElementById('qi-subject').textContent = quiz.subject || '';
+      document.getElementById('qi-text').textContent = text;
+      this.hideQuestionIntro();
+      // 시작 화면이 사라지는 동안(0.3초) 겹치지 않게 조금 뒤에 띄운다.
+      // 읽을 시간: 1.8초에 글자마다 0.03초, 길어도 3.5초. 그다음 문제 띠로 줄어든다.
+      const stay = Math.min(3500, 1800 + text.length * 30);
+      this.introTimer = setTimeout(() => {
+        el.classList.add('show');
+        this.introTimer = setTimeout(leave, stay);
+      }, 350);
+      const leave = () => {
+        el.classList.remove('show');
+        el.classList.add('leave');
+        const band = document.getElementById('question-band');
+        if (band) { band.classList.remove('qb-flash'); void band.offsetWidth; band.classList.add('qb-flash'); }
+        this.introTimer = setTimeout(() => this.hideQuestionIntro(), 400);
+      };
+    }
+
+    hideQuestionIntro() {
+      clearTimeout(this.introTimer);
+      this.introTimer = null;
+      const el = document.getElementById('question-intro');
+      if (el) el.classList.remove('show', 'leave');
     }
   }
 
