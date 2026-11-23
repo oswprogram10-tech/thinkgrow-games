@@ -81,6 +81,13 @@ function isConnected(grid: TileType[][], buildings: Building[], cols: number, ro
   );
 }
 
+// Darker shade of a #rrggbb colour (f < 1), used for the toy-block side faces.
+function shade(hex: string, f: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (v: number) => Math.round(v * f);
+  return `rgb(${c((n >> 16) & 255)}, ${c((n >> 8) & 255)}, ${c(n & 255)})`;
+}
+
 // Static ground: tile colours, grid lines, rivers (without the animated wave) and mountains.
 function drawTerrain(ctx: CanvasRenderingContext2D, grid: TileType[][], cols: number, rows: number, tileSize: number) {
   // Draw subtle grid tiles & guidelines
@@ -90,13 +97,13 @@ function drawTerrain(ctx: CanvasRenderingContext2D, grid: TileType[][], cols: nu
       const py = y * tileSize;
 
       // Tile background
-      ctx.fillStyle = (x + y) % 2 === 0 ? '#F0FDF4' : '#DCFCE7';
+      ctx.fillStyle = (x + y) % 2 === 0 ? '#F7FBEA' : '#EEF8D8'; // light play mat
       ctx.fillRect(px, py, tileSize, tileSize);
 
       // Grid borders
-      ctx.strokeStyle = '#BBF7D0';
-      ctx.lineWidth = 0.8;
-      ctx.strokeRect(px, py, tileSize, tileSize);
+      ctx.strokeStyle = '#E3F0C8';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + 0.5, py + 0.5, tileSize - 1, tileSize - 1);
 
       const tile = grid[x]?.[y];
 
@@ -104,13 +111,21 @@ function drawTerrain(ctx: CanvasRenderingContext2D, grid: TileType[][], cols: nu
       if (tile === 'water') {
         ctx.fillStyle = '#60A5FA'; // River blue
         ctx.fillRect(px, py, tileSize, tileSize);
-
+        // Flat darker lower edge where the river ends
+        if (grid[x]?.[y + 1] !== 'water') {
+          ctx.fillStyle = '#3B82D6';
+          ctx.fillRect(px, py + tileSize - 4 * (tileSize / 48), tileSize, 4 * (tileSize / 48));
+        }
       }
 
       // 3. Draw Natural Terrain: Mountain
       if (tile === 'mountain') {
+        const k = tileSize / 48;
         ctx.fillStyle = '#E2E8F0';
         ctx.fillRect(px, py, tileSize, tileSize);
+        // Flat darker lower edge
+        ctx.fillStyle = '#B4BECC';
+        ctx.fillRect(px, py + tileSize - 5 * k, tileSize, 5 * k);
 
         // Mountain peak
         ctx.fillStyle = '#64748B';
@@ -169,7 +184,7 @@ function drawRoads(ctx: CanvasRenderingContext2D, grid: TileType[][], buildings:
       if (tile === 'roundabout') {
         ctx.save();
         // Outer asphalt circle
-        ctx.fillStyle = '#334155';
+        ctx.fillStyle = '#4B4B4B';
         ctx.beginPath();
         ctx.arc(cx, cy, tileSize * 0.46, 0, Math.PI * 2);
         ctx.fill();
@@ -219,6 +234,9 @@ function drawRoads(ctx: CanvasRenderingContext2D, grid: TileType[][], buildings:
       // Bridge rendering
       if (tile === 'bridge') {
         // Draw wooden/steel deck over water
+        const bk = tileSize / 48;
+        ctx.fillStyle = '#4A2A0A'; // Flat darker lower edge
+        ctx.fillRect(x * tileSize + 2, y * tileSize + 2 + 4 * bk, tileSize - 4, tileSize - 4);
         ctx.fillStyle = '#78350F'; // Dark bridge border
         ctx.fillRect(x * tileSize + 2, y * tileSize + 2, tileSize - 4, tileSize - 4);
         ctx.fillStyle = '#D97706'; // Wood plank surface
@@ -241,7 +259,10 @@ function drawRoads(ctx: CanvasRenderingContext2D, grid: TileType[][], buildings:
 
       // Tunnel rendering
       if (tile === 'tunnel') {
-        // Mountain stone portal
+        // Mountain stone portal with a flat darker lower edge
+        const tk = tileSize / 48;
+        ctx.fillStyle = '#2F3A48';
+        ctx.fillRect(x * tileSize + 4, y * tileSize + 4 + 4 * tk, tileSize - 8, tileSize - 8);
         ctx.fillStyle = '#475569';
         ctx.fillRect(x * tileSize + 4, y * tileSize + 4, tileSize - 8, tileSize - 8);
 
@@ -260,7 +281,7 @@ function drawRoads(ctx: CanvasRenderingContext2D, grid: TileType[][], buildings:
 
       // Standard Road or Bus Lane
       const isBusLane = tile === 'bus_lane';
-      const roadColor = isBusLane ? '#059669' : '#334155'; // Emerald green for bus lane, asphalt for road
+      const roadColor = isBusLane ? '#059669' : '#4B4B4B'; // Green for bus lane, flat charcoal for road
       ctx.fillStyle = roadColor;
 
       // Center junction block
@@ -283,7 +304,7 @@ function drawRoads(ctx: CanvasRenderingContext2D, grid: TileType[][], buildings:
       }
 
       // Draw lane markings
-      ctx.strokeStyle = isBusLane ? '#A7F3D0' : '#FCD34D'; // Light mint or yellow
+      ctx.strokeStyle = isBusLane ? '#A7F3D0' : '#FFFFFF'; // Light mint or white dashes
       ctx.lineWidth = 1.5;
       ctx.setLineDash([3, 4]);
 
@@ -536,8 +557,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const sctx = img.getContext('2d');
         if (sctx) {
           sctx.scale(dpr, dpr);
-          // Soft mint green background
-          sctx.fillStyle = '#ECFDF5';
+          // White page around the play mat
+          sctx.fillStyle = '#FFFFFF';
           sctx.fillRect(0, 0, rect.width, rect.height);
           sctx.translate(offsetX, offsetY);
           drawTerrain(sctx, grid, cols, rows, tileSize);
@@ -680,14 +701,20 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
         const vSize = tileSize * 0.38;
 
-        // Vehicle shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
-        ctx.beginPath();
-        ctx.roundRect(-vSize * 0.6, -vSize * 0.35 + 2, vSize * 1.2, vSize * 0.7, 4);
-        ctx.fill();
+        // Flat darker lower edge (screen-down offset, no blur): drawn before each body
+        const lipD = Math.max(2, tileSize * 0.05);
+        const lipX = Math.sin(vehicle.heading) * lipD;
+        const lipY = Math.cos(vehicle.heading) * lipD;
+        const lip = (x: number, y: number, w: number, h: number, r: number, color: string) => {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.roundRect(x + lipX, y + lipY, w, h, r);
+          ctx.fill();
+        };
 
         if (vehicle.type === 'bus') {
           // Bus rendering (longer body)
+          lip(-vSize * 0.85, -vSize * 0.4, vSize * 1.7, vSize * 0.8, 4, '#047857');
           ctx.fillStyle = '#10B981'; // Eco green
           ctx.beginPath();
           ctx.roundRect(-vSize * 0.85, -vSize * 0.4, vSize * 1.7, vSize * 0.8, 4);
@@ -724,6 +751,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
         } else if (vehicle.type === 'firetruck') {
           // Fire truck rendering
+          lip(-vSize * 0.75, -vSize * 0.4, vSize * 1.5, vSize * 0.8, 3, '#991B1B');
           ctx.fillStyle = '#EF4444'; // Red
           ctx.beginPath();
           ctx.roundRect(-vSize * 0.75, -vSize * 0.4, vSize * 1.5, vSize * 0.8, 3);
@@ -750,6 +778,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
         } else {
           // Standard Passenger Car or Delivery Truck
+          lip(-vSize * 0.6, -vSize * 0.38, vSize * 1.2, vSize * 0.76, 4, shade(vehicle.color, 0.65));
           ctx.fillStyle = vehicle.color;
           ctx.beginPath();
           ctx.roundRect(-vSize * 0.6, -vSize * 0.38, vSize * 1.2, vSize * 0.76, 4);
@@ -834,10 +863,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
         ctx.save();
 
-        // Building base shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+        // Toy-block side face: a darker copy of the colour, offset down (no blur), scales with the tile
+        const depth = Math.max(3, Math.round(tileSize / 48 * 5));
+        ctx.fillStyle = shade(building.color, 0.7);
         ctx.beginPath();
-        ctx.roundRect(px + 4, py + 7, tileSize - 8, tileSize - 8, 8);
+        ctx.roundRect(px + 4, py + 4 + depth, tileSize - 8, tileSize - 8, 8);
         ctx.fill();
 
         // Building body
@@ -867,8 +897,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
         // Building name: at least 10px, or left out on tiles too small to read it (the icon stays)
         if (tileSize >= 40) {
-          ctx.fillStyle = '#1E293B';
           ctx.font = `bold ${Math.max(10, Math.floor(tileSize * 0.15))}px sans-serif`;
+          // White halo keeps the name readable over the block's darker side face and grid lines
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#ffffff';
+          ctx.strokeText(building.name, cx, py + tileSize - 2);
+          ctx.fillStyle = '#1E293B';
           ctx.fillText(building.name, cx, py + tileSize - 2);
         }
 
@@ -998,7 +1033,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       onKeyDown={handleKeyDown}
       onFocus={handleFocus}
       onBlur={handleBlur}
-      className="relative w-full h-full flex items-center justify-center select-none overflow-hidden touch-none focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-slate-900"
+      className="relative w-full h-full flex items-center justify-center select-none overflow-hidden touch-none focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[#1cb0f6]"
     >
       <p id="board-summary" className="sr-only">{summary}</p>
       <canvas

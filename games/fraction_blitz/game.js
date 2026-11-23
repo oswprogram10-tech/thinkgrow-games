@@ -16,6 +16,8 @@ let correctCount = 0;
 let answeredCount = 0;
 let mistakes = []; // { left, right, answer, chosen }
 let current = null; // { key, left, right, answer, choices }
+let questionNo = 0; // picks the colour pair: card and page colours change with every question
+const PALETTES = 4; // [data-palette] rules in index.html
 let playing = false;
 let phase = 'idle'; // think (choices locked) | answer | feedback
 let enableAt = 0; // play time when the choices unlock
@@ -66,9 +68,30 @@ function applyConfig(config) {
 
 function showSettings() {
   $('settingsText').textContent = `${LEVELS[level]} · ${seconds}초`;
-  $('timeText').textContent = `${seconds}초`;
+  $('timeText').textContent = String(seconds);
   $('timerWrap').setAttribute('aria-valuemax', String(seconds));
   $('timerWrap').setAttribute('aria-valuenow', String(seconds));
+}
+
+const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+/** Play a CSS animation class again from the start (index.html, "Motion"). */
+function replay(el, cls) {
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth; // restart the animation
+  el.classList.add(cls);
+}
+
+/** "+12" rising next to the score. */
+function floatGain(gain) {
+  if (reduceMotion()) return;
+  const chip = document.createElement('span');
+  chip.className = 'gain';
+  chip.setAttribute('aria-hidden', 'true');
+  chip.textContent = `+${gain}`;
+  document.querySelector('.who').appendChild(chip);
+  setTimeout(() => chip.remove(), 600);
 }
 
 /** Read out by screen readers (visually hidden live region). */
@@ -94,6 +117,7 @@ function startGame() {
   combo = 0;
   correctCount = 0;
   answeredCount = 0;
+  questionNo = 0;
   mistakes = [];
   playing = true;
   startedAt = performance.now();
@@ -105,6 +129,7 @@ function startGame() {
   $('endScreen').style.display = 'none';
   setCovered(false);
   $('scoreDisplay').innerText = `${score}점`;
+  drawTally();
   $('comboTag').innerText = '';
 
   if (canReport()) sdk.reportProgress(0).catch(() => {});
@@ -126,14 +151,15 @@ function tick() {
 
 function drawClock(t, report = true) {
   const left = Math.max(0, seconds * 1000 - t);
-  $('timerBar').style.transform = `scaleX(${left / (seconds * 1000)})`;
+  $('timerWrap').style.setProperty('--p', String(left / (seconds * 1000)));
   const whole = Math.floor(t / 1000);
   if (whole !== lastSecond) {
     lastSecond = whole;
     const secondsLeft = Math.ceil(left / 1000);
-    $('timeText').textContent = `${secondsLeft}초`;
+    $('timeText').textContent = String(secondsLeft);
     $('timerWrap').setAttribute('aria-valuenow', String(secondsLeft));
     if (report && playing && secondsLeft === 10 && seconds > 10) announce('10초 남았어요.');
+    if (report && playing && secondsLeft <= 5 && secondsLeft > 0) replay($('timeText'), 'bump'); // the last five seconds pulse
     if (report && canReport() && whole > 0) sdk.reportProgress(Math.min(1, t / (seconds * 1000))).catch(() => {});
   }
 }
@@ -195,6 +221,8 @@ function symbol(value) {
 }
 
 function nextQuestion() {
+  document.body.dataset.palette = String(questionNo % PALETTES);
+  questionNo += 1;
   current = makeQuestion(level, Math.random, current?.key ?? null);
   const expr = $('mathExpr');
   expr.replaceChildren(fractionNode(current.left), symbol('×'), fractionNode(current.right), symbol('='), symbol('?'));
@@ -203,9 +231,11 @@ function nextQuestion() {
   if (playing) announce(question);
 
   const grid = $('choicesGrid');
+  replay(expr, 'enter');
   grid.replaceChildren(...current.choices.map((value, i) => {
     const btn = document.createElement('button');
-    btn.className = 'choice-btn';
+    btn.className = 'choice-btn enter';
+    btn.style.setProperty('--i', String(i));
     btn.type = 'button';
     btn.disabled = true; // unlocked after THINK_MS
     btn.setAttribute('aria-label', `${i + 1}번, ${speak(value)}`);
@@ -237,6 +267,9 @@ function selectAnswer(value, btn) {
     score += gain;
     correctCount += 1;
     $('comboTag').innerText = combo >= 2 ? `🔥 ${combo} 콤보! (+${gain}점)` : `정답! (+${gain}점)`;
+    replay($('comboTag'), 'show');
+    replay($('rightCount'), 'bump');
+    floatGain(gain);
     announce(`정답! ${gain}점.`, 'announceFeedback');
     nextAt = t + RIGHT_DELAY_MS;
   } else {
@@ -247,10 +280,19 @@ function selectAnswer(value, btn) {
     combo = 0;
     mistakes.push({ left: current.left, right: current.right, answer: current.answer, chosen: value });
     $('comboTag').innerText = `오답! 정답은 ${text(current.answer)} · ${explain(current.left, current.right)}`;
+    replay($('comboTag'), 'show');
+    replay($('wrongCount'), 'bump');
     announce(`오답! 정답은 ${speak(current.answer)}.`, 'announceFeedback');
     nextAt = t + WRONG_DELAY_MS;
   }
   $('scoreDisplay').innerText = `${score}점`;
+  drawTally();
+}
+
+/** The ✓/✗ counts at the top right of the card. */
+function drawTally() {
+  $('rightCount').textContent = String(correctCount);
+  $('wrongCount').textContent = String(answeredCount - correctCount);
 }
 
 function stopRun() {
@@ -271,12 +313,14 @@ function setPaused(on) {
   if (on) {
     pausedAt = performance.now();
     paused = true;
+    document.querySelector('.game-container').classList.add('paused');
     setChoicesEnabled(false);
     $('startBtn').disabled = true;
     setNotice('선생님이 잠시 멈췄어요.');
   } else {
     pausedTotal += performance.now() - pausedAt;
     paused = false;
+    document.querySelector('.game-container').classList.remove('paused');
     if (phase === 'answer') {
       setChoicesEnabled(true);
       // Disabling the focused choice dropped the focus: give it back to keyboard players.
@@ -326,12 +370,27 @@ async function deliver() {
   return resultSent;
 }
 
+/** The final score counts up from 0 (450 ms, easing out). Screen readers get the final value at once. */
+function countUp(el, to, ms = 450) {
+  el.setAttribute('aria-label', `${to}점`);
+  if (reduceMotion() || to <= 0) { el.textContent = `${to}점`; return; }
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / ms);
+    el.textContent = `${Math.round(to * (1 - (1 - t) ** 3))}점`;
+    if (t < 1 && el.isConnected) requestAnimationFrame(step);
+  };
+  el.textContent = '0점';
+  requestAnimationFrame(step);
+}
+
 function showEnd() {
-  $('finalScoreText').innerText = `${score}점`;
+  countUp($('finalScoreText'), score);
   $('finalDescText').innerText = `${answeredCount}문제 중 ${correctCount}문제를 맞혔어요.${practice ? ' (연습)' : ''}`;
   const review = $('reviewList');
-  review.replaceChildren(...mistakes.slice(0, REVIEW_MAX).map((m) => {
+  review.replaceChildren(...mistakes.slice(0, REVIEW_MAX).map((m, i) => {
     const li = document.createElement('li');
+    li.style.setProperty('--i', String(i));
     li.textContent = `${text(m.left)} × ${text(m.right)} = ${text(m.answer)} (고른 답 ${text(m.chosen)})`;
     return li;
   }));

@@ -1,17 +1,26 @@
 @import 'tailwindcss';
 
-/* 디자인 토큰 (기존 팔레트 유지) */
+/* 디자인 토큰: 검정 프레임 위의 스티커북 (평면 색, 2px 검정 외곽선, 그림자 없음) */
+@font-face {
+  font-family: 'Anton';
+  src: url('@fontsource/anton/files/anton-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF;
+}
+
 @theme {
-  --color-bg: #0f172a;
-  --color-panel: #1e293b;
-  --color-panel2: #334155;
-  --color-field: #0b1220;
-  --color-pri: #6366f1;
-  --color-ok: #22c55e;
-  --color-bad: #ef4444;
-  --color-warn: #f59e0b;
-  --color-muted: #94a3b8;
-  --font-sans: 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --color-ink: #000000;
+  --color-paper: #ffffff;
+  --color-ice: #dceeff;
+  --color-lemon: #ffd731;
+  --color-toy: #4da2ff;
+  --color-mint: #55db9c;
+  --color-lilac: #e9ccff;
+  --color-orange: #fb4903;
+  --font-sans: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, sans-serif;
+  --font-poster: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
   --animate-pop: pop 0.3s ease-out;
   @keyframes pop {
     from { transform: scale(0.3); opacity: 0; }
@@ -20,24 +29,29 @@
 }
 
 @layer base {
-  body { @apply m-0 bg-bg font-sans text-slate-100; }
+  body { @apply m-0 bg-ink font-sans text-ink; }
   h1, h2, h3 { @apply mb-2 mt-0; }
-  label { @apply mb-1 mt-2.5 block text-sm text-muted; }
+  label { @apply mb-1 mt-2.5 block text-sm font-bold text-ink; }
   input:not([type='checkbox']), select, textarea {
-    @apply w-full rounded-lg border border-panel2 bg-field px-3 py-2 text-slate-100;
+    @apply w-full rounded-[14px] border-2 border-ink bg-paper px-3 py-2 text-ink;
+  }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+    outline: 3px solid #4da2ff;
+    outline-offset: 2px;
   }
 }
 
-/* 반복되는 UI 프리미티브만 컴포넌트 클래스로 묶고, 레이아웃은 JSX에서 유틸리티로 작성 */
 @layer components {
-  .btn { @apply cursor-pointer rounded-xl border-0 bg-pri px-4 py-2.5 font-bold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-sec { @apply bg-panel2; }
-  .btn-ok { @apply bg-ok; }
-  .btn-bad { @apply bg-bad; }
-  .btn-sm { @apply px-2.5 py-1.5 text-sm; }
-  .card { @apply rounded-2xl bg-panel p-[18px]; }
-  .chip { @apply m-0.5 inline-block rounded-full bg-panel2 px-2.5 py-0.5 text-xs; }
-  .bar { @apply h-3.5 overflow-hidden rounded-full bg-field; }
-  .bar > i { @apply block h-full bg-ok transition-[width] duration-300; }
-  .bar.bad > i { @apply bg-bad; }
+  .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-paper px-5 text-[15px] font-bold text-ink transition-transform active:scale-[0.955] disabled:cursor-not-allowed disabled:opacity-45; }
+  .btn-primary { @apply bg-ink text-paper; }
+  .btn-ok { @apply bg-mint text-ink; }
+  .btn-bad { @apply bg-orange text-ink; }
+  .btn-sec { @apply bg-paper text-ink; }
+  .btn-sm { @apply min-h-9 px-3.5 text-sm; }
+  .card { @apply rounded-[24px] border-2 border-ink bg-paper p-5; }
+  .chip { @apply m-0.5 inline-flex items-center rounded-full border-2 border-ink bg-paper px-2.5 py-0.5 text-xs font-bold text-ink; }
+  .bar { @apply h-3.5 overflow-hidden rounded-full border-2 border-ink bg-paper; }
+  .bar > i { @apply block h-full bg-mint transition-[width] duration-300; }
+  .bar.bad > i { @apply bg-orange; }
+  .num { @apply font-poster leading-none tracking-normal; }
 }

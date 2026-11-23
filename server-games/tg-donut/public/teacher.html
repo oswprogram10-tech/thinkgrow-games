@@ -6,55 +6,87 @@
   <title>도넛 마을 - 교사용 관제 센터</title>
   <script src="tg-client.js"></script>
   <style>
+    @font-face { font-family: 'Poppins'; font-weight: 700; font-style: normal; font-display: swap; src: url("fonts/poppins-700-latin.woff2") format("woff2"); }
+    @font-face { font-family: 'Poppins'; font-weight: 800; font-style: normal; font-display: swap; src: url("fonts/poppins-800-latin.woff2") format("woff2"); }
+
     :root {
-      --primary: #4F46E5;
-      --primary-light: #6366F1;
-      --secondary: #10B981;
-      --danger: #EF4444;
-      --warning: #F59E0B;
-      --bg: #F8F9FA;
-      --card-bg: #FFFFFF;
-      --text: #1F2937;
-      --muted: #6B7280;
+      --canvas: #F2F2F2;
+      --surface: #FFFFFF;
+      --ink: #000000;
+      --ink-2: #4A4A4A;
+      --edge: #CCCCCC;
+      --window: #E6E6E6;
+      --yellow: #E6E51E;
+      --coral: #F34646;
+      --blue: #466CF3;
+      --green: #3CCB09;
+      --r-card: 36px;
+      --r-inner: 24px;
+      --r-pill: 30px;
+      --r-sticker: 10px;
+      --font-ko: -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', sans-serif;
+      --font-num: 'Poppins', var(--font-ko);
+      --maxw: 1200px;
+      --gutter: 24px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: var(--font-ko);
+      font-size: 1rem;
+      word-break: keep-all;      /* 한글을 낱말 중간에서 끊지 않는다 */
+      overflow-wrap: break-word;
+      line-height: 1.5;
+      background: var(--canvas);
+      color: var(--ink);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
-    :focus-visible { outline: 3px solid #4F46E5; outline-offset: 2px; }
+    :focus-visible { outline: 3px solid #1D4ED8; outline-offset: 2px; }
+    .control-bar :focus-visible { outline-color: #FFFFFF; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .num { font-family: var(--font-num); font-weight: 800; }
+    h1, h2, h3 { font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
 
+    /* 머리: 위 여백 안에 떠 있는 흰 캡슐 */
     header {
-      background: #FFFFFF;
-      border-bottom: 2px solid #E5E7EB;
-      padding: 12px 24px;
+      width: min(calc(100% - 2 * var(--gutter)), calc(var(--maxw) - 2 * var(--gutter)));
+      margin: 16px auto 0;
+      background: var(--surface);
+      border-radius: 40px;
+      padding: 10px 14px 10px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+      flex-wrap: wrap;
+      gap: 6px 16px;
     }
+    .brand { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em; }
+    .brand-mark { font-size: 1.6rem; align-self: center; }
+    .brand-sub { font-size: 0.9rem; font-weight: 700; color: var(--ink-2); letter-spacing: 0; }
+    .conn-chip { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 2px solid var(--window); border-radius: 999px; padding: 6px 16px; font-size: 0.95rem; font-weight: 800; }
+    #connDot { width: 12px; height: 12px; border-radius: 50%; background: var(--edge); border: 2px solid var(--ink); display: inline-block; flex: none; }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    #notice {
+      display: none;
+      width: min(calc(100% - 2 * var(--gutter)), calc(var(--maxw) - 2 * var(--gutter)));
+      margin: 12px auto 0;
+      padding: 10px 20px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      color: var(--ink);
       font-weight: 800;
-      font-size: 1.25rem;
-      color: #3730A3;
+      font-size: 0.95rem;
     }
+    #notice::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--coral); margin-right: 10px; vertical-align: -1px; }
 
     .main-container {
       flex: 1;
-      max-width: 1200px;
+      max-width: var(--maxw);
       width: 100%;
       margin: 0 auto;
-      padding: 24px;
+      padding: 20px var(--gutter) 40px;
     }
 
     /* ─── 단계별 스텝 뷰 ─── */
@@ -62,69 +94,73 @@
     .step-view.active { display: block; }
 
     .card {
-      background: var(--card-bg);
-      border-radius: 16px;
-      padding: 24px;
-      border: 1px solid #E5E7EB;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+      background: var(--surface);
+      border-radius: var(--r-card);
+      padding: 28px;
       margin-bottom: 24px;
     }
+    .card-title { font-size: 1.5rem; margin-bottom: 14px; }
 
+    /* 버튼 */
     .btn {
-      padding: 10px 20px;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 0.95rem;
+      min-height: 3rem;
+      padding: 8px 22px;
+      border-radius: var(--r-pill);
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 1rem;
+      line-height: 1.25;
       cursor: pointer;
-      border: none;
+      border: 2px solid transparent;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      transition: all 0.15s;
+      color: var(--ink);
+      transition: filter 0.15s, transform 0.1s;
     }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-sm { white-space: nowrap; }
-    .btn-primary { background: var(--primary); color: white; }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-light); }
-    .btn-secondary { background: #047857; color: white; }
-    .btn-danger { background: #DC2626; color: white; }
-    .btn-warning { background: var(--warning); color: #1F2937; }
-    .btn-outline { background: white; border: 1.5px solid #D1D5DB; color: #374151; }
-    .btn-outline:hover:not(:disabled) { background: #F3F4F6; }
-    .btn-sm { padding: 6px 10px; font-size: 0.85rem; border-radius: 8px; }
-    .btn[aria-pressed="true"] { border-color: #4F46E5; background: #EEF2FF; color: #3730A3; }
-    .preset-row .btn.selected { border: 3px solid #4F46E5; padding: 8.5px 18.5px; background: #EEF2FF; color: #3730A3; }
+    .btn:hover:not(:disabled) { filter: brightness(0.95); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--yellow); color: var(--ink); }
+    .btn-dark { background: var(--ink); color: #FFFFFF; }
+    .btn-light { background: #FFFFFF; color: var(--ink); }
+    .btn-outline { background: #FFFFFF; border-color: var(--ink); color: var(--ink); }
+    .btn-danger { background: var(--coral); color: var(--ink); }
+    .btn-lg { min-height: 3.75rem; font-size: 1.15rem; padding: 10px 32px; }
+    .btn-sm { min-height: 2.25rem; padding: 4px 14px; font-size: 0.875rem; white-space: nowrap; }
+    .btn[aria-pressed="true"] { background: var(--yellow); border-color: var(--ink); color: var(--ink); }
 
     /* 대기실 (Lobby) */
     .lobby-grid {
       display: grid;
-      grid-template-columns: 360px 1fr;
+      grid-template-columns: 380px minmax(0, 1fr);
       gap: 24px;
+      align-items: start;
     }
+    .lobby-grid > .card { margin-bottom: 0; }
 
     .qr-box {
-      background: #EEF2FF;
-      border: 2px dashed #C7D2FE;
-      border-radius: 16px;
-      padding: 24px;
+      background: var(--blue);
+      color: #FFFFFF;
+      border-radius: var(--r-card);
+      padding: 32px 28px;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
+      gap: 16px;
     }
-
+    .qr-label { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
     .pin-display {
-      font-family: monospace;
-      font-size: 2.5rem;
-      font-weight: 900;
-      letter-spacing: 4px;
-      color: #312E81;
-      margin: 12px 0;
+      font-size: 1.7rem;
+      font-weight: 800;
       background: #FFFFFF;
-      padding: 6px 18px;
-      border-radius: 12px;
-      border: 1px solid #C7D2FE;
+      color: var(--ink);
+      padding: 8px 28px;
+      border-radius: var(--r-pill);
     }
+    .qr-text { font-size: 1.2rem; font-weight: 700; line-height: 1.55; }
 
     .student-chips-container {
       display: flex;
@@ -134,135 +170,213 @@
       max-height: 380px;
       overflow-y: auto;
     }
-
     .student-chip {
-      background: #FFFFFF;
-      border: 1.5px solid #E5E7EB;
-      padding: 10px 16px;
+      background: var(--canvas);
+      padding: 6px 18px 6px 6px;
       border-radius: 999px;
-      font-weight: 700;
+      font-weight: 800;
       display: flex;
       align-items: center;
-      gap: 8px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+      gap: 10px;
+      min-width: 0;
       animation: chipPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
+    .chip-state { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; font-weight: 700; color: var(--ink); }
+    .chip-state.off { color: var(--ink-2); }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+    .dot-green { background: var(--green); }
+    .dot-coral { background: var(--coral); }
     @keyframes chipPop {
       0% { transform: scale(0.8); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
+    .empty-note { color: var(--ink-2); font-size: 1rem; font-weight: 700; padding: 6px 0; }
+
+    /* 머리글자 동그라미 */
+    .av {
+      width: 2rem; height: 2rem; flex: none;
+      border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: var(--font-num); font-weight: 800; font-size: 1.2rem; line-height: 1;
+      background: var(--yellow); color: var(--ink);
+    }
+    .av-1 { background: var(--coral); color: var(--ink); }
+    .av-2 { background: var(--green); color: var(--ink); }
+    .av-3 { background: var(--blue); color: #FFFFFF; }
 
     /* 실시간 모니터링 대시보드 */
     .control-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #1E1B4B;
-      color: white;
-      padding: 16px 24px;
-      border-radius: 16px;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 20px 28px;
+      border-radius: var(--r-card);
       margin-bottom: 24px;
     }
-
-    .leaderboard-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+    .control-sub { font-size: 0.95rem; font-weight: 700; color: #FFFFFF; }
+    .control-title { font-size: 1.5rem; color: #FFFFFF; }
+    .timer-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--yellow); color: var(--ink);
+      border-radius: var(--r-pill);
+      padding: 2px 24px;
+      font-family: var(--font-num); font-weight: 800; font-size: 2.25rem; line-height: 1.4;
     }
+    .control-right { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .control-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .leaderboard-list { display: flex; flex-direction: column; gap: 10px; }
 
     .rank-row {
       display: grid;
-      grid-template-columns: 50px 170px 1fr 140px 100px;
+      grid-template-columns: 56px minmax(0, 220px) minmax(0, 1fr) 170px 140px;
+      column-gap: 14px;
       align-items: center;
-      background: #FFFFFF;
-      padding: 14px 20px;
-      border-radius: 14px;
-      border: 1px solid #E5E7EB;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
-      transition: transform 0.3s ease;
+      background: var(--canvas);
+      padding: 12px 20px;
+      border-radius: var(--r-inner);
     }
     .rank-row > * { min-width: 0; overflow-wrap: anywhere; }
-
-    .rank-row.rank-1 { border-color: #FBBF24; background: #FFFBEB; }
-    .rank-row.rank-2 { border-color: #94A3B8; background: #F8FAFC; }
-    .rank-row.rank-3 { border-color: #F97316; background: #FFF7ED; }
+    #finalLeaderboard .rank-row { grid-template-columns: 56px minmax(0, 1.4fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); }
+    .who { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; }
+    .who-name { min-width: 0; }
+    .rank-info { font-weight: 700; font-size: 0.95rem; }
+    .rank-score { font-weight: 800; font-size: 0.95rem; }
+    .rank-score span { display: block; }
+    .wrong-mark { color: var(--ink); }
+    .wrong-mark::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--coral); margin-right: 6px; }
 
     .rank-badge {
-      font-size: 1.2rem;
-      font-weight: 900;
-      color: #4B5563;
-      text-align: center;
+      position: relative;
+      width: 3.25rem; height: 3.25rem;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-num); font-weight: 800; font-size: 1.75rem; line-height: 1;
+      color: var(--ink);
+    }
+    .rank-badge svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .rank-badge .star { fill: var(--yellow); }
+    .rank-badge .rank-n { position: relative; }
+    .rank-badge.disc .rank-n { width: 2.9rem; height: 2.9rem; border-radius: 50%; background: var(--ink); color: #FFFFFF; display: flex; align-items: center; justify-content: center; }
+
+    .sticker {
+      display: inline-block;
+      background: var(--green); color: var(--ink);
+      border-radius: var(--r-sticker);
+      padding: 2px 10px;
+      font-weight: 800; font-size: 0.9rem;
+      transform: rotate(-4deg);
     }
 
-    .progress-track {
-      height: 12px;
-      background: #E5E7EB;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .progress-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #4F46E5, #10B981);
-      transition: width 0.4s ease;
-    }
+    .progress-track { height: 14px; background: var(--window); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--blue); border-radius: 999px; transition: width 0.4s ease; }
 
-    .conn-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; flex: none; }
-    .conn-dot.on { background: #10B981; border: 2px solid #10B981; }
-    .conn-dot.off { background: #FFFFFF; border: 2px solid #6B7280; }
-    .conn-off-text { font-size: 0.75rem; font-weight: 700; color: #4B5563; margin-left: 6px; }
+    .conn-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; }
+    .conn-dot.on { background: var(--green); border: 2px solid var(--ink); }
+    .conn-dot.off { background: #FFFFFF; border: 2px solid var(--ink-2); }
+    .conn-off-text { font-size: 0.875rem; font-weight: 700; color: var(--ink-2); }
 
+    /* 설정 화면 */
     .preset-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    .preset-group { margin-bottom: 10px; }
-    .preset-title { font-size: 0.8rem; font-weight: 800; color: #6B7280; margin-bottom: 6px; }
-    .setup-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
-    .bar-row { border-top: 1px solid #E5E7EB; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .control-right { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .preset-row .btn { text-align: left; }
+    .preset-group { margin-bottom: 14px; }
+    .preset-title { display: inline-block; background: var(--ink); color: #FFFFFF; border-radius: var(--r-pill); padding: 2px 12px; font-size: 0.8125rem; font-weight: 800; margin-bottom: 8px; }
+    .setup-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .setup-grid > div { min-width: 0; }
+    .block { margin-bottom: 24px; }
+    .bar-row { border-top: 2px solid var(--window); padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .bar-note { font-size: 0.95rem; font-weight: 700; color: var(--ink-2); }
+    .bar-note b { color: var(--ink); font-size: 1.1rem; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+    .card-head h2, .card-head h3 { font-size: 1.35rem; }
+    .card-head-note { font-size: 0.9rem; font-weight: 700; color: var(--ink-2); }
+    .lobby-card { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
 
     /* 퀴즈 편집기 */
-    .field-label { font-size: 0.85rem; font-weight: 700; color: #4B5563; display: block; margin-bottom: 6px; }
-    .field-input { width: 100%; min-width: 0; padding: 10px 14px; border: 1.5px solid #D1D5DB; border-radius: 8px; font-size: 1rem; font-family: inherit; }
-    .section-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 6px; }
-    .hint { font-size: 0.85rem; color: #6B7280; line-height: 1.5; margin-bottom: 10px; }
-    .editor-q { border: 1.5px solid #E5E7EB; border-radius: 12px; padding: 14px; margin-bottom: 12px; background: #FAFAFA; }
-    .editor-q.has-error { border-color: #DC2626; background: #FEF2F2; }
+    .field-label { font-size: 0.9rem; font-weight: 800; color: var(--ink-2); display: block; margin-bottom: 6px; }
+    .field-input { width: 100%; min-width: 0; min-height: 2.75rem; padding: 8px 14px; background: #FFFFFF; color: var(--ink); border: 2px solid var(--edge); border-radius: 14px; font-size: 1rem; font-family: inherit; }
+    .field-input:focus { border-color: var(--ink); }
+    textarea.field-input { resize: vertical; line-height: 1.5; }
+    .section-title { font-size: 1.15rem; margin-bottom: 6px; }
+    .hint { font-size: 0.9rem; font-weight: 500; color: var(--ink-2); line-height: 1.5; margin-bottom: 10px; }
+    .editor-q { border-radius: var(--r-inner); padding: 18px; margin-bottom: 12px; background: var(--canvas); }
+    .editor-q.has-error { outline: 2px solid var(--coral); outline-offset: -2px; }
     .q-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .q-tools { display: flex; flex-wrap: wrap; gap: 6px; }
-    .q-target { display: flex; align-items: center; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
-    .q-target input { width: 90px; }
+    .q-target { display: flex; align-items: center; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+    .q-target input { width: 90px; font-family: var(--font-num); font-weight: 700; }
     .item-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .item-row .field-input { flex: 1 1 auto; padding: 8px 10px; }
-    .item-correct { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; font-weight: 700; white-space: nowrap; flex: none; }
-    .item-correct input { width: 20px; height: 20px; }
-    .q-error { color: #B91C1C; font-weight: 700; font-size: 0.85rem; margin-top: 8px; }
+    .item-row .field-input { flex: 1 1 auto; }
+    .item-correct { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 800; white-space: nowrap; flex: none; }
+    .item-correct input { width: 22px; height: 22px; accent-color: var(--ink); }
+    .q-error { color: var(--ink); font-weight: 700; font-size: 0.9rem; margin-top: 8px; }
+    .q-error::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--coral); margin-right: 8px; }
     .q-error:empty { display: none; }
-    .paste-box { border-top: 1px solid #E5E7EB; padding-top: 16px; margin: 16px 0 20px; }
-    .paste-example { background: #F3F4F6; border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; margin-bottom: 10px; }
+    .paste-box { border-top: 2px solid var(--window); padding-top: 20px; margin: 20px 0 24px; }
+    .paste-example { background: var(--canvas); border-radius: 14px; padding: 12px 14px; font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; margin-bottom: 12px; }
+    .paste-actions { margin-top: 10px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    #pasteResult { margin: 0; }
+
+    /* 결과 화면 */
+    .result-card { text-align: center; padding: 40px 28px; }
+    .result-emoji { font-size: 3.5rem; line-height: 1.2; }
+    .result-title { font-size: 2.25rem; margin-top: 8px; }
+    .result-sub { color: var(--ink-2); font-weight: 700; margin: 4px 0 18px; }
+    .final-list { max-width: 800px; margin: 0 auto 32px auto; text-align: left; }
+    .stats-box { display: none; max-width: 800px; margin: 0 auto 32px auto; text-align: left; }
 
     /* 문항별 결과 표 */
-    .stats-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.9rem; }
-    .stats-table th, .stats-table td { border-bottom: 1px solid #E5E7EB; padding: 8px 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-    .stats-table th { background: #F3F4F6; font-weight: 800; }
+    .stats-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.95rem; }
+    .stats-table th, .stats-table td { border-bottom: 2px solid var(--window); padding: 10px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    .stats-table th { font-weight: 800; }
+    .stats-table td:nth-child(1), .stats-table td:nth-child(3) { font-family: var(--font-num); font-weight: 700; }
+
+    /* 확인 창 */
+    #confirmOverlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .dialog { background: var(--surface); border-radius: var(--r-card); padding: 28px; max-width: 440px; width: 100%; text-align: center; }
+    .dialog p { font-weight: 800; font-size: 1.15rem; line-height: 1.45; margin-bottom: 20px; }
+    .dialog-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+    /* TV·큰 화면 */
+    @media (min-width: 1600px) {
+      :root { --maxw: 1400px; }
+      html { font-size: 17.6px; }
+    }
 
     /* 휴대폰·좁은 태블릿: 한 줄로 쌓는다 */
+    @media (max-width: 900px) {
+      .lobby-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    }
     @media (max-width: 700px) {
-      header { padding: 10px 14px; flex-wrap: wrap; gap: 6px; }
-      .brand { font-size: 1.05rem; }
-      .main-container { padding: 14px; }
-      .card { padding: 18px; }
-      .setup-grid { grid-template-columns: 1fr; }
-      .lobby-grid { grid-template-columns: 1fr; gap: 14px; }
-      .control-bar { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px 16px; }
+      :root { --gutter: 14px; }
+      header { padding: 10px 12px 10px 18px; border-radius: 28px; margin-top: 12px; }
+      .brand { font-size: 1.2rem; }
+      .main-container { padding-top: 14px; }
+      .card { padding: 20px; border-radius: 28px; margin-bottom: 16px; }
+      .setup-grid { grid-template-columns: minmax(0, 1fr); }
+      .qr-box { padding: 24px 20px; border-radius: 28px; }
+      .control-bar { flex-direction: column; align-items: stretch; gap: 12px; padding: 18px 20px; border-radius: 28px; }
       .control-right { justify-content: space-between; gap: 10px; }
-      .rank-row { grid-template-columns: 40px 1fr auto; row-gap: 6px; padding: 12px 14px; }
-      .rank-row > :nth-child(3) { grid-column: 1 / -1; order: 5; padding: 0 !important; }
-      .rank-row > :nth-child(n+4) { font-size: 0.85rem; white-space: nowrap; }
-      #finalLeaderboard .rank-row { grid-template-columns: 40px 1fr; }
-      #finalLeaderboard .rank-row > :nth-child(n+3) { grid-column: 2; order: 0; }
-      .editor-q { padding: 10px; }
+      .timer-pill { font-size: 2rem; padding: 2px 18px; }
+      .rank-row { grid-template-columns: 3rem minmax(0, 1fr) auto; row-gap: 8px; padding: 12px 14px; }
+      .rank-row > :nth-child(1) { grid-column: 1; grid-row: 1; }
+      .rank-row > :nth-child(2) { grid-column: 2; grid-row: 1; }
+      .rank-row > :nth-child(3) { grid-column: 1 / -1; grid-row: 3; }
+      .rank-row > :nth-child(4) { grid-column: 2 / -1; grid-row: 2; }
+      .rank-row > :nth-child(5) { grid-column: 3; grid-row: 1; text-align: right; }
+      #finalLeaderboard .rank-row { grid-template-columns: 3rem minmax(0, 1fr); row-gap: 4px; }
+      #finalLeaderboard .rank-row > :nth-child(1) { grid-row: 1; }
+      #finalLeaderboard .rank-row > :nth-child(2) { grid-column: 2; grid-row: 1; }
+      #finalLeaderboard .rank-row > :nth-child(n+3) { grid-column: 2; grid-row: auto; text-align: left; }
+      .editor-q { padding: 14px; }
       .item-row { gap: 6px; }
-      .item-row .btn { padding: 6px 8px; }
-      .stats-table { font-size: 0.8rem; }
-      .stats-table th, .stats-table td { padding: 6px 4px; }
+      .item-row .btn { padding: 4px 10px; }
+      .stats-table { font-size: 0.85rem; }
+      .stats-table th, .stats-table td { padding: 8px 4px; }
+      .result-title { font-size: 1.75rem; }
     }
     /* 움직임 줄이기를 켠 기기: 칩 튀어나옴·전환을 끈다 */
     @media (prefers-reduced-motion: reduce) {
@@ -275,22 +389,23 @@
 
   <header>
     <div class="brand">
-      <span style="font-size:1.6rem;" aria-hidden="true">🍩</span>
-      <span>도넛 마을 : 교사용 관제 센터</span>
+      <span class="brand-mark" aria-hidden="true">🍩</span>
+      <span>도넛 마을</span>
+      <span class="brand-sub">: 교사용 관제 센터</span>
     </div>
-    <div id="connStatus" role="status" style="font-size:0.85rem; font-weight:700; color:#6B7280; display:flex; align-items:center; gap:6px;">
-      <span id="connDot" style="width:8px; height:8px; border-radius:50%; background:#9CA3AF; display:inline-block;"></span>
+    <div id="connStatus" class="conn-chip" role="status">
+      <span id="connDot"></span>
       <span id="connText">서버에 연결하는 중…</span>
     </div>
   </header>
 
-  <div id="notice" style="display:none; margin:12px 24px 0; padding:10px 16px; border-radius:10px; background:#FEF2F2; color:#B91C1C; font-weight:700; font-size:0.9rem;"></div>
+  <div id="notice"></div>
 
   <!-- 화면 안 확인 창 (confirm 대신) -->
-  <div id="confirmOverlay" style="display:none; position:fixed; inset:0; background:rgba(17,24,39,0.55); align-items:center; justify-content:center; z-index:50;">
-    <div style="background:#FFFFFF; border-radius:16px; padding:24px 28px; max-width:420px; width:90%; box-shadow:0 20px 50px rgba(0,0,0,0.3); text-align:center;" role="alertdialog" aria-modal="true" aria-labelledby="confirmText">
-      <p id="confirmText" style="font-weight:700; font-size:1.05rem; margin-bottom:18px;"></p>
-      <div style="display:flex; gap:10px; justify-content:center;">
+  <div id="confirmOverlay">
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmText">
+      <p id="confirmText"></p>
+      <div class="dialog-btns">
         <button class="btn btn-outline" id="confirmNo">아니요</button>
         <button class="btn btn-primary" id="confirmYes">네, 진행합니다</button>
       </div>
@@ -302,7 +417,7 @@
     <!-- ─── [STEP 1] 퀴즈 설정 및 방 만들기 ─── -->
     <section class="step-view active" id="viewSetup">
       <div class="card">
-        <h2 style="font-size:1.3rem; font-weight:800; margin-bottom:12px;">📚 퀴즈 룸 개설 설정</h2>
+        <h2 class="card-title">📚 퀴즈 룸 개설 설정</h2>
         <div class="setup-grid">
           <div>
             <label class="field-label" for="setupRoomTitle">수업/퀴즈 방 제목</label>
@@ -315,7 +430,7 @@
           </div>
         </div>
 
-        <div style="margin-bottom:20px;" id="presetBox">
+        <div class="block" id="presetBox">
           <span class="field-label">퀴즈 프리셋 선택 (고르면 아래 편집기 내용이 바뀝니다)</span>
           <div class="preset-group">
             <div class="preset-title">1~2학년</div>
@@ -339,12 +454,12 @@
           </div>
         </div>
 
-        <div style="margin-bottom:20px;">
+        <div class="block">
           <h3 class="section-title">✏️ 퀴즈 내용 고치기</h3>
           <p class="hint">문항마다 지문과 보기를 쓰고, 정답인 보기에 체크하세요. 목표 수는 그 문항에서 삼켜야 하는 정답 개수입니다.</p>
           <div id="quizEditor"></div>
           <div id="editorError" class="q-error"></div>
-          <button type="button" class="btn btn-outline" id="addQuestionBtn" onclick="addQuestion()">➕ 문항 추가</button>
+          <button type="button" class="btn btn-outline btn-sm" id="addQuestionBtn" onclick="addQuestion()">➕ 문항 추가</button>
         </div>
 
         <div class="paste-box">
@@ -361,16 +476,16 @@
 *고양이
 사자</pre>
           <label class="field-label" for="pasteText">여기에 붙여넣기</label>
-          <textarea id="pasteText" class="field-input" rows="6" style="resize:vertical;"></textarea>
-          <div style="margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-outline" id="applyPasteBtn" onclick="applyPaste()">적용</button>
-            <span id="pasteResult" class="hint" style="margin:0;" role="status"></span>
+          <textarea id="pasteText" class="field-input" rows="6"></textarea>
+          <div class="paste-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="applyPasteBtn" onclick="applyPaste()">적용</button>
+            <span id="pasteResult" class="hint" role="status"></span>
           </div>
         </div>
 
         <div class="bar-row">
-          <span style="font-size:0.9rem; color:#6B7280;">선택된 퀴즈 문항 수: <b id="setupQCount" style="color:#4F46E5;">4문항</b></span>
-          <button class="btn btn-primary" id="createRoomBtn" style="font-size:1.1rem; padding:12px 28px;" onclick="createRoom()">
+          <span class="bar-note">선택된 퀴즈 문항 수: <b id="setupQCount" class="num">4문항</b></span>
+          <button class="btn btn-primary btn-lg" id="createRoomBtn" onclick="createRoom()">
             🚀 학생 참여 방 열기
           </button>
         </div>
@@ -382,24 +497,24 @@
       <div class="lobby-grid">
         <!-- 좌측: 입장 안내 -->
         <div class="qr-box">
-          <span style="font-size:0.9rem; font-weight:800; color:#4338CA;">우리 반 학생 입장</span>
-          <div class="pin-display" style="font-size:1.6rem; letter-spacing:0;">🍩 대기실</div>
-          <p style="font-size:0.9rem; color:#4B5563; line-height:1.5; margin-top:8px;">
+          <span class="qr-label">우리 반 학생 입장</span>
+          <div class="pin-display">🍩 대기실</div>
+          <p class="qr-text">
             학생이 이 게임을 열면 자동으로 우리 반 방에 들어옵니다. 방 번호나 QR 코드는 필요 없습니다.
           </p>
         </div>
 
         <!-- 우측: 접속자 현황 및 게임 시작 -->
-        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+        <div class="card lobby-card">
           <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 12px;">
-              <h2 style="font-size:1.3rem; font-weight:800;">🎒 접속한 학생 목록 (<span id="studentCount" style="color:#4F46E5;">0</span>명)</h2>
-              <span style="font-size:0.85rem; color:#6B7280;">학생이 게임을 열면 즉시 표시됩니다.</span>
+            <div class="card-head">
+              <h2>🎒 접속한 학생 목록 (<span id="studentCount" class="num">0</span>명)</h2>
+              <span class="card-head-note">학생이 게임을 열면 즉시 표시됩니다.</span>
             </div>
 
             <div class="student-chips-container" id="studentChips">
               <!-- 학생 칩 목록 동적 표시 -->
-              <p style="color:#6B7280; font-size:0.9rem; margin-top:20px;" id="emptyStudentNotice">
+              <p class="empty-note" id="emptyStudentNotice">
                 아직 접속한 학생이 없습니다. 학생들에게 게임을 열도록 안내해 주세요.
               </p>
             </div>
@@ -407,7 +522,7 @@
 
           <div class="bar-row">
             <button class="btn btn-outline" onclick="switchStep('setup')">⚙️ 퀴즈 수정으로 돌아가기</button>
-            <button class="btn btn-secondary" id="startGameBtn" style="font-size:1.15rem; padding:12px 32px;" onclick="startGame()">
+            <button class="btn btn-primary btn-lg" id="startGameBtn" onclick="startGame()">
               🎮 게임 일괄 시작!
             </button>
           </div>
@@ -419,25 +534,25 @@
     <section class="step-view" id="viewLive">
       <div class="control-bar">
         <div>
-          <span style="font-size:0.85rem; color:#C7D2FE;">우리 반 실시간 관제</span>
-          <h2 style="font-size:1.3rem; font-weight:800;" id="liveRoomTitle">도넛 마을 퀴즈 진행 중</h2>
+          <span class="control-sub">우리 반 실시간 관제</span>
+          <h2 class="control-title" id="liveRoomTitle">도넛 마을 퀴즈 진행 중</h2>
         </div>
 
         <div class="control-right">
-          <div style="font-size:1.4rem; font-family:monospace; font-weight:800; background:#312E81; padding:6px 16px; border-radius:10px;">
-            ⏳ <span id="liveTimer">180s</span>
+          <div class="timer-pill">
+            <span aria-hidden="true">⏳</span><span id="liveTimer">180s</span>
           </div>
 
-          <div style="display:flex; gap:8px;">
-            <button class="btn btn-warning" id="pauseBtn" onclick="togglePauseGame()">⏸ 일시정지</button>
+          <div class="control-btns">
+            <button class="btn btn-light" id="pauseBtn" onclick="togglePauseGame()">⏸ 일시정지</button>
             <button class="btn btn-danger" id="endGameBtn" onclick="endGame()">🛑 게임 종료</button>
           </div>
         </div>
       </div>
 
       <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
-          <h3 style="font-size:1.1rem; font-weight:800;">🏆 학생 실시간 순위 및 성장 현황</h3>
+        <div class="card-head" style="margin-bottom:16px;">
+          <h3>🏆 학생 실시간 순위 및 성장 현황</h3>
           <button type="button" class="btn btn-outline btn-sm presenter-toggle" aria-pressed="false" onclick="togglePresenter()" title="켜면 1~3등만 이름이 보이고 오답 수는 숨깁니다.">🎬 발표용 보기</button>
         </div>
         <div class="leaderboard-list" id="liveLeaderboard">
@@ -448,20 +563,20 @@
 
     <!-- ─── [STEP 4] 최종 결과 발표 ─── -->
     <section class="step-view" id="viewResult">
-      <div class="card" style="text-align:center; padding:40px 24px;">
-        <span style="font-size:3.5rem;" aria-hidden="true">🎉</span>
-        <h1 style="font-size:2rem; font-weight:900; margin-top:8px;">게임 종료 & 최종 결과!</h1>
-        <p style="color:#6B7280; margin-bottom:16px;">모두 수고했어요! 이번 게임의 결과입니다.</p>
+      <div class="card result-card">
+        <span class="result-emoji" aria-hidden="true">🎉</span>
+        <h1 class="result-title">게임 종료 & 최종 결과!</h1>
+        <p class="result-sub">모두 수고했어요! 이번 게임의 결과입니다.</p>
 
-        <div style="margin-bottom:16px;">
+        <div style="margin-bottom:18px;">
           <button type="button" class="btn btn-outline btn-sm presenter-toggle" aria-pressed="false" onclick="togglePresenter()" title="켜면 1~3등만 이름이 보이고 오답 수는 숨깁니다.">🎬 발표용 보기</button>
         </div>
 
-        <div class="leaderboard-list" id="finalLeaderboard" style="max-width:800px; margin:0 auto 30px auto; text-align:left;">
+        <div class="leaderboard-list final-list" id="finalLeaderboard">
           <!-- 최종 결과 목록 -->
         </div>
 
-        <div id="statsBox" style="display:none; max-width:800px; margin:0 auto 30px auto; text-align:left;">
+        <div id="statsBox" class="stats-box">
           <h3 class="section-title">📊 문항별 결과</h3>
           <table class="stats-table">
             <colgroup><col style="width:12%"><col style="width:36%"><col style="width:20%"><col style="width:32%"></colgroup>
@@ -470,7 +585,7 @@
           </table>
         </div>
 
-        <button class="btn btn-primary" style="padding:12px 30px; font-size:1rem;" onclick="newRoom()">
+        <button class="btn btn-primary btn-lg" onclick="newRoom()">
           🔄 새로운 퀴즈 룸 개설하기
         </button>
       </div>
@@ -757,8 +872,8 @@ function escapeHtml(value) {
 
     function setConn(ok) {
       const el = document.getElementById('connStatus');
-      el.style.color = ok ? '#047857' : '#DC2626';
-      document.getElementById('connDot').style.background = ok ? '#047857' : '#DC2626';
+      el.style.color = '';
+      document.getElementById('connDot').style.background = ok ? 'var(--green)' : 'var(--coral)';
       document.getElementById('connText').textContent = ok ? '서버 연결됨' : '연결이 끊겼습니다. 다시 연결하는 중…';
     }
 
@@ -1055,16 +1170,16 @@ function escapeHtml(value) {
       document.getElementById('studentCount').textContent = list.filter(s => s.connected).length;
 
       if (list.length === 0) {
-        container.innerHTML = '<p style="color:#6B7280; font-size:0.9rem;" id="emptyStudentNotice">아직 접속한 학생이 없습니다. 학생들이 게임을 열면 바로 표시됩니다.</p>';
+        container.innerHTML = '<p class="empty-note" id="emptyStudentNotice">아직 접속한 학생이 없습니다. 학생들이 게임을 열면 바로 표시됩니다.</p>';
         return;
       }
 
       container.innerHTML = '';
-      list.forEach((s) => {
+      list.forEach((s, i) => {
         const chip = document.createElement('div');
         chip.className = 'student-chip';
-        chip.innerHTML = `<span>👤</span> <span>${escapeHtml(s.name)}</span> ` +
-          (s.connected ? '<span style="font-size:0.75rem; color:#047857;">준비완료</span>' : '<span style="font-size:0.75rem; color:#6B7280;">연결 끊김</span>');
+        chip.innerHTML = `${avatarHtml(s, i)}<span>${escapeHtml(s.name)}</span> ` +
+          (s.connected ? '<span class="chip-state"><span class="dot dot-green" aria-hidden="true"></span>준비완료</span>' : '<span class="chip-state off">연결 끊김</span>');
         container.appendChild(chip);
       });
     }
@@ -1085,7 +1200,7 @@ function escapeHtml(value) {
     function renderPauseButton() {
       const btn = document.getElementById('pauseBtn');
       btn.textContent = isPaused ? '▶️ 게임 재개' : '⏸ 일시정지';
-      btn.className = isPaused ? 'btn btn-secondary' : 'btn btn-warning';
+      btn.className = isPaused ? 'btn btn-primary' : 'btn btn-light';
     }
 
     async function togglePauseGame() {
@@ -1126,7 +1241,17 @@ function escapeHtml(value) {
         || (a.finished && b.finished ? (a.finishSec || 0) - (b.finishSec || 0) : 0)
         || String(a.name).localeCompare(String(b.name), 'ko');
     }
-    const doneText = (s) => (s.finished ? `완료 ✓ ${clockText(s.finishSec || 0)}` : 'Q' + escapeHtml(s.stage || 1));
+    const doneText = (s) => (s.finished ? `<span class="sticker">완료 ✓ ${clockText(s.finishSec || 0)}</span>` : '(Q' + escapeHtml(s.stage || 1) + ')');
+
+    // 머리글자 동그라미: 바탕색은 학생 순서대로 노랑·코랄·초록·파랑을 돌려 쓴다
+    const avatarHtml = (s, i) => `<span class="av av-${i % 4}" aria-hidden="true">${escapeHtml(Array.from(String(s.name || '?'))[0] || '?')}</span>`;
+    // 순위 표시: 1등 노란 별 위 숫자, 2·3등 검정 동그라미 안 흰 숫자, 4등부터 숫자만
+    const STAR_PATH = 'M24.0 1.1 L27.7 7.7 L34.4 2.4 L34.3 11.1 L42.5 9.3 L39.5 16.5 L45.5 19.1 L41.5 24.0 L45.5 28.9 L39.6 31.5 L41.3 37.8 L34.3 37.0 L34.1 45.0 L28.1 41.8 L24.0 46.3 L20.2 40.5 L13.6 45.5 L12.5 38.5 L5.4 38.8 L8.4 31.5 L-0.4 29.6 L7.5 24.0 L-0.0 18.5 L8.7 16.6 L6.5 10.1 L13.6 11.0 L14.1 3.4 L19.9 6.2Z';
+    const rankBadgeHtml = (rank) => rank === 1
+      ? `<div class="rank-badge"><svg viewBox="-1 -1 50 50" aria-hidden="true"><path class="star" d="${STAR_PATH}"/></svg><span class="rank-n">1</span></div>`
+      : rank <= 3
+        ? `<div class="rank-badge disc"><span class="rank-n">${rank}</span></div>`
+        : `<div class="rank-badge"><span class="rank-n">${rank}</span></div>`;
 
     // 발표용 보기: 1~3등만 이름, 나머지는 "N등". 오답 수는 숨긴다.
     const shownName = (s, rank) => (presenterMode && rank > 3 ? `${rank}등` : s.name);
@@ -1168,11 +1293,12 @@ function escapeHtml(value) {
       const container = document.getElementById('liveLeaderboard');
       const list = Object.values(studentsMap);
 
+      const colorOf = new Map(list.map((s, i) => [s, i]));
       list.sort(rankOrder);
 
       container.innerHTML = '';
       if (list.length === 0) {
-        container.innerHTML = '<p style="color:#6B7280; text-align:center; padding:20px;">플레이 중인 학생이 없습니다.</p>';
+        container.innerHTML = '<p class="empty-note" style="text-align:center; padding:20px;">플레이 중인 학생이 없습니다.</p>';
         return;
       }
 
@@ -1187,19 +1313,19 @@ function escapeHtml(value) {
         const row = document.createElement('div');
         row.className = `rank-row ${rank <= 3 ? 'rank-' + rank : ''}`;
         row.innerHTML = `
-          <div class="rank-badge">${rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : rank}</div>
-          <div style="font-weight:800; font-size:1.05rem;">${conn}${escapeHtml(shownName(s, rank))}</div>
-          <div style="padding:0 12px;">
+          ${rankBadgeHtml(rank)}
+          <div class="who">${avatarHtml(s, colorOf.get(s))}<span class="who-name">${escapeHtml(shownName(s, rank))}</span>${conn}</div>
+          <div style="padding:0 6px;">
             <div class="progress-track">
               <div class="progress-fill" style="width:${progress}%;"></div>
             </div>
           </div>
-          <div style="font-weight:700; color:#4F46E5;">
-            크기: <b>${rad}px</b> (${doneText(s)})
+          <div class="rank-info">
+            크기: <b class="num">${rad}px</b> ${doneText(s)}
           </div>
-          <div style="font-size:0.85rem; font-weight:700;">
-            <span style="color:#047857;">정답: ${escapeHtml(s.correctCount || 0)}개</span>
-            ${presenterMode ? '' : `<span style="color:#B91C1C;">· 오답 ${escapeHtml(s.wrongCount || 0)}</span>`}
+          <div class="rank-score">
+            <span>정답: <b class="num">${escapeHtml(s.correctCount || 0)}</b>개</span>
+            ${presenterMode ? '' : `<span class="wrong-mark">오답 <b class="num">${escapeHtml(s.wrongCount || 0)}</b></span>`}
           </div>
         `;
         container.appendChild(row);
@@ -1210,6 +1336,7 @@ function escapeHtml(value) {
     function renderFinalResults() {
       const container = document.getElementById('finalLeaderboard');
       const list = Object.values(studentsMap);
+      const colorOf = new Map(list.map((s, i) => [s, i]));
       list.sort(rankOrder);
 
       container.innerHTML = '';
@@ -1219,11 +1346,11 @@ function escapeHtml(value) {
         const row = document.createElement('div');
         row.className = `rank-row ${rank <= 3 ? 'rank-' + rank : ''}`;
         row.innerHTML = `
-          <div class="rank-badge">${rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : rank}</div>
-          <div style="font-weight:800; font-size:1.1rem;">${escapeHtml(shownName(s, rank))}</div>
-          <div style="font-weight:700; color:#4F46E5;">크기 ${rad}px · ${s.finished ? `완료 ${clockText(s.finishSec || 0)}` : '미완료'}</div>
-          <div style="color:#047857; font-weight:700;">맞춘 정답: ${escapeHtml(s.correctCount || 0)}개</div>
-          ${presenterMode ? '' : `<div style="color:#B91C1C; font-weight:700;">오답: ${escapeHtml(s.wrongCount || 0)}회</div>`}
+          ${rankBadgeHtml(rank)}
+          <div class="who">${avatarHtml(s, colorOf.get(s))}<span class="who-name">${escapeHtml(shownName(s, rank))}</span></div>
+          <div class="rank-info">크기 <b class="num">${rad}px</b> · ${s.finished ? `<span class="sticker">완료 ${clockText(s.finishSec || 0)}</span>` : '미완료'}</div>
+          <div class="rank-score">맞춘 정답: <b class="num">${escapeHtml(s.correctCount || 0)}</b>개</div>
+          ${presenterMode ? '' : `<div class="rank-score wrong-mark">오답: <b class="num">${escapeHtml(s.wrongCount || 0)}</b>회</div>`}
         `;
         container.appendChild(row);
       });

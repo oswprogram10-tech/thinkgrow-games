@@ -8,7 +8,7 @@
 // Data in a room, and which side of "reopen the room" (run_id changes) it lives on:
 //   class data (copied to the next run in create(ctx, previous)):  maps (the quiz maps / question sets),
 //     including where a map was imported from (sharedFrom: the share id and the sharer's name)
-//   one run (starts empty again):  lesson (map copy + course + status), players and their progress
+//   one run (starts empty again):  lesson (map copy + course seed + status), players and their progress
 const http = require('node:http');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -30,8 +30,9 @@ const MAX_MAPS = 100; // per class: 100 maps x ~10KB typical, far below the 12MB
 const MAX_MAP_BODY = 256 * 1024;
 const MAP_FORMAT = 'tg-edu-runner-map/v1'; // the "format" of a map exported for sharing (GAME-S3)
 const SHARE_ID = /^[0-9a-f]{64}$/; // an id of the app's content sharing
-const MAX_PLAYERS = 200;
+const MAX_PLAYERS = 70; // game.json max_concurrency is 80 connections on the one server (students + teacher screens)
 const HOST_PUSH_MS = 200; // the dashboard is pushed at most this often while students play
+const MAX_HISTORY = 20; // finished lessons kept per class
 
 // Elementary only: no middle/high school values.
 const SUBJECTS = ['국어', '수학', '사회', '과학', '영어', '음악', '미술', '체육', '기타'];
@@ -39,11 +40,34 @@ const GRADES = ['초등 1~2학년', '초등 3~4학년', '초등 5~6학년', '전
 const LICENSES = ['CC-BY', 'CC-BY-NC', 'CC-BY-NC-SA'];
 
 const uid = () => crypto.randomUUID();
+/** Fisher-Yates in place (sort(() => Math.random() - 0.5) is not a fair shuffle). */
+function shuffle(list) {
+  for (let i = list.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [list[i], list[j]] = [list[j], list[i]]; }
+  return list;
+}
 const text = (value, max) => (typeof value === 'string' ? Array.from(value.replace(/[\u0000-\u001f\u007f]/g, ' ')).slice(0, max).join('') : '');
 const num = (value, min, max, fallback) => {
   const n = Number(value);
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 };
+const MAX_TITLE = 60;
+const MAX_DESCRIPTION = 300;
+const MAX_TEXT = 200; // a statement or an explanation
+const MAX_TIME_LIMIT = 30; // seconds per question
+const tooLong = (value, max) => typeof value === 'string' && Array.from(value).length > max;
+/** 'O' / 'X' from what a teacher may write (o, x, ○, ×, ⭕, ❌ …); null for anything else. */
+function answerOf(value) {
+  const v = typeof value === 'string' ? value.trim() : '';
+  if (/^(o|ｏ|○|⭕|◯)$/i.test(v)) return 'O';
+  if (/^(x|ｘ|×|✕|✖|❌)$/i.test(v)) return 'X';
+  return null;
+}
+/** Hearts 0..5 (0 = unlimited); a number or a numeric string, otherwise the default 3. */
+function livesOf(value) {
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return 3;
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.min(5, Math.max(0, Math.round(n))) : 3;
+}
 
 // ---------- maps (class data) ----------
 
@@ -56,54 +80,57 @@ function cleanMap(b) {
   const rules = b.rules && typeof b.rules === 'object' ? b.rules : {};
   const rawQuestions = Array.isArray(b.questions) ? b.questions : [];
   if (rawQuestions.length > MAX_QUESTIONS * 2) return { error: `문항은 ${MAX_QUESTIONS}개까지 만들 수 있습니다.` };
-  const questions = rawQuestions.map((x, i) => {
-    const q = x && typeof x === 'object' ? x : {};
-    return {
+  // Too long is refused, not cut: a Korean O/X sentence is decided by its last words.
+  if (tooLong(b.title, MAX_TITLE)) return { error: `제목은 ${MAX_TITLE}자까지 쓸 수 있습니다.` };
+  if (tooLong(b.description, MAX_DESCRIPTION)) return { error: `설명은 ${MAX_DESCRIPTION}자까지 쓸 수 있습니다.` };
+  const questions = [];
+  for (let i = 0; i < rawQuestions.length; i++) {
+    const q = rawQuestions[i] && typeof rawQuestions[i] === 'object' ? rawQuestions[i] : {};
+    const statement = text(q.statement, MAX_TEXT);
+    if (!statement.trim()) continue; // an empty row of the editor
+    if (tooLong(q.statement, MAX_TEXT)) return { error: `${i + 1}번 문항의 지문이 ${MAX_TEXT}자를 넘습니다.` };
+    if (tooLong(q.explanation, MAX_TEXT)) return { error: `${i + 1}번 문항의 해설이 ${MAX_TEXT}자를 넘습니다.` };
+    const correctAnswer = answerOf(q.correctAnswer);
+    if (!correctAnswer) return { error: `${i + 1}번 문항의 정답은 O 또는 X여야 합니다.` };
+    questions.push({
       id: typeof q.id === 'string' && q.id && q.id.length <= 80 ? q.id : uid(),
-      order: i + 1,
-      statement: text(q.statement, 200),
-      correctAnswer: q.correctAnswer === 'X' ? 'X' : 'O',
-      explanation: text(q.explanation, 200),
-    };
-  }).filter((x) => x.statement.trim());
+      order: questions.length + 1,
+      statement,
+      correctAnswer,
+      explanation: text(q.explanation, MAX_TEXT),
+    });
+  }
   if (questions.length > MAX_QUESTIONS) return { error: `문항은 ${MAX_QUESTIONS}개까지 만들 수 있습니다.` };
-  questions.forEach((q, i) => { q.order = i + 1; });
   return {
     map: {
-      title: text(b.title, 60) || '제목 없는 퀴즈',
-      description: text(b.description, 300),
+      title: text(b.title, MAX_TITLE) || '제목 없는 퀴즈',
+      description: text(b.description, MAX_DESCRIPTION),
       gradeLevel: GRADES.includes(b.gradeLevel) ? b.gradeLevel : '전학년',
       subject: SUBJECTS.includes(b.subject) ? b.subject : '기타',
       tags: Array.isArray(b.tags) ? b.tags.filter((t) => typeof t === 'string').map((t) => text(t, 20)).filter(Boolean).slice(0, 8) : [],
       license: LICENSES.includes(b.license) ? b.license : 'CC-BY-NC',
       allowFork: b.allowFork !== false,
-      isPublic: !!b.isPublic,
       rules: {
-        timeLimit: Math.min(15, Math.max(5, +rules.timeLimit || 7)),
+        timeLimit: Math.min(MAX_TIME_LIMIT, Math.max(5, +rules.timeLimit || 7)), // up to 30 s: a 1st grader reads slowly
         speed: ['SLOW', 'NORMAL', 'FAST'].includes(rules.speed) ? rules.speed : 'NORMAL',
-        maxLives: Math.min(5, Math.max(0, rules.maxLives === 0 ? 0 : Math.round(+rules.maxLives) || 3)), // 0 = unlimited
+        maxLives: livesOf(rules.maxLives), // 0 = unlimited
         theme: ['DESERT', 'FOREST', 'SPACE'].includes(rules.theme) ? rules.theme : 'DESERT',
         shuffle: !!rules.shuffle,
+        chaser: rules.chaser !== false, // the golem that runs behind the student (a teacher can turn it off for young or anxious students)
+        keepGoing: !!rules.keepGoing, // no hearts left: keep answering to the end (the score stops) instead of being out
+        waitAtGate: !!rules.waitAtGate, // no longer used (every runner waits at a junction); kept for old maps
+        gaps: rules.gaps !== false, // gaps in the road to jump over (a teacher can leave them out for young students)
       },
       questions,
     },
   };
 }
 
-const cleanSlug = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
-function uniqueSlug(room, want) {
-  const base = cleanSlug(want) || `MAP-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-  let out = base;
-  let n = 2;
-  while (room.maps.some((m) => m.shareSlug === out)) out = `${base}-${n++}`;
-  return out;
-}
-
-/** What a map looks like to the teacher screen (the original response shape). */
+/** What a map looks like to the teacher screen. */
 const toApi = (m, ctx) => ({
-  id: m.id, shareSlug: m.shareSlug, title: m.title, description: m.description || '', gradeLevel: m.gradeLevel, subject: m.subject,
-  tags: m.tags, license: m.license, allowFork: m.allowFork, isPublic: m.isPublic, rules: m.rules, questions: m.questions,
-  forkedFromId: m.forkedFromId, playCount: m.playCount, forkCount: m.forkCount, createdAt: m.createdAt,
+  id: m.id, title: m.title, description: m.description || '', gradeLevel: m.gradeLevel, subject: m.subject,
+  tags: m.tags, license: m.license, allowFork: m.allowFork, rules: m.rules, questions: m.questions,
+  forkedFromId: m.forkedFromId, playCount: m.playCount, createdAt: m.createdAt,
   authorName: m.authorName || '에듀런 팀', mine: !!m.authorId && m.authorId === ctx.actor_id,
   sharedFrom: m.sharedFrom || null,
 });
@@ -117,13 +144,13 @@ function cleanSharedFrom(value) {
 }
 
 /**
- * Put a validated map into the class: new id, slug and counters, authored by `author`.
- * `extra` carries what the caller knows (forkedFromId). Used by save, fork and (later) import.
+ * Put a validated map into the class: a new id and play count, authored by the caller.
+ * `extra` carries what the caller knows (forkedFromId, sharedFrom). Used by save, fork and import.
  */
-function addMap(room, ctx, cleaned, wantSlug, extra = {}) {
+function addMap(room, ctx, cleaned, extra = {}) {
   const map = {
-    id: uid(), shareSlug: uniqueSlug(room, wantSlug), ...cleaned,
-    authorId: ctx.actor_id, authorName: ctx.display_name, forkedFromId: null, sharedFrom: null, playCount: 0, forkCount: 0,
+    id: uid(), ...cleaned,
+    authorId: ctx.actor_id, authorName: ctx.display_name, forkedFromId: null, sharedFrom: null, playCount: 0,
     createdAt: new Date().toISOString(), ...extra,
   };
   room.maps.push(map);
@@ -133,19 +160,19 @@ function addMap(room, ctx, cleaned, wantSlug, extra = {}) {
 /** Export one map as JSON that importMap() accepts (nothing about who or where it came from). */
 function exportMap(m) {
   const { title, description, gradeLevel, subject, tags, license, allowFork, rules, questions } = m;
-  return { title, description, gradeLevel, subject, tags, license, allowFork, isPublic: false, rules, questions: questions.map((q) => ({ statement: q.statement, correctAnswer: q.correctAnswer, explanation: q.explanation })) };
+  return { title, description, gradeLevel, subject, tags, license, allowFork, rules, questions: questions.map((q) => ({ statement: q.statement, correctAnswer: q.correctAnswer, explanation: q.explanation })) };
 }
 
 /**
  * A map as it goes to the teachers' sharing: title, description, grade band, subject, tags, license, rules and
  * the questions (statement, answer, explanation). Nothing about who made it or where it lives: no id, author,
- * counters, class, slug, dates or public flag.
+ * counters, class or dates.
  */
 function exportSharedMap(m) {
   const { title, description, gradeLevel, subject, tags, license, rules, questions } = m;
   return {
     format: MAP_FORMAT, title, description, gradeLevel, subject, tags: [...tags], license,
-    rules: { timeLimit: rules.timeLimit, speed: rules.speed, maxLives: rules.maxLives, theme: rules.theme, shuffle: rules.shuffle },
+    rules: { timeLimit: rules.timeLimit, speed: rules.speed, maxLives: rules.maxLives, theme: rules.theme, shuffle: rules.shuffle, chaser: rules.chaser !== false, keepGoing: !!rules.keepGoing, waitAtGate: !!rules.waitAtGate, gaps: rules.gaps !== false },
     questions: questions.map((q) => ({ statement: q.statement, correctAnswer: q.correctAnswer, explanation: q.explanation })),
   };
 }
@@ -156,16 +183,16 @@ function importMap(room, ctx, json, extra = {}) {
   const { map, error } = cleanMap(json);
   if (error) return { status: 400, error };
   if (!map.questions.length) return { status: 400, error: '문항을 1개 이상 입력하세요.' };
-  return { map: addMap(room, ctx, map, json && json.shareSlug, extra) };
+  return { map: addMap(room, ctx, map, extra) };
 }
 
 const sampleQ = (order, statement, correctAnswer, explanation) => ({ id: uid(), order, statement, correctAnswer, explanation });
 /** Two sample maps for a class that never had any. */
 function sampleMaps() {
-  const base = { authorId: null, authorName: '에듀런 팀', tags: [], license: 'CC-BY', allowFork: true, isPublic: true, forkedFromId: null, sharedFrom: null, playCount: 0, forkCount: 0, createdAt: new Date().toISOString() };
+  const base = { authorId: null, authorName: '에듀런 팀', tags: [], license: 'CC-BY', allowFork: true, forkedFromId: null, sharedFrom: null, playCount: 0, createdAt: new Date().toISOString() };
   return [
-    { ...base, id: uid(), shareSlug: 'SCI4-EARTH', title: '지구와 달 탐험', description: '초등 4학년 과학 형성평가 샘플', gradeLevel: '초등 3~4학년', subject: '과학', tags: ['지구', '달'],
-      rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 3, theme: 'DESERT', shuffle: false },
+    { ...base, id: uid(), title: '지구와 달 탐험', description: '초등 4학년 과학 형성평가 샘플', gradeLevel: '초등 3~4학년', subject: '과학', tags: ['지구', '달'],
+      rules: { timeLimit: 7, speed: 'NORMAL', maxLives: 3, theme: 'DESERT', shuffle: false, chaser: true, keepGoing: false, waitAtGate: false, gaps: true },
       questions: [
         sampleQ(1, '지구는 태양 주위를 돈다.', 'O', '지구는 태양 주위를 1년에 한 바퀴 공전합니다.'),
         sampleQ(2, '달은 스스로 빛을 낸다.', 'X', '달은 태양빛을 반사하여 빛나 보입니다.'),
@@ -173,8 +200,8 @@ function sampleMaps() {
         sampleQ(4, '지구에서 가장 큰 바다는 대서양이다.', 'X', '가장 큰 바다는 태평양입니다.'),
         sampleQ(5, '물은 100℃에서 끓는다. (1기압)', 'O', '1기압에서 물의 끓는점은 100℃입니다.'),
       ] },
-    { ...base, id: uid(), shareSlug: 'MATH2-ODD', title: '홀수와 짝수 챌린지', description: '초등 2학년 수학', gradeLevel: '초등 1~2학년', subject: '수학', tags: ['수와 연산'],
-      rules: { timeLimit: 8, speed: 'SLOW', maxLives: 5, theme: 'FOREST', shuffle: true },
+    { ...base, id: uid(), title: '홀수와 짝수 챌린지', description: '초등 2학년 수학', gradeLevel: '초등 1~2학년', subject: '수학', tags: ['수와 연산'],
+      rules: { timeLimit: 8, speed: 'SLOW', maxLives: 5, theme: 'FOREST', shuffle: true, chaser: true, keepGoing: false, waitAtGate: false, gaps: true },
       questions: [
         sampleQ(1, '7은 홀수이다.', 'O', '2로 나누어 나머지가 1이면 홀수입니다.'),
         sampleQ(2, '10은 홀수이다.', 'X', '10은 2로 나누어떨어지는 짝수입니다.'),
@@ -184,17 +211,17 @@ function sampleMaps() {
   ];
 }
 
-/** A map read back from saved state: same checks as a save, but id, slug, author and counters are kept. */
+/** A map read back from saved state: same checks as a save, but id, author and counters are kept (old fields are dropped). */
 function restoreMap(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const { map } = cleanMap(raw);
   if (!map || !map.questions.length || typeof raw.id !== 'string' || !raw.id) return null;
   return {
-    ...map, id: raw.id.slice(0, 80), shareSlug: cleanSlug(raw.shareSlug) || cleanSlug(raw.id),
+    ...map, id: raw.id.slice(0, 80),
     authorId: typeof raw.authorId === 'string' ? raw.authorId : null, authorName: text(raw.authorName, 40) || '에듀런 팀',
     forkedFromId: typeof raw.forkedFromId === 'string' ? raw.forkedFromId : null,
     sharedFrom: cleanSharedFrom(raw.sharedFrom),
-    playCount: num(raw.playCount, 0, 1e9, 0), forkCount: num(raw.forkCount, 0, 1e9, 0),
+    playCount: num(raw.playCount, 0, 1e9, 0),
     createdAt: typeof raw.createdAt === 'string' && !Number.isNaN(Date.parse(raw.createdAt)) ? raw.createdAt : new Date().toISOString(),
   };
 }
@@ -205,11 +232,13 @@ const hostChannel = (classId) => `host:${classId}`;
 const playerChannel = (classId) => `room:${classId}`;
 
 function createRoom(ctx, previous) {
+  if (previous && previous.lesson && previous.history) archiveLesson(previous); // reopened while a lesson ran: keep its results
   return {
     run_id: ctx ? ctx.run_id : '',
     class_id: ctx ? ctx.class_id : '',
     maps: previous && Array.isArray(previous.maps) ? previous.maps : sampleMaps(), // class data
-    lesson: null, // one run from here on: {map, course, status, createdAt}
+    history: previous && Array.isArray(previous.history) ? previous.history : [], // class data: finished lessons, newest first
+    lesson: null, // one run from here on: {map, seed, course (made from the seed, not saved), status, createdAt, archivedId}
     players: new Map(), // actor_id -> player (progress, nickname, connected)
     sockets: new Set(), // live Socket.IO sockets of this room (not saved)
     hostTimer: null,
@@ -234,24 +263,29 @@ state.persist({
   rooms,
   exportState: (room) => ({
     maps: room.maps,
-    lesson: room.lesson,
+    history: room.history,
+    lesson: room.lesson && { ...room.lesson, course: room.lesson.seed !== null ? undefined : room.lesson.course }, // the seed is enough
     players: [...room.players.values()].map(exportPlayer),
   }),
   importState: (ctx, data) => {
     const room = createRoom(ctx, null);
     const d = data && typeof data === 'object' ? data : {};
     if (Array.isArray(d.maps)) room.maps = d.maps.map(restoreMap).filter(Boolean).slice(0, MAX_MAPS);
+    if (Array.isArray(d.history)) room.history = d.history.map(cleanHistoryEntry).filter(Boolean).slice(0, MAX_HISTORY);
     const l = d.lesson;
     if (l && typeof l === 'object' && l.map && ['WAITING', 'RUNNING', 'FINISHED'].includes(l.status)) {
       const { map } = cleanMap(l.map);
       if (map && map.questions.length) {
         const keepIds = Array.isArray(l.map.questions) ? l.map.questions.map((q) => q && q.id) : [];
         map.questions.forEach((q, i) => { if (typeof keepIds[i] === 'string') q.id = keepIds[i]; });
-        let course = l.course;
+        // The course comes back from its seed. A lesson saved before seeds keeps the course it carried.
+        const seed = Number.isInteger(l.seed) && l.seed >= 0 && l.seed < 2 ** 31 ? l.seed : null;
+        let course = seed !== null ? Rules.courseFor(map, seed) : l.course;
         const okCourse = course && Array.isArray(course.gateDist) && course.gateDist.length === map.questions.length && Array.isArray(course.objects)
           && Number.isFinite(course.base) && Number.isFinite(course.finishDist);
         if (!okCourse) course = Rules.createCourse(map);
-        room.lesson = { map, course, status: l.status, createdAt: num(l.createdAt, 0, 1e15, Date.now()) };
+        room.lesson = { map, seed, course, status: l.status, createdAt: num(l.createdAt, 0, 1e15, Date.now()),
+          archivedId: typeof l.archivedId === 'string' && l.archivedId.length <= 80 ? l.archivedId : null }; // kept even if the teacher deleted that saved copy (it must not come back)
         if (Array.isArray(d.players)) {
           for (const raw of d.players.slice(0, MAX_PLAYERS)) {
             const p = restorePlayer(raw, map);
@@ -269,18 +303,18 @@ function restorePlayer(raw, map) {
   const p = Rules.createProgress(map.rules);
   const n = (key, min, max) => { p[key] = num(raw[key], min, max, p[key]); };
   n('qIndex', 0, map.questions.length); n('lives', 0, 1000); n('score', 0, 1e9); n('combo', 0, 1e6); n('coinCount', 0, 1e6);
-  n('boostUntil', 0, 1e12); n('magnetUntil', 0, 1e12); n('invUntil', 0, 1e12); n('timeMs', 0, 1e12); n('distance', 0, 1e9);
+  n('boostUntil', 0, 1e12); n('magnetUntil', 0, 1e12); n('invUntil', 0, 1e12); n('stumbleUntil', 0, 1e12); n('caught', 0, 1e6); n('timeMs', 0, 1e12); n('distance', 0, 1e9);
   p.qIndex = Math.floor(p.qIndex);
   p.shield = !!raw.shield; p.hintActive = !!raw.hintActive;
-  p.finished = !!raw.finished; p.eliminated = !!raw.eliminated;
+  p.finished = !!raw.finished; p.eliminated = !!raw.eliminated; p.out = !!raw.out;
   p.endReason = ['completed', 'eliminated', 'stopped'].includes(raw.endReason) ? raw.endReason : null;
   p.answers = Array.isArray(raw.answers)
     ? raw.answers.slice(0, map.questions.length).map((a) => (a && typeof a === 'object'
-      ? { choice: a.choice === 'X' ? 'X' : 'O', isCorrect: !!a.isCorrect, timeMs: num(a.timeMs, 0, 1e12, 0) } : null))
+      ? { choice: choiceOf(a.choice), isCorrect: !!a.isCorrect, timeMs: num(a.timeMs, 0, 1e12, 0) } : null))
     : [];
   p.consumed = new Set(Array.isArray(raw.consumed) ? raw.consumed.filter((x) => typeof x === 'string').slice(0, 5000) : []);
   return {
-    ...p, id: raw.id, nickname: text(raw.nickname, 40) || '학생', socketId: null, connected: false,
+    ...p, id: raw.id, nickname: text(raw.nickname, 40) || '학생', socketId: null, connected: false, ready: !!raw.ready,
     startedAt: raw.startedAt == null ? null : num(raw.startedAt, 0, 1e15, null),
   };
 }
@@ -292,12 +326,7 @@ function roomSnapshot(room) {
   if (!lesson) return null;
   const players = [...room.players.values()];
   const total = lesson.map.questions.length;
-  const stats = lesson.map.questions.map((qq, i) => {
-    let correct = 0;
-    let answered = 0;
-    players.forEach((p) => { const a = p.answers[i]; if (a) { answered++; if (a.isCorrect) correct++; } });
-    return { index: i, statement: qq.statement, answered, correct, rate: answered ? Math.round((correct / answered) * 100) : null };
-  });
+  const stats = questionStats(lesson.map.questions, players.map((p) => p.answers));
   const count = { waiting: 0, racing: 0, finished: 0, eliminated: 0, stopped: 0 };
   players.forEach((p) => {
     if (p.eliminated) count.eliminated++;
@@ -307,10 +336,70 @@ function roomSnapshot(room) {
     else count.waiting++;
   });
   return {
-    status: lesson.status, title: lesson.map.title, total,
+    status: lesson.status, title: lesson.map.title, total, unlimitedLives: lesson.map.rules.maxLives === 0,
     studentCount: players.length, count, stats,
-    weak: stats.filter((s) => s.answered >= 1 && s.rate < 60).map((s) => s.index),
-    students: players.map((p) => ({ studentId: p.id, nickname: p.nickname, connected: p.connected, qIndex: p.qIndex, lives: p.lives, score: p.score, finished: p.finished, eliminated: p.eliminated, endReason: p.endReason, correct: p.answers.filter((a) => a && a.isCorrect).length })),
+    weak: weakOf(stats),
+    students: players.map((p) => ({ studentId: p.id, nickname: p.nickname, connected: p.connected, ready: !!p.ready, out: !!p.out, qIndex: p.qIndex, lives: p.lives, score: p.score, finished: p.finished, eliminated: p.eliminated, endReason: p.endReason, correct: p.answers.filter((a) => a && a.isCorrect).length })),
+    historyId: lesson.archivedId && room.history.some((h) => h.id === lesson.archivedId) ? lesson.archivedId : null,
+  };
+}
+
+/** Per question: how many reached it, got it right, went through the middle (no answer). */
+function questionStats(questions, answerLists) {
+  return questions.map((qq, i) => {
+    let correct = 0;
+    let answered = 0;
+    let noAnswer = 0;
+    answerLists.forEach((answers) => { const a = answers[i]; if (a) { answered++; if (a.isCorrect) correct++; if (a.choice === null) noAnswer++; } });
+    return { index: i, statement: qq.statement, answered, correct, noAnswer, rate: answered ? Math.round((correct / answered) * 100) : null };
+  });
+}
+const weakOf = (stats) => stats.filter((s) => s.answered >= 1 && s.rate < 60).map((s) => s.index);
+const choiceOf = (v) => (v === 'O' || v === 'X' ? v : null);
+const END_REASONS = ['completed', 'eliminated', 'stopped'];
+
+// ---------- history: finished lessons of the class ----------
+
+/** A saved lesson, checked (also what comes back from saved state). Students are kept by name only, not by id. */
+function cleanHistoryEntry(raw) {
+  if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !raw.id || raw.id.length > 80) return null;
+  const total = Math.floor(num(raw.total, 0, MAX_QUESTIONS, 0));
+  const stats = (Array.isArray(raw.stats) ? raw.stats : []).slice(0, total).map((s, i) => ({ statement: text(s && s.statement, MAX_TEXT), index: i }));
+  if (stats.length !== total) return null;
+  const students = (Array.isArray(raw.students) ? raw.students : []).slice(0, MAX_PLAYERS).filter((x) => x && typeof x === 'object').map((x) => ({
+    nickname: text(x.nickname, 40) || '학생',
+    score: num(x.score, 0, 1e9, 0), lives: num(x.lives, 0, 1000, 0), qIndex: Math.floor(num(x.qIndex, 0, total, 0)),
+    finished: !!x.finished, eliminated: !!x.eliminated, out: !!x.out, endReason: END_REASONS.includes(x.endReason) ? x.endReason : 'stopped',
+    answers: (Array.isArray(x.answers) ? x.answers : []).slice(0, total).map((a) => (a && typeof a === 'object' ? { choice: choiceOf(a.choice), isCorrect: !!a.isCorrect } : null)),
+  }));
+  return { id: raw.id, title: text(raw.title, MAX_TITLE) || '수업', endedAt: num(raw.endedAt, 0, 1e15, 0), total, unlimitedLives: !!raw.unlimitedLives, stats, students };
+}
+
+/** Save the lesson of the room into its history once (when it ends, or when the room is reopened while it runs). */
+function archiveLesson(room) {
+  const lesson = room.lesson;
+  if (!lesson || lesson.status === 'WAITING' || lesson.archivedId || !room.players.size) return;
+  const entry = cleanHistoryEntry({
+    id: uid(), title: lesson.map.title, endedAt: Date.now(), total: lesson.map.questions.length, unlimitedLives: lesson.map.rules.maxLives === 0,
+    stats: lesson.map.questions,
+    students: [...room.players.values()].map((p) => ({ ...p, endReason: p.endReason || 'stopped' })),
+  });
+  if (!entry) return;
+  lesson.archivedId = entry.id;
+  room.history.unshift(entry);
+  room.history.length = Math.min(room.history.length, MAX_HISTORY);
+}
+
+/** A saved lesson as the dashboard draws it (the shape of roomSnapshot, finished, read only). */
+function historyView(h) {
+  const stats = questionStats(h.stats, h.students.map((x) => x.answers));
+  const count = { waiting: 0, racing: 0, finished: 0, eliminated: 0, stopped: 0 };
+  h.students.forEach((x) => { if (x.eliminated) count.eliminated++; else if (x.finished) count.finished++; else count.stopped++; });
+  return {
+    status: 'FINISHED', title: h.title, total: h.total, unlimitedLives: h.unlimitedLives, endedAt: h.endedAt, historyId: h.id,
+    studentCount: h.students.length, count, stats, weak: weakOf(stats),
+    students: h.students.map((x, i) => ({ studentId: `s${i}`, nickname: x.nickname, connected: false, qIndex: x.qIndex, lives: x.lives, score: x.score,
+      finished: x.finished, eliminated: x.eliminated, out: x.out, endReason: x.endReason, correct: x.answers.filter((a) => a && a.isCorrect).length, answers: x.answers })),
   };
 }
 
@@ -331,18 +420,21 @@ function pushRoster(room) {
   pushHostNow(room);
 }
 
-const startPayload = (lesson) => ({ title: lesson.map.title, rules: lesson.map.rules, questions: lesson.map.questions, course: lesson.course });
+// The answers are not sent before a gate is passed (they used to be, readable in the browser's tools):
+// a gate's answer comes back with its ack (reveal), all answers once the run has ended (progress.review).
+// The screen makes the course from the seed (Rules.courseFor); only a lesson saved before seeds sends its course.
+const startPayload = (lesson) => ({ title: lesson.map.title, rules: lesson.map.rules, questions: Rules.hideAnswers(lesson.map.questions),
+  ...(lesson.seed !== null ? { seed: lesson.seed } : { course: lesson.course }) });
 
 function endLesson(room) {
   room.lesson.status = 'FINISHED';
   for (const p of room.players.values()) if (!p.endReason) p.endReason = 'stopped';
+  archiveLesson(room);
 }
 
-const BAD_WORDS = ['시발', '씨발', '병신', '개새끼', '좆', '지랄', 'fuck', 'shit'];
+/** The name on the dashboard: the gateway's display name (real name or alias; nobody types it here), short and plain. */
 function cleanNick(raw) {
-  let n = String(raw || '').replace(/[<>&"'`]/g, '').trim().slice(0, 20);
-  BAD_WORDS.forEach((w) => { n = n.replace(new RegExp(w, 'gi'), '*'.repeat(w.length)); });
-  return n || '익명';
+  return String(raw || '').replace(/[<>&"'`]/g, '').trim().slice(0, 20) || '익명';
 }
 
 // ---------- http api (teacher screen) ----------
@@ -353,7 +445,11 @@ async function body(req, res, limit) {
   try { return await readJson(req, limit); } catch (err) { bad(res, err.status || 400, err.status === 413 ? '내용이 너무 큽니다.' : '요청 형식이 올바르지 않습니다.'); return undefined; }
 }
 
-const isPublicTo = (m, ctx) => m.isPublic || (m.authorId && m.authorId === ctx.actor_id);
+/** decodeURIComponent, or null for a broken escape (that is a 404, not a server error). */
+function safeDecode(part) {
+  try { return decodeURIComponent(part); } catch { return null; }
+}
+
 
 async function handleApi(req, res, pathname, ctx) {
   const room = rooms.for(ctx);
@@ -361,31 +457,20 @@ async function handleApi(req, res, pathname, ctx) {
 
   if (pathname === '/api/meta' && req.method === 'GET') return sendJson(res, 200, { SUBJECTS, GRADES, LICENSES });
   if (!teacher) return bad(res, 403, '교사만 할 수 있습니다.');
+  // From here on: a teacher of this class. Every teacher of the class sees all maps of the class (the room is the
+  // class, so nothing of another class is ever visible); only the author edits or deletes; a copy needs allowFork.
 
   if (pathname === '/api/maps' && req.method === 'GET') {
-    const q = new URL(req.url, 'http://x').searchParams;
-    const mine = q.get('mine') === '1';
-    const toArr = (v) => (v ? String(v).split(',').filter(Boolean) : []);
-    const grades = toArr(q.get('grade'));
-    const subjects = toArr(q.get('subject'));
-    const query = q.get('q');
-    const sort = q.get('sort');
-    // The class only: maps of this class (never another class or teacher outside it).
-    let list = room.maps.filter((m) => (mine ? m.authorId === ctx.actor_id : isPublicTo(m, ctx)));
-    if (grades.length) list = list.filter((m) => grades.includes(m.gradeLevel) || m.gradeLevel === '전학년');
-    if (subjects.length) list = list.filter((m) => subjects.includes(m.subject));
-    if (query) {
-      const k = String(query).toLowerCase();
-      list = list.filter((m) => [m.title, m.description, m.shareSlug, ...m.tags].join(' ').toLowerCase().includes(k));
-    }
-    list = [...list].sort((a, b) => (sort === 'latest' ? Date.parse(b.createdAt) - Date.parse(a.createdAt) : (b.playCount + b.forkCount * 3) - (a.playCount + a.forkCount * 3)));
+    const mine = new URL(req.url, 'http://x').searchParams.get('mine') === '1'; // ?mine=1: only my maps
+    const list = room.maps.filter((m) => !mine || m.authorId === ctx.actor_id)
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)); // newest first
     return sendJson(res, 200, list.map((m) => toApi(m, ctx)));
   }
 
   if (pathname === '/api/maps' && req.method === 'POST') {
     const input = await body(req, res, MAX_MAP_BODY);
     if (input === undefined) return undefined;
-    const out = importMap(room, ctx, input && typeof input === 'object' ? { ...input, isPublic: false } : input); // never public: maps are shared through the app's sharing
+    const out = importMap(room, ctx, input);
     if (!out.map) return bad(res, out.status, out.error);
     return sendJson(res, 200, toApi(out.map, ctx));
   }
@@ -398,11 +483,11 @@ async function handleApi(req, res, pathname, ctx) {
     if (!data || typeof data !== 'object' || Array.isArray(data) || data.format !== MAP_FORMAT) return bad(res, 400, '에듀런 맵 나눔 형식이 아닙니다.');
     const source = input.source && typeof input.source === 'object' && !Array.isArray(input.source) ? input.source : {};
     if (source.id !== undefined && !(typeof source.id === 'string' && SHARE_ID.test(source.id))) return bad(res, 400, '나눔 자료 번호가 올바르지 않습니다.');
-    // Whatever the sharer wrote: only the known fields survive cleanMap; it is never public and has no slug or origin of its own.
+    // Whatever the sharer wrote: only the known fields survive cleanMap; the origin is only what the app says (source).
     const questions = Array.isArray(data.questions)
       ? data.questions.map((q) => (q && typeof q === 'object' ? { statement: q.statement, correctAnswer: q.correctAnswer, explanation: q.explanation } : null)) // no foreign ids
       : data.questions;
-    const out = importMap(room, ctx, { ...data, questions, isPublic: false, shareSlug: '' }, {
+    const out = importMap(room, ctx, { ...data, questions }, {
       forkedFromId: null, sharedFrom: cleanSharedFrom({ id: source.id, authorName: source.author_name }),
     });
     if (!out.map) return bad(res, out.status, out.error);
@@ -411,29 +496,28 @@ async function handleApi(req, res, pathname, ctx) {
   const exportPath = /^\/api\/maps\/([^/]+)\/export$/.exec(pathname);
   if (exportPath) {
     if (req.method !== 'GET') return bad(res, 405, '지원하지 않는 요청입니다.');
-    const m = room.maps.find((x) => x.id === decodeURIComponent(exportPath[1]));
+    const m = room.maps.find((x) => x.id === safeDecode(exportPath[1]));
     if (!m || !m.authorId || m.authorId !== ctx.actor_id) return bad(res, 404, '내가 만든 맵을 찾을 수 없습니다.'); // only my own maps are shared
     return sendJson(res, 200, exportSharedMap(m));
   }
 
   const mapPath = /^\/api\/maps\/([^/]+?)(\/fork)?$/.exec(pathname);
   if (mapPath) {
-    const key = decodeURIComponent(mapPath[1]);
-    const find = (k) => room.maps.find((m) => m.id === k || m.shareSlug === k.toUpperCase());
+    const key = safeDecode(mapPath[1]);
+    if (key === null) return bad(res, 404, '맵을 찾을 수 없습니다.');
     if (mapPath[2]) {
       if (req.method !== 'POST') return bad(res, 405, '지원하지 않는 요청입니다.');
       const src = room.maps.find((m) => m.id === key);
-      if (!src || !isPublicTo(src, ctx)) return bad(res, 404, '맵을 찾을 수 없습니다.');
+      if (!src) return bad(res, 404, '맵을 찾을 수 없습니다.');
       if (!src.allowFork && src.authorId !== ctx.actor_id) return bad(res, 403, '복제가 허용되지 않은 맵입니다.');
       // A copy goes through the same checks as a save.
-      const out = importMap(room, ctx, { ...exportMap(src), title: `${src.title} (복사본)`.slice(0, 60), shareSlug: `${src.shareSlug}-COPY` }, { forkedFromId: src.id });
+      const out = importMap(room, ctx, { ...exportMap(src), title: `${src.title} (복사본)`.slice(0, 60) }, { forkedFromId: src.id });
       if (!out.map) return bad(res, out.status, out.error);
-      src.forkCount += 1;
       return sendJson(res, 200, toApi(out.map, ctx));
     }
     if (req.method === 'GET') {
-      const m = find(key);
-      if (!m || !isPublicTo(m, ctx)) return bad(res, 404, '맵을 찾을 수 없습니다.');
+      const m = room.maps.find((x) => x.id === key);
+      if (!m) return bad(res, 404, '맵을 찾을 수 없습니다.');
       return sendJson(res, 200, toApi(m, ctx));
     }
     if (req.method === 'PUT') {
@@ -444,9 +528,7 @@ async function handleApi(req, res, pathname, ctx) {
       const { map, error } = cleanMap(input);
       if (error) return bad(res, 400, error);
       if (!map.questions.length) return bad(res, 400, '문항을 1개 이상 입력하세요.');
-      Object.assign(m, map, { isPublic: false, authorName: ctx.display_name }); // never public (see POST); sharedFrom stays
-      const want = cleanSlug(input.shareSlug);
-      if (want && want !== m.shareSlug && !room.maps.some((x) => x.shareSlug === want)) m.shareSlug = want;
+      Object.assign(m, map, { authorName: ctx.display_name }); // sharedFrom stays
       return sendJson(res, 200, toApi(m, ctx));
     }
     if (req.method === 'DELETE') {
@@ -458,6 +540,20 @@ async function handleApi(req, res, pathname, ctx) {
     return bad(res, 405, '지원하지 않는 요청입니다.');
   }
 
+  // Finished lessons of this class (newest first).
+  if (pathname === '/api/history' && req.method === 'GET') {
+    return sendJson(res, 200, room.history.map((h) => ({ id: h.id, title: h.title, endedAt: h.endedAt, studentCount: h.students.length, total: h.total })));
+  }
+  const historyPath = /^\/api\/history\/([^/]+)$/.exec(pathname);
+  if (historyPath) {
+    const id = safeDecode(historyPath[1]);
+    const h = id && room.history.find((x) => x.id === id);
+    if (!h) return bad(res, 404, '지난 수업 결과를 찾을 수 없습니다.');
+    if (req.method === 'GET') return sendJson(res, 200, historyView(h));
+    if (req.method === 'DELETE') { room.history.splice(room.history.indexOf(h), 1); return sendJson(res, 200, { ok: true }); }
+    return bad(res, 405, '지원하지 않는 요청입니다.');
+  }
+
   // The lesson of this class (one at a time).
   if (pathname === '/api/rooms' && req.method === 'GET') {
     return sendJson(res, 200, room.lesson ? [{ title: room.lesson.map.title, status: room.lesson.status }] : []);
@@ -466,15 +562,18 @@ async function handleApi(req, res, pathname, ctx) {
     const input = await body(req, res, 4096);
     if (input === undefined) return undefined;
     const m = room.maps.find((x) => x.id === String(input && input.mapId || ''));
-    if (!m || !isPublicTo(m, ctx)) return bad(res, 404, '맵을 찾을 수 없습니다.');
+    if (!m) return bad(res, 404, '맵을 찾을 수 없습니다.');
     if (room.lesson && room.lesson.status === 'RUNNING') return bad(res, 409, '진행 중인 수업이 있습니다. 먼저 종료해 주세요.');
     // The lesson keeps its own copy of the map (the original maps can be edited or deleted meanwhile), with only the fields that matter here.
     const map = cleanMap(m).map;
-    if (map.rules.shuffle) map.questions = [...map.questions].sort(() => Math.random() - 0.5);
+    if (map.rules.shuffle) shuffle(map.questions);
     map.questions.forEach((q, i) => { q.order = i + 1; });
     m.playCount += 1;
-    room.lesson = { map, course: Rules.createCourse(map), status: 'WAITING', createdAt: Date.now() };
-    for (const p of room.players.values()) Object.assign(p, Rules.createProgress(map.rules), { startedAt: null }); // a new lesson: everyone starts over
+    archiveLesson(room); // normally saved when it ended already; this keeps nothing twice
+    const seed = crypto.randomInt(2 ** 31);
+    room.lesson = { map, seed, course: Rules.courseFor(map, seed), status: 'WAITING', createdAt: Date.now(), archivedId: null };
+    for (const [id, p] of room.players) if (!p.connected) room.players.delete(id); // students of the last lesson who left are not in this one
+    for (const p of room.players.values()) Object.assign(p, Rules.createProgress(map.rules), { startedAt: null, ready: false }); // a new lesson: everyone starts over
     io.to(playerChannel(room.class_id)).emit('lesson:ready');
     pushHostNow(room);
     return sendJson(res, 200, { title: map.title, status: room.lesson.status });
@@ -589,22 +688,36 @@ io.on('connection', (socket) => {
     if (!lesson) return ack({ ok: true, studentId: ctx.actor_id, nickname: cleanNick(ctx.display_name), status: 'NONE', game: null, progress: null });
     let p = r.players.get(ctx.actor_id);
     if (p) {
-      p.connected = true; p.socketId = socket.id;
+      p.connected = true; p.socketId = socket.id; p.ready = false;
     } else {
       if (lesson.status === 'FINISHED') return ack({ error: '이미 종료된 수업입니다.' });
+      if (r.players.size >= MAX_PLAYERS && lesson.status === 'WAITING') {
+        // before the start a student who left holds nothing worth keeping: their place goes to the one coming in
+        const gone = [...r.players.values()].find((x) => !x.connected);
+        if (gone) r.players.delete(gone.id);
+      }
       if (r.players.size >= MAX_PLAYERS) return ack({ error: '이 수업은 가득 찼습니다.' });
       let nick = cleanNick(ctx.display_name);
       const base = nick;
       let n = 0;
       const names = new Set([...r.players.values()].map((x) => x.nickname));
       while (names.has(nick)) nick = `${base}(${++n})`;
-      p = { ...Rules.createProgress(lesson.map.rules), id: ctx.actor_id, nickname: nick, socketId: socket.id, connected: true,
+      p = { ...Rules.createProgress(lesson.map.rules), id: ctx.actor_id, nickname: nick, socketId: socket.id, connected: true, ready: false,
         startedAt: lesson.status === 'RUNNING' ? Date.now() + Rules.COUNTDOWN_MS : null };
       r.players.set(p.id, p);
     }
     socket.data.studentId = p.id;
-    ack({ ok: true, studentId: p.id, nickname: p.nickname, status: lesson.status, game: startPayload(lesson), progress: Rules.snapshot(p) });
+    ack({ ok: true, studentId: p.id, nickname: p.nickname, status: lesson.status, game: startPayload(lesson), progress: Rules.progressFor(lesson.map, p, lesson.status === 'FINISHED') });
     return pushRoster(r);
+  });
+
+  // Student: pressed "준비됐어요" (the game frame now has the keyboard and the sound).
+  onObject('player:ready', (r, _data, ack) => {
+    const p = ctx.role === 'student' && r.lesson ? r.players.get(ctx.actor_id) : null;
+    if (!p || p.socketId !== socket.id) return ack({ error: '학생 인증이 필요합니다.' });
+    p.ready = true;
+    pushRoster(r);
+    return ack({ ok: true });
   });
 
   // Teacher: start / end the race.
@@ -612,7 +725,7 @@ io.on('connection', (socket) => {
     if (ctx.role !== 'teacher') return ack({ error: '교사 권한이 필요합니다.' });
     if (!r.lesson) return ack({ error: '수업이 없습니다.' });
     if (r.lesson.status !== 'WAITING') return ack({ error: '이미 시작했거나 종료된 수업입니다.' });
-    if (!r.players.size) return ack({ error: '접속한 학생이 없습니다.' });
+    if (![...r.players.values()].some((p) => p.connected)) return ack({ error: '접속한 학생이 없습니다.' });
     r.lesson.status = 'RUNNING';
     for (const p of r.players.values()) p.startedAt = Date.now() + Rules.COUNTDOWN_MS;
     io.to(playerChannel(r.class_id)).emit('game:started', startPayload(r.lesson));
@@ -624,7 +737,7 @@ io.on('connection', (socket) => {
     if (!r.lesson) return ack({ error: '수업이 없습니다.' });
     if (r.lesson.status === 'FINISHED') return ack({ ok: true });
     endLesson(r);
-    for (const p of r.players.values()) if (p.socketId) io.to(p.socketId).emit('game:ended', { progress: Rules.snapshot(p) });
+    for (const p of r.players.values()) if (p.socketId) io.to(p.socketId).emit('game:ended', { progress: Rules.progressFor(r.lesson.map, p, true) });
     pushHostNow(r);
     return ack({ ok: true });
   });
@@ -634,11 +747,13 @@ io.on('connection', (socket) => {
     const p = ctx.role === 'student' && r.lesson ? r.players.get(ctx.actor_id) : null;
     if (!p || p.socketId !== socket.id) return ack({ error: '학생 인증이 필요합니다.' });
     if (r.lesson.status !== 'RUNNING') return ack({ error: '진행 중인 수업이 아닙니다.' });
-    if (kind === 'finish' && p.eliminated) return ack({ ok: true, progress: Rules.snapshot(p) });
-    const error = Rules.applyEvent(r.lesson.map, r.lesson.course, p, kind, event);
-    if (error) return ack({ error, progress: Rules.snapshot(p) });
+    const { map } = r.lesson;
+    if (kind === 'finish' && p.eliminated) return ack({ ok: true, progress: Rules.progressFor(map, p, r.lesson.status === 'FINISHED', false) });
+    const gate = p.qIndex;
+    const error = Rules.applyEvent(map, r.lesson.course, p, kind, event);
+    if (error) return ack({ error, progress: Rules.progressFor(map, p, r.lesson.status === 'FINISHED', false) });
     pushHost(r);
-    return ack({ ok: true, progress: Rules.snapshot(p) });
+    return ack({ ok: true, progress: Rules.progressFor(map, p, r.lesson.status === 'FINISHED', false), reveal: kind === 'gate' ? Rules.revealFor(map, gate) : undefined });
   };
   onObject('player:passed_gate', playerEvent('gate'));
   onObject('player:interaction', playerEvent('interaction'));
