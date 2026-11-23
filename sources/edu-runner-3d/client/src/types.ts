@@ -1,29 +1,44 @@
 export type Answer = 'O' | 'X';
 
 export interface Question { id: string; order?: number; statement: string; correctAnswer: Answer; explanation: string }
-export interface Rules { timeLimit: number; speed: 'SLOW' | 'NORMAL' | 'FAST'; maxLives: number; theme: 'DESERT' | 'FOREST' | 'SPACE'; shuffle: boolean }
+export interface Rules { timeLimit: number; speed: 'SLOW' | 'NORMAL' | 'FAST'; maxLives: number; theme: 'DESERT' | 'FOREST' | 'SPACE'; shuffle: boolean; chaser?: boolean;
+  gaps?: boolean; // gaps in the road to jump over (on unless the teacher turns them off)
+  keepGoing?: boolean; // no hearts left: keep answering to the end (the score stops) instead of being out
+  waitAtGate?: boolean; // no longer used: every runner now waits at a question junction until a side is picked (kept for old maps)
+}
 
 export interface QuizMap {
   id?: string;
   title: string; description: string; gradeLevel: string; subject: string; tags: string[];
-  license: string; allowFork: boolean; isPublic: boolean; shareSlug: string;
+  license: string; allowFork: boolean;
   rules: Rules; questions: Question[];
-  authorName?: string; playCount?: number; forkCount?: number; mine?: boolean;
+  authorName?: string; playCount?: number; mine?: boolean;
   sharedFrom?: { id: string; authorName: string } | null; // set when the map was imported from a teacher's sharing
 }
-export type SavedMap = QuizMap & { id: string; playCount: number; forkCount: number };
+export type SavedMap = QuizMap & { id: string; playCount: number };
 
 export interface Meta { SUBJECTS: string[]; GRADES: string[]; LICENSES: string[] }
 // The lesson of this class (there is one at a time; no room code, no host token).
 export interface RoomInfo { title: string; status: Snapshot['status'] }
 
-export interface StudentRow { studentId: string; nickname: string; connected: boolean; qIndex: number; lives: number; score: number; finished: boolean; eliminated: boolean; endReason: 'completed' | 'eliminated' | 'stopped' | null; correct: number }
-export interface QStat { index: number; statement: string; answered: number; correct: number; rate: number | null }
+export type Choice = 'O' | 'X' | null; // null: went through the middle of a gate (no answer)
+export interface StudentRow {
+  studentId: string; nickname: string; connected: boolean; qIndex: number; lives: number; score: number; finished: boolean; eliminated: boolean;
+  endReason: 'completed' | 'eliminated' | 'stopped' | null; correct: number;
+  ready?: boolean; // pressed "준비됐어요" on this connection (the game frame has the keyboard)
+  out?: boolean; // no hearts left under "keep going" (still answering)
+  answers?: { choice: Choice; isCorrect: boolean }[]; // only in a past lesson (history)
+}
+export interface QStat { index: number; statement: string; answered: number; correct: number; noAnswer?: number; rate: number | null }
 export interface Snapshot {
-  status: 'WAITING' | 'RUNNING' | 'PAUSED' | 'FINISHED'; title: string; total: number; studentCount: number;
+  status: 'WAITING' | 'RUNNING' | 'FINISHED'; title: string; total: number; studentCount: number; unlimitedLives?: boolean;
   count: { waiting: number; racing: number; finished: number; eliminated: number; stopped: number };
   stats: QStat[]; weak: number[]; students: StudentRow[];
+  historyId?: string | null; // the saved copy of a finished lesson (GET /api/history/:id)
+  endedAt?: number;
 }
+/** A finished lesson kept for the class (newest first). */
+export interface HistoryRow { id: string; title: string; endedAt: number; studentCount: number; total: number }
 
 // ---- the app's content sharing (ThinkgrowGame.library, kind "question_set"). Everything in a share comes from another teacher.
 export interface ShareRow {
