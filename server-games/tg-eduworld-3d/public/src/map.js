@@ -326,6 +326,8 @@ function attachWater(world,areas){
  // other over 3 m. (Drawn by view.js. A dead end and a bend of one kind and width
  // keep their round patch.)
  const JUNCTION_RANK=['avenue','stone','alley','sidewalk','deck','dirt'],AVENUE_INNER=4.6/6.4,junctionCache=new WeakMap();
+ // the point at a distance along a line of points, and the way it runs there
+ function frame(pts,d){let run=0;for(let i=0;i+1<pts.length;i++){const a=pts[i],b=pts[i+1],l=Math.hypot(b.x-a.x,b.z-a.z);if(l<1e-9)continue;if(run+l>=d||i+2===pts.length){const t=Math.min(1,Math.max(0,(d-run)/l));return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t,tx:(b.x-a.x)/l,tz:(b.z-a.z)/l};}run+=l;}const p=pts[pts.length-1];return {x:p.x,z:p.z,tx:1,tz:0};}
  function along(pts,d){let run=0;for(let i=0;i+1<pts.length;i++){const a=pts[i],b=pts[i+1],l=Math.hypot(b.x-a.x,b.z-a.z);if(run+l>=d&&l>1e-9){const t=(d-run)/l;return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};}run+=l;}return pts[pts.length-1];}
  function junctions(world){
   if(junctionCache.has(world))return junctionCache.get(world);
@@ -344,17 +346,18 @@ function attachWater(world,areas){
    arms.sort((a,b)=>Math.atan2(a.dir.z,a.dir.x)-Math.atan2(b.dir.z,b.dir.x));
    const straight=arms.length===2&&arms[0].dir.x*arms[1].dir.x+arms[0].dir.z*arms[1].dir.z<-Math.cos(Math.PI/6),maxHw=Math.max(...arms.map(a=>a.hw));
    let s=maxHw+1;
-   if(!straight)for(let i=0;i<arms.length;i++){const a=arms[i],b=arms[(i+1)%arms.length];let gap=Math.atan2(b.dir.z,b.dir.x)-Math.atan2(a.dir.z,a.dir.x);if(gap<=0)gap+=Math.PI*2;if(gap<Math.PI)s=Math.max(s,Math.max(a.hw,b.hw)/Math.tan(gap/2)+.6);}
+   if(!straight)for(let i=0;i<arms.length;i++){const a=arms[i],b=arms[(i+1)%arms.length];let gap=Math.atan2(b.dir.z,b.dir.x)-Math.atan2(a.dir.z,a.dir.x);if(gap<=0)gap+=Math.PI*2;if(gap<Math.PI*5/6){const c=Math.cos(gap),n=Math.sin(gap);s=Math.max(s,Math.max((b.hw+a.hw*c)/n,(a.hw+b.hw*c)/n)+.6);}}
    s=Math.min(s,14);
-   for(const arm of arms){arm.s=round(Math.min(straight?1.5:s,arm.total*.45));trim.set(arm.edge.id+':'+arm.end,arm.s);}
+   // (where each road stops: measured along it, as view.js cuts its strip, and the way it runs there, for a curved road)
+   for(const arm of arms){arm.s=round(Math.min(straight?1.5:s,arm.total*.45));arm.cut=frame(arm.pts,arm.s);trim.set(arm.edge.id+':'+arm.end,arm.s);}
    const kind=JUNCTION_RANK.find(k=>arms.some(a=>a.kind===k))||'avenue';
    // the outline: each road's two corners where it stops, joined to the next road's by a curve that bends
    // toward the point where their edges would cross (a straight line where they would not, as across a T)
    const outline=half=>{const out=[];
-    const corner=(arm,side)=>{const h=half(arm),c={x:node.x+arm.dir.x*arm.s,z:node.z+arm.dir.z*arm.s};return {x:c.x-arm.dir.z*h*side,z:c.z+arm.dir.x*h*side};};
+    const corner=(arm,side)=>{const h=half(arm),c=arm.cut;return {x:c.x-c.tz*h*side,z:c.z+c.tx*h*side};};
     for(let i=0;i<arms.length;i++){const a=arms[i],b=arms[(i+1)%arms.length],L=corner(a,1),R=corner(b,-1);out.push(corner(a,-1),L);
-     const det=a.dir.x*b.dir.z-a.dir.z*b.dir.x;let control=null;
-     if(Math.abs(det)>.05){const dx=R.x-L.x,dz=R.z-L.z,t=(dx*b.dir.z-dz*b.dir.x)/det,u=(dx*a.dir.z-dz*a.dir.x)/det;if(t<=0&&u<=0&&-t<s*4&&-u<s*4)control={x:L.x+a.dir.x*t,z:L.z+a.dir.z*t};}
+     const da={x:a.cut.tx,z:a.cut.tz},db={x:b.cut.tx,z:b.cut.tz},det=da.x*db.z-da.z*db.x;let control=null;
+     if(Math.abs(det)>.05){const dx=R.x-L.x,dz=R.z-L.z,t=(dx*db.z-dz*db.x)/det,u=(dx*da.z-dz*da.x)/det;if(t<=0&&u<=0&&-t<s*4&&-u<s*4)control={x:L.x+da.x*t,z:L.z+da.z*t};}
      if(control)for(let k=1;k<6;k++){const t=k/6,m=1-t;out.push({x:m*m*L.x+2*m*t*control.x+t*t*R.x,z:m*m*L.z+2*m*t*control.z+t*t*R.z});}
     }
     return out.map(p=>({x:round(p.x),z:round(p.z)}));};
@@ -371,7 +374,7 @@ function attachWater(world,areas){
   // left between the two crossings at its ends (shared, when both ends have one), none under 1.1 m
   const wants=new Set(list.flatMap(j=>j.zebras.map(z=>z.arm.edge.id+':'+z.arm.end)));
   for(const j of list){for(const {arm,node} of j.zebras){const other=arm.edge.id+':'+(arm.end==='from'?'to':'from'),free=arm.total-arm.s-(trim.get(other)||0),length=Math.min(2.4,free/(wants.has(other)?2:1)-.4);if(length<1.1)continue;
-    const h=arm.hw*AVENUE_INNER-.3,n=Math.floor((h*2+.45)/.9),at=(a,x)=>({x:round(node.x+arm.dir.x*a-arm.dir.z*x),z:round(node.z+arm.dir.z*a+arm.dir.x*x)});
+    const h=arm.hw*AVENUE_INNER-.3,n=Math.floor((h*2+.45)/.9),at=(a,x)=>{const f=frame(arm.pts,a);return {x:round(f.x-f.tz*x),z:round(f.z+f.tx*x)};};
     for(let k=0;k<n;k++){const c=-(n-1)*.45+k*.9;j.crossings.push([at(arm.s+.2,c-.225),at(arm.s+.2,c+.225),at(arm.s+.2+length,c+.225),at(arm.s+.2+length,c-.225)]);}}
    delete j.zebras;}
   const result={list,trim,index};junctionCache.set(world,result);return result;

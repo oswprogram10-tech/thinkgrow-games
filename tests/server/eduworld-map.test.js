@@ -491,3 +491,17 @@ test('eduworld map: zebra crossings at both ends of a short block share it', () 
     assert.ok(p.maxX <= q.minX + 1e-6 || q.maxX <= p.minX + 1e-6 || p.maxZ <= q.minZ + 1e-6 || q.maxZ <= p.minZ + 1e-6, `bars of ${p.j} and ${q.j} overlap`);
   }
 });
+
+test('eduworld map: a junction follows a curved road to where its strip stops', () => {
+  const world = M.generate(5, { ...M.defaults(), elevation: 2, roadMode: 'manual', roadGraph: { version: 2,
+    nodes: [{ id: 'c', x: 0, z: 0 }, { id: 'e', x: 30, z: 0 }, { id: 'w', x: -30, z: 0 }, { id: 'n', x: 0, z: 30 }],
+    segments: [{ id: 'e', from: 'c', to: 'e', width: 6.4 }, { id: 'w', from: 'w', to: 'c', width: 6.4 }, { id: 'curve', from: 'c', to: 'n', width: 6.4, controlPoints: [{ x: 20, z: 10 }] }] } });
+  const j = M.junctions(world).list[0], curve = world.segments.find((s) => s.id === 'curve'), arm = j.arms.find((a) => a.edge === 'curve');
+  assert.ok(arm.s > 4);
+  // the outline's corners on the curved road lie on its edges (3.2 from its middle), not off on a straight line
+  const corners = j.outline.filter((p) => Math.abs(M.edgeDistance(p.x, p.z, curve) - 3.2) < .05 && Math.hypot(p.x, p.z) > 4);
+  assert.ok(corners.length >= 2, JSON.stringify(j.outline));
+  // and its zebra bars lie on its asphalt
+  const bars = j.crossings.filter((bar) => bar.every((p) => M.edgeDistance(p.x, p.z, curve) < 3.2 * 4.6 / 6.4 - .2 + .01));
+  assert.equal(bars.length * 3, j.crossings.length, 'a third of the bars, on the curved road');
+});
