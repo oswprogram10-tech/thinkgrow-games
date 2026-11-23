@@ -276,6 +276,8 @@
   }
 
   // ---------------------------------------------------------------- characters
+  /** The top of a character, or of the block it carries over its head (the name goes above that). */
+  const headTop = (p) => (p.carrying >= 0 ? p.y - E.BLOCK : p.y);
   const shortName = (n) => { const s = n || ''; return s.length > 6 ? `${s.slice(0, 6)}…` : s; };
   /** Name labels that would overlap (characters standing close together) are lifted one line each. */
   function placeNameLabels(ctx, players, labelPx, mySlot) {
@@ -286,7 +288,7 @@
       const w = ctx.measureText(shortName(p.name)).width + 4;
       const cx = p.x + p.w / 2;
       const h = (mySlot !== null && mySlot !== undefined && p.slot === mySlot) ? labelPx * 2 + 14 : labelPx + 2;
-      return { p, left: cx - w / 2, right: cx + w / 2, y: p.y - 4, h };
+      return { p, left: cx - w / 2, right: cx + w / 2, y: headTop(p) - 4, h };
     }).sort((a, b) => a.left - b.left);
     ctx.restore();
     const placed = [];
@@ -322,7 +324,7 @@
     const name = shortName(p.name);
     ctx.font = `800 ${labelPx}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     const cx = p.x + p.w / 2;
-    const ny = labelY === undefined ? p.y - 4 : labelY;
+    const ny = labelY === undefined ? headTop(p) - 4 : labelY;
     ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, labelPx * 0.3); ctx.strokeStyle = 'rgba(255,255,255,0.95)';
     if (name) { ctx.strokeText(name, cx, ny); ctx.fillStyle = COLORS.ink; ctx.fillText(name, cx, ny); }
     if (mine) {

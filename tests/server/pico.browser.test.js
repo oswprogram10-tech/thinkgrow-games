@@ -705,6 +705,48 @@ test('browser: reopening the room starts a new run: the students are back at the
 
 const overlap = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
+test('browser: ↓ lifts the block in front over the head and puts it down in the next cell; a press that does nothing says why', { skip, timeout: 120000 }, async () => {
+  const t = await enterAs('lift', 'teacher');
+  const s = await enterAs('lift', 'student', 1);
+  await waitScreen(s, 'screenLobby');
+  await s.frame.waitForFunction(() => !document.getElementById('btnEnterRoom').disabled, null, { timeout: T });
+  await pickGroup(s, 1);
+  await waitText(t, cardOf(1), '(1명)');
+  await t.frame.click(startCard(1));
+  await closeHelp(s);
+  await running(s);
+  const slot = await slotOf(s);
+  const me = (pick) => stateOf(s, `(st) => (${pick})(st.world.players.find((p) => p.slot === ${slot}), st.world)`);
+  // nothing in front at the start: the press says so
+  await hold(s, 'ArrowDown', 80);
+  await waitUntil(() => toastShown(s), { timeout: 4000, message: 'a hint after a press that lifted nothing' });
+  assert.match(await s.frame.locator('#teacherToast').textContent(), /바로 앞에 붙어 있는 블록만/);
+  // walk right up to the stone (the built-in stage: start at 2, the stone at 5)
+  await s.page.bringToFront();
+  await s.page.keyboard.down('ArrowRight');
+  try {
+    await waitUntil(() => me((p, w) => w.blocks[0].x - (p.x + p.w) <= 2), { timeout: 8000, every: 30, message: 'next to the stone' });
+  } finally { await s.page.keyboard.up('ArrowRight'); }
+  await sleep(400);
+  await hold(s, 'ArrowDown', 80);
+  await waitUntil(() => me((p) => p.carrying === 0), { timeout: 4000, message: 'the stone is lifted' });
+  assert.ok(await me((p, w) => Math.abs(w.blocks[0].y + w.blocks[0].h - p.y) < 2), 'the stone sits on the head');
+  assert.equal((await s.frame.locator('#hudNearBlock').textContent()).trim(), '들고 있는 블록: 돌');
+  // carrying, the character walks as fast as before
+  const x0 = await me((p) => p.x);
+  await hold(s, 'ArrowRight', 500);
+  await sleep(300);
+  const x1 = await me((p) => p.x);
+  assert.ok(x1 > x0 + 60, `walks while carrying (${x0} -> ${x1})`);
+  // ↓ again: the stone goes down in the next cell ahead, on the floor
+  await hold(s, 'ArrowDown', 80);
+  await waitUntil(() => me((p) => p.carrying === -1), { timeout: 4000, message: 'the stone is put down' });
+  await sleep(300);
+  assert.ok(await me((p, w) => w.blocks[0].x > p.x + p.w - 1 && Math.abs(w.blocks[0].y + w.blocks[0].h - (p.y + p.h)) < 2), 'in front, on the floor');
+  await t.page.close();
+  await s.page.close();
+});
+
 test('browser: phones (iPhone 13 and landscape): the board keeps its shape, the touch buttons stay off the board, and the ▶ button moves the character', { skip, timeout: 180000 }, async () => {
   const portraitCtx = await phone('iPhone 13');
   const landscapeCtx = await phone('iPhone 13 landscape');
@@ -737,7 +779,7 @@ test('browser: phones (iPhone 13 and landscape): the board keeps its shape, the 
     assert.ok(canvas.x >= -1 && canvas.x + canvas.width <= info.w + 1, `${label}: the board is inside the screen (x ${canvas.x}, w ${canvas.width}, screen ${info.w})`);
     assert.ok(info.scrollW <= info.w + 1, `${label}: no sideways scrolling`);
     const buttons = {};
-    for (const [label2, name] of [['왼쪽', 'left'], ['오른쪽', 'right'], ['점프', 'jump']]) {
+    for (const [label2, name] of [['왼쪽', 'left'], ['오른쪽', 'right'], ['점프', 'jump'], ['들기', 'grab']]) {
       const loc = who.frame.locator(`button[aria-label="${label2}"]`);
       assert.equal(await loc.count(), 1);
       assert.equal(await loc.isVisible(), true, `${label}: ${name} button is visible`);

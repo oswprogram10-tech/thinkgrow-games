@@ -748,7 +748,7 @@ function handleInput(room, id, st, msg) {
   if (!st.groupId) return;
   const g = room.groups[st.groupId];
   if (!g.isStarted || !g.world || !g.slots.has(id) || g.benched.has(id)) return;
-  PicoEngine.setInput(g.world, g.slots.get(id), { left: msg.left === true, right: msg.right === true, jump: msg.jump === true });
+  PicoEngine.setInput(g.world, g.slots.get(id), { left: msg.left === true, right: msg.right === true, jump: msg.jump === true, grab: msg.grab === true });
 }
 
 /** The character stands still; after AWAY_MS it leaves the board unless its student is back in the group. */

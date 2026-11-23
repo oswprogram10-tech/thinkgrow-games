@@ -293,8 +293,8 @@
       <!-- 테스트 플레이 안내 HUD -->
       <div class="playtest-overlay" id="playtestHud">
         <div class="pt-title">🎮 테스트 플레이 중 (캐릭터 2명)</div>
-        <div>🔴 P1: ← → 이동, ↑ 점프</div>
-        <div>🔵 P2: A D 이동, W 점프</div>
+        <div>🔴 P1: ← → 이동, ↑ 점프, ↓ 들기·놓기</div>
+        <div>🔵 P2: A D 이동, W 점프, S 들기·놓기</div>
         <div id="playStatus">정답 칸 0/0</div>
         <div class="pt-keys">[R] 다시 시작 | [Esc] 또는 상단 버튼: 편집으로</div>
       </div>
@@ -617,8 +617,8 @@
       statusText = '';
     }
     function applyKeys() {
-      E.setInput(world, 0, { left: !!keys.ArrowLeft, right: !!keys.ArrowRight, jump: !!keys.ArrowUp });
-      E.setInput(world, 1, { left: !!keys.KeyA, right: !!keys.KeyD, jump: !!keys.KeyW });
+      E.setInput(world, 0, { left: !!keys.ArrowLeft, right: !!keys.ArrowRight, jump: !!keys.ArrowUp, grab: !!keys.ArrowDown });
+      E.setInput(world, 1, { left: !!keys.KeyA, right: !!keys.KeyD, jump: !!keys.KeyW, grab: !!keys.KeyS });
     }
     function renderPlaytest() {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -682,7 +682,7 @@
         btn.innerText = '⏹ 편집 모드로 복귀';
         btn.classList.add('active');
         hud.classList.add('active');
-        tip.innerText = '🎮 P1: 방향키(←, →, ↑) | P2: A, D, W | R: 다시 시작 | Esc: 복귀';
+        tip.innerText = '🎮 P1: 방향키(←, →, ↑, ↓ 들기) | P2: A, D, W, S 들기 | R: 다시 시작 | Esc: 복귀';
         tip.classList.add('playing');
         canvas.style.cursor = 'default';
         fitCanvas();

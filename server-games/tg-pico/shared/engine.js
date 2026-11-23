@@ -22,6 +22,12 @@
 //   the socket's token (an empty token takes any block). A locked block sinks into its socket: it is no
 //   obstacle any more, so the sockets can be filled in any order. A wrong block left in a socket for 3 s goes
 //   back to where it started; the teacher can send every loose block back (resetBlocks).
+// - A character standing on something can lift the light block right in front of it (grab key) and carry it
+//   over its head; the same key puts it down in the next cell ahead, where it falls to the ground. Carrying
+//   changes neither walking speed nor jump. Heavy and locked blocks cannot be lifted, nor a block somebody
+//   stands on, nor while somebody stands on the carrier. A block is put down only where it lands on the ground
+//   (never on another block, a door or a character), so blocks cannot be stacked into stairs over a door.
+//   Others can stand on a carried block. A carrier who leaves, is taken out or falls off drops it back home.
 // - Switches are pressed by characters or blocks and open their linked doors; the teacher's "open doors" keeps
 //   every door open until the stage ends.
 // - The exit opens when every socket is filled. The stage is cleared when every active character is in the exit.
@@ -244,7 +250,7 @@
       blocks: (e.blocks || []).map((b, i) => {
         const home = blockHome(b);
         // fixed: printed in its socket from the start (a word of the problem that is given, not asked)
-        return { i, text: String(b.text ?? ''), heavy: b.heavy === true, fixed: b.fixed === true, home, x: home.x, y: home.y, w: BLOCK, h: BLOCK, vx: 0, vy: 0, onGround: false, locked: b.fixed === true, wrongAt: -1, wrongTicks: 0 };
+        return { i, text: String(b.text ?? ''), heavy: b.heavy === true, fixed: b.fixed === true, home, x: home.x, y: home.y, w: BLOCK, h: BLOCK, vx: 0, vy: 0, onGround: false, locked: b.fixed === true, wrongAt: -1, wrongTicks: 0, carriedBy: -1 };
       }),
       switches: (e.switches || []).map((s) => ({ x: s.x * CELL + 5, y: s.y * CELL + CELL - 12, w: CELL - 10, h: 12, door: s.linkedDoor || 0, pressed: false })),
       doors: (e.doors || []).map((d) => {
@@ -276,13 +282,24 @@
     const at = playerSpawn(world, slot);
     const p = {
       slot, name, color, isPlayer: true, active: true, x: at.x, y: at.y, w: PLAYER_W, h: PLAYER_H, vx: 0, vy: 0,
-      facing: 1, onGround: false, supported: false, ridingOn: null, dx: 0, dy: 0, input: { left: false, right: false, jump: false },
+      facing: 1, onGround: false, supported: false, ridingOn: null, dx: 0, dy: 0, input: { left: false, right: false, jump: false, grab: false },
+      carrying: -1, grabPressed: false,
     };
     world.players.push(p);
     return p;
   }
 
+  /** A carried block goes back to where it started (its carrier left, was taken out or fell off the board). */
+  function dropHome(world, p) {
+    const b = p.carrying >= 0 ? world.blocks[p.carrying] : null;
+    p.carrying = -1;
+    if (!b) return;
+    b.carriedBy = -1; b.x = b.home.x; b.y = b.home.y; b.vx = 0; b.vy = 0; b.wrongAt = -1; b.wrongTicks = 0;
+  }
+
   function removePlayer(world, slot) {
+    const gone = findPlayer(world, slot);
+    if (gone) dropHome(world, gone);
     world.players = world.players.filter((p) => p.slot !== slot);
     for (const p of world.players) if (p.ridingOn === slot) { p.ridingOn = null; p.supported = false; }
   }
@@ -292,22 +309,26 @@
     const p = findPlayer(world, slot);
     if (!p) return;
     p.active = !!active;
-    if (!p.active) p.input = { left: false, right: false, jump: false };
+    if (!p.active) { p.input = { left: false, right: false, jump: false, grab: false }; p.grabPressed = false; dropHome(world, p); }
   }
 
+  /** Key states. `grab` acts once per press (the step after it goes down), not while it is held. */
   function setInput(world, slot, input) {
     const p = findPlayer(world, slot);
     if (!p || !p.active) return;
-    p.input = { left: !!(input && input.left), right: !!(input && input.right), jump: !!(input && input.jump) };
+    const grab = !!(input && input.grab);
+    if (grab && !p.input.grab) p.grabPressed = true;
+    p.input = { left: !!(input && input.left), right: !!(input && input.right), jump: !!(input && input.jump), grab };
   }
 
   function forceOpenDoors(world) { world.doorsForced = true; }
 
   /** Every block that is not locked in a socket goes back to where it started. */
   function resetBlocks(world) {
+    for (const p of world.players) p.carrying = -1;
     for (const b of world.blocks) {
       if (b.locked) continue;
-      b.x = b.home.x; b.y = b.home.y; b.vx = 0; b.vy = 0; b.wrongAt = -1; b.wrongTicks = 0;
+      b.x = b.home.x; b.y = b.home.y; b.vx = 0; b.vy = 0; b.wrongAt = -1; b.wrongTicks = 0; b.carriedBy = -1;
     }
   }
 
@@ -384,6 +405,86 @@
     return landedOn;
   }
 
+  // ------------------------------------------------------------- lifting and putting down
+  const LIFT_REACH = 8; // px between a character and the block in front that it can lift
+  const free = (b) => !b.locked && b.carriedBy < 0;
+  /** Where a carried block sits: centred on the carrier's head. */
+  function placeOnHead(p, b) { b.x = p.x + p.w / 2 - b.w / 2; b.y = p.y - b.h; b.vx = 0; b.vy = 0; }
+  const standsOn = (top, base) => Math.abs(top.y + top.h - base.y) < 2 && top.x < base.x + base.w && top.x + top.w > base.x;
+
+  /** The light block right in front of p, on the same floor, with nothing on it; or null. */
+  function liftable(world, p) {
+    const dir = p.facing >= 0 ? 1 : -1;
+    let best = null;
+    let bestGap = Infinity;
+    for (const b of world.blocks) {
+      if (!free(b) || b.heavy || b.fixed || !b.onGround) continue;
+      if (Math.abs(b.y + b.h - (p.y + p.h)) > 4) continue;
+      const gap = dir > 0 ? b.x - (p.x + p.w) : p.x - (b.x + b.w);
+      if (gap < -4 || gap > LIFT_REACH || gap >= bestGap) continue;
+      if (world.players.some((o) => o !== p && standsOn(o, b))) continue;
+      if (world.blocks.some((o) => o !== b && free(o) && standsOn(o, b))) continue;
+      best = b; bestGap = gap;
+    }
+    return best;
+  }
+
+  const boxHitsTiles = (world, box) => {
+    for (let c = Math.floor(box.x / CELL); c <= Math.floor((box.x + box.w - EPS) / CELL); c += 1) {
+      for (let r = Math.floor(box.y / CELL); r <= Math.floor((box.y + box.h - EPS) / CELL); r += 1) if (solidAt(world, c, r)) return true;
+    }
+    return false;
+  };
+
+  /**
+   * Where p would put its block down: the next whole cell ahead, at its feet, then straight down to the ground.
+   * Null when that cell is a wall or a closed door, holds a block or a character, or the block would land on
+   * something that is not the ground.
+   */
+  function dropSpot(world, p) {
+    const b = p.carrying >= 0 ? world.blocks[p.carrying] : null;
+    if (!b) return null;
+    const dir = p.facing >= 0 ? 1 : -1;
+    const inset = (CELL - b.w) / 2;
+    let c = Math.floor((dir > 0 ? p.x + p.w + 1 : p.x - 1) / CELL);
+    if (dir > 0 && c * CELL + inset < p.x + p.w) c += 1;
+    if (dir < 0 && c * CELL + inset + b.w > p.x) c -= 1;
+    const box = { x: c * CELL + inset, y: p.y + p.h - b.h, w: b.w, h: b.h, vy: 0 };
+    const looseBlocks = world.blocks.filter((o) => o !== b && free(o));
+    const others = world.players.filter((o) => o !== p);
+    if (boxHitsTiles(world, box)) return null;
+    if (closedDoors(world).concat(looseBlocks, others).some((o) => overlap(box, o))) return null;
+    let landed = null;
+    for (let k = 0; k < ROWS * CELL / 4 && !landed; k += 1) {
+      landed = moveY(world, box, 4, looseBlocks);
+      if (box.y > ROWS * CELL) return null;
+    }
+    if (landed !== 'ground') return null;
+    if (others.some((o) => overlap(box, o))) return null;
+    return { x: box.x, y: box.y };
+  }
+
+  /** One press of the grab key: lift the block in front, or put the carried one down. */
+  function grab(world, p, events) {
+    if (!p.active || !p.onGround) return;
+    if (p.carrying >= 0) {
+      const at = dropSpot(world, p);
+      if (!at) return;
+      const b = world.blocks[p.carrying];
+      b.x = at.x; b.y = at.y; b.vx = 0; b.vy = 0; b.onGround = true; b.carriedBy = -1;
+      p.carrying = -1;
+      events.push({ type: 'block_dropped', slot: p.slot, block: b.i, text: b.text });
+      return;
+    }
+    if (world.players.some((o) => o.ridingOn === p.slot)) return; // a friend stands on my head
+    const b = liftable(world, p);
+    if (!b) return;
+    b.carriedBy = p.slot; b.wrongAt = -1; b.wrongTicks = 0; b.onGround = false;
+    p.carrying = b.i;
+    placeOnHead(p, b);
+    events.push({ type: 'block_lifted', slot: p.slot, block: b.i, text: b.text });
+  }
+
   // ------------------------------------------------------------- one step (1/60 s)
   function step(world) {
     const events = [];
@@ -391,8 +492,15 @@
     const active = world.players.filter((p) => p.active);
     const needForHeavy = Math.max(1, Math.min(2, active.length));
 
-    // 1. Blocks: count pushers, push whole rows of touching blocks, move, fall.
-    const loose = world.blocks.filter((b) => !b.locked);
+    // 0. Grab presses (each press acts once).
+    for (const p of world.players) {
+      if (!p.grabPressed) continue;
+      p.grabPressed = false;
+      grab(world, p, events);
+    }
+
+    // 1. Blocks: count pushers, push whole rows of touching blocks, move, fall. A carried block is out of this.
+    const loose = world.blocks.filter(free);
     const touchingAhead = (b, dir) => loose.find((f) => f !== b && b.y < f.y + f.h - 2 && b.y + b.h > f.y + 2
       && (dir > 0 ? Math.abs(f.x - (b.x + b.w)) <= 1.5 : Math.abs(b.x - (f.x + f.w)) <= 1.5)) || null;
     const want = new Map(); // block -> wanted vx this step (0: nobody pushes it)
@@ -430,7 +538,7 @@
 
     // 2. Sockets: a block at rest in a socket locks when it is the right one.
     for (const b of world.blocks) {
-      if (b.locked) continue;
+      if (!free(b)) continue;
       let inSocket = -1;
       if (b.onGround && b.vx === 0) {
         world.sockets.forEach((s, i) => {
@@ -462,7 +570,7 @@
 
     // 3. Characters, lowest first, so the one carrying another has already moved.
     const order = world.players.slice().sort((a, b) => b.y - a.y);
-    const blocks = world.blocks.filter((b) => !b.locked); // a locked block has sunk into its socket
+    const blocks = world.blocks.filter(free); // a locked block has sunk into its socket; a carried one is on a head
     for (const p of order) {
       const startX = p.x;
       const startY = p.y;
@@ -480,7 +588,9 @@
       moveX(world, p, dir * SPEED, blocks);
       // fall and land
       p.vy = Math.min(MAX_FALL, p.vy + GRAVITY);
-      const others = world.players.filter((o) => o !== p && Math.abs(o.x + o.w / 2 - (p.x + p.w / 2)) < PLAYER_W * 0.9);
+      // a friend carrying a block is as tall as the block's top (you stand on the block, riding the carrier)
+      const others = world.players.filter((o) => o !== p && Math.abs(o.x + o.w / 2 - (p.x + p.w / 2)) < PLAYER_W * 0.9)
+        .map((o) => (o.carrying >= 0 ? { isPlayer: true, slot: o.slot, supported: o.supported, x: o.x, y: o.y - BLOCK, w: o.w, h: o.h + BLOCK } : o));
       const landed = moveY(world, p, p.vy, blocks.concat(others));
       if (landed && others.includes(landed)) {
         p.ridingOn = landed.slot;
@@ -493,13 +603,15 @@
       if (p.y > FALL_LIMIT) {
         const at = playerSpawn(world, p.slot);
         p.x = at.x; p.y = at.y; p.vx = 0; p.vy = 0; p.ridingOn = null; p.supported = false;
+        dropHome(world, p);
       }
+      if (p.carrying >= 0) placeOnHead(p, world.blocks[p.carrying]);
       p.dx = p.x - startX;
       p.dy = p.y - startY;
     }
 
     // 4. Switches and doors.
-    for (const s of world.switches) s.pressed = world.players.some((p) => overlap(p, s)) || world.blocks.some((b) => overlap(b, s));
+    for (const s of world.switches) s.pressed = world.players.some((p) => overlap(p, s)) || world.blocks.some((b) => b.carriedBy < 0 && overlap(b, s));
     world.doors.forEach((d, i) => {
       const open = world.doorsForced || world.switches.some((s) => s.pressed && s.door === i);
       d.progress = open ? Math.min(1, d.progress + DOOR_RATE) : Math.max(0, d.progress - DOOR_RATE);
@@ -524,7 +636,7 @@
   function snapshot(world) {
     return {
       t: world.tick,
-      p: world.players.map((p) => [p.slot, r1(p.x), r1(p.y), p.facing, p.active ? 1 : 0, p.onGround ? 1 : 0]),
+      p: world.players.map((p) => [p.slot, r1(p.x), r1(p.y), p.facing, p.active ? 1 : 0, p.onGround ? 1 : 0, p.carrying + 1]),
       b: world.blocks.map((b) => [r1(b.x), r1(b.y), b.locked ? 1 : b.wrongAt >= 0 ? 2 : 0]),
       sw: world.switches.map((s) => (s.pressed ? 1 : 0)),
       d: world.doors.map((d) => r1(d.progress)),
@@ -536,10 +648,12 @@
   /** Put a snapshot into a screen's own copy of the board. `roster`: slot -> {name, color}. */
   function applySnapshot(world, snap, roster = {}) {
     world.tick = snap.t;
-    world.players = snap.p.map(([slot, x, y, facing, active, onGround]) => {
+    world.players = snap.p.map(([slot, x, y, facing, active, onGround, carrying]) => {
       const info = roster[slot] || {};
-      return { slot, x, y, facing, active: active === 1, onGround: onGround === 1, w: PLAYER_W, h: PLAYER_H, name: info.name || '', color: info.color || 0 };
+      return { slot, x, y, facing, active: active === 1, onGround: onGround === 1, carrying: (carrying || 0) - 1, w: PLAYER_W, h: PLAYER_H, name: info.name || '', color: info.color || 0 };
     });
+    for (const b of world.blocks) b.carriedBy = -1;
+    for (const p of world.players) if (world.blocks[p.carrying]) world.blocks[p.carrying].carriedBy = p.slot;
     snap.b.forEach(([x, y, state], i) => {
       const b = world.blocks[i];
       if (!b) return;
@@ -557,6 +671,6 @@
   return {
     CELL, COLS, ROWS, STEP_MS, PLAYER_W, PLAYER_H, BLOCK, MAX_PLAYERS, TILE, ONEWAY_TOP,
     defaultStage, checkMap, parseProblem, stageFromProblem, PROBLEM, createWorld, addPlayer, removePlayer, setActive, setInput, forceOpenDoors, resetBlocks,
-    step, snapshot, applySnapshot, exitRect, overlap,
+    step, snapshot, applySnapshot, exitRect, overlap, liftable, dropSpot,
   };
 }));

@@ -412,3 +412,197 @@ test('engine: a problem stage hides the asked words, mixes the blocks, prints th
     assert.ok(decoyBlocks.every((b) => !b.locked), 'decoys are never taken');
   }
 });
+
+// ------------------------------------------------------------- lifting (grab key)
+/** One press of the grab key (down for one step, then up). */
+function press(w, slot, events = []) {
+  E.setInput(w, slot, { grab: true }); events.push(...E.step(w));
+  E.setInput(w, slot, {}); events.push(...E.step(w));
+  return events;
+}
+/** Walk right until the character touches block b (it may nudge it), then stand still until everything rests. */
+function stepUpTo(w, slot, b) {
+  const me = playerOf(w, slot);
+  runUntil(w, slot, () => ({ right: true }), () => b.x - (me.x + me.w) <= 1, 400, []);
+  run(w, { [slot]: {} }, 30);
+}
+const liftMap = (more = {}) => flatMap({ blocks: [{ text: 'A', x: 5, y: 16 }, { text: 'H', x: 12, y: 16, heavy: true }], ...more });
+
+test('engine: a character lifts the light block in front, carries it over its head, and walks and jumps exactly as without it', () => {
+  const w = E.createWorld(liftMap());
+  const twin = E.createWorld(liftMap());
+  E.addPlayer(w, 0, {}); E.addPlayer(twin, 0, {});
+  const a = blockOf(w, 'A');
+  stepUpTo(w, 0, a);
+  // the twin stands at the same place without lifting
+  run(twin, { 0: {} }, 5);
+  playerOf(twin, 0).x = playerOf(w, 0).x; playerOf(twin, 0).y = playerOf(w, 0).y;
+  const events = press(w, 0);
+  assert.ok(events.some((e) => e.type === 'block_lifted' && e.text === 'A'), 'lifted');
+  const me = playerOf(w, 0);
+  assert.equal(me.carrying, a.i);
+  assert.equal(a.carriedBy, 0);
+  assert.ok(Math.abs(a.y + a.h - me.y) < 0.01 && Math.abs(a.x + a.w / 2 - (me.x + me.w / 2)) < 0.01, 'the block is on the head');
+  run(twin, { 0: {} }, 2);
+  // walking: same distance in the same time
+  const x0 = me.x; const t0 = playerOf(twin, 0).x;
+  run(w, { 0: { left: true } }, 40); run(twin, { 0: { left: true } }, 40);
+  assert.ok(Math.abs((me.x - x0) - (playerOf(twin, 0).x - t0)) < 0.01, `same speed (${me.x - x0} vs ${playerOf(twin, 0).x - t0})`);
+  assert.ok(Math.abs(a.x + a.w / 2 - (me.x + me.w / 2)) < 0.01, 'the block came along');
+  // jumping: same height
+  const peak = (world) => { const p = playerOf(world, 0); let top = p.y; for (let i = 0; i < 60; i += 1) { E.setInput(world, 0, { jump: i === 0 }); E.step(world); top = Math.min(top, p.y); } return FLOOR_Y - top; };
+  const hw = peak(w); const ht = peak(twin);
+  assert.ok(hw > 60 && Math.abs(hw - ht) < 0.01, `same jump (${hw} vs ${ht})`);
+  assert.equal(me.carrying, a.i, 'still carrying after the jump');
+});
+
+test('engine: holding the grab key acts once; heavy, printed and locked blocks cannot be lifted', () => {
+  const w = E.createWorld(liftMap({ sockets: [{ x: 20, y: 16, token: 'P' }], blocks: [{ text: 'A', x: 5, y: 16 }, { text: 'H', x: 12, y: 16, heavy: true }, { text: 'P', x: 20, y: 16, fixed: true }] }));
+  E.addPlayer(w, 0, {});
+  const me = playerOf(w, 0);
+  const a = blockOf(w, 'A');
+  stepUpTo(w, 0, a);
+  run(w, { 0: { grab: true } }, 30); // held down for half a second
+  assert.equal(me.carrying, a.i, 'lifted once, not put down again while the key is held');
+  run(w, { 0: {} }, 2);
+  // put it down behind (facing left) so the way to H is clear
+  run(w, { 0: { left: true } }, 1); run(w, { 0: {} }, 2);
+  press(w, 0);
+  assert.equal(me.carrying, -1, 'put down');
+  const h = blockOf(w, 'H');
+  stepUpTo(w, 0, h);
+  press(w, 0);
+  assert.equal(me.carrying, -1, 'the heavy block stays (two still push it)');
+  assert.equal(h.carriedBy, -1);
+  const p = blockOf(w, 'P');
+  me.x = p.x - me.w - 2; me.facing = 1; run(w, { 0: {} }, 5);
+  press(w, 0);
+  assert.equal(me.carrying, -1, 'a printed word stays in its socket');
+});
+
+test('engine: putting down goes into the next cell and falls to the ground; a right block put on a socket locks there', () => {
+  const w = E.createWorld(flatMap({ sockets: [{ x: 9, y: 16, token: 'A' }], blocks: [{ text: 'A', x: 5, y: 16 }] }));
+  E.addPlayer(w, 0, {});
+  const me = playerOf(w, 0);
+  const a = blockOf(w, 'A');
+  stepUpTo(w, 0, a);
+  press(w, 0);
+  // walk until the next cell ahead is the socket's cell, then put it down there
+  runUntil(w, 0, () => ({ right: true }), () => { const s = E.dropSpot(w, me); return s && s.x === 9 * CELL + (CELL - a.w) / 2; }, 200, []);
+  run(w, { 0: {} }, 3);
+  const events = press(w, 0);
+  assert.equal(me.carrying, -1);
+  assert.ok(events.some((e) => e.type === 'block_dropped'));
+  run(w, { 0: {} }, 3);
+  assert.equal(a.locked, true, 'locked in the socket');
+  assert.equal(w.exitOpen, true);
+});
+
+test('engine: a block is never put down into a wall, a closed door, a character or on top of another block (no stairs)', () => {
+  const w = E.createWorld(flatMap({
+    blocks: [{ text: 'A', x: 5, y: 16 }, { text: 'B', x: 14, y: 16 }],
+    doors: [{ x: 22, y: 16, h: 4 }], switches: [{ x: 26, y: 16, linkedDoor: 0 }], tiles: [[10, 16, 1]],
+  }));
+  E.addPlayer(w, 0, {}); E.addPlayer(w, 1, {});
+  const me = playerOf(w, 0);
+  stepUpTo(w, 0, blockOf(w, 'A'));
+  press(w, 0);
+  assert.equal(me.carrying, blockOf(w, 'A').i);
+  const tryAt = (x, facing) => { me.x = x; me.facing = facing; run(w, { 0: {} }, 3); press(w, 0); return me.carrying === -1; };
+  // the wall tile at column 10
+  assert.equal(tryAt(10 * CELL - me.w - 4, 1), false, 'not into a wall');
+  // a character standing in the cell ahead
+  const friend = playerOf(w, 1); friend.x = 3 * CELL + 7; run(w, { 1: {} }, 3);
+  assert.equal(tryAt(3 * CELL - me.w - 4, 1), false, 'not onto a friend');
+  friend.x = 1 * CELL; run(w, { 1: {} }, 3);
+  // on top of B: stand on B and face the cell above it? from the floor, the cell ahead holds B
+  const b = blockOf(w, 'B');
+  assert.equal(tryAt(b.x - me.w - 6, 1), false, 'not into the cell that holds a block');
+  // standing on B, the cell ahead is free and the block falls to the floor (not onto B)
+  me.x = b.x + 2; me.y = b.y - me.h - 1; run(w, { 0: {} }, 5);
+  assert.ok(Math.abs(me.y + me.h - b.y) < 0.5, 'standing on B');
+  me.facing = -1; press(w, 0);
+  const a = blockOf(w, 'A');
+  assert.equal(me.carrying, -1, 'put down from on top of B');
+  run(w, { 0: {} }, 30);
+  assert.equal(a.y + a.h, (ROWS - 1) * CELL, 'it fell to the floor, beside B');
+  // pick it up again and try the door (closed)
+  me.x = a.x - me.w - 2; me.y = FLOOR_Y; me.facing = 1; run(w, { 0: {} }, 3);
+  press(w, 0);
+  assert.equal(me.carrying, a.i);
+  assert.equal(tryAt(22 * CELL - me.w - 4, 1), false, 'not into a closed door');
+});
+
+test('engine: standing on one block, a carried block is not put down onto the block next to it (no stairs)', () => {
+  const w = E.createWorld(flatMap({ blocks: [{ text: 'A', x: 5, y: 16 }, { text: 'B', x: 14, y: 16 }, { text: 'C', x: 15, y: 16 }] }));
+  E.addPlayer(w, 0, {});
+  const me = playerOf(w, 0);
+  stepUpTo(w, 0, blockOf(w, 'A'));
+  press(w, 0);
+  const b = blockOf(w, 'B'); const c = blockOf(w, 'C');
+  // stand on B, at its left edge, facing right: the next cell ahead is the one above C
+  me.x = b.x; me.y = b.y - me.h - 1; me.facing = 1; run(w, { 0: {} }, 5);
+  assert.ok(Math.abs(me.y + me.h - b.y) < 0.5, 'standing on B');
+  const spot = E.dropSpot(w, me);
+  assert.equal(spot, null, 'the cell ahead would land on C');
+  press(w, 0);
+  assert.equal(me.carrying, blockOf(w, 'A').i, 'still carrying: blocks are never stacked');
+  assert.ok(c.y + c.h === (ROWS - 1) * CELL && b.y + b.h === (ROWS - 1) * CELL, 'B and C did not move');
+});
+
+test('engine: a friend can stand on a carried block; nobody lifts with a friend on the head or a block a friend stands on', () => {
+  const w = E.createWorld(liftMap());
+  E.addPlayer(w, 0, {}); E.addPlayer(w, 1, {});
+  const me = playerOf(w, 0); const friend = playerOf(w, 1);
+  const a = blockOf(w, 'A');
+  // the friend stands on A: it cannot be lifted
+  friend.x = a.x + 4; friend.y = a.y - friend.h - 1; run(w, { 1: {} }, 5);
+  stepUpTo(w, 0, a);
+  press(w, 0);
+  assert.equal(me.carrying, -1, 'not with a friend standing on it');
+  friend.x = me.x; friend.y = me.y - friend.h - 1; run(w, { 1: {}, 0: {} }, 5);
+  assert.equal(friend.ridingOn, 0, 'the friend is on my head');
+  press(w, 0);
+  assert.equal(me.carrying, -1, 'not with a friend on my head');
+  friend.x = 1 * CELL; friend.y = FLOOR_Y; run(w, { 1: {}, 0: {} }, 10);
+  press(w, 0);
+  assert.equal(me.carrying, a.i, 'lifted once the friend got down');
+  // the friend jumps onto the carried block and rides along
+  friend.x = me.x; friend.y = a.y - friend.h - 1; run(w, { 1: {}, 0: {} }, 5);
+  assert.ok(Math.abs(friend.y + friend.h - a.y) < 0.5, 'standing on the carried block');
+  assert.equal(friend.ridingOn, 0);
+  const fx = friend.x;
+  run(w, { 0: { left: true }, 1: {} }, 20);
+  assert.ok(friend.x < fx - 30, 'the friend rides along');
+});
+
+test('engine: a carried block goes home when its carrier leaves, is taken out, falls off, or the teacher sends blocks back', () => {
+  for (const how of ['inactive', 'removed', 'reset', 'fell']) {
+    const w = E.createWorld(liftMap());
+    E.addPlayer(w, 0, {}); E.addPlayer(w, 1, {});
+    const me = playerOf(w, 0);
+    const a = blockOf(w, 'A');
+    stepUpTo(w, 0, a);
+    press(w, 0);
+    assert.equal(me.carrying, a.i, how);
+    if (how === 'inactive') E.setActive(w, 0, false);
+    if (how === 'removed') E.removePlayer(w, 0);
+    if (how === 'reset') E.resetBlocks(w);
+    if (how === 'fell') { me.y = E.ROWS * CELL + 200; }
+    run(w, {}, 3);
+    assert.equal(a.carriedBy, -1, how);
+    assert.ok(Math.abs(a.x - a.home.x) < 0.01 && Math.abs(a.y - a.home.y) < 1, `${how}: back home`);
+    if (how !== 'removed') assert.equal(me.carrying, -1, how);
+  }
+});
+
+test('engine: the snapshot tells who carries which block', () => {
+  const w = E.createWorld(liftMap());
+  E.addPlayer(w, 0, {});
+  stepUpTo(w, 0, blockOf(w, 'A'));
+  press(w, 0);
+  const screen = E.applySnapshot(E.createWorld(liftMap()), JSON.parse(JSON.stringify(E.snapshot(w))), {});
+  assert.equal(screen.players[0].carrying, blockOf(w, 'A').i);
+  assert.equal(screen.blocks[blockOf(w, 'A').i].carriedBy, 0);
+  assert.equal(screen.blocks[blockOf(w, 'H').i].carriedBy, -1);
+});
