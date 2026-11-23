@@ -1775,8 +1775,8 @@
         }
       }
       if(best){
-        // (the kind and width in the road bar; a bridge keeps being one)
-        best.seg.width=width;delete best.seg.kind;if(!best.seg.type||best.seg.type==='ground')Object.assign(best.seg,this.roadKindField()); // (a bridge or a ramp: its width only)
+        // (the kind and width in the road bar; a bridge stays a bridge)
+        best.seg.width=width;delete best.seg.kind;Object.assign(best.seg,this.roadKindField()); // (a bridge or a ramp too: drawn in its kind's pattern)
         this.commit(next,`도로 구간을 ${M.ROAD_KINDS[this.$('road-kind')?.value||'avenue'].name}, 폭 ${width}m로 바꿨습니다.`);
         return;
       }

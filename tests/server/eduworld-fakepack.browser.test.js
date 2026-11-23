@@ -1153,7 +1153,10 @@ t('map view: road corners are round; bridge decks slope with the bridge; railing
     // every road surface (asphalt) lies 0.115 over the ground at least, bridges too: a bridge's surface at
     // 0.04 over its straight line went under a ground road's pale edge (0.08) and under sloping ground
     let lowest = Infinity;
-    for (const v of vertices(0x7d897e)) lowest = Math.min(lowest, v.y - M.heightAt(world, v.x, v.z));
+    // (the asphalt, patterned, is found by the kind its material is tagged with; on the bridges too)
+    const asphalt = scene.children.filter((m) => m.isMesh && m.material?.userData?.road === 'avenue');
+    if (!asphalt.some((m) => m.material.userData.bridge)) lowest = -1; // (no bridge asphalt drawn: fail below)
+    for (const m of asphalt) { const a = m.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) lowest = Math.min(lowest, a[i + 1] - M.heightAt(world, a[i], a[i + 2])); }
     return { bridges: bridges.length, junctions: junctions.length, worstDeck, nearest, lowest };
   });
   assert.ok(result.bridges >= 2 && result.junctions >= 2, JSON.stringify(result));
@@ -1674,6 +1677,9 @@ t('map editor: kinds and widths of road: automatic main and side roads, a deck d
   let s = await ed(() => { const e = window.EduWorldTeacher.mapEditor(), w = window.EduLessons.worldFor(e.lesson); return { roads: e.lesson.map.roads, kinds: [...new Set(w.segments.map((x) => (x.kind || 'avenue') + ':' + x.width))].sort() }; });
   assert.deepEqual(s.roads, { main: { kind: 'stone', width: 5 }, side: { kind: 'dirt', width: 3 } });
   assert.ok(s.kinds.includes('stone:5') && s.kinds.includes('dirt:3'), s.kinds.join(' '));
+  // the 3D view draws them (a map with no avenue at all once failed to build: no asphalt to draw)
+  await f.waitForFunction(() => { const sc = window.EduWorldTeacher.mapEditor().view?.scene; return sc && ['stone', 'dirt'].every((k) => sc.children.some((m) => m.material?.userData?.road === k)); }, null, { timeout: 15000 });
+  assert.equal(await f.evaluate(() => window.EduWorldTeacher.mapEditor().$('preview-error')?.hidden ?? true), true, 'no preview error');
   if (process.env.EDUWORLD_SHOTS) { await page.waitForTimeout(1500); await (await f.$('[data-map="preview"]')).screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'roads-auto.png') }); }
   // a hand-drawn deck: the road bar's kind sets its width
   await ed(() => { const e = window.EduWorldTeacher.mapEditor(); e.$('tool').value = 'road-straight'; e.$('tool').dispatchEvent(new Event('change', { bubbles: true })); });

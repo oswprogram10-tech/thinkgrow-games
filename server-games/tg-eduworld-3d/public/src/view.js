@@ -48,7 +48,7 @@
   // apart and an edge poked through the asphalt of the crossing road.
   roadLayer(mesh,asphalt){mesh.renderOrder=asphalt?2:1;if(!asphalt)mesh.material.depthWrite=false;return mesh;}
   // a road surface with its kind's pattern (`make(uvs, tile)` gives the points and fills the tile coordinates)
-  patterned(kind,make){const uvs=[],tile=ROAD_PATTERNS[kind],positions=make(uvs,tile);if(!positions.length)return null;const material=new T.MeshStandardMaterial({map:roadTexture(kind),roughness:1});material.userData.road=kind;const mesh=this.mesh(positions,null,material);mesh.geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));return mesh;}
+  patterned(kind,make,bridge=false){const uvs=[],tile=ROAD_PATTERNS[kind],positions=make(uvs,tile);if(!positions.length)return null;const material=new T.MeshStandardMaterial({map:roadTexture(kind),roughness:1});material.userData.road=kind;if(bridge)material.userData.bridge=true;const mesh=this.mesh(positions,null,material);mesh.geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));return mesh;}
   mat(color){return new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness:1});}
   // Pixels drawn: at most 1.5x the screen's CSS pixels and at most 2.5 million in all (a 4K classroom TV at 1x would
   // otherwise draw 8.3 million with antialiasing every frame); the light mode draws at most 1x and 1.2 million.
@@ -87,7 +87,8 @@
     }
     return positions;};
    this.roadLayer(this.mesh([...ribbon(6.4,.08),...caps(6.4,.08)],null,this.mat(0xd9d2bd)),false);
-   this.roadLayer(this.patterned('avenue',(uvs,tile)=>[...ribbon(4.6,.115,undefined,uvs,tile),...caps(4.6,.115,undefined,uvs,tile)]),true);
+   // (a map without avenues has no asphalt to draw: patterned gives none)
+   const asphalt=this.patterned('avenue',(uvs,tile)=>[...ribbon(4.6,.115,undefined,uvs,tile),...caps(4.6,.115,undefined,uvs,tile)]);if(asphalt)this.roadLayer(asphalt,true);
    // the other kinds of road: one surface each, as wide as the road, under an avenue's asphalt where they meet
    for(const [kind,color] of Object.entries(ROAD_COLORS)){const pick=e=>e.kind===kind;if(!world.segments.some(pick))continue;
     const layer=this.patterned(kind,(uvs,tile)=>[...ribbon(6.4,.1,pick,uvs,tile),...caps(6.4,.1,pick,uvs,tile)]);if(layer)this.roadLayer(layer,false);void color;}
@@ -112,10 +113,11 @@
    // `clip`: edge -> lengths kept off its two ends, per side (the pale edges where two bridges part);
    // `inner`: the strip starts that far from the middle (the pale edge only from under the asphalt's edge
    // out, so that lying on uneven ground it does not rise over the asphalt)
-   const elevatedRibbon=(width,offset,clip,inner=0)=>{
+   // `pick`, `uvs`, `tile`: as on the ground (ribbon in build): which bridges by kind, and their pattern's tile coordinates
+   const elevatedRibbon=(width,offset,clip,inner=0,pick=e=>!e.kind,uvs=null,tile=null)=>{
      const positions=[];
      for(const edge of world.segments){
-       if(edge.type!=='bridge'&&edge.type!=='ramp')continue;
+       if(edge.type!=='bridge'&&edge.type!=='ramp'||!pick(edge))continue;
        const pts=(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];
        const w=edge.width?(width*edge.width/6.4):width,mid=edge.width?(inner*edge.width/6.4):inner;
        let total=0;for(let s=0;s+1<pts.length;s++)total+=Math.hypot(pts[s+1].x-pts[s].x,pts[s+1].z-pts[s].z);
@@ -143,6 +145,7 @@
           for(let i=0;i<n;i++){
            const a=p(at(i),left),b=p(at(i+1),left),c=p(at(i),right),d=p(at(i+1),right);
            positions.push(...a,...c,...b,...b,...c,...d);
+           if(uvs){const uv=(k,across)=>[(pieceAlong+at(k))/tile.along,across/tile.across];uvs.push(...uv(i,left),...uv(i,right),...uv(i+1,left),...uv(i+1,left),...uv(i,right),...uv(i+1,right));}
           }
          }
        }
@@ -231,9 +234,12 @@
    if(deckPositions.length)this.mesh(deckPositions,null,this.mat(0xb5a995));
    // (the same heights over the surface as the roads on the ground: 0.02 / 0.04 put the ground road's
    // pale edge over the bridge's asphalt where the two meet)
-   const borderPos=elevatedRibbon(6.4,0.08,edgeClip,4.6/2-0.15),asphaltPos=elevatedRibbon(4.6,0.115);
+   // the road on a bridge, patterned as on the ground: an avenue's pale edges and patterned asphalt; another kind
+   // one patterned surface as wide as the road
+   const borderPos=elevatedRibbon(6.4,0.08,edgeClip,4.6/2-0.15);
    if(borderPos.length)this.roadLayer(this.mesh(borderPos,null,this.mat(0xd9d2bd)),false);
-   if(asphaltPos.length)this.roadLayer(this.mesh(asphaltPos,null,this.mat(0x7d897e)),true);
+   const asphalt=this.patterned('avenue',(uvs,tile)=>elevatedRibbon(4.6,0.115,null,0,undefined,uvs,tile),true);if(asphalt)this.roadLayer(asphalt,true);
+   for(const kind of Object.keys(ROAD_COLORS)){const layer=this.patterned(kind,(uvs,tile)=>elevatedRibbon(6.4,0.1,null,0,e=>e.kind===kind,uvs,tile),true);if(layer)this.roadLayer(layer,false);}
    if(railingPositions.length)this.mesh(railingPositions,null,this.mat(0x5a6358));
    if(pillarPositions.length)this.mesh(pillarPositions,null,this.mat(0x9a8f7c));
   }
