@@ -399,6 +399,7 @@ test('browser: a failed run explains the missing road and "retry" keeps the road
     await page.mouse.move(...at(4, 2), { steps: 4 });
     await page.mouse.move(...at(5, 2), { steps: 4 });
     await page.mouse.up();
+    await page.waitForTimeout(150); // let React commit the last tile (the fiber props read below can lag one commit)
     const drawn = await readProps(page.mainFrame(), 'canvas', ['grid', 'onModifyTile']);
     assert.deepEqual([3, 4, 5].map((x) => drawn.grid[x][2]), ['road', 'road', 'road']);
 
@@ -704,6 +705,8 @@ test('browser: a report question shows its explanation only after "해설 보기
   await withStaticGame(async (page) => {
     await page.keyboard.press('3'); // no roads: the stage fails by itself
     await page.getByRole('heading', { level: 2 }).filter({ hasText: '가는 길이 없어요' }).waitFor({ timeout: 40000 });
+    // The outcome shows as a banner first; the questions live in the full report.
+    await page.getByRole('region', { name: '결과' }).getByRole('button', { name: '결과 자세히' }).click();
     const toggles = page.getByRole('button', { name: '해설 보기' });
     assert.equal(await toggles.count(), 2);
     assert.equal(await page.getByText('소방차는 먼저 지나가요. 길을 나누면').count(), 1);
@@ -715,6 +718,7 @@ test('browser: a report question shows its explanation only after "해설 보기
     await page.getByRole('button', { name: '길은 그대로 두고 다시 해보기' }).click();
     await page.keyboard.press('3');
     await page.getByRole('heading', { level: 2 }).filter({ hasText: '가는 길이 없어요' }).waitFor({ timeout: 40000 });
+    await page.getByRole('button', { name: '결과 자세히' }).click();
     assert.equal(await page.getByRole('button', { name: '해설 보기' }).count(), 2, 'closed again');
   });
 });
