@@ -22,6 +22,15 @@ const MODELS = {
   wall: { file: 'fps/wall-low.glb', fit: ['x', 1.8] },
   bricks: { file: 'basic/bricks.glb', fit: ['z', 1.3] },
   tree: { file: 'basic/tree.glb', fit: ['y', 4.2] },
+  // the obstacle to slide under: the inflatable arch of a race track, without the piece of track it stands on
+  hoop: { file: 'racing/track-finish.glb', fit: ['x', 2.3], clipY: 0.11 },
+  // the walls at a corner (tiled)
+  wallHigh: { file: 'fps/wall-high.glb', fit: ['x', 2.3] },
+  // roadside, by theme: desert (rocks, sandstone blocks), space (asteroids, floating discs)
+  rock: { file: 'platformer/brick-particle.glb', fit: ['y', 1.6] },
+  block: { file: 'basic/block.glb', fit: ['x', 1.4] },
+  asteroid: { file: 'platformer/dust.glb', fit: ['y', 1.2] },
+  disc: { file: 'platformer/platform-grass-large-round.glb', fit: ['x', 3.2] },
 };
 
 // ---------- a PNG (8-bit RGB/RGBA, not interlaced: the kits' palettes) as RGBA pixels
@@ -84,12 +93,22 @@ function trs(n) {
 const apply = (m, x, y, z, wv = 1) => [m[0] * x + m[4] * y + m[8] * z + m[12] * wv, m[1] * x + m[5] * y + m[9] * z + m[13] * wv, m[2] * x + m[6] * y + m[10] * z + m[14] * wv];
 
 /** The triangles of a mesh, transformed by m: positions, normals, colours (from the palette) and indices. */
-function meshData(glb, meshIndex, m, palette) {
+function meshData(glb, meshIndex, m, palette, clipY = null) {
   const out = { p: [], n: [], c: [], i: [] };
   for (const prim of glb.json.meshes[meshIndex].primitives) {
-    const P = glb.read(prim.attributes.POSITION), N = glb.read(prim.attributes.NORMAL);
-    const UV = prim.attributes.TEXCOORD_0 != null ? glb.read(prim.attributes.TEXCOORD_0) : null;
-    const I = prim.indices != null ? glb.read(prim.indices) : Float64Array.from({ length: P.length / 3 }, (_, k) => k);
+    let P = glb.read(prim.attributes.POSITION), N = glb.read(prim.attributes.NORMAL);
+    let UV = prim.attributes.TEXCOORD_0 != null ? glb.read(prim.attributes.TEXCOORD_0) : null;
+    let I = prim.indices != null ? glb.read(prim.indices) : Float64Array.from({ length: P.length / 3 }, (_, k) => k);
+    if (clipY != null) {
+      // leave out the triangles lying all at or below clipY (the model's own ground), and the vertices left unused
+      const keep = [];
+      for (let t = 0; t < I.length; t += 3) if (![0, 1, 2].every((c) => P[I[t + c] * 3 + 1] <= clipY)) keep.push(I[t], I[t + 1], I[t + 2]);
+      const used = [...new Set(keep)], at = new Map(used.map((v, k) => [v, k]));
+      P = Float64Array.from(used.flatMap((v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]));
+      N = Float64Array.from(used.flatMap((v) => [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]]));
+      if (UV) UV = Float64Array.from(used.flatMap((v) => [UV[v * 2], UV[v * 2 + 1]]));
+      I = Float64Array.from(keep.map((v) => at.get(v)));
+    }
     const f = glb.json.materials?.[prim.material]?.pbrMetallicRoughness?.baseColorFactor || [1, 1, 1, 1];
     const base = out.p.length / 3;
     for (let k = 0; k < P.length / 3; k++) {
@@ -138,7 +157,7 @@ for (const [name, spec] of Object.entries(MODELS)) {
   // the bounds of the whole model, to scale and place it (feet on y = 0, centred across)
   const all = { p: [] };
   const kids = (k) => (nodes[k].children || []).filter((c) => !skip.has(nodes[c].name));
-  const walk = (k, m) => { const w = mul(m, trs(nodes[k])); if (nodes[k].mesh != null) all.p.push(...meshData(glb, nodes[k].mesh, w, palette).p); kids(k).forEach((c) => walk(c, w)); };
+  const walk = (k, m) => { const w = mul(m, trs(nodes[k])); if (nodes[k].mesh != null) all.p.push(...meshData(glb, nodes[k].mesh, w, palette, spec.clipY).p); kids(k).forEach((c) => walk(c, w)); };
   roots.forEach((r) => walk(r, turn));
   const lo = [0, 1, 2].map((c) => Math.min(...all.p.filter((_, k) => k % 3 === c))), hi = [0, 1, 2].map((c) => Math.max(...all.p.filter((_, k) => k % 3 === c)));
   const axis = { x: 0, y: 1, z: 2 }[spec.fit[0]], s = spec.fit[1] / (hi[axis] - lo[axis]);
@@ -147,7 +166,7 @@ for (const [name, spec] of Object.entries(MODELS)) {
     const merged = { p: [], n: [], c: [], i: [] };
     const add = (k, m) => {
       const w = mul(m, trs(nodes[k]));
-      if (nodes[k].mesh != null) { const d = meshData(glb, nodes[k].mesh, w, palette), base = merged.p.length / 3; merged.p.push(...d.p); merged.n.push(...d.n); merged.c.push(...d.c); merged.i.push(...d.i.map((x) => x + base)); }
+      if (nodes[k].mesh != null) { const d = meshData(glb, nodes[k].mesh, w, palette, spec.clipY), base = merged.p.length / 3; merged.p.push(...d.p); merged.n.push(...d.n); merged.c.push(...d.c); merged.i.push(...d.i.map((x) => x + base)); }
       kids(k).forEach((c) => add(c, w));
     };
     roots.forEach((r) => add(r, fitM));
@@ -160,7 +179,7 @@ for (const [name, spec] of Object.entries(MODELS)) {
       const origin = apply(w, 0, 0, 0);
       const local = mul([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -origin[0], -origin[1], -origin[2], 1], w); // the mesh about the joint, in model axes
       const index = parts.length;
-      parts.push({ name: nodes[k].name, parent, at: origin.map((v) => +v.toFixed(4)), ...(nodes[k].mesh != null ? pack(meshData(glb, nodes[k].mesh, local, palette)) : {}) });
+      parts.push({ name: nodes[k].name, parent, at: origin.map((v) => +v.toFixed(4)), ...(nodes[k].mesh != null ? pack(meshData(glb, nodes[k].mesh, local, palette, spec.clipY)) : {}) });
       kids(k).forEach((c) => add(c, w, index));
     };
     roots.forEach((r) => add(r, fitM, -1));

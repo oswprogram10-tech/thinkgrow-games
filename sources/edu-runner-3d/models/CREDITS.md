@@ -5,9 +5,10 @@ They were taken from Kenney's starter kits on GitHub (the kits' code is MIT; the
 
 | Folder | Source | Commit | Files |
 |---|---|---|---|
-| `platformer/` | github.com/KenneyNL/Starter-Kit-3D-Platformer | 3fa8a04 | character, coin, grass, colormap.png |
-| `fps/` | github.com/KenneyNL/Starter-Kit-FPS | 185fd23 | wall-low, enemy-flying (the chaser, without its blasters), colormap.png |
-| `basic/` | github.com/KenneyNL/Starter-Kit-Basic-Scene (Mini Arena pack) | a6927e6 | bricks, tree, column, colormap.png |
+| `platformer/` | github.com/KenneyNL/Starter-Kit-3D-Platformer | 3fa8a04 | character, coin, grass, brick-particle, dust, platform-grass-large-round, colormap.png |
+| `fps/` | github.com/KenneyNL/Starter-Kit-FPS | 185fd23 | wall-low, wall-high, enemy-flying (the chaser, without its blasters), colormap.png |
+| `basic/` | github.com/KenneyNL/Starter-Kit-Basic-Scene (Mini Arena pack) | a6927e6 | bricks, tree, column, block, colormap.png |
+| `racing/` | github.com/KenneyNL/Starter-Kit-Racing | 2f2e5f2 | track-finish (its arch, without the piece of track), colormap.png |
 
 `npm run build:models` turns them into `server-games/tg-edu-runner-3d/public/js/models.js`: the palette colour of each
 vertex is baked in (no texture), each model is scaled to its size in the game, and smoothed normals are added for the

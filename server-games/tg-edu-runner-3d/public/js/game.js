@@ -380,6 +380,10 @@ function updateRoadTextureTheme(themeName) {
   roadCtx.fillRect(40, 0, 3, 512);
   roadCtx.fillStyle = 'rgba(0, 0, 0, 0.35)';
   roadCtx.fillRect(469, 0, 3, 512);
+  // the black edge of the road (the outline of the style)
+  roadCtx.fillStyle = '#14121a';
+  roadCtx.fillRect(0, 0, 6, 512);
+  roadCtx.fillRect(506, 0, 6, 512);
 
   // 3레인 구분 흰색 점선 (Dashed Lines)
   roadCtx.fillStyle = 'rgba(255, 255, 255, 0.7)';
@@ -403,7 +407,7 @@ const SEG_Z = 120; // 2m마다 세그먼트 (총 120구간 = 240m)
 const roadGeo = new THREE.PlaneGeometry(8.6, TOTAL_TRACK_LEN, 2, SEG_Z);
 roadGeo.rotateX(-Math.PI / 2); // XZ 평면으로 눕힘
 
-const roadMat = new THREE.MeshLambertMaterial({ map: roadTex });
+const roadMat = new THREE.MeshToonMaterial({ map: roadTex });
 const roadMesh = new THREE.Mesh(roadGeo, roadMat);
 roadMesh.position.set(0, 0, 0);
 scene.add(roadMesh);
@@ -420,9 +424,21 @@ const TORCH_N = 14;
 const torches = [];
 for (let i = 0; i < TORCH_N; i++) {
   const tg = new THREE.Group();
-  const torchL = createTorchPedestal(-4.6, 0);
-  const torchR = createTorchPedestal(4.6, 0);
-  tg.add(torchL, torchR);
+  const themes = { FOREST: new THREE.Group(), DESERT: new THREE.Group(), SPACE: new THREE.Group() };
+  themes.FOREST.add(createTorchPedestal(-4.6, 0), createTorchPedestal(4.6, 0));
+  for (const side of [-1, 1]) {
+    const r = model('rock'); // a small rock
+    r.scale.setScalar(0.35 + Math.random() * 0.2);
+    r.rotation.set(Math.random(), Math.random() * 6, 0);
+    r.position.set(side * 5.3, 0.2, 0);
+    const a = model('asteroid', { centre: true }); // a small asteroid, floating
+    a.scale.setScalar(0.45 + Math.random() * 0.3);
+    a.position.set(side * 5.4, 0.9 + Math.random() * 0.8, 0);
+    themes.DESERT.add(r);
+    themes.SPACE.add(a);
+  }
+  tg.add(...Object.values(themes));
+  tg.userData.themes = themes;
   torches.push(tg);
 }
 
@@ -430,14 +446,35 @@ const PILLAR_N = 18;
 const pillars = [];
 const decoMat = new THREE.MeshToonMaterial({ color: 0x9a641a }); // its colour follows the theme: not shared
 for (let i = 0; i < PILLAR_N; i++) {
-  const pg = new THREE.Group(); // a tree on each side of the road
+  const pg = new THREE.Group();
+  const themes = { FOREST: new THREE.Group(), DESERT: new THREE.Group(), SPACE: new THREE.Group() };
   for (const side of [-1, 1]) {
-    const t = model('tree');
+    const t = model('tree'); // forest: a tree on each side
     t.scale.setScalar(0.7 + Math.random() * 0.6);
     t.rotation.y = Math.random() * Math.PI * 2;
     t.position.set(side * (6.4 + Math.random() * 2), 0, (Math.random() - 0.5) * 4);
-    pg.add(t);
+    themes.FOREST.add(t);
+    const r = model('rock'); // desert: a big rock and a sandstone block
+    r.scale.setScalar(0.8 + Math.random() * 0.9);
+    r.rotation.set(Math.random() * 0.4, Math.random() * 6, Math.random() * 0.4);
+    r.position.set(side * (7 + Math.random() * 2.5), 0.4, (Math.random() - 0.5) * 4);
+    const b = model('block');
+    b.scale.set(1, 1 + Math.random() * 1.5, 1);
+    b.rotation.y = Math.random() * 6;
+    b.position.set(side * (6.2 + Math.random()), 0, (Math.random() - 0.5) * 5);
+    themes.DESERT.add(r, b);
+    const a = model('asteroid', { centre: true }); // space: an asteroid and a disc, floating
+    a.scale.setScalar(1 + Math.random() * 1.4);
+    a.rotation.set(Math.random() * 6, Math.random() * 6, 0);
+    a.position.set(side * (8 + Math.random() * 3), 1.5 + Math.random() * 3, (Math.random() - 0.5) * 4);
+    const disc = model('disc');
+    disc.scale.setScalar(0.6 + Math.random() * 0.5);
+    disc.rotation.set((Math.random() - 0.5) * 0.5, Math.random() * 6, (Math.random() - 0.5) * 0.5);
+    disc.position.set(side * (7 + Math.random() * 3), -0.5 + Math.random() * 3.5, (Math.random() - 0.5) * 4);
+    themes.SPACE.add(a, disc);
   }
+  pg.add(...Object.values(themes));
+  pg.userData.themes = themes;
   pillars.push(pg);
 }
 
@@ -510,40 +547,8 @@ function createFallenLogMesh() { return model('wall'); } // a low wall (Kenney, 
 // 2) low obstacle "stones": a heap of bricks
 function createRuinStonesMesh() { return model('bricks'); } // a heap of bricks (Kenney, CC0): jump over it
 
-// 3) 불타는 고대 룬문자 아치 (Flaming Runestone Arch) 생성
-function createFlamingArchMesh() {
-  const g = new THREE.Group();
-  // 양쪽 석재 기둥
-  const p1 = box(0.28, 2.3, 0.28, 0x475569);
-  p1.position.set(-0.95, 1.15, 0);
-  const p2 = box(0.28, 2.3, 0.28, 0x475569);
-  p2.position.set(0.95, 1.15, 0);
-
-  // 기둥 상단 주두 장식
-  const cap1 = box(0.4, 0.15, 0.4, 0x64748b);
-  cap1.position.set(-0.95, 2.35, 0);
-  const cap2 = box(0.4, 0.15, 0.4, 0x64748b);
-  cap2.position.set(0.95, 2.35, 0);
-
-  // 상단 룬 가로 석조 빔
-  const beam = box(2.0, 0.45, 0.4, 0x334155);
-  beam.position.y = 2.4;
-
-  // 아치 아래 일렁이는 불꽃 화염 큐브들 (높이 1.35m)
-  const flames = [];
-  [-0.55, -0.2, 0.15, 0.5].forEach((fx, idx) => {
-    const fCore = box(0.26, 0.55, 0.2, 0xf97316);
-    fCore.position.set(fx, 1.6, 0);
-    const fGlow = box(0.18, 0.45, 0.15, 0xfacc15);
-    fGlow.position.set(fx, 1.65, 0);
-    g.add(fCore, fGlow);
-    flames.push({ fCore, fGlow, phase: idx * 1.5 });
-  });
-
-  g.add(p1, p2, cap1, cap2, beam);
-  g.userData = { flames };
-  return g;
-}
+// 3) the obstacle to slide under: an inflatable hoop (Kenney, CC0)
+function createFlamingArchMesh() { return model('hoop'); }
 
 // 장애물 14개 풀 구축
 for (let i = 0; i < 14; i++) {
@@ -776,9 +781,30 @@ function roadStrip(from, to) {
     for (let i = 0; i < 3; i++) { const k = j * 3 + i; pos.setY(k, getTrackY(d)); pos.setZ(k, -d); uv.setY(k, d / 8); }
   }
   geo.computeVertexNormals();
-  return new THREE.Mesh(geo, roadStripMat);
+  const strip = new THREE.Mesh(geo, roadStripMat);
+  strip.add(roadSkirt(from, to));
+  return strip;
 }
-const roadStripMat = new THREE.MeshLambertMaterial({ map: stripTex });
+const roadStripMat = new THREE.MeshToonMaterial({ map: stripTex });
+// the side of the road, under its edge (its colour follows the theme, like decoMat)
+const skirtMat = new THREE.MeshToonMaterial({ color: 0x7c4e12, side: THREE.DoubleSide });
+const SKIRT = 1.1; // m
+
+/** The two sides of a road strip, hanging under its edges. */
+function roadSkirt(from, to) {
+  const rows = Math.max(1, Math.ceil((to - from) / 2));
+  const pos = new Float32Array((rows + 1) * 4 * 3), index = [];
+  for (let j = 0; j <= rows; j++) {
+    const d = from + ((to - from) * j) / rows, y = getTrackY(d);
+    [[-HALF_W, y], [-HALF_W, y - SKIRT], [HALF_W, y], [HALF_W, y - SKIRT]].forEach(([x, yy], k) => pos.set([x, yy, -d], (j * 4 + k) * 3));
+    if (j < rows) for (const side of [0, 2]) { const a = j * 4 + side, b = a + 4; index.push(a, a + 1, b, b, a + 1, b + 1); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, skirtMat);
+}
 
 /**
  * The road between two distances, left open at the gaps (S.gaps), with the edge of the road under each side of a gap
@@ -813,6 +839,33 @@ function wallBox(w, h, depth, x, y, z) {
 
 const turnAngle = (dir) => (dir < 0 ? Math.PI / 2 : -Math.PI / 2);
 
+/** A wall at a corner: four high brick walls (Kenney, CC0) side by side, merged once into one shape (two draws). */
+let cornerWallGeos = null;
+function cornerWall() {
+  if (!cornerWallGeos) {
+    const one = modelGeos(MODELS.wallHigh), n = 4, step = MODELS.wallHigh.size[0];
+    const merge = (geo) => {
+      const out = new THREE.BufferGeometry(), count = geo.attributes.position.count, src = geo.index.array;
+      for (const [name, attr] of Object.entries(geo.attributes)) {
+        const arr = new attr.array.constructor(attr.array.length * n);
+        for (let k = 0; k < n; k++) {
+          arr.set(attr.array, k * attr.array.length);
+          if (name === 'position') for (let v = 0; v < count; v++) arr[(k * count + v) * 3] += (k - (n - 1) / 2) * step;
+        }
+        out.setAttribute(name, new THREE.BufferAttribute(arr, attr.itemSize, attr.normalized));
+      }
+      const idx = new Uint16Array(src.length * n);
+      for (let k = 0; k < n; k++) for (let i = 0; i < src.length; i++) idx[k * src.length + i] = src[i] + k * count;
+      out.setIndex(new THREE.BufferAttribute(idx, 1));
+      return out;
+    };
+    cornerWallGeos = { fill: merge(one.fill), line: merge(one.line) };
+  }
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(cornerWallGeos.fill, toonMat), new THREE.Mesh(cornerWallGeos.line, inkMat));
+  return g;
+}
+
 /** The two roads drawn at a question junction until the student picks one. */
 function branch(seg, d, dir) {
   const r = segRoot(d, seg.phi + turnAngle(dir), seg.root.localToWorld(new THREE.Vector3(0, 0, -d)));
@@ -823,7 +876,7 @@ function branch(seg, d, dir) {
  * attached to it (runner, golem, gates, items) keep their shared geometry and are attached again when used. */
 function dropRoot(part) {
   scene.remove(part.root);
-  for (const strip of part.strips) strip.geometry.dispose();
+  for (const strip of part.strips) strip.traverse(o => o.geometry.dispose()); // the strip and its skirt (its own)
 }
 
 /** The next stretch: its road (the last one runs past the finish) and, at its end, walls or the two branches. */
@@ -833,8 +886,12 @@ function addSeg(d0, phi, at) {
   const seg = { d0, d1: end ? end.d : Infinity, phi, ...segRoot(d0, phi, at), ghosts: [] };
   seg.strips = addRoad(seg.root, k === 0 ? -40 : d0 + HALF_W, end ? end.d + HALF_W : S.finishDist + 90);
   if (end && end.kind === 'corner') {
-    seg.root.add(wallBox(HALF_W * 2 + 1.6, 2.6, 0.8, 0, 1.3, -(end.d + HALF_W + 0.4))); // ahead
-    seg.root.add(wallBox(0.8, 2.6, HALF_W * 2 + 0.8, -end.dir * (HALF_W + 0.4), 1.3, -end.d)); // the side it does not go
+    const ahead = cornerWall();
+    ahead.position.set(0, 0, -(end.d + HALF_W + 0.55));
+    const side = cornerWall(); // the side it does not go
+    side.rotation.y = Math.PI / 2;
+    side.position.set(-end.dir * (HALF_W + 0.55), 0, -end.d);
+    seg.root.add(ahead, side);
   } else if (end) {
     // a question: its gate (O on the left, X on the right) stands ahead; the road goes on to both sides
     seg.ghosts = [-1, 1].map(dir => branch(seg, end.d, dir));
@@ -973,6 +1030,9 @@ function applyTheme(name) {
   scene.background = new THREE.Color(t.sky);
   scene.fog = new THREE.Fog(t.sky, t.fogDist[0], t.fogDist[1]);
   decoMat.color.set(t.deco);
+  skirtMat.color.set(t.curb);
+  // the roadside of the theme: trees and bushes, rocks and blocks, or asteroids and floating discs
+  for (const slot of [...pillars, ...torches]) for (const [theme, g] of Object.entries(slot.userData.themes)) g.visible = theme === (THEMES[name] ? name : 'DESERT');
   if (t.ambient) ambientMat.color.set(t.ambient);
   updateRoadTextureTheme(name);
 }
@@ -1610,18 +1670,10 @@ function update(dt) {
     }
   });
 
-  // 2) 장애물 충돌 검사 및 불꽃 아치 화염 애니메이션
+  // 2) 장애물 충돌 검사
   obstacles.forEach(o => {
     const u = o.userData;
     if (!u.active) return;
-
-    // 불꽃 아치 화염 파티클 춤추는 애니메이션
-    if (u.type === 'over' && u.flamingArch && u.flamingArch.userData.flames) {
-      u.flamingArch.userData.flames.forEach(f => {
-        const ff = Math.sin(S.time * 12 + f.phase) * 0.12 + 1.0;
-        f.fCore.scale.set(ff, ff * 1.2, ff);
-      });
-    }
 
     if (o.position.z > -S.d + 14) {
       u.active = false;
