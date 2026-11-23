@@ -98,14 +98,23 @@
   // ------------------------------------------------------------- stages from a teacher's problem
   const PROBLEM = { MAX_TOKENS: 7, MAX_DECOYS: 3, MAX_TOKEN_CHARS: 6, MAX_TEXT_CHARS: 80 };
   const chars = (t) => Array.from(t).length;
-  // Problem layout: start 1, stone 3, switch 5, door 13, loose blocks every other cell (a character fits
+  // Problem layout: start 1, stone 3, switch 5, door 12, a wall one cell high at 15 (characters jump it,
+  // blocks cannot be pushed over it: they are lifted over), loose blocks every other cell (a character fits
   // between two blocks), the sockets end at column 27, the exit ledge is columns 30-31.
-  const P_LAYOUT = { spawn: 1, stone: 3, switchAt: 5, door: 13, left: [7, 9, 11], rightFrom: 15, lastSocket: 27 };
+  // A block pushed up to the wall from the left stops clear of the door (one character-width before the wall).
+  // Beyond the wall the first block starts two cells away, so two characters can stand side by side behind it
+  // (the heavy one needs two pushers; a character jumping down onto a friend would stand on the friend's head).
+  const P_LAYOUT = { spawn: 1, stone: 3, switchAt: 5, door: 12, wall: 15, left: [7, 9, 11, 13], rightFrom: 18, lastSocket: 27 };
   const firstSocket = (n) => P_LAYOUT.lastSocket - n + 1;
-  /** Cells where the loose blocks of a problem with n words start (every other cell, both sides of the door). */
+  const rightCells = (n) => { const out = []; for (let c = P_LAYOUT.rightFrom; c <= firstSocket(n) - 2; c += 2) out.push(c); return out; };
+  /** Cells where the loose blocks of a problem with n words start, taking the two sides of the wall in turn. */
   function looseCells(n) {
-    const cells = P_LAYOUT.left.slice();
-    for (let c = P_LAYOUT.rightFrom; c <= firstSocket(n) - 2; c += 2) cells.push(c);
+    const left = P_LAYOUT.left; const right = rightCells(n);
+    const cells = [];
+    for (let k = 0; k < Math.max(left.length, right.length); k += 1) {
+      if (k < left.length) cells.push(left[k]);
+      if (k < right.length) cells.push(right[k]);
+    }
     return cells;
   }
 
@@ -158,8 +167,10 @@
 
   /**
    * A stage built from a teacher's problem on the built-in layout: a stone or a friend holds the switch, the
-   * door cannot be jumped, the sockets stand in a row before the exit ledge, the blocks start mixed up on
-   * both sides of the door, and when two or more words are asked one of them is heavy (two pushers).
+   * door cannot be jumped, a low wall stands between the door and the sockets (blocks are lifted over it),
+   * the sockets stand in a row before the exit ledge, and the blocks start mixed up on both sides of the wall.
+   * At least one asked word starts before the wall (somebody has to lift it over); when two or more words
+   * are asked, one that starts beyond the wall is heavy (two push it; it cannot be lifted).
    * @returns {{ok: true, map: object} | {ok: false, error: string}}
    */
   function stageFromProblem(text, decoys = '') {
@@ -170,13 +181,28 @@
     const grid = emptyGrid();
     for (let c = 0; c < COLS; c += 1) grid[ROWS - 1][c] = TILE.SOLID;
     for (let r = 15; r <= 16; r += 1) for (let c = 30; c < COLS; c += 1) grid[r][c] = TILE.SOLID;
+    grid[16][P_LAYOUT.wall] = TILE.SOLID;
     const sockets = parsed.tokens.map((t, k) => ({ x: first + k, y: 16, token: t.text, hidden: t.blank }));
     const fixed = parsed.tokens.map((t, k) => ({ t, k })).filter(({ t }) => !t.blank)
       .map(({ t, k }) => ({ text: t.text, x: first + k, y: 16, heavy: false, fixed: true }));
     const asked = parsed.tokens.filter((t) => t.blank).map((t) => t.text);
     const loose = shuffled(asked.map((t) => ({ text: t, decoy: false })).concat(parsed.decoys.map((t) => ({ text: t, decoy: true }))), parsed.tokens.map((t) => t.text).join(' '));
     const cells = looseCells(n);
-    const heavyIndex = asked.length >= 2 ? loose.findIndex((b) => !b.decoy) : -1;
+    const beyond = (k) => cells[k] > P_LAYOUT.wall;
+    const swap = (i, j) => { [loose[i], loose[j]] = [loose[j], loose[i]]; };
+    const askedAt = (side) => loose.findIndex((b, k) => !b.decoy && beyond(k) === side);
+    // somebody has to lift a word over the wall
+    if (asked.length >= 1 && askedAt(false) < 0) {
+      const to = loose.findIndex((b, k) => !beyond(k));
+      if (to >= 0) swap(askedAt(true), to);
+    }
+    // the heavy word starts beyond the wall (it can be pushed into its socket, never lifted)
+    if (asked.length >= 2 && askedAt(true) < 0) {
+      const to = loose.findIndex((b, k) => beyond(k) && b.decoy);
+      const from = loose.findIndex((b, k) => !beyond(k) && !b.decoy && k !== askedAt(false));
+      if (to >= 0 && from >= 0) swap(from, to);
+    }
+    const heavyIndex = asked.length >= 2 ? askedAt(true) : -1;
     const blocks = [{ text: '', x: P_LAYOUT.stone, y: 16, heavy: false }]
       .concat(loose.map((b, k) => ({ text: b.text, x: cells[k], y: 16, heavy: k === heavyIndex })))
       .concat(fixed);

@@ -913,18 +913,55 @@ test('browser: teachers type the problems: live check, saved stages, hidden answ
   await press(a, ['ArrowRight'], () => waitUntil(async () => (await stateOf(a, (s) => s.world.blocks.find((x) => x.text === '' && !x.fixed).x)) >= 168, { timeout: 8000, every: 30, message: 'the stone reaches the switch' }));
   await waitUntil(() => stateOf(a, (s) => s.world.switches[0].pressed), { timeout: 4000, message: 'the stone holds the switch' });
   await waitUntil(() => stateOf(a, (s) => s.world.doors[0].progress >= 0.99), { timeout: 4000, message: 'the door is open' });
-  // both hop over the stone (right + jump), then push the row of blocks together (the first one is heavy: two pushers)
-  const hopOver = async (who) => press(who, ['ArrowRight', 'Space'], () => waitUntil(async () => (await xOf(who, who === a ? slotA : slotB)) > 250 - 60, { timeout: 8000, every: 30, message: 'over the stone' }));
-  await hopOver(a);
-  await hopOver(b);
+  // the low wall (column 15) stops pushed blocks: the "4" (heavy, it cannot be lifted) starts beyond it, the "20" before it
+  assert.ok((await blockOf(a, '4')).heavy && (await blockOf(a, '4')).x > 15 * 36, 'the heavy word starts beyond the wall');
+  assert.ok((await blockOf(a, '20')).x < 15 * 36, 'the other word has to be lifted over the wall');
+  // both hop over the stone, the blocks and the wall (right + jump) until they are above the wall, then walk on
+  // (holding → alone) until they touch the 4: one pusher does not move a heavy block when two are playing
+  const meOf = (who) => stateOf(who, (s) => { const p = s.world.players.find((q) => q.slot === s.mySlot); const f = s.world.blocks.find((x) => x.text === '4'); return { x: p.x, right: p.x + p.w, foot: p.y + p.h, onGround: p.onGround, four: f.x }; });
+  const WALL_L = 15 * 36; const WALL_R = 16 * 36; const FLOOR = 17 * 36;
+  const behindFour = (m) => m.onGround && m.foot === FLOOR && m.x >= WALL_R - 1 && m.right <= m.four + 1 && m.right >= m.four - 1.5;
+  async function upToFour(who) {
+    for (let tries = 0; tries < 10; tries += 1) {
+      const m = await meOf(who);
+      if (behindFour(m)) return;
+      if (m.right <= WALL_L + 1 && m.foot === FLOOR) {
+        // still before the wall: hop until above it (the screen is 0.1 s late, so stop early: never as far as the 4)
+        await press(who, ['ArrowRight', 'Space'], () => waitUntil(async () => (await meOf(who)).x > WALL_L + 2, { timeout: 12000, every: 20, message: 'up to the wall' }))
+          .catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify(await stateOf(who, (s) => ({ me: s.mySlot, players: s.world.players.map((p) => [p.slot, p.x, p.y, p.onGround]), blocks: s.world.blocks.map((x) => [x.text, x.x, x.y]) })))}`); });
+        await sleep(600);
+      } else if (m.foot < FLOOR && m.right > m.four) {
+        // landed on top of the 4: step back off it, into the gap before it
+        await press(who, ['ArrowLeft'], () => waitUntil(async () => (await meOf(who)).foot === FLOOR, { timeout: 3000, every: 20, message: 'off the 4' }).catch(() => {}));
+        await sleep(300);
+      } else if (m.x > m.four) {
+        // beyond it: hop back over it to the left
+        await press(who, ['ArrowLeft', 'Space'], () => waitUntil(async () => (await meOf(who)).right < m.four - 2, { timeout: 4000, every: 20, message: 'back over the 4' }).catch(() => {}));
+        await sleep(600);
+      } else {
+        // on the wall or between the wall and the 4: walk right until stopped by the 4 (one pusher cannot move it)
+        await press(who, ['ArrowRight'], () => waitUntil(async () => { const n = await meOf(who); return behindFour(n) || (n.foot < FLOOR && n.right > n.four); }, { timeout: 3000, every: 30, message: 'touching the 4' }).catch(() => {}));
+      }
+    }
+    assert.ok(behindFour(await meOf(who)), `stands behind the 4: ${JSON.stringify(await meOf(who))}`);
+  }
+  for (const who of [a, b]) await upToFour(who);
+  assert.equal(await stateOf(a, (s) => Math.abs(s.world.blocks.find((x) => x.text === '4').x - s.world.blocks.find((x) => x.text === '4').home.x)) < 1, true, 'one pusher alone did not move the heavy 4');
   assert.equal(await stateOf(a, (s) => s.world.switches[0].pressed), true, 'the stone still holds the switch');
+  // push the "4" together (two pushers)
   const target = 25 * 36 + 18; // the middle of the blank for 4
   const four = async () => { const x = (await blockOf(a, '4')).x + 15; return x; };
   await a.page.bringToFront();
   await b.page.bringToFront();
   await Promise.all([a.page.keyboard.down('ArrowRight'), b.page.keyboard.down('ArrowRight')]);
   try {
-    await waitUntil(async () => (await four()) >= target - 120, { timeout: 40000, every: 40, message: 'the row comes near the blank' });
+    // a page that lost focus to the other one lets go of its keys (window blur): press again if so
+    const keepHeld = async () => { for (const who of [a, b]) if (!(await stateOf(who, (s) => s.input.right))) { await who.page.keyboard.up('ArrowRight'); await who.page.keyboard.down('ArrowRight'); } };
+    await waitUntil(async () => { await keepHeld(); return (await four()) >= target - 120; }, { timeout: 40000, every: 40, message: 'the 4 comes near the blank' })
+      .catch(async (e) => { // say where everyone was (a flaky push is easier to read)
+        const at = await stateOf(a, (s) => ({ players: s.world.players.map((p) => [p.slot, p.x, p.y, p.onGround]), four: s.world.blocks.find((x) => x.text === '4').x }));
+        throw new Error(`${e.message}: ${JSON.stringify(at)}`);
+      });
   } finally { await Promise.all([a.page.keyboard.up('ArrowRight'), b.page.keyboard.up('ArrowRight')]); }
   // standing right behind the row, a loose word block is "in front": its word is shown big in the HUD
   // (of whoever stands on the floor behind it: after hopping over the stone one of them may be standing on a block)

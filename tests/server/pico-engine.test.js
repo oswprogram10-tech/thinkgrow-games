@@ -48,11 +48,41 @@ function placeBlock(w, slot, text, x, events) {
     if (b.locked || (Math.abs(centreOf(b) - x) <= 9 && b.vx === 0)) return true;
     const side = x > centreOf(b) ? -1 : 1; // stand on the far side from x
     const goal = () => (side < 0 ? b.x - me.w - 3 : b.x + b.w + 3);
-    runUntil(w, slot, () => walk(w, slot, goal()), () => me.onGround && Math.abs(me.x - goal()) < 3 && Math.abs(me.y + me.h - (b.y + b.h)) < 0.5, 1500, events);
+    runUntil(w, slot, hopTo(w, slot, goal), () => me.onGround && Math.abs(me.x - goal()) < 3 && Math.abs(me.y + me.h - (b.y + b.h)) < 0.5, 1500, events);
     runUntil(w, slot, () => (side < 0 ? { right: true } : { left: true }), () => b.locked || Math.abs(centreOf(b) - x) <= 9, 600, events);
     runUntil(w, slot, () => ({}), () => b.vx === 0, 120, events);
   }
   return b.locked || Math.abs(centreOf(b) - x) <= 9;
+}
+/** Walk to x, jumping whatever stops the character (a block, a closed door or a wall). */
+function hopTo(w, slot, x) {
+  let last = null;
+  return () => {
+    const me = playerOf(w, slot);
+    const step = walk(w, slot, typeof x === 'function' ? x() : x);
+    if (!step.left && !step.right) { last = null; return {}; }
+    const stuck = last !== null && Math.abs(me.x - last) < 0.5;
+    last = me.x;
+    return { ...step, jump: step.jump || (stuck && me.onGround) };
+  };
+}
+/** Lift block `text` (from its left side), carry it and put it down in the socket at column cx. */
+function carryInto(w, slot, text, cx, events) {
+  const b = w.blocks.find((x) => x.text === text && !x.fixed);
+  const me = playerOf(w, slot);
+  const stand = () => b.x - me.w - 3;
+  const there = (x) => me.onGround && Math.abs(me.x - x) < 3;
+  if (me.x > stand()) runUntil(w, slot, hopTo(w, slot, stand() - 40), () => there(stand() - 40), 1500, events); // arrive from the left, facing it
+  runUntil(w, slot, hopTo(w, slot, stand()), () => there(stand()) && Math.abs(me.y + me.h - (b.y + b.h)) < 0.5, 1500, events);
+  run(w, { [slot]: {} }, 3);
+  press(w, slot, events);
+  if (me.carrying !== b.i) return false;
+  const goal = cx * CELL - me.w - 2;
+  runUntil(w, slot, hopTo(w, slot, goal), () => there(goal) && E.dropSpot(w, me) && E.dropSpot(w, me).x === cx * CELL + (CELL - b.w) / 2, 2000, events);
+  run(w, { [slot]: {} }, 3);
+  press(w, slot, events);
+  run(w, { [slot]: {} }, 5);
+  return b.locked;
 }
 const ORDER = ['5', '×', '4', '=', '20']; // nearest first: the order children are most likely to use
 /** One student plays the built-in stage by the rules. Returns the events. */
@@ -382,7 +412,7 @@ test('engine: a teacher\'s problem is read into words and blanks, with clear rea
   assert.deepEqual(some.tokens.map((t) => [t.text, t.blank]), [['5', false], ['×', false], ['4', true], ['=', false], ['20', true]]);
   assert.deepEqual(some.decoys, ['8', '15']);
   assert.equal(some.display, '5 × □ = □');
-  for (const [text, decoys, words] of [['', '', '입력'], ['[4 + 5', '', '감싸야'], ['1 2 3 4 5 6 7 8', '', '7개'], ['1 2 3 4 5 6 7', '', '6개까지'], ['가나다라마바사 1', '', '너무 길어요'], ['1 + 1 = 2', 'a b c d', '함정'], ['나는 [학교에] 간다', 'a b c d', '함정']]) {
+  for (const [text, decoys, words] of [['', '', '입력'], ['[4 + 5', '', '감싸야'], ['1 2 3 4 5 6 7 8', '', '7개'], ['1 2 3 4 5 6 7', '', '5개까지'], ['가나다라마바사 1', '', '너무 길어요'], ['1 + 1 = 2', 'a b c d', '함정'], ['나는 [학교에] 간다', 'a b c d', '함정']]) {
     const r = E.parseProblem(text, decoys);
     assert.equal(r.ok, false, text);
     assert.match(r.error, new RegExp(words), text);
@@ -403,8 +433,19 @@ test('engine: a problem stage hides the asked words, mixes the blocks, prints th
     const events = [];
     const sw = w.switches[0];
     assert.ok(placeBlock(w, 0, '', sw.x + sw.w / 2, events), 'stone on the switch');
+    // words before the wall are lifted over it; the ones beyond it (the heavy one among them) are pushed
+    const wallX = 15 * CELL;
+    assert.ok(asked.some((s) => blockOf(w, s.token).x < wallX), `${text}: at least one word must be lifted over the wall`);
     for (const s of asked) {
-      assert.ok(placeBlock(w, 0, s.token, s.cx * CELL + CELL / 2, events), `${text}: ${s.token} placed`);
+      const b = blockOf(w, s.token);
+      if (b.heavy) assert.ok(b.x > wallX, `${text}: the heavy word starts beyond the wall`);
+      if (b.x < wallX) {
+        // it cannot be pushed over the wall
+        assert.equal(placeBlock(w, 0, s.token, s.cx * CELL + CELL / 2, events), false, `${text}: ${s.token} cannot be pushed over the wall`);
+        assert.ok(carryInto(w, 0, s.token, s.cx, events), `${text}: ${s.token} lifted over the wall`);
+      } else {
+        assert.ok(placeBlock(w, 0, s.token, s.cx * CELL + CELL / 2, events), `${text}: ${s.token} placed`);
+      }
       assert.equal(blockOf(w, s.token).locked, true, `${text}: ${s.token} locked`);
     }
     assert.equal(w.exitOpen, true, text);
