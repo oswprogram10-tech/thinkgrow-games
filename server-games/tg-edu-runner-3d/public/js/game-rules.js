@@ -28,7 +28,7 @@
       const at = d;
       d += 12 + random() * 10;
       if (gateDist.some(g => at > g - 32 && at < g + 16)) continue;
-      const lane = Math.floor(random() * 3) - 1;
+      const lane = random() < 0.5 ? -1 : 1; // two lanes, left and right (one draw, as before: the rest of the course is the same)
       const roll = random();
       if (roll < 0.15) add({ type: 'item', d: at, lane, itemType: ['SHIELD', 'MAGNET', 'HINT', 'BOOST'][Math.floor(random() * 4)] });
       else if (roll < 0.60) {
@@ -147,7 +147,7 @@
     const error = movementError(course, p, event, now);
     if (error) return error;
     if (kind === 'gate') {
-      // choice null: the gate was passed in the middle lane, which is no answer (counted as not correct)
+      // choice null: no answer (counted as not correct); screens before the junctions sent it for the middle lane
       if (!Number.isInteger(event.qIndex) || event.qIndex !== p.qIndex || event.qIndex >= map.questions.length || !['O', 'X', null].includes(event.choice)) return '문항 순서 또는 답이 올바르지 않습니다.';
       if (Math.abs(event.distance - course.gateDist[p.qIndex]) > 2) return '게이트 위치가 올바르지 않습니다.';
       const isCorrect = event.choice !== null && event.choice === map.questions[p.qIndex].correctAnswer;

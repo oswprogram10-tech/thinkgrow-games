@@ -24,7 +24,7 @@ const MAX_BOOST = 1.4; // the top speed (the server's movement check allows up t
 // The golem waits out of sight behind the camera and comes up only when the runner stumbles.
 const CHASER_FAR = 12;
 const CHASER_CLOSE = 1.5;
-const LANE_X = 2;
+const LANE_X = 1.9; // two lanes, left (-1) and right (1), under the O and X doors of a gate
 const THEMES = {
   DESERT: { sky: 0xf5d9a8, ground: 0xc89852, deco: 0x9a641a, curb: 0x7c4e12, ambient: 0xfacc15, fogDist: [40, 140] },
   FOREST: { sky: 0xa8dcf5, ground: 0x3d7a3d, deco: 0x1f4a24, curb: 0x4a4a4a, ambient: 0x4ade80, fogDist: [40, 130] },
@@ -385,14 +385,10 @@ function updateRoadTextureTheme(themeName) {
   roadCtx.fillRect(0, 0, 6, 512);
   roadCtx.fillRect(506, 0, 6, 512);
 
-  // 3레인 구분 흰색 점선 (Dashed Lines)
+  // 차선 구분 흰색 점선 (2차선)
   roadCtx.fillStyle = 'rgba(255, 255, 255, 0.7)';
   const dashH = 34, gapH = 30;
-  const lane1X = 184, lane2X = 328;
-  for (let y = 6; y < 512; y += dashH + gapH) {
-    roadCtx.fillRect(lane1X, y, 7, dashH);
-    roadCtx.fillRect(lane2X, y, 7, dashH);
-  }
+  for (let y = 6; y < 512; y += dashH + gapH) roadCtx.fillRect(253, y, 7, dashH); // two lanes: one line in the middle
 
   roadTex.needsUpdate = true;
   stripTex.needsUpdate = true;
@@ -1068,7 +1064,7 @@ function initRun(resume) {
   S = {
     base, gateDist, finishDist, qi, state: 'run', time: (resume?.timeMs || 0) / 1000,
     d: startDist,
-    lane: 0, x: 0, y: 0, vy: 0, sliding: 0,
+    lane: -1, x: -LANE_X, y: 0, vy: 0, sliding: 0,
     boost: 1, inv: resume?.inv || 0, stun: 0, shake: 0,
     stumble: resume?.stumble || 0, // seconds the golem is right behind after a stumble (another hit then = caught)
     grab: 0, caught: resume?.caught || 0,
@@ -1150,7 +1146,7 @@ function moveLane(dir) {
     S.lane = dir < 0 ? -1 : 1;
     pickSide(dir < 0 ? 'O' : 'X');
   } else {
-    S.lane = Math.max(-1, Math.min(1, S.lane + dir));
+    S.lane = dir < 0 ? -1 : 1;
   }
 }
 
@@ -1367,14 +1363,13 @@ function stumble(what) {
   return `${what} 로봇이 바짝 따라와요`;
 }
 
-/** The runner takes a turn (the side is known): the next stretch, the middle lane, the body turning over a moment. */
+/** The runner takes a turn (the side is known): the next stretch, the same lane in it, the body turning over a moment. */
 function takeTurn(t) {
   t.done = true;
   S.turnQueued = null;
   extendPath();
   S.yawLag -= turnAngle(t.dir);
-  S.lane = 0;
-  S.x = 0;
+  S.x = S.lane * LANE_X;
 }
 
 const overGap = () => S.gaps.some(g => S.d > g.a - 0.2 && S.d < g.b + 0.2);
