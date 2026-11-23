@@ -883,9 +883,11 @@ test('browser: teachers type the problems: live check, saved stages, hidden answ
     await waitUntil(async () => (await four()) >= target - 120, { timeout: 40000, every: 40, message: 'the row comes near the blank' });
   } finally { await Promise.all([a.page.keyboard.up('ArrowRight'), b.page.keyboard.up('ArrowRight')]); }
   // standing right behind the row, a loose word block is "in front": its word is shown big in the HUD
-  await waitUntil(async () => /^앞에 있는 블록: 「(20|4|8)」$/.test((await a.frame.locator('#hudNearBlock').textContent()).trim()), { timeout: 8000, message: 'the block in front of Anna is named in the HUD' });
-  assert.equal(await a.frame.locator('#hudNearBlock').isVisible(), true);
-  assert.ok(parseFloat(await a.frame.locator('#hudNearBlock').evaluate((el) => getComputedStyle(el).fontSize)) >= 20, 'large font');
+  // (of whoever stands on the floor behind it: after hopping over the stone one of them may be standing on a block)
+  const near = async (who) => /^앞에 있는 블록: 「(20|4|8)」$/.test((await who.frame.locator('#hudNearBlock').textContent()).trim());
+  const pusher = await waitUntil(async () => ((await near(a)) ? a : (await near(b)) ? b : null), { timeout: 8000, message: 'the block in front of a pusher is named in the HUD' });
+  assert.equal(await pusher.frame.locator('#hudNearBlock').isVisible(), true);
+  assert.ok(parseFloat(await pusher.frame.locator('#hudNearBlock').evaluate((el) => getComputedStyle(el).fontSize)) >= 20, 'large font');
   // short taps until the block is over the blank
   for (let i = 0; i < 60 && (await four()) < target - 8; i += 1) {
     await Promise.all([a.page.keyboard.down('ArrowRight'), b.page.keyboard.down('ArrowRight')]);
@@ -1189,6 +1191,52 @@ test('browser: the gateway does not allow downloads (the game does not ask): the
   } finally {
     await gw2.close();
   }
+});
+
+/** A stage where a wrong block always stops in a hidden socket (asks "A"): start x=1, block X at 5, the socket at 7, a stopper at 8 against a wall at 9. */
+const wrongMap = () => {
+  const grid = Array.from({ length: 18 }, (_, r) => Array.from({ length: 32 }, (_, c) => (r === 17 || (r === 16 && c === 9) ? 1 : 0)));
+  return {
+    title: '틀린 블록', subject: 'CUSTOM', time_limit: 120, grid,
+    entities: { playersSpawn: { x: 1, y: 16 }, exitDoor: { x: 20, y: 16 }, switches: [], doors: [], sockets: [{ x: 7, y: 16, token: 'A', hidden: true }], blocks: [{ text: 'X', x: 5, y: 16 }, { text: 'S', x: 8, y: 16 }] },
+  };
+};
+
+test('browser: a wrong block pushed into a blank (real key presses) shows the notice without the answer; a problem the server refuses shows its reason in the stage window', { skip, timeout: 180000 }, async () => {
+  const t = await enterAs('w2', 'teacher');
+  const a = await enterAs('w2', 'student', 1);
+  for (const who of [t, a]) who.page.on('dialog', (d) => { dialogs.push(d.message()); d.dismiss(); });
+  await t.frame.waitForSelector('.group-card');
+  const mapId = await t.frame.evaluate(async (map) => {
+    const res = await TgClient.fetch('api/maps', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(map) });
+    return (await res.json()).map.id;
+  }, wrongMap());
+  await t.frame.evaluate((id) => sock.send(JSON.stringify({ event: 'SET_STAGE_SET', stages: [{ mapId: id }] })), mapId);
+  await waitText(t, '#stageSetInfo', '틀린 블록');
+  await waitScreen(a, 'screenLobby');
+  await a.frame.waitForFunction(() => !document.getElementById('btnEnterRoom').disabled, null, { timeout: T });
+  await pickGroup(a, 1);
+  await t.frame.click(startCard(1));
+  await closeHelp(a);
+  await running(a);
+  assert.equal(await stateOf(a, (s) => s.world.sockets[0].token), '', 'the asked word is not on the student\'s board');
+  await hold(a, 'ArrowRight', 2500); // pushes X until the stopper holds it inside the blank
+  await waitText(a, '#teacherToast', '「X」은 여기 들어갈 블록이 아니에요', 8000);
+  assert.doesNotMatch(await a.frame.locator('#teacherToast').textContent(), /A/, 'the right word is not shown');
+  // the stage window shows the server's own refusal (the page's check is switched off here to let a bad problem through)
+  await t.frame.click('#btnStageSet');
+  await dialogOpen(t, 'setDlg');
+  await t.frame.click('#setAddProblem');
+  await t.frame.evaluate(() => { window.PicoEngine.parseProblem = () => ({ ok: true, tokens: [{ text: '?', blank: true }], decoys: [], display: '?' }); });
+  await t.frame.locator('#setList .set-row').last().locator('.set-problem').fill('가나다라마바사 1');
+  await t.frame.waitForFunction(() => !document.getElementById('setYes').disabled, null, { timeout: T });
+  await t.frame.click('#setYes');
+  await waitText(t, '#setError', '너무 길어요');
+  assert.match(await t.frame.locator('#setError').textContent(), /단계 문제: /);
+  assert.equal(await t.frame.evaluate(() => document.getElementById('setDlg').hidden), false, 'the window stays open to fix the problem');
+  await t.page.keyboard.press('Escape');
+  await dialogClosed(t, 'setDlg');
+  await waitText(t, '#stageSetInfo', '틀린 블록'); // nothing changed on the server
 });
 
 test('browser: the sandbox console shows no storage, modal or other blocked-feature errors, and no page threw', { skip }, async () => {

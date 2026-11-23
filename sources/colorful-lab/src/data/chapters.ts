@@ -6,7 +6,7 @@ export const CHAPTERS_DATA: Chapter[] = [
   // ==========================================
   {
     id: 1,
-    title: 'Chapter 1. 얼어붙은 온실',
+    title: '1장. 얼어붙은 온실',
     theme: '식물의 한살이 & 물의 상태 변화',
     targetGrades: '초등 3~4학년 과학',
     coverColor: '#10B981',
@@ -335,7 +335,7 @@ export const CHAPTERS_DATA: Chapter[] = [
   // ==========================================
   {
     id: 2,
-    title: 'Chapter 2. 자석과 그림자 회랑',
+    title: '2장. 자석과 그림자 회랑',
     theme: '자석의 극(척력과 인력) & 빛의 직진과 그림자',
     targetGrades: '초등 3~4학년 과학',
     coverColor: '#3B82F6',
@@ -592,7 +592,7 @@ export const CHAPTERS_DATA: Chapter[] = [
   // ==========================================
   {
     id: 3,
-    title: 'Chapter 3. 알록달록 화학 실험실',
+    title: '3장. 알록달록 화학 실험실',
     theme: '산과 염기 & 지시약의 색 변화와 중화 반응',
     targetGrades: '초등 5~6학년 과학',
     coverColor: '#8B5CF6',
@@ -667,7 +667,7 @@ export const CHAPTERS_DATA: Chapter[] = [
           keyPoints: [
             '산성 용액(식초, 레몬즙, 묽은 염산)에 자주색 양배추 지시약을 넣으면 붉은색 계열로 변합니다.',
             '염기성 용액(유리세정제, 비눗물, 묽은 수산화나트륨)에 넣으면 푸른색, 녹색, 노란색 계열로 변합니다.',
-            '지시약(Indicator)은 어떤 물질이 산성인지 염기성인지 색깔 변화로 알려주는 마법의 화학 시약입니다.'
+            '지시약은 어떤 물질이 산성인지 염기성인지 색깔 변화로 알려주는 마법의 화학 시약입니다.'
           ],
           funFact: '수국 꽃잎 색깔도 흙의 산성도에 따라 달라져요! 산성 토양에서는 푸른 꽃, 알칼리성 토양에서는 붉은 꽃이 핍니다.'
         }
@@ -835,7 +835,7 @@ export const CHAPTERS_DATA: Chapter[] = [
   // ==========================================
   {
     id: 4,
-    title: 'Chapter 4. 암흑의 발전소',
+    title: '4장. 암흑의 발전소',
     theme: '전기의 이용 & 직렬·병렬 회로와 도체/부도체',
     targetGrades: '초등 5~6학년 과학',
     coverColor: '#F59E0B',
@@ -851,7 +851,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         hint: '전지의 (+)극(빨간 단자)에서 전구까지, 전구에서 다시 (-)극(파란 단자)까지 구리 물감으로 끊어지지 않게 이으세요. (+)극과 (-)극을 바로 이으면 합선이에요!',
         availableBrushes: ['CONDUCTOR', 'INSULATOR', 'ERASER'],
         playerStart: { x: 100, y: 300 },
-        clearConditionDescription: '구리 전도체 물감으로 배터리와 전구를 잇는 닫힌 회로(Closed Circuit)를 그려 전구를 켜세요.',
+        clearConditionDescription: '구리 전도체 물감으로 배터리와 전구를 잇는 닫힌 회로를 그려 전구를 켜세요.',
         objects: [
           {
             id: 'battery_unit',
@@ -909,8 +909,8 @@ export const CHAPTERS_DATA: Chapter[] = [
           gradeCurriculum: '5~6학년군 · 전기의 이용',
           keyPoints: [
             '전류는 전지의 (+)극에서 나와 전구 등의 전기 부품을 거쳐 (-)극으로 흐릅니다.',
-            '전선이 끊어지지 않고 온전하게 연결된 회로를 닫힌 회로(Closed Circuit)라고 합니다.',
-            '전기가 통하는 물질(구리, 철, 알루미늄 등)을 도체(Conductor)라고 부릅니다.'
+            '전선이 끊어지지 않고 온전하게 연결된 회로를 닫힌 회로라고 합니다.',
+            '전기가 통하는 물질(구리, 철, 알루미늄 등)을 도체라고 부릅니다.'
           ],
           funFact: '물감에 은이나 구리 나노 입자를 섞으면 실제로 전기가 통하는 스마트 전자 잉크 펜을 만들 수 있어요!'
         }

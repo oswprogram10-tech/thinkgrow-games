@@ -171,7 +171,7 @@ sdk.exit('completed');                       // 게임이 스스로 끝냄(응�
 
 ## 서버형 게임
 
-`games/`의 게임은 브라우저 안에서만 돕니다. 서버 프로그램이 있고 학급마다 방이 있는 게임(alley8, donut, pico, edu-runner-3d, eduworld-3d)은 `server-games/`에서 만들고, 앱에 **서버형 게임**으로 올립니다. 앱에서는 교사가 설치하면 게임 서버가 하나 생기고 방을 열 때만 켜집니다. 이 단계(GAME-V6)에서는 자리와 도구만 만들었고 게임은 아직 옮기지 않았습니다.
+`games/`의 게임은 브라우저 안에서만 돕니다. 서버 프로그램이 있고 학급마다 방이 있는 게임(alley8, donut, pico, edu-runner-3d, eduworld-3d)은 `server-games/`에서 만들고, 앱에 **서버형 게임**으로 올립니다. 앱에서는 교사가 설치하면 게임 서버가 하나 생기고 방을 열 때만 켜집니다. 다섯 게임 모두 옮겨졌습니다(GAME-V7~V11, GSPLIT). pico는 그 뒤 "피코"로 다시 만들었습니다: 학생마다 캐릭터 하나, 서버가 판을 돌리고 클리어를 판정, 교사가 문제를 직접 입력(`docs/tasks/GAME-P1.md`).
 
 - 만드는 법·계약 v1·`server-kit`·상태 보관·검사 규칙·로컬 시험 관문과 앱의 차이: **`server-games/README.md`**
 - `npm run dev:server` → `http://127.0.0.1:4720/?game=_example&class=c1&students=3`에서 교사 1명 + 학생 3명의 실행 화면을 앱과 같은 샌드박스·CSP로 열고, 게임 서버를 죽였다 살리고, 방을 다시 열 수 있습니다.
