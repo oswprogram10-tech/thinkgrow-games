@@ -18,14 +18,14 @@ export const RotateHint: React.FC = () => {
 
   if (!portrait || closed) return null;
   return (
-    <div className="absolute top-2 left-2 right-2 z-20 flex items-center gap-2 rounded-xl bg-white/95 border border-emerald-200 shadow px-3 py-2 text-sm font-bold text-slate-700">
+    <div className="absolute top-2 left-2 right-2 z-20 flex items-center gap-2 rounded-xl bg-white border-2 border-[var(--tg-rule)] px-3 py-2 text-sm font-bold text-[var(--tg-body)]">
       <span aria-hidden="true">📱↻</span>
       <span className="flex-1">화면을 가로로 돌리면 길을 더 크게 그릴 수 있어요.</span>
       <button
         type="button"
         onClick={() => setClosed(true)}
         aria-label="안내 닫기"
-        className="min-h-10 min-w-10 rounded-lg text-slate-500 hover:bg-slate-100"
+        className="tk tk-white min-h-10 min-w-10"
       >
         ✕
       </button>

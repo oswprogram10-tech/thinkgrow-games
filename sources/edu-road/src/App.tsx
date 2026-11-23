@@ -5,11 +5,12 @@ import { GameCanvas } from './components/GameCanvas';
 import { HUD } from './components/HUD';
 import { WeeklyUpgradeModal } from './components/WeeklyUpgradeModal';
 import { LearningReportModal } from './components/LearningReportModal';
+import { OutcomeBanner } from './components/OutcomeBanner';
 import { StageSelectModal } from './components/StageSelectModal';
 import { TeacherGuideModal } from './components/TeacherGuideModal';
 import { HelpModal } from './components/HelpModal';
 import { FirstGuideModal } from './components/FirstGuideModal';
-import type { StageData } from './types/game';
+import type { StageData, StageResultStats } from './types/game';
 import { sounds } from './utils/audio';
 import { EndNotice } from './components/EndNotice';
 import { RotateHint } from './components/RotateHint';
@@ -46,6 +47,8 @@ export function App() {
   const [confirm, setConfirm] = useState<PendingConfirm | null>(null);
   // The stage list was opened from the report's "목록으로": closing it without a choice reopens the report.
   const listFromReportRef = useRef(false);
+  // The result the full report was opened for; otherwise the outcome banner shows first.
+  const [detailFor, setDetailFor] = useState<StageResultStats | null>(null);
 
   // ThinkGrow shell (null = no shell: Vite dev server, opened from a file). 'play' = student run.
   const [booting, setBooting] = useState(true);
@@ -293,14 +296,21 @@ export function App() {
   // Waiting for the shell's hello (a moment at most; without a shell it is immediate).
   if (booting) {
     return (
-      <div className="w-full h-full flex items-center justify-center text-slate-500 font-bold">불러오는 중...</div>
+      <div className="w-full h-full flex items-center justify-center text-[var(--tg-muted)] font-bold">불러오는 중...</div>
     );
   }
 
   const hasNextStage = nextStageIndex !== -1;
+  const showFullReport = simulation.reportModalOpen && simulation.stageResult !== null && detailFor === simulation.stageResult;
+  const openListFromReport = () => {
+    simulation.setReportModalOpen(false);
+    setDetailFor(null);
+    listFromReportRef.current = true;
+    setIsStageSelectOpen(true);
+  };
 
   return (
-    <div className="relative w-full h-full flex flex-col overflow-hidden bg-emerald-50 select-none">
+    <div className="relative w-full h-full flex flex-col overflow-hidden bg-white select-none">
       {/* Polite live region for screen readers (placements, milestones, warnings) */}
       <div id="live-region" role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {liveMessage}
@@ -327,6 +337,18 @@ export function App() {
         onOpenHelp={() => setIsHelpOpen(true)}
         isMuted={isMuted}
         onToggleMute={handleToggleMute}
+        banner={
+          simulation.reportModalOpen && simulation.stageResult && !showFullReport ? (
+            <OutcomeBanner
+              result={simulation.stageResult}
+              hasNextStage={hasNextStage}
+              onShowDetails={() => setDetailFor(simulation.stageResult)}
+              onRetryKeepRoads={simulation.retryKeepRoads}
+              onNextStage={handleNextStage}
+              onSelectStageList={openListFromReport}
+            />
+          ) : null
+        }
       >
         {/* Main Interactive Canvas, between the top bar and the tool bar */}
         <main className="relative flex-1 min-h-0 w-full flex items-center justify-center">
@@ -353,20 +375,17 @@ export function App() {
         onSelectCard={simulation.handleSelectUpgrade}
       />
 
-      {/* Learning Review & End of Stage Report Modal */}
+      {/* Full report: opened from the outcome banner (the banner itself is passed to the HUD) */}
       <LearningReportModal
-        isOpen={simulation.reportModalOpen}
+        isOpen={showFullReport}
         result={simulation.stageResult}
         stage={simulation.stage}
         onRetry={handleRestartStage}
         onRetryKeepRoads={simulation.retryKeepRoads}
         onNextStage={handleNextStage}
         hasNextStage={hasNextStage}
-        onSelectStageList={() => {
-          simulation.setReportModalOpen(false);
-          listFromReportRef.current = true;
-          setIsStageSelectOpen(true);
-        }}
+        onSelectStageList={openListFromReport}
+        onClose={() => setDetailFor(null)}
       />
 
       {/* Stage Selection Modal */}
