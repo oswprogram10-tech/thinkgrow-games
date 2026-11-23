@@ -118,7 +118,6 @@
     .choice-btn .frac-top { border-bottom-width: 3px; padding-bottom: 2px; }
     .choice-btn .frac-bot { padding-top: 2px; }
     .choice-btn:not(:disabled):hover { background: rgba(255, 255, 255, 0.14); }
-    .choice-btn:not(:disabled):active { transform: scale(0.98); }
     .choice-btn:focus-visible, .btn-start:focus-visible, .btn-exit:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
     .choice-btn:disabled { cursor: default; }
     /* Locked choices (thinking time, after an answer) are dimmed; the judged ones are not. */
@@ -187,6 +186,55 @@
     .covered > :not(.screen-overlay) { visibility: hidden; }
     #endScreen:focus { outline: none; }
 
+
+    /* ---- Motion ----
+       Every animation is feedback, continuity or emphasis, uses transform/opacity only, and ends
+       inside the game's own waiting times (choices locked 800 ms; 550 ms after a right answer,
+       1800 ms after a wrong one), so it never slows play. prefers-reduced-motion turns it off. */
+    :root {
+      --d-press: 100ms;
+      --d-fast: 150ms;
+      --d-state: 220ms;
+      --d-screen: 280ms;
+      --ease-out: cubic-bezier(0, 0, 0.2, 1);
+      --ease-in: cubic-bezier(0.4, 0, 1, 1);
+      --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1); /* small overshoot, settles at once */
+    }
+    /* New question: the expression rises in, the choices follow one after another. */
+    .math-expr.enter { animation: rise-in var(--d-state) var(--ease-out) backwards; }
+    .choice-btn.enter { animation: rise-in var(--d-state) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+    @keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
+    /* Press */
+    .choice-btn:not(:disabled):active { transform: scale(0.97); transition-duration: var(--d-press); }
+    .btn-start:not(:disabled):active, .btn-exit:not(:disabled):active { transform: scale(0.96); }
+    .btn-exit { transition: transform var(--d-press) var(--ease-out); }
+    /* Right: the pill fills and pops, then the ✓ pops in. */
+    .choice-btn.correct, .choice-btn.answer { animation: pop var(--d-state) var(--ease-pop); }
+    .choice-btn.answer { animation-delay: 140ms; animation-fill-mode: backwards; } /* after the wrong pick moves */
+    .choice-btn.correct::after, .choice-btn.answer::after { animation: mark-in 200ms var(--ease-pop) 60ms backwards; }
+    .choice-btn.answer::after { animation-delay: 200ms; }
+    @keyframes pop { 50% { transform: scale(1.04); } }
+    @keyframes mark-in { from { opacity: 0; transform: translateY(-50%) scale(0.3); } }
+    @keyframes mark-in-corner { from { opacity: 0; transform: scale(0.3); } }
+    /* Wrong: a short shake of the chosen pill. */
+    .choice-btn.wrong { animation: shake 320ms var(--ease-out); }
+    .choice-btn.wrong::after { animation: mark-in 200ms var(--ease-pop) backwards; }
+    @keyframes shake { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+    /* Feedback line, tally numbers, the floating "+12", the last five seconds */
+    .combo-tag.show { animation: rise-in var(--d-state) var(--ease-out); }
+    .bump { display: inline-block; animation: bump var(--d-state) var(--ease-pop); }
+    @keyframes bump { 40% { transform: scale(1.3); } }
+    .who { position: relative; }
+    .gain { position: absolute; left: 50%; bottom: 0; font: 900 16px/1 var(--num); color: #fff; pointer-events: none; animation: float-up 520ms var(--ease-out) forwards; }
+    @keyframes float-up { from { opacity: 0; transform: translate(26px, 4px); } 30% { opacity: 1; } to { opacity: 0; transform: translate(26px, -22px); } }
+    /* Pause: the board steps back. */
+    .question-card, .choices-grid { transition: opacity var(--d-state) var(--ease-out); }
+    .game-container.paused .question-card, .game-container.paused .choices-grid { opacity: 0.35; }
+    /* End screen: grows in from slightly smaller. */
+    #endScreen { animation: screen-in var(--d-screen) var(--ease-out); }
+    @keyframes screen-in { from { opacity: 0; transform: scale(0.96); } }
+    .review li { animation: rise-in var(--d-state) var(--ease-out) backwards; animation-delay: calc(300ms + var(--i, 0) * 40ms); }
+
     /* Short phones held upright: choices two by two so all four stay on screen. */
     @media (max-height: 740px) and (max-width: 599px) {
       body { padding: 8px; }
@@ -197,7 +245,7 @@
       .choices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: calc(2 * 72px + 10px); }
       .choice-btn { min-height: 72px; border-radius: 26px; }
       .key-hint { left: 14px; top: 14px; transform: none; }
-      .choice-btn.correct::after, .choice-btn.answer::after, .choice-btn.wrong::after { right: 8px; top: 8px; transform: none; width: 24px; height: 24px; font-size: 12px; }
+      .choice-btn.correct::after, .choice-btn.answer::after, .choice-btn.wrong::after { right: 8px; top: 8px; transform: none; width: 24px; height: 24px; font-size: 12px; animation-name: mark-in-corner; }
       .screen-overlay { padding: 18px 14px; border-radius: 28px; }
       .final-score { font-size: 52px; }
     }
@@ -221,7 +269,7 @@
       .choices-grid { grid-area: choices; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; min-height: calc(2 * 62px + 8px); }
       .choice-btn { min-height: 62px; border-radius: 22px; }
       .key-hint { left: 12px; top: 10px; transform: none; }
-      .choice-btn.correct::after, .choice-btn.answer::after, .choice-btn.wrong::after { right: 8px; top: 8px; transform: none; width: 22px; height: 22px; font-size: 11px; }
+      .choice-btn.correct::after, .choice-btn.answer::after, .choice-btn.wrong::after { right: 8px; top: 8px; transform: none; width: 22px; height: 22px; font-size: 11px; animation-name: mark-in-corner; }
       .combo-tag { grid-area: combo; margin-top: 6px; }
       .hud, .notice { max-width: 860px; margin-top: 6px; }
       .screen-overlay { padding: 12px; justify-content: flex-start; border-radius: 26px; }

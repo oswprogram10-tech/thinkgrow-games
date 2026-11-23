@@ -175,7 +175,8 @@ async function openShell(name, startInfo = {}, { clock = false } = {}) {
   const zipPath = join(tmp, `${name}-${built.fileName}`);
   writeFileSync(zipPath, built.zip);
   const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode: 'play', ...startInfo } });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  // Fake-clock runs use reduced motion: CSS animations do not advance on the fake clock, and these tests check rules, not motion.
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, ...(clock ? { reducedMotion: 'reduce' } : {}) });
   const problems = [];
   page.on('pageerror', (err) => problems.push(`pageerror: ${err.message}`));
   page.on('console', (msg) => {
@@ -553,6 +554,41 @@ test('browser: the choices fit on phones (upright and sideways), a 40-character 
           return { card: [card.top, card.bottom], btn: [btn.top, btn.bottom] };
         });
         assert.ok(end.btn[0] >= end.card[0] && end.btn[1] <= end.card[1] && end.btn[1] <= h, `${w}x${h}: 다시 도전하기 ${end.btn} inside the card ${end.card}`);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await alone.close();
+  }
+});
+
+test('browser: motion: right answers pop, wrong ones shake, new choices rise in; reduced motion turns it all off', { skip, timeout: 60000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  const alone = await serveAlone();
+  try {
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion });
+      try {
+        await page.goto(alone.url);
+        await page.locator('#startBtn:not([disabled])').waitFor();
+        await page.click('#startBtn');
+        const rise = await page.locator('.choice-btn').nth(2).evaluate((b) => [getComputedStyle(b).animationName, getComputedStyle(b).animationDelay]);
+        await page.locator('.choice-btn:not([disabled])').first().waitFor({ timeout: 3000 }); // real time: unlocks after 800 ms
+        const right = await rightChoice(page);
+        await page.locator('.choice-btn').nth((right + 1) % 4).click(); // a wrong pick
+        const anim = await page.evaluate(() => ({
+          wrong: getComputedStyle(document.querySelector('.choice-btn.wrong')).animationName,
+          answer: getComputedStyle(document.querySelector('.choice-btn.answer')).animationName,
+          tally: getComputedStyle(document.getElementById('wrongCount')).animationName,
+        }));
+        if (reducedMotion === 'reduce') {
+          assert.deepEqual([rise[0], anim.wrong, anim.answer, anim.tally], ['none', 'none', 'none', 'none']);
+        } else {
+          assert.deepEqual(rise, ['rise-in', '0.08s'], 'the third choice rises in 80 ms after the first');
+          assert.deepEqual(anim, { wrong: 'shake', answer: 'pop', tally: 'bump' });
+        }
       } finally {
         await page.close();
       }
