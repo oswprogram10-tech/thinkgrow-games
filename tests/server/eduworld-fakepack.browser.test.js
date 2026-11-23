@@ -1122,8 +1122,8 @@ t('map view: road corners are round; bridge decks slope with the bridge; railing
     const away = world.adjacency.get(bend.id).map((e) => { const o = e.from === bend.id ? e.b : e.a; return { x: Math.sign(bend.x - o.x), z: Math.sign(bend.z - o.z) }; });
     const outer = { x: away[0].x + away[1].x, z: away[0].z + away[1].z }; // (the corner away from both roads)
     let corner = false;
-    for (const m of meshes(0x7d897e)) { const a = m.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { const dx = a[i] - bend.x, dz = a[i + 2] - bend.z; if (Math.hypot(dx, dz) > 2 && dx * outer.x > 0.8 && dz * outer.z > 0.8) corner = true; } }
-    const edges = meshes(0xd9d2bd), asphalt = meshes(0x7d897e);
+    for (const m of scene.children.filter((m) => m.isMesh && m.material?.userData?.road === 'avenue')) { const a = m.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { const dx = a[i] - bend.x, dz = a[i + 2] - bend.z; if (Math.hypot(dx, dz) > 2 && dx * outer.x > 0.8 && dz * outer.z > 0.8) corner = true; } }
+    const edges = meshes(0xd9d2bd), asphalt = scene.children.filter((m) => m.isMesh && m.material?.userData?.road === 'avenue');
     return { corner, order: edges.every((m) => m.renderOrder < Math.min(...asphalt.map((a) => a.renderOrder)) && m.material.depthWrite === false) };
   });
   assert.deepEqual(ground, { corner: true, order: true });

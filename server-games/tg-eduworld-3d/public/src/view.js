@@ -3,6 +3,28 @@
  // the colours of the kinds of road (map.js ROAD_KINDS) other than the avenue: an alley's asphalt, a sidewalk's pale
  // paving, packed earth, wooden decking, stone paving
  const ROAD_COLORS={alley:0x8b958b,sidewalk:0xd8d0bc,dirt:0xb79c74,deck:0xa98463,stone:0xaaa597};
+ // the patterns on them, drawn once in a canvas (no image files): how many metres one tile covers along the road
+ // and across it, and how the round patches where roads meet take it ('flat': the plain middle of the tile,
+ // for the centre lines; else laid on the ground as it is)
+ const ROAD_PATTERNS={avenue:{along:3,across:20,caps:'flat'},alley:{along:3,across:20,caps:'flat'},sidewalk:{along:1,across:1},dirt:{along:2.5,across:3},deck:{along:1.2,across:2.4},stone:{along:1.2,across:1.2}};
+ let roadTextures=null;
+ function roadTexture(kind){
+  if(!roadTextures)roadTextures=new Map();if(roadTextures.has(kind))return roadTextures.get(kind);
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const g=canvas.getContext('2d'),base=new T.Color(kind==='avenue'?0x7d897e:ROAD_COLORS[kind]);
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647; // (the same pattern every time)
+  const tone=(f,a=1)=>{const c=base.clone().multiplyScalar(f);return 'rgba('+Math.round(Math.min(1,c.r)*255)+','+Math.round(Math.min(1,c.g)*255)+','+Math.round(Math.min(1,c.b)*255)+','+a+')';};
+  g.fillStyle=tone(1);g.fillRect(0,0,128,128);
+  // (x runs along the road, y across it)
+  if(kind==='deck'){for(let i=0;i<4;i++){g.fillStyle=tone(.92+rnd()*.16);g.fillRect(i*32,0,32,128);g.fillStyle=tone(.62);g.fillRect(i*32+30,0,2,128);for(let k=0;k<6;k++){g.fillStyle=tone(.85+rnd()*.1,.5);g.fillRect(i*32+2+rnd()*26,rnd()*128,1,10+rnd()*20);}g.fillStyle=tone(.55);for(const y of [20,108])g.fillRect(i*32+14,y,3,3);}}
+  else if(kind==='stone'){for(let row=0;row<2;row++)for(let k=-1;k<3;k++){const x=k*64+(row?32:0);g.fillStyle=tone(.9+rnd()*.18);g.fillRect(x+2,row*64+2,60,60);}g.fillStyle=tone(.7);for(let row=0;row<2;row++){g.fillRect(0,row*64,128,3);for(let k=0;k<3;k++)g.fillRect(k*64+(row?32:0)-1,row*64,3,64);}}
+  else if(kind==='sidewalk'){g.fillStyle=tone(.82);for(const v of [0,64]){g.fillRect(v,0,2,128);g.fillRect(0,v,128,2);}for(let i=0;i<4;i++){g.fillStyle=tone(.96+rnd()*.06,.6);g.fillRect((i%2)*64+3,Math.floor(i/2)*64+3,59,59);}}
+  else if(kind==='dirt'){g.fillStyle=tone(.86,.5);for(const y of [30,98]){g.fillRect(0,y-7,128,14);}for(let i=0;i<420;i++){g.fillStyle=rnd()<.5?tone(.75,.7):tone(1.15,.7);g.fillRect(rnd()*128,rnd()*128,1+rnd()*2,1+rnd()*2);}}
+  else{ // asphalt (an avenue, an alley): fine grain, and a dashed centre line (at the tile's edge row: the road's middle)
+   for(let i=0;i<500;i++){g.fillStyle=rnd()<.5?tone(.9,.5):tone(1.08,.5);g.fillRect(rnd()*128,rnd()*128,1,1);}
+   g.fillStyle=kind==='alley'?'rgba(236,224,180,.85)':'rgba(240,236,222,.95)';g.fillRect(0,0,64,1);g.fillRect(0,127,64,1);
+   if(kind==='alley'){g.fillStyle=tone(.9,.8);g.fillRect(84,40,22,16);g.fillRect(20,80,14,12);}}
+  const texture=new T.CanvasTexture(canvas);texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.encoding=T.sRGBEncoding;texture.anisotropy=4;roadTextures.set(kind,texture);return texture;
+ }
  class WorldView{
   constructor(canvas,{editor=false,onAssetError=()=>{},onContextChange=()=>{},onSlow=()=>{},onInteriorError=()=>{}}={}){this.onSlow=onSlow;this.onInteriorError=onInteriorError;
    this.canvas=canvas;this.editor=editor;this.onAssetError=onAssetError;this.models=new Map();this.pendingModels=new Map();this.assetErrors=new Map();this.modelTimings=new Map();this.sharedMaterials=new Set();this.modelUseClock=0;this.disposed=false;this.low=false;this.overview=false;this.hash=null;this.layerKey='';this.processKey='none';this.positions=new Map();this.targets=[];this.frames=[];this.started=performance.now();this.firstFrame=null;this.raf=null;this.zoom=1;this.yaw=0;this.tilt=.72;this.drag=null;this.labels=[];this.followTeacher=false;this.editorWalk=false;this.editorWalkPos=null;
@@ -25,6 +47,8 @@
   // so the asphalt always lies over an edge where the two overlap. On a slope the two are only 0.035
   // apart and an edge poked through the asphalt of the crossing road.
   roadLayer(mesh,asphalt){mesh.renderOrder=asphalt?2:1;if(!asphalt)mesh.material.depthWrite=false;return mesh;}
+  // a road surface with its kind's pattern (`make(uvs, tile)` gives the points and fills the tile coordinates)
+  patterned(kind,make){const uvs=[],tile=ROAD_PATTERNS[kind],positions=make(uvs,tile);if(!positions.length)return null;const material=new T.MeshStandardMaterial({map:roadTexture(kind),roughness:1});material.userData.road=kind;const mesh=this.mesh(positions,null,material);mesh.geometry.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));return mesh;}
   mat(color){return new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness:1});}
   // Pixels drawn: at most 1.5x the screen's CSS pixels and at most 2.5 million in all (a 4K classroom TV at 1x would
   // otherwise draw 8.3 million with antialiasing every frame); the light mode draws at most 1x and 1.2 million.
@@ -47,10 +71,11 @@
    if(world.seafloor)this.buildSeafloor(world);
    this.buildCaveInterior(world);
    // `pick`: which roads (by kind: avenues are the ones with none)
-   const ribbon=(width,offset,pick=e=>!e.kind)=>{const positions=[];for(const edge of world.segments){if(edge.type==='bridge'||edge.type==='ramp'||!pick(edge))continue;const pts=(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];const w=edge.width?(width*edge.width/6.4):width;for(let s=0;s+1<pts.length;s++){const pA=pts[s],pB=pts[s+1],length=Math.hypot(pB.x-pA.x,pB.z-pA.z);if(length<1e-6)continue;const dx=(pB.x-pA.x)/length,dz=(pB.z-pA.z)/length,n=Math.ceil(length/1.5);const p=(along,across)=>{const x=pA.x+dx*along-dz*across,z=pA.z+dz*along+dx*across;return [x,M.heightAt(world,x,z)+offset,z];};for(let i=0;i<n;i++)for(const [left,right]of [[-w/2,0],[0,w/2]]){const a=p(length*i/n,left),b=p(length*(i+1)/n,left),c=p(length*i/n,right),d=p(length*(i+1)/n,right);positions.push(...a,...c,...b,...b,...c,...d);}}}return positions;};
+   // `uvs` (a pattern: ROAD_PATTERNS): the tile coordinates of each point, along the road and across it in tiles
+   const ribbon=(width,offset,pick=e=>!e.kind,uvs=null,tile=null)=>{const positions=[];for(const edge of world.segments){if(edge.type==='bridge'||edge.type==='ramp'||!pick(edge))continue;const pts=(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];const w=edge.width?(width*edge.width/6.4):width;let run=0;for(let s=0;s+1<pts.length;s++){const pA=pts[s],pB=pts[s+1],length=Math.hypot(pB.x-pA.x,pB.z-pA.z);if(length<1e-6)continue;const dx=(pB.x-pA.x)/length,dz=(pB.z-pA.z)/length,n=Math.ceil(length/1.5);const p=(along,across)=>{const x=pA.x+dx*along-dz*across,z=pA.z+dz*along+dx*across;return [x,M.heightAt(world,x,z)+offset,z];};const uv=(along,across)=>[(run+along)/tile.along,across/tile.across];for(let i=0;i<n;i++)for(const [left,right]of [[-w/2,0],[0,w/2]]){const a0=length*i/n,a1=length*(i+1)/n,a=p(a0,left),b=p(a1,left),c=p(a0,right),d=p(a1,right);positions.push(...a,...c,...b,...b,...c,...d);if(uvs)uvs.push(...uv(a0,left),...uv(a0,right),...uv(a1,left),...uv(a1,left),...uv(a0,right),...uv(a1,right));}run+=length;}}return positions;};
    // A round patch where roads on the ground meet (or end): each road's strips stop square at the point,
    // which left the outer corner of a bend open and the inner one squared off.
-   const caps=(width,offset,pick=e=>!e.kind)=>{const positions=[],steps=20;
+   const caps=(width,offset,pick=e=>!e.kind,uvs=null,tile=null)=>{const positions=[],steps=20;
     for(const node of world.nodes||[]){
      // (a kind rounds a point where two of its roads meet, or where it is the only road; one road of a kind that
      // meets other kinds ends square there, as it would not bulge into the crossing)
@@ -58,14 +83,14 @@
      const base=M.heightAt(world,node.x,node.z);if(node.y!==undefined&&node.y>base+.25)continue; // (a raised point: a bridge's)
      const r=width/2*Math.max(...ground.map(e=>(e.width||6.4)/6.4)),c=[node.x,base+offset,node.z];
      const at=k=>{const a=k/steps*Math.PI*2,x=node.x+Math.cos(a)*r,z=node.z+Math.sin(a)*r;return [x,M.heightAt(world,x,z)+offset,z];};
-     for(let k=0;k<steps;k++)positions.push(...c,...at(k+1),...at(k));
+     for(let k=0;k<steps;k++){const tri=[c,at(k+1),at(k)];positions.push(...tri.flat());if(uvs)for(const v of tri)uvs.push(...(tile.caps==='flat'?[.25,.5]:[v[0]/tile.along,v[2]/tile.across]));}
     }
     return positions;};
    this.roadLayer(this.mesh([...ribbon(6.4,.08),...caps(6.4,.08)],null,this.mat(0xd9d2bd)),false);
-   this.roadLayer(this.mesh([...ribbon(4.6,.115),...caps(4.6,.115)],null,this.mat(0x7d897e)),true);
+   this.roadLayer(this.patterned('avenue',(uvs,tile)=>[...ribbon(4.6,.115,undefined,uvs,tile),...caps(4.6,.115,undefined,uvs,tile)]),true);
    // the other kinds of road: one surface each, as wide as the road, under an avenue's asphalt where they meet
    for(const [kind,color] of Object.entries(ROAD_COLORS)){const pick=e=>e.kind===kind;if(!world.segments.some(pick))continue;
-    const positions=[...ribbon(6.4,.1,pick),...caps(6.4,.1,pick)];if(positions.length)this.roadLayer(this.mesh(positions,null,this.mat(color)),false);}
+    const layer=this.patterned(kind,(uvs,tile)=>[...ribbon(6.4,.1,pick,uvs,tile),...caps(6.4,.1,pick,uvs,tile)]);if(layer)this.roadLayer(layer,false);void color;}
   }
   buildBridgeStructures(world){
    if(!world.segments||!world.segments.length)return;
