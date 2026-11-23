@@ -582,34 +582,44 @@ for (let i = 0; i < 35; i++) {
 // 템플런 스타일 4종 파워업 아이템 풀
 const ITEM_TYPES = ['SHIELD', 'MAGNET', 'HINT', 'BOOST'];
 
+// The four items: code-made shapes in the style of the models (toon colour, black outline), in the UI's colours.
+const itemGeo = {
+  hex: new THREE.CylinderGeometry(0.46, 0.46, 0.16, 6),
+  hexIn: new THREE.CylinderGeometry(0.26, 0.26, 0.2, 6),
+  arc: new THREE.TorusGeometry(0.3, 0.13, 8, 14, Math.PI),
+  tip: new THREE.BoxGeometry(0.27, 0.2, 0.27),
+  ball: new THREE.SphereGeometry(0.34, 14, 10),
+  stand: new THREE.CylinderGeometry(0.2, 0.26, 0.16, 10),
+  orb: new THREE.SphereGeometry(0.16, 10, 8),
+  feather: [0.62, 0.5, 0.38].map(l => new THREE.BoxGeometry(l, 0.13, 0.1)),
+};
 function createItemMesh(type) {
   const g = new THREE.Group();
-  if (type === 'SHIELD') {
-    const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.06, 8, 16), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
-    ring.rotation.x = Math.PI / 2;
-    g.add(mesh, ring);
-  } else if (type === 'MAGNET') {
-    const base = box(0.7, 0.7, 0.25, 0xef4444);
-    const tipL = box(0.25, 0.3, 0.26, 0xe2e8f0);
-    tipL.position.set(-0.25, -0.3, 0);
-    const tipR = box(0.25, 0.3, 0.26, 0xe2e8f0);
-    tipR.position.set(0.25, -0.3, 0);
-    g.add(base, tipL, tipR);
-  } else if (type === 'HINT') {
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 10), new THREE.MeshLambertMaterial({ color: 0xa855f7 }));
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.05, 8, 16), new THREE.MeshBasicMaterial({ color: 0xe9d5ff }));
-    ring.rotation.x = Math.PI / 3;
-    g.add(orb, ring);
-  } else if (type === 'BOOST') {
-    const core = box(0.3, 0.8, 0.3, 0xf59e0b);
-    const wingL = box(0.6, 0.25, 0.2, 0xfbbf24);
-    wingL.position.set(-0.4, 0.15, 0);
-    wingL.rotation.z = Math.PI / 6;
-    const wingR = box(0.6, 0.25, 0.2, 0xfbbf24);
-    wingR.position.set(0.4, 0.15, 0);
-    wingR.rotation.z = -Math.PI / 6;
-    g.add(core, wingL, wingR);
+  if (type === 'SHIELD') { // a blue hexagon badge
+    const badge = outlined(itemGeo.hex, mat(0x4da2ff));
+    const inner = outlined(itemGeo.hexIn, mat(0xffffff));
+    badge.rotation.x = inner.rotation.x = Math.PI / 2;
+    g.add(badge, inner);
+  } else if (type === 'MAGNET') { // a horseshoe magnet: an orange arc with white tips
+    const arc = outlined(itemGeo.arc, mat(0xfb4903));
+    arc.rotation.z = Math.PI; // open side down
+    const l = outlined(itemGeo.tip, mat(0xffffff)), r = outlined(itemGeo.tip, mat(0xffffff));
+    l.position.set(-0.3, -0.08, 0);
+    r.position.set(0.3, -0.08, 0);
+    g.add(arc, l, r);
+  } else if (type === 'HINT') { // a crystal ball on a stand
+    const ball = outlined(itemGeo.ball, mat(0xc79bff));
+    const stand = outlined(itemGeo.stand, mat(0x4b5563));
+    stand.position.y = -0.38;
+    g.add(ball, stand);
+  } else if (type === 'BOOST') { // a pair of wings around a small orb
+    g.add(outlined(itemGeo.orb, mat(0xfb4903)));
+    for (const side of [-1, 1]) itemGeo.feather.forEach((geo, k) => {
+      const f = outlined(geo, mat(0xffd731));
+      f.position.set(side * (0.42 + k * 0.02), 0.12 - k * 0.15, 0);
+      f.rotation.z = side * (0.35 - k * 0.12);
+      g.add(f);
+    });
   }
   g.position.y = 1.0;
   return g;
@@ -689,16 +699,20 @@ function makeGate() {
 const gates = [makeGate(), makeGate(), makeGate()];
 
 // 결승선 아치
+// The finish: the inflatable race arch over the whole road (Kenney, CC0) and a chequered line under it.
 const finishGroup = new THREE.Group();
-const finishBeam = box(8.2, 0.8, 0.5, 0xf59e0b);
-finishBeam.position.y = 3.6;
-const finishPostL = box(0.5, 3.8, 0.5, 0x334155);
-finishPostL.position.set(-4, 1.9, 0);
-const finishPostR = box(0.5, 3.8, 0.5, 0x334155);
-finishPostR.position.set(4, 1.9, 0);
-const finishLineFloor = box(8.2, 0.05, 1.5, 0xffffff);
-finishLineFloor.position.y = 0.04;
-finishGroup.add(finishBeam, finishPostL, finishPostR, finishLineFloor);
+const checker = document.createElement('canvas');
+checker.width = 256;
+checker.height = 64;
+const checkerCtx = checker.getContext('2d');
+for (let x = 0; x < 16; x++) for (let y = 0; y < 4; y++) {
+  checkerCtx.fillStyle = (x + y) % 2 ? '#14121a' : '#ffffff';
+  checkerCtx.fillRect(x * 16, y * 16, 16, 16);
+}
+const finishLineFloor = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 2.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(checker) }));
+finishLineFloor.rotation.x = -Math.PI / 2;
+finishLineFloor.position.y = 0.05;
+finishGroup.add(model('finishArch'), finishLineFloor);
 finishGroup.visible = false;
 scene.add(finishGroup);
 
@@ -1233,7 +1247,8 @@ function spawnAhead() {
           item.userData.subMeshes[t].visible = (t === itemType);
         });
         attach(item, d, true);
-        item.position.set(lane * LANE_X, getTrackY(d) + 1.0, -d);
+        item.userData.baseY = getTrackY(d) + 1.0;
+        item.position.set(lane * LANE_X, item.userData.baseY, -d);
         item.visible = true;
       }
     } else if (object.type === 'obstacle') {
@@ -1660,7 +1675,7 @@ function update(dt) {
       return;
     }
     item.rotation.y += dt * 2.5;
-    item.position.y = 1.0 + Math.sin(S.time * 3 + u.bobPhase) * 0.25;
+    item.position.y = u.baseY + Math.sin(S.time * 3 + u.bobPhase) * 0.25; // about its height over the road (hills)
 
     if (Math.abs(item.position.z + S.d) < 0.8 && Math.abs(item.position.x - S.x) < 0.95 && S.y < 2.0) {
       u.active = false;
@@ -2149,7 +2164,7 @@ class Batch {
     for (const inst of this.drawn.values()) { inst.visible = inst.count > 0; inst.instanceMatrix.needsUpdate = true; }
   }
 }
-const batches = [new Batch(torches), new Batch(pillars), new Batch(obstacles), new Batch(coins), new Batch(particles), new Batch([ambientGroup]),
+const batches = [new Batch(torches), new Batch(pillars), new Batch(itemPool, { keepInScene: true }), new Batch(obstacles), new Batch(coins), new Batch(particles), new Batch([ambientGroup]),
   new Batch(gates, { keepInScene: true }), new Batch([monsterGroup], { keepInScene: true }), new Batch([finishGroup], { keepInScene: true }),
   new Batch([player], { keepInScene: true })]; // the see-through shield dome stays an ordinary object
 

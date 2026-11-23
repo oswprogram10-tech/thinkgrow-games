@@ -24,6 +24,8 @@ const MODELS = {
   tree: { file: 'basic/tree.glb', fit: ['y', 4.2] },
   // the obstacle to slide under: the inflatable arch of a race track, without the piece of track it stands on
   hoop: { file: 'racing/track-finish.glb', fit: ['x', 2.3], clipY: 0.11 },
+  // the finish: the same arch at its own size (over the whole road), so its outline stays as thin as the others'
+  finishArch: { file: 'racing/track-finish.glb', fit: ['x', 9.6], clipY: 0.11 },
   // the walls at a corner (tiled)
   wallHigh: { file: 'fps/wall-high.glb', fit: ['x', 2.3] },
   // roadside, by theme: desert (rocks, sandstone blocks), space (asteroids, floating discs)
