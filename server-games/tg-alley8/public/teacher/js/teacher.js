@@ -41,7 +41,7 @@ function editorError(text) {
 }
 
 function stageText(stage) {
-  return stage === 0 ? '튜토리얼' : `${stage}번 골목`;
+  return stage === 0 ? '연습 골목' : `${stage}번 골목`; // the students' screen calls stage 0 "연습 골목" too
 }
 
 function studentBadge(s) {
@@ -64,7 +64,7 @@ function applyEndedState(ended) {
   const btn = document.getElementById('btn-end-session');
   banner.hidden = !sessionEnded;
   btn.disabled = sessionEnded;
-  btn.textContent = sessionEnded ? '마감됨' : '🏁 세션 마감';
+  btn.textContent = sessionEnded ? '마감됨' : '세션 마감';
   if (!sessionEnded) statsDismissedAfterEnd = false;
 }
 
@@ -168,7 +168,7 @@ function connect() {
           break;
         case 'all_finished':
           sessionStats = msg.stats;
-          notify('모든 학생이 탈출했어요. 📊 결과 보기로 결과를 볼 수 있어요.');
+          notify('모든 학생이 탈출했어요. "결과 보기"로 결과를 볼 수 있어요.');
           break;
         case 'stats':
           sessionStats = msg.stats;
@@ -190,7 +190,7 @@ function buildRail() {
     const node = document.createElement('div');
     node.className = `stage-node ${i===9 ? 'exit' : ''}`;
     node.innerHTML = `
-      <div class="stage-circle">${i===9 ? '탈출' : (i===0 ? '튜토' : i)}</div>
+      <div class="stage-circle">${i===9 ? '탈출' : (i===0 ? '연습' : i)}</div>
       <div id="avatars-${i}" class="student-avatars"></div>
     `;
     rail.appendChild(node);
@@ -225,7 +225,7 @@ function renderStudentList() {
       <div class="student-avatar">${escapeHtml(init)}</div>
       <div class="student-info">
         <div class="student-name">${escapeHtml(s.name)}</div>
-        <div class="student-meta">현재 ${escapeHtml(stageText(s.stage))} | 틀린 횟수: ${escapeHtml(s.attempts)}회</div>
+        <div class="student-meta"><span>현재 ${escapeHtml(stageText(s.stage))}</span> | <span>틀린 횟수: ${escapeHtml(s.attempts)}회</span></div>
       </div>
       <div class="student-status-badge ${escapeHtml(s.status)}">${escapeHtml(studentBadge(s))}</div>${s.connected === false ? '<span class="conn-tag">접속 끊김</span>' : ''}
     `;
@@ -353,18 +353,24 @@ function showStats(stats) {
   const rankView = document.getElementById('stats-ranking');
   const wrongView = document.getElementById('stats-wrong-bars');
 
+  const ranking = stats.ranking || [];
+  const finishedCount = ranking.filter((r) => r.status === 'finished').length;
+  const totalCount = stats.totalStudents || ranking.length;
+  document.getElementById('stats-summary').innerHTML =
+    `<div class="sum-big"><span class="sum-num">${escapeHtml(finishedCount)}</span><span class="sum-sep">/</span><span class="sum-num">${escapeHtml(totalCount)}</span></div><div class="sum-label">탈출한 학생 / 전체 학생</div>`;
+
   rankView.innerHTML = '';
   let place = 0;
   (stats.ranking || []).forEach((r) => {
     const done = r.status === 'finished';
-    let medal = '–';
+    let medal = '-';
     if (done) {
       place++;
-      medal = place === 1 ? '🥇' : place === 2 ? '🥈' : place === 3 ? '🥉' : `${place}위`;
+      medal = String(place);
     }
     const statusStr = done ? '탈출' : `진행 중(${stageText(r.stage || 0)})`;
     const item = document.createElement('div');
-    item.className = 'rank-item';
+    item.className = done && place <= 3 ? 'rank-item top' : 'rank-item';
     item.innerHTML = `
       <div class="rank-medal">${escapeHtml(medal)}</div>
       <div class="rank-info">

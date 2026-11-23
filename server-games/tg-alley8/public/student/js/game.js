@@ -82,8 +82,8 @@
     const dot = document.getElementById('server-status-dot');
     const pill = document.getElementById('server-status-pill');
     const txt = document.getElementById('server-status-text');
-    if (dot) dot.style.background = ok ? '#10b981' : '#e74c3c';
-    if (pill) pill.style.borderColor = ok ? '#10b981' : '#e74c3c';
+    if (dot) dot.style.background = ok ? '#57f287' : '#ff6b6e';
+    if (pill) pill.style.borderColor = ok ? 'rgba(87, 242, 135, 0.45)' : 'rgba(255, 107, 110, 0.45)';
     if (txt) txt.textContent = text;
     const banner = document.getElementById('conn-banner');
     if (banner) banner.style.display = ((!ok && sessionId) || graphicsLost) ? 'block' : 'none';
@@ -446,6 +446,42 @@
     return lines.length ? lines : [''];
   }
 
+  // --- 지오메트리 도우미: 위치·크기·색을 구워 넣어 하나로 합친다(그리기 호출을 줄이려고) ---
+  function bake(geo, o) {
+    o = o || {};
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    const m = new THREE.Matrix4().compose(
+      new THREE.Vector3().fromArray(o.p || [0, 0, 0]),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler().fromArray(o.r || [0, 0, 0])),
+      new THREE.Vector3().fromArray(o.s || [1, 1, 1])
+    );
+    g.applyMatrix4(m);
+    const n = g.attributes.position.count;
+    const col = new THREE.Color(o.c === undefined ? 0xffffff : o.c);
+    const arr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    if (o.uv) { // [u0, v0, du, dv]: 그림 한 장에서 일부만 쓸 때
+      const uv = g.attributes.uv;
+      for (let i = 0; i < n; i++) uv.setXY(i, o.uv[0] + uv.getX(i) * o.uv[2], o.uv[1] + uv.getY(i) * o.uv[3]);
+    }
+    return g;
+  }
+
+  function mergeGeos(list) {
+    const out = new THREE.BufferGeometry();
+    [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]].forEach(([name, size]) => {
+      let total = 0;
+      list.forEach((g) => { total += g.attributes[name].array.length; });
+      const arr = new Float32Array(total);
+      let off = 0;
+      list.forEach((g) => { arr.set(g.attributes[name].array, off); off += g.attributes[name].array.length; });
+      out.setAttribute(name, new THREE.BufferAttribute(arr, size));
+    });
+    list.forEach((g) => g.dispose());
+    return out;
+  }
+
   // --- 절차적 텍스처 생성기 ---
   const TextureGenerator = {
     createBrick() {
@@ -769,6 +805,195 @@
       return new THREE.CanvasTexture(canvas);
     },
 
+    // --- 밤하늘·야경·빛 효과용 텍스처 ---
+    createSkyDome() {
+      const w = 1024, h = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, h / 2);
+      grad.addColorStop(0, '#0b0e2a'); grad.addColorStop(1, '#1b2160');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h / 2);
+      ctx.fillStyle = '#1b2160'; ctx.fillRect(0, h / 2, w, h / 2);
+      for (let i = 0; i < 150; i++) {
+        // 꼭대기로 갈수록 가로가 좁아지므로 별이 몰리지 않게 위도로 뽑는다
+        const lat = Math.asin(0.25 + Math.random() * 0.75);
+        const x = Math.random() * w;
+        const y = (1 - lat / (Math.PI / 2)) * (h / 2);
+        const bright = i < 14;
+        ctx.fillStyle = bright ? 'rgba(255,255,240,0.95)' : `rgba(220,230,255,${0.35 + Math.random() * 0.4})`;
+        ctx.beginPath();
+        ctx.arc(x, y, bright ? 1.6 : 0.7 + Math.random() * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return new THREE.CanvasTexture(canvas);
+    },
+
+    createWindows() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 256, 256);
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (Math.random() >= 0.2) continue; // 불 켜진 창만 칠한다(emissiveMap이라 검정은 빛나지 않는다)
+          ctx.fillStyle = Math.random() < 0.3 ? '#ffb15a' : '#ffd27a';
+          ctx.fillRect(c * 32 + 7, r * 32 + 6, 18, 20);
+          ctx.fillStyle = 'rgba(0,0,0,0.5)';
+          ctx.fillRect(c * 32 + 15, r * 32 + 6, 2, 20);
+        }
+      }
+      return new THREE.CanvasTexture(canvas);
+    },
+
+    /** 흰색 방사형 그라디언트(색은 material.color로 입힌다): 바닥 빛 웅덩이·가로등 후광·나방 */
+    /** 골목 입구 표시: 투명 바탕에 빛나는 O(초록 고리) 또는 X(빨강) */
+    createExitGlyph(isO) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      const color = isO ? '#57f287' : '#ff6b6e';
+      ctx.strokeStyle = color;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = color;
+      for (const [w, blur] of [[34, 28], [26, 0]]) { // 바깥 번짐 한 번, 선명한 선 한 번
+        ctx.lineWidth = w;
+        ctx.shadowBlur = blur;
+        ctx.beginPath();
+        if (isO) {
+          ctx.arc(128, 128, 78, 0, Math.PI * 2);
+        } else {
+          ctx.moveTo(62, 62); ctx.lineTo(194, 194);
+          ctx.moveTo(194, 62); ctx.lineTo(62, 194);
+        }
+        ctx.stroke();
+      }
+      return new THREE.CanvasTexture(canvas);
+    },
+
+    createGlow() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128; canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.35, 'rgba(255,255,255,0.35)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(canvas);
+    },
+
+    /** 가장자리가 부드러운 흰 사각형(간판 빛 번짐·젖은 길 반사) */
+    createSoftRect() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 64; canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      const img = ctx.createImageData(64, 64);
+      for (let y = 0; y < 64; y++) {
+        for (let x = 0; x < 64; x++) {
+          const nx = Math.abs((x + 0.5) / 32 - 1), ny = Math.abs((y + 0.5) / 32 - 1);
+          const a = Math.pow(Math.max(0, 1 - Math.pow(nx, 3)), 1.5) * Math.pow(Math.max(0, 1 - Math.pow(ny, 3)), 1.5);
+          const i = (y * 64 + x) * 4;
+          img.data[i] = 255; img.data[i + 1] = 255; img.data[i + 2] = 255; img.data[i + 3] = Math.round(a * 255);
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      return new THREE.CanvasTexture(canvas);
+    },
+
+    createGrille() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128; canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#c8cdd2'; ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = '#9aa1a8'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 124, 124);
+      ctx.strokeStyle = '#3d4348'; ctx.lineWidth = 3;
+      [14, 26, 38, 50].forEach((r) => { ctx.beginPath(); ctx.arc(64, 64, r, 0, Math.PI * 2); ctx.stroke(); });
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.beginPath(); ctx.moveTo(64, 64); ctx.lineTo(64 + Math.cos(a) * 50, 64 + Math.sin(a) * 50); ctx.stroke();
+      }
+      ctx.fillStyle = '#2d3338';
+      ctx.beginPath(); ctx.arc(64, 64, 9, 0, Math.PI * 2); ctx.fill();
+      return new THREE.CanvasTexture(canvas);
+    },
+
+    createManhole() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128; canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#2b2e35'; ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = '#555a65'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(64, 64, 58, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(64, 64, 40, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 3;
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath(); ctx.moveTo(16, 64 + i * 14); ctx.lineTo(112, 64 + i * 14); ctx.stroke();
+      }
+      return new THREE.CanvasTexture(canvas);
+    },
+
+    /** 벽 아래 때(위로 갈수록 투명해지는 세로 그라디언트) */
+    createGrime() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 16; canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 128);
+      g.addColorStop(0, 'rgba(8,6,10,0)');
+      g.addColorStop(1, 'rgba(8,6,10,0.75)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 16, 128);
+      return new THREE.CanvasTexture(canvas);
+    },
+
+    /** 벽보 3장을 가로로 나란히 한 장에 그린다(바랜 종이) */
+    createPosters() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 384; canvas.height = 192;
+      const ctx = canvas.getContext('2d');
+      const font = '"Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      // 1: 전단지
+      ctx.fillStyle = '#e8dcc0'; ctx.fillRect(0, 0, 128, 192);
+      ctx.fillStyle = '#c0392b'; ctx.fillRect(0, 0, 128, 54);
+      ctx.fillStyle = '#fff'; ctx.font = `900 30px ${font}`; ctx.fillText('전단지', 64, 28);
+      ctx.fillStyle = '#6b6354';
+      for (let i = 0; i < 6; i++) ctx.fillRect(16, 76 + i * 16, 96 - (i % 3) * 18, 6);
+      // 2: 분실물
+      ctx.fillStyle = '#d9e4ea'; ctx.fillRect(128, 0, 128, 192);
+      ctx.fillStyle = '#2d3436'; ctx.font = `900 34px ${font}`; ctx.fillText('분실물', 192, 32);
+      ctx.fillStyle = '#e17055'; ctx.beginPath(); ctx.arc(192, 98, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2d3436'; ctx.fillRect(152, 150, 80, 8); ctx.fillRect(160, 166, 64, 8);
+      // 3: 동네 소식
+      ctx.fillStyle = '#efe3a8'; ctx.fillRect(256, 0, 128, 192);
+      ctx.fillStyle = '#0984e3';
+      for (let i = 0; i < 4; i++) ctx.fillRect(256, 12 + i * 12, 128, 6);
+      ctx.fillStyle = '#2d3436'; ctx.font = `900 26px ${font}`; ctx.fillText('동네 소식', 320, 82);
+      ctx.fillStyle = '#6b6354';
+      for (let i = 0; i < 4; i++) ctx.fillRect(274, 112 + i * 16, 92, 6);
+      // 바랜 느낌
+      ctx.fillStyle = 'rgba(110,100,80,0.28)'; ctx.fillRect(0, 0, 384, 192);
+      ctx.strokeStyle = 'rgba(60,50,40,0.5)'; ctx.lineWidth = 2;
+      [0, 128, 256].forEach((x) => ctx.strokeRect(x + 1, 1, 126, 190));
+      return new THREE.CanvasTexture(canvas);
+    },
+
+    /** 담 위를 걷는 고양이 옆모습(오른쪽을 본다, 배경은 투명) */
+    createCat() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#000'; ctx.strokeStyle = '#000';
+      ctx.beginPath(); ctx.ellipse(120, 78, 56, 24, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(185, 56, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(170, 44); ctx.lineTo(173, 18); ctx.lineTo(188, 38); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(188, 38); ctx.lineTo(200, 16); ctx.lineTo(204, 46); ctx.fill();
+      ctx.lineWidth = 9; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(68, 74); ctx.bezierCurveTo(30, 80, 22, 42, 44, 22); ctx.stroke();
+      [[84, 96], [104, 98], [142, 96], [162, 98]].forEach(([x, y]) => ctx.fillRect(x, y, 9, 120 - y));
+      const tex = new THREE.CanvasTexture(canvas);
+      return tex;
+    },
+
     createHouse1() {
       const canvas = document.createElement('canvas');
       canvas.width = 1024; canvas.height = 680;
@@ -897,8 +1122,8 @@
     setupScene() {
       const container = document.getElementById('canvas-container');
       this.scene = new THREE.Scene();
-      this.scene.background = new THREE.Color(0x0c0f14);
-      this.scene.fog = new THREE.FogExp2(0x0c0f14, 0.018);
+      this.scene.background = new THREE.Color(0x0b0e2a); // 하늘 돔이 못 그려질 때를 위한 바탕색
+      this.scene.fog = new THREE.FogExp2(0x141a40, 0.018); // 먼 곳이 검정이 아니라 남색으로 흐려지게
 
       this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 200);
       this.camera.rotation.order = 'YXZ';
@@ -933,7 +1158,7 @@
       window.addEventListener('resize', handleResize);
       window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
 
-      const ambientLight = new THREE.AmbientLight(0x273c75, 0.85);
+      const ambientLight = new THREE.AmbientLight(0x2b3270, 0.55);
       this.scene.add(ambientLight);
     }
 
@@ -960,6 +1185,20 @@
       this.textures.house3 = TextureGenerator.createHouse3();
       this.textures.house4 = TextureGenerator.createHouse4();
 
+      // 야경·빛 효과용
+      this.textures.sky = TextureGenerator.createSkyDome();
+      this.textures.windows = TextureGenerator.createWindows();
+      this.textures.windows.wrapS = THREE.RepeatWrapping; this.textures.windows.wrapT = THREE.RepeatWrapping;
+      this.textures.glow = TextureGenerator.createGlow();
+      this.textures.glyphO = TextureGenerator.createExitGlyph(true);
+      this.textures.glyphX = TextureGenerator.createExitGlyph(false);
+      this.textures.softRect = TextureGenerator.createSoftRect();
+      this.textures.grille = TextureGenerator.createGrille();
+      this.textures.manhole = TextureGenerator.createManhole();
+      this.textures.grime = TextureGenerator.createGrime();
+      this.textures.posters = TextureGenerator.createPosters();
+      this.textures.cat = TextureGenerator.createCat();
+
       this.textures.signForward = TextureGenerator.createCorridorSign('⬆ 맞으면(O) 앞으로', true);
       this.textures.signBackward = TextureGenerator.createCorridorSign('⬇ 틀리면(X) 뒤로', false);
     }
@@ -972,7 +1211,7 @@
 
       // 1. 아스팔트 바닥
       const floorGeo = new THREE.PlaneGeometry(streetWidth, streetLength);
-      const floorMat = new THREE.MeshStandardMaterial({ map: this.textures.asphalt, roughness: 0.9 });
+      const floorMat = new THREE.MeshStandardMaterial({ map: this.textures.asphalt, roughness: 0.55, metalness: 0.15 });
       const floor = new THREE.Mesh(floorGeo, floorMat);
       floor.rotation.x = -Math.PI / 2;
       floor.position.set(0, 0, 0);
@@ -1087,7 +1326,376 @@
       // 9. 후방 유턴 연결 통로 (거짓/X 출구 통로, Z = -14 ~ -26)
       this.buildBackwardCorridor(alleyGroup);
 
+      // 10. 입구의 O/X 표시: 앞(+z) 통로 위에 초록 O, 뒤(-z) 통로 위에 빨강 X, 바닥에도 같은 표시
+      this.buildExitMarks(alleyGroup);
+
+      // 11. 야경·소품·빛 효과(게임 판정과 무관한 꾸밈)
+      this.buildSky();
+      this.buildSkyline(alleyGroup);
+      this.buildLightFx(alleyGroup);
+      this.buildProps(alleyGroup);
+      this.buildStageProps(alleyGroup);
+
       this.scene.add(alleyGroup);
+    }
+
+    /** 밤하늘 돔: 위는 짙은 남색, 지평선 쪽은 밝은 남색, 별 몇 개 */
+    buildSky() {
+      const mat = new THREE.MeshBasicMaterial({ map: this.textures.sky, side: THREE.BackSide, fog: false, depthWrite: false });
+      this.sky = new THREE.Mesh(new THREE.SphereGeometry(90, 32, 16), mat);
+      this.sky.renderOrder = -1;
+      this.sky.frustumCulled = false;
+      this.scene.add(this.sky);
+    }
+
+    /** 담 너머 건물 윗부분 실루엣(불 켜진 창 몇 개)과 옥상 물탱크·안테나. 건물 전체가 그리기 1번, 옥상물이 1번. */
+    buildSkyline(parent) {
+      let seed = 7;
+      const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const mat = new THREE.MeshLambertMaterial({ color: 0x161a35, emissive: 0xffffff, emissiveMap: this.textures.windows });
+      const roofMat = new THREE.MeshLambertMaterial({ color: 0x0e1126 });
+      const zs = [-14, -9.1, -3.8, 1.8, 7.4, 14];
+      const sides = [
+        { sign: -1, h: [8.4, 6.8, 9.6, 7.2, 8.8], d: [3.2, 3.5, 3.0, 3.6, 3.3] },
+        { sign: 1, h: [7.0, 9.2, 6.9, 9.0, 7.6], d: [3.4, 3.0, 3.6, 3.1, 3.5] }
+      ];
+      const bodies = [], roofs = [];
+      const roof = (geo, o) => roofs.push(bake(geo, o));
+      sides.forEach((side) => {
+        for (let i = 0; i < 5; i++) {
+          const len = zs[i + 1] - zs[i] - 0.25;
+          const zc = (zs[i] + zs[i + 1]) / 2;
+          const hh = side.h[i] - 3.9;
+          const geo = new THREE.BoxGeometry(side.d[i], hh, len);
+          // 길 쪽 면만 창 무늬의 자리를 건물마다 다르게(텍스처는 한 장을 같이 쓴다)
+          const uv = geo.attributes.uv;
+          const su = len / 5.6, sv = hh / 6;
+          const ou = Math.floor(rnd() * 8) / 8, ov = Math.floor(rnd() * 8) / 8;
+          const from = side.sign < 0 ? 0 : 4; // +x 면(왼쪽 건물) / -x 면(오른쪽 건물)
+          for (let k = from; k < from + 4; k++) uv.setXY(k, ou + uv.getX(k) * su, ov + uv.getY(k) * sv);
+          const top = side.h[i];
+          bodies.push(bake(geo, { p: [side.sign * (2.5 + side.d[i] / 2), 3.9 + hh / 2, zc] }));
+          const rx = side.sign * 3.4;
+          if (side.sign < 0 && i === 2) { // 물탱크 + 안테나
+            roof(new THREE.CylinderGeometry(0.6, 0.6, 1.0, 10), { p: [rx, top + 0.5, zc] });
+            roof(new THREE.ConeGeometry(0.68, 0.4, 10), { p: [rx, top + 1.2, zc] });
+            roof(new THREE.CylinderGeometry(0.025, 0.025, 2.6, 5), { p: [rx - 0.9, top + 1.3, zc + 0.5] });
+            roof(new THREE.BoxGeometry(0.03, 0.03, 0.8), { p: [rx - 0.9, top + 2.2, zc + 0.5] });
+          }
+          if (side.sign > 0 && i === 1) { // 물탱크
+            roof(new THREE.CylinderGeometry(0.55, 0.55, 0.9, 10), { p: [rx, top + 0.45, zc] });
+            roof(new THREE.ConeGeometry(0.62, 0.35, 10), { p: [rx, top + 1.07, zc] });
+          }
+          if (side.sign > 0 && i === 3) { // 안테나
+            roof(new THREE.CylinderGeometry(0.025, 0.025, 3.0, 5), { p: [rx, top + 1.5, zc] });
+            roof(new THREE.BoxGeometry(0.03, 0.03, 1.0), { p: [rx, top + 2.4, zc] });
+            roof(new THREE.BoxGeometry(0.03, 0.03, 0.7), { p: [rx, top + 1.9, zc] });
+          }
+        }
+      });
+      const skyline = new THREE.Mesh(mergeGeos(bodies), mat);
+      skyline.frustumCulled = false;
+      parent.add(skyline);
+      const roofMesh = new THREE.Mesh(mergeGeos(roofs), roofMat);
+      roofMesh.frustumCulled = false;
+      parent.add(roofMesh);
+    }
+
+    /** 가짜 빛: 바닥 빛 웅덩이, 가로등 후광·빛줄기, 간판 번짐, 젖은 길 반사, 나방(실제 조명은 늘리지 않는다) */
+    buildLightFx(parent) {
+      const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false };
+      const lamps = this.lampHeads || [];
+      const flat = [-Math.PI / 2, 0, 0];
+
+      this.poolMat = new THREE.MeshBasicMaterial(Object.assign({
+        map: this.textures.glow, color: 0xffdf9a, opacity: 0.55,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      }, add));
+      parent.add(new THREE.Mesh(mergeGeos(lamps.map((l) => bake(new THREE.PlaneGeometry(3.6, 3.6), { p: [l.x, 0.02, l.z], r: flat }))), this.poolMat));
+
+      this.lampGlows = lamps.map((l, i) => {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({ map: this.textures.glow, color: 0xffe9a8, opacity: 1 }, add)));
+        sp.position.set(l.x, 5.2, l.z);
+        sp.scale.set(1.4, 1.4, 1);
+        parent.add(sp);
+        return sp;
+      });
+
+      // 간판 번짐(가게 간판 띠 앞) + 길바닥 반사 줄무늬
+      const shops = [
+        { z: -9.5, c: 0xb71540 }, { z: -4.5, c: 0x0984e3 }, { z: 4.5, c: 0x20bf6b }, { z: 9.5, c: 0x00d2d3 }
+      ];
+      const faceX = [0, Math.PI / 2, 0];
+      const signMat = new THREE.MeshBasicMaterial(Object.assign({ map: this.textures.softRect, vertexColors: true, opacity: 0.35 }, add));
+      parent.add(new THREE.Mesh(mergeGeos(shops.slice(0, 3).map((s) => bake(new THREE.PlaneGeometry(5.0, 1.1), { p: [-2.1, 2.84, s.z], r: faceX, c: s.c }))), signMat));
+      // 행복세탁 간판만 따로(깜빡인다)
+      this.laundryGlowMat = new THREE.MeshBasicMaterial(Object.assign({ map: this.textures.softRect, color: 0x00d2d3, opacity: 0.35 }, add));
+      const laundryGlow = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 1.1), this.laundryGlowMat);
+      laundryGlow.position.set(-2.1, 2.84, 9.5);
+      laundryGlow.rotation.y = Math.PI / 2;
+      parent.add(laundryGlow);
+
+      const streakMat = new THREE.MeshBasicMaterial(Object.assign({
+        map: this.textures.softRect, vertexColors: true, opacity: 0.18,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      }, add));
+      parent.add(new THREE.Mesh(mergeGeos(shops.map((s) => bake(new THREE.PlaneGeometry(1.2, 4), { p: [-1.5, 0.015, s.z], r: flat, c: s.c }))), streakMat));
+
+      // 나방: 가로등마다 4마리(점 하나로 모아 그린다)
+      this.moths = [];
+      lamps.forEach((l, li) => {
+        for (let k = 0; k < 4; k++) {
+          this.moths.push({ cx: l.x, cz: l.z, r: 0.25 + 0.12 * k, sp: 1.3 + 0.5 * k, ph: li * 1.7 + k * 2.3 });
+        }
+      });
+      const mg = new THREE.BufferGeometry();
+      mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.moths.length * 3), 3));
+      this.mothPoints = new THREE.Points(mg, new THREE.PointsMaterial({
+        map: this.textures.glow, color: 0xfff0b0, size: 0.09, sizeAttenuation: true,
+        transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      this.mothPoints.frustumCulled = false;
+      this.mothPoints.visible = !reduceMotion;
+      parent.add(this.mothPoints);
+      this.updateMoths(0);
+
+      // 담 위를 지나가는 고양이(가끔)
+      const cat = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.0, 0.5),
+        new THREE.MeshBasicMaterial({ map: this.textures.cat, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide })
+      );
+      cat.rotation.y = Math.PI / 2;
+      cat.visible = false;
+      parent.add(cat);
+      // 처음 나타날 때 텍스처를 올리느라 한 번 끊기지 않게 미리 올려 둔다
+      if (this.renderer && this.renderer.initTexture) this.renderer.initTexture(this.textures.cat);
+      this.cat = { mesh: cat, active: false, t: 0, dir: 1, wait: 25 + Math.random() * 20 };
+    }
+
+    /** 전봇대·전선, 에어컨 실외기, 화분, 우체통, 쓰레기봉투, 맨홀, 벽 때, 벽보 */
+    buildProps(parent) {
+      this.propMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+      const g = [];
+      const put = (geo, o) => g.push(bake(geo, o));
+
+      // 전봇대 2개 + 가로대
+      const pz = [-11, 11];
+      pz.forEach((z) => {
+        put(new THREE.CylinderGeometry(0.08, 0.11, 7.5, 8), { p: [1.95, 3.75, z], c: 0x3a3228 });
+        put(new THREE.BoxGeometry(1.1, 0.1, 0.1), { p: [1.95, 7.0, z], c: 0x2a2520 });
+      });
+
+      // 에어컨 실외기 3대(격자는 따로 붙인다)
+      const acs = [[-12.0, 2.6], [2.9, 3.0], [9.2, 2.4]];
+      acs.forEach(([z, y]) => put(new THREE.BoxGeometry(0.35, 0.6, 0.8), { p: [2.025, y, z], c: 0xb9bec3 }));
+      const grille = new THREE.Mesh(
+        mergeGeos(acs.map(([z, y]) => bake(new THREE.PlaneGeometry(0.7, 0.5), { p: [1.846, y, z], r: [0, -Math.PI / 2, 0] }))),
+        new THREE.MeshLambertMaterial({ map: this.textures.grille })
+      );
+      parent.add(grille);
+
+      // 화분 4개(덤불은 낮은 구)
+      [-13, -8.3, 5.8, 12.3].forEach((z) => {
+        put(new THREE.CylinderGeometry(0.2, 0.15, 0.3, 8), { p: [1.95, 0.15, z], c: 0xb5593a });
+        put(new THREE.SphereGeometry(0.24, 6, 5), { p: [1.95, 0.42, z], s: [1, 0.85, 1], c: 0x2f8f4e });
+      });
+
+      // 우체통(오른쪽 벽)
+      put(new THREE.BoxGeometry(0.26, 0.34, 0.22), { p: [2.07, 1.25, -6.4], c: 0xd62d20 });
+      put(new THREE.BoxGeometry(0.02, 0.05, 0.14), { p: [1.93, 1.32, -6.4], c: 0x1a1a1a });
+
+      // 검은 쓰레기봉투 2개(왼쪽 상점 옆)
+      put(new THREE.SphereGeometry(1, 7, 6), { p: [-2.0, 0.17, -11.8], s: [0.3, 0.25, 0.28], c: 0x0d0d12 });
+      put(new THREE.SphereGeometry(1, 7, 6), { p: [-1.78, 0.13, -11.4], s: [0.26, 0.2, 0.24], c: 0x15151b });
+
+      parent.add(new THREE.Mesh(mergeGeos(g), this.propMat));
+
+      // 전선(선분 하나로: 전봇대끼리, 왼쪽 건물 벽, 골목 바깥 끝으로)
+      const V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const wires = [
+        [V(1.5, 7.2, -11), V(1.5, 7.2, 11), 0.9],
+        [V(2.4, 7.2, -11), V(2.4, 7.2, 11), 0.8],
+        [V(1.5, 7.2, -11), V(-2.5, 6.2, -8), 0.6],
+        [V(1.5, 7.2, 11), V(-2.5, 6.0, 9), 0.6],
+        [V(2.4, 7.2, -11), V(2.0, 6.8, -30), 0.5],
+        [V(2.4, 7.2, 11), V(2.0, 6.8, 30), 0.5]
+      ];
+      const pts = [];
+      const N = 16;
+      wires.forEach(([a, b, sag]) => {
+        let prev = null;
+        for (let i = 0; i <= N; i++) {
+          const t = i / N;
+          const p = V(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - sag * 4 * t * (1 - t), a.z + (b.z - a.z) * t);
+          if (prev) pts.push(prev, p);
+          prev = p;
+        }
+      });
+      const wireLines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x0a0c1c }));
+      wireLines.frustumCulled = false;
+      parent.add(wireLines);
+
+      // 맨홀 뚜껑 2개
+      const hole = new THREE.MeshBasicMaterial({ map: this.textures.manhole, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      const flat = [-Math.PI / 2, 0, 0];
+      parent.add(new THREE.Mesh(mergeGeos([
+        bake(new THREE.CircleGeometry(0.45, 24), { p: [0.7, 0.012, -3.5], r: flat }),
+        bake(new THREE.CircleGeometry(0.45, 24), { p: [-0.6, 0.012, 6.0], r: flat })
+      ]), hole));
+
+      // 벽 아래 때(양쪽 벽, 한 번에)
+      const grime = new THREE.Mesh(mergeGeos([
+        bake(new THREE.PlaneGeometry(28, 0.8), { p: [-2.15, 0.4, 0], r: [0, Math.PI / 2, 0] }),
+        bake(new THREE.PlaneGeometry(28, 0.8), { p: [2.15, 0.4, 0], r: [0, -Math.PI / 2, 0] })
+      ]), new THREE.MeshBasicMaterial({
+        map: this.textures.grime, transparent: true, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      }));
+      parent.add(grime);
+
+      // 왼쪽 벽돌 벽 벽보 2장(골목 양 끝, 알림판·표지판에서 멀리)
+      const posterSpots = [[-12.9, 1.7, 0.55, 0.75], [12.9, 1.5, 0.55, 0.75]];
+      parent.add(new THREE.Mesh(mergeGeos(posterSpots.map(([z, y, w, h], i) =>
+        bake(new THREE.PlaneGeometry(w, h), { p: [-2.19, y, z], r: [0, Math.PI / 2, 0], uv: [i / 3, 0, 1 / 3, 1] }))),
+      new THREE.MeshLambertMaterial({ map: this.textures.posters })));
+    }
+
+    /** 골목마다 있거나 없는 소품 5개(라바콘·화분·현수막·스쿠터·상자). 미리 만들어 두고 보이기만 바꾼다. */
+    buildStageProps(parent) {
+      const mk = (list) => {
+        const m = new THREE.Mesh(mergeGeos(list), this.propMat);
+        m.visible = false;
+        parent.add(m);
+        return m;
+      };
+      const cyl = Math.PI / 2;
+      this.stageProps = [
+        // 0: 라바콘(오른쪽)
+        mk([
+          bake(new THREE.ConeGeometry(0.16, 0.6, 10), { p: [1.8, 0.3, 3.0], c: 0xff6b1a }),
+          bake(new THREE.BoxGeometry(0.4, 0.04, 0.4), { p: [1.8, 0.02, 3.0], c: 0x222222 })
+        ]),
+        // 1: 덤으로 놓인 화분
+        mk([
+          bake(new THREE.CylinderGeometry(0.22, 0.17, 0.34, 8), { p: [1.97, 0.17, 1.7], c: 0xb5593a }),
+          bake(new THREE.SphereGeometry(0.27, 6, 5), { p: [1.97, 0.48, 1.7], s: [1, 0.85, 1], c: 0x3da35d })
+        ]),
+        // 2: 골목을 가로지르는 현수막(담 높이보다 위)
+        mk([
+          bake(new THREE.BoxGeometry(4.6, 0.5, 0.02), { p: [0, 4.65, -5.8], c: 0xd63031 }),
+          bake(new THREE.BoxGeometry(4.6, 0.06, 0.03), { p: [0, 4.65, -5.8], c: 0xffeaa7 }),
+          bake(new THREE.BoxGeometry(0.02, 0.4, 0.02), { p: [-2.3, 4.2, -5.8], c: 0x222222 }),
+          bake(new THREE.BoxGeometry(0.02, 0.4, 0.02), { p: [2.3, 4.2, -5.8], c: 0x222222 })
+        ]),
+        // 3: 세워 둔 스쿠터(오른쪽 벽)
+        mk([
+          bake(new THREE.BoxGeometry(0.35, 0.3, 0.8), { p: [1.95, 0.4, -4.7], c: 0x1abc9c }),
+          bake(new THREE.BoxGeometry(0.3, 0.08, 0.4), { p: [1.95, 0.62, -4.9], c: 0x15151b }),
+          bake(new THREE.BoxGeometry(0.06, 0.7, 0.06), { p: [1.95, 0.7, -4.25], c: 0x555b61 }),
+          bake(new THREE.BoxGeometry(0.45, 0.05, 0.05), { p: [1.95, 1.05, -4.25], c: 0x15151b }),
+          bake(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 10), { p: [1.95, 0.17, -4.3], r: [0, 0, cyl], c: 0x15151b }),
+          bake(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 10), { p: [1.95, 0.17, -5.1], r: [0, 0, cyl], c: 0x15151b })
+        ]),
+        // 4: 쌓아 둔 상자(왼쪽 벽)
+        mk([
+          bake(new THREE.BoxGeometry(0.5, 0.5, 0.5), { p: [-1.92, 0.25, 11.2], c: 0x9c6b3a }),
+          bake(new THREE.BoxGeometry(0.5, 0.5, 0.5), { p: [-1.92, 0.25, 11.75], c: 0xa97b45 }),
+          bake(new THREE.BoxGeometry(0.48, 0.48, 0.48), { p: [-1.92, 0.74, 11.47], c: 0x8e5f33 })
+        ])
+      ];
+    }
+
+    /** 골목 번호에 따라 새벽빛(하늘 색조)과 소품을 바꾼다. 새 텍스처·지오메트리는 만들지 않는다. */
+    applyStageLook(stageNum) {
+      const s = Math.max(0, Math.min(8, stageNum | 0));
+      const t = s / 8;
+      if (this.sky) this.sky.material.color.setRGB(1, 1 - 0.16 * t, 1 - 0.05 * t);
+      if (this.scene && this.scene.fog) this.scene.fog.color.lerpColors(new THREE.Color(0x141a40), new THREE.Color(0x2a2050), t * 0.5);
+      if (this.stageProps) this.stageProps.forEach((m, i) => { m.visible = ((s * 3 + i * 5) % 7) < 3; });
+    }
+
+    updateMoths(t) {
+      if (!this.mothPoints) return;
+      const pos = this.mothPoints.geometry.attributes.position;
+      this.moths.forEach((m, i) => {
+        const a = t * m.sp + 0.8 * Math.sin(t * 1.7 + m.ph) + m.ph;
+        pos.setXYZ(i, m.cx + Math.cos(a) * m.r, 5.2 + Math.sin(t * 2.3 + m.ph) * 0.25, m.cz + Math.sin(a) * m.r);
+      });
+      pos.needsUpdate = true;
+    }
+
+    /** 움직이는 분위기(깜빡임, 빛 숨쉬기, 나방, 고양이). 보이는 동안에만 부른다. 움직임 줄이기 설정이면 아무것도 안 한다. */
+    updateAmbience(now, delta) {
+      if (reduceMotion) return;
+      const t = this.ambT = (this.ambT || 0) + delta;
+      if (this.poolMat) this.poolMat.opacity = 0.55 * (1 + 0.05 * Math.sin(t * 1.3));
+      if (this.lampGlows) {
+        this.lampGlows.forEach((sp, i) => {
+          const k = 1.4 * (1 + 0.05 * Math.sin(t * 1.3 + i * 2.1));
+          sp.scale.set(k, k, 1);
+        });
+      }
+      if (this.laundryGlowMat) {
+        // 대부분 켜져 있고 가끔 부드럽게 어두워졌다 돌아온다(시간으로 만든 의사 잡음).
+        // 빠른 점멸은 쓰지 않는다: 밝기 변화는 초당 3번보다 느리다(광과민성 기준).
+        const q = Math.sin(t * 2.1) * Math.sin(t * 5.3 + 1.1) * Math.sin(t * 11.7 + 0.4);
+        const d = Math.min(1, Math.max(0, (q - 0.4) / 0.25));
+        this.laundryGlowMat.opacity = 0.35 * (1 - 0.45 * d * d * (3 - 2 * d));
+      }
+      this.updateMoths(t);
+      const c = this.cat;
+      if (c) {
+        if (!c.active) {
+          c.wait -= delta;
+          if (c.wait <= 0) {
+            c.active = true; c.t = 0;
+            c.dir = Math.random() < 0.5 ? 1 : -1;
+            c.mesh.scale.x = c.dir > 0 ? -1 : 1; // 그림은 오른쪽(-z)을 본다
+            c.mesh.visible = true;
+          }
+        } else {
+          c.t += delta;
+          const k = Math.min(1, c.t / 8);
+          c.mesh.position.set(-2.35, 4.23 + Math.abs(Math.sin(c.t * 9)) * 0.02, c.dir * (-14.5 + 29 * k));
+          if (k >= 1) { c.active = false; c.mesh.visible = false; c.wait = 25 + Math.random() * 20; }
+        }
+      }
+    }
+
+    buildExitMarks(parent) {
+      const plateMat = new THREE.MeshBasicMaterial({ color: 0x0b0e2a });
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 });
+      const plateGeo = new THREE.CircleGeometry(0.92, 32);
+      const ringGeo = new THREE.RingGeometry(0.92, 0.99, 32);
+      const glyphGeo = new THREE.PlaneGeometry(1.6, 1.6);
+      const floorGeo = new THREE.PlaneGeometry(1.8, 1.8);
+      for (const [isO, z, rotY] of [[true, 13.9, Math.PI], [false, -13.9, 0]]) {
+        const tex = isO ? this.textures.glyphO : this.textures.glyphX;
+        const color = isO ? 0x57f287 : 0xff6b6e;
+        // 통로 입구 위 간판: 어두운 원판, 얇은 테, 빛나는 기호, 뒤로 번지는 빛
+        const sign = new THREE.Group();
+        sign.position.set(0, 4.75, z);
+        sign.rotation.y = rotY;
+        const halo = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 3.3), new THREE.MeshBasicMaterial({
+          map: this.textures.glow, color, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        halo.position.z = -0.03;
+        sign.add(halo);
+        sign.add(new THREE.Mesh(plateGeo, plateMat));
+        const ring = new THREE.Mesh(ringGeo, ringMat); ring.position.z = 0.005; sign.add(ring);
+        const glyph = new THREE.Mesh(glyphGeo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+        glyph.position.z = 0.01;
+        sign.add(glyph);
+        parent.add(sign);
+        // 바닥에 칠한 표시(입구 2 m 앞): 아래를 보고 걸어도 보인다
+        const mark = new THREE.Mesh(floorGeo, new THREE.MeshBasicMaterial({
+          map: tex, transparent: true, opacity: 0.8, depthWrite: false,
+          polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+        }));
+        mark.rotation.set(-Math.PI / 2, 0, rotY);
+        mark.position.set(0, 0.025, z > 0 ? 11.9 : -11.9);
+        parent.add(mark);
+      }
     }
 
     addStreetLamp(parent, x, z) {
@@ -1098,6 +1706,7 @@
       pole.position.set(x, 2.75, z);
       parent.add(pole);
 
+      (this.lampHeads = this.lampHeads || []).push({ x: x > 0 ? x - 0.3 : x + 0.3, z });
       const lampHead = new THREE.Mesh(
         new THREE.SphereGeometry(0.16, 8, 8),
         new THREE.MeshBasicMaterial({ color: 0xffea79 })
@@ -1129,7 +1738,8 @@
         new THREE.PlaneGeometry(2.4, 0.6),
         new THREE.MeshBasicMaterial({ map: this.textures.signForward })
       );
-      signMesh.position.set(0, 3.2, 14.1);
+      signMesh.position.set(0, 3.2, 13.95);
+      signMesh.rotation.y = Math.PI; // 골목 쪽(-z)을 본다
       parent.add(signMesh);
 
       const cLight = new THREE.PointLight(0xffb142, 1.2, 12);
@@ -1163,8 +1773,7 @@
         new THREE.PlaneGeometry(2.4, 0.6),
         new THREE.MeshBasicMaterial({ map: this.textures.signBackward })
       );
-      signMesh.position.set(0, 3.2, -14.1);
-      signMesh.rotation.y = Math.PI;
+      signMesh.position.set(0, 3.2, -13.95); // 골목 쪽(+z)을 본다
       parent.add(signMesh);
 
       const cLight = new THREE.PointLight(0xff9f43, 1.2, 12);
@@ -1180,6 +1789,12 @@
     loadStage(stageNum) {
       this.currentStage = stageNum;
       this.drawStage(stageNum);
+      this.applyStageLook(stageNum);
+      // 새 골목: 보이게 되면 문제 카드를 한 번 띄우고, 알림판을 아직 안 본 것으로 한다
+      this.hideQuestionIntro();
+      this.introPending = true;
+      this.boardSeen = false;
+      this.boardSeenTime = 0;
 
       // 셔터 상태 초기화 (열림)
       if (this.shutterFront) this.shutterFront.position.y = 5.5;
@@ -1307,7 +1922,7 @@
           const modalOpen = document.getElementById('explanation-modal').style.display === 'flex' ||
                             document.getElementById('victory-screen').style.display === 'flex';
           if (!modalOpen) {
-            startBtn.innerText = '계속 플레이하기 (클릭)';
+            startBtn.innerText = '이어서 걷기';
             setBlocker(true);
           }
         }
@@ -1431,7 +2046,7 @@
       let lastTouchX = 0;
       let lastTouchY = 0;
       // 버튼과 덮개 창(스크롤하려고 끄는 손가락) 위의 터치는 시선을 돌리지 않는다.
-      const notLookArea = (el) => !(el instanceof Element) || !!el.closest('#touch-controls, .hud-btn, #question-band, #lobby-modal, #blocker, #explanation-modal, #victory-screen, #session-ended-modal');
+      const notLookArea = (el) => !(el instanceof Element) || !!el.closest('#touch-controls, .hud-btn, #board-arrow, #question-band, #lobby-modal, #blocker, #explanation-modal, #victory-screen, #session-ended-modal');
       const findTouch = (list, id) => { for (const t of list) if (t.identifier === id) return t; return null; };
 
       window.addEventListener('touchstart', (e) => {
@@ -1472,6 +2087,7 @@
       const dz = 0 - this.playerPos.z;
       this.yaw = Math.atan2(-dx, -dz);
       this.pitch = 0;
+      this.boardSeen = true;
     }
 
     /** 눌려 있던 키·터치 버튼을 모두 놓는다(창 밖으로 포커스가 나가면 keyup이 오지 않는다). */
@@ -1482,6 +2098,8 @@
     }
 
     setupUIEvents() {
+      const boardArrow = document.getElementById('board-arrow');
+      if (boardArrow) boardArrow.addEventListener('click', () => { if (this.isLocked) this.faceBoard(); });
       const soundBtn = document.getElementById('btn-sound');
       const soundIcon = document.getElementById('sound-icon');
       soundBtn.addEventListener('click', () => {
@@ -1739,7 +2357,78 @@
       this.lastTime = now;
       this.updatePlayerPhysics(delta);
       // 탭이 숨었거나 3D가 창에 덮여 안 보이면 그리지 않는다(저사양 기기의 전지와 열)
-      if (!this.sceneCovered()) this.renderer.render(this.scene, this.camera);
+      if (!this.sceneCovered()) {
+        this.updateAmbience(now, delta);
+        this.renderer.render(this.scene, this.camera);
+        this.updateQuestionCues(delta);
+      } else {
+        this.hideQuestionIntro();
+        this.setBoardArrow(null);
+      }
+    }
+
+    /** 걷는 중일 때만: 새 골목의 문제 카드, 알림판 방향 화살표 */
+    updateQuestionCues(delta) {
+      const walking = this.isLocked && !this.isTransitioning && this.sessionStatus === 'playing' && !sessionEndedNow;
+      if (!walking) { this.setBoardArrow(null); return; }
+      if (this.introPending) { this.introPending = false; this.showQuestionIntro(this.currentStage); }
+      // 알림판 가운데가 화면 안에 있고 6 m 안이면 '보는 중': 0.8초 넘게 보면 이 골목에서는 화살표를 더 띄우지 않는다
+      const v = this.boardProbe || (this.boardProbe = new THREE.Vector3());
+      v.set(-2.15, 1.85, 0).applyMatrix4(this.camera.matrixWorldInverse); // 카메라 공간(앞이 -z)
+      const behind = v.z > -0.1;
+      let onScreen = false;
+      if (!behind) {
+        const ndc = v.clone().applyMatrix4(this.camera.projectionMatrix);
+        onScreen = Math.abs(ndc.x) < 0.9 && Math.abs(ndc.y) < 0.95;
+      }
+      if (onScreen && Math.abs(this.playerPos.z) < 6) {
+        this.boardSeenTime += delta;
+        if (this.boardSeenTime >= 0.8) this.boardSeen = true;
+      }
+      this.setBoardArrow(!this.boardSeen && !onScreen && Math.abs(this.playerPos.z) < 13 ? (v.x < 0 ? 'left' : 'right') : null);
+    }
+
+    setBoardArrow(side) {
+      if (this.boardArrowSide === side) return;
+      this.boardArrowSide = side;
+      const el = document.getElementById('board-arrow');
+      if (!el) return;
+      el.hidden = !side;
+      el.classList.toggle('left', side === 'left');
+      el.classList.toggle('right', side === 'right');
+    }
+
+    showQuestionIntro(stageNum) {
+      const el = document.getElementById('question-intro');
+      if (!el) return;
+      const quiz = quizFor(stageNum);
+      const text = quiz && quiz.question ? quiz.question : '';
+      if (!text) return;
+      document.getElementById('qi-stage').textContent = stageNum === 0 ? '연습 골목' : `${stageNum}번 골목`;
+      document.getElementById('qi-subject').textContent = quiz.subject || '';
+      document.getElementById('qi-text').textContent = text;
+      this.hideQuestionIntro();
+      // 시작 화면이 사라지는 동안(0.3초) 겹치지 않게 조금 뒤에 띄운다.
+      // 읽을 시간: 1.8초에 글자마다 0.03초, 길어도 3.5초. 그다음 문제 띠로 줄어든다.
+      const stay = Math.min(3500, 1800 + text.length * 30);
+      this.introTimer = setTimeout(() => {
+        el.classList.add('show');
+        this.introTimer = setTimeout(leave, stay);
+      }, 350);
+      const leave = () => {
+        el.classList.remove('show');
+        el.classList.add('leave');
+        const band = document.getElementById('question-band');
+        if (band) { band.classList.remove('qb-flash'); void band.offsetWidth; band.classList.add('qb-flash'); }
+        this.introTimer = setTimeout(() => this.hideQuestionIntro(), 400);
+      };
+    }
+
+    hideQuestionIntro() {
+      clearTimeout(this.introTimer);
+      this.introTimer = null;
+      const el = document.getElementById('question-intro');
+      if (el) el.classList.remove('show', 'leave');
     }
   }
 

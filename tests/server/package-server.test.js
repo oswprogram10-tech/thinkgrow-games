@@ -323,11 +323,11 @@ test('package: CLI builds, repeats, and fails with exit code 1 on a bad game', (
 // (tg-eduworld-3d left this list in GAME-S4: it shares lessons now, so its zip and manifest changed.
 // tg-pico left it in GAME-P1: it is being rebuilt as a one-character-per-student game, so its files change.
 // tg-donut left it when its own rework was merged (its game files changed on purpose).)
-// tg-alley8's own files changed in 1.0.1 to 1.3.0 (fixes from docs/reviews/alley8-analysis-2026-11-21.md); its hash
-// is that of 1.3.0, still without content_sharing.
+// tg-alley8's own files changed in 1.0.1 to 1.3.1 (fixes from docs/reviews/alley8-analysis-2026-11-21.md) and in 1.4.0
+// (redesign, docs/design/alley8-design-2026-11-22.md); its hash is that of 1.4.0, still without content_sharing.
 const ZIP_HASHES_BEFORE_SHARING = {
   '_example': 'dfcbe3224592ad554dad064c8b141e1f6a9d6904d78aa0907076e1c5175dad63',
-  'tg-alley8': '03b67fe3b5eb34aa077d1e1b01797ed7af2b2b48c774318d1ea72a8841740491',
+  'tg-alley8': 'adc87dca3b3b5e6399a53f10d6640496ae766dedc30624cb0447f4d3b55f3f74',
 };
 
 test('content_sharing: goes into manifest.permissions and passes the schema', () => {
