@@ -72,13 +72,16 @@
    this.buildCaveInterior(world);
    // `pick`: which roads (by kind: avenues are the ones with none)
    // `uvs` (a pattern: ROAD_PATTERNS): the tile coordinates of each point, along the road and across it in tiles
-   const ribbon=(width,offset,pick=e=>!e.kind,uvs=null,tile=null)=>{const positions=[];for(const edge of world.segments){if(edge.type==='bridge'||edge.type==='ramp'||!pick(edge))continue;const pts=(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];const w=edge.width?(width*edge.width/6.4):width;let run=0;for(let s=0;s+1<pts.length;s++){const pA=pts[s],pB=pts[s+1],length=Math.hypot(pB.x-pA.x,pB.z-pA.z);if(length<1e-6)continue;const dx=(pB.x-pA.x)/length,dz=(pB.z-pA.z)/length,n=Math.ceil(length/1.5);const p=(along,across)=>{const x=pA.x+dx*along-dz*across,z=pA.z+dz*along+dx*across;return [x,M.heightAt(world,x,z)+offset,z];};const uv=(along,across)=>[(run+along)/tile.along,across/tile.across];for(let i=0;i<n;i++)for(const [left,right]of [[-w/2,0],[0,w/2]]){const a0=length*i/n,a1=length*(i+1)/n,a=p(a0,left),b=p(a1,left),c=p(a0,right),d=p(a1,right);positions.push(...a,...c,...b,...b,...c,...d);if(uvs)uvs.push(...uv(a0,left),...uv(a0,right),...uv(a1,left),...uv(a1,left),...uv(a0,right),...uv(a1,right));}run+=length;}}return positions;};
+   // (each road stops where a crossing's surface starts: M.junctions)
+   const J=M.junctions(world),atJunction=new Set(J.list.map(j=>j.id));
+   const ribbon=(width,offset,pick=e=>!e.kind,uvs=null,tile=null)=>{const positions=[];for(const edge of world.segments){if(edge.type==='bridge'||edge.type==='ramp'||!pick(edge))continue;const pts=(edge.points&&edge.points.length>=2)?edge.points:[edge.a,edge.b];const w=edge.width?(width*edge.width/6.4):width;let total=0;for(let s=0;s+1<pts.length;s++)total+=Math.hypot(pts[s+1].x-pts[s].x,pts[s+1].z-pts[s].z);const from=J.trim.get(edge.id+':from')||0,to=total-(J.trim.get(edge.id+':to')||0);let run=0;for(let s=0;s+1<pts.length;s++){const pA=pts[s],pB=pts[s+1],length=Math.hypot(pB.x-pA.x,pB.z-pA.z);if(length<1e-6)continue;const lo=Math.max(0,from-run),hi=Math.min(length,to-run);if(hi-lo<1e-6){run+=length;continue;}const dx=(pB.x-pA.x)/length,dz=(pB.z-pA.z)/length,n=Math.ceil((hi-lo)/1.5);const p=(along,across)=>{const x=pA.x+dx*along-dz*across,z=pA.z+dz*along+dx*across;return [x,M.heightAt(world,x,z)+offset,z];};const uv=(along,across)=>[(run+along)/tile.along,across/tile.across];for(let i=0;i<n;i++)for(const [left,right]of [[-w/2,0],[0,w/2]]){const a0=lo+(hi-lo)*i/n,a1=lo+(hi-lo)*(i+1)/n,a=p(a0,left),b=p(a1,left),c=p(a0,right),d=p(a1,right);positions.push(...a,...c,...b,...b,...c,...d);if(uvs)uvs.push(...uv(a0,left),...uv(a0,right),...uv(a1,left),...uv(a1,left),...uv(a0,right),...uv(a1,right));}run+=length;}}return positions;};
    // A round patch where roads on the ground meet (or end): each road's strips stop square at the point,
    // which left the outer corner of a bend open and the inner one squared off.
    const caps=(width,offset,pick=e=>!e.kind,uvs=null,tile=null)=>{const positions=[],steps=20;
     for(const node of world.nodes||[]){
      // (a kind rounds a point where two of its roads meet, or where it is the only road; one road of a kind that
      // meets other kinds ends square there, as it would not bulge into the crossing)
+     if(atJunction.has(node.id))continue;
      const all=(world.adjacency?.get(node.id)||[]).filter(e=>e.type!=='bridge'&&e.type!=='ramp'),ground=all.filter(pick);if(!ground.length||ground.length<2&&ground.length<all.length)continue;
      const base=M.heightAt(world,node.x,node.z);if(node.y!==undefined&&node.y>base+.25)continue; // (a raised point: a bridge's)
      const r=width/2*Math.max(...ground.map(e=>(e.width||6.4)/6.4)),c=[node.x,base+offset,node.z];
@@ -86,12 +89,22 @@
      for(let k=0;k<steps;k++){const tri=[c,at(k+1),at(k)];positions.push(...tri.flat());if(uvs)for(const v of tri)uvs.push(...(tile.caps==='flat'?[.25,.5]:[v[0]/tile.along,v[2]/tile.across]));}
     }
     return positions;};
-   this.roadLayer(this.mesh([...ribbon(6.4,.08),...caps(6.4,.08)],null,this.mat(0xd9d2bd)),false);
+   // A crossing's surface (M.junctions): its outline (`inner`: an avenue crossing's asphalt, inside the pale kerbs)
+   // in rings from the middle, so it follows the ground as the roads' strips do.
+   const crossing=(kind,offset,shape,uvs=null,tile=null)=>{const positions=[],y=(x,z)=>M.heightAt(world,x,z)+offset;
+    const tri=(a,b,c)=>{if((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0])>0)[b,c]=[c,b];positions.push(...a,...b,...c);if(uvs)for(const v of [a,b,c])uvs.push(...(tile.caps==='flat'?[.25,.5]:[v[0]/tile.along,v[2]/tile.across]));};
+    for(const j of J.list){if(j.kind!==kind)continue;const pts=shape(j),c=[j.x,y(j.x,j.z),j.z],ring=p=>{const x=(j.x+p.x)/2,z=(j.z+p.z)/2;return [x,y(x,z),z];},edge=p=>[p.x,y(p.x,p.z),p.z];
+     for(let k=0;k<pts.length;k++){const p=pts[k],q=pts[(k+1)%pts.length],mp=ring(p),mq=ring(q),P=edge(p),Q=edge(q);tri(c,mq,mp);tri(mp,mq,Q);tri(mp,Q,P);}}
+    return positions;};
+   this.roadLayer(this.mesh([...ribbon(6.4,.08),...caps(6.4,.08),...crossing('avenue',.08,j=>j.outline)],null,this.mat(0xd9d2bd)),false);
    // (a map without avenues has no asphalt to draw: patterned gives none)
-   const asphalt=this.patterned('avenue',(uvs,tile)=>[...ribbon(4.6,.115,undefined,uvs,tile),...caps(4.6,.115,undefined,uvs,tile)]);if(asphalt)this.roadLayer(asphalt,true);
+   const asphalt=this.patterned('avenue',(uvs,tile)=>[...ribbon(4.6,.115,undefined,uvs,tile),...caps(4.6,.115,undefined,uvs,tile),...crossing('avenue',.115,j=>j.inner,uvs,tile)]);if(asphalt)this.roadLayer(asphalt,true);
    // the other kinds of road: one surface each, as wide as the road, under an avenue's asphalt where they meet
    for(const [kind,color] of Object.entries(ROAD_COLORS)){const pick=e=>e.kind===kind;if(!world.segments.some(pick))continue;
-    const layer=this.patterned(kind,(uvs,tile)=>[...ribbon(6.4,.1,pick,uvs,tile),...caps(6.4,.1,pick,uvs,tile)]);if(layer)this.roadLayer(layer,false);void color;}
+    const layer=this.patterned(kind,(uvs,tile)=>[...ribbon(6.4,.1,pick,uvs,tile),...caps(6.4,.1,pick,uvs,tile),...crossing(kind,.1,j=>j.outline,uvs,tile)]);if(layer)this.roadLayer(layer,false);void color;}
+   // zebra crossings on the avenues into a crossing, over the asphalt
+   const zebra=[];for(const j of J.list)for(const bar of j.crossings){const v=bar.map(p=>[p.x,M.heightAt(world,p.x,p.z)+.13,p.z]);for(const [a,b,c] of [[v[0],v[1],v[2]],[v[0],v[2],v[3]]]){const flip=(b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0])>0;zebra.push(...a,...(flip?c:b),...(flip?b:c));}}
+   if(zebra.length){const material=this.mat(0xf1efe6);material.polygonOffset=true;material.polygonOffsetFactor=-2;material.polygonOffsetUnits=-2;material.depthWrite=false;material.userData.zebra=true;this.mesh(zebra,null,material).renderOrder=3;}
   }
   buildBridgeStructures(world){
    if(!world.segments||!world.segments.length)return;

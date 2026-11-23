@@ -320,10 +320,72 @@ function attachWater(world,areas){
   return candidates.sort((a,b)=>a.height-b.height)[0];
  }
 
+ // Junctions (as in a city builder): where three or more roads on the ground meet, or two that differ in kind
+ // or width, each road stops short of the point and one surface fills the crossing, its kerbs curving from one
+ // road's edge to the next. Two roads running on almost straight that differ only in width taper into each
+ // other over 3 m. (Drawn by view.js. A dead end and a bend of one kind and width
+ // keep their round patch.)
+ const JUNCTION_RANK=['avenue','stone','alley','sidewalk','deck','dirt'],AVENUE_INNER=4.6/6.4,junctionCache=new WeakMap();
+ function along(pts,d){let run=0;for(let i=0;i+1<pts.length;i++){const a=pts[i],b=pts[i+1],l=Math.hypot(b.x-a.x,b.z-a.z);if(run+l>=d&&l>1e-9){const t=(d-run)/l;return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};}run+=l;}return pts[pts.length-1];}
+ function junctions(world){
+  if(junctionCache.has(world))return junctionCache.get(world);
+  const list=[],trim=new Map(),index=new Map();
+  for(const node of world.nodes||[]){
+   const ground=(world.adjacency?.get(node.id)||[]).filter(e=>e.type!=='bridge'&&e.type!=='ramp'&&e.from!==e.to);if(ground.length<2)continue;
+   if(node.y!==undefined&&node.y>heightAt(world,node.x,node.z)+.25)continue; // (a raised point: a bridge's)
+   const arms=[];
+   for(const edge of ground){
+    let pts=edge.points&&edge.points.length>=2?edge.points:[edge.a,edge.b];const end=edge.from===node.id?'from':'to';if(end==='to')pts=[...pts].reverse();
+    let total=0;for(let i=0;i+1<pts.length;i++)total+=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].z-pts[i].z);if(total<.5)continue;
+    const p=along(pts,Math.min(2,total*.5)),l=Math.hypot(p.x-node.x,p.z-node.z);if(l<1e-6)continue;
+    const width=edge.width||6.4;arms.push({edge,end,pts,total,dir:{x:(p.x-node.x)/l,z:(p.z-node.z)/l},hw:width/2,width,kind:edge.kind||'avenue'});
+   }
+   if(arms.length<2||arms.length===2&&arms[0].kind===arms[1].kind&&Math.abs(arms[0].width-arms[1].width)<.01)continue;
+   arms.sort((a,b)=>Math.atan2(a.dir.z,a.dir.x)-Math.atan2(b.dir.z,b.dir.x));
+   const straight=arms.length===2&&arms[0].dir.x*arms[1].dir.x+arms[0].dir.z*arms[1].dir.z<-Math.cos(Math.PI/6),maxHw=Math.max(...arms.map(a=>a.hw));
+   let s=maxHw+1;
+   if(!straight)for(let i=0;i<arms.length;i++){const a=arms[i],b=arms[(i+1)%arms.length];let gap=Math.atan2(b.dir.z,b.dir.x)-Math.atan2(a.dir.z,a.dir.x);if(gap<=0)gap+=Math.PI*2;if(gap<Math.PI)s=Math.max(s,Math.max(a.hw,b.hw)/Math.tan(gap/2)+.6);}
+   s=Math.min(s,14);
+   for(const arm of arms){arm.s=round(Math.min(straight?1.5:s,arm.total*.45));trim.set(arm.edge.id+':'+arm.end,arm.s);}
+   const kind=JUNCTION_RANK.find(k=>arms.some(a=>a.kind===k))||'avenue';
+   // the outline: each road's two corners where it stops, joined to the next road's by a curve that bends
+   // toward the point where their edges would cross (a straight line where they would not, as across a T)
+   const outline=half=>{const out=[];
+    const corner=(arm,side)=>{const h=half(arm),c={x:node.x+arm.dir.x*arm.s,z:node.z+arm.dir.z*arm.s};return {x:c.x-arm.dir.z*h*side,z:c.z+arm.dir.x*h*side};};
+    for(let i=0;i<arms.length;i++){const a=arms[i],b=arms[(i+1)%arms.length],L=corner(a,1),R=corner(b,-1);out.push(corner(a,-1),L);
+     const det=a.dir.x*b.dir.z-a.dir.z*b.dir.x;let control=null;
+     if(Math.abs(det)>.05){const dx=R.x-L.x,dz=R.z-L.z,t=(dx*b.dir.z-dz*b.dir.x)/det,u=(dx*a.dir.z-dz*a.dir.x)/det;if(t<=0&&u<=0&&-t<s*4&&-u<s*4)control={x:L.x+a.dir.x*t,z:L.z+a.dir.z*t};}
+     if(control)for(let k=1;k<6;k++){const t=k/6,m=1-t;out.push({x:m*m*L.x+2*m*t*control.x+t*t*R.x,z:m*m*L.z+2*m*t*control.z+t*t*R.z});}
+    }
+    return out.map(p=>({x:round(p.x),z:round(p.z)}));};
+   const junction={id:node.id,x:node.x,z:node.z,kind,arms:arms.map(a=>({edge:a.edge.id,end:a.end,s:a.s,dir:a.dir,width:a.width,kind:a.kind})),outline:outline(a=>a.hw),crossings:[]};
+   if(kind==='avenue')junction.inner=outline(a=>a.kind==='avenue'?a.hw*AVENUE_INNER:a.hw);
+   junction.zebras=arms.length>=3?arms.filter(a=>a.kind==='avenue').map(a=>({arm:a,node})):[];
+   list.push(junction);
+   let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;for(const p of junction.outline){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);}
+   junction.box={minX,maxX,minZ,maxZ};
+   for(let bz=Math.floor(minZ/CELL);bz<=Math.floor(maxZ/CELL);bz++)for(let bx=Math.floor(minX/CELL);bx<=Math.floor(maxX/CELL);bx++){const id=key(bx,bz);if(!index.has(id))index.set(id,[]);index.get(id).push(junction);}
+  }
+  // zebra crossings over each avenue into a crossing of three or more roads: bars along the road, 0.45 m wide
+  // every 0.9 m across its asphalt, just past where the road meets the crossing; up to 2.4 m long, in the road
+  // left between the two crossings at its ends (shared, when both ends have one), none under 1.1 m
+  const wants=new Set(list.flatMap(j=>j.zebras.map(z=>z.arm.edge.id+':'+z.arm.end)));
+  for(const j of list){for(const {arm,node} of j.zebras){const other=arm.edge.id+':'+(arm.end==='from'?'to':'from'),free=arm.total-arm.s-(trim.get(other)||0),length=Math.min(2.4,free/(wants.has(other)?2:1)-.4);if(length<1.1)continue;
+    const h=arm.hw*AVENUE_INNER-.3,n=Math.floor((h*2+.45)/.9),at=(a,x)=>({x:round(node.x+arm.dir.x*a-arm.dir.z*x),z:round(node.z+arm.dir.z*a+arm.dir.x*x)});
+    for(let k=0;k<n;k++){const c=-(n-1)*.45+k*.9;j.crossings.push([at(arm.s+.2,c-.225),at(arm.s+.2,c+.225),at(arm.s+.2+length,c+.225),at(arm.s+.2+length,c-.225)]);}}
+   delete j.zebras;}
+  const result={list,trim,index};junctionCache.set(world,result);return result;
+ }
+ function inside(points,x,z){let hit=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const a=points[i],b=points[j];if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)hit=!hit;}return hit;}
+ // the crossing at a point, if it lies on one
+ function junctionAt(world,x,z){for(const j of junctions(world).index.get(key(Math.floor(x/CELL),Math.floor(z/CELL)))||[]){if(x<j.box.minX||x>j.box.maxX||z<j.box.minZ||z>j.box.maxZ)continue;if(inside(j.outline,x,z))return j;}return null;}
+
  function walkable(world,x,z,closures=[],currentY=null){
   if(!Number.isFinite(x)||!Number.isFinite(z))return false;
   const surface=roadSurfaceAt(world,x,z,currentY,closures);
   if(surface)return true;
+  // (a crossing's curved kerbs (junctions) are drawn but not walked on: they round off the corner of the block,
+  // where saved lessons may already have a building whose footprint lessons.js checks is off the road)
   return onLand(world,x,z)&&!inWater(world,x,z)&&!closureCollision(x,z,closures)&&nearby(world,x,z).some(edge=>edgeDistance(x,z,edge)<=edgeHalfRoad(edge));
  }
 
@@ -671,5 +733,5 @@ function attachWater(world,areas){
   if(map.roadMode==='auto')delete hashMap.roadMode;if(map.buildMode==='town'||!map.buildMode)delete hashMap.buildMode;
   world.terrainHash=Core.fingerprint({seed,map:hashMap,cells,heights,roads:segments});world.fingerprint=world.terrainHash;if(cache.size>=20)cache.delete(cache.keys().next().value);cache.set(cacheKey,world);return world;
  }
- return Object.freeze({VERSION,ROAD_LIMITS,ROAD_KINDS,ROAD_WIDTH,AUTO_WIDTH,anchorsFor,CELL,HALF_ROAD,MAX_GRADE,SHAPES,RELIEFS,LAYOUTS,TERRAINS,defaults,normalize,normalizeRoadGraph,normalizeRoadGraphV2,sampleCurve,edgeDistance,edgeHalfRoad,generate,heightAt,onLand,walkable,canStep,path,pointDistance,polylineDistance,signedPolylineDistance,distanceToWater,attachWater,attachSeafloor,seafloorDepthAt,inWater,braidedRivers,groundStyle,edgeKey,closureCollision,roadSurfaceAt,edgeElevation});
+ return Object.freeze({VERSION,ROAD_LIMITS,ROAD_KINDS,ROAD_WIDTH,AUTO_WIDTH,anchorsFor,CELL,HALF_ROAD,MAX_GRADE,SHAPES,RELIEFS,LAYOUTS,TERRAINS,defaults,normalize,normalizeRoadGraph,normalizeRoadGraphV2,sampleCurve,edgeDistance,edgeHalfRoad,generate,heightAt,onLand,walkable,canStep,path,pointDistance,polylineDistance,signedPolylineDistance,distanceToWater,attachWater,attachSeafloor,seafloorDepthAt,inWater,braidedRivers,groundStyle,edgeKey,closureCollision,roadSurfaceAt,edgeElevation,junctions,junctionAt});
 });

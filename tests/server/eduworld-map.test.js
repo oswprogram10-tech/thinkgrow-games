@@ -450,3 +450,44 @@ test('eduworld map: styled automatic roads keep their bridges 6.4 wide; widths o
   const lesson = L.defaultLesson('english', 731204);
   assert.throws(() => L.validateDraft({ ...lesson, map: { ...lesson.map, roads: { main: { kind: 'avenue', width: 7.4 }, side: { kind: 'alley', width: 4 } } } }), /MAP_SETTINGS/);
 });
+
+// Junctions (map.js junctions): where three or more roads on the ground meet, or two that differ, the roads stop
+// short and one surface fills the crossing, its kerbs curving from road to road; it takes the first kind of
+// avenue, stone, alley, sidewalk, deck, dirt among its roads. Bends of one kind and width and dead ends have none.
+test('eduworld map: junctions where roads of different kinds and widths meet', () => {
+  const manual = (nodes, segments) => M.generate(5, { ...M.defaults(), elevation: 2, roadMode: 'manual', roadGraph: { version: 2, nodes, segments } });
+  const cross = manual([{ id: 'c', x: 0, z: 0 }, { id: 'e', x: 24, z: 0 }, { id: 'w', x: -24, z: 0 }, { id: 'n', x: 0, z: 24 }, { id: 's', x: 0, z: -30 }],
+    [{ id: '1', from: 'c', to: 'e', width: 6.4 }, { id: '2', from: 'w', to: 'c', width: 6.4 }, { id: '3', from: 'c', to: 'n', width: 4, kind: 'alley' }, { id: '4', from: 's', to: 'c', width: 3, kind: 'dirt' }]);
+  const J = M.junctions(cross);
+  assert.equal(J, M.junctions(cross), 'worked out once per world');
+  assert.deepEqual(J.list.map((j) => [j.id, j.kind, j.arms.length]), [['c', 'avenue', 4]], 'none at the dead ends');
+  const j = J.list[0];
+  // each road stops where the widest one's edge is, and a metre on; the trims are by road end
+  assert.deepEqual([...J.trim.entries()].sort(), [['1:from', 4.2], ['2:to', 4.2], ['3:from', 4.2], ['4:to', 4.2]]);
+  // the outline goes round the point (no step back), and its curved kerbs bend into each corner of the block
+  const turn = j.outline.map((p) => Math.atan2(p.z, p.x));
+  assert.equal(turn.filter((a, i) => { let d = turn[(i + 1) % turn.length] - a; if (d < -Math.PI) d += Math.PI * 2; return d < 0; }).length, 0);
+  assert.ok(M.junctionAt(cross, 2.2, -3.3) && !M.junctionAt(cross, 4, 4), 'the kerb between the avenue and the dirt road');
+  // an avenue crossing's asphalt sits inside pale kerbs; zebra crossings lie on the two avenues only
+  assert.ok(j.inner && j.inner.length === j.outline.length);
+  assert.ok(j.crossings.length > 0 && j.crossings.every((bar) => bar.every((p) => Math.abs(p.z) <= 3.2 * 4.6 / 6.4 && Math.abs(p.x) > 4)), 'bars over the avenues\' asphalt');
+  // the curved kerbs are drawn, not walked on: they round off the block's corner, where a saved lesson may have a building
+  assert.equal(M.walkable(cross, 2.2, -3.3), false);
+  // two roads of one kind and width: a bend keeps its round patch; a change of width on the way tapers over 3 m
+  const bend = manual([{ id: 'a', x: -24, z: 0 }, { id: 'c', x: 0, z: 0 }, { id: 'b', x: 0, z: 24 }], [{ id: '1', from: 'a', to: 'c', width: 6.4 }, { id: '2', from: 'c', to: 'b', width: 6.4 }]);
+  assert.equal(M.junctions(bend).list.length, 0);
+  const taper = M.junctions(manual([{ id: 'a', x: -24, z: 0 }, { id: 'c', x: 0, z: 0 }, { id: 'b', x: 24, z: 1 }], [{ id: '1', from: 'a', to: 'c', width: 8 }, { id: '2', from: 'c', to: 'b', width: 4, kind: 'alley' }])).list;
+  assert.deepEqual(taper.map((t) => [t.kind, t.outline.length, t.arms.map((a) => a.s)]), [['avenue', 4, [1.5, 1.5]]]);
+  const stone = M.junctions(manual([{ id: 'a', x: -24, z: 0 }, { id: 'c', x: 0, z: 0 }, { id: 'b', x: 0, z: 24 }], [{ id: '1', from: 'a', to: 'c', width: 3, kind: 'dirt' }, { id: '2', from: 'c', to: 'b', width: 4.5, kind: 'stone' }])).list;
+  assert.deepEqual(stone.map((t) => [t.kind, Boolean(t.inner), t.crossings.length]), [['stone', false, 0]]);
+});
+
+test('eduworld map: zebra crossings at both ends of a short block share it', () => {
+  const world = M.generate(11, M.defaults()), J = M.junctions(world).list;
+  const bars = J.flatMap((j) => j.crossings.map((bar) => ({ j: j.id, minX: Math.min(...bar.map((p) => p.x)), maxX: Math.max(...bar.map((p) => p.x)), minZ: Math.min(...bar.map((p) => p.z)), maxZ: Math.max(...bar.map((p) => p.z)) })));
+  assert.ok(J.length > 20 && bars.length > 100, `${J.length} junctions, ${bars.length} bars`);
+  for (let a = 0; a < bars.length; a++) for (let b = a + 1; b < bars.length; b++) {
+    const p = bars[a], q = bars[b];
+    assert.ok(p.maxX <= q.minX + 1e-6 || q.maxX <= p.minX + 1e-6 || p.maxZ <= q.minZ + 1e-6 || q.maxZ <= p.minZ + 1e-6, `bars of ${p.j} and ${q.j} overlap`);
+  }
+});
