@@ -47,6 +47,22 @@
 2. `scripts/eduworld_asset_pack.py`로 팩을 다시 만들고, 런북(`docs/game-modules/runbooks/eduworld-asset-pack.md`)대로 버킷에 올린다.
 3. 새 빌드의 `asset-pack.json`을 이 게임의 `data/asset-pack.json`으로 복사한다. 위 해시와 같아야 한다.
 
+### 확인한 것 (2026-11-25)
+
+- **아직 올릴 곳이 없다:** 운영 프로젝트 `schoolclassscorecheck`에는 에셋 팩 버킷이 없다.
+  - 버킷 6개(app-converter, builds, media, retention-backups, server-game-build, _cloudbuild)를 읽기만 해서 봤다.
+  - `media`와 `server-game-build`에도 `packs/`·`blobs/`가 없다.
+  - 즉 런북 2·3단계(버킷 만들기, 팩 올리기)가 아직 안 됐다. 지금 운영에서는 캐릭터뿐 아니라 팩의 모든 모델이 불려오지 않는다.
+- **팩은 이 클라우드 환경에서 만들 수 있다.**
+  - 앱 저장소 사본의 원본 자료 6,070개(실제 GLB, LFS 포인터 아님)로 `scripts/eduworld_asset_pack.py build`를 돌렸다. 30초 걸렸다.
+  - 결과가 런북의 측정값과 같다: 고유 조각 6,059개, 압축 후 289,438,138 B, 목록 조각 13개.
+  - 함께 나온 `asset-catalog.json`·`asset-pack.json`은 이 게임 저장소의 파일과 바이트까지 같다.
+- **캐릭터를 넣은 팩도 만들 수 있다.**
+  - 원본을 하드 링크로 복사하고 `characters/players/`에 4개를 더해 build했다: 6,074개(목록 6,031 + files 43), 압축 후 291,800,709 B.
+  - 이때 나온 `asset-pack.json`을 그대로 `data/asset-pack.json`으로 넣었다. 항목 순서까지 도구 출력과 같다.
+- **`pack.json`은 다시 올리지 않아도 된다.** 실제 런처(`cloud/server_game_assets.js`)는 `pack.json` 목록을 보지 않고, 해시로 `blobs/`에서 받는다.
+  - 다만 다음에 팩을 다시 만들 때도 4개가 빠지지 않게, 앱 저장소의 원본 자료(`characters/players/`)에 넣어 두어야 한다.
+
 ## 4. Meshy 설정과 비용 (2026-11-25, 남은 크레딧 850)
 
 | 단계 | 설정 | 크레딧 |

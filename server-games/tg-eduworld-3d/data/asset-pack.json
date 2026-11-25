@@ -46,6 +46,22 @@
    "hash": "308b9721982cae58eb01abbf7a72e8093327480135ddf431a70c4c347730cf5e",
    "bytes": 149648
   },
+  "characters/players/ew3d-player-kid1-v1.glb": {
+   "hash": "ba44638b3ebaa3130a858c0afee9d42b24a6fb292c069f4f314af24f5cf732bb",
+   "bytes": 874372
+  },
+  "characters/players/ew3d-player-kid2-v1.glb": {
+   "hash": "d9f0607f212febab8283c6b0f999b2d0cc91768dcc07e08e46a78c977bed72ea",
+   "bytes": 833960
+  },
+  "characters/players/ew3d-player-kid3-v1.glb": {
+   "hash": "995e20e05add32e50a1208402f75d641ae5b45260efe8dbb2c7576d70d6e1573",
+   "bytes": 904852
+  },
+  "characters/players/ew3d-player-kid4-v1.glb": {
+   "hash": "6c414877a5581a0279ebd4d2e6068c3e05a42e4b623efc405ff50ec2f47cbf56",
+   "bytes": 886460
+  },
   "interiors/pilot-courtyard-v1.glb": {
    "hash": "8b845b5c6659c05d08440aee81ebfffccd3d5a439d9fd72641fd1704a90170db",
    "bytes": 19744
@@ -157,22 +173,6 @@
   "terrain/ew3d-ter-coa-sea-arch-001-v1-1.glb": {
    "hash": "32d4e249c8fcc75427cdd978765a72b0409559520f93d4dd15cac6c8bb58a26a",
    "bytes": 45980
-  },
-  "characters/players/ew3d-player-kid1-v1.glb": {
-   "hash": "ba44638b3ebaa3130a858c0afee9d42b24a6fb292c069f4f314af24f5cf732bb",
-   "bytes": 874372
-  },
-  "characters/players/ew3d-player-kid2-v1.glb": {
-   "hash": "d9f0607f212febab8283c6b0f999b2d0cc91768dcc07e08e46a78c977bed72ea",
-   "bytes": 833960
-  },
-  "characters/players/ew3d-player-kid3-v1.glb": {
-   "hash": "995e20e05add32e50a1208402f75d641ae5b45260efe8dbb2c7576d70d6e1573",
-   "bytes": 904852
-  },
-  "characters/players/ew3d-player-kid4-v1.glb": {
-   "hash": "6c414877a5581a0279ebd4d2e6068c3e05a42e4b623efc405ff50ec2f47cbf56",
-   "bytes": 886460
   }
  }
 }
