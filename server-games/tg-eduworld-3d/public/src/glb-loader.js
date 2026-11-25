@@ -104,6 +104,15 @@
       if (source === 'TEXCOORD_0' && attribute.width !== 2) fail('UV');
       geometry.setAttribute(target, new T.BufferAttribute(attribute.values, attribute.width));
     }
+    // a skinned model's bones and their weights (four per point)
+    let skinned = false;
+    if (primitive.attributes.JOINTS_0 !== undefined && primitive.attributes.WEIGHTS_0 !== undefined) {
+      const joints = readAccessor(json, binary, primitive.attributes.JOINTS_0), weights = readAccessor(json, binary, primitive.attributes.WEIGHTS_0);
+      if (joints.width !== 4 || weights.width !== 4 || joints.count !== weights.count) fail('SKIN');
+      geometry.setAttribute('skinIndex', new T.Uint16BufferAttribute(Uint16Array.from(joints.values), 4));
+      geometry.setAttribute('skinWeight', new T.BufferAttribute(weights.values, 4));
+      skinned = true;
+    }
     let vertexColors = false;
     if (primitive.attributes.COLOR_0 !== undefined) {
       const color = readAccessor(json, binary, primitive.attributes.COLOR_0);
@@ -116,7 +125,51 @@
     // (a model without normals would be drawn black by lit materials: work them out from the triangles)
     if (!geometry.getAttribute('normal')) geometry.computeVertexNormals();
     geometry.computeBoundingSphere();
-    return { geometry, vertexColors };
+    return { geometry, vertexColors, skinned };
+  }
+
+  // Animations: each channel moves one node's position, turn or size, sampled at its times (linear or step; a cubic
+  // spline keeps its middle values, its points). A track names its node by uuid, so names that repeat do not matter.
+  const PATHS = { translation: ['position', 'VectorKeyframeTrack', 3], rotation: ['quaternion', 'QuaternionKeyframeTrack', 4], scale: ['scale', 'VectorKeyframeTrack', 3] };
+  function animationsFor(json, binary, objects) {
+    const clips = [];
+    (json.animations || []).forEach((def, n) => {
+      const tracks = [];
+      for (const channel of def.channels || []) {
+        const sampler = def.samplers?.[channel.sampler], target = channel.target || {}, path = PATHS[target.path], node = objects.get(target.node);
+        if (!sampler || !path || !node) continue; // (morph weights, or a node not in the scene)
+        const times = readAccessor(json, binary, sampler.input), output = readAccessor(json, binary, sampler.output);
+        if (times.width !== 1 || output.width !== path[2]) fail('ANIMATION');
+        let values = output.values;
+        if (sampler.interpolation === 'CUBICSPLINE') {
+          if (output.count !== times.count * 3) fail('ANIMATION');
+          values = new Float32Array(times.count * path[2]);
+          for (let i = 0; i < times.count; i++) values.set(output.values.subarray((i * 3 + 1) * path[2], (i * 3 + 2) * path[2]), i * path[2]);
+        } else if (output.count !== times.count) fail('ANIMATION');
+        const track = new T[path[1]](node.uuid + '.' + path[0], times.values, values);
+        if (sampler.interpolation === 'STEP') track.setInterpolation(T.InterpolateDiscrete);
+        tracks.push(track);
+      }
+      if (tracks.length) clips.push(new T.AnimationClip(def.name || 'animation-' + n, -1, tracks));
+    });
+    return clips;
+  }
+
+  /** A copy of a parsed scene to place again (a skinned one gets bones of its own; geometry and materials are shared).
+   * Returns the copy and a map from the original's uuids to the copy's, for the animation tracks. */
+  function cloneScene(source) {
+    const copy = source.clone(true), uuids = new Map(), pairs = [];
+    const walk = (a, b) => { uuids.set(a.uuid, b.uuid); pairs.push([a, b]); for (let i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]); };
+    walk(source, copy);
+    const twin = new Map(pairs);
+    for (const [a, b] of pairs) if (a.isSkinnedMesh) b.bind(new T.Skeleton(a.skeleton.bones.map((bone) => twin.get(bone)), a.skeleton.boneInverses), a.bindMatrix);
+    return { scene: copy, uuids };
+  }
+  /** An animation clip retargeted to a copy made by cloneScene. */
+  function cloneClip(clip, uuids) {
+    const copy = clip.clone();
+    for (const track of copy.tracks) { const dot = track.name.indexOf('.'), id = uuids.get(track.name.slice(0, dot)); if (id) track.name = id + track.name.slice(dot); }
+    return copy;
   }
 
   function parse(buffer, wanted = null) {
@@ -126,17 +179,20 @@
       const primitives = [];
       for (const primitive of definition.primitives || []) {
         const built = geometryFor(json, binary, primitive), material = materialFor(json.materials?.[primitive.material], built.vertexColors, wanted);
-        primitives.push({ geometry: built.geometry, material });
+        if (built.skinned) material.skinning = true; // (three r128 asks the material to bend by bones)
+        primitives.push({ geometry: built.geometry, material, skinned: built.skinned });
       }
       meshes.push(primitives);
     }
     const sceneIndex = json.scene ?? 0, sceneDef = json.scenes?.[sceneIndex];
     if (!sceneDef) fail('SCENE');
-    const scene = new T.Group(), parts = [];
+    const scene = new T.Group(), parts = [], objects = new Map(), skinnedMeshes = [];
+    const joints = new Set((json.skins || []).flatMap((skin) => Array.isArray(skin.joints) ? skin.joints : fail('SKIN')));
     const makeNode = (index, ancestors = new Set()) => {
       const def = json.nodes?.[index];
-      if (!def || ancestors.has(index)) fail('NODE');
-      const node = new T.Group();
+      if (!def || ancestors.has(index) || objects.has(index)) fail('NODE');
+      const node = joints.has(index) ? new T.Bone() : new T.Group();
+      objects.set(index, node);
       node.name = def.name || 'node-' + index;
       if(def.extras)node.userData.gltfExtras=JSON.parse(JSON.stringify(def.extras));
       if (def.matrix) {
@@ -149,7 +205,8 @@
         if (def.scale) node.scale.fromArray(def.scale);
       }
       if (def.mesh !== undefined) for (const part of meshes[def.mesh] || []) {
-        const mesh = new T.Mesh(part.geometry, part.material);
+        const mesh = part.skinned && def.skin !== undefined ? new T.SkinnedMesh(part.geometry, part.material) : new T.Mesh(part.geometry, part.material);
+        if (mesh.isSkinnedMesh) skinnedMeshes.push({ mesh, skin: def.skin });
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         node.add(mesh);
@@ -161,7 +218,26 @@
     };
     for (const index of sceneDef.nodes || []) scene.add(makeNode(index));
     scene.updateMatrixWorld(true);
-    return { scene, meshes: parts, extras: json.asset.extras || {}, byteLength: buffer.byteLength, json, binary };
+    // skins: each skinned mesh is bound to its bones as they stand now (the rest pose), with the file's inverse bind matrices
+    for (const { mesh, skin: skinIndex } of skinnedMeshes) {
+      const skin = json.skins?.[skinIndex];
+      if (!skin) fail('SKIN');
+      const bones = skin.joints.map((index) => objects.get(index));
+      if (bones.some((bone) => !bone || !bone.isBone)) fail('SKIN');
+      let inverses = null;
+      if (skin.inverseBindMatrices !== undefined) {
+        const read = readAccessor(json, binary, skin.inverseBindMatrices);
+        if (read.width !== 16 || read.count !== bones.length) fail('SKIN');
+        inverses = bones.map((_, i) => new T.Matrix4().fromArray(read.values, i * 16));
+      }
+      // (glTF ignores the skinned mesh's own node: its points are placed by the bones alone. three draws
+      // modelMatrix * inverse(matrixWorld) * bones * bindMatrix * point, so the bind matrix is the identity; a mesh under
+      // a scaled armature (an exporter's 0.01) would otherwise be drawn that much smaller. Its bounding sphere does not
+      // follow the bones either: it is always drawn.)
+      mesh.bind(new T.Skeleton(bones, inverses || undefined), new T.Matrix4());
+      mesh.frustumCulled = false;
+    }
+    return { scene, meshes: parts, animations: animationsFor(json, binary, objects), extras: json.asset.extras || {}, byteLength: buffer.byteLength, json, binary };
   }
 
   const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -226,5 +302,5 @@
     return withTextures(parse(buffer, wanted), wanted);
   }
 
-  root.EduGLBLoader = Object.freeze({ loadHash, parse, withTextures, setTextureSize(size) { textureSize = size === 256 ? 256 : 512; } });
+  root.EduGLBLoader = Object.freeze({ loadHash, parse, withTextures, cloneScene, cloneClip, setTextureSize(size) { textureSize = size === 256 ? 256 : 512; } });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

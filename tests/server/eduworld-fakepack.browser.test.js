@@ -436,6 +436,65 @@ t('textured model: drawn with its base colour texture (scaled to 512px, 256px in
   assert.ok(pixels.right[2] > 150 && pixels.right[0] < 80, `right is blue: ${pixels.right}`);
 });
 
+// A skinned, animated model (a player character): one triangle at the tip of a two-bone arm, under an armature scaled
+// 0.01 as exporters write it (bones in centimetres, the points in metres), and a clip turning the arm a quarter round.
+function skinnedGlb() {
+  const f32 = (a) => Buffer.from(new Float32Array(a).buffer);
+  const parts = [
+    f32([0, 1, 0, 0.1, 1, 0, 0, 1.1, 0]), // points (metres)
+    Buffer.from([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]), // all on the second bone
+    f32([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]),
+    // inverse bind matrices: the root at 0.01 scale, the tip 100 cm up from it
+    f32([100, 0, 0, 0, 0, 100, 0, 0, 0, 0, 100, 0, 0, 0, 0, 1, 100, 0, 0, 0, 0, 100, 0, 0, 0, 0, 100, 0, 0, -100, 0, 1]),
+    f32([0, 1]), f32([0, 0, 0, 1, 0, 0, Math.SQRT1_2, Math.SQRT1_2]),
+  ];
+  const offsets = []; let at = 0; for (const b of parts) { offsets.push(at); at += b.length; }
+  const bin = Buffer.concat(parts);
+  const json = {
+    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }],
+    nodes: [{ name: 'Armature', scale: [0.01, 0.01, 0.01], children: [1, 3] }, { name: 'root', children: [2] }, { name: 'tip', translation: [0, 100, 0] }, { name: 'body', mesh: 0, skin: 0 }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2 } }] }],
+    skins: [{ joints: [1, 2], inverseBindMatrices: 3 }],
+    animations: [{ name: 'Wave', channels: [{ sampler: 0, target: { node: 1, path: 'rotation' } }], samplers: [{ input: 4, output: 5, interpolation: 'LINEAR' }] }],
+    buffers: [{ byteLength: bin.length }],
+    bufferViews: parts.map((b, i) => ({ buffer: 0, byteOffset: offsets[i], byteLength: b.length })),
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 1, 0], max: [0.1, 1.1, 0] },
+      { bufferView: 1, componentType: 5121, count: 3, type: 'VEC4' },
+      { bufferView: 2, componentType: 5126, count: 3, type: 'VEC4' },
+      { bufferView: 3, componentType: 5126, count: 2, type: 'MAT4' },
+      { bufferView: 4, componentType: 5126, count: 2, type: 'SCALAR', min: [0], max: [1] },
+      { bufferView: 5, componentType: 5126, count: 2, type: 'VEC4' },
+    ],
+  };
+  const jsonBytes = Buffer.from(JSON.stringify(json)); const jsonPadded = Buffer.concat([jsonBytes, Buffer.alloc((4 - (jsonBytes.length % 4)) % 4, 0x20)]);
+  const total = 12 + 8 + jsonPadded.length + 8 + bin.length, glb = Buffer.alloc(total);
+  glb.writeUInt32LE(0x46546c67, 0); glb.writeUInt32LE(2, 4); glb.writeUInt32LE(total, 8);
+  glb.writeUInt32LE(jsonPadded.length, 12); glb.writeUInt32LE(0x4e4f534a, 16); jsonPadded.copy(glb, 20);
+  glb.writeUInt32LE(bin.length, 20 + jsonPadded.length); glb.writeUInt32LE(0x004e4942, 24 + jsonPadded.length); bin.copy(glb, 28 + jsonPadded.length);
+  return [...glb];
+}
+
+t('skinned model: bones bend its points (in metres under a 0.01 armature), its clip plays, and copies move on their own', async () => {
+  const context = await newContext();
+  const tc = await teacher(context, 'c9');
+  const result = await tc.frame.evaluate(async (bytes) => {
+    const T = window.THREE, L = window.EduGLBLoader, model = L.parse(new Uint8Array(bytes).buffer, []);
+    // where the first point is drawn (in the world), worked out as the shader does
+    const point = (scene) => { scene.updateMatrixWorld(true); let mesh = null; scene.traverse((o) => { if (o.isSkinnedMesh) mesh = o; }); mesh.skeleton.update(); const v = new T.Vector3().fromBufferAttribute(mesh.geometry.attributes.position, 0); mesh.boneTransform(0, v); return v.applyMatrix4(mesh.matrixWorld).toArray().map((x) => Math.round(x * 100) / 100); };
+    const mesh = model.meshes[0], rest = point(model.scene);
+    const { scene: copy, uuids } = L.cloneScene(model.scene); copy.position.set(5, 0, 0);
+    const mixer = new T.AnimationMixer(copy); const action = mixer.clipAction(L.cloneClip(model.animations[0], uuids)); action.setLoop(T.LoopOnce); action.clampWhenFinished = true; action.play(); mixer.update(1);
+    let bones = 0; model.scene.traverse((o) => { if (o.isBone) bones++; });
+    return { skinned: mesh.isSkinnedMesh, skinning: mesh.material.skinning, culled: mesh.frustumCulled, bones, clips: model.animations.map((c) => [c.name, c.duration, c.tracks.length]), rest, turned: point(copy), original: point(model.scene) };
+  }, skinnedGlb());
+  assert.deepEqual([result.skinned, result.skinning, result.culled, result.bones], [true, true, false, 2]);
+  assert.deepEqual(result.clips, [['Wave', 1, 1]]);
+  assert.deepEqual(result.rest, [0, 1, 0], 'drawn where the file puts it, not 100 times smaller');
+  assert.deepEqual(result.turned, [4, 0, 0], 'the copy, 5 m along, with its arm turned a quarter round');
+  assert.deepEqual(result.original, [0, 1, 0], 'the original does not move with its copy');
+});
+
 // 3D editor step 0 (docs/plans/eduworld-3d-free-camera-editor-2026-11-21.md): a pixel of the 3D view picks the
 // map point drawn there, from several camera angles; and a tool gives the same result whichever surface
 // hands it the point (the 2D map's click, or the tool input the 3D view will use).
