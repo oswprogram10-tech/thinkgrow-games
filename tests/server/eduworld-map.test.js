@@ -471,6 +471,10 @@ test('eduworld map: junctions where roads of different kinds and widths meet', (
   // an avenue crossing's asphalt sits inside pale kerbs; zebra crossings lie on the two avenues only
   assert.ok(j.inner && j.inner.length === j.outline.length);
   assert.ok(j.crossings.length > 0 && j.crossings.every((bar) => bar.every((p) => Math.abs(p.z) <= 3.2 * 4.6 / 6.4 && Math.abs(p.x) > 4)), 'bars over the avenues\' asphalt');
+  // the avenues' centre lines stop at the far side of their crossings (and the other roads keep theirs)
+  assert.deepEqual([...J.plain.keys()].sort(), ['1:from', '2:to']);
+  const far = Math.max(...j.crossings.map((bar) => Math.max(...bar.map((p) => Math.abs(p.x)))));
+  for (const d of J.plain.values()) assert.ok(d > far && d < far + .5, `${d} past ${far}`);
   // the curved kerbs are drawn, not walked on: they round off the block's corner, where a saved lesson may have a building
   assert.equal(M.walkable(cross, 2.2, -3.3), false);
   // two roads of one kind and width: a bend keeps its round patch; a change of width on the way tapers over 3 m

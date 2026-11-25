@@ -1133,9 +1133,13 @@ t('map view: road corners are round; bridge decks slope with the bridge; railing
     const asphalt = scene.children.filter((m) => m.isMesh && m.material?.userData?.road === 'avenue').flatMap((m) => { const a = m.geometry.attributes.position.array, out = []; for (let i = 0; i < a.length; i += 3) out.push([a[i], a[i + 2]]); return out; });
     const kerb = J.filter((j) => j.inner).every((j) => j.inner.every((p) => asphalt.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < .01)));
     const zebra = scene.children.filter((m) => m.isMesh && m.material?.userData?.zebra);
-    return { junctions: J.length > 0, kerb, zebra: zebra.length === 1 && zebra[0].geometry.attributes.position.count === J.reduce((n, j) => n + j.crossings.length, 0) * 6 && zebra[0].renderOrder === 3 };
+    // (the centre line, on the asphalt tile's edge row, is not drawn under a zebra crossing: the road there takes the
+    // tile half a tile across; only near a crossing)
+    const plainNear = scene.children.filter((m) => m.isMesh && m.material?.userData?.road === 'avenue' && !m.material.userData.bridge).flatMap((m) => { const a = m.geometry.attributes.position.array, uv = m.geometry.attributes.uv.array, out = []; for (let i = 0; i * 3 < a.length; i++) { const v = uv[i * 2 + 1] - Math.floor(uv[i * 2 + 1]); if (uv[i * 2] === .25 && uv[i * 2 + 1] === .5) continue; /* (a round patch or a crossing: the plain tile middle) */ if (v > .3 && v < .7) out.push(Math.min(...J.map((j) => Math.hypot(a[i * 3] - j.x, a[i * 3 + 2] - j.z)))); } return out; });
+    const centreLine = plainNear.length > 0 && Math.max(...plainNear) < 8;
+    return { junctions: J.length > 0, kerb, centreLine, zebra: zebra.length === 1 && zebra[0].geometry.attributes.position.count === J.reduce((n, j) => n + j.crossings.length, 0) * 6 && zebra[0].renderOrder === 3 };
   });
-  assert.deepEqual(crossings, { junctions: true, kerb: true, zebra: true });
+  assert.deepEqual(crossings, { junctions: true, kerb: true, centreLine: true, zebra: true });
   await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); ed.lesson.seed = 999; ed.$('terrain').value = 'archipelago'; ed.applySettings(); });
   const hex = (c) => new THREE.Color(c).convertSRGBToLinear().getHex();
   await f.waitForFunction((deck) => window.EduWorldTeacher.mapEditor().view.scene.children.some((m) => m.isMesh && m.material?.color?.getHex() === deck), await f.evaluate((c) => new THREE.Color(c).convertSRGBToLinear().getHex(), 0xb5a995), { timeout: 30000 });

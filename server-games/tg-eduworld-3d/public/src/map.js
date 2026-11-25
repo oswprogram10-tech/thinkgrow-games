@@ -372,12 +372,15 @@ function attachWater(world,areas){
   // zebra crossings over each avenue into a crossing of three or more roads: bars along the road, 0.45 m wide
   // every 0.9 m across its asphalt, just past where the road meets the crossing; up to 2.4 m long, in the road
   // left between the two crossings at its ends (shared, when both ends have one), none under 1.1 m
-  const wants=new Set(list.flatMap(j=>j.zebras.map(z=>z.arm.edge.id+':'+z.arm.end)));
+  // (`plain`: how far from that end the road has no centre line: up to the far side of its crossing, as a road's
+  // markings stop at one)
+  const wants=new Set(list.flatMap(j=>j.zebras.map(z=>z.arm.edge.id+':'+z.arm.end))),plain=new Map();
   for(const j of list){for(const {arm,node} of j.zebras){const other=arm.edge.id+':'+(arm.end==='from'?'to':'from'),free=arm.total-arm.s-(trim.get(other)||0),length=Math.min(2.4,free/(wants.has(other)?2:1)-.4);if(length<1.1)continue;
     const h=arm.hw*AVENUE_INNER-.3,n=Math.floor((h*2+.45)/.9),at=(a,x)=>{const f=frame(arm.pts,a);return {x:round(f.x-f.tz*x),z:round(f.z+f.tx*x)};};
-    for(let k=0;k<n;k++){const c=-(n-1)*.45+k*.9;j.crossings.push([at(arm.s+.2,c-.225),at(arm.s+.2,c+.225),at(arm.s+.2+length,c+.225),at(arm.s+.2+length,c-.225)]);}}
+    for(let k=0;k<n;k++){const c=-(n-1)*.45+k*.9;j.crossings.push([at(arm.s+.2,c-.225),at(arm.s+.2,c+.225),at(arm.s+.2+length,c+.225),at(arm.s+.2+length,c-.225)]);}
+    if(n)plain.set(arm.edge.id+':'+arm.end,round(arm.s+.2+length+.2));}
    delete j.zebras;}
-  const result={list,trim,index};junctionCache.set(world,result);return result;
+  const result={list,trim,index,plain};junctionCache.set(world,result);return result;
  }
  function inside(points,x,z){let hit=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const a=points[i],b=points[j];if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)hit=!hit;}return hit;}
  // the crossing at a point, if it lies on one
