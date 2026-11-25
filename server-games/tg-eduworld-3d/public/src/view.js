@@ -108,8 +108,8 @@
    // the other kinds of road: one surface each, as wide as the road, under an avenue's asphalt where they meet
    for(const [kind,color] of Object.entries(ROAD_COLORS)){const pick=e=>e.kind===kind;if(!world.segments.some(pick))continue;
     const layer=this.patterned(kind,(uvs,tile)=>[...ribbon(6.4,.1,pick,uvs,tile),...caps(6.4,.1,pick,uvs,tile),...crossing(kind,.1,j=>j.outline,uvs,tile)]);if(layer)this.roadLayer(layer,false);void color;}
-   // zebra crossings on the avenues into a crossing, over the asphalt
-   const zebra=[];for(const j of J.list)for(const bar of j.crossings){const v=bar.map(p=>[p.x,M.heightAt(world,p.x,p.z)+.13,p.z]);for(const [a,b,c] of [[v[0],v[1],v[2]],[v[0],v[2],v[3]]]){const flip=(b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0])>0;zebra.push(...a,...(flip?c:b),...(flip?b:c));}}
+   // zebra crossings and stop lines on the avenues into a crossing, over the asphalt
+   const zebra=[];for(const j of J.list)for(const bar of [...j.crossings,...j.stops]){const v=bar.map(p=>[p.x,M.heightAt(world,p.x,p.z)+.13,p.z]);for(const [a,b,c] of [[v[0],v[1],v[2]],[v[0],v[2],v[3]]]){const flip=(b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0])>0;zebra.push(...a,...(flip?c:b),...(flip?b:c));}}
    if(zebra.length){const material=this.mat(0xf1efe6);material.polygonOffset=true;material.polygonOffsetFactor=-2;material.polygonOffsetUnits=-2;material.depthWrite=false;material.userData.zebra=true;this.mesh(zebra,null,material).renderOrder=3;}
   }
   buildBridgeStructures(world){

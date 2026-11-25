@@ -1136,8 +1136,8 @@ t('map view: road corners are round; bridge decks slope with the bridge; railing
     // (the centre line, on the asphalt tile's edge row, is not drawn under a zebra crossing: the road there takes the
     // tile half a tile across; only near a crossing)
     const plainNear = scene.children.filter((m) => m.isMesh && m.material?.userData?.road === 'avenue' && !m.material.userData.bridge).flatMap((m) => { const a = m.geometry.attributes.position.array, uv = m.geometry.attributes.uv.array, out = []; for (let i = 0; i * 3 < a.length; i++) { const v = uv[i * 2 + 1] - Math.floor(uv[i * 2 + 1]); if (uv[i * 2] === .25 && uv[i * 2 + 1] === .5) continue; /* (a round patch or a crossing: the plain tile middle) */ if (v > .3 && v < .7) out.push(Math.min(...J.map((j) => Math.hypot(a[i * 3] - j.x, a[i * 3 + 2] - j.z)))); } return out; });
-    const centreLine = plainNear.length > 0 && Math.max(...plainNear) < 8;
-    return { junctions: J.length > 0, kerb, centreLine, zebra: zebra.length === 1 && zebra[0].geometry.attributes.position.count === J.reduce((n, j) => n + j.crossings.length, 0) * 6 && zebra[0].renderOrder === 3 };
+    const centreLine = plainNear.length > 0 && Math.max(...plainNear) < 9;
+    return { junctions: J.length > 0, kerb, centreLine, zebra: zebra.length === 1 && zebra[0].geometry.attributes.position.count === J.reduce((n, j) => n + j.crossings.length + j.stops.length, 0) * 6 && zebra[0].renderOrder === 3 };
   });
   assert.deepEqual(crossings, { junctions: true, kerb: true, centreLine: true, zebra: true });
   await f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); ed.lesson.seed = 999; ed.$('terrain').value = 'archipelago'; ed.applySettings(); });

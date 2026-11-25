@@ -361,7 +361,7 @@ function attachWater(world,areas){
      if(control)for(let k=1;k<6;k++){const t=k/6,m=1-t;out.push({x:m*m*L.x+2*m*t*control.x+t*t*R.x,z:m*m*L.z+2*m*t*control.z+t*t*R.z});}
     }
     return out.map(p=>({x:round(p.x),z:round(p.z)}));};
-   const junction={id:node.id,x:node.x,z:node.z,kind,arms:arms.map(a=>({edge:a.edge.id,end:a.end,s:a.s,dir:a.dir,width:a.width,kind:a.kind})),outline:outline(a=>a.hw),crossings:[]};
+   const junction={id:node.id,x:node.x,z:node.z,kind,arms:arms.map(a=>({edge:a.edge.id,end:a.end,s:a.s,dir:a.dir,width:a.width,kind:a.kind})),outline:outline(a=>a.hw),crossings:[],stops:[]};
    if(kind==='avenue')junction.inner=outline(a=>a.kind==='avenue'?a.hw*AVENUE_INNER:a.hw);
    junction.zebras=arms.length>=3?arms.filter(a=>a.kind==='avenue').map(a=>({arm:a,node})):[];
    list.push(junction);
@@ -375,10 +375,15 @@ function attachWater(world,areas){
   // (`plain`: how far from that end the road has no centre line: up to the far side of its crossing, as a road's
   // markings stop at one)
   const wants=new Set(list.flatMap(j=>j.zebras.map(z=>z.arm.edge.id+':'+z.arm.end))),plain=new Map();
-  for(const j of list){for(const {arm,node} of j.zebras){const other=arm.edge.id+':'+(arm.end==='from'?'to':'from'),free=arm.total-arm.s-(trim.get(other)||0),length=Math.min(2.4,free/(wants.has(other)?2:1)-.4);if(length<1.1)continue;
+  for(const j of list){for(const {arm,node} of j.zebras){const other=arm.edge.id+':'+(arm.end==='from'?'to':'from'),free=arm.total-arm.s-(trim.get(other)||0),share=free/(wants.has(other)?2:1),length=Math.min(2.4,share-.4);if(length<1.1)continue;
     const h=arm.hw*AVENUE_INNER-.3,n=Math.floor((h*2+.45)/.9),at=(a,x)=>{const f=frame(arm.pts,a);return {x:round(f.x-f.tz*x),z:round(f.z+f.tx*x)};};
     for(let k=0;k<n;k++){const c=-(n-1)*.45+k*.9;j.crossings.push([at(arm.s+.2,c-.225),at(arm.s+.2,c+.225),at(arm.s+.2+length,c+.225),at(arm.s+.2+length,c-.225)]);}
-    if(n)plain.set(arm.edge.id+':'+arm.end,round(arm.s+.2+length+.2));}
+    // a stop line 0.6 m before it, 0.35 m deep, over the lanes coming in (traffic keeps to the right: the side of
+    // the road on the left of one leaving the crossing); where the road has room for it
+    const stop=arm.s+.2+length+.6,room=stop+.35+.3<=arm.s+share;
+    if(n&&room)j.stops.push([at(stop,-h-.15),at(stop,-.1),at(stop+.35,-.1),at(stop+.35,-h-.15)]);
+    // (the centre line runs up to the stop line, or the crossing where there is none)
+    if(n)plain.set(arm.edge.id+':'+arm.end,round(room?stop+.35:arm.s+.2+length+.2));}
    delete j.zebras;}
   const result={list,trim,index,plain};junctionCache.set(world,result);return result;
  }
