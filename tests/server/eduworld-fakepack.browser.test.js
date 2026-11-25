@@ -65,6 +65,14 @@ function buildFakePack(dir) {
     writeFileSync(join(dir, 'blobs', hash.slice(0, 2), `${hash}.json`), gzipSync(body));
     parts.push({ key, hash, count: rows.length });
   }
+  // the players' characters (assets/eduworld-3d/players; data/asset-pack.json lists them), as the real pack has them
+  for (const [path, entry] of Object.entries(JSON.parse(readFileSync(join(GAME_DIR, 'data', 'asset-pack.json'), 'utf8')).files)) {
+    if (!path.startsWith('characters/players/')) continue;
+    const body = readFileSync(join(ROOT, 'assets', 'eduworld-3d', 'players', path.split('/').pop()));
+    assert.equal(createHash('sha256').update(body).digest('hex'), entry.hash, path);
+    mkdirSync(join(dir, 'blobs', entry.hash.slice(0, 2)), { recursive: true });
+    writeFileSync(join(dir, 'blobs', entry.hash.slice(0, 2), `${entry.hash}.glb`), gzipSync(body));
+  }
   // stand-in room models under their own hashes (the built-in interior rooms are not in this repository; a
   // test that enters a building points the page's pack file list at them, see standInRooms)
   for (const room of standInRoomModels()) {
@@ -1323,6 +1331,35 @@ t('explore run: a student walks to a door, goes in with E and out again (version
   await walkInAndOut('c21', pilotLesson(), { standIns: true });
 });
 
+// Players' characters (avatars.js): rigged students from the asset pack, the same one for a student every time, a name
+// over the other students', walking while they move and standing when they stop.
+t('explore run: students are drawn as their characters, named, walking when they move', async () => {
+  const context = await newContext();
+  const tc = await teacher(context, 'c40');
+  const s1 = await student(context, 'c40', 1), s2 = await student(context, 'c40', 2);
+  await tc.frame.evaluate(async (data) => {
+    const api = window.EduApi, rec = await api.request('lessons', { method: 'POST', data });
+    const pub = await api.request('lessons/' + rec.id + '/publish', { method: 'POST', data: { expectedVersion: rec.version } });
+    const me = await api.request('me');
+    await api.request('start', { method: 'POST', data: { classId: me.actor.classId, lessonId: rec.id, revisionId: pub.revisions[0].id, mode: 'explore' } });
+  }, pilotLesson());
+  const f = s1.frame;
+  await s1.page.bringToFront();
+  await f.waitForFunction(() => window.EduWorldRoom.metrics()?.characters?.drawn === 2, null, { timeout: 30000 });
+  const shown = await f.evaluate(() => ({ ...window.EduWorldRoom.metrics().characters, count: window.EduAvatars.count(), ids: window.EduWorldRoom.state().run.players.map((p) => p.id) }));
+  assert.equal(shown.count, 4, 'the four characters loaded from the pack');
+  assert.equal(shown.tags, 1, 'a name over the other student only');
+  assert.deepEqual(shown.variants, await f.evaluate((ids) => ids.map((id) => window.EduAvatars.variant(id)), shown.ids), 'the same character for a student every time');
+  // walking while the student moves, standing again when they stop
+  await f.evaluate(() => { document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', bubbles: true })); });
+  await f.waitForFunction(() => window.EduWorldRoom.metrics().characters.walking >= 1, null, { timeout: 10000 });
+  await f.evaluate(() => { document.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyS', bubbles: true })); });
+  await f.waitForFunction(() => window.EduWorldRoom.metrics().characters.walking === 0, null, { timeout: 10000 });
+  // the other student sees the same two, with a name over the first
+  await s2.page.bringToFront();
+  await s2.frame.waitForFunction(() => { const c = window.EduWorldRoom.metrics()?.characters; return c?.drawn === 2 && c.tags === 1; }, null, { timeout: 30000 });
+});
+
 t('explore run: walking into a made room (version 2) and out again: a fade, "안에 1명" outside, the room drawn from its boxes', async () => {
   // (the shop: its access path is short. The test's walker steers to 0.7 per axis, so a long, 1.8 wide path can lose it)
   await walkInAndOut('c22', generatedLesson(['shop']), {
@@ -1331,6 +1368,8 @@ t('explore run: walking into a made room (version 2) and out again: a fade, "안
       const f = s1.frame;
       // going in faded the scene once; the other student, outdoors, sees "안에 1명" over the door
       assert.equal(await f.evaluate(() => document.querySelector('.space-fade')?.dataset.count), '1');
+      // inside, the student is drawn as their character too (avatars.js)
+      await f.waitForFunction(() => window.EduWorldRoom.metrics()?.interior?.characters === 1, null, { timeout: 15000 });
       await s2.frame.waitForFunction((id) => window.EduWorldRoom.metrics()?.occupancy?.[id] === 1, entry.asset.id, { timeout: 15000 });
       // the room on screen is the one made for this building, all its boxes, and seen from the start camera
       // (south-east) the walls toward the camera are cut away

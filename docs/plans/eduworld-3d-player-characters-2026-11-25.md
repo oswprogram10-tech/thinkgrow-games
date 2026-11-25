@@ -1,0 +1,99 @@
+# eduworld-3d 플레이어 캐릭터 (2026-11-25)
+
+학생이 조작하는 캐릭터를 초록 타원·공 머리 모양에서, 뼈대와 동작이 있는 학생 캐릭터 4종으로 바꾼다.
+
+## 1. 결정
+
+- **만드는 도구:** Meshy API.
+  - 순서: 글→이미지(컨셉) → 이미지→이미지(아니메풍으로 다시 그리기) → 이미지→3D → 자동 리깅 → 동작.
+- **몸은 한 덩어리로 만든다.** 팔·다리를 나눠 붙이지 않는다.
+  - Meshy 자동 리깅은 머리·몸통·팔·다리가 다 보이는 몸 전체에서 관절을 찾는다.
+  - 파트를 나눈 사례(Unity 모듈형 캐릭터 등)도 같은 뼈대 하나에 묶고, 접합부를 처음부터 같은 규격으로 만들어야 한다.
+  - 소품(가방 등)이 필요하면 따로 만들어 뼈에 붙인다. 이번에는 넣지 않았다.
+- **화풍:** 사실풍 컨셉은 파스텔 저폴리 마을과 어울리지 않아, 부드러운 아니메풍으로 다시 그렸다 (사용자 결정).
+- **학생마다 다르게 보이기:** 학생 id로 4종 중 하나를 고정 배정한다. 다른 학생 머리 위에는 이름표를 붙인다 (사용자 결정).
+- **가벼운 화면에서도 캐릭터를 그린다.**
+  - 가벼운 화면은 느린 교실 컴퓨터에서 자동으로 켜지므로, 캐릭터를 빼면 대부분의 학생이 새 캐릭터를 보지 못한다.
+  - 텍스처는 256px로 줄인다 (glb-loader의 기존 동작).
+- **배포:** 게임 패키지에는 GLB를 넣지 않는다 (프로젝트 규칙). 캐릭터는 에셋 팩 `eduworld-library`의 `characters/players/` 경로로 싣는다.
+  - 팩에 아직 없거나 불러오기에 실패하면, 이전의 단순한 모양으로 그린다.
+
+## 2. 파일
+
+- 모델: `assets/eduworld-3d/players/ew3d-player-kid1..4-v1.glb`
+  - 삼각형 약 1만 2천 개, 뼈 24개, 512px JPEG 텍스처, 약 0.83~0.9MB
+  - 동작: `Idle_3`, `Casual_Walk`, `Wave_One_Hand`
+- 컨셉 이미지: `assets/eduworld-3d/players/ew3d-player-kid1..4-v1-concept.png`
+- 다시 만들기 스크립트:
+  - `assets/eduworld-3d/players/tools/meshy_build.py`: 이미지→3D→리깅→동작. 작업 id를 `state.json`에 남겨, 다시 실행하면 이어서 한다.
+  - `assets/eduworld-3d/players/tools/shrink_texture.py`: 텍스처를 JPEG로 줄인다.
+- 게임 코드:
+  - `public/src/avatars.js`: 불러오기, 배정, 동작 전환, 이름표.
+  - `glb-loader.js`: 스킨·애니메이션, `cloneScene`/`cloneClip`.
+  - `view.js`(바깥), `interior-view.js`(건물 안).
+
+## 3. 에셋 팩에 올리기 (사람이 할 일)
+
+`data/asset-pack.json`에 아래 4개 항목을 먼저 넣어 두었다. 실제 팩(버킷)에도 같은 경로와 바이트로 올려야 게임에서 보인다. 올리기 전까지는 이전 모양으로 보인다.
+
+| 팩 경로 | sha256 | 바이트 |
+| --- | --- | --- |
+| `characters/players/ew3d-player-kid1-v1.glb` | `ba44638b3ebaa3130a858c0afee9d42b24a6fb292c069f4f314af24f5cf732bb` | 874,372 |
+| `characters/players/ew3d-player-kid2-v1.glb` | `d9f0607f212febab8283c6b0f999b2d0cc91768dcc07e08e46a78c977bed72ea` | 833,960 |
+| `characters/players/ew3d-player-kid3-v1.glb` | `995e20e05add32e50a1208402f75d641ae5b45260efe8dbb2c7576d70d6e1573` | 904,852 |
+| `characters/players/ew3d-player-kid4-v1.glb` | `6c414877a5581a0279ebd4d2e6068c3e05a42e4b623efc405ff50ec2f47cbf56` | 886,460 |
+
+1. 앱 저장소의 라이브러리에 위 GLB를 같은 이름으로 넣는다 (`characters/players/`).
+2. `scripts/eduworld_asset_pack.py`로 팩을 다시 만들고, 런북(`docs/game-modules/runbooks/eduworld-asset-pack.md`)대로 버킷에 올린다.
+3. 새 빌드의 `asset-pack.json`을 이 게임의 `data/asset-pack.json`으로 복사한다. 위 해시와 같아야 한다.
+
+## 4. Meshy 설정과 비용 (2026-11-25, 남은 크레딧 850)
+
+| 단계 | 설정 | 크레딧 |
+| --- | --- | --- |
+| 컨셉 (글→이미지) | `nano-banana-pro`, `pose_mode: a-pose` | 9 × 4 |
+| 아니메풍 (이미지→이미지) | `nano-banana-pro`, 컨셉 작업을 입력으로 | 9 × 4 |
+| 이미지→3D | `model_type: smart-topology`, `meshy-t2.5`, `target_polycount: 12000`, `texture_model: meshy-n1`, `pose_mode: a-pose`, `origin_at: bottom` | 15 × 4 |
+| 리깅 | `height_meters`: 1.40 / 1.36 / 1.42 / 1.38 | 5 × 4 |
+| 동작 | `action_ids: [243, 30, 290]` (Idle_3, Casual Walk, Wave One Hand) | 9 × 4 |
+| 시험 1종 + 서기 동작 후보 6종 | (학생 001 이미지로 시험) | 47 |
+
+기본 `Idle`(0)은 몸을 기울이고 다리를 꼬아서 버렸다. `Idle_3`(243)을 골랐다. 걷기 동작은 제자리 걸음이라(엉덩이 이동 수 cm), 게임이 위치를 옮긴다.
+
+프롬프트:
+
+```
+COMMON='a 10-year-old Korean elementary school student, semi-realistic game character, natural child body proportions '
+ '(about 6 heads tall, not chibi, not big-headed), friendly natural face with realistic eyes nose and mouth, detailed fabric folds and stitching, '
+ 'full body visible from head to shoes, front view, centered with space around, standing in A-pose with empty open hands, '
+ 'soft even studio lighting with no hard shadows, plain white background, single character, no backpack, no props, no text, no logos'
+KIDS={
+ 'kid1':'a boy with short neat black hair, light blue zip-up hoodie over a white t-shirt, blue denim jeans, white sneakers with grey soles',
+ 'kid2':'a girl with a brown bob haircut and small hair clip, mustard yellow knit cardigan over a white t-shirt, navy blue straight trousers, white sneakers',
+ 'kid3':'a boy with slightly wavy brown hair, forest green sweatshirt, beige chino trousers, brown and white sneakers',
+ 'kid4':'a girl with long black hair tied in a single ponytail, light pink windbreaker jacket, grey jogger trousers, light grey sneakers',
+}
+ANIME='Redraw this exact same child character in a soft anime-inspired stylized game art style: like a cel-shaded anime 3D game character, '
+ 'clean simplified shapes, smooth soft shading with gentle gradients, slightly larger friendly anime eyes, simplified hair in a few clean locks, '
+ 'soft warm pastel-leaning colors, natural child proportions (not chibi). Keep the same outfit, the same colors, the same hairstyle and the same A-pose '
+ 'with empty open hands. Full body from head to shoes, front view, centered, plain white background, even lighting, no shadows on the background, '
+ 'single character, no props, no backpack, no text, no logos.'
+```
+
+## 5. 게임 안 동작
+
+- **크기:** 모델(미터)을 1.65배로 그린다. 이전 모양과 같은 약 2.3 단위 높이다.
+- **동작 전환:** 속도 0.3 단위/초를 넘으면 걷기, 아니면 서기로 0.25초 동안 섞어 바꾼다. 걷기 재생 속도는 이동 속도에 맞춘다 (0.6~1.8배).
+- **방향:** 이동 방향 `heading`을 따라 부드럽게 돈다 (바깥). 건물 안에서는 `heading` 그대로 돈다.
+- **손 흔들기:** `wave()`가 있지만 아직 어디에도 연결하지 않았다.
+- **검사:**
+  - `metrics().characters`: 그린 수, 이름표 수, 걷는 수, 배정.
+  - `metrics().interior.characters`: 건물 안 캐릭터 수.
+  - 브라우저 테스트가 이 값으로 확인한다.
+
+## 6. 알려진 한계
+
+- 학생들이 붙어 서면 이름표가 겹친다.
+- 머리카락(4번의 묶은 머리)에는 뼈가 없어 머리와 함께 움직인다.
+- 학생 30명이면 삼각형 약 37만 개와 스킨 계산이 든다. 실제 교실 기기에서는 아직 재지 않았다.
+- 손가락 뼈가 없다. 얼굴 표정이 없다.

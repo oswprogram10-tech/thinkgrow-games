@@ -51,7 +51,7 @@
    group.rotation.y=point?Math.atan2(point.x-group.position.x,point.z-group.position.z)-group.userData.rotation:0;return true;}
   release(model){model.released=true;const g=new Set(),m=new Set();for(const part of model.meshes||[]){g.add(part.geometry);m.add(part.material);}g.forEach(x=>x.dispose());m.forEach(x=>{x.map?.dispose();x.dispose();});}
   trim(keep){while(this.cache.size>2){const victim=[...this.cache.entries()].filter(([id])=>id!==keep&&id!==this.activeProfile).sort((a,b)=>a[1].used-b[1].used)[0];if(!victim)break;this.release(victim[1]);this.cache.delete(victim[0]);}}
-  clearScene(){if(!this.scene)return;for(const player of this.players.values()){player.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});}this.players.clear();for(const model of this.cache.values())if(model.scene.parent===this.scene)this.scene.remove(model.scene);this.scene=null;}
+  clearScene(){if(!this.scene)return;for(const player of this.players.values())this.dropPlayer(player);this.players.clear();for(const model of this.cache.values())if(model.scene.parent===this.scene)this.scene.remove(model.scene);this.scene=null;}
   mount(entry,host,p=entry.profile){
    const model=this.cache.get(p.id);if(!model)return false;
    // (a basement: no daylight, a little darker, still bright enough to see things by)
@@ -72,13 +72,20 @@
     ctx.fillStyle='#fffdf0';ctx.fillRect(0,0,width,56);ctx.fillStyle='#6d805d';ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.name,width/2,28);
     const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;const sprite=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}));sprite.position.set(p.x,2.4,p.z);sprite.scale.set(2.2*width/256,.48,1);group.add(sprite);}
   }
-  avatar(id){
+  // a player's character (avatars.js), with a name over the others'; the simple shapes without them
+  avatar(id,host,target){
+   const character=window.EduAvatars?.ready()?window.EduAvatars.create(id):null;
+   if(character){const group=character.object;group.userData.character=character;
+    if(id!==host.state?.actor?.id&&target?.name){const tag=window.EduAvatars.nameTag(String(target.name));tag.position.y=2.8;group.add(tag);group.userData.tag=tag;}
+    this.players.set(id,group);this.scene.add(group);return group;}
    const material=color=>new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness:1});
    const group=new T.Group(),body=new T.Mesh(new T.BoxGeometry(.45,.65,.35),material(0x4c805f));body.position.y=1.2;group.add(body);
    const head=new T.Mesh(new T.SphereGeometry(.33,10,8),material(0xd4ab7d));head.position.y=2.05;group.add(head);
    for(const x of [-.12,.12]){const leg=new T.Mesh(new T.BoxGeometry(.16,.65,.18),material(0x657d7f));leg.position.set(x,.55,0);group.add(leg);}
    this.players.set(id,group);this.scene.add(group);return group;
   }
+  // (a character's geometry and materials are its loaded model's, shared: only its own name is disposed)
+  dropPlayer(player){const c=player.userData.character;if(c){const tag=player.userData.tag;if(tag){tag.material.map?.dispose();tag.material.dispose();}c.dispose();return;}player.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});player.parent?.remove(player);}
   frame(host,spaceId,delta){
    const state=host.state,entry=S.bySpace(state.run.lesson,spaceId);if(!entry)return false;
    // the floor in view (step 8): the student's own; the teacher's chosen one
@@ -93,9 +100,10 @@
    if(!this.scene.children.some(child=>child===this.cache.get(p.id).scene))this.mount(entry,host,p);
    const targets=state.run.players.filter(a=>(a.spaceId||'outdoor')===spaceId&&S.levelOf(a.floorId)===level),visible=new Set(targets.map(x=>x.id));
    for(const [id,mesh]of this.players)mesh.visible=visible.has(id);
-   for(const target of targets){const mesh=this.players.get(target.id)||this.avatar(target.id),epoch=target.spaceEpoch||0;
+   for(const target of targets){const mesh=this.players.get(target.id)||this.avatar(target.id,host,target),epoch=target.spaceEpoch||0,bx=mesh.position.x,bz=mesh.position.z;
     if(mesh.userData.epoch!==epoch){mesh.position.set(target.x,target.y||0,target.z);mesh.userData.epoch=epoch;}
     mesh.position.lerp(new T.Vector3(target.x,target.y||0,target.z),1-Math.exp(-18*delta));mesh.rotation.y=target.heading||0;mesh.visible=true;
+    mesh.userData.character?.update(delta,delta>0?Math.hypot(mesh.position.x-bx,mesh.position.z-bz)/delta:0);
    }
    // a perspective camera, as outdoors: as near as the whole room still fits (the zoom moves it nearer)
    const aspect=host.width/host.height,yaw=host.yaw,tilt=Math.max(.7,Math.min(1.3,host.tilt)),zoom=Math.max(.7,Math.min(1.8,host.zoom/(this.zoomBase||1)));
@@ -124,7 +132,7 @@
   }
   // what the room on screen is (for the screen's metrics): its id, how many boxes, which walls show
   describe(){const model=this.activeProfile&&this.cache.get(this.activeProfile);if(!model||!this.scene)return null;
-   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,objects:model.meshes.filter(m=>/^info-/.test(m.parent?.name||'')).length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort(),room:this.focusRoom&&this.focusRoom.profileId===this.activeProfile?this.focusRoom.id:null};}
+   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,objects:model.meshes.filter(m=>/^info-/.test(m.parent?.name||'')).length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort(),room:this.focusRoom&&this.focusRoom.profileId===this.activeProfile?this.focusRoom.id:null,characters:[...this.players.values()].filter(p=>p.visible&&p.userData.character).length};}
   dispose(){this.disposed=true;for(const controller of this.controllers.values())controller.abort();this.controllers.clear();this.clearScene();for(const model of this.cache.values())this.release(model);this.cache.clear();this.errors.clear();}
  }
  window.EduInteriorView=InteriorView;
