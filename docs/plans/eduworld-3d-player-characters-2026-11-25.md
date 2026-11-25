@@ -63,6 +63,29 @@
 - **`pack.json`은 다시 올리지 않아도 된다.** 실제 런처(`cloud/server_game_assets.js`)는 `pack.json` 목록을 보지 않고, 해시로 `blobs/`에서 받는다.
   - 다만 다음에 팩을 다시 만들 때도 4개가 빠지지 않게, 앱 저장소의 원본 자료(`characters/players/`)에 넣어 두어야 한다.
 
+### 버킷 만들기와 올리기 (2026-11-25, 사용자 승인)
+
+- **버킷:** `gs://schoolclassscorecheck-eduworld-assets`
+  - 프로젝트 `schoolclassscorecheck`, `ASIA-NORTHEAST3`, 균일 접근 제어
+  - CORS: GET만, `https://schoolclassscorecheck.web.app`과 `https://think-grow-api-hsadavgjkq-uc.a.run.app`
+  - `allUsers`에는 `roles/storage.legacyObjectReader`만 준다 (파일 읽기만, 목록은 못 봄). 조직 정책이 막지 않았다.
+- **올린 것:** 캐릭터를 넣은 빌드 6,077개를 3분 9초에 올렸다.
+  - `blobs/` 6,076개: gzip, `public, max-age=31536000, immutable`, `ifGenerationMatch=0`(덮어쓰지 않음)
+  - `packs/eduworld-library/1/pack.json`: 맨 마지막에, 1시간 캐시
+  - 사용자의 1시간 토큰을 이 환경의 network secret으로 받아 JSON API로 올렸다.
+- **확인:**
+  - 팩 도구 `verify`(`pack.json`과 무작위 50개, 해시·헤더·CORS): 실패 0건
+  - 토큰 없이(`<버킷>.storage.googleapis.com`) 확인한 결과:
+    - 캐릭터 4개 모두 200, 풀었을 때 해시가 같다, 헤더·CORS가 맞다
+    - 목록 보기 403, 쓰기 403
+- **남은 일 (사람이 할 일):**
+  1. 앱 저장소의 `cloud/asset_packs.json`에 아래 내용을 넣고 API를 다시 배포한다. 지금은 `{}`라 게임이 팩을 받지 못한다.
+     ```json
+     {"eduworld-library": {"base": "https://storage.googleapis.com/schoolclassscorecheck-eduworld-assets", "versions": ["1"]}}
+     ```
+  2. 프로젝트 예산 알림을 만든다 (런북 5절).
+  3. 앱 저장소의 원본 자료에 `characters/players/` 4개를 넣는다. 그래야 다음 팩 빌드에서도 빠지지 않는다.
+
 ## 4. Meshy 설정과 비용 (2026-11-25, 남은 크레딧 850)
 
 | 단계 | 설정 | 크레딧 |
