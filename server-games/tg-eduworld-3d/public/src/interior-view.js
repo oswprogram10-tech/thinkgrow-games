@@ -99,9 +99,11 @@
    // A loading scene has no loaded model yet; mount it when loading completes.
    if(!this.scene.children.some(child=>child===this.cache.get(p.id).scene))this.mount(entry,host,p);
    const targets=state.run.players.filter(a=>(a.spaceId||'outdoor')===spaceId&&S.levelOf(a.floorId)===level),visible=new Set(targets.map(x=>x.id));
-   for(const [id,mesh]of this.players)mesh.visible=visible.has(id);
-   for(const target of targets){const mesh=this.players.get(target.id)||this.avatar(target.id,host,target),epoch=target.spaceEpoch||0,bx=mesh.position.x,bz=mesh.position.z;
+   // (a player who left the floor is taken away; one drawn as shapes before the characters loaded is drawn again)
+   for(const [id,mesh]of this.players)if(!visible.has(id)||(!mesh.userData.character&&window.EduAvatars?.ready())){this.dropPlayer(mesh);this.players.delete(id);}
+   for(const target of targets){const mesh=this.players.get(target.id)||this.avatar(target.id,host,target),epoch=target.spaceEpoch||0;
     if(mesh.userData.epoch!==epoch){mesh.position.set(target.x,target.y||0,target.z);mesh.userData.epoch=epoch;}
+    const bx=mesh.position.x,bz=mesh.position.z; // (after a jump: no speed from it)
     mesh.position.lerp(new T.Vector3(target.x,target.y||0,target.z),1-Math.exp(-18*delta));mesh.rotation.y=target.heading||0;mesh.visible=true;
     mesh.userData.character?.update(delta,delta>0?Math.hypot(mesh.position.x-bx,mesh.position.z-bz)/delta:0);
    }

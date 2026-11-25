@@ -46,23 +46,27 @@
       if (clip) actions[name] = mixer.clipAction(L.cloneClip(clip, copy.uuids));
     }
     if (actions.wave) { actions.wave.setLoop(T.LoopOnce, 1); actions.wave.clampWhenFinished = false; }
-    let current = actions.idle, waving = false;
+    let current = actions.idle, waving = false, moving = false, still = 0, pace = 0;
     current.play();
     const fade = (next) => { if (next === current) return; next.reset().play(); current.crossFadeTo(next, .25, false); current = next; };
-    mixer.addEventListener('finished', (event) => { if (event.action === actions.wave) { waving = false; fade(actions.idle); } });
+    mixer.addEventListener('finished', (event) => { if (event.action === actions.wave && waving) { waving = false; fade(actions.idle); } });
     return {
       object,
       variant: variant(id),
+      // (positions come in steps about ten times a second: the speed is smoothed, a walk starts above 0.45 units/s
+      // and ends only after 0.15 s under 0.15, so a slow walk does not flick between walking and standing)
       update(delta, speed) {
-        const moving = speed > .3;
+        pace += (Math.min(speed, 12) - pace) * (1 - Math.exp(-10 * delta));
+        if (pace > .45) { moving = true; still = 0; } else if (pace < .15 && moving && (still += delta) > .15) moving = false;
         if (moving && waving) waving = false;
         if (!waving) fade(moving ? actions.walk : actions.idle);
-        if (actions.walk) actions.walk.timeScale = moving ? Math.max(.6, Math.min(1.8, speed / WALK_SPEED)) : 1;
+        if (actions.walk) actions.walk.timeScale = moving ? Math.max(.6, Math.min(1.8, pace / WALK_SPEED)) : 1;
         mixer.update(Math.min(delta, .1));
       },
       wave() { if (!actions.wave || waving) return; waving = true; fade(actions.wave); },
       playing() { return Object.keys(actions).find((name) => actions[name] === current) || null; },
-      dispose() { mixer.stopAllAction(); mixer.uncacheRoot(body); object.parent?.remove(object); }
+      // (its bones' texture is its own; the geometry and materials are the loaded model's)
+      dispose() { mixer.stopAllAction(); mixer.uncacheRoot(body); body.traverse((o) => o.skeleton?.dispose()); object.parent?.remove(object); }
     };
   }
 

@@ -1349,7 +1349,7 @@ t('explore run: students are drawn as their characters, named, walking when they
   const shown = await f.evaluate(() => ({ ...window.EduWorldRoom.metrics().characters, count: window.EduAvatars.count(), ids: window.EduWorldRoom.state().run.players.map((p) => p.id) }));
   assert.equal(shown.count, 4, 'the four characters loaded from the pack');
   assert.equal(shown.tags, 1, 'a name over the other student only');
-  assert.deepEqual(shown.variants, await f.evaluate((ids) => ids.map((id) => window.EduAvatars.variant(id)), shown.ids), 'the same character for a student every time');
+  assert.deepEqual(shown.variants, await f.evaluate((ids) => Object.fromEntries(ids.map((id) => [id, window.EduAvatars.variant(id)])), shown.ids), 'the same character for a student every time');
   // walking while the student moves, standing again when they stop
   await f.evaluate(() => { document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', bubbles: true })); });
   await f.waitForFunction(() => window.EduWorldRoom.metrics().characters.walking >= 1, null, { timeout: 10000 });
