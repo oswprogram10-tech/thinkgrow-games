@@ -52,7 +52,9 @@ function command(model,run,actor,input){
   need((a.spaceId||'outdoor')!=='outdoor','NOT_INSIDE');
   const o=S.objectIn(run.lesson,a.spaceId,input.objectId);need(o?.talk&&o.floor===S.floorIdOf(S.levelOf(a.floorId)),'OBJECT_NOT_FOUND');need(S.objectDistance(o,a)<=S.REACH,'OBJECT_TOO_FAR');
   if(!run.talks)run.talks={};const key=a.id+':'+a.spaceId+':'+o.id,talk=o.talk;
-  if(input.node===undefined)run.talks[key]={node:talk.start};
+  // (starting a conversation: the student turns to the person and waves; `waves` counts them, and every screen that
+  // sees it go up plays the wave once, avatars.js)
+  if(input.node===undefined){run.talks[key]={node:talk.start};a.heading=Math.atan2(o.x-a.x,o.z-a.z);a.waves=(a.waves||0)+1;}
   else{
    const at=run.talks[key];need(at&&at.node&&input.node===at.node,'TALK_STALE');const node=talk.nodes.find(n=>n.id===at.node);need(node,'TALK_STALE');
    // (the last answer of each student to each node: as many as students x nodes, whatever one student repeats)
@@ -87,5 +89,5 @@ function command(model,run,actor,input){
  }
  need(false,'ACTION_INVALID');
 }
-function location(run,a,world=L.worldFor(run.lesson)){const entry=S.bySpace(run.lesson,a.spaceId),raised=!entry&&S.walkLocation(run.lesson,world,a);return{spaceId:a.spaceId||'outdoor',floorId:raised?'raised-platform':a.floorId||'ground',spaceEpoch:a.spaceEpoch||0,locationName:entry?S.insideName(entry,a):raised||'마을 밖'};}
+function location(run,a,world=L.worldFor(run.lesson)){const entry=S.bySpace(run.lesson,a.spaceId),raised=!entry&&S.walkLocation(run.lesson,world,a);return{spaceId:a.spaceId||'outdoor',floorId:raised?'raised-platform':a.floorId||'ground',spaceEpoch:a.spaceEpoch||0,...(a.waves?{waves:a.waves}:{}),locationName:entry?S.insideName(entry,a):raised||'마을 밖'};}
 module.exports={reset,recover,command,location};

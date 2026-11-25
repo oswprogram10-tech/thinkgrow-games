@@ -1565,6 +1565,8 @@ t('explore run: a student talks with a person in a room: choices, a written line
       await f.click('[data-entry="inspect"]');
       await f.waitForSelector('.talk-card .talk-choices button', { timeout: 10000 });
       assert.match(await f.textContent('.talk-card .talk-said'), /Hello! Can I help you\?/);
+      // starting it, the student's character waves (avatars.js; the server counts it in the player's `waves`)
+      await f.waitForFunction(() => window.EduWorldRoom.metrics()?.interior?.waving === 1, null, { timeout: 10000 });
       await f.click('.talk-card .talk-choices button >> nth=0');
       await f.waitForFunction(() => /Turn left at the bank/.test(document.querySelector('.talk-card .talk-said')?.textContent || ''), null, { timeout: 10000 });
       await f.fill('.talk-card textarea', 'Thank you!');

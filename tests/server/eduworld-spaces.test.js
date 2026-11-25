@@ -697,6 +697,11 @@ test('eduworld spaces (people, server): a conversation goes node by node, near t
   assert.equal(cmd(0, { action: 'inspect', objectId: 'my-person-1' }).error, 'OBJECT_NOT_FOUND', 'a person is talked with, not inspected');
   let r = cmd(0, { action: 'talk', objectId: 'my-person-1' });
   assert.deepEqual(r.node, { id: 'n1', text: 'Hello! Can I help you?', choices: ['Where is the library?', 'Library where?'] });
+  // starting it, the student turns to the person and waves: every screen sees the count go up (answering does not)
+  const seen = () => room.snapshot(students[1], 'c1').run.players.find((p) => p.id === actor(0).id);
+  assert.equal(seen().waves, 1);
+  assert.ok(Math.abs(seen().heading - Math.atan2(person.x - actor(0).x, person.z - actor(0).z)) < 1e-9, 'facing the person');
+  assert.equal(room.snapshot(students[0], 'c1').run.players.find((p) => p.id === actor(1).id).waves, undefined, 'no count before a first wave');
   assert.equal(cmd(0, { action: 'talk', objectId: 'my-person-1', node: 'n2', choice: 0 }).error, 'TALK_STALE', 'only the node the student is at');
   assert.equal(cmd(0, { action: 'talk', objectId: 'my-person-1', node: 'n1', choice: 5 }).error, 'TALK_CHOICE_INVALID');
   r = cmd(0, { action: 'talk', objectId: 'my-person-1', node: 'n1', choice: 1 });
@@ -707,7 +712,9 @@ test('eduworld spaces (people, server): a conversation goes node by node, near t
   r = cmd(0, { action: 'talk', objectId: 'my-person-1', node: 'n2', answer: 'Thank you!' });
   r = cmd(0, { action: 'talk', objectId: 'my-person-1', node: 'n4', choice: 0 });
   assert.equal(r.node, null, 'the end');
+  assert.equal(seen().waves, 1, 'answering does not wave');
   assert.equal(cmd(0, { action: 'talk', objectId: 'my-person-1' }).node.id, 'n1', 'and again from the start');
+  assert.equal(seen().waves, 2, 'starting again waves again');
   const said = room.snapshot(teacher, 'c1').run.talkResponses;
   assert.deepEqual(said.map((x) => [x.studentName, x.node, x.choice ?? x.answer, x.mark ?? null]), [['학생1', 'n1', 'Library where?', 'retry'], ['학생1', 'n3', 'Where is the library?', null], ['학생1', 'n2', 'Thank you!', null], ['학생1', 'n4', 'Bye!', null]]);
   assert.equal(room.snapshot(students[0], 'c1').run.talkResponses, undefined);
