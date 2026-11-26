@@ -35,10 +35,10 @@
    canvas.addEventListener('webglcontextlost',this.contextLost);canvas.addEventListener('webglcontextrestored',this.contextRestored);this.renderer.outputEncoding=T.sRGBEncoding;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.95;
    this.camera=new T.OrthographicCamera(-30,30,30,-30,.1,1800);
    // the map editor's preview sees the map in perspective (the class screens keep the orthographic camera)
-   if(editor){this.perspectiveCamera=new T.PerspectiveCamera(45,1,.5,2000);this.camera=this.perspectiveCamera;}this.dummy=new T.Object3D();this.previous=null;this.frame=this.frame.bind(this);this.resize=this.resize.bind(this);window.addEventListener('resize',this.resize);
-   this.wheel=event=>{if(this.freeMode)return;event.preventDefault();this.zoom=Math.max(.22,Math.min(4,this.zoom*Math.exp(event.deltaY*.001)));};
+   if(editor){this.perspectiveCamera=new T.PerspectiveCamera(45,1,.5,2000);this.camera=this.perspectiveCamera;}this.dummy=new T.Object3D();this.look=editor?null:(window.EduPersonCamera?.create('shoulder')||null);this.previous=null;this.frame=this.frame.bind(this);this.resize=this.resize.bind(this);window.addEventListener('resize',this.resize);
+   this.wheel=event=>{if(this.freeMode)return;event.preventDefault();if(this.personActive&&this.look){window.EduPersonCamera.wheel(this.look,event.deltaY);return;}this.zoom=Math.max(.22,Math.min(4,this.zoom*Math.exp(event.deltaY*.001)));};
    this.down=event=>{if(this.freeMode||this.placementMode&&event.button===0&&!event.altKey)return;this.drag={id:event.pointerId,x:event.clientX,y:event.clientY,pan:event.button===1||event.button===2||event.shiftKey};canvas.setPointerCapture(event.pointerId);};
-   this.move=event=>{if(this.freeMode||this.drag?.id!==event.pointerId)return;const dx=event.clientX-this.drag.x,dy=event.clientY-this.drag.y;if(this.drag.pan){const k=(this.camera.isPerspectiveCamera?2*(this.viewSize||21)*this.width/this.height:this.camera.right-this.camera.left)/this.width;this.panX=(this.panX||0)+(-dx*Math.cos(this.yaw)-dy*Math.sin(this.yaw))*k;this.panZ=(this.panZ||0)+(dx*Math.sin(this.yaw)-dy*Math.cos(this.yaw))*k;}else{this.yaw-=dx*.007;this.tilt=Math.max(.35,Math.min(1.4,this.tilt+dy*.005));}this.drag.x=event.clientX;this.drag.y=event.clientY;};
+   this.move=event=>{if(this.freeMode||this.drag?.id!==event.pointerId)return;const dx=event.clientX-this.drag.x,dy=event.clientY-this.drag.y;if(this.drag.pan){const k=(this.camera.isPerspectiveCamera?2*(this.viewSize||21)*this.width/this.height:this.camera.right-this.camera.left)/this.width;this.panX=(this.panX||0)+(-dx*Math.cos(this.yaw)-dy*Math.sin(this.yaw))*k;this.panZ=(this.panZ||0)+(dx*Math.sin(this.yaw)-dy*Math.cos(this.yaw))*k;}else if(this.personActive&&this.look){window.EduPersonCamera.drag(this.look,dx,dy);}else{this.yaw-=dx*.007;this.tilt=Math.max(.35,Math.min(1.4,this.tilt+dy*.005));}this.drag.x=event.clientX;this.drag.y=event.clientY;};
    this.up=()=>{this.drag=null;};
    canvas.addEventListener('wheel',this.wheel,{passive:false});canvas.addEventListener('pointerdown',this.down);canvas.addEventListener('pointermove',this.move);for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,this.up);canvas.style.touchAction='none';
    this.observer=typeof ResizeObserver==='function'?new ResizeObserver(this.resize):null;this.observer?.observe(canvas);this.resize();this.raf=requestAnimationFrame(this.frame);
@@ -629,6 +629,21 @@
   newInteriorView(){const view=new window.EduInteriorView();view.onError=(profileId,message)=>this.onInteriorError(profileId,message);return view;}
   faceInterior(id,point){return this.interiorView?.face(id,point)||false;}
   interiorError(profileId){return this.interiorView?.errors.get(profileId)||null;}
+  // The camera's way of seeing (person-camera.js): 'top' (the view from above, the teacher's), 'shoulder' or 'first'
+  setViewMode(mode){if(!this.look||!window.EduPersonCamera.MODES.includes(mode))return;if(this.look.mode!==mode)this.look.ready=false;this.look.mode=mode;}
+  viewMode(){return this.look?.mode||'top';}
+  // whose character the camera is with: the student's own (a guide in a pair run: the walker's); the teacher's walking
+  // demo, or the student the teacher chose (followId); none: the view from above
+  personSubject(){const st=this.state,look=this.look;if(!look||look.mode==='top'||this.editor||!st?.run)return null;
+   if(st.actor.role==='teacher'){const d=st.run.teacherDemo;if(d?.active&&this.displaySpace==='outdoor')return {id:'teacher_demo',heading:d.heading};const t=this.followId&&this.targets.find(p=>p.id===this.followId);return t?{id:t.id,heading:t.heading}:null;}
+   const pair=st.run.pair,id=st.run.mode!=='explore'&&pair?.role==='navigator'&&pair.partner?pair.partner:this.selfId,t=this.targets.find(p=>p.id===id);return t?{id,heading:t.heading}:null;}
+  // a key's direction as sent to the server: the way the camera looks, when it is with the student's own character
+  moveVector(ix,iz){return this.personActive&&(this.personSubjectId===this.selfId||this.personSubjectId==='teacher_demo')?window.EduPersonCamera.vector(this.look,ix,iz):[ix,iz];}
+  // what the shoulder camera comes in front of outdoors: the town's buildings and the lesson's models (their collision boxes)
+  outdoorBlock(){const lesson=this.state?.run?.lesson;if(this.blockWorld===this.world&&this.blockAssets===lesson?.assets)return this.blockFn;const boxes=[];
+   for(const b of this.world?.buildings||[]){const base=Number.isFinite(b.baseY)?b.baseY:M.heightAt(this.world,b.x,b.z);boxes.push({x:b.x,z:b.z,w:b.width,d:b.depth,angle:0,bottom:base-1,top:base+(b.height||6)});}
+   for(const item of lesson?.assets||[]){const spec=window.EduAssets?.get(item.assetId),c=spec?.collision;if(!c||c.blocking===false)continue;const sc=item.scale||1,base=M.heightAt(this.world,item.x,item.z);boxes.push({x:item.x,z:item.z,w:c.width*sc,d:c.depth*sc,angle:(item.rotation||0)*Math.PI/180,bottom:base-1,top:base+(c.height||spec.dimensions?.height||4)*sc});}
+   this.blockWorld=this.world;this.blockAssets=lesson?.assets;this.blockFn=window.EduPersonCamera.blocker(boxes);return this.blockFn;}
   setLow(value){this.low=value;this.resize();window.EduGLBLoader?.setTextureSize?.(value?256:512);}
   // Players' characters (avatars.js): loaded once the scene is built (in the light mode too: the slow classroom
   // computers it is for are where most students are; their textures are 256px there); until then, or without them in
@@ -643,7 +658,7 @@
   // Frames are summed over about 5 s (a gap over 5 s, a hidden tab coming back, is left out): under 20 frames a second
   // on average is told once through onSlow, and the room turns the light mode on.
   watchSpeed(ms){if(this.low||this.slowTold||!(ms>0)||ms>5000)return;const w=this.speedWindow||(this.speedWindow={sum:0,n:0});w.sum+=ms;w.n++;if(w.sum<5000)return;const slow=w.sum/w.n>50;this.speedWindow=null;if(slow){this.slowTold=true;this.onSlow();}}
-  resetCamera(){this.zoom=1;this.yaw=0;this.tilt=.72;this.panX=0;this.panZ=0;}
+  resetCamera(){this.zoom=1;this.yaw=0;this.tilt=.72;this.panX=0;this.panZ=0;if(this.look){this.look.ready=false;this.look.dist=4.6;}}
   // ---- free camera (the full-screen map editor): a perspective camera looking at a point on the ground,
   // from `distance` away, turned by `yaw` and raised by `tilt`. The orthographic camera stays for every other use.
   setFreeCamera(on){
@@ -767,6 +782,7 @@
   frame(time){
    this.raf=requestAnimationFrame(this.frame);const rawDelta=this.previous===null?0:(time-this.previous)/1000,delta=Math.min(rawDelta,.1);this.previous=time;if(!this.scene||this.width<2||this.height<2)return;
    if(this.suspended)return;
+   if(this.minimap&&time-(this.minimapAt||0)>100){this.minimapAt=time;try{this.minimap.draw(this);}catch(error){console.warn('EduWorld minimap:',error&&error.message);}}
    if(this.displaySpace&&this.displaySpace!=='outdoor'){if(!this.interiorView)this.interiorView=this.newInteriorView();if(this.interiorView.frame(this,this.displaySpace,delta))return;}
    const ground=(x,z)=>M.heightAt(this.world,x,z),avatars=this.avatarsOn&&this.avatars,seen=avatars?new Set():null;this.targets.slice(0,30).forEach((target,index)=>{const y=Number.isFinite(target.y)?target.y:ground(target.x,target.z);let current=this.positions.get(target.id);if(!current){current=new T.Vector3(target.x,y,target.z);this.positions.set(target.id,current);}const bx=current.x,bz=current.z;current.lerp(new T.Vector3(target.x,y,target.z),1-Math.exp(-18*delta));
     if(avatars){const a=this.avatarOf(target);if(a){seen.add(target.id);const speed=delta>0?Math.hypot(current.x-bx,current.z-bz)/delta:0;let d=(target.heading||0)-a.turn;d=Math.atan2(Math.sin(d),Math.cos(d));a.turn+=d*(1-Math.exp(-12*delta));a.avatar.object.position.copy(current);a.avatar.object.rotation.y=a.turn;a.avatar.update(delta,speed);}}
@@ -805,6 +821,19 @@
    if(this.freeMode&&this.free){if(this.editorWalk&&this.editorWalkPos){this.free.x=this.editorWalkPos.x;this.free.z=this.editorWalkPos.z;}this.onFreeFrame?.(delta);this.placeFreeCamera(delta);this.renderer.render(this.scene,this.camera);if(this.firstFrame===null){this.firstFrame=performance.now()-this.started;this.pageFirstFrame=performance.now();}if(rawDelta>0)this.frames.push(rawDelta*1000);if(this.frames.length>1800)this.frames.shift();this.watchSpeed(rawDelta*1000);return;}
    const bounds=this.world.bounds,extent=bounds?Math.max(bounds.maxX-bounds.minX,bounds.maxZ-bounds.minZ):84;
    const procFocus=this.state?.run?.process?.focus;
+   // over a character's shoulder or through its eyes (person-camera.js); the view from above otherwise (and for a
+   // process step the teacher shows)
+   const subject=procFocus?null:this.personSubject(),at=subject&&this.positions.get(subject.id);
+   if(at){const P=window.EduPersonCamera,look=this.look;this.personActive=true;this.personSubjectId=subject.id;
+    if(!look.ready||look.subject!==subject.id){look.yaw=Number.isFinite(subject.heading)?subject.heading:Math.PI;look.pitch=-.18;look.ready=true;look.subject=subject.id;}
+    const pose=P.pose(look,at,this.outdoorBlock()),floor=ground(pose.position.x,pose.position.z)+.35;if(pose.position.y<floor)pose.position.y=floor;
+    const cam=this.personCamera||(this.personCamera=new T.PerspectiveCamera(60,1,.08,330));cam.fov=pose.fov;cam.aspect=this.width/this.height;cam.near=.08;cam.far=330;cam.position.copy(pose.position);cam.lookAt(pose.target);cam.updateProjectionMatrix();
+    // (through its eyes: not the character itself, nor the ring at its feet)
+    const first=look.mode==='first';for(const [id,a] of this.avatars||[]){a.avatar.object.visible=!(first&&id===subject.id);if(a.tag)window.EduAvatars.tagSize(a.tag,.5);}if(first&&subject.id===this.selfId)this.me.visible=false;if(first&&subject.id==='teacher_demo'&&this.teacherGroup)this.teacherGroup.visible=false;
+    const bg=this.scene.background||new T.Color(0xdce5d4);if(!this.scene.fog){this.scene.fog=new T.Fog(bg.clone(),70,240);this.personFog=true;}
+    for(const label of this.labels)label.scale.set(5.8*(label.userData.aspect||1)*.8,1.45*.8,1);
+    this.renderer.render(this.scene,cam);if(this.firstFrame===null){this.firstFrame=performance.now()-this.started;this.pageFirstFrame=performance.now();}if(rawDelta>0)this.frames.push(rawDelta*1000);if(this.frames.length>1800)this.frames.shift();this.watchSpeed(rawDelta*1000);return;}
+   this.personActive=false;this.personSubjectId=null;if(this.personFog){this.scene.fog=null;this.personFog=false;}for(const a of this.avatars?.values()||[]){a.avatar.object.visible=true;if(a.tag)window.EduAvatars.tagSize(a.tag,1);}
    let focus;
    const isFollowing=Boolean((this.editorWalk&&this.editorWalkPos)||(this.followTeacher&&teacherDemo&&teacherDemo.active));
    if(this.editorWalk&&this.editorWalkPos){
@@ -834,7 +863,7 @@
    const labelScale=Math.max(1,Math.min(2.5,size/35));for(const label of this.labels)label.scale.set(5.8*(label.userData.aspect||1)*labelScale,1.45*labelScale,1);this.renderer.render(this.scene,this.camera);
    if(this.firstFrame===null){this.firstFrame=performance.now()-this.started;this.pageFirstFrame=performance.now();}if(rawDelta>0)this.frames.push(rawDelta*1000);if(this.frames.length>1800)this.frames.shift();this.watchSpeed(rawDelta*1000);
   }
-  metrics(){const sorted=[...this.frames].sort((a,b)=>a-b),mean=sorted.reduce((a,b)=>a+b,0)/(sorted.length||1),glbLoads=[...this.modelTimings.values()].filter(item=>!item.failed).map(item=>item.loadMs).sort((a,b)=>a-b);return {interior:this.interiorView?.describe?.()||null,characters:this.avatarsOn?{drawn:this.avatars.size,tags:[...this.avatars.values()].filter(c=>c.tag).length,walking:[...this.avatars.values()].filter(c=>c.avatar.playing()==='walk').length,variants:Object.fromEntries([...this.avatars].map(([id,c])=>[id,c.avatar.variant]))}:null,occupancy:Object.fromEntries([...(this.occupancy||new Map())].map(([id,b])=>[id,b.count])),sampleFrames:sorted.length,rendererFirstFrameMs:this.firstFrame,pageFirstFrameMs:this.pageFirstFrame,fps:mean?1000/mean:0,frameP95Ms:sorted[Math.floor(sorted.length*.95)]||null,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,geometries:this.renderer.info.memory.geometries,textures:this.renderer.info.memory.textures,heapBytes:performance.memory?.usedJSHeapSize??null,loadedGlbModels:this.models.size,pendingGlbModels:this.pendingModels.size,failedGlbModels:this.assetErrors.size,glbLoadedBytes:[...this.modelTimings.values()].reduce((sum,item)=>sum+item.byteLength,0),glbLoadP95Ms:glbLoads.length?glbLoads[Math.floor(glbLoads.length*.95)]:null,physicalDeviceVerified:false,schoolNetworkVerified:false};}
+  metrics(){const sorted=[...this.frames].sort((a,b)=>a-b),mean=sorted.reduce((a,b)=>a+b,0)/(sorted.length||1),glbLoads=[...this.modelTimings.values()].filter(item=>!item.failed).map(item=>item.loadMs).sort((a,b)=>a-b);return {interior:this.interiorView?.describe?.()||null,camera:{mode:this.viewMode(),person:Boolean(this.personActive),subject:this.personSubjectId||null,yaw:this.look?.yaw??null},characters:this.avatarsOn?{drawn:this.avatars.size,tags:[...this.avatars.values()].filter(c=>c.tag).length,walking:[...this.avatars.values()].filter(c=>c.avatar.playing()==='walk').length,variants:Object.fromEntries([...this.avatars].map(([id,c])=>[id,c.avatar.variant]))}:null,occupancy:Object.fromEntries([...(this.occupancy||new Map())].map(([id,b])=>[id,b.count])),sampleFrames:sorted.length,rendererFirstFrameMs:this.firstFrame,pageFirstFrameMs:this.pageFirstFrame,fps:mean?1000/mean:0,frameP95Ms:sorted[Math.floor(sorted.length*.95)]||null,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,geometries:this.renderer.info.memory.geometries,textures:this.renderer.info.memory.textures,heapBytes:performance.memory?.usedJSHeapSize??null,loadedGlbModels:this.models.size,pendingGlbModels:this.pendingModels.size,failedGlbModels:this.assetErrors.size,glbLoadedBytes:[...this.modelTimings.values()].reduce((sum,item)=>sum+item.byteLength,0),glbLoadP95Ms:glbLoads.length?glbLoads[Math.floor(glbLoads.length*.95)]:null,physicalDeviceVerified:false,schoolNetworkVerified:false};}
   dispose(){clearTimeout(this.rebuildTimer);this.canvas.removeEventListener('webglcontextlost',this.contextLost);this.canvas.removeEventListener('webglcontextrestored',this.contextRestored);this.interiorView?.dispose();this.disposed=true;cancelAnimationFrame(this.raf);window.removeEventListener('resize',this.resize);this.observer?.disconnect();this.canvas.removeEventListener('wheel',this.wheel);this.canvas.removeEventListener('pointerdown',this.down);this.canvas.removeEventListener('pointermove',this.move);for(const name of ['pointerup','pointercancel','lostpointercapture'])this.canvas.removeEventListener(name,this.up);this.disposeScene();this.geo.forEach(g=>g.dispose());for(const material of this.sharedMaterials){material.map?.dispose();material.dispose();}this.renderer.dispose();}
  }
  window.EduWorldView=WorldView;

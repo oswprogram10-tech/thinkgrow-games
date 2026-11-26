@@ -109,6 +109,20 @@
     const waves=target.waves||0;if(mesh.userData.waves===undefined)mesh.userData.waves=waves;else if(waves>mesh.userData.waves){mesh.userData.waves=waves;mesh.userData.character?.wave();}
     mesh.userData.character?.update(delta,delta>0?Math.hypot(mesh.position.x-bx,mesh.position.z-bz)/delta:0);
    }
+   // over a character's shoulder or through its eyes (person-camera.js): every wall stands, and the camera keeps inside
+   // the room the character is in, under the ceiling, in front of a wall or tall furniture in the way
+   const subject=host.personSubject?.(),held=subject&&this.players.get(subject.id);
+   if(held){const P=window.EduPersonCamera,look=host.look;host.personActive=true;host.personSubjectId=subject.id;this.fitKey=null;
+    if(!look.ready||look.subject!==subject.id){look.yaw=Number.isFinite(subject.heading)?subject.heading:Math.PI;look.pitch=-.18;look.ready=true;look.subject=subject.id;}
+    const pose=P.pose(look,held.position,this.blockFor(p),{maxDist:3,lift:.8}),at=held.position,room=(p.rooms?.length&&S.roomAt(p,at.x,at.z))||{x:0,z:0,width:p.width,depth:p.depth};
+    const keep=(v,c,h)=>Math.max(c-h+.3,Math.min(c+h-.3,v));pose.position.x=keep(pose.position.x,room.x,room.width/2);pose.position.z=keep(pose.position.z,room.z,room.depth/2);const ceiling=(p.height||3)-.25,behind=Math.hypot(pose.position.x-at.x,pose.position.z-at.z);pose.position.y=behind<1.6?ceiling:Math.min(pose.position.y,ceiling); // (no room behind, by a wall: from over the head)
+    this.camera.fov=pose.fov;this.camera.aspect=host.width/host.height;this.camera.near=.08;this.camera.far=200;this.camera.position.copy(pose.position);this.camera.lookAt(pose.target);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
+    for(const part of this.cache.get(p.id).meshes)part.visible=true;
+    for(const player of this.players.values())if(player.userData.tag)window.EduAvatars.tagSize(player.userData.tag,.5); // (names, up close: smaller)
+    if(look.mode==='first')held.visible=false; // (through its eyes: not the character itself)
+    this.places(state.run.lesson,spaceId,host.interiorGoal,level);
+    host.renderer.render(this.scene,this.camera);return true;}
+   if(host.look){host.personActive=false;host.personSubjectId=null;for(const player of this.players.values())if(player.userData.tag)window.EduAvatars.tagSize(player.userData.tag,1);if(this.camera.fov!==40){this.camera.fov=40;this.camera.near=.1;this.fitKey=null;}}
    // a perspective camera, as outdoors: as near as the whole room still fits (the zoom moves it nearer)
    const aspect=host.width/host.height,yaw=host.yaw,tilt=Math.max(.7,Math.min(1.3,host.tilt)),zoom=Math.max(.7,Math.min(1.8,host.zoom/(this.zoomBase||1)));
    // a floor of several rooms (step 7): the camera keeps to the room the student is in (moving there smoothly);
@@ -134,6 +148,9 @@
    this.places(state.run.lesson,spaceId,host.interiorGoal,level);
    host.renderer.render(this.scene,this.camera);return true;
   }
+  // what a shoulder camera comes in front of in a room: its walls and tall solid furniture (person-camera.js boxes)
+  blockFor(p){if(this.blockProfile===p.id)return this.blockFn;const boxes=(p.boxes||[]).filter(b=>b.solid&&(b.height||0)>1.2).map(b=>({x:b.x,z:b.z,w:b.width,d:b.depth,angle:0,bottom:b.y||0,top:(b.y||0)+b.height}));
+   this.blockProfile=p.id;this.blockFn=window.EduPersonCamera.blocker(boxes);return this.blockFn;}
   // what the room on screen is (for the screen's metrics): its id, how many boxes, which walls show
   describe(){const model=this.activeProfile&&this.cache.get(this.activeProfile);if(!model||!this.scene)return null;
    return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,objects:model.meshes.filter(m=>/^info-/.test(m.parent?.name||'')).length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort(),room:this.focusRoom&&this.focusRoom.profileId===this.activeProfile?this.focusRoom.id:null,characters:[...this.players.values()].filter(p=>p.visible&&p.userData.character).length,waving:[...this.players.values()].filter(p=>p.userData.character?.playing()==='wave').length};}

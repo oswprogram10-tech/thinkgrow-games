@@ -1360,6 +1360,54 @@ t('explore run: students are drawn as their characters, named, walking when they
   await s2.frame.waitForFunction(() => { const c = window.EduWorldRoom.metrics()?.characters; return c?.drawn === 2 && c.tags === 1; }, null, { timeout: 30000 });
 });
 
+// The students' cameras (person-camera.js, docs/plans/eduworld-3d-person-views-2026-11-26.md): over the shoulder
+// (the start) or through the eyes, never from above (the teacher's); ↑ goes the way the camera looks; the minimap.
+t('explore run: a student sees over the shoulder or through the eyes, walks the way they look; the teacher also from above; the minimap', async () => {
+  const context = await newContext();
+  const tc = await teacher(context, 'c41');
+  const s1 = await student(context, 'c41', 1);
+  await student(context, 'c41', 2); // (a lesson starts with two)
+  await tc.frame.evaluate(async (data) => {
+    const api = window.EduApi, rec = await api.request('lessons', { method: 'POST', data });
+    const pub = await api.request('lessons/' + rec.id + '/publish', { method: 'POST', data: { expectedVersion: rec.version } });
+    const me = await api.request('me');
+    await api.request('start', { method: 'POST', data: { classId: me.actor.classId, lessonId: rec.id, revisionId: pub.revisions[0].id, mode: 'explore' } });
+  }, pilotLesson());
+  const f = s1.frame, page = s1.page;
+  await page.bringToFront();
+  await f.waitForFunction(() => window.EduWorldRoom.metrics()?.camera?.person === true, null, { timeout: 30000 });
+  const buttons = () => f.evaluate(() => [...document.querySelectorAll('[data-view]')].map((b) => [b.dataset.view, !b.hidden, b.getAttribute('aria-pressed')]));
+  assert.deepEqual(await buttons(), [['top', false, 'false'], ['shoulder', true, 'true'], ['first', true, 'false']], 'a student: the shoulder (on) and the eyes, no view from above');
+  assert.equal(await f.evaluate(() => document.querySelector('.room-controls [data-vector="0,-1"]').getAttribute('aria-label')), '앞으로 이동');
+  // the minimap is drawn: the student's arrow on it (a red pixel near its middle)
+  await f.waitForFunction(() => { const c = document.querySelector('#minimap'); if (c.hidden || !c.width) return false; const g = c.getContext('2d'), d = g.getImageData(Math.floor(c.width / 2) - 6, Math.floor(c.height / 2) - 6, 12, 12).data; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 120 && d[i + 2] < 100) return true; return false; }, null, { timeout: 10000 });
+  const me = () => f.evaluate(() => { const s = window.EduWorldRoom.state(); const p = s.run.players.find((x) => x.id === s.actor.id); return { x: p.x, z: p.z }; });
+  const walk = async (ms) => { const a = await me(); await f.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', bubbles: true }))); await page.waitForTimeout(ms); await f.evaluate(() => document.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', bubbles: true }))); await page.waitForTimeout(1500); const b = await me(); return { dx: b.x - a.x, dz: b.z - a.z }; };
+  // looking north at the start: ↑ goes north
+  let step = await walk(900);
+  assert.ok(step.dz < -1 && Math.abs(step.dx) < .3, JSON.stringify(step));
+  // turned a quarter round to the right (dragging the picture): ↑ goes east
+  await f.evaluate(() => { const c = document.querySelector('#room-scene'), r = c.getBoundingClientRect(), at = (type, x) => c.dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: x, clientY: r.top + r.height / 2, bubbles: true, button: 0 })); at('pointerdown', r.left + 300); for (let k = 1; k <= 10; k++) at('pointermove', r.left + 300 + k * 26.18); at('pointerup', r.left + 561.8); });
+  assert.ok(Math.abs((await f.evaluate(() => window.EduWorldRoom.metrics().camera.yaw)) - Math.PI / 2) < .05);
+  step = await walk(900);
+  assert.ok(step.dx > 1 && Math.abs(step.dz) < .3, JSON.stringify(step));
+  // through the eyes
+  await f.click('[data-view=first]');
+  assert.equal(await f.evaluate(() => window.EduWorldRoom.metrics().camera.mode), 'first');
+  // the teacher's class screen (room.html, by the monitor link): the view from above to start with, and the two
+  // others; seen from a student they choose on the student's tile
+  await tc.page.bringToFront();
+  await tc.frame.waitForFunction(() => { const a = document.querySelector('#open-monitor'); return a && !a.hidden; }, null, { timeout: 15000 });
+  await tc.frame.evaluate(() => document.querySelector('#open-monitor').click());
+  const room = tc.frame; // (the link opens the class screen in the game's own frame)
+  await room.waitForFunction(() => window.EduWorldRoom?.state?.()?.actor?.role === 'teacher' && window.EduWorldRoom.metrics()?.camera, null, { timeout: 30000 });
+  assert.deepEqual(await room.evaluate(() => [...document.querySelectorAll('[data-view]')].map((b) => [b.dataset.view, !b.hidden, b.getAttribute('aria-pressed')])), [['top', true, 'true'], ['shoulder', true, 'false'], ['first', true, 'false']]);
+  assert.equal(await room.evaluate(() => window.EduWorldRoom.metrics().camera.person), false);
+  const studentId = await f.evaluate(() => window.EduWorldRoom.state().actor.id);
+  await room.click('.student-tile button:has-text("이 학생 시점")');
+  await room.waitForFunction((id) => { const c = window.EduWorldRoom.metrics().camera; return c.person && c.subject === id && c.mode === 'shoulder'; }, studentId, { timeout: 10000 });
+});
+
 t('explore run: walking into a made room (version 2) and out again: a fade, "안에 1명" outside, the room drawn from its boxes', async () => {
   // (the shop: its access path is short. The test's walker steers to 0.7 per axis, so a long, 1.8 wide path can lose it)
   await walkInAndOut('c22', generatedLesson(['shop']), {
@@ -1371,15 +1419,18 @@ t('explore run: walking into a made room (version 2) and out again: a fade, "안
       // inside, the student is drawn as their character too (avatars.js)
       await f.waitForFunction(() => window.EduWorldRoom.metrics()?.interior?.characters === 1, null, { timeout: 15000 });
       await s2.frame.waitForFunction((id) => window.EduWorldRoom.metrics()?.occupancy?.[id] === 1, entry.asset.id, { timeout: 15000 });
-      // the room on screen is the one made for this building, all its boxes, and seen from the start camera
-      // (south-east) the walls toward the camera are cut away
+      // the room on screen is the one made for this building, all its boxes; seen over the student's shoulder
+      // (person-camera.js: the camera keeps inside the room) every wall stands (the view from above, the teacher's,
+      // cuts away those toward the camera)
       await f.waitForFunction((id) => window.EduWorldRoom.metrics()?.interior?.profileId === id, entry.profile.id, { timeout: 15000 });
       const shown = await f.evaluate(() => window.EduWorldRoom.metrics().interior);
       assert.equal(shown.version, 2);
       assert.equal(shown.camera, 'perspective');
       assert.equal(shown.meshes, entry.profile.boxes.length);
       const walls = entry.profile.boxes.filter((b) => /^(wall-|door-lintel)/.test(b.name)).map((b) => b.name);
-      assert.ok(shown.walls.length > 0 && shown.walls.length < walls.length, `walls shown: ${shown.walls.join(', ')}`);
+      assert.deepEqual(shown.walls, [...walls].sort(), 'every wall stands');
+      const camera = await f.evaluate(() => window.EduWorldRoom.metrics().camera);
+      assert.deepEqual([camera.mode, camera.person], ['shoulder', true]);
       if (process.env.EDUWORLD_SHOTS) { await s1.page.waitForTimeout(1500); await s1.page.screenshot({ path: join(process.env.EDUWORLD_SHOTS, `room-${entry.profile.templateType}.png`) }); }
     },
   });

@@ -82,10 +82,14 @@
     map.encoding = T.sRGBEncoding;
     const sprite = new T.Sprite(new T.SpriteMaterial({ map, depthTest: false, depthWrite: false }));
     sprite.scale.set(1.6 * width / 160, .48, 1);
+    sprite.userData.size = [sprite.scale.x, sprite.scale.y];
     sprite.renderOrder = 10;
     sprite.userData.nameTag = true;
     return sprite;
   }
 
-  root.EduAvatars = Object.freeze({ FILES, SCALE, load, ready: () => models.length > 0, count: () => models.length, variant, create, nameTag });
+  /** A name's size: its own (1), or smaller seen up close (over the shoulder: .5). */
+  function tagSize(tag, k) { const [w, h] = tag.userData.size || [tag.scale.x, tag.scale.y]; tag.scale.set(w * k, h * k, 1); }
+
+  root.EduAvatars = Object.freeze({ FILES, SCALE, load, ready: () => models.length > 0, count: () => models.length, variant, create, nameTag, tagSize });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

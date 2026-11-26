@@ -423,3 +423,11 @@ html.e3d-open,html.e3d-open body{overflow:hidden}
 .space-fade.on{animation:space-fade .5s ease-out}
 @keyframes space-fade{from{opacity:.8}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){.space-fade.on{animation:none}}
+
+/* the camera's way of seeing (person-camera.js) and the minimap (minimap.js) */
+.view-modes{display:flex;gap:4px}.view-modes button[aria-pressed=true]{background:#3f6b4f;color:#fff;border-color:#3f6b4f}
+.minimap{position:absolute;left:1.4rem;bottom:1.4rem;width:184px;height:184px;border-radius:16px;background:#a9cdd0;box-shadow:0 8px 28px #40543a26;border:3px solid #fffef7;cursor:zoom-in;z-index:4}
+.minimap.big{width:min(420px,calc(100vw - 2.8rem));height:min(420px,calc(100dvh - 9rem));cursor:zoom-out}
+.room.has-minimap .room-panel{max-height:calc(100dvh - 6.6rem - 200px)}
+@media (max-width:640px){.minimap{position:absolute;left:auto;right:8px;top:4.4rem;bottom:auto;width:112px;height:112px;border-radius:12px}.minimap.big{width:calc(100vw - 16px);height:min(360px,60dvh)}}
+@media (max-height:480px){.minimap{left:8px;bottom:6px;width:104px;height:104px}.room.has-minimap .room-panel{max-height:calc(100dvh - 240px)}}

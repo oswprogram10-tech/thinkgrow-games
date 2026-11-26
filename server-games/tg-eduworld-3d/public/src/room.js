@@ -148,7 +148,7 @@
       target.append(node('p','자유 탐험'+' · 준비된 건물 문 앞에서 E 또는 들어가기를 누르세요.'));
       if(state.actor.role==='teacher'){
         const actions=node('div','','row wrap');for(const [label,action]of [['잠시 멈추기','freeze'],['다시 시작','resume'],['모두 광장으로','gather'],['이번 탐험 종료','end']])actions.append(button(label,()=>classroomControl(action)));target.append(actions);
-        for(const player of run.players){const tile=node('div','','student-tile');tile.append(node('strong',player.name),node('span',player.locationName+' · '+(player.online?'온라인':'재접속 대기'),'fineprint'),button('이 학생 광장 이동',()=>classroomControl('teleport',{studentId:player.id,x:0,z:0})));target.append(tile);}
+        for(const player of run.players){const tile=node('div','','student-tile');tile.append(node('strong',player.name),node('span',player.locationName+' · '+(player.online?'온라인':'재접속 대기'),'fineprint'),button('이 학생 광장 이동',()=>classroomControl('teleport',{studentId:player.id,x:0,z:0})),button('이 학생 시점',()=>{if(!view)return;view.followId=player.id;if(view.viewMode()==='top')view.setViewMode('shoulder');if(view.look)view.look.ready=false;updateViewButtons();}));target.append(tile);}
       }else target.append(node('p','방향키·WASD 또는 화면 이동 버튼을 사용합니다. 출구 가까이에서 나가기를 누르면 같은 건물 밖으로 돌아옵니다.','fineprint'));
       return;
     }
@@ -528,8 +528,9 @@
     if (active && !teacherDemoInterval) {
       teacherDemoInterval = setInterval(() => {
         if (!state?.run?.teacherDemo?.active) return;
-        const dz = (teacherDemoKeys.KeyS || teacherDemoKeys.ArrowDown ? 1 : 0) - (teacherDemoKeys.KeyW || teacherDemoKeys.ArrowUp ? 1 : 0);
-        const dx = (teacherDemoKeys.KeyD || teacherDemoKeys.ArrowRight ? 1 : 0) - (teacherDemoKeys.KeyA || teacherDemoKeys.ArrowLeft ? 1 : 0);
+        let dz = (teacherDemoKeys.KeyS || teacherDemoKeys.ArrowDown ? 1 : 0) - (teacherDemoKeys.KeyW || teacherDemoKeys.ArrowUp ? 1 : 0);
+        let dx = (teacherDemoKeys.KeyD || teacherDemoKeys.ArrowRight ? 1 : 0) - (teacherDemoKeys.KeyA || teacherDemoKeys.ArrowLeft ? 1 : 0);
+        if ((dx || dz) && view?.moveVector) { const [mx, mz] = view.moveVector(dx, dz), n = Math.hypot(mx, mz) || 1; dx = Math.abs(mx / n) > .38 ? Math.sign(mx) : 0; dz = Math.abs(mz / n) > .38 ? Math.sign(mz) : 0; }
         // one demo step in flight at a time (like a student's moves); a refused step pauses briefly
         if ((dx !== 0 || dz !== 0) && !teacherDemoBusy && Date.now() >= walkPausedUntil) {
           teacherDemoSeq++;
@@ -590,6 +591,12 @@
           onInteriorError: (profileId, message) => { entryControls?.update(); notice(message + ' "밖으로 복귀"를 누르면 마을로 돌아가요.'); },
           onSlow: () => { view?.setLow(true); $('#low-quality').setAttribute('aria-pressed', 'true'); notice('화면이 느려서 가벼운 화면으로 바꿨어요. 아래 "가벼운 화면"으로 되돌릴 수 있어요.'); },
         });
+        if (view && !view.modeSet) {
+          view.modeSet = true;
+          view.setViewMode(state.actor.role === 'teacher' ? 'top' : 'shoulder');
+          if (window.EduMinimap) { view.minimap = new window.EduMinimap($('#minimap')); $('#minimap').hidden = false; document.querySelector('.room')?.classList.add('has-minimap'); }
+          updateViewButtons();
+        }
         attachViewMode();
         view.update(state);
       } catch (error) {
@@ -757,6 +764,7 @@
     let x = 0, z = 0;
     keys.forEach(key => { x += vectors[key][0]; z += vectors[key][1]; });
     pointers.forEach(v => { x += v[0]; z += v[1]; });
+    if ((x || z) && view?.moveVector) [x, z] = view.moveVector(x, z); // (seen from a character: ↑ is the way it looks)
     entryControls?.walk(x, z); // (walking into a door goes in)
     if (!x && !z) return;
     const norm = Math.max(1, Math.hypot(x, z));
@@ -782,7 +790,7 @@
     canvas.addEventListener('pointerdown', event => drags.set(event.pointerId, [event.clientX, event.clientY]));
     canvas.addEventListener('pointermove', event => {
       const start = drags.get(event.pointerId);
-      if (!start || rotateHinted || state?.actor?.role === 'teacher') return;
+      if (!start || rotateHinted || state?.actor?.role === 'teacher' || view?.viewMode?.() !== 'top') return;
       if (Math.hypot(event.clientX - start[0], event.clientY - start[1]) < 24) return;
       rotateHinted = true;
       notice("화면을 돌려도 ↑는 지도의 북쪽이에요. '처음 화면으로'를 누르면 돌아와요.");
@@ -803,6 +811,22 @@
     }
   });
   $('#reset-camera').addEventListener('click', () => view?.resetCamera());
+  // The camera's way of seeing (person-camera.js): over the shoulder or through the eyes; the teacher also from above.
+  // Seen from a character, the arrows go the way the camera looks.
+  function updateViewButtons() {
+    const mode = view?.viewMode?.() || 'top', teacher = state?.actor?.role === 'teacher', person = mode !== 'top';
+    document.querySelectorAll('[data-view]').forEach(b => { b.hidden = b.dataset.view === 'top' && !teacher; b.setAttribute('aria-pressed', String(b.dataset.view === mode)); });
+    const labels = person ? ['앞으로 이동', '왼쪽으로 이동', '뒤로 이동', '오른쪽으로 이동'] : ['북쪽으로 이동', '서쪽으로 이동', '남쪽으로 이동', '동쪽으로 이동'];
+    document.querySelectorAll('.room-controls [data-vector]').forEach((b, i) => b.setAttribute('aria-label', labels[i]));
+    $('#reset-camera').title = person ? '캐릭터 뒤에서 보는 처음 시점으로 돌아가요. 이동은 보는 방향 기준이에요.' : '이동 방향은 지도 북쪽 기준입니다.';
+  }
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
+    if (!view) return;
+    view.setViewMode(b.dataset.view);
+    updateViewButtons();
+    if (state?.actor?.role === 'teacher' && b.dataset.view !== 'top' && !view.personSubject()) notice("학생 칸의 '이 학생 시점'을 누르거나 시범 걷기를 켜면 그 시점으로 보여요.");
+  }));
+  $('#minimap').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $('#minimap').click(); } });
   $('#low-quality').addEventListener('click', () => {
     if (!view) return;
     const low = $('#low-quality').getAttribute('aria-pressed') !== 'true';

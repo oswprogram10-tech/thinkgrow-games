@@ -515,3 +515,33 @@ test('eduworld map: a junction follows a curved road to where its strip stops', 
   const bars = j.crossings.filter((bar) => bar.every((p) => M.edgeDistance(p.x, p.z, curve) < 3.2 * 4.6 / 6.4 - .2 + .01));
   assert.equal(bars.length * 3, j.crossings.length, 'a third of the bars, on the curved road');
 });
+
+// The players' cameras (person-camera.js): seen from a character, ↑ goes the way the camera looks; the shoulder
+// camera comes in front of what is between it and the character.
+test('eduworld person camera: keys turn with the camera; boxes in the way are found', () => {
+  require(join(SRC, 'person-camera.js')); const P = globalThis.EduPersonCamera;
+  const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+  const look = P.create('shoulder');
+  // looking north (yaw π, the start): the keys are the map's own
+  look.yaw = Math.PI;
+  for (const v of [[0, -1], [0, 1], [-1, 0], [1, 0]]) assert.ok(near(P.vector(look, ...v), v), String(v));
+  // looking east: ↑ goes east, → goes south, ← north
+  look.yaw = Math.PI / 2;
+  assert.ok(near(P.vector(look, 0, -1), [1, 0]));
+  assert.ok(near(P.vector(look, 1, 0), [0, 1]));
+  assert.ok(near(P.vector(look, -1, 0), [0, -1]));
+  // from above, the keys stay the map's
+  assert.deepEqual(P.vector({ ...look, mode: 'top' }, 0, -1), [0, -1]);
+  // dragging turns it; the pitch and the distance keep to their ranges
+  P.drag(look, 100, 10000); assert.ok(look.pitch >= -1 && look.pitch <= .55);
+  P.wheel(look, 1e5); assert.equal(look.dist, 9);
+  // a 2x2 box 4 high at (0, 5): a line through it at 1.8 high meets it 0.4 along; above it, or past it, nothing
+  const block = P.blocker([{ x: 0, z: 5, w: 2, d: 2, angle: 0, bottom: 0, top: 4 }]);
+  assert.ok(Math.abs(block({ x: 0, y: 1.8, z: 0 }, { x: 0, y: 1.8, z: 10 }) - .4) < 1e-9);
+  assert.equal(block({ x: 0, y: 5, z: 0 }, { x: 0, y: 5, z: 10 }), null);
+  assert.equal(block({ x: 3, y: 1.8, z: 0 }, { x: 3, y: 1.8, z: 10 }), null);
+  // turned a quarter round, a long thin wall (8 by 0.2) runs along z: a line along z beside it misses, one across meets it
+  const wall = P.blocker([{ x: 0, z: 0, w: 8, d: .2, angle: Math.PI / 2, bottom: 0, top: 3 }]);
+  assert.equal(wall({ x: 1, y: 1, z: -5 }, { x: 1, y: 1, z: 5 }), null);
+  assert.ok(Math.abs(wall({ x: -5, y: 1, z: 2 }, { x: 5, y: 1, z: 2 }) - .49) < 1e-9);
+});
