@@ -1387,7 +1387,11 @@ t('explore run: a student sees over the shoulder or through the eyes, walks the 
   let step = await walk(900);
   assert.ok(step.dz < -1 && Math.abs(step.dx) < .3, JSON.stringify(step));
   // turned a quarter round to the right (dragging the picture): ↑ goes east
-  await f.evaluate(() => { const c = document.querySelector('#room-scene'), r = c.getBoundingClientRect(), at = (type, x) => c.dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: x, clientY: r.top + r.height / 2, bubbles: true, button: 0 })); at('pointerdown', r.left + 300); for (let k = 1; k <= 10; k++) at('pointermove', r.left + 300 + k * 26.18); at('pointerup', r.left + 561.8); });
+  { // (a real drag with the mouse: 261.8 px at 0.006 a pixel is a quarter turn)
+    const frame = await (await f.frameElement()).boundingBox(), r = await f.evaluate(() => { const b = document.querySelector('#room-scene').getBoundingClientRect(); return { left: b.left, top: b.top, width: b.width, height: b.height }; });
+    const x = frame.x + r.left + r.width * .55, y = frame.y + r.top + r.height * .45;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 261.8, y, { steps: 12 }); await page.mouse.up();
+  }
   assert.ok(Math.abs((await f.evaluate(() => window.EduWorldRoom.metrics().camera.yaw)) - Math.PI / 2) < .05);
   step = await walk(900);
   assert.ok(step.dx > 1 && Math.abs(step.dz) < .3, JSON.stringify(step));

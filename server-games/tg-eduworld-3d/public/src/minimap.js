@@ -23,7 +23,8 @@
     }
     // The town, once per map: land and water, roads with their kinds and widths, buildings, the lesson's models and places.
     townBase(world, lesson) {
-      const key = world.fingerprint + '|' + JSON.stringify((lesson.assets || []).map((a) => [a.x, a.z, a.assetId, a.rotation])) + '|' + JSON.stringify(lesson.landmarks || []);
+      const key = [world.fingerprint, JSON.stringify((lesson.assets || []).map((a) => [a.x, a.z, a.assetId, a.rotation, a.scale, Boolean(root.EduAssets?.get(a.assetId))])), JSON.stringify(lesson.landmarks || []),
+        JSON.stringify(lesson.features || []), JSON.stringify((lesson.interiors?.bindings || []).map((b) => b.instanceId))].join('|');
       if (this.baseKey === key) return this.base;
       const b = world.bounds, W = Math.ceil((b.maxX - b.minX) * PX), H = Math.ceil((b.maxZ - b.minZ) * PX);
       const c = root.document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
@@ -57,8 +58,10 @@
       const st = view.state, run = st?.run; if (!run || !view.world) return;
       const { w, h, dpr } = this.fit(), g = this.ctx;
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
-      const self = view.targets?.find((p) => p.id === view.personSubjectId) || view.targets?.find((p) => p.id === view.selfId);
-      const at = (self && view.positions?.get(self.id)) || self || null;
+      // (whom the arrow is: the one the camera is with, the student; the teacher's walking demo)
+      const demo = view.personSubjectId === 'teacher_demo' || (st.actor.role === 'teacher' && run.teacherDemo?.active && !view.personSubjectId) ? run.teacherDemo : null;
+      const self = demo ? { id: 'teacher_demo', heading: demo.heading } : (view.targets?.find((p) => p.id === view.personSubjectId) || view.targets?.find((p) => p.id === view.selfId));
+      const at = (self && view.positions?.get(self.id)) || (demo ? { x: demo.x, z: demo.z } : self) || null;
       const inside = view.displaySpace && view.displaySpace !== 'outdoor';
       let toScreen;
       if (inside) {
@@ -70,8 +73,8 @@
       } else {
         const base = this.townBase(view.world, run.lesson), b = base.bounds;
         // the small map: SPAN units around the student; the big one: the whole town
-        const span = this.big ? Math.max(b.maxX - b.minX, b.maxZ - b.minZ) : SPAN, scale = Math.min(w, h) / span;
-        const cx = this.big || !at ? (b.minX + b.maxX) / 2 : at.x, cz = this.big || !at ? (b.minZ + b.maxZ) / 2 : at.z;
+        const whole = this.big || !at, span = whole ? Math.max(b.maxX - b.minX, b.maxZ - b.minZ) : SPAN, scale = Math.min(w, h) / span;
+        const cx = whole ? (b.minX + b.maxX) / 2 : at.x, cz = whole ? (b.minZ + b.maxZ) / 2 : at.z;
         toScreen = (x, z) => [w / 2 + (x - cx) * scale, h / 2 + (z - cz) * scale];
         g.fillStyle = '#a9cdd0'; g.fillRect(0, 0, w, h);
         const [x0, z0] = toScreen(b.minX, b.minZ);
@@ -80,7 +83,8 @@
         for (const place of base.places) { const [x, y] = toScreen(place.x, place.z); if (x < -40 || y < -20 || x > w + 40 || y > h + 20) continue; g.fillStyle = '#6d805d'; g.beginPath(); g.arc(x, y, 3 * dpr, 0, Math.PI * 2); g.fill(); if (this.big || scale > 1.4) { g.fillStyle = '#3f4f3a'; g.fillText(place.name, x, y - 4 * dpr); } }
       }
       // the goal, the others, the student (or the one the camera is with) and the way the camera looks
-      if (view.goal && !inside) { const [x, y] = toScreen(view.goal.x, view.goal.z); g.strokeStyle = '#d18a1c'; g.lineWidth = 2.5 * dpr; g.beginPath(); g.arc(x, y, 6 * dpr, 0, Math.PI * 2); g.stroke(); }
+      const goal = inside ? view.interiorGoal : (view.goal?.space ? null : view.goal);
+      if (goal) { const [x, y] = toScreen(goal.x, goal.z); g.strokeStyle = '#d18a1c'; g.lineWidth = 2.5 * dpr; g.beginPath(); g.arc(x, y, 6 * dpr, 0, Math.PI * 2); g.stroke(); }
       for (const p of view.targets || []) {
         if (self && p.id === self.id) continue;
         if (inside && S.levelOf(p.floorId) !== S.levelOf(view.displayFloor)) continue;

@@ -782,6 +782,9 @@
   frame(time){
    this.raf=requestAnimationFrame(this.frame);const rawDelta=this.previous===null?0:(time-this.previous)/1000,delta=Math.min(rawDelta,.1);this.previous=time;if(!this.scene||this.width<2||this.height<2)return;
    if(this.suspended)return;
+   // (each frame starts as not seen from a character: the paths that are set it again; the others, such as the underground
+   // view, find the characters shown and the drag turning the view from above)
+   if(this.personActive){this.personActive=false;this.personSubjectId=null;for(const a of this.avatars?.values()||[]){a.avatar.object.visible=true;if(a.tag)window.EduAvatars.tagSize(a.tag,1);}}
    if(this.minimap&&time-(this.minimapAt||0)>100){this.minimapAt=time;try{this.minimap.draw(this);}catch(error){console.warn('EduWorld minimap:',error&&error.message);}}
    if(this.displaySpace&&this.displaySpace!=='outdoor'){if(!this.interiorView)this.interiorView=this.newInteriorView();if(this.interiorView.frame(this,this.displaySpace,delta))return;}
    const ground=(x,z)=>M.heightAt(this.world,x,z),avatars=this.avatarsOn&&this.avatars,seen=avatars?new Set():null;this.targets.slice(0,30).forEach((target,index)=>{const y=Number.isFinite(target.y)?target.y:ground(target.x,target.z);let current=this.positions.get(target.id);if(!current){current=new T.Vector3(target.x,y,target.z);this.positions.set(target.id,current);}const bx=current.x,bz=current.z;current.lerp(new T.Vector3(target.x,y,target.z),1-Math.exp(-18*delta));

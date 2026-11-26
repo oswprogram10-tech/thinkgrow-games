@@ -115,7 +115,7 @@
    if(held){const P=window.EduPersonCamera,look=host.look;host.personActive=true;host.personSubjectId=subject.id;this.fitKey=null;
     if(!look.ready||look.subject!==subject.id){look.yaw=Number.isFinite(subject.heading)?subject.heading:Math.PI;look.pitch=-.18;look.ready=true;look.subject=subject.id;}
     const pose=P.pose(look,held.position,this.blockFor(p),{maxDist:3,lift:.8}),at=held.position,room=(p.rooms?.length&&S.roomAt(p,at.x,at.z))||{x:0,z:0,width:p.width,depth:p.depth};
-    const keep=(v,c,h)=>Math.max(c-h+.3,Math.min(c+h-.3,v));pose.position.x=keep(pose.position.x,room.x,room.width/2);pose.position.z=keep(pose.position.z,room.z,room.depth/2);const ceiling=(p.height||3)-.25,behind=Math.hypot(pose.position.x-at.x,pose.position.z-at.z);pose.position.y=behind<1.6?ceiling:Math.min(pose.position.y,ceiling); // (no room behind, by a wall: from over the head)
+    const keep=(v,c,h)=>Math.max(c-h+.3,Math.min(c+h-.3,v));pose.position.x=keep(pose.position.x,room.x,room.width/2);pose.position.z=keep(pose.position.z,room.z,room.depth/2);const ceiling=(p.height||3)-.25,behind=Math.hypot(pose.position.x-at.x,pose.position.z-at.z);pose.position.y=look.mode==='shoulder'&&behind<1.6?ceiling:Math.min(pose.position.y,ceiling); // (no room behind, by a wall: from over the head)
     this.camera.fov=pose.fov;this.camera.aspect=host.width/host.height;this.camera.near=.08;this.camera.far=200;this.camera.position.copy(pose.position);this.camera.lookAt(pose.target);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
     for(const part of this.cache.get(p.id).meshes)part.visible=true;
     for(const player of this.players.values())if(player.userData.tag)window.EduAvatars.tagSize(player.userData.tag,.5); // (names, up close: smaller)
