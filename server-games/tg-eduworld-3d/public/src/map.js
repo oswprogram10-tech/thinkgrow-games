@@ -753,8 +753,11 @@ function attachWater(world,areas){
    const random=gen2?cellRandom(seed^0x5bd1e995,i,j):sharedRandom;
    const x=minX+(i+.5)*CELL,z=minZ+(j+.5)*CELL;if(!gen2&&((x===6&&z===-18)||(x===-18&&z===-18)||(x===-6&&z===6)))continue;
    const adjacent=nearby(world,x,z).some(edge=>pointDistance(x,z,edge.a,edge.b).distance<7),density=map.layout==='branches'?.5:.9;
-   // (a row of the library's buildings along each side of the cell a road runs by: townLots)
-   if(adjacent&&random()<density&&!isNature)for(const b of townLots(world,x,z,random,anchors,palette))world.buildings.push(b);
+   // (the draws the one building of a cell used to take, so the cell's tree stays as it was in saved lessons)
+   if(adjacent&&random()<(map.layout==='branches'?.36:.68)){random();random();random();random();}
+   // a row of the library's buildings along each side of the cell a road runs by (townLots), from a stream of its own
+   const lots=cellRandom(seed^0x2c1b3c6d,i,j);
+   if(adjacent&&!isNature&&lots()<density)for(const b of townLots(world,x,z,lots,anchors,palette))world.buildings.push(b);
    if(random()<.40){
      // (the id keeps the old fixed spot, so trees a teacher removed stay removed; the tree itself moves, below)
      const treeId='tree_'+Math.round((x+2.4)*10)+'_'+Math.round((z-2.4)*10);

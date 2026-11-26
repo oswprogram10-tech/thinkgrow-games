@@ -652,12 +652,13 @@
   townShown(lesson,world){if(!world?.buildings?.length)return [];if(this.townWorld===world&&this.townAssets===lesson?.assets&&this.townInteriors===lesson?.interiors)return this.townList;
    const ways=(window.EduSpaces?.bindingList?.(lesson||{})||[]).map(b=>b.approach).filter(a=>a?.length>1);
    const list=world.buildings.filter(b=>!(lesson?.assets||[]).some(a=>{const spec=window.EduAssets?.get(a.assetId||'builtin:'+a.type),c=spec?.collision;if(a.type!=='building'&&(!c||c.blocking===false))return false;const r=Math.max(c?.width||4.5,c?.depth||4.5)*(a.scale||1);return Math.abs(a.x-b.x)<(r+b.width)/2&&Math.abs(a.z-b.z)<(r+b.depth)/2;})&&!ways.some(way=>M.polylineDistance(b.x,b.z,way)<Math.max(b.width,b.depth)/2+.8));
-   this.townWorld=world;this.townAssets=lesson?.assets;this.townInteriors=lesson?.interiors;this.townList=list;return list;}
+   // (kept while the lesson's models' rows are all known: one still unknown is looked at again on the next build)
+   if((lesson?.assets||[]).every(a=>window.EduAssets?.get(a.assetId||'builtin:'+a.type))){this.townWorld=world;this.townAssets=lesson?.assets;this.townInteriors=lesson?.interiors;this.townList=list;}return list;}
   // what the shoulder camera comes in front of outdoors: the town's buildings and the lesson's models (their collision boxes)
-  outdoorBlock(){const lesson=this.state?.run?.lesson;if(this.blockWorld===this.world&&this.blockAssets===lesson?.assets)return this.blockFn;const boxes=[];
-   for(const b of this.townShown(lesson,this.world)){const base=Number.isFinite(b.baseY)?b.baseY:M.heightAt(this.world,b.x,b.z);boxes.push({x:b.x,z:b.z,w:b.width,d:b.depth,angle:0,bottom:base-1,top:base+(b.height||6)});}
+  outdoorBlock(){const lesson=this.state?.run?.lesson;const town=this.townShown(lesson,this.world);if(this.blockWorld===this.world&&this.blockAssets===lesson?.assets&&this.blockTown===town)return this.blockFn;const boxes=[];
+   for(const b of town){const base=Number.isFinite(b.baseY)?b.baseY:M.heightAt(this.world,b.x,b.z);boxes.push({x:b.x,z:b.z,w:b.width,d:b.depth,angle:0,bottom:base-1,top:base+(b.height||6)});}
    for(const item of lesson?.assets||[]){const spec=window.EduAssets?.get(item.assetId),c=spec?.collision;if(!c||c.blocking===false)continue;const sc=item.scale||1,base=M.heightAt(this.world,item.x,item.z);boxes.push({x:item.x,z:item.z,w:c.width*sc,d:c.depth*sc,angle:(item.rotation||0)*Math.PI/180,bottom:base-1,top:base+(c.height||spec.dimensions?.height||4)*sc});}
-   this.blockWorld=this.world;this.blockAssets=lesson?.assets;this.blockFn=window.EduPersonCamera.blocker(boxes);return this.blockFn;}
+   this.blockWorld=this.world;this.blockAssets=lesson?.assets;this.blockTown=town;this.blockFn=window.EduPersonCamera.blocker(boxes);return this.blockFn;}
   setLow(value){this.low=value;this.resize();window.EduGLBLoader?.setTextureSize?.(value?256:512);}
   // Players' characters (avatars.js): loaded once the scene is built (in the light mode too: the slow classroom
   // computers it is for are where most students are; their textures are 256px there); until then, or without them in
