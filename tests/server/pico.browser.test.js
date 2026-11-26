@@ -589,7 +589,7 @@ test('browser: the stage is cleared only when both are in the exit, and only the
   await waitState(anna, (s) => { const me = s.world.players.find((p) => p.slot === s.mySlot); return me.x > 6 * 36 && me.x < 7 * 36; });
   await sleep(1500);
   assert.equal(await teacher.frame.locator(`${cardOf(3)} .history-item`).count(), 0, 'one in the exit is not a clear');
-  assert.doesNotMatch(await teacher.frame.locator('#feedContainer').textContent(), /3모둠\] Stage 1 클리어/);
+  assert.doesNotMatch(await teacher.frame.locator('#feedContainer').textContent(), /3모둠\] 1단계 탈출 성공/);
   assert.equal(await banner(anna), '');
   assert.equal(await banner(bom), '');
   assert.equal(await stateOf(bom, (s) => s.cleared), false);
@@ -599,9 +599,9 @@ test('browser: the stage is cleared only when both are in the exit, and only the
   await waitBanner(bom, '탈출 성공!');
   assert.equal(await stateOf(anna, (s) => s.cleared), true);
   assert.equal(await stateOf(bom, (s) => s.running), false);
-  await waitText(teacher, cardOf(3), 'Stage 1');
+  await waitText(teacher, cardOf(3), '1단계');
   await waitText(teacher, cardOf(3), '다음 단계 대기');
-  await waitText(teacher, '#feedContainer', '[3모둠] Stage 1 클리어');
+  await waitText(teacher, '#feedContainer', '[3모둠] 1단계 탈출 성공');
   assert.equal((await teacher.frame.locator(startCard(3)).textContent()).trim(), '▶ 다음 단계');
   assert.equal(await teacher.frame.locator(`${cardOf(3)} .history-item`).count(), 1);
   assert.equal(await teacher.frame.locator(`${cardOf(1)} .history-item`).count(), 0, 'group 1 has no clear');
@@ -612,14 +612,14 @@ test('browser: the stage is cleared only when both are in the exit, and only the
   await teacher.frame.getByText('결과 CSV 다운로드').click();
   await dialogOpen(teacher, 'csvDlg');
   const preview = await teacher.frame.locator('#csvText').inputValue();
-  assert.match(preview, /3모둠.*김하늘 \/ 이서준.*Stage 1\(/);
+  assert.match(preview, /3모둠.*김하늘 \/ 이서준.*1단계\(/);
   const download = teacher.page.waitForEvent('download', { timeout: T });
   await teacher.frame.click('#csvSave');
   const file = await download;
   assert.match(file.suggestedFilename(), /^pico_class_report_\d{4}-\d{2}-\d{2}\.csv$/);
   const saved = readFileSync(await file.path(), 'utf8');
   assert.ok(saved.startsWith('﻿모둠,조원 명단'), 'with the byte order mark so a spreadsheet reads the Korean');
-  assert.match(saved, /3모둠.*김하늘 \/ 이서준.*Stage 1\(/);
+  assert.match(saved, /3모둠.*김하늘 \/ 이서준.*1단계\(/);
   assert.match(saved, /2모둠.*박지우/);
   assert.equal(saved.trim().split('\n').length, 7);
   await teacher.page.keyboard.press('Escape'); // the CSV window closes with Escape too
@@ -647,7 +647,7 @@ test('browser: kill the game server; the screens reconnect by themselves after i
   await waitText(teacher, cardOf(2), '박지우');
   await waitText(teacher, cardOf(2), '진행 중');
   await waitText(teacher, cardOf(3), '다음 단계 대기');
-  await waitText(teacher, cardOf(3), 'Stage 1');
+  await waitText(teacher, cardOf(3), '1단계');
   await waitText(teacher, '#mapInfo', '2개');
   await waitText(teacher, '#stageSetInfo', '1단계: (맵) 걸어서 탈출');
   assert.equal(gw.runners.get(GAME).starts, 2);
@@ -705,6 +705,50 @@ test('browser: reopening the room starts a new run: the students are back at the
 
 const overlap = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
+test('browser: ↓ lifts the block in front over the head and puts it down in the next cell; a press that does nothing says why', { skip, timeout: 120000 }, async () => {
+  const t = await enterAs('lift', 'teacher');
+  const s = await enterAs('lift', 'student', 1);
+  await waitScreen(s, 'screenLobby');
+  await s.frame.waitForFunction(() => !document.getElementById('btnEnterRoom').disabled, null, { timeout: T });
+  await pickGroup(s, 1);
+  await waitText(t, cardOf(1), '(1명)');
+  await t.frame.click(startCard(1));
+  await closeHelp(s);
+  await running(s);
+  const slot = await slotOf(s);
+  const me = (pick) => stateOf(s, `(st) => (${pick})(st.world.players.find((p) => p.slot === ${slot}), st.world)`);
+  // nothing in front at the start: the press says so
+  await waitUntil(() => me((p) => p.onGround), { timeout: 4000, message: 'standing on the floor' });
+  await hold(s, 'ArrowDown', 80);
+  await waitUntil(() => toastShown(s), { timeout: 4000, message: 'a hint after a press that lifted nothing' });
+  assert.match(await s.frame.locator('#teacherToast').textContent(), /바로 앞에 붙어 있는 블록만/);
+  // walk right up to the stone (the built-in stage: start at 2, the stone at 5)
+  await s.page.bringToFront();
+  await s.page.keyboard.down('ArrowRight');
+  try {
+    await waitUntil(() => me((p, w) => w.blocks[0].x - (p.x + p.w) <= 2), { timeout: 8000, every: 30, message: 'next to the stone' });
+  } finally { await s.page.keyboard.up('ArrowRight'); }
+  await sleep(400);
+  await hold(s, 'ArrowDown', 80);
+  await waitUntil(() => me((p) => p.carrying === 0), { timeout: 4000, message: 'the stone is lifted' });
+  // (the screen draws 0.1 s behind the server and smooths the rise, so wait for it to settle)
+  await waitUntil(() => me((p, w) => Math.abs(w.blocks[0].y + w.blocks[0].h - p.y) < 2), { timeout: 3000, message: 'the stone sits on the head' });
+  assert.equal((await s.frame.locator('#hudNearBlock').textContent()).trim(), '들고 있는 블록: 돌');
+  // carrying, the character walks as fast as before
+  const x0 = await me((p) => p.x);
+  await hold(s, 'ArrowRight', 500);
+  await sleep(300);
+  const x1 = await me((p) => p.x);
+  assert.ok(x1 > x0 + 60, `walks while carrying (${x0} -> ${x1})`);
+  // ↓ again: the stone goes down in the next cell ahead, on the floor
+  await hold(s, 'ArrowDown', 80);
+  await waitUntil(() => me((p) => p.carrying === -1), { timeout: 4000, message: 'the stone is put down' });
+  await sleep(300);
+  assert.ok(await me((p, w) => w.blocks[0].x > p.x + p.w - 1 && Math.abs(w.blocks[0].y + w.blocks[0].h - (p.y + p.h)) < 2), 'in front, on the floor');
+  await t.page.close();
+  await s.page.close();
+});
+
 test('browser: phones (iPhone 13 and landscape): the board keeps its shape, the touch buttons stay off the board, and the ▶ button moves the character', { skip, timeout: 180000 }, async () => {
   const portraitCtx = await phone('iPhone 13');
   const landscapeCtx = await phone('iPhone 13 landscape');
@@ -737,7 +781,7 @@ test('browser: phones (iPhone 13 and landscape): the board keeps its shape, the 
     assert.ok(canvas.x >= -1 && canvas.x + canvas.width <= info.w + 1, `${label}: the board is inside the screen (x ${canvas.x}, w ${canvas.width}, screen ${info.w})`);
     assert.ok(info.scrollW <= info.w + 1, `${label}: no sideways scrolling`);
     const buttons = {};
-    for (const [label2, name] of [['왼쪽', 'left'], ['오른쪽', 'right'], ['점프', 'jump']]) {
+    for (const [label2, name] of [['왼쪽', 'left'], ['오른쪽', 'right'], ['점프', 'jump'], ['들기', 'grab']]) {
       const loc = who.frame.locator(`button[aria-label="${label2}"]`);
       assert.equal(await loc.count(), 1);
       assert.equal(await loc.isVisible(), true, `${label}: ${name} button is visible`);
@@ -850,7 +894,7 @@ test('browser: teachers type the problems: live check, saved stages, hidden answ
     const ctx = document.createElement('canvas').getContext('2d');
     const out = {};
     for (const w of ['가', '사과', '학교에', '갑니다', '대한민국', '먹었습니다', '5', '12', '123', '1000', '×', '=']) {
-      const r = fitText(ctx, w, 26, 26, 16);
+      const r = PicoRender.fitText(ctx, w, 26, 26, 16); // the block text rule lives in shared/render.js
       out[w] = { lines: r.lines, size: r.size, width: Math.max(...r.lines.map((l) => ctx.measureText(l).width)) };
     }
     return out;
@@ -869,18 +913,55 @@ test('browser: teachers type the problems: live check, saved stages, hidden answ
   await press(a, ['ArrowRight'], () => waitUntil(async () => (await stateOf(a, (s) => s.world.blocks.find((x) => x.text === '' && !x.fixed).x)) >= 168, { timeout: 8000, every: 30, message: 'the stone reaches the switch' }));
   await waitUntil(() => stateOf(a, (s) => s.world.switches[0].pressed), { timeout: 4000, message: 'the stone holds the switch' });
   await waitUntil(() => stateOf(a, (s) => s.world.doors[0].progress >= 0.99), { timeout: 4000, message: 'the door is open' });
-  // both hop over the stone (right + jump), then push the row of blocks together (the first one is heavy: two pushers)
-  const hopOver = async (who) => press(who, ['ArrowRight', 'Space'], () => waitUntil(async () => (await xOf(who, who === a ? slotA : slotB)) > 250 - 60, { timeout: 8000, every: 30, message: 'over the stone' }));
-  await hopOver(a);
-  await hopOver(b);
+  // the low wall (column 15) stops pushed blocks: the "4" (heavy, it cannot be lifted) starts beyond it, the "20" before it
+  assert.ok((await blockOf(a, '4')).heavy && (await blockOf(a, '4')).x > 15 * 36, 'the heavy word starts beyond the wall');
+  assert.ok((await blockOf(a, '20')).x < 15 * 36, 'the other word has to be lifted over the wall');
+  // both hop over the stone, the blocks and the wall (right + jump) until they are above the wall, then walk on
+  // (holding → alone) until they touch the 4: one pusher does not move a heavy block when two are playing
+  const meOf = (who) => stateOf(who, (s) => { const p = s.world.players.find((q) => q.slot === s.mySlot); const f = s.world.blocks.find((x) => x.text === '4'); return { x: p.x, right: p.x + p.w, foot: p.y + p.h, onGround: p.onGround, four: f.x }; });
+  const WALL_L = 15 * 36; const WALL_R = 16 * 36; const FLOOR = 17 * 36;
+  const behindFour = (m) => m.onGround && m.foot === FLOOR && m.x >= WALL_R - 1 && m.right <= m.four + 1 && m.right >= m.four - 1.5;
+  async function upToFour(who) {
+    for (let tries = 0; tries < 10; tries += 1) {
+      const m = await meOf(who);
+      if (behindFour(m)) return;
+      if (m.right <= WALL_L + 1 && m.foot === FLOOR) {
+        // still before the wall: hop until above it (the screen is 0.1 s late, so stop early: never as far as the 4)
+        await press(who, ['ArrowRight', 'Space'], () => waitUntil(async () => (await meOf(who)).x > WALL_L + 2, { timeout: 12000, every: 20, message: 'up to the wall' }))
+          .catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify(await stateOf(who, (s) => ({ me: s.mySlot, players: s.world.players.map((p) => [p.slot, p.x, p.y, p.onGround]), blocks: s.world.blocks.map((x) => [x.text, x.x, x.y]) })))}`); });
+        await sleep(600);
+      } else if (m.foot < FLOOR && m.right > m.four) {
+        // landed on top of the 4: step back off it, into the gap before it
+        await press(who, ['ArrowLeft'], () => waitUntil(async () => (await meOf(who)).foot === FLOOR, { timeout: 3000, every: 20, message: 'off the 4' }).catch(() => {}));
+        await sleep(300);
+      } else if (m.x > m.four) {
+        // beyond it: hop back over it to the left
+        await press(who, ['ArrowLeft', 'Space'], () => waitUntil(async () => (await meOf(who)).right < m.four - 2, { timeout: 4000, every: 20, message: 'back over the 4' }).catch(() => {}));
+        await sleep(600);
+      } else {
+        // on the wall or between the wall and the 4: walk right until stopped by the 4 (one pusher cannot move it)
+        await press(who, ['ArrowRight'], () => waitUntil(async () => { const n = await meOf(who); return behindFour(n) || (n.foot < FLOOR && n.right > n.four); }, { timeout: 3000, every: 30, message: 'touching the 4' }).catch(() => {}));
+      }
+    }
+    assert.ok(behindFour(await meOf(who)), `stands behind the 4: ${JSON.stringify(await meOf(who))}`);
+  }
+  for (const who of [a, b]) await upToFour(who);
+  assert.equal(await stateOf(a, (s) => Math.abs(s.world.blocks.find((x) => x.text === '4').x - s.world.blocks.find((x) => x.text === '4').home.x)) < 1, true, 'one pusher alone did not move the heavy 4');
   assert.equal(await stateOf(a, (s) => s.world.switches[0].pressed), true, 'the stone still holds the switch');
+  // push the "4" together (two pushers)
   const target = 25 * 36 + 18; // the middle of the blank for 4
   const four = async () => { const x = (await blockOf(a, '4')).x + 15; return x; };
   await a.page.bringToFront();
   await b.page.bringToFront();
   await Promise.all([a.page.keyboard.down('ArrowRight'), b.page.keyboard.down('ArrowRight')]);
   try {
-    await waitUntil(async () => (await four()) >= target - 120, { timeout: 40000, every: 40, message: 'the row comes near the blank' });
+    // a page that lost focus to the other one lets go of its keys (window blur): press again if so
+    const keepHeld = async () => { for (const who of [a, b]) if (!(await stateOf(who, (s) => s.input.right))) { await who.page.keyboard.up('ArrowRight'); await who.page.keyboard.down('ArrowRight'); } };
+    await waitUntil(async () => { await keepHeld(); return (await four()) >= target - 120; }, { timeout: 40000, every: 40, message: 'the 4 comes near the blank' })
+      .catch(async (e) => { // say where everyone was (a flaky push is easier to read)
+        const at = await stateOf(a, (s) => ({ players: s.world.players.map((p) => [p.slot, p.x, p.y, p.onGround]), four: s.world.blocks.find((x) => x.text === '4').x }));
+        throw new Error(`${e.message}: ${JSON.stringify(at)}`);
+      });
   } finally { await Promise.all([a.page.keyboard.up('ArrowRight'), b.page.keyboard.up('ArrowRight')]); }
   // standing right behind the row, a loose word block is "in front": its word is shown big in the HUD
   // (of whoever stands on the floor behind it: after hopping over the stone one of them may be standing on a block)
@@ -1201,6 +1282,22 @@ const wrongMap = () => {
     entities: { playersSpawn: { x: 1, y: 16 }, exitDoor: { x: 20, y: 16 }, switches: [], doors: [], sockets: [{ x: 7, y: 16, token: 'A', hidden: true }], blocks: [{ text: 'X', x: 5, y: 16 }, { text: 'S', x: 8, y: 16 }] },
   };
 };
+
+test('browser: the goal line of the built-in stage (words shown in the sockets) is not "완성!" before any block is in', { skip, timeout: 120000 }, async () => {
+  const t = await enterAs('g1', 'teacher');
+  const a = await enterAs('g1', 'student', 1);
+  await t.frame.waitForSelector('.group-card');
+  await waitScreen(a, 'screenLobby');
+  await a.frame.waitForFunction(() => !document.getElementById('btnEnterRoom').disabled, null, { timeout: T });
+  await pickGroup(a, 1);
+  await t.frame.click(startCard(1));
+  await closeHelp(a);
+  await running(a);
+  const goal = (await a.frame.locator('#hudQuizGoal').textContent()).trim();
+  assert.doesNotMatch(goal, /^완성!/, goal);
+  assert.match(goal, /^목표:/);
+  assert.match(goal, /5 × 4 = 20/);
+});
 
 test('browser: a wrong block pushed into a blank (real key presses) shows the notice without the answer; a problem the server refuses shows its reason in the stage window', { skip, timeout: 180000 }, async () => {
   const t = await enterAs('w2', 'teacher');

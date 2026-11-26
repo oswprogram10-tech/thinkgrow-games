@@ -496,7 +496,7 @@ test('pico: the results CSV lists every group and everybody who took part (names
   assert.equal(lines[0], '모둠,조원 명단,클리어 스테이지 수,총 소요 시간,세부 기록');
   assert.equal(lines.length, 7, 'header and six groups');
   assert.match(lines[1], /^"1모둠","김하늘 \/ 김하늘"/);
-  assert.match(lines[1], /Stage 1\(00:0\d\)/, 'the cleared stage is in the details');
+  assert.match(lines[1], /1단계\(00:0\d\)/, 'the cleared stage is in the details');
   assert.match(lines[2], /이서준/, 'group 2: the student played there (start all) and left it later');
   assert.match(lines[3], /이서준/, 'the group the student is in now lists them');
   assert.doesNotMatch(lines[5], /잠깐학생/, 'someone who only looked in on group 5 (no board there) is not listed');

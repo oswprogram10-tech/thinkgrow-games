@@ -20,9 +20,15 @@ const PicoEngine = require('./shared/engine');
 
 const PORT = Number(process.env.PORT) || 8080;
 // engine.js is the same file for the server and every screen; it is served outside the role folders like tg-client.js.
-const ENGINE_FILE = path.join(__dirname, 'shared', 'engine.js');
-const serve = serveStatic(path.join(__dirname, 'public'), { mounts: { '/engine.js': ENGINE_FILE } });
-const SHARED_PATHS = new Set(['/tg-client.js', '/engine.js']);
+// render.js (the board drawing used by the student screen and the studio) and the pixel font are shared the same way.
+const SHARED_DIR = path.join(__dirname, 'shared');
+const MOUNTS = {
+  '/engine.js': path.join(SHARED_DIR, 'engine.js'),
+  '/render.js': path.join(SHARED_DIR, 'render.js'),
+  '/galmuri11-bold.woff2': path.join(SHARED_DIR, 'fonts', 'Galmuri11-Bold.woff2'),
+};
+const serve = serveStatic(path.join(__dirname, 'public'), { mounts: MOUNTS });
+const SHARED_PATHS = new Set(['/tg-client.js', ...Object.keys(MOUNTS)]);
 
 // ---------------------------------------------------------------- limits
 const TOTAL_GROUPS = 6;
@@ -508,7 +514,7 @@ function timeUp(room, g, now) {
   g.stageStartTime = null;
   g.isStarted = false;
   g.status = 'TIME_UP';
-  for (const p of g.world.players) PicoEngine.setInput(g.world, p.slot, {});
+  for (const p of g.world.players) { PicoEngine.setInput(g.world, p.slot, {}); p.grabPressed = false; } // a press from before the pause does not act after it
   broadcastGroup(room, g.groupId, { event: 'STAGE_TIME_UP', stageId: g.currentStage, attempt: g.attempt, elapsedSeconds: g.stageElapsedSeconds, timeLimit: g.timeLimit });
   broadcastTeachers(room, { event: 'LOG_STAGE_TIME_UP', groupId: g.groupId, stageId: g.currentStage, timeLimit: g.timeLimit, groups: sessionView(room).groups, serverNow: Date.now() });
 }
@@ -545,7 +551,7 @@ function buildCsv(room) {
     // who played on this group's board, or is in the group now (not someone who only looked in on the way)
     const names = [...room.participants[i].entries()].filter(([id]) => g.played.includes(id) || (room.students.get(id) || {}).groupId === i).map(([, name]) => name);
     const members = names.join(' / ') || '없음';
-    const detail = g.clearedStages.map((s) => `Stage ${s.stageId}(${s.clearTimeStr})`).join('; ') || '기록 없음';
+    const detail = g.clearedStages.map((s) => `${s.stageId}단계(${s.clearTimeStr})`).join('; ') || '기록 없음';
     const total = `${Math.floor(g.totalSeconds / 60)}분 ${Math.floor(g.totalSeconds % 60)}초`;
     csv += [`${i}모둠`, members, g.clearedStages.length, total, detail].map(csvCell).join(',') + '\n';
   }
@@ -596,7 +602,7 @@ function handleTeacher(room, conn, msg) {
         g.stageStartTime = null;
         g.isStarted = false;
         g.status = 'PAUSED';
-        if (g.world) for (const p of g.world.players) PicoEngine.setInput(g.world, p.slot, {});
+        if (g.world) for (const p of g.world.players) { PicoEngine.setInput(g.world, p.slot, {}); p.grabPressed = false; }
         if (g.world) sendStageToGroup(room, g, 'STAGE_PAUSE_SIGNAL');
       }
       updateGroups(room);
@@ -742,7 +748,7 @@ function handleInput(room, id, st, msg) {
   if (!st.groupId) return;
   const g = room.groups[st.groupId];
   if (!g.isStarted || !g.world || !g.slots.has(id) || g.benched.has(id)) return;
-  PicoEngine.setInput(g.world, g.slots.get(id), { left: msg.left === true, right: msg.right === true, jump: msg.jump === true });
+  PicoEngine.setInput(g.world, g.slots.get(id), { left: msg.left === true, right: msg.right === true, jump: msg.jump === true, grab: msg.grab === true });
 }
 
 /** The character stands still; after AWAY_MS it leaves the board unless its student is back in the group. */
