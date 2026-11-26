@@ -22,6 +22,9 @@ import { ROOT, http, openStream, sleep, waitUntil } from './helpers.js';
 const GAME = join(ROOT, 'server-games', 'tg-eduworld-3d');
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const require = createRequire(import.meta.url);
+// a lesson's own model rows: without those of the town's buildings, which every lesson brings (map.js TOWN_MODELS)
+const TOWN_IDS = new Set(require('../../server-games/tg-eduworld-3d/public/src/map.js').TOWN_MODELS.map((m) => m.id));
+const lessonRows = (rows) => rows.assets.filter((row) => !TOWN_IDS.has(row[rows.fields.indexOf('id')]));
 let unpacked;
 const running = [];
 
@@ -216,11 +219,12 @@ test('eduworld: an unknown assetId is refused (ASSET_UNKNOWN); a saved lesson no
   assert.equal(created.status, 200, created.text);
   const record = created.json();
   assert.equal(record.draft.packVersion, '1', 'the pack version the lesson was checked against');
-  assert.equal(record.assetRows.assets.length, 5);
+  assert.equal(lessonRows(record.assetRows).length, 5);
   const hashAt = record.assetRows.fields.indexOf('hash');
   const idAt = record.assetRows.fields.indexOf('id');
   assert.ok(hashAt >= 0 && record.assetRows.assets.every((row) => /^[a-f0-9]{64}$/.test(row[hashAt])));
-  assert.deepEqual(record.assetRows.assets.map((row) => row[idAt]).sort(), lesson.assets.map((a) => a.assetId).sort());
+  assert.deepEqual(lessonRows(record.assetRows).map((row) => row[idAt]).sort(), lesson.assets.map((a) => a.assetId).sort());
+  assert.ok([...TOWN_IDS].every((id) => record.assetRows.assets.some((row) => row[idAt] === id)), 'and the rows of the town\'s buildings');
   // an update with an unknown id is refused too, and the stored draft stays
   const broken = { ...record.draft, assets: [...record.draft.assets.slice(0, 4), { ...record.draft.assets[4], assetId: 'model:gone-999' }] };
   const update = await call(proc, t, 'POST', `/api/lessons/${record.id}/update`, { expectedVersion: record.version, lesson: broken });
@@ -237,7 +241,7 @@ test('eduworld: an imported lesson file is checked by the server, which answers 
   const checked = await call(proc, t, 'POST', '/api/lessons/check', lesson);
   assert.equal(checked.status, 200, checked.text);
   assert.equal(checked.json().draft.assets.length, 3);
-  assert.equal(checked.json().assetRows.assets.length, 3);
+  assert.equal(lessonRows(checked.json().assetRows).length, 3);
   assert.equal(lesson.curriculum.reviewed, true);
   assert.equal(checked.json().draft.curriculum.reviewed, false, 'a file from elsewhere is reviewed again');
   assert.deepEqual((await call(proc, t, 'GET', '/api/lessons')).json(), [], 'nothing saved');
@@ -329,7 +333,7 @@ test('eduworld: a student plays only their own pair and role; private task data 
   assert.equal(runner[1].run.pairs, undefined, 'students do not get every pair');
   assert.equal(runner[1].run.lesson.curriculum.notes, '');
   // the student snapshot carries the rows of the lesson's models, nothing more
-  assert.equal(runner[1].run.assetRows.assets.length, 5);
+  assert.equal(lessonRows(runner[1].run.assetRows).length, 5);
   // the runner cannot guide, the navigator cannot move; a wrong tab is refused
   const guide = await call(proc, runner[0], 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: 'req-guide-1', tabId: runner[2], action: 'guide', choice: 'left' });
   assert.equal(guide.json().error, 'NAVIGATOR_REQUIRED');
@@ -711,7 +715,7 @@ test('eduworld: import over HTTP checks format, source, size and lengths, drops 
   assert.ok(!('version' in copy.draft) && !('id' in copy.draft));
   for (const key of ['format', 'ownerId', 'revisions', 'sharedFrom', 'classId', 'createdAt', 'script', 'html', 'owner', 'url', 'teacher']) assert.ok(!keys.has(key), `dropped ${key}`);
   assert.deepEqual(Object.keys(copy.draft).filter((k) => !(k in original.draft)), [], 'only the fields a saved lesson has');
-  assert.equal(copy.assetRows.assets.length, 3, 'with the rows of its models');
+  assert.equal(lessonRows(copy.assetRows).length, 3, 'with the rows of its models');
   // without a source it is still a draft of this class, with no origin
   const plain = await imp(t2, { data });
   assert.equal(plain.status, 200);

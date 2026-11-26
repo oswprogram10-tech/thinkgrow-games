@@ -3,8 +3,10 @@ const crypto=require('node:crypto');
 const Assets=require('../public/src/assets.js'),Core=require('../public/src/core.js'),Lessons=require('../public/src/lessons.js'),Tasks=require('./tasks.cjs'),MapModule=require('../public/src/map.js');
 const SpacesRuntime=require('./spaces.cjs'),Spaces=require('../public/src/spaces.js');
 const id=()=>crypto.randomUUID();
-// Every assetId named anywhere in a lesson -> the catalog rows the screens need to draw them.
-function lessonAssetRows(lesson){const ids=[];const walk=v=>{if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')for(const [k,x]of Object.entries(v)){if(k==='assetId'&&typeof x==='string')ids.push(x);else walk(x);}};walk(lesson);return Assets.rowsFor(ids);}
+// Every assetId named anywhere in a lesson -> the catalog rows the screens need to draw them, and the town's own
+// buildings' models (map.js TOWN_MODELS: every map's blocks are built of them).
+const TOWN_IDS=MapModule.TOWN_MODELS.map(m=>m.id);
+function lessonAssetRows(lesson){const ids=[...TOWN_IDS];const walk=v=>{if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')for(const [k,x]of Object.entries(v)){if(k==='assetId'&&typeof x==='string')ids.push(x);else walk(x);}};walk(lesson);return Assets.rowsFor(ids);}
 // extra: more fields for the error answer ({message, assetIds}); only lesson import uses it.
 class Fault extends Error{constructor(code,status=400,extra=null){super(code);this.code=code;this.status=status;this.extra=extra;}}
 const LESSON_FORMAT='tg-eduworld-lesson/v1',MAX_LESSONS=100,SHARE_ID=/^[0-9a-f]{64}$/;

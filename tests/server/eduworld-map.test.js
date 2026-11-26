@@ -228,6 +228,29 @@ test('eduworld editor: crossings become junctions, a road crossed twice stays a 
   assert.equal(full.segments.length, M.ROAD_LIMITS.segments - 2);
 });
 
+test('eduworld map: a town block has several buildings of the library, side by side, facing their road, never on one another', () => {
+  const byId = new Map(M.TOWN_MODELS.map((m) => [m.id, m]));
+  for (const seed of [5, 4242, 90210]) {
+    const world = M.generate(seed, M.defaults());
+    const cells = new Set(world.buildings.map((b) => Math.floor(b.x / M.CELL) + ',' + Math.floor(b.z / M.CELL)));
+    assert.ok(world.buildings.length / cells.size > 1.3, `seed ${seed}: ${world.buildings.length} buildings in ${cells.size} blocks`);
+    assert.ok(new Set(world.buildings.map((b) => byId.get(b.model)?.kind)).size >= 3, 'shops, houses and flats');
+    for (const [i, b] of world.buildings.entries()) {
+      const m = byId.get(b.model);
+      assert.ok(m, `a library model: ${b.model}`);
+      const turned = Math.abs(Math.sin(b.rotation)) > 0.5;
+      assert.deepEqual([b.width, b.depth], turned ? [m.d, m.w] : [m.w, m.d], 'its size turned with it');
+      assert.ok(Math.abs(b.rotation - Math.round(b.rotation / (Math.PI / 2)) * Math.PI / 2) < 1e-3, 'a quarter turn');
+      // the door side is the side by the road: a step out of it is nearer a road than a step out of the back
+      const out = (k) => [b.x + Math.sin(b.rotation) * k, b.z + Math.cos(b.rotation) * k], reach = Math.max(b.width, b.depth) / 2 + 1;
+      const road = (x, z) => Math.min(...world.segments.map((e) => M.edgeDistance(x, z, e)));
+      assert.ok(road(...out(reach)) < road(...out(-reach)), `seed ${seed}: ${b.model} at ${b.x},${b.z} faces its road`);
+      for (const c of world.buildings.slice(i + 1)) assert.ok(Math.abs(b.x - c.x) >= (b.width + c.width) / 2 - 1e-6 || Math.abs(b.z - c.z) >= (b.depth + c.depth) / 2 - 1e-6, `seed ${seed}: ${b.x},${b.z} and ${c.x},${c.z} overlap`);
+    }
+  }
+  assert.equal(JSON.stringify(M.generate(4242, M.defaults()).buildings), JSON.stringify(M.generate(4242, { ...M.defaults() }).buildings), 'the same town each time');
+});
+
 test('eduworld map: trees stand off the roads and the buildings, not on one grid spot; a removed tree stays removed', () => {
   const spots = new Set();
   for (const seed of [11, 731204, 4242]) for (const layout of ['town', 'branches', 'loops']) {

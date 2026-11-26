@@ -28,6 +28,7 @@ const { MemoryStore, checkData, empty } = require('./server/store.cjs');
 const { Classroom, Fault } = require('./server/classroom.cjs');
 const stream = require('./server/stream.cjs');
 const Lessons = require('./public/src/lessons.js');
+const MapGen = require('./public/src/map.js');
 const Assets = require('./public/src/assets.js');
 const PACK = require('./data/asset-pack.json');
 
@@ -125,7 +126,7 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '
 /** A lesson record for the teacher screen, with the catalog rows of the models it places. */
 function withRows(record) {
   const lessons = [record.draft, ...(record.revisions || []).map((r) => r.lesson)];
-  const ids = [];
+  const ids = MapGen.TOWN_MODELS.map((m) => m.id); // (the town's buildings: map.js)
   const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k === 'assetId' && typeof x === 'string') ids.push(x); else walk(x); } };
   lessons.forEach(walk);
   return { ...record, assetRows: Assets.rowsFor(ids) };

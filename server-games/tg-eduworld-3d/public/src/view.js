@@ -397,12 +397,15 @@
    if(this.state)this.frame(performance.now());
   }
   caveStationCount(){return this.caveStations?this.caveStations.length:0;}
-  requestModel(spec){
+  tellAssetError(spec,error=null){const lesson=this.state?.run?.id||'editor';if(this.assetErrorToldFor!==lesson){this.assetErrorToldFor=lesson;this.onAssetError(spec.name,error);}}
+  requestModel(spec,quiet=false){
    // While a model loads, or after it failed, the scene shows a plain box of its collision size in its place.
    // A failure that a retry cannot fix (missing file, wrong hash, too large, textures, a broken file) is not tried
    // again; a passing one (timeout, network, server busy) is tried again after 15, 30 and 60 s, then given up.
    // Models that arrive close together are drawn with one rebuild (300 ms), and a failure is told once per lesson.
+   // quiet: the town's own buildings (a pack without them keeps the boxes, and says nothing).
    const failed=this.assetErrors.get(spec.id);
+   if(failed?.quiet&&!quiet){failed.quiet=false;this.tellAssetError(spec);}
    if(this.models.has(spec.id)||this.pendingModels.has(spec.id)||(failed&&(failed.final||performance.now()<failed.retryAt)))return;
    const started=performance.now();
    const pending=window.EduAssets.loadModel(spec).then(model=>{
@@ -416,11 +419,11 @@
     this.pendingModels.delete(spec.id);
     const text=String(error&&(error.code||error.message)||''),final=/http-4|hash|too-large|bad-kind|not-approved|TEXTURE_UNSUPPORTED|GLB_|ASSET_/.test(text)&&!/http-40[8]|http-429/.test(text);
     const tries=((failed&&failed.tries)||0)+1,delay=[15000,30000,60000][tries-1];
-    this.assetErrors.set(spec.id,{tries,final:final||!delay,retryAt:performance.now()+(delay||0)});
+    this.assetErrors.set(spec.id,{tries,final:final||!delay,retryAt:performance.now()+(delay||0),quiet});
     this.modelTimings.set(spec.id,{loadMs:performance.now()-started,byteLength:0,failed:true});
     console.warn('EduWorld GLB load failed:',spec.id,text);
     if(this.disposed)return;
-    const lesson=this.state?.run?.id||'editor';if(this.assetErrorToldFor!==lesson){this.assetErrorToldFor=lesson;this.onAssetError(spec.name,error);}
+    if(!quiet)this.tellAssetError(spec,error);
     if(!final&&delay)this.scheduleRebuild(delay+500);
    });
    this.pendingModels.set(spec.id,pending);
@@ -450,7 +453,12 @@
    const batches=new Map(),glbBatches=new Map(),add=(shape,color,x,y,z,sx,sy,sz,rotation=0)=>{const key=shape+':'+color;if(!batches.has(key))batches.set(key,{shape,color,rows:[]});batches.get(key).rows.push({x,y,z,sx,sy,sz,rotation});};
    const ground=(x,z)=>M.heightAt(world,x,z);if(world.terrain){this.terrain(world);this.buildBridgeStructures(world);}else{add('box',0xb8ca9e,0,-.2,0,84,.2,84);for(const line of world.roads){add('box',0xd9d2bd,line,-.08,0,6.4,.1,84);add('box',0xd9d2bd,0,-.08,line,84,.1,6.4);add('box',0x7d897e,line,0,0,4.6,.08,84);add('box',0x7d897e,0,0,line,84,.08,4.6);}}
    const foundation=(x,z,width,depth,base,rotation=0)=>{if(!world.terrain)return;const bottom=Math.min(...[-1,1].flatMap(dx=>[-1,1].map(dz=>ground(x+dx*width/2*Math.cos(rotation)+dz*depth/2*Math.sin(rotation),z-dx*width/2*Math.sin(rotation)+dz*depth/2*Math.cos(rotation)))));if(base-bottom>.03)add('box',0xb7af98,x,(base+bottom)/2,z,width,base-bottom+.08,depth,rotation);};
-   for(const b of world.buildings){if(lesson.assets.some(a=>{if(a.type!=='building')return false;const spec=window.EduAssets?.get(a.assetId||'builtin:building'),width=spec?.collision?.width||4.5,depth=spec?.collision?.depth||4.5;return Math.abs(a.x-b.x)<(width+b.width)/2&&Math.abs(a.z-b.z)<(depth+b.depth)/2;}))continue;const base=b.baseY||0;foundation(b.x,b.z,b.width,b.depth,base);add('box',b.color,b.x,base+b.height/2,b.z,b.width,b.height,b.depth);add('box',0xe4ddca,b.x,base+b.height+.1,b.z,b.width+.2,.2,b.depth+.2);add('box',0x7f9c94,b.x,base+1.7,b.z+b.depth/2,.6*b.width,.7,.1);}
+   // The town's buildings (map.js townLots): the library's model turned to its road, or a box of its size until the
+   // model loads (its sign on the side to the road).
+   for(const b of this.townShown(lesson,world)){const base=b.baseY||0,r=b.rotation||0,spec=b.model&&window.EduAssets?.get(b.model);
+    if(spec?.glb){const model=this.models.get(spec.id);if(model){foundation(b.x,b.z,b.width,b.depth,base+.02);model.lastUsed=++this.modelUseClock;const sc=spec.glb.modelScale||spec.modelScale||1,placement=new T.Matrix4().compose(new T.Vector3(b.x,base+.02,b.z),new T.Quaternion().setFromEuler(new T.Euler(0,r,0)),new T.Vector3(sc,sc,sc));for(const mesh of model.meshes){if(!glbBatches.has(mesh))glbBatches.set(mesh,[]);glbBatches.get(mesh).push(placement.clone().multiply(mesh.matrixWorld));}continue;}this.requestModel(spec,true);}
+    const front=Math.abs(Math.cos(r))*b.width+Math.abs(Math.sin(r))*b.depth;
+    foundation(b.x,b.z,b.width,b.depth,base);add('box',b.color,b.x,base+b.height/2,b.z,b.width,b.height,b.depth);add('box',0xe4ddca,b.x,base+b.height+.1,b.z,b.width+.2,.2,b.depth+.2);add('box',0x7f9c94,b.x+Math.sin(r)*b.width/2,base+1.7,b.z+Math.cos(r)*b.depth/2,.6*front,.7,.1,r);}
    const cleared=new Set(lesson.clearedTrees||[]);const activeTrees=(world.trees||[]).filter(t=>!cleared.has(t.id));
     for(const item of [...activeTrees,...lesson.assets.filter(a=>a.type==='tree').map(a=>({...a,baseY:ground(a.x,a.z),scale:.8*(a.scale||1),color:0x799969}))]){const base=item.baseY||0;add('box',0x9e805c,item.x,base+.5,item.z,.25,1,.25);add('tree',item.color,item.x,base+1.8*item.scale,item.z,1.3*item.scale,1.6*item.scale,1.3*item.scale);}
    for(const asset of lesson.assets){
@@ -639,9 +647,15 @@
    const pair=st.run.pair,id=st.run.mode!=='explore'&&pair?.role==='navigator'&&pair.partner?pair.partner:this.selfId,t=this.targets.find(p=>p.id===id);return t?{id,heading:t.heading}:null;}
   // a key's direction as sent to the server: the way the camera looks, when it is with the student's own character
   moveVector(ix,iz){return this.personActive&&(this.personSubjectId===this.selfId||this.personSubjectId==='teacher_demo')?window.EduPersonCamera.vector(this.look,ix,iz):[ix,iz];}
+  // The town's buildings that are drawn: not where the lesson stands a model of its own (one that blocks the way, or a
+  // building), nor on the way into a building one can enter.
+  townShown(lesson,world){if(!world?.buildings?.length)return [];if(this.townWorld===world&&this.townAssets===lesson?.assets&&this.townInteriors===lesson?.interiors)return this.townList;
+   const ways=(window.EduSpaces?.bindingList?.(lesson||{})||[]).map(b=>b.approach).filter(a=>a?.length>1);
+   const list=world.buildings.filter(b=>!(lesson?.assets||[]).some(a=>{const spec=window.EduAssets?.get(a.assetId||'builtin:'+a.type),c=spec?.collision;if(a.type!=='building'&&(!c||c.blocking===false))return false;const r=Math.max(c?.width||4.5,c?.depth||4.5)*(a.scale||1);return Math.abs(a.x-b.x)<(r+b.width)/2&&Math.abs(a.z-b.z)<(r+b.depth)/2;})&&!ways.some(way=>M.polylineDistance(b.x,b.z,way)<Math.max(b.width,b.depth)/2+.8));
+   this.townWorld=world;this.townAssets=lesson?.assets;this.townInteriors=lesson?.interiors;this.townList=list;return list;}
   // what the shoulder camera comes in front of outdoors: the town's buildings and the lesson's models (their collision boxes)
   outdoorBlock(){const lesson=this.state?.run?.lesson;if(this.blockWorld===this.world&&this.blockAssets===lesson?.assets)return this.blockFn;const boxes=[];
-   for(const b of this.world?.buildings||[]){const base=Number.isFinite(b.baseY)?b.baseY:M.heightAt(this.world,b.x,b.z);boxes.push({x:b.x,z:b.z,w:b.width,d:b.depth,angle:0,bottom:base-1,top:base+(b.height||6)});}
+   for(const b of this.townShown(lesson,this.world)){const base=Number.isFinite(b.baseY)?b.baseY:M.heightAt(this.world,b.x,b.z);boxes.push({x:b.x,z:b.z,w:b.width,d:b.depth,angle:0,bottom:base-1,top:base+(b.height||6)});}
    for(const item of lesson?.assets||[]){const spec=window.EduAssets?.get(item.assetId),c=spec?.collision;if(!c||c.blocking===false)continue;const sc=item.scale||1,base=M.heightAt(this.world,item.x,item.z);boxes.push({x:item.x,z:item.z,w:c.width*sc,d:c.depth*sc,angle:(item.rotation||0)*Math.PI/180,bottom:base-1,top:base+(c.height||spec.dimensions?.height||4)*sc});}
    this.blockWorld=this.world;this.blockAssets=lesson?.assets;this.blockFn=window.EduPersonCamera.blocker(boxes);return this.blockFn;}
   setLow(value){this.low=value;this.resize();window.EduGLBLoader?.setTextureSize?.(value?256:512);}

@@ -391,6 +391,54 @@ function attachWater(world,areas){
  // the crossing at a point, if it lies on one
  function junctionAt(world,x,z){for(const j of junctions(world).index.get(key(Math.floor(x/CELL),Math.floor(z/CELL)))||[]){if(x<j.box.minX||x>j.box.maxX||z<j.box.minZ||z>j.box.maxZ)continue;if(inside(j.outline,x,z))return j;}return null;}
 
+
+ // The town's buildings (docs/plans/eduworld-3d-town-blocks-2026-11-26.md): the library's shops, houses, shop-houses and
+ // apartments (their front, the +z side, to the road), in rows along each side of a cell a road runs by, as a street
+ // would have them. Sizes are the catalog's (game units); view.js draws the model, or a box of that size until it loads.
+ const TOWN_MODELS=Object.freeze([
+  {id:'model:ew3d-bld-cct-c02-01-a-v1',w:5.28,d:4.47,h:3.33,kind:'shop'},{id:'model:ew3d-bld-cct-c12-01-a-v1',w:5.04,d:4.89,h:3.33,kind:'shop'},
+  {id:'model:ew3d-bld-cct-c15-10-a-v1',w:5.36,d:5.44,h:3.33,kind:'shop'},{id:'model:ew3d-bld-cct-c05-06-a-v1',w:4.88,d:4.63,h:3.53,kind:'shop'},
+  {id:'model:ew3d-bld-cct-c08-01-a-v1',w:5.2,d:4.68,h:3.33,kind:'shop'},{id:'model:ew3d-bld-cct-c12-01-b-v1',w:5.86,d:5.07,h:5.72,kind:'shop'},
+  {id:'model:ew3d-bld-cct-c06-03-b-v1',w:6.04,d:5.33,h:5.72,kind:'shop'},{id:'model:ew3d-bld-cct-c11-01-b-v1',w:6.22,d:4.62,h:5.72,kind:'shop'},
+  {id:'model:ew3d-bld-res-urban-detached-001-v1',w:4.36,d:4.32,h:2.88,kind:'house'},{id:'model:ew3d-bld-res-urban-detached-003-v1',w:4.66,d:4.42,h:4.03,kind:'house'},
+  {id:'model:ew3d-bld-res-urban-detached-004-v1',w:5.23,d:4.32,h:4.26,kind:'house'},{id:'model:ew3d-bld-res-urban-bungalow-003-v1',w:5,d:4.42,h:2.46,kind:'house'},
+  {id:'model:ew3d-bld-res-urban-mews-001-v1',w:5.06,d:3.42,h:4.23,kind:'house'},{id:'model:ew3d-bld-res-urban-houseplex-001-v1',w:5.5,d:5.32,h:4.16,kind:'house'},
+  {id:'model:ew3d-bld-res-urban-duplex-002-v1',w:4.86,d:6.51,h:4.23,kind:'house'},{id:'model:ew3d-bld-res-urban-live-work-001-v1',w:4.78,d:5.01,h:4.23,kind:'house'},
+  {id:'model:ew3d-bld-res-urban-shophouse-001-v1',w:3.4,d:5.18,h:5.39,kind:'shophouse'},{id:'model:ew3d-bld-res-urban-shophouse-002-v1',w:6.38,d:5.03,h:5.39,kind:'shophouse'},
+  {id:'model:ew3d-bld-res-urban-shophouse-004-v1',w:5.08,d:5.53,h:5.39,kind:'shophouse'},{id:'model:ew3d-bld-res-urban-walkup-001-v1',w:6,d:4.97,h:5.39,kind:'apartment'},
+  {id:'model:ew3d-bld-res-urban-walkup-004-v1',w:6.1,d:4.97,h:7.04,kind:'apartment'},{id:'model:ew3d-bld-res-urban-gallery-001-v1',w:7.75,d:4.62,h:7.04,kind:'apartment'},
+  {id:'model:ew3d-bld-res-urban-slab-003-v1',w:7.9,d:4.72,h:13.64,kind:'apartment'}]);
+ // how often each kind stands on a big road (an avenue) and on the others
+ const TOWN_MIX={avenue:{shop:.34,shophouse:.2,house:.28,apartment:.18},side:{shop:.18,shophouse:.1,house:.66,apartment:.06}};
+ function townLots(world,cx,cz,random,anchors,palette){
+  const H=CELL/2,out=[];
+  const roadAt=(px,pz)=>{let best=null;for(const e of nearby(world,px,pz)){if(e.type==='bridge'||e.type==='ramp')continue;const d=edgeDistance(px,pz,e),hw=(e.width||6.4)/2;if(d<hw+.6&&(!best||d<best.d))best={d,hw,kind:e.kind||'avenue'};}return best;};
+  const onRoad=(px,pz)=>nearby(world,px,pz).some(e=>edgeDistance(px,pz,e)<(e.width||6.4)/2+.25);
+  const sides=[[1,0],[-1,0],[0,1],[0,-1]].map(([nx,nz])=>({nx,nz,road:roadAt(cx+nx*H,cz+nz*H)})).filter(side=>side.road);
+  for(let i=sides.length-1;i>0;i--){const k=Math.floor(random()*(i+1));[sides[i],sides[k]]=[sides[k],sides[i]];}
+  const taken=[],clash=(r)=>taken.some(t=>r.x0<t.x1+.3&&r.x1>t.x0-.3&&r.z0<t.z1+.3&&r.z1>t.z0-.3)||anchors.some(p=>p.x>r.x0-3&&p.x<r.x1+3&&p.z>r.z0-3&&p.z<r.z1+3);
+  for(const side of sides){
+   const {nx,nz}=side,tx=-nz,tz=nx,front=H-(side.road.hw+.7);
+   const opposite=roadAt(cx-nx*H,cz-nz*H),back=opposite?(sides.some(o=>o.nx===-nx&&o.nz===-nz)?.3:-(H-(opposite.hw+.7))):-(H-.5),room=front-back;
+   const clear=e=>{const r=roadAt(cx+tx*e*H,cz+tz*e*H);return r?r.hw+.7:.5;};
+   let at=-H+clear(-1);const end=H-clear(1),mix=TOWN_MIX[side.road.kind==='avenue'?'avenue':'side'];
+   for(let n=0;n<3&&at<end-3;n++){
+    let model=null;
+    for(let tries=0;tries<8&&!model;tries++){let r=random(),kind='house';for(const [k,v] of Object.entries(mix)){if(r<v){kind=k;break;}r-=v;}const pool=TOWN_MODELS.filter(m=>m.kind===kind&&m.w<=end-at&&m.d<=room);if(pool.length)model=pool[Math.floor(random()*pool.length)];}
+    if(!model)break;
+    const along=at+model.w/2,x=round(cx+nx*(front-model.d/2)+tx*along),z=round(cz+nz*(front-model.d/2)+tz*along);
+    const width=nx?model.d:model.w,depth=nx?model.w:model.d,rect={x0:x-width/2,x1:x+width/2,z0:z-depth/2,z1:z+depth/2};
+    const corners=[[rect.x0,rect.z0],[rect.x1,rect.z0],[rect.x0,rect.z1],[rect.x1,rect.z1]];
+    if(!clash(rect)&&!corners.some(([px,pz])=>onRoad(px,pz)||!onLand(world,px,pz))&&!onRoad(x,z)){
+     taken.push(rect);
+     const baseY=Math.max(...corners.map(([px,pz])=>heightAt(world,px,pz)));
+     out.push({x,z,width,depth,height:model.h,color:palette[Math.floor(random()*palette.length)],baseY,model:model.id,rotation:round(Math.atan2(nx,nz))});
+    }
+    at+=model.w+.35+random()*.9;
+   }
+  }
+  return out;
+ }
  function walkable(world,x,z,closures=[],currentY=null){
   if(!Number.isFinite(x)||!Number.isFinite(z))return false;
   const surface=roadSurfaceAt(world,x,z,currentY,closures);
@@ -704,14 +752,9 @@ function attachWater(world,areas){
    // generation 2: each cell draws from its own stream, so a road changed elsewhere moves no building or tree
    const random=gen2?cellRandom(seed^0x5bd1e995,i,j):sharedRandom;
    const x=minX+(i+.5)*CELL,z=minZ+(j+.5)*CELL;if(!gen2&&((x===6&&z===-18)||(x===-18&&z===-18)||(x===-6&&z===6)))continue;
-   const adjacent=nearby(world,x,z).some(edge=>pointDistance(x,z,edge.a,edge.b).distance<7),density=map.layout==='branches'?.36:.68;
-   if(adjacent&&random()<density){
-     const width=4.5+random()*.4,depth=4.5+random()*.4,baseY=Math.max(...[-1,1].flatMap(dx=>[-1,1].map(dz=>heightAt(world,x+dx*width/2,z+dz*depth/2))));
-     const bHeight=2.7+random()*3.3, bColor=palette[Math.floor(random()*palette.length)];
-     // (no building within 3 units of a lesson place; the three cells skipped above are where the places used to be)
-     const byPlace=anchors.some(p=>Math.abs(p.x-x)<width/2+3&&Math.abs(p.z-z)<depth/2+3);
-     if(!isNature&&!byPlace) world.buildings.push({x,z,width,depth,height:bHeight,color:bColor,baseY});
-   }
+   const adjacent=nearby(world,x,z).some(edge=>pointDistance(x,z,edge.a,edge.b).distance<7),density=map.layout==='branches'?.5:.9;
+   // (a row of the library's buildings along each side of the cell a road runs by: townLots)
+   if(adjacent&&random()<density&&!isNature)for(const b of townLots(world,x,z,random,anchors,palette))world.buildings.push(b);
    if(random()<.40){
      // (the id keeps the old fixed spot, so trees a teacher removed stay removed; the tree itself moves, below)
      const treeId='tree_'+Math.round((x+2.4)*10)+'_'+Math.round((z-2.4)*10);
@@ -744,5 +787,5 @@ function attachWater(world,areas){
   if(map.roadMode==='auto')delete hashMap.roadMode;if(map.buildMode==='town'||!map.buildMode)delete hashMap.buildMode;
   world.terrainHash=Core.fingerprint({seed,map:hashMap,cells,heights,roads:segments});world.fingerprint=world.terrainHash;if(cache.size>=20)cache.delete(cache.keys().next().value);cache.set(cacheKey,world);return world;
  }
- return Object.freeze({VERSION,ROAD_LIMITS,ROAD_KINDS,ROAD_WIDTH,AUTO_WIDTH,anchorsFor,CELL,HALF_ROAD,MAX_GRADE,SHAPES,RELIEFS,LAYOUTS,TERRAINS,defaults,normalize,normalizeRoadGraph,normalizeRoadGraphV2,sampleCurve,edgeDistance,edgeHalfRoad,generate,heightAt,onLand,walkable,canStep,path,pointDistance,polylineDistance,signedPolylineDistance,distanceToWater,attachWater,attachSeafloor,seafloorDepthAt,inWater,braidedRivers,groundStyle,edgeKey,closureCollision,roadSurfaceAt,edgeElevation,junctions,junctionAt});
+ return Object.freeze({VERSION,ROAD_LIMITS,ROAD_KINDS,ROAD_WIDTH,AUTO_WIDTH,anchorsFor,CELL,HALF_ROAD,MAX_GRADE,SHAPES,RELIEFS,LAYOUTS,TERRAINS,defaults,normalize,normalizeRoadGraph,normalizeRoadGraphV2,sampleCurve,edgeDistance,edgeHalfRoad,generate,heightAt,onLand,walkable,canStep,path,pointDistance,polylineDistance,signedPolylineDistance,distanceToWater,attachWater,attachSeafloor,seafloorDepthAt,inWater,braidedRivers,groundStyle,edgeKey,closureCollision,roadSurfaceAt,edgeElevation,junctions,junctionAt,TOWN_MODELS});
 });

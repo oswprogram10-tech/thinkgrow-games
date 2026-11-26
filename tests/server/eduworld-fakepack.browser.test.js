@@ -270,8 +270,13 @@ t('missing models: few requests, all 404, one notice', async () => {
     const n = await s1.frame.evaluate(() => { const el = document.getElementById('room-notice'); return el && !el.hidden ? el.textContent : ''; });
     if (n && notices.at(-1) !== n) notices.push(n);
   }
-  const requests = bucket.requests.slice(mark);
+  // (the town's own buildings, map.js TOWN_MODELS, are not in this pack either: each screen asks for each once, and
+  // says nothing about them; counted apart)
+  const AS = require(join(GAME_DIR, 'public', 'src', 'assets.js')), M = require(join(GAME_DIR, 'public', 'src', 'map.js'));
+  const town = M.TOWN_MODELS.map((m) => AS.get(m.id).glb.hash), isTown = (r) => town.some((h) => r.path.includes(h));
+  const all = bucket.requests.slice(mark), requests = all.filter((r) => !isTown(r));
   assert.ok(requests.length <= 2 * 3, `bucket requests ${requests.length} <= screens x models`);
+  assert.ok(all.filter(isTown).length <= 2 * town.length, `town requests ${all.filter(isTown).length}`);
   assert.ok(requests.every((r) => r.status === 404), `statuses ${[...new Set(requests.map((r) => r.status))]}`);
   assert.equal(notices.filter((n) => /일부 모형을 불러오지 못해/.test(n)).length, 1, JSON.stringify(notices));
 });
