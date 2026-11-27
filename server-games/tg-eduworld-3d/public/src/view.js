@@ -414,7 +414,9 @@
     if(this.disposed){for(const mesh of model.meshes){mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.dispose();}return;}
     model.lastUsed=++this.modelUseClock;this.models.set(spec.id,model);
     for(const mesh of model.meshes){this.geo.add(mesh.geometry);this.sharedMaterials.add(mesh.material);}
-    this.scheduleRebuild(300);
+    // (while others are still on their way, wait up to 1.5 s to draw them in one rebuild: a town's two dozen models
+    // arrive over a few seconds, and each rebuild is the whole scene)
+    this.scheduleRebuild(this.pendingModels.size?1500:150);
    }).catch(error=>{
     this.pendingModels.delete(spec.id);
     const text=String(error&&(error.code||error.message)||''),final=/http-4|hash|too-large|bad-kind|not-approved|TEXTURE_UNSUPPORTED|GLB_|ASSET_/.test(text)&&!/http-40[8]|http-429/.test(text);
@@ -432,7 +434,7 @@
   scheduleRebuild(ms){
    if(this.rebuildTimer&&this.rebuildAt<=performance.now()+ms)return;
    clearTimeout(this.rebuildTimer);this.rebuildAt=performance.now()+ms;
-   this.rebuildTimer=setTimeout(()=>{this.rebuildTimer=null;if(!this.disposed&&this.state?.run){const state=this.state;this.hash=null;this.update(state);}},ms);
+   this.rebuildTimer=setTimeout(()=>{this.rebuildTimer=null;if(!this.disposed&&this.state?.run){this.modelRebuilds=(this.modelRebuilds||0)+1;const state=this.state;this.hash=null;this.update(state);}},ms);
   }
   build(lesson,hash){
    this.disposeScene();this.hash=hash;this.lesson=lesson;this.walkRoofBatches=[];this.walkRoofFocus=null;this.caveInterior=null;this.caveStations=null;const baseWorld=window.EduLessons.worldFor(lesson);let world=baseWorld,derived=null;
@@ -606,6 +608,8 @@
   trimModels(lesson){
    const active=new Set((lesson.assets||[]).map(a=>window.EduAssets?.get(a.assetId)?.id).filter(Boolean));
    for(const [kind,spec] of Object.entries(X.POINTS))if(spec.assetId&&lesson.features?.some(feature=>feature.kind===kind)){const model=window.EduAssets?.get(spec.assetId);if(model)active.add(model.id);}
+   // (and the town's own buildings: every outdoor build draws them)
+   for(const id of new Set((this.world?.buildings||[]).map(b=>b.model).filter(Boolean))){const spec=window.EduAssets?.get(id);if(spec)active.add(spec.id);}
    const ceiling=Math.max(80,active.size);
    while(this.models.size>ceiling){const entry=[...this.models.entries()].filter(([id])=>!active.has(id)).sort((a,b)=>(a[1].lastUsed||0)-(b[1].lastUsed||0))[0];if(!entry)break;this.models.delete(entry[0]);for(const mesh of entry[1].meshes){this.geo.delete(mesh.geometry);this.sharedMaterials.delete(mesh.material);mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.dispose();}}
   }
@@ -881,7 +885,7 @@
    const labelScale=Math.max(1,Math.min(2.5,size/35));for(const label of this.labels)label.scale.set(5.8*(label.userData.aspect||1)*labelScale,1.45*labelScale,1);this.renderer.render(this.scene,this.camera);
    if(this.firstFrame===null){this.firstFrame=performance.now()-this.started;this.pageFirstFrame=performance.now();}if(rawDelta>0)this.frames.push(rawDelta*1000);if(this.frames.length>1800)this.frames.shift();this.watchSpeed(rawDelta*1000);
   }
-  metrics(){const sorted=[...this.frames].sort((a,b)=>a-b),mean=sorted.reduce((a,b)=>a+b,0)/(sorted.length||1),glbLoads=[...this.modelTimings.values()].filter(item=>!item.failed).map(item=>item.loadMs).sort((a,b)=>a-b);return {interior:this.interiorView?.describe?.()||null,camera:{mode:this.viewMode(),person:Boolean(this.personActive),subject:this.personSubjectId||null,yaw:this.look?.yaw??null},characters:this.avatarsOn?{drawn:this.avatars.size,tags:[...this.avatars.values()].filter(c=>c.tag).length,walking:[...this.avatars.values()].filter(c=>c.avatar.playing()==='walk').length,variants:Object.fromEntries([...this.avatars].map(([id,c])=>[id,c.avatar.variant]))}:null,occupancy:Object.fromEntries([...(this.occupancy||new Map())].map(([id,b])=>[id,b.count])),sampleFrames:sorted.length,rendererFirstFrameMs:this.firstFrame,pageFirstFrameMs:this.pageFirstFrame,fps:mean?1000/mean:0,frameP95Ms:sorted[Math.floor(sorted.length*.95)]||null,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,geometries:this.renderer.info.memory.geometries,textures:this.renderer.info.memory.textures,heapBytes:performance.memory?.usedJSHeapSize??null,loadedGlbModels:this.models.size,pendingGlbModels:this.pendingModels.size,failedGlbModels:this.assetErrors.size,glbLoadedBytes:[...this.modelTimings.values()].reduce((sum,item)=>sum+item.byteLength,0),glbLoadP95Ms:glbLoads.length?glbLoads[Math.floor(glbLoads.length*.95)]:null,physicalDeviceVerified:false,schoolNetworkVerified:false};}
+  metrics(){const sorted=[...this.frames].sort((a,b)=>a-b),mean=sorted.reduce((a,b)=>a+b,0)/(sorted.length||1),glbLoads=[...this.modelTimings.values()].filter(item=>!item.failed).map(item=>item.loadMs).sort((a,b)=>a-b);return {interior:this.interiorView?.describe?.()||null,camera:{mode:this.viewMode(),person:Boolean(this.personActive),subject:this.personSubjectId||null,yaw:this.look?.yaw??null},characters:this.avatarsOn?{drawn:this.avatars.size,tags:[...this.avatars.values()].filter(c=>c.tag).length,walking:[...this.avatars.values()].filter(c=>c.avatar.playing()==='walk').length,variants:Object.fromEntries([...this.avatars].map(([id,c])=>[id,c.avatar.variant]))}:null,occupancy:Object.fromEntries([...(this.occupancy||new Map())].map(([id,b])=>[id,b.count])),sampleFrames:sorted.length,rendererFirstFrameMs:this.firstFrame,pageFirstFrameMs:this.pageFirstFrame,fps:mean?1000/mean:0,modelRebuilds:this.modelRebuilds||0,frameP95Ms:sorted[Math.floor(sorted.length*.95)]||null,drawCalls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,geometries:this.renderer.info.memory.geometries,textures:this.renderer.info.memory.textures,heapBytes:performance.memory?.usedJSHeapSize??null,loadedGlbModels:this.models.size,pendingGlbModels:this.pendingModels.size,failedGlbModels:this.assetErrors.size,glbLoadedBytes:[...this.modelTimings.values()].reduce((sum,item)=>sum+item.byteLength,0),glbLoadP95Ms:glbLoads.length?glbLoads[Math.floor(glbLoads.length*.95)]:null,physicalDeviceVerified:false,schoolNetworkVerified:false};}
   dispose(){clearTimeout(this.rebuildTimer);this.canvas.removeEventListener('webglcontextlost',this.contextLost);this.canvas.removeEventListener('webglcontextrestored',this.contextRestored);this.interiorView?.dispose();this.disposed=true;cancelAnimationFrame(this.raf);window.removeEventListener('resize',this.resize);this.observer?.disconnect();this.canvas.removeEventListener('wheel',this.wheel);this.canvas.removeEventListener('pointerdown',this.down);this.canvas.removeEventListener('pointermove',this.move);for(const name of ['pointerup','pointercancel','lostpointercapture'])this.canvas.removeEventListener(name,this.up);this.disposeScene();this.geo.forEach(g=>g.dispose());for(const material of this.sharedMaterials){material.map?.dispose();material.dispose();}this.renderer.dispose();}
  }
  window.EduWorldView=WorldView;

@@ -7,6 +7,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { ROOT } from './helpers.js';
 
 const require = createRequire(import.meta.url);
@@ -249,6 +251,49 @@ test('eduworld map: a town block has several buildings of the library, side by s
     }
   }
   assert.equal(JSON.stringify(M.generate(4242, M.defaults()).buildings), JSON.stringify(M.generate(4242, { ...M.defaults() }).buildings), 'the same town each time');
+});
+
+test('eduworld map: the town models are the catalog\'s, at its sizes, their door side +z, drawn at scale 1', () => {
+  const catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  for (const m of M.TOWN_MODELS) {
+    const row = catalog.assets.find((r) => r[f('id')] === m.id);
+    assert.ok(row, `${m.id} is in the catalog`);
+    for (const [ours, key] of [[m.w, 'width'], [m.d, 'depth'], [m.h, 'height']]) assert.ok(Math.abs(ours - row[f(key)]) <= 0.01, `${m.id} ${key}: ${ours} and the catalog's ${row[f(key)]}`);
+    assert.deepEqual([row[f('entranceNormalX')], row[f('entranceNormalZ')]], [0, 1], `${m.id}: its door faces +z`);
+    assert.ok(row[f('entranceZ')] > 0, `${m.id}: its door on the +z side`);
+    assert.equal(row[f('modelScale')], 1, `${m.id}: drawn at the catalog size`);
+    assert.match(row[f('hash')], /^[a-f0-9]{64}$/);
+  }
+});
+
+// view.js's model keeping and its rebuilds, with the class taken out of a page (window.EduWorldView) and stand-ins
+// for three.js and the asset pack
+function viewClass(assets) {
+  const win = { THREE: {}, EduMap: M, EduTerrain: { POINTS: {} }, EduAssets: assets };
+  vm.runInContext(readFileSync(join(SRC, 'view.js'), 'utf8'), vm.createContext({ window: win, performance, setTimeout, clearTimeout, console }));
+  return win.EduWorldView.prototype;
+}
+
+test('eduworld view: the town\'s models are kept when the screen lets go of models it has not used for a while', () => {
+  const V = viewClass({ get: (id) => ({ id }) }), town = M.TOWN_MODELS.map((m) => m.id), models = new Map();
+  for (const id of town) models.set(id, { lastUsed: 0, meshes: [] }); // (the oldest)
+  for (let i = 0; i < 100; i++) models.set('model:other-' + i, { lastUsed: i + 1, meshes: [] });
+  const view = { world: { buildings: town.flatMap((model) => [{ model }, { model }]) }, models, geo: new Set(), sharedMaterials: new Set() };
+  V.trimModels.call(view, { assets: [] });
+  assert.equal(models.size, 80);
+  assert.ok(town.every((id) => models.has(id)), 'every town model kept');
+});
+
+test('eduworld view: models arriving one after another while others load are drawn in one rebuild', async () => {
+  const waiting = [], V = viewClass({ get: (id) => ({ id }), loadModel: () => new Promise((resolve) => waiting.push(resolve)) });
+  let rebuilds = 0;
+  const view = { models: new Map(), pendingModels: new Map(), assetErrors: new Map(), modelTimings: new Map(), geo: new Set(), sharedMaterials: new Set(), modelUseClock: 0, state: { run: {} }, update() { rebuilds++; }, scheduleRebuild: V.scheduleRebuild };
+  for (let i = 0; i < 4; i++) V.requestModel.call(view, { id: 'model:t' + i, name: 't' + i, glb: { hash: String(i).repeat(64) } });
+  assert.equal(waiting.length, 4);
+  for (const resolve of waiting) { resolve({ meshes: [], byteLength: 1 }); await new Promise((done) => setTimeout(done, 400)); }
+  await new Promise((done) => setTimeout(done, 400));
+  assert.equal(view.models.size, 4);
+  assert.equal(rebuilds, 1, 'one rebuild for the four (they came 0.4 s apart)');
 });
 
 test('eduworld map: trees stand off the roads and the buildings, not on one grid spot; a removed tree stays removed', () => {
