@@ -19,8 +19,9 @@
 // that class with 503 + `x-thinkgrow-state: required`, so a fresh process never
 // runs empty and then overwrites a good saved copy.
 //
-// What is saved per class is {run_id, data}: data is exportState(room), run_id
-// tells the next boot which run the data belongs to (a changed run id resets).
+// What is saved per class is {run_id, data, retired?}: data is exportState(room), run_id
+// tells the next boot which run the data belongs to (a changed run id resets), retired
+// lists run ids the class moved away from (rooms.js refuses them after a restart too).
 //
 // The first PUT of a class wins: later PUTs for an already restored class are
 // answered 204 and ignored, so a late or duplicate restore can never replace
@@ -91,7 +92,10 @@ function createState() {
   function snapshot(classId) {
     const entry = config.rooms.get(classId);
     if (!entry) return null;
-    return { run_id: entry.run_id, data: config.exportState(entry.room) };
+    // run ids the class moved away from travel with the state (only when there are some, so a class that was
+    // never reopened saves exactly what it saved before)
+    const retired = typeof config.rooms.retired === 'function' ? config.rooms.retired(classId) : [];
+    return { run_id: entry.run_id, data: config.exportState(entry.room), ...(retired.length ? { retired } : {}) };
   }
 
   async function handleGet(req, res, query) {
@@ -129,7 +133,7 @@ function createState() {
       }
       try {
         const room = config.importState({ class_id: classId, run_id: saved.run_id }, saved.data);
-        config.rooms.restore(classId, saved.run_id, room);
+        config.rooms.restore(classId, saved.run_id, room, Array.isArray(saved.retired) ? saved.retired : []);
       } catch (err) {
         console.error('importState failed:', err && err.message);
         return sendJson(res, 500, { error: 'import_failed' });

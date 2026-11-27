@@ -325,9 +325,11 @@ test('package: CLI builds, repeats, and fails with exit code 1 on a bad game', (
 // tg-donut left it when its own rework was merged (its game files changed on purpose).)
 // tg-alley8's own files changed in 1.0.1 to 1.3.1 (fixes from docs/reviews/alley8-analysis-2026-11-21.md) and in 1.4.0
 // (redesign, docs/design/alley8-design-2026-11-22.md); its hash is that of 1.4.0, still without content_sharing.
+// Both hashes also take in the kit's retired run ids (rooms.guard / isReplaced in each server.js): a tab from before a
+// reopen is refused.
 const ZIP_HASHES_BEFORE_SHARING = {
-  '_example': 'dfcbe3224592ad554dad064c8b141e1f6a9d6904d78aa0907076e1c5175dad63',
-  'tg-alley8': 'adc87dca3b3b5e6399a53f10d6640496ae766dedc30624cb0447f4d3b55f3f74',
+  '_example': 'e0c19b063d4462ef9a10940aa318f8fb3499d649abed7b424b83a1a8f0b2dfbe',
+  'tg-alley8': 'c5d2848541a301f92ec291fcfc477cd731d6a42b77ed00897590324b5fb54272',
 };
 
 test('content_sharing: goes into manifest.permissions and passes the schema', () => {

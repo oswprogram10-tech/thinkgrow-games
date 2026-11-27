@@ -22,7 +22,9 @@
   });
 
   // Point features: kind -> anchor rule, procedural form and size range.
-  const POINTS = Object.freeze({
+  // Tables looked up by a name that comes from lesson data: no prototype, so 'constructor' or 'toString' finds nothing.
+  const lookupTable = (entries) => Object.freeze(Object.assign(Object.create(null), entries));
+  const POINTS = lookupTable({
     waterfall: Object.freeze({ label: '폭포', anchor: 'river', form: 'falls', size: [2, 6] }),
     spring: Object.freeze({ label: '샘·용천', anchor: 'land', form: 'pool', size: [2, 5] }),
     oasis: Object.freeze({ label: '오아시스', anchor: 'land', form: 'pool', size: [4, 9], blocks: true }),
@@ -51,7 +53,7 @@
   });
 
   // Line features: kind -> surface look and width range. Water lines block walking.
-  const LINES = Object.freeze({
+  const LINES = lookupTable({
     river: Object.freeze({ label: '하천', surface: 'water', width: [3, 10], blocks: true }),
     wadi: Object.freeze({ label: '와디', surface: 'dry', width: [4, 12] }),
     sinking: Object.freeze({ label: '건천', surface: 'dry', width: [3, 8] }),
@@ -72,13 +74,13 @@
 
   // Braided rivers: one compound feature with branch count and spread, drawn as two
   // anchor points. The generator splits the channel deterministically from the seed.
-  const BRAIDED = Object.freeze({
+  const BRAIDED = lookupTable({
     braided: Object.freeze({ label: '망류하천', width: [6, 12], branches: [2, 5], spread: [14, 34], blocks: true }),
   });
 
   // Area features: kind -> surface look, radius range and placement rules.
   // overlap 'strict' kinds reject water/relief overlap; 'surface' kinds are color layers.
-  const AREAS = Object.freeze({
+  const AREAS = lookupTable({
     lake: Object.freeze({ label: '작은 호수', surface: 'water', radius: [4, 12], blocks: true, overlap: 'strict', need: 'flat', flatMax: 2.5 }),
     oxbow: Object.freeze({ label: '우각호', surface: 'water', radius: [4, 12], blocks: true, overlap: 'strict', need: 'flat', flatMax: 2.5 }),
     glaciallake: Object.freeze({ label: '빙하호', surface: 'water', radius: [4, 12], blocks: true, overlap: 'strict', need: 'flat', flatMax: 3.5 }),

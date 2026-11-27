@@ -607,6 +607,7 @@ const server = http.createServer((req, res) => {
   const ctx = requireContext(req, res);
   if (!ctx) return;
   if (!state.guard(req, res, ctx)) return; // 503 until the saved state is back
+  if (!rooms.guard(req, res, ctx)) return; // 409 RUN_REPLACED: a tab from before the room was reopened
   if (pathname.startsWith('/api/')) {
     handleApi(req, res, pathname, ctx).catch((err) => {
       console.error(err);
@@ -626,6 +627,7 @@ server.on('upgrade', (req, socket) => {
   const ctx = readContext(req);
   if (!ctx) { req[REJECTED] = true; rejectUpgrade(socket, 403); return; }
   if (!state.isRestored(ctx.class_id)) { req[REJECTED] = true; rejectUpgrade(socket, 503, { 'x-thinkgrow-state': 'required', 'Retry-After': '1' }); }
+  if (rooms.isReplaced(ctx)) { req[REJECTED] = true; rejectUpgrade(socket, 409); return; } // a tab from before the room was reopened
 });
 
 const io = new Server(server, {
@@ -648,6 +650,11 @@ io.engine.use((req, res, next) => {
     sendJson(res, 503, { error: 'state_required' }, { 'x-thinkgrow-state': 'required', 'Retry-After': '1' });
     return undefined;
   }
+  if (rooms.isReplaced(ctx)) { // a tab from before the room was reopened
+    if (upgrade) return next(new Error('run_replaced'));
+    sendJson(res, 409, { error: 'RUN_REPLACED' });
+    return undefined;
+  }
   return next();
 });
 
@@ -661,7 +668,7 @@ function liveRoom(socket) {
 
 io.on('connection', (socket) => {
   const ctx = readContext(socket.request);
-  if (!ctx) { socket.disconnect(true); return; }
+  if (!ctx || rooms.isReplaced(ctx)) { socket.disconnect(true); return; }
   socket.data = { ctx, studentId: null };
   const room = rooms.for(ctx);
   room.sockets.add(socket);
