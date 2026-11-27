@@ -24,8 +24,9 @@ function build(change = () => {}) {
     const body = Buffer.from(JSON.stringify({ fields: catalog.fields, assets: part })), hash = createHash('sha256').update(body).digest('hex');
     mkdirSync(join(dir, 'blobs', hash.slice(0, 2)), { recursive: true });
     writeFileSync(join(dir, 'blobs', hash.slice(0, 2), hash + '.json'), gzipSync(body));
-    pack.catalog.parts.push({ key: 'part' + n, hash, count: part.length });
-    manifest.files.push({ path: `blobs/${hash.slice(0, 2)}/${hash}.json` });
+    if (write.corrupt === n) writeFileSync(join(dir, 'blobs', hash.slice(0, 2), hash + '.json'), 'not gzip');
+    pack.catalog.parts.push({ key: 'part' + n, hash, count: write.counts?.[n] ?? part.length });
+    if (write.unlisted !== n) manifest.files.push({ path: `blobs/${hash.slice(0, 2)}/${hash}.json` });
   }
   if (!write.skipBlobs) {
     for (const r of catalog.assets) manifest.files.push({ path: `blobs/${r[hashAt].slice(0, 2)}/${r[hashAt]}.glb` });
@@ -54,4 +55,14 @@ test('eduworld pack check: a model, a character or a catalog row the build lacks
   assert.match(run((w) => { w.parts[1][0][hashAt] = 'f'.repeat(64); }).join(), /다른 모델 1개/, 'a row with another hash');
   assert.match(run((w) => { w.manifest.version = w.pack.version = '2'; }).join(), /game\.json은 eduworld-library@1을 쓰는데 빌드는 2판/);
   assert.match(run((w) => { delete w.pack.files['characters/players/ew3d-player-kid2-v1.glb']; }).join(), /파일 목록\(files\)이 data\/asset-pack\.json과 다릅니다/);
+});
+
+test('eduworld pack check: a twice-served row, a wrong part count, a part left out of the upload or unreadable, an empty build', () => {
+  const twice = run((w) => { w.parts[1] = [...w.parts[1], w.parts[0][0]]; });
+  assert.match(twice.join('\n'), /두 번 나오는 모델 1개/);
+  assert.match(run((w) => { w.counts = { 0: 2999 }; }).join(), /part0: pack\.json은 2999개라는데 3000개/);
+  assert.match(run((w) => { w.unlisted = 1; }).join(), /올릴 목록에 카탈로그 조각이 없습니다: part1/);
+  const corrupt = run((w) => { w.corrupt = 0; }).join('\n');
+  assert.match(corrupt, /카탈로그 조각 part0을\(를\) 읽지 못했습니다/, 'told, not thrown');
+  assert.match(run((w) => { w.skipBlobs = true; w.parts = []; }).join('\n'), /빌드에 없는 파일 \d+개[\s\S]*카탈로그 조각이 없습니다/);
 });

@@ -266,16 +266,38 @@ test('eduworld map: the town models are the catalog\'s, at its sizes, their door
   }
 });
 
-// view.js's model keeping and its rebuilds, with the class taken out of a page (window.EduWorldView) and stand-ins
-// for three.js and the asset pack
+// view.js's model keeping and its rebuilds, with the class taken out of a page (window.EduWorldView), stand-ins for
+// three.js and the asset pack, and a clock of its own (time moves only when the test moves it)
 function viewClass(assets) {
+  const clock = { now: 0, timers: new Map(), next: 1 };
+  clock.setTimeout = (fn, ms) => { const id = clock.next++; clock.timers.set(id, { at: clock.now + ms, fn }); return id; };
+  clock.clearTimeout = (id) => clock.timers.delete(id);
+  // (promises settle between steps, as they would between the browser's timers)
+  clock.advance = async (ms) => {
+    const end = clock.now + ms;
+    for (;;) {
+      await new Promise((done) => setImmediate(done));
+      const [id, due] = [...clock.timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0] || [];
+      if (!due) break;
+      clock.timers.delete(id); clock.now = due.at; due.fn();
+    }
+    clock.now = end;
+    await new Promise((done) => setImmediate(done));
+  };
   const win = { THREE: {}, EduMap: M, EduTerrain: { POINTS: {} }, EduAssets: assets };
-  vm.runInContext(readFileSync(join(SRC, 'view.js'), 'utf8'), vm.createContext({ window: win, performance, setTimeout, clearTimeout, console }));
-  return win.EduWorldView.prototype;
+  vm.runInContext(readFileSync(join(SRC, 'view.js'), 'utf8'), vm.createContext({ window: win, performance: { now: () => clock.now }, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout, console: { warn() {}, log() {} } }));
+  return { V: win.EduWorldView.prototype, clock };
 }
+const loadingView = (V, specs) => {
+  const view = { models: new Map(), pendingModels: new Map(), assetErrors: new Map(), modelTimings: new Map(), geo: new Set(), sharedMaterials: new Set(), modelUseClock: 0, state: { run: { id: 'r' } }, rebuilds: 0, onAssetError() {}, scheduleRebuild: V.scheduleRebuild, tellAssetError: V.tellAssetError };
+  // (a rebuild asks again for every model the scene draws, as build does)
+  view.update = () => { view.rebuilds++; for (const spec of specs) V.requestModel.call(view, spec, true); };
+  return view;
+};
+const specsOf = (n) => Array.from({ length: n }, (_, i) => ({ id: 'model:t' + i, name: 't' + i, glb: { hash: String(i).repeat(64) } }));
 
 test('eduworld view: the town\'s models are kept when the screen lets go of models it has not used for a while', () => {
-  const V = viewClass({ get: (id) => ({ id }) }), town = M.TOWN_MODELS.map((m) => m.id), models = new Map();
+  const { V } = viewClass({ get: (id) => ({ id }) }), town = M.TOWN_MODELS.map((m) => m.id), models = new Map();
   for (const id of town) models.set(id, { lastUsed: 0, meshes: [] }); // (the oldest)
   for (let i = 0; i < 100; i++) models.set('model:other-' + i, { lastUsed: i + 1, meshes: [] });
   const view = { world: { buildings: town.flatMap((model) => [{ model }, { model }]) }, models, geo: new Set(), sharedMaterials: new Set() };
@@ -285,15 +307,37 @@ test('eduworld view: the town\'s models are kept when the screen lets go of mode
 });
 
 test('eduworld view: models arriving one after another while others load are drawn in one rebuild', async () => {
-  const waiting = [], V = viewClass({ get: (id) => ({ id }), loadModel: () => new Promise((resolve) => waiting.push(resolve)) });
-  let rebuilds = 0;
-  const view = { models: new Map(), pendingModels: new Map(), assetErrors: new Map(), modelTimings: new Map(), geo: new Set(), sharedMaterials: new Set(), modelUseClock: 0, state: { run: {} }, update() { rebuilds++; }, scheduleRebuild: V.scheduleRebuild };
-  for (let i = 0; i < 4; i++) V.requestModel.call(view, { id: 'model:t' + i, name: 't' + i, glb: { hash: String(i).repeat(64) } });
-  assert.equal(waiting.length, 4);
-  for (const resolve of waiting) { resolve({ meshes: [], byteLength: 1 }); await new Promise((done) => setTimeout(done, 400)); }
-  await new Promise((done) => setTimeout(done, 400));
+  const waiting = new Map(), specs = specsOf(4);
+  const { V, clock } = viewClass({ get: (id) => ({ id }), loadModel: (spec) => new Promise((resolve) => waiting.set(spec.id, resolve)) });
+  const view = loadingView(V, specs);
+  for (const spec of specs) V.requestModel.call(view, spec, true);
+  assert.equal(waiting.size, 4);
+  for (const spec of specs) { waiting.get(spec.id)({ meshes: [], byteLength: 1 }); await clock.advance(400); }
+  await clock.advance(1000);
   assert.equal(view.models.size, 4);
-  assert.equal(rebuilds, 1, 'one rebuild for the four (they came 0.4 s apart)');
+  assert.equal(view.rebuilds, 1, 'one rebuild for the four (they came 0.4 s apart)');
+  // one alone (nothing else on its way) is drawn at once
+  const more = specsOf(5)[4];
+  V.requestModel.call(view, more, true); waiting.get(more.id)({ meshes: [], byteLength: 1 });
+  await clock.advance(200);
+  assert.equal(view.rebuilds, 2);
+});
+
+test('eduworld view: a model that failed for a while is tried again, though another model was drawn in between', async () => {
+  const specs = specsOf(2), calls = new Map(), pending = new Map();
+  const { V, clock } = viewClass({ get: (id) => ({ id }), loadModel: (spec) => { calls.set(spec.id, (calls.get(spec.id) || 0) + 1); return new Promise((resolve, reject) => pending.set(spec.id, { resolve, reject })); } });
+  const view = loadingView(V, specs);
+  for (const spec of specs) V.requestModel.call(view, spec, true);
+  pending.get('model:t0').reject(Error('http-503')); // (a busy server: tried again after 15 s)
+  await clock.advance(1000);
+  pending.get('model:t1').resolve({ meshes: [], byteLength: 1 }); // (its rebuild comes first and takes the timer)
+  await clock.advance(1000);
+  assert.equal(calls.get('model:t0'), 1);
+  await clock.advance(15000);
+  assert.equal(calls.get('model:t0'), 2, 'asked for again once its 15 s are over');
+  pending.get('model:t0').resolve({ meshes: [], byteLength: 1 });
+  await clock.advance(1000);
+  assert.ok(view.models.has('model:t0'));
 });
 
 test('eduworld map: trees stand off the roads and the buildings, not on one grid spot; a removed tree stays removed', () => {

@@ -402,7 +402,8 @@
    // While a model loads, or after it failed, the scene shows a plain box of its collision size in its place.
    // A failure that a retry cannot fix (missing file, wrong hash, too large, textures, a broken file) is not tried
    // again; a passing one (timeout, network, server busy) is tried again after 15, 30 and 60 s, then given up.
-   // Models that arrive close together are drawn with one rebuild (300 ms), and a failure is told once per lesson.
+   // Models that arrive close together are drawn with one rebuild (scheduleRebuild below), and a failure is told once
+   // per lesson.
    // quiet: the town's own buildings (a pack without them keeps the boxes, and says nothing).
    const failed=this.assetErrors.get(spec.id);
    if(failed?.quiet&&!quiet){failed.quiet=false;this.tellAssetError(spec);}
@@ -434,7 +435,9 @@
   scheduleRebuild(ms){
    if(this.rebuildTimer&&this.rebuildAt<=performance.now()+ms)return;
    clearTimeout(this.rebuildTimer);this.rebuildAt=performance.now()+ms;
-   this.rebuildTimer=setTimeout(()=>{this.rebuildTimer=null;if(!this.disposed&&this.state?.run){this.modelRebuilds=(this.modelRebuilds||0)+1;const state=this.state;this.hash=null;this.update(state);}},ms);
+   this.rebuildTimer=setTimeout(()=>{this.rebuildTimer=null;if(this.disposed||!this.state?.run)return;this.modelRebuilds=(this.modelRebuilds||0)+1;const state=this.state;this.hash=null;this.update(state);
+    // (a model to try again later: a rebuild for that time, as an earlier one may have taken the place of its timer)
+    const now=performance.now(),next=[...this.assetErrors.values()].filter(e=>!e.final&&e.retryAt>now).map(e=>e.retryAt);if(next.length)this.scheduleRebuild(Math.min(...next)-now+500);},ms);
   }
   build(lesson,hash){
    this.disposeScene();this.hash=hash;this.lesson=lesson;this.walkRoofBatches=[];this.walkRoofFocus=null;this.caveInterior=null;this.caveStations=null;const baseWorld=window.EduLessons.worldFor(lesson);let world=baseWorld,derived=null;
