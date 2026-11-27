@@ -15,7 +15,10 @@ import { teacherNameOf } from '../../tools/dev-gateway/server.js';
 import { ROOT, control, sleep, startTestGateway, waitUntil } from './helpers.js';
 
 const installed = existsSync(join(ROOT, 'server-games', 'tg-edu-runner-3d', 'node_modules', 'socket.io'));
-const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : !installed ? 'run "npm ci --ignore-scripts" in server-games/tg-edu-runner-3d first' : false;
+// `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
+const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
+  : ((a) => { const i = a.findIndex((x) => x.startsWith('--test-skip-pattern')); const p = i < 0 ? '' : a[i].includes('=') ? a[i].slice(a[i].indexOf('=') + 1) : a[i + 1] || ''; return /^\^?browser:$/.test(p); })(process.execArgv)
+    ? 'browser tests filtered out (npm run test:unit)' : !installed ? 'run "npm ci --ignore-scripts" in server-games/tg-edu-runner-3d first' : false;
 const GAME = 'tg-edu-runner-3d';
 const WAIT = 60000;
 
@@ -194,7 +197,7 @@ test('browser: B finds it, previews it as plain text, imports it, and a lesson w
   // a lesson with the imported map; student 1 of class c2 runs it
   await tab(b, /내 보관함/);
   await copy.first().getByRole('button', { name: /즉시 방 만들기/ }).click();
-  await waitText(b, '교실 대기실 투사 모드');
+  await waitText(b, '교실 대기실');
   await student.frame.evaluate(() => location.reload());
   await waitOverlay(student, /대기실 입장 완료/);
   await b.frame.getByRole('button', { name: /게임 시작/ }).click();

@@ -11,7 +11,10 @@ import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 import { sleep, startTestGateway, waitUntil } from './helpers.js';
 
-const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
+// `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
+const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
+  : ((a) => { const i = a.findIndex((x) => x.startsWith('--test-skip-pattern')); const p = i < 0 ? '' : a[i].includes('=') ? a[i].slice(a[i].indexOf('=') + 1) : a[i + 1] || ''; return /^\^?browser:$/.test(p); })(process.execArgv)
+    ? 'browser tests filtered out (npm run test:unit)' : false;
 const GAME = 'tg-donut';
 
 async function loadPlaywright() {
@@ -93,28 +96,32 @@ const waitText = (who, selector, predicate, timeout = 20000) => waitUntil(
   { timeout, every: 100, message: `text of ${selector}` },
 );
 
+// The student screen does not know which things are correct (the server judges): the answer key comes
+// from the teacher screen once the room is open.
+let answerKey = null;
+
 /** Steer the hole at an answer of the wanted kind until the engine has counted one more. */
 async function swallow(who, correct = true) {
   await who.page.bringToFront();
-  const done = await who.frame.evaluate(async ([wantCorrect, timeout]) => {
+  const done = await who.frame.evaluate(async ([wantCorrect, timeout, answers]) => {
     const e = gameEngine;
     const key = wantCorrect ? 'correct' : 'wrong';
     const before = e.stats[key];
     const stage = e.currentQIndex;
     const t0 = Date.now();
     while (e.isRunning && e.stats[key] === before && e.currentQIndex === stage && Date.now() - t0 < timeout) {
-      const p = e.props.find((x) => x.state !== 'falling' && x.isCorrect === wantCorrect);
+      const p = e.props.find((x) => x.state !== 'falling' && answers[e.currentQIndex][x.itemIndex] === wantCorrect);
       if (p) { e.hole.targetX = p.x; e.hole.targetY = p.y; }
       await new Promise((r) => setTimeout(r, 40));
     }
     const ok = e.stats[key] !== before || e.currentQIndex !== stage || !e.isRunning;
     e.hole.targetX = 30; e.hole.targetY = e.height - 30; // park the hole away from the answers
     return ok;
-  }, [correct, 40000]);
+  }, [correct, 40000, answerKey]);
   assert.ok(done, 'the hole swallowed an answer');
 }
 
-const STREAM_URL = /\/api\/(stream|student\/update)$/;
+const STREAM_URL = /\/api\/(stream|student\/answer)$/;
 
 /** Cut one screen's live connection (the stream fails and new ones are refused) / let it reconnect. */
 async function cutNetwork(who) {
@@ -160,6 +167,7 @@ test('browser: entering needs no PIN or name; the room opens, three students wai
   assert.equal(await textOf(teacher, '#setupQCount'), '3문항');
   await teacher.frame.click('button:has-text("학생 참여 방 열기")');
   await teacher.frame.waitForSelector('#viewLobby.active', { timeout: 15000 });
+  answerKey = await teacher.frame.evaluate(() => selectedQuiz.questions.map((q) => q.items.map((it) => it.isCorrect === true)));
   await waitText(teacher, '#studentCount', (t) => t === '3');
   assert.equal(await stepOf(teacher), 'viewLobby');
   const chips = await teacher.frame.locator('#studentChips .student-chip').allTextContents();
@@ -219,22 +227,26 @@ test('browser: progress shows on the teacher screen; a student whose connection 
   const bomStats = await statsOf(bom);
   assert.ok(bomStats.wrong >= 1, JSON.stringify(bomStats));
 
-  // cut jiu's network (the live stream breaks), she swallows an answer while offline, then it comes back
+  // cut jiu's network (the live stream breaks), she swallows an answer while offline: it waits to be judged,
+  // and is sent (and counted) when the connection comes back
   await cutNetwork(jiu);
   await jiu.frame.waitForSelector('#connBanner', { state: 'visible', timeout: 20000 });
-  let jiuStats;
+  const jiuBefore = await statsOf(jiu);
   try {
-    await swallow(jiu, true);
-    await sleep(600);
-    jiuStats = await statsOf(jiu);
-    assert.ok(jiuStats.correct >= 1, JSON.stringify(jiuStats));
+    await jiu.frame.evaluate((answers) => {
+      const e = gameEngine;
+      e.props.find((x) => answers[e.currentQIndex][x.itemIndex] && x.state !== 'falling').state = 'falling';
+    }, answerKey);
+    await sleep(1500);
+    assert.equal((await statsOf(jiu)).correct, jiuBefore.correct, 'not judged while offline');
     const seen = rowOf(await teacher.frame.locator('#liveLeaderboard .rank-row').allTextContents(), '박지우');
-    assert.ok(!seen.includes(`정답: ${jiuStats.correct}개`), 'the teacher has not seen the offline answer yet');
+    assert.ok(seen.includes(`정답: ${jiuBefore.correct}개`), 'the teacher has not seen the offline answer yet');
   } finally {
     await restoreNetwork(jiu);
   }
   await jiu.frame.waitForSelector('#connBanner', { state: 'hidden', timeout: 30000 });
-  await teacher.frame.waitForFunction(([n]) => [...document.querySelectorAll('#liveLeaderboard .rank-row')].some((r) => /박지우/.test(r.textContent) && r.textContent.includes(`정답: ${n}개`)), [jiuStats.correct], { timeout: 15000 });
+  await waitUntil(async () => (await statsOf(jiu)).correct === jiuBefore.correct + 1, { timeout: 20000, message: 'the offline answer is judged after the reconnect' });
+  await teacher.frame.waitForFunction(([n]) => [...document.querySelectorAll('#liveLeaderboard .rank-row')].some((r) => /박지우/.test(r.textContent) && r.textContent.includes(`정답: ${n}개`)), [jiuBefore.correct + 1], { timeout: 15000 });
   assert.equal(await screenOf(jiu), 'screenGame', 'she is still in the same game, not restarted');
 });
 
@@ -285,8 +297,9 @@ test('browser: everybody plays to the end; the teacher ends the game and sees th
   assert.equal(await textOf(anna, '#resCorrect'), String(finalStats[0].correct));
   assert.equal(await textOf(bom, '#resWrong'), String(finalStats[1].wrong));
   assert.ok(finalStats[1].wrong >= 1);
-  // the teacher presses the end button
+  // the teacher presses the end button and confirms
   await teacher.frame.click('button:has-text("게임 종료")');
+  await teacher.frame.click('#confirmYes');
   await teacher.frame.waitForSelector('#viewResult.active', { timeout: 15000 });
   await teacher.frame.waitForFunction(() => document.querySelectorAll('#finalLeaderboard .rank-row').length === 3, null, { timeout: 15000 });
   const final = await teacher.frame.locator('#finalLeaderboard .rank-row').allTextContents();
@@ -298,7 +311,7 @@ test('browser: everybody plays to the end; the teacher ends the game and sees th
   // a fourth student coming in late sees that the game is over, not a broken screen
   const late = await enterAs('c1', 'student', 4);
   assert.equal(await screenOf(late), 'screenWaiting');
-  await waitText(late, '#waitMessage', (t) => t.includes('이번 게임은 끝났습니다'));
+  await waitText(late, '#waitMessage', (t) => t.includes('이번 게임은 끝났'));
   await late.page.close();
 });
 

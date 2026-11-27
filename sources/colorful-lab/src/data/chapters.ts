@@ -6,7 +6,7 @@ export const CHAPTERS_DATA: Chapter[] = [
   // ==========================================
   {
     id: 1,
-    title: 'Chapter 1. 얼어붙은 온실',
+    title: '1장. 얼어붙은 온실',
     theme: '식물의 한살이 & 물의 상태 변화',
     targetGrades: '초등 3~4학년 과학',
     coverColor: '#10B981',
@@ -17,21 +17,21 @@ export const CHAPTERS_DATA: Chapter[] = [
         stageNumber: 1,
         title: '말라붙은 씨앗과 거대 연꽃잎',
         subtitle: '물과 햇빛으로 피워내는 생명의 다리',
-        curriculum: '초등 3·4학년: 씨가 싹트는 조건 & 식물의 광합성',
-        introStory: '연구소 온실에 색이 사라져 연못의 씨앗들이 시들어 멈췄습니다. 물과 햇빛을 칠해 연꽃잎 다리를 피워 연못을 건너세요!',
-        hint: '씨앗에는 먼저 물(파란색 물감)을 촉촉이 적시고, 이어서 햇빛(노란색 물감)을 칠해주면 커다란 연꽃잎이 활짝 피어나요!',
+        curriculum: '3~4학년군 · 식물의 한살이: 씨가 싹트는 조건',
+        introStory: '연구소 온실에 색이 사라져 연못 속 씨앗들이 잠들어 버렸습니다. 씨앗을 깨워 연꽃잎 다리를 피우고 연못을 건너세요!',
+        hint: '씨가 싹 트려면 물, 공기, 알맞은 온도가 필요해요. 연못 속 씨앗 두 개에 물(하늘색 물감)을 듬뿍 칠해 보세요!',
         availableBrushes: ['WATER', 'LIGHT', 'ERASER'],
         playerStart: { x: 120, y: 300 },
-        clearConditionDescription: '연못 중앙의 씨앗 2개에 물과 햇빛을 칠해 거대 연꽃잎 다리를 만들고 건너가세요.',
+        clearConditionDescription: '연못 속 씨앗 2개에 물을 칠해 연꽃잎 다리를 만들고, 다리를 건너 출구로 가세요.',
         objects: [
           {
             id: 'pond_water',
             name: '깊은 연못 수로',
             type: 'water_puddle',
             x: 320,
-            y: 100,
+            y: 16,
             width: 160,
-            height: 400,
+            height: 568,
             initialState: 'deep_water',
             currentState: 'deep_water',
             acceptedBrushes: [],
@@ -40,43 +40,49 @@ export const CHAPTERS_DATA: Chapter[] = [
             isSolid: true,
             isWalkableWhenSolved: false,
             isSolved: false,
-            metadata: { desc: '깊어서 그냥은 건널 수 없는 물길입니다.' }
+            metadata: { desc: '깊어서 그냥은 건널 수 없는 물길입니다.', barrier: true }
           },
           {
             id: 'seed_lotus_1',
             name: '잠든 연꽃 씨앗 A',
             type: 'seed_sprout',
-            x: 370,
-            y: 220,
-            width: 60,
-            height: 60,
+            x: 320,
+            y: 260,
+            width: 80,
+            height: 80,
             initialState: 'dormant_seed',
             currentState: 'dormant_seed',
-            acceptedBrushes: ['WATER', 'LIGHT'],
+            acceptedBrushes: ['WATER'],
+            wrongBrushFeedback: {
+              LIGHT: '씨가 싹 트는 데에는 햇빛이 꼭 필요하지 않아요. 물, 공기, 알맞은 온도가 필요해요. 물을 주어 볼까요?',
+            },
             requiredFillRatio: 0.35,
             currentFillRatio: 0,
             isSolid: false,
             isWalkableWhenSolved: true,
             isSolved: false,
-            reactionFeedback: '물과 햇빛을 흡수한 씨앗에서 거대한 연꽃잎이 돋아났습니다!'
+            reactionFeedback: '물을 흡수한 씨앗에서 싹이 트고 커다란 연꽃잎이 돋아났어요!'
           },
           {
             id: 'seed_lotus_2',
             name: '잠든 연꽃 씨앗 B',
             type: 'seed_sprout',
-            x: 370,
-            y: 340,
-            width: 60,
-            height: 60,
+            x: 400,
+            y: 260,
+            width: 80,
+            height: 80,
             initialState: 'dormant_seed',
             currentState: 'dormant_seed',
-            acceptedBrushes: ['WATER', 'LIGHT'],
+            acceptedBrushes: ['WATER'],
+            wrongBrushFeedback: {
+              LIGHT: '씨가 싹 트는 데에는 햇빛이 꼭 필요하지 않아요. 물, 공기, 알맞은 온도가 필요해요. 물을 주어 볼까요?',
+            },
             requiredFillRatio: 0.35,
             currentFillRatio: 0,
             isSolid: false,
             isWalkableWhenSolved: true,
             isSolved: false,
-            reactionFeedback: '연꽃잎이 활짝 피어 단단한 발판이 되었습니다!'
+            reactionFeedback: '연꽃잎이 활짝 펼쳐져 건널 수 있는 발판이 되었어요!'
           },
           {
             id: 'greenhouse_exit_1',
@@ -97,7 +103,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         ],
         conceptSummary: {
           title: '씨가 싹트고 자라는 필수 조건',
-          gradeCurriculum: '초등학교 3학년 1학기: 식물의 한살이',
+          gradeCurriculum: '3~4학년군 · 식물의 한살이',
           keyPoints: [
             '씨가 싹트기 위해서는 적당한 양의 물과 공기, 알맞은 온도가 필요합니다.',
             '식물의 잎은 햇빛을 받아 스스로 살아갈 양분을 만드는 광합성을 합니다.',
@@ -112,29 +118,49 @@ export const CHAPTERS_DATA: Chapter[] = [
         stageNumber: 2,
         title: '얼음 징검다리와 증기 밸브',
         subtitle: '온도에 따른 물의 세 가지 상태 변화',
-        curriculum: '초등 4학년 2학기: 물의 상태 변화 (고체, 액체, 기체)',
+        curriculum: '3~4학년군 · 물의 상태 변화 (고체, 액체, 기체)',
         introStory: '거센 물웅덩이가 길을 막고, 위쪽 파이프에서는 뜨거운 증기가 뿜어져 나와 스위치에 닿을 수 없습니다. 급속 냉각 물감으로 상태를 변화시키세요!',
-        hint: '물웅덩이에 파란색 냉각 물감을 칠하면 단단한 얼음(고체)으로 얼어붙어 건널 수 있어요! 증기 파이프도 차갑게 식히면 물방울로 응결됩니다.',
+        hint: '물길 가운데의 얕은 웅덩이에 냉각 물감(파랑)을 칠하면 단단한 얼음(고체)이 되어 건널 수 있어요! 뜨거운 증기 파이프도 차갑게 식히면 물방울로 응결돼요.',
         availableBrushes: ['COLD', 'HEAT', 'ERASER'],
         playerStart: { x: 100, y: 320 },
         clearConditionDescription: '물웅덩이를 얼음으로 얼려 건너고, 증기 파이프를 냉각시켜 출구 문을 여세요.',
         objects: [
           {
-            id: 'freezable_puddle',
-            name: '깊은 물웅덩이',
+            id: 'deep_channel',
+            name: '깊은 물길',
             type: 'water_puddle',
             x: 280,
-            y: 240,
+            y: 16,
             width: 140,
-            height: 180,
+            height: 568,
+            initialState: 'liquid_water',
+            currentState: 'liquid_water',
+            acceptedBrushes: [],
+            requiredFillRatio: 0,
+            currentFillRatio: 0,
+            isSolid: true,
+            isSolved: false,
+            metadata: { barrier: true },
+          },
+          {
+            id: 'freezable_puddle',
+            name: '얕은 물웅덩이',
+            type: 'water_puddle',
+            x: 280,
+            y: 260,
+            width: 140,
+            height: 120,
             initialState: 'liquid_water',
             currentState: 'liquid_water',
             acceptedBrushes: ['COLD'],
             requiredFillRatio: 0.35,
             currentFillRatio: 0,
-            isSolid: true,
+            isSolid: false,
             isWalkableWhenSolved: true,
             isSolved: false,
+            wrongBrushFeedback: {
+              HEAT: '물이 데워져 김(수증기)이 피어올라요. 하지만 여전히 물(액체)이라 건널 수 없어요. 단단한 얼음(고체)으로 만들려면 어떻게 할까요?',
+            },
             reactionFeedback: '물이 0℃ 이하로 급랭되어 단단한 얼음 바닥으로 변했습니다!'
           },
           {
@@ -152,7 +178,10 @@ export const CHAPTERS_DATA: Chapter[] = [
             currentFillRatio: 0,
             isSolid: true,
             isSolved: false,
-            reactionFeedback: '뜨거운 수증기가 차갑게 식어 맑은 물방울로 응결(액화)되었습니다!'
+            reactionFeedback: '뜨거운 수증기가 차갑게 식어 맑은 물방울로 응결되었습니다!',
+            wrongBrushFeedback: {
+              HEAT: '뜨거운 증기를 더 데우면 더 뜨거워질 뿐이에요! 수증기를 물방울로 바꾸려면 어떻게 해야 할까요?',
+            }
           },
           {
             id: 'exit_door_1_2',
@@ -173,7 +202,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         ],
         conceptSummary: {
           title: '물의 세 가지 상태 변화 (응고와 액화)',
-          gradeCurriculum: '초등학교 4학년 2학기: 물의 상태 변화',
+          gradeCurriculum: '3~4학년군 · 물의 상태 변화',
           keyPoints: [
             '물(액체)을 차갑게 냉각하면 단단한 얼음(고체)으로 변합니다 (응고).',
             '기체인 수증기가 차가운 물체에 닿아 식으면 물방울(액체)로 변합니다 (응결/액화).',
@@ -188,12 +217,12 @@ export const CHAPTERS_DATA: Chapter[] = [
         stageNumber: 3,
         title: '증기 상승 기류와 덩굴 사다리',
         subtitle: '열의 전달과 식물 줄기의 지지력',
-        curriculum: '초등 4·5학년: 열의 이동과 대류 & 식물의 줄기와 잎',
+        curriculum: '3~6학년군 · 물이 끓을 때의 변화와 식물의 자람',
         introStory: '온실 최상층 통로로 가려면 높은 절벽을 올라야 합니다. 웅덩이에 열을 가해 상승 기류를 만들고, 시든 덩굴을 위로 뻗어나가게 하세요!',
-        hint: '온천 수조에 빨간색 고온 물감을 칠하면 보글보글 끓어올라 상승 기류가 생깁니다. 시든 덩굴에는 엽록소(초록)와 물을 칠하세요!',
+        hint: '절벽 위 출구로 가려면 덩굴 사다리가 필요해요. 시든 덩굴에 물이나 엽록소(초록) 물감을 칠하고, 온천 수조는 고온 물감(빨강)으로 끓여 출구 장치를 움직이세요!',
         availableBrushes: ['HEAT', 'CHLOROPHYLL', 'WATER', 'ERASER'],
         playerStart: { x: 100, y: 400 },
-        clearConditionDescription: '수조를 가열해 증기 부력을 얻고, 덩굴 사다리를 완성해 높은 출구로 올라가세요.',
+        clearConditionDescription: '수조를 끓이고 덩굴 사다리를 키운 뒤, 사다리를 타고 절벽 위 출구로 올라가세요.',
         objects: [
           {
             id: 'geyser_pool',
@@ -210,7 +239,10 @@ export const CHAPTERS_DATA: Chapter[] = [
             currentFillRatio: 0,
             isSolid: false,
             isSolved: false,
-            reactionFeedback: '물이 100℃로 끓어오르며 강력한 수증기 상승 기류가 형성되었습니다!'
+            reactionFeedback: '물이 끓어 수증기(기체)로 변했어요! 따뜻한 수증기가 위로 올라가 출구 장치를 움직여요.',
+            wrongBrushFeedback: {
+              WATER: '물을 더 부어도 끓지 않아요. 물이 수증기로 변하려면 무엇이 필요할까요?',
+            },
           },
           {
             id: 'withered_vine_ladder',
@@ -228,7 +260,44 @@ export const CHAPTERS_DATA: Chapter[] = [
             isSolid: false,
             isWalkableWhenSolved: true,
             isSolved: false,
-            reactionFeedback: '푸른 엽록소를 얻은 덩굴이 절벽 위까지 튼튼한 사다리로 자라났습니다!'
+            reactionFeedback: '덩굴이 다시 살아나 절벽 위까지 튼튼한 사다리로 자라났어요!',
+            wrongBrushFeedback: {
+              HEAT: '뜨거운 열은 시든 덩굴을 더 바싹 마르게 해요!',
+            },
+          },
+          {
+            id: 'cliff_ledge',
+            name: '높은 절벽',
+            type: 'cliff_wall',
+            x: 440,
+            y: 230,
+            width: 344,
+            height: 50,
+            initialState: 'cliff',
+            currentState: 'cliff',
+            acceptedBrushes: [],
+            requiredFillRatio: 0,
+            currentFillRatio: 0,
+            isSolid: true,
+            isSolved: false,
+            metadata: { barrier: true },
+          },
+          {
+            id: 'cliff_side',
+            name: '높은 절벽',
+            type: 'cliff_wall',
+            x: 400,
+            y: 16,
+            width: 40,
+            height: 264,
+            initialState: 'cliff',
+            currentState: 'cliff',
+            acceptedBrushes: [],
+            requiredFillRatio: 0,
+            currentFillRatio: 0,
+            isSolid: true,
+            isSolved: false,
+            metadata: { barrier: true },
           },
           {
             id: 'high_exit_portal',
@@ -249,7 +318,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         ],
         conceptSummary: {
           title: '열에 의한 기화와 기체의 상승 대류',
-          gradeCurriculum: '초등학교 4~5학년: 물의 상태 변화 & 열의 이동',
+          gradeCurriculum: '3~6학년군 · 물의 상태 변화와 열',
           keyPoints: [
             '액체 상태의 물이 열을 받으면 눈에 보이지 않는 기체인 수증기로 변합니다 (증발 및 끓음).',
             '따뜻해진 기체나 수증기는 주변 공기보다 가벼워져 위로 올라가는 대류 현상이 일어납니다.',
@@ -266,7 +335,7 @@ export const CHAPTERS_DATA: Chapter[] = [
   // ==========================================
   {
     id: 2,
-    title: 'Chapter 2. 자석과 그림자 회랑',
+    title: '2장. 자석과 그림자 회랑',
     theme: '자석의 극(척력과 인력) & 빛의 직진과 그림자',
     targetGrades: '초등 3~4학년 과학',
     coverColor: '#3B82F6',
@@ -277,7 +346,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         stageNumber: 1,
         title: '밀어내는 힘! 척력의 철제 수레',
         subtitle: '같은 극끼리 밀어내는 자석의 성질',
-        curriculum: '초등 3학년 1학기: 자석의 이용 (밀어내는 힘 척력)',
+        curriculum: '3~4학년군 · 자석의 성질: 같은 극끼리 밀어내는 힘',
         introStory: '무거운 철제 수레가 통로를 막고 있습니다. 손으로는 밀리지 않지만 자석의 척력을 이용하면 가볍게 밀어낼 수 있습니다!',
         hint: '벽면 자석과 수레 뒷면에 같은 극(N극-N극 또는 S극-S극)을 칠해보세요! 서로 밀어내는 척력으로 수레가 전진합니다.',
         availableBrushes: ['MAGNET_N', 'MAGNET_S', 'ERASER'],
@@ -286,7 +355,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         objects: [
           {
             id: 'wall_magnet_base',
-            name: '벽면 자석 고정대',
+            name: '벽면 자석',
             type: 'iron_cart',
             x: 230,
             y: 260,
@@ -299,6 +368,7 @@ export const CHAPTERS_DATA: Chapter[] = [
             currentFillRatio: 0,
             isSolid: true,
             isSolved: false,
+            metadata: { magnetGroup: 'push', magnetRule: 'same' },
           },
           {
             id: 'rail_iron_cart',
@@ -315,8 +385,8 @@ export const CHAPTERS_DATA: Chapter[] = [
             currentFillRatio: 0,
             isSolid: true,
             isSolved: false,
-            metadata: { targetX: 520, origX: 320 },
-            reactionFeedback: '자석의 강력한 반발력(척력)으로 무거운 수레가 스위치 위치까지 밀려났습니다!'
+            metadata: { targetX: 520, origX: 320, magnetGroup: 'push', magnetRule: 'same' },
+            reactionFeedback: '같은 극끼리 밀어내는 힘으로 무거운 수레가 스위치 위치까지 밀려났어요!'
           },
           {
             id: 'magnet_gate_door_1',
@@ -337,7 +407,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         ],
         conceptSummary: {
           title: '자석의 같은 극끼리 밀어내는 힘 (척력)',
-          gradeCurriculum: '초등학교 3학년 1학기: 자석의 성질',
+          gradeCurriculum: '3~4학년군 · 자석의 성질',
           keyPoints: [
             '자석은 N극과 S극이라는 두 개의 극을 가지고 있습니다.',
             '같은 극(N극과 N극, S극과 S극)끼리 마주 보면 서로 강하게 밀어냅니다 (척력).',
@@ -352,7 +422,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         stageNumber: 2,
         title: '끌어당기는 힘! 인력의 공중 브릿지',
         subtitle: '서로 다른 극끼리 끌어당기는 자석의 성질',
-        curriculum: '초등 3학년 1학기: 자석의 이용 (끌어당기는 힘 인력)',
+        curriculum: '3~4학년군 · 자석의 성질: 다른 극끼리 끌어당기는 힘',
         introStory: '깊은 낭떠러지 건너편에 철제 발판이 매달려 있습니다. 서로 다른 극의 인력을 발동시켜 발판을 이쪽으로 끌어당기세요!',
         hint: '왼쪽 단자에 N극(빨강)을 칠했다면 건너편 발판에는 S극(파랑)을 칠하세요. 서로 다른 극은 강력하게 끌어당깁니다!',
         availableBrushes: ['MAGNET_N', 'MAGNET_S', 'ERASER'],
@@ -361,7 +431,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         objects: [
           {
             id: 'anchor_magnet',
-            name: '좌측 자석 결합 앵커',
+            name: '이쪽 자석 고리',
             type: 'magnetic_gate',
             x: 240,
             y: 270,
@@ -374,14 +444,15 @@ export const CHAPTERS_DATA: Chapter[] = [
             currentFillRatio: 0,
             isSolid: false,
             isSolved: false,
+            metadata: { magnetGroup: 'pull', magnetRule: 'different' },
           },
           {
             id: 'floating_iron_bridge',
             name: '이동식 철제 연결 다리',
             type: 'magnetic_gate',
-            x: 460,
+            x: 420,
             y: 270,
-            width: 130,
+            width: 200,
             height: 90,
             initialState: 'far_away',
             currentState: 'far_away',
@@ -391,7 +462,25 @@ export const CHAPTERS_DATA: Chapter[] = [
             isSolid: false,
             isWalkableWhenSolved: true,
             isSolved: false,
-            reactionFeedback: '서로 다른 극 사이의 끌어당기는 힘(인력)으로 다리가 단단히 맞물렸습니다!'
+            metadata: { magnetGroup: 'pull', magnetRule: 'different' },
+            reactionFeedback: '다른 극끼리 끌어당기는 힘으로 다리가 이쪽으로 끌려와 단단히 맞물렸어요!'
+          },
+          {
+            id: 'deep_chasm',
+            name: '깊은 낭떠러지',
+            type: 'chasm',
+            x: 430,
+            y: 16,
+            width: 180,
+            height: 568,
+            initialState: 'gap',
+            currentState: 'gap',
+            acceptedBrushes: [],
+            requiredFillRatio: 0,
+            currentFillRatio: 0,
+            isSolid: true,
+            isSolved: false,
+            metadata: { barrier: true },
           },
           {
             id: 'magnet_hall_exit',
@@ -412,7 +501,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         ],
         conceptSummary: {
           title: '자석의 다른 극끼리 끌어당기는 힘 (인력)',
-          gradeCurriculum: '초등학교 3학년 1학기: 자석의 성질',
+          gradeCurriculum: '3~4학년군 · 자석의 성질',
           keyPoints: [
             '자석의 다른 극(N극과 S극)끼리 마주 보면 서로 가까이 끌어당깁니다 (인력).',
             '자석과 철 클립, 쇠못 등 철로 된 물체 사이에도 항상 끌어당기는 인력이 작용합니다.',
@@ -427,7 +516,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         stageNumber: 3,
         title: '빛의 직진과 그림자 열쇠',
         subtitle: '물체에 가로막혀 생기는 그림자의 성질',
-        curriculum: '초등 4학년 1학기: 그림자와 거울 (빛의 직진)',
+        curriculum: '3~4학년군 · 빛의 직진과 그림자',
         introStory: '어두컴컴한 보안실의 문은 특정한 크기의 그림자 실루엣이 감지되어야 열립니다. 광원 물감을 칠해 빛을 비추세요!',
         hint: '광원 크리스털에 밝은 빛 물감(노랑)을 칠하면 빛이 직진하여 조각상의 그림자가 센서에 드리워집니다!',
         availableBrushes: ['LIGHT', 'ERASER'],
@@ -486,7 +575,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         ],
         conceptSummary: {
           title: '빛의 직진과 그림자가 생기는 까닭',
-          gradeCurriculum: '초등학교 4학년 1학기: 그림자와 거울',
+          gradeCurriculum: '3~4학년군 · 그림자',
           keyPoints: [
             '빛은 장애물이 없는 공간에서 곧게 나아가는 성질(직진)이 있습니다.',
             '빛이 직진하다가 불투명한 물체에 부딪히면 빛이 통과하지 못해 뒤편에 어두운 그림자가 생깁니다.',
@@ -503,9 +592,9 @@ export const CHAPTERS_DATA: Chapter[] = [
   // ==========================================
   {
     id: 3,
-    title: 'Chapter 3. 알록달록 화학 실험실',
+    title: '3장. 알록달록 화학 실험실',
     theme: '산과 염기 & 지시약의 색 변화와 중화 반응',
-    targetGrades: '초등 5학년 과학',
+    targetGrades: '초등 5~6학년 과학',
     coverColor: '#8B5CF6',
     stages: [
       {
@@ -514,12 +603,12 @@ export const CHAPTERS_DATA: Chapter[] = [
         stageNumber: 1,
         title: '미스터리 시약병과 자주색 양배추',
         subtitle: '지시약으로 감별하는 투명 용액의 정체',
-        curriculum: '초등 5학년 2학기: 산과 염기 (지시약의 색 변화)',
-        introStory: '라벨이 지워진 세 개의 비커가 놓여 있습니다. 자주색 양배추 지시약을 떨어뜨려 산성 용액(식초/레몬즙)을 찾아내세요!',
+        curriculum: '5~6학년군 · 산과 염기: 지시약의 색 변화',
+        introStory: '라벨이 지워진 두 개의 비커가 놓여 있습니다. 지시약을 떨어뜨려 어느 비커가 산성 용액(식초)인지 알아내세요!',
         hint: '자주색 양배추 지시약은 산성에서는 붉은색 계열로, 염기성에서는 푸른색~노란색 계열로 변합니다!',
         availableBrushes: ['ACID_INDICATOR', 'PHENOLPHTHALEIN', 'ERASER'],
         playerStart: { x: 100, y: 300 },
-        clearConditionDescription: '비커들에 지시약을 칠해 붉은색으로 변하는 산성 용액 비커(A)를 찾아 잠금장치를 해제하세요.',
+        clearConditionDescription: '두 비커에 지시약을 칠해 색 변화를 관찰하면 잠금장치가 풀려요.',
         objects: [
           {
             id: 'beaker_vinegar',
@@ -537,7 +626,6 @@ export const CHAPTERS_DATA: Chapter[] = [
             isSolid: false,
             isSolved: false,
             metadata: { solutionType: 'acid', pH: 3, name: '식초' },
-            reactionFeedback: '자주색 양배추 지시약이 선명한 붉은색으로 변했습니다! 이 용액은 산성입니다.'
           },
           {
             id: 'beaker_soap',
@@ -555,7 +643,6 @@ export const CHAPTERS_DATA: Chapter[] = [
             isSolid: false,
             isSolved: false,
             metadata: { solutionType: 'base', pH: 10, name: '유리세정제' },
-            reactionFeedback: '지시약이 푸른색/노란색으로 변했습니다! 이 용액은 염기성입니다.'
           },
           {
             id: 'chem_lab_door_1',
@@ -576,11 +663,11 @@ export const CHAPTERS_DATA: Chapter[] = [
         ],
         conceptSummary: {
           title: '자주색 양배추 지시약과 용액의 성질',
-          gradeCurriculum: '초등학교 5학년 2학기: 산과 염기',
+          gradeCurriculum: '5~6학년군 · 산과 염기',
           keyPoints: [
             '산성 용액(식초, 레몬즙, 묽은 염산)에 자주색 양배추 지시약을 넣으면 붉은색 계열로 변합니다.',
             '염기성 용액(유리세정제, 비눗물, 묽은 수산화나트륨)에 넣으면 푸른색, 녹색, 노란색 계열로 변합니다.',
-            '지시약(Indicator)은 어떤 물질이 산성인지 염기성인지 색깔 변화로 알려주는 마법의 화학 시약입니다.'
+            '지시약은 어떤 물질이 산성인지 염기성인지 색깔 변화로 알려주는 마법의 화학 시약입니다.'
           ],
           funFact: '수국 꽃잎 색깔도 흙의 산성도에 따라 달라져요! 산성 토양에서는 푸른 꽃, 알칼리성 토양에서는 붉은 꽃이 핍니다.'
         }
@@ -591,21 +678,21 @@ export const CHAPTERS_DATA: Chapter[] = [
         stageNumber: 2,
         title: '위험한 화학 수로와 안전한 징검다리',
         subtitle: '산성 강과 페놀프탈레인 지시약 테스트',
-        curriculum: '초등 5학년 2학기: 산과 염기 (페놀프탈레인의 반응)',
-        introStory: '연구소 바닥에 정체 모를 화학 용액 수로가 흐르고 있습니다. 페놀프탈레인 지시약으로 반응을 관찰해 안전한 중성/염기성 발판을 찾으세요!',
+        curriculum: '5~6학년군 · 산과 염기: 페놀프탈레인 용액',
+        introStory: '연구소 바닥에 산성 수로가 흐르고 있습니다. 발판 두 개 중 염기성 석회석 발판만 안전합니다. 지시약으로 안전한 발판을 찾으세요!',
         hint: '페놀프탈레인 용액은 산성과 중성에서는 무색이지만, 염기성 용액을 만나면 예쁜 붉은 분홍색으로 변합니다!',
         availableBrushes: ['PHENOLPHTHALEIN', 'ACID_INDICATOR', 'ERASER'],
         playerStart: { x: 100, y: 300 },
-        clearConditionDescription: '수로의 발판들에 페놀프탈레인을 칠해 분홍색(염기성)으로 안전하게 변하는 경로를 찾아 건너세요.',
+        clearConditionDescription: '두 발판에 지시약을 칠해 염기성인 안전한 발판을 찾고, 그 발판을 밟고 수로를 건너세요.',
         objects: [
           {
             id: 'acid_stream_hazard',
             name: '부식성 산성 수로',
             type: 'chemical_river',
             x: 280,
-            y: 120,
+            y: 16,
             width: 140,
-            height: 380,
+            height: 568,
             initialState: 'dangerous',
             currentState: 'dangerous',
             acceptedBrushes: [],
@@ -613,14 +700,33 @@ export const CHAPTERS_DATA: Chapter[] = [
             currentFillRatio: 0,
             isSolid: true,
             isSolved: false,
+            metadata: { barrier: true },
+          },
+          {
+            id: 'stepping_stone_acid',
+            name: '위쪽 발판',
+            type: 'chemical_river',
+            x: 280,
+            y: 150,
+            width: 140,
+            height: 70,
+            initialState: 'untested',
+            currentState: 'untested',
+            acceptedBrushes: ['PHENOLPHTHALEIN', 'ACID_INDICATOR'],
+            requiredFillRatio: 0.35,
+            currentFillRatio: 0,
+            isSolid: false,
+            isWalkableWhenSolved: false,
+            isSolved: false,
+            metadata: { solutionType: 'acid', stone: true },
           },
           {
             id: 'stepping_stone_base',
-            name: '징검다리 발판 (석회수 침전석)',
+            name: '아래쪽 발판',
             type: 'chemical_river',
-            x: 310,
-            y: 280,
-            width: 80,
+            x: 280,
+            y: 380,
+            width: 140,
             height: 70,
             initialState: 'untested',
             currentState: 'untested',
@@ -630,7 +736,7 @@ export const CHAPTERS_DATA: Chapter[] = [
             isSolid: false,
             isWalkableWhenSolved: true,
             isSolved: false,
-            reactionFeedback: '페놀프탈레인이 진한 분홍색으로 발색되어 안전한 염기성 석회석 발판임이 확인되었습니다!'
+            metadata: { solutionType: 'base', stone: true },
           },
           {
             id: 'chem_river_exit',
@@ -651,7 +757,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         ],
         conceptSummary: {
           title: '페놀프탈레인 지시약의 선택적 반응',
-          gradeCurriculum: '초등학교 5학년 2학기: 산과 염기',
+          gradeCurriculum: '5~6학년군 · 산과 염기',
           keyPoints: [
             '페놀프탈레인 용액은 오직 염기성 용액에서만 붉은 분홍색으로 변하는 특징이 있습니다.',
             '산성 용액과 중성 물에서는 아무런 색 변화 없이 투명한 무색을 유지합니다.',
@@ -666,7 +772,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         stageNumber: 3,
         title: '산성 슬라임 중화 대작전',
         subtitle: '산과 염기가 만나 서로의 성질을 잃는 중화 반응',
-        curriculum: '초등 5학년 2학기: 산과 염기를 섞었을 때의 변화',
+        curriculum: '5~6학년군 · 산과 염기: 섞었을 때의 변화(중화)',
         introStory: '연구소 출구를 강산성 슬라임 괴물이 가로막고 부글거리고 있습니다! 염기성 제산제 물감을 듬뿍 칠해 중화시키세요.',
         hint: '산성 슬라임에 염기성 제산제 물감(청록색)을 칠하면 보글보글 탄산 거품을 내며 중성 소금물로 온순하게 중화됩니다!',
         availableBrushes: ['BASE_AGENT', 'ACID_INDICATOR', 'ERASER'],
@@ -688,7 +794,10 @@ export const CHAPTERS_DATA: Chapter[] = [
             currentFillRatio: 0,
             isSolid: true,
             isSolved: false,
-            reactionFeedback: '치이익~ 보글보글! 제산제가 산성을 중화시켜 슬라임이 온순한 투명 젤리로 정화되었습니다!'
+            reactionFeedback: '보글보글! 제산제가 산성을 약하게 만들어(중화) 슬라임이 온순한 젤리로 변했어요!',
+            wrongBrushFeedback: {
+              ACID_INDICATOR: '지시약이 붉게 변했어요. 슬라임은 산성이에요! 산성을 약하게 하려면 어떤 물감이 필요할까요?',
+            }
           },
           {
             id: 'powerplant_entry_door',
@@ -709,7 +818,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         ],
         conceptSummary: {
           title: '산과 염기의 중화 반응과 생활 속 이용',
-          gradeCurriculum: '초등학교 5학년 2학기: 산과 염기의 만남',
+          gradeCurriculum: '5~6학년군 · 산과 염기',
           keyPoints: [
             '산성 용액에 염기성 용액을 넣으면 산의 성질이 점점 약해집니다 (중화 반응).',
             '반대로 염기성 용액에 산성 용액을 넣어도 염기성의 성질이 약해집니다.',
@@ -726,9 +835,9 @@ export const CHAPTERS_DATA: Chapter[] = [
   // ==========================================
   {
     id: 4,
-    title: 'Chapter 4. 암흑의 발전소',
+    title: '4장. 암흑의 발전소',
     theme: '전기의 이용 & 직렬·병렬 회로와 도체/부도체',
-    targetGrades: '초등 6학년 과학',
+    targetGrades: '초등 5~6학년 과학',
     coverColor: '#F59E0B',
     stages: [
       {
@@ -737,21 +846,21 @@ export const CHAPTERS_DATA: Chapter[] = [
         stageNumber: 1,
         title: '바닥 전도체 선 잇기 (직렬 닫힌 회로)',
         subtitle: '전지의 (+)극과 전구, 그리고 (-)극을 잇는 회로',
-        curriculum: '초등 6학년 2학기: 전기의 이용 (전지, 전선, 전구의 연결)',
+        curriculum: '5~6학년군 · 전기의 이용: 전지, 전선, 전구의 연결',
         introStory: '중앙 통제실의 전선이 끊어져 암흑에 휩싸였습니다. 구리 전도체 물감으로 바닥에 직접 선을 그어 닫힌 회로를 완성하세요!',
-        hint: '배터리의 (+)극(빨강 단자)에서 출발해 전구를 통과하고, 다시 (-)극(파랑 단자)까지 노란색 전도체 물감으로 선을 이어주세요!',
+        hint: '전지의 (+)극(빨간 단자)에서 전구까지, 전구에서 다시 (-)극(파란 단자)까지 구리 물감으로 끊어지지 않게 이으세요. (+)극과 (-)극을 바로 이으면 합선이에요!',
         availableBrushes: ['CONDUCTOR', 'INSULATOR', 'ERASER'],
         playerStart: { x: 100, y: 300 },
-        clearConditionDescription: '구리 전도체 물감으로 배터리와 전구를 잇는 닫힌 회로(Closed Circuit)를 그려 전구를 켜세요.',
+        clearConditionDescription: '구리 전도체 물감으로 배터리와 전구를 잇는 닫힌 회로를 그려 전구를 켜세요.',
         objects: [
           {
             id: 'battery_unit',
             name: '대용량 화학 전지 (3V 배터리)',
             type: 'battery',
-            x: 220,
-            y: 240,
-            width: 80,
-            height: 120,
+            x: 160,
+            y: 300,
+            width: 160,
+            height: 80,
             initialState: 'connected_ready',
             currentState: 'connected_ready',
             acceptedBrushes: [],
@@ -770,7 +879,8 @@ export const CHAPTERS_DATA: Chapter[] = [
             height: 80,
             initialState: 'off',
             currentState: 'off',
-            acceptedBrushes: ['CONDUCTOR'],
+            acceptedBrushes: [],
+            metadata: { circuitDevice: true },
             requiredFillRatio: 0.35,
             currentFillRatio: 0,
             isSolid: true,
@@ -796,11 +906,11 @@ export const CHAPTERS_DATA: Chapter[] = [
         ],
         conceptSummary: {
           title: '전류가 흐르는 조건과 닫힌 회로',
-          gradeCurriculum: '초등학교 6학년 2학기: 전기의 이용',
+          gradeCurriculum: '5~6학년군 · 전기의 이용',
           keyPoints: [
             '전류는 전지의 (+)극에서 나와 전구 등의 전기 부품을 거쳐 (-)극으로 흐릅니다.',
-            '전선이 끊어지지 않고 온전하게 연결된 회로를 닫힌 회로(Closed Circuit)라고 합니다.',
-            '전기가 통하는 물질(구리, 철, 알루미늄 등)을 도체(Conductor)라고 부릅니다.'
+            '전선이 끊어지지 않고 온전하게 연결된 회로를 닫힌 회로라고 합니다.',
+            '전기가 통하는 물질(구리, 철, 알루미늄 등)을 도체라고 부릅니다.'
           ],
           funFact: '물감에 은이나 구리 나노 입자를 섞으면 실제로 전기가 통하는 스마트 전자 잉크 펜을 만들 수 있어요!'
         }
@@ -811,41 +921,63 @@ export const CHAPTERS_DATA: Chapter[] = [
         stageNumber: 2,
         title: '물웅덩이 절연과 병렬 환풍기',
         subtitle: '부도체 고무 절연 & 두 개의 부품을 동시에 가동하는 병렬 회로',
-        curriculum: '초등 6학년 2학기: 전구의 연결 방법 (직렬과 병렬)',
+        curriculum: '5~6학년군 · 전기의 이용: 직렬과 병렬, 도체와 부도체',
         introStory: '독가스 환풍기가 멈췄습니다! 중간에 고인 물에 전기가 닿으면 누전이 발생하므로, 고무 물감으로 절연하고 두 환풍기를 병렬로 연결하세요.',
-        hint: '물웅덩이 위에는 회색 고무 부도체 물감을 칠해 안전 피복을 만들고, 전지에서 2개의 팬으로 갈라지는 병렬 회로를 그리세요!',
+        hint: '전선이 물웅덩이를 지나야 하는 곳에는 먼저 고무 물감(회색)을 칠하고 그 위로 구리 전선을 그리세요. 전선을 두 갈래로 나눠 환풍기를 하나씩 따로 이으면(병렬) 둘 다 돌아가요!',
         availableBrushes: ['CONDUCTOR', 'INSULATOR', 'ERASER'],
         playerStart: { x: 100, y: 300 },
-        clearConditionDescription: '위험 수로에 고무 절연체를 칠하고, 2개의 환풍기 팬을 병렬 회로로 동시에 회전시키세요.',
+        clearConditionDescription: '물웅덩이 위 전선 자리에 고무를 칠하고, 두 환풍기를 병렬로 이어 모두 돌리세요.',
+        circuitMode: 'parallel',
         objects: [
           {
+            id: 'battery_unit_2',
+            name: '화학 전지 (3V 배터리)',
+            type: 'battery',
+            x: 120,
+            y: 420,
+            width: 160,
+            height: 80,
+            initialState: 'connected_ready',
+            currentState: 'connected_ready',
+            acceptedBrushes: [],
+            requiredFillRatio: 0,
+            currentFillRatio: 0,
+            isSolid: true,
+            isSolved: false,
+          },
+          {
             id: 'circuit_hazard_water',
-            name: '전도성 오염 수조 (감전 위험 구역)',
+            name: '물웅덩이 (감전 위험 구역)',
             type: 'water_puddle',
-            x: 320,
-            y: 220,
-            width: 100,
-            height: 180,
+            x: 340,
+            y: 16,
+            width: 90,
+            height: 568,
             initialState: 'hazard_water',
             currentState: 'hazard_water',
             acceptedBrushes: ['INSULATOR'],
-            requiredFillRatio: 0.35,
+            requiredFillRatio: 0.03,
             currentFillRatio: 0,
             isSolid: false,
             isSolved: false,
-            reactionFeedback: '고무 부도체 피복이 도포되어 누전 위험 없이 안전하게 전선을 놓을 수 있게 되었습니다!'
+            metadata: { hazard: true, optional: true },
+            wrongBrushFeedback: {
+              CONDUCTOR: '물 위에 바로 구리 전선을 놓으면 전기가 물로 새요(누전)! 전선이 지나갈 자리에 먼저 고무 물감을 칠하세요.',
+            },
+            reactionFeedback: '고무(부도체)를 칠한 곳 위로는 전선을 지나가게 해도 물로 전기가 새지 않아요!'
           },
           {
             id: 'fan_propeller_1',
             name: '상단 환풍기 팬 A',
             type: 'motor_fan',
-            x: 480,
-            y: 160,
+            x: 500,
+            y: 140,
             width: 70,
             height: 70,
             initialState: 'stopped',
             currentState: 'stopped',
-            acceptedBrushes: ['CONDUCTOR'],
+            acceptedBrushes: [],
+            metadata: { circuitDevice: true },
             requiredFillRatio: 0.35,
             currentFillRatio: 0,
             isSolid: true,
@@ -856,13 +988,14 @@ export const CHAPTERS_DATA: Chapter[] = [
             id: 'fan_propeller_2',
             name: '하단 환풍기 팬 B',
             type: 'motor_fan',
-            x: 480,
-            y: 360,
+            x: 500,
+            y: 390,
             width: 70,
             height: 70,
             initialState: 'stopped',
             currentState: 'stopped',
-            acceptedBrushes: ['CONDUCTOR'],
+            acceptedBrushes: [],
+            metadata: { circuitDevice: true },
             requiredFillRatio: 0.35,
             currentFillRatio: 0,
             isSolid: true,
@@ -888,7 +1021,7 @@ export const CHAPTERS_DATA: Chapter[] = [
         ],
         conceptSummary: {
           title: '도체와 부도체 & 전구의 병렬연결',
-          gradeCurriculum: '초등학교 6학년 2학기: 전기의 이용',
+          gradeCurriculum: '5~6학년군 · 전기의 이용',
           keyPoints: [
             '고무, 비닐, 유리처럼 전기가 통하지 않는 물질을 부도체(절연체)라고 부릅니다.',
             '병렬연결은 전선이 여러 갈래로 나뉘어 연결된 회로입니다.',
@@ -903,12 +1036,12 @@ export const CHAPTERS_DATA: Chapter[] = [
         stageNumber: 3,
         title: '컬러풀 랩 중앙 제어실 완전 복구',
         subtitle: '온실, 자석, 화학, 전기가 융합된 빛과 색의 대단원',
-        curriculum: '초등 3~6학년 과학 통합: 에너지와 물질의 상호작용',
-        introStory: '연구소의 핵심 코어에 도달했습니다! 빛과 수분으로 식물 코어를 깨우고, 자석 스위치를 작동시키며, 전도체 전선을 이어 연구소 전원을 켜세요!',
-        hint: '씨앗 코어에 물(파랑)과 햇빛(노랑)을 주고, 자석 스위치에 같은 극(척력)을 부여한 후, 전도체 물감으로 코어 회로를 이으세요!',
+        curriculum: '3~6학년군 · 과학 통합',
+        introStory: '연구소의 핵심 코어에 도달했습니다! 식물 코어를 깨우고, 자석으로 차단기를 연결하고, 전선을 이어 연구소 전원을 켜세요!',
+        hint: '식물 코어에 물(하늘색)과 햇빛(노랑)을 모두 주어 광합성을 시키고, 철 차단기에 자석 물감을 칠해 끌어당기세요. 마지막으로 전지와 프리즘 탑을 구리 전선으로 이어 닫힌 회로를 만드세요!',
         availableBrushes: ['WATER', 'LIGHT', 'MAGNET_N', 'MAGNET_S', 'CONDUCTOR', 'ERASER'],
         playerStart: { x: 100, y: 300 },
-        clearConditionDescription: '식물 바이오 코어를 깨우고, 자기장 스위치를 밀어 전도체 회로를 완성해 연구소를 되살리세요!',
+        clearConditionDescription: '식물 코어와 차단기를 켠 뒤, 전지와 프리즘 탑을 닫힌 회로로 이어 출입문을 여세요.',
         objects: [
           {
             id: 'central_bio_core',
@@ -921,15 +1054,16 @@ export const CHAPTERS_DATA: Chapter[] = [
             initialState: 'dormant',
             currentState: 'dormant',
             acceptedBrushes: ['WATER', 'LIGHT'],
-            requiredFillRatio: 0.35,
+            requiredFillRatio: 0.3,
             currentFillRatio: 0,
             isSolid: true,
             isSolved: false,
-            reactionFeedback: '바이오 코어가 눈부신 초록빛 에너지를 뿜어내기 시작했습니다!'
+            metadata: { requiresAll: ['WATER', 'LIGHT'] },
+            reactionFeedback: '물과 햇빛을 받은 식물 코어가 광합성을 시작해 초록빛 에너지를 뿜어내요!'
           },
           {
             id: 'core_magnetic_switch',
-            name: '자기력 메인 브레이커',
+            name: '철 차단기',
             type: 'iron_cart',
             x: 430,
             y: 180,
@@ -942,7 +1076,7 @@ export const CHAPTERS_DATA: Chapter[] = [
             currentFillRatio: 0,
             isSolid: true,
             isSolved: false,
-            reactionFeedback: '자기력 반발력으로 메인 차단기가 결합되었습니다!'
+            reactionFeedback: '자석의 힘으로 철로 된 차단기가 끌려와 딸깍 연결되었어요!'
           },
           {
             id: 'rainbow_prism_core',
@@ -954,17 +1088,50 @@ export const CHAPTERS_DATA: Chapter[] = [
             height: 120,
             initialState: 'off',
             currentState: 'off',
-            acceptedBrushes: ['CONDUCTOR'],
+            acceptedBrushes: [],
+            metadata: { circuitDevice: true, needsSolved: ['central_bio_core', 'core_magnetic_switch'] },
             requiredFillRatio: 0.35,
             currentFillRatio: 0,
             isSolid: true,
             isSolved: false,
             reactionFeedback: '만세! 연구소의 모든 색과 에너지가 되살아났습니다!'
+          },
+          {
+            id: 'battery_unit_3',
+            name: '화학 전지 (3V 배터리)',
+            type: 'battery',
+            x: 140,
+            y: 480,
+            width: 160,
+            height: 70,
+            initialState: 'connected_ready',
+            currentState: 'connected_ready',
+            acceptedBrushes: [],
+            requiredFillRatio: 0,
+            currentFillRatio: 0,
+            isSolid: true,
+            isSolved: false,
+          },
+          {
+            id: 'control_room_exit_door',
+            name: '중앙 제어실 출입문',
+            type: 'lab_door',
+            x: 690,
+            y: 420,
+            width: 70,
+            height: 90,
+            initialState: 'locked',
+            currentState: 'locked',
+            acceptedBrushes: [],
+            requiredFillRatio: 0,
+            currentFillRatio: 0,
+            isSolid: true,
+            isSolved: false,
           }
         ],
         conceptSummary: {
           title: '빛과 색, 에너지의 위대한 순환',
-          gradeCurriculum: '초등학교 3~6학년 과학 총망라',
+          gradeCurriculum: '3~6학년군 · 과학 통합',
           keyPoints: [
             '물질은 상태가 변해도 질량은 보존되며, 열과 온도에 의해 모습을 바꿉니다.',
             '자기력과 전기는 보이지 않지만 세상을 움직이는 거대한 에너지입니다.',

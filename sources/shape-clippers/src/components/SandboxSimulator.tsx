@@ -1,12 +1,13 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Point } from '../types/game';
 import {
   calculateCentroid,
   calculatePolygonArea,
-  calculatePerimeter,
-  clipPolygons,
   checkIntersection,
+  clipPolygons,
+  cutPolygon,
   transformPolygon,
+  worldToLocal,
   localToWorld,
   createSquare,
   createCircle,
@@ -17,25 +18,22 @@ import {
   formatAsFraction,
 } from '../utils/geometry';
 import { sounds } from '../utils/audio';
-import {
-  Scissors,
-  Layers,
-  Combine,
-  RotateCcw,
-  Sparkles,
-  Info,
-} from 'lucide-react';
+import { Scissors, Layers, Combine, RotateCcw, Undo2, Info } from 'lucide-react';
 
 const SIM_WIDTH = 800;
 const SIM_HEIGHT = 480;
+/** One grid cell is 40 x 40 px, so areas are shown in cells. */
+const CELL_AREA = 40 * 40;
 
-type ShapeType =
-  | 'square'
-  | 'circle'
-  | 'equilateral_triangle'
-  | 'right_triangle'
-  | 'trapezoid'
-  | 'parallelogram';
+type ShapeType = 'square' | 'circle' | 'equilateral_triangle' | 'right_triangle' | 'trapezoid' | 'parallelogram';
+const SHAPE_NAMES: Record<ShapeType, string> = {
+  square: '정사각형',
+  circle: '원',
+  equilateral_triangle: '정삼각형',
+  right_triangle: '직각삼각형',
+  trapezoid: '사다리꼴',
+  parallelogram: '평행사변형',
+};
 
 function getBaseShape(type: ShapeType): Point[] {
   switch (type) {
@@ -48,216 +46,185 @@ function getBaseShape(type: ShapeType): Point[] {
     case 'right_triangle':
       return createRightTriangle(140, 140);
     case 'trapezoid':
-      return createTrapezoid(80, 150, 110);
+      return createTrapezoid(80, 140, 110);
     case 'parallelogram':
-      return createParallelogram(130, 110, 30);
+      return createParallelogram(80, 100, 28.87);
   }
 }
 
+interface ShapeState {
+  type: ShapeType;
+  poly: Point[];
+  pos: { x: number; y: number };
+  rot: number;
+  initialArea: number;
+}
+
+type Snapshot = Pick<ShapeState, 'poly' | 'pos' | 'rot'>;
+
+function freshShape(type: ShapeType, pos: { x: number; y: number }): ShapeState {
+  const poly = getBaseShape(type);
+  return { type, poly, pos, rot: 0, initialArea: calculatePolygonArea(poly) };
+}
+
+const START_A = { x: 320, y: 240 };
+const START_B = { x: 440, y: 240 };
+
 export const SandboxSimulator: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  // Shape A state
-  const [shapeAType, setShapeAType] = useState<ShapeType>('square');
-  const [polyA, setPolyA] = useState<Point[]>(() => createSquare(140));
-  const [posA, setPosA] = useState<{ x: number; y: number }>({ x: 320, y: 240 });
-  const [rotA, setRotA] = useState<number>(0);
-  const [initialAreaA, setInitialAreaA] = useState<number>(() => calculatePolygonArea(createSquare(140)));
-
-  // Shape B state
-  const [shapeBType, setShapeBType] = useState<ShapeType>('circle');
-  const [polyB, setPolyB] = useState<Point[]>(() => createCircle(70, 32));
-  const [posB, setPosB] = useState<{ x: number; y: number }>({ x: 440, y: 240 });
-  const [rotB, setRotB] = useState<number>(0);
-  const [initialAreaB, setInitialAreaB] = useState<number>(() => calculatePolygonArea(createCircle(70, 32)));
-
-  // History for undo
-  const [historyA, setHistoryA] = useState<Point[][]>([]);
-  const [historyB, setHistoryB] = useState<Point[][]>([]);
-
-  // Snap settings
+  const [a, setA] = useState<ShapeState>(() => freshShape('square', START_A));
+  const [b, setB] = useState<ShapeState>(() => freshShape('circle', START_B));
+  const [historyA, setHistoryA] = useState<Snapshot[]>([]);
+  const [historyB, setHistoryB] = useState<Snapshot[]>([]);
   const [snapDeg, setSnapDeg] = useState<number>(15);
-  const [emptyNotice, setEmptyNotice] = useState<boolean>(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  // The "empty result" message hides itself after a moment.
   useEffect(() => {
-    if (!emptyNotice) return;
-    const timer = setTimeout(() => setEmptyNotice(false), 3000);
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3000);
     return () => clearTimeout(timer);
-  }, [emptyNotice]);
+  }, [notice]);
 
-  // Dragging state
-  const dragRef = useRef<{
-    isDragging: boolean;
-    target: 'A' | 'B' | null;
-    startMouse: { x: number; y: number };
-    startPos: { x: number; y: number };
-  }>({
-    isDragging: false,
+  const dragRef = useRef<{ pointerId: number | null; target: 'A' | 'B' | null; startMouse: { x: number; y: number }; startPos: { x: number; y: number } }>({
+    pointerId: null,
     target: null,
     startMouse: { x: 0, y: 0 },
     startPos: { x: 0, y: 0 },
   });
 
-  // Reset Shape A when type changes
-  const changeShapeA = (type: ShapeType) => {
-    setShapeAType(type);
-    const p = getBaseShape(type);
-    setPolyA(p);
-    const area = calculatePolygonArea(p);
-    setInitialAreaA(area);
-    setHistoryA([]);
-  };
+  const snap = (s: ShapeState): Snapshot => ({ poly: s.poly, pos: s.pos, rot: s.rot });
+  const toLocal = (world: Point[], s: ShapeState) => world.map((p) => worldToLocal(p, s.pos, s.rot));
 
-  // Reset Shape B when type changes
-  const changeShapeB = (type: ShapeType) => {
-    setShapeBType(type);
-    const p = getBaseShape(type);
-    setPolyB(p);
-    const area = calculatePolygonArea(p);
-    setInitialAreaB(area);
-    setHistoryB([]);
-  };
-
-  // Execute Boolean Operation
-  const executeOperation = (
-    op: 'difference_A_sub_B' | 'difference_B_sub_A' | 'intersection' | 'union'
-  ) => {
-    const worldA = transformPolygon(polyA, posA, rotA);
-    const worldB = transformPolygon(polyB, posB, rotB);
-
-    const res = clipPolygons(worldA, worldB, op);
-    if (!res || res.mainPolygon.length === 0) {
-      // alert() does not work in the sandbox: show the message inside the page.
-      setEmptyNotice(true);
+  const executeOperation = (op: 'difference_A_sub_B' | 'difference_B_sub_A' | 'intersection' | 'union') => {
+    const worldA = transformPolygon(a.poly, a.pos, a.rot);
+    const worldB = transformPolygon(b.poly, b.pos, b.rot);
+    if (!checkIntersection(worldA, worldB)) {
+      setNotice('두 도형을 먼저 겹쳐 주세요. 겹친 부분이 있어야 자르거나 합칠 수 있어요.');
       return;
     }
-
+    if (op === 'difference_A_sub_B' || op === 'difference_B_sub_A') {
+      const [target, cutter] = op === 'difference_A_sub_B' ? [a, worldB] : [b, worldA];
+      const r = cutPolygon(op === 'difference_A_sub_B' ? worldA : worldB, cutter, 0);
+      if (r.status === 'hole') {
+        setNotice('한 도형이 다른 도형 안에 쏙 들어가 있어요. 가운데에 구멍은 낼 수 없으니 가장자리에 겹쳐 보세요.');
+        return;
+      }
+      if (r.status !== 'ok') {
+        setNotice('잘라 내면 남는 것이 없어요.');
+        return;
+      }
+      sounds.playSnipSound();
+      if (op === 'difference_A_sub_B') {
+        setHistoryA((h) => [...h, snap(a)]);
+        setA({ ...a, poly: toLocal(r.main, target) });
+      } else {
+        setHistoryB((h) => [...h, snap(b)]);
+        setB({ ...b, poly: toLocal(r.main, target) });
+      }
+      return;
+    }
+    const res = clipPolygons(worldA, worldB, op);
+    if (!res || res.mainPolygon.length === 0) {
+      setNotice('결과가 비어 있어요.');
+      return;
+    }
     sounds.playSnipSound();
-
-    if (op === 'difference_A_sub_B' || op === 'intersection') {
-      setHistoryA((prev) => [...prev, polyA]);
-      // Convert world result back to local coordinates around posA & rotA
-      const rad = (-rotA * Math.PI) / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-      const newLocal = res.mainPolygon.map(([wx, wy]) => {
-        const dx = wx - posA.x;
-        const dy = wy - posA.y;
-        return [dx * cos - dy * sin, dx * sin + dy * cos] as Point;
-      });
-      setPolyA(newLocal);
-    } else if (op === 'difference_B_sub_A') {
-      setHistoryB((prev) => [...prev, polyB]);
-      const rad = (-rotB * Math.PI) / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-      const newLocal = res.mainPolygon.map(([wx, wy]) => {
-        const dx = wx - posB.x;
-        const dy = wy - posB.y;
-        return [dx * cos - dy * sin, dx * sin + dy * cos] as Point;
-      });
-      setPolyB(newLocal);
-    } else if (op === 'union') {
-      // Union puts merged polygon into A
-      setHistoryA((prev) => [...prev, polyA]);
+    setHistoryA((h) => [...h, snap(a)]);
+    if (op === 'intersection') {
+      setA({ ...a, poly: toLocal(res.mainPolygon, a) });
+    } else {
+      // The merged shape goes to A, centred on its own centre of mass.
       const c = calculateCentroid(res.mainPolygon);
-      setPosA({ x: c[0], y: c[1] });
-      setRotA(0);
-      const newLocal = res.mainPolygon.map(([wx, wy]) => [wx - c[0], wy - c[1]] as Point);
-      setPolyA(newLocal);
+      setA({ ...a, pos: { x: c[0], y: c[1] }, rot: 0, poly: res.mainPolygon.map(([wx, wy]) => [wx - c[0], wy - c[1]] as Point) });
+    }
+  };
+
+  const undo = (which: 'A' | 'B') => {
+    const history = which === 'A' ? historyA : historyB;
+    if (history.length === 0) return;
+    const last = history[history.length - 1];
+    sounds.playResetSound();
+    if (which === 'A') {
+      setHistoryA(history.slice(0, -1));
+      setA({ ...a, ...last });
+    } else {
+      setHistoryB(history.slice(0, -1));
+      setB({ ...b, ...last });
     }
   };
 
   const resetAll = () => {
     sounds.playResetSound();
-    const a = getBaseShape(shapeAType);
-    const b = getBaseShape(shapeBType);
-    setPolyA(a);
-    setPolyB(b);
-    setPosA({ x: 320, y: 240 });
-    setPosB({ x: 440, y: 240 });
-    setRotA(0);
-    setRotB(0);
+    setA(freshShape(a.type, START_A));
+    setB(freshShape(b.type, START_B));
     setHistoryA([]);
     setHistoryB([]);
   };
 
-  // Drag handlers
+  // Drag: one pointer at a time; a click inside a shape picks it (B is drawn on top).
+  const toSim = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return { x: ((e.clientX - rect.left) * SIM_WIDTH) / rect.width, y: ((e.clientY - rect.top) * SIM_HEIGHT) / rect.height };
+  };
+  const inside = (p: { x: number; y: number }, s: ShapeState) => {
+    const poly = transformPolygon(s.poly, s.pos, s.rot);
+    let hit = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i];
+      const [xj, yj] = poly[j];
+      if (yi > p.y !== yj > p.y && p.x < ((xj - xi) * (p.y - yi)) / (yj - yi) + xi) hit = !hit;
+    }
+    return hit;
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = SIM_WIDTH / rect.width;
-    const scaleY = SIM_HEIGHT / rect.height;
-    const mx = (e.clientX - rect.left) * scaleX;
-    const my = (e.clientY - rect.top) * scaleY;
-
-    const distA = Math.hypot(mx - posA.x, my - posA.y);
-    const distB = Math.hypot(mx - posB.x, my - posB.y);
-
-    let target: 'A' | 'B' | null = null;
-    if (distA < 75 && distA <= distB) {
-      target = 'A';
-    } else if (distB < 75) {
-      target = 'B';
+    if (dragRef.current.pointerId !== null) return;
+    const m = toSim(e);
+    const target = inside(m, b) ? 'B' : inside(m, a) ? 'A' : null;
+    if (!target) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      return;
     }
-
-    if (target) {
-      dragRef.current = {
-        isDragging: true,
-        target,
-        startMouse: { x: mx, y: my },
-        startPos: { x: target === 'A' ? posA.x : posB.x, y: target === 'A' ? posA.y : posB.y },
-      };
-      (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    }
+    dragRef.current = { pointerId: e.pointerId, target, startMouse: m, startPos: target === 'A' ? a.pos : b.pos };
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!dragRef.current.isDragging || !dragRef.current.target) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = SIM_WIDTH / rect.width;
-    const scaleY = SIM_HEIGHT / rect.height;
-    const mx = (e.clientX - rect.left) * scaleX;
-    const my = (e.clientY - rect.top) * scaleY;
+    const d = dragRef.current;
+    if (d.pointerId !== e.pointerId || !d.target) return;
+    const m = toSim(e);
+    const pos = {
+      x: Math.max(50, Math.min(SIM_WIDTH - 50, d.startPos.x + m.x - d.startMouse.x)),
+      y: Math.max(50, Math.min(SIM_HEIGHT - 50, d.startPos.y + m.y - d.startMouse.y)),
+    };
+    if (d.target === 'A') setA((s) => ({ ...s, pos }));
+    else setB((s) => ({ ...s, pos }));
+  };
 
-    const dx = mx - dragRef.current.startMouse.x;
-    const dy = my - dragRef.current.startMouse.y;
-
-    if (dragRef.current.target === 'A') {
-      setPosA({
-        x: Math.max(50, Math.min(SIM_WIDTH - 50, dragRef.current.startPos.x + dx)),
-        y: Math.max(50, Math.min(SIM_HEIGHT - 50, dragRef.current.startPos.y + dy)),
-      });
-    } else {
-      setPosB({
-        x: Math.max(50, Math.min(SIM_WIDTH - 50, dragRef.current.startPos.x + dx)),
-        y: Math.max(50, Math.min(SIM_HEIGHT - 50, dragRef.current.startPos.y + dy)),
-      });
+  const endDrag = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (dragRef.current.pointerId !== e.pointerId) return;
+    dragRef.current = { ...dragRef.current, pointerId: null, target: null };
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    dragRef.current.isDragging = false;
-    dragRef.current.target = null;
-    try {
-      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-    } catch {}
-  };
-
-  // Rendering Loop
+  // Draw when something changes (no animation loop needed here).
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-
+    const dpr = Math.max(1, Math.min(3, (canvas.getBoundingClientRect().width * (window.devicePixelRatio || 1)) / SIM_WIDTH));
+    if (canvas.width !== Math.round(SIM_WIDTH * dpr)) {
+      canvas.width = Math.round(SIM_WIDTH * dpr);
+      canvas.height = Math.round(SIM_HEIGHT * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, SIM_WIDTH, SIM_HEIGHT);
-
-    // 1. Grid
     ctx.fillStyle = '#F8FAFC';
     ctx.fillRect(0, 0, SIM_WIDTH, SIM_HEIGHT);
     ctx.strokeStyle = '#E2E8F0';
@@ -274,299 +241,200 @@ export const SandboxSimulator: React.FC = () => {
       ctx.lineTo(SIM_WIDTH, y);
       ctx.stroke();
     }
-
-    const worldA = transformPolygon(polyA, posA, rotA);
-    const worldB = transformPolygon(polyB, posB, rotB);
-
-    // 2. Overlap Highlight
-    const overlap = checkIntersection(worldA, worldB);
-    if (overlap) {
+    const worldA = transformPolygon(a.poly, a.pos, a.rot);
+    const worldB = transformPolygon(b.poly, b.pos, b.rot);
+    const trace = (poly: Point[]) => {
+      ctx.beginPath();
+      poly.forEach(([x, y], idx) => (idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.closePath();
+    };
+    const drawShape = (world: Point[], s: ShapeState, fill: string, stroke: string, label: string) => {
       ctx.save();
-      for (const piece of overlap) {
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.45)';
-        ctx.strokeStyle = '#D97706';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        piece.forEach(([x, y], idx) => {
-          if (idx === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        const c = calculateCentroid(piece);
-        ctx.font = '18px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('✂️', c[0], c[1]);
-      }
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 3.5;
+      trace(world);
+      ctx.fill();
+      ctx.stroke();
+      const c = localToWorld(calculateCentroid(s.poly), s.pos, s.rot);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(c[0], c[1], 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, c[0], Math.min(...world.map((p) => p[1])) - 10);
+      ctx.restore();
+    };
+    drawShape(worldA, a, '#FF6B6B', '#C92A2A', '도형 A');
+    drawShape(worldB, b, '#4DABF7', '#1864AB', '도형 B');
+    for (const piece of checkIntersection(worldA, worldB) ?? []) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.55)';
+      ctx.strokeStyle = '#B45309';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      trace(piece);
+      ctx.fill();
+      ctx.stroke();
+      const c = calculateCentroid(piece);
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✂️', c[0], c[1]);
       ctx.restore();
     }
+  }, [a, b]);
 
-    // 3. Draw Shape A
-    ctx.save();
-    ctx.fillStyle = '#FF6B6B';
-    ctx.strokeStyle = '#C92A2A';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    worldA.forEach(([x, y], idx) => {
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Centroid of A
-    const centA = localToWorld(calculateCentroid(polyA), posA, rotA);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.arc(centA[0], centA[1], 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#000000';
-    ctx.font = 'bold 12px Jua, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('도형 A', posA.x, posA.y - 80);
-    ctx.restore();
-
-    // 4. Draw Shape B
-    ctx.save();
-    ctx.fillStyle = '#4DABF7';
-    ctx.strokeStyle = '#1864AB';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    worldB.forEach(([x, y], idx) => {
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Centroid of B
-    const centB = localToWorld(calculateCentroid(polyB), posB, rotB);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.arc(centB[0], centB[1], 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#000000';
-    ctx.font = 'bold 12px Jua, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('도형 B', posB.x, posB.y - 80);
-    ctx.restore();
-  }, [polyA, polyB, posA, posB, rotA, rotB]);
-
-  const currentAreaA = calculatePolygonArea(polyA);
-  const currentAreaB = calculatePolygonArea(polyB);
-  const fractionA = formatAsFraction(currentAreaA / initialAreaA);
-  const fractionB = formatAsFraction(currentAreaB / initialAreaB);
-
-  return (
-    <div className="w-full max-w-5xl bg-white rounded-3xl shadow-xl border border-slate-200 p-6 flex flex-col gap-6 select-none">
-      {emptyNotice && (
-        <div role="alert" className="px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-sm font-bold">
-          연산 결과가 비어있거나 완전히 잘려나갔습니다.
+  const panel = (which: 'A' | 'B') => {
+    const s = which === 'A' ? a : b;
+    const set = which === 'A' ? setA : setB;
+    const history = which === 'A' ? historyA : historyB;
+    const area = calculatePolygonArea(s.poly);
+    const fraction = formatAsFraction(area / s.initialArea);
+    const tone = which === 'A' ? { box: 'bg-red-50/60 border-red-200', title: 'text-red-800', dot: 'bg-red-500 rounded-sm', accent: 'accent-red-600', num: 'text-red-700' } : { box: 'bg-sky-50/60 border-sky-200', title: 'text-sky-800', dot: 'bg-sky-500 rounded-full', accent: 'accent-sky-700', num: 'text-sky-800' };
+    const labelId = `shape-${which}-label`;
+    return (
+      <div className={`${tone.box} border rounded-2xl p-4`}>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <span id={labelId} className={`font-black text-sm ${tone.title} flex items-center gap-1.5`}>
+            <span className={`w-3 h-3 ${tone.dot} inline-block`} aria-hidden="true" />
+            도형 {which}
+          </span>
+          <select
+            aria-label={`도형 ${which} 모양`}
+            value={s.type}
+            onChange={(e) => {
+              set(freshShape(e.target.value as ShapeType, s.pos));
+              (which === 'A' ? setHistoryA : setHistoryB)([]);
+            }}
+            className="text-sm font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800"
+          >
+            {(Object.keys(SHAPE_NAMES) as ShapeType[]).map((t) => (
+              <option key={t} value={t}>
+                {SHAPE_NAMES[t]}
+              </option>
+            ))}
+          </select>
         </div>
-      )}
-      {/* Title & Introduction Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-1 bg-amber-100 text-amber-800 rounded-full font-black text-xs">
-              Section 7. 메커니즘 시뮬레이션
-            </span>
-            <h2 className="text-xl font-black text-slate-800">
-              불리언 도형 절단 & 실시간 면적 비율 실험실
-            </h2>
+        <label className="flex items-center gap-2 mb-2">
+          <span className="text-sm font-bold text-slate-700 w-12 shrink-0">회전</span>
+          <input
+            type="range"
+            min="0"
+            max="360"
+            step={snapDeg}
+            value={s.rot}
+            onChange={(e) => set({ ...s, rot: Number(e.target.value) })}
+            className={`w-full ${tone.accent}`}
+            aria-label={`도형 ${which} 회전 각도`}
+          />
+          <span className="text-sm font-black text-slate-800 w-12 text-right">{s.rot}°</span>
+        </label>
+        <div className="bg-white/80 rounded-xl p-2.5 border border-slate-200 flex flex-col gap-1 text-sm">
+          <div className="flex justify-between">
+            <span className="text-slate-700">넓이 (모눈 칸)</span>
+            <span className="font-black text-slate-800">약 {Math.round((area / CELL_AREA) * 10) / 10}칸</span>
           </div>
-          <p className="text-xs text-slate-500 font-medium mt-1">
-            두 도형을 겹치고 차집합(싹둑 자르기), 교집합, 합집합 연산을 실행하며 신발끈 공식과 분수 비율의 변화를 관찰하세요.
-          </p>
+          <div className="flex justify-between gap-2">
+            <span className="text-slate-700">처음 넓이와 비교</span>
+            <span className={`font-black ${tone.num} text-right`}>
+              {fraction.fractionText} ({fraction.percentageText})
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-slate-700">꼭짓점 수</span>
+            <span className="font-black text-slate-800">{s.poly.length}개</span>
+          </div>
         </div>
-
         <button
-          onClick={resetAll}
-          className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all"
+          onClick={() => undo(which)}
+          disabled={history.length === 0}
+          className="mt-2 px-3 py-1.5 bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed text-slate-800 border border-slate-300 rounded-lg text-sm font-bold flex items-center gap-1"
         >
-          <RotateCcw className="w-4 h-4" /> 전체 초기화
+          <Undo2 className="w-4 h-4" aria-hidden="true" /> 도형 {which} 되돌리기
         </button>
       </div>
+    );
+  };
 
-      {/* Main Simulation Viewport & Controls */}
+  return (
+    <div className="w-full max-w-5xl bg-white rounded-3xl shadow-xl border border-slate-200 p-4 sm:p-6 flex flex-col gap-6 select-none">
+      {notice && (
+        <div role="alert" className="px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm font-bold">
+          {notice}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <div>
+          <h2 className="text-xl font-black text-slate-800">자유 실험실: 도형 자르기·합치기</h2>
+          <p className="text-sm text-slate-600 font-medium mt-1">두 도형을 겹친 뒤 자르거나, 겹친 부분만 남기거나, 하나로 합쳐 보세요. 넓이가 어떻게 바뀌는지 칸 수로 확인해요.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="text-sm font-bold text-slate-700 flex items-center gap-1">
+            회전 단위
+            <select value={snapDeg} onChange={(e) => setSnapDeg(Number(e.target.value))} className="text-sm font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-800">
+              <option value={1}>1°</option>
+              <option value={5}>5°</option>
+              <option value={15}>15°</option>
+              <option value={45}>45°</option>
+            </select>
+          </label>
+          <button onClick={resetAll} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-sm font-black flex items-center gap-1.5 transition-all">
+            <RotateCcw className="w-4 h-4" aria-hidden="true" /> 전체 초기화
+          </button>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: Canvas Area (2 Columns on large screen) */}
         <div className="lg:col-span-2 flex flex-col items-center">
           <div className="relative w-full aspect-[800/480] rounded-2xl overflow-hidden border-2 border-slate-200 shadow-inner bg-slate-50">
             <canvas
               ref={canvasRef}
               width={SIM_WIDTH}
               height={SIM_HEIGHT}
+              role="img"
+              aria-label="자유 실험실 놀이판: 도형 A와 도형 B"
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
               className="w-full h-full cursor-grab active:cursor-grabbing touch-none"
             />
-            <div className="absolute bottom-3 left-3 bg-white/80 backdrop-blur-md px-3 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 border border-slate-200">
-              💡 팁: 도형을 마우스나 손가락으로 드래그하여 이동할 수 있습니다.
+            <div className="absolute bottom-3 left-3 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-lg text-sm font-bold text-slate-700 border border-slate-200">
+              💡 도형을 손가락이나 마우스로 끌어 옮겨요.
             </div>
           </div>
-
-          {/* Operation Buttons Toolbar */}
           <div className="w-full flex flex-wrap items-center justify-center gap-2 mt-4">
-            <button
-              onClick={() => executeOperation('difference_A_sub_B')}
-              className="px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-black text-xs shadow-md flex items-center gap-1.5 transition-all active:scale-95"
-            >
-              <Scissors className="w-4 h-4" /> [A - B] A 싹둑 자르기
+            <button onClick={() => executeOperation('difference_A_sub_B')} className="px-4 py-2.5 bg-red-700 hover:bg-red-800 text-white rounded-xl font-black text-sm shadow-md flex items-center gap-1.5 transition-all active:scale-95">
+              <Scissors className="w-4 h-4" aria-hidden="true" /> A에서 겹친 부분 자르기
             </button>
-            <button
-              onClick={() => executeOperation('difference_B_sub_A')}
-              className="px-4 py-2.5 bg-sky-500 hover:bg-sky-600 text-white rounded-xl font-black text-xs shadow-md flex items-center gap-1.5 transition-all active:scale-95"
-            >
-              <Scissors className="w-4 h-4" /> [B - A] B 싹둑 자르기
+            <button onClick={() => executeOperation('difference_B_sub_A')} className="px-4 py-2.5 bg-sky-700 hover:bg-sky-800 text-white rounded-xl font-black text-sm shadow-md flex items-center gap-1.5 transition-all active:scale-95">
+              <Scissors className="w-4 h-4" aria-hidden="true" /> B에서 겹친 부분 자르기
             </button>
-            <button
-              onClick={() => executeOperation('intersection')}
-              className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-black text-xs shadow-md flex items-center gap-1.5 transition-all active:scale-95"
-            >
-              <Layers className="w-4 h-4" /> [A ∩ B] 교집합 남기기
+            <button onClick={() => executeOperation('intersection')} className="px-4 py-2.5 bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-black text-sm shadow-md flex items-center gap-1.5 transition-all active:scale-95">
+              <Layers className="w-4 h-4" aria-hidden="true" /> 겹친 부분만 남기기 (A)
             </button>
-            <button
-              onClick={() => executeOperation('union')}
-              className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-black text-xs shadow-md flex items-center gap-1.5 transition-all active:scale-95"
-            >
-              <Combine className="w-4 h-4" /> [A ∪ B] 풀칠하여 합치기
+            <button onClick={() => executeOperation('union')} className="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-black text-sm shadow-md flex items-center gap-1.5 transition-all active:scale-95">
+              <Combine className="w-4 h-4" aria-hidden="true" /> 풀칠해 하나로 합치기 (A)
             </button>
           </div>
         </div>
 
-        {/* Right: Math Inspector & Live Statistics */}
         <div className="flex flex-col gap-4">
-          {/* Shape A Panel */}
-          <div className="bg-red-50/60 border border-red-200 rounded-2xl p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-black text-sm text-red-700 flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm bg-red-500 inline-block" />
-                도형 A (네모니 계열)
-              </span>
-              <select
-                value={shapeAType}
-                onChange={(e) => changeShapeA(e.target.value as ShapeType)}
-                className="text-xs font-bold bg-white border border-red-200 rounded-lg px-2 py-1 text-slate-700"
-              >
-                <option value="square">정사각형</option>
-                <option value="circle">원</option>
-                <option value="equilateral_triangle">정삼각형</option>
-                <option value="right_triangle">직각삼각형</option>
-                <option value="trapezoid">사다리꼴</option>
-                <option value="parallelogram">평행사변형</option>
-              </select>
-            </div>
-
-            {/* Rotation slider */}
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-[11px] font-bold text-slate-500 w-12">회전:</span>
-              <input
-                type="range"
-                min="0"
-                max="360"
-                step={snapDeg > 0 ? snapDeg : 1}
-                value={rotA}
-                onChange={(e) => setRotA(Number(e.target.value))}
-                className="w-full accent-red-500"
-              />
-              <span className="text-xs font-black text-slate-700 w-10 text-right">{rotA}°</span>
-            </div>
-
-            {/* Math Statistics */}
-            <div className="bg-white/80 rounded-xl p-2.5 border border-red-100 flex flex-col gap-1 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-500">신발끈 넓이:</span>
-                <span className="font-black text-slate-800">{Math.round(currentAreaA)} px²</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">초기 대비 분수 비율:</span>
-                <span className="font-black text-red-600">
-                  {fractionA.fractionText} ({fractionA.percentageText})
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">정점 개수:</span>
-                <span className="font-black text-slate-800">{polyA.length}개</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Shape B Panel */}
-          <div className="bg-sky-50/60 border border-sky-200 rounded-2xl p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-black text-sm text-sky-700 flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-sky-500 inline-block" />
-                도형 B (세모니 계열)
-              </span>
-              <select
-                value={shapeBType}
-                onChange={(e) => changeShapeB(e.target.value as ShapeType)}
-                className="text-xs font-bold bg-white border border-sky-200 rounded-lg px-2 py-1 text-slate-700"
-              >
-                <option value="circle">원</option>
-                <option value="square">정사각형</option>
-                <option value="equilateral_triangle">정삼각형</option>
-                <option value="right_triangle">직각삼각형</option>
-                <option value="trapezoid">사다리꼴</option>
-              </select>
-            </div>
-
-            {/* Rotation slider */}
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-[11px] font-bold text-slate-500 w-12">회전:</span>
-              <input
-                type="range"
-                min="0"
-                max="360"
-                step={snapDeg > 0 ? snapDeg : 1}
-                value={rotB}
-                onChange={(e) => setRotB(Number(e.target.value))}
-                className="w-full accent-sky-500"
-              />
-              <span className="text-xs font-black text-slate-700 w-10 text-right">{rotB}°</span>
-            </div>
-
-            {/* Math Statistics */}
-            <div className="bg-white/80 rounded-xl p-2.5 border border-sky-100 flex flex-col gap-1 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-500">신발끈 넓이:</span>
-                <span className="font-black text-slate-800">{Math.round(currentAreaB)} px²</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">초기 대비 분수 비율:</span>
-                <span className="font-black text-sky-600">
-                  {fractionB.fractionText} ({fractionB.percentageText})
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">정점 개수:</span>
-                <span className="font-black text-slate-800">{polyB.length}개</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Educational Shoelace Formula Box */}
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs">
-            <div className="flex items-center gap-1.5 text-slate-700 font-black mb-1">
-              <Info className="w-4 h-4 text-indigo-500" />
-              <span>신발끈 공식 (Shoelace Formula) 원리</span>
-            </div>
-            <p className="text-[11px] text-slate-600 leading-relaxed">
-              정점들의 좌표 <code className="bg-slate-200 px-1 py-0.5 rounded text-indigo-700">(xᵢ, yᵢ)</code>를
-              신발끈처럼 교차 곱하여 더한 뒤 절반을 구하면 어떠한 불규칙한 다각형의 넓이도 정확하게 계산됩니다:
+          {panel('A')}
+          {panel('B')}
+          <details className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm">
+            <summary className="flex items-center gap-1.5 text-slate-800 font-black cursor-pointer">
+              <Info className="w-4 h-4 text-indigo-700" aria-hidden="true" />
+              선생님께: 넓이는 어떻게 계산하나요?
+            </summary>
+            <p className="text-slate-700 leading-relaxed mt-2">
+              컴퓨터는 꼭짓점의 좌표 (x, y)를 차례로 엇갈려 곱해 더한 뒤 절반을 하는 &lsquo;신발끈 공식&rsquo;으로 넓이를 구해요. 화면에서는 모눈 한 칸(40×40)을 1로 보고 칸 수로 바꿔 보여 줘요.
             </p>
-            <div className="bg-white rounded-lg p-2 border border-slate-200 font-mono text-[11px] text-indigo-900 mt-2 text-center">
-              Area = ½ | ∑ (xᵢ yᵢ₊₁ - xᵢ₊₁ yᵢ) |
-            </div>
-          </div>
+            <div className="bg-white rounded-lg p-2 border border-slate-200 font-mono text-sm text-indigo-900 mt-2 text-center">넓이 = ½ | ∑ (xᵢ yᵢ₊₁ − xᵢ₊₁ yᵢ) |</div>
+          </details>
         </div>
       </div>
     </div>

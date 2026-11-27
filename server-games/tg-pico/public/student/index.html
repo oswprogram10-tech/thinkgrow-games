@@ -2,310 +2,304 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>에듀 파크 (Edu-Park) - 학생용 플레이어</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>피코</title>
   <style>
+    /* 하늘 픽셀: 하늘색 바탕, 떠 있는 흰 카드, 주황은 누르는 것과 강조에만. 픽셀 글꼴은 단계·시간·제목에만. */
+    @font-face { font-family: "Galmuri11"; src: url("galmuri11-bold.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
     :root {
-      --bg: #0f172a;
-      --card-bg: #1e293b;
-      --border: #334155;
-      --primary: #2a9d8f;
-      --primary-hover: #21867a;
-      --accent: #f4a261;
-      --danger: #e76f51;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --sky: #dceefe;
+      --ink: #232629;
+      --secondary: #5c6066;
+      --muted: #989ea4;
+      --orange: #ff5e24;
+      --edge: rgba(35,38,41,0.08);
+      --ring: rgba(35,38,41,0.12);
+      --white: #ffffff;
+      --soft: #f3f9ff;
+      --peach: #ffefe9;
+      --ok: #2f9a45;
+      --bad: #f4352f;
+      --grass: #5fd068;
+      --grass-dark: #2f9a45;
+      --earth: #8a5524;
+      --shadow-float: 0 49px 30px rgba(0,0,0,.01), 0 22px 22px rgba(0,0,0,.03), 0 5px 12px rgba(0,0,0,.03);
+      --shadow-window: 0 25px 50px -12px rgba(0,0,0,.25);
+      --pixel: "Galmuri11", ui-monospace, monospace;
+      --cloud: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 225 168' shape-rendering='crispEdges'%3E%3Cpath d='M0 128h16v-16h24v-24h32v-16h24v-24h40v24h24v16h24v24h24v16h17v40H0z' fill='%23232629' fill-opacity='.04'/%3E%3Cpath d='M0 120h16v-16h24v-24h32v-16h24v-24h40v24h24v16h24v24h24v16h17v40H0z' fill='%23fff'/%3E%3Cpath d='M0 136h225v24H0z' fill='%23fff' fill-opacity='.65'/%3E%3C/svg%3E");
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body { height: 100%; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Pretendard", sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
+      font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+      background-color: var(--sky);
+      color: var(--ink);
       overflow: hidden;
       height: 100vh;
+      height: 100dvh;
       width: 100vw;
-      display: flex;
-      flex-direction: column;
     }
+    button { font-family: inherit; }
 
     /* ─── 단계별 화면 전환 ─── */
     .screen { position: absolute; inset: 0; display: none; width: 100%; height: 100%; flex-direction: column; }
     .screen.active { display: flex; }
 
-    /* 1. 로비 & 방 입장 화면 */
-    #screenLobby {
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 100%);
-      padding: 20px;
+    /* 로비·대기실: 구름이 떠 있는 하늘, 아래는 잔디와 흙 */
+    .sky-scene {
+      align-items: center; justify-content: center; padding: 20px 20px 64px; overflow-y: auto;
+      background-color: var(--sky);
+      background-image: var(--cloud), var(--cloud), var(--cloud);
+      background-repeat: no-repeat;
+      background-size: 200px auto, 150px auto, 225px auto;
+      background-position: 6% 12%, 46% 30%, 92% 8%;
+    }
+    .sky-scene::after {
+      content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 40px; pointer-events: none;
+      background: linear-gradient(var(--grass) 0 8px, var(--grass-dark) 8px 12px, var(--earth) 12px);
     }
     .lobby-card {
-      background: #1e293b;
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 32px 28px;
+      position: relative; z-index: 1;
+      background: var(--white);
+      border-radius: 16px;
+      padding: 32px 28px 28px;
       max-width: 420px;
       width: 100%;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+      box-shadow: var(--shadow-float);
       text-align: center;
     }
-    .logo-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 24px;
-      font-weight: 800;
-      color: var(--primary);
-      margin-bottom: 8px;
-    }
-    .lobby-subtitle {
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 24px;
-    }
-    .input-group {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      text-align: left;
-      margin-bottom: 20px;
-    }
-    .input-label {
-      font-size: 13px;
-      font-weight: 600;
-      color: #cbd5e1;
-    }
+    .pico-crew { display: block; margin: -64px auto 8px; height: 44px; width: auto; image-rendering: pixelated; }
+    .logo-badge { font-family: var(--pixel); font-weight: 400; font-size: 48px; line-height: 1; color: var(--ink); margin-bottom: 10px; letter-spacing: 0; }
+    .logo-badge b { color: var(--orange); font-weight: 400; }
+    .lobby-subtitle { font-size: 16px; font-weight: 500; color: var(--secondary); margin-bottom: 24px; line-height: 1.5; }
+    .input-group { display: flex; flex-direction: column; gap: 8px; text-align: left; margin-bottom: 16px; }
+    .input-label { font-size: 14px; font-weight: 700; color: var(--secondary); }
     .text-input, .select-input {
       width: 100%;
-      background: #0f172a;
-      border: 1.5px solid var(--border);
-      color: #fff;
-      padding: 12px 16px;
-      border-radius: 10px;
-      font-size: 15px;
+      background: var(--white);
+      border: 1px solid rgba(35,38,41,0.16);
+      color: var(--ink);
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 16px;
       font-weight: 600;
       outline: none;
-      transition: border-color 0.2s;
+      font-family: inherit;
     }
-    .text-input:focus, .select-input:focus {
-      border-color: var(--primary);
-    }
+    .text-input { background: var(--soft); border-color: var(--edge); }
+    .select-input:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255,94,36,.25); }
     .server-status-box {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      font-size: 12px;
-      padding: 8px 12px;
-      background: rgba(15, 23, 42, 0.6);
-      border-radius: 8px;
-      margin-bottom: 20px;
-      border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 14px; font-weight: 600; min-height: 32px; padding: 4px 14px; background: rgba(255,255,255,.8);
+      border-radius: 9999px; margin-bottom: 20px; box-shadow: 0 0 0 1px var(--edge); color: var(--secondary);
     }
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #ef4444;
-    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); flex: none; }
     .btn-join {
-      width: 100%;
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      padding: 14px;
-      border-radius: 12px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(42, 157, 143, 0.3);
-      transition: all 0.15s;
+      width: 100%; background: var(--orange); color: #fff; border: none; height: 48px; padding: 0 32px;
+      border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.17), 0 0 0 1px var(--orange), 0 15px 6px rgba(4,15,32,.02), 0 8px 5px rgba(4,15,32,.06), 0 4px 4px rgba(4,15,32,.1), 0 1px 2px rgba(4,15,32,.12);
     }
-    .btn-join:hover { background: var(--primary-hover); transform: translateY(-1px); }
-    .btn-join:disabled {
-      background: #475569;
-      cursor: not-allowed;
-      box-shadow: none;
-      transform: none;
+    .btn-join:active { opacity: .85; }
+    .btn-join:focus-visible, .touch-btn:focus-visible, .help-btn:focus-visible, .select-input:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255,94,36,.45); }
+    .btn-join:disabled { background: #c9d3dc; color: var(--secondary); cursor: not-allowed; box-shadow: none; }
+    .btn-secondary {
+      background: var(--white); color: var(--ink); width: auto; height: 36px; padding: 0 16px; font-size: 14px; border-radius: 6px;
+      box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(4,15,32,.12);
     }
+    .btn-secondary:hover { background: #f6f8f7; }
+    #lobbyErrorText { display: none; color: #c4281f; font-size: 14px; margin-top: 12px; font-weight: 600; line-height: 1.5; }
 
     /* 2. 대기실 화면 */
-    #screenWaiting {
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at 50% 50%, #1e293b 0%, #0f172a 100%);
-      padding: 20px;
-      text-align: center;
-    }
-    .wait-spinner {
-      width: 54px;
-      height: 54px;
-      border: 4px solid rgba(42, 157, 143, 0.2);
-      border-top-color: var(--primary);
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin: 0 auto 20px auto;
-    }
-    @keyframes spin { 100% { transform: rotate(360deg); } }
-    .wait-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
-    .wait-desc { font-size: 14px; color: var(--muted); margin-bottom: 24px; max-width: 380px; line-height: 1.5; }
-    .team-badge-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: center;
-      margin-bottom: 24px;
-      max-width: 360px;
-    }
+    #screenWaiting { text-align: center; }
+    .wait-card { display: flex; flex-direction: column; align-items: center; }
+    .wait-crew { display: flex; gap: 10px; justify-content: center; align-items: flex-end; height: 52px; margin-bottom: 16px; }
+    .wait-crew i { position: relative; display: block; width: 26px; height: 30px; border: 2px solid var(--ink); border-radius: 8px; animation: hop 1.2s steps(2, end) infinite; }
+    .wait-crew i::before { content: ""; position: absolute; top: 5px; left: 8px; width: 4px; height: 6px; background: #fff; box-shadow: 7px 0 #fff; }
+    .wait-crew i::after { content: ""; position: absolute; top: 7px; left: 10px; width: 2px; height: 4px; background: var(--ink); box-shadow: 7px 0 var(--ink); }
+    .wait-crew i:nth-child(1) { background: #60a5fa; }
+    .wait-crew i:nth-child(2) { background: #f43f5e; animation-delay: .4s; }
+    .wait-crew i:nth-child(3) { background: #facc15; animation-delay: .8s; }
+    @keyframes hop { 50% { transform: translateY(-12px); } }
+    .wait-title { font-family: var(--pixel); font-weight: 400; font-size: 36px; line-height: 1.1; margin-bottom: 10px; }
+    .wait-desc { font-size: 16px; color: var(--secondary); margin-bottom: 24px; max-width: 380px; line-height: 1.5; }
+    .wait-label { font-size: 14px; color: var(--muted); margin-bottom: 10px; font-weight: 700; }
+    .team-badge-list { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 24px; max-width: 360px; }
     .member-tag {
-      background: #334155;
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #e2e8f0;
-      border: 1px solid rgba(255,255,255,0.1);
+      background: var(--white); height: 32px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 9999px;
+      font-size: 14px; font-weight: 600; color: var(--ink); box-shadow: 0 0 0 1px var(--edge);
     }
 
-    /* 3. 인게임 화면 */
-    #screenGame {
-      position: relative;
-      background: #000;
-    }
+    /* 3. 인게임 화면: 머리말, 판 영역(세로로 남는 곳 전부) */
+    #screenGame { background: var(--sky); }
     .game-header {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      background: rgba(15, 23, 42, 0.85);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-      padding: 8px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex: none;
+      padding: 10px 16px 4px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
       z-index: 10;
     }
-    .game-info-left { display: flex; align-items: center; gap: 12px; font-size: 14px; }
-    .stage-pill {
-      background: rgba(42, 157, 143, 0.2);
-      color: var(--primary);
-      border: 1px solid rgba(42, 157, 143, 0.4);
-      padding: 3px 10px;
-      border-radius: 12px;
-      font-weight: 700;
-      font-size: 12px;
+    .hud-row { width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+    .game-info-left { display: flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; min-width: 0; }
+    .stage-pill { font-family: var(--pixel); font-weight: 400; font-size: 24px; line-height: 1; color: var(--ink); white-space: nowrap; }
+    .group-badge {
+      height: 32px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 9999px;
+      background: rgba(255,255,255,.8); box-shadow: 0 0 0 1px var(--edge); font-size: 14px; font-weight: 600; color: var(--secondary); white-space: nowrap;
     }
-    .quiz-goal-box {
-      font-size: 13px;
-      color: var(--accent);
-      font-weight: 600;
+    .help-btn {
+      width: 36px; height: 36px; border-radius: 6px; border: none; background: var(--white);
+      color: var(--secondary); font-size: 16px; font-weight: 700; cursor: pointer; flex: none;
+      box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(4,15,32,.12);
     }
     .game-timer {
-      font-family: monospace;
-      font-size: 18px;
-      font-weight: 800;
-      color: #38bdf8;
+      justify-self: center; display: flex; align-items: baseline; gap: 10px;
+      background: var(--white); border-radius: 12px; padding: 6px 14px; box-shadow: var(--shadow-float), 0 0 0 1px var(--edge);
+      font-family: var(--pixel); font-weight: 400; font-size: 24px; line-height: 1.1; color: var(--ink); white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
-    canvas {
-      display: block;
-      width: 100vw;
-      height: 100vh;
-      background: #12151c;
+    .game-timer small { font-family: inherit; font-size: 12px; color: var(--orange); }
+    .game-timer small[hidden] { display: none; }
+    .hud-roster { justify-self: end; display: flex; gap: 6px; min-width: 0; overflow: hidden; }
+    .hud-roster span {
+      height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 4px; border-radius: 9999px; flex: none;
+      background: var(--white); box-shadow: 0 0 0 1px var(--edge); font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap;
     }
+    .hud-roster span i { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--ink); }
+    .hud-roster span.me { box-shadow: 0 0 0 2px var(--orange); }
+    .hud-roster span.away { opacity: .45; }
+    .quiz-goal-box {
+      max-width: 100%; min-height: 32px; display: inline-flex; align-items: center; padding: 4px 16px; border-radius: 9999px;
+      background: rgba(255,255,255,.8); box-shadow: 0 0 0 1px var(--edge);
+      font-size: 15px; color: var(--ink); font-weight: 700; line-height: 1.35; text-align: center;
+    }
+    .quiz-goal-box b, .near-block b { color: var(--orange); font-weight: 800; }
+    .near-block { font-size: 22px; font-weight: 800; color: var(--ink); line-height: 1.25; min-height: 28px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .near-block[hidden] { display: none; }
+    .near-block.none { visibility: hidden; }
+    .bench-notice {
+      position: absolute; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); top: 12px; z-index: 22; display: none; text-align: center; /* over the sky, never over the floor where the play is */
+      background: var(--white); color: var(--ink); border-radius: 12px; padding: 10px 16px;
+      font-size: 16px; font-weight: 700; line-height: 1.4; pointer-events: none; box-shadow: 0 0 0 2px var(--orange), var(--shadow-float);
+    }
+    .bench-notice.visible { display: block; }
+    .orient-hint { display: none; font-size: 12px; color: var(--secondary); font-weight: 600; }
+    .orient-hint.on { display: block; }
 
-    /* 교사 개입 알림 토스트 */
+    .stage-area { position: relative; flex: 1; min-height: 0; background: var(--sky); overflow: hidden; }
+    #gameCanvas { position: absolute; display: block; background: var(--sky); touch-action: none; }
+    .stage-area:not(.touch) #gameCanvas { border-radius: 16px; box-shadow: var(--shadow-window); }
+
+    /* 알림(토스트) */
     .teacher-toast {
-      position: absolute;
-      top: 54px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(234, 88, 12, 0.95);
-      color: #fff;
-      padding: 10px 22px;
-      border-radius: 30px;
-      font-size: 14px;
-      font-weight: 700;
-      display: none;
-      z-index: 30;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+      max-width: calc(100% - 24px);
+      background: var(--white); color: var(--ink); padding: 10px 18px; border-radius: 12px;
+      font-size: 15px; font-weight: 700; text-align: center; line-height: 1.4;
+      opacity: 0; visibility: hidden; pointer-events: none; z-index: 30;
+      box-shadow: 0 0 0 2px var(--orange), var(--shadow-float);
+      transition: opacity 0.25s, transform 0.25s;
     }
+    .teacher-toast.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(2px); }
     .game-state-banner {
-      position: absolute;
-      inset: 0;
-      z-index: 25;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      background: rgba(2, 6, 23, .76);
-      text-align: center;
+      position: absolute; inset: 0; z-index: 25; display: none; align-items: center; justify-content: center;
+      padding: 24px; background: rgba(220,238,254,.72); text-align: center;
     }
     .game-state-banner.visible { display: flex; }
     .game-state-card {
-      max-width: 480px;
-      padding: 24px 28px;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      background: #1e293b;
-      box-shadow: 0 18px 50px rgba(0,0,0,.45);
+      max-width: 480px; padding: 28px 32px; border-radius: 16px;
+      background: var(--white); box-shadow: var(--shadow-float), 0 0 0 1px var(--edge);
     }
-    .game-state-card strong { display: block; margin-bottom: 8px; font-size: 22px; }
-    .game-state-card span { color: #cbd5e1; font-size: 14px; line-height: 1.6; }
-    @keyframes popIn {
-      from { opacity: 0; transform: translate(-50%, -10px); }
-      to { opacity: 1; transform: translate(-50%, 0); }
-    }
+    .game-state-card strong { display: block; margin-bottom: 10px; font-family: var(--pixel); font-weight: 400; font-size: 36px; line-height: 1.1; color: var(--ink); }
+    .game-state-card span { color: var(--secondary); font-size: 16px; line-height: 1.5; display: block; }
+    .banner-btn { margin-top: 18px; }
 
-    /* 모바일 터치 가상 패드 */
-    .mobile-controls {
-      position: absolute;
-      bottom: 20px;
-      left: 0;
-      right: 0;
-      display: none;
-      justify-content: space-between;
-      padding: 0 24px;
-      pointer-events: none;
-      z-index: 20;
+    /* 조작법 카드 */
+    .help-overlay {
+      position: absolute; inset: 0; z-index: 28; display: none; align-items: center; justify-content: center;
+      padding: 12px; background: rgba(220,238,254,.72); overflow-y: auto;
     }
-    @media (pointer: coarse) {
-      .mobile-controls { display: flex; }
+    .help-overlay.visible { display: flex; }
+    .help-card {
+      width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; background: var(--white);
+      border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow-float), 0 0 0 1px var(--edge);
     }
+    .help-card h2 { font-family: var(--pixel); font-weight: 400; font-size: 24px; margin-bottom: 4px; }
+    .help-sub { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
+    .help-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .help-list li { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 1.4; color: var(--ink); }
+    .help-pic { flex: none; width: 76px; display: flex; gap: 4px; justify-content: center; align-items: center; }
+    .key {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 6px;
+      border: 2px solid var(--ink); border-bottom-width: 4px; border-radius: 6px; background: var(--white); color: var(--ink); font-weight: 800; font-size: 15px;
+    }
+    .ico { display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; }
+    .ico-stack { flex-direction: column; gap: 1px; }
+    .ico-stack i { display: block; width: 18px; height: 14px; border-radius: 4px; border: 2px solid var(--ink); }
+    .ico-stack i:nth-child(1) { background: #60a5fa; }
+    .ico-stack i:nth-child(2) { background: #f43f5e; }
+    .ico-heavy { width: 44px; height: 30px; border-radius: 6px; color: #fff; font-size: 11px;
+      background: repeating-linear-gradient(135deg, #232629 0 5px, #3a3e42 5px 10px); box-shadow: inset 0 -3px 0 #000; }
+    .ico-socket { width: 30px; height: 30px; border: 2px dashed var(--ink); border-radius: 6px; color: var(--orange); font-size: 15px; background: var(--soft); }
+    .ico-exit { width: 36px; height: 46px; border-radius: 14px 14px 0 0; background: var(--ink); color: #fff; border: 3px solid var(--orange); }
+
+    /* 터치 버튼: 판 밖의 남겨 둔 자리에 놓는다 */
+    .controls { display: none; position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+    .stage-area.touch .controls { display: block; }
+    .pad { position: absolute; display: flex; gap: 12px; pointer-events: none; }
+    .stage-area.portrait .pad { bottom: 14px; }
+    .stage-area.portrait .pad-left { left: 16px; }
+    .stage-area.portrait .pad-right { right: 16px; }
+    .stage-area.landscape .pad { top: 50%; transform: translateY(-50%); }
+    .stage-area.landscape .pad-left { left: 8px; }
+    .stage-area.landscape .pad-right { right: 10px; }
     .touch-btn {
-      pointer-events: auto;
-      width: 60px;
-      height: 60px;
-      background: rgba(255, 255, 255, 0.15);
-      border: 2px solid rgba(255, 255, 255, 0.3);
-      border-radius: 50%;
-      color: #fff;
-      font-size: 22px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      user-select: none;
-      touch-action: manipulation;
-      backdrop-filter: blur(4px);
+      pointer-events: auto; width: 64px; height: 64px; background: var(--white); border: 2px solid var(--ink); border-bottom-width: 5px;
+      border-radius: 16px; color: var(--ink); font-size: 24px; display: flex; align-items: center; justify-content: center;
+      user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none;
     }
-    .touch-btn:active {
-      background: rgba(42, 157, 143, 0.6);
-      border-color: var(--primary);
+    .touch-btn.down { background: var(--orange); color: #fff; border-bottom-width: 2px; }
+    .touch-btn.grab-btn { font-size: 17px; font-weight: 800; }
+    .touch-btn.grab-btn.holding { box-shadow: 0 0 0 3px var(--orange); }
+    .stage-area.landscape .pad-right { flex-direction: column; }
+
+    @media (max-width: 899px) {
+      .hud-roster { display: none; }
+      .hud-row { grid-template-columns: 1fr auto; }
+      .game-timer { justify-self: end; }
     }
-    .d-pad { display: flex; gap: 14px; }
+    @media (max-width: 480px) {
+      .stage-pill { font-size: 20px; }
+      .game-timer { font-size: 20px; padding: 4px 10px; gap: 6px; }
+      .quiz-goal-box { font-size: 14px; border-radius: 12px; }
+    }
+    /* a phone on its side: every pixel of height goes to the board */
+    @media (max-height: 520px) {
+      .game-header { padding: 4px 12px 0; gap: 2px; }
+      .stage-pill { font-size: 18px; }
+      .group-badge { height: 26px; font-size: 13px; padding: 0 10px; }
+      .help-btn { width: 28px; height: 28px; font-size: 14px; }
+      .game-timer { font-size: 18px; padding: 2px 10px; gap: 6px; box-shadow: 0 0 0 1px var(--edge); }
+      .game-timer small { font-size: 11px; }
+      .quiz-goal-box { min-height: 24px; padding: 1px 12px; font-size: 13px; }
+      .near-block { min-height: 24px; line-height: 1.1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wait-crew i { animation: none; }
+      .teacher-toast { transition: none; }
+    }
   </style>
 </head>
 <body>
 
   <!-- 1. 방 참여 및 모둠 선택 화면 -->
-  <section class="screen active" id="screenLobby">
+  <section class="screen sky-scene active" id="screenLobby">
     <div class="lobby-card">
-      <div class="logo-badge">
-        <span>🐾</span> 에듀 파크 (Edu-Park)
-      </div>
-      <div class="lobby-subtitle">교과 연계 실시간 협동 퍼즐 액션</div>
+      <svg class="pico-crew" viewBox="0 0 100 44" aria-hidden="true" shape-rendering="crispEdges">
+        <g><rect x="4" y="12" width="26" height="30" rx="7" fill="#232629"/><rect x="6" y="14" width="22" height="26" rx="5" fill="#60a5fa"/><rect x="14" y="19" width="5" height="7" fill="#fff"/><rect x="21" y="19" width="5" height="7" fill="#fff"/><rect x="16" y="21" width="2" height="4" fill="#232629"/><rect x="23" y="21" width="2" height="4" fill="#232629"/></g>
+        <g><rect x="37" y="2" width="26" height="30" rx="7" fill="#232629"/><rect x="39" y="4" width="22" height="26" rx="5" fill="#f43f5e"/><rect x="43" y="9" width="5" height="7" fill="#fff"/><rect x="50" y="9" width="5" height="7" fill="#fff"/><rect x="45" y="11" width="2" height="4" fill="#232629"/><rect x="52" y="11" width="2" height="4" fill="#232629"/></g>
+        <g><rect x="70" y="12" width="26" height="30" rx="7" fill="#232629"/><rect x="72" y="14" width="22" height="26" rx="5" fill="#facc15"/><rect x="74" y="19" width="5" height="7" fill="#fff"/><rect x="81" y="19" width="5" height="7" fill="#fff"/><rect x="74" y="21" width="2" height="4" fill="#232629"/><rect x="81" y="21" width="2" height="4" fill="#232629"/></g>
+      </svg>
+      <div class="logo-badge">피<b>코</b></div>
+      <div class="lobby-subtitle">친구들과 함께 푸는 협동 퍼즐 게임</div>
 
       <div class="server-status-box">
         <span class="status-dot" id="picoServerStatusDot"></span>
@@ -320,111 +314,165 @@
       <div class="input-group">
         <label class="input-label" for="selectGroup">참여할 모둠</label>
         <select id="selectGroup" class="select-input">
-          <option value="1">1모둠 (Team 1)</option>
-          <option value="2">2모둠 (Team 2)</option>
-          <option value="3">3모둠 (Team 3)</option>
-          <option value="4">4모둠 (Team 4)</option>
-          <option value="5">5모둠 (Team 5)</option>
-          <option value="6">6모둠 (Team 6)</option>
+          <option value="1">1모둠</option>
+          <option value="2">2모둠</option>
+          <option value="3">3모둠</option>
+          <option value="4">4모둠</option>
+          <option value="5">5모둠</option>
+          <option value="6">6모둠</option>
         </select>
       </div>
 
       <button id="btnEnterRoom" class="btn-join" onclick="enterRoom()" disabled>
-        🚀 모둠 방 입장하기
+        모둠 방 입장하기
       </button>
 
-      <div id="lobbyErrorText" style="display:none; color:var(--danger); font-size:13px; margin-top:12px; font-weight:600;"></div>
+      <div id="lobbyErrorText" role="alert" aria-live="polite"></div>
     </div>
   </section>
 
-  <!-- 2. 교사 시작 신호 대기실 화면 -->
-  <section class="screen" id="screenWaiting">
-    <div class="wait-spinner"></div>
+  <!-- 2. 선생님 시작 대기실 화면 -->
+  <section class="screen sky-scene" id="screenWaiting">
+    <div class="lobby-card wait-card">
+    <div class="wait-crew" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="wait-title" id="waitGroupNameText">1모둠 대기실</div>
     <div class="wait-desc">
-      선생님이 관제 대시보드에서 <strong>[▶ 시작]</strong> 신호를 보낼 때까지 모둠원들과 함께 대기해 주세요!
+      선생님이 게임을 시작할 때까지 모둠 친구들과 함께 기다려 주세요!
     </div>
 
-    <div style="font-size: 13px; color: #cbd5e1; margin-bottom: 10px; font-weight: 600;">함께 접속한 모둠원:</div>
+    <div class="wait-label">함께 들어온 모둠 친구들</div>
     <div class="team-badge-list" id="waitingMemberList">
       <span class="member-tag">나 (대기 중)</span>
     </div>
 
-    <div style="font-size: 12px; color: var(--muted); margin-bottom: 18px;" id="waitingUnitText">수학: 괄호와 곱셈 퍼즐</div>
-    <button class="btn-join" id="btnLeaveGroup" style="width:auto;padding:8px 20px;font-size:13px;background:#475569;box-shadow:none" onclick="leaveGroup()">다른 모둠 고르기</button>
+    <button class="btn-join btn-secondary" id="btnLeaveGroup" onclick="leaveGroup()">다른 모둠 고르기</button>
+    </div>
   </section>
 
-  <!-- 3. 실시간 물리 인게임 화면 -->
+  <!-- 3. 게임 화면 -->
   <section class="screen" id="screenGame">
     <div class="game-header">
-      <div class="game-info-left">
-        <span class="stage-pill" id="hudStagePill">STAGE 1</span>
-        <span id="hudGroupName" style="font-weight:700;">1모둠</span>
-        <span class="quiz-goal-box" id="hudQuizGoal">목표: 5 × 4 = 20 완성 후 탈출!</span>
+      <div class="hud-row">
+        <div class="game-info-left">
+          <span class="stage-pill" id="hudStagePill">1단계</span>
+          <span class="group-badge" id="hudGroupName">1모둠</span>
+          <button class="help-btn" id="btnHelp" type="button" aria-label="조작법 보기">?</button>
+        </div>
+        <div class="game-timer" id="hudTimer"><span id="hudTimerMain">00:00</span><small id="hudTimerLeft" hidden></small></div>
+        <div class="hud-roster" id="hudRoster" aria-hidden="true"></div>
       </div>
-      <div class="game-timer" id="hudTimer">00:00.00</div>
+      <div class="quiz-goal-box" id="hudQuizGoal">모두 출구로!</div>
+      <div class="near-block none" id="hudNearBlock" hidden></div>
+      <div class="orient-hint" id="orientHint">가로로 돌리면 더 크게 보여요</div>
     </div>
 
-    <div class="teacher-toast" id="teacherToast">💡 선생님 힌트 알림</div>
+    <div class="stage-area" id="stageArea">
+      <canvas id="gameCanvas" role="img" aria-label="게임 판"></canvas>
 
-    <canvas id="gameCanvas"></canvas>
-    <div class="game-state-banner" id="gameStateBanner" role="status" aria-live="polite">
-      <div class="game-state-card"><strong id="gameStateTitle"></strong><span id="gameStateMessage"></span></div>
-    </div>
-
-    <!-- 모바일 / 태블릿 가상 패드 터치 버튼 -->
-    <div class="mobile-controls">
-      <div class="d-pad">
-        <button class="touch-btn" id="btnTouchLeft">◀</button>
-        <button class="touch-btn" id="btnTouchRight">▶</button>
+      <div class="controls">
+        <div class="pad pad-left">
+          <button class="touch-btn" id="btnTouchLeft" type="button" aria-label="왼쪽">◀</button>
+          <button class="touch-btn" id="btnTouchRight" type="button" aria-label="오른쪽">▶</button>
+        </div>
+        <div class="pad pad-right">
+          <button class="touch-btn grab-btn" id="btnTouchGrab" type="button" aria-label="들기">들기</button>
+          <button class="touch-btn" id="btnTouchJump" type="button" aria-label="점프">▲</button>
+        </div>
       </div>
-      <div class="d-pad">
-        <button class="touch-btn" id="btnTouchReset" style="font-size: 16px;">🔄</button>
-        <button class="touch-btn" id="btnTouchJump">▲</button>
+
+      <div class="teacher-toast" id="teacherToast" role="status" aria-live="polite"></div>
+      <div class="bench-notice" id="benchNotice" role="status" aria-live="polite">이번 단계는 쉬어요. 친구들을 응원해 주세요!</div>
+
+      <div class="help-overlay" id="helpOverlay">
+        <div class="help-card" role="dialog" aria-labelledby="helpTitle">
+          <h2 id="helpTitle">이렇게 해요</h2>
+          <div class="help-sub" id="helpSub"></div>
+          <ul class="help-list">
+            <li><span class="help-pic"><span class="key" aria-hidden="true">←</span><span class="key" aria-hidden="true">→</span></span><span>← → 로 걸어요. (A, D 도 돼요)</span></li>
+            <li><span class="help-pic"><span class="key" aria-hidden="true">↑</span></span><span>↑ 로 점프해요. (W, 스페이스 도 돼요)</span></li>
+            <li><span class="help-pic"><span class="key" aria-hidden="true">↓</span></span><span>↓ 로 바로 앞 블록을 머리 위로 들고, 다시 ↓ 로 앞 칸에 내려놓아요. (S, 들기 버튼도 돼요)</span></li>
+            <li><span class="help-pic"><span class="ico ico-stack" aria-hidden="true"><i></i><i></i></span></span><span>친구 머리 위, 친구가 든 블록 위에 올라설 수 있어요.</span></li>
+            <li><span class="help-pic"><span class="ico ico-heavy" aria-hidden="true">무거움</span></span><span>무거운 블록은 들 수 없어요. 둘이 같이 밀어요.</span></li>
+            <li><span class="help-pic"><span class="ico ico-socket" aria-hidden="true">5</span></span><span>정답 칸을 맞는 블록으로 채우면 출구가 열려요.</span></li>
+            <li><span class="help-pic"><span class="ico ico-exit" aria-hidden="true">출구</span></span><span>모두 출구에 들어가면 성공!</span></li>
+          </ul>
+          <button class="btn-join" id="btnHelpClose" type="button">알겠어요</button>
+        </div>
+      </div>
+
+      <div class="game-state-banner" id="gameStateBanner" role="status" aria-live="polite">
+        <div class="game-state-card">
+          <strong id="gameStateTitle"></strong><span id="gameStateMessage"></span>
+          <button class="btn-join banner-btn" id="btnBannerAction" type="button" hidden>다른 모둠 고르기</button>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ─────────────────────────────────────────── -->
-  <!--             STUDENT PICO CLIENT SCRIPT      -->
-  <!-- ─────────────────────────────────────────── -->
   <script src="tg-client.js"></script>
+  <script src="engine.js"></script>
+  <script src="render.js"></script>
   <script>
+    // 이 화면은 판을 계산하지 않는다. 서버가 보내는 SNAPSHOT(초당 20번)을 0.1초 늦춰 부드럽게 그리고, 키 입력만 INPUT으로 보낸다.
+    const E = PicoEngine;
+    const FULL_W = E.COLS * E.CELL;
+    const FULL_H = E.ROWS * E.CELL;
+    const INTERP_DELAY_MS = 100;
+    const SNAP_JUMP = 2 * E.CELL; // 이보다 멀리 움직였으면 보간하지 않고 바로 옮긴다
+    const R = PicoRender;
+    const SUBJECT_KO = { MATH: '수학', KOREAN: '국어', SCIENCE: '과학', SOCIAL: '사회', ENGLISH: '영어', CUSTOM: '선생님 맵' };
+    const $ = (id) => document.getElementById(id);
+
     // 이름과 사람 구분은 관문이 알려 준다(TgClient.me). 이름·코드 입력도 접속 주소도 없다.
     let sock = null;
     let myName = TgClient.me ? TgClient.me.display_name : '';
     let myGroupId = 0; // 0: 아직 모둠에 들어가지 않았다
     let currentStage = 1;
-    let stageStartTime = 0;
-    let stageElapsedSeconds = 0;
-    let isStageRunning = false;
     let isSessionEnded = false;
     let lastRunId = null;
-    let engineDirty = true; // 게임 화면이 다른 모둠·다른 판의 것이라 새로 그려야 한다
-    let pendingClear = false; // 클리어를 보냈지만 서버의 확인(ROOM_STAGE_CLEARED_ANNOUNCEMENT)이 아직 없다
     let stopped = false; // 같은 계정이 다른 화면에서 열렸다
 
-    document.getElementById('myNameText').textContent = myName || '-';
+    // 판 상태(서버가 정한 것을 보여 주기만 한다)
+    let world = null;        // PicoEngine.createWorld(map) + applySnapshot
+    let roster = {};         // slot -> {name, color}
+    let mySlot = null;       // 내 캐릭터의 slot (없으면 null)
+    let stageId = 0;
+    let attempt = 0;
+    let running = false;     // 진행 중인 판이 있다(입력을 보낸다)
+    let cleared = false;
+    let timeUp = false;      // 시간이 다 됐다(선생님 안내를 기다린다)
+    let benched = false;     // 선생님이 이번 단계에서 쉬게 했다(입력을 보내지 않는다)
+    let snaps = [];          // [{at, s}] 받은 순서대로(도착 시각 포함)
+    let mapInfo = { title: '', subject: '' };
+    let timeLimit = 0;
+    let elapsedBase = 0;     // STAGE_START_SIGNAL의 elapsedSeconds
+    let elapsedAt = 0;       // 그 신호를 받은 때(Date.now())
+    let helpShown = false;   // 조작법 카드는 처음 시작할 때 한 번 자동으로 연다
+    let view = { k: 1, dpr: 1, cssW: 0, cssH: 0 };
+
+    $('myNameText').textContent = myName || '-';
+
+    const subjectKo = (s) => SUBJECT_KO[String(s || '').toUpperCase()] || s || '';
+    const gameActive = () => $('screenGame').classList.contains('active');
 
     function switchScreen(screenId) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-      const target = document.getElementById('screen' + screenId.charAt(0).toUpperCase() + screenId.slice(1));
+      const target = $('screen' + screenId.charAt(0).toUpperCase() + screenId.slice(1));
       if (target) target.classList.add('active');
+      if (gameActive()) { layout(); requestDraw(); }
     }
 
     function setServerStatus(ok, message) {
-      const dot = document.getElementById('picoServerStatusDot');
-      const text = document.getElementById('picoServerStatusText');
-      const btn = document.getElementById('btnEnterRoom');
-      dot.style.background = ok ? '#2a9d8f' : '#ef4444';
-      text.innerText = message;
-      text.style.color = ok ? '#2a9d8f' : '#ef4444';
-      btn.disabled = !ok;
+      const text = $('picoServerStatusText');
+      $('picoServerStatusDot').style.background = ok ? '#2f9a45' : '#f4352f';
+      text.textContent = message;
+      text.style.color = ok ? '#5c6066' : '#c4281f';
+      $('btnEnterRoom').disabled = !ok;
     }
 
     function showLobbyError(message) {
-      const errBox = document.getElementById('lobbyErrorText');
-      errBox.innerText = message;
+      const errBox = $('lobbyErrorText');
+      errBox.textContent = message || '';
       errBox.style.display = message ? 'block' : 'none';
     }
 
@@ -432,10 +480,11 @@
       return !!sock && sock.send(JSON.stringify(obj));
     }
 
-    // ─── 1. 실시간 연결 (TgClient.socket: 끊기면 스스로 다시 붙는다. 붙어 있는 동안 주기적인 요청은 없다) ───
+    // ─── 1. 실시간 연결 (TgClient.socket: 끊기면 스스로 다시 붙는다) ───
     function connect() {
       sock = TgClient.socket('ws/student', {
         onopen: () => {
+          lastSent = null;
           sendEvent({ event: 'STUDENT_HELLO' });
         },
         onmessage: (e) => {
@@ -448,17 +497,15 @@
             // 같은 계정이 다른 화면에서 열렸다: 이 화면은 멈춘다(다시 붙으면 서로 밀어내기 때문).
             stopped = true;
             sock.close();
-            isStageRunning = false;
-            if (engine) engine.clearInput();
+            running = false;
+            releaseInput();
             setServerStatus(false, '다른 화면에서 접속해서 이 화면은 멈췄어요.');
             showLobbyError('다른 화면에서 접속해서 이 화면은 멈췄어요.');
             switchScreen('Lobby');
             return;
           }
           setServerStatus(false, '연결이 끊겼어요. 다시 연결하는 중...');
-          if (isStageRunning && !isSessionEnded) {
-            showTeacherToast('⚠️ 서버와의 연결이 끊어졌습니다. 다시 연결하는 중입니다.');
-          }
+          if (running && !isSessionEnded) showToast('서버와 연결이 끊어졌어요. 다시 연결하는 중이에요.', 6000);
         },
       });
     }
@@ -467,8 +514,8 @@
     // ─── 2. 모둠 고르기 ───
     function enterRoom() {
       showLobbyError('');
-      const gid = parseInt(document.getElementById('selectGroup').value, 10);
-      if (!sendEvent({ event: 'JOIN_GROUP_REQUEST', groupId: gid, colorIndex: gid % 4 })) {
+      const gid = parseInt($('selectGroup').value, 10);
+      if (!sendEvent({ event: 'JOIN_GROUP_REQUEST', groupId: gid })) {
         showLobbyError('아직 연결 중이에요. 잠시 뒤에 다시 눌러 주세요.');
       }
     }
@@ -477,19 +524,30 @@
       sendEvent({ event: 'LEAVE_GROUP' });
     }
 
+    function resetStage() {
+      running = false;
+      cleared = false;
+      timeUp = false;
+      setBenched(false);
+      world = null;
+      roster = {};
+      mySlot = null;
+      snaps = [];
+      releaseInput();
+      hideGameState();
+      closeHelp();
+    }
+
     function backToLobby(message) {
       myGroupId = 0;
-      engineDirty = true;
-      isStageRunning = false;
-      pendingClear = false;
-      if (engine) engine.clearInput();
-      hideGameState();
+      isSessionEnded = false;
+      resetStage();
       showLobbyError(message || '');
       switchScreen('Lobby');
     }
 
     function markClosedGroups(closed) {
-      const select = document.getElementById('selectGroup');
+      const select = $('selectGroup');
       for (const option of select.options) {
         const base = option.dataset.label || option.text;
         option.dataset.label = base;
@@ -499,559 +557,561 @@
       }
     }
 
-    function setUnitText(subject, unitTitle) {
-      if (unitTitle) document.getElementById('waitingUnitText').innerText = `${subject || '수학'}: ${unitTitle}`;
-    }
+
+    function setStagePill(n) { $('hudStagePill').textContent = `${n}단계`; }
 
     // ─── 3. 서버가 보내는 것 ───
     function handleServerEvent(msg) {
+      if (msg.event === 'CLOSED_GROUPS') { markClosedGroups(msg.closedGroups); return; }
       if (msg.event === 'HELLO_OK') {
         if (lastRunId && lastRunId !== msg.run_id) {
           // 선생님이 방을 다시 열었다: 새 판이다.
-          isSessionEnded = false;
           backToLobby('선생님이 새 판을 열었어요. 모둠을 다시 골라 주세요.');
         }
         lastRunId = msg.run_id;
         myName = msg.studentName || myName;
-        document.getElementById('myNameText').textContent = myName || '-';
+        $('myNameText').textContent = myName || '-';
         markClosedGroups(msg.closedGroups);
-        setUnitText(msg.subject, msg.unitTitle);
         setServerStatus(true, '선생님 서버 연결됨');
         if (!msg.hasGroup && myGroupId && !isSessionEnded) backToLobby('모둠에서 나왔어요. 다시 골라 주세요.');
       } else if (msg.event === 'JOIN_GROUP_SUCCESS') {
-        if (myGroupId !== msg.groupId) engineDirty = true; // 다른 모둠의 게임이 남아 있으면 안 된다
+        if (myGroupId !== msg.groupId) resetStage(); // 다른 모둠의 판이 남아 있으면 안 된다
         myGroupId = msg.groupId;
         isSessionEnded = false;
         currentStage = msg.currentStage || 1;
-        document.getElementById('waitGroupNameText').innerText = `${myGroupId}모둠 대기실`;
-        document.getElementById('hudGroupName').innerText = `${myGroupId}모둠`;
-        document.getElementById('hudStagePill').innerText = `STAGE ${currentStage}`;
-        setUnitText(msg.subject, msg.unitTitle);
+        $('waitGroupNameText').textContent = `${myGroupId}모둠 대기실`;
+        $('hudGroupName').textContent = `${myGroupId}모둠`;
+        setStagePill(currentStage);
         renderMemberList(msg.members || []);
         showLobbyError('');
-        if (document.getElementById('screenLobby').classList.contains('active')) switchScreen('waiting');
+        if ($('screenLobby').classList.contains('active')) switchScreen('waiting');
       } else if (msg.event === 'JOIN_GROUP_REJECTED') {
-        showLobbyError(msg.message || '이 모둠에는 들어갈 수 없어요.');
+        showLobbyError(msg.code === 'GROUP_FULL'
+          ? '이 모둠은 6명이 다 찼어요. 다른 모둠을 골라 주세요.'
+          : (msg.message || '이 모둠에는 들어갈 수 없어요.'));
         switchScreen('Lobby');
       } else if (msg.event === 'LEFT_GROUP') {
         backToLobby('');
       } else if (msg.event === 'NEW_PLAYER_JOINED' || msg.event === 'PLAYER_DISCONNECTED') {
         renderMemberList(msg.members || []);
       } else if (msg.event === 'SESSION_CONFIG_CHANGED') {
-        setUnitText(msg.subject, msg.unitTitle);
       } else if (msg.event === 'STAGE_START_SIGNAL') {
-        // 교사가 관제 화면에서 시작을 누른 순간(또는 다시 붙었을 때 진행 중인 판) 인게임 전환
-        currentStage = msg.stageId || currentStage;
-        document.getElementById('hudStagePill').innerText = `STAGE ${currentStage}`;
-        if (msg.resume && engine && engine.stageCleared) {
-          // 이 화면은 이미 클리어했다. 서버가 아직 모르면(연결이 끊겨 있었다) 다시 알린다.
-          if (pendingClear) sendEvent({ event: 'STAGE_CLEARED_EVENT', elapsedSeconds: stageElapsedSeconds });
-          return;
-        }
-        startGameEngine({ resume: Boolean(msg.resume), elapsedSeconds: Number(msg.elapsedSeconds) || 0 });
+        onStageSignal(msg, true);
       } else if (msg.event === 'STAGE_PAUSE_SIGNAL') {
-        ensureEngine();
-        if (engineDirty) { engine.initStage(); engineDirty = false; }
-        switchScreen('game');
-        isStageRunning = false;
-        stageElapsedSeconds = Math.max(0, Number(msg.elapsedSeconds) || 0);
-        engine.clearInput();
-        showGameState('일시 정지', '선생님이 게임을 잠시 멈췄어요. 시작 안내가 올 때까지 기다려 주세요.');
+        onStageSignal(msg, false);
+      } else if (msg.event === 'SNAPSHOT') {
+        onSnapshot(msg);
+      } else if (msg.event === 'ROSTER') {
+        if (world && Number(msg.stageId) === stageId && Number(msg.attempt) === attempt) { roster = msg.roster || {}; requestDraw(); }
+      } else if (msg.event === 'STAGE_EVENT') {
+        onStageEvent(msg);
+      } else if (msg.event === 'STAGE_TIME_UP') {
+        onTimeUp(msg);
+      } else if (msg.event === 'STAGE_CLEARED') {
+        onStageCleared(msg);
       } else if (msg.event === 'STAGE_END_SIGNAL') {
-        isStageRunning = false;
-        isSessionEnded = true;
-        myGroupId = 0;
-        engineDirty = true;
-        pendingClear = false;
-        if (engine) engine.clearInput();
-        const endMessage = msg.message || '선생님이 이 모둠의 게임을 종료했습니다.';
-        if (document.getElementById('screenWaiting').classList.contains('active')) {
-          isSessionEnded = false;
-          showLobbyError(endMessage);
-          switchScreen('Lobby');
+        const endMessage = msg.message || '선생님이 이 모둠의 게임을 종료했어요.';
+        running = false;
+        releaseInput();
+        if ($('screenWaiting').classList.contains('active') || $('screenLobby').classList.contains('active')) {
+          backToLobby(endMessage);
         } else {
-          showGameState('게임 종료', `${endMessage} ThinkGrow로 돌아가는 버튼을 눌러 나가세요.`);
+          isSessionEnded = true;
+          myGroupId = 0;
+          showGameState('게임이 끝났어요', endMessage, { label: '다른 모둠 고르기', onClick: () => backToLobby('') });
         }
-      } else if (msg.event === 'ROOM_STAGE_CLEARED_ANNOUNCEMENT') {
-        pendingClear = false;
       } else if (msg.event === 'TEACHER_COMMAND') {
-        // 교사의 원격 힌트 또는 문 열기 개입
-        if (msg.action === 'SEND_HINT') {
-          showTeacherToast(`💡 선생님 힌트: ${msg.message}`);
-        } else if (msg.action === 'FORCE_OPEN_DOOR') {
-          showTeacherToast(`🚪 선생님이 원격으로 문을 열어주었습니다!`);
-          if (engine) engine.forceOpenDoors();
-        }
+        if (msg.action === 'SEND_HINT') showToast(`선생님 힌트: ${msg.message || ''}`, 7000);
+        else if (msg.action === 'FORCE_OPEN_DOOR') showToast('선생님이 문을 열어 주셨어요!', 5000);
+        else if (msg.action === 'RESET_BLOCKS') showToast('선생님이 블록을 제자리로 돌려 주셨어요.', 5000);
+        else if (msg.action === 'RESTART_STAGE') showToast('선생님이 이 단계를 처음부터 다시 시작했어요.', 5000);
+        else if (msg.action === 'BENCHED') { setBenched(true); releaseInput(); }
+        else if (msg.action === 'UNBENCHED') { setBenched(false); sendInput(true); showToast('다시 함께해요! 힘내요.', 4000); }
       } else if (msg.event === 'ERROR') {
-        showTeacherToast(msg.message || '문제가 생겼어요.');
+        const text = msg.message || '문제가 생겼어요.';
+        if ($('screenLobby').classList.contains('active')) showLobbyError(text);
+        showToast(text, 6000);
       }
     }
 
     function renderMemberList(members) {
-      const container = document.getElementById('waitingMemberList');
+      const container = $('waitingMemberList');
       container.innerHTML = '';
       members.forEach(m => {
         const tag = document.createElement('span');
         tag.className = 'member-tag';
-        tag.innerText = m.name;
+        tag.textContent = m.name;
         container.appendChild(tag);
       });
     }
 
     let toastTimer = null;
-    function showTeacherToast(msg) {
-      const toast = document.getElementById('teacherToast');
-      toast.innerText = msg;
-      toast.style.display = 'block';
+    function showToast(msg, ms) {
+      const toast = $('teacherToast');
+      toast.textContent = msg;
+      toast.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 6000);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), ms || 4000);
     }
 
-    function showGameState(title, message) {
-      document.getElementById('gameStateTitle').innerText = title;
-      document.getElementById('gameStateMessage').innerText = message;
-      document.getElementById('gameStateBanner').classList.add('visible');
+    let bannerAction = null;
+    function showGameState(title, message, action) {
+      $('gameStateTitle').textContent = title;
+      $('gameStateMessage').textContent = message;
+      bannerAction = action || null;
+      const btn = $('btnBannerAction');
+      btn.hidden = !action;
+      if (action) btn.textContent = action.label;
+      $('gameStateBanner').classList.add('visible');
     }
 
     function hideGameState() {
-      document.getElementById('gameStateBanner').classList.remove('visible');
+      bannerAction = null;
+      $('btnBannerAction').hidden = true;
+      $('gameStateBanner').classList.remove('visible');
     }
+    $('btnBannerAction').addEventListener('click', () => { if (bannerAction) bannerAction.onClick(); });
 
-    // ─── 4. 인게임 2D 협동 물리 엔진 ───
-    let engine = null;
-
-    function ensureEngine() {
-      if (engine) return;
-      engine = new PicoStudentEngine(document.getElementById('gameCanvas'));
-      engineDirty = true;
-      function loop() {
-        engine.update();
-        engine.draw();
-        requestAnimationFrame(loop);
+    // ─── 4. 판: 시작·멈춤·스냅샷·이벤트 ───
+    // 목표 줄: 빈칸은 채워질 때까지 □, 채워지면 그 블록의 글자(world.sockets[i].filled는 블록 번호)
+    function goalText(w) {
+      if (!w || !w.sockets.length) return '모두 출구로!';
+      const sorted = w.sockets.slice().sort((a, b) => a.cy - b.cy || a.cx - b.cx);
+      const word = (s) => {
+        if (!s.hidden) return s.token;
+        const blk = s.filled >= 0 ? w.blocks[s.filled] : null;
+        return blk ? blk.text : '□';
+      };
+      if (sorted.every(s => s.hidden && s.filled < 0)) return '목표: 낱말을 순서대로 맞추고 모두 출구로!';
+      const tokens = sorted.map(word).filter(Boolean);
+      if (!tokens.length) return '정답 칸을 채우고 모두 출구로!';
+      // complete only when every socket really holds a block (printed words are already in theirs)
+      if (sorted.every(s => s.filled >= 0)) return `완성! ${tokens.join(' ')} · 모두 출구로!`;
+      return `목표: 「${tokens.join(' ')}」 완성하고 모두 출구로!`;
+    }
+    /** Put text in el with the 「...」 part in <b> (orange); textContent stays exactly the text. */
+    function setQuoted(el, text) {
+      el.textContent = '';
+      for (const part of String(text).split(/(「[^」]*」)/)) {
+        if (!part) continue;
+        if (part.startsWith('「')) { const b = document.createElement('b'); b.textContent = part; el.appendChild(b); }
+        else el.appendChild(document.createTextNode(part));
       }
-      requestAnimationFrame(loop);
+    }
+    let lastGoal = '';
+    function updateGoal() {
+      const text = goalText(world);
+      if (text === lastGoal) return;
+      lastGoal = text;
+      setQuoted($('hudQuizGoal'), text);
+    }
+    // the group's characters, top right on a wide screen (who is here, which colour is me)
+    let lastRoster = '';
+    function updateRoster() {
+      const players = world ? world.players.slice().sort((a, b) => a.slot - b.slot) : [];
+      const key = players.map(p => `${p.slot}:${p.name}:${p.color}:${p.active ? 1 : 0}`).join('|') + `#${mySlot}`;
+      if (key === lastRoster) return;
+      lastRoster = key;
+      const box = $('hudRoster');
+      box.textContent = '';
+      for (const p of players) {
+        const chip = document.createElement('span');
+        if (p.slot === mySlot) chip.className = 'me';
+        else if (!p.active) chip.className = 'away';
+        const sw = document.createElement('i');
+        sw.style.background = R.PLAYER_COLORS[((Number(p.color) || 0) % 6 + 6) % 6];
+        chip.appendChild(sw);
+        chip.appendChild(document.createTextNode(R.shortName(p.name) + (p.slot === mySlot ? ' (나)' : '')));
+        box.appendChild(chip);
+      }
     }
 
-    function startGameEngine({ resume = false, elapsedSeconds = 0 } = {}) {
-      switchScreen('game');
-      ensureEngine();
-      // 이어 하기(resume)여도 이 화면에 그려 둔 게임이 없거나 다른 모둠의 것이면 새로 시작한다.
-      if (!resume || engineDirty) engine.initStage();
-      engineDirty = false;
+    // 내 캐릭터 바로 옆(가로로 한 칸 안, 같은 높이)에 있는, 잠기지 않은 글자 블록(withStone: 글자 없는 돌도)
+    function blockInFront(withStone) {
+      if (!world || mySlot === null) return null;
+      const me = world.players.find(p => p.slot === mySlot);
+      if (!me) return null;
+      let best = null;
+      let bestGap = Infinity;
+      for (const b of world.blocks) {
+        if (b.locked || b.fixed || b.carriedBy >= 0 || (b.text === '' && !withStone)) continue;
+        const gap = Math.max(b.x - (me.x + me.w), me.x - (b.x + b.w), 0);
+        const overlapY = Math.min(me.y + me.h, b.y + b.h) - Math.max(me.y, b.y);
+        if (gap <= E.CELL && overlapY >= 12 && gap < bestGap) { best = b; bestGap = gap; }
+      }
+      return best;
+    }
+    const nearBlock = () => blockInFront(false);
+    let lastNear = null;
+    function updateNearBlock() {
+      const held = myCarrying();
+      const b = held >= 0 ? null : nearBlock();
+      const heldText = held >= 0 ? world.blocks[held].text : '';
+      const text = held >= 0 ? (heldText ? `들고 있는 블록: 「${heldText}」` : '들고 있는 블록: 돌') : b ? `앞에 있는 블록: 「${b.text}」` : '';
+      const grabBtn = $('btnTouchGrab');
+      if (grabBtn.classList.contains('holding') !== (held >= 0)) {
+        grabBtn.classList.toggle('holding', held >= 0);
+        grabBtn.textContent = held >= 0 ? '놓기' : '들기';
+        grabBtn.setAttribute('aria-label', held >= 0 ? '내려놓기' : '들기');
+      }
+      if (text === lastNear) return;
+      lastNear = text;
+      const el = $('hudNearBlock');
+      setQuoted(el, text);
+      el.classList.toggle('none', !text);
+    }
+
+    function setBenched(on) {
+      benched = !!on;
+      $('benchNotice').classList.toggle('visible', benched);
+    }
+
+    function onStageSignal(msg, isStart) {
+      if (!myGroupId) return; // 모둠에서 나온 뒤에 늦게 온 신호
+      stageId = Number(msg.stageId) || stageId;
+      attempt = Number(msg.attempt) || 0;
+      currentStage = stageId || currentStage;
+      setStagePill(currentStage);
+      try {
+        world = E.createWorld(msg.map);
+      } catch (err) {
+        world = null;
+        showToast('이 판을 불러오지 못했어요. 선생님께 알려 주세요.', 8000);
+        return;
+      }
+      mapInfo = { title: (msg.map && msg.map.title) || '', subject: (msg.map && msg.map.subject) || '' };
+      timeLimit = Number(msg.timeLimit != null ? msg.timeLimit : (msg.map && msg.map.time_limit)) || 0;
+      roster = msg.roster || {};
+      mySlot = msg.you === undefined ? null : msg.you;
+      snaps = [];
+      if (msg.snapshot) pushSnap(msg.snapshot);
+      elapsedBase = Math.max(0, Number(msg.elapsedSeconds) || 0);
+      elapsedAt = Date.now();
+      lastGoal = '';
+      lastNear = null;
+      updateGoal();
+      const hasWords = world.blocks.some(b => !b.fixed && b.text !== '');
+      $('hudNearBlock').hidden = !hasWords;
+      $('hudNearBlock').textContent = '';
+      $('hudNearBlock').classList.add('none');
+      lastNear = '';
+      timeUp = false;
+      setBenched(msg.benched === true);
+      $('helpSub').textContent = [mapInfo.subject === 'CUSTOM' ? '' : subjectKo(mapInfo.subject), mapInfo.title].filter(Boolean).join(' · ');
+      cleared = !!(msg.snapshot && (msg.snapshot.x & 2));
       isSessionEnded = false;
       hideGameState();
-      isStageRunning = true;
-      stageElapsedSeconds = resume ? Math.max(0, elapsedSeconds) : 0;
-      stageStartTime = Date.now();
+      switchScreen('game');
+      if (cleared) {
+        running = false;
+        releaseInput();
+        showGameState('탈출 성공!', '선생님이 다음 단계를 시작할 때까지 기다려요.');
+      } else if (isStart) {
+        running = true;
+        sendInput(true);
+        if (!helpShown && !msg.resume) { helpShown = true; openHelp(); }
+      } else {
+        running = false;
+        releaseInput();
+        showGameState('잠깐 멈춤', '선생님이 게임을 잠시 멈췄어요. 다시 시작할 때까지 기다려 주세요.');
+      }
+      tickTimer();
+      requestDraw();
     }
 
-    class PicoStudentEngine {
-      constructor(canvas) {
-        this.canvas = canvas;
-        this.ctx = canvas.getContext('2d');
-        this.CELL_SIZE = 36;
-        this.COLS = 32;
-        this.ROWS = 18;
+    /** 서버가 판을 멈췄다: 입력을 보내지 않고 선생님 안내를 기다린다. 다음 STAGE_START_SIGNAL이 오면 지워진다. */
+    function onTimeUp(msg) {
+      if (!world || Number(msg.stageId) !== stageId) return;
+      timeUp = true;
+      elapsedBase = Math.max(0, Number(msg.elapsedSeconds) || elapsedNow());
+      if (Number(msg.timeLimit) > 0) timeLimit = Number(msg.timeLimit);
+      running = false;
+      releaseInput();
+      showGameState('⏰ 시간이 다 됐어요!', '선생님 안내를 기다려요.');
+      tickTimer();
+      requestDraw(400);
+    }
 
-        this.grid = Array(this.ROWS).fill().map(() => Array(this.COLS).fill(0));
-        this.keys = {};
-        this.stageCleared = false;
+    function onSnapshot(msg) {
+      if (!world || Number(msg.stageId) !== stageId || Number(msg.attempt) !== attempt || !msg.s) return;
+      const last = snaps[snaps.length - 1];
+      if (last && msg.s.t < last.s.t) return; // 순서가 뒤바뀐 낡은 상태
+      pushSnap(msg.s);
+      requestDraw();
+    }
 
-        this.players = [];
-        this.blocks = [];
-        this.doors = [];
-        this.switches = [];
-        this.sockets = [];
-        this.exitDoor = { x: 29, y: 15 };
+    function pushSnap(s) {
+      snaps.push({ at: performance.now(), s });
+      if (snaps.length > 12) snaps.shift();
+    }
 
-        this.initInput();
-        this.resize();
-        window.addEventListener('resize', () => this.resize());
-      }
-
-      resize() {
-        this.canvas.width = window.innerWidth;
-        this.canvas.height = window.innerHeight;
-        this.scaleX = this.canvas.width / (this.COLS * this.CELL_SIZE);
-        this.scaleY = this.canvas.height / (this.ROWS * this.CELL_SIZE);
-      }
-
-      initInput() {
-        window.addEventListener('keydown', (e) => {
-          this.keys[e.code] = true;
-          if (e.code === 'KeyR') this.initStage();
-        });
-        window.addEventListener('keyup', (e) => {
-          this.keys[e.code] = false;
-        });
-
-        // 모바일 가상 버튼 바인딩
-        const bindTouch = (id, code) => {
-          const btn = document.getElementById(id);
-          if (!btn) return;
-          btn.addEventListener('touchstart', (e) => { e.preventDefault(); this.keys[code] = true; });
-          btn.addEventListener('touchend', (e) => { e.preventDefault(); this.keys[code] = false; });
-        };
-        bindTouch('btnTouchLeft', 'ArrowLeft');
-        bindTouch('btnTouchRight', 'ArrowRight');
-        bindTouch('btnTouchJump', 'ArrowUp');
-        document.getElementById('btnTouchReset')?.addEventListener('touchstart', (e) => {
-          e.preventDefault();
-          this.initStage();
-        });
-      }
-
-      initStage() {
-        this.stageCleared = false;
-        this.grid = Array(this.ROWS).fill().map(() => Array(this.COLS).fill(0));
-
-        // 기본 바닥 (행 17)
-        for (let c = 0; c < this.COLS; c++) this.grid[this.ROWS - 1][c] = 1;
-
-        // 중앙 절벽은 현재 점프 물리로 넘을 수 있는 2칸 높이로 둔다.
-        for (let r = 15; r < this.ROWS - 1; r++) {
-          for (let c = 10; c <= 12; c++) this.grid[r][c] = 2;
-        }
-
-        // 플레이어블 캐릭터 2인 생성 (P1, P2 협동 스택 지원)
-        this.players = [
-          { id: 1, name: myName || "P1", color: "#E63946", x: 4 * this.CELL_SIZE, y: 15 * this.CELL_SIZE, w: 22, h: 28, vx: 0, vy: 0, onGround: false, facing: 1, ridingOn: null },
-          { id: 2, name: "친구 P2", color: "#1D3557", x: 5 * this.CELL_SIZE, y: 15 * this.CELL_SIZE, w: 22, h: 28, vx: 0, vy: 0, onGround: false, facing: 1, ridingOn: null }
-        ];
-
-        // 스위치 및 도어
-        this.switches = [{ x: 8 * this.CELL_SIZE, y: 16 * this.CELL_SIZE + 24, w: 26, h: 12, isPressed: false, linkedDoor: 0 }];
-        this.doors = [{ id: 0, x: 17 * this.CELL_SIZE, y: 13 * this.CELL_SIZE, w: 14, h: 4 * this.CELL_SIZE, openProgress: 0, open: false }];
-
-        // 정답 슬롯 (목표: 5 × 4 = 20)
-        this.sockets = [
-          { x: 22, y: 15, token: "5" },
-          { x: 23, y: 15, token: "×" },
-          { x: 24, y: 15, token: "4" },
-          { x: 25, y: 15, token: "=" },
-          { x: 26, y: 15, token: "20" }
-        ];
-
-        // 물리 블록
-        this.blocks = [
-          { text: "5", x: 6 * this.CELL_SIZE, y: 16 * this.CELL_SIZE, w: 30, h: 30, vx: 0, vy: 0, heavy: false, isLocked: false },
-          { text: "×", x: 11 * this.CELL_SIZE, y: 11 * this.CELL_SIZE, w: 30, h: 30, vx: 0, vy: 0, heavy: false, isLocked: false },
-          { text: "4", x: 14 * this.CELL_SIZE, y: 16 * this.CELL_SIZE, w: 30, h: 30, vx: 0, vy: 0, heavy: true, isLocked: false },
-          { text: "=", x: 19 * this.CELL_SIZE, y: 16 * this.CELL_SIZE, w: 30, h: 30, vx: 0, vy: 0, heavy: false, isLocked: false },
-          { text: "20", x: 20 * this.CELL_SIZE, y: 16 * this.CELL_SIZE, w: 30, h: 30, vx: 0, vy: 0, heavy: false, isLocked: false }
-        ];
-      }
-
-      forceOpenDoors() {
-        this.doors.forEach(d => { d.open = true; d.openProgress = 1; });
-      }
-
-      update() {
-        if (!isStageRunning) return;
-
-        // HUD 타이머 갱신
-        const elapsed = stageElapsedSeconds + (Date.now() - stageStartTime) / 1000;
-        const mins = Math.floor(elapsed / 60);
-        const secs = Math.floor(elapsed % 60);
-        const millis = Math.floor((elapsed % 1) * 100);
-        document.getElementById('hudTimer').innerText = 
-          `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}.${millis < 10 ? '0' : ''}${millis}`;
-
-        const gravity = 0.55;
-        const speed = 3.6;
-        const jumpPower = -10.5;
-
-        const p1 = this.players[0];
-        const p2 = this.players[1];
-
-        // 1. P1 입력 (방향키)
-        let p1Move = 0;
-        if (this.keys['ArrowLeft']) p1Move -= 1;
-        if (this.keys['ArrowRight']) p1Move += 1;
-        p1.vx = p1Move * speed;
-        if (p1Move !== 0) p1.facing = p1Move;
-
-        // P2 입력 (A, D - 2인 또는 보조 키)
-        let p2Move = 0;
-        if (this.keys['KeyA']) p2Move -= 1;
-        if (this.keys['KeyD']) p2Move += 1;
-        p2.vx = p2Move * speed;
-        if (p2Move !== 0) p2.facing = p2Move;
-
-        // 캐릭터 스택 속도 전파
-        if (p1.ridingOn === p2) p1.vx += p2.vx;
-        if (p2.ridingOn === p1) p2.vx += p1.vx;
-
-        // 점프
-        if ((this.keys['ArrowUp'] || this.keys['Space']) && p1.onGround) {
-          p1.vy = jumpPower;
-          p1.onGround = false;
-          p1.ridingOn = null;
-        }
-        if (this.keys['KeyW'] && p2.onGround) {
-          p2.vy = jumpPower;
-          p2.onGround = false;
-          p2.ridingOn = null;
-        }
-
-        // 2. 플레이어 물리 및 지형 충돌
-        this.players.forEach(p => {
-          p.vy += gravity;
-          p.x += p.vx;
-          this.collideX(p);
-
-          p.onGround = false;
-          p.y += p.vy;
-          this.collideY(p);
-        });
-
-        // 3. 인간 사다리 (Character Stacking)
-        p1.ridingOn = null;
-        if (p1.vy >= 0 && Math.abs((p1.x + p1.w/2) - (p2.x + p2.w/2)) < p2.w * 0.9) {
-          if (p1.y + p1.h >= p2.y && p1.y + p1.h <= p2.y + 10) {
-            p1.y = p2.y - p1.h;
-            p1.vy = 0;
-            p1.onGround = true;
-            p1.ridingOn = p2;
-          }
-        }
-
-        // 4. 블록 밀기 및 물리
-        this.blocks.forEach(b => {
-          if (b.isLocked) return;
-          b.vy += gravity;
-          b.vx *= 0.85;
-
-          this.players.forEach(p => {
-            if (this.overlap(p, b)) {
-              if (p.x + p.w / 2 < b.x + b.w / 2 && p.vx > 0) {
-                b.vx = b.heavy ? p.vx * 0.45 : p.vx * 0.85;
-                p.x = b.x - p.w;
-              } else if (p.x + p.w / 2 > b.x + b.w / 2 && p.vx < 0) {
-                b.vx = b.heavy ? p.vx * 0.45 : p.vx * 0.85;
-                p.x = b.x + b.w;
-              }
-            }
-          });
-
-          b.x += b.vx;
-          this.collideX(b);
-          b.y += b.vy;
-          this.collideY(b);
-
-          // 정답 슬롯 스냅
-          this.sockets.forEach(s => {
-            const sx = s.x * this.CELL_SIZE + 3;
-            const sy = s.y * this.CELL_SIZE + 3;
-            if (Math.hypot((b.x + b.w/2) - (sx + 15), (b.y + b.h/2) - (sy + 15)) < 18) {
-              b.x = sx;
-              b.y = sy;
-              b.vx = 0;
-              b.vy = 0;
-              b.isLocked = true;
-            }
-          });
-        });
-
-        // 5. 스위치 & 도어
-        this.switches.forEach(sw => {
-          let pressed = false;
-          this.players.forEach(p => { if (this.overlap(p, sw)) pressed = true; });
-          this.blocks.forEach(b => { if (this.overlap(b, sw)) pressed = true; });
-          sw.isPressed = pressed;
-
-          const door = this.doors[sw.linkedDoor];
-          if (door) door.open = pressed;
-        });
-
-        this.doors.forEach(dr => {
-          if (dr.open && dr.openProgress < 1) dr.openProgress = Math.min(1, dr.openProgress + 0.1);
-          else if (!dr.open && dr.openProgress > 0) dr.openProgress = Math.max(0, dr.openProgress - 0.1);
-        });
-
-        // 6. 탈출 도어 판정
-        const exitBox = { x: this.exitDoor.x * this.CELL_SIZE, y: this.exitDoor.y * this.CELL_SIZE - 20, w: 26, h: 56 };
-        if (!this.stageCleared && (this.overlap(p1, exitBox) || this.overlap(p2, exitBox))) {
-          this.onStageCleared(elapsed);
-        }
-      }
-
-      onStageCleared(elapsed) {
-        this.stageCleared = true;
-        isStageRunning = false;
-        stageElapsedSeconds = elapsed;
-        this.clearInput();
-        showTeacherToast('🎉 STAGE CLEAR! 기록이 선생님 대시보드로 전송되었습니다!');
-
-        // 서버가 받았다는 확인이 올 때까지 기억해 둔다(연결이 끊겨 있으면 다시 붙은 뒤에 다시 보낸다).
-        pendingClear = true;
-        sendEvent({ event: 'STAGE_CLEARED_EVENT', elapsedSeconds: elapsed });
-      }
-
-      clearInput() {
-        for (const code of Object.keys(this.keys)) this.keys[code] = false;
-      }
-
-      overlap(a, b) {
-        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-      }
-
-      collideX(entity) {
-        const leftCol = Math.floor(entity.x / this.CELL_SIZE);
-        const rightCol = Math.floor((entity.x + entity.w) / this.CELL_SIZE);
-        const topRow = Math.floor(entity.y / this.CELL_SIZE);
-        const bottomRow = Math.floor((entity.y + entity.h - 1) / this.CELL_SIZE);
-
-        for (let r = topRow; r <= bottomRow; r++) {
-          for (let c = leftCol; c <= rightCol; c++) {
-            if (r >= 0 && r < this.ROWS && c >= 0 && c < this.COLS) {
-              if (this.grid[r][c] === 1 || this.grid[r][c] === 2) {
-                if (entity.vx > 0) { entity.x = c * this.CELL_SIZE - entity.w; entity.vx = 0; }
-                else if (entity.vx < 0) { entity.x = (c + 1) * this.CELL_SIZE; entity.vx = 0; }
-              }
-            }
-          }
-        }
-
-        this.doors.forEach(dr => {
-          if (dr.openProgress < 0.8 && this.overlap(entity, dr)) {
-            if (entity.vx > 0) entity.x = dr.x - entity.w;
-            else if (entity.vx < 0) entity.x = dr.x + dr.w;
-            entity.vx = 0;
-          }
-        });
-      }
-
-      collideY(entity) {
-        const leftCol = Math.floor(entity.x / this.CELL_SIZE);
-        const rightCol = Math.floor((entity.x + entity.w - 1) / this.CELL_SIZE);
-        const topRow = Math.floor(entity.y / this.CELL_SIZE);
-        const bottomRow = Math.floor((entity.y + entity.h) / this.CELL_SIZE);
-
-        for (let r = topRow; r <= bottomRow; r++) {
-          for (let c = leftCol; c <= rightCol; c++) {
-            if (r >= 0 && r < this.ROWS && c >= 0 && c < this.COLS) {
-              if (this.grid[r][c] === 1 || this.grid[r][c] === 2) {
-                if (entity.vy > 0) { entity.y = r * this.CELL_SIZE - entity.h; entity.vy = 0; entity.onGround = true; }
-                else if (entity.vy < 0) { entity.y = (r + 1) * this.CELL_SIZE; entity.vy = 0; }
-              }
-            }
-          }
-        }
-      }
-
-      draw() {
-        const ctx = this.ctx;
-        ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-
-        ctx.save();
-        ctx.scale(this.scaleX, this.scaleY);
-
-        // 1. 지형
-        for (let r = 0; r < this.ROWS; r++) {
-          for (let c = 0; c < this.COLS; c++) {
-            if (this.grid[r][c] === 1) {
-              ctx.fillStyle = '#334155';
-              ctx.fillRect(c * this.CELL_SIZE, r * this.CELL_SIZE, this.CELL_SIZE, this.CELL_SIZE);
-              ctx.strokeStyle = '#475569';
-              ctx.strokeRect(c * this.CELL_SIZE, r * this.CELL_SIZE, this.CELL_SIZE, this.CELL_SIZE);
-            } else if (this.grid[r][c] === 2) {
-              ctx.fillStyle = '#1e293b';
-              ctx.fillRect(c * this.CELL_SIZE, r * this.CELL_SIZE, this.CELL_SIZE, this.CELL_SIZE);
-              ctx.strokeStyle = '#64748b';
-              ctx.strokeRect(c * this.CELL_SIZE, r * this.CELL_SIZE, this.CELL_SIZE, this.CELL_SIZE);
-            }
-          }
-        }
-
-        // 2. 스위치
-        this.switches.forEach(sw => {
-          ctx.fillStyle = sw.isPressed ? '#2a9d8f' : '#e76f51';
-          const offsetY = sw.isPressed ? 4 : 0;
-          ctx.fillRect(sw.x, sw.y + offsetY, sw.w, sw.h - offsetY);
-        });
-
-        // 3. 도어
-        this.doors.forEach(dr => {
-          ctx.fillStyle = '#475569';
-          const currentH = dr.h * (1 - dr.openProgress);
-          ctx.fillRect(dr.x, dr.y, dr.w, currentH);
-        });
-
-        // 4. 출구 포털
-        ctx.fillStyle = '#2a9d8f';
-        ctx.fillRect(this.exitDoor.x * this.CELL_SIZE + 4, this.exitDoor.y * this.CELL_SIZE - 20, 24, 56);
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 11px sans-serif';
-        ctx.fillText('EXIT', this.exitDoor.x * this.CELL_SIZE + 5, this.exitDoor.y * this.CELL_SIZE - 4);
-
-        // 5. 정답 소켓
-        this.sockets.forEach(sc => {
-          ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(sc.x * this.CELL_SIZE + 3, sc.y * this.CELL_SIZE + 3, this.CELL_SIZE - 6, this.CELL_SIZE - 6);
-          ctx.fillStyle = '#64748b';
-          ctx.font = 'bold 12px sans-serif';
-          ctx.fillText(sc.token, sc.x * this.CELL_SIZE + 10, sc.y * this.CELL_SIZE + 22);
-        });
-
-        // 6. 물리 블록
-        this.blocks.forEach(b => {
-          ctx.fillStyle = b.heavy ? '#475569' : '#e9d8a6';
-          if (b.isLocked) ctx.fillStyle = '#10b981';
-          ctx.fillRect(b.x, b.y, b.w, b.h);
-          ctx.strokeStyle = '#1e293b';
-          ctx.strokeRect(b.x, b.y, b.w, b.h);
-          ctx.fillStyle = b.heavy || b.isLocked ? '#fff' : '#111';
-          ctx.font = 'bold 14px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(b.text, b.x + b.w / 2, b.y + b.h / 2 + 5);
-          ctx.textAlign = 'start';
-        });
-
-        // 7. 플레이어
-        this.players.forEach(p => {
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.roundRect(p.x, p.y, p.w, p.h, 6);
-          ctx.fill();
-          ctx.strokeStyle = '#fff';
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-
-          // 눈
-          ctx.fillStyle = '#fff';
-          const eyeOff = p.facing > 0 ? 4 : -4;
-          ctx.fillRect(p.x + p.w / 2 - 5 + eyeOff, p.y + 6, 4, 6);
-          ctx.fillRect(p.x + p.w / 2 + 2 + eyeOff, p.y + 6, 4, 6);
-          ctx.fillStyle = '#111';
-          ctx.fillRect(p.x + p.w / 2 - 4 + eyeOff, p.y + 8, 2, 3);
-          ctx.fillRect(p.x + p.w / 2 + 3 + eyeOff, p.y + 8, 2, 3);
-
-          ctx.fillStyle = '#fff';
-          ctx.font = 'bold 11px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(p.name, p.x + p.w / 2, p.y - 4);
-          ctx.textAlign = 'start';
-        });
-
-        // 8. 클리어 배너
-        if (this.stageCleared) {
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-          ctx.fillRect(0, (this.ROWS * this.CELL_SIZE) / 2 - 50, this.COLS * this.CELL_SIZE, 100);
-          ctx.fillStyle = '#22c55e';
-          ctx.font = 'bold 28px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('🎉 STAGE CLEAR! 목표 완수!', (this.COLS * this.CELL_SIZE) / 2, (this.ROWS * this.CELL_SIZE) / 2);
-          ctx.fillStyle = '#cbd5e1';
-          ctx.font = '14px sans-serif';
-          ctx.fillText('선생님이 다음 스테이지를 시작할 때까지 잠시 대기하세요.', (this.COLS * this.CELL_SIZE) / 2, (this.ROWS * this.CELL_SIZE) / 2 + 30);
-          ctx.textAlign = 'start';
-        }
-
-        ctx.restore();
+    function onStageEvent(msg) {
+      if (msg.kind === 'socket_wrong') {
+        const t = msg.text != null && msg.text !== '' ? msg.text : msg.token;
+        showToast(t ? `「${t}」은 여기 들어갈 블록이 아니에요` : '이 블록은 여기 들어갈 수 없어요', 3500);
+      } else if (msg.kind === 'block_returned') {
+        showToast('블록이 제자리로 돌아갔어요', 3500);
+      } else if (msg.kind === 'exit_open') {
+        showToast('출구가 열렸어요! 모두 출구로!', 4500);
       }
     }
+
+    function onStageCleared(msg) {
+      running = false;
+      cleared = true;
+      releaseInput();
+      elapsedBase = elapsedNow();
+      if (msg.nextStage) { currentStage = msg.nextStage; setStagePill(currentStage); }
+      showGameState(`탈출 성공!${msg.clearTimeStr ? ` (${msg.clearTimeStr})` : ''}`, '선생님이 다음 단계를 시작할 때까지 기다려요.');
+      tickTimer();
+      requestDraw(400);
+    }
+
+    // ─── 5. 시간 표시(보여 주기만 한다) ───
+    const fmt = (sec) => {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    };
+    function elapsedNow() { return running ? elapsedBase + (Date.now() - elapsedAt) / 1000 : elapsedBase; }
+    function tickTimer() {
+      const el = elapsedNow();
+      $('hudTimerMain').textContent = fmt(el);
+      const left = $('hudTimerLeft');
+      if (timeLimit > 0) {
+        const r = Math.max(0, Math.ceil(timeLimit - el));
+        left.hidden = false;
+        left.textContent = `남은 ${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`;
+      } else {
+        left.hidden = true;
+      }
+    }
+    setInterval(() => { if (running) tickTimer(); }, 250);
+
+    // ─── 6. 조작법 카드 ───
+    function openHelp() { $('helpOverlay').classList.add('visible'); $('btnHelpClose').focus(); }
+    function closeHelp() { $('helpOverlay').classList.remove('visible'); }
+    $('btnHelp').addEventListener('click', openHelp);
+    $('btnHelpClose').addEventListener('click', () => { closeHelp(); $('btnHelp').blur(); });
+
+    // ─── 7. 입력 ───
+    const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'grab', KeyS: 'grab' };
+    const keysHeld = new Set();
+    const touch = { left: false, right: false, jump: false, grab: false };
+    let lastSent = null;
+
+    function currentInput() {
+      const inp = { left: touch.left, right: touch.right, jump: touch.jump, grab: touch.grab };
+      for (const code of keysHeld) inp[KEYMAP[code]] = true;
+      return inp;
+    }
+
+    /** 진행 중이 아니거나 이 화면이 보이지 않으면 모두 false를 보낸다. force가 아니면 바뀐 것만 보낸다. */
+    function sendInput(force) {
+      if (!myGroupId) return;
+      const inp = running && gameActive() && !benched ? currentInput() : { left: false, right: false, jump: false, grab: false };
+      if (!force && lastSent && lastSent.left === inp.left && lastSent.right === inp.right && lastSent.jump === inp.jump && lastSent.grab === inp.grab) return;
+      if (sendEvent({ event: 'INPUT', left: inp.left, right: inp.right, jump: inp.jump, grab: inp.grab })) lastSent = inp;
+    }
+
+    /** 눌려 있던 키·버튼을 모두 떼고, 모두 false를 서버에 알린다. */
+    function releaseInput() {
+      keysHeld.clear();
+      touch.left = touch.right = touch.jump = touch.grab = false;
+      document.querySelectorAll('.touch-btn.down').forEach(b => b.classList.remove('down'));
+      sendInput(true);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape' && $('helpOverlay').classList.contains('visible')) { closeHelp(); return; }
+      if (!gameActive() || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!KEYMAP[e.code]) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      keysHeld.add(e.code);
+      if (KEYMAP[e.code] === 'grab') onGrabPressed();
+      sendInput(false);
+    });
+    window.addEventListener('keyup', (e) => {
+      if (!KEYMAP[e.code]) return;
+      if (gameActive()) e.preventDefault();
+      keysHeld.delete(e.code);
+      sendInput(false);
+    });
+    window.addEventListener('blur', releaseInput);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) releaseInput(); else { layout(); requestDraw(); }
+    });
+    setInterval(() => { if (running && gameActive()) sendInput(true); }, 500);
+
+    function bindTouch(id, name) {
+      const btn = $(id);
+      const press = (e) => {
+        e.preventDefault();
+        try { btn.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        touch[name] = true; btn.classList.add('down');
+        if (name === 'grab') onGrabPressed();
+        sendInput(false);
+      };
+      const release = () => { touch[name] = false; btn.classList.remove('down'); sendInput(false); };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('lostpointercapture', release);
+      btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+    bindTouch('btnTouchLeft', 'left');
+    bindTouch('btnTouchRight', 'right');
+    bindTouch('btnTouchJump', 'jump');
+    bindTouch('btnTouchGrab', 'grab');
+
+    // When a grab press did nothing, say why (the server decides; this screen only looks at what came back).
+    const myCarrying = () => { const me = world && world.players.find(p => p.slot === mySlot); return me && me.carrying >= 0 ? me.carrying : -1; };
+    let grabCheck = 0;
+    function onGrabPressed() {
+      if (!running || benched || !world) return;
+      const before = myCarrying();
+      const meNow = world.players.find(p => p.slot === mySlot);
+      clearTimeout(grabCheck);
+      if (meNow && !meNow.onGround) { showToast('땅에 서 있을 때만 들거나 내려놓을 수 있어요.', 2500); return; }
+      // wait long enough for the server's answer to come back over slow classroom wifi
+      grabCheck = setTimeout(() => {
+        if (!running || myCarrying() !== before) return;
+        if (before >= 0) { showToast('여기에는 내려놓을 수 없어요. 앞 칸이 비어 있고 아래가 땅이어야 해요.', 3000); return; }
+        const b = blockInFront(true);
+        if (b && b.heavy) showToast('무거운 블록은 들 수 없어요. 둘이 같이 밀어요!', 3000);
+        else if (!b) showToast('바로 앞에 붙어 있는 블록만 들 수 있어요.', 2500);
+        else showToast('지금은 이 블록을 들 수 없어요. 블록이나 내 머리 위에 친구가 있어요.', 3000);
+      }, 900);
+    }
+
+    // ─── 8. 배치: 하나의 배율, 판은 가운데, 터치 버튼은 판 밖 ───
+    const coarseQuery = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
+    function layout() {
+      const area = $('stageArea');
+      const W = area.clientWidth;
+      const H = area.clientHeight;
+      if (!W || !H) return;
+      const coarse = !!(coarseQuery && coarseQuery.matches);
+      const portrait = window.innerHeight >= window.innerWidth;
+      area.classList.toggle('touch', coarse);
+      area.classList.toggle('portrait', portrait);
+      area.classList.toggle('landscape', !portrait);
+      $('orientHint').classList.toggle('on', coarse && portrait && window.innerWidth < 600);
+      let padL = 0, padR = 0, padB = 0, padT = 0;
+      if (coarse) {
+        if (portrait) padB = 92;
+        else { padL = 148; padR = 90; }
+      } else {
+        const m = Math.min(16, Math.round(Math.min(W, H) * 0.02));
+        padL = padR = padB = padT = m;
+      }
+      const availW = Math.max(1, W - padL - padR);
+      const availH = Math.max(1, H - padB - padT);
+      const k = Math.min(availW / FULL_W, availH / FULL_H);
+      const cssW = FULL_W * k;
+      const cssH = FULL_H * k;
+      const dpr = window.devicePixelRatio || 1;
+      const canvas = $('gameCanvas');
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${cssH}px`;
+      canvas.style.left = `${padL + (availW - cssW) / 2}px`;
+      canvas.style.top = `${padT + (availH - cssH) / 2}px`;
+      canvas.width = Math.max(1, Math.round(cssW * dpr));
+      canvas.height = Math.max(1, Math.round(cssH * dpr));
+      view = { k, dpr, cssW, cssH };
+      requestDraw();
+    }
+    window.addEventListener('resize', layout);
+    window.addEventListener('orientationchange', layout);
+    if (window.ResizeObserver) new ResizeObserver(() => { if (gameActive()) layout(); }).observe($('stageArea'));
+
+    // ─── 9. 그리기 루프: 게임 화면이 보이고 판이 진행 중(또는 방금 바뀜)일 때만 돈다 ───
+    let rafId = 0;
+    let drawUntil = 0;
+    const gameVisible = () => gameActive() && !document.hidden;
+    function requestDraw(extraMs) {
+      if (extraMs) drawUntil = Math.max(drawUntil, performance.now() + extraMs);
+      if (!rafId && gameVisible()) rafId = requestAnimationFrame(frame);
+    }
+    function frame() {
+      rafId = 0;
+      if (!gameVisible()) return;
+      const live = running || performance.now() < drawUntil;
+      draw(live);
+      if (live) rafId = requestAnimationFrame(frame);
+    }
+
+    /** (now - 0.1초) 시각의 상태를 받은 두 스냅샷 사이에서 보간해 world에 넣는다. live가 아니면 마지막 스냅샷. */
+    function composeFrame(live) {
+      if (!world || !snaps.length) return false;
+      const rt = live ? performance.now() - INTERP_DELAY_MS : Infinity;
+      let a = snaps[snaps.length - 1];
+      let b = a;
+      let f = 0;
+      if (rt < Infinity && snaps.length > 1) {
+        if (rt <= snaps[0].at) { a = b = snaps[0]; }
+        else if (rt < a.at) {
+          for (let i = 1; i < snaps.length; i += 1) {
+            if (snaps[i].at >= rt) { a = snaps[i - 1]; b = snaps[i]; f = (rt - a.at) / Math.max(1, b.at - a.at); break; }
+          }
+        }
+      }
+      E.applySnapshot(world, f < 0.5 ? a.s : b.s, roster);
+      if (a !== b && f > 0) {
+        for (const p of world.players) {
+          const pa = a.s.p.find(q => q[0] === p.slot);
+          const pb = b.s.p.find(q => q[0] === p.slot);
+          if (pa && pb && Math.hypot(pb[1] - pa[1], pb[2] - pa[2]) <= SNAP_JUMP) {
+            p.x = pa[1] + (pb[1] - pa[1]) * f;
+            p.y = pa[2] + (pb[2] - pa[2]) * f;
+          }
+        }
+        world.blocks.forEach((blk, i) => {
+          const ba = a.s.b[i];
+          const bb = b.s.b[i];
+          if (ba && bb && Math.hypot(bb[0] - ba[0], bb[1] - ba[1]) <= SNAP_JUMP) {
+            blk.x = ba[0] + (bb[0] - ba[0]) * f;
+            blk.y = ba[1] + (bb[1] - ba[1]) * f;
+          }
+        });
+      }
+      return true;
+    }
+
+    let lastAria = '';
+    function updateAria() {
+      if (!world) return;
+      const parts = [`${currentStage}단계`];
+      if (cleared) parts.push('탈출 성공');
+      else parts.push(world.exitOpen ? '출구 열림' : '출구 닫힘');
+      if (world.sockets.length) parts.push(`정답 칸 ${world.sockets.filter(s => s.filled >= 0).length}/${world.sockets.length}개 채움`);
+      parts.push(`모둠원 ${world.players.length}명`);
+      const text = parts.join(', ');
+      if (text !== lastAria) { lastAria = text; $('gameCanvas').setAttribute('aria-label', text); }
+    }
+
+    // ─── 10. 그리기 ───
+    function draw(live) {
+      const canvas = $('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!composeFrame(live)) return;
+      updateAria();
+      updateGoal();
+      updateNearBlock();
+      updateRoster();
+      const s = view.k * view.dpr;
+      ctx.setTransform(s, 0, 0, s, 0, 0);
+      // names stay at least ~11 screen pixels tall on a small board
+      R.drawWorld(ctx, world, { mySlot, labelPx: Math.min(30, Math.max(11, 10 / view.k)) });
+    }
+
+    // 판 그림은 학생 화면과 스튜디오가 함께 쓰는 shared/render.js(PicoRender)가 그린다.
+
+    // 브라우저 시험용: 현재 상태를 읽는 창구
+    window.picoState = () => ({ world, roster, mySlot, stageId, attempt, running, cleared, snapCount: snaps.length, timeUp, benched, myGroupId, input: currentInput(), view, timeLimit });
   </script>
 </body>
 </html>

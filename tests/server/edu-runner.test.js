@@ -114,7 +114,7 @@ test('edu-runner: the package is built, identical when built twice, has the vend
   assert.equal(buildServerPackage(GAME).zip.equals(built.zip), true, 'same input, same zip');
   const paths = entries.map((e) => e.path);
   for (const p of ['manifest.json', 'server.js', 'package.json', 'package-lock.json', 'public/play.html', 'public/js/game.js', 'public/js/game-rules.js',
-    'public/vendor/three/three.module.js', 'public/vendor/three/three.core.js', 'public/vendor/three/LICENSE', 'public/teacher/index.html']) {
+    'public/vendor/three/three.lite.js', 'public/vendor/three/LICENSE', 'public/teacher/index.html']) {
     assert.ok(paths.includes(p), `${p} is in the zip`);
   }
   assert.ok(!paths.some((p) => p.includes('node_modules')), 'no node_modules in the zip');
@@ -247,8 +247,9 @@ test('edu-runner: an empty class has the 2 samples; meta has no middle or high s
   assert.deepEqual(meta.GRADES, ['초등 1~2학년', '초등 3~4학년', '초등 5~6학년', '전학년']);
   assert.doesNotMatch(JSON.stringify(meta), /중등|고등|중학|고교|고1|중1/);
   const samples = (await call(game, t, 'GET', '/api/maps')).json();
-  assert.deepEqual(samples.map((m) => m.shareSlug).sort(), ['MATH2-ODD', 'SCI4-EARTH']);
-  assert.equal(samples.every((m) => m.mine === false && m.isPublic === true), true);
+  assert.deepEqual(samples.map((m) => m.title).sort(), ['지구와 달 탐험', '홀수와 짝수 챌린지']);
+  assert.equal(samples.every((m) => m.mine === false), true);
+  assert.deepEqual(samples.map((m) => ['shareSlug', 'isPublic', 'forkCount'].filter((k) => k in m)), [[], []], 'fields of the old public hub are gone');
   assert.deepEqual((await call(game, t, 'GET', '/api/maps?mine=1')).json(), [], 'mine is only mine');
 
   const saved = (await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, gradeLevel: '중등', subject: '물리' })).json();
@@ -257,11 +258,16 @@ test('edu-runner: an empty class has the 2 samples; meta has no middle or high s
   assert.equal(saved.mine, true);
   assert.equal(saved.authorName, '김은지 선생님');
   assert.equal(saved.questions[0].order, 1);
-  assert.ok(Object.keys(saved).includes('shareSlug') && Object.keys(saved).includes('forkedFromId') && Object.keys(saved).includes('playCount'), 'the original response shape');
+  assert.ok(['forkedFromId', 'playCount', 'sharedFrom', 'allowFork'].every((k) => k in saved), 'the response shape');
   assert.equal((await call(game, t, 'GET', '/api/maps?mine=1')).json().length, 1);
   assert.equal((await call(game, t, 'GET', `/api/maps/${saved.id}`)).status, 200);
-  assert.equal((await call(game, t, 'GET', `/api/maps/${saved.shareSlug.toLowerCase()}`)).status, 200, 'by slug too');
-  assert.equal((await call(game, other, 'GET', `/api/maps/${saved.id}`)).status, 404, 'a private map of someone else is not visible');
+  assert.equal((await call(game, t, 'GET', '/api/maps/MAP-NOPE')).status, 404, 'by id only');
+  const seen = await call(game, other, 'GET', `/api/maps/${saved.id}`);
+  assert.equal(seen.status, 200, 'a co-teacher of the class sees the maps of the class');
+  assert.equal(seen.json().mine, false);
+  assert.ok((await call(game, other, 'GET', '/api/maps')).json().some((m) => m.id === saved.id), 'and in the list');
+  await restore(game, 'c2');
+  assert.equal((await call(game, teacher('c2'), 'GET', `/api/maps/${saved.id}`)).status, 404, 'a teacher of another class does not');
 
   // edit: author only
   const edited = await call(game, t, 'PUT', `/api/maps/${saved.id}`, { ...ONE_QUESTION, title: '바꾼 제목', questions: [...ONE_QUESTION.questions, { statement: '달은 빛난다.', correctAnswer: 'X', explanation: '' }] });
@@ -273,20 +279,20 @@ test('edu-runner: an empty class has the 2 samples; meta has no middle or high s
   // GAME-S3: maps are shared through the app's sharing, never public inside the class by a flag
   const tryPublic = await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, isPublic: true, pledge: true });
   assert.equal(tryPublic.status, 200);
-  assert.equal(tryPublic.json().isPublic, false, 'a save always leaves isPublic false');
-  assert.equal((await call(game, other, 'GET', `/api/maps/${tryPublic.json().id}`)).status, 404, 'and another teacher cannot see it');
+  assert.equal('isPublic' in tryPublic.json(), false, 'there is no public flag');
+  assert.equal((await call(game, other, 'PUT', `/api/maps/${tryPublic.json().id}`, ONE_QUESTION)).status, 403, 'and another teacher cannot change it');
 
   // fork: a sample (public) and my own; the copy is mine and private
   const copy = (await call(game, t, 'POST', `/api/maps/${samples[0].id}/fork`)).json();
   assert.equal(copy.mine, true);
-  assert.equal(copy.isPublic, false);
   assert.equal(copy.forkedFromId, samples[0].id);
   assert.match(copy.title, /\(복사본\)$/);
   assert.notEqual(copy.questions[0].id, samples[0].questions[0].id, 'new question ids');
-  assert.equal((await call(game, t, 'GET', '/api/maps')).json().find((m) => m.id === samples[0].id).forkCount, 1);
-  assert.equal((await call(game, other, 'POST', `/api/maps/${saved.id}/fork`)).status, 404, 'private maps of others are not forkable');
-  assert.equal((await call(game, t, 'PUT', `/api/maps/${saved.id}`, { ...ONE_QUESTION, allowFork: false, isPublic: true, pledge: true })).json().isPublic, false);
-  assert.equal((await call(game, other, 'POST', `/api/maps/${saved.id}/fork`)).status, 404, 'a map is never public: not forkable by others');
+  const coCopy = await call(game, other, 'POST', `/api/maps/${saved.id}/fork`);
+  assert.equal(coCopy.status, 200, 'a co-teacher may copy a map that allows it');
+  assert.equal(coCopy.json().mine, true);
+  assert.equal((await call(game, t, 'PUT', `/api/maps/${saved.id}`, { ...ONE_QUESTION, allowFork: false, isPublic: true })).status, 200);
+  assert.equal((await call(game, other, 'POST', `/api/maps/${saved.id}/fork`)).status, 403, 'not when the author does not allow copies');
 
   // delete
   assert.equal((await call(game, t, 'DELETE', `/api/maps/${saved.id}`)).status, 200);
@@ -301,20 +307,38 @@ test('edu-runner: map size and count are limited on the server (boundaries)', { 
   const many = (n) => ({ ...ONE_QUESTION, questions: Array.from({ length: n }, (_, i) => ({ statement: `문제 ${i + 1}`, correctAnswer: 'O', explanation: '' })) });
   assert.equal((await call(game, t, 'POST', '/api/maps', many(60))).status, 200, '60 questions fit');
   assert.equal((await call(game, t, 'POST', '/api/maps', many(61))).status, 400, '61 do not');
-  const long = (await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, title: 'ㄱ'.repeat(100), description: 'd'.repeat(500), questions: [{ statement: 's'.repeat(300), correctAnswer: 'X', explanation: 'e'.repeat(300) }] })).json();
-  assert.equal([...long.title].length, 60);
-  assert.equal([...long.description].length, 300);
-  assert.equal([...long.questions[0].statement].length, 200);
-  assert.equal([...long.questions[0].explanation].length, 200);
+  // too long is refused with what is too long, never cut (a Korean O/X sentence is decided by its last words)
+  const q = (x) => ({ statement: '지구는 둥글다.', correctAnswer: 'O', explanation: '', ...x });
+  const refused = async (body, re) => { const r = await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, ...body }); assert.equal(r.status, 400, JSON.stringify(body).slice(0, 80)); assert.match(r.json().error, re); };
+  await refused({ title: 'ㄱ'.repeat(61) }, /제목은 60자/);
+  await refused({ description: 'd'.repeat(301) }, /설명은 300자/);
+  await refused({ questions: [q(), q({ statement: 's'.repeat(201) })] }, /2번 문항의 지문이 200자/);
+  await refused({ questions: [q({ explanation: 'e'.repeat(201) })] }, /1번 문항의 해설이 200자/);
+  await refused({ questions: [q({ correctAnswer: 'Y' })] }, /1번 문항의 정답은 O 또는 X/);
+  await refused({ questions: [q({ correctAnswer: undefined })] }, /정답은 O 또는 X/);
+  const edge = (await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, title: 'ㄱ'.repeat(60), description: 'd'.repeat(300), rules: { maxLives: '0' },
+    questions: [q({ statement: '가'.repeat(200), explanation: '나'.repeat(200), correctAnswer: 'x' }), q({ correctAnswer: '○' }), q({ correctAnswer: '×' }), q({ statement: '   ' })] })).json();
+  assert.equal([...edge.title].length, 60, 'exactly at the limit is kept whole');
+  assert.equal([...edge.questions[0].statement].length, 200);
+  assert.deepEqual(edge.questions.map((x) => x.correctAnswer), ['X', 'O', 'X'], 'x, ○ and × are read as answers; an empty row is dropped');
+  assert.equal(edge.rules.maxLives, 0, '"0" is unlimited hearts, not the default 3');
+  const slow = (await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, rules: { timeLimit: 30, chaser: false } })).json();
+  assert.deepEqual([slow.rules.timeLimit, slow.rules.chaser], [30, false], 'up to 30 s per question (young readers); the chaser can be off');
+  assert.equal(slow.rules.gaps, true, 'gaps in the road unless turned off');
+  const modes = (await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, rules: { maxLives: 2, keepGoing: true, waitAtGate: true, gaps: false } })).json();
+  assert.equal(modes.rules.gaps, false, 'no gaps (young students)');
+  assert.deepEqual([modes.rules.keepGoing, modes.rules.waitAtGate], [true, true], 'the two modes are kept');
+  assert.deepEqual([slow.rules.keepGoing, slow.rules.waitAtGate], [false, false], 'off unless asked for (old maps behave as before)');
+  assert.equal((await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, rules: { timeLimit: 99 } })).json().rules.timeLimit, 30);
   assert.equal((await call(game, t, 'POST', '/api/maps', { ...ONE_QUESTION, questions: 'x' })).status, 400);
   assert.equal((await call(game, t, 'POST', '/api/maps', [1, 2])).status, 400);
   const huge = await http(`${game.url}/api/maps`, { method: 'POST', headers: { ...headerOf(t), ...JSON_HEADERS }, body: JSON.stringify({ ...ONE_QUESTION, description: 'x'.repeat(300 * 1024) }) });
   assert.equal(huge.status, 413, 'a body over 256KB');
-  // the class is full at 100 maps (2 samples + 2 made above = 4)
-  for (let i = 0; i < 96; i += 1) assert.equal((await call(game, t, 'POST', '/api/maps', ONE_QUESTION)).status, 200, `map ${i}`);
+  // the class is full at 100 maps (2 samples + 5 made above = 7)
+  for (let i = 0; i < 93; i += 1) assert.equal((await call(game, t, 'POST', '/api/maps', ONE_QUESTION)).status, 200, `map ${i}`);
   const full = await call(game, t, 'POST', '/api/maps', ONE_QUESTION);
   assert.equal(full.status, 409);
-  const sample = (await call(game, t, 'GET', '/api/maps?q=지구와 달')).json()[0];
+  const sample = (await call(game, t, 'GET', '/api/maps')).json().find((m) => m.title === '지구와 달 탐험');
   assert.equal((await call(game, t, 'POST', `/api/maps/${sample.id}/fork`)).status, 409, 'a fork counts too');
   game.stop();
 });
@@ -354,7 +378,10 @@ test('edu-runner: lesson flow over both transports: join, start, gate, finish, r
   assert.match((await ask(host, 'game:start_signal')).error, /이미 시작/);
   const payload = await started;
   assert.equal(payload.questions.length, 1);
-  const course = payload.course;
+  // the course is not sent: a seed, from which the screen makes the same course as the server
+  assert.equal('course' in payload, false);
+  assert.ok(Number.isInteger(payload.seed));
+  const course = Rules.courseFor({ rules: payload.rules, questions: payload.questions }, payload.seed);
   assert.equal(course.gateDist.length, 1);
   const t0 = Date.now();
 
@@ -512,6 +539,7 @@ test('edu-runner: exported state goes into a fresh process and gives the same st
   const exported = (await http(`${a.url}/__thinkgrow/state?class_id=c1`)).json();
   assert.equal(exported.loaded, true);
   assert.equal(exported.state.data.lesson.status, 'RUNNING');
+  assert.ok(Number.isInteger(exported.state.data.lesson.seed) && !('course' in exported.state.data.lesson), 'the seed is saved, not the course');
   assert.equal(exported.state.data.players.length, 1);
   assert.equal(exported.state.data.players[0].connected, false, 'connections are not saved');
   assert.equal(JSON.stringify(exported.state).includes('socketId":"'), false);
@@ -529,7 +557,7 @@ test('edu-runner: exported state goes into a fresh process and gives the same st
   const back = await ask(s2, 'room:join');
   assert.equal(back.status, 'RUNNING');
   assert.equal(back.studentId, 'student-c1-1');
-  assert.equal(back.game.course.finishDist, exported.state.data.lesson.course.finishDist, 'the same course');
+  assert.equal(back.game.seed, exported.state.data.lesson.seed, 'the same course (the same seed)');
   assert.equal(saved.id.length > 10, true);
   // garbage in the saved state is not trusted
   const c = await startGame();
@@ -605,7 +633,7 @@ test('edu-runner export: only my own map, only for a teacher, and nothing that p
   assert.deepEqual(Object.keys(data).sort(), ['description', 'format', 'gradeLevel', 'license', 'questions', 'rules', 'subject', 'tags', 'title']);
   assert.equal(data.format, FORMAT);
   assert.deepEqual(data.questions, [{ statement: '지구는 둥글다.', correctAnswer: 'O', explanation: '둥근 모양입니다.' }]);
-  assert.deepEqual(Object.keys(data.rules).sort(), ['maxLives', 'shuffle', 'speed', 'theme', 'timeLimit']);
+  assert.deepEqual(Object.keys(data.rules).sort(), ['chaser', 'gaps', 'keepGoing', 'maxLives', 'shuffle', 'speed', 'theme', 'timeLimit', 'waitAtGate']);
   const flat = JSON.stringify(data);
   for (const secret of [saved.id, 'teacher-1', '김은지', 'c1', 'MYSLUG', saved.createdAt, 'authorId', 'authorName', 'playCount', 'forkCount', 'isPublic', 'forkedFromId', 'sharedFrom']) {
     assert.ok(!flat.includes(secret), `the export has no ${secret}`);
@@ -624,10 +652,16 @@ test('edu-runner import: same checks as a save, unknown fields dropped, an indep
   await restore(game, 'c1');
   const t = teacher('c1', 'run-1', 'teacher-2');
   const hostile = sharedData({
-    title: `<script>alert(1)</script>${'가'.repeat(100)}`, id: 'stolen-id', authorId: 'teacher-1', authorName: '남', playCount: 99, forkCount: 9, isPublic: true, shareSlug: 'TAKEN', createdAt: '2001-01-01T00:00:00Z',
+    title: `<script>alert(1)</script>${'가'.repeat(35)}`, id: 'stolen-id', authorId: 'teacher-1', authorName: '남', playCount: 99, forkCount: 9, isPublic: true, shareSlug: 'TAKEN', createdAt: '2001-01-01T00:00:00Z',
     allowFork: false, sharedFrom: { id: 'x', authorName: 'y' }, forkedFromId: 'elsewhere', extra: { deep: 1 },
-    questions: [{ id: 'q-stolen', statement: '<img src=x onerror=alert(1)>', correctAnswer: 'maybe', explanation: 'e'.repeat(500), junk: 1 }, 'text', null],
+    questions: [{ id: 'q-stolen', statement: '<img src=x onerror=alert(1)>', correctAnswer: 'o', explanation: 'e'.repeat(200), junk: 1 }, 'text', null],
   });
+  // what a save refuses, an import refuses too (and nothing is added)
+  for (const [bad, re] of [[{ title: 'ㄱ'.repeat(61) }, /제목/], [{ questions: [{ statement: '문항', correctAnswer: 'maybe' }] }, /정답은 O 또는 X/], [{ questions: [{ statement: '문항', correctAnswer: 'O', explanation: 'e'.repeat(201) }] }, /해설이 200자/]]) {
+    const r = await call(game, t, 'POST', '/api/maps/import', { data: { ...hostile, ...bad }, source: { id: SHARE_ID } });
+    assert.equal(r.status, 400, JSON.stringify(bad).slice(0, 60));
+    assert.match(r.json().error, re);
+  }
   const res = await call(game, t, 'POST', '/api/maps/import', { data: hostile, source: { id: SHARE_ID, author_name: `${'박'.repeat(60)}\u0007`, secret: 1 } });
   assert.equal(res.status, 200, res.text);
   const map = res.json();
@@ -636,16 +670,14 @@ test('edu-runner import: same checks as a save, unknown fields dropped, an indep
   assert.equal(map.authorName, '김은지 선생님', 'the author is the importing teacher (the display name of the context)');
   assert.equal(map.mine, true);
   assert.equal(map.playCount, 0);
-  assert.equal(map.forkCount, 0);
-  assert.equal(map.isPublic, false);
+  assert.equal(['forkCount', 'isPublic', 'shareSlug'].some((k) => k in map), false);
   assert.equal(map.forkedFromId, null);
-  assert.notEqual(map.shareSlug, 'TAKEN');
   assert.notEqual(map.createdAt, '2001-01-01T00:00:00Z');
-  assert.equal(Array.from(map.title).length, 60, 'cut to the title limit');
+  assert.equal(Array.from(map.title).length, 60, 'a title of exactly 60 characters is kept whole');
   assert.match(map.title, /^<script>/, 'kept as text (the screens escape it)');
   assert.equal(map.questions.length, 1, 'empty and non-object questions are dropped');
   assert.notEqual(map.questions[0].id, 'q-stolen');
-  assert.equal(map.questions[0].correctAnswer, 'O');
+  assert.equal(map.questions[0].correctAnswer, 'O', 'a lower-case o is read as O');
   assert.equal(Array.from(map.questions[0].explanation).length, 200);
   assert.ok(!('extra' in map) && !('junk' in map.questions[0]));
   assert.deepEqual(map.sharedFrom, { id: SHARE_ID, authorName: '박'.repeat(40) });
@@ -655,7 +687,6 @@ test('edu-runner import: same checks as a save, unknown fields dropped, an indep
   // independent: change one, the other stays
   const second = (await call(game, t, 'POST', '/api/maps/import', { data: sharedData(), source: { id: SHARE_ID, author_name: '박 선생님' } })).json();
   assert.notEqual(second.id, map.id);
-  assert.notEqual(second.shareSlug, map.shareSlug);
   await call(game, t, 'PUT', `/api/maps/${second.id}`, { ...second, title: '고친 제목', questions: [{ statement: '새 문항', correctAnswer: 'X', explanation: '' }] });
   assert.equal((await call(game, t, 'GET', `/api/maps/${second.id}`)).json().sharedFrom.id, SHARE_ID, 'the origin note survives an edit');
   assert.equal((await call(game, t, 'GET', `/api/maps/${map.id}`)).json().title, map.title, 'the first copy did not change');
@@ -687,8 +718,8 @@ test('edu-runner import: format, source, size and count limits are checked on th
   assert.equal(without.status, 200);
   assert.equal(without.json().sharedFrom, null, 'no source: no origin note');
   const long = await post({ data: sharedData({ questions: many(60).map((q) => ({ ...q, statement: 'x'.repeat(2000) })) }) });
-  assert.equal(long.status, 200, 'long statements are cut, not refused, while the body is under 256KB');
-  assert.equal(long.json().questions[0].statement.length, 200);
+  assert.equal(long.status, 400, 'a statement over 200 characters is refused (never cut), like an ordinary save');
+  assert.match(long.json().error, /1번 문항의 지문이 200자/);
   assert.equal((await post({ data: sharedData({ pad: 'x'.repeat(256 * 1024) }) })).status, 413, 'a body over 256KB');
   // the class holds 100 maps (the 2 samples count)
   let count = (await call(game, t, 'GET', '/api/maps')).json().length;
@@ -719,4 +750,167 @@ test('edu-runner import: the origin note goes through state export and a new run
   await restore(c, 'c1', tampered);
   assert.equal((await call(c, t, 'GET', `/api/maps/${map.id}`)).json().sharedFrom, null);
   b.stop(); c.stop();
+});
+
+// ------------------------------------------------------------------ no answer, ready, who is in a new lesson, history
+test('edu-runner: the middle lane is no answer; "ready" per connection; a new lesson drops students who left; finished lessons are kept', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher();
+  const TWO = { ...ONE_QUESTION, title: '두 문제', questions: [{ statement: '1은 홀수이다.', correctAnswer: 'O', explanation: '' }, { statement: '2는 홀수이다.', correctAnswer: 'X', explanation: '' }] };
+  const map = await openLesson(game, t, TWO);
+  const host = await openSocket(game, t, 'websocket');
+  await ask(host, 'host:join');
+  const s1 = await openSocket(game, student(1));
+  const s2 = await openSocket(game, student(2));
+  await ask(s1, 'room:join');
+  await ask(s2, 'room:join');
+
+  // ready: what this connection said; a new connection asks again
+  assert.equal((await ask(s1, 'player:ready')).ok, true);
+  let snap = (await ask(host, 'host:join')).snapshot;
+  assert.deepEqual(snap.students.map((x) => [x.nickname, x.ready]).sort(), [['학생1', true], ['학생2', false]]);
+  assert.match((await ask(host, 'player:ready')).error, /학생/, 'only a student');
+  s1.disconnect();
+  const s1b = await openSocket(game, student(1));
+  await ask(s1b, 'room:join');
+  snap = (await ask(host, 'host:join')).snapshot;
+  assert.equal(snap.students.find((x) => x.nickname === '학생1').ready, false);
+
+  // the middle lane: choice null = no answer (not correct); a missing choice is still refused
+  const started = new Promise((resolve) => s1b.once('game:started', resolve));
+  assert.equal((await ask(host, 'game:start_signal')).ok, true);
+  const payload = await started;
+  const course = Rules.courseFor({ rules: payload.rules, questions: payload.questions }, payload.seed);
+  // the answers are not sent before a gate (a student could read them in the browser's tools)
+  assert.deepEqual(payload.questions.map((q) => Object.keys(q).sort()), [['id', 'order', 'statement'], ['id', 'order', 'statement']]);
+  assert.equal(JSON.stringify(payload).includes('correctAnswer'), false);
+  const fastest = (d) => Math.ceil((d / (course.base * 1.4 * 1.55)) * 1000) + 50;
+  await sleep(Rules.COUNTDOWN_MS + 600 + fastest(course.gateDist[0]));
+  const at = { timeMs: fastest(course.gateDist[0]), distance: course.gateDist[0] };
+  const none = await ask(s1b, 'player:passed_gate', { qIndex: 0, choice: null, ...at });
+  assert.equal(none.ok, true, JSON.stringify(none));
+  assert.deepEqual([none.progress.answers[0].choice, none.progress.answers[0].isCorrect, none.progress.combo], [null, false, 0]);
+  assert.deepEqual(none.reveal, { correctAnswer: 'O', explanation: '' }, 'the answer of the gate just passed comes back with it');
+  assert.equal(none.progress.review, null, 'not the other answers while the run goes on');
+  assert.match((await ask(s2, 'player:passed_gate', { qIndex: 0, ...at })).error, /답/);
+  assert.equal((await ask(s2, 'player:passed_gate', { qIndex: 0, choice: 'O', ...at })).ok, true);
+  snap = (await ask(host, 'host:join')).snapshot;
+  assert.deepEqual([snap.stats[0].answered, snap.stats[0].correct, snap.stats[0].noAnswer, snap.stats[0].rate], [2, 1, 1, 50]);
+
+  // the end saves the lesson; it is listed, readable, by name only, teacher only; the students get every answer
+  const ended = new Promise((resolve) => s1b.once('game:ended', resolve));
+  await ask(host, 'game:end');
+  assert.deepEqual((await ended).progress.review.map((r) => r.correctAnswer), ['O', 'X']);
+  snap = (await ask(host, 'host:join')).snapshot;
+  assert.ok(snap.historyId);
+  const list = (await call(game, t, 'GET', '/api/history')).json();
+  assert.deepEqual(list.map((h) => [h.id, h.title, h.studentCount, h.total]), [[snap.historyId, '두 문제', 2, 2]]);
+  const saved = (await call(game, t, 'GET', `/api/history/${list[0].id}`)).json();
+  assert.equal(saved.status, 'FINISHED');
+  assert.deepEqual(saved.students.find((x) => x.nickname === '학생1').answers, [{ choice: null, isCorrect: false }]);
+  assert.deepEqual(saved.stats.map((x) => [x.answered, x.correct, x.noAnswer]), [[2, 1, 1], [0, 0, 0]]);
+  assert.equal(JSON.stringify(saved).includes('student-c1-'), false, 'students are kept by name, not by their id');
+  assert.equal((await call(game, student(1), 'GET', '/api/history')).status, 403);
+
+  // the history goes through saved state into a fresh process unchanged
+  const exported = (await http(`${game.url}/__thinkgrow/state?class_id=c1`)).json().state;
+  const game2 = await startGame();
+  await restore(game2, 'c1', exported);
+  assert.deepEqual((await call(game2, t, 'GET', '/api/history')).json(), list);
+  assert.deepEqual((await call(game2, t, 'GET', `/api/history/${list[0].id}`)).json(), saved);
+  game2.stop();
+
+  // a new lesson: the saved results stay; the student who left is not in it; start needs someone who is here
+  s2.disconnect();
+  await waitUntil(async () => (await ask(host, 'host:join')).snapshot.students.filter((x) => x.connected).length === 1, { message: 'student 2 gone' });
+  assert.equal((await call(game, t, 'POST', '/api/rooms', { mapId: map.id })).status, 200);
+  snap = (await ask(host, 'host:join')).snapshot;
+  assert.deepEqual(snap.students.map((x) => [x.nickname, x.score]), [['학생1', 0]]);
+  assert.equal(snap.historyId, null);
+  assert.equal((await call(game, t, 'GET', '/api/history')).json().length, 1);
+  s1b.disconnect();
+  await waitUntil(async () => (await ask(host, 'host:join')).snapshot.students.every((x) => !x.connected), { message: 'student 1 gone' });
+  assert.match((await ask(host, 'game:start_signal')).error, /접속한 학생이 없습니다/);
+
+  // a room reopened while a lesson runs keeps that lesson's results
+  const s3 = await openSocket(game, student(3));
+  await ask(s3, 'room:join');
+  assert.equal((await ask(host, 'game:start_signal')).ok, true);
+  const t2 = teacher('c1', 'run-2');
+  const after = (await call(game, t2, 'GET', '/api/history')).json();
+  assert.equal(after.length, 2, 'the running lesson was saved when the room was reopened');
+  assert.equal((await call(game, t2, 'GET', `/api/history/${after[0].id}`)).json().students[0].endReason, 'stopped');
+
+  // a deleted saved lesson stays deleted, also after the state is restored and a new lesson is opened
+  assert.equal((await call(game, t2, 'POST', '/api/rooms', { mapId: map.id })).status, 200, 'the reopened room has no lesson yet');
+  const run2Host = await openSocket(game, t2);
+  await ask(run2Host, 'host:join');
+  const s4 = await openSocket(game, ctxOf('student', 'student-c1-4', 'c1', 'run-2', '학생4'));
+  await ask(s4, 'room:join');
+  assert.equal((await ask(run2Host, 'game:start_signal')).ok, true);
+  await ask(run2Host, 'game:end');
+  const ended3 = (await call(game, t2, 'GET', '/api/history')).json();
+  assert.equal(ended3.length, 3);
+  assert.equal((await call(game, t2, 'DELETE', `/api/history/${ended3[0].id}`)).status, 200);
+  assert.equal((await ask(run2Host, 'host:join')).snapshot.historyId, null, 'the dashboard does not point at the deleted copy');
+  const st3 = (await http(`${game.url}/__thinkgrow/state?class_id=c1`)).json().state;
+  const game3 = await startGame();
+  await restore(game3, 'c1', st3);
+  assert.equal((await call(game3, t2, 'POST', '/api/rooms', { mapId: map.id })).status, 200);
+  assert.deepEqual((await call(game3, t2, 'GET', '/api/history')).json().map((h) => h.id), ended3.slice(1).map((h) => h.id), 'not saved again');
+  game3.stop();
+  s4.disconnect(); run2Host.disconnect();
+
+  // a broken %-escape is a 404, not a server error; delete
+  assert.equal((await call(game, t2, 'GET', '/api/history/%E0%A4%A')).status, 404);
+  assert.equal((await call(game, t2, 'GET', '/api/maps/%E0%A4%A')).status, 404);
+  assert.equal((await call(game, t2, 'DELETE', `/api/history/${after[1].id}`)).status, 200);
+  assert.deepEqual((await call(game, t2, 'GET', '/api/history')).json().map((h) => h.id), [ended3[1].id], 'only the one saved when the room was reopened is left');
+  game.stop();
+});
+
+test('edu-runner: a lesson saved before course seeds (whole course, no seed) still comes back and sends its course', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher();
+  await openLesson(game, t);
+  const s = await openSocket(game, student(1));
+  await ask(s, 'room:join');
+  const state = (await http(`${game.url}/__thinkgrow/state?class_id=c1`)).json().state;
+  const { lesson } = state.data;
+  const course = Rules.courseFor(lesson.map, lesson.seed);
+  course.gateDist[0] += 3; // a course that is not the one of any seed, as an old save would carry
+  state.data.lesson = { ...lesson, seed: undefined, course };
+  const old = await startGame();
+  assert.equal((await restore(old, 'c1', state)).status, 204);
+  const s2 = await openSocket(old, student(1));
+  const back = await ask(s2, 'room:join');
+  assert.equal(back.game.seed, undefined);
+  assert.deepEqual(back.game.course.gateDist, course.gateDist, 'the saved course itself');
+  s.disconnect(); s2.disconnect();
+  game.stop(); old.stop();
+});
+
+test('edu-runner: a full lobby gives the place of a student who left to a new one; a full class with everyone there is refused', { skip }, async () => {
+  const game = await startGame();
+  await restore(game, 'c1');
+  const t = teacher();
+  await openLesson(game, t);
+  const socks = [];
+  for (let n = 1; n <= 70; n++) {
+    const s = await openSocket(game, student(n));
+    assert.equal((await ask(s, 'room:join')).ok, true, `student ${n}`);
+    socks.push(s);
+  }
+  const host = await openSocket(game, t);
+  socks[0].disconnect();
+  await waitUntil(async () => (await ask(host, 'host:join')).snapshot.students.some((x) => !x.connected), { message: 'student 1 gone' });
+  const late = await openSocket(game, student(71));
+  assert.equal((await ask(late, 'room:join')).ok, true, 'the place of student 1');
+  const snap = (await ask(host, 'host:join')).snapshot;
+  assert.equal(snap.students.length, 70);
+  assert.equal(snap.students.some((x) => x.nickname === '학생1'), false);
+  const over = await openSocket(game, student(72));
+  assert.match((await ask(over, 'room:join')).error, /가득/);
 });

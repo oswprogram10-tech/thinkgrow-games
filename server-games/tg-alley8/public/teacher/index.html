@@ -7,46 +7,57 @@
 </head>
 <body>
   <div class="header">
-    <div class="header-title">8번 골목 · 교사 호스트</div>
+    <div class="header-title"><span class="title-main">8번 골목</span><span class="title-sub">· 교사 호스트</span></div>
     <div class="header-actions">
       <div class="status-indicator">
         <div id="dot-status" class="status-dot"></div>
         <span id="server-status-text">서버 연결 중...</span>
       </div>
-      <button id="btn-end-session" class="btn btn-danger">🏁 세션 마감</button>
+      <button id="btn-show-stats" class="btn btn-ghost">결과 보기</button>
+      <button id="btn-end-session" class="btn btn-danger">세션 마감</button>
     </div>
   </div>
 
   <div class="top-bar">
+    <div id="ended-banner" class="ended-banner" role="status" hidden>이번 판은 마감됐어요. 새 판은 앱의 게임 관제실에서 방을 다시 열면 시작돼요.</div>
     <div class="room-panel">
       <div class="room-info">
         <h2>우리 반 8번 골목</h2>
         <div class="room-url">학생들은 게임에 들어오면 바로 이 방에 모입니다. 퀴즈를 고쳐 배포할 수 있어요.</div>
-        <div id="notice" class="room-url" style="color:#f39c12;min-height:1.2em;"></div>
+        <div id="notice" class="room-url"></div>
       </div>
       <div class="room-actions">
-        <button id="btn-open-quiz-edit" class="btn btn-primary">✏️ 퀴즈 편집 및 배포</button>
+        <button id="btn-open-quiz-edit" class="btn btn-primary">퀴즈 편집 및 배포</button>
+        <div class="settings-panel" role="group" aria-label="수업 설정">
+          <label class="set-check"><input type="checkbox" id="set-shuffle" checked> 문제 순서 섞기</label>
+          <div class="set-help">학생마다, 1번부터 다시 할 때마다 순서가 바뀌어요. 문제가 8개보다 많으면 8개를 골라 내요.</div>
+          <div class="set-group">
+            <span class="set-title">틀렸을 때</span>
+            <label class="set-radio"><input type="radio" name="set-onwrong" value="restart"> 틀리면 1번 골목부터 다시</label>
+            <label class="set-radio"><input type="radio" name="set-onwrong" value="retry"> 틀리면 그 골목만 다시</label>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <div class="main-content">
     <div class="tracker-section">
-      <div class="section-title">📍 실시간 학생 위치 현황</div>
+      <div class="section-title">실시간 학생 위치 현황</div>
       <div id="stage-rail" class="stage-rail">
         <!-- JS로 생성됨 -->
       </div>
     </div>
 
     <div class="quiz-section">
-      <div class="section-title">📝 현재 퀴즈 목록</div>
+      <div class="section-title">현재 퀴즈 목록</div>
       <div id="quiz-list-view" class="quiz-list-grid">
         <!-- JS로 생성됨 -->
       </div>
     </div>
 
     <aside class="student-list-section">
-      <div class="section-title">👥 접속 학생</div>
+      <div class="section-title">접속 학생</div>
       <div class="student-counter">
         <div class="counter-badge cnt-total">전체<span id="cnt-total">0</span></div>
         <div class="counter-badge cnt-playing">진행중<span id="cnt-playing">0</span></div>
@@ -62,11 +73,22 @@
     <div class="modal-box">
       <div class="modal-header">퀴즈 편집</div>
       <div class="modal-body">
+        <p class="editor-hint">알림판에는 약 60자까지 크게 보이고, 길면 글자가 작아져요(120자까지).</p>
+        <div class="quiz-set-row">
+          <label for="quiz-set-select">학년별 문제</label>
+          <select id="quiz-set-select"><option value="default">기본 문제</option></select>
+          <button id="btn-load-quiz-set" class="btn btn-ghost">불러오기</button>
+        </div>
         <div id="quiz-editor-list" class="quiz-editor-form">
           <!-- JS로 생성됨 -->
         </div>
+        <div class="quiz-add-row">
+          <button id="btn-add-quiz" class="btn btn-ghost">문제 추가</button>
+          <span class="editor-hint">문제는 1~20개. 학생은 한 판에 8개를 풀어요.</span>
+        </div>
       </div>
       <div class="modal-footer">
+        <div id="quiz-edit-error" class="modal-error" role="alert"></div>
         <button id="btn-reset-quizzes" class="btn btn-warning">기본값 복원</button>
         <button id="btn-close-quiz-edit" class="btn btn-ghost">취소</button>
         <button id="btn-broadcast-quiz" class="btn btn-success">저장 및 배포</button>
@@ -76,8 +98,9 @@
 
   <div id="stats-modal" class="modal-overlay">
     <div class="modal-box">
-      <div class="modal-header">🏆 세션 최종 결과</div>
+      <div class="modal-header">결과</div>
       <div class="modal-body">
+        <div id="stats-summary" class="stats-summary"></div>
         <div id="stats-ranking" class="stats-ranking">
           <!-- JS로 생성됨 -->
         </div>

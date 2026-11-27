@@ -320,14 +320,16 @@ test('package: CLI builds, repeats, and fails with exit code 1 on a bad game', (
 
 // Hashes of the zips of games that do not share content, taken before content_sharing existed (the
 // five games other than tg-edu-runner-3d, whose own files change in this card). They must not move.
-// (tg-eduworld-3d left this list in GAME-S4: it shares lessons now, so its zip and manifest changed.)
-// The zips of games that do not share content, pinned so that any change to them is deliberate. Last updated
-// for the kit's retired run ids (rooms.guard / isReplaced in each server.js): a tab from before a reopen is refused.
+// (tg-eduworld-3d left this list in GAME-S4: it shares lessons now, so its zip and manifest changed.
+// tg-pico left it in GAME-P1: it is being rebuilt as a one-character-per-student game, so its files change.
+// tg-donut left it when its own rework was merged (its game files changed on purpose).)
+// tg-alley8's own files changed in 1.0.1 to 1.3.1 (fixes from docs/reviews/alley8-analysis-2026-11-21.md) and in 1.4.0
+// (redesign, docs/design/alley8-design-2026-11-22.md); its hash is that of 1.4.0, still without content_sharing.
+// Both hashes also take in the kit's retired run ids (rooms.guard / isReplaced in each server.js): a tab from before a
+// reopen is refused.
 const ZIP_HASHES_BEFORE_SHARING = {
   '_example': 'e0c19b063d4462ef9a10940aa318f8fb3499d649abed7b424b83a1a8f0b2dfbe',
-  'tg-alley8': '914003902bc890d7a19448dd16f8e81ee898d1e6642caeb40b49b8659b6751d4',
-  'tg-donut': '84f9057581ddb237026cebb6296300a529b65c25a30cbeaae0b5498d1f71a530',
-  'tg-pico': '0ae8fe40d70e88df5ecba7cc6753b849fbbd144c6386c94c41f108e632e6ad99',
+  'tg-alley8': 'c5d2848541a301f92ec291fcfc477cd731d6a42b77ed00897590324b5fb54272',
 };
 
 test('content_sharing: goes into manifest.permissions and passes the schema', () => {

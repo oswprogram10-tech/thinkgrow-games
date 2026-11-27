@@ -14,25 +14,49 @@
   <div id="hud">
     <div class="stage-badge-container">
       <div class="stage-badge">
-        <span>골목길</span>
-        <span class="number-highlight" id="hud-stage-num">튜토리얼</span>
-        <span id="hud-stage-max"></span>
+        <span class="sb-label">골목</span>
+        <span class="sb-num"><span class="number-highlight" id="hud-stage-num">연습</span> <span id="hud-stage-max" class="sb-max"></span></span>
       </div>
       <div class="stage-progress-bar">
         <div class="stage-progress-fill" id="hud-progress-fill"></div>
       </div>
-      <div id="hud-player-name" style="font-size:0.82rem;color:#a4b0be;margin-top:4px;"></div>
+      <div id="hud-player-name" class="hud-player"></div>
     </div>
     <div class="hud-buttons">
       <button class="hud-btn" id="btn-sound"><span id="sound-icon">&#128266;</span> 소리</button>
     </div>
   </div>
   <div id="guide-bar">
-    <div><span class="key-tag">W A S D</span> 이동</div>
-    <div><span class="key-tag">Shift</span> 달리기</div>
-    <div><span class="key-tag">마우스</span> 시선 회전</div>
-    <div><span class="key-tag">ESC</span> 일시정지</div>
+    <div><span class="key-tag">W S</span> 앞뒤로</div>
+    <div><span class="key-tag">← → / Q E</span> 돌기</div>
+    <div><span class="key-tag">마우스</span> 둘러보기</div>
+    <div><span class="key-tag">R</span> 알림판 보기</div>
+    <div><span class="key-tag">T</span> 문제 듣기</div>
+    <div><span class="key-tag">ESC</span> 멈춤</div>
   </div>
+
+  <!-- 지금 문제: 3D 알림판을 읽기 어려워도 크게 보고 들을 수 있게. 바뀌면 화면 읽기 프로그램이 읽는다. -->
+  <div id="question-band" role="region" aria-label="지금 문제">
+    <button id="qb-speak" class="qb-speak" type="button" aria-label="문제 읽어 주기">🔈 듣기</button>
+    <!-- 골목이 바뀌면 이 부분이 한 번에(atomic) 읽힌다. 듣기 버튼은 이 밖에 있어 함께 읽히지 않는다. -->
+    <div id="qb-live" aria-live="polite" aria-atomic="true">
+      <div class="qb-head">
+        <span id="qb-stage" class="qb-stage">연습 골목</span>
+        <span id="qb-subject" class="qb-subject"></span>
+      </div>
+      <div id="qb-text" class="qb-text"></div>
+    </div>
+  </div>
+  <div id="judge-wait" role="status">선생님 서버에서 확인하는 중…</div>
+
+  <!-- 새 골목에 들어서면 잠깐 가운데에 크게 뜨는 문제 카드(읽기는 문제 띠가 맡는다: aria-hidden) -->
+  <div id="question-intro" aria-hidden="true">
+    <div class="qi-head"><span id="qi-stage" class="qi-stage"></span><span id="qi-subject" class="qb-subject"></span></div>
+    <div id="qi-text" class="qi-text"></div>
+    <div class="qi-hint"><span class="qi-o">O</span> 맞으면 앞으로 <span class="qi-sep">·</span> <span class="qi-x">X</span> 틀리면 뒤로</div>
+  </div>
+  <!-- 이 골목에서 아직 알림판을 보지 않았고 알림판이 화면 밖일 때: 그쪽을 가리킨다(누르면 돈다) -->
+  <button id="board-arrow" type="button" hidden aria-label="알림판 쪽으로 돌기"><span class="ba-arrow" aria-hidden="true">◀</span> 알림판 보기<span class="ba-key"> (R)</span></button>
 
   <!-- 모바일 & 태블릿 터치 가상 조작 컨트롤러 -->
   <div id="touch-controls" style="display:none;">
@@ -50,95 +74,85 @@
     <!-- 우측 퀵 액션 버튼 (직진 O / U턴 X) -->
     <div id="touch-actions">
       <button class="touch-act-btn act-forward" id="btn-touch-forward">
-        <span class="act-icon">⭕</span>
-        <span class="act-label">직진 (O)</span>
+        <span class="act-icon" aria-hidden="true">O</span>
+        <span class="act-label">앞으로 걷기</span>
       </button>
       <button class="touch-act-btn act-uturn" id="btn-touch-uturn">
-        <span class="act-icon">↩️</span>
-        <span class="act-label">U턴 (X)</span>
+        <span class="act-icon" aria-hidden="true">X</span>
+        <span class="act-label">뒤로 돌기</span>
       </button>
     </div>
   </div>
   <div id="fade-overlay"></div>
   <div id="lobby-modal">
     <div id="lobby-box">
-      <h1 class="game-title">8번 <span>골목</span></h1>
-      <p class="game-subtitle">초등 교육용 공간 탐색 루프 퍼즐</p>
+      <h1 class="game-title">8번 골목</h1>
+      <p class="game-subtitle">골목을 걸으며 푸는 O/X 퀴즈</p>
       <!-- 교사 서버 실시간 상태 인디케이터 -->
-      <div id="server-status-pill" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border-radius:10px;background:#2d3436;border:1px solid #636e72;margin-bottom:16px;font-size:0.86rem;">
-        <span id="server-status-dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#e74c3c;box-shadow:0 0 8px rgba(231,76,60,0.8);"></span>
-        <span id="server-status-text" style="color:#dfe6e9;font-weight:500;">교사 서버에 연결하는 중...</span>
+      <div id="server-status-pill" class="status-pill">
+        <span id="server-status-dot" class="status-dot"></span>
+        <span id="server-status-text">교사 서버에 연결하는 중...</span>
       </div>
-      <p id="lobby-player" style="color:#dfe6e9;font-size:1rem;margin:4px 0 10px;"></p>
-      <p id="lobby-tip" style="color:#a4b0be;font-size:0.8rem;margin-top:12px;line-height:1.4;">
-        연결되면 자동으로 입장해요. 잠시만 기다려 주세요.
-      </p>
+      <p id="lobby-player" class="lobby-player"></p>
+      <p id="lobby-tip" class="lobby-tip">연결되면 자동으로 입장해요. 잠시만 기다려 주세요.</p>
     </div>
   </div>
 
-  <div id="session-ended-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.92);z-index:9999;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px;">
-    <div style="max-width:440px;background:#1e272e;padding:32px;border-radius:18px;border:1px solid #718093;">
-      <div style="font-size:48px;margin-bottom:12px;">🏁</div>
-      <h2 style="font-size:1.5rem;margin-bottom:8px;color:#f5f6fa;">수업 세션이 종료되었습니다</h2>
-      <p style="color:#dcdde1;font-size:0.95rem;line-height:1.6;margin-bottom:20px;">선생님이 이번 판을 마감했습니다.<br>선생님 화면에서 최종 결과를 확인해 주세요. 선생님이 새 판을 열면 자동으로 이어집니다.</p>
+  <div id="session-ended-modal" style="display:none;">
+    <div class="ended-box" role="dialog" aria-modal="true" aria-labelledby="ended-title">
+      <h2 class="ended-title" id="ended-title">수업이 끝났어요</h2>
+      <p class="ended-text">선생님이 이번 판을 마감했어요. 최종 결과는 선생님 화면에서 볼 수 있어요.<br>선생님이 새 판을 열면 자동으로 이어져요.</p>
     </div>
   </div>
   <div id="blocker" style="display:none;">
-    <div id="instructions-box">
-      <h1 class="game-title">8번 <span>골목</span></h1>
-      <p class="game-subtitle">초등 교육용 공간 탐색 루프 퍼즐 : 우리 동네 안전·지식 귀갓길</p>
-      <div class="rule-box">
-        <p><strong>[ 게임 규칙 및 행동 지침 ]</strong></p>
-        <p>1. <strong>0번 골목</strong>은 게임 방법을 익히는 <strong>튜토리얼 스테이지</strong>입니다.</p>
-        <p>2. 알림판의 문제가 <strong>참(O)</strong>이면 <strong>오던 방향 그대로 직진(⬆)</strong>하세요.</p>
-        <p>3. 알림판의 문제가 <strong>거짓(X)</strong>이면 <strong>뒤로 돌아 U턴하여 되돌아가세요(⬇)</strong>.</p>
-        <p>4. 8문제를 연속으로 올바르게 판단하여 <strong>8번 골목</strong>을 빠져나가세요!</p>
-        <p style="color:#ff7675;margin-top:6px;">* 1번 골목부터는 오답 선택 시 <strong>1번 골목</strong>으로 되돌아갑니다. (0번 튜토리얼은 재방문하지 않음)</p>
-      </div>
-      <button class="start-btn" id="start-btn">골목길 출발하기 (클릭)</button>
+    <div id="instructions-box" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
+      <h1 class="game-title" id="instructions-title">8번 골목</h1>
+      <p class="game-subtitle">골목을 걸으며 푸는 O/X 퀴즈</p>
+      <ol class="rule-list">
+        <li><span class="rule-n" aria-hidden="true">1</span><span>처음 골목은 <strong>연습 골목</strong>이에요.</span></li>
+        <li><span class="rule-n ok" aria-hidden="true">O</span><span>알림판 문제가 <strong>맞으면</strong> <strong>앞으로</strong> 걸어가요.</span></li>
+        <li><span class="rule-n bad" aria-hidden="true">X</span><span>문제가 <strong>틀리면</strong> <strong>뒤로 돌아서</strong> 걸어가요.</span></li>
+        <li><span class="rule-n" aria-hidden="true">8</span><span>8개 골목을 모두 지나면 <strong>탈출</strong>이에요.</span></li>
+      </ol>
+      <p class="rule-note" id="rule-wrong">틀리면 1번 골목부터 다시 해요.</p>
+      <button class="start-btn" id="start-btn">골목길 출발하기</button>
     </div>
   </div>
   <div id="explanation-modal">
-    <div class="modal-content">
+    <!-- 화면 아래 시트: 위쪽으로 틀린 골목이 그대로 보인다 -->
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="explanation-title">
       <div class="modal-header">
-        <span class="icon">&#9888;&#65039;</span>
-        <h2>길을 잘못 들었습니다!</h2>
+        <span class="icon" aria-hidden="true">✕</span>
+        <div class="modal-head-text">
+          <h2 id="explanation-title">길을 잘못 들었어요</h2>
+          <div class="modal-answer-comparison">
+            <span class="answer-chip correct-answer">정답 <strong id="modal-correct-choice">뒤로 (X)</strong></span>
+            <span class="answer-chip user-choice">내 선택 <strong id="modal-user-choice">앞으로 (O)</strong></span>
+          </div>
+        </div>
+        <button id="modal-speak-btn" class="qb-speak" type="button" aria-label="문제와 해설 읽어 주기">🔈 듣기</button>
       </div>
       <div class="modal-quiz-preview" id="modal-question-text">문제가 여기에 표시됩니다.</div>
-      <div class="modal-answer-comparison">
-        <div class="answer-chip user-choice">
-          <div>내 선택</div>
-          <div style="font-size:1.4rem;" id="modal-user-choice">직진 (O)</div>
-        </div>
-        <div class="answer-chip correct-answer">
-          <div>올바른 정답</div>
-          <div style="font-size:1.4rem;" id="modal-correct-choice">유턴 (X)</div>
-        </div>
-      </div>
       <div class="modal-explanation">
-        <strong>해설 및 안전 배움터:</strong><br>
+        <strong>왜 그럴까요?</strong>
         <span id="modal-explanation-text"></span>
       </div>
       <div class="modal-footer">
-        <button class="modal-retry-btn" id="modal-retry-btn">1번 골목에서 다시 시작하기</button>
+        <button class="modal-retry-btn" id="modal-retry-btn">1번 골목부터 다시 하기</button>
       </div>
     </div>
   </div>
   <div id="victory-screen">
-    <div class="victory-box">
-      <div class="victory-trophy">&#127942;</div>
-      <h1 class="victory-title">귀가 성공!</h1>
-      <p class="victory-desc">
-        축하합니다! 8개의 안전 및 상식 문제를 모두 올바르게 판단하여<br>
-        어둡고 긴 8번 골목을 무사히 통과하고 밝은 큰길로 탈출했습니다!
-      </p>
-      <div style="margin-bottom:24px;color:#fbc531;font-size:1.1rem;" id="victory-stats">
-        총 시도 횟수: 1회 | 소요 시간: 00분 00초
-      </div>
+    <div class="victory-box" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+      <h1 class="victory-title" id="victory-title">탈출 성공!</h1>
+      <p class="victory-desc">8개 문제를 모두 맞게 골라 어두운 골목을 지나 밝은 큰길로 나왔어요.</p>
+      <div class="victory-stats" id="victory-stats">틀린 횟수: 0회 | 걸린 시간: 00분 00초</div>
+      <p class="victory-note">다시 해도 선생님 화면의 탈출 기록은 그대로 남아요.</p>
       <button class="victory-restart-btn" id="victory-restart-btn">처음부터 다시 플레이</button>
     </div>
+    <div class="victory-ribbon" aria-hidden="true"><span>8개 골목 통과 / 8개 골목 통과 / 8개 골목 통과 / 8개 골목 통과 / 8개 골목 통과 / 8개 골목 통과 / </span><span>8개 골목 통과 / 8개 골목 통과 / 8개 골목 통과 / 8개 골목 통과 / 8개 골목 통과 / 8개 골목 통과 / </span></div>
   </div>
-  <div id="conn-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9000;background:#e67e22;color:#fff;text-align:center;padding:6px 10px;font-size:0.9rem;">연결이 끊겼어요. 다시 연결하는 중...</div>
+  <div id="conn-banner" role="status" style="display:none;">연결이 끊겼어요. 다시 연결하는 중...</div>
   <script src="js/game.js"></script>
 </body>
 </html>

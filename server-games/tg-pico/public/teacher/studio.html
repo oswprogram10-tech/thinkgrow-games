@@ -3,230 +3,186 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>에듀 파크 (Edu-Park) - 교사용 맵 커스텀 스튜디오</title>
+  <title>피코 - 맵 스튜디오</title>
   <style>
+    @font-face { font-family: "Galmuri11"; src: url("galmuri11-bold.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
     :root {
-      --bg-dark: #12151c;
-      --panel-bg: #1c212d;
-      --panel-border: #2e3646;
-      --accent-color: #2a9d8f;
-      --accent-hover: #26867a;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
-      --danger: #e76f51;
-      --warning: #f4a261;
+      --sky: #dceefe;
+      --ink: #232629;
+      --secondary: #5c6066;
+      --muted: #989ea4;
+      --orange: #ff5e24;
+      --edge: rgba(35, 38, 41, 0.08);
+      --white: #fff;
+      --soft: #f3f9ff;
+      --peach: #ffefe9;
+      --chalk: #f6f8f7;
+      --ok: #2f9a45;
+      --danger-text: #c4281f;
+      --status-red: #f4352f;
+      --shadow-float: 0 49px 30px rgba(0,0,0,.01), 0 22px 22px rgba(0,0,0,.03), 0 5px 12px rgba(0,0,0,.03);
+      --shadow-window: 0 25px 50px -12px rgba(0,0,0,.25);
+      --pixel: "Galmuri11", monospace;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Pretendard", sans-serif;
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
-      user-select: none;
+      font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+      background: var(--sky);
+      color: var(--ink);
     }
-
-    /* 상단 헤더 바 */
     header {
-      background-color: var(--panel-bg);
-      border-bottom: 1px solid var(--panel-border);
-      padding: 10px 20px;
+      background: var(--white);
+      box-shadow: var(--shadow-float);
+      height: 72px;
+      padding: 0 28px;
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      gap: 15px;
-      z-index: 10;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      flex: none;
     }
-    .header-left { display: flex; align-items: center; gap: 15px; }
-    .logo { font-size: 18px; font-weight: bold; color: var(--accent-color); display: flex; align-items: center; gap: 8px; }
-    .badge { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: rgba(42, 157, 143, 0.2); color: var(--accent-color); }
-    
-    .select-group { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-    select, input[type="text"], input[type="number"] {
-      background: #0f1218;
-      border: 1px solid var(--panel-border);
-      color: var(--text-main);
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 13px;
+    .header-title { display: flex; align-items: center; gap: 14px; }
+    .brand { font-family: var(--pixel); font-weight: 400; font-size: 26px; line-height: 1; color: var(--ink); }
+    .brand span { color: var(--orange); }
+    .status-badge {
+      height: 28px; padding: 0 12px; border-radius: 9999px;
+      background: var(--chalk); box-shadow: 0 0 0 1px var(--edge);
+      font-size: 13px; font-weight: 600; color: var(--secondary);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+    .status-badge.off .status-dot { background: var(--status-red); }
+    select, input[type="text"], input[type="number"], .dlg-input {
+      background: var(--white);
+      border: 1px solid rgba(35,38,41,.16);
+      color: var(--ink);
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 14px;
       outline: none;
     }
-    select:focus, input:focus { border-color: var(--accent-color); }
-
-    .header-actions { display: flex; gap: 8px; }
+    textarea.dlg-input { height: auto; padding: 8px 12px; }
+    select:focus, input[type="text"]:focus, input[type="number"]:focus, .dlg-input:focus {
+      border-color: var(--orange); box-shadow: 0 0 0 3px rgba(255,94,36,.25);
+    }
     button {
-      padding: 7px 14px;
+      font-family: inherit;
+      background: var(--white);
+      border: 0;
+      color: var(--ink);
+      height: 36px;
+      padding: 0 16px;
       border-radius: 6px;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      border: none;
-      transition: all 0.15s ease;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn-primary { background: var(--accent-color); color: #fff; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-secondary { background: #2a3142; color: var(--text-main); }
-    .btn-secondary:hover { background: #384259; }
-    .btn-play { background: #3b82f6; color: #fff; }
-    .btn-play.active { background: #ef4444; }
-
-    /* 메인 3단 레이아웃 */
-    main {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
-    }
-
-    /* 좌측 툴 팔레트 */
-    .palette {
-      width: 240px;
-      background: var(--panel-bg);
-      border-right: 1px solid var(--panel-border);
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-      padding: 15px;
-      overflow-y: auto;
-    }
-    .palette-section-title {
-      font-size: 12px;
-      font-weight: bold;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      margin-bottom: 8px;
-    }
-    .tool-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .tool-btn {
-      background: #141822;
-      border: 1px solid var(--panel-border);
-      color: var(--text-main);
-      padding: 10px 8px;
-      border-radius: 6px;
-      font-size: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: all 0.1s;
-    }
-    .tool-btn:hover { background: #22293a; border-color: #4b5563; }
-    .tool-btn.active { background: rgba(42, 157, 143, 0.2); border-color: var(--accent-color); color: var(--accent-color); }
-    .tool-icon { font-size: 18px; }
-
-    /* 중앙 캔버스 영역 */
-    .canvas-container {
-      flex: 1;
-      background: #090b0e;
-      display: flex;
-      flex-direction: column;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      position: relative;
-      overflow: hidden;
+      gap: 6px;
+      white-space: nowrap;
+      box-shadow: 0 0 0 1px rgba(35,38,41,.12), 0 1px 2px rgba(4,15,32,.12);
+    }
+    button:hover { background: #f6f8f7; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button:disabled:hover { background: var(--white); }
+    .btn-primary, .btn-primary:hover {
+      background: var(--orange); color: #fff; height: 48px; padding: 0 28px; border-radius: 8px; font-size: 16px; font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.17), 0 0 0 1px #ff5e24, 0 8px 5px rgba(4,15,32,.06), 0 4px 4px rgba(4,15,32,.1), 0 1px 2px rgba(4,15,32,.12);
+    }
+    .btn-primary:active { opacity: .85; }
+    .btn-primary:focus-visible {
+      outline: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.17), 0 0 0 1px #ff5e24, 0 8px 5px rgba(4,15,32,.06), 0 4px 4px rgba(4,15,32,.1), 0 1px 2px rgba(4,15,32,.12), 0 0 0 3px rgba(255,94,36,.35);
+    }
+    .btn-primary:disabled:hover { background: var(--orange); }
+    .btn-danger { color: var(--danger-text); }
+    .btn-orange, .btn-orange:hover:not(:disabled) { color: var(--orange); box-shadow: 0 0 0 1px var(--orange), 0 1px 2px rgba(4,15,32,.12); }
+    button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255,94,36,.35); }
+    .dlg-back { position: fixed; inset: 0; background: rgba(35,38,41,.35); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .dlg-back[hidden] { display: none; }
+    .dlg-box { background: var(--white); border-radius: 16px; padding: 24px; box-shadow: var(--shadow-float); width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 32px); overflow-y: auto; }
+    .dlg-title { font-family: var(--pixel); font-weight: 400; font-size: 24px; line-height: 1.3; }
+    .dlg-text { font-size: 14px; color: var(--secondary); line-height: 1.6; }
+    .dlg-input { width: 100%; resize: vertical; }
+    .dlg-count { font-size: 12px; color: var(--muted); text-align: right; }
+    .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; user-select: none; }
+    header { height: auto; min-height: 72px; flex-wrap: wrap; gap: 10px 16px; padding: 10px 28px; }
+    .header-left { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+    .select-group { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+    .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    a.back { color: var(--secondary); font-size: 14px; font-weight: 600; text-decoration: none; }
+    a.back:hover { color: var(--orange); }
+    .btn-play.active { color: var(--orange); box-shadow: 0 0 0 2px var(--orange); }
+
+    main { display: flex; flex: 1; min-height: 0; gap: 24px; padding: 20px 28px 28px; overflow: hidden; }
+
+    .palette, .inspector {
+      background: var(--white); border-radius: 16px; box-shadow: var(--shadow-float);
+      display: flex; flex-direction: column; gap: 18px; padding: 18px; overflow-y: auto; flex: none;
+    }
+    .palette { width: 240px; }
+    .inspector { width: 300px; gap: 14px; }
+    .palette-section-title { font-size: 13px; font-weight: 700; color: var(--secondary); margin-bottom: 8px; }
+    .tool-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .tool-btn { height: auto; padding: 10px 8px; flex-direction: column; gap: 6px; font-size: 12px; }
+    .tool-btn.active { color: var(--orange); box-shadow: 0 0 0 2px var(--orange); }
+    .tool-icon { font-size: 18px; }
+
+    .canvas-container {
+      flex: 1; min-width: 0; padding: 52px 12px 12px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; position: relative; overflow: hidden;
     }
     #editorCanvas {
-      background: #131720;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-      border: 1px solid var(--panel-border);
-      cursor: crosshair;
+      touch-action: none; background: var(--white); border-radius: 16px; box-shadow: var(--shadow-window); cursor: crosshair;
     }
+    #editorCanvas:focus-visible { outline: 3px solid rgba(255,94,36,.45); outline-offset: 3px; }
     .canvas-hud {
-      position: absolute;
-      top: 15px;
-      left: 20px;
-      background: rgba(15, 18, 24, 0.85);
-      backdrop-filter: blur(4px);
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 12px;
-      color: var(--text-muted);
-      border: 1px solid var(--panel-border);
-      display: flex;
-      gap: 15px;
-      z-index: 5;
+      position: absolute; top: 6px; left: 12px; background: rgba(255,255,255,.9); padding: 6px 14px; min-height: 32px;
+      border-radius: 16px; font-size: 13px; font-weight: 600; color: var(--secondary); box-shadow: 0 0 0 1px var(--edge);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; max-width: calc(100% - 24px); z-index: 5;
     }
+    #guideTipText { color: var(--muted); font-weight: 500; }
+    #guideTipText.playing { color: var(--orange); font-weight: 700; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .problem-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.5; }
+    .problem-list li { padding-left: 18px; position: relative; color: #b33a10; }
+    .problem-list li::before { content: '⚠'; position: absolute; left: 0; }
+    .problem-list li.ok { color: var(--ok); }
+    .problem-list li.ok::before { content: '✓'; }
 
-    /* 우측 퀴즈 인스펙터 */
-    .inspector {
-      width: 280px;
-      background: var(--panel-bg);
-      border-left: 1px solid var(--panel-border);
-      padding: 15px;
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-      overflow-y: auto;
-    }
-    .inspector-card {
-      background: #141822;
-      border: 1px solid var(--panel-border);
-      border-radius: 8px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .field-label { font-size: 12px; color: var(--text-muted); }
-    .blocks-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      min-height: 40px;
-      background: #090b0e;
-      padding: 6px;
-      border-radius: 6px;
-    }
-    .token-chip {
-      background: #e9d8a6;
-      color: #111;
-      padding: 4px 8px;
-      border-radius: 4px;
-      font-size: 13px;
-      font-weight: bold;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .token-chip.heavy { background: #475569; color: #fff; }
+    .inspector-card { background: var(--soft); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .inspector-card input[type="text"], .inspector-card input[type="number"] { width: 100%; }
+    .inspector-card code { background: var(--white); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+    .field-label { font-size: 12px; font-weight: 600; color: var(--secondary); }
+    .blocks-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; background: var(--white); padding: 6px; border-radius: 8px; box-shadow: 0 0 0 1px var(--edge); }
+    .token-chip { background: var(--white); color: var(--ink); height: 28px; padding: 0 8px; border-radius: 6px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 4px; box-shadow: 0 0 0 2px var(--ink); }
+    .token-chip.heavy { background: #c9d3dc; color: var(--secondary); }
+    .token-chip.decoy { background: var(--peach); color: #b33a10; box-shadow: 0 0 0 2px #b33a10; }
+    .token-chip button { height: 20px; padding: 0 5px; font-size: 12px; background: rgba(35,38,41,.08); color: inherit; border-radius: 4px; box-shadow: none; line-height: 1.4; }
+    .token-chip button:hover { background: rgba(35,38,41,.16); }
 
-    /* 플레이테스트 배너 */
     .playtest-overlay {
-      position: absolute;
-      top: 15px;
-      right: 20px;
-      background: rgba(30, 41, 59, 0.95);
-      border: 1px solid #3b82f6;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 12px;
-      color: #93c5fd;
-      display: none;
-      flex-direction: column;
-      gap: 4px;
-      z-index: 5;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      position: static; margin-top: 10px; max-width: 100%; background: var(--white); border-radius: 12px; padding: 8px 14px;
+      font-size: 13px; font-weight: 600; color: var(--secondary); display: none; flex-direction: row; flex-wrap: wrap; gap: 4px 16px;
+      z-index: 5; box-shadow: var(--shadow-float);
     }
     .playtest-overlay.active { display: flex; }
-    .notice { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: min(560px, 92vw); background: #1c212d; border: 1px solid var(--accent-color); color: var(--text-main); padding: 10px 18px; border-radius: 8px; font-size: 13px; z-index: 30; display: none; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
-    .notice.error { border-color: var(--danger); }
+    .playtest-overlay .pt-title { font-weight: 800; color: var(--ink); }
+    .playtest-overlay .pt-keys { color: var(--orange); }
+    .notice { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: min(560px, 92vw); background: var(--white); color: var(--ink); padding: 12px 20px; border-radius: 12px; font-size: 14px; z-index: 30; display: none; box-shadow: 0 0 0 1px var(--edge), var(--shadow-float); }
+    .notice.error { color: var(--danger-text); box-shadow: 0 0 0 1px rgba(196,40,31,.3), var(--shadow-float); }
     .notice.show { display: block; }
-    .saved-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+    .saved-row { display: flex; align-items: center; gap: 6px; font-size: 13px; }
     .saved-row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .saved-row button { padding: 3px 8px; font-size: 11px; }
-    a.back { color: var(--text-muted); font-size: 13px; text-decoration: none; }
-    a.back:hover { color: var(--text-main); }
+    .saved-row button { height: 28px; padding: 0 10px; font-size: 12px; }
+
+    @media(max-width:900px){header{padding:10px 16px}main{flex-direction:column;overflow:auto;padding:12px 16px 24px}.palette,.inspector{width:100%}.canvas-container{flex:none;min-height:360px}body{overflow:auto;height:auto;min-height:100vh}}
   </style>
 </head>
 <body>
@@ -235,10 +191,7 @@
   <header>
     <div class="header-left">
       <a class="back" id="backLink" href="./">← 관제 화면</a>
-      <div class="logo">
-        <span>🎮 에듀 파크</span>
-        <span class="badge">MAP STUDIO</span>
-      </div>
+      <div class="brand">맵 <span>스튜디오</span></div>
       <div class="select-group">
         <label for="subjectSelect" class="field-label">과목:</label>
         <select id="subjectSelect">
@@ -251,12 +204,12 @@
         </select>
       </div>
       <div class="select-group">
-        <input type="text" id="mapTitleInput" value="절벽 위의 곱셈 공장" style="width: 170px;" placeholder="스테이지 제목">
+        <input type="text" id="mapTitleInput" value="" style="width: 170px;" placeholder="스테이지 제목" aria-label="스테이지 제목" maxlength="60">
       </div>
     </div>
 
     <div class="header-actions">
-      <button class="btn-secondary" id="btnExportJson">💾 JSON 저장</button>
+      <button id="btnExportJson">💾 JSON 저장</button>
       <button class="btn-play" id="btnPlaytest">▶ 테스트 플레이</button>
       <button class="btn-primary" id="btnSendToRoom">📤 서버로 전송</button>
     </div>
@@ -275,7 +228,7 @@
           </button>
           <button class="tool-btn" data-tool="CLIFF">
             <span class="tool-icon">🧗</span>
-            <span>3단 절벽</span>
+            <span>절벽(벽)</span>
           </button>
           <button class="tool-btn" data-tool="ONEWAY">
             <span class="tool-icon">🪜</span>
@@ -326,61 +279,61 @@
     </aside>
 
     <!-- 중앙 2D 그리드 캔버스 -->
-    <section class="canvas-container">
+    <section class="canvas-container" id="canvasContainer">
       <div class="canvas-hud">
         <span id="cursorPosText">좌표: [0, 0]</span>
         <span id="currentToolText">선택 도구: 일반 바닥</span>
-        <span id="guideTipText" style="color: var(--warning);">Tip: 마우스 드래그로 타일을 그릴 수 있습니다.</span>
+        <span id="guideTipText">Tip: 끌어서 칠하거나, 캔버스를 선택한 뒤 방향키로 칸을 옮기고 Space/Enter로 놓아요.</span>
       </div>
+
+      <canvas id="editorCanvas" width="960" height="540" tabindex="0" role="application"
+        aria-label="맵 편집 캔버스. 방향키로 칸을 옮기고 Space 또는 Enter로 선택한 도구를 놓습니다."></canvas>
+      <div class="sr-only" id="kbAnnounce" aria-live="polite"></div>
 
       <!-- 테스트 플레이 안내 HUD -->
       <div class="playtest-overlay" id="playtestHud">
-        <div style="font-weight: bold; color: #fff;">🎮 테스트 플레이 모드 동작 중</div>
-        <div>🔴 P1: 방향키(←, →, ↑ 점프)</div>
-        <div>🔵 P2: WASD (A, D, W 점프)</div>
-        <div>👥 P2 머리 위로 P1이 점프하여 <b>인간 사다리 탑 쌓기</b> 가능!</div>
-        <div>📦 블록 밀기 가능 / 🔘 스위치 밟으면 문 개방!</div>
-        <div style="margin-top: 4px; color: var(--warning);">[R]: 리스폰 | [ESC] 또는 상단 버튼: 편집 복귀</div>
+        <div class="pt-title">🎮 테스트 플레이 중 (캐릭터 2명)</div>
+        <div>🔴 P1: ← → 이동, ↑ 점프, ↓ 들기·놓기</div>
+        <div>🔵 P2: A D 이동, W 점프, S 들기·놓기</div>
+        <div id="playStatus">정답 칸 0/0</div>
+        <div class="pt-keys">[R] 다시 시작 | [Esc] 또는 상단 버튼: 편집으로</div>
       </div>
-
-      <canvas id="editorCanvas" width="960" height="540"></canvas>
     </section>
 
     <!-- 우측 문제 출제기 -->
     <aside class="inspector">
       <div class="palette-section-title">교과 퀴즈 출제기 (Smart Quiz)</div>
-      
+
       <div class="inspector-card">
-        <label class="field-label" for="quizInput">목표 수식 / 문장 입력:</label>
-        <input type="text" id="quizInput" value="5 × 4 = 20">
-        <button class="btn-primary" id="btnGenerateBlocks" style="font-size: 12px; padding: 5px;">블록 및 소켓 생성</button>
+        <div class="field-label" id="problemsLabel">맵 검사 (자동)</div>
+        <ul class="problem-list" id="problemList" aria-labelledby="problemsLabel" aria-live="polite"></ul>
+      </div>
+
+      <div class="inspector-card">
+        <label class="field-label" for="quizInput">문제 입력 (띄어쓰기로 낱말을 나눠요):</label>
+        <input type="text" id="quizInput" value="5 × [4] = [20]" aria-describedby="quizHelp">
+        <div class="field-label" id="quizHelp" style="line-height:1.5;margin-top:4px;">[낱말]은 학생이 채울 빈칸(숨은 정답 칸 「?」과 흩어진 블록)이고, 괄호 없는 낱말은 정답 칸에 인쇄돼 있어요. 괄호를 하나도 안 쓰면 모든 낱말이 빈칸이에요.<br>예) <code>5 × [4] = [20]</code> · <code>나는 학교에 갑니다</code></div>
+        <button id="btnGenerateBlocks" style="height:32px;font-size:13px;">블록 및 소켓 생성</button>
       </div>
 
       <div class="inspector-card">
         <div class="field-label">생성된 학습 블록:</div>
-        <div class="blocks-list" id="generatedBlocksList">
-          <span class="token-chip">5</span>
-          <span class="token-chip">×</span>
-          <span class="token-chip heavy">4 (협동)</span>
-          <span class="token-chip">=</span>
-          <span class="token-chip">20</span>
-        </div>
+        <div class="blocks-list" id="generatedBlocksList"></div>
       </div>
 
       <div class="inspector-card">
         <label class="field-label" for="decoyInput">함정(오답) 블록 추가:</label>
         <div style="display: flex; gap: 6px;">
-          <input type="text" id="decoyInput" placeholder="예: 8, 15, +" style="flex: 1;">
-          <button class="btn-secondary" id="btnAddDecoy" style="padding: 4px 8px;">추가</button>
+          <input type="text" id="decoyInput" placeholder="예: 8, 15, +" style="flex: 1; min-width: 0;">
+          <button id="btnAddDecoy" style="padding: 0 12px;">추가</button>
         </div>
-        <div class="blocks-list" id="decoyBlocksList">
-          <span class="token-chip" style="background: #f87171;">8 (함정)</span>
-        </div>
+        <div class="field-label" style="line-height:1.5">「블록 및 소켓 생성」을 누르면 맵의 함정 블록은 여기에 적은 것으로 바뀌어요. 생성한 뒤에는 「추가」로 더 넣을 수 있어요.</div>
+        <div class="blocks-list" id="decoyBlocksList"></div>
       </div>
 
       <div class="inspector-card">
         <label class="field-label" for="timeLimitInput">제한 시간 (초):</label>
-        <input type="number" id="timeLimitInput" value="180" min="30" max="600">
+        <input type="number" id="timeLimitInput" value="300" min="30" max="600">
       </div>
 
       <div class="inspector-card">
@@ -393,87 +346,68 @@
   <div class="notice" id="notice" role="status" aria-live="polite"></div>
 
   <script src="tg-client.js"></script>
+  <script src="engine.js"></script>
+  <script src="render.js"></script>
   <script>
-    // 캔버스 및 그리드 상수
+    const E = window.PicoEngine;
     const canvas = document.getElementById('editorCanvas');
     const ctx = canvas.getContext('2d');
-    const COLS = 32;
-    const ROWS = 18;
-    const CELL_SIZE = 30; // 32 * 30 = 960, 18 * 30 = 540
+    const COLS = E ? E.COLS : 32;
+    const ROWS = E ? E.ROWS : 18;
+    const CELL = E ? E.CELL : 36; // 그림은 엔진 좌표(칸 36)로 그리고 캔버스(칸 30px)에 맞춰 줄인다
+    const CELL_SIZE = canvas.width / COLS; // 캔버스 안 한 칸의 픽셀
+    const K = canvas.width / (COLS * CELL);
+    const T = { EMPTY: 0, SOLID: 1, CLIFF: 2, ONEWAY: 3 };
+    const TOOL_NAMES = {};
 
-    // 레벨 상태 데이터
-    let grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
-    let entities = {
-      playersSpawn: { x: 3, y: 15 },
-      exitDoor: { x: 29, y: 15 },
-      switches: [{ x: 12, y: 16, linkedDoor: 0 }],
-      doors: [{ x: 8, y: 14, h: 3, open: false }],
-      sockets: [
-        { x: 22, y: 14, token: "5" },
-        { x: 23, y: 14, token: "×" },
-        { x: 24, y: 14, token: "4" },
-        { x: 25, y: 14, token: "=" },
-        { x: 26, y: 14, token: "20" }
-      ],
-      blocks: [
-        { text: "5", x: 5, y: 16, heavy: false },
-        { text: "×", x: 10, y: 11, heavy: false },
-        { text: "4", x: 15, y: 16, heavy: true },
-        { text: "=", x: 18, y: 16, heavy: false },
-        { text: "20", x: 20, y: 16, heavy: false }
-      ]
-    };
+    // 레벨 상태 데이터: 처음에는 엔진의 기본 스테이지
+    const startMap = E ? E.defaultStage() : { title: '', subject: 'MATH', time_limit: 300, grid: Array.from({ length: ROWS }, () => Array(COLS).fill(0)), entities: { playersSpawn: { x: 2, y: 16 }, exitDoor: { x: 30, y: 13 }, switches: [], doors: [], sockets: [], blocks: [] } };
+    startMap.entities.playersSpawn.x = 3;
+    let grid = startMap.grid;
+    let entities = startMap.entities;
+    document.getElementById('mapTitleInput').value = startMap.title;
+    document.getElementById('subjectSelect').value = startMap.subject;
+    document.getElementById('timeLimitInput').value = startMap.time_limit;
 
-    let currentTool = "SOLID";
-    let isMouseDown = false;
+    let currentTool = 'SOLID';
+    let painting = false;
     let isPlaytesting = false;
-    let playtestAnimFrame = null;
+    let cursor = { x: 0, y: 0 };
+    const cellKey = (x, y) => `${x},${y}`;
 
-    // 기본 바닥 채우기
-    for (let c = 0; c < COLS; c++) {
-      grid[ROWS - 1][c] = 1; // 맨 밑바닥
-    }
-    // 3단 절벽 생성 예시
-    for (let r = 12; r < ROWS - 1; r++) {
-      for (let c = 9; c <= 11; c++) {
-        grid[r][c] = 2;
-      }
+    // 화면 안 알림 (alert 대신)
+    let noticeTimer = null;
+    function notify(message, isError = false, ms = 6000) {
+      const el = document.getElementById('notice');
+      el.textContent = message;
+      el.classList.toggle('error', isError);
+      el.classList.add('show');
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => el.classList.remove('show'), ms);
     }
 
     // ==========================================
-    // 플레이테스트 물리 시뮬레이션 상태
+    // 캔버스를 영역에 맞춰 줄이기 (논리 그리드는 32×18 그대로)
     // ==========================================
-    let playState = {
-      players: [],
-      blocks: [],
-      doors: [],
-      switches: [],
-      stageCleared: false,
-      clearBannerAlpha: 0
-    };
+    const container = document.getElementById('canvasContainer');
+    function fitCanvas() {
+      const cs = getComputedStyle(container);
+      const hud = document.getElementById('playtestHud');
+      const extra = hud.classList.contains('active') ? hud.offsetHeight + 8 : 0;
+      const w = container.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const h = container.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - extra;
+      const width = Math.max(240, Math.floor(Math.min(w, h * COLS / ROWS)));
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${Math.round(width * ROWS / COLS)}px`;
+    }
+    if (window.ResizeObserver) new ResizeObserver(fitCanvas).observe(container);
+    window.addEventListener('resize', fitCanvas);
 
-    // 키 입력 버퍼
-    const keys = {};
-    window.addEventListener('keydown', (e) => {
-      keys[e.code] = true;
-      if (isPlaytesting) {
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-          e.preventDefault();
-        }
-        if (e.code === 'KeyR') {
-          initPlaytestState();
-        }
-        if (e.code === 'Escape') {
-          togglePlaytest();
-        }
-      }
-    });
-    window.addEventListener('keyup', (e) => {
-      keys[e.code] = false;
-    });
-
-    // 도구 선택 이벤트
+    // ==========================================
+    // 도구와 칠하기 (포인터: 마우스·터치·펜, 그리고 키보드)
+    // ==========================================
     document.querySelectorAll('.tool-btn').forEach(btn => {
+      TOOL_NAMES[btn.dataset.tool] = btn.innerText.trim();
       btn.addEventListener('click', () => {
         if (isPlaytesting) return;
         document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
@@ -483,667 +417,464 @@
       });
     });
 
-    // 캔버스 마우스 조작 (에디터 모드)
-    canvas.addEventListener('mousedown', (e) => {
-      if (isPlaytesting) return;
-      isMouseDown = true;
-      handlePaint(e);
-    });
-    window.addEventListener('mouseup', () => isMouseDown = false);
-    canvas.addEventListener('mousemove', (e) => {
+    function cellOf(e) {
       const rect = canvas.getBoundingClientRect();
-      const x = Math.floor((e.clientX - rect.left) / CELL_SIZE);
-      const y = Math.floor((e.clientY - rect.top) / CELL_SIZE);
-      document.getElementById('cursorPosText').innerText = `좌표: [${x}, ${y}]`;
-      if (isMouseDown && !isPlaytesting) handlePaint(e);
+      const c = Math.floor((e.clientX - rect.left) * COLS / rect.width);
+      const r = Math.floor((e.clientY - rect.top) * ROWS / rect.height);
+      return { c, r };
+    }
+    function showCursor(c, r) { document.getElementById('cursorPosText').innerText = `좌표: [${c}, ${r}]`; }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (isPlaytesting || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      e.preventDefault();
+      painting = true;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 캡처 없이도 칠할 수 있다 */ }
+      canvas.focus({ preventScroll: true });
+      const { c, r } = cellOf(e);
+      moveCursor(c, r);
+      applyTool(c, r);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const { c, r } = cellOf(e);
+      if (c >= 0 && c < COLS && r >= 0 && r < ROWS) showCursor(c, r);
+      if (painting && !isPlaytesting) { moveCursor(c, r); applyTool(c, r); }
+    });
+    const stopPainting = () => { painting = false; };
+    canvas.addEventListener('pointerup', stopPainting);
+    canvas.addEventListener('pointercancel', stopPainting);
+    canvas.addEventListener('lostpointercapture', stopPainting);
+
+    function moveCursor(c, r) {
+      if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+      if (cursor.x === c && cursor.y === r) return;
+      cursor = { x: c, y: r };
+      if (!isPlaytesting) renderEditorCanvas();
+    }
+    canvas.addEventListener('focus', () => { if (!isPlaytesting) renderEditorCanvas(); });
+    canvas.addEventListener('blur', () => { if (!isPlaytesting) renderEditorCanvas(); });
+    canvas.addEventListener('keydown', (e) => {
+      if (isPlaytesting) return;
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (d) {
+        e.preventDefault();
+        cursor = { x: Math.max(0, Math.min(COLS - 1, cursor.x + d[0])), y: Math.max(0, Math.min(ROWS - 1, cursor.y + d[1])) };
+        showCursor(cursor.x, cursor.y);
+        document.getElementById('kbAnnounce').textContent = `${cursor.x + 1}열 ${cursor.y + 1}행`;
+        renderEditorCanvas();
+      } else if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        applyTool(cursor.x, cursor.y);
+        document.getElementById('kbAnnounce').textContent = `${cursor.x + 1}열 ${cursor.y + 1}행에 ${TOOL_NAMES[currentTool] || ''}`;
+      }
     });
 
     function addOnce(list, item) {
       if (!list.some(o => o.x === item.x && o.y === item.y)) list.push(item);
     }
+    const dropAt = (list, c, r) => list.filter(o => !(o.x === c && o.y === r));
 
-    function handlePaint(e) {
+    // 칸 하나에 지금 도구를 적용한다
+    function applyTool(c, r) {
       if (isPlaytesting) return;
-      const rect = canvas.getBoundingClientRect();
-      const c = Math.floor((e.clientX - rect.left) / CELL_SIZE);
-      const r = Math.floor((e.clientY - rect.top) / CELL_SIZE);
       if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
-
-      if (currentTool === "SOLID") grid[r][c] = 1;
-      else if (currentTool === "CLIFF") grid[r][c] = 2;
-      else if (currentTool === "ONEWAY") grid[r][c] = 3;
-      else if (currentTool === "ERASER") grid[r][c] = 0;
-      else if (currentTool === "SPAWN_PLAYERS") entities.playersSpawn = { x: c, y: r };
-      else if (currentTool === "EXIT") entities.exitDoor = { x: c, y: r };
+      if (currentTool === 'SOLID') grid[r][c] = T.SOLID;
+      else if (currentTool === 'CLIFF') grid[r][c] = T.CLIFF;
+      else if (currentTool === 'ONEWAY') grid[r][c] = T.ONEWAY;
+      else if (currentTool === 'ERASER') {
+        grid[r][c] = T.EMPTY;
+        entities.switches = dropAt(entities.switches, c, r);
+        entities.doors = dropAt(entities.doors, c, r);
+        entities.sockets = dropAt(entities.sockets, c, r);
+        entities.blocks = dropAt(entities.blocks, c, r);
+      }
+      else if (currentTool === 'SPAWN_PLAYERS') entities.playersSpawn = { x: c, y: r };
+      else if (currentTool === 'EXIT') entities.exitDoor = { x: c, y: r };
       // 끌어서 칠해도 한 칸에는 같은 물건이 하나만 놓인다.
-      else if (currentTool === "SWITCH") addOnce(entities.switches, { x: c, y: r, linkedDoor: 0 });
-      else if (currentTool === "DOOR") addOnce(entities.doors, { x: c, y: r, h: 3, open: false });
-      else if (currentTool === "PLACE_BLOCK") addOnce(entities.blocks, { text: "1", x: c, y: r, heavy: false });
-      else if (currentTool === "PLACE_SOCKET") addOnce(entities.sockets, { x: c, y: r });
-
-      renderEditorCanvas();
+      else if (currentTool === 'SWITCH') addOnce(entities.switches, { x: c, y: r, linkedDoor: 0 });
+      else if (currentTool === 'DOOR') addOnce(entities.doors, { x: c, y: r, h: 3, open: false });
+      else if (currentTool === 'PLACE_BLOCK') addOnce(entities.blocks, { text: '1', x: c, y: r, heavy: false });
+      else if (currentTool === 'PLACE_SOCKET') addOnce(entities.sockets, { x: c, y: r, token: '' });
+      afterEdit();
     }
 
     // ==========================================
-    // 플레이테스트 초기화 및 물리 엔진
+    // 지금 편집 중인 스테이지 (서버가 받는 모양 그대로)
     // ==========================================
-    function initPlaytestState() {
-      playState.stageCleared = false;
-      playState.clearBannerAlpha = 0;
-
-      // P1 (빨강), P2 (파랑) 캐릭터 생성
-      const spawnX = entities.playersSpawn.x * CELL_SIZE;
-      const spawnY = entities.playersSpawn.y * CELL_SIZE;
-
-      playState.players = [
-        {
-          id: 1,
-          name: "P1",
-          color: "#E63946",
-          x: spawnX,
-          y: spawnY,
-          w: 22,
-          h: 28,
-          vx: 0,
-          vy: 0,
-          facing: 1,
-          onGround: false,
-          ridingOn: null
-        },
-        {
-          id: 2,
-          name: "P2",
-          color: "#1D3557",
-          x: spawnX + 28,
-          y: spawnY,
-          w: 22,
-          h: 28,
-          vx: 0,
-          vy: 0,
-          facing: 1,
-          onGround: false,
-          ridingOn: null
-        }
-      ];
-
-      // 도어 복제
-      playState.doors = entities.doors.map((d, idx) => ({
-        id: idx,
-        x: d.x * CELL_SIZE,
-        y: (d.y - d.h + 1) * CELL_SIZE,
-        w: 12,
-        h: d.h * CELL_SIZE,
-        open: false,
-        openProgress: 0 // 0 = 닫힘, 1 = 완전히 열림
-      }));
-
-      // 스위치 복제
-      playState.switches = entities.switches.map((s, idx) => ({
-        id: idx,
-        x: s.x * CELL_SIZE + 4,
-        y: s.y * CELL_SIZE + 22,
-        w: 22,
-        h: 8,
-        isPressed: false,
-        linkedDoor: s.linkedDoor
-      }));
-
-      // 블록 복제
-      playState.blocks = entities.blocks.map((b, idx) => ({
-        id: idx,
-        text: b.text,
-        x: b.x * CELL_SIZE + 2,
-        y: b.y * CELL_SIZE + 2,
-        w: 26,
-        h: 26,
-        vx: 0,
-        vy: 0,
-        heavy: b.heavy,
-        isLocked: false
-      }));
-    }
-
-    function updatePlaytestPhysics() {
-      const gravity = 0.55;
-      const speed = 3.6;
-      const jumpImpulse = -9.2;
-
-      // 1. 플레이어 입력 및 수평 이동 처리
-      const p1 = playState.players[0];
-      const p2 = playState.players[1];
-
-      // P1 입력 (방향키)
-      let p1Move = 0;
-      if (keys['ArrowLeft']) p1Move -= 1;
-      if (keys['ArrowRight']) p1Move += 1;
-      p1.vx = p1Move * speed;
-      if (p1Move !== 0) p1.facing = p1Move;
-
-      // P2 입력 (A, D)
-      let p2Move = 0;
-      if (keys['KeyA']) p2Move -= 1;
-      if (keys['KeyD']) p2Move += 1;
-      p2.vx = p2Move * speed;
-      if (p2Move !== 0) p2.facing = p2Move;
-
-      // 스택 탑승 속도 전파: P1이 P2 위에 서 있다면 P2의 이동 속도 가산
-      if (p1.ridingOn === p2) p1.vx += p2.vx;
-      if (p2.ridingOn === p1) p2.vx += p1.vx;
-
-      // 점프 처리
-      if (keys['ArrowUp'] && p1.onGround) {
-        p1.vy = jumpImpulse;
-        p1.onGround = false;
-        p1.ridingOn = null;
-      }
-      if (keys['KeyW'] && p2.onGround) {
-        p2.vy = jumpImpulse;
-        p2.onGround = false;
-        p2.ridingOn = null;
-      }
-
-      // 2. 플레이어 물리 & 지형 충돌 처리
-      playState.players.forEach(p => {
-        p.vy += gravity;
-
-        // X축 이동 및 충돌
-        p.x += p.vx;
-        checkTileCollisionX(p);
-
-        // Y축 이동 및 충돌
-        p.onGround = false;
-        p.x = Math.max(0, Math.min(canvas.width - p.w, p.x));
-        p.y += p.vy;
-        checkTileCollisionY(p);
-      });
-
-      // 3. 인간 사다리 (Character Stacking) 판정
-      // P1이 P2 머리 위에 착지했는지 검사
-      p1.ridingOn = null;
-      if (p1.vy >= 0 && Math.abs((p1.x + p1.w/2) - (p2.x + p2.w/2)) < p2.w * 0.9) {
-        const footY = p1.y + p1.h;
-        const headY = p2.y;
-        if (footY >= headY && footY <= headY + 10) {
-          p1.y = headY - p1.h;
-          p1.vy = 0;
-          p1.onGround = true;
-          p1.ridingOn = p2;
-        }
-      }
-      // P2가 P1 머리 위에 착지했는지 검사
-      p2.ridingOn = null;
-      if (p2.vy >= 0 && Math.abs((p2.x + p2.w/2) - (p1.x + p1.w/2)) < p1.w * 0.9) {
-        const footY = p2.y + p2.h;
-        const headY = p1.y;
-        if (footY >= headY && footY <= headY + 10) {
-          p2.y = headY - p2.h;
-          p2.vy = 0;
-          p2.onGround = true;
-          p2.ridingOn = p1;
-        }
-      }
-
-      // 4. 블록 물리 & 플레이어 밀기 상호작용
-      playState.blocks.forEach(b => {
-        if (b.isLocked) return;
-
-        b.vy += gravity;
-        b.vx *= 0.85; // 지면 마찰 감속
-
-        // 플레이어가 블록을 밀고 있는지 감지
-        playState.players.forEach(p => {
-          if (boxOverlap(p, b)) {
-            // 좌우 밀기 판정
-            if (p.x + p.w / 2 < b.x + b.w / 2 && p.vx > 0) {
-              b.vx = b.heavy ? p.vx * 0.45 : p.vx * 0.9;
-              p.x = b.x - p.w;
-            } else if (p.x + p.w / 2 > b.x + b.w / 2 && p.vx < 0) {
-              b.vx = b.heavy ? p.vx * 0.45 : p.vx * 0.9;
-              p.x = b.x + b.w;
-            }
-          }
-        });
-
-        // 블록 X축 이동 및 타일 충돌
-        b.x += b.vx;
-        checkTileCollisionX(b);
-
-        // 블록 Y축 이동 및 타일 충돌
-        b.y += b.vy;
-        checkTileCollisionY(b);
-
-        // 정답 슬롯과의 스냅 검사
-        entities.sockets.forEach(s => {
-          const sx = s.x * CELL_SIZE + 2;
-          const sy = s.y * CELL_SIZE + 2;
-          const dist = Math.hypot((b.x + b.w/2) - (sx + CELL_SIZE/2), (b.y + b.h/2) - (sy + CELL_SIZE/2));
-          if (dist < 18) {
-            b.x = sx;
-            b.y = sy;
-            b.vx = 0;
-            b.vy = 0;
-            b.isLocked = true;
-          }
-        });
-      });
-
-      // 5. 스위치 & 도어 상태 갱신
-      playState.switches.forEach(sw => {
-        let pressed = false;
-        // 플레이어가 밟고 있는지 검사
-        playState.players.forEach(p => {
-          if (boxOverlap(p, sw)) pressed = true;
-        });
-        // 블록이 올려져 있는지 검사
-        playState.blocks.forEach(b => {
-          if (boxOverlap(b, sw)) pressed = true;
-        });
-
-        sw.isPressed = pressed;
-
-        // 연동 도어 개폐
-        const door = playState.doors[sw.linkedDoor];
-        if (door) {
-          door.open = pressed;
-        }
-      });
-
-      // 도어 개폐 애니메이션 보간
-      playState.doors.forEach(dr => {
-        if (dr.open && dr.openProgress < 1) dr.openProgress = Math.min(1, dr.openProgress + 0.1);
-        else if (!dr.open && dr.openProgress > 0) dr.openProgress = Math.max(0, dr.openProgress - 0.1);
-      });
-
-      // 6. 클리어 조건 판정 (출구 문에 도달)
-      const exitBox = {
-        x: entities.exitDoor.x * CELL_SIZE + 4,
-        y: entities.exitDoor.y * CELL_SIZE - 20,
-        w: 22,
-        h: 50
-      };
-      if (boxOverlap(p1, exitBox) || boxOverlap(p2, exitBox)) {
-        playState.stageCleared = true;
-      }
-    }
-
-    // AABB 사각형 충돌 헬퍼
-    function boxOverlap(a, b) {
-      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-    }
-
-    // X축 지형 충돌
-    function checkTileCollisionX(entity) {
-      const leftCol = Math.floor(entity.x / CELL_SIZE);
-      const rightCol = Math.floor((entity.x + entity.w) / CELL_SIZE);
-      const topRow = Math.floor(entity.y / CELL_SIZE);
-      const bottomRow = Math.floor((entity.y + entity.h - 1) / CELL_SIZE);
-
-      for (let r = topRow; r <= bottomRow; r++) {
-        for (let c = leftCol; c <= rightCol; c++) {
-          if (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
-            if (grid[r][c] === 1 || grid[r][c] === 2) {
-              if (entity.vx > 0) {
-                entity.x = c * CELL_SIZE - entity.w;
-                entity.vx = 0;
-              } else if (entity.vx < 0) {
-                entity.x = (c + 1) * CELL_SIZE;
-                entity.vx = 0;
-              }
-            }
-          }
-        }
-      }
-
-      // 닫힌 문 충돌
-      playState.doors.forEach(dr => {
-        if (dr.openProgress < 0.8 && boxOverlap(entity, dr)) {
-          if (entity.vx > 0) entity.x = dr.x - entity.w;
-          else if (entity.vx < 0) entity.x = dr.x + dr.w;
-          entity.vx = 0;
-        }
-      });
-    }
-
-    // Y축 지형 충돌
-    function checkTileCollisionY(entity) {
-      const leftCol = Math.floor(entity.x / CELL_SIZE);
-      const rightCol = Math.floor((entity.x + entity.w - 1) / CELL_SIZE);
-      const topRow = Math.floor(entity.y / CELL_SIZE);
-      const bottomRow = Math.floor((entity.y + entity.h) / CELL_SIZE);
-
-      for (let r = topRow; r <= bottomRow; r++) {
-        for (let c = leftCol; c <= rightCol; c++) {
-          if (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
-            if (grid[r][c] === 1 || grid[r][c] === 2) {
-              if (entity.vy > 0) {
-                entity.y = r * CELL_SIZE - entity.h;
-                entity.vy = 0;
-                entity.onGround = true;
-              } else if (entity.vy < 0) {
-                entity.y = (r + 1) * CELL_SIZE;
-                entity.vy = 0;
-              }
-            } else if (grid[r][c] === 3) { // 사다리/발판 상단 착지
-              const platY = r * CELL_SIZE + 10;
-              if (entity.vy > 0 && entity.y + entity.h >= platY && entity.y + entity.h <= platY + 12) {
-                entity.y = platY - entity.h;
-                entity.vy = 0;
-                entity.onGround = true;
-              }
-            }
-          }
-        }
-      }
-    }
-
-    // ==========================================
-    // 플레이테스트 캔버스 렌더링
-    // ==========================================
-    function renderPlaytestCanvas() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // 1. 지형 렌더링
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          if (grid[r][c] === 1) { // 일반 바닥
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-            ctx.strokeStyle = '#475569';
-            ctx.strokeRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-          } else if (grid[r][c] === 2) { // 3단 절벽
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-            ctx.strokeStyle = '#64748b';
-            ctx.strokeRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-          } else if (grid[r][c] === 3) { // 사다리 발판
-            ctx.fillStyle = '#ca8a04';
-            ctx.fillRect(c * CELL_SIZE, r * CELL_SIZE + 10, CELL_SIZE, 6);
-          }
-        }
-      }
-
-      // 2. 스위치 렌더링
-      playState.switches.forEach(sw => {
-        ctx.fillStyle = sw.isPressed ? '#2a9d8f' : '#e76f51';
-        const pressOffsetY = sw.isPressed ? 4 : 0;
-        ctx.fillRect(sw.x, sw.y + pressOffsetY, sw.w, sw.h - pressOffsetY);
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(sw.x - 2, sw.y + 6, sw.w + 4, 3);
-      });
-
-      // 3. 개폐식 도어 렌더링
-      playState.doors.forEach(dr => {
-        ctx.fillStyle = '#475569';
-        const currentH = dr.h * (1 - dr.openProgress);
-        ctx.fillRect(dr.x, dr.y, dr.w, currentH);
-        if (currentH > 6) {
-          ctx.fillStyle = '#f59e0b';
-          ctx.fillRect(dr.x + 3, dr.y + currentH / 2, 6, 6);
-        }
-      });
-
-      // 4. 출구 포털 렌더링
-      const ex = entities.exitDoor;
-      ctx.fillStyle = '#2a9d8f';
-      ctx.fillRect(ex.x * CELL_SIZE + 4, ex.y * CELL_SIZE - 20, 22, 50);
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 11px sans-serif';
-      ctx.fillText('EXIT', ex.x * CELL_SIZE + 5, ex.y * CELL_SIZE - 4);
-
-      // 5. 정답 소켓 렌더링
-      entities.sockets.forEach(sc => {
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(sc.x * CELL_SIZE + 2, sc.y * CELL_SIZE + 2, CELL_SIZE - 4, CELL_SIZE - 4);
-      });
-
-      // 6. 물리 블록 렌더링
-      playState.blocks.forEach(b => {
-        ctx.fillStyle = b.heavy ? '#475569' : '#e9d8a6';
-        if (b.isLocked) ctx.fillStyle = '#10b981'; // 소켓에 안착된 블록 에메랄드색
-        ctx.fillRect(b.x, b.y, b.w, b.h);
-
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(b.x, b.y, b.w, b.h);
-
-        ctx.fillStyle = b.heavy || b.isLocked ? '#fff' : '#111';
-        ctx.font = 'bold 14px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(b.text, b.x + b.w / 2, b.y + b.h / 2 + 5);
-        ctx.textAlign = 'start';
-      });
-
-      // 7. 실시간 플레이어블 캐릭터 렌더링 (P1, P2)
-      playState.players.forEach(p => {
-        // 몸체 둥근 사각형
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.roundRect(p.x, p.y, p.w, p.h, 6);
-        ctx.fill();
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // 눈 & 얼굴 표정 애니메이션
-        ctx.fillStyle = '#fff';
-        const eyeOffset = p.facing > 0 ? 4 : -4;
-        ctx.fillRect(p.x + p.w / 2 - 5 + eyeOffset, p.y + 6, 4, 6);
-        ctx.fillRect(p.x + p.w / 2 + 2 + eyeOffset, p.y + 6, 4, 6);
-        ctx.fillStyle = '#111';
-        ctx.fillRect(p.x + p.w / 2 - 4 + eyeOffset, p.y + 8, 2, 3);
-        ctx.fillRect(p.x + p.w / 2 + 3 + eyeOffset, p.y + 8, 2, 3);
-
-        // 플레이어 이름 라벨
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 11px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(p.name, p.x + p.w / 2, p.y - 4);
-        ctx.textAlign = 'start';
-      });
-
-      // 8. 클리어 축하 배너
-      if (playState.stageCleared) {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.fillRect(0, canvas.height / 2 - 50, canvas.width, 100);
-
-        ctx.fillStyle = '#22c55e';
-        ctx.font = 'bold 28px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('🎉 STAGE CLEAR! 목표 완수!', canvas.width / 2, canvas.height / 2);
-
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = '14px sans-serif';
-        ctx.fillText('[R] 키를 눌러 재도전하거나 [ESC]로 편집 모드로 복귀하세요.', canvas.width / 2, canvas.height / 2 + 30);
-        ctx.textAlign = 'start';
-      }
-    }
-
-    // ==========================================
-    // 에디터 모드 렌더링 (정적 그리드)
-    // ==========================================
-    function renderEditorCanvas() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // 그리드 가이드선
-      ctx.strokeStyle = '#1e2433';
-      ctx.lineWidth = 1;
-      for (let c = 0; c <= COLS; c++) {
-        ctx.beginPath();
-        ctx.moveTo(c * CELL_SIZE, 0);
-        ctx.lineTo(c * CELL_SIZE, canvas.height);
-        ctx.stroke();
-      }
-      for (let r = 0; r <= ROWS; r++) {
-        ctx.beginPath();
-        ctx.moveTo(0, r * CELL_SIZE);
-        ctx.lineTo(canvas.width, r * CELL_SIZE);
-        ctx.stroke();
-      }
-
-      // 지형 타일 그리기
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          if (grid[r][c] === 1) { // 일반 바닥
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-            ctx.strokeStyle = '#475569';
-            ctx.strokeRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-          } else if (grid[r][c] === 2) { // 절벽
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-            ctx.strokeStyle = '#64748b';
-            ctx.strokeRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
-          } else if (grid[r][c] === 3) { // 사다리/발판
-            ctx.fillStyle = '#ca8a04';
-            ctx.fillRect(c * CELL_SIZE, r * CELL_SIZE + 10, CELL_SIZE, 6);
-          }
-        }
-      }
-
-      // 기믹: 스위치
-      entities.switches.forEach(sw => {
-        ctx.fillStyle = '#e76f51';
-        ctx.fillRect(sw.x * CELL_SIZE + 5, sw.y * CELL_SIZE + 22, 20, 8);
-      });
-
-      // 기믹: 도어
-      entities.doors.forEach(dr => {
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(dr.x * CELL_SIZE + 10, (dr.y - dr.h + 1) * CELL_SIZE, 10, dr.h * CELL_SIZE);
-      });
-
-      // 출구 문
-      ctx.fillStyle = '#2a9d8f';
-      ctx.fillRect(entities.exitDoor.x * CELL_SIZE + 4, entities.exitDoor.y * CELL_SIZE - 20, 22, 50);
-      ctx.fillStyle = '#fff';
-      ctx.font = '10px sans-serif';
-      ctx.fillText('EXIT', entities.exitDoor.x * CELL_SIZE + 5, entities.exitDoor.y * CELL_SIZE);
-
-      // 플레이어 스폰 위치 프리뷰
-      ctx.fillStyle = '#e63946';
-      ctx.fillRect(entities.playersSpawn.x * CELL_SIZE + 4, entities.playersSpawn.y * CELL_SIZE + 4, 18, 24);
-      ctx.fillStyle = '#1d3557';
-      ctx.fillRect(entities.playersSpawn.x * CELL_SIZE + 24, entities.playersSpawn.y * CELL_SIZE + 4, 18, 24);
-      ctx.fillStyle = '#fff';
-      ctx.font = '10px sans-serif';
-      ctx.fillText('P1', entities.playersSpawn.x * CELL_SIZE + 7, entities.playersSpawn.y * CELL_SIZE - 2);
-      ctx.fillText('P2', entities.playersSpawn.x * CELL_SIZE + 27, entities.playersSpawn.y * CELL_SIZE - 2);
-
-      // 정답 소켓
-      entities.sockets.forEach(sc => {
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(sc.x * CELL_SIZE + 2, sc.y * CELL_SIZE + 2, CELL_SIZE - 4, CELL_SIZE - 4);
-      });
-
-      // 학습 블록
-      entities.blocks.forEach(b => {
-        ctx.fillStyle = b.heavy ? '#475569' : '#e9d8a6';
-        ctx.fillRect(b.x * CELL_SIZE + 2, b.y * CELL_SIZE + 2, CELL_SIZE - 4, CELL_SIZE - 4);
-        ctx.fillStyle = b.heavy ? '#fff' : '#111';
-        ctx.font = 'bold 12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(b.text, b.x * CELL_SIZE + 15, b.y * CELL_SIZE + 20);
-        ctx.textAlign = 'start';
-      });
-    }
-
-    // ==========================================
-    // 플레이테스트 루프
-    // ==========================================
-    function playtestLoop() {
-      if (!isPlaytesting) return;
-      updatePlaytestPhysics();
-      renderPlaytestCanvas();
-      playtestAnimFrame = requestAnimationFrame(playtestLoop);
-    }
-
-    function togglePlaytest() {
-      isPlaytesting = !isPlaytesting;
-      const btnPlay = document.getElementById('btnPlaytest');
-      const hud = document.getElementById('playtestHud');
-      const tip = document.getElementById('guideTipText');
-
-      if (isPlaytesting) {
-        btnPlay.innerText = "⏹ 편집 모드로 복귀";
-        btnPlay.classList.add('active');
-        hud.classList.add('active');
-        tip.innerText = "🎮 P1: 방향키(←, →, ↑) | P2: WASD (A, D, W) | R: 리셋 | ESC: 복귀";
-        tip.style.color = "#3b82f6";
-        canvas.style.cursor = "default";
-        initPlaytestState();
-        playtestLoop();
-      } else {
-        if (playtestAnimFrame) cancelAnimationFrame(playtestAnimFrame);
-        btnPlay.innerText = "▶ 테스트 플레이";
-        btnPlay.classList.remove('active');
-        hud.classList.remove('active');
-        tip.innerText = "Tip: 마우스 드래그로 타일을 그릴 수 있습니다.";
-        tip.style.color = "var(--warning)";
-        canvas.style.cursor = "crosshair";
-        renderEditorCanvas();
-      }
-    }
-
-    document.getElementById('btnPlaytest').addEventListener('click', togglePlaytest);
-
-    // 퀴즈 자동 블록 생성 버튼
-    document.getElementById('btnGenerateBlocks').addEventListener('click', () => {
-      const val = document.getElementById('quizInput').value.trim();
-      if (!val) return;
-      const tokens = val.split(' ');
-      const container = document.getElementById('generatedBlocksList');
-      container.innerHTML = '';
-      entities.blocks = [];
-      entities.sockets = [];
-
-      tokens.forEach((tk, idx) => {
-        const isHeavy = (idx === 2); // 3번째 블록 협동 밀기 예시
-        const chip = document.createElement('span');
-        chip.className = `token-chip ${isHeavy ? 'heavy' : ''}`;
-        chip.innerText = `${tk} ${isHeavy ? '(협동)' : ''}`;
-        container.appendChild(chip);
-
-        // 맵에 자동 블록 배치
-        entities.blocks.push({
-          text: tk,
-          x: 4 + idx * 3,
-          y: 16,
-          heavy: isHeavy
-        });
-
-        // 맵 우측에 소켓 자동 배치
-        entities.sockets.push({
-          x: 20 + idx,
-          y: 14,
-          token: tk
-        });
-      });
-      renderEditorCanvas();
-    });
-
-    // 지금 편집 중인 스테이지
     function currentStageData() {
+      const e = entities;
       return {
         title: document.getElementById('mapTitleInput').value,
         subject: document.getElementById('subjectSelect').value,
         time_limit: parseInt(document.getElementById('timeLimitInput').value, 10),
-        grid: grid,
-        entities: entities
+        grid: grid.map(row => row.slice()),
+        entities: {
+          playersSpawn: { x: e.playersSpawn.x, y: e.playersSpawn.y },
+          exitDoor: { x: e.exitDoor.x, y: e.exitDoor.y },
+          switches: e.switches.map(s => ({ x: s.x, y: s.y, linkedDoor: s.linkedDoor || 0 })),
+          doors: e.doors.map(d => ({ x: d.x, y: d.y, h: d.h || 3 })),
+          sockets: e.sockets.map(s => { const o = { x: s.x, y: s.y, token: String(s.token ?? '') }; if (s.hidden === true) o.hidden = true; return o; }),
+          blocks: e.blocks.map(b => { const o = { text: String(b.text ?? ''), x: b.x, y: b.y, heavy: b.heavy === true }; if (b.fixed === true) o.fixed = true; return o; })
+        }
       };
     }
 
-    // 화면 안 알림 (alert 대신)
-    let noticeTimer = null;
-    function notify(message, isError = false) {
-      const el = document.getElementById('notice');
-      el.textContent = message;
-      el.classList.toggle('error', isError);
-      el.classList.add('show');
-      clearTimeout(noticeTimer);
-      noticeTimer = setTimeout(() => el.classList.remove('show'), 6000);
+    // 맵 검사 결과(엔진의 checkMap)를 인스펙터에 바로 보여 준다
+    let sendArmed = false; // 문제가 있는 채로 한 번 눌렀다
+    function mapProblems() {
+      if (!E) return [];
+      try { return E.checkMap(currentStageData()); } catch (err) { return ['맵을 검사하지 못했습니다. 놓인 물건 정보를 확인해 주세요.']; }
     }
+    function renderProblems() {
+      const list = document.getElementById('problemList');
+      const problems = mapProblems();
+      list.innerHTML = '';
+      if (!problems.length) {
+        const li = document.createElement('li');
+        li.className = 'ok';
+        li.textContent = '문제 없음';
+        list.appendChild(li);
+      } else {
+        problems.forEach(p => { const li = document.createElement('li'); li.textContent = p; list.appendChild(li); });
+      }
+      return problems;
+    }
+    function afterEdit() {
+      sendArmed = false;
+      renderEditorCanvas();
+      renderQuizLists();
+      renderProblems();
+    }
+    ['mapTitleInput', 'subjectSelect', 'timeLimitInput'].forEach(id => document.getElementById(id).addEventListener('input', () => { sendArmed = false; }));
+
+    // ==========================================
+    // 그리기: 학생 화면과 같은 공용 그림(render.js) 위에 편집용 표시를 얹는다
+    // ==========================================
+    const R = window.PicoRender;
+    function roundPanel(x, y, w, h, r) {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+    }
+    // 만들 수 없는 맵(편집 중간 상태)일 때: 하늘과 땅만 그리고 놓인 물건은 단순한 상자로 보여 준다
+    function drawFallback() {
+      const W = COLS * CELL; const H = ROWS * CELL;
+      if (R) { R.drawSky(ctx, W, H); R.drawTiles(ctx, { grid }); } else { ctx.fillStyle = '#dceefe'; ctx.fillRect(0, 0, W, H); }
+      ctx.lineWidth = 2;
+      entities.switches.forEach(sw => { ctx.fillStyle = '#ff5e24'; ctx.fillRect(sw.x * CELL + 5, sw.y * CELL + CELL - 12, CELL - 10, 12); });
+      entities.doors.forEach(dr => { ctx.fillStyle = '#ffb08f'; ctx.strokeStyle = '#232629'; const h = (dr.h || 3) * CELL; ctx.fillRect(dr.x * CELL + (CELL - 14) / 2, (dr.y - (dr.h || 3) + 1) * CELL, 14, h); });
+      ctx.fillStyle = '#232629'; ctx.fillRect(entities.exitDoor.x * CELL + 4, (entities.exitDoor.y - 1) * CELL, CELL - 8, 2 * CELL);
+      ctx.strokeStyle = '#232629';
+      entities.sockets.forEach(sc => ctx.strokeRect(sc.x * CELL + 2, sc.y * CELL + 2, CELL - 4, CELL - 4));
+      entities.blocks.forEach(b => { ctx.fillStyle = '#fff'; ctx.fillRect(b.x * CELL + 3, b.y * CELL + CELL - 30, 30, 30); ctx.strokeRect(b.x * CELL + 3, b.y * CELL + CELL - 30, 30, 30); });
+    }
+
+    function renderEditorCanvas() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(K, 0, 0, K, 0, 0);
+      let drawn = false;
+      if (R && E) {
+        try {
+          const preview = E.createWorld(currentStageData());
+          E.addPlayer(preview, 0, { name: '시작', color: 0 });
+          E.addPlayer(preview, 1, { name: '', color: 1 });
+          R.drawWorld(ctx, preview, { mySlot: null, labelPx: 12 });
+          drawn = true;
+        } catch (err) { drawn = false; }
+      }
+      if (!drawn) drawFallback();
+      // 편집용 칸 안내선
+      ctx.strokeStyle = 'rgba(35,38,41,.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let c = 0; c <= COLS; c++) { ctx.moveTo(c * CELL, 0); ctx.lineTo(c * CELL, ROWS * CELL); }
+      for (let r = 0; r <= ROWS; r++) { ctx.moveTo(0, r * CELL); ctx.lineTo(COLS * CELL, r * CELL); }
+      ctx.stroke();
+      // 키보드 커서
+      if (document.activeElement === canvas) {
+        ctx.strokeStyle = '#ff5e24';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(cursor.x * CELL + 1.5, cursor.y * CELL + 1.5, CELL - 3, CELL - 3);
+      }
+    }
+
+    // ==========================================
+    // 테스트 플레이: 서버와 같은 공용 엔진, 1/60초 고정 간격
+    // ==========================================
+    let world = null;
+    let rafId = null;
+    let lastTs = 0;
+    let acc = 0;
+    let statusText = '';
+    const keys = {};
+
+    function startWorld() {
+      world = E.createWorld(currentStageData());
+      E.addPlayer(world, 0, { name: 'P1', color: 0 });
+      E.addPlayer(world, 1, { name: 'P2', color: 1 });
+      acc = 0;
+      lastTs = 0;
+      statusText = '';
+    }
+    function applyKeys() {
+      E.setInput(world, 0, { left: !!keys.ArrowLeft, right: !!keys.ArrowRight, jump: !!keys.ArrowUp, grab: !!keys.ArrowDown });
+      E.setInput(world, 1, { left: !!keys.KeyA, right: !!keys.KeyD, jump: !!keys.KeyW, grab: !!keys.KeyS });
+    }
+    function renderPlaytest() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(K, 0, 0, K, 0, 0);
+      R.drawWorld(ctx, world, { mySlot: null, labelPx: 12 });
+      if (world.cleared) {
+        const w = COLS * CELL;
+        const h = ROWS * CELL;
+        ctx.fillStyle = '#fff';
+        roundPanel(w / 2 - 280, h / 2 - 64, 560, 128, 16);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(35,38,41,.08)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#232629';
+        ctx.font = '800 34px "Pretendard Variable", "Pretendard", -apple-system, "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('클리어! 목표 완수!', w / 2, h / 2 - 4);
+        ctx.fillStyle = '#5c6066';
+        ctx.font = '600 17px "Pretendard Variable", "Pretendard", -apple-system, "Malgun Gothic", sans-serif';
+        ctx.fillText('[R] 다시 해 보기 · [Esc] 편집으로 돌아가기', w / 2, h / 2 + 34);
+        ctx.textAlign = 'start';
+      }
+      const filled = world.sockets.filter(s => s.filled >= 0).length;
+      const text = `정답 칸 ${filled}/${world.sockets.length} · 출구 ${world.exitOpen ? '열림' : '닫힘'}${world.cleared ? ' · 클리어' : ''}`;
+      if (text !== statusText) { statusText = text; document.getElementById('playStatus').textContent = text; }
+    }
+    function playtestLoop(ts) {
+      if (!isPlaytesting) return;
+      if (!lastTs) lastTs = ts;
+      acc += Math.min(250, ts - lastTs);
+      lastTs = ts;
+      while (acc >= E.STEP_MS) {
+        applyKeys();
+        E.step(world);
+        acc -= E.STEP_MS;
+      }
+      renderPlaytest();
+      rafId = requestAnimationFrame(playtestLoop);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (!isPlaytesting) return;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+      if (e.code === 'Escape') { togglePlaytest(); return; }
+      if (e.code === 'KeyR' && !e.repeat) { startWorld(); return; }
+      keys[e.code] = true;
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    window.addEventListener('blur', () => { for (const k of Object.keys(keys)) keys[k] = false; });
+
+    function togglePlaytest() {
+      if (!E) { notify('게임 엔진을 불러오지 못해 테스트 플레이를 할 수 없어요.', true); return; }
+      const btn = document.getElementById('btnPlaytest');
+      const hud = document.getElementById('playtestHud');
+      const tip = document.getElementById('guideTipText');
+      if (!isPlaytesting) {
+        try { startWorld(); } catch (err) { notify('이 맵으로는 테스트를 시작할 수 없어요. 맵 검사 결과를 확인해 주세요.', true); return; }
+        isPlaytesting = true;
+        for (const k of Object.keys(keys)) keys[k] = false;
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        btn.innerText = '⏹ 편집 모드로 복귀';
+        btn.classList.add('active');
+        hud.classList.add('active');
+        tip.innerText = '🎮 P1: 방향키(←, →, ↑, ↓ 들기) | P2: A, D, W, S 들기 | R: 다시 시작 | Esc: 복귀';
+        tip.classList.add('playing');
+        canvas.style.cursor = 'default';
+        fitCanvas();
+        rafId = requestAnimationFrame(playtestLoop);
+      } else {
+        isPlaytesting = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        world = null;
+        btn.innerText = '▶ 테스트 플레이';
+        btn.classList.remove('active');
+        hud.classList.remove('active');
+        tip.innerText = 'Tip: 끌어서 칠하거나, 캔버스를 선택한 뒤 방향키로 칸을 옮기고 Space/Enter로 놓아요.';
+        tip.classList.remove('playing');
+        canvas.style.cursor = 'crosshair';
+        fitCanvas();
+        renderEditorCanvas();
+        btn.focus();
+      }
+    }
+    document.getElementById('btnPlaytest').addEventListener('click', togglePlaytest);
+
+    // ==========================================
+    // 퀴즈 출제기
+    // ==========================================
+    const TOKEN_MAX = 20; // 서버가 받는 글자 수
+    const isFloor = (c, r) => r + 1 < ROWS && (grid[r + 1][c] === T.SOLID || grid[r + 1][c] === T.CLIFF);
+    // 물건이 이미 차지한 칸 (빼 달라고 한 블록·정답 칸 제외)
+    function occupiedCells(skipBlocks, skipSockets) {
+      const occ = new Set();
+      const e = entities;
+      occ.add(cellKey(e.playersSpawn.x, e.playersSpawn.y));
+      occ.add(cellKey(e.exitDoor.x, e.exitDoor.y));
+      occ.add(cellKey(e.exitDoor.x, e.exitDoor.y - 1));
+      e.switches.forEach(s => occ.add(cellKey(s.x, s.y)));
+      e.doors.forEach(d => { for (let k = 0; k < (d.h || 3); k++) occ.add(cellKey(d.x, d.y - k)); });
+      if (!skipSockets) e.sockets.forEach(s => occ.add(cellKey(s.x, s.y)));
+      e.blocks.forEach((b, i) => { if (!skipBlocks.has(i)) occ.add(cellKey(b.x, b.y)); });
+      return occ;
+    }
+    const freeCell = (c, r, occ) => grid[r][c] === T.EMPTY && isFloor(c, r) && !occ.has(cellKey(c, r));
+    // 바닥 위 빈 칸을 아래 줄부터, 왼쪽에서 오른쪽으로. 가능하면 한 칸씩 띄운다.
+    function pickFloorCells(n, occ, strict) {
+      const all = [];
+      // a block needs an empty floor cell on both sides (a character stands there to push it either way):
+      // never at the board's edge or against a wall (PicoEngine.checkMap calls that a problem)
+      const roomBeside = (c, r) => c > 0 && c < COLS - 1 && grid[r][c - 1] !== 1 && grid[r][c - 1] !== 2 && grid[r][c + 1] !== 1 && grid[r][c + 1] !== 2;
+      for (let r = ROWS - 2; r >= 0; r--) for (let c = 0; c < COLS; c++) if (freeCell(c, r, occ) && roomBeside(c, r)) all.push({ x: c, y: r });
+      const picked = [];
+      const taken = new Set();
+      const near = (p) => taken.has(cellKey(p.x - 1, p.y)) || taken.has(cellKey(p.x + 1, p.y)) || occ.has(cellKey(p.x - 1, p.y)) || occ.has(cellKey(p.x + 1, p.y));
+      for (const p of all) { if (picked.length >= n) break; if (!near(p)) { picked.push(p); taken.add(cellKey(p.x, p.y)); } }
+      if (!strict) for (const p of all) { if (picked.length >= n) break; if (!taken.has(cellKey(p.x, p.y))) { picked.push(p); taken.add(cellKey(p.x, p.y)); } }
+      return { cells: picked, capacity: all.length };
+    }
+    // 정답 칸을 놓을 한 줄: 바닥 위에서 이어진 빈 칸. 아래 줄부터, 오른쪽 끝에 붙여서.
+    function findSocketRow(n, occ) {
+      let longest = 0;
+      for (let r = ROWS - 2; r >= 0; r--) {
+        let c = COLS - 1;
+        while (c >= 0) {
+          if (!freeCell(c, r, occ)) { c--; continue; }
+          let len = 0;
+          while (c - len >= 0 && freeCell(c - len, r, occ)) len++;
+          longest = Math.max(longest, len);
+          if (len >= n) return { cells: Array.from({ length: n }, (_, i) => ({ x: c - n + 1 + i, y: r })), longest };
+          c -= len;
+        }
+      }
+      return { cells: null, longest };
+    }
+
+    // 지금 맵에서 퀴즈 블록(정답 칸 글자와 짝이 맞는 블록)과 함정 블록을 가려낸다
+    function classifyBlocks() {
+      const used = new Set();
+      const tokens = [];
+      entities.sockets.forEach(s => {
+        const text = String(s.token ?? '');
+        if (!text) return;
+        let i = entities.blocks.findIndex((b, k) => !used.has(k) && b.fixed === true && b.x === s.x && b.y === s.y && String(b.text) === text);
+        if (i < 0) i = entities.blocks.findIndex((b, k) => !used.has(k) && b.fixed !== true && String(b.text) === text);
+        if (i >= 0) used.add(i);
+        tokens.push({ text, heavy: i >= 0 && entities.blocks[i].heavy === true, fixed: i >= 0 && entities.blocks[i].fixed === true });
+      });
+      const decoys = [];
+      entities.blocks.forEach((b, i) => { if (!used.has(i) && String(b.text) !== '') decoys.push(i); });
+      return { used, tokens, decoys };
+    }
+    function renderQuizLists() {
+      const { tokens, decoys } = classifyBlocks();
+      const gen = document.getElementById('generatedBlocksList');
+      gen.innerHTML = '';
+      tokens.forEach(t => {
+        const chip = document.createElement('span');
+        chip.className = `token-chip${t.heavy ? ' heavy' : ''}`;
+        chip.textContent = t.heavy ? `${t.text} (협동)` : t.fixed ? `${t.text} (인쇄)` : t.text;
+        gen.appendChild(chip);
+      });
+      const dl = document.getElementById('decoyBlocksList');
+      dl.innerHTML = '';
+      decoys.forEach(i => {
+        const b = entities.blocks[i];
+        const chip = document.createElement('span');
+        chip.className = 'token-chip decoy';
+        chip.append(document.createTextNode(`${b.text} `));
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.textContent = '✗';
+        x.setAttribute('aria-label', `함정 블록 「${b.text}」 지우기`);
+        x.onclick = () => { entities.blocks.splice(i, 1); afterEdit(); };
+        chip.appendChild(x);
+        dl.appendChild(chip);
+      });
+    }
+
+    // 문제 글(교사 "스테이지 만들기"와 같은 규칙): [낱말]은 빈칸, 나머지는 인쇄된 낱말. 검사는 엔진의 parseProblem이 한다.
+    function problemTextFromMap() {
+      const socks = entities.sockets.slice().sort((a, b) => a.y - b.y || a.x - b.x).filter(s => String(s.token ?? '') !== '');
+      if (!socks.length) return 'a';
+      const anyHidden = socks.some(s => s.hidden === true);
+      return socks.map(s => (anyHidden && s.hidden === true ? `[${s.token}]` : String(s.token))).join(' ');
+    }
+    // 함정 글자를 엔진 규칙으로 검사한다. 엔진이 없으면 막지 않고 통과시킨다.
+    function checkDecoys(texts) {
+      if (!E || !E.parseProblem) return { ok: true, decoys: texts };
+      return E.parseProblem(problemTextFromMap(), texts.join(' '));
+    }
+
+    document.getElementById('btnGenerateBlocks').addEventListener('click', () => {
+      const decoyInput = document.getElementById('decoyInput');
+      const newDecoys = decoyInput.value.split(/[\s,]+/).filter(Boolean);
+      // 예전 퀴즈 블록·정답 칸·함정 블록은 지우고 새로 놓는다(함정은 함정 칸에 적은 것으로 바뀐다). 돌(글자 없는 블록)은 그대로 둔다.
+      const old = classifyBlocks();
+      const gone = new Set([...old.used, ...old.decoys]);
+      const parsed = E.parseProblem(document.getElementById('quizInput').value, newDecoys.join(' '));
+      if (!parsed.ok) { notify(parsed.error, true, 9000); return; }
+      const n = parsed.tokens.length;
+      const occ = occupiedCells(gone, true);
+      const row = findSocketRow(n, occ);
+      if (!row.cells) {
+        notify(`정답 칸을 한 줄에 놓을 바닥이 ${row.longest}칸뿐이라 낱말을 ${row.longest}개까지 만들 수 있어요(지금 ${n}개). 바닥을 더 그리거나 낱말을 줄여 주세요.`, true, 9000);
+        return;
+      }
+      row.cells.forEach(p => occ.add(cellKey(p.x, p.y)));
+      const asked = parsed.tokens.filter(t => t.blank).map(t => t.text);
+      // 블록은 섞어서 놓는다(정답 순서로 늘어놓으면 답이 보인다). 빈칸이 둘 이상이면 그중 하나는 무거운 블록(둘이 민다).
+      const loose = asked.map(t => ({ text: t, asked: true })).concat(parsed.decoys.map(t => ({ text: t, asked: false })));
+      for (let i = loose.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [loose[i], loose[j]] = [loose[j], loose[i]]; }
+      if (loose.length > 1 && loose.every((b, i) => b.text === asked[i])) loose.push(loose.shift());
+      const heavyAt = asked.length >= 2 ? loose.findIndex(b => b.asked) : -1;
+      const spots = pickFloorCells(loose.length, occ, true);
+      if (spots.cells.length < loose.length) {
+        notify(`블록 사이를 한 칸씩 띄워 놓을 빈 바닥이 ${spots.cells.length}칸뿐이라 ${spots.cells.length}개까지 놓을 수 있어요(지금 ${loose.length}개). 바닥을 더 그리거나 빈칸·함정을 줄여 주세요.`, true, 9000);
+        return;
+      }
+      entities.blocks = entities.blocks.filter((b, i) => !gone.has(i));
+      entities.sockets = row.cells.map((p, i) => {
+        const t = parsed.tokens[i];
+        const sk = { x: p.x, y: p.y, token: t.text };
+        if (t.blank) sk.hidden = true;
+        return sk;
+      });
+      parsed.tokens.forEach((t, i) => {
+        if (!t.blank) entities.blocks.push({ text: t.text, x: row.cells[i].x, y: row.cells[i].y, heavy: false, fixed: true });
+      });
+      const askedCount = asked.length;
+      spots.cells.sort((a, b) => a.x - b.x).forEach((p, i) => {
+        entities.blocks.push({ text: loose[i].text, x: p.x, y: p.y, heavy: i === heavyAt });
+      });
+      decoyInput.value = '';
+      afterEdit();
+      notify(`정답 칸 ${n}개(빈칸 ${askedCount}개)와 블록 ${loose.length}개를 놓았어요.`);
+    });
+
+    // 함정(오답) 블록: 글자만 같은 정답 칸이 없는 블록. 빈 바닥 칸에 한 칸씩 띄워 놓는다.
+    document.getElementById('btnAddDecoy').addEventListener('click', () => {
+      const input = document.getElementById('decoyInput');
+      const texts = input.value.split(/[\s,]+/).filter(Boolean);
+      if (!texts.length) { notify('함정 블록에 쓸 글자를 입력해 주세요. 예: 8, 15, +', true); return; }
+      const have = classifyBlocks().decoys.map(i => String(entities.blocks[i].text));
+      const chk = checkDecoys(have.concat(texts));
+      if (!chk.ok) { notify(chk.error, true, 9000); return; }
+      const spots = pickFloorCells(texts.length, occupiedCells(new Set(), false), true);
+      if (spots.cells.length < texts.length) {
+        notify(spots.cells.length ? `블록을 놓을 빈 바닥이 ${spots.cells.length}칸뿐이에요. ${spots.cells.length}개까지 추가할 수 있어요.` : '블록을 놓을 빈 바닥이 없어요. 바닥을 더 그려 주세요.', true);
+        return;
+      }
+      spots.cells.sort((a, b) => a.x - b.x).forEach((p, i) => entities.blocks.push({ text: texts[i], x: p.x, y: p.y, heavy: false }));
+      input.value = '';
+      afterEdit();
+      notify(`함정 블록 ${texts.length}개를 놓았어요. 정답 칸이 없는 블록이에요.`);
+    });
+    document.getElementById('decoyInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('btnAddDecoy').click(); });
 
     // JSON 내려받기 (내 컴퓨터에 파일로 저장)
     document.getElementById('btnExportJson').addEventListener('click', () => {
@@ -1152,7 +883,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `edupark_stage_${Date.now()}.json`;
+        a.download = `pico_stage_${Date.now()}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -1163,8 +894,15 @@
       }
     });
 
-    // 서버로 전송 (우리 반 서버에 맵을 보관한다)
+    // 서버로 전송 (우리 반 서버에 맵을 보관한다). 맵 검사에 걸리면 한 번 알려 주고, 한 번 더 누르면 보낸다.
     document.getElementById('btnSendToRoom').addEventListener('click', async () => {
+      const problems = mapProblems();
+      if (problems.length && !sendArmed) {
+        sendArmed = true;
+        notify(`맵 검사에서 문제 ${problems.length}개: ${problems.join(' ')} 그래도 보내려면 「서버로 전송」을 한 번 더 누르세요.`, true, 12000);
+        return;
+      }
+      sendArmed = false;
       try {
         const res = await TgClient.fetch('api/maps', {
           method: 'POST',
@@ -1198,12 +936,10 @@
         name.textContent = m.title;
         name.title = m.title;
         const load = document.createElement('button');
-        load.className = 'btn-secondary';
-        load.textContent = '불러오기';
+                load.textContent = '불러오기';
         load.onclick = () => loadSavedMap(m.id);
         const del = document.createElement('button');
-        del.className = 'btn-secondary';
-        del.textContent = '지우기';
+                del.textContent = '지우기';
         del.onclick = () => deleteSavedMap(m.id, m.title);
         row.append(name, load, del);
         box.appendChild(row);
@@ -1225,10 +961,11 @@
         const m = (await res.json()).map;
         grid = m.grid.map(row => row.slice());
         entities = m.entities;
+        ['switches', 'doors', 'sockets', 'blocks'].forEach(k => { if (!Array.isArray(entities[k])) entities[k] = []; });
         document.getElementById('mapTitleInput').value = m.title;
         document.getElementById('subjectSelect').value = m.subject;
         document.getElementById('timeLimitInput').value = m.time_limit;
-        renderEditorCanvas();
+        afterEdit();
         notify('맵을 불러왔어요.');
       } catch (e) {
         notify('맵을 불러오지 못했어요.', true);
@@ -1260,8 +997,10 @@
     });
 
     // 초기 렌더링
-    renderEditorCanvas();
+    fitCanvas();
+    afterEdit();
     refreshSavedMaps();
+    if (!E) notify('게임 엔진을 불러오지 못했어요. 테스트 플레이와 맵 검사를 쓸 수 없어요.', true);
   </script>
 </body>
 </html>

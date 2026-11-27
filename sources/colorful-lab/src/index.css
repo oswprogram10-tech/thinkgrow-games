@@ -1,11 +1,19 @@
 @import "tailwindcss";
 
+/* Short landscape screens (phone landscape): palette beside the canvas. */
+@custom-variant short (@media (max-height: 560px) and (orientation: landscape));
+
 @layer base {
   * {
     box-sizing: border-box;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+  }
+
+  /* Everything is sized in rem: a big screen (TV, smart board) gets bigger text and a bigger game (M13). */
+  html {
+    font-size: clamp(16px, min(1.05vw, 1.85vh), 26px);
   }
 
   body {
@@ -15,23 +23,54 @@
     height: 100vh;
     overflow: hidden;
     background-color: #0f172a;
-    font-family: 'Gowun Dodum', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
   }
 }
 
 .font-jua {
-  font-family: 'Jua', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
-}
-
-.font-gaegu {
-  font-family: 'Gaegu', 'Malgun Gothic', 'Apple SD Gothic Neo', cursive;
+  font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-weight: 700;
 }
 
 .font-gowun {
-  font-family: 'Gowun Dodum', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
 }
 
-/* Chicory & Lab sketch styles */
+/* Touch screens: every control at least 44x44 px so small fingers hit it (L8). */
+@media (pointer: coarse) {
+  button,
+  select {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+/* The canvas fills its area at 4:3, limited by both the width and the height of the area (H2). */
+.canvas-area {
+  container-type: size;
+}
+.game-canvas {
+  aspect-ratio: 4 / 3;
+  width: min(100cqw, calc(100cqh * 4 / 3));
+}
+
+/* Reaction message: a gentle pop instead of a bounce that never stops (L7). */
+.feedback-banner {
+  animation: bannerIn 0.25s ease-out;
+}
+@keyframes bannerIn {
+  from { transform: translate(-50%, -6px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Card and button styles */
 .lab-card {
   background: #ffffff;
   border: 3px solid #1e293b;
@@ -46,13 +85,6 @@
   border-radius: 10px;
 }
 
-.lab-card-dark {
-  background: #1e293b;
-  border: 3px solid #0f172a;
-  box-shadow: 4px 4px 0px #0f172a;
-  border-radius: 14px;
-}
-
 .lab-btn {
   border: 2.5px solid #1e293b;
   box-shadow: 2px 3px 0px #1e293b;
@@ -64,21 +96,3 @@
   box-shadow: 0px 0px 0px #1e293b;
 }
 
-/* Animations */
-@keyframes pulseSlow {
-  0%, 100% { transform: scale(1); opacity: 0.9; }
-  50% { transform: scale(1.05); opacity: 1; }
-}
-
-@keyframes floatGentle {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
-}
-
-.animate-pulse-slow {
-  animation: pulseSlow 2.5s infinite ease-in-out;
-}
-
-.animate-float {
-  animation: floatGentle 2s infinite ease-in-out;
-}
