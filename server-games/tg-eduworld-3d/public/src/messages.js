@@ -71,6 +71,7 @@
   INTERIOR_ACCESS_INVALID:'접근 통로의 시작은 길 위, 마지막은 문 앞이어야 합니다.',
   INTERIOR_ACCESS_BLOCKED:'길에서 문까지 안전한 통로를 찾지 못했습니다. 건물 위치나 회전을 조정해 주세요.',
   INTERIOR_ENTRANCE_INVALID:'입구 좌표가 건물 범위를 벗어났습니다. 건물 중심을 기준으로 좌표와 방향을 확인해 주세요.',
+  INTERIOR_TEXTURES:'방 바닥 무늬를 불러오지 못해 단색으로 보여 줘요. 잠시 뒤 다시 불러와요.',
   INTERIOR_LAYOUT_INVALID:'실내 배치 형식을 확인해 주세요. 물건 이름·위치·회전 값이 올바른지 봐 주세요.',
   INTERIOR_LAYOUT_BLOCKED:'실내 배치가 막혀 있습니다. 물건이 겹치거나 벽 밖에 있거나, 문이나 바닥 일부를 막고 있지 않은지 확인해 주세요.',
   INTERIOR_LAYOUT_LIMIT:'실내를 고친 건물은 12개까지입니다. 다른 건물을 자동 배치로 되돌린 뒤 다시 해 주세요.',
