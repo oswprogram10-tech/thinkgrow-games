@@ -856,6 +856,7 @@ const server = http.createServer((req, res) => {
   const ctx = requireContext(req, res);
   if (!ctx) return;
   if (!state.guard(req, res, ctx)) return; // 503 until the saved state is back
+  if (!rooms.guard(req, res, ctx)) return; // 409 RUN_REPLACED: a tab from before the room was reopened
   if (pathname.startsWith('/api/')) {
     handleApi(req, res, pathname, ctx, rooms.for(ctx)).catch(() => { if (!res.headersSent) sendJson(res, 500, { error: 'server_error' }); else res.end(); });
     return;
@@ -874,6 +875,7 @@ server.on('upgrade', (req, socket) => {
   if (!state.isRestored(ctx.class_id)) {
     return rejectUpgrade(socket, 503, { 'x-thinkgrow-state': 'required', 'Retry-After': '1' }, 'Service Unavailable');
   }
+  if (rooms.isReplaced(ctx)) return rejectUpgrade(socket, 409, {}, 'Conflict'); // a tab from before the room was reopened
   if (pathname !== '/ws/teacher' && pathname !== '/ws/student') return rejectUpgrade(socket, 404, {}, 'Not Found');
   if ((pathname === '/ws/teacher') !== (ctx.role === 'teacher')) return rejectUpgrade(socket, 403, {}, 'Forbidden');
   const conn = ws.accept(req, socket, { maxMessageBytes: 64 * 1024 });
