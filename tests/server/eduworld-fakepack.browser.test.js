@@ -1437,7 +1437,8 @@ t('explore run: walking into a made room (version 2) and out again: a fade, "안
       assert.equal(shown.camera, 'perspective');
       // (its boxes, a skirting board along each wall, and each room's floor laid in its texture: interior-view.js)
       const skirts = entry.profile.boxes.filter((b) => /^(wall-(north|east|west|south)|inner-[vh]-)/.test(b.name) && !b.name.includes('window') && b.height >= 2.5).length;
-      assert.equal(shown.meshes, entry.profile.boxes.length + skirts + entry.profile.rooms.length);
+      const [floors, accents] = await f.evaluate((p) => { const V = window.EduInteriorView; return [p.rooms.filter((r) => p.basement || V.FLOOR_OF[r.use]).length, p.basement ? 0 : p.rooms.filter((r) => V.ACCENT_WALL[r.use] && Math.abs(r.z - r.depth / 2 + p.depth / 2) < .3).length]; }, entry.profile);
+      assert.equal(shown.meshes, entry.profile.boxes.length + skirts + floors + accents);
       const walls = entry.profile.boxes.filter((b) => /^(wall-|door-lintel)/.test(b.name)).map((b) => b.name);
       assert.deepEqual(shown.walls, [...walls].sort(), 'every wall stands');
       // a shop's floor is the cream tile (textures/interior, the game's own file), once it has loaded

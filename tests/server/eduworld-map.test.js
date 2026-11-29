@@ -347,6 +347,53 @@ test('eduworld view: the room textures the game ships are the CC0 files in asset
   const files = [...view.matchAll(/file:'([a-z-]+)'/g)].map((m) => m[1]);
   assert.ok(files.length >= 10);
   for (const f of files) { assert.match(source(), new RegExp(`"${f}": 'data:image/jpeg;base64,`), f); assert.match(sources, new RegExp(`\\| ${f}\\.jpg \\|[^\\n]*CC0 1\\.0`), f + ' in SOURCES.md'); }
+  // and the other way: every picture in the folder is listed, and every texture is laid somewhere
+  const { readdirSync } = await import('node:fs');
+  for (const jpg of readdirSync(join(ROOT, 'assets', 'eduworld-3d', 'interior')).filter((x) => x.endsWith('.jpg'))) {
+    assert.ok(files.includes(jpg.slice(0, -4)), jpg + ' is drawn'); assert.match(sources, new RegExp(`\\| ${jpg.replace('.', '\\.')} \\|[^\\n]*CC0 1\\.0`), jpg + ' in SOURCES.md');
+  }
+  const kinds = [...view.matchAll(/(\w+):\{file:'/g)].map((m) => m[1]), rules = view.slice(view.indexOf('const FLOOR_OF='), view.indexOf('const loaded='));
+  for (const k of kinds) assert.match(rules, new RegExp(`:'${k}'`), k + ' is used by a room');
+});
+
+// interior-view.js drawn without a page: three.js itself, the document only as far as adding a script
+function interiorView({ scriptFails = false } = {}) {
+  const THREE = require(join(SRC, '..', 'vendor', 'three.min.js')), timers = [], tags = [];
+  const document = { head: { appendChild(tag) { tags.push(tag); if (scriptFails) tag.onerror(); } }, createElement: () => ({ remove() {} }) };
+  const win = { THREE, EduSpaces: { levelName: (l) => l }, EduAssets: { get: () => null } };
+  vm.runInContext(readFileSync(join(SRC, 'interior-view.js'), 'utf8'), vm.createContext({ window: win, document, setTimeout: (fn, ms) => timers.push({ fn, ms }), console }));
+  return { V: win.EduInteriorView, timers, tags };
+}
+const cafeRoom = (extra = {}) => ({ id: 'gen-test', version: 1, generated: true, width: 8, depth: 6, rooms: [{ id: 'r1', use: 'cafe', x: 0, z: 0, width: 8, depth: 6 }],
+  boxes: [{ name: 'floor', x: 0, y: -.12, z: 0, width: 8, depth: 6, height: .12, color: '#D9CDB2' }, { name: 'wall-north', x: 0, z: -3, width: 8, depth: .15, height: 3, color: '#EEE4CF' },
+    { name: 'wall-north-window-0', x: 0, y: 1.15, z: -2.9, width: 1.3, depth: .04, height: 1.05, color: '#C2D7DA' }, { name: 'door-lintel', x: 0, y: 2.7, z: 3, width: 1.2, depth: .15, height: .3, color: '#CCB894' },
+    { name: 'rug', x: 0, z: 0, width: 2, depth: 1.4, height: .02, color: '#C9B9A0' }], ...extra });
+
+test('eduworld view: a made room is drawn with its floor by use, a skirting board under each wall, a café\'s brick in the back wall\'s group', () => {
+  const { V } = interiorView(), view = new V(), model = view.boxModel(cafeRoom());
+  const group = (n) => model.scene.children.find((g) => g.name === n);
+  assert.equal(group('wall-north').children.length, 3, 'the wall, its skirting board, the brick');
+  assert.equal(group('wall-north-window-0').children.length, 1, 'no skirting under a window');
+  assert.equal(group('door-lintel').children.length, 1, 'nor under a lintel');
+  assert.equal(group('floor-r1').children.length, 1, 'the café floor');
+  assert.equal(model.meshes.length, 5 + 1 + 1 + 1);
+  // a basement's rooms are concrete, and no brick there; a courtyard keeps its ground
+  const below = view.boxModel(cafeRoom({ id: 'gen-b', basement: true })), yard = view.boxModel(cafeRoom({ id: 'gen-y', rooms: [{ id: 'r1', use: 'courtyard', x: 0, z: 0, width: 8, depth: 6 }] }));
+  assert.equal(below.scene.children.find((g) => g.name === 'wall-north').children.length, 2);
+  assert.ok(below.scene.children.some((g) => g.name === 'floor-r1'));
+  assert.ok(!yard.scene.children.some((g) => g.name === 'floor-r1'));
+});
+
+test('eduworld view: room textures that do not load are tried again three times, then the room keeps its colour', () => {
+  const { V, timers, tags } = interiorView({ scriptFails: true }), view = new V();
+  const model = view.boxModel(cafeRoom({ rooms: [{ id: 'r1', use: 'shop', x: 0, z: 0, width: 8, depth: 6 }] })); // (one texture: the cream tile)
+  return new Promise((done) => setImmediate(done)).then(async () => {
+    for (let i = 0; i < 3; i++) { assert.equal(timers.length, i + 1, `retry ${i + 1} scheduled`); assert.equal(timers[i].ms, 5000 * 2 ** i); timers[i].fn(); await new Promise((d) => setImmediate(d)); }
+    assert.equal(timers.length, 3, 'no fourth try');
+    assert.equal(tags.length, 4, 'the script asked for each time');
+    assert.ok(!model.meshes.some((m) => m.material.map), 'the room keeps its colour');
+    view.release(model);
+  });
 });
 
 test('eduworld map: trees stand off the roads and the buildings, not on one grid spot; a removed tree stays removed', () => {
