@@ -1,0 +1,45 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "stage-lighting-technician",
+  "gender": 1,
+  "ageYears": 28,
+  "skin": "young_asian_male",
+  "outfit": "none",
+  "top": "oversized_tee",
+  "bottom": "techwear_pants",
+  "shoes": "sneakers",
+  "hat": "none",
+  "hair": "short04",
+  "hairColor": "#231a14",
+  "accessories": [
+   "headphones",
+   "utility_belt"
+  ],
+  "carry": "none",
+  "expression": "neutral",
+  "garmentStyles": {
+   "oversized_tee": {
+    "pattern": "jersey",
+    "color": "#1f1f24"
+   },
+   "techwear_pants": {
+    "pattern": "solid",
+    "color": "#26262c"
+   },
+   "headphones": {
+    "pattern": "solid",
+    "color": "#222222"
+   },
+   "utility_belt": {
+    "pattern": "leather",
+    "color": "#3a3a3a"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#222222"
+   }
+  }
+ }
+}

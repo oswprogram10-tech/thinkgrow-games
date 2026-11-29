@@ -1,0 +1,49 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "street-cleaner",
+  "gender": 0,
+  "ageYears": 55,
+  "skin": "middleage_asian_female",
+  "outfit": "none",
+  "top": "uniform_shirt_long",
+  "bottom": "uniform_trousers",
+  "shoes": "sneakers",
+  "hat": "baseball_cap",
+  "hair": "ponytail01",
+  "hairColor": "#4a3628",
+  "accessories": [
+   "reflective_vest",
+   "gloves"
+  ],
+  "carry": "none",
+  "expression": "neutral",
+  "garmentStyles": {
+   "uniform_shirt_long": {
+    "pattern": "solid",
+    "color": "#2f5d8a"
+   },
+   "uniform_trousers": {
+    "pattern": "solid",
+    "color": "#2f5d8a"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#2f5d8a"
+   },
+   "reflective_vest": {
+    "pattern": "solid",
+    "color": "#f08a24"
+   },
+   "gloves": {
+    "pattern": "nappa",
+    "color": "#e8e8e8"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#333333"
+   }
+  }
+ }
+}

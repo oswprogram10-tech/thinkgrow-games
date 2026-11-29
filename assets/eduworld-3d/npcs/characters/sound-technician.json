@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "sound-technician",
+  "gender": 0,
+  "ageYears": 31,
+  "skin": "young_caucasian_female",
+  "outfit": "none",
+  "top": "oversized_tee",
+  "bottom": "baggy_jeans",
+  "shoes": "sneakers",
+  "hat": "none",
+  "hair": "bob02",
+  "hairColor": "#3a2a20",
+  "accessories": [
+   "headphones"
+  ],
+  "carry": "none",
+  "expression": "neutral",
+  "garmentStyles": {
+   "oversized_tee": {
+    "pattern": "jersey",
+    "color": "#2a2a30"
+   },
+   "baggy_jeans": {
+    "pattern": "denim",
+    "color": "#2f3b52"
+   },
+   "headphones": {
+    "pattern": "solid",
+    "color": "#c0392b"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#dddddd"
+   }
+  }
+ }
+}

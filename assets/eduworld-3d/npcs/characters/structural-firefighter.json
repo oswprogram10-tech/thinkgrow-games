@@ -1,0 +1,46 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "structural-firefighter",
+  "gender": 1,
+  "ageYears": 35,
+  "skin": "young_asian_male",
+  "outfit": "none",
+  "top": "uniform_shirt_long",
+  "bottom": "fatigue_pants",
+  "shoes": "combat_boots",
+  "hat": "none",
+  "hair": "short01",
+  "hairColor": "#231a14",
+  "accessories": [
+   "helmet",
+   "reflective_vest",
+   "gloves"
+  ],
+  "carry": "none",
+  "expression": "neutral",
+  "garmentStyles": {
+   "uniform_shirt_long": {
+    "pattern": "solid",
+    "color": "#2a3550"
+   },
+   "fatigue_pants": {
+    "pattern": "solid",
+    "color": "#2a3550"
+   },
+   "helmet": {
+    "pattern": "solid",
+    "color": "#d4382c"
+   },
+   "reflective_vest": {
+    "pattern": "solid",
+    "color": "#d9e84a"
+   },
+   "gloves": {
+    "pattern": "nappa",
+    "color": "#222222"
+   }
+  }
+ }
+}
