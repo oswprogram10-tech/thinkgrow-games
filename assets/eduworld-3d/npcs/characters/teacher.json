@@ -1,0 +1,18 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "teacher",
+  "gender": 0,
+  "ageYears": 38,
+  "skin": "middleage_asian_female",
+  "outfit": "none",
+  "top": "school_shirt",
+  "bottom": "pencil_skirt_midi",
+  "shoes": "heels",
+  "hair": "ponytail01",
+  "accessories": [
+   "watch"
+  ]
+ }
+}

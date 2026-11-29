@@ -1,6 +1,6 @@
 // An Ara 3D Gen character made fit for the game (docs/plans/eduworld-3d-npc-characters-2026-11-29.md):
 // base colour only, at most 8 textures (small parts flat), 512px, simplified, no morph targets, clips renamed.
-//   node npc_build.mjs <in.glb> <out.glb> [--ratio .4] [--soft-skin]
+//   node npc_build.mjs <in.glb> <out.glb> [--ratio .4] [--error .01] [--soft-skin] [--tint hair=#3a2a20]
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, dedup, weld, simplify, resample } from '@gltf-transform/functions';
@@ -29,6 +29,13 @@ for (const t of used()) {
 for (const mesh of root.listMeshes()) { for (const p of mesh.listPrimitives()) for (const target of p.listTargets()) p.removeTarget(target); mesh.setWeights([]); }
 for (const a of root.listAnimations()) { a.setName(/idle/i.test(a.getName()) ? 'idle' : /talk/i.test(a.getName()) ? 'talk' : /wave/i.test(a.getName()) ? 'wave' : a.getName());
   for (const c of a.listChannels()) if (c.getTargetPath() === 'weights') { const s = c.getSampler(); a.removeChannel(c); s?.dispose(); } }
+// --tint hair=#3a2a20: a material's colour multiplied (Ara's hair colour is not in its export; the loader multiplies
+// the factor over the texture)
+for (let i = flags.indexOf('--tint'); i >= 0; i = flags.indexOf('--tint', i + 1)) {
+  const [name, hex] = String(flags[i + 1] || '').split('='), c = /^#[0-9a-f]{6}$/i.test(hex || '') && [1, 3, 5].map((k) => (parseInt(hex.slice(k, k + 2), 16) / 255) ** 2.2);
+  if (!c) throw Error('--tint name=#rrggbb');
+  for (const m of root.listMaterials()) if (m.getName().toLowerCase().includes(name.toLowerCase())) { const f = m.getBaseColorFactor(); m.setBaseColorFactor([f[0] * c[0], f[1] * c[1], f[2] * c[2], f[3]]); }
+}
 await MeshoptSimplifier.ready;
 await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: Number(flags[flags.indexOf("--error") + 1]) || .002 }), resample({ tolerance: 1e-3 }), dedup(), prune());
 // one buffer, as the game's loader reads

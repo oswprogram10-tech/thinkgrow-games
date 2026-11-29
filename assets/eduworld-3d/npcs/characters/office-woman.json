@@ -1,0 +1,10 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "office-woman",
+  "skin": "young_asian_female",
+  "hair": "bob01"
+ },
+ "preset": "Businesswoman"
+}
