@@ -1,0 +1,47 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "ship-captain",
+  "gender": 1,
+  "ageYears": 58,
+  "skin": "middleage_asian_male",
+  "outfit": "none",
+  "top": "uniform_shirt",
+  "bottom": "suit_trousers",
+  "shoes": "oxfords",
+  "hair": "short01",
+  "hairColor": "#8a8580",
+  "hat": "none",
+  "accessories": [
+   "epaulette_accent"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "uniform_shirt": {
+    "pattern": "solid",
+    "color": "#f2f2f2"
+   },
+   "suit_jacket": {
+    "pattern": "solid",
+    "color": "#1b2a4a"
+   },
+   "suit_trousers": {
+    "pattern": "solid",
+    "color": "#1b2a4a"
+   },
+   "epaulette_accent": {
+    "pattern": "solid",
+    "color": "#d4af37"
+   },
+   "oxfords": {
+    "pattern": "nappa",
+    "color": "#1e1e1e"
+   }
+  },
+  "jacket": "suit_jacket",
+  "facialHair": "short_beard",
+  "beardColor": "#8a8a8a"
+ }
+}

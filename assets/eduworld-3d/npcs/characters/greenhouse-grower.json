@@ -1,0 +1,45 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "greenhouse-grower",
+  "gender": 0,
+  "ageYears": 35,
+  "skin": "middleage_asian_female",
+  "outfit": "none",
+  "top": "camp_shirt",
+  "bottom": "trousers",
+  "shoes": "sneakers",
+  "hair": "ponytail01",
+  "hairColor": "#2b2018",
+  "hat": "none",
+  "accessories": [
+   "apron",
+   "gloves"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "camp_shirt": {
+    "pattern": "solid",
+    "color": "#e8efd8"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#8a7a5a"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#3f7d4a"
+   },
+   "gloves": {
+    "pattern": "nappa",
+    "color": "#c9b458"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#e8e8e8"
+   }
+  }
+ }
+}

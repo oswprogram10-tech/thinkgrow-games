@@ -1,0 +1,34 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "astronomer",
+  "gender": 1,
+  "ageYears": 48,
+  "skin": "middleage_caucasian_male",
+  "outfit": "none",
+  "top": "techwear_jacket",
+  "bottom": "trousers",
+  "shoes": "shoes01",
+  "hair": "short04",
+  "accessories": [
+   "watch"
+  ],
+  "garmentStyles": {
+   "techwear_jacket": {
+    "pattern": "solid",
+    "color": "#2c3a5a"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#2c3440"
+   },
+   "watch": {
+    "pattern": "solid",
+    "color": "#5a5a5a"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral"
+ }
+}

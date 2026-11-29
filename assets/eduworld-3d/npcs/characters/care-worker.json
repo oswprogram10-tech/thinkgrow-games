@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "care-worker",
+  "gender": 0,
+  "ageYears": 46,
+  "skin": "middleage_asian_female",
+  "outfit": "none",
+  "top": "scrub_top",
+  "bottom": "trousers",
+  "shoes": "sneakers",
+  "hat": "none",
+  "hair": "ponytail01",
+  "hairColor": "#2b2018",
+  "accessories": [
+   "watch"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "scrub_top": {
+    "pattern": "solid",
+    "color": "#8fc7c0"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#8fc7c0"
+   },
+   "sneakers": {
+    "pattern": "workwear",
+    "color": "#f0f0f0"
+   },
+   "watch": {
+    "pattern": "solid",
+    "color": "#888888"
+   }
+  }
+ }
+}

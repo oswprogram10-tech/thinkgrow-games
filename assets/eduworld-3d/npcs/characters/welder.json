@@ -1,0 +1,50 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "welder",
+  "gender": 1,
+  "ageYears": 30,
+  "skin": "young_african_male",
+  "outfit": "none",
+  "top": "uniform_shirt_long",
+  "bottom": "cargo_pants",
+  "shoes": "shoes03",
+  "hat": "none",
+  "hair": "buzz",
+  "hairColor": "#231a14",
+  "accessories": [
+   "goggles",
+   "gloves",
+   "apron"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "uniform_shirt_long": {
+    "pattern": "solid",
+    "color": "#6a6f78"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#4a4f55"
+   },
+   "goggles": {
+    "pattern": "leather",
+    "color": "#222222"
+   },
+   "gloves": {
+    "pattern": "nappa",
+    "color": "#7a5a3a"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#7a5a3a"
+   },
+   "shoes03": {
+    "pattern": "solid",
+    "color": "#2a2a2a"
+   }
+  }
+ }
+}

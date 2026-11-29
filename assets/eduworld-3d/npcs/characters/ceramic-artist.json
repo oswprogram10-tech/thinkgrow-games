@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "ceramic-artist",
+  "gender": 0,
+  "ageYears": 40,
+  "skin": "middleage_asian_female",
+  "outfit": "none",
+  "top": "oversized_tee",
+  "bottom": "baggy_jeans",
+  "shoes": "slides",
+  "hair": "ponytail01",
+  "hairColor": "#2b2018",
+  "hat": "none",
+  "accessories": [
+   "apron"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "oversized_tee": {
+    "pattern": "jersey",
+    "color": "#c98f6a"
+   },
+   "baggy_jeans": {
+    "pattern": "denim",
+    "color": "#4a4a55"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#8a6a4a"
+   },
+   "slides": {
+    "pattern": "nappa",
+    "color": "#6a5a4a"
+   }
+  }
+ }
+}

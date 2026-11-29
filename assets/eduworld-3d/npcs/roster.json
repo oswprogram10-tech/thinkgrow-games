@@ -305,6 +305,2164 @@
    "roles": [
     "식료품점 점원"
    ]
+  },
+  {
+   "id": "family-outing-visitor",
+   "name": "가족 나들이 방문객",
+   "file": "ew3d-npc-family-outing-visitor-v1.glb",
+   "character": "characters/family-outing-visitor.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "주민·가족·생활 인물",
+   "roles": [
+    "가족 나들이 방문객"
+   ],
+   "look": "camp_shirt, cargo_pants"
+  },
+  {
+   "id": "pet-walker",
+   "name": "반려동물 산책 주민",
+   "file": "ew3d-npc-pet-walker-v1.glb",
+   "character": "characters/pet-walker.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#3a2a20"
+   ],
+   "field": "주민·가족·생활 인물",
+   "roles": [
+    "반려동물 산책 주민"
+   ],
+   "look": "oversized_tee, baggy_jeans, baseball_cap"
+  },
+  {
+   "id": "infant-caregiver",
+   "name": "영유아 동반 보호자",
+   "file": "ew3d-npc-infant-caregiver-v1.glb",
+   "character": "characters/infant-caregiver.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "주민·가족·생활 인물",
+   "roles": [
+    "영유아 동반 보호자"
+   ],
+   "look": "camp_shirt, trousers"
+  },
+  {
+   "id": "shopping-resident",
+   "name": "장보기 주민",
+   "file": "ew3d-npc-shopping-resident-v1.glb",
+   "character": "characters/shopping-resident.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#4a3628"
+   ],
+   "field": "주민·가족·생활 인물",
+   "roles": [
+    "장보기 주민"
+   ],
+   "look": "tunic, trousers"
+  },
+  {
+   "id": "park-keeper",
+   "name": "공원 관리원",
+   "file": "ew3d-npc-park-keeper-v1.glb",
+   "character": "characters/park-keeper.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "환경·공공 관리",
+   "roles": [
+    "공원 관리원"
+   ],
+   "look": "uniform_shirt, uniform_trousers, baseball_cap, gloves, utility_belt"
+  },
+  {
+   "id": "weather-observer",
+   "name": "기상 관측원",
+   "file": "ew3d-npc-weather-observer-v1.glb",
+   "character": "characters/weather-observer.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "환경·공공 관리",
+   "roles": [
+    "기상 관측원"
+   ],
+   "look": "uniform_shirt, trousers, watch, neck_scarf"
+  },
+  {
+   "id": "water-quality-technician",
+   "name": "수질 검사원",
+   "file": "ew3d-npc-water-quality-technician-v1.glb",
+   "character": "characters/water-quality-technician.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "환경·공공 관리",
+   "roles": [
+    "수질 검사원"
+   ],
+   "look": "uniform_shirt_long, cargo_pants, goggles, gloves"
+  },
+  {
+   "id": "wildlife-care-worker",
+   "name": "야생동물 보호 관리원",
+   "file": "ew3d-npc-wildlife-care-worker-v1.glb",
+   "character": "characters/wildlife-care-worker.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "환경·공공 관리",
+   "roles": [
+    "야생동물 보호 관리원"
+   ],
+   "look": "uniform_camp_shirt, cargo_pants, gloves, utility_belt"
+  },
+  {
+   "id": "recycling-sorter",
+   "name": "재활용 선별 작업자",
+   "file": "ew3d-npc-recycling-sorter-v1.glb",
+   "character": "characters/recycling-sorter.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "환경·공공 관리",
+   "roles": [
+    "재활용 선별 작업자"
+   ],
+   "look": "uniform_shirt_long, cargo_pants, reflective_vest, gloves"
+  },
+  {
+   "id": "street-cleaner",
+   "name": "환경 미화원",
+   "file": "ew3d-npc-street-cleaner-v1.glb",
+   "character": "characters/street-cleaner.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#4a3628"
+   ],
+   "field": "환경·공공 관리",
+   "roles": [
+    "환경 미화원"
+   ],
+   "look": "uniform_shirt_long, uniform_trousers, baseball_cap, reflective_vest, gloves"
+  },
+  {
+   "id": "archive-worker",
+   "name": "기록·아카이브 담당자",
+   "file": "ew3d-npc-archive-worker-v1.glb",
+   "character": "characters/archive-worker.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "미디어·기록",
+   "roles": [
+    "기록·아카이브 담당자"
+   ],
+   "look": "uniform_shirt, suit_trousers, gloves"
+  },
+  {
+   "id": "stage-lighting-technician",
+   "name": "무대 조명 기술자",
+   "file": "ew3d-npc-stage-lighting-technician-v1.glb",
+   "character": "characters/stage-lighting-technician.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "미디어·기록",
+   "roles": [
+    "무대 조명 기술자"
+   ],
+   "look": "oversized_tee, techwear_pants, headphones, utility_belt"
+  },
+  {
+   "id": "field-reporter",
+   "name": "방송 기자",
+   "file": "ew3d-npc-field-reporter-v1.glb",
+   "character": "characters/field-reporter.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "미디어·기록",
+   "roles": [
+    "방송 기자"
+   ],
+   "look": "silk_blouse, trousers, earpiece, watch"
+  },
+  {
+   "id": "video-camera-operator",
+   "name": "영상 촬영 기사",
+   "file": "ew3d-npc-video-camera-operator-v1.glb",
+   "character": "characters/video-camera-operator.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "미디어·기록",
+   "roles": [
+    "영상 촬영 기사"
+   ],
+   "look": "camp_shirt, cargo_pants, baseball_cap, camera, utility_belt"
+  },
+  {
+   "id": "sound-technician",
+   "name": "음향 기술자",
+   "file": "ew3d-npc-sound-technician-v1.glb",
+   "character": "characters/sound-technician.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#3a2a20"
+   ],
+   "field": "미디어·기록",
+   "roles": [
+    "음향 기술자"
+   ],
+   "look": "oversized_tee, baggy_jeans, headphones"
+  },
+  {
+   "id": "urban-search-rescuer",
+   "name": "도시 탐색 구조 대원",
+   "file": "ew3d-npc-urban-search-rescuer-v1.glb",
+   "character": "characters/urban-search-rescuer.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "소방·구조",
+   "roles": [
+    "도시 탐색 구조 대원"
+   ],
+   "look": "uniform_shirt_long, cargo_pants, hard_hat, reflective_vest, gloves"
+  },
+  {
+   "id": "incident-coordinator",
+   "name": "방재 상황 지휘 요원",
+   "file": "ew3d-npc-incident-coordinator-v1.glb",
+   "character": "characters/incident-coordinator.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "소방·구조",
+   "roles": [
+    "방재 상황 지휘 요원"
+   ],
+   "look": "uniform_shirt, uniform_trousers, reflective_vest, earpiece"
+  },
+  {
+   "id": "wildland-firefighter",
+   "name": "산불 진화 대원",
+   "file": "ew3d-npc-wildland-firefighter-v1.glb",
+   "character": "characters/wildland-firefighter.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#3a2a20"
+   ],
+   "field": "소방·구조",
+   "roles": [
+    "산불 진화 대원"
+   ],
+   "look": "uniform_shirt_long, cargo_pants, hard_hat, gloves, goggles, neck_scarf"
+  },
+  {
+   "id": "mountain-rescuer",
+   "name": "산악 구조 대원",
+   "file": "ew3d-npc-mountain-rescuer-v1.glb",
+   "character": "characters/mountain-rescuer.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "소방·구조",
+   "roles": [
+    "산악 구조 대원"
+   ],
+   "look": "techwear_jacket, techwear_pants, helmet, gloves, neck_scarf"
+  },
+  {
+   "id": "water-lifeguard",
+   "name": "수상 인명구조원",
+   "file": "ew3d-npc-water-lifeguard-v1.glb",
+   "character": "characters/water-lifeguard.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "소방·구조",
+   "roles": [
+    "수상 인명구조원"
+   ],
+   "look": "oversized_tee, cargo_shorts, baseball_cap, sunglasses"
+  },
+  {
+   "id": "structural-firefighter",
+   "name": "진압 소방관",
+   "file": "ew3d-npc-structural-firefighter-v1.glb",
+   "character": "characters/structural-firefighter.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "소방·구조",
+   "roles": [
+    "진압 소방관"
+   ],
+   "look": "uniform_shirt_long, fatigue_pants, helmet, reflective_vest, gloves"
+  },
+  {
+   "id": "barista",
+   "name": "바리스타",
+   "file": "ew3d-npc-barista-v1.glb",
+   "character": "characters/barista.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#4a3628"
+   ],
+   "field": "식음료·조리",
+   "roles": [
+    "바리스타"
+   ],
+   "look": "uniform_shirt, trousers, apron"
+  },
+  {
+   "id": "market-food-vendor",
+   "name": "시장 먹거리 판매원",
+   "file": "ew3d-npc-market-food-vendor-v1.glb",
+   "character": "characters/market-food-vendor.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#4a3628"
+   ],
+   "field": "식음료·조리",
+   "roles": [
+    "시장 먹거리 판매원"
+   ],
+   "look": "tunic, trousers, apron"
+  },
+  {
+   "id": "restaurant-server",
+   "name": "식당 서빙 직원",
+   "file": "ew3d-npc-restaurant-server-v1.glb",
+   "character": "characters/restaurant-server.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "식음료·조리",
+   "roles": [
+    "식당 서빙 직원"
+   ],
+   "look": "uniform_shirt, suit_trousers, apron"
+  },
+  {
+   "id": "food-inspector",
+   "name": "식품 검수원",
+   "file": "ew3d-npc-food-inspector-v1.glb",
+   "character": "characters/food-inspector.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "식음료·조리",
+   "roles": [
+    "식품 검수원"
+   ],
+   "look": "uniform_shirt, trousers, face_mask, gloves"
+  },
+  {
+   "id": "baker",
+   "name": "제빵사",
+   "file": "ew3d-npc-baker-v1.glb",
+   "character": "characters/baker.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "식음료·조리",
+   "roles": [
+    "제빵사"
+   ],
+   "look": "chef_jacket, trousers, chef_hat, apron"
+  },
+  {
+   "id": "construction-technician",
+   "name": "건축 현장 기술자",
+   "file": "ew3d-npc-construction-technician-v1.glb",
+   "character": "characters/construction-technician.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "건설·설비",
+   "roles": [
+    "건축 현장 기술자"
+   ],
+   "look": "uniform_shirt, cargo_pants, hard_hat, reflective_vest, utility_belt"
+  },
+  {
+   "id": "road-worker",
+   "name": "도로 시공 작업자",
+   "file": "ew3d-npc-road-worker-v1.glb",
+   "character": "characters/road-worker.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "건설·설비",
+   "roles": [
+    "도로 시공 작업자"
+   ],
+   "look": "uniform_shirt_long, cargo_pants, hard_hat, reflective_vest, gloves"
+  },
+  {
+   "id": "painter",
+   "name": "도장 작업자",
+   "file": "ew3d-npc-painter-v1.glb",
+   "character": "characters/painter.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "건설·설비",
+   "roles": [
+    "도장 작업자"
+   ],
+   "look": "uniform_shirt, cargo_pants, apron"
+  },
+  {
+   "id": "carpenter",
+   "name": "목공 작업자",
+   "file": "ew3d-npc-carpenter-v1.glb",
+   "character": "characters/carpenter.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#4a3628"
+   ],
+   "field": "건설·설비",
+   "roles": [
+    "목공 작업자"
+   ],
+   "look": "uniform_shirt_long, cargo_pants, apron, utility_belt"
+  },
+  {
+   "id": "plumber",
+   "name": "배관 설비 작업자",
+   "file": "ew3d-npc-plumber-v1.glb",
+   "character": "characters/plumber.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "건설·설비",
+   "roles": [
+    "배관 설비 작업자"
+   ],
+   "look": "uniform_shirt, cargo_pants, baseball_cap, utility_belt"
+  },
+  {
+   "id": "electrician",
+   "name": "전기 설비 작업자",
+   "file": "ew3d-npc-electrician-v1.glb",
+   "character": "characters/electrician.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "건설·설비",
+   "roles": [
+    "전기 설비 작업자"
+   ],
+   "look": "uniform_shirt_long, cargo_pants, hard_hat, gloves, utility_belt"
+  },
+  {
+   "id": "tourist-guide",
+   "name": "관광 안내원",
+   "file": "ew3d-npc-tourist-guide-v1.glb",
+   "character": "characters/tourist-guide.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "공공 안내·행정",
+   "roles": [
+    "관광 안내원"
+   ],
+   "look": "uniform_shirt, trousers, baseball_cap, neck_scarf, watch"
+  },
+  {
+   "id": "museum-docent",
+   "name": "박물관 해설사",
+   "file": "ew3d-npc-museum-docent-v1.glb",
+   "character": "characters/museum-docent.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#8a8a8a"
+   ],
+   "field": "공공 안내·행정",
+   "roles": [
+    "박물관 해설사"
+   ],
+   "look": "silk_blouse, pencil_skirt_midi, pearl_necklace"
+  },
+  {
+   "id": "postal-carrier",
+   "name": "우편 집배원",
+   "file": "ew3d-npc-postal-carrier-v1.glb",
+   "character": "characters/postal-carrier.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "공공 안내·행정",
+   "roles": [
+    "우편 집배원"
+   ],
+   "look": "uniform_shirt, uniform_trousers, baseball_cap, neck_scarf"
+  },
+  {
+   "id": "evacuation-guide",
+   "name": "재난 대피 안내 요원",
+   "file": "ew3d-npc-evacuation-guide-v1.glb",
+   "character": "characters/evacuation-guide.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "공공 안내·행정",
+   "roles": [
+    "재난 대피 안내 요원"
+   ],
+   "look": "uniform_shirt, uniform_trousers, baseball_cap, reflective_vest"
+  },
+  {
+   "id": "event-staff",
+   "name": "지역 행사 운영 요원",
+   "file": "ew3d-npc-event-staff-v1.glb",
+   "character": "characters/event-staff.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "공공 안내·행정",
+   "roles": [
+    "지역 행사 운영 요원"
+   ],
+   "look": "oversized_tee, trousers, headphones"
+  },
+  {
+   "id": "basketball-player",
+   "name": "농구 선수",
+   "file": "ew3d-npc-basketball-player-v1.glb",
+   "character": "characters/basketball-player.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "체육·스포츠",
+   "roles": [
+    "농구 선수"
+   ],
+   "look": "basketball_jersey, cargo_shorts, sport_socks"
+  },
+  {
+   "id": "hiking-guide",
+   "name": "등산 안내인",
+   "file": "ew3d-npc-hiking-guide-v1.glb",
+   "character": "characters/hiking-guide.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "체육·스포츠",
+   "roles": [
+    "등산 안내인"
+   ],
+   "look": "uniform_shirt_long, cargo_pants, baseball_cap, utility_belt, neck_scarf"
+  },
+  {
+   "id": "swimmer",
+   "name": "수영 선수",
+   "file": "ew3d-npc-swimmer-v1.glb",
+   "character": "characters/swimmer.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#4a3628"
+   ],
+   "field": "체육·스포츠",
+   "roles": [
+    "수영 선수"
+   ],
+   "look": "tank_top, cargo_shorts, goggles"
+  },
+  {
+   "id": "baseball-player",
+   "name": "야구 선수",
+   "file": "ew3d-npc-baseball-player-v1.glb",
+   "character": "characters/baseball-player.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "체육·스포츠",
+   "roles": [
+    "야구 선수"
+   ],
+   "look": "basketball_jersey, trousers, baseball_cap, sport_gloves"
+  },
+  {
+   "id": "runner",
+   "name": "육상 선수",
+   "file": "ew3d-npc-runner-v1.glb",
+   "character": "characters/runner.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "체육·스포츠",
+   "roles": [
+    "육상 선수"
+   ],
+   "look": "tank_top, cargo_shorts, watch"
+  },
+  {
+   "id": "football-player",
+   "name": "축구 선수",
+   "file": "ew3d-npc-football-player-v1.glb",
+   "character": "characters/football-player.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "체육·스포츠",
+   "roles": [
+    "축구 선수"
+   ],
+   "look": "football_shirt, cargo_shorts, sport_socks"
+  },
+  {
+   "id": "robotics-technician",
+   "name": "로봇 공학 기술자",
+   "file": "ew3d-npc-robotics-technician-v1.glb",
+   "character": "characters/robotics-technician.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "과학·디지털",
+   "roles": [
+    "로봇 공학 기술자"
+   ],
+   "look": "uniform_shirt, trousers, goggles"
+  },
+  {
+   "id": "software-developer",
+   "name": "소프트웨어 개발자",
+   "file": "ew3d-npc-software-developer-v1.glb",
+   "character": "characters/software-developer.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#3a2a20"
+   ],
+   "field": "과학·디지털",
+   "roles": [
+    "소프트웨어 개발자"
+   ],
+   "look": "oversized_tee, baggy_jeans, headphones"
+  },
+  {
+   "id": "ecologist",
+   "name": "야외 생태 조사원",
+   "file": "ew3d-npc-ecologist-v1.glb",
+   "character": "characters/ecologist.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "과학·디지털",
+   "roles": [
+    "야외 생태 조사원"
+   ],
+   "look": "camp_shirt, cargo_pants, baseball_cap, utility_belt, neck_scarf"
+  },
+  {
+   "id": "astronomer",
+   "name": "천문 관측 연구원",
+   "file": "ew3d-npc-astronomer-v1.glb",
+   "character": "characters/astronomer.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#6a5a4a"
+   ],
+   "field": "과학·디지털",
+   "roles": [
+    "천문 관측 연구원"
+   ],
+   "look": "techwear_jacket, trousers, watch"
+  },
+  {
+   "id": "surveyor",
+   "name": "측량·지도 제작자",
+   "file": "ew3d-npc-surveyor-v1.glb",
+   "character": "characters/surveyor.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "과학·디지털",
+   "roles": [
+    "측량·지도 제작자"
+   ],
+   "look": "uniform_shirt, cargo_pants, hard_hat, reflective_vest, utility_belt"
+  },
+  {
+   "id": "fish-vendor",
+   "name": "수산물 판매원",
+   "file": "ew3d-npc-fish-vendor-v1.glb",
+   "character": "characters/fish-vendor.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#3a2a20"
+   ],
+   "field": "어업·해양",
+   "roles": [
+    "수산물 판매원"
+   ],
+   "look": "uniform_shirt, cargo_pants, apron"
+  },
+  {
+   "id": "aquaculture-worker",
+   "name": "양식장 관리인",
+   "file": "ew3d-npc-aquaculture-worker-v1.glb",
+   "character": "characters/aquaculture-worker.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "어업·해양",
+   "roles": [
+    "양식장 관리인"
+   ],
+   "look": "uniform_shirt_long, cargo_pants, baseball_cap, gloves"
+  },
+  {
+   "id": "coastal-fisher",
+   "name": "연안 어업 종사자",
+   "file": "ew3d-npc-coastal-fisher-v1.glb",
+   "character": "characters/coastal-fisher.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#d8d8d8"
+   ],
+   "field": "어업·해양",
+   "roles": [
+    "연안 어업 종사자"
+   ],
+   "look": "uniform_shirt_long, cargo_pants, baseball_cap, gloves"
+  },
+  {
+   "id": "commercial-diver",
+   "name": "잠수 작업자",
+   "file": "ew3d-npc-commercial-diver-v1.glb",
+   "character": "characters/commercial-diver.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#4a3628"
+   ],
+   "field": "어업·해양",
+   "roles": [
+    "잠수 작업자"
+   ],
+   "look": "techwear_jacket, techwear_pants, goggles, gloves"
+  },
+  {
+   "id": "port-worker",
+   "name": "항만 작업자",
+   "file": "ew3d-npc-port-worker-v1.glb",
+   "character": "characters/port-worker.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "어업·해양",
+   "roles": [
+    "항만 작업자"
+   ],
+   "look": "uniform_shirt_long, cargo_pants, hard_hat, reflective_vest, gloves"
+  },
+  {
+   "id": "marine-researcher",
+   "name": "해양 조사원",
+   "file": "ew3d-npc-marine-researcher-v1.glb",
+   "character": "characters/marine-researcher.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "어업·해양",
+   "roles": [
+    "해양 조사원"
+   ],
+   "look": "uniform_shirt, cargo_pants, baseball_cap, utility_belt, watch"
+  },
+  {
+   "id": "high-school-learner",
+   "name": "고등학생 학습자",
+   "file": "ew3d-npc-high-school-learner-v1.glb",
+   "character": "characters/high-school-learner.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "학생·학습자",
+   "roles": [
+    "고등학생 학습자"
+   ],
+   "look": "school_shirt/uniform_trousers/none/"
+  },
+  {
+   "id": "adult-learner",
+   "name": "성인 학습자",
+   "file": "ew3d-npc-adult-learner-v1.glb",
+   "character": "characters/adult-learner.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#4a3628"
+   ],
+   "field": "학생·학습자",
+   "roles": [
+    "성인 학습자"
+   ],
+   "look": "camp_shirt/trousers/none/watch"
+  },
+  {
+   "id": "middle-school-learner",
+   "name": "중학생 학습자",
+   "file": "ew3d-npc-middle-school-learner-v1.glb",
+   "character": "characters/middle-school-learner.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "학생·학습자",
+   "roles": [
+    "중학생 학습자"
+   ],
+   "look": "school_shirt/uniform_trousers/none/"
+  },
+  {
+   "id": "upper-primary-learner",
+   "name": "초등 고학년 학습자",
+   "file": "ew3d-npc-upper-primary-learner-v1.glb",
+   "character": "characters/upper-primary-learner.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "학생·학습자",
+   "roles": [
+    "초등 고학년 학습자"
+   ],
+   "look": "oversized_tee/cargo_shorts/none/"
+  },
+  {
+   "id": "orchard-worker",
+   "name": "과수원 작업자",
+   "file": "ew3d-npc-orchard-worker-v1.glb",
+   "character": "characters/orchard-worker.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#3a2a20"
+   ],
+   "field": "농림·원예",
+   "roles": [
+    "과수원 작업자"
+   ],
+   "look": "uniform_shirt_long/cargo_pants/baseball_cap/utility_belt"
+  },
+  {
+   "id": "field-crop-farmer",
+   "name": "논밭 농업인",
+   "file": "ew3d-npc-field-crop-farmer-v1.glb",
+   "character": "characters/field-crop-farmer.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#8a8580"
+   ],
+   "field": "농림·원예",
+   "roles": [
+    "논밭 농업인"
+   ],
+   "look": "tunic/trousers/none/apron"
+  },
+  {
+   "id": "forestry-worker",
+   "name": "산림 관리원",
+   "file": "ew3d-npc-forestry-worker-v1.glb",
+   "character": "characters/forestry-worker.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "농림·원예",
+   "roles": [
+    "산림 관리원"
+   ],
+   "look": "fatigue_shirt/fatigue_pants/hard_hat/reflective_vest"
+  },
+  {
+   "id": "greenhouse-grower",
+   "name": "시설 재배 관리인",
+   "file": "ew3d-npc-greenhouse-grower-v1.glb",
+   "character": "characters/greenhouse-grower.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "농림·원예",
+   "roles": [
+    "시설 재배 관리인"
+   ],
+   "look": "camp_shirt/trousers/none/apron,gloves"
+  },
+  {
+   "id": "landscape-gardener",
+   "name": "조경·정원 관리인",
+   "file": "ew3d-npc-landscape-gardener-v1.glb",
+   "character": "characters/landscape-gardener.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "농림·원예",
+   "roles": [
+    "조경·정원 관리인"
+   ],
+   "look": "uniform_shirt/cargo_pants/baseball_cap/gloves,utility_belt"
+  },
+  {
+   "id": "livestock-carer",
+   "name": "축산 관리인",
+   "file": "ew3d-npc-livestock-carer-v1.glb",
+   "character": "characters/livestock-carer.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "농림·원예",
+   "roles": [
+    "축산 관리인"
+   ],
+   "look": "uniform_shirt_long/baggy_jeans/baseball_cap/gloves"
+  },
+  {
+   "id": "florist",
+   "name": "꽃집 플로리스트",
+   "file": "ew3d-npc-florist-v1.glb",
+   "character": "characters/florist.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#3a2a20"
+   ],
+   "field": "소매·생활 서비스",
+   "roles": [
+    "꽃집 플로리스트"
+   ],
+   "look": "silk_blouse/trousers/none/apron"
+  },
+  {
+   "id": "hairdresser",
+   "name": "미용사",
+   "file": "ew3d-npc-hairdresser-v1.glb",
+   "character": "characters/hairdresser.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "소매·생활 서비스",
+   "roles": [
+    "미용사"
+   ],
+   "look": "camp_shirt/trousers/none/apron,watch"
+  },
+  {
+   "id": "bookshop-clerk",
+   "name": "서점 점원",
+   "file": "ew3d-npc-bookshop-clerk-v1.glb",
+   "character": "characters/bookshop-clerk.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "소매·생활 서비스",
+   "roles": [
+    "서점 점원"
+   ],
+   "look": "camp_shirt/trousers/none/apron"
+  },
+  {
+   "id": "guestroom-attendant",
+   "name": "숙박시설 객실 정리원",
+   "file": "ew3d-npc-guestroom-attendant-v1.glb",
+   "character": "characters/guestroom-attendant.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "소매·생활 서비스",
+   "roles": [
+    "숙박시설 객실 정리원"
+   ],
+   "look": "uniform_camp_shirt/uniform_trousers/none/apron"
+  },
+  {
+   "id": "tailor",
+   "name": "재봉사",
+   "file": "ew3d-npc-tailor-v1.glb",
+   "character": "characters/tailor.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#4a3628"
+   ],
+   "field": "소매·생활 서비스",
+   "roles": [
+    "재봉사"
+   ],
+   "look": "suit_shirt_tie/suit_trousers/none/watch"
+  },
+  {
+   "id": "ceramic-artist",
+   "name": "도예가",
+   "file": "ew3d-npc-ceramic-artist-v1.glb",
+   "character": "characters/ceramic-artist.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "미술·공예",
+   "roles": [
+    "도예가"
+   ],
+   "look": "oversized_tee/baggy_jeans/none/apron"
+  },
+  {
+   "id": "woodcraft-artist",
+   "name": "목공 공예가",
+   "file": "ew3d-npc-woodcraft-artist-v1.glb",
+   "character": "characters/woodcraft-artist.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#7a7570"
+   ],
+   "field": "미술·공예",
+   "roles": [
+    "목공 공예가"
+   ],
+   "look": "uniform_shirt_long/cargo_pants/none/apron,gloves"
+  },
+  {
+   "id": "metal-jewellery-craftsperson",
+   "name": "보석·금속 공예가",
+   "file": "ew3d-npc-metal-jewellery-craftsperson-v1.glb",
+   "character": "characters/metal-jewellery-craftsperson.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "미술·공예",
+   "roles": [
+    "보석·금속 공예가"
+   ],
+   "look": "camp_shirt/trousers/none/apron,goggles"
+  },
+  {
+   "id": "textile-craftsperson",
+   "name": "섬유 공예가",
+   "file": "ew3d-npc-textile-craftsperson-v1.glb",
+   "character": "characters/textile-craftsperson.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#6a6560"
+   ],
+   "field": "미술·공예",
+   "roles": [
+    "섬유 공예가"
+   ],
+   "look": "tunic/trousers/none/neck_scarf,apron"
+  },
+  {
+   "id": "sculptor",
+   "name": "조각가",
+   "file": "ew3d-npc-sculptor-v1.glb",
+   "character": "characters/sculptor.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#4a3628"
+   ],
+   "field": "미술·공예",
+   "roles": [
+    "조각가"
+   ],
+   "look": "oversized_tee/baggy_jeans/none/apron,gloves"
+  },
+  {
+   "id": "painter-artist",
+   "name": "화가",
+   "file": "ew3d-npc-painter-artist-v1.glb",
+   "character": "characters/painter-artist.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "미술·공예",
+   "roles": [
+    "화가"
+   ],
+   "look": "oversized_tee/baggy_jeans/none/apron,beret"
+  },
+  {
+   "id": "bus-driver",
+   "name": "버스 운전기사",
+   "file": "ew3d-npc-bus-driver-v1.glb",
+   "character": "characters/bus-driver.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#3a2a20"
+   ],
+   "field": "여행·교통",
+   "roles": [
+    "버스 운전기사"
+   ],
+   "look": "uniform_shirt/uniform_trousers/baseball_cap/watch"
+  },
+  {
+   "id": "ship-captain",
+   "name": "선박 선장",
+   "file": "ew3d-npc-ship-captain-v1.glb",
+   "character": "characters/ship-captain.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#8a8580"
+   ],
+   "field": "여행·교통",
+   "roles": [
+    "선박 선장"
+   ],
+   "look": "uniform_shirt/suit_trousers/none/epaulette_accent"
+  },
+  {
+   "id": "traveller",
+   "name": "여행객",
+   "file": "ew3d-npc-traveller-v1.glb",
+   "character": "characters/traveller.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "여행·교통",
+   "roles": [
+    "여행객"
+   ],
+   "look": "oversized_tee/cargo_pants/baseball_cap/watch"
+  },
+  {
+   "id": "train-driver",
+   "name": "철도 기관사",
+   "file": "ew3d-npc-train-driver-v1.glb",
+   "character": "characters/train-driver.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "여행·교통",
+   "roles": [
+    "철도 기관사"
+   ],
+   "look": "uniform_shirt/uniform_trousers/baseball_cap/reflective_vest,watch"
+  },
+  {
+   "id": "aircraft-pilot",
+   "name": "항공기 조종사",
+   "file": "ew3d-npc-aircraft-pilot-v1.glb",
+   "character": "characters/aircraft-pilot.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "여행·교통",
+   "roles": [
+    "항공기 조종사"
+   ],
+   "look": "suit_shirt_tie/suit_trousers/none/epaulette_accent"
+  },
+  {
+   "id": "construction-traffic-marshal",
+   "name": "공사 현장 교통 유도원",
+   "file": "ew3d-npc-construction-traffic-marshal-v1.glb",
+   "character": "characters/construction-traffic-marshal.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "치안·교통·안전",
+   "roles": [
+    "공사 현장 교통 유도원"
+   ],
+   "look": "yellow hard hat, hi-vis vest, gloves"
+  },
+  {
+   "id": "traffic-police-officer",
+   "name": "교통 경찰관",
+   "file": "ew3d-npc-traffic-police-officer-v1.glb",
+   "character": "characters/traffic-police-officer.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "치안·교통·안전",
+   "roles": [
+    "교통 경찰관"
+   ],
+   "look": "blue police shirt, navy cap, hi-vis vest"
+  },
+  {
+   "id": "railway-safety-worker",
+   "name": "철도 안전 요원",
+   "file": "ew3d-npc-railway-safety-worker-v1.glb",
+   "character": "characters/railway-safety-worker.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "치안·교통·안전",
+   "roles": [
+    "철도 안전 요원"
+   ],
+   "look": "white hard hat, orange shirt, hi-vis vest"
+  },
+  {
+   "id": "school-safety-staff",
+   "name": "학교 안전 지원 인력",
+   "file": "ew3d-npc-school-safety-staff-v1.glb",
+   "character": "characters/school-safety-staff.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "치안·교통·안전",
+   "roles": [
+    "학교 안전 지원 인력"
+   ],
+   "look": "blue shirt, cap, hi-vis vest"
+  },
+  {
+   "id": "science-teacher",
+   "name": "과학 교사",
+   "file": "ew3d-npc-science-teacher-v1.glb",
+   "character": "characters/science-teacher.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "교사·교육 지도자",
+   "roles": [
+    "과학 교사"
+   ],
+   "look": "white shirt and tie, grey trousers"
+  },
+  {
+   "id": "art-teacher",
+   "name": "미술 교사",
+   "file": "ew3d-npc-art-teacher-v1.glb",
+   "character": "characters/art-teacher.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#4a3628"
+   ],
+   "field": "교사·교육 지도자",
+   "roles": [
+    "미술 교사"
+   ],
+   "look": "tan apron, scarf, jeans"
+  },
+  {
+   "id": "music-teacher",
+   "name": "음악 교사",
+   "file": "ew3d-npc-music-teacher-v1.glb",
+   "character": "characters/music-teacher.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "교사·교육 지도자",
+   "roles": [
+    "음악 교사"
+   ],
+   "look": "lilac blouse, dark skirt, pearls"
+  },
+  {
+   "id": "pe-teacher",
+   "name": "체육 교사",
+   "file": "ew3d-npc-pe-teacher-v1.glb",
+   "character": "characters/pe-teacher.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "교사·교육 지도자",
+   "roles": [
+    "체육 교사"
+   ],
+   "look": "blue sports tee, track pants"
+  },
+  {
+   "id": "special-ed-teacher",
+   "name": "특수교육 교사",
+   "file": "ew3d-npc-special-ed-teacher-v1.glb",
+   "character": "characters/special-ed-teacher.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#3a2a20"
+   ],
+   "field": "교사·교육 지도자",
+   "roles": [
+    "특수교육 교사"
+   ],
+   "look": "soft green shirt, beige trousers"
+  },
+  {
+   "id": "maintenance-mechanic",
+   "name": "기계 정비사",
+   "file": "ew3d-npc-maintenance-mechanic-v1.glb",
+   "character": "characters/maintenance-mechanic.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "제조·정비·물류",
+   "roles": [
+    "기계 정비사"
+   ],
+   "look": "blue work overalls look, hard hat, gloves"
+  },
+  {
+   "id": "parcel-sorter",
+   "name": "물류 분류 작업자",
+   "file": "ew3d-npc-parcel-sorter-v1.glb",
+   "character": "characters/parcel-sorter.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "제조·정비·물류",
+   "roles": [
+    "물류 분류 작업자"
+   ],
+   "look": "orange hi-vis vest, cap, gloves"
+  },
+  {
+   "id": "welder",
+   "name": "용접 작업자",
+   "file": "ew3d-npc-welder-v1.glb",
+   "character": "characters/welder.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "제조·정비·물류",
+   "roles": [
+    "용접 작업자"
+   ],
+   "look": "goggles, leather apron, gloves"
+  },
+  {
+   "id": "car-mechanic",
+   "name": "자동차 정비사",
+   "file": "ew3d-npc-car-mechanic-v1.glb",
+   "character": "characters/car-mechanic.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#3a2a20"
+   ],
+   "field": "제조·정비·물류",
+   "roles": [
+    "자동차 정비사"
+   ],
+   "look": "blue work shirt, red cap, gloves"
+  },
+  {
+   "id": "warehouse-controller",
+   "name": "창고 관리원",
+   "file": "ew3d-npc-warehouse-controller-v1.glb",
+   "character": "characters/warehouse-controller.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "제조·정비·물류",
+   "roles": [
+    "창고 관리원"
+   ],
+   "look": "white shirt, hi-vis vest"
+  },
+  {
+   "id": "parcel-courier",
+   "name": "택배 배송원",
+   "file": "ew3d-npc-parcel-courier-v1.glb",
+   "character": "characters/parcel-courier.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "제조·정비·물류",
+   "roles": [
+    "택배 배송원"
+   ],
+   "look": "yellow courier shirt and cap"
+  },
+  {
+   "id": "care-worker",
+   "name": "돌봄 지원 인력",
+   "file": "ew3d-npc-care-worker-v1.glb",
+   "character": "characters/care-worker.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "의료·돌봄",
+   "roles": [
+    "돌봄 지원 인력"
+   ],
+   "look": "teal scrubs"
+  },
+  {
+   "id": "rehab-therapist",
+   "name": "재활 치료사",
+   "file": "ew3d-npc-rehab-therapist-v1.glb",
+   "character": "characters/rehab-therapist.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "의료·돌봄",
+   "roles": [
+    "재활 치료사"
+   ],
+   "look": "blue polo, dark track pants"
+  },
+  {
+   "id": "dental-worker",
+   "name": "치과 진료 인력",
+   "file": "ew3d-npc-dental-worker-v1.glb",
+   "character": "characters/dental-worker.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "의료·돌봄",
+   "roles": [
+    "치과 진료 인력"
+   ],
+   "look": "light blue scrubs, face mask"
+  },
+  {
+   "id": "dancer",
+   "name": "무용수",
+   "file": "ew3d-npc-dancer-v1.glb",
+   "character": "characters/dancer.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#3a2a20"
+   ],
+   "field": "음악·공연",
+   "roles": [
+    "무용수"
+   ],
+   "look": "pink tank top, dark dance pants"
+  },
+  {
+   "id": "violin-player",
+   "name": "바이올린 연주자",
+   "file": "ew3d-npc-violin-player-v1.glb",
+   "character": "characters/violin-player.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "음악·공연",
+   "roles": [
+    "바이올린 연주자"
+   ],
+   "look": "cream blouse, long black skirt"
+  },
+  {
+   "id": "theatre-actor",
+   "name": "연극 배우",
+   "file": "ew3d-npc-theatre-actor-v1.glb",
+   "character": "characters/theatre-actor.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "음악·공연",
+   "roles": [
+    "연극 배우"
+   ],
+   "look": "burgundy tunic, gold scarf"
+  },
+  {
+   "id": "percussion-player",
+   "name": "타악 연주자",
+   "file": "ew3d-npc-percussion-player-v1.glb",
+   "character": "characters/percussion-player.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "음악·공연",
+   "roles": [
+    "타악 연주자"
+   ],
+   "look": "black tee, dark trousers"
+  },
+  {
+   "id": "flute-player",
+   "name": "플루트 연주자",
+   "file": "ew3d-npc-flute-player-v1.glb",
+   "character": "characters/flute-player.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#231a14"
+   ],
+   "field": "음악·공연",
+   "roles": [
+    "플루트 연주자"
+   ],
+   "look": "white blouse, black skirt"
+  },
+  {
+   "id": "choir-singer",
+   "name": "합창단원",
+   "file": "ew3d-npc-choir-singer-v1.glb",
+   "character": "characters/choir-singer.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#2b2018"
+   ],
+   "field": "음악·공연",
+   "roles": [
+    "합창단원"
+   ],
+   "look": "burgundy choir robe look"
+  },
+  {
+   "id": "school-administrator",
+   "name": "학교 관리자",
+   "file": "ew3d-npc-school-administrator-v1.glb",
+   "character": "characters/school-administrator.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#4a4a4a"
+   ],
+   "field": "학교 운영·지원",
+   "roles": [
+    "학교 관리자"
+   ],
+   "look": "white shirt, tie, navy trousers"
+  },
+  {
+   "id": "school-cook",
+   "name": "학교 급식 조리원",
+   "file": "ew3d-npc-school-cook-v1.glb",
+   "character": "characters/school-cook.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ],
+   "field": "학교 운영·지원",
+   "roles": [
+    "학교 급식 조리원"
+   ],
+   "look": "white kitchen uniform, chef hat, apron"
+  },
+  {
+   "id": "school-counsellor",
+   "name": "학교 상담사",
+   "file": "ew3d-npc-school-counsellor-v1.glb",
+   "character": "characters/school-counsellor.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#3a2a20"
+   ],
+   "field": "학교 운영·지원",
+   "roles": [
+    "학교 상담사"
+   ],
+   "look": "peach blouse, grey trousers"
+  },
+  {
+   "id": "school-facilities-worker",
+   "name": "학교 시설 관리원",
+   "file": "ew3d-npc-school-facilities-worker-v1.glb",
+   "character": "characters/school-facilities-worker.json",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#8a8a8a"
+   ],
+   "field": "학교 운영·지원",
+   "roles": [
+    "학교 시설 관리원"
+   ],
+   "look": "green work uniform, cap, gloves"
   }
  ],
  "kept": {

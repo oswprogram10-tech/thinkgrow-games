@@ -1,0 +1,44 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "baseball-player",
+  "gender": 1,
+  "ageYears": 26,
+  "skin": "young_asian_male",
+  "outfit": "none",
+  "top": "basketball_jersey",
+  "bottom": "trousers",
+  "shoes": "sneakers",
+  "hair": "short02",
+  "accessories": [
+   "sport_gloves"
+  ],
+  "garmentStyles": {
+   "basketball_jersey": {
+    "pattern": "solid",
+    "color": "#f0f0ec",
+    "number": 7
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#e8e8e2"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#2b2b2b"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#1f3a6a"
+   },
+   "sport_gloves": {
+    "pattern": "solid",
+    "color": "#8a5a2c"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral",
+  "hat": "baseball_cap"
+ }
+}

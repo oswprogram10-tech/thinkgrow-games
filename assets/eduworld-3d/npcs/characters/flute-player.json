@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "flute-player",
+  "gender": 0,
+  "ageYears": 24,
+  "skin": "young_caucasian_female2",
+  "outfit": "none",
+  "top": "silk_blouse",
+  "bottom": "pencil_skirt_midi",
+  "shoes": "heels",
+  "hat": "none",
+  "hair": "bob01",
+  "hairColor": "#231a14",
+  "accessories": [
+   "fine_pendant"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "silk_blouse": {
+    "pattern": "solid",
+    "color": "#f5f0e6"
+   },
+   "pencil_skirt_midi": {
+    "pattern": "solid",
+    "color": "#1f1f28"
+   },
+   "heels": {
+    "pattern": "nappa",
+    "color": "#1a1a1a"
+   },
+   "fine_pendant": {
+    "pattern": "solid",
+    "color": "#c0c0c0"
+   }
+  }
+ }
+}

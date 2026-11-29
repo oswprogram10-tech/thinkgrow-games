@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "percussion-player",
+  "gender": 1,
+  "ageYears": 35,
+  "skin": "middleage_african_male",
+  "outfit": "none",
+  "top": "oversized_tee",
+  "bottom": "trousers",
+  "shoes": "sneakers",
+  "hat": "none",
+  "hair": "buzz",
+  "hairColor": "#231a14",
+  "accessories": [
+   "wrist_beads"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "oversized_tee": {
+    "pattern": "jersey",
+    "color": "#2a2a2a"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#3a3a46"
+   },
+   "sneakers": {
+    "pattern": "workwear",
+    "color": "#e8e8e8"
+   },
+   "wrist_beads": {
+    "pattern": "solid",
+    "color": "#c9a27a"
+   }
+  }
+ }
+}

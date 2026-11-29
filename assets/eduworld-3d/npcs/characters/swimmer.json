@@ -1,0 +1,38 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "swimmer",
+  "gender": 0,
+  "ageYears": 22,
+  "skin": "young_caucasian_female",
+  "outfit": "none",
+  "top": "tank_top",
+  "bottom": "cargo_shorts",
+  "shoes": "slides",
+  "hair": "ponytail01",
+  "accessories": [
+   "goggles"
+  ],
+  "garmentStyles": {
+   "tank_top": {
+    "pattern": "solid",
+    "color": "#1f6fb0"
+   },
+   "cargo_shorts": {
+    "pattern": "solid",
+    "color": "#1f3a6a"
+   },
+   "slides": {
+    "pattern": "nappa",
+    "color": "#f0f0ec"
+   },
+   "goggles": {
+    "pattern": "leather",
+    "color": "#2b8ad0"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral"
+ }
+}

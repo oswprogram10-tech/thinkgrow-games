@@ -1,0 +1,34 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "params": {
+    "name": "dental-worker",
+    "gender": 1,
+    "ageYears": 39,
+    "skin": "middleage_asian_male",
+    "outfit": "none",
+    "top": "scrub_top",
+    "bottom": "trousers",
+    "shoes": "sneakers",
+    "hat": "none",
+    "hair": "short01",
+    "hairColor": "#231a14",
+    "accessories": [],
+    "carry": "none",
+    "expression": "happy",
+    "garmentStyles": {
+      "scrub_top": {
+        "pattern": "solid",
+        "color": "#6fb3d9"
+      },
+      "trousers": {
+        "pattern": "solid",
+        "color": "#6fb3d9"
+      },
+      "sneakers": {
+        "pattern": "workwear",
+        "color": "#f0f0f0"
+      }
+    }
+  }
+}

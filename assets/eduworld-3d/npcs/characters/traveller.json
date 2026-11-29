@@ -1,0 +1,44 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "traveller",
+  "gender": 0,
+  "ageYears": 27,
+  "skin": "young_african_female",
+  "outfit": "none",
+  "top": "oversized_tee",
+  "bottom": "cargo_pants",
+  "shoes": "sneakers",
+  "hair": "braid01",
+  "hairColor": "#231a14",
+  "hat": "baseball_cap",
+  "accessories": [
+   "watch"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "oversized_tee": {
+    "pattern": "jersey",
+    "color": "#e0894a"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#8a7a5a"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#2f6f8f"
+   },
+   "watch": {
+    "pattern": "solid",
+    "color": "#888888"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#f0f0f0"
+   }
+  }
+ }
+}

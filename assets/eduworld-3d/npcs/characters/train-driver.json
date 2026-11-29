@@ -1,0 +1,49 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "train-driver",
+  "gender": 1,
+  "ageYears": 45,
+  "skin": "middleage_asian_male",
+  "outfit": "none",
+  "top": "uniform_shirt",
+  "bottom": "uniform_trousers",
+  "shoes": "oxfords",
+  "hair": "short03",
+  "hairColor": "#2b2018",
+  "hat": "baseball_cap",
+  "accessories": [
+   "reflective_vest",
+   "watch"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "uniform_shirt": {
+    "pattern": "solid",
+    "color": "#cfd6dc"
+   },
+   "uniform_trousers": {
+    "pattern": "solid",
+    "color": "#1f3a5a"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#1f3a5a"
+   },
+   "reflective_vest": {
+    "pattern": "solid",
+    "color": "#f2a31b"
+   },
+   "watch": {
+    "pattern": "solid",
+    "color": "#888888"
+   },
+   "oxfords": {
+    "pattern": "nappa",
+    "color": "#1e1e1e"
+   }
+  }
+ }
+}

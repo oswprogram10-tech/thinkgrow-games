@@ -20,6 +20,8 @@ import { readZip, writeZip } from '../../tools/lib/zip.js';
 import { ROOT, http, openStream, sleep, waitUntil } from './helpers.js';
 
 const GAME = join(ROOT, 'server-games', 'tg-eduworld-3d');
+// the asset pack version the game uses (data/asset-pack.json): lessons are noted with it
+const PACK_VERSION = JSON.parse(readFileSync(join(GAME, 'data', 'asset-pack.json'), 'utf8')).version;
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const require = createRequire(import.meta.url);
 // a lesson's own model rows: without those of the town's buildings, which every lesson brings (map.js TOWN_MODELS)
@@ -197,7 +199,7 @@ test('eduworld: the asset file list comes from this server; no model or catalog 
   const pack = JSON.parse(readFileSync(join(GAME, 'data', 'asset-pack.json'), 'utf8'));
   const sent = JSON.parse(files.text.replace(/^window\.EduAssetFiles=/, '').replace(/;\s*$/, ''));
   assert.deepEqual(sent, { id: pack.id, version: pack.version, files: pack.files });
-  assert.ok(files.text.length < 8000, 'a few KB');
+  assert.ok(files.text.length < 32000, 'about 23KB: 169 files, 126 of them the people made to move (fetched once a page)');
   for (const path of ['/assets/buildings/ew3d-bld-com-bakery-001-v1.glb', '/data/asset-pack.json', '/server.js', '/server/classroom.cjs', '/kit/context.js']) {
     assert.equal((await call(proc, who('teacher', 1), 'GET', path)).status, 404, path);
   }
@@ -219,7 +221,7 @@ test('eduworld: an unknown assetId is refused (ASSET_UNKNOWN); a saved lesson no
   const created = await call(proc, t, 'POST', '/api/lessons', lesson);
   assert.equal(created.status, 200, created.text);
   const record = created.json();
-  assert.equal(record.draft.packVersion, '2', 'the pack version the lesson was checked against');
+  assert.equal(record.draft.packVersion, PACK_VERSION, 'the pack version the lesson was checked against');
   assert.equal(lessonRows(record.assetRows).length, 5);
   const hashAt = record.assetRows.fields.indexOf('hash');
   const idAt = record.assetRows.fields.indexOf('id');
@@ -638,7 +640,7 @@ test('eduworld: export over HTTP is teacher only, this class only, and names no 
   assert.equal(r.status, 200, r.text);
   const data = r.json();
   assert.equal(data.format, 'tg-eduworld-lesson/v1');
-  assert.equal(data.packVersion, '2');
+  assert.equal(data.packVersion, PACK_VERSION);
   assert.equal(data.title, record.draft.title);
   assert.equal(data.assets.length, 5);
   assert.equal(data.curriculum.reviewed, false);
@@ -745,13 +747,13 @@ test('eduworld: an unknown assetId is refused with the ids; another pack version
   assert.deepEqual(same.json().assetIds, ['model:not-in-this-pack-77']);
   assert.match(same.json().message, /model:not-in-this-pack-77/);
   assert.doesNotMatch(same.json().message, /더 새로운 자료 묶음/, 'same pack version: no word about a newer pack');
-  const newer = await call(proc, t, 'POST', '/api/lessons/import', { data: { ...missing, packVersion: '3' } });
+  const newer = await call(proc, t, 'POST', '/api/lessons/import', { data: { ...missing, packVersion: String(Number(PACK_VERSION) + 1) } });
   assert.equal(newer.json().error, 'ASSET_UNKNOWN');
   assert.match(newer.json().message, /이 수업은 더 새로운 자료 묶음으로 만들어졌습니다/);
   // a lesson noted with another pack version whose ids are all here comes in, noted with this server's version
   const other = await call(proc, t, 'POST', '/api/lessons/import', { data: { ...data, packVersion: '0.9' } });
   assert.equal(other.status, 200, other.text);
-  assert.equal(other.json().draft.packVersion, '2');
+  assert.equal(other.json().draft.packVersion, PACK_VERSION);
   // the answer of an ordinary refused save stays as it was (no message, no ids)
   const plainSave = await call(proc, t, 'POST', '/api/lessons', { ...data, format: undefined, assets: missing.assets });
   assert.deepEqual(plainSave.json(), { error: 'ASSET_UNKNOWN' });
@@ -901,7 +903,7 @@ test('eduworld: the package builds, is the same zip twice, has no model files, a
   assert.ok(!one.files.some((f) => /\.glb$/i.test(f)), 'no GLB in the package');
   assert.ok(one.files.includes('data/asset-catalog.json') && one.files.includes('data/asset-pack.json'));
   assert.ok(!one.files.some((f) => /home\.html|student\.html|map-lab|performance|\.cmd$|platform\.cjs/.test(f)), 'no own login page, dev pages or LAN files');
-  assert.deepEqual(one.manifest.asset_packs, [{ id: 'eduworld-library', version: '2' }]);
+  assert.deepEqual(one.manifest.asset_packs, [{ id: 'eduworld-library', version: PACK_VERSION }]);
   assert.deepEqual(one.manifest.transports, ['http', 'sse']);
   assert.equal(one.manifest.storage.persists_data, true);
   assert.equal(one.manifest.permissions.identity, 'display_name');
@@ -910,7 +912,7 @@ test('eduworld: the package builds, is the same zip twice, has no model files, a
   // the catalog in the package is the one the pack was built with
   const pack = JSON.parse(readFileSync(join(GAME, 'data', 'asset-pack.json'), 'utf8'));
   assert.equal(pack.id, 'eduworld-library');
-  assert.equal(pack.version, '2');
+  assert.equal(pack.version, PACK_VERSION);
 });
 
 const candidates = [process.env.THINKGROW_APP_REPO, resolve(ROOT, '..', 'thinkgrow-school-apply')].filter(Boolean);

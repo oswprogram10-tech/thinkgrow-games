@@ -1,0 +1,48 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "marine-researcher",
+  "gender": 0,
+  "ageYears": 32,
+  "skin": "young_african_female",
+  "outfit": "none",
+  "top": "uniform_shirt",
+  "bottom": "cargo_pants",
+  "shoes": "sneakers",
+  "hair": "ponytail01",
+  "accessories": [
+   "utility_belt",
+   "watch"
+  ],
+  "garmentStyles": {
+   "uniform_shirt": {
+    "pattern": "solid",
+    "color": "#2a8aa0"
+   },
+   "cargo_pants": {
+    "pattern": "khaki",
+    "color": "#8a7a5a"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#2b2b2b"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#1f3a6a"
+   },
+   "utility_belt": {
+    "pattern": "leather",
+    "color": "#3a2a20"
+   },
+   "watch": {
+    "pattern": "solid",
+    "color": "#5a5a5a"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral",
+  "hat": "baseball_cap"
+ }
+}

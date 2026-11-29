@@ -1,0 +1,45 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "painter-artist",
+  "gender": 0,
+  "ageYears": 34,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "oversized_tee",
+  "bottom": "baggy_jeans",
+  "shoes": "sneakers",
+  "hair": "bob02",
+  "hairColor": "#231a14",
+  "hat": "none",
+  "accessories": [
+   "apron",
+   "beret"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "oversized_tee": {
+    "pattern": "jersey",
+    "color": "#f2f2ee"
+   },
+   "baggy_jeans": {
+    "pattern": "denim",
+    "color": "#4a4f6a"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#d9d2c4"
+   },
+   "beret": {
+    "pattern": "solid",
+    "color": "#7a2f3a"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#e8e8e8"
+   }
+  }
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "aircraft-pilot",
+  "gender": 1,
+  "ageYears": 42,
+  "skin": "middleage_caucasian_male",
+  "outfit": "none",
+  "top": "suit_shirt_tie",
+  "bottom": "suit_trousers",
+  "shoes": "oxfords",
+  "hair": "short01",
+  "hairColor": "#2b2018",
+  "hat": "none",
+  "accessories": [
+   "epaulette_accent"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "suit_shirt_tie": {
+    "pattern": "solid",
+    "color": "#f4f4f4"
+   },
+   "suit_jacket": {
+    "pattern": "solid",
+    "color": "#1b2438"
+   },
+   "suit_trousers": {
+    "pattern": "solid",
+    "color": "#1b2438"
+   },
+   "epaulette_accent": {
+    "pattern": "solid",
+    "color": "#d4af37"
+   },
+   "oxfords": {
+    "pattern": "nappa",
+    "color": "#1e1e1e"
+   }
+  },
+  "jacket": "suit_jacket"
+ }
+}

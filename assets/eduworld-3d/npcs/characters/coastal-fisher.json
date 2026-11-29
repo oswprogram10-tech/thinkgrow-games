@@ -1,0 +1,39 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "coastal-fisher",
+  "gender": 1,
+  "ageYears": 62,
+  "skin": "old_asian_male",
+  "outfit": "none",
+  "top": "uniform_shirt_long",
+  "bottom": "cargo_pants",
+  "shoes": "combat_boots",
+  "hair": "short02",
+  "accessories": [
+   "gloves"
+  ],
+  "garmentStyles": {
+   "uniform_shirt_long": {
+    "pattern": "solid",
+    "color": "#c8a850"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#3a4a5a"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#e8e4da"
+   },
+   "gloves": {
+    "pattern": "nappa",
+    "color": "#8a6a3a"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral",
+  "hat": "baseball_cap"
+ }
+}

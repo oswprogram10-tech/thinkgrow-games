@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "dancer",
+  "gender": 0,
+  "ageYears": 25,
+  "skin": "young_caucasian_female",
+  "outfit": "none",
+  "top": "tank_top",
+  "bottom": "techwear_pants",
+  "shoes": "sneakers",
+  "hat": "none",
+  "hair": "ponytail01",
+  "hairColor": "#3a2a20",
+  "accessories": [
+   "bangles"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "tank_top": {
+    "pattern": "solid",
+    "color": "#e8b4c8"
+   },
+   "techwear_pants": {
+    "pattern": "solid",
+    "color": "#3a3a46"
+   },
+   "sneakers": {
+    "pattern": "workwear",
+    "color": "#f0f0f0"
+   },
+   "bangles": {
+    "pattern": "solid",
+    "color": "#d4af37"
+   }
+  }
+ }
+}
