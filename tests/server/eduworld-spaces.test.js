@@ -685,6 +685,16 @@ test('eduworld spaces (people): a person model can hold a conversation; it is ch
   assert.equal(at, 'accepted');
 });
 
+test('eduworld spaces (people): the people made to move (npc:*) talk in a room, and only in a room', () => {
+  const lesson = generatedLesson(['shop']);
+  const spot = freeSpot(lesson, 'b-shop', { id: 'my-person-1', piece: 'model', assetId: 'npc:doctor' });
+  const inRoom = L.validateDraft(withLayout(lesson, 'b-shop', { added: [{ id: 'my-person-1', piece: 'model', assetId: 'npc:doctor', ...spot, talk: TALK }] }));
+  assert.deepEqual(S.resolve(inRoom, 'b-shop').profile.objects.map((o) => [o.id, o.kind]), [['my-person-1', 'talk']]);
+  assert.equal(S.resolve(inRoom, 'b-shop').profile.models[0].assetId, 'npc:doctor');
+  // in the town they would stand as still copies (arms out): refused there
+  assert.throws(() => L.validateDraft({ ...lesson, assets: [{ id: 'p1', assetId: 'npc:doctor', x: 3, z: 3 }] }), /ASSET_INDOOR_ONLY/);
+});
+
 test('eduworld spaces (people, server): a conversation goes node by node, near the person only; the teacher sees each answer', () => {
   const { room, run, teacher, students, cmd, actor } = exploreRun(withPerson());
   const entry = S.resolve(run.lesson, 'b-shop'), person = S.objectIn(run.lesson, 'interior:b-shop', 'my-person-1');

@@ -45,7 +45,9 @@
       const clip = model.animations.find((c) => pattern.test(c.name));
       if (clip) actions[name] = mixer.clipAction(L.cloneClip(clip, copy.uuids));
     }
-    if (actions.wave) { actions.wave.setLoop(T.LoopOnce, 1); actions.wave.clampWhenFinished = false; }
+    // (held on its last pose as it ends, so idle fades in over it; let go, it would weigh nothing at once and the body
+    // would blend toward its rest pose while idle fades in)
+    if (actions.wave) { actions.wave.setLoop(T.LoopOnce, 1); actions.wave.clampWhenFinished = true; }
     let current = actions.idle, waving = false, moving = false, still = 0, pace = 0;
     current.play();
     const fade = (next) => { if (next === current) return; next.reset().play(); current.crossFadeTo(next, .25, false); current = next; };

@@ -223,6 +223,50 @@
     glb: builtinGlb('terrain/ew3d-ter-coa-sea-arch-001-v1-1.glb')
   });
 
+  // People to talk with inside buildings (assets/eduworld-3d/npcs, made with Ara 3D Gen): rigged, with idle /
+  // talk / wave clips (interior-view.js plays them). Only where the pack has the file (pack 2 on). Height: the
+  // model's own (metres) times 1.45, so an adult stands taller than a student (about 2.3) and under the 3-unit walls.
+  // Indoors only: the town draws models as still copies, where a rigged one would stand with its arms out.
+  const NPC_SCALE = 1.45;
+  const npcs = [
+    ['doctor', '의사', '의료·돌봄', 1.86], ['nurse', '간호사', '의료·돌봄', 1.71], ['paramedic', '구급대원', '소방·구조', 1.78],
+    ['chef', '요리사', '식음료·조리', 2.01], ['scientist', '과학자', '과학·디지털', 1.69], ['police', '경찰관', '치안·교통·안전', 1.97],
+    ['guard', '경비원', '치안·교통·안전', 2.01], ['attendant', '승무원·역무원', '여행·교통', 1.73], ['photographer', '사진기자', '미디어·기록', 1.63],
+    ['office-woman', '회사원(여성)', '공공 안내·행정', 1.82], ['office-man', '회사원(남성)', '공공 안내·행정', 1.91], ['elder', '어르신', '주민·가족·생활 인물', 1.68],
+    ['teen', '청소년', '학생·학습자', 1.49], ['teacher', '교사', '교사·교육 지도자', 1.66], ['librarian', '사서', '학교 운영·지원', 1.77],
+    ['clerk', '가게 점원', '소매·생활 서비스', 1.62]
+  ];
+  for (const [role, name, field, metres] of npcs) {
+    const path = 'characters/npcs/ew3d-npc-' + role + '-v1.glb';
+    if (!fileHash(path)) continue;
+    const height = Math.round(metres * NPC_SCALE * 100) / 100;
+    register({
+      id: 'npc:' + role,
+      name,
+      version: 1,
+      category: 'prop',
+      legacyType: 'prop',
+      libraryGroup: '인물',
+      subcategory: '움직이는 대화 인물',
+      field,
+      indoorOnly: true,
+      animated: true,
+      dimensions: { width: 0.8, depth: 0.6, height },
+      anchor: { x: 0, y: 0, z: 0 },
+      rotationAxis: 'y',
+      collision: { type: 'box', width: 0.7, depth: 0.5, height },
+      entrance: null,
+      materials: { source: 'glb-base-color-textures', license: 'CC0 1.0', textures: [] },
+      package: { path: 'assets/eduworld-3d/npcs/ew3d-npc-' + role + '-v1.glb', format: 'glb', unitSystem: 'metres', metersPerGameUnit: 1 / NPC_SCALE },
+      license: { author: 'Ara 3D Gen (MakeHuman assets) and CMU Graphics Lab Motion Capture Database', license: 'CC0 1.0 (body, clothes); CMU mocap terms (motion)',
+        notes: 'Body, clothes, hair and skin: MakeHuman CC0. Motion: mocap.cs.cmu.edu (free to use in products, not to resell on its own; NSF EIA-0196217). Fitted for the game by assets/eduworld-3d/npcs/tools/npc_build.mjs.' },
+      preview: { color: '#7d8fa6', icon: 'person' },
+      searchText: [name, role, field, '움직이는 대화 인물'].join(' '),
+      modelScale: NPC_SCALE,
+      glb: { ...builtinGlb(path), modelScale: NPC_SCALE }
+    });
+  }
+
   // Courtyard exterior used by the approved three-building entry pilot.
   register({
     "id": "glb:regional-hanok-004",

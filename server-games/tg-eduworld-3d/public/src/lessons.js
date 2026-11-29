@@ -132,6 +132,7 @@
       if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(id)||assetIds.has(id)||!Number.isFinite(rotation)||!Number.isFinite(scale)||scale<.4||scale>2.5)fail('ASSET_TRANSFORM');
       if(!assetId||!Assets||!Assets.has(assetId))fail('ASSET_UNKNOWN');
       const spec=Assets.get(assetId);
+      if(spec.indoorOnly)fail('ASSET_INDOOR_ONLY'); // (a rigged person: only in a building's rooms)
       if(item.type&&!['tree','building','sign',spec.legacyType,spec.category].includes(item.type))fail('ASSET_TRANSFORM');
       assetIds.add(id);
       const angle=rotation*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle),size=[spec.collision.width*scale,spec.collision.depth*scale],candidate=collisionBox({x:item.x,z:item.z,rotation,scale},spec);

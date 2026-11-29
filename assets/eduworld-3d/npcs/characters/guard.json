@@ -1,0 +1,8 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "guard"
+ },
+ "preset": "The Security Guard"
+}

@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "description": "Tools for the EduWorld 3D people to talk with (npc_build.mjs); not part of any game package.",
+  "type": "module",
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6"
+  }
+}

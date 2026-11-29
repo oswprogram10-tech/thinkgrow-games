@@ -1,0 +1,237 @@
+{
+ "tool": "ara3d@0.20.0",
+ "export": [
+  "--detail",
+  "low",
+  "--animations",
+  "idle,talk_gestures,wave"
+ ],
+ "people": [
+  {
+   "id": "doctor",
+   "name": "의사",
+   "file": "ew3d-npc-doctor-v1.glb",
+   "character": "characters/doctor.json",
+   "preset": "The Doctor",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "nurse",
+   "name": "간호사",
+   "file": "ew3d-npc-nurse-v1.glb",
+   "character": "characters/nurse.json",
+   "preset": "The Nurse",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "paramedic",
+   "name": "구급대원",
+   "file": "ew3d-npc-paramedic-v1.glb",
+   "character": "characters/paramedic.json",
+   "preset": "The Paramedic",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "chef",
+   "name": "요리사",
+   "file": "ew3d-npc-chef-v1.glb",
+   "character": "characters/chef.json",
+   "preset": "The Chef",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "scientist",
+   "name": "과학자",
+   "file": "ew3d-npc-scientist-v1.glb",
+   "character": "characters/scientist.json",
+   "preset": "The Lab Scientist",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "police",
+   "name": "경찰관",
+   "file": "ew3d-npc-police-v1.glb",
+   "character": "characters/police.json",
+   "preset": "The Police Officer (USA)",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "guard",
+   "name": "경비원",
+   "file": "ew3d-npc-guard-v1.glb",
+   "character": "characters/guard.json",
+   "preset": "The Security Guard",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "attendant",
+   "name": "승무원·역무원",
+   "file": "ew3d-npc-attendant-v1.glb",
+   "character": "characters/attendant.json",
+   "preset": "The Flight Attendant",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "photographer",
+   "name": "사진기자",
+   "file": "ew3d-npc-photographer-v1.glb",
+   "character": "characters/photographer.json",
+   "preset": "The Photographer",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "office-woman",
+   "name": "회사원",
+   "file": "ew3d-npc-office-woman-v1.glb",
+   "character": "characters/office-woman.json",
+   "preset": "Businesswoman",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "office-man",
+   "name": "회사원",
+   "file": "ew3d-npc-office-man-v1.glb",
+   "character": "characters/office-man.json",
+   "preset": "The Corporate High-Flier",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "elder",
+   "name": "어르신",
+   "file": "ew3d-npc-elder-v1.glb",
+   "character": "characters/elder.json",
+   "preset": "Elder",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "teen",
+   "name": "청소년",
+   "file": "ew3d-npc-teen-v1.glb",
+   "character": "characters/teen.json",
+   "preset": "Teen",
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "teacher",
+   "name": "교사",
+   "file": "ew3d-npc-teacher-v1.glb",
+   "character": "characters/teacher.json",
+   "preset": null,
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin",
+    "--tint",
+    "hair=#4a3628"
+   ]
+  },
+  {
+   "id": "librarian",
+   "name": "사서",
+   "file": "ew3d-npc-librarian-v1.glb",
+   "character": "characters/librarian.json",
+   "preset": null,
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  },
+  {
+   "id": "clerk",
+   "name": "가게 점원",
+   "file": "ew3d-npc-clerk-v1.glb",
+   "character": "characters/clerk.json",
+   "preset": null,
+   "build": [
+    "--ratio",
+    ".3",
+    "--error",
+    ".01",
+    "--soft-skin"
+   ]
+  }
+ ]
+}

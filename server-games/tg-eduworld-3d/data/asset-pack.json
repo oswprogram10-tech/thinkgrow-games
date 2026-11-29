@@ -1,6 +1,6 @@
 {
  "id": "eduworld-library",
- "version": "1",
+ "version": "2",
  "files": {
   "buildings/ew3d-bld-civ-firestation-001-v1.glb": {
    "hash": "0b204b26a4f9dbb56de1692e21e749f60c039444e405782744d41efdc02897c0",
@@ -45,6 +45,70 @@
   "buildings/ew3d-bld-trn-station-001-v1.glb": {
    "hash": "308b9721982cae58eb01abbf7a72e8093327480135ddf431a70c4c347730cf5e",
    "bytes": 149648
+  },
+  "characters/npcs/ew3d-npc-attendant-v1.glb": {
+   "hash": "258a8190ad881a85fc6f261caa901a9e3bdf28d7fef04d66e9f171c8cec8c512",
+   "bytes": 1065940
+  },
+  "characters/npcs/ew3d-npc-chef-v1.glb": {
+   "hash": "34a1da6845ee3b0312a9ef9b96a588144a046020491a50284c7d39a47e6a97f9",
+   "bytes": 760892
+  },
+  "characters/npcs/ew3d-npc-clerk-v1.glb": {
+   "hash": "2c04881a6da8ed9c4a9c4a72cb5ef8e5b9f407c0350adf6fb1a1986a9eac1adf",
+   "bytes": 892764
+  },
+  "characters/npcs/ew3d-npc-doctor-v1.glb": {
+   "hash": "25a64238fa76278e8cd4fd6e79836a29d8b44868866addb83939b9b3f5412b82",
+   "bytes": 1290336
+  },
+  "characters/npcs/ew3d-npc-elder-v1.glb": {
+   "hash": "4ce898b9e6db585224fb2297ef79b0191667c8d341712db02ba5b05c794062b0",
+   "bytes": 831100
+  },
+  "characters/npcs/ew3d-npc-guard-v1.glb": {
+   "hash": "f03b5fdb33936ed95b1f3169d5dd0cafed2aa5343b7320b4c3df87130a87629a",
+   "bytes": 754968
+  },
+  "characters/npcs/ew3d-npc-librarian-v1.glb": {
+   "hash": "a90b38c468e2f4d57931f05c494d65922ecd5b5d60862338b1c19abd26f668df",
+   "bytes": 713680
+  },
+  "characters/npcs/ew3d-npc-nurse-v1.glb": {
+   "hash": "a5bfe2b8af12dea6a34ba7066aa805568e9baebb2e0af2f3dce13f764854de3c",
+   "bytes": 1363984
+  },
+  "characters/npcs/ew3d-npc-office-man-v1.glb": {
+   "hash": "cf76644c162ef80745c66ffdf17fe1127a5555c5be12b28bb4d7e7fc652d8870",
+   "bytes": 1009044
+  },
+  "characters/npcs/ew3d-npc-office-woman-v1.glb": {
+   "hash": "eef11e2ab1fd93afeb6f61130628e3d5e076580c866c3e1ccd74643e8f040025",
+   "bytes": 797516
+  },
+  "characters/npcs/ew3d-npc-paramedic-v1.glb": {
+   "hash": "efbf2886f908d0cf0a95f7ea1111813e998626ac9d8bc9eb14dfdf56751a07b1",
+   "bytes": 1023288
+  },
+  "characters/npcs/ew3d-npc-photographer-v1.glb": {
+   "hash": "efd107e08e1c2c7912b5ce224b849488e83a6ffd569508a4e3f305dad0fc5a55",
+   "bytes": 1140976
+  },
+  "characters/npcs/ew3d-npc-police-v1.glb": {
+   "hash": "43881567dbbf759b66ef1c0fd0f324626eda9a01bc94bbb3fdd114396c6f4d51",
+   "bytes": 725956
+  },
+  "characters/npcs/ew3d-npc-scientist-v1.glb": {
+   "hash": "533c25a8cd592109878af9407d7045e8aa8cc036a1e0964f790188d5776c4cf0",
+   "bytes": 927976
+  },
+  "characters/npcs/ew3d-npc-teacher-v1.glb": {
+   "hash": "8660862ecb2ca6f71192321ce6621d744097fc8c9285505b926d476aad10c348",
+   "bytes": 857616
+  },
+  "characters/npcs/ew3d-npc-teen-v1.glb": {
+   "hash": "3efaa400502a555c86dedd0afc18091b88139aacd7df522090c4530db863c0f5",
+   "bytes": 726620
   },
   "characters/players/ew3d-player-kid1-v1.glb": {
    "hash": "ba44638b3ebaa3130a858c0afee9d42b24a6fb292c069f4f314af24f5cf732bb",

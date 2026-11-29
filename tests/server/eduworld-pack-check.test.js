@@ -53,7 +53,8 @@ test('eduworld pack check: a model, a character or a catalog row the build lacks
   assert.match(missing[0], /characters\/players\/ew3d-player-kid1-v1\.glb/);
   assert.match(run((w) => { w.parts[1] = w.parts[1].slice(1); })[0], /다른 모델 1개/, 'a row the pack does not serve');
   assert.match(run((w) => { w.parts[1][0][hashAt] = 'f'.repeat(64); }).join(), /다른 모델 1개/, 'a row with another hash');
-  assert.match(run((w) => { w.manifest.version = w.pack.version = '2'; }).join(), /game\.json은 eduworld-library@1을 쓰는데 빌드는 2판/);
+  const next = String(Number(files.version) + 1);
+  assert.match(run((w) => { w.manifest.version = w.pack.version = next; }).join(), new RegExp(`game\\.json은 eduworld-library@${files.version}을 쓰는데 빌드는 ${next}판`));
   assert.match(run((w) => { delete w.pack.files['characters/players/ew3d-player-kid2-v1.glb']; }).join(), /파일 목록\(files\)이 data\/asset-pack\.json과 다릅니다/);
 });
 

@@ -1,0 +1,13 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "librarian",
+  "gender": 1,
+  "ageYears": 34,
+  "skin": "young_asian_male",
+  "outfit": "male_casualsuit03",
+  "hair": "short02",
+  "shoes": "loafers"
+ }
+}

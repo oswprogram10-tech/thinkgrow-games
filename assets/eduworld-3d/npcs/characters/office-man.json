@@ -1,0 +1,9 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "office-man",
+  "skin": "young_asian_male"
+ },
+ "preset": "The Corporate High-Flier"
+}
