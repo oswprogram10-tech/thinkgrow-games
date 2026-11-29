@@ -3,14 +3,25 @@
   const $ = s => document.querySelector(s), api = window.EduApi;
   // The class comes from the gateway (window.ThinkgrowGame / api/me), not from the address.
   let classId = null, live = false;
+  let viewFailed = false;
   let state, stream, view, lastState = 0, signature = '', seq = 0, busy = false, noticeTimer, localProgram = [], blocked = false;
+  const actorRole = () => state?.actor?.role || 'student';
+  api.role = 'student';
   let disposed = false;
   const keys = new Set(), pointers = new Map(), vectors = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 
+  // a short dark fade over the scene when the student goes in or out of a building
+  function fadeScene(){const host=$('#room-scene')?.parentElement;if(!host)return;let veil=host.querySelector('.space-fade');
+   if(!veil){veil=document.createElement('div');veil.className='space-fade';veil.dataset.count='0';veil.setAttribute('aria-hidden','true');host.append(veil);}
+   veil.classList.remove('on');void veil.offsetWidth;veil.classList.add('on');veil.dataset.count=String(Number(veil.dataset.count)+1);}
   let entryControls=null;
-  if(window.EduEntryControls){const panel=document.createElement('section');panel.id='building-entry';document.body.append(panel);entryControls=new window.EduEntryControls(panel,{getState:()=>state,getView:()=>view,send:(action,data)=>command(action,data),refresh:()=>refresh(),onTransition:()=>clear(),onError:text=>notice(text)});}
+  if(window.EduEntryControls){const panel=document.createElement('section');panel.id='building-entry';(document.querySelector('.room-stack')||document.body).append(panel);entryControls=new window.EduEntryControls(panel,{getState:()=>state,getView:()=>view,send:(action,data)=>command(action,data),refresh:()=>refresh(),onTransition:()=>clear(),onError:text=>notice(text)});}
 
+  // The same text again within a few seconds is not shown again (a held key would repeat it every 100ms).
+  let lastNotice = { text: '', at: 0 };
   function notice(text) {
+    if (text === lastNotice.text && Date.now() - lastNotice.at < 4000 && !$('#room-notice').hidden) return;
+    lastNotice = { text, at: Date.now() };
     clearTimeout(noticeTimer);
     $('#room-notice').textContent = text;
     $('#room-notice').hidden = false;
@@ -19,6 +30,46 @@
 
   function clear() { keys.clear(); pointers.clear(); }
 
+  // Text that did not change is not written again (a screen reader would read the same words once more).
+  function setText(element, text) { if (element.textContent !== text) element.textContent = text; }
+  function setConnection(text, isOffline) {
+    const element = $('#connection');
+    setText(element, text);
+    element.classList.toggle('offline', Boolean(isOffline));
+  }
+
+  // The pause / blocked banner: the one place that shows or hides it. While it shows, the rest of the screen
+  // cannot be reached (inert) and the focus is inside it; when it goes, the focus goes back to the scene.
+  const BEHIND_BANNER = 'header.app-header,#task-panel,aside.room-message,nav.room-controls,footer.room-footer,#room-scene,#building-entry';
+  let bannerShown = false;
+  function setBanner(show) {
+    const banner = $('#pause-banner');
+    if (show) {
+      banner.hidden = false;
+      document.querySelectorAll(BEHIND_BANNER).forEach(item => { item.inert = true; });
+      const active = document.activeElement;
+      if (!banner.contains(active) || active.offsetParent === null) {
+        const first = [...banner.querySelectorAll('button')].find(item => !item.hidden && !item.disabled);
+        (first || banner).focus?.();
+      }
+      bannerShown = true;
+    } else if (bannerShown) {
+      banner.hidden = true;
+      document.querySelectorAll(BEHIND_BANNER).forEach(item => { item.inert = false; });
+      bannerShown = false;
+      $('#room-scene').focus?.({ preventScroll: true });
+    } else banner.hidden = true;
+  }
+
+  // Phone portrait: the task panel can be folded to its title. The state lives here, not in the panel's contents.
+  let taskCollapsed = false;
+  function applyTaskCollapse() {
+    $('#task-panel').classList.toggle('collapsed', taskCollapsed);
+    const toggle = $('#task-toggle');
+    toggle.setAttribute('aria-expanded', String(!taskCollapsed));
+    toggle.textContent = taskCollapsed ? '과제 펼치기' : '과제 접기';
+  }
+
   function button(label, fn) {
     const element = document.createElement('button');
     element.type = 'button';
@@ -26,7 +77,7 @@
     element.addEventListener('click', async () => {
       element.disabled = true;
       try { await fn(); }
-      catch (error) { notice(error.message); }
+      catch (error) { notice(window.EduMessages.explain(error,{role:actorRole()})); }
       finally { element.disabled = false; }
     });
     return element;
@@ -39,6 +90,11 @@
     return element;
   }
 
+  // where a process step is done (step.at): the building and the object, as the student reads it
+  function stepPlace(run, at) {
+    const S = window.EduSpaces, o = S?.objectIn(run.lesson, at.space, at.objectId);
+    return (S?.bySpace(run.lesson, at.space)?.spec.name || '건물') + ' 안 ‘' + (o?.title || '물건') + '’';
+  }
   async function command(action, data = {}) {
     if (!state?.run) throw Error('진행 중인 수업이 없습니다.');
     const round = state.run.pair?.round ?? 0;
@@ -74,7 +130,8 @@
   }
 
   function renderTask() {
-    const target = $('#task-panel');
+    const target = $('#task-body');
+    applyTaskCollapse();
     target.replaceChildren();
     if (!state.run) {
       target.append(node('p', '선생님이 수업을 시작할 때까지 기다려 주세요.'));
@@ -91,7 +148,7 @@
       target.append(node('p','자유 탐험'+' · 준비된 건물 문 앞에서 E 또는 들어가기를 누르세요.'));
       if(state.actor.role==='teacher'){
         const actions=node('div','','row wrap');for(const [label,action]of [['잠시 멈추기','freeze'],['다시 시작','resume'],['모두 광장으로','gather'],['이번 탐험 종료','end']])actions.append(button(label,()=>classroomControl(action)));target.append(actions);
-        for(const player of run.players){const tile=node('div','','student-tile');tile.append(node('strong',player.name),node('span',player.locationName+' · '+(player.online?'온라인':'재접속 대기'),'fineprint'),button('이 학생 광장 이동',()=>classroomControl('teleport',{studentId:player.id,x:0,z:0})));target.append(tile);}
+        for(const player of run.players){const tile=node('div','','student-tile');tile.append(node('strong',player.name),node('span',player.locationName+' · '+(player.online?'온라인':'재접속 대기'),'fineprint'),button('이 학생 광장 이동',()=>classroomControl('teleport',{studentId:player.id,x:0,z:0})),button('이 학생 시점',()=>{if(!view)return;view.followId=player.id;view.observedSpace=player.spaceId||'outdoor';view.observedFloor=player.floorId||'floor-01';const pick=document.querySelector('[data-entry="observe"]'),choice=view.observedSpace==='outdoor'?'outdoor':view.observedSpace+'|'+view.observedFloor;if(pick&&[...pick.options].some(o=>o.value===choice))pick.value=choice;view.update(state);entryControls?.update();if(view.viewMode()==='top')view.setViewMode('shoulder');if(view.look)view.look.ready=false;updateViewButtons();}));target.append(tile);}
       }else target.append(node('p','방향키·WASD 또는 화면 이동 버튼을 사용합니다. 출구 가까이에서 나가기를 누르면 같은 건물 밖으로 돌아옵니다.','fineprint'));
       return;
     }
@@ -205,7 +262,7 @@
           teacherDemoSeq++;
           api.request('control', { method: 'POST', data: { classId, runId: state.run.id, action: 'demo_move', dx, dz, seq: teacherDemoSeq } })
             .then(refresh)
-            .catch(err => notice(err.message, true));
+            .catch(err => notice(window.EduMessages.explain(err,{role:actorRole()}), true));
         };
         dpad.append(button('▲ 북쪽', () => sendStep(0, -1)));
         const lrRow = node('div', '', 'row wrap');
@@ -248,6 +305,7 @@
         const stepCount = p.stepCount || 3;
         procBox.append(node('span', '진행: ' + (stepIdx + 1) + ' / ' + stepCount + '단계 · ' + (p.step?.title || ''), 'tag'));
         if (p.step?.guide) procBox.append(node('p', p.step.guide, 'guide'));
+        if (p.step?.at) procBox.append(node('p', stepPlace(run, p.step.at) + ' 앞에서 답하는 단계입니다. 학생들이 그곳까지 걸어갈 수 있습니다.', 'fineprint'));
         if (p.step?.question) procBox.append(node('p', '질문: ' + p.step.question, 'question'));
 
         const stepBtns = node('div', '', 'row wrap');
@@ -283,6 +341,34 @@
         }
       }
       target.append(procBox);
+      // answers to the questions of objects in rooms (step 5), newest first
+      const objectAnswers = [...(run.objectResponses || [])].sort((a, b) => b.submittedAt - a.submittedAt);
+      if (objectAnswers.length) {
+        const box = node('div', '', 'process-card object-answers');
+        box.append(node('span', '실내 물건 질문', 'eyebrow'), node('h2', '학생 답 ' + objectAnswers.length + '개'));
+        const list = node('div', '', 'process-responses');
+        for (const r of objectAnswers) {
+          const item = node('div', '', 'process-response-item');
+          item.append(node('strong', r.studentName + ' · ' + (window.EduSpaces?.bySpace(run.lesson, r.space)?.spec.name || '건물') + ' · ' + r.title + ': '), document.createTextNode(r.answer));
+          list.append(item);
+        }
+        box.append(list);
+        target.append(box);
+      }
+      // conversations with people in rooms (step 6): what each student chose or wrote, newest first
+      const talkAnswers = [...(run.talkResponses || [])].reverse().slice(0, 60);
+      if (talkAnswers.length) {
+        const box = node('div', '', 'process-card talk-answers');
+        box.append(node('span', '인물 대화', 'eyebrow'), node('h2', '학생 대화 ' + (run.talkResponses || []).length + '개'));
+        const list = node('div', '', 'process-responses');
+        for (const r of talkAnswers) {
+          const item = node('div', '', 'process-response-item' + (r.mark ? ' mark-' + r.mark : ''));
+          item.append(node('strong', r.studentName + ' → ' + r.name + ': '), document.createTextNode('“' + r.said + '” — ' + (r.choice !== undefined ? r.choice : '(적음) ' + r.answer) + (r.mark === 'good' ? ' ✓' : r.mark === 'retry' ? ' ↺' : '')));
+          list.append(item);
+        }
+        box.append(list);
+        target.append(box);
+      }
       return;
     }
 
@@ -293,6 +379,7 @@
       card.append(node('span', '지형 과정 관찰 수업', 'eyebrow'));
       card.append(node('h2', p.title + ' · ' + (p.step?.title || '')));
       if (p.step?.guide) card.append(node('p', p.step.guide, 'guide'));
+      if (p.step?.at) card.append(node('p', stepPlace(run, p.step.at) + ' 앞에 가서 살펴보고 답해요.', 'tag'));
       if (p.step?.question) card.append(node('p', p.step.question, 'question'));
 
       const myResp = run.myProcessResponse;
@@ -328,7 +415,7 @@
       target.append(node('h2', '두 역할 모두 마쳤어요!'), node('p', '친구와 서로 어떻게 설명했는지 이야기해 보세요.'));
       return;
     }
-    target.append(node('span', pair.role === 'navigator' ? '안내자 · 친구에게 설명하기' : '이동자·제작자 · 설명을 따라 하기', 'tag'));
+    target.append(node('span', pair.role === 'navigator' ? '안내 담당 · 친구에게 설명하기' : '움직이기·만들기 담당 · 설명을 따라 하기', 'tag'));
     if (pair.role === 'navigator') {
       const privateBox = node('div', '', 'private-task');
       privateBox.append(node('h3', '내게만 보이는 안내 자료'), node('p', pair.task.prompt));
@@ -347,7 +434,7 @@
         target.append(node('p', '먹이가 되는 생물 → 먹는 생물 순서로 설명해요.'));
         for (const edge of pair.task.edges) choices.append(button(edge.replace('>', ' → '), () => command('guide', { choice: edge })));
       } else if (pair.kind === 'program') {
-        for (const [choice, label] of [['left', '왼쪽으로 회전'], ['right', '오른쪽으로 회전'], ['forward', '한 블록 앞으로'], ['west', '서쪽 집결 지점'], ['east', '동쪽 집결 지점']]) choices.append(button(label, () => command('guide', { choice })));
+        for (const [choice, label] of [['left', '왼쪽으로 회전'], ['right', '오른쪽으로 회전'], ['forward', '한 블록 앞으로'], ['west', '서쪽 모이는 곳'], ['east', '동쪽 모이는 곳']]) choices.append(button(label, () => command('guide', { choice })));
       }
       target.append(choices);
     } else {
@@ -371,7 +458,7 @@
         }
         target.append(choices, button('먹이 관계 확인하기', () => command('submit')));
       } else if (pair.kind === 'program') {
-        target.append(node('p', '처음에는 북쪽을 봅니다. 회전과 이동 블록을 이어 프로그램을 만들어요. 통제 구간은 지나갈 수 없어요.'));
+        target.append(node('p', '처음에는 북쪽을 봅니다. 회전과 이동 블록을 이어 프로그램을 만들어요. 지나갈 수 없는 길은 피해서 가요.'));
         const strip = node('div', localProgram.map(v => ({ left: '↶', right: '↷', forward: '↑' }[v])).join('  ') || '명령을 추가하세요.', 'program-strip');
         target.append(strip);
         const choices = node('div', '', 'row wrap');
@@ -390,7 +477,7 @@
       const [x, y, z] = message.slice(5).split(',').map(Number);
       return (y + 1) + '층 ' + (x + 1) + '열 ' + (z + 1) + '행을 확인해 주세요.';
     }
-    return ({ west: '서쪽 집결 지점으로 가요.', east: '동쪽 집결 지점으로 가요.', left: '왼쪽으로 돌아요.', right: '오른쪽으로 돌아요.', forward: '한 블록 앞으로 가요.', north: '북쪽으로 가요.', south: '남쪽으로 가요.' }[message]) || message.replace('>', ' → ');
+    return ({ west: '서쪽 모이는 곳으로 가요.', east: '동쪽 모이는 곳으로 가요.', left: '왼쪽으로 돌아요.', right: '오른쪽으로 돌아요.', forward: '한 블록 앞으로 가요.', north: '북쪽으로 가요.', south: '남쪽으로 가요.' }[message]) || message.replace('>', ' → ');
   }
 
     let caveViewMode = 'surface';
@@ -414,7 +501,7 @@
       $('#cave-hint').hidden = !hasCave || caveViewMode !== 'cave';
       if (hasCave && caveViewMode === 'cave') {
         const count = view ? view.caveStationCount() : 0;
-        $('#cave-hint').textContent = `지하 관찰점 ${count ? (caveStation % count) + 1 : 0} / ${count} · 통로 중심선 시점입니다. 표면 시점으로 복귀하면 이동 수업을 계속합니다.`;
+        $('#cave-hint').textContent = `땅속 장소 ${count ? (caveStation % count) + 1 : 0} / ${count} · 땅속 길을 따라 보는 화면이에요. '땅 위로'를 누르면 이동 수업을 계속해요.`;
       }
     }
 
@@ -431,7 +518,7 @@
 
 
   let teacherDemoKeys = { KeyW: false, KeyA: false, KeyS: false, KeyD: false, ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
-  let teacherDemoSeq = 0;
+  let teacherDemoSeq = 0, teacherDemoBusy = false, walkPausedUntil = 0;
   let teacherDemoInterval = null;
   let teacherDemoPingInterval = null;
 
@@ -441,12 +528,16 @@
     if (active && !teacherDemoInterval) {
       teacherDemoInterval = setInterval(() => {
         if (!state?.run?.teacherDemo?.active) return;
-        const dz = (teacherDemoKeys.KeyS || teacherDemoKeys.ArrowDown ? 1 : 0) - (teacherDemoKeys.KeyW || teacherDemoKeys.ArrowUp ? 1 : 0);
-        const dx = (teacherDemoKeys.KeyD || teacherDemoKeys.ArrowRight ? 1 : 0) - (teacherDemoKeys.KeyA || teacherDemoKeys.ArrowLeft ? 1 : 0);
-        if (dx !== 0 || dz !== 0) {
+        let dz = (teacherDemoKeys.KeyS || teacherDemoKeys.ArrowDown ? 1 : 0) - (teacherDemoKeys.KeyW || teacherDemoKeys.ArrowUp ? 1 : 0);
+        let dx = (teacherDemoKeys.KeyD || teacherDemoKeys.ArrowRight ? 1 : 0) - (teacherDemoKeys.KeyA || teacherDemoKeys.ArrowLeft ? 1 : 0);
+        if ((dx || dz) && view?.moveVector) { const [mx, mz] = view.moveVector(dx, dz), n = Math.hypot(mx, mz) || 1; dx = Math.abs(mx / n) > .38 ? Math.sign(mx) : 0; dz = Math.abs(mz / n) > .38 ? Math.sign(mz) : 0; }
+        // one demo step in flight at a time (like a student's moves); a refused step pauses briefly
+        if ((dx !== 0 || dz !== 0) && !teacherDemoBusy && Date.now() >= walkPausedUntil) {
           teacherDemoSeq++;
+          teacherDemoBusy = true;
           api.request('control', { method: 'POST', data: { classId, runId: state.run.id, action: 'demo_move', dx, dz, seq: teacherDemoSeq } })
-            .catch(() => {});
+            .catch(error => { if (error.code === 'RATE_LIMIT') { walkPausedUntil = Date.now() + 1500; notice(window.EduMessages.explain(error, { role: 'teacher' })); } })
+            .finally(() => { teacherDemoBusy = false; });
         }
       }, 90);
       teacherDemoPingInterval = setInterval(() => {
@@ -483,30 +574,58 @@
     blocked = false;
     const old = state;
     state = value;
+    if (value?.actor?.role) api.role = value.actor.role;
     lastState = Date.now();
     // The rows of the models this lesson places come with the lesson (no catalog download).
     if (state.run?.assetRows && state.run.assetRows !== old?.run?.assetRows) {
       try { window.EduAssets.registerRows(state.run.assetRows); } catch (error) { console.warn('EduWorld asset rows', error); }
     }
-    $('#connection').textContent = '연결됨';
-    $('#connection').classList.remove('offline');
-    if (!view) { view = new window.EduWorldView($('#room-scene'), { onAssetError: name => notice((name || '모델') + '을(를) 불러오지 못해 상자로 표시했어요. 잠시 뒤 다시 받아 봅니다.') }); }
-    attachViewMode();
-    view.update(state);
+    setConnection('연결됨', false);
+    // The 3D town. A device that cannot draw it (no WebGL, a GPU the browser blocks) or a lesson the scene cannot
+    // build must not stop the lesson: the task panel and the partner's messages still work, so say so and go on.
+    if (!viewFailed) {
+      try {
+        if (!view) view = new window.EduWorldView($('#room-scene'), {
+          onAssetError: () => notice('일부 모형을 불러오지 못해 상자로 보여 줘요. 수업은 그대로 할 수 있어요.'),
+          onContextChange: ok => notice(ok ? '화면을 다시 그렸어요.' : '화면을 다시 그리는 중이에요. 잠시 기다려 주세요.'),
+          onInteriorError: (profileId, message) => { entryControls?.update(); notice(message + ' "밖으로 복귀"를 누르면 마을로 돌아가요.'); },
+          onSlow: () => { view?.setLow(true); $('#low-quality').setAttribute('aria-pressed', 'true'); notice('화면이 느려서 가벼운 화면으로 바꿨어요. 아래 "가벼운 화면"으로 되돌릴 수 있어요.'); },
+        });
+        if (view && !view.modeSet) {
+          view.modeSet = true;
+          view.setViewMode(state.actor.role === 'teacher' ? 'top' : 'shoulder');
+          if (window.EduMinimap) { view.minimap = new window.EduMinimap($('#minimap')); $('#minimap').hidden = false; document.querySelector('.room')?.classList.add('has-minimap'); }
+          updateViewButtons();
+        }
+        attachViewMode();
+        view.update(state);
+      } catch (error) {
+        console.warn('EduWorld 3D view', error);
+        viewFailed = true;
+        try { view?.dispose(); } catch { /* already broken */ }
+        view = null;
+        $('#room-scene').hidden = true;
+        const note = node('p', '이 기기에서는 3D 화면을 보여 줄 수 없어요. 과제 안내와 짝의 메시지로 함께 할 수 있어요. 선생님께 알려 주세요.', 'no-3d');
+        note.setAttribute('role', 'status');
+        $('#room-scene').after(note);
+      }
+    }
     updateCaveControls();
     updateFollowTeacherButton();
     $('#room-name').textContent = state.actor.name;
     const pair = state.run?.pair;
-    $('#role-badge').textContent = state.actor.role === 'teacher' ? '교사 관찰실' : state.run?.mode==='explore'?'자유 탐험':pair?.role === 'navigator' ? '안내자' : pair?.role === 'runner' ? '이동자·제작자' : pair?.role === 'complete' ? '완료' : '대기';
+    $('#role-badge').textContent = state.actor.role === 'teacher' ? '교사 관찰실' : state.run?.mode==='explore'?'자유 탐험':pair?.role === 'navigator' ? '안내 담당' : pair?.role === 'runner' ? '움직이기·만들기 담당' : pair?.role === 'complete' ? '완료' : '짝 기다리는 중';
     $('#teacher-link').hidden = state.actor.role !== 'teacher';
     $('#help').hidden = state.actor.role === 'teacher';
-    $('#pair-message').textContent = state.run?.mode==='explore'?'준비된 건물의 문 앞에서 출입할 수 있어요.':pair?.message ? translate(pair.message) : '짝이 보낸 안내가 여기에 표시됩니다.';
-    $('#round-label').textContent = state.run?.mode==='explore'?'건물 출입 체험 · 1층':pair ? '역할 교대 ' + Math.min(pair.round + 1, 2) + ' / 2 · ' + (state.run.practice ? '검수 전 연습 수업' : '검수 판본') : '';
+    setText($('#pair-message'), state.run?.mode==='explore'?'준비된 건물의 문 앞에서 출입할 수 있어요.':pair?.message ? translate(pair.message) : '짝이 보낸 안내가 여기에 표시됩니다.');
+    setText($('#round-label'), state.run?.mode==='explore'?'건물 출입 체험 · 1층':pair ? (state.actor.role === 'teacher' ? '역할 교대 ' + Math.min(pair.round + 1, 2) + ' / 2 · ' + (state.run.practice ? '검수 전 연습 수업' : '검수 판본') : '두 번 중 ' + Math.min(pair.round + 1, 2) + '번째 차례') : '');
     const next = JSON.stringify([
       state.run?.id,
       state.run?.status,
       state.run?.frozen,
-      pair,
+      // (pair.seq rises with every accepted move and the demo position with every demo step: neither changes the
+      // panel, so they stay out, or the panel would be rebuilt up to 10 times a second while someone walks)
+      pair ? { ...pair, seq: undefined } : pair,
       state.actor.role,
       state.run?.completedRounds,
       state.run?.mode==='explore'?state.run.players.map(p=>[p.id,p.spaceId,p.spaceEpoch,p.online,p.help]):null,
@@ -515,7 +634,7 @@
       state.run?.processResponses?.length,
       state.actor.role === 'teacher' ? state.run?.players?.map(player => [player.id, player.online, player.help]) : null,
       state.actor.role === 'teacher' ? state.run?.pairs?.map(pairItem => [pairItem.id, pairItem.members, pairItem.round, pairItem.status, pairItem.phase]) : null,
-      state.run?.teacherDemo
+      Boolean(state.run?.teacherDemo?.active)
     ]);
     if (next !== signature) {
       if (old?.run?.id !== state.run?.id || old?.run?.pair?.round !== pair?.round) localProgram = [];
@@ -524,10 +643,10 @@
       renderTask();
     }
     if (pair) seq = Math.max(seq, pair.seq);
-    if(state.run?.mode==='explore'){seq=Math.max(seq,state.run.selfSequence||0);const mine=state.run.players.find(p=>p.id===state.actor.id),before=old?.run?.players?.find(p=>p.id===state.actor.id);if(mine?.spaceEpoch!==before?.spaceEpoch)clear();}
+    if(state.run?.mode==='explore'||state.run?.spaces){if(state.run.mode==='explore')seq=Math.max(seq,state.run.selfSequence||0);const mine=state.run.players.find(p=>p.id===state.actor.id),before=old?.run?.players?.find(p=>p.id===state.actor.id);if(mine?.spaceEpoch!==before?.spaceEpoch)clear();if(before&&mine&&(mine.spaceId||'outdoor')!==(before.spaceId||'outdoor'))fadeScene();}
     entryControls?.update();
     const frozen = state.run?.frozen && state.actor.role === 'student';
-    $('#pause-banner').hidden = !frozen && !blocked;
+    setBanner(frozen || blocked);
     if (frozen) clear();
   }
 
@@ -539,11 +658,22 @@
     await refresh();
   }
 
+  // The live stream retries by itself (1, 2, 4, 8 s). A refusal that comes as an HTTP error (the gateway's session ended,
+  // the server is gone) never says why, so after a minute without a connection the screen offers to enter again.
+  let offlineSince = 0, offlineTimer = null;
   function offline() {
     live = false;
     clear();
-    $('#connection').textContent = '재연결 중';
-    $('#connection').classList.add('offline');
+    setConnection('재연결 중', true);
+    if (!offlineSince) offlineSince = Date.now();
+    clearTimeout(offlineTimer);
+    offlineTimer = setTimeout(() => {
+      if (live || blocked) return;
+      $('#pause-title').textContent = '연결이 잘 안 돼요';
+      $('#pause-copy').textContent = '계속 다시 연결하고 있어요. 오래 걸리면 "다시 입장"을 누르거나 선생님께 알려 주세요.';
+      $('#reconnect').hidden = false;
+      setBanner(true);
+    }, Math.max(0, 60000 - (Date.now() - offlineSince)));
   }
 
   function block(value) {
@@ -555,31 +685,68 @@
     live = false;
     stream?.close();
     blocked = true;
-    $('#pause-banner').hidden = false;
-    $('#pause-title').textContent = '입장 정보를 다시 확인해 주세요.';
-    $('#pause-copy').textContent = api.messages[value.error] || value.error;
+    $('#pause-title').textContent = value.error === 'TAB_REPLACED' ? '다른 창에서 들어왔어요' : value.error === 'RUN_REPLACED' ? '선생님이 방을 다시 열었어요' : ['SESSION_ENDED', 'SESSION_EXPIRED', 'CLASS_FORBIDDEN'].includes(value.error) ? '수업에서 나왔어요' : '다시 들어와 주세요';
+    $('#pause-copy').textContent = window.EduMessages.explain(value.error, { role: 'student' });
     $('#reconnect').hidden = false;
     $('#pause-help').hidden = true;
+    setBanner(true);
   }
 
   // One stream for this screen. While it is open there is no polling: the server pushes changes.
+  function online() {
+    live = true;
+    offlineSince = 0;
+    clearTimeout(offlineTimer);
+    if (!blocked && $('#pause-title').textContent === '연결이 잘 안 돼요') {
+      $('#pause-title').textContent = '선생님이 잠시 멈췄어요.';
+      $('#pause-copy').textContent = '다음 안내를 기다려 주세요.';
+      $('#reconnect').hidden = true;
+      setBanner(state?.run?.frozen && state.actor.role === 'student');
+    }
+  }
   function subscribe() {
     stream?.close();
-    stream = api.events(classId, { onState: value => { live = true; receive(value); }, onBlocked: block, onOpen: () => { live = true; }, onDrop: offline });
+    stream = api.events(classId, { onState: value => { online(); receive(value); }, onBlocked: block, onOpen: online, onDrop: offline });
   }
 
   document.querySelectorAll('[data-vector]').forEach(element => {
+    const vector = element.dataset.vector.split(',').map(Number), keyId = 'key:' + element.dataset.vector;
+    let fromPointer = false, clickSeq = 0;
     element.addEventListener('pointerdown', event => {
       event.preventDefault();
+      fromPointer = true;
       element.setPointerCapture(event.pointerId);
-      pointers.set(event.pointerId, element.dataset.vector.split(',').map(Number));
+      pointers.set(event.pointerId, vector);
     });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) element.addEventListener(type, event => pointers.delete(event.pointerId));
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) element.addEventListener(type, event => {
+      pointers.delete(event.pointerId);
+      if (type === 'pointercancel') fromPointer = false;
+    });
+    // Keyboard: Enter or Space held on the focused button keeps moving, like a held arrow key.
+    element.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      pointers.set(keyId, vector);
+    });
+    element.addEventListener('keyup', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      pointers.delete(keyId);
+    });
+    element.addEventListener('blur', () => pointers.delete(keyId));
+    // A click with no pointer press before it (a switch device, assistive technology): move for 0.3 seconds.
+    element.addEventListener('click', () => {
+      if (fromPointer) { fromPointer = false; return; }
+      const id = 'click:' + element.dataset.vector + ':' + (++clickSeq);
+      pointers.set(id, vector);
+      setTimeout(() => pointers.delete(id), 300);
+    });
   });
 
   window.addEventListener('keydown', event => {
-    const controlHasFocus = event.target?.closest?.('input,textarea,select,button,a,[contenteditable="true"],[role="textbox"]');
-    if (vectors[event.code] && !controlHasFocus) {
+    // Arrow keys and WASD move even when a button has the focus; typing places keep them for themselves.
+    const typing = event.target?.closest?.('input,textarea,select,[contenteditable="true"],[contenteditable=""],[role="textbox"]');
+    if (vectors[event.code] && !typing && !event.altKey && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
       keys.add(event.code);
     }
@@ -593,24 +760,45 @@
 
   setInterval(async () => {
     const pair = state?.run?.pair;
-    if (busy || blocked || document.hidden || !live || state?.run?.status !== 'running' || state.run.frozen || state.run?.process || entryControls?.busy || (state.run.mode!=='explore'&&(pair?.role !== 'runner' || pair.kind === 'program'))) return;
+    if (state?.actor?.role !== 'student' || busy || blocked || document.hidden || !live || Date.now() < walkPausedUntil || state?.run?.status !== 'running' || state.run.frozen || (state.run?.process && !state.run.process.step?.at) || entryControls?.busy || (state.run.mode!=='explore'&&(pair?.role !== 'runner' || pair.kind === 'program'))) return;
     let x = 0, z = 0;
     keys.forEach(key => { x += vectors[key][0]; z += vectors[key][1]; });
     pointers.forEach(v => { x += v[0]; z += v[1]; });
+    if ((x || z) && view?.moveVector) [x, z] = view.moveVector(x, z); // (seen from a character: ↑ is the way it looks)
+    entryControls?.walk(x, z); // (walking into a door goes in)
     if (!x && !z) return;
     const norm = Math.max(1, Math.hypot(x, z));
     busy = true;
     try {
-      await command('move', { x: x / norm, z: z / norm, seq: ++seq,...(state.run.mode==='explore'?{spaceEpoch:state.run.players.find(p=>p.id===state.actor.id)?.spaceEpoch||0}:{}) });
+      await command('move', { x: x / norm, z: z / norm, seq: ++seq,...(state.run.mode==='explore'||state.run.spaces?{spaceEpoch:state.run.players.find(p=>p.id===state.actor.id)?.spaceEpoch||0}:{}) });
     } catch (error) {
-      if (['TAB_REPLACED', 'SESSION_EXPIRED'].includes(error.code)) block({ error: error.code });
-      else if (!['ROUND_STALE', 'CLASS_FROZEN'].includes(error.code)) notice(error.message);
+      if (['TAB_REPLACED', 'SESSION_EXPIRED', 'RUN_REPLACED'].includes(error.code)) block({ error: error.code });
+      else if (error.code === 'RATE_LIMIT') { walkPausedUntil = Date.now() + 1500; notice(window.EduMessages.explain(error,{role:actorRole()})); }
+      // (SPACE_STALE: a step sent just as the student went in, out, or up or down the stairs: the next one has the new epoch)
+      else if (!['ROUND_STALE', 'CLASS_FROZEN', 'SPACE_STALE'].includes(error.code)) notice(window.EduMessages.explain(error,{role:actorRole()}));
     } finally {
       busy = false;
     }
   }, 100);
 
-  for (const name of ['#help', '#pause-help']) $(name).addEventListener('click', () => command('help').then(() => notice('선생님에게 도움 요청을 보냈어요.')).catch(error => notice(error.message)));
+  $('#task-toggle').addEventListener('click', () => { taskCollapsed = !taskCollapsed; applyTaskCollapse(); });
+
+  // Dragging the picture turns the camera, but the arrows still follow the map's north: say so once.
+  let rotateHinted = false;
+  {
+    const canvas = $('#room-scene'), drags = new Map();
+    canvas.addEventListener('pointerdown', event => drags.set(event.pointerId, [event.clientX, event.clientY]));
+    canvas.addEventListener('pointermove', event => {
+      const start = drags.get(event.pointerId);
+      if (!start || rotateHinted || state?.actor?.role === 'teacher' || view?.viewMode?.() !== 'top') return;
+      if (Math.hypot(event.clientX - start[0], event.clientY - start[1]) < 24) return;
+      rotateHinted = true;
+      notice("화면을 돌려도 ↑는 지도의 북쪽이에요. '처음 화면으로'를 누르면 돌아와요.");
+    });
+    for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, event => drags.delete(event.pointerId));
+  }
+
+  for (const name of ['#help', '#pause-help']) $(name).addEventListener('click', () => command('help').then(() => notice('선생님에게 도움 요청을 보냈어요.')).catch(error => notice(window.EduMessages.explain(error,{role:actorRole()}))));
   $('#cave-view').addEventListener('click', () => { caveViewMode = 'cave'; caveStation = 0; caveLayerOn = true; attachViewMode(); view?.update(state); updateCaveControls(); });
   $('#cave-exit').addEventListener('click', () => { caveViewMode = 'surface'; caveLayerOn = false; attachViewMode(); view?.update(state); updateCaveControls(); });
   $('#cave-prev').addEventListener('click', () => { caveStation -= 1; attachViewMode(); view?.update(state); updateCaveControls(); });
@@ -623,6 +811,22 @@
     }
   });
   $('#reset-camera').addEventListener('click', () => view?.resetCamera());
+  // The camera's way of seeing (person-camera.js): over the shoulder or through the eyes; the teacher also from above.
+  // Seen from a character, the arrows go the way the camera looks.
+  function updateViewButtons() {
+    const mode = view?.viewMode?.() || 'top', teacher = state?.actor?.role === 'teacher', person = mode !== 'top';
+    document.querySelectorAll('[data-view]').forEach(b => { b.hidden = b.dataset.view === 'top' && !teacher; b.setAttribute('aria-pressed', String(b.dataset.view === mode)); });
+    const labels = person ? ['앞으로 이동', '왼쪽으로 이동', '뒤로 이동', '오른쪽으로 이동'] : ['북쪽으로 이동', '서쪽으로 이동', '남쪽으로 이동', '동쪽으로 이동'];
+    document.querySelectorAll('.room-controls [data-vector]').forEach((b, i) => b.setAttribute('aria-label', labels[i]));
+    $('#reset-camera').title = person ? '캐릭터 뒤에서 보는 처음 시점으로 돌아가요. 이동은 보는 방향 기준이에요.' : '이동 방향은 지도 북쪽 기준입니다.';
+  }
+  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
+    if (!view) return;
+    view.setViewMode(b.dataset.view);
+    updateViewButtons();
+    if (state?.actor?.role === 'teacher' && b.dataset.view !== 'top' && !view.personSubject()) notice("학생 칸의 '이 학생 시점'을 누르거나 시범 걷기를 켜면 그 시점으로 보여요.");
+  }));
+  $('#minimap').addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $('#minimap').click(); } });
   $('#low-quality').addEventListener('click', () => {
     if (!view) return;
     const low = $('#low-quality').getAttribute('aria-pressed') !== 'true';
@@ -641,8 +845,8 @@
     await api.request('connect', { method: 'POST', data: { tabId: api.tabId } });
     subscribe();
   })().catch(error => {
-    notice(error.message);
-    $('#connection').textContent = '입장 확인 필요';
-    $('#task-panel').replaceChildren(node('h1', '다시 입장해 주세요.'), node('p', error.message), Object.assign(document.createElement('button'), { type: 'button', textContent: '다시 불러오기', onclick: () => location.reload() }));
+    notice(window.EduMessages.explain(error, { role: 'student' }));
+    setConnection('입장 확인 필요', true);
+    $('#task-body').replaceChildren(node('h1', '다시 입장해 주세요.'), node('p', window.EduMessages.explain(error, { role: 'student' })), Object.assign(document.createElement('button'), { type: 'button', textContent: '다시 불러오기', onclick: () => location.reload() }));
   });
 })();

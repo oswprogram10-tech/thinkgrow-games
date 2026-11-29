@@ -28,12 +28,15 @@ const { MemoryStore, checkData, empty } = require('./server/store.cjs');
 const { Classroom, Fault } = require('./server/classroom.cjs');
 const stream = require('./server/stream.cjs');
 const Lessons = require('./public/src/lessons.js');
+const MapGen = require('./public/src/map.js');
 const Assets = require('./public/src/assets.js');
 const PACK = require('./data/asset-pack.json');
 
 const VERSION = '1.0.0';
 const PORT = Number(process.env.PORT) || 8080;
-const MAX_STREAMS_PER_CLASS = 64;
+// 30 students, the teacher's screens and a few reconnects that overlap. Each stream is one concurrent request for
+// Cloud Run (game.json max_concurrency 160: two classes in a lesson at once with room to spare).
+const MAX_STREAMS_PER_CLASS = 40;
 // A shared lesson is checked like a saved one (Lessons.validateDraft: 64,000 bytes at most); the import request
 // carries it with where it came from, so its body may be a little larger than the other requests' 64KB.
 const IMPORT_BODY_LIMIT = 80 * 1024;
@@ -55,7 +58,7 @@ function createRoom(ctx, previous) {
 
 function roomFor(ctx, data) {
   const store = new MemoryStore(data);
-  const model = new Classroom(store, { classId: ctx.class_id, proxy: true, packVersion: PACK.version });
+  const model = new Classroom(store, { classId: ctx.class_id, packVersion: PACK.version });
   return {
     class_id: ctx.class_id,
     run_id: ctx.run_id,
@@ -73,7 +76,10 @@ const rooms = createRooms({ create: createRoom });
 
 state.persist({
   rooms,
-  exportState: (room) => room.store.data,
+  // What the gateway saves is the class data as of its last real save (store.lastGood). A move only marks the
+  // data dirty, so while students just walk the saved copy does not change and the gateway's pull is a 304;
+  // positions reach the saved copy at the next real change or within POSITION_SAVE_MS (flushed below).
+  exportState: (room) => JSON.parse(room.store.lastGood),
   importState: (ctx, saved) => {
     const data = checkData(saved);
     // A saved class may only hold itself: refuse a copy that names other classes (same rule as the
@@ -120,11 +126,14 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '
 /** A lesson record for the teacher screen, with the catalog rows of the models it places. */
 function withRows(record) {
   const lessons = [record.draft, ...(record.revisions || []).map((r) => r.lesson)];
-  const ids = [];
+  const ids = MapGen.TOWN_MODELS.map((m) => m.id); // (the town's buildings: map.js)
   const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k === 'assetId' && typeof x === 'string') ids.push(x); else walk(x); } };
   lessons.forEach(walk);
   return { ...record, assetRows: Assets.rowsFor(ids) };
 }
+
+// The worksheet is a file the teacher downloads and opens on its own (no link back, its own style).
+const WORKSHEET_CSS = 'body{font-family:sans-serif;padding:30px;max-width:800px;margin:auto;color:#222;background:#fff}svg{width:100%;max-height:380px;border:1px solid #ccc;fill:#608669}svg text{font:12px sans-serif;fill:#333}p{margin:18px 0;font-size:12pt}h2{margin-top:30px}button{font:inherit;padding:8px 16px}@media print{.no-print{display:none}body{padding:0;max-width:none}}';
 
 function worksheetMap(lesson) {
   const world = Lessons.worldFor(lesson), bounds = world.bounds || { minX: -42, minZ: -42, maxX: 42, maxZ: 42 }, span = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ), scale = 380 / span, px = (x) => 20 + (x - bounds.minX) * scale, pz = (z) => 20 + (z - bounds.minZ) * scale;
@@ -143,11 +152,12 @@ function worksheetMap(lesson) {
 
 function openStream(req, res, room, current, url) {
   const { model } = room;
-  if (room.clients.size >= MAX_STREAMS_PER_CLASS) throw new Fault('STREAM_CAPACITY', 429);
   const classId = url.searchParams.get('classId'), tabId = url.searchParams.get('tabId');
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.write(': connected\n\n');
   try {
+    // (told as an event like the other refusals: an EventSource cannot read a status and would retry forever)
+    if (room.clients.size >= MAX_STREAMS_PER_CLASS) throw new Fault('STREAM_CAPACITY', 429);
     model.classFor(current, classId);
     // A student's tab registers again by itself on every (re)connect: after a server restart the
     // in-memory tab list is empty, and another open tab still wins over this one (TAB_REPLACED).
@@ -169,6 +179,14 @@ function openStream(req, res, room, current, url) {
 }
 
 let streamBytes = 0;
+// Positions and the teacher's demo avatar change without a save (model.dirty): keep them at most this old in
+// the saved copy. A server that stops loses at most that much walking, never progress.
+const POSITION_SAVE_MS = 30000;
+const flusher = setInterval(() => {
+  for (const { room } of rooms.all()) { try { room.model.flush(); } catch { /* STATE_WRITE_FAILED: the last good copy stays */ } }
+}, POSITION_SAVE_MS);
+flusher.unref();
+
 const ticker = setInterval(() => {
   const now = Date.now();
   for (const { room } of rooms.all()) for (const client of [...room.clients]) streamBytes += client.connection.tick(now);
@@ -181,7 +199,10 @@ async function handleApi(req, res, route, url, ctx) {
   const room = rooms.for(ctx);
   const { model } = room;
   const current = model.contextActor(ctx);
-  rate('actor:' + current.id, 600);
+  // Walking (a student's move, the teacher's demo avatar) has its own per-second limits below and does not count
+  // here, so a minute of walking never blocks a help request or the teacher's controls.
+  const walking = req.method === 'POST' && (route === '/api/command' || route === '/api/control');
+  if (!walking) rate('actor:' + current.id, 600);
   if (!['GET', 'HEAD', 'POST', 'PUT'].includes(req.method)) throw new Fault('METHOD_NOT_ALLOWED', 405);
 
   if (route === '/api/bootstrap' && req.method === 'GET') return send(res, 200, { needsSetup: false, proxy: true, recovered: false, classId: current.classId, packVersion: PACK.version });
@@ -199,6 +220,8 @@ async function handleApi(req, res, route, url, ctx) {
     const input = await body(req);
     let draft;
     try { draft = Lessons.validateDraft(input); } catch (e) { throw new Fault(e.message); }
+    // a file from elsewhere is reviewed again by this teacher (as a lesson taken from the sharing is)
+    draft.curriculum = { ...draft.curriculum, reviewed: false };
     return send(res, 200, withRows({ draft }));
   }
   // Lesson sharing between teachers (GAME-S4). The teacher screen hands a share it took from the app's sharing
@@ -210,8 +233,9 @@ async function handleApi(req, res, route, url, ctx) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Fault('LESSON_FORMAT_INVALID');
     return send(res, 200, withRows(model.importLesson(current, input.data, input.source)));
   }
-  const lessonMatch = route.match(/^\/api\/lessons\/([A-Za-z0-9_-]+)(\/(?:publish|update|export))?$/);
+  const lessonMatch = route.match(/^\/api\/lessons\/([A-Za-z0-9_-]+)(\/(?:publish|update|export|delete))?$/);
   if (lessonMatch) {
+    if (lessonMatch[2] === '/delete' && req.method === 'POST') { const data = await body(req); return send(res, 200, model.deleteLesson(current, lessonMatch[1], data.expectedVersion)); }
     if (lessonMatch[2] === '/export' && req.method === 'GET') return send(res, 200, model.exportLesson(current, lessonMatch[1]));
     if (lessonMatch[2] === '/publish' && req.method === 'POST') { const data = await body(req); return send(res, 200, withRows(model.publish(current, lessonMatch[1], data.expectedVersion))); }
     if (!lessonMatch[2] && req.method === 'GET') return send(res, 200, withRows(model.lessonOwner(current, lessonMatch[1])));
@@ -219,10 +243,16 @@ async function handleApi(req, res, route, url, ctx) {
   }
   if (route === '/api/connect' && req.method === 'POST') { const data = await body(req); return send(res, 200, model.connect(current, data.tabId, { recover: data.recover === undefined ? false : data.recover })); }
   if (route === '/api/start' && req.method === 'POST') return send(res, 200, model.start(current, await body(req)));
-  if (route === '/api/control' && req.method === 'POST') return send(res, 200, model.control(current, await body(req)));
+  if (route === '/api/control' && req.method === 'POST') {
+    const data = await body(req);
+    if (data && ['demo_move', 'demo_ping', 'demo_keepalive'].includes(data.action)) rate('demo:' + current.id, 20, 1000);
+    else rate('actor:' + current.id, 600);
+    return send(res, 200, model.control(current, data));
+  }
   if (route === '/api/command' && req.method === 'POST') {
     rate('command:' + current.id, 40, 1000);
     const data = await body(req);
+    if (!data || data.action !== 'move') rate('actor:' + current.id, 600);
     return send(res, 200, model.command(current, data, data && data.tabId));
   }
   if (route === '/api/state' && req.method === 'GET') {
@@ -236,7 +266,7 @@ async function handleApi(req, res, route, url, ctx) {
     if (revisionId && !revision) throw new Fault('REVISION_NOT_FOUND', 404);
     const lesson = revision ? revision.lesson : record.draft;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Disposition': 'inline', 'Cache-Control': 'no-store' });
-    res.end('<!doctype html><html lang="ko"><meta charset="utf-8"><title>' + escapeHtml(lesson.title) + ' 학습지</title><link rel="stylesheet" href="../classroom.css"><body class="worksheet"><p><a href="../teacher.html">← 교사 작업실로 돌아가기</a></p><h1>' + escapeHtml(lesson.title) + '</h1><p>이름 __________ 짝 __________ 날짜 __________</p><p>지도 번호 ' + lesson.seed + ' · ' + (revision ? '판본 ' + revision.number : '초안') + ' · ' + (lesson.curriculum.reviewed ? '교사 검수 표시' : '검수 전 연습') + '</p>' + worksheetMap(lesson) + '<h2>안내자 기록</h2><p>상대에게 설명할 내용: __________________________________________</p><h2>이동자·제작자 기록</h2><p>따라 한 순서와 결과: __________________________________________</p><p>역할을 바꾼 뒤 알게 된 점: ____________________________________</p><p>성취기준: ' + escapeHtml(lesson.curriculum.standardCode || '검수 전') + '</p><p>자료 출처: ' + escapeHtml(lesson.curriculum.source) + '</p><p>브라우저의 인쇄 메뉴에서 출력하거나 PDF로 저장하세요.</p></body></html>');
+    res.end('<!doctype html><html lang="ko"><meta charset="utf-8"><title>' + escapeHtml(lesson.title) + ' 학습지</title><style>' + WORKSHEET_CSS + '</style><body class="worksheet"><p class="no-print"><button type="button" onclick="print()">인쇄하기</button></p><h1>' + escapeHtml(lesson.title) + '</h1><p>이름 __________ 짝 __________ 날짜 __________</p><p>지도 번호 ' + lesson.seed + ' · ' + (revision ? '판본 ' + revision.number : '초안') + ' · ' + (lesson.curriculum.reviewed ? '교사 검수 표시' : '검수 전 연습') + '</p>' + worksheetMap(lesson) + '<h2>안내자 기록</h2><p>상대에게 설명할 내용: __________________________________________</p><h2>이동자·제작자 기록</h2><p>따라 한 순서와 결과: __________________________________________</p><p>역할을 바꾼 뒤 알게 된 점: ____________________________________</p><p>성취기준: ' + escapeHtml(lesson.curriculum.standardCode || '검수 전') + '</p><p>자료 출처: ' + escapeHtml(lesson.curriculum.source) + '</p><p class="no-print">위 "인쇄하기" 버튼이나 브라우저의 인쇄 메뉴로 출력하거나 PDF로 저장하세요.</p></body></html>');
     return undefined;
   }
   throw new Fault('API_NOT_FOUND', 404);
@@ -267,6 +297,13 @@ const server = http.createServer((req, res) => {
   const ctx = requireContext(req, res);
   if (!ctx) return undefined;
   if (!state.guard(req, res, ctx)) return undefined; // 503 until the saved state is back
+  // A tab from before the room was reopened: 409 RUN_REPLACED (the live stream is told with a blocked event, which an
+  // EventSource can read, so the screen stops retrying and says why).
+  if (route === '/api/events' && rooms.isReplaced(ctx)) {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
+    return res.end('event: blocked\ndata: {"error":"RUN_REPLACED"}\n\n');
+  }
+  if (!rooms.guard(req, res, ctx)) return undefined;
   if (route.startsWith('/api/')) {
     handleApi(req, res, route, url, ctx).catch((error) => failure(res, error));
     return undefined;

@@ -486,6 +486,7 @@ const server = http.createServer((req, res) => {
   const ctx = requireContext(req, res);
   if (!ctx) return;
   if (!state.guard(req, res, ctx)) return; // 503 until the saved state is back
+  if (!rooms.guard(req, res, ctx)) return; // 409 RUN_REPLACED: a tab from before the room was reopened
   if (pathname.startsWith('/api/')) {
     handleApi(req, res, pathname, ctx).catch((err) => {
       console.error(err);

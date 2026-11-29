@@ -35,12 +35,12 @@ test('fraction_blitz builds a package that passes the app-rule check, with the S
   const built = buildPackage(GAME_DIR);
   assert.equal(built.ok, true, built.errors.join('\n'));
   assert.deepEqual(built.warnings, []);
-  assert.equal(built.fileName, 'tg-fraction-blitz-1.1.1.zip');
+  assert.equal(built.fileName, 'tg-fraction-blitz-1.2.0.zip');
   assert.ok(built.files.includes('thinkgrow-game-sdk.js'));
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
   const paths = readZip(built.zip).map((e) => e.path).sort();
-  assert.deepEqual(paths, ['fractions.js', 'game.js', 'index.html', 'manifest.json', 'result.js', 'thinkgrow-game-sdk.js']);
+  assert.deepEqual(paths, ['fonts/OFL.txt', 'fonts/nunito-900.woff2', 'fractions.js', 'game.js', 'index.html', 'manifest.json', 'result.js', 'thinkgrow-game-sdk.js']);
 });
 
 test('sources have no inline scripts, no on*= attributes, no external addresses and no old SDK', () => {
@@ -175,7 +175,8 @@ async function openShell(name, startInfo = {}, { clock = false } = {}) {
   const zipPath = join(tmp, `${name}-${built.fileName}`);
   writeFileSync(zipPath, built.zip);
   const shell = await startDevShell({ source: zipPath, port: 0, quiet: true, startInfo: { ...DEFAULT_START_INFO, mode: 'play', ...startInfo } });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  // Fake-clock runs use reduced motion: CSS animations do not advance on the fake clock, and these tests check rules, not motion.
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, ...(clock ? { reducedMotion: 'reduce' } : {}) });
   const problems = [];
   page.on('pageerror', (err) => problems.push(`pageerror: ${err.message}`));
   page.on('console', (msg) => {
@@ -495,6 +496,8 @@ test('browser: keyboard only, and what a screen reader gets', { skip, timeout: 6
     assert.match(await page.locator('#announceFeedback').textContent(), /^(정답! \d+점\.|오답! 정답은 [\d과분의 ]+\.)$/, 'the result is read out');
     await page.clock.runFor(2700); // next question unlocks
     assert.match(await focused(), /choice-btn/, 'focus comes back to the new choices');
+    // Card and page colours change with every question.
+    assert.equal(await page.evaluate(() => document.body.dataset.palette), '1', 'the second question has the second colour pair');
     await page.keyboard.press('Enter');
     await page.clock.runFor(40000);
     await page.locator('#endScreen').waitFor({ state: 'visible' });
@@ -522,6 +525,13 @@ test('browser: the choices fit on phones (upright and sideways), a 40-character 
         await page.locator('#startBtn:not([disabled])').waitFor();
         // As in the shell: the HUD is shown and the alias is as long as the start info allows.
         await page.evaluate(() => { document.getElementById('hud').hidden = false; document.getElementById('playerNameTag').innerText = `참가자: ${'가'.repeat(40)}`; });
+        // The start screen fits its card: 도전 시작하기 is visible before anything is drawn.
+        const start = await page.evaluate(() => {
+          const card = document.getElementById('startScreen').getBoundingClientRect();
+          const btn = document.getElementById('startBtn').getBoundingClientRect();
+          return { card: [card.top, card.bottom], btn: [btn.top, btn.bottom] };
+        });
+        assert.ok(start.btn[0] >= start.card[0] && start.btn[1] <= start.card[1] && start.btn[1] <= h, `${w}x${h}: 도전 시작하기 ${start.btn} inside the card ${start.card}`);
         await page.click('#startBtn');
         await page.clock.runFor(900);
         const m = await page.evaluate(() => ({
@@ -544,6 +554,41 @@ test('browser: the choices fit on phones (upright and sideways), a 40-character 
           return { card: [card.top, card.bottom], btn: [btn.top, btn.bottom] };
         });
         assert.ok(end.btn[0] >= end.card[0] && end.btn[1] <= end.card[1] && end.btn[1] <= h, `${w}x${h}: 다시 도전하기 ${end.btn} inside the card ${end.card}`);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await alone.close();
+  }
+});
+
+test('browser: motion: right answers pop, wrong ones shake, new choices rise in; reduced motion turns it all off', { skip, timeout: 60000 }, async () => {
+  const { chromium } = await loadPlaywright();
+  browser ??= await chromium.launch({ channel: 'chrome', headless: true });
+  const alone = await serveAlone();
+  try {
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion });
+      try {
+        await page.goto(alone.url);
+        await page.locator('#startBtn:not([disabled])').waitFor();
+        await page.click('#startBtn');
+        const rise = await page.locator('.choice-btn').nth(2).evaluate((b) => [getComputedStyle(b).animationName, getComputedStyle(b).animationDelay]);
+        await page.locator('.choice-btn:not([disabled])').first().waitFor({ timeout: 3000 }); // real time: unlocks after 800 ms
+        const right = await rightChoice(page);
+        await page.locator('.choice-btn').nth((right + 1) % 4).click(); // a wrong pick
+        const anim = await page.evaluate(() => ({
+          wrong: getComputedStyle(document.querySelector('.choice-btn.wrong')).animationName,
+          answer: getComputedStyle(document.querySelector('.choice-btn.answer')).animationName,
+          tally: getComputedStyle(document.getElementById('wrongCount')).animationName,
+        }));
+        if (reducedMotion === 'reduce') {
+          assert.deepEqual([rise[0], anim.wrong, anim.answer, anim.tally], ['none', 'none', 'none', 'none']);
+        } else {
+          assert.deepEqual(rise, ['rise-in', '0.08s'], 'the third choice rises in 80 ms after the first');
+          assert.deepEqual(anim, { wrong: 'shake', answer: 'pop', tally: 'bump' });
+        }
       } finally {
         await page.close();
       }

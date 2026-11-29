@@ -1,6 +1,7 @@
 (function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./core.js'):root.EduWorldCore,typeof module==='object'&&module.exports?require('./map.js'):root.EduMap,typeof module==='object'&&module.exports?require('./terrain.js'):root.EduTerrain,typeof module==='object'&&module.exports?require('./assets.js'):root.EduAssets,typeof module==='object'&&module.exports?require('./spaces.js'):root.EduSpaces);if(typeof module==='object'&&module.exports)module.exports=api;else root.EduLessons=api;})(typeof globalThis!=='undefined'?globalThis:this,function(Core,MapGen,Terrain,Assets,Spaces){
   'use strict';
   const SUBJECTS={english:'영어 길 안내',social:'사회 · 우리 동네',math:'수학 · 쌓기나무',science:'과학 · 먹이 관계',safety:'안전 통합 주제 · 경로 코딩'};
+  Object.setPrototypeOf(SUBJECTS,null); // looked up by a name from lesson data: 'constructor' must find nothing
   const POIS=[{id:'park',name:'공원',x:0,z:-12},{id:'library',name:'도서관',x:-18,z:-14.4},{id:'museum',name:'박물관',x:18,z:-14.4},{id:'pond',name:'연못',x:18,z:12},{id:'shelter',name:'집결지',x:0,z:24}];
   const SOURCE='https://ncic.re.kr/';
   const STARTER_GRADES={english:[5,6],social:[3,4],math:[5,6],science:[5,6],safety:[5,6]};
@@ -87,7 +88,8 @@
       reasons.push('시작 지점(0, 0)과 연결된 도로가 없습니다.');
     }
     for(const target of (lesson.landmarks||[])){
-      if(!path(lesson,{x:0,z:0},target)){
+      const entry=target.space&&Spaces.bySpace(lesson,target.space);
+      if(target.space?!(entry&&path(lesson,{x:0,z:0},entry.binding.approach[0])&&Spaces.placeReach(entry,target)):!path(lesson,{x:0,z:0},target)){
         unreachableLandmarks.push(target.id);
         reasons.push('목적지에 도달할 수 없습니다: '+(target.name||target.id));
       }
@@ -96,8 +98,11 @@
   }
   // overlap:false re-checks a stored lesson: model ids must still exist, but placement overlap is only
   // checked when a lesson is saved (sizes may change between asset pack versions; plan 4-5).
+  // a lesson's size: what the server takes (MAX_BYTES), and what the editor lets an edit reach (EDIT_BYTES:
+  // the server adds the pack version, and a stored draft may be normalized again on publish)
+  const MAX_BYTES=64000,EDIT_BYTES=60000,bytesOf=value=>new TextEncoder().encode(JSON.stringify(value)).byteLength;
   function validateDraft(value,{overlap=true}={}){
-    if(!value||typeof value!=='object'||Array.isArray(value)||new TextEncoder().encode(JSON.stringify(value)).byteLength>64000)fail('LESSON_INVALID');
+    if(!value||typeof value!=='object'||Array.isArray(value)||bytesOf(value)>MAX_BYTES)fail('LESSON_INVALID');
     if(!((value.schema===1&&value.generatorVersion===Core.GENERATOR_VERSION)||(value.schema===2&&value.generatorVersion===MapGen.VERSION)))fail('LESSON_VERSION');
     if(typeof value.title!=='string'||!value.title.trim()||value.title.length>80||!SUBJECTS[value.subject])fail('LESSON_TITLE_OR_SUBJECT');
     const lesson={schema:value.schema,title:value.title.trim(),subject:value.subject,seed:Core.parseSeed(value.seed),generatorVersion:value.generatorVersion,landmarks:[],assets:[],closures:[],curriculum:{}};
@@ -109,11 +114,13 @@
     if(!Array.isArray(value.landmarks)||value.landmarks.length>12)fail('LANDMARKS_INVALID');
     const ids=new Set();
     for(const p of value.landmarks){
-      if(!p||!/^[a-z][a-z0-9_-]{0,23}$/.test(p.id)||ids.has(p.id)||typeof p.name!=='string'||p.name.length>32||!p.name.trim()||!Number.isFinite(p.x)||!Number.isFinite(p.z))fail('LANDMARK_INVALID');
-      ids.add(p.id);lesson.landmarks.push({id:p.id,name:p.name.trim(),x:p.x,z:p.z});
+      if(!p||typeof p.id!=='string'||!/^[a-z][a-z0-9_-]{0,23}$/.test(p.id)||Math.abs(p.x)>500||Math.abs(p.z)>500||ids.has(p.id)||typeof p.name!=='string'||p.name.length>32||!p.name.trim()||!Number.isFinite(p.x)||!Number.isFinite(p.z)||(p.space!==undefined&&(typeof p.space!=='string'||!/^interior:[A-Za-z0-9_-]{1,64}$/.test(p.space))))fail('LANDMARK_INVALID');
+      // (space: a place inside a building, checked once the buildings' rooms are known)
+      ids.add(p.id);if(p.floor!==undefined&&(p.space===undefined||![-2,-1,2,3].includes(p.floor)))fail('LANDMARK_INSIDE_INVALID'); // (a floor other than the ground one: step 8)
+      lesson.landmarks.push({id:p.id,name:p.name.trim(),x:p.x,z:p.z,...(p.space!==undefined?{space:p.space}:{}),...(p.floor!==undefined?{floor:p.floor}:{})});
     }
     if(!Array.isArray(value.assets)||value.assets.length>(lesson.schema===2?200:40)||!Array.isArray(value.closures)||value.closures.length>(lesson.schema===2?100:24))fail('ASSETS_INVALID');
-    const baseWorld=lesson.schema===2?MapGen.generate(lesson.seed,lesson.map):null,assetIds=new Set();
+    const baseWorld=lesson.schema===2?MapGen.generate(lesson.seed,lesson.map,{anchors:MapGen.anchorsFor({landmarks:lesson.landmarks,closures:Array.isArray(value.closures)?value.closures:[]})}):null,assetIds=new Set();
     for(const [index,item]of value.assets.entries()){
       if(!item||!Number.isFinite(item.x)||!Number.isFinite(item.z))fail('ASSET_PLACEMENT');
       if(lesson.schema===1){
@@ -299,8 +306,10 @@
          if(!Number.isFinite(step.progress)||step.progress<0||step.progress>1)fail('STEP_PROGRESS_INVALID');
          const progress=Math.round(step.progress*1000)/1000;
          if(steps.length>0&&progress<steps[steps.length-1].progress)fail('STEP_PROGRESS_INVALID');
+         // (a step done in front of an object in a building: checked with the rooms below)
+         if(step.at!==undefined&&(!step.at||typeof step.at.space!=='string'||!/^interior:[A-Za-z0-9_-]{1,80}$/.test(step.at.space)||typeof step.at.objectId!=='string'||!/^[a-z0-9][a-z0-9-]{0,39}$/.test(step.at.objectId)))fail('STEP_AT_INVALID');
          stepIds.add(step.id);
-         steps.push({id:step.id,title:step.title.trim(),guide:step.guide.trim(),question:step.question.trim(),progress});
+         steps.push({id:step.id,title:step.title.trim(),guide:step.guide.trim(),question:step.question.trim(),progress,...(step.at?{at:{space:step.at.space,objectId:step.at.objectId}}:{})});
        }
        procIds.add(item.id);
        lesson.processLessons.push({id:item.id,kind:item.kind,title:item.title.trim(),focus:{x:fx,z:fz},steps});
@@ -309,7 +318,8 @@
     const c=value.curriculum;
     if(!c||!Array.isArray(c.grades)||!c.grades.length||c.grades.some(n=>!Number.isInteger(n)||n<3||n>6)||typeof c.source!=='string'||c.source.length>400||!/^https:\/\//.test(c.source)||typeof c.standardCode!=='string'||c.standardCode.length>100||typeof c.notes!=='string'||c.notes.length>1000)fail('CURRICULUM_INVALID');
     lesson.curriculum={grades:[...new Set(c.grades)].sort(),source:c.source,standardCode:c.standardCode,reviewed:c.reviewed===true,notes:c.notes};
-    if(value.interiors!==undefined||value.interiorsVersion!==undefined){lesson.interiors=Spaces.normalize(lesson,value.interiors===undefined?{bindings:[]}:value.interiors,value.interiorsVersion??1,worldFor(lesson));lesson.interiorsVersion=1;}
+    if(value.interiors!==undefined||value.interiorsVersion!==undefined){lesson.interiors=Spaces.normalize(lesson,value.interiors===undefined?{bindings:[]}:value.interiors,value.interiorsVersion??1,worldFor(lesson));lesson.interiorsVersion=value.interiorsVersion===2?2:1;}
+    Spaces.checkPlaces(lesson);Spaces.checkSteps(lesson);
     return lesson;
   }
   function validate(value,options){
@@ -324,7 +334,7 @@
   const worlds=new Map();
  function worldFor(lesson){
   const cacheKey=JSON.stringify(lesson);if(worlds.has(cacheKey))return worlds.get(cacheKey);
-  const world=lesson.schema===2?{...MapGen.generate(lesson.seed,lesson.map)}:Core.generateWorld(lesson.seed);
+  const world=lesson.schema===2?{...MapGen.generate(lesson.seed,lesson.map,{anchors:MapGen.anchorsFor(lesson)})}:Core.generateWorld(lesson.seed);
   world.landmarks=Object.fromEntries((lesson.landmarks||[]).map(p=>[p.id,p]));world.assets=clone(lesson.assets||[]);world.closures=clone(lesson.closures||[]);world.clearedTrees=new Set(lesson.clearedTrees||[]);
   if(world.clearedTrees.size>0&&world.trees){world.trees=world.trees.filter(t=>!world.clearedTrees.has(t.id));}
   if(lesson.schema===2){
@@ -340,7 +350,7 @@
    }
    MapGen.attachWater(world,{rivers,lakes});
   }
-  world.fingerprint=lesson.schema===2?Core.fingerprint({generator:MapGen.VERSION,terrain:world.terrainHash,landmarks:lesson.landmarks,assets:lesson.assets,closures:lesson.closures,...(lesson.clearedTrees?.length?{clearedTrees:lesson.clearedTrees}:{}),...(lesson.features?.length?{features:lesson.features}:{}),...(lesson.seafloor?.spots?.length?{seafloor:lesson.seafloor}:{}),...(lesson.map?.roadMode==='manual'?{roadMode:'manual',roadGraph:lesson.map.roadGraph}:{}),...(lesson.interiors?.bindings?.length?{interiorsVersion:1,interiors:lesson.interiors}:{})}):Core.fingerprint({generator:world.generatorVersion,lesson,buildings:world.buildings,trees:world.trees});
+  world.fingerprint=lesson.schema===2?Core.fingerprint({generator:MapGen.VERSION,terrain:world.terrainHash,landmarks:lesson.landmarks,assets:lesson.assets,closures:lesson.closures,...(lesson.clearedTrees?.length?{clearedTrees:lesson.clearedTrees}:{}),...(lesson.features?.length?{features:lesson.features}:{}),...(lesson.seafloor?.spots?.length?{seafloor:lesson.seafloor}:{}),...(lesson.map?.roadMode==='manual'?{roadMode:'manual',roadGraph:lesson.map.roadGraph}:{}),...(lesson.interiors?.bindings?.length?{interiorsVersion:lesson.interiorsVersion===2?2:1,...(lesson.interiorsVersion===2?{roomGenerator:Spaces.GEN_VERSION}:{}),interiors:lesson.interiors}:{})}):Core.fingerprint({generator:world.generatorVersion,lesson,buildings:world.buildings,trees:world.trees});
   if(worlds.size>=24)worlds.delete(worlds.keys().next().value);worlds.set(cacheKey,world);return world;
  }
   function heightAt(lesson,x,z){return lesson.schema===2?MapGen.heightAt(worldFor(lesson),x,z):0;}
@@ -352,5 +362,5 @@
     for(const c of commands){if(c==='left')heading=(heading+3)%4;else if(c==='right')heading=(heading+1)%4;else {const [dx,dz]=vectors[heading];for(let i=0;i<12;i++){x+=dx;z+=dz;if(!canStep(lesson,{x:x-dx,z:z-dz},{x,z}))fail('UNSAFE_ROUTE');trail.push({x,z});}}}
     return {x,y:heightAt(lesson,x,z),z,heading,trail};
   }
-  return {SUBJECTS,POIS,SOURCE,DEFAULT_PROCESS_LESSONS,clone,defaultLesson,legacyDefault,validate,validateDraft,checkReadiness,walkable,canStep,heightAt,path,worldFor,program,edgeKey};
+  return {MAX_BYTES,EDIT_BYTES,bytesOf,SUBJECTS,POIS,SOURCE,DEFAULT_PROCESS_LESSONS,clone,defaultLesson,legacyDefault,validate,validateDraft,checkReadiness,walkable,canStep,heightAt,path,worldFor,program,edgeKey};
 });

@@ -1,40 +1,125 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>에듀런 3D - 플레이</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:'Malgun Gothic',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+/* Sticker-book HUD: white and colored pills with crisp black edges, no soft shadows; black text on every color.
+   Anton (OFL, vendor/fonts) only for numbers and short Latin labels; Korean text uses the system font. */
+@font-face{font-family:'Anton';src:url('vendor/fonts/anton-latin-400-normal.woff2') format('woff2');font-display:swap;unicode-range:U+0000-00FF}
+:root{--ink:#000;--paper:#fff;--lemon:#ffd731;--toy:#4da2ff;--mint:#55db9c;--lilac:#e9ccff;--orange:#fb4903;--gray:#4b5563;
+  --sans:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif;--poster:'Anton','Impact','Arial Narrow',sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);font-family:var(--sans);touch-action:none;user-select:none;-webkit-user-select:none;color:var(--ink)}
 canvas{display:block;width:100%;height:100%}
-.hud{position:fixed;pointer-events:none;color:#fff;text-shadow:0 2px 4px #000a}
-#top{top:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.1rem;z-index:4}
+.num{font-family:var(--poster);font-weight:400;letter-spacing:.01em}
+.hud{position:fixed;pointer-events:none}
 .clickable{pointer-events:auto;cursor:pointer}
-#trackBarContainer{position:fixed;top:42px;left:50%;transform:translateX(-50%);width:min(400px,80vw);height:8px;background:#0008;border-radius:99px;overflow:hidden;border:1px solid #ffffff44;z-index:4}
-#trackBarFill{height:100%;width:0%;background:linear-gradient(90deg,#6366f1,#22c55e);transition:width .1s}
-#itemHUD{position:fixed;top:56px;left:10px;display:flex;flex-direction:column;gap:6px;z-index:4;pointer-events:none}
-.item-badge{display:flex;align-items:center;gap:6px;background:#0f172ae0;border:1px solid #475569;border-radius:20px;padding:4px 10px;font-size:0.8rem;font-weight:700;color:#f1f5f9;box-shadow:0 4px 12px rgba(0,0,0,0.4);animation:pop .2s ease-out}
-.item-badge.shield{border-color:#38bdf8;color:#7dd3fc}
-.item-badge.magnet{border-color:#f59e0b;color:#fcd34d}
-.item-badge.hint{border-color:#c084fc;color:#e9d5ff}
-.item-badge.boost{border-color:#ec4899;color:#fbcfe8;background:#831843e0}
-#qbox{top:58px;left:50%;transform:translateX(-50%);width:min(680px,94vw);background:#0f172ae6;border:2px solid #6366f1cc;border-radius:18px;padding:12px 18px;text-align:center;font-size:clamp(1rem,3.5vw,1.45rem);font-weight:800;display:none;box-shadow:0 10px 25px -5px rgba(0,0,0,0.5)}
-#qbox .cd{display:block;font-size:.95rem;color:#fbbf24;margin-top:6px;font-weight:700}
-#expl{top:34%;left:50%;transform:translateX(-50%);width:min(560px,92vw);background:#7f1d1dee;border-radius:16px;padding:14px 18px;text-align:center;font-size:clamp(.95rem,3vw,1.25rem);font-weight:700;display:none;box-shadow:0 10px 30px rgba(0,0,0,0.7);animation:pop .2s ease-out}
-#expl.good{background:#14532dee}
-@keyframes pop{from{transform:scale(0.8);opacity:0}to{transform:scale(1);opacity:1}}
-#fever{bottom:100px;left:10px;width:150px}
-#fever .b{height:10px;background:#0006;border-radius:9px;overflow:hidden}#fever .b i{display:block;height:100%;width:0;background:#f59e0b;transition:width .2s}
-#overlay{position:fixed;inset:0;background:#0f172af0;color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px;z-index:10;overflow:auto}
-#overlay h1{font-size:2rem;margin:.2em 0}
-#overlay button,#overlay a{background:#6366f1;color:#fff;border:0;border-radius:12px;padding:12px 22px;font-size:1.1rem;font-weight:800;cursor:pointer;text-decoration:none;margin:6px}
-#countdown{top:30%;left:0;right:0;text-align:center;font-size:7rem;font-weight:900;display:none;text-shadow:0 0 30px #6366f1}
-#soundToggle{background:#1e293b99;border:1px solid #475569;border-radius:10px;padding:4px 10px;font-size:.9rem;color:#fff}
+button{font-family:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--toy);outline-offset:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:3px 12px;font-weight:800;font-size:1rem;line-height:1.2;white-space:nowrap}
+.pill:empty{display:none}
+
+/* top bar */
+#top{top:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;z-index:4}
+#top .side{display:flex;align-items:center;gap:6px}
+#hScore .num,#hProg .num{font-size:1.25rem;line-height:1}
+#soundToggle,#ttsToggle{width:38px;height:38px;border-radius:50%;border:2px solid var(--ink);background:var(--paper);font-size:1.05rem;display:inline-flex;align-items:center;justify-content:center;padding:0;transition:transform .12s}
+#soundToggle:active,#ttsToggle:active{transform:scale(.955)}
+#ttsToggle[aria-pressed="true"]{background:var(--lemon)}
+#trackBarContainer{position:fixed;top:52px;left:50%;transform:translateX(-50%);width:min(400px,62vw);height:12px;background:var(--paper);border:2px solid var(--ink);border-radius:999px;overflow:hidden;z-index:4;box-sizing:border-box}
+#trackBarFill{height:100%;width:0%;background:var(--mint);transition:width .1s}
+
+/* items */
+#itemHUD{position:fixed;top:74px;left:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;z-index:4;pointer-events:none}
+.item-badge{display:flex;align-items:center;gap:6px;border:2px solid var(--ink);border-radius:999px;padding:4px 12px;font-size:.85rem;font-weight:800;background:var(--paper);animation:pop .2s ease-out}
+.item-badge.shield{background:var(--toy)}.item-badge.magnet{background:var(--lemon)}.item-badge.hint{background:var(--lilac)}.item-badge.boost{background:var(--orange)}
+.item-badge[hidden]{display:none}
+
+/* question card */
+#qbox{box-sizing:border-box;top:76px;left:50%;transform:translateX(-50%);width:min(680px,94vw);background:var(--paper);border:3px solid var(--ink);border-radius:22px;padding:12px 18px 12px;text-align:center;font-size:clamp(1.05rem,3.5vw,1.5rem);font-weight:900;line-height:1.35;display:none;word-break:keep-all}
+#qbox .qn{display:inline-block;font-family:var(--poster);font-weight:400;background:var(--lemon);border:2px solid var(--ink);border-radius:999px;padding:1px 10px;margin-right:6px;font-size:.9em;line-height:1.2;vertical-align:.08em}
+#qbox .cd{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:.85rem;font-weight:800;line-height:1.2}
+#qbox .cd .t{background:var(--ink);color:var(--paper);border-radius:999px;padding:3px 10px}
+#qbox .cd .t .num{font-size:1.05rem}
+#qbox .cd .h{background:var(--lilac);border:2px solid var(--ink);border-radius:999px;padding:1px 10px}
+#qbox .cd .how{color:var(--gray);padding:3px 2px}
+
+/* feedback strip (right = mint, wrong = orange) */
+#expl{box-sizing:border-box;top:auto;bottom:168px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(560px,92vw);background:var(--orange);border:3px solid var(--ink);border-radius:22px;padding:8px 16px;text-align:center;font-size:clamp(.95rem,2.4vw,1.15rem);font-weight:900;display:none;animation:pop .2s ease-out;word-break:keep-all}
+#expl.good{background:var(--mint)}
+#expl small{display:block;margin-top:4px;font-weight:700;font-size:.85em}
+@keyframes pop{from{transform:translateX(-50%) scale(.85);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+
+/* combo */
+#fever{bottom:100px;left:10px;width:160px}
+#combo:not(:empty){display:inline-block;background:var(--lemon);border:2px solid var(--ink);border-radius:999px;padding:2px 10px;font-weight:900;margin-bottom:4px}
+#fever .b{height:12px;background:var(--paper);border:2px solid var(--ink);border-radius:999px;overflow:hidden;box-sizing:border-box}
+#fever .b i{display:block;height:100%;width:0;background:var(--orange);transition:width .2s}
+
+/* overlays: a white room on the dimmed game */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:16px;z-index:10;overflow:auto;box-sizing:border-box}
+#overlay .room{background:var(--paper);border-radius:32px;padding:28px 24px;width:min(640px,100%);box-sizing:border-box;margin:auto 0}
+#overlay .room.lobby{background:var(--lemon);border:3px solid var(--ink)}
+#overlay h1{font-size:clamp(1.6rem,5vw,2.2rem);font-weight:900;margin:.1em 0 .3em;word-break:keep-all}
+#overlay p{font-size:1.15rem;font-weight:700;line-height:1.5;margin:.4em 0;word-break:keep-all}
+#overlay small{color:#1f2937;font-weight:700}
+#overlay button,#overlay a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:10px 26px;font-size:1.1rem;font-weight:900;cursor:pointer;text-decoration:none;margin:6px;transition:transform .12s}
+#overlay a{background:var(--paper);color:var(--ink)}
+#overlay button:active,#overlay a:active{transform:scale(.955)}
+#overlay #readyBtn{min-height:64px;font-size:1.3rem;padding:12px 34px;margin-top:14px}
+#overlay .done{display:inline-block;background:var(--mint);border:2px solid var(--ink);border-radius:999px;padding:8px 16px;font-weight:900;margin-top:10px}
+#overlay .score{display:inline-flex;align-items:baseline;gap:6px;background:var(--lemon);border:3px solid var(--ink);border-radius:22px;padding:6px 22px;margin:6px 0 4px}
+#overlay .score .num{font-size:3.4rem;line-height:1}
+#overlay .score b{font-size:1.2rem}
+#overlay .tally{font-size:1.15rem;font-weight:900;margin:8px 0 14px}
+#overlay .note{color:var(--gray);font-size:1rem;font-weight:700}
+#overlay .out{display:inline-block;background:var(--lilac);border:2px solid var(--ink);border-radius:16px;padding:8px 14px;font-weight:800;margin:4px 0 10px}
+
+/* answer review */
+#review{display:flex;flex-direction:column;gap:8px;width:100%}
+.rev{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--paper);border:2px solid var(--ink);border-radius:16px;padding:10px 14px;font-size:1rem;font-weight:800;line-height:1.4;box-sizing:border-box;word-break:keep-all}
+.rev .mark{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-family:var(--poster);font-size:1.15rem;background:var(--orange)}
+.rev.ok .mark{background:var(--mint)}
+.rev small{display:block;color:var(--gray);font-weight:700;font-size:.88rem;margin-top:2px}
+
+/* countdown */
+#countdown{top:28%;left:0;right:0;text-align:center;font-family:var(--poster);font-size:clamp(5rem,18vw,9rem);color:var(--lemon);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:6px 6px 0 var(--ink);display:none}
+
+/* touch controls */
 #touch{position:fixed;bottom:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 12px;z-index:5}
 #touch div{display:flex;gap:10px}
-#touch button{width:68px;height:68px;border-radius:50%;border:0;background:#fff3;color:#fff;font-size:1.6rem;font-weight:900;backdrop-filter:blur(4px);cursor:pointer}
-#touch button:active{background:#fff6}
-.rev{max-width:620px;width:100%;text-align:left;background:#1e293b;border-radius:12px;padding:10px 14px;margin:6px 0;font-size:.95rem}
-.rev.ok{border-left:6px solid #22c55e}.rev.no{border-left:6px solid #ef4444}
-.rev small{color:#94a3b8;display:block}
+#touch button{width:64px;height:64px;border-radius:50%;border:2px solid var(--ink);background:rgba(255,255,255,.88);color:var(--ink);font-size:1.4rem;font-weight:900;cursor:pointer;transition:transform .1s}
+#touch button:active{transform:scale(.955);background:var(--lemon)}
+#oxPad{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);display:flex;gap:12px;z-index:6}
+#oxPad[hidden]{display:none}
+#oxPad button{display:flex;align-items:center;gap:8px;white-space:nowrap;border:3px solid var(--ink);border-radius:999px;padding:6px 20px 6px 14px;font-size:1rem;font-weight:900;color:var(--ink);cursor:pointer;transition:transform .1s}
+#oxPad button .num{font-size:1.9rem;line-height:1}
+#oxPad button:active{transform:scale(.955)}
+#oxPad button[data-ox="O"]{background:var(--mint)}#oxPad button[data-ox="X"]{background:var(--orange)}
+#focusHint{display:none;bottom:150px;left:50%;transform:translateX(-50%);background:var(--lemon);border:3px solid var(--ink);border-radius:999px;padding:8px 18px;font-weight:900;font-size:1rem;z-index:6;max-width:92vw;box-sizing:border-box;text-align:center}
+
+/* narrow screens: the question card is (almost) as wide as the screen, so the badges go to the lower left */
+@media (max-width:1020px){#itemHUD{top:auto;bottom:140px}}
+@media (max-width:480px){
+  .pill{font-size:.9rem;padding:2px 9px}
+  #hScore .num,#hProg .num{font-size:1.05rem}
+  #soundToggle,#ttsToggle{width:34px;height:34px}
+  #touch button{width:58px;height:58px}
+  #oxPad{gap:8px;bottom:84px}
+  #expl{bottom:148px}
+  #oxPad button{padding:4px 14px 4px 10px;font-size:.9rem}
+}
+/* short landscape screens (phones): the question goes to the left half so the O/X signs above the gates stay visible */
+@media (max-height:500px) and (orientation:landscape){
+  #trackBarContainer{top:48px}
+  #qbox{left:8px;transform:none;width:46vw;top:66px;padding:8px 12px;font-size:.95rem;text-align:left}
+  #qbox .cd{justify-content:flex-start;margin-top:5px;font-size:.75rem}
+  #expl{top:auto;bottom:124px;font-size:.95rem;padding:8px 12px}
+  #itemHUD{bottom:auto;top:66px;left:auto;right:8px;align-items:flex-end}
+  #fever{bottom:84px}
+  #touch button{width:52px;height:52px}
+  #oxPad{bottom:72px}
+}
+@media (prefers-reduced-motion: reduce){#dangerVignette.active{animation:none}.item-badge,#expl{animation:none}#trackBarFill,#fever .b i{transition:none}}
 #dangerVignette{position:fixed;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 60px 20px rgba(239,68,68,0);transition:box-shadow .2s ease}
 #dangerVignette.active{box-shadow:inset 0 0 85px 30px rgba(239,68,68,0.5);animation:dangerPulse .45s infinite alternate ease-in-out}
 @keyframes dangerPulse{from{box-shadow:inset 0 0 65px 25px rgba(239,68,68,0.35)}to{box-shadow:inset 0 0 110px 45px rgba(239,68,68,0.65)}}
@@ -43,21 +128,23 @@ canvas{display:block;width:100%;height:100%}
 <div id="dangerVignette"></div>
 <canvas id="c"></canvas>
 <div id="top" class="hud">
-  <span id="hScore">⭐ 0</span>
-  <span id="hProg"></span>
-  <div style="display:flex;align-items:center;gap:10px">
-    <span id="hLives"></span>
-    <button id="soundToggle" class="clickable">🔊 소리 켜짐</button>
+  <span id="hScore" class="pill">⭐ <span class="num">0</span></span>
+  <span id="hProg" class="pill"></span>
+  <div class="side">
+    <span id="hLives" class="pill"></span>
+    <button id="ttsToggle" class="clickable" hidden aria-pressed="false" aria-label="문제 읽어 주기" title="문제 읽어 주기">🗣</button>
+    <button id="soundToggle" class="clickable" aria-pressed="true" aria-label="소리" title="소리">🔊</button>
   </div>
 </div>
 <div id="trackBarContainer"><div id="trackBarFill"></div></div>
 <div id="itemHUD"></div>
-<div id="qbox" class="hud"></div>
-<div id="expl" class="hud"></div>
+<div id="qbox" class="hud" role="status" aria-live="polite"></div>
+<div id="expl" class="hud" role="status" aria-live="polite"></div>
+<div id="oxPad" hidden><button type="button" data-ox="O" aria-label="O, 왼쪽 길로"><span class="num">O</span>왼쪽</button><button type="button" data-ox="X" aria-label="X, 오른쪽 길로"><span class="num">X</span>오른쪽</button></div>
 <div id="fever" class="hud"><span id="combo"></span><div class="b"><i id="fbar"></i></div></div>
 <div id="countdown" class="hud"></div>
-<div id="touch"><div><button data-k="left">◀</button><button data-k="right">▶</button></div><div><button data-k="slide">▼</button><button data-k="jump">▲</button></div></div>
-<div id="overlay"><h1>로딩 중…</h1></div>
+<div id="touch"><div><button data-k="left" aria-label="왼쪽으로">◀</button><button data-k="right" aria-label="오른쪽으로">▶</button></div><div><button data-k="slide" aria-label="숙이기">▼</button><button data-k="jump" aria-label="점프">▲</button></div></div>
+<div id="overlay" role="status" aria-live="polite"><h1>로딩 중…</h1></div>
 <script src="tg-client.js"></script>
 <script src="tg-socket.io.js"></script>
 <script type="module" src="js/game.js"></script>

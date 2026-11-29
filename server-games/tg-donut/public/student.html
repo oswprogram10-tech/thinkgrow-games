@@ -6,17 +6,30 @@
   <title>도넛 마을 - 학생용 플레이어</title>
   <script src="tg-client.js"></script>
   <style>
+    /* 스티커 놀이판: 밝은 회색 무대, 그림자 없는 흰 카드, 캡슐 버튼, 경계가 있는 색 블록, 기울어진 스티커 */
+    @font-face { font-family: 'Poppins'; font-weight: 700; font-display: swap; src: url("fonts/poppins-700-latin.woff2") format("woff2"); }
+    @font-face { font-family: 'Poppins'; font-weight: 800; font-display: swap; src: url("fonts/poppins-800-latin.woff2") format("woff2"); }
     :root {
-      --primary: #4F46E5;
-      --bg: #F4EDE2;
-      --text: #1F2937;
+      --canvas: #F2F2F2;   /* 무대 바탕 */
+      --surface: #FFFFFF;  /* 카드 */
+      --ink: #000000;      /* 글자, 보조 버튼, 테두리 */
+      --ink-2: #4A4A4A;    /* 보조 글자 */
+      --edge: #CCCCCC;
+      --window: #E6E6E6;   /* 안쪽 판, 막대 바탕 */
+      --yellow: #E6E51E;   /* 주 행동, 남은 시간, 1등. 큰 바탕으로 쓰지 않음 */
+      --coral: #F34646;    /* 오답·경고. 위 글자는 검정 */
+      --blue: #466CF3;     /* 문제 카드. 위 글자는 흰색 굵게 */
+      --green: #3CCB09;    /* 정답 스티커. 위 글자는 검정 */
+      --r-card: 36px; --r-inner: 24px; --r-pill: 30px; --r-sticker: 10px;
+      --font-ko: -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', sans-serif;
+      --font-num: 'Poppins', var(--font-ko);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: var(--font-ko);
+      background: var(--canvas);
+      color: var(--ink);
       overflow: hidden;
       overscroll-behavior: none;
       height: 100vh;
@@ -24,176 +37,195 @@
       display: flex;
       flex-direction: column;
       user-select: none;
+      word-break: keep-all;      /* 한글을 낱말 중간에서 끊지 않는다 */
+      overflow-wrap: break-word; /* 아주 긴 낱말만 끊는다 */
     }
-    button { font: inherit; cursor: pointer; }
+    button { font: inherit; cursor: pointer; color: inherit; }
     :focus-visible { outline: 3px solid #1D4ED8; outline-offset: 2px; }
+    .num { font-family: var(--font-num); font-weight: 800; letter-spacing: -0.02em; }
 
     /* ─── 화면 전환 ─── */
     .screen { position: absolute; inset: 0; display: none; width: 100%; height: 100%; }
     .screen.active { display: flex; }
 
     /* 1. 대기 화면 */
-    #screenWaiting {
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: #FAF7F2;
-      text-align: center;
-      padding: 24px;
+    #screenWaiting { align-items: center; justify-content: center; padding: 20px; }
+    .wait-card {
+      background: var(--surface); border-radius: var(--r-card); padding: 36px 28px 30px;
+      width: 100%; max-width: 440px; text-align: center; position: relative;
     }
-
-    .donut-spinner {
-      font-size: 4.5rem;
-      animation: spin 3s linear infinite;
-      margin-bottom: 20px;
-      display: inline-block;
+    .wait-donut {
+      width: 96px; height: 96px; margin: -84px auto 18px; border-radius: 50%;
+      background: var(--yellow); display: flex; align-items: center; justify-content: center;
+      font-size: 3.4rem; border: 3px solid var(--ink);
     }
+    .wait-donut span { display: inline-block; animation: spin 3s linear infinite; }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .wait-title { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 10px; text-wrap: balance; }
+    .wait-text { color: var(--ink-2); font-size: 1.05rem; line-height: 1.5; margin-bottom: 20px; text-wrap: pretty; }
+    .wait-text b { color: var(--ink); }
+    .pill-dark {
+      display: inline-flex; align-items: center; gap: 8px; background: var(--ink); color: #FFFFFF;
+      padding: 8px 18px; border-radius: var(--r-pill); font-size: 0.95rem; font-weight: 700; max-width: 100%;
+    }
 
     /* 2. 게임 화면 */
-    #screenGame {
-      flex-direction: column;
-      position: relative;
-    }
+    #screenGame { flex-direction: column; position: relative; }
 
     .hud-bar {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      right: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      z-index: 50;
-      pointer-events: none;
-      gap: 8px;
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: stretch;
+      z-index: 50; pointer-events: none; gap: 10px;
     }
+    .hud-card { pointer-events: auto; display: flex; align-items: center; gap: 10px; }
 
-    .hud-card {
-      pointer-events: auto;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(6px);
-      padding: 8px 14px;
-      border-radius: 14px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-      border: 1px solid rgba(255,255,255,0.7);
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    /* 문제 카드: 파란 블록, 위아래가 물결 모양 */
+    .hud-prompt {
+      flex: 1; max-width: 62%; min-width: 0;
+      background: var(--blue); color: #FFFFFF; padding: 18px 16px 18px 16px; border-radius: 22px;
+      --scallop: radial-gradient(circle 9px at 50% 0, #0000 98%, #000) 50% 0 / 26px 51% repeat-x,
+                 radial-gradient(circle 9px at 50% 100%, #0000 98%, #000) 50% 100% / 26px 51% repeat-x;
+      -webkit-mask: var(--scallop); mask: var(--scallop);
     }
-    .hud-prompt { flex: 1; max-width: 60%; min-width: 0; }
-    .hud-stage { flex: none; background: #4F46E5; color: white; font-size: 0.75rem; font-weight: 800; padding: 2px 8px; border-radius: 12px; white-space: nowrap; }
+    .hud-stage {
+      flex: none; background: var(--yellow); color: var(--ink); font-family: var(--font-num); font-weight: 800;
+      font-size: 0.9rem; padding: 4px 11px; border-radius: var(--r-pill); white-space: nowrap;
+    }
     /* 지문은 잘라 내지 않고 세 줄까지 보여 준다 */
     #gameHUDPrompt {
       flex: 1; min-width: 0;
-      font-weight: 700; font-size: 1rem; line-height: 1.35;
+      font-weight: 800; font-size: 1.12rem; line-height: 1.35; letter-spacing: -0.01em;
       display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
     }
     .icon-btn {
-      flex: none; border: 1.5px solid #C7D2FE; background: #EEF2FF; color: #3730A3;
-      border-radius: 10px; padding: 4px 8px; font-size: 0.85rem; font-weight: 800;
+      flex: none; border: 2px solid var(--ink); background: var(--surface); color: var(--ink);
+      border-radius: var(--r-pill); padding: 5px 12px; font-size: 0.9rem; font-weight: 800; min-height: 36px;
     }
-    .icon-btn[aria-pressed="true"] { background: #3730A3; color: #FFFFFF; border-color: #3730A3; }
-    .hud-goal { min-width: 200px; flex-direction: column; gap: 4px; align-items: stretch; }
-    .hud-goal-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.85rem; font-weight: 800; white-space: nowrap; }
+    .hud-prompt .icon-btn { border-color: #FFFFFF; }
+    .icon-btn[aria-pressed="true"] { background: var(--yellow); }
+
+    /* 오른쪽 카드: 정답 게이지, 크기, 남은 시간 링 */
+    .hud-goal {
+      background: var(--surface); border-radius: var(--r-inner); padding: 10px 12px 10px 16px;
+      min-width: 250px; gap: 12px;
+    }
+    .goal-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .hud-goal-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.95rem; font-weight: 800; white-space: nowrap; }
+    .hud-goal-row .num { font-size: 1.05rem; }
+    .goal-track { height: 10px; background: var(--window); border-radius: var(--r-pill); overflow: hidden; }
+    #gameHUDProgress { height: 100%; width: 0%; background: var(--ink); border-radius: var(--r-pill); transition: width 0.3s ease; }
+    .time-ring {
+      flex: none; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
+      background: conic-gradient(var(--yellow) calc(var(--left, 1) * 360deg), var(--ink) 0);
+    }
+    .time-ring b {
+      width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: #FFFFFF;
+      display: grid; place-items: center; font-family: var(--font-num); font-weight: 800; font-size: 0.82rem;
+    }
+    #pickToggle { margin-top: 2px; align-self: flex-start; }
     @media (max-width: 520px) {
-      .hud-bar { flex-direction: column; align-items: stretch; }
+      .hud-bar { flex-direction: column; gap: 8px; }
       .hud-prompt { max-width: none; }
       .hud-goal { min-width: 0; }
     }
 
     #gameCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      cursor: crosshair;
+      width: 100%; height: 100%; display: block; cursor: crosshair;
       touch-action: none; /* 끌어도 화면이 스크롤되거나 새로고침되지 않게 */
     }
 
+    /* 정답·오답 스티커 */
     .feedback {
-      position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60;
-      padding: 10px 18px; border-radius: 999px; font-weight: 800; font-size: 1.1rem;
-      background: #FFFFFF; box-shadow: 0 6px 18px rgba(0,0,0,0.15); pointer-events: none;
-      opacity: 0; transition: opacity 0.2s; max-width: calc(100% - 32px); width: max-content; text-align: center;
+      position: absolute; left: 50%; bottom: 26px; z-index: 60;
+      padding: 12px 20px; border-radius: var(--r-sticker); border: 3px solid var(--ink);
+      font-weight: 800; font-size: 1.15rem; letter-spacing: -0.01em; pointer-events: none;
+      background: var(--surface); color: var(--ink);
+      opacity: 0; transform: translateX(-50%) rotate(0deg) scale(0.9);
+      transition: opacity 0.18s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      max-width: calc(100% - 40px); width: max-content; text-align: center; text-wrap: balance;
     }
     .feedback.show { opacity: 1; }
-    .feedback.good { color: #047857; }
-    .feedback.bad { color: #B91C1C; }
+    .feedback.good { background: var(--green); }
+    .feedback.bad { background: var(--coral); }
+    .feedback.good.show { transform: translateX(-50%) rotate(-5deg) scale(1); }
+    .feedback.bad.show { transform: translateX(-50%) rotate(4deg) scale(1); }
 
     /* 버튼으로 고르기 (마우스·손가락으로 끌기 어려운 학생, 화면 읽기 프로그램) */
     .pick-panel {
       position: absolute; left: 12px; right: 12px; bottom: 104px; z-index: 55;
-      background: rgba(255,255,255,0.97); border-radius: 16px; padding: 12px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+      background: var(--surface); border-radius: var(--r-inner); padding: 14px;
     }
     .pick-panel[hidden] { display: none; }
-    .pick-title { font-weight: 800; font-size: 0.95rem; margin-bottom: 8px; }
+    .pick-title { font-weight: 800; font-size: 1rem; margin-bottom: 10px; }
     .pick-list { display: flex; flex-wrap: wrap; gap: 8px; }
     .pick-list button {
-      border: 2px solid #CBD5E1; background: #FFFFFF; color: #1E293B; border-radius: 12px;
-      padding: 10px 14px; font-size: 1.05rem; font-weight: 700;
+      border: 2px solid var(--ink); background: var(--surface); color: var(--ink); border-radius: var(--r-pill);
+      padding: 10px 16px; font-size: 1.05rem; font-weight: 800; min-height: 44px;
     }
-    .pick-list button:hover { border-color: #4F46E5; }
+    .pick-list button:hover { background: var(--yellow); }
 
     .pause-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(17, 24, 39, 0.7);
-      backdrop-filter: blur(4px);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: white;
-      z-index: 80;
-      text-align: center;
-      padding: 20px;
+      position: absolute; inset: 0; background: rgba(0, 0, 0, 0.78);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      color: #FFFFFF; z-index: 80; text-align: center; padding: 20px; gap: 14px;
     }
     .pause-overlay.show { display: flex; }
+    .pause-sticker {
+      background: var(--yellow); color: var(--ink); border: 3px solid var(--ink); border-radius: var(--r-sticker);
+      padding: 14px 22px; font-size: 1.5rem; font-weight: 800; transform: rotate(-3deg); text-wrap: balance;
+    }
 
     /* 3. 결과 */
     .result-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(17, 24, 39, 0.85);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 90;
-      padding: 20px;
+      position: absolute; inset: 0; background: rgba(0, 0, 0, 0.78);
+      display: none; align-items: center; justify-content: center; z-index: 90; padding: 20px;
     }
     .result-overlay.show { display: flex; }
-
     .result-card {
-      background: #FFFFFF;
-      width: 100%;
-      max-width: 440px;
-      border-radius: 24px;
-      padding: 28px;
-      text-align: center;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+      background: var(--surface); width: 100%; max-width: 460px; border-radius: var(--r-card);
+      padding: 30px 24px 24px; text-align: center; position: relative;
+    }
+    .result-burst { width: 108px; height: 108px; margin: -78px auto 6px; position: relative; display: grid; place-items: center; }
+    .result-burst svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .result-burst span { position: relative; font-size: 2.6rem; }
+    .result-title { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; }
+    .result-sub { color: var(--ink-2); font-size: 1rem; margin: 6px 0 18px; }
+    .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .result-tile { border-radius: var(--r-inner); padding: 14px 6px 12px; }
+    .result-tile .label { font-size: 0.85rem; font-weight: 700; }
+    .result-tile .value { font-family: var(--font-num); font-weight: 800; font-size: 1.8rem; letter-spacing: -0.03em; line-height: 1.2; }
+    .result-tile.size { background: var(--yellow); }
+    .result-tile.right { background: var(--blue); color: #FFFFFF; }
+    .result-tile.wrong { background: var(--coral); }
+    .result-note { font-size: 0.95rem; font-weight: 700; background: var(--canvas); padding: 12px; border-radius: var(--r-pill); }
+
+    #connBanner {
+      display: none; position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 95;
+      background: var(--coral); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--r-pill);
+      font-weight: 800; font-size: 0.95rem; padding: 8px 16px; max-width: calc(100% - 24px); text-align: center;
     }
 
-    /* 움직임 줄이기를 켠 기기: 돌기·흔들기를 끈다 */
+    /* 움직임 줄이기를 켠 기기: 돌기·흔들기·튀어나옴을 끈다 */
     @media (prefers-reduced-motion: reduce) {
-      .donut-spinner { animation: none; }
-      .feedback { transition: none; }
+      .wait-donut span { animation: none; }
+      .feedback, .feedback.show { transition: none; }
+      #gameHUDProgress { transition: none; }
     }
   </style>
 </head>
 <body>
 
-  <div id="connBanner" role="status" style="display:none; position:fixed; top:0; left:0; right:0; z-index:60; background:#FEF2F2; color:#B91C1C; text-align:center; font-weight:700; font-size:0.9rem; padding:6px 10px;">연결이 끊겼어요. 다시 연결하는 중…</div>
+  <div id="connBanner" role="status">연결이 끊겼어요. 다시 연결하는 중…</div>
 
   <!-- ─── 1. 대기 화면 ─── -->
   <section class="screen active" id="screenWaiting">
-    <div class="donut-spinner" aria-hidden="true">🍩</div>
-    <h2 style="font-size:1.5rem; font-weight:800; color:#1E1B4B; margin-bottom:8px;">준비 완료! 기다리는 중이에요</h2>
-    <p style="color:#4B5563; font-size:1rem; margin-bottom:16px;" role="status">
-      <b id="waitStudentName" style="color:#4F46E5;">학생</b>님, <span id="waitMessage">선생님이 게임을 시작할 때까지 잠시 기다려주세요!</span>
-    </p>
-    <div style="background:#EEF2FF; padding:8px 18px; border-radius:20px; font-size:0.9rem; font-weight:700; color:#3730A3;">
-      오늘의 퀴즈: <span id="waitRoomTitle">도넛 마을 퀴즈</span>
+    <div class="wait-card">
+      <div class="wait-donut" aria-hidden="true"><span>🍩</span></div>
+      <h2 class="wait-title">준비 완료! 기다리는 중이에요</h2>
+      <p class="wait-text" role="status">
+        <b id="waitStudentName">학생</b>님, <span id="waitMessage">선생님이 게임을 시작할 때까지 잠시 기다려주세요!</span>
+      </p>
+      <div class="pill-dark">오늘의 퀴즈 · <span id="waitRoomTitle">도넛 마을 퀴즈</span></div>
     </div>
   </section>
 
@@ -209,19 +241,19 @@
 
       <!-- 정답 게이지, 크기, 남은 시간 -->
       <div class="hud-card hud-goal">
-        <div class="hud-goal-row">
-          <span style="color:#047857;">🎯 정답: <b id="gameHUDGoal">0 / 2개</b></span>
-          <span style="color:#4F46E5;">크기: <b id="gameHUDRadius">40</b></span>
-          <span style="color:#1F2937;">⏳ <b id="gameHUDTime">0:00</b></span>
+        <div class="goal-main">
+          <div class="hud-goal-row">
+            <span>🎯 정답 <b class="num" id="gameHUDGoal">0 / 2개</b></span>
+            <span>크기 <b class="num" id="gameHUDRadius">40</b></span>
+          </div>
+          <div class="goal-track" aria-hidden="true"><div id="gameHUDProgress"></div></div>
+          <button class="icon-btn" id="pickToggle" type="button" aria-pressed="false" aria-controls="pickPanel">🔘 버튼으로 고르기</button>
         </div>
-        <div style="height:6px; background:#E5E7EB; border-radius:999px; overflow:hidden;" aria-hidden="true">
-          <div id="gameHUDProgress" style="height:100%; width:0%; background:linear-gradient(90deg, #4F46E5, #10B981); transition:width 0.3s ease;"></div>
-        </div>
-        <button class="icon-btn" id="pickToggle" type="button" aria-pressed="false" aria-controls="pickPanel">🔘 버튼으로 고르기</button>
+        <div class="time-ring" id="timeRing" role="timer" aria-label="남은 시간"><b id="gameHUDTime">0:00</b></div>
       </div>
     </div>
 
-    <!-- 정답·오답 알림 (화면 읽기 프로그램도 읽음) -->
+    <!-- 정답·오답 스티커 (화면 읽기 프로그램도 읽음) -->
     <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
 
     <!-- 게임 판: 마우스·손가락으로 끌거나, 방향키·WASD로 구멍을 움직인다 -->
@@ -234,36 +266,24 @@
 
     <!-- 일시정지 -->
     <div class="pause-overlay" id="pauseOverlay" role="status">
-      <span style="font-size:3rem; margin-bottom:12px;" aria-hidden="true">⏸</span>
-      <h2 style="font-size:1.6rem; font-weight:900;">선생님이 게임을 잠시 멈췄어요</h2>
-      <p style="color:#E5E7EB; margin-top:6px;">선생님의 안내에 집중해 주세요!</p>
+      <div class="pause-sticker">⏸ 선생님이 게임을 잠시 멈췄어요</div>
+      <p style="font-size:1.05rem; font-weight:700;">선생님의 안내에 집중해 주세요!</p>
     </div>
 
     <!-- 결과 -->
     <div class="result-overlay" id="resultOverlay" role="dialog" aria-labelledby="resultTitle">
       <div class="result-card">
-        <span style="font-size:3.5rem;" aria-hidden="true">🏆</span>
-        <h2 id="resultTitle" style="font-size:1.6rem; font-weight:900; margin-top:8px;">게임 완료!</h2>
-        <p style="color:#4B5563; font-size:0.95rem; margin-bottom:16px;">수고했어요! 내 결과예요.</p>
+        <div class="result-burst" aria-hidden="true"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon fill="#E6E51E" points="50,2 58,24 78,8 72,32 97,30 80,48 98,64 73,66 80,92 58,78 50,98 42,78 20,92 27,66 2,64 20,48 3,30 28,32 22,8 42,24"/></svg><span>🏆</span></div>
+        <h2 id="resultTitle" class="result-title">게임 완료!</h2>
+        <p class="result-sub">수고했어요! 내 결과예요.</p>
 
-        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-bottom:16px;">
-          <div style="background:#F9FAFB; padding:10px; border-radius:12px; border:1px solid #E5E7EB;">
-            <div style="font-size:0.8rem; color:#4B5563;">도넛 크기</div>
-            <div style="font-size:1.2rem; font-weight:900; color:#4F46E5;"><span id="resRadius">40</span></div>
-          </div>
-          <div style="background:#F9FAFB; padding:10px; border-radius:12px; border:1px solid #E5E7EB;">
-            <div style="font-size:0.8rem; color:#4B5563;">맞춘 정답</div>
-            <div style="font-size:1.2rem; font-weight:900; color:#047857;"><span id="resCorrect">0</span>개</div>
-          </div>
-          <div style="background:#F9FAFB; padding:10px; border-radius:12px; border:1px solid #E5E7EB;">
-            <div style="font-size:0.8rem; color:#4B5563;">오답 횟수</div>
-            <div style="font-size:1.2rem; font-weight:900; color:#B91C1C;"><span id="resWrong">0</span>회</div>
-          </div>
+        <div class="result-grid">
+          <div class="result-tile size"><div class="label">도넛 크기</div><div class="value"><span id="resRadius">40</span></div></div>
+          <div class="result-tile right"><div class="label">맞춘 정답</div><div class="value"><span id="resCorrect">0</span><small style="font-size:1rem;">개</small></div></div>
+          <div class="result-tile wrong"><div class="label">오답 횟수</div><div class="value"><span id="resWrong">0</span><small style="font-size:1rem;">회</small></div></div>
         </div>
 
-        <p style="font-size:0.9rem; color:#374151; font-weight:700; background:#EEF2FF; padding:10px; border-radius:10px;">
-          선생님 화면의 최종 순위표를 함께 확인하세요! 👏
-        </p>
+        <p class="result-note">선생님 화면의 최종 순위표를 함께 확인하세요! 👏</p>
       </div>
     </div>
   </section>
@@ -308,6 +328,7 @@
       document.getElementById('waitRoomTitle').textContent = snap.title || '도넛 마을 퀴즈';
 
       clock.ms = (snap.remaining || 0) * 1000;
+      clock.limit = snap.time_limit || clock.limit;
       clock.at = Date.now();
       clock.running = snap.state === 'playing';
       showTime();
@@ -400,6 +421,8 @@
       const left = Math.max(0, clock.ms - (clock.running ? Date.now() - clock.at : 0));
       const sec = Math.ceil(left / 1000);
       document.getElementById('gameHUDTime').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+      const limit = clock.limit || 1;
+      document.getElementById('timeRing').style.setProperty('--left', String(Math.max(0, Math.min(1, left / (limit * 1000)))));
     }
     setInterval(() => { if (clock.running) showTime(); }, 500);
 
@@ -870,75 +893,82 @@
         }
         ctx.clearRect(0, 0, this.width, this.height);
 
-        // 바닥 격자 (한 번 그려 두고 붙인다)
+        // 바닥: 밝은 회색 무대에 옅은 점 (한 번 그려 두고 붙인다)
         if (!this.bg) {
           this.bg = document.createElement('canvas');
           this.bg.width = this.canvas.width;
           this.bg.height = this.canvas.height;
           const g = this.bg.getContext('2d');
           g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-          g.fillStyle = '#F4EDE2';
+          g.fillStyle = '#F2F2F2';
           g.fillRect(0, 0, this.width, this.height);
-          g.fillStyle = '#E8DEC9';
-          for (let x = 40; x < this.width; x += 40) {
-            for (let y = 40; y < this.height; y += 40) g.fillRect(x - 1, y - 1, 2, 2);
+          g.fillStyle = '#D9D9D9';
+          for (let x = 36; x < this.width; x += 36) {
+            for (let y = 36; y < this.height; y += 36) { g.beginPath(); g.arc(x, y, 1.6, 0, Math.PI * 2); g.fill(); }
           }
         }
         ctx.drawImage(this.bg, 0, 0, this.width, this.height);
 
-        // 구멍
+        // 구멍: 굵은 검정 테두리의 납작한 구멍, 안쪽 위에 그늘 한 겹 (그라데이션 대신 겹친 원)
         const h = this.hole;
         ctx.beginPath();
-        ctx.arc(h.x, h.y, h.radius + 3, 0, Math.PI * 2);
-        ctx.fillStyle = '#B8A587';
+        ctx.arc(h.x, h.y, h.radius + 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#000000';
         ctx.fill();
-
-        const grad = ctx.createRadialGradient(h.x, h.y, h.radius * 0.1, h.x, h.y, h.radius);
-        grad.addColorStop(0, '#0A0B10');
-        grad.addColorStop(1, '#25293A');
         ctx.beginPath();
         ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
+        ctx.fillStyle = '#1A1A1A';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(h.x, h.y + h.radius * 0.18, h.radius * 0.82, 0, Math.PI * 2);
+        ctx.fillStyle = '#000000';
         ctx.fill();
 
-        // 물건
+        // 물건: 납작한 장난감 원판 (흰 면 + 아래쪽 옆면 한 겹 + 검정 테두리)
         const labelPx = this.labelSize();
         this.props.forEach((p) => {
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.globalAlpha = Math.max(0, p.alpha);
+          const r = p.radius * p.scale;
+          const side = Math.max(2, r * 0.16);
 
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#000000';
           ctx.beginPath();
-          ctx.arc(0, 0, p.radius * p.scale, 0, Math.PI * 2);
+          ctx.arc(0, side, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#CCCCCC';
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
           ctx.fillStyle = '#FFFFFF';
-          ctx.strokeStyle = '#94A3B8';
-          ctx.lineWidth = 2;
           ctx.fill();
           ctx.stroke();
 
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           if (p.emoji) {
-            ctx.font = `${p.radius * 1.1 * p.scale}px sans-serif`;
+            ctx.font = `${r * 1.05}px sans-serif`;
             ctx.fillText(p.emoji, 0, 2);
           }
 
-          // 이름표: 그릴 글꼴로 바꾼 뒤에 폭을 잰다
-          ctx.font = `bold ${labelPx}px sans-serif`;
-          const w = ctx.measureText(p.text).width + 16;
-          const lh = labelPx + 10;
-          const yOff = -p.radius * p.scale - lh / 2 - 4;
+          // 이름표: 흰 캡슐 + 검정 테두리 + 굵은 검정 글자 (그릴 글꼴로 바꾼 뒤에 폭을 잰다)
+          ctx.font = `800 ${labelPx}px -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif`;
+          const w = ctx.measureText(p.text).width + 20;
+          const lh = labelPx + 12;
+          const yOff = -r - lh / 2 - 6;
 
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-          ctx.strokeStyle = '#CBD5E1';
-          ctx.lineWidth = 1;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#000000';
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(-w / 2, yOff - lh / 2, w, lh, 6);
+          if (ctx.roundRect) ctx.roundRect(-w / 2, yOff - lh / 2, w, lh, lh / 2);
           else ctx.rect(-w / 2, yOff - lh / 2, w, lh); // roundRect가 없는 옛 브라우저
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = '#1E293B';
+          ctx.fillStyle = '#000000';
           ctx.fillText(p.text, 0, yOff + 1);
 
           ctx.restore();

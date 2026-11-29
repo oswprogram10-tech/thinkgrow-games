@@ -22,6 +22,9 @@ import { ROOT, http, openStream, sleep, waitUntil } from './helpers.js';
 const GAME = join(ROOT, 'server-games', 'tg-eduworld-3d');
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const require = createRequire(import.meta.url);
+// a lesson's own model rows: without those of the town's buildings, which every lesson brings (map.js TOWN_MODELS)
+const TOWN_IDS = new Set(require('../../server-games/tg-eduworld-3d/public/src/map.js').TOWN_MODELS.map((m) => m.id));
+const lessonRows = (rows) => rows.assets.filter((row) => !TOWN_IDS.has(row[rows.fields.indexOf('id')]));
 let unpacked;
 const running = [];
 
@@ -216,11 +219,12 @@ test('eduworld: an unknown assetId is refused (ASSET_UNKNOWN); a saved lesson no
   assert.equal(created.status, 200, created.text);
   const record = created.json();
   assert.equal(record.draft.packVersion, '1', 'the pack version the lesson was checked against');
-  assert.equal(record.assetRows.assets.length, 5);
+  assert.equal(lessonRows(record.assetRows).length, 5);
   const hashAt = record.assetRows.fields.indexOf('hash');
   const idAt = record.assetRows.fields.indexOf('id');
   assert.ok(hashAt >= 0 && record.assetRows.assets.every((row) => /^[a-f0-9]{64}$/.test(row[hashAt])));
-  assert.deepEqual(record.assetRows.assets.map((row) => row[idAt]).sort(), lesson.assets.map((a) => a.assetId).sort());
+  assert.deepEqual(lessonRows(record.assetRows).map((row) => row[idAt]).sort(), lesson.assets.map((a) => a.assetId).sort());
+  assert.ok([...TOWN_IDS].every((id) => record.assetRows.assets.some((row) => row[idAt] === id)), 'and the rows of the town\'s buildings');
   // an update with an unknown id is refused too, and the stored draft stays
   const broken = { ...record.draft, assets: [...record.draft.assets.slice(0, 4), { ...record.draft.assets[4], assetId: 'model:gone-999' }] };
   const update = await call(proc, t, 'POST', `/api/lessons/${record.id}/update`, { expectedVersion: record.version, lesson: broken });
@@ -237,7 +241,9 @@ test('eduworld: an imported lesson file is checked by the server, which answers 
   const checked = await call(proc, t, 'POST', '/api/lessons/check', lesson);
   assert.equal(checked.status, 200, checked.text);
   assert.equal(checked.json().draft.assets.length, 3);
-  assert.equal(checked.json().assetRows.assets.length, 3);
+  assert.equal(lessonRows(checked.json().assetRows).length, 3);
+  assert.equal(lesson.curriculum.reviewed, true);
+  assert.equal(checked.json().draft.curriculum.reviewed, false, 'a file from elsewhere is reviewed again');
   assert.deepEqual((await call(proc, t, 'GET', '/api/lessons')).json(), [], 'nothing saved');
   const bad = { ...lesson, assets: [{ ...lesson.assets[0], assetId: 'model:not-there-1' }] };
   assert.equal((await call(proc, t, 'POST', '/api/lessons/check', bad)).json().error, 'ASSET_UNKNOWN');
@@ -327,7 +333,7 @@ test('eduworld: a student plays only their own pair and role; private task data 
   assert.equal(runner[1].run.pairs, undefined, 'students do not get every pair');
   assert.equal(runner[1].run.lesson.curriculum.notes, '');
   // the student snapshot carries the rows of the lesson's models, nothing more
-  assert.equal(runner[1].run.assetRows.assets.length, 5);
+  assert.equal(lessonRows(runner[1].run.assetRows).length, 5);
   // the runner cannot guide, the navigator cannot move; a wrong tab is refused
   const guide = await call(proc, runner[0], 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: 'req-guide-1', tabId: runner[2], action: 'guide', choice: 'left' });
   assert.equal(guide.json().error, 'NAVIGATOR_REQUIRED');
@@ -338,6 +344,65 @@ test('eduworld: a student plays only their own pair and role; private task data 
   const moved = await call(proc, runner[0], 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: 'req-move-3', tabId: runner[2], action: 'move', x: 1, z: 0, seq: 1 });
   assert.equal(moved.status, 200, moved.text);
   assert.ok(moved.json().x > 0);
+  proc.stop();
+});
+
+test('eduworld: a student who comes after the start joins the run as waiting; the next one completes the pair', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const { snapshot } = await startLesson(proc); // students 1 and 2 are in, the run is running
+  const runId = snapshot.run.id;
+  const [s3, s4, s5] = [3, 4, 5].map((n) => who('student', n));
+  const state = (ctx, tab) => call(proc, ctx, 'GET', `/api/state?classId=c1&tabId=${tab}`);
+
+  // student 3, late: in the run, waiting at the start point, and the live stream opens (not blocked)
+  assert.equal((await call(proc, s3, 'GET', '/api/me')).status, 200);
+  await connectTab(proc, s3, 'tab-student-3');
+  const three = await state(s3, 'tab-student-3');
+  assert.equal(three.status, 200, three.text);
+  assert.equal(three.json().run.id, runId);
+  assert.equal(three.json().run.pair.role, 'waiting');
+  const live = await openStream(`${proc.base}/api/events?classId=c1&tabId=tab-student-3`, header(s3));
+  const first = await live.next();
+  assert.equal(first.event, 'message', `a full state, not ${first.event}: ${first.data}`);
+  assert.equal(JSON.parse(first.data).run.pair.role, 'waiting');
+  live.close();
+
+  // student 4, late too: completes student 3's pair, which starts at its first round
+  await call(proc, s4, 'GET', '/api/me');
+  await connectTab(proc, s4, 'tab-student-4');
+  const four = (await state(s4, 'tab-student-4')).json().run.pair;
+  assert.equal(four.round, 0);
+  assert.equal(four.partner, s3.actor_id);
+  assert.deepEqual([(await state(s3, 'tab-student-3')).json().run.pair.role, four.role].sort(), ['navigator', 'runner']);
+
+  // the teacher sees both, in one pair; the counts include the new pair's two rounds
+  const teacher = (await call(proc, who('teacher', 1), 'GET', '/api/state?classId=c1')).json().run;
+  assert.ok([s3, s4].every((s) => teacher.players.some((p) => p.id === s.actor_id)));
+  assert.ok(teacher.pairs.some((p) => p.members.length === 2 && p.members.includes(s3.actor_id) && p.members.includes(s4.actor_id)));
+  assert.equal(teacher.totalRounds, 4);
+
+  // the late runner can play
+  const runner = four.role === 'runner' ? [s4, 'tab-student-4'] : [s3, 'tab-student-3'];
+  const moved = await call(proc, runner[0], 'POST', '/api/command', { classId: 'c1', runId, round: 0, requestId: 'req-late-move-1', tabId: runner[1], action: 'move', x: 1, z: 0, seq: 1 });
+  assert.equal(moved.status, 200, moved.text);
+
+  // student 5 waits in a new pair of one; the teacher can pair them with a waiting or finished student
+  await call(proc, s5, 'GET', '/api/me');
+  await connectTab(proc, s5, 'tab-student-5');
+  assert.equal((await state(s5, 'tab-student-5')).json().run.pair.role, 'waiting');
+  const help = await call(proc, s5, 'POST', '/api/command', { classId: 'c1', runId, requestId: 'req-waiting-help', tabId: 'tab-student-5', action: 'help' });
+  assert.equal(help.status, 200, `a waiting student can ask for help: ${help.text}`);
+  assert.ok((await call(proc, who('teacher', 1), 'GET', '/api/state?classId=c1')).json().run.players.find((p) => p.id === s5.actor_id).help);
+
+  // after the end, a student who was never in the run sees no run (not an error)
+  assert.equal((await call(proc, who('teacher', 1), 'POST', '/api/control', { classId: 'c1', runId, action: 'end' })).status, 200);
+  const s6 = who('student', 6);
+  await call(proc, s6, 'GET', '/api/me');
+  await connectTab(proc, s6, 'tab-student-6');
+  const six = await state(s6, 'tab-student-6');
+  assert.equal(six.status, 200, six.text);
+  assert.equal(six.json().run, null);
   proc.stop();
 });
 
@@ -650,7 +715,7 @@ test('eduworld: import over HTTP checks format, source, size and lengths, drops 
   assert.ok(!('version' in copy.draft) && !('id' in copy.draft));
   for (const key of ['format', 'ownerId', 'revisions', 'sharedFrom', 'classId', 'createdAt', 'script', 'html', 'owner', 'url', 'teacher']) assert.ok(!keys.has(key), `dropped ${key}`);
   assert.deepEqual(Object.keys(copy.draft).filter((k) => !(k in original.draft)), [], 'only the fields a saved lesson has');
-  assert.equal(copy.assetRows.assets.length, 3, 'with the rows of its models');
+  assert.equal(lessonRows(copy.assetRows).length, 3, 'with the rows of its models');
   // without a source it is still a draft of this class, with no origin
   const plain = await imp(t2, { data });
   assert.equal(plain.status, 200);
@@ -885,4 +950,243 @@ test('eduworld: the app\'s own inspect_server_package accepts the zip (only the 
   const second = inspect(writeZip(entries));
   assert.equal(second.valid, true, `the app still refuses: ${second.reasons.join('\n')}`);
   sharing(second);
+});
+
+test('eduworld: a late student joins a free exploration run too, outdoors at the start point', () => {
+  const m = modelRoom('cx');
+  const t = m.contextActor(who('teacher', 1, 'cx'));
+  for (const n of [1, 2]) m.contextActor(who('student', n, 'cx'));
+  const lesson = Lessons.defaultLesson('english');
+  lesson.curriculum = { ...lesson.curriculum, reviewed: true, standardCode: 'X' };
+  const rec = m.createLesson(t, lesson);
+  const pub = m.publish(t, rec.id, rec.version);
+  assert.equal(m.library(t)[0].revisions[0].exploreReady, false, 'no building to enter: the screen turns free exploration off');
+  const runId = m.start(t, { classId: 'cx', lessonId: rec.id, revisionId: pub.revisions[0].id }).run.id;
+  // (the default lessons have no building to enter, so the run is turned into exploration the way start() does it)
+  const run = m.data.runs[runId];
+  run.mode = 'explore';
+  for (const a of Object.values(run.actors)) Object.assign(a, { spaceId: 'outdoor', floorId: 'ground', spaceEpoch: 0 });
+  const late = m.contextActor(who('student', 3, 'cx'));
+  assert.equal(run.actors[late.id].spaceId, 'outdoor');
+  m.connect(late, 'tab-student-3');
+  const seen = m.snapshot(late, 'cx');
+  assert.equal(seen.run.mode, 'explore');
+  assert.equal(seen.run.selfSequence, 0);
+  assert.ok(seen.run.players.some((p) => p.id === late.id && p.spaceId === 'outdoor'));
+});
+
+test('every error code the server or the lesson checks can send has a Korean message', () => {
+  const { messages } = require(join(GAME, 'public', 'src', 'messages.js'));
+  const src = join(GAME, 'public', 'src');
+  const server = join(GAME, 'server');
+  // Never shown as a message: ENTRY_CANCELLED is the player's own cancel (the screen ignores it);
+  // glb-loader.js throws GLB_* parser codes that the view turns into "model not loaded" itself.
+  const skipCodes = new Set(['ENTRY_CANCELLED']);
+  const skipFiles = new Set(['glb-loader.js']);
+  const found = new Map();
+  const add = (code, file) => { if (/^[A-Z][A-Z0-9_]*$/.test(code) && !skipCodes.has(code)) found.set(code, file); };
+  const files = [
+    ...readdirSync(src).filter((f) => f.endsWith('.js') && !skipFiles.has(f)).map((f) => join(src, f)),
+    join(GAME, 'server.js'),
+    ...readdirSync(server).filter((f) => f.endsWith('.cjs')).map((f) => join(server, f)),
+  ];
+  for (const file of files) {
+    const text = readFileSync(file, 'utf8');
+    if (file.startsWith(src)) for (const m of text.matchAll(/\bfail\(\s*(['"])([A-Z][A-Z0-9_]*)\1/g)) add(m[2], file);
+    if (file.endsWith('.cjs')) for (const m of text.matchAll(/\bneed\([^;]*?,\s*(['"])([A-Z][A-Z0-9_]*)\1\s*(?:,\s*\d+\s*)?\)/g)) add(m[2], file);
+    for (const m of text.matchAll(/\bFault\(\s*(['"])([A-Z][A-Z0-9_]*)\1/g)) add(m[2], file);
+    for (const m of text.matchAll(/\bError\(\s*(['"])([A-Z][A-Z0-9_]*)\1\s*\)/g)) add(m[2], file);
+  }
+  assert.ok(found.size > 100, 'the scan should find the codes (found ' + found.size + ')');
+  const missing = [...found].filter(([code]) => !/[ㄱ-힣]/.test(messages[code] || '')).map(([code, file]) => code + ' (' + file.slice(GAME.length + 1) + ')');
+  assert.deepEqual(missing, []);
+});
+
+test('explain turns codes into Korean', () => {
+  const { messages, studentMessages, explain } = require(join(GAME, 'public', 'src', 'messages.js'));
+  assert.equal(explain('ASSET_OVERLAP'), messages.ASSET_OVERLAP);
+  assert.equal(explain('PAIR_NOT_FOUND', { role: 'student' }), studentMessages.PAIR_NOT_FOUND);
+  assert.equal(explain('ASSET_OVERLAP', { role: 'student' }), messages.ASSET_OVERLAP, 'student falls back to the teacher table');
+  assert.match(explain('DESTINATION_UNREACHABLE:park'), /목적지/);
+  assert.equal(explain('NO_SUCH_CODE', { role: 'student' }), '잘 안 됐어요. 다시 해 보고, 계속되면 선생님께 알려 주세요.');
+  assert.equal(explain('NO_SUCH_CODE'), '요청을 처리하지 못했습니다. 입력을 확인한 뒤 다시 시도해 주세요. (코드: NO_SUCH_CODE)');
+  const english = explain(new TypeError("Cannot read properties of undefined (reading '0')"));
+  assert.equal(english, '요청을 처리하지 못했습니다. 입력을 확인한 뒤 다시 시도해 주세요.');
+  assert.doesNotMatch(explain(new TypeError('x is not a function'), { role: 'student' }), /[a-z]/i);
+  assert.equal(explain('수업 파일을 읽지 못했습니다.'), '수업 파일을 읽지 못했습니다.');
+  const coded = Object.assign(new Error('English text'), { code: 'RATE_LIMIT' });
+  assert.equal(explain(coded), messages.RATE_LIMIT);
+  assert.equal(explain(new Error('MAP_SIZE')), messages.MAP_SIZE);
+  for (const code of ['TAB_REPLACED', 'SESSION_EXPIRED', 'SESSION_ENDED', 'CLASS_FORBIDDEN', 'CLASS_FULL', 'CLASS_FROZEN', 'RATE_LIMIT', 'RUN_STALE', 'ROUND_STALE', 'PAIR_NOT_FOUND', 'PAIR_NOT_ACTIVE', 'NAVIGATOR_REQUIRED', 'RUNNER_REQUIRED', 'STUDENT_REQUIRED', 'GUIDE_NOT_READY', 'PHRASE_INVALID', 'WORK_INVALID', 'SEQUENCE_INVALID', 'MOVEMENT_INVALID', 'PROCESS_ACTIVE', 'PROCESS_NOT_ACTIVE', 'PROCESS_MISMATCH', 'STEP_MISMATCH', 'STREAM_CAPACITY', 'CONNECT_REQUIRED', 'TAB_INVALID', 'UNSAFE_ROUTE', 'SPACE_STALE', 'ENTRANCE_TOO_FAR', 'ENTRY_EXPIRED', 'EXIT_TOO_FAR', 'INTERIOR_NOT_READY', 'STATE_WRITE_FAILED', 'TEXT_INVALID']) {
+    assert.ok(studentMessages[code], code);
+  }
+});
+
+// ---------------------------------------------------------------- what a class keeps (lessons, ended runs, saved copy)
+test('eduworld: a teacher deletes a saved lesson (current version only); a started run keeps its copy', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const t = who('teacher', 1);
+  const { record, snapshot } = await startLesson(proc);
+  const del = (body, ctx = t) => call(proc, ctx, 'POST', `/api/lessons/${record.id}/delete`, body);
+  assert.equal((await del({ expectedVersion: record.version }, who('student', 1))).status, 403);
+  assert.equal((await del({ expectedVersion: record.version - 1 })).json().error, 'EDIT_CONFLICT');
+  const done = await del({ expectedVersion: record.version });
+  assert.equal(done.status, 200, done.text);
+  assert.deepEqual((await call(proc, t, 'GET', '/api/lessons')).json(), []);
+  const now = (await call(proc, t, 'GET', '/api/state?classId=c1')).json();
+  assert.equal(now.run.id, snapshot.run.id);
+  assert.equal(now.run.lesson.title, record.draft.title, 'the running run still has its lesson');
+  assert.equal((await del({ expectedVersion: record.version })).json().error, 'LESSON_FORBIDDEN');
+  proc.stop();
+});
+
+test('eduworld: ended runs keep only results, answers and the roster, and at most 20 stay', () => {
+  const m = modelRoom('ck');
+  const t = m.contextActor(who('teacher', 1, 'ck'));
+  for (const n of [1, 2]) m.contextActor(who('student', n, 'ck'));
+  const lesson = Lessons.defaultLesson('english');
+  lesson.curriculum = { ...lesson.curriculum, reviewed: true, standardCode: 'X' };
+  const rec = m.createLesson(t, lesson);
+  const pub = m.publish(t, rec.id, rec.version);
+  const ids = [];
+  for (let k = 0; k < 25; k += 1) {
+    const runId = m.start(t, { classId: 'ck', lessonId: rec.id, revisionId: pub.revisions[0].id }).run.id;
+    ids.push(runId);
+    m.data.runs[runId].results['x:0'] = { pairId: 'x', round: 0 };
+    m.control(t, { classId: 'ck', runId, action: 'end' });
+    assert.deepEqual(m.data.runs[runId].receipts, {}, 'receipts go when a run ends');
+  }
+  const runs = Object.values(m.data.runs);
+  assert.equal(runs.length, 21, '20 ended runs and the current one');
+  const current = m.data.runs[ids.at(-1)];
+  assert.ok(current.lesson && !current.compact, 'the current run is whole');
+  const old = m.data.runs[ids.at(-2)];
+  assert.equal(old.compact, true);
+  assert.equal(old.lesson, undefined);
+  assert.deepEqual(old.results, { 'x:0': { pairId: 'x', round: 0 } });
+  assert.deepEqual(Object.values(old.actors).map((a) => a.name).sort(), ['학생1', '학생2']);
+  assert.equal(m.data.runs[ids[0]], undefined, 'the oldest went');
+  // a failed start leaves the ended current run whole (the screens still read it)
+  assert.throws(() => m.start(t, { classId: 'ck', lessonId: rec.id, revisionId: 'nope' }), /REVISION_NOT_FOUND/);
+  assert.ok(m.data.runs[ids.at(-1)].lesson);
+  assert.ok(m.snapshot(t, 'ck').run.lesson);
+});
+
+test('eduworld: walking alone does not change the saved copy; a real change does', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const { snapshot } = await startLesson(proc);
+  const students = [who('student', 1), who('student', 2)];
+  for (const [i, s] of students.entries()) await connectTab(proc, s, `tab-student-${i + 1}`);
+  const roles = [];
+  for (const [i, s] of students.entries()) roles.push((await call(proc, s, 'GET', `/api/state?classId=c1&tabId=tab-student-${i + 1}`)).json().run.pair.role);
+  const r = roles.indexOf('runner');
+  const saved = async () => (await http(`${proc.base}/__thinkgrow/state?class_id=c1`)).json();
+  const before = await saved();
+  for (let n = 1; n <= 3; n += 1) await call(proc, students[r], 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: `req-walk-${n}`, tabId: `tab-student-${r + 1}`, action: 'move', x: 1, z: 0, seq: n });
+  const unchanged = await http(`${proc.base}/__thinkgrow/state?class_id=c1&have=${before.digest}`);
+  assert.equal(unchanged.status, 304, 'the gateway has nothing new to save');
+  await call(proc, students[1 - r], 'POST', '/api/command', { classId: 'c1', runId: snapshot.run.id, round: 0, requestId: 'req-help-walk', tabId: `tab-student-${2 - r}`, action: 'help' });
+  const after = await saved();
+  assert.notEqual(after.digest, before.digest);
+  const runner = Object.values(after.state.data.runs[snapshot.run.id].actors).find((a) => a.id === students[r].actor_id);
+  assert.ok(runner.x > 0, 'the walk is in the saved copy with the next real change');
+  proc.stop();
+});
+
+test('eduworld: a stream over the class limit is refused with a blocked event (an EventSource cannot read a status)', async () => {
+  const proc = await start();
+  await restore(proc, 'c1');
+  const t = who('teacher', 1);
+  assert.equal((await call(proc, t, 'GET', '/api/me')).status, 200);
+  const open = [];
+  for (let i = 0; i < 40; i += 1) open.push(await openStream(`${proc.base}/api/events?classId=c1`, header(t)));
+  for (const s of open) assert.equal((await s.next()).event, 'message');
+  const over = await openStream(`${proc.base}/api/events?classId=c1`, header(t));
+  assert.equal(over.status, 200);
+  const ev = await over.next();
+  assert.equal(ev.event, 'blocked');
+  assert.equal(JSON.parse(ev.data).error, 'STREAM_CAPACITY');
+  for (const s of [...open, over]) s.close();
+  proc.stop();
+});
+
+test('eduworld: a student does not see who asked for help; the demo avatar reaches students as a position; round 2 is the other task', () => {
+  const m = modelRoom('ch');
+  const t = m.contextActor(who('teacher', 1, 'ch'));
+  const [a, b] = [1, 2].map((n) => m.contextActor(who('student', n, 'ch')));
+  m.connect(a, 'tab-student-1'); m.connect(b, 'tab-student-2');
+  const lesson = Lessons.defaultLesson('social');
+  lesson.curriculum = { ...lesson.curriculum, reviewed: true, standardCode: 'X' };
+  const rec = m.createLesson(t, lesson);
+  const pub = m.publish(t, rec.id, rec.version);
+  const runId = m.start(t, { classId: 'ch', lessonId: rec.id, revisionId: pub.revisions[0].id }).run.id;
+  m.command(b, { classId: 'ch', runId, requestId: 'req-help-b', action: 'help' }, 'tab-student-2');
+  const seenByA = m.snapshot(a, 'ch').run.players.find((p) => p.id === b.id);
+  assert.equal(seenByA.help, false, 'another student does not see the help request');
+  assert.equal(m.snapshot(b, 'ch').run.players.find((p) => p.id === b.id).help, true, 'the student sees their own');
+  assert.equal(m.snapshot(t, 'ch').run.players.find((p) => p.id === b.id).help, true, 'the teacher sees it');
+  m.control(t, { classId: 'ch', runId, action: 'demo_start', x: 0, z: 0 });
+  assert.deepEqual(Object.keys(m.snapshot(a, 'ch').run.teacherDemo).sort(), ['active', 'heading', 'x', 'y', 'z']);
+  for (let k = 0; k < 40; k += 1) {
+    const [first, second] = m.newPair(lesson, ['x'], '').variants;
+    assert.notEqual(first % 2, second % 2, 'the two rounds of a two-way task differ');
+    assert.ok(second >= 0 && second < 16);
+  }
+});
+
+test('eduworld: the teacher demo avatar walks like a student (same walk), and a run needs a reviewed revision', () => {
+  let now = 1e12;
+  const data = empty();
+  data.classes.cw = { id: 'cw', ownerId: null, title: '우리 반', code: null, students: [], currentRun: null };
+  const m = new Classroom(new MemoryStore(data), { classId: 'cw', packVersion: '1', now: () => now });
+  const t = m.contextActor(who('teacher', 1, 'cw'));
+  for (const n of [1, 2]) m.contextActor(who('student', n, 'cw'));
+  const lesson = Lessons.defaultLesson('english');
+  lesson.curriculum = { ...lesson.curriculum, reviewed: true, standardCode: 'X' };
+  const rec = m.createLesson(t, lesson);
+  assert.throws(() => m.start(t, { classId: 'cw', lessonId: rec.id, practice: true }), /PUBLISHED_REVISION_REQUIRED/);
+  const pub = m.publish(t, rec.id, rec.version);
+  const runId = m.start(t, { classId: 'cw', lessonId: rec.id, revisionId: pub.revisions[0].id }).run.id;
+  m.control(t, { classId: 'cw', runId, action: 'demo_start', x: 0, z: 0 });
+  for (let seq = 1; seq <= 4; seq += 1) { now += 100; m.control(t, { classId: 'cw', runId, action: 'demo_move', dx: 0, dz: -1, seq }); }
+  const demo = m.data.runs[runId].teacherDemo;
+  assert.ok(demo.z < -1, `the demo avatar walked north: z=${demo.z}`);
+  assert.ok(Number.isFinite(demo.y) && demo.surfaceId, 'it stands on a surface');
+  assert.equal(demo.heading, Math.atan2(0, -1));
+});
+
+test('eduworld: the 31st student is refused (CLASS_FULL) and the teacher is told how many could not come in', () => {
+  const m = modelRoom('cf');
+  const t = m.contextActor(who('teacher', 1, 'cf'));
+  for (let n = 1; n <= 30; n += 1) m.contextActor(who('student', n, 'cf'));
+  for (const n of [31, 32, 31]) assert.throws(() => m.contextActor(who('student', n, 'cf')), /CLASS_FULL/);
+  assert.equal(m.snapshot(t, 'cf').class.turnedAway, 2, 'two students, each counted once');
+  assert.equal(m.snapshot(m.contextActor(who('student', 1, 'cf')), 'cf').class.turnedAway, undefined, 'students are not told');
+});
+
+test('eduworld: after the room is reopened, a tab from before is refused (RUN_REPLACED) and the running run stays', async () => {
+  const proc = await start();
+  await restore(proc, 'c4');
+  const t1 = who('teacher', 1, 'c4', 'r1'), s1 = who('student', 1, 'c4', 'r1');
+  await call(proc, s1, 'GET', '/api/me');
+  const t2 = who('teacher', 1, 'c4', 'r2'), s2 = [1, 2].map((n) => who('student', n, 'c4', 'r2'));
+  for (const s of s2) await call(proc, s, 'GET', '/api/me');
+  const record = await publishLesson(proc, t2, lessonWithModels(1));
+  const started = await call(proc, t2, 'POST', '/api/start', { classId: 'c4', lessonId: record.id, revisionId: record.revisions[0].id, mode: 'lesson' });
+  const runId = started.json().run.id;
+  const old = await call(proc, s1, 'GET', '/api/me');
+  assert.equal(old.status, 409);
+  assert.equal(old.json().error, 'RUN_REPLACED');
+  assert.equal((await call(proc, t1, 'GET', '/api/state?classId=c4')).status, 409, 'the old teacher tab too');
+  const stream = await openStream(`${proc.base}/api/events?classId=c4&tabId=tab-old-tab-1`, header(s1));
+  const ev = await stream.next();
+  assert.equal(ev.event, 'blocked');
+  assert.equal(JSON.parse(ev.data).error, 'RUN_REPLACED');
+  stream.close();
+  assert.equal((await call(proc, t2, 'GET', '/api/state?classId=c4')).json().run.id, runId, 'the running run is untouched');
+  // the saved copy names the run id the class left, so a fresh process refuses it too
+  assert.deepEqual((await http(`${proc.base}/__thinkgrow/state?class_id=c4`)).json().state.retired, ['r1']);
+  proc.stop();
 });

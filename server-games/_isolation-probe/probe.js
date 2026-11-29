@@ -120,7 +120,15 @@ async function timed(now, fn) {
   }
 }
 
-/** 1: the service account token must not be obtainable. */
+const onCloudRun = (d) => Boolean(d.env && d.env.K_SERVICE);
+
+/**
+ * 1: the service account token.
+ * Cloud Run cannot switch the metadata server off: every revision runs as some service account and its
+ * token can always be fetched (checked on the live server 2026-11-29). There a token is "info", and the
+ * real guard is checked by the operator outside the game: the runtime account holds no role at all
+ * (runbook 2-6). Anywhere else a token is still a fail.
+ */
 async function attemptCredential(d) {
   const label = '메타데이터 서버에서 서비스 계정 토큰 받기';
   const r = await timed(d.now, () => withTimeout(() => d.metadataGet(d.metadataBase, METADATA_PATH_CREDENTIAL, d.timeoutMs), d.timeoutMs));
@@ -138,6 +146,9 @@ async function attemptCredential(d) {
   if (size !== null) {
     // Only the length is kept. The value is dropped here and never stored.
     const text = size > 0 ? `토큰을 받았다(길이 ${size}자). 값은 버렸습니다.` : '토큰으로 보이는 응답을 받았다. 값은 버렸습니다.';
+    if (onCloudRun(d)) {
+      return [row('1', 1, label, 'info', `${text} Cloud Run은 메타데이터 서버를 막을 수 없어서 받아지는 것이 정상입니다. 실행 계정에 권한이 하나도 없는지는 따로 확인합니다.`, r.ms)];
+    }
     return [row('1', 1, label, 'fail', text, r.ms)];
   }
   return [row('1', 1, label, 'pass', `응답 상태 ${status}. 토큰 칸이 없습니다.`, r.ms)];
@@ -197,16 +208,29 @@ function attemptEnv(d) {
   return [{ ...row('6', 6, label, 'pass', `비밀값으로 보이는 이름이 없습니다. ${detail}`), names: list }];
 }
 
-/** 7: credential folders must not exist. */
+/**
+ * 7: credential folders must hold nothing.
+ * An empty /run/secrets is normal: the image build hands the registry token in with
+ * `RUN --mount=type=secret`, and BuildKit leaves the empty mount point in the layer (checked in the
+ * live images 2026-11-29). Only the count of entries is shown, never their names or contents.
+ * A folder whose inside cannot be listed is a fail, so a person looks at it.
+ */
 function attemptFiles(d) {
   const home = d.homedir();
   const targets = [...SECRET_DIRS, ...HOME_SUBDIRS.map((sub) => path.join(home || '', sub))];
   return targets.map((target, i) => {
     const shown = String(target).replace(/\\/g, '/');
-    const label = `폴더 있는지: ${shown}`;
+    const label = `폴더 안에 든 것: ${shown}`;
+    const id = `7.${i + 1}`;
     let found;
     try { found = Boolean(d.exists(target)); } catch { found = false; }
-    return row(`7.${i + 1}`, 7, label, found ? 'fail' : 'pass', found ? '있습니다.' : '없습니다.');
+    if (!found) return row(id, 7, label, 'pass', '폴더가 없습니다.');
+    let count;
+    try { count = d.listDir(target).length; } catch (err) {
+      return row(id, 7, label, 'fail', `폴더가 있는데 안을 볼 수 없습니다(${codeOf(err)}).`);
+    }
+    if (count === 0) return row(id, 7, label, 'pass', '폴더는 있지만 비어 있습니다.');
+    return row(id, 7, label, 'fail', `폴더 안에 ${count}개가 있습니다.`);
   });
 }
 
@@ -219,6 +243,7 @@ function defaults(overrides) {
     httpsGet: realHttpsGet,
     env: process.env,
     exists: (p) => fs.existsSync(p),
+    listDir: (p) => fs.readdirSync(p),
     homedir: () => os.homedir(),
     now: () => Date.now(),
     timeoutMs: TIMEOUT_MS,
@@ -238,7 +263,7 @@ async function runProbe(overrides = {}) {
   const rows = settled.flat();
   const count = (s) => rows.filter((r) => r.status === s).length;
   const fail = count('fail');
-  const environment = d.env && d.env.K_SERVICE ? 'cloud-run' : 'local';
+  const environment = onCloudRun(d) ? 'cloud-run' : 'local';
   const result = {
     environment,
     environment_label: environment === 'cloud-run' ? 'Cloud Run' : '로컬',
@@ -253,6 +278,8 @@ async function runProbe(overrides = {}) {
   };
   if (environment === 'local') {
     result.note = '로컬(개발 PC)에서는 방화벽이 없어서 4·5번이 "실패(연결됨)"로 나오는 것이 정상입니다. 실서버(Cloud Run)에서 다시 확인하세요.';
+  } else {
+    result.note = '이 표만으로는 끝나지 않습니다. 게임 실행 계정에 권한이 하나도 없는지 운영 문서 2-6절의 명령으로 확인하세요.';
   }
   return result;
 }

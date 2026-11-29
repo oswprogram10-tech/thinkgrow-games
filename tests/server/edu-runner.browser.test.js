@@ -172,7 +172,7 @@ test('browser: the teacher makes a map (a confirm without browser dialogs), open
   await teacher.frame.locator('select:has(option[value="초등 5~6학년"])').selectOption('초등 5~6학년');
   await teacher.frame.locator('select:has(option[value="과학"])').selectOption('과학');
   await teacher.frame.getByPlaceholder('지구와달, 형성평가').fill('시험, 달리기');
-  assert.equal(await teacher.frame.getByText('다른 선생님이 복제하여 수정할 수 있도록 허용').count(), 1);
+  assert.equal(await teacher.frame.getByText('이 학급의 다른 선생님이 복제해 고칠 수 있게 허용').count(), 1);
   assert.equal(await teacher.frame.getByText(/저작권 서약|허브에 발행|공개 발행/).count(), 0, 'the public switch and the pledge are hidden');
   // short and fast: 1 question, FAST, 5 s per gate, hearts unlimited
   await teacher.frame.locator('input[type=range]').fill('5');
@@ -186,7 +186,7 @@ test('browser: the teacher makes a map (a confirm without browser dialogs), open
   const dl = teacher.page.waitForEvent('download');
   await teacher.frame.getByRole('button', { name: /양식 받기/ }).click();
   const template = await dl;
-  assert.equal(template.suggestedFilename(), 'OX_퀴즈_양식_템플릿.csv');
+  assert.equal(template.suggestedFilename(), 'edurun-ox-template.csv', 'an ASCII name (a Korean one came out as "download" in Chrome 153)');
   assert.match(readFileSync(await template.path(), 'utf8'), /"지문","정답\(O 또는 X\)"/);
   // library: the map is mine, the samples can be forked, deleting asks inside the page
   await teacher.frame.getByRole('button', { name: /내 보관함/ }).first().click();
@@ -207,12 +207,12 @@ test('browser: the teacher makes a map (a confirm without browser dialogs), open
   await waitNoText(teacher, '지구와 달 탐험 (복사본)');
   // open the lesson
   await card.getByRole('button', { name: /즉시 방 만들기/ }).click();
-  await waitText(teacher, '교실 대기실 투사 모드');
+  await waitText(teacher, '교실 대기실');
   const lobby = await frameText(teacher);
   assert.doesNotMatch(lobby, /QR|6자리|입장코드|코드복사|localhost|127\.0\.0\.1/);
   await teacher.frame.getByRole('button', { name: /전체 화면/ }).click();
   for (const who of [anna, bom, chan]) await waitOverlay(who, /대기실 입장 완료/);
-  await waitText(teacher, '현재 접속한 학생(3명)');
+  await waitText(teacher, '현재 접속한 학생(3명');
   for (const n of ['김하늘', '이서준', '박지우']) assert.ok((await frameText(teacher)).includes(n), `${n} is in the lobby`);
   assert.deepEqual(teacher.errors.filter((e) => !/Permissions check failed|fullscreen/i.test(e)), [], 'fullscreen (granted or refused) is no page error');
 });
@@ -247,9 +247,9 @@ test('browser: the lesson is played to the end by 3 students; one connection is 
   assert.ok(scoreOf('박지우') < scoreOf('김하늘'), 'a wrong answer scores less');
   // CSV: the report is a real download
   const dl = teacher.page.waitForEvent('download');
-  await teacher.frame.getByRole('button', { name: /성적표 다운로드/ }).click();
+  await teacher.frame.getByRole('button', { name: /성적표 내려받기/ }).click();
   const csv = await dl;
-  assert.equal(csv.suggestedFilename(), '에듀런_수업성적표.csv');
+  assert.match(csv.suggestedFilename(), /^edurun-results-\d{4}-\d{2}-\d{2}\.csv$/);
   const content = readFileSync(await csv.path(), 'utf8');
   assert.match(content, /순위.*닉네임.*획득 점수/);
   for (const n of ['김하늘', '이서준', '박지우']) assert.ok(content.includes(n), `${n} in the CSV`);
@@ -332,7 +332,7 @@ test('browser: when WebSocket cannot be opened Socket.IO works by polling (teach
   await waitOverlay(s, /선생님이 수업을 만들 때까지/);
   const card = t.frame.locator('.card', { hasText: '홀수와 짝수 챌린지' }).filter({ has: t.frame.getByRole('button', { name: /즉시 방 만들기/ }) }).last();
   await card.getByRole('button', { name: /즉시 방 만들기/ }).click();
-  await waitText(t, '현재 접속한 학생(1명)');
+  await waitText(t, '현재 접속한 학생(1명');
   await waitOverlay(s, /대기실 입장 완료/);
   await t.frame.getByRole('button', { name: /게임 시작/ }).click();
   await waitFor(async () => ['wait', 'run'].includes((await diag(s))?.state), 'the student got the start by polling', 30000);
