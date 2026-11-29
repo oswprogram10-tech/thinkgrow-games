@@ -822,12 +822,26 @@ test('eduworld people: one in a room stands breathing, waves as a talk starts, t
   assert.ok(view.face('my-person-1', { x: 1, z: 3 }));
   assert.equal(person.playing(), 'wave');
   assert.ok(Math.abs(group.rotation.y + Math.PI / 2) < 1e-6, 'it looks toward +z, the student (its own turn is +90°)');
-  for (let i = 0; i < 200 && person.playing() === 'wave'; i++) view.animate(model, .1);
+  // the clips hold the whole body through the wave and into talking (a wave let go at its end left it half at rest)
+  let least = 1;
+  for (let i = 0; i < 400 && person.playing() === 'wave'; i++) { view.animate(model, .02); least = Math.min(least, person.weight()); }
   assert.equal(person.playing(), 'talk');
+  for (let i = 0; i < 25; i++) { view.animate(model, .02); least = Math.min(least, person.weight()); }
+  assert.ok(least > .99, `the clips' weight fell to ${least}`);
   view.face('my-person-1', null);
   assert.equal(person.playing(), 'idle');
   assert.equal(group.rotation.y, 0);
   // letting the room go stops its people
   view.release(model);
   assert.equal(model.people.size, 0);
+  // a talk started before the person came: as they come, they turn and wave; the card closed with the room not on
+  // screen: drawn again, they stand as placed
+  const late = new (interiorView({ assets }).V)(), again = late.boxModel(room);
+  late.cache.set(room.id, again); late.activeProfile = room.id;
+  assert.equal(late.face('my-person-1', { x: 1, z: 3 }), false, 'not here yet');
+  await new Promise((done) => setImmediate(done));
+  assert.equal(again.people.get('my-person-1').playing(), 'wave');
+  late.activeProfile = 'elsewhere'; late.face('my-person-1', null); late.activeProfile = room.id; late.sync(again);
+  assert.equal(again.people.get('my-person-1').playing(), 'idle');
+  assert.equal(again.scene.children.find((g) => g.name === 'prop-my-person-1').rotation.y, 0);
 });

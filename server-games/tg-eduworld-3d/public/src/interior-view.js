@@ -71,7 +71,9 @@
   const mixer=new T.AnimationMixer(body),actions={},meshes=[];
   for(const name of ['idle','talk','wave']){const clip=source.animations.find(c=>c.name===name);if(clip)actions[name]=mixer.clipAction(clip);}
   if(!actions.idle)return null;
-  if(actions.wave){actions.wave.setLoop(T.LoopOnce,1);actions.wave.clampWhenFinished=false;}
+  // (held on its last pose as it ends, so it fades into what comes next: let go, it would weigh nothing at once and the
+  // body would blend toward its rest pose, arms out, while the next clip fades in)
+  if(actions.wave){actions.wave.setLoop(T.LoopOnce,1);actions.wave.clampWhenFinished=true;}
   // (a bent body is drawn where its bones are: its points at rest say nothing of where it is, so it is never culled)
   body.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.userData.box=box;meshes.push(o);}});
   let current=actions.idle,talking=false,waving=false;
@@ -82,6 +84,8 @@
    talk(on){on=Boolean(on);if(on===talking)return;talking=on;if(on&&actions.wave){waving=true;fade(actions.wave);}else{waving=false;fade(on?actions.talk||actions.idle:actions.idle);}},
    update(delta){mixer.update(Math.min(delta||0,.1));},
    playing(){return Object.keys(actions).find(name=>actions[name]===current)||null;},
+   // (how much of the body the clips hold: under 1, the rest is its rest pose)
+   weight(){return Object.values(actions).reduce((sum,a)=>sum+(a.isScheduled()?a.getEffectiveWeight():0),0);},
    dispose(){mixer.stopAllAction();mixer.uncacheRoot(body);body.traverse(o=>o.skeleton?.dispose());}};
  }
  class InteriorView{
@@ -135,9 +139,11 @@
      const group=new T.Group();group.name='prop-'+m.id;group.position.set(m.x,0,m.z);group.userData.rotation=m.rotation*Math.PI/180;
      // (a person made to move: its own bones and clips, played each frame; see moving)
      const person=spec.animated&&source.animations?.length?moving(source,s,m.rotation*Math.PI/180,{x:m.x,z:m.z,width:spec.collision.width*m.scale,depth:spec.collision.depth*m.scale,height:spec.collision.height*m.scale}):null;
+     if(spec.animated&&!person){for(const part of source.meshes){part.geometry.dispose();part.material.map?.dispose();part.material.dispose();}model.props[m.id]='failed';return;} // (no clips: drawn still it would stand arms out; the box stays)
      if(person){group.add(person.body);meshes.push(...person.meshes);(model.people||(model.people=new Map())).set(m.id,person);}
      else for(const part of source.meshes){const mesh=new T.Mesh(part.geometry,part.material);mesh.matrix.copy(placement).multiply(part.matrixWorld);mesh.matrixAutoUpdate=false;group.add(mesh);meshes.push(mesh);}
      const stand=scene.getObjectByName('model-'+m.id);if(stand)stand.visible=false;scene.add(group);model.props[m.id]='ready';
+     if(person)this.sync(model); // (a talk started before they came: they turn and talk now)
     }).catch(()=>{model.props[m.id]='failed';});}
    // the stairs (step 8): which floors they go to, over them
    if(p.stairs&&typeof document!=='undefined'){const text=[p.stairs.up&&'↑ '+S.levelName(p.stairs.up),p.stairs.down&&'↓ '+S.levelName(p.stairs.down)].filter(Boolean).join('  '),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
@@ -148,9 +154,15 @@
   }
   // a person in the room on screen turns to look at a point (the student talking with them); null: back as placed
   // (a person made to move also waves and talks: see moving)
-  face(id,point){const model=this.activeProfile&&this.cache.get(this.activeProfile),group=model?.scene.getObjectByName('prop-'+id);if(!group)return false;
+  // (the talk is remembered (one card at a time): a person who comes after it starts, and the people of a room drawn
+  // again after the card closed elsewhere, are put right by sync)
+  face(id,point){this.talkingTo=point?{id,point:{x:point.x,z:point.z}}:null;const model=this.activeProfile&&this.cache.get(this.activeProfile),group=model?.scene.getObjectByName('prop-'+id);if(!group)return false;
    model.people?.get(id)?.talk(Boolean(point));
    group.rotation.y=point?Math.atan2(point.x-group.position.x,point.z-group.position.z)-group.userData.rotation:0;return true;}
+  // the people of a room on screen as the talk now is: the one talked with turned and talking, the others as placed
+  sync(model){if(!model?.people||this.cache.get(this.activeProfile)!==model)return;const to=this.talkingTo;
+   for(const [id,person]of model.people){const group=model.scene.getObjectByName('prop-'+id);if(!group)continue;const on=Boolean(to&&to.id===id);person.talk(on);
+    group.rotation.y=on?Math.atan2(to.point.x-group.position.x,to.point.z-group.position.z)-group.userData.rotation:0;}}
   dress(p,piece,model){
    // (a piece the teacher added from the room's own pieces has no recipe: its kind is the piece, its boxes 'added-<id>')
    if(!piece.recipe&&piece.source==='added'&&!piece.assetId&&S.ADD_PIECES?.includes(piece.kind))piece={...piece,recipe:{piece:piece.kind,args:[]}};
@@ -188,7 +200,7 @@
    // (a basement: no daylight, a little darker, still bright enough to see things by)
    this.clearScene();this.scene=new T.Scene();this.scene.background=new T.Color(p.basement?0xc9c6bc:0xe6e5d9);
    this.scene.add(new T.HemisphereLight(0xfff8e9,0x9eaa9a,p.basement?.68:.8));const sun=new T.DirectionalLight(p.basement?0xfff1d6:0xffffff,p.basement?.32:.45);sun.position.set(-4,9,5);this.scene.add(sun);
-   this.scene.add(model.scene);this.lastSpace=entry.spaceId;this.activeProfile=p.id;this.zoomBase=host?.zoom||1;this.trim(p.id);return true;
+   this.scene.add(model.scene);this.lastSpace=entry.spaceId;this.activeProfile=p.id;this.sync(model);this.zoomBase=host?.zoom||1;this.trim(p.id);return true;
   }
   place(p,yaw,tilt,distance,center={x:0,z:0}){const centerY=p.height/3;this.camera.position.set(center.x+Math.sin(yaw)*Math.cos(tilt)*distance,centerY+Math.sin(tilt)*distance,center.z+Math.cos(yaw)*Math.cos(tilt)*distance);this.camera.lookAt(center.x,centerY,center.z);this.camera.updateMatrixWorld(true);}
   // the lesson's places in this room: a ring on the floor and the name above it; the task's goal ringed brighter
