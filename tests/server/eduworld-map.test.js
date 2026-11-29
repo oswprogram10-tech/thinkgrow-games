@@ -357,12 +357,12 @@ test('eduworld view: the room textures the game ships are the CC0 files in asset
 });
 
 // interior-view.js drawn without a page: three.js itself, the document only as far as adding a script
-function interiorView({ scriptFails = false } = {}) {
+function interiorView({ scriptFails = false, assets = { get: () => null } } = {}) {
   const THREE = require(join(SRC, '..', 'vendor', 'three.min.js')), timers = [], tags = [];
   const document = { head: { appendChild(tag) { tags.push(tag); if (scriptFails) tag.onerror(); } }, createElement: () => ({ remove() {} }) };
-  const win = { THREE, EduSpaces: { levelName: (l) => l }, EduAssets: { get: () => null } };
+  const win = { THREE, EduSpaces: require(join(SRC, 'spaces.js')), EduAssets: assets };
   vm.runInContext(readFileSync(join(SRC, 'interior-view.js'), 'utf8'), vm.createContext({ window: win, document, setTimeout: (fn, ms) => timers.push({ fn, ms }), console }));
-  return { V: win.EduInteriorView, timers, tags };
+  return { V: win.EduInteriorView, timers, tags, THREE };
 }
 const cafeRoom = (extra = {}) => ({ id: 'gen-test', version: 1, generated: true, width: 8, depth: 6, rooms: [{ id: 'r1', use: 'cafe', x: 0, z: 0, width: 8, depth: 6 }],
   boxes: [{ name: 'floor', x: 0, y: -.12, z: 0, width: 8, depth: 6, height: .12, color: '#D9CDB2' }, { name: 'wall-north', x: 0, z: -3, width: 8, depth: .15, height: 3, color: '#EEE4CF' },
@@ -712,4 +712,49 @@ test('eduworld person camera: keys turn with the camera; boxes in the way are fo
   const wall = P.blocker([{ x: 0, z: 0, w: 8, d: .2, angle: Math.PI / 2, bottom: 0, top: 3 }]);
   assert.equal(wall({ x: 1, y: 1, z: -5 }, { x: 1, y: 1, z: 5 }), null);
   assert.ok(Math.abs(wall({ x: -5, y: 1, z: 2 }, { x: 5, y: 1, z: 2 }) - .49) < 1e-9);
+});
+
+test('eduworld view: a made room\'s pieces are drawn as library models in their place: a row along a shelf, one bed, a chair turned to its table', async () => {
+  const S = require(join(SRC, 'spaces.js')), catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  const specOf = (id) => { const r = catalog.assets.find((a) => a[f('id')] === id); return r && { id, glb: { hash: r[f('hash')], modelScale: 1 }, collision: { width: r[f('collisionWidth')], depth: r[f('collisionDepth')] } }; };
+  const disposed = [];
+  let THREE;
+  const assets = { get: specOf, loadModel: () => { const geometry = new THREE.BoxGeometry(1, 1, 1); geometry.dispose = () => disposed.push('geometry'); return Promise.resolve({ meshes: [new THREE.Mesh(geometry, new THREE.MeshBasicMaterial())] }); } };
+  const made = interiorView({ assets }); THREE = made.THREE;
+  const box = (name, x, z, width, depth, height, y = 0) => ({ name, x, z, width, depth, height, y, color: '#C6AA7D' });
+  const room = cafeRoom({ id: 'gen-dress', width: 8, depth: 6, rooms: [{ id: 'r1', use: 'library', x: 0, z: 0, width: 8, depth: 6 }],
+    pieces: [
+      { id: 'books-back-0', source: 'generated', x: 0, z: -2.6, width: 2.2, depth: .5, rotation: 0, recipe: { piece: 'shelf', args: [2.2, '+z'] } },
+      { id: 'reading-0', source: 'generated', x: 0, z: 0, width: 1.7, depth: 1.1, rotation: 0, recipe: { piece: 'table', args: [1.7, 1.1] } },
+      { id: 'seat-0', source: 'generated', x: 0, z: 1.1, width: .45, depth: .45, rotation: 0, recipe: { piece: 'stool', args: [] } },
+      { id: 'crate-0', source: 'generated', x: 3, z: 2, width: 1, depth: 1, rotation: 0, recipe: { piece: 'crate', args: [1] } }],
+    boxes: [...cafeRoom().boxes, box('books-back-0-case', 0, -2.6, 2.2, .5, 1.85), box('reading-0-top', 0, 0, 1.7, 1.1, .12, .72), box('seat-0', 0, 1.1, .45, .45, .45), box('crate-0', 3, 2, 1, 1, .85)] });
+  const view = new made.V(), model = view.boxModel(room);
+  await new Promise((done) => setImmediate(done));
+  const group = (n) => model.scene.children.find((g) => g.name === n);
+  assert.deepEqual({ ...model.props }, { 'books-back-0': 'ready', 'reading-0': 'ready', 'seat-0': 'ready' }, 'a crate keeps its box');
+  assert.equal(group('prop-books-back-0').children.length, 2, 'a 2.2 long shelf: two bookcases in a row');
+  assert.equal(group('prop-reading-0').children.length, 1);
+  assert.equal(group('books-back-0-case').visible, false, 'the shelf box gives way to the models');
+  assert.equal(group('crate-0').visible, true);
+  // the chair at +z of the table looks toward it (-z): its turn is half a circle
+  const chair = group('prop-seat-0').children[0], q = new THREE.Quaternion(); chair.matrix.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+  assert.ok(Math.abs(Math.abs(new THREE.Euler().setFromQuaternion(q).y) - Math.PI) < 1e-6 || Math.abs(new THREE.Euler().setFromQuaternion(q, 'YXZ').y) > 3.1, 'the chair faces its table');
+  assert.equal(S.dressOf({ id: 'bed-0', recipe: { piece: 'bed' } }, 'clinic').role, 'care-bed');
+  assert.equal(S.dressOf({ id: 'x', recipe: { piece: 'shelf' }, assetId: 'model:a' }, 'library'), null, 'a teacher\'s catalog piece is a model already');
+  // the models are shared: letting the room go leaves them
+  view.release(model);
+  assert.equal(disposed.length, 0);
+});
+
+test('eduworld view: every furniture model is in the catalog, faces +z by the library\'s rule, and fits indoors', () => {
+  const S = require(join(SRC, 'spaces.js')), catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  const ids = new Set(catalog.assets.map((r) => r[f('id')]));
+  for (const id of S.DRESS_IDS) {
+    assert.ok(ids.has(id), id);
+    const r = catalog.assets.find((a) => a[f('id')] === id);
+    assert.equal(r[f('category')], 'prop', id);
+    assert.ok(r[f('collisionWidth')] <= 2.7 && r[f('collisionDepth')] <= 2.1 && r[f('height')] <= 2, id + ' fits a room');
+  }
+  for (const [recipe, rule] of Object.entries(S.DRESS_RULES)) for (const role of Object.values(rule)) assert.ok(S.DRESS_MODELS[role]?.length, `${recipe}: ${role}`);
 });

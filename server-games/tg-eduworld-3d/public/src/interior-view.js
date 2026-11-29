@@ -42,6 +42,27 @@
  // a box's texture coordinates in tiles (the top face: x across, z down; the front: x across, y up)
  function tiles(geometry,u,v){const uv=geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*u,uv.getY(i)*v);return geometry;}
  const darker=(color,k)=>new T.Color(color).multiplyScalar(k).convertSRGBToLinear();
+ // The furniture of a made room (spaces.js dressOf; docs/plans/eduworld-3d-interior-furniture-2026-11-29.md): each
+ // library model loads once and is shared by every room and piece (its meshes are not disposed with a room).
+ const furniture=new Map(); // spec id -> Promise of the loaded model
+ const sharedModel=spec=>{if(!furniture.has(spec.id))furniture.set(spec.id,window.EduAssets.loadModel(spec).catch(error=>{furniture.delete(spec.id);throw error;}));return furniture.get(spec.id);};
+ const FACE={'+z':0,'+x':Math.PI/2,'-z':Math.PI,'-x':-Math.PI/2};
+ // the roles that stand in a row along a long piece (a shelf, seats, a counter, a board); the others are one model,
+ // as large as fits; a board hangs on the wall, its depth is not the piece's
+ const ROWS=new Set(['bookcase','gondola','rack','vitrine','waiting-seat','gallery-bench','bar-counter','kitchen','cashier','info-desk','chalkboard','whiteboard','pinboard']),BOARDS=new Set(['chalkboard','whiteboard','pinboard']);
+ // which way a piece's model looks (its front is its +z side; three.js turns +z toward +x by a quarter turn, as
+ // spaces.js turns a piece): a shelf as made; a bed, sofa or bench as made (their backs toward -z), turned with the
+ // piece; a board or counter away from the wall it stands by; a chair toward the table it is at; a long table across
+ function facing(piece,p,b){
+  const recipe=piece.recipe.piece,turn=(piece.rotation||0)*Math.PI/180;
+  if(recipe==='shelf'&&FACE[piece.recipe.args?.[1]]!==undefined)return FACE[piece.recipe.args[1]]+turn;
+  if(recipe==='bed'||recipe==='sofa'||recipe==='bench')return turn;
+  if(recipe==='board'||recipe==='counter'){const w=p.width/2,d=p.depth/2,near=[[b.z0+d,0],[d-b.z1,Math.PI],[b.x0+w,Math.PI/2],[w-b.x1,-Math.PI/2]].sort((a,c)=>a[0]-c[0])[0];return near[0]<=.9?near[1]:0;}
+  if(recipe==='stool'){const at=(p.pieces||[]).filter(o=>o!==piece&&/^(table|counter)$/.test(o.recipe?.piece||'')).map(o=>[Math.hypot(o.x-piece.x,o.z-piece.z),o]).filter(([dist])=>dist<1.6).sort((a,c)=>a[0]-c[0])[0];
+   if(at){const a=Math.atan2(at[1].x-piece.x,at[1].z-piece.z);return Math.round(a/(Math.PI/2))*(Math.PI/2);}return 0;}
+  if(recipe==='table')return b.z1-b.z0>(b.x1-b.x0)*1.2?Math.PI/2:0;
+  return 0;
+ }
  class InteriorView{
   constructor(){this.cache=new Map();this.pending=new Map();this.controllers=new Map();this.errors=new Map();this.scene=null;this.camera=new T.PerspectiveCamera(40,1,.1,200);this.players=new Map();this.lastSpace=null;this.used=0;this.disposed=false;}
   // `source`: a room (a built-in profile, or one made for a building: generated) or a built-in profile's id
@@ -78,6 +99,8 @@
      const wall=p.boxes.find(b=>b.name==='wall-north'),mesh=new T.Mesh(tiles(new T.BoxGeometry(r.width-.16,2.86,.008),(r.width-.16)/t.size,2.86/t.size),textured(accent,material(wall?.color||'#EEE4CF').clone()));
      mesh.position.set(r.x,.14+1.43,-p.depth/2+.079);mesh.userData.accent=true;(group||scene).add(mesh);meshes.push(mesh);}}
    const model={scene,meshes,extras:{profileId:p.id,profileVersion:p.version},props:{}};
+   // the pieces the room is furnished with, as library models: in each piece's place, a row of them along a long one
+   for(const piece of p.pieces||[])this.dress(p,piece,model);
    // objects to look at (step 5): a gold marker floating over each
    for(const o of p.objects||[]){const group=new T.Group();group.name='info-'+o.id;const top=Math.max(1,...p.boxes.filter(b=>b.name==='model-'+o.id||b.name.startsWith('added-'+o.id+'-')||b.name==='added-'+o.id).map(b=>(b.y||0)+b.height));
     const talk=o.kind==='talk',mesh=new T.Mesh(talk?new T.SphereGeometry(.18,12,8):new T.OctahedronGeometry(.22),new T.MeshStandardMaterial({color:new T.Color(talk?0x4f9a8f:0xe0a43c).convertSRGBToLinear(),emissive:new T.Color(talk?0x173f39:0x6b4a10),roughness:.6}));mesh.position.set(o.x,top+.45,o.z);group.add(mesh);scene.add(group);meshes.push(mesh);}
@@ -102,7 +125,27 @@
   // a person in the room on screen turns to look at a point (the student talking with them); null: back as placed
   face(id,point){const model=this.activeProfile&&this.cache.get(this.activeProfile),group=model?.scene.getObjectByName('prop-'+id);if(!group)return false;
    group.rotation.y=point?Math.atan2(point.x-group.position.x,point.z-group.position.z)-group.userData.rotation:0;return true;}
-  release(model){model.released=true;const g=new Set(),m=new Set();for(const part of model.meshes||[]){g.add(part.geometry);m.add(part.material);}g.forEach(x=>x.dispose());m.forEach(x=>{if(!x.map?.userData?.shared)x.map?.dispose();for(const e of loaded.values())e.waiting.delete(x);x.dispose();});} // (the room textures are shared: they stay)
+  dress(p,piece,model){
+   const room=S.roomAt?.(p,piece.x,piece.z),d=S.dressOf?.(piece,room?.use),spec=d&&window.EduAssets?.get?.(d.assetId);if(!spec?.glb)return;
+   const own=n=>n===piece.id||n.startsWith(piece.id+'-'),parts=p.boxes.filter(b=>own(b.name));if(!parts.length)return;
+   const b={x0:Math.min(...parts.map(q=>q.x-q.width/2)),x1:Math.max(...parts.map(q=>q.x+q.width/2)),z0:Math.min(...parts.map(q=>q.z-q.depth/2)),z1:Math.max(...parts.map(q=>q.z+q.depth/2)),y0:Math.min(...parts.map(q=>q.y||0)),y1:Math.max(...parts.map(q=>(q.y||0)+q.height))};
+   const yaw=facing(piece,p,b),crosswise=Math.abs(Math.sin(yaw))>.5,along=crosswise?b.z1-b.z0:b.x1-b.x0,across=crosswise?b.x1-b.x0:b.z1-b.z0;
+   const W=spec.collision?.width||spec.dimensions?.width||1,D=spec.collision?.depth||spec.dimensions?.depth||1;
+   const n=ROWS.has(d.role)?Math.max(1,Math.round(along/W)):1,s=Math.max(.55,Math.min(1.35,along/(n*W),BOARDS.has(d.role)?Infinity:across/D*(n>1?1.6:1)))*(spec.glb.modelScale||spec.modelScale||1);
+   const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,turn=new T.Quaternion().setFromEuler(new T.Euler(0,yaw,0));
+   model.props[piece.id]='loading';
+   sharedModel(spec).then(source=>{
+    if(model.released)return;
+    const group=new T.Group();group.name='prop-'+piece.id; // (the editor finds the piece by this name)
+    for(let i=0;i<n;i++){const t=-along/2+along*(i+.5)/n,placement=new T.Matrix4().compose(new T.Vector3(cx+(crosswise?0:t),b.y0,cz+(crosswise?t:0)),turn,new T.Vector3(s,s,s));
+     for(const part of source.meshes){const mesh=new T.Mesh(part.geometry,part.material);mesh.matrix.copy(placement).multiply(part.matrixWorld);mesh.matrixAutoUpdate=false;
+      mesh.userData.shared=true;mesh.userData.box={x:cx,z:cz,width:b.x1-b.x0,depth:b.z1-b.z0,height:b.y1-b.y0}; // (as the piece's boxes, for what hides in front of a room)
+      group.add(mesh);model.meshes.push(mesh);}}
+    for(const g of model.scene.children)if(own(g.name))g.visible=false;
+    model.scene.add(group);model.props[piece.id]='ready';
+   }).catch(()=>{if(!model.released)model.props[piece.id]='failed';});
+  }
+  release(model){model.released=true;const g=new Set(),m=new Set();for(const part of model.meshes||[]){if(part.userData.shared)continue;g.add(part.geometry);m.add(part.material);}g.forEach(x=>x.dispose());m.forEach(x=>{if(!x.map?.userData?.shared)x.map?.dispose();for(const e of loaded.values())e.waiting.delete(x);x.dispose();});} // (the room textures are shared: they stay)
   trim(keep){while(this.cache.size>2){const victim=[...this.cache.entries()].filter(([id])=>id!==keep&&id!==this.activeProfile).sort((a,b)=>a[1].used-b[1].used)[0];if(!victim)break;this.release(victim[1]);this.cache.delete(victim[0]);}}
   clearScene(){if(!this.scene)return;for(const player of this.players.values())this.dropPlayer(player);this.players.clear();for(const model of this.cache.values())if(model.scene.parent===this.scene)this.scene.remove(model.scene);this.scene=null;}
   mount(entry,host,p=entry.profile){
@@ -195,7 +238,7 @@
     if(p.rooms?.length>1){ // (every wall, outer or between rooms, on the camera's side of the room in view is cut away)
      // (and tall furniture of the rooms in front of it: it would hide the room)
      // (a wall hides only when all of it is on that side: a long side wall stays)
-     const wall=/^(wall-|door-lintel|inner-)/.test(name),ref=wall&&part.parent.children[0]?.isMesh?part.parent.children[0]:part,c=ref.position,g=ref.geometry.parameters||{}, // (a wall's skirting and brick go as the wall goes)
+     const wall=/^(wall-|door-lintel|inner-)/.test(name),ref=wall&&part.parent.children[0]?.isMesh?part.parent.children[0]:part,c=ref.userData.box||ref.position,g=ref.userData.box||ref.geometry.parameters||{}, // (a wall's skirting and brick go as the wall goes)
       ahead=((c.x-focus.x)*dx+(c.z-focus.z)*dz)-reach,near=ahead-Math.abs(dx)*(g.width||0)/2-Math.abs(dz)*(g.depth||0)/2;
      part.visible=wall?near<-.3:!(ahead>.3&&(g.height||0)>1.2);continue;}
     part.visible=!((name.startsWith('wall-south')||name==='door-lintel')&&Math.cos(yaw)>.25)&&!(name.startsWith('wall-north')&&Math.cos(yaw)<-.25)&&!(name.startsWith('wall-east')&&Math.sin(yaw)>.25)&&!(name.startsWith('wall-west')&&Math.sin(yaw)<-.25);}
