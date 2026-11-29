@@ -126,6 +126,7 @@
   ASSET_OVERLAP:'배치한 모델끼리 겹칩니다. 서로 떨어진 자리에 두어 주세요.',
   ASSET_PLACEMENT:'건물·나무 같은 물건은 땅 위, 길에 닿지 않는 곳에 놓아 주세요.',
   ASSET_TRANSFORM:'크기와 회전 값을 확인해 주세요.',
+  ASSET_INDOOR_ONLY:'움직이는 대화 인물은 건물 안의 방에만 둘 수 있습니다.',
   ASSET_CATALOG_INVALID:'모델 목록 자료에 문제가 있습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.',
   ASSET_GROUP_UNKNOWN:'모델 종류를 알 수 없습니다. 목록에서 다시 골라 주세요.',
   ASSET_HASH_INVALID:'모델 파일 정보가 올바르지 않습니다. 페이지를 새로고침해 주세요.',

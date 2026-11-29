@@ -63,6 +63,27 @@
   if(recipe==='table')return b.z1-b.z0>(b.x1-b.x0)*1.2?Math.PI/2:0;
   return 0;
  }
+ // A person made to move (assets.js npc:*, its own loaded copy): stands with `idle`; as a student starts talking with
+ // them, waves once and then talks (`talk`) until the talk ends. Each starts its idle at its own point, so a room of
+ // them does not breathe in step. `box`: where it stands, for hiding it with the furniture in front of a room.
+ function moving(source,scale,yaw,box){
+  const body=source.scene;body.scale.setScalar(scale);body.rotation.y=yaw;
+  const mixer=new T.AnimationMixer(body),actions={},meshes=[];
+  for(const name of ['idle','talk','wave']){const clip=source.animations.find(c=>c.name===name);if(clip)actions[name]=mixer.clipAction(clip);}
+  if(!actions.idle)return null;
+  if(actions.wave){actions.wave.setLoop(T.LoopOnce,1);actions.wave.clampWhenFinished=false;}
+  // (a bent body is drawn where its bones are: its points at rest say nothing of where it is, so it is never culled)
+  body.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.userData.box=box;meshes.push(o);}});
+  let current=actions.idle,talking=false,waving=false;
+  current.play();current.time=Math.random()*current.getClip().duration;
+  const fade=next=>{if(!next||next===current)return;next.reset().play();current.crossFadeTo(next,.3,false);current=next;};
+  mixer.addEventListener('finished',event=>{if(event.action===actions.wave&&waving){waving=false;fade(talking?actions.talk||actions.idle:actions.idle);}});
+  return{body,meshes,
+   talk(on){on=Boolean(on);if(on===talking)return;talking=on;if(on&&actions.wave){waving=true;fade(actions.wave);}else{waving=false;fade(on?actions.talk||actions.idle:actions.idle);}},
+   update(delta){mixer.update(Math.min(delta||0,.1));},
+   playing(){return Object.keys(actions).find(name=>actions[name]===current)||null;},
+   dispose(){mixer.stopAllAction();mixer.uncacheRoot(body);body.traverse(o=>o.skeleton?.dispose());}};
+ }
  class InteriorView{
   constructor(){this.cache=new Map();this.pending=new Map();this.controllers=new Map();this.errors=new Map();this.scene=null;this.camera=new T.PerspectiveCamera(40,1,.1,200);this.players=new Map();this.lastSpace=null;this.used=0;this.disposed=false;}
   // `source`: a room (a built-in profile, or one made for a building: generated) or a built-in profile's id
@@ -112,7 +133,10 @@
      // (the group stands where the prop is, so a person can turn where they stand: see face)
      const s=m.scale*(spec.glb.modelScale||spec.modelScale||1),placement=new T.Matrix4().compose(new T.Vector3(0,0,0),new T.Quaternion().setFromEuler(new T.Euler(0,m.rotation*Math.PI/180,0)),new T.Vector3(s,s,s));
      const group=new T.Group();group.name='prop-'+m.id;group.position.set(m.x,0,m.z);group.userData.rotation=m.rotation*Math.PI/180;
-     for(const part of source.meshes){const mesh=new T.Mesh(part.geometry,part.material);mesh.matrix.copy(placement).multiply(part.matrixWorld);mesh.matrixAutoUpdate=false;group.add(mesh);meshes.push(mesh);}
+     // (a person made to move: its own bones and clips, played each frame; see moving)
+     const person=spec.animated&&source.animations?.length?moving(source,s,m.rotation*Math.PI/180,{x:m.x,z:m.z,width:spec.collision.width*m.scale,depth:spec.collision.depth*m.scale,height:spec.collision.height*m.scale}):null;
+     if(person){group.add(person.body);meshes.push(...person.meshes);(model.people||(model.people=new Map())).set(m.id,person);}
+     else for(const part of source.meshes){const mesh=new T.Mesh(part.geometry,part.material);mesh.matrix.copy(placement).multiply(part.matrixWorld);mesh.matrixAutoUpdate=false;group.add(mesh);meshes.push(mesh);}
      const stand=scene.getObjectByName('model-'+m.id);if(stand)stand.visible=false;scene.add(group);model.props[m.id]='ready';
     }).catch(()=>{model.props[m.id]='failed';});}
    // the stairs (step 8): which floors they go to, over them
@@ -123,7 +147,9 @@
    return model;
   }
   // a person in the room on screen turns to look at a point (the student talking with them); null: back as placed
+  // (a person made to move also waves and talks: see moving)
   face(id,point){const model=this.activeProfile&&this.cache.get(this.activeProfile),group=model?.scene.getObjectByName('prop-'+id);if(!group)return false;
+   model.people?.get(id)?.talk(Boolean(point));
    group.rotation.y=point?Math.atan2(point.x-group.position.x,point.z-group.position.z)-group.userData.rotation:0;return true;}
   dress(p,piece,model){
    // (a piece the teacher added from the room's own pieces has no recipe: its kind is the piece, its boxes 'added-<id>')
@@ -152,7 +178,9 @@
     model.scene.add(group);model.props[piece.id]='ready';
    }).catch(()=>{if(!model.released)model.props[piece.id]='failed';});
   }
-  release(model){model.released=true;const g=new Set(),m=new Set();for(const part of model.meshes||[]){if(part.userData.shared)continue;g.add(part.geometry);m.add(part.material);}g.forEach(x=>x.dispose());m.forEach(x=>{if(!x.map?.userData?.shared)x.map?.dispose();for(const e of loaded.values())e.waiting.delete(x);x.dispose();});} // (the room textures are shared: they stay)
+  // the people made to move in a room on screen, one frame on
+  animate(model,delta){if(model?.people)for(const person of model.people.values())person.update(delta);}
+  release(model){model.released=true;if(model.people){for(const person of model.people.values())person.dispose();model.people.clear();}const g=new Set(),m=new Set();for(const part of model.meshes||[]){if(part.userData.shared)continue;g.add(part.geometry);m.add(part.material);}g.forEach(x=>x.dispose());m.forEach(x=>{if(!x.map?.userData?.shared)x.map?.dispose();for(const e of loaded.values())e.waiting.delete(x);x.dispose();});} // (the room textures are shared: they stay)
   trim(keep){while(this.cache.size>2){const victim=[...this.cache.entries()].filter(([id])=>id!==keep&&id!==this.activeProfile).sort((a,b)=>a[1].used-b[1].used)[0];if(!victim)break;this.release(victim[1]);this.cache.delete(victim[0]);}}
   clearScene(){if(!this.scene)return;for(const player of this.players.values())this.dropPlayer(player);this.players.clear();for(const model of this.cache.values())if(model.scene.parent===this.scene)this.scene.remove(model.scene);this.scene=null;}
   mount(entry,host,p=entry.profile){
@@ -201,6 +229,7 @@
    if(this.activeProfile!==p.id||!this.scene||this.lastSpace!==spaceId||this.scene.children.length===0)this.mount(entry,host,p);
    // A loading scene has no loaded model yet; mount it when loading completes.
    if(!this.scene.children.some(child=>child===this.cache.get(p.id).scene))this.mount(entry,host,p);
+   this.animate(this.cache.get(p.id),delta);
    const targets=state.run.players.filter(a=>(a.spaceId||'outdoor')===spaceId&&S.levelOf(a.floorId)===level),visible=new Set(targets.map(x=>x.id));
    // (a player who left the floor is taken away; one drawn as shapes before the characters loaded is drawn again)
    for(const [id,mesh]of this.players)if(!visible.has(id)||(!mesh.userData.character&&window.EduAvatars?.ready())){this.dropPlayer(mesh);this.players.delete(id);}
@@ -258,7 +287,7 @@
    this.blockProfile=p.id;this.blockFn=window.EduPersonCamera.blocker(boxes);return this.blockFn;}
   // what the room on screen is (for the screen's metrics): its id, how many boxes, which walls show
   describe(){const model=this.activeProfile&&this.cache.get(this.activeProfile);if(!model||!this.scene)return null;
-   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,objects:model.meshes.filter(m=>/^info-/.test(m.parent?.name||'')).length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')&&m.parent.children[0]===m).map(m=>m.parent.name).sort(),textures:[...new Set(model.meshes.filter(m=>m.material?.map?.userData?.shared).map(m=>m.material.map.userData.kind))].sort(),room:this.focusRoom&&this.focusRoom.profileId===this.activeProfile?this.focusRoom.id:null,characters:[...this.players.values()].filter(p=>p.visible&&p.userData.character).length,waving:[...this.players.values()].filter(p=>p.userData.character?.playing()==='wave').length};}
+   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,objects:model.meshes.filter(m=>/^info-/.test(m.parent?.name||'')).length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')&&m.parent.children[0]===m).map(m=>m.parent.name).sort(),textures:[...new Set(model.meshes.filter(m=>m.material?.map?.userData?.shared).map(m=>m.material.map.userData.kind))].sort(),room:this.focusRoom&&this.focusRoom.profileId===this.activeProfile?this.focusRoom.id:null,characters:[...this.players.values()].filter(p=>p.visible&&p.userData.character).length,waving:[...this.players.values()].filter(p=>p.userData.character?.playing()==='wave').length,people:Object.fromEntries([...(model.people||new Map())].map(([id,person])=>[id,person.playing()]))};}
   dispose(){this.disposed=true;for(const controller of this.controllers.values())controller.abort();this.controllers.clear();this.clearScene();for(const model of this.cache.values())this.release(model);this.cache.clear();this.errors.clear();}
  }
  // (the rules, for tests: which rooms get a floor, which a wall)

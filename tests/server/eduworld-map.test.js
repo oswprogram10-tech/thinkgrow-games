@@ -779,3 +779,55 @@ test('eduworld view: furniture for a piece the teacher added, none that would no
   assert.equal(model.scene.children.find((g) => g.name === 'added-t1-top').visible, false);
   assert.equal(model.props['small-0'], undefined, 'a meeting table would have to shrink below half in a 0.9 x 0.5 place: the boxes stay');
 });
+
+test('eduworld people: the 16 made to move are built in from the pack file list, by the hash of their file in the repository', () => {
+  const A = require(join(SRC, 'assets.js')), { createHash } = require('node:crypto');
+  const people = A.list().filter((s) => s.id.startsWith('npc:'));
+  assert.equal(people.length, 16);
+  for (const s of people) {
+    const file = join(ROOT, 'assets', 'eduworld-3d', 'npcs', `ew3d-npc-${s.id.slice(4)}-v1.glb`);
+    assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), s.glb.hash, s.id);
+    assert.equal(s.libraryGroup, '인물', 'the room editor lists it with the people');
+    assert.ok(s.indoorOnly && s.animated && s.category === 'prop');
+    assert.ok(s.collision.height > 2.1 && s.collision.height < 3, s.id + ' stands taller than a student, under the walls');
+  }
+});
+
+test('eduworld people: one in a room stands breathing, waves as a talk starts, talks, and stands again as it ends', async () => {
+  const made = interiorView({ assets: null }), THREE = made.THREE, win = { THREE };
+  const loader = vm.createContext({ ...win, globalThis: win, console, TextDecoder });
+  vm.runInContext(readFileSync(join(SRC, 'glb-loader.js'), 'utf8'), loader);
+  // (the file's bytes in the loader's own ArrayBuffer: it checks what it is given)
+  const bytes = readFileSync(join(ROOT, 'assets', 'eduworld-3d', 'npcs', 'ew3d-npc-doctor-v1.glb')), buffer = vm.runInContext(`new ArrayBuffer(${bytes.byteLength})`, loader);
+  new Uint8Array(buffer).set(bytes);
+  const A = require(join(SRC, 'assets.js')), spec = A.get('npc:doctor');
+  const assets = { get: (id) => (id === 'npc:doctor' ? spec : null), loadModel: () => Promise.resolve(win.EduGLBLoader.parse(buffer, [])) };
+  const view = new (interiorView({ assets }).V)();
+  const room = cafeRoom({ id: 'gen-people', models: [{ id: 'my-person-1', assetId: 'npc:doctor', x: 1, z: 0, rotation: 90, scale: 1 }],
+    boxes: [...cafeRoom().boxes, { name: 'model-my-person-1', x: 1, z: 0, width: .7, depth: .5, height: 2.7, color: '#888888' }] });
+  const model = view.boxModel(room);
+  await new Promise((done) => setImmediate(done));
+  assert.equal(model.props['my-person-1'], 'ready');
+  const person = model.people.get('my-person-1'), group = model.scene.children.find((g) => g.name === 'prop-my-person-1');
+  assert.ok(group && person, 'drawn as a group of its own, with its clips');
+  assert.equal(person.playing(), 'idle');
+  const skinned = []; group.traverse((o) => { if (o.isSkinnedMesh) skinned.push(o); });
+  assert.ok(skinned.length && skinned.every((o) => o.frustumCulled === false && o.userData.box?.height === spec.collision.height), 'never culled; hidden by its own box');
+  // the bones move from frame to frame
+  const bone = skinned[0].skeleton.bones.find((b) => /arm/i.test(b.name)) || skinned[0].skeleton.bones[1], before = bone.quaternion.clone();
+  view.animate(model, .05); view.animate(model, .05); view.animate(model, .05);
+  assert.ok(bone.quaternion.angleTo(before) > 1e-4, 'idle moves the body');
+  // a talk: it turns to the student (face), waves once, then talks; the end of the talk stands it as before
+  view.cache.set(room.id, model); view.activeProfile = room.id;
+  assert.ok(view.face('my-person-1', { x: 1, z: 3 }));
+  assert.equal(person.playing(), 'wave');
+  assert.ok(Math.abs(group.rotation.y + Math.PI / 2) < 1e-6, 'it looks toward +z, the student (its own turn is +90°)');
+  for (let i = 0; i < 200 && person.playing() === 'wave'; i++) view.animate(model, .1);
+  assert.equal(person.playing(), 'talk');
+  view.face('my-person-1', null);
+  assert.equal(person.playing(), 'idle');
+  assert.equal(group.rotation.y, 0);
+  // letting the room go stops its people
+  view.release(model);
+  assert.equal(model.people.size, 0);
+});
