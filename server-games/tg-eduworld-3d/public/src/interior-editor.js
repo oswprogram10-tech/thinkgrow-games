@@ -175,6 +175,7 @@
     const fits=d=>{this.rooms.camera=this.camera;this.rooms.place(p,this.yaw,tilt,d);for(const x of [-p.width/2,p.width/2])for(const y of [0,p.height])for(const z of [-p.depth/2,p.depth/2]){const v=new T.Vector3(x,y,z).project(this.camera);if(Math.abs(v.x)>.92||Math.abs(v.y)>.92||v.z>1)return false;}return true;};
     let near=2,far=120;for(let i=0;i<14;i++){const mid=(near+far)/2;if(fits(mid))far=mid;else near=mid;}this.rooms.place(p,this.yaw,tilt,far);}
    const c=Math.cos(this.yaw),s=Math.sin(this.yaw);
+   if(this.model.undressed?.length){const waiting=this.model.undressed;this.model.undressed=[];for(const piece of waiting)this.rooms.dress(this.room,piece,this.model);} // (furniture whose catalog row came later)
    for(const part of this.model.meshes){const name=part.parent?.name||'';part.visible=!((name.startsWith('wall-south')||name==='door-lintel')&&c>.25)&&!(name.startsWith('wall-north')&&c<-.25)&&!(name.startsWith('wall-east')&&s>.25)&&!(name.startsWith('wall-west')&&s<-.25);}
    this.renderer.render(this.scene,this.camera);
   }

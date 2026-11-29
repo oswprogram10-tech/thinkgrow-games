@@ -126,12 +126,19 @@
   face(id,point){const model=this.activeProfile&&this.cache.get(this.activeProfile),group=model?.scene.getObjectByName('prop-'+id);if(!group)return false;
    group.rotation.y=point?Math.atan2(point.x-group.position.x,point.z-group.position.z)-group.userData.rotation:0;return true;}
   dress(p,piece,model){
-   const room=S.roomAt?.(p,piece.x,piece.z),d=S.dressOf?.(piece,room?.use),spec=d&&window.EduAssets?.get?.(d.assetId);if(!spec?.glb)return;
-   const own=n=>n===piece.id||n.startsWith(piece.id+'-'),parts=p.boxes.filter(b=>own(b.name));if(!parts.length)return;
+   // (a piece the teacher added from the room's own pieces has no recipe: its kind is the piece, its boxes 'added-<id>')
+   if(!piece.recipe&&piece.source==='added'&&!piece.assetId&&S.ADD_PIECES?.includes(piece.kind))piece={...piece,recipe:{piece:piece.kind,args:[]}};
+   const room=S.roomAt?.(p,piece.x,piece.z),d=S.dressOf?.(piece,room?.use);if(!d)return;
+   const spec=window.EduAssets?.get?.(d.assetId);
+   if(!spec){(model.undressed||(model.undressed=[])).push(piece);return;} // (its catalog row is not here yet: tried again as the room is drawn)
+   if(!spec.glb)return;
+   const name=piece.source==='added'?'added-'+piece.id:piece.id,own=n=>n===name||n.startsWith(name+'-'),parts=p.boxes.filter(b=>own(b.name));if(!parts.length)return;
    const b={x0:Math.min(...parts.map(q=>q.x-q.width/2)),x1:Math.max(...parts.map(q=>q.x+q.width/2)),z0:Math.min(...parts.map(q=>q.z-q.depth/2)),z1:Math.max(...parts.map(q=>q.z+q.depth/2)),y0:Math.min(...parts.map(q=>q.y||0)),y1:Math.max(...parts.map(q=>(q.y||0)+q.height))};
    const yaw=facing(piece,p,b),crosswise=Math.abs(Math.sin(yaw))>.5,along=crosswise?b.z1-b.z0:b.x1-b.x0,across=crosswise?b.x1-b.x0:b.z1-b.z0;
    const W=spec.collision?.width||spec.dimensions?.width||1,D=spec.collision?.depth||spec.dimensions?.depth||1;
-   const n=ROWS.has(d.role)?Math.max(1,Math.round(along/W)):1,s=Math.max(.55,Math.min(1.35,along/(n*W),BOARDS.has(d.role)?Infinity:across/D*(n>1?1.6:1)))*(spec.glb.modelScale||spec.modelScale||1);
+   // (as large as fits, at most 1.2 times its own size; one that would have to shrink below half keeps the boxes)
+   const n=ROWS.has(d.role)?Math.max(1,Math.round(along/W)):1,fit=Math.min(1.2,along/(n*W),BOARDS.has(d.role)?Infinity:across/D*(n>1?1.6:1));if(fit<.5)return;
+   const s=fit*(spec.glb.modelScale||spec.modelScale||1);
    const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,turn=new T.Quaternion().setFromEuler(new T.Euler(0,yaw,0));
    model.props[piece.id]='loading';
    sharedModel(spec).then(source=>{
@@ -234,6 +241,7 @@
    if(this.fitFrom){this.fitFrom+=(this.fitDistance-this.fitFrom)*k;if(Math.abs(this.fitFrom-this.fitDistance)<.01)this.fitFrom=null;}
    this.place(p,yaw,tilt,(this.fitFrom||this.fitDistance)/zoom,this.center);
    const dx=Math.sin(yaw),dz=Math.cos(yaw),reach=Math.abs(dx)*focus.width/2+Math.abs(dz)*focus.depth/2;
+   const shown=this.cache.get(p.id);if(shown.undressed?.length&&p.pieces){const waiting=shown.undressed;shown.undressed=[];for(const piece of waiting)this.dress(p,piece,shown);}
    for(const part of this.cache.get(p.id).meshes){const name=part.parent?.name||'';
     if(p.rooms?.length>1){ // (every wall, outer or between rooms, on the camera's side of the room in view is cut away)
      // (and tall furniture of the rooms in front of it: it would hide the room)

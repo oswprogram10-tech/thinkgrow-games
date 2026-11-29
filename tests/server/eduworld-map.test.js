@@ -758,3 +758,24 @@ test('eduworld view: every furniture model is in the catalog, faces +z by the li
   }
   for (const [recipe, rule] of Object.entries(S.DRESS_RULES)) for (const role of Object.values(rule)) assert.ok(S.DRESS_MODELS[role]?.length, `${recipe}: ${role}`);
 });
+
+test('eduworld view: furniture for a piece the teacher added, none that would not fit, and rows that come after the room', async () => {
+  const catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  let rows = false, THREE;
+  const specOf = (id) => { const r = rows && catalog.assets.find((a) => a[f('id')] === id); return r ? { id, glb: { hash: r[f('hash')], modelScale: 1 }, collision: { width: r[f('collisionWidth')], depth: r[f('collisionDepth')] } } : null; };
+  const assets = { get: specOf, loadModel: () => Promise.resolve({ meshes: [new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial())] }) };
+  const made = interiorView({ assets }); THREE = made.THREE;
+  const box = (name, x, z, width, depth, height, y = 0) => ({ name, x, z, width, depth, height, y, color: '#C6AA7D' });
+  const room = cafeRoom({ id: 'gen-added', rooms: [{ id: 'r1', use: 'meeting', x: 0, z: 0, width: 8, depth: 6 }],
+    pieces: [{ id: 't1', source: 'added', kind: 'table', x: 2, z: 1, width: 3.4, depth: 1.2, rotation: 0 }, { id: 'small-0', source: 'generated', x: -2, z: 1, width: .9, depth: .5, rotation: 0, recipe: { piece: 'table', args: [.9, .5] } }],
+    boxes: [...cafeRoom().boxes, box('added-t1-top', 2, 1, 3.4, 1.2, .12, .72), box('small-0-top', -2, 1, .9, .5, .12, .72)] });
+  const view = new made.V(), model = view.boxModel(room);
+  assert.deepEqual([...model.undressed].map((x) => String(x.id)), ['t1', 'small-0'], 'no rows yet: both wait');
+  rows = true;
+  for (const piece of model.undressed.splice(0)) view.dress(room, piece, model);
+  await new Promise((done) => setImmediate(done));
+  assert.equal(model.props.t1, 'ready', 'the added table is a meeting table');
+  assert.ok(model.scene.children.some((g) => g.name === 'prop-t1'));
+  assert.equal(model.scene.children.find((g) => g.name === 'added-t1-top').visible, false);
+  assert.equal(model.props['small-0'], undefined, 'a meeting table would have to shrink below half in a 0.9 x 0.5 place: the boxes stay');
+});
