@@ -238,7 +238,7 @@ export const ItemGraphic: React.FC<ItemGraphicProps> = ({ item }) => {
 
     case 'book_spine':
       return (
-        <div className="w-24 h-48 bg-gradient-to-r from-amber-800 via-amber-700 to-amber-900 rounded-sm border border-amber-950 shadow-md flex flex-col items-center justify-between py-4 text-amber-100">
+        <div className="w-24 h-40 bg-gradient-to-r from-amber-800 via-amber-700 to-amber-900 rounded-sm border border-amber-950 shadow-md flex flex-col items-center justify-between py-4 text-amber-100">
           <div className="w-16 h-1 border-t-2 border-b-2 border-amber-400 opacity-80" />
           <div className="writing-vertical text-xl font-bold tracking-widest text-amber-200" style={{ writingMode: 'vertical-rl' }}>
             {item.name}
@@ -270,7 +270,7 @@ export const ItemGraphic: React.FC<ItemGraphicProps> = ({ item }) => {
 
     case 'pencil':
       // Variable height based on size_value
-      const heightPx = 60 + item.size_value * 22;
+      const heightPx = 44 + item.size_value * 20;
       return (
         <div className="flex flex-col items-center drop-shadow-md" style={{ height: `${heightPx}px` }}>
           {/* Pencil Tip */}

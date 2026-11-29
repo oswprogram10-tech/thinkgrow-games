@@ -50,7 +50,7 @@ test('drawer-sort builds a package that passes the app-rule check, with the SDK 
   assert.equal(built.ok, true, built.errors.join('\n'));
   // The bundle (React) mentions network calls; the game never makes one. Nothing else may warn.
   assert.deepEqual(built.warnings.filter((w) => !/네트워크 호출은 CSP/.test(w)), []);
-  assert.equal(built.fileName, 'tg-drawer-sort-1.1.0.zip');
+  assert.equal(built.fileName, 'tg-drawer-sort-1.2.0.zip');
   assert.ok(built.files.includes('thinkgrow-game-sdk.js'), 'the SDK file is in the package');
   const check = inspectZip(built.zip);
   assert.equal(check.ok, true, check.errors.join('\n'));
@@ -145,7 +145,7 @@ const shellLog = (page) => page.evaluate(() => window.__devShell.log.map((e) => 
 
 const esc = (s) => s.replace(/["\\]/g, '\\$&');
 const itemIn = (game, name) => game.locator(`[role=button][aria-label="${esc(name)}"], [role=button][aria-label^="${esc(name)}, "]`).first();
-const drawerIn = (game, label) => game.locator(`[role=button][aria-label^="${esc(label)},"]`).first();
+const drawerIn = (game, label) => game.locator(`button[aria-label^="${esc(label)},"]`).first();
 
 async function center(locator) {
   const b = await locator.boundingBox();
@@ -154,6 +154,9 @@ async function center(locator) {
 
 /** Drag an item onto a drawer with the mouse. */
 async function drag(page, game, name, label) {
+  // Workbench and drawers scroll on their own on small screens: bring both ends into view first.
+  await drawerIn(game, label).scrollIntoViewIfNeeded();
+  await itemIn(game, name).scrollIntoViewIfNeeded();
   const from = await center(itemIn(game, name));
   const to = await center(drawerIn(game, label));
   await page.mouse.move(from.x, from.y);
@@ -231,14 +234,23 @@ test('browser: playing all ten stages: ★2 only without a wrong drop, one progr
       const card = game.getByRole('dialog');
       await card.waitFor({ timeout: 5000 });
       const heading = await card.locator('h2').innerText();
+      if (i === 1) {
+        // Confetti is drawn behind the card (its own canvas under the window), never over the text.
+        const where = await card.evaluate((d) => ({
+          first: d.parentElement.firstElementChild.tagName,
+          confettiInLayer: !!d.parentElement.querySelector(':scope > canvas[data-confetti]'),
+          canvasOnBody: [...document.body.children].some((e) => e.tagName === 'CANVAS'),
+        }));
+        assert.deepEqual(where, { first: 'CANVAS', confettiInLayer: true, canvasOnBody: false });
+      }
       if (i === 0) assert.match(heading, /서랍 정돈 성공/, 'a wrong drop gives ★1');
       else assert.match(heading, /한 번에 정리 성공/, `${title}: no wrong drop gives ★2`);
       assert.match(await card.innerText(), /생각해 보기/);
       if (i < STAGE_COUNT - 1) await game.getByRole('button', { name: /다음 스테이지로/ }).click();
     }
-    // The canvas never scrolls out of place (clicks above went through Playwright's scrollIntoView).
+    // Nothing is wider than the screen.
     const frame = page.frames().find((f) => f !== page.mainFrame());
-    assert.equal(await frame.evaluate(() => [...document.querySelectorAll('*')].filter((e) => e.scrollLeft || e.scrollTop).length), 0);
+    assert.equal(await frame.evaluate(() => [...document.querySelectorAll('*')].filter((e) => e.scrollLeft).length), 0);
 
     await game.getByRole('button', { name: /결과 보내고 마치기/ }).click();
     await page.waitForFunction(() => window.__devShell.state.exited === true, null, { timeout: 15000, polling: 50 });
@@ -360,7 +372,8 @@ test('browser: the cat waits while the teacher pauses; chased away in its warnin
     assert.equal(await warning.count(), 0, 'no cat during a pause');
     await page.click('#resume');
     await warning.waitFor({ timeout: 9000 });
-    const positions = () => game.locator('[role=group][aria-label="정리할 물건"] [role=button]').evaluateAll((els) => els.map((e) => e.style.left + ',' + e.style.top));
+    // The paw mixes up the workbench (order and tilt); nothing may change once it is chased away.
+    const positions = () => game.locator('[role=group][aria-label="정리할 물건"] [role=button]').evaluateAll((els) => els.map((e) => `${e.getAttribute('aria-label')} ${e.style.transform}`));
     const before = await positions();
     // Keyboard focus is on the shell's button after the click above: put it back in the game, as a student would.
     await itemIn(game, '각얼음').focus();
@@ -432,17 +445,53 @@ test('browser: alone (no shell) the teacher dashboard shows, scrolls, and has no
     await page.waitForTimeout(400);
     assert.ok((await last.boundingBox()).y < y0, 'the dashboard scrolls');
 
-    // On a 1024x768 tablet the item names stay readable (at least 9 CSS px after scaling).
+    // On a 1024x768 tablet the item names are real 15px+ text (no scaled-down board any more).
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.getByRole('button', { name: /첫 단계부터 시작/ }).click();
-    const px = await page.locator('[role=button][aria-label="각얼음"] span').evaluate((el) => {
-      const board = [...document.querySelectorAll('div')].find((d) => d.style.width === '1920px');
-      return parseFloat(getComputedStyle(el).fontSize) * (board.getBoundingClientRect().width / 1920);
-    });
-    assert.ok(px >= 9, `item name is ${px.toFixed(1)}px`);
+    const px = await page.locator('[role=button][aria-label="각얼음"] span').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    assert.ok(px >= 15, `item name is ${px.toFixed(1)}px`);
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
     await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('browser: on a 390px phone held upright everything fits the width, text is 15px+, and tap item + tap drawer works', { skip, timeout: 90000 }, async () => {
+  const { page, game, problems, close } = await openShell({ mode: 'play', config: { cat: false } }, { width: 390, height: 844 });
+  try {
+    await game.getByRole('button', { name: '게임 끝내기' }).waitFor({ timeout: 15000 });
+    const frame = page.frames().find((f) => f !== page.mainFrame());
+    const layout = await frame.evaluate(() => {
+      const wide = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1 && getComputedStyle(e).position !== 'fixed');
+      const label = document.querySelector('[role=group][aria-label="정리할 물건"] [role=button] span');
+      return { wide: wide.length, labelPx: parseFloat(getComputedStyle(label).fontSize), drawers: document.querySelectorAll('[data-drop]:not([data-drop=tray])').length };
+    });
+    assert.deepEqual(layout, { wide: 0, labelPx: 15, drawers: 3 });
+    // Touch-sized buttons (44px)
+    const box = await game.getByRole('button', { name: '힌트' }).boundingBox();
+    assert.ok(box.height >= 44, `hint button is ${box.height}px tall`);
+    // Tap an item, then a drawer.
+    await itemIn(game, '각얼음').scrollIntoViewIfNeeded();
+    await itemIn(game, '각얼음').click();
+    assert.equal(await itemIn(game, '각얼음').getAttribute('aria-pressed'), 'true');
+    await drawerIn(game, '고체 서랍').scrollIntoViewIfNeeded();
+    await drawerIn(game, '고체 서랍').click();
+    assert.match(await drawerIn(game, '고체 서랍').getAttribute('aria-label'), /2칸 중 1칸 참/);
+    assert.equal(await itemIn(game, '각얼음').getAttribute('aria-label'), '각얼음, 고체 서랍에 있음');
+    // A placed item goes back to the workbench from the button that appears when it is picked.
+    await itemIn(game, '각얼음').click();
+    await game.getByRole('button', { name: '작업대로 돌려놓기' }).click();
+    assert.equal(await itemIn(game, '각얼음').getAttribute('aria-label'), '각얼음');
+    assert.equal(await itemIn(game, '각얼음').evaluate((el) => el === document.activeElement), true, 'focus follows the item back to the workbench');
+    // With an item picked, tapping an item that sits in a drawer puts the picked one into that drawer.
+    await itemIn(game, '나무 블록').click();
+    await drawerIn(game, '고체 서랍').click();
+    await itemIn(game, '각얼음').click();
+    await itemIn(game, '나무 블록').click();
+    assert.equal(await itemIn(game, '각얼음').getAttribute('aria-label'), '각얼음, 고체 서랍에 있음');
+    assert.deepEqual(problems, []);
+  } finally {
+    await close();
   }
 });

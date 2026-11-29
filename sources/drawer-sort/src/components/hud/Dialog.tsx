@@ -10,10 +10,12 @@ interface DialogProps {
   labelledBy: string;
   onClose?: () => void;
   className?: string;
+  /** Drawn over the dark backdrop but under the window (e.g. the confetti canvas). */
+  behind?: React.ReactNode;
   children: React.ReactNode;
 }
 
-export const Dialog: React.FC<DialogProps> = ({ labelledBy, onClose, className = '', children }) => {
+export const Dialog: React.FC<DialogProps> = ({ labelledBy, onClose, className = '', behind, children }) => {
   const layerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   useModalLayer(layerRef, panelRef, onClose);
@@ -27,13 +29,14 @@ export const Dialog: React.FC<DialogProps> = ({ labelledBy, onClose, className =
         if (e.target === e.currentTarget) e.preventDefault();
       }}
     >
+      {behind}
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className={`w-full max-h-[92vh] overflow-hidden flex flex-col outline-none ${className}`}
+        className={`relative z-10 w-full max-h-[92vh] overflow-hidden flex flex-col outline-none ${className}`}
       >
         {children}
       </div>

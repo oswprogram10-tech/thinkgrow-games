@@ -14,8 +14,7 @@ export interface ItemData {
   shape?: string;       // for math shapes
   hint_motion: HintMotion;
   hint_text: string;
-  init_pos: [number, number]; // [x, y] in 1920x1080 workspace
-  init_rotation?: number;     // initial degree offset (-15 to +15)
+  init_rotation?: number;     // tilt on the workbench in degrees (drawn at 40%, so -15..15 becomes -6..6)
   custom_icon?: string;       // graphic renderer key
 }
 
@@ -25,9 +24,6 @@ export interface ContainerSlotData {
   sub_label?: string;
   accept_tags: string[];     // tags accepted for primary rule
   capacity: number;
-  pos: [number, number];     // [x, y] center coordinate
-  width: number;
-  height: number;
   theme?: 'wood' | 'tray' | 'glass' | 'binder' | 'shelf' | 'box' | 'locker';
 }
 
@@ -57,13 +53,11 @@ export interface StageData {
   cat_gimmick_interval?: number; // seconds
 }
 
+/** Where an item is: on the workbench (slot_id null) or in slot `slot_index` of a drawer. */
 export interface PlacedItemState {
   item_id: string;
-  x: number;
-  y: number;
-  rotation: number;
-  slot_id?: string | null; // null if on workspace
-  slot_index?: number | null;
+  slot_id: string | null;
+  slot_index: number | null;
   is_snapped: boolean;
 }
 

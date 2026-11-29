@@ -1,10 +1,13 @@
 // src/App.tsx
+// One responsive layout for every screen: a top bar, the workbench (items as cards), the drawers (a grid
+// that wraps to the screen width) and a tool bar at the bottom. Items move by dragging, or by picking an
+// item (tap, click, Enter) and then a drawer.
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { STAGES_DATA } from './data/stages';
 import { StageData, PlacedItemState, CatActionState, EvaluationResult, ContainerSlotData, ItemData } from './types/game';
-import { CanvasViewport, GetCoords } from './components/game/CanvasViewport';
-import { TopHUD } from './components/hud/TopHUD';
-import { ItemGraphic } from './components/items/ItemGraphic';
+import { TopHUD, ToolBar } from './components/hud/TopHUD';
+import { ItemTile } from './components/items/ItemTile';
 import { CatPawGimmick } from './components/game/CatPawGimmick';
 import { HintModal } from './components/hud/HintModal';
 import { ConceptCardModal } from './components/hud/ConceptCardModal';
@@ -16,7 +19,7 @@ import { EndNotice, EndState } from './components/hud/EndNotice';
 import { sound } from './utils/audio';
 import { connect, progress, finish, leave, onEnd, onPause, onResume, ShellInfo } from './thinkgrow';
 import { computeResult, countCleared, allCleared } from './result';
-import { findTargetContainer, placeInContainer, isStageCleared, starsFor } from './board';
+import { initialItems, placeInContainer, unplace, isStageCleared, starsFor } from './board';
 import { parseConfig } from './config';
 
 const ALL_STAGE_IDS = STAGES_DATA.map((stage) => stage.stage_id);
@@ -24,38 +27,50 @@ const ALL_STAGE_IDS = STAGES_DATA.map((stage) => stage.stage_id);
 const EXIT_DELAY_MS = 1500;
 const DEFAULT_CAT_SECONDS = 18;
 const WRONG_IN_A_ROW_BEFORE_CAT = 3;
-// A press that moves less than this (virtual px) is a tap: it picks the item instead of dragging it.
-const TAP_SLOP = 12;
+// A press that moves less than this (CSS px) is a tap: it picks the item instead of dragging it.
+const TAP_SLOP = 8;
+// Narrowest drawer column by the drawers' size (rem): the grid wraps when the screen is narrower.
+const DRAWER_MIN_REM: Record<number, number> = { 1: 7, 2: 10.5, 3: 12 };
 
 type Shell = ShellInfo | { status: 'booting' };
 
 interface Drag {
   itemId: string;
   pointerId: number;
-  offsetX: number;
-  offsetY: number;
   startX: number;
   startY: number;
+  offsetX: number;
+  offsetY: number;
+  width: number;
+  compact: boolean;
   moved: boolean;
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 
-function initialItems(stage: StageData): Record<string, PlacedItemState> {
-  const out: Record<string, PlacedItemState> = {};
-  for (const item of stage.items) {
-    out[item.item_id] = {
-      item_id: item.item_id,
-      x: item.init_pos[0],
-      y: item.init_pos[1],
-      rotation: item.init_rotation ?? rand(-12, 12),
-      slot_id: null,
-      slot_index: null,
-      is_snapped: false,
-    };
+function shuffled<T>(list: T[]): T[] {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
   }
-  return out;
+  return a;
+}
+
+/** A shuffle that is never the same order as before (for two or more items). */
+function scrambled(ids: string[]): string[] {
+  if (ids.length < 2) return ids.slice();
+  for (let k = 0; k < 10; k += 1) {
+    const s = shuffled(ids);
+    if (s.some((id, i) => id !== ids[i])) return s;
+  }
+  return ids.slice().reverse();
+}
+
+/** The drop zone under a point: a drawer's slot_id, 'tray', or null. */
+function dropTargetAt(x: number, y: number): string | null {
+  const el = document.elementFromPoint(x, y) as HTMLElement | null;
+  return el?.closest<HTMLElement>('[data-drop]')?.dataset.drop ?? null;
 }
 
 export const App: React.FC = () => {
@@ -95,16 +110,26 @@ export const App: React.FC = () => {
     itemsRef.current = next;
     setItemsState(next);
   }, []);
-  const [zOrder, setZOrder] = useState<string[]>([]);
+  const [trayOrder, setTrayOrder] = useState<string[]>([]);
+  const trayOrderRef = useRef(trayOrder);
+  trayOrderRef.current = trayOrder;
+  const [tilts, setTilts] = useState<Record<string, number>>({});
   const [draggingItemId, setDraggingItemId] = useState<string | null>(null);
   const dragRef = useRef<Drag | null>(null);
+  const [ghost, setGhost] = useState<{ itemId: string; x: number; y: number; width: number; compact: boolean } | null>(null);
+  // After an item moves by a button press, keyboard focus follows it (its tile is a new element).
+  const focusItemRef = useRef<string | null>(null);
+  const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [dropHover, setDropHover] = useState<string | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const selectedRef = useRef<string | null>(null);
   selectedRef.current = selectedItemId;
   const [shakingSlotId, setShakingSlotId] = useState<string | null>(null);
   const wrongDropsRef = useRef(0); // this attempt: decides ★1 or ★2
   const wrongInARowRef = useRef(0); // calls the cat
-  const getCoordsRef = useRef<GetCoords | null>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const trayRef = useRef<HTMLDivElement>(null);
+  const drawersRef = useRef<HTMLElement>(null);
 
   // Cat paw
   const [catState, setCatState] = useState<CatActionState>('IDLE');
@@ -179,10 +204,15 @@ export const App: React.FC = () => {
   const resetStage = useCallback(
     (stage: StageData) => {
       setItems(initialItems(stage));
-      setZOrder(stage.items.map((i) => i.item_id));
+      // The data lists items in answer order; the workbench must not.
+      setTrayOrder(scrambled(stage.items.map((i) => i.item_id)));
+      setTilts(Object.fromEntries(stage.items.map((i) => [i.item_id, (i.init_rotation ?? rand(-12, 12)) * 0.4])));
       dragRef.current = null;
       setDraggingItemId(null);
+      setGhost(null);
+      setDropHover(null);
       setSelectedItemId(null);
+      if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
       setShakingSlotId(null);
       wrongDropsRef.current = 0;
       wrongInARowRef.current = 0;
@@ -243,20 +273,27 @@ export const App: React.FC = () => {
     return () => clearInterval(timer);
   }, [catBlocked, catSeconds, startCat]);
 
-  useEffect(() => () => clearCatTimer(), []);
+  useEffect(
+    () => () => {
+      clearCatTimer();
+      if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+    },
+    [],
+  );
 
+  // The paw mixes up the workbench: loose items change places and tilt. Nothing leaves a drawer.
   const handleCatPawStrike = () => {
     const state = itemsRef.current;
-    const loose = Object.keys(state).filter((id) => !state[id].is_snapped && dragRef.current?.itemId !== id);
-    if (loose.length > 0) {
-      const id = loose[Math.floor(Math.random() * loose.length)];
-      const t = state[id];
-      sound.playReject();
-      setItems({
-        ...state,
-        [id]: { ...t, x: clamp(t.x + rand(-80, 80), 300, 1600), y: clamp(t.y + rand(-40, 40), 240, 450), rotation: rand(-15, 15) },
+    const loose = trayOrderRef.current.filter((id) => !state[id]?.is_snapped && dragRef.current?.itemId !== id);
+    if (loose.length > 1) {
+      const mixed = scrambled(loose);
+      setTrayOrder((prev) => {
+        let k = 0;
+        return prev.map((id) => (loose.includes(id) ? mixed[k++] : id));
       });
-      announce('고양이가 물건을 흐트러뜨렸어요.');
+      setTilts((prev) => ({ ...prev, ...Object.fromEntries(loose.map((id) => [id, rand(-8, 8)])) }));
+      sound.playReject();
+      announce('고양이가 작업대를 흐트러뜨렸어요.');
     }
     setCatState('SWIPE_OUT');
   };
@@ -329,7 +366,8 @@ export const App: React.FC = () => {
 
     sound.playReject();
     setShakingSlotId(container.slot_id);
-    setTimeout(() => setShakingSlotId(null), 350);
+    if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
+    shakeTimerRef.current = setTimeout(() => setShakingSlotId(null), 350);
     if (result.outcome === 'wrong') {
       wrongDropsRef.current += 1;
       wrongInARowRef.current += 1;
@@ -337,34 +375,31 @@ export const App: React.FC = () => {
     } else {
       announce(`${container.label}은 자리가 다 찼어요.`);
     }
-    const cur = itemsRef.current[itemId];
-    setItems({
-      ...itemsRef.current,
-      [itemId]: {
-        ...cur,
-        x: clamp(container.pos[0] + rand(-50, 50), 200, 1720),
-        y: 460 + rand(0, 40),
-        rotation: rand(-15, 15),
-        slot_id: null,
-        slot_index: null,
-        is_snapped: false,
-      },
-    });
+    if (itemsRef.current[itemId]?.is_snapped) setItems(unplace(itemsRef.current, itemId)); // back to the workbench
     if (wrongInARowRef.current >= WRONG_IN_A_ROW_BEFORE_CAT && catStateRef.current === 'IDLE' && !catBlockedRef.current) {
       wrongInARowRef.current = 0; // one cat per three wrong drops in a row, not one per drop after that
       startCat(800);
     }
   };
 
-  const dropItem = (itemId: string) => {
-    const state = itemsRef.current[itemId];
-    if (!state) return;
-    const container = findTargetContainer(currentStage, state.x, state.y);
-    if (container) {
-      tryPlace(itemId, container);
+  const returnToTray = (itemId: string, keepFocus = false) => {
+    const item = itemById.get(itemId);
+    setSelectedItemId(null);
+    if (!item || !itemsRef.current[itemId]?.is_snapped) return;
+    setItems(unplace(itemsRef.current, itemId));
+    if (keepFocus) focusItemRef.current = itemId;
+    announce(`${item.name}을 작업대로 돌려놓았어요.`);
+  };
+
+  /** A drag ended over `target` (a drawer's slot_id, 'tray', or nothing: then the item stays where it was). */
+  const dropOn = (itemId: string, target: string | null) => {
+    if (!target) return;
+    if (target === 'tray') {
+      returnToTray(itemId);
       return;
     }
-    setItems({ ...itemsRef.current, [itemId]: { ...state, x: clamp(state.x, 120, 1800), y: clamp(state.y, 200, 940) } });
+    const container = containerById.get(target);
+    if (container) tryPlace(itemId, container);
   };
 
   const toggleSelect = (itemId: string) => {
@@ -374,21 +409,50 @@ export const App: React.FC = () => {
     announce(next && item ? `${item.name}을 골랐어요. 넣을 서랍을 고르세요.` : '고르기를 그만두었어요.');
   };
 
+  /** A tap on an item: pick it, or with another item picked and this one in a drawer, put the picked one there. */
+  const tapItem = (itemId: string) => {
+    const picked = selectedRef.current;
+    const here = itemsRef.current[itemId];
+    if (picked && picked !== itemId && here?.is_snapped && here.slot_id) {
+      const container = containerById.get(here.slot_id);
+      if (container) {
+        tryPlace(picked, container);
+        return;
+      }
+    }
+    toggleSelect(itemId);
+  };
+
   // Latest handlers for the window listeners below (they are added once per drag).
-  const handlersRef = useRef({ dropItem, toggleSelect });
-  handlersRef.current = { dropItem, toggleSelect };
+  const handlersRef = useRef({ dropOn, tapItem });
+  handlersRef.current = { dropOn, tapItem };
+
+  useEffect(() => {
+    const id = focusItemRef.current;
+    if (!id) return;
+    focusItemRef.current = null;
+    document.querySelector<HTMLElement>(`[role=button][data-item="${CSS.escape(id)}"]`)?.focus();
+  });
 
   const handleItemPointerDown = (e: React.PointerEvent, itemId: string) => {
     if (dragRef.current || blocked) return; // one finger at a time
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.stopPropagation();
-    const getCoords = getCoordsRef.current;
-    const state = itemsRef.current[itemId];
     const item = itemById.get(itemId);
-    if (!getCoords || !state || !item) return;
+    if (!item) return;
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     lastInteractionRef.current = Date.now();
-    const p = getCoords(e.clientX, e.clientY);
-    dragRef.current = { itemId, pointerId: e.pointerId, offsetX: p.x - state.x, offsetY: p.y - state.y, startX: p.x, startY: p.y, moved: false };
+    dragRef.current = {
+      itemId,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      width: rect.width,
+      compact: !!itemsRef.current[itemId]?.is_snapped,
+      moved: false,
+    };
     try {
       // Keep getting this pointer's events even outside the item (and outside the game frame).
       (e.currentTarget as Element).setPointerCapture(e.pointerId);
@@ -396,61 +460,91 @@ export const App: React.FC = () => {
       /* not supported: the window listeners still work */
     }
     setDraggingItemId(itemId);
-    setZOrder((prev) => [...prev.filter((id) => id !== itemId), itemId]);
     triggerHintFeedback(item);
   };
 
   useEffect(() => {
     if (!draggingItemId) return undefined;
-    const follow = (e: PointerEvent) => {
-      const d = dragRef.current;
-      const getCoords = getCoordsRef.current;
-      if (!d || e.pointerId !== d.pointerId || !getCoords) return false;
-      lastInteractionRef.current = Date.now();
-      const p = getCoords(e.clientX, e.clientY);
-      if (!d.moved && Math.hypot(p.x - d.startX, p.y - d.startY) < TAP_SLOP) return true;
-      d.moved = true;
-      const cur = itemsRef.current[d.itemId];
-      if (cur) {
-        setItems({
-          ...itemsRef.current,
-          [d.itemId]: { ...cur, x: p.x - d.offsetX, y: p.y - d.offsetY, slot_id: null, slot_index: null, is_snapped: false },
-        });
+    let hover: string | null = null;
+    let frame = 0;
+    const pointer = { x: 0, y: 0 };
+
+    // Near the top or bottom edge of a scrolling area, scroll it so far drawers can be reached.
+    const autoScroll = () => {
+      frame = 0;
+      if (!dragRef.current?.moved) return;
+      for (const el of [drawersRef.current, trayRef.current, mainRef.current]) {
+        if (!el || el.scrollHeight <= el.clientHeight + 1) continue;
+        const overflowY = getComputedStyle(el).overflowY;
+        if (overflowY !== 'auto' && overflowY !== 'scroll') continue;
+        const r = el.getBoundingClientRect();
+        if (pointer.x < r.left || pointer.x > r.right) continue;
+        const edge = Math.min(64, r.height / 4);
+        const dy = pointer.y < r.top + edge ? -14 : pointer.y > r.bottom - edge ? 14 : 0;
+        if (!dy) continue;
+        const before = el.scrollTop;
+        el.scrollTop += dy;
+        if (el.scrollTop === before) return; // at the end: stop until the pointer moves again
+        const target = dropTargetAt(pointer.x, pointer.y);
+        if (target !== hover) {
+          hover = target;
+          setDropHover(target);
+        }
+        frame = requestAnimationFrame(autoScroll);
+        return;
       }
-      return true;
     };
+
     const move = (e: PointerEvent) => {
-      follow(e);
+      const d = dragRef.current;
+      if (!d || e.pointerId !== d.pointerId) return;
+      lastInteractionRef.current = Date.now();
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < TAP_SLOP) return;
+      d.moved = true;
+      setGhost({ itemId: d.itemId, x: e.clientX - d.offsetX, y: e.clientY - d.offsetY, width: d.width, compact: d.compact });
+      const target = dropTargetAt(e.clientX, e.clientY);
+      if (target !== hover) {
+        hover = target;
+        setDropHover(target);
+      }
+      if (!frame) frame = requestAnimationFrame(autoScroll);
     };
-    const finishDrag = (d: Drag, released: boolean) => {
+    const finish = (d: Drag, released: boolean, x: number, y: number) => {
       dragRef.current = null;
       setDraggingItemId(null);
-      // Paused or ended while the item was held: it just stays where it was let go.
+      setGhost(null);
+      setDropHover(null);
+      // Paused or ended while the item was held: nothing happens.
       if (blockedRef.current) return;
-      if (d.moved) handlersRef.current.dropItem(d.itemId);
-      else if (released) handlersRef.current.toggleSelect(d.itemId);
+      if (!d.moved) {
+        if (released) handlersRef.current.tapItem(d.itemId);
+        return;
+      }
+      if (released) handlersRef.current.dropOn(d.itemId, dropTargetAt(x, y));
     };
     const end = (e: PointerEvent) => {
       const d = dragRef.current;
       if (!d || e.pointerId !== d.pointerId) return;
-      if (e.type === 'pointerup') follow(e); // the last position counts, even without a final move event
-      finishDrag(d, e.type === 'pointerup');
+      finish(d, e.type === 'pointerup', e.clientX, e.clientY);
     };
-    // The window lost focus mid-drag (e.g. the button was let go outside the game frame).
+    // The window lost focus mid-drag (e.g. the button was let go outside the game frame): cancel.
     const lost = () => {
-      if (dragRef.current) finishDrag(dragRef.current, false);
+      if (dragRef.current) finish(dragRef.current, false, 0, 0);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
     window.addEventListener('blur', lost);
     return () => {
+      if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', end);
       window.removeEventListener('pointercancel', end);
       window.removeEventListener('blur', lost);
     };
-  }, [draggingItemId, setItems]);
+  }, [draggingItemId]);
 
   const handleItemKeyDown = (e: React.KeyboardEvent, itemId: string) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -551,14 +645,14 @@ export const App: React.FC = () => {
   );
 
   if (shell.status === 'booting') {
-    return <div className="w-full h-screen flex items-center justify-center text-stone-200 text-xl font-bold">불러오는 중...</div>;
+    return <div className="w-full h-dvh flex items-center justify-center text-stone-200 text-xl font-bold">불러오는 중...</div>;
   }
 
   if (shell.status === 'failed') {
     // Inside a shell that did not answer: never the teacher screens, and say so.
     return (
       <>
-        <div className="w-full h-screen bg-[#2D241E]" />
+        <div className="w-full h-dvh bg-[#2D241E]" />
         <EndNotice state="offline" onRetry={startConnect} />
       </>
     );
@@ -588,163 +682,173 @@ export const App: React.FC = () => {
   const badge = inShell && mode !== 'play' ? (mode === 'preview' ? '미리보기 · 결과를 보내지 않아요' : '연습 · 결과를 보내지 않아요') : undefined;
   const notice: EndState | null = endState ?? (paused ? 'paused' : null);
   const confirmStats = computeResult(stageProgress, runStageIds, 0);
+  const loose = trayOrder.filter((id) => itemsState[id] && !itemsState[id].is_snapped && itemById.has(id));
+  const selectedPlaced = selectedItemId && itemsState[selectedItemId]?.is_snapped ? selectedItemId : null;
+  const maxCapacity = Math.min(3, Math.max(1, ...currentStage.containers.map((c) => c.capacity)));
+  const ghostItem = ghost ? itemById.get(ghost.itemId) : undefined;
+
+  const tile = (id: string, compact: boolean, placedIn: string | null) => {
+    const item = itemById.get(id)!;
+    return (
+      <ItemTile
+        key={id}
+        item={item}
+        placedIn={placedIn}
+        compact={compact}
+        selected={selectedItemId === id}
+        lifted={draggingItemId === id && !!ghost}
+        tilt={compact ? 0 : tilts[id] ?? 0}
+        float={!compact && item.hint_motion === 'gas_float'}
+        onPointerDown={(e) => handleItemPointerDown(e, id)}
+        onKeyDown={(e) => handleItemKeyDown(e, id)}
+      />
+    );
+  };
 
   return (
     <>
-      <CanvasViewport>
-        {(_scale, getCoords) => {
-          getCoordsRef.current = getCoords;
+      <div className="h-dvh flex flex-col bg-[#F7F4EB] text-stone-900 select-none">
+        <TopHUD
+          currentStage={currentStage}
+          starsEarned={stageProgress[currentStage.stage_id] || 0}
+          onOpenStageSelect={() => setIsStageSelectOpen(true)}
+          onBackToDashboard={inShell ? undefined : () => setViewMode('DASHBOARD')}
+          onFinishGame={inShell ? () => setIsConfirmEndOpen(true) : undefined}
+          finishDisabled={endState !== null && endState !== 'failed'}
+        />
 
-          return (
-            <div className="w-full h-full flex flex-col relative select-none">
-              <TopHUD
-                currentStage={currentStage}
-                starsEarned={stageProgress[currentStage.stage_id] || 0}
-                isMuted={isMuted}
-                badge={badge}
-                onOpenHint={() => setIsHintOpen(true)}
-                onResetItems={() => resetStage(currentStage)}
-                onToggleMute={toggleMute}
-                onOpenStageSelect={() => setIsStageSelectOpen(true)}
-                onOpenTeacherBuilder={inShell ? undefined : () => setIsTeacherCMSOpen(true)}
-                onBackToDashboard={inShell ? undefined : () => setViewMode('DASHBOARD')}
-                onFinishGame={inShell ? () => setIsConfirmEndOpen(true) : undefined}
-                finishDisabled={endState !== null && endState !== 'failed'}
-              />
-
-              {/* Workbench (upper part) */}
-              <div className="h-[460px] w-full relative px-12 border-b-2 border-[#D8CEBA]/70 bg-gradient-to-b from-[#FFFDF8] to-[#F3EDE2]">
-                <div className="absolute inset-6 rounded-3xl border-2 border-dashed border-[#D8CEBA] pointer-events-none flex items-end justify-center pb-3">
-                  <span className="text-xl font-black text-stone-600">작업대: 물건을 끌어서 알맞은 서랍에 넣어 보세요</span>
+        <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto land:overflow-hidden">
+          <div className="mx-auto w-full max-w-[110rem] p-3 sm:p-5 flex flex-col gap-3 sm:gap-5 land:flex-row land:h-full">
+            {/* Workbench: the outer box holds the cat (it must not scroll away), the inner box scrolls */}
+            <section
+              data-drop="tray"
+              aria-labelledby="tray-title"
+              onClick={() => {
+                if (blocked) return;
+                if (selectedPlaced) returnToTray(selectedPlaced);
+                else if (selectedItemId) setSelectedItemId(null);
+              }}
+              style={{ '--tray-w': currentStage.items.length >= 8 ? '58%' : '50%' } as React.CSSProperties}
+              className={`relative overflow-hidden rounded-3xl border-2 border-dashed bg-gradient-to-b from-[#FFFDF8] to-[#F3EDE2] land:w-[var(--tray-w)] land:shrink-0 ${
+                dropHover === 'tray' ? 'border-sky-500 ring-4 ring-sky-300' : 'border-[#D8CEBA]'
+              }`}
+            >
+              <div ref={trayRef} className="p-3 sm:p-5 land:h-full land:overflow-y-auto">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <h2 id="tray-title" className="text-lg sm:text-xl font-black text-stone-800 mr-auto">
+                    작업대
+                  </h2>
+                  {badge && <span className="px-3 py-1 rounded-full text-sm sm:text-base font-black bg-sky-100 text-sky-900 border-2 border-sky-300">{badge}</span>}
+                  {selectedPlaced && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        returnToTray(selectedPlaced, true);
+                      }}
+                      className="min-h-[44px] min-w-[44px] px-4 py-1.5 rounded-2xl bg-white border-2 border-sky-500 text-sky-900 font-bold text-base outline-none focus-visible:ring-4 focus-visible:ring-sky-600"
+                    >
+                      작업대로 돌려놓기
+                    </button>
+                  )}
                 </div>
-              </div>
+                <p className="text-base sm:text-lg text-stone-800 leading-snug mb-1">{currentStage.guide_question}</p>
+                <p className="text-sm sm:text-base text-stone-600 mb-3">물건을 서랍으로 끌어 넣거나, 물건을 누른 다음 서랍을 누르세요.</p>
 
-              {/* Drawer shelf (lower part) */}
-              <div className="flex-1 w-full bg-[#E5DBC5] relative" />
-
-              {/* Items first in the DOM (keyboard order: pick an item, then a drawer); drawn above the drawers. */}
-              <div className="absolute inset-0 pointer-events-none z-20" role="group" aria-label="정리할 물건">
-                {zOrder.map((itemId) => {
-                  const s = itemsState[itemId];
-                  const item = itemById.get(itemId);
-                  if (!s || !item) return null;
-                  const isDragging = draggingItemId === itemId;
-                  const isSelected = selectedItemId === itemId;
-                  const floating = item.hint_motion === 'gas_float' && !s.is_snapped && !isDragging;
-                  const where = s.is_snapped && s.slot_id ? containerById.get(s.slot_id)?.label : null;
-
-                  return (
-                    <div
-                      key={itemId}
-                      role="button"
-                      tabIndex={0}
-                      aria-pressed={isSelected}
-                      aria-label={where ? `${item.name}, ${where}에 있음` : item.name}
-                      onPointerDown={(e) => handleItemPointerDown(e, itemId)}
-                      onKeyDown={(e) => handleItemKeyDown(e, itemId)}
-                      className={`absolute pointer-events-auto rounded-3xl outline-none focus-visible:ring-[6px] focus-visible:ring-sky-600 ${
-                        isDragging ? 'cursor-grabbing drop-shadow-2xl' : 'cursor-grab drop-shadow-md'
-                      } ${isSelected ? 'ring-[6px] ring-sky-500 bg-sky-100/50' : ''}`}
-                      style={{
-                        left: `${s.x}px`,
-                        top: `${s.y}px`,
-                        transform: `translate(-50%, -50%) rotate(${s.rotation}deg) scale(${isDragging || isSelected ? 1.1 : 1})`,
-                        touchAction: 'none',
-                        zIndex: isDragging ? 50 : undefined,
-                      }}
-                    >
-                      {/* The float animation sits on an inner box so it never replaces the centring transform. */}
-                      <div className={`flex flex-col items-center justify-center p-1 ${floating ? 'animate-float' : ''}`}>
-                        <ItemGraphic item={item} />
-                        <span
-                          aria-hidden="true"
-                          className="mt-2 max-w-[180px] text-center text-lg leading-tight font-black text-stone-900 bg-white/95 px-3 py-1 rounded-2xl border border-stone-200 shadow-sm pointer-events-none break-keep"
-                        >
-                          {item.name}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Drawers */}
-              <div className="absolute inset-0 pointer-events-none z-10" role="group" aria-label="서랍">
-                {currentStage.containers.map((container) => {
-                  const isShaking = shakingSlotId === container.slot_id;
-                  const filled = Object.values(itemsState).filter((s) => s.slot_id === container.slot_id).length;
-                  const narrow = container.width < 260;
-                  const used = new Set(
-                    Object.values(itemsState)
-                      .filter((s) => s.slot_id === container.slot_id)
-                      .map((s) => s.slot_index),
-                  );
-
-                  return (
-                    <div
-                      key={container.slot_id}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`${container.label}${container.sub_label ? `, ${container.sub_label}` : ''}, ${container.capacity}칸 중 ${filled}칸 참`}
-                      onClick={() => placeSelectedInto(container, false)}
-                      onKeyDown={(e) => {
-                        if (e.key !== 'Enter' && e.key !== ' ') return;
-                        e.preventDefault();
-                        if (!e.repeat) placeSelectedInto(container, true);
-                      }}
-                      className={`absolute pointer-events-auto rounded-3xl border-4 flex flex-col items-center justify-between p-4 shadow-2xl overflow-hidden outline-none focus-visible:ring-[6px] focus-visible:ring-sky-600 ${
-                        isShaking ? 'animate-shake border-red-600 bg-red-50' : 'border-[#8B5A2B] bg-gradient-to-b from-[#EED9C4] to-[#DFCEB7]'
-                      } ${selectedItemId ? 'cursor-pointer ring-4 ring-sky-300' : ''}`}
-                      style={{
-                        left: `${container.pos[0] - container.width / 2}px`,
-                        top: `${container.pos[1] - container.height / 2}px`,
-                        width: `${container.width}px`,
-                        height: `${container.height}px`,
-                      }}
-                    >
-                      <div
-                        className={`w-full flex border-b-2 border-[#8B5A2B]/20 pb-2 ${
-                          narrow ? 'flex-col items-center gap-1' : 'items-center justify-between gap-2'
-                        }`}
-                      >
-                        <span className={`font-black text-stone-900 tracking-tight leading-tight ${narrow ? 'text-xl text-center' : 'text-2xl'}`}>
-                          {container.label}
-                        </span>
-                        <span className="text-lg font-black text-stone-800 bg-white/80 px-3 py-0.5 rounded-full border border-stone-300 shrink-0" aria-hidden="true">
-                          {filled} / {container.capacity}
-                        </span>
-                      </div>
-
-                      <div className="flex-1 w-full flex items-center justify-center gap-6" aria-hidden="true">
-                        {Array.from({ length: container.capacity }).map((_, i) => (
-                          <div
-                            key={i}
-                            className={`w-20 h-20 rounded-2xl border-2 border-dashed flex items-center justify-center ${
-                              used.has(i) ? 'border-transparent bg-amber-400/10' : 'border-stone-500/60 bg-stone-200/40'
-                            }`}
-                          >
-                            {!used.has(i) && <span className="text-3xl text-stone-500 font-bold select-none">＋</span>}
-                          </div>
-                        ))}
-                      </div>
-
-                      {container.sub_label && (
-                        <span className="text-base font-bold text-stone-700 leading-tight mt-1 text-center line-clamp-2 max-w-full" aria-hidden="true">
-                          {container.sub_label}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
+                <div role="group" aria-label="정리할 물건" className="flex flex-wrap justify-center items-end gap-x-2 gap-y-3 sm:gap-x-3 min-h-[6rem]">
+                  {loose.map((id) => tile(id, false, null))}
+                  {loose.length === 0 && <p className="self-center text-base text-stone-600">작업대가 비었어요.</p>}
+                </div>
               </div>
 
               {catEnabled && (
                 <CatPawGimmick catState={catState} onPawStrike={handleCatPawStrike} onCatDefended={handleCatDefended} onAnimationEnd={handleCatGone} />
               )}
-            </div>
-          );
-        }}
-      </CanvasViewport>
+            </section>
+
+            {/* Drawers: a grid that wraps to the screen width */}
+            <section
+              ref={drawersRef}
+              aria-label="서랍"
+              className="grid gap-3 sm:gap-4 content-start land:flex-1 land:overflow-y-auto"
+              style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${DRAWER_MIN_REM[maxCapacity]}rem), 1fr))` }}
+            >
+              {currentStage.containers.map((container) => {
+                const inside = Object.values(itemsState)
+                  .filter((s) => s.slot_id === container.slot_id)
+                  .sort((a, b) => (a.slot_index ?? 0) - (b.slot_index ?? 0));
+                const bySlot = new Map(inside.map((s) => [s.slot_index, s.item_id]));
+                const shaking = shakingSlotId === container.slot_id;
+                const hovered = dropHover === container.slot_id;
+                return (
+                  <div
+                    key={container.slot_id}
+                    data-drop={container.slot_id}
+                    onClick={(e) => placeSelectedInto(container, e.detail === 0)}
+                    className={`rounded-3xl border-4 p-2.5 sm:p-4 flex flex-col gap-2 shadow-lg ${selectedItemId ? 'cursor-pointer' : ''} ${
+                      shaking
+                        ? 'animate-shake border-red-600 bg-red-50'
+                        : hovered
+                          ? 'border-sky-500 ring-4 ring-sky-300 bg-gradient-to-b from-[#F3E6D6] to-[#E6D7C2]'
+                          : 'border-[#8B5A2B] bg-gradient-to-b from-[#EED9C4] to-[#DFCEB7]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      aria-label={`${container.label}${container.sub_label ? `, ${container.sub_label}` : ''}, ${container.capacity}칸 중 ${inside.length}칸 참`}
+                      className="w-full flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-left rounded-xl border-b-2 border-[#8B5A2B]/20 pb-2 outline-none focus-visible:ring-4 focus-visible:ring-sky-600"
+                    >
+                      <span className="font-black text-lg sm:text-xl leading-tight text-stone-900">{container.label}</span>
+                      <span aria-hidden="true" className="text-base font-black text-stone-800 bg-white/80 px-2.5 py-0.5 rounded-full border border-stone-300">
+                        {inside.length} / {container.capacity}
+                      </span>
+                    </button>
+
+                    <div className="flex flex-wrap items-end justify-center gap-2 min-h-[5rem]">
+                      {Array.from({ length: container.capacity }).map((_, i) => {
+                        const id = bySlot.get(i);
+                        if (id && itemById.has(id)) return tile(id, true, container.label);
+                        return (
+                          <div
+                            key={`empty-${i}`}
+                            aria-hidden="true"
+                            className="w-14 h-14 sm:w-16 sm:h-16 self-center rounded-2xl border-2 border-dashed border-stone-500/60 bg-stone-200/40 flex items-center justify-center"
+                          >
+                            <span className="text-2xl text-stone-500 font-bold">＋</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {container.sub_label && (
+                      <p aria-hidden="true" className="text-sm sm:text-base font-bold text-stone-700 text-center leading-snug">
+                        {container.sub_label}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          </div>
+        </main>
+
+        <ToolBar
+          isMuted={isMuted}
+          onOpenHint={() => setIsHintOpen(true)}
+          onResetItems={() => resetStage(currentStage)}
+          onToggleMute={toggleMute}
+          onOpenTeacherBuilder={inShell ? undefined : () => setIsTeacherCMSOpen(true)}
+        />
+      </div>
+
+      {ghost &&
+        ghostItem &&
+        createPortal(
+          <div className="fixed z-[80] pointer-events-none scale-110" style={{ left: ghost.x, top: ghost.y, width: ghost.width }}>
+            <ItemTile item={ghostItem} ghost compact={ghost.compact} />
+          </div>,
+          document.body,
+        )}
 
       <HintModal isOpen={isHintOpen} stage={currentStage} onClose={() => setIsHintOpen(false)} />
 

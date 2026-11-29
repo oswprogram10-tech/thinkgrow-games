@@ -1,8 +1,5 @@
-// Pure board rules: which drawer takes an item, where it sits, when a stage is done and how many stars it earns.
-// Plain JS (see board.d.ts) so `node --test` can run it without a build.
-
-/** Distance (virtual px) around a drawer that still counts as dropping into it. */
-export const DROP_MARGIN = 45;
+// Pure board rules: which drawer takes an item, which slot it goes in, when a stage is done and how many
+// stars it earns. Layout is CSS (no coordinates). Plain JS (see board.d.ts) so `node --test` runs it without a build.
 
 /** True when the drawer takes the item (by tag, sub_tag or the '*' wildcard). */
 export function accepts(container, item) {
@@ -15,22 +12,11 @@ export function requiredItems(stage) {
   return stage.items.filter((item) => stage.containers.some((c) => accepts(c, item)));
 }
 
-/** The drawer under a point (with margin); the nearest centre wins. Null when the point is outside every drawer. */
-export function findTargetContainer(stage, x, y) {
-  let best = null;
-  let bestDist = Infinity;
-  for (const c of stage.containers) {
-    const [cx, cy] = c.pos;
-    const halfW = c.width / 2 + DROP_MARGIN;
-    const halfH = c.height / 2 + DROP_MARGIN;
-    if (x < cx - halfW || x > cx + halfW || y < cy - halfH || y > cy + halfH) continue;
-    const d = Math.hypot(x - cx, y - cy);
-    if (d < bestDist) {
-      bestDist = d;
-      best = c;
-    }
-  }
-  return best;
+/** Every item on the workbench. */
+export function initialItems(stage) {
+  const out = {};
+  for (const item of stage.items) out[item.item_id] = { item_id: item.item_id, slot_id: null, slot_index: null, is_snapped: false };
+  return out;
 }
 
 /** First empty slot index of a drawer, or -1 when it is full. `exceptId` is the item being moved. */
@@ -41,16 +27,6 @@ export function firstFreeSlot(itemsState, container, exceptId) {
   }
   for (let i = 0; i < container.capacity; i += 1) if (!used.has(i)) return i;
   return -1;
-}
-
-/** Centre of slot `index` inside a drawer (virtual px). */
-export function slotPosition(container, index) {
-  const cap = container.capacity;
-  if (cap <= 1) return { x: container.pos[0], y: container.pos[1] + 15 };
-  const usableWidth = Math.max(80, container.width - 120);
-  const spacing = Math.min(120, usableWidth / (cap - 1));
-  const startX = container.pos[0] - ((cap - 1) * spacing) / 2;
-  return { x: startX + index * spacing, y: container.pos[1] + 15 };
 }
 
 /**
@@ -64,14 +40,17 @@ export function placeInContainer(itemsState, stage, itemId, container) {
   if (!accepts(container, item)) return { outcome: 'wrong' };
   const index = firstFreeSlot(itemsState, container, itemId);
   if (index < 0) return { outcome: 'full' };
-  const { x, y } = slotPosition(container, index);
   return {
     outcome: 'snapped',
-    next: {
-      ...itemsState,
-      [itemId]: { ...current, x, y, rotation: 0, slot_id: container.slot_id, slot_index: index, is_snapped: true },
-    },
+    next: { ...itemsState, [itemId]: { ...current, slot_id: container.slot_id, slot_index: index, is_snapped: true } },
   };
+}
+
+/** Back to the workbench. */
+export function unplace(itemsState, itemId) {
+  const current = itemsState[itemId];
+  if (!current) return itemsState;
+  return { ...itemsState, [itemId]: { ...current, slot_id: null, slot_index: null, is_snapped: false } };
 }
 
 /** Every required item sits in a drawer. */

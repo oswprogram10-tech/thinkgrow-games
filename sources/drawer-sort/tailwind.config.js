@@ -6,6 +6,10 @@ export default {
   ],
   theme: {
     extend: {
+      screens: {
+        // Landscape screens (phones on their side, tablets, Chromebooks, TVs): workbench and drawers side by side.
+        land: { raw: '(orientation: landscape) and (min-width: 700px)' },
+      },
       colors: {
         cozy: {
           bg: '#F7F4EB',

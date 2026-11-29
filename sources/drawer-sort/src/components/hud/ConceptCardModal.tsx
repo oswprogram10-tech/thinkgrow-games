@@ -1,26 +1,32 @@
 // src/components/hud/ConceptCardModal.tsx
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { EvaluationResult, StageData } from '../../types/game';
 import { Star, Sparkles, ArrowRight, RotateCcw, Send } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { sound } from '../../utils/audio';
 import { Dialog } from './Dialog';
 
-// The default confetti instance draws in a blob: worker, which the game CSP (script-src 'self') blocks.
-// Draw on the main thread instead, and not at all when the device asks for less motion.
-let burst: confetti.CreateTypes | null = null;
-function celebrate() {
-  try {
-    burst ??= confetti.create(undefined, { resize: true, useWorker: false, disableForReducedMotion: true });
-    void burst({
-      particleCount: 80,
-      spread: 70,
-      origin: { y: 0.6 },
-      colors: ['#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6'],
-    });
-  } catch {
-    /* decoration only */
-  }
+// Confetti is drawn on the card's own canvas, over the dark backdrop but behind the card, so it never covers
+// the text. The default confetti instance draws in a blob: worker, which the game CSP (script-src 'self')
+// blocks: draw on the main thread instead, and not at all when the device asks for less motion.
+function useConfetti(canvasRef: React.RefObject<HTMLCanvasElement>) {
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    let burst: confetti.CreateTypes | null = null;
+    try {
+      burst = confetti.create(canvas, { resize: true, useWorker: false, disableForReducedMotion: true });
+      void burst({
+        particleCount: 80,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6'],
+      });
+    } catch {
+      /* decoration only */
+    }
+    return () => burst?.reset();
+  }, [canvasRef]);
 }
 
 interface ConceptCardModalProps {
@@ -41,16 +47,20 @@ export const ConceptCardModal: React.FC<ConceptCardModalProps> = ({
   onReplayStage,
   onSendResult,
 }) => {
+  const confettiRef = useRef<HTMLCanvasElement>(null);
+  useConfetti(confettiRef);
   useEffect(() => {
     sound.playStageClear();
-    celebrate();
   }, []);
 
   const perfect = evaluation.starsEarned === 2;
   const sendNow = canSend && evaluation.allCleared;
 
   return (
-    <Dialog labelledBy="concept-title" className="max-w-[620px] bg-[#FFFDF9] rounded-3xl border-4 border-amber-300 shadow-2xl animate-scaleUp">
+    <Dialog
+      labelledBy="concept-title"
+      behind={<canvas ref={confettiRef} aria-hidden="true" data-confetti className="absolute inset-0 w-full h-full pointer-events-none" />}
+      className="max-w-[620px] bg-[#FFFDF9] rounded-3xl border-4 border-amber-300 shadow-2xl animate-scaleUp">
       <div className="bg-gradient-to-r from-amber-700 via-amber-700 to-amber-800 px-6 py-5 text-white text-center relative overflow-hidden">
         <div className="absolute top-2 left-6 opacity-30" aria-hidden="true">
           <Sparkles className="w-12 h-12" />
