@@ -340,6 +340,15 @@ test('eduworld view: a model that failed for a while is tried again, though anot
   assert.ok(view.models.has('model:t0'));
 });
 
+test('eduworld view: the room textures the game ships are the CC0 files in assets/eduworld-3d/interior, each listed with its source', async () => {
+  const { source, OUT } = await import(join(ROOT, 'assets', 'eduworld-3d', 'interior', 'tools', 'build-textures-js.mjs'));
+  assert.equal(readFileSync(OUT, 'utf8'), source(), 'interior-textures.js is out of date: run node assets/eduworld-3d/interior/tools/build-textures-js.mjs');
+  const view = readFileSync(join(SRC, 'interior-view.js'), 'utf8'), sources = readFileSync(join(ROOT, 'assets', 'eduworld-3d', 'interior', 'SOURCES.md'), 'utf8');
+  const files = [...view.matchAll(/file:'([a-z-]+)'/g)].map((m) => m[1]);
+  assert.ok(files.length >= 10);
+  for (const f of files) { assert.match(source(), new RegExp(`"${f}": 'data:image/jpeg;base64,`), f); assert.match(sources, new RegExp(`\\| ${f}\\.jpg \\|[^\\n]*CC0 1\\.0`), f + ' in SOURCES.md'); }
+});
+
 test('eduworld map: trees stand off the roads and the buildings, not on one grid spot; a removed tree stays removed', () => {
   const spots = new Set();
   for (const seed of [11, 731204, 4242]) for (const layout of ['town', 'branches', 'loops']) {

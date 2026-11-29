@@ -1435,9 +1435,13 @@ t('explore run: walking into a made room (version 2) and out again: a fade, "안
       const shown = await f.evaluate(() => window.EduWorldRoom.metrics().interior);
       assert.equal(shown.version, 2);
       assert.equal(shown.camera, 'perspective');
-      assert.equal(shown.meshes, entry.profile.boxes.length);
+      // (its boxes, a skirting board along each wall, and each room's floor laid in its texture: interior-view.js)
+      const skirts = entry.profile.boxes.filter((b) => /^(wall-(north|east|west|south)|inner-[vh]-)/.test(b.name) && !b.name.includes('window') && b.height >= 2.5).length;
+      assert.equal(shown.meshes, entry.profile.boxes.length + skirts + entry.profile.rooms.length);
       const walls = entry.profile.boxes.filter((b) => /^(wall-|door-lintel)/.test(b.name)).map((b) => b.name);
       assert.deepEqual(shown.walls, [...walls].sort(), 'every wall stands');
+      // a shop's floor is the cream tile (textures/interior, the game's own file), once it has loaded
+      await f.waitForFunction(() => window.EduWorldRoom.metrics().interior.textures.includes('tileCream'), null, { timeout: 15000 });
       const camera = await f.evaluate(() => window.EduWorldRoom.metrics().camera);
       assert.deepEqual([camera.mode, camera.person], ['shoulder', true]);
       if (process.env.EDUWORLD_SHOTS) { await s1.page.waitForTimeout(1500); await s1.page.screenshot({ path: join(process.env.EDUWORLD_SHOTS, `room-${entry.profile.templateType}.png`) }); }

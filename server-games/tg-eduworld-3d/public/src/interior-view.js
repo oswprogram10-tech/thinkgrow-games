@@ -1,6 +1,43 @@
 (() => {
  'use strict';
  const T=window.THREE,S=window.EduSpaces;
+ // Floors and walls of a room made for a building (docs/plans/eduworld-3d-interior-textures-2026-11-29.md): CC0
+ // textures in the game's own files (interior-textures.js, made from assets/eduworld-3d/interior; SOURCES.md there
+ // lists where each came from), laid by each room's use, one tile `size` game units across (about 1.65 to a metre); a
+ // basement's rooms are concrete. The page is a sandboxed frame with no same origin, so an image file from its server
+ // would be cross-origin to WebGL: the textures are data: URLs in a script, loaded the first time a room is drawn.
+ // Each loads once and is shared by every room; until it has loaded (or if it does not) the room keeps its flat colour.
+ const TEXTURES={oak:{file:'floor-oak',size:3.3},herringbone:{file:'floor-herringbone',size:3.3},woodWarm:{file:'floor-wood-warm',size:3.3},
+  woodLight:{file:'floor-wood-light',size:3.1},carpet:{file:'floor-carpet',size:2.8},tileGrey:{file:'floor-tile-grey',size:1.8},
+  tileCream:{file:'floor-tile-cream',size:1.8},tileCheck:{file:'floor-tile-check',size:1.8},terrazzo:{file:'floor-terrazzo',size:1.65},
+  concrete:{file:'floor-concrete',size:3.3},brick:{file:'wall-brick-white',size:3}};
+ const FLOOR_OF={home:'oak',bedroom:'oak',hall:'oak',library:'herringbone',stacks:'herringbone',culture:'herringbone',learning:'woodWarm',
+  office:'woodLight',meeting:'carpet',clinic:'tileGrey',exam:'tileGrey',lab:'tileGrey',shop:'tileCream',waiting:'tileCream',cafe:'tileCheck',
+  lobby:'terrazzo',transport:'terrazzo',workshop:'concrete',machine:'concrete',storage:'concrete',vault:'concrete'}; // (a courtyard keeps its ground)
+ // a wall of brick behind a café's tables (the back wall of a room that has one)
+ const ACCENT_WALL={cafe:'brick'};
+ const loaded=new Map(); // kind -> {texture, ready, failed, waiting: materials to give it to}
+ function textured(kind,material){
+  let e=loaded.get(kind);
+  if(!e){e={texture:null,ready:false,failed:false,waiting:new Set()};loaded.set(kind,e);
+   const fail=()=>{e.failed=true;e.waiting.clear();};
+   script().then(()=>{const url=root().EduInteriorTextures?.[TEXTURES[kind].file];if(!url)return fail();
+   new T.TextureLoader().load(url,texture=>{texture.encoding=T.sRGBEncoding;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.anisotropy=4;texture.userData={shared:true,kind}; // (three r128's Texture has no userData of its own)
+    e.texture=texture;e.ready=true;for(const m of e.waiting)give(m,texture);e.waiting.clear();},undefined,fail);},fail);}
+  if(e.ready)give(material,e.texture);else if(!e.failed)e.waiting.add(material);
+  return material;
+ }
+ const root=()=>window;
+ let scriptLoad=null;
+ function script(){
+  if(root().EduInteriorTextures)return Promise.resolve();
+  if(!scriptLoad)scriptLoad=new Promise((ok,no)=>{const tag=document.createElement('script');tag.src='src/interior-textures.js';tag.onload=ok;tag.onerror=()=>{scriptLoad=null;no(Error('INTERIOR_TEXTURES'));};document.head.appendChild(tag);});
+  return scriptLoad;
+ }
+ function give(material,texture){material.map=texture;material.color.set(0xffffff);material.needsUpdate=true;}
+ // a box's texture coordinates in tiles (the top face: x across, z down; the front: x across, y up)
+ function tiles(geometry,u,v){const uv=geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*u,uv.getY(i)*v);return geometry;}
+ const darker=(color,k)=>new T.Color(color).multiplyScalar(k).convertSRGBToLinear();
  class InteriorView{
   constructor(){this.cache=new Map();this.pending=new Map();this.controllers=new Map();this.errors=new Map();this.scene=null;this.camera=new T.PerspectiveCamera(40,1,.1,200);this.players=new Map();this.lastSpace=null;this.used=0;this.disposed=false;}
   // `source`: a room (a built-in profile, or one made for a building: generated) or a built-in profile's id
@@ -23,7 +60,19 @@
   boxModel(p){
    const scene=new T.Group(),meshes=[],materials=new Map();
    const material=color=>{if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness:1}));return materials.get(color);};
-   for(const b of p.boxes){const group=new T.Group();group.name=b.name;const mesh=new T.Mesh(new T.BoxGeometry(b.width,b.height,b.depth),material(b.color));mesh.position.set(b.x,(b.y||0)+b.height/2,b.z);group.add(mesh);scene.add(group);meshes.push(mesh);}
+   for(const b of p.boxes){const group=new T.Group();group.name=b.name;const mesh=new T.Mesh(new T.BoxGeometry(b.width,b.height,b.depth),material(b.color));mesh.position.set(b.x,(b.y||0)+b.height/2,b.z);group.add(mesh);scene.add(group);meshes.push(mesh);
+    // a skirting board along the foot of each wall (in the wall's group: it hides with it)
+    if(/^(wall-(north|east|west|south)|inner-[vh]-)/.test(b.name)&&!b.name.includes('window')&&b.height>=2.5){const along=b.width>=b.depth,skirt=new T.Mesh(new T.BoxGeometry(along?b.width:b.width+.05,.14,along?b.depth+.05:b.depth),new T.MeshStandardMaterial({color:darker(b.color,.8),roughness:1}));skirt.position.set(b.x,(b.y||0)+.07,b.z);group.add(skirt);meshes.push(skirt);}}
+   // each room's floor, by its use, just over the floor box; a café's back wall in brick
+   const floorColor=p.boxes.find(b=>b.name==='floor')?.color||'#D7C5A2';
+   for(const r of p.rooms||[]){const kind=p.basement?'concrete':FLOOR_OF[r.use];
+    if(kind){const t=TEXTURES[kind],group=new T.Group();group.name='floor-'+r.id;
+     const mesh=new T.Mesh(tiles(new T.BoxGeometry(r.width,.004,r.depth),r.width/t.size,r.depth/t.size),textured(kind,new T.MeshStandardMaterial({color:new T.Color(floorColor).convertSRGBToLinear(),roughness:1})));
+     mesh.position.set(r.x,.002,r.z);group.add(mesh);scene.add(group);meshes.push(mesh);}
+    const accent=!p.basement&&ACCENT_WALL[r.use];
+    if(accent&&p.depth&&Math.abs(r.z-r.depth/2+p.depth/2)<.3){const t=TEXTURES[accent],group=new T.Group();group.name='wall-north-accent-'+r.id;
+     const wall=p.boxes.find(b=>b.name==='wall-north'),mesh=new T.Mesh(tiles(new T.BoxGeometry(r.width-.16,2.86,.008),(r.width-.16)/t.size,2.86/t.size),textured(accent,material(wall?.color||'#EEE4CF').clone()));
+     mesh.position.set(r.x,.14+1.43,-p.depth/2+.079);group.add(mesh);scene.add(group);meshes.push(mesh);}}
    const model={scene,meshes,extras:{profileId:p.id,profileVersion:p.version},props:{}};
    // objects to look at (step 5): a gold marker floating over each
    for(const o of p.objects||[]){const group=new T.Group();group.name='info-'+o.id;const top=Math.max(1,...p.boxes.filter(b=>b.name==='model-'+o.id||b.name.startsWith('added-'+o.id+'-')||b.name==='added-'+o.id).map(b=>(b.y||0)+b.height));
@@ -49,7 +98,7 @@
   // a person in the room on screen turns to look at a point (the student talking with them); null: back as placed
   face(id,point){const model=this.activeProfile&&this.cache.get(this.activeProfile),group=model?.scene.getObjectByName('prop-'+id);if(!group)return false;
    group.rotation.y=point?Math.atan2(point.x-group.position.x,point.z-group.position.z)-group.userData.rotation:0;return true;}
-  release(model){model.released=true;const g=new Set(),m=new Set();for(const part of model.meshes||[]){g.add(part.geometry);m.add(part.material);}g.forEach(x=>x.dispose());m.forEach(x=>{x.map?.dispose();x.dispose();});}
+  release(model){model.released=true;const g=new Set(),m=new Set();for(const part of model.meshes||[]){g.add(part.geometry);m.add(part.material);}g.forEach(x=>x.dispose());m.forEach(x=>{if(!x.map?.userData?.shared)x.map?.dispose();for(const e of loaded.values())e.waiting.delete(x);x.dispose();});} // (the room textures are shared: they stay)
   trim(keep){while(this.cache.size>2){const victim=[...this.cache.entries()].filter(([id])=>id!==keep&&id!==this.activeProfile).sort((a,b)=>a[1].used-b[1].used)[0];if(!victim)break;this.release(victim[1]);this.cache.delete(victim[0]);}}
   clearScene(){if(!this.scene)return;for(const player of this.players.values())this.dropPlayer(player);this.players.clear();for(const model of this.cache.values())if(model.scene.parent===this.scene)this.scene.remove(model.scene);this.scene=null;}
   mount(entry,host,p=entry.profile){
@@ -153,7 +202,7 @@
    this.blockProfile=p.id;this.blockFn=window.EduPersonCamera.blocker(boxes);return this.blockFn;}
   // what the room on screen is (for the screen's metrics): its id, how many boxes, which walls show
   describe(){const model=this.activeProfile&&this.cache.get(this.activeProfile);if(!model||!this.scene)return null;
-   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,objects:model.meshes.filter(m=>/^info-/.test(m.parent?.name||'')).length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')).map(m=>m.parent.name).sort(),room:this.focusRoom&&this.focusRoom.profileId===this.activeProfile?this.focusRoom.id:null,characters:[...this.players.values()].filter(p=>p.visible&&p.userData.character).length,waving:[...this.players.values()].filter(p=>p.userData.character?.playing()==='wave').length};}
+   return {profileId:this.activeProfile,version:model.extras.profileVersion,camera:this.camera.isPerspectiveCamera?'perspective':'orthographic',places:(this.placeGroup?.parent===this.scene?this.placeGroup.children:[]).filter(o=>o.isSprite).length,meshes:model.meshes.length,objects:model.meshes.filter(m=>/^info-/.test(m.parent?.name||'')).length,props:{...(model.props||{})},walls:model.meshes.filter(m=>m.visible&&/^(wall-|door-lintel)/.test(m.parent?.name||'')&&m.parent.children[0]===m&&!m.parent.name.includes('-accent-')).map(m=>m.parent.name).sort(),textures:[...new Set(model.meshes.filter(m=>m.material?.map?.userData?.shared).map(m=>m.material.map.userData.kind))].sort(),room:this.focusRoom&&this.focusRoom.profileId===this.activeProfile?this.focusRoom.id:null,characters:[...this.players.values()].filter(p=>p.visible&&p.userData.character).length,waving:[...this.players.values()].filter(p=>p.userData.character?.playing()==='wave').length};}
   dispose(){this.disposed=true;for(const controller of this.controllers.values())controller.abort();this.controllers.clear();this.clearScene();for(const model of this.cache.values())this.release(model);this.cache.clear();this.errors.clear();}
  }
  window.EduInteriorView=InteriorView;
