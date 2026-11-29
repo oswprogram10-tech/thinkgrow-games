@@ -22,9 +22,9 @@ import { ROOT, http, openStream, sleep, waitUntil } from './helpers.js';
 const GAME = join(ROOT, 'server-games', 'tg-eduworld-3d');
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const require = createRequire(import.meta.url);
-// a lesson's own model rows: without those of the town's buildings, which every lesson brings (map.js TOWN_MODELS),
-// nor the furniture of rooms made for buildings (spaces.js DRESS_IDS)
-const TOWN_IDS = new Set([...require('../../server-games/tg-eduworld-3d/public/src/map.js').TOWN_MODELS.map((m) => m.id), ...require('../../server-games/tg-eduworld-3d/public/src/spaces.js').DRESS_IDS]); // (and the furniture of made rooms)
+// a lesson's own model rows: without those of the town's buildings, which every lesson brings (map.js TOWN_MODELS)
+// (the furniture of rooms made for buildings, spaces.js DRESS_IDS, comes only with lessons that have one)
+const TOWN_IDS = new Set(require('../../server-games/tg-eduworld-3d/public/src/map.js').TOWN_MODELS.map((m) => m.id));
 const lessonRows = (rows) => rows.assets.filter((row) => !TOWN_IDS.has(row[rows.fields.indexOf('id')]));
 let unpacked;
 const running = [];
