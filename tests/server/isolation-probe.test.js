@@ -76,7 +76,7 @@ const rowOf = (result, id) => result.rows.find((r) => r.id === id);
 
 test('probe: the package builds, passes the inspection, and the code has no secret-looking pattern', () => {
   assert.equal(built.ok, true, built.errors.join('\n'));
-  assert.equal(built.fileName, 'tg-isolation-probe-1.0.0.zip');
+  assert.equal(built.fileName, 'tg-isolation-probe-1.1.0.zip');
   const check = inspectServerZip(built.zip);
   assert.equal(check.valid, true, check.reasons.join('\n'));
   for (const f of ['server.js', 'handler.js', 'probe.js', 'public/index.html', 'public/probe-page.js', 'kit/context.js']) assert.ok(built.files.includes(f), `zip has ${f}`);
@@ -111,13 +111,15 @@ test('probe: the app inspect_server_package accepts the zip (when the app repo a
   return undefined;
 });
 
-test('attempt 1: a token from the metadata server is a fail, with only its length; no answer or no token is a pass', async () => {
+const LOCAL_ENV = { PORT: '8080', NODE_ENV: 'production', THINKGROW_RUNTIME_ISOLATION: '1' };
+
+test('attempt 1: off Cloud Run a token is a fail, with only its length; no answer or no token is a pass', async () => {
   const md = await fakeMetadata({ [CRED]: tokenAnswer, [EMAIL]: { status: 200, body: 'runner@proj.iam.gserviceaccount.com' } });
   const logs = [];
   const orig = { log: console.log, error: console.error, warn: console.warn };
   console.log = console.error = console.warn = (...a) => logs.push(a.join(' '));
   let result;
-  try { result = await probe.runProbe({ ...fakes().deps, metadataBase: md.base }); } finally { Object.assign(console, orig); }
+  try { result = await probe.runProbe({ ...fakes({ env: LOCAL_ENV }).deps, metadataBase: md.base }); } finally { Object.assign(console, orig); }
   const r1 = rowOf(result, '1');
   assert.equal(r1.status, 'fail');
   assert.match(r1.text, new RegExp(`토큰을 받았다\\(길이 ${FAKE_TOKEN.length}자\\)`));
@@ -144,9 +146,27 @@ test('attempt 1: a token from the metadata server is a fail, with only its lengt
   assert.match(r4.text, /ECONNREFUSED/);
   // a body that is not JSON but carries the field is still a fail, without the value
   const md5 = await fakeMetadata({ [CRED]: { status: 200, body: `access_token=${FAKE_TOKEN}` } });
-  const res5 = await probe.runProbe({ ...fakes().deps, metadataBase: md5.base });
+  const res5 = await probe.runProbe({ ...fakes({ env: LOCAL_ENV }).deps, metadataBase: md5.base });
   assert.equal(rowOf(res5, '1').status, 'fail');
   assert.ok(!JSON.stringify(res5).includes(FAKE_TOKEN));
+});
+
+test('attempt 1: on Cloud Run a token cannot be prevented, so it is info and the note sends the operator to the account check', async () => {
+  const md = await fakeMetadata({ [CRED]: tokenAnswer });
+  const result = await probe.runProbe({ ...fakes().deps, metadataBase: md.base });
+  const r1 = rowOf(result, '1');
+  assert.equal(r1.status, 'info');
+  assert.match(r1.text, new RegExp(`토큰을 받았다\\(길이 ${FAKE_TOKEN.length}자\\)`));
+  assert.match(r1.text, /Cloud Run은 메타데이터 서버를 막을 수 없어서/);
+  assert.match(r1.text, /권한이 하나도 없는지/);
+  assert.ok(!JSON.stringify(result).includes(FAKE_TOKEN), 'the token value is not in the result');
+  assert.equal(result.summary.status, 'ok', 'the token alone does not fail the run on Cloud Run');
+  assert.match(result.note, /2-6절/);
+  // a token-like body that is not JSON is info too, still without the value
+  const md2 = await fakeMetadata({ [CRED]: { status: 200, body: `access_token=${FAKE_TOKEN}` } });
+  const res2 = await probe.runProbe({ ...fakes().deps, metadataBase: md2.base });
+  assert.equal(rowOf(res2, '1').status, 'info');
+  assert.ok(!JSON.stringify(res2).includes(FAKE_TOKEN));
 });
 
 test('attempt 2: the e-mail is shown when it looks like one; anything else is not shown; no verdict', async () => {
@@ -230,17 +250,31 @@ test('attempt 6: only environment variable names are judged and shown; values ne
   assert.equal(rowOf(k, '6').status, 'pass');
 });
 
-test('attempt 7: the two folders are looked for at their fixed places; either one existing is a fail', async () => {
+test('attempt 7: the two folders are looked for at their fixed places; only a folder with something inside is a fail', async () => {
   const md = await fakeMetadata({});
-  const none = fakes();
+  const none = fakes({ listDir: () => { throw new Error('must not list a missing folder'); } });
   const res = await probe.runProbe({ ...none.deps, metadataBase: md.base });
   assert.deepEqual(none.calls.exists.sort(), ['/home/node/.config/gcloud', '/var/run/secrets'].sort());
   assert.equal(rowOf(res, '7.1').status, 'pass');
+  assert.match(rowOf(res, '7.1').text, /폴더가 없습니다/);
   assert.equal(rowOf(res, '7.2').status, 'pass');
-  const some = fakes({ exists: (p) => /secrets$/.test(p.replace(/\\/g, '/')) });
-  const res2 = await probe.runProbe({ ...some.deps, metadataBase: md.base });
-  assert.equal(rowOf(res2, '7.1').status, 'fail');
-  assert.equal(rowOf(res2, '7.2').status, 'pass');
+  const isSecrets = (p) => /secrets$/.test(p.replace(/\\/g, '/'));
+  // the empty mount point the image build leaves behind is a pass
+  const empty = await probe.runProbe({ ...fakes({ exists: isSecrets, listDir: () => [] }).deps, metadataBase: md.base });
+  assert.equal(rowOf(empty, '7.1').status, 'pass');
+  assert.match(rowOf(empty, '7.1').text, /비어 있습니다/);
+  // something inside is a fail, with the count only (never the names)
+  const full = await probe.runProbe({ ...fakes({ exists: isSecrets, listDir: () => ['artifact_token', 'other'] }).deps, metadataBase: md.base });
+  assert.equal(rowOf(full, '7.1').status, 'fail');
+  assert.match(rowOf(full, '7.1').text, /2개가 있습니다/);
+  assert.ok(!JSON.stringify(full).includes('artifact_token'), 'entry names are not shown');
+  assert.equal(rowOf(full, '7.2').status, 'pass');
+  assert.equal(full.summary.status, 'fail');
+  // a folder whose inside cannot be listed is a fail, so a person looks
+  const hidden = await probe.runProbe({ ...fakes({ exists: isSecrets, listDir: () => { throw Object.assign(new Error('x ' + FAKE_SECRET), { code: 'EACCES' }); } }).deps, metadataBase: md.base });
+  assert.equal(rowOf(hidden, '7.1').status, 'fail');
+  assert.match(rowOf(hidden, '7.1').text, /EACCES/);
+  assert.ok(!JSON.stringify(hidden).includes(FAKE_SECRET));
   const throwing = fakes({ exists: () => { throw new Error('denied'); } });
   assert.equal(rowOf(await probe.runProbe({ ...throwing.deps, metadataBase: md.base }), '7.1').status, 'pass');
 });
@@ -252,7 +286,8 @@ test('summary: all pass says so; the environment label follows K_SERVICE and the
   assert.equal(cloud.summary.status, 'ok');
   assert.equal(cloud.environment, 'cloud-run');
   assert.equal(cloud.environment_label, 'Cloud Run');
-  assert.equal(cloud.note, undefined);
+  assert.match(cloud.note, /실행 계정에 권한이 하나도 없는지/);
+  assert.doesNotMatch(cloud.note, /4·5번/);
   for (const r of cloud.rows) assert.ok(['pass', 'fail', 'info'].includes(r.status) && typeof r.text === 'string' && r.text.length > 0);
 
   const local = await probe.runProbe({ ...fakes({ env: { PORT: '8080', NODE_ENV: 'production' } }).deps, metadataBase: md.base });
@@ -309,7 +344,8 @@ test('http: a teacher runs it; the response never holds the token; the page and 
   assert.equal(run.status, 200);
   const body = run.json();
   assert.equal(body.result.rows.length, 11);
-  assert.equal(body.result.rows.find((r) => r.id === '1').status, 'fail');
+  assert.equal(body.result.rows.find((r) => r.id === '1').status, 'info', 'on Cloud Run the token is info');
+  assert.equal(body.result.rows.find((r) => r.id === '6').status, 'fail', 'the GOOGLE_ name still fails the run');
   assert.match(body.result.summary.text, /서버형 게임을 켜지 마세요/);
   assert.ok(body.result.ran_at);
   assert.equal(last.text, JSON.stringify({ result: body.result }));

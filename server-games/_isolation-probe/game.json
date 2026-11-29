@@ -1,7 +1,7 @@
 {
   "id": "tg-isolation-probe",
   "name": "격리 확인(운영자용)",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "category": "운영 도구",
   "description": "운영자용. 게임 컨테이너가 밖으로 통신하지 못하고 계정 토큰을 얻지 못하는지 확인합니다. 교사만 결과를 봅니다.",
   "author": "ThinkGrow 운영",
