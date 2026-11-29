@@ -16,6 +16,7 @@ import {
 import { judgeFraction, judgeSilhouette } from '../utils/judge';
 import { sounds } from '../utils/audio';
 import confetti from 'canvas-confetti';
+import { RotateCcw, RotateCw, Scissors, Undo2 } from 'lucide-react';
 
 // Main-thread confetti: the default instance uses a blob: Worker, which the game CSP blocks.
 let celebrate: confetti.CreateTypes | null = null;
@@ -55,6 +56,11 @@ interface GameCanvasProps {
   setActiveCharId: (id: CharId) => void;
   /** False while a window is open over the board, the teacher paused or ended the run. */
   inputEnabled: boolean;
+  /** Panel pieces from the app: stage brief, shape meter, advice card, tool buttons. */
+  brief: React.ReactNode;
+  meter: React.ReactNode;
+  advice: React.ReactNode;
+  tools: React.ReactNode;
 }
 
 const CANVAS_WIDTH = 960;
@@ -162,6 +168,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   activeCharId,
   setActiveCharId,
   inputEnabled,
+  brief,
+  meter,
+  advice,
+  tools,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -449,6 +459,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       }
     };
     resize();
+    // Canvas text falls back to a system font until the web fonts arrive; draw again once they have.
+    void Promise.all([document.fonts?.load('16px Jua'), document.fonts?.ready])
+      .catch(() => undefined)
+      .then(() => {
+        dirtyRef.current = true;
+      });
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     ro?.observe(canvas);
 
@@ -494,121 +510,77 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     };
   }, []);
 
-  // ---- Controls shared by the on-board overlay (tablets and up) and the stacked layout (phones) ----
+  // ---- Panel controls (the board itself carries nothing on top of it) ----
   const activeName = NAMES[activeCharId];
   // Mouse clicks do not take focus, so Space keeps meaning "cut" afterwards; keyboard focus still works.
   const noFocusOnClick = (e: React.MouseEvent) => e.preventDefault();
-
-  const instruction = (
-    <>
-      <div className="text-xs font-bold text-indigo-700 mb-0.5">{stage.curriculumTopic}</div>
-      <div className="text-sm font-bold text-slate-800 leading-snug">{stage.instruction}</div>
-    </>
-  );
-
-  const switcher = (
-    <div role="group" aria-label="조작할 캐릭터" className="flex items-center bg-white/90 backdrop-blur-md p-1.5 rounded-2xl shadow-md border border-slate-200 gap-1.5">
-      {(['nemoni', 'semoni'] as const).map((id, i) => (
-        <button
-          key={id}
-          onMouseDown={noFocusOnClick}
-          onClick={() => selectChar(id)}
-          aria-pressed={activeCharId === id}
-          className={`px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all flex items-center gap-1.5 ${
-            activeCharId === id
-              ? `${id === 'nemoni' ? 'bg-red-600' : 'bg-sky-700'} text-white shadow-sm scale-105`
-              : 'text-slate-700 hover:bg-slate-100'
-          }`}
-          title={`${NAMES[id]} 조작 (${i + 1} 키)`}
-        >
-          <span className={`w-2.5 h-2.5 ${id === 'nemoni' ? 'rounded-sm' : 'rounded-full'} bg-current opacity-80 inline-block`} />
-          {NAMES[id]} 조작 ({i + 1})
-        </button>
-      ))}
-    </div>
-  );
-
-  const toolbar = (
-    <div role="toolbar" aria-label="자르기와 회전" className="flex items-center gap-1 sm:gap-2 whitespace-nowrap bg-white/95 backdrop-blur-md px-2 sm:px-4 py-2 rounded-2xl shadow-xl border border-slate-200">
-      <button
-        onMouseDown={noFocusOnClick}
-        onClick={() => rotateActive(-1)}
-        className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-1 active:scale-95 transition-all"
-        title={`반시계방향 ${snapAngle > 0 ? snapAngle : FREE_ROTATE_STEP}° 회전 (Q)`}
-      >
-        <span aria-hidden="true">↶</span> 좌회전
-      </button>
-      <button
-        onMouseDown={noFocusOnClick}
-        onClick={() => performCut()}
-        className="px-3 sm:px-5 py-2.5 bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white rounded-xl font-black text-sm shadow-md flex items-center gap-1.5 active:scale-95 transition-all"
-        title={`${activeName}에서 겹친 부분을 잘라 내요 (스페이스바)`}
-      >
-        <span aria-hidden="true" className="text-base">✂️</span> {activeName} 자르기
-      </button>
-      <button
-        onMouseDown={noFocusOnClick}
-        onClick={() => rotateActive(1)}
-        className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-1 active:scale-95 transition-all"
-        title={`시계방향 ${snapAngle > 0 ? snapAngle : FREE_ROTATE_STEP}° 회전 (E)`}
-      >
-        우회전 <span aria-hidden="true">↷</span>
-      </button>
-      <div className="hidden sm:block w-px h-6 bg-slate-200 mx-1" />
-      <button
-        onMouseDown={noFocusOnClick}
-        onClick={() => performReset()}
-        className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center gap-1 active:scale-95 transition-all"
-        title="원래 모양으로 복원 (R)"
-      >
-        ↺ 복원
-      </button>
-    </div>
-  );
+  const step = snapAngle > 0 ? snapAngle : FREE_ROTATE_STEP;
+  const toolBtn =
+    'h-12 rounded-2xl border border-rule bg-white hover:bg-oat text-ink flex items-center justify-center gap-1.5 text-sm whitespace-nowrap active:scale-[.98] transition-transform';
 
   return (
-    <div className="relative w-full flex flex-col items-center select-none p-2 gap-2">
-      {/* The column is as wide as the board (the board's width is capped by the screen height), and it is a
-          size container: the instruction card and the buttons sit on the board only when the board itself
-          is at least 42rem wide. On a small board (phones, also phones held sideways) they go above and below
-          it, so they never cover it. */}
-      <div className="@container w-full max-w-[max(320px,min(60rem,calc((100dvh-17.5rem)*1.6)))] flex flex-col gap-2">
-        <div className="@2xl:hidden w-full flex flex-col gap-2">
-          <div className="bg-white px-3 py-2 rounded-xl shadow-sm border border-slate-200">{instruction}</div>
-          <div className="flex justify-center">{switcher}</div>
-        </div>
+    <div className="play select-none">
+      <section className="play-brief rounded-2xl bg-white border border-rule p-3.5">{brief}</section>
 
-        <div className="relative w-full aspect-[960/600] rounded-2xl overflow-hidden shadow-2xl border-4 border-slate-300 bg-white">
-          <canvas
-            ref={canvasRef}
-            width={CANVAS_WIDTH}
-            height={CANVAS_HEIGHT}
-            role="img"
-            aria-label={`${stage.title} 놀이판. 네모니와 세모니를 겹쳐 자르고 목표에 맞추는 곳이에요.`}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
-            onLostPointerCapture={endDrag}
-            className="w-full h-full cursor-grab active:cursor-grabbing touch-none"
-          />
-
-          {toastMessage && (
-            <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-amber-700 text-white px-5 py-2.5 rounded-full shadow-lg font-bold text-sm tracking-wide flex items-center gap-2 motion-safe:animate-bounce max-w-[90%]">
-              <span aria-hidden="true">✂️</span>
-              <span>{toastMessage}</span>
-            </div>
-          )}
-
-          <div className="hidden @2xl:block absolute top-4 left-4 bg-white/90 backdrop-blur-md px-4 py-2 rounded-xl shadow-md border border-slate-200 pointer-events-none max-w-sm">
-            {instruction}
+      <div className="play-board">
+        <div className="play-stage relative rounded-[28px] bg-stage p-3">
+          <div className="relative w-full aspect-[960/600] rounded-[18px] overflow-hidden bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.04)]">
+            <canvas
+              ref={canvasRef}
+              width={CANVAS_WIDTH}
+              height={CANVAS_HEIGHT}
+              role="img"
+              aria-label={`${stage.title} 놀이판. 네모니와 세모니를 겹쳐 자르고 목표에 맞추는 곳이에요.`}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onLostPointerCapture={endDrag}
+              className="w-full h-full cursor-grab active:cursor-grabbing touch-none"
+            />
+            {/* Short-lived notice about a refused cut; it fades and never blocks the board for long. */}
+            {toastMessage && (
+              <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-ink text-white px-4 py-2 rounded-full shadow-lg font-display text-base flex items-center gap-2 max-w-[90%] pointer-events-none">
+                <Scissors className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{toastMessage}</span>
+              </div>
+            )}
           </div>
-          <div className="hidden @2xl:block absolute top-4 right-4">{switcher}</div>
-          <div className="hidden @2xl:block absolute bottom-4 left-1/2 -translate-x-1/2">{toolbar}</div>
         </div>
-
-        <div className="@2xl:hidden flex justify-center w-full">{toolbar}</div>
       </div>
+
+      <section className="play-controls flex flex-col gap-2.5" aria-label="조작">
+        {meter}
+        {/* No character buttons: a tap (or click) on a shape picks it; keys 1 and 2 do the same. */}
+        <p className="text-sm text-muted px-1">
+          조작할 도형은 놀이판에서 직접 눌러 골라요. <span className="whitespace-nowrap">(키보드 1·2)</span>
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          <button onMouseDown={noFocusOnClick} onClick={() => rotateActive(-1)} className={toolBtn} title={`왼쪽으로 ${step}° 돌리기 (Q)`}>
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            왼쪽 {step}°
+          </button>
+          <button onMouseDown={noFocusOnClick} onClick={() => rotateActive(1)} className={toolBtn} title={`오른쪽으로 ${step}° 돌리기 (E)`}>
+            <RotateCw className="w-4 h-4" aria-hidden="true" />
+            오른쪽 {step}°
+          </button>
+          <button onMouseDown={noFocusOnClick} onClick={() => performReset()} className={toolBtn} title="처음 모양으로 (R)">
+            <Undo2 className="w-4 h-4" aria-hidden="true" />
+            처음 모양
+          </button>
+        </div>
+        <button
+          onMouseDown={noFocusOnClick}
+          onClick={() => performCut()}
+          className="h-14 shrink-0 rounded-2xl bg-ink hover:bg-black text-white font-display text-[1.375rem] flex items-center justify-center gap-2.5 shadow-[0_4px_10px_rgba(0,0,0,0.12)] active:scale-[.99] transition-transform"
+          title={`${activeName}에서 겹친 부분을 잘라 내요 (스페이스바)`}
+        >
+          <Scissors className="w-6 h-6" aria-hidden="true" />
+          {activeName} 자르기
+        </button>
+        {advice}
+        {tools}
+      </section>
 
       {/* Screen readers: what just happened (cuts, refusals, clear) */}
       <div className="sr-only" aria-live="polite" role="status">
@@ -623,14 +595,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 // ----------------------------------------------------
 
 function drawBackgroundGrid(ctx: CanvasRenderingContext2D, showGrid: boolean) {
-  ctx.fillStyle = '#FAFCFF';
+  ctx.fillStyle = '#fdfdfc';
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
   const step = 40;
   ctx.lineWidth = 1;
 
   if (showGrid) {
-    ctx.strokeStyle = '#E2E8F0';
+    ctx.strokeStyle = '#ebe7e2';
     for (let x = 0; x <= CANVAS_WIDTH; x += step) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
@@ -690,7 +662,7 @@ function drawStageElements(ctx: CanvasRenderingContext2D, stage: StageDefinition
     }
     ctx.setLineDash([]);
     ctx.fillStyle = '#475569';
-    ctx.font = 'bold 13px sans-serif';
+    ctx.font = '16px Jua, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(`전체 = ${w.rows * w.cols}조각`, w.x, w.y + half + 18);
     ctx.restore();
@@ -709,7 +681,7 @@ function drawStageElements(ctx: CanvasRenderingContext2D, stage: StageDefinition
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#9D174D';
-    ctx.font = 'bold 13px sans-serif';
+    ctx.font = '16px Jua, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('왼쪽 날개', 2 * ax - sil.position.x, sil.position.y - 80);
     ctx.restore();
@@ -719,8 +691,8 @@ function drawStageElements(ctx: CanvasRenderingContext2D, stage: StageDefinition
     const sil = stage.targetSilhouette;
     const worldPoly = transformPolygon(sil.polygon, sil.position, sil.rotation);
     ctx.save();
-    ctx.fillStyle = 'rgba(79, 70, 229, 0.08)';
-    ctx.strokeStyle = '#4F46E5';
+    ctx.fillStyle = 'rgba(31, 41, 55, 0.05)';
+    ctx.strokeStyle = '#374151';
     ctx.lineWidth = 3;
     ctx.setLineDash([8, 6]);
     tracePolygon(ctx, worldPoly);
@@ -728,8 +700,8 @@ function drawStageElements(ctx: CanvasRenderingContext2D, stage: StageDefinition
     ctx.stroke();
     if (sil.label) {
       ctx.setLineDash([]);
-      ctx.fillStyle = '#4338CA';
-      ctx.font = 'bold 14px sans-serif';
+      ctx.fillStyle = '#374151';
+      ctx.font = '18px Jua, sans-serif';
       ctx.textAlign = 'center';
       const top = Math.min(...worldPoly.map((p) => p[1]));
       ctx.fillText(sil.label, sil.position.x, Math.min(sil.position.y - 80, top - 12));
@@ -750,7 +722,7 @@ function drawStageElements(ctx: CanvasRenderingContext2D, stage: StageDefinition
     ctx.fillStyle = '#334155';
     ctx.fillRect(scale.x - scale.width / 2, scale.y, scale.width, 14);
     ctx.fillStyle = '#0F172A';
-    ctx.font = 'bold 15px sans-serif';
+    ctx.font = '18px Jua, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
       `⚖️ 분수 저울: 목표 ${stage.fractionGoal.targetNumerator}/${stage.fractionGoal.targetDenominator} (${stage.fractionGoal.targetPercentage}%)`,
@@ -772,7 +744,7 @@ function drawStageElements(ctx: CanvasRenderingContext2D, stage: StageDefinition
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = '#9D174D';
-    ctx.font = 'bold 14px sans-serif';
+    ctx.font = '16px Jua, sans-serif';
     ctx.textAlign = 'left';
     // Beside the line, clear of the instruction card (top) and the toolbar (bottom).
     ctx.fillText('대칭축', ax + 8, 150);
@@ -790,7 +762,7 @@ function drawStageElements(ctx: CanvasRenderingContext2D, stage: StageDefinition
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = '#9D174D';
-    ctx.font = 'bold 13px sans-serif';
+    ctx.font = '16px Jua, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('대칭의 중심', c.x, c.y + 100);
     ctx.restore();
@@ -841,7 +813,7 @@ function drawCharacter(ctx: CanvasRenderingContext2D, char: CharacterState, isAc
 
   if (isActive) {
     ctx.fillStyle = '#1E293B';
-    ctx.font = 'bold 13px sans-serif';
+    ctx.font = '16px Jua, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(`▼ ${char.name} (조작중 · 잘리는 쪽)`, centroidWorld[0], Math.min(...worldPoly.map((p) => p[1])) - 10);
   }
@@ -925,7 +897,7 @@ function drawProtractor(ctx: CanvasRenderingContext2D, pos: { x: number; y: numb
   ctx.translate(pos.x, pos.y);
   const radius = 95;
 
-  ctx.strokeStyle = 'rgba(79, 70, 229, 0.5)';
+  ctx.strokeStyle = 'rgba(20, 20, 20, 0.45)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
@@ -934,7 +906,7 @@ function drawProtractor(ctx: CanvasRenderingContext2D, pos: { x: number; y: numb
   ctx.font = '11px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#4338CA';
+  ctx.fillStyle = '#141414';
   for (let deg = 0; deg < 360; deg += 15) {
     const rad = (deg * Math.PI) / 180;
     // Numbers at 30°, 45°, 60°, 90° ... (every multiple of 30 or 45), short ticks at the other 15° steps.
@@ -958,7 +930,7 @@ function drawProtractor(ctx: CanvasRenderingContext2D, pos: { x: number; y: numb
   ctx.lineTo(Math.cos(currentRad) * radius, Math.sin(currentRad) * radius);
   ctx.stroke();
 
-  ctx.fillStyle = '#1E1B4B';
+  ctx.fillStyle = '#141414';
   ctx.beginPath();
   ctx.arc(0, 0, 18, 0, Math.PI * 2);
   ctx.fill();
