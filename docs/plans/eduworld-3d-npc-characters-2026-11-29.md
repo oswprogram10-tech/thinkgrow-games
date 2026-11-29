@@ -97,6 +97,7 @@ node assets/eduworld-3d/npcs/tools/npc_build.mjs out/The_Doctor.glb assets/eduwo
   - 게임: `game.json`의 `asset_packs`와 `data/asset-pack.json`이 2판이다.
   - 앱: `cloud/asset_packs.json`의 `versions`에 `"2"`를 더했다.
   - 순서: 버킷에 2판을 올리고, 앱 API를 배포한 뒤에 게임을 배포한다.
+    - 버킷 업로드는 끝났다 (2026-11-29). 17개를 덮어쓰기 없이 올렸고, 공개 주소에서 다시 받아 해시와 캐시 헤더를 확인했다.
     - 앱이 2판을 승인하기 전에는 게임 배포가 거절된다.
 
 ## 7. 검사
