@@ -51,11 +51,11 @@ interface Particle {
 // Background drawing helper: hand-drawn laboratory
 function drawLabBackground(ctx: CanvasRenderingContext2D) {
   // Warm paper-like lab floor
-  ctx.fillStyle = '#f8fafc';
+  ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, 800, 600);
 
   // Sketch floor tiles
-  ctx.strokeStyle = '#e2e8f0';
+  ctx.strokeStyle = '#f1f1f1';
   ctx.lineWidth = 1.5;
   for (let x = 40; x < 800; x += 40) {
     ctx.beginPath();
@@ -71,15 +71,15 @@ function drawLabBackground(ctx: CanvasRenderingContext2D) {
   }
 
   // Outer laboratory walls
-  ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#d4d4d4';
+  ctx.lineWidth = 4;
   ctx.strokeRect(16, 16, 768, 568);
 
   // Corner bolts
   const corners = [
     [24, 24], [776, 24], [24, 576], [776, 576]
   ];
-  ctx.fillStyle = '#64748b';
+  ctx.fillStyle = '#d4d4d4';
   corners.forEach(([cx, cy]) => {
     ctx.beginPath();
     ctx.arc(cx, cy, 6, 0, Math.PI * 2);
@@ -88,7 +88,7 @@ function drawLabBackground(ctx: CanvasRenderingContext2D) {
   });
 
   // Lab wall warning stripes at top
-  ctx.fillStyle = '#334155';
+  ctx.fillStyle = '#e5e5e5';
   for (let i = 24; i < 776; i += 32) {
     ctx.fillRect(i, 20, 16, 6);
   }
@@ -745,6 +745,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, player: Player, brushTipColor
 
 const JOYSTICK_DEAD_ZONE = 0.2;
 
+type BannerTone = 'success' | 'think' | 'info';
+
 /** Where Space paints: just in front of the player, in the direction the player faces. */
 function brushTip(p: Player): Point {
   const d = 42;
@@ -816,7 +818,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
   const lastCircuitMessageRef = useRef<string>('');
   // Exit portals, like doors, stay open once every required object has been solved.
   const exitOpenRef = useRef<boolean>(false);
-  const showBannerRef = useRef<(m: string) => void>(() => undefined);
+  const showBannerRef = useRef<(m: string, tone?: BannerTone) => void>(() => undefined);
   // The brush of the stroke in progress: circuit messages follow copper, rubber and sponge strokes only.
   const strokeBrushRef = useRef<BrushProperty | null>(null);
   // The render loop reads the current brush here (L2: the tip colour used to stay on the first brush).
@@ -844,11 +846,12 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     }
   }, [frozen]);
 
-  const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
+  // Reaction messages: success (it worked), think (try another way) or info (good to know).
+  const [feedbackBanner, setFeedbackBanner] = useState<{ text: string; tone: BannerTone } | null>(null);
 
   // One message at a time; a new message restarts the timer.
-  const showBanner = useCallback((message: string) => {
-    setFeedbackBanner(message);
+  const showBanner = useCallback((message: string, tone: BannerTone = 'success') => {
+    setFeedbackBanner({ text: message, tone });
     refreshDescription();
     if (bannerTimerRef.current !== null) window.clearTimeout(bannerTimerRef.current);
     bannerTimerRef.current = window.setTimeout(() => {
@@ -1108,7 +1111,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     const poleName = pole === 'MAGNET_N' ? 'N극' : 'S극';
     if (!partner?.metadata?.pole) {
       soundEngine.playMagnet();
-      showBanner(`${obj.name}에 ${poleName}이 생겼어요! 짝이 되는 곳에도 자석 물감을 칠해 보세요.`);
+      showBanner(`${obj.name}에 ${poleName}이 생겼어요! 짝이 되는 곳에도 자석 물감을 칠해 보세요.`, 'info');
       return;
     }
     if (magnetsMatch(rule, pole, partner.metadata.pole)) {
@@ -1120,7 +1123,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         if (original) m.x = original.x;
       }
       soundEngine.playMagnet();
-      showBanner(MAGNET_WRONG[rule]);
+      showBanner(MAGNET_WRONG[rule], 'think');
     }
   }, [showBanner, stage.objects, triggerObjectReaction]);
 
@@ -1149,7 +1152,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     else if (result.seriesOnly.length > 0) message = '환풍기가 한 줄로(직렬) 이어졌어요. 이 방에서는 전선을 두 갈래로 나눠 환풍기를 하나씩 따로(병렬) 이어야 해요!';
     else if (blockedByOrder) message = '식물 코어와 철 차단기를 먼저 켜야 프리즘 탑에 전기가 흘러요!';
     else if (result.touchedButOpen.some((id) => !result.powered.includes(id))) message = '아직 회로가 열려 있어요. 부품을 지나 (-)극까지 끊어지지 않게 이어야 전기가 흘러요.';
-    if (message && withMessage) showBanner(message);
+    if (message && withMessage) showBanner(message, 'think');
     lastCircuitMessageRef.current = message;
   }, [circuitGrid, showBanner, stage.circuitMode, triggerObjectReaction]);
 
@@ -1260,7 +1263,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         const key = `${obj.id}:${effectiveBrush}`;
         if (!wrongShownRef.current.has(key)) {
           wrongShownRef.current.add(key);
-          showBanner(wrongBrushMessage(obj, brushObj.name, effectiveBrush));
+          showBanner(wrongBrushMessage(obj, brushObj.name, effectiveBrush), 'think');
         }
         return;
       }
@@ -1275,7 +1278,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         else if (ratio >= obj.requiredFillRatio && !wrongShownRef.current.has(`${obj.id}:half`)) {
           wrongShownRef.current.add(`${obj.id}:half`);
           const names = missing.map((b) => ALL_BRUSHES.find((x) => x.id === b)?.name ?? b).join(', ');
-          showBanner(`${brushObj.name}은 충분해요! 식물이 양분을 만들려면(광합성) ${names}도 필요해요.`);
+          showBanner(`${brushObj.name}은 충분해요! 식물이 양분을 만들려면(광합성) ${names}도 필요해요.`, 'info');
         }
       } else if (effectiveBrush === 'MAGNET_N' || effectiveBrush === 'MAGNET_S') {
         if (ratio >= obj.requiredFillRatio && obj.metadata?.pole !== effectiveBrush) paintMagnet(obj, effectiveBrush);
@@ -1314,6 +1317,12 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
     const coords = getCanvasCoords(e);
     pointersRef.current.set(e.pointerId, coords);
     playerRef.current.isPainting = true;
+    // Painting near the bottom: move the result bar out of the way so the strokes stay visible.
+    if (coords.y > 480 && bannerTimerRef.current !== null) {
+      window.clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = null;
+      setFeedbackBanner(null);
+    }
 
     // Right-click is eraser
     const isRightClick = e.button === 2;
@@ -1471,7 +1480,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         // The bridge under the player was wiped away: back to the start of the room.
         nextX = stage.playerStart.x;
         nextY = stage.playerStart.y;
-        showBannerRef.current('발밑의 다리가 사라졌어요! 출발점으로 돌아가요.');
+        showBannerRef.current('발밑의 다리가 사라졌어요! 출발점으로 돌아가요.', 'think');
       } else if (blocked(nextX, nextY)) {
         if (!blocked(nextX, player.y)) nextY = player.y;
         else if (!blocked(player.x, nextY)) nextX = player.x;
@@ -1569,7 +1578,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
       role="application"
       aria-label="실험실 화면. 방향키나 W A S D로 움직이고, 스페이스바를 누르고 있으면 붓 끝의 점선 동그라미 자리에 칠해요."
       aria-describedby={`room-${stage.id}`}
-      className="game-canvas relative select-none overflow-hidden rounded-2xl border-4 border-slate-800 shadow-2xl bg-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-amber-400"
+      className="game-canvas relative select-none overflow-hidden rounded-2xl border-2 border-[var(--rule)] bg-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-[var(--sel-edge)]"
       onContextMenu={(e) => e.preventDefault()}
     >
       <ul id={`room-${stage.id}`} className="sr-only">
@@ -1578,7 +1587,7 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         ))}
       </ul>
       <div role="status" aria-live="polite" className="sr-only">
-        {feedbackBanner}
+        {feedbackBanner?.text}
       </div>
       {/* Visual Drawing Layer (Canvas) */}
       <canvas
@@ -1600,11 +1609,26 @@ export const CanvasRenderer: React.FC<CanvasRendererProps> = ({
         onPointerCancel={handlePointerUp}
       />
 
-      {/* Live Science Reaction Feedback Toast */}
+      {/* Result bar: rises from the bottom of the canvas (the live region above reads it out) */}
       {feedbackBanner && (
-        <div aria-hidden="true" className="feedback-banner absolute top-3 left-1/2 -translate-x-1/2 z-30 w-[92%] lab-card px-4 py-2 flex items-center gap-3 bg-white border-3 border-slate-900 shadow-lg">
-          <span className="text-2xl">💡</span>
-          <span className="font-jua text-base text-slate-900 leading-snug">{feedbackBanner}</span>
+        <div
+          aria-hidden="true"
+          data-tone={feedbackBanner.tone}
+          // Painting goes on under the bar (strokes pass through); only 확인 takes a click.
+          className="feedback-banner result-bar pointer-events-none absolute inset-x-0 bottom-0 z-30 flex items-center gap-3 px-4 py-2.5"
+        >
+          <span className="text-2xl shrink-0">{feedbackBanner.tone === 'success' ? '🎉' : feedbackBanner.tone === 'think' ? '🤔' : '💡'}</span>
+          <span className="font-jua text-base leading-snug flex-1">{feedbackBanner.text}</span>
+          <button
+            tabIndex={-1}
+            onClick={() => {
+              if (bannerTimerRef.current !== null) window.clearTimeout(bannerTimerRef.current);
+              setFeedbackBanner(null);
+            }}
+            className={`key pointer-events-auto shrink-0 h-9 px-3 text-sm ${feedbackBanner.tone === 'success' ? 'key-go' : ''}`}
+          >
+            확인
+          </button>
         </div>
       )}
     </div>

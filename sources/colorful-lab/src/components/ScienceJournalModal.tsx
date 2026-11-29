@@ -25,25 +25,25 @@ export const ScienceJournalModal: React.FC<ScienceJournalModalProps> = ({
   const currentChapter = chapters.find((c) => c.id === selectedChapterId) || chapters[0];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="journal-title"
-        className="relative w-full max-w-2xl bg-amber-50 rounded-2xl border-4 border-slate-900 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
+        className="sheet relative w-full max-w-2xl overflow-hidden flex flex-col max-h-[88vh]"
       >
         {/* Notebook Spiral Top Header */}
-        <div className="bg-amber-100 border-b-3 border-slate-900 p-4 flex items-center justify-between">
+        <div className="rule-b p-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-amber-400 border-2 border-slate-900 rounded-xl">
-              <BookOpen className="w-5 h-5 text-slate-900" />
+            <div className="p-2 rounded-xl bg-[var(--go-wash)]">
+              <BookOpen className="w-5 h-5 text-[var(--go-ink)]" />
             </div>
             <div>
-              <h2 id="journal-title" className="font-jua text-xl text-slate-900 flex items-center gap-2">
+              <h2 id="journal-title" className="font-jua text-xl text-ink flex items-center gap-2">
                 📖 닥터 도트의 실험 관찰 일지
               </h2>
-              <p className="font-gowun text-sm text-slate-600">
+              <p className="text-sm text-support">
                 실험으로 알아낸 과학 원리를 모아 두는 공책
               </p>
             </div>
@@ -54,7 +54,7 @@ export const ScienceJournalModal: React.FC<ScienceJournalModalProps> = ({
               soundEngine.playClick();
               onClose();
             }}
-            className="p-1.5 bg-white border-2 border-slate-900 rounded-xl hover:bg-rose-100 lab-btn text-slate-800"
+            className="key w-10 h-10"
             aria-label="닫기"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -62,7 +62,7 @@ export const ScienceJournalModal: React.FC<ScienceJournalModalProps> = ({
         </div>
 
         {/* Chapter Tabs */}
-        <div className="flex border-b-2 border-slate-300 bg-amber-100/60 overflow-x-auto p-1.5 gap-1.5">
+        <div className="flex rule-b overflow-x-auto px-4 py-2.5 gap-2">
           {chapters.map((ch) => {
             const isCur = ch.id === selectedChapterId;
             const solvedCount = ch.stages.filter((s) => solvedStages.has(s.id)).length;
@@ -74,15 +74,11 @@ export const ScienceJournalModal: React.FC<ScienceJournalModalProps> = ({
                   setSelectedChapterId(ch.id);
                 }}
                 aria-pressed={isCur}
-                className={`px-3 py-1.5 rounded-xl font-jua text-sm whitespace-nowrap border-2 transition-all flex items-center gap-1.5 ${
-                  isCur
-                    ? 'bg-white border-slate-900 shadow-sm text-slate-900 font-bold -translate-y-0.5'
-                    : 'bg-amber-50/50 border-transparent text-slate-600 hover:bg-white/80'
-                }`}
+                className="key px-3 h-10 text-sm whitespace-nowrap"
               >
                 <span>{ch.id}장</span>
                 <span>{ch.theme.split('&')[0]}</span>
-                <span className="text-xs bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded-full">
+                <span className="text-xs bg-[var(--wash)] text-ink px-1.5 py-0.5 rounded-full">
                   {solvedCount}/{ch.stages.length}
                 </span>
               </button>
@@ -91,15 +87,15 @@ export const ScienceJournalModal: React.FC<ScienceJournalModalProps> = ({
         </div>
 
         {/* Notebook Body Content */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4 font-gowun" tabIndex={0} aria-label="단원별 과학 원리">
-          <div className="p-3 bg-white border-2 border-slate-800 rounded-xl shadow-xs">
-            <div className="font-jua text-sm text-slate-900 mb-1 flex items-center gap-1.5">
+        <div className="flex-1 overflow-y-auto p-5 space-y-4" tabIndex={0} aria-label="단원별 과학 원리">
+          <div className="px-1">
+            <div className="font-jua text-base text-ink mb-1 flex items-center gap-1.5">
               <span>🔬 {currentChapter.title}</span>
-              <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300">
+              <span className="text-xs bg-[var(--sel)] text-[var(--sel-ink)] px-2 py-0.5 rounded-full">
                 {currentChapter.targetGrades}
               </span>
             </div>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm text-support leading-relaxed">
               {currentChapter.theme}의 핵심 과학 원리를 직접 물감으로 관찰하고 기록한 탐구 카드입니다.
             </p>
           </div>
@@ -111,45 +107,41 @@ export const ScienceJournalModal: React.FC<ScienceJournalModalProps> = ({
               return (
                 <div
                   key={stage.id}
-                  className={`p-4 rounded-xl border-2 transition-all ${
-                    isDiscovered
-                      ? 'bg-white border-slate-900 shadow-sm'
-                      : 'bg-slate-100/80 border-slate-300 opacity-80'
-                  }`}
+                  className={`p-4 rounded-2xl border-2 ${isDiscovered ? 'bg-white border-[var(--go)]' : 'bg-white border-[var(--rule)]'}`}
                 >
-                  <div className="flex items-center justify-between mb-2 pb-2 border-b border-slate-200">
+                  <div className="flex items-center justify-between mb-2 pb-2 rule-b">
                     <div className="flex items-center gap-2">
-                      <span className="font-jua text-sm bg-amber-200 text-amber-900 px-2 py-0.5 rounded-md border border-amber-300">
+                      <span className="font-jua text-sm bg-[var(--wash)] text-ink px-2 py-0.5 rounded-md">
                         {stage.stageNumber}단계
                       </span>
-                      <h3 className="font-jua text-base text-slate-900">
+                      <h3 className="font-jua text-base text-ink">
                         {stage.title}
                       </h3>
                     </div>
 
                     {isDiscovered ? (
-                      <span className="flex items-center gap-1 text-sm font-jua text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-300">
+                      <span className="flex items-center gap-1 text-sm font-jua text-white bg-[var(--go)] px-2.5 py-1 rounded-full">
                         <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                         탐구 완료!
                       </span>
                     ) : (
-                      <span className="text-sm font-jua text-slate-700 bg-slate-200 px-2 py-1 rounded-full">
+                      <span className="text-sm font-jua text-support bg-[var(--wash)] px-2 py-1 rounded-full">
                         🔒 아직 실험 전
                       </span>
                     )}
                   </div>
 
-                  <div className="text-sm text-indigo-800 font-jua mb-2">
+                  <div className="text-sm text-[var(--sel-ink)] font-jua mb-2">
                     🎯 교과 단원: {stage.curriculum}
                   </div>
 
                   {/* 3-Line Core Science Concept */}
-                  <div className="bg-amber-50/70 p-3 rounded-lg border border-amber-200 mb-2">
-                    <div className="font-jua text-sm text-slate-800 mb-1.5 flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                  <div className="bg-[var(--wash)] p-3 rounded-xl mb-2">
+                    <div className="font-jua text-sm text-ink mb-1.5 flex items-center gap-1">
+                      <Sparkles className="w-3.5 h-3.5" />
                       핵심 과학 3줄 요약:
                     </div>
-                    <ul className="space-y-1 text-sm text-slate-700 list-disc list-inside leading-relaxed">
+                    <ul className="space-y-1 text-sm text-ink list-disc list-inside leading-relaxed">
                       {stage.conceptSummary.keyPoints.map((point, idx) => (
                         <li key={idx} className="leading-snug">{point}</li>
                       ))}
@@ -157,7 +149,7 @@ export const ScienceJournalModal: React.FC<ScienceJournalModalProps> = ({
                   </div>
 
                   {/* Fun Fact */}
-                  <div className="text-sm text-slate-700 bg-slate-50 p-2 rounded-lg border border-slate-200 flex items-start gap-1.5">
+                  <div className="text-sm text-support px-1 flex items-start gap-1.5">
                     <span>💡</span>
                     <span><strong>호기심 쏙쏙:</strong> {stage.conceptSummary.funFact}</span>
                   </div>
@@ -168,8 +160,8 @@ export const ScienceJournalModal: React.FC<ScienceJournalModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="bg-amber-100/90 border-t-2 border-slate-300 p-3 text-center">
-          <p className="font-gowun text-sm text-slate-700">
+        <div className="rule-t p-3 text-center">
+          <p className="text-sm text-support">
             총 {Array.from(solvedStages).length}개의 과학 원리를 실험으로 증명했습니다! 🌟
           </p>
         </div>
