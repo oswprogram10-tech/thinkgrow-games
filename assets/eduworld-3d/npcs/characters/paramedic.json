@@ -2,7 +2,8 @@
  "kind": "ara-character",
  "version": 1,
  "params": {
-  "name": "paramedic"
+  "name": "paramedic",
+  "carry": "none"
  },
  "preset": "The Paramedic"
 }

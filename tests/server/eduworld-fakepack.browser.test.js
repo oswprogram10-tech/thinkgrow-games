@@ -1669,6 +1669,11 @@ t('map editor: room editor: a person put down, a conversation from a template, c
   const ie = (name) => `dialog.interior-editor-dialog [data-ie="${name}"]`;
   const added = () => f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); return ed.lesson.interiors.bindings[0].layout?.added || []; });
   assert.ok((await f.$$eval(ie('person') + ' option', (o) => o.length)) > 100, 'the catalog people');
+  // a role with a person made to move lists that one in its field, not the library's still ones
+  const listed = await f.$$eval(ie('person') + ' option', (o) => o.map((x) => [x.value, x.textContent, x.parentElement.label]));
+  assert.ok(listed.some(([id, , group]) => id === 'npc:doctor' && group === '의료·돌봄'), 'the doctor made to move, with the medics');
+  assert.ok(!listed.some(([id, name]) => !id.startsWith('npc:') && /^의사 · /.test(name)), 'the library doctors give way');
+  assert.ok(listed.some(([, name]) => /^토끼형 안내자 · /.test(name)), 'a mascot stays');
   await f.click(ie('add-person'));
   const p = await at(-1.5, 0.5); await page.mouse.click(p.x, p.y); await page.waitForTimeout(500);
   let list = await added();

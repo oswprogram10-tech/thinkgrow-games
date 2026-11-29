@@ -3,7 +3,8 @@
  "version": 1,
  "params": {
   "name": "office-man",
-  "skin": "young_asian_male"
+  "skin": "young_asian_male",
+  "carry": "none"
  },
  "preset": "The Corporate High-Flier"
 }

@@ -19,6 +19,10 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "의료·돌봄",
+   "roles": [
+    "의사"
    ]
   },
   {
@@ -33,12 +37,16 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "의료·돌봄",
+   "roles": [
+    "간호사"
    ]
   },
   {
    "id": "paramedic",
    "name": "구급대원",
-   "file": "ew3d-npc-paramedic-v1.glb",
+   "file": "ew3d-npc-paramedic-v2.glb",
    "character": "characters/paramedic.json",
    "preset": "The Paramedic",
    "build": [
@@ -47,6 +55,13 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "의료·돌봄",
+   "roles": [
+    "응급구조사"
+   ],
+   "replaced": [
+    "ew3d-npc-paramedic-v1.glb"
    ]
   },
   {
@@ -61,6 +76,10 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "식음료·조리",
+   "roles": [
+    "요리사"
    ]
   },
   {
@@ -75,6 +94,10 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "과학·디지털",
+   "roles": [
+    "실험실 연구원"
    ]
   },
   {
@@ -89,6 +112,10 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "치안·교통·안전",
+   "roles": [
+    "순찰 경찰관"
    ]
   },
   {
@@ -103,6 +130,10 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "치안·교통·안전",
+   "roles": [
+    "시설 경비원"
    ]
   },
   {
@@ -117,11 +148,15 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "여행·교통",
+   "roles": [
+    "객실 승무원"
    ]
   },
   {
    "id": "photographer",
-   "name": "사진기자",
+   "name": "사진가",
    "file": "ew3d-npc-photographer-v1.glb",
    "character": "characters/photographer.json",
    "preset": "The Photographer",
@@ -131,11 +166,15 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "미디어·기록",
+   "roles": [
+    "사진가"
    ]
   },
   {
    "id": "office-woman",
-   "name": "회사원",
+   "name": "회사원(여성)",
    "file": "ew3d-npc-office-woman-v1.glb",
    "character": "characters/office-woman.json",
    "preset": "Businesswoman",
@@ -145,12 +184,16 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "공공 안내·행정",
+   "roles": [
+    "학교 행정 직원"
    ]
   },
   {
    "id": "office-man",
-   "name": "회사원",
-   "file": "ew3d-npc-office-man-v1.glb",
+   "name": "회사원(남성)",
+   "file": "ew3d-npc-office-man-v2.glb",
    "character": "characters/office-man.json",
    "preset": "The Corporate High-Flier",
    "build": [
@@ -159,6 +202,14 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "공공 안내·행정",
+   "roles": [
+    "민원 담당 공무원",
+    "직업 NPC"
+   ],
+   "replaced": [
+    "ew3d-npc-office-man-v1.glb"
    ]
   },
   {
@@ -173,6 +224,10 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "주민·가족·생활 인물",
+   "roles": [
+    "노년 산책 주민"
    ]
   },
   {
@@ -187,6 +242,11 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "주민·가족·생활 인물",
+   "roles": [
+    "청소년 동네 방문객",
+    "학생 캐릭터"
    ]
   },
   {
@@ -203,6 +263,11 @@
     "--soft-skin",
     "--tint",
     "hair=#4a3628"
+   ],
+   "field": "교사·교육 지도자",
+   "roles": [
+    "담임교사",
+    "교사·안내 성인"
    ]
   },
   {
@@ -217,6 +282,10 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "학교 운영·지원",
+   "roles": [
+    "학교 사서"
    ]
   },
   {
@@ -231,7 +300,25 @@
     "--error",
     ".01",
     "--soft-skin"
+   ],
+   "field": "소매·생활 서비스",
+   "roles": [
+    "식료품점 점원"
    ]
   }
- ]
+ ],
+ "kept": {
+  "note": "library people with no moving version: Ara cannot make them (mascots; children under 12)",
+  "roles": [
+   "안내 마스코트",
+   "유아 학습자",
+   "초등 저학년 학습자",
+   "구름 친구",
+   "새싹 친구",
+   "작은 안내 로봇",
+   "책 요정",
+   "탐험 도우미",
+   "토끼형 안내자"
+  ]
+ }
 }

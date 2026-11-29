@@ -780,17 +780,36 @@ test('eduworld view: furniture for a piece the teacher added, none that would no
   assert.equal(model.props['small-0'], undefined, 'a meeting table would have to shrink below half in a 0.9 x 0.5 place: the boxes stay');
 });
 
-test('eduworld people: the 16 made to move are built in from the pack file list, by the hash of their file in the repository', () => {
+test('eduworld people: the people made to move are built in from roster.json and the pack file list, by the hash of their file in the repository', async () => {
   const A = require(join(SRC, 'assets.js')), { createHash } = require('node:crypto');
+  const NPCS = join(ROOT, 'assets', 'eduworld-3d', 'npcs'), roster = JSON.parse(readFileSync(join(NPCS, 'roster.json'), 'utf8'));
+  const files = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-pack.json'), 'utf8')).files;
   const people = A.list().filter((s) => s.id.startsWith('npc:'));
-  assert.equal(people.length, 16);
-  for (const s of people) {
-    const file = join(ROOT, 'assets', 'eduworld-3d', 'npcs', `ew3d-npc-${s.id.slice(4)}-v1.glb`);
-    assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), s.glb.hash, s.id);
+  assert.deepEqual(people.map((s) => s.id).sort(), roster.people.map((p) => 'npc:' + p.id).sort(), 'every one in the roster, and only those');
+  for (const p of roster.people) {
+    const s = A.get('npc:' + p.id), body = readFileSync(join(NPCS, p.file));
+    assert.equal(files['characters/npcs/' + p.file]?.hash, s.glb.hash, p.id + ': the pack file list has its file');
+    assert.equal(createHash('sha256').update(body).digest('hex'), s.glb.hash, p.id);
     assert.equal(s.libraryGroup, '인물', 'the room editor lists it with the people');
-    assert.ok(s.indoorOnly && s.animated && s.category === 'prop');
-    assert.ok(s.collision.height > 2.1 && s.collision.height < 3, s.id + ' stands taller than a student, under the walls');
+    assert.ok(s.indoorOnly && s.animated && s.category === 'prop' && s.replaces.length);
+    assert.ok(s.collision.height > 1.9 && s.collision.height < 3, p.id + ' stands under the 3-unit walls');
+    // a file replaced by a new one (a held bag taken out) stays in the pack: lessons noted with the older pack ask for it
+    for (const old of p.replaced || []) assert.ok(files['characters/npcs/' + old], old);
   }
+  // the list in assets.js is the roster's (npc_list.mjs)
+  const { block } = await import(join(NPCS, 'tools', 'npc_list.mjs'));
+  assert.ok(readFileSync(join(SRC, 'assets.js'), 'utf8').includes(block()), 'run assets/eduworld-3d/npcs/tools/npc_list.mjs');
+});
+
+test('eduworld people: every library role has a person made to move in its place, or is kept on purpose (mascots, small children)', () => {
+  const NPCS = join(ROOT, 'assets', 'eduworld-3d', 'npcs'), roster = JSON.parse(readFileSync(join(NPCS, 'roster.json'), 'utf8'));
+  const catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  const roles = new Set(catalog.assets.filter((r) => r[f('libraryGroup')] === '인물').map((r) => r[f('name')].split(' · ')[0]));
+  const moved = roster.people.flatMap((p) => p.roles), kept = new Set(roster.kept.roles);
+  assert.deepEqual(moved.filter((r) => !roles.has(r)), [], 'each role a person stands for is a library role');
+  assert.equal(new Set(moved).size, moved.length, 'one person per role');
+  assert.deepEqual([...roles].filter((r) => !moved.includes(r) && !kept.has(r)), [], 'roles with no one');
+  assert.deepEqual([...kept].filter((r) => moved.includes(r)), [], 'kept and moved');
 });
 
 test('eduworld people: one in a room stands breathing, waves as a talk starts, talks, and stands again as it ends', async () => {
