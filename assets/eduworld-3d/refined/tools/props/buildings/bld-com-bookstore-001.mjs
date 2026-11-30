@@ -68,7 +68,7 @@ const CELLS = {
 };
 function label(name, x, y, z, w, h, facing = '+z') {
   const [u0, v0, cw, ch] = CELLS[name], p = decal(M.print, x, y, z, w, h, facing);
-  p.uvs = p.uvs.map((v, i) => i % 2 === 0 ? u0 / 512 + v * cw / 512 : v0 / 512 + (1 - v) * ch / 512);
+  p.uvs = p.uvs.map((v, i) => i % 2 === 0 ? u0 / 512 + v * cw / 512 : v0 / 512 + v * ch / 512);
   return p;
 }
 
@@ -102,15 +102,15 @@ function makeWindow(x, y, w, h, cell, frontZ = 2.20) {
 }
 
 function makeFrontAwning(cx, y) {
-  const width = 1.48, z = 2.34;
+  const width = 1.48, z = 2.29;
   for (let i = 0; i < 8; i++) {
     const x = cx - width / 2 + (i + 0.5) * width / 8;
     const p = box(i % 2 ? M.cream : M.red, x, y, z, width / 8 + 0.006, 0.075, 0.31);
     transform(p, { rotX: -9, about: [x, y, z] });
-    box(i % 2 ? M.cream : M.red, x, y - 0.06, 2.475, width / 8 + 0.006, 0.12, 0.035);
+    box(i % 2 ? M.cream : M.red, x, y - 0.06, 2.425, width / 8 + 0.006, 0.12, 0.035);
   }
   for (const x of [cx - width * 0.42, cx + width * 0.42]) {
-    box(M.timber, x, y - 0.16, 2.29, 0.045, 0.30, 0.045);
+    box(M.timber, x, y - 0.16, 2.25, 0.045, 0.30, 0.045);
   }
 }
 
@@ -181,33 +181,33 @@ export default async function make(row) {
   box(M.timber, 0, 5.36, 0, 0.88, 0.18, 0.70);
   box(M.brass, 0, 5.48, 0, 0.96, 0.055, 0.78);
   cylinder(M.teal, 0, 5.655, 0, 0.32, 0.30, { seg: 8, res: 3 });
-  cylinder(M.gold, 0, 5.79, 0, 0.18, 0.22, { seg: 8, res: 3 });
-  cylinder(M.gold, 0, 5.85, 0, 0.08, 0.02, { seg: 8, res: 3 });
+  cylinder(M.gold, 0, 5.765, 0, 0.18, 0.12, { seg: 8, res: 3 });
+  cylinder(M.gold, 0, 5.8425, 0, 0.08, 0.035, { seg: 8, res: 3 });
 
   // Front entrance porch, door centered on the catalog entrance and steps down to the edge.
-  box(M.stone, 0, 0.18, 2.27, 1.62, 0.12, 0.36);
+  box(M.stone, 0, 0.18, 2.25, 1.62, 0.12, 0.36);
   box(M.stone, 0, 0.105, 2.39, 1.76, 0.10, 0.12);
   box(M.stone, 0, 0.295, 2.17, 1.27, 0.19, 0.26);
-  box(M.dark, 0, 1.25, 2.235, 1.16, 2.10, 0.15);
-  box(M.timber, 0, 1.26, 2.32, 1.05, 2.02, 0.10);
-  box(M.green, 0, 1.24, 2.385, 0.90, 1.94, 0.055);
-  box(M.dark, 0, 1.61, 2.421, 0.62, 1.03, 0.025);
-  box(M.glass, 0, 1.61, 2.44, 0.54, 0.92, 0.01);
-  box(M.green, 0, 1.61, 2.45, 0.035, 0.94, 0.025);
-  box(M.green, 0, 1.15, 2.45, 0.60, 0.045, 0.025);
-  box(M.timber, 0.34, 0.77, 2.449, 0.04, 0.43, 0.045);
-  cylinder(M.brass, 0.34, 0.78, 2.482, 0.055, 0.045, { axis: 'z', seg: 8, res: 3 });
-  box(M.timber, 0, 2.30, 2.32, 1.28, 0.12, 0.30);
-  box(M.cream, 0, 2.38, 2.30, 1.14, 0.045, 0.25);
-  box(M.light, 0, 2.46, 2.39, 0.18, 0.06, 0.12);
+  box(M.dark, 0, 1.25, 2.205, 1.16, 2.10, 0.15);
+  box(M.timber, 0, 1.26, 2.28, 1.05, 2.02, 0.10);
+  box(M.green, 0, 1.24, 2.355, 0.90, 1.94, 0.055);
+  box(M.dark, 0, 1.61, 2.391, 0.62, 1.03, 0.025);
+  box(M.glass, 0, 1.61, 2.41, 0.54, 0.92, 0.01);
+  box(M.green, 0, 1.61, 2.42, 0.035, 0.94, 0.025);
+  box(M.green, 0, 1.15, 2.42, 0.60, 0.045, 0.025);
+  box(M.timber, 0.34, 0.77, 2.414, 0.04, 0.43, 0.045);
+  cylinder(M.brass, 0.34, 0.78, 2.42, 0.055, 0.045, { axis: 'z', seg: 8, res: 3 });
+  box(M.timber, 0, 2.30, 2.28, 1.28, 0.12, 0.30);
+  box(M.cream, 0, 2.38, 2.27, 1.14, 0.045, 0.25);
+  box(M.light, 0, 2.46, 2.35, 0.18, 0.06, 0.12);
   for (const x of [-0.66, 0.66]) {
-    box(M.timber, x, 1.34, 2.24, 0.11, 2.35, 0.12);
-    box(M.cream, x, 2.53, 2.24, 0.18, 0.12, 0.17);
+    box(M.timber, x, 1.34, 2.20, 0.11, 2.35, 0.12);
+    box(M.cream, x, 2.53, 2.20, 0.18, 0.12, 0.17);
   }
 
   // Paired shop windows with framed sills and warm illustrated book / cafe rooms.
-  makeWindow(-1.52, 1.43, 1.34, 1.34, 'shelf');
-  makeWindow(1.52, 1.43, 1.34, 1.34, 'cafe');
+  makeWindow(-1.52, 1.43, 1.34, 1.34, 'shelf', 2.15);
+  makeWindow(1.52, 1.43, 1.34, 1.34, 'cafe', 2.15);
   makeFrontAwning(-1.52, 2.27);
   makeFrontAwning(1.52, 2.27);
   for (const x of [-1.52, 1.52]) {
@@ -244,10 +244,10 @@ export default async function make(row) {
   }
 
   // Front-facing book-return box and freestanding cafe menu tucked beside the door.
-  box(M.timber, 0.79, 0.63, 2.29, 0.40, 0.66, 0.34);
-  box(M.green, 0.79, 1.00, 2.29, 0.44, 0.10, 0.36);
-  box(M.dark, 0.79, 0.86, 2.469, 0.23, 0.035, 0.018);
-  label('return', 0.79, 0.52, 2.465, 0.35, 0.17);
+  box(M.timber, 0.79, 0.63, 2.18, 0.40, 0.66, 0.34);
+  box(M.green, 0.79, 1.00, 2.18, 0.44, 0.10, 0.36);
+  box(M.dark, 0.79, 0.86, 2.365, 0.23, 0.035, 0.018);
+  label('return', 0.79, 0.52, 2.384, 0.35, 0.17);
   // Menu chalkboard with two stable feet; everything sits inside the forecourt.
   box(M.timber, -2.04, 0.66, 2.20, 0.42, 0.92, 0.10);
   box(M.dark, -2.04, 0.67, 2.26, 0.34, 0.70, 0.035);
@@ -283,18 +283,18 @@ export default async function make(row) {
   box(M.timber, -1.80, 0.52, -2.29, 1.20, 0.08, 0.36);
   for (const x of [-2.25, -1.35]) {
     box(M.dark, x, 0.31, -2.28, 0.06, 0.39, 0.07);
-    box(M.dark, x, 0.70, -2.43, 0.06, 0.72, 0.06);
+    box(M.dark, x, 0.70, -2.39, 0.06, 0.72, 0.06);
   }
-  box(M.timber, -1.80, 0.81, -2.43, 1.18, 0.12, 0.06);
+  box(M.timber, -1.80, 0.81, -2.39, 1.18, 0.12, 0.06);
 
   // Wall-mounted air conditioner on the right flank, with grille and visible brackets.
-  for (const z of [-0.82, -0.15]) box(M.steel, 2.51, 2.20, z, 0.19, 0.06, 0.20);
-  box(M.cream, 2.53, 2.54, -0.48, 0.24, 0.58, 0.90);
-  box(M.steel, 2.66, 2.54, -0.48, 0.035, 0.46, 0.75);
-  cylinder(M.dark, 2.69, 2.54, -0.48, 0.18, 0.035, { axis: 'x', seg: 10, res: 3 });
-  cylinder(M.steel, 2.715, 2.54, -0.48, 0.13, 0.02, { axis: 'x', seg: 10, res: 3 });
-  for (const z of [-0.73, -0.60, -0.36, -0.23]) box(M.dark, 2.69, 2.54, z, 0.025, 0.39, 0.025);
-  box(M.green, 2.51, 2.18, -0.98, 0.05, 0.95, 0.06);
+  for (const z of [-0.82, -0.15]) box(M.steel, 2.48, 2.20, z, 0.19, 0.06, 0.20);
+  box(M.cream, 2.49, 2.54, -0.48, 0.24, 0.58, 0.90);
+  box(M.steel, 2.615, 2.54, -0.48, 0.035, 0.46, 0.75);
+  cylinder(M.dark, 2.635, 2.54, -0.48, 0.18, 0.025, { axis: 'x', seg: 10, res: 3 });
+  cylinder(M.steel, 2.64, 2.54, -0.48, 0.13, 0.015, { axis: 'x', seg: 10, res: 3 });
+  for (const z of [-0.73, -0.60, -0.36, -0.23]) box(M.dark, 2.63, 2.54, z, 0.025, 0.39, 0.025);
+  box(M.green, 2.48, 2.18, -0.98, 0.05, 0.95, 0.06);
 
   // Rain chains, fascia gutters and downpipes at the corners.
   box(M.timber, 0, 4.055, 2.385, 5.16, 0.055, 0.11);

@@ -31,7 +31,7 @@ function leaf(mat, x, y, z, w, h, d, rotZ = 0, rotY = 0) {
   const normals = [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]];
   const p = mesh(mat, offsets.flatMap(v => [x + v[0], y + v[1], z + v[2]]), normals.flat(),
     [0, .5, 1, .5, .5, 1, .5, 0, 0, 0, 1, 1],
-    [0, 3, 5, 3, 1, 5, 1, 2, 5, 2, 0, 5, 3, 0, 4, 1, 3, 4, 2, 1, 4, 0, 2, 4]);
+    [0, 5, 3, 3, 5, 1, 1, 5, 2, 2, 5, 0, 3, 4, 0, 1, 4, 3, 2, 4, 1, 0, 4, 2]);
   return transform(p, { rotZ, rotY, about: [x, y, z] });
 }
 
@@ -140,7 +140,14 @@ export default async function make(row) {
   solid('walnut', WOODS.walnut.base);
   const B = (m, ...args) => box(M[m], ...args);
   const R = (m, x, y, z, w, h, d, r = .025) => roundedBox(M[m], x, y, z, w, h, d, r, cheap);
-  const C = (m, x, y, z, r, h, options = {}) => cylinder(M[m], x, y, z, r, h, { ...tube, ...options });
+  const C = (m, x, y, z, r, h, options = {}) => {
+    const part = cylinder(M[m], x, y, z, r, h, { ...tube, ...options });
+    // The kit's z-axis mapping swaps two axes. Correct its handedness locally.
+    if (options.axis === 'z') for (let i = 0; i < part.indices.length; i += 3) {
+      [part.indices[i + 1], part.indices[i + 2]] = [part.indices[i + 2], part.indices[i + 1]];
+    }
+    return part;
+  };
   const pane = (x, y, z, w, h, facing = '+z') => decal(M['opaque reflected glass'], x, y, z, w, h, facing);
   const image = (region, x, y, z, w, h, facing = '+z') => {
     const [u, v, uw, vh] = region.map(n => n / 512);

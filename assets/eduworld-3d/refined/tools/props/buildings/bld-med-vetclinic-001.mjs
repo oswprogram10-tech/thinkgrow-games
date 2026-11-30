@@ -1,4 +1,4 @@
-import { box, cylinder, decal, prism } from '../../kit.mjs';
+import { box, cylinder, decal, prism, transform } from '../../kit.mjs';
 import { PALETTE as P, WOODS, plasterTexture, sidingTexture, roofTexture, glassTexture, concreteTexture, drawing } from '../../style.mjs';
 
 const linear = (c) => [...c.map((v) => (v / 255) ** 2.2), 1];
@@ -84,14 +84,14 @@ export default async function make(row) {
     peach: P.peach, butter: P.butter, lilac: P.lilac, white: P.white,
   })) color(key, value);
   const R = { I };
-  const { w: W, d: D, h: H } = row;
+  const { w: W, d: D } = row;
   const floor = 0.16, bodyX = -0.35, bodyZ = -0.05, bodyW = 3.65, bodyD = 3.75;
   const bodyFront = bodyZ + bodyD / 2, bodyBack = bodyZ - bodyD / 2;
-  const roofEave = 3.56, roofRise = 1.09, roofZ = -0.025, roofD = 4.75, roofW = 4.4;
+  const roofEave = 3.56, roofRise = 1.09, roofZ = -0.025, roofD = 4.75, roofW = 4.35;
 
   // A complete, low paved plot keeps the original compact village footprint and gives the dog run a clear edge.
-  box(I.sand, 0, floor / 2, 0, W, floor, D, { uv: 2, res: 1.1 });
-  box(I.green, 0, floor + 0.012, 0, W - 0.12, 0.024, 0.11);
+  box(I['stone paving'], 0, floor / 2, 0, W, floor, D, { uv: 2, res: 1.1 });
+  box(I.green, 0, floor + 0.012, D / 2 - 0.06, W - 0.12, 0.024, 0.11);
   box(I.green, 0, floor + 0.012, -D / 2 + 0.06, W - 0.12, 0.024, 0.11);
   box(I.green, -W / 2 + 0.06, floor + 0.012, 0, 0.11, 0.024, D - 0.22);
 
@@ -101,18 +101,18 @@ export default async function make(row) {
   box(I['mint siding'], bodyX, 2.88, bodyZ, bodyW, 1.38, bodyD, { uv: 2, res: 1.05 });
   box(I.ivory, bodyX, 2.2, bodyZ, bodyW + 0.1, 0.1, bodyD + 0.1, { uv: 1.2 });
   box(I.ivory, bodyX, roofEave - 0.045, bodyZ, bodyW + 0.1, 0.09, bodyD + 0.1, { uv: 1.2 });
-  prism(I['clay roof tiles'], I['mint siding'], bodyX, roofEave, roofZ, roofW, roofD, roofRise, { ridge: 'x', slab: 0.1, uv: 1.4, res: 0.9 });
+  prism(I['clay roof tiles'], I['mint siding'], bodyX, roofEave, roofZ, roofW, roofD, roofRise, { ridge: 'z', slab: 0.1, uv: 1.4, res: 0.9 });
 
   // A tiny roof vent cupola echoes the original roof ornament without raising the catalog height.
   box(I.ivory, bodyX, 4.82, roofZ, 0.4, 0.34, 0.42, { uv: 0.5 });
-  prism(I['clay roof tiles'], I.coral, bodyX, 4.99, roofZ, 0.57, 0.55, 0.17, { ridge: 'x', slab: 0.035, uv: 0.6, res: 1 });
+  prism(I['clay roof tiles'], I.coral, bodyX, 4.99, roofZ, 0.57, 0.55, 0.17, { ridge: 'z', slab: 0.035, uv: 0.6, res: 1 });
   cylinder(I.brass, bodyX, 5.15, roofZ, 0.035, 0.18, { seg: 8, res: 5 });
 
   // Soft eaves, gutters, and a rain leader at the left corner.
-  box(I.ivory, bodyX, 3.53, roofZ + roofD / 2 - 0.025, roofW, 0.07, 0.07);
-  box(I.ivory, bodyX, 3.53, roofZ - roofD / 2 + 0.025, roofW, 0.07, 0.07);
-  box(I.ivory, bodyX - roofW / 2 + 0.025, 3.53, roofZ, 0.07, 0.07, roofD);
-  box(I.ivory, bodyX + roofW / 2 - 0.025, 3.53, roofZ, 0.07, 0.07, roofD);
+  box(I.ivory, bodyX, 3.53, roofZ + roofD / 2 - 0.035, roofW, 0.07, 0.07);
+  box(I.ivory, bodyX, 3.53, roofZ - roofD / 2 + 0.035, roofW, 0.07, 0.07);
+  box(I.ivory, bodyX - roofW / 2 + 0.035, 3.53, roofZ, 0.07, 0.07, roofD);
+  box(I.ivory, bodyX + roofW / 2 - 0.035, 3.53, roofZ, 0.07, 0.07, roofD);
   cylinder(I.metal, -2.29, 1.83, 1.4, 0.035, 3.35, { seg: 8, caps: false, res: 8 });
   box(I.metal, -2.29, 3.47, 1.4, 0.09, 0.06, 0.09);
   cylinder(I.metal, 1.59, 1.83, -1.55, 0.03, 3.35, { seg: 8, caps: false, res: 8 });
@@ -127,8 +127,8 @@ export default async function make(row) {
   box(I.teal, -0.34, 2.65, bodyFront + 0.065, 2.84, 0.48, 0.12);
   box(I.ivory, -0.34, 2.65, bodyFront + 0.13, 2.72, 0.39, 0.025);
   atlasDecal('+z', I.atlas, bodyFront, -0.34, 2.65, 0.148, 2.67, 0.36, [0, 0, 512, 128]);
-  cylinder(I.teal, bodyX, 4.15, roofZ + roofD / 2 + 0.035, 0.34, 0.07, { axis: 'z', seg: 12, bevel: 0.015, res: 4 });
-  atlasDecal('+z', I.atlas, roofZ + roofD / 2 + 0.035, bodyX, 4.15, 0.045, 0.44, 0.44, [256, 256, 128, 128]);
+  cylinder(I.teal, bodyX, 4.15, roofZ + roofD / 2 + 0.015, 0.34, 0.07, { axis: 'z', seg: 12, bevel: 0.015, res: 4 });
+  atlasDecal('+z', I.atlas, roofZ + roofD / 2 + 0.015, bodyX, 4.15, 0.035, 0.44, 0.44, [256, 256, 128, 128]);
 
   // A short covered entry porch puts the door right at the marked +z entrance.
   for (const sx of [-1, 1]) {
@@ -137,7 +137,7 @@ export default async function make(row) {
   }
   box(I.ivory, 0, 2.22, bodyFront + 0.27, 1.26, 0.18, 0.56);
   // Door jamb, blue glazed leaf, push bar, brass handle and a discreet lantern.
-  const doorFace = bodyFront + 0.53;
+  const doorFace = bodyFront + 0.445;
   faceBox('+z', I.ivory, doorFace, -0.5, 1.18, 0.035, 0.08, 2.04, 0.07);
   faceBox('+z', I.ivory, doorFace, 0.5, 1.18, 0.035, 0.08, 2.04, 0.07);
   faceBox('+z', I.ivory, doorFace, 0, 2.2, 0.035, 1.08, 0.08, 0.07);
@@ -167,12 +167,10 @@ export default async function make(row) {
   faceBox('-x', I.dark, -2.175, 0.83, 2.67, 0.291, 0.38, 0.24, 0.018);
   cylinder(I.metal, -2.47, 2.67, 0.83, 0.105, 0.022, { axis: 'x', seg: 10, res: 4 });
   for (const u of [0.72, 0.94]) faceBox('-x', I.metal, -2.175, u, 2.43, 0.17, 0.035, 0.06, 0.23);
-  cylinder(I.metal, -2.29, 1.83, -1.55, 0.03, 3.35, { seg: 8, caps: false, res: 8 });
-
   // Roof vents sit directly on the rear slope; collars and caps keep them readable at street scale.
-  const roofAt = (z) => roofEave + roofRise * Math.max(0, 1 - Math.abs(z - roofZ) / (roofD / 2));
+  const roofAt = (x) => roofEave + roofRise * Math.max(0, 1 - Math.abs(x - bodyX) / (roofW / 2));
   for (const [x, z] of [[-1.25, -1.38], [0.62, -1.52]]) {
-    const y = roofAt(z);
+    const y = roofAt(x);
     cylinder(I.ivory, x, y + 0.16, z, 0.07, 0.32, { seg: 8, res: 5 });
     cylinder(I.metal, x, y + 0.31, z, 0.105, 0.045, { seg: 8, res: 5 });
   }
@@ -184,7 +182,7 @@ export default async function make(row) {
     box(I.dark, -1.62 + sx * 0.31, 0.28, 2.04, 0.055, 0.29, 0.23);
     box(I.dark, -1.62 + sx * 0.31, 0.56, 2.04, 0.055, 0.42, 0.06);
   }
-  for (const [x, z] of [[1.26, 2.04], [-2.27, 2.02]]) {
+  for (const [x, z] of [[1.26, 2.04], [-0.98, 2.14]]) {
     cylinder(I.coral, x, 0.29, z, 0.16, 0.28, { seg: 8, bevel: 0.025, res: 5 });
     cylinder(I.green, x, 0.48, z, 0.18, 0.13, { seg: 8, res: 4 });
     for (const [dx, dy, c] of [[-0.07, 0.6, I.peach], [0.04, 0.64, I.butter], [0.1, 0.58, I.lilac]])
@@ -218,7 +216,7 @@ export default async function make(row) {
   }
   // A playful kennel at the back of the run, with a dark arched-looking doorway.
   box(I.peach, 2.03, 0.42, -1.31, 0.56, 0.48, 0.56);
-  prism(I['clay roof tiles'], I.peach, 2.03, 0.66, -1.31, 0.68, 0.66, 0.28, { ridge: 'x', slab: 0.055, uv: 0.5, res: 1 });
+  prism(I['clay roof tiles'], I.peach, 2.03, 0.66, -1.31, 0.68, 0.66, 0.28, { ridge: 'z', slab: 0.055, uv: 0.5, res: 1 });
   box(I.dark, 2.03, 0.34, -1.018, 0.23, 0.32, 0.025);
   box(I.ivory, 2.03, 0.18, -1.0, 0.35, 0.05, 0.11);
   // A short tunnel, hoop and ball give the playground an unmistakable purpose.
@@ -229,7 +227,6 @@ export default async function make(row) {
     const a = (i / 8) * Math.PI * 2, x = hoopX + Math.cos(a) * 0.24, y = hoopY + Math.sin(a) * 0.24;
     const rod = box(i % 2 ? I.butter : I.coral, x, y, hoopZ, 0.07, 0.2, 0.055);
     // The eight short slats sit tangent to a rounded agility hoop.
-    const { transform } = await import('../../kit.mjs');
     transform(rod, { rotZ: -a * 180 / Math.PI, about: [x, y, hoopZ] });
   }
   cylinder(I.butter, 2.25, 0.32, 0.45, 0.15, 0.23, { seg: 12, bevel: 0.09, res: 4 });
@@ -246,6 +243,5 @@ export default async function make(row) {
   faceBox('+z', I.butter, bodyFront, -1.85, 2.1, 0.095, 0.075, 0.09, 0.025);
 
   // The source row supplies the exact bounds; keep the last tiny finial at the catalog roof height.
-  void H;
   return { materials, textures, bake: { rays: 48, far: 1.05, strength: 0.42 } };
 }
