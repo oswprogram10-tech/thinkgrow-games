@@ -156,7 +156,10 @@ test('package: other game.json mistakes fail with a clear message', () => {
 
 test('package: timeout cap follows the transports (3600 realtime, 300 otherwise)', () => {
   assert.equal(timeoutCap(['http']), 300);
-  assert.equal(timeoutCap(['http', 'sse']), 3600);
+  // Any game with SSE stays at 300 (an SSE request outlives a closed page until the timeout).
+  assert.equal(timeoutCap(['http', 'sse']), 300);
+  assert.equal(timeoutCap(['sse', 'websocket']), 300);
+  failsWith((g) => g.game((x) => { x.transports = ['http', 'sse']; x.resources = { timeout_seconds: 301 }; }), /최대 300/);
   assert.equal(timeoutCap(['wss']), 3600);
   assert.equal(timeoutCap(['websocket']), 3600);
   failsWith((g) => g.game((x) => { x.transports = ['http']; x.resources = { timeout_seconds: 301 }; }), /최대 300/);
@@ -165,7 +168,8 @@ test('package: timeout cap follows the transports (3600 realtime, 300 otherwise)
   try { assert.equal(buildServerPackage(ok.dir).manifest.resources.timeout_seconds, 300); } finally { ok.cleanup(); }
   const dflt = normalizeGameJson({ id: 'tg-a1', name: 'a', version: '1.0.0', author: 'x', transports: ['http'] });
   assert.equal(dflt.game.timeout_seconds, 300);
-  assert.equal(normalizeGameJson({ id: 'tg-a1', name: 'a', version: '1.0.0', author: 'x', transports: ['sse'] }).game.timeout_seconds, 3600);
+  assert.equal(normalizeGameJson({ id: 'tg-a1', name: 'a', version: '1.0.0', author: 'x', transports: ['sse'] }).game.timeout_seconds, 300);
+  assert.equal(normalizeGameJson({ id: 'tg-a1', name: 'a', version: '1.0.0', author: 'x', transports: ['websocket'] }).game.timeout_seconds, 3600);
 });
 
 test('package: missing server.js, a manifest.json in the folder, "type": "module", symlinks and a wrong folder name fail', () => {
@@ -327,8 +331,9 @@ test('package: CLI builds, repeats, and fails with exit code 1 on a bad game', (
 // (redesign, docs/design/alley8-design-2026-11-22.md); its hash is that of 1.4.0, still without content_sharing.
 // Both hashes also take in the kit's retired run ids (rooms.guard / isReplaced in each server.js): a tab from before a
 // reopen is refused.
+// _example's game.json changed on 2026-12-01 (timeout_seconds 3600 -> 300: a game with SSE stays at 300).
 const ZIP_HASHES_BEFORE_SHARING = {
-  '_example': 'e0c19b063d4462ef9a10940aa318f8fb3499d649abed7b424b83a1a8f0b2dfbe',
+  '_example': '4c3b694086c2b83bc7418745a2e35739690432099caabae165567c260c907605',
   'tg-alley8': 'c5d2848541a301f92ec291fcfc477cd731d6a42b77ed00897590324b5fb54272',
 };
 

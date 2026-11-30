@@ -83,6 +83,8 @@ test('server rules: resource caps match the app (timeout and concurrency only on
   assert.equal(rules.MAX_CONCURRENCY, constant('MAX_CONCURRENCY'), 'MAX_CONCURRENCY');
   assert.equal(rules.MAX_TIMEOUT_PLAIN_SECONDS, constant('MAX_TIMEOUT_SECONDS'), 'MAX_TIMEOUT_SECONDS');
   assert.equal(rules.MAX_TIMEOUT_REALTIME_SECONDS, constant('MAX_REALTIME_TIMEOUT_SECONDS'), 'MAX_REALTIME_TIMEOUT_SECONDS');
+  assert.equal(rules.MAX_TIMEOUT_SSE_SECONDS, constant('MAX_SSE_TIMEOUT_SECONDS'), 'MAX_SSE_TIMEOUT_SECONDS');
+  assert.ok(src.includes('if "sse" in names:\n        return MAX_SSE_TIMEOUT_SECONDS'), 'the app gives any SSE game the SSE cap');
   const realtime = /^REALTIME_TRANSPORTS = \{([^}]*)\}/m.exec(src);
   assert.ok(realtime, 'REALTIME_TRANSPORTS found in the app');
   assert.deepEqual([...realtime[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort(), ['sse', 'websocket', 'wss']);

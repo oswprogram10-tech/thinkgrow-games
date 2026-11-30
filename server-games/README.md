@@ -154,7 +154,7 @@ state.persist({
 | `storage.persists_data` | 상태 보관을 쓰는지(기본 거짓) |
 | `asset_packs` | `[{"id": "...", "version": "..."}]`(기본 빈 목록, 앱 V5 이후) |
 | `resources.memory` | `512Mi`~`1Gi`(기본 `512Mi`) |
-| `resources.timeout_seconds` | `transports`에 `websocket`·`wss`·`sse`가 있으면 3600까지, 없으면 300까지(기본은 그 상한) |
+| `resources.timeout_seconds` | `transports`에 `sse`가 있으면 300까지, `sse` 없이 `websocket`·`wss`가 있으면 3600까지, 둘 다 없으면 300까지(기본은 그 상한). SSE는 페이지를 닫아도 Cloud Run이 이 시간까지 요청을 붙잡아 게임 서버가 꺼지지 않기 때문입니다(앱 예행 2026-11-30). 앱 관문도 SSE를 5분마다 끊고, 화면은 TgClient가 다시 붙입니다 |
 | `resources.max_concurrency` | 250까지(기본 80) |
 
 `permissions.identity`, `ui`, `storage`, `asset_packs`는 앱이 GAME-V1·V3·V5에서 받기 시작하는 항목입니다. 지금 앱 코드는 이 항목을 모르고 무시하며, `timeout_seconds` 3600과 `max_concurrency` 250은 앱 V1이 병합되어야 통과합니다.
