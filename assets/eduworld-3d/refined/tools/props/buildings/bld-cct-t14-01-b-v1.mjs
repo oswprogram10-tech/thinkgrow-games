@@ -1,8 +1,8 @@
-// 도시택배 집배송센터 B: retain the low, broad gabled warehouse, its shallow
+// 도시택배 집배송센터 B: retain the low, broad barrel-vault warehouse, its shallow
 // front loading apron and the original far-left public entrance.
-import { box, roundedBox, cylinder, prism, decal, transform } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
 import {
-  PALETTE as P, WOODS, plasterTexture, concreteTexture, metalTexture,
+  PALETTE as P, WOODS, plasterTexture, concreteTexture, roofTexture,
   glassTexture, drawing,
 } from '../../style.mjs';
 
@@ -15,6 +15,22 @@ function atlasPatch(material, x, y, z, w, h, facing, rect, atlasW = 512, atlasH 
   p.uvs = [u / atlasW, (v + rh) / atlasH, (u + rw) / atlasW, (v + rh) / atlasH,
     (u + rw) / atlasW, v / atlasH, u / atlasW, v / atlasH];
   return p;
+}
+
+// Adjacent fascia sections hide their end faces; the roof hides the inner face.
+function exposedBoxFaces(part, keep) {
+  const positions = [], normals = [], uvs = [], indices = [];
+  for (let face = 0; face < 6; face++) {
+    const start = face * 4, offset = start * 3;
+    if (!keep(part.normals.slice(offset, offset + 3))) continue;
+    const base = positions.length / 3;
+    positions.push(...part.positions.slice(offset, offset + 12));
+    normals.push(...part.normals.slice(offset, offset + 12));
+    uvs.push(...part.uvs.slice(start * 2, start * 2 + 8));
+    indices.push(...part.indices.slice(face * 6, face * 6 + 6).map(index => index - start + base));
+  }
+  Object.assign(part, { positions, normals, uvs, indices });
+  return part;
 }
 
 function signAtlas() {
@@ -90,7 +106,7 @@ export default async function make(row) {
   };
   await texture('Warm cream rendered masonry', plasterTexture(P.cream, { seed: 193, size: 256 }));
   await texture('Pale speckled dock concrete', concreteTexture(P.sand, { seed: 197, joint: 0.8, size: 128 }));
-  await texture('Blue-grey standing seam roof', metalTexture(P.navy, { seed: 199, size: 128 }));
+  await texture('Blue-grey barrel roof', roofTexture(P.navy, { seed: 199, rows: 3, size: 128 }));
   await texture('Opaque sky-reflective glazing', glassTexture({ tint: P.sky, curtain: P.ivory, seed: 201, size: 128 }));
   await texture('Korean depot signs and service labels', drawing(signAtlas(), 512, 512));
   await texture('Sorting shelves and parcels behind glass', drawing(roomAtlas(), 256, 256));
@@ -101,7 +117,7 @@ export default async function make(row) {
   color('Oak bench', WOODS.oak.base); color('Terracotta pots', P.clay); color('Sage leaves', P.sage);
   color('Deep foliage', P.teal, 0.78); color('Roof edge metal', P.steel, 0.84);
   const WALL = M['Warm cream rendered masonry'], CON = M['Pale speckled dock concrete'];
-  const ROOF = M['Blue-grey standing seam roof'], GL = M['Opaque sky-reflective glazing'];
+  const ROOF = M['Blue-grey barrel roof'], GL = M['Opaque sky-reflective glazing'];
   const SIGN = M['Korean depot signs and service labels'], ROOM = M['Sorting shelves and parcels behind glass'];
   const IV = M['Ivory enamel trim'], TE = M['Depot teal'], MI = M['Mint canopy'];
   const NA = M['Deep navy recesses'], CH = M['Charcoal door seals'], ST = M['Brushed steel'];
@@ -109,51 +125,86 @@ export default async function make(row) {
   const b = (m, x, y, z, w, h, d, options) => box(m, x, y, z, w, h, d, options);
   const patch = (x, y, z, w, h, rect, facing = '+z') => atlasPatch(SIGN, x, y, z, w, h, facing, rect);
 
-  // The source is a low, single-storey warehouse: a wide transverse gable,
+  // The source is a low, single-storey warehouse: an elliptical barrel vault,
   // an offset front apron, and a recessed personnel door near the left end.
-  const eaveRise = 1.11, slab = 0.095, roofWidth = W - 0.13;
-  const roofRun = roofWidth / 2, slope = Math.atan2(eaveRise, roofRun);
-  const eaveY = H - eaveRise - slab * 0.5 * Math.cos(slope);
+  const eaveRise = 1.10, slab = 0.075, roofWidth = W - 0.13;
+  const roofRun = roofWidth / 2, eaveY = H - eaveRise, arcSegments = 24;
   const back = -D / 2 + 0.13, front = ez - 0.125;
   const mainDepth = front - back, mainZ = (front + back) / 2;
   const roofDepth = mainDepth + 0.15;
   const roofZ = mainZ - 0.025;
-  const shellW = W - 0.32, shellH = eaveY - 0.16;
+  const arc = Array.from({ length: arcSegments + 1 }, (_, i) => {
+    const angle = -Math.PI / 2 + i * Math.PI / arcSegments;
+    return [roofRun * Math.sin(angle), eaveY + eaveRise * Math.cos(angle)];
+  });
+  function roofSegment(x) {
+    const i = Math.min(arcSegments - 1, Math.max(0, arc.findIndex(p => p[0] >= x) - 1));
+    return [arc[i], arc[i + 1]];
+  }
+  const roofSurface = x => {
+    const [[x0, y0], [x1, y1]] = roofSegment(x);
+    return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+  };
+  const roofTilt = x => {
+    const [[x0, y0], [x1, y1]] = roofSegment(x);
+    return Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+  };
+  const shellW = W - 0.32, wallTop = roofSurface(shellW / 2) - slab;
+  const shellH = wallTop - 0.16;
 
   // An unbroken foundation reaches the exact catalogue footprint and sits on y=0.
   b(CON, 0, 0.085, 0, W, 0.17, D, { uv: 1.8 });
-  b(WALL, 0, 0.16 + shellH / 2, mainZ, shellW, shellH, mainDepth, { uv: 2.1, res: 2.0 });
+  b(WALL, 0, 0.16 + shellH / 2, mainZ, shellW, shellH, mainDepth, { uv: 2.1, res: 3.0 });
   b(CON, 0, 0.37, mainZ, shellW + 0.015, 0.40, mainDepth + 0.02, { uv: 1.4 });
   b(IV, 0, 0.595, mainZ, shellW + 0.03, 0.055, mainDepth + 0.035);
 
-  // The original shallow gable is kept; slab compensation keeps its ridge at H.
-  prism(ROOF, WALL, 0, eaveY, roofZ, roofWidth, roofDepth, eaveRise,
-    { ridge: 'z', slab, uv: 1.9, res: 2.0 });
-  const roofSurface = x => eaveY + eaveRise * (1 - Math.abs(x) / roofRun) + slab * 0.5 * Math.cos(slope);
-  for (const z of [back - 0.035, front + 0.075]) {
-    b(NA, 0, eaveY - 0.035, z, roofWidth + 0.02, 0.13, 0.075);
-    b(IV, 0, eaveY - 0.105, z + 0.035, roofWidth - 0.08, 0.024, 0.025);
+  // Thin tilted slabs follow the original smooth arc; their outer faces meet
+  // exactly at the samples and the crown remains at the catalogue height.
+  let arcLength = 0;
+  for (let i = 0; i < arcSegments; i++) {
+    const [x0, y0] = arc[i], [x1, y1] = arc[i + 1];
+    const length = Math.hypot(x1 - x0, y1 - y0);
+    const tilt = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+    const move = [(x0 + x1) / 2, (y0 + y1) / 2, roofZ];
+    const roofPart = b(ROOF, 0, -slab / 2, 0, length, slab, roofDepth, { uv: 2.4 });
+    for (let v = 0; v < roofPart.positions.length / 3; v++) if (Math.abs(roofPart.normals[v * 3 + 1]) > 0.5) {
+      roofPart.uvs[v * 2] = (arcLength + roofPart.positions[v * 3] + length / 2) / 2.4;
+      roofPart.uvs[v * 2 + 1] = (roofPart.positions[v * 3 + 2] + roofZ) / 2.4;
+    }
+    transform(roofPart, { rotZ: tilt, move });
+    for (const end of [-1, 1]) {
+      const trim = b(M['Roof edge metal'], 0, -0.055, end * roofDepth / 2, length, 0.10, 0.055);
+      exposedBoxFaces(trim, n => n[1] !== 0 || n[2] === end ||
+        (i === 0 && n[0] < 0) || (i === arcSegments - 1 && n[0] > 0));
+      transform(trim, { rotZ: tilt, move });
+    }
+    arcLength += length;
   }
-  // Standing seams run from the ridge down each roof plane; the cross cap is restrained.
-  for (let z = back + 0.28; z < front - 0.12; z += 0.73) for (const side of [-1, 1]) {
-    const startX = side * 0.18, edgeX = side * (roofRun - 0.06);
-    const dx = edgeX - startX, riseAlong = roofSurface(edgeX) - roofSurface(startX), length = Math.hypot(dx, riseAlong);
-    const seam = b(ST, 0, 0, 0, 0.022, length, 0.014);
-    transform(seam, { rotZ: Math.atan2(-dx, riseAlong) * 180 / Math.PI,
-      move: [(startX + edgeX) / 2, (roofSurface(startX) + roofSurface(edgeX)) / 2 - 0.006, z] });
+  // Filled arched end walls sit behind the eave, rather than triangular gables.
+  const capX = [-shellW / 2, ...arc.map(p => p[0]).filter(x => Math.abs(x) < shellW / 2), shellW / 2];
+  for (const end of [-1, 1]) {
+    const z = end > 0 ? front : back;
+    const positions = [0, wallTop - 0.025, z], normals = [0, 0, end], uvs = [0, (wallTop - 0.025) / 2.1], indices = [];
+    for (const x of capX) {
+      const y = roofSurface(x) - slab * 0.90;
+      positions.push(x, y, z); normals.push(0, 0, end); uvs.push(x / 2.1, y / 2.1);
+    }
+    for (let i = 1; i < capX.length; i++) indices.push(...(end > 0 ? [0, i + 1, i] : [0, i, i + 1]));
+    allParts().push({ material: WALL, positions, normals, uvs, indices,
+      box: { min: [-shellW / 2, wallTop - 0.025, z - 0.025], max: [shellW / 2, H - slab * 0.90, z + 0.025] } });
   }
-  roundedBox(M['Roof edge metal'], 0, H - 0.038, roofZ, 0.22, 0.055, roofDepth - 0.14, 0.018, soft);
+  for (const x of [-3.55, -2.38, -1.19, 0, 1.19, 2.38, 3.55]) {
+    b(M['Roof edge metal'], x, roofSurface(x) - 0.008, roofZ, 0.022, 0.014, roofDepth - 0.06);
+  }
 
   // Two small rooflights echo the pale service hatches in the original render.
   for (const side of [-1, 1]) {
-    const x = side * 1.50, z = -1.95, y = roofSurface(x), tilt = -side * slope * 180 / Math.PI;
-    const curb = b(NA, x, y + 0.025, z, 0.74, 0.06, 0.56);
-    transform(curb, { rotZ: tilt, about: [x, y + 0.025, z] });
-    const pane = b(GL, x, y + 0.065, z, 0.56, 0.02, 0.38);
-    transform(pane, { rotZ: tilt, about: [x, y + 0.065, z] });
+    const x = side * 2.45, z = -1.95, y = roofSurface(x) - 0.015, tilt = roofTilt(x);
+    const mount = (m, dx, dy, w, h, d) => transform(b(m, dx, dy, 0, w, h, d), { rotZ: tilt, move: [x, y, z] });
+    mount(NA, 0, 0.025, 0.74, 0.06, 0.56);
+    mount(GL, 0, 0.065, 0.56, 0.02, 0.38);
     for (const end of [-1, 1]) {
-      const bar = b(IV, x + end * 0.29, y + 0.066, z, 0.035, 0.025, 0.45);
-      transform(bar, { rotZ: tilt, about: [x + end * 0.29, y + 0.066, z] });
+      mount(IV, end * 0.29, 0.066, 0.035, 0.025, 0.45);
     }
   }
 
@@ -180,42 +231,45 @@ export default async function make(row) {
     for (const side of [-1, 1]) b(CH, x + side * 0.70, 0.25, front + 0.735, 0.11, 0.28, 0.018);
     patch(x, 2.68, front + 0.07, 0.82, 0.19, [4 + i * 126, 105, 120, 39]);
     // Folded hood above each shutter, with open steel-looking cheek brackets.
-    b(i === 1 ? MI : TE, x, 2.88, front + 0.35, bayW + 0.32, 0.11, 0.60);
+    b(i === 1 ? MI : TE, x, 2.88, front + 0.30, bayW + 0.32, 0.11, 0.70);
     b(IV, x, 2.82, front + 0.635, bayW + 0.30, 0.035, 0.045);
     for (const side of [-1, 1]) {
-      const brace = b(ST, x + side * (bayW / 2 + 0.10), 2.69, front + 0.23, 0.045, 0.40, 0.045);
-      transform(brace, { rotX: -36, about: [x + side * (bayW / 2 + 0.10), 2.69, front + 0.23] });
+      const brace = b(ST, x + side * (bayW / 2 + 0.10), 2.69, front + 0.13, 0.045, 0.40, 0.045);
+      transform(brace, { rotX: -36, about: [x + side * (bayW / 2 + 0.10), 2.69, front + 0.13] });
     }
   }
 
   // Front public door is centred on the supplied entrance point and faces +z.
   const doorY = 1.17, doorW = 0.92, doorH = 2.10, doorFace = ez + 0.018;
-  b(NA, ex, doorY, ez - 0.025, doorW + 0.17, doorH + 0.18, 0.11);
+  b(NA, ex, doorY, ez - 0.075, doorW + 0.17, doorH + 0.18, 0.21);
   b(TE, ex, doorY, ez + 0.012, doorW, doorH, 0.045);
   decal(GL, ex, 1.48, doorFace + 0.017, 0.69, 1.18, '+z');
   b(IV, ex - 0.22, 0.43, doorFace + 0.045, 0.48, 0.43, 0.035);
   for (const x of [ex - doorW / 2 - 0.045, ex + doorW / 2 + 0.045]) b(IV, x, doorY, doorFace + 0.045, 0.075, doorH + 0.13, 0.075);
   b(IV, ex, doorY + doorH / 2 + 0.06, doorFace + 0.045, doorW + 0.16, 0.085, 0.075);
-  b(IV, ex, 0.30, doorFace + 0.045, doorW + 0.07, 0.055, 0.055);
+  b(IV, ex, 0.35, doorFace + 0.045, doorW + 0.07, 0.055, 0.055);
   b(BR, ex + 0.27, 1.18, doorFace + 0.075, 0.035, 0.27, 0.025);
   b(BR, ex + 0.25, 1.30, doorFace + 0.065, 0.09, 0.028, 0.035);
-  patch(ex, 1.87, doorFace + 0.051, 0.42, 0.17, [130, 152, 120, 39]);
+  patch(ex, 1.87, doorFace + 0.051, 0.42, 0.17, [4, 152, 120, 39]);
   patch(ex, 2.39, doorFace + 0.015, 0.48, 0.13, [130, 152, 120, 39]);
   // Two close, level treads connect the door threshold to the forward apron.
-  b(CON, ex, 0.065, ez + 0.22, 1.28, 0.13, 0.39);
-  b(CON, ex, 0.16, ez + 0.43, 1.17, 0.12, 0.32);
-  b(IV, ex, 0.224, ez + 0.42, 1.05, 0.018, 0.26);
+  b(CON, ex, 0.285, ez + 0.15, 1.17, 0.15, 0.28);
+  b(CON, ex, 0.24, ez + 0.43, 1.28, 0.09, 0.28);
+  b(IV, ex, 0.365, ez + 0.15, 1.05, 0.018, 0.25);
   // A compact striped entry canopy and visible warm wall light.
-  b(MI, ex, 2.57, ez + 0.31, 1.55, 0.12, 0.60);
+  const entryBack = front - 0.02, entryFront = ez + 0.61;
+  const entryZ = (entryBack + entryFront) / 2, entryDepth = entryFront - entryBack;
+  b(MI, ex, 2.57, entryZ, 1.55, 0.12, entryDepth);
   b(TE, ex, 2.49, ez + 0.61, 1.55, 0.09, 0.045);
-  for (let i = 0; i < 7; i++) b(i % 2 ? IV : TE, ex - 0.72 + i * 0.24, 2.636, ez + 0.31, 0.11, 0.012, 0.55);
+  for (let i = 0; i < 7; i++) b(i % 2 ? IV : TE, ex - 0.72 + i * 0.24, 2.636, entryZ, 0.11, 0.012, entryDepth - 0.05);
   for (const side of [-1, 1]) {
-    const brace = b(IV, ex + side * 0.62, 2.39, ez + 0.17, 0.035, 0.39, 0.035);
-    transform(brace, { rotX: -38, about: [ex + side * 0.62, 2.39, ez + 0.17] });
+    const brace = b(IV, ex + side * 0.62, 2.39, front + 0.13, 0.035, 0.39, 0.035);
+    transform(brace, { rotX: -38, about: [ex + side * 0.62, 2.39, front + 0.13] });
   }
-  b(NA, ex - 0.65, 2.15, ez + 0.06, 0.18, 0.34, 0.14);
+  b(NA, ex - 0.65, 2.15, (front + ez + 0.13) / 2, 0.18, 0.34, ez + 0.13 - front);
   roundedBox(M['Warm door lamps'], ex - 0.65, 2.15, ez + 0.14, 0.10, 0.22, 0.045, 0.015, soft);
-  patch(ex - 0.57, 1.88, ez + 0.07, 0.32, 0.20, [130, 152, 120, 39]);
+  b(NA, ex - 0.53, 1.88, (front + ez + 0.07) / 2, 0.30, 0.19, ez + 0.07 - front);
+  patch(ex - 0.53, 1.88, ez + 0.072, 0.28, 0.17, [382, 105, 120, 39]);
 
   // Main Korean name sign identifies the B depot; a second small plate marks the entrance.
   b(NA, 0.43, 3.49, front + 0.065, 5.55, 0.77, 0.14);
@@ -233,7 +287,7 @@ export default async function make(row) {
   for (const y of [0.88, 2.08]) b(IV, serviceX, y, serviceZ + 0.09, 0.66, 0.055, 0.055);
   b(CON, serviceX, 0.80, serviceZ + 0.13, 0.82, 0.10, 0.18);
 
-  // High clerestory windows in the front gable echo the converted sorting hall.
+  // High clerestory windows in the arched front wall light the sorting hall.
   for (const x of [-1.33, 1.33]) {
     const y = 4.00, z = front + 0.035;
     b(NA, x, y, z, 1.42, 0.48, 0.07);
@@ -275,33 +329,35 @@ export default async function make(row) {
   patch(-3.35, 3.00, back - 0.03, 1.08, 0.30, [4, 105, 120, 39], '-z');
 
   // Gutters and downpipes stay tight to the original warehouse outline.
-  for (const x of [-4.57, 4.57]) for (const z of [back + 0.10, front - 0.10]) {
-    cylinder(TE, x, (eaveY + 0.20) / 2, z, 0.034, eaveY - 0.20, { seg: 8, res: 1 });
+  for (const x of [-4.68, 4.68]) for (const z of [back + 0.10, front - 0.10]) {
+    cylinder(TE, x, (eaveY + 0.20) / 2, z, 0.034, eaveY - 0.20, { seg: 8, res: 8 });
     b(IV, x, eaveY - 0.03, z, 0.11, 0.075, 0.11);
-    for (const y of [0.62, 2.12, 3.60]) b(ST, x, y, z, 0.10, 0.035, 0.09);
+    for (const y of [0.62, 2.12, 3.60]) b(ST, x, y, z, 0.14, 0.035, 0.09);
     cylinder(TE, x, 0.17, z + (z > 0 ? 0.07 : -0.07), 0.035, 0.18, { axis: 'z', seg: 8, res: 1 });
   }
-  for (const x of [-4.38, 4.38]) b(NA, x, eaveY - 0.02, roofZ, 0.16, 0.13, roofDepth - 0.10);
+  for (const x of [-roofRun + 0.025, roofRun - 0.025]) b(NA, x, eaveY - 0.02, roofZ, 0.13, 0.13, roofDepth - 0.10);
 
-  // Compact rooftop sorting ventilation and water storage follow the pitched roof.
-  for (const x of [-3.35, 3.35]) {
-    const baseY = roofSurface(x) + 0.012, z = -1.12;
-    b(NA, x, baseY + 0.075, z, 0.67, 0.15, 0.65);
-    b(IV, x, baseY + 0.17, z, 0.52, 0.08, 0.50);
-    cylinder(ST, x, baseY + 0.34, z, 0.17, 0.26, { seg: 10, res: 1 });
-    cylinder(NA, x, baseY + 0.49, z, 0.22, 0.05, { seg: 10, res: 1 });
-    for (let i = 0; i < 4; i++) b(IV, x, baseY + 0.25 + i * 0.055, z + 0.19, 0.32, 0.018, 0.025);
+  // Level curbs meet the curved surface. Service equipment stays below H.
+  for (const x of [-4.12, 4.12]) {
+    const side = Math.sign(x), z = -1.12;
+    const baseY = roofSurface(x - side * 0.28) + 0.035;
+    const lowY = roofSurface(x + side * 0.28) - 0.025;
+    b(NA, x, (baseY + lowY) / 2, z, 0.56, baseY - lowY, 0.58);
+    b(IV, x, baseY + 0.025, z, 0.54, 0.05, 0.54);
+    cylinder(ST, x, baseY + 0.18, z, 0.17, 0.26, { seg: 10, res: 1 });
+    cylinder(NA, x, baseY + 0.335, z, 0.22, 0.05, { seg: 10, res: 1 });
+    for (let i = 0; i < 3; i++) b(IV, x, baseY + 0.10 + i * 0.065, z + 0.19, 0.32, 0.018, 0.025);
   }
-  const tankX = -2.65, tankZ = -2.70, tankBottom = roofSurface(tankX) + 0.12;
+  const tankX = -4.15, tankZ = -2.70, tankBottom = roofSurface(tankX + 0.22) + 0.055;
   for (const dx of [-0.22, 0.22]) for (const dz of [-0.20, 0.20]) {
     const px = tankX + dx, pz = tankZ + dz, groundY = roofSurface(px) - 0.025;
     b(ST, px, (groundY + tankBottom) / 2, pz, 0.045, tankBottom - groundY, 0.045);
   }
   b(NA, tankX, tankBottom, tankZ, 0.62, 0.06, 0.56);
-  cylinder(IV, tankX, tankBottom + 0.23, tankZ, 0.25, 0.40, { seg: 10, res: 1 });
-  cylinder(TE, tankX, tankBottom + 0.465, tankZ, 0.26, 0.04, { seg: 10, res: 1 });
+  cylinder(IV, tankX, tankBottom + 0.19, tankZ, 0.25, 0.32, { seg: 10, res: 1 });
+  cylinder(TE, tankX, tankBottom + 0.375, tankZ, 0.26, 0.04, { seg: 10, res: 1 });
   cylinder(IV, tankX, tankBottom + 0.08, tankZ, 0.265, 0.035, { seg: 10, res: 1 });
-  b(TE, tankX, tankBottom + 0.24, tankZ + 0.254, 0.18, 0.09, 0.025);
+  b(TE, tankX, tankBottom + 0.20, tankZ + 0.254, 0.18, 0.09, 0.025);
 
   // Wall-mounted outdoor AC with fan guard, service bracket and a drip line.
   const acX = 4.57, acY = 1.16, acZ = -0.45;
@@ -348,10 +404,10 @@ export default async function make(row) {
     b(NA, x, 0.44, front + 0.45, 0.17, 0.075, 0.025);
     b(ST, x, 0.76, front + 0.28, 0.19, 0.035, 0.20);
   }
-  // Small rack/bench sits at the side of the entry and leaves the approach clear.
-  for (const x of [-4.52, -4.20]) for (const z of [2.25, 2.62]) b(NA, x, 0.24, z, 0.045, 0.46, 0.045);
-  for (const z of [2.24, 2.37, 2.50, 2.63]) b(M['Oak bench'], -4.36, 0.47, z, 0.42, 0.055, 0.10);
-  for (const y of [0.68, 0.82]) b(M['Oak bench'], -4.36, y, 2.24, 0.42, 0.095, 0.05);
+  // A small waiting bench sits beneath the reception window, clear of the door.
+  for (const x of [-3.27, -2.73]) for (const z of [3.58, 3.86]) b(NA, x, 0.43, z, 0.045, 0.36, 0.045);
+  for (const z of [3.57, 3.67, 3.77, 3.87]) b(M['Oak bench'], -3.00, 0.63, z, 0.68, 0.055, 0.08);
+  for (const y of [0.82, 0.96]) b(M['Oak bench'], -3.00, y, 3.56, 0.68, 0.095, 0.05);
 
   function planter(x, z) {
     cylinder(M['Terracotta pots'], x, 0.16, z, 0.18, 0.30, { seg: 10, res: 1 });
