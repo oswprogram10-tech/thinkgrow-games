@@ -70,11 +70,10 @@ async function shopAtlas() {
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" font-family="WenQuanYi Zen Hei">
     <rect width="512" height="512" fill="${c.ivory}"/>
     <rect x="2" y="2" width="508" height="100" rx="9" fill="${ink}"/><rect x="8" y="8" width="496" height="88" rx="6" fill="none" stroke="${c.brass}" stroke-width="3"/>
-    <text x="256" y="45" text-anchor="middle" font-size="43" font-weight="bold" fill="${c.ivory}">마술 트릭 &amp;</text>
-    <text x="256" y="87" text-anchor="middle" font-size="40" font-weight="bold" fill="${c.butter}">보드게임 숍</text>
+    <text x="256" y="67" text-anchor="middle" font-size="44" font-weight="bold" fill="${c.ivory}">마술 트릭 &amp; 보드게임 숍</text>
     <g transform="translate(0 112)">${magic}</g><g transform="translate(256 112)">${games}</g>
     ${small('open','영업중',c.butter,ink,25)}${small('number','12-3',ink,c.ivory,25)}
-    ${small('demo','마술 체험',c.cream,ink,27)}${small('play','보드게임',c.teal,c.ivory,26)}
+    ${small('demo','2F 놀이방',c.cream,ink,25)}${small('play','보드게임',c.teal,c.ivory,26)}
     <g transform="translate(0 344)"><rect width="156" height="160" fill="${ink}"/><rect x="5" y="5" width="146" height="150" rx="3" fill="none" stroke="${c.brass}" stroke-width="3"/>
     <text x="78" y="35" text-anchor="middle" font-size="24" fill="${c.ivory}">오늘의 놀이</text><path d="M20 47h116" stroke="${c.brass}" stroke-width="2"/>
     <text x="78" y="77" text-anchor="middle" font-size="23" fill="${c.butter}">마술 체험</text><text x="78" y="106" text-anchor="middle" font-size="20" fill="${c.ivory}">보드게임 한 판</text>
@@ -82,7 +81,14 @@ async function shopAtlas() {
     <g transform="translate(164 344)"><rect x="1" y="1" width="86" height="130" rx="6" fill="${c.ivory}"/><rect x="5" y="5" width="78" height="122" rx="4" fill="none" stroke="${c.brass}" stroke-width="2"/>
     <text x="12" y="25" font-size="19" fill="${red}">A</text>${heart(44,72,29)}<text x="61" y="119" font-size="19" fill="${red}">A</text></g>
     <g transform="translate(264 344)"><rect width="80" height="80" fill="${c.teal}"/>${star(40,40,27)}</g>
-    ${small('recycle','분리수거',c.mint,ink,26)}${small('room','2F · 동네 놀이방',c.cream,ink,28)}
+    ${small('recycle','분리수거',c.mint,ink,26)}
+    <g transform="translate(264 432)"><rect width="240" height="72" fill="${c.sky}"/><rect x="8" y="4" width="224" height="64" fill="${c.cream}"/>
+    <path d="M120 4v9" stroke="${ink}" stroke-width="3"/><path d="M104 22l7-10h18l7 10z" fill="${c.butter}"/>
+    <path d="M35 59V36h28v23m114 0V36h28v23" fill="${c.teal}" stroke="${ink}" stroke-width="3"/>
+    <path d="M59 50h121v7H59zM74 57v12m91-12v12" fill="${wood}" stroke="${wood}" stroke-width="4"/>
+    <path d="M86 39h65l15 11H72z" fill="${c.mint}" stroke="${c.ivory}" stroke-width="2"/>
+    <circle cx="101" cy="43" r="4" fill="${red}"/><circle cx="136" cy="46" r="4" fill="${c.navy}"/>
+    <path d="M0 0h62L28 72H0z" fill="${c.white}" opacity=".18"/></g>
   </svg>`, 512, 512);
 }
 
@@ -92,7 +98,15 @@ function print(cell, x, y, z, w, h, facing = '+z') {
   return p;
 }
 const soft = (m, x, y, z, w, h, d, r = 0.025) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 10 });
-const cyl = (m, x, y, z, r, h, axis = 'y', seg = 10) => cylinder(m, x, y, z, r, h, { axis, seg, res: 10 });
+function cyl(m, x, y, z, r, h, axis = 'y', seg = 10) {
+  const p = cylinder(m, x, y, z, r, h, { axis, seg, res: 10 });
+  // The kit's z-axis placement swaps y and z, so its triangles need the same
+  // winding correction already applied by the kit to x-axis cylinders.
+  if (axis === 'z') for (let i = 0; i < p.indices.length; i += 3) {
+    [p.indices[i + 1], p.indices[i + 2]] = [p.indices[i + 2], p.indices[i + 1]];
+  }
+  return p;
+}
 function orient(start, x, y, z, facing) {
   const angle = { '+z': 0, '-z': 180, '+x': 90, '-x': -90 }[facing];
   for (const p of allParts().slice(start)) transform(p, { rotY: angle, move: [x, y, z] });
@@ -224,7 +238,17 @@ export default async function make(row) {
     soft(M.ivory, x, row.h - 0.20, -0.15, 0.15, 0.40, 0.14, 0.055);
     soft(M.red, x, row.h - 0.19, -0.072, 0.06, 0.27, 0.015, 0.015);
   }
+  for (const x of [-0.73, -0.59]) cyl(M.ink, x, 5.445, 0.077, 0.018, 0.012, 'z', 8);
+  soft(M.red, -0.66, 5.392, 0.085, 0.043, 0.03, 0.016, 0.008);
   // Printed ace and a second card, plus a wand resting across the hat's base.
+  box(M.brass, 0.10, 4.28, -0.31, 0.38, 0.08, 0.26);
+  const secondCard = allParts().length;
+  soft(M.ivory, 0, 0, 0, 0.45, 0.83, 0.05, 0.025);
+  box(M.teal, 0, 0, 0.028, 0.38, 0.75, 0.012);
+  box(M.teal, 0, 0, -0.028, 0.38, 0.75, 0.012);
+  print('star', 0, 0, 0.036, 0.30, 0.30);
+  print('star', 0, 0, -0.036, 0.30, 0.30, '-z');
+  for (const p of allParts().slice(secondCard)) transform(p, { rotZ: -24, rotY: 10, move: [0.22, 4.76, -0.40] });
   const cardStart = allParts().length;
   soft(M.ivory, 0, 0, 0, 0.46, 0.85, 0.055, 0.025);
   print('card', 0, 0, 0.030, 0.43, 0.81);
@@ -258,13 +282,18 @@ export default async function make(row) {
   box(M.butter, 0, 2.247, 2.17, 0.22, 0.025, 0.13);
   box(M.ink, 0.59, 1.94, 2.342, 0.30, 0.18, 0.012);
   print('number', 0.59, 1.94, 2.350, 0.27, 0.15);
+  for (const x of [-0.62, 0.62]) {
+    box(M.ink, x, 2.13, 2.337, 0.13, 0.18, 0.020);
+    box(M.butter, x, 2.13, 2.348, 0.085, 0.115, 0.004);
+    box(M.brass, x, 2.235, 2.335, 0.17, 0.035, 0.025);
+  }
 
   // Framed display glazing, the original three upper windows, and the Korean fascia.
   windowAt(-1.54, 1.43, 1.545, 1.06, 1.14, '+z', 'magic');
   stripedAwning(-1.54, 2.13, 1.72, 1.32, 0.44);
-  for (const x of [-1.69, -0.64, 0.41]) windowAt(x, 3.10, 1.545, 0.61, 0.53);
-  soft(M.brass, -0.58, 2.51, 1.64, 3.36, 0.51, 0.15, 0.025);
-  print('sign', -0.58, 2.51, 1.719, 3.25, 0.45);
+  for (const x of [-1.69, -0.64, 0.41]) windowAt(x, 3.10, 1.545, 0.61, 0.53, '+z', x === -0.64 ? 'room' : undefined);
+  soft(M.brass, -0.58, 2.55, 1.64, 3.36, 0.51, 0.15, 0.025);
+  print('sign', -0.58, 2.55, 1.719, 3.25, 0.45);
   for (const z of [-1.03, 0.30]) {
     windowAt(-2.285, 1.44, z, 0.84, 1.08, '-x', 'games');
     windowAt(-2.285, 2.98, z, 0.68, 0.69, '-x');
@@ -272,7 +301,7 @@ export default async function make(row) {
   for (const x of [-1.51, 0.31]) windowAt(x, 2.98, -1.805, 0.81, 0.69, '-z');
   windowAt(-1.43, 1.48, -1.805, 1.11, 1.05, '-z', 'games');
   box(M.wood, -1.43, 2.30, -1.84, 1.36, 0.28, 0.065);
-  print('room', -1.43, 2.30, -1.876, 1.26, 0.23, '-z');
+  print('demo', -1.43, 2.30, -1.876, 1.26, 0.23, '-z');
   box(M.ink, 0.28, 1.17, -1.835, 0.76, 1.90, 0.10);
   box(M.teal, 0.28, 1.17, -1.90, 0.65, 1.78, 0.04);
   decal(M.glass, 0.28, 1.53, -1.923, 0.43, 0.66, '-z');

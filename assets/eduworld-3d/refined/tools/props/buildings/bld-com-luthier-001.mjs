@@ -15,7 +15,7 @@ const linear = (a) => [...a.map((v) => {
 const M = {
   wall: 0, paving: 1, roof: 2, glass: 3, print: 4, wood: 5,
   ivory: 6, teal: 7, dark: 8, brass: 9, steel: 10, clay: 11,
-  leaf: 12, soil: 13, light: 14, blue: 15, blush: 16,
+  leaf: 12, soil: 13, light: 14, blue: 15, blush: 16, violin: 17,
 };
 const C = {
   roof: mix(P.teal, P.navy, 0.52),
@@ -39,36 +39,36 @@ function rgb(a) { return `rgb(${a.map(Math.round).join(',')})`; }
 
 function instrument(x, y, s, color) {
   return `<g transform="translate(${x} ${y}) scale(${s})">
-    <path d="M0 -28 C-13 -37 -17 -27 -11 -17 C-23 -8 -22 5 -12 12 C-19 24 -10 39 0 33 C10 39 19 24 12 12 C22 5 23 -8 11 -17 C17 -27 13 -37 0 -28Z" fill="${color}" stroke="#6d493b" stroke-width="2"/>
-    <path d="M-2 -25 L-2 -46 L2 -46 L2 -25 M0 -45 L0 -55" fill="none" stroke="#6d493b" stroke-width="4" stroke-linecap="round"/>
-    <path d="M-7 0 Q-12 -6 -9 -13 M7 0 Q12 -6 9 -13" fill="none" stroke="#f0d6a6" stroke-width="2"/>
-    <path d="M-4 8 L4 8 M0 -22 L0 20" fill="none" stroke="#f0d6a6" stroke-width="1.5"/>
+    <path d="M0 -28 C-13 -37 -17 -27 -11 -17 C-23 -8 -22 5 -12 12 C-19 24 -10 39 0 33 C10 39 19 24 12 12 C22 5 23 -8 11 -17 C17 -27 13 -37 0 -28Z" fill="${color}" stroke="${rgb(shade(WOODS.walnut.base, 0.65))}" stroke-width="2"/>
+    <path d="M-2 -25 L-2 -46 L2 -46 L2 -25 M0 -45 L0 -55" fill="none" stroke="${rgb(P.charcoal)}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-7 0 Q-12 -6 -9 -13 M7 0 Q12 -6 9 -13" fill="none" stroke="${rgb(P.cream)}" stroke-width="2"/>
+    <path d="M-4 8 L4 8 M0 -22 L0 20" fill="none" stroke="${rgb(P.butter)}" stroke-width="1.5"/>
   </g>`;
 }
 
 function windowScene(kind) {
   const blue = rgb(mix(P.sky, P.teal, 0.12)), wood = rgb(WOODS.oak.base), dark = rgb(P.charcoal);
-  const cream = rgb(P.ivory), brass = rgb(P.brass), green = rgb(P.sage), pink = rgb(P.blush);
+  const cream = rgb(P.ivory), brass = rgb(P.brass), walnut = rgb(WOODS.walnut.base);
   const inner = kind === 'bench'
-    ? `<rect x="18" y="25" width="172" height="69" rx="3" fill="#d6c39e"/>
+    ? `<rect x="18" y="25" width="172" height="69" rx="3" fill="${rgb(P.sand)}"/>
        <path d="M18 46 H190 M18 77 H190" stroke="${wood}" stroke-width="7"/>
-       ${instrument(57, 50, 0.57, '#b47950')}${instrument(108, 49, 0.48, '#d49c6b')}${instrument(158, 49, 0.43, '#9f6949')}
+       ${instrument(57, 50, 0.57, walnut)}${instrument(108, 49, 0.48, rgb(P.clay))}${instrument(158, 49, 0.43, walnut)}
        <rect x="16" y="99" width="176" height="26" fill="${wood}"/><rect x="20" y="98" width="168" height="7" fill="${brass}"/>
        <path d="M32 127 V139 M175 127 V139" stroke="${dark}" stroke-width="5"/>
-       <rect x="28" y="109" width="38" height="13" rx="2" fill="#d7aa77"/><rect x="72" y="109" width="32" height="13" rx="2" fill="#eed8ac"/>`
-    : `<rect x="18" y="26" width="172" height="68" rx="3" fill="#e7d8bb"/>
+       <rect x="28" y="109" width="38" height="13" rx="2" fill="${brass}"/><rect x="72" y="109" width="32" height="13" rx="2" fill="${cream}"/>`
+    : `<rect x="18" y="26" width="172" height="68" rx="3" fill="${rgb(P.cream)}"/>
        <path d="M26 41 H182 M26 71 H182" stroke="${wood}" stroke-width="6"/>
-       ${instrument(59, 55, 0.57, '#a76f4c')}${instrument(119, 57, 0.48, '#ca9362')}
-       <rect x="35" y="98" width="139" height="29" rx="3" fill="#c69b6c"/><path d="M44 104 H165 M50 113 H156" stroke="#f3e2c2" stroke-width="3"/>
+       ${instrument(59, 55, 0.57, walnut)}${instrument(119, 57, 0.48, rgb(P.clay))}
+       <rect x="35" y="98" width="139" height="29" rx="3" fill="${wood}"/><path d="M44 104 H165 M50 113 H156" stroke="${cream}" stroke-width="3"/>
        <path d="M28 131 H181" stroke="${dark}" stroke-width="5"/><path d="M42 131 V143 M166 131 V143" stroke="${dark}" stroke-width="5"/>`;
   return `<rect width="208" height="148" fill="${blue}"/>
-    <rect x="8" y="7" width="192" height="134" fill="#f2ead8"/>
+    <rect x="8" y="7" width="192" height="134" fill="${rgb(P.cream)}"/>
     <rect x="13" y="12" width="182" height="123" fill="${blue}"/>
-    <path d="M14 13 L83 13 L14 76Z" fill="#fff" opacity=".28"/>
-    <path d="M20 16 V131 M188 16 V131" stroke="#eadfc8" stroke-width="10" opacity=".72"/>
+    <path d="M14 13 L83 13 L14 76Z" fill="${cream}" opacity=".28"/>
+    <path d="M20 16 V131 M188 16 V131" stroke="${cream}" stroke-width="10" opacity=".72"/>
     ${inner}
-    <path d="M14 105 H194" stroke="#f6e9cf" stroke-width="4" opacity=".8"/>
-    <rect x="7" y="6" width="194" height="136" fill="none" stroke="#8c725a" stroke-width="4"/>`;
+    <path d="M14 105 H194" stroke="${cream}" stroke-width="4" opacity=".8"/>
+    <rect x="7" y="6" width="194" height="136" fill="none" stroke="${walnut}" stroke-width="4"/>`;
 }
 
 function shopAtlas() {
@@ -80,18 +80,18 @@ function shopAtlas() {
     <g><rect x="2" y="2" width="508" height="92" rx="10" fill="${teal}" stroke="${brass}" stroke-width="5"/>
       <rect x="10" y="10" width="492" height="76" rx="7" fill="none" stroke="${cream}" stroke-width="2"/>
       <path d="M25 15 V81 M487 15 V81" stroke="${brass}" stroke-width="3"/>
-      ${text(256, 43, 34, '바이올린 하우스', cream)}${text(256, 73, 18, '수제 악기 공방  ·  조율 · 수리', '#f2dda8')}</g>
+      ${text(256, 43, 34, '바이올린 하우스', cream)}${text(256, 73, 18, '수제 악기 공방  ·  조율 · 수리', rgb(P.butter))}</g>
     <g transform="translate(0 102)">${windowScene('bench')}</g>
     <g transform="translate(214 102)">${windowScene('instruments')}</g>
-    <g><rect x="2" y="260" width="122" height="44" rx="5" fill="#fffaf0" stroke="${teal}" stroke-width="4"/>${text(63, 290, 23, '영업중', teal)}</g>
+    <g><rect x="2" y="260" width="122" height="44" rx="5" fill="${cream}" stroke="${teal}" stroke-width="4"/>${text(63, 290, 23, '영업중', teal)}</g>
     <g><rect x="134" y="260" width="90" height="44" rx="5" fill="${teal}" stroke="${brass}" stroke-width="3"/>${text(179, 290, 23, '12-7', cream)}</g>
-    <g transform="translate(232 258)"><rect width="80" height="72" rx="5" fill="#e4eee2" stroke="${teal}" stroke-width="3"/>
+    <g transform="translate(232 258)"><rect width="80" height="72" rx="5" fill="${rgb(P.sage)}" stroke="${teal}" stroke-width="3"/>
       <path d="M37 13 L47 29 H40 L35 23 L29 34 H18Z M52 30 L62 43 H44 V37 H53 L47 29Z M33 51 H16 L25 36 L31 39 L27 45 H38Z" fill="${teal}"/>
       ${text(61, 65, 11, '분리배출', teal)}</g>
-    <g transform="translate(320 258)"><rect width="72" height="72" rx="5" fill="#e7eceb"/>
-      <circle cx="36" cy="36" r="26" fill="#cfd7d5" stroke="#8e9a98" stroke-width="3"/>
-      <circle cx="36" cy="36" r="20" fill="none" stroke="#9aa5a3" stroke-width="2"/>
-      <circle cx="36" cy="36" r="5" fill="#7c8886"/><path d="M36 16 V31 M18 45 L31 38 M54 45 L41 38" stroke="#84918f" stroke-width="4"/></g>
+    <g transform="translate(320 258)"><rect width="72" height="72" rx="5" fill="${rgb(P.ivory)}"/>
+      <circle cx="36" cy="36" r="26" fill="${rgb(P.steel)}" stroke="${ink}" stroke-width="3"/>
+      <circle cx="36" cy="36" r="20" fill="none" stroke="${rgb(P.warmGrey)}" stroke-width="2"/>
+      <circle cx="36" cy="36" r="5" fill="${ink}"/><path d="M36 16 V31 M18 45 L31 38 M54 45 L41 38" stroke="${ink}" stroke-width="4"/></g>
   </svg>`, 512, 384);
 }
 
@@ -139,37 +139,70 @@ function pot(x, z, flower = false, h = 0.88) {
   }
 }
 
+function violinBody(x, y, z, scale, depth) {
+  // A local low-point extrusion gives the distinctive bouts and waist without stacked spheres.
+  const outline = [[0,-0.62],[-0.21,-0.61],[-0.35,-0.53],[-0.40,-0.39],[-0.40,-0.26],[-0.36,-0.14],
+    [-0.23,0],[-0.24,0.11],[-0.34,0.20],[-0.33,0.36],[-0.22,0.49],[-0.12,0.50],[-0.10,0.43],
+    [0.10,0.43],[0.12,0.50],[0.22,0.49],[0.33,0.36],[0.34,0.20],[0.24,0.11],[0.23,0],
+    [0.36,-0.14],[0.40,-0.26],[0.40,-0.39],[0.35,-0.53],[0.21,-0.61]].reverse();
+  const positions = [], normals = [], uvs = [], indices = [], n = outline.length;
+  const vertex = (px, py, pz, nx, ny, nz, u, v) => {
+    positions.push(px, py, pz); normals.push(nx, ny, nz); uvs.push(u, v);
+    return positions.length / 3 - 1;
+  };
+  for (const sign of [-1, 1]) {
+    const cz = z + sign * depth / 2, c = vertex(x, y, cz, 0, 0, sign, 0.5, 0.5);
+    for (const [a, b] of outline) vertex(x + a * scale, y + b * scale, cz, 0, 0, sign, a + 0.5, b + 0.62);
+    for (let i = 0; i < n; i++) {
+      const a = c + 1 + i, b = c + 1 + (i + 1) % n;
+      indices.push(...(sign > 0 ? [c, a, b] : [c, b, a]));
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const [a, b] = outline[i], [c, d] = outline[(i + 1) % n], len = Math.hypot(c - a, d - b);
+    const nx = (d - b) / len, ny = -(c - a) / len, base = positions.length / 3;
+    for (const [px, py, pz] of [[a,b,-1],[c,d,-1],[c,d,1],[a,b,1]])
+      vertex(x + px * scale, y + py * scale, z + pz * depth / 2, nx, ny, 0, (px + 0.5), (py + 0.62));
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  allParts().push({ material: M.violin, positions, normals, uvs, indices,
+    box: { min: [x - 0.40 * scale, y - 0.62 * scale, z - depth / 2], max: [x + 0.40 * scale, y + 0.50 * scale, z + depth / 2] } });
+}
+
+function violinDetails(x, y, z, scale) {
+  const front = z + 0.097;
+  box(M.dark, x, y + 0.28 * scale, front, 0.065 * scale, 0.86 * scale, 0.018);
+  box(M.dark, x, y - 0.42 * scale, front, 0.12 * scale, 0.18 * scale, 0.02);
+  box(M.brass, x, y - 0.14 * scale, front + 0.012, 0.24 * scale, 0.035, 0.025);
+  for (const side of [-1, 1]) {
+    const f = box(M.dark, x + side * 0.19 * scale, y - 0.06 * scale, front, 0.032, 0.17 * scale, 0.018);
+    transform(f, { rotZ: side * -16, about: [x + side * 0.19 * scale, y - 0.06 * scale, front] });
+  }
+  for (const dx of [-0.020, 0.020]) box(M.ivory, x + dx * scale, y + 0.07 * scale, front + 0.014, 0.006, 0.88 * scale, 0.007);
+}
+
 function roofViolin(x, z) {
-  // Small brass sign plinth and a walnut instrument are seated on the main ridge.
-  box(M.paving, x, 4.40, z, 0.88, 0.14, 0.60);
-  box(M.brass, x, 4.485, z, 0.78, 0.035, 0.52);
-  box(M.dark, x, 4.61, z - 0.04, 0.10, 0.24, 0.10);
-  roundedBox(M.wood, x, 4.78, z, 0.28, 0.39, 0.16, 0.10, { seg: 2, res: 0.12 });
-  roundedBox(M.wood, x, 4.67, z, 0.62, 0.34, 0.16, 0.17, { seg: 2, res: 0.12 });
-  roundedBox(M.wood, x, 5.02, z, 0.58, 0.34, 0.16, 0.16, { seg: 2, res: 0.12 });
-  box(M.dark, x, 5.44, z + 0.012, 0.12, 0.57, 0.13);
-  box(M.wood, x, 5.69, z + 0.005, 0.19, 0.13, 0.17);
-  cylinder(M.wood, x, 5.77, z + 0.005, 0.085, 0.12, { seg: 8, res: 8 });
-  box(M.dark, x, 5.04, z + 0.092, 0.065, 1.30, 0.025);
-  for (const side of [-1, 1]) box(M.dark, x + side * 0.155, 4.80, z + 0.094, 0.025, 0.12, 0.022);
-  box(M.brass, x, 4.70, z + 0.098, 0.34, 0.045, 0.022);
-  // A slim bow echoes the original roof-top silhouette and is held by its center pin.
-  box(M.walnut, x, 5.37, z - 0.12, 0.92, 0.045, 0.04);
-  box(M.brass, x, 5.37, z - 0.12, 0.84, 0.012, 0.045);
+  box(M.paving, x, 3.88, z, 1.08, 0.46, 0.72);
+  roundedBox(M.brass, x, 4.105, z, 1.18, 0.11, 0.80, 0.025, { seg: 1, res: 1 });
+  box(M.dark, x, 4.23, z - 0.02, 0.12, 0.18, 0.12);
+  violinBody(x, 4.84, z, 1.0, 0.18);
+  box(M.wood, x, 5.50, z, 0.14, 0.61, 0.15);
+  box(M.dark, x, 5.49, z + 0.081, 0.07, 0.59, 0.023);
+  roundedBox(M.violin, x, 5.80, z, 0.22, 0.16, 0.22, 0.045, { seg: 1, res: 1 });
+  for (const [dx, dy] of [[-0.14, 5.65], [0.14, 5.73]]) box(M.dark, x + dx, dy, z - 0.025, 0.18, 0.045, 0.07);
+  violinDetails(x, 4.84, z, 1.0);
+  box(M.wood, x, 4.77, z + 0.18, 1.62, 0.045, 0.04);
+  box(M.ivory, x, 4.745, z + 0.18, 1.46, 0.009, 0.018);
 }
 
 function violinStreetSign(x, z) {
-  box(M.paving, x, 0.255, z, 0.60, 0.11, 0.44);
-  box(M.brass, x, 0.315, z, 0.48, 0.025, 0.34);
-  box(M.dark, x, 0.83, z - 0.025, 0.09, 1.02, 0.09);
-  roundedBox(M.wood, x, 1.48, z, 0.26, 0.38, 0.14, 0.10, { seg: 2, res: 0.12 });
-  roundedBox(M.wood, x, 1.38, z, 0.51, 0.33, 0.15, 0.16, { seg: 2, res: 0.12 });
-  roundedBox(M.wood, x, 1.73, z, 0.47, 0.32, 0.15, 0.15, { seg: 2, res: 0.12 });
-  box(M.dark, x, 2.06, z + 0.01, 0.10, 0.42, 0.12);
-  cylinder(M.wood, x, 2.26, z + 0.01, 0.07, 0.10, { seg: 8, res: 8 });
-  box(M.dark, x, 1.66, z + 0.085, 0.05, 0.95, 0.024);
-  box(M.brass, x, 1.39, z + 0.091, 0.27, 0.035, 0.02);
-  for (const side of [-1, 1]) box(M.dark, x + side * 0.13, 1.45, z + 0.084, 0.02, 0.10, 0.02);
+  box(M.paving, x, 0.44, z, 0.74, 0.20, 0.64);
+  box(M.brass, x, 0.565, z, 0.57, 0.05, 0.48);
+  box(M.teal, x, 0.96, z - 0.025, 0.10, 0.78, 0.10);
+  violinBody(x, 1.65, z, 0.64, 0.16);
+  box(M.wood, x, 2.095, z, 0.10, 0.43, 0.13);
+  roundedBox(M.violin, x, 2.285, z, 0.15, 0.12, 0.15, 0.025, { seg: 1, res: 1 });
+  violinDetails(x, 1.65, z - 0.008, 0.64);
 }
 
 export default async function make(row) {

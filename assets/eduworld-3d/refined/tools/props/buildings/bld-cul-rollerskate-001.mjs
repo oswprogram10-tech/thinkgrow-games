@@ -1,4 +1,4 @@
-// Keep the original two-storey disco hall, low right wing, rooftop roller-wheel sign and front entrance.
+// Keep the original two-storey disco hall, low right wing, giant rooftop skate and mirror ball.
 // The refresh uses a softer Korean neighbourhood palette and a few readable rink details.
 import { box, roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
 import {
@@ -43,6 +43,32 @@ function lathe(material, x, y, z, profile, segments = 10) {
     indices.push(a, b, a + 1, a + 1, b, b + 1);
   }
   return mesh(material, positions, normals, uvs, indices);
+}
+
+// Separate, slightly inset mirror tiles keep the little disco globe readable without another texture.
+function mirrorBall(M, x, y, z, radius) {
+  const rings = 8, segments = 12;
+  const point = (latitude, longitude, r = radius) => [
+    x + r * Math.cos(latitude) * Math.cos(longitude),
+    y + r * Math.sin(latitude),
+    z + r * Math.cos(latitude) * Math.sin(longitude),
+  ];
+  lathe(M.navy, x, y, z, Array.from({ length: rings + 1 }, (_, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / rings;
+    return [Math.sin(a) * radius * .98, Math.cos(a) * radius * .98];
+  }), segments);
+  for (let j = 0; j < rings; j++) for (let i = 0; i < segments; i++) {
+    const low = -Math.PI / 2 + j * Math.PI / rings + .012;
+    const high = -Math.PI / 2 + (j + 1) * Math.PI / rings - .012;
+    const a = i * 2 * Math.PI / segments + .016, b = (i + 1) * 2 * Math.PI / segments - .016;
+    const vertices = [point(low, a), point(low, b), point(high, b), point(high, a)];
+    const middle = point((low + high) / 2, (a + b) / 2, 1);
+    const normal = [middle[0] - x, middle[1] - y, middle[2] - z];
+    const tint = (i + j * 5) % 11;
+    mesh(tint < 3 ? M.ivory : tint === 4 ? M.mint : M.steel,
+      vertices.flat(), Array.from({ length: 4 }, () => normal).flat(),
+      [0, 1, 1, 1, 1, 0, 0, 0], [0, 2, 1, 0, 3, 2]);
+  }
 }
 
 function atlasCell(M, name, x, y, z, w, h, facing = '+z') {
@@ -183,41 +209,39 @@ export default async function make(row) {
   box(M.roof, 1.74, 2.66, -.55, 1.43, .18, 2.40, { uv: 1 });
   box(M.cream, 1.74, 2.77, -.55, 1.34, .045, 2.30);
 
-  // Original rooftop marquee: broad sign, paired wheel emblem, striped left pylon and capped right blade.
+  // Original landmark restored: a freestanding ivory roller boot with four full-size wheels.
   roundedBox(M.navy, -.35, 3.68, -.12, 2.70, .16, 1.50, .04, soft);
   box(M.mint, -.35, 3.775, -.12, 2.58, .045, 1.38);
-  for (const x of [-1.48, .78]) {
-    roundedBox(x < 0 ? M.teal : M.blush, x, 4.66, -.28, x < 0 ? .25 : .34, 1.92, .17, .025, soft);
-    box(M.ivory, x, 5.62, -.28, .24, .08, .22);
+  for (const x of [-1.08, .27]) {
+    cylinder(M.steel, x, 4.08, -.12, .065, 1.00, { ...tube, axis: 'z' });
+    for (const z of [-.53, .29]) {
+      const color = x < 0 ? M.butter : M.blush;
+      cylinder(color, x, 4.08, z, .285, .23, { ...tube, axis: 'z', seg: 12 });
+      const outside = z + (z > 0 ? .125 : -.125);
+      cylinder(M.ivory, x, 4.08, outside, .105, .024, { ...tube, axis: 'z' });
+      cylinder(M.navy, x, 4.08, outside + (z > 0 ? .015 : -.015), .037, .016, { ...tube, axis: 'z' });
+    }
   }
-  // Three vertical neon marks recall the source's striped sign tower.
-  for (let i = 0; i < 3; i++) box(M.butter, -1.48, 4.55 + i * .20, -.179, .16, .055, .025);
-  // A crossbar and a lit blade sign make both uprights read as one supported rooftop fixture.
-  box(M.cream, -.35, 5.67, -.28, 2.26, .10, .20);
-  box(M.blush, .78, 5.76, -.28, .48, .12, .26);
-  box(M.navy, .78, 5.35, -.174, .42, .48, .035);
-  atlasCell(M, 'tower', .78, 5.35, -.153, .37, .40);
-  roundedBox(M.navy, -.35, 4.40, .52, 2.34, .86, .14, .035, soft);
-  box(M.ivory, -.35, 4.40, .598, 2.22, .75, .035);
-  atlasCell(M, 'sign', -.35, 4.40, .620, 2.16, .70);
-  // Brackets tie the marquee back to its paired roof posts instead of leaving it suspended.
-  for (const x of [-1.45, .75]) box(M.steel, x, 4.40, .12, .10, .10, .78);
-  // Low-relief roller boot and three larger wheels sit above the Korean marquee, facing the street.
-  roundedBox(M.blush, -.35, 5.10, .54, 1.08, .16, .14, .035, soft);
-  box(M.teal, -.35, 5.015, .56, .92, .055, .12);
-  for (const x of [-.73, -.35, .03]) {
-    cylinder(M.blush, x, 4.99, .60, .15, .09, { ...tube, axis: 'z' });
-    cylinder(M.butter, x, 4.99, .652, .087, .018, { ...tube, axis: 'z' });
-    cylinder(M.navy, x, 4.99, .665, .022, .015, { ...tube, axis: 'z' });
+  roundedBox(M.teal, -.45, 4.365, -.12, 2.08, .14, .78, .035, soft);
+  roundedBox(M.ivory, -.45, 4.62, -.12, 1.98, .44, .74, .09, soft);
+  roundedBox(M.ivory, .20, 5.02, -.12, .78, 1.32, .74, .055, soft);
+  roundedBox(M.blush, .20, 5.74, -.12, .90, .16, .84, .035, soft);
+  for (const z of [-.505, .265]) {
+    box(M.teal, -.70, 4.64, z, .68, .065, .025);
+    box(M.blush, -.85, 4.54, z, .85, .055, .025);
+    for (let i = 0; i < 4; i++) box(M.butter, .08, 4.91 + i * .16, z, .38, .05, .025);
   }
-  atlasCell(M, 'sign', -.35, 4.40, .438, 2.16, .70, '-z');
+
+  // Move the retained Korean marquee to the upper facade so the skate's silhouette stays unobstructed.
+  roundedBox(M.navy, -.45, 3.26, 1.74, 3.46, .46, .16, .025, soft);
+  atlasCell(M, 'sign', -.45, 3.26, 1.826, 3.33, .39);
 
   // Main street elevation: two shopfront displays and three small rink-room windows.
   const frontZ = 1.65;
   windowAt(M, -1.42, 1.31, frontZ, 1.18, .98, '+z', 'skates', false);
   windowAt(M, 1.00, 1.30, frontZ, .68, .96, '+z', 'rink', false);
   for (const [x, width] of [[-1.53, .68], [-.43, .70], .68].map((item) => Array.isArray(item) ? item : [item, .68]))
-    windowAt(M, x, 2.72, frontZ, width, .66, '+z', null, true);
+    windowAt(M, x, 2.55, frontZ, width, .66, '+z', null, true);
 
   // Striped projecting canopy over the larger skate display; supported and kept clear of the door.
   box(M.cream, -1.42, 1.94, 2.04, 1.48, .075, .58);
@@ -282,12 +306,14 @@ export default async function make(row) {
     for (const y of [.45, 1.55, 2.62]) if (y < height) box(M.ivory, x, y, z, .09, .035, .06);
     box(M.teal, x, .20, z + (z > 0 ? .06 : -.06), .06, .07, .13);
   }
-  // The original round rooftop fitting is now a small Korean rooftop water tank with a domed cap.
-  cylinder(M.steel, 1.78, 2.99, -.57, .27, .40, { ...tube, seg: 10 });
-  cylinder(M.ivory, 1.78, 3.20, -.57, .28, .06, { ...tube, seg: 10 });
-  lathe(M.steel, 1.78, 3.23, -.57, [[0, .27], [.08, .23], [.15, .12], [.17, .025]], 10);
-  cylinder(M.teal, 1.78, 3.43, -.57, .045, .22, tube);
-  cylinder(M.navy, 1.78, 3.55, -.57, .10, .035, tube);
+  // Keep the little service tank behind the annex's restored disco mirror ball.
+  cylinder(M.steel, 1.78, 2.99, -1.15, .27, .40, { ...tube, seg: 10 });
+  cylinder(M.ivory, 1.78, 3.20, -1.15, .28, .06, { ...tube, seg: 10 });
+  lathe(M.steel, 1.78, 3.23, -1.15, [[0, .27], [.08, .23], [.15, .12], [.17, .025]], 10);
+  cylinder(M.teal, 1.78, 3.43, -1.15, .045, .22, tube);
+  cylinder(M.navy, 1.78, 3.55, -1.15, .10, .035, tube);
+  cylinder(M.butter, 1.78, 2.89, .03, .21, .20, { ...tube, seg: 12 });
+  mirrorBall(M, 1.78, 3.30, .03, .40);
   // Side-mounted AC with a visible grille and two brackets.
   for (const z of [-1.12, -.47]) box(M.steel, 2.39, .90, z, .16, .06, .08);
   roundedBox(M.ivory, 2.37, 1.25, -.80, .27, .58, .84, .035, soft);

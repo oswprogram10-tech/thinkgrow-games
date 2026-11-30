@@ -190,6 +190,7 @@ export default async function make(row) {
   // Original envelope: low auditorium at the front, taller stage house behind it.
   box(M.stone, 0, .075, 0, row.w, .15, row.d, { uv: 1, res: .85 });
   box(M.ivory, 0, .17, 0, 5.02, .04, 4.72);
+  box(M.stone, 0, .185, -.17, 4.76, .07, 4.10);
   box(M.stone, 0, .24, -.17, 4.72, .10, 4.06, { uv: .9 });
   box(M.wall, 0, 1.635, .02, 4.28, 2.83, 1.68, { uv: 1.3, res: .85 });
   box(M.wall, 0, 2.30, -1.42, 3.84, 4.16, 1.20, { uv: 1.3, res: .85 });
@@ -223,6 +224,7 @@ export default async function make(row) {
   }
 
   // The shallow barrel roof and its three gilded ribs match the source roof form.
+  box(M.wine, 0, 3.165, -.07, 3.16, .23, 1.58);
   semicircle(M.roof, 0, 3.28, -.07, 1.52, 1.50, .88, 18);
   for (const z of [-.44, .10, .64]) roofRib(M.brass, 0, 3.28, z, 1.55, .92, .06, 16);
   box(M.wine, 0, 3.33, .72, 3.08, .10, .08);
@@ -237,7 +239,8 @@ export default async function make(row) {
   // The central stepped fin is the tallest feature, exactly 5.55 metres high.
   box(M.wine, 0, 3.48, 1.15, 1.04, .36, .42);
   box(M.brass, 0, 3.70, 1.15, 1.14, .075, .48);
-  roundedBox(M.wine, 0, 4.36, 1.14, .52, 1.53, .40, .025, { seg: 1, res: 10 });
+  box(M.wine, 0, 3.2625, 1.15, 1.20, .075, .58);
+  roundedBox(M.wine, 0, 4.36, 1.14, .52, 1.60, .40, .025, { seg: 1, res: 10 });
   box(M.butter, 0, 4.36, 1.355, .26, 1.42, .025);
   for (const side of [-1, 1]) box(M.brass, side * .275, 4.36, 1.14, .045, 1.42, .29);
   box(M.brass, 0, 5.16, 1.14, .65, .08, .49);
@@ -256,8 +259,7 @@ export default async function make(row) {
   }
 
   // Upper front glass, framed playbills and glimpses of the rehearsal/gallery rooms.
-  windowAt(M, -1.52, 1.54, bodyFront, .54, 1.04, '+z', 'foyer');
-  windowAt(M, 1.52, 1.54, bodyFront, .54, 1.04, '+z', 'gallery');
+  windowAt(M, -1.48, 1.54, bodyFront, .54, 1.04, '+z', 'foyer');
   windowAt(M, -1.52, 2.58, bodyFront, .48, .48);
   windowAt(M, 1.52, 2.58, bodyFront, .48, .48);
   for (const z of [-.35, .33]) {
@@ -275,7 +277,7 @@ export default async function make(row) {
     cylinder(M.butter, x, y, 2.246, .025, .018, { axis: 'z', seg: 8, res: 10 });
   }
   // Striped lower canopy and brass supports shelter the new glazed vestibule.
-  box(M.stone, ex, .265, 1.66, 1.62, .15, 1.57, { uv: .9 });
+  for (const side of [-1, 1]) box(M.stone, ex + side * .72, .245, 1.66, .24, .19, 1.57, { uv: .9 });
   roundedBox(M.teal, ex, 2.54, 1.66, 1.80, .13, 1.57, .035, { seg: 1, res: 10 });
   for (let i = 0; i < 9; i++) {
     const x = ex - .80 + i * .20, mat = i % 2 ? M.ivory : M.blush;
@@ -292,7 +294,7 @@ export default async function make(row) {
   }
 
   // Double door fronts sit on the required entrance, (0, +2.45), facing +z.
-  box(M.stone, ex, .30, 2.30, 1.64, .20, .30);
+  box(M.stone, ex, .38, 2.30, 1.45, .02, .26);
   box(M.ivory, ex, .409, 2.31, 1.43, .018, .27);
   box(M.wine, ex, 1.39, front - .105, 1.38, 2.00, .15);
   box(M.teal, ex, 1.40, front - .063, 1.29, 1.93, .045);
@@ -306,8 +308,8 @@ export default async function make(row) {
   box(M.brass, ex, .72, front - .016, 1.30, .11, .025);
   for (const x of [-.10, .10]) box(M.brass, ex + x, 1.26, front - .009, .025, .30, .018);
   // Grounded shallow treads climb to the 40 cm sill without entering the door glass.
-  for (const [top, z, w, d] of [[.25, 1.89, 1.70, .40], [.31, 2.10, 1.62, .36], [.37, 2.30, 1.54, .30]]) {
-    box(M.stone, ex, (.19 + top) / 2, z, w, top - .19, d);
+  for (const [bottom, top, z, w, d] of [[.15, .25, 1.89, 1.70, .40], [.25, .31, 2.10, 1.62, .36], [.31, .37, 2.30, 1.54, .30]]) {
+    box(M.stone, ex, (bottom + top) / 2, z, w, top - bottom, d);
     box(M.rose, ex, top + .006, z, .72, .012, d - .045);
   }
 
@@ -318,49 +320,49 @@ export default async function make(row) {
   }
   box(M.navy, -.94, 1.72, .95, .35, .23, .18);
   atlasCell(M, 'number', -.94, 1.72, 1.045, .31, .19);
-  box(M.brass, -1.52, 1.54, .965, .53, .87, .08);
-  atlasCell(M, 'poster', -1.52, 1.54, 1.01, .47, .79);
-  box(M.brass, 1.52, 2.12, .96, .73, .24, .08);
-  atlasCell(M, 'ticket', 1.52, 2.12, 1.006, .67, .18);
+  box(M.brass, 1.52, 1.54, .90, .53, .87, .08);
+  atlasCell(M, 'poster', 1.52, 1.54, .945, .47, .79);
+  box(M.brass, 1.52, 2.12, .90, .73, .24, .08);
+  atlasCell(M, 'ticket', 1.52, 2.12, .946, .67, .18);
   atlasCell(M, 'open', -.31, 1.93, front - .009, .50, .18);
   // The source's round ticket kiosk becomes a connected counter beside the door.
-  cylinder(M.stone, 1.52, .32, 1.10, .31, .06, { seg: 10, res: 10 });
-  cylinder(M.wine, 1.52, .61, 1.10, .26, .56, { seg: 10, res: 10 });
-  cylinder(M.brass, 1.52, .925, 1.10, .29, .07, { seg: 10, res: 10 });
+  cylinder(M.stone, 1.52, .18, 1.10, .31, .06, { seg: 10, res: 10 });
+  cylinder(M.wine, 1.52, .49, 1.10, .26, .56, { seg: 10, res: 10 });
+  cylinder(M.brass, 1.52, .805, 1.10, .29, .07, { seg: 10, res: 10 });
   box(M.wine, 1.52, .63, 1.36, .50, .27, .04);
   atlasCell(M, 'notice', 1.52, .63, 1.384, .46, .23);
 
   // Source queue rail and rose carpet are kept to either side of the entrance.
   for (const side of [-1, 1]) {
     for (const z of [1.94, 2.30]) {
-      cylinder(M.brass, ex + side * .98, .45, z, .043, .52, { seg: 8, res: 10 });
+    cylinder(M.brass, ex + side * .98, .44, z, .043, .58, { seg: 8, res: 10 });
       cylinder(M.butter, ex + side * .98, .72, z, .06, .04, { seg: 8, res: 10 });
     }
     box(M.brass, ex + side * .98, .70, 2.12, .035, .035, .36);
-    box(M.rose, ex + side * 1.11, .197, 1.80, .30, .014, .91);
+    box(M.rose, ex + side * 1.11, .157, 1.80, .30, .014, .91);
   }
 
   // Oak bench, flowering pots and a small bin give the forecourt a lived-in scale.
   for (const x of [-2.14, -1.40]) {
-    for (const z of [1.32, 1.60]) box(M.dark, x, .39, z, .055, .40, .055);
+    for (const z of [1.32, 1.60]) box(M.dark, x, .35, z, .055, .40, .055);
     box(M.dark, x, .77, 1.30, .055, .45, .055);
   }
   for (const z of [1.32, 1.46, 1.60]) box(M.timber, -1.77, .60, z, .94, .055, .115, { uv: .75 });
   for (const y of [.79, .94]) roundedBox(M.timber, -1.77, y, 1.30, .94, .09, .045, .01, { seg: 1, res: 10 });
   plant(M, -2.32, 2.02, .78);
   plant(M, 2.28, 2.02, .78);
-  roundedBox(M.teal, 1.77, .46, 2.05, .32, .54, .33, .025, { seg: 1, res: 10 });
-  box(M.navy, 1.77, .755, 2.05, .34, .045, .35);
+  roundedBox(M.teal, 1.77, .42, 2.05, .32, .54, .33, .025, { seg: 1, res: 10 });
+  box(M.navy, 1.77, .715, 2.05, .34, .045, .35);
   box(M.charcoal, 1.77, .62, 2.221, .18, .09, .012);
   atlasCell(M, 'recycle', 1.77, .43, 2.226, .27, .11);
 
   // Rainwater is caught by the cornice and led down clipped pipes to the paving.
   for (const side of [-1, 1]) {
-    const x = side * 2.20, z = -.69;
+    const x = side * 2.17, z = -.69;
     cylinder(M.teal, x, 1.75, z, .033, 2.85, { seg: 8, res: 10 });
     box(M.teal, x, 3.18, z + .07, .075, .06, .18);
     for (const y of [.53, 1.53, 2.60]) box(M.ivory, x, y, z, .09, .035, .10);
-    box(M.teal, x, .32, z + .10, .07, .06, .20);
+    box(M.teal, x, .22, z + .10, .07, .14, .20);
   }
   // Bracketed outdoor AC: rounded housing, fan guard, fins and wall refrigerant line.
   box(M.steel, 2.21, 2.42, -.05, .20, .06, .79);
@@ -376,17 +378,17 @@ export default async function make(row) {
   box(M.wine, 0, 1.23, -2.075, .92, 1.92, .18);
   box(M.teal, 0, 1.24, -2.173, .78, 1.78, .035);
   box(M.brass, .31, 1.23, -2.198, .035, .25, .02);
-  box(M.stone, 0, .24, -2.20, 1.17, .10, .27);
+  box(M.stone, 0, .22, -2.20, 1.17, .14, .27);
   for (const x of [-.36, .36]) box(M.ivory, x, 1.24, -2.196, .035, 1.78, .025);
   box(M.navy, 0, 2.36, -2.078, .80, .26, .14);
   atlasCell(M, 'stage', 0, 2.36, -2.153, .74, .20, '-z');
   box(M.navy, .67, 2.19, -2.079, .13, .24, .14);
   box(M.butter, .67, 2.19, -2.158, .075, .16, .025);
   // A fixed pipe connects the stage-house cornice to a drain shoe at ground level.
-  cylinder(M.teal, 1.78, 2.40, -2.09, .029, 4.24, { seg: 8, res: 10 });
-  box(M.teal, 1.78, 4.51, -2.075, .065, .06, .10);
-  for (const y of [.57, 2.42, 4.21]) box(M.brass, 1.78, y, -2.084, .075, .03, .12);
-  box(M.teal, 1.78, .29, -2.14, .06, .06, .16);
+  cylinder(M.teal, 1.78, 2.40, -2.05, .029, 4.24, { seg: 8, res: 10 });
+  box(M.teal, 1.78, 4.51, -2.035, .065, .06, .10);
+  for (const y of [.57, 2.42, 4.21]) box(M.brass, 1.78, y, -2.045, .075, .03, .12);
+  box(M.teal, 1.78, .22, -2.10, .06, .14, .16);
 
   const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
   if (points > 10000) throw new Error(`Neighbourhood theatre exceeds town budget: ${points} points`);
