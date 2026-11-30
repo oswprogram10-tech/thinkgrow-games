@@ -13,8 +13,9 @@ const SOFT = { seg: 1, res: 20, uv: 1 };
 
 // One signboard drawing also supplies the smaller wayfinding and waiting-room pictures.
 const RECT = {
-  name: [0, 0, 512, 66], timetable: [0, 76, 130, 172], map: [140, 76, 148, 172],
+  name: [0, 0, 512, 66], timetable: [0, 76, 130, 172], map: [140, 76, 148, 128],
   room: [298, 76, 214, 124], entry: [298, 210, 126, 38], number: [434, 210, 78, 38],
+  rail: [140, 210, 71, 38], bus: [217, 210, 71, 38],
 };
 function printed(rect, x, y, z, w, h, facing = '+z') {
   const p = decal(M.print, x, y, z, w, h, facing), [u, v, rw, rh] = RECT[rect];
@@ -48,18 +49,21 @@ function signDrawing() {
   }
   s += text(65, 242, 8, '안전하게 환승하세요', c.butter, 'text-anchor="middle"');
   // An illustrated local connection map.
-  s += `<rect x="140" y="76" width="148" height="172" rx="4" fill="${c.cream}"/>
+  s += `<rect x="140" y="76" width="148" height="128" rx="4" fill="${c.cream}"/>
   <rect x="140" y="76" width="148" height="28" fill="${c.teal}"/>`;
   s += text(214, 96, 16, '환승 안내', c.ivory, 'text-anchor="middle"');
-  s += `<path d="M155 153H272 M180 119v104 M152 220h113" fill="none" stroke="${c.sand}" stroke-width="8"/>
-  <path d="M153 145h42l32 35h45 M166 219v-23l30-51v-24" fill="none" stroke="${c.navy}" stroke-width="5"/>
-  <path d="M154 156h42l31 35h45" fill="none" stroke="${c.teal}" stroke-width="4"/>`;
-  for (const [x, y] of [[159, 145], [196, 145], [228, 181], [267, 181], [166, 214]])
+  s += `<path d="M155 145H272 M180 115v78 M152 187h113" fill="none" stroke="${c.sand}" stroke-width="8"/>
+  <path d="M153 137h42l32 32h45 M166 191v-13l30-41v-23" fill="none" stroke="${c.navy}" stroke-width="5"/>
+  <path d="M154 148h42l31 32h45" fill="none" stroke="${c.teal}" stroke-width="4"/>`;
+  for (const [x, y] of [[159, 137], [196, 137], [228, 169], [267, 169], [166, 187]])
     s += `<circle cx="${x}" cy="${y}" r="5" fill="${c.ivory}" stroke="${c.navy}" stroke-width="2"/>`;
-  s += text(153, 132, 10, '철도');
-  s += text(228, 166, 10, '버스');
-  s += text(187, 211, 10, '현위치', c.teal);
-  s += text(214, 241, 10, '철도 ←  → 버스', c.navy, 'text-anchor="middle"');
+  s += text(153, 125, 10, '철도');
+  s += text(228, 156, 10, '버스');
+  s += text(187, 199, 10, '현위치', c.teal);
+  s += `<rect x="140" y="210" width="71" height="38" rx="3" fill="${c.navy}"/>
+  <rect x="217" y="210" width="71" height="38" rx="3" fill="${c.teal}"/>`;
+  s += text(175.5, 236, 19, '← 철도', c.ivory, 'text-anchor="middle"');
+  s += text(252.5, 236, 19, '버스 →', c.ivory, 'text-anchor="middle"');
   // Opaque waiting-room illustration, placed inside the actual opaque glass panes.
   s += `<rect x="298" y="76" width="214" height="124" fill="${c.sky}"/>
   <rect x="304" y="83" width="202" height="78" fill="${c.cream}"/>
@@ -218,7 +222,8 @@ export default async function make(row) {
   // A shallow glazed vestibule brings the usable door forward to the front of the covered apron.
   const doorZ = front - 0.085;
   box(M.wall, ex, 1.24, 3.16, 2.42, 2.28, 1.88, { uv: 1.7 });
-  box(M.sand, ex, 0.06, 3.96, 2.52, 0.12, 0.49);
+  box(M.sand, ex, 0.06, 3.88, 2.52, 0.12, 0.49);
+  box(M.sand, ex, 0.03, front - 0.075, 2.64, 0.06, 0.15);
   for (const side of [-1, 1]) frameWindow(ex + side * 1.225, 1.36, 3.17, 1.45, 1.66, side > 0 ? '+x' : '-x');
   box(M.navy, ex, 1.17, doorZ - 0.02, 1.83, 2.14, 0.08);
   decal(M.glass, ex, 1.17, doorZ + 0.025, 1.68, 1.99, '+z');
@@ -235,8 +240,8 @@ export default async function make(row) {
     roundedBox(M.butter, x, 2.0, doorZ + 0.055, 0.11, 0.18, 0.035, 0.015, SOFT);
   }
   printed('number', 1.055, 1.67, doorZ + 0.025, 0.26, 0.125);
-  box(M.navy, 0, 0.126, front - 0.13, 1.78, 0.012, 0.22);
-  for (const x of [-0.72, -0.36, 0, 0.36, 0.72]) box(M.butter, x, 0.137, front - 0.12, 0.23, 0.012, 0.16);
+  box(M.navy, 0, 0.126, front - 0.21, 1.78, 0.012, 0.22);
+  for (const x of [-0.72, -0.36, 0, 0.36, 0.72]) box(M.butter, x, 0.066, front - 0.05, 0.23, 0.012, 0.08);
 
   // The main nameboard is supported by the original forecourt beam, visible from the street.
   roundedBox(M.ivory, 0, 2.71, front - 0.10, 6.44, 0.64, 0.12, 0.045, SOFT);
@@ -244,6 +249,11 @@ export default async function make(row) {
   for (const x of [-2.7, 2.7]) box(M.navy, x, 2.49, front - 0.125, 0.055, 0.35, 0.055);
   box(M.navy, -4.03, 2.55, front - 0.14, 0.07, 0.37, 0.07);
   clock(-4.03, 2.79, front - 0.14);
+  for (const [x, kind] of [[-4.11, 'rail'], [4.11, 'bus']]) {
+    for (const dx of [-0.36, 0.36]) box(M.navy, x + dx, 2.33, 3.90, 0.025, 0.15, 0.025);
+    roundedBox(M.ivory, x, 2.15, 3.91, 1.08, 0.35, 0.07, 0.025, SOFT);
+    printed(kind, x, 2.15, 3.95, 0.97, 0.28);
+  }
 
   // Information boards, proper slatted bench, two sorting bins and planted pots.
   for (const x of [-3.72 - 0.25, -3.72 + 0.25]) box(M.navy, x, 0.79, 3.66, 0.055, 1.58, 0.055);
