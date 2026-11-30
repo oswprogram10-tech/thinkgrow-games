@@ -27,8 +27,8 @@ function face(mat, points, normal, uvs) {
 function rod(mat, a, b, radius = 0.025, seg = 8) {
   const v = b.map((n, k) => n - a[k]), len = Math.hypot(...v), c = a.map((n, k) => (n + b[k]) / 2);
   return transform(cylinder(mat, 0, 0, 0, radius, len, { seg, res: 10 }), {
-    rotX: Math.atan2(v[2], v[1]) * 180 / Math.PI,
-    rotZ: -Math.atan2(v[0], Math.hypot(v[1], v[2])) * 180 / Math.PI,
+    rotX: Math.atan2(v[2], Math.hypot(v[0], v[1])) * 180 / Math.PI,
+    rotZ: -Math.atan2(v[0], v[1]) * 180 / Math.PI,
     move: c,
   });
 }
@@ -143,7 +143,7 @@ export default async function make(row) {
   box(M.cream, 0, .30, -.5875, 7.61, .24, 4.79);
   box(M.warmGrey, 0, .39, -.5875, 7.63, .035, 4.80);
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 10; i++) box(M.sand ?? M.warmGrey, -3.42 + i * .76, .29, side > 0 ? 1.815 : -2.99, .015, .19, .012);
+    for (let i = 0; i < 10; i++) box(M.warmGrey, -3.42 + i * .76, .29, side > 0 ? 1.815 : -2.99, .015, .19, .012);
     box(timber, side * 3.73, 1.77, -.5875, .075, .065, 4.78, { uv: .6 });
   }
   box(timber, 0, 1.77, -2.98, 7.47, .065, .065, { uv: .6 });
