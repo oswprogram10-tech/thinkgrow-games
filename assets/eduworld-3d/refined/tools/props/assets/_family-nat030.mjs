@@ -26,6 +26,12 @@ const SPECIES = {
   'nicotiana-alata': { petals: [PALETTE.ivory, PALETTE.white], center: PALETTE.peach, leaf: 'lance', habit: 'nicotiana' },
   'phlox-drummondii': { petals: [PALETTE.blush, PALETTE.peach], center: PALETTE.lilac, leaf: 'lance', habit: 'phlox' },
 };
+const KOREAN_SPECIES = {
+  '개양귀비': 'papaver-rhoeas', '캘리포니아양귀비': 'eschscholzia-californica', '흑종초': 'nigella-damascena',
+  '델피니움 일년초': 'consolida-ajacis', '스위트피': 'lathyrus-odoratus', '한련화': 'tropaeolum-majus',
+  '채송화': 'portulaca-grandiflora', '분꽃': 'mirabilis-jalapa', '풍접초': 'cleome-hassleriana',
+  '아게라툼': 'ageratum-houstonianum', '꽃담배': 'nicotiana-alata', '드럼몬드플록스': 'phlox-drummondii',
+};
 
 const LEAF_PROFILES = {
   lance: [0.02, 0.62, 1, 0.72, 0.02], oval: [0.03, 0.72, 1, 0.83, 0.03],
@@ -163,10 +169,11 @@ function mergeParts(parts) {
 }
 
 export default async function make(row) {
-  const short = String(row.short || ''), species = short.replace(/^nature-flower-groundcover-/, '').replace(/-\d{3}-v\d+$/, '');
+  const short = String(row.short || ''), fromShort = short.replace(/^nature-flower-groundcover-/, '').replace(/-\d{3}-v\d+$/, '');
+  const species = SPECIES[fromShort] ? fromShort : KOREAN_SPECIES[String(row.name || '').split(' · ')[0]];
   const spec = SPECIES[species];
   if (!spec) throw new Error(`No nat030 flower recipe for ${species || row.name}`);
-  const wide = /-002-v\d+$/.test(short), variant = wide ? 2 : 1;
+  const wide = /-002-v\d+$/.test(short) || String(row.name || '').includes('넓게 퍼진 비대칭 군락'), variant = wide ? 2 : 1;
   const label = String(row.name || species).split(' · ')[0];
   let seed = seedFrom(`${species}:${variant}:nat030`);
   const random = () => { seed = (seed + 0x6d2b79f5) | 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

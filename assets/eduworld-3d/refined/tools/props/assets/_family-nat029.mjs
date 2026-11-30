@@ -57,12 +57,12 @@ const FLOWERS = {
 };
 
 const SPECIES = [
-  { key: 'impatiens-hawkeri', match: '뉴기니봉선화', mode: 'impatiens', flower: 'pink', alt: 'rose', leaves: 'broad', leafTone: 0, stems: 4, tiers: 3, blooms: 5, height: .84, spread: .27, phase: .18, flowerSize: .105 },
-  { key: 'impatiens-balsamina', match: '봉선화', mode: 'impatiens', flower: 'rose', alt: 'pink', leaves: 'lance', leafTone: 1, stems: 4, tiers: 4, blooms: 5, height: 1.04, spread: .23, phase: 1.06, flowerSize: .106 },
-  { key: 'begonia-semperflorens', match: '사계베고니아', mode: 'begonia', flower: 'rose', alt: 'red', leaves: 'heart', leafTone: 2, stems: 4, tiers: 2, blooms: 6, height: .76, spread: .26, phase: 2.22, flowerSize: .082 },
-  { key: 'celosia-cristata', match: '맨드라미 볏형', mode: 'crest', flower: 'magenta', alt: 'rose', leaves: 'lance', leafTone: 1, stems: 3, tiers: 3, blooms: 3, height: 1.02, spread: .25, phase: 2.92, flowerSize: .12 },
-  { key: 'celosia-plumosa', match: '깃털맨드라미', mode: 'plume', flower: 'magenta', alt: 'purple', leaves: 'lance', leafTone: 0, stems: 4, tiers: 3, blooms: 4, height: 1.14, spread: .25, phase: 3.66, flowerSize: .07 },
-  { key: 'gomphrena-globosa', match: '천일홍', mode: 'globe', flower: 'purple', alt: 'violet', leaves: 'oval', leafTone: 1, stems: 4, tiers: 3, blooms: 5, height: .88, spread: .24, phase: 4.24, flowerSize: .082 },
+  { key: 'impatiens-hawkeri', match: '뉴기니봉선화', mode: 'impatiens', flower: 'pink', alt: 'rose', leaves: 'broad', leafTone: 0, stems: 4, tiers: 3, blooms: 5, height: .84, spread: .27, phase: .18, flowerSize: .135 },
+  { key: 'impatiens-balsamina', match: '봉선화', mode: 'impatiens', flower: 'rose', alt: 'pink', leaves: 'lance', leafTone: 1, stems: 4, tiers: 4, blooms: 5, height: 1.04, spread: .23, phase: 1.06, flowerSize: .145 },
+  { key: 'begonia-semperflorens', match: '사계베고니아', mode: 'begonia', flower: 'pink', alt: 'rose', leaves: 'heart', leafTone: 2, stems: 4, tiers: 2, blooms: 6, height: .76, spread: .26, phase: 2.22, flowerSize: .105 },
+  { key: 'celosia-cristata', match: '맨드라미 볏형', mode: 'crest', flower: 'magenta', alt: 'rose', leaves: 'lance', leafTone: 1, stems: 3, tiers: 3, blooms: 3, height: 1.02, spread: .25, phase: 2.92, flowerSize: .15 },
+  { key: 'celosia-plumosa', match: '깃털맨드라미', mode: 'plume', flower: 'orange', alt: 'yellow', leaves: 'lance', leafTone: 0, stems: 4, tiers: 3, blooms: 4, height: 1.14, spread: .25, phase: 3.66, flowerSize: .09 },
+  { key: 'gomphrena-globosa', match: '천일홍', mode: 'globe', flower: 'purple', alt: 'violet', leaves: 'oval', leafTone: 1, stems: 4, tiers: 3, blooms: 5, height: .88, spread: .24, phase: 4.24, flowerSize: .11 },
   { key: 'salvia-splendens', match: '샐비어', mode: 'salvia', flower: 'red', alt: 'rose', leaves: 'lance', leafTone: 0, stems: 4, tiers: 3, blooms: 4, height: 1.12, spread: .23, phase: 4.86, flowerSize: .057 },
   { key: 'verbena-x-hybrida', match: '버베나', mode: 'verbena', flower: 'purple', alt: 'violet', leaves: 'lance', leafTone: 1, stems: 5, tiers: 2, blooms: 7, height: .58, spread: .31, phase: 5.42, flowerSize: .062 },
   { key: 'lobularia-maritima', match: '스위트앨리섬', mode: 'alyssum', flower: 'white', alt: 'white', leaves: 'needle', leafTone: 2, stems: 6, tiers: 2, blooms: 8, height: .40, spread: .29, phase: .78, flowerSize: .035 },
@@ -298,7 +298,7 @@ function addBasalLeaves(spec, roots, rand, wide) {
   for (let i = 0; i < count; i++) {
     const root = roots[i % roots.length], a = spec.phase + i * 2.399963 + (rand() - .5) * .24;
     const len = (spec.leaves === 'needle' ? .22 : spec.leaves === 'feathery' ? .30 : .25) * (.86 + rand() * .25) * (wide ? 1.05 : 1);
-    const width = spec.leaves === 'needle' ? .035 : spec.leaves === 'lance' ? .075 : spec.leaves === 'heart' ? .16 : spec.leaves === 'broad' ? .14 : spec.leaves === 'oval' ? .11 : .052;
+    const width = spec.leaves === 'needle' ? .035 : spec.leaves === 'lance' ? .085 : spec.leaves === 'heart' ? .16 : spec.leaves === 'broad' ? .14 : spec.leaves === 'oval' ? .11 : .052;
     const base = add(root, [Math.cos(a) * .012, .018 + rand() * .018, Math.sin(a) * .012]);
     leaf(base, a, len, width, spec.leaves, i % 5 === 0 ? 2 : 1, .08 + rand() * .10);
   }
@@ -313,7 +313,7 @@ function addStemLeaves(spec, stalk, rand, wide) {
     for (let side = 0; side < sides; side++) {
       const a = angle + side * Math.PI, scale = 1 - j * .08;
       const length = (spec.leaves === 'needle' ? .19 : spec.leaves === 'broad' || spec.leaves === 'heart' ? .22 : .24) * scale * (.88 + rand() * .22) * (wide ? 1.05 : 1);
-      const width = spec.leaves === 'needle' ? .031 : spec.leaves === 'lance' ? .067 : spec.leaves === 'heart' ? .14 : spec.leaves === 'broad' ? .135 : spec.leaves === 'oval' ? .105 : .05;
+      const width = spec.leaves === 'needle' ? .031 : spec.leaves === 'lance' ? .078 : spec.leaves === 'heart' ? .14 : spec.leaves === 'broad' ? .135 : spec.leaves === 'oval' ? .105 : .05;
       leaf(base, a, length, width, spec.leaves, (j + side) % 4 === 0 ? 2 : 1, .20 + j * .035 + rand() * .08);
     }
   }
