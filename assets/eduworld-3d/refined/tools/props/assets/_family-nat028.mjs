@@ -21,7 +21,7 @@ const SPECIES = [
   { key: 'cosmos-bipinnatus', ko: '코스모스', form: 'daisy', leaf: 'fern', phase: 1.44, petals: 8, blooms: [3, 4], leafN: [8, 10], flower: tint(P.blush, [1.08, .68, .88]), alt: tint(P.blush, [1.03, .55, .79]), disk: tint(P.butter, [1, .85, .26]), petal: .103, height: .90, leafW: .012 },
   { key: 'cosmos-sulphureus', ko: '황화코스모스', form: 'sun-daisy', leaf: 'finely-cut', phase: 2.12, petals: 8, blooms: [3, 4], leafN: [9, 11], flower: tint(P.butter, [1.05, .88, .27]), alt: tint(P.peach, [1.02, .78, .31]), disk: tint(P.clay, [.94, .70, .30]), petal: .091, height: .86, leafW: .024 },
   { key: 'tagetes-erecta', ko: '아프리칸메리골드', form: 'pompon', leaf: 'pinnate', phase: 2.86, petals: 13, blooms: [3, 4], leafN: [11, 13], flower: tint(P.butter, [1.05, .88, .25]), alt: tint(P.butter, [1.03, .79, .20]), disk: tint(P.clay, [.78, .47, .24]), petal: .084, height: .75, leafW: .027 },
-  { key: 'tagetes-patula', ko: '프렌치메리골드', form: 'bicolor-pompon', leaf: 'pinnate', phase: 3.61, petals: 10, blooms: [4, 5], leafN: [10, 12], flower: tint(P.butter, [1.05, .78, .20]), alt: tint(P.peach, [1.04, .51, .18]), disk: tint(P.clay, [.78, .48, .24]), petal: .071, height: .70, leafW: .026 },
+  { key: 'tagetes-patula', ko: '프렌치메리골드', form: 'bicolor-pompon', leaf: 'pinnate', phase: 3.61, petals: 9, blooms: [4, 5], leafN: [10, 12], flower: tint(P.butter, [1.05, .78, .20]), alt: tint(P.peach, [1.04, .51, .18]), disk: tint(P.clay, [.78, .48, .24]), petal: .071, height: .70, leafW: .026 },
   { key: 'helianthus-annuus', ko: '해바라기', form: 'sunflower', leaf: 'heart', phase: .87, petals: 12, blooms: [2, 3], leafN: [8, 10], flower: tint(P.butter, [1.06, .91, .24]), alt: tint(P.butter, [1.04, .84, .18]), disk: tint(P.clay, [.49, .40, .30]), petal: .152, height: .94, leafW: .120 },
   { key: 'petunia-x-atkinsiana', ko: '페튜니아', form: 'trumpet', leaf: 'broad', phase: 1.18, petals: 5, blooms: [5, 7], leafN: [12, 15], flower: tint(P.lilac, [.78, .42, 1.14]), alt: tint(P.lilac, [.88, .57, 1.12]), disk: tint(P.navy, [.82, .60, .78]), petal: .098, height: .63, leafW: .073 },
   { key: 'calibrachoa-x-hybrida', ko: '밀리언벨', form: 'mini-trumpet', leaf: 'small-oval', phase: 2.77, petals: 5, blooms: [7, 9], leafN: [15, 18], flower: tint(P.lilac, [.86, .54, 1.10]), alt: tint(P.lilac, [.92, .64, 1.12]), disk: tint(P.butter, [.96, .75, .24]), petal: .056, height: .68, leafW: .038 },
@@ -48,6 +48,11 @@ function batches() {
   return [];
 }
 function emit(B, material, P, N, U, I) {
+  // Keep smooth analytic normals on the thin, closed petal and leaf sections.
+  for (let i = 0; i < N.length; i += 3) {
+    const n = unit(N.slice(i, i + 3));
+    for (let k = 0; k < 3; k++) N[i + k] = n[k];
+  }
   B.push({ material, positions: P, normals: N, uvs: U, indices: I, box: bounds(P) });
 }
 
@@ -131,7 +136,7 @@ function orb(B, material, center, rx, ry, rz, segments = 8, rings = 3) {
   for (let s = 0; s < segments; s++) I.push(0, 1 + (s + 1) % segments, 1 + s);
   for (let r = 0; r < rings - 1; r++) for (let s = 0; s < segments; s++) {
     const a = 1 + r * segments + s, b = 1 + r * segments + (s + 1) % segments;
-    I.push(a, a + segments, b + segments, a, b + segments, b);
+    I.push(a, b + segments, a + segments, a, b, b + segments);
   }
   const last = 1 + (rings - 1) * segments;
   for (let s = 0; s < segments; s++) I.push(bottom, last + s, last + (s + 1) % segments);
@@ -364,18 +369,35 @@ function makePlant(B, spec, wide, row, rng) {
   const n = spec.blooms[wide ? 1 : 0];
   for (let i = 0; i < n; i++) {
     const root = rootList[i % rootList.length], angle = spec.phase + i * 2.39996 + (rng() - .5) * .40;
-    const headH = H * spec.height * (.72 + rng() * .26);
-    const reach = W * (wide ? .12 : .085), tip = add(root, [Math.cos(angle) * reach, headH, Math.sin(angle) * D * (wide ? .10 : .07)]);
-    stalk(B, 2, root, tip, W * (spec.form === 'sunflower' ? .028 : .015), [Math.cos(angle) * W * .018, 0, Math.sin(angle) * D * .014]);
-    // Small opposite leaves on the stems finish the branching silhouette.
-    if (['dahlia', 'sunflower', 'trumpet', 'spike', 'impatiens'].includes(spec.form) && (i % 2 === 0 || spec.form === 'sunflower')) {
-      const t = .38 + rng() * .16, node = add(root, [Math.cos(angle) * reach * t, headH * t, Math.sin(angle) * D * .07 * t]);
-      leaf(B, i % 4 ? 0 : 1, node, angle + (i % 3 ? 2.25 : -1.0), W * (spec.form === 'sunflower' ? .29 : .23), spec.leafW * .95, spec.leaf, rng, .15);
+    let headH = H * spec.height * (.72 + rng() * .26);
+    const reach = W * (wide ? .12 : .085);
+    let tip = add(root, [Math.cos(angle) * reach, headH, Math.sin(angle) * D * (wide ? .10 : .07)]);
+    if (['dahlia', 'daisy', 'sun-daisy', 'pompon', 'bicolor-pompon'].includes(spec.form)) {
+      const xs = [-.27, .25, .01, .36, -.31], zs = [.12, .06, -.21, -.12, -.16], ys = [.79, .84, .98, .70, .91];
+      const fan = wide ? 1.16 : 1;
+      headH = H * spec.height * ys[i] * (.96 + rng() * .07);
+      tip = [W * (xs[i] * fan + Math.cos(spec.phase) * .035 + (rng() - .5) * .035), root[1] + headH,
+        D * (zs[i] + Math.sin(spec.phase) * .045 + (rng() - .5) * .04)];
+    } else if (spec.form === 'sunflower') {
+      headH = H * (i === 0 ? .97 : i === 1 ? .77 : .89);
+      tip = [W * (i === 0 ? -.28 : i === 1 ? .28 : .04), root[1] + headH, D * (i === 0 ? -.12 : i === 1 ? .08 : -.23)];
     }
     const head = add(tip, [0, Math.min(H * .012, .008), 0]);
     const size = Math.min(W, D) * (spec.form === 'sunflower' ? .31 : spec.form === 'pompon' || spec.form === 'bicolor-pompon' ? .29 : spec.form === 'dahlia' ? .32 : spec.form === 'trumpet' ? .30 : spec.form === 'mini-trumpet' ? .22 : spec.form === 'pansy' ? .32 : spec.form === 'small-pansy' ? .26 : spec.form === 'impatiens' ? .29 : .29);
-    orb(B, 2, add(head, [0, -size * .065, 0]), size * .15, size * .10, size * .15, 6, 2);
-    flower(B, spec, head, size * (.85 + rng() * .22), rng, i, [Math.cos(angle) * .23, spec.form === 'sunflower' ? .56 : .77, .52 + Math.sin(angle) * .16]);
+    const radius = size * (.85 + rng() * .22);
+    const normal = unit([Math.cos(angle) * .23, spec.form === 'sunflower' ? .56 : .77, .52 + Math.sin(angle) * .16]);
+    const funnel = spec.form === 'trumpet' || spec.form === 'mini-trumpet';
+    // A trumpet's pedicel ends under the closed throat, below the petal bowl.
+    const support = funnel ? add(head, mul(normal, -radius * .36)) : tip;
+    stalk(B, 2, root, support, W * (spec.form === 'sunflower' ? .028 : .015), [Math.cos(angle) * W * .018, 0, Math.sin(angle) * D * .014]);
+    // Small opposite leaves on the stems finish the branching silhouette.
+    if (['dahlia', 'sunflower', 'trumpet', 'spike', 'impatiens'].includes(spec.form) && (i % 2 === 0 || spec.form === 'sunflower')) {
+      const t = .38 + rng() * .16, node = mix(root, support, t);
+      leaf(B, i % 4 ? 0 : 1, node, angle + (i % 3 ? 2.25 : -1.0), W * (spec.form === 'sunflower' ? .29 : .23), spec.leafW * .95, spec.leaf, rng, .15);
+    }
+    const calyx = funnel ? add(support, mul(normal, -radius * .02)) : add(head, mul(normal, -radius * .10));
+    orb(B, 2, calyx, radius * .14, radius * .09, radius * .14, 6, 2);
+    flower(B, spec, head, radius, rng, i, normal);
   }
 }
 

@@ -65,12 +65,12 @@ export function leaf(material, start, end, width, { shape = 'lance', normal = [0
   let side = unit(cross(direction, normal));
   if (Math.hypot(...side) < .5) side = frame(direction).u;
   const up = unit(cross(side, direction));
-  const ts = shape === 'lobed' ? [.14, .29, .43, .58, .73, .88] : [.23, .53, .80];
+  const ts = shape === 'lobed' ? [.16, .33, .50, .67, .84] : shape === 'petal' ? [.20, .56, .91] : [.23, .53, .80];
   const positions = [...start], uvs = [.5, 0], indices = [];
   for (const t of ts) {
     let profile = Math.pow(Math.sin(Math.PI * t), shape === 'round' ? .53 : shape === 'petal' ? .38 : .9);
     if (shape === 'heart') profile *= 1.21 - t * .6;
-    if (shape === 'lobed') profile *= t < .8 ? (Math.round(t * 100) % 2 ? 1.10 : .56) : .6;
+    if (shape === 'lobed') profile *= [0, 2, 4].includes(ts.indexOf(t)) ? 1.10 : .57;
     if (shape === 'serrate') profile *= t < .4 ? .88 : t > .7 ? .8 : 1.08;
     const c = add(mix(start, end, t), mul(up, Math.sin(t * Math.PI) * arch));
     const w = width * profile / 2, thick = thickness * Math.sin(Math.PI * t);
@@ -117,7 +117,7 @@ export function ellipsoid(material, centre, radii, segments = 8, rings = 4, norm
 
 // A real hollow corolla: rounded outside, rolled lip, coloured inside and throat.
 export function bell(material, innerMaterial, top, direction, radius, length, lobes = 5, slender = false) {
-  const { n, u, v } = frame(direction), segments = lobes * 2;
+  const { n, u, v } = frame(direction), segments = lobes * (radius > .10 ? 3 : 2);
   const profile = slender ? [[0, .30], [.25, .53], [.69, .68], [1, 1], [.96, .84], [.48, .36]]
     : [[0, .29], [.20, .68], [.59, .91], [.92, 1], [1, .93], [.94, .79], [.48, .40]];
   const positions = [], uvs = [], indices = [], normals = [];

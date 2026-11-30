@@ -19,13 +19,13 @@ const SPECIES = {
   '둥굴레': { kind: 'seal', green: [.42, .68, .30], base: 'ivory', flower: [.97, 1, .88], phase: 1.17 },
   '초롱꽃': { kind: 'lantern', green: [.40, .73, .33], base: 'blush', flower: [.99, .51, .69], phase: 2.06, leaf: 'serrate' },
   '섬초롱꽃': { kind: 'island', green: [.32, .65, .32], base: 'lilac', flower: [.84, .58, .94], phase: .66, leaf: 'heart' },
-  '벌개미취': { kind: 'aster', green: [.44, .72, .29], base: 'lilac', flower: [.69, .44, .98], phase: 1.49, rays: 15, radius: .185, width: .15 },
-  '쑥부쟁이': { kind: 'yomena', green: [.35, .67, .37], base: 'lilac', flower: [.62, .50, 1.06], phase: 2.67, rays: 12, radius: .16, width: .09 },
-  '구절초': { kind: 'daisy', green: [.39, .65, .31], base: 'butter', flower: [1.04, .94, .53], phase: .91, rays: 15, radius: .23, width: .24 },
-  '감국': { kind: 'indicum', green: [.37, .69, .26], base: 'butter', flower: [1.05, .85, .25], phase: 1.93, rays: 13, radius: .20, width: .27 },
-  '산국': { kind: 'boreale', green: [.44, .65, .25], base: 'butter', flower: [1.05, .94, .30], phase: .12, rays: 10, radius: .125, width: .19 },
-  '마타리': { kind: 'patrinia', green: [.39, .70, .31], base: 'butter', flower: [1.05, .93, .24], phase: 2.38, width: .065 },
-  '뚝갈': { kind: 'villosa', green: [.35, .65, .36], base: 'ivory', flower: [1, 1, .99], phase: 1.06, width: .12 },
+  '벌개미취': { kind: 'aster', green: [.44, .72, .29], base: 'lilac', flower: [.69, .44, .98], phase: 1.49, rays: 15, radius: .22, width: .19 },
+  '쑥부쟁이': { kind: 'yomena', green: [.35, .67, .37], base: 'lilac', flower: [.62, .50, 1.06], phase: 2.67, rays: 12, radius: .19, width: .125 },
+  '구절초': { kind: 'daisy', green: [.39, .65, .31], base: 'butter', flower: [1.04, .94, .53], phase: .91, rays: 15, radius: .27, width: .24 },
+  '감국': { kind: 'indicum', green: [.37, .69, .26], base: 'butter', flower: [1.05, .85, .25], phase: 1.93, rays: 13, radius: .26, width: .27 },
+  '산국': { kind: 'boreale', green: [.44, .65, .25], base: 'butter', flower: [1.05, .94, .30], phase: .12, rays: 10, radius: .16, width: .19 },
+  '마타리': { kind: 'patrinia', green: [.39, .70, .31], base: 'butter', flower: [1.05, .93, .24], phase: 2.38, width: .080 },
+  '뚝갈': { kind: 'villosa', green: [.35, .65, .36], base: 'ivory', flower: [1, 1, .99], phase: 1.06, width: .135 },
   '용담': { kind: 'gentian', green: [.30, .64, .29], base: 'sky', flower: [.30, .40, 1.04], phase: 2.86 },
 };
 
@@ -45,10 +45,10 @@ function familyTextures() {
       return [255 * k, 255 * k, 255 * k];
     }, { quality: 88 }),
     texture(128, (u, v) => {
-      const x = (u * 13) % 1 - .5, y = (v * 17) % 1 - .5;
-      const spotted = x * x + y * y < .022 && noise(Math.floor(u * 13) / 13, Math.floor(v * 17) / 17, 16, 59) > .43;
+      const x = (u * 9) % 1 - .5, y = (v * 11) % 1 - .5;
+      const spotted = x * x + y * y < .024 && noise(Math.floor(u * 9) / 9, Math.floor(v * 11) / 11, 16, 59) > .43;
       const rib = Math.pow(Math.cos(u * TAU * 5), 10) * .045;
-      const k = .99 - rib - (spotted && v > .3 ? .27 : 0);
+      const k = .99 - rib - (spotted && v > .3 ? .20 : 0);
       return [255 * k, 255 * k, 255 * k];
     }, { quality: 88 }),
   ]);
@@ -114,14 +114,14 @@ export default async function make(row) {
       for (let j = 0; j < count; j++) {
         const a = j * TAU / count + phase + rotation, axis = add(mul(u, Math.cos(a)), mul(v, Math.sin(a)));
         const start = add(c, mul(axis, r * .13)), end = add(c, add(mul(axis, r * (.96 + rng() * .06)), mul(n, r * (inner ? .35 : .08))));
-        leaf(j % 4 === 0 ? LIGHT : PETAL, start, end, r * (double ? .42 : .30), { shape: 'petal', normal: n, arch: r * (inner ? .09 : .10), thickness: r * .025 });
+        leaf(j % 4 === 0 ? LIGHT : PETAL, start, end, r * (double ? .49 : look.kind === 'boreale' ? .51 : .33), { shape: 'petal', normal: n, arch: r * (inner ? .09 : .10), thickness: r * .025 });
       }
     };
     ring(rays, radius, 0, false);
     if (double) ring(8, radius * .64, .19, true);
     const eye = add(c, mul(n, radius * .075));
-    ellipsoid(GOLD, eye, [radius * .26, radius * .14, radius * .26], 10, 3, n);
-    for (let j = 0; j < 4; j++) {
+    ellipsoid(GOLD, eye, [radius * .26, radius * (look.kind === 'boreale' ? .22 : .14), radius * .26], 10, 3, n);
+    for (let j = 0; j < (look.kind === 'boreale' ? 2 : 3); j++) {
       const a = phase + j * TAU / 4;
       ellipsoid(LIGHT, add(eye, add(mul(u, Math.cos(a) * radius * .13), add(mul(v, Math.sin(a) * radius * .13), mul(n, radius * .13)))), [radius * .035, radius * .035, radius * .035], 5, 2);
     }
@@ -139,31 +139,31 @@ export default async function make(row) {
   }
 
   if (look.kind === 'lily') {
-    basal(spread ? 9 : 7, .42, .47, .26, 'round');
+    basal(spread ? 9 : 7, .42, .37, .31, 'round');
     for (let i = 0; i < 3; i++) {
-      const b = root(i), a = phase + i * .68 - .7, reach = .42 + rng() * .12, height = .84 + i * .065;
+      const b = root(i), a = phase + i * .30 - .7, reach = .42 + rng() * .12, height = .84 + i * .065;
       const at = t => add(b, radial(a, reach * t, height * (.72 + .29 * Math.sin(Math.PI * t * .74))));
       tube(STEM, [b, add(b, radial(a, .025, .46)), at(.12), at(.48), at(.78), at(1)], [.012, .010, .008, .006, .004, .0028], 5);
       for (let j = 0; j < 5; j++) {
         const t = .22 + j * .17, joint = at(t), drop = .055 + (j % 2) * .016;
         const top = add(joint, radial(a + Math.PI / 2, (i % 2 ? -1 : 1) * .015, -drop));
         tube(STEM, [joint, top], [.0035, .002], 4);
-        bell(j % 3 ? PETAL : LIGHT, THROAT, top, [.05, -1, .10], .035 * (1 - j * .045), .065, 6);
+        bell(j % 3 ? PETAL : LIGHT, THROAT, top, [.05, -1, .10], .046 * (1 - j * .045), .082, 6);
       }
     }
   } else if (look.kind === 'seal') {
     basal(5, .32, .17, .17, 'round');
     for (let i = 0; i < 3; i++) {
       const b = root(i), a = phase + (i - 1) * .85, h = .87 + i * .06;
-      const at = t => add(b, radial(a, .06 * t + .38 * t * t, h * Math.sin(t * Math.PI * .60)));
+      const at = t => add(b, radial(a, .06 * t + .45 * t * t, h * Math.sin(t * Math.PI * .68)));
       tube(STEM, [at(0), at(.25), at(.5), at(.75), at(1)], [.014, .012, .009, .006, .0035], 5);
       for (let j = 0; j < 6; j++) {
         const t = .30 + j * .12, p = at(t), side = a + (j % 2 ? 1 : -1) * 1.13;
         leaf(j % 3 ? LEAF : YOUNG, p, add(p, radial(side, .24 - j * .017, .05 - j * .007)), .17 - j * .012, { shape: 'round', arch: .024, thickness: .007 });
         if (j > 0 && j < 5) {
-          const top = add(p, radial(a, .01, -.045));
+          const top = add(p, radial(a, .01, -.055));
           tube(STEM, [p, top], [.0035, .0025], 4);
-          bell(PETAL, THROAT, top, [.05, -1, .06], .026, .085, 5, true);
+          bell(PETAL, THROAT, top, [.05, -1, .06], .033, .11, 5, true);
         }
       }
     }
@@ -175,16 +175,16 @@ export default async function make(row) {
       const hook = add(top, radial(a, -.055, .035));
       tube(STEM, [b, mix(b, hook, .56), hook, top], [.014, .011, .007, .006], 5);
       stemLeaves(b, hook, 3, island ? .15 : .12, look.leaf, .20);
-      bell(SPOTTED, THROAT, top, unit(radial(a, .24, -.94)), island ? .18 : .16, island ? .25 : .31, 5);
+      bell(SPOTTED, THROAT, top, unit(radial(a, .24, -.94)), island ? .23 : .205, island ? .34 : .37, 5);
       calyx(top, [0, 1, 0], .065);
     }
     bud(add(root(1), radial(phase + 2.1, .17, .68)), 1, .040);
   } else if (['aster', 'yomena', 'daisy', 'indicum', 'boreale'].includes(look.kind)) {
     const lobed = ['daisy', 'indicum', 'boreale'].includes(look.kind), small = look.kind === 'boreale';
     const count = small ? (spread ? 7 : 6) : spread ? 4 : 3;
-    basal(lobed ? 7 : 9, .39, lobed ? .23 : .31, look.width, lobed ? 'lobed' : 'lance');
+    basal(lobed ? 7 : look.kind === 'yomena' ? 11 : 9, .39, lobed ? .23 : .31, look.width, lobed ? 'lobed' : 'lance');
     for (let i = 0; i < count; i++) {
-      const a = phase + i * TAU / count, b = root(i), c = add(b, radial(a, small ? .26 : .23, .76 + (i === 0 ? .20 : rng() * .17)));
+      const a = phase + i * TAU / count, b = root(i), c = add(b, radial(a, small ? .26 : .25, .72 + (i === 0 ? .24 : i === 1 ? .02 : .14) + rng() * .035));
       stem(b, c, small ? .011 : .014);
       stemLeaves(b, c, small ? 2 : 3, look.width * .68, lobed ? 'lobed' : 'lance', lobed ? .18 : .23);
       const n = unit([Math.cos(a) * .16, .82 + (i % 2) * .12, .48]);
@@ -193,17 +193,17 @@ export default async function make(row) {
     bud(add(root(1), radial(phase + .4, .19, .62)), 1, small ? .026 : .038);
   } else if (look.kind === 'patrinia' || look.kind === 'villosa') {
     const whiteClusters = look.kind === 'villosa';
-    for (let i = 0; i < 5; i++) compound(add(root(i), [0, .025 + (i % 2) * .10, 0]), phase + i * TAU / 5, .36 + rng() * .09, look.width);
+    for (let i = 0; i < 6; i++) compound(add(root(i), [0, .025 + (i % 2) * .10, 0]), phase + i * TAU / 6, .36 + rng() * .09, look.width);
     for (let i = 0; i < 3; i++) {
       const a = phase + i * TAU / 3, b = root(i), top = add(b, radial(a, .22 + rng() * .10, .88 + (i === 0 ? .17 : rng() * .10)));
-      stem(b, top, .014);
-      if (i < 2) compound(mix(b, top, .36), a + .7, .25, look.width * .75, 2);
+      stem(b, top, .018);
+      compound(mix(b, top, .42), a + .7, .25, look.width * .75, 2);
       for (let branch = 0; branch < 5; branch++) {
-        const angle = a + branch * TAU / 5, hub = add(top, radial(angle, .105, -.025 + rng() * .035));
+        const angle = a + branch * TAU / 5, hub = add(top, radial(angle, .125, -.025 + rng() * .035));
         tube(STEM, [add(top, [0, -.09, 0]), hub], [.0045, .0023], 4);
         for (let j = 0; j < 7; j++) {
           const p = j === 0 ? hub : add(hub, radial(j * TAU / 6 + phase, .040, (j % 2) * .006));
-          floret((branch + j) % 4 ? PETAL : LIGHT, p, whiteClusters ? .029 : .027, unit([.10, 1, .14]), phase + j * .18);
+          floret((branch + j) % 4 ? PETAL : LIGHT, p, whiteClusters ? .037 : .035, unit([.10, 1, .14]), phase + j * .18);
         }
       }
     }
@@ -211,21 +211,21 @@ export default async function make(row) {
     basal(7, .28, .19, .115, 'lance');
     const count = spread ? 4 : 3;
     for (let i = 0; i < count; i++) {
-      const a = phase + i * TAU / count, b = root(i), top = add(b, radial(a, .14, .68 + (i === 0 ? .13 : rng() * .08)));
+      const a = phase + i * TAU / count, b = root(i), top = add(b, radial(a, .14, .56 + (i === 0 ? .13 : rng() * .08)));
       stem(b, top, .014);
       for (let j = 0; j < 3; j++) for (const sign of [-1, 1]) {
         const at = mix(b, top, .22 + j * .22), angle = a + sign * Math.PI / 2;
         leaf(j % 2 ? YOUNG : LEAF, at, add(at, radial(angle, .22 - j * .03, .075)), .105 - j * .015, { arch: .022, thickness: .007 });
       }
       const n = unit(radial(a, .12, 1));
-      bell(PETAL, THROAT, top, n, .15, .29, 5, true);
+      bell(PETAL, THROAT, top, n, .205, .39, 5, true);
       calyx(top, mul(n, -1), .08);
       const { u, v } = frame(n);
       for (let j = 0; j < 5; j++) {
         const angle = j * TAU / 5;
-        const base = add(top, add(mul(n, .29), add(mul(u, Math.cos(angle) * .125), mul(v, Math.sin(angle) * .125))));
-        const tip = add(top, add(mul(n, .325), add(mul(u, Math.cos(angle) * .178), mul(v, Math.sin(angle) * .178))));
-        leaf(j % 2 ? PETAL : LIGHT, base, tip, .075, { shape: 'petal', normal: n, arch: .012, thickness: .004 });
+        const base = add(top, add(mul(n, .35), add(mul(u, Math.cos(angle) * .15), mul(v, Math.sin(angle) * .15))));
+        const tip = add(top, add(mul(n, .43), add(mul(u, Math.cos(angle) * .24), mul(v, Math.sin(angle) * .24))));
+        leaf(j % 2 ? PETAL : LIGHT, base, tip, .135, { shape: 'petal', normal: n, arch: .012, thickness: .004 });
       }
     }
     bud(add(root(0), radial(phase + .5, .18, .55)), 0, .035);

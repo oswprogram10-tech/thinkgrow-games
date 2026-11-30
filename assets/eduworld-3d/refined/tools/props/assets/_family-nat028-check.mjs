@@ -4,6 +4,7 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 import { reset, allParts } from '../../kit.mjs';
 import make from './_family-nat028.mjs';
 
@@ -36,15 +37,24 @@ if (mode === 'dry' || mode === 'geometry') {
       const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
       console.log(`${row.name}\t${row.short}\t${points} points\t${result.textures.length} textures`);
       if (mode === 'geometry') {
-        const reversed = new Map();
-        for (const p of allParts()) for (let i = 0; i < p.indices.length; i += 3) {
-          const ids = p.indices.slice(i, i + 3), v = ids.map(id => p.positions.slice(id * 3, id * 3 + 3));
-          const a = v[1].map((n, k) => n - v[0][k]), b = v[2].map((n, k) => n - v[0][k]);
-          const normal = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-          const average = [0, 1, 2].map(k => ids.reduce((n, id) => n + p.normals[id * 3 + k], 0));
-          if (normal.reduce((n, v, k) => n + v * average[k], 0) < -1e-9) reversed.set(p.material, (reversed.get(p.material) || 0) + 1);
+        let surfaceErrors = 0, invertedSurfaces = 0;
+        for (const p of allParts()) {
+          const edges = new Map(); let volume = 0;
+          for (let i = 0; i < p.indices.length; i += 3) {
+            const ids = p.indices.slice(i, i + 3), v = ids.map(id => p.positions.slice(id * 3, id * 3 + 3));
+            const a = v[1].map((n, k) => n - v[0][k]), b = v[2].map((n, k) => n - v[0][k]);
+            const normal = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+            volume += v[0].reduce((n, x, k) => n + x * normal[k], 0) / 6;
+            for (let e = 0; e < 3; e++) {
+              const a = ids[e], b = ids[(e + 1) % 3], key = `${Math.min(a, b)}:${Math.max(a, b)}`;
+              const edge = edges.get(key) || { count: 0, winding: 0 }; edge.count++; edge.winding += a < b ? 1 : -1; edges.set(key, edge);
+            }
+          }
+          if ([...edges.values()].some(e => e.count !== 2 || e.winding !== 0)) surfaceErrors++;
+          if (volume <= 0) invertedSurfaces++;
         }
-        if (reversed.size) { console.error('Reversed triangle normals:', Object.fromEntries(reversed)); process.exitCode = 1; }
+        console.log(JSON.stringify({ surfaceErrors, invertedSurfaces }));
+        if (surfaceErrors || invertedSurfaces) process.exitCode = 1;
       }
     } catch (error) { console.error(`${row.name}: ${error.message}`); process.exitCode = 1; }
   }
@@ -65,7 +75,7 @@ if (mode === 'dry' || mode === 'geometry') {
     const original = `${name} 원본@${d}@${ly}=${join(viewer, 'orig-bld', row.short + '.glb')}`;
     return mode === 'render-orig' ? [original] : [original, `${name} 개선@${d}@${ly}=${join(refined, basename(row.path))}`];
   });
-  exec(['ev.cjs', join(run, destination), ...items], viewer, { ...process.env, VIEWS: JSON.stringify([['앞', .55]]) });
+  exec(['ev.cjs', join(run, destination), ...items], viewer, { ...process.env, VIEWS: process.env.VIEWS || JSON.stringify([['앞', .55]]) });
 } else if (mode === 'check') {
   const results = [], hashes = new Set();
   for (const row of subset) {
@@ -87,10 +97,16 @@ if (mode === 'dry' || mode === 'geometry') {
     if (span.some((v, k) => Math.abs(v - expected[k]) > 1e-6) || Math.abs(min[1]) > 1e-7 || Math.abs(min[0] + max[0]) > 1e-6 || Math.abs(min[2] + max[2]) > 1e-6) throw Error(`Bounds mismatch: ${row.short}`);
     const bytes = statSync(file).size;
     if (points > 2500 || bytes > 120 * 1024) throw Error(`Budget exceeded: ${row.short}: ${points} points, ${bytes} bytes`);
-    if (j.textures.length > 4 || j.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw Error(`Material budget: ${row.short}`);
+    if (j.textures.length > 4 || j.materials.some(m => (m.alphaMode && m.alphaMode !== 'OPAQUE') || m.pbrMetallicRoughness.baseColorFactor[3] !== 1 || m.pbrMetallicRoughness.roughnessFactor !== 1)) throw Error(`Material budget: ${row.short}`);
     for (const image of j.images) {
       const v = j.bufferViews[image.bufferView];
-      hashes.add(createHash('sha256').update(buffer.subarray(binStart + v.byteOffset, binStart + v.byteOffset + v.byteLength)).digest('hex'));
+      const bytes = buffer.subarray(binStart + v.byteOffset, binStart + v.byteOffset + v.byteLength);
+      const hash = createHash('sha256').update(bytes).digest('hex');
+      if (!hashes.has(hash)) {
+        const meta = await sharp(bytes).metadata();
+        if (meta.width < 128 || meta.width > 256 || meta.height < 128 || meta.height > 256 || meta.hasAlpha) throw Error(`Texture dimensions or alpha: ${row.short}`);
+      }
+      hashes.add(hash);
     }
     const manifest = JSON.parse(readFileSync(join(refined, 'manifest', 'asset-' + row.short + '.json'), 'utf8'));
     if (manifest[row.id]?.file !== basename(row.path)) throw Error(`Manifest mismatch: ${row.short}`);
