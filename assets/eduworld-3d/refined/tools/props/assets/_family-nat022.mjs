@@ -176,7 +176,7 @@ function makeBranchPlant(spec, wide, rng, mats) {
       const shoot = stalkEnds[i % stalkEnds.length], t = 0.28 + rng() * 0.59;
       const c = add(shoot.root, mul(sub(shoot.top, shoot.root), t));
       const off = (rng() - 0.5) * 0.10;
-      addBladder([c[0] + off, c[1] + (rng() - 0.5) * 0.045, c[2] - off], 0.017 + rng() * 0.012, mats.bladder);
+      addBladder([c[0] + off, c[1] + (rng() - 0.5) * 0.045, c[2] - off], 0.048 + rng() * 0.014, mats.bladder);
     }
   }
 }

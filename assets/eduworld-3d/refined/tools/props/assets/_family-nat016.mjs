@@ -290,7 +290,7 @@ function headBranch(species, origin, axis, headLength, index, rng, row) {
 function plume(species, origin, axis, length, index, rng, row) {
   const across = unit(cross(axis, [0, 0, 1]));
   const depth = unit(cross(axis, across));
-  const width = Math.min(row.w, row.d) * species.headWidth * 1.95 * (0.86 + rng() * 0.18);
+  const width = Math.min(row.w, row.d) * species.headWidth * 2.32 * (0.86 + rng() * 0.18);
   const featherAxis = species.key === 'cortaderia-jubata' ? 5 : 4;
   const centerline = [0, 0.14, 0.34, 0.58, 0.79, 0.94, 1].map(t => {
     const p = add(origin, mul(axis, length * 1.12 * t));
@@ -298,7 +298,7 @@ function plume(species, origin, axis, length, index, rng, row) {
   });
   // A full central body gives pampas its unmistakable soft plume at a glance;
   // the filaments below keep the edge feathery instead of boxy.
-  const radii = [0, width * 0.30, width * 0.50, width * 0.58, width * 0.45, width * 0.27, 0];
+  const radii = [0, width * 0.34, width * 0.54, width * 0.62, width * 0.50, width * 0.31, 0];
   sweep(4, centerline, radii, 6, 0.56, index * 0.23);
 
   const filaments = species.key === 'cortaderia-jubata' ? 16 : 14;
@@ -428,13 +428,13 @@ export default async function make(row) {
 
   return {
     materials: [
-      { name: `${species.key} mature blades`, texture: 0, color: color(species.leaf, 0.84) },
-      { name: `${species.key} sunlit blade ribs`, texture: 0, color: color(richer(mix(species.leaf, P.mint, 0.09), 1.08, 0.98), 0.84) },
-      { name: `${species.key} sheaths and collars`, texture: 1, color: color(scale(species.leaf, 0.82), 0.80) },
-      { name: `${species.key} stems`, texture: 1, color: color(richer(mix(species.leaf, P.brass, 0.14), 1.08, 0.94), 0.78) },
-      { name: `${species.key} flowers and seeds`, texture: 2, color: color(species.flower, 0.91) },
-      { name: `${species.key} flower highlights`, texture: 2, color: color(richer(species.accent, 1.08, 0.97), 0.93) },
-      { name: `${species.key} shaded spikelets`, texture: 2, color: color(scale(species.flower, 0.88), 0.86) },
+      { name: `${species.key} mature blades`, texture: 0, color: color(species.leaf, 0.94) },
+      { name: `${species.key} sunlit blade ribs`, texture: 0, color: color(richer(mix(species.leaf, P.mint, 0.09), 1.08, 0.98), 0.94) },
+      { name: `${species.key} sheaths and collars`, texture: 1, color: color(scale(species.leaf, 0.82), 0.88) },
+      { name: `${species.key} stems`, texture: 1, color: color(richer(mix(species.leaf, P.brass, 0.14), 1.08, 0.94), 0.86) },
+      { name: `${species.key} flowers and seeds`, texture: 2, color: color(species.flower, 1.0) },
+      { name: `${species.key} flower highlights`, texture: 2, color: color(richer(species.accent, 1.08, 0.97), 1.0) },
+      { name: `${species.key} shaded spikelets`, texture: 2, color: color(scale(species.flower, 0.88), 0.92) },
     ],
     textures: await surfaces(),
     bake: { rays: 24, far: Math.min(0.10, row.h * 0.13), strength: 0.20 },
