@@ -21,6 +21,7 @@ const CELL = {
   name: [0, 0, 384, 64], welcome: [384, 0, 128, 64],
   teller: [0, 64, 96, 160], office: [96, 64, 96, 160],
   atm: [192, 64, 80, 112], hours: [272, 64, 80, 112],
+  atmScreen: [198, 70, 68, 48],
   coin: [352, 64, 96, 96], fan: [448, 64, 64, 64],
   open: [192, 176, 80, 32], number: [272, 176, 80, 32],
   atmTitle: [352, 160, 96, 32], vault: [352, 192, 96, 32],
@@ -102,10 +103,14 @@ function plant(x, z, h = 0.76, flowers = false) {
   cylinder(M.clay, x, 0.31, z, 0.16, 0.26, { seg: 8, res: 3 });
   cylinder(M.ivory, x, 0.445, z, 0.175, 0.045, { seg: 8, res: 3 });
   cylinder(M.soil, x, 0.471, z, 0.143, 0.008, { seg: 8, res: 3 });
-  for (const [dx, dz, r, k] of [[-0.06, 0, 0.13, 0.82], [0.055, -0.03, 0.13, 1], [0, 0.08, 0.11, 0.72]]) {
-    cylinder(M.leaf, x + dx, 0.47 + (h - 0.47) * k / 2, z + dz, r, (h - 0.47) * k, { seg: 6, res: 3 });
+  cylinder(M.wood, x, (0.47 + h - 0.17) / 2, z, 0.025, h - 0.64, { seg: 6, res: 3 });
+  for (const [dx, dz, dy, w, height] of [[0.025, -0.01, 0.13, 0.27, 0.26], [-0.08, 0.025, 0.18, 0.25, 0.24], [0.07, 0.08, 0.20, 0.22, 0.22]]) {
+    roundedBox(M.leaf, x + dx, h - dy, z + dz, w, height, w, 0.09, { seg: 1, res: 3 });
   }
-  if (flowers) for (const dx of [-0.075, 0.065]) cylinder(M.flower, x + dx, h - 0.015, z + 0.01, 0.064, 0.045, { seg: 6, res: 3 });
+  if (flowers) for (const dx of [-0.06, 0.065]) {
+    cylinder(M.flower, x + dx, h - 0.04, z + 0.01, 0.064, 0.045, { seg: 6, res: 3 });
+    cylinder(M.gold, x + dx, h - 0.012, z + 0.01, 0.022, 0.015, { seg: 6, res: 3 });
+  }
 }
 
 function vault() {
@@ -116,6 +121,12 @@ function vault() {
   for (const a of [0, 120, 240]) {
     const p = box(M.steel, 1.44, 1.55, 0.632, 0.055, 0.36, 0.045);
     transform(p, { rotZ: a, about: [1.44, 1.38, 0.632] });
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (i + 0.5) * Math.PI / 6;
+    const x = 1.44 + Math.cos(a) * 0.33, y = 1.38 + Math.sin(a) * 0.33;
+    const p = box(M.steel, x, y, 0.654, 0.184, 0.035, 0.045);
+    transform(p, { rotZ: a * 180 / Math.PI + 90, about: [x, y, 0.654] });
   }
   cylinder(M.brass, 1.44, 1.38, 0.665, 0.15, 0.075, { axis: 'z', seg: 10, res: 3 });
   for (let i = 0; i < 8; i++) {
@@ -227,9 +238,18 @@ export default async function make(row) {
   // The ATM remains on the original left-hand forecourt.
   box(M.stone, -1.77, 0.26, 1.75, 0.69, 0.08, 0.64);
   roundedBox(M.roof, -1.77, 0.84, 1.75, 0.55, 1.08, 0.46, 0.035, { seg: 1, res: 3 });
-  roundedBox(M.gold, -1.77, 1.43, 1.75, 0.65, 0.11, 0.56, 0.025, { seg: 1, res: 3 });
+  roundedBox(M.gold, -1.77, 1.43, 1.75, 0.65, 0.16, 0.56, 0.025, { seg: 1, res: 3 });
   label('atm', -1.77, 0.96, 1.984, 0.43, 0.60);
-  label('atmTitle', -1.77, 1.43, 2.033, 0.59, 0.09);
+  label('atmTitle', -1.77, 1.43, 2.033, 0.59, 0.125);
+  box(M.dark, -1.77, 1.10, 1.99, 0.40, 0.29, 0.03);
+  label('atmScreen', -1.77, 1.10, 2.007, 0.375, 0.265);
+  const keypad = box(M.steel, -1.82, 0.78, 2.025, 0.25, 0.025, 0.12);
+  transform(keypad, { rotX: 18, about: [-1.82, 0.78, 2.025] });
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    const p = box(M.dark, -1.875 + c * 0.055, 0.800, 1.995 + r * 0.028, 0.032, 0.012, 0.018);
+    transform(p, { rotX: 18, about: [-1.82, 0.78, 2.025] });
+  }
+  box(M.teal, -1.60, 0.91, 1.999, 0.075, 0.025, 0.03);
   box(M.dark, -1.77, 0.49, 1.987, 0.32, 0.075, 0.015);
   box(M.ivory, -1.77, 0.449, 2.008, 0.36, 0.025, 0.065);
   // Original six-bar bullion stack, now presented as a labelled savings sculpture.

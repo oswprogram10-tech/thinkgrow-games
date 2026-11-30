@@ -1,11 +1,11 @@
 // A neighbourhood courthouse: retain the original offset hall, classical porch,
 // hipped slate roof, rooftop scales, and the gavel / law-book sculpture garden.
 import { allParts, box, roundedBox, cylinder, prism, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, plasterTexture, concreteTexture, roofTexture, woodTexture, glassTexture, drawing } from '../../style.mjs';
+import { PALETTE as P, WOODS, plasterTexture, concreteTexture, roofTexture, woodTexture, glassTexture, drawing } from '../../style.mjs';
 
 const rgb = c => c.map(v => { const s = v / 255; return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4; }).concat(1);
 const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
-const M = { wall: 0, stone: 1, roof: 2, wood: 3, glass: 4, print: 5, ivory: 6, brass: 7, navy: 8, sage: 9, teal: 10, clay: 11, soil: 12, steel: 13, warm: 14, leaf: 15, blush: 16 };
+const M = { wall: 0, stone: 1, roof: 2, wood: 3, glass: 4, print: 5, ivory: 6, brass: 7, navy: 8, sage: 9, teal: 10, clay: 11, soil: 12, steel: 13, warm: 14, leaf: 15, blush: 16, walnut: 17 };
 const soft = { seg: 1, res: 8 };
 
 // One shared signboard atlas; no transparent surfaces or separate label textures.
@@ -113,7 +113,7 @@ export default async function make(row) {
   box(M.wall,0,1.48,1.86,1.14,2.28,.80);
   box(M.navy,0,1.41,2.263,1.04,2.14,.024);
   for (const x of [-.246,.246]) {
-    box(M.wood,x,1.36,2.276,.474,2.00,.002,{uv:.65});
+    box(M.walnut,x,1.36,2.276,.474,2.00,.002,{uv:.65});
     decal(M.glass,x,1.68,2.278,.355,1.05,'+z');
     box(M.brass,x,1.12,2.278,.29,.035,.004);
     box(M.brass,x+(x<0?.13:-.13),1.39,2.278,.025,.22,.004);
@@ -127,9 +127,9 @@ export default async function make(row) {
     box(M.ivory,x,2.75,1.99,.30,.12,.30);
     box(M.brass,x,2.665,1.99,.25,.035,.25);
   }
-  box(M.ivory,0,2.92,1.90,2.92,.22,.754);
+  box(M.ivory,0,2.86,1.90,2.92,.38,.754);
   box(M.brass,0,3.035,1.90,3.02,.035,.76);
-  label([0,0,512,80],0,2.925,2.278,2.67,.34);
+  label([0,0,512,80],0,2.86,2.278,2.67,.38);
   prism(M.roof,M.wall,0,3.06,1.91,3.08,.72,.57,{ridge:'z',slab:.055,res:5,uv:1.1});
   cylinder(M.brass,0,3.28,2.276,.115,.008,{axis:'z',seg:12,res:3});
   box(M.ivory,0,2.57,2.255,.24,.11,.05);
@@ -141,6 +141,16 @@ export default async function make(row) {
   label([2,82,174,91],-1.75,1.77,1.574,.43,.35);
   label([3,179,172,74],-1.75,1.35,1.574,.43,.30);
   for (const z of [-1.22,-.20,.82]) windowOn('-x',-2.18,z,.54,1.42,1.70);
+  // Small planted troughs sit on real brackets, outside the wall and below sills.
+  for (const z of [-1.22,-.20,.82]) {
+    roundedBox(M.teal,-2.355,.79,z,.19,.16,.66,.02,soft);
+    box(M.soil,-2.355,.874,z,.15,.012,.59);
+    for (const dz of [-.22,.22]) box(M.steel,-2.28,.66,z+dz,.18,.10,.035);
+    for (const dz of [-.14,.14]) {
+      roundedBox(M.leaf,-2.36,.975,z+dz,.15,.20,.24,.05,soft);
+      box(M.blush,-2.36,1.075,z+dz,.055,.05,.06);
+    }
+  }
   for (const x of [-1.52,-.35]) windowOn('-z',x,-1.88,.70,1.10,1.54);
   windowOn('+x',.90,-1.18,.63,1.35,1.76);
   windowOn('+x',.90,.16,.63,1.35,1.76);
@@ -148,24 +158,25 @@ export default async function make(row) {
   // Keep the justice monument's silhouette, with a limestone drum and brass scales.
   cylinder(M.stone,-.64,3.71,-.20,.56,.32,{seg:8,res:3});
   cylinder(M.brass,-.64,3.91,-.20,.45,.10,{seg:12,res:3});
-  cylinder(M.brass,-.64,4.79,-.20,.105,1.68,{seg:10,res:3});
+  cylinder(M.brass,-.64,4.83,-.20,.105,1.76,{seg:10,res:3});
   roundedBox(M.brass,-.64,5.795,-.20,.22,.25,.22,.05,soft);
   roundedBox(M.brass,-.64,5.39,-.20,2.48,.13,.14,.025,soft);
   for (const x of [-1.76,.48]) {
     cylinder(M.brass,x,5.39,-.20,.11,.20,{seg:8,res:3});
     for (const [dx,dz] of [[-.18,0],[.18,0],[0,.18]]) cylinder(M.brass,x+dx,4.94,-.20+dz,.022,.79,{seg:6,res:3});
     cylinder(M.brass,x,4.52,-.20,.34,.11,{seg:10,res:3});
+    cylinder(M.brass,x,4.575,-.20,.36,.035,{seg:10,res:3});
     cylinder(M.brass,x,4.46,-.20,.22,.07,{seg:10,res:3});
   }
 
   // The original right-hand sculpture walk: a grounded gavel and two law books.
   box(M.stone,1.65,.39,-.05,1.17,.14,3.40);
   roundedBox(M.ivory,1.65,.565,.68,.96,.21,.92,.035,soft);
-  cylinder(M.wood,1.65,.735,.68,.34,.13,{seg:10,res:3});
+  cylinder(M.walnut,1.65,.735,.68,.34,.13,{seg:10,res:3});
   cylinder(M.brass,1.65,.815,.68,.37,.04,{seg:10,res:3});
-  cylinder(M.wood,1.65,1.135,.68,.30,.74,{axis:'z',seg:10,res:3});
+  cylinder(M.walnut,1.65,1.135,.68,.30,.74,{axis:'z',seg:10,res:3});
   for (const z of [.36,1.00]) cylinder(M.brass,1.65,1.135,z,.315,.075,{axis:'z',seg:10,res:3});
-  cylinder(M.wood,1.65,1.87,.68,.084,.90,{seg:10,res:3});
+  cylinder(M.walnut,1.65,1.87,.68,.084,.90,{seg:10,res:3});
   cylinder(M.brass,1.65,2.34,.68,.094,.07,{seg:10,res:3});
   label([182,197,195,56],1.65,.585,1.145,.83,.14);
   box(M.ivory,1.65,.55,-1.05,1.02,.18,.63);
@@ -178,10 +189,10 @@ export default async function make(row) {
   }
 
   // A sheltered waiting bench, flowers, a recycling bin, and a civic notice box.
-  for (const x of [-1.88,-.96]) for (const z of [-2.035,-1.76]) box(M.navy,x,.51,z,.055,.38,.06);
-  for (const z of [-2.03,-1.91,-1.79]) box(M.wood,-1.42,.72,z,1.18,.055,.095,{uv:.65});
-  for (const x of [-1.88,-.96]) box(M.navy,x,.94,-2.07,.045,.48,.045);
-  for (const y of [.90,1.06]) box(M.wood,-1.42,y,-2.07,1.18,.11,.055,{uv:.65});
+  for (const x of [-1.88,-.96]) for (const z of [-2.14,-1.94]) box(M.navy,x,.51,z,.055,.38,.06);
+  for (const z of [-2.14,-2.04,-1.94]) box(M.wood,-1.42,.72,z,1.18,.055,.08,{uv:.65});
+  for (const x of [-1.88,-.96]) box(M.navy,x,.94,-1.925,.045,.48,.045);
+  for (const y of [.90,1.06]) box(M.wood,-1.42,y,-1.925,1.18,.11,.045,{uv:.65});
   plant(-1.86,1.94,.32,.85,true);
   plant(2.08,1.65,.32,.77,true);
   plant(.23,-2.02,.32,.84);
@@ -219,7 +230,8 @@ export default async function make(row) {
       {name:'Warm lime render',texture:0},{name:'Fine limestone paving',texture:1},
       {name:'Blue slate shingles',texture:2},{name:'Oak doors bench and gavel',texture:3},
       {name:'Opaque reflected window glass',texture:4},{name:'Korean courthouse signs and room drawings',texture:5},
-      ...[['ivory','Ivory architectural trim'],['brass','Muted civic brass'],['navy','Navy ironwork'],['sage','Sage planting'],['teal','Teal street furniture'],['clay','Terracotta pots'],['charcoal','Potting soil'],['steel','Weathered zinc'],['butter','Warm porch light'],['sage','Shrub foliage'],['blush','Small flowers']].map(([key,name])=>({name,color:rgb(P[key])}))
+      ...[['ivory','Ivory architectural trim'],['brass','Muted civic brass'],['navy','Navy ironwork'],['sage','Sage planting'],['teal','Teal street furniture'],['clay','Terracotta pots'],['charcoal','Potting soil'],['steel','Weathered zinc'],['butter','Warm porch light'],['sage','Shrub foliage'],['blush','Small flowers']].map(([key,name])=>({name,color:rgb(P[key])})),
+      {name:'Walnut gavel and entrance joinery',texture:3,color:rgb(WOODS.walnut.base).map((v,i)=>i===3?1:v/rgb(WOODS.oak.base)[i])}
     ],
     textures: [await plasterTexture(P.cream,{size:256}),await concreteTexture(P.sand,{size:128,joint:.5}),await roofTexture(P.navy,{size:256,rows:7}),await woodTexture('oak',{size:128}),await glassTexture({tint:P.sky,size:128}),await signs()],
     bake: {rays:48,far:.7,strength:.42}
