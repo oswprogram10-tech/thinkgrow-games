@@ -123,11 +123,11 @@ export default async function make(row) {
   await tex('Timber', woodTexture('oak', { size: 128, seed: 137, marks: false }));
   await tex('Glass', glassTexture({ size: 128, tint: P.sky, curtain: P.ivory }));
   await tex('Visitor centre sign', drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="100" font-family="WenQuanYi Zen Hei">
-    <rect width="512" height="100" rx="9" fill="${ink(P.teal)}"/>
+    <rect width="512" height="100" rx="9" fill="${ink(P.navy)}"/>
     <rect x="5" y="5" width="502" height="90" rx="6" fill="none" stroke="${ink(P.mint)}" stroke-width="2"/>
     <path d="M22 64L42 30L55 49L69 22L91 64Z" fill="${ink(P.cream)}"/>
     <path d="M28 71H85" stroke="${ink(P.mint)}" stroke-width="3"/>
-    <text x="295" y="49" font-size="36" text-anchor="middle" fill="${ink(P.ivory)}">국립공원 방문자센터</text>
+    <text x="299" y="52" font-size="40" text-anchor="middle" fill="${ink(P.ivory)}">국립공원 방문자센터</text>
     <text x="295" y="78" font-size="16" text-anchor="middle" fill="${ink(P.cream)}">탐방 안내 · 자연 전시 · 쉼터</text>
   </svg>`, 512, 100));
   await tex('Maps and displays', drawing(informationArt(), 256, 256));
@@ -147,9 +147,19 @@ export default async function make(row) {
     box(timber, side * 3.73, 1.77, -.5875, .075, .065, 4.78, { uv: .6 });
   }
   box(timber, 0, 1.77, -2.98, 7.47, .065, .065, { uv: .6 });
-  box(M.warmGrey, 0, .055, 2.4435, 7.92, .11, 1.515);
-  box(timber, 0, .135, 2.4435, 7.86, .05, 1.515, { uv: .75 });
-  for (let i = 0; i < 8; i++) box(M.Walnut, 0, .161, 1.77 + i * .19, 7.83, .006, .008);
+  // Leave a real opening in the front of the deck for the entrance steps.
+  const porchBack = 1.686, porchFront = D / 2, porchDepth = porchFront - porchBack;
+  for (const x of [-2.37, 2.37]) {
+    box(M.warmGrey, x, .055, (porchFront + porchBack) / 2, 3.18, .11, porchDepth);
+    box(timber, x, .135, (porchFront + porchBack) / 2, 3.15, .05, porchDepth, { uv: .75 });
+  }
+  box(M.warmGrey, 0, .055, (row.entrance.z + porchBack) / 2, 1.56, .11, row.entrance.z - porchBack);
+  box(timber, 0, .135, (row.entrance.z + porchBack) / 2, 1.59, .05, row.entrance.z - porchBack, { uv: .75 });
+  for (let i = 0; i < 8; i++) {
+    const z = 1.77 + i * .19;
+    if (z < row.entrance.z) box(M.Walnut, 0, .161, z, 7.83, .006, .008);
+    else for (const x of [-2.37, 2.37]) box(M.Walnut, x, .161, z, 3.12, .006, .008);
+  }
 
   // Four distinct roof slopes, with thick eaves, ridge and hip seams rather than a new roof silhouette.
   const zf = cz + 2.6;
@@ -201,13 +211,13 @@ export default async function make(row) {
   box(M.ivory, 0, doorY, doorZ + .012, .045, vh, .035);
   atlas(art, 0, 1.77, doorZ + .032, .86, .215, '+z', [128, 96, 128, 32]);
   box(M.cream, 0, 2.135, doorZ - .02, 1.37, .09, .15);
-  box(M.warmGrey, 0, .045, 3.10, 1.48, .09, .202);
-  box(M.cream, 0, .115, 3.015, 1.35, .05, .20);
+  box(M.warmGrey, 0, .0265, 3.138, 1.48, .053, .126);
+  box(M.cream, 0, .053, 3.027, 1.35, .106, .11);
   box(M.charcoal, 0, .165, 2.90, .96, .012, .15);
-  box(M.Walnut, -.91, 1.55, wallFront + .075, .33, .53, .08);
-  atlas(art, -.91, 1.55, wallFront + .117, .29, .46, '+z', [128, 0, 64, 96]);
-  box(M.navy, .94, 1.70, wallFront + .055, .39, .25, .08);
-  atlas(art, .94, 1.70, wallFront + .097, .35, .219, '+z', [192, 0, 64, 40]);
+  box(M.Walnut, -1.22, 1.42, 3.10, .33, .53, .08);
+  atlas(art, -1.22, 1.42, 3.142, .29, .46, '+z', [128, 0, 64, 96]);
+  box(M.navy, 1.22, 1.70, 3.10, .35, .24, .08);
+  atlas(art, 1.22, 1.70, 3.142, .31, .194, '+z', [192, 0, 64, 40]);
 
   // Long lean-to canopy and its exposed timbers follow the source building's street frontage.
   const canopy = box(roof, 0, 2.39, 2.45, 7.94, .085, Math.hypot(1.40, .24), { uv: 1.3 });
@@ -224,8 +234,8 @@ export default async function make(row) {
     transform(beam, { rotX: 9.73, about: [x, 2.37, 2.43] });
   }
   // High sign remains readable above the low veranda roof.
-  roundedBox(M.Walnut, 0, 2.81, wallFront + .105, 3.48, .62, .13, .05, soft);
-  decal(M['Visitor centre sign'], 0, 2.81, wallFront + .172, 3.34, .522, '+z');
+  roundedBox(M.Walnut, 0, 2.81, wallFront + .105, 3.76, .64, .13, .05, soft);
+  decal(M['Visitor centre sign'], 0, 2.81, wallFront + .172, 3.62, .57, '+z');
   for (const x of [-.91, .91]) {
     box(M.charcoal, x, 1.99, 2.98, .12, .23, .13);
     box(M.butter, x, 2.0, 3.053, .085, .145, .025);
@@ -263,6 +273,15 @@ export default async function make(row) {
     leaves(M.teal, x - .14, .77, z + .02, .18, .19, .19);
     leaves(M.mint, x + .13, .81, z - .02, .17, .20, .19);
   }
+  // Narrow botanical boxes fit underneath the side windows without extending the original footprint.
+  for (const s of [-1, 1]) {
+    roundedBox(timber, s * 3.875, .565, .58, .20, .17, .96, .022, soft);
+    box(M.Walnut, s * 3.875, .653, .58, .16, .012, .88);
+    for (const z of [.25, .91]) box(M.charcoal, s * 3.855, .475, z, .16, .075, .045);
+    for (const [z, mat] of [[.28, M.sage], [.58, M.mint], [.88, M.teal]]) {
+      leaves(mat, s * 3.885, .743, z, .12, .13, .155);
+    }
+  }
 
   // Useful service details on the rear: downpipes, condenser, protected cables and two roof vents.
   for (const x of [-3.65, 3.65]) {
@@ -271,6 +290,12 @@ export default async function make(row) {
     rod(M.navy, [x, .23, -3.045], [x, .18, -3.16], .042);
     for (const y of [.60, 1.65, 2.77]) box(M.steel, x, y, -3.05, .125, .035, .11);
   }
+  roundedBox(timber, 0, 1.40, -3.00, 1.02, 1.02, .085, .025, soft);
+  atlas(art, 0, 1.40, -3.044, .91, .91, '-z', [0, 0, 128, 128]);
+  box(M.navy, 0, 1.95, -3.035, 1.12, .055, .18);
+  box(M.Walnut, 0, 2.68, -2.997, .82, .34, .06);
+  box(M.charcoal, 0, 2.68, -3.031, .73, .25, .015);
+  for (const y of [2.59, 2.65, 2.71, 2.77]) box(M.cream, 0, y, -3.049, .73, .028, .035);
   box(M.warmGrey, 2.88, .60, -3.04, .78, .08, .27);
   roundedBox(M.ivory, 2.88, .93, -3.035, .72, .55, .245, .035, soft);
   cylinder(M.charcoal, 2.77, .94, -3.163, .19, .012, { axis: 'z', seg: 12, res: 10 });

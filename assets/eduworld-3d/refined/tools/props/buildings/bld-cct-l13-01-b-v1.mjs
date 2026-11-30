@@ -114,7 +114,7 @@ export default async function make(row) {
   // Original massing: a broad single rink hall with a lower front-left lobby wing.
   box(stone, 0, .08, 0, W, .16, D);
   box(brick, 0, .38, (back + mainFront) / 2, W - .18, .48, mainFront - back + .02, { uv: 1.8 });
-  box(wall, 0, 2.02, (back + mainFront) / 2, W - .24, 3.48, mainFront - back, { uv: 2.2, res: 1.4 });
+  box(wall, 0, 2.08, (back + mainFront) / 2, W - .24, 3.60, mainFront - back, { uv: 2.2, res: 1.4 });
   box(ivory, 0, .68, (back + mainFront) / 2, W - .12, .06, mainFront - back + .08);
 
   // The characteristic gable roof spans the tall hall, leaving the front lobby visible.
@@ -188,7 +188,7 @@ export default async function make(row) {
   roundedBox(teal, ex, 3.10, wingFront + .055, 4.62, .72, .14, .045, soft);
   patch(atlas, ex, 3.10, wingFront + .132, 4.48, .62, '+z', [0, 0, 512, 106]);
   box(navy, ex + .74, 2.03, wingFront + .07, .42, .38, .10);
-  patch(atlas, ex + .74, 2.03, wingFront + .128, .34, .30, '+z', [132, 278, 116, 104]);
+  patch(atlas, ex + .74, 2.03, wingFront + .128, .34, .30, '+z', [6, 278, 116, 104]);
   box(navy, ex - .88, 2.04, wingFront + .09, .18, .30, .14);
   roundedBox(brass, ex - .88, 2.04, wingFront + .175, .16, .17, .05, .018, soft);
   box(ivory, ex - .88, 2.04, wingFront + .205, .10, .11, .012);
@@ -236,16 +236,18 @@ export default async function make(row) {
   box(steel, acX - .29, .84, acZ - .30, .04, 1.15, .04);
   for (const y of [.35, .72]) box(navy, acX - .08, y, acZ - .31, .22, .025, .025);
 
-  for (const [x, z] of [[-3.55, -2.48], [2.95, -1.62]]) {
-    box(navy, x, 4.04, z, .42, .08, .42);
-    cylinder(steel, x, 4.23, z, .12, .34, tube);
-    cylinder(navy, x, 4.43, z, .19, .07, { seg: 10, res: 5 });
-    box(ivory, x, 4.10, z, .26, .035, .26);
+  const roofSurface = z => eave + roofH * (1 - Math.abs(z - roofZ) / (roofDepth / 2));
+  for (const [x, z] of [[-3.55, -3.42], [2.95, -2.62]]) {
+    const surface = roofSurface(z);
+    box(navy, x, surface + .035, z, .42, .07, .42);
+    cylinder(steel, x, surface + .17, z, .12, .24, tube);
+    cylinder(navy, x, surface + .32, z, .19, .07, { seg: 10, res: 5 });
+    box(ivory, x, surface + .077, z, .26, .035, .26);
   }
-  const tankX = 3.28, tankZ = -2.76;
-  for (const x of [tankX - .25, tankX + .25]) box(steel, x, 4.18, tankZ, .10, .36, .48);
-  cylinder(steel, tankX, 4.50, tankZ, .42, .56, { seg: 12, res: 5 });
-  for (const y of [4.24, 4.76]) cylinder(ivory, tankX, y, tankZ, .43, .035, { seg: 12, res: 5 });
+  const tankX = 3.28, tankZ = -3.80, tankBase = roofSurface(tankZ);
+  for (const x of [tankX - .25, tankX + .25]) box(steel, x, tankBase + .18, tankZ, .10, .36, .48);
+  cylinder(steel, tankX, tankBase + .28, tankZ, .42, .56, { seg: 12, res: 5 });
+  for (const y of [tankBase + .04, tankBase + .56]) cylinder(ivory, tankX, y, tankZ, .43, .035, { seg: 12, res: 5 });
   cylinder(teal, tankX, 4.8673, tankZ, .44, .062, { seg: 12, res: 5 });
 
   // Gutters and clipped downpipes follow the back corners of the hall.
