@@ -12,83 +12,87 @@ const richer = (a, amount = 1.16, light = 0.96) => {
   const mean = a.reduce((sum, v) => sum + v, 0) / a.length;
   return a.map(v => (mean + (v - mean) * amount) * light);
 };
-const green = richer(mix(P.teal, P.sage, 0.48), 1.43, 0.85);
+// Keep the foliage on the natural-green side of the palette.  The first pass
+// leaned too heavily on teal, which made the tall grasses read blue-grey in
+// the room light.  This is a soft leaf green with enough yellow warmth to
+// stay legible against the pale ground.
+const green = richer(mix(P.sage, P.mint, 0.18), 1.32, 1.0);
 
 const SPECIES = [
   {
     key: 'eragrostis-spectabilis', habit: 'airy', phase: 0.34,
-    leaf: mix(green, P.sage, 0.18), flower: richer(mix(P.lilac, P.navy, 0.45), 1.42, 0.85),
-    accent: richer(mix(P.lilac, P.navy, 0.34), 1.28, 0.87), foliage: 0.66, reach: 0.25, blade: 0.036,
+    leaf: mix(green, P.sage, 0.18), flower: richer(mix(P.lilac, P.blush, 0.35), 1.12, 1.0),
+    accent: richer(mix(P.blush, P.lilac, 0.35), 1.16, 1.0), foliage: 0.66, reach: 0.25, blade: 0.036,
     arch: 0.43, leaves: 19, wideLeaves: 15, culms: 4, wideCulms: 3, branches: 8,
     head: 'airy', headSize: 0.17, headWidth: 0.14, clumps: 2, wideClumps: 3, flowerScale: 1.0,
   },
   {
     key: 'eragrostis-curvula', habit: 'weeping', phase: 1.21,
-    leaf: richer(mix(green, P.butter, 0.13), 1.1, 0.97), flower: richer(mix(P.brass, P.sand, 0.34), 1.12, 0.98),
+    leaf: richer(mix(green, P.butter, 0.13), 1.1, 0.99), flower: richer(mix(P.brass, P.sand, 0.34), 1.12, 0.98),
     accent: mix(P.butter, P.brass, 0.34), foliage: 0.73, reach: 0.31, blade: 0.030,
     arch: 0.77, leaves: 20, wideLeaves: 16, culms: 3, wideCulms: 3, branches: 6,
     head: 'drooping', headSize: 0.13, headWidth: 0.10, clumps: 2, wideClumps: 3, flowerScale: 0.94,
   },
   {
     key: 'eragrostis-trichodes', habit: 'silk', phase: 2.03,
-    leaf: mix(green, P.sand, 0.12), flower: richer(mix(P.butter, P.clay, 0.24), 1.24, 0.93),
+    leaf: mix(green, P.sand, 0.12), flower: richer(mix(P.butter, P.clay, 0.24), 1.24, 0.96),
     accent: mix(P.brass, P.butter, 0.42), foliage: 0.64, reach: 0.28, blade: 0.031,
     arch: 0.48, leaves: 18, wideLeaves: 15, culms: 4, wideCulms: 3, branches: 7,
     head: 'silky', headSize: 0.20, headWidth: 0.17, clumps: 2, wideClumps: 3, flowerScale: 1.05,
   },
   {
     key: 'sporobolus-heterolepis', habit: 'fountain', phase: 2.78,
-    leaf: richer(mix(green, P.butter, 0.20), 1.15, 0.96), flower: richer(mix(P.clay, P.brass, 0.38), 1.16, 0.96),
+    leaf: richer(mix(green, P.butter, 0.20), 1.15, 0.98), flower: richer(mix(P.clay, P.brass, 0.38), 1.16, 0.96),
     accent: mix(P.brass, P.clay, 0.24), foliage: 0.78, reach: 0.25, blade: 0.024,
     arch: 0.67, leaves: 20, wideLeaves: 16, culms: 3, wideCulms: 3, branches: 6,
     head: 'dropseed', headSize: 0.15, headWidth: 0.11, clumps: 2, wideClumps: 3, flowerScale: 0.96,
   },
   {
     key: 'sporobolus-airoides', habit: 'upright', phase: 3.39,
-    leaf: mix(green, P.sage, 0.12), flower: richer(mix(P.sand, P.butter, 0.30), 1.16, 0.97),
+    leaf: mix(green, P.sage, 0.12), flower: richer(mix(P.sand, P.butter, 0.30), 1.16, 0.98),
     accent: mix(P.sand, P.brass, 0.27), foliage: 0.70, reach: 0.25, blade: 0.029,
     arch: 0.38, leaves: 18, wideLeaves: 15, culms: 4, wideCulms: 3, branches: 8,
     head: 'open', headSize: 0.19, headWidth: 0.15, clumps: 2, wideClumps: 3, flowerScale: 1.0,
   },
   {
     key: 'sporobolus-wrightii', habit: 'giant', phase: 4.02,
-    leaf: richer(mix(green, P.teal, 0.10), 1.15, 0.94), flower: richer(mix(P.brass, P.butter, 0.28), 1.17, 0.96),
+    leaf: richer(mix(green, P.teal, 0.10), 1.15, 0.98), flower: richer(mix(P.brass, P.butter, 0.28), 1.17, 0.96),
     accent: mix(P.sand, P.brass, 0.32), foliage: 0.67, reach: 0.29, blade: 0.037,
     arch: 0.33, leaves: 20, wideLeaves: 16, culms: 4, wideCulms: 3, branches: 9,
     head: 'open', headSize: 0.22, headWidth: 0.18, clumps: 2, wideClumps: 3, flowerScale: 1.03,
   },
   {
     key: 'festuca-glauca', habit: 'blue-cushion', phase: 4.61,
-    leaf: richer(mix(P.teal, P.sky, 0.22), 1.22, 0.94), flower: richer(mix(P.brass, P.butter, 0.25), 1.12, 0.98),
+    leaf: richer(mix(P.teal, P.sky, 0.12), 1.22, 0.98), flower: richer(mix(P.brass, P.butter, 0.25), 1.12, 0.98),
     accent: mix(P.teal, P.sage, 0.32), foliage: 0.61, reach: 0.35, blade: 0.044,
     arch: 0.68, leaves: 29, wideLeaves: 21, culms: 2, wideCulms: 2, branches: 4,
     head: 'small-spike', headSize: 0.10, headWidth: 0.065, clumps: 2, wideClumps: 3, flowerScale: 0.74,
   },
   {
     key: 'festuca-gautieri', habit: 'bear-cushion', phase: 5.11,
-    leaf: richer(mix(P.sage, P.teal, 0.08), 1.18, 0.92), flower: richer(mix(P.butter, P.brass, 0.35), 1.13, 0.97),
+    leaf: richer(mix(P.sage, P.teal, 0.08), 1.18, 0.98), flower: richer(mix(P.butter, P.brass, 0.35), 1.13, 0.97),
     accent: mix(P.sage, P.butter, 0.16), foliage: 0.57, reach: 0.34, blade: 0.051,
     arch: 0.78, leaves: 34, wideLeaves: 24, culms: 2, wideCulms: 2, branches: 4,
     head: 'small-spike', headSize: 0.10, headWidth: 0.06, clumps: 2, wideClumps: 3, flowerScale: 0.70,
   },
   {
     key: 'festuca-ovina', habit: 'sheep-cushion', phase: 5.74,
-    leaf: richer(mix(P.sage, P.mint, 0.13), 1.2, 0.93), flower: richer(mix(P.brass, P.butter, 0.30), 1.1, 0.97),
+    leaf: richer(mix(P.sage, P.mint, 0.13), 1.2, 0.98), flower: richer(mix(P.brass, P.butter, 0.30), 1.1, 0.97),
     accent: mix(P.mint, P.sage, 0.22), foliage: 0.63, reach: 0.33, blade: 0.032,
     arch: 0.64, leaves: 27, wideLeaves: 20, culms: 2, wideCulms: 2, branches: 4,
     head: 'small-spike', headSize: 0.11, headWidth: 0.07, clumps: 2, wideClumps: 3, flowerScale: 0.75,
   },
   {
     key: 'cortaderia-selloana', habit: 'pampas', phase: 0.91,
-    leaf: richer(mix(green, P.teal, 0.08), 1.17, 0.93), flower: richer(mix(P.sand, P.butter, 0.50), 1.4, 0.76),
-    accent: richer(mix(P.brass, P.butter, 0.25), 1.22, 0.88), foliage: 0.59, reach: 0.32, blade: 0.047,
+    leaf: richer(mix(green, P.sage, 0.14), 1.17, 1.0), flower: richer(mix(P.cream, P.butter, 0.42), 1.08, 1.0),
+    accent: richer(mix(P.sand, P.butter, 0.34), 1.12, 1.0), foliage: 0.59, reach: 0.32, blade: 0.047,
     arch: 0.70, leaves: 18, wideLeaves: 15, culms: 3, wideCulms: 2, branches: 0,
     head: 'plume', headSize: 0.27, headWidth: 0.18, clumps: 2, wideClumps: 3, flowerScale: 1.04,
   },
   {
     key: 'cortaderia-jubata', habit: 'pink-pampas', phase: 1.78,
-    leaf: richer(mix(green, P.sage, 0.16), 1.2, 0.93), flower: richer(mix(P.blush, P.clay, 0.45), 1.4, 0.84),
-    accent: richer(mix(P.blush, P.clay, 0.30), 1.3, 0.86), foliage: 0.61, reach: 0.31, blade: 0.044,
+    leaf: richer(mix(green, P.sage, 0.18), 1.2, 1.0), flower: richer(mix(P.blush, P.peach, 0.28), 1.12, 1.0),
+    accent: richer(mix(P.blush, P.clay, 0.30), 1.16, 1.0), foliage: 0.61, reach: 0.31, blade: 0.044,
     arch: 0.65, leaves: 17, wideLeaves: 14, culms: 3, wideCulms: 2, branches: 0,
     head: 'pink-plume', headSize: 0.28, headWidth: 0.18, clumps: 2, wideClumps: 3, flowerScale: 1.06,
   },
@@ -262,6 +266,25 @@ function headBranch(species, origin, axis, headLength, index, rng, row) {
     grain(j % 2 ? 5 : 4, p, add(p, add(mul(axis, headLength * 0.065), mul(radial, headWidth * 0.045))),
       Math.max(0.004, Math.min(0.016, headWidth * 0.095)), angle);
   }
+
+  // Purple lovegrass is identified by a light cloud of pink-purple sprays,
+  // rather than by a few isolated seed dots.  Add a handful of short,
+  // rounded side sprays around each panicle so the colour survives the
+  // game's planting-distance camera without turning the clump into a solid
+  // ball.
+  if (species.head === 'airy') {
+    const sprays = 2;
+    for (let j = 0; j < sprays; j++) {
+      const t = 0.18 + (j / (sprays - 1)) * 0.66;
+      const p = lerp(start, top, t);
+      const angle = j * 2.399963 + index * 0.67 + species.phase;
+      const radial = add(mul(across, Math.cos(angle)), mul(depth, Math.sin(angle)));
+      const reach = headWidth * (0.34 + rng() * 0.26);
+      const q = add(p, add(mul(radial, reach), mul(axis, headLength * (0.04 + rng() * 0.07))));
+      const mid = add(lerp(p, q, 0.55), mul(depth, (rng() - 0.5) * headWidth * 0.12));
+      sweep(5, [p, mid, q], [0, Math.max(0.0045, headWidth * 0.13), 0], 3, 0.52, angle);
+    }
+  }
 }
 
 function plume(species, origin, axis, length, index, rng, row) {
@@ -273,7 +296,9 @@ function plume(species, origin, axis, length, index, rng, row) {
     const p = add(origin, mul(axis, length * 1.12 * t));
     return add(p, mul(across, Math.sin(t * Math.PI) * length * 0.055));
   });
-  const radii = [0, width * 0.24, width * 0.41, width * 0.49, width * 0.37, width * 0.22, 0];
+  // A full central body gives pampas its unmistakable soft plume at a glance;
+  // the filaments below keep the edge feathery instead of boxy.
+  const radii = [0, width * 0.30, width * 0.50, width * 0.58, width * 0.45, width * 0.27, 0];
   sweep(4, centerline, radii, 6, 0.56, index * 0.23);
 
   const filaments = species.key === 'cortaderia-jubata' ? 16 : 14;
