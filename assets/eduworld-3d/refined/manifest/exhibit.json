@@ -4,6 +4,11 @@
   "refines": "c71d3d6983e77972c8ab2818ea8b9b425727f4711e9b3b103b6a0e4a09183fb8",
   "role": "exhibit"
  },
+ "model:ew3d-prop-edu-cloudtypes-001": {
+  "file": "ew3d-prop-edu-cloudtypes-001-v1.glb",
+  "refines": "0003d5fa73346678c90323e97df1ce81cbccba79f1ded0c8ab1e9da5a2867c40",
+  "role": "exhibit"
+ },
  "model:ew3d-prop-edu-dnahelix-003": {
   "file": "ew3d-prop-edu-dnahelix-003-v1.glb",
   "refines": "c41dc94c21b1c23e712a5ad4a618ef9933c5ef16cf9812e9968cb6ea088570f5",
@@ -17,6 +22,26 @@
  "model:ew3d-prop-edu-pendulum-002": {
   "file": "ew3d-prop-edu-pendulum-002-v1.glb",
   "refines": "0bdf206724495adc2895f2042e45c002bc32207b98497cee00469edbe6d1e53e",
+  "role": "exhibit"
+ },
+ "model:ew3d-prop-edu-pollination-001": {
+  "file": "ew3d-prop-edu-pollination-001-v1.glb",
+  "refines": "5ddcd6737847133802a87f219faf6dec923ad93ef1165cac840634be2d9c5fc9",
+  "role": "exhibit"
+ },
+ "model:ew3d-prop-edu-printer3d-001": {
+  "file": "ew3d-prop-edu-printer3d-001-v1.glb",
+  "refines": "cf3eb4a368f5fcb5efdcafb212a69329b29f4dc4df24728e3ab9f7c1a923f1d1",
+  "role": "exhibit"
+ },
+ "model:ew3d-prop-edu-shaketable-001": {
+  "file": "ew3d-prop-edu-shaketable-001-v1.glb",
+  "refines": "0e01573a729a5a8cbbd3101d4a5263ba68469c2adcef9b2a153f054cff3f4118",
+  "role": "exhibit"
+ },
+ "model:ew3d-prop-edu-weatherinstruments-001": {
+  "file": "ew3d-prop-edu-weatherinstruments-001-v1.glb",
+  "refines": "938905a25b9f6a2f8b051a90f31a004803a2dbc0627e55a38ab51a139ace1f07",
   "role": "exhibit"
  }
 }

@@ -46,7 +46,14 @@ export function surf(material, fn, nu = 6, nv = 6, { thick = 0 } = {}) {
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) grid.push(fn(i / nu, j / nv));
   const at = (i, j) => grid[Math.min(nv, Math.max(0, j)) * (nu + 1) + Math.min(nu, Math.max(0, i))];
   const P = [], N = [], U = [], T = [];
-  const nrm = (i, j) => norm(cross(sub(at(i + 1, j), at(i - 1, j)), sub(at(i, j + 1), at(i, j - 1))));
+  // (where the sheet pinches to a point the cross product vanishes: borrow the normal from the nearest ring in)
+  const nrm = (i, j) => {
+    for (const [di, dj] of [[0, 0], [1, 0], [-1, 0], [2, 0], [-2, 0], [0, 1], [0, -1]]) {
+      const ii = Math.min(nu, Math.max(0, i + di)), jj = Math.min(nv, Math.max(0, j + dj)), c = cross(sub(at(ii + 1, jj), at(ii - 1, jj)), sub(at(ii, jj + 1), at(ii, jj - 1)));
+      if (Math.hypot(...c) > 1e-10) return norm(c);
+    }
+    return [0, 1, 0];
+  };
   for (const side of thick > 0 ? [1, -1] : [1, -1]) {
     const base = P.length;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
