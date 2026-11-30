@@ -1296,7 +1296,7 @@ async function walkInAndOut(klass, lesson, { standIns = false, inside = null, by
     for (let guard = 0; guard < 12; guard++) {
       if (inBuilding(p)) break walk;
       const dx = point.x - p.x, dz = point.z - p.z;
-      if (Math.abs(dx) < 0.7 && Math.abs(dz) < 0.7) break; // (one move command can go 1.35: SPEED x its 0.25 s cap)
+      if (Math.abs(dx) < 0.7 && Math.abs(dz) < 0.7) break; // (one move command can go SPEED x its 0.25 s cap)
       const [code, d] = Math.abs(dx) >= Math.abs(dz) ? [dx > 0 ? 'KeyD' : 'KeyA', Math.abs(dx)] : [dz > 0 ? 'KeyS' : 'KeyW', Math.abs(dz)];
       await pulse(code, Math.max(60, Math.min(4000, (d / SPEED) * 1000)));
       p = await settled();

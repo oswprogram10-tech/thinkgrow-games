@@ -11,8 +11,8 @@
   // are, so the characters stand 1.36 to 1.42 tall. (They were drawn 1.65 times that, about 2.3, as tall as the
   // simple shapes before them: a desk came to their thighs and a room's 3-unit walls to 1.3 of them.)
   const SCALE = 1;
-  // The walk clip covers about 1.1 m (1.1 units) a second: played faster or slower with the player's speed (up to 1.8
-  // times; a player moves at Core.SPEED, faster than a walk, so the feet slide a little at full speed).
+  // The walk clip covers about 1.1 m (1.1 units) a second: played faster or slower with the player's speed (up to 2.4
+  // times; a player moves at Core.SPEED, 3.3, so the feet slide a little at full speed).
   const WALK_SPEED = 1.1;
   let loading = null, models = [];
 
@@ -64,7 +64,7 @@
         if (pace > .45) { moving = true; still = 0; } else if (pace < .15 && moving && (still += delta) > .15) moving = false;
         if (moving && waving) waving = false;
         if (!waving) fade(moving ? actions.walk : actions.idle);
-        if (actions.walk) actions.walk.timeScale = moving ? Math.max(.6, Math.min(1.8, pace / WALK_SPEED)) : 1;
+        if (actions.walk) actions.walk.timeScale = moving ? Math.max(.6, Math.min(2.4, pace / WALK_SPEED)) : 1;
         mixer.update(Math.min(delta, .1));
       },
       wave() { if (!actions.wave || waving) return; waving = true; fade(actions.wave); },

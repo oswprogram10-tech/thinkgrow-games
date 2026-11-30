@@ -134,7 +134,7 @@ test('eduworld spaces (server): an entry runs out after 12 s, when the student w
   cmd(0, { action: 'exit' });
   atDoor();
   prepared = cmd(0, { action: 'enter_prepare', instanceId: entry.asset.id });
-  for (let k = 0; k < 3; k++) { clock.t += 100; cmd(0, { action: 'move', x: entry.outward.x, z: entry.outward.z, seq: (actor(0).lastSeq || 0) + 1 }); }
+  for (let k = 0; k < 5; k++) { clock.t += 100; cmd(0, { action: 'move', x: entry.outward.x, z: entry.outward.z, seq: (actor(0).lastSeq || 0) + 1 }); }
   assert.equal(cmd(0, { action: 'enter_commit', token: prepared.token }).error, 'ENTRY_EXPIRED', 'walking away drops the entry');
   atDoor();
   prepared = cmd(0, { action: 'enter_prepare', instanceId: entry.asset.id });
