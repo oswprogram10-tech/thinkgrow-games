@@ -57,7 +57,9 @@
   const recipe=piece.recipe.piece,turn=(piece.rotation||0)*Math.PI/180;
   if(recipe==='shelf'&&FACE[piece.recipe.args?.[1]]!==undefined)return FACE[piece.recipe.args[1]]+turn;
   if(recipe==='bed'||recipe==='sofa'||recipe==='bench')return turn;
-  if(recipe==='board'||recipe==='counter'){const w=p.width/2,d=p.depth/2,near=[[b.z0+d,0],[d-b.z1,Math.PI],[b.x0+w,Math.PI/2],[w-b.x1,-Math.PI/2]].sort((a,c)=>a[0]-c[0])[0];return near[0]<=.9?near[1]:0;}
+  // (a board or counter backs onto an outer wall within 0.9 that runs along its long side: turned to a side wall, a
+  // long counter would have to fit its length into its depth and keep its boxes)
+  if(recipe==='board'||recipe==='counter'){const w=p.width/2,d=p.depth/2,long=b.x1-b.x0>=b.z1-b.z0,near=(long?[[b.z0+d,0],[d-b.z1,Math.PI]]:[[b.x0+w,Math.PI/2],[w-b.x1,-Math.PI/2]]).sort((a,c)=>a[0]-c[0])[0];return near[0]<=.9?near[1]:long?0:Math.PI/2;}
   if(recipe==='stool'){const at=(p.pieces||[]).filter(o=>o!==piece&&/^(table|counter)$/.test(o.recipe?.piece||'')).map(o=>[Math.hypot(o.x-piece.x,o.z-piece.z),o]).filter(([dist])=>dist<1.6).sort((a,c)=>a[0]-c[0])[0];
    if(at){const a=Math.atan2(at[1].x-piece.x,at[1].z-piece.z);return Math.round(a/(Math.PI/2))*(Math.PI/2);}return 0;}
   if(recipe==='table')return b.z1-b.z0>(b.x1-b.x0)*1.2?Math.PI/2:0;

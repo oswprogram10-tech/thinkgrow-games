@@ -864,3 +864,37 @@ test('eduworld people: one in a room stands breathing, waves as a talk starts, t
   assert.equal(again.people.get('my-person-1').playing(), 'idle');
   assert.equal(again.scene.children.find((g) => g.name === 'prop-my-person-1').rotation.y, 0);
 });
+
+test('eduworld refined furniture: each refined model is the catalog\'s model for its id (the pack was built with it), and furnishes rooms', () => {
+  const S = require(join(SRC, 'spaces.js')), { createHash } = require('node:crypto'), { readdirSync } = require('node:fs');
+  const R = join(ROOT, 'assets', 'eduworld-3d', 'refined'), catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  const rows = new Map(catalog.assets.map((r) => [r[f('id')], r])), dress = new Set(S.DRESS_IDS);
+  let count = 0;
+  for (const file of readdirSync(join(R, 'manifest'))) for (const [id, entry] of Object.entries(JSON.parse(readFileSync(join(R, 'manifest', file), 'utf8')))) {
+    const body = readFileSync(join(R, entry.file)), row = rows.get(id);
+    assert.ok(row && dress.has(id), id + ' furnishes rooms');
+    assert.equal(createHash('sha256').update(body).digest('hex'), row[f('hash')], id + ': rebuild the asset pack with the refined file');
+    assert.equal(body.length, row[f('bytes')], id);
+    assert.ok(body.length <= 700 * 1024, id + ' at most 700 KB');
+    count++;
+  }
+  assert.ok(count >= 96, 'every furnishing role but the exhibits');
+});
+
+test('eduworld view: a long counter by a side wall stays along its length (it backs only onto a wall along its long side) and is dressed', async () => {
+  const catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  let THREE;
+  const specOf = (id) => { const r = catalog.assets.find((a) => a[f('id')] === id); return r ? { id, glb: { hash: r[f('hash')], modelScale: 1 }, collision: { width: r[f('collisionWidth')], depth: r[f('collisionDepth')] } } : null; };
+  const assets = { get: specOf, loadModel: () => Promise.resolve({ meshes: [new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial())] }) };
+  const made = interiorView({ assets }); THREE = made.THREE;
+  // a shop 7 x 7: the counter (1.9 x 0.7, long along x) is 0.45 from the east wall and 1.35 from the south wall
+  const room = cafeRoom({ id: 'gen-counter', width: 7, depth: 7, rooms: [{ id: 'r1', use: 'shop', x: 0, z: 0, width: 7, depth: 7 }],
+    pieces: [{ id: 'sales-counter', source: 'generated', x: 2.1, z: 1.8, width: 1.9, depth: 0.7, rotation: 0, recipe: { piece: 'counter', args: [1.9, 0.7] } }],
+    boxes: [...cafeRoom().boxes, { name: 'sales-counter', x: 2.1, z: 1.8, width: 1.9, depth: 0.7, height: 0.95, color: '#A8C3B5' }] });
+  const view = new made.V(), model = view.boxModel(room);
+  await new Promise((done) => setImmediate(done));
+  assert.equal(model.props['sales-counter'], 'ready', 'a checkout counter, not the box');
+  const mesh = model.scene.children.find((g) => g.name === 'prop-sales-counter').children[0], q = new THREE.Quaternion();
+  mesh.matrix.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+  assert.ok(Math.abs(new THREE.Euler().setFromQuaternion(q, 'YXZ').y) < 1e-6, 'not turned to the side wall');
+});
