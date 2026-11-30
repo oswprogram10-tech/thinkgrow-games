@@ -47,9 +47,9 @@ export default async function make({ w: W, d: D, h: H }) {
 
   // Main mass and the original broad gable. The roof is the catalog envelope; its slight
   // slab allowance is kept inside the viewer's size tolerance.
-  roundedBox(WALL, 0, 1.45, 0, W - 0.18, 2.82, D - 0.20, 0.075, { uv: 1.1, res: 0.85, seg: 3 });
+  box(WALL, 0, 1.45, 0, W - 0.18, 2.82, D - 0.20, { uv: 1.1 });
   box(TILE, 0, 0.055, 0, W - 0.10, 0.11, D - 0.12, { uv: 0.8 });
-  prism(ROOF, WALL, 0, 2.84, 0, W, D, H - 2.84 - 0.035, { ridge: 'x', slab: 0.08, uv: 1.25, res: 0.7 });
+  prism(ROOF, WALL, 0, 2.84, 0, W, D, H - 2.84 - 0.035, { ridge: 'x', slab: 0.08, uv: 1.25, res: 1.45 });
 
   // Front porch canopy: a broad, low echo of the source model's projecting awning.
   roundedBox(ROOF, 0, 2.43, 2.82, 5.72, 0.13, 0.54, 0.035, { uv: 0.8, res: 0.35, seg: 2 });

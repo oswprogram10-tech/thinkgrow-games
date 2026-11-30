@@ -93,6 +93,13 @@ export default async function make(row) {
     b('trim', x, 1.70, 3.54, 0.16, 3.08, 0.18);
     b('teal', x, 0.41, 3.555, 0.19, 0.50, 0.20);
   }
+  for (const x of [-1.18, 1.18]) {
+    decal(M.yellow, x, 0.41, 3.657, 0.145, 0.28, '+z');
+    for (const y of [0.32, 0.41, 0.50]) {
+      transform(decal(M.dark, x, y, 3.658, 0.13, 0.033, '+z'),
+        { rotZ: -32, about: [x, y, 3.658] });
+    }
+  }
   b('wall', 0, 3.115, 3.54, 7.04, 0.41, 0.19, { uv: 2 });
   b('trim', 0, 3.29, 3.58, 7.18, 0.11, 0.23);
 
@@ -139,6 +146,8 @@ export default async function make(row) {
   }
   for (const x of [-2.16, 0, 2.16]) windowAt(x, -3.57, '-z', 1.46);
   stamp(0, 2.955, -3.596, 1.1, 0.45, '-z', [384, 168, 128, 88]);
+  b('trim', 3.495, 1.10, 1.90, 0.030, 0.38, 1.02);
+  stamp(3.512, 1.10, 1.90, 0.94, 0.30, '+x', [352, 108, 160, 52]);
 
   // The original far-left personnel door stays exactly at the catalog entrance.
   const doorX = row.entrance.x, doorZ = row.entrance.z;
@@ -219,10 +228,14 @@ export default async function make(row) {
   b('steel', 1.99, 1.29, -2.77, 0.19, 0.035, 0.06);
   b('dark', 2.80, 1.13, -2.77, 0.29, 0.18, 0.30);
   b('steel', 2.80, 1.24, -2.77, 0.43, 0.07, 0.18);
-  b('mint', -1.84, 0.58, 2.35, 0.52, 0.83, 0.45);
+  b('mint', -1.84, 0.61, 2.35, 0.52, 0.77, 0.45);
+  b('dark', -1.84, 0.60, 2.582, 0.46, 0.67, 0.014);
   for (const y of [0.34, 0.57, 0.80]) {
-    b('steel', -1.84, y, 2.584, 0.36, 0.025, 0.018);
+    b('teal', -1.84, y + 0.035, 2.596, 0.43, 0.18, 0.02);
+    b('steel', -1.84, y + 0.055, 2.615, 0.24, 0.03, 0.018);
   }
+  for (const x of [-2.02, -1.66]) for (const z of [2.18, 2.52])
+    b('dark', x, 0.1925, z, 0.075, 0.065, 0.075);
   // Extinguisher and waste sorting at the edge of the work bays.
   tube('clay', 1.20, 0.64, 3.38, 0.085, 0.40);
   b('dark', 1.20, 0.87, 3.38, 0.12, 0.07, 0.05);

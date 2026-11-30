@@ -58,18 +58,18 @@ export default async function make(row) {
   B(GLASS, doorX, 1.62, front + 0.13, 0.60, 1.08, 0.025);
   B(WALL, doorX, 0.73, front + 0.14, 0.60, 0.72, 0.04);
   B(RAIL, doorX + 0.22, 1.24, front + 0.17, 0.29, 0.045, 0.06);
-  B(PALETTE.butter ? WALL : WALL, doorX - 0.48, 2.16, front + 0.10, 0.085, 0.12, 0.055);
+  B(9, doorX - 0.48, 2.16, front + 0.10, 0.085, 0.12, 0.055);
   // Door landing and shallow accessible step, all kept within the original footprint.
   B(CONCRETE, doorX, 0.32, 2.80, 1.12, 0.08, 0.42);
   B(CONCRETE, doorX, 0.18, 2.91, 1.12, 0.08, 0.20);
   // Compact canopy and Korean garage sign, directly above the entry.
   B(RAIL, doorX, 2.91, 2.87, 1.72, 0.09, 0.33);
-  B(WALL, doorX, 3.025, 2.90, 1.56, 0.35, 0.055);
-  decal(MAIN_SIGN, doorX, 3.025, 2.933, 1.48, 0.29, '+z');
+  B(WALL, doorX, 3.025, 3.005, 1.88, 0.38, 0.055);
+  decal(MAIN_SIGN, doorX, 3.025, 3.038, 1.80, 0.32, '+z');
   B(RAIL, doorX - 0.60, 2.20, front + 0.13, 0.07, 0.12, 0.05); // warm LED sconce
   // Original's prominent P marker retained at the left front, now a legible parking sign.
-  B(RAIL, -2.63, 1.05, 2.80, 0.52, 0.58, 0.09);
-  decal(WAYFINDING, -2.63, 1.05, 2.852, 0.44, 0.50, '+z');
+  B(RAIL, -2.63, 1.05, 2.80, 0.64, 0.68, 0.09);
+  decal(WAYFINDING, -2.63, 1.05, 2.852, 0.56, 0.60, '+z');
 
   // Painted parking bays and directional guidance on both open decks.
   for (const y of [0.286, 1.716]) {
@@ -82,20 +82,20 @@ export default async function make(row) {
   // Two small pastel compact cars, parked behind the rails on the decks.
   const car = (x, yBase, z, bodyColor) => {
     const baseY = yBase;
-    B(bodyColor, x, baseY + 0.34, z, 1.34, 0.48, 2.18);
-    B(bodyColor, x, baseY + 0.67, z - 0.12, 1.06, 0.34, 1.14);
-    B(GLASS, x, baseY + 0.69, z - 0.12, 0.94, 0.24, 1.02);
-    B(WALL, x, baseY + 0.13, z + 1.05, 0.96, 0.14, 0.035); // rear light strip
-    B(PALETTE.ivory ? WALL : WALL, x, baseY + 0.13, z - 1.05, 0.96, 0.14, 0.035);
-    for (const dx of [-0.68, 0.68]) for (const dz of [-0.68, 0.68])
-      cylinder(RAIL, x + dx, baseY + 0.22, z + dz, 0.22, 0.12, { axis: 'x', seg: 10, res: 0.3 });
+    B(bodyColor, x, baseY + 0.36, z, 1.40, 0.52, 2.28);
+    B(bodyColor, x, baseY + 0.70, z - 0.12, 1.12, 0.36, 1.18);
+    B(GLASS, x, baseY + 0.72, z - 0.12, 1.00, 0.26, 1.06);
+    B(9, x, baseY + 0.15, z + 1.12, 0.92, 0.11, 0.04); // red rear light strip
+    B(9, x, baseY + 0.15, z - 1.12, 0.92, 0.11, 0.04); // warm front lamps
+    for (const dx of [-0.71, 0.71]) for (const dz of [-0.72, 0.72])
+      cylinder(8, x + dx, baseY + 0.23, z + dz, 0.23, 0.13, { axis: 'x', seg: 10, res: 0.3 });
     for (const dx of [-0.70, 0.70]) {
       B(WALL, x + dx, baseY + 0.37, z - 1.08, 0.075, 0.12, 0.035);
       B(WALL, x + dx, baseY + 0.37, z + 1.08, 0.075, 0.12, 0.035);
     }
   };
-  car(1.42, 0.28, -0.35, 6);
-  car(-1.55, 1.80, -0.30, 7);
+  car(1.22, 0.28, 0.52, 6);
+  car(-1.42, 1.80, -0.28, 7);
 
   // Entrance barrier, ticket post and an easy-to-read floor guide beside the drive aisle.
   B(RAIL, 0.45, 0.64, 2.38, 0.26, 0.70, 0.28);
@@ -114,7 +114,7 @@ export default async function make(row) {
   // Small entry-side planter, low bin and a modest bicycle hoop; the street door stays clear.
   B(RAIL, 2.72, 0.19, 2.42, 0.72, 0.32, 0.42);
   B(WALL, 2.72, 0.39, 2.42, 0.60, 0.10, 0.32);
-  for (let x = 2.48; x <= 2.96; x += 0.16) cylinder(6, x, 0.72, 2.42, 0.10, 0.54, { axis: 'y', seg: 8, res: 0.4 });
+  for (let x = 2.48; x <= 2.96; x += 0.16) cylinder(10, x, 0.72, 2.42, 0.10, 0.54, { axis: 'y', seg: 8, res: 0.4 });
   B(RAIL, 3.13, 0.40, 1.88, 0.34, 0.72, 0.32); // recycling bin
   B(WALL, 3.13, 0.80, 1.88, 0.20, 0.08, 0.20);
   for (const z of [1.55, 1.92]) cylinder(RAIL, 2.10, 0.38, z, 0.035, 0.55, { axis: 'y', seg: 8, res: 0.3 });
@@ -134,14 +134,17 @@ export default async function make(row) {
       { name: 'Korean garage sign', texture: 4 },
       { name: 'Parking wayfinding', texture: 5 },
       { name: 'Mint compact', color: [0.62, 0.76, 0.65, 1] },
-      { name: 'Apricot compact', color: [0.82, 0.60, 0.47, 1] },
+      { name: 'Apricot compact', color: [0.90, 0.48, 0.31, 1] },
+      { name: 'Rubber and dark trim', color: [0.22, 0.25, 0.25, 1] },
+      { name: 'Golden light', color: [0.98, 0.76, 0.38, 1] },
+      { name: 'Leaf green', color: [0.38, 0.57, 0.38, 1] },
     ],
     textures: [
       await plasterTexture(PALETTE.cream, { seed: 321, size: 128 }),
       await concreteTexture([190, 188, 176], { joint: 3, seed: 322, size: 128 }),
       await paintTexture([100, 151, 151], { seed: 323, size: 128 }),
       await glassTexture({ tint: [167, 199, 210], seed: 324, size: 128 }),
-      await labelTexture([{ text: '주차빌딩', size: 43, color: '#fffaf0' }, { text: '24시간 운영', size: 23, color: '#f6dfad' }], { width: 360, height: 140, paper: '#5c8888', border: '#eee2c5', radius: 8, out: [256, 112] }),
+      await labelTexture([{ text: '주차빌딩', size: 52, color: '#fffaf0' }, { text: '24시간 운영  ·  12-3', size: 22, color: '#f6dfad' }], { width: 360, height: 140, paper: '#527e80', border: '#eee2c5', radius: 8, out: [256, 112] }),
       await labelTexture([{ text: 'P', size: 84, color: '#fffaf0' }, { text: '1F · 2F', size: 23, color: '#e8f0dd' }], { width: 240, height: 180, paper: '#5c8888', border: '#eee2c5', radius: 12, out: [128, 96] }),
     ],
     bake: { rays: 40, far: 0.8, strength: 0.50 },
