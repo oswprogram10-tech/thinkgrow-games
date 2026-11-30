@@ -129,7 +129,7 @@ function makeSideWindow(side, z, y, w, h, withBooks = false) {
   box(M.cream, x + side * 0.09, y, z + w / 2 + 0.015, 0.045, h + 0.03, 0.055);
   box(M.timber, x + side * 0.11, y - h / 2 - 0.05, z, 0.10, 0.12, w + 0.18);
   box(M.cream, x + side * 0.11, y + h / 2 + 0.025, z, 0.09, 0.06, w + 0.12);
-  box(M.timber, x + side * 0.11, y, z, 0.16, 0.035, w - 0.08);
+  box(M.timber, x + side * 0.11, y, z, 0.10, 0.035, w - 0.08);
 }
 
 function makePipe(x, z, wallX = false, top = 4.16) {
