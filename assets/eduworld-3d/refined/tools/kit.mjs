@@ -46,15 +46,80 @@ export function roundedBox(material, cx, cy, cz, w, h, d, r, { seg = 3, res = 0.
   parts.push(part); return part;
 }
 
-/** A flat quad facing +y (lying on a surface) or +z, for stickers and labels; uv 0..1 over it. */
+/** A flat quad for stickers, labels, signs and printed faces; uv 0..1 over it (the image upright as you face it).
+ * facing: 'up' (lying on a surface, read from the front), '+z' (or 'front'), '-z', '+x', '-x'. */
 export function decal(material, cx, cy, cz, w, h, facing = 'up') {
-  const P = facing === 'up'
-    ? [cx - w / 2, cy, cz + h / 2, cx + w / 2, cy, cz + h / 2, cx + w / 2, cy, cz - h / 2, cx - w / 2, cy, cz - h / 2]
-    : [cx - w / 2, cy - h / 2, cz, cx + w / 2, cy - h / 2, cz, cx + w / 2, cy + h / 2, cz, cx - w / 2, cy + h / 2, cz];
-  const n = facing === 'up' ? [0, 1, 0] : [0, 0, 1];
-  const part = { material, positions: P, normals: [...n, ...n, ...n, ...n], uvs: [0, 1, 1, 1, 1, 0, 0, 0], indices: [0, 1, 2, 0, 2, 3], decal: true,
-    box: { min: [cx - w / 2, cy - 0.001, cz - 0.001], max: [cx + w / 2, cy + 0.001, cz + 0.001] } };
-  parts.push(part); return part;
+  // corners as (right, up) in the quad's own plane, then placed by facing
+  const frames = {
+    up: { r: [1, 0, 0], u: [0, 0, -1], n: [0, 1, 0] }, '+z': { r: [1, 0, 0], u: [0, 1, 0], n: [0, 0, 1] }, front: { r: [1, 0, 0], u: [0, 1, 0], n: [0, 0, 1] },
+    '-z': { r: [-1, 0, 0], u: [0, 1, 0], n: [0, 0, -1] }, '+x': { r: [0, 0, -1], u: [0, 1, 0], n: [1, 0, 0] }, '-x': { r: [0, 0, 1], u: [0, 1, 0], n: [-1, 0, 0] },
+  };
+  const f = frames[facing]; if (!f) throw Error('decal facing ' + facing);
+  const at = (a, b) => [0, 1, 2].map((k) => [cx, cy, cz][k] + f.r[k] * a * w / 2 + f.u[k] * b * h / 2);
+  const P = [...at(-1, -1), ...at(1, -1), ...at(1, 1), ...at(-1, 1)];
+  const part = { material, positions: P, normals: [...f.n, ...f.n, ...f.n, ...f.n], uvs: [0, 1, 1, 1, 1, 0, 0, 0], indices: [0, 1, 2, 0, 2, 3], decal: true };
+  part.box = boundsOf(P); parts.push(part); return part;
+}
+
+/** A cylinder (or a tube with `inner`), centred at (cx, cy, cz), along `axis` ('y', 'x' or 'z'); `bevel` rounds the
+ * rims; `caps` closes the ends. uv: around (0..1 per circumference / uv metres) and along. */
+export function cylinder(material, cx, cy, cz, radius, length, { axis = 'y', seg = 20, bevel = 0, caps = true, uv = 1, res = 0.1 } = {}) {
+  const P = [], N = [], U = [], I = [], half = length / 2, b = Math.min(bevel, radius * 0.9, half * 0.9);
+  // the profile from the bottom centre to the top centre: (radius, height, normal r, normal h)
+  const prof = [];
+  if (caps) prof.push([0, -half, 0, -1]);
+  if (b > 0) { for (let i = 0; i <= 3; i++) { const a = (Math.PI / 2) * (i / 3); prof.push([radius - b + Math.sin(a) * b, -half + b - Math.cos(a) * b, Math.sin(a), -Math.cos(a)]); } }
+  else { if (caps) prof.push([radius, -half, 0, -1]); prof.push([radius, -half, 1, 0]); }
+  const n = Math.max(1, Math.ceil((length - 2 * b) / res));
+  for (let i = b > 0 ? 1 : 1; i < n; i++) prof.push([radius, -half + b + ((length - 2 * b) * i) / n, 1, 0]);
+  if (b > 0) { for (let i = 0; i <= 3; i++) { const a = (Math.PI / 2) * (i / 3); prof.push([radius - b + Math.cos(a) * b, half - b + Math.sin(a) * b, Math.cos(a), Math.sin(a)]); } }
+  else { prof.push([radius, half, 1, 0]); if (caps) prof.push([radius, half, 0, 1]); }
+  if (caps) prof.push([0, half, 0, 1]);
+  const place = (x, y, z) => (axis === 'y' ? [x, y, z] : axis === 'x' ? [y, x, z] : [x, z, y]);
+  for (const [r, h, nr, nh] of prof) for (let s = 0; s <= seg; s++) {
+    const a = (s / seg) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), p = place(r * c, h, r * sn), q = place(nr * c, nh, nr * sn);
+    P.push(cx + p[0], cy + p[1], cz + p[2]); N.push(...q);
+    U.push(nh !== 0 && nr === 0 ? (r * c) / uv + 0.5 : (s / seg) * (2 * Math.PI * radius) / uv, nh !== 0 && nr === 0 ? (r * sn) / uv + 0.5 : h / uv);
+  }
+  for (let j = 0; j < prof.length - 1; j++) for (let s = 0; s < seg; s++) {
+    const k = j * (seg + 1) + s, quad = [k, k + 1, k + seg + 2, k + seg + 1];
+    I.push(...(axis === 'x' ? [quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]] : [quad[0], quad[2], quad[1], quad[0], quad[3], quad[2]]));
+  }
+  const part = { material, positions: P, normals: N, uvs: U, indices: I }; part.box = boundsOf(P); parts.push(part); return part;
+}
+
+/** Turns a part about a point (degrees, about y then x then z) and moves it; its box follows. */
+export function transform(part, { rotY = 0, rotX = 0, rotZ = 0, about = [0, 0, 0], move = [0, 0, 0] } = {}) {
+  const [y, x, z] = [rotY, rotX, rotZ].map((d) => (d * Math.PI) / 180);
+  const turn = (v) => {
+    let [a, b, c] = v;
+    [a, c] = [a * Math.cos(y) + c * Math.sin(y), -a * Math.sin(y) + c * Math.cos(y)];
+    [b, c] = [b * Math.cos(x) - c * Math.sin(x), b * Math.sin(x) + c * Math.cos(x)];
+    [a, b] = [a * Math.cos(z) - b * Math.sin(z), a * Math.sin(z) + b * Math.cos(z)];
+    return [a, b, c];
+  };
+  for (let i = 0; i < part.positions.length; i += 3) {
+    const p = turn([0, 1, 2].map((k) => part.positions[i + k] - about[k]));
+    for (let k = 0; k < 3; k++) part.positions[i + k] = p[k] + about[k] + move[k];
+    const n = turn(part.normals.slice(i, i + 3)); for (let k = 0; k < 3; k++) part.normals[i + k] = n[k];
+  }
+  part.box = boundsOf(part.positions); return part;
+}
+
+function boundsOf(P) {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], P[i + k]); max[k] = Math.max(max[k], P[i + k]); }
+  for (let k = 0; k < 3; k++) if (max[k] - min[k] < 0.002) { min[k] -= 0.001; max[k] += 0.001; }
+  return { min, max };
+}
+
+/** The size of everything built so far against the catalog row's (width x, depth z, height y, metres); a line to print. */
+export function sizeCheck(row) {
+  const all = parts.filter((p) => !p.decal).map((p) => p.box);
+  const min = [0, 1, 2].map((k) => Math.min(...all.map((b) => b.min[k]))), max = [0, 1, 2].map((k) => Math.max(...all.map((b) => b.max[k])));
+  const got = { w: max[0] - min[0], h: max[1] - min[1], d: max[2] - min[2] }, f = (v) => v.toFixed(3);
+  const off = ['w', 'd', 'h'].filter((k) => Math.abs(got[k] - row[k]) > Math.max(0.03, row[k] * 0.04));
+  return { ok: !off.length && Math.abs(min[1]) < 0.005, line: `${f(got.w)} x ${f(got.d)} x ${f(got.h)} (catalog ${row.w} x ${row.d} x ${row.h}), floor at ${f(min[1])}${off.length ? '  OFF: ' + off.join(',') : ''}` };
 }
 
 // ---- ambient occlusion: rays over each point's hemisphere against the parts' boxes and the floor
@@ -84,7 +149,7 @@ export function bakeOcclusion({ rays = 48, far = 0.3, strength = 0.55, floor = t
       let shut = 0;
       for (const [a, b, c] of dirs) {
         const d = [0, 1, 2].map((k) => x[k] * a + y[k] * b + n[k] * c);
-        if ((floor && d[1] < 0 && -o[1] / d[1] < far) || boxes.some((box) => hits(o, d, box, far))) shut++;
+        if ((floor && d[1] < 0 && -o[1] / d[1] < far) || boxes.some((box) => box !== part.box && hits(o, d, box, far))) shut++; // (each part is convex: never its own shade)
       }
       const ao = 1 - strength * (shut / rays);
       C.push(ao, ao, ao);

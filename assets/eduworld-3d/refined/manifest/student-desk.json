@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-student-desk-001-v1": {
+  "file": "ew3d-interior-200-student-desk-001-v1.glb",
+  "refines": "4d4fa9b1d9e397ab23007ce393d53a0eacdc3261a8aa5cb17c5eb21f595bc7a2",
+  "role": "student-desk"
+ },
+ "model:ew3d-interior-200-student-desk-002-v1": {
+  "file": "ew3d-interior-200-student-desk-002-v1.glb",
+  "refines": "11070a9e0fa8537f45e52776efe4a4372f23e3d0b34c0701e4b1237e62a7a204",
+  "role": "student-desk"
+ },
+ "model:ew3d-interior-200-student-desk-003-v1": {
+  "file": "ew3d-interior-200-student-desk-003-v1.glb",
+  "refines": "d9a0c5838699c2a7ddbdd3ac8b7ece8d9ce88a30adce83a0738101e35aa31bae",
+  "role": "student-desk"
+ }
+}
