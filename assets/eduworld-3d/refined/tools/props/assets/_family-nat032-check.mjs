@@ -26,7 +26,15 @@ function glb(file) {
   return { bytes, json: JSON.parse(bytes.toString('utf8', 20, 20 + length)), bin: 28 + length };
 }
 
-if (mode === 'build') {
+if (mode === 'geometry') {
+  const { reset, allParts } = await import('../../kit.mjs');
+  const make = (await import('./_family-nat032.mjs')).default;
+  for (const row of chosen) {
+    reset();
+    await make(row);
+    console.log(`${row.name}: ${allParts().reduce((sum, part) => sum + part.positions.length / 3, 0)} points`);
+  }
+} else if (mode === 'build') {
   for (const row of chosen) command('build.mjs', ['--asset', row.id], tools);
 } else if (mode === 'render' || mode === 'originals') {
   const items = [];

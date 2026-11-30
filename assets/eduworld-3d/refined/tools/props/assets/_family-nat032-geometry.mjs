@@ -39,6 +39,8 @@ const OUTLINES = {
   kidney: [[0, 0], [-.26, .05], [-.48, .25], [-.54, .51], [-.46, .78], [-.28, .98], [-.12, 1], [0, .77], [.12, 1], [.28, .98], [.46, .78], [.54, .51], [.48, .25], [.26, .05]],
   heart: [[0, .13], [-.23, 0], [-.44, .06], [-.52, .27], [-.44, .53], [-.26, .78], [0, 1], [.26, .78], [.44, .53], [.52, .27], [.44, .06], [.23, 0]],
   trilobe: [[0, 0], [-.3, .07], [-.54, .31], [-.53, .53], [-.35, .66], [-.21, .55], [-.26, .82], [-.12, 1], [.12, 1], [.26, .82], [.21, .55], [.35, .66], [.53, .53], [.54, .31], [.3, .07]],
+  divided: [[0, 0], [-.48, .24], [-.48, .57], [-.19, .48], [-.14, 1], [.14, 1], [.19, .48], [.48, .57], [.48, .24]],
+  lobule: [[0, 0], [-.52, .24], [-.48, .59], [-.20, .57], [-.17, .91], [0, 1], [.17, .91], [.20, .57], [.48, .59], [.52, .24]],
   scallop: [[0, 0], [-.32, .08], [-.46, .28], [-.38, .4], [-.53, .57], [-.43, .77], [-.26, .72], [-.21, .95], [0, 1], [.21, .95], [.26, .72], [.43, .77], [.53, .57], [.38, .4], [.46, .28], [.32, .08]],
   notch: [[0, 0], [-.25, .15], [-.48, .48], [-.46, .83], [-.22, 1], [0, .86], [.22, 1], [.46, .83], [.48, .48], [.25, .15]],
   ruffled: [[0, 0], [-.27, .1], [-.39, .2], [-.35, .3], [-.51, .42], [-.44, .53], [-.5, .65], [-.35, .76], [-.32, .86], [0, 1], [.32, .86], [.35, .76], [.5, .65], [.44, .53], [.51, .42], [.35, .3], [.39, .2], [.27, .1]],
@@ -61,7 +63,15 @@ export function leaf(material, start, end, width, { shape = 'oval', normal = [0,
     if (dot(a, n) > 0) indices.push(top, i, j, bottom, j, i);
     else indices.push(top, j, i, bottom, i, j);
   }
-  return mesh(material, vertices, uv, indices);
+  const part = mesh(material, vertices, uv, indices);
+  // Thin leaves share their rim vertices with the underside. Bias the rim
+  // normals toward the upper surface so a paper-thin edge does not get the
+  // dark, swollen shading of an upholstered cushion.
+  for (let i = 0; i < outline.length; i++) {
+    const softened = unit(add(mul(part.normals.slice(i * 3, i * 3 + 3), .38), mul(n, .86)));
+    part.normals.splice(i * 3, 3, ...softened);
+  }
+  return part;
 }
 
 /** Tapered stem or flower spur. Only 4–6 sides, and shared vertices along the curve. */
@@ -72,7 +82,7 @@ export function tube(material, path, radii, sides = 5) {
     const { u, v } = frame(tangent), radius = Array.isArray(radii) ? radii[i] : radii;
     for (let j = 0; j < sides; j++) {
       const a = j * Math.PI * 2 / sides;
-      vertices.push(add(path[i], add(mul(u, Math.cos(a) * radius), mul(v, Math.sin(a) * radius)));
+      vertices.push(add(path[i], add(mul(u, Math.cos(a) * radius), mul(v, Math.sin(a) * radius))));
       uv.push([j / sides, i / (path.length - 1)]);
       if (i) {
         const p = (i - 1) * sides + j, q = (i - 1) * sides + (j + 1) % sides;
@@ -119,7 +129,7 @@ export function bell(material, insideMaterial, centre, direction, radius, length
   const vertices = [], uv = [], indices = [];
   for (let i = 0; i < profile.length; i++) for (let j = 0; j < sides; j++) {
     const [t, r] = profile[i], a = j * Math.PI * 2 / sides;
-    const scallop = i === 4 || i === 5 ? Math.cos(a * lobes) * .035 : 0;
+    const scallop = i === 4 || i === 5 ? Math.cos(a * lobes) * .065 : 0;
     vertices.push(add(centre, add(mul(n, (t + scallop) * length), add(mul(u, Math.cos(a) * r * radius), mul(v, Math.sin(a) * r * radius)))));
     uv.push([j / sides, 1 - t]);
     if (i) {
