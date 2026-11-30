@@ -17,7 +17,7 @@ for (const path of process.argv.slice(2)) {
   }
   const gate = primitives.find(p => gltf.materials[p.material].name === 'Front entrance gate doors');
   const gateBounds = gate ? gltf.accessors[gate.attributes.POSITION] : null;
-  const result = { path, bytes: buf.length, KB: +(buf.length / 1024).toFixed(2), points: positions.reduce((sum, a) => sum + a.count, 0), textures: (gltf.textures ?? []).length, images, min, max, size: { w: max[0] - min[0], d: max[2] - min[2], h: max[1] - min[1] }, gate: gateBounds && { min: gateBounds.min, max: gateBounds.max } };
+  const result = { path, bytes: buf.length, KB: +(buf.length / 1024).toFixed(2), points: positions.reduce((sum, a) => sum + a.count, 0), byMaterial: primitives.map(p => ({ material: gltf.materials[p.material].name, points: gltf.accessors[p.attributes.POSITION].count })), textures: (gltf.textures ?? []).length, images, min, max, size: { w: max[0] - min[0], d: max[2] - min[2], h: max[1] - min[1] }, gate: gateBounds && { min: gateBounds.min, max: gateBounds.max } };
   console.log(JSON.stringify(result, null, 2));
   if (path.includes('/refined/') && (result.points > 10000 || result.bytes > 450 * 1024 || result.textures > 6 || images.some(i => i.width > 256 || i.height > 256))) process.exitCode = 1;
 }

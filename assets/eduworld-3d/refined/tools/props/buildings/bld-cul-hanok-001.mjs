@@ -1,12 +1,56 @@
 // A single raised seodang hall, paljak roof and walled front courtyard, as in the original.
 // The gate's outer door plane is the catalog entrance: (0, 0, +2.45), facing +z.
-import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, box as kitBox, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, WOODS, woodTexture, plasterTexture, roofTexture, concreteTexture, glassTexture, drawing } from '../../style.mjs';
 
 const rgb = c => [...c.map(v => v / 255), 1];
 const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = a => { const n = Math.hypot(...a) || 1; return a.map(v => v / n); };
+function box(...args) { const p = kitBox(...args); p.solidBox = true; return p; }
+
+// Drop only rectangular faces completely enclosed by another opaque, axis-aligned solid.
+function omitBuriedFaces() {
+  const solids = allParts().filter(p => p.solidBox);
+  for (const p of solids) {
+    if (p.positions.length !== 72) continue;
+    const positions = [], normals = [], uvs = [], indices = [];
+    for (let face = 0; face < 6; face++) {
+      const start = face * 4, n = p.normals.slice(start * 3, start * 3 + 3);
+      const pts = Array.from({ length: 4 }, (_, i) => p.positions.slice((start + i) * 3, (start + i) * 3 + 3));
+      const center = [0, 1, 2].map(k => pts.reduce((s, v) => s + v[k] / 4, 0));
+      const hidden = solids.some(q => q !== p && pts.every(v => v.every((x, k) => {
+        const sample = x * 0.9999 + center[k] * 0.0001 + n[k] * 0.0003;
+        return sample >= q.box.min[k] && sample <= q.box.max[k];
+      })));
+      if (hidden) continue;
+      const base = positions.length / 3;
+      for (let i = 0; i < 4; i++) {
+        positions.push(...pts[i]); normals.push(...p.normals.slice((start + i) * 3, (start + i) * 3 + 3));
+        uvs.push(...p.uvs.slice((start + i) * 2, (start + i) * 2 + 2));
+      }
+      const original = p.indices.slice(face * 6, face * 6 + 6);
+      indices.push(...original.map(i => i - start + base));
+    }
+    p.positions = positions; p.normals = normals; p.uvs = uvs; p.indices = indices;
+  }
+}
+
+// Solid-colour bevels, foliage poles and cylinder caps can share identical vertices.
+// Textured surfaces keep their face-specific UVs untouched.
+function weldSolidColors(materials) {
+  for (const p of allParts()) {
+    if (materials[p.material].texture !== undefined) continue;
+    const positions = [], normals = [], uvs = [], remap = [], seen = new Map();
+    for (let i = 0; i < p.positions.length / 3; i++) {
+      const v = p.positions.slice(i * 3, i * 3 + 3), n = p.normals.slice(i * 3, i * 3 + 3);
+      const key = [...v, ...n].map(x => Math.round(x * 1e6)).join(',');
+      if (!seen.has(key)) { seen.set(key, positions.length / 3); positions.push(...v); normals.push(...n); uvs.push(0, 0); }
+      remap.push(seen.get(key));
+    }
+    p.positions = positions; p.normals = normals; p.uvs = uvs; p.indices = p.indices.map(i => remap[i]);
+  }
+}
 
 // Small local mesh helpers let the hipped, gently swept tiled roof retain its original silhouette.
 function patch(material, nu, nv, at, uvScale = 1) {
@@ -44,7 +88,7 @@ function beam(material, a, b, width, depth = width) {
     const v = rotate(p.positions.slice(i, i + 3)), n = rotate(p.normals.slice(i, i + 3));
     for (let k = 0; k < 3; k++) { p.positions[i + k] = v[k] + (a[k] + b[k]) / 2; p.normals[i + k] = n[k]; }
   }
-  transform(p, {}); return p;
+  transform(p, {}); p.solidBox = false; return p;
 }
 
 function atlasDecal(mat, x, y, z, w, h, facing, rect) {
@@ -60,7 +104,7 @@ function crown(material, x, y, z, w, h, d) {
   // Spherical foliage needs radial normals and outward winding rather than roof normals.
   p.normals = p.positions.flatMap((_, i) => i % 3 ? [] : unit([(p.positions[i] - x) / w ** 2, (p.positions[i + 1] - y) / h ** 2, (p.positions[i + 2] - z) / d ** 2]));
   p.indices = [];
-  for (let j = 0; j < 5; j++) for (let i = 0; i < 8; i++) { const a = j * 9 + i; p.indices.push(a, a + 10, a + 1, a, a + 9, a + 10); }
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 8; i++) { const a = j * 9 + i; p.indices.push(a, a + 1, a + 10, a, a + 10, a + 9); }
 }
 
 export default async function make(row) {
@@ -71,7 +115,7 @@ export default async function make(row) {
     { name: 'Opaque reflected classroom glass', texture: 4 }, { name: 'Korean signs and classroom drawing', texture: 5 },
     { name: 'Raised ceramic tile rolls', color: rgb(P.navy) }, { name: 'Oiled oak trim', color: rgb(WOODS.oak.base) },
     { name: 'Brass hardware', color: rgb(P.brass) }, { name: 'Linen and paper lanterns', color: rgb(P.cream) },
-    { name: 'Jade foliage', color: rgb(P.teal) }, { name: 'Mint garden paint', color: rgb(P.mint) },
+    { name: 'Sage tree foliage', color: rgb(P.sage) }, { name: 'Mint garden paint', color: rgb(P.mint) },
     { name: 'Terracotta garden pots', color: rgb(P.clay) }, { name: 'Charcoal ironwork', color: rgb(P.charcoal) },
     { name: 'Sage foliage', color: rgb(P.sage) }, { name: 'Front entrance gate doors', texture: 0 },
     { name: 'Peach blossoms and book covers', color: rgb(P.peach) }, { name: 'Matte steel service fittings', color: rgb(P.steel) },
@@ -121,14 +165,14 @@ export default async function make(row) {
   box(M.stone, 0, 0.275, -0.61, 4.17, 0.27, 3.17, { uv: 1, res: 0.9 });
   box(M.stone, 0, 0.465, -0.61, 4.06, 0.11, 3.07);
   box(M.wood, 0, 0.567, -0.58, 3.99, 0.095, 3.02);
-  for (let i = 0; i < 15; i++) box(M.oak, -1.86 + i * 0.266, 0.62, 0.73, 0.245, 0.025, 0.39);
-  for (const [z, y, w, d] of [[1.385, 0.23, 1.36, 0.45], [1.16, 0.355, 1.28, 0.39], [0.97, 0.485, 1.21, 0.31]]) soft(M.stone, 0, y, z, w, 0.18, d, 0.02);
+  for (let i = 0; i < 15; i++) decal(M.oak, -1.86 + i * 0.266, 0.622, 0.73, 0.245, 0.39, 'up');
+  for (const [z, y, w, d] of [[1.385, 0.23, 1.36, 0.45], [1.16, 0.355, 1.28, 0.39], [0.97, 0.485, 1.21, 0.31]]) box(M.stone, 0, y, z, w, 0.18, d);
   // One-storey cream hall with exposed timber posts and beams.
   box(M.wall, 0, 1.72, -0.65, 3.85, 2.20, 2.88, { res: 0.72, uv: 1.7 });
   for (const x of [-1.97, -0.68, 0.68, 1.97]) {
     box(M.wood, x, 1.73, 0.845, 0.13, 2.27, 0.14, { uv: 0.8 });
     box(M.wood, x, 1.73, -2.07, 0.13, 2.27, 0.14, { uv: 0.8 });
-    soft(M.stone, x, 0.66, 0.845, 0.22, 0.14, 0.22, 0.02);
+    box(M.stone, x, 0.66, 0.845, 0.22, 0.14, 0.22);
   }
   for (const z of [-1.23, -0.21]) for (const x of [-1.97, 1.97]) box(M.wood, x, 1.73, z, 0.13, 2.27, 0.13);
   for (const z of [-2.08, 0.85]) for (const y of [0.76, 2.59, 2.83]) box(M.wood, 0, y, z, 4.10, 0.13, 0.15);
@@ -140,8 +184,8 @@ export default async function make(row) {
     decal(M.glass, 0, 1.80, 0.045, width, 1.29, '+z');
     if (room) atlasDecal(M.art, 0, 1.68, 0.048, width - 0.04, 0.90, '+z', [0, 83 / 256, 160 / 256, 106 / 256]);
     for (const sx of [-1, 1]) box(M.oak, sx * width / 2, 1.80, 0.072, 0.045, 1.34, 0.035);
-    for (const y of [1.15, 1.57, 2.02, 2.45]) box(M.wood, 0, y, 0.077, width + 0.03, 0.041, 0.04);
-    for (let i = 1; i < 5; i++) box(M.wood, width * (i / 5 - 0.5), 1.80, 0.079, 0.025, 1.30, 0.035);
+    for (const y of [1.15, 1.57, 2.02, 2.45]) decal(M.wood, 0, y, 0.098, width + 0.03, 0.041, '+z');
+    for (let i = 1; i < 5; i++) decal(M.wood, width * (i / 5 - 0.5), 1.80, 0.099, 0.025, 1.30, '+z');
     box(M.oak, 0, 1.095, 0.055, width + 0.20, 0.075, 0.18);
     for (const part of allParts().slice(start)) transform(part, { rotY: facing === '+x' ? 90 : facing === '-x' ? -90 : facing === '-z' ? 180 : 0, move: [x, 0, z] });
   }
@@ -157,15 +201,16 @@ export default async function make(row) {
     box(M.oak, x, 0.98, 1.01, 0.41, 0.48, 0.015);
     box(M.brass, x + (x < 0 ? 0.19 : -0.19), 1.48, 1.033, 0.035, 0.16, 0.02);
   }
-  box(M.wood, 0, 2.72, 1.004, 2.74, 0.37, 0.10);
-  atlasDecal(M.art, 0, 2.72, 1.057, 2.64, 0.34, '+z', [0, 0, 1, 78 / 256]);
+  for (const x of [-1.15, 1.15]) box(M.wood, x, 2.72, 1.03, 0.08, 0.12, 0.31);
+  box(M.wood, 0, 2.70, 1.15, 2.74, 0.40, 0.10);
+  atlasDecal(M.art, 0, 2.70, 1.203, 2.64, 0.37, '+z', [0, 0, 1, 78 / 256]);
   // Bracket capitals and short exposed rafters under all four eaves.
   for (const z of [-2.07, 0.85]) for (const x of [-1.97, -0.68, 0.68, 1.97]) {
     box(M.oak, x, 2.85, z, 0.31, 0.08, 0.23);
     box(M.wood, x, 2.92, z, 0.43, 0.07, 0.31);
   }
-  for (let i = 0; i < 17; i++) for (const z of [-2.18, 1.02]) box(M.oak, -2.35 + i * 0.294, 2.94, z, 0.06, 0.08, 0.45);
-  for (let i = 0; i < 10; i++) for (const x of [-2.30, 2.30]) box(M.oak, x, 2.94, -2.07 + i * 0.32, 0.42, 0.08, 0.06);
+  for (let i = 0; i < 12; i++) for (const z of [-2.18, 1.02]) box(M.oak, -2.30 + i * 0.418, 2.94, z, 0.06, 0.08, 0.45);
+  for (let i = 0; i < 7; i++) for (const x of [-2.30, 2.30]) box(M.oak, x, 2.94, -2.03 + i * 0.47, 0.42, 0.08, 0.06);
 
   // Original paljak form: broad lower hip, steep upper gable, restrained upturned corners.
   const cz = -0.58;
@@ -176,19 +221,19 @@ export default async function make(row) {
     return side === 0 ? [v, y, cz + out] : side === 1 ? [-v, y, cz - out] : side === 2 ? [out, y, cz - v] : [-out, y, cz + v];
   }
   for (let side = 0; side < 4; side++) {
-    patch(M.roof, side < 2 ? 16 : 10, 5, (u, t) => hipAt(side, u, t), 3);
+    patch(M.roof, side < 2 ? 10 : 7, 3, (u, t) => hipAt(side, u, t), 3);
     // Eave thickness is a continuous dark ceramic skirt, not a floating sheet.
     patch(M.ridge, side < 2 ? 16 : 10, 1, (u, t) => { const p = hipAt(side, u, 0); return [p[0], p[1] - t * 0.085, p[2]]; }, 3);
-    const n = side < 2 ? 22 : 15;
-    for (let i = 0; i <= n; i++) patch(M.ridge, 2, 5, (a, t) => {
+    const n = side < 2 ? 22 : 12;
+    for (let i = 0; i <= n; i++) patch(M.ridge, 2, 3, (a, t) => {
       const u = Math.max(0, Math.min(1, i / n + (a - 0.5) * 0.013));
       const p = hipAt(side, u, t); p[1] += Math.sin(a * Math.PI) * 0.023 + 0.002; return p;
     }, 1);
   }
   for (const side of [-1, 1]) {
     const upper = (u, t) => [(u * 2 - 1) * 1.79, 3.58 + 0.91 * t ** 1.18, cz + side * 0.73 * (1 - t)];
-    patch(M.roof, 13, 5, upper, 2);
-    for (let i = 0; i <= 17; i++) patch(M.ridge, 2, 4, (a, t) => { const p = upper(Math.max(0, Math.min(1, i / 17 + (a - 0.5) * 0.014)), t); p[1] += 0.021 * Math.sin(a * Math.PI) + 0.002; return p; });
+    patch(M.roof, 10, 3, upper, 2);
+    for (let i = 0; i <= 17; i++) patch(M.ridge, 2, 3, (a, t) => { const p = upper(Math.max(0, Math.min(1, i / 17 + (a - 0.5) * 0.014)), t); p[1] += 0.021 * Math.sin(a * Math.PI) + 0.002; return p; });
   }
   // Cream triangular gable end infill, plus the original timber king-post motif.
   for (const s of [-1, 1]) {
@@ -200,8 +245,8 @@ export default async function make(row) {
     box(M.wood, x + s * 0.018, 3.60, cz, 0.07, 0.075, 1.47);
   }
   soft(M.ridge, 0, 4.53, cz, 3.91, 0.12, 0.16, 0.025);
-  for (const x of [-1.91, 1.91]) soft(M.ridge, x, 4.595, cz, 0.13, 0.11, 0.19, 0.018);
-  for (let i = 0; i < 15; i++) box(M.roof, -1.75 + i * 0.25, 4.594, cz, 0.026, 0.018, 0.17);
+  for (const x of [-1.91, 1.91]) box(M.ridge, x, 4.595, cz, 0.13, 0.11, 0.19);
+  for (let i = 0; i < 15; i++) decal(M.roof, -1.75 + i * 0.25, 4.594, cz, 0.026, 0.15, 'up');
 
   // Courtyard wall and compact tiled entrance gate retained from the source.
   for (const x of [-1.60, 1.60]) {
@@ -211,16 +256,16 @@ export default async function make(row) {
     for (let i = 0; i < 7; i++) box(M.roof, x - 0.63 + i * 0.21, 0.966, 2.22, 0.035, 0.023, 0.40);
   }
   for (const x of [-0.70, 0.70]) {
-    soft(M.stone, x, 0.24, 2.26, 0.25, 0.21, 0.29, 0.02);
+    box(M.stone, x, 0.24, 2.26, 0.25, 0.21, 0.29);
     box(M.wood, x, 1.14, 2.27, 0.15, 1.93, 0.21);
   }
-  soft(M.stone, 0, 0.18, 2.325, 1.38, 0.08, 0.25, 0.015);
+  box(M.stone, 0, 0.18, 2.325, 1.38, 0.08, 0.25);
   for (const x of [-0.32, 0.32]) {
-    box(M.gate, x, 1.12, row.entrance.z - 0.035, 0.62, 1.80, 0.07);
-    box(M.oak, x, 1.13, 2.453, 0.46, 1.53, 0.014);
-    for (const y of [0.47, 1.56]) box(M.wood, x, y, 2.466, 0.55, 0.06, 0.026);
-    for (const dx of [-0.25, 0.25]) box(M.wood, x + dx, 1.12, 2.466, 0.035, 1.75, 0.025);
-    box(M.brass, x + (x < 0 ? 0.20 : -0.20), 1.12, 2.486, 0.05, 0.13, 0.02);
+    box(M.gate, x, 1.12, row.entrance.z - 0.055, 0.62, 1.80, 0.07);
+    decal(M.oak, x, 1.13, 2.431, 0.46, 1.53, '+z');
+    for (const y of [0.47, 1.56]) box(M.gate, x, y, 2.435, 0.55, 0.06, 0.03);
+    for (const dx of [-0.25, 0.25]) box(M.gate, x + dx, 1.12, 2.435, 0.035, 1.75, 0.03);
+    box(M.brass, x + (x < 0 ? 0.20 : -0.20), 1.12, 2.44, 0.05, 0.13, 0.02);
   }
   box(M.wood, 0, 2.055, 2.25, 1.60, 0.15, 0.24);
   for (const side of [-1, 1]) patch(M.roof, 7, 3, (u, t) => [(u * 2 - 1) * 0.92, 2.09 + 0.27 * t, 2.06 + side * 0.38 * (1 - t)], 1.5);
@@ -233,7 +278,7 @@ export default async function make(row) {
   const lx = 1.00, lz = 1.54;
   soft(M.stone, lx, 0.22, lz, 0.37, 0.16, 0.37);
   tube(M.stone, lx, 0.51, lz, 0.085, 0.44);
-  soft(M.stone, lx, 0.77, lz, 0.31, 0.11, 0.31);
+  box(M.stone, lx, 0.77, lz, 0.31, 0.11, 0.31);
   box(M.cream, lx, 0.97, lz, 0.19, 0.31, 0.19);
   for (const dx of [-0.115, 0.115]) for (const dz of [-0.115, 0.115]) box(M.stone, lx + dx, 0.97, lz + dz, 0.045, 0.34, 0.045);
   soft(M.stone, lx, 1.18, lz, 0.40, 0.11, 0.40);
@@ -244,7 +289,7 @@ export default async function make(row) {
   tube(M.wood, tx, 0.95, tz, 0.085, 1.27);
   beam(M.wood, [tx, 1.11, tz], [tx - 0.24, 1.61, tz - 0.06], 0.075);
   crown(M.leaf, tx, 1.79, tz, 0.88, 0.99, 0.83);
-  crown(M.sage, tx - 0.27, 1.72, tz + 0.02, 0.60, 0.66, 0.66);
+  crown(M.mint, tx - 0.27, 1.72, tz + 0.02, 0.60, 0.66, 0.66);
   crown(M.leaf, tx + 0.21, 1.70, tz - 0.05, 0.56, 0.69, 0.61);
 
   // Quiet teaching courtyard: bench, lesson board, brush/books tray and pots.
@@ -270,9 +315,9 @@ export default async function make(row) {
   decal(M.dark, -1.51, 0.96, -2.409, 0.33, 0.31, '-z');
   for (let i = 0; i < 6; i++) box(M.steel, -1.51, 0.83 + i * 0.05, -2.418, 0.35, 0.018, 0.012);
   for (const x of [-1.67, -1.16]) box(M.dark, x, 0.68, -2.24, 0.045, 0.15, 0.33);
-  for (const x of [-2.20, 2.20]) {
+  for (const x of [-2.075, 2.075]) {
     tube(M.steel, x, 1.55, -1.99, 0.029, 2.65);
-    for (const y of [0.58, 1.49, 2.42]) box(M.dark, x, y, -1.99, 0.085, 0.035, 0.09);
+    for (const y of [0.58, 1.49, 2.42]) box(M.dark, x, y, -1.99, 0.22, 0.035, 0.09);
     beam(M.steel, [x, 2.85, -1.99], [x, 2.95, -2.26], 0.06);
   }
   tube(M.steel, 0.77, 2.48, -2.16, 0.12, 0.05, 'z');
@@ -283,9 +328,11 @@ export default async function make(row) {
   // Gate light and a rear wall light have visible mounting arms.
   for (const [x, y, z] of [[-0.79, 1.64, 2.28], [1.50, 2.44, -2.19]]) {
     box(M.dark, x, y + 0.15, z, 0.07, 0.06, 0.18);
-    soft(M.cream, x, y, z + 0.04, 0.16, 0.24, 0.15, 0.015);
+    box(M.cream, x, y, z + 0.04, 0.16, 0.24, 0.15);
     box(M.dark, x, y + 0.13, z + 0.04, 0.20, 0.035, 0.18);
     box(M.dark, x, y - 0.13, z + 0.04, 0.18, 0.025, 0.16);
   }
+  omitBuriedFaces();
+  weldSolidColors(materials);
   return { materials, textures, bake: { rays: 48, far: 0.80, strength: 0.38 } };
 }
