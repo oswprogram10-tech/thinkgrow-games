@@ -123,10 +123,10 @@ function windowAt(f, u, y, w, h, scene = null, split = true) {
   if (scene) f.label(scene, u, y, 0.132, w - 0.025, h - 0.025);
   else f.glass(u, y, 0.132, w - 0.025, h - 0.025);
   if (split) {
-    f.box(M.teal, u, y, 0.145, 0.035, h - 0.02, 0.025);
-    f.box(M.teal, u, y, 0.145, w - 0.02, 0.035, 0.025);
+    f.box(M.teal, u, y, 0.13, 0.035, h - 0.02, 0.025);
+    f.box(M.teal, u, y, 0.13, w - 0.02, 0.035, 0.025);
   }
-  f.box(M.paving, u, y - h / 2 - 0.065, 0.095, w + 0.16, 0.085, 0.22);
+  f.box(M.paving, u, y - h / 2 - 0.065, 0.08, w + 0.12, 0.085, 0.14);
   f.box(M.ivory, u, y + h / 2 + 0.05, 0.075, w + 0.10, 0.055, 0.15);
 }
 
@@ -169,7 +169,7 @@ function plant(x, z, h = 0.72, flower = false) {
   cylinder(M.soil, x, potTop + 0.026, z, 0.14, 0.012, { seg: 8, res: 10 });
   box(M.walnut, x, 0.19, z, 0.39, 0.06, 0.39);
   for (const [dx, dz, dy, s] of [[-0.08, 0, 0.04, 0.22], [0.07, 0.015, 0.12, 0.23], [0, -0.06, 0.09, 0.24]]) {
-    roundedBox(M.leaf, x + dx, h - dy, z + dz, s, 0.20, s, 0.065, { seg: 1, res: 0.09 });
+    roundedBox(M.leaf, x + dx, h - dy, z + dz, s, 0.20, s, 0.065, { seg: 1, res: 0.30 });
   }
   if (flower) for (const dx of [-0.08, 0.07]) {
     cylinder(M.red, x + dx, h + 0.08, z + 0.02, 0.055, 0.03, { seg: 6, res: 10 });
@@ -208,7 +208,7 @@ export default async function make(row) {
   box(M.teal, cx, 2.255, cz, 3.87, 0.10, 3.42);
   box(M.upper, cx, 3.34, cz, 3.80, 2.08, 3.34, { uv: 1.1, res: 0.85 });
   box(M.ivory, cx, 4.34, cz, 3.91, 0.08, 3.46);
-  hipRoof(cx, cz, 4.36, 4.06, 3.66, 0.49);
+  hipRoof(cx, cz, 4.36, 4.00, 3.66, 0.49);
 
   const front = face('+z', cz + 3.34 / 2), back = face('-z', cz - 3.34 / 2);
   const left = face('-x', cx - 3.80 / 2), right = face('+x', cx + 3.80 / 2);
@@ -219,8 +219,8 @@ export default async function make(row) {
     box(M.walnut, x, 4.00, 1.77, 0.86, 0.055, 0.12);
   }
   // Large shop sign sits on the upper façade, above the original striped shop canopy.
-  roundedBox(M.walnut, cx, 2.76, 1.59, 3.40, 0.53, 0.13, 0.035, { seg: 1, res: 0.10 });
-  roundedBox(M.teal, cx, 2.76, 1.665, 3.31, 0.45, 0.025, 0.025, { seg: 1, res: 0.10 });
+  roundedBox(M.walnut, cx, 2.76, 1.59, 3.40, 0.53, 0.13, 0.035, { seg: 1, res: 0.35 });
+  roundedBox(M.teal, cx, 2.76, 1.665, 3.31, 0.45, 0.025, 0.025, { seg: 1, res: 0.35 });
   label('sign', cx, 2.76, 1.682, 3.27, 0.42);
   for (const x of [cx - 1.56, cx + 1.56]) box(M.brass, x, 2.76, 1.69, 0.035, 0.36, 0.015);
 
@@ -252,7 +252,7 @@ export default async function make(row) {
   door.label('open', 0, 1.98, 0.103, 0.45, 0.18);
   door.label('number', 0, 1.77, 0.103, 0.31, 0.13);
   // A small over-door canopy and seven alternating canvas stripes continue the original awning.
-  roundedBox(M.walnut, 0, 2.43, 2.07, 1.42, 0.10, 0.58, 0.025, { seg: 1, res: 0.10 });
+  roundedBox(M.walnut, 0, 2.43, 2.07, 1.42, 0.10, 0.58, 0.025, { seg: 1, res: 0.25 });
   for (let i = 0; i < 18; i++) {
     const x = -2.18 + i * 0.19, mat = i % 2 ? M.ivory : M.teal;
     const p = box(mat, x, 2.39, 1.82, 0.19, 0.035, 0.61);
@@ -306,9 +306,9 @@ export default async function make(row) {
   // The right-hand domed oven, firebox and tall flue preserve the original side feature.
   box(M.brick, 1.78, 0.56, 0.56, 1.13, 0.68, 1.22, { uv: 0.72 });
   box(M.ivory, 1.78, 0.925, 0.56, 1.19, 0.09, 1.27);
-  roundedBox(M.clay, 1.78, 1.33, 0.58, 0.98, 0.73, 0.98, 0.30, { seg: 2, res: 0.08 });
+  roundedBox(M.clay, 1.78, 1.33, 0.58, 0.98, 0.73, 0.98, 0.30, { seg: 2, res: 0.22 });
   box(M.ovenDark, 1.78, 1.22, 1.083, 0.47, 0.43, 0.055);
-  roundedBox(M.walnut, 1.78, 1.22, 1.115, 0.50, 0.46, 0.035, 0.12, { seg: 1, res: 0.06 });
+  roundedBox(M.walnut, 1.78, 1.22, 1.115, 0.50, 0.46, 0.035, 0.12, { seg: 1, res: 0.20 });
   box(M.ovenDark, 1.78, 1.22, 1.137, 0.39, 0.34, 0.02);
   cylinder(M.brass, 1.78, 1.12, 1.15, 0.13, 0.025, { axis: 'z', seg: 10, res: 10 });
   cylinder(M.red, 1.78, 1.12, 1.17, 0.095, 0.018, { axis: 'z', seg: 10, res: 10 });
@@ -318,8 +318,8 @@ export default async function make(row) {
   cylinder(M.ovenDark, 1.82, 5.41, 0.59, 0.15, 0.02, { seg: 10, res: 10 });
 
   // A-frame specials board, seated at the left of the steps, with two planted feet.
-  roundedBox(M.walnut, -1.42, 0.83, 2.055, 0.56, 0.76, 0.08, 0.035, { seg: 1, res: 0.08 });
-  roundedBox(M.dark, -1.42, 0.83, 2.103, 0.48, 0.67, 0.025, 0.025, { seg: 1, res: 0.08 });
+  roundedBox(M.walnut, -1.42, 0.83, 2.055, 0.56, 0.76, 0.08, 0.035, { seg: 1, res: 0.25 });
+  roundedBox(M.dark, -1.42, 0.83, 2.103, 0.48, 0.67, 0.025, 0.025, { seg: 1, res: 0.25 });
   label('menu', -1.42, 0.83, 2.119, 0.44, 0.63);
   for (const x of [-1.63, -1.21]) {
     for (const [z, a] of [[1.94, -8], [2.17, 8]]) {
@@ -358,7 +358,7 @@ export default async function make(row) {
       { name: 'Warm walnut', color: linear(WOODS.walnut.base) }, { name: 'Charcoal iron', color: linear(P.charcoal) },
       { name: 'Brass fittings', color: linear(P.brass) }, { name: 'Matte galvanized steel', color: linear(P.steel) },
       { name: 'Herb leaves', color: linear(C.leaf) }, { name: 'Potting soil', color: linear(C.soil) },
-      { name: 'Oven fire glow', color: linear(P.red) }, { name: 'Oven mouth shadow', color: linear([66, 53, 47]) },
+      { name: 'Oven fire glow', color: linear(P.peach) }, { name: 'Oven mouth shadow', color: linear([66, 53, 47]) },
       { name: 'Warm door light', color: linear(P.butter) }, { name: 'Soft buttercream upper story', color: linear(C.upper) },
     ],
     textures: [

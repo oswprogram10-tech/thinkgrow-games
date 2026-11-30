@@ -82,11 +82,11 @@ function windowAt(x, y, z, w, h, facing = '+z', contents) {
   box(M.timber, 0, 0, 0.015, w + 0.13, h + 0.12, 0.10);
   decal(M.glass, 0, 0, 0.068, w - 0.035, h - 0.025, '+z');
   if (contents) print(contents, 0, 0, 0.070, w - 0.07, h - 0.06);
-  for (const sx of [-1, 1]) box(M.ivory, sx * w / 2, 0, 0.085, 0.055, h + 0.08, 0.06);
-  for (const sy of [-1, 1]) box(M.ivory, 0, sy * h / 2, 0.085, w + 0.07, 0.055, 0.06);
+  for (const sx of [-1, 1]) decal(M.ivory, sx * w / 2, 0, 0.072, 0.055, h + 0.08, '+z');
+  for (const sy of [-1, 1]) decal(M.ivory, 0, sy * h / 2, 0.072, w + 0.07, 0.055, '+z');
   box(M.wood, 0, -h / 2 - 0.06, 0.11, w + 0.21, 0.105, 0.22, { uv: 0.7 });
-  box(M.timber, 0, 0, 0.105, 0.035, h - 0.02, 0.035);
-  if (!contents) box(M.timber, 0, -0.035, 0.105, w - 0.03, 0.032, 0.035);
+  decal(M.timber, 0, 0, 0.075, 0.035, h - 0.02, '+z');
+  if (!contents) decal(M.timber, 0, -0.035, 0.075, w - 0.03, 0.032, '+z');
   orient(start, x, y, z, facing);
 }
 
@@ -124,12 +124,12 @@ function clockAt(x, y, z, facing) {
   cyl(M.ivory, 0, 0, 0.075, 0.295, 0.015, 'z', 12);
   for (let i = 0; i < 12; i++) {
     const a = i * Math.PI / 6, x = Math.sin(a) * 0.248, y = Math.cos(a) * 0.248;
-    const p = box(M.timber, x, y, 0.089, i % 3 ? 0.016 : 0.025, i % 3 ? 0.037 : 0.063, 0.008);
+    const p = decal(M.timber, x, y, 0.094, i % 3 ? 0.016 : 0.025, i % 3 ? 0.037 : 0.063, '+z');
     transform(p, { rotZ: -i * 30, about: [x, y, 0.089] });
   }
-  const hour = box(M.timber, -0.062, 0.041, 0.103, 0.16, 0.035, 0.018);
+  const hour = decal(M.timber, -0.062, 0.041, 0.114, 0.16, 0.035, '+z');
   transform(hour, { rotZ: -34, about: [-0.062, 0.041, 0.103] });
-  const minute = box(M.timber, 0.068, 0.099, 0.104, 0.028, 0.24, 0.018);
+  const minute = decal(M.timber, 0.068, 0.099, 0.115, 0.028, 0.24, '+z');
   transform(minute, { rotZ: -35, about: [0.068, 0.099, 0.104] });
   cyl(M.brass, 0, 0, 0.119, 0.035, 0.02, 'z', 8);
   orient(start, x, y, z, facing);
@@ -191,7 +191,7 @@ function train() {
 // complete shapes for the shade bake, but do not ship invisible vertices.
 function removeBuriedFaces() {
   const parts = allParts();
-  const solids = parts.filter((p) => !p.decal && p.normals.every((n) => Math.abs(n) < 1e-6 || Math.abs(Math.abs(n) - 1) < 1e-6));
+  const solids = parts.filter((p) => !p.decal && p.positions.length >= 72 && p.normals.every((n) => Math.abs(n) < 1e-6 || Math.abs(Math.abs(n) - 1) < 1e-6));
   for (const p of parts) {
     if (p.decal) continue;
     const kept = [];
@@ -239,9 +239,9 @@ export default async function make(row) {
     transform(p, { rotZ: -sx * 42, about: [-0.67 + sx * 0.80, 3.915, z] });
   }
   box(M.brass, -0.67, 4.91, -1.00, 0.045, 0.46, 0.045);
-  soft(M.brass, -0.67, 5.13, -1.00, 0.42, 0.18, 0.06, 0.015);
-  gear(-1.02, 3.70, 0.805, 0.255, M.brass);
-  gear(-0.48, 3.61, 0.815, 0.205, M.cherry);
+  box(M.brass, -0.67, 5.13, -1.00, 0.42, 0.18, 0.06);
+  gear(-1.02, 3.70, 0.925, 0.255, M.brass);
+  gear(-0.48, 3.61, 0.935, 0.205, M.cherry);
 
   // Attached cream / lavender clock turret and red conical roof.
   const tx = 1.24, tz = -0.84;
@@ -266,15 +266,17 @@ export default async function make(row) {
 
   // A small glazed entry link brings the real front door to the catalog entrance.
   // Door face and hardware lie on the footprint's +z edge, all inside its envelope.
-  box(M.stone, 0, 0.275, 1.54, 1.06, 0.11, 1.72);
+  box(M.stone, 0, 0.215, 1.46, 1.06, 0.23, 1.56);
   box(M.cream, 0, 0.47, 1.50, 1.00, 0.30, 1.60);
   for (const side of [-1, 1]) {
     box(M.timber, side * 0.48, 1.31, 1.52, 0.07, 1.77, 1.66);
     decal(M.glass, side * 0.519, 1.36, 1.52, 1.48, 1.34, side > 0 ? '+x' : '-x');
+    print(side > 0 ? 'toys' : 'workshop', side * 0.521, 1.36, 1.52, 1.38, 1.25, side > 0 ? '+x' : '-x');
     for (const z of [0.75, 1.51, 2.28]) box(M.wood, side * 0.525, 1.35, z, 0.045, 1.49, 0.045);
     for (const y of [0.64, 2.08]) box(M.ivory, side * 0.53, y, 1.52, 0.045, 0.05, 1.61);
   }
   soft(M.roof, 0, 2.215, 1.52, 1.13, 0.13, 1.72, 0.035);
+  const entranceStart = allParts().length;
   box(M.timber, 0, 1.27, 2.32, 1.03, 2.00, 0.12);
   box(M.teal, 0, 1.27, 2.384, 0.87, 1.91, 0.032);
   decal(M.glass, 0, 1.48, 2.402, 0.69, 1.15, '+z');
@@ -282,8 +284,6 @@ export default async function make(row) {
   box(M.wood, 0, 0.90, 2.411, 0.72, 0.05, 0.018);
   box(M.brass, 0, 1.08, 2.427, 0.56, 0.035, 0.035);
   for (const sx of [-1, 1]) box(M.brass, sx * 0.24, 1.08, 2.41, 0.03, 0.055, 0.04);
-  box(M.stone, 0, 0.18, 2.32, 1.14, 0.10, 0.16);
-  box(M.stone, 0, 0.26, 2.285, 1.02, 0.06, 0.20);
   print('open', 0, 1.71, 2.42, 0.43, 0.215);
   stripedAwning(0, 2.295, 2.20, 1.20, 0.30);
   box(M.timber, -0.43, 2.16, 2.31, 0.10, 0.23, 0.10);
@@ -291,6 +291,9 @@ export default async function make(row) {
   box(M.timber, -0.43, 2.27, 2.35, 0.16, 0.045, 0.16);
   box(M.timber, 0.45, 2.13, 2.34, 0.29, 0.21, 0.08);
   print('number', 0.45, 2.13, 2.385, 0.26, 0.17);
+  for (const p of allParts().slice(entranceStart)) transform(p, { move: [0, 0, -0.0445] });
+  box(M.stone, 0, 0.16, 2.34, 1.14, 0.12, 0.12);
+  box(M.stone, 0, 0.215, 2.28, 1.04, 0.23, 0.16);
 
   // Side and rear windows, an upper workshop, and a modest service entrance.
   windowAt(-2.065, 1.21, -0.58, 1.12, 1.08, '-x', 'workshop');
@@ -310,12 +313,13 @@ export default async function make(row) {
   for (const [x, z] of [[-2.18, 0.63], [0.80, -1.73]]) {
     cyl(M.teal, x, 1.75, z, 0.032, 2.99, 'y', 8);
     box(M.teal, x, 3.20, z, 0.15, 0.065, 0.065);
-    for (const y of [0.51, 1.59, 2.72]) box(M.brass, x, y, z, 0.08, 0.035, 0.085);
+    for (const y of [0.51, 1.59, 2.72]) box(M.brass, x + (x < 0 ? 0.06 : -0.04), y, z, 0.20, 0.035, 0.085);
     box(M.teal, x, 0.27, z + 0.065, 0.065, 0.065, 0.18);
     box(M.dark, x, 0.226, z + 0.10, 0.22, 0.012, 0.23);
   }
 
   // Rear AC condenser, with a visible fan, louvres, pipes and wall brackets.
+  const acStart = allParts().length;
   for (const x of [-1.78, -1.10]) {
     box(M.steel, x, 2.10, -1.92, 0.055, 0.24, 0.07);
     box(M.steel, x, 2.02, -2.04, 0.055, 0.045, 0.31);
@@ -326,6 +330,7 @@ export default async function make(row) {
   for (const y of [2.16, 2.23, 2.30, 2.37, 2.44]) box(M.steel, -1.17, y, -2.16, 0.20, 0.025, 0.025);
   for (const dx of [-0.10, 0, 0.10]) box(M.ivory, -1.62 + dx, 2.31, -2.195, 0.015, 0.34, 0.018);
   box(M.cream, -1.00, 1.63, -1.82, 0.055, 1.25, 0.055);
+  for (const p of allParts().slice(acStart)) transform(p, { move: [0, -0.33, 0] });
   // The flue intersects the roof rather than hovering above its sloped surface.
   cyl(M.timber, -1.42, 4.13, -1.23, 0.105, 0.77, 'y', 8);
   cyl(M.steel, -1.42, 4.55, -1.23, 0.16, 0.08, 'y', 8);
@@ -334,7 +339,8 @@ export default async function make(row) {
   train();
   // Original colourful blocks, fitted with simple printed construction motifs.
   for (const [x, y, z, m] of [[-1.80, 0.38, 1.57, M.cherry], [-1.45, 0.38, 1.57, M.teal], [-1.62, 0.70, 1.57, M.butter]]) {
-    soft(m, x, y, z, 0.31, 0.32, 0.32, 0.023);
+    if (y > 0.5) soft(m, x, y, z, 0.31, 0.32, 0.32, 0.023);
+    else box(m, x, y, z, 0.31, 0.32, 0.32);
     box(M.cream, x, y, z + 0.167, 0.13, 0.018, 0.01);
   }
   plant(-2.10, 1.01, true);

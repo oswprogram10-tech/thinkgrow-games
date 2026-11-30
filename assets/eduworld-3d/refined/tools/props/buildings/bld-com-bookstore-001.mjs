@@ -127,7 +127,7 @@ function makeSideWindow(side, z, y, w, h, withBooks = false) {
   }
   box(M.cream, x + side * 0.09, y, z - w / 2 - 0.015, 0.045, h + 0.03, 0.055);
   box(M.cream, x + side * 0.09, y, z + w / 2 + 0.015, 0.045, h + 0.03, 0.055);
-  box(M.timber, x + side * 0.11, y - h / 2 - 0.05, z, 0.16, 0.12, w + 0.18);
+  box(M.timber, x + side * 0.11, y - h / 2 - 0.05, z, 0.10, 0.12, w + 0.18);
   box(M.cream, x + side * 0.11, y + h / 2 + 0.025, z, 0.09, 0.06, w + 0.12);
   box(M.timber, x + side * 0.11, y, z, 0.16, 0.035, w - 0.08);
 }
@@ -280,7 +280,7 @@ export default async function make(row) {
   label('back', 0, 2.50, -2.285, 1.50, 0.52, '-z');
   // Rear stone ledge, a modest bench and book-return plaque, anchored to the paving.
   box(M.stone, 0, 0.16, -2.28, 1.34, 0.12, 0.30);
-  box(M.timber, -1.80, 0.52, -2.29, 1.20, 0.08, 0.36);
+  box(M.timber, -1.80, 0.52, -2.27, 1.20, 0.08, 0.36);
   for (const x of [-2.25, -1.35]) {
     box(M.dark, x, 0.31, -2.28, 0.06, 0.39, 0.07);
     box(M.dark, x, 0.70, -2.39, 0.06, 0.72, 0.06);

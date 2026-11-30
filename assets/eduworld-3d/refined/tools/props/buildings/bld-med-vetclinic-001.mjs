@@ -87,7 +87,7 @@ export default async function make(row) {
   const { w: W, d: D } = row;
   const floor = 0.16, bodyX = -0.35, bodyZ = -0.05, bodyW = 3.65, bodyD = 3.75;
   const bodyFront = bodyZ + bodyD / 2, bodyBack = bodyZ - bodyD / 2;
-  const roofEave = 3.56, roofRise = 1.09, roofZ = -0.025, roofD = 4.75, roofW = 4.35;
+  const roofEave = 3.56, roofRise = 1.09, roofZ = -0.025, roofD = 4.748, roofW = 4.35;
 
   // A complete, low paved plot keeps the original compact village footprint and gives the dog run a clear edge.
   box(I['stone paving'], 0, floor / 2, 0, W, floor, D, { uv: 2, res: 1.1 });
@@ -146,7 +146,7 @@ export default async function make(row) {
   faceBox('+z', I.ivory, doorFace, 0, 1.12, 0.083, 0.025, 1.78, 0.025);
   faceBox('+z', I.brass, doorFace, 0.31, 1.08, 0.09, 0.035, 0.17, 0.03);
   faceBox('+z', I.brass, doorFace, 0.25, 1.04, 0.09, 0.12, 0.025, 0.025);
-  faceBox('+z', I.ivory, doorFace, 0, floor + 0.06, 0.085, 1.12, 0.08, 0.15);
+  faceBox('+z', I.ivory, doorFace, 0, floor + 0.06, 0.055, 1.12, 0.08, 0.15);
   // Door threshold and two shallow steps lead to the paved street edge without extending beyond the plot.
   box(I.sand, 0, floor + 0.065, 2.32, 1.22, 0.09, 0.16, { uv: 0.5 });
   box(I.sand, 0, 0.205, 2.18, 1.28, 0.09, 0.24, { uv: 0.5 });
