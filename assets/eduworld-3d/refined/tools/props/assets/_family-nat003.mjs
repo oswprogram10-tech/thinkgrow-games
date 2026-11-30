@@ -18,8 +18,8 @@ const SPECIES = {
   '숙근샐비어': { slug: 'salvia-nemorosa', habit: 'spike', bloom: mix(P.lilac, P.navy, 0.27), bloom2: mix(P.lilac, P.sky, 0.22), leaf: mix(P.sage, P.mint, 0.25), leaf2: mix(P.sage, P.mint, 0.08), foliage: 'lance', leaves: 8, stems: 4, rows: 7, buds: 2, flowers: 'small-bell' },
   '블루샐비어': { slug: 'salvia-farinacea', habit: 'spike', bloom: mix(P.sky, P.navy, 0.20), bloom2: mix(P.sky, P.lilac, 0.38), leaf: mix(P.mint, P.sage, 0.28), leaf2: mix(P.mint, P.sage, 0.10), foliage: 'narrow', leaves: 9, stems: 4, rows: 8, buds: 2, flowers: 'small-bell' },
   '가을세이지': { slug: 'salvia-greggii', habit: 'shrub', bloom: mix(P.blush, P.clay, 0.34), bloom2: mix(P.peach, P.clay, 0.32), leaf: mix(P.sage, P.mint, 0.20), leaf2: mix(P.sage, P.teal, 0.15), foliage: 'oval', leaves: 11, stems: 7, rows: 5, buds: 1, flowers: 'tube' },
-  '네페타': { slug: 'nepeta-x-faassenii', habit: 'catmint', bloom: mix(P.lilac, P.sky, 0.38), bloom2: mix(P.lilac, P.white, 0.24), leaf: mix(P.sage, P.mint, 0.10), leaf2: mix(P.sage, P.sky, 0.14), foliage: 'oval', leaves: 14, stems: 6, rows: 6, buds: 2, flowers: 'small-bell' },
-  '베르가못': { slug: 'monarda-didyma', habit: 'bee', bloom: mix(P.blush, P.clay, 0.26), bloom2: mix(P.blush, P.lilac, 0.20), leaf: mix(P.sage, P.mint, 0.22), leaf2: mix(P.sage, P.teal, 0.15), foliage: 'toothed', leaves: 10, stems: 4, rows: 0, buds: 0, flowers: 'spiky' },
+  '네페타': { slug: 'nepeta-x-faassenii', habit: 'catmint', bloom: mix(P.lilac, P.sky, 0.38), bloom2: mix(P.lilac, P.white, 0.24), leaf: mix(P.sage, P.mint, 0.10), leaf2: mix(P.sage, P.sky, 0.14), foliage: 'oval', leaves: 11, stems: 5, rows: 5, buds: 2, flowers: 'small-bell' },
+  '베르가못': { slug: 'monarda-didyma', habit: 'bee', bloom: mix(P.blush, P.clay, 0.26), bloom2: mix(P.blush, P.lilac, 0.20), leaf: mix(P.sage, P.mint, 0.22), leaf2: mix(P.sage, P.teal, 0.15), foliage: 'toothed', leaves: 8, stems: 3, rows: 0, buds: 0, flowers: 'spiky' },
   '펜스테몬': { slug: 'penstemon-digitalis', habit: 'penstemon', bloom: mix(P.white, P.lilac, 0.30), bloom2: mix(P.white, P.sky, 0.24), leaf: mix(P.sage, P.mint, 0.25), leaf2: mix(P.sage, P.mint, 0.05), foliage: 'lance', leaves: 10, stems: 4, rows: 6, buds: 1, flowers: 'bell' },
   '델피니움': { slug: 'delphinium-elatum', habit: 'delphinium', bloom: mix(P.sky, P.navy, 0.25), bloom2: mix(P.lilac, P.sky, 0.24), leaf: mix(P.sage, P.mint, 0.18), leaf2: mix(P.sage, P.teal, 0.13), foliage: 'palm', leaves: 7, stems: 4, rows: 9, buds: 2, flowers: 'small-bell' },
   '루핀': { slug: 'lupinus-polyphyllus', habit: 'lupine', bloom: mix(P.lilac, P.sky, 0.26), bloom2: mix(P.blush, P.lilac, 0.29), leaf: mix(P.sage, P.mint, 0.28), leaf2: mix(P.sage, P.mint, 0.07), foliage: 'palm', leaves: 8, stems: 4, rows: 7, buds: 2, flowers: 'pea' },
@@ -392,7 +392,7 @@ function buildBee(cfg, form, rand, point, minDim) {
     const root = roots[i], top = 0.86 + rand() * 0.08, leanX = (rand() - 0.5) * 0.11, leanZ = (rand() - 0.5) * 0.10;
     const path = stemPoints(root, top, leanX, leanZ, minDim * 0.0052); tubePath(2, path, 5);
     caulineLeaves(path, cfg, 2, rand, point, minDim);
-    const c = point(...atStem(path, 0.93)), radius = minDim * 0.066, tips = 11;
+    const c = point(...atStem(path, 0.93)), radius = minDim * 0.066, tips = 7;
     egg(c, [radius * 0.28, radius * 0.28, radius * 0.28], 6, 5, 3);
     for (let j = 0; j < tips; j++) {
       const a = TAU * j / tips + rand() * 0.2, up = 0.18 + rand() * 0.20;
