@@ -164,7 +164,7 @@ export default async function make(row) {
   // Keep the offset, modest roof room and its low four-sided roof.
   const ux = -1.489, uz = -1.124;
   box(M.plaster, ux, 3.88, uz, 4.094, 1.18, 3.095, { uv: 1.6, res: .8 });
-  box(M.sand, ux, 3.345, uz, 4.18, .12, 3.18);
+  box(M.sand, ux, 3.30, uz, 4.18, .16, 3.18);
   roundedBox(M.navy, ux, 4.47, uz, 4.594, .12, 3.545, .028, soft);
   hipRoof(M.navy, ux, uz, 4.594, 3.545, 4.52, H);
   tube(M.teal, [ux - .65, H - .016, uz], [ux + .65, H - .016, uz], .016);
@@ -259,10 +259,10 @@ export default async function make(row) {
   fd(M.glass, 'back', .02, 1.48, .125, .66, .88);
   fb(M.metal, 'back', .31, 1.06, .12, .13, .035, .04);
   fb(M.sand, 'back', .02, .07, .025, 1.18, .14, .26);
-  for (const x of [2.78, 3.31]) {
-    roundedBox(M.sage, x, .34, -2.78, .45, .68, .44, .025, soft);
-    box(M.navy, x, .70, -2.78, .47, .075, .46);
-    decal(M.art, x, .43, -3.007, .36, .12, '-z').uvs = [160 / 256, 1, 1, 1, 1, 224 / 256, 160 / 256, 224 / 256];
+  for (const x of [-.40, .20]) {
+    fb(M.sage, 'right', x, .33, .145, .46, .66, .26, true);
+    fb(M.navy, 'right', x, .695, .145, .47, .07, .29);
+    fd(M.art, 'right', x, .43, .298, .37, .13, [160, 224, 96, 32]);
   }
   roundedBox(M.ivory, 2.45, 3.64, -.30, 1.03, .57, .39, .035, soft);
   box(M.dark, 2.25, 3.64, -.096, .44, .43, .015);

@@ -116,12 +116,12 @@ export default async function make(row) {
   B('stone', 0, 0.25, -0.19, 5.00, 0.12, 4.47, { uv: 0.7 });
   // A restrained floor-line cornice makes the expanded second storey readable.
   B('trim', 0, 2.77, -0.19, 5.00, 0.13, 4.48, { uv: 0.8 });
-  B('ivory', 0, 4.30, -0.02, W, 0.13, D, { uv: 1.1 });
+  B('roof', 0, 4.30, 0, W, 0.13, D, { uv: 1.1 });
   const edge = 0.13;
-  for (const x of [-1, 1]) B('wall', x * (W / 2 - edge / 2), 4.48, -0.02, edge, 0.30, D, { uv: 0.7 });
+  for (const x of [-1, 1]) B('wall', x * (W / 2 - edge / 2), 4.48, 0, edge, 0.30, D, { uv: 0.7 });
   for (const z of [-1, 1]) B('wall', 0, 4.48, z * (D / 2 - edge / 2), W, 0.30, edge, { uv: 0.7 });
-  for (const x of [-1, 1]) B('trim', x * (W / 2 - edge / 2), 4.64, -0.02, edge + 0.025, 0.045, D, { uv: 0.7 });
-  for (const z of [-1, 1]) B('trim', 0, 4.64, z * (D / 2 - edge / 2), W, 0.045, edge + 0.025, { uv: 0.7 });
+  for (const x of [-1, 1]) B('trim', x * (W / 2 - edge / 2), 4.64, 0, edge, 0.045, D, { uv: 0.7 });
+  for (const z of [-1, 1]) B('trim', 0, 4.64, z * (D / 2 - edge / 2), W, 0.045, edge, { uv: 0.7 });
 
   // Raised rooftop room and little slate gable retain the original skyline.
   B('wall', 0, 4.68, -0.12, 2.55, 0.68, 2.13, { uv: 0.8 });
@@ -130,17 +130,17 @@ export default async function make(row) {
   roofFace(M.roof, [[rw / 2, eave, -rd / 2], [-rw / 2, eave, -rd / 2], [-rw / 2, peak, 0], [rw / 2, peak, 0]], [0, 1, -1]);
   roofFace(M.roof, [[-rw / 2, eave, -rd / 2], [-rw / 2, eave, rd / 2], [-rw / 2, peak, 0], [-rw / 2, peak, 0]], [-1, 1, 0]);
   roofFace(M.roof, [[rw / 2, eave, rd / 2], [rw / 2, eave, -rd / 2], [rw / 2, peak, 0], [rw / 2, peak, 0]], [1, 1, 0]);
-  // Gable infill on the visible front and back ends, under the matching roof.
-  triangle(M.wall, [[-1.275, 5.01, 0.945], [1.275, 5.01, 0.945], [0, peak, -0.12]], [0, 0, 1]);
-  triangle(M.wall, [[1.275, 5.01, -1.185], [-1.275, 5.01, -1.185], [0, peak, -0.12]], [0, 0, -1]);
-  R('roof', 0, peak - 0.018, -0.12, 1.50, 0.045, 0.10, 0.018);
-  // Small louvred gable vents, plus a pair of roof exhausts.
-  B('dark', 0, 5.24, 1.005, 0.43, 0.12, 0.025);
-  for (let i = 0; i < 3; i++) B('ivory', 0, 5.205 + i * 0.035, 1.025, 0.31, 0.014, 0.018);
+  // Gable infill belongs on the short x ends; the front/back remain roof slopes.
+  triangle(M.wall, [[-1.275, 5.01, -1.185], [-1.275, 5.01, 0.945], [-1.275, peak, -0.12]], [-1, 0, 0]);
+  triangle(M.wall, [[1.275, 5.01, 0.945], [1.275, 5.01, -1.185], [1.275, peak, -0.12]], [1, 0, 0]);
+  R('roof', 0, peak - 0.0225, -0.12, 1.50, 0.045, 0.10, 0.018);
+  // A small louvred vent and a pair of capped roof exhausts.
+  B('dark', -1.295, 5.24, -0.12, 0.025, 0.12, 0.43);
+  for (let i = 0; i < 3; i++) B('ivory', -1.315, 5.205 + i * 0.035, -0.12, 0.018, 0.014, 0.31);
   for (const x of [-0.82, 0.82]) {
-    B('stone', x, 4.42, -0.66, 0.33, 0.08, 0.34);
-    C('steel', x, 4.55, -0.66, 0.065, 0.20);
-    C('navy', x, 4.66, -0.66, 0.12, 0.035);
+    B('stone', x, 4.405, -0.66, 0.33, 0.08, 0.34);
+    C('steel', x, 4.535, -0.66, 0.065, 0.20);
+    C('navy', x, 4.645, -0.66, 0.12, 0.035);
   }
 
   // Windows: opaque painted glass with a small, legible selection of rentable tools.
@@ -191,18 +191,18 @@ export default async function make(row) {
   B('dark', dx - 0.69, 2.13, frontZ + 0.15, 0.21, 0.035, 0.12);
 
   // The original broad rust-red canopy wraps the front and returns onto both sides.
-  const awnZ = 2.26, awnY = 2.72, awnW = 5.18;
+  const awnZ = 2.20, awnY = 2.72, awnW = 5.18;
   for (let i = 0; i < 13; i++) {
     const x = -awnW / 2 + (i + 0.5) * awnW / 13;
     const p = B(i % 2 ? 'coral' : 'coralLight', x, awnY, awnZ, awnW / 13 + 0.012, 0.085, 0.64);
     transform(p, { rotX: 5, about: [x, awnY, awnZ] });
   }
-  B('coral', 0, 2.64, 2.57, awnW, 0.17, 0.075);
-  B('trim', 0, 2.53, 2.59, awnW, 0.045, 0.055);
+  B('coral', 0, 2.64, 2.50, awnW, 0.17, 0.075);
+  B('trim', 0, 2.53, 2.52, awnW, 0.045, 0.055);
   for (const x of [-2.42, 2.42]) {
     B('wood', x, 1.34, 2.48, 0.12, 2.62, 0.13);
-    B('trim', x, 2.62, 2.48, 0.18, 0.11, 0.18);
-    B('wood', x, 2.56, 2.50, 0.18, 0.09, 0.17);
+    B('trim', x, 2.62, 2.475, 0.18, 0.11, 0.18);
+    B('wood', x, 2.56, 2.47, 0.18, 0.09, 0.17);
   }
   // A visible shop board hangs above the canopy, not over the second-floor windows.
   R('trim', 0, 3.08, frontZ + 0.075, 3.12, 0.55, 0.13, 0.035);
@@ -227,8 +227,8 @@ export default async function make(row) {
   B('navy', 0.90, 1.04, backZ - 0.10, 0.86, 1.94, 0.06);
   B('ivory', 0.69, 1.53, backZ - 0.14, 0.04, 0.70, 0.025);
   B('brass', 0.62, 1.02, backZ - 0.15, 0.035, 0.24, 0.03);
-  B('stone', 0.90, 0.10, backZ - 0.16, 1.23, 0.16, 0.31);
-  B('coral', 0.90, 2.12, backZ - 0.19, 1.36, 0.08, 0.52);
+  B('stone', 0.90, 0.10, backZ - 0.09, 1.23, 0.16, 0.20);
+  B('coral', 0.90, 2.12, backZ - 0.10, 1.36, 0.08, 0.20);
   for (const x of [-1.56, 1.88]) {
     atlasDecal(M.atlas, x, 1.39, backZ - 0.045, 0.80, 0.90, '-z', [384, 0, 128, 128]);
     B('trim', x, 1.39, backZ - 0.09, 0.92, 0.06, 0.08);
@@ -236,21 +236,19 @@ export default async function make(row) {
   }
 
   // Gutters, downpipes, AC, meter and wall-mounted rental tools.
-  for (const z of [-2.25, 1.78]) {
-    C('steel', 2.48, 2.18, z, 0.035, 4.15);
-    for (const y of [0.38, 1.65, 2.75, 4.02]) B('trim', 2.44, y, z, 0.10, 0.04, 0.10);
-  }
   for (const sx of [-1, 1]) {
     // Downpipes and thin brackets are joined cleanly to the side wall.
-    C('steel', sx * 2.48, 2.22, -2.25, 0.033, 4.18);
-    for (const y of [0.42, 1.68, 2.80, 4.02]) B('trim', sx * 2.43, y, -2.25, 0.10, 0.04, 0.10);
+    for (const z of [-2.25, 1.78]) {
+      C('steel', sx * 2.48, 2.28, z, 0.033, 4.56);
+      for (const y of [0.42, 1.68, 2.80, 4.02]) B('trim', sx * 2.43, y, z, 0.10, 0.04, 0.10);
+    }
   }
   const acx = sideX + 0.13, acz = -1.10;
   R('trim', acx, 1.46, acz, 0.30, 0.56, 0.78, 0.045);
   B('steel', acx + 0.16, 1.46, acz, 0.035, 0.45, 0.66);
-  C('dark', acx + 0.19, 1.46, acz, 0.19, 0.035, { axis: 'x' });
-  C('steel', acx + 0.205, 1.46, acz, 0.105, 0.025, { axis: 'x' });
-  for (let i = 0; i < 4; i++) B('dark', acx + 0.205, 1.22 + i * 0.14, acz, 0.018, 0.018, 0.56);
+  C('dark', acx + 0.17, 1.46, acz, 0.19, 0.035, { axis: 'x' });
+  C('steel', acx + 0.17, 1.46, acz, 0.105, 0.025, { axis: 'x' });
+  for (let i = 0; i < 4; i++) B('dark', acx + 0.16, 1.22 + i * 0.14, acz, 0.018, 0.018, 0.56);
   B('steel', acx, 1.15, acz, 0.29, 0.05, 0.82);
   B('steel', acx, 1.12, acz - 0.35, 0.30, 0.09, 0.06);
   // Utility meter and conduit beside the condenser.
@@ -268,7 +266,7 @@ export default async function make(row) {
   }
 
   // Street props: a stocked crate, safety cones, two planters and a neat A-board.
-  const propZ = Math.min(2.46, D / 2 - 0.12);
+  const propZ = 2.30;
   R('wood', -2.17, 0.23, propZ, 0.46, 0.38, 0.34, 0.035);
   for (const z of [propZ - 0.12, propZ, propZ + 0.12]) B('trim', -2.17, 0.23, z, 0.42, 0.035, 0.025);
   for (let i = 0; i < 3; i++) {
@@ -288,13 +286,13 @@ export default async function make(row) {
   atlasDecal(M.atlas, 2.105, 0.62, propZ + 0.055, 0.38, 0.40, '+z', [326, 391, 176, 61]);
 
   // A rooftop water tank, resting on the deck behind the parapet, and capped vents.
-  R('sage', -1.72, 4.77, -1.72, 0.70, 0.62, 0.67, 0.07);
-  B('ivory', -1.72, 5.08, -1.72, 0.67, 0.035, 0.64);
-  B('steel', -1.72, 4.42, -1.72, 0.60, 0.08, 0.57);
+  R('sage', -1.72, 4.755, -1.72, 0.70, 0.62, 0.67, 0.07);
+  B('ivory', -1.72, 5.065, -1.72, 0.67, 0.035, 0.64);
+  B('steel', -1.72, 4.405, -1.72, 0.60, 0.08, 0.57);
   for (const x of [-0.35, 0.36]) {
-    B('stone', x, 4.40, -1.90, 0.36, 0.09, 0.32);
-    C('steel', x, 4.55, -1.90, 0.075, 0.22);
-    C('navy', x, 4.68, -1.90, 0.13, 0.04);
+    B('stone', x, 4.405, -1.90, 0.36, 0.08, 0.32);
+    C('steel', x, 4.535, -1.90, 0.075, 0.22);
+    C('navy', x, 4.645, -1.90, 0.13, 0.04);
   }
 
   return { materials, textures, bake: { rays: 48, far: 1.1, strength: 0.48 } };

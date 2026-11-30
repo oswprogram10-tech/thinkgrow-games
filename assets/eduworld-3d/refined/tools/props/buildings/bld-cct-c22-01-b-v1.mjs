@@ -51,6 +51,8 @@ function artwork() {
   svg += `<circle cx="224" cy="384" r="44" fill="none" stroke="${hx(P.steel)}" stroke-width="3"/>`;
   for (let i = 0; i < 5; i++) svg += `<ellipse cx="224" cy="368" rx="9" ry="19" transform="rotate(${i * 72} 224 384)" fill="${hx(P.charcoal)}"/>`;
   svg += `<circle cx="224" cy="384" r="8" fill="${hx(P.steel)}"/>`;
+  svg += rect(288, 384, 96, 64, P.sage, 4) + txt(336, 411, '퇴비', 20, P.charcoal, 'font-weight="bold"') + txt(336, 434, '모아 두기', 11, P.charcoal);
+  svg += rect(384, 384, 128, 64, P.sky, 4) + txt(448, 411, '분리수거', 18, P.navy, 'font-weight="bold"') + txt(448, 434, '재활용품', 11, P.charcoal);
   svg += '</svg>';
   return drawing(svg, 512, 512);
 }
@@ -81,6 +83,7 @@ export default async function make(row) {
     sign: [0, 0, 512, 112], seeds: [0, 112, 128, 128], tools: [128, 112, 128, 128],
     plants: [256, 112, 128, 128], sacks: [384, 112, 128, 128], open: [0, 256, 128, 64],
     number: [128, 256, 96, 64], small: [224, 256, 128, 64], notice: [352, 256, 160, 128], fan: [160, 320, 128, 128],
+    compost: [288, 384, 96, 64], recycle: [384, 384, 128, 64],
   };
   const materials = [], textures = [], M = {};
   const color = (name, c) => { M[name] = materials.length; materials.push({ name, color: [...c.map((v) => v / 255), 1] }); };
@@ -276,6 +279,12 @@ export default async function make(row) {
   for (let i = 0; i < 3; i++) B('steel', -1.55 + i * 0.32, 1.15, rearZ - 0.04, 0.045, 1.12, 0.045);
   for (const x of [-1.72, -1.39]) B('wood', x, 1.35, rearZ - 0.08, 0.035, 0.08, 0.12);
   A('small', -0.72, 2.12, rearZ - 0.045, 0.94, 0.34, '-z');
+  for (const [x, m, label] of [[0.27, 'sage', 'compost'], [0.74, 'teal', 'recycle']]) {
+    R(m, x, 0.37, back - 0.09, 0.38, 0.46, 0.18, 0.025);
+    B('ivory', x, 0.62, back - 0.09, 0.42, 0.06, 0.18);
+    B('charcoal', x, 0.652, back - 0.09, 0.15, 0.025, 0.08);
+    A(label, x, 0.37, back - 0.186, 0.32, 0.18, '-z');
+  }
 
   // The original centred rooftop stair head with a low slate gable and small louvred vent.
   const shedZ = cz - 0.04, shedW = 2.20, shedD = 1.46, shedFront = shedZ + shedD / 2, eave = 5.02, ridge = H - 0.06;
