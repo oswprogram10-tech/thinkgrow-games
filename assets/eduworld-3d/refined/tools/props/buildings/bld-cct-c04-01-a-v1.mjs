@@ -121,7 +121,7 @@ export default async function make(row) {
   frontBox(METAL, doorX + 0.05, 1.02, doorZ + 0.10, 0.02, 0.03, 0.06);
   frontBox(METAL, doorX + 0.45, 1.02, doorZ + 0.10, 0.02, 0.03, 0.06);
   frontBox(CONC, doorX, 0.04, wallFront + 0.14, 1.34, 0.08, 0.22);
-  frontBox(CONC, doorX, 0.11, wallFront + 0.27, 1.22, 0.08, 0.16);
+  frontBox(CONC, doorX, 0.11, wallFront + 0.20, 1.22, 0.08, 0.10);
   atlasCell(ATLAS, doorX - 0.19, 1.65, doorZ + 0.11, 0.30, 0.19, '+z', 2);
   atlasCell(ATLAS, doorX - 0.65, 1.67, doorZ + 0.075, 0.18, 0.11, '+z', 1);
   frontBox(LIGHT, doorX + 0.65, 1.72, doorZ + 0.13, 0.08, 0.12, 0.07);
@@ -144,24 +144,24 @@ export default async function make(row) {
 
   // Side windows with contrasting shutters and sills; the visible right wall also gets a compact AC unit.
   const sideWindow = (side, z, shutters = false) => {
-    const x = side * (wallX / 2 + 0.04), w = 1.12, y = 1.34, h = 1.02;
+    const x = side * (wallX / 2 + 0.02), w = 1.12, y = 1.34, h = 1.02;
     decal(GLASS, x + side * 0.012, y, z, w, h, side > 0 ? '+x' : '-x');
-    for (const sz of [-1, 1]) box(TRIM, x + side * 0.05, y, z + sz * (w / 2 + 0.035), 0.10, h + 0.12, 0.07);
-    box(TRIM, x + side * 0.05, y + h / 2 + 0.05, z, 0.10, 0.08, w + 0.14);
-    box(CONC, x + side * 0.07, y - h / 2 - 0.11, z, 0.16, 0.10, w + 0.22);
-    box(TRIM, x + side * 0.06, y, z, 0.05, h, 0.04);
+    for (const sz of [-1, 1]) box(TRIM, x + side * 0.04, y, z + sz * (w / 2 + 0.035), 0.08, h + 0.12, 0.07);
+    box(TRIM, x + side * 0.04, y + h / 2 + 0.05, z, 0.08, 0.08, w + 0.14);
+    box(CONC, x + side * 0.05, y - h / 2 - 0.11, z, 0.10, 0.10, w + 0.16);
+    box(TRIM, x + side * 0.04, y, z, 0.04, h, 0.04);
     if (shutters) for (const sz of [-1, 1]) {
-      box(AWN_A, x + side * 0.08, y, z + sz * (w / 2 + 0.19), 0.06, h + 0.12, 0.26);
-      for (let i = 0; i < 4; i++) box(TRIM, x + side * 0.12, y - 0.35 + i * 0.23, z + sz * (w / 2 + 0.19), 0.05, 0.018, 0.20);
+      box(AWN_A, x + side * 0.05, y, z + sz * (w / 2 + 0.19), 0.05, h + 0.12, 0.24);
+      for (let i = 0; i < 4; i++) box(TRIM, x + side * 0.04, y - 0.35 + i * 0.23, z + sz * (w / 2 + 0.19), 0.04, 0.018, 0.18);
     }
   };
   sideWindow(1, 0.35, true); sideWindow(-1, -0.25, false);
-  const acX = wallX / 2 + 0.04;
+  const acX = wallX / 2 + 0.02;
   box(WHITE, acX, 1.86, -1.20, 0.14, 0.40, 0.64);
   cylinder(DARK, acX + 0.075, 1.86, -1.20, 0.14, 0.018, { axis: 'x', seg: 10, res: 1 });
-  box(METAL, acX + 0.06, 1.62, -1.20, 0.18, 0.04, 0.72);
-  box(METAL, acX + 0.06, 1.65, -1.48, 0.12, 0.06, 0.04);
-  box(METAL, acX + 0.06, 1.65, -0.92, 0.12, 0.06, 0.04);
+  box(METAL, acX + 0.03, 1.62, -1.20, 0.08, 0.04, 0.72);
+  box(METAL, acX + 0.03, 1.65, -1.48, 0.08, 0.06, 0.04);
+  box(METAL, acX + 0.03, 1.65, -0.92, 0.08, 0.06, 0.04);
 
   // Front-right drainpipe, back service door/window and a small exhaust vent make the rear read as finished too.
   cylinder(METAL, wallX / 2 + 0.015, 1.52, wallFront - 0.015, 0.028, 2.88, { seg: 8, res: 0.2 });
@@ -172,7 +172,7 @@ export default async function make(row) {
   box(METAL, 0.54, 1.02, backZ - 0.08, 0.03, 0.03, 0.05);
   box(CONC, 0.78, 0.04, wallBack - 0.19, 1.18, 0.08, 0.22);
   decal(GLASS, -1.15, 1.40, backZ - 0.05, 0.92, 0.76, '-z');
-  box(TRIM, -1.15, 1.40, backZ - 0.09, 0.08, 0.88, 1.02);
+  box(TRIM, -1.15, 1.40, backZ - 0.09, 0.08, 0.88, 0.08);
   box(TRIM, -1.15, 1.40, backZ - 0.09, 0.98, 0.08, 0.08);
   box(METAL, -0.10, 2.05, backZ - 0.08, 0.30, 0.28, 0.10);
   cylinder(DARK, -0.10, 2.05, backZ - 0.15, 0.09, 0.018, { axis: 'z', seg: 10, res: 1 });
