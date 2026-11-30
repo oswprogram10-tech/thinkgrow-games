@@ -88,7 +88,7 @@ function lathe(material, cx, cy, cz, profile, seg = 10) {
       uvs.push(i / seg, j / (profile.length - 1));
       if (j < profile.length - 1 && i < seg) {
         const n = j * (seg + 1) + i;
-        indices.push(n, n + seg + 2, n + seg + 1, n, n + 1, n + seg + 2);
+        indices.push(n, n + seg + 1, n + seg + 2, n, n + seg + 2, n + 1);
       }
     }
   });
@@ -251,7 +251,7 @@ export default async function make(row) {
     box(BRASS, side * 0.12, 1.20, front - 0.010, 0.035, 0.28, 0.018);
     box(BRASS, side * 0.242, 1.20, front - 0.010, 0.25, 0.031, 0.018);
   }
-  box(IVORY, 0, 1.235, front - 0.018, 0.042, 1.93, 0.04);
+  box(IVORY, 0, 1.235, front - 0.021, 0.042, 1.93, 0.04);
   box(CREAM, 0, 2.19, front - 0.025, 1.48, 0.055, 0.045);
   box(STONE, 0, 0.23, front - 0.16, 1.76, 0.06, 0.32);
   box(CREAM, 0, 0.285, front - 0.13, 1.54, 0.05, 0.26);
@@ -310,6 +310,10 @@ export default async function make(row) {
   for (const y of [0.78, 0.94]) box(WOOD, -1.585, y, 1.20, 1.02, 0.11, 0.055, { uv: 1 });
   planter(-1.65, 2.01, true);
   planter(2.15, -2.02);
+  // The original playful coloured stepping squares remain on the school walk.
+  for (const [x, z, mat] of [[-1.30, 1.88, BUTTER], [-1.12, 1.88, TEAL], [-1.30, 2.07, CLAY], [-1.12, 2.07, MINT]]) {
+    box(mat, x, 0.207, z, 0.16, 0.014, 0.16);
+  }
   // Gutters, clipped downpipes and a serviced rear AC condenser.
   for (const z of [-1.985, 0.805]) cylinder(NAVY, cx, 3.50, z, 0.031, 3.07, { axis: 'x', seg: 8, res: 4 });
   for (const [x, z] of [[-2.225, 0.73], [0.71, -1.91]]) {
@@ -321,6 +325,10 @@ export default async function make(row) {
   for (const x of [-1.48, -1.03]) box(NAVY, x, 1.72, -2.03, 0.04, 0.12, 0.30);
   cylinder(NAVY, -1.36, 1.96, -2.185, 0.132, 0.012, { axis: 'z', seg: 12, res: 1 });
   cylinder(STEEL, -1.36, 1.96, -2.196, 0.104, 0.012, { axis: 'z', seg: 10, res: 1 });
+  for (const angle of [0, 60, 120]) {
+    transform(box(NAVY, -1.36, 1.96, -2.205, 0.17, 0.022, 0.009), { rotZ: angle, about: [-1.36, 1.96, -2.205] });
+  }
+  cylinder(CREAM, -1.36, 1.96, -2.215, 0.028, 0.012, { axis: 'z', seg: 8, res: 1 });
   for (const y of [1.86, 1.93, 2.00, 2.07]) box(STEEL, -1.00, y, -2.181, 0.15, 0.018, 0.012);
   box(STEEL, -0.85, 1.26, -1.93, 0.025, 1.43, 0.025);
   // A small roof vent, two sorting bins and the children's bicycle parking rack.

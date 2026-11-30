@@ -96,6 +96,18 @@ function dome(x, y, z) {
   }
   for(let j=0;j<rings.length-1;j++)for(let i=0;i<seg;i++){const a=j*(seg+1)+i;p.indices.push(a,a+seg+2,a+1,a,a+seg+1,a+seg+2);}
   allParts().push(p);
+  // Eight broad, low-contrast standing seams follow the same dome profile.
+  const seam = {material:M.brass,positions:[],normals:[],uvs:[],indices:[],decal:true,box:{...p.box}};
+  for(let s=0;s<8;s++)for(let j=0;j<rings.length-1;j++) {
+    const base=seam.positions.length/3,a=s*Math.PI/4;
+    for(const [k,side] of [[j,-1],[j,1],[j+1,1],[j+1,-1]]) {
+      const [r,h]=rings[k],t=a+side*.009/r,lo=rings[Math.max(0,k-1)],hi=rings[Math.min(rings.length-1,k+1)],dr=hi[0]-lo[0],dh=hi[1]-lo[1],len=Math.hypot(dr,dh);
+      seam.positions.push(x+(r+.003)*Math.cos(t),y+h+.002,z+(r+.003)*Math.sin(t));
+      seam.normals.push(dh*Math.cos(t)/len,-dr/len,dh*Math.sin(t)/len);seam.uvs.push(side,h);
+    }
+    seam.indices.push(base,base+2,base+1,base,base+3,base+2);
+  }
+  allParts().push(seam);
 }
 
 // A single hollow frame omits the hidden back faces of four separate boxes.
@@ -121,7 +133,8 @@ function windowOn(face, x, z, y, w = .52, h = .96, room = true) {
   decal(M.glass,x+nx*.043,y,z+nz*.043,w,h,face);
   if(room) label([376,88,136,168],x+nx*.045,y-h*.19,z+nz*.045,w*.88,h*.57,face);
   windowFrame(face,x,y,z,w,h);
-  fit(M.ivory,0,.10,w,.035,.045,.075);
+  // The transom rail needs only its visible front face.
+  decal(M.ivory,x+nx*.099,y+.10,z+nz*.099,w,.035,face);
   fit(M.stone,0,-h/2-.08,w+.22,.09,.18,.057);
 }
 
@@ -175,6 +188,7 @@ export default async function make(row) {
   box(M.ivory,0,2.39,2.424,1.12,.12,.05);
   label([200,148,96,44],0,2.39,2.45,.39,.16);
   // Side-entry steps descend from a front threshold wholly inside the lot.
+  box(M.stone,0,.205,1.59,2.34,.05,1.72);
   box(M.stone,0,.235,2.15,1.26,.11,.60);
   for(const s of [-1,1]) {
     box(M.stone,s*.735,.215,2.13,.24,.07,.62);
@@ -186,15 +200,17 @@ export default async function make(row) {
     cylinder(M.brass,x,2.925,2.08,.088,.035,tube);
     box(M.ivory,x,2.995,2.08,.23,.11,.23);
   }
-  box(M.ivory,0,3.12,1.65,2.30,.28,1.60);
-  box(M.brass,0,3.275,1.65,2.34,.03,1.60);
-  label([0,0,512,80],0,3.12,2.451,2.17,.32);
+  box(M.ivory,0,3.12,1.65,2.30,.28,1.596);
+  box(M.brass,0,3.275,1.65,2.34,.03,1.596);
+  label([0,0,512,80],0,3.12,2.450,2.25,.35);
   prism(M.teal,M.wall,0,3.30,1.65,2.40,1.52,.57,{ridge:'z',slab:.055,res:8,uv:1.2});
   cylinder(M.brass,0,3.52,2.420,.12,.015,{axis:'z',seg:12,res:4});
   label([200,200,56,56],0,3.52,2.429,.19,.19);
+  box(M.navy,0,2.54,2.38,.028,.16,.028);
   box(M.navy,0,2.65,2.38,.34,.075,.12);
   box(M.warm,0,2.604,2.391,.24,.035,.10);
-  label([200,88,96,52],-.88,2.82,2.21,.25,.14);
+  box(M.navy,-1.04,2.77,2.164,.28,.18,.03);
+  label([200,88,96,52],-1.04,2.77,2.180,.26,.15);
 
   // Original roof drum, green dome, ivory lantern and tiny brass finial.
   cylinder(M.wall,0,4.02,-.52,.74,.59,{seg:12,res:4});
@@ -240,8 +256,8 @@ export default async function make(row) {
   roundedBox(M.navy,-2.05,1.04,.99,.49,.63,.075,.025,soft);
   label([0,88,192,104],-2.05,1.16,1.029,.44,.27);
   label([0,200,192,56],-2.05,.88,1.029,.44,.15);
-  box(M.ivory,2.204,2.43,-.49,.055,1.22,.45);
-  label([304,88,64,168],2.234,2.43,-.49,.42,1.15,'+x');
+  box(M.ivory,2.19,2.43,-.49,.13,1.22,.45);
+  label([304,88,64,168],2.257,2.43,-.49,.42,1.15,'+x');
   plant(-.99,1.06,.18,.80,true);
   plant(1.01,1.05,.18,.80,true);
   plant(-2.02,-2.08,.18,.78);
@@ -259,20 +275,20 @@ export default async function make(row) {
   }
 
   // Bracketed AC, a service box, corner downpipes, gutters and two roof vents.
-  for(const x of [1.08,1.65])box(M.steel,x,.825,-1.98,.045,.08,.28);
+  for(const x of [1.08,1.65])box(M.steel,x,.835,-1.98,.045,.08,.28);
   roundedBox(M.ivory,1.36,1.105,-1.97,.79,.46,.24,.025,soft);
   cylinder(M.steel,1.20,1.105,-2.10,.155,.018,{axis:'z',seg:12,res:4});
   cylinder(M.navy,1.20,1.105,-2.113,.115,.009,{axis:'z',seg:12,res:4});
   for(const a of [0,45,90,135])transform(box(M.steel,1.20,1.105,-2.122,.25,.016,.010),{rotZ:a,about:[1.20,1.105,-2.122]});
   for(const y of [.96,1.03,1.10,1.17,1.24])box(M.steel,1.57,y,-2.10,.21,.017,.015);
-  box(M.ivory,1.85,1.20,-1.90,.045,1.42,.05);
-  box(M.steel,.38,.71,-1.90,.26,.38,.08);
-  box(M.navy,.38,.81,-1.947,.15,.017,.015);
+  box(M.ivory,1.76,1.20,-1.865,.045,1.42,.065);
+  box(M.steel,.38,.71,-1.875,.26,.38,.08);
+  box(M.navy,.38,.81,-1.920,.15,.017,.015);
   for(const x of [-2.22,2.22]) {
     box(M.steel,x,3.30,-.52,.065,.09,2.86);
     cylinder(M.steel,x,1.77,-1.72,.029,3.00,{seg:6,res:4});
     box(M.steel,x,.29,-1.67,.065,.07,.14);
-    for(const y of [.63,1.71,2.81])box(M.navy,x,y,-1.72,.077,.025,.077);
+    for(const y of [.63,1.71,2.81])box(M.navy,x-Math.sign(x)*.02,y,-1.72,.13,.025,.077);
   }
   for(const x of [-1.14,1.14]) {
     box(M.stone,x,3.55,-1.36,.24,.32,.24);

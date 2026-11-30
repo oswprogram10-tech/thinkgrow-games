@@ -30,7 +30,7 @@ function roofTriangle(mat, a, b, c, desired) {
   if (n.reduce((s, v, i) => s + v * desired[i], 0) < 0) n = n.map(v => -v);
   const length = Math.hypot(...n) || 1; n = n.map(v => v / length);
   const Pts = [], Ns = [], U = [], I = [], steps = 4;
-  const tri = ps => { const k = Pts.length / 3; for (const p of ps) { Pts.push(...p); Ns.push(...n); U.push(p[0] / 1.25, p[2] / 1.25); } I.push(k, k + 1, k + 2); };
+  const tri = ps => { const k = Pts.length / 3; for (const p of ps) { Pts.push(...p); Ns.push(...n); U.push(p[0] / 2.6, p[2] / 2.6); } I.push(k, k + 1, k + 2); };
   for (let i = 0; i < steps; i++) for (let j = 0; j < steps - i; j++) {
     tri([sub(i / steps, j / steps), sub((i + 1) / steps, j / steps), sub(i / steps, (j + 1) / steps)]);
     if (i + j < steps - 1) tri([sub((i + 1) / steps, j / steps), sub((i + 1) / steps, (j + 1) / steps), sub(i / steps, (j + 1) / steps)]);
@@ -42,9 +42,9 @@ function roofTriangle(mat, a, b, c, desired) {
 
 function hipRoof(mat) {
   const eaveY = 2.70, ridgeY = 3.48;
-  const nw = [-4.59, eaveY, -3.175], ne = [4.59, eaveY, -3.175];
-  const sw = [-4.59, eaveY, 3.175], se = [4.59, eaveY, 3.175];
-  const l = [-2.18, ridgeY, 0], r = [2.18, ridgeY, 0];
+  const nw = [-4.34, eaveY, -3.175], ne = [4.34, eaveY, -3.175];
+  const sw = [-4.34, eaveY, 2.025], se = [4.34, eaveY, 2.025];
+  const l = [-2.145, ridgeY, -.575], r = [2.145, ridgeY, -.575];
   // Keep the broad hip-roof planes and low eaves of the source building.
   for (const t of [[sw, se, r], [sw, r, l]]) roofTriangle(mat, ...t, [0, 0.35, 1]);
   for (const t of [[ne, nw, l], [ne, l, r]]) roofTriangle(mat, ...t, [0, 0.35, -1]);
@@ -53,9 +53,9 @@ function hipRoof(mat) {
 }
 
 async function windowAtlas() {
-  const base = await glassTexture({ tint: [178, 205, 216], curtain: P.ivory, seed: 707, size: 128 });
+  const base = await glassTexture({ tint: P.sky, curtain: P.ivory, seed: 707, size: 128 });
   const uri = `data:${base.mime};base64,${base.data.toString('base64')}`;
-  const ink = hex, cells = [];
+  const ink = hex;
   const cell = (x, y, body) => `<g transform="translate(${x} ${y})"><image href="${uri}" x="0" y="0" width="128" height="128"/>${body}<path d="M8 8 49 8 12 76Z" fill="${ink(P.white)}" opacity=".24"/><path d="M107 10 118 10 67 116 57 116Z" fill="${ink(P.ivory)}" opacity=".17"/></g>`;
   // Restaurant counter, menu and warm pendant lights behind the left shopfront.
   let food = `<rect x="10" y="18" width="108" height="94" fill="${ink(P.cream)}" opacity=".78"/><rect x="13" y="66" width="102" height="31" rx="3" fill="${ink(WOODS.oak.base, .9)}"/><rect x="9" y="97" width="110" height="17" fill="${ink(P.sand)}"/>`;
@@ -76,29 +76,27 @@ async function windowAtlas() {
   }
   let door = `<rect x="14" y="8" width="100" height="112" rx="3" fill="${ink(P.teal, .72)}"/><rect x="20" y="14" width="42" height="71" rx="2" fill="${ink(P.sky)}"/><rect x="66" y="14" width="42" height="71" rx="2" fill="${ink(P.sky)}"/><path d="M63 12v102" stroke="${ink(P.ivory)}" stroke-width="3"/><path d="M24 20 56 20 28 78Z" fill="${ink(P.white)}" opacity=".32"/><path d="M71 20 102 20 75 77Z" fill="${ink(P.white)}" opacity=".28"/><rect x="20" y="89" width="42" height="26" fill="${ink(P.teal)}"/><rect x="66" y="89" width="42" height="26" fill="${ink(P.teal)}"/><circle cx="57" cy="75" r="2.5" fill="${ink(P.brass)}"/><circle cx="71" cy="75" r="2.5" fill="${ink(P.brass)}"/><text x="64" y="107" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="9" fill="${ink(P.ivory)}">어서오세요</text>`;
   let side = `<rect x="13" y="17" width="102" height="93" fill="${ink(P.cream)}" opacity=".68"/><rect x="21" y="65" width="87" height="8" fill="${ink(WOODS.oak.base)}"/><rect x="24" y="37" width="29" height="27" rx="2" fill="${ink(P.sage)}"/><rect x="61" y="43" width="39" height="21" rx="2" fill="${ink(P.peach)}"/><circle cx="37" cy="50" r="7" fill="${ink(P.ivory)}"/><path d="M69 52h23M69 57h17" stroke="${ink(P.brass)}" stroke-width="2"/><rect x="27" y="77" width="31" height="23" fill="${ink(P.sky)}"/><rect x="66" y="79" width="34" height="21" fill="${ink(P.ivory)}"/>`;
-  let rear = `<rect x="13" y="15" width="102" height="98" fill="${ink(P.ivory)}" opacity=".66"/><path d="M26 22v81M102 22v81" stroke="${ink(P.sage)}" stroke-width="9"/><path d="M22 43h83M22 85h83" stroke="${ink(P.sand)}" stroke-width="3"/><rect x="43" y="50" width="42" height="30" rx="3" fill="${ink(P.cream)}"/><path d="M48 64q16-17 32 0" fill="none" stroke="${ink(P.teal)}" stroke-width="3"/>`;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="256" height="256">`;
   svg += cell(0, 0, food) + cell(128, 0, shop) + cell(0, 128, door) + cell(128, 128, side);
-  svg += `<g transform="translate(0 256)">${rear}</g></svg>`;
-  return drawing(svg, 256, 256);
+  return drawing(svg + '</svg>', 256, 256);
 }
 
 async function signAtlas() {
   const c = hex;
   const text = (x, y, s, size, color = P.ivory, weight = 500) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${size}" font-weight="${weight}" fill="${c(color)}">${s}</text>`;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256"><rect width="512" height="256" fill="${c(P.ivory)}"/>`;
-  svg += `<rect x="4" y="4" width="504" height="116" rx="13" fill="${c([90,126,111])}"/><rect x="11" y="11" width="490" height="102" rx="9" fill="none" stroke="${c(P.butter)}" stroke-width="3"/>`;
+  svg += `<rect x="4" y="4" width="504" height="116" rx="13" fill="${c(P.teal, .68)}"/><rect x="11" y="11" width="490" height="102" rx="9" fill="none" stroke="${c(P.butter)}" stroke-width="3"/>`;
   svg += `<path d="M27 39 47 22 67 39 61 43 61 65 34 65 34 43Z" fill="${c(P.sage)}"/><path d="M47 27v26M37 43h20" stroke="${c(P.ivory)}" stroke-width="3"/>`;
-  svg += text(290, 57, '푸른길 휴게소', 43, P.ivory, 700) + text(291, 92, '식사 · 간식 · 잠깐의 휴식', 18, P.butter);
+  svg += text(290, 67, '푸른길 휴게소', 61, P.ivory, 700) + text(291, 101, '식사 · 간식 · 잠깐의 휴식', 18, P.butter);
   const small = (x, y, w, h, label, bg, fg = P.navy) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${c(bg)}" stroke="${c(P.sand)}" stroke-width="2"/>` + text(x + w / 2, y + h * .67, label, Math.min(24, h * .42), fg, 700);
-  svg += small(8, 132, 116, 55, '식당', P.cream, [75, 95, 82]);
-  svg += small(132, 132, 116, 55, '매점', P.cream, [72, 105, 124]);
-  svg += small(256, 132, 116, 55, '영업중', [255, 246, 224], [172, 104, 72]);
-  svg += small(380, 132, 124, 55, '휴 12-3', [224, 238, 229], [63, 104, 84]);
-  svg += small(8, 196, 116, 52, '화장실', [225, 237, 232], [71, 105, 99]);
-  svg += small(132, 196, 116, 52, '지역 특산물', [244, 226, 193], [131, 91, 54]);
-  svg += small(256, 196, 116, 52, '분리수거', [225, 237, 232], [71, 105, 99]);
-  svg += small(380, 196, 124, 52, '안전운전', [240, 231, 204], [111, 97, 72]);
+  svg += small(8, 132, 116, 55, '식당', P.cream, P.charcoal);
+  svg += small(132, 132, 116, 55, '매점', P.cream, P.navy);
+  svg += small(256, 132, 116, 55, '영업중', P.ivory, WOODS.walnut.base);
+  svg += small(380, 132, 124, 55, '휴 12-3', P.mint, P.charcoal);
+  svg += small(8, 196, 116, 52, '화장실', P.mint, P.charcoal);
+  svg += small(132, 196, 116, 52, '지역 특산물', P.cream, WOODS.walnut.base);
+  svg += small(256, 196, 116, 52, '분리수거', P.mint, P.charcoal);
+  svg += small(380, 196, 124, 52, '안전운전', P.cream, WOODS.walnut.base);
   return drawing(svg + '</svg>', 512, 256);
 }
 
@@ -108,12 +106,12 @@ export default async function make(row) {
   const tex = async (name, image) => { const i = textures.push(await image) - 1; return materials.push({ name, texture: i }) - 1; };
   const wall = await tex('Warm cream plaster', plasterTexture(P.cream, { seed: 75, size: 256 }));
   const stone = await tex('Speckled warm stone', concreteTexture(P.sand, { joint: 0.55, size: 128 }));
-  const roof = await tex('Muted slate hip roof', roofTexture([127, 151, 153], { rows: 9, seed: 717, size: 256 }));
+  const roof = await tex('Muted slate hip roof', roofTexture(P.navy.map((v, i) => Math.round((v + P.sage[i]) / 2)), { rows: 9, seed: 717, size: 256 }));
   const glazing = await tex('Opaque glass with restaurant and shop displays', windowAtlas());
   const signs = await tex('Korean rest stop signs', signAtlas());
   const wood = await tex('Oak seating and timber trim', woodTexture('oak', { seed: 77, size: 128, marks: false }));
   const frame = color('Ivory window frames', P.ivory);
-  const sage = color('Sage-green canopy', P.sage);
+  const sage = color('Sage-green canopy', P.sage, .64);
   const teal = color('Rest-stop teal trim', P.teal, .82);
   const dark = color('Slate recess and metal', P.navy, .78);
   const metal = color('Painted steel', P.steel, .92);
@@ -124,42 +122,45 @@ export default async function make(row) {
   const leaf = color('Sage leaves', P.sage, .82);
   const leaf2 = color('Teal leaves', P.teal, .88);
   const soil = color('Dark planting soil', WOODS.walnut.base, .68);
-  const bins = color('Recycling green', [126, 171, 149]);
-  const stripe = color('Canopy ivory', [242, 237, 216]);
-  const green = color('Notice green', [85, 126, 105]);
+  const bins = color('Recycling green', P.mint, .80);
+  const stripe = color('Canopy ivory', P.ivory);
+  const green = color('Notice green', P.teal, .68);
   const sign = (x, y, z, w, h, rect, facing = '+z') => atlas(signs, x, y, z, w, h, facing, rect, 512, 256);
   const pane = (x, y, z, w, h, cell, facing = '+z') => atlas(glazing, x, y, z, w, h, facing,
     [(cell % 2) * 128, Math.floor(cell / 2) * 128, 128, 128], 256, 256);
 
-  const W = row.w, D = row.d, hw = W / 2, front = 2.10, back = -2.865, bodyD = front - back, centerZ = (front + back) / 2;
-  // Continuous plinth and plaster hall; roof preserves the catalog's full dimensions.
-  box(stone, 0, .11, centerZ, W - .16, .22, bodyD + .12, { uv: .9, res: .65 });
-  box(wall, 0, 1.43, centerZ, W - .32, 2.42, bodyD, { uv: 1.4, res: 1.0 });
-  box(stone, 0, .29, centerZ, W - .28, .12, bodyD + .04, { uv: .7 });
-  box(frame, 0, 2.66, centerZ, W - .24, .08, bodyD + .08);
+  const W = row.w, hw = W / 2, front = 1.90, back = -2.865, bodyD = front - back, centerZ = (front + back) / 2;
+  // The full-width canopy sets the catalog bounds; the main hip roof ends behind it, as in the original.
+  box(stone, 0, .11, centerZ, W - .66, .22, bodyD + .12, { uv: .9, res: .65 });
+  box(wall, 0, 1.43, centerZ, W - .82, 2.42, bodyD, { uv: 1.4, res: 1.0 });
+  box(stone, 0, .29, centerZ, W - .78, .12, bodyD + .04, { uv: .7 });
+  box(frame, 0, 2.66, centerZ, W - .74, .08, bodyD + .08);
   hipRoof(roof);
 
   // Eaves, front and rear gutters, corner rain leaders and brackets.
-  box(dark, 0, 2.665, 3.105, W - .18, .075, .12);
-  box(dark, 0, 2.665, -3.105, W - .18, .075, .12);
-  for (const x of [-4.53, 4.53]) box(dark, x, 2.665, 0, .10, .075, 6.25);
-  for (const x of [-4.38, 4.38]) {
-    cylinder(dark, x, 1.43, 2.18, .035, 2.43, { seg: 8, res: 5 });
-    cylinder(dark, x, 1.43, -3.075, .035, 2.43, { seg: 8, res: 5 });
-    rod(dark, [x, 2.645, 2.18], [x, 2.645, 3.105], .035);
-    for (const y of [.42, 1.28, 2.34]) box(metal, x, y, 2.215, .10, .035, .07);
+  box(dark, 0, 2.665, 1.965, W - .50, .075, .12);
+  box(dark, 0, 2.665, -3.105, W - .50, .075, .12);
+  for (const x of [-4.29, 4.29]) box(dark, x, 2.665, -.575, .10, .075, 5.20);
+  for (const x of [-4.10, 4.10]) {
+    cylinder(dark, x, 1.43, 1.98, .035, 2.43, { seg: 8, res: 5 });
+    cylinder(dark, x, 1.43, -2.965, .035, 2.43, { seg: 8, res: 5 });
+    rod(dark, [x, 2.645, -2.965], [x, 2.645, -3.105], .035);
+    for (const y of [.42, 1.28, 2.34]) {
+      box(metal, x, y, 2.00, .10, .035, .07);
+      box(metal, x, y, -2.92, .10, .035, .12);
+    }
   }
-  // Four discreet vent stacks sit below the roof peak and are integrated into the roof plane.
-  for (const [x, z, y] of [[1.72, -.72, 3.30], [-1.7, -.76, 3.28]]) {
+  // Two low kitchen vents emerge from the back roof slope without exceeding the ridge.
+  for (const [x, z, y] of [[1.72, -1.65, 3.245], [-1.7, -1.65, 3.245]]) {
     box(dark, x, y - .065, z, .34, .06, .30);
     cylinder(metal, x, y + .035, z, .065, .18, { seg: 8, res: 5 });
     cylinder(dark, x, y + .125, z, .105, .035, { seg: 8, res: 5 });
   }
 
   // Restore the source's continuous flat sage canopy, over a real sheltered walkway.
-  box(sage, 0, 2.355, 2.61, W - .14, .14, 1.13, { uv: .8 });
-  box(stripe, 0, 2.295, 3.13, W - .18, .095, .08);
-  box(teal, 0, 2.365, 3.135, W - .18, .045, .07);
+  box(sage, 0, 2.355, 2.465, W, .14, 1.38, { uv: .8, res: .8 });
+  box(stripe, 0, 2.295, 3.12, W - .18, .095, .06);
+  box(teal, 0, 2.365, 3.125, W - .18, .045, .05);
   for (const x of [-4.30, -1.58, 1.58, 4.30]) {
     box(teal, x, 1.155, 3.105, .085, 2.31, .085);
     rod(teal, [x, 2.06, 3.105], [x, 2.295, 2.78], .022);
@@ -167,10 +168,11 @@ export default async function make(row) {
     box(teal, x, 2.275, 2.63, .065, .055, .94);
   }
   // Main service sign is centered on the canopy; smaller service labels flank it.
-  roundedBox(green, 0, 2.545, 3.12, 3.28, .39, .08, .025, soft);
-  sign(0, 2.545, 3.164, 3.13, .34, [0, 0, 512, 120]);
-  sign(-3.13, 2.515, 3.16, 1.06, .25, [8, 132, 116, 55]);
-  sign(3.13, 2.515, 3.16, 1.06, .25, [132, 132, 116, 55]);
+  roundedBox(green, 0, 2.365, 3.12, 3.60, .39, .08, .025, soft);
+  sign(0, 2.365, 3.164, 3.45, .35, [0, 0, 512, 120]);
+  for (const x of [-3.13, 3.13]) roundedBox(frame, x, 2.355, 3.135, 1.13, .30, .05, .018, soft);
+  sign(-3.13, 2.355, 3.164, 1.06, .25, [8, 132, 116, 55]);
+  sign(3.13, 2.355, 3.164, 1.06, .25, [132, 132, 116, 55]);
 
   // Front restaurant/shop windows with deep reveals, cream joinery, mullions and stone sills.
   const frontZ = front + .035;
@@ -199,13 +201,13 @@ export default async function make(row) {
   // Recessed little vestibule, with its double glass door at the front, just inside the footprint edge.
   const doorZ = 3.085;
   for (const x of [-.86, .86]) {
-    box(wall, x, 1.14, 2.59, .18, 2.18, 1.08);
+    box(wall, x, 1.14, 2.49, .18, 2.18, 1.28);
     box(teal, x, 1.14, doorZ - .025, .10, 2.14, .12);
     box(frame, x, 1.14, doorZ - .012, .06, 2.08, .07);
     box(frame, x * .5, 2.22, doorZ - .012, .87, .08, .07);
   }
-  box(dark, 0, 1.13, doorZ - .012, 1.52, 2.08, .08);
-  pane(0, 1.13, doorZ + .033, 1.38, 1.99, 2);
+  box(dark, 0, 1.19, doorZ - .012, 1.52, 2.02, .08);
+  pane(0, 1.19, doorZ + .033, 1.38, 1.96, 2);
   box(teal, 0, .31, doorZ + .04, 1.38, .34, .07);
   box(frame, 0, 2.18, doorZ + .05, 1.46, .07, .08);
   box(frame, 0, 1.17, doorZ + .052, .045, 1.91, .04);
@@ -216,9 +218,9 @@ export default async function make(row) {
   }
   sign(0, 1.82, doorZ + .061, .43, .16, [256, 132, 116, 55]);
   // Broad two-step landing joins the door to the outer edge of the catalog footprint.
-  box(stone, 0, .08, 3.045, 1.90, .16, .25, { uv: .5 });
-  roundedBox(sand, 0, .16, 3.105, 1.72, .08, .14, .012, soft);
-  box(stone, 0, .045, 3.135, 2.18, .09, .08, { uv: .5 });
+  box(stone, 0, .08, 3.015, 1.90, .16, .20, { uv: .5 });
+  roundedBox(sand, 0, .18, 3.015, 1.72, .04, .20, .010, soft);
+  box(stone, 0, .045, 3.14, 2.18, .09, .07, { uv: .5 });
   sign(-1.58, 1.78, 3.151, .40, .20, [380, 132, 124, 55]);
   // Shielded warm lights either side of the entry and a brass doorbell plate.
   for (const x of [-.86, .86]) {
@@ -280,33 +282,36 @@ export default async function make(row) {
     pane(xFace + (facing === '+x' ? .043 : -.043), y, z, w, h, cell, facing);
     for (const dz of [-w / 2 - .045, w / 2 + .045]) box(frame, xFace + (facing === '+x' ? .075 : -.075), y, z + dz, .08, h + .1, .075);
     for (const yy of [y - h / 2 - .045, y + h / 2 + .045]) box(frame, xFace + (facing === '+x' ? .075 : -.075), yy, z, .08, .075, w + .16);
-     box(stone, xFace + (facing === '+x' ? .09 : -.09), y - h / 2 - .10, z, .25, .09, w + .24);
+     box(stone, xFace + (facing === '+x' ? .08 : -.08), y - h / 2 - .10, z, .13, .09, w + .24);
   }
-  for (const z of [-1.95, -.35, 1.25]) sideWindow(hw - .14, z, 1.42, .83, 1.10, 3, '+x');
-  for (const z of [-1.85, -.20, 1.30]) sideWindow(-hw + .14, z, 1.42, .80, 1.08, 3, '-x');
-  for (const x of [-1.90, -.42, 1.06, 2.54]) {
+  for (const z of [-1.95, -.35, 1.25]) sideWindow(hw - .40, z, 1.42, .83, 1.10, 3, '+x');
+  for (const z of [-1.85, -.20, 1.30]) sideWindow(-hw + .40, z, 1.42, .80, 1.08, 3, '-x');
+  for (const x of [-1.93, -.40, 1.13]) {
     box(dark, x, 1.44, back - .035, 1.08, 1.15, .07);
     pane(x, 1.44, back - .078, .96, .99, 3, '-z');
     for (const dx of [-.54, .54]) box(frame, x + dx, 1.44, back - .105, .065, 1.21, .09);
     for (const y of [.83, 2.05]) box(frame, x, y, back - .105, 1.14, .065, .09);
     box(frame, x, 1.44, back - .11, .04, 1.0, .04);
+    box(stone, x, .78, back - .105, 1.22, .09, .23);
   }
   // Discreet staff door and traditional bracketed outdoor AC condenser on the rear wall.
   box(frame, -3.68, 1.04, back - .09, .96, 2.02, .10);
   box(teal, -3.68, 1.04, back - .15, .82, 1.90, .07);
   pane(-3.68, 1.55, back - .195, .60, .57, 2, '-z');
   box(brass, -3.39, .87, back - .205, .035, .30, .025);
-  box(stone, -3.68, .10, back - .16, 1.06, .16, .28);
+  box(stone, -3.68, .08, back - .16, 1.06, .16, .28);
   for (const x of [2.78, 3.57]) box(metal, x, .71, back - .15, .06, .08, .27);
   box(frame, 3.18, 1.18, back - .16, .92, .64, .18);
   cylinder(dark, 3.18, 1.18, back - .255, .245, .022, { axis: 'z', seg: 12, res: 5 });
   for (let i = 0; i < 4; i++) box(metal, 3.18, 1.01 + i * .11, back - .271, .48, .018, .015);
   for (const x of [2.86, 3.50]) box(metal, x, .83, back - .22, .06, .24, .12);
   box(dark, 3.18, 1.52, back - .20, .54, .055, .22);
+  rod(metal, [3.70, .35, back - .06], [3.70, 1.18, back - .06], .018);
+  rod(metal, [3.70, 1.18, back - .06], [3.56, 1.18, back - .18], .018);
 
   // Front wall number plaque and a compact restroom wayfinding marker on the left return.
   sign(4.06, 2.18, frontZ + .03, .52, .20, [380, 132, 124, 55]);
-  sign(-4.445, 2.16, .22, .42, .22, [8, 196, 116, 52], '-x');
+  sign(-4.185, 2.16, .22, .42, .22, [8, 196, 116, 52], '-x');
 
   return { materials, textures, bake: { rays: 48, far: 1.0, strength: .48 } };
 }
