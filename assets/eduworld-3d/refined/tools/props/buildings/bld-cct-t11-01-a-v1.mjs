@@ -196,9 +196,9 @@ export default async function make(row) {
   b('trim', ex, 1.90, ez + 0.108, 0.48, 0.62, 0.025);
   decal(M.glass, ex, 1.90, ez + 0.101, 0.39, 0.52, '+z');
   stamp(ex, 1.90, ez + 0.103, 0.35, 0.48, '+z', [0, 116, 252, 184]);
-  b('trim', ex, 1.15, ez + 0.112, 0.045, 1.98, 0.03);
-  b('steel', ex + 0.245, 1.06, ez + 0.10, 0.035, 0.28, 0.035);
-  b('yellow', ex + 0.245, 1.06, ez + 0.12, 0.065, 0.065, 0.025);
+  b('trim', ex, 1.15, ez + 0.08, 0.045, 1.98, 0.03);
+  b('steel', ex + 0.245, 1.06, ez + 0.08, 0.035, 0.28, 0.035);
+  b('yellow', ex + 0.245, 1.06, ez + 0.085, 0.065, 0.065, 0.025);
   b('concrete', ex, 0.045, front + 0.005, 1.05, 0.09, 0.26);
   b('concrete', ex, 0.11, front + 0.035, 0.94, 0.13, 0.16);
   // A shallow rain hood and two stout brackets cover the staff entrance.
@@ -209,7 +209,7 @@ export default async function make(row) {
   }
   b('dark', ex, 2.71, ez + 0.065, 0.25, 0.20, 0.08);
   b('white', ex, 2.71, ez + 0.11, 0.18, 0.12, 0.025);
-  stamp(ex, 2.71, ez + 0.125, 0.16, 0.10, '+z', [176, 409, 155, 96]);
+  stamp(ex, 2.71, ez + 0.10, 0.16, 0.10, '+z', [176, 409, 155, 96]);
   b('dark', ex + 0.70, 2.33, ez + 0.055, 0.16, 0.22, 0.07);
   b('yellow', ex + 0.70, 2.33, ez + 0.085, 0.11, 0.14, 0.025);
   stamp(ex - 0.48, 2.30, ez + 0.09, 0.34, 0.18, '+z', [5, 409, 160, 96]);
