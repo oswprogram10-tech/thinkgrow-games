@@ -77,7 +77,7 @@ function windowAt(f, u, y, w, h, scene = null, divided = true) {
     f.box(M.teal, u, y, 0.11, 0.035, h - 0.02, 0.024);
     f.box(M.teal, u, y + 0.08, 0.11, w - 0.02, 0.035, 0.024);
   }
-  f.box(M.paving, u, y - h / 2 - 0.075, 0.045, w + 0.22, 0.085, 0.18);
+  f.box(M.paving, u, y - h / 2 - 0.075, 0.045, w + 0.22, 0.085, 0.15);
   f.box(M.ivory, u, y + h / 2 + 0.055, 0.035, w + 0.13, 0.06, 0.12);
 }
 
@@ -199,9 +199,9 @@ export default async function make(row) {
   windowAt(frontFace, -1.48, 1.32, 1.08, 0.96, 'windowLeather', false);
   for (let i = 0; i < 7; i++) {
     const x = -2.09 + (i + 0.5) * 0.20, mat = i % 2 ? M.ivory : M.burgundy;
-    const awning = box(mat, x, 1.99, front + 0.32, 0.20, 0.045, 0.58);
-    transform(awning, { rotX: 14, about: [x, 1.99, front + 0.32] });
-    box(mat, x, 1.89, front + 0.60, 0.20, 0.13, 0.03);
+    const awning = box(mat, x, 1.99, front + 0.24, 0.20, 0.045, 0.38);
+    transform(awning, { rotX: 14, about: [x, 1.99, front + 0.24] });
+    box(mat, x, 1.89, front + 0.42, 0.20, 0.13, 0.03);
   }
   box(M.ivory, -1.48, 1.79, front + 0.14, 1.28, 0.08, 0.13);
   for (const x of [-2.04, -0.92]) {
@@ -212,10 +212,10 @@ export default async function make(row) {
   // Glazed porch puts the catalogue door exactly at the given +z entrance.
   const ex = row.entrance.x, ez = row.entrance.z;
   for (const s of [-1, 1]) {
-    box(M.cream, ex + s * 0.54, 1.28, 2.02, 0.075, 2.10, 0.70);
-    box(M.burgundy, ex + s * 0.54, 0.39, 2.02, 0.085, 0.36, 0.72);
-    decal(M.glass, ex + s * 0.59, 1.44, 2.02, 0.55, 1.35, s > 0 ? '+x' : '-x');
-    box(M.ivory, ex + s * 0.59, 1.45, 2.02, 0.035, 1.42, 0.045);
+    box(M.cream, ex + s * 0.54, 1.28, 1.94, 0.075, 2.10, 0.58);
+    box(M.burgundy, ex + s * 0.54, 0.39, 1.94, 0.085, 0.36, 0.60);
+    decal(M.glass, ex + s * 0.59, 1.44, 1.94, 0.55, 1.35, s > 0 ? '+x' : '-x');
+    box(M.ivory, ex + s * 0.59, 1.45, 1.94, 0.035, 1.42, 0.045);
   }
   box(M.wood, ex, 1.26, ez - 0.055, 1.02, 2.00, 0.10);
   box(M.burgundy, ex, 1.27, ez - 0.005, 0.88, 1.88, 0.035);
@@ -223,17 +223,17 @@ export default async function make(row) {
   box(M.ivory, ex, 0.71, ez + 0.018, 0.73, 0.30, 0.025);
   for (const s of [-1, 1]) box(M.ivory, ex + s * 0.49, 1.28, ez - 0.04, 0.07, 2.04, 0.11);
   box(M.ivory, ex, 2.26, ez - 0.04, 1.06, 0.07, 0.11);
-  box(M.brass, ex + 0.22, 1.17, ez + 0.03, 0.34, 0.035, 0.025);
-  box(M.brass, ex, 1.17, ez + 0.025, 0.52, 0.038, 0.02);
+  box(M.brass, ex + 0.22, 1.17, ez - 0.01, 0.34, 0.035, 0.025);
+  box(M.brass, ex, 1.17, ez - 0.025, 0.52, 0.038, 0.02);
   label('open', ex, 1.92, ez + 0.038, 0.48, 0.20);
   label('number', ex, 2.39, ez + 0.037, 0.34, 0.15);
-  box(M.paving, ex, 0.25, 2.17, 1.16, 0.07, 0.38);
-  box(M.ivory, ex, 0.30, 2.29, 1.04, 0.035, 0.23);
-  round(M.ivory, ex, 2.38, 2.02, 1.20, 0.10, 0.86, 0.024);
+  box(M.paving, ex, 0.25, 2.05, 1.16, 0.07, 0.34);
+  box(M.ivory, ex, 0.30, 2.16, 1.04, 0.035, 0.22);
+  round(M.ivory, ex, 2.38, 1.98, 1.20, 0.10, 0.52, 0.024);
   for (let i = 0; i < 7; i++) {
     const x = ex - 0.52 + i * 0.173, mat = i % 2 ? M.ivory : M.teal;
-    box(mat, x, 2.438, 2.02, 0.173, 0.018, 0.85);
-    box(mat, x, 2.34, 2.45, 0.173, 0.14, 0.025);
+    box(mat, x, 2.438, 1.98, 0.173, 0.018, 0.51);
+    box(mat, x, 2.34, 2.24, 0.173, 0.14, 0.025);
   }
   // Lantern and enamel number plate beside the door.
   box(M.wood, 0.68, 1.93, front + 0.11, 0.08, 0.22, 0.08);
@@ -277,12 +277,12 @@ export default async function make(row) {
   for (const y of [0.63, 0.76, 0.89]) box(M.ivory, -0.08, y, rear - 0.095, 0.46, 0.022, 0.014);
   box(M.brass, -0.31, 1.18, rear - 0.10, 0.12, 0.028, 0.03);
   label('craft', -0.08, 1.70, rear - 0.095, 0.44, 0.14, '-z');
-  box(M.paving, -0.08, 0.25, rear - 0.16, 0.80, 0.06, 0.30);
-  round(M.ivory, -1.30, 1.28, rear - 0.14, 0.88, 0.52, 0.34, 0.035);
-  label('fan', -1.30, 1.28, rear - 0.315, 0.48, 0.39, '-z');
+  box(M.paving, -0.08, 0.25, rear - 0.10, 0.80, 0.06, 0.26);
+  round(M.ivory, -1.30, 1.28, rear - 0.09, 0.88, 0.52, 0.28, 0.035);
+  label('fan', -1.30, 1.28, rear - 0.235, 0.48, 0.39, '-z');
   for (const x of [-1.58, -0.98]) {
-    box(M.steel, x, 0.92, rear - 0.16, 0.05, 0.06, 0.36);
-    box(M.steel, x, 1.06, rear - 0.02, 0.05, 0.27, 0.045);
+    box(M.steel, x, 0.92, rear - 0.10, 0.05, 0.06, 0.28);
+    box(M.steel, x, 1.06, rear + 0.02, 0.05, 0.27, 0.045);
   }
   box(M.ivory, -0.77, 1.14, rear - 0.03, 0.045, 1.04, 0.045);
   box(M.ivory, -0.86, 1.34, rear - 0.10, 0.22, 0.045, 0.045);
@@ -293,12 +293,14 @@ export default async function make(row) {
   }
 
   // Roof display: the original giant leather boot, buckle and spur remain the visual landmark.
-  round(M.darkLeather, -1.42, 4.94, -0.18, 0.72, 1.48, 0.68, 0.07);
-  round(M.leather, -0.92, 4.47, -0.18, 1.22, 0.56, 0.78, 0.10);
+  round(M.leather, -1.42, 4.94, -0.18, 0.72, 1.48, 0.68, 0.07);
+  round(M.darkLeather, -0.92, 4.47, -0.18, 1.22, 0.56, 0.78, 0.10);
   round(M.burgundy, -0.49, 4.39, -0.18, 0.70, 0.43, 0.82, 0.13);
   box(M.brass, -1.42, 5.17, 0.18, 0.40, 0.11, 0.045);
   box(M.brass, -1.42, 5.17, 0.22, 0.10, 0.22, 0.045);
   box(M.brass, -1.42, 5.17, 0.14, 0.10, 0.22, 0.045);
+  box(M.burgundy, -1.42, 5.27, 0.19, 0.62, 0.10, 0.045);
+  box(M.burgundy, -1.42, 4.66, 0.19, 0.52, 0.055, 0.04);
   box(M.leather, -1.42, 5.72, -0.18, 0.84, 0.18, 0.78);
   for (const x of [-1.77, -1.08]) box(M.brass, x, 5.72, 0.18, 0.055, 0.055, 0.04);
   box(M.brass, -1.88, 4.38, -0.18, 0.48, 0.045, 0.045);
@@ -312,14 +314,14 @@ export default async function make(row) {
   label('boot', 0.23, 4.53, 0.035, 0.36, 0.16);
   // Two short drying vents sit on the rear roof slope below the height landmark.
   for (const x of [-0.13, 0.46]) {
-    cylinder(M.steel, x, 4.38, -1.05, 0.11, 0.38, { seg: 8, res: 8 });
-    cylinder(M.charcoal, x, 4.59, -1.05, 0.14, 0.045, { seg: 8, res: 8 });
+    cylinder(M.steel, x, 3.82, -1.05, 0.11, 0.30, { seg: 8, res: 8 });
+    cylinder(M.charcoal, x, 3.98, -1.05, 0.14, 0.045, { seg: 8, res: 8 });
   }
 
   // Street life: plants, a bench, a sorting bin and a neat leather offcut crate.
   plant(-2.10, 1.98, 0.82, true);
   plant(2.12, 1.96, 0.72, false);
-  bench(-1.38, -2.12, 1.12);
+  bench(-1.38, -2.00, 1.12);
   round(M.teal, 1.93, 0.52, -1.67, 0.44, 0.58, 0.42, 0.035);
   box(M.ivory, 1.93, 0.83, -1.67, 0.48, 0.07, 0.45);
   label('recycle', 1.93, 0.55, -1.89, 0.30, 0.12, '-z');

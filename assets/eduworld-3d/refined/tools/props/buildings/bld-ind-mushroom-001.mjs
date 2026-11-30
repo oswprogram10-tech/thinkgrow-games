@@ -74,7 +74,7 @@ async function printedAtlas() {
     <g><rect x="4" y="4" width="504" height="116" rx="15" fill="${teal}" stroke="${gold}" stroke-width="5"/>
       <path d="M45 80Q43 48 49 37L65 37Q71 53 69 80Z" fill="${ivory}"/><path d="M30 43Q33 16 57 15Q81 18 84 43Q56 52 30 43Z" fill="${clay}" stroke="${ivory}" stroke-width="3"/>
       <circle cx="46" cy="31" r="3" fill="${ivory}"/><circle cx="65" cy="27" r="3" fill="${ivory}"/>
-      ${text(305, 55, 44, '약용버섯재배하우스', ivory)}${text(305, 98, 26, '청정 재배 · 동네 버섯농장', '#f4df9e')}</g>
+       ${text(315, 55, 50, '약용버섯재배하우스', ivory)}${text(315, 98, 28, '청정 재배 · 동네 버섯농장', '#f4df9e')}</g>
     <g transform="translate(0 128)">${shelves('jar')}</g>
     <g transform="translate(256 128)">${shelves('grow')}</g>
     <g transform="translate(0 300)"><rect width="150" height="72" rx="9" fill="${sage}" stroke="${gold}" stroke-width="3"/>${text(75, 48, 30, '영업중', ivory)}</g>
@@ -206,15 +206,21 @@ export default async function make(row) {
   roundedBox(M.wood, 0, 2.78, 1.77, 3.32, .55, .13, .035, { seg: 1, res: .1 });
   box(M.teal, 0, 2.78, 1.846, 3.22, .47, .025);
   crop(M.print, 0, 2.78, 1.862, 3.16, .43, ART.sign);
+  // A screened humidity vent in the exposed gable makes the growing room read as a working farm.
+  for (const x of [-.30, .30]) box(M.wood, x, 3.39, 1.82, .06, .28, .12);
+  for (const y of [3.2725, 3.5075]) box(M.wood, 0, y, 1.82, .66, .045, .12);
+  box(M.dark, 0, 3.39, 1.888, .53, .21, .025);
+  for (const y of [3.33, 3.37, 3.41, 3.45]) box(M.cream, 0, y, 1.91, .45, .018, .018);
   const front = face('+z', 1.64);
   windowAt(front, -1.03, 1.55, .98, 1.12, ART.roomA);
   windowAt(front, 1.03, 1.55, .98, 1.12, ART.roomB);
 
-  // Two framed round inspection lights retain the original front's porthole rhythm.
-  for (const x of [-.68, .68]) {
+  // Round inspection ports keep the original workshop's porthole rhythm.
+  // Set them in the narrow wall bays outside the display windows so they read clearly.
+  for (const x of [-1.59, 1.59]) {
     cylinder(M.gold, x, .80, 1.78, .18, .10, { axis: 'z', seg: 12, res: 8 });
     cylinder(M.glass, x, .80, 1.842, .135, .018, { axis: 'z', seg: 12, res: 8 });
-    cylinder(M.cream, x, .80, 1.857, .022, .022, { axis: 'z', seg: 8, res: 8 });
+    cylinder(M.cream, x, .80, 1.857, .018, .022, { axis: 'z', seg: 8, res: 8 });
   }
 
   // Central glazed door lands on the catalog entrance; red striped rain hood, lantern and two steps.

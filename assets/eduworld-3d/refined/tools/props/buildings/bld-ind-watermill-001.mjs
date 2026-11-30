@@ -117,20 +117,20 @@ function plant(x, z, flower = false) {
 function millWheel(cx, cy, cz) {
   // Ten separated oak spokes and twelve paddles keep the wheel unmistakable at street scale.
   for (let i = 0; i < 10; i++) {
-    const a = i * 36, r = 0.56, rad = (a * Math.PI) / 180;
-    const s = box(M.woodgrain, cx, cy + Math.cos(rad) * r, cz + Math.sin(rad) * r, .105, .91, .12, { uv: .65 });
+    const a = i * 36, r = 0.62, rad = (a * Math.PI) / 180;
+    const s = box(M.woodgrain, cx, cy + Math.cos(rad) * r, cz + Math.sin(rad) * r, .105, 1.02, .12, { uv: .65 });
     transform(s, { rotX: a, about: [cx, cy + Math.cos(rad) * r, cz + Math.sin(rad) * r] });
   }
   for (let i = 0; i < 12; i++) {
-    const a = i * 30, rad = (a * Math.PI) / 180, r = 0.99;
+    const a = i * 30, rad = (a * Math.PI) / 180, r = 1.10;
     const py = cy + Math.cos(rad) * r, pz = cz + Math.sin(rad) * r;
-    const paddle = box(M.timber, cx, py, pz, .17, .19, .31, { uv: .45 });
+    const paddle = box(M.timber, cx, py, pz, .17, .19, .32, { uv: .45 });
     transform(paddle, { rotX: a, about: [cx, py, pz] });
     // Pale paddle faces catch light without adding a texture or obscuring the spokes.
-    const cap = box(M.woodgrain, cx + .092, py, pz, .018, .14, .25);
+    const cap = box(M.woodgrain, cx + .092, py, pz, .018, .14, .26);
     transform(cap, { rotX: a, about: [cx + .092, py, pz] });
   }
-  cylinder(M.walnut, cx, cy, cz, 0.24, .24, { axis: 'x', seg: 10, bevel: .025, res: 8 });
+  cylinder(M.timber, cx, cy, cz, 0.24, .24, { axis: 'x', seg: 10, bevel: .025, res: 8 });
   cylinder(M.brass, cx + .14, cy, cz, .095, .08, { axis: 'x', seg: 8, res: 8 });
 }
 
@@ -162,8 +162,8 @@ export default async function make(row) {
   box(M.timber, 0, 4.73, 0, .16, .11, 4.10);
   // Gable-end bargeboards and a small round saw-blade motif above the shop sign.
   for (const s of [-1, 1]) {
-    const rafter = box(M.timber, s * 1.10, 3.96, 2.04, .105, 1.68, .12);
-    transform(rafter, { rotZ: -s * 34, about: [s * 1.10, 3.96, 2.04] });
+    const rafter = box(M.timber, s * 1.12, 3.95, 2.04, .085, 2.70, .12);
+    transform(rafter, { rotZ: s * 56, about: [s * 1.12, 3.95, 2.04] });
   }
   cylinder(M.brass, 0, 3.89, 2.12, .27, .07, { axis: 'z', seg: 12, res: 8 });
   cylinder(M.timber, 0, 3.89, 2.17, .12, .035, { axis: 'z', seg: 10, res: 8 });
@@ -196,7 +196,7 @@ export default async function make(row) {
   box(M.woodgrain, 0, .68, 2.438, .72, .37, .018);
   box(M.brass, .27, 1.23, 2.437, .035, .31, .016);
   box(M.brass, .27, 1.22, 2.437, .095, .055, .015);
-  box(M.timber, 0, 2.28, 2.39, 1.15, .09, .20);
+  box(M.timber, 0, 2.28, 2.31, 1.15, .09, .18);
   box(M.stone, 0, .25, 2.31, 1.28, .12, .24);
   box(M.ivory, 0, .315, 2.31, 1.17, .025, .20);
   box(M.stone, 0, .39, 2.08, 1.20, .12, .25);
@@ -243,7 +243,7 @@ export default async function make(row) {
   box(M.water, 2.13, 2.872, -1.10, .29, .025, 1.02);
   for (const x of [1.90, 2.36]) box(M.timber, x, 1.80, -1.10, .07, 1.95, .07);
 
-  const wheelX = 2.11, wheelY = 1.56, wheelZ = .02;
+  const wheelX = 2.11, wheelY = 1.60, wheelZ = .02;
   // Supporting trestle rises directly from the slab and straddles the watercourse.
   for (const z of [-1.18, 1.22]) {
     box(M.timber, 2.43, 1.40, z, .12, 2.44, .13);
