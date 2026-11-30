@@ -3,6 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
 const tools = fileURLToPath(new URL('../..', import.meta.url));
@@ -55,6 +56,7 @@ if (mode === 'geometry') {
   }
 } else if (mode === 'check') {
   let minKB = Infinity, maxKB = 0, minPoints = Infinity, maxPoints = 0;
+  let commonTextures;
   for (const row of rows) {
     const file = join(refined, basename(row.path));
     const { bytes, json, bin } = glb(file);
@@ -72,11 +74,16 @@ if (mode === 'geometry') {
     const error = Math.max(...dims.map((v, k) => Math.abs(hi[k] - lo[k] - v)), Math.abs(lo[1]), Math.abs(lo[0] + hi[0]), Math.abs(lo[2] + hi[2]));
     if (points > 2500 || bytes.length > 120 * 1024 || error > 1e-6) throw Error(`Budget or bounds failed: ${row.short}: ${points}, ${bytes.length}, ${error}`);
     if ((json.images?.length || 0) > 4 || json.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw Error(`Opacity/texture count: ${row.short}`);
+    const hashes = [];
     for (const image of json.images || []) {
       const view = json.bufferViews[image.bufferView];
-      const metadata = await sharp(bytes.subarray(bin + view.byteOffset, bin + view.byteOffset + view.byteLength)).metadata();
+      const pixels = bytes.subarray(bin + view.byteOffset, bin + view.byteOffset + view.byteLength);
+      hashes.push(createHash('sha256').update(pixels).digest('hex'));
+      const metadata = await sharp(pixels).metadata();
       if (metadata.hasAlpha || metadata.width < 128 || metadata.width > 256 || metadata.height < 128 || metadata.height > 256) throw Error(`Texture dimensions/alpha: ${row.short}`);
     }
+    commonTextures ??= hashes.join(',');
+    if (hashes.join(',') !== commonTextures) throw Error(`Shared texture reuse: ${row.short}`);
     const source = readFileSync(join(tools, 'props/assets', row.short + '.mjs'), 'utf8');
     if (source !== "export { default } from './_family-nat032.mjs';\n") throw Error(`Wrapper changed: ${row.short}`);
     const kb = statSync(file).size / 1024;
@@ -84,7 +91,7 @@ if (mode === 'geometry') {
     minPoints = Math.min(minPoints, points); maxPoints = Math.max(maxPoints, points);
     console.log(`${row.name}: ${kb.toFixed(2)} KB, ${points} points, ${row.w} × ${row.d} × ${row.h}, floor=0, centred, ${json.images?.length || 0} opaque textures`);
   }
-  console.log(`PASS ${rows.length} models: ${minKB.toFixed(2)}–${maxKB.toFixed(2)} KB; ${minPoints}–${maxPoints} points; exact bounds within 0.000001 m.`);
+  console.log(`PASS ${rows.length} models: ${minKB.toFixed(2)}–${maxKB.toFixed(2)} KB; ${minPoints}–${maxPoints} points; exact bounds within 0.000001 m; two byte-identical opaque 128px textures throughout.`);
 } else {
   throw Error(`Unknown command: ${mode}`);
 }

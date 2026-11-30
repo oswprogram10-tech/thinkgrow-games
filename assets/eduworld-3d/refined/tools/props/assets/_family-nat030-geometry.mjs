@@ -99,7 +99,7 @@ export function bud(material, at, radii, normal = [0, 1, 0], sides = 7) {
   }
   for (let j = 0; j < points.length - 1; j++) for (let i = 0; i < sides; i++) {
     const a = j * sides + i, b = j * sides + (i + 1) % sides, c = (j + 1) * sides + (i + 1) % sides, d = (j + 1) * sides + i;
-    indices.push(a, c, b, a, d, c);
+    indices.push(a, b, c, a, c, d);
   }
   return surface(material, p, u, indices);
 }
@@ -140,6 +140,9 @@ export function cup(material, at, normal, radius, length, kind = 'trumpet', phas
     const a = j * sides + i, b = j * sides + (i + 1) % sides, c = (j + 1) * sides + (i + 1) % sides, d = (j + 1) * sides + i;
     indices.push(a, b, c, a, c, d);
   }
+  const base = p.length / 3;
+  p.push(...at); u.push(0.5, 0);
+  for (let i = 0; i < sides; i++) indices.push(base, (i + 1) % sides, i);
   return surface(material, p, u, indices, true);
 }
 

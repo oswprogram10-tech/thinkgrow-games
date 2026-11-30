@@ -15,18 +15,18 @@ function random(seed) { let s = seed; return () => { s = (s + 0x6d2b79f5) | 0; l
 // Natural saturated tints are derived from the shared palette. In the game's
 // sRGB lighting, unmodified pastel sage/lilac would turn nearly grey-white.
 const SPECIES = {
-  '깽깽이풀': { type: 'open', shape: 'kidney', green: [.47, .77, .39], base: 'lilac', flower: [.73, .51, .94], r: .27, count: 8, leaves: 7, width: .34, leafY: .31, phase: .15 },
-  '복수초': { type: 'adonis', green: [.45, .76, .29], base: 'butter', flower: [1.02, .9, .24], r: .285, phase: 1.2 },
-  '노루귀': { type: 'open', shape: 'trilobe', green: [.35, .64, .34], base: 'lilac', flower: [.64, .46, .95], r: .25, count: 7, leaves: 6, width: .39, leafY: .23, phase: 2.2 },
-  '할미꽃': { type: 'pulsatilla', green: [.43, .70, .37], base: 'lilac', flower: [.62, .33, .68], r: .21, phase: .7 },
-  '매발톱': { type: 'aquilegia', green: [.38, .68, .46], base: 'lilac', flower: [.64, .39, .90], r: .27, phase: 1.8 },
-  '꿩의바람꽃': { type: 'anemone', shape: 'trilobe', green: [.43, .74, .32], base: 'ivory', flower: [1, 1, .98], r: .285, count: 10, leaves: 5, width: .28, leafY: .21, phase: 2.7 },
+  '깽깽이풀': { type: 'open', shape: 'kidney', green: [.47, .77, .39], base: 'lilac', flower: [.73, .51, .94], r: .35, count: 8, leaves: 7, width: .34, leafY: .31, phase: .15 },
+  '복수초': { type: 'adonis', green: [.45, .76, .29], base: 'butter', flower: [1.02, .9, .24], r: .36, phase: 1.2 },
+  '노루귀': { type: 'open', shape: 'trilobe', green: [.35, .64, .34], base: 'lilac', flower: [.64, .46, .95], r: .35, count: 7, leaves: 6, width: .39, leafY: .23, phase: 2.2 },
+  '할미꽃': { type: 'pulsatilla', green: [.43, .70, .37], base: 'lilac', flower: [.62, .33, .68], r: .27, phase: .7 },
+  '매발톱': { type: 'aquilegia', green: [.38, .68, .46], base: 'lilac', flower: [.64, .39, .90], r: .32, phase: 1.8 },
+  '꿩의바람꽃': { type: 'anemone', shape: 'trilobe', green: [.43, .74, .32], base: 'ivory', flower: [1, 1, .98], r: .36, count: 10, leaves: 5, width: .28, leafY: .21, phase: 2.7 },
   // The library's 산괴불주머니 is lavender: preserve that existing catalog colour.
   '산괴불주머니': { type: 'corydalis', green: [.46, .75, .36], base: 'lilac', flower: [.76, .47, .94], warm: true, phase: .25 },
   '현호색': { type: 'corydalis', green: [.37, .70, .44], base: 'lilac', flower: [.43, .45, .95], warm: false, phase: 1.5 },
-  '제비꽃': { type: 'viola', shape: 'narrow', green: [.37, .67, .32], base: 'lilac', flower: [.58, .30, .91], r: .23, leaves: 9, width: .16, leafY: .40, phase: .9 },
-  '고깔제비꽃': { type: 'viola', shape: 'heart', green: [.46, .73, .35], base: 'lilac', flower: [.73, .35, .86], r: .215, leaves: 7, width: .37, leafY: .45, phase: 2.4 },
-  '앵초': { type: 'primula', shape: 'ruffled', green: [.47, .79, .29], base: 'blush', flower: [.94, .40, .78], r: .155, leaves: 8, width: .27, leafY: .26, phase: .45 },
+  '제비꽃': { type: 'viola', shape: 'narrow', green: [.37, .67, .32], base: 'lilac', flower: [.58, .30, .91], r: .34, leaves: 9, width: .16, leafY: .40, phase: .9 },
+  '고깔제비꽃': { type: 'viola', shape: 'heart', green: [.46, .73, .35], base: 'lilac', flower: [.73, .35, .86], r: .32, leaves: 7, width: .37, leafY: .45, phase: 2.4 },
+  '앵초': { type: 'primula', shape: 'ruffled', green: [.47, .79, .29], base: 'blush', flower: [.94, .40, .78], r: .22, leaves: 8, width: .27, leafY: .26, phase: .45 },
   '은방울꽃': { type: 'convallaria', green: [.36, .69, .35], base: 'ivory', flower: [1, 1, .98], phase: 1.1 },
 };
 
@@ -122,7 +122,7 @@ export default async function make(row) {
   function heads(count, low = .73) {
     return Array.from({ length: count }, (_, i) => {
       const a = look.phase + i * TAU / count + (rng() - .5) * .24;
-      const reach = spread ? .28 + (i % 2) * .05 : .235;
+      const reach = spread ? .21 + (i % 2) * .035 : .18;
       return add(root(i), radial(a, reach, low + (i === 0 ? .20 : rng() * .14) - (spread && i === count - 1 ? .07 : 0)));
     });
   }
@@ -212,7 +212,7 @@ export default async function make(row) {
     const count = spread ? 3 : 2;
     for (let i = 0; i < count; i++) {
       const a = look.phase + i * 2.55, start = root(i);
-      const branch = (look.warm ? [[-.27, 1, .08], [.28, .88, .02], [.12, .76, -.23]] : [[-.24, 1, .06], [.25, .86, -.08], [.04, .73, .23]])[i];
+      const branch = (look.warm ? [[-.32, 1, .08], [.33, .88, .02], [.12, .76, -.23]] : [[-.30, 1, .06], [.31, .86, -.08], [.04, .73, .23]])[i];
       const top = add(mul(start, .35), branch);
       const bend = add(mix(start, top, .45), radial(a, .035));
       tube(STEM, [start, bend, mix(bend, top, .65), top], [.018, .013, .009, .005]);
@@ -221,13 +221,13 @@ export default async function make(row) {
         const t = .43 + j * .065, at = mix(start, top, t);
         const angle = a + j * (look.warm ? 2.40 : 2.76);
         const direction = radial(angle, 1, .025 - j * .018), size = 1 - j * .045;
-        const attach = add(at, mul(direction, .065));
+        const attach = add(at, mul(direction, .085));
         tube(STEM, [at, attach], [.005, .003], 4);
         const back = add(attach, mul(direction, -.085 * size));
-        const mouth = add(attach, add(mul(direction, .28 * size), [0, -.025, 0]));
-        tube(j % 4 === 0 ? PETAL_LIGHT : PETAL, [back, attach, add(attach, mul(direction, .18 * size)), mouth], [.008, .042 * size, .066 * size, .054 * size], 6);
+        const mouth = add(attach, add(mul(direction, .33 * size), [0, -.025, 0]));
+        tube(j % 4 === 0 ? PETAL_LIGHT : PETAL, [back, attach, add(attach, mul(direction, .21 * size)), mouth], [.008, .050 * size, .082 * size, .065 * size], 6);
         const face = unit(add(direction, [0, .2, 0]));
-        leaf(PETAL_LIGHT, add(mouth, mul(direction, -.045)), add(mouth, add(mul(direction, .095 * size), [0, -.03, 0])), .13 * size,
+        leaf(PETAL_LIGHT, add(mouth, mul(direction, -.045)), add(mouth, add(mul(direction, .095 * size), [0, -.03, 0])), .16 * size,
           { normal: [0, 1, 0], shape: 'notch', arch: -.01, thickness: .007 });
         ellipsoid(look.warm ? EYE : PETAL_LIGHT, add(mouth, mul(face, .012)), [.022 * size, .021 * size, .022 * size], 6, 2);
         leaf(NEW_LEAF, at, add(at, radial(angle + .7, .07, .03)), .035, { shape: 'narrow', arch: .005 });
@@ -262,7 +262,8 @@ export default async function make(row) {
     smallBud(add(root(1), [.17, .53, -.19]), 1, .034);
   } else if (look.type === 'primula') {
     rosette();
-    const umbels = heads(spread ? 3 : 2, .74);
+    const umbels = spread ? [[-.28, .85, .08], [.26, .76, -.05], [.09, .94, .22]]
+      : [[-.21, .85, .02], [.20, .78, -.05]];
     umbels.forEach((joint, i) => {
       stem(joint, i, .014);
       const count = i === 0 ? 4 : 3;

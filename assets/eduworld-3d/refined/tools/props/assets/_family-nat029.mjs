@@ -37,7 +37,7 @@ const COLORS = [
   pigment(mix(P.lilac, P.blush, .10), 2.35, .95),             // verbena violet
   mix(P.ivory, P.cream, .30),                                // white sweet alyssum
   pigment(mix(P.sky, P.navy, .20), 2.65, 1.01),              // blue lobelia
-  pigment(mix(P.butter, P.clay, .20), 2.55, 1.00),            // calendula golden orange
+  pigment(mix(P.butter, P.clay, .45), 2.50, .93),             // calendula golden orange
   pigment(mix(P.sky, P.navy, .14), 2.2, .98),                // cornflower blue
   pigment(mix(P.butter, P.brass, .16), 2.45, .97),            // golden pollen
   pigment(mix(P.peach, P.brass, .26), 2.40, .98),            // warm feather celosia
@@ -156,7 +156,7 @@ function leaf(base, angle, length, width, tile, kind = 'lance', lift = .25) {
 
 function petal(c, axis, length, width, angle, tile, cup = .12, pointed = false) {
   const f = frame(axis), d = add(mul(f.x, Math.cos(angle)), mul(f.z, Math.sin(angle))), side = add(mul(f.x, -Math.sin(angle)), mul(f.z, Math.cos(angle)));
-  const count = 8, vertices = [], normals = [], coords = [], faces = [];
+  const count = 10, vertices = [], normals = [], coords = [], faces = [];
   const at = (x, t, h) => add(c, add(mul(d, t * length), add(mul(side, x * width / 2), mul(f.n, length * cup * t * t + h))));
   for (const sign of [1, -1]) {
     const offset = vertices.length;
@@ -175,14 +175,14 @@ function petal(c, axis, length, width, angle, tile, cup = .12, pointed = false) 
 // A low-cost connected shell, for many tiny opaque florets. Shallow scallops
 // preserve petals; a smaller throat and raised rim give every bloom real depth.
 function corolla(c, axis, radius, lobes, tile, { phase = 0, cup = .16, inner = .42, style = 'round', tiny = false } = {}) {
-  const f = frame(axis), steps = style === 'fringe' ? 6 : tiny ? 3 : 4, count = lobes * steps;
+  const f = frame(axis), steps = style === 'fringe' || style === 'lobelia' ? 6 : tiny ? 4 : 5, count = lobes * steps;
   const vertices = [], normals = [], coords = [], faces = [];
   for (const sign of [1, -1]) {
     const offset = vertices.length;
     vertices.push(add(c, mul(f.n, sign * radius * .025))); normals.push(mul(f.n, sign)); coords.push([.5, .5]);
     for (let k = 0; k < count; k++) {
       const a = TAU * k / count + phase, petalIndex = Math.floor(k / steps);
-      const pattern = steps === 6 ? [inner, .83, 1, .87, 1, .83] : steps === 3 ? [inner, .97, .97] : [inner, .88, 1, .88];
+      const pattern = style === 'fringe' ? [inner, .83, 1, .87, 1, .83] : steps === 6 ? [inner, .78, .95, 1, .95, .78] : steps === 5 ? [inner, .87, .99, .99, .87] : [inner, .91, 1, .91];
       const r = radius * pattern[k % steps] * (style === 'lobelia' && petalIndex < 2 ? .52 : 1);
       const x = Math.cos(a) * r, z = Math.sin(a) * r, h = radius * cup * (r / radius) ** 2 + sign * radius * .008;
       vertices.push(local(c, f, x, z, h)); normals.push(unit(add(mul(f.n, sign), add(mul(f.x, -x / radius * .18), mul(f.z, -z / radius * .18))))); coords.push([.5 + x / radius * .46, .5 + z / radius * .46]);
@@ -240,11 +240,11 @@ const SPECIES = [
   { name: '맨드라미 볏형', key: 'celosia-cristata', mode: 'crest', tile: 6, green: 0, leaf: 'lance', width: .13, leafLength: .28, stems: 3, radius: .20, top: .70, reach: .24, phase: 2.91 },
   { name: '깃털맨드라미', key: 'celosia-plumosa', mode: 'plume', tile: 15, green: 1, leaf: 'lance', width: .11, leafLength: .28, stems: 3, radius: .125, top: .96, reach: .22, phase: 3.67 },
   { name: '천일홍', key: 'gomphrena-globosa', mode: 'globe', tile: 7, green: 0, leaf: 'oval', width: .15, leafLength: .24, stems: 4, radius: .125, top: .82, reach: .22, phase: 4.21 },
-  { name: '샐비어', key: 'salvia-splendens', mode: 'salvia', tile: 8, green: 1, leaf: 'serrate', width: .18, leafLength: .26, stems: 3, radius: .075, top: .94, reach: .18, phase: 4.83 },
-  { name: '버베나', key: 'verbena-x-hybrida', mode: 'verbena', tile: 9, green: 0, leaf: 'serrate', width: .12, leafLength: .22, stems: 3, radius: .085, top: .77, reach: .23, phase: 5.43 },
-  { name: '스위트앨리섬', key: 'lobularia-maritima', mode: 'alyssum', tile: 10, green: 1, leaf: 'spoon', width: .075, leafLength: .16, stems: 4, radius: .052, top: .68, reach: .27, phase: .76 },
+  { name: '샐비어', key: 'salvia-splendens', mode: 'salvia', tile: 8, green: 1, leaf: 'serrate', width: .18, leafLength: .26, stems: 3, radius: .10, top: .94, reach: .18, phase: 4.83 },
+  { name: '버베나', key: 'verbena-x-hybrida', mode: 'verbena', tile: 9, green: 0, leaf: 'serrate', width: .12, leafLength: .22, stems: 3, radius: .10, top: .77, reach: .23, phase: 5.43 },
+  { name: '스위트앨리섬', key: 'lobularia-maritima', mode: 'alyssum', tile: 10, green: 1, leaf: 'spoon', width: .075, leafLength: .16, stems: 4, radius: .066, top: .68, reach: .27, phase: .76 },
   { name: '로벨리아', key: 'lobelia-erinus', mode: 'lobelia', tile: 11, green: 0, leaf: 'spoon', width: .075, leafLength: .19, stems: 4, radius: .125, top: .73, reach: .24, phase: 1.73 },
-  { name: '금잔화', key: 'calendula-officinalis', mode: 'calendula', tile: 12, green: 1, leaf: 'spoon', width: .15, leafLength: .25, stems: 3, radius: .24, top: .83, reach: .22, phase: 2.56 },
+  { name: '금잔화', key: 'calendula-officinalis', mode: 'calendula', tile: 12, green: 1, leaf: 'spoon', width: .15, leafLength: .25, stems: 3, radius: .255, top: .83, reach: .22, phase: 2.56 },
   { name: '수레국화', key: 'centaurea-cyanus', mode: 'cornflower', tile: 13, green: 0, leaf: 'lance', width: .075, leafLength: .30, stems: 3, radius: .19, top: .85, reach: .25, phase: 3.39 },
 ];
 
@@ -267,7 +267,7 @@ export default async function make(row) {
   const start = allParts().length, S = Math.min(+row.w, +row.d) / +row.h, phase = s.phase + rand(-.28, .28);
   const low = ['verbena', 'alyssum', 'lobelia', 'begonia', 'hawkeri'].includes(s.mode);
   const count = s.stems + (wide && s.mode !== 'calendula' ? 1 : 0), sites = [];
-  const flowerNormal = (angle, tilt = .40) => unit([Math.cos(angle) * tilt, .94, .30 + Math.sin(angle) * tilt]);
+  const flowerNormal = (angle, tilt = .40) => unit([Math.cos(angle) * tilt, .86, .55 + Math.sin(angle) * tilt]);
   for (let i = 0; i < count; i++) {
     const angle = phase + i * 2.399963 + rand(-.18, .18), reach = S * s.reach * (i === 0 && low ? .14 : rand(.85, 1.12)) * (wide ? 1.22 : 1);
     const root = radial(angle + .6, S * (wide ? .10 : .035) * (i % 2 ? 1 : .55), 0);
@@ -312,13 +312,17 @@ export default async function make(row) {
     } else if (s.mode === 'crest') {
       crest(top, S, s.radius, angle);
       oval(add(top, [0, .035, 0]), S * .048, .07, S * .032, 6, [0, 1, 0], 6, 2);
-    } else if (s.mode === 'plume') {
-      plume(mix(root, top, .52), add(top, [0, .055, 0]), S * .12, 15, angle);
       for (let j = 0; j < 5; j++) {
-        const t = .43 + j * .09, at = mix(root, top, t), a = angle + j * 2.399963, reach = S * .18 * (1 - j * .13);
+        const x = (j - 2) * R * .30, c = add(top, [x, .155 + Math.sin(j * 1.9 + angle) * .012, S * .039]);
+        oval(c, R * .095, .070, R * .075, 6, [x * .65, .16, .018], 5, 2);
+      }
+    } else if (s.mode === 'plume') {
+      plume(mix(root, top, .64), add(top, [0, .055, 0]), S * .075, 15, angle);
+      for (let j = 0; j < 7; j++) {
+        const t = .40 + j * .078, at = mix(root, top, t), a = angle + j * 2.399963, reach = S * .26 * (1 - j * .10);
         const bud = add(at, radial(a, reach, .105));
         stem(at, bud, S * .0038);
-        plume(add(bud, [0, -.045, 0]), add(bud, [0, .05 - j * .004, 0]), S * .040 * (1 - j * .09), 15, a);
+        plume(add(bud, [0, -.05, 0]), add(bud, [0, .060 - j * .004, 0]), S * .045 * (1 - j * .07), 15, a);
       }
     } else if (s.mode === 'globe') {
       oval(top, R, R * 1.04, R, 7, [0, 1, 0], 8, 3);
@@ -326,6 +330,7 @@ export default async function make(row) {
         const a = angle + j * 2.399963, h = -.55 + j * .16, reach = Math.sqrt(1 - h * h) * R * .91;
         const c = add(top, radial(a, reach, R * h));
         oval(c, R * .16, R * .19, R * .16, 7, unit(sub(c, top)), 5, 1);
+        if (j % 2 === 0) corolla(add(c, mul(unit(sub(c, top)), R * .22)), unit(sub(c, top)), R * .23, 3, 7, { tiny: true, inner: .65, phase: a });
       }
       oval(add(top, [0, -R * .82, 0]), R * .34, R * .18, R * .34, s.green, [0, 1, 0], 5, 1);
     } else if (s.mode === 'salvia') {
@@ -349,7 +354,7 @@ export default async function make(row) {
       for (let j = 0; j < 3; j++) {
         const a = angle + j * 2.399963, n = flowerNormal(a, .38), c = add(top, radial(a, S * .10, j === 0 ? .04 : rand(-.02, .03)));
         stem(mix(root, top, .77), c, S * .0034);
-        oval(add(c, mul(n, -R * .14)), R * .38, R * .38, R * .38, 11, n, 5, 2);
+        oval(add(c, mul(n, -R * .35)), R * .34, R * .32, R * .34, 11, n, 5, 2);
         corolla(c, n, R, 5, 11, { phase: a, cup: .30, inner: .48, tiny: true, style: 'lobelia' });
         pollen(c, n, R * .73, 10);
       }
@@ -357,9 +362,9 @@ export default async function make(row) {
       oval(add(top, mul(normal, -R * .11)), R * .28, R * .18, R * .28, s.green, normal, 6, 2);
       for (let ring = 0; ring < 2; ring++) {
         const petals = ring ? 8 : 12, r = R * (ring ? .72 : 1), c = add(top, mul(normal, R * (ring ? .12 : 0)));
-        for (let j = 0; j < petals; j++) petal(c, normal, r, R * (ring ? .30 : .32), angle + (j + ring * .5) * TAU / petals, 12, ring ? .38 : .24);
+        for (let j = 0; j < petals; j++) petal(c, normal, r, R * (ring ? .42 : .45), angle + (j + ring * .5) * TAU / petals, 12, ring ? .38 : .24);
       }
-      pollen(add(top, mul(normal, R * .22)), normal, R * 1.4, 14);
+      pollen(add(top, mul(normal, R * .18)), normal, R * 1.1, 14);
     } else if (s.mode === 'cornflower') {
       oval(add(top, mul(normal, -R * .11)), R * .26, R * .25, R * .26, 0, normal, 6, 2);
       corolla(top, normal, R, 8, 13, { phase: angle, style: 'fringe', cup: .20, inner: .30 });
