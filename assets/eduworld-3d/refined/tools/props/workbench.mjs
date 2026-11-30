@@ -14,8 +14,8 @@ const boundsOf = (P) => { const min = [Infinity, Infinity, Infinity], max = [-In
 const push = (material, positions, normals, uvs, indices, decalLike = false) => { const part = { material, positions, normals, uvs, indices, box: boundsOf(positions) }; if (decalLike) part.decal = true; allParts().push(part); return part; };
 /** A flat two-sided polygon (outline in x, z), centred (cx, cy, cz), lying flat; fan from its first point's centroid. */
 function flat(material, outline, cx, cy, cz) {
-  const n = outline.length, P = [], N = [], U = [], I = [];
-  for (const side of [1, -1]) { const base = P.length / 3; P.push(cx, cy, cz); N.push(0, side, 0); U.push(0.5, 0.5); for (const [x, z] of outline) { P.push(cx + x, cy, cz + z); N.push(0, side, 0); U.push(0.5, 0.5); } for (let i = 0; i < n; i++) { const a = base + 1 + i, b = base + 1 + ((i + 1) % n); I.push(...(side > 0 ? [base, b, a] : [base, a, b])); } }
+  const n = outline.length, P = [], N = [], U = [], I = [], area = outline.reduce((s, [x, z], i) => s + x * outline[(i + 1) % n][1] - outline[(i + 1) % n][0] * z, 0);
+  for (const side of [1, -1]) { const base = P.length / 3; P.push(cx, cy, cz); N.push(0, side, 0); U.push(0.5, 0.5); for (const [x, z] of outline) { P.push(cx + x, cy, cz + z); N.push(0, side, 0); U.push(0.5, 0.5); } for (let i = 0; i < n; i++) { const a = base + 1 + i, b = base + 1 + ((i + 1) % n); I.push(...((side > 0) === (area < 0) ? [base, a, b] : [base, b, a])); } }
   return push(material, P, N, U, I, true);
 }
 const sawOutline = (len, w) => { const pts = [[-len / 2, -w / 2], [len / 2, -w / 4], [len / 2, w / 2]]; const n = 14; for (let i = n; i >= 0; i--) pts.push([-len / 2 + (len * i) / n, w / 2 + (i % 2 ? 0.006 : 0) - w * 0.0 * 0]); return [[-len / 2, -w / 2], [len / 2, -w / 3], ...Array.from({ length: n + 1 }, (_, i) => [len / 2 - (len * i) / n, w / 2 + (i % 2 ? 0.007 : 0)])]; };

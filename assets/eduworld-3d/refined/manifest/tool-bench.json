@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-toolwall-bench-001-v1": {
+  "file": "ew3d-interior-200-toolwall-bench-001-v1.glb",
+  "refines": "f6b603b135dd222a2855396a4c6c6c18a3f5e214ab05c0f6a5545c26a8cc2690",
+  "role": "tool-bench"
+ },
+ "model:ew3d-interior-200-toolwall-bench-002-v1": {
+  "file": "ew3d-interior-200-toolwall-bench-002-v1.glb",
+  "refines": "b5300786a32276b89bed40c22cea62161efac180170cf484f1846a3eb10bd1dd",
+  "role": "tool-bench"
+ },
+ "model:ew3d-interior-200-toolwall-bench-003-v1": {
+  "file": "ew3d-interior-200-toolwall-bench-003-v1.glb",
+  "refines": "d036d1c11de6e967eabb9328d8cb714afba8e9ebca8b6ef93ee3bf8f4a4b3e25",
+  "role": "tool-bench"
+ }
+}

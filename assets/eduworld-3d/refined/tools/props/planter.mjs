@@ -30,12 +30,12 @@ function lathe(material, prof, cx, cy, cz, { seg = 24, turns = 1, vScale = 1 } =
 }
 /** A flat two-sided polygon (outline in x, z; y = 0, upright normal +y on the top side), centred at (cx, cy, cz). */
 function flat(material, outline, cx, cy, cz, decalLike = true) {
-  const n = outline.length, P = [], N = [], U = [], I = [];
+  const n = outline.length, P = [], N = [], U = [], I = [], area = outline.reduce((s, [x, z], i) => s + x * outline[(i + 1) % n][1] - outline[(i + 1) % n][0] * z, 0);
   for (const side of [1, -1]) {
     const base = P.length / 3;
     P.push(cx, cy, cz); N.push(0, side, 0); U.push(0.5, 0.5);
     for (const [x, z] of outline) { P.push(cx + x, cy, cz + z); N.push(0, side, 0); U.push(0.5, 0.5); }
-    for (let i = 0; i < n; i++) { const a = base + 1 + i, b = base + 1 + ((i + 1) % n); I.push(...(side > 0 ? [base, b, a] : [base, a, b])); }
+    for (let i = 0; i < n; i++) { const a = base + 1 + i, b = base + 1 + ((i + 1) % n); I.push(...((side > 0) === (area < 0) ? [base, a, b] : [base, b, a])); }
   }
   return push(material, P, N, U, I, decalLike);
 }
@@ -90,7 +90,8 @@ export default async function make({ w: W, d: D, h: H }) {
     const rr = R * Math.sqrt((i + 0.5) / N), a = i * 2.39996 + 0.3, x = Math.cos(a) * rr, z = Math.sin(a) * rr, k = rr / R;
     const tilt = 4 + 34 * k * (0.8 + rnd() * 0.4), ax = tilt * Math.sin(a), az = -tilt * Math.cos(a), L = 0.245 + 0.06 * (1 - k) + rnd() * 0.02, y0 = 0.79, about = [x, y0, z];
     const rot = (p) => transform(p, { rotX: ax, rotZ: az, about });
-    rot(cylinder(STEM, x, y0 + L / 2, z, 0.0095, L, { seg: 5, res: 2 }));
+    const stem = cylinder(STEM, x, y0 + L / 2, z, 0.0095, L, { seg: 5, res: 2 }); rot(stem);
+    { const q = stem.positions, n = q.length / 3, c = [0, 1, 2].map((k) => { let a = 0; for (let j = n - 6; j < n; j++) a += q[j * 3 + k]; return a / 6; }); stem.box = { min: c.map((v) => v - 0.012), max: c.map((v) => v + 0.012) }; } // (a small box at the tip: stems must not shade each other)
     const top = y0 + L;
     if (i % 4 === 1) { // tulip: a rounded bud on a little cup
       const tm = TULIPS[(i >> 2) % 4];
@@ -99,7 +100,7 @@ export default async function make({ w: W, d: D, h: H }) {
     } else {
       const pm = petals[(i + (i >> 3)) % 5], head = flat(pm, starOutline(9, 0.066, 0.034), x, top + 0.004, z, true);
       rot(head);
-      rot(cylinder(CENTRE, x, top + 0.008, z, 0.021, 0.014, { seg: 7, res: 1 }));
+      const ctr = cylinder(CENTRE, x, top + 0.008, z, 0.021, 0.014, { seg: 7, res: 1 }); rot(ctr); ctr.decal = true; // (too small to shade the petals around it)
     }
     leafBase.push({ x, z, a, L });
   }

@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-consultation-desk-001-v1": {
+  "file": "ew3d-interior-200-consultation-desk-001-v1.glb",
+  "refines": "eaae99e40a56e40b9cc6da5417d99430658f6a4991d15653dca4fcea2e231e58",
+  "role": "consult"
+ },
+ "model:ew3d-interior-200-consultation-desk-002-v1": {
+  "file": "ew3d-interior-200-consultation-desk-002-v1.glb",
+  "refines": "3e7ad1d8f215c9bbee96a718b21be897d4744c63db2dc1227af4a72e7c71ee17",
+  "role": "consult"
+ },
+ "model:ew3d-interior-200-consultation-desk-003-v1": {
+  "file": "ew3d-interior-200-consultation-desk-003-v1.glb",
+  "refines": "7e5b29021c4f277591f5338f75246a43feaafba5d12c9cf7b91a21d831aa1cc7",
+  "role": "consult"
+ }
+}
