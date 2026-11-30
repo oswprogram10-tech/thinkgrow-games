@@ -1,7 +1,7 @@
 // 도예공방 · B: keep the broad one-storey workshop and shallow blue-grey roof,
 // but turn the right-hand structural notch into a proper recessed studio entry.
 // The long street face is now a warm, glazed pottery gallery with a small working yard.
-import { box, roundedBox, cylinder, prism, decal, transform } from '../../kit.mjs';
+import { box, roundedBox, cylinder, prism, decal, transform, allParts } from '../../kit.mjs';
 import { PALETTE as P, WOODS, plasterTexture, roofTexture, woodTexture, glassTexture, drawing } from '../../style.mjs';
 
 const rgb = (c, k = 1) => [...c.map(v => (v * k) / 255), 1];
@@ -16,7 +16,7 @@ const M = {
   ivory: 6, teal: 7, clay: 8, dark: 9, metal: 10, sage: 11, mint: 12,
   butter: 13, soil: 14, navy: 15, stone: 16, terracotta: 17,
 };
-const soft = { seg: 1, res: 0.16 };
+const soft = { seg: 1, res: 0.32 };
 
 function crop(mat, x, y, z, w, h, facing, u0, v0, u1, v1) {
   const p = decal(mat, x, y, z, w, h, facing);
@@ -99,19 +99,64 @@ export default async function make(row) {
   box(M.wall, ex + bayW / 2, (wallBottom + wallTop) / 2, (bayBack + zFront) / 2, 0.16, wallTop - wallBottom, zFront - bayBack);
   box(M.ivory, 0, 0.34, (zBack + zFront) / 2, bodyW + 0.02, 0.20, zFront - zBack + 0.03);
 
-  // The inherited shallow gable is softened with a dark fascia and a small kiln flue.
-  prism(M.roof, M.wall, 0, 3.54, -0.02, W - 0.018, D - 0.10, 0.78, { ridge: 'x', slab: 0.10, uv: 2.0, res: 1.1 });
-  for (const z of [-D / 2 + 0.07, D / 2 - 0.07]) {
-    box(M.navy, 0, 3.49, z, W - 0.10, 0.12, 0.10);
-    box(M.ivory, 0, 3.40, z, W - 0.18, 0.05, 0.08);
+  // The original workshop has a shallow barrel vault: the arc crosses the short
+  // side while the roof runs continuously along the long axis. Narrow tangent
+  // slabs keep the curve smooth without spending a dense mesh on it.
+  const roofZ = -0.05, roofHalf = (D - 0.20) / 2, roofRise = 0.78, eaveY = 3.54;
+  const radius = (roofHalf * roofHalf + roofRise * roofRise) / (2 * roofRise);
+  const roofY = (z) => eaveY + roofRise - radius + Math.sqrt(Math.max(0, radius * radius - z * z));
+  const roofSlices = 24, sliceD = (roofHalf * 2) / roofSlices, roofSlab = 0.10;
+  for (let i = 0; i < roofSlices; i++) {
+    const z0 = -roofHalf + i * sliceD, z1 = z0 + sliceD, z = (z0 + z1) / 2;
+    const root = Math.sqrt(radius * radius - z * z), angle = Math.atan2(z, root);
+    const arcWidth = Math.hypot(sliceD, roofY(z1) - roofY(z0)) + 0.014;
+    const panel = box(M.roof, 0, 0, 0, W - 0.018, roofSlab, arcWidth, { uv: 2.0 });
+    transform(panel, {
+      rotX: angle * 180 / Math.PI,
+      move: [0, roofY(z) - Math.cos(angle) * roofSlab / 2,
+        roofZ + z - Math.sin(angle) * roofSlab / 2],
+    });
+  }
+  // Plain end-wall faces rise into the curved roof. A small fan mesh gives the
+  // arched profile with far fewer vertices than a stack of separate wall boxes.
+  const archLimitY = wallTop + 0.065;
+  const archRoot = archLimitY - (eaveY + roofRise - radius);
+  const archLimit = Math.sqrt(radius * radius - archRoot * archRoot), archSteps = 24;
+  const archLine = [{ z: -archLimit, y: wallTop }];
+  for (let i = 1; i < archSteps; i++) {
+    const z = -archLimit + (2 * archLimit * i) / archSteps;
+    archLine.push({ z, y: roofY(z) - 0.065 });
+  }
+  archLine.push({ z: archLimit, y: wallTop });
+  for (const end of [-1, 1]) for (const face of [-1, 1]) {
+    const centerX = end * (W / 2 - 0.08), x = centerX + face * 0.08;
+    const positions = [x, (wallTop + roofY(0) - 0.065) / 2, roofZ];
+    const uvs = [0.5, 0.5], normals = [face, 0, 0], indices = [];
+    for (const p of archLine) {
+      positions.push(x, p.y, roofZ + p.z);
+      uvs.push((p.z + roofHalf) / 2, (p.y - wallTop) / 2);
+    }
+    for (let i = 0; i < archLine.length - 1; i++) {
+      indices.push(0, face > 0 ? i + 1 : i + 2, face > 0 ? i + 2 : i + 1);
+    }
+    for (let i = 0; i < archLine.length; i++) normals.push(face, 0, 0);
+    allParts().push({ material: M.wall, positions, normals, uvs, indices,
+      box: { min: [centerX - 0.08, wallTop, roofZ - archLimit],
+        max: [centerX + 0.08, roofY(0) - 0.065, roofZ + archLimit] } });
+  }
+  // Continuous dark eave fascia and a fine ivory edge trim follow both eaves.
+  for (const z of [roofZ - roofHalf, roofZ + roofHalf]) {
+    box(M.navy, 0, eaveY - 0.025, z, W - 0.10, 0.12, 0.10);
+    box(M.ivory, 0, eaveY - 0.115, z, W - 0.18, 0.05, 0.08);
   }
   box(M.terracotta, -2.25, 4.53, -0.46, 0.29, 0.46, 0.31);
   box(M.ivory, -2.25, H - 0.025, -0.46, 0.40, 0.05, 0.40);
   box(M.dark, -2.25, H - 0.05, -0.46, 0.25, 0.025, 0.25);
   // Keep this cap exactly at the catalog height.
   for (const [x, z] of [[1.20, -0.55], [2.05, -0.55]]) {
-    cylinder(M.metal, x, 4.015, z, 0.10, 0.16, { seg: 8, res: 0.08 });
-    box(M.ivory, x, 4.11, z, 0.26, 0.035, 0.26);
+    const roofSurface = roofY(z - roofZ);
+    cylinder(M.metal, x, roofSurface + 0.10, z, 0.10, 0.18, { seg: 8, res: 0.08 });
+    box(M.ivory, x, roofSurface + 0.205, z, 0.26, 0.035, 0.26);
   }
 
   // Two large display bays on the long street facade, with a narrow pier between them.
@@ -130,9 +175,9 @@ export default async function make(row) {
   box(M.teal, -1.25, 2.64, zFront + 0.31, aw, 0.12, 0.10);
 
   // Prominent Korean sign in the original upper-front position.
-  for (const x of [-2.12, 1.12]) box(M.wood, x, 3.25, zFront + 0.26, 0.07, 0.64, 0.16);
-  box(M.teal, -0.50, 3.45, zFront + 0.30, 4.45, 0.60, 0.13);
-  crop(M.sign, -0.50, 3.45, zFront + 0.372, 4.28, 0.52, '+z', 0, 0, 1, 0.5);
+  for (const x of [-2.12, 1.12]) box(M.wood, x, 3.10, zFront + 0.26, 0.07, 0.46, 0.16);
+  box(M.teal, -0.50, 3.23, zFront + 0.30, 4.45, 0.60, 0.13);
+  crop(M.sign, -0.50, 3.23, zFront + 0.372, 4.28, 0.52, '+z', 0, 0, 1, 0.5);
 
   // Recessed glazed door, with a lit transom, push bar, address plate and two grounded steps.
   const doorZ = ez + 0.035;

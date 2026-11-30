@@ -1,7 +1,7 @@
-import { box, cylinder, decal, prism, transform } from '../../kit.mjs';
+import { box, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, plasterTexture, brickTexture, roofTexture, glassTexture, concreteTexture, drawing } from '../../style.mjs';
 
-// Expanded single-screen neighborhood cinema: broad slate gable, attached low lobby,
+// Expanded single-screen neighborhood cinema: shallow barrel vault, attached low lobby,
 // ticket counter and a deep, lamp-lined marquee at the original front entrance.
 const P = PALETTE;
 const rgba = c => [...c.map(v => v / 255), 1];
@@ -97,46 +97,82 @@ function ac(side, z, y = 1.18) {
 }
 
 function planter(x, z, scale = 1) {
-  box(M.clay, x, .28 * scale, z, .54 * scale, .50 * scale, .48 * scale);
-  box(M.ivory, x, .48 * scale, z, .59 * scale, .075 * scale, .53 * scale);
-  box(M.dark, x, .53 * scale, z, .47 * scale, .035, .41 * scale);
+  const base = .12 - .03 * scale;
+  box(M.clay, x, base + .28 * scale, z, .54 * scale, .50 * scale, .48 * scale);
+  box(M.ivory, x, base + .48 * scale, z, .59 * scale, .075 * scale, .53 * scale);
+  box(M.dark, x, base + .53 * scale, z, .47 * scale, .035, .41 * scale);
   for (const [dx, dz, h, a] of [[-.13, -.03, .52, -22], [.12, .04, .61, 27], [0, .12, .48, -8], [.02, -.14, .56, 17]]) {
-    const leaf = box(M.leaf, x + dx * scale, .49 * scale + h * scale / 2, z + dz * scale, .13 * scale, h * scale, .075 * scale);
-    transform(leaf, { rotZ: a, about: [x + dx * scale, .49 * scale + h * scale / 2, z + dz * scale] });
+    const leaf = box(M.leaf, x + dx * scale, base + .49 * scale + h * scale / 2, z + dz * scale, .13 * scale, h * scale, .075 * scale);
+    transform(leaf, { rotZ: a, about: [x + dx * scale, base + .49 * scale + h * scale / 2, z + dz * scale] });
   }
 }
 
 function bench(x, z) {
   for (const s of [-1, 1]) {
-    box(M.navy, x + s * .60, .30, z, .08, .42, .34);
+    box(M.navy, x + s * .60, .32, z, .08, .40, .34);
     box(M.navy, x + s * .60, .64, z - .14, .07, .74, .07);
   }
-  for (const y of [.48, .61, .75]) box(M.wood, x, y, z, 1.58, .065, .13);
+  for (const dz of [-.12, 0, .12]) box(M.wood, x, .52, z + dz, 1.58, .065, .105);
   box(M.wood, x, .87, z - .15, 1.58, .13, .06);
   box(M.wood, x, 1.04, z - .15, 1.58, .13, .06);
+}
+
+function archedEnd(z, facing, halfWidth, baseY, roofAt) {
+  const part = decal(M.wall, 0, baseY + .7, z, halfWidth * 2, 1.4, facing);
+  const normal = facing === '+z' ? 1 : -1;
+  part.positions = []; part.normals = []; part.uvs = []; part.indices = [];
+  for (let i = 0; i < 32; i++) {
+    const x0 = -halfWidth + 2 * halfWidth * i / 32;
+    const x1 = -halfWidth + 2 * halfWidth * (i + 1) / 32;
+    const vertices = [[x0, baseY], [x1, baseY], [x1, roofAt(x1) - .015], [x0, roofAt(x0) - .015]];
+    const first = part.positions.length / 3;
+    for (const [x, y] of vertices) {
+      part.positions.push(x, y, z); part.normals.push(0, 0, normal); part.uvs.push(x / 2, y / 2);
+    }
+    const order = normal > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+    part.indices.push(...order.map(index => first + index));
+  }
+  part.box = { min: [-halfWidth, baseY, z - .001], max: [halfWidth, roofAt(0), z + .001] };
 }
 
 export default async function make(row) {
   const { w: W, d: D, h: H } = row;
   const ex = row.entrance?.x ?? -1.3674;
   const ez = row.entrance?.z ?? 3.95595;
-  const eave = 3.20, roofRise = 2.18, roofDepth = 8.22, roofWidth = 8.46, roofZ = -.20;
+  const eave = H - 1.50, roofDepth = 8.22, roofWidth = 8.60, roofZ = -.20;
+  const roofSegments = 25, roofThickness = .08;
+  const roofRise = (H - eave - roofThickness / 2) / Math.cos(Math.PI / (roofSegments * 2));
+  const roofAt = x => eave + roofRise * Math.sqrt(Math.max(0, 1 - (x / (roofWidth / 2)) ** 2));
+  const wallTop = roofAt(4.06) - .025;
 
   // Full-footprint paving fixes the catalog envelope and gives the low foyer a clear plinth.
   box(M.stone, 0, .06, 0, W, .12, D, { uv: 1.6 });
   box(M.brick, 0, .29, -.20, 8.26, .38, 7.94, { uv: 1.5 });
-  box(M.wall, 0, 1.78, -.20, 8.12, 2.62, 7.86, { uv: 2.0, res: 1.4 });
+  box(M.wall, 0, (.47 + wallTop) / 2, -.20, 8.12, wallTop - .47, 7.86, { uv: 2.0, res: 1.4 });
   box(M.ivory, 0, .56, -.20, 8.30, .12, 8.02);
 
-  // Original low single-storey auditorium with a broad, slate-coloured gable roof.
-  prism(M.roof, M.wall, 0, eave, roofZ, roofWidth, roofDepth, roofRise,
-    { ridge: 'x', slab: .10, uv: 1.5, res: 1.1 });
-  box(M.navy, 0, 5.41, roofZ, 8.38, .14, .17);
-  for (const z of [roofZ - roofDepth / 2 + .05, roofZ + roofDepth / 2 - .05]) {
-    box(M.steel, 0, 3.16, z, 8.38, .13, .16);
-    for (const x of [-3.85, -2.65, -1.45, -.25, .95, 2.15, 3.35]) box(M.wood, x, 3.045, z, .055, .10, .16);
+  // The original shallow elliptical barrel runs front to back, with plain arched ends.
+  for (let i = 0; i < roofSegments; i++) {
+    const a = Math.PI * i / roofSegments, b = Math.PI * (i + 1) / roofSegments;
+    const x0 = -roofWidth / 2 * Math.cos(a), x1 = -roofWidth / 2 * Math.cos(b);
+    const y0 = eave + roofRise * Math.sin(a), y1 = eave + roofRise * Math.sin(b);
+    const x = (x0 + x1) / 2, y = (y0 + y1) / 2;
+    const length = Math.hypot(x1 - x0, y1 - y0) + .008;
+    const angle = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+    transform(box(M.roof, x, y, roofZ, length, roofThickness, roofDepth, { uv: 1.8 }),
+      { rotZ: angle, about: [x, y, roofZ] });
+    for (const end of [-1, 1]) {
+      const z = roofZ + end * (roofDepth / 2 - .015);
+      transform(box(M.steel, x, y - .02, z, length, .05, .12),
+        { rotZ: angle, about: [x, y - .02, z] });
+    }
   }
-  for (const x of [-4.02, 4.02]) box(M.ivory, x, 3.12, roofZ, .10, .16, 7.80);
+  archedEnd(3.735, '+z', 4.06, .47, roofAt);
+  archedEnd(-4.135, '-z', 4.06, .47, roofAt);
+  for (const side of [-1, 1]) {
+    box(M.steel, side * 4.285, eave - .04, roofZ, .13, .12, 8.24);
+    box(M.ivory, side * 4.07, eave - .10, roofZ, .10, .12, 7.86);
+  }
 
   // Expanded front lobby: lower, wider-than-deep, with the door exactly on the catalog entrance.
   box(M.wall, ex, 1.42, 3.14, 5.70, 2.60, 1.56, { uv: 1.6 });
@@ -154,7 +190,8 @@ export default async function make(row) {
   frontWindow(ex + 1.72, 1.62, 1.04, 1.18, 3.955, [126, 120, 116, 160]);
   frontWindow(2.70, 2.12, 1.04, .55, 3.785);
   box(M.cream, 2.70, 2.12, 3.87, 1.16, .68, .10);
-  print(2.70, 2.12, 3.93, .98, .48, '+z', [4, 294, 124, 64]);
+  print(2.70, 2.12, 3.93, .98, .48, '+z', [4, 374, 208, 126]);
+  box(M.teal, 2.70, 1.73, 3.85, 1.25, .12, .28);
   box(M.ivory, 2.70, 2.53, 3.91, 1.24, .26, .09);
   print(2.70, 2.53, 3.965, 1.13, .19, '+z', [4, 294, 124, 64]);
 
@@ -195,13 +232,16 @@ export default async function make(row) {
     cylinder(M.steel, x, .34, 4.24, .085, .48, { seg: 8, res: 4 });
     cylinder(M.butter, x, .59, 4.24, .105, .06, { seg: 8, res: 4 });
   }
-  print(3.90, 1.46, 3.96, .55, .30, '+z', [400, 294, 108, 64]);
-  print(3.86, 2.16, 3.96, .76, .42, '+z', [224, 374, 284, 126]);
+  box(M.navy, 3.74, 1.58, 3.78, .56, .34, .10);
+  print(3.74, 1.58, 3.835, .50, .28, '+z', [400, 294, 108, 64]);
+  box(M.ivory, 2.70, 3.12, 3.78, 1.34, .64, .10);
+  print(2.70, 3.12, 3.835, 1.24, .54, '+z', [224, 374, 284, 126]);
 
   // Side windows and stone sills follow the long auditorium walls.
   for (const side of [-1, 1]) {
     for (const z of [-2.75, -.52, 1.78]) sideWindow(side, z, 2.02, 1.12, .76);
-    drainpipe(side * 4.11, -3.56, 3.08);
+    drainpipe(side * 4.11, -3.56, eave - .06);
+    box(M.steel, side * 4.20, eave - .08, -3.56, .24, .10, .11);
     ac(side, -.92, 1.14);
     box(M.navy, side * 4.12, 2.66, .36, .24, .34, .12);
     box(M.butter, side * 4.20, 2.66, .36, .12, .18, .04);
@@ -221,39 +261,42 @@ export default async function make(row) {
     decal(M.glass, x, 2.10, -4.17, 1.00, .84, '-z');
     box(M.ivory, x, 1.55, -4.22, 1.24, .10, .24);
   }
-  drainpipe(3.95, -4.12, 3.05);
+  drainpipe(3.95, -4.12, eave - .08);
   box(M.wood, -.35, .35, -4.12, 1.15, .48, .46);
   for (const y of [.20, .34, .48]) box(M.navy, -.35, y, -4.36, 1.04, .035, .025);
 
-  // Rooftop exhausts sit on the rear roof slope and meet the roof surface.
-  for (const x of [-2.10, 1.65]) {
-    const z = -2.55;
-    const roofY = eave + roofRise * (1 - Math.abs(z - roofZ) / (roofDepth / 2));
-    box(M.stone, x, roofY + .07, z, .50, .18, .48);
-    cylinder(M.steel, x, roofY + .32, z, .11, .40, { seg: 8, res: 3 });
-    cylinder(M.navy, x, roofY + .54, z, .17, .07, { seg: 8, res: 3 });
+  // Level curbs have curved undersides, so equipment touches the barrel without floating.
+  const roofCurb = (x, z, width, depth) => {
+    const top = Math.max(roofAt(x - width / 2), roofAt(x + width / 2)) + .055;
+    const low = Math.min(roofAt(x - width / 2), roofAt(x + width / 2)) - .035;
+    const curb = box(M.stone, x, (top + low) / 2, z, width, top - low, depth);
+    for (let i = 0; i < curb.positions.length; i += 3) {
+      if (curb.positions[i + 1] < top - .001) curb.positions[i + 1] = roofAt(curb.positions[i]) - .025;
+    }
+    return top;
+  };
+  for (const [x, z] of [[-3.55, -2.55], [3.55, -.65]]) {
+    const roofY = roofCurb(x, z, .44, .46);
+    cylinder(M.steel, x, roofY + .15, z, .11, .30, { seg: 8, res: 3 });
+    cylinder(M.navy, x, roofY + .33, z, .17, .07, { seg: 8, res: 3 });
   }
-  // The rooftop plant and its curb follow the rear roof slope so the equipment sits flush.
+  // A compact level exhaust plant stays below the original roof crest.
   {
-    const x = 3.05, z = -2.45;
-    const roofY = eave + roofRise * (1 - Math.abs(z - roofZ) / (roofDepth / 2));
-    const pitch = Math.atan2(roofRise, roofDepth / 2) * 180 / Math.PI;
-    const onSlope = part => transform(part, { rotX: -pitch, about: [x, roofY, z] });
-    onSlope(box(M.stone, x, roofY + .05, z, .94, .10, 1.00));
-    onSlope(box(M.steel, x, roofY + .43, z, .78, .66, .88));
-    onSlope(box(M.navy, x, roofY + .43, z - .46, .64, .46, .045));
-    for (let i = 0; i < 5; i++) onSlope(box(M.ivory, x, roofY + .27 + i * .075, z - .49, .56, .025, .025));
+    const x = 3.91, z = -2.45;
+    const roofY = roofCurb(x, z, .74, 1.00);
+    box(M.steel, x, roofY + .26, z, .56, .52, .88);
+    box(M.navy, x, roofY + .26, z - .46, .46, .38, .045);
+    for (let i = 0; i < 5; i++) box(M.ivory, x, roofY + .11 + i * .075, z - .49, .40, .025, .025);
   }
 
-  // Street comforts tucked to the right of the entrance, within the catalog footprint.
-  bench(3.16, 2.78);
-  planter(-4.00, 3.06, .78);
-  planter(4.00, 3.10, .78);
-  box(M.navy, 3.80, .48, 2.17, .46, .82, .52);
-  box(M.sage, 3.80, .50, 2.17, .38, .70, .44);
-  box(M.dark, 3.80, .61, 2.405, .25, .12, .02);
-  box(M.ivory, 3.80, .28, 2.405, .16, .09, .02);
-  print(3.80, .61, 2.42, .23, .10, '+z', [4, 374, 208, 126]);
+  // Street comforts sit outside the walls, fully supported by the catalog paving.
+  bench(2.78, 4.13);
+  planter(-4.03, 4.15, .78);
+  planter(4.22, 3.20, .46);
+  box(M.navy, 4.05, .53, 4.10, .46, .82, .52);
+  box(M.sage, 4.05, .53, 4.10, .38, .70, .44);
+  box(M.dark, 4.05, .66, 4.365, .25, .12, .02);
+  box(M.ivory, 4.05, .33, 4.365, .16, .09, .02);
 
   return {
     materials: [

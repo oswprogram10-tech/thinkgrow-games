@@ -231,6 +231,18 @@ export default async function make(row) {
   // A parking pictogram at the rear makes both views legible.
   box(TEAL, -2.12, 4.47, B + 0.18, 0.59, 0.56, 0.06);
   face(ATLAS, -2.12, 4.47, B + 0.148, 0.55, 0.52, '-z', [0, 0, 64, 64]);
+  box(STEEL, 0, 1.64, B + 0.16, 0.045, 0.24, 0.045);
+  roundedBox(TEAL, 0, 1.38, B + 0.14, 0.91, 0.33, 0.06, 0.025, soft);
+  face(ATLAS, 0, 1.38, B + 0.108, 0.84, 0.27, '-z', [64, 64, 128, 128]);
+
+  // Rubber column guards and broad painted warnings remain visible at street distance.
+  for (const x of [1.06, 3.18]) {
+    box(DARK, x, 0.45, zs[1], 0.195, 0.50, 0.195);
+    for (const y of [0.30, 0.44, 0.58]) {
+      const p = decal(BUTTER, x, y, zs[1] + 0.099, 0.16, 0.055, '+z');
+      transform(p, { rotZ: -32, about: [x, y, zs[1] + 0.099] });
+    }
+  }
 
   // Parking bay lines, concrete wheel stops, and four small unbranded cars.
   for (let f = 0; f < 3; f++) {
@@ -317,11 +329,10 @@ export default async function make(row) {
   roundedBox(CLAY, 3.27, 0.37, 1.77, 0.43, 0.34, 0.52, 0.025, soft);
   box(DARK, 3.27, 0.545, 1.77, 0.36, 0.016, 0.45);
   for (const [z, r, h] of [[1.65, 0.17, 0.34], [1.85, 0.15, 0.26]]) {
-    cylinder(LEAF, 3.27, 0.54 + h / 2, z, r, h, { ...tube, seg: 7 });
-    cylinder(TEAL, 3.27, 0.54 + h - 0.015, z, r * 0.64, 0.08, { ...tube, seg: 7 });
+    roundedBox(z < 1.8 ? LEAF : TEAL, 3.27, 0.54 + h / 2, z, r * 2, h, r * 2, 0.115, soft);
   }
   cylinder(CLAY, -3.31, 0.35, 2.11, 0.16, 0.30, tube);
-  cylinder(LEAF, -3.31, 0.66, 2.11, 0.18, 0.35, { ...tube, seg: 7 });
+  roundedBox(LEAF, -3.31, 0.68, 2.11, 0.38, 0.37, 0.38, 0.13, soft);
   for (const [z, m] of [[-0.20, MINT], [-0.66, NAVY]]) {
     box(m, -3.20, 0.45, z, 0.35, 0.50, 0.33);
     box(IVORY, -3.20, 0.72, z, 0.39, 0.055, 0.37);
