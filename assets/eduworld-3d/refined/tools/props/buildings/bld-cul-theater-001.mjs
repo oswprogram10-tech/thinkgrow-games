@@ -13,14 +13,14 @@ const linear = c => [...c.map(v => {
 const ink = c => `rgb(${c.map(Math.round).join(',')})`;
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
 const C = {
-  rose: mix(P.blush, P.clay, .32), wine: P.blush.map(v => v * .65),
+  rose: mix(P.blush, P.clay, .32), wine: mix(P.blush, P.navy, .42),
   green: mix(P.sage, P.teal, .48), dark: mix(P.charcoal, P.navy, .16), wood: WOODS.oak.base,
 };
 const CELL = {
   sign: [0, 0, 512, 112], foyer: [0, 120, 160, 160], rehearsal: [168, 120, 160, 160],
   gallery: [336, 120, 168, 160], poster: [0, 288, 132, 200],
   ticket: [140, 288, 164, 80], number: [312, 288, 88, 58], open: [408, 288, 96, 58],
-  notice: [140, 376, 220, 112],
+  notice: [140, 376, 220, 112], stage: [368, 376, 136, 48], recycle: [368, 432, 136, 56],
 };
 
 function theatreAtlas() {
@@ -28,24 +28,26 @@ function theatreAtlas() {
   const rose = ink(C.rose), wood = ink(C.wood), dark = ink(C.dark);
   const text = (x, y, size, value, fill = c.navy, extra = '') =>
     `<text x="${x}" y="${y}" font-family="WenQuanYi Zen Hei" font-size="${size}" fill="${fill}" ${extra}>${value}</text>`;
+  const reflection = `<path d="M0 0H22L0 49ZM119 0H133L28 160H14Z" fill="${c.white}" opacity=".16"/>
+    <path d="M0 0H10L7 110H0ZM160 0H150L153 110H160Z" fill="${c.ivory}" opacity=".8"/>`;
   const foyer = `<rect width="160" height="160" fill="${c.sky}"/><rect y="111" width="160" height="49" fill="${wood}"/>
     <path d="M0 139L60 116M45 160L91 111M116 160L145 123" stroke="${c.sand}" stroke-width="2"/>
     <rect x="10" y="12" width="48" height="83" rx="22" fill="${c.butter}"/><path d="M17 91V34Q34 14 51 34V91Z" fill="${c.peach}"/>
     <rect x="78" y="22" width="68" height="73" fill="${c.cream}" stroke="${c.brass}" stroke-width="4"/>
     <path d="M85 82Q110 36 139 79V90H85Z" fill="${c.lilac}"/><circle cx="113" cy="48" r="13" fill="${c.mint}"/>
-    <rect x="24" y="108" width="112" height="14" rx="3" fill="${c.navy}"/><path d="M34 123V143M126 123V143" stroke="${dark}" stroke-width="5"/>`;
+    <rect x="24" y="108" width="112" height="14" rx="3" fill="${c.navy}"/><path d="M34 123V143M126 123V143" stroke="${dark}" stroke-width="5"/>${reflection}`;
   const rehearsal = `<rect width="160" height="160" fill="${c.cream}"/><rect x="8" y="12" width="144" height="88" fill="${c.sky}"/>
     <path d="M52 12V100M106 12V100M9 71H151" stroke="${c.ivory}" stroke-width="5"/>
     <rect y="111" width="160" height="49" fill="${wood}"/><path d="M17 109V132M46 109V132M75 109V132M104 109V132M133 109V132" stroke="${rose}" stroke-width="8"/>
     <path d="M18 133H143M26 149H135" stroke="${c.brass}" stroke-width="3"/>
     <circle cx="77" cy="48" r="11" fill="${c.peach}"/><path d="M65 60H89L97 95H57Z" fill="${c.blush}"/>
-    <path d="M69 94L57 111M84 94L98 108M64 64L48 78M89 64L104 76" stroke="${c.navy}" stroke-width="5" stroke-linecap="round"/>`;
+    <path d="M69 94L57 111M84 94L98 108M64 64L48 78M89 64L104 76" stroke="${c.navy}" stroke-width="5" stroke-linecap="round"/>${reflection}`;
   const gallery = `<rect width="168" height="160" fill="${c.ivory}"/><rect y="112" width="168" height="48" fill="${c.sand}"/>
     <rect x="13" y="17" width="58" height="76" fill="${c.butter}" stroke="${c.brass}" stroke-width="4"/>
     <circle cx="44" cy="49" r="18" fill="${c.peach}"/><path d="M21 80L39 57L49 71L60 58L68 82Z" fill="${ink(C.green)}"/>
     <rect x="91" y="17" width="62" height="76" fill="${c.mint}" stroke="${c.brass}" stroke-width="4"/>
     <path d="M98 75Q116 33 146 66V86H98Z" fill="${c.lilac}"/><circle cx="127" cy="42" r="13" fill="${c.peach}"/>
-    <path d="M9 113H159" stroke="${wood}" stroke-width="6"/><path d="M26 126H142" stroke="${c.cream}" stroke-width="3"/>`;
+    <path d="M9 113H159" stroke="${wood}" stroke-width="6"/><path d="M26 126H142" stroke="${c.cream}" stroke-width="3"/>${reflection}`;
   const poster = `<rect width="132" height="200" fill="${c.navy}"/><rect x="6" y="6" width="120" height="188" fill="${c.cream}" stroke="${c.brass}" stroke-width="4"/>
     ${text(66, 29, 18, '이번 주 공연', c.navy, 'text-anchor="middle" font-weight="bold"')}
     <rect x="18" y="42" width="96" height="99" fill="${c.lilac}"/><path d="M23 126L45 84L61 105L80 69L109 126Z" fill="${c.teal}"/>
@@ -60,12 +62,16 @@ function theatreAtlas() {
     ${text(110, 28, 19, '오늘의 마을무대', c.ivory, 'text-anchor="middle"')}
     <path d="M18 39H202" stroke="${c.brass}" stroke-width="2"/>
     ${text(110, 68, 21, '작은 음악회  ·  18:00', c.butter, 'text-anchor="middle"')}
-    ${text(110, 94, 15, '공연 전에는 문을 열어 둡니다', c.ivory, 'text-anchor="middle"')}</g>`;
+    ${text(110, 94, 15, '공연 전에는 문을 열어 둡니다', c.ivory, 'text-anchor="middle"')}</g>
+    <g transform="translate(368 376)"><rect width="136" height="48" rx="5" fill="${c.navy}" stroke="${c.brass}" stroke-width="3"/>
+    ${text(68, 32, 21, '무대 출입구', c.ivory, 'text-anchor="middle"')}</g>
+    <g transform="translate(368 432)"><rect width="136" height="56" rx="5" fill="${c.mint}" stroke="${c.teal}" stroke-width="3"/>
+    ${text(68, 36, 24, '분리수거', c.navy, 'text-anchor="middle"')}</g>`;
   const sign = `<rect x="3" y="3" width="506" height="106" rx="12" fill="${c.navy}" stroke="${c.brass}" stroke-width="5"/>
     <rect x="12" y="12" width="488" height="88" rx="8" fill="none" stroke="${c.ivory}" stroke-width="2"/>
     <path d="M39 77V49Q62 20 85 49V77M47 77V51Q62 33 77 51V77" fill="none" stroke="${c.butter}" stroke-width="5"/>
     <path d="M50 78H74" stroke="${c.peach}" stroke-width="5"/>
-    ${text(295, 57, 48, '마을 문화예술 극장', c.ivory, 'text-anchor="middle" font-weight="bold"')}
+    ${text(295, 57, 42, '마을 문화예술 극장', c.ivory, 'text-anchor="middle" font-weight="bold"')}
     ${text(295, 87, 21, '공연  ·  전시  ·  영화', c.butter, 'text-anchor="middle"')}`;
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
     <rect width="512" height="512" fill="${c.ivory}"/>
@@ -84,18 +90,12 @@ function atlasCell(M, key, x, y, z, w, h, facing = '+z') {
 }
 
 const TURN = { '+z': 0, '-z': 180, '+x': 90, '-x': -90 };
-function faceBox(m, x, y, z, w, h, d, facing = '+z') {
-  return transform(box(m, 0, 0, 0, w, h, d), { rotY: TURN[facing], move: [x, y, z] });
-}
-function faceDecal(m, x, y, z, w, h, facing = '+z') {
-  return transform(decal(m, 0, 0, 0, w, h, '+z'), { rotY: TURN[facing], move: [x, y, z] });
-}
 
 function windowAt(M, x, y, z, w, h, facing = '+z', scene = null) {
   const start = allParts().length;
   box(M.dark, 0, 0, .018, w + .18, h + .16, .11);
-  if (scene) atlasCell(M, scene, 0, 0, .093, w, h);
-  else decal(M.glass, 0, 0, .093, w, h, '+z');
+  decal(M.glass, 0, 0, .093, w, h, '+z');
+  if (scene) atlasCell(M, scene, 0, -.03, .095, w * .90, h * .86);
   for (const dx of [-w / 2, w / 2]) box(M.ivory, dx, 0, .115, .045, h + .055, .035);
   for (const dy of [-h / 2, h / 2]) box(M.ivory, 0, dy, .115, w + .055, .045, .035);
   if (w > .60) box(M.ivory, 0, 0, .119, .035, h, .028);
@@ -142,20 +142,6 @@ function roofRib(material, x, baseY, z, radius, rise, depth, segments = 16) {
     const k = i * 2; I0.push(k, k + 2, k + 3, k, k + 3, k + 1);
   }
   const p = { material, positions: P0, normals: N0, uvs: U0, indices: I0 };
-  transform(p, {}); allParts().push(p);
-}
-
-function archBand(material, x, baseY, z, radius, start = .16, end = Math.PI - .16, segments = 14) {
-  const positions = [], normals = [], uvs = [], indices = [];
-  for (let i = 0; i <= segments; i++) {
-    const a = start + (end - start) * i / segments;
-    for (const r of [radius - .018, radius + .018]) {
-      positions.push(x + Math.cos(a) * r, baseY + Math.sin(a) * r, z);
-      normals.push(0, 0, 1); uvs.push(i / segments, (r - radius + .018) / .036);
-    }
-  }
-  for (let i = 0; i < segments; i++) { const k = i * 2; indices.push(k, k + 1, k + 3, k, k + 3, k + 2); }
-  const p = { material, positions, normals, uvs, indices };
   transform(p, {}); allParts().push(p);
 }
 
@@ -289,6 +275,7 @@ export default async function make(row) {
     cylinder(M.butter, x, y, 2.246, .025, .018, { axis: 'z', seg: 8, res: 10 });
   }
   // Striped lower canopy and brass supports shelter the new glazed vestibule.
+  box(M.stone, ex, .265, 1.66, 1.62, .15, 1.57, { uv: .9 });
   roundedBox(M.teal, ex, 2.54, 1.66, 1.80, .13, 1.57, .035, { seg: 1, res: 10 });
   for (let i = 0; i < 9; i++) {
     const x = ex - .80 + i * .20, mat = i % 2 ? M.ivory : M.blush;
@@ -305,28 +292,29 @@ export default async function make(row) {
   }
 
   // Double door fronts sit on the required entrance, (0, +2.45), facing +z.
-  box(M.stone, ex, .345, 2.30, 1.64, .10, .30);
-  box(M.ivory, ex, .407, 2.31, 1.43, .025, .27);
-  box(M.wine, ex, 1.39, front - .085, 1.38, 2.00, .15);
-  box(M.teal, ex, 1.40, front - .037, 1.29, 1.93, .045);
+  box(M.stone, ex, .30, 2.30, 1.64, .20, .30);
+  box(M.ivory, ex, .409, 2.31, 1.43, .018, .27);
+  box(M.wine, ex, 1.39, front - .105, 1.38, 2.00, .15);
+  box(M.teal, ex, 1.40, front - .063, 1.29, 1.93, .045);
   for (const side of [-1, 1]) {
     decal(M.glass, ex + side * .322, 1.50, front - .012, .55, 1.42, '+z');
     box(M.ivory, ex + side * .62, 1.43, front - .016, .035, 1.92, .025);
   }
   box(M.ivory, ex, 1.43, front - .016, .035, 1.92, .025);
   box(M.ivory, ex, 2.36, front - .016, 1.30, .045, .025);
+  box(M.teal, ex, 2.425, front - .04, 1.44, .10, .06);
   box(M.brass, ex, .72, front - .016, 1.30, .11, .025);
   for (const x of [-.10, .10]) box(M.brass, ex + x, 1.26, front - .009, .025, .30, .018);
-  // Three grounded shallow treads have rose runners and pale nosings.
-  for (const [y, z, w, d] of [[.22, 1.89, 1.70, .40], [.28, 2.10, 1.62, .36], [.34, 2.30, 1.54, .30]]) {
-    box(M.stone, ex, y, z, w, (y - .19) * 2, d);
-    box(M.rose, ex, y * 2 - .184, z, .72, .012, d - .045);
+  // Grounded shallow treads climb to the 40 cm sill without entering the door glass.
+  for (const [top, z, w, d] of [[.25, 1.89, 1.70, .40], [.31, 2.10, 1.62, .36], [.37, 2.30, 1.54, .30]]) {
+    box(M.stone, ex, (.19 + top) / 2, z, w, top - .19, d);
+    box(M.rose, ex, top + .006, z, .72, .012, d - .045);
   }
 
   // Two warm door lamps are mounted directly on the outer vestibule jambs.
   for (const x of [-.72, .72]) {
     box(M.navy, x, 2.15, 2.425, .12, .23, .04);
-    box(M.butter, x, 2.15, 2.449, .075, .15, .008);
+    box(M.butter, x, 2.15, 2.443, .075, .15, .008);
   }
   box(M.navy, -.94, 1.72, .95, .35, .23, .18);
   atlasCell(M, 'number', -.94, 1.72, 1.045, .31, .19);
@@ -335,8 +323,12 @@ export default async function make(row) {
   box(M.brass, 1.52, 2.12, .96, .73, .24, .08);
   atlasCell(M, 'ticket', 1.52, 2.12, 1.006, .67, .18);
   atlasCell(M, 'open', -.31, 1.93, front - .009, .50, .18);
-  box(M.wine, 1.52, 1.13, .96, .73, .41, .10);
-  atlasCell(M, 'notice', 1.52, 1.13, 1.016, .67, .34);
+  // The source's round ticket kiosk becomes a connected counter beside the door.
+  cylinder(M.stone, 1.52, .32, 1.10, .31, .06, { seg: 10, res: 10 });
+  cylinder(M.wine, 1.52, .61, 1.10, .26, .56, { seg: 10, res: 10 });
+  cylinder(M.brass, 1.52, .925, 1.10, .29, .07, { seg: 10, res: 10 });
+  box(M.wine, 1.52, .63, 1.36, .50, .27, .04);
+  atlasCell(M, 'notice', 1.52, .63, 1.384, .46, .23);
 
   // Source queue rail and rose carpet are kept to either side of the entrance.
   for (const side of [-1, 1]) {
@@ -353,14 +345,14 @@ export default async function make(row) {
     for (const z of [1.32, 1.60]) box(M.dark, x, .39, z, .055, .40, .055);
     box(M.dark, x, .77, 1.30, .055, .45, .055);
   }
-  for (const z of [1.32, 1.46, 1.60]) roundedBox(M.timber, -1.77, .60, z, .94, .055, .115, .012, { seg: 1, res: 10 });
+  for (const z of [1.32, 1.46, 1.60]) box(M.timber, -1.77, .60, z, .94, .055, .115, { uv: .75 });
   for (const y of [.79, .94]) roundedBox(M.timber, -1.77, y, 1.30, .94, .09, .045, .01, { seg: 1, res: 10 });
   plant(M, -2.32, 2.02, .78);
   plant(M, 2.28, 2.02, .78);
   roundedBox(M.teal, 1.77, .46, 2.05, .32, .54, .33, .025, { seg: 1, res: 10 });
   box(M.navy, 1.77, .755, 2.05, .34, .045, .35);
   box(M.charcoal, 1.77, .62, 2.221, .18, .09, .012);
-  box(M.ivory, 1.77, .43, 2.226, .20, .025, .012);
+  atlasCell(M, 'recycle', 1.77, .43, 2.226, .27, .11);
 
   // Rainwater is caught by the cornice and led down clipped pipes to the paving.
   for (const side of [-1, 1]) {
@@ -371,7 +363,7 @@ export default async function make(row) {
     box(M.teal, x, .32, z + .10, .07, .06, .20);
   }
   // Bracketed outdoor AC: rounded housing, fan guard, fins and wall refrigerant line.
-  box(M.steel, 2.21, 2.41, -.05, .20, .06, .79);
+  box(M.steel, 2.21, 2.42, -.05, .20, .06, .79);
   roundedBox(M.ivory, 2.31, 2.72, -.05, .30, .54, .82, .025, { seg: 1, res: 10 });
   cylinder(M.navy, 2.472, 2.72, -.23, .17, .024, { axis: 'x', seg: 10, res: 10 });
   cylinder(M.steel, 2.488, 2.72, -.23, .13, .018, { axis: 'x', seg: 10, res: 10 });
@@ -386,6 +378,15 @@ export default async function make(row) {
   box(M.brass, .31, 1.23, -2.198, .035, .25, .02);
   box(M.stone, 0, .24, -2.20, 1.17, .10, .27);
   for (const x of [-.36, .36]) box(M.ivory, x, 1.24, -2.196, .035, 1.78, .025);
+  box(M.navy, 0, 2.36, -2.078, .80, .26, .14);
+  atlasCell(M, 'stage', 0, 2.36, -2.153, .74, .20, '-z');
+  box(M.navy, .67, 2.19, -2.079, .13, .24, .14);
+  box(M.butter, .67, 2.19, -2.158, .075, .16, .025);
+  // A fixed pipe connects the stage-house cornice to a drain shoe at ground level.
+  cylinder(M.teal, 1.78, 2.40, -2.09, .029, 4.24, { seg: 8, res: 10 });
+  box(M.teal, 1.78, 4.51, -2.075, .065, .06, .10);
+  for (const y of [.57, 2.42, 4.21]) box(M.brass, 1.78, y, -2.084, .075, .03, .12);
+  box(M.teal, 1.78, .29, -2.14, .06, .06, .16);
 
   const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
   if (points > 10000) throw new Error(`Neighbourhood theatre exceeds town budget: ${points} points`);

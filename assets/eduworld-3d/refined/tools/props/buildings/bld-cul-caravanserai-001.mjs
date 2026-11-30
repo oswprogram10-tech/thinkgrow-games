@@ -1,9 +1,9 @@
 // Preserve the original oasis caravanserai: a square earthen courtyard block,
 // turquoise domed roof room, gold finials, front portal and little oasis basin.
 // The refinement makes it read as a lived-in Korean neighbourhood landmark.
-import { box, roundedBox, cylinder, prism, decal, transform, allParts } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
 import {
-  PALETTE as P, WOODS, brickTexture, roofTexture, glassTexture,
+  PALETTE as P, WOODS, plasterTexture, paintTexture, glassTexture,
   concreteTexture, drawing,
 } from '../../style.mjs';
 
@@ -12,19 +12,19 @@ const shade = (a, k) => a.map((v) => v * k);
 const C = (a, k = 1) => [...a.map((v) => (v / 255) * k), 1];
 const hex = (a) => `#${a.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 
-const EARTH = mix(P.clay, P.sand, 0.38);
-const TEAL = shade(mix(P.teal, P.navy, 0.18), 0.82);
+const EARTH = mix(P.sand, P.clay, 0.40);
+const TEAL = shade(mix(P.teal, P.navy, 0.12), 0.88);
 const TEAL_DARK = shade(mix(P.teal, P.navy, 0.40), 0.72);
 const WOOD = shade(WOODS.walnut.base, 0.78);
 const CREAM = P.ivory;
 
-// Six shared textures: adobe, paving, roof tiles, opaque glass, sign atlas,
+// Six shared textures: smooth adobe render, paving, dome paint, opaque glass, sign atlas,
 // and small room/goods scenes seen through the windows.
 const M = {
   wall: 0, paving: 1, roof: 2, glass: 3, signs: 4, scenes: 5,
   trim: 6, teal: 7, tealDark: 8, door: 9, wood: 10, cream: 11,
   brass: 12, dark: 13, warm: 14, leaf: 15, pot: 16, soil: 17,
-  water: 18, steel: 19, sand: 20,
+  water: 18, steel: 19, sand: 20, palm: 21,
 };
 
 function tile(mat, x, y, z, w, h, facing, rect, atlasW = 512, atlasH = 256) {
@@ -52,16 +52,21 @@ async function signTexture() {
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" font-family="WenQuanYi Zen Hei">
     <rect width="512" height="256" fill="${cream}"/>
     <rect x="4" y="4" width="504" height="78" rx="10" fill="${teal}" stroke="${gold}" stroke-width="5"/>
-    <text x="256" y="37" font-size="21" text-anchor="middle" fill="${cream}">사막 오아시스 · 교역과 쉼</text>
+    <text x="256" y="37" font-size="23" text-anchor="middle" fill="${cream}">사막 오아시스 흙벽돌</text>
     <text x="256" y="70" font-size="35" font-weight="bold" text-anchor="middle" fill="${cream}">카라반사라이</text>
     <rect x="4" y="88" width="148" height="43" rx="6" fill="${sage}"/><text x="78" y="117" font-size="25" text-anchor="middle" fill="${ink}">영업중</text>
     <rect x="160" y="88" width="100" height="43" rx="6" fill="${teal}"/><text x="210" y="117" font-size="25" text-anchor="middle" fill="${cream}">12-3</text>
     <rect x="268" y="88" width="244" height="43" rx="6" fill="${blush}"/><text x="390" y="117" font-size="23" text-anchor="middle" fill="${cream}">오아시스 안내소</text>
-    <rect x="4" y="140" width="124" height="47" fill="${cream}" stroke="${teal}" stroke-width="3"/><text x="66" y="171" font-size="24" text-anchor="middle" fill="${teal}">객실</text>
-    <rect x="136" y="140" width="124" height="47" fill="${cream}" stroke="${teal}" stroke-width="3"/><text x="198" y="171" font-size="21" text-anchor="middle" fill="${teal}">차와 향신료</text>
-    <rect x="268" y="140" width="244" height="47" fill="${cream}" stroke="${teal}" stroke-width="3"/><text x="390" y="171" font-size="21" text-anchor="middle" fill="${teal}">사막길 · 물 보충</text>
-    <rect x="4" y="196" width="508" height="56" rx="8" fill="${P.sand ? rgb(P.sand) : '#ded0b0'}"/>
-    <text x="256" y="232" font-size="24" text-anchor="middle" fill="${ink}">천천히 머물다 가세요</text>
+    <rect x="4" y="140" width="124" height="47" fill="${cream}" stroke="${teal}" stroke-width="3"/><text x="66" y="171" font-size="23" text-anchor="middle" fill="${teal}">분리수거</text>
+    <rect x="136" y="140" width="124" height="47" fill="${cream}" stroke="${teal}" stroke-width="3"/><text x="198" y="171" font-size="20" text-anchor="middle" fill="${teal}">일반쓰레기</text>
+    <rect x="268" y="112" width="128" height="140" rx="5" fill="${teal}" stroke="${gold}" stroke-width="4"/>
+    <text x="332" y="144" font-size="23" text-anchor="middle" fill="${cream}">차와 쉼</text>
+    <path d="M309 173H347V193Q328 204 309 193ZM347 178Q371 175 351 193M306 204H355" fill="none" stroke="${gold}" stroke-width="5"/>
+    <path d="M324 170Q315 160 324 154M336 170Q344 160 336 154" fill="none" stroke="${cream}" stroke-width="3"/>
+    <text x="332" y="225" font-size="20" text-anchor="middle" fill="${cream}">물 보충</text>
+    <text x="332" y="246" font-size="17" text-anchor="middle" fill="${cream}">객실 안내</text>
+    <rect x="4" y="196" width="256" height="56" rx="8" fill="${rgb(P.sand)}"/>
+    <text x="132" y="232" font-size="17" text-anchor="middle" fill="${ink}">천천히 머물다 가세요</text>
   </svg>`, 512, 256);
 }
 
@@ -115,10 +120,11 @@ function lathe(mat, x, y, z, profile, seg = 12) {
   allParts().push(part); return part;
 }
 
-function leaf(mat, base, tip, width) {
+function leaf(mat, base, tip, width, lift = 0) {
   const dx = tip[0] - base[0], dy = tip[1] - base[1], dz = tip[2] - base[2];
   const l = Math.hypot(dx, dz) || 1, side = [-dz / l * width / 2, 0, dx / l * width / 2];
   const mid = base.map((v, k) => v + [dx, dy, dz][k] * 0.52);
+  mid[1] += lift;
   const one = [...base, ...mid.map((v, k) => v + side[k]), ...tip, ...mid.map((v, k) => v - side[k]), mid[0], mid[1] + width * 0.15, mid[2]];
   const positions = [...one, ...one], normals = [1, -1].flatMap((s) => Array.from({ length: 5 }, () => [0, s, 0]).flat());
   const indices = [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4, 5, 9, 6, 6, 9, 7, 7, 9, 8, 8, 9, 5];
@@ -159,7 +165,7 @@ function windowX(x, y, z, w, h, quadrant, face = '+x') {
 }
 
 function awning(x, y, z, w, d = 0.40, count = 5) {
-  roundedBox(M.teal, x, y, z, w, 0.075, d, 0.025, { seg: 1, res: 0.12 });
+  roundedBox(M.teal, x, y, z, w, 0.075, d, 0.025, { seg: 1, res: 10 });
   for (let i = 0; i < count; i++) {
     const sx = x - w / 2 + (i + 0.5) * w / count;
     const p = box(i % 2 ? M.cream : M.tealDark, sx, y - 0.045, z + 0.02, w / count - 0.012, 0.07, d + 0.025);
@@ -169,139 +175,177 @@ function awning(x, y, z, w, d = 0.40, count = 5) {
 }
 
 function doorAndStreet(row) {
-  const front = row.entrance.z;
-  // Two masonry steps meet the raised platform and tuck below the portal.
-  box(M.paving, 0, 0.25, 2.08, 1.26, 0.10, 0.28);
-  box(M.sand, 0, 0.36, 2.00, 1.10, 0.10, 0.22);
-  roundedBox(M.tealDark, 0, 1.40, 2.16, 1.28, 2.50, 0.20, 0.045, { seg: 1, res: 0.16 });
-  box(M.cream, 0, 1.40, 2.260, 1.02, 2.25, 0.035);
-  box(M.door, 0, 1.38, 2.265, 0.79, 1.91, 0.030);
-  box(M.wood, 0, 1.38, 2.274, 0.69, 1.80, 0.012);
-  box(M.brass, 0.19, 1.36, 2.270, 0.22, 0.035, 0.014);
-  box(M.brass, 0.32, 1.23, 2.270, 0.035, 0.22, 0.014);
-  box(M.cream, 0, 2.34, 2.190, 1.12, 0.09, 0.17);
-  // Warm lantern and room number are legible beside the +z door.
-  box(M.dark, 0.76, 2.16, 2.195, 0.18, 0.27, 0.14);
-  box(M.warm, 0.76, 2.14, 2.2675, 0.11, 0.15, 0.025);
-  sign(0.78, 1.83, 2.278, 0.25, 0.11, [160, 88, 100, 43]);
-  sign(0, 2.57, 2.278, 0.40, 0.14, [4, 88, 148, 43]);
-  // The old broad portal canopy remains, now a striped canvas shade.
-  awning(0, 2.59, 2.02, 1.52, 0.40, 6);
-  for (const sx of [-0.63, 0.63]) beam(M.wood, [sx, 2.30, 2.08], [sx, 2.56, 2.14], 0.045);
-  // Keep the catalog entrance coordinate visually exact: the front of the portal is on the footprint edge.
-  if (Math.abs(front - 2.28) > 0.01) box(M.dark, 0, 0.01, front, 0.01, 0.01, 0.01);
+  const front = row.entrance.z, spring = 1.78, rx = 0.52, ry = 0.65;
+  box(M.paving, 0, 0.24, front - 0.08, 1.34, 0.08, 0.16);
+  box(M.sand, 0, 0.34, front - 0.16, 1.20, 0.12, 0.24);
+  // A shallow projecting adobe gateway joins the original left-hand block.
+  roundedBox(M.wall, 0, 1.50, 1.95, 1.64, 2.36, 0.58, 0.045, { seg: 1, res: 0.8, uv: 1.4 });
+  box(M.door, 0, 1.09, front - 0.030, 1.04, 1.38, 0.035);
+  // A filled half ellipse makes the wooden leaves follow the curved blue arch.
+  const positions = [0, spring, front - 0.011], normals = [0, 0, 1], uvs = [0.5, 1], indices = [];
+  for (let i = 0; i <= 16; i++) {
+    const a = i * Math.PI / 16;
+    positions.push(rx * Math.cos(a), spring + ry * Math.sin(a), front - 0.011);
+    normals.push(0, 0, 1); uvs.push((1 + Math.cos(a)) / 2, 1 - Math.sin(a));
+    if (i) indices.push(0, i, i + 1);
+  }
+  allParts().push(bounds({ material: M.door, positions, normals, uvs, indices }));
+  for (const x of [-0.60, 0.60]) {
+    box(M.tealDark, x, 1.08, front - 0.06, 0.16, 1.40, 0.12);
+    box(M.cream, x, 0.43, front - 0.06, 0.22, 0.10, 0.12);
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = (i + 0.5) * Math.PI / 14;
+    const tangent = Math.hypot((rx + 0.08) * Math.sin(a), (ry + 0.08) * Math.cos(a)) * Math.PI / 14;
+    const p = box(i % 3 ? M.tealDark : M.teal, (rx + 0.08) * Math.cos(a), spring + (ry + 0.08) * Math.sin(a), front - 0.06, tangent * 1.08, 0.16, 0.12);
+    transform(p, { rotZ: a * 180 / Math.PI + 90, about: [(rx + 0.08) * Math.cos(a), spring + (ry + 0.08) * Math.sin(a), front - 0.06] });
+  }
+  for (const x of [-0.39, -0.26, -0.13, 0, 0.13, 0.26, 0.39]) box(M.wood, x, 1.08, front - 0.006, 0.012, 1.32, 0.008);
+  for (const x of [-0.26, 0.26]) {
+    box(M.brass, x, 1.02, front - 0.006, 0.34, 0.035, 0.010);
+    box(M.brass, x < 0 ? -0.08 : 0.08, 1.28, front - 0.010, 0.035, 0.20, 0.020);
+  }
+  cylinder(M.brass, 0, 2.65, front - 0.018, 0.11, 0.03, { axis: 'z', seg: 8, res: 10 });
+  cylinder(M.teal, 0, 2.65, front - 0.002, 0.075, 0.004, { axis: 'z', seg: 8, res: 10 });
+  // The light is bracketed to the gateway; the entrance stays on x=0, +z.
+  box(M.dark, 0.74, 2.00, front - 0.11, 0.16, 0.26, 0.20);
+  box(M.warm, 0.74, 1.99, front - 0.007, 0.10, 0.15, 0.014);
+  sign(0.74, 1.70, front - 0.002, 0.18, 0.10, [160, 88, 100, 43]);
+  sign(0, 1.62, front - 0.001, 0.40, 0.14, [4, 88, 148, 43]);
 }
 
 function rooftop() {
-  // Turquoise domed roof room and its ochre drum match the original massing.
-  const dx = -0.38, dz = -0.26;
-  box(M.sand, dx, 4.26, dz, 1.48, 0.74, 1.42);
-  box(M.wall, dx, 4.49, dz, 1.39, 0.23, 1.34);
-  box(M.tealDark, dx, 4.61, dz, 1.55, 0.10, 1.49);
-  lathe(M.teal, dx, 4.66, dz, [[0, 0.66], [0.10, 0.71], [0.34, 0.69], [0.59, 0.55], [0.78, 0.34], [0.87, 0.08]], 14);
-  cylinder(M.brass, dx, 5.64, dz, 0.038, 0.28, { seg: 8, res: 10 });
-  lathe(M.brass, dx, 5.77, dz, [[0, 0.075], [0.05, 0.095], [0.13, 0.025]], 8);
-  // Four little roof corner ornaments make the silhouette read from the rear too.
-  for (const [x, z] of [[-1.60, 1.42], [1.60, 1.42], [-1.60, -1.42], [1.60, -1.42]]) {
-    box(M.tealDark, x, 4.00, z, 0.43, 0.18, 0.43);
-    cylinder(M.brass, x, 4.20, z, 0.13, 0.28, { seg: 8, res: 10 });
-    lathe(M.brass, x, 4.37, z, [[0, 0.13], [0.08, 0.10], [0.18, 0.035]], 8);
-  }
-  // A compact Korean rooftop water tank and a vent share the flat roof.
-  box(M.paving, 1.38, 3.99, -1.18, 0.72, 0.08, 0.72);
-  cylinder(M.steel, 1.38, 4.27, -1.18, 0.25, 0.50, { seg: 10, res: 10 });
-  for (const y of [4.03, 4.49]) cylinder(M.cream, 1.38, y, -1.18, 0.265, 0.035, { seg: 10, res: 10 });
-  cylinder(M.steel, 1.38, 4.57, -1.18, 0.19, 0.06, { seg: 10, res: 10 });
-  cylinder(M.tealDark, 1.88, 4.22, -1.18, 0.16, 0.52, { seg: 8, res: 10 });
-  box(M.brass, 1.88, 4.50, -1.18, 0.25, 0.04, 0.25);
-  // Short masonry roof vents echo the original gold side fixtures.
-  for (const x of [-1.80]) {
-    box(M.sand, x, 4.12, -0.25, 0.30, 0.30, 0.30);
-    box(M.tealDark, x, 4.29, -0.25, 0.36, 0.035, 0.36);
-  }
+  // The tall front roof tower carries a large, pinched-neck onion dome.
+  const dx = -0.54, dz = 0.24;
+  cylinder(M.wall, dx, 3.49, dz, 0.70, 0.90, { seg: 12, res: 0.55, uv: 1.4 });
+  cylinder(M.tealDark, dx, 3.94, dz, 0.74, 0.13, { seg: 16, res: 10 });
+  cylinder(M.brass, dx, 3.995, dz, 0.755, 0.035, { seg: 16, res: 10 });
+  lathe(M.roof, dx, 4.01, dz, [[0, 0.69], [0.12, 0.82], [0.34, 0.91], [0.58, 0.89], [0.80, 0.78], [1.00, 0.58], [1.16, 0.34], [1.30, 0.11], [1.35, 0.035]], 20);
+  lathe(M.brass, dx, 5.34, dz, [[0, 0.07], [0.08, 0.10], [0.18, 0.055]], 8);
+  cylinder(M.brass, dx, 5.64, dz, 0.035, 0.34, { seg: 8, res: 10 });
+  lathe(M.brass, dx, 5.78, dz, [[0, 0.065], [0.055, 0.085], [0.12, 0]], 8);
+  // Original rear wind tower, with sheltered louvres and a broad earthen cap.
+  box(M.wall, -1.68, 3.73, -1.40, 0.66, 1.38, 0.66, { res: 0.65, uv: 1.4 });
+  box(M.dark, -1.68, 3.88, -1.055, 0.39, 0.66, 0.025);
+  for (let i = 0; i < 5; i++) box(M.sand, -1.68, 3.62 + i * 0.13, -1.03, 0.43, 0.055, 0.06);
+  box(M.trim, -1.68, 4.45, -1.40, 0.80, 0.16, 0.80);
+  // The original small brass roof lantern remains at the opposite front corner.
+  box(M.tealDark, -1.65, 3.14, 0.88, 0.55, 0.18, 0.55);
+  cylinder(M.brass, -1.65, 3.49, 0.88, 0.18, 0.53, { seg: 8, res: 10 });
+  lathe(M.brass, -1.65, 3.75, 0.88, [[0, 0.23], [0.10, 0.16], [0.24, 0.035]], 8);
+  for (const x of [-1.90, -1.40]) box(M.brass, x, 3.49, 0.88, 0.24, 0.07, 0.10);
+  // A small working water tank sits on the flat roof behind the dome.
+  box(M.paving, -0.17, 3.10, -1.25, 0.65, 0.10, 0.65);
+  cylinder(M.steel, -0.17, 3.42, -1.25, 0.25, 0.54, { seg: 10, res: 10 });
+  for (const y of [3.18, 3.66]) cylinder(M.cream, -0.17, y, -1.25, 0.265, 0.035, { seg: 10, res: 10 });
+  cylinder(M.steel, -0.17, 3.73, -1.25, 0.17, 0.07, { seg: 10, res: 10 });
 }
 
 function palmAndPool() {
-  const x = 1.48, z = 1.22;
-  cylinder(M.paving, x, 0.29, z, 0.58, 0.16, { seg: 8, res: 10 });
-  cylinder(M.water, x, 0.39, z, 0.47, 0.055, { seg: 8, res: 10 });
-  box(M.cream, x, 0.425, z, 0.68, 0.018, 0.035);
-  cylinder(M.pot, x, 1.32, 0.55, 0.10, 1.84, { seg: 8, res: 10 });
-  for (const [dx, dz, dy] of [[-0.30, 0.02, 0.10], [-0.12, 0.25, 0.18], [0.15, 0.24, 0.10], [0.31, 0.02, 0.18], [0.03, -0.30, 0.12], [-0.24, -0.18, 0.04]])
-    leaf(dx % 2 ? M.leaf : M.teal, [x, 2.25, 0.55], [x + dx, 2.25 + dy, 0.55 + dz], 0.20);
-  // A small clay planter beside the basin grounds the tree to the plinth.
-  cylinder(M.pot, 2.00, 0.39, 1.03, 0.17, 0.28, { seg: 8, res: 10 });
-  cylinder(M.soil, 2.00, 0.545, 1.03, 0.13, 0.025, { seg: 8, res: 10 });
-  for (const [dx, dz] of [[-0.13, 0.02], [0.10, 0.05], [0, -0.12]]) leaf(M.leaf, [2.00, 0.56, 1.03], [2.00 + dx, 0.78, 1.03 + dz], 0.12);
+  const x = 1.52, z = 0.86;
+  cylinder(M.tealDark, x, 0.51, z, 0.63, 0.18, { seg: 8, res: 10 });
+  cylinder(M.water, x, 0.610, z, 0.545, 0.020, { seg: 8, res: 10 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i + 0.5) * Math.PI / 4, cx = x + Math.cos(a) * 0.575, cz = z + Math.sin(a) * 0.575;
+    const p = box(M.cream, cx, 0.63, cz, 0.065, 0.06, 0.475);
+    transform(p, { rotY: -a * 180 / Math.PI, about: [cx, 0.63, cz] });
+  }
+  for (const [dx, dz, w] of [[-0.13, 0.10, 0.22], [0.14, -0.08, 0.16]]) box(M.cream, x + dx, 0.622, z + dz, w, 0.003, 0.014);
+  const px = 1.50, pz = -1.05;
+  cylinder(M.pot, px, 0.49, pz, 0.27, 0.14, { seg: 8, res: 10 });
+  cylinder(M.soil, px, 0.565, pz, 0.23, 0.016, { seg: 8, res: 10 });
+  lathe(M.wood, px, 0.56, pz, [[0, 0.14], [0.42, 0.13], [1.0, 0.11], [1.60, 0.105], [2.34, 0.14]], 8);
+  for (let i = 0; i < 9; i++) cylinder(M.pot, px, 0.72 + i * 0.24, pz, 0.135 - i * 0.002, 0.035, { seg: 8, res: 10 });
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2 * Math.PI / 9, length = i % 2 ? 0.88 : 0.96;
+    const tipY = 2.79 + (i % 3) * 0.07, mat = i % 2 ? M.leaf : M.palm;
+    leaf(mat, [px, 2.90, pz], [px + Math.cos(a) * length, tipY, pz + Math.sin(a) * length], 0.22, 0.35);
+    // Paired leaflets give the fronds a recognisable feathered silhouette.
+    for (const t of [0.34, 0.55, 0.73]) {
+      const base = [px + Math.cos(a) * length * t, 2.90 + (tipY - 2.90) * t + Math.sin(Math.PI * t) * 0.35, pz + Math.sin(a) * length * t];
+      for (const s of [-1, 1]) leaf(mat, base, [base[0] + Math.cos(a) * 0.13 - Math.sin(a) * s * 0.15, base[1] - 0.10, base[2] + Math.sin(a) * 0.13 + Math.cos(a) * s * 0.15], 0.075, 0.035);
+    }
+  }
+  // A flowering pot by the front window sits on the raised paving.
+  cylinder(M.pot, -1.96, 0.49, 1.93, 0.18, 0.34, { seg: 8, res: 10 });
+  cylinder(M.soil, -1.96, 0.665, 1.93, 0.14, 0.02, { seg: 8, res: 10 });
+  for (const [dx, dz] of [[-0.13, 0.02], [0.10, 0.05], [0, -0.12]]) leaf(M.leaf, [-1.96, 0.67, 1.93], [-1.96 + dx, 0.94, 1.93 + dz], 0.14);
 }
 
 function servicesAndStreet() {
   // Downpipes have brackets, lower elbows and a visible roof outlet.
-  for (const [x, z] of [[-2.14, -1.72], [2.14, -1.72]]) {
-    cylinder(M.tealDark, x, 2.00, z, 0.035, 3.10, { seg: 8, res: 10 });
-    for (const y of [0.70, 1.62, 2.55, 3.42]) box(M.steel, x, y, z, 0.09, 0.028, 0.09);
+  for (const [x, z] of [[-2.19, -1.76], [0.79, -1.76]]) {
+    cylinder(M.tealDark, x, 1.63, z, 0.035, 2.44, { seg: 8, res: 10 });
+    for (const y of [0.65, 1.57, 2.55]) box(M.steel, x + (x > 0 ? -0.045 : 0.015), y, z, x > 0 ? 0.18 : 0.09, 0.028, 0.09);
     box(M.tealDark, x, 0.43, z - 0.05, 0.07, 0.08, 0.16);
-    box(M.tealDark, x, 3.57, z, 0.10, 0.08, 0.18);
+    box(M.tealDark, x, 2.88, z, 0.10, 0.08, 0.18);
   }
   // Side-mounted AC, safely supported on the +x wall.
-  box(M.steel, 2.20, 0.86, -0.60, 0.43, 0.055, 0.055);
-  box(M.steel, 2.20, 0.86, -0.03, 0.43, 0.055, 0.055);
-  box(M.steel, 2.06, 1.00, -0.60, 0.055, 0.24, 0.055);
-  box(M.steel, 2.06, 1.00, -0.03, 0.055, 0.24, 0.055);
-  roundedBox(M.cream, 2.18, 1.28, -0.31, 0.38, 0.48, 0.78, 0.035, { seg: 1, res: 0.14 });
-  cylinder(M.dark, 2.375, 1.29, -0.31, 0.17, 0.018, { axis: 'x', seg: 12, res: 10 });
-  cylinder(M.steel, 2.387, 1.29, -0.31, 0.045, 0.020, { axis: 'x', seg: 8, res: 10 });
-  for (let i = -2; i <= 2; i++) box(M.steel, 2.398, 1.29 + i * 0.052, -0.31, 0.014, 0.014, 0.29 - Math.abs(i) * 0.025);
-  box(M.cream, 2.05, 0.71, -1.10, 0.055, 1.00, 0.055);
-  // A low bench and paired bins are useful street props, especially in the rear view.
-  for (const z of [-0.44, 0.38]) for (const x of [-1.78, -1.28]) box(M.steel, x, 0.43, z, 0.05, 0.40, 0.05);
-  for (const z of [-0.44, 0.38]) box(M.wood, -1.53, 0.69, z, 1.12, 0.09, 0.08);
-  box(M.wood, -1.53, 0.88, -0.03, 1.12, 0.10, 0.08);
-  for (const [x, mat, rect] of [[-0.38, M.leaf, [4, 140, 124, 47]], [0.22, M.cream, [136, 140, 124, 47]]]) {
-    roundedBox(mat, x, 0.55, -2.08, 0.43, 0.66, 0.38, 0.035, { seg: 1, res: 0.14 });
-    box(M.dark, x, 0.88, -2.075, 0.46, 0.075, 0.41);
-    sign(x, 0.57, -2.279, 0.31, 0.13, rect, '-z');
+  for (const z of [-0.64, -0.06]) {
+    box(M.steel, 0.92, 1.08, z, 0.46, 0.055, 0.055);
+    box(M.steel, 0.73, 1.20, z, 0.08, 0.24, 0.055);
   }
-  // A simple supported bicycle rack fills the quiet left front corner.
-  cylinder(M.steel, -1.88, 0.43, 1.38, 0.26, 0.045, { axis: 'x', seg: 10, res: 10 });
-  cylinder(M.steel, -1.88, 0.43, 1.38, 0.26, 0.045, { axis: 'z', seg: 10, res: 10 });
-  box(M.steel, -1.88, 0.58, 1.38, 0.045, 0.30, 0.045);
+  roundedBox(M.cream, 0.94, 1.40, -0.35, 0.38, 0.48, 0.78, 0.035, { seg: 1, res: 10 });
+  cylinder(M.dark, 1.135, 1.41, -0.35, 0.17, 0.018, { axis: 'x', seg: 12, res: 10 });
+  cylinder(M.steel, 1.147, 1.41, -0.35, 0.045, 0.020, { axis: 'x', seg: 8, res: 10 });
+  for (let i = -2; i <= 2; i++) box(M.steel, 1.158, 1.41 + i * 0.052, -0.35, 0.014, 0.014, 0.29 - Math.abs(i) * 0.025);
+  box(M.cream, 0.716, 0.84, -0.90, 0.055, 1.00, 0.055);
+  // A low bench and paired bins are useful street props, especially in the rear view.
+  for (const z of [-0.57, 0.07]) for (const x of [1.95, 2.21]) box(M.steel, x, 0.59, z, 0.045, 0.34, 0.045);
+  for (const x of [1.94, 2.08, 2.22]) box(M.wood, x, 0.79, -0.25, 0.10, 0.075, 0.90);
+  for (const z of [-0.57, 0.07]) box(M.steel, 2.24, 0.93, z, 0.045, 0.40, 0.045);
+  for (const y of [1.00, 1.15]) box(M.wood, 2.24, y, -0.25, 0.07, 0.10, 0.90);
+  for (const [x, mat, rect] of [[-1.27, M.leaf, [4, 140, 124, 47]], [-0.67, M.cream, [136, 140, 124, 47]]]) {
+    roundedBox(mat, x, 0.65, -2.01, 0.40, 0.66, 0.33, 0.035, { seg: 1, res: 10 });
+    box(M.dark, x, 1.01, -2.01, 0.43, 0.075, 0.36);
+    sign(x, 0.68, -2.179, 0.31, 0.13, rect, '-z');
+  }
   // A-frame welcome board is planted on the paving, not left hovering.
-  const board = box(M.wood, -1.45, 0.90, 1.88, 0.62, 0.76, 0.065);
-  transform(board, { rotX: -7, about: [-1.45, 0.90, 1.88] });
-  const front = sign(-1.45, 0.90, 1.918, 0.52, 0.62, [268, 140, 244, 47]);
-  transform(front, { rotX: -7, about: [-1.45, 0.90, 1.88] });
-  for (const x of [-1.70, -1.20]) {
-    const leg = box(M.wood, x, 0.66, 1.88, 0.045, 0.88, 0.05);
-    transform(leg, { rotX: x < -1.4 ? -7 : 7, about: [x, 0.66, 1.88] });
+  const board = box(M.wood, -1.15, 0.94, 1.97, 0.54, 0.66, 0.065);
+  transform(board, { rotX: -7, about: [-1.15, 0.94, 1.97] });
+  const front = sign(-1.15, 0.94, 2.008, 0.46, 0.54, [268, 112, 128, 140]);
+  transform(front, { rotX: -7, about: [-1.15, 0.94, 1.97] });
+  for (const x of [-1.37, -0.93]) {
+    for (const tilt of [-10, 10]) {
+      const leg = box(M.wood, x, 0.76, 1.97, 0.045, 0.89, 0.045);
+      transform(leg, { rotX: tilt, about: [x, 0.76, 1.97] });
+    }
   }
 }
 
 export default async function make(row) {
   // Exact outer plinth establishes the catalog footprint and floor.
   roundedBox(M.paving, 0, 0.10, 0, row.w, 0.20, row.d, 0.035, { seg: 1, res: 10, uv: 1.2 });
-  box(M.paving, 0, 0.29, 0, 4.60, 0.16, 4.20, { uv: 1.2, res: 0.8 });
-  box(M.sand, 0, 0.47, 0, 4.38, 0.20, 4.08, { uv: 1.2 });
-  // Main one-storey adobe mass, with the same flat-roofed square proportion.
-  box(M.wall, 0, 2.02, 0, 4.24, 3.10, 4.00, { uv: 1.35, res: 0.72 });
-  box(M.trim, 0, 3.58, 0, 4.30, 0.16, 4.06, { uv: 1.1 });
-  box(M.tealDark, 0, 3.70, 0, 4.38, 0.16, 4.12, { uv: 1.1 });
-  box(M.sand, 0, 3.84, 0, 4.25, 0.15, 4.00, { uv: 1.1 });
+  box(M.paving, 0, 0.26, 0, 4.68, 0.12, 4.28, { uv: 1.2, res: 0.8 });
+  box(M.trim, 1.51, 0.37, -0.04, 1.46, 0.10, 3.82, { uv: 1.2 });
+  // The original block occupies the LEFT of the plinth; the right stays an open oasis court.
+  box(M.wall, -0.73, 1.63, -0.10, 2.86, 2.62, 3.48, { uv: 1.35, res: 0.72 });
+  box(M.trim, -0.73, 0.48, -0.10, 2.96, 0.32, 3.58, { uv: 1.1 });
+  box(M.tealDark, -0.73, 2.77, -0.10, 2.98, 0.12, 3.60, { uv: 1.1 });
+  roundedBox(M.trim, -0.73, 2.95, -0.10, 3.06, 0.20, 3.68, 0.035, { seg: 1, res: 10, uv: 1.1 });
+  // Low crenellated parapets frame the flat roof rather than adding another storey.
+  for (const z of [-1.86, 1.66]) box(M.wall, -0.73, 3.12, z, 3.00, 0.16, 0.15);
+  for (const x of [-2.18, 0.72]) box(M.wall, x, 3.12, -0.10, 0.15, 0.16, 3.42);
+  for (const x of [-1.93, -0.86, 0.35]) for (const z of [-1.86, 1.66]) roundedBox(M.wall, x, 3.30, z, 0.35, 0.22, 0.24, 0.025, { seg: 1, res: 10, uv: 1.4 });
+  for (const z of [-0.96, 0.45]) for (const x of [-2.18, 0.72]) box(M.wall, x, 3.29, z, 0.24, 0.20, 0.35);
 
   // Front glazing, with frames, sills, striped awnings and visible interiors.
-  windowZ(-1.52, 1.62, 2.015, 0.84, 1.00, 0, '+z');
-  windowZ(1.53, 1.63, 2.015, 0.84, 1.00, 1, '+z');
-  awning(-1.52, 2.22, 2.05, 1.05, 0.36, 5);
-  awning(1.53, 2.23, 2.05, 1.05, 0.36, 5);
+  windowZ(-1.52, 1.55, 1.655, 0.66, 1.02, 0, '+z');
+  awning(-1.52, 2.19, 1.87, 0.92, 0.42, 5);
+  box(M.wood, -1.52, 2.16, 1.66, 0.94, 0.08, 0.08);
+  for (const x of [-1.90, -1.14]) beam(M.wood, [x, 1.97, 1.63], [x, 2.14, 2.04], 0.035);
   // Rear and side windows make the building finished from both comparison views.
-  windowZ(-1.28, 1.55, -2.015, 0.82, 0.92, 2, '-z');
-  windowZ(1.28, 1.55, -2.015, 0.82, 0.92, 3, '-z');
-  windowX(-2.125, 1.55, -0.78, 0.92, 0.92, 1, '-x');
-  windowX(2.125, 2.15, 1.02, 0.72, 0.68, 0, '+x');
+  windowZ(-1.51, 1.72, -1.855, 0.70, 0.90, 2, '-z');
+  windowZ(-0.13, 1.72, -1.855, 0.70, 0.90, 1, '-z');
+  windowX(-2.175, 1.55, -0.55, 0.92, 0.92, 1, '-x');
+  windowX(0.715, 1.83, 0.78, 0.72, 0.80, 2, '+x');
   // Korean signboard under the roof belt.
-  roundedBox(M.wood, 0, 3.17, 2.045, 2.90, 0.52, 0.10, 0.025, { seg: 1, res: 0.14 });
-  sign(0, 3.17, 2.101, 2.78, 0.43, [0, 0, 512, 84]);
-  sign(0, 3.17, -2.101, 2.78, 0.43, [0, 0, 512, 84], '-z');
+  for (const x of [-1.78, 0.26]) box(M.wood, x, 2.95, 1.77, 0.09, 0.30, 0.24);
+  roundedBox(M.wood, -0.73, 2.95, 1.85, 2.88, 0.52, 0.10, 0.025, { seg: 1, res: 10 });
+  sign(-0.73, 2.95, 1.906, 2.76, 0.44, [0, 0, 512, 84]);
+  for (const x of [-2.03, 0.57]) cylinder(M.brass, x, 2.95, 1.912, 0.022, 0.012, { axis: 'z', seg: 6, res: 10 });
+  box(M.wood, -0.73, 2.56, -1.885, 2.54, 0.45, 0.10);
+  sign(-0.73, 2.56, -1.941, 2.43, 0.37, [0, 0, 512, 84], '-z');
 
   doorAndStreet(row);
   rooftop();
@@ -312,9 +356,9 @@ export default async function make(row) {
   if (points > 10000) throw new Error(`Caravanserai exceeds the town budget: ${points} points`);
   return {
     materials: [
-      { name: 'Sun-baked running-bond adobe', texture: 0 },
+      { name: 'Smooth sandy ochre adobe plaster', texture: 0 },
       { name: 'Warm oasis paving and sills', texture: 1 },
-      { name: 'Muted turquoise roof tiles', texture: 2 },
+      { name: 'Muted turquoise painted onion dome', texture: 2 },
       { name: 'Opaque sky glass', texture: 3 },
       { name: 'Korean caravanserai signs and number plates', texture: 4 },
       { name: 'Rooms, goods and oasis scenes behind glass', texture: 5 },
@@ -327,17 +371,18 @@ export default async function make(row) {
       { name: 'Brass finials and handles', color: C(P.brass) },
       { name: 'Charcoal recesses and grilles', color: C(P.charcoal) },
       { name: 'Warm door and lantern light', color: C(P.butter) },
-      { name: 'Oasis foliage', color: C(P.sage, 0.82) },
+      { name: 'Oasis foliage', color: C(P.sage, 0.65) },
       { name: 'Terracotta planters', color: C(P.clay) },
       { name: 'Dark planting soil', color: C(WOODS.walnut.base, 0.52) },
-      { name: 'Clear turquoise basin water', color: C(P.teal, 0.92) },
+      { name: 'Clear turquoise basin water', color: C(P.teal, 0.57) },
       { name: 'AC and rack steel', color: C(P.steel) },
       { name: 'Kraft shade and sign backing', color: C(P.sand) },
+      { name: 'Deep green palm fronds', color: C(mix(P.sage, P.teal, 0.25), 0.56) },
     ],
     textures: [
-      await brickTexture(EARTH, { rows: 12, mortar: mix(P.cream, P.sand, 0.35), seed: 810031, size: 256 }),
+      await plasterTexture(EARTH, { seed: 910031, size: 256 }),
       await concreteTexture(mix(P.sand, P.ivory, 0.42), { joint: 0.50, seed: 121031, size: 128 }),
-      await roofTexture(TEAL, { rows: 8, seed: 101031, size: 256 }),
+      await paintTexture(TEAL, { chips: 0.995, under: P.teal, seed: 310031, size: 256 }),
       await glassTexture({ tint: mix(P.sky, P.teal, 0.10), curtain: P.ivory, seed: 111031, size: 128 }),
       await signTexture(), await sceneTexture(),
     ],

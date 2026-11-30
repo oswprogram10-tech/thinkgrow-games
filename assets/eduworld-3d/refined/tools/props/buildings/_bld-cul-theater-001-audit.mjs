@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
 
-const file = process.argv[2] || new URL('../../../ew3d-bld-cul-theater-001-v1.glb', import.meta.url);
+const file = process.argv.slice(2).find(arg => !arg.startsWith('--')) || new URL('../../../ew3d-bld-cul-theater-001-v1.glb', import.meta.url);
 const data = readFileSync(file);
 const jsonBytes = data.readUInt32LE(12);
 const gltf = JSON.parse(data.subarray(20, 20 + jsonBytes).toString());
@@ -10,13 +11,12 @@ const positionAccessors = primitives.map(p => gltf.accessors[p.attributes.POSITI
 const points = positionAccessors.reduce((sum, a) => sum + a.count, 0);
 const min = [0, 1, 2].map(k => Math.min(...positionAccessors.map(a => a.min[k])));
 const max = [0, 1, 2].map(k => Math.max(...positionAccessors.map(a => a.max[k])));
-const images = (gltf.images || []).map(image => {
+const images = await Promise.all((gltf.images || []).map(async image => {
   const view = gltf.bufferViews[image.bufferView];
   const img = data.subarray(bin + (view.byteOffset || 0), bin + (view.byteOffset || 0) + view.byteLength);
-  return image.mimeType === 'image/png'
-    ? { mime: image.mimeType, width: img.readUInt32BE(16), height: img.readUInt32BE(20) }
-    : { mime: image.mimeType, bytes: img.length };
-});
+  const meta = await sharp(img).metadata();
+  return { mime: image.mimeType, width: meta.width, height: meta.height };
+}));
 console.log(JSON.stringify({ bytes: data.length, KB: +(data.length / 1024).toFixed(2), points,
   textures: gltf.textures?.length || 0, images, min, max,
   size: [max[0] - min[0], max[2] - min[2], max[1] - min[1]],
@@ -55,4 +55,7 @@ if (process.argv.includes('--components')) {
 
 if (!process.argv.includes('--components') && (points > 10000 || data.length > 450 * 1024 || images.length > 6)) {
   throw new Error('Theater town budget exceeded');
+}
+if (images.some(image => image.width > 512 || image.height > 512) || images.filter(image => image.width > 256 || image.height > 256).length > 1) {
+  throw new Error('Only the large Korean signboard may use a 512 px drawing');
 }
