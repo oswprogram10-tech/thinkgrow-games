@@ -197,8 +197,8 @@ function spool() {
   cylinder(M.wood, x, 4.415, z, .64, .11, { seg: 12, bevel: .018, res: 8 });
   cylinder(M.blush, x, 4.70, z, .48, .46, { seg: 16, res: 8, caps: false });
   cylinder(M.teal, x, 5.165, z, .48, .47, { seg: 16, res: 8, caps: false });
-  for (const y of [4.56,4.70,4.84]) cylinder(M.blush, x, y, z, .486, .015, { seg: 12, res: 8, caps: false });
-  for (const y of [5.02,5.16,5.30]) cylinder(M.mint, x, y, z, .486, .012, { seg: 12, res: 8, caps: false });
+  for (const y of [4.56,4.70,4.84]) cylinder(M.blush, x, y, z, .486, .015, { seg: 16, res: 8, caps: false });
+  for (const y of [5.02,5.16,5.30]) cylinder(M.mint, x, y, z, .486, .012, { seg: 16, res: 8, caps: false });
   cylinder(M.wood, x, 5.46, z, .64, .12, { seg: 12, bevel: .018, res: 8 });
   cylinder(M.brass, x, 5.54, z, .26, .04, { seg: 12, res: 8 });
   cylinder(M.ink, x, 5.564, z, .07, .008, { seg: 8, res: 8 });
@@ -250,9 +250,12 @@ function streetProps() {
   lathe(M.blush, dx, dz, [[0,.63],[.31,.66],[.29,.78],[.18,1.06],[.12,1.18],[.20,1.37],[.22,1.45],[.13,1.54],[.065,1.58]], 12);
   cylinder(M.brass, dx, 1.19, dz, .126, .035, { seg: 12, res: 8 });
   cylinder(M.wood, dx, 1.62, dz, .055, .09, { seg: 8, res: 8 });
-  for (const side of [-1,1]) {
-    const a = box(M.ivory, dx+side*.067, 1.35, dz+.18, .018, .26, .015);
-    transform(a, { rotZ: side*14, about: [dx+side*.067,1.35,dz+.18] });
+  // Tape lies against the faceted bodice instead of bridging the narrow waist.
+  const tapeProfile = [[1.23,.141],[1.37,.20],[1.45,.22],[1.51,.16]];
+  for (const side of [-1,1]) for (let i = 0; i < tapeProfile.length-1; i++) {
+    const [y0,r0] = tapeProfile[i], [y1,r1] = tapeProfile[i+1], x = side*.065;
+    const surface = (u,y,r) => [dx+u,y,dz+r-Math.abs(u)*Math.tan(Math.PI/12)+.003];
+    quad(M.ivory,[surface(x-.009,y0,r0),surface(x+.009,y0,r0),surface(x+.009,y1,r1),surface(x-.009,y1,r1)]);
   }
   // A-frame opening hours board beside the entrance, clear of the threshold.
   for (const s of [-1,1]) {
@@ -314,9 +317,10 @@ export default async function make(row) {
     box(i%2 ? M.ivory : M.blush,x,1.958,2.07,.168,.12,.035);
   }
   box(M.wood,-1.25,2.10,1.66,1.80,.11,.13);
-  // Signboard matches the shop's Korean name; no real-world branding.
-  roundedBox(M.wood,-.55,2.36,1.805,3.27,.59,.17,.045,{seg:1,res:8});
-  art('sign',-.55,2.36,1.895,3.17,.53);
+  // Front canopy fascia keeps both Korean name lines in front of the porch roof.
+  for (const x of [-1.95,-.55,.85]) box(M.trim,x,2.38,1.94,.07,.06,.72);
+  roundedBox(M.wood,-.55,2.48,2.31,3.27,.55,.17,.045,{seg:1,res:8});
+  art('sign',-.55,2.48,2.399,3.17,.49);
   // Centered vestibule brings the doorway to the prescribed (0,+2.4) entrance.
   box(M.wall,0,1.235,1.96,1.16,2.13,.72);
   box(M.trim,0,1.23,2.343,1.02,2.04,.07);
@@ -328,9 +332,10 @@ export default async function make(row) {
   art('open',-.04,1.53,2.399,.34,.145);
   box(M.ivory,0,2.275,2.13,1.25,.10,.54);
   box(M.trim,0,2.335,2.13,1.30,.035,.54);
-  art('number',0,2.272,2.3998,.26,.11);
+  art('number',0,2.08,2.3998,.26,.11);
   box(M.paving,0,.19,2.225,1.21,.06,.35);
-  box(M.paving,0,.245,2.30,1.06,.05,.20);
+  box(M.ivory,0,.245,2.30,1.06,.05,.20);
+  box(M.brass,0,.268,2.386,1.04,.004,.025);
   box(M.wood,.50,1.96,2.30,.13,.27,.10);
   roundedBox(M.light,.50,1.96,2.365,.10,.15,.055,.025,{seg:1,res:8});
   box(M.trim,.50,2.06,2.36,.18,.05,.08);

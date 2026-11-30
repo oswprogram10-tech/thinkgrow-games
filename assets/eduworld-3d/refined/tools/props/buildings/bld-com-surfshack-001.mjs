@@ -119,8 +119,8 @@ async function textures() {
     <rect width="512" height="144" rx="12" fill="${css(P.ivory)}"/>
     <rect x="7" y="7" width="498" height="130" rx="9" fill="none" stroke="${css(P.teal)}" stroke-width="4"/>
     <path d="M22 83 Q36 51 54 65 Q65 75 52 85 Q65 63 82 80 L82 94 L22 94Z" fill="${css(P.teal)}"/>
-    <text x="288" y="66" font-family="${FONT}" font-weight="bold" font-size="51" text-anchor="middle" fill="${css(P.navy)}">파도 서핑 숍</text>
-    <text x="256" y="113" font-family="${FONT}" font-size="25" text-anchor="middle" fill="${css(P.charcoal)}">하와이안 해변 오두막</text>
+    <text x="288" y="66" font-family="${FONT}" font-weight="bold" font-size="58" text-anchor="middle" fill="${css(P.navy)}">파도 서핑 숍</text>
+    <text x="256" y="113" font-family="${FONT}" font-size="28" text-anchor="middle" fill="${css(P.charcoal)}">하와이안 해변 오두막</text>
   </svg>`, 512, 144);
   const atlas = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="256" height="256">
     <rect width="256" height="256" fill="${css(P.ivory)}"/>
@@ -140,9 +140,9 @@ async function textures() {
     <path d="M2 60L57 4H70L6 80Z M65 155L128 81V93L78 155Z" fill="${css(P.white)}" opacity=".22"/>
     <rect x="128" width="128" height="128" fill="${css(P.navy)}"/>
     <rect x="133" y="5" width="118" height="118" rx="4" fill="none" stroke="${css(P.cream)}" stroke-width="2"/>
-    <text x="192" y="30" text-anchor="middle" font-family="${FONT}" font-size="20" fill="${css(P.butter)}">서핑 교실</text>
+    <text x="192" y="30" text-anchor="middle" font-family="${FONT}" font-size="24" fill="${css(P.butter)}">서핑 교실</text>
     <path d="M145 43Q159 32 173 43T201 43T229 43" fill="none" stroke="${css(P.mint)}" stroke-width="3"/>
-    <text x="192" y="65" text-anchor="middle" font-family="${FONT}" font-size="14" fill="${css(P.ivory)}">강습 · 보드 대여</text>
+    <text x="192" y="65" text-anchor="middle" font-family="${FONT}" font-size="16" fill="${css(P.ivory)}">강습 · 보드 대여</text>
     <text x="192" y="91" text-anchor="middle" font-family="${FONT}" font-size="18" fill="${css(P.ivory)}">매일 10–18시</text>
     <text x="192" y="113" text-anchor="middle" font-family="${FONT}" font-size="13" fill="${css(P.peach)}">처음 타도 괜찮아!</text>
     <rect x="128" y="128" width="128" height="48" fill="${css(P.teal)}"/>
@@ -201,11 +201,11 @@ export default async function make(row) {
   box(M.siding, 0, 1.30, 1.88, 1.10, 2.04, 1.02, { uv: 1.6 });
   for (const x of [-0.54, 0.54]) box(M.wood, x, 1.32, 2.35, 0.09, 2.12, 0.09);
   box(M.wood, 0, 2.34, 2.35, 1.17, 0.10, 0.09);
-  box(M.wood, 0, 1.30, 2.365, 0.96, 2.04, 0.055);
+  box(M.wood, 0, 1.33, 2.365, 0.96, 2.00, 0.055);
   decal(M.glass, 0, 1.46, 2.394, 0.79, 1.40, '+z');
   for (const x of [-0.414, 0.414]) box(M.ivory, x, 1.46, 2.395, 0.035, 1.48, 0.008);
   for (const y of [0.73, 2.19]) box(M.ivory, 0, y, 2.395, 0.865, 0.035, 0.008);
-  box(M.navy, 0, 0.48, 2.395, 0.80, 0.31, 0.008);
+  box(M.navy, 0, 0.495, 2.395, 0.80, 0.27, 0.008);
   box(M.steel, 0, 1.12, 2.396, 0.64, 0.045, 0.008);
   patch(M.art, 0, 1.66, 2.399, 0.42, 0.1575, '+z', [128, 128, 128, 48]);
   box(M.ivory, 0, 0.275, 2.31, 1.17, 0.11, 0.18);
@@ -227,8 +227,8 @@ export default async function make(row) {
     const p = box(i % 2 ? M.ivory : M.butter, -2.41 + (i + 0.5) * 0.332, 2.56, 1.88, 0.332, 0.065, 0.99);
     transform(p, { rotX: 10, about: [-0.75, 2.56, 1.88] });
   }
-  roundedBox(M.wood, -0.75, 2.53, 2.348, 3.37, 0.49, 0.085, 0.025, { seg: 1, res: 8 });
-  decal(M.sign, -0.75, 2.53, 2.392, 3.22, 0.44, '+z');
+  roundedBox(M.wood, -0.75, 2.645, 2.348, 3.37, 0.49, 0.085, 0.025, { seg: 1, res: 8 });
+  decal(M.sign, -0.75, 2.645, 2.392, 3.22, 0.44, '+z');
 
   // A real stocked display, drawn into opaque glass, plus framed side/rear panes.
   const window = (x, y, z, w, h, face, stocked = false) => {
@@ -317,15 +317,17 @@ export default async function make(row) {
   box(M.ivory, 1.75, 0.25, 0.99, 0.57, 0.14, 0.52);
   box(M.wood, 1.75, 0.96, 0.91, 0.10, 1.28, 0.10);
   lifeRing(M, 1.75, 1.18, 1.02);
-  box(M.teal, 1.75, 1.18, 1.077, 0.13, 0.13, 0.02);
+  box(M.navy, 1.75, 1.49, 0.985, 0.06, 0.12, 0.12);
 
   // A-frame surf lesson board to the right of the unobstructed entrance.
   for (const s of [-1, 1]) for (const x of [1.11, 1.69]) {
     const p = box(M.wood, x, 0.6836, 1.91 + s * 0.12, 0.055, 1.02, 0.06);
     transform(p, { rotX: -s * 13, about: [x, 0.6836, 1.91 + s * 0.12] });
   }
-  box(M.wood, 1.40, 0.82, 2.058, 0.70, 0.82, 0.065);
-  patch(M.art, 1.40, 0.82, 2.092, 0.61, 0.715, '+z', [128, 0, 128, 128]);
+  const menuStart = allParts().length;
+  box(M.wood, 1.40, 0.82, 2.0285, 0.70, 0.82, 0.065);
+  patch(M.art, 1.40, 0.82, 2.0625, 0.61, 0.715, '+z', [128, 0, 128, 128]);
+  allParts().slice(menuStart).forEach((p) => transform(p, { rotX: -13, about: [1.40, 0.82, 2.0285] }));
   box(M.wood, 1.40, 1.20, 1.91, 0.73, 0.065, 0.20);
 
   // Side bench; each back slat is fixed to a leg rather than left hovering.
@@ -354,6 +356,16 @@ export default async function make(row) {
   }
   cylinder(M.steel, -1.39, 3.72, -1.16, 0.095, 0.46, { seg: 8, res: 2 });
   cylinder(M.navy, -1.39, 3.965, -1.16, 0.16, 0.07, { seg: 8, res: 2 });
+
+  // Outdoor salt-water rinse: a wall-mounted riser, shower head and grated tray.
+  // The tray rests on the lot and the brackets connect the pipe to the siding.
+  box(M.steel, 1.055, 0.205, -1.36, 0.51, 0.05, 0.46);
+  for (let i = 0; i < 3; i++) box(M.navy, 1.055, 0.232, -1.49 + i * 0.13, 0.41, 0.009, 0.025);
+  cylinder(M.steel, 0.846, 1.34, -1.36, 0.023, 2.02, { seg: 8, res: 3 });
+  for (const y of [0.64, 1.96]) box(M.navy, 0.809, y, -1.36, 0.10, 0.04, 0.085);
+  cylinder(M.steel, 0.958, 2.35, -1.36, 0.023, 0.24, { axis: 'x', seg: 8, res: 2 });
+  cylinder(M.navy, 1.066, 2.319, -1.36, 0.083, 0.035, { seg: 8, res: 2 });
+  box(M.teal, 0.878, 1.06, -1.36, 0.085, 0.055, 0.15);
 
   // Potted tropical greenery and a rear recycling bin.
   const plant = (x, z, floor, radius) => {
