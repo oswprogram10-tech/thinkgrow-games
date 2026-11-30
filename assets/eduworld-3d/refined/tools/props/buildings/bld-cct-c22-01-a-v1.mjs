@@ -95,6 +95,24 @@ function atlasDecal(material, regions, key, x, y, z, w, h, facing = '+z') {
   return p;
 }
 
+// A low-poly hose loop in the yz plane. A flat printed circle would disappear
+// from oblique street views, so the hose has a small, solid circular section.
+function hoseLoop(material, cx, cy, cz, radius, tube = 0.014) {
+  const p = { material, positions: [], normals: [], uvs: [], indices: [] }, segments = 16, sides = 4;
+  for (let j = 0; j <= sides; j++) for (let i = 0; i <= segments; i++) {
+    const a = i / segments * Math.PI * 2, b = j / sides * Math.PI * 2;
+    const c = Math.cos(a), s = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+    p.positions.push(cx + tube * sb, cy + (radius + tube * cb) * c, cz + (radius + tube * cb) * s);
+    p.normals.push(sb, cb * c, cb * s); p.uvs.push(i / segments, j / sides);
+  }
+  for (let j = 0; j < sides; j++) for (let i = 0; i < segments; i++) {
+    const k = j * (segments + 1) + i;
+    p.indices.push(k, k + 1, k + segments + 2, k, k + segments + 2, k + segments + 1);
+  }
+  p.box = { min: [cx - tube, cy - radius - tube, cz - radius - tube], max: [cx + tube, cy + radius + tube, cz + radius + tube] };
+  allParts().push(p);
+}
+
 export default async function make(row) {
   const { w: W, d: D, h: H } = row, atlas = await makeAtlas();
   const materials = [], textures = [], M = {};
@@ -162,13 +180,15 @@ export default async function make(row) {
   B('ivory', ex, 2.095, ez - 0.025, 1.06, 0.105, 0.115);
   B('ivory', ex, 0.15, ez - 0.025, 1.06, 0.08, 0.115);
   B('teal', ex, 1.10, ez - 0.015, 0.88, 1.93, 0.03);
-  A('glass', ex, 1.335, ez + 0.002, 0.68, 1.28);
+  A('glass', ex, 1.335, ez + 0.015, 0.68, 1.28);
+  for (const s of [-1, 1]) B('mint', ex + s * 0.36, 1.335, ez + 0.017, 0.04, 1.34, 0.04);
+  B('mint', ex, 1.62, ez + 0.017, 0.72, 0.038, 0.04);
   B('mint', ex, 0.425, ez + 0.005, 0.72, 0.43, 0.025);
   B('ivory', ex, 0.67, ez + 0.021, 0.76, 0.035, 0.022);
   B('ivory', ex, 1.998, ez + 0.022, 0.76, 0.04, 0.024);
   B('brass', ex + 0.28, 1.10, ez + 0.055, 0.028, 0.30, 0.028);
   B('brass', ex + 0.23, 1.10, ez + 0.070, 0.15, 0.027, 0.027);
-  A('open', ex - 0.03, 1.77, ez + 0.012, 0.40, 0.167);
+  A('open', ex - 0.03, 1.77, ez + 0.026, 0.40, 0.167);
   B('grey', ex, 0.045, 2.4275, 1.16, 0.09, 0.315);
   B('sand', ex, 0.115, 2.385, 1.02, 0.05, 0.23);
   B('charcoal', ex, 0.144, 2.385, 0.72, 0.009, 0.19);
@@ -192,6 +212,10 @@ export default async function make(row) {
   for (const x of [-1.12, 1.12]) B('teal', x, 2.59, 2.445, 0.06, 0.44, 0.08);
   R('ivory', 0, 2.80, 2.493, 3.42, 0.69, 0.13, 0.035);
   decal(M.sign, 0, 2.80, 2.562, 3.27, 0.664, '+z');
+  for (const y of [2.57, 3.03]) {
+    B('teal', 0, y, 2.424, 3.12, 0.035, 0.018);
+    for (const x of [-1.44, 1.44]) C('steel', x, y, 2.410, 0.023, 0.018, { axis: 'z' });
+  }
 
   // Low oak display crate replaces the original undetailed front box.
   const crateX = -1.48, crateZ = 2.428;
@@ -247,6 +271,21 @@ export default async function make(row) {
   for (let i = 0; i < 4; i++) B('grey', 2.652, 0.53 + i * 0.055, -1.03, 0.012, 0.018, 0.12);
   B('ivory', 2.482, 1.10, -0.80, 0.052, 1.02, 0.06);
   B('ivory', 2.49, 0.72, -0.91, 0.045, 0.04, 0.25);
+  // A garden hose reel and a watering can make the shop's purpose readable
+  // from the side as well as from the merchandise in the front windows.
+  B('steel', 2.47, 0.95, 0, 0.10, 0.34, 0.13);
+  C('sage', 2.535, 0.95, 0, 0.235, 0.05, { axis: 'x' });
+  for (const r of [0.115, 0.16, 0.205]) hoseLoop(M.teal, 2.565, 0.95, 0, r);
+  C('brass', 2.59, 0.95, 0, 0.045, 0.07, { axis: 'x' });
+  C('teal', 2.59, 0.62, 0.19, 0.015, 0.55);
+  C('brass', 2.59, 0.33, 0.19, 0.024, 0.075);
+  C('butter', 2.55, 0.11, 0.53, 0.10, 0.22);
+  C('sand', 2.55, 0.224, 0.53, 0.075, 0.014);
+  hoseLoop(M.butter, 2.55, 0.25, 0.53, 0.105, 0.012);
+  const spout = C('butter', 2.55, 0.16, 0.73, 0.024, 0.25, { axis: 'z' });
+  transform(spout, { rotX: -28, about: [2.55, 0.16, 0.73] });
+  const rose = C('brass', 2.55, 0.22, 0.842, 0.046, 0.035, { axis: 'z' });
+  transform(rose, { rotX: -28, about: [2.55, 0.22, 0.842] });
 
   // Rear service entrance, wall-mounted tools, meter, bins and a low bench.
   B('ivory', 0, 1.05, zb - 0.024, 1.02, 2.08, 0.07);
