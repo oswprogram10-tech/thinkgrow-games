@@ -164,8 +164,8 @@ function signTexture() {
     <g transform="translate(52 61)" stroke="${css(P.butter)}" stroke-width="4" fill="none">
       <circle r="28"/><circle r="7"/><path d="M-26 0H26M0-26V26M-19-19L19 19M-19 19L19-19"/>
       <path d="M-18 29L-25 45H25L18 29"/></g>
-    <text x="299" y="54" text-anchor="middle" font-size="43" fill="${css(P.ivory)}">베틀 하우스</text>
-    <text x="299" y="98" text-anchor="middle" font-size="30" fill="${css(P.butter)}">직조 · 방적 방앗간</text>
+     <text x="299" y="54" text-anchor="middle" font-size="50" fill="${css(P.ivory)}">베틀 하우스</text>
+     <text x="299" y="99" text-anchor="middle" font-size="32" fill="${css(P.butter)}">직조 · 방적 방앗간</text>
   </svg>`, 512, 128);
 }
 
@@ -302,9 +302,9 @@ export default async function make(row) {
   }
   box(M.ink, -.69, 2.04, 1.90, .07, .22, .08);
   box(M.brass, -.69, 2.13, 2.00, .04, .035, .22);
-  round(M.butter, -.69, 2.02, 2.08, .19, .21, .16, .018);
-  box(M.ink, -.69, 2.145, 2.08, .25, .05, .20);
-  art('number', .81, 2.22, 1.782, .34, .15);
+  round(M.butter, -.69, 2.02, 2.08, .26, .29, .18, .022);
+  box(M.ink, -.69, 2.195, 2.08, .31, .055, .22);
+  art('number', .81, 2.22, 1.782, .43, .19);
 
   // The original outdoor loom: timber feet and warp, with a three-colour woven sample.
   const lx = 1.78, lz = 1.05;

@@ -1,6 +1,6 @@
 // Two-storey Swiss log chalet: retain the red gable, right-hand outbuilding,
 // rooftop bell / horn sculpture and suspended red alpine bucket of the original.
-import { box, roundedBox, cylinder, prism, decal, transform } from '../../kit.mjs';
+import { box, roundedBox, cylinder, prism, decal, transform, allParts } from '../../kit.mjs';
 import { PALETTE as P, WOODS, woodTexture, roofTexture, plasterTexture, glassTexture, concreteTexture, drawing } from '../../style.mjs';
 
 const rgb = (c) => `rgb(${c.join(',')})`;
@@ -19,11 +19,37 @@ function atlas(mat, x, y, z, w, h, facing, rect) {
 }
 
 function beam(mat, a, b, thickness, depth = thickness) {
-  const dx = b[0] - a[0], dy = b[1] - a[1];
-  return transform(box(mat, 0, 0, 0, Math.hypot(dx, dy), thickness, depth), {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  return transform(box(mat, 0, 0, 0, Math.hypot(dx, dy, dz), thickness, depth), {
+    rotY: -Math.atan2(dz, Math.hypot(dx, dy)) * 180 / Math.PI,
     rotZ: Math.atan2(dy, dx) * 180 / Math.PI,
     move: a.map((v, i) => (v + b[i]) / 2),
   });
+}
+
+// Cylinder cap centres are repeated around every segment by the shared kit.
+// Weld identical complete vertices and discard only zero-area index triangles.
+// This preserves the complete visible shape, UV seams and hard face normals.
+function compactGeometry() {
+  for (const part of allParts()) {
+    const positions = [], normals = [], uvs = [], indices = [], remap = [], unique = new Map();
+    for (let i = 0; i < part.positions.length / 3; i++) {
+      const p = part.positions.slice(i * 3, i * 3 + 3);
+      const n = part.normals.slice(i * 3, i * 3 + 3);
+      const uv = part.uvs.slice(i * 2, i * 2 + 2);
+      const key = [...p, ...n, ...uv].map((v) => v.toFixed(7)).join(',');
+      if (!unique.has(key)) {
+        unique.set(key, positions.length / 3);
+        positions.push(...p); normals.push(...n); uvs.push(...uv);
+      }
+      remap.push(unique.get(key));
+    }
+    for (let i = 0; i < part.indices.length; i += 3) {
+      const a = remap[part.indices[i]], b = remap[part.indices[i + 1]], c = remap[part.indices[i + 2]];
+      if (a !== b && b !== c && c !== a) indices.push(a, b, c);
+    }
+    Object.assign(part, { positions, normals, uvs, indices });
+  }
 }
 
 function tapered(mat, x, y, z, radius, height, topRatio = 0.7, seg = 8) {
@@ -190,13 +216,25 @@ export default async function make(row) {
   windowFront(-1.2, 1.02, -1.88, 0.84, 0.86, '-z', false, false);
   windowSide(-1, -0.88, 2.65);
   windowSide(-1, 0.76, 2.65);
-  windowSide(-1, -0.85, 1.02, 0.8, 0.86);
+  windowSide(-1, -0.85, 1.02, 0.8, 0.86, -2.15);
   windowSide(1, -0.68, 2.76, 0.78, 0.7);
   // Full Korean name on a carved, double-line board below the front gable.
   for (const x of [-1.65, 0.81]) box(M.dark, x, 3.35, 1.94, 0.11, 0.24, 0.23);
   roundedBox(M.dark, -0.42, 3.35, 2.025, 2.9, 0.51, 0.11, 0.045, { seg: 1, res: 10 });
   atlas(M.sign, -0.42, 3.35, 2.086, 2.79, 0.46, '+z', [0, 0, 512, 120]);
   for (const x of [-1.7, 0.86]) cylinder(M.brass, x, 3.35, 2.095, 0.027, 0.018, { axis: 'z', seg: 6, res: 10 });
+  // A small louvred diamond below the ridge is traditional chalet joinery.
+  transform(box(M.dark, -0.42, 3.96, 1.951, 0.29, 0.29, 0.075), { rotZ: 45, about: [-0.42, 3.96, 1.951] });
+  transform(box(M.shadow, -0.42, 3.96, 1.994, 0.21, 0.21, 0.018), { rotZ: 45, about: [-0.42, 3.96, 1.994] });
+  for (const [off, width] of [[-0.07, 0.14], [0, 0.23], [0.07, 0.14]]) box(M.wood, -0.42, 3.96 + off, 2.009, width, 0.027, 0.025);
+  // A capped flue intersects the rear slope, with a metal flashing at its foot.
+  transform(box(M.steel, 0.54, 3.87, -1.35, 0.49, 0.08, 0.54), {
+    rotZ: -Math.atan2(0.96, 1.96) * 180 / Math.PI, about: [0.54, 3.87, -1.35],
+  });
+  box(M.render, 0.54, 4.065, -1.35, 0.31, 0.65, 0.35);
+  box(M.dark, 0.54, 4.34, -1.35, 0.34, 0.075, 0.38);
+  for (const x of [0.4, 0.68]) box(M.steel, x, 4.445, -1.35, 0.035, 0.17, 0.24);
+  box(M.steel, 0.54, 4.54, -1.35, 0.47, 0.055, 0.51);
   // A modest projecting entrance places its handle on the catalog entrance plane.
   box(M.dark, 0, 1.14, 1.95, 1.09, 1.96, 0.56);
   box(M.wood, 0, 1.13, 2.237, 0.87, 1.78, 0.026);
@@ -212,7 +250,8 @@ export default async function make(row) {
   transform(canopy, { rotX: 8, about: [0, 2.23, 1.99] });
   for (const x of [-0.5, 0.5]) beam(M.dark, [x, 1.98, 1.74], [x, 2.2, 2.13], 0.055, 0.08);
   // Wall lantern and house plate attached to the actual entrance jamb.
-  box(M.dark, 0.65, 1.87, 1.79, 0.1, 0.26, 0.11);
+  box(M.dark, 0.65, 1.87, 1.72, 0.1, 0.26, 0.16);
+  box(M.dark, 0.65, 1.9, 1.82, 0.055, 0.06, 0.2);
   box(M.brass, 0.65, 1.87, 1.88, 0.17, 0.21, 0.12);
   box(M.cream, 0.65, 1.87, 1.948, 0.12, 0.13, 0.02);
   box(M.dark, 0.65, 2.0, 1.88, 0.22, 0.04, 0.18);
@@ -246,7 +285,10 @@ export default async function make(row) {
   for (const x of [-2.33, 1.48]) {
     cylinder(M.steel, x, 1.8, -1.96, 0.04, 3.05, { seg: 6, res: 10 });
     box(M.steel, x, 3.305, -1.96, 0.17, 0.065, 0.085);
-    for (const y of [0.53, 1.55, 2.57]) box(M.dark, x, y, -1.96, 0.11, 0.04, 0.12);
+    for (const y of [0.53, 1.55, 2.57]) {
+      box(M.dark, x, y, -1.96, 0.11, 0.04, 0.12);
+      box(M.steel, x + (x < 0 ? 0.1 : -0.1), y, -1.89, 0.23, 0.04, 0.18);
+    }
     box(M.steel, x, 0.29, -1.89, 0.08, 0.08, 0.18);
   }
   // A low service corner on the back: bracketed AC, conduit and recycling bins.
@@ -267,9 +309,10 @@ export default async function make(row) {
   for (const x of [-1.9, -1.15]) box(M.dark, x, 0.77, 1.76, 0.055, 0.48, 0.055);
   plant(-2.04, 1.21, 0.57);
   plant(0.91, 2.01, 0.43);
-  box(M.shutter, -0.78, 1.2, 1.75, 0.3, 0.36, 0.16);
-  box(M.dark, -0.78, 1.29, 1.839, 0.22, 0.035, 0.02);
+  box(M.shutter, -0.78, 1.2, 1.735, 0.3, 0.36, 0.18);
+  box(M.dark, -0.78, 1.29, 1.83, 0.22, 0.035, 0.02);
   atlas(M.mail, -0.78, 1.12, 1.837, 0.24, 0.12, '+z', [224, 192, 128, 64]);
+  compactGeometry();
   return {
     materials: [
       { name: 'Honey oak logs', texture: 0 }, { name: 'Walnut timber framing', texture: 0, color: tintWood('walnut') },
