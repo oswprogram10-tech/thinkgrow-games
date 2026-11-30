@@ -68,7 +68,7 @@ export async function apartment(row, o) {
   for (let f = 0; f < N; f++) for (let i = 0; i < nb; i++) win(B, M, -hw + (hw * 2) * (i + 0.5) / nb, wy(f), 0.7, wh, { cheap: true });
   box(R.id.door, hw - 0.9, ph + 1.0, zb - 0.03, 0.9, 2.0, 0.06); ac(B, M, -hw + 0.7, ph + 0.3 + fh, 0.55);
   // ground dressing
-  bicycle(M, DX - 1.3 > -hw ? DX - 1.3 : DX + 1.3, zc + 0.35, 0); pot(M, DX + 0.95, zc + 0.2, 0.11, 0.22); pot(M, DX - 0.95, zc + 0.2, 0.11, 0.22);
+  bicycle(M, DX - 1.3 > -hw ? DX - 1.3 : DX + 1.3, zc + 0.1, 0); pot(M, DX + 0.95, zc + 0.2, 0.11, 0.22); pot(M, DX - 0.95, zc + 0.2, 0.11, 0.22);
   // roof
   tank(M, -hw + 0.9, hb, zb + 0.8, 0.32, 0.3); box(R.id.wall, hw - 1.0, hb + 0.17, zb + 0.9, 0.6, 0.34, 0.5); box(R.id.mint, hw - 1.0, hb + 0.35, zb + 0.9, 0.7, 0.04, 0.6);
   cyl(R.id.steel, 0.6, hb + 0.15, cz, 0.06, 0.3, 8); cyl(R.id.steel, 0.6, hb + 0.32, cz, 0.1, 0.04, 8);

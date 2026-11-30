@@ -57,7 +57,7 @@ export default async function make(row) {
   box(M.wall, acx, (yb + atop) / 2, acz, ax1 - ax0, atop - yb, az1 - az0, { uv: 2, res: 0.6 });
   ringOf(M.teal, acx, atop + 0.07, acz, ax1 - ax0 + 0.1, az1 - az0 + 0.1, 0.14, 0.06); box(M.teal, acx, 2.52, acz, ax1 - ax0 + 0.05, 0.07, az1 - az0 + 0.05, { res: 1 }); box(M.teal, acx, yb + 0.11, acz, ax1 - ax0 + 0.06, 0.22, az1 - az0 + 0.06, { res: 1 });
   box(M.white, 1.8, 2.45, 1.25, 1.4, 0.1, 2.2, { res: 1 }); box(M.red, 1.8, 2.34, 2.34, 1.4, 0.12, 0.06); // bay roof slab and its red edge
-  for (const sx of [-1, 1]) box(M.white, 1.8 + sx * 0.62, 1.34, 2.28, 0.09, 2.2, 0.09); // posts
+  box(M.white, 2.38, 1.34, 2.3, 0.07, 2.2, 0.07); box(M.white, 1.22, 1.34, 0.3, 0.07, 2.2, 0.07);
   quad(M.atlas, [[1.2, 2.04, 2.375], [2.4, 2.04, 2.375], [2.4, 2.33, 2.375], [1.2, 2.33, 2.375]], 'er');
   quad(M.atlas, [[1.2, 2.04, 2.375], [2.4, 2.04, 2.375], [2.4, 2.33, 2.375], [1.2, 2.33, 2.375]], 'er'); allParts().pop();
   // ---- face helper: u runs to the viewer's right looking at the face from outside
@@ -99,7 +99,7 @@ export default async function make(row) {
   for (const sx of [-1, 1]) { cylinder(M.white, sx * 1.1, 1.3, 2.38, 0.06, 2.1, { seg: 8, res: 5 }); box(M.lamp, sx * 0.5, 2.4, 2.2, 0.1, 0.03, 0.1); }
   // ramp rails and planters/benches at the entrance
   for (const sx of [-1, 1]) { box(M.steel, sx * 0.9, yb + 0.45, 2.33, 0.03, 0.03, 0.2); for (const z of [2.25, 2.4]) box(M.steel, sx * 0.9, yb + 0.22, z, 0.03, 0.44, 0.03); }
-  for (const sx of [-1, 1]) { box(M.pot, sx * 1.55, yb + 0.15, 2.3, 0.4, 0.3, 0.3); box(M.green, sx * 1.55, yb + 0.43, 2.3, 0.34, 0.26, 0.26); box(M.red, sx * 1.55 - 0.08, yb + 0.6, 2.3, 0.08, 0.08, 0.08); box(M.yellow, sx * 1.55 + 0.08, yb + 0.58, 2.3, 0.08, 0.08, 0.08); }
+  for (const sx of [-1]) { box(M.pot, sx * 1.55, yb + 0.15, 2.3, 0.4, 0.3, 0.3); box(M.green, sx * 1.55, yb + 0.43, 2.3, 0.34, 0.26, 0.26); box(M.red, sx * 1.55 - 0.08, yb + 0.6, 2.3, 0.08, 0.08, 0.08); box(M.yellow, sx * 1.55 + 0.08, yb + 0.58, 2.3, 0.08, 0.08, 0.08); }
   box(M.wood, -1.8, yb + 0.22, 2.2, 0.8, 0.05, 0.28); for (const s of [-1, 1]) box(M.dark, -1.8 + s * 0.34, yb + 0.1, 2.2, 0.05, 0.2, 0.24); box(M.wood, -1.8, yb + 0.42, 2.07, 0.8, 0.2, 0.04);
   // 주차 sign and a lamp post
   cylinder(M.dark, -2.1, 0.8, 2.35, 0.025, 1.2, { seg: 6, res: 5 }); quad(M.atlas, [[-2.28, 1.1, 2.37], [-1.92, 1.1, 2.37], [-1.92, 1.28, 2.37], [-2.28, 1.28, 2.37]], 'park');
@@ -114,7 +114,7 @@ export default async function make(row) {
   const ar = F('+x', ax1); for (const [u, y] of [[0.5, 1.3], [1.4, 1.3], [0.5, 3.0], [1.4, 3.0]]) win(ar, u, y, 0.75, y === 1.3 ? 0.9 : 0.75);
   const ab = F('-z', -az0); for (const [u, y] of [[-1.8, 1.3], [-1.8, 3.0]]) win(ab, u, y, 0.75, y === 1.3 ? 0.9 : 0.75);
   // ---- ambulance parked in the bay (nose toward +z), bay wall light
-  const ax = 1.8, az = 1.3, ay = yb + 0.02;
+  const ax = 1.8, az = 1.5, ay = yb + 0.02;
   box(M.white, ax, ay + 0.46, az - 0.25, 0.86, 0.78, 1.15); box(M.white, ax, ay + 0.34, az + 0.62, 0.86, 0.52, 0.45); box(M.white, ax, ay + 0.1, az, 0.86, 0.16, 1.9);
   quad(M.atlas, [[ax + 0.432, ay + 0.1, az - 0.8], [ax + 0.432, ay + 0.1, az + 0.8], [ax + 0.432, ay + 0.78, az + 0.8], [ax + 0.432, ay + 0.78, az - 0.8]], 'amb'); allParts().pop();
   { const p = decal(M.atlas, ax + 0.432, ay + 0.46, az - 0.1, 1.1, 0.5, '+x'); p.uvs = [uvr('amb')[0], uvr('amb')[3], uvr('amb')[2], uvr('amb')[3], uvr('amb')[2], uvr('amb')[1], uvr('amb')[0], uvr('amb')[1]]; }
@@ -124,18 +124,16 @@ export default async function make(row) {
   for (const sx of [-1, 1]) for (const z of [az - 0.6, az + 0.55]) cylinder(M.dark, ax + sx * 0.43, ay + 0.1, z, 0.13, 0.08, { axis: 'x', seg: 10, res: 5 });
   // ---- roofs: helipad on the ward block, roof garden on the annex, machines, tank, windsock pole
   box(M.conc, mcx, top + 0.015, mcz, mw - 0.08, 0.03, md - 0.08);
-  const hx = -0.75, hz = -0.75; cylinder(M.dark, hx, top + 0.04, hz, 0.9, 0.04, { seg: 16, res: 5 }); quad(M.atlas, [[hx - 0.8, top + 0.065, hz + 0.8], [hx + 0.8, top + 0.065, hz + 0.8], [hx + 0.8, top + 0.065, hz - 0.8], [hx - 0.8, top + 0.065, hz - 0.8]], 'pad');
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; box(i % 2 ? M.yellow : M.white, hx + Math.cos(a) * 0.92, top + 0.07, hz + Math.sin(a) * 0.92, 0.06, 0.06, 0.06); }
-  cylinder(M.steel, 1.0, top + 0.2, -1.7, 0.015, 0.4, { seg: 6, res: 5 }); box(M.red, 1.0, top + 0.38, -1.7, 0.012, 0.01, 0.01);
-  box(M.red, 0.93, top + 0.36, -1.66, 0.14, 0.07, 0.02);
+  const hx = -0.35, hz = -0.7; cylinder(M.dark, hx, top + 0.05, hz, 1.0, 0.06, { seg: 16, res: 5 }); quad(M.atlas, [[hx - 0.95, top + 0.085, hz + 0.95], [hx + 0.95, top + 0.085, hz + 0.95], [hx + 0.95, top + 0.085, hz - 0.95], [hx - 0.95, top + 0.085, hz - 0.95]], 'pad');
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; box(i % 2 ? M.yellow : M.white, hx + Math.cos(a) * 1.02, top + 0.09, hz + Math.sin(a) * 1.02, 0.09, 0.09, 0.09); }
+  cylinder(M.steel, 1.0, top + 0.2, 0.5, 0.015, 0.4, { seg: 6, res: 5 }); box(M.red, 0.93, top + 0.36, 0.5, 0.14, 0.07, 0.02);
   box(M.conc, acx, atop + 0.1, acz, ax1 - ax0 - 0.1, 0.08, az1 - az0 - 0.1); // annex roof deck
   for (let i = 0; i < 3; i++) box(M.green, 1.55 + i * 0.4, atop + 0.2, -1.5 + (i % 2) * 0.1, 0.3, 0.12, 0.8);
   for (const [x, z] of [[1.4, -0.4], [2.1, -0.6]]) { cylinder(M.wood, x, atop + 0.26, z, 0.025, 0.25, { seg: 6, res: 5 }); box(M.leaf2, x, atop + 0.48, z, 0.3, 0.28, 0.3); box(M.green, x, atop + 0.56, z, 0.22, 0.22, 0.22); }
-  for (const s of [-1, 1]) { box(M.steel, acx, atop + 0.32, az1 - 0.06 + (s < 0 ? -2.0 : 0), ax1 - ax0 - 0.1, 0.03, 0.03); }
-  box(M.white, -1.6, top + 0.25, -1.5, 0.7, 0.45, 0.5); cylinder(M.dark, -1.6, top + 0.25, -1.24, 0.16, 0.02, { axis: 'z', seg: 10, res: 5 }); // roof AC
-  box(M.white, -1.6, top + 0.2, -0.3, 0.5, 0.35, 0.5); cylinder(M.dark, -1.6, top + 0.2, -0.04, 0.12, 0.02, { axis: 'z', seg: 10, res: 5 });
-  cylinder(M.steel, 0.55, top + 0.18, -0.3, 0.07, 0.3, { seg: 8, res: 5 }); cylinder(M.dark, 0.55, top + 0.35, -0.3, 0.11, 0.03, { seg: 8, res: 5 });
-  box(M.white, 0.65, top + 0.2, -1.5, 0.5, 0.36, 0.5); // lift motor room
+  box(M.white, -1.85, top + 0.25, -1.6, 0.7, 0.45, 0.5); cylinder(M.dark, -1.85, top + 0.25, -1.34, 0.16, 0.02, { axis: 'z', seg: 10, res: 5 }); // roof AC
+  box(M.white, -1.9, top + 0.2, -0.2, 0.5, 0.35, 0.5); cylinder(M.dark, -1.9, top + 0.2, 0.06, 0.12, 0.02, { axis: 'z', seg: 10, res: 5 });
+  cylinder(M.steel, 0.9, top + 0.18, -0.2, 0.07, 0.3, { seg: 8, res: 5 }); cylinder(M.dark, 0.9, top + 0.35, -0.2, 0.11, 0.03, { seg: 8, res: 5 });
+  box(M.white, 0.85, top + 0.2, -1.6, 0.5, 0.36, 0.5); // lift motor room
   // ---- drainpipes, utility, rails
   for (const [x, z] of [[mx0 - 0.03, mz0 + 0.3], [wx0 - 0.03, wz1 - 0.1]]) { cylinder(M.steel, x, 1.2, z, 0.028, wx0 === x + 0.03 && z > 1 ? 2.3 : 2.3, { seg: 8, res: 5 }); }
   cylinder(M.steel, 2.48, 1.7, -1.9, 0.026, 3.2, { seg: 8, res: 5 });

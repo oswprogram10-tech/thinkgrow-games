@@ -44,7 +44,7 @@ export default async function make(row) {
     // shutter box above shop window
     box(M.stoneD, a, 2.3, 2.05, 1.56, 0.14, 0.1);
     // awning slats
-    for (let i = 0; i < 8; i++) { const p = box(i % 2 ? M.white : M.red, a - 0.7 + i * 0.2, 2.22, 2.17, 0.2, 0.03, 0.3); transform(p, { rotX: 28, about: [a - 0.7 + i * 0.2, 2.3, 2.02] }); }
+    for (let i = 0; i < 8; i++) { const p = box(i % 2 ? M.white : M.red, a - 0.7 + i * 0.2, 2.18, 2.18, 0.2, 0.04, 0.32); transform(p, { rotX: 28, about: [a - 0.7 + i * 0.2, 2.3, 2.02] }); }
     
     // flower bucket + crate on stoop
     box(M.wood, a + s * 0.0, 0.18, 2.2, 0.5, 0.26, 0.28); for (let k = 0; k < 4; k++) box([M.red, M.yellow, M.pink, M.peach][k], a - 0.18 + k * 0.12, 0.38, 2.2, 0.09, 0.07, 0.1);

@@ -30,7 +30,7 @@ export default async function make(row) {
   for (const x of [-1.7, -0.6, 0.6, 1.7]) { cylinder(M.trimW, x, 1.7, 2.18, 0.14, 2.9, { seg: 10 }); box(M.stone, x, 0.3, 2.18, 0.38, 0.2, 0.38); box(M.stone, x, 3.1, 2.18, 0.38, 0.1, 0.38); }
   gable(M.dome, M.plaster, 0, 3.42, 2.15, 4.0, 0.5, 0.6, { ridge: 'x', slab: 0.1, uv: 1 }); box(M.stone, 0, 3.8, 1.9, 4.0, 0.04, 0.04);
   gable(M.stone, null, 0, 3.4, 2.18, 4.0, 0.52, 0.5, { ridge: 'x', slab: 0.08, uv: 1 }); 
-  box(M.woodD, 0, 3.0, 1.97, 1.4, 0.3, 0.05); cellDecal(M.sign, F, 0, 3.0, 0.3, 1.34, 0.25, 0, 1, 2);
+  box(M.woodD, 0, 2.92, 2.4, 1.5, 0.34, 0.05); cellDecal(M.sign, F, 0, 2.92, 0.53, 1.44, 0.3, 0, 1, 2);
   // door
   F.box(M.trim, 0, 1.15, 0.05, 1.3, 2.3, 0.1); F.box(M.doorD, 0, 1.1, 0.08, 1.14, 2.2, 0.06);
   for (const s of [-1, 1]) { F.dec(M.glass, s * 0.28, 1.5, 0.115, 0.42, 1.0, 0); F.box(M.door, s * 0.28, 0.42, 0.115, 0.46, 0.64, 0.02); F.box(M.brass, s * 0.09, 1.0, 0.14, 0.025, 0.4, 0.03); }
