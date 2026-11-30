@@ -28,7 +28,7 @@ export default async function make({ w: W, d: D, h: H }) {
   const materials = [], tx = [];
   const tex = (name, t) => { materials.push({ name, texture: tx.push(t) - 1 }); return materials.length - 1; };
   const col = (name, color) => { materials.push({ name, color }); return materials.length - 1; };
-  const MINT = tex('Frame', paintTexture(P.mint, { seed: 7 })), BIRCH = tex('Shelf', woodTexture('birch', { seed: 9 })), SKY = tex('Sky', drawing(skySvg(), 512, 500));
+  const MINT = tex('Frame', paintTexture([186, 218, 240], { seed: 7 })), BIRCH = tex('Shelf', woodTexture('birch', { seed: 9 })), SKY = tex('Sky', drawing(skySvg(), 512, 500));
   const STRIP = [
     [['권운', '새털구름'], ['권적운', '비늘구름'], ['권층운', '햇무리구름']], [['고적운', '양떼구름'], ['고층운', '높층구름'], ['난층운', '비구름']], [['층운', '안개구름'], ['적운', '뭉게구름'], ['적란운', '소나기구름']],
   ].map((n, i) => tex('Strip' + i, drawing(stripSvg(n), 512, 64)));
@@ -51,9 +51,10 @@ export default async function make({ w: W, d: D, h: H }) {
   roundedBox(MINT, 0, 0.66, -0.233, iw + 0.02, 1.18, 0.02, 0.006, { seg: 1, res: 0.6, uv: 0.5 });
   for (const sx of [-1, 1]) roundedBox(CHAR, sx * (px + 0.0225), 1.0, 0.0, 0.006, 0.02, 0.14, 0.003, { seg: 1, res: 1 });
   // --- header with the title, back sky board, apron
-  roundedBox(MINT, 0, 1.3, -0.02, W, 0.1, 0.32, 0.02, { seg: 2, res: 0.5, uv: 0.5 });
-  decal(TITLE, 0, 1.3, 0.1415, 0.62, 0.082, '+z');
-  for (const sx of [-1, 1]) cylinder(STEEL, sx * 0.4, 1.3, 0.1415, 0.008, 0.004, { axis: 'z', seg: 8, uv: 0.1 });
+  roundedBox(MINT, 0, 1.3, 0.2, W, 0.1, 0.08, 0.02, { seg: 2, res: 0.5, uv: 0.5 });
+  roundedBox(MINT, 0, 1.3, -0.225, W, 0.1, 0.05, 0.015, { seg: 1, res: 0.5, uv: 0.5 });
+  decal(TITLE, 0, 1.3, 0.2405, 0.62, 0.082, '+z');
+  for (const sx of [-1, 1]) cylinder(STEEL, sx * 0.4, 1.3, 0.2405, 0.008, 0.004, { axis: 'z', seg: 8, uv: 0.1 });
   roundedBox(BOARDC, 0, (BOARD_TOP + BOARD_BOT) / 2, -0.2, iw, BH, 0.02, 0.004, { seg: 1, res: 0.5 });
   decal(SKY, 0, (BOARD_TOP + BOARD_BOT) / 2, -0.1895, iw - 0.004, BH, '+z');
   roundedBox(MINT, 0, 0.205, 0.0, iw, 0.27, 0.4, 0.012, { seg: 1, res: 0.5, uv: 0.5 });
