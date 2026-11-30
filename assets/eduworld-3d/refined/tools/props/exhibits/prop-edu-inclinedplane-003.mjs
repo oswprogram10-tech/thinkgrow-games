@@ -64,7 +64,7 @@ function tube(material, pts, radius, { seg = 8, chunk = 1, caps = true, uv = 0.1
 /** A straight round bar from a to b. */
 const bar = (material, a, b, r, o = {}) => tube(material, [a, b], r, { seg: 8, ...o });
 /** A flat extruded outline (x, z points around a centre that sees them all: a fan) `thick` tall from y0; `map` = [minX, minZ, maxX, maxZ] for the texture. */
-function slab(material, outline, y0, thick, map, { sideMaterial = material } = {}) {
+function slab(material, outline, y0, thick, map, { sideMaterial = material, sides = true } = {}) {
   const [x0, z0, x1, z1] = map, uvOf = (x, z) => [(x - x0) / (x1 - x0), (z - z0) / (z1 - z0)];
   const cx = outline.reduce((a, p) => a + p[0], 0) / outline.length, cz = outline.reduce((a, p) => a + p[1], 0) / outline.length;
   const mk = (y, ny, flip) => { const P = [cx, y, cz], N = [0, ny, 0], U = [...uvOf(cx, cz)], I = [];
@@ -72,13 +72,14 @@ function slab(material, outline, y0, thick, map, { sideMaterial = material } = {
     for (let i = 0; i < outline.length; i++) { const a = 1 + i, b = 1 + ((i + 1) % outline.length); I.push(0, flip ? b : a, flip ? a : b); }
     return [P, N, U, I]; };
   const top = mk(y0 + thick, 1, true), bot = mk(y0, -1, false);
-  addPart(material, ...top); addPart(material, ...bot);
+  const made = [addPart(material, ...top), addPart(material, ...bot)];
+  if (!sides) return made;
   const P = [], N = [], U = [], I = [], m = outline.length;
   outline.forEach((p, i) => { const q = outline[(i + 1) % m], e = [q[0] - p[0], q[1] - p[1]], l = Math.hypot(...e) || 1, nn = [e[1] / l, 0, -e[0] / l], k = P.length / 3;
     P.push(p[0], y0, p[1], q[0], y0, q[1], q[0], y0 + thick, q[1], p[0], y0 + thick, p[1]); for (let t = 0; t < 4; t++) { N.push(...nn); U.push(0.5, 0.5); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); });
-  addPart(sideMaterial, P, N, U, I);
+  made.push(addPart(sideMaterial, P, N, U, I)); return made;
 }
-const lin = (c) => [...c.map((v) => v / 255), 1];
+const lin = (c) => [...c.map((v) => Math.pow(v / 255, 2.2)), 1];   // sRGB palette colour as a linear factor
 
 
 export default async function make({ w: W, d: D, h: H }) {
@@ -111,7 +112,7 @@ export default async function make({ w: W, d: D, h: H }) {
   const my = yp + 0.036, mr = 0.015;                                                                              // marble centre height over the board
   const marble = (mat, s, zOff = 0) => at(chunkOf(xp + s), ellipsoid(mat, xp + s, my, zc + zOff, mr, mr, mr, { seg: 9, rings: 6 }));
   marble(MSKY, 0.28); marble(MBUT, 0.1);
-  at(0, roundedBox(MPINK, xp + 0.038, yp + 0.036, zc, 0.034, 0.04, 0.126, 0.012, { seg: 2, res: 0.5 }));          // soft bumper at the low end
+  at(0, roundedBox(SKY, xp + 0.038, yp + 0.036, zc, 0.034, 0.04, 0.126, 0.012, { seg: 2, res: 0.5 }));          // soft bumper at the low end
   // release gate at the top: two posts on the guards, a flat plate across the track and a lever with a knob
   const gx = xp + 0.54, gi = chunkOf(gx);
   for (const sz of [-1, 1]) at(gi, roundedBox(STEEL, gx, yp + 0.06, zc + sz * 0.074, 0.016, 0.06, 0.016, 0.004, { seg: 1, res: 1, uv: 0.3 }));
@@ -126,14 +127,16 @@ export default async function make({ w: W, d: D, h: H }) {
     for (const p of parts[i]) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], p.box.min[k]); mx[k] = Math.max(mx[k], p.box.max[k]); }
     const shared = { min: mn, max: mx }; for (const p of parts[i]) p.box = shared;
   }
+  const ux = 0.09, uz = 0.115, holes = [[10, 0.2755], [15, 0.3177], [20, 0.3618], [25, 0.409], [30, 0.46]];
   // hinge at the low end: a rod through the lugs, two brackets on the table, nuts
   cylinder(STEEL, xp, yp, zc, 0.0065, 0.215, { axis: 'z', seg: 8, res: 1 });
   for (const sz of [-1, 1]) {
     roundedBox(SKY, xp, (topY + yp) / 2 - 0.003, zc + sz * 0.1, 0.05, yp - topY + 0.012, 0.016, 0.005, { seg: 1, res: 0.5 });
     cylinder(STEEL, xp, yp, zc + sz * 0.113, 0.0105, 0.008, { axis: 'z', seg: 8, bevel: 0.002, res: 1 });
+    for (const dx of [-0.014, 0.014]) box(STEEL, xp + dx, topY + 0.012, zc + sz * 0.1085, 0.008, 0.008, 0.002);
+    for (const dy of [0.04, 0.16]) box(STEEL, ux, topY + dy, zc + sz * (uz + 0.0105), 0.01, 0.01, 0.002);
   }
   // ---- two uprights with numbered holes and the peg that sets the angle, a knob on each end
-  const ux = 0.09, uz = 0.115, holes = [[10, 0.2755], [15, 0.3177], [20, 0.3618], [25, 0.409], [30, 0.46]];
   for (const sz of [-1, 1]) roundedBox(SKY, ux, (topY + 0.55) / 2, zc + sz * uz, 0.05, 0.55 - topY, 0.02, 0.006, { seg: 1, res: 0.5, uv: 0.3 });
   roundedBox(SKY, ux, topY + 0.02, zc, 0.05, 0.02, 2 * uz, 0.005, o1);                                             // foot bar between the uprights
   decal(STRIP, ux, 0.36, zc + uz + 0.0105, 0.04, 0.37, '+z');
@@ -166,7 +169,7 @@ export default async function make({ w: W, d: D, h: H }) {
   const rulerSvg = (() => { let t = ''; for (let k = 0; k <= 60; k += 2) { const x = 8 + (k / 66.2) * 496, long = k % 10 === 0; t += `<line x1="${x}" y1="${long ? 6 : 14}" x2="${x}" y2="26" stroke="#5d5144" stroke-width="2"/>`; if (long) t += `<text x="${x + 3}" y="14" font-size="11" font-family="WenQuanYi Zen Hei" fill="#5d5144">${k}</text>`; } return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="28"><rect width="512" height="28" fill="#fbf2d8"/>${t}</svg>`; })();
   const stripSvg = (() => { let t = ''; for (const [a, y] of holes) { const py = (0.545 - y) * 1000; t += `<circle cx="64" cy="${py}" r="9" fill="#7a8a96"/><text x="12" y="${py + 6}" font-size="17" font-family="WenQuanYi Zen Hei" fill="${a === ANG ? '#c0605a' : '#5d5144'}">${a}°</text>`; } return `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="370"><rect width="80" height="370" fill="#f6efe0"/>${t}</svg>`; })();
   // protractor: centre at the hinge, 0 deg along the table, degrees every 5, number every 10; the ramp's angle in red
-  const dw = bw - 0.016, dh = bh - 0.016, sx0 = bcx - dw / 2, sy0 = bcy + dh / 2, P = (x, y) => [(x - sx0) * 1000, (sy0 - y) * 1000], [cx, cy] = P(xp, yp), Rr = 245;
+  const dw = bw - 0.016, dh = bh - 0.016, sx0 = bcx - dw / 2, sy0 = bcy + dh / 2, P = (x, y) => [(x - sx0) * 1000, (sy0 - y) * 1000], [cx, cy] = P(xp, yp), Rr = 225;
   let prot = ''; for (let a = 0; a <= 80; a += 5) { const r1 = a % 10 === 0 ? Rr - 22 : Rr - 12, c = Math.cos(rad(a)), s = Math.sin(rad(a));
     prot += `<line x1="${cx + c * r1}" y1="${cy - s * r1}" x2="${cx + c * Rr}" y2="${cy - s * Rr}" stroke="#5d5144" stroke-width="2"/>`; if (a % 10 === 0) prot += `<text x="${cx + c * (Rr + 22) - 10}" y="${cy - s * (Rr + 22) + 6}" font-size="17" font-family="WenQuanYi Zen Hei" fill="#5d5144">${a}°</text>`; }
   const backSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${dw * 1000}" height="${dh * 1000}"><rect width="${dw * 1000}" height="${dh * 1000}" fill="#fffaf0"/>

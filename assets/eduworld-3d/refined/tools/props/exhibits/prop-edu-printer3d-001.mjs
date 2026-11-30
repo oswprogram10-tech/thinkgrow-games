@@ -65,7 +65,7 @@ function tube(material, pts, radius, { seg = 8, chunk = 1, caps = true, uv = 0.1
 /** A straight round bar from a to b. */
 const bar = (material, a, b, r, o = {}) => tube(material, [a, b], r, { seg: 8, ...o });
 /** A flat extruded outline (x, z points around a centre that sees them all: a fan) `thick` tall from y0; `map` = [minX, minZ, maxX, maxZ] for the texture. */
-function slab(material, outline, y0, thick, map, { sideMaterial = material } = {}) {
+function slab(material, outline, y0, thick, map, { sideMaterial = material, sides = true } = {}) {
   const [x0, z0, x1, z1] = map, uvOf = (x, z) => [(x - x0) / (x1 - x0), (z - z0) / (z1 - z0)];
   const cx = outline.reduce((a, p) => a + p[0], 0) / outline.length, cz = outline.reduce((a, p) => a + p[1], 0) / outline.length;
   const mk = (y, ny, flip) => { const P = [cx, y, cz], N = [0, ny, 0], U = [...uvOf(cx, cz)], I = [];
@@ -73,13 +73,14 @@ function slab(material, outline, y0, thick, map, { sideMaterial = material } = {
     for (let i = 0; i < outline.length; i++) { const a = 1 + i, b = 1 + ((i + 1) % outline.length); I.push(0, flip ? b : a, flip ? a : b); }
     return [P, N, U, I]; };
   const top = mk(y0 + thick, 1, true), bot = mk(y0, -1, false);
-  addPart(material, ...top); addPart(material, ...bot);
+  const made = [addPart(material, ...top), addPart(material, ...bot)];
+  if (!sides) return made;
   const P = [], N = [], U = [], I = [], m = outline.length;
   outline.forEach((p, i) => { const q = outline[(i + 1) % m], e = [q[0] - p[0], q[1] - p[1]], l = Math.hypot(...e) || 1, nn = [e[1] / l, 0, -e[0] / l], k = P.length / 3;
     P.push(p[0], y0, p[1], q[0], y0, q[1], q[0], y0 + thick, q[1], p[0], y0 + thick, p[1]); for (let t = 0; t < 4; t++) { N.push(...nn); U.push(0.5, 0.5); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); });
-  addPart(sideMaterial, P, N, U, I);
+  made.push(addPart(sideMaterial, P, N, U, I)); return made;
 }
-const lin = (c) => [...c.map((v) => v / 255), 1];
+const lin = (c) => [...c.map((v) => Math.pow(v / 255, 2.2)), 1];   // sRGB palette colour as a linear factor
 
 
 export default async function make({ w: W, d: D, h: H }) {
@@ -140,8 +141,8 @@ export default async function make({ w: W, d: D, h: H }) {
   cylinder(STEEL, 0, 0.3685, zn, 0.0052, 0.016, { seg: 8, res: 1, caps: false });                // heat break
   for (let i = 0; i < 5; i++) cylinder(STEEL, 0, 0.388 - i * 0.0062 + 0.0, zn, 0.0145, 0.0026, { seg: 12, res: 1 });  // heat-sink fins
   cylinder(STEEL, 0, 0.3735, zn, 0.0065, 0.036, { seg: 8, res: 1, caps: false });
-  roundedBox(BRASS, 0, 0.3275, zn, 0.026, 0.018, 0.022, 0.004, { seg: 1, res: 1 });                  // heater block
-  cylinder(BRASS, 0, 0.314, zn, 0.0048, 0.012, { seg: 8, bevel: 0.0025, res: 1 });                   // nozzle
+  roundedBox(BRASS, 0, 0.3275, zn, 0.03, 0.019, 0.026, 0.004, { seg: 1, res: 1 });                  // heater block
+  cylinder(BRASS, 0, 0.3145, zn, 0.0066, 0.011, { seg: 8, bevel: 0.003, res: 1 });                   // nozzle
   roundedBox(SKYC, 0.025, 0.375, zn, 0.034, 0.05, 0.044, 0.007, { seg: 1, res: 0.5 });                  // fan shroud beside the heat sink
   roundedBox(SKYC, 0.013, 0.338, zn, 0.03, 0.014, 0.034, 0.004, { seg: 1, res: 0.5 });                   // duct to the nozzle
   cylinder(DARK, 0.053, 0.375, zn, 0.0285, 0.012, { axis: 'x', seg: 16, res: 1 });                      // cooling fan
@@ -187,7 +188,7 @@ export default async function make({ w: W, d: D, h: H }) {
   roundedBox(BASE, sxp, (topY + sq / 2 + syp + 0.03) / 2, -pz, 0.045, syp + 0.03 - topY - sq / 2, 0.036, 0.006, { seg: 1, res: 0.5 });   // holder block on the back beam
   cylinder(STEEL, sxp, syp, (-pz + 0.0 + 0.0) * 0.0 + (-0.30 + -0.195) / 2, 0.0065, 0.105, { axis: 'z', seg: 8, res: 1 });   // spindle
   cylinder(STEEL, sxp, syp, -0.192, 0.013, 0.006, { axis: 'z', seg: 10, bevel: 0.002, res: 1 });
-  for (const dz of [-0.033, 0.033]) cylinder(IVORY, sxp, syp, szp + dz, 0.095, 0.004, { axis: 'z', seg: 22, res: 1 });   // flanges
+  for (const dz of [-0.033, 0.033]) cylinder(SKYC, sxp, syp, szp + dz, 0.095, 0.004, { axis: 'z', seg: 22, res: 1 });   // flanges
   cylinder(IVORY, sxp, syp, szp, 0.038, 0.066, { axis: 'z', seg: 16, res: 1, caps: false });                                         // core
   cylinder(PEACH, sxp, syp, szp, 0.088, 0.062, { axis: 'z', seg: 22, res: 1, uv: 0.04 });                                            // wound filament
   const fil = []; for (let i = 0; i <= 6; i++) { const t = i / 6; fil.push([sxp + (-0.225 - sxp) * t, 1.016 + 0.002 * t, -0.235 + (-0.065 + 0.235) * t]); }

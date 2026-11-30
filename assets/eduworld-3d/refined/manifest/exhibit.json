@@ -19,6 +19,11 @@
   "refines": "ece84592eeaf63f30c6e306a9d929fde7bbd970c4128facd6e0a868e9f40c520",
   "role": "exhibit"
  },
+ "model:ew3d-prop-edu-insectlife-001": {
+  "file": "ew3d-prop-edu-insectlife-001-v1.glb",
+  "refines": "aebb645f39e227538c0bf3eeb958fc6cdf2dfa71f1c81251cb669d4d69c90ec8",
+  "role": "exhibit"
+ },
  "model:ew3d-prop-edu-newtonscradle-001": {
   "file": "ew3d-prop-edu-newtonscradle-001-v1.glb",
   "refines": "11c092e3432033d7c8bc9e03c35c0dd5a388c08bf3a35902a440ac5001cfd600",

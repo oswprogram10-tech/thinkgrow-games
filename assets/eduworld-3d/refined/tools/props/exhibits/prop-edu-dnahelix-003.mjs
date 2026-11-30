@@ -76,7 +76,7 @@ function slab(material, outline, y0, thick, map, { sideMaterial = material } = {
     P.push(p[0], y0, p[1], q[0], y0, q[1], q[0], y0 + thick, q[1], p[0], y0 + thick, p[1]); for (let t = 0; t < 4; t++) { N.push(...nn); U.push(0.5, 0.5); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); });
   addPart(sideMaterial, P, N, U, I);
 }
-const lin = (c) => [...c.map((v) => v / 255), 1];
+const lin = (c) => [...c.map((v) => Math.pow(v / 255, 2.2)), 1];   // sRGB palette colour as a linear factor
 
 
 const BASES = { A: PALETTE.blush, T: PALETTE.butter, G: PALETTE.lilac, C: PALETTE.mint };
