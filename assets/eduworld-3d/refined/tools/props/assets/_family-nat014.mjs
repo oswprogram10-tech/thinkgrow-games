@@ -133,10 +133,10 @@ function grain(material, start, end, width, sides = 5) {
 function blade(material, root, angle, height, reach, width, droop, twist = 0) {
   const dir = [Math.cos(angle), 0, Math.sin(angle)];
   const perpendicular = [-dir[2], 0, dir[0]];
-  const times = [0, 0.18, 0.40, 0.64, 0.84, 1];
+  const times = [0, 0.14, 0.30, 0.49, 0.69, 0.87, 1];
   const points = times.map(t => add(root, add(mul(dir, reach * t ** 1.55),
     add([0, height * (Math.sin(t * 1.35) - droop * 0.5 * t ** 3), 0], mul(perpendicular, twist * Math.sin(Math.PI * t))))));
-  const widths = [0.14, 0.79, 1, 0.84, 0.42, 0].map(v => v * width / 2);
+  const widths = [0.14, 0.72, 1, 0.93, 0.73, 0.34, 0].map(v => v * width / 2);
   return sweep(material, points, widths, 5, 0.20);
 }
 
@@ -169,14 +169,20 @@ function plume(species, origin, axis, length, index, rng) {
   if (species.head === 'brush') {
     const points = [0, 0.05, 0.17, 0.45, 0.75, 0.94, 1].map(t => add(lerp(origin, tip, t), mul(side, Math.sin(t * Math.PI) * length * 0.08)));
     sweep(headMaterial, points, [0, w * 0.55, w * 0.95, w, w * 0.94, w * 0.50, 0], 6, 0.88);
-    // Six overlapping floret lobes and six curved guard bristles soften the brush outline.
-    for (let j = 0; j < 6; j++) {
-      const t = 0.16 + j * 0.12, a = j * 2.39996 + index;
-      const p = offset(lerp(origin, tip, t), a, w * 0.72);
-      grain(j % 2 ? 4 : 5, p, add(p, mul(axis, length * 0.20)), w * 0.34, 4);
-      const q = offset(lerp(origin, tip, t + 0.12), a, w * 0.65);
-      const end = offset(add(q, mul(axis, length * 0.20)), a, w * 1.50);
-      sweep(5, [q, lerp(q, end, 0.58), end], [w * 0.07, w * 0.055, 0], 3);
+    // A cylindrical brush, with small floret seams and short soft hairs rather
+    // than large projecting kernels. Every hair has a solid triangular section.
+    const centerAt = t => add(lerp(origin, tip, t), mul(side, Math.sin(t * Math.PI) * length * 0.08));
+    for (let j = 0; j < 3; j++) {
+      const t = 0.19 + j * 0.23, a = j * 2.39996 + index;
+      const p = offset(centerAt(t), a, w * 0.84);
+      grain(j % 2 ? 4 : 5, p, add(p, mul(axis, length * 0.18)), w * 0.18, 4);
+    }
+    for (let j = 0; j < 16; j++) {
+      const t = 0.08 + j * 0.051, a = j * 2.39996 + index;
+      const q = offset(centerAt(t), a, w * 0.84);
+      const end = offset(add(q, mul(axis, length * 0.10)), a, w * 0.62);
+      const middle = offset(lerp(q, end, 0.52), a, w * 0.10);
+      sweep(5, [q, middle, end], [w * 0.055, w * 0.045, 0], 3);
     }
     return;
   }
@@ -224,8 +230,9 @@ function plume(species, origin, axis, length, index, rng) {
       grain(5, lerp(mid, end, 0.62), extra, 0.0045, 4);
     }
     if (oat || silk) {
-      const awn = add(endSeed, mul(axis, length * (silk ? 0.19 : 0.10)));
-      sweep(5, [endSeed, lerp(endSeed, awn, 0.52), awn], [0.0007, 0.00045, 0], 3);
+      const awn = add(endSeed, mul(axis, length * (silk ? 0.34 : 0.10)));
+      const middle = offset(lerp(endSeed, awn, 0.52), angle, silk ? 0.006 : 0);
+      sweep(5, [endSeed, middle, awn], [0.0007, 0.00045, 0], 3);
     }
   }
 }
@@ -259,15 +266,21 @@ export default async function make(row) {
   const rotation = species.phase + (rng() - 0.5) * 0.28;
   const centers = [];
   for (let c = 0; c < count; c++) {
-    const a = rotation + c * TAU / count;
     const radius = wide ? 0.236 + rng() * 0.025 : 0.208 + rng() * 0.025;
-    centers.push(wide ? [Math.cos(a) * radius, 0, Math.sin(a) * radius * 0.89] :
-      [(c ? 1 : -1) * radius, 0, (c ? 1 : -1) * (0.035 + Math.sin(rotation) * 0.028)]);
+    if (wide) {
+      const [x, z] = [[-0.25, 0.11], [0.24, 0.10], [-0.10, -0.23]][c];
+      const angle = Math.sin(rotation) * 0.15;
+      centers.push([(x * Math.cos(angle) - z * Math.sin(angle)) * radius / 0.245,
+        0, (x * Math.sin(angle) + z * Math.cos(angle)) * radius / 0.245]);
+    } else {
+      centers.push([(c ? 1 : -1) * radius, 0,
+        (c ? 1 : -1) * (0.035 + Math.sin(rotation) * 0.028)]);
+    }
   }
   for (let c = 0; c < count; c++) {
     const center = centers[c];
     const growth = 0.86 + rng() * 0.15;
-    const leaves = wide ? 13 : 18;
+    const leaves = wide ? 12 : 18;
     const spin = species.phase + c * 0.83 + rng() * 0.48;
     // Basal leaf sheaths are narrow living bundles, not ground covers or discs.
     for (let j = 0; j < 3; j++) {
@@ -316,10 +329,12 @@ export default async function make(row) {
   if (points > 4000) throw new Error(`nat014 geometry budget exceeded: ${points}`);
   fit(row, parts);
   const color = a => [...a.map(v => v / 255), 1];
+  const sunlitLeaf = species.head === 'silk' ? mix(species.leaf, species.seed, 0.64) :
+    species.head === 'hair' ? mix(species.leaf, species.seed, 0.28) : mix(species.leaf, P.sage, 0.22);
   return {
     materials: [
       { name: `${species.key} living blades`, texture: 0, color: color(species.leaf) },
-      { name: `${species.key} sunlit young blades`, texture: 0, color: color(mix(species.leaf, P.sage, 0.22)) },
+      { name: `${species.key} sunlit young blades`, texture: 0, color: color(sunlitLeaf) },
       { name: `${species.key} sheaths and nodes`, texture: 0, color: color(shade(species.leaf, 0.78)) },
       { name: `${species.key} ribbed culms`, texture: 0, color: color(mix(species.leaf, P.brass, 0.23)) },
       { name: `${species.key} ripe florets`, texture: 1, color: color(freshen(species.seed, 1.34, 1.05)) },

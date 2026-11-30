@@ -73,26 +73,26 @@ function frame(tangent) {
   const t = unit(tangent), side = unit(cross(Math.abs(t[1]) < .96 ? [0, 1, 0] : [0, 0, 1], t));
   return [side, unit(cross(t, side)), t];
 }
-function tube(m, points, radius, tile, taper = .7) {
+function tube(m, points, radius, tile, taper = .7, segments = 4) {
   const start = m.positions.length / 3;
   for (let j = 0; j < points.length; j++) {
     const [side, up] = frame(sub(points[Math.min(j + 1, points.length - 1)], points[Math.max(0, j - 1)]));
     const r = radius * (1 - (1 - taper) * j / (points.length - 1));
-    for (let k = 0; k < 4; k++) {
-      const a = k * TAU / 4, normal = add(mul(side, Math.cos(a)), mul(up, Math.sin(a)));
-      vertex(m, add(points[j], mul(normal, r)), normal, tileUV(tile, k / 4, j / (points.length - 1)));
+    for (let k = 0; k < segments; k++) {
+      const a = k * TAU / segments, normal = add(mul(side, Math.cos(a)), mul(up, Math.sin(a)));
+      vertex(m, add(points[j], mul(normal, r)), normal, tileUV(tile, k / segments, j / (points.length - 1)));
     }
   }
-  for (let j = 0; j < points.length - 1; j++) for (let k = 0; k < 4; k++) {
-    const a = start + j * 4 + k, b = start + j * 4 + (k + 1) % 4, c = b + 4, d = a + 4;
+  for (let j = 0; j < points.length - 1; j++) for (let k = 0; k < segments; k++) {
+    const a = start + j * segments + k, b = start + j * segments + (k + 1) % segments, c = b + segments, d = a + segments;
     m.indices.push(a, b, c, a, c, d);
   }
   for (const top of [false, true]) {
     const j = top ? points.length - 1 : 0;
     const n = unit(sub(points[top ? j : 0], points[top ? j - 1 : 1]));
     const c = vertex(m, points[j], n, tileUV(tile, .5, top ? 1 : 0));
-    for (let k = 0; k < 4; k++) {
-      const a = start + j * 4 + k, b = start + j * 4 + (k + 1) % 4;
+    for (let k = 0; k < segments; k++) {
+      const a = start + j * segments + k, b = start + j * segments + (k + 1) % segments;
       m.indices.push(...(top ? [c, a, b] : [c, b, a]));
     }
   }
@@ -117,10 +117,10 @@ function blade(root, angle, reach, height, width, droop, material, tile, twist =
   const path = t => [root[0] + Math.cos(angle + twist * t) * reach * t ** 1.4,
     .005 + height * Math.sin(t * 1.43) - droop * t ** 4,
     root[2] + Math.sin(angle + twist * t) * reach * t ** 1.4];
-  const samples = [0, .16, .36, .58, .80, 1];
+  const samples = SPECIES[tile].type === 'pink' ? [0, .16, .36, .58, .80, 1] : [0, .14, .30, .48, .66, .84, 1];
   for (let j = 0; j < samples.length; j++) {
     const t = samples[j], p = path(t), tangent = unit(sub(path(Math.min(1, t + .01)), path(Math.max(0, t - .01))));
-    const up = unit(cross(tangent, side)), w = width * (.27 + .86 * Math.sin(Math.PI * t) ** .7) * (1 - .91 * t);
+    const up = unit(cross(tangent, side)), w = width * (.34 + .85 * Math.sin(Math.PI * t) ** .8) * (1 - .96 * t * t);
     for (let k = 0; k < 4; k++) {
       const a = k * TAU / 4, offset = add(mul(side, Math.cos(a) * w * .5), mul(up, Math.sin(a) * width * .075 * (1 - t * .95)));
       const n = unit(add(mul(side, Math.cos(a) * .22), mul(up, Math.sin(a))));
@@ -131,7 +131,8 @@ function blade(root, angle, reach, height, width, droop, material, tile, twist =
       m.indices.push(a, b, b + 4, a, b + 4, a + 4);
     }
   }
-  m.indices.push(0, 3, 2, 0, 2, 1, 20, 21, 22, 20, 22, 23);
+  const end = (samples.length - 1) * 4;
+  m.indices.push(0, 3, 2, 0, 2, 1, end, end + 1, end + 2, end, end + 2, end + 3);
   finish(m);
 }
 function seedhead(s, tile, at, angle, rng) {
@@ -162,10 +163,12 @@ function seedhead(s, tile, at, angle, rng) {
       const a = angle + i * 2.39996, r = L * (.48 + rng() * .43);
       const end = add(at, [Math.cos(a) * r, L * (.56 + rng() * .54), Math.sin(a) * r]);
       const bend = add(mix(at, end, .53), [0, .018, 0]);
-      tube(stem, [at, bend, end], .0026, tile, .24);
-      kernel(end, sub(end, at), .036, .016, i);
-      const side = add(mix(bend, end, .47), [Math.cos(a + 1.1) * .027, .020, Math.sin(a + 1.1) * .027]);
-      kernel(side, sub(side, bend), .028, .014, i + 1);
+      tube(stem, [at, bend, end], .0022, tile, .24, 3);
+      kernel(end, sub(end, at), .033, .012, i);
+      const fork = mix(bend, end, .47);
+      const side = add(fork, [Math.cos(a + 1.1) * .031, .026, Math.sin(a + 1.1) * .031]);
+      tube(stem, [fork, side], .0015, tile, .23, 3);
+      kernel(side, sub(side, bend), .030, .010, i + 1);
     }
   } else if (s.type === 'golden' || s.type === 'spike') {
     const tip = point(L * .12, L);
@@ -216,14 +219,14 @@ export default async function make(row) {
   for (let crown = 0; crown < crowns.length; crown++) {
     const raw = crowns[crown], root = [raw[0] * Math.cos(phase) + raw[2] * Math.sin(phase), 0,
       raw[2] * Math.cos(phase) - raw[0] * Math.sin(phase)];
-    const vigour = .90 + rng() * .16, count = wide ? s.leaves - 3 : s.leaves;
+    const vigour = .94 + rng() * .12, count = (wide ? s.leaves - 3 : s.leaves) - (s.type === 'pink' ? 1 : 0);
     const sheath = mesh(2);
     tube(sheath, [root, add(root, [.004, .075, -.003])], .015, tile, .56); finish(sheath);
     for (let i = 0; i < count; i++) {
       const a = phase + crown * .79 + i * 2.39996 + (rng() - .5) * .35;
       const outer = i % 3 === 0, reach = s.reach * (outer ? .85 + rng() * .2 : .35 + rng() * .55);
-      const rise = s.rise * vigour * (outer ? .64 + rng() * .18 : .80 + rng() * .22);
-      blade(root, a, reach, rise, s.width * (.75 + rng() * .38), s.droop * (outer ? 1.15 : .45),
+      const rise = s.rise * vigour * (outer ? .82 + rng() * .16 : 1.04 + rng() * .20);
+      blade(root, a, reach, rise, s.width * (1.16 + rng() * .42), s.droop * (outer ? .76 : .29),
         i % 4 === 0 ? 1 : 0, tile, (rng() - .5) * .18);
     }
     if (s.dry) for (let i = 0; i < 2; i++) blade(root, phase + i * 2.7 + crown, .20, .30 + i * .08, .019, .03, 4, tile);
