@@ -17,17 +17,17 @@ const SPECIES = {
   '아스틸베': {
     key: 'astilbe-chinensis', leaves: 13, clumps: 2, stems: 4, mode: 'plume', height: 0.91,
     leafStyle: 'fern', leafWidth: 0.16, leafLength: 0.23, leafLift: 0.19, leafColor: mix(P.sage, P.mint, 0.34),
-    bloom: mix(P.blush, P.lilac, 0.25), bloomAlt: mix(P.blush, P.white, 0.30), flowerSize: 0.033, layout: 0.45,
+    bloom: mix(P.blush, P.lilac, 0.20), bloomAlt: mix(P.blush, P.white, 0.18), flowerSize: 0.038, layout: 0.45,
   },
   '비비추': {
     key: 'hosta-sieboldiana', leaves: 14, clumps: 1, stems: 3, mode: 'bell-raceme', height: 0.88,
     leafStyle: 'heart', leafWidth: 0.55, leafLength: 0.34, leafLift: 0.07, leafColor: mix(P.sage, P.mint, 0.42),
-    bloom: mix(P.lilac, P.sky, 0.22), bloomAlt: mix(P.lilac, P.white, 0.20), flowerSize: 0.033, layout: 0.0,
+    bloom: mix(P.lilac, P.navy, 0.40), bloomAlt: mix(P.lilac, P.sky, 0.25), flowerSize: 0.042, layout: 0.0,
   },
   '붉은바위취·휴케라': {
     key: 'heuchera-sanguinea', leaves: 14, clumps: 1, stems: 5, mode: 'spray', height: 0.92,
     leafStyle: 'round', leafWidth: 0.40, leafLength: 0.25, leafLift: 0.12, leafColor: mix(P.clay, P.sage, 0.40),
-    bloom: mix(P.blush, P.clay, 0.42), bloomAlt: mix(P.blush, P.peach, 0.48), flowerSize: 0.022, layout: 0.9,
+    bloom: mix(P.blush, P.clay, 0.42), bloomAlt: mix(P.blush, P.peach, 0.38), flowerSize: 0.033, layout: 0.9,
   },
   '헬레보루스': {
     key: 'helleborus-orientalis', leaves: 12, clumps: 1, stems: 4, mode: 'hellebore', height: 0.82,
@@ -37,17 +37,17 @@ const SPECIES = {
   '프리뮬라': {
     key: 'primula-vulgaris', leaves: 11, clumps: 1, stems: 5, mode: 'open', height: 0.78,
     leafStyle: 'wrinkled', leafWidth: 0.34, leafLength: 0.25, leafLift: 0.10, leafColor: mix(P.sage, P.mint, 0.28),
-    bloom: mix(P.blush, P.peach, 0.24), bloomAlt: mix(P.blush, P.white, 0.32), flowerSize: 0.074, layout: 0.65,
+    bloom: mix(P.blush, P.clay, 0.18), bloomAlt: mix(P.blush, P.peach, 0.25), flowerSize: 0.074, layout: 0.65,
   },
   '일본앵초': {
     key: 'primula-japonica', leaves: 12, clumps: 2, stems: 3, mode: 'whorled', height: 0.94,
     leafStyle: 'wrinkled', leafWidth: 0.37, leafLength: 0.29, leafLift: 0.15, leafColor: mix(P.sage, P.mint, 0.32),
-    bloom: mix(P.blush, P.peach, 0.18), bloomAlt: mix(P.blush, P.lilac, 0.20), flowerSize: 0.044, layout: 1.15,
+    bloom: mix(P.blush, P.clay, 0.16), bloomAlt: mix(P.blush, P.peach, 0.24), flowerSize: 0.060, layout: 1.15,
   },
   '피빛쥐손이풀': {
     key: 'geranium-sanguineum', leaves: 13, clumps: 2, stems: 5, mode: 'open', height: 0.83,
     leafStyle: 'deep-lobed', leafWidth: 0.32, leafLength: 0.24, leafLift: 0.15, leafColor: mix(P.sage, P.teal, 0.20),
-    bloom: mix(P.blush, P.lilac, 0.28), bloomAlt: mix(P.blush, P.clay, 0.18), flowerSize: 0.066, layout: 0.15,
+    bloom: mix(P.blush, P.clay, 0.20), bloomAlt: mix(P.blush, P.lilac, 0.20), flowerSize: 0.066, layout: 0.15,
   },
   '게라늄 마크로리줌': {
     key: 'geranium-macrorrhizum', leaves: 16, clumps: 3, stems: 5, mode: 'open', height: 0.79,
@@ -57,22 +57,22 @@ const SPECIES = {
   '복숭아잎초롱꽃': {
     key: 'campanula-persicifolia', leaves: 13, clumps: 2, stems: 4, mode: 'bell-raceme', height: 0.92,
     leafStyle: 'lance', leafWidth: 0.17, leafLength: 0.28, leafLift: 0.18, leafColor: mix(P.sage, P.teal, 0.18),
-    bloom: mix(P.lilac, P.navy, 0.22), bloomAlt: mix(P.lilac, P.sky, 0.20), flowerSize: 0.039, layout: 0.35,
+    bloom: mix(P.lilac, P.navy, 0.40), bloomAlt: mix(P.lilac, P.sky, 0.16), flowerSize: 0.048, layout: 0.35,
   },
   '카르파티아초롱꽃': {
     key: 'campanula-carpatica', leaves: 13, clumps: 1, stems: 4, mode: 'bell', height: 0.79,
     leafStyle: 'round', leafWidth: 0.26, leafLength: 0.18, leafLift: 0.10, leafColor: mix(P.sage, P.mint, 0.24),
-    bloom: mix(P.sky, P.lilac, 0.50), bloomAlt: mix(P.lilac, P.white, 0.18), flowerSize: 0.055, layout: 0.98,
+    bloom: mix(P.sky, P.navy, 0.22), bloomAlt: mix(P.lilac, P.sky, 0.18), flowerSize: 0.066, layout: 0.98,
   },
   '캄파눌라': {
     key: 'campanula-lactiflora', leaves: 15, clumps: 2, stems: 4, mode: 'star-spray', height: 0.94,
     leafStyle: 'lance', leafWidth: 0.22, leafLength: 0.28, leafLift: 0.18, leafColor: mix(P.sage, P.teal, 0.16),
-    bloom: mix(P.lilac, P.sky, 0.25), bloomAlt: mix(P.lilac, P.white, 0.24), flowerSize: 0.036, layout: 0.55,
+    bloom: mix(P.lilac, P.navy, 0.28), bloomAlt: mix(P.lilac, P.sky, 0.20), flowerSize: 0.043, layout: 0.55,
   },
   '꼬리풀': {
     key: 'veronica-spicata', leaves: 13, clumps: 2, stems: 5, mode: 'spike', height: 0.93,
     leafStyle: 'narrow', leafWidth: 0.13, leafLength: 0.24, leafLift: 0.17, leafColor: mix(P.sage, P.mint, 0.27),
-    bloom: mix(P.lilac, P.navy, 0.30), bloomAlt: mix(P.lilac, P.blush, 0.12), flowerSize: 0.027, layout: 0.12,
+    bloom: mix(P.lilac, P.navy, 0.38), bloomAlt: mix(P.lilac, P.blush, 0.10), flowerSize: 0.032, layout: 0.12,
   },
 };
 
@@ -150,10 +150,10 @@ function addLeaf(base, angle, length, width, style, lift, material, phase) {
   const along = [0, 0.24, 0.52, 0.80, 1, 0.80, 0.52, 0.24];
   for (let i = 0; i < 8; i++) {
     const f = along[i], wave = style === 'deep-lobed' || style === 'lobed' ? (i % 2 ? 0.006 : -0.004) : 0;
-    const ridge = Math.sin(Math.PI * f) * (0.012 + (style === 'wrinkled' ? 0.009 : 0));
+    const ridge = Math.sin(Math.PI * f) * (0.020 + (style === 'wrinkled' ? 0.014 : 0));
     outline.push(add(add(add(base, mul(axis, length * f)), mul(side, length * width * profile[i])), add([0, ridge + wave, 0], mul(normal, phase * 0.002))));
   }
-  const center = add(add(base, mul(axis, length * 0.53)), add([0, 0.018 + phase * 0.003, 0], mul(normal, 0.006)));
+  const center = add(add(base, mul(axis, length * 0.53)), add([0, 0.029 + phase * 0.003, 0], mul(normal, 0.010)));
   const top = [center, ...outline], back = top.map((p) => add(p, mul(normal, -0.0015))), verts = [...top, ...back];
   const uvsTop = [[0.5, 0.5], ...outline.map((_, i) => [0.5 + Math.cos(i * TAU / 8) * 0.48, along[i]])];
   const uvs = [...uvsTop, ...uvsTop], normals = [...top.map(() => normal), ...back.map(() => mul(normal, -1))], faces = [];
@@ -254,10 +254,11 @@ function fitToCatalog({ w, d, h }) {
 }
 
 function makeMaterials(species) {
-  const leafAlt = mix(species.leafColor, P.mint, 0.18), bloomAlt = species.bloomAlt;
+  const leafPrimary = mix(species.leafColor, P.teal, 0.18);
+  const leafAlt = mix(leafPrimary, P.mint, 0.14), bloomAlt = species.bloomAlt;
   const stem = mix(P.teal, species.leafColor, 0.43);
   return [
-    { name: `${species.key} · foliage`, texture: 0, color: tint(species.leafColor) },
+    { name: `${species.key} · foliage`, texture: 0, color: tint(leafPrimary) },
     { name: `${species.key} · young foliage`, texture: 0, color: tint(leafAlt) },
     { name: `${species.key} · flowers`, texture: 1, color: tint(species.bloom) },
     { name: `${species.key} · flower variation`, texture: 1, color: tint(bloomAlt) },

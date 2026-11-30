@@ -30,7 +30,7 @@ if(mode==='build') {
     items.push(`${r.name} 원본@${distance}@${ly}=${resolve(REFINE,'orig-bld',r.short+'.glb')}`);
     items.push(`${r.name} 개선@${distance}@${ly}=${resolve(OUT,basename(r.path))}`);
   }
-  run(resolve(REFINE,'ev.cjs'),[resolve(RUN,'cmp.png'),...items],REFINE,{...process.env,VIEWS:JSON.stringify([['앞',.55]])});
+  run(resolve(REFINE,'ev.cjs'),[resolve(RUN,'cmp.png'),...items],REFINE,{...process.env,VIEWS:process.env.VIEWS||JSON.stringify([['앞',.55]])});
   console.log(`Final comparison: ${resolve(RUN,'cmp.png')} (${selected.join(', ')})`);
 } else if(mode==='audit') {
   const results=[],imageFamilies=new Set();

@@ -67,16 +67,38 @@ function frame(axis) {
   return { n,x,z, at:(c,a,b,h=0)=>add(c,add(add(mul(x,a),mul(z,b)),mul(n,h))) };
 }
 
+// True separated pinnae keep yarrow recognisable as a fern-leaved perennial.
+// Each tiny leaflet is an eight-point solid lens, not a serrated backing sheet.
+function fern(base,direction,length,width,material) {
+  const d=unit(direction),side=unit([d[2],0,-d[0]]),normal=unit(cross(d,side));
+  const along=t=>add(base,add(mul(d,length*t),mul(normal,Math.sin(t*Math.PI)*length*.06)));
+  stem(base,along(1),width*.018,material,length*.018);
+  const pinna=(from,to,w)=>{
+    const axis=unit(sub(to,from)),across=unit(cross(normal,axis)),len=Math.hypot(...sub(to,from)),m=mesh(material);
+    const outline=[[0,0],[-.44,.26],[-.44,.69],[0,1],[.44,.69],[.44,.26]];
+    for(const [u,t] of outline) {
+      const at=add(from,add(add(mul(axis,t*len),mul(across,u*w)),mul(normal,Math.sin(t*Math.PI)*w*.16)));
+      m.vertex(at,add(mul(across,u*2),mul(axis,(t-.5)*.7)),[.5+u*.96,t]);
+    }
+    const middle=add(lerp(from,to,.49),mul(normal,w*.16));
+    const top=m.vertex(add(middle,mul(normal,w*.14)),normal,[.5,.49]);
+    const bottom=m.vertex(add(middle,mul(normal,-w*.14)),mul(normal,-1),[.5,.49]);
+    for(let j=0;j<6;j++) { m.tri(top,j,(j+1)%6); m.tri(bottom,j,(j+1)%6); }
+    m.finish();
+  };
+  for(let j=0;j<4;j++) {
+    const t=.17+j*.18,root=along(t),reach=width*.49*Math.pow(Math.sin(Math.PI*t),.65);
+    for(const sign of [-1,1]) pinna(root,add(root,add(mul(side,sign*reach),mul(d,length*.10))),length*(.033-j*.002));
+  }
+  pinna(along(.75),along(1),width*.12);
+}
+
 // Thin lenticular shells with a curved midrib, a rounded shoulder and a pointed tip.
 function leaf(base, direction, length, width, material=LEAF, kind='broad', curl=.12) {
+  if(kind==='fern') return fern(base,direction,length,width,material);
   const d=unit(direction), side=unit([d[2],0,-d[0]]), normal=unit(cross(d,side));
   let outline;
-  if(kind==='fern') {
-    outline=[[0,0]];
-    for(let j=1;j<=6;j++) { const t=j/7, w=Math.sin(Math.PI*t)*.5; outline.push([-.018,t-.023],[-w,t+.022],[-.018,t+.023]); }
-    outline.push([0,1]);
-    for(let j=6;j>=1;j--) { const t=j/7, w=Math.sin(Math.PI*t)*.5; outline.push([.018,t+.023],[w,t+.022],[.018,t-.023]); }
-  } else if(kind==='needle') outline=[[0,0],[-.42,.26],[-.5,.65],[0,1],[.5,.65],[.42,.26]];
+  if(kind==='needle') outline=[[0,0],[-.42,.26],[-.5,.65],[0,1],[.5,.65],[.42,.26]];
   else if(kind==='spoon') outline=[[0,0],[-.22,.23],[-.49,.57],[-.4,.86],[0,1],[.4,.86],[.49,.57],[.22,.23]];
   else outline=[[0,0],[-.32,.22],[-.5,.52],[-.32,.82],[0,1],[.32,.82],[.5,.52],[.32,.22]];
   const m=mesh(material), count=outline.length;
@@ -255,9 +277,9 @@ export default async function make(row) {
       const n=flowerNormal(site.a,.38),r=R*(.86+rng()*.18),c=site.top;
       bud(add(c,mul(n,-r*.18)),r*.25,r*.31,r*.25,YOUNG,n);
       if(s.type==='carnation') {
-        corolla(c,r,n,11,PETAL,{phase:site.a,inner:.76,notch:true,depth:.23,ruffle:.13});
-        corolla(add(c,mul(n,r*.27)),r*.73,n,9,LIGHT,{phase:site.a+.23,inner:.65,depth:.38,ruffle:.18});
-        corolla(add(c,mul(n,r*.53)),r*.43,n,7,PETAL,{phase:site.a+.5,inner:.61,depth:.42,ruffle:.18});
+        corolla(c,r,n,11,PETAL,{phase:site.a,inner:.79,rounded:true,depth:.23,ruffle:.13});
+        corolla(add(c,mul(n,r*.27)),r*.73,n,9,LIGHT,{phase:site.a+.23,inner:.71,rounded:true,depth:.38,ruffle:.18});
+        corolla(add(c,mul(n,r*.53)),r*.43,n,7,PETAL,{phase:site.a+.5,inner:.69,rounded:true,depth:.42,ruffle:.18});
       } else {
         corolla(c,r,n,5,PETAL,{phase:site.a,inner:.46,notch:true,depth:.08,ruffle:.06});
         corolla(add(c,mul(n,r*.06)),r*.31,n,5,DARK,{phase:site.a,inner:.73,notch:true,depth:.04});

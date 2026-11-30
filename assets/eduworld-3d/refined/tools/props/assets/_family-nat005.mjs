@@ -235,7 +235,7 @@ const FLOWERS = {
   violetBlue: pigment(mix(PALETTE.lilac, PALETTE.navy, .16), 2.5, .94),
   pink: pigment(mix(PALETTE.blush, PALETTE.lilac, .12), 1.9, 1.02),
   palePink: pigment(mix(mix(PALETTE.blush, PALETTE.lilac, .2), PALETTE.ivory, .48), 1.4, 1.05),
-  indigo: pigment(mix(PALETTE.lilac, PALETTE.sky, .7), 2.4, .96),
+  indigo: pigment(mix(PALETTE.lilac, PALETTE.sky, .36), 2, 1.05),
   orange: pigment(mix(PALETTE.peach, PALETTE.brass, .16), 3, .96),
   rose: pigment(mix(PALETTE.blush, PALETTE.lilac, .36), 1.8, .88),
   gold: pigment(PALETTE.butter, 1.85, .98),
@@ -408,7 +408,7 @@ export default async function make(row) {
         const t = .61 + j * .087, angle = phase + j * 2.6 + i, r = .055 * (1 - j * .055), c = add(at(s.base, s.end, t), radial(angle, r));
         const n = radial(angle, .85, .4), size = .048 * (1 - j * .045);
         stem(at(s.base, s.end, t - .02), c, .003, 0, 0);
-        petal(j % 3 ? 3 : 4, c, n, size * 1.65, size * 1.6, .9, .22);
+        petal(j % 3 ? 3 : 4, c, n, size * 1.85, size * 1.9, .9, .22);
         bead(3, add(c, mul(unit(n), size * .2)), [size * .4, size * .27, size * .35], 6, 2, n);
       }
       bead(2, add(s.end, [0, .018, 0]), [.012, .012, .028], 5, 2);
