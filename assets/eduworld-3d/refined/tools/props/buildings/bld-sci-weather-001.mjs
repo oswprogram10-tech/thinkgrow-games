@@ -1,6 +1,6 @@
 // Compact neighbourhood weather station with its original striped Doppler radome,
 // windsock mast and instrument screen, refined as a lived-in Korean observatory.
-import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, plasterTexture, roofTexture, concreteTexture, glassTexture, drawing } from '../../style.mjs';
 
 const rgba = (c) => [...c.map((v) => v / 255), 1];
@@ -78,7 +78,7 @@ function planter(x, z, scale = 1) {
   box(M.stone, x, 0.445 * scale, z, 0.43 * scale, 0.045 * scale, 0.40 * scale);
   box(M.soil, x, 0.47 * scale, z, 0.34 * scale, 0.02 * scale, 0.31 * scale);
   for (const [dx, dz, h, mat] of [[-0.08, 0, 0.34, M.sage], [0.08, 0.035, 0.42, M.green], [0.02, -0.08, 0.30, M.teal]]) {
-    const leaf = box(mat, 0, h / 2, 0, 0.11 * scale, h * scale, 0.09 * scale);
+    const leaf = box(mat, 0, 0, 0, 0.11 * scale, h * scale, 0.09 * scale);
     transform(leaf, { rotZ: dx < 0 ? -17 : 19, move: [x + dx * scale, 0.49 * scale + h * scale / 2, z + dz * scale] });
   }
 }
@@ -105,8 +105,8 @@ export default async function make(row) {
     <rect x="4" y="4" width="504" height="108" rx="13" fill="${C.navy}" stroke="${C.brass}" stroke-width="5"/>
     <circle cx="55" cy="57" r="35" fill="${C.teal}"/><path d="M27 66Q39 48 51 63T78 59M31 74Q45 60 59 73T79 70" fill="none" stroke="${C.ivory}" stroke-width="4"/>
     <circle cx="55" cy="38" r="10" fill="${C.butter}"/><path d="M55 19V13M55 63V57M36 38H30M80 38H74" stroke="${C.butter}" stroke-width="3"/>
-    <text x="294" y="51" text-anchor="middle" font-size="33" font-weight="bold" fill="${C.ivory}">기상 관측소</text>
-    <text x="294" y="83" text-anchor="middle" font-size="21" fill="${C.mint}">도플러 레이더 타워 · 우리 동네 날씨 연구실</text>
+    <text x="294" y="52" text-anchor="middle" font-size="45" font-weight="bold" fill="${C.ivory}">기상 관측소</text>
+    <text x="294" y="84" text-anchor="middle" font-size="23" fill="${C.mint}">도플러 레이더 타워 · 우리 동네 날씨 연구실</text>
     <rect x="4" y="120" width="145" height="60" rx="6" fill="${C.teal}"/><text x="76" y="145" text-anchor="middle" font-size="19" fill="${C.ivory}">관측실</text><text x="76" y="168" text-anchor="middle" font-size="20" fill="${C.butter}">기상 정보</text>
     <rect x="156" y="120" width="120" height="60" rx="6" fill="${C.navy}"/><text x="216" y="160" text-anchor="middle" font-size="29" fill="${C.ivory}">12-4</text>
     <rect x="283" y="120" width="112" height="60" rx="6" fill="${C.sky}"/><text x="339" y="158" text-anchor="middle" font-size="24" fill="${C.navy}">관측중</text>
@@ -166,15 +166,15 @@ export default async function make(row) {
   for (const x of [-0.67, 0.67]) {
     box(M.teal, x, 1.20, 1.98, 0.075, 1.88, 0.94);
     decal(M.glass, x + Math.sign(x) * 0.043, 1.38, 1.98, 0.70, 1.30, x < 0 ? '-x' : '+x');
-    box(M.ivory, x, 2.15, 1.98, 0.09, 0.09, 0.97);
+    box(M.ivory, x, 2.15, 1.98, 0.09, 0.09, 0.94);
   }
-  for (const x of [-0.52, 0.52]) box(M.ivory, x, 1.19, row.entrance.z - 0.05, 0.075, 2.02, 0.07);
-  box(M.ivory, 0, 2.20, row.entrance.z - 0.05, 1.10, 0.09, 0.07);
-  box(M.teal, 0, 1.18, row.entrance.z - 0.065, 0.94, 1.95, 0.045);
-  decal(M.glass, 0, 1.48, row.entrance.z - 0.038, 0.78, 1.18, '+z');
-  box(M.navy, 0, 0.48, row.entrance.z - 0.035, 0.88, 0.42, 0.025);
-  box(M.ivory, 0, 0.70, row.entrance.z - 0.017, 0.86, 0.04, 0.02);
-  box(M.steel, 0.28, 1.18, row.entrance.z - 0.015, 0.035, 0.28, 0.025);
+  for (const x of [-0.52, 0.52]) box(M.ivory, x, 1.19, row.entrance.z - 0.03, 0.075, 2.02, 0.06);
+  box(M.ivory, 0, 2.20, row.entrance.z - 0.03, 1.10, 0.09, 0.06);
+  box(M.teal, 0, 1.18, row.entrance.z - 0.03, 0.94, 1.95, 0.06);
+  decal(M.glass, 0, 1.48, row.entrance.z - 0.001, 0.78, 1.18, '+z');
+  box(M.navy, 0, 0.48, row.entrance.z - 0.015, 0.88, 0.42, 0.03);
+  box(M.ivory, 0, 0.70, row.entrance.z - 0.015, 0.86, 0.04, 0.02);
+  box(M.steel, 0.28, 1.18, row.entrance.z - 0.012, 0.035, 0.28, 0.02);
   box(M.steel, 0, 1.04, row.entrance.z - 0.012, 0.50, 0.035, 0.02);
   box(M.stone, -0.79, 2.27, 2.04, 0.10, 0.20, 0.12);
   box(M.butter, -0.79, 2.29, 2.11, 0.13, 0.12, 0.025);
@@ -191,7 +191,6 @@ export default async function make(row) {
   cylinder(M.navy, tx, 4.47, tz, 0.54, 0.06, { seg: 12, res: 10 });
   const dome = radome(M.ivory, tx, 5.10, tz, 0.66, 0.65, 0.66, 16, 9);
   // Add the lathed radome to the kit's current part list without changing the shared kit.
-  const { allParts } = await import('../../kit.mjs');
   allParts().push(dome);
   cylinder(M.steel, tx, 5.79, tz, 0.035, 0.28, { seg: 8, res: 10 });
   cylinder(M.orange, tx, 5.92, tz, 0.065, 0.06, { seg: 8, res: 10 });
@@ -207,6 +206,16 @@ export default async function make(row) {
   cylinder(M.ivory, 1.30, 3.49, -1.55, 0.15, 0.05, { seg: 8, res: 10 });
   cylinder(M.steel, 1.30, 3.54, -1.55, 0.08, 0.05, { seg: 8, res: 10 });
   box(M.steel, 1.16, 3.10, -1.55, 0.42, 0.08, 0.32);
+
+  // A little roof-mounted cup anemometer makes the building read as a working station.
+  const ax = 1.12, az = -0.22, ay = 3.73;
+  cylinder(M.steel, ax, 3.41, az, 0.035, 0.70, { seg: 8, res: 10 });
+  cylinder(M.navy, ax, ay, az, 0.075, 0.10, { seg: 8, res: 10 });
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2, dx = 0.28 * Math.cos(a), dz = 0.28 * Math.sin(a);
+    beam(M.steel, [ax, ay, az], [ax + dx, ay, az + dz], 0.025);
+    roundedBox(i % 2 ? M.ivory : M.butter, ax + dx, ay, az + dz, 0.12, 0.10, 0.10, 0.025, SOFT);
+  }
 
   // Drainage, outdoor condenser, meter and service-side conduit.
   downpipe(-1.99, -1.96, 2.79);
@@ -239,14 +248,14 @@ export default async function make(row) {
   box(M.ivory, sx, 1.38, sz, 0.12, 0.05, 0.06);
 
   // Windsock mast and striped, open-ended sleeve retained at the back-right lawn edge.
-  const wx = 2.22, wz = -1.68;
+  const wx = 2.17, wz = -1.68;
   cylinder(M.steel, wx, 1.24, wz, 0.035, 2.20, { seg: 8, res: 10 });
   cylinder(M.navy, wx, 0.18, wz, 0.11, 0.12, { seg: 8, res: 10 });
   cylinder(M.steel, wx, 2.38, wz, 0.08, 0.08, { seg: 8, res: 10 });
-  cylinder(M.orange, wx + 0.37, 2.35, wz, 0.035, 0.74, { axis: 'x', seg: 8, res: 10 });
-  for (const x of [wx + 0.12, wx + 0.34, wx + 0.56]) cylinder(x === wx + 0.34 ? M.ivory : M.orange, x, 2.35, wz, 0.063, 0.22, { axis: 'x', seg: 8, res: 10 });
-  cylinder(M.ivory, wx + 0.74, 2.35, wz, 0.055, 0.08, { axis: 'x', seg: 8, res: 10, caps: false });
-  beam(M.steel, [wx, 1.22, wz], [wx + 0.26, 2.23, wz], 0.022);
+  cylinder(M.orange, wx + 0.21, 2.35, wz, 0.035, 0.42, { axis: 'x', seg: 8, res: 10 });
+  for (const x of [wx + 0.08, wx + 0.20, wx + 0.32]) cylinder(x === wx + 0.20 ? M.ivory : M.orange, x, 2.35, wz, 0.052, 0.13, { axis: 'x', seg: 8, res: 10 });
+  cylinder(M.ivory, wx + 0.42, 2.35, wz, 0.045, 0.04, { axis: 'x', seg: 8, res: 10, caps: false });
+  beam(M.steel, [wx, 1.22, wz], [wx + 0.15, 2.23, wz], 0.022);
 
   // Simple street furniture, information plate, lamps and tiny planted corners.
   for (const x of [-2.04, -1.25]) box(M.navy, x, 0.34, 1.94, 0.07, 0.36, 0.27);

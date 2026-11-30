@@ -1,9 +1,9 @@
 // University campus main hall: preserve the brick two-storey block, formal porch,
-// rooftop cupola, and small memorial garden from the original town landmark.
+// rooftop graduation cap and diploma, and small memorial garden from the original.
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, plasterTexture, brickTexture, roofTexture, glassTexture, concreteTexture, drawing } from '../../style.mjs';
 
-const M = { wall: 0, brick: 1, roof: 2, glass: 3, print: 4, paving: 5, ivory: 6, stone: 7, navy: 8, sage: 9, teal: 10, brass: 11, wood: 12, steel: 13, dark: 14, light: 15, leaf: 16, soil: 17, peach: 18, chalk: 19 };
+const M = { wall: 0, brick: 1, roof: 2, glass: 3, print: 4, paving: 5, ivory: 6, stone: 7, navy: 8, sage: 9, teal: 10, brass: 11, wood: 12, steel: 13, dark: 14, light: 15, leaf: 16, soil: 17, peach: 18, chalk: 19, ribbon: 20 };
 const rgb = c => [...c.map(v => v / 255), 1];
 const soft = { seg: 1, res: 5 };
 
@@ -244,25 +244,34 @@ export default async function make(row) {
   box(M.navy, -.90, 2.66, 2.397, .43, .27, .06);
   patch(-.90, 2.66, 2.431, .38, .22, [10,315,150,74]);
 
-  // Rooftop cupola: light drum, louvred bell chamber, broad blue cap, and gold finial.
+  // Preserve the original landmark: a giant mortarboard on a pale stone drum.
   cylinder(M.stone, cx, 4.08, cz, .67, .62, { seg: 12, res: 4 });
-  cylinder(M.brass, cx, 4.40, cz, .72, .09, { seg: 12, res: 3 });
-  for (let i = 0; i < 8; i++) {
-    const a = i*Math.PI/4, x = cx + Math.sin(a)*.57, z = cz + Math.cos(a)*.57;
-    box(M.navy, x, 4.12, z, .11, .28, .035);
+  cylinder(M.brass, cx, 4.40, cz, .77, .09, { seg: 12, res: 4 });
+  cylinder(M.navy, cx, 4.99, cz, .61, 1.10, { seg: 12, res: 4 });
+  roundedBox(M.navy, cx, 5.60, cz, 2.02, .16, 2.02, .025, soft);
+  box(M.brass, cx, 5.535, cz, 2.025, .028, 2.025);
+  cylinder(M.brass, cx, 5.75, cz, .13, .14, { seg: 10, res: 4 });
+  // A diagonal gold cord clears the scroll and hangs from the front-right corner.
+  const tasselX = cx+.80, tasselZ = cz+1.035;
+  const cordCentre = [cx+.40,5.70,cz+.5175];
+  transform(box(M.brass, ...cordCentre, .055, .045, Math.hypot(.80,1.035)), {
+    rotY: Math.atan2(.80,1.035)*180/Math.PI, about: cordCentre,
+  });
+  cylinder(M.brass, tasselX, 5.25, tasselZ, .042, .94, { seg: 8, res: 4 });
+  cylinder(M.brass, tasselX, 4.78, tasselZ, .085, .12, { seg: 8, res: 4 });
+  for (const dx of [-.08,-.04,0,.04,.08]) cylinder(M.brass, tasselX+dx, 4.62, tasselZ, .018, .27, { seg: 6, res: 4 });
+  // A rolled ivory diploma rests on the drum's brass rim, tied with a clay-red ribbon.
+  cylinder(M.ivory, cx, 4.59, cz+.73, .145, 1.28, { axis: 'x', seg: 10, res: 4 });
+  for (const s of [-1,1]) {
+    cylinder(M.stone, cx+s*.645, 4.59, cz+.73, .113, .012, { axis: 'x', seg: 10, res: 4 });
+    cylinder(M.ivory, cx+s*.653, 4.59, cz+.73, .084, .014, { axis: 'x', seg: 10, res: 4 });
   }
-  box(M.navy, cx, 4.79, cz, 1.12, .70, 1.10);
-  box(M.ivory, cx, 4.46, cz, 1.21, .08, 1.19);
-  for (const x of [cx-.34,cx,cx+.34]) {
-    box(M.steel, x, 4.79, cz+.56, .055, .39, .025);
-    box(M.steel, x, 4.79, cz-.56, .055, .39, .025);
+  cylinder(M.ribbon, cx, 4.59, cz+.73, .153, .19, { axis: 'x', seg: 10, res: 4 });
+  for (const s of [-1,1]) {
+    transform(roundedBox(M.ribbon, cx+s*.12, 4.67, cz+.875, .23, .13, .055, .025, soft), { rotZ: s*22, about: [cx,4.67,cz+.875] });
+    transform(box(M.ribbon, cx+s*.055, 4.53, cz+.875, .075, .20, .04), { rotZ: s*14, about: [cx,4.63,cz+.875] });
   }
-  for (const y of [4.68,4.78,4.88]) box(M.steel, cx, y, cz+.568, .80, .024, .022);
-  box(M.brass, cx, 5.16, cz, 1.27, .10, 1.25);
-  box(M.navy, cx, 5.27, cz, 1.52, .16, 1.48);
-  box(M.brass, cx, 5.355, cz, 1.54, .045, 1.50);
-  cylinder(M.brass, cx, 5.48, cz, .14, .20, { seg: 10, res: 4 });
-  coneTip(M.brass, cx, 5.58, cz, .16, .24, 8);
+  box(M.ribbon, cx, 4.66, cz+.90, .09, .11, .045);
 
   // The original right-hand obelisk becomes a small campus founding memorial.
   box(M.stone, 1.73, .18, .40, .92, .22, .94);
@@ -282,11 +291,11 @@ export default async function make(row) {
   planter(-2.18, 1.77, true);
   planter(2.22, 1.95, true);
   planter(2.27, -.05, false);
-  for (const x of [1.42,2.24]) box(M.navy, x, .51, -1.17, .07, .40, .07);
+  for (const x of [1.42,2.24]) box(M.navy, x, .46, -1.17, .07, .54, .07);
   for (const z of [-1.31,-1.18,-1.05]) box(M.wood, 1.83, .73, z, .93, .07, .08);
   for (const x of [1.42,2.24]) box(M.navy, x, .94, -1.04, .055, .48, .055);
   for (const y of [.90,1.06]) box(M.wood, 1.83, y, -1.04, .93, .10, .05);
-  box(M.teal, 2.36, .55, -1.96, .32, .56, .34);
+  box(M.teal, 2.36, .51, -1.96, .32, .64, .34);
   box(M.navy, 2.36, .85, -1.96, .35, .06, .37);
   box(M.ivory, 2.36, .72, -1.782, .19, .07, .015);
   // Right-wall air conditioner on feet; louvres face the garden and conduit meets the wall.
@@ -318,7 +327,7 @@ export default async function make(row) {
     { name: 'Opaque reflected glass', texture: 3 },
     { name: 'Korean campus signs and room scenes', texture: 4 },
     { name: 'Pale campus paving', texture: 5 },
-    ...[['ivory','Ivory trim and columns'],['sand','Limestone'],['navy','Navy ironwork'],['sage','Campus lawn'],['teal','Wayfinding teal'],['brass','Muted brass'],['clay','Oak joinery'],['steel','Zinc and frames'],['charcoal','Recesses'],['butter','Warm lights'],['sage','Garden foliage'],['charcoal','Garden soil'],['peach','Terracotta planters'],['white','Painted details']].map(([key,name]) => ({ name, color: rgb(P[key]) })),
+    ...[['ivory','Ivory trim and columns'],['sand','Limestone'],['navy','Navy ironwork'],['sage','Campus lawn'],['teal','Wayfinding teal'],['brass','Muted brass'],['clay','Oak joinery'],['steel','Zinc and frames'],['charcoal','Recesses'],['butter','Warm lights'],['sage','Garden foliage'],['charcoal','Garden soil'],['peach','Terracotta planters'],['white','Painted details'],['clay','Clay-red diploma ribbon']].map(([key,name]) => ({ name, color: rgb(P[key]) })),
   ];
   const textures = [
     await plasterTexture(P.cream, { size: 256 }),

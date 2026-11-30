@@ -242,6 +242,7 @@ export default async function make(row) {
   C(BUTTER, qx, 4.58, qz, 0.69, 0.10, { seg: 16, res: 0.08 });
   C(CLAY, qx, 5.22, qz, 0.44, 0.11, { seg: 12, res: 0.08 });
   taper(BRASS, qx, 5.50, qz, 0.42, 0.035, 0.56, 16);
+  B(MINT, qx, 5.62, qz, 0.72, 0.14, 0.24);
   C(MINT, qx, 5.77, qz, 0.11, 0.08, { seg: 10, res: 0.04 });
   taper(BUTTER, qx, 5.84, qz, 0.055, 0.006, 0.08, 10);
 
@@ -262,9 +263,12 @@ export default async function make(row) {
   C(IVORY, 2.635, 1.02, -1.20, 0.045, 0.018, { axis: 'x', seg: 8, res: 0.04 });
   for (let i = 0; i < 5; i++) B(NAVY, 2.625, 0.78 + i * 0.12, -1.20, 0.012, 0.025, 0.60);
   B(TEAL, 2.45, 1.43, -1.20, 0.34, 0.045, 0.88);
-  C(TEAL, 2.59, 1.63, -1.93, 0.035, 2.90, { seg: 8, res: 0.12 });
-  for (const y of [0.37, 1.32, 2.48]) B(STEEL, 2.60, y, -1.93, 0.07, 0.045, 0.10);
-  B(TEAL, 2.56, 3.06, -1.96, 0.10, 0.07, 0.15);
+  C(TEAL, 2.59, 1.02, -1.93, 0.035, 1.52, { seg: 8, res: 0.12 });
+  for (const y of [0.37, 1.02, 1.66]) B(STEEL, 2.60, y, -1.93, 0.07, 0.045, 0.10);
+  B(TEAL, 2.56, 1.75, -1.96, 0.10, 0.07, 0.15);
+  // The small rear plaque labels the low-temperature archive rooms.
+  B(TEAL, 1.60, 1.62, -2.11, 0.82, 0.29, 0.05);
+  art(ATLAS, [136, 344, 184, 64], 1.60, 1.62, -2.14, 0.74, 0.23, '-z');
 
   // Street-side bench, two planters and one discreet seed-exchange bin.
   for (const x of [-2.14, -1.45]) for (const z of [1.77, 2.05]) B(NAVY, x, 0.40, z, 0.055, 0.38, 0.055);
