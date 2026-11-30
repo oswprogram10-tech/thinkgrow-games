@@ -221,12 +221,12 @@
   avatar(id,host,target){
    const character=window.EduAvatars?.ready()?window.EduAvatars.create(id):null;
    if(character){const group=character.object;group.userData.character=character;
-    if(id!==host.state?.actor?.id&&target?.name){const tag=window.EduAvatars.nameTag(String(target.name));tag.position.y=2.8;group.add(tag);group.userData.tag=tag;}
+    if(id!==host.state?.actor?.id&&target?.name){const tag=window.EduAvatars.nameTag(String(target.name));tag.position.y=1.75;group.add(tag);group.userData.tag=tag;}
     this.players.set(id,group);this.scene.add(group);return group;}
    const material=color=>new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness:1});
-   const group=new T.Group(),body=new T.Mesh(new T.BoxGeometry(.45,.65,.35),material(0x4c805f));body.position.y=1.2;group.add(body);
-   const head=new T.Mesh(new T.SphereGeometry(.33,10,8),material(0xd4ab7d));head.position.y=2.05;group.add(head);
-   for(const x of [-.12,.12]){const leg=new T.Mesh(new T.BoxGeometry(.16,.65,.18),material(0x657d7f));leg.position.set(x,.55,0);group.add(leg);}
+   const group=new T.Group(),body=new T.Mesh(new T.BoxGeometry(.27,.39,.21),material(0x4c805f));body.position.y=.72;group.add(body);
+   const head=new T.Mesh(new T.SphereGeometry(.2,10,8),material(0xd4ab7d));head.position.y=1.24;group.add(head);
+   for(const x of [-.07,.07]){const leg=new T.Mesh(new T.BoxGeometry(.1,.39,.11),material(0x657d7f));leg.position.set(x,.33,0);group.add(leg);}
    this.players.set(id,group);this.scene.add(group);return group;
   }
   // (a character's geometry and materials are its loaded model's, shared: only its own name is disposed)
@@ -260,11 +260,12 @@
    const subject=host.personSubject?.(),held=subject&&this.players.get(subject.id);
    if(held){const P=window.EduPersonCamera,look=host.look;host.personActive=true;host.personSubjectId=subject.id;this.fitKey=null;
     if(!look.ready||look.subject!==subject.id){look.yaw=Number.isFinite(subject.heading)?subject.heading:Math.PI;look.pitch=-.18;look.ready=true;look.subject=subject.id;}
-    const pose=P.pose(look,held.position,this.blockFor(p),{maxDist:3,lift:.8}),at=held.position,room=(p.rooms?.length&&S.roomAt(p,at.x,at.z))||{x:0,z:0,width:p.width,depth:p.depth};
-    const keep=(v,c,h)=>Math.max(c-h+.3,Math.min(c+h-.3,v));pose.position.x=keep(pose.position.x,room.x,room.width/2);pose.position.z=keep(pose.position.z,room.z,room.depth/2);const ceiling=(p.height||3)-.25,behind=Math.hypot(pose.position.x-at.x,pose.position.z-at.z);pose.position.y=look.mode==='shoulder'&&behind<1.6?ceiling:Math.min(pose.position.y,ceiling); // (no room behind, by a wall: from over the head)
+    const pose=P.pose(look,held.position,this.blockFor(p),{maxDist:1.9,lift:.5}),at=held.position,room=(p.rooms?.length&&S.roomAt(p,at.x,at.z))||{x:0,z:0,width:p.width,depth:p.depth};
+    const keep=(v,c,h)=>Math.max(c-h+.3,Math.min(c+h-.3,v));pose.position.x=keep(pose.position.x,room.x,room.width/2);pose.position.z=keep(pose.position.z,room.z,room.depth/2);const ceiling=(p.height||3)-.25,behind=Math.hypot(pose.position.x-at.x,pose.position.z-at.z);const over=look.mode==='shoulder'&&behind<1;pose.position.y=over?ceiling:Math.min(pose.position.y,ceiling); // (no room behind, by a wall: from over the head,
+    if(over)pose.target.set(at.x+Math.sin(look.yaw)*.25,at.y+.6,at.z+Math.cos(look.yaw)*.25); // looking down at the character, kept mid-picture)
     this.camera.fov=pose.fov;this.camera.aspect=host.width/host.height;this.camera.near=.08;this.camera.far=200;this.camera.position.copy(pose.position);this.camera.lookAt(pose.target);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
     for(const part of this.cache.get(p.id).meshes)part.visible=true;
-    for(const player of this.players.values())if(player.userData.tag)window.EduAvatars.tagSize(player.userData.tag,.5); // (names, up close: smaller)
+    for(const player of this.players.values())if(player.userData.tag)window.EduAvatars.tagSize(player.userData.tag,.3); // (names, up close: smaller)
     if(look.mode==='first')held.visible=false; // (through its eyes: not the character itself)
     this.places(state.run.lesson,spaceId,host.interiorGoal,level);
     host.renderer.render(this.scene,this.camera);return true;}

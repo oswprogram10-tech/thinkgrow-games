@@ -702,7 +702,7 @@ test('eduworld person camera: keys turn with the camera; boxes in the way are fo
   assert.deepEqual(P.vector({ ...look, mode: 'top' }, 0, -1), [0, -1]);
   // dragging turns it; the pitch and the distance keep to their ranges
   P.drag(look, 100, 10000); assert.ok(look.pitch >= -1 && look.pitch <= .55);
-  P.wheel(look, 1e5); assert.equal(look.dist, 9);
+  P.wheel(look, 1e5); assert.equal(look.dist, 6);
   // a 2x2 box 4 high at (0, 5): a line through it at 1.8 high meets it 0.4 along; above it, or past it, nothing
   const block = P.blocker([{ x: 0, z: 5, w: 2, d: 2, angle: 0, bottom: 0, top: 4 }]);
   assert.ok(Math.abs(block({ x: 0, y: 1.8, z: 0 }, { x: 0, y: 1.8, z: 10 }) - .4) < 1e-9);
@@ -792,7 +792,7 @@ test('eduworld people: the people made to move are built in from roster.json and
     assert.equal(createHash('sha256').update(body).digest('hex'), s.glb.hash, p.id);
     assert.equal(s.libraryGroup, '인물', 'the room editor lists it with the people');
     assert.ok(s.indoorOnly && s.animated && s.category === 'prop' && s.replaces.length);
-    assert.ok(s.collision.height > 1.9 && s.collision.height < 3, p.id + ' stands under the 3-unit walls');
+    assert.ok(s.collision.height > 1.2 && s.collision.height < 2.1, p.id + ': their own height in metres (1 unit = 1 m), as the students and the furniture');
     // a file replaced by a new one (a held bag taken out) stays in the pack: lessons noted with the older pack ask for it
     for (const old of p.replaced || []) assert.ok(files['characters/npcs/' + old], old);
   }

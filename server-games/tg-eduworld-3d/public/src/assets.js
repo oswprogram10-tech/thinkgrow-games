@@ -225,9 +225,9 @@
 
   // People to talk with inside buildings (assets/eduworld-3d/npcs, made with Ara 3D Gen): rigged, with idle /
   // talk / wave clips (interior-view.js plays them). Only where the pack has the file (pack 2 on). Height: the
-  // model's own (metres) times 1.45, so an adult stands taller than a student (about 2.3) and under the 3-unit walls.
+  // model's own: 1 unit is 1 m, as for the students (about 1.4), the rooms and the furniture.
   // Indoors only: the town draws models as still copies, where a rigged one would stand with its arms out.
-  const NPC_SCALE = 1.45;
+  const NPC_SCALE = 1;
   // npc-list:begin (made by assets/eduworld-3d/npcs/tools/npc_list.mjs from roster.json; do not edit by hand)
   const npcs = [
     ["doctor","의사","의료·돌봄",1.86,"ew3d-npc-doctor-v1.glb",["의사"]],

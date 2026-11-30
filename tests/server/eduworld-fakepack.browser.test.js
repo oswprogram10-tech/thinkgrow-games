@@ -1393,6 +1393,7 @@ t('explore run: a student sees over the shoulder or through the eyes, walks the 
   const walk = async (ms) => { const a = await me(); await f.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', bubbles: true }))); await page.waitForTimeout(ms); await f.evaluate(() => document.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', bubbles: true }))); await page.waitForTimeout(1500); const b = await me(); return { dx: b.x - a.x, dz: b.z - a.z }; };
   // looking north at the start: ↑ goes north
   let step = await walk(900);
+  if (process.env.EDUWORLD_SHOTS) { await page.waitForTimeout(2500); await page.screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'town-shoulder.png') }); }
   assert.ok(step.dz < -1 && Math.abs(step.dx) < .3, JSON.stringify(step));
   // turned a quarter round to the right (dragging the picture): ↑ goes east
   { // (a real drag with the mouse: 261.8 px at 0.006 a pixel is a quarter turn)
