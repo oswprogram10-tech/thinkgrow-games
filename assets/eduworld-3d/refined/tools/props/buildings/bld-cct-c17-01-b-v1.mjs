@@ -234,8 +234,8 @@ export default async function make(row) {
   signAtlas('+z', 2.69, 0.42, 2.078, 0.27, 0.19, [0, 0, 256, 61]);
 
   // Service rear: exit door, condensers, wall pipes, drain runs and roofed wiring.
-  faceWindow('-z', -2.12, 1.43, -podium.back, 1.10, 1.20, [0, 160, 128, 96]);
-  faceWindow('-z', 2.12, 1.43, -podium.back, 1.10, 1.20, [128, 64, 128, 96]);
+  faceWindow('-z', -2.12, 1.43, -podium.back, 1.10, 1.20, [0, 160, 128, 96], { mullion: false });
+  faceWindow('-z', 2.12, 1.43, -podium.back, 1.10, 1.20, [128, 64, 128, 96], { mullion: false });
   faceBox('-z', 0, 1.10, -podium.back - 0.05, 1.02, 1.96, 0.09, M.ivory);
   faceBox('-z', 0, 1.10, -podium.back - 0.10, 0.86, 1.82, 0.025, M.teal);
   faceBox('-z', 0, 1.15, -podium.back - 0.13, 0.72, 0.035, 0.035, M.ivory);

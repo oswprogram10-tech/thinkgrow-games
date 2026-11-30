@@ -237,6 +237,19 @@ export default async function make(row) {
       transform(leaf, { rotZ: i % 2 ? 22 : -22, rotY: i * 45, about: [px, .36 * k, pz] });
     }
   };
+  // Round the existing low-segment cylinder profile without adding any vertices.
+  const produce = (material, x, y, z) => {
+    const radius = .092, halfHeight = .085;
+    const p = cylinder(material, x, y, z, radius, halfHeight * 2, { seg: 6, res: 2 });
+    const rings = [[0, -1], [.70, -.70], [1, -.20], [1, .20], [.70, .70], [0, 1]];
+    for (let i = 0; i < p.positions.length / 3; i++) {
+      const [r, height] = rings[Math.floor(i / 7)], angle = i % 7 / 6 * Math.PI * 2;
+      const nx = Math.cos(angle) * r, ny = height * radius / halfHeight, nz = Math.sin(angle) * r;
+      const length = Math.hypot(nx, ny, nz);
+      p.positions.splice(i * 3, 3, x + nx * radius, y + height * halfHeight, z + nz * radius);
+      p.normals.splice(i * 3, 3, nx / length, ny / length, nz / length);
+    }
+  };
   function crate(x, y, z, width = .69, depth = .37, kind = 'fruit') {
     const height = .28;
     box(wood, x, y + .035, z, width, .07, depth);
@@ -246,8 +259,8 @@ export default async function make(row) {
     }
     for (let i = 0; i < 4; i++) {
       const xx = x - width * .33 + i * width * .22;
-      const color = kind === 'greens' ? M.leaf : i % 2 ? M.butter : M.peach;
-      cylinder(color, xx, y + .27, z, .092, .17, { seg: 6, res: 2 });
+      const color = kind === 'greens' ? M['leaf shadow'] : i % 2 ? M.butter : M.clay;
+      produce(color, xx, y + .27, z);
       if (i === 1) box(M['leaf shadow'], xx + .012, y + .37, z, .075, .035, .045);
     }
     box(M.ivory, x + width * .20, y + .15, z + depth / 2 + .022, .18, .095, .014);
@@ -258,7 +271,7 @@ export default async function make(row) {
   }
   crate(1.96, .925, 3.44, .58, .44, 'fruit');
   crate(2.60, .925, 3.44, .58, .44, 'greens');
-  pot(-4.58, 4.05, .85); pot(4.63, 4.02, .95);
+  pot(-4.68, 4.05, .85); pot(4.63, 4.02, .95);
 
   // A slatted resting bench and a supported folding market board.
   for (const x of [3.42, 4.32]) {
@@ -296,6 +309,8 @@ export default async function make(row) {
   for (let i = 0; i < 4; i++) rear.box(M.steel, -1.39, 1.31 + i * .115, .292, .22, .03, .02);
   for (const u of [-2.09, -1.33]) rear.box(M.steel, u, 1.12, .13, .06, .08, .28);
   rear.box(M.steel, -1.70, 1.10, .11, 1.17, .055, .06);
+  rear.box(M.sand, -1.08, .70, .035, .045, 1.20, .07);
+  rear.box(M.sand, -1.15, 1.28, .035, .22, .045, .07);
   rear.box(M.sand, -3.94, 1.42, .08, .41, .64, .15);
   rear.box(M.steel, -3.94, 1.52, .164, .28, .16, .025);
   rear.box(M.charcoal, -3.94, 1.52, .18, .17, .075, .012);
@@ -307,9 +322,12 @@ export default async function make(row) {
     atlasPanel(labels, [128, 192, 64, 32], x, .44, 3.191, .28, .14);
   }
   for (const [x, z] of [[-4.89, -4.13], [4.89, -4.13], [4.89, 2.75]]) {
+    const rearPipe = z < 0;
     cylinder(M.steel, x, 1.98, z, .040, 3.80, { seg: 8, res: 5 });
-    cylinder(M.steel, x, .13, z + .035, .043, .16, { axis: 'z', seg: 8, res: 5 });
-    for (const y of [.49, 2.0, 3.48]) box(M.navy, x, y, z, .105, .045, .10);
+    cylinder(M.steel, x, .13, z + (rearPipe ? -.035 : .035), .043, .16, { axis: 'z', seg: 8, res: 5 });
+    for (const y of [.49, 2.0, 3.48]) box(M.navy, x, y, rearPipe ? -4.06 : 2.69, .105, .045, .24);
+    if (rearPipe) cylinder(M.steel, x, 3.89, -4.21, .040, .18, { axis: 'z', seg: 8, res: 5 });
+    box(M.charcoal, x, .015, rearPipe ? -4.21 : 2.85, .24, .03, .18);
   }
   for (const x of [-3.18, 3.18]) {
     const z = -2.72, surface = eave + rise * (1 - Math.abs(z - roofZ) / (roofD / 2));
