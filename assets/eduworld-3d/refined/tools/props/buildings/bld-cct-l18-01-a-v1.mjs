@@ -100,9 +100,24 @@ async function plantGlass() {
     <g stroke="${h(P.ivory)}" stroke-width="2" opacity=".5"><path d="M55 147L39 137M178 140L160 118M183 121L207 107"/></g>
     <path d="M151 0V39M148 0V39M144 40H166L162 58H148Z" stroke="${h(P.brass)}" fill="${h(P.clay)}" stroke-width="2"/>
     <path d="M154 41Q131 17 142 15Q162 18 154 41ZM154 42Q160 16 176 21Q177 37 154 42Z" fill="${h(P.sage)}"/>
-    <path d="M15 0H39L217 226V256H207Z" fill="${h(P.white)}" opacity=".16"/>
-    <path d="M105 0H116L256 176V191Z" fill="${h(P.ivory)}" opacity=".10"/>
     <path d="M25 193H73V201H25ZM151 190H201V198H151Z" fill="${h(P.ivory)}" opacity=".8"/>
+    <!-- The right-hand window is a contrasting herb and cactus display; both panels share one texture. -->
+    <image x="128" width="128" height="256" href="data:${base.mime};base64,${base.data.toString('base64')}" preserveAspectRatio="none"/>
+    <path d="M138 181H246V189H138ZM145 189V242M239 189V242M138 234H246" fill="${h(P.brass)}" stroke="${h(P.brass)}" stroke-width="4"/>
+    <path d="M144 158H177L173 181H148ZM202 155H239L234 181H207ZM167 216H201L196 234H172Z" fill="${h(P.clay)}"/>
+    <g fill="${h(P.sage)}" stroke="${h(P.teal)}" stroke-width="3">
+      <path d="M212 156V81Q212 67 222 67Q232 67 232 81V157ZM212 119H202Q192 119 192 109V94Q192 86 199 86Q206 86 206 94V105H212Z"/>
+      <path d="M230 135H239Q249 135 249 125V109Q249 101 242 101Q236 101 236 109V121H230Z"/>
+    </g>
+    <path d="M222 78V150M199 97V109M242 113V125" stroke="${h(P.mint)}" fill="none" stroke-width="3"/>
+    <path d="M160 159V111M185 217V187" fill="none" stroke="${h(P.teal)}" stroke-width="3"/>
+    <g fill="${h(P.teal)}"><ellipse cx="148" cy="142" rx="12" ry="7" transform="rotate(26 148 142)"/><ellipse cx="170" cy="129" rx="12" ry="7" transform="rotate(-24 170 129)"/><ellipse cx="153" cy="116" rx="11" ry="7" transform="rotate(36 153 116)"/>
+      <ellipse cx="176" cy="205" rx="11" ry="5" transform="rotate(30 176 205)"/><ellipse cx="193" cy="195" rx="11" ry="5" transform="rotate(-30 193 195)"/></g>
+    <g fill="${h(P.sage)}"><ellipse cx="171" cy="149" rx="11" ry="7" transform="rotate(-28 171 149)"/><ellipse cx="160" cy="107" rx="6" ry="10"/><ellipse cx="184" cy="185" rx="6" ry="10"/></g>
+    <path d="M160 0V57M143 57H179L172 78H150Z" fill="${h(P.clay)}" stroke="${h(P.brass)}" stroke-width="2"/>
+    <path d="M156 60Q137 35 144 30Q161 34 156 60ZM162 60Q166 33 179 39Q181 53 162 60Z" fill="${h(P.sage)}"/>
+    <path d="M141 192H174V200H141ZM205 192H239V200H205Z" fill="${h(P.ivory)}" opacity=".85"/>
+    <path d="M13 0H24L116 228V256H108ZM138 0H149L250 226V256H242Z" fill="${h(P.white)}" opacity=".16"/>
   </svg>`, 256, 256);
 }
 
@@ -150,7 +165,10 @@ export default async function make(row) {
     const facing = s > 0 ? '+x' : '-x';
     for (let i = 0; i < 6; i++) {
       const z = -2.62 + i * 1.045;
+      const first = allParts().length;
       windowPane(s * wallX, 1.71, z, 1.015, 2.18, facing, true, i % 2 === 1, true);
+      const pane = allParts()[first];
+      for (let k = 0; k < pane.uvs.length; k += 2) pane.uvs[k] = pane.uvs[k] / 2 + (i % 3 === 1 ? .5 : 0);
     }
     for (let i = 0; i <= 6; i++) box(M.ivory, s * (wallX + .028), 1.71, -3.1425 + i * 1.045, .06, 2.28, .05);
     for (const y of [.595, 2.825]) box(M.ivory, s * (wallX + .028), y, -.0075, .06, .045, 6.32);
@@ -159,11 +177,18 @@ export default async function make(row) {
     box(M.ivory, s * 3.58, .57, .03, .15, .07, 6.62);
   }
   for (const [z, facing] of [[front, '+z'], [back, '-z']]) {
-    for (const x of [-2.93, -1.76, 1.76, 2.93]) windowPane(x, 1.71, z, 1.055, 2.18, facing, true, x < 0);
+    for (const x of [-2.93, -1.76, 1.76, 2.93]) {
+      const first = allParts().length;
+      windowPane(x, 1.71, z, 1.055, 2.18, facing, true, x < 0);
+      const pane = allParts()[first];
+      for (let k = 0; k < pane.uvs.length; k += 2) pane.uvs[k] = pane.uvs[k] / 2 + (Math.abs(x) > 2 ? .5 : 0);
+    }
     if (facing === '+z') {
       for (const x of [-.945, .945]) windowPane(x, 1.71, z, .42, 2.18, facing, false);
     } else {
+      const first = allParts().length;
       windowPane(0, 1.71, z, 2.28, 2.18, facing, true);
+      for (let k = 0; k < allParts()[first].uvs.length; k += 2) allParts()[first].uvs[k] *= .5;
     }
     box(M.ivory, 0, 2.88, z, 7.14, .12, .12);
     for (const x of [-3.51, 3.51]) box(M.ivory, x, 1.72, z, .1, 2.38, .1);
@@ -180,7 +205,7 @@ export default async function make(row) {
     }
     face(M.mint, [[x0, y0 - .045, z0], [x1, y1 - .045, z0], [x1, y1 - .045, z1], [x0, y0 - .045, z1]]);
     for (const [z, sign] of [[front + .005, 1], [back - .005, -1]]) {
-      face(M.ivory, [[x0, 2.88, z], [x1, 2.88, z], [x1, y1 - .045, z], [x0, y0 - .045, z]], sign < 0);
+      face(M.ivory, [[x0, 2.82, z], [x1, 2.82, z], [x1, y1 - .045, z], [x0, y0 - .045, z]], sign < 0);
     }
     // Each rib has a front face and a top face, with the crown exactly at the catalog height.
     for (const z of [-3.47, -2.315, -1.16, -.005, 1.15, 2.305, 3.46]) {
@@ -204,12 +229,13 @@ export default async function make(row) {
   for (const [z, facing] of [[front + .019, '+z'], [back - .019, '-z']]) {
     for (const x of [-1.62, 1.62]) windowPane(x, 3.40, z, 1.08, .36, facing, false);
     const s = facing === '+z' ? 1 : -1;
-    cylinder(M.teal, 0, 3.46, z + s * .035, .245, .035, { axis: 'z', seg: 12, res: 2 });
-    for (let i = 0; i < 6; i++) {
-      const a = i * Math.PI / 3;
-      cylinder(M.ivory, Math.sin(a) * .108, 3.46 + Math.cos(a) * .108, z + s * .059, .062, .02, { axis: 'z', seg: 6, res: 2 });
-    }
-    cylinder(M.butter, 0, 3.46, z + s * .074, .064, .022, { axis: 'z', seg: 8, res: 2 });
+    cylinder(M.teal, 0, 3.46, z + s * .006, .245, .045, { axis: 'z', seg: 12, res: 2 });
+    const points = Array.from({ length: 12 }, (_, i) => {
+      const angle = s * i * Math.PI / 6;
+      return [Math.cos(angle) * .214, 3.46 + Math.sin(angle) * .214, z + s * .030];
+    });
+    const badge = face(M.signs, points);
+    badge.uvs = points.flatMap(p => [(61 + p[0] / .214 * 41) / 512, (46 - (p[1] - 3.46) / .214 * 41) / 256]);
   }
 
   // Operable glazed roof vents rest on the slope; their high edges stay below the existing crown.
@@ -266,7 +292,18 @@ export default async function make(row) {
   }
   roundedBox(M.wood, -2.33, .79, 3.565, .77, .78, .055, .02, soft);
   print('guide', -2.33, .79, 3.595, .69, .66);
-  pot(-3.24, .12, 3.43, .13, .22, .48);
+  pot(-3.24, .12, 3.43, .13, .22, .29);
+  for (const [i, dx, y] of [[0, -.12, .66], [1, .08, .72], [2, .02, .57]]) {
+    box(M.teal, -3.24 + dx, (y + .34) / 2, 3.43, .014, y - .34, .014);
+    const points = Array.from({ length: 12 }, (_, k) => {
+      const a = k * Math.PI / 6, r = k % 2 ? .040 : .075;
+      return [-3.24 + dx + Math.cos(a) * r, y + Math.sin(a) * r, 3.448];
+    });
+    face(i === 1 ? M.blush : M.butter, points);
+    face(i === 1 ? M.blush : M.butter, points.map(p => [p[0], p[1], p[2] - .008]), true);
+    const centre = Array.from({ length: 8 }, (_, k) => [-3.24 + dx + Math.cos(k * Math.PI / 4) * .022, y + Math.sin(k * Math.PI / 4) * .022, 3.451]);
+    face(M.brass, centre);
+  }
 
   // Rear maintenance entrance, potting shelf, rainwater barrel, AC and separated-waste bin.
   box(M.teal, -1.62, 1.22, back - .04, .87, 2.12, .085);
@@ -284,6 +321,12 @@ export default async function make(row) {
   cylinder(M.teal, 2.48, .78, -3.385, .215, .065, { seg: 10, res: 2 });
   for (const y of [.27, .60]) cylinder(M.ivory, 2.48, y, -3.385, .205, .026, { seg: 10, caps: false, res: 2 });
   box(M.brass, 2.48, .27, -3.59, .06, .045, .04);
+  // Collection pipe follows the rear wall and empties into the barrel, clear of the AC fan.
+  box(M.teal, 3.47, 2.87, -3.37, .38, .065, .07);
+  box(M.teal, 3.32, 1.89, -3.40, .06, 1.98, .06);
+  box(M.teal, 2.90, .90, -3.40, .90, .06, .06);
+  box(M.teal, 2.48, .85, -3.40, .06, .13, .06);
+  for (const y of [1.20, 2.56]) box(M.steel, 3.32, y, -3.29, .12, .045, .27);
   roundedBox(M.mint, 1.40, .42, -3.38, .40, .60, .36, .025, soft);
   roundedBox(M.teal, 1.40, .735, -3.38, .44, .075, .40, .025, soft);
   print('recycling', 1.40, .43, -3.563, .24, .23, '-z');

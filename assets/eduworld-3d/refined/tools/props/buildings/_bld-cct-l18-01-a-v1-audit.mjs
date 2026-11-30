@@ -19,4 +19,7 @@ const result = { file: file.pathname, bytes: buffer.length, KB: +(buffer.length 
   size: { w: bounds.max[0] - bounds.min[0], d: bounds.max[2] - bounds.min[2], h: bounds.max[1] - bounds.min[1] },
   textures, opaque: gltf.materials.every(m => !m.alphaMode || m.alphaMode === 'OPAQUE') };
 console.log(JSON.stringify(result, null, 2));
-if (points > 10000 || buffer.length > 450 * 1024 || textures.length > 6 || !result.opaque) process.exitCode = 1;
+const expectedMin = [-3.75, 0, -3.615], expectedMax = [3.75, 4.1016, 3.615];
+const correctBounds = expectedMin.every((v, i) => Math.abs(bounds.min[i] - v) < .0001) && expectedMax.every((v, i) => Math.abs(bounds.max[i] - v) < .0001);
+const correctTextures = textures.every((t, i) => t.width <= (i === 5 ? 512 : 256) && t.height <= 256 && t.channels === 3);
+if (points > 10000 || buffer.length > 450 * 1024 || textures.length > 6 || !result.opaque || !correctBounds || !correctTextures) process.exitCode = 1;

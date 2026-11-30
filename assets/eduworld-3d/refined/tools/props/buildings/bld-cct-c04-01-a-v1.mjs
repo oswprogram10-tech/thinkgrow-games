@@ -122,6 +122,7 @@ export default async function make(row) {
 
   // Four tiled, thick hip planes meet at a short ridge, with eaves overhanging the walls.
   hipRoof(ROOF, 0, 3.02, 0, W, D, 0.42);
+  box(ROOF, 0, 3.455, 0, 1.16, 0.06, 0.14, { uv: 0.35 });
 
   // Face helpers use the catalogue entrance plane: all frontage detail stays inside the footprint.
   const F = (u, y, off = 0) => [u, y, wallFront + off];

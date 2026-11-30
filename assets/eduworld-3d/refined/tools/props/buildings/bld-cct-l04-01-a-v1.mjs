@@ -1,134 +1,217 @@
-import { registry, base, ctx, hip, box, cylinder, decal } from './_gH.mjs';
-import { drawing } from '../../style.mjs';
+// 철도박물관 · A · 기본형
+// A low, broad neighbourhood museum: keep the original single rectangular body,
+// its one long hipped roof, and the shallow columned porch on the +z front.
+import { registry, base, hip, box, roundedBox, cylinder, decal, transform } from './_gH.mjs';
+import { woodTexture, drawing } from '../../style.mjs';
 
-// 철도박물관: preserve the original single-storey, twin-hipped-roof massing and its columned front.
-// The opaque display windows show a small rail exhibit, with a welcoming entry and lived-in museum details.
+const rgb = (c) => [...c.map((v) => v / 255), 1];
+
+function pixel(mat, x, y, z, w, h, facing, rect, aw = 512, ah = 512) {
+  const p = decal(mat, x, y, z, w, h, facing);
+  p.uvs = [rect[0] / aw, (rect[1] + rect[3]) / ah, (rect[0] + rect[2]) / aw, (rect[1] + rect[3]) / ah,
+    (rect[0] + rect[2]) / aw, rect[1] / ah, rect[0] / aw, rect[1] / ah];
+  return p;
+}
+
 export default async function make(row) {
-  const { w: W, d: D, h: H } = row, R = registry();
+  const { w: W, d: D, h: H } = row;
+  const R = registry();
   await base(R, { wall: [231, 225, 205], roof: [105, 125, 132], seed: 46 });
-  R.color('doorDeep', [75, 117, 121]);
-  const M = R.id, eave = 2.82, roofRise = H - eave, ex = row.entrance.x, doorZ = row.entrance.z;
+  await R.tex('oak joinery', woodTexture('oak', { size: 128, marks: false, seed: 46 }));
 
+  const P = {
+    ink: [70, 72, 78], dark: [77, 91, 96], doorDeep: [75, 117, 121],
+    trim: [250, 246, 236], wood: [190, 150, 112], leaf: [146, 190, 138],
+    leaf2: [120, 168, 120], glow: [255, 240, 190], brass: [206, 176, 112],
+  };
+  for (const [k, c] of Object.entries(P)) R.color(k, c);
+  const M = R.id;
+
+  // One compact atlas keeps the museum name, opaque exhibit scenes, posters and
+  // small wayfinding marks readable without adding extra textures.
   const atlas = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
     <rect width="512" height="512" fill="#f3ead3"/>
-    <g transform="translate(0,0)"><rect x="4" y="4" width="504" height="92" rx="10" fill="#527b7d"/><rect x="11" y="11" width="490" height="78" rx="7" fill="none" stroke="#f5e5b8" stroke-width="4"/>
-      <circle cx="54" cy="50" r="30" fill="#e8d6a5"/><circle cx="54" cy="50" r="21" fill="#527b7d"/><circle cx="54" cy="50" r="12" fill="#e8d6a5"/><path d="M26 50h56M54 22v56" stroke="#f4ead1" stroke-width="4"/>
-      <text x="292" y="62" font-family="WenQuanYi Zen Hei" font-size="47" font-weight="bold" fill="#fff7df" text-anchor="middle">철도박물관</text></g>
-    <g transform="translate(0,112)"><rect width="138" height="148" rx="7" fill="#d6e7e8"/><path d="M0 0h138v20H0z" fill="#79979a"/><path d="M13 34h112v89H13z" fill="#f7efd9" stroke="#b29466" stroke-width="5"/>
-      <path d="M24 99h90" stroke="#8d704e" stroke-width="6"/><path d="M30 81h67v13H30z" fill="#b66f4e"/><path d="M42 55h36v25H42z" fill="#668d91"/><circle cx="45" cy="101" r="13" fill="#485d63"/><circle cx="82" cy="101" r="13" fill="#485d63"/><circle cx="45" cy="101" r="6" fill="#d6c79f"/><circle cx="82" cy="101" r="6" fill="#d6c79f"/><path d="M100 42v37M110 42v37" stroke="#9c7651" stroke-width="5"/><circle cx="105" cy="35" r="9" fill="#f0d27e"/><text x="69" y="140" font-family="WenQuanYi Zen Hei" font-size="14" fill="#52696a" text-anchor="middle">옛 기차 모형</text></g>
-    <g transform="translate(144,112)"><rect width="138" height="148" rx="7" fill="#dbe9e8"/><path d="M0 0h138v20H0z" fill="#79979a"/><rect x="13" y="35" width="112" height="87" rx="4" fill="#f4eedc" stroke="#a18460" stroke-width="5"/>
-      <path d="M27 91h82v16H27z" fill="#426b70"/><path d="M38 67h42v24H38z" fill="#557d83"/><path d="M80 75h18l12 16H80z" fill="#557d83"/><circle cx="48" cy="108" r="11" fill="#554f49"/><circle cx="91" cy="108" r="11" fill="#554f49"/><circle cx="48" cy="108" r="5" fill="#dfcfaa"/><circle cx="91" cy="108" r="5" fill="#dfcfaa"/><path d="M52 60v-9h13v9" fill="#a9684f"/><text x="69" y="140" font-family="WenQuanYi Zen Hei" font-size="14" fill="#52696a" text-anchor="middle">증기기관차 전시</text></g>
-    <g transform="translate(288,112)"><rect width="104" height="148" rx="6" fill="#fff7e7" stroke="#9c8260" stroke-width="4"/><rect x="8" y="8" width="88" height="78" fill="#c9dfe2"/><path d="M16 68h74v10H16z" fill="#697f7f"/><path d="M23 49h42v19H23z" fill="#a85f4e"/><circle cx="35" cy="72" r="8" fill="#4e5a5c"/><circle cx="66" cy="72" r="8" fill="#4e5a5c"/><text x="52" y="110" font-family="WenQuanYi Zen Hei" font-size="17" fill="#5c5142" text-anchor="middle">기차의 역사</text><text x="52" y="133" font-family="WenQuanYi Zen Hei" font-size="13" fill="#7a6b56" text-anchor="middle">작은 전시실</text></g>
-    <g transform="translate(398,112)"><rect width="110" height="148" rx="6" fill="#f8f2e4" stroke="#668488" stroke-width="4"/><rect x="7" y="7" width="96" height="134" rx="4" fill="none" stroke="#d5c69e" stroke-width="2"/><text x="55" y="38" font-family="WenQuanYi Zen Hei" font-size="20" fill="#557579" text-anchor="middle">관람 안내</text><path d="M20 51h70" stroke="#d2bd8d" stroke-width="3"/><text x="55" y="77" font-family="WenQuanYi Zen Hei" font-size="16" fill="#62594d" text-anchor="middle">09:00 - 18:00</text><text x="55" y="103" font-family="WenQuanYi Zen Hei" font-size="15" fill="#62594d" text-anchor="middle">월요일 휴관</text><text x="55" y="128" font-family="WenQuanYi Zen Hei" font-size="14" fill="#a35d52" text-anchor="middle">어린이 환영</text></g>
-    <g transform="translate(0,272)"><rect width="110" height="220" rx="7" fill="#91b6ad"/><rect x="7" y="7" width="96" height="205" rx="5" fill="none" stroke="#f7efd9" stroke-width="3"/><path d="M18 153h74" stroke="#f5e8c5" stroke-width="5"/><path d="M23 149l20-40 18 40M56 149l18-54 17 54" fill="#6e967d"/><text x="55" y="183" font-family="WenQuanYi Zen Hei" font-size="16" fill="#fff7df" text-anchor="middle">기차의 역사</text><text x="55" y="204" font-family="WenQuanYi Zen Hei" font-size="13" fill="#fff7df" text-anchor="middle">철길 따라 추억 여행</text></g>
-    <g transform="translate(116,272)"><rect width="110" height="220" rx="7" fill="#e4c98e"/><rect x="7" y="7" width="96" height="205" rx="5" fill="none" stroke="#fff7df" stroke-width="3"/><circle cx="55" cy="80" r="37" fill="#557579"/><circle cx="55" cy="80" r="24" fill="#e4c98e"/><circle cx="55" cy="80" r="11" fill="#557579"/><path d="M18 80h74M55 43v74" stroke="#fff2d4" stroke-width="5"/><text x="55" y="157" font-family="WenQuanYi Zen Hei" font-size="15" fill="#4e625f" text-anchor="middle">어린이 전시관</text><text x="55" y="183" font-family="WenQuanYi Zen Hei" font-size="13" fill="#4e625f" text-anchor="middle">칙칙폭폭!</text></g>
-    <g transform="translate(232,284)"><rect width="136" height="76" rx="6" fill="#f7f0df" stroke="#68868a" stroke-width="4"/><text x="68" y="32" font-family="WenQuanYi Zen Hei" font-size="17" fill="#547579" text-anchor="middle">철도 유물 소장</text><text x="68" y="58" font-family="WenQuanYi Zen Hei" font-size="16" fill="#775c43" text-anchor="middle">기증 · 보존 · 전시</text></g>
-    <g transform="translate(376,284)"><rect width="124" height="78" rx="6" fill="#f6f1e5" stroke="#809798" stroke-width="4"/><text x="62" y="32" font-family="WenQuanYi Zen Hei" font-size="17" fill="#526f74" text-anchor="middle">번호판</text><text x="62" y="61" font-family="WenQuanYi Zen Hei" font-size="25" fill="#665c4c" text-anchor="middle">12-3</text></g>
-    <g transform="translate(232,372)"><rect width="268" height="120" rx="7" fill="#53676b"/><rect x="8" y="8" width="252" height="104" rx="5" fill="none" stroke="#e7d6a9" stroke-width="3"/><text x="134" y="39" font-family="WenQuanYi Zen Hei" font-size="21" fill="#f5e7c4" text-anchor="middle">오늘의 관람 안내</text><path d="M22 51h224" stroke="#a9b9ad" stroke-width="2"/><text x="134" y="79" font-family="WenQuanYi Zen Hei" font-size="18" fill="#fff6dd" text-anchor="middle">옛 역과 기차 이야기</text><text x="134" y="103" font-family="WenQuanYi Zen Hei" font-size="15" fill="#e8d79f" text-anchor="middle">가족 관람 · 무료 입장</text></g>
+    <rect x="4" y="4" width="504" height="92" rx="10" fill="#527b7d" stroke="#f5e5b8" stroke-width="4"/>
+    <circle cx="54" cy="50" r="30" fill="#e8d6a5"/><circle cx="54" cy="50" r="21" fill="#527b7d"/><circle cx="54" cy="50" r="12" fill="#e8d6a5"/>
+    <path d="M26 50h56M54 22v56" stroke="#fff7df" stroke-width="4"/>
+    <text x="294" y="62" font-family="WenQuanYi Zen Hei" font-size="47" font-weight="bold" fill="#fff7df" text-anchor="middle">철도박물관</text>
+    <g transform="translate(0 112)"><rect width="178" height="160" rx="7" fill="#d6e7e8"/><path d="M0 0h178v20H0z" fill="#79979a"/>
+      <rect x="14" y="35" width="150" height="86" fill="#f7efd9" stroke="#b29466" stroke-width="5"/>
+      <path d="M25 101h128M32 83h94v13H32z" fill="#b66f4e"/><path d="M45 56h38v25H45z" fill="#668d91"/>
+      <circle cx="51" cy="103" r="13" fill="#485d63"/><circle cx="108" cy="103" r="13" fill="#485d63"/><circle cx="51" cy="103" r="6" fill="#d6c79f"/><circle cx="108" cy="103" r="6" fill="#d6c79f"/>
+      <path d="M127 43v38M140 43v38" stroke="#9c7651" stroke-width="5"/><circle cx="133" cy="36" r="9" fill="#f0d27e"/>
+      <text x="89" y="146" font-family="WenQuanYi Zen Hei" font-size="15" fill="#52696a" text-anchor="middle">옛 기차 모형</text></g>
+    <g transform="translate(186 112)"><rect width="178" height="160" rx="7" fill="#dbe9e8"/><path d="M0 0h178v20H0z" fill="#79979a"/>
+      <rect x="14" y="35" width="150" height="86" rx="4" fill="#f4eedc" stroke="#a18460" stroke-width="5"/>
+      <path d="M27 91h111v16H27z" fill="#426b70"/><path d="M38 67h42v24H38zM80 75h20l12 16H80z" fill="#557d83"/>
+      <circle cx="49" cy="108" r="11" fill="#554f49"/><circle cx="104" cy="108" r="11" fill="#554f49"/><circle cx="49" cy="108" r="5" fill="#dfcfaa"/><circle cx="104" cy="108" r="5" fill="#dfcfaa"/>
+      <path d="M53 60v-9h13v9" fill="#a9684f"/><text x="89" y="146" font-family="WenQuanYi Zen Hei" font-size="15" fill="#52696a" text-anchor="middle">증기기관차 전시</text></g>
+    <g transform="translate(372 112)"><rect width="136" height="160" rx="6" fill="#fff7e7" stroke="#9c8260" stroke-width="4"/><rect x="10" y="10" width="116" height="78" fill="#c9dfe2"/>
+      <path d="M17 72h101v10H17zM27 51h54v20H27z" fill="#a85f4e"/><circle cx="41" cy="76" r="8" fill="#4e5a5c"/><circle cx="88" cy="76" r="8" fill="#4e5a5c"/>
+      <text x="68" y="113" font-family="WenQuanYi Zen Hei" font-size="18" fill="#5c5142" text-anchor="middle">기차의 역사</text><text x="68" y="138" font-family="WenQuanYi Zen Hei" font-size="14" fill="#7a6b56" text-anchor="middle">작은 전시실</text></g>
+    <g transform="translate(0 288)"><rect width="238" height="102" rx="7" fill="#91b6ad" stroke="#f7efd9" stroke-width="4"/><text x="119" y="39" font-family="WenQuanYi Zen Hei" font-size="20" fill="#fff7df" text-anchor="middle">기차의 역사</text><text x="119" y="70" font-family="WenQuanYi Zen Hei" font-size="16" fill="#fff7df" text-anchor="middle">철길 따라 추억 여행</text><path d="M33 84h172" stroke="#f5e8c5" stroke-width="5"/></g>
+    <g transform="translate(250 288)"><rect width="124" height="102" rx="7" fill="#f6f1e5" stroke="#809798" stroke-width="4"/><text x="62" y="40" font-family="WenQuanYi Zen Hei" font-size="17" fill="#526f74" text-anchor="middle">번호판</text><text x="62" y="78" font-family="WenQuanYi Zen Hei" font-size="27" fill="#665c4c" text-anchor="middle">12-3</text></g>
+    <g transform="translate(386 288)"><rect width="122" height="102" rx="7" fill="#53676b" stroke="#e7d6a9" stroke-width="4"/><text x="61" y="36" font-family="WenQuanYi Zen Hei" font-size="16" fill="#f5e7c4" text-anchor="middle">관람 안내</text><text x="61" y="63" font-family="WenQuanYi Zen Hei" font-size="15" fill="#fff6dd" text-anchor="middle">09:00 - 18:00</text><text x="61" y="87" font-family="WenQuanYi Zen Hei" font-size="13" fill="#e8d79f" text-anchor="middle">월요일 휴관</text></g>
+    <g transform="translate(0 404)"><rect width="168" height="92" rx="7" fill="#e4c98e"/><text x="84" y="34" font-family="WenQuanYi Zen Hei" font-size="16" fill="#4e625f" text-anchor="middle">어린이 전시관</text><path d="M24 72h120M84 42v43" stroke="#557579" stroke-width="6"/><circle cx="84" cy="47" r="18" fill="none" stroke="#557579" stroke-width="5"/></g>
+    <g transform="translate(178 404)"><rect width="160" height="92" rx="7" fill="#f7f0df" stroke="#68868a" stroke-width="4"/><text x="80" y="37" font-family="WenQuanYi Zen Hei" font-size="17" fill="#547579" text-anchor="middle">철도 유물 소장</text><text x="80" y="67" font-family="WenQuanYi Zen Hei" font-size="15" fill="#775c43" text-anchor="middle">기증 · 보존 · 전시</text></g>
+    <g transform="translate(348 404)"><rect width="160" height="92" rx="7" fill="#dbe9e8" stroke="#809798" stroke-width="4"/><text x="80" y="39" font-family="WenQuanYi Zen Hei" font-size="18" fill="#526f74" text-anchor="middle">관람중</text><text x="80" y="70" font-family="WenQuanYi Zen Hei" font-size="15" fill="#665c4c" text-anchor="middle">가족 환영</text></g>
   </svg>`;
-  await R.tex('atlas', drawing(atlas, 512, 512));
+  await R.tex('museum atlas', drawing(atlas, 512, 512));
 
-  // Exact footprint pad and inset warm plaster walls; twin hipped roof ridges match the source silhouette.
-  box(M.conc, 0, 0.05, 0, W, 0.1, D, { uv: 1.5, res: 0.9 });
-  const G = ctx(R, W, D, H, row.entrance, { inset: 0.3, front: 0.4 }), B = G.B;
-  G.body(M.wall, eave, 0.82, 1.8);
-  box(M.sand, 0, 0.19, 0, W - 0.12, 0.18, D - 0.12, { uv: 1, res: 0.8 });
-  for (const sx of [-1, 1]) hip(M.roof, M.roofedge, sx * W / 4, eave, 0, W / 2, D, roofRise, { uv: 1.45, rl: D - W / 2 });
-  // A pale eave bead defines the two original roof planes.
-  for (const sx of [-1, 1]) {
-    box(M.trim, sx * W / 4, eave - 0.02, D / 2 - 0.035, W / 2 - 0.04, 0.075, 0.05);
+  const eave = 2.90;
+  const frontWall = 2.78;
+  const backWall = -2.86;
+  const frontEdge = row.entrance.z;
+
+  // Pad, low stone plinth and the original broad single volume.
+  box(M.conc, 0, 0.06, 0, W, 0.12, D, { uv: 1.6, res: 0.9 });
+  box(M.sand, 0, 0.19, 0, W - 0.18, 0.18, D - 0.18, { uv: 1.0 });
+  box(M.wall, 0, (0.27 + frontWall) / 2, (backWall + frontWall) / 2, W - 0.40, frontWall - 0.27, frontWall - backWall, { uv: 2, res: 1.1 });
+  box(M.trim, 0, frontWall + 0.04, 0, W - 0.26, 0.12, D - 0.28);
+  for (const x of [-W / 2 + 0.24, W / 2 - 0.24]) box(M.trim, x, 1.52, frontWall + 0.02, 0.14, 2.42, 0.08);
+
+  // The reviewer specifically asked for one long hipped roof. The ridge runs
+  // along x over the whole rectangular body, with no valley in the middle.
+  hip(M.roof, M.roofedge, 0, eave, 0, W, D, H - eave, { uv: 1.55, rl: W * 0.54 });
+  box(M.roofedge, 0, H - 0.035, 0, W * 0.54 + 0.10, 0.07, 0.12);
+
+  // Front shallow portico: slim columns, flat canopy, and the entrance exactly
+  // on the supplied +z approach. Everything stays within the source envelope
+  // except for this same modest porch projection.
+  const postZ = 3.10;
+  for (const x of [-3.42, -1.15, 1.15, 3.42]) {
+    box(M.trim, x, 1.43, postZ, 0.14, 2.52, 0.14);
+    box(M.sand, x, 0.18, postZ, 0.28, 0.16, 0.28);
+    box(M.trim, x, 2.68, postZ, 0.26, 0.14, 0.25);
+  }
+  box(M.sage, 0, 2.80, 3.30, 7.28, 0.16, 0.425);
+  box(M.trim, 0, 2.72, 3.49, 7.30, 0.10, 0.045);
+  for (const x of [-3.0, -2.0, -1.0, 0, 1.0, 2.0, 3.0]) box(x % 2 ? M.cream : M.ivory, x, 2.885, 3.46, 0.46, 0.018, 0.035);
+  box(M.teal, 0, 2.91, 3.4875, 3.35, 0.40, 0.05);
+  pixel(M.atlas, 0, 2.91, 3.514, 3.20, 0.34, '+z', [0, 0, 512, 100]);
+
+  // Main glass entry, with a bright lamp, brass push bar, and two low steps.
+  const doorZ = frontEdge - 0.025;
+  box(M.dark, 0, 1.20, doorZ - 0.04, 1.28, 2.28, 0.10);
+  box(M.doorDeep, 0, 1.15, doorZ, 1.08, 2.10, 0.055);
+  pixel(M.glass, 0, 1.64, doorZ + 0.032, 0.70, 0.90, '+z', [186, 114, 178, 158]);
+  box(M.trim, 0, 1.64, doorZ + 0.065, 0.035, 0.92, 0.025);
+  box(M.trim, 0, 1.64, doorZ + 0.065, 0.72, 0.035, 0.025);
+  box(M.brass, 0, 1.03, doorZ + 0.07, 0.80, 0.035, 0.035);
+  cylinder(M.brass, 0.36, 0.97, doorZ + 0.075, 0.035, 0.08, { axis: 'z', seg: 8, res: 1 });
+  box(M.teal, 0, 0.68, doorZ + 0.045, 0.78, 0.58, 0.03);
+  box(M.sand, 0, 0.14, doorZ + 0.06, 1.36, 0.16, 0.28);
+  box(M.sand, 0, 0.06, frontEdge - 0.10, 1.62, 0.12, 0.20);
+  box(M.dark, 0.88, 2.43, frontEdge - 0.01, 0.13, 0.07, 0.08);
+  box(M.glow, 0.88, 2.34, frontEdge + 0.005, 0.12, 0.12, 0.06);
+  box(M.trim, 0.82, 1.87, frontEdge - 0.005, 0.42, 0.24, 0.035);
+  pixel(M.atlas, 0.82, 1.87, frontEdge + 0.018, 0.36, 0.19, '+z', [250, 288, 124, 102]);
+
+  function frontWindow(x, rect) {
+    const y = 1.47, w = 1.72, h = 1.34;
+    box(M.dark, x, y, frontWall + 0.035, w + 0.16, h + 0.16, 0.08);
+    pixel(M.glass, x, y, frontWall + 0.09, w, h, '+z', rect);
+    for (const s of [-1, 1]) box(M.trim, x + s * (w / 2 + 0.03), y, frontWall + 0.115, 0.07, h + 0.18, 0.07);
+    for (const s of [-1, 1]) box(M.trim, x, y + s * (h / 2 + 0.03), frontWall + 0.115, w + 0.13, 0.07, 0.07);
+    box(M.trim, x, y, frontWall + 0.14, 0.045, h, 0.04);
+    box(M.trim, x, y - 0.04, frontWall + 0.145, w, 0.035, 0.04);
+    box(M.sand, x, 0.70, frontWall + 0.13, w + 0.24, 0.10, 0.26);
+    // Little fabric awnings make the exhibit windows feel inhabited.
+    box(M.sage, x, 2.28, frontWall + 0.22, w + 0.20, 0.06, 0.36);
+    box(M.trim, x, 2.18, frontWall + 0.39, w + 0.20, 0.15, 0.035);
+    for (let i = -2; i <= 2; i++) box(i % 2 ? M.cream : M.ivory, x + i * 0.30, 2.18, frontWall + 0.415, 0.22, 0.11, 0.018);
+  }
+  frontWindow(-2.45, [0, 112, 178, 160]);
+  frontWindow(2.45, [186, 112, 178, 160]);
+
+  // Posters and a hanging banner give the plain porch a clear museum identity.
+  box(M.wood, -3.55, 1.62, frontWall + 0.12, 0.62, 0.88, 0.08);
+  pixel(M.atlas, -3.55, 1.62, frontWall + 0.17, 0.54, 0.78, '+z', [0, 288, 238, 102]);
+  box(M.wood, 3.55, 1.62, frontWall + 0.12, 0.62, 0.88, 0.08);
+  pixel(M.atlas, 3.55, 1.62, frontWall + 0.17, 0.54, 0.78, '+z', [372, 112, 136, 160]);
+
+  // Side windows with deep trim and display sills.
+  function sideWindow(side, z, rect) {
+    const x = side * 4.26, y = 1.55, w = 1.14, h = 1.08;
+    box(M.dark, x, y, z, 0.09, h + 0.16, w + 0.16);
+    pixel(M.glass, side * 4.315, y, z, w, h, side > 0 ? '+x' : '-x', rect);
+    for (const s of [-1, 1]) box(M.trim, side * 4.315, y, z + s * (w / 2 + 0.03), 0.07, h + 0.16, 0.07);
+    for (const s of [-1, 1]) box(M.trim, side * 4.315, y + s * (h / 2 + 0.03), z, 0.07, 0.07, w + 0.12);
+    box(M.trim, side * 4.34, y, z, 0.04, h, 0.045);
+    box(M.sand, side * 4.33, 0.88, z, 0.18, 0.10, w + 0.22);
+  }
+  sideWindow(1, 1.05, [372, 112, 136, 160]);
+  sideWindow(1, -1.35, [186, 112, 178, 160]);
+  sideWindow(-1, 1.15, [0, 112, 178, 160]);
+  sideWindow(-1, -1.30, [186, 112, 178, 160]);
+
+  // Back service face: two framed rooms, a staff door, and number plaque.
+  function backWindow(x) {
+    const y = 1.55, w = 1.18, h = 1.06;
+    box(M.dark, x, y, backWall - 0.035, w + 0.16, h + 0.16, 0.08);
+    pixel(M.glass, x, y, backWall - 0.09, w, h, '-z', [0, 112, 178, 160]);
+    for (const s of [-1, 1]) box(M.trim, x + s * (w / 2 + 0.03), y, backWall - 0.12, 0.07, h + 0.16, 0.07);
+    for (const s of [-1, 1]) box(M.trim, x, y + s * (h / 2 + 0.03), backWall - 0.12, w + 0.12, 0.07, 0.07);
+    box(M.trim, x, y, backWall - 0.15, 0.04, h, 0.04);
+    box(M.sand, x, 0.86, backWall - 0.17, w + 0.22, 0.10, 0.25);
+  }
+  backWindow(-1.45); backWindow(0.15);
+  const staffX = 2.15;
+  box(M.dark, staffX, 1.18, backWall - 0.08, 1.02, 2.18, 0.10);
+  box(M.doorDeep, staffX, 1.16, backWall - 0.135, 0.84, 2.02, 0.05);
+  box(M.trim, staffX, 1.62, backWall - 0.17, 0.06, 0.80, 0.03);
+  box(M.steel, staffX + 0.28, 1.03, backWall - 0.18, 0.035, 0.22, 0.03);
+  box(M.sand, staffX, 0.08, backWall - 0.22, 1.28, 0.12, 0.18);
+  box(M.trim, staffX - 0.72, 2.05, backWall - 0.15, 0.42, 0.24, 0.04);
+  pixel(M.atlas, staffX - 0.72, 2.05, backWall - 0.18, 0.36, 0.18, '-z', [250, 288, 124, 102]);
+
+  // Downpipes are attached to the corners; the left wall also carries a small
+  // condenser on a proper bracket instead of floating in the alley.
+  function drain(x, z) {
+    cylinder(M.steel, x, 1.47, z, 0.045, 2.62, { seg: 8, res: 0.25 });
+    for (const y of [0.55, 1.72, 2.62]) box(M.dark, x, y, z, 0.13, 0.05, 0.12);
+    box(M.steel, x, 0.18, z + (z > 0 ? 0.08 : -0.08), 0.12, 0.12, 0.24);
+  }
+  drain(4.31, 2.45); drain(-4.31, -2.48); drain(4.31, -2.48);
+  box(M.steel, -4.30, 1.03, -0.05, 0.22, 0.62, 0.92);
+  box(M.trim, -4.405, 1.03, -0.05, 0.025, 0.48, 0.74);
+  cylinder(M.dark, -4.42, 1.03, -0.05, 0.19, 0.025, { axis: 'x', seg: 10, res: 0.3 });
+  for (const z of [-0.19, -0.05, 0.09]) box(M.dark, -4.435, 1.03, z, 0.025, 0.025, 0.07);
+  box(M.steel, -4.30, 0.67, -0.05, 0.52, 0.06, 0.16);
+
+  // Roof equipment: a low water tank and two capped vents, all planted into
+  // the rear slope and below the catalog roof peak.
+  cylinder(M.sky, 2.35, 3.54, -1.05, 0.27, 0.36, { seg: 10, bevel: 0.025, res: 0.2 });
+  cylinder(M.steel, 2.35, 3.75, -1.05, 0.24, 0.05, { seg: 10, res: 0.2 });
+  for (const [x, z] of [[2.17, -1.22], [2.53, -1.22], [2.17, -0.88], [2.53, -0.88]]) box(M.steel, x, 3.34, z, 0.045, 0.27, 0.045);
+  for (const x of [-1.85, -0.55]) {
+    cylinder(M.steel, x, 3.48, -1.60, 0.095, 0.38, { seg: 9, res: 0.2 });
+    cylinder(M.dark, x, 3.69, -1.60, 0.14, 0.05, { seg: 9, res: 0.2 });
+    box(M.steel, x, 3.73, -1.60, 0.24, 0.025, 0.07);
   }
 
-  // Front veranda: four ivory posts and simple capitals echo the original portico.
-  const postXs = [-3.62, -1.38, 1.38, 3.62], postZ = 3.11;
-  for (const x of postXs) {
-    box(M.trim, x, 1.39, postZ, 0.16, 2.48, 0.16);
-    box(M.sand, x, 0.19, postZ, 0.29, 0.18, 0.27);
-    box(M.trim, x, 2.66, postZ, 0.27, 0.16, 0.27);
-    box(M.trim, x, 2.77, postZ, 0.21, 0.07, 0.21);
+  // Street-scale finishing touches: a bench, planters, bins and a small bike
+  // rack keep the public frontage from reading as an empty wall.
+  function planter(x, z, scale = 1) {
+    roundedBox(M.clay, x, 0.22 * scale, z, 0.38 * scale, 0.38 * scale, 0.34 * scale, 0.035, { seg: 1, res: 0.2 });
+    box(M.dark, x, 0.42 * scale, z, 0.28 * scale, 0.025, 0.24 * scale);
+    for (const [dx, dz, yy, mat] of [[-0.10, 0, 0.63, M.leaf], [0.08, 0.03, 0.72, M.leaf2], [0, -0.08, 0.58, M.sage]]) box(mat, x + dx * scale, yy * scale, z + dz * scale, 0.13 * scale, 0.20 * scale, 0.10 * scale);
   }
-  // Low rail/fascia across the porch, with the museum name directly above the entrance.
-  box(M.trim, 0, 2.77, 3.18, 7.35, 0.12, 0.16);
-  box(M.teal, 0, 2.58, 3.445, 3.58, 0.43, 0.075);
-  G.px(M.atlas, 'z+', 0, 2.58, 0.55, 3.48, 0.36, [0, 0, 512, 100]);
-  // Short, joined vestibule makes the door sit at the catalog entrance, just beyond the original inset wall.
-  for (const s of [-1, 1]) box(M.wall, ex + s * 0.73, 1.16, 3.20, 0.12, 2.28, 0.62, { uv: 1.4 });
-  box(M.trim, ex, 2.34, 3.20, 1.67, 0.12, 0.62);
-  box(M.sand, ex, 0.06, 3.33, 1.52, 0.12, 0.30);
-  for (const s of [-1, 1]) box(M.trim, ex + s * 0.59, 1.16, doorZ - 0.035, 0.12, 2.22, 0.09);
-  box(M.trim, ex, 2.27, doorZ - 0.035, 1.30, 0.12, 0.09);
-  box(M.doorDeep, ex, 1.12, doorZ - 0.035, 1.04, 2.08, 0.055);
-  // Tall divided glass pane, kick plate, brass push bar and round pull.
-  decal(M.glass, ex, 1.62, doorZ - 0.002, 0.67, 0.87, '+z');
-  box(M.trim, ex, 1.62, doorZ + 0.012, 0.035, 0.9, 0.025);
-  box(M.trim, ex, 1.62, doorZ + 0.012, 0.68, 0.035, 0.025);
-  box(M.teal, ex, 0.70, doorZ + 0.006, 0.76, 0.54, 0.018);
-  box(M.brass, ex, 0.98, doorZ + 0.018, 0.78, 0.025, 0.018);
-  box(M.brass, ex - 0.39, 0.70, doorZ + 0.018, 0.025, 0.56, 0.018);
-  box(M.brass, ex + 0.39, 0.70, doorZ + 0.018, 0.025, 0.56, 0.018);
-  box(M.sand, ex, 0.38, doorZ + 0.006, 0.84, 0.22, 0.025);
-  box(M.steel, ex, 1.02, doorZ - 0.005, 0.68, 0.035, 0.04);
-  cylinder(M.brass, ex + 0.34, 0.95, doorZ - 0.002, 0.035, 0.08, { axis: 'z', seg: 8, res: 1 });
-  box(M.cream, ex + 0.86, 2.48, 3.47, 0.03, 0.03, 0.03);
-  box(M.butter, ex + 0.86, 2.40, 3.49, 0.11, 0.12, 0.06);
-  // Entrance information board, two lamps and the number plaque.
-  box(M.trim, ex - 1.02, 1.53, B.zf + 0.065, 0.64, 0.76, 0.10);
-  G.px(M.atlas, 'z+', ex - 1.02, 1.53, 0.118, 0.56, 0.68, [398, 112, 110, 148]);
-  box(M.trim, ex + 1.13, 1.73, B.zf + 0.058, 0.12, 0.44, 0.10);
-  G.px(M.atlas, 'z+', ex + 1.13, 1.73, 0.112, 0.08, 0.34, [376, 284, 124, 78]);
-  for (const x of [-1.95, 1.95]) {
-    box(M.dark, x, 2.45, B.zf + 0.075, 0.16, 0.06, 0.12);
-    box(M.glow, x, 2.37, B.zf + 0.105, 0.13, 0.10, 0.12);
+  planter(-3.90, 3.02, 0.95); planter(3.90, 3.02, 0.95);
+  roundedBox(M.wood, 2.40, 0.50, 2.95, 1.25, 0.10, 0.34, 0.025, { seg: 1, res: 0.2 });
+  for (const x of [1.90, 2.90]) box(M.ink, x, 0.28, 2.95, 0.07, 0.46, 0.28);
+  box(M.wood, 2.40, 0.76, 2.80, 1.25, 0.42, 0.06);
+  for (const [x, c, rect] of [[-2.55, M.teal, [250, 288, 124, 102]], [-2.05, M.sage, [250, 288, 124, 102]]]) {
+    roundedBox(c, x, 0.38, -2.96, 0.38, 0.58, 0.30, 0.025, { seg: 1, res: 0.2 });
+    box(M.dark, x, 0.69, -2.96, 0.30, 0.05, 0.32);
+    pixel(M.atlas, x, 0.40, -3.125, 0.25, 0.16, '-z', rect);
   }
+  // Simple painted bicycle and rack on the back service side.
+  for (const z of [1.55, 2.05]) cylinder(M.ink, -3.15, 0.40, z, 0.28, 0.035, { axis: 'z', seg: 10, res: 0.15 });
+  box(M.mint, -3.15, 0.58, 1.80, 0.62, 0.04, 0.04);
+  box(M.mint, -2.85, 0.70, 1.95, 0.04, 0.30, 0.04);
+  box(M.ink, -3.22, 0.70, 1.78, 0.20, 0.04, 0.10);
+  box(M.ink, -2.85, 0.86, 2.03, 0.04, 0.04, 0.36);
 
-  // Front exhibit windows, framed glass with display dioramas, deep sills and shutters.
-  for (const [i, x] of [[0, -2.52], [1, 2.52]]) {
-    G.win('z+', x, 1.48, 1.42, 1.10, { shutters: 'sky' });
-    G.px(M.atlas, 'z+', x, 1.48, 0.062, 1.32, 1.00, i === 0 ? [0, 112, 138, 148] : [144, 112, 138, 148]);
-    box(M.wood, x, 0.48, B.zf + 0.075, 1.52, 0.20, 0.12);
-    box(M.trim, x, 0.60, B.zf + 0.09, 1.43, 0.035, 0.12);
-  }
-  // Hanging museum banners on the outer bays.
-  for (const [s, rect] of [[-1, [0, 272, 110, 220]], [1, [116, 272, 110, 220]]]) {
-    const x = s * 3.30;
-    box(M.steel, x, 2.80, B.zf + 0.10, 0.52, 0.04, 0.08);
-    box(s < 0 ? M.sage : M.butter, x, 2.22, B.zf + 0.14, 0.45, 1.06, 0.035);
-    G.px(M.atlas, 'z+', x, 2.22, 0.164, 0.41, 0.98, rect);
-  }
-  // A low visitor bench and carefully tucked planters beneath the porch.
-  for (const x of [2.75, 3.08]) box(M.wood, x, 0.47, 2.73, 0.06, 0.56, 0.06);
-  box(M.wood, 2.915, 0.76, 2.75, 1.18, 0.075, 0.38);
-  box(M.wood, 2.915, 1.02, 2.93, 1.18, 0.48, 0.065);
-  for (const x of [-3.92, 3.92]) {
-    cylinder(M.clay, x, 0.16, 3.06, 0.16, 0.28, { seg: 9, bevel: 0.025, res: 0.2 });
-    cylinder(M.sage, x, 0.43, 3.06, 0.19, 0.30, { seg: 8, bevel: 0.08, res: 0.2 });
-    for (const dx of [-0.08, 0.06]) box(M.leaf, x + dx, 0.56, 3.06, 0.11, 0.12, 0.11);
-  }
-  // Small standing timetable board at the left end of the veranda.
-  box(M.wood, -3.25, 0.37, 2.77, 0.43, 0.62, 0.055);
-  G.px(M.atlas, 'z+', -3.25, 0.40, 0.21, 0.36, 0.50, [232, 372, 268, 120]);
-
-  // Side windows, AC condenser and downpipes; back keeps the source's two-window rhythm.
-  for (const f of ['x+', 'x-']) {
-    G.win(f, -0.3, 1.54, 1.22, 1.0, { flower: f === 'x-' });
-    G.pipe(f, D / 2 - 0.26, 0.10, eave - 0.05);
-  }
-  G.ac('x-', -1.95, 1.72);
-  for (const x of [-1.75, 1.75]) G.win('z-', x, 1.50, 1.35, 1.08, { grille: true });
-  G.pipe('z-', -3.75, 0.10, eave - 0.04);
-  G.pipe('z-', 3.75, 0.10, eave - 0.04);
-  // Two capped roof ventilators settle into the rear slopes of the twin roof sections.
-  for (const x of [-W / 4, W / 4]) {
-    const z = -1.95;
-    cylinder(M.steel, x, 3.82, z, 0.09, 0.44, { seg: 9, res: 0.12 });
-    cylinder(M.dark, x, 4.045, z, 0.145, 0.05, { seg: 9, res: 0.1 });
-    box(M.steel, x, 4.07, z, 0.25, 0.02, 0.07);
-  }
-  // Subtle railway-wheel emblems on the gable ends of the two hip roofs.
-  for (const x of [-W / 4, W / 4]) {
-    cylinder(M.brass, x, 3.24, B.zb + 0.04, 0.13, 0.035, { axis: 'z', seg: 10, res: 0.05 });
-    cylinder(M.roofedge, x, 3.24, B.zb + 0.065, 0.055, 0.04, { axis: 'z', seg: 8, res: 0.05 });
-  }
-
-  return R.out();
+  return { ...R.out(), bake: { rays: 48, far: 1.2, strength: 0.48 } };
 }
