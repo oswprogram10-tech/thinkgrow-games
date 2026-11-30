@@ -101,7 +101,7 @@ export default async function make(row) {
   await texture('Blue slate station roof', metalTexture(P.navy, { seed: 257, size: 128 }));
   await texture('Opaque sky-reflective glazing', glassTexture({ tint: P.sky, curtain: P.ivory, seed: 259, size: 128 }));
   await texture('Korean cable-car route and room signs', stationAtlas());
-  color('Warm ivory trim', P.ivory); color('Station teal', P.teal); color('Mint green canopy', P.mint);
+  color('Warm ivory trim', P.ivory); color('Station teal', P.teal); color('Mint green canopy', P.sage);
   color('Deep navy wayfinding', P.navy); color('Muted steel', P.steel); color('Warm oak', WOODS.oak.base);
   color('Brass fittings', P.brass); color('Safety amber', P.butter); color('Lamp glow', P.butter);
   color('Clay planters', P.clay); color('Sage leaves', P.sage); color('Deep foliage', P.teal);
@@ -129,7 +129,7 @@ export default async function make(row) {
   for (const x of [-W / 2 + 0.055, W / 2 - 0.055]) box(NAVY, x, 2.96, lowRoofZ, 0.07, 0.18, lowRoofD - 0.11);
 
   // The projecting forecourt canopy and its visible timber/steel supports.
-  box(MINT, 0, 2.70, 3.57, W - 0.34, 0.13, 1.16, { uv: 1.6 });
+  box(MINT, 0, 2.70, 3.15, W - 0.34, 0.13, 2.00, { uv: 1.6 });
   box(TE, 0, 2.78, 4.12, W - 0.40, 0.23, 0.10);
   box(IV, 0, 2.91, 4.12, W - 0.52, 0.025, 0.025);
   for (const x of [-3.86, -1.42, 1.42, 3.86]) {
@@ -138,7 +138,7 @@ export default async function make(row) {
     const brace = box(IV, x * 0.985, 2.54, 3.82, 0.045, 0.045, 0.46);
     transform(brace, { rotX: -35, about: [x * 0.985, 2.54, 3.82] });
   }
-  for (const x of [-3.35, -2.30, -1.25, -0.20, 0.85, 1.90, 2.95]) box(IV, x, 2.775, 3.57, 0.022, 0.018, 1.08);
+  for (const x of [-3.35, -2.30, -1.25, -0.20, 0.85, 1.90, 2.95]) box(IV, x, 2.775, 3.15, 0.022, 0.018, 1.90);
 
   // Raised barrel-roof passenger/machinery hall, shifted west to expose the expanded east wing.
   const hallX = -0.62, radius = 2.32, hallZ = -0.05, eaveY = 4.08, crownY = 5.075;
@@ -179,8 +179,8 @@ export default async function make(row) {
   for (const x of [ex - 0.80, ex, ex + 0.80]) box(IV, x, 1.19, doorZ + 0.064, 0.045, 2.10, 0.035);
   for (const y of [0.14, 2.24]) box(IV, ex, y, doorZ + 0.064, 1.68, 0.06, 0.035);
   for (const x of [ex - 0.34, ex + 0.34]) {
-    box(BRASS, x, 1.20, doorZ + 0.084, 0.026, 0.34, 0.018);
-    box(BRASS, x + 0.035, 1.36, doorZ + 0.087, 0.085, 0.026, 0.018);
+    box(BRASS, x, 1.20, doorZ + 0.070, 0.026, 0.34, 0.018);
+    box(BRASS, x + 0.035, 1.36, doorZ + 0.075, 0.085, 0.026, 0.018);
   }
   atlasPatch(PRINT, ex + 0.93, 1.78, doorZ + 0.07, 0.36, 0.24, '+z', [264, 204, 111, 128]);
   box(CON, ex, 0.075, front - 0.21, 1.92, 0.15, 0.28);
@@ -189,7 +189,7 @@ export default async function make(row) {
   box(NAVY, ex, 0.026, front - 0.19, 1.06, 0.016, 0.14);
   for (const x of [-0.40, -0.20, 0, 0.20, 0.40]) box(STEEL, ex + x, 0.038, front - 0.19, 0.018, 0.008, 0.11);
   box(IV, ex - 1.02, 2.10, doorZ + 0.04, 0.16, 0.28, 0.07);
-  roundedBox(LAMP, ex - 1.02, 2.10, doorZ + 0.083, 0.085, 0.17, 0.025, 0.01, SOFT);
+  roundedBox(LAMP, ex - 1.02, 2.10, doorZ + 0.080, 0.085, 0.17, 0.025, 0.01, SOFT);
 
   function window(facing, x, y, z, w, h, region = [0, 344, 256, 164]) {
     const onX = facing.endsWith('x'), side = facing.startsWith('-') ? -1 : 1;
@@ -229,7 +229,6 @@ export default async function make(row) {
   }
   box(TE, 3.70, 1.28, -0.18, 0.06, 1.52, 5.74);
   for (const z of [-2.30, 0, 2.30]) box(IV, 3.70, 1.28, z, 0.08, 1.60, 0.08);
-  for (const z of [-1.42, 1.42]) window('+x', 4.02, 1.69, z, 1.32, 1.00, [0, 344, 256, 164]);
   // A simple lean-to edge and fascia make the enlarged waiting wing read as a later addition.
   box(MINT, 3.55, 2.88, -0.18, 1.56, 0.10, 5.92);
   box(NAVY, 4.30, 2.84, -0.18, 0.06, 0.18, 5.84);

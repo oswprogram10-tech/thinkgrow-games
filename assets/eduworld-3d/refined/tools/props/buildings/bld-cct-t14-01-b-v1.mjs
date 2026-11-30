@@ -121,7 +121,7 @@ export default async function make(row) {
   const shellW = W - 0.32, shellH = eaveY - 0.16;
 
   // An unbroken foundation reaches the exact catalogue footprint and sits on y=0.
-  roundedBox(CON, 0, 0.085, 0, W, 0.17, D, 0.035, { seg: 1, res: 1.8, uv: 1 });
+  b(CON, 0, 0.085, 0, W, 0.17, D, { uv: 1.8 });
   b(WALL, 0, 0.16 + shellH / 2, mainZ, shellW, shellH, mainDepth, { uv: 2.1, res: 1.1 });
   b(CON, 0, 0.37, mainZ, shellW + 0.015, 0.40, mainDepth + 0.02, { uv: 1.4 });
   b(IV, 0, 0.595, mainZ, shellW + 0.03, 0.055, mainDepth + 0.035);
@@ -137,9 +137,10 @@ export default async function make(row) {
   // Standing seams run from the ridge down each roof plane; the cross cap is restrained.
   for (let z = back + 0.28; z < front - 0.12; z += 0.73) for (const side of [-1, 1]) {
     const edgeX = side * (roofRun - 0.06);
-    const seam = b(NA, 0, 0, 0, 0.022, Math.hypot(edgeX, eaveRise), 0.018);
-    transform(seam, { rotZ: Math.atan2(-edgeX, -eaveRise) * 180 / Math.PI,
-      move: [edgeX / 2, (roofSurface(0) + roofSurface(edgeX)) / 2, z] });
+    const riseAtEdge = roofSurface(edgeX) - roofSurface(0), length = Math.hypot(edgeX, riseAtEdge);
+    const seam = b(NA, 0, 0, 0, 0.022, length, 0.018);
+    transform(seam, { rotZ: Math.atan2(-edgeX, riseAtEdge) * 180 / Math.PI,
+      move: [edgeX / 2, (roofSurface(0) + roofSurface(edgeX)) / 2 - 0.012, z] });
   }
   roundedBox(M['Roof edge metal'], 0, H - 0.038, roofZ, 0.22, 0.055, roofDepth - 0.14, 0.018, soft);
 
@@ -161,9 +162,9 @@ export default async function make(row) {
     for (let y = bayBottom + 0.13; y < top - 0.65; y += 0.21) b(IV, x, y, face + 0.078, bayW - 0.08, 0.022, 0.025);
     for (const side of [-1, 1]) b(IV, x + side * (bayW / 2 + 0.045), bayBottom + bayH / 2, face + 0.075, 0.075, bayH + 0.07, 0.065);
     b(IV, x, top + 0.095, face + 0.08, bayW + 0.20, 0.13, 0.11);
-    b(CON, x, 0.27, front + 0.43, bayW + 0.12, 0.32, 0.78);
-    b(NA, x, 0.104, front + 0.82, bayW - 0.18, 0.035, 0.035);
-    for (const side of [-1, 1]) b(CH, x + side * 0.70, 0.25, front + 0.835, 0.11, 0.28, 0.018);
+    b(CON, x, 0.27, front + 0.39, bayW + 0.12, 0.32, 0.70);
+    b(NA, x, 0.104, front + 0.72, bayW - 0.18, 0.035, 0.035);
+    for (const side of [-1, 1]) b(CH, x + side * 0.70, 0.25, front + 0.735, 0.11, 0.28, 0.018);
     patch(x, 2.68, front + 0.07, 0.82, 0.19, [4 + i * 126, 105, 120, 39]);
     // Folded hood above each shutter, with open steel-looking cheek brackets.
     b(i === 1 ? MI : TE, x, 2.88, front + 0.35, bayW + 0.32, 0.11, 0.60);
@@ -201,7 +202,7 @@ export default async function make(row) {
   }
   b(NA, ex - 0.65, 2.15, ez + 0.06, 0.18, 0.34, 0.14);
   roundedBox(M['Warm door lamps'], ex - 0.65, 2.15, ez + 0.14, 0.10, 0.22, 0.045, 0.015, soft);
-  patch(ex - 0.65, 1.88, ez + 0.07, 0.42, 0.20, [130, 152, 120, 39]);
+  patch(ex - 0.57, 1.88, ez + 0.07, 0.32, 0.20, [130, 152, 120, 39]);
 
   // Main Korean name sign identifies the B depot; a second small plate marks the entrance.
   b(NA, 0.43, 3.49, front + 0.065, 5.55, 0.77, 0.14);
@@ -248,15 +249,15 @@ export default async function make(row) {
   }
   for (const z of [1.55, -1.45]) window('+x', shellW / 2, 2.32, z, 1.12, 0.88);
   for (const z of [1.38, -1.62]) window('-x', -shellW / 2, 2.38, z, 1.04, 0.82);
-  window('-z', -2.48, 2.55, back - 0.025, 1.60, 0.83);
-  window('-z', 0.15, 2.55, back - 0.025, 1.60, 0.83);
+  window('-z', -2.48, 2.55, back + 0.04, 1.60, 0.83);
+  window('-z', 0.15, 2.55, back + 0.04, 1.60, 0.83);
 
   // Rear staff entrance, address plate and a guarded dispatch notice.
-  const rearDoorX = 2.72, rearFace = back - 0.10;
+  const rearDoorX = 2.72, rearFace = back - 0.02;
   b(NA, rearDoorX, 1.15, rearFace, 0.98, 2.08, 0.09);
   b(TE, rearDoorX, 1.15, rearFace - 0.055, 0.83, 1.94, 0.05);
   decal(GL, rearDoorX, 1.49, rearFace - 0.084, 0.59, 0.82, '-z');
-  b(BR, rearDoorX + 0.24, 1.11, rearFace - 0.09, 0.03, 0.25, 0.025);
+  b(BR, rearDoorX + 0.24, 1.11, rearFace - 0.025, 0.03, 0.25, 0.025);
   b(CON, rearDoorX, 0.08, back - 0.07, 1.20, 0.16, 0.12);
   patch(-3.35, 3.00, back - 0.03, 1.08, 0.30, [4, 105, 120, 39], '-z');
 
@@ -278,17 +279,16 @@ export default async function make(row) {
     cylinder(NA, x, baseY + 0.49, z, 0.22, 0.05, { seg: 10, res: 1 });
     for (let i = 0; i < 4; i++) b(IV, x, baseY + 0.25 + i * 0.055, z + 0.19, 0.32, 0.018, 0.025);
   }
-  const tankX = -2.25, tankZ = -2.70, tankTop = roofSurface(tankX) + 0.52;
-  const tankBottom = tankTop - 0.46;
-  for (const dx of [-0.29, 0.29]) for (const dz of [-0.25, 0.25]) {
+  const tankX = -2.65, tankZ = -2.70, tankBottom = roofSurface(tankX) + 0.12;
+  for (const dx of [-0.22, 0.22]) for (const dz of [-0.20, 0.20]) {
     const px = tankX + dx, pz = tankZ + dz, groundY = roofSurface(px) - 0.025;
     b(ST, px, (groundY + tankBottom) / 2, pz, 0.045, tankBottom - groundY, 0.045);
   }
-  b(NA, tankX, tankBottom, tankZ, 0.72, 0.06, 0.66);
-  cylinder(IV, tankX, tankBottom + 0.25, tankZ, 0.30, 0.43, { seg: 10, res: 1 });
-  cylinder(TE, tankX, tankBottom + 0.48, tankZ, 0.31, 0.05, { seg: 10, res: 1 });
-  cylinder(IV, tankX, tankBottom + 0.09, tankZ, 0.315, 0.035, { seg: 10, res: 1 });
-  b(TE, tankX, tankBottom + 0.26, tankZ + 0.304, 0.18, 0.09, 0.025);
+  b(NA, tankX, tankBottom, tankZ, 0.62, 0.06, 0.56);
+  cylinder(IV, tankX, tankBottom + 0.23, tankZ, 0.25, 0.40, { seg: 10, res: 1 });
+  cylinder(TE, tankX, tankBottom + 0.465, tankZ, 0.26, 0.04, { seg: 10, res: 1 });
+  cylinder(IV, tankX, tankBottom + 0.08, tankZ, 0.265, 0.035, { seg: 10, res: 1 });
+  b(TE, tankX, tankBottom + 0.24, tankZ + 0.254, 0.18, 0.09, 0.025);
 
   // Wall-mounted outdoor AC with fan guard, service bracket and a drip line.
   const acX = 4.57, acY = 1.16, acZ = -0.45;
@@ -313,13 +313,13 @@ export default async function make(row) {
     patch(x - w * 0.19, bottom + h * 0.58, z + d / 2 + 0.005,
       Math.min(0.18, w * 0.42), Math.min(0.11, h * 0.38), [4, 213, 155, 74]);
   }
-  const palletX = 3.93, palletZ = front + 0.52;
-  b(M['Oak bench'], palletX, 0.13, palletZ, 0.74, 0.10, 0.56);
-  for (const dx of [-0.25, 0, 0.25]) b(M['Oak bench'], palletX + dx, 0.07, palletZ, 0.10, 0.07, 0.56);
+  const palletX = 3.93, palletZ = front + 0.48;
+  b(M['Oak bench'], palletX, 0.13, palletZ, 0.74, 0.10, 0.52);
+  for (const dx of [-0.25, 0, 0.25]) b(M['Oak bench'], palletX + dx, 0.07, palletZ, 0.10, 0.07, 0.52);
   parcel(palletX - 0.16, 0.19, palletZ, 0.33, 0.33, 0.34);
   parcel(palletX + 0.18, 0.19, palletZ + 0.02, 0.30, 0.27, 0.31, true);
   parcel(palletX - 0.06, 0.52, palletZ, 0.34, 0.29, 0.32, true);
-  const tx = 1.98, tz = front + 0.57;
+  const tx = 1.98, tz = front + 0.40;
   for (const x of [tx - 0.18, tx + 0.18]) {
     cylinder(CH, x, 0.11, tz + 0.10, 0.10, 0.055, { axis: 'x', seg: 10, res: 1 });
     cylinder(ST, x + Math.sign(x - tx) * 0.03, 0.11, tz + 0.10, 0.036, 0.008, { axis: 'x', seg: 8, res: 1 });
@@ -346,7 +346,7 @@ export default async function make(row) {
     cylinder(NA, x, 0.34, z, 0.15, 0.012, { seg: 8, res: 1 });
     cylinder(M['Deep foliage'], x, 0.53, z, 0.025, 0.38, { seg: 7, res: 1 });
     for (const [dx, dy, dz, angle] of [[0, 0.55, 0, 0], [0.10, 0.48, 0.02, -27], [-0.09, 0.50, -0.035, 25]]) {
-      const leaf = roundedBox(M['Sage leaves'], x + dx, dy, z + dz, 0.13, 0.27, 0.10, 0.045, soft);
+      const leaf = b(M['Sage leaves'], x + dx, dy, z + dz, 0.13, 0.27, 0.10);
       transform(leaf, { rotZ: angle, about: [x + dx, dy, z + dz] });
     }
   }

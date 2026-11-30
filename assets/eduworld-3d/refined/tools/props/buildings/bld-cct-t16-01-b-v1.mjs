@@ -226,11 +226,11 @@ export default async function make(row) {
   print('number', ex + 1.08, 1.70, doorZ + 0.085, 0.30, 0.15);
 
   // Bold station name, platform clock and rail/bus direction signs under the eave.
-  roundedBox(M.ivory, 0, 2.66, front - 0.12, 6.48, 0.65, 0.12, 0.045, SOFT);
-  print('title', 0, 2.66, front - 0.045, 6.32, 0.55);
+  roundedBox(M.ivory, 0, 2.47, front - 0.07, 6.48, 0.46, 0.12, 0.035, SOFT);
+  print('title', 0, 2.47, front - 0.002, 6.32, 0.38);
   for (const x of [-2.75, 2.75]) box(M.navy, x, 2.40, front - 0.09, 0.055, 0.37, 0.055);
-  box(M.navy, -4.36, 2.49, front - 0.12, 0.07, 0.34, 0.07);
-  clock(-4.36, 2.77, front - 0.12);
+  box(M.navy, -4.36, 2.20, front - 0.12, 0.07, 0.42, 0.07);
+  clock(-4.36, 2.49, front - 0.12);
   for (const [x, key] of [[-4.14, 'rail'], [4.14, 'bus']]) {
     for (const dx of [-0.34, 0.34]) box(M.navy, x + dx, 2.21, front - 0.20, 0.025, 0.15, 0.025);
     roundedBox(M.ivory, x, 2.04, front - 0.20, 1.05, 0.34, 0.07, 0.025, SOFT);
