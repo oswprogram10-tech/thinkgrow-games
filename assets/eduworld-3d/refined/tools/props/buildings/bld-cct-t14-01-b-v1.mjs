@@ -8,7 +8,7 @@ import {
 
 const rgba = (c, k = 1) => [...c.map(v => Math.min(255, v * k) / 255), 1];
 const css = (c, k = 1) => `rgb(${c.map(v => Math.round(v * k)).join(',')})`;
-const soft = { seg: 1, res: 0.45, uv: 1 };
+const soft = { seg: 1, res: 1.8, uv: 1 };
 
 function atlasPatch(material, x, y, z, w, h, facing, rect, atlasW = 512, atlasH = 512) {
   const p = decal(material, x, y, z, w, h, facing), [u, v, rw, rh] = rect;
@@ -122,13 +122,13 @@ export default async function make(row) {
 
   // An unbroken foundation reaches the exact catalogue footprint and sits on y=0.
   b(CON, 0, 0.085, 0, W, 0.17, D, { uv: 1.8 });
-  b(WALL, 0, 0.16 + shellH / 2, mainZ, shellW, shellH, mainDepth, { uv: 2.1, res: 1.1 });
+  b(WALL, 0, 0.16 + shellH / 2, mainZ, shellW, shellH, mainDepth, { uv: 2.1, res: 2.0 });
   b(CON, 0, 0.37, mainZ, shellW + 0.015, 0.40, mainDepth + 0.02, { uv: 1.4 });
   b(IV, 0, 0.595, mainZ, shellW + 0.03, 0.055, mainDepth + 0.035);
 
   // The original shallow gable is kept; slab compensation keeps its ridge at H.
   prism(ROOF, WALL, 0, eaveY, roofZ, roofWidth, roofDepth, eaveRise,
-    { ridge: 'z', slab, uv: 1.9, res: 1.25 });
+    { ridge: 'z', slab, uv: 1.9, res: 2.0 });
   const roofSurface = x => eaveY + eaveRise * (1 - Math.abs(x) / roofRun) + slab * 0.5 * Math.cos(slope);
   for (const z of [back - 0.035, front + 0.075]) {
     b(NA, 0, eaveY - 0.035, z, roofWidth + 0.02, 0.13, 0.075);
@@ -136,13 +136,26 @@ export default async function make(row) {
   }
   // Standing seams run from the ridge down each roof plane; the cross cap is restrained.
   for (let z = back + 0.28; z < front - 0.12; z += 0.73) for (const side of [-1, 1]) {
-    const edgeX = side * (roofRun - 0.06);
-    const riseAtEdge = roofSurface(edgeX) - roofSurface(0), length = Math.hypot(edgeX, riseAtEdge);
-    const seam = b(NA, 0, 0, 0, 0.022, length, 0.018);
-    transform(seam, { rotZ: Math.atan2(-edgeX, riseAtEdge) * 180 / Math.PI,
-      move: [edgeX / 2, (roofSurface(0) + roofSurface(edgeX)) / 2 - 0.012, z] });
+    const startX = side * 0.18, edgeX = side * (roofRun - 0.06);
+    const dx = edgeX - startX, riseAlong = roofSurface(edgeX) - roofSurface(startX), length = Math.hypot(dx, riseAlong);
+    const seam = b(ST, 0, 0, 0, 0.022, length, 0.014);
+    transform(seam, { rotZ: Math.atan2(-dx, riseAlong) * 180 / Math.PI,
+      move: [(startX + edgeX) / 2, (roofSurface(startX) + roofSurface(edgeX)) / 2 - 0.006, z] });
   }
   roundedBox(M['Roof edge metal'], 0, H - 0.038, roofZ, 0.22, 0.055, roofDepth - 0.14, 0.018, soft);
+
+  // Two small rooflights echo the pale service hatches in the original render.
+  for (const side of [-1, 1]) {
+    const x = side * 1.50, z = -1.95, y = roofSurface(x), tilt = -side * slope * 180 / Math.PI;
+    const curb = b(NA, x, y + 0.025, z, 0.74, 0.06, 0.56);
+    transform(curb, { rotZ: tilt, about: [x, y + 0.025, z] });
+    const pane = b(GL, x, y + 0.065, z, 0.56, 0.02, 0.38);
+    transform(pane, { rotZ: tilt, about: [x, y + 0.065, z] });
+    for (const end of [-1, 1]) {
+      const bar = b(IV, x + end * 0.29, y + 0.066, z, 0.035, 0.025, 0.45);
+      transform(bar, { rotZ: tilt, about: [x + end * 0.29, y + 0.066, z] });
+    }
+  }
 
   // A modest projecting loading apron retains the source's forward extension.
   b(CON, 0, 0.11, (front + D / 2 - 0.11) / 2, W - 0.20, 0.22, D / 2 - front - 0.11, { uv: 1.5 });
@@ -206,7 +219,7 @@ export default async function make(row) {
 
   // Main Korean name sign identifies the B depot; a second small plate marks the entrance.
   b(NA, 0.43, 3.49, front + 0.065, 5.55, 0.77, 0.14);
-  roundedBox(IV, 0.43, 3.49, front + 0.15, 5.43, 0.69, 0.055, 0.035, soft);
+  roundedBox(IV, 0.43, 3.49, front + 0.15, 5.43, 0.69, 0.055, 0.035, { ...soft, res: 3.0 });
   patch(0.43, 3.49, front + 0.182, 5.34, 0.64, [0, 0, 512, 95]);
   b(NA, -3.00, 2.26, ez + 0.025, 0.62, 0.22, 0.055);
   patch(-3.00, 2.26, ez + 0.058, 0.56, 0.18, [4, 152, 120, 39]);

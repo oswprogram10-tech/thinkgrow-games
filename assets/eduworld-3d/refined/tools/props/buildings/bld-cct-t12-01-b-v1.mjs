@@ -11,7 +11,11 @@ const M = {
   glass: 6, wood: 7, stone: 8, dark: 9, steel: 10, yellow: 11,
   clay: 12, leaf: 13, navy: 14, atlas: 15, sky: 16, peach: 17,
 };
-const color = name => [...P[name].map(v => v / 255), 1];
+// glTF factors are linear; convert palette sRGB values so paint matches the sign textures.
+const color = name => [...P[name].map(v => {
+  const s = v / 255;
+  return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4;
+}), 1];
 const css = name => `rgb(${P[name].join(',')})`;
 const soft = { seg: 1, res: 5 };
 const rects = {
@@ -122,9 +126,10 @@ function plant(x, z, ground = .14) {
   cylinder(M.ivory, x, ground + .34, z, .225, .07, { seg: 8, res: 1 });
   cylinder(M.dark, x, ground + .375, z, .18, .012, { seg: 8, res: 1 });
   for (const [dx, dz, dy] of [[0, 0, .61], [-.11, .04, .51], [.1, -.07, .54]]) {
-    cylinder(M.teal, x + dx, ground + dy, z + dz, .14, .31, { seg: 6, res: 1 });
-    box(M.leaf, x + dx, ground + dy + .1, z + dz, .18, .12, .18);
+    roundedBox(M.leaf, x + dx, ground + dy, z + dz, .32, .38, .3, .12, soft);
   }
+  box(M.peach, x - .08, ground + .76, z + .035, .065, .055, .065);
+  box(M.yellow, x + .09, ground + .69, z - .06, .065, .055, .065);
 }
 
 function bench(x, z) {
@@ -132,6 +137,8 @@ function bench(x, z) {
     box(M.teal, x + sx * .65, .36, z, .09, .44, .46);
     box(M.teal, x + sx * .65, .68, z - .2, .07, .68, .07);
     box(M.teal, x + sx * .77, .69, z, .065, .07, .5);
+    box(M.teal, x + sx * .77, .63, z + .15, .055, .16, .055);
+    box(M.teal, x + sx * .71, .69, z - .2, .18, .055, .055);
   }
   for (let i = 0; i < 3; i++) box(M.wood, x, .575, z + (i - 1) * .15, 1.65, .065, .125, { uv: 1.2 });
   for (let i = 0; i < 2; i++) box(M.wood, x, .8 + i * .145, z - .215, 1.65, .105, .055, { uv: 1.2 });
@@ -142,7 +149,7 @@ export default async function make(row) {
   const ex = row.entrance?.x ?? .075, front = 1.9636, rear = -3.5436;
   // Main hall: dimensions and offset follow the original, rather than filling its porch footprint.
   box(M.stone, ex, .09, -.79, 10.31, .18, 5.5072);
-  box(M.wall, ex, 1.65, -.79, 10.22, 2.96, 5.42, { uv: 2, res: 1.4 });
+  box(M.wall, ex, 1.65, -.79, 10.22, 2.96, 5.5072, { uv: 2, res: 1.4 });
   box(M.stone, ex, .32, -.79, 10.32, .28, 5.52);
   box(M.ivory, ex, 2.97, front, 10.34, .12, .13);
   for (const sx of [-1, 1]) box(M.ivory, ex + sx * 5.08, 1.63, front, .12, 2.77, .12);
@@ -225,12 +232,13 @@ export default async function make(row) {
   box(M.yellow, ex, 2.308, doorZ + .08, .4, .018, .09);
   box(M.teal, ex, 2.808, 2.05, 4.65, .61, .14);
   patch('title', ex, 2.808, 2.124, 4.57, .575);
-  patch('number', ex + 1.2, 2.12, front + .102, .45, .213);
+  box(M.navy, -4.08, 1.92, 3.9016, .32, .17, .028);
+  patch('number', -4.08, 1.92, 3.9176, .3, .1417);
 
   // Timetable, sheltered seating, bins and small planters make a working neighbourhood terminal.
   box(M.teal, -2.94, 1.27, 2.22, .98, 1.18, .13);
   patch('schedule', -2.94, 1.27, 2.291, .91, .986);
-  box(M.teal, -2.94, .39, 2.22, .1, .5, .1);
+  box(M.teal, -2.94, .44, 2.22, .1, .6, .1);
   box(M.stone, -2.94, .17, 2.22, .52, .07, .36);
   bench(2.7, 2.67);
   plant(-4.66, 2.67);
@@ -239,8 +247,16 @@ export default async function make(row) {
     roundedBox(mat, x, .45, 3.36, .43, .62, .45, .045, soft);
     box(M.navy, x, .78, 3.36, .46, .055, .48);
     box(M.dark, x, .8, 3.37, .23, .025, .2);
+    patch('bins', x, .49, 3.587, .36, .16);
   }
-  patch('bins', -4.37, .49, 3.597, .77, .342);
+  // A traveller's case rests on its wheels beside the waiting bench.
+  roundedBox(M.peach, 3.82, .455, 2.75, .36, .47, .25, .045, soft);
+  for (const sx of [-1, 1]) {
+    cylinder(M.navy, 3.82 + sx * .13, .18, 2.76, .04, .065, { axis: 'x', seg: 6, res: 1 });
+    box(M.steel, 3.82 + sx * .09, .735, 2.72, .022, .2, .024);
+  }
+  box(M.navy, 3.82, .835, 2.72, .22, .035, .04);
+  box(M.ivory, 3.82, .46, 2.881, .045, .39, .015);
   box(M.navy, -2.43, .64, 3.9336, 1.06, .56, .04);
   patch('pier', -2.43, .64, 3.956, 1.0, .528);
   // Octagonal life ring, tied directly onto the porch post, with an actual open centre.
@@ -277,6 +293,7 @@ export default async function make(row) {
   box(M.ivory, 5.42, 1.08, -2.1, .36, .66, 1.01);
   cylinder(M.navy, 5.609, 1.09, -2.1, .235, .035, { axis: 'x', seg: 12, res: 1 });
   cylinder(M.steel, 5.631, 1.09, -2.1, .095, .018, { axis: 'x', seg: 10, res: 1 });
+  for (const dz of [-.14, 0, .14]) box(M.steel, 5.647, 1.09, -2.1 + dz, .012, .39, .018);
   for (const z of [-2.43, -1.77]) box(M.steel, 5.4, .705, z, .42, .09, .075);
   for (const x of [-3.15, 3.3]) {
     box(M.roof, x, 3.53, -2.31, .48, .18, .46);
