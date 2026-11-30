@@ -34,20 +34,20 @@ const LEAVES = [
   tint(PALETTE.sage, .43, .63, .35), // stems
 ];
 const PETALS = [
-  tint(PALETTE.butter, 1.055, .87, .25),
-  tint(PALETTE.butter, 1.06, .94, .38),
+  tint(PALETTE.butter, 1.065, .97, .27),
+  tint(PALETTE.butter, 1.065, 1.02, .42),
   PALETTE.ivory,
-  tint(PALETTE.blush, 1.02, .58, .80),
-  tint(PALETTE.blush, 1.02, .50, .72),
+  tint(PALETTE.blush, 1.04, .79, .99),
+  tint(PALETTE.blush, 1.02, .68, .91),
   tint(PALETTE.blush, .53, .25, .39),
-  tint(PALETTE.lilac, .57, .43, .89),
-  tint(PALETTE.lilac, .68, .54, .97),
+  tint(PALETTE.lilac, .53, .52, .96),
+  tint(PALETTE.lilac, .68, .65, 1.04),
   tint(PALETTE.lilac, .80, .53, .86),
   tint(PALETTE.sky, .43, .38, .83),
   tint(PALETTE.sky, .53, .48, .96),
   mix(PALETTE.ivory, PALETTE.butter, .16),
-  tint(PALETTE.blush, 1.02, .47, .57),
-  tint(PALETTE.blush, 1.04, .59, .67),
+  tint(PALETTE.blush, 1.02, .67, .83),
+  tint(PALETTE.blush, 1.04, .76, .91),
   tint(PALETTE.brass, 1.05, .80, .36),
   tint(PALETTE.butter, 1.05, .86, .27),
 ];
@@ -190,7 +190,7 @@ function flower(center, radius, tile, petals = 5, { notch = false, normal = [0, 
   const n = unit(normal), u = unit(cross([0, 0, 1], n)), v = cross(n, u), outline = [];
   for (let i = 0; i < petals; i++) {
     const a = TAU * i / petals;
-    const profile = notch ? [[-.5, .28], [-.29, .9], [-.12, 1], [0, .64], [.12, 1], [.29, .9]]
+    const profile = notch ? [[-.5, .24], [-.33, .72], [-.21, .99], [-.08, 1], [0, .80], [.08, 1], [.21, .99], [.33, .72]]
       : [[-.5, .30], [-.28, .87], [0, 1], [.28, .87]];
     for (const [angle, r] of profile) outline.push([Math.cos(a + angle * TAU / petals) * r * .5, .5 + Math.sin(a + angle * TAU / petals) * r * .5]);
   }
@@ -230,7 +230,7 @@ function compound(ctx, base, angle, length, pairs, kind = 'oval') {
 }
 
 function sedum(ctx) {
-  const island = ctx.spec.key === '섬기린초', n = island ? (ctx.wide ? 7 : 5) : 5;
+  const island = ctx.spec.key === '섬기린초', n = island ? (ctx.wide ? 6 : 5) : 5;
   for (let i = 0; i < n; i++) {
     const a = ctx.phase + i * 2.399963, r = i ? ctx.S * (.13 + ctx.rand() * .1) : 0;
     const root = radial(a, r, 0), top = stalk(ctx, root, .63 + ctx.rand() * .28, .10);
@@ -259,7 +259,7 @@ function saxifrage(ctx) {
       for (let k = 0; k < 5; k++) {
         const a = (k < 2 ? -.78 + k * 1.56 : 2.15 + (k - 2) * .95);
         const d = add(mul(u, Math.sin(a)), mul(v, -Math.cos(a)));
-        const r = ctx.S * (k < 2 ? .073 : .029);
+        const r = ctx.S * (k < 2 ? .095 : .037);
         pillow(1, p, unit(cross(d, n)), d, OUTLINES.lance, r * .41, r, 2, .08, .015);
       }
       ball(1, p, [ctx.S * .009, ctx.S * .011, ctx.S * .009], 14, 5, 2);
@@ -286,13 +286,17 @@ function filipendula(ctx) {
     compound(ctx, add(root, [0, .06, 0]), a, ctx.S * .48, 3, 'serrate');
     const top = stalk(ctx, root, .88 + ctx.rand() * .08, .13);
     leaf(at(root, top, .37), radial(a + 1, 1, .3), ctx.S * .32, ctx.S * .32, 4, 'palmate');
-    for (let j = 0; j < 7; j++) {
+    for (let j = 0; j < 6; j++) {
       const b = a + j * 2.399963, t = .64 + j * .048;
-      const end = add(at(root, top, t), radial(b, ctx.S * (.27 - j * .026), .025));
+      const end = add(at(root, top, t), radial(b, ctx.S * (.30 - j * .030), .025));
       tube([at(root, top, t - .06), end], ctx.S * .004, { seg: 4 });
-      const r = ctx.S * (.062 - j * .002);
-      ball(1, end, [r, r * 1.18, r], j % 2 ? 3 : 4, 6, 3);
-      if (j % 2 === 0) flower(add(end, [0, r * .8, r * .1]), r * .54, 3, 5, { core: false });
+      const r = ctx.S * (.071 - j * .003);
+      ball(1, end, [r, r * .78, r], j % 2 ? 3 : 4, 5, 2);
+      for (const side of [-1, 1]) {
+        const puff = add(end, [Math.cos(b) * r * side * .70, r * .35, Math.sin(b) * r * side * .70]);
+        ball(1, puff, [r * .69, r * .69, r * .69], 3, 5, 2);
+      }
+      if (j % 3 === 0) flower(add(end, [0, r * .8, r * .1]), r * .54, 3, 5, { core: false });
     }
   }
 }
@@ -311,6 +315,7 @@ function sanguisorba(ctx) {
 function lobeliaBloom(ctx, center, angle, radius) {
   const front = radial(angle, 1, .15), u = unit(cross([0, 1, 0], front)), v = unit(cross(front, u));
   const lip = [[-.14, .85], [-.45, .59], [-.5, .20], [-.28, .04], [-.12, .25], [0, 0], [.12, .25], [.28, .04], [.5, .20], [.45, .59], [.14, .85]];
+  ball(1, sub(center, mul(front, radius * .20)), [radius * .37, radius * .44, radius * .37], 6, 6, 3);
   pillow(1, sub(center, mul(v, radius)), u, v, lip, radius * 1.65, radius * 1.25, 6, .12, .03);
   for (const side of [-1, 1]) {
     const d = unit(add(mul(v, 1), mul(u, side * .35)));
@@ -327,7 +332,7 @@ function lobelia(ctx) {
       const a = ctx.phase + i * 1.7 + j * 2.39, p = at(root, top, .53 + j * .105);
       const end = add(p, radial(a, ctx.S * .16, .024));
       tube([p, end], ctx.S * .004, { seg: 4 });
-      lobeliaBloom(ctx, end, a, ctx.S * (.072 - j * .004));
+      lobeliaBloom(ctx, end, a, ctx.S * (.115 - j * .006));
     }
   }
 }

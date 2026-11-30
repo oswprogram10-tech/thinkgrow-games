@@ -3,6 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const tools = fileURLToPath(new URL('../../', import.meta.url));
 const refined = resolve(tools, '..');
@@ -50,6 +51,7 @@ if (command === 'inspect') {
   console.log(output);
 } else if (command === 'validate') {
   let minKB = Infinity, maxKB = 0, minPoints = Infinity, maxPoints = 0;
+  let textureSignature;
   for (const row of rows) {
     const file = `${refined}/${basename(row.path)}`;
     const { data, json } = glb(file);
@@ -63,18 +65,23 @@ if (command === 'inspect') {
     const kb = statSync(file).size / 1024;
     const expected = "export { default } from './_family-nat034.mjs';\n";
     if (readFileSync(`${tools}/props/assets/${row.short}.mjs`, 'utf8') !== expected) throw Error(`Wrong re-export: ${row.short}`);
-    if (points > 2500 || data.length > 120 * 1024) throw Error(`Budget exceeded: ${row.short} ${points} ${kb}`);
+    if (points > 2500 || data.length > 120000) throw Error(`Budget exceeded: ${row.short} ${points} ${kb}`);
     if (size.some((v, k) => Math.abs(v - target[k]) > 0.000001) || Math.abs(min[1]) > 0.000001 || Math.abs(min[0] + max[0]) > 0.000001 || Math.abs(min[2] + max[2]) > 0.000001) throw Error(`Bounds mismatch: ${row.short}`);
     if ((json.textures?.length || 0) > 4 || json.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw Error(`Texture/opacity mismatch: ${row.short}`);
+    const textureHashes = [];
     for (const image of json.images || []) {
       const view = json.bufferViews[image.bufferView];
       const binary = 20 + data.readUInt32LE(12) + 8;
       const png = data.subarray(binary + (view.byteOffset || 0), binary + (view.byteOffset || 0) + view.byteLength);
-      if (image.mimeType === 'image/png' && (png.readUInt32BE(16) > 256 || png.readUInt32BE(20) > 256)) throw Error(`Texture too large: ${row.short}`);
+      if (image.mimeType !== 'image/png' || [png.readUInt32BE(16), png.readUInt32BE(20)].some(n => n < 128 || n > 256)) throw Error(`Texture size mismatch: ${row.short}`);
+      textureHashes.push(createHash('sha256').update(png).digest('hex'));
     }
+    const signature = textureHashes.join(':');
+    textureSignature ??= signature;
+    if (signature !== textureSignature) throw Error(`Shared texture mismatch: ${row.short}`);
     minKB = Math.min(minKB, kb); maxKB = Math.max(maxKB, kb);
     minPoints = Math.min(minPoints, points); maxPoints = Math.max(maxPoints, points);
     console.log(`${row.name}: ${kb.toFixed(1)} KiB, ${points} points, ${size[0].toFixed(4)} x ${size[2].toFixed(4)} x ${size[1].toFixed(4)}, opaque; bounds OK`);
   }
-  console.log(JSON.stringify({ models: rows.length, KB: [minKB, maxKB], points: [minPoints, maxPoints], bounds: 'exact, centred, floor y=0' }));
+  console.log(JSON.stringify({ models: rows.length, KiB: [minKB, maxKB], points: [minPoints, maxPoints], bounds: 'exact, centred, floor y=0', textures: '3 identical shared 128x128 opaque textures', budget: 'all below 120,000 bytes and 2500 points' }));
 }

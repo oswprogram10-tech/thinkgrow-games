@@ -254,16 +254,16 @@ export default async function make(row) {
   } else if (type === 'lily') {
     for (const [i, { base, top, a }] of stems.entries()) {
       const whorl = key === 'skyLily';
-      const levels = whorl ? 2 : key === 'nodding' ? 6 : 4;
+      const levels = whorl ? 2 : key === 'nodding' ? 6 : 5;
       for (let j = 0; j < levels; j++) {
         const b = mix(base, top, (whorl ? 0.29 : key === 'nodding' ? 0.10 : 0.15) + j * (whorl ? 0.18 : key === 'nodding' ? 0.1 : 0.115));
-        const blades = whorl ? 5 : 2;
-        for (let q = 0; q < blades; q++) leaf(b, a + j * 1.5 + q * TAU / blades, (whorl ? 0.25 : 0.26) - j * 0.016, 0.025, key === 'nodding' ? 0.055 : whorl ? 0.11 : 0.095, (j + q) % 4 === 0 ? 1 : 0, 0.025, 4);
+        const blades = whorl ? 5 : key === 'nodding' && j < 4 && j % 2 === 0 ? 3 : 2;
+        for (let q = 0; q < blades; q++) leaf(b, a + j * 1.5 + q * TAU / blades, (whorl ? 0.27 : key === 'nodding' ? 0.30 : 0.31) - j * 0.016, 0.035, key === 'nodding' ? 0.055 : 0.13, (j + q) % 4 === 0 ? 1 : 0, 0.028, 4);
       }
       const axis = key === 'skyLily' ? norm([Math.cos(a) * 0.18, 1, Math.sin(a) * 0.18]) : norm([Math.cos(a) * 0.32, -1, Math.sin(a) * 0.32]);
       const center = key === 'skyLily' ? top : add(top, [0.035 * Math.cos(a), -0.035, 0.035 * Math.sin(a)]);
       if (key !== 'skyLily') tube(0, [add(top, [0, -0.14, 0]), add(top, [0, 0.025, 0]), center], 0.007, 5);
-      for (let p = 0; p < 6; p++) petal(center, axis, a + p * TAU / 6, key === 'nodding' ? 0.205 : 0.235, key === 'nodding' ? 0.10 : 0.13, key === 'skyLily' ? 0.18 : 0.14, p % 2 ? 3 : 2, 'recurve');
+      for (let p = 0; p < 6; p++) petal(center, axis, a + p * TAU / 6, key === 'nodding' ? 0.205 : 0.235, key === 'nodding' ? 0.10 : 0.13, key === 'skyLily' ? 0.09 : 0.14, p % 2 ? 3 : 2, 'recurve');
       oval(4, center, [0.027, 0.018, 0.027], axis);
       stamens(center, axis, 0.055, key === 'nodding' ? 0.16 : 0.135, 6);
     }

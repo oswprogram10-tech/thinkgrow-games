@@ -22,16 +22,16 @@ function random(seed) {
 // Palette-based botanical tints keep the natural greens and individual flower
 // hues clear in the game's bright light instead of turning into pale mint.
 const SPECIES = {
-  'nelumbo-nucifera': { lotus: true, leaf: [.43, .69, .37], flower: tint(PALETTE.blush, [1, .62, .77]), inner: tint(PALETTE.blush, [1.02, .86, .96]), aspect: .96, wave: .018, radius: .145, petals: [9, 7, 4], petalWidth: .49, rise: .085 },
-  'nelumbo-lutea': { lotus: true, leaf: [.49, .72, .34], flower: tint(PALETTE.butter, [1, .84, .36]), inner: tint(PALETTE.butter, [1.04, .98, .59]), aspect: 1.08, wave: .013, radius: .139, petals: [8, 7, 4], petalWidth: .53, rise: .078 },
-  'nymphaea-tetragona': { leaf: [.40, .66, .36], flower: tint(PALETTE.blush, [1, .65, .83]), inner: tint(PALETTE.blush, [1.03, .85, .96]), aspect: .88, wave: .004, notch: .22, radius: .103, petals: [8, 6, 4], petalWidth: .43, rise: .060 },
-  'nymphaea-alba': { leaf: [.44, .68, .34], flower: tint(PALETTE.blush, [1.02, .77, .86]), inner: mix(PALETTE.ivory, PALETTE.blush, .17), aspect: 1.04, wave: .006, notch: .16, radius: .130, petals: [10, 7, 4], petalWidth: .40, rise: .073 },
-  'nymphaea-odorata': { leaf: [.43, .64, .38], flower: tint(PALETTE.blush, [1.02, .56, .76]), inner: tint(PALETTE.blush, [1.03, .79, .96]), aspect: .97, wave: .005, notch: .20, radius: .121, petals: [10, 7, 4], petalWidth: .44, rise: .069 },
+  'nelumbo-nucifera': { lotus: true, leaf: [.43, .69, .37], flower: tint(PALETTE.blush, [1, .62, .77]), inner: tint(PALETTE.blush, [1.02, .86, .96]), aspect: .96, wave: .018, radius: .145, petals: [8, 6, 4], petalWidth: .49, rise: .085 },
+  'nelumbo-lutea': { lotus: true, leaf: [.49, .72, .34], flower: tint(PALETTE.butter, [1.03, .94, .30]), inner: tint(PALETTE.butter, [1.04, 1.02, .59]), aspect: 1.08, wave: .013, radius: .139, petals: [8, 6, 3], petalWidth: .53, rise: .078 },
+  'nymphaea-tetragona': { leaf: [.40, .66, .36], flower: tint(PALETTE.blush, [1, .65, .83]), inner: tint(PALETTE.blush, [1.03, .85, .96]), aspect: .88, wave: .004, notch: .22, radius: .103, petals: [7, 6, 3], petalWidth: .43, rise: .060 },
+  'nymphaea-alba': { leaf: [.44, .68, .34], flower: tint(PALETTE.blush, [1.02, .77, .86]), inner: mix(PALETTE.ivory, PALETTE.blush, .17), aspect: 1.04, wave: .006, notch: .16, radius: .130, petals: [9, 6, 4], petalWidth: .40, rise: .073 },
+  'nymphaea-odorata': { leaf: [.43, .64, .38], flower: tint(PALETTE.blush, [1.02, .56, .76]), inner: tint(PALETTE.blush, [1.03, .79, .96]), aspect: .97, wave: .005, notch: .20, radius: .121, petals: [9, 6, 4], petalWidth: .44, rise: .069 },
   'nymphaea-caerulea': { leaf: [.38, .66, .40], flower: tint(PALETTE.sky, [.43, .59, 1.08]), inner: tint(PALETTE.sky, [.67, .75, 1.10]), aspect: 1.10, wave: .009, notch: .25, radius: .125, petals: [10, 7, 4], petalWidth: .30, rise: .083, pointed: true },
   'nymphaea-nouchali': { leaf: [.44, .69, .32], flower: tint(PALETTE.lilac, [.52, .53, 1.05]), inner: tint(PALETTE.sky, [.62, .69, 1.11]), aspect: .92, wave: .007, notch: .30, radius: .130, petals: [9, 6, 4], petalWidth: .25, rise: .074, pointed: true },
-  'nymphaea-lotus': { leaf: [.39, .63, .31], flower: tint(PALETTE.blush, [.96, .72, .85]), inner: mix(PALETTE.ivory, PALETTE.blush, .12), aspect: 1.02, wave: .012, notch: .18, radius: .129, petals: [9, 7, 4], petalWidth: .37, rise: .084, toothed: true },
-  'nymphaea-mexicana': { leaf: [.50, .71, .34], flower: tint(PALETTE.butter, [1.02, .82, .30]), inner: tint(PALETTE.butter, [1.04, .98, .64]), aspect: .94, wave: .006, notch: .27, radius: .117, petals: [8, 6, 4], petalWidth: .43, rise: .068 },
-  'nuphar-lutea': { cup: true, leaf: [.48, .66, .32], flower: tint(PALETTE.butter, [1.03, .81, .29]), inner: tint(PALETTE.butter, [1.02, .91, .44]), aspect: 1.27, wave: .010, notch: .38, radius: .071, petals: [5], petalWidth: .93, rise: .072 },
+  'nymphaea-lotus': { leaf: [.39, .63, .31], flower: tint(PALETTE.blush, [.96, .72, .85]), inner: mix(PALETTE.ivory, PALETTE.blush, .12), aspect: 1.02, wave: .012, notch: .18, radius: .129, petals: [8, 6, 4], petalWidth: .37, rise: .084, toothed: true },
+  'nymphaea-mexicana': { leaf: [.50, .71, .34], flower: tint(PALETTE.butter, [1.02, .94, .31]), inner: tint(PALETTE.butter, [1.04, 1.02, .64]), aspect: .94, wave: .006, notch: .27, radius: .117, petals: [7, 6, 3], petalWidth: .43, rise: .068 },
+  'nuphar-lutea': { cup: true, leaf: [.48, .66, .32], flower: tint(PALETTE.butter, [1.04, .98, .30]), inner: tint(PALETTE.butter, [1.04, 1.02, .44]), aspect: 1.27, wave: .010, notch: .38, radius: .071, petals: [5], petalWidth: .93, rise: .072 },
 };
 
 function mesh(material, positions, uvs, indices) {
@@ -72,7 +72,7 @@ function stem(material, start, end, radius, bend = .012) {
   return mesh(material, p, uv, ix);
 }
 function pad(material, cx, cy, cz, radius, aspect, angle, config, phase) {
-  const n = config.lotus ? 20 : 22, edge = [], p = [], uv = [], ix = [];
+  const n = config.lotus ? 18 : 22, edge = [], p = [], uv = [], ix = [];
   const rotate = (x, z) => [cx + x * Math.cos(angle) + z * Math.sin(angle), cz - x * Math.sin(angle) + z * Math.cos(angle)];
   for (let i = 0; i < n; i++) {
     if (!config.lotus && i === n - 1) { edge.push([0, .065, -.002]); continue; }
@@ -94,19 +94,25 @@ function pad(material, cx, cy, cz, radius, aspect, angle, config, phase) {
 }
 function petal(material, cx, cy, cz, angle, length, width, rise, pointed = false, offset = 0) {
   const p = [], uv = [], ix = [];
-  // Eight top vertices give a soft keeled surface, with a closed convex underside.
-  const vertices = [[0, 0], [.30, -1], [.30, 0], [.30, 1], [.73, pointed ? -.52 : -.88], [.73, 0], [.73, pointed ? .52 : .88], [1, 0]];
+  // Rounded petals have a softened eight-sided outline and one central keel;
+  // the blue star lilies keep a narrower, pointed eight-vertex top surface.
+  const vertices = pointed
+    ? [[0, 0], [.30, -1], [.30, 0], [.30, 1], [.73, -.52], [.73, 0], [.73, .52], [1, 0]]
+    : [[0, 0], [.23, -.68], [.58, -1], [.86, -.65], [1, 0], [.86, .65], [.58, 1], [.23, .68], [.54, 0]];
+  const topCount = vertices.length;
   for (const bottom of [false, true]) for (const [t, across] of vertices) {
     const along = offset + length * t, x = across * width * (.8 + .2 * Math.sin(t * Math.PI));
     const y = rise * t ** 1.28 + Math.sin(t * Math.PI) * width * .16 * (1 - across * across) - (bottom ? .004 : 0);
     p.push(cx + Math.sin(angle) * along + Math.cos(angle) * x, cy + y, cz + Math.cos(angle) * along - Math.sin(angle) * x);
     uv.push(.5 + across * .47, t);
   }
-  const faces = [0, 1, 2, 0, 2, 3, 1, 4, 5, 1, 5, 2, 2, 5, 6, 2, 6, 3, 4, 7, 5, 5, 7, 6];
+  const faces = pointed
+    ? [0, 1, 2, 0, 2, 3, 1, 4, 5, 1, 5, 2, 2, 5, 6, 2, 6, 3, 4, 7, 5, 5, 7, 6]
+    : Array.from({ length: 8 }, (_, i) => [8, i, (i + 1) % 8]).flat();
   ix.push(...faces);
-  for (let i = 0; i < faces.length; i += 3) ix.push(faces[i] + 8, faces[i + 2] + 8, faces[i + 1] + 8);
-  const outline = [0, 3, 6, 7, 4, 1];
-  for (let i = 0; i < outline.length; i++) { const a = outline[i], b = outline[(i + 1) % outline.length]; ix.push(a, b, b + 8, a, b + 8, a + 8); }
+  for (let i = 0; i < faces.length; i += 3) ix.push(faces[i] + topCount, faces[i + 2] + topCount, faces[i + 1] + topCount);
+  const outline = pointed ? [0, 3, 6, 7, 4, 1] : [0, 7, 6, 5, 4, 3, 2, 1];
+  for (let i = 0; i < outline.length; i++) { const a = outline[i], b = outline[(i + 1) % outline.length]; ix.push(a, b, b + topCount, a, b + topCount, a + topCount); }
   return mesh(material, p, uv, ix);
 }
 function orb(material, cx, cy, cz, rx, ry, rz) {
@@ -179,7 +185,6 @@ export default async function make(row) {
     { name: `${key} outer petals`, color: rgba(c.flower), texture: 1 },
     { name: `${key} inner petals`, color: rgba(c.inner), texture: 1 },
     { name: `${key} golden pollen and seeds`, color: rgba(tint(PALETTE.butter, [1, .83, .32])), texture: 2 },
-    { name: `${key} warm leaf reverse`, color: rgba(mix(leafColor, PALETTE.clay, .27)), texture: 0 },
   ];
 
   const positions = wide
@@ -198,10 +203,12 @@ export default async function make(row) {
     stem(2, [x * .83, 0, z * .82], [x, y, z], c.lotus ? .007 : .0045, (rng() - .5) * .035);
   }
 
-  const blooms = wide ? [[-.24, -.03], [.17, .09], [-.01, .28]] : [[-.17, .025], [.18, -.095]];
+  const blooms = wide
+    ? c.lotus ? [[-.26, -.10], [.24, -.08], [.015, .30]] : [[-.24, -.03], [.17, .09], [-.01, .28]]
+    : [[-.17, .025], [.18, -.095]];
   for (let b = 0; b < blooms.length; b++) {
     let [x, z] = blooms[b]; x += (rng() - .5) * .075; z += (rng() - .5) * .09;
-    const y = c.lotus ? .65 + b * .045 : .085 + (b % 2) * .026;
+    const y = c.lotus ? wide ? [.66, .70, .62][b] : .65 + b * .045 : .085 + (b % 2) * .026;
     const r = c.radius * (b === 1 ? .86 : 1), rotation = rng() * TAU;
     stem(2, [x * .88, 0, z * .82], [x, y + .012, z], c.lotus ? .008 : .0055, (rng() - .5) * .045);
     for (let s = 0; s < (c.cup ? 3 : 4); s++) petal(1, x, y - .009, z, rotation + s * TAU / (c.cup ? 3 : 4), r * .67, r * .16, .013, true, .005);
@@ -213,7 +220,7 @@ export default async function make(row) {
       }
     }
     const centerY = c.cup ? y + .056 : y + (c.lotus ? .050 : .041);
-    orb(5, x, centerY, z, r * (c.cup ? .46 : .27), .012, r * (c.cup ? .46 : .27));
+    orb(5, x, centerY, z, r * (c.cup ? .46 : .27), c.cup ? .006 : .008, r * (c.cup ? .46 : .27));
   }
   // One smaller, closed bud prevents the flowers from all reading as copies.
   const bx = wide ? .29 : -.04, bz = wide ? -.13 : -.23, by = c.lotus ? .54 : .077;
