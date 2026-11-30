@@ -73,6 +73,10 @@ export default (row) => shop(row, {
     box(M.stall, 1.22, 0.8, front, 0.42, 0.08, 0.25);
     box(M.stall, 1.22, 1.05, front + 0.07, 0.42, 0.46, 0.08);
     box(M.wood, 1.22, 0.84, front + 0.02, 0.42, 0.07, 0.08);
+    const benchX = 1.78;
+    box(M.wood, benchX, 0.34, front, 0.52, 0.07, 0.2);
+    box(M.stall, benchX, 0.41, front, 0.42, 0.06, 0.16);
+    for (const sx of [-1, 1]) box(M.dark, benchX + sx * 0.19, 0.17, front, 0.045, 0.28, 0.14);
 
     // A small mattress roll and two timber sample boards reinforce the shop's
     // furniture purpose in the front display without adding another texture.
