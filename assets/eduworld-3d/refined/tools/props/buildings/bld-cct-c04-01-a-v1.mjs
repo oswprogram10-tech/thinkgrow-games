@@ -38,7 +38,7 @@ export default async function make(row) {
   </svg>`;
   const signSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128">
     <rect width="512" height="128" rx="10" fill="#426f70"/><rect x="7" y="7" width="498" height="114" rx="8" fill="none" stroke="#f8f1df" stroke-width="5" opacity=".9"/>
-    <circle cx="54" cy="64" r="29" fill="#d88972"/><path d="M34 64h40M54 44v40" stroke="#fff1c8" stroke-width="5"/><text x="286" y="73" font-family="WenQuanYi Zen Hei" font-size=" fifty" font-size="50" fill="#fff7e8" text-anchor="middle">중국요리점</text>
+    <circle cx="54" cy="64" r="29" fill="#d88972"/><path d="M34 64h40M54 44v40" stroke="#fff1c8" stroke-width="5"/><text x="286" y="73" font-family="WenQuanYi Zen Hei" font-size="50" fill="#fff7e8" text-anchor="middle">중국요리점</text>
     <text x="286" y="105" font-family="WenQuanYi Zen Hei" font-size="20" fill="#f6dfaa" text-anchor="middle">짜장면 · 짬뽕 · 만두</text>
   </svg>`;
   const atlasSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
