@@ -124,12 +124,12 @@ function windowAt(f, u, y, w, h, art = null, divided = true) {
   f.box(M.ivory, u, y + h / 2 + 0.045, 0.034, w + 0.11, 0.055, 0.11);
 }
 
-function pot(x, z, flower = false, h = 0.88) {
-  box(M.paving, x, 0.235, z, 0.40, 0.07, 0.40);
-  cylinder(M.clay, x, 0.355, z, 0.16, 0.24, { seg: 8, res: 8 });
-  cylinder(M.ivory, x, 0.485, z, 0.175, 0.04, { seg: 8, res: 8 });
-  cylinder(M.soil, x, 0.51, z, 0.14, 0.012, { seg: 8, res: 8 });
-  cylinder(M.leaf, x, 0.67, z, 0.025, 0.32, { seg: 6, res: 8 });
+function pot(x, z, flower = false, h = 1.02) {
+  box(M.paving, x, 0.375, z, 0.40, 0.07, 0.40);
+  cylinder(M.clay, x, 0.525, z, 0.16, 0.24, { seg: 8, res: 8 });
+  cylinder(M.ivory, x, 0.655, z, 0.175, 0.04, { seg: 8, res: 8 });
+  cylinder(M.soil, x, 0.68, z, 0.14, 0.012, { seg: 8, res: 8 });
+  cylinder(M.leaf, x, 0.81, z, 0.025, 0.26, { seg: 6, res: 8 });
   for (const [dx, dz, dy, s] of [[-0.10, 0.00, 0.02, 0.23], [0.09, 0.03, 0.08, 0.25], [0.00, -0.08, 0.12, 0.24]]) {
     roundedBox(M.leaf, x + dx, h - dy, z + dz, s, 0.22, s, 0.07, { seg: 1, res: 0.3 });
   }
@@ -207,125 +207,118 @@ function violinStreetSign(x, z) {
 
 export default async function make(row) {
   // The original full-width paving datum fixes the catalog footprint and ground plane.
-  box(M.paving, 0, 0.10, 0, row.w, 0.20, row.d, { uv: 1.0, res: 0.65 });
-  box(M.ivory, 0, 0.215, 0, 4.88, 0.07, 4.48);
-  box(M.paving, 0, 0.255, 0, 4.64, 0.05, 4.25);
+  box(M.paving, 0, 0.11, 0, row.w, 0.22, row.d, { uv: 1.0, res: 0.75 });
+  box(M.paving, 0, 0.28, 0, 4.84, 0.12, 4.40, { uv: 1.0 });
 
   // Main cream workshop body, with the lower right repair-room wing kept in place.
-  box(M.paving, -0.45, 0.30, 0.05, 4.08, 0.20, 4.25);
-  box(M.wall, -0.45, 1.70, 0.05, 4.08, 2.80, 4.25, { uv: 1.0, res: 0.72 });
-  box(M.teal, -0.45, 0.62, 0.05, 4.10, 0.09, 4.27);
-  // Soft ceramic eaves and a steep dark tiled gable retain the original cottage silhouette.
-  prism(M.roof, M.wall, -0.45, 3.10, 0.075, 4.18, 4.50, 1.23, { ridge: 'z', slab: 0.12, uv: 1.15, res: 0.60 });
-  box(M.ivory, -0.45, 3.10, 0.075, 4.20, 0.09, 4.52);
-  box(M.roof, -0.45, 4.33, 0.075, 0.20, 0.10, 4.50);
+  box(M.wall, -0.70, 1.70, -0.14, 3.08, 2.72, 3.40, { uv: 1.05, res: 0.72 });
+  box(M.wood, -0.70, 0.65, -0.14, 3.12, 0.62, 3.44, { uv: 0.80 });
+  box(M.ivory, -0.70, 0.97, -0.14, 3.14, 0.045, 3.46);
+  box(M.teal, -0.70, 1.95, -0.14, 3.16, 0.075, 3.48);
+  // Roof dimensions and ridge follow the original gable, with softly coloured slate tiles.
+  prism(M.roof, M.wall, -0.70, 3.06, -0.14, 3.44, 3.76, 0.96, { ridge: 'z', slab: 0.10, uv: 1.15, res: 0.65 });
+  for (const x of [-2.42, 1.02]) box(M.wood, x, 3.045, -0.14, 0.055, 0.10, 3.78);
+  box(M.roof, -0.70, 4.035, -0.14, 0.18, 0.07, 3.77);
 
   // Low attached annex: compact repair room with a shallow roof and ventilator.
-  box(M.paving, 1.88, 0.30, -0.45, 1.28, 0.20, 2.48);
-  box(M.wall, 1.88, 1.28, -0.45, 1.28, 1.78, 2.48, { uv: 0.9, res: 0.55 });
-  box(M.ivory, 1.88, 2.20, -0.45, 1.38, 0.12, 2.58);
-  box(M.roof, 1.88, 2.30, -0.45, 1.40, 0.10, 2.62, { uv: 0.75 });
-  box(M.teal, 1.88, 2.37, -0.45, 1.34, 0.035, 2.56);
+  box(M.wall, 1.52, 1.35, -0.50, 1.40, 2.02, 1.96, { uv: 0.9, res: 0.65 });
+  box(M.wood, 1.52, 0.51, -0.50, 1.44, 0.34, 2.00);
+  box(M.ivory, 1.55, 2.38, -0.50, 1.46, 0.10, 2.12);
+  box(M.roof, 1.55, 2.465, -0.50, 1.48, 0.10, 2.14, { uv: 0.75 });
   // Seated metal roof vent, with a hood and a collar.
-  box(M.paving, 1.91, 2.405, -0.93, 0.44, 0.06, 0.42);
-  cylinder(M.steel, 1.91, 2.64, -0.93, 0.13, 0.40, { seg: 10, res: 8 });
-  cylinder(M.brass, 1.91, 2.84, -0.93, 0.16, 0.045, { seg: 10, res: 8 });
-  cylinder(M.steel, 1.91, 2.89, -0.93, 0.11, 0.045, { seg: 10, res: 8 });
+  box(M.paving, 1.68, 2.545, -0.96, 0.44, 0.06, 0.42);
+  cylinder(M.steel, 1.68, 2.735, -0.96, 0.13, 0.34, { seg: 10, res: 8 });
+  cylinder(M.brass, 1.68, 2.92, -0.96, 0.17, 0.05, { seg: 10, res: 8 });
 
   // Shopfront: wooden display windows and opaque art panels showing violin workbenches.
-  const front = face('+z', 2.20), back = face('-z', -2.075);
-  const left = face('-x', -2.49), right = face('+x', 2.52);
-  windowAt(front, -1.53, 1.48, 0.89, 1.16, 'windowBench', false);
-  windowAt(front, 1.02, 1.48, 0.86, 1.16, 'windowInstruments', false);
+  const front = face('+z', 1.56), back = face('-z', -1.84);
+  const left = face('-x', -2.24), right = face('+x', 2.22);
+  windowAt(front, -1.56, 1.43, 1.04, 1.04, 'windowInstruments', false);
+  windowAt(front, 0.60, 1.43, 0.28, 1.04, null, false);
   // Three small high panes preserve the original row of dark upper windows.
-  for (const x of [-1.55, -0.45, 0.65]) {
-    box(M.wood, x, 3.35, 2.292, 0.34, 0.48, 0.055);
-    box(M.ivory, x, 3.35, 2.322, 0.28, 0.41, 0.025);
-    decal(M.glass, x, 3.35, 2.337, 0.22, 0.35, '+z');
-    box(M.teal, x, 3.35, 2.343, 0.035, 0.34, 0.018);
-    box(M.paving, x, 3.105, 2.318, 0.39, 0.055, 0.12);
-  }
+  for (const x of [-1.68, -0.65, 0.28]) windowAt(front, x, 2.52, 0.40, 0.46, null, false);
 
   // Warm walnut fascia with the shop's Korean name and craft description.
-  roundedBox(M.wood, -0.45, 2.77, 2.25, 3.44, 0.49, 0.14, 0.035, { seg: 1, res: 0.35 });
-  roundedBox(M.teal, -0.45, 2.77, 2.326, 3.34, 0.41, 0.025, 0.018, { seg: 1, res: 0.35 });
-  atlasDecal('sign', -0.45, 2.77, 2.342, 3.29, 0.39);
-  for (const x of [-2.10, 1.20]) box(M.brass, x, 2.77, 2.343, 0.035, 0.34, 0.018);
+  roundedBox(M.wood, -0.70, 3.00, 1.67, 3.04, 0.48, 0.14, 0.035, { seg: 1, res: 0.70 });
+  atlasDecal('sign', -0.70, 3.00, 1.743, 2.94, 0.42);
 
-  // Catalog entrance remains centered on +z at (0, 2.35): timber door, glazed upper panel and push bar.
-  box(M.wood, 0, 1.39, 2.285, 1.04, 1.98, 0.13);
-  box(M.ivory, 0, 1.39, 2.348, 0.94, 1.88, 0.035);
-  box(M.teal, 0, 1.39, 2.352, 0.84, 1.80, 0.022);
-  decal(M.glass, 0, 1.62, 2.35, 0.67, 1.28, '+z');
-  box(M.wood, 0, 0.68, 2.349, 0.78, 0.38, 0.025);
-  box(M.brass, 0, 1.00, 2.352, 0.72, 0.045, 0.025);
-  box(M.brass, 0.30, 1.28, 2.354, 0.04, 0.32, 0.035);
-  box(M.brass, 0.30, 1.28, 2.37, 0.10, 0.07, 0.045);
-  atlasDecal('open', 0, 2.03, 2.35, 0.44, 0.17);
-  // Two seated stone treads reach the door while staying inside the 4.7 m footprint.
-  box(M.paving, 0, 0.26, 2.06, 1.34, 0.12, 0.48);
-  box(M.ivory, 0, 0.325, 2.06, 1.30, 0.025, 0.43);
-  box(M.paving, 0, 0.35, 2.20, 1.14, 0.12, 0.20);
-  box(M.ivory, 0, 0.415, 2.20, 1.10, 0.025, 0.17);
-  // Striped canvas hood over the entry, with a shallow valance and two brackets.
-  box(M.wood, 0, 2.46, 2.24, 1.35, 0.10, 0.22);
-  for (let i = 0; i < 9; i++) {
-    const x = -0.6075 + i * 0.151875, m = i % 2 ? M.ivory : M.teal;
-    const stripe = box(m, x, 2.425, 2.345, 0.151875, 0.035, 0.22);
-    transform(stripe, { rotX: 7, about: [x, 2.425, 2.345] });
-    box(m, x, 2.365, 2.348, 0.151875, 0.09, 0.025);
+  // Glazed porch joins the original inset wall to the catalog entrance at x=0, z=2.35.
+  box(M.paving, 0, 0.28, 1.955, 1.22, 0.12, 0.79);
+  box(M.paving, 0, 0.245, 2.30, 1.34, 0.05, 0.10);
+  box(M.ivory, 0, 0.325, 2.21, 1.14, 0.03, 0.22);
+  for (const s of [-1, 1]) {
+    box(M.wood, s * 0.515, 1.39, 1.93, 0.07, 2.10, 0.75);
+    decal(M.glass, s * 0.553, 1.51, 1.93, 0.62, 1.62, s > 0 ? '+x' : '-x');
+    for (const z of [1.59, 2.28]) box(M.ivory, s * 0.515, 1.39, z, 0.085, 2.10, 0.07);
+    box(M.teal, s * 0.556, 1.51, 1.93, 0.02, 1.65, 0.028);
+    box(M.teal, s * 0.556, 0.70, 1.93, 0.02, 0.04, 0.65);
   }
-  for (const x of [-0.58, 0.58]) box(M.brass, x, 2.30, 2.30, 0.035, 0.16, 0.045);
-  // Warm door lantern and small address plate on the right jamb.
-  box(M.wood, -0.76, 1.94, 2.255, 0.17, 0.22, 0.10);
-  box(M.brass, -0.76, 1.94, 2.313, 0.13, 0.15, 0.025);
-  box(M.light, -0.76, 1.94, 2.329, 0.075, 0.095, 0.012);
-  box(M.wood, 0.76, 1.95, 2.265, 0.38, 0.20, 0.08);
-  atlasDecal('number', 0.76, 1.95, 2.307, 0.32, 0.15);
+  const dx = row.entrance.x, dz = row.entrance.z;
+  box(M.wood, dx, 1.37, dz - 0.07, 1.05, 2.06, 0.07);
+  box(M.ivory, dx, 1.37, dz - 0.028, 0.95, 1.96, 0.02);
+  box(M.teal, dx, 1.37, dz - 0.016, 0.86, 1.87, 0.015);
+  decal(M.glass, dx, 1.63, dz - 0.006, 0.69, 1.26, '+z');
+  box(M.wood, dx, 0.69, dz - 0.007, 0.78, 0.37, 0.009);
+  box(M.brass, dx, 1.03, dz - 0.004, 0.65, 0.045, 0.008);
+  box(M.brass, dx + 0.29, 1.30, dz - 0.005, 0.025, 0.33, 0.010);
+  atlasDecal('open', dx, 1.98, dz - 0.003, 0.40, 0.15);
+  atlasDecal('number', dx, 2.29, dz - 0.003, 0.30, 0.13);
+  // Nine canvas stripes and their front valance sit entirely inside the footprint.
+  for (let i = 0; i < 9; i++) {
+    const x = -0.56 + i * 0.14, m = i % 2 ? M.ivory : M.teal;
+    const stripe = box(m, x, 2.515, 1.94, 0.14, 0.04, 0.80);
+    transform(stripe, { rotX: 8, about: [x, 2.515, 1.94] });
+    box(m, x, 2.425, 2.325, 0.14, 0.09, 0.035);
+  }
+  for (const x of [-0.52, 0.52]) box(M.brass, x, 2.32, 2.21, 0.035, 0.14, 0.18);
+  box(M.wood, -0.61, 2.08, 2.28, 0.18, 0.24, 0.09);
+  box(M.brass, -0.61, 2.08, 2.329, 0.13, 0.17, 0.025);
+  box(M.light, -0.61, 2.08, 2.345, 0.075, 0.105, 0.010);
 
   // Annex street-facing window, then modest side and rear panes with stone sills.
-  const annexFront = face('+z', 0.79);
-  windowAt(annexFront, -1.90, 1.28, 0.82, 0.78, 'windowBench', false);
-  windowAt(left, 0.90, 1.45, 0.82, 1.04, null, true);
-  windowAt(right, 1.08, 1.40, 0.78, 0.90, null, true);
-  windowAt(back, -1.36, 1.45, 0.84, 1.06, null, true);
-  windowAt(back, 0.55, 1.45, 0.78, 1.06, null, true);
+  windowAt(face('+z', 0.48), 1.52, 1.43, 0.97, 0.98, 'windowBench', false);
+  for (const z of [-1.12, 0.30]) windowAt(left, z, 1.45, 0.72, 0.87, null, true);
+  windowAt(right, 1.06, 1.53, 0.59, 0.75, null, true);
+  windowAt(back, 1.55, 1.46, 0.77, 0.96, 'windowBench', true);
+  windowAt(back, -0.10, 1.46, 0.74, 0.96, null, true);
+  windowAt(back, 0.70, 2.55, 0.55, 0.44, null, false);
 
   // Outdoor AC on brackets, its fan grille facing the lane.
-  box(M.steel, 2.435, 1.00, -0.12, 0.19, 0.075, 0.66);
-  box(M.steel, 2.435, 1.00, -0.78, 0.19, 0.075, 0.07);
-  box(M.ivory, 2.455, 1.30, -0.45, 0.17, 0.52, 0.78);
-  box(M.steel, 2.548, 1.30, -0.45, 0.018, 0.43, 0.68);
-  face('+x', 2.548).atlas('fan', -0.45, 1.30, 0.002, 0.42, 0.42);
-  for (const y of [1.08, 1.15, 1.45, 1.52]) box(M.dark, 2.554, y, -0.45, 0.012, 0.018, 0.60);
-  box(M.teal, 2.49, 0.78, -0.96, 0.045, 0.42, 0.045);
+  for (const z of [-0.47, 0.13]) box(M.steel, 2.34, 0.95, z, 0.28, 0.055, 0.065);
+  roundedBox(M.ivory, 2.36, 1.24, -0.17, 0.29, 0.50, 0.76, 0.035, { seg: 1, res: 1 });
+  face('+x', 2.508).atlas('fan', 0.17, 1.24, 0.002, 0.40, 0.40);
+  box(M.ivory, 2.24, 0.89, -0.64, 0.04, 0.62, 0.04);
 
   // Gutters, clipped downpipes and elbow shoes on the exposed workshop corners.
-  cylinder(M.steel, -0.45, 3.035, 2.245, 4.02, 0.045, { axis: 'x', seg: 8, res: 8 });
-  cylinder(M.steel, -0.45, 3.035, -2.17, 4.02, 0.045, { axis: 'x', seg: 8, res: 8 });
-  for (const [x, z] of [[-2.49, 2.18], [1.58, 2.18], [-2.49, -2.06]]) {
-    cylinder(M.teal, x, 1.71, z, 0.035, 2.62, { seg: 8, res: 8 });
-    for (const y of [0.60, 1.58, 2.58, 2.90]) box(M.steel, x, y, z, 0.085, 0.035, 0.08);
-    box(M.teal, x, 0.39, z + (z > 0 ? 0.055 : -0.055), 0.07, 0.08, 0.15);
+  for (const x of [-2.42, 1.02]) cylinder(M.steel, x, 3.01, -0.14, 0.035, 3.76, { axis: 'z', seg: 8, res: 8 });
+  for (const [x, z] of [[-2.31, 1.50], [-2.31, -1.80], [2.25, -1.43]]) {
+    const top = x > 2 ? 2.49 : 3.01;
+    cylinder(M.teal, x, (top + 0.38) / 2, z, 0.035, top - 0.38, { seg: 8, res: 8 });
+    for (const y of [0.60, 1.58, top - 0.12]) box(M.steel, x, y, z, 0.085, 0.035, 0.08);
+    box(M.teal, x, 0.38, z + (z > 0 ? 0.05 : -0.05), 0.07, 0.08, 0.15);
   }
 
   // A small violin-shaped standing sign by the annex recalls the original street emblem.
-  violinStreetSign(2.12, 1.58);
+  violinStreetSign(1.66, 1.49);
   // A padded instrument case and flowering pots make the narrow shopfront feel in use.
-  roundedBox(M.wood, -2.02, 0.39, 1.26, 0.72, 0.25, 0.38, 0.08, { seg: 1, res: 0.25 });
-  box(M.brass, -2.02, 0.395, 1.457, 0.54, 0.035, 0.018);
-  box(M.dark, -2.02, 0.535, 1.26, 0.22, 0.035, 0.06);
-  pot(-2.20, 1.72, true, 0.90);
-  pot(1.52, 1.20, false, 0.82);
+  roundedBox(M.wood, -1.50, 0.47, 1.98, 0.78, 0.26, 0.36, 0.07, { seg: 1, res: 1 });
+  box(M.brass, -1.50, 0.475, 2.166, 0.54, 0.035, 0.018);
+  box(M.dark, -1.50, 0.615, 1.98, 0.22, 0.035, 0.06);
+  pot(-2.13, 1.95, true, 1.02);
+  pot(2.14, 1.97, false, 0.98);
 
   // Recycling bin with its Korean recycling mark, grounded on the paving by the wing.
-  box(M.teal, 1.49, 0.51, 1.43, 0.44, 0.56, 0.39);
-  box(M.ivory, 1.49, 0.81, 1.43, 0.49, 0.07, 0.43);
-  box(M.dark, 1.49, 0.56, 1.632, 0.32, 0.34, 0.018);
-  atlasDecal('recycle', 1.49, 0.56, 1.643, 0.27, 0.25);
+  box(M.teal, 2.07, 0.60, -1.82, 0.40, 0.52, 0.35);
+  box(M.ivory, 2.07, 0.89, -1.82, 0.45, 0.07, 0.39);
+  atlasDecal('recycle', 2.07, 0.62, -2.00, 0.27, 0.25, '-z');
+  // Short oak bench at the quiet rear: four legs and supported back slats.
+  for (const x of [-1.20, -0.12]) for (const z of [-2.21, -1.99]) box(M.dark, x, 0.515, z, 0.055, 0.35, 0.055);
+  for (const z of [-2.22, -2.10, -1.98]) box(M.wood, -0.66, 0.715, z, 1.30, 0.06, 0.095, { uv: 0.60 });
+  for (const x of [-1.20, -0.12]) box(M.dark, x, 0.87, -1.97, 0.055, 0.50, 0.055);
+  for (const y of [0.88, 1.05]) box(M.wood, -0.66, y, -1.97, 1.30, 0.12, 0.055, { uv: 0.60 });
 
   // Roof sculpture: the original violin on its little golden saddle is preserved as the landmark.
-  roofViolin(-0.45, -0.38);
+  roofViolin(-0.70, -0.10);
 
   const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
   if (points > 10000) throw new Error(`Luthier shop exceeds town budget: ${points} points`);
@@ -339,7 +332,7 @@ export default async function make(row) {
       { name: 'Matte galvanized steel', color: linear(P.steel) }, { name: 'Terracotta planters', color: linear(P.clay) },
       { name: 'Sage foliage', color: linear(C.leaf) }, { name: 'Potting soil', color: linear(C.soil) },
       { name: 'Warm lantern glass', color: linear(P.butter) }, { name: 'Sky blue accents', color: linear(P.sky) },
-      { name: 'Blush flowers', color: linear(P.blush) },
+      { name: 'Blush flowers', color: linear(P.blush) }, { name: 'Warm varnished violin maple', color: linear(mix(P.clay, WOODS.walnut.base, 0.28)) },
     ],
     textures: [
       await plasterTexture(P.cream, { seed: 910031, size: 256 }),

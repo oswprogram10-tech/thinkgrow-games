@@ -115,7 +115,7 @@ function graphics() {
     <rect x="19" y="70" width="54" height="83" rx="4" fill="${c.lilac}"/><rect x="89" y="70" width="55" height="83" rx="4" fill="${c.peach}"/><path d="M31 140H61M101 140H131" stroke="${c.navy}" stroke-width="5"/><circle cx="45" cy="108" r="9" fill="${c.butter}"/><circle cx="117" cy="108" r="9" fill="${c.mint}"/>`;
   const sign = `<rect width="512" height="128" rx="12" fill="${c.navy}"/><rect x="5" y="5" width="502" height="118" rx="10" fill="none" stroke="${c.butter}" stroke-width="4"/>
     <path d="M20 23H492M20 105H492" stroke="${c.teal}" stroke-width="3"/><circle cx="33" cy="64" r="8" fill="${c.blush}"/><circle cx="479" cy="64" r="8" fill="${c.mint}"/>
-    ${text(256, 62, 43, '롤러스케이트', c.ivory, 'text-anchor="middle" font-weight="bold"')}${text(256, 99, 22, '네온 디스코 링크  ·  우리 동네 롤러장', c.butter, 'text-anchor="middle"')}`;
+    ${text(256, 62, 43, '롤러스케이트', c.ivory, 'text-anchor="middle" font-weight="bold"')}${text(256, 101, 27, '&amp; 네온 디스코 링크', c.butter, 'text-anchor="middle"')}`;
   const status = `<rect width="104" height="48" rx="5" fill="${c.mint}" stroke="${c.ivory}" stroke-width="3"/>${text(52, 32, 19, '영업중', c.navy, 'text-anchor="middle" font-weight="bold"')}`;
   const number = `<rect width="104" height="48" rx="5" fill="${c.navy}" stroke="${c.butter}" stroke-width="3"/>${text(52, 33, 20, '12-8', c.ivory, 'text-anchor="middle"')}`;
   const tower = `<rect width="104" height="72" rx="7" fill="${c.teal}" stroke="${c.ivory}" stroke-width="4"/><path d="M8 10H96M8 62H96" stroke="${c.butter}" stroke-width="3"/>${text(52, 48, 27, '디스코', c.ivory, 'text-anchor="middle" font-weight="bold"')}`;
@@ -216,7 +216,7 @@ export default async function make(row) {
     cylinder(M.steel, x, 4.08, -.12, .065, 1.00, { ...tube, axis: 'z' });
     for (const z of [-.53, .29]) {
       const color = x < 0 ? M.butter : M.blush;
-      cylinder(color, x, 4.08, z, .285, .23, { ...tube, axis: 'z', seg: 12 });
+      cylinder(color, x, 4.08, z, .285, .23, { ...tube, axis: 'z', seg: 12, bevel: .018 });
       const outside = z + (z > 0 ? .125 : -.125);
       cylinder(M.ivory, x, 4.08, outside, .105, .024, { ...tube, axis: 'z' });
       cylinder(M.navy, x, 4.08, outside + (z > 0 ? .015 : -.015), .037, .016, { ...tube, axis: 'z' });
@@ -226,10 +226,21 @@ export default async function make(row) {
   roundedBox(M.ivory, -.45, 4.62, -.12, 1.98, .44, .74, .09, soft);
   roundedBox(M.ivory, .20, 5.02, -.12, .78, 1.32, .74, .055, soft);
   roundedBox(M.blush, .20, 5.74, -.12, .90, .16, .84, .035, soft);
-  for (const z of [-.505, .265]) {
+  box(M.cream, .20, 5.68, -.12, .90, .035, .85);
+  box(M.clay, -1.44, 4.21, -.12, .17, .19, .29);
+  // A heel pull loop and broad crossed laces make the landmark a boot from either street view.
+  for (const y of [5.39, 5.59]) box(M.teal, .65, y, -.12, .14, .035, .18);
+  box(M.teal, .71, 5.49, -.12, .035, .22, .18);
+  for (const z of [-.49, .25]) {
+    const side = z > 0 ? 1 : -1;
+    box(M.cream, .08, 5.17, z + side * .009, .48, .73, .025);
     box(M.teal, -.70, 4.64, z, .68, .065, .025);
     box(M.blush, -.85, 4.54, z, .85, .055, .025);
-    for (let i = 0; i < 4; i++) box(M.butter, .08, 4.91 + i * .16, z, .38, .05, .025);
+    for (let i = 0; i < 4; i++) for (const angle of [-16, 16]) {
+      const y = 4.91 + i * .16, face = z + side * .028;
+      const lace = box(M.butter, .08, y, face, .40, .037, .025);
+      transform(lace, { rotZ: angle, about: [.08, y, face] });
+    }
   }
 
   // Move the retained Korean marquee to the upper facade so the skate's silhouette stays unobstructed.

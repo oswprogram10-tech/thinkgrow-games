@@ -146,7 +146,7 @@ function roofRib(material, x, baseY, z, radius, rise, depth, segments = 16) {
 }
 
 function plant(M, x, z, scale = 1) {
-  cylinder(M.clay, x, .34, z, .17 * scale, .31, { seg: 9, res: .2 });
+  cylinder(M.clay, x, .305, z, .17 * scale, .31, { seg: 9, res: .2 });
   cylinder(M.ivory, x, .50, z, .19 * scale, .05, { seg: 9, res: .2 });
   cylinder(M.soil, x, .528, z, .145 * scale, .012, { seg: 8, res: .2 });
   for (const [dx, dz, h] of [[-.08, .01, .42], [.07, .03, .55], [.00, -.07, .46]]) {
@@ -154,7 +154,7 @@ function plant(M, x, z, scale = 1) {
     transform(leaf, { rotZ: dx < 0 ? 16 : -12, about: [x + dx * scale, .54, z + dz * scale] });
   }
   for (const dx of [-.065, .065]) {
-    cylinder(dx < 0 ? M.peach : M.butter, x + dx * scale, 1.02 * scale, z + .02, .045 * scale, .025, { axis: 'z', seg: 7, res: .2 });
+    cylinder(dx < 0 ? M.peach : M.butter, x + dx * scale, .54 + .50 * scale, z + .02, .045 * scale, .025, { axis: 'z', seg: 7, res: .2 });
   }
 }
 
@@ -359,7 +359,7 @@ export default async function make(row) {
   // Rainwater is caught by the cornice and led down clipped pipes to the paving.
   for (const side of [-1, 1]) {
     const x = side * 2.17, z = -.69;
-    cylinder(M.teal, x, 1.75, z, .033, 2.85, { seg: 8, res: 10 });
+    cylinder(M.teal, x, 1.78, z, .033, 3.12, { seg: 8, res: 10 });
     box(M.teal, x, 3.18, z + .07, .075, .06, .18);
     for (const y of [.53, 1.53, 2.60]) box(M.ivory, x, y, z, .09, .035, .10);
     box(M.teal, x, .22, z + .10, .07, .14, .20);
@@ -381,7 +381,7 @@ export default async function make(row) {
   box(M.stone, 0, .22, -2.20, 1.17, .14, .27);
   for (const x of [-.36, .36]) box(M.ivory, x, 1.24, -2.196, .035, 1.78, .025);
   box(M.navy, 0, 2.36, -2.078, .80, .26, .14);
-  atlasCell(M, 'stage', 0, 2.36, -2.153, .74, .20, '-z');
+  atlasCell(M, 'stage', 0, 2.36, -2.158, .74, .20, '-z');
   box(M.navy, .67, 2.19, -2.079, .13, .24, .14);
   box(M.butter, .67, 2.19, -2.158, .075, .16, .025);
   // A fixed pipe connects the stage-house cornice to a drain shoe at ground level.

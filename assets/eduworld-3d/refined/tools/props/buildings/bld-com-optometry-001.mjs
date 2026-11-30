@@ -1,6 +1,6 @@
 // Keep the original compact optical shop, blue flat roof, raised spectacles sign,
 // and low right-hand lens-lab annex with its small glazed dome.
-import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
 import {
   PALETTE as P, WOODS, plasterTexture, concreteTexture, roofTexture,
   glassTexture, brickTexture, drawing,
@@ -72,7 +72,7 @@ function atlas() {
     <rect width="512" height="512" fill="${cream}"/>
     <g><rect x="3" y="3" width="506" height="98" rx="9" fill="${blue}" stroke="${gold}" stroke-width="5"/>
       <rect x="12" y="12" width="488" height="80" rx="6" fill="none" stroke="#f7ebca" stroke-width="2"/>
-      ${glasses(28, 29, 73, '#f0d694', 5)}${text(300, 57, 40, '햇살 안경원', cream)}${text(300, 84, 19, '안경 · 콘택트렌즈 · 정밀 가공', '#f3db9e')}</g>
+      ${glasses(28, 29, 73, '#f0d694', 5)}${text(300, 62, 50, '햇살 안경원', cream)}${text(300, 88, 22, '안경 · 콘택트렌즈 · 정밀 가공', '#f3db9e')}</g>
     ${window(0, 110, 246, 182, 'display')}${window(254, 110, 246, 182, 'lab')}
     ${window(0, 300, 246, 168, 'side')}
     <g><rect x="254" y="300" width="112" height="56" rx="8" fill="#f6f1e2" stroke="${gold}" stroke-width="4"/>${text(310, 338, 22, '영업중', blue)}</g>
@@ -140,9 +140,9 @@ function spectacles(cx, cz) {
   box(M.brass, cx, 4.314, cz, 2.18, 0.035, 0.52);
   for (const x of [cx - 0.48, cx + 0.48]) {
     box(M.blue, x, 4.47, cz, 0.12, 0.32, 0.15);
-    cylinder(M.dark, x, 5.07, cz, 0.47, 0.13, { axis: 'z', seg: 16, res: 0.2 });
-    cylinder(M.brass, x, 5.07, cz + 0.075, 0.445, 0.055, { axis: 'z', seg: 16, res: 0.2 });
-    cylinder(M.lens, x, 5.07, cz + 0.11, 0.345, 0.022, { axis: 'z', seg: 16, res: 0.2 });
+    ringDisc(M.dark, x, 5.07, cz, 0.47, 0.405, 0.13);
+    ringDisc(M.brass, x, 5.07, cz + 0.076, 0.413, 0.355, 0.045);
+    flatDisc(M.lens, x, 5.07, cz + 0.105, 0.355, 0.018);
     box(M.ivory, x - 0.10, 5.19, cz + 0.13, 0.075, 0.026, 0.022);
   }
   box(M.brass, cx, 5.09, cz + 0.13, 0.19, 0.09, 0.08);
@@ -152,6 +152,50 @@ function spectacles(cx, cz) {
     const hinge = box(M.brass, x, 5.09, cz, 0.08, 0.12, 0.10);
     transform(hinge, { rotZ: x < cx ? -12 : 12, about: [x, 5.09, cz] });
   }
+}
+
+function flatDisc(material, cx, cy, cz, radius, depth) {
+  const segments = 20, positions = [], normals = [], uvs = [], indices = [];
+  const front = cz + depth / 2, back = cz - depth / 2;
+  positions.push(cx, cy, front); normals.push(0, 0, 1); uvs.push(0.5, 0.5);
+  for (let i = 0; i < segments; i++) {
+    const a = (i / segments) * Math.PI * 2;
+    positions.push(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius, front);
+    normals.push(0, 0, 1); uvs.push(0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5);
+  }
+  for (let i = 0; i < segments; i++) indices.push(0, i + 1, ((i + 1) % segments) + 1);
+  const base = positions.length / 3;
+  positions.push(cx, cy, back); normals.push(0, 0, -1); uvs.push(0.5, 0.5);
+  for (let i = 0; i < segments; i++) {
+    const a = (i / segments) * Math.PI * 2;
+    positions.push(cx + Math.cos(a) * radius, cy + Math.sin(a) * radius, back);
+    normals.push(0, 0, -1); uvs.push(0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5);
+  }
+  for (let i = 0; i < segments; i++) indices.push(base, base + ((i + 1) % segments) + 1, base + i + 1);
+  allParts().push({ material, positions, normals, uvs, indices,
+    box: { min: [cx - radius, cy - radius, cz - depth / 2], max: [cx + radius, cy + radius, cz + depth / 2] } });
+}
+
+function ringDisc(material, cx, cy, cz, outer, inner, depth) {
+  const segments = 20, positions = [], normals = [], uvs = [], indices = [];
+  const addFace = (z, normal, reverse) => {
+    const base = positions.length / 3;
+    for (let i = 0; i < segments; i++) {
+      const a = (i / segments) * Math.PI * 2;
+      for (const r of [outer, inner]) {
+        positions.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r, z);
+        normals.push(...normal); uvs.push(0.5 + Math.cos(a) * r / (2 * outer), 0.5 + Math.sin(a) * r / (2 * outer));
+      }
+    }
+    for (let i = 0; i < segments; i++) {
+      const a = base + i * 2, b = base + ((i + 1) % segments) * 2;
+      indices.push(...(reverse ? [a, b + 1, b, a, a + 1, b + 1] : [a, b, b + 1, a, b + 1, a + 1]));
+    }
+  };
+  addFace(cz + depth / 2, [0, 0, 1], false);
+  addFace(cz - depth / 2, [0, 0, -1], true);
+  allParts().push({ material, positions, normals, uvs, indices,
+    box: { min: [cx - outer, cy - outer, cz - depth / 2], max: [cx + outer, cy + outer, cz + depth / 2] } });
 }
 
 export default async function make(row) {
@@ -170,7 +214,7 @@ export default async function make(row) {
   box(M.ivory, cx, 3.94, cz, 4.20, 0.12, 3.80);
   box(M.blue, cx, 4.025, cz, 4.28, 0.09, 3.88);
   box(M.stone, cx, 4.105, cz, 4.02, 0.10, 3.62);
-  box(M.roof, cx, 4.16, cz, 4.12, 0.045, 3.72);
+  box(M.roof, cx, 4.16, cz, 4.12, 0.045, 3.72, { uv: 4.0 });
 
   const front = face('+z', frontZ), back = face('-z', cz - 1.80);
   const left = face('-x', cx - 2.01), right = face('+x', cx + 2.01);
@@ -194,13 +238,13 @@ export default async function make(row) {
     box(M.ivory, x, 0.585, 1.91, 0.62, 0.055, 0.06);
   }
   // The leaf's street-facing plane is at z=2.35, the specified entrance position.
-  box(M.wood, 0, 1.31, 2.30, 1.20, 2.06, 0.10);
+  box(M.wood, 0, 1.31, 2.25, 1.20, 2.06, 0.10);
   box(M.ivory, 0, 1.31, 2.317, 1.09, 1.96, 0.025);
   box(M.blue, 0, 1.31, 2.337, 1.00, 1.87, 0.02);
   decal(M.glass, 0, 1.50, 2.348, 0.78, 1.36, '+z');
   box(M.blue, 0, 0.73, 2.338, 0.91, 0.06, 0.02);
   box(M.brass, 0.39, 1.30, 2.335, 0.035, 0.40, 0.02);
-  box(M.brass, 0.39, 1.30, 2.345, 0.085, 0.08, 0.015);
+  box(M.brass, 0.39, 1.30, 2.342, 0.085, 0.08, 0.015);
   label('open', -0.20, 1.98, 2.348, 0.40, 0.20);
   label('number', -0.20, 1.72, 2.348, 0.30, 0.14);
   // Two shallow treads lead cleanly from the door down to the street edge.
@@ -236,7 +280,7 @@ export default async function make(row) {
   box(M.wall, 1.78, 1.49, -0.22, 1.26, 2.06, 2.50);
   box(M.blue, 1.78, 2.53, -0.22, 1.36, 0.14, 2.62);
   box(M.stone, 1.78, 2.62, -0.22, 1.28, 0.08, 2.54);
-  box(M.roof, 1.78, 2.67, -0.22, 1.30, 0.03, 2.55);
+  box(M.roof, 1.78, 2.67, -0.22, 1.30, 0.03, 2.55, { uv: 2.5 });
   cylinder(M.blue, 1.78, 2.74, -0.22, 0.49, 0.10, { seg: 12, res: 0.2 });
   for (const [y, r, h] of [[2.87, 0.45, 0.18], [3.025, 0.37, 0.15], [3.155, 0.27, 0.12], [3.255, 0.16, 0.08], [3.305, 0.075, 0.03]]) {
     cylinder(M.lens, 1.78, y, -0.22, r, h, { seg: 12, res: 0.2 });
