@@ -174,20 +174,20 @@ function doorAndStreet(row) {
   box(M.paving, 0, 0.25, 2.08, 1.26, 0.10, 0.28);
   box(M.sand, 0, 0.36, 2.00, 1.10, 0.10, 0.22);
   roundedBox(M.tealDark, 0, 1.40, 2.16, 1.28, 2.50, 0.20, 0.045, { seg: 1, res: 0.16 });
-  box(M.cream, 0, 1.40, 2.265, 1.02, 2.25, 0.035);
-  box(M.door, 0, 1.38, 2.276, 0.79, 1.91, 0.030);
-  box(M.wood, 0, 1.38, 2.297, 0.69, 1.80, 0.012);
-  box(M.brass, 0.19, 1.36, 2.306, 0.22, 0.035, 0.014);
-  box(M.brass, 0.32, 1.23, 2.306, 0.035, 0.22, 0.014);
-  box(M.cream, 0, 2.34, 2.205, 1.12, 0.09, 0.17);
+  box(M.cream, 0, 1.40, 2.260, 1.02, 2.25, 0.035);
+  box(M.door, 0, 1.38, 2.265, 0.79, 1.91, 0.030);
+  box(M.wood, 0, 1.38, 2.274, 0.69, 1.80, 0.012);
+  box(M.brass, 0.19, 1.36, 2.270, 0.22, 0.035, 0.014);
+  box(M.brass, 0.32, 1.23, 2.270, 0.035, 0.22, 0.014);
+  box(M.cream, 0, 2.34, 2.190, 1.12, 0.09, 0.17);
   // Warm lantern and room number are legible beside the +z door.
   box(M.dark, 0.76, 2.16, 2.195, 0.18, 0.27, 0.14);
-  box(M.warm, 0.76, 2.14, 2.275, 0.11, 0.15, 0.025);
-  sign(0.78, 1.83, 2.302, 0.25, 0.11, [160, 88, 100, 43]);
-  sign(0, 2.57, 2.299, 0.40, 0.14, [4, 88, 148, 43]);
+  box(M.warm, 0.76, 2.14, 2.2675, 0.11, 0.15, 0.025);
+  sign(0.78, 1.83, 2.278, 0.25, 0.11, [160, 88, 100, 43]);
+  sign(0, 2.57, 2.278, 0.40, 0.14, [4, 88, 148, 43]);
   // The old broad portal canopy remains, now a striped canvas shade.
-  awning(0, 2.59, 2.08, 1.52, 0.40, 6);
-  for (const sx of [-0.63, 0.63]) beam(M.wood, [sx, 2.30, 2.14], [sx, 2.56, 2.20], 0.045);
+  awning(0, 2.59, 2.02, 1.52, 0.40, 6);
+  for (const sx of [-0.63, 0.63]) beam(M.wood, [sx, 2.30, 2.08], [sx, 2.56, 2.14], 0.045);
   // Keep the catalog entrance coordinate visually exact: the front of the portal is on the footprint edge.
   if (Math.abs(front - 2.28) > 0.01) box(M.dark, 0, 0.01, front, 0.01, 0.01, 0.01);
 }
@@ -200,7 +200,7 @@ function rooftop() {
   box(M.tealDark, dx, 4.61, dz, 1.55, 0.10, 1.49);
   lathe(M.teal, dx, 4.66, dz, [[0, 0.66], [0.10, 0.71], [0.34, 0.69], [0.59, 0.55], [0.78, 0.34], [0.87, 0.08]], 14);
   cylinder(M.brass, dx, 5.64, dz, 0.038, 0.28, { seg: 8, res: 10 });
-  lathe(M.brass, dx, 5.82, dz, [[0, 0.075], [0.05, 0.095], [0.13, 0.025]], 8);
+  lathe(M.brass, dx, 5.77, dz, [[0, 0.075], [0.05, 0.095], [0.13, 0.025]], 8);
   // Four little roof corner ornaments make the silhouette read from the rear too.
   for (const [x, z] of [[-1.60, 1.42], [1.60, 1.42], [-1.60, -1.42], [1.60, -1.42]]) {
     box(M.tealDark, x, 4.00, z, 0.43, 0.18, 0.43);
@@ -215,7 +215,7 @@ function rooftop() {
   cylinder(M.tealDark, 1.88, 4.22, -1.18, 0.16, 0.52, { seg: 8, res: 10 });
   box(M.brass, 1.88, 4.50, -1.18, 0.25, 0.04, 0.25);
   // Short masonry roof vents echo the original gold side fixtures.
-  for (const x of [-1.80, -1.80]) {
+  for (const x of [-1.80]) {
     box(M.sand, x, 4.12, -0.25, 0.30, 0.30, 0.30);
     box(M.tealDark, x, 4.29, -0.25, 0.36, 0.035, 0.36);
   }
@@ -248,19 +248,19 @@ function servicesAndStreet() {
   box(M.steel, 2.20, 0.86, -0.03, 0.43, 0.055, 0.055);
   box(M.steel, 2.06, 1.00, -0.60, 0.055, 0.24, 0.055);
   box(M.steel, 2.06, 1.00, -0.03, 0.055, 0.24, 0.055);
-  roundedBox(M.cream, 2.25, 1.28, -0.31, 0.38, 0.48, 0.78, 0.035, { seg: 1, res: 0.14 });
-  cylinder(M.dark, 2.455, 1.29, -0.31, 0.17, 0.018, { axis: 'x', seg: 12, res: 10 });
-  cylinder(M.steel, 2.467, 1.29, -0.31, 0.045, 0.020, { axis: 'x', seg: 8, res: 10 });
-  for (let i = -2; i <= 2; i++) box(M.steel, 2.478, 1.29 + i * 0.052, -0.31, 0.014, 0.014, 0.29 - Math.abs(i) * 0.025);
-  box(M.cream, 2.12, 0.71, -1.10, 0.055, 1.00, 0.055);
+  roundedBox(M.cream, 2.18, 1.28, -0.31, 0.38, 0.48, 0.78, 0.035, { seg: 1, res: 0.14 });
+  cylinder(M.dark, 2.375, 1.29, -0.31, 0.17, 0.018, { axis: 'x', seg: 12, res: 10 });
+  cylinder(M.steel, 2.387, 1.29, -0.31, 0.045, 0.020, { axis: 'x', seg: 8, res: 10 });
+  for (let i = -2; i <= 2; i++) box(M.steel, 2.398, 1.29 + i * 0.052, -0.31, 0.014, 0.014, 0.29 - Math.abs(i) * 0.025);
+  box(M.cream, 2.05, 0.71, -1.10, 0.055, 1.00, 0.055);
   // A low bench and paired bins are useful street props, especially in the rear view.
   for (const z of [-0.44, 0.38]) for (const x of [-1.78, -1.28]) box(M.steel, x, 0.43, z, 0.05, 0.40, 0.05);
   for (const z of [-0.44, 0.38]) box(M.wood, -1.53, 0.69, z, 1.12, 0.09, 0.08);
   box(M.wood, -1.53, 0.88, -0.03, 1.12, 0.10, 0.08);
   for (const [x, mat, rect] of [[-0.38, M.leaf, [4, 140, 124, 47]], [0.22, M.cream, [136, 140, 124, 47]]]) {
     roundedBox(mat, x, 0.55, -2.08, 0.43, 0.66, 0.38, 0.035, { seg: 1, res: 0.14 });
-    box(M.dark, x, 0.88, -2.08, 0.46, 0.075, 0.41);
-    sign(x, 0.57, -2.292, 0.31, 0.13, rect, '-z');
+    box(M.dark, x, 0.88, -2.075, 0.46, 0.075, 0.41);
+    sign(x, 0.57, -2.279, 0.31, 0.13, rect, '-z');
   }
   // A simple supported bicycle rack fills the quiet left front corner.
   cylinder(M.steel, -1.88, 0.43, 1.38, 0.26, 0.045, { axis: 'x', seg: 10, res: 10 });
@@ -279,7 +279,7 @@ function servicesAndStreet() {
 
 export default async function make(row) {
   // Exact outer plinth establishes the catalog footprint and floor.
-  roundedBox(M.paving, 0, 0.10, 0, row.w, 0.20, row.d, 0.035, { seg: 1, res: 0.22, uv: 1.2 });
+  roundedBox(M.paving, 0, 0.10, 0, row.w, 0.20, row.d, 0.035, { seg: 1, res: 10, uv: 1.2 });
   box(M.paving, 0, 0.29, 0, 4.60, 0.16, 4.20, { uv: 1.2, res: 0.8 });
   box(M.sand, 0, 0.47, 0, 4.38, 0.20, 4.08, { uv: 1.2 });
   // Main one-storey adobe mass, with the same flat-roofed square proportion.
@@ -291,8 +291,8 @@ export default async function make(row) {
   // Front glazing, with frames, sills, striped awnings and visible interiors.
   windowZ(-1.52, 1.62, 2.015, 0.84, 1.00, 0, '+z');
   windowZ(1.53, 1.63, 2.015, 0.84, 1.00, 1, '+z');
-  awning(-1.52, 2.22, 2.08, 1.05, 0.36, 5);
-  awning(1.53, 2.23, 2.08, 1.05, 0.36, 5);
+  awning(-1.52, 2.22, 2.05, 1.05, 0.36, 5);
+  awning(1.53, 2.23, 2.05, 1.05, 0.36, 5);
   // Rear and side windows make the building finished from both comparison views.
   windowZ(-1.28, 1.55, -2.015, 0.82, 0.92, 2, '-z');
   windowZ(1.28, 1.55, -2.015, 0.82, 0.92, 3, '-z');

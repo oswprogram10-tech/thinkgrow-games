@@ -98,11 +98,11 @@ function sideWindow(side, z, y, w, h, scene = false) {
   box(M.wood, x - side * .055, y, z, .075, h + .07, w + .07);
   if (scene) image('studio', x + side * .098, y, z, h - .08, w - .08, facing);
   else decal(M.glass, x + side * .098, y, z, h - .08, w - .08, facing);
-  box(M.trim, x + side * .13, y, z - w / 2 - .018, .055, h + .08, .06);
-  box(M.trim, x + side * .13, y, z + w / 2 + .018, .055, h + .08, .06);
-  box(M.wood, x + side * .13, y - h / 2 - .055, z, .20, .13, w + .20);
-  box(M.trim, x + side * .14, y - h / 2 - .12, z, .23, .045, w + .24);
-  box(M.wood, x + side * .15, y, z, .045, .035, w - .08);
+  box(M.trim, x + side * .015, y, z - w / 2 - .018, .055, h + .08, .06);
+  box(M.trim, x + side * .015, y, z + w / 2 + .018, .055, h + .08, .06);
+  box(M.wood, x + side * .015, y - h / 2 - .055, z, .10, .13, w + .20);
+  box(M.trim, x + side * .015, y - h / 2 - .12, z, .07, .045, w + .24);
+  box(M.wood, x + side * .015, y, z, .045, .035, w - .08);
 }
 
 function rearWindow(x, y, w, h, scene = false) {
@@ -112,7 +112,8 @@ function rearWindow(x, y, w, h, scene = false) {
   else decal(M.glass, x, y, -2.365, w - .07, h - .07, '-z');
   for (const side of [-1, 1]) box(M.trim, x + side * (w / 2 + .018), y, -2.40, .06, h + .08, .055);
   box(M.trim, x, y + h / 2 + .018, -2.40, w + .10, .06, .055);
-  box(M.wood, x, y - h / 2 - .055, -2.40, w + .20, .13, .22);
+  box(M.wood, x, y - h / 2 - .055, -2.36, w + .20, .12, .12);
+  box(M.trim, x, y - h / 2 - .12, -2.405, w + .24, .07, .045);
   box(M.wood, x, y, -2.415, .035, h - .07, .045);
 }
 
@@ -222,12 +223,12 @@ export default async function make(row) {
   box(M.teal, 2.05, 1.45, -.35, 1.10, 2.30, 2.15, { uv: 1.1 });
   box(M.trim, 2.05, 2.64, -.35, 1.10, .12, 2.25);
   box(M.ivory, 2.05, 2.72, -.35, 1.02, .035, 2.16);
-  box(M.teal, 2.05, .63, -.35, 1.12, .16, 2.20);
+  box(M.teal, 2.05, .63, -.35, 1.10, .16, 2.20);
   // Main gable roof keeps the original broad charcoal silhouette; the side cap remains visibly lower.
-  prism(M.roof, M.wall, -.35, 3.35, -.10, 4.70, 4.42, 1.00, { ridge: 'x', slab: .10, uv: 1.0, res: .65 });
-  box(M.dark, -.35, 3.39, 2.13, 4.78, .10, .12);
-  box(M.dark, -.35, 3.39, -2.33, 4.78, .10, .12);
-  box(M.trim, -.35, 3.44, 2.16, 4.64, .045, .07);
+  prism(M.roof, M.wall, -.35, 3.35, -.10, 4.498, 4.42, 1.00, { ridge: 'x', slab: .10, uv: 1.0, res: .65 });
+  box(M.dark, -.35, 3.39, 2.13, 4.498, .10, .12);
+  box(M.dark, -.35, 3.39, -2.33, 4.498, .10, .12);
+  box(M.trim, -.35, 3.44, 2.16, 4.498, .045, .07);
 
   // Front glazing: a tall gallery window, a practical door, and three small canvases on the wall.
   frontWindow(-1.30, 1.54, 1.34, 1.88, 'gallery');
@@ -239,12 +240,12 @@ export default async function make(row) {
   box(M.teal, .48, 1.28, 2.42, .84, 1.98, .045);
   decal(M.glass, .48, 1.60, 2.448, .56, .94, '+z');
   image('open', .48, 1.92, 2.449, .34, .18);
-  box(M.trim, .48, 2.26, 2.43, .92, .07, .05);
-  box(M.trim, .06, 1.28, 2.445, .06, 2.03, .045);
-  box(M.trim, .90, 1.28, 2.445, .06, 2.03, .045);
-  box(M.brass, .66, 1.17, 2.45, .36, .035, .016);
-  box(M.brass, .73, 1.17, 2.442, .025, .18, .025);
-  box(M.dark, .48, 2.43, 2.36, 1.08, .12, .25);
+  box(M.trim, .48, 2.26, 2.425, .92, .07, .05);
+  box(M.trim, .06, 1.28, 2.425, .06, 2.03, .05);
+  box(M.trim, .90, 1.28, 2.425, .06, 2.03, .05);
+  box(M.brass, .66, 1.17, 2.438, .36, .035, .02);
+  box(M.brass, .73, 1.17, 2.425, .025, .18, .025);
+  box(M.dark, .48, 2.43, 2.33, 1.08, .12, .24);
   box(M.ivory, .48, 2.49, 2.34, .96, .045, .20);
   box(M.butter, .48, 2.50, 2.43, .16, .045, .035);
   image('number', .96, 2.02, 2.445, .28, .15);
@@ -257,8 +258,8 @@ export default async function make(row) {
     box(mat, x, y, 1.827, .17, .27, .012);
   }
   box(M.wood, 0, 2.98, 1.79, 3.48, .08, .08);
-  box(M.teal, 0, 3.13, 1.80, 3.35, .46, .10);
-  image('sign', 0, 3.13, 1.858, 3.23, .38);
+  box(M.teal, 0, 3.11, 1.80, 3.35, .52, .10);
+  image('sign', 0, 3.11, 1.858, 3.23, .44);
   for (const x of [-1.74, 1.74]) {
     box(M.wood, x, 2.74, 1.82, .055, .58, .06);
     box(M.brass, x, 2.95, 1.87, .12, .05, .03);
@@ -307,21 +308,25 @@ export default async function make(row) {
   box(M.teal, .96, 3.93, -1.075, .16, .22, .02);
   cylinder(M.steel, 1.57, 3.76, .54, .10, .38, { seg: 8, res: 5 });
   cylinder(M.dark, 1.57, 3.97, .54, .15, .05, { seg: 8, res: 5 });
-  for (const z of [-2.15, 2.04]) box(M.teal, -.35, 3.43, z, 4.55, .07, .09);
+  for (const z of [-2.15, 2.04]) box(M.teal, -.35, 3.43, z, 4.45, .07, .09);
   pipe(-2.52, 1.95, 3.38);
   pipe(2.54, -1.95, 3.38);
   for (const z of [-1.18, -.50]) box(M.steel, 2.48, 2.24, z, .14, .08, .18);
   roundedBox(M.ivory, 2.50, 2.53, -.84, .18, .52, .72, .025, soft);
-  box(M.steel, 2.59, 2.53, -.84, .025, .40, .64);
-  cylinder(M.dark, 2.60, 2.53, -.84, .15, .015, { axis: 'x', seg: 10, res: 5 });
-  cylinder(M.steel, 2.61, 2.53, -.84, .11, .015, { axis: 'x', seg: 10, res: 5 });
-  for (const z of [-1.07, -.94, -.74, -.61]) box(M.dark, 2.615, 2.53, z, .012, .32, .022);
+  box(M.steel, 2.575, 2.53, -.84, .025, .40, .64);
+  cylinder(M.dark, 2.585, 2.53, -.84, .15, .015, { axis: 'x', seg: 10, res: 5 });
+  cylinder(M.steel, 2.592, 2.53, -.84, .11, .015, { axis: 'x', seg: 10, res: 5 });
+  for (const z of [-1.07, -.94, -.74, -.61]) box(M.dark, 2.59, 2.53, z, .012, .32, .022);
 
   // The original palette sign remains the visual landmark, now with paint dabs and a red brush.
-  roundedBox(M.butter, -.35, 4.73, .05, .84, .72, .13, .10, { seg: 2, res: 5 });
-  box(M.wood, -.35, 4.73, -.035, .68, .54, .03);
-  for (const [x, y, mat] of [[-.59, 4.88, M.red], [-.28, 4.94, M.teal], [-.13, 4.69, M.blush], [-.58, 4.60, M.blue]]) {
+  roundedBox(M.butter, -.35, 4.68, .05, 1.02, .82, .15, .11, { seg: 2, res: 5 });
+  box(M.wood, -.35, 4.68, -.045, .84, .62, .03);
+  for (const [x, y, mat] of [[-.67, 4.86, M.red], [-.31, 4.94, M.teal], [-.12, 4.64, M.blush], [-.62, 4.48, M.blue]]) {
     cylinder(mat, x, y, .13, .075, .025, { axis: 'z', seg: 8, res: 5 });
+  }
+  // Raised, high-contrast paint daubs keep the palette legible from the street camera.
+  for (const [x, y, mat] of [[-.67, 4.86, M.red], [-.31, 4.94, M.teal], [-.12, 4.64, M.blush], [-.62, 4.48, M.blue]]) {
+    roundedBox(mat, x, y, .142, .13, .13, .025, .035, soft);
   }
   cylinder(M.red, -.05, 5.26, .05, .055, .22, { seg: 6, res: 5 });
   cylinder(M.butter, -.05, 5.395, .05, .04, .05, { seg: 6, res: 5 });

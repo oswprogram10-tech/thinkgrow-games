@@ -75,13 +75,15 @@ async function signDrawing() {
     <path d="M20 225 H116" stroke="${C.teal}" stroke-width="4"/>
   </g>`;
   const bang = `<g transform="translate(344 96)">
-    <rect width="160" height="176" fill="${C.butter}"/>
+    <rect width="160" height="144" fill="${C.butter}"/>
+    <g transform="scale(1 .82)">
     <path d="M80 8 L92 43 L125 20 L119 58 L153 61 L126 87 L154 114 L117 117 L127 157 L92 136 L80 168 L66 136 L32 155 L38 117 L7 112 L32 86 L7 60 L43 55 L34 19 L67 43 Z" fill="${C.ivory}"/>
     ${text(80, 127, 112, '!', C.navy, 'text-anchor="middle" font-weight="bold"')}
+    </g>
   </g>`;
-  const medallion = `<g transform="translate(352 280)">
-    <rect width="152" height="56" fill="${C.butter}"/>
-    ${text(76, 41, 41, '톡!', C.navy, 'text-anchor="middle" font-weight="bold"')}
+  const medallion = `<g transform="translate(352 248)">
+    <rect width="152" height="88" fill="${C.butter}"/>
+    ${text(76, 66, 64, '톡!', C.navy, 'text-anchor="middle" font-weight="bold"')}
   </g>`;
   const room = `<g transform="translate(0 344)">
     <rect width="256" height="160" fill="${C.sky}"/>
@@ -107,7 +109,7 @@ async function signDrawing() {
     <rect width="120" height="56" rx="5" fill="${C.navy}"/>
     ${text(60, 39, 35, '12-3', C.ivory, 'text-anchor="middle"')}
     <rect y="64" width="120" height="48" rx="5" fill="${C.cream}"/>
-    ${text(60, 96, 24, '관람 안내', C.navy, 'text-anchor="middle"')}
+    ${text(60, 96, 23, '분리수거', C.navy, 'text-anchor="middle"')}
     <rect y="120" width="120" height="40" rx="5" fill="${C.mint}"/>
     ${text(60, 149, 25, '열려 있어요', C.navy, 'text-anchor="middle"')}
   </g>`;
@@ -123,8 +125,8 @@ async function signDrawing() {
     <rect width="512" height="512" fill="${C.ivory}"/>
     <rect width="512" height="88" rx="8" fill="${C.ivory}"/>
     <path d="M15 80 H497" stroke="${C.teal}" stroke-width="5"/>
-    ${text(256, 37, 33, '만화 &amp; 애니메이션', C.navy, 'text-anchor="middle"')}
-    ${text(256, 70, 29, '뮤지엄', C.navy, 'text-anchor="middle"')}
+    ${text(256, 38, 38, '만화 &amp; 애니메이션', C.navy, 'text-anchor="middle"')}
+    ${text(256, 72, 32, '뮤지엄', C.navy, 'text-anchor="middle"')}
     ${comic}${banner}${bang}${medallion}${room}${plaques}${hours}
   </svg>`, 512, 512);
 }
@@ -142,7 +144,9 @@ export default async function make(row) {
   await tex('opaque reflected glass', glassTexture({ tint: P.sky, size: 128 }));
   await tex('oak', woodTexture('oak', { size: 128 }));
   await tex('museum sign drawing', signDrawing());
-  for (const name of ['ivory', 'navy', 'charcoal', 'mint', 'teal', 'butter', 'blush', 'peach', 'sage', 'clay', 'steel', 'brass']) color(name, P[name]);
+  for (const name of ['ivory', 'navy', 'charcoal', 'mint', 'teal', 'butter', 'blush', 'peach', 'sage', 'clay', 'steel', 'brass']) {
+    color(name, P[name], name === 'navy' ? 0.63 : name === 'teal' ? 0.85 : 1);
+  }
   color('pencil walnut', WOODS.walnut.base);
   color('soil', WOODS.walnut.base, 0.68);
   const plaster = M['cream render'], brick = M['warm brick'], stone = M['pavement stone'];
@@ -182,10 +186,29 @@ export default async function make(row) {
   window(-1.79, 2.92, 1.56, 0.72, 0.84, '+z', M.mint);
   window(0.35, 2.92, 1.56, 0.72, 0.84, '+z', M.blush);
   faceBox(M.navy, -0.72, 2.92, 1.615, 0.87, 0.98, 0.10);
-  atlas(art, [344, 96, 160, 176], -0.72, 2.92, 1.671, 0.75, 0.86);
+  atlas(art, [344, 96, 160, 144], -0.72, 2.92, 1.671, 0.75, 0.86);
   box(stone, -0.72, 2.39, 1.62, 0.99, 0.085, 0.25);
   roundedBox(M.teal, -0.72, 3.615, 1.645, 3.17, 0.55, 0.14, 0.035, soft);
   atlas(art, [0, 0, 512, 88], -0.72, 3.615, 1.722, 3.04, 0.49);
+  for (const x of [-1.76, 0.30]) {
+    box(M.brass, x, 3.90, 1.74, 0.035, 0.045, 0.20);
+    box(M.navy, x, 3.88, 1.82, 0.15, 0.05, 0.12);
+    box(M.butter, x, 3.847, 1.82, 0.11, 0.016, 0.085);
+  }
+  // A sill-mounted flower box breaks up the straight museum facade. Its base
+  // rests on the stone sill and the two brackets enter the wall behind it.
+  box(M.mint, -1.79, 2.53, 1.70, 0.73, 0.15, 0.19);
+  box(M.soil, -1.79, 2.607, 1.70, 0.66, 0.012, 0.14);
+  for (const x of [-2.04, -1.54]) box(M.brass, x, 2.44, 1.64, 0.035, 0.14, 0.24);
+  for (let i = 0; i < 3; i++) {
+    const x = -2.02 + i * 0.23, h = i === 1 ? 0.24 : 0.18;
+    box(M.teal, x, 2.61 + h / 2, 1.70, 0.014, h, 0.014);
+    transform(box(M.sage, x + 0.025, 2.69, 1.70, 0.12, 0.035, 0.035), {
+      rotZ: i % 2 ? -28 : 28, about: [x, 2.69, 1.70],
+    });
+    cylinder(i === 1 ? M.peach : M.blush, x, 2.61 + h, 1.72, 0.055, 0.025, { seg: 6, res: 20, axis: 'z' });
+    cylinder(M.butter, x, 2.61 + h, 1.738, 0.022, 0.015, { seg: 6, res: 20, axis: 'z' });
+  }
 
   window(-1.48, 1.25, 1.56, 1.40, 1.05, '+z', M.ivory, false);
   atlas(art, [0, 344, 256, 160], -1.48, 1.25, 1.647, 1.29, 0.91);
@@ -225,14 +248,17 @@ export default async function make(row) {
   box(M.ivory, ex, 1.22, front - 0.019, 0.035, 1.9, 0.038);
   box(M.brass, ex + 0.21, 1.18, front - 0.009, 0.31, 0.045, 0.018);
   for (const dx of [0.075, 0.345]) box(M.brass, ex + dx, 1.18, front - 0.025, 0.025, 0.055, 0.045);
-  atlas(art, [264, 464, 120, 40], ex - 0.23, 1.63, front - 0.015, 0.36, 0.12);
+  atlas(art, [264, 464, 120, 40], ex - 0.23, 1.63, front - 0.015, 0.42, 0.14);
   roundedBox(M.clay, ex, 2.335, 1.99, 1.38, 0.11, 0.82, 0.03, soft);
   for (let i = 0; i < 5; i++) box(i % 2 ? M.blush : M.peach, ex - 0.55 + i * 0.275, 2.395, 2.01, 0.266, 0.015, 0.76);
   box(M.blush, ex, 2.285, 2.365, 1.38, 0.085, 0.06);
-  for (const sx of [-0.45, 0.45]) {
-    const p = box(M.brass, ex + sx, 2.19, 1.81, 0.035, 0.39, 0.035);
-    transform(p, { rotX: -38, about: [ex + sx, 2.19, 1.81] });
+  for (const sx of [-0.53, 0.53]) {
+    const length = Math.hypot(0.26, 0.68);
+    const p = box(M.brass, ex + sx, 2.15, 1.92, 0.035, length, 0.035);
+    transform(p, { rotX: Math.atan2(0.68, 0.26) * 180 / Math.PI, about: [ex + sx, 2.15, 1.92] });
   }
+  box(M.butter, ex, 0.296, 2.33, 0.84, 0.012, 0.13);
+  for (const x of [-0.29, -0.10, 0.10, 0.29]) box(M.brass, ex + x, 0.306, 2.33, 0.08, 0.008, 0.095);
   // Address, warm porch lamp, and a visitor information board.
   box(M.navy, -0.71, 1.85, 1.67, 0.30, 0.19, 0.06);
   atlas(art, [264, 344, 120, 56], -0.71, 1.85, 1.704, 0.27, 0.15);
@@ -251,8 +277,9 @@ export default async function make(row) {
   cylinder(M.navy, px, 4.20, pz, 0.43, 0.35, { seg: 10, res: 20 });
   cylinder(M.blush, px, 4.41, pz, 0.39, 0.10, { seg: 10, res: 20 });
   cylinder(M['pencil walnut'], px, 4.81, pz, 0.205, 0.72, { seg: 6, res: 20 });
+  for (const x of [-0.063, 0.063]) box(M.brass, px + x, 4.81, pz + 0.181, 0.013, 0.57, 0.008);
   cylinder(M.steel, px, 5.21, pz, 0.223, 0.16, { seg: 10, res: 20 });
-  cone(M.butter, px, 5.29, pz, 0.215, 0.051, 0.43, 6);
+  cone(M.brass, px, 5.29, pz, 0.215, 0.051, 0.43, 6);
   cone(M.charcoal, px, 5.72, pz, 0.052, 0, row.h - 5.72, 6);
   for (const z of [-0.49, -0.19]) box(M.navy, -0.20, 4.15, z, 0.08, 0.25, 0.08);
   roundedBox(M.navy, -0.20, 4.80, -0.34, 1.04, 1.41, 0.15, 0.025, soft);
@@ -264,7 +291,7 @@ export default async function make(row) {
   box(M.steel, 1.48, 0.65, 1.97, 0.085, 0.75, 0.085);
   cylinder(M.navy, 1.48, 1.36, 1.97, 0.46, 0.15, { ...smallCylinder, seg: 12, axis: 'z' });
   cylinder(M.butter, 1.48, 1.36, 2.057, 0.39, 0.035, { ...smallCylinder, seg: 12, axis: 'z' });
-  atlas(art, [352, 280, 152, 56], 1.48, 1.38, 2.078, 0.56, 0.21);
+  atlas(art, [352, 248, 152, 88], 1.48, 1.38, 2.078, 0.60, 0.35);
 
   // Neighbourhood furniture: oak slats, planted pots, and a sorting bin.
   for (const x of [-1.97, -1.21]) {
@@ -286,7 +313,7 @@ export default async function make(row) {
   }
   plant(-2.29, 2.00, 0.77);
   plant(0.73, 1.90, 0.78);
-  plant(2.03, 0.95, 0.95);
+  plant(2.03, 1.29, 0.95);
   roundedBox(M.mint, 2.13, 0.47, 1.75, 0.33, 0.60, 0.36, 0.035, soft);
   box(M.navy, 2.13, 0.79, 1.75, 0.37, 0.055, 0.39);
   box(M.charcoal, 2.13, 0.79, 1.91, 0.21, 0.08, 0.015);
@@ -302,6 +329,11 @@ export default async function make(row) {
   box(M.ivory, -0.66, 0.91, -2.045, 0.78, 0.49, 0.31);
   cylinder(M.navy, -0.82, 0.92, -2.211, 0.165, 0.018, { ...smallCylinder, axis: 'z', seg: 12 });
   cylinder(M.steel, -0.82, 0.92, -2.226, 0.14, 0.012, { ...smallCylinder, axis: 'z', seg: 12 });
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3;
+    const x = -0.82 + Math.sin(a) * 0.067, y = 0.92 + Math.cos(a) * 0.067;
+    transform(box(M.navy, x, y, -2.237, 0.045, 0.14, 0.013), { rotZ: -i * 120, about: [x, y, -2.237] });
+  }
   cylinder(M.ivory, -0.82, 0.92, -2.24, 0.045, 0.012, { ...smallCylinder, axis: 'z' });
   for (const y of [0.78, 0.85, 0.92, 0.99, 1.06]) box(M.steel, -0.41, y, -2.21, 0.22, 0.018, 0.025);
   for (const x of [-0.92, -0.43]) {
@@ -309,6 +341,7 @@ export default async function make(row) {
     box(M.navy, x, 0.56, -1.88, 0.045, 0.20, 0.045);
   }
   box(M.ivory, -0.13, 0.92, -1.99, 0.07, 0.12, 0.25);
+  cylinder(M.steel, -0.13, 1.30, -1.965, 0.024, 0.66, smallCylinder);
   cylinder(M.steel, 0.37, 4.18, -1.21, 0.12, 0.31, smallCylinder);
   cylinder(M.navy, 0.37, 4.35, -1.21, 0.19, 0.045, smallCylinder);
   box(M.navy, 1.60, 3.30, -1.25, 0.50, 0.10, 0.46);
