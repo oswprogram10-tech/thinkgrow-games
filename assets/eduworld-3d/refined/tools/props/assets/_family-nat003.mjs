@@ -346,7 +346,8 @@ function buildSpike(cfg, form, rand, point, minDim) {
     const radius = minDim * (cfg.habit === 'delphinium' ? 0.006 : 0.0046), path = stemPoints(root, top, leanX, leanZ, radius);
     tubePath(2, path, 4);
     caulineLeaves(path, cfg, cfg.habit === 'delphinium' ? 2 : 1, rand, point, minDim);
-    addBellSpike(path, cfg, rand, point, minDim, { rows: Math.min(cfg.rows, 7) + (form === 2 ? 1 : 0), paired: cfg.buds });
+    const bellScale = cfg.habit === 'delphinium' ? 0.050 : cfg.habit === 'catmint' ? 0.026 : 0.040;
+    addBellSpike(path, cfg, rand, point, minDim, { rows: Math.min(cfg.rows, 7) + (form === 2 ? 1 : 0), paired: cfg.buds, bellScale });
   }
 }
 
@@ -357,7 +358,7 @@ function buildLupine(cfg, form, rand, point, minDim) {
     const root = roots[i], top = 0.92 - rand() * (form === 2 ? 0.21 : 0.13), leanX = (rand() - 0.5) * 0.12, leanZ = (rand() - 0.5) * 0.10;
     const path = stemPoints(root, top, leanX, leanZ, minDim * 0.0048); tubePath(2, path, 4);
     for (let j = 0; j < 6; j++) {
-      const t = 0.49 + j * 0.075, c = atStem(path, t), countFlowers = j < 2 ? 2 : 3;
+      const t = 0.49 + j * 0.075, c = atStem(path, t), countFlowers = j % 3 === 0 ? 1 : 2;
       for (let k = 0; k < countFlowers; k++) {
         const yaw = TAU * k / countFlowers + j * 1.4 + rand() * 0.3, dir = flowerDirection(yaw, -0.10);
         const at = add(c, point(dir[0] * minDim * 0.014, 0, dir[2] * minDim * 0.014));
@@ -381,7 +382,12 @@ function buildShrub(cfg, form, rand, point, minDim) {
     leaf(point(c[0], c[1], c[2]), dir, 0.16 + rand() * 0.06, 0.078, rand() < 0.25 ? 1 : 0, 'oval');
     const cFlower = [endX + (rand() - 0.5) * 0.055, h + (rand() - 0.5) * 0.04, endZ + (rand() - 0.5) * 0.055];
     const normal = unit([Math.cos(yaw), 0.38, Math.sin(yaw)]);
-    flowerDisc(point(cFlower[0], cFlower[1], cFlower[2]), minDim * (0.034 + rand() * 0.014), normal, rand() < 0.27 ? 4 : 3, 5, 6);
+    const flowerAt = point(cFlower[0], cFlower[1], cFlower[2]);
+    const corolla = minDim * (0.035 + rand() * 0.010);
+    // Autumn sage keeps its characteristic outward-facing, two-lipped tubular flowers.
+    bell(flowerAt, normal, corolla * 1.65, corolla * 0.72, rand() < 0.27 ? 4 : 3);
+    const budAt = add(flowerAt, point(-Math.sin(yaw) * corolla * 1.4, -corolla * 0.6, Math.cos(yaw) * corolla * 1.4));
+    egg(budAt, [corolla * 0.28, corolla * 0.42, corolla * 0.28], 4, 5, 2);
   }
 }
 
@@ -485,7 +491,7 @@ export default async function make(row) {
   const form = /넓게 퍼진 비대칭|002-v1/.test(row.name + ' ' + row.short) ? 2 : 1;
   const rand = randomFrom(`nat003:${cfg.slug}:form-${form}`), { w: W, d: D, h: H } = row;
   // All botanical parts use one local coordinate space; the final fit maps the clump to catalog bounds.
-  const point = (x, y, z) => [x, y, z], minDim = Math.min(W, D, H);
+  const point = (x, y, z) => [x, y, z], minDim = 1;
   const materials = [
     { name: 'Soft veined foliage', texture: 0, color: rgba(cfg.leaf) },
     { name: 'Sunlit leaf variation', texture: 0, color: rgba(cfg.leaf2) },

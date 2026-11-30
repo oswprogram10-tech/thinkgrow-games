@@ -83,7 +83,7 @@ async function audit() {
     textureReuse: [...shared.values()], allPassed: true }));
 }
 
-function render() {
+function render(originalsOnly = false) {
   // Six different species, from cotton heads to leafy sedges and the papyrus umbrella.
   const chosen = [0, 2, 6, 10, 18, 22];
   const args = [`${RUN}/cmp.png`];
@@ -92,10 +92,34 @@ function render() {
     const distance = Math.max(1.0, row.h * 2.9, row.w * 2.0);
     const target = row.h * 0.43;
     args.push(`${label} 원본@${distance}@${target}=${ROOT}/refine/orig-bld/${row.short}.glb`);
-    args.push(`${label} 개선@${distance}@${target}=${OUTPUT}/${basename(row.path)}`);
+    if (!originalsOnly) args.push(`${label} 개선@${distance}@${target}=${OUTPUT}/${basename(row.path)}`);
   }
   invoke(`${ROOT}/refine/ev.cjs`, args, { cwd: `${ROOT}/refine`, env: { ...process.env, VIEWS: JSON.stringify([['앞', 0.55]]) } });
   console.log(`Comparison: ${RUN}/cmp.png`);
+}
+
+function renderRefined(filter) {
+  const back = filter.includes('--back');
+  const selected = filter.filter(v => !v.startsWith('--'));
+  const args = [`${RUN}/cmp.png`];
+  for (const [i, row] of rows.entries()) {
+    if (selected.length && !selected.includes(String(i))) continue;
+    const distance = Math.max(1.0, row.h * 2.9, row.w * 2.0);
+    args.push(`${row.name}@${distance}@${row.h * .43}=${OUTPUT}/${basename(row.path)}`);
+  }
+  invoke(`${ROOT}/refine/ev.cjs`, args, { cwd: `${ROOT}/refine`, env: { ...process.env,
+    VIEWS: JSON.stringify([[back ? '뒤' : '앞', back ? Math.PI + .7 : .55]]) } });
+  console.log(`Refined review: ${RUN}/cmp.png`);
+}
+
+function renderDistance() {
+  const args = [`${RUN}/cmp.png`];
+  for (const i of [0, 2, 6, 10, 18, 22]) {
+    const row = rows[i];
+    for (const distance of [3, 15]) args.push(`${row.name.split(' · ')[0]} ${distance} m@${distance}@${row.h * .43}=${OUTPUT}/${basename(row.path)}`);
+  }
+  invoke(`${ROOT}/refine/ev.cjs`, args, { cwd: `${ROOT}/refine`, env: { ...process.env, VIEWS: JSON.stringify([['앞', .55]]) } });
+  console.log(`Distance review: ${RUN}/cmp.png`);
 }
 
 const [command, ...filter] = process.argv.slice(2);
@@ -104,4 +128,7 @@ else if (command === 'build') {
   for (const [i, row] of rows.entries()) if (!filter.length || filter.includes(String(i)) || filter.includes(row.short)) invoke(resolve(TOOLS, 'build.mjs'), ['--asset', row.id]);
 } else if (command === 'audit') await audit();
 else if (command === 'render') render();
-else throw Error('Use originals, build [zero-based indices], audit, or render.');
+else if (command === 'render-originals') render(true);
+else if (command === 'render-refined') renderRefined(filter);
+else if (command === 'render-distance') renderDistance();
+else throw Error('Use originals, build [indices], audit, render, render-refined [indices] [--back], or render-distance.');
