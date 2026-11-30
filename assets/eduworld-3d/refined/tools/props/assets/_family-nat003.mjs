@@ -28,9 +28,9 @@ function seeded(text) {
 const SPECIES = {
   'salvia-nemorosa': { kr: '숙근샐비어', kind: 'spikes', leaf: mix(P.sage, P.teal, .24), leafSat: 3.0, bloom: mix(P.lilac, P.navy, .44), bloomSat: 2.65, alt: P.sky, height: .98, leaves: 'lance', density: 1.0 },
   'salvia-farinacea': { kr: '블루샐비어', kind: 'spikes', leaf: mix(P.sage, P.teal, .12), leafSat: 3.1, bloom: mix(P.sky, P.navy, .24), bloomSat: 2.75, alt: P.lilac, height: .96, leaves: 'lance', density: .88 },
-  'salvia-greggii': { kr: '가을세이지', kind: 'shrub', leaf: mix(P.sage, P.mint, .16), leafSat: 3.05, bloom: mix(P.blush, P.clay, .55), bloomSat: 2.45, alt: P.peach, height: .78, leaves: 'oval', density: 1.08 },
+  'salvia-greggii': { kr: '가을세이지', kind: 'shrub', leaf: mix(P.sage, P.mint, .16), leafSat: 3.05, bloom: mix(mix(P.blush, P.clay, .30), P.lilac, .18), bloomSat: 2.25, alt: P.blush, height: .78, leaves: 'oval', density: 1.08 },
   'nepeta-x-faassenii': { kr: '네페타', kind: 'nepeta', leaf: mix(P.sage, P.teal, .18), leafSat: 3.15, bloom: mix(P.lilac, P.navy, .28), bloomSat: 2.6, alt: P.sky, height: .82, leaves: 'scallop', density: 1.18 },
-  'monarda-didyma': { kr: '베르가못', kind: 'monarda', leaf: mix(P.sage, P.teal, .20), leafSat: 3.1, bloom: mix(P.blush, P.clay, .61), bloomSat: 2.6, alt: P.peach, height: .87, leaves: 'oval', density: 1.0 },
+  'monarda-didyma': { kr: '베르가못', kind: 'monarda', leaf: mix(P.sage, P.teal, .20), leafSat: 3.1, bloom: mix(mix(P.blush, P.clay, .32), P.lilac, .20), bloomSat: 2.15, alt: P.blush, height: .87, leaves: 'oval', density: 1.0 },
   'penstemon-digitalis': { kr: '펜스테몬', kind: 'penstemon', leaf: mix(P.sage, P.teal, .16), leafSat: 3.0, bloom: mix(P.lilac, P.blush, .34), bloomSat: 2.25, alt: P.ivory, height: .96, leaves: 'lance', density: .88 },
   'delphinium-elatum': { kr: '델피니움', kind: 'delphinium', leaf: mix(P.sage, P.teal, .26), leafSat: 3.05, bloom: mix(P.sky, P.navy, .28), bloomSat: 2.8, alt: P.lilac, height: .99, leaves: 'palmate', density: .92 },
   'lupinus-polyphyllus': { kr: '루핀', kind: 'lupine', leaf: mix(P.sage, P.mint, .12), leafSat: 3.1, bloom: mix(P.lilac, P.navy, .35), bloomSat: 2.5, alt: P.blush, height: .97, leaves: 'palmate', density: 1.02 },
@@ -260,7 +260,7 @@ function bleedingFlower(c, size, main, light) {
 
 function spikePlant(spec, rng, wide, mode) {
   const count = mode === 'delphinium' ? (wide ? 5 : 4) : mode === 'nepeta' ? (wide ? 7 : 5) : (wide ? 6 : 4);
-  const tiers = mode === 'nepeta' ? 5 : mode === 'farinacea' ? 7 : mode === 'delphinium' ? 7 : 6;
+  const tiers = mode === 'nepeta' ? 5 : mode === 'farinacea' ? 7 : mode === 'delphinium' ? 5 : 6;
   const roots = basePoints(count, wide, rng), maxHeight = spec.height;
   rosette([0, .015, 0], mode === 'nepeta' ? (wide ? 17 : 14) : (wide ? 15 : 12), spec, rng, wide,
     { length: mode === 'nepeta' ? .34 : .30, width: mode === 'nepeta' ? .12 : .095, rise: mode === 'delphinium' ? .30 : .21, shape: spec.leaves });
@@ -277,7 +277,7 @@ function spikePlant(spec, rng, wide, mode) {
         beadFloret(c, size, 3, 4, theta, rng, mode === 'nepeta' ? 1.25 : 1.7);
       }
     }
-    if (mode === 'delphinium') for (let j = 0; j < 3; j++) {
+    if (mode === 'delphinium') for (let j = 0; j < 1; j++) {
       const y = .22 + j * .15, side = j % 2 ? -1 : 1, c = add(base, [side * .012, y, 0]);
       palmLeaf(c, a + j * 1.2, .19 + rng() * .06, .085, rng, spec, true);
     }
@@ -285,23 +285,21 @@ function spikePlant(spec, rng, wide, mode) {
 }
 
 function shrubPlant(spec, rng, wide) {
-  const count = wide ? 8 : 6, roots = basePoints(count, wide, rng);
-  rosette([0, .018, 0], wide ? 19 : 16, spec, rng, wide, { length: .30, width: .095, rise: .12, shape: 'oval' });
+  const count = wide ? 5 : 4, roots = basePoints(count, wide, rng);
+  rosette([0, .018, 0], wide ? 12 : 10, spec, rng, wide, { length: .30, width: .095, rise: .12, shape: 'oval' });
   let flowerCount = 0;
   for (let i = 0; i < roots.length; i++) {
     const base = roots[i], a = rng() * TAU, tip = add(base, radial(a, .07 + rng() * .07, .52 + rng() * .21));
     stem(base, tip, .007, radial(a + 1, .018, .025), 0);
-    for (let j = 0; j < 3; j++) {
-      const t = .24 + j * .23, at = mix(base, tip, t), side = a + (j % 2 ? 1 : -1) * (.68 + rng() * .27);
+    for (let j = 0; j < 2; j++) {
+      const t = .28 + j * .32, at = mix(base, tip, t), side = a + (j % 2 ? 1 : -1) * (.68 + rng() * .27);
       const end = add(at, radial(side, .16 + rng() * .06, .05 + rng() * .05));
       stem(at, end, .0042, radial(side + .9, .012, .005), 0);
-      for (const s of [-1, 1]) {
-        const leafBase = mix(at, end, .52), leafTip = add(leafBase, radial(side + s * 1.15, .14 + rng() * .05, .025));
-        ribbon(rng() < .25 ? 2 : 1, leafBase, leafTip, .056, 'oval', { arch: .018 });
-      }
+      const leafBase = mix(at, end, .52), leafTip = add(leafBase, radial(side + (j ? 1 : -1) * 1.15, .16 + rng() * .04, .025));
+      ribbon(rng() < .25 ? 2 : 1, leafBase, leafTip, .056, 'oval', { arch: .018 });
       if (flowerCount < (wide ? 10 : 8) && (j === 1 || i % 2 === 0)) {
         const n = unit([.12 * Math.cos(side), .82, .55]);
-        burst(end, .052 + rng() * .008, 4, n, 3, 4, rng, { width: .84, cup: .17, centerMat: 5 });
+        burst(end, .068 + rng() * .010, 5, n, 3, 4, rng, { width: .88, cup: .17, centerMat: 5 });
         flowerCount++;
       }
     }
@@ -320,13 +318,13 @@ function monardaPlant(spec, rng, wide) {
       ribbon(1 + (j % 2), at, end, .10, 'oval', { arch: .02 });
     }
     const c = add(tip, [0, .01, 0]);
-    const petals = wide ? 11 : 10;
+    const petals = wide ? 9 : 8;
     for (let j = 0; j < petals; j++) {
       const angle = TAU * j / petals + rng() * .2, dir = radial(angle, 1, (rng() - .5) * .45);
-      const root = add(c, mul(dir, .018)), end = add(c, mul(dir, .105 + rng() * .035));
-      ribbon(j % 4 ? 3 : 4, root, end, .037 + rng() * .012, 'narrow', { normal: [0, 1, .20], arch: .014, thickness: .0035 });
+      const root = add(c, mul(dir, .018)), end = add(c, mul(dir, .13 + rng() * .025));
+      ribbon(j % 4 ? 3 : 4, root, end, .042 + rng() * .010, 'narrow', { normal: [0, 1, .20], arch: .014, thickness: .0035 });
     }
-    oval(5, c, [.034, .028, .034], [0, 1, .12], 7, 2);
+    oval(3, c, [.034, .028, .034], [0, 1, .12], 7, 2);
     if (i % 2 === 0) {
       const bud = add(mix(base, tip, .75), radial(a + 1.7, .11, .015));
       stem(mix(base, tip, .70), bud, .0035, [0, 0, 0], 0);
@@ -373,13 +371,13 @@ function lupinePlant(spec, rng, wide) {
 }
 
 function hollyhockPlant(spec, rng, wide) {
-  const stems = wide ? 4 : 3, roots = basePoints(stems, wide, rng);
-  rosette([0, .02, 0], wide ? 15 : 12, spec, rng, wide, { length: .39, width: .19, rise: .14, shape: 'lobed' });
+  const stems = wide ? 3 : 2, roots = basePoints(stems, wide, rng);
+  rosette([0, .02, 0], wide ? 12 : 10, spec, rng, wide, { length: .39, width: .19, rise: .14, shape: 'lobed' });
   for (let i = 0; i < stems; i++) {
     const base = roots[i], a = rng() * TAU, tip = add(base, radial(a, .055, .96 + rng() * .02));
     stem(base, tip, .009, radial(a + .5, .014, 0), 0);
-    for (let j = 0; j < 4; j++) {
-      const at = add(base, radial(a, .018, .32 + j * .145)), side = a + (j % 2 ? 1 : -1) * (.28 + rng() * .12);
+    for (let j = 0; j < 3; j++) {
+      const at = add(base, radial(a, .018, .34 + j * .19)), side = a + (j % 2 ? 1 : -1) * (.28 + rng() * .12);
       const end = add(at, radial(side, .13 + rng() * .04, .04));
       if (j < 2) ribbon(1 + (j % 2), at, end, .16, 'lobed', { arch: .025 });
       const n = unit([.20 * Math.cos(side), .82, .55 + .12 * Math.sin(side)]), c = add(at, radial(side, .045, .035));
@@ -410,8 +408,9 @@ function foxglovePlant(spec, rng, wide) {
 }
 
 function columbinePlant(spec, rng, wide) {
-  const stems = wide ? 6 : 4, roots = basePoints(stems, wide, rng);
-  for (let i = 0; i < (wide ? 8 : 7); i++) palmLeaf(add([0, .018, 0], radial(rng() * TAU, .055 + rng() * .07, 0)), rng() * TAU, .30 + rng() * .08, .095, rng, spec, true);
+  const stems = wide ? 4 : 3, roots = basePoints(stems, wide, rng);
+  rosette([0, .018, 0], 6, spec, rng, wide, { length: .25, width: .105, rise: .13, shape: 'lobed' });
+  for (let i = 0; i < (wide ? 5 : 4); i++) palmLeaf(add([0, .018, 0], radial(rng() * TAU, .055 + rng() * .07, 0)), rng() * TAU, .30 + rng() * .08, .095, rng, spec, true);
   for (let i = 0; i < stems; i++) {
     const base = roots[i], a = rng() * TAU, tip = add(base, radial(a, .08, .70 + rng() * .12));
     stem(base, tip, .0054, radial(a + .7, .012, .01), 0);
@@ -426,14 +425,14 @@ function columbinePlant(spec, rng, wide) {
 
 function bleedingHeartPlant(spec, rng, wide) {
   const branches = wide ? 4 : 3, roots = basePoints(branches, wide, rng);
-  for (let i = 0; i < (wide ? 7 : 6); i++) fernFrond(add([0, .02, 0], radial(rng() * TAU, .07 + rng() * .06, 0)), rng() * TAU, .32 + rng() * .10, rng);
+  for (let i = 0; i < 4; i++) fernFrond(add([0, .02, 0], radial(rng() * TAU, .07 + rng() * .06, 0)), rng() * TAU, .32 + rng() * .10, rng);
   for (let i = 0; i < branches; i++) {
     const base = roots[i], a = rng() * TAU, arch = .30 + rng() * .04;
     const p1 = add(base, radial(a, .15, .51)), p2 = add(base, radial(a + .05, arch, .74 + rng() * .07)), p3 = add(base, radial(a + .12, .20, .56));
     stem(base, p1, .006, radial(a + 1, .016, .04), 0);
     stem(p1, p2, .005, radial(a + 1.2, .012, -.025), 0);
     stem(p2, p3, .0042, radial(a + .7, .01, -.05), 0);
-    const flowerN = wide ? 4 : 3;
+    const flowerN = 3;
     for (let j = 0; j < flowerN; j++) {
       const t = .20 + j * (.60 / Math.max(1, flowerN - 1)), c = mix(p1, p3, t);
       const drop = .085 + rng() * .025, flowerBase = add(c, [0, -.005, .012]);
@@ -478,12 +477,12 @@ function materialsFor(spec, key) {
 }
 
 export default async function make(row) {
-  const key = Object.keys(SPECIES).find(k => row.short.includes(k));
+  const key = Object.keys(SPECIES).find(k => row.short.includes(k) || row.name.includes(SPECIES[k].kr));
   if (!key) throw new Error(`nat003: unknown species in ${row.short}`);
   const spec = SPECIES[key], wide = /넓게 퍼진 비대칭/.test(row.name);
   const rng = seeded(`${key}:${row.name}:${row.short}`), start = allParts().length;
   switch (spec.kind) {
-    case 'spikes': spikePlant(spec, rng, wide, 'nemorosa'); break;
+    case 'spikes': spikePlant(spec, rng, wide, key === 'salvia-farinacea' ? 'farinacea' : 'nemorosa'); break;
     case 'shrub': shrubPlant(spec, rng, wide); break;
     case 'nepeta': spikePlant(spec, rng, wide, 'nepeta'); break;
     case 'monarda': monardaPlant(spec, rng, wide); break;

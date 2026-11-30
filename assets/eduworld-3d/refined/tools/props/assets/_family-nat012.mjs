@@ -58,34 +58,34 @@ const SPECIES = {
     leafCount: 8, leafLength: .25, leafWidth: .021, leafLift: .70, leafDrop: .20, habit: 'purple-nutgrass',
   },
   'eleocharis-palustris': {
-    kind: 'spike', leaf: mix(P.teal, P.sage, .20), fresh: mix(P.mint, P.sage, .16), stem: mix(P.teal, P.sage, .30),
-    head: mix(P.clay, P.sand, .12), headAlt: mix(P.brass, P.clay, .20), phase: .64,
-    stalks: 6, rays: 0, bractLength: 0, bractWidth: 0, lift: 0, drop: 0, spread: .22, headSize: .035,
-    leafCount: 3, leafLength: .10, leafWidth: .018, leafLift: .45, leafDrop: .18, habit: 'spike', headLength: .095,
+    kind: 'spike', leaf: mix(P.sage, P.butter, .06), fresh: mix(P.sage, P.mint, .12), stem: mix(P.sage, P.teal, .10),
+    head: mix(P.sage, P.cream, .40), headAlt: mix(P.sage, P.butter, .38), phase: .64,
+    stalks: 9, rays: 0, bractLength: 0, bractWidth: 0, lift: 0, drop: 0, spread: .22, headSize: .0065,
+    leafCount: 0, leafLength: .10, leafWidth: .018, leafLift: .45, leafDrop: .18, habit: 'spike', headLength: .060,
   },
   'eleocharis-acicularis': {
-    kind: 'low-grass', leaf: mix(P.sage, P.mint, .26), fresh: mix(P.mint, P.sage, .12), stem: mix(P.sage, P.teal, .15),
+    kind: 'low-grass', leaf: mix(P.sage, P.butter, .10), fresh: mix(P.sage, P.mint, .14), stem: mix(P.sage, P.teal, .10),
     head: mix(P.sand, P.sage, .28), headAlt: mix(P.butter, P.sage, .22), phase: 1.71,
     stalks: 0, rays: 0, bractLength: 0, bractWidth: 0, lift: .44, drop: .16, spread: .18, headSize: .008,
     leafCount: 18, leafLength: .19, leafWidth: .020, leafLift: .72, leafDrop: .28, habit: 'needle',
   },
   'eleocharis-parvula': {
-    kind: 'low-grass', leaf: mix(P.mint, P.sage, .10), fresh: mix(P.mint, P.teal, .08), stem: mix(P.sage, P.mint, .10),
+    kind: 'low-grass', leaf: mix(P.sage, P.butter, .16), fresh: mix(P.sage, P.mint, .18), stem: mix(P.sage, P.mint, .10),
     head: mix(P.butter, P.sage, .22), headAlt: mix(P.cream, P.sage, .18), phase: 2.58,
     stalks: 0, rays: 0, bractLength: 0, bractWidth: 0, lift: .38, drop: .20, spread: .16, headSize: .006,
     leafCount: 24, leafLength: .15, leafWidth: .016, leafLift: .68, leafDrop: .30, habit: 'hairgrass',
   },
   'eleocharis-dulcis': {
-    kind: 'spike', leaf: mix(P.teal, P.sage, .08), fresh: mix(P.mint, P.teal, .11), stem: mix(P.teal, P.navy, .05),
-    head: mix(P.clay, P.brass, .18), headAlt: mix(P.sand, P.clay, .18), phase: 3.66,
-    stalks: 6, rays: 0, bractLength: 0, bractWidth: 0, lift: 0, drop: 0, spread: .25, headSize: .043,
-    leafCount: 2, leafLength: .11, leafWidth: .022, leafLift: .40, leafDrop: .14, habit: 'tall-spike', headLength: .12,
+    kind: 'spike', leaf: mix(P.sage, P.teal, .10), fresh: mix(P.sage, P.butter, .09), stem: mix(P.sage, P.teal, .18),
+    head: mix(P.sage, P.cream, .46), headAlt: mix(P.sage, P.butter, .44), phase: 3.66,
+    stalks: 10, rays: 0, bractLength: 0, bractWidth: 0, lift: 0, drop: 0, spread: .25, headSize: .0075,
+    leafCount: 0, leafLength: .11, leafWidth: .022, leafLift: .40, leafDrop: .14, habit: 'tall-spike', headLength: .078,
   },
   'eleocharis-montevidensis': {
-    kind: 'spike', leaf: mix(P.sage, P.teal, .26), fresh: mix(P.mint, P.sage, .17), stem: mix(P.teal, P.sky, .09),
-    head: mix(P.clay, P.navy, .16), headAlt: mix(P.sand, P.clay, .20), phase: 4.43,
-    stalks: 5, rays: 0, bractLength: 0, bractWidth: 0, lift: 0, drop: 0, spread: .19, headSize: .030,
-    leafCount: 2, leafLength: .09, leafWidth: .014, leafLift: .36, leafDrop: .12, habit: 'slender-spike', headLength: .075,
+    kind: 'spike', leaf: mix(P.sage, P.butter, .14), fresh: mix(P.sage, P.mint, .10), stem: mix(P.sage, P.teal, .06),
+    head: mix(P.sage, P.cream, .33), headAlt: mix(P.sage, P.butter, .28), phase: 4.43,
+    stalks: 8, rays: 0, bractLength: 0, bractWidth: 0, lift: 0, drop: 0, spread: .19, headSize: .0055,
+    leafCount: 0, leafLength: .09, leafWidth: .014, leafLift: .36, leafDrop: .12, habit: 'slender-spike', headLength: .052,
   },
 };
 
@@ -142,7 +142,7 @@ function sweep(material, centers, radii, { sides = 5, flat = 1, side = null } = 
     }
   }
   const low = positions.length / 3;
-  positions.push(...centers[0]); normals.push(...mul(unit(sub(centers[0], centers[1])), -1)); uvs.push(.5, 0);
+  positions.push(...centers[0]); normals.push(...unit(sub(centers[0], centers[1]))); uvs.push(.5, 0);
   const high = positions.length / 3;
   normals.push(...unit(sub(centers.at(-1), centers.at(-2)))); positions.push(...centers.at(-1)); uvs.push(.5, 1);
   for (let j = 0; j < centers.length - 1; j++) for (let k = 0; k < sides; k++) {
@@ -190,7 +190,11 @@ function randomFrom(text) {
   };
 }
 
-function rootsFor(wide, rng) {
+function rootsFor(spec, wide, rng) {
+  if (spec.kind === 'low-grass') {
+    const source = wide ? [[-.28, -.18], [.26, -.16], [-.18, .21], [.24, .20], [.01, .01]] : [[-.24, -.13], [.23, -.10], [.01, .22]];
+    return source.map(([x, z], i) => [x + (rng() - .5) * .055, z + (rng() - .5) * .055, i]);
+  }
   const compact = [[-.15, -.025], [.15, .035]];
   const broad = [[-.24, -.10], [.20, -.08], [.02, .18]];
   const source = wide ? broad : compact;
@@ -253,8 +257,10 @@ function makeLowGrass(spec, roots, rng, wide) {
     const root = [rx, .004, rz];
     const count = spec.leafCount + (wide ? 1 : 0);
     for (let i = 0; i < count; i++) {
-      const a = spec.phase + i * 2.399963 + (rng() - .5) * .36, base = add(root, [(rng() - .5) * .018, .004, (rng() - .5) * .018]);
-      blade(i % 5 === 0 ? 1 : 0, base, a, spec.leafLength * (.82 + rng() * .35) * (wide ? 1.05 : 1), spec.leafWidth * (.86 + rng() * .25), spec.leafLift + (rng() - .5) * .12, spec.leafDrop + rng() * .09, { narrow: false });
+      const a = spec.phase + i * 2.399963 + (rng() - .5) * .36, base = add(root, [(rng() - .5) * .024, .004, (rng() - .5) * .024]);
+      const height = spec.leafLength * (.64 + rng() * .54), lean = spec.leafLength * (.10 + rng() * .24);
+      const offset = [Math.cos(a) * lean, 0, Math.sin(a) * lean], radius = spec.habit === 'needle' ? .0026 : .0020;
+      sweep(i % 5 === 0 ? 1 : 0, [base, add(base, add(mul(offset, .18), [0, height * .37, 0])), add(base, add(mul(offset, .60), [0, height * .76, 0])), add(base, add(offset, [0, height, 0]))], [radius, radius * .94, radius * .66, radius * .12], { sides: 4 });
     }
     if (spec.headSize > .007) {
       const a = spec.phase + rng() * TAU, tip = add(root, [Math.cos(a) * .04, spec.leafLength * 1.05, Math.sin(a) * .04]);
@@ -271,10 +277,9 @@ function makeSpike(spec, roots, rng, wide) {
     for (let i = 0; i < count; i++) {
       const a = spec.phase + ri * 1.2 + i * 2.399963 + (rng() - .5) * .30, height = (.88 + rng() * .18) * (wide && i % 3 === 1 ? .92 : 1);
       const lean = spec.spread * (.25 + rng() * .48), top = [root[0] + Math.cos(a) * lean, height, root[2] + Math.sin(a) * lean];
-      tube(2, [root, [root[0] + Math.cos(a) * lean * .32, height * .34, root[2] + Math.sin(a) * lean * .32], [root[0] + Math.cos(a) * lean * .70, height * .73, root[2] + Math.sin(a) * lean * .70], top], [.008, .007, .005, .003], 5);
+      tube(i % 4 === 0 ? 1 : 2, [root, [root[0] + Math.cos(a) * lean * .32, height * .34, root[2] + Math.sin(a) * lean * .32], [root[0] + Math.cos(a) * lean * .70, height * .73, root[2] + Math.sin(a) * lean * .70], top], [.0058, .0054, .0048, .0036], 5);
       const head = add(top, [0, spec.headLength * .48, 0]);
-      pod(i % 3 === 0 ? 4 : 3, head, [0, 1, 0], spec.headLength * (.86 + rng() * .20), spec.headSize * (.72 + rng() * .18), 6);
-      if (i % 2 === 0) pod(4, add(head, [Math.cos(a) * .012, .006, Math.sin(a) * .012]), [Math.cos(a) * .08, 1, Math.sin(a) * .08], spec.headLength * .45, spec.headSize * .32, 5);
+      pod(i % 3 === 0 ? 4 : 3, head, [0, 1, 0], spec.headLength * (.86 + rng() * .20), spec.headSize * (.84 + rng() * .18), 5);
     }
   }
 }
@@ -299,7 +304,7 @@ export default async function make(row) {
   if (!key) throw new Error(`nat012: unknown species ${row.short}`);
   const spec = SPECIES[key], wide = /넓게|퍼진|002-v1$/.test(`${row.name} ${row.short}`);
   const rng = randomFrom(`${key}:${wide ? 'wide' : 'compact'}:${row.short}`), start = allParts().length;
-  const roots = rootsFor(wide, rng);
+  const roots = rootsFor(spec, wide, rng);
   if (spec.kind === 'umbrella') makeUmbrella(spec, roots, rng, wide);
   else if (spec.kind === 'grass-head') makeGrassHead(spec, roots, rng, wide);
   else if (spec.kind === 'low-grass') makeLowGrass(spec, roots, rng, wide);
@@ -308,7 +313,7 @@ export default async function make(row) {
   if (points > 2500) throw new Error(`${row.short}: ${points} points exceeds 2500`);
   fitToCatalog(row, parts);
   const foliage = pigment(spec.leaf, 1.48, 1.02), fresh = pigment(spec.fresh, 1.35, 1.05), stem = pigment(spec.stem, 1.38, .94);
-  const head = pigment(spec.head, 1.28, .92), headAlt = pigment(spec.headAlt, 1.24, .90);
+  const head = pigment(spec.head, 1.28, spec.kind === 'spike' ? 1.04 : .92), headAlt = pigment(spec.headAlt, 1.24, spec.kind === 'spike' ? 1.04 : .90);
   return {
     materials: [
       { name: `${key} mature leaves`, texture: 0, color: foliage },

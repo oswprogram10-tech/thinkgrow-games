@@ -12,13 +12,13 @@ const richer = (a, amount = 1.16, light = 0.96) => {
   const mean = a.reduce((sum, v) => sum + v, 0) / a.length;
   return a.map(v => (mean + (v - mean) * amount) * light);
 };
-const green = richer(mix(P.sage, P.mint, 0.24), 1.2, 0.94);
+const green = richer(mix(P.teal, P.sage, 0.48), 1.43, 0.85);
 
 const SPECIES = [
   {
     key: 'eragrostis-spectabilis', habit: 'airy', phase: 0.34,
-    leaf: mix(green, P.sage, 0.18), flower: richer(mix(P.lilac, P.navy, 0.22), 1.22, 0.98),
-    accent: mix(P.lilac, P.blush, 0.18), foliage: 0.66, reach: 0.25, blade: 0.036,
+    leaf: mix(green, P.sage, 0.18), flower: richer(mix(P.lilac, P.navy, 0.45), 1.42, 0.85),
+    accent: richer(mix(P.lilac, P.navy, 0.34), 1.28, 0.87), foliage: 0.66, reach: 0.25, blade: 0.036,
     arch: 0.43, leaves: 19, wideLeaves: 15, culms: 4, wideCulms: 3, branches: 8,
     head: 'airy', headSize: 0.17, headWidth: 0.14, clumps: 2, wideClumps: 3, flowerScale: 1.0,
   },
@@ -31,7 +31,7 @@ const SPECIES = [
   },
   {
     key: 'eragrostis-trichodes', habit: 'silk', phase: 2.03,
-    leaf: mix(green, P.sand, 0.12), flower: richer(mix(P.butter, P.clay, 0.18), 1.18, 0.96),
+    leaf: mix(green, P.sand, 0.12), flower: richer(mix(P.butter, P.clay, 0.24), 1.24, 0.93),
     accent: mix(P.brass, P.butter, 0.42), foliage: 0.64, reach: 0.28, blade: 0.031,
     arch: 0.48, leaves: 18, wideLeaves: 15, culms: 4, wideCulms: 3, branches: 7,
     head: 'silky', headSize: 0.20, headWidth: 0.17, clumps: 2, wideClumps: 3, flowerScale: 1.05,
@@ -80,15 +80,15 @@ const SPECIES = [
   },
   {
     key: 'cortaderia-selloana', habit: 'pampas', phase: 0.91,
-    leaf: richer(mix(green, P.teal, 0.08), 1.17, 0.93), flower: richer(mix(P.cream, P.butter, 0.13), 1.09, 0.98),
-    accent: mix(P.ivory, P.cream, 0.32), foliage: 0.59, reach: 0.32, blade: 0.047,
+    leaf: richer(mix(green, P.teal, 0.08), 1.17, 0.93), flower: richer(mix(P.cream, P.butter, 0.35), 1.28, 0.84),
+    accent: richer(mix(P.butter, P.sand, 0.18), 1.15, 0.92), foliage: 0.59, reach: 0.32, blade: 0.047,
     arch: 0.70, leaves: 18, wideLeaves: 15, culms: 3, wideCulms: 2, branches: 0,
     head: 'plume', headSize: 0.27, headWidth: 0.18, clumps: 2, wideClumps: 3, flowerScale: 1.04,
   },
   {
     key: 'cortaderia-jubata', habit: 'pink-pampas', phase: 1.78,
-    leaf: richer(mix(green, P.sage, 0.16), 1.2, 0.93), flower: richer(mix(P.blush, P.lilac, 0.16), 1.19, 0.97),
-    accent: richer(mix(P.blush, P.clay, 0.12), 1.12, 0.98), foliage: 0.61, reach: 0.31, blade: 0.044,
+    leaf: richer(mix(green, P.sage, 0.16), 1.2, 0.93), flower: richer(mix(P.blush, P.clay, 0.28), 1.35, 0.86),
+    accent: richer(mix(P.blush, P.clay, 0.20), 1.28, 0.87), foliage: 0.61, reach: 0.31, blade: 0.044,
     arch: 0.65, leaves: 17, wideLeaves: 14, culms: 3, wideCulms: 2, branches: 0,
     head: 'pink-plume', headSize: 0.28, headWidth: 0.18, clumps: 2, wideClumps: 3, flowerScale: 1.06,
   },
@@ -214,7 +214,7 @@ function surfaces() {
 }
 
 function headBranch(species, origin, axis, headLength, index, rng, row) {
-  const headWidth = Math.min(row.w, row.d) * species.headWidth;
+  const headWidth = Math.min(row.w, row.d) * species.headWidth * (species.head === 'small-spike' ? 1.05 : 1.82);
   const across = unit(cross(axis, [0, 0, 1]));
   const depth = unit(cross(axis, across));
   const start = origin;
@@ -242,13 +242,13 @@ function headBranch(species, origin, axis, headLength, index, rng, row) {
       const base = lerp(mid, end, along);
       const outward = (k % 2 ? 1 : -1) * (0.24 + rng() * 0.16);
       const seedStart = add(base, mul(radial, reach * outward));
-      const seedEnd = add(seedStart, add(mul(axis, headLength * (species.head === 'dropseed' ? 0.10 : 0.08)), mul(radial, headWidth * 0.075)));
-      grain(k % 3 === 1 ? 6 : 4, seedStart, seedEnd, Math.max(0.003, Math.min(0.011, headWidth * 0.060)), angle + k);
+      const seedEnd = add(seedStart, add(mul(axis, headLength * (species.head === 'dropseed' ? 0.14 : 0.12)), mul(radial, headWidth * 0.12)));
+      grain(k % 3 === 1 ? 6 : 4, seedStart, seedEnd, Math.max(0.004, Math.min(0.018, headWidth * 0.105)), angle + k);
       if ((species.head === 'airy' || species.head === 'silky' || species.head === 'open') && j === 0) {
         const twigStart = lerp(base, end, 0.45);
         const twigEnd = add(twigStart, add(mul(radial, headWidth * 0.11), mul(axis, headLength * 0.10)));
         stem(3, [twigStart, lerp(twigStart, twigEnd, 0.53), twigEnd], Math.max(0.0008, row.h * 0.0010));
-        grain(5, twigEnd, add(twigEnd, mul(axis, headLength * 0.06)), Math.max(0.0024, headWidth * 0.038), angle + 2 + k);
+        grain(5, twigEnd, add(twigEnd, mul(axis, headLength * 0.09)), Math.max(0.0032, headWidth * 0.065), angle + 2 + k);
       }
     }
   }
@@ -260,17 +260,17 @@ function headBranch(species, origin, axis, headLength, index, rng, row) {
     const angle = j * 2.399963 + index;
     const radial = add(mul(across, Math.cos(angle)), mul(depth, Math.sin(angle)));
     grain(j % 2 ? 5 : 4, p, add(p, add(mul(axis, headLength * 0.065), mul(radial, headWidth * 0.045))),
-      Math.max(0.0035, Math.min(0.013, headWidth * 0.075)), angle);
+      Math.max(0.004, Math.min(0.016, headWidth * 0.095)), angle);
   }
 }
 
 function plume(species, origin, axis, length, index, rng, row) {
   const across = unit(cross(axis, [0, 0, 1]));
   const depth = unit(cross(axis, across));
-  const width = Math.min(row.w, row.d) * species.headWidth * (0.86 + rng() * 0.18);
+  const width = Math.min(row.w, row.d) * species.headWidth * 1.95 * (0.86 + rng() * 0.18);
   const featherAxis = species.key === 'cortaderia-jubata' ? 5 : 4;
   const centerline = [0, 0.14, 0.34, 0.58, 0.79, 0.94, 1].map(t => {
-    const p = add(origin, mul(axis, length * t));
+    const p = add(origin, mul(axis, length * 1.12 * t));
     return add(p, mul(across, Math.sin(t * Math.PI) * length * 0.055));
   });
   const radii = [0, width * 0.19, width * 0.33, width * 0.39, width * 0.31, width * 0.20, 0];
@@ -284,12 +284,12 @@ function plume(species, origin, axis, length, index, rng, row) {
     const radial = add(mul(across, Math.cos(angle)), mul(depth, Math.sin(angle)));
     const side = (j % 2 ? 1 : -1) * (0.30 + rng() * 0.24);
     const start = add(center, mul(radial, width * 0.12));
-    const end = add(center, add(mul(radial, width * side), mul(axis, length * (0.045 + rng() * 0.06))));
+    const end = add(center, add(mul(radial, width * side), mul(axis, length * (0.065 + rng() * 0.08))));
     const middle = add(lerp(start, end, 0.56), mul(depth, Math.sin(angle) * width * 0.06));
-    sweep(j % 4 === 0 ? 5 : 4, [start, middle, end], [0, width * 0.060, 0], 4, 0.50, angle);
+    sweep(j % 4 === 0 ? 5 : 4, [start, middle, end], [0, width * 0.085, 0], 4, 0.50, angle);
     if (j % 3 === 0) {
       const floret = add(end, mul(axis, length * 0.018));
-      grain(5, end, floret, Math.max(0.003, width * 0.055), angle);
+      grain(5, end, floret, Math.max(0.004, width * 0.08), angle);
     }
   }
 }
@@ -320,7 +320,7 @@ function fit(row, parts) {
   }
 }
 
-function color(c) { return [...c.map(v => v / 255), 1]; }
+function color(c, gain = 0.74) { return [...c.map(v => Math.min(1, (v / 255) * gain)), 1]; }
 
 export default async function make(row) {
   const species = SPECIES.find(s => row.short.includes(s.key));
@@ -403,13 +403,13 @@ export default async function make(row) {
 
   return {
     materials: [
-      { name: `${species.key} mature blades`, texture: 0, color: color(species.leaf) },
-      { name: `${species.key} sunlit blade ribs`, texture: 0, color: color(richer(mix(species.leaf, P.mint, 0.09), 1.08, 0.98)) },
-      { name: `${species.key} sheaths and collars`, texture: 1, color: color(scale(species.leaf, 0.82)) },
-      { name: `${species.key} stems`, texture: 1, color: color(richer(mix(species.leaf, P.brass, 0.14), 1.08, 0.94)) },
-      { name: `${species.key} flowers and seeds`, texture: 2, color: color(species.flower) },
-      { name: `${species.key} flower highlights`, texture: 2, color: color(richer(species.accent, 1.08, 0.97)) },
-      { name: `${species.key} shaded spikelets`, texture: 2, color: color(scale(species.flower, 0.88)) },
+      { name: `${species.key} mature blades`, texture: 0, color: color(species.leaf, 0.84) },
+      { name: `${species.key} sunlit blade ribs`, texture: 0, color: color(richer(mix(species.leaf, P.mint, 0.09), 1.08, 0.98), 0.84) },
+      { name: `${species.key} sheaths and collars`, texture: 1, color: color(scale(species.leaf, 0.82), 0.80) },
+      { name: `${species.key} stems`, texture: 1, color: color(richer(mix(species.leaf, P.brass, 0.14), 1.08, 0.94), 0.78) },
+      { name: `${species.key} flowers and seeds`, texture: 2, color: color(species.flower, 0.91) },
+      { name: `${species.key} flower highlights`, texture: 2, color: color(richer(species.accent, 1.08, 0.97), 0.93) },
+      { name: `${species.key} shaded spikelets`, texture: 2, color: color(scale(species.flower, 0.88), 0.86) },
     ],
     textures: await surfaces(),
     bake: { rays: 24, far: Math.min(0.10, row.h * 0.13), strength: 0.20 },

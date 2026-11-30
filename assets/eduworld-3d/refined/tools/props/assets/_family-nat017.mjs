@@ -14,17 +14,17 @@ const tint = (c, factors) => c.map((v, i) => Math.min(255, v * factors[i]));
 const color = (c) => [...c.map((v) => v / 255), 1];
 
 const SPECIES = {
-  'imperata-cylindrica': { leaf: [0.51, 0.74, 0.39], accent: [0.68, 0.83, 0.47], kind: 'silk', blades: 20, width: 0.034, foliage: 0.73, reach: 0.32, droop: 0.07, stems: 4, head: 0.18, radius: 0.022, seed: 'cream', phase: 0.3 },
-  'briza-media': { leaf: [0.57, 0.74, 0.36], accent: [0.71, 0.83, 0.43], kind: 'heart', blades: 18, width: 0.024, foliage: 0.58, reach: 0.31, droop: 0.19, stems: 4, head: 0.064, radius: 0.027, seed: 'olive', phase: 1.1 },
-  'briza-maxima': { leaf: [0.62, 0.76, 0.34], accent: [0.78, 0.86, 0.42], kind: 'heart', blades: 17, width: 0.033, foliage: 0.56, reach: 0.28, droop: 0.2, stems: 4, head: 0.103, radius: 0.041, seed: 'gold', phase: 2.5 },
-  'chasmanthium-latifolium': { leaf: [0.45, 0.68, 0.34], accent: [0.61, 0.81, 0.39], kind: 'oat', blades: 14, width: 0.066, foliage: 0.54, reach: 0.3, droop: 0.16, stems: 3, head: 0.108, radius: 0.036, seed: 'copper', phase: 0.8 },
-  'melica-uniflora': { leaf: [0.48, 0.69, 0.35], accent: [0.65, 0.79, 0.44], kind: 'panicle', blades: 20, width: 0.025, foliage: 0.63, reach: 0.32, droop: 0.22, stems: 4, head: 0.042, radius: 0.015, seed: 'rose', phase: 1.8 },
-  'melica-ciliata': { leaf: [0.59, 0.73, 0.35], accent: [0.76, 0.84, 0.47], kind: 'silk', blades: 20, width: 0.023, foliage: 0.64, reach: 0.31, droop: 0.16, stems: 4, head: 0.21, radius: 0.019, seed: 'cream', phase: 2.9 },
-  'sesleria-caerulea': { leaf: [0.43, 0.68, 0.62], accent: [0.55, 0.78, 0.64], kind: 'mound', blades: 27, width: 0.04, foliage: 1, reach: 0.48, droop: 0.19, stems: 0, phase: 1.7 },
+  'imperata-cylindrica': { leaf: [0.51, 0.74, 0.39], accent: [0.68, 0.83, 0.47], kind: 'silk', blades: 20, width: 0.034, foliage: 0.91, reach: 0.32, droop: 0.07, stems: 4, head: 0.19, radius: 0.015, seed: 'cream', phase: 0.3 },
+  'briza-media': { leaf: [0.57, 0.74, 0.36], accent: [0.71, 0.83, 0.43], kind: 'heart', blades: 18, width: 0.024, foliage: 0.74, reach: 0.31, droop: 0.17, stems: 4, head: 0.057, radius: 0.021, seed: 'olive', phase: 1.1 },
+  'briza-maxima': { leaf: [0.62, 0.76, 0.34], accent: [0.78, 0.86, 0.42], kind: 'heart', blades: 17, width: 0.033, foliage: 0.73, reach: 0.28, droop: 0.17, stems: 4, head: 0.095, radius: 0.034, seed: 'gold', phase: 2.5 },
+  'chasmanthium-latifolium': { leaf: [0.45, 0.68, 0.34], accent: [0.61, 0.81, 0.39], kind: 'oat', blades: 14, width: 0.066, foliage: 0.66, reach: 0.3, droop: 0.16, stems: 3, head: 0.108, radius: 0.032, seed: 'copper', phase: 0.8 },
+  'melica-uniflora': { leaf: [0.48, 0.69, 0.35], accent: [0.65, 0.79, 0.44], kind: 'panicle', blades: 20, width: 0.025, foliage: 0.76, reach: 0.32, droop: 0.18, stems: 3, head: 0.031, radius: 0.009, seed: 'woodland', phase: 1.8 },
+  'melica-ciliata': { leaf: [0.59, 0.73, 0.35], accent: [0.76, 0.84, 0.47], kind: 'silk', blades: 20, width: 0.023, foliage: 0.82, reach: 0.31, droop: 0.13, stems: 4, head: 0.23, radius: 0.014, seed: 'cream', phase: 2.9 },
+  'sesleria-caerulea': { leaf: [0.46, 0.72, 0.46], accent: [0.58, 0.81, 0.51], kind: 'mound', blades: 27, width: 0.04, foliage: 1, reach: 0.48, droop: 0.19, stems: 0, phase: 1.7 },
   'sesleria-autumnalis': { leaf: [0.65, 0.8, 0.34], accent: [0.79, 0.91, 0.42], kind: 'mound', blades: 25, width: 0.039, foliage: 1, reach: 0.43, droop: 0.26, stems: 0, phase: 0.1 },
-  'anthoxanthum-odoratum': { leaf: [0.57, 0.76, 0.32], accent: [0.74, 0.87, 0.43], kind: 'sweet', blades: 19, width: 0.033, foliage: 0.63, reach: 0.31, droop: 0.13, stems: 4, head: 0.122, radius: 0.022, seed: 'gold', phase: 1.4 },
-  'phleum-pratense': { leaf: [0.46, 0.72, 0.43], accent: [0.64, 0.83, 0.47], kind: 'timothy', blades: 19, width: 0.037, foliage: 0.62, reach: 0.31, droop: 0.13, stems: 4, head: 0.17, radius: 0.022, seed: 'olive', phase: 2.1 },
-  'alopecurus-pratensis': { leaf: [0.55, 0.72, 0.31], accent: [0.71, 0.82, 0.43], kind: 'fox', blades: 20, width: 0.035, foliage: 0.65, reach: 0.33, droop: 0.2, stems: 4, head: 0.19, radius: 0.027, seed: 'gold', phase: 3.4 },
+  'anthoxanthum-odoratum': { leaf: [0.57, 0.76, 0.32], accent: [0.74, 0.87, 0.43], kind: 'sweet', blades: 19, width: 0.033, foliage: 0.79, reach: 0.31, droop: 0.1, stems: 4, head: 0.122, radius: 0.022, seed: 'gold', phase: 1.4 },
+  'phleum-pratense': { leaf: [0.46, 0.72, 0.43], accent: [0.64, 0.83, 0.47], kind: 'timothy', blades: 19, width: 0.037, foliage: 0.78, reach: 0.31, droop: 0.1, stems: 4, head: 0.17, radius: 0.022, seed: 'olive', phase: 2.1 },
+  'alopecurus-pratensis': { leaf: [0.55, 0.72, 0.31], accent: [0.71, 0.82, 0.43], kind: 'fox', blades: 20, width: 0.035, foliage: 0.81, reach: 0.33, droop: 0.16, stems: 4, head: 0.19, radius: 0.025, seed: 'gold', phase: 3.4 },
 };
 
 function random(seed) {
@@ -53,16 +53,17 @@ function mesh(material, P, U, I) {
 }
 
 // Closed, softly folded strap. Seven stations capture the arch without tiny triangles.
-function blade(material, root, angle, rise, reach, width, droop = 0.1, twist = 0) {
-  const P = [], U = [], I = [], sections = 6;
+function blade(material, root, angle, rise, reach, width, droop = 0.1, twist = 0, sections = 6) {
+  const P = [], U = [], I = [];
   const sample = (t) => [root[0] + Math.cos(angle + twist * t) * reach * t ** 1.5, root[1] + rise * (1.8 * t - 0.8 * t * t - droop * t ** 4), root[2] + Math.sin(angle + twist * t) * reach * t ** 1.5];
   for (let j = 0; j <= sections; j++) {
     const t = j / sections, a = angle + twist * t, center = sample(t);
     const tangent = unit(sub(sample(Math.min(1, t + 0.01)), sample(Math.max(0, t - 0.01))));
     const side = [-Math.sin(a), 0, Math.cos(a)], normal = unit(cross(tangent, side));
-    const half = width * (0.16 + 0.84 * Math.sin(Math.PI * t ** 0.72)) * (1 - 0.96 * t ** 5) / 2;
+    const profile = (0.16 + 0.84 * Math.sin(Math.PI * t ** 0.72)) * (1 - 0.96 * t ** 5);
+    const half = width * profile / 2;
     for (const [s, fold, u] of [[-1, 0, 0], [0, 0.25, 0.5], [1, 0, 1], [0, -0.065, 0.5]]) {
-      P.push(...add(center, add(mul(side, s * half), mul(normal, fold * width))));
+      P.push(...add(center, add(mul(side, s * half), mul(normal, fold * width * profile))));
       U.push(u, 1 - t);
     }
   }
@@ -101,21 +102,30 @@ function tube(material, path, radius, segments = 5) {
   return mesh(material, P, U, I);
 }
 
+function awn(material, start, end, radius) {
+  const axis = unit(sub(end, start));
+  const side = unit(cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+  const face = cross(axis, side), P = [];
+  for (let s = 0; s < 3; s++) P.push(...add(start, add(mul(side, Math.cos(TAU * s / 3) * radius), mul(face, Math.sin(TAU * s / 3) * radius))));
+  P.push(...end);
+  return mesh(material, P, [0, 1, 0.5, 1, 1, 1, 0.5, 0], [0, 1, 3, 1, 2, 3, 2, 0, 3, 0, 2, 1]);
+}
+
 // Seed profiles are species-specific: hearts, flat oats, ovoids, and cylindrical ears.
 function seedHead(material, center, axis, length, radius, kind, rotation = 0) {
   const profiles = {
-    heart: [[0, 0.045], [0.2, 0.55], [0.49, 1], [0.74, 0.96], [0.92, 0.58], [1, 0.09]],
+    heart: [[0, 0.045], [0.2, 0.45], [0.49, 0.87], [0.74, 1], [0.92, 0.71], [1, 0.1]],
     oat: [[0, 0.04], [0.2, 0.63], [0.5, 1], [0.8, 0.75], [1, 0.04]],
     silk: [[0, 0.12], [0.1, 0.7], [0.3, 1], [0.64, 0.91], [0.88, 0.55], [1, 0.05]],
     sweet: [[0, 0.15], [0.16, 0.68], [0.4, 1], [0.72, 0.9], [0.92, 0.4], [1, 0.05]],
-    timothy: [[0, 0.45], [0.08, 0.88], [0.25, 1], [0.72, 1], [0.94, 0.86], [1, 0.35]],
+    timothy: [[0, 0.4], [0.06, 0.82], [0.16, 1], [0.28, 0.9], [0.4, 1], [0.53, 0.91], [0.66, 1], [0.81, 0.9], [0.94, 0.86], [1, 0.35]],
     fox: [[0, 0.1], [0.13, 0.72], [0.35, 1], [0.65, 0.92], [0.86, 0.6], [1, 0.05]],
     panicle: [[0, 0.1], [0.2, 0.65], [0.5, 1], [0.8, 0.8], [1, 0.08]],
   };
   const profile = profiles[kind], rings = profile.length, sides = 6, P = [], U = [], I = [];
   const up = unit(axis), right = unit(cross(up, Math.abs(up[1]) < 0.9 ? [0, 1, 0] : [0, 0, 1]));
   const face = unit(cross(right, up));
-  const flat = kind === 'oat' ? 0.19 : kind === 'heart' ? 0.4 : 1;
+  const flat = kind === 'oat' ? 0.14 : kind === 'heart' ? 0.29 : 1;
   for (let j = 0; j < rings; j++) {
     const [t, r] = profile[j];
     for (let s = 0; s < sides; s++) {
@@ -180,9 +190,11 @@ export default async function make(row) {
     olive: tint(mix(PALETTE.sage, PALETTE.brass, 0.48), [0.81, 0.86, 0.57]),
     gold: tint(mix(PALETTE.brass, PALETTE.butter, 0.24), [0.92, 0.89, 0.66]),
     copper: tint(mix(PALETTE.clay, PALETTE.brass, 0.48), [0.94, 0.96, 0.77]),
-    rose: tint(mix(PALETTE.clay, PALETTE.blush, 0.32), [0.82, 0.64, 0.69]),
+    woodland: tint(mix(PALETTE.clay, PALETTE.sage, 0.62), [0.68, 0.72, 0.53]),
   };
-  const seed = seedColors[p.seed] || fresh;
+  let seed = seedColors[p.seed] || fresh;
+  if (species === 'briza-maxima') seed = mix(seed, PALETTE.clay, 0.25);
+  if (species === 'melica-ciliata') seed = mix(seed, PALETTE.ivory, 0.32);
   const materials = [
     { name: `${species} mature folded leaves`, color: color(leaf), texture: 0 },
     { name: `${species} fresh green midribs`, color: color(fresh), texture: 0 },
@@ -206,7 +218,7 @@ export default async function make(row) {
       const rise = p.foliage * vigor * (outer ? 0.55 + rng() * 0.24 : 0.8 + rng() * 0.2);
       const reach = p.reach * (outer ? 0.8 + rng() * 0.27 : 0.18 + rng() * 0.51);
       const base = add(root, [Math.cos(angle) * 0.012 * rng(), 0, Math.sin(angle) * 0.012 * rng()]);
-      blade(j % 5 === 0 ? 1 : 0, base, angle, rise, reach, p.width * (0.78 + rng() * 0.4), outer ? p.droop : p.droop * 0.15, (rng() - 0.5) * 0.34);
+      blade(j % 5 === 0 ? 1 : 0, base, angle, rise, reach, p.width * (0.78 + rng() * 0.4), outer ? p.droop : p.droop * 0.15, (rng() - 0.5) * 0.34, p.kind === 'mound' ? 8 : 6);
     }
     // Overlapping, upright basal leaf sheaths, rather than a ground disk.
     for (let j = 0; j < 3; j++) blade(2, root, p.phase + j * TAU / 3 + c, p.foliage * 0.2, 0.032, p.width * 0.66, 0.02);
@@ -222,12 +234,14 @@ export default async function make(row) {
       const mid = mix(root, tip, 0.58);
       mid[0] -= Math.cos(a) * 0.018;
       tube(3, [root, mid, tip], 0.0038, 5);
-      if (j % 2 === 0) {
+      const node = mix(root, tip, 0.46), stemAxis = unit(sub(tip, root));
+      tube(1, [add(node, mul(stemAxis, -0.004)), add(node, mul(stemAxis, 0.004))], 0.0048, 4);
+      if (j % 2 === 0 || p.kind === 'oat') {
         const joint = mix(root, tip, 0.46);
         blade(1, joint, a + 0.7, p.kind === 'oat' ? 0.21 : 0.15, p.kind === 'oat' ? 0.2 : 0.12, p.width * (p.kind === 'oat' ? 1.1 : 0.8), 0.24, 0.2);
       }
       if (p.kind === 'heart' || p.kind === 'oat') {
-        const heads = p.kind === 'oat' ? 3 : 3;
+        const heads = 3;
         for (let q = 0; q < heads; q++) {
           const side = a + (q % 2 ? -1 : 1) * (0.8 + q * 0.28);
           const stemAt = add(tip, [0, -q * 0.075 - 0.018, 0]);
@@ -240,8 +254,8 @@ export default async function make(row) {
         }
       } else if (p.kind === 'panicle') {
         for (let q = 0; q < 3; q++) {
-          const side = a + q * 2.2, base = add(tip, [0, -0.055 - q * 0.04, 0]);
-          const end = add(base, [Math.cos(side) * (0.043 + q * 0.009), 0.025 + rng() * 0.025, Math.sin(side) * 0.055]);
+          const side = a + q * 2.2, base = add(tip, [0, -0.045 - q * 0.045, 0]);
+          const end = add(base, [Math.cos(side) * (0.06 + q * 0.018), 0.025 + rng() * 0.025, Math.sin(side) * 0.068]);
           tube(3, [base, end], 0.0014, 4);
           seedHead(q % 2 ? 4 : 5, end, [0.3 * Math.cos(side), 1, 0.3 * Math.sin(side)], p.head, p.radius, 'panicle', side);
         }
@@ -249,11 +263,14 @@ export default async function make(row) {
       } else {
         const axis = unit(sub(tip, mid));
         seedHead(j % 3 ? 4 : 5, add(tip, mul(axis, p.head * 0.25)), axis, p.head, p.radius * (0.87 + rng() * 0.22), p.kind, a);
-        // Soft, staggered edges on silky ears; the body stays a readable solid volume.
-        if (p.kind === 'silk' || p.kind === 'fox') for (let q = 0; q < 3; q++) {
-          const side = a + q * 2.399963;
-          const at = add(tip, add(mul(axis, p.head * (q / 3 - 0.2)), [Math.cos(side) * p.radius * 0.42, 0, Math.sin(side) * p.radius * 0.42]));
-          seedHead(4, at, axis, p.head * 0.38, p.radius * 0.68, 'sweet', side);
+        // Opaque, tapered awns break up the silhouette without alpha textures.
+        if (p.kind === 'silk' || p.kind === 'fox') for (let q = 0; q < 5; q++) for (let s = 0; s < 4; s++) {
+          const side = a + s * TAU / 4 + q * 0.61;
+          const radial = [Math.cos(side), 0, Math.sin(side)];
+          const taper = 0.7 + 0.3 * Math.sin(q / 4 * Math.PI);
+          const at = add(tip, add(mul(axis, p.head * (q / 5 - 0.17)), mul(radial, p.radius * 0.64)));
+          const end = add(at, add(mul(radial, p.radius * taper * 0.83), mul(axis, p.head * 0.14)));
+          awn(q % 2 ? 4 : 5, at, end, p.radius * 0.095);
         }
       }
     }
