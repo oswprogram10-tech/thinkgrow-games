@@ -28,13 +28,24 @@ function glb(file) {
   return { j, buffer, binStart: 28 + jsonSize };
 }
 
-if (mode === 'dry') {
+if (mode === 'dry' || mode === 'geometry') {
   for (const row of subset) {
     reset();
     try {
       const result = await make(row);
       const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
       console.log(`${row.name}\t${row.short}\t${points} points\t${result.textures.length} textures`);
+      if (mode === 'geometry') {
+        const reversed = new Map();
+        for (const p of allParts()) for (let i = 0; i < p.indices.length; i += 3) {
+          const ids = p.indices.slice(i, i + 3), v = ids.map(id => p.positions.slice(id * 3, id * 3 + 3));
+          const a = v[1].map((n, k) => n - v[0][k]), b = v[2].map((n, k) => n - v[0][k]);
+          const normal = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+          const average = [0, 1, 2].map(k => ids.reduce((n, id) => n + p.normals[id * 3 + k], 0));
+          if (normal.reduce((n, v, k) => n + v * average[k], 0) < -1e-9) reversed.set(p.material, (reversed.get(p.material) || 0) + 1);
+        }
+        if (reversed.size) { console.error('Reversed triangle normals:', Object.fromEntries(reversed)); process.exitCode = 1; }
+      }
     } catch (error) { console.error(`${row.name}: ${error.message}`); process.exitCode = 1; }
   }
 } else if (mode === 'build') {

@@ -140,6 +140,21 @@ export function bell(material, innerMaterial, top, direction, radius, length, lo
   ellipsoid(innerMaterial, at, [radius * .42, radius * .08, radius * .42], 8, 3, n);
 }
 
+// Twelve points for a tiny five-petal flower, with real opaque volume.
+export function floret(material, centre, radius, normal = [0, 1, 0], phase = 0) {
+  const { n, u, v } = frame(normal), positions = [...add(centre, mul(n, radius * .14))], normals = [...n], uvs = [.5, .5], indices = [];
+  for (let s = 0; s < 10; s++) {
+    const a = TAU * s / 10 + phase, r = radius * (s % 2 ? .65 : 1), radial = add(mul(u, Math.cos(a)), mul(v, Math.sin(a)));
+    positions.push(...add(centre, add(mul(radial, r), mul(n, radius * (s % 2 ? .12 : .23)))));
+    normals.push(...unit(add(mul(n, 1), mul(radial, .25)))); uvs.push(.5 + .48 * Math.cos(a), .5 + .48 * Math.sin(a));
+  }
+  positions.push(...add(centre, mul(n, -radius * .20))); normals.push(...mul(n, -1)); uvs.push(.5, .5);
+  for (let s = 0; s < 10; s++) {
+    indices.push(0, 1 + s, 1 + (s + 1) % 10, 11, 1 + (s + 1) % 10, 1 + s);
+  }
+  return mesh(material, positions, uvs, indices, normals);
+}
+
 export function fitToRow(first, row) {
   const parts = allParts().slice(first), positions = parts.flatMap(p => p.positions), box = bounds(positions);
   const size = [row.w, row.h, row.d], scale = size.map((v, k) => v / (box.max[k] - box.min[k]));

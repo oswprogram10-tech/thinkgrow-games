@@ -242,10 +242,10 @@ const SPECIES = [
   { name: '천일홍', key: 'gomphrena-globosa', mode: 'globe', tile: 7, green: 0, leaf: 'oval', width: .15, leafLength: .24, stems: 4, radius: .125, top: .82, reach: .22, phase: 4.21 },
   { name: '샐비어', key: 'salvia-splendens', mode: 'salvia', tile: 8, green: 1, leaf: 'serrate', width: .18, leafLength: .26, stems: 3, radius: .10, top: .94, reach: .18, phase: 4.83 },
   { name: '버베나', key: 'verbena-x-hybrida', mode: 'verbena', tile: 9, green: 0, leaf: 'serrate', width: .12, leafLength: .22, stems: 3, radius: .10, top: .77, reach: .23, phase: 5.43 },
-  { name: '스위트앨리섬', key: 'lobularia-maritima', mode: 'alyssum', tile: 10, green: 1, leaf: 'spoon', width: .075, leafLength: .16, stems: 4, radius: .066, top: .68, reach: .27, phase: .76 },
+  { name: '스위트앨리섬', key: 'lobularia-maritima', mode: 'alyssum', tile: 10, green: 1, leaf: 'spoon', width: .075, leafLength: .16, stems: 4, radius: .09, top: .68, reach: .20, phase: .76 },
   { name: '로벨리아', key: 'lobelia-erinus', mode: 'lobelia', tile: 11, green: 0, leaf: 'spoon', width: .075, leafLength: .19, stems: 4, radius: .125, top: .73, reach: .24, phase: 1.73 },
   { name: '금잔화', key: 'calendula-officinalis', mode: 'calendula', tile: 12, green: 1, leaf: 'spoon', width: .15, leafLength: .25, stems: 3, radius: .255, top: .83, reach: .22, phase: 2.56 },
-  { name: '수레국화', key: 'centaurea-cyanus', mode: 'cornflower', tile: 13, green: 0, leaf: 'lance', width: .075, leafLength: .30, stems: 3, radius: .19, top: .85, reach: .25, phase: 3.39 },
+  { name: '수레국화', key: 'centaurea-cyanus', mode: 'cornflower', tile: 13, green: 0, leaf: 'lance', width: .11, leafLength: .30, stems: 3, radius: .22, top: .85, reach: .25, phase: 3.39 },
 ];
 
 function fit(parts, row) {
@@ -271,7 +271,7 @@ export default async function make(row) {
   for (let i = 0; i < count; i++) {
     const angle = phase + i * 2.399963 + rand(-.18, .18), reach = S * s.reach * (i === 0 && low ? .14 : rand(.85, 1.12)) * (wide ? 1.22 : 1);
     const root = radial(angle + .6, S * (wide ? .10 : .035) * (i % 2 ? 1 : .55), 0);
-    const y = s.top * (i === 0 ? 1.06 : rand(.85, 1.0)) * (wide && i === count - 1 ? .83 : 1);
+    const y = s.top * (i === 0 ? 1.06 : rand(s.mode === 'alyssum' || s.mode === 'verbena' ? .94 : .85, 1.0)) * (wide && i === count - 1 ? (s.mode === 'alyssum' || s.mode === 'verbena' ? .93 : .83) : 1);
     const top = radial(angle, reach, y);
     if (wide && i % 2) { top[0] += S * .055; top[2] -= S * .035; }
     const stemRadius = S * (s.mode === 'crest' || s.mode === 'balsam' ? .010 : .007);
@@ -288,7 +288,7 @@ export default async function make(row) {
     }
   }
   // A leafy lower skirt supplies the original plant's volume without a backing disc.
-  const basalCount = s.mode === 'begonia' ? 9 : s.mode === 'lobelia' || s.mode === 'alyssum' ? 8 : 6;
+  const basalCount = s.mode === 'begonia' ? 9 : s.mode === 'lobelia' || s.mode === 'alyssum' || s.mode === 'cornflower' ? 8 : 6;
   for (let i = 0; i < basalCount; i++) {
     const angle = phase + i * 2.399963, base = add(sites[i % count].root, radial(angle, S * .015, low ? .07 : .025));
     leaf(base, angle, S * s.leafLength * rand(.96, 1.15), S * s.width * (s.mode === 'hawkeri' ? 1.16 : 1), i % 4 === 0 ? 1 : s.green, s.leaf, low ? rand(.32, .65) : rand(.25, .45));

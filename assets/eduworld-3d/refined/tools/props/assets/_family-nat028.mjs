@@ -20,7 +20,7 @@ const SPECIES = [
   { key: 'zinnia-elegans', ko: '백일홍', form: 'dahlia', leaf: 'oval', phase: .32, petals: 10, blooms: [3, 4], leafN: [11, 13], flower: tint(P.blush, [1.07, .62, .86]), alt: tint(P.blush, [1.02, .49, .74]), disk: tint(P.blush, [.68, .36, .48]), petal: .104, height: .79, leafW: .070 },
   { key: 'cosmos-bipinnatus', ko: '코스모스', form: 'daisy', leaf: 'fern', phase: 1.44, petals: 8, blooms: [3, 4], leafN: [8, 10], flower: tint(P.blush, [1.08, .68, .88]), alt: tint(P.blush, [1.03, .55, .79]), disk: tint(P.butter, [1, .85, .26]), petal: .103, height: .90, leafW: .012 },
   { key: 'cosmos-sulphureus', ko: '황화코스모스', form: 'sun-daisy', leaf: 'finely-cut', phase: 2.12, petals: 8, blooms: [3, 4], leafN: [9, 11], flower: tint(P.butter, [1.05, .88, .27]), alt: tint(P.peach, [1.02, .78, .31]), disk: tint(P.clay, [.94, .70, .30]), petal: .091, height: .86, leafW: .024 },
-  { key: 'tagetes-erecta', ko: '아프리칸메리골드', form: 'pompon', leaf: 'pinnate', phase: 2.86, petals: 13, blooms: [3, 4], leafN: [11, 13], flower: tint(P.butter, [1.03, .69, .18]), alt: tint(P.peach, [1.04, .58, .20]), disk: tint(P.clay, [.78, .47, .24]), petal: .084, height: .75, leafW: .027 },
+  { key: 'tagetes-erecta', ko: '아프리칸메리골드', form: 'pompon', leaf: 'pinnate', phase: 2.86, petals: 13, blooms: [3, 4], leafN: [11, 13], flower: tint(P.butter, [1.05, .88, .25]), alt: tint(P.butter, [1.03, .79, .20]), disk: tint(P.clay, [.78, .47, .24]), petal: .084, height: .75, leafW: .027 },
   { key: 'tagetes-patula', ko: '프렌치메리골드', form: 'bicolor-pompon', leaf: 'pinnate', phase: 3.61, petals: 10, blooms: [4, 5], leafN: [10, 12], flower: tint(P.butter, [1.05, .78, .20]), alt: tint(P.peach, [1.04, .51, .18]), disk: tint(P.clay, [.78, .48, .24]), petal: .071, height: .70, leafW: .026 },
   { key: 'helianthus-annuus', ko: '해바라기', form: 'sunflower', leaf: 'heart', phase: .87, petals: 12, blooms: [2, 3], leafN: [8, 10], flower: tint(P.butter, [1.06, .91, .24]), alt: tint(P.butter, [1.04, .84, .18]), disk: tint(P.clay, [.49, .40, .30]), petal: .152, height: .94, leafW: .120 },
   { key: 'petunia-x-atkinsiana', ko: '페튜니아', form: 'trumpet', leaf: 'broad', phase: 1.18, petals: 5, blooms: [5, 7], leafN: [12, 15], flower: tint(P.lilac, [.78, .42, 1.14]), alt: tint(P.lilac, [.88, .57, 1.12]), disk: tint(P.navy, [.82, .60, .78]), petal: .098, height: .63, leafW: .073 },
@@ -85,11 +85,12 @@ function stalk(B, material, start, tip, radius, bend = [0, 0, 0]) {
 
 function leaf(B, material, root, angle, length, width, style, rng, droop = .13) {
   const dir = [Math.cos(angle), 0, Math.sin(angle)], side = [-dir[2], 0, dir[0]];
-  const profile = style === 'round' || style === 'small-round' ? [.10, .75, 1, .74, .04]
-    : style === 'heart' ? [.12, .78, 1, .80, .06]
+  const profile = style === 'round' || style === 'small-round' ? [.10, .84, 1, .81, .04]
+    : style === 'heart' ? [.12, 1, .90, .54, .015]
       : style === 'lance' || style === 'finely-cut' || style === 'fern' ? [.07, .60, .83, .48, .025]
         : style === 'pinnate' ? [.09, .62, .88, .58, .03]
-          : [.08, .64, 1, .68, .025];
+          : style === 'broad' || style === 'small-oval' ? [.10, .82, 1, .77, .03]
+            : [.08, .76, 1, .65, .025];
   const ts = [0, .24, .50, .76, 1], centers = [], widths = [], depths = [];
   for (let i = 0; i < ts.length; i++) {
     const t = ts[i], sway = Math.sin(t * Math.PI) * (rng() - .5) * width * .16;
@@ -97,6 +98,22 @@ function leaf(B, material, root, angle, length, width, style, rng, droop = .13) 
     widths.push(width * profile[i] * .5); depths.push(width * profile[i] * .085);
   }
   sweep(B, material, centers, widths, depths, { sides: 4 });
+}
+
+// A six-point folded lacinia for the fine secondary divisions of cosmos foliage.
+function lacinia(B, material, root, angle, length, width) {
+  const d = [Math.cos(angle), .14, Math.sin(angle)], s = [-d[2], 0, d[0]], up = [0, 1, 0];
+  const mid = add(root, mul(d, length * .55)), tip = add(root, mul(d, length));
+  const P = [...root], N = [...unit(add(mul(d, -.5), up))], U = [.5, 0];
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2;
+    P.push(...add(mid, add(mul(s, Math.cos(a) * width / 2), mul(up, Math.sin(a) * width * .12))));
+    N.push(...unit(add(mul(s, Math.cos(a) * .55), mul(up, Math.sin(a) * .85)))); U.push(.5 + Math.cos(a) * .5, .55);
+  }
+  P.push(...tip); N.push(...unit(add(d, up))); U.push(.5, 1);
+  const I = [];
+  for (let i = 0; i < 4; i++) { const next = (i + 1) % 4; I.push(0, 1 + i, 1 + next, 5, 1 + next, 1 + i); }
+  emit(B, material, P, N, U, I);
 }
 
 function orb(B, material, center, rx, ry, rz, segments = 8, rings = 3) {
@@ -197,18 +214,18 @@ function bloom(B, spec, center, radius, rng, index) {
       const wide = i === 0 ? 1.10 : i > 2 ? .88 : .75;
       petal(B, (i === 0 || (index + i) % 4 === 0) ? 4 : 3, center, a, radius * (i === 0 ? 1.02 : .86), radius * wide, .008, (rng() - .5) * radius * .08);
     }
-    orb(B, 5, add(center, [0, .012, 0]), radius * .20, radius * .095, radius * .20, 7);
+    orb(B, 5, add(center, [0, radius * .10, 0]), radius * .13, radius * .065, radius * .13, 7);
     // Short dark nectar rays on the lower lobe are visible as a pansy face.
     for (const s of [-1, 0, 1]) {
-      const a = spec.phase + Math.PI / 2 + s * .18, tip = add(center, [Math.cos(a) * radius * .48, .016, Math.sin(a) * radius * .48]);
-      stalk(B, 6, add(center, [0, .014, 0]), tip, radius * .024);
+      const a = spec.phase + Math.PI / 2 + s * .18, tip = add(center, [Math.cos(a) * radius * .48, radius * .13, Math.sin(a) * radius * .48]);
+      stalk(B, 6, add(center, [0, radius * .13, 0]), tip, radius * .019);
     }
     return;
   }
 
   if (kind === 'spike') {
     // Snapdragon's two-lipped blossoms sit close along an upright raceme.
-    const a = spec.phase, side = [Math.cos(a), 0, Math.sin(a)];
+    const a = Math.PI / 2, side = [Math.cos(a), 0, Math.sin(a)];
     orb(B, 3, add(center, [0, radius * .18, -radius * .22]), radius * .59, radius * .35, radius * .53, 7, 2);
     petal(B, 4, center, a - .50, radius * .72, radius * .70, radius * .16, radius * .13);
     petal(B, 3, center, a + .50, radius * .70, radius * .70, radius * .18, -radius * .12);
@@ -218,7 +235,7 @@ function bloom(B, spec, center, radius, rng, index) {
 
   if (kind === 'trumpet' || kind === 'mini-trumpet') {
     trumpet(B, index % 3 === 0 ? 4 : 3, radius, spec.phase + index * .25);
-    orb(B, 5, add(center, [0, -radius * .25, 0]), radius * .13, radius * .045, radius * .13, 6);
+    orb(B, 5, add(center, [0, -radius * .18, 0]), radius * .13, radius * .045, radius * .13, 6);
     return;
   }
 
@@ -234,44 +251,44 @@ function bloom(B, spec, center, radius, rng, index) {
   }
 
   const pompon = kind === 'pompon' || kind === 'bicolor-pompon';
-  const daisy = kind === 'daisy' || kind === 'sun-daisy' || kind === 'sunflower';
   if (pompon) {
-    const n = spec.petals, layers = kind === 'pompon' ? 2 : 2;
+    const n = spec.petals, layers = 2;
+    // A plump cushion beneath the curled tiers gives marigolds a pompon silhouette.
+    orb(B, 3, add(center, [0, radius * .24, 0]), radius * .72, radius * .40, radius * .72, 12);
     for (let layer = 0; layer < layers; layer++) {
-      const count = layer ? Math.max(7, Math.round(n * .58)) : n;
+      const count = layer ? 5 : n;
       for (let i = 0; i < count; i++) {
         const a = spec.phase + i * TAU / count + layer * .21 + index * .17;
         const mat = kind === 'bicolor-pompon' ? ((i + layer) % 2 ? 4 : 3) : (layer ? 4 : (i % 4 ? 3 : 4));
-        petal(B, mat, add(center, [0, layer * radius * .22, 0]), a, radius * (layer ? .64 : .94), radius * (kind === 'pompon' ? .54 : .64), radius * (layer ? .31 : .13), (rng() - .5) * radius * .10);
+        petal(B, mat, add(center, [0, layer ? radius * .37 : 0, 0]), a, radius * (layer ? .60 : .94), radius * (layer ? .65 : kind === 'pompon' ? .54 : .64), radius * (layer ? .24 : .33), (rng() - .5) * radius * .10);
       }
     }
-    orb(B, 5, add(center, [0, .018, 0]), radius * .22, radius * .13, radius * .22, 6);
     return;
   }
 
   const n = spec.petals;
-  const layered = kind === 'dahlia' || kind === 'sunflower';
-  const layers = layered ? 2 : 1;
+  const layers = kind === 'dahlia' ? 3 : 1;
   for (let layer = 0; layer < layers; layer++) {
-    const count = layer ? Math.max(6, Math.round(n * .66)) : n;
+    const count = layer === 2 ? 4 : layer ? 7 : n;
     for (let i = 0; i < count; i++) {
       const a = spec.phase + i * TAU / count + layer * .24 + index * .19;
       const colorMat = (i + layer + index) % 4 === 0 ? 4 : 3;
-      const len = radius * (layer ? .66 : 1.0), width = radius * (kind === 'sunflower' ? .38 : kind === 'dahlia' ? .60 : kind === 'sun-daisy' ? .64 : .67);
-      petal(B, colorMat, add(center, [0, layer * radius * .17, 0]), a, len, width, radius * (.07 + layer * .20), (rng() - .5) * radius * .055);
+      const len = radius * (layer === 2 ? .40 : layer ? .70 : 1), width = radius * (kind === 'sunflower' ? .30 : kind === 'dahlia' ? layer === 2 ? .31 : .54 : kind === 'sun-daisy' ? .59 : .63);
+      petal(B, colorMat, add(center, [0, layer * radius * .14, 0]), a, len, width, radius * (kind === 'dahlia' ? .13 + layer * .10 : .045), (rng() - .5) * radius * .055);
     }
   }
   const diskScale = kind === 'sunflower' ? .40 : kind === 'dahlia' ? .27 : .20;
-  orb(B, 5, add(center, [0, radius * .08, 0]), radius * diskScale, radius * .17, radius * diskScale, kind === 'sunflower' ? 10 : 8);
+  const diskY = kind === 'dahlia' ? .40 : kind === 'sunflower' ? .13 : .08;
+  orb(B, 5, add(center, [0, radius * diskY, 0]), radius * diskScale, radius * (kind === 'dahlia' ? .10 : .17), radius * diskScale, kind === 'sunflower' ? 10 : 8);
   // Tiny, opaque flecks of pollen on the larger sunflower and zinnia centres.
   if (kind === 'sunflower' || kind === 'dahlia') for (let i = 0; i < 3; i++) {
     const a = i * TAU / 6 + rng() * .2, r = radius * diskScale * (.38 + rng() * .35);
-    orb(B, 6, add(center, [Math.cos(a) * r, radius * .23, Math.sin(a) * r]), radius * .045, radius * .03, radius * .045, 5);
+    orb(B, 6, add(center, [Math.cos(a) * r, radius * (diskY + .14), Math.sin(a) * r]), radius * .035, radius * .025, radius * .035, 5, 2);
   }
 }
 
 function roots(spec, wide, W, D, rng) {
-  const count = wide ? 5 : 3, out = [];
+  const count = spec.form === 'spike' ? wide ? 3 : 2 : Math.min(wide ? 5 : 3, spec.blooms[wide ? 1 : 0]), out = [];
   for (let i = 0; i < count; i++) {
     const angle = spec.phase + i * (wide ? 2.34 : 2.40) + (rng() - .5) * .55;
     const radius = (wide ? .27 : .15) * (.70 + rng() * .55);
@@ -282,13 +299,14 @@ function roots(spec, wide, W, D, rng) {
 }
 
 function foliage(B, spec, root, wide, W, H, rng, clump) {
-  const count = spec.leafN[wide ? 1 : 0] / (wide ? 5 : 3);
+  const crowns = spec.form === 'spike' ? wide ? 3 : 2 : Math.min(wide ? 5 : 3, spec.blooms[wide ? 1 : 0]);
+  const count = spec.leafN[wide ? 1 : 0] / crowns;
   const leaves = Math.max(3, Math.round(count));
   const phase = spec.phase + clump * 1.18 + rng() * .5;
   if (spec.leaf === 'fern' || spec.leaf === 'finely-cut' || spec.leaf === 'pinnate') {
     const fronds = 1;
     for (let f = 0; f < fronds; f++) {
-      const a = phase + f * 2.9, dir = [Math.cos(a), 0, Math.sin(a)], top = add(root, mul(dir, W * .28));
+      const a = phase + f * 2.9, dir = [Math.cos(a), 0, Math.sin(a)], top = add(root, mul(dir, W * (spec.leaf === 'fern' ? .37 : .30)));
       const rachisTip = add(top, [0, H * .32, 0]), base = add(root, [0, H * .09, 0]);
       stalk(B, 2, base, rachisTip, .0035 * W / .4);
       const pairs = spec.leaf === 'pinnate' ? 3 : 4;
@@ -296,6 +314,10 @@ function foliage(B, spec, root, wide, W, H, rng, clump) {
         const t = .20 + j * .18, at = mix(base, rachisTip, t);
         const side = a + sign * (1.12 + j * .045), len = W * (.16 - j * .015) * (.88 + rng() * .22);
         leaf(B, (j + sign + clump) % 4 === 0 ? 1 : 0, at, side, len, spec.leafW * (.75 + rng() * .3), 'lance', rng, .22);
+        if (spec.leaf === 'fern') {
+          const node = add(at, [Math.cos(side) * len * .55, len * .13, Math.sin(side) * len * .55]);
+          for (const s of [-1, 1]) lacinia(B, j % 3 ? 0 : 1, node, side + s * .70, len * .42, spec.leafW * .34);
+        }
       }
     }
     return;
@@ -327,7 +349,7 @@ function makePlant(B, spec, wide, row, rng) {
         const t = .39 + j * .102, node = mix(root, top, t), a = spec.phase + s * 1.2 + j * 2.3;
         const at = add(node, [Math.cos(a) * W * .075, 0, Math.sin(a) * D * .075]);
         stalk(B, 2, node, at, W * .006);
-        flower(B, spec, at, Math.min(W, D) * (.18 - j * .013) * (.90 + rng() * .2), rng, s * 6 + j, [Math.cos(a) * .5, .48, .85]);
+        flower(B, spec, at, Math.min(W, D) * (.205 - j * .013) * (.90 + rng() * .2), rng, s * 6 + j, [Math.cos(a) * .5, .48, .85]);
         if (j % 2 === 0) {
           const a = lean + Math.PI * (j % 3 ? .62 : 1.30), br = add(node, [Math.cos(a) * W * .05, -H * .035, Math.sin(a) * D * .05]);
           stalk(B, 2, at, br, W * .005);
@@ -352,6 +374,7 @@ function makePlant(B, spec, wide, row, rng) {
     }
     const head = add(tip, [0, Math.min(H * .012, .008), 0]);
     const size = Math.min(W, D) * (spec.form === 'sunflower' ? .31 : spec.form === 'pompon' || spec.form === 'bicolor-pompon' ? .29 : spec.form === 'dahlia' ? .32 : spec.form === 'trumpet' ? .30 : spec.form === 'mini-trumpet' ? .22 : spec.form === 'pansy' ? .32 : spec.form === 'small-pansy' ? .26 : spec.form === 'impatiens' ? .29 : .29);
+    orb(B, 2, add(head, [0, -size * .065, 0]), size * .15, size * .10, size * .15, 6, 2);
     flower(B, spec, head, size * (.85 + rng() * .22), rng, i, [Math.cos(angle) * .23, spec.form === 'sunflower' ? .56 : .77, .52 + Math.sin(angle) * .16]);
   }
 }
