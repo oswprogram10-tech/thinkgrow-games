@@ -20,8 +20,8 @@ function polygon(material, vertices) {
   return part;
 }
 
-function hipRoof(material, width, depth, eaveY, ridgeY, ridgeHalf) {
-  const x = width / 2, z = depth / 2, rx = ridgeHalf, cz = 0;
+function hipRoof(material, width, depth, eaveY, ridgeY, ridgeHalf, cz = 0) {
+  const x = width / 2, z = depth / 2, rx = ridgeHalf;
   const lf = [-x, eaveY, z], rf = [x, eaveY, z], rb = [x, eaveY, -z], lb = [-x, eaveY, -z];
   const lr = [-rx, ridgeY, cz], rr = [rx, ridgeY, cz];
   const faces = [[lf, rf, rr, lr], [rb, lb, lr, rr], [lf, lr, lb], [rf, rb, rr]];
@@ -47,7 +47,7 @@ export default async function make(row) {
   const { w: W, d: D, h: H, entrance } = row;
   const WALL = 0, ROOF = 1, GLASS = 2, SIGN = 3, ROOM = 4, WOOD = 5, TRIM = 6, STONE = 7;
   const DOOR = 8, METAL = 9, DARK = 10, LIGHT = 11, LEAF = 12, POT = 13, AC = 14, TILE = 15;
-  const BRASS = 16, PEACH = 17, MINT = 18;
+  const BRASS = 16, PEACH = 17, MINT = 18, PORCH = 19;
   const ink = c => `rgb(${c.join(',')})`;
 
   const textures = [
@@ -97,24 +97,26 @@ export default async function make(row) {
     { name: 'Brass handles', color: rgba(P.brass) },
     { name: 'Peach towel', color: rgba(P.peach) },
     { name: 'Mint recycling bins', color: rgba(P.mint) },
+    { name: 'Dark walnut porch timber', color: rgba(WOODS.walnut.base) },
   ];
 
   // A broad two-storey neighbourhood bathhouse, preserving the hipped roof and deep timber porch.
   const front = D / 2, wallFront = 2.54, wallBack = -2.56, wallW = W - 0.62;
   const wallDepth = wallFront - wallBack, doorX = entrance?.x ?? 0;
-  box(STONE, 0, 0.09, 0, W - 0.08, 0.18, D - 0.08);
+  box(STONE, 0, 0.09, 0, W - 0.08, 0.18, D);
   box(TILE, 0, 0.20, 0, wallW + 0.12, 0.08, wallDepth + 0.12);
   box(WALL, 0, 1.64, (wallFront + wallBack) / 2, wallW, 2.88, wallDepth, { uv: 1.7, res: 0.82 });
   box(STONE, 0, 0.37, 0, wallW + 0.08, 0.27, wallDepth + 0.08);
   box(TRIM, 0, 2.10, wallFront + 0.045, wallW, 0.085, 0.07);
   box(TRIM, 0, 3.095, wallFront + 0.045, wallW + 0.05, 0.075, 0.07);
 
-  // Four hipped planes with a short ridge, inside the catalog footprint and exact height.
-  hipRoof(ROOF, W, D, 3.17, H, 1.47);
-  box(ROOF, 0, 4.405, 0, 3.00, 0.05, 0.10);
-  box(DARK, 0, 3.125, front - 0.055, W - 0.08, 0.10, 0.10);
-  box(DARK, 0, 3.125, -front + 0.055, W - 0.08, 0.10, 0.10);
-  for (const x of [-W / 2 + 0.05, W / 2 - 0.05]) box(DARK, x, 3.125, 0, 0.10, 0.10, D - 0.08);
+  // The hipped roof sits over the bathhouse body, leaving the street porch visible in front.
+  const roofD = D - 0.98, roofZ = -0.04, roofFront = roofZ + roofD / 2, roofBack = roofZ - roofD / 2;
+  hipRoof(ROOF, W, roofD, 3.17, H, 1.47, roofZ);
+  box(ROOF, 0, 4.405, roofZ, 3.00, 0.05, 0.10);
+  box(DARK, 0, 3.125, roofFront - 0.055, W - 0.08, 0.10, 0.10);
+  box(DARK, 0, 3.125, roofBack + 0.055, W - 0.08, 0.10, 0.10);
+  for (const x of [-W / 2 + 0.05, W / 2 - 0.05]) box(DARK, x, 3.125, roofZ, 0.10, 0.10, roofD - 0.08);
 
   function window(facing, x, y, z, w, h, withRoom = false) {
     const side = facing.endsWith('x'), sign = facing[0] === '+' ? 1 : -1;
@@ -172,24 +174,38 @@ export default async function make(row) {
     roundedBox(LIGHT, doorX + x, 2.06, wallFront + 0.17, 0.105, 0.17, 0.035, 0.012, { seg: 1, res: 0.5 });
   }
 
-  // A second, lower porch roof and its posts preserve the original street-facing shelter.
-  const porchZ = front - 0.43;
-  box(WOOD, 0, 2.45, porchZ, W - 0.20, 0.10, 0.84);
-  box(TRIM, 0, 2.39, front - 0.055, W - 0.24, 0.12, 0.09);
-  for (const x of [-W / 2 + 0.39, W / 2 - 0.39]) {
-    box(WOOD, x, 1.28, front - 0.17, 0.12, 2.22, 0.12);
-    box(STONE, x, 0.20, front - 0.17, 0.23, 0.12, 0.23);
-    box(WOOD, x, 2.27, front - 0.17, 0.18, 0.12, 0.18);
-  }
-  for (let x = -2.72; x <= 2.73; x += 0.68) {
-    const rafter = box(WOOD, x, 2.48, porchZ, 0.055, 0.08, 0.76);
-    transform(rafter, { rotX: 5, about: [x, 2.48, porchZ] });
-  }
-  for (const x of [-2.77, 2.77]) box(DARK, x, 2.23, front - 0.12, 0.055, 0.38, 0.055);
+  // Raised, board-planked visitor deck links the central door to the long porch.
+  const porchZ = front - 0.50, deckZ0 = front - 0.89;
+  box(WOOD, 0, 0.245, porchZ, W - 0.34, 0.15, 0.88);
+  for (const z of [front - 0.79, front - 0.20]) box(DARK, 0, 0.16, z, W - 0.48, 0.12, 0.075);
+  for (let i = 0; i < 8; i++) box(WOOD, 0, 0.333, deckZ0 + 0.105 + i * 0.105, W - 0.48, 0.035, 0.09);
 
-  // The large Korean title sits on the porch fascia, facing the street.
-  roundedBox(TRIM, 0, 2.61, front - 0.052, 3.62, 0.48, 0.075, 0.022, { seg: 1, res: 0.45 });
-  decal(SIGN, 0, 2.61, front - 0.008, 3.48, 0.38, '+z');
+  // A long, pitched lean-to shades the central and right-hand porch on slim timber posts.
+  const leanTo = box(ROOF, 0.38, 2.53, porchZ, 5.68, 0.105, 0.98);
+  transform(leanTo, { rotX: 10, about: [0.38, 2.53, porchZ] });
+  box(PORCH, 0.38, 2.43, front - 0.055, 5.72, 0.09, 0.075);
+  for (const x of [-2.36, 0.38, 3.10]) {
+    box(PORCH, x, 1.34, front - 0.19, 0.095, 2.18, 0.095);
+    box(STONE, x, 0.205, front - 0.19, 0.20, 0.11, 0.20);
+    box(PORCH, x, 2.38, front - 0.19, 0.15, 0.10, 0.15);
+  }
+
+  // Open pergola at the left end: spaced cross-rafters, two rails and its own light posts.
+  const pergolaCx = -2.84;
+  for (const z of [front - 0.88, front - 0.08]) box(PORCH, pergolaCx, 2.48, z, 1.08, 0.075, 0.075);
+  for (const x of [-3.30, -3.08, -2.86, -2.64, -2.42]) {
+    const rafter = box(PORCH, x, 2.49, porchZ, 0.065, 0.075, 0.94);
+    transform(rafter, { rotX: 8, about: [x, 2.49, porchZ] });
+  }
+  for (const x of [-3.27, -2.43]) {
+    box(PORCH, x, 1.35, front - 0.18, 0.09, 2.16, 0.09);
+    box(STONE, x, 0.20, front - 0.18, 0.19, 0.10, 0.19);
+    box(PORCH, x, 2.41, front - 0.18, 0.14, 0.10, 0.14);
+  }
+
+  // The bathhouse title remains high on the porch edge, clearly above the lean-to.
+  roundedBox(TRIM, 0, 2.91, front - 0.052, 3.62, 0.42, 0.075, 0.022, { seg: 1, res: 0.45 });
+  decal(SIGN, 0, 2.91, front - 0.008, 3.48, 0.34, '+z');
   box(WOOD, doorX + 1.12, 1.75, wallFront + 0.10, 0.38, 0.48, 0.10);
   crop(ROOM, doorX + 1.12, 1.75, wallFront + 0.16, 0.30, 0.36, '+z', [132, 163, 124, 38]);
   box(METAL, doorX - 1.13, 1.86, wallFront + 0.11, 0.37, 0.38, 0.08);

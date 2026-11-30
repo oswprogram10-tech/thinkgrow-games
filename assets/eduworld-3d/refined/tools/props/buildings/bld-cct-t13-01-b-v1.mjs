@@ -124,7 +124,7 @@ export default async function make(row) {
       box(IVORY, x, y + h / 2, z + sign * front, w + 0.08, 0.055, 0.07);
       box(IVORY, x, y - h / 2, z + sign * front, w + 0.08, 0.055, 0.07);
       box(IVORY, x, y, z + sign * front, 0.045, h, 0.07);
-      box(STONE, x, y - h / 2 - 0.07, z + sign * 0.085, w + 0.24, 0.10, 0.23);
+      box(STONE, x, y - h / 2 - 0.07, z + sign * 0.085, w + 0.24, 0.10, 0.18);
     } else {
       for (const s of [-1, 1]) box(IVORY, x + sign * front, y, z + s * sideOffset, 0.07, h + 0.03, 0.055);
       box(IVORY, x + sign * front, y + h / 2, z, 0.07, 0.055, w + 0.08);
@@ -165,10 +165,10 @@ export default async function make(row) {
   box(WALL, wingX, 2.36, wingBack + 0.055, wingW, 0.24, 0.11);
   box(WALL, wingMinX + 0.055, 2.36, wingZ, 0.11, 0.24, wingD - 0.22);
   box(WALL, wingMaxX - 0.055, 2.36, wingZ, 0.11, 0.24, wingD - 0.22);
-  box(IVORY, wingX, 2.495, wingFront - 0.055, wingW + 0.03, 0.035, 0.14);
-  box(IVORY, wingX, 2.495, wingBack + 0.055, wingW + 0.03, 0.035, 0.14);
-  box(IVORY, wingMinX + 0.055, 2.495, wingZ, 0.14, 0.035, wingD - 0.18);
-  box(IVORY, wingMaxX - 0.055, 2.495, wingZ, 0.14, 0.035, wingD - 0.18);
+  box(IVORY, wingX, 2.495, wingFront - 0.055, wingW, 0.035, 0.14);
+  box(IVORY, wingX, 2.495, wingBack + 0.055, wingW, 0.035, 0.14);
+  box(IVORY, wingMinX + 0.055, 2.495, wingZ, 0.11, 0.035, wingD - 0.18);
+  box(IVORY, wingMaxX - 0.055, 2.495, wingZ, 0.11, 0.035, wingD - 0.18);
 
   // Broad coping and shallow roof fascia echo the original upper overhang.
   roundedBox(IVORY, ex, 8.61, 0.07, 6.29, 0.18, 3.58, 0.035, soft);
@@ -240,8 +240,8 @@ export default async function make(row) {
     box(STEEL, x - 0.13, 0.99, z, 0.08, 0.30, 0.08);
   }
   roundedBox(IVORY, 3.46, 1.08, -0.10, 0.24, 0.58, 0.78, 0.035, soft);
-  cylinder(NAVY, 3.58, 1.08, -0.10, 0.17, 0.04, { axis: 'x', seg: 10, res: 1 });
-  cylinder(STEEL, 3.581, 1.08, -0.10, 0.065, 0.01, { axis: 'x', seg: 8, res: 1 });
+  cylinder(NAVY, 3.55, 1.08, -0.10, 0.17, 0.04, { axis: 'x', seg: 10, res: 1 });
+  cylinder(STEEL, 3.575, 1.08, -0.10, 0.065, 0.01, { axis: 'x', seg: 8, res: 1 });
   for (const y of [0.95, 1.02, 1.09, 1.16, 1.23]) box(TEAL, 3.57, y, 0.30, 0.018, 0.025, 0.38);
 
   // Rooftop water tank, paired ventilators, and the original tall beacon mast.
