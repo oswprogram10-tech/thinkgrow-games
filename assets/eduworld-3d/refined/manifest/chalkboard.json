@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-wall-blackboard-001-v1": {
+  "file": "ew3d-interior-200-wall-blackboard-001-v1.glb",
+  "refines": "71c5c22bef0a70d1e410b2d4bca173d5c737dc08593c5a9d7cfdfb3e38a9cddb",
+  "role": "chalkboard"
+ },
+ "model:ew3d-interior-200-wall-blackboard-002-v1": {
+  "file": "ew3d-interior-200-wall-blackboard-002-v1.glb",
+  "refines": "d0bb3820bcfed28d9994d70f86e9bc32ce1b9f30fc2c3d7550229102040c01eb",
+  "role": "chalkboard"
+ },
+ "model:ew3d-interior-200-wall-blackboard-003-v1": {
+  "file": "ew3d-interior-200-wall-blackboard-003-v1.glb",
+  "refines": "3faacd60b5b54f0b5013199cb3b7afd2cfad09f09a4f5cfa7c22597c8361507b",
+  "role": "chalkboard"
+ }
+}
