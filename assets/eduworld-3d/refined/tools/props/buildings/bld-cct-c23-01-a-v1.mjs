@@ -52,12 +52,11 @@ function sideWindow({ pane, trim, sill, side, z, y, w, h, cell }) {
   for (const sz of [-1, 1]) box(trim, face + side * 0.035, y, z + sz * (w / 2 - frame / 2), 0.075, h, frame);
   for (const sy of [-1, 1]) box(trim, face + side * 0.035, y + sy * (h / 2 - frame / 2), z, 0.075, frame, w);
   box(trim, face + side * 0.075, y, z, 0.04, h - frame * 2, 0.04);
-  roundedBox(sill, face + side * 0.07, y - h / 2 - 0.05, z, 0.16, 0.085, w + 0.15, 0.018, soft);
+  roundedBox(sill, face + side * 0.025, y - h / 2 - 0.05, z, 0.12, 0.085, w + 0.15, 0.018, soft);
 }
 
 function rodBetween(material, a, b, radius = 0.018) {
-  const d = b.map((v, i) => v - a[i]), c = a.map((v, i) => (v + a[i] + d[i]) / 2);
-  // c above is equivalent to (a+b)/2 and keeps this helper readable.
+  const d = b.map((v, i) => v - a[i]), c = a.map((v, i) => (v + b[i]) / 2);
   const part = cylinder(material, ...c, radius, Math.hypot(...d), { seg: 8, res: 1 });
   transform(part, { about: c, rotX: Math.atan2(d[2], Math.hypot(d[0], d[1])) * 180 / Math.PI, rotZ: -Math.atan2(d[0], d[1]) * 180 / Math.PI });
   return part;
@@ -148,7 +147,7 @@ export default async function make(row) {
   box(METAL, 0.16, 1.01, doorZ + 0.12, 0.45, 0.035, 0.025);
   box(BRASS, 0.27, 1.10, doorZ + 0.13, 0.03, 0.22, 0.025);
   box(CONC, 0, 0.075, doorZ + 0.11, 1.14, 0.15, 0.18);
-  box(CONC, 0, 0.035, doorZ + 0.245, 1.28, 0.07, 0.09);
+  box(CONC, 0, 0.035, doorZ + 0.20, 1.28, 0.07, 0.08);
   atlas(SIGN, -0.20, 1.71, doorZ + 0.125, 0.27, 0.17, '+z', [136, 145, 116, 96]);
   atlas(SIGN, 0.67, 1.67, doorZ + 0.08, 0.26, 0.16, '+z', [8, 145, 116, 96]);
   roundedBox(LIGHT, 0.68, 2.00, doorZ + 0.12, 0.10, 0.15, 0.07, 0.018, soft);
@@ -160,7 +159,7 @@ export default async function make(row) {
     const x = -awnW / 2 + (i + 0.5) * awnW / 10;
     const p = box(i % 2 ? AWN_B : AWN_A, x, awnY, awnZ, awnW / 10 + 0.012, 0.045, awnD, { uv: 0.6 });
     transform(p, { rotX: 8, about: [x, awnY, awnZ] });
-    box(i % 2 ? AWN_B : AWN_A, x, 1.96, 2.455, awnW / 10 + 0.012, 0.10, 0.045);
+    box(i % 2 ? AWN_B : AWN_A, x, 1.96, 2.445, awnW / 10 + 0.012, 0.10, 0.045);
   }
   box(TRIM, 0, 2.00, 2.205, awnW + 0.08, 0.09, 0.08);
   for (const x of [-1.78, 0, 1.78]) { box(METAL, x, 2.02, 2.25, 0.035, 0.30, 0.035); box(METAL, x, 1.88, 2.37, 0.035, 0.035, 0.24); }
@@ -173,7 +172,7 @@ export default async function make(row) {
 
   // Rear service door and small transom keep the back view as finished as the storefront.
   const rearZ = back - 0.035;
-  box(CONC, 0.72, 0.075, rearZ - 0.09, 1.05, 0.15, 0.18);
+  box(CONC, 0.72, 0.075, rearZ - 0.055, 1.05, 0.15, 0.10);
   roundedBox(TRIM, 0.72, 1.10, rearZ, 0.95, 2.00, 0.09, 0.025, soft);
   box(DOOR, 0.72, 1.10, rearZ - 0.055, 0.78, 1.88, 0.05);
   atlas(DISPLAY, 0.72, 1.53, rearZ - 0.085, 0.54, 0.65, '-z', [256, 0, 128, 128]);
@@ -182,7 +181,7 @@ export default async function make(row) {
   for (const x of [-1.25, 1.75]) frontWindow({ pane: DISPLAY, trim: TRIM, sill: CONC, x, y: 1.22, z: back, w: 0.82, h: 0.92, cell: x < 0 ? 2 : 3 });
 
   // Compact AC outdoor unit on the visible right wall, with bracket and grille.
-  const acX = 2.32;
+  const acX = 2.22;
   roundedBox(TRIM, acX, 1.76, -1.72, 0.22, 0.50, 0.70, 0.04, soft);
   box(METAL, acX + 0.115, 1.76, -1.72, 0.025, 0.38, 0.57);
   for (let i = 0; i < 5; i++) box(DARK, acX + 0.132, 1.60 + i * 0.075, -1.72, 0.015, 0.018, 0.50);
@@ -201,7 +200,7 @@ export default async function make(row) {
   cylinder(DARK, 1.02, 3.30, -0.62, 0.085, 0.02, { seg: 8, res: 0.2 });
 
   // Street dressing stays just inside the front boundary: tool crate, bins, a bench and plants.
-  const frontPropZ = Math.min(2.37, D / 2 - 0.10);
+  const frontPropZ = Math.min(2.27, D / 2 - 0.16);
   roundedBox(CRATE, -2.02, 0.18, frontPropZ, 0.42, 0.30, 0.32, 0.025, soft);
   for (const x of [-2.16, -2.02, -1.88]) box(WOOD, x, 0.31, frontPropZ + 0.01, 0.025, 0.20, 0.34);
   for (const x of [2.02, 2.29]) {
