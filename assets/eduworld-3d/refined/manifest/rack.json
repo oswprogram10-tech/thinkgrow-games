@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-tall-cabinet-001-v1": {
+  "file": "ew3d-interior-200-tall-cabinet-001-v1.glb",
+  "refines": "2e32d93b65d3a0c7506f0f59fb62698dae7984a56105b462bed38ecf62c2cd07",
+  "role": "rack"
+ },
+ "model:ew3d-interior-200-tall-cabinet-002-v1": {
+  "file": "ew3d-interior-200-tall-cabinet-002-v1.glb",
+  "refines": "f7800095ecb95d86577e08a554a277dd554b7d27b3a03e460b2080d2f97606b2",
+  "role": "rack"
+ },
+ "model:ew3d-interior-200-tall-cabinet-003-v1": {
+  "file": "ew3d-interior-200-tall-cabinet-003-v1.glb",
+  "refines": "0f065e1ecec4a979a33b38b1191ec343e271583a632f433b1fe38059f4ce8a81",
+  "role": "rack"
+ }
+}

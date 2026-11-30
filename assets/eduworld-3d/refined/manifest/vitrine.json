@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-glass-display-cabinet-001-v1": {
+  "file": "ew3d-interior-200-glass-display-cabinet-001-v1.glb",
+  "refines": "ee8fce3c104f7352eee53313ba0fb287660fde7a1237612407e17f60cd2f4499",
+  "role": "vitrine"
+ },
+ "model:ew3d-interior-200-glass-display-cabinet-002-v1": {
+  "file": "ew3d-interior-200-glass-display-cabinet-002-v1.glb",
+  "refines": "5f940a6747049908ef0ac855a4bec60da915973673ea769299a7ba263309d09e",
+  "role": "vitrine"
+ },
+ "model:ew3d-interior-200-glass-display-cabinet-003-v1": {
+  "file": "ew3d-interior-200-glass-display-cabinet-003-v1.glb",
+  "refines": "922fe1c281749e7b023700894e01b6e21936e3417d6d89800fd2f3824e80bfbc",
+  "role": "vitrine"
+ }
+}

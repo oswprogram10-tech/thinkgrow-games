@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-bar-counter-001-v1": {
+  "file": "ew3d-interior-200-bar-counter-001-v1.glb",
+  "refines": "31b3278c4dc285383cc3890e9577c6619cabc97eef2d4180bfb659dc05c4b3d8",
+  "role": "bar-counter"
+ },
+ "model:ew3d-interior-200-bar-counter-002-v1": {
+  "file": "ew3d-interior-200-bar-counter-002-v1.glb",
+  "refines": "95a8ad4bc5438019609c056c1204c1254562448911a9a0381440b47fafec1a6a",
+  "role": "bar-counter"
+ },
+ "model:ew3d-interior-200-bar-counter-003-v1": {
+  "file": "ew3d-interior-200-bar-counter-003-v1.glb",
+  "refines": "124540929b824563ebb843b8dac3cc7b9fc024d10a262e10ab2d23f7bc0d75c2",
+  "role": "bar-counter"
+ }
+}
