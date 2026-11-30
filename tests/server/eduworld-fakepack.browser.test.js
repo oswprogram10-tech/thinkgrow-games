@@ -19,7 +19,11 @@ import { pilotLesson, generatedLesson, withPlaceInside } from './eduworld-lesson
 const PACK_ID = 'eduworld-library';
 const require = createRequire(import.meta.url);
 const GAME_DIR = join(ROOT, 'server-games', 'tg-eduworld-3d');
-const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1' : false;
+// `npm run test:unit` filters the browser tests out by name; the file's before() must not start a browser then
+// (with every test filtered out, node runs after() before this before() has finished, so nothing would close it)
+const skip = process.env.TG_SKIP_BROWSER === '1' ? 'TG_SKIP_BROWSER=1'
+  : ((a) => { const i = a.findIndex((x) => x.startsWith('--test-skip-pattern')); const p = i < 0 ? '' : a[i].includes('=') ? a[i].slice(a[i].indexOf('=') + 1) : a[i + 1] || ''; return /^\^?browser:$/.test(p); })(process.execArgv)
+    ? 'browser tests filtered out (npm run test:unit)' : false;
 
 async function loadPlaywright() {
   try { return await import('playwright'); } catch { return require('playwright'); }
