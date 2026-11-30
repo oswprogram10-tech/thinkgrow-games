@@ -157,7 +157,9 @@ function addRaceme(from, to, count, radius, material, rng, droop = false) {
 }
 
 function addInflorescence(s, tip, stem, material, altMaterial, rng, index) {
-  const axis = unit(sub(tip, stem)), head = s.headSize;
+  const axis = unit(sub(tip, stem));
+  const headScale = s.mode === 'dangling' ? .64 : s.mode === 'pendulous' ? .70 : s.mode === 'fluffy' ? .84 : 1;
+  const head = s.headSize * headScale;
   if (s.mode === 'star') {
     const c = add(tip, [0, .012, 0]);
     addPod(c, [0, 1, 0], head * .65, head * 1.8, material, 5);

@@ -102,9 +102,9 @@ function leaf(base, direction, length, width, material = 0, kind = 'lance') {
   const dir = unit(direction), side = unit(cross([0, 1, 0], dir).map((v, i) => v + (Math.abs(v) < 1e-7 ? (i === 2 ? 1e-4 : 0) : 0)));
   const normal = unit(cross(dir, side));
   const profiles = {
-    narrow: [0.02, 0.34, 0.56, 0.45, 0.02], lance: [0.02, 0.47, 0.74, 0.58, 0.02],
-    oval: [0.02, 0.72, 1, 0.78, 0.02], round: [0.03, 0.82, 0.98, 0.84, 0.03],
-    toothed: [0.02, 0.63, 0.92, 0.66, 0.02], lobed: [0.02, 0.82, 0.56, 0.83, 0.02], fern: [0.01, 0.44, 0.68, 0.43, 0.01],
+    narrow: [0.02, 0.39, 0.49, 0.02], lance: [0.02, 0.53, 0.67, 0.02],
+    oval: [0.02, 0.84, 0.78, 0.02], round: [0.03, 0.90, 0.82, 0.03],
+    toothed: [0.02, 0.72, 0.66, 0.02], lobed: [0.02, 0.63, 0.78, 0.02], fern: [0.01, 0.52, 0.42, 0.01],
   };
   const prof = profiles[kind] || profiles.lance, p = [], ns = [], uv = [], ix = [];
   for (const face of [1, -1]) {
@@ -126,7 +126,7 @@ function leaf(base, direction, length, width, material = 0, kind = 'lance') {
 }
 
 // Short low-poly tubes are enough for stems, curved racemes, and the long columbine spurs.
-function tubePath(material, path, segments = 5) {
+function tubePath(material, path, segments = 4) {
   const p = [], ns = [], uv = [], ix = [];
   let distance = 0;
   for (let j = 0; j < path.length; j++) {
@@ -484,7 +484,8 @@ export default async function make(row) {
   if (!cfg) throw new Error(`Unknown nat003 species: ${row.name}`);
   const form = /넓게 퍼진 비대칭|002-v1/.test(row.name + ' ' + row.short) ? 2 : 1;
   const rand = randomFrom(`nat003:${cfg.slug}:form-${form}`), { w: W, d: D, h: H } = row;
-  const point = (x, y, z) => [x * W, y * H, z * D], minDim = Math.min(W, D, H);
+  // All botanical parts use one local coordinate space; the final fit maps the clump to catalog bounds.
+  const point = (x, y, z) => [x, y, z], minDim = Math.min(W, D, H);
   const materials = [
     { name: 'Soft veined foliage', texture: 0, color: rgba(cfg.leaf) },
     { name: 'Sunlit leaf variation', texture: 0, color: rgba(cfg.leaf2) },
