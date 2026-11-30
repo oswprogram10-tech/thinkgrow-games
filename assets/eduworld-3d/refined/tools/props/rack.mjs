@@ -150,5 +150,8 @@ export default async function make({ w: W, d: D, h: H, variant }) {
     for (let i = 0; i < 2; i++) { cylinder(R.id.kraft, -W / 2 + 0.2 + i * 0.27, ty + 0.05, 0, 0.11, 0.1, { axis: 'y', seg: 14, res: 1 }); cylinder(R.id.kraft2, -W / 2 + 0.2 + i * 0.27, ty + 0.098, 0, 0.115, 0.012, { axis: 'y', seg: 14, res: 1 }); }
     const fx = W / 2 - 0.2; box(R.id.kraft2, fx, ty + 0.06, -0.12, 0.2, 0.12, 0.012); const fp = box(R.id.p6, fx, ty + 0.06, -0.113, 0.17, 0.09, 0.004); box(R.id.p4, fx - 0.02, ty + 0.065, -0.1105, 0.05, 0.04, 0.002); box(R.id.p3, fx + 0.04, ty + 0.055, -0.1105, 0.04, 0.05, 0.002); box(R.id.green, fx + 0.04, ty + 0.095, -0.1105, 0.018, 0.018, 0.002);
   }
+  // back: two battens, hanging cleats and screw heads (the side against the wall)
+  for (const yy of [0.35, Hc - 0.3]) { box(WD, 0, yy, -D / 2 + 0.002, iw - 0.04, 0.05, 0.012); for (const sx of [-1, 1]) cylinder(R.id.steel, sx * (iw / 2 - 0.05), yy, -D / 2 - 0.0045, 0.007, 0.004, { axis: 'z', seg: 8, res: 1 }); }
+  box(R.id.kick, 0, Hc - 0.13, -D / 2 + 0.002, 0.14, 0.04, 0.012);
   return R.out();
 }

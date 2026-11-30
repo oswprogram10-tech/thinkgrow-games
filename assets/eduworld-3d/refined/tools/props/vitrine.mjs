@@ -148,5 +148,8 @@ export default async function make({ w: W, d: D, h: H, variant }) {
     for (let k = 0; k < 4; k++) { const br = box(R.id.green, -W / 2 + 0.15 + (k - 1.5) * 0.02, ty + 0.14, 0, 0.006, 0.09, 0.006); transform(br, { rotZ: (k - 1.5) * 14, about: [-W / 2 + 0.15, ty + 0.1, 0] }); }
     for (let i = 0; i < 4; i++) box([R.id.rose, R.id.mint, R.id.cream, R.id.lilac][i], W / 2 - 0.18, ty + 0.012 + i * 0.024, -0.02, 0.2 - i * 0.02, 0.022, 0.15);
   }
+  // back: two battens, hanging cleats and screw heads (the side against the wall)
+  for (const yy of [0.35, Hc - 0.3]) { box(WD, 0, yy, -D / 2 + 0.002, iw - 0.04, 0.05, 0.012); for (const sx of [-1, 1]) cylinder(R.id.steel, sx * (iw / 2 - 0.05), yy, -D / 2 - 0.0045, 0.007, 0.004, { axis: 'z', seg: 8, res: 1 }); }
+  box(R.id.kick, 0, Hc - 0.13, -D / 2 + 0.002, 0.14, 0.04, 0.012);
   return R.out();
 }
