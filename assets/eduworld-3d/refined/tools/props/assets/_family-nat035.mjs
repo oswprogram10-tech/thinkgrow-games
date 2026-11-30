@@ -70,7 +70,8 @@ async function atlases() {
     }
     const rib = Math.cos((a - .5) * 24 + b * 3) * .018;
     const dot = noise(a, b, 13, 91) > .79 && b < .55 ? -.13 : 0;
-    const k = .89 + .10 * b + rib + grain * .035 + dot;
+    const white = tile === 2 || tile === 11;
+    const k = white ? 1.08 + rib + grain * .02 : .89 + .10 * b + rib + grain * .035 + dot;
     return base.map(c => c * k);
   }, { png: true })));
   return sharedTextures;
@@ -199,6 +200,27 @@ function flower(center, radius, tile, petals = 5, { notch = false, normal = [0, 
   if (core) ball(1, add(center, mul(n, radius * .13)), [radius * .20, radius * .17, radius * .20], 15, 6, 2);
 }
 
+function roundedCorolla(center, radius, tile, count, { alpine = false, normal = [0, .90, .43] } = {}) {
+  const n = unit(normal), u = unit(cross([0, 0, 1], n)), v = cross(n, u);
+  for (let i = 0; i < count; i++) {
+    const a = TAU * i / count, outward = add(mul(u, Math.cos(a)), mul(v, Math.sin(a)));
+    const direction = unit(add(outward, mul(n, alpine ? .08 : .24)));
+    const origin = add(center, mul(outward, radius * .12));
+    pillow(1, origin, unit(cross(direction, n)), direction,
+      alpine ? OUTLINES.lance : OUTLINES.spoon,
+      radius * (alpine ? .60 : .98), radius * 1.13, tile, alpine ? .13 : .18, .07);
+  }
+  if (!alpine) {
+    const pollen = add(center, mul(n, radius * .14));
+    ball(1, pollen, [radius * .28, radius * .19, radius * .28], 15, 8, 2);
+    for (let i = 0; i < 3; i++) {
+      const a = TAU * i / 3;
+      const p = add(pollen, add(mul(n, radius * .14), mul(add(mul(u, Math.cos(a)), mul(v, Math.sin(a))), radius * .15)));
+      ball(1, p, [radius * .065, radius * .10, radius * .065], 14, 5, 1);
+    }
+  }
+}
+
 function rosettes(ctx, centers, count, kind, length, width, tile = ctx.spec.leaf, rise = .19) {
   for (const center of centers) for (let i = 0; i < count; i++) {
     const angle = ctx.phase + i * TAU / count + ctx.rand() * .2;
@@ -233,12 +255,12 @@ function sedum(ctx) {
   const island = ctx.spec.key === '섬기린초', n = island ? (ctx.wide ? 6 : 5) : 5;
   for (let i = 0; i < n; i++) {
     const a = ctx.phase + i * 2.399963, r = i ? ctx.S * (.13 + ctx.rand() * .1) : 0;
-    const root = radial(a, r, 0), top = stalk(ctx, root, .63 + ctx.rand() * .28, .10);
+    const root = radial(a, r, 0), top = stalk(ctx, root, (island ? .63 : .78) + ctx.rand() * (island ? .28 : .16), .10);
     stemLeaves(ctx, root, top, island ? 6 : 7, 'spoon', ctx.S * (island ? .24 : .29), ctx.S * .11, .12, .79);
     for (let j = 0; j < 5; j++) {
       const b = a + j * TAU / 5, head = add(top, radial(b, ctx.S * .14, -.025 + ctx.rand() * .04));
       tube([at(root, top, .77), head], ctx.S * .0042, { seg: 4 });
-      flower(head, ctx.S * .061, j % 3 ? 0 : 1, 5, { normal: [Math.cos(b) * .2, 1, Math.sin(b) * .2] });
+      flower(head, ctx.S * (island ? .073 : .094), j % 3 ? 0 : 1, 5, { normal: [Math.cos(b) * .2, 1, Math.sin(b) * .2] });
     }
   }
 }
@@ -275,8 +297,7 @@ function caltha(ctx) {
     const leafBase = add(petiole, radial(a, ctx.S * .075, .025));
     tube([petiole, leafBase], ctx.S * .005, { seg: 4 });
     leaf(leafBase, radial(a, 1, .28), ctx.S * .26, ctx.S * .30, 3, 'kidney');
-    flower(top, ctx.S * .145, i % 2 ? 0 : 1, 5, { normal: [Math.cos(a) * .2, .82, .5] });
-    ball(1, add(top, [0, ctx.S * .022, ctx.S * .012]), [ctx.S * .034, ctx.S * .023, ctx.S * .032], 14, 8, 2);
+    roundedCorolla(top, ctx.S * .205, i % 2 ? 0 : 1, 5, { normal: [Math.cos(a) * .2, .82, .5] });
   }
 }
 function filipendula(ctx) {
@@ -307,9 +328,10 @@ function sanguisorba(ctx) {
     compound(ctx, add(root, [0, .05, 0]), a, ctx.S * .46, 4, 'serrate');
     const top = stalk(ctx, root, .75 + ctx.rand() * .22, .16);
     compound(ctx, at(root, top, .29), a + 1.1, ctx.S * .30, 3, 'oval');
-    ball(1, top, [ctx.S * .074, .083, ctx.S * .070], 5, 8, 4);
+    if (i % 2 === 0) compound(ctx, at(root, top, .48), a - .8, ctx.S * .23, 2, 'oval');
+    ball(1, top, [ctx.S * .080, .105, ctx.S * .076], 5, 8, 4);
     // A ring of dark sepals joins each rounded, densely textured burgundy spike.
-    flower(add(top, [0, -.073, 0]), ctx.S * .051, 5, 5, { core: false, normal: [0, 1, 0] });
+    flower(add(top, [0, -.095, 0]), ctx.S * .051, 5, 5, { core: false, normal: [0, 1, 0] });
   }
 }
 function lobeliaBloom(ctx, center, angle, radius) {
@@ -332,8 +354,9 @@ function lobelia(ctx) {
       const a = ctx.phase + i * 1.7 + j * 2.39, p = at(root, top, .53 + j * .105);
       const end = add(p, radial(a, ctx.S * .16, .024));
       tube([p, end], ctx.S * .004, { seg: 4 });
-      lobeliaBloom(ctx, end, a, ctx.S * (.115 - j * .006));
+      lobeliaBloom(ctx, end, a, ctx.S * (.137 - j * .007));
     }
+    ball(1, add(top, [0, -.015, 0]), [ctx.S * .025, .026, ctx.S * .025], 6, 5, 2);
   }
 }
 function thalictrum(ctx) {
@@ -399,11 +422,11 @@ function aconitum(ctx) {
 }
 function leontopodium(ctx) {
   const roots = ctx.centers(ctx.wide ? 4 : 3, .22);
-  rosettes(ctx, roots.map(p => add(p, [0, .025, 0])), 6, 'lance', ctx.S * .31, ctx.S * .075, 9, .16);
+  rosettes(ctx, roots.map(p => add(p, [0, .025, 0])), 5, 'lance', ctx.S * .24, ctx.S * .075, 9, .10);
   for (let i = 0; i < roots.length; i++) {
-    const top = stalk(ctx, roots[i], .63 + ctx.rand() * .22, .10);
+    const top = stalk(ctx, roots[i], .47 + ctx.rand() * .20, .10);
     stemLeaves(ctx, roots[i], top, 3, 'lance', ctx.S * .20, ctx.S * .055, .25, .64);
-    flower(top, ctx.S * .18, 11, 7, { core: false, normal: [0, .93, .36] });
+    roundedCorolla(top, ctx.S * .23, 11, 7, { alpine: true, normal: [0, .93, .36] });
     for (let j = 0; j < 3; j++) {
       const p = add(top, radial(j * TAU / 3, ctx.S * .034, ctx.S * .019));
       ball(1, p, [ctx.S * .032, ctx.S * .035, ctx.S * .032], j === 0 ? 14 : 15, 6, 2);
@@ -415,7 +438,7 @@ function lychnis(ctx) {
   for (let i = 0; i < roots.length; i++) {
     const root = roots[i], top = stalk(ctx, root, .73 + ctx.rand() * .24, .16);
     stemLeaves(ctx, root, top, 6, 'lance', ctx.S * .31, ctx.S * .10, .12, .64);
-    flower(top, ctx.S * .134, i % 3 ? 12 : 13, 5, { notch: true, normal: [Math.cos(i) * .23, .78, .61] });
+    flower(top, ctx.S * .155, i % 3 ? 12 : 13, 5, { notch: true, normal: [Math.cos(i) * .23, .78, .61] });
     // A small tapered green calyx makes the bloom meet its stem convincingly.
     ball(0, add(top, [0, -.021, -.009]), [ctx.S * .025, .031, ctx.S * .025], 10, 5, 2);
   }

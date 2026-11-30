@@ -31,7 +31,7 @@ const SPECIES = {
   'nymphaea-nouchali': { leaf: [.44, .69, .32], flower: tint(PALETTE.lilac, [.52, .53, 1.05]), inner: tint(PALETTE.sky, [.62, .69, 1.11]), aspect: .92, wave: .007, notch: .30, radius: .130, petals: [9, 6, 4], petalWidth: .25, rise: .074, pointed: true },
   'nymphaea-lotus': { leaf: [.39, .63, .31], flower: tint(PALETTE.blush, [.96, .72, .85]), inner: mix(PALETTE.ivory, PALETTE.blush, .12), aspect: 1.02, wave: .012, notch: .18, radius: .129, petals: [8, 6, 4], petalWidth: .37, rise: .084, toothed: true },
   'nymphaea-mexicana': { leaf: [.50, .71, .34], flower: tint(PALETTE.butter, [1.02, .94, .31]), inner: tint(PALETTE.butter, [1.04, 1.02, .64]), aspect: .94, wave: .006, notch: .27, radius: .117, petals: [7, 6, 3], petalWidth: .43, rise: .068 },
-  'nuphar-lutea': { cup: true, leaf: [.48, .66, .32], flower: tint(PALETTE.butter, [1.04, .98, .30]), inner: tint(PALETTE.butter, [1.04, 1.02, .44]), aspect: 1.27, wave: .010, notch: .38, radius: .071, petals: [5], petalWidth: .93, rise: .072 },
+  'nuphar-lutea': { cup: true, leaf: [.48, .66, .32], flower: tint(PALETTE.butter, [1.06, 1.08, .30]), inner: tint(PALETTE.butter, [1.06, 1.08, .44]), aspect: 1.27, wave: .010, notch: .38, radius: .071, petals: [5], petalWidth: .93, rise: .059 },
 };
 
 function mesh(material, positions, uvs, indices) {
@@ -184,7 +184,7 @@ export default async function make(row) {
     { name: `${key} curved petioles`, color: rgba(tint(leafColor, [.73, .83, .70])), texture: 1 },
     { name: `${key} outer petals`, color: rgba(c.flower), texture: 1 },
     { name: `${key} inner petals`, color: rgba(c.inner), texture: 1 },
-    { name: `${key} golden pollen and seeds`, color: rgba(tint(PALETTE.butter, [1, .83, .32])), texture: 2 },
+    { name: `${key} golden pollen and seeds`, color: rgba(tint(PALETTE.butter, [1, c.cup ? 1.04 : .83, .32])), texture: 2 },
   ];
 
   const positions = wide
