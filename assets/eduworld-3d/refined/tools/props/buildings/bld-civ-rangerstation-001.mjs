@@ -54,8 +54,11 @@ function beam(mat, a, b, thickness = 0.075) {
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
   const length = Math.hypot(dx, dy, dz);
   const p = box(mat, 0, 0, 0, thickness, length, thickness);
+  // The kit applies Y before Z in a single transform: orient in two passes.
   transform(p, {
     rotZ: -Math.atan2(Math.hypot(dx, dz), dy) * 180 / Math.PI,
+  });
+  transform(p, {
     rotY: -Math.atan2(dz, dx) * 180 / Math.PI,
     move: a.map((v, i) => (v + b[i]) / 2),
   });
@@ -85,8 +88,8 @@ async function artwork() {
     <rect width="512" height="256" fill="${h.cream}"/>
     <rect x="3" y="3" width="506" height="89" rx="8" fill="${h.teal}" stroke="${h.sand}" stroke-width="5"/>
     <path d="M23 71L41 22L60 71ZM39 72V80" fill="${h.cream}" stroke="${h.cream}" stroke-width="4"/>
-    <text x="283" y="30" ${font} font-size="21" text-anchor="middle" fill="${h.ivory}">국립공원 · 삼림</text>
-    <text x="282" y="72" ${font} font-size="35" font-weight="bold" text-anchor="middle" fill="${h.ivory}">산림청 레인저 본부</text>
+    <text x="283" y="28" ${font} font-size="23" text-anchor="middle" fill="${h.ivory}">국립공원 · 삼림 · 산림청</text>
+    <text x="282" y="77" ${font} font-size="47" font-weight="bold" text-anchor="middle" fill="${h.ivory}">레인저 본부</text>
     <rect x="4" y="103" width="200" height="149" rx="4" fill="${h.ivory}" stroke="${h.teal}" stroke-width="5"/>
     <rect x="8" y="107" width="192" height="27" fill="${h.teal}"/>
     <text x="104" y="127" ${font} font-size="19" text-anchor="middle" fill="${h.ivory}">탐방 안내도</text>
@@ -168,7 +171,7 @@ export default async function make(row) {
   // Public entrance remains centred on the +z footprint edge.
   roundedBox(M.stone, 0, 0.23, 2.10, 1.28, 0.12, 0.36, 0.025, SOFT);
   box(M.cream, 0, 0.30, 2.16, 1.08, 0.06, 0.24);
-  box(M.timber, 0, 1.30, 2.195, 1.10, 2.00, 0.17);
+  box(M.timber, 0, 1.30, 2.15, 1.10, 2.00, 0.17);
   box(M.green, 0, 1.30, 2.251, 0.89, 1.92, 0.048);
   pane(0, 1.53, 2.276, 0.74, 1.24, 3);
   box(M.timber, 0, 0.64, 2.277, 0.78, 0.20, 0.004);
@@ -191,8 +194,13 @@ export default async function make(row) {
   windowFront(0.88, 1.73, 1.165, 1.07, 0.93, 1, '+x');
   windowFront(0.55, 1.70, -2.245, 0.98, 0.96, 0, '-x');
   // Broad, legible nameboard with an original conifer emblem.
-  roundedBox(M.timber, cx, 2.70, 2.232, 2.76, 0.40, 0.075, 0.025, SOFT);
-  sign(cx, 2.70, 2.272, 2.66, 0.35, [0, 0, 512, 96]);
+  roundedBox(M.timber, cx, 2.72, 2.232, 2.76, 0.44, 0.075, 0.025, SOFT);
+  sign(cx, 2.72, 2.272, 2.66, 0.39, [0, 0, 512, 96]);
+  for (const [z, facing] of [[2.25, '+z'], [-2.11, '-z']]) {
+    roundedBox(M.brass, cx, 3.23, z, 0.46, 0.46, 0.035, 0.055, SOFT);
+    sign(cx, 3.23, z + (facing === '+z' ? 0.019 : -0.019),
+      0.40, 0.40, [213, 103, 87, 87], facing);
+  }
 
   // Stone flue occupies the same left/back position as the original's chimney.
   box(M.stone, -2.285, 2.08, -0.92, 0.31, 3.76, 0.46, { uv: 0.9, res: 0.9 });
@@ -214,13 +222,22 @@ export default async function make(row) {
   roundedBox(M.timber, cx, 4.23, tz, 2.08, 0.15, 2.06, 0.025, SOFT);
   box(M.cream, cx, 4.315, tz, 2.02, 0.035, 2.00);
   for (const side of [-1, 1]) {
-    box(M.timber, cx, 4.78, tz + side * 0.97, 2.10, 0.075, 0.075);
-    box(M.timber, cx, 4.41, tz + side * 0.97, 2.02, 0.06, 0.055);
+    if (side > 0) {
+      box(M.timber, cx, 4.78, tz + side * 0.97, 2.10, 0.075, 0.075);
+      box(M.timber, cx, 4.41, tz + side * 0.97, 2.02, 0.06, 0.055);
+    } else {
+      // Gated maintenance opening above the ridge access ladder.
+      for (const s of [-1, 1]) {
+        box(M.timber, cx + s * 0.645, 4.78, tz - 0.97, 0.81, 0.075, 0.075);
+        box(M.timber, cx + s * 0.625, 4.41, tz - 0.97, 0.77, 0.06, 0.055);
+      }
+      cylinder(M.brass, cx, 4.74, tz - 0.97, 0.012, 0.48, { axis: 'x', seg: 8, res: 10 });
+    }
     box(M.timber, cx + side * 1.00, 4.78, tz, 0.075, 0.075, 1.94);
     box(M.timber, cx + side * 1.00, 4.41, tz, 0.055, 0.06, 1.94);
     for (let i = 0; i < 7; i++) {
       const k = -0.94 + i * 1.88 / 6;
-      box(M.timber, cx + k, 4.56, tz + side * 0.97, 0.052, 0.45, 0.052);
+      if (side > 0 || i !== 3) box(M.timber, cx + k, 4.56, tz + side * 0.97, 0.052, 0.45, 0.052);
       if (i > 0 && i < 6) box(M.timber, cx + side * 1.00, 4.56, tz + k, 0.052, 0.45, 0.052);
     }
   }
@@ -243,6 +260,13 @@ export default async function make(row) {
   cylinder(M.timber, cx - 0.46, 4.48, tz + 0.85, 0.04, 0.30, { seg: 8, res: 10 });
   cylinder(M.brass, cx - 0.46, 4.66, tz + 0.88, 0.075, 0.30, { axis: 'z', seg: 8, res: 10 });
   cylinder(M.dark, cx - 0.46, 4.66, tz + 1.035, 0.052, 0.014, { axis: 'z', seg: 8, res: 10 });
+  for (const x of [cx - 0.20, cx + 0.20])
+    beam(M.timber, [x, 3.61, -1.84], [x, 4.65, -1.07], 0.055);
+  for (let i = 0; i < 5; i++) {
+    const t = 0.08 + i * 0.135;
+    cylinder(M.metal, cx, 3.61 + 1.04 * t, -1.84 + 0.77 * t,
+      0.025, 0.45, { axis: 'x', seg: 8, res: 10 });
+  }
 
   // The original standalone, roofed notice board remains beside the front door.
   const bx = 1.89, bz = 1.15;
@@ -291,13 +315,15 @@ export default async function make(row) {
     sign(x, 0.51, -2.234, 0.34, 0.13, label, '-z');
   }
   // Fern pots and a low window planter soften the timber façade.
-  for (const [x, z] of [[-2.02, 2.00], [0.86, 1.99]]) {
-    taper(M.clay, x, 0.39, z, 0.115, 0.16, 0.34, 8);
-    cylinder(M.dark, x, 0.555, z, 0.135, 0.02, { seg: 8, res: 10 });
+  for (const [x, z, scale] of [[-2.35, 1.64, 0.75], [1.45, 1.96, 1]]) {
+    const top = 0.20 + 0.34 * scale;
+    taper(M.clay, x, 0.20 + 0.17 * scale, z, 0.115 * scale, 0.16 * scale, 0.34 * scale, 8);
+    cylinder(M.dark, x, top, z, 0.135 * scale, 0.02, { seg: 8, res: 10 });
     for (let i = 0; i < 5; i++) {
       const a = i * Math.PI * 2 / 5;
-      beam(i % 2 ? M.green : M.leaf, [x, 0.55, z],
-        [x + Math.cos(a) * 0.16, 0.75 + (i % 2) * 0.10, z + Math.sin(a) * 0.16], 0.065);
+      beam(i % 2 ? M.green : M.leaf, [x, top, z],
+        [x + Math.cos(a) * 0.16 * scale, top + (0.20 + (i % 2) * 0.10) * scale,
+          z + Math.sin(a) * 0.16 * scale], 0.065 * scale);
     }
   }
   box(M.clay, -1.39, 1.045, 2.165, 1.02, 0.16, 0.21);
@@ -314,8 +340,8 @@ export default async function make(row) {
       { name: 'Ivory painted frames', color: C(P.ivory) },
       { name: 'Satin warm grey hardware', color: C(P.warmGrey) },
       { name: 'Charcoal recesses', color: C(P.charcoal) },
-      { name: 'Deep muted evergreen', color: C(P.teal, 0.72) },
-      { name: 'Sage foliage', color: C(P.sage) },
+      { name: 'Deep muted evergreen', color: C(P.teal, 0.50) },
+      { name: 'Sage foliage', color: C(P.sage, 0.72) },
       { name: 'Mint leaves', color: C(P.mint) },
       { name: 'Brass scope and fittings', color: C(P.brass) },
       { name: 'Terracotta planters', color: C(P.clay) },

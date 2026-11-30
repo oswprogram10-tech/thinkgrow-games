@@ -191,7 +191,7 @@ export default async function make(row) {
   box(W, 0, 2.18, 2.235, 1.16, .08, .09);
   decal(GLASS, 0, 1.42, 2.2785, .82, 1.13, '+z');
   picture(ROOM, 0, 1.35, 2.279, .61, .76, '+z', [131, 3, 122, 122], 256, 256);
-  box(I, 0, .85, 2.278, .89, .055, .005);
+  box(I, 0, .85, 2.277, .89, .055, .005);
   box(E, .30, 1.05, 2.274, .035, .29, .012);
   // Shallow canopy stops on the footprint, with cream bands and a warm entry light.
   box(T, 0, 2.255, 1.955, 1.35, .10, .65);

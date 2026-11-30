@@ -208,7 +208,8 @@ function hourglass() {
   lathe(M.teal,1.54,.08,[[.20,2.64],[.17,2.76],[.10,2.84]]);
   cylinder(M.teal,1.54,2.839,.08,.10,.006,tube);
   cylinder(M.brass,1.54,2.645,.08,.21,.035,tube);
-  label([418,178,92,34],1.54,.635,.654,.60,.17);
+  box(M.brass,1.54,.635,.686,.66,.205,.064);
+  label([418,178,92,34],1.54,.635,.720,.60,.17);
 }
 
 function streetFurniture() {
@@ -225,7 +226,7 @@ function streetFurniture() {
   box(M.brass,-.75,.45,2.151,.022,.045,.012);
   label([258,178,92,34],-.88,.61,2.151,.33,.13);
   // A wall-mounted visitors' notice faces the hourglass court.
-  roundedBox(M.wood,.825,1.87,1.05,.075,.64,.51,.018,soft);
+  roundedBox(M.wood,.810,1.87,1.05,.105,.64,.51,.018,soft);
   label([258,106,92,62],.864,1.87,1.05,.45,.54,'+x');
   plant(1.67,1.38,.46,.88,true);
   plant(-1.98,-2.02,.20,.65);
@@ -246,11 +247,12 @@ function services() {
   for (const a of [0,45,90,135]) transform(box(M.steel,-1.72,.94,-2.149,.27,.016,.010),{rotZ:a,about:[-1.72,.94,-2.149]});
   for (const y of [.80,.87,.94,1.01,1.08]) box(M.steel,-1.34,y,-2.124,.18,.018,.016);
   box(M.ivory,-1.07,1.30,-1.895,.055,1.15,.07);
+  box(M.ivory,-1.125,.82,-1.94,.15,.055,.065);
   for (const x of [-2.25,.84]) {
     box(M.steel,x,2.942,-.09,.07,.075,3.70);
     cylinder(M.steel,x,1.62,-1.78,.029,2.59,{seg:6,res:5});
     box(M.steel,x,.32,-1.74,.065,.07,.14);
-    for (const y of [.61,1.57,2.55]) box(M.navy,x-Math.sign(x)*.025,y,-1.78,.12,.027,.077);
+    for (const y of [.61,1.57,2.55]) box(M.navy,x-Math.sign(x)*.025,y,-1.78,.14,.027,.077);
   }
   for (const x of [-1.87,.48]) {
     box(M.stone,x,3.15,-1.18,.22,.34,.22);
@@ -265,7 +267,7 @@ function services() {
   for (const y of [.58,.69,.80]) box(M.steel,-.10,y,-1.926,.44,.025,.015);
   label([386,222,60,32],-.10,1.73,-1.926,.42,.22,'-z');
   box(M.stone,-.10,.255,-1.99,.93,.11,.32);
-  box(M.steel,.49,1.21,-1.91,.22,.34,.08);
+  box(M.steel,.49,1.21,-1.90,.22,.34,.10);
   label([258,222,76,32],.49,1.23,-1.952,.19,.08,'-z');
 }
 
@@ -312,10 +314,10 @@ export default async function make(row) {
   box(M.butter,0,2.407,2.12,.68,.028,.12);
   box(M.brass,0,2.433,2.245,1.25,.025,.025);
   for (const x of [-.45,.45]) transform(box(M.brass,x,2.32,1.81,.025,.22,.025),{rotX:-35,about:[x,2.32,1.81]});
-  box(M.navy,-.67,2.22,1.815,.055,.20,.19);
+  box(M.navy,-.67,2.22,1.785,.055,.20,.25);
   roundedBox(M.brass,-.67,2.25,1.93,.25,.09,.18,.018,soft);
   box(M.butter,-.67,2.192,1.93,.19,.04,.13);
-  box(M.navy,-.67,1.985,1.735,.34,.20,.08);
+  box(M.navy,-.67,1.985,1.725,.34,.20,.10);
   label([354,106,60,40],-.67,1.985,1.778,.31,.177);
 
   scrollAndQuill();
