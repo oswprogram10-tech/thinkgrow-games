@@ -121,17 +121,17 @@ function entrance(row) {
   // Door surface is on +z, with its outermost frame aligned to entrance.z.
   box(M.ink, x, 1.32, front - .043, 1.16, 2.04, .07);
   for (const sx of [-1, 1]) {
-    box(M.ivory, x + sx * .283, 1.35, front - .008, .54, 1.90, .025);
+    box(M.ivory, x + sx * .283, 1.35, front - .03, .54, 1.90, .025);
     decal(M.glass, x + sx * .283, 1.42, front - .001, .47, 1.60, '+z');
-    box(M.teal, x + sx * .283, .55, front - .003, .46, .23, .016);
-    box(M.brass, x + sx * .283, 1.07, front - .001, .35, .035, .008);
+    box(M.teal, x + sx * .283, .55, front - .02, .46, .23, .016);
+    box(M.brass, x + sx * .283, 1.07, front - .02, .35, .035, .008);
   }
-  box(M.brass, x, 1.35, front - .001, .025, 1.90, .012);
+  box(M.brass, x, 1.35, front - .003, .025, 1.90, .006);
   for (const sx of [-1, 1]) {
-    box(M.brass, x + sx * .48, 1.36, front - .003, .023, .20, .01);
-    box(M.brass, x + sx * .075, 1.38, front - .001, .02, .18, .01);
+    box(M.brass, x + sx * .48, 1.36, front - .003, .023, .20, .006);
+    box(M.brass, x + sx * .075, 1.38, front - .003, .02, .18, .006);
   }
-  box(M.ivory, x, 2.30, front - .018, 1.34, .11, .065);
+  box(M.ivory, x, 2.30, front - .05, 1.34, .11, .065);
   label(ART.direction, x + .38, 2.30, front - .001, .38, .17);
   label(ART.open, x, 1.91, front - .001, .53, .18);
   // Canopy bulbs and two grounded shallow steps.

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-sci-robotics-001": {
+  "file": "ew3d-bld-sci-robotics-001-v1.glb",
+  "refines": "de7f6ac3e6fc2c95948df033663cbacadf6ecde66a0dfa5cdbb76836dd1bdc82",
+  "role": "building",
+  "path": "assets/library/ew3d-bld-sci-robotics-001-v1.glb"
+ }
+}
