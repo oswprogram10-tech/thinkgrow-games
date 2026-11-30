@@ -27,7 +27,7 @@ const SPECIES = {
   'cynodon-dactylon': { tint: [.49, .75, .38], leaf: .017, rise: .67, reach: .16, bow: .16, blades: 12, head: 'fingers', heads: 4, crowns: 2, runner: true, turn: .17 },
   'bouteloua-dactyloides': { tint: [.59, .75, .47], leaf: .021, rise: .86, reach: .20, bow: .38, blades: 11, curl: .35, turn: 1.91 },
   'eremochloa-ophiuroides': { tint: [.66, .81, .34], leaf: .028, rise: .86, reach: .185, bow: .18, blades: 10, runner: true, opposite: true, turn: 2.91 },
-  'stenotaphrum-secundatum': { tint: [.42, .70, .37], leaf: .044, rise: .87, reach: .18, bow: .22, blades: 9, runner: true, opposite: true, blunt: true, turn: .76 },
+  'stenotaphrum-secundatum': { tint: [.42, .70, .37], leaf: .034, rise: .87, reach: .21, bow: .25, blades: 10, runner: true, opposite: true, blunt: true, turn: .76 },
 };
 
 function random(seed) {
@@ -198,10 +198,14 @@ export default async function make(row) {
   const start = allParts().length;
   const count = (look.crowns || 4) + (wide ? 2 : 0);
   const roots = [];
+  const layout = count === 2 ? [[-.26, -.12], [.23, .14]] : count === 4
+    ? [[-.32, -.015], [.025, -.32], [.30, -.04], [-.035, .30]]
+    : [[-.32, -.19], [-.03, -.30], [.29, -.20], [-.28, .18], [.035, .28], [.32, .15]];
+  const layoutTurn = .55 + Math.sin(look.turn * 3) * .12;
   for (let i = 0; i < count; i++) {
-    const a = look.turn + i * TAU / count + (rnd() - .5) * .63;
-    const radius = .27 + (rnd() - .5) * .15;
-    roots.push([Math.cos(a) * radius * (wide ? 1.15 : 1), 0, Math.sin(a) * radius * .95]);
+    const x = layout[i][0] + (rnd() - .5) * .052;
+    const z = layout[i][1] + (rnd() - .5) * .063;
+    roots.push([Math.cos(layoutTurn) * x + Math.sin(layoutTurn) * z, 0, -Math.sin(layoutTurn) * x + Math.cos(layoutTurn) * z]);
   }
   for (let crown = 0; crown < count; crown++) {
     const root = roots[crown];
@@ -212,12 +216,12 @@ export default async function make(row) {
     // older leaves, and seed-bearing tillers provide detail without tiny pieces.
     stem(root, add(root, [0, .135 * growth, 0]), .009, 1);
     for (let i = 0; i < blades; i++) {
-      const a = look.opposite ? fan + (i % 2) * Math.PI + (rnd() - .5) * .6 : fan + i * 2.399963 + (rnd() - .5) * .24;
+      const a = look.opposite ? fan + (i % 2) * Math.PI + (rnd() - .5) * 1.35 : fan + i * 2.399963 + (rnd() - .5) * .24;
       const young = i % 4 === 0;
       const rise = look.rise * growth * (young ? .97 : .64 + rnd() * .31);
       const reach = look.reach * (young ? .4 : .68 + rnd() * .56);
       const base = add(root, [Math.cos(a) * .007, .008 + i % 3 * .009, Math.sin(a) * .007]);
-      blade(base, a, rise, reach, look.leaf * (.8 + rnd() * .35), look, i % 5 === 0 ? 1 : 0, rnd);
+      blade(base, a, rise, reach, look.leaf * (.75 + rnd() * .42), look, i % 4 === 0 ? 1 : 0, rnd);
     }
     if (look.head && crown < look.heads) panicle(add(root, [0, .025, 0]), fan + .5, growth, look, rnd);
   }
@@ -240,7 +244,7 @@ export default async function make(row) {
   return {
     materials: [
       { name: `${species} living leaf and fine ribs`, texture: 0, color: [...color, 1] },
-      { name: `${species} young folds and sheaths`, texture: 0, color: [...color.map((v, k) => v * (k === 1 ? 1.07 : .97)), 1] },
+      { name: `${species} young folds and sheaths`, texture: 0, color: [...color.map((v, k) => v * (k === 1 ? 1.13 : 1.04)), 1] },
       { name: `${species} warm seed bracts`, texture: 1, color: [.80, .88, .56, 1] },
     ],
     textures: await textures(),

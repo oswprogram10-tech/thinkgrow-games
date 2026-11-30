@@ -20,14 +20,14 @@ const grass = (cool, gain = 1.2) => shade(mix(P.sage, P.teal, cool).map((v, k) =
 const straw = (warm = .15, gain = .8) => shade(mix(P.brass, P.clay, warm), gain);
 
 const SPECIES = [
-  { name: '그레이세지', key: 'grayi', leaf: grass(.13, 1.2), young: grass(.04, 1.43), stem: grass(.16, 1.12), seed: mix(straw(.05, .95), grass(.05, 1.4), .10), alt: straw(.12, .86), profile: 'fine', mode: 'star', clumps: 2, leaves: 32, stems: 7, spread: .16, leafLength: .86, leafWidth: .064, lift: 1.48, height: .92, layout: .25, headSize: .030 },
+  { name: '그레이세지', key: 'grayi', leaf: grass(.13, 1.2), young: grass(.04, 1.43), stem: grass(.16, 1.12), seed: mix(straw(.05, .95), grass(.05, 1.4), .10), alt: straw(.12, .86), profile: 'fine', mode: 'star', clumps: 2, leaves: 32, stems: 7, spread: .16, leafLength: .86, leafWidth: .064, lift: 1.48, height: .92, layout: .25, headSize: .040 },
   { name: '터석세지', key: 'elata', leaf: grass(0, 1.4), young: grass(0, 1.62), stem: grass(.05, 1.25), seed: straw(.04, .84), alt: straw(.16), profile: 'broad', mode: 'upright', clumps: 2, leaves: 36, stems: 5, spread: .18, leafLength: 1.02, leafWidth: .075, lift: 1.82, height: 1.08, layout: .78, headSize: .014 },
   { name: '위핑세지', key: 'pendula', leaf: grass(.24, 1.12), young: grass(.16, 1.38), stem: grass(.25, 1.05), seed: straw(.12), alt: straw(.26, .73), profile: 'fine', mode: 'pendulous', clumps: 2, leaves: 34, stems: 4, spread: .19, leafLength: 1.04, leafWidth: .074, lift: 1.30, height: 1.06, layout: 1.38, headSize: .014 },
   { name: '사이퍼러스세지', key: 'pseudocyperus', leaf: grass(.04, 1.48), young: grass(0, 1.65), stem: grass(.10, 1.28), seed: mix(straw(.05, .86), grass(.03, 1.5), .24), alt: straw(.08), profile: 'fine', mode: 'arching', clumps: 2, leaves: 34, stems: 5, spread: .20, leafLength: .92, leafWidth: .062, lift: 1.55, height: .98, layout: 2.08, headSize: .013 },
   { name: '터석사초', key: 'stricta', leaf: grass(.34, 1.1), young: grass(.20, 1.34), stem: grass(.28, 1.02), seed: straw(.32, .74), alt: straw(.10, .83), profile: 'fine', mode: 'compact', clumps: 3, leaves: 38, stems: 5, spread: .15, leafLength: .94, leafWidth: .058, lift: 2.12, height: .98, layout: 2.74, headSize: .013 },
   { name: '프린지세지', key: 'crinita', leaf: grass(.12, 1.32), young: grass(.07, 1.51), stem: grass(.18, 1.18), seed: straw(.03, .86), alt: straw(.12, .8), profile: 'fine', mode: 'fluffy', clumps: 2, leaves: 34, stems: 4, spread: .18, leafLength: .96, leafWidth: .062, lift: 1.38, height: .96, layout: 3.14, headSize: .012 },
   { name: '폭스세지', key: 'vulpinoidea', leaf: grass(.03, 1.25), young: grass(0, 1.48), stem: grass(.12, 1.12), seed: straw(.28, .82), alt: straw(.08, .88), profile: 'fine', mode: 'fox', clumps: 3, leaves: 36, stems: 5, spread: .17, leafLength: .86, leafWidth: .056, lift: 1.75, height: .91, layout: 3.72, headSize: .017 },
-  { name: '홉세지', key: 'lupulina', leaf: grass(.02, 1.4), young: grass(0, 1.6), stem: grass(.10, 1.24), seed: mix(straw(.04, .92), grass(.04, 1.45), .15), alt: straw(.18, .86), profile: 'broad', mode: 'hop', clumps: 2, leaves: 32, stems: 7, spread: .19, leafLength: .87, leafWidth: .078, lift: 1.40, height: .93, layout: 4.25, headSize: .026 },
+  { name: '홉세지', key: 'lupulina', leaf: grass(.02, 1.4), young: grass(0, 1.6), stem: grass(.10, 1.24), seed: mix(straw(.04, .92), grass(.04, 1.45), .15), alt: straw(.18, .86), profile: 'broad', mode: 'hop', clumps: 2, leaves: 32, stems: 7, spread: .19, leafLength: .87, leafWidth: .078, lift: 1.40, height: .93, layout: 4.25, headSize: .034 },
   { name: '레서폰드세지', key: 'acutiformis', leaf: grass(.27, 1.2), young: grass(.16, 1.43), stem: grass(.28, 1.11), seed: straw(.36, .74), alt: straw(.16, .85), profile: 'broad', mode: 'tall', clumps: 2, leaves: 36, stems: 5, spread: .20, leafLength: 1.10, leafWidth: .083, lift: 1.86, height: 1.16, layout: 4.84, headSize: .014 },
   { name: '그레이터폰드세지', key: 'riparia', leaf: grass(.40, 1.18), young: grass(.24, 1.42), stem: grass(.34, 1.08), seed: straw(.42, .73), alt: straw(.22, .81), profile: 'broad', mode: 'dangling', clumps: 2, leaves: 38, stems: 5, spread: .22, leafLength: 1.16, leafWidth: .090, lift: 1.58, height: 1.22, layout: 5.41, headSize: .015 },
   { name: '블랙세지', key: 'nigra', leaf: grass(.29, .98), young: grass(.18, 1.3), stem: grass(.30, .92), seed: mix(P.charcoal, straw(.2), .18), alt: straw(.18, .65), profile: 'fine', mode: 'dark', clumps: 2, leaves: 32, stems: 4, spread: .13, leafLength: .81, leafWidth: .060, lift: 1.95, height: .87, layout: 5.92, headSize: .012 },
@@ -90,13 +90,18 @@ function frame(axis) {
   return { n, x, z };
 }
 
-const PROFILES = { fine: [.12, .65, .96, .88, .49, .008], broad: [.20, .80, 1, .94, .59, .01], needle: [.10, .52, .74, .66, .37, .006] };
+const PROFILES = {
+  fine: [.12, .53, .84, 1, .94, .72, .40, .008],
+  broad: [.20, .70, .94, 1, .97, .82, .48, .01],
+  needle: [.10, .40, .62, .76, .70, .53, .30, .006],
+};
 
 function addLeaf(base, angle, length, width, lift, profileName, material, curl, phase) {
   const horiz = [Math.cos(angle), 0, Math.sin(angle)], side = [-Math.sin(angle), 0, Math.cos(angle)];
-  const along = [0, .16, .36, .58, .80, 1], profile = PROFILES[profileName], denom = Math.hypot(1, lift);
+  const along = [0, .10, .23, .39, .57, .73, .88, 1], profile = PROFILES[profileName], denom = Math.hypot(1, lift);
   const vertices = [], normals = [], uvs = [], faces = [];
-  // A closed, folded blade: six curved stations, four points around each station.
+  // A closed, folded blade: eight curved stations with a shallow triangular section.
+  // It uses the same 24 points as the earlier six-station blade, with a softer arc.
   // Both faces are geometry; there are no alpha cards or paper-thin gaps from behind.
   for (let j = 0; j < along.length; j++) {
     const t = along[j], reach = length * t * (.64 + .36 * t) / denom;
@@ -107,21 +112,21 @@ function addLeaf(base, angle, length, width, lift, profileName, material, curl, 
     const tangent = add(mul(horiz, .64 + .72 * t), [0, lift + curl * Math.PI * Math.cos(Math.PI * t), 0]);
     const normal = unit(cross(side, tangent)), half = length * width * profile[j] / 2;
     const ridge = Math.max(.0003, half * .16);
-    vertices.push(add(center, mul(side, -half)), add(center, mul(normal, ridge)), add(center, mul(side, half)), add(center, mul(normal, -ridge)));
-    normals.push(unit(add(mul(side, -.32), normal)), normal, unit(add(mul(side, .32), normal)), mul(normal, -1));
-    uvs.push([0, t], [.5, t], [1, t], [.5, t]);
+    vertices.push(add(center, mul(side, -half)), add(center, mul(normal, ridge)), add(center, mul(side, half)));
+    normals.push(unit(add(mul(side, -.94), mul(normal, -.25))), normal, unit(add(mul(side, .94), mul(normal, -.25))));
+    uvs.push([0, t], [.5, t], [1, t]);
   }
   const face = (a, b, c) => {
     const n = add(add(normals[a], normals[b]), normals[c]);
     const geometric = cross(sub(vertices[b], vertices[a]), sub(vertices[c], vertices[a]));
     faces.push(geometric.reduce((sum, v, k) => sum + v * n[k], 0) < 0 ? [a, c, b] : [a, b, c]);
   };
-  for (let j = 0; j < along.length - 1; j++) for (let k = 0; k < 4; k++) {
-    const a = j * 4 + k, b = j * 4 + (k + 1) % 4;
-    face(a, b, b + 4); face(a, b + 4, a + 4);
+  for (let j = 0; j < along.length - 1; j++) for (let k = 0; k < 3; k++) {
+    const a = j * 3 + k, b = j * 3 + (k + 1) % 3;
+    face(a, b, b + 3); face(a, b + 3, a + 3);
   }
-  const tip = (along.length - 1) * 4;
-  faces.push([0, 2, 1], [0, 3, 2], [tip, tip + 1, tip + 2], [tip, tip + 2, tip + 3]);
+  const tip = (along.length - 1) * 3;
+  faces.push([0, 2, 1], [tip, tip + 1, tip + 2]);
   emit(material, vertices, faces, normals, uvs);
 }
 
@@ -259,13 +264,13 @@ export default async function make(row) {
     const base = [center[0] + (rng() - .5) * .020, .004 + rng() * .003, center[2] + (rng() - .5) * .020];
     const length = species.leafLength * (.74 + rng() * .34) * (wide ? .95 + rng() * .12 : 1), width = species.leafWidth * (.74 + rng() * .20);
     const lift = species.lift * (.62 + rng() * .65), mat = rng() < .22 ? 1 : 0;
-    const curl = (species.mode === 'pendulous' || species.mode === 'dangling' ? .48 : .23) + rng() * .14;
+    const curl = (species.mode === 'pendulous' || species.mode === 'fluffy' ? .36 : species.mode === 'dangling' ? .24 : .17) + rng() * .10;
     addLeaf(base, angle, length, width, lift, species.profile, mat, curl, rng() * 2 - 1);
   }
   for (const center of centers) addTube([center, add(center, [.004, .07, -.003]), add(center, [.008, .14, -.005])], .013, 2);
   const stemCount = species.stems + (wide ? 1 : 0);
   for (let i = 0; i < stemCount; i++) {
-    const center = centers[(i * 3 + Math.floor(rng() * centers.length)) % centers.length], a = species.layout + i * 2.399963 + (rng() - .5) * .35;
+    const center = centers[i % centers.length], a = species.layout + i * 2.399963 + (rng() - .5) * .35;
     const root = [center[0] + (rng() - .5) * .020, .004, center[2] + (rng() - .5) * .020];
     const height = species.height * (.91 + rng() * .14) * (wide && i % 3 === 1 ? .91 : 1), radial = .11 + rng() * .10;
     const tip = [root[0] + Math.cos(a) * radial, height, root[2] + Math.sin(a) * radial];

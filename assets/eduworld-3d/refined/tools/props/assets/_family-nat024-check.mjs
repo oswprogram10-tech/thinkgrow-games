@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TOOLS = join(HERE, '../..');
@@ -60,8 +62,9 @@ function build(selected = rows) {
   }
 }
 
-function render(originalsOnly = false) {
-  const indices = [0, 4, 6, 12, 16, 22];
+function render(mode) {
+  const originalsOnly = mode === 'originals';
+  const indices = mode === 'other' ? [3, 9, 11, 15, 19, 21] : [0, 4, 6, 12, 16, 22];
   const args = [join(VIEWER, 'ev.cjs'), join(RUN, 'cmp.png')];
   for (const index of indices) {
     const row = rows[index];
@@ -79,8 +82,9 @@ function render(originalsOnly = false) {
   console.log(join(RUN, 'cmp.png'));
 }
 
-function verify() {
+async function verify() {
   const results = [];
+  let sharedHashes;
   for (const row of rows) {
     const a = glb(join(REFINED, basename(row.path)));
     const primitives = a.doc.meshes.flatMap((m) => m.primitives);
@@ -109,16 +113,24 @@ function verify() {
       const view = a.doc.bufferViews[image.bufferView];
       return a.binary.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
     });
+    for (const image of textures) {
+      const meta = await sharp(image).metadata();
+      if (meta.width < 128 || meta.width > 256 || meta.height < 128 || meta.height > 256) throw Error(`Wrong texture dimensions: ${row.short}`);
+      if (meta.hasAlpha) throw Error(`Alpha texture: ${row.short}`);
+    }
+    const hashes = textures.map((image) => createHash('sha256').update(image).digest('hex'));
+    if (sharedHashes && JSON.stringify(hashes) !== JSON.stringify(sharedHashes)) throw Error(`Textures not reused: ${row.short}`);
+    sharedHashes = hashes;
     const forwarding = readFileSync(join(HERE, row.short + '.mjs'), 'utf8');
     if (forwarding !== "export { default } from './_family-nat024.mjs';\n") throw Error(`Wrong forwarding script: ${row.short}`);
     results.push({ short: row.short, points, KB: +(a.data.length / 1024).toFixed(2), size: [target[0], target[2], target[1]], textures: textures.length });
   }
   results.forEach((r) => console.log(JSON.stringify(r)));
-  console.log(JSON.stringify({ models: results.length, points: [Math.min(...results.map((r) => r.points)), Math.max(...results.map((r) => r.points))], KB: [Math.min(...results.map((r) => r.KB)), Math.max(...results.map((r) => r.KB))], exactBounds: true, grounded: true, centered: true, opaque: true }));
+  console.log(JSON.stringify({ models: results.length, points: [Math.min(...results.map((r) => r.points)), Math.max(...results.map((r) => r.points))], KB: [Math.min(...results.map((r) => r.KB)), Math.max(...results.map((r) => r.KB))], exactBounds: true, grounded: true, centered: true, opaque: true, sharedOpaque128Textures: sharedHashes.length }));
 }
 
 const command = process.argv[2];
 if (command === 'inspect') inspect();
 else if (command === 'build') build(process.argv[3] === 'samples' ? rows.filter((_, i) => [0, 4, 6, 12, 16, 22].includes(i)) : rows);
-else if (command === 'render') render(process.argv[3] === 'originals');
-else if (command === 'verify') verify();
+else if (command === 'render') render(process.argv[3]);
+else if (command === 'verify') await verify();

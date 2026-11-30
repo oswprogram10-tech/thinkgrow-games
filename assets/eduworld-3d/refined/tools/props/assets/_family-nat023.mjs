@@ -109,38 +109,54 @@ function laceLeaf(material, base, direction, length, width, phase) {
 // A deeply cut frond with real open spaces between paired, rounded pinnae.
 function feather(material, base, direction, length, width, pairs = 4) {
   const d = unit(direction), side = unit(cross(d, [0, 1, 0])), n = unit(cross(side, d));
-  const outline = [[0, 0]];
+  const rounded = pairs === 4, pinnae = 3, pos = [], uv = [], ids = [], outline = [[0, 0]];
   for (const sign of [-1, 1]) {
     const edge = [];
-    for (let j = 0; j < pairs; j++) {
-      const t = (j + 0.4) / (pairs + 0.2), reach = Math.pow(Math.sin(Math.PI * t), 0.65);
-      edge.push([sign * 0.07, t - 0.10], [sign * reach, t - 0.055], [sign * reach * 0.84, t + 0.025], [sign * 0.09, t + 0.025]);
+    for (let j = 0; j < pinnae; j++) {
+      const t = (j + 0.6) / (pinnae + 0.35), reach = Math.pow(Math.sin(Math.PI * t), 0.65);
+      edge.push([sign * 0.045, t - 0.10], [sign * reach, t - 0.04]);
+      if (rounded) edge.push([sign * reach * 0.88, t + 0.045]);
+      edge.push([sign * 0.055, t + 0.035]);
     }
     if (sign < 0) outline.push(...edge, [0, 1]); else outline.push(...edge.reverse());
   }
-  const pos = [], uv = [], ids = [], count = outline.length + 1;
-  const place = (s, t, face) => add(base, add(mul(d, t * length), add(mul(side, s * width * 0.5), mul(n, length * 0.045 * Math.sin(t * Math.PI) + face * width * 0.008))));
-  for (const face of [1, -1]) {
-    pos.push(...place(0, 0.5, face)); uv.push(0.5, 0.5);
-    for (const [s, t] of outline) { pos.push(...place(s, t, face)); uv.push((s + 1) / 2, 1 - t); }
+  // Ear clipping preserves the deep concave cuts instead of filling them with a fan.
+  const turn = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const signed = outline.reduce((sum, a, j) => { const b = outline[(j + 1) % outline.length]; return sum + a[0] * b[1] - b[0] * a[1]; }, 0);
+  const polygon = outline.map((_, i) => i); if (signed < 0) polygon.reverse();
+  const triangles = [];
+  while (polygon.length > 3) {
+    let clipped = false;
+    for (let j = 0; j < polygon.length; j++) {
+      const ia = polygon[(j + polygon.length - 1) % polygon.length], ib = polygon[j], ic = polygon[(j + 1) % polygon.length];
+      const a = outline[ia], b = outline[ib], c = outline[ic];
+      if (turn(a, b, c) < 1e-9) continue;
+      if (polygon.some((i) => i !== ia && i !== ib && i !== ic && turn(a, b, outline[i]) >= -1e-9 && turn(b, c, outline[i]) >= -1e-9 && turn(c, a, outline[i]) >= -1e-9)) continue;
+      triangles.push(ia, ib, ic); polygon.splice(j, 1); clipped = true; break;
+    }
+    if (!clipped) throw new Error('Could not triangulate submerged frond');
   }
-  for (let f = 0; f < 2; f++) for (let j = 0; j < outline.length; j++) {
-    const c = f * count, a = c + 1 + j, b = c + 1 + (j + 1) % outline.length;
-    ids.push(...(f ? [c, b, a] : [c, a, b]));
+  triangles.push(...polygon);
+  for (const face of [1, -1]) for (const [s, t] of outline) {
+    pos.push(...add(base, add(mul(d, t * length), add(mul(side, s * width * 0.5), mul(n, length * 0.06 * Math.sin(t * Math.PI) + face * width * 0.012 * (1 - Math.abs(s)))))));
+    uv.push((s + 1) / 2, 1 - t);
+  }
+  for (let i = 0; i < triangles.length; i += 3) {
+    const [a, b, c] = triangles.slice(i, i + 3); ids.push(a, b, c, a + outline.length, c + outline.length, b + outline.length);
   }
   mesh(material, pos, ids, uv);
 }
 
 const SPECIES = [
-  { key: 'cryptocoryne-crispatula', match: '크리스파툴라', kind: 'ribbon', hue: tint(P.sage, 0.43, 0.65, 0.35), light: tint(P.sage, 0.62, 0.85, 0.49), spread: 0.46, width: 0.105, count: 13, wave: 0.18 },
-  { key: 'aponogeton-ulvaceus', match: '울바세우스', kind: 'ribbon', hue: tint(P.sage, 0.56, 0.77, 0.33), light: tint(P.butter, 0.58, 0.86, 0.43), spread: 0.53, width: 0.205, count: 10, wave: 0.24 },
+  { key: 'cryptocoryne-crispatula', match: '크리스파툴라', kind: 'ribbon', hue: tint(P.sage, 0.43, 0.65, 0.35), light: tint(P.sage, 0.62, 0.85, 0.49), spread: 0.37, width: 0.18, count: 16, wave: 0.18 },
+  { key: 'aponogeton-ulvaceus', match: '울바세우스', kind: 'ribbon', hue: tint(P.sage, 0.56, 0.77, 0.33), light: tint(P.butter, 0.58, 0.86, 0.43), spread: 0.43, width: 0.29, count: 13, wave: 0.24 },
   { key: 'aponogeton-madagascariensis', match: '레이스플랜트', kind: 'lace', hue: tint(P.sage, 0.38, 0.67, 0.36), light: tint(P.sage, 0.55, 0.82, 0.47) },
   { key: 'hygrophila-polysperma', match: '폴리스페르마', kind: 'paired', hue: tint(P.sage, 0.39, 0.70, 0.39), light: tint(P.sage, 0.60, 0.89, 0.51), width: 0.082, length: 0.25, levels: 6, count: 4, rise: 0.22, blunt: 0.9 },
-  { key: 'hygrophila-difformis', match: '워터위스테리아', kind: 'fern', hue: tint(P.sage, 0.36, 0.66, 0.40), light: tint(P.sage, 0.54, 0.85, 0.48), count: 3, levels: 4, width: 0.15, length: 0.32 },
+  { key: 'hygrophila-difformis', match: '워터위스테리아', kind: 'fern', hue: tint(P.sage, 0.36, 0.66, 0.40), light: tint(P.sage, 0.54, 0.85, 0.48), count: 3, levels: 5, width: 0.21, length: 0.34 },
   { key: 'ludwigia-repens', match: '루드위지아', kind: 'paired', hue: tint(mix(P.sage, P.clay, 0.30), 0.44, 0.66, 0.35), light: tint(P.clay, 0.87, 0.58, 0.51), width: 0.123, length: 0.25, levels: 5, count: 4, rise: 0.22, blunt: 0.62, warm: true },
   { key: 'rotala-rotundifolia', match: '로탈라', kind: 'paired', hue: tint(P.sage, 0.45, 0.71, 0.40), light: tint(mix(P.blush, P.clay, 0.35), 0.94, 0.64, 0.66), width: 0.066, length: 0.22, levels: 7, count: 4, rise: 0.40, blunt: 0.88, warm: true },
   { key: 'bacopa-caroliniana', match: '바코파', kind: 'paired', hue: tint(P.sage, 0.41, 0.73, 0.43), light: tint(P.butter, 0.56, 0.85, 0.49), width: 0.13, length: 0.18, levels: 5, count: 4, rise: 0.10, blunt: 0.45 },
-  { key: 'limnophila-sessiliflora', match: '리므노필라', kind: 'feathery', hue: tint(P.sage, 0.46, 0.73, 0.29), light: tint(P.butter, 0.58, 0.86, 0.39), count: 3, levels: 4, width: 0.12, length: 0.30 },
+  { key: 'limnophila-sessiliflora', match: '리므노필라', kind: 'feathery', hue: tint(P.sage, 0.46, 0.73, 0.29), light: tint(P.butter, 0.58, 0.86, 0.39), count: 3, levels: 5, width: 0.15, length: 0.29 },
   { key: 'pogostemon-stellatus', match: '포고스테몬', kind: 'star', hue: tint(P.teal, 0.49, 0.72, 0.39), light: tint(P.sage, 0.60, 0.80, 0.49), count: 3, levels: 6, width: 0.033, length: 0.27 },
   { key: 'hygroryza-aristata', match: '하이그로리자', kind: 'floating', hue: tint(P.sage, 0.40, 0.68, 0.31), light: tint(P.sage, 0.61, 0.86, 0.43) },
 ];
@@ -161,7 +177,7 @@ function sharedTextures() {
 
 function rosette(s, wide, rng) {
   const crowns = wide ? [[-0.22, 0, 0.03], [0.19, 0, -0.06]] : [[-0.09, 0, 0.04], [0.13, 0, -0.08]];
-  const count = s.kind === 'lace' ? (wide ? 7 : 6) : s.count + (wide ? 3 : 0);
+  const count = s.kind === 'lace' ? (wide ? 9 : 8) : s.count + (wide ? 3 : 0);
   for (let i = 0; i < count; i++) {
     const base = crowns[i % crowns.length], a = i * 2.39996 + rng() * 0.42;
     const tall = i < 2, length = tall ? 0.95 + rng() * 0.14 : 0.64 + rng() * 0.28;
@@ -169,8 +185,8 @@ function rosette(s, wide, rng) {
     const d = [Math.cos(a) * reach, 0.87, Math.sin(a) * reach];
     const petiole = add(base, mul(unit(d), s.kind === 'lace' ? 0.11 : 0.035));
     stalk(0, [base, petiole], s.kind === 'lace' ? 0.008 : 0.006);
-    if (s.kind === 'lace') laceLeaf(i % 3 === 0 ? 3 : 2, petiole, d, length, 0.23 + rng() * 0.045, a);
-    else leaf(i % 4 === 0 ? 3 : i % 3 === 0 ? 1 : 2, petiole, d, length, s.width * (0.82 + rng() * 0.30), { rings: 8, blunt: 0.76, arch: 0.09, wave: s.wave, curl: -0.08 - rng() * 0.08, roll: (rng() - 0.5) * 0.45 });
+    if (s.kind === 'lace') laceLeaf(i % 3 === 0 ? 3 : 2, petiole, d, length, 0.31 + rng() * 0.045, a);
+    else leaf(i % 4 === 0 ? 3 : i % 3 === 0 ? 1 : 2, petiole, d, length, s.width * (0.82 + rng() * 0.30), { rings: 8, blunt: 0.56, arch: 0.10, wave: s.wave, curl: -0.05 - rng() * 0.06, roll: (rng() - 0.5) * 0.35 });
   }
   if (s.kind !== 'lace') for (const base of crowns) leaf(3, base, [0.09, 1, -0.02], 0.49, s.width * 0.50, { rings: 6, curl: 0.07 });
 }
@@ -184,19 +200,20 @@ function upright(s, wide, rng) {
     const at = (t) => [x + Math.cos(a) * lean * t * t, height * t, z + Math.sin(a) * lean * t * t];
     stalk(0, [at(0), at(0.35), at(0.7), at(1)], 0.009, 0.004);
     const phase = rng() * TAU;
-    for (let level = 0; level < s.levels; level++) {
-      const t = 0.12 + level / s.levels * 0.81, atNode = at(t), size = (0.92 + rng() * 0.13) * (1 - Math.max(0, t - 0.58) * 0.85);
+    const levels = s.levels - (wide && s.kind === 'feathery' ? 1 : 0);
+    for (let level = 0; level < levels; level++) {
+      const t = 0.12 + level / levels * 0.81, atNode = at(t), size = (0.92 + rng() * 0.13) * (1 - Math.max(0, t - 0.58) * 0.85);
       const leaves = s.kind === 'star' ? 5 : s.kind === 'feathery' ? 3 : 2;
       const turn = phase + level * (s.kind === 'paired' ? Math.PI / 2 : 0.70);
       for (let j = 0; j < leaves; j++) {
         const angle = turn + j / leaves * TAU + (rng() - 0.5) * 0.20;
         const direction = [Math.cos(angle), s.rise ?? 0.17, Math.sin(angle)], m = s.warm && level >= s.levels * 0.48 ? (level === s.levels - 1 ? 4 : 3) : (level + stem + j) % 4 === 0 ? 3 : 2;
         if (s.kind === 'fern' || s.kind === 'feathery') feather(m, atNode, direction, s.length * size, s.width * size, s.kind === 'fern' ? 4 : 3);
-        else leaf(m, atNode, direction, s.length * size, s.width * size, { rings: s.kind === 'star' ? 3 : 4, blunt: s.blunt ?? 1.0, arch: s.kind === 'star' ? 0.025 : 0.08, curl: -0.04, roll: (rng() - 0.5) * 0.28 });
+        else leaf(m, atNode, direction, s.length * size, s.width * size, { rings: s.kind === 'star' ? 2 : 4, blunt: s.blunt ?? 1.0, arch: s.kind === 'star' ? 0.025 : 0.08, curl: -0.04, roll: (rng() - 0.5) * 0.28 });
       }
     }
     // Small paired, upright new leaves soften every shoot's terminal point.
-    for (let j = 0; j < 2; j++) leaf(s.warm ? 4 : 3, at(0.91), [Math.cos(phase + j * Math.PI) * 0.4, 1, Math.sin(phase + j * Math.PI) * 0.4], 0.10, s.kind === 'star' ? 0.019 : 0.043, { rings: 3 });
+    for (let j = 0; j < 2; j++) leaf(s.warm ? 4 : 3, at(0.91), [Math.cos(phase + j * Math.PI) * 0.4, 1, Math.sin(phase + j * Math.PI) * 0.4], 0.10, s.kind === 'star' ? 0.019 : 0.043, { rings: 2 });
   }
 }
 
