@@ -1,5 +1,7 @@
 // Builds refined props for library models used to furnish rooms (spaces.js DRESS_MODELS).
 //   node build.mjs <role> [--only <model id>] [--out <folder>]
+//   node build.mjs --building <id>   (props/buildings/<short>.mjs)
+//   node build.mjs --asset <model id> (any catalog prop or nature asset: props/assets/<short>.mjs)
 // For each library model of the role, props/<role>.mjs makes the shape at the model's catalog size (width x, depth z,
 // height y in metres; front +z; standing on y = 0). This bakes the shade, checks the size, writes
 // ../<the library file's name> and records it in ../manifest/<role>.json: { "<model id>": { file, refines (old hash), role } }.
@@ -35,7 +37,28 @@ export function buildingRow(id) {
     path: spec.package.path, hash: spec.glb.hash, entrance, variant: 0, short: id.replace(/^model:ew3d-|^glb:/, '') };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv[2] === '--building') {
+/** Any catalog asset's row (props, nature): { id, name, category, subcategory, w, d, h, path, hash, short }. */
+export function assetRow(id) {
+  const r = catalog.assets.find((a) => a[field('id')] === id);
+  if (!r) throw Error('no asset ' + id);
+  return { id, name: r[field('name')], category: r[field('category')], subcategory: r[field('subcategory')], w: r[field('width')], d: r[field('depth')], h: r[field('height')],
+    scale: r[field('modelScale')], path: r[field('path')], hash: r[field('hash')], variant: 0, short: id.replace(/^model:(ew3d-)?/, '') };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv[2] === '--asset') {
+  // node build.mjs --asset <model id>: props/assets/<short>.mjs, written as the library file; manifest/asset-<short>.json
+  const row = assetRow(process.argv[3]), make = (await import(join(HERE, 'props', 'assets', row.short + '.mjs'))).default;
+  if (row.scale !== 1) { console.log(`${row.id}: catalog modelScale ${row.scale} (not 1)`); process.exit(1); }
+  reset();
+  const { materials, textures, bake = {} } = await make(row);
+  bakeOcclusion({ rays: 48, far: Math.max(0.3, Math.min(1.2, row.h * 0.2)), strength: 0.55, ...bake });
+  const size = sizeCheck(row), glb = writeGlb(materials, textures, { name: row.short, extras: { refines: row.id, style: 'refined pastel v1' } }), file = basename(row.path);
+  writeFileSync(join(REFINED, file), glb);
+  mkdirSync(join(REFINED, 'manifest'), { recursive: true });
+  writeFileSync(join(REFINED, 'manifest', 'asset-' + row.short + '.json'), JSON.stringify({ [row.id]: { file, refines: row.hash, role: row.category, path: row.path } }, null, 1) + '\n');
+  console.log(`${row.id} -> ${file}  ${(glb.length / 1024).toFixed(0)} KB  ${size.line}${glb.length > 700 * 1024 ? '  TOO BIG (700 KB)' : ''}`);
+  process.exit(!size.ok || glb.length > 700 * 1024 ? 1 : 0);
+} else if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv[2] === '--building') {
   // node build.mjs --building <model id or glb id>: props/buildings/<short>.mjs, written as the library or pack file
   const row = buildingRow(process.argv[3]), make = (await import(join(HERE, 'props', 'buildings', row.short + '.mjs'))).default;
   reset();

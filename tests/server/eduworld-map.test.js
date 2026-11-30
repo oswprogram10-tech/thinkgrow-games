@@ -874,8 +874,8 @@ test('eduworld refined models: each refined furniture model or building is the o
   for (const file of readdirSync(join(R, 'manifest'))) for (const [id, entry] of Object.entries(JSON.parse(readFileSync(join(R, 'manifest', file), 'utf8')))) {
     const body = readFileSync(join(R, entry.file)), row = rows.get(id), hash = createHash('sha256').update(body).digest('hex');
     assert.ok(body.length <= 700 * 1024, id + ' at most 700 KB');
-    if (entry.role === 'building') {
-      // a town building (the catalog's row) or a built-in one (the pack file list, by its path)
+    if (entry.role === 'building' || entry.role === 'prop' || entry.role === 'nature') {
+      // a town building, a prop or a nature model (the catalog's row) or a built-in building (the pack file list, by its path)
       const want = row ? row[f('hash')] : files[entry.path.replace(/^assets\//, '')]?.hash;
       if (want === entry.refines && hash !== entry.refines) { waiting++; continue; }
       assert.equal(hash, want, id + ': rebuild the asset pack with the refined building');
