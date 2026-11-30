@@ -69,14 +69,15 @@ async function roomAtlas() {
   let goods = '';
   for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) {
     const x = 22 + i * 35, y = 80 + row * 57, h = 28 + (i % 3) * 5;
-    goods += `<rect x="${x}" y="${y - h}" width="25" height="${h}" rx="3" fill="${css(packs[(row * 2 + i) % packs.length])}"/>
-      <rect x="${x + 4}" y="${y - h + 10}" width="17" height="8" rx="2" fill="${C.ivory}"/>`;
+    goods += `<rect x="${x}" y="${y - h}" width="27" height="${h}" rx="3" fill="${css(packs[(row * 2 + i) % packs.length])}" stroke="${C.navy}" stroke-width="1.5"/>
+      <rect x="${x + 4}" y="${y - h + 10}" width="19" height="10" rx="2" fill="${C.ivory}"/>
+      <path d="M${x + 8} ${y - 7} H${x + 20}" stroke="${C.teal}" stroke-width="3"/>`;
   }
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
     <rect width="512" height="256" fill="${C.sky}"/>
     <rect x="10" y="12" width="236" height="231" fill="${C.cream}"/>
     <path d="M10 12 L35 30 V232 L10 243Z" fill="${C.sand}"/>
-    <rect x="33" y="27" width="198" height="198" fill="${C.warmGrey}"/>
+    <rect x="33" y="27" width="198" height="198" fill="${C.navy}"/>
     ${goods}
     ${[84, 141, 198].map(y => `<rect x="18" y="${y}" width="220" height="8" fill="${C.ivory}"/>`).join('')}
     <rect x="18" y="216" width="220" height="28" fill="${C.teal}"/>
@@ -95,7 +96,7 @@ async function roomAtlas() {
       <rect x="47" y="140" width="30" height="15" fill="${C.ivory}"/>
       <rect x="204" y="142" width="17" height="28" fill="${C.mint}"/>
     </g>
-    <g fill="${C.white}" opacity="0.22">
+    <g fill="${C.white}" opacity="0.14">
       <path d="M0 7 H46 L174 256 H140Z M107 0 H125 L256 253 H239Z"/>
       <path d="M256 7 H302 L430 256 H396Z M363 0 H381 L512 253 H495Z"/>
     </g>
@@ -126,6 +127,7 @@ export default async function make(row) {
   const sage = solid('Sage leaves', P.sage);
   const mint = solid('Mint leaves', P.mint);
   const oak = solid('Oak bench slats', WOODS.oak.base);
+  const brass = solid('Brass service tap', P.brass);
   const sand = solid('Sand painted columns', P.sand);
 
   const W = row.w, D = row.d, H = row.h;
@@ -147,10 +149,10 @@ export default async function make(row) {
 
   // Wide, thin canopy with the original extent, now with a deep readable fascia.
   roundedBox(canopy, 0, H - 0.07, 1.975, W, 0.14, 2.70, 0.045, soft);
-  roundedBox(teal, 0, 2.70, 3.235, W, 0.32, 0.18, 0.025, soft);
+  roundedBox(teal, 0, 2.625, 3.231, W, 0.40, 0.18, 0.025, soft);
   box(butter, 0, 2.851, 3.328 - 0.012, W - 0.04, 0.035, 0.018);
   for (const s of [-1, 1]) {
-    box(teal, s * (W / 2 - 0.055), 2.72, 1.975, 0.11, 0.28, 2.70);
+    box(teal, s * (W / 2 - 0.059), 2.66, 1.975, 0.11, 0.38, 2.70);
     box(sand, s * 3.36, 1.40, 3.16, 0.105, 2.80, 0.105);
     box(teal, s * 3.36, 0.16, 3.16, 0.16, 0.32, 0.16);
     box(stone, s * 3.36, 0.025, 3.16, 0.24, 0.05, 0.24);
@@ -159,7 +161,9 @@ export default async function make(row) {
     box(steel, s * 1.70, 2.67, 1.96, 0.74, 0.045, 0.19);
     box(ivory, s * 1.70, 2.643, 1.96, 0.66, 0.016, 0.13);
   }
-  patch(signs, 0, 2.695, 3.326, 3.64, 0.285, '+z', [0, 0, 512, 96]);
+  // Mount the printed faces inside the exact canopy bounds.
+  patch(signs, 0, 2.615, 3.324, 2.94, 0.330, '+z', [0, 0, 512, 96]);
+  patch(signs, W / 2 - 0.001, 2.625, 1.975, 1.85, 0.270, '+x', [0, 0, 512, 96]);
 
   // Entry stays centred on the original office facade. The catalog entrance
   // (z=3.475) is an approach marker, 0.15 m beyond the canopy's front edge.
@@ -253,8 +257,10 @@ export default async function make(row) {
     const leaf = box(i % 2 ? mint : sage, xx, 0.60 + (i % 2) * 0.10, zz, 0.20, 0.13, 0.095);
     transform(leaf, { rotY: i * 51, rotZ: i % 2 ? -22 : 22, about: [xx, 0.60 + (i % 2) * 0.10, zz] });
   }
-  box(clay, 3.36, 0.73, 3.04, 0.29, 0.43, 0.15);
-  patch(signs, 3.36, 0.73, 3.12, 0.25, 0.35, '+z', [256, 352, 256, 160]);
+  box(clay, 3.36, 0.73, 3.24, 0.29, 0.43, 0.15);
+  patch(signs, 3.36, 0.73, 3.316, 0.25, 0.35, '+z', [256, 352, 256, 160]);
+  // A tiny physical latch makes the cabinet read as service equipment.
+  box(steel, 3.455, 0.72, 3.320, 0.018, 0.08, 0.008);
 
   // Service elevations: two high rear windows, gutters, pipe clips and an AC.
   for (const x of [-0.94, 0.94]) {
@@ -288,6 +294,17 @@ export default async function make(row) {
   for (let i = 0; i < 5; i++) box(steel, -2.52, 0.62 + i * 0.075, -2.22, 0.02, 0.025, 0.19);
   tube(ivory, [-2.13, 1.00, -2.28], [-2.13, 1.45, -2.28], 0.035);
   tube(ivory, [-2.13, 1.45, -2.28], [-2.08, 1.45, -2.28], 0.035);
+  // Side utility grille, brass tap and a drain tray give the service wall a use.
+  box(ivory, -2.12, 1.84, -0.43, 0.07, 0.42, 0.69);
+  box(navy, -2.159, 1.84, -0.43, 0.016, 0.31, 0.56);
+  for (let i = 0; i < 5; i++) box(steel, -2.172, 1.72 + i * 0.06, -0.43, 0.022, 0.025, 0.56);
+  tube(brass, [-2.10, 0.67, -0.40], [-2.29, 0.67, -0.40], 0.025);
+  tube(brass, [-2.29, 0.67, -0.40], [-2.29, 0.59, -0.40], 0.025);
+  tube(brass, [-2.20, 0.69, -0.40], [-2.20, 0.77, -0.40], 0.018);
+  box(teal, -2.20, 0.78, -0.40, 0.055, 0.035, 0.14);
+  box(stone, -2.35, 0.04, -0.40, 0.43, 0.08, 0.46);
+  box(dark, -2.35, 0.083, -0.40, 0.30, 0.008, 0.31);
+  for (let i = 0; i < 5; i++) box(steel, -2.47 + i * 0.06, 0.09, -0.40, 0.018, 0.012, 0.30);
   box(steel, 2.15, 1.16, -2.20, 0.14, 0.47, 0.35);
   decal(glass, 2.223, 1.25, -2.20, 0.20, 0.18, '+x');
   tube(steel, [2.17, 0.20, -2.20], [2.17, 0.94, -2.20], 0.018);

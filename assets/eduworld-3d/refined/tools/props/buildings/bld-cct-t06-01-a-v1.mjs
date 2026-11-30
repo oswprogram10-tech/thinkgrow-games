@@ -11,7 +11,7 @@ export default async function make(row) {
   // Original's full-width flat canopy and two open parking decks.
   slab(0.14, 0.28, CONCRETE, W - 0.22, D - 0.22);
   slab(1.62, 0.18, CONCRETE, W - 0.34, D - 0.34);
-  B(WALL, 0, H - 0.13, 0, W, 0.26, D, { uv: 1.5 });
+  B(11, 0, H - 0.13, 0, W, 0.26, D, { uv: 1.5 });
 
   const cx = [-3.08, 0, 3.08], cz = [-2.66, 2.66];
   // Cream structural piers, split at deck joints to retain the original open-frame silhouette.
@@ -54,18 +54,18 @@ export default async function make(row) {
   B(GLASS, -2.37, 1.83, front + 0.075, 0.16, 0.88, 0.035);
   B(GLASS, -1.31, 1.83, front + 0.075, 0.20, 0.88, 0.035);
   // Door leaf, glass upper lite, push bar and a warm porch light.
-  B(RAIL, doorX, 1.27, front + 0.085, 0.76, 1.94, 0.075);
-  B(GLASS, doorX, 1.62, front + 0.13, 0.60, 1.08, 0.025);
-  B(WALL, doorX, 0.73, front + 0.14, 0.60, 0.72, 0.04);
-  B(RAIL, doorX + 0.22, 1.24, front + 0.17, 0.29, 0.045, 0.06);
-  B(9, doorX - 0.48, 2.16, front + 0.10, 0.085, 0.12, 0.055);
+  B(RAIL, doorX, 1.27, front + 0.165, 0.76, 1.94, 0.075);
+  B(GLASS, doorX, 1.62, front + 0.20, 0.60, 1.08, 0.025);
+  B(WALL, doorX, 0.73, front + 0.18, 0.60, 0.72, 0.04);
+  B(RAIL, doorX + 0.22, 1.24, front + 0.19, 0.29, 0.045, 0.06);
+  B(9, doorX - 0.48, 2.16, front + 0.18, 0.085, 0.12, 0.055);
   // Door landing and shallow accessible step, all kept within the original footprint.
   B(CONCRETE, doorX, 0.32, 2.80, 1.12, 0.08, 0.42);
   B(CONCRETE, doorX, 0.18, 2.91, 1.12, 0.08, 0.20);
   // Compact canopy and Korean garage sign, directly above the entry.
-  B(RAIL, doorX, 2.91, 2.87, 1.72, 0.09, 0.33);
-  B(WALL, doorX, 3.025, 3.005, 1.88, 0.38, 0.055);
-  decal(MAIN_SIGN, doorX, 3.025, 3.038, 1.80, 0.32, '+z');
+  B(RAIL, doorX, 2.91, 2.88, 1.72, 0.09, 0.29);
+  B(WALL, doorX, 2.63, 2.99, 1.94, 0.40, 0.055);
+  decal(MAIN_SIGN, doorX, 2.63, 3.018, 1.86, 0.34, '+z');
   B(RAIL, doorX - 0.60, 2.20, front + 0.13, 0.07, 0.12, 0.05); // warm LED sconce
   // Original's prominent P marker retained at the left front, now a legible parking sign.
   B(RAIL, -2.63, 1.05, 2.80, 0.64, 0.68, 0.09);
@@ -85,7 +85,7 @@ export default async function make(row) {
     B(bodyColor, x, baseY + 0.36, z, 1.40, 0.52, 2.28);
     B(bodyColor, x, baseY + 0.70, z - 0.12, 1.12, 0.36, 1.18);
     B(GLASS, x, baseY + 0.72, z - 0.12, 1.00, 0.26, 1.06);
-    B(9, x, baseY + 0.15, z + 1.12, 0.92, 0.11, 0.04); // red rear light strip
+    B(12, x, baseY + 0.15, z + 1.12, 0.92, 0.11, 0.04); // red rear light strip
     B(9, x, baseY + 0.15, z - 1.12, 0.92, 0.11, 0.04); // warm front lamps
     for (const dx of [-0.71, 0.71]) for (const dz of [-0.72, 0.72])
       cylinder(8, x + dx, baseY + 0.23, z + dz, 0.23, 0.13, { axis: 'x', seg: 10, res: 0.3 });
@@ -138,13 +138,15 @@ export default async function make(row) {
       { name: 'Rubber and dark trim', color: [0.22, 0.25, 0.25, 1] },
       { name: 'Golden light', color: [0.98, 0.76, 0.38, 1] },
       { name: 'Leaf green', color: [0.38, 0.57, 0.38, 1] },
+      { name: 'Soft ivory canopy', color: [0.95, 0.92, 0.83, 1] },
+      { name: 'Tail lamp', color: [0.78, 0.30, 0.25, 1] },
     ],
     textures: [
       await plasterTexture(PALETTE.cream, { seed: 321, size: 128 }),
       await concreteTexture([190, 188, 176], { joint: 3, seed: 322, size: 128 }),
       await paintTexture([100, 151, 151], { seed: 323, size: 128 }),
       await glassTexture({ tint: [167, 199, 210], seed: 324, size: 128 }),
-      await labelTexture([{ text: '주차빌딩', size: 52, color: '#fffaf0' }, { text: '24시간 운영  ·  12-3', size: 22, color: '#f6dfad' }], { width: 360, height: 140, paper: '#527e80', border: '#eee2c5', radius: 8, out: [256, 112] }),
+      await labelTexture([{ text: '주차빌딩', size: 58, color: '#fffaf0' }, { text: '24시간 운영  ·  12-3', size: 22, color: '#f6dfad' }], { width: 360, height: 140, paper: '#527e80', border: '#eee2c5', radius: 8, out: [256, 112] }),
       await labelTexture([{ text: 'P', size: 84, color: '#fffaf0' }, { text: '1F · 2F', size: 23, color: '#e8f0dd' }], { width: 240, height: 180, paper: '#5c8888', border: '#eee2c5', radius: 12, out: [128, 96] }),
     ],
     bake: { rays: 40, far: 0.8, strength: 0.50 },

@@ -14,8 +14,8 @@ export default async function make({ w: W, d: D, h: H }) {
     await roofTexture(P.navy, { rows: 9, seed: 193, size: 128 }),
     await glassTexture({ tint: P.sky, curtain: P.ivory, seed: 203, size: 96 }),
     await labelTexture([
-      { text: '온천휴양관', size: 55, color: '#5d5144' },
-      { text: '따뜻한 쉼 · 마을 목욕문화', size: 21, color: '#8a6d58' },
+      { text: '온천휴양관', size: 64, color: '#5d5144' },
+      { text: '12-3  ·  따뜻한 쉼', size: 18, color: '#8a6d58' },
     ], { width: 520, height: 150, paper: '#fffaf0', border: '#d6b47b', radius: 18, out: [320, 92] }),
     await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="192" height="128">
       <rect width="192" height="128" fill="#f4dfb0"/><rect y="85" width="192" height="43" fill="#d8b987"/>
@@ -56,12 +56,12 @@ export default async function make({ w: W, d: D, h: H }) {
   roundedBox(TRIM, 0, 2.34, 3.075, 5.70, 0.11, 0.055, 0.018, { uv: 0.5, res: 0.4, seg: 2 });
   for (let i = -2; i <= 2; i++) box(LIGHT, i * 0.95, 2.35, 3.108, 0.47, 0.075, 0.008, { uv: 0.3 });
   for (const x of [-2.68, 2.68]) {
-    roundedBox(WOOD, x, 1.24, 3.00, 0.075, 2.15, 0.075, 0.018, { uv: 0.35, res: 0.3, seg: 2 });
+    box(WOOD, x, 1.24, 3.00, 0.075, 2.15, 0.075, { uv: 0.35 });
     box(TRIM, x, 2.33, 3.00, 0.15, 0.08, 0.15, { uv: 0.3 });
   }
 
   // Sign, mounted above the canopy and facing the street.
-  roundedBox(TRIM, 0, 2.72, 3.025, 3.38, 0.41, 0.065, 0.025, { uv: 0.7, res: 0.35, seg: 2 });
+  box(TRIM, 0, 2.72, 3.025, 3.38, 0.41, 0.065, { uv: 0.7 });
   decal(SIGN, 0, 2.72, 3.061, 3.18, 0.33, '+z');
 
   // Windows are built as four opaque panes with a substantial sill and frame. The small
@@ -84,7 +84,7 @@ export default async function make({ w: W, d: D, h: H }) {
 
   // Short window hoods add shade without changing the original porch silhouette.
   for (const x of [-2.02, 2.02]) {
-    roundedBox(ROOF, x, 2.31, 3.00, 1.32, 0.10, 0.28, 0.025, { uv: 0.55, res: 0.35, seg: 2 });
+    box(ROOF, x, 2.31, 3.00, 1.32, 0.10, 0.28, { uv: 0.55 });
     box(TRIM, x, 2.26, 3.125, 1.30, 0.065, 0.035, { uv: 0.3 });
   }
 
@@ -99,8 +99,10 @@ export default async function make({ w: W, d: D, h: H }) {
   cylinder(METAL, 0.33, 1.10, 3.10, 0.035, 0.12, { axis: 'z', seg: 10, bevel: 0.006, res: 0.2 });
   box(TILE, 0, 0.085, 3.00, 1.25, 0.17, 0.22, { uv: 0.3 });
   box(TILE, 0, 0.19, 2.91, 1.45, 0.12, 0.18, { uv: 0.3 });
-  roundedBox(LIGHT, 0.77, 2.05, 3.095, 0.18, 0.24, 0.06, 0.028, { uv: 0.25, res: 0.3, seg: 2 });
-  cylinder(METAL, 0.77, 2.24, 3.08, 0.025, 0.12, { axis: 'z', seg: 8, res: 0.2 });
+  for (const x of [-0.77, 0.77]) {
+    box(LIGHT, x, 2.05, 3.095, 0.18, 0.24, 0.06, { uv: 0.25 });
+    cylinder(METAL, x, 2.24, 3.08, 0.025, 0.12, { axis: 'z', seg: 8, res: 0.2 });
+  }
   decal(SIGN, 0.78, 1.54, 3.10, 0.30, 0.14, '+z');
 
   // Rear facade: three windows and a small service plaque preserve the source's quiet back.
@@ -150,12 +152,12 @@ export default async function make({ w: W, d: D, h: H }) {
   box(METAL, 3.00, 1.34, -0.82, 0.30, 0.06, 0.78, { uv: 0.3 });
 
   // Front seating, plants and bins make the porch usable. All sit behind the 3.10 m envelope.
-  roundedBox(WOOD, -2.05, 0.62, 2.83, 1.28, 0.12, 0.34, 0.035, { uv: 0.35, res: 0.25, seg: 2 });
-  roundedBox(WOOD, -2.05, 0.95, 2.98, 1.28, 0.55, 0.08, 0.028, { uv: 0.35, res: 0.25, seg: 2 });
-  for (const x of [-2.55, -1.55]) roundedBox(DARK, x, 0.32, 2.83, 0.07, 0.55, 0.10, 0.018, { uv: 0.25, res: 0.25, seg: 2 });
+  box(WOOD, -2.05, 0.62, 2.83, 1.28, 0.12, 0.34, { uv: 0.35 });
+  box(WOOD, -2.05, 0.95, 2.98, 1.28, 0.55, 0.08, { uv: 0.35 });
+  for (const x of [-2.55, -1.55]) box(DARK, x, 0.32, 2.83, 0.07, 0.55, 0.10, { uv: 0.25 });
   for (const x of [2.18, 2.58]) {
-    roundedBox(BIN, x, 0.38, 2.83, 0.30, 0.58, 0.30, 0.035, { uv: 0.3, res: 0.2, seg: 2 });
-    roundedBox(TRIM, x, 0.70, 2.83, 0.34, 0.08, 0.34, 0.025, { uv: 0.3, res: 0.2, seg: 2 });
+    box(BIN, x, 0.38, 2.83, 0.30, 0.58, 0.30, { uv: 0.3 });
+    box(TRIM, x, 0.70, 2.83, 0.34, 0.08, 0.34, { uv: 0.3 });
   }
   for (const x of [-2.92, 2.92]) {
     cylinder(POT, x, 0.27, 2.77, 0.18, 0.30, { axis: 'y', seg: 10, bevel: 0.025, res: 0.12 });

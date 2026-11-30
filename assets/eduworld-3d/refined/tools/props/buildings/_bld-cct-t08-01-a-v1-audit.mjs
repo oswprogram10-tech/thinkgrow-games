@@ -25,3 +25,9 @@ console.log(JSON.stringify({ bytes: data.length, KB: +(data.length / 1024).toFix
 if (points > 10000 || data.length > 450 * 1024 || images.length > 6 || images.some(i => i.width > 256 || i.height > 256)) {
   throw Error('Town building budget exceeded');
 }
+const expectedMin = [-3.54, 0, -3.325], expectedMax = [3.54, 2.93, 3.325];
+if (min.some((v, k) => Math.abs(v - expectedMin[k]) > 0.0001) ||
+    max.some((v, k) => Math.abs(v - expectedMax[k]) > 0.0001)) {
+  throw Error('Model does not exactly fit the centred catalogue bounds');
+}
+if (gltf.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw Error('Glass must be opaque');
