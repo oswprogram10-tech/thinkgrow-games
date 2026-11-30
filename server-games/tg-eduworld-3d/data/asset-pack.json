@@ -3,48 +3,48 @@
  "version": "3",
  "files": {
   "buildings/ew3d-bld-civ-firestation-001-v1.glb": {
-   "hash": "0b204b26a4f9dbb56de1692e21e749f60c039444e405782744d41efdc02897c0",
-   "bytes": 140408
+   "hash": "90c57af206ab22ae06867b58e340ea3c8d426b5ecb7bd3a5b3532644bb5b6176",
+   "bytes": 176808
   },
   "buildings/ew3d-bld-civ-library-001-v1.glb": {
-   "hash": "ca97e534cd9b8f3bef55d0c64a0b5aee1ddc156782362c60a789f231098ca36e",
-   "bytes": 154576
+   "hash": "bc0fbbd12a637038d768c81fd05e7ddeec0737603b045d3c826078c650714739",
+   "bytes": 234080
   },
   "buildings/ew3d-bld-civ-library-neighborhood-001-v1.glb": {
-   "hash": "5f8c420e0996c42e0cb6c3de0a4f2f117286818e99781564bab1c059be3feac9",
-   "bytes": 185824
+   "hash": "d2cbdb1432bf9670df8eb1835ef0c1174226bcc0c0eb04c047f95e51158dcba7",
+   "bytes": 215052
   },
   "buildings/ew3d-bld-civ-museum-001-v1.glb": {
-   "hash": "8497601ec6ece225b2e0390cd47560e5a04f7474aec0900ef7b50a61d46030a1",
-   "bytes": 135628
+   "hash": "c5bddd3d8396c699bd0825705c1e8d0310e006fe7be3b415c5764d8b272a0635",
+   "bytes": 274368
   },
   "buildings/ew3d-bld-com-bakery-001-v1.glb": {
-   "hash": "4721f3d1dba8bb37f553768dfe00f3c3f2424fdc7eeb776f931c89ab9aafdbf8",
-   "bytes": 144952
+   "hash": "d929f9520d4fc6b67e7aab9f756d9d028261f16a1c122265a6afac9fa5f1db07",
+   "bytes": 248052
   },
   "buildings/ew3d-bld-edu-conservatory-001-v1.glb": {
-   "hash": "2e1fe32547d1b8941b8a67aa249b45fdfea188f6ccd1e8700df8f613885b74bb",
-   "bytes": 182316
+   "hash": "ce755a7c92016feef58d1d5d4676ff4c62a8ee6c1e5ee6b13f1f8061cf6944c2",
+   "bytes": 286276
   },
   "buildings/ew3d-bld-ind-windmill-001-v1.glb": {
-   "hash": "08867eec6a9fb2567f9de430203ec88b06025f539ee408e252ad7f3f77b48594",
-   "bytes": 131564
+   "hash": "cc543a6da134fc548c44f41da3b7b33dca28866d12de0aa2ab5dd7b778ced02b",
+   "bytes": 310744
   },
   "buildings/ew3d-bld-med-hospital-001-v1.glb": {
-   "hash": "5a0fd086587782013d7762ea6acc354b1190368ee2146941f33a536b35bbf55b",
-   "bytes": 257740
+   "hash": "0d140b634c0afdeb39e98ec64305d8f428c3c4f213253f92809bdc7869c7fd46",
+   "bytes": 396288
   },
   "buildings/ew3d-bld-res-cottage-001-v1.glb": {
-   "hash": "3e138319de69d2ad4bb414fcffaf56cc37528a4f5a2a258506f7032d023dcb82",
-   "bytes": 109560
+   "hash": "481346c97ad9635731b0f6a3c4d375a015ba59000741e828be1e80c955679e9a",
+   "bytes": 259040
   },
   "buildings/ew3d-bld-sci-observatory-001-v1.glb": {
-   "hash": "6e2f431eaf688e471ffa4c6efdda1d3d934dac490fa67a99c9d7036a1cf85168",
-   "bytes": 151640
+   "hash": "4ae29c9207fd72851144a87b01d68eb847a56b6ac50df886e27dc657d6610637",
+   "bytes": 337404
   },
   "buildings/ew3d-bld-trn-station-001-v1.glb": {
-   "hash": "308b9721982cae58eb01abbf7a72e8093327480135ddf431a70c4c347730cf5e",
-   "bytes": 149648
+   "hash": "c48fda292d0e6f1015bbc148fca3d14e117fa05532f063f0403577682b81a995",
+   "bytes": 198584
   },
   "characters/npcs/ew3d-npc-adult-learner-v1.glb": {
    "hash": "ad6ced59f50576f523c62e4364127ba03d501d2b4c8d5aa99833103553706d7d",
