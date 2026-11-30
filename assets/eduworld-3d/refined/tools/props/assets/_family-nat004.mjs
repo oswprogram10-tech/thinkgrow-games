@@ -49,7 +49,7 @@ const SPECIES = {
     bloom: natural(P.blush, 3.3, 0.96), bloomAlt: natural(mix(P.blush, P.lilac, 0.15), 3.0, 0.94), flowerSize: 0.091, layout: 0.65,
   },
   '일본앵초': {
-    key: 'primula-japonica', leaves: 12, clumps: 2, stems: 3, mode: 'whorled', height: 0.94,
+    key: 'primula-japonica', leaves: 10, clumps: 2, stems: 3, mode: 'whorled', height: 0.94,
     leafStyle: 'wrinkled', leafWidth: 0.65, leafLength: 0.30, leafLift: 0.46, leafColor: natural(mix(P.sage, P.mint, 0.08), 3.0, 0.74),
     bloom: natural(mix(P.blush, P.lilac, 0.12), 3.5, 0.91), bloomAlt: natural(P.blush, 3.0, 0.98), flowerSize: 0.060, layout: 1.15,
   },
@@ -75,7 +75,7 @@ const SPECIES = {
   },
   '캄파눌라': {
     key: 'campanula-lactiflora', leaves: 15, clumps: 2, stems: 4, mode: 'star-spray', height: 0.94,
-    leafStyle: 'lance', leafWidth: 0.42, leafLength: 0.32, leafLift: 0.72, leafColor: natural(mix(P.sage, P.teal, 0.16), 3.0, 0.75),
+    leafStyle: 'lance', leafWidth: 0.48, leafLength: 0.32, leafLift: 1.06, leafColor: natural(mix(P.sage, P.teal, 0.16), 3.0, 0.75),
     bloom: natural(mix(P.lilac, P.navy, 0.30), 3.1, 0.89), bloomAlt: natural(mix(P.lilac, P.sky, 0.16), 2.7, 0.92), flowerSize: 0.058, layout: 0.55,
   },
   '꼬리풀': {
@@ -189,7 +189,8 @@ function addLeaf(base, angle, length, width, style, lift, material, phase) {
   const center = add(add(base, mul(axis, length * 0.50)), mul(normal, length * 0.14));
   const top = [center, ...outline], back = top.map((p) => add(p, mul(normal, -0.0015))), verts = [...top, ...back];
   const uvsTop = [[0.5, 0.5], ...outline.map((_, i) => [0.5 + across[i] * 0.69, along[i]])];
-  const uvs = [...uvsTop, ...uvsTop], normals = [...top.map(() => normal), ...back.map(() => mul(normal, -1))], faces = [];
+  const topNormals = [normal, ...outline.map((_, i) => unit(add(normal, add(mul(side, across[i] * 0.55), mul(axis, (along[i] - 0.5) * 0.26)))))];
+  const uvs = [...uvsTop, ...uvsTop], normals = [...topNormals, ...topNormals.map((n) => mul(n, -1))], faces = [];
   for (let i = 0; i < count; i++) {
     let tri = [0, i + 1, (i + 1) % count + 1];
     const a = sub(top[tri[1]], top[tri[0]]), b = sub(top[tri[2]], top[tri[0]]);
@@ -206,13 +207,14 @@ function frame(normal) {
 }
 
 function addRosette(center, radius, material, phase, normal = [0, 1, 0], petals = 5, pollen = true) {
-  const [a, b, n] = frame(normal), steps = radius >= 0.07 ? 4 : 2, ringCount = petals * steps;
-  const verts = [add(center, mul(n, -radius * 0.16))], normals = [n], uvs = [[0.5, 0.5]], faces = [];
+  const [a, b, n] = frame(normal), steps = radius >= 0.07 ? 4 : 3, ringCount = petals * steps;
+  const cup = radius >= 0.10 ? 0.23 : 0.10;
+  const verts = [add(center, mul(n, -radius * cup * 0.25))], normals = [n], uvs = [[0.5, 0.5]], faces = [];
   for (let i = 0; i < ringCount; i++) {
-    const angle = TAU * i / ringCount + phase, lobe = steps === 4 ? [1, 0.91, 0.67, 0.91][i % 4] : (i % 2 === 0 ? 1 : 0.72);
+    const angle = TAU * i / ringCount + phase, lobe = steps === 4 ? [1, 0.94, 0.68, 0.94][i % 4] : [1, 0.88, 0.72][i % 3];
     const r = radius * lobe, cu = Math.cos(angle), sv = Math.sin(angle);
-    verts.push(add(add(center, add(mul(a, r * cu), mul(b, r * sv))), mul(n, radius * (0.18 + 0.14 * lobe))));
-    normals.push(unit(add(n, add(mul(a, -cu * 0.30), mul(b, -sv * 0.30))))); uvs.push([0.5 + cu * 0.49, 0.5 + sv * 0.49]);
+    verts.push(add(add(center, add(mul(a, r * cu), mul(b, r * sv))), mul(n, radius * cup * (0.65 + 0.35 * lobe))));
+    normals.push(unit(add(n, add(mul(a, -cu * cup), mul(b, -sv * cup))))); uvs.push([0.5 + cu * 0.49, 0.5 + sv * 0.49]);
   }
   for (let i = 0; i < ringCount; i++) faces.push([0, i + 1, (i + 1) % ringCount + 1]);
   const front = verts.map((p) => add(p, mul(n, 0.001))), back = verts.map((p) => add(p, mul(n, -0.001)));
@@ -220,10 +222,10 @@ function addRosette(center, radius, material, phase, normal = [0, 1, 0], petals 
   for (const face of faces) { allF.push(face, face.map((i) => i + verts.length).reverse()); }
   emit(material, all, allF, allN, allUv);
   if (pollen) {
-    const disk = [add(center, mul(n, -radius * 0.12))], diskN = [n], diskUv = [[0.5, 0.5]], diskF = [], r = radius * 0.20;
+    const disk = [add(center, mul(n, radius * 0.055))], diskN = [n], diskUv = [[0.5, 0.5]], diskF = [], r = radius * 0.20;
     for (let i = 0; i < 6; i++) {
       const angle = TAU * i / 6;
-      disk.push(add(add(center, mul(n, -radius * 0.12)), add(mul(a, Math.cos(angle) * r), mul(b, Math.sin(angle) * r))));
+      disk.push(add(add(center, mul(n, radius * 0.055)), add(mul(a, Math.cos(angle) * r), mul(b, Math.sin(angle) * r))));
       diskN.push(n); diskUv.push([0.5 + Math.cos(angle) * 0.5, 0.5 + Math.sin(angle) * 0.5]);
     }
     for (let i = 0; i < 6; i++) diskF.push([0, i + 1, (i + 1) % 6 + 1]);
@@ -289,7 +291,7 @@ function fitToCatalog({ w, d, h }) {
 
 function makeMaterials(species) {
   const leafPrimary = species.leafColor;
-  const leafAlt = mix(leafPrimary, natural(P.sage, 2.6, 0.90), species.key === 'heuchera-sanguinea' ? 0.08 : 0.17), bloomAlt = species.bloomAlt;
+  const leafAlt = mix(leafPrimary, natural(P.sage, 2.6, 0.90), species.key === 'heuchera-sanguinea' ? 0.10 : 0.30), bloomAlt = species.bloomAlt;
   const stem = natural(mix(P.sage, P.teal, 0.12), 2.7, 0.68);
   return [
     { name: `${species.key} · foliage`, texture: 0, color: tint(leafPrimary) },
@@ -320,7 +322,7 @@ export default async function make(row) {
     const center = centers[i % centers.length], angle = (i * 2.399963 + species.layout) + range(-0.22, 0.22);
     const base = [center[0] + range(-0.045, 0.045), range(0.045, 0.15), center[2] + range(-0.045, 0.045)];
     const length = species.leafLength * range(0.79, 1.18) * (wide ? range(0.92, 1.12) : 1);
-    const width = species.leafWidth * range(0.88, 1.12), lift = species.leafLift + range(-0.19, 0.14);
+    const width = species.leafWidth * range(0.88, 1.12), lift = species.leafLift + range(-0.16, 0.55) + (i % 3 === 0 ? 0.32 : 0);
     addTube([center[0], 0.007, center[2]], base, 0.0032, 5);
     addLeaf(base, angle, length, width, species.leafStyle, lift, rand() < 0.24 ? 1 : 0, range(-1, 1));
   }
@@ -329,8 +331,10 @@ export default async function make(row) {
   for (let i = 0; i < stemCount; i++) {
     const rootCenter = centers[(i * 3 + Math.floor(rand() * centers.length)) % centers.length];
     const root = [rootCenter[0] + range(-0.035, 0.035), rootY, rootCenter[2] + range(-0.035, 0.035)];
-    const topY = Math.min(0.985, species.height + range(-0.07, 0.045));
-    const tip = [root[0] + range(-0.105, 0.105) + (wide && i % 2 ? 0.055 : 0), topY, root[2] + range(-0.105, 0.105)];
+    const topY = Math.min(0.985, species.height + range(-0.12, 0.045));
+    const bearing = species.layout + i * 2.399963 + range(-0.28, 0.28);
+    const reach = range(0.13, 0.23) * (wide ? 1.16 : 1);
+    const tip = [root[0] + Math.cos(bearing) * reach + (wide && i % 2 ? 0.055 : 0), topY, root[2] + Math.sin(bearing) * reach];
     const stemRadius = species.mode === 'plume' ? 0.0065 : 0.0055;
     addTube(root, tip, stemRadius, 5, [range(-0.018, 0.018), 0, range(-0.018, 0.018)]);
     const bloomMat = rand() < 0.31 ? 3 : 2, phase = range(0, TAU);
@@ -339,7 +343,7 @@ export default async function make(row) {
       const florets = 16 + (wide ? 2 : 0);
       for (let j = 0; j < florets; j++) {
         const t = 0.65 + 0.33 * j / (florets - 1), a = j * 2.399963 + phase;
-        const rad = (0.014 + 0.30 * (1 - t)) * range(0.78, 1.18);
+        const rad = (0.012 + 0.40 * (1 - t)) * range(0.78, 1.18);
         const p = [root[0] * (1 - t) + tip[0] * t + Math.cos(a) * rad, root[1] * (1 - t) + tip[1] * t, root[2] * (1 - t) + tip[2] * t + Math.sin(a) * rad];
         if (j % 4 === 0) addTube(add(root, mul(sub(tip, root), t - 0.05)), p, 0.0028, 5);
         addBud(p, species.flowerSize * range(0.55, 0.86), j % 4 === 0 ? 3 : bloomMat, 1.5);
@@ -354,11 +358,11 @@ export default async function make(row) {
       }
     } else if (species.mode === 'whorled') {
       for (let tier = 0; tier < 3; tier++) {
-        const t = 0.61 + tier * 0.17, c = add(root, mul(sub(tip, root), t)), around = 4;
+        const t = 0.61 + tier * 0.17, c = add(root, mul(sub(tip, root), t)), around = tier === 2 ? 3 : 4;
         for (let j = 0; j < around; j++) {
-          const a = phase + j * TAU / around + tier * 0.58, reach = 0.036 + range(0, 0.012);
+          const a = phase + j * TAU / around + tier * 0.58, reach = 0.052 + range(0, 0.016);
           const flowerAt = [c[0] + Math.cos(a) * reach, c[1] + range(-0.008, 0.012), c[2] + Math.sin(a) * reach];
-          addRosette(flowerAt, species.flowerSize * range(0.88, 1.12), bloomMat, phase + j, [Math.cos(a) * 0.58, 0.70, Math.sin(a) * 0.58], 5, true);
+          addRosette(flowerAt, species.flowerSize * range(0.88, 1.12), bloomMat, phase + j, [Math.cos(a) * 0.60, 0.74, Math.sin(a) * 0.60], 5, true);
         }
       }
     } else if (species.mode === 'bell-raceme' || species.mode === 'bell') {

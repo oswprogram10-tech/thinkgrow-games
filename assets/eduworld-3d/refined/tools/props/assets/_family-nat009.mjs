@@ -42,7 +42,7 @@ const SPECIES = {
   'carex-siderosticta':  { type: 'broad', green: .02, shade: .74, sat: 2.6, blades: 8, width: .075, reach: .34, leafH: .82, arch: .36, stalks: 2, head: .025, gold: .24, phase: 4.56 },
   'juncus-effusus':     { type: 'rush', green: .10, shade: .68, sat: 2.4, blades: 17, width: .012, reach: .17, leafH: 1.08, arch: .04, stalks: 3, head: .025, gold: .68, phase: .44 },
   'juncus-inflexus':    { type: 'rush', green: .72, shade: .72, sat: 2.0, blades: 15, width: .013, reach: .14, leafH: 1.12, arch: .02, stalks: 3, head: .028, gold: .85, phase: 1.93 },
-  'juncus-patens':      { type: 'rush', green: .82, shade: .87, sat: 1.9, blades: 16, width: .013, reach: .22, leafH: 1.03, arch: .06, stalks: 3, head: .030, gold: .76, phase: 3.39 },
+  'juncus-patens':      { type: 'rush', green: .82, shade: .87, sat: 1.6, blades: 16, width: .013, reach: .22, leafH: 1.03, arch: .06, stalks: 3, head: .030, gold: .76, phase: 3.39 },
   'juncus-tenuis':      { type: 'fine-rush', green: .08, shade: .76, sat: 2.7, blades: 13, width: .008, reach: .23, leafH: .87, arch: .09, stalks: 3, head: .019, gold: .56, phase: 5.17 },
 };
 
@@ -119,15 +119,16 @@ function line(mat, a, b, radius, tipRadius = radius * .6, sides = 5) {
 }
 
 function seed(mat, center, length, radius, direction = [0, 1, 0], bottle = false) {
-  const v = unit(direction), profile = bottle ? [.32, .96, 1, .28] : [.20, 1, .86, .15];
-  return sweep(mat, profile.map((_, j) => add(center, mul(v, (j / 3 - .5) * length))), profile.map(r => radius * r), { sides: 6 });
+  const v = unit(direction), profile = bottle ? [.25, .86, 1, .92, .83, .22] : [.20, 1, .86, .15];
+  return sweep(mat, profile.map((_, j) => add(center, mul(v, (j / (profile.length - 1) - .5) * length))), profile.map(r => radius * r), { sides: 6 });
 }
 
 function leaf(origin, angle, height, reach, width, arch, light, rng, broad) {
   const radial = [Math.cos(angle), 0, Math.sin(angle)], side = [-radial[2], 0, radial[0]];
   const lean = (rng() - .5) * .045, centers = [], radii = [];
-  for (let j = 0; j < 7; j++) {
-    const t = j / 6, r = reach * (.12 * t + .88 * t ** 1.8);
+  const rings = broad ? 9 : 8;
+  for (let j = 0; j < rings; j++) {
+    const t = j / (rings - 1), r = reach * (.12 * t + .88 * t ** 1.8);
     const y = height * (2.1 * t - (1.10 + arch) * t * t);
     centers.push(add(add(origin, mul(radial, r)), add([0, y, 0], mul(side, lean * Math.sin(t * Math.PI)))));
     const fullness = broad ? Math.sin(Math.PI * t) ** .70 : Math.sin(Math.PI * t) ** .90;
@@ -159,7 +160,7 @@ function inflorescence(s, origin, angle, scale, rng, species) {
       line(2, base, c, .0021);
       seed(k ? 3 : 4, c, s.head * scale * (k ? .85 : 1), species === 'carex-vesicaria' ? .020 : .015, [sign * .18, 1, .06], true);
     }
-    seed(3, path(.96), .105 * scale, .0085, add(mul(dir, .12), [0, 1, 0]), true);
+    seed(3, path(.96), .105 * scale, .0085, add(mul(dir, .12), [0, 1, 0]));
   } else if (s.type === 'broom') {
     for (let k = 0; k < 3; k++) {
       const a = angle + k * 2.2, base = path(.83 + k * .045);
@@ -176,12 +177,16 @@ function inflorescence(s, origin, angle, scale, rng, species) {
     }
     seed(3, path(.97), .042 * scale, .005);
   } else if (rush) {
-    const node = path(s.type === 'fine-rush' ? .79 : .83);
+    const fine = s.type === 'fine-rush', hard = species === 'juncus-inflexus';
+    const california = species === 'juncus-patens';
+    const node = path(fine ? .79 : california ? .76 : hard ? .86 : .82);
     const heads = 3;
     for (let k = 0; k < heads; k++) {
-      const a = angle + k * 2.39996, r = .017 + rng() * .020;
-      const end = add(node, [Math.cos(a) * r, (rng() - .05) * .045, Math.sin(a) * r]);
-      line(2, node, end, .0015, .0010, 4);
+      const a = angle + k * 2.39996;
+      const r = (hard ? .012 : fine ? .029 : california ? .030 : .019) + rng() * (hard ? .010 : .022);
+      const joint = california ? path(.73 + k * .055) : node;
+      const end = add(joint, [Math.cos(a) * r, (rng() - .05) * (fine ? .055 : .037), Math.sin(a) * r]);
+      line(2, joint, end, .0015, .0010, 4);
       seed(k % 3 ? 3 : 4, end, s.head * scale * 1.30, s.type === 'fine-rush' ? .0080 : .0110, [Math.cos(a) * .28, 1, Math.sin(a) * .28]);
     }
     // A continuous pointed culm projects beyond the lateral rush seedhead.
@@ -227,7 +232,7 @@ export default async function make(row) {
   for (let c = 0; c < roots.length; c++) {
     const root = add(roots[c], [(rng() - .5) * .035, 0, (rng() - .5) * .040]);
     const vigor = .84 + rng() * .15, phase = s.phase + c * 1.83 + (expanded ? .37 : 0);
-    const blades = s.blades - (expanded ? (rush ? 3 : 2) : 0);
+    const blades = s.blades - (expanded ? 1 : 0);
     for (let j = 0; j < blades; j++) {
       const angle = phase + j * 2.399963 + (rng() - .5) * .32;
       const outer = j < blades * .65, r = .006 + rng() * .017;
@@ -245,7 +250,7 @@ export default async function make(row) {
       const a = phase + k * 2.7;
       line(5, add(root, [Math.cos(a) * .005, 0, Math.sin(a) * .005]), add(root, [Math.cos(a) * .017, .095, Math.sin(a) * .017]), broad ? .007 : .005, .0018, 5);
     }
-    const stalks = expanded && ['airy', 'ivory'].includes(s.type) ? 2 : s.stalks;
+    const stalks = expanded ? 2 : s.stalks;
     for (let j = 0; j < stalks; j++) {
       const angle = phase + j * 2.17 + (rng() - .5) * .6;
       inflorescence(s, add(root, [Math.cos(angle) * .011, .004, Math.sin(angle) * .011]), angle, vigor * (.90 + rng() * .16), rng, species);
