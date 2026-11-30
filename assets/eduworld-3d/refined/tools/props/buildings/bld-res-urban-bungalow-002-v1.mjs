@@ -24,7 +24,7 @@ async function householdAtlas() {
     <rect width="256" height="256" fill="${C.cream}"/>
     <rect x="3" y="3" width="250" height="66" rx="9" fill="${C.ivory}" stroke="${C.teal}" stroke-width="3"/>
     <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="${C.charcoal}">
-      <text x="128" y="33" font-size="29">교차 생활 날개</text>
+      <text x="128" y="34" font-size="34" font-weight="bold">교차 생활 날개</text>
       <text x="128" y="56" font-size="17">단층 방갈로</text>
     </g>
     <rect x="1" y="77" width="94" height="46" rx="7" fill="${C.navy}"/>
@@ -126,29 +126,32 @@ function flowerPot(x, z, scale = 1, blooms = true) {
 
 function downpipe(x, z, height) {
   cylinder(MAT.teal, x, height / 2 + 0.055, z, 0.026, height, { seg: 8, res: 5 });
-  for (const y of [0.40, 1.10, 1.76]) box(MAT.metal, x, y, z, 0.072, 0.025, 0.07);
-  box(MAT.teal, x, height + 0.055, z, 0.085, 0.065, 0.085);
-  box(MAT.teal, x, 0.066, z + 0.035, 0.055, 0.052, 0.10);
+  for (const y of [0.40, 1.10, 1.76]) box(MAT.metal, x, y, z, 0.072, 0.025, 0.15);
+  box(MAT.teal, x, height + 0.055, z, 0.085, 0.065, 0.20);
+  box(MAT.teal, x, 0.066, z + Math.sign(z) * 0.035, 0.055, 0.052, 0.10);
 }
 
 function gable(cx, cz, width, depth, eave, rise, capTop) {
   const thickness = 0.065;
-  const angle = Math.atan2(rise, depth / 2);
   // Compensate for the tilted slab's thickness, keeping the roof inside the intended outline.
-  const exactDepth = depth - thickness * Math.sin(angle);
-  prism(MAT.roof, MAT.wall, cx, eave, cz, width, exactDepth, rise,
+  let exactDepth = depth;
+  for (let i = 0; i < 8; i++) exactDepth = depth - thickness * Math.sin(Math.atan2(rise, exactDepth / 2));
+  const roofParts = prism(MAT.roof, MAT.wall, cx, eave, cz, width, exactDepth, rise,
     { ridge: 'x', slab: thickness, uv: 1.2, res: 0.85 });
+  // Gables are planar: use their true x plane instead of the kit's artificial 1 mm box padding.
+  for (const p of roofParts) if (p.positions.length === 9) p.box.min[0] = p.box.max[0] = p.positions[0];
   for (const side of [-1, 1]) {
     box(MAT.trim, cx, eave - 0.025, cz + side * (depth / 2 - 0.035), width, 0.09, 0.07);
     box(MAT.teal, cx, eave - 0.066, cz + side * (depth / 2 - 0.025), width, 0.047, 0.05);
   }
   roundedBox(MAT.teal, cx, capTop - 0.045, cz, width - 0.025, 0.09, 0.115, 0.025,
     { seg: 1, res: 6, uv: 1.2 });
+  const trimDepth = exactDepth - 0.012;
   for (const x of [cx - width / 2 + 0.025, cx + width / 2 - 0.025]) for (const side of [-1, 1]) {
-    const p = box(MAT.trim, x, eave + rise / 2 - 0.03, cz + side * exactDepth / 4,
-      0.045, 0.075, Math.hypot(exactDepth / 2, rise));
-    transform(p, { rotX: side * Math.atan2(rise, exactDepth / 2) * 180 / Math.PI,
-      about: [x, eave + rise / 2 - 0.03, cz + side * exactDepth / 4] });
+    const p = box(MAT.trim, x, eave + rise / 2 - 0.03, cz + side * trimDepth / 4,
+      0.045, 0.075, Math.hypot(trimDepth / 2, rise));
+    transform(p, { rotX: side * Math.atan2(rise, trimDepth / 2) * 180 / Math.PI,
+      about: [x, eave + rise / 2 - 0.03, cz + side * trimDepth / 4] });
   }
 }
 
@@ -200,6 +203,16 @@ export default async function make(row) {
 
   // Retain the rear window rhythm and the little windows around the entrance.
   for (const [i, x] of [-1.62, -0.54, 0.54, 1.62].entries()) window('-z', rearBack, x, 1.10, 0.77, 0.88, { kitchen: i > 1 });
+  for (const x of [-0.54, 0.54]) {
+    const z = rearBack - 0.10;
+    box(MAT.wood, x, 0.49, z, 0.78, 0.14, 0.17, { uv: 0.7 });
+    box(MAT.dark, x, 0.562, z, 0.71, 0.015, 0.14);
+    for (const dx of [-0.25, 0.25]) box(MAT.metal, x + dx, 0.41, rearBack - 0.065, 0.035, 0.05, 0.19);
+    for (const [i, dx] of [-0.23, 0, 0.23].entries()) {
+      box(MAT.sage, x + dx, 0.63, z, 0.055, 0.14 + (i % 2) * 0.04, 0.055);
+      box(i % 2 ? MAT.glow : MAT.flower, x + dx, 0.715 + (i % 2) * 0.025, z, 0.095, 0.075, 0.085);
+    }
+  }
   window('+z', rearFront, -1.65, 1.14, 1.14, 0.88, { shutters: true });
   window('+z', rearFront, 2.38, 1.19, 0.42, 0.71, { kitchen: true });
   window('-x', -2.7, rearZ, 1.13, 0.87, 0.87, { kitchen: true });
@@ -233,19 +246,19 @@ export default async function make(row) {
   box(MAT.brass, doorX + 0.25, 0.99, doorZ + 0.061, 0.115, 0.022, 0.022);
   box(MAT.stone, doorX, 0.087, 2.354, 1.45, 0.058, 0.057);
 
-  const canopy = box(MAT.teal, doorX, 2.155, 1.97, 1.50, 0.07, 0.80, { uv: 1.2 });
+  const canopy = box(MAT.teal, doorX, 2.155, 1.97, 1.67, 0.07, 0.80, { uv: 1.2 });
   transform(canopy, { rotX: 5, about: [doorX, 2.155, 1.97] });
-  roundedBox(MAT.wood, doorX, 2.035, 2.34, 1.52, 0.25, 0.07, 0.02, { seg: 1, res: 5 });
-  picture('+z', 2.34, doorX, 2.035, 1.43, 0.225, [0, 0, 256, 72], 0.037);
+  roundedBox(MAT.wood, doorX, 2.035, 2.34, 1.68, 0.25, 0.07, 0.02, { seg: 1, res: 5 });
+  picture('+z', 2.34, doorX, 2.035, 1.59, 0.225, [0, 0, 256, 72], 0.037);
   box(MAT.dark, doorX + 0.58, 1.64, doorZ - 0.008, 0.11, 0.16, 0.08);
   roundedBox(MAT.glow, doorX + 0.58, 1.65, doorZ + 0.04, 0.08, 0.105, 0.065, 0.014, { seg: 1, res: 5 });
-  box(MAT.dark, doorX + 0.58, 1.73, doorZ + 0.025, 0.14, 0.035, 0.13);
+  box(MAT.dark, doorX + 0.58, 1.73, doorZ + 0.02, 0.14, 0.035, 0.10);
   box(MAT.trim, doorX + 0.58, 1.17, doorZ + 0.01, 0.075, 0.13, 0.06);
   box(MAT.brass, doorX + 0.58, 1.18, doorZ + 0.046, 0.035, 0.035, 0.016);
 
   // House number and a slotted mailbox on the exposed front wall.
-  facade('+z', MAT.trim, wingFront, 1.63, 1.79, 0.43, 0.22, 0.055, 0.03);
-  picture('+z', wingFront, 1.63, 1.79, 0.40, 0.195, [0, 76, 96, 48]);
+  facade('+z', MAT.trim, doorZ, doorX + 0.59, 1.40, 0.31, 0.185, 0.09);
+  picture('+z', doorZ, doorX + 0.59, 1.40, 0.285, 0.16, [0, 76, 96, 48], 0.046);
   roundedBox(MAT.teal, -0.28, 0.56, wingFront + 0.11, 0.30, 0.35, 0.16, 0.025, { seg: 1, res: 5 });
   box(MAT.dark, -0.28, 0.66, wingFront + 0.197, 0.22, 0.022, 0.012);
   picture('+z', wingFront, -0.28, 0.53, 0.25, 0.115, [103, 76, 72, 48], 0.198);
@@ -263,17 +276,24 @@ export default async function make(row) {
   for (let i = 0; i < 4; i++) box(MAT.metal, 2.57, 0.65 + i * 0.04, 0.829, 0.10, 0.014, 0.016);
 
   // A small roof tank and a vent stay below the original ridge height.
-  for (const dx of [-0.13, 0.13]) box(MAT.metal, -2.08 + dx, 2.218, 0.17, 0.04, 0.12, 0.27);
-  cylinder(MAT.teal, -2.08, 2.37, 0.17, 0.195, 0.30, { seg: 12, res: 5 });
-  for (const y of [2.25, 2.47]) cylinder(MAT.metal, -2.08, y, 0.17, 0.199, 0.019, { seg: 12, res: 5 });
-  cylinder(MAT.teal, -2.08, 2.535, 0.17, 0.142, 0.03, { seg: 12, res: 5 });
+  for (const dx of [-0.13, 0.13]) for (const dz of [-0.12, 0.12]) {
+    const z = 0.17 + dz;
+    const roofY = wallTop + 0.56 * (1 - (z - rearZ) / 1.5338) + 0.025;
+    box(MAT.metal, -2.08 + dx, (roofY + 2.30) / 2, z, 0.045, 2.30 - roofY, 0.045);
+  }
+  box(MAT.metal, -2.08, 2.29, 0.17, 0.37, 0.025, 0.37);
+  cylinder(MAT.teal, -2.08, 2.43, 0.17, 0.195, 0.28, { seg: 12, res: 5 });
+  for (const y of [2.315, 2.545]) cylinder(MAT.metal, -2.08, y, 0.17, 0.199, 0.019, { seg: 12, res: 5 });
+  cylinder(MAT.teal, -2.08, 2.585, 0.17, 0.142, 0.03, { seg: 12, res: 5 });
   box(MAT.teal, -2.30, 2.14, 0.17, 0.045, 0.48, 0.045);
+  box(MAT.teal, -2.25, 2.32, 0.17, 0.16, 0.045, 0.045);
   cylinder(MAT.metal, 1.47, 2.435, 0.72, 0.055, 0.27, { seg: 8, res: 5 });
   box(MAT.dark, 1.47, 2.58, 0.72, 0.17, 0.035, 0.17);
 
   // A sheltered bench in the re-entrant corner, flower pots and two small sorting bins.
   for (const x of [-2.07, -1.18]) for (const z of [0.76, 0.99]) box(MAT.teal, x, 0.21, z, 0.055, 0.42, 0.055);
-  for (const z of [0.76, 0.89, 1.02]) roundedBox(MAT.wood, -1.625, 0.45, z, 1.09, 0.055, 0.105, 0.014, { seg: 1, res: 5 });
+  roundedBox(MAT.wood, -1.625, 0.45, 0.89, 1.09, 0.055, 0.365, 0.014, { seg: 1, res: 5 });
+  for (const z of [0.825, 0.955]) box(MAT.dark, -1.625, 0.478, z, 1.02, 0.002, 0.008);
   for (const x of [-2.07, -1.18]) box(MAT.teal, x, 0.61, 0.73, 0.045, 0.42, 0.045);
   for (const y of [0.65, 0.78]) box(MAT.wood, -1.625, y, 0.73, 1.09, 0.09, 0.045);
   flowerPot(-2.48, 0.94, 1.15);
