@@ -26,7 +26,7 @@ const SPECIES = [
   { key: 'sorghastrum-nutans', korean: '인디언그라스', type: 'golden', leaf: green(.17, .64), seed: pigment(PALETTE.brass, 1.8, .96), width: .044, reach: .34, rise: .72, droop: .05, leaves: 22, head: .28, turn: .29 },
   { key: 'bouteloua-gracilis', korean: '블루그라마', type: 'comb', leaf: green(.22, .66), seed: gold(.08, .86), width: .036, reach: .43, rise: .60, droop: .13, leaves: 23, head: .16, turn: .48 },
   { key: 'bouteloua-curtipendula', korean: '사이드오츠그라마', type: 'oats', leaf: green(.04, .63), seed: gold(.48), width: .041, reach: .40, rise: .65, droop: .08, leaves: 23, head: .22, turn: -.33 },
-  { key: 'muhlenbergia-capillaris', korean: '핑크뮬리', type: 'pink', leaf: green(.08, .64), seed: pigment(mix(PALETTE.blush, PALETTE.lilac, .20), 3.1, .82), width: .030, reach: .35, rise: .62, droop: .08, leaves: 21, head: .24, turn: .03 },
+  { key: 'muhlenbergia-capillaris', korean: '핑크뮬리', type: 'pink', leaf: green(.08, .64), seed: pigment(mix(PALETTE.blush, PALETTE.lilac, .20), 3.1, .82), width: .030, reach: .35, rise: .62, droop: .08, leaves: 21, head: .27, turn: .03 },
   { key: 'muhlenbergia-rigens', korean: '디어그라스', type: 'spike', leaf: green(.09, .61), seed: gold(.02, .94), width: .035, reach: .40, rise: .70, droop: .14, leaves: 26, head: .24, turn: -.20 },
   { key: 'muhlenbergia-dubia', korean: '파인뮬리', type: 'fine', leaf: green(.29, .64), seed: gold(.19, .90), width: .025, reach: .31, rise: .74, droop: .06, leaves: 26, head: .21, turn: .39 },
 ];
@@ -97,18 +97,19 @@ function tube(m, points, radius, tile, taper = .7, segments = 4) {
     }
   }
 }
-// A smooth-normal, ten-point spindle: opaque seed, oat, or tiny pink floret.
+// Smooth-normal spindles, with five sides for rounded grains and four for florets.
 function grain(m, p, direction, length, width, tile) {
   const [side, up, axis] = frame(direction), start = m.positions.length / 3;
+  const segments = SPECIES[tile].type === 'pink' ? 4 : 5;
   const bottom = vertex(m, add(p, mul(axis, -length * .5)), mul(axis, -1), tileUV(tile, .5, 0));
-  for (let ring = 0; ring < 2; ring++) for (let k = 0; k < 4; k++) {
-    const a = k * TAU / 4, radial = add(mul(side, Math.cos(a)), mul(up, Math.sin(a)));
+  for (let ring = 0; ring < 2; ring++) for (let k = 0; k < segments; k++) {
+    const a = k * TAU / segments, radial = add(mul(side, Math.cos(a)), mul(up, Math.sin(a)));
     const point = add(add(p, mul(axis, (ring ? .22 : -.22) * length)), mul(radial, width * (ring ? .42 : .5)));
-    vertex(m, point, unit(add(radial, mul(axis, ring ? .32 : -.32))), tileUV(tile, k / 4, ring ? .73 : .27));
+    vertex(m, point, unit(add(radial, mul(axis, ring ? .32 : -.32))), tileUV(tile, k / segments, ring ? .73 : .27));
   }
   const top = vertex(m, add(p, mul(axis, length * .5)), axis, tileUV(tile, .5, 1));
-  for (let k = 0; k < 4; k++) {
-    const a = start + 1 + k, b = start + 1 + (k + 1) % 4, c = b + 4, d = a + 4;
+  for (let k = 0; k < segments; k++) {
+    const a = start + 1 + k, b = start + 1 + (k + 1) % segments, c = b + segments, d = a + segments;
     m.indices.push(bottom, b, a, a, b, c, a, c, d, top, d, c);
   }
 }
@@ -163,12 +164,12 @@ function seedhead(s, tile, at, angle, rng) {
       const a = angle + i * 2.39996, r = L * (.48 + rng() * .43);
       const end = add(at, [Math.cos(a) * r, L * (.56 + rng() * .54), Math.sin(a) * r]);
       const bend = add(mix(at, end, .53), [0, .018, 0]);
-      tube(stem, [at, bend, end], .0022, tile, .24, 3);
-      kernel(end, sub(end, at), .033, .012, i);
+      tube(stem, [at, bend, end], .0026, tile, .24, 3);
+      kernel(end, sub(end, at), .037, .015, i);
       const fork = mix(bend, end, .47);
       const side = add(fork, [Math.cos(a + 1.1) * .031, .026, Math.sin(a + 1.1) * .031]);
       tube(stem, [fork, side], .0015, tile, .23, 3);
-      kernel(side, sub(side, bend), .030, .010, i + 1);
+      kernel(side, sub(side, bend), .033, .013, i + 1);
     }
   } else if (s.type === 'golden' || s.type === 'spike') {
     const tip = point(L * .12, L);
@@ -178,8 +179,9 @@ function seedhead(s, tile, at, angle, rng) {
       const t = (i + .5) / count, a = i * 2.39996 + angle;
       const spread = (s.type === 'golden' ? .033 : .012) * Math.sin(t * Math.PI) + .004;
       const p = add(mix(at, tip, t), [Math.cos(a) * spread, .008, Math.sin(a) * spread]);
+      tube(stem, [mix(at, tip, Math.max(0, t - .06)), p], s.type === 'golden' ? .0025 : .0018, tile, .40, 3);
       kernel(p, [Math.cos(a) * .25, 1, Math.sin(a) * .25], s.type === 'golden' ? .051 : .033,
-        s.type === 'golden' ? .020 : .010, i);
+        s.type === 'golden' ? .019 : .011, i);
     }
   } else {
     tube(stem, [at, point(.009, L * .5), point(.018, L)], .0033, tile, .27);

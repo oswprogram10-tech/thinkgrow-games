@@ -218,8 +218,8 @@ function peaFlower(c, size, normal, main, alt, rng) {
   const f = frame(normal), a = rng() * TAU;
   for (const side of [-1, 1]) {
     const dir = add(mul(f.x, Math.cos(a + side * .62)), mul(f.z, Math.sin(a + side * .62)));
-    const base = add(c, mul(dir, size * .08)), tip = add(c, add(mul(dir, size * (side < 0 ? .88 : .73)), mul(f.n, size * .30)));
-    ribbon(side < 0 ? main : alt, base, tip, size * .73, 'petal', { normal: f.n, arch: size * .16, thickness: size * .06 });
+    oval(side < 0 ? main : alt, add(c, add(mul(dir, size * .27), mul(f.n, size * .12))),
+      [size * .67, size * .33, size * .29], unit(add(f.n, mul(dir, .30))), 6, 2);
   }
   oval(main, add(c, mul(f.n, size * .18)), [size * .28, size * .35, size * .26], f.n, 6, 2);
 }
@@ -358,12 +358,12 @@ function delphiniumPlant(spec, rng, wide) { spikePlant(spec, rng, wide, 'delphin
 
 function lupinePlant(spec, rng, wide) {
   const stems = wide ? 4 : 3, roots = basePoints(stems, wide, rng);
-  const fans = wide ? 7 : 6;
+  const fans = wide ? 5 : 4;
   for (let i = 0; i < fans; i++) palmLeaf(add([0, .018, 0], radial(rng() * TAU, .08 + rng() * .08, 0)), rng() * TAU, .34 + rng() * .12, .075, rng, spec, false);
   for (let i = 0; i < stems; i++) {
     const base = roots[i], a = rng() * TAU, tip = add(base, radial(a, .055, .94 + rng() * .03));
     stem(base, tip, .007, radial(a + .4, .012, .01), 0);
-    const tiers = wide ? 6 : 7;
+    const tiers = wide ? 5 : 6;
     for (let j = 0; j < tiers; j++) for (let k = 0; k < 2; k++) {
       const t = .55 + j * .057, angle = a + (k ? 1 : -1) * (.48 + rng() * .16);
       const c = add(base, radial(angle, .025 + rng() * .018, tip[1] * t));

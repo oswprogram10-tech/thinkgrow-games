@@ -1,5 +1,5 @@
 // Family-local build, original inspection, comparison, and binary budget checks.
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -41,18 +41,21 @@ if (args[0] === 'inspect') {
   const items = missing.map(s => rows.find(r => r.short.includes(s) && r.short.includes('-001-')))
     .map(r => `${r.name}@${Math.max(1.5, r.h * 2.7)}@${r.h * 0.45}=orig-bld/${r.short}.glb`);
   exec(process.execPath, ['ev.cjs', `${run}/cmp.png`, ...items], { cwd: `${scratch}/refine` });
-} else if (args[0] === 'compare' || args[0] === 'compare-extra') {
+} else if (['compare', 'compare-extra', 'compare-wide', 'compare-basic-extra'].includes(args[0])) {
   const main = ['panicum-amarum', 'schizachyrium-scoparium', 'andropogon-gerardii', 'sorghastrum-nutans', 'bouteloua-gracilis', 'muhlenbergia-capillaris'];
   const extra = ['panicum-coloratum', 'andropogon-virginicus', 'bouteloua-curtipendula', 'muhlenbergia-rigens', 'muhlenbergia-dubia'];
-  const isExtra = args[0] === 'compare-extra';
+  const isExtra = args[0].includes('extra');
+  const alternate = ['compare-wide', 'compare-basic-extra'].includes(args[0]);
+  const wide = isExtra !== alternate;
   const items = (isExtra ? extra : main).flatMap(s => {
-    const r = rows.find(r => r.short.includes(s) && r.short.includes(isExtra ? '-002-' : '-001-'));
+    const r = rows.find(r => r.short.includes(s) && r.short.includes(wide ? '-002-' : '-001-'));
     const camera = `@${Math.max(1.32, r.h * 2.7)}@${r.h * 0.46}`;
     return [`${r.name} 원본${camera}=orig-bld/${r.short}.glb`,
       `${r.name} 개선${camera}=${refined}/${basename(r.path)}`];
   });
-  exec(process.execPath, ['ev.cjs', `${run}/${isExtra ? 'cmp-extra' : 'cmp'}.png`, ...items], {
-    cwd: `${scratch}/refine`, env: { ...process.env, VIEWS: JSON.stringify([['앞', 0.55]]) },
+  const output = { compare: 'cmp', 'compare-extra': 'cmp-extra', 'compare-wide': 'cmp-wide', 'compare-basic-extra': 'cmp-basic-extra' }[args[0]];
+  exec(process.execPath, ['ev.cjs', `${run}/${output}.png`, ...items], {
+    cwd: `${scratch}/refine`, env: { ...process.env, VIEWS: JSON.stringify(alternate ? [['뒤', Math.PI + .7]] : [['앞', .55]]) },
   });
 } else if (args[0] === 'audit') {
   let maxPoints = 0, minPoints = Infinity, maxKb = 0, minKb = Infinity;
