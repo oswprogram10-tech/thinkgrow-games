@@ -88,8 +88,8 @@ export default async function make(row) {
   box(M.sage, 0, 2.80, 3.30, 7.28, 0.16, 0.425);
   box(M.trim, 0, 2.72, 3.49, 7.30, 0.10, 0.045);
   for (const x of [-3.0, -2.0, -1.0, 0, 1.0, 2.0, 3.0]) box(x % 2 ? M.cream : M.ivory, x, 2.885, 3.46, 0.46, 0.018, 0.035);
-  box(M.teal, 0, 2.91, 3.4875, 3.35, 0.40, 0.05);
-  pixel(M.atlas, 0, 2.91, 3.514, 3.20, 0.34, '+z', [0, 0, 512, 100]);
+  box(M.teal, 0, 2.91, 3.4875, 3.35, 0.42, 0.05);
+  pixel(M.atlas, 0, 2.91, 3.514, 3.20, 0.37, '+z', [0, 0, 512, 100]);
 
   // Main glass entry, with a bright lamp, brass push bar, and two low steps.
   const doorZ = frontEdge - 0.025;
@@ -111,7 +111,8 @@ export default async function make(row) {
   function frontWindow(x, rect) {
     const y = 1.47, w = 1.72, h = 1.34;
     box(M.dark, x, y, frontWall + 0.035, w + 0.16, h + 0.16, 0.08);
-    pixel(M.glass, x, y, frontWall + 0.09, w, h, '+z', rect);
+    decal(M.glass, x, y, frontWall + 0.09, w, h, '+z');
+    pixel(M.atlas, x, y - 0.08, frontWall + 0.14, w * 0.80, h * 0.70, '+z', rect);
     for (const s of [-1, 1]) box(M.trim, x + s * (w / 2 + 0.03), y, frontWall + 0.115, 0.07, h + 0.18, 0.07);
     for (const s of [-1, 1]) box(M.trim, x, y + s * (h / 2 + 0.03), frontWall + 0.115, w + 0.13, 0.07, 0.07);
     box(M.trim, x, y, frontWall + 0.14, 0.045, h, 0.04);
@@ -135,7 +136,9 @@ export default async function make(row) {
   function sideWindow(side, z, rect) {
     const x = side * 4.26, y = 1.55, w = 1.14, h = 1.08;
     box(M.dark, x, y, z, 0.09, h + 0.16, w + 0.16);
-    pixel(M.glass, side * 4.315, y, z, w, h, side > 0 ? '+x' : '-x', rect);
+    const face = side > 0 ? '+x' : '-x';
+    decal(M.glass, side * 4.315, y, z, w, h, face);
+    pixel(M.atlas, side * 4.365, y - 0.06, z, w * 0.78, h * 0.68, face, rect);
     for (const s of [-1, 1]) box(M.trim, side * 4.315, y, z + s * (w / 2 + 0.03), 0.07, h + 0.16, 0.07);
     for (const s of [-1, 1]) box(M.trim, side * 4.315, y + s * (h / 2 + 0.03), z, 0.07, 0.07, w + 0.12);
     box(M.trim, side * 4.34, y, z, 0.04, h, 0.045);
@@ -150,7 +153,8 @@ export default async function make(row) {
   function backWindow(x) {
     const y = 1.55, w = 1.18, h = 1.06;
     box(M.dark, x, y, backWall - 0.035, w + 0.16, h + 0.16, 0.08);
-    pixel(M.glass, x, y, backWall - 0.09, w, h, '-z', [0, 112, 178, 160]);
+    decal(M.glass, x, y, backWall - 0.09, w, h, '-z');
+    pixel(M.atlas, x, y - 0.06, backWall - 0.145, w * 0.78, h * 0.68, '-z', [0, 112, 178, 160]);
     for (const s of [-1, 1]) box(M.trim, x + s * (w / 2 + 0.03), y, backWall - 0.12, 0.07, h + 0.16, 0.07);
     for (const s of [-1, 1]) box(M.trim, x, y + s * (h / 2 + 0.03), backWall - 0.12, w + 0.12, 0.07, 0.07);
     box(M.trim, x, y, backWall - 0.15, 0.04, h, 0.04);
