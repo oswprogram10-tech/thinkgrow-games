@@ -20,8 +20,8 @@ const SPECIES = {
     bloom: mix(P.blush, P.lilac, 0.20), bloomAlt: mix(P.blush, P.white, 0.18), flowerSize: 0.038, layout: 0.45,
   },
   '비비추': {
-    key: 'hosta-sieboldiana', leaves: 14, clumps: 1, stems: 3, mode: 'bell-raceme', height: 0.88,
-    leafStyle: 'heart', leafWidth: 0.55, leafLength: 0.34, leafLift: 0.07, leafColor: mix(P.sage, P.mint, 0.42),
+    key: 'hosta-sieboldiana', leaves: 17, clumps: 1, stems: 3, mode: 'bell-raceme', height: 0.88,
+    leafStyle: 'heart', leafWidth: 0.62, leafLength: 0.34, leafLift: 0.07, leafColor: mix(P.sage, P.mint, 0.42),
     bloom: mix(P.lilac, P.navy, 0.40), bloomAlt: mix(P.lilac, P.sky, 0.25), flowerSize: 0.042, layout: 0.0,
   },
   '붉은바위취·휴케라': {
@@ -42,7 +42,7 @@ const SPECIES = {
   '일본앵초': {
     key: 'primula-japonica', leaves: 12, clumps: 2, stems: 3, mode: 'whorled', height: 0.94,
     leafStyle: 'wrinkled', leafWidth: 0.37, leafLength: 0.29, leafLift: 0.15, leafColor: mix(P.sage, P.mint, 0.32),
-    bloom: mix(P.blush, P.clay, 0.16), bloomAlt: mix(P.blush, P.peach, 0.24), flowerSize: 0.060, layout: 1.15,
+    bloom: mix(P.blush, P.clay, 0.28), bloomAlt: mix(P.blush, P.peach, 0.24), flowerSize: 0.060, layout: 1.15,
   },
   '피빛쥐손이풀': {
     key: 'geranium-sanguineum', leaves: 13, clumps: 2, stems: 5, mode: 'open', height: 0.83,
@@ -318,11 +318,10 @@ export default async function make(row) {
       }
     } else if (species.mode === 'whorled') {
       for (let tier = 0; tier < 3; tier++) {
-        const t = 0.60 + tier * 0.125, c = add(root, mul(sub(tip, root), t)), around = tier === 1 ? 3 : 2;
+        const t = 0.60 + tier * 0.125, c = add(root, mul(sub(tip, root), t)), around = 4;
         for (let j = 0; j < around; j++) {
-          const a = phase + j * TAU / around + tier * 0.58, reach = 0.042 + range(0, 0.018);
+          const a = phase + j * TAU / around + tier * 0.58, reach = 0.036 + range(0, 0.012);
           const flowerAt = [c[0] + Math.cos(a) * reach, c[1] + range(-0.008, 0.012), c[2] + Math.sin(a) * reach];
-          addTube(c, flowerAt, 0.0026, 5);
           addRosette(flowerAt, species.flowerSize * range(0.88, 1.12), bloomMat, phase + j, [0.10 * Math.cos(a), 0.88, 0.10 * Math.sin(a)], 5, true);
         }
       }
