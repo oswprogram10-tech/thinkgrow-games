@@ -1,214 +1,254 @@
-import { box, roundedBox, cylinder, decal } from '../../kit.mjs';
+// Original massing: cream lobby podium, three floors of sea-glass tower,
+// flat parapet roofs and a broad, post-supported coral entrance canopy.
+import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import {
-  PALETTE,
-  concreteTexture,
-  glassTexture,
-  labelTexture,
-  paintTexture,
-  plasterTexture,
-  roofTexture,
+  PALETTE as P, WOODS, plasterTexture, concreteTexture,
+  glassTexture, paintTexture, woodTexture, drawing,
 } from '../../style.mjs';
+
+const rgb = (color) => `rgb(${color.join(',')})`;
+const text = (value, x, y, size, color) =>
+  `<text x="${x}" y="${y}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${size}" fill="${rgb(color)}">${value}</text>`;
+
+function hotelAtlas() {
+  const c = Object.fromEntries(Object.entries(P).map(([key, color]) => [key, rgb(color)]));
+  const room = (x, curtain, lampSide) => `<g transform="translate(${x},64)">
+    <rect width="128" height="96" fill="${c.sky}"/>
+    <path d="M5 1H25L18 70H5ZM123 1H105L111 70H123Z" fill="${rgb(curtain)}"/>
+    <path d="M9 8H17M13 8V64M115 8V64" fill="none" stroke="${c.sand}" stroke-width="2"/>
+    <rect x="31" y="45" width="68" height="30" rx="3" fill="${c.sand}"/>
+    <rect x="26" y="62" width="78" height="25" rx="5" fill="${c.ivory}"/>
+    <rect x="32" y="58" width="27" height="11" rx="4" fill="${c.white}"/>
+    <rect x="70" y="58" width="27" height="11" rx="4" fill="${c.white}"/>
+    <path d="M29 79H102V89H29Z" fill="${c.teal}"/>
+    <path d="M${lampSide ? 107 : 20} 44V68" stroke="${c.brass}" stroke-width="3"/>
+    <path d="M${lampSide ? 98 : 11} 27H${lampSide ? 116 : 29}L${lampSide ? 120 : 33} 45H${lampSide ? 94 : 7}Z" fill="${c.butter}"/>
+    <path d="M36 0L89 96M62 0L115 96" stroke="${c.ivory}" opacity=".24" stroke-width="5"/>
+  </g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">
+    <rect width="256" height="256" fill="${c.ivory}"/>
+    <rect width="256" height="64" rx="5" fill="${c.navy}"/>
+    <rect x="3" y="3" width="250" height="58" rx="4" fill="none" stroke="${c.brass}" stroke-width="2"/>
+    ${text('비즈니스호텔', 128, 35, 31, P.ivory)}
+    ${text('BUSINESS HOTEL  ·  24H', 128, 53, 11, P.butter)}
+    ${room(0, P.ivory, false)}${room(128, P.peach, true)}
+    <g transform="translate(0,160)"><rect width="128" height="48" fill="${c.teal}"/>
+      ${text('프런트 · 24H', 64, 22, 15, P.ivory)}${text('CHECK-IN', 64, 40, 12, P.ivory)}</g>
+    <g transform="translate(128,160)"><rect width="64" height="48" fill="${c.navy}"/>
+      <rect x="2" y="2" width="60" height="44" rx="4" fill="none" stroke="${c.brass}" stroke-width="2"/>
+      ${text('17', 32, 35, 31, P.ivory)}</g>
+    <g transform="translate(192,160)"><rect width="64" height="48" fill="${c.teal}"/>
+      ${text('비상구', 32, 24, 15, P.ivory)}${text('EXIT', 32, 42, 11, P.ivory)}</g>
+    <g transform="translate(0,208)"><rect width="128" height="48" fill="${c.sky}"/>
+      <rect x="9" y="18" width="64" height="21" rx="2" fill="${c.sand}"/>
+      <rect x="8" y="16" width="67" height="4" fill="${c.ivory}"/>
+      <rect x="31" y="5" width="19" height="12" rx="2" fill="${c.charcoal}"/>
+      <path d="M40 15V19" stroke="${c.steel}" stroke-width="2"/>
+      <rect x="87" y="20" width="30" height="20" rx="4" fill="${c.clay}"/>
+      <path d="M91 22V11H112V22" fill="none" stroke="${c.clay}" stroke-width="7"/>
+      <path d="M2 0L50 48M58 0L106 48" stroke="${c.ivory}" stroke-width="3" opacity=".25"/></g>
+    <g transform="translate(128,208)"><rect width="64" height="48" fill="${c.teal}"/>
+      ${text('분리수거', 32, 28, 13, P.ivory)}</g>
+    <g transform="translate(192,208)"><rect width="64" height="48" fill="${c.ivory}"/>
+      ${text('주차 안내', 32, 22, 13, P.navy)}${text('→', 32, 42, 23, P.navy)}</g>
+  </svg>`;
+}
 
 export default async function make(row) {
   const { w: W, d: D, h: H } = row;
   const textures = [
-    await plasterTexture(PALETTE.cream, { seed: 117, size: 256 }),
-    await concreteTexture(PALETTE.sand, { seed: 119, size: 256 }),
-    await glassTexture({ tint: [156, 194, 202], curtain: PALETTE.ivory, seed: 117, size: 128 }),
-    await paintTexture([120, 178, 176], { seed: 117, size: 256, chips: 0.985 }),
-    await roofTexture([92, 104, 112], { rows: 8, seed: 117, size: 256 }),
-    await labelTexture([
-      { text: '비즈니스호텔', size: 48, color: '#fffaf0' },
-      { text: 'BUSINESS HOTEL  ·  24H', size: 19, color: '#f2d99f' },
-    ], { width: 512, height: 128, paper: '#527f7e', border: '#ead6a6', radius: 8, out: [512, 128] }),
+    await plasterTexture(P.cream, { seed: 117, size: 256 }),
+    await concreteTexture(P.sand, { seed: 217, size: 128 }),
+    await glassTexture({ tint: P.sky, curtain: P.ivory, seed: 317, size: 128 }),
+    await paintTexture(P.teal, { seed: 417, size: 128, chips: 1 }),
+    await woodTexture(WOODS.oak, { seed: 517, size: 128, marks: false }),
+    await drawing(hotelAtlas(), 256, 256),
   ];
   const materials = [
-    { name: 'warm ivory render', color: [1, 1, 1, 1], texture: 0 },
-    { name: 'sandstone and paving', color: [1, 1, 1, 1], texture: 1 },
-    { name: 'hotel glazing', color: [1, 1, 1, 1], texture: 2 },
-    { name: 'painted teal', color: [1, 1, 1, 1], texture: 3 },
-    { name: 'charcoal roof', color: [1, 1, 1, 1], texture: 4 },
-    { name: 'hotel sign', color: [1, 1, 1, 1], texture: 5 },
-    { name: 'ivory trim', color: [...PALETTE.ivory.map((v) => v / 255), 1] },
-    { name: 'soft coral canopy', color: [...PALETTE.clay.map((v) => v / 255), 1] },
-    { name: 'birch wood', color: [...PALETTE.sand.map((v) => v / 255), 1] },
-    { name: 'brass details', color: [...PALETTE.brass.map((v) => v / 255), 1] },
-    { name: 'warm room light', color: [...PALETTE.butter.map((v) => v / 255), 1] },
-    { name: 'deep teal', color: [...PALETTE.navy.map((v) => v / 255), 1] },
-    { name: 'sage foliage', color: [...PALETTE.sage.map((v) => v / 255), 1] },
-    { name: 'steel hardware', color: [...PALETTE.steel.map((v) => v / 255), 1] },
+    { name: 'cream rendered walls', texture: 0 },
+    { name: 'sandstone sills and paving', texture: 1 },
+    { name: 'opaque sky glass', texture: 2 },
+    { name: 'sea-glass teal cladding', texture: 3 },
+    { name: 'oak canopy posts and bench', texture: 4 },
+    { name: 'Korean signs and opaque room drawings', texture: 5 },
   ];
-  const M = {
-    wall: 0, stone: 1, glass: 2, teal: 3, roof: 4, sign: 5,
-    ivory: 6, coral: 7, wood: 8, brass: 9, light: 10, dark: 11, leaf: 12, steel: 13,
-  };
-
-  const zf = D / 2, xb = W / 2;
-  const makeWindow = (face, u, y, width, height, sill = true) => {
-    const isFront = face === 'front', isBack = face === 'back';
-    const side = face === 'right' || face === 'left';
-    const sign = face === 'right' || isFront ? 1 : -1;
-    const ground = y < 2.7;
-    const wall = ground
-      ? side ? (W - 0.38) / 2 : (D - 0.56) / 2
-      : side ? 2.72 : 2.53;
-    const normal = side ? [sign, 0, 0] : [0, 0, sign];
-    const at = (du, dy, depth = 0.045) => side
-      ? [sign * (wall + depth), y + dy, u + du]
-      : [u + du, y + dy, sign * (wall + depth)];
-    const horizontal = (du, dy, w, hh, depth = 0.11, mat = M.ivory) => {
-      const p = at(du, dy, 0.075);
-      box(mat, p[0], p[1], p[2], side ? depth : w, hh, side ? w : depth);
-    };
-    const pane = at(0, 0, 0.045);
-    box(M.glass, pane[0], pane[1], pane[2], side ? 0.055 : width, height, side ? width : 0.055);
-    const rail = 0.055;
-    for (const s of [-1, 1]) {
-      const p = at(s * (width / 2 + rail / 2), 0, 0.095);
-      box(M.ivory, p[0], p[1], p[2], side ? 0.11 : rail, height + rail * 2, side ? rail : 0.11);
-    }
-    for (const s of [-1, 1]) horizontal(0, s * (height / 2 + rail / 2), width + rail * 2, rail);
-    const mullion = at(0, 0, 0.115);
-    box(M.ivory, mullion[0], mullion[1], mullion[2], side ? 0.12 : 0.035, height, side ? 0.035 : 0.12);
-    if (sill) {
-      const p = at(0, -height / 2 - 0.11, 0.13);
-      box(M.stone, p[0], p[1], p[2], side ? 0.26 : width + 0.24, 0.12, side ? width + 0.24 : 0.26);
-    }
-    if (isFront || isBack) {
-      const p = at(width * 0.31, -height * 0.27, 0.13);
-      box(M.light, p[0], p[1], p[2], 0.12, 0.14, 0.035);
-    }
-    return { normal, at, horizontal };
-  };
-
-  const makeAc = (face, u, y) => {
-    if (face === 'right' || face === 'left') {
-      const s = face === 'right' ? 1 : -1;
-      const outer = y < 2.7 ? (W - 0.38) / 2 : 2.72;
-      box(M.steel, s * (outer - 0.04), y - 0.28, u, 0.13, 0.08, 0.72);
-      roundedBox(M.ivory, s * (outer + 0.07), y, u, 0.2, 0.5, 0.76, 0.035, { seg: 2, res: 0.25 });
-      box(M.steel, s * (outer + 0.174), y, u, 0.025, 0.34, 0.52);
-      for (let k = 0; k < 4; k++) box(M.steel, s * (outer + 0.19), y - 0.12 + k * 0.08, u, 0.02, 0.018, 0.42);
-    } else {
-      const s = face === 'back' ? -1 : 1, outer = y < 2.7 ? (D - 0.56) / 2 : 2.53;
-      box(M.steel, u, y - 0.28, s * (outer - 0.04), 0.72, 0.08, 0.13);
-      roundedBox(M.ivory, u, y, s * (outer + 0.07), 0.76, 0.5, 0.2, 0.035, { seg: 2, res: 0.25 });
-      box(M.steel, u, y, s * (outer + 0.174), 0.52, 0.34, 0.025);
-      for (let k = 0; k < 4; k++) box(M.steel, u - 0.18 + k * 0.12, y, s * (outer + 0.19), 0.018, 0.34, 0.02);
-    }
-  };
-
-  const makePipe = (x, z) => {
-    cylinder(M.steel, x, 1.5, z, 0.045, 2.95, { seg: 8, res: 1 });
-    for (const y of [0.24, 2.7]) box(M.stone, x, y, z, 0.14, 0.07, 0.14);
-  };
-
-  const pot = (x, z, flower) => {
-    roundedBox(M.stone, x, 0.28, z, 0.42, 0.48, 0.42, 0.055, { seg: 2, res: 0.25 });
-    box(M.wood, x, 0.51, z, 0.46, 0.07, 0.46);
-    roundedBox(M.leaf, x, 0.72, z, 0.36, 0.38, 0.34, 0.12, { seg: 2, res: 0.2 });
-    box(flower, x - 0.1, 0.93, z, 0.11, 0.1, 0.11);
-    box(M.light, x + 0.08, 0.88, z + 0.04, 0.09, 0.09, 0.09);
-  };
-
-  // A shallow stone plinth sets the original footprint and the cream lobby podium.
-  box(M.stone, 0, 0.08, 0, W, 0.16, D, { uv: 1.3, res: 0.8 });
-  box(M.wall, 0, 1.48, 0, W - 0.38, 2.48, D - 0.56, { uv: 1.4, res: 0.55 });
-  box(M.stone, 0, 0.34, 0, W - 0.28, 0.2, D - 0.42);
-  box(M.ivory, 0, 2.72, 0, W - 0.32, 0.16, D - 0.46);
-
-  // The dark flat deck and pale rim preserve the hotel's broad podium roof.
-  box(M.roof, 0, 2.88, 0, W - 0.12, 0.16, D - 0.12, { uv: 1.4, res: 0.8 });
-  box(M.ivory, 0, 2.99, zf - 0.12, W - 0.12, 0.14, 0.16);
-  box(M.ivory, 0, 2.99, -zf + 0.12, W - 0.12, 0.14, 0.16);
-  box(M.ivory, xb - 0.12, 2.99, 0, 0.16, 0.14, D - 0.36);
-  box(M.ivory, -xb + 0.12, 2.99, 0, 0.16, 0.14, D - 0.36);
-
-  // Sea-glass tower with the original two broad horizontal floor bands.
-  const towerBottom = 3.03, towerTop = 7.02;
-  box(M.teal, 0, (towerBottom + towerTop) / 2, 0, 5.44, towerTop - towerBottom, 5.06, { uv: 1.2, res: 0.6 });
-  box(M.ivory, 0, 5.02, 2.57, 5.5, 0.14, 0.1);
-  box(M.ivory, 0, 5.02, -2.57, 5.5, 0.14, 0.1);
-  box(M.ivory, 2.75, 5.02, 0, 0.1, 0.14, 5.16);
-  box(M.ivory, -2.75, 5.02, 0, 0.1, 0.14, 5.16);
-  box(M.ivory, 0, 6.99, 0, 5.56, 0.12, 5.18);
-
-  const frontRows = [4.38, 5.9];
-  for (const y of frontRows) for (const x of [-1.92, -0.64, 0.64, 1.92]) makeWindow('front', x, y, 0.98, 1.14, true);
-  for (const y of frontRows) for (const z of [-1.7, 0, 1.7]) {
-    makeWindow('right', z, y, 1.02, 1.14, true);
-    makeWindow('left', z, y, 1.02, 1.14, true);
+  const M = { wall: 0, stone: 1, glass: 2, teal: 3, wood: 4, atlas: 5 };
+  for (const [name, palette] of Object.entries({
+    ivory: 'ivory', coral: 'clay', brass: 'brass', light: 'butter',
+    dark: 'navy', leaf: 'sage', steel: 'steel', roof: 'charcoal', mint: 'mint',
+  })) {
+    M[name] = materials.length;
+    materials.push({ name, color: [...P[palette].map((v) => v / 255), 1] });
   }
-  for (const y of frontRows) for (const x of [-1.65, 0, 1.65]) makeWindow('back', x, y, 1.1, 1.14, true);
 
-  // Front hotel plaque, framed rather than attached as a floating label.
-  box(M.dark, 0, 3.48, 2.59, 3.62, 0.62, 0.12);
-  box(M.ivory, 0, 3.48, 2.66, 3.5, 0.54, 0.035);
-  decal(M.sign, 0, 3.48, 2.682, 3.46, 0.5, 'front');
-
-  // Lobby windows and the slightly projecting, glazed entrance vestibule.
-  makeWindow('front', -2.12, 1.43, 1.38, 1.5, true);
-  makeWindow('front', 2.12, 1.43, 1.38, 1.5, true);
-  const doorZ = zf - 0.345;
-  box(M.ivory, 0, 1.28, doorZ, 1.54, 2.26, 0.16);
-  box(M.teal, 0, 1.28, doorZ + 0.09, 1.36, 2.08, 0.045);
-  box(M.glass, 0, 1.51, doorZ + 0.12, 1.22, 1.45, 0.035);
-  box(M.ivory, 0, 0.99, doorZ + 0.15, 0.04, 1.03, 0.055);
-  box(M.ivory, -0.31, 1.48, doorZ + 0.16, 0.025, 1.28, 0.05);
-  box(M.brass, 0.43, 1.19, doorZ + 0.17, 0.045, 0.38, 0.045);
-  box(M.brass, 0.43, 1.19, doorZ + 0.2, 0.08, 0.045, 0.055);
-  box(M.stone, 0, 0.2, doorZ + 0.08, 1.75, 0.16, 0.46);
-  box(M.ivory, 0, 0.1, doorZ + 0.16, 1.92, 0.16, 0.3);
-  box(M.wood, -0.92, 1.88, zf - 0.14, 0.15, 0.3, 0.12);
-  box(M.light, -0.92, 1.9, zf - 0.065, 0.09, 0.19, 0.035);
-  box(M.wood, 0.92, 1.88, zf - 0.14, 0.15, 0.3, 0.12);
-  box(M.light, 0.92, 1.9, zf - 0.065, 0.09, 0.19, 0.035);
-  box(M.dark, 0.88, 1.16, zf + 0.035, 0.22, 0.3, 0.05);
-  box(M.light, 0.88, 1.16, zf + 0.065, 0.12, 0.14, 0.025);
-
-  // Coral entrance canopy, slim birch supports, room number and planted edge.
-  box(M.coral, 0, 2.52, 2.78, 4.66, 0.18, 0.6);
-  box(M.ivory, 0, 2.41, 3.02, 4.68, 0.06, 0.08);
-  for (const x of [-2.04, 2.04]) {
-    box(M.wood, x, 1.3, 2.93, 0.13, 2.48, 0.13);
-    box(M.ivory, x, 0.17, 2.93, 0.3, 0.12, 0.3);
-  }
-  box(M.dark, 1.28, 1.94, 2.846, 0.58, 0.34, 0.06);
-  box(M.brass, 1.28, 1.94, 2.881, 0.5, 0.26, 0.02);
-  box(M.dark, 1.28, 1.94, 2.895, 0.42, 0.2, 0.018);
-  // Segmented numerals on the entrance plate: 17.
-  const segment = (x, y, w, hh) => box(M.ivory, x, y, 2.908, w, hh, 0.018);
-  const digit = (x, value) => {
-    const sets = { 1: ['b', 'c'], 7: ['a', 'b', 'c'] }[value];
-    if (sets.includes('a')) segment(x, 2.02, 0.12, 0.025);
-    if (sets.includes('g')) segment(x, 1.94, 0.12, 0.025);
-    if (sets.includes('d')) segment(x, 1.86, 0.12, 0.025);
-    if (sets.includes('f')) segment(x - 0.05, 1.99, 0.022, 0.07);
-    if (sets.includes('b')) segment(x + 0.05, 1.99, 0.022, 0.07);
-    if (sets.includes('e')) segment(x - 0.05, 1.89, 0.022, 0.07);
-    if (sets.includes('c')) segment(x + 0.05, 1.89, 0.022, 0.07);
+  const hx = W / 2, hz = D / 2;
+  const podium = { x: 3.19, front: 1.585, back: -2.835 };
+  const tower = { x: 2.648, front: 1.126, back: -2.676 };
+  const towerZ = (tower.front + tower.back) / 2;
+  const orient = (face, u, y, depth, w, h, thickness, mat) => {
+    if (face === '+x' || face === '-x') return box(mat, (face === '+x' ? 1 : -1) * depth, y, u, thickness, h, w);
+    return box(mat, u, y, (face === '+z' ? 1 : -1) * depth, w, h, thickness);
   };
-  digit(1.17, 1);
-  digit(1.39, 7);
-  for (const x of [-2.72, 2.72]) pot(x, 2.72, x < 0 ? M.coral : M.light);
+  const plaque = (face, u, y, depth, w, h, region) => {
+    const part = face === '+x' || face === '-x'
+      ? decal(M.atlas, (face === '+x' ? 1 : -1) * depth, y, u, w, h, face)
+      : decal(M.atlas, u, y, (face === '+z' ? 1 : -1) * depth, w, h, face);
+    const [x, top, width, height] = region;
+    for (let i = 0; i < part.uvs.length; i += 2) {
+      part.uvs[i] = (x + part.uvs[i] * width) / 256;
+      part.uvs[i + 1] = (top + part.uvs[i + 1] * height) / 256;
+    }
+    return part;
+  };
+  const glass = (face, u, y, depth, w, h) => {
+    if (face === '+x' || face === '-x') return decal(M.glass, (face === '+x' ? 1 : -1) * depth, y, u, w, h, face);
+    return decal(M.glass, u, y, (face === '+z' ? 1 : -1) * depth, w, h, face);
+  };
+  const window = (face, u, y, w, h, { ground = false, room = -1, mullion = true } = {}) => {
+    const body = ground ? podium : tower;
+    const wall = face === '+x' || face === '-x' ? body.x : face === '+z' ? body.front : -body.back;
+    orient(face, u, y, wall + 0.042, w + 0.12, h + 0.12, 0.10, M.ivory);
+    glass(face, u, y, wall + 0.094, w, h);
+    if (room >= 0) plaque(face, u, y - h * 0.15, wall + 0.097, w * 0.82, h * 0.61, [room ? 128 : 0, 64, 128, 96]);
+    if (ground && room === -2) plaque(face, u, y - h * 0.12, wall + 0.097, w * 0.91, h * 0.45, [0, 208, 128, 48]);
+    if (mullion) orient(face, u, y, wall + 0.112, 0.035, h, 0.035, M.ivory);
+    orient(face, u, y - h / 2 - 0.10, wall + 0.07, w + 0.23, 0.10, 0.21, M.stone);
+  };
+  const lamp = (x, y, z) => {
+    box(M.dark, x, y, z - 0.035, 0.16, 0.3, 0.07);
+    roundedBox(M.light, x, y, z + 0.025, 0.12, 0.23, 0.08, 0.02, { seg: 1, res: 1 });
+    box(M.brass, x, y + 0.14, z + 0.01, 0.19, 0.04, 0.15);
+  };
+  const downpipe = (x, z, bottom, top) => {
+    cylinder(M.steel, x, (bottom + top) / 2, z, 0.034, top - bottom, { seg: 6, res: 5 });
+    for (const y of [bottom + 0.2, top - 0.22]) box(M.steel, x, y, z, 0.11, 0.045, 0.10);
+  };
+  const plant = (x, z, flowers = false) => {
+    roundedBox(M.stone, x, 0.34, z, 0.43, 0.44, 0.43, 0.04, { seg: 1, res: 1 });
+    box(M.roof, x, 0.557, z, 0.35, 0.025, 0.35);
+    for (const [dx, dy] of [[-0.09, 0.1], [0.09, 0], [0, 0.22]]) {
+      cylinder(M.leaf, x + dx, 0.71 + dy, z, 0.105, 0.27, { seg: 6, res: 1 });
+      if (flowers) box(M.coral, x + dx, 0.85 + dy, z, 0.09, 0.08, 0.09);
+    }
+  };
+  const ac = (x, y) => {
+    const wall = -podium.back;
+    box(M.steel, x, y - 0.28, -wall - 0.11, 0.75, 0.06, 0.24);
+    roundedBox(M.ivory, x, y, -wall - 0.12, 0.76, 0.46, 0.22, 0.025, { seg: 1, res: 1 });
+    cylinder(M.dark, x - 0.13, y, -wall - 0.235, 0.16, 0.018, { axis: 'z', seg: 10, res: 1 });
+    for (let k = 0; k < 4; k++) box(M.steel, x - 0.13, y - 0.12 + k * 0.08, -wall - 0.25, 0.30, 0.015, 0.014);
+    for (const xx of [x - 0.26, x + 0.26]) box(M.steel, xx, y - 0.21, -wall - 0.02, 0.05, 0.24, 0.07);
+    box(M.ivory, x + 0.29, y - 0.37, -wall - 0.04, 0.035, 0.30, 0.04);
+  };
 
-  // Side hotel windows, compact condensers and downpipes; rear service glazing.
-  for (const side of ['right', 'left']) {
-    makeWindow(side, -1.8, 1.55, 1.05, 1.22, true);
-    makeWindow(side, 0, 1.55, 1.05, 1.22, true);
-    makeWindow(side, 1.8, 1.55, 1.05, 1.22, true);
-    makeAc(side, -0.9, 1.62);
-    makePipe(side === 'right' ? 3.22 : -3.22, 2.7);
-    makePipe(side === 'right' ? 3.22 : -3.22, -2.7);
+  // Exactly the catalog boundary, with the original recessed lobby behind the veranda.
+  box(M.stone, 0, 0.06, 0, W, 0.12, D, { uv: 1.4 });
+  roundedBox(M.wall, 0, 1.33, -0.625, 6.38, 2.30, 4.42, 0.045, { seg: 1, res: 1, uv: 1.3 });
+  box(M.stone, 0, 0.20, -0.625, 6.53, 0.16, 4.57, { uv: 1.2 });
+  box(M.ivory, 0, 2.48, -0.625, 6.65, 0.12, 4.67);
+  box(M.roof, 0, 2.59, -0.625, 6.68, 0.12, 4.72, { res: 1 });
+  for (const x of [-hx + 0.05, hx - 0.05]) box(M.ivory, x, 2.64, -0.625, 0.10, 0.24, 4.82);
+  for (const z of [-3.035, 1.785]) box(M.ivory, 0, 2.64, z, 6.78, 0.24, 0.10);
+
+  box(M.teal, 0, 4.795, towerZ, 5.296, 4.35, 3.802, { res: 0.9, uv: 1.2 });
+  for (const y of [2.64, 4.11, 5.56, 7.01]) {
+    box(M.ivory, 0, y, towerZ, 5.42, 0.09, 3.93);
   }
-  makeWindow('back', -1.95, 1.52, 1.35, 1.35, true);
-  makeWindow('back', 1.95, 1.52, 1.35, 1.35, true);
-  makeAc('back', 0, 1.42);
-  box(M.roof, 0, 7.09, -1.1, 3.7, 0.12, 3.3);
-  roundedBox(M.stone, -1.28, 7.1, -1.25, 0.78, 0.28, 0.7, 0.08, { seg: 3, res: 0.2 });
-  cylinder(M.steel, -1.28, 7.225, -1.25, 0.16, 0.04, { seg: 10, res: 0.1 });
-  cylinder(M.steel, 1.05, 7.13, -1.22, 0.13, 0.22, { seg: 8, res: 0.5 });
-  cylinder(M.dark, 1.05, 7.23, -1.22, 0.18, 0.04, { seg: 8, res: 0.1 });
+  // Twelve front guest-room panes retain the original three-storey glass grid.
+  for (const [floor, y] of [3.37, 4.82, 6.27].entries()) {
+    for (const [column, x] of [-1.9, -0.63, 0.63, 1.9].entries()) {
+      window('+z', x, y, 1.04, 1.11, { room: (floor + column) % 2, mullion: false });
+    }
+    for (const face of ['+x', '-x']) for (const [i, z] of [-1.65, 0.10].entries()) {
+      window(face, z, y, 1.18, 1.11, { room: (i + floor) % 2, mullion: false });
+    }
+    for (const x of [-1.7, 0, 1.7]) window('-z', x, y, 1.12, 1.11, { mullion: false });
+  }
+  box(M.roof, 0, 7.035, towerZ, 5.50, 0.13, 4.05);
+  for (const x of [-2.848, 2.848]) box(M.ivory, x, H - 0.14, towerZ, 0.10, 0.28, 4.202);
+  for (const z of [1.326, -2.876]) box(M.ivory, 0, H - 0.14, z, 5.696, 0.28, 0.10);
+  // Low roof ventilation caps stay below the original parapet silhouette.
+  for (const x of [-1.3, 1.15]) {
+    box(M.steel, x, 7.14, -1.4, 0.44, 0.20, 0.4);
+    box(M.dark, x, 7.23, -1.4, 0.54, 0.04, 0.48);
+    for (let k = 0; k < 3; k++) box(M.roof, x, 7.12 + k * 0.035, -1.194, 0.31, 0.012, 0.012);
+  }
 
-  return { materials, textures, bake: { rays: 48, far: 0.8, strength: 0.5 } };
+  // Lobby glazing and a fully supported vestibule lead to the +z entry marker.
+  for (const x of [-2.16, 2.16]) window('+z', x, 1.30, 1.28, 1.48, { ground: true, room: -2 });
+  for (const face of ['+x', '-x']) for (const z of [-1.85, -0.10]) window(face, z, 1.40, 1.12, 1.22, { ground: true });
+  box(M.teal, 0, 1.13, 2.25, 1.48, 1.98, 1.32);
+  for (const face of ['+x', '-x']) {
+    glass(face, 2.25, 1.19, 0.746, 1.18, 1.64);
+    orient(face, 2.25, 1.19, 0.758, 0.045, 1.64, 0.04, M.ivory);
+    box(M.ivory, (face === '+x' ? 1 : -1) * 0.74, 2.07, 2.25, 0.08, 0.11, 1.4);
+  }
+  // The catalog portal is 0.15 m beyond +D/2; the door meets its approach at the edge.
+  const doorX = row.entrance?.x ?? 0;
+  const doorZ = hz - 0.057;
+  box(M.ivory, doorX, 1.18, doorZ - 0.04, 1.47, 1.94, 0.09);
+  glass('+z', doorX, 1.18, doorZ + 0.007, 1.30, 1.78);
+  box(M.ivory, doorX, 1.18, doorZ + 0.02, 0.04, 1.78, 0.025);
+  for (const x of [-0.13, 0.13]) {
+    box(M.brass, doorX + x, 1.07, doorZ + 0.037, 0.028, 0.30, 0.035);
+    for (const y of [0.94, 1.20]) box(M.brass, doorX + x, y, doorZ + 0.024, 0.04, 0.035, 0.05);
+  }
+  plaque('+z', doorX, 1.64, doorZ + 0.014, 0.96, 0.31, [0, 160, 128, 48]);
+  box(M.stone, 0, 0.16, hz - 0.26, 1.82, 0.08, 0.52);
+  box(M.ivory, 0, 0.23, hz - 0.20, 1.56, 0.06, 0.40);
+  box(M.dark, 0, 0.266, hz - 0.28, 1.19, 0.012, 0.24);
+
+  // The original generous coral canopy now carries the readable hotel name.
+  roundedBox(M.coral, 0, 2.22, 2.31, 4.666, 0.16, 1.55, 0.045, { seg: 1, res: 1 });
+  box(M.ivory, 0, 2.12, 2.995, 4.52, 0.06, 0.08);
+  for (const x of [-2.133, 2.133]) {
+    box(M.wood, x, 1.16, 2.985, 0.10, 2.08, 0.10, { uv: 0.8 });
+    box(M.stone, x, 0.18, 2.985, 0.22, 0.12, 0.20);
+    box(M.wood, x, 1.94, 2.82, 0.07, 0.07, 0.36);
+  }
+  roundedBox(M.ivory, 0, 2.50, hz - 0.065, 3.96, 0.60, 0.10, 0.04, { seg: 1, res: 1 });
+  plaque('+z', 0, 2.50, hz - 0.012, 3.85, 0.52, [0, 0, 256, 64]);
+  for (const x of [-1.9, 1.9]) lamp(x, 1.92, 1.72);
+  box(M.dark, 1.09, 1.68, 1.655, 0.47, 0.35, 0.10);
+  plaque('+z', 1.09, 1.68, 1.708, 0.43, 0.30, [128, 160, 64, 48]);
+  box(M.ivory, 1.09, 1.11, 1.665, 0.15, 0.22, 0.09);
+  box(M.dark, 1.09, 1.14, 1.717, 0.075, 0.06, 0.025);
+
+  // A small waiting bench, planters and a bin sit on the sheltered veranda.
+  for (const z of [2.05, 2.19, 2.33]) box(M.wood, -1.61, 0.56, z, 1.05, 0.055, 0.115, { uv: 0.5 });
+  for (const x of [-1.99, -1.23]) {
+    box(M.dark, x, 0.34, 2.18, 0.07, 0.44, 0.34);
+    box(M.dark, x, 0.75, 1.98, 0.045, 0.48, 0.045);
+  }
+  for (const y of [0.73, 0.90]) box(M.wood, -1.61, y, 1.98, 1.05, 0.13, 0.04, { uv: 0.6 });
+  plant(-2.78, 2.50, true);
+  plant(2.73, 2.48, false);
+  roundedBox(M.teal, 2.75, 0.44, 1.91, 0.37, 0.62, 0.36, 0.035, { seg: 1, res: 1 });
+  box(M.dark, 2.75, 0.77, 1.91, 0.4, 0.07, 0.39);
+  plaque('+z', 2.75, 0.48, 2.094, 0.30, 0.23, [128, 208, 64, 48]);
+
+  // Service rear: emergency door, useful opaque windows, paired condensers and drains.
+  window('-z', -2.14, 1.44, 1.13, 1.25, { ground: true });
+  window('-z', 2.14, 1.44, 1.13, 1.25, { ground: true });
+  orient('-z', 0, 1.13, 2.877, 1.05, 1.98, 0.08, M.ivory);
+  orient('-z', 0, 1.13, 2.923, 0.90, 1.83, 0.025, M.teal);
+  orient('-z', 0, 1.19, 2.942, 0.75, 0.04, 0.035, M.steel);
+  plaque('-z', 0, 2.22, 2.878, 0.62, 0.27, [192, 160, 64, 48]);
+  box(M.stone, 0, 0.16, -2.93, 1.24, 0.08, 0.30);
+  ac(-1.16, 2.02);
+  ac(1.16, 2.02);
+  for (const x of [-3.235, 3.235]) {
+    downpipe(x, -2.78, 0.15, 2.61);
+    downpipe(x, 1.52, 0.15, 2.61);
+  }
+  for (const x of [-2.70, 2.70]) downpipe(x, -2.62, 2.67, 7.01);
+
+  // A squat Korean roof tank rests on the podium's side service ledge.
+  box(M.stone, 3.02, 2.73, -1.89, 0.46, 0.16, 0.62);
+  cylinder(M.steel, 3.02, 3.08, -1.89, 0.20, 0.54, { seg: 10, res: 1 });
+  for (const y of [2.86, 3.27]) cylinder(M.ivory, 3.02, y, -1.89, 0.212, 0.035, { seg: 10, res: 1 });
+  cylinder(M.steel, 3.02, 3.37, -1.89, 0.075, 0.05, { seg: 8, res: 1 });
+  box(M.steel, 3.12, 2.92, -1.72, 0.04, 0.36, 0.04);
+
+  return { materials, textures, bake: { rays: 48, far: 0.8, strength: 0.48 } };
 }

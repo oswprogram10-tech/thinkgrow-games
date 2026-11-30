@@ -148,9 +148,9 @@ export default async function make(row) {
   for (const z of [-D / 2 + 0.026, D / 2 - 0.026]) B('steel', 0, 2.655, z, W - 0.08, 0.06, 0.052);
   for (const x of [-2.50, 2.50]) {
     C('steel', x, 1.33, -2.405, 0.034, 2.52);
-    C('steel', x, 2.575, -2.47, 0.034, 0.16, { axis: 'z' });
+    C('steel', x, 2.61, -2.47, 0.034, 0.16, { axis: 'z' });
     C('steel', x, 0.085, -2.46, 0.034, 0.14, { axis: 'z' });
-    for (const y of [0.5, 1.55, 2.42]) B('grey', x, y, -2.381, 0.10, 0.034, 0.065);
+    for (const y of [0.5, 1.55, 2.42]) B('grey', x - Math.sign(x) * 0.035, y, -2.365, 0.12, 0.034, 0.115);
   }
   // A small mushroom exhaust sits through a flashing on the rear roof slope.
   B('steel', 1.23, 3.075, -0.92, 0.31, 0.035, 0.29);
@@ -188,6 +188,7 @@ export default async function make(row) {
   B('ivory', ex, 1.998, ez + 0.022, 0.76, 0.04, 0.024);
   B('brass', ex + 0.28, 1.10, ez + 0.055, 0.028, 0.30, 0.028);
   B('brass', ex + 0.23, 1.10, ez + 0.070, 0.15, 0.027, 0.027);
+  for (const y of [0.99, 1.21]) B('brass', ex + 0.28, y, ez + 0.030, 0.037, 0.037, 0.075);
   A('open', ex - 0.03, 1.77, ez + 0.026, 0.40, 0.167);
   B('grey', ex, 0.045, 2.4275, 1.16, 0.09, 0.315);
   B('sand', ex, 0.115, 2.385, 1.02, 0.05, 0.23);
@@ -292,6 +293,7 @@ export default async function make(row) {
   B('teal', 0, 1.04, zb - 0.066, 0.84, 1.96, 0.025);
   for (const x of [-0.23, 0, 0.23]) B('mint', x, 1.04, zb - 0.082, 0.025, 1.80, 0.015);
   B('brass', -0.27, 1.02, zb - 0.113, 0.032, 0.18, 0.036);
+  for (const y of [0.96, 1.08]) B('brass', -0.27, y, zb - 0.0925, 0.04, 0.03, 0.065);
   A('storage', 0, 1.76, zb - 0.085, 0.42, 0.14, '-z');
   B('grey', 0, 0.045, -2.45, 1.14, 0.09, 0.27);
   B('sage', 0, 2.15, -2.445, 1.18, 0.07, 0.25);
@@ -299,6 +301,7 @@ export default async function make(row) {
   C('ivory', 1.45, 1.84, zb - 0.129, 0.093, 0.015, { axis: 'z' });
   B('grey', 1.45, 2.20, zb - 0.036, 0.028, 0.39, 0.028);
   B('wood', 1.52, 1.27, zb - 0.06, 1.12, 0.09, 0.07);
+  for (const x of [1.08, 1.96]) B('steel', x, 1.27, zb - 0.025, 0.045, 0.05, 0.10);
   for (let i = 0; i < 3; i++) {
     const x = 1.16 + i * 0.36;
     B('wood', x, 0.84, zb - 0.11, 0.033, 0.89, 0.035);
