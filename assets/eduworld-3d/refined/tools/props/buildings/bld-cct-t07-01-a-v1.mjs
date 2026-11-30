@@ -58,13 +58,13 @@ async function windowAtlas() {
   const ink = hex, cells = [];
   const cell = (x, y, body) => `<g transform="translate(${x} ${y})"><image href="${uri}" x="0" y="0" width="128" height="128"/>${body}<path d="M8 8 49 8 12 76Z" fill="${ink(P.white)}" opacity=".24"/><path d="M107 10 118 10 67 116 57 116Z" fill="${ink(P.ivory)}" opacity=".17"/></g>`;
   // Restaurant counter, menu and warm pendant lights behind the left shopfront.
-  let food = `<rect x="10" y="18" width="108" height="94" fill="${ink(P.cream)}" opacity=".78"/><rect x="13" y="66" width="102" height="31" rx="3" fill="${ink(P.wood, .9)}"/><rect x="9" y="97" width="110" height="17" fill="${ink(P.sand)}"/>`;
+  let food = `<rect x="10" y="18" width="108" height="94" fill="${ink(P.cream)}" opacity=".78"/><rect x="13" y="66" width="102" height="31" rx="3" fill="${ink(WOODS.oak.base, .9)}"/><rect x="9" y="97" width="110" height="17" fill="${ink(P.sand)}"/>`;
   food += `<rect x="16" y="27" width="34" height="31" rx="3" fill="${ink(P.ivory)}" stroke="${ink(P.teal)}" stroke-width="3"/><text x="33" y="41" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="8" fill="${ink(P.navy)}">오늘의</text><text x="33" y="52" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="8" fill="${ink(P.navy)}">국밥</text>`;
   for (let i = 0; i < 3; i++) {
     const x = 62 + i * 18;
     food += `<circle cx="${x}" cy="80" r="8" fill="${ink(P.ivory)}" stroke="${ink(P.brass)}" stroke-width="2"/><ellipse cx="${x}" cy="78" rx="5" ry="3" fill="${ink([P.clay, P.sage, P.peach][i])}"/><path d="M${x - 5} 85Q${x} 90 ${x + 5} 85" fill="none" stroke="${ink(P.warmGrey)}" stroke-width="1.4"/>`;
   }
-  food += `<path d="M72 18v14M100 18v14" stroke="${ink(P.walnut.base)}" stroke-width="2"/><path d="M65 32h14l-3 5h-8ZM93 32h14l-3 5h-8Z" fill="${ink(P.butter)}"/>`;
+  food += `<path d="M72 18v14M100 18v14" stroke="${ink(WOODS.walnut.base)}" stroke-width="2"/><path d="M65 32h14l-3 5h-8ZM93 32h14l-3 5h-8Z" fill="${ink(P.butter)}"/>`;
   // Convenience shop: low shelves, snacks and bottles in a bright window.
   let shop = `<rect x="9" y="15" width="110" height="100" fill="${ink(P.ivory)}" opacity=".74"/>`;
   for (const y of [42, 70, 98]) {
@@ -242,7 +242,7 @@ export default async function make(row) {
   box(teal, -4.00, .91, 2.855, .58, 1.51, .06);
   for (let i = 0; i < 10; i++) {
     const x = -4.23 + (i % 5) * .11, y = 1.34 - Math.floor(i / 5) * .31;
-    roundedBox([color][0] === null ? frame : [frame, teal, light, green, sage][i % 5], x, y, 2.893, .078, .22, .035, .007, soft);
+     roundedBox([frame, teal, light, green, sage][i % 5], x, y, 2.893, .078, .22, .035, .007, soft);
   }
   box(dark, -4.00, .33, 2.894, .38, .18, .045);
   box(metal, -3.66, .30, 2.48, .42, .60, .35);

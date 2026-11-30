@@ -25,16 +25,34 @@ function hipRoof(mat, cx, eaveY, cz, w, d, rise) {
     [[-hx, 0, hz], [-hx, 0, -hz], [-ridgeHalf, rise, 0]],
   ];
   for (const face of faces) {
-    const e1 = face[1].map((v, k) => v - face[0][k]), e2 = face[2].map((v, k) => v - face[0][k]);
-    let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
-    const nl = Math.hypot(...n); n = n.map((v) => v / nl); const flip = n[1] < 0; if (flip) n = n.map((v) => -v);
-    const Pp = face.map(([x, y, z]) => [cx + x, eaveY + y, cz + z]).flat();
-    const t = e1.map((v) => v / Math.hypot(...e1)), s = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]];
-    const U = face.flatMap(([x, y, z]) => [x * t[0] + y * t[1] + z * t[2], x * s[0] + y * s[1] + z * s[2]]);
-    const tri = face.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
-    const indices = flip ? tri.flatMap((v, i) => (i % 3 === 0 ? [v, tri[i + 2], tri[i + 1]] : [])) : tri;
-    const part = { material: mat, positions: Pp, normals: face.flatMap(() => n), uvs: U, indices };
-    part.box = { min: [cx - hx, eaveY, cz - hz], max: [cx + hx, eaveY + rise, cz + hz] };
+    let top = face.map(([x, y, z]) => [cx + x, eaveY + y, cz + z]);
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const subtract = (a, b) => a.map((v, k) => v - b[k]);
+    let n = cross(subtract(top[1], top[0]), subtract(top[2], top[0]));
+    if (n[1] < 0) { top = top.reverse(); n = n.map((v) => -v); }
+    const nl = Math.hypot(...n); n = n.map((v) => v / nl);
+    const thickness = 0.085, bottom = top.map((p) => p.map((v, k) => v - n[k] * thickness));
+    const positions = [...top, ...bottom].flat(), normals = [
+      ...top.flatMap(() => n), ...bottom.flatMap(() => n.map((v) => -v)),
+    ];
+    const uvs = [...top, ...bottom].flatMap(([x, , z]) => [x, z]);
+    const tri = top.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
+    const indices = [...tri, ...tri.map((v) => v + top.length).reduce((out, v, i, a) => {
+      if (i % 3 === 0) out.push(a[i], a[i + 2], a[i + 1]);
+      return out;
+    }, [])];
+    for (let i = 0; i < top.length; i++) {
+      const j = (i + 1) % top.length, edge = subtract(top[j], top[i]);
+      const sideN = cross(edge, subtract(bottom[i], top[i])), sl = Math.hypot(...sideN);
+      const sn = sideN.map((v) => v / sl), base = positions.length / 3;
+      positions.push(...top[i], ...top[j], ...bottom[j], ...bottom[i]);
+      normals.push(...sn, ...sn, ...sn, ...sn);
+      const len = Math.hypot(...edge);
+      uvs.push(0, 0, len, 0, len, thickness, 0, thickness);
+      indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    const part = { material: mat, positions, normals, uvs, indices };
+    part.box = { min: [cx - hx, eaveY - thickness, cz - hz], max: [cx + hx, eaveY + rise, cz + hz] };
     allParts().push(part);
   }
 }
@@ -45,7 +63,7 @@ export default async function make(row) {
   const wallBack = -wallFront;
   const wallDepth = wallFront - wallBack;
   const wallX = W - 0.20;
-  const wallTop = 3.10;
+  const wallTop = 2.98;
   const doorX = row.entrance.x;
 
   const goodsSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128">
@@ -98,14 +116,12 @@ export default async function make(row) {
   // Massing: a recessed, single-storey shop under the original broad overhanging roof.
   box(CONC, 0, 0.06, 0, W, 0.12, D, { uv: 0.8 });
   box(WALL, 0, (0.06 + wallTop) / 2, 0, wallX, wallTop - 0.06, wallDepth, { uv: 1.1, res: 0.7 });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(TRIM, sx * (wallX / 2 - 0.035), 1.57, sz * (wallDepth / 2 - 0.035), 0.07, 3.02, 0.07);
-  box(TRIM, 0, 3.08, 0, W, 0.14, D, { uv: 0.7 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(TRIM, sx * (wallX / 2 - 0.035), 1.47, sz * (wallDepth / 2 - 0.035), 0.07, 2.82, 0.07);
+  box(CONC, 0, 2.96, 0, wallX - 0.02, 0.08, wallDepth - 0.02, { uv: 0.7 });
   box(CONC, 0, 0.18, 0, W - 0.12, 0.08, D - 0.12, { uv: 0.6 });
 
-  // A single low hip keeps the original broad roof massing, with a crisp pastel coping around its eaves.
-  hipRoof(ROOF, 0, 3.04, 0, W, D, 0.46);
-  for (const sz of [-1, 1]) box(TRIM, 0, 3.10, sz * (D / 2 - 0.04), W, 0.10, 0.08);
-  for (const sx of [-1, 1]) box(TRIM, sx * (W / 2 - 0.04), 3.10, 0, 0.08, 0.10, D - 0.16);
+  // Four tiled, thick hip planes meet at a short ridge, with eaves overhanging the walls.
+  hipRoof(ROOF, 0, 3.02, 0, W, D, 0.42);
 
   // Face helpers use the catalogue entrance plane: all frontage detail stays inside the footprint.
   const F = (u, y, off = 0) => [u, y, wallFront + off];
@@ -191,8 +207,9 @@ export default async function make(row) {
   box(METAL, 0.54, 1.02, backZ - 0.08, 0.03, 0.03, 0.05);
   box(CONC, 0.78, 0.04, wallBack - 0.13, 1.18, 0.08, 0.16);
   decal(GLASS, -1.15, 1.40, backZ - 0.05, 0.92, 0.76, '-z');
-  box(TRIM, -1.15, 1.40, backZ - 0.09, 0.08, 0.88, 0.08);
-  box(TRIM, -1.15, 1.40, backZ - 0.09, 0.98, 0.08, 0.08);
+  for (const x of [-1.64, -0.66]) box(TRIM, x, 1.40, backZ - 0.09, 0.08, 0.88, 0.08);
+  for (const y of [0.94, 1.86]) box(TRIM, -1.15, y, backZ - 0.09, 1.06, 0.08, 0.08);
+  box(TRIM, -1.15, 1.40, backZ - 0.09, 0.04, 0.76, 0.06);
   box(METAL, -0.10, 2.05, backZ - 0.08, 0.30, 0.28, 0.10);
   cylinder(DARK, -0.10, 2.05, backZ - 0.15, 0.09, 0.018, { axis: 'z', seg: 10, res: 1 });
 
