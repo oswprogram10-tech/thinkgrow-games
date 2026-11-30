@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-detached-003-v1": {
+  "file": "ew3d-bld-res-urban-detached-003-v1.glb",
+  "refines": "a61c7e086ed143bac6ac67952e96f72f988e68a9b457ead6e259c7a09da37c08",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/01-detached/ew3d-bld-res-urban-detached-003-v1.glb"
+ }
+}
