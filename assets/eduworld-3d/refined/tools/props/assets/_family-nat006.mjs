@@ -14,7 +14,11 @@ const unit = a => mul(a, 1 / (Math.hypot(...a) || 1));
 const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 const pigment = (c, saturation = 1, value = 1) => {
   const grey = (c[0] + c[1] + c[2]) / 3;
-  return c.map(v => Math.max(0, Math.min(255, (grey + (v - grey) * saturation) * value)) / 255).concat(1);
+  const rgb = c.map(v => Math.max(0, grey + (v - grey) * saturation));
+  const headroom = Math.max(255, ...rgb);
+  // Preserve the palette's hue when increasing chroma, then encode material
+  // factors in linear space (the loader treats RGB textures as sRGB).
+  return rgb.map(v => (Math.min(1, v / headroom * value)) ** 2.2).concat(1);
 };
 function seed(text) {
   let h = 2166136261;
@@ -29,6 +33,11 @@ function bounds(positions) {
   return { min, max };
 }
 function mesh(material, vertices, indices, uvs) {
+  // Closed meshes must wind outwards; this also keeps baked shading on the
+  // outside of the very thin leaves and gives petals their true pigment.
+  let volume = 0;
+  for (let i = 0; i < indices.length; i += 3) volume += dot(vertices[indices[i]], cross(vertices[indices[i + 1]], vertices[indices[i + 2]]));
+  if (volume < 0) for (let i = 0; i < indices.length; i += 3) [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
   const positions = vertices.flat(), normals = positions.map(() => 0);
   for (let i = 0; i < indices.length; i += 3) {
     const [a, b, c] = indices.slice(i, i + 3), n = cross(sub(vertices[b], vertices[a]), sub(vertices[c], vertices[a]));
@@ -41,18 +50,22 @@ function mesh(material, vertices, indices, uvs) {
 
 // Smooth small spheres/ovals, 12-23 points each, rather than expensive stock
 // bevelled primitives. The poles and rings form a watertight indexed surface.
-function oval(material, c, radii, slices = 6, normal = [0, 1, 0]) {
+function oval(material, c, radii, slices = 6, normal = [0, 1, 0], latitudes = 3) {
   const n = unit(normal), x = unit(cross(Math.abs(n[1]) < .93 ? [0, 1, 0] : [0, 0, 1], n)), z = cross(x, n);
   const vertices = [add(c, mul(n, -radii[1]))], uv = [.5, 1], indices = [];
-  for (let j = 1; j < 3; j++) for (let i = 0; i < slices; i++) {
-    const t = Math.PI * j / 3, a = TAU * i / slices;
+  for (let j = 1; j < latitudes; j++) for (let i = 0; i < slices; i++) {
+    const t = Math.PI * j / latitudes, a = TAU * i / slices;
     vertices.push(add(c, add(mul(n, -Math.cos(t) * radii[1]), add(mul(x, Math.sin(t) * Math.cos(a) * radii[0]), mul(z, Math.sin(t) * Math.sin(a) * radii[2])))));
-    uv.push(i / slices, 1 - j / 3);
+    uv.push(i / slices, 1 - j / latitudes);
   }
   const top = vertices.length; vertices.push(add(c, mul(n, radii[1]))); uv.push(.5, 0);
   for (let i = 0; i < slices; i++) {
-    const q = (i + 1) % slices, a = 1 + i, b = 1 + q, c = 1 + slices + i, d = 1 + slices + q;
-    indices.push(0, b, a, a, b, d, a, d, c, c, d, top);
+    const q = (i + 1) % slices, a = 1 + i, b = 1 + q, last = 1 + (latitudes - 2) * slices;
+    indices.push(0, b, a, last + i, last + q, top);
+    for (let j = 0; j < latitudes - 2; j++) {
+      const c = a + j * slices, d = b + j * slices;
+      indices.push(c, d, d + slices, c, d + slices, c + slices);
+    }
   }
   return mesh(material, vertices, indices, uv);
 }
@@ -81,7 +94,7 @@ function leaf(material, a, b, width, kind = 'oval', options = {}) {
   const d = sub(b, a), length = Math.hypot(...d), along = unit(d);
   const normal = options.normal ? unit(options.normal) : unit(cross(along, unit(cross([0, 1, 0], along))));
   const side = unit(cross(normal, along)), n = unit(cross(along, side));
-  const count = kind === 'palmate' ? 20 : ['heart', 'scallop'].includes(kind) ? 18 : kind === 'petal' || kind === 'fringe' ? 10 : 12;
+  const count = kind === 'palmate' ? 20 : kind === 'scallop' ? 36 : kind === 'heart' ? 24 : ['petal', 'cupPetal', 'fringe'].includes(kind) ? 10 : 12;
   const outline = [];
   for (let i = 0; i < count; i++) {
     const angle = TAU * i / count;
@@ -91,6 +104,7 @@ function leaf(material, a, b, width, kind = 'oval', options = {}) {
     if (kind === 'scallop') { const r = .92 + .08 * Math.cos(angle * 9); x *= r; t = .5 - .5 * Math.cos(angle) * r; }
     if (kind === 'lance' || kind === 'blade') x = Math.sign(x) * Math.abs(x) ** 1.35;
     if (kind === 'petal' || kind === 'fringe') x *= .48 + .52 * t;
+    if (kind === 'cupPetal') x *= .84 + .16 * t;
     if (kind === 'fringe' && t > .7) x *= i % 2 ? .83 : 1.07;
     outline.push([x, t]);
   }
@@ -110,7 +124,7 @@ function daisy(c, radius, petals, material = 3, normal = [.1, .94, .34], options
   const { n, x, z } = flowerFrame(normal), phase = options.phase || 0;
   for (let i = 0; i < petals; i++) {
     const angle = TAU * i / petals + phase, radial = add(mul(x, Math.cos(angle)), mul(z, Math.sin(angle)));
-    leaf(i % 4 === 0 && options.variation !== false ? 4 : material, add(c, mul(radial, radius * .13)), add(c, add(mul(radial, radius), mul(n, radius * (options.cup ?? .13)))), radius * (options.width ?? .72), options.fringe ? 'fringe' : 'petal', { normal: n, arch: .045 });
+    leaf(i % 4 === 0 && options.variation !== false ? 4 : material, add(c, mul(radial, radius * (options.broad ? -.035 : .06))), add(c, add(mul(radial, radius), mul(n, radius * (options.cup ?? .13)))), radius * (options.width ?? .72), options.broad ? 'cupPetal' : options.fringe ? 'fringe' : 'petal', { normal: n, arch: .035 });
   }
   oval(6, add(c, mul(n, -radius * .10)), [radius * .25, radius * .18, radius * .25], 5, n);
   oval(5, add(c, mul(n, radius * .09)), [radius * (options.disc ?? .23), radius * .18, radius * (options.disc ?? .23)], 7, n);
@@ -159,33 +173,36 @@ async function maps() {
   return [leafMap, spotted, petal];
 }
 function makeMaterials(spec) {
-  const green = pigment(spec.green, spec.leafSat, .72), fresh = pigment(spec.green, spec.leafSat * .88, .83);
+  const green = pigment(spec.green, spec.leafSat, .91), fresh = pigment(spec.green, spec.leafSat * .88, 1.02);
   const flower = pigment(spec.flower, spec.sat, spec.shade), alternate = pigment(spec.flower, spec.sat * .78, Math.min(1.05, spec.shade * 1.06));
   if (spec.key === 'pulmonaria') alternate.splice(0, 4, ...pigment(P.blush, 2.2, .93));
   if (spec.key === 'kniphofia') alternate.splice(0, 4, ...pigment(P.butter, 2.6, 1.04));
-  return [
-    { name: spec.key + ': living stems', color: pigment(spec.green, spec.leafSat, .60), texture: 0 },
+  const materials = [
+    { name: spec.key + ': living stems', color: pigment(spec.green, spec.leafSat, .79), texture: 0 },
     { name: spec.key + ': veined mature leaves', color: green, texture: 0 },
     { name: spec.key + ': young leaves', color: fresh, texture: spec.key === 'pulmonaria' ? 1 : 0 },
     { name: spec.key + ': petals', color: flower, texture: 2 },
     { name: spec.key + ': petal variation', color: alternate, texture: 2 },
     { name: spec.key + ': pollen', color: pigment(spec.key === 'eryngium' ? mix(P.sky, P.navy, .43) : spec.key === 'astrantia' ? mix(P.blush, P.clay, .2) : P.butter, spec.key === 'eryngium' ? 2.0 : 2.6, .91), texture: 2 },
-    { name: spec.key + ': sepals', color: pigment(spec.green, spec.leafSat, .66), texture: 0 },
+    { name: spec.key + ': sepals', color: pigment(spec.green, spec.leafSat, .84), texture: 0 },
   ];
+  if (spec.key === 'kniphofia') materials.push({ name: 'kniphofia: warm transition florets', color: pigment(mix(P.butter, P.peach, .5), 2.6, 1.02), texture: 2 });
+  return materials;
 }
 function rosette(random, count, kind, options = {}) {
-  const { length = .43, width = .22, lift = .25, centre = [0, .025, 0], phase = 0, material = 1 } = options;
+  const { length = .43, width = .22, lift = .25, centre = [0, .025, 0], phase = 0, material = 1, petiole = .18 } = options;
   for (let i = 0; i < count; i++) {
     const angle = i * 2.399963 + phase + (random() - .5) * .32, r = length * (.78 + random() * .3), high = lift * (.55 + random() * .6);
     const tip = add(centre, [Math.cos(angle) * r, high, Math.sin(angle) * r]);
-    const base = add(centre, [Math.cos(angle) * r * .18, high * .30, Math.sin(angle) * r * .18]);
+    const base = add(centre, [Math.cos(angle) * r * petiole, high * .30, Math.sin(angle) * r * petiole]);
     if (kind !== 'blade') stem(centre, base, .006);
     leaf(material === 2 || i % 3 === 0 ? 2 : 1, base, tip, width * (.82 + random() * .28), kind);
   }
 }
 function stalks(random, wide, count = 3) {
+  const phase = random() * TAU;
   return Array.from({ length: count + (wide ? 1 : 0) }, (_, i) => {
-    const angle = random() * TAU + i * 2.4, radius = (wide ? .24 : .17) * (.7 + random() * .5);
+    const angle = phase + i * 2.399963 + (random() - .5) * .28, radius = (wide ? .29 : .245) * (.87 + random() * .25);
     const base = [wide && i % 2 ? .13 : -.025, 0, wide && i % 2 ? -.09 : .018];
     const tip = [Math.cos(angle) * radius + (wide ? .05 : 0), i === 0 ? 1 : .76 + random() * .19, Math.sin(angle) * radius];
     stem(base, tip, .009 + random() * .002, 0, .018);
@@ -204,10 +221,10 @@ function compound(a, b, pairs, width, phase = 0) {
 }
 
 function brunnera(random, wide) {
-  rosette(random, wide ? 9 : 7, 'heart', { length: .39, width: .29, lift: .23 });
+  rosette(random, wide ? 9 : 7, 'heart', { length: .48, width: .37, lift: .22, petiole: .40 });
   for (const { tip, base, angle } of stalks(random, wide)) {
-    for (let j = 0; j < 3; j++) {
-      const a = angle + j * 2.1, end = add(tip, [Math.cos(a) * .105, -.025 - j * .035, Math.sin(a) * .105]);
+    for (let j = 0; j < 4; j++) {
+      const a = angle + j * 2.1, end = add(tip, [Math.cos(a) * .12, -.025 - j * .028, Math.sin(a) * .12]);
       stem(mix(base, tip, .74), end, .004);
       daisy(end, .063, 5, 3, [.12, .88, .45], { width: .8, disc: .15, phase: a });
     }
@@ -234,7 +251,7 @@ function geum(random, wide) {
   for (const { tip, base, angle } of stalks(random, wide)) {
     const attach = mix(base, tip, .42), end = add(attach, [Math.cos(angle + 1) * .15, .08, Math.sin(angle + 1) * .15]);
     leaf(1, attach, end, .075, 'scallop');
-    daisy(tip, .16, 5, 3, [.14 * Math.cos(angle), .87, .42], { width: .98, cup: .19, dots: 7, phase: angle });
+    daisy(tip, .18, 5, 3, [.14 * Math.cos(angle), .87, .42], { width: 1.07, broad: true, cup: .14, dots: 7, phase: angle });
   }
 }
 function astrantia(random, wide) {
@@ -264,9 +281,9 @@ function filipendula(random, wide) {
     for (let j = 0; j < 5; j++) {
       const a = angle + j * 2.4, h = .69 + j * .061, at = mix(base, tip, h), spread = .15 * (1.25 - j * .16), c = add(at, [Math.cos(a) * spread, .09, Math.sin(a) * spread]);
       stem(at, c, .0045);
-      for (let k = 0; k < 3; k++) {
-        const b = k * 2.4 + a, r = .035 + random() * .012;
-        oval(k % 3 ? 3 : 4, add(c, [Math.cos(b) * .031, .025 * (k % 2), Math.sin(b) * .031]), [r, r * .72, r], 5);
+      for (let k = 0; k < 4; k++) {
+        const b = k * 2.4 + a, r = .047 + random() * .014;
+        oval(k % 3 ? 3 : 4, add(c, [Math.cos(b) * .043, .028 * (k % 2), Math.sin(b) * .043]), [r, r * .76, r], 5);
       }
     }
   }
@@ -279,7 +296,7 @@ function eryngium(random, wide) {
       const a = angle + i * TAU / 8, radial = [Math.cos(a), 0, Math.sin(a)];
       leaf(i % 3 ? 3 : 4, add(tip, mul(radial, .022)), add(tip, add(mul(radial, .14), [0, -.025, 0])), .048, 'lance');
     }
-    oval(3, add(tip, [0, .057, 0]), [.063, .087, .063], 8);
+    oval(3, add(tip, [0, .057, 0]), [.063, .087, .063], 8, [0, 1, 0], 4);
     for (let j = 0; j < 9; j++) {
       const a = j * 2.39996, h = .013 + j * .011, rr = .056 * Math.sin((h + .02) / .16 * Math.PI);
       oval(5, add(tip, [Math.cos(a) * rr, h, Math.sin(a) * rr]), [.014, .019, .014], 4);
@@ -290,10 +307,10 @@ function kniphofia(random, wide) {
   rosette(random, wide ? 19 : 15, 'blade', { length: .61, width: .075, lift: .47, phase: 2.1 });
   for (const { tip, base, angle } of stalks(random, false, wide ? 4 : 3)) {
     const lower = sub(tip, [0, .30, 0]);
-    for (let j = 0; j < 7; j++) for (let k = 0; k < 4; k++) {
-      const a = angle + k * TAU / 4 + j * .72, centre = add(lower, [Math.cos(a) * .037, j * .041, Math.sin(a) * .037]);
+    for (let j = 0; j < 7; j++) for (let k = 0; k < 5; k++) {
+      const a = angle + k * TAU / 5 + j * .72, centre = add(lower, [Math.cos(a) * .041, j * .041, Math.sin(a) * .041]);
       const axis = unit([Math.cos(a) * .30, -.9, Math.sin(a) * .30]);
-      oval(j < 3 ? 4 : 3, centre, [.029 * (1 - j * .025), .043, .029 * (1 - j * .025)], 5, axis);
+      oval(j < 2 ? 4 : j < 4 ? 7 : 3, centre, [.033 * (1 - j * .025), .047, .033 * (1 - j * .025)], 5, axis);
     }
     oval(3, add(tip, [0, .012, 0]), [.035, .048, .035], 6);
   }
@@ -329,7 +346,7 @@ function stokesia(random, wide) {
   }
 }
 function doronicum(random, wide) {
-  rosette(random, wide ? 11 : 8, 'heart', { length: .40, width: .22, lift: .27, phase: 2.2 });
+  rosette(random, wide ? 11 : 8, 'scallop', { length: .36, width: .28, lift: .25, phase: 2.2 });
   for (const { tip, base, angle } of stalks(random, wide)) {
     leaf(2, mix(base, tip, .46), add(mix(base, tip, .49), [Math.cos(angle) * .20, .04, Math.sin(angle) * .20]), .12, 'oval');
     daisy(tip, .18, 16, 3, [.13, .91, .39], { width: .26, disc: .28, dots: 7, phase: angle });
@@ -342,7 +359,7 @@ function oenothera(random, wide) {
       leaf(j % 3 ? 1 : 2, at, add(at, [Math.cos(a) * r, .06 + j * .014, Math.sin(a) * r]), .125 - j * .008, 'lance');
     }
     const normal = unit([.10 * Math.cos(angle), .72, .70]), { x, z, n } = flowerFrame(normal);
-    daisy(tip, .19, 4, 3, n, { width: 1.16, cup: .32, disc: .12, phase: angle });
+    daisy(tip, .20, 4, 3, n, { width: 1.34, broad: true, cup: .23, disc: .12, phase: angle });
     for (let j = 0; j < 5; j++) {
       const a = j * TAU / 5, end = add(tip, add(mul(n, .079), add(mul(x, Math.cos(a) * .041), mul(z, Math.sin(a) * .041))));
       stem(add(tip, mul(n, .01)), end, .0025, 5); oval(5, end, [.009, .012, .009], 4, n);

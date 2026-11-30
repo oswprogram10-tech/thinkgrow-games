@@ -34,16 +34,19 @@ if (mode === '--originals') {
   }
 } else if (mode === '--build') {
   for (const row of selected) execute(process.execPath, ['build.mjs', '--asset', row.id], { cwd: tools });
-} else if (mode === '--render' || mode === '--render-originals') {
+} else if (mode === '--render' || mode === '--render-other' || mode === '--render-originals') {
   const species = mode === '--render-originals'
     ? ['laxiculmis', 'comans', 'testacea', 'buchananii', 'flagellifera', 'muskingumensis']
+    : mode === '--render-other'
+    ? ['oshimensis', 'pensylvanica', 'divulsa', 'laxiculmis', 'buchananii', 'flagellifera']
     : ['morrowii', 'conica', 'flacca', 'comans', 'testacea', 'muskingumensis'];
   const items = [];
-  for (const speciesName of species) {
-    const row = rows.find(r => r.short.includes(speciesName + '-001'));
+  for (const [index, speciesName] of species.entries()) {
+    const form = mode !== '--render-originals' && index % 2 === 0 ? '002' : '001';
+    const row = rows.find(r => r.short.includes(speciesName + '-' + form));
     const dist = Math.max(0.72, Math.max(row.w, row.d, row.h) * 2.25);
     items.push(`${row.name} 원본@${dist}@${row.h * 0.48}=${path.join(scratch, 'refine/orig-bld', row.short + '.glb')}`);
-    if (mode === '--render') items.push(`${row.name} 개선@${dist}@${row.h * 0.48}=${path.join(refined, path.basename(row.library))}`);
+    if (mode !== '--render-originals') items.push(`${row.name} 개선@${dist}@${row.h * 0.48}=${path.join(refined, path.basename(row.library))}`);
   }
   execute(process.execPath, ['ev.cjs', path.join(run, 'cmp.png'), ...items], {
     cwd: path.join(scratch, 'refine'),
