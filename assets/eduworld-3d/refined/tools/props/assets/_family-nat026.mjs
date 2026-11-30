@@ -80,9 +80,9 @@ function tube(path, radius, material, taper = .7, sides = 4) {
 }
 
 // Thin solid folded blades, including a ridge and a rounded taper, visible from either side.
-function blade(root, angle, reach, rise, width, curl, material, rolled = false) {
+function blade(root, angle, reach, rise, width, curl, material, rolled = false, rings = 6) {
   const side = [-Math.sin(angle), 0, Math.cos(angle)], radial = [Math.cos(angle), 0, Math.sin(angle)];
-  const P = [], N = [], U = [], I = [], rings = 6;
+  const P = [], N = [], U = [], I = [];
   const at = (t) => add(root, [radial[0] * reach * t ** 1.65, rise * (1.34 * t - .34 * t * t) - curl * t ** 5, radial[2] * reach * t ** 1.65]);
   for (let j = 0; j < rings; j++) {
     const t = j / (rings - 1), center = at(t);
@@ -159,7 +159,7 @@ function comb(top, a, cfg, rng) {
   for (let j = 0; j < cfg.fingers; j++) {
     const side = cfg.key.endsWith('anglicus') && j % 2 ? -1 : 1;
     const aa = a + side * (.75 + j * .27), start = add(top, [0, .02 + j * .027, 0]);
-    const length = .105 - j * .013 + rng() * .01;
+    const length = .15 - j * .018 + rng() * .015;
     const end = add(start, [Math.cos(aa) * length, .018, Math.sin(aa) * length]);
     tube([start, end], .0026, 3, .25);
     for (let k = 1; k <= 3; k++) {
@@ -173,13 +173,17 @@ function panicle(top, a, cfg, rng) {
   const spread = cfg.panicle, axis = [top, add(top, [0, .075, 0]), add(top, [.014 * Math.cos(a), .165, .014 * Math.sin(a)])];
   tube(axis, .0026, 3, .2);
   for (let j = 0; j < 6; j++) {
-    const t = j / 6, aa = a + j * 2.39996, start = add(top, [0, .015 + t * .12, 0]);
+    const t = j / 6;
+    const aa = cfg.key.endsWith('bisulcatum') ? a + (j % 2 ? 1 : -1) * (.75 + Math.floor(j / 2) * .22)
+      : cfg.key.endsWith('dichotomiflorum') ? a + Math.floor(j / 2) * 2.1 + (j % 2 ? .42 : -.42)
+      : cfg.airy ? a + j * TAU / 6 + (rng() - .5) * .18 : a + j * 2.39996;
+    const start = add(top, [0, .015 + t * (cfg.airy ? .085 : .12), 0]);
     const length = spread * (1 - t * .61) * (.86 + rng() * .2);
-    const end = add(start, [Math.cos(aa) * length, .035 - cfg.droop, Math.sin(aa) * length]);
+    const end = add(start, [Math.cos(aa) * length, (cfg.airy ? .065 : .035) - cfg.droop, Math.sin(aa) * length]);
     tube([start, end], cfg.airy ? .0014 : .0021, 3, .25, 3);
     for (let k = 0; k < 2; k++) {
       const p = mix(start, end, .64 + k * .36);
-      grain(p, cfg.airy ? .018 : .025, cfg.airy ? .0045 : .0068, aa, k ? 5 : 4);
+      grain(p, cfg.airy ? .022 : .028, cfg.airy ? .0060 : .0080, aa, k ? 5 : 4);
     }
   }
   grain(axis[2], .025, .006, a, 5);
@@ -252,23 +256,27 @@ export default async function make(row) {
     const root = wide ? [Math.cos(ca) * .21, 0, Math.sin(ca) * .18] : [(c ? 1 : -1) * .18, 0, Math.sin(ca) * .075];
     const crownHeight = .92 + rng() * .14;
     const leafCount = wide ? 13 : 15;
-    for (let j = 0; j < leafCount; j++) {
+    for (let j = 0; j < leafCount - 2; j++) {
       const a = cfg.phase + j * 2.39996 + c * .8 + (rng() - .5) * .4;
       const outer = j < leafCount * .66, reach = cfg.reach * (outer ? .70 + rng() * .35 : .20 + rng() * .35);
       const rise = cfg.rise * crownHeight * (outer ? .81 + rng() * .25 : 1.00 + rng() * .16);
       const base = add(root, [Math.cos(a) * .008, 0, Math.sin(a) * .008]);
-      blade(base, a, reach, rise, cfg.blade * (.72 + rng() * .4), cfg.curl * (outer ? 1 : .38), j % 5 === 0 ? 1 : j % 3 === 0 ? 2 : 0, cfg.rolled);
+      blade(base, a, reach, rise, cfg.blade * (.72 + rng() * .4), cfg.curl * (outer ? 1 : .38), j % 5 === 0 ? 1 : j % 3 === 0 ? 2 : 0, cfg.rolled, j % 4 === 0 ? 7 : 6);
     }
     // Two articulated flowering culms per crown, with leaf sheaths at real joints.
     const culms = cfg.head === 'dune' && !wide ? 3 : 2;
     for (let j = 0; j < culms; j++) {
-      const a = ca + j * 1.9 + rng() * .55, sway = .055 + rng() * .07;
+      const a = ca + j * 1.9 + rng() * .55, sway = .105 + rng() * .11;
       const height = (.77 + rng() * .10) * crownHeight;
       const path = [root, add(root, [Math.cos(a) * sway * .12, height * .32, Math.sin(a) * sway * .12]), add(root, [Math.cos(a) * sway * .50, height * .67, Math.sin(a) * sway * .50]), add(root, [Math.cos(a) * sway, height, Math.sin(a) * sway])];
       tube(path, .0054, 3, .53, 5);
       for (let k = 1; k < 3; k++) {
         const p = path[k];
         tube([add(p, [0, -.004, 0]), add(p, [0, .005, 0])], .0064, 2, .9, 4);
+      }
+      if (j < 2) {
+        const joint = path[j + 1];
+        blade(joint, a + (j ? -1.15 : 1.15), cfg.reach * (j ? .45 : .64), cfg.rise * (j ? .21 : .34), cfg.blade * .96, cfg.curl * .38, j ? 1 : 0, cfg.rolled, 7);
       }
       const top = path[3];
       if (cfg.head === 'foxtail') foxtail(top, a, cfg, rng);
