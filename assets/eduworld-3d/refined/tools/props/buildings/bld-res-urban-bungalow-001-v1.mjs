@@ -14,13 +14,13 @@ export default async function make(row) {
   });
 
   await R.tex('wall', plasterTexture([231, 218, 190], { seed: 47, size: 256 }));
-  await R.tex('roof', roofTexture([112, 139, 141], { rows: 10, seed: 52, size: 256 }));
+  await R.tex('roof', roofTexture([112, 139, 141], { rows: 7, seed: 52, size: 256 }));
   await R.tex('glass', glassTexture({ tint: [161, 197, 205], curtain: [239, 228, 202], seed: 49, size: 128 }));
   await R.tex('conc', concreteTexture([190, 185, 171], { joint: 0.55, seed: 57, size: 256 }));
   await R.tex('atlas', atlas({ num: '12-3', name: '소담집', shop: ['소담집', '어서오세요'] }));
   await R.tex('name', labelTexture([
-    { text: '소담집', size: 58, color: '#526a60' },
-    { text: '낮고 긴 방갈로 · 12-3', size: 22, color: '#8a7156' },
+    { text: '소담집', size: 64, color: '#526a60' },
+    { text: '낮고 긴 방갈로 · 12-3', size: 24, color: '#8a7156' },
   ], { width: 512, height: 128, paper: '#f8f0dc', border: '#9eb5a1', radius: 18, out: [512, 128] }));
 
   const wallH = 1.88;
@@ -40,7 +40,7 @@ export default async function make(row) {
   kbox(I.trim, 0, wallH - 0.045, front + 0.018, 5.82, 0.07, 0.045);
 
   // Keep the original broad, shallow hipped roof and its full catalog outline.
-  hipRoof(R, I.roof, 0, wallH, 0, row.w, row.d, row.h - wallH, { ix: 0.64, iz: 0.42, uv: 1.25, fascia: false });
+  hipRoof(R, I.roof, 0, wallH, 0, row.w, row.d, row.h - wallH, { ix: 0.64, iz: 0.42, uv: 1.5, fascia: false });
   for (const z of [-1.78, 1.78]) {
     kbox(I.roofCap, 0, 1.835, z, 6.04, 0.09, 0.05);
     kbox(I.pipe, 0, 1.79, z, 5.98, 0.045, 0.045);
@@ -88,11 +88,11 @@ export default async function make(row) {
   kbox(I.conc, 0, 0.105, front + 0.02, 1.12, 0.09, 0.08, { uv: 0.5 });
 
   // A legible Korean nameboard and a separate house number.
-  kbox(I.woodDark, 0, 1.74, front + 0.04, 2.15, 0.26, 0.07);
-  decal(I.name, 0, 1.74, front + 0.078, 2.06, 0.22, '+z');
-  sign('+z', I.atlas, front, 0.82, 1.17, 0.105, 0.30, 0);
-  kbox(I.wood, 0.84, 1.17, front + 0.045, 0.25, 0.24, 0.075);
-  kbox(I.brass, 0.84, 1.17, front + 0.087, 0.20, 0.19, 0.012);
+  kbox(I.woodDark, 0, 1.73, front + 0.04, 2.55, 0.28, 0.07);
+  decal(I.name, 0, 1.73, front + 0.078, 2.46, 0.235, '+z');
+  sign('+z', I.atlas, front, 0.82, 1.17, 0.105, 0.38, 0);
+  kbox(I.wood, 0.84, 1.17, front + 0.045, 0.43, 0.25, 0.075);
+  kbox(I.brass, 0.84, 1.17, front + 0.087, 0.36, 0.21, 0.012);
 
   // Flush utility panel and a compact AC condenser on the right side.
   B('+z', I.metal, front, 1.22, 0.96, 0.035, 0.25, 0.34, 0.045);
