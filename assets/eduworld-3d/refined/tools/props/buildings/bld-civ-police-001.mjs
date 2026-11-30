@@ -53,6 +53,11 @@ function planter(x, z) {
   for (const [dx, dz, h] of [[-0.12, 0, 0.27], [0.09, 0.06, 0.35], [0.02, -0.10, 0.24]]) {
     cylinder(M.green, x + dx, 0.43 + h / 2, z + dz, 0.12, h, { seg: 7, res: 20 });
   }
+  for (const [dx, dz, h, mat] of [[-0.12, 0.01, 0.78, M.pink], [0.10, 0.05, 0.86, M.gold]]) {
+    box(M.green, x + dx, h - 0.055, z + dz, 0.018, 0.11, 0.018);
+    cylinder(mat, x + dx, h, z + dz, 0.068, 0.045, { seg: 8, res: 20 });
+    cylinder(M.ivory, x + dx, h + 0.025, z + dz, 0.025, 0.012, { seg: 6, res: 20 });
+  }
 }
 
 export default async function make(row) {
@@ -132,8 +137,10 @@ export default async function make(row) {
 
   roundedBox(M.blue, -0.83, 2.72, 1.61, 2.75, 0.48, 0.16, 0.04, SOFT);
   decal(M.sign, -0.83, 2.72, 1.694, 2.64, 0.41, '+z');
-  box(M.blue, 1.38, 4.00, 0.69, 0.45, 0.45, 0.06);
-  tile(1.38, 4.00, 0.724, 0.36, 0.36, '+z', [0, 0, 64, 64]);
+  box(M.blue, -0.85, 3.25, 1.56, 0.35, 0.40, 0.08);
+  tile(-0.85, 3.25, 1.604, 0.30, 0.35, '+z', [0, 0, 64, 64]);
+  box(M.ivory, 1.38, 4.02, 0.69, 0.81, 0.42, 0.06);
+  tile(1.38, 4.02, 0.724, 0.74, 0.36, '+z', [128, 64, 128, 64]);
   tile(0.44, 1.96, 2.449, 0.16, 0.10, '+z', [64, 0, 64, 40]);
 
   // Rear service entry, access light and the outdoor unit on two real wall brackets.
@@ -153,7 +160,7 @@ export default async function make(row) {
   beam(M.ivory, [2.27, 1.65, -1.87], [2.27, 2.03, -1.87], 0.045);
 
   for (const x of [-2.37, 0.58]) {
-    cylinder(M.grey, x, 1.99, -2.20, 0.035, 3.70, { seg: 8, res: 20 });
+    cylinder(M.grey, x, 2.14, -2.20, 0.035, 4.00, { seg: 8, res: 20 });
     for (const y of [0.65, 2.03, 3.46]) box(M.blue, x, y, -2.20, 0.11, 0.035, 0.11);
   }
   // Small vent stack on the low roof, supported on the slab rather than suspended over it.
@@ -165,6 +172,10 @@ export default async function make(row) {
   for (const x of [1.035, 2.365]) box(M.ivory, x, 0.161, 1.63, 0.035, 0.012, 1.62);
   roundedBox(M.blue, 1.70, 0.43, 1.62, 1.03, 0.30, 1.39, 0.055, SOFT);
   roundedBox(M.ivory, 1.70, 0.60, 1.64, 1.01, 0.20, 1.37, 0.045, SOFT);
+  for (const x of [1.186, 2.214]) box(M.blue, x, 0.61, 1.64, 0.016, 0.10, 1.15);
+  tile(1.70, 0.703, 2.09, 0.28, 0.25, 'up', [0, 0, 64, 64]);
+  tile(2.225, 0.62, 1.55, 0.14, 0.15, '+x', [0, 0, 64, 64]);
+  tile(1.175, 0.62, 1.55, 0.14, 0.15, '-x', [0, 0, 64, 64]);
   roundedBox(M.ivory, 1.70, 0.81, 1.46, 0.84, 0.35, 0.74, 0.07, SOFT);
   box(M.sky, 1.70, 0.82, 1.844, 0.70, 0.23, 0.018);
   box(M.sky, 1.70, 0.82, 1.075, 0.70, 0.23, 0.018);

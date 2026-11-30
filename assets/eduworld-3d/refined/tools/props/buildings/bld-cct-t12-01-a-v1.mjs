@@ -138,9 +138,9 @@ export default async function make(row) {
 
   // Shallow slate-blue hip roof and the original broad overhanging porch roof.
   hipRoof(W, D / 2, -D / 2, eave, H);
-  b('navy', 0, 2.76, D / 2 - .035, W, .12, .11);
-  b('navy', 0, 2.76, -D / 2 + .035, W, .12, .11);
-  for (const x of [-W / 2 + .035, W / 2 - .035]) b('navy', x, 2.76, 0, .11, .12, D);
+  b('navy', 0, 2.76, D / 2 - .055, W, .12, .11);
+  b('navy', 0, 2.76, -D / 2 + .055, W, .12, .11);
+  for (const x of [-W / 2 + .055, W / 2 - .055]) b('navy', x, 2.76, 0, .11, .12, D);
   b('sage', 0, 2.55, 3.02, W - .30, .14, 1.92);
   b('ivory', 0, 2.46, 3.03, W - .45, .035, 1.78);
   b('teal', 0, 2.44, 3.98, W - .36, .15, .075);
@@ -208,9 +208,9 @@ export default async function make(row) {
     b('teal', x, 1.14, doorZ + .065, .77, 2.04, .05);
     decal(M.glass, x, 1.55, doorZ + .096, .66, 1.18, '+z');
     b('ivory', x + (x < 0 ? .34 : -.34), 1.14, doorZ + .115, .05, 2.02, .04);
-    b('steel', x + (x < 0 ? .20 : -.20), 1.17, doorZ + .135, .025, .34, .025);
+    b('steel', x + (x < 0 ? .20 : -.20), 1.17, doorZ + .08, .025, .34, .025);
   }
-  b('ivory', 0, 2.20, doorZ + .09, 1.70, .065, .08);
+  b('ivory', 0, 2.20, doorZ + .035, 1.70, .065, .05);
   b('concrete', 0, .08, ez - .08, 2.14, .16, .14);
   b('concrete', 0, .16, ez - .10, 1.88, .16, .10);
   b('dark', 0, .25, ez - .015, 1.28, .018, .025);
@@ -302,17 +302,17 @@ export default async function make(row) {
   for (const z of [-1.61, -1.48, -1.24, -1.11]) b('steel', 5.08, 1.02, z, .025, .025, .04);
   for (const x of [-2.45, 2.45]) {
     const roofY = eave + (H - eave) * (1 - Math.abs(x) / (W / 2));
-    b('steel', x, roofY + .018, -2.12, .40, .035, .36);
-    tube('steel', x, roofY + .105, -2.12, .085, .15, 'y', 10);
-    tube('navy', x, roofY + .19, -2.12, .13, .035, 'y', 10);
-    tube('steel', x, roofY + .218, -2.12, .15, .025, 'y', 10);
+    b('steel', x, roofY + .008, -2.12, .40, .025, .36);
+    tube('steel', x, roofY + .065, -2.12, .085, .11, 'y', 10);
+    tube('navy', x, roofY + .125, -2.12, .13, .025, 'y', 10);
+    tube('steel', x, roofY + .15, -2.12, .15, .025, 'y', 10);
   }
   const tankX = -2.7, tankZ = -2.62;
-  const tankBase = eave + (H - eave) * (1 - Math.abs(tankZ) / (D / 2)) - .13;
+  const tankBase = eave + (H - eave) * (1 - Math.abs(tankZ) / (D / 2)) - .24;
   b('navy', tankX, tankBase + .07, tankZ, .48, .14, .50);
   soft('sky', tankX, tankBase + .22, tankZ, .52, .25, .54, .055);
   b('steel', tankX, tankBase + .355, tankZ, .48, .025, .50);
-  tube('steel', tankX + .16, tankBase + .40, tankZ, .025, .12, 'y', 8);
+  tube('steel', tankX + .16, tankBase + .35, tankZ, .025, .07, 'y', 8);
 
   // No ornamental piece rises above the source's 3.23 m roof crest.
   return {
