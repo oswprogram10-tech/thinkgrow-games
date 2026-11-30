@@ -37,7 +37,7 @@ const SPECIES = {
   'alcea-rosea': { kr: '접시꽃', kind: 'hollyhock', leaf: mix(P.sage, P.teal, .18), leafSat: 3.0, bloom: mix(P.blush, P.lilac, .25), bloomSat: 2.45, alt: P.peach, height: .98, leaves: 'lobed', density: 1.12 },
   'digitalis-purpurea': { kr: '디기탈리스', kind: 'foxglove', leaf: mix(P.sage, P.teal, .17), leafSat: 3.1, bloom: mix(P.blush, P.lilac, .49), bloomSat: 2.6, alt: P.peach, height: .96, leaves: 'scallop', density: .96 },
   'aquilegia-vulgaris': { kr: '매발톱', kind: 'columbine', leaf: mix(P.sage, P.teal, .23), leafSat: 3.0, bloom: mix(P.lilac, P.navy, .40), bloomSat: 2.65, alt: P.blush, height: .83, leaves: 'lobed', density: .92 },
-  'lamprocapnos-spectabilis': { kr: '금낭화', kind: 'bleeding-heart', leaf: mix(P.sage, P.mint, .18), leafSat: 3.0, bloom: mix(P.blush, P.clay, .26), bloomSat: 2.55, alt: P.ivory, height: .82, leaves: 'fern', density: 1.0 },
+  'lamprocapnos-spectabilis': { kr: '금낭화', kind: 'bleeding-heart', leaf: mix(P.sage, P.mint, .18), leafSat: 3.0, bloom: mix(P.blush, P.lilac, .16), bloomSat: 2.25, alt: P.ivory, height: .82, leaves: 'fern', density: 1.0 },
 };
 
 let textureCache;
@@ -253,8 +253,8 @@ function bleedingFlower(c, size, main, light) {
   ribbon(main, base, tip, size * 1.15, 'heart', { normal: [0, 0, 1], arch: size * .08, thickness: size * .06 });
   // Two ivory inner petals hang from the heart's cleft and make the distinctive lantern-like bloom.
   for (const sign of [-1, 1]) {
-    const a = [sign * size * .025, -size * .08, size * .035], b = [sign * size * .045, -size * .48, size * .05];
-    ribbon(light, add(c, a), add(c, b), size * .36, 'petal', { normal: [0, 0, 1], arch: size * .05, thickness: size * .04 });
+    const a = [sign * size * .025, -size * .06, size * .040], b = [sign * size * .050, -size * .54, size * .055];
+    ribbon(light, add(c, a), add(c, b), size * .52, 'petal', { normal: [0, 0, 1], arch: size * .05, thickness: size * .04 });
   }
 }
 
@@ -286,7 +286,7 @@ function spikePlant(spec, rng, wide, mode) {
 
 function shrubPlant(spec, rng, wide) {
   const count = wide ? 5 : 4, roots = basePoints(count, wide, rng);
-  rosette([0, .018, 0], wide ? 12 : 10, spec, rng, wide, { length: .30, width: .095, rise: .12, shape: 'oval' });
+  rosette([0, .018, 0], wide ? 16 : 14, spec, rng, wide, { length: .32, width: .115, rise: .15, shape: 'oval' });
   let flowerCount = 0;
   for (let i = 0; i < roots.length; i++) {
     const base = roots[i], a = rng() * TAU, tip = add(base, radial(a, .07 + rng() * .07, .52 + rng() * .21));
@@ -296,7 +296,7 @@ function shrubPlant(spec, rng, wide) {
       const end = add(at, radial(side, .16 + rng() * .06, .05 + rng() * .05));
       stem(at, end, .0042, radial(side + .9, .012, .005), 0);
       const leafBase = mix(at, end, .52), leafTip = add(leafBase, radial(side + (j ? 1 : -1) * 1.15, .16 + rng() * .04, .025));
-      ribbon(rng() < .25 ? 2 : 1, leafBase, leafTip, .056, 'oval', { arch: .018 });
+      ribbon(rng() < .25 ? 2 : 1, leafBase, leafTip, .072, 'oval', { arch: .018 });
       if (flowerCount < (wide ? 10 : 8) && (j === 1 || i % 2 === 0)) {
         const n = unit([.12 * Math.cos(side), .82, .55]);
         burst(end, .068 + rng() * .010, 5, n, 3, 4, rng, { width: .88, cup: .17, centerMat: 5 });
@@ -427,14 +427,14 @@ function bleedingHeartPlant(spec, rng, wide) {
   const branches = wide ? 4 : 3, roots = basePoints(branches, wide, rng);
   for (let i = 0; i < 4; i++) fernFrond(add([0, .02, 0], radial(rng() * TAU, .07 + rng() * .06, 0)), rng() * TAU, .32 + rng() * .10, rng);
   for (let i = 0; i < branches; i++) {
-    const base = roots[i], a = rng() * TAU, arch = .30 + rng() * .04;
-    const p1 = add(base, radial(a, .15, .51)), p2 = add(base, radial(a + .05, arch, .74 + rng() * .07)), p3 = add(base, radial(a + .12, .20, .56));
+    const base = roots[i], a = rng() * TAU;
+    const p1 = add(base, radial(a, .11, .48)), p2 = add(base, radial(a + .26, .29, .74 + rng() * .07)), p3 = add(base, radial(a + .58, .42, .55));
     stem(base, p1, .006, radial(a + 1, .016, .04), 0);
     stem(p1, p2, .005, radial(a + 1.2, .012, -.025), 0);
     stem(p2, p3, .0042, radial(a + .7, .01, -.05), 0);
     const flowerN = 3;
     for (let j = 0; j < flowerN; j++) {
-      const t = .20 + j * (.60 / Math.max(1, flowerN - 1)), c = mix(p1, p3, t);
+      const t = .20 + j * (.60 / Math.max(1, flowerN - 1)), c = t < .5 ? mix(p1, p2, t * 2) : mix(p2, p3, (t - .5) * 2);
       const drop = .085 + rng() * .025, flowerBase = add(c, [0, -.005, .012]);
       stem(c, add(flowerBase, [0, -drop * .45, .01]), .0025, [0, 0, 0], 0);
       bleedingFlower(add(flowerBase, [0, -drop * .44, .012]), .092 + rng() * .008, j % 3 ? 3 : 4, 4);
@@ -463,7 +463,7 @@ function materialsFor(spec, key) {
   const alternate = pigment(mix(spec.bloom, spec.alt, .28), Math.max(1.8, spec.bloomSat * .86), 1.02);
   const pollen = pigment(mix(P.butter, P.brass, .22), 2.35, .94);
   const throat = pigment(mix(P.navy, P.clay, .30), 1.8, .65);
-  const ivory = pigment(mix(P.cream, P.blush, .12), 1.4, 1.02);
+  const ivory = pigment(mix(P.blush, P.ivory, .45), 1.65, 1.02);
   return [
     { name: `${key} supple stems`, color: stemGreen, texture: 0 },
     { name: `${key} mature green leaves`, color: green, texture: 0 },

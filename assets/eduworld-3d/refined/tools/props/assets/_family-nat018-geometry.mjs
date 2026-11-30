@@ -48,15 +48,15 @@ function cap(indices, count, sides, first, last) {
 // Thirty points per leaf keep the silhouette substantial at the family-wide draw budget.
 export function blade(material, root, angle, reach, height, drop, width, { bend = 0, fold = 0.14, lean = 0 } = {}) {
   const radial = [Math.cos(angle), 0, Math.sin(angle)], side = [-radial[2], 0, radial[0]];
-  const p0 = root, p1 = plus(root, plus(times(radial, reach * 0.05 + lean), [0, height * 0.64, 0]));
-  const p2 = plus(root, plus(plus(times(radial, reach * 0.61), times(side, bend)), [0, height * 1.25, 0]));
+  const p0 = root, p1 = plus(root, plus(times(radial, reach * 0.14 + lean), [0, height * 0.44, 0]));
+  const p2 = plus(root, plus(plus(times(radial, reach * 0.61), times(side, bend)), [0, height, 0]));
   const p3 = plus(root, plus(plus(times(radial, reach), times(side, bend * 0.55)), [0, height * drop, 0]));
   const at = (t) => p0.map((v, k) => (1 - t) ** 3 * v + 3 * (1 - t) ** 2 * t * p1[k] + 3 * (1 - t) * t * t * p2[k] + t ** 3 * p3[k]);
   const ts = [0, 0.14, 0.31, 0.50, 0.70, 0.87, 0.97], P = [], U = [], I = [];
   for (const t of ts) {
     const p = at(t), tangent = unit(minus(at(Math.min(1, t + 0.008)), at(Math.max(0, t - 0.008))));
     const down = unit(cross(tangent, side));
-    const half = width * 0.5 * (0.40 + 0.86 * Math.sin(Math.PI * t ** 0.74)) * (1 - t ** 5);
+    const half = width * 0.5 * (0.70 + 0.50 * Math.sin(Math.PI * t)) * (1 - t) ** 0.70;
     for (const [s, f, u] of [[1, 0, 1], [0, 0.045, 0.5], [-1, 0, 0], [0, -fold, 0.5]]) {
       P.push(...plus(p, plus(times(side, half * s), times(down, half * f))));
       U.push(u, 1 - t);

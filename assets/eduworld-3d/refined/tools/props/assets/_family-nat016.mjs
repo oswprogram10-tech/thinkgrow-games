@@ -80,15 +80,15 @@ const SPECIES = [
   },
   {
     key: 'cortaderia-selloana', habit: 'pampas', phase: 0.91,
-    leaf: richer(mix(green, P.teal, 0.08), 1.17, 0.93), flower: richer(mix(P.cream, P.butter, 0.35), 1.28, 0.84),
-    accent: richer(mix(P.butter, P.sand, 0.18), 1.15, 0.92), foliage: 0.59, reach: 0.32, blade: 0.047,
+    leaf: richer(mix(green, P.teal, 0.08), 1.17, 0.93), flower: richer(mix(P.sand, P.butter, 0.50), 1.4, 0.76),
+    accent: richer(mix(P.brass, P.butter, 0.25), 1.22, 0.88), foliage: 0.59, reach: 0.32, blade: 0.047,
     arch: 0.70, leaves: 18, wideLeaves: 15, culms: 3, wideCulms: 2, branches: 0,
     head: 'plume', headSize: 0.27, headWidth: 0.18, clumps: 2, wideClumps: 3, flowerScale: 1.04,
   },
   {
     key: 'cortaderia-jubata', habit: 'pink-pampas', phase: 1.78,
-    leaf: richer(mix(green, P.sage, 0.16), 1.2, 0.93), flower: richer(mix(P.blush, P.clay, 0.28), 1.35, 0.86),
-    accent: richer(mix(P.blush, P.clay, 0.20), 1.28, 0.87), foliage: 0.61, reach: 0.31, blade: 0.044,
+    leaf: richer(mix(green, P.sage, 0.16), 1.2, 0.93), flower: richer(mix(P.blush, P.clay, 0.45), 1.4, 0.84),
+    accent: richer(mix(P.blush, P.clay, 0.30), 1.3, 0.86), foliage: 0.61, reach: 0.31, blade: 0.044,
     arch: 0.65, leaves: 17, wideLeaves: 14, culms: 3, wideCulms: 2, branches: 0,
     head: 'pink-plume', headSize: 0.28, headWidth: 0.18, clumps: 2, wideClumps: 3, flowerScale: 1.06,
   },
@@ -273,7 +273,7 @@ function plume(species, origin, axis, length, index, rng, row) {
     const p = add(origin, mul(axis, length * 1.12 * t));
     return add(p, mul(across, Math.sin(t * Math.PI) * length * 0.055));
   });
-  const radii = [0, width * 0.19, width * 0.33, width * 0.39, width * 0.31, width * 0.20, 0];
+  const radii = [0, width * 0.24, width * 0.41, width * 0.49, width * 0.37, width * 0.22, 0];
   sweep(4, centerline, radii, 6, 0.56, index * 0.23);
 
   const filaments = species.key === 'cortaderia-jubata' ? 16 : 14;

@@ -22,44 +22,44 @@ const pigment = (c, saturation = 1, value = 1) => {
 
 const SPECIES = {
   'cyperus-alternifolius': {
-    kind: 'umbrella', leaf: mix(P.sage, P.teal, .18), fresh: mix(P.mint, P.sage, .24), stem: mix(P.teal, P.sage, .18),
+    kind: 'umbrella', leaf: mix(P.sage, P.teal, .18), fresh: mix(P.sage, P.mint, .14), stem: mix(P.sage, P.teal, .20),
     head: mix(P.butter, P.sage, .27), headAlt: mix(P.sand, P.butter, .18), phase: .20,
     stalks: 2, rays: 8, bractLength: .24, bractWidth: .035, lift: .16, drop: .06, spread: .24, headSize: .018,
     leafCount: 5, leafLength: .32, leafWidth: .040, leafLift: .66, leafDrop: .12, habit: 'fan',
   },
   'cyperus-involucratus': {
-    kind: 'umbrella', leaf: mix(P.teal, P.sage, .10), fresh: mix(P.mint, P.teal, .16), stem: mix(P.teal, P.navy, .10),
+    kind: 'umbrella', leaf: mix(P.sage, P.teal, .26), fresh: mix(P.sage, P.mint, .24), stem: mix(P.sage, P.teal, .32),
     head: mix(P.butter, P.brass, .14), headAlt: mix(P.sand, P.brass, .18), phase: 1.18,
     stalks: 2, rays: 9, bractLength: .27, bractWidth: .046, lift: .12, drop: .12, spread: .28, headSize: .020,
     leafCount: 6, leafLength: .36, leafWidth: .047, leafLift: .72, leafDrop: .14, habit: 'dense-fan',
   },
   'cyperus-haspan': {
-    kind: 'umbrella', leaf: mix(P.sage, P.mint, .12), fresh: mix(P.mint, P.sage, .08), stem: mix(P.sage, P.teal, .16),
+    kind: 'umbrella', leaf: mix(P.sage, P.mint, .12), fresh: mix(P.sage, P.butter, .15), stem: mix(P.sage, P.teal, .16),
     head: mix(P.cream, P.butter, .28), headAlt: mix(P.sand, P.butter, .20), phase: 2.34,
     stalks: 2, rays: 7, bractLength: .17, bractWidth: .020, lift: .17, drop: .08, spread: .17, headSize: .012,
     leafCount: 4, leafLength: .20, leafWidth: .022, leafLift: .58, leafDrop: .13, habit: 'dwarf-fan',
   },
   'cyperus-diffusus': {
-    kind: 'umbrella', leaf: mix(P.teal, P.sky, .18), fresh: mix(P.mint, P.teal, .22), stem: mix(P.teal, P.sage, .08),
+    kind: 'umbrella', leaf: mix(P.sage, P.teal, .12), fresh: mix(P.sage, P.butter, .07), stem: mix(P.sage, P.teal, .24),
     head: mix(P.sand, P.sage, .24), headAlt: mix(P.cream, P.sage, .18), phase: 3.06,
     stalks: 2, rays: 10, bractLength: .31, bractWidth: .024, lift: .12, drop: .31, spread: .34, headSize: .014,
     leafCount: 5, leafLength: .30, leafWidth: .025, leafLift: .52, leafDrop: .22, habit: 'airy-fan',
   },
   'cyperus-esculentus': {
-    kind: 'grass-head', leaf: mix(P.sage, P.butter, .08), fresh: mix(P.mint, P.sage, .14), stem: mix(P.sage, P.clay, .08),
+    kind: 'grass-head', leaf: mix(P.sage, P.butter, .08), fresh: mix(P.sage, P.mint, .10), stem: mix(P.sage, P.teal, .08),
     head: mix(P.butter, P.clay, .16), headAlt: mix(P.brass, P.sand, .12), phase: 4.12,
-    stalks: 2, rays: 5, bractLength: .105, bractWidth: .018, lift: .26, drop: .05, spread: .14, headSize: .013,
-    leafCount: 9, leafLength: .27, leafWidth: .024, leafLift: .78, leafDrop: .16, habit: 'nutgrass',
+    stalks: 2, rays: 7, bractLength: .23, bractWidth: .023, lift: .26, drop: .05, spread: .20, headSize: .013,
+    leafCount: 7, leafLength: .27, leafWidth: .024, leafLift: .78, leafDrop: .16, habit: 'nutgrass',
   },
   'cyperus-rotundus': {
-    kind: 'grass-head', leaf: mix(P.teal, P.sage, .32), fresh: mix(P.sage, P.clay, .10), stem: mix(P.teal, P.clay, .24),
+    kind: 'grass-head', leaf: mix(P.sage, P.teal, .12), fresh: mix(P.sage, P.butter, .10), stem: mix(P.sage, P.teal, .16),
     head: mix(P.lilac, P.clay, .28), headAlt: mix(P.navy, P.clay, .18), phase: 5.01,
-    stalks: 2, rays: 4, bractLength: .085, bractWidth: .014, lift: .22, drop: .08, spread: .12, headSize: .016,
-    leafCount: 8, leafLength: .25, leafWidth: .021, leafLift: .70, leafDrop: .20, habit: 'purple-nutgrass',
+    stalks: 2, rays: 7, bractLength: .22, bractWidth: .025, lift: .22, drop: .08, spread: .22, headSize: .016,
+    leafCount: 6, leafLength: .25, leafWidth: .021, leafLift: .70, leafDrop: .20, habit: 'purple-nutgrass',
   },
   'eleocharis-palustris': {
     kind: 'spike', leaf: mix(P.sage, P.butter, .06), fresh: mix(P.sage, P.mint, .12), stem: mix(P.sage, P.teal, .10),
-    head: mix(P.sage, P.cream, .40), headAlt: mix(P.sage, P.butter, .38), phase: .64,
+    head: mix(P.cream, P.sage, .24), headAlt: mix(P.cream, P.sage, .34), phase: .64,
     stalks: 9, rays: 0, bractLength: 0, bractWidth: 0, lift: 0, drop: 0, spread: .22, headSize: .0065,
     leafCount: 0, leafLength: .10, leafWidth: .018, leafLift: .45, leafDrop: .18, habit: 'spike', headLength: .060,
   },
@@ -77,13 +77,13 @@ const SPECIES = {
   },
   'eleocharis-dulcis': {
     kind: 'spike', leaf: mix(P.sage, P.teal, .10), fresh: mix(P.sage, P.butter, .09), stem: mix(P.sage, P.teal, .18),
-    head: mix(P.sage, P.cream, .46), headAlt: mix(P.sage, P.butter, .44), phase: 3.66,
+    head: mix(P.cream, P.sage, .18), headAlt: mix(P.cream, P.sage, .28), phase: 3.66,
     stalks: 10, rays: 0, bractLength: 0, bractWidth: 0, lift: 0, drop: 0, spread: .25, headSize: .0075,
     leafCount: 0, leafLength: .11, leafWidth: .022, leafLift: .40, leafDrop: .14, habit: 'tall-spike', headLength: .078,
   },
   'eleocharis-montevidensis': {
     kind: 'spike', leaf: mix(P.sage, P.butter, .14), fresh: mix(P.sage, P.mint, .10), stem: mix(P.sage, P.teal, .06),
-    head: mix(P.sage, P.cream, .33), headAlt: mix(P.sage, P.butter, .28), phase: 4.43,
+    head: mix(P.cream, P.sage, .30), headAlt: mix(P.cream, P.sage, .40), phase: 4.43,
     stalks: 8, rays: 0, bractLength: 0, bractWidth: 0, lift: 0, drop: 0, spread: .19, headSize: .0055,
     leafCount: 0, leafLength: .09, leafWidth: .014, leafLift: .36, leafDrop: .12, habit: 'slender-spike', headLength: .052,
   },
@@ -97,16 +97,17 @@ function sharedTextures() {
       const veins = Math.max(0, Math.cos(v * TAU * 7 - u * 8)) ** 16 * .035;
       const fleck = Math.sin(u * 71 + v * 37) * .012;
       const k = .91 + .075 * rib + veins + fleck - Math.abs(u - .5) * .035;
-      return [238 * k, 242 * k, 226 * k];
+      return mix(P.ivory, P.sage, .06).map(v => v * k);
     }, { quality: 88 }),
     texture(128, (u, v) => {
       const dots = Math.max(0, Math.sin(u * 37 + v * 9) * Math.sin(v * 49 - u * 13)) ** 8;
-      const ribs = .91 + .055 * Math.cos(u * TAU * 5) + .07 * dots;
-      return [231 * ribs, 218 * ribs, 181 * ribs];
+      const scales = Math.max(0, Math.cos(v * TAU * 8 + Math.sin(u * TAU * 5) * .8)) ** 8;
+      const ribs = .96 + .022 * Math.cos(u * TAU * 5) + .025 * dots - .035 * scales;
+      return P.ivory.map(v => v * ribs);
     }, { quality: 88 }),
     texture(128, (u, v) => {
       const striations = .96 + .035 * Math.sin(u * TAU * 13) + .018 * Math.sin(u * TAU * 31 + v * 4);
-      return [224 * striations, 234 * striations, 207 * striations];
+      return mix(P.ivory, P.sage, .13).map(v => v * striations);
     }, { quality: 88 }),
   ]);
   return textureCache;
@@ -192,7 +193,7 @@ function randomFrom(text) {
 
 function rootsFor(spec, wide, rng) {
   if (spec.kind === 'low-grass') {
-    const source = wide ? [[-.28, -.18], [.26, -.16], [-.18, .21], [.24, .20], [.01, .01]] : [[-.24, -.13], [.23, -.10], [.01, .22]];
+    const source = wide ? [[-.28, -.18], [.26, -.16], [-.18, .21], [.24, .20], [.01, .01]] : [[-.24, -.18], [.23, -.17], [-.22, .21], [.24, .20]];
     return source.map(([x, z], i) => [x + (rng() - .5) * .055, z + (rng() - .5) * .055, i]);
   }
   const compact = [[-.15, -.025], [.15, .035]];
@@ -205,14 +206,14 @@ function basalLeaves(spec, root, count, rng, wide) {
   for (let i = 0; i < count; i++) {
     const a = spec.phase + i * 2.399963 + (rng() - .5) * .30;
     const base = add(root, [(rng() - .5) * .018, .006 + rng() * .012, (rng() - .5) * .018]);
-    const len = spec.leafLength * (.84 + rng() * .28) * (wide ? 1.06 : 1);
-    blade(rng() < .22 ? 1 : 0, base, a, len, spec.leafWidth * (.86 + rng() * .25), spec.leafLift + (rng() - .5) * .12, spec.leafDrop + rng() * .08, { narrow: spec.leafWidth < .02 });
+    const len = spec.leafLength * (.84 + rng() * .28) * (wide ? 1.06 : 1) * .60;
+    blade(rng() < .22 ? 1 : 0, base, a, len, spec.leafWidth * (.86 + rng() * .25) * .48, spec.leafLift * 4 + (rng() - .5) * .12, spec.leafDrop + rng() * .08, { narrow: true });
   }
 }
 
 function makeUmbrella(spec, roots, rng, wide) {
   for (const [rx, rz, ri] of roots) {
-    const root = [rx, .006, rz], stalks = spec.stalks + (wide && ri === 1 ? 1 : 0);
+    const root = [rx, .006, rz], stalks = spec.stalks + (!wide || ri === 1 ? 1 : 0);
     basalLeaves(spec, root, spec.leafCount, rng, wide);
     for (let j = 0; j < stalks; j++) {
       const a = spec.phase + ri * 1.71 + j * 2.399963 + (rng() - .5) * .35;
@@ -220,13 +221,16 @@ function makeUmbrella(spec, roots, rng, wide) {
       const lean = spec.spread * (.42 + rng() * .40), top = [root[0] + Math.cos(a) * lean, height, root[2] + Math.sin(a) * lean];
       tube(2, [root, [root[0] + Math.cos(a) * lean * .24, height * .36, root[2] + Math.sin(a) * lean * .24], [root[0] + Math.cos(a) * lean * .68, height * .73, root[2] + Math.sin(a) * lean * .68], top], [.009, .008, .006, .0032], 5);
       const crown = add(top, [0, .004, 0]);
-      pod(j % 2 ? 4 : 3, crown, [0, 1, 0], spec.headSize * 1.9, spec.headSize * .64, 5);
+      pod(j % 2 ? 4 : 3, crown, [0, 1, 0], spec.headSize * 1.1, spec.headSize * .40, 5);
       const rays = wide ? Math.max(5, spec.rays - 2 + (j === 0 ? 1 : 0)) : spec.rays;
       for (let k = 0; k < rays; k++) {
         const ray = spec.phase + k * TAU / rays + (rng() - .5) * .15;
         const start = add(crown, [Math.cos(ray) * .003, .004 + rng() * .004, Math.sin(ray) * .003]);
         const tip = blade(k % 4 === 0 ? 1 : 0, start, ray, spec.bractLength * (.84 + rng() * .28), spec.bractWidth * (.84 + rng() * .23), spec.lift + (rng() - .5) * .06, spec.drop + rng() * .08, { narrow: spec.bractWidth < .042 || wide });
-        if (k % 3 === 0) pod(k % 2 ? 4 : 3, add(tip, [0, .002, 0]), [0, 1, 0], spec.headSize * (.82 + rng() * .28), spec.headSize * .27, 5);
+        if (k % (spec.habit === 'dwarf-fan' ? 3 : 4) === 0) {
+          const seed = spec.habit === 'dwarf-fan' ? add(tip, [0, .002, 0]) : add(crown, [Math.cos(ray) * spec.bractLength * .22, .012, Math.sin(ray) * spec.bractLength * .22]);
+          pod(k % 2 ? 4 : 3, seed, [0, 1, 0], spec.headSize * (.82 + rng() * .28), spec.headSize * .27, 5);
+        }
       }
     }
   }
@@ -246,7 +250,7 @@ function makeGrassHead(spec, roots, rng, wide) {
       for (let k = 0; k < spec.rays; k++) {
         const ray = a + k * TAU / spec.rays + rng() * .12;
         const tip = blade(k % 3 ? 0 : 1, crown, ray, spec.bractLength * (.82 + rng() * .24), spec.bractWidth, spec.lift, spec.drop, { narrow: true });
-        if (k % 2 === 0) pod(4, tip, [0, 1, 0], spec.headSize * .55, spec.headSize * .18, 5);
+        if (k % 3 === 0) pod(4, tip, [0, 1, 0], spec.headSize * .55, spec.headSize * .18, 5);
       }
     }
   }
@@ -258,8 +262,8 @@ function makeLowGrass(spec, roots, rng, wide) {
     const count = spec.leafCount + (wide ? 1 : 0);
     for (let i = 0; i < count; i++) {
       const a = spec.phase + i * 2.399963 + (rng() - .5) * .36, base = add(root, [(rng() - .5) * .024, .004, (rng() - .5) * .024]);
-      const height = spec.leafLength * (.64 + rng() * .54), lean = spec.leafLength * (.10 + rng() * .24);
-      const offset = [Math.cos(a) * lean, 0, Math.sin(a) * lean], radius = spec.habit === 'needle' ? .0026 : .0020;
+      const height = spec.leafLength * (.64 + rng() * .54), lean = height * (.18 + rng() * .55);
+      const offset = [Math.cos(a) * lean, 0, Math.sin(a) * lean], radius = spec.habit === 'needle' ? .0015 : .0013;
       sweep(i % 5 === 0 ? 1 : 0, [base, add(base, add(mul(offset, .18), [0, height * .37, 0])), add(base, add(mul(offset, .60), [0, height * .76, 0])), add(base, add(offset, [0, height, 0]))], [radius, radius * .94, radius * .66, radius * .12], { sides: 4 });
     }
     if (spec.headSize > .007) {
@@ -274,10 +278,16 @@ function makeSpike(spec, roots, rng, wide) {
   for (const [rx, rz, ri] of roots) {
     const root = [rx, .006, rz], count = spec.stalks + (wide && ri === 1 ? 1 : 0);
     basalLeaves(spec, root, spec.leafCount, rng, wide);
+    // Short sterile culms fill the lower fan without adding broad basal leaves.
+    for (let j = 0; j < 7; j++) {
+      const a = spec.phase + ri * 1.37 + j * 2.399963 + rng() * .16;
+      const height = .40 + rng() * .35, lean = spec.spread * (.24 + rng() * .44);
+      tube(j % 3 === 0 ? 1 : 2, [root, add(root, [Math.cos(a) * lean * .38, height * .52, Math.sin(a) * lean * .38]), add(root, [Math.cos(a) * lean, height, Math.sin(a) * lean])], [.0028, .0025, .0008], 5);
+    }
     for (let i = 0; i < count; i++) {
       const a = spec.phase + ri * 1.2 + i * 2.399963 + (rng() - .5) * .30, height = (.88 + rng() * .18) * (wide && i % 3 === 1 ? .92 : 1);
       const lean = spec.spread * (.25 + rng() * .48), top = [root[0] + Math.cos(a) * lean, height, root[2] + Math.sin(a) * lean];
-      tube(i % 4 === 0 ? 1 : 2, [root, [root[0] + Math.cos(a) * lean * .32, height * .34, root[2] + Math.sin(a) * lean * .32], [root[0] + Math.cos(a) * lean * .70, height * .73, root[2] + Math.sin(a) * lean * .70], top], [.0058, .0054, .0048, .0036], 5);
+      tube(i % 4 === 0 ? 1 : 2, [root, [root[0] + Math.cos(a) * lean * .32, height * .34, root[2] + Math.sin(a) * lean * .32], [root[0] + Math.cos(a) * lean * .70, height * .73, root[2] + Math.sin(a) * lean * .70], top], [.0044, .0042, .0037, .0029], 5);
       const head = add(top, [0, spec.headLength * .48, 0]);
       pod(i % 3 === 0 ? 4 : 3, head, [0, 1, 0], spec.headLength * (.86 + rng() * .20), spec.headSize * (.84 + rng() * .18), 5);
     }
