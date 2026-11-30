@@ -4,6 +4,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const TOOLS = fileURLToPath(new URL('../../', import.meta.url));
 const REFINED = dirname(TOOLS.replace(/\/$/, ''));
@@ -71,26 +72,44 @@ if (mode === 'inspect') {
 } else if (mode === 'audit') {
   let minPoints = Infinity, maxPoints = 0, minKB = Infinity, maxKB = 0, maxError = 0;
   const textureHashes = new Set();
+  const modelHashes = new Set();
   for (const row of chosen) {
     const { data, json } = glb(join(REFINED, basename(row.path)));
     const primitives = json.meshes.flatMap(mesh => mesh.primitives);
     const accessors = primitives.map(p => json.accessors[p.attributes.POSITION]);
     const points = accessors.reduce((n, a) => n + a.count, 0);
-    const min = [0, 1, 2].map(k => Math.min(...accessors.map(a => a.min[k])));
-    const max = [0, 1, 2].map(k => Math.max(...accessors.map(a => a.max[k])));
+    const binStart = 20 + data.readUInt32LE(12) + 8;
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (const accessor of accessors) {
+      const view = json.bufferViews[accessor.bufferView];
+      for (let i = 0; i < accessor.count; i++) for (let k = 0; k < 3; k++) {
+        const value = data.readFloatLE(binStart + (view.byteOffset || 0) + (accessor.byteOffset || 0) + i * (view.byteStride || 12) + k * 4);
+        if (!Number.isFinite(value)) throw Error(`Non-finite position: ${row.short}`);
+        min[k] = Math.min(min[k], value); max[k] = Math.max(max[k], value);
+      }
+    }
     const size = max.map((v, k) => v - min[k]);
     const error = Math.max(Math.abs(size[0] - row.w), Math.abs(size[1] - row.h), Math.abs(size[2] - row.d), Math.abs(min[1]), Math.abs(min[0] + max[0]), Math.abs(min[2] + max[2]));
     const kb = data.length / 1024;
     if (points > 2500 || data.length > 120000 || error > 0.000001 || (json.textures || []).length > 4) throw Error(`Budget or dimensions: ${row.short}: ${points} points, ${kb} KB, error ${error}`);
     if (json.materials.some(m => (m.alphaMode && m.alphaMode !== 'OPAQUE') || m.pbrMetallicRoughness?.baseColorFactor?.[3] !== 1)) throw Error(`Non-opaque material: ${row.short}`);
-    const binStart = 20 + data.readUInt32LE(12) + 8;
     for (const image of json.images || []) {
       const view = json.bufferViews[image.bufferView];
       const bytes = data.subarray(binStart + (view.byteOffset || 0), binStart + (view.byteOffset || 0) + view.byteLength);
-      textureHashes.add(createHash('sha256').update(bytes).digest('hex'));
+      const hash = createHash('sha256').update(bytes).digest('hex');
+      if (!textureHashes.has(hash)) {
+        const metadata = await sharp(bytes).metadata();
+        if (metadata.width < 128 || metadata.width > 256 || metadata.height < 128 || metadata.height > 256 || metadata.hasAlpha) throw Error(`Texture dimensions or alpha: ${row.short}`);
+      }
+      textureHashes.add(hash);
     }
     const wrapper = readFileSync(join(TOOLS, 'props/assets', row.short + '.mjs'), 'utf8');
     if (wrapper !== "export { default } from './_family-nat031.mjs';\n") throw Error(`Unexpected wrapper: ${row.short}`);
+    const manifest = JSON.parse(readFileSync(join(REFINED, 'manifest', 'asset-' + row.short + '.json'), 'utf8'));
+    if (manifest[row.id]?.file !== basename(row.path) || manifest[row.id]?.path !== row.path) throw Error(`Manifest mismatch: ${row.short}`);
+    const hash = createHash('sha256').update(data).digest('hex');
+    if (modelHashes.has(hash)) throw Error(`Duplicate model: ${row.short}`);
+    modelHashes.add(hash);
     minPoints = Math.min(minPoints, points); maxPoints = Math.max(maxPoints, points);
     minKB = Math.min(minKB, kb); maxKB = Math.max(maxKB, kb); maxError = Math.max(maxError, error);
     console.log(`${row.name}: ${points} points, ${kb.toFixed(2)} KB; ${size[0].toFixed(4)} x ${size[2].toFixed(4)} x ${size[1].toFixed(4)}; ${json.textures?.length || 0} textures`);

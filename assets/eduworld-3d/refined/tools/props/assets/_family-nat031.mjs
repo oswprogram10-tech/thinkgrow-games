@@ -28,18 +28,18 @@ function seeded(text) {
 // All colours are channel-tinted members of the shared style palette. Deeper green
 // and floral tints retain their natural chroma after the game's bright room light.
 const SPECIES = {
-  '클라키아': { key: 'clarkia-amoena', kind: 'cup', leaf: 'lance', stems: 5, petals: 4, radius: .155, leafScale: .75, flower: tint('blush', [1, .28, .57]), light: tint('blush', [1, .40, .67]), throat: tint('lilac', [.61, .12, .48]), green: tint('sage', [.30, .59, .21]), phase: .38 },
+  '클라키아': { key: 'clarkia-amoena', kind: 'cup', leaf: 'lance', stems: 5, petals: 4, radius: .155, leafScale: .94, flower: tint('blush', [1, .28, .57]), light: tint('blush', [1, .40, .67]), throat: tint('lilac', [.61, .12, .48]), green: tint('sage', [.30, .59, .21]), phase: .38 },
   '일년생 안개초': { key: 'gypsophila-elegans', kind: 'spray', leaf: 'linear', stems: 5, petals: 5, radius: .045, leafScale: .91, flower: tint('white', [1, 1, .96]), light: tint('ivory', [1, 1, 1]), throat: tint('butter', [.9, .81, .36]), green: tint('sage', [.37, .64, .24]), phase: 1.54 },
   '아프리칸데이지': { key: 'osteospermum-ecklonis', kind: 'daisy', leaf: 'toothed', stems: 4, petals: 14, radius: .179, leafScale: .83, flower: tint('butter', [1, .76, .12]), light: tint('butter', [1, .89, .24]), throat: tint('lilac', [.23, .13, .40]), green: tint('sage', [.28, .57, .22]), phase: 2.48 },
   '가자니아': { key: 'gazania-rigens', kind: 'daisy', leaf: 'strap', stems: 4, petals: 12, radius: .192, leafScale: 1.1, flower: tint('butter', [1, .68, .07]), light: tint('butter', [1, .80, .16]), throat: tint('clay', [.57, .22, .10]), green: tint('sage', [.29, .53, .18]), phase: 4.52 },
-  '꽃쑥갓': { key: 'glebionis-coronaria', kind: 'daisy', leaf: 'pinnate', stems: 5, petals: 11, radius: .147, leafScale: .98, flower: tint('butter', [1, .84, .13]), light: tint('butter', [1, .93, .26]), throat: tint('brass', [1, .74, .13]), green: tint('sage', [.37, .65, .13]), phase: 3.32 },
+  '꽃쑥갓': { key: 'glebionis-coronaria', kind: 'daisy', leaf: 'pinnate', stems: 5, petals: 11, radius: .165, leafScale: 1.15, flower: tint('butter', [1, .84, .13]), light: tint('butter', [1, .93, .26]), throat: tint('brass', [1, .74, .13]), green: tint('sage', [.37, .65, .13]), phase: 3.32 },
   '스카비오사': { key: 'scabiosa-atropurpurea', kind: 'cushion', leaf: 'lyrate', stems: 4, petals: 10, radius: .161, leafScale: .91, flower: tint('lilac', [.67, .35, 1]), light: tint('lilac', [.84, .49, 1]), throat: tint('lilac', [.48, .23, .72]), green: tint('sage', [.34, .59, .16]), phase: 5.38 },
   '라바테라': { key: 'lavatera-trimestris', kind: 'cup', leaf: 'palmate', stems: 5, petals: 5, radius: .183, leafScale: 1.12, flower: tint('blush', [1, .37, .69]), light: tint('blush', [1, .50, .77]), throat: tint('lilac', [.59, .17, .53]), green: tint('sage', [.36, .64, .18]), phase: .91 },
   '꼬리맨드라미': { key: 'amaranthus-caudatus', kind: 'tassel', leaf: 'ovate', stems: 5, petals: 0, radius: .09, leafScale: 1.7, flower: tint('blush', [.74, .18, .36]), light: tint('blush', [.92, .25, .47]), throat: tint('clay', [.49, .20, .26]), green: tint('sage', [.27, .55, .17]), phase: 2.73 },
   '리시안셔스': { key: 'eustoma-grandiflorum', kind: 'rose', leaf: 'elliptic', stems: 4, petals: 6, radius: .176, leafScale: 1.03, flower: tint('lilac', [.94, .38, .92]), light: tint('blush', [1, .57, 1]), throat: tint('lilac', [.42, .16, .52]), green: tint('sage', [.30, .55, .25]), phase: 1.93 },
-  '토레니아': { key: 'torenia-fournieri', kind: 'trumpet', leaf: 'serrate', stems: 5, petals: 5, radius: .135, leafScale: 1.08, flower: tint('lilac', [.43, .25, .95]), light: tint('lilac', [.67, .47, 1]), throat: tint('butter', [.98, .88, .24]), green: tint('sage', [.26, .57, .17]), phase: 4.05 },
-  '네메시아': { key: 'nemesia-strumosa', kind: 'trumpet', leaf: 'lance', stems: 6, petals: 5, radius: .108, leafScale: .71, flower: tint('lilac', [.68, .32, .96]), light: tint('lilac', [.85, .51, 1]), throat: tint('butter', [1, .83, .18]), green: tint('sage', [.40, .65, .17]), phase: .23 },
-  '디아시아': { key: 'diascia-barberae', kind: 'trumpet', leaf: 'heart', stems: 5, petals: 5, radius: .124, leafScale: .92, flower: tint('lilac', [.94, .35, .85]), light: tint('blush', [1, .53, .99]), throat: tint('butter', [1, .78, .15]), green: tint('sage', [.31, .61, .17]), phase: 5.79 },
+  '토레니아': { key: 'torenia-fournieri', kind: 'trumpet', leaf: 'serrate', stems: 5, petals: 5, radius: .135, leafScale: 1.08, flower: tint('lilac', [.43, .25, .95]), light: tint('lilac', [.67, .47, 1]), throat: tint('lilac', [.20, .10, .36]), green: tint('sage', [.26, .57, .17]), phase: 4.05 },
+  '네메시아': { key: 'nemesia-strumosa', kind: 'trumpet', leaf: 'lance', stems: 6, petals: 5, radius: .108, leafScale: .97, flower: tint('lilac', [.68, .32, .96]), light: tint('lilac', [.85, .51, 1]), throat: tint('lilac', [.34, .13, .47]), green: tint('sage', [.40, .65, .17]), phase: .23 },
+  '디아시아': { key: 'diascia-barberae', kind: 'trumpet', leaf: 'heart', stems: 5, petals: 5, radius: .124, leafScale: .92, flower: tint('lilac', [.81, .34, .97]), light: tint('lilac', [.96, .51, 1]), throat: tint('lilac', [.49, .12, .37]), green: tint('sage', [.31, .61, .17]), phase: 5.79 },
 };
 
 let sharedTextures;
@@ -212,7 +212,7 @@ function foliage(spec, rand, stems, wide) {
     const direction = [Math.cos(a), low ? .22 + .32 * rand() : .35 + .45 * rand(), Math.sin(a)];
     const length = (.21 + rand() * .09) * spec.leafScale * (low ? 1.1 : .79);
     const narrow = ['linear', 'lance', 'strap'].includes(spec.leaf);
-    const width = length * (spec.leaf === 'linear' ? .25 : spec.leaf === 'strap' ? .22 : narrow ? .30 : spec.leaf === 'palmate' ? .91 : spec.leaf === 'heart' ? .78 : .55);
+    const width = length * (spec.leaf === 'linear' ? .25 : spec.leaf === 'strap' ? .22 : narrow ? .35 : spec.leaf === 'palmate' ? .91 : spec.leaf === 'heart' ? .78 : .55);
     if (spec.leaf === 'pinnate') {
       const axis = mul(unit(direction), length);
       tube(2, [start, add(start, axis)], [.006, .002], 4);
@@ -287,15 +287,19 @@ function flower(spec, center, normal, rand, scale = 1) {
     const root = sub(center, mul(f.n, r * .7));
     tube(4, [root, sub(center, mul(f.n, r * .29)), center], [r * .13, r * .32, r * .46], 7);
     const lip = add(center, mul(f.n, r * .12));
-    const angles = spec.key.startsWith('nemesia') ? [.15, 1.05, 1.98, 3.14, 4.71] : [.10, 1.25, 2.50, 3.77, 5.03];
+    const nemesia = spec.key.startsWith('nemesia'), torenia = spec.key.startsWith('torenia');
+    const angles = nemesia ? [.35, 1.05, 1.99, 2.79, 4.71] : [.86, 2.28, 3.67, 4.71, 5.75];
     angles.forEach((a, k) => {
       const dir = add(mul(f.u, Math.cos(a)), mul(f.v, Math.sin(a)));
-      const size = spec.key.startsWith('diascia') && k === 4 ? 1.2 : spec.key.startsWith('torenia') && k > 2 ? 1.1 : .89;
-      blade(k % 2 ? 4 : 3, add(lip, mul(dir, r * .16)), add(dir, mul(f.n, .18)), f.n, r * size, r * (.79 + (k === 4 ? .17 : 0)), { bend: r * .09, shape: 'petal' });
+      const bottom = nemesia ? k === 4 : k === 3;
+      const size = nemesia ? (bottom ? 1.11 : .70) : bottom ? 1.13 : k < 2 ? .81 : .91;
+      const width = nemesia ? (bottom ? 1.48 : .60) : bottom ? 1.13 : .84;
+      blade(k % 2 ? 4 : 3, add(lip, mul(dir, r * .16)), add(dir, mul(f.n, .18)), f.n, r * size, r * width, { bend: r * .09, shape: 'petal' });
     });
-    ellipsoid(5, add(center, mul(f.n, r * .20)), [r * .36, r * .055, r * .31], 8, 1, normal);
-    const patch = add(center, add(mul(f.v, -r * .25), mul(f.n, r * .29)));
-    ellipsoid(6, patch, [r * .22, r * .035, r * .17], 7, 1, normal);
+    if (torenia) ellipsoid(7, add(center, mul(f.n, r * .22)), [r * .36, r * .045, r * .32], 8, 1, normal);
+    ellipsoid(5, add(center, mul(f.n, r * .28)), [r * .20, r * .035, r * .18], 8, 1, normal);
+    const patch = add(center, add(mul(f.v, -r * .35), mul(f.n, r * .31)));
+    ellipsoid(6, patch, [r * .14, r * .035, r * .13], 7, 1, normal);
     if (spec.key.startsWith('diascia')) for (const side of [-1, 1]) {
       const p = add(root, mul(f.u, side * r * .25));
       tube(3, [p, add(p, mul(f.n, -r * .42)), add(p, add(mul(f.n, -r * .55), mul(f.v, r * .17)))], [r * .075, r * .06, r * .02], 4);
@@ -305,7 +309,7 @@ function flower(spec, center, normal, rand, scale = 1) {
 
 function tassels(spec, rand, stems) {
   for (let i = 0; i < stems.length; i++) {
-    const head = stems[i][1], a = spec.phase + i * 1.7, reach = .16 + .08 * rand();
+    const head = stems[i][1], a = spec.phase + i * 1.7, reach = .22 + .09 * rand();
     const hook = add(head, [Math.cos(a) * reach, .07, Math.sin(a) * reach]);
     tube(2, [mix(stems[i][0], head, .73), head, hook], [.013, .010, .006], 5);
     const paths = i % 2 ? 2 : 1;
@@ -313,11 +317,14 @@ function tassels(spec, rand, stems) {
       const start = add(hook, [branch * -.08, branch * -.04, branch * .07]);
       if (branch) tube(2, [hook, start], [.005, .003], 4);
       const length = .29 + rand() * .17;
-      for (let k = 0; k < 7; k++) {
-        const t = k / 6, p = add(start, [Math.sin(t * 2.8 + i) * .045, -length * t, Math.sin(t * 2.1) * .038]);
-        const r = .044 * (1 - t * .66);
-        ellipsoid(k % 3 ? 3 : 4, p, [r, length / 7 * .76, r], 7, 2);
+      const path = [], radii = [];
+      for (let k = 0; k <= 14; k++) {
+        const t = k / 14;
+        path.push(add(start, [Math.sin(t * 2.8 + i) * .045, -length * t, Math.sin(t * 2.1) * .038]));
+        radii.push(.045 * (1 - t * .72) * (k % 2 ? .84 : 1.08));
       }
+      radii[0] *= .74; radii[14] *= .24;
+      tube(i % 3 ? 3 : 4, path, radii, 7);
     }
   }
 }

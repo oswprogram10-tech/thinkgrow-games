@@ -68,7 +68,7 @@ const SPECIES = [
   { key: 'lobularia-maritima', match: '스위트앨리섬', mode: 'alyssum', flower: 'white', alt: 'white', leaves: 'needle', leafTone: 2, stems: 6, tiers: 2, blooms: 8, height: .40, spread: .29, phase: .78, flowerSize: .035 },
   { key: 'lobelia-erinus', match: '로벨리아', mode: 'lobelia', flower: 'blue', alt: 'violet', leaves: 'needle', leafTone: 0, stems: 6, tiers: 2, blooms: 8, height: .50, spread: .32, phase: 1.74, flowerSize: .047 },
   { key: 'calendula-officinalis', match: '금잔화', mode: 'calendula', flower: 'orange', alt: 'yellow', leaves: 'oval', leafTone: 1, stems: 4, tiers: 3, blooms: 4, height: .88, spread: .26, phase: 2.54, flowerSize: .115 },
-  { key: 'centaurea-cyanus', match: '수레국화', mode: 'cornflower', flower: 'blue', alt: 'violet', leaves: 'feathery', leafTone: 0, stems: 4, tiers: 3, blooms: 4, height: 1.03, spread: .28, phase: 3.38, flowerSize: .104 },
+  { key: 'centaurea-cyanus', match: '수레국화', mode: 'cornflower', flower: 'blue', alt: 'violet', leaves: 'needle', leafTone: 0, stems: 4, tiers: 3, blooms: 4, height: 1.03, spread: .28, phase: 3.38, flowerSize: .104 },
 ];
 
 let textureCache;
@@ -392,21 +392,23 @@ function grow(spec, wide, rand) {
     }
   } else if (spec.mode === 'verbena') {
     for (const [i, stalk] of stalks.entries()) {
-      for (let j = 0; j < 3; j++) {
+      const branchCount = wide ? 2 : 3;
+      for (let j = 0; j < branchCount; j++) {
         const a = stalk.angle + j * 2.399963, at = lerp(stalk.base, stalk.top, .67 + j * .075), c = add(at, [Math.cos(a) * .075, .035 + j * .008, Math.sin(a) * .075]);
         stem(at, c, .0028, 0, .006); rosette(c, bloomNormal(a, .18), spec.flowerSize * (.84 + rand() * .16), 5, 3, 5, { phase: a + j });
       }
     }
   } else if (spec.mode === 'alyssum') {
     for (const [i, stalk] of stalks.entries()) {
-      for (let j = 0; j < 3; j++) {
+      for (let j = 0; j < 2; j++) {
         const a = stalk.angle + j * 2.1, at = lerp(stalk.base, stalk.top, .50 + j * .12), c = add(at, [Math.cos(a) * .045, .035 + rand() * .025, Math.sin(a) * .045]);
         stem(at, c, .0024, 0, .004); rosette(c, bloomNormal(a, .12), spec.flowerSize * (.85 + rand() * .18), 4, 3, 5, { style: 'tiny', phase: a });
       }
     }
   } else if (spec.mode === 'lobelia') {
     for (const [i, stalk] of stalks.entries()) {
-      for (let j = 0; j < 3; j++) {
+      const branchCount = wide ? 2 : 3;
+      for (let j = 0; j < branchCount; j++) {
         const a = stalk.angle + j * 2.1, at = lerp(stalk.base, stalk.top, .52 + j * .12), c = add(at, [Math.cos(a) * .065, .04 + rand() * .02, Math.sin(a) * .065]);
         stem(at, c, .0024, 0, .005); rosette(c, bloomNormal(a, .24), spec.flowerSize * (.92 + rand() * .14), 3, 3, 5, { style: 'lobelia', phase: a });
       }
