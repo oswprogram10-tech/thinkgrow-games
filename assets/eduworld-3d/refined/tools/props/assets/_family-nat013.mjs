@@ -99,6 +99,30 @@ function blade(material, root, angle, reach, lift, droop, width, twist = 0) {
   return sweep(material, centers, widths, depths, 4, polar(angle + Math.PI / 2, 1), true);
 }
 
+// A rounded silk tuft shares its poles and ring vertices: 14 points for a closed form.
+// That saving lets a panicle carry ten overlapping tufts rather than a few large spikes.
+function silkTuft(material, path, radius, angle) {
+  const positions = [...path[0]], normals = mul(unit(sub(path[1], path[0])), -1), uvs = [.5, 0], indices = [];
+  const hint = polar(angle + Math.PI / 2, 1), length = Math.hypot(...sub(path[3], path[0]));
+  for (let ring = 1; ring <= 2; ring++) {
+    const tangent = unit(sub(path[ring + 1], path[ring - 1]));
+    const side = unit(sub(hint, mul(tangent, dot(hint, tangent)))), depth = unit(cross(tangent, side));
+    const rw = radius * (ring === 1 ? .89 : .78), rd = rw * .82;
+    for (let j = 0; j < 6; j++) {
+      const a = j / 6 * TAU, c = Math.cos(a), s = Math.sin(a);
+      positions.push(...add(path[ring], add(mul(side, c * rw), mul(depth, s * rd))));
+      normals.push(...unit(add(add(mul(side, c), mul(depth, s / .82)), mul(tangent, (ring === 1 ? -1 : 1) * radius / Math.max(.001, length * .45)))));
+      uvs.push(j / 6, ring === 1 ? .28 : .72);
+    }
+  }
+  positions.push(...path[3]); normals.push(...unit(sub(path[3], path[2]))); uvs.push(.5, 1);
+  for (let j = 0; j < 6; j++) {
+    const next = (j + 1) % 6, a = 1 + j, an = 1 + next, b = 7 + j, bn = 7 + next;
+    indices.push(0, an, a, a, an, bn, a, bn, b, 13, b, bn);
+  }
+  allParts().push({ material, positions, normals, uvs, indices, box: bounds(positions) });
+}
+
 function head(start, angle, spec, scale, rng, index) {
   const length = spec.length * scale, radius = spec.radius * scale;
   const tail = spec.kind === 'tail', pendant = spec.kind === 'pendant', spire = spec.kind === 'spire';
@@ -108,18 +132,22 @@ function head(start, angle, spec, scale, rng, index) {
   const centers = profile.map((_, i) => point(i / 6));
   const core = tail ? 1 : .32;
   sweep(3 + index % 2, centers, profile.map(v => v * radius * core), profile.map(v => v * radius * core * (tail ? .93 : .75)), tail ? 8 : 5, polar(angle + Math.PI / 2, 1));
-  // Five or six tapered branchlet groups describe the feather without hundreds of spikelets.
+  // Small overlapping tuft volumes keep feather heads airy and readable at room distance.
   // Bottlebrush species instead have compact upward bristle clusters around their core.
-  const branches = tail || spec.culmLeaves ? 5 : 6;
+  const branches = tail ? 5 : 10;
   for (let j = 0; j < branches; j++) {
     const t = .12 + j / (branches - 1) * .65, side = j % 2 ? 1 : -1;
     const a = angle + (pendant ? side * 1.35 : j * 2.399963) + (rng() - .5) * .55;
     const base = point(t), extent = radius * (tail ? 1.55 : spire ? 1.05 : pendant ? 1.10 : spec.kind === 'open' ? 2.5 : 2.05) * (1 - t * .55);
     const up = length * (tail ? .19 : pendant ? -.40 : .44) * (1 - .3 * t);
     const path = [base, add(base, polar(a, extent * .48, up * .24)), add(base, polar(a, extent * .83, up * .51)), add(base, polar(a, extent, up * .78)), add(base, polar(a, extent * 1.05, up))];
-    const thick = radius * (tail ? .15 : pendant ? .30 : .34);
-    const shape = [.08, .86, 1, .63, .012];
-    sweep(j % 3 ? 3 : 4, path, shape.map(v => v * thick), shape.map(v => v * thick * .75), 4, polar(a + Math.PI / 2, 1));
+    const thick = radius * (tail ? .15 : pendant ? .30 : .40);
+    if (tail) {
+      const shape = [.08, .86, 1, .63, .012];
+      sweep(j % 3 ? 3 : 4, path, shape.map(v => v * thick), shape.map(v => v * thick * .75), 4, polar(a + Math.PI / 2, 1));
+    } else {
+      silkTuft(j % 3 ? 3 : 4, [path[0], path[1], path[3], path[4]], thick, a);
+    }
   }
 }
 
@@ -160,6 +188,7 @@ export default async function make(row) {
   if (!spec) throw new Error(`nat013: unknown species ${row.name} / ${row.short}`);
   const wide = /넓게|002-v1/.test(`${row.name} ${row.short}`);
   const rng = random(hash(`${spec.key}:${row.short}:${wide}`));
+  const tail = spec.kind === 'tail';
   const first = allParts().length, crownCount = wide ? 3 : 2;
   const crownAngle = spec.phase * .09 - .10;
   const crownLayout = wide ? [[-.29, .075], [.285, .11], [.035, -.23]] : [[-.20, -.025], [.20, .025]];
@@ -168,7 +197,7 @@ export default async function make(row) {
     return [(x * Math.cos(a) - z * Math.sin(a)) * spec.spread + jitter, 0, (x * Math.sin(a) + z * Math.cos(a)) * spec.spread + (i % 2 ? .015 : -.015)];
   });
   for (let c = 0; c < crownCount; c++) {
-    const root = crowns[c], count = wide ? 10 : 13;
+    const root = crowns[c], count = wide ? (tail ? 10 : 9) : 13;
     // Short overlapping leaf sheaths, not an artificial base or soil pad.
     sweep(5, [root, add(root, [0, .015, 0]), add(root, [.002, .040, .001]), add(root, [.003, .058, .002])], [.013, .016, .011, .004], [.012, .014, .010, .004], 6);
     for (let i = 0; i < count; i++) {
@@ -179,7 +208,7 @@ export default async function make(row) {
         spec.droop * (.75 + rng() * .50), spec.width * (.69 + rng() * .36), (rng() - .5) * .35);
     }
   }
-  const stems = wide ? 8 : 6;
+  const stems = tail ? (wide ? 8 : 6) : spec.culmLeaves ? (wide ? 9 : 7) : (wide ? 10 : 8);
   for (let i = 0; i < stems; i++) {
     const c = i % crownCount, root = add(crowns[c], polar(rng() * TAU, .018, .008));
     const angle = spec.phase + i * 2.399963 + (rng() - .5) * .6;
@@ -188,7 +217,7 @@ export default async function make(row) {
     const path = [root, add(root, polar(angle, lean * .12, tall * .35)), add(root, polar(angle, lean * .52, tall * .72)), add(root, polar(angle, lean, tall))];
     sweep(2, path, [.0040, .0036, .0028, .0020], [.0040, .0036, .0028, .0020], 5);
     const joint = path[1];
-    sweep(1, [add(joint, [0, -.003, 0]), add(joint, [0, .002, 0]), add(joint, [0, .007, 0])], [.0044, .0049, .0040], [.0044, .0049, .0040], 4);
+    if (tail || i < 4) sweep(1, [add(joint, [0, -.003, 0]), add(joint, [0, .002, 0]), add(joint, [0, .007, 0])], [.0044, .0049, .0040], [.0044, .0049, .0040], 4);
     // Alternate culm leaves are particularly conspicuous on the giant Miscanthus.
     if (i < (spec.culmLeaves || 4)) {
       blade(i % 3 ? 0 : 1, path[1], angle + (i % 2 ? .8 : -.8), spec.reach * .51, spec.lift * .36,
