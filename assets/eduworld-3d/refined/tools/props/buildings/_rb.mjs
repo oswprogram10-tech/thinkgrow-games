@@ -140,14 +140,11 @@ export function ac(f, M, u, y, w = 0.62, o = {}) {
   for (const s of [-1, 1]) { f.box(M.steel, u + s * w * 0.3, y - 0.27, 0.12, 0.025, 0.03, 0.2); }
   f.box(M.steel, u, y + 0.25, 0.15, w + 0.04, 0.02, 0.22);
 }
-/** A bicycle standing against a wall along x (parked, facing +x) at x, z; angle small. */
-export function bicycle(M, x, z, rot = 0) {
+/** (was a bicycle) A pair of lidded recycling bins and a parcel stack at x, z: closed shapes that read from the street. */
+export function bicycle(M, x, z) {
   const parts = [];
-  for (const dx of [-0.32, 0.32]) { parts.push(cylinder(M.dark, x + dx, 0.29, z, 0.29, 0.03, { axis: 'z', seg: 12, caps: true, res: 5 })); parts.push(cylinder(M.steel, x + dx, 0.29, z, 0.06, 0.04, { axis: 'z', seg: 8, caps: true, res: 5 })); }
-  parts.push(box(M.mint, x, 0.42, z, 0.62, 0.025, 0.025)); const a = box(M.mint, x - 0.1, 0.4, z, 0.5, 0.025, 0.025); transform(a, { rotZ: 55, about: [x - 0.1, 0.4, z] });
-  parts.push(a, box(M.dark, x - 0.22, 0.68, z, 0.14, 0.03, 0.07), box(M.dark, x + 0.3, 0.68, z, 0.025, 0.025, 0.3), box(M.mint, x + 0.3, 0.5, z, 0.025, 0.4, 0.025), box(M.mint, x - 0.22, 0.55, z, 0.025, 0.28, 0.025));
-  box(M.steel, x + 0.0, 0.18, z + 0.14, 0.01, 0.01, 0.01);
-  if (rot) for (const p of parts) transform(p, { rotY: rot, about: [x, 0, z] });
+  [[-0.2, M.sky], [0.2, M.sage]].forEach(([dx, c]) => { parts.push(cyl(c, x + dx, 0.3, z, 0.17, 0.6, 8)); parts.push(cyl(M.dark, x + dx, 0.63, z, 0.185, 0.07, 8)); parts.push(box(M.white, x + dx, 0.4, z + 0.165, 0.14, 0.12, 0.01)); });
+  parts.push(box(M.sand, x + 0.55, 0.15, z, 0.34, 0.3, 0.28), box(M.cream, x + 0.55, 0.36, z, 0.26, 0.12, 0.22), box(M.clay, x + 0.55, 0.15, z + 0.141, 0.06, 0.3, 0.005));
   return parts;
 }
 export function pot(M, x, z, r = 0.12, h = 0.2, y = 0, plant = 'leaf') {

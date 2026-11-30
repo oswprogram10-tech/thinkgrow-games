@@ -33,10 +33,10 @@ export default async function make(row) {
   for (const x of [-1.15, 1.15]) box(M.trim, x, 1.8, 1.9, 0.2, 3.1, 0.1);
   gable(M.roof, M.plaster, 0, 3.4, 2.05, 2.6, 0.66, 0.62, { ridge: 'z', slab: 0.08, uv: 1 });
   box(M.plaster, 0, 3.4, 1.9, 2.5, 0.03, 0.04); decal(M.sign, 0, 3.7, 2.4, 0, 0, '+z');
-  // pediment round book sign
-  cylinder(M.trimW, 0, 3.68, 2.38, 0.2, 0.04, { axis: 'z', seg: 12 }); cellDecal(M.sign, F, 0, 3.68, 0.55, 0.24, 0.24, 0, 2, 2);
+  // pediment face: the library sign, readable from the front
+  box(M.woodD, 0, 3.6, 2.37, 1.2, 0.3, 0.04); cellDecal(M.sign, F, 0, 3.6, 0.69, 1.14, 0.26, 0, 1, 2); cellDecal(M.sign, F, 0, 3.84, 0.69, 0.001, 0.001, 0, 1, 2);
   // front sign above door and doors
-  box(M.woodD, 0, 3.0, 2.15, 1.76, 0.34, 0.06); cellDecal(M.sign, F, 0, 3.0, 0.32, 1.7, 0.3, 0, 1, 2);
+  box(M.woodD, 0, 2.95, 2.3, 1.7, 0.36, 0.06); cellDecal(M.sign, F, 0, 2.95, 0.63, 1.64, 0.32, 0, 1, 2);
   F.box(M.trim, 0, 1.2, 0.06, 1.3, 2.4, 0.1); F.box(M.doorD, 0, 1.16, 0.09, 1.14, 2.3, 0.06);
   for (const s of [-1, 1]) { F.dec(M.glass, s * 0.28, 1.5, 0.125, 0.4, 0.9, 0); F.box(M.door, s * 0.28, 0.45, 0.125, 0.46, 0.7, 0.02); F.box(M.brass, s * 0.1, 1.0, 0.15, 0.025, 0.4, 0.03); }
   F.box(M.trim, 0, 1.16, 0.13, 0.03, 2.3, 0.03); F.box(M.trimW, 0, 2.5, 0.2, 1.5, 0.06, 0.3);
