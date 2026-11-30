@@ -45,10 +45,37 @@ if (command === 'build') {
   for (const row of selected) {
     const file = command === 'originals' ? `${viewer}/orig-bld/${row.short}.glb` : `${refined}/${basename(row.path)}`;
     const { data, json, bin } = parse(file);
-    const positionAccessors = json.meshes.flatMap(m => m.primitives.map(p => json.accessors[p.attributes.POSITION]));
+    const primitives = json.meshes.flatMap(m => m.primitives);
+    const positionAccessors = primitives.map(p => json.accessors[p.attributes.POSITION]);
     const points = positionAccessors.reduce((sum, a) => sum + a.count, 0);
-    const min = [0, 1, 2].map(k => Math.min(...positionAccessors.map(a => a.min[k])));
-    const max = [0, 1, 2].map(k => Math.max(...positionAccessors.map(a => a.max[k])));
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    let geometryValid = true, bakedShade = false;
+    // Inspect the actual float32 buffer, rather than trusting accessor bounds.
+    for (const p of primitives) {
+      const a = json.accessors[p.attributes.POSITION], n = json.accessors[p.attributes.NORMAL];
+      const view = json.bufferViews[a.bufferView], nv = json.bufferViews[n.bufferView];
+      geometryValid &&= a.componentType === 5126 && n.componentType === 5126 && n.count === a.count;
+      for (let i = 0; i < a.count; i++) {
+        let normalLength = 0;
+        for (let k = 0; k < 3; k++) {
+          const x = bin.readFloatLE((view.byteOffset ?? 0) + (a.byteOffset ?? 0) + i * (view.byteStride ?? 12) + k * 4);
+          const normal = bin.readFloatLE((nv.byteOffset ?? 0) + (n.byteOffset ?? 0) + i * (nv.byteStride ?? 12) + k * 4);
+          geometryValid &&= Number.isFinite(x) && Number.isFinite(normal);
+          min[k] = Math.min(min[k], x); max[k] = Math.max(max[k], x);
+          normalLength += normal * normal;
+        }
+        geometryValid &&= Math.abs(normalLength - 1) < .001;
+      }
+      const indices = json.accessors[p.indices], iv = json.bufferViews[indices.bufferView];
+      geometryValid &&= indices.componentType === 5123 && indices.count % 3 === 0;
+      for (let i = 0; i < indices.count; i++) {
+        geometryValid &&= bin.readUInt16LE((iv.byteOffset ?? 0) + (indices.byteOffset ?? 0) + i * 2) < a.count;
+      }
+      const colors = json.accessors[p.attributes.COLOR_0], cv = json.bufferViews[colors.bufferView];
+      geometryValid &&= colors.count === a.count && colors.componentType === 5121;
+      const shade = bin.subarray(cv.byteOffset ?? 0, (cv.byteOffset ?? 0) + cv.byteLength);
+      bakedShade ||= shade.some(v => v < 250);
+    }
     const dimensions = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     const errors = dimensions.map((v, k) => Math.abs(v - [row.w, row.d, row.h][k]));
     const textures = [];
@@ -61,8 +88,11 @@ if (command === 'build') {
     }
     const materialsOpaque = json.materials.every(m => (m.alphaMode ?? 'OPAQUE') === 'OPAQUE' && (m.pbrMetallicRoughness.baseColorFactor?.[3] ?? 1) === 1);
     const centered = Math.abs(min[0] + max[0]) < 1e-6 && Math.abs(min[2] + max[2]) < 1e-6 && Math.abs(min[1]) < 1e-6;
-    const ok = points <= 2500 && data.length <= 120 * 1024 && errors.every(v => v < 1e-6) && centered && textures.length <= 4 && textures.every(t => !t.alpha && t.width >= 128 && t.width <= 256 && t.height >= 128 && t.height <= 256) && materialsOpaque;
-    reports.push({ short: row.short, points, KB: +(data.length / 1024).toFixed(2), dimensions: dimensions.map(v => +v.toFixed(7)), centered, textures, opaque: materialsOpaque, ok });
+    const wrapperOK = readFileSync(resolve(tools, `props/assets/${row.short}.mjs`), 'utf8') === "export { default } from './_family-nat009.mjs';\n";
+    const manifest = command === 'audit' ? JSON.parse(readFileSync(`${refined}/manifest/asset-${row.short}.json`, 'utf8')) : null;
+    const manifestOK = command !== 'audit' || manifest[row.id]?.file === basename(row.path);
+    const ok = points <= 2500 && data.length <= 120000 && errors.every(v => v < 1e-6) && centered && textures.length <= 4 && textures.every(t => !t.alpha && t.width >= 128 && t.width <= 256 && t.height >= 128 && t.height <= 256) && materialsOpaque && geometryValid && bakedShade && wrapperOK && manifestOK;
+    reports.push({ short: row.short, points, KB: +(data.length / 1024).toFixed(2), dimensions: dimensions.map(v => +v.toFixed(7)), centered, textures, opaque: materialsOpaque, geometryValid, bakedShade, wrapperOK, manifestOK, ok });
     if (command === 'originals') console.log(JSON.stringify({ short: row.short, points, materials: json.materials.map(m => ({ name: m.name, color: m.pbrMetallicRoughness?.baseColorFactor })) }));
     else console.log(JSON.stringify(reports.at(-1)));
   }

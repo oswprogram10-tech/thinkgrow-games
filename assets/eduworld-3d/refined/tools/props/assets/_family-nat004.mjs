@@ -46,7 +46,7 @@ const SPECIES = {
   '프리뮬라': {
     key: 'primula-vulgaris', leaves: 11, clumps: 1, stems: 5, mode: 'open', height: 0.78,
     leafStyle: 'wrinkled', leafWidth: 0.66, leafLength: 0.28, leafLift: 0.40, leafColor: natural(P.sage, 3.0, 0.78),
-    bloom: natural(P.blush, 3.3, 0.96), bloomAlt: natural(mix(P.blush, P.lilac, 0.15), 3.0, 0.94), flowerSize: 0.091, layout: 0.65,
+    bloom: natural(P.blush, 3.3, 0.96), bloomAlt: natural(mix(P.blush, P.lilac, 0.15), 3.0, 0.94), flowerSize: 0.135, layout: 0.65,
   },
   '일본앵초': {
     key: 'primula-japonica', leaves: 10, clumps: 2, stems: 3, mode: 'whorled', height: 0.94,
@@ -56,12 +56,12 @@ const SPECIES = {
   '피빛쥐손이풀': {
     key: 'geranium-sanguineum', leaves: 13, clumps: 2, stems: 5, mode: 'open', height: 0.83,
     leafStyle: 'deep-lobed', leafWidth: 0.74, leafLength: 0.26, leafLift: 0.52, leafColor: natural(mix(P.sage, P.teal, 0.18), 3.0, 0.72),
-    bloom: natural(mix(P.blush, P.lilac, 0.14), 4.1, 0.82), bloomAlt: natural(P.blush, 3.6, 0.90), flowerSize: 0.080, layout: 0.15,
+    bloom: natural(mix(P.lilac, P.blush, 0.18), 2.4, 0.95), bloomAlt: natural(mix(P.lilac, P.blush, 0.30), 2.2, 0.96), flowerSize: 0.151, layout: 0.15,
   },
   '게라늄 마크로리줌': {
     key: 'geranium-macrorrhizum', leaves: 16, clumps: 3, stems: 5, mode: 'open', height: 0.79,
     leafStyle: 'lobed', leafWidth: 0.84, leafLength: 0.28, leafLift: 0.36, leafColor: natural(P.sage, 2.6, 0.80),
-    bloom: natural(mix(P.blush, P.lilac, 0.25), 3.0, 0.90), bloomAlt: natural(P.blush, 2.9, 0.94), flowerSize: 0.076, layout: 0.72,
+    bloom: natural(mix(P.lilac, P.blush, 0.30), 2.0, 0.94), bloomAlt: natural(mix(P.lilac, P.blush, 0.12), 2.2, 0.96), flowerSize: 0.143, layout: 0.72,
   },
   '복숭아잎초롱꽃': {
     key: 'campanula-persicifolia', leaves: 13, clumps: 2, stems: 4, mode: 'bell-raceme', height: 0.92,
@@ -71,7 +71,7 @@ const SPECIES = {
   '카르파티아초롱꽃': {
     key: 'campanula-carpatica', leaves: 13, clumps: 1, stems: 4, mode: 'bell', height: 0.79,
     leafStyle: 'round', leafWidth: 0.74, leafLength: 0.20, leafLift: 0.30, leafColor: natural(mix(P.sage, P.mint, 0.10), 2.9, 0.75),
-    bloom: natural(mix(P.sky, P.navy, 0.30), 2.8, 0.80), bloomAlt: natural(mix(P.lilac, P.sky, 0.36), 2.5, 0.87), flowerSize: 0.084, layout: 0.98,
+    bloom: natural(mix(P.lilac, P.navy, 0.20), 2.4, 0.92), bloomAlt: natural(mix(P.lilac, P.sky, 0.12), 2.4, 0.94), flowerSize: 0.100, layout: 0.98,
   },
   '캄파눌라': {
     key: 'campanula-lactiflora', leaves: 15, clumps: 2, stems: 4, mode: 'star-spray', height: 0.94,
@@ -93,6 +93,7 @@ const PROFILES = {
   wrinkled:   [0, 0.36, 0.58, 0.46, 0, -0.46, -0.58, -0.36],
   'deep-lobed':[0, 0.32, 0.50, 0.30, 0, -0.30, -0.50, -0.32],
   lance:      [0, 0.28, 0.40, 0.24, 0, -0.24, -0.40, -0.28],
+  leaflet:    [0, 0.36, 0.29, 0, -0.29, -0.36],
   narrow:     [0, 0.22, 0.31, 0.19, 0, -0.19, -0.31, -0.22],
 };
 
@@ -159,9 +160,9 @@ function addLeaf(base, angle, length, width, style, lift, material, phase) {
     addTube(base, end, 0.0032, 5);
     for (let pair = 0; pair < 2; pair++) for (const side of [-1, 1]) {
       const t = 0.28 + pair * 0.27, at = add(base, mul(direction, length * t));
-      addLeaf(at, angle + side * 0.82, length * (0.49 - pair * 0.08), 0.58, 'lance', lift * 0.6, material, phase);
+      addLeaf(at, angle + side * 0.82, length * (0.49 - pair * 0.08), 0.58, 'leaflet', lift * 0.6, material, phase);
     }
-    addLeaf(add(base, mul(direction, length * 0.65)), angle, length * 0.46, 0.54, 'lance', lift, material, phase);
+    addLeaf(add(base, mul(direction, length * 0.65)), angle, length * 0.46, 0.54, 'leaflet', lift, material, phase);
     return;
   }
   if (style === 'palmate') {
@@ -171,11 +172,11 @@ function addLeaf(base, angle, length, width, style, lift, material, phase) {
   const horiz = [Math.cos(angle), 0, Math.sin(angle)], side = [-Math.sin(angle), 0, Math.cos(angle)];
   const axis = unit([horiz[0], lift, horiz[2]]), normal = unit(cross(side, axis));
   const broad = ['heart', 'round', 'wrinkled', 'lobed', 'deep-lobed'].includes(style);
-  const count = style === 'deep-lobed' || style === 'lobed' ? 20 : broad ? 12 : 8;
+  const count = style === 'deep-lobed' || style === 'lobed' ? 20 : broad ? 12 : style === 'leaflet' ? 6 : 8;
   const outline = [], along = [], across = [];
   for (let i = 0; i < count; i++) {
     const a = TAU * i / count;
-    const f = broad ? (1 - Math.cos(a)) * 0.5 : [0, 0.24, 0.52, 0.80, 1, 0.80, 0.52, 0.24][i];
+    const f = broad ? (1 - Math.cos(a)) * 0.5 : style === 'leaflet' ? [0, 0.32, 0.70, 1, 0.70, 0.32][i] : [0, 0.24, 0.52, 0.80, 1, 0.80, 0.52, 0.24][i];
     let s = broad ? Math.sin(a) * 0.65 : PROFILES[style][i];
     if (style === 'heart') s *= 1.10 - 0.33 * f;
     if (style === 'round') s *= 0.91 + 0.09 * Math.cos(a * 6);
@@ -234,12 +235,14 @@ function addRosette(center, radius, material, phase, normal = [0, 1, 0], petals 
 }
 
 function addBell(anchor, radius, length, material, direction = [0, -1, 0]) {
-  const [a, b, axis] = frame(direction), seg = 6, ringSpec = [[0, 0.18], [0.42, 0.44], [0.78, 0.82], [1, 1]], vertices = [], normals = [], uvs = [], faces = [];
+  const [a, b, axis] = frame(direction), seg = radius < 0.035 ? 6 : 8;
+  const ringSpec = [[0, 0.24], [0.30, 0.53], [0.70, 0.86], [1, 1]], vertices = [], normals = [], uvs = [], faces = [];
   for (let j = 0; j < ringSpec.length; j++) {
     const [t, scale] = ringSpec[j], c = add(anchor, mul(axis, length * t));
     for (let i = 0; i <= seg; i++) {
       const angle = TAU * i / seg, radial = add(mul(a, Math.cos(angle)), mul(b, Math.sin(angle)));
-      vertices.push(add(c, mul(radial, radius * scale)));
+      const scallop = j === ringSpec.length - 1 ? 0.95 + 0.05 * Math.cos(angle * 5) : 1;
+      vertices.push(add(c, mul(radial, radius * scale * scallop)));
       normals.push(unit(add(radial, mul(axis, -0.25)))); uvs.push([i / seg, t]);
     }
   }
@@ -317,7 +320,7 @@ export default async function make(row) {
     centers.push([Math.cos(angle) * r + (wide && i > 0 ? 0.035 : 0), 0, Math.sin(angle) * r]);
   }
 
-  const leafTotal = species.leaves + (wide ? Math.ceil(species.leaves * 0.22) : 0);
+  const leafTotal = species.leaves + (wide ? (species.mode === 'plume' ? 1 : Math.ceil(species.leaves * 0.22)) : 0);
   for (let i = 0; i < leafTotal; i++) {
     const center = centers[i % centers.length], angle = (i * 2.399963 + species.layout) + range(-0.22, 0.22);
     const base = [center[0] + range(-0.045, 0.045), range(0.045, 0.15), center[2] + range(-0.045, 0.045)];
@@ -340,13 +343,13 @@ export default async function make(row) {
     const bloomMat = rand() < 0.31 ? 3 : 2, phase = range(0, TAU);
 
     if (species.mode === 'plume') {
-      const florets = 16 + (wide ? 2 : 0);
+      const florets = 26 + (wide ? 2 : 0);
       for (let j = 0; j < florets; j++) {
         const t = 0.65 + 0.33 * j / (florets - 1), a = j * 2.399963 + phase;
-        const rad = (0.012 + 0.40 * (1 - t)) * range(0.78, 1.18);
+        const rad = (0.009 + 0.28 * (1 - t)) * range(0.72, 1.12);
         const p = [root[0] * (1 - t) + tip[0] * t + Math.cos(a) * rad, root[1] * (1 - t) + tip[1] * t, root[2] * (1 - t) + tip[2] * t + Math.sin(a) * rad];
-        if (j % 4 === 0) addTube(add(root, mul(sub(tip, root), t - 0.05)), p, 0.0028, 5);
-        addBud(p, species.flowerSize * range(0.55, 0.86), j % 4 === 0 ? 3 : bloomMat, 1.5);
+        if (j % 6 === 0) addTube(add(root, mul(sub(tip, root), t - 0.05)), p, 0.0028, 5);
+        addBud(p, species.flowerSize * range(0.46, 0.70), j % 4 === 0 ? 3 : bloomMat, 1.22);
       }
     } else if (species.mode === 'spike') {
       const florets = 17 + (wide ? 2 : 0);
@@ -400,7 +403,7 @@ export default async function make(row) {
         if (species.mode === 'hellebore') {
           addRosette(c, species.flowerSize * range(0.87, 1.08), bloomMat, phase + j, [Math.sin(phase) * 0.30, 0.65, 0.72], 5, true);
         } else {
-          addRosette(c, species.flowerSize * range(0.88, 1.12), bloomMat, phase + j, [0.22 * Math.cos(phase), 0.88, 0.22 * Math.sin(phase)], species.mode === 'open' ? 5 : 6, true);
+          addRosette(c, species.flowerSize * range(0.88, 1.12), bloomMat, phase + j, [0.22 * Math.cos(phase), 0.72, 0.65 + 0.12 * Math.sin(phase)], species.mode === 'open' ? 5 : 6, true);
         }
       }
     }

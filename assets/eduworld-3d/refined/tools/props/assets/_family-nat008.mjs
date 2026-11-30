@@ -9,6 +9,7 @@ const add = (a, b) => a.map((v, i) => v + b[i]);
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const mul = (a, s) => a.map((v) => v * s);
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
+const shade = (a, s) => a.map((v) => v * s);
 const unit = (a) => mul(a, 1 / (Math.hypot(...a) || 1));
 const lerp = (a, b, t) => add(mul(a, 1 - t), mul(b, t));
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -253,9 +254,9 @@ export default async function make(row) {
   const materials = [
     { name: `${species.key} soft foliage`, texture: 0, color: tint(species.leaf) },
     { name: `${species.key} young leaf tips`, texture: 0, color: tint(species.young) },
-    { name: `${species.key} slender stems`, color: tint(species.stem) },
-    { name: `${species.key} seed heads`, texture: 1, color: tint(species.seed) },
-    { name: `${species.key} seed head variation`, texture: 1, color: tint(species.alt) },
+    { name: `${species.key} slender stems`, color: tint(shade(species.stem, .78)) },
+    { name: `${species.key} seed heads`, texture: 1, color: tint(shade(species.seed, .96)) },
+    { name: `${species.key} seed head variation`, texture: 1, color: tint(shade(species.alt, .96)) },
   ];
   return { materials, textures: await textures(), bake: { rays: 28, far: Math.max(.018, Math.min(.11, row.h * .12)), strength: .30 } };
 }
