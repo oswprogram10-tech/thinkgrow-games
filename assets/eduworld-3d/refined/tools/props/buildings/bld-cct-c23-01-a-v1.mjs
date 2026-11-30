@@ -7,7 +7,9 @@ import { PALETTE as P, WOODS, plasterTexture, roofTexture, concreteTexture, draw
 
 const rgb = (c, k = 1) => [...c.map((v) => (v / 255) * k), 1];
 const ink = (c, k = 1) => `rgb(${c.map((v) => Math.round(v * k)).join(',')})`;
-const soft = { seg: 2, res: 0.32 };
+// Visible street props keep a single bevel ring; this is enough softness at the
+// viewer distance while leaving the town vertex budget for readable windows.
+const soft = { seg: 1, res: 0.70 };
 
 // A small atlas keeps every notice and sticker on one texture.
 function atlas(material, cx, cy, cz, w, h, facing, rect, tw = 512, th = 256) {
@@ -33,17 +35,18 @@ function roofFace(material, vertices, outward) {
   return part;
 }
 
-function frontWindow({ pane, trim, sill, x, y, z, w, h, cell }) {
-  const face = z + 0.035, frame = 0.055;
-  atlas(pane, x, y, face, w - frame * 2, h - frame * 2, '+z', [(cell % 4) * 128, Math.floor(cell / 4) * 128, 128, 128], 512, 256);
-  for (const sx of [-1, 1]) box(trim, x + sx * (w / 2 - frame / 2), y, face + 0.035, frame, h, 0.075);
-  for (const sy of [-1, 1]) box(trim, x, y + sy * (h / 2 - frame / 2), face + 0.035, w, frame, 0.075);
-  box(trim, x - 0.22, y, face + 0.075, 0.035, h - frame * 2, 0.04);
-  box(trim, x, y + 0.04, face + 0.077, w - frame * 2, 0.035, 0.04);
-  roundedBox(sill, x, y - h / 2 - 0.055, z + 0.065, w + 0.16, 0.09, 0.18, 0.018, soft);
+function frontWindow({ pane, trim, sill, x, y, z, w, h, cell, facing = '+z' }) {
+  const sign = facing === '+z' ? 1 : -1, face = z + sign * 0.035, frame = 0.055;
+  atlas(pane, x, y, face, w - frame * 2, h - frame * 2, facing, [(cell % 4) * 128, Math.floor(cell / 4) * 128, 128, 128], 512, 256);
+  for (const sx of [-1, 1]) box(trim, x + sx * (w / 2 - frame / 2), y, face + sign * 0.035, frame, h, 0.075);
+  for (const sy of [-1, 1]) box(trim, x, y + sy * (h / 2 - frame / 2), face + sign * 0.035, w, frame, 0.075);
+  box(trim, x - 0.22, y, face + sign * 0.075, 0.035, h - frame * 2, 0.04);
+  box(trim, x, y + 0.04, face + sign * 0.077, w - frame * 2, 0.035, 0.04);
+  const sillDepth = facing === '+z' ? 0.18 : 0.12;
+  roundedBox(sill, x, y - h / 2 - 0.055, z + sign * 0.045, w + 0.16, 0.09, sillDepth, 0.018, soft);
   // A slim shutter cassette makes the storefront feel maintained rather than blank.
-  box(trim, x, y + h / 2 + 0.065, face + 0.01, w + 0.12, 0.13, 0.11);
-  for (let i = 0; i < 3; i++) box(sill, x, y + h / 2 + 0.025 + i * 0.028, face + 0.07, w + 0.07, 0.012, 0.012);
+  box(trim, x, y + h / 2 + 0.065, face + sign * 0.01, w + 0.12, 0.13, 0.11);
+  for (let i = 0; i < 3; i++) box(sill, x, y + h / 2 + 0.025 + i * 0.028, face + sign * 0.07, w + 0.07, 0.012, 0.012);
 }
 
 function sideWindow({ pane, trim, sill, side, z, y, w, h, cell }) {
@@ -51,7 +54,7 @@ function sideWindow({ pane, trim, sill, side, z, y, w, h, cell }) {
   atlas(pane, face, y, z, w - frame * 2, h - frame * 2, facing, [(cell % 4) * 128, Math.floor(cell / 4) * 128, 128, 128], 512, 256);
   for (const sz of [-1, 1]) box(trim, face + side * 0.035, y, z + sz * (w / 2 - frame / 2), 0.075, h, frame);
   for (const sy of [-1, 1]) box(trim, face + side * 0.035, y + sy * (h / 2 - frame / 2), z, 0.075, frame, w);
-  box(trim, face + side * 0.075, y, z, 0.04, h - frame * 2, 0.04);
+  box(trim, face + side * 0.03, y, z, 0.04, h - frame * 2, 0.04);
   roundedBox(sill, face + side * 0.025, y - h / 2 - 0.05, z, 0.12, 0.085, w + 0.15, 0.018, soft);
 }
 
@@ -162,7 +165,7 @@ export default async function make(row) {
     box(i % 2 ? AWN_B : AWN_A, x, 1.96, 2.445, awnW / 10 + 0.012, 0.10, 0.045);
   }
   box(TRIM, 0, 2.00, 2.205, awnW + 0.08, 0.09, 0.08);
-  for (const x of [-1.78, 0, 1.78]) { box(METAL, x, 2.02, 2.25, 0.035, 0.30, 0.035); box(METAL, x, 1.88, 2.37, 0.035, 0.035, 0.24); }
+  for (const x of [-1.78, 0, 1.78]) { box(METAL, x, 2.02, 2.25, 0.035, 0.30, 0.035); box(METAL, x, 1.88, 2.35, 0.035, 0.035, 0.24); }
 
   // Large readable Korean sign and a tiny house-number plate.
   roundedBox(AWN_A, 0, 2.50, front + 0.065, 3.35, 0.44, 0.105, 0.025, soft);
@@ -176,9 +179,9 @@ export default async function make(row) {
   roundedBox(TRIM, 0.72, 1.10, rearZ, 0.95, 2.00, 0.09, 0.025, soft);
   box(DOOR, 0.72, 1.10, rearZ - 0.055, 0.78, 1.88, 0.05);
   atlas(DISPLAY, 0.72, 1.53, rearZ - 0.085, 0.54, 0.65, '-z', [256, 0, 128, 128]);
-  box(BRASS, 0.48, 1.02, rearZ - 0.12, 0.035, 0.25, 0.025);
+  box(BRASS, 0.48, 1.02, rearZ - 0.08, 0.035, 0.25, 0.025);
   atlas(SIGN, 0.72, 1.93, rearZ - 0.085, 0.34, 0.15, '-z', [264, 145, 116, 96]);
-  for (const x of [-1.25, 1.75]) frontWindow({ pane: DISPLAY, trim: TRIM, sill: CONC, x, y: 1.22, z: back, w: 0.82, h: 0.92, cell: x < 0 ? 2 : 3 });
+  for (const x of [-1.25, 1.75]) frontWindow({ pane: DISPLAY, trim: TRIM, sill: CONC, x, y: 1.22, z: back, w: 0.82, h: 0.92, cell: x < 0 ? 2 : 3, facing: '-z' });
 
   // Compact AC outdoor unit on the visible right wall, with bracket and grille.
   const acX = 2.22;

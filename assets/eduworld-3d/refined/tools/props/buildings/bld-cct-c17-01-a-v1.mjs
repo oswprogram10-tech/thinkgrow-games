@@ -1,6 +1,6 @@
 // Original massing: cream lobby podium, three floors of sea-glass tower,
 // flat parapet roofs and a broad, post-supported coral entrance canopy.
-import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal } from '../../kit.mjs';
 import {
   PALETTE as P, WOODS, plasterTexture, concreteTexture,
   glassTexture, paintTexture, woodTexture, drawing,
@@ -126,9 +126,10 @@ export default async function make(row) {
   const plant = (x, z, flowers = false) => {
     roundedBox(M.stone, x, 0.34, z, 0.43, 0.44, 0.43, 0.04, { seg: 1, res: 1 });
     box(M.roof, x, 0.557, z, 0.35, 0.025, 0.35);
-    for (const [dx, dy] of [[-0.09, 0.1], [0.09, 0], [0, 0.22]]) {
-      cylinder(M.leaf, x + dx, 0.71 + dy, z, 0.105, 0.27, { seg: 6, res: 1 });
-      if (flowers) box(M.coral, x + dx, 0.85 + dy, z, 0.09, 0.08, 0.09);
+    cylinder(M.wood, x, 0.71, z, 0.018, 0.29, { seg: 6, res: 1 });
+    for (const [dx, y, zz] of [[-0.10, 0.75, -0.02], [0.10, 0.77, 0.04], [0, 0.96, 0]]) {
+      roundedBox(M.leaf, x + dx, y, z + zz, 0.26, 0.34, 0.26, 0.08, { seg: 1, res: 1 });
+      if (flowers) box(M.coral, x + dx, y + 0.16, z + zz + 0.075, 0.09, 0.065, 0.09);
     }
   };
   const ac = (x, y) => {
@@ -136,7 +137,7 @@ export default async function make(row) {
     box(M.steel, x, y - 0.28, -wall - 0.11, 0.75, 0.06, 0.24);
     roundedBox(M.ivory, x, y, -wall - 0.12, 0.76, 0.46, 0.22, 0.025, { seg: 1, res: 1 });
     cylinder(M.dark, x - 0.13, y, -wall - 0.235, 0.16, 0.018, { axis: 'z', seg: 10, res: 1 });
-    for (let k = 0; k < 4; k++) box(M.steel, x - 0.13, y - 0.12 + k * 0.08, -wall - 0.25, 0.30, 0.015, 0.014);
+    for (let k = 0; k < 4; k++) box(M.steel, x - 0.13, y - 0.12 + k * 0.08, -wall - 0.240, 0.30, 0.015, 0.014);
     for (const xx of [x - 0.26, x + 0.26]) box(M.steel, xx, y - 0.21, -wall - 0.02, 0.05, 0.24, 0.07);
     box(M.ivory, x + 0.29, y - 0.37, -wall - 0.04, 0.035, 0.30, 0.04);
   };
@@ -157,10 +158,11 @@ export default async function make(row) {
   // Twelve front guest-room panes retain the original three-storey glass grid.
   for (const [floor, y] of [3.37, 4.82, 6.27].entries()) {
     for (const [column, x] of [-1.9, -0.63, 0.63, 1.9].entries()) {
-      window('+z', x, y, 1.04, 1.11, { room: (floor + column) % 2, mullion: false });
+      const room = (floor + column) % 2 ? -1 : (floor + column) % 3 ? 1 : 0;
+      window('+z', x, y, 1.04, 1.11, { room, mullion: false });
     }
     for (const face of ['+x', '-x']) for (const [i, z] of [-1.65, 0.10].entries()) {
-      window(face, z, y, 1.18, 1.11, { room: (i + floor) % 2, mullion: false });
+      window(face, z, y, 1.18, 1.11, { room: (i + floor) % 2 ? -1 : floor % 2, mullion: false });
     }
     for (const x of [-1.7, 0, 1.7]) window('-z', x, y, 1.12, 1.11, { mullion: false });
   }
@@ -177,7 +179,7 @@ export default async function make(row) {
   // Lobby glazing and a fully supported vestibule lead to the +z entry marker.
   for (const x of [-2.16, 2.16]) window('+z', x, 1.30, 1.28, 1.48, { ground: true, room: -2 });
   for (const face of ['+x', '-x']) for (const z of [-1.85, -0.10]) window(face, z, 1.40, 1.12, 1.22, { ground: true });
-  box(M.teal, 0, 1.13, 2.25, 1.48, 1.98, 1.32);
+  box(M.teal, 0, 1.13, 2.25, 1.48, 2.02, 1.32);
   for (const face of ['+x', '-x']) {
     glass(face, 2.25, 1.19, 0.746, 1.18, 1.64);
     orient(face, 2.25, 1.19, 0.758, 0.045, 1.64, 0.04, M.ivory);
@@ -208,11 +210,11 @@ export default async function make(row) {
   }
   roundedBox(M.ivory, 0, 2.50, hz - 0.065, 3.96, 0.60, 0.10, 0.04, { seg: 1, res: 1 });
   plaque('+z', 0, 2.50, hz - 0.012, 3.85, 0.52, [0, 0, 256, 64]);
-  for (const x of [-1.9, 1.9]) lamp(x, 1.92, 1.72);
-  box(M.dark, 1.09, 1.68, 1.655, 0.47, 0.35, 0.10);
-  plaque('+z', 1.09, 1.68, 1.708, 0.43, 0.30, [128, 160, 64, 48]);
-  box(M.ivory, 1.09, 1.11, 1.665, 0.15, 0.22, 0.09);
-  box(M.dark, 1.09, 1.14, 1.717, 0.075, 0.06, 0.025);
+  for (const x of [-1.9, 1.9]) lamp(x, 1.92, podium.front + 0.07);
+  box(M.dark, 1.09, 1.68, 1.625, 0.47, 0.35, 0.08);
+  plaque('+z', 1.09, 1.68, 1.668, 0.43, 0.30, [128, 160, 64, 48]);
+  box(M.ivory, 1.09, 1.11, 1.625, 0.15, 0.22, 0.08);
+  box(M.dark, 1.09, 1.14, 1.677, 0.075, 0.06, 0.025);
 
   // A small waiting bench, planters and a bin sit on the sheltered veranda.
   for (const z of [2.05, 2.19, 2.33]) box(M.wood, -1.61, 0.56, z, 1.05, 0.055, 0.115, { uv: 0.5 });
