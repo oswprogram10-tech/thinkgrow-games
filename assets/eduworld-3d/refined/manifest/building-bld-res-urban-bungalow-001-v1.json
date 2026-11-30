@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-bungalow-001-v1": {
+  "file": "ew3d-bld-res-urban-bungalow-001-v1.glb",
+  "refines": "fa0b91181860a26d9780409091ed9a897a65990c5878a0dc64984cf0e671bf9c",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/02-bungalow/ew3d-bld-res-urban-bungalow-001-v1.glb"
+ }
+}
