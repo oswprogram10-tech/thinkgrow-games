@@ -10,5 +10,5 @@
   "ui": { "modals": false, "pointer_lock": false, "fullscreen": false, "downloads": false },
   "storage": { "persists_data": true },
   "asset_packs": [],
-  "resources": { "memory": "512Mi", "timeout_seconds": 3600, "max_concurrency": 80 }
+  "resources": { "memory": "512Mi", "timeout_seconds": 300, "max_concurrency": 80 }
 }

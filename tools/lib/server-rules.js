@@ -7,7 +7,8 @@
 //                                 https://registry.npmjs.org/...)
 // Differences on purpose:
 //   - Limits the app is raising in GAME-V1 (not merged when this was written):
-//       resources.timeout_seconds  300 -> 3600 when transports has websocket/wss/sse
+//       resources.timeout_seconds  300 -> 3600 when transports has websocket/wss
+//                                  (any game with sse stays at 300, since 2026-12-01)
 //       resources.max_concurrency  100 -> 250
 //     The app's current code still says 300 and 100. After the app's V1 merge they match;
 //     tests/server-rules-parity.test.js leaves exactly these two out of the comparison.
@@ -32,6 +33,9 @@ export const MAX_ENTRYPOINT_TOKENS = 10;
 // GAME-V1 values (see the header).
 export const MAX_TIMEOUT_REALTIME_SECONDS = 3600;
 export const MAX_TIMEOUT_PLAIN_SECONDS = 300;
+// A game with SSE stays at 300: Cloud Run keeps an SSE request open after the page is gone until
+// this timeout, which kept the instance running for an hour (app rehearsal 2026-11-30).
+export const MAX_TIMEOUT_SSE_SECONDS = 300;
 export const MAX_CONCURRENCY = 250;
 export const REALTIME_TRANSPORTS = new Set(['websocket', 'wss', 'sse']);
 
@@ -106,6 +110,7 @@ export const FIXED_RUNTIME = Object.freeze({
 
 export function timeoutCap(transports) {
   const list = Array.isArray(transports) ? transports.map((t) => String(t).toLowerCase()) : [];
+  if (list.includes('sse')) return MAX_TIMEOUT_SSE_SECONDS;
   return list.some((t) => REALTIME_TRANSPORTS.has(t)) ? MAX_TIMEOUT_REALTIME_SECONDS : MAX_TIMEOUT_PLAIN_SECONDS;
 }
 

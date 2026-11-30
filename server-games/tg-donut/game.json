@@ -8,5 +8,5 @@
   "transports": ["http", "sse"],
   "permissions": { "identity": "display_name" },
   "storage": { "persists_data": true },
-  "resources": { "memory": "512Mi", "timeout_seconds": 3600, "max_concurrency": 80 }
+  "resources": { "memory": "512Mi", "timeout_seconds": 300, "max_concurrency": 80 }
 }
