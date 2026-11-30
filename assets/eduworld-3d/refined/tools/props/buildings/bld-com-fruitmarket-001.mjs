@@ -14,8 +14,8 @@ const linear = (a) => [...a.map((v) => {
 const C = {
   green: shade(mix(P.teal, P.sage, 0.36), 0.71),
   leaf: shade(mix(P.sage, P.teal, 0.22), 0.78),
-  apple: shade(mix(P.blush, P.clay, 0.28), 0.90),
-  orange: mix(P.clay, P.peach, 0.32),
+  apple: shade(mix(P.blush, P.clay, 0.28), 0.86),
+  orange: mix(P.clay, P.peach, 0.55),
   earth: shade(WOODS.walnut.base, 0.55),
 };
 const M = { wall: 0, paving: 1, wood: 2, glass: 3, print: 4, scene: 5,
@@ -154,9 +154,11 @@ function leaf(m, base, tip, width) {
   const l = Math.hypot(dx, dz) || 1, side = [-dz / l * width / 2, 0, dx / l * width / 2];
   const mid = base.map((v, k) => v + [dx, dy, dz][k] * 0.52);
   const positions = [...base, ...mid.map((v, k) => v + side[k]), ...tip, ...mid.map((v, k) => v - side[k]), mid[0], mid[1] + width * 0.15, mid[2]];
-  const normals = Array.from({ length: 5 }, () => [0, 1, 0]).flat();
-  const indices = [0, 4, 1, 1, 4, 2, 2, 4, 3, 3, 4, 0, 0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4];
-  allParts().push(bounds({ material: m, positions, normals, uvs: [0.5, 1, 0, 0.5, 0.5, 0, 1, 0.5, 0.5, 0.5], indices }));
+  positions.push(...positions);
+  const normals = [1, -1].flatMap((s) => Array.from({ length: 5 }, () => [0, s, 0]).flat());
+  const indices = [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4, 5, 9, 6, 6, 9, 7, 7, 9, 8, 8, 9, 5];
+  const uv = [0.5, 1, 0, 0.5, 0.5, 0, 1, 0.5, 0.5, 0.5];
+  allParts().push(bounds({ material: m, positions, normals, uvs: [...uv, ...uv], indices }));
 }
 
 function roofFruit(H) {
@@ -191,12 +193,14 @@ function entrance(row) {
     f.box(M.ivory, u, 1.40, 0.04, 0.035, 1.66, 0.025);
     f.box(M.ivory, u, 0.56, 0.04, len - 0.06, 0.055, 0.025);
   }
-  box(M.ivory, x, 1.335, front - 0.040, 1.06, 1.97, 0.08);
-  box(M.green, x, 1.335, front - 0.014, 0.95, 1.86, 0.026);
-  decal(M.glass, x, 1.40, front - 0.0008, 0.82, 1.58, '+z');
+  box(M.ivory, x, 1.335, front - 0.060, 1.06, 1.97, 0.06);
+  box(M.green, x, 1.335, front - 0.023, 0.95, 1.86, 0.026);
+  decal(M.glass, x, 1.40, front - 0.007, 0.82, 1.58, '+z');
+  scene(1, x, 1.30, front - 0.0065, 0.78, 1.23);
   box(M.green, x, 0.61, front - 0.005, 0.84, 0.045, 0.008);
   box(M.steel, x, 0.48, front - 0.005, 0.83, 0.12, 0.008);
   box(M.brass, x, 1.10, front - 0.004, 0.59, 0.034, 0.008);
+  for (const y of [0.82, 1.79]) box(M.brass, x - 0.447, y, front - 0.004, 0.024, 0.085, 0.008);
   label('open', x, 1.91, front - 0.0003, 0.40, 0.183);
   label('hours', x, 1.53, front - 0.0003, 0.43, 0.139);
   roundedBox(M.green, x, 2.36, mid, 1.15, 0.10, len, 0.02, { seg: 1, res: 10 });
@@ -205,7 +209,7 @@ function entrance(row) {
     if (i % 2 === 0) box(M.ivory, sx, 2.415, mid, 0.16, 0.01, len - 0.03);
   }
   box(M.wood, x, 2.40, front - 0.025, 1.12, 0.23, 0.05);
-  label('kind', x, 2.40, front + 0.0001, 1.05, 0.181);
+  label('kind', x, 2.40, front - 0.0001, 1.05, 0.181);
   label('number', x + 0.415, 2.14, front - 0.0003, 0.20, 0.092);
   for (const s of [-1, 1]) {
     box(M.dark, x + s * 0.45, 2.20, front - 0.07, 0.045, 0.12, 0.08);
@@ -230,6 +234,17 @@ function fruitStand() {
   }
   // Real legs and slatted sides keep the stepped stand readable from the back.
   for (const x of [0.94, 2.22]) for (const z of [-1.56, -0.01]) box(M.green, x, 0.56, z, 0.06, 0.56, 0.06);
+  for (const y of [0.52, 0.77, 1.02, 1.51]) box(M.sand, 1.58, y, -1.66, 1.30, 0.055, 0.02);
+  for (const x of [0.925, 2.235]) box(M.wood, x, 0.98, -1.67, 0.05, 1.40, 0.045);
+  label('side', 1.58, 1.28, -1.696, 1.20, 0.233, '-z');
+  for (let i = 0; i < 3; i++) for (const y of [0.48 + i * 0.40, 0.69 + i * 0.40]) {
+    box(M.sand, 2.289, y, -0.19 - i * 0.60, 0.018, 0.055, 0.43);
+  }
+  // An open return crate sits on the rear pavement, clear of the stepped display.
+  box(M.wood, 1.58, 0.30, -2.03, 0.90, 0.04, 0.40);
+  for (const z of [-2.215, -1.845]) box(M.wood, 1.58, 0.46, z, 0.90, 0.28, 0.03);
+  for (const x of [1.145, 2.015]) box(M.wood, x, 0.46, -2.03, 0.03, 0.28, 0.34);
+  for (const s of [-1, 1]) decal(M.soil, 1.58, 0.55, -2.03 + s * 0.201, 0.20, 0.035, s > 0 ? '+z' : '-z');
 }
 
 function watermelon() {
@@ -247,7 +262,7 @@ function watermelon() {
   for (let i = 0; i < 3; i++) {
     const a = tri[i], b = tri[(i + 1) % 3], k = p.positions.length / 3, nx = b[1] - a[1], ny = a[0] - b[0], len = Math.hypot(nx, ny);
     for (const [pt, sz] of [[a, -1], [a, 1], [b, 1], [b, -1]]) { p.positions.push(...pt, z + sz * 0.14); p.normals.push(nx / len, ny / len, 0); p.uvs.push(0, 0); }
-    p.indices.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    p.indices.push(k, k + 2, k + 1, k, k + 3, k + 2);
   }
   allParts().push(bounds(p));
   for (const s of [-1, 1]) for (const [dx, yy] of [[-0.25, 0.86], [0, 0.85], [0.25, 0.86], [-0.13, 1.05], [0.13, 1.05], [0, 1.25]]) {
@@ -264,6 +279,8 @@ function plant(x, z, height = 0.9) {
   for (const [dx, dz, dy] of [[-0.14, 0, -0.03], [0.14, 0.05, 0.05], [0, -0.12, 0.12], [0.03, 0.13, -0.10]]) {
     leaf(M.leaf, [x, height - 0.10, z], [x + dx * 1.6, height + dy, z + dz * 1.6], 0.16);
   }
+  roundedBox(M.leaf, x, height - 0.015, z, 0.33, 0.25, 0.31, 0.105, { seg: 1, res: 10 });
+  for (const s of [-1, 1]) lathe(M.butter, x + s * 0.105, height - 0.075, z + 0.13, [[0, 0.018], [0.035, 0.041], [0.075, 0.034], [0.10, 0.012]], 8);
 }
 
 function streetDetails() {
@@ -356,9 +373,11 @@ export default async function make(row) {
   windowAt(back, 0.13, 2.33, 0.60, 0.48, null);
   windowAt(left, 0.39, 1.15, 0.79, 0.98, 0);
   windowAt(left, -0.92, 2.33, 0.60, 0.48, 2);
+  windowAt(right, 0.38, 1.15, 0.94, 0.98, 0);
   windowAt(right, 0.64, 2.33, 0.64, 0.48, 2);
   label('side', 0.635, 1.99, -0.38, 1.65, 0.32, '+x');
   label('side', -0.87, 1.99, -1.806, 2.34, 0.33, '-z');
+  box(M.ivory, -1.35, 1.675, 1.205, 1.83, 0.085, 0.10);
   // Original broad shop canopy, now an ivory and sage striped produce awning.
   for (let i = 0; i < 10; i++) {
     const x = -2.10 + i * 0.19, m = i % 3 === 0 ? M.ivory : M.green;
@@ -368,7 +387,7 @@ export default async function make(row) {
   }
   for (const x of [-2.07, -0.58]) box(M.wood, x, 1.66, 1.40, 0.045, 0.10, 0.46);
   box(M.wood, -1.35, 2.00, 1.213, 1.85, 0.28, 0.10);
-  label('name', -1.35, 2.00, 1.265, 1.78, 0.25);
+  label('kind', -1.35, 2.00, 1.265, 1.78, 0.25);
   entrance(row);
   roofFruit(row.h);
   fruitStand();
