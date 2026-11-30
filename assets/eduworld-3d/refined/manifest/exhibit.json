@@ -1,0 +1,22 @@
+{
+ "model:ew3d-prop-edu-airquality-001": {
+  "file": "ew3d-prop-edu-airquality-001-v1.glb",
+  "refines": "c71d3d6983e77972c8ab2818ea8b9b425727f4711e9b3b103b6a0e4a09183fb8",
+  "role": "exhibit"
+ },
+ "model:ew3d-prop-edu-dnahelix-003": {
+  "file": "ew3d-prop-edu-dnahelix-003-v1.glb",
+  "refines": "c41dc94c21b1c23e712a5ad4a618ef9933c5ef16cf9812e9968cb6ea088570f5",
+  "role": "exhibit"
+ },
+ "model:ew3d-prop-edu-newtonscradle-001": {
+  "file": "ew3d-prop-edu-newtonscradle-001-v1.glb",
+  "refines": "11c092e3432033d7c8bc9e03c35c0dd5a388c08bf3a35902a440ac5001cfd600",
+  "role": "exhibit"
+ },
+ "model:ew3d-prop-edu-pendulum-002": {
+  "file": "ew3d-prop-edu-pendulum-002-v1.glb",
+  "refines": "0bdf206724495adc2895f2042e45c002bc32207b98497cee00469edbe6d1e53e",
+  "role": "exhibit"
+ }
+}
