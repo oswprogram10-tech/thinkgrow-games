@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-checkout-counter-001-v1": {
+  "file": "ew3d-interior-200-checkout-counter-001-v1.glb",
+  "refines": "c799850767053f7cf29552c64f1445faf81843a9fedcc7dc045af644bfeb28ee",
+  "role": "cashier"
+ },
+ "model:ew3d-interior-200-checkout-counter-002-v1": {
+  "file": "ew3d-interior-200-checkout-counter-002-v1.glb",
+  "refines": "e0c542f069a41cfecfc6bebd9df8c95e5309677d18a6f0e485872538b15d4198",
+  "role": "cashier"
+ },
+ "model:ew3d-interior-200-checkout-counter-003-v1": {
+  "file": "ew3d-interior-200-checkout-counter-003-v1.glb",
+  "refines": "4155026f88ca59af99e66f50ab87f4750ae0bbb01c0b8f584e20cbddfb5479e6",
+  "role": "cashier"
+ }
+}

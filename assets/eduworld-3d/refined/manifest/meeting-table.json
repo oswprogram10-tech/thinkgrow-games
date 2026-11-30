@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-conference-table-001-v1": {
+  "file": "ew3d-interior-200-conference-table-001-v1.glb",
+  "refines": "75d6b60004430743862a4f2d812dd9aca469e6bcee7f354c62143d1fe9de983f",
+  "role": "meeting-table"
+ },
+ "model:ew3d-interior-200-conference-table-002-v1": {
+  "file": "ew3d-interior-200-conference-table-002-v1.glb",
+  "refines": "a829c40e3265b7f53554efa45ed26620e19cfc94d807e5c4697b7d07e9f6d02e",
+  "role": "meeting-table"
+ },
+ "model:ew3d-interior-200-conference-table-003-v1": {
+  "file": "ew3d-interior-200-conference-table-003-v1.glb",
+  "refines": "7041b29b862073c8f4ad1672f4824b600c63b258754d029afc295bec64e55fd6",
+  "role": "meeting-table"
+ }
+}

@@ -1,0 +1,39 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "basketball-player",
+  "gender": 1,
+  "ageYears": 24,
+  "skin": "young_asian_male",
+  "outfit": "none",
+  "top": "basketball_jersey",
+  "bottom": "cargo_shorts",
+  "shoes": "sneakers",
+  "hair": "buzz",
+  "accessories": [
+   "sport_socks"
+  ],
+  "garmentStyles": {
+   "basketball_jersey": {
+    "pattern": "solid",
+    "color": "#c8281e",
+    "number": 23
+   },
+   "cargo_shorts": {
+    "pattern": "solid",
+    "color": "#c8281e"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#f0f0ec"
+   },
+   "sport_socks": {
+    "pattern": "solid",
+    "color": "#f0f0ec"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral"
+ }
+}

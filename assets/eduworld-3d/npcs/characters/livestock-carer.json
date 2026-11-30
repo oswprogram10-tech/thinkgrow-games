@@ -1,0 +1,44 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "livestock-carer",
+  "gender": 1,
+  "ageYears": 45,
+  "skin": "middleage_asian_male",
+  "outfit": "none",
+  "top": "uniform_shirt_long",
+  "bottom": "baggy_jeans",
+  "shoes": "oxfords",
+  "hair": "short03",
+  "hairColor": "#2b2018",
+  "hat": "baseball_cap",
+  "accessories": [
+   "gloves"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "uniform_shirt_long": {
+    "pattern": "solid",
+    "color": "#5c7a99"
+   },
+   "baggy_jeans": {
+    "pattern": "denim",
+    "color": "#3a4f6b"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#8a2f2f"
+   },
+   "gloves": {
+    "pattern": "nappa",
+    "color": "#c9b458"
+   },
+   "oxfords": {
+    "pattern": "nappa",
+    "color": "#3a2a20"
+   }
+  }
+ }
+}

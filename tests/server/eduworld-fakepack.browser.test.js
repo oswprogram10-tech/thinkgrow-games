@@ -1296,7 +1296,7 @@ async function walkInAndOut(klass, lesson, { standIns = false, inside = null, by
     for (let guard = 0; guard < 12; guard++) {
       if (inBuilding(p)) break walk;
       const dx = point.x - p.x, dz = point.z - p.z;
-      if (Math.abs(dx) < 0.7 && Math.abs(dz) < 0.7) break; // (one move command can go 1.35: SPEED x its 0.25 s cap)
+      if (Math.abs(dx) < 0.7 && Math.abs(dz) < 0.7) break; // (one move command can go SPEED x its 0.25 s cap)
       const [code, d] = Math.abs(dx) >= Math.abs(dz) ? [dx > 0 ? 'KeyD' : 'KeyA', Math.abs(dx)] : [dz > 0 ? 'KeyS' : 'KeyW', Math.abs(dz)];
       await pulse(code, Math.max(60, Math.min(4000, (d / SPEED) * 1000)));
       p = await settled();
@@ -1393,6 +1393,7 @@ t('explore run: a student sees over the shoulder or through the eyes, walks the 
   const walk = async (ms) => { const a = await me(); await f.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', bubbles: true }))); await page.waitForTimeout(ms); await f.evaluate(() => document.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', bubbles: true }))); await page.waitForTimeout(1500); const b = await me(); return { dx: b.x - a.x, dz: b.z - a.z }; };
   // looking north at the start: ↑ goes north
   let step = await walk(900);
+  if (process.env.EDUWORLD_SHOTS) { await page.waitForTimeout(2500); await page.screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'town-shoulder.png') }); }
   assert.ok(step.dz < -1 && Math.abs(step.dx) < .3, JSON.stringify(step));
   // turned a quarter round to the right (dragging the picture): ↑ goes east
   { // (a real drag with the mouse: 261.8 px at 0.006 a pixel is a quarter turn)
@@ -1669,6 +1670,11 @@ t('map editor: room editor: a person put down, a conversation from a template, c
   const ie = (name) => `dialog.interior-editor-dialog [data-ie="${name}"]`;
   const added = () => f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); return ed.lesson.interiors.bindings[0].layout?.added || []; });
   assert.ok((await f.$$eval(ie('person') + ' option', (o) => o.length)) > 100, 'the catalog people');
+  // a role with a person made to move lists that one in its field, not the library's still ones
+  const listed = await f.$$eval(ie('person') + ' option', (o) => o.map((x) => [x.value, x.textContent, x.parentElement.label]));
+  assert.ok(listed.some(([id, , group]) => id === 'npc:doctor' && group === '의료·돌봄'), 'the doctor made to move, with the medics');
+  assert.ok(!listed.some(([id, name]) => !id.startsWith('npc:') && /^의사 · /.test(name)), 'the library doctors give way');
+  assert.ok(listed.some(([, name]) => /^토끼형 안내자 · /.test(name)), 'a mascot stays');
   await f.click(ie('add-person'));
   const p = await at(-1.5, 0.5); await page.mouse.click(p.x, p.y); await page.waitForTimeout(500);
   let list = await added();

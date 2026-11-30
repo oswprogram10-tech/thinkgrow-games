@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "water-lifeguard",
+  "gender": 0,
+  "ageYears": 26,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "oversized_tee",
+  "bottom": "cargo_shorts",
+  "shoes": "sandals",
+  "hat": "baseball_cap",
+  "hair": "ponytail01",
+  "hairColor": "#231a14",
+  "accessories": [
+   "sunglasses"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "oversized_tee": {
+    "pattern": "jersey",
+    "color": "#d4382c"
+   },
+   "cargo_shorts": {
+    "pattern": "solid",
+    "color": "#d4382c"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#f5f5f5"
+   },
+   "sunglasses": {
+    "pattern": "solid",
+    "color": "#222222"
+   }
+  }
+ }
+}

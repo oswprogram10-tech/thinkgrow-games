@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-double-bed-001-v1": {
+  "file": "ew3d-interior-200-double-bed-001-v1.glb",
+  "refines": "57a63e4d7ab75b552915488bb97cc99c794f801492c520e6401bb53d83216ca8",
+  "role": "bed"
+ },
+ "model:ew3d-interior-200-double-bed-002-v1": {
+  "file": "ew3d-interior-200-double-bed-002-v1.glb",
+  "refines": "9411b7c144bb6a3b16552284b81e83735fa05157dd477491e86159211f3ef262",
+  "role": "bed"
+ },
+ "model:ew3d-interior-200-double-bed-003-v1": {
+  "file": "ew3d-interior-200-double-bed-003-v1.glb",
+  "refines": "4441bc708e070645bb5ff7f83c186a7ecd8f9c9831ebd3c2521f15ecd9ac4348",
+  "role": "bed"
+ }
+}

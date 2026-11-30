@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "field-crop-farmer",
+  "gender": 0,
+  "ageYears": 58,
+  "skin": "middleage_asian_female",
+  "outfit": "none",
+  "top": "tunic",
+  "bottom": "trousers",
+  "shoes": "oxfords",
+  "hair": "ponytail01",
+  "hairColor": "#8a8580",
+  "hat": "none",
+  "accessories": [
+   "apron"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "tunic": {
+    "pattern": "solid",
+    "color": "#7a9e7e"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#5a4a3a"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#b8a88a"
+   },
+   "oxfords": {
+    "pattern": "nappa",
+    "color": "#5a4636"
+   }
+  }
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "textile-craftsperson",
+  "gender": 0,
+  "ageYears": 50,
+  "skin": "middleage_asian_female",
+  "outfit": "none",
+  "top": "tunic",
+  "bottom": "trousers",
+  "shoes": "loafers",
+  "hair": "bob01",
+  "hairColor": "#6a6560",
+  "hat": "none",
+  "accessories": [
+   "neck_scarf",
+   "apron"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "tunic": {
+    "pattern": "solid",
+    "color": "#b05a7a"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#5a4a6a"
+   },
+   "neck_scarf": {
+    "pattern": "solid",
+    "color": "#e0a030"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#d8cfc0"
+   },
+   "loafers": {
+    "pattern": "nappa",
+    "color": "#4a3628"
+   }
+  }
+ }
+}

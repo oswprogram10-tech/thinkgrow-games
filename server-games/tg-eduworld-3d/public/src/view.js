@@ -675,7 +675,7 @@
   avatarOf(target){let a=this.avatars.get(target.id);
    if(!a){const avatar=window.EduAvatars.create(target.id);if(!avatar)return null;a={avatar,turn:target.heading||0};this.scene.add(avatar.object);this.avatars.set(target.id,a);}
    // (a name that comes later is put up then)
-   if(!a.tag&&target.id!==this.selfId&&target.name){a.tag=window.EduAvatars.nameTag(String(target.name));a.tag.position.y=2.8;a.avatar.object.add(a.tag);}
+   if(!a.tag&&target.id!==this.selfId&&target.name){a.tag=window.EduAvatars.nameTag(String(target.name));a.tag.position.y=1.75;a.avatar.object.add(a.tag);}
    return a;}
   // Frames are summed over about 5 s (a gap over 5 s, a hidden tab coming back, is left out): under 20 frames a second
   // on average is told once through onSlow, and the room turns the light mode on.
@@ -811,7 +811,7 @@
    if(this.displaySpace&&this.displaySpace!=='outdoor'){if(!this.interiorView)this.interiorView=this.newInteriorView();if(this.interiorView.frame(this,this.displaySpace,delta))return;}
    const ground=(x,z)=>M.heightAt(this.world,x,z),avatars=this.avatarsOn&&this.avatars,seen=avatars?new Set():null;this.targets.slice(0,30).forEach((target,index)=>{const y=Number.isFinite(target.y)?target.y:ground(target.x,target.z);let current=this.positions.get(target.id);if(!current){current=new T.Vector3(target.x,y,target.z);this.positions.set(target.id,current);}const bx=current.x,bz=current.z;current.lerp(new T.Vector3(target.x,y,target.z),1-Math.exp(-18*delta));
     if(avatars){const a=this.avatarOf(target);if(a){seen.add(target.id);const speed=delta>0?Math.hypot(current.x-bx,current.z-bz)/delta:0;let d=(target.heading||0)-a.turn;d=Math.atan2(Math.sin(d),Math.cos(d));a.turn+=d*(1-Math.exp(-12*delta));a.avatar.object.position.copy(current);a.avatar.object.rotation.y=a.turn;a.avatar.update(delta,speed);}}
-    this.dummy.rotation.set(0,target.heading||0,0);this.dummy.position.set(current.x,current.y+1.2,current.z);this.dummy.scale.set(.45,.65,.35);this.dummy.updateMatrix();this.bodies.setMatrixAt(index,this.dummy.matrix);this.dummy.position.y=current.y+2.05;this.dummy.scale.set(.33,.33,.33);this.dummy.updateMatrix();this.heads.setMatrixAt(index,this.dummy.matrix);});
+    this.dummy.rotation.set(0,target.heading||0,0);this.dummy.position.set(current.x,current.y+.72,current.z);this.dummy.scale.set(.27,.39,.21);this.dummy.updateMatrix();this.bodies.setMatrixAt(index,this.dummy.matrix);this.dummy.position.y=current.y+1.24;this.dummy.scale.set(.2,.2,.2);this.dummy.updateMatrix();this.heads.setMatrixAt(index,this.dummy.matrix);});
    const focusId=this.state?.actor.role==='student'?window.EduSpaces?.walkFocus(this.lesson,this.world,this.targets.find(t=>t.id===this.selfId)):null;
    if(focusId!==this.walkRoofFocus){this.walkRoofFocus=focusId;for(const batch of this.walkRoofBatches||[]){const visible=batch.matrices.filter(m=>m.walkInstanceId!==focusId);batch.item.count=visible.length;visible.forEach((matrix,i)=>batch.item.setMatrixAt(i,matrix));batch.item.instanceMatrix.needsUpdate=true;}}
    this.bodies.count=this.heads.count=Math.min(this.targets.length,30);this.bodies.instanceMatrix.needsUpdate=this.heads.instanceMatrix.needsUpdate=true;
@@ -854,7 +854,7 @@
     const pose=P.pose(look,at,this.outdoorBlock()),floor=ground(pose.position.x,pose.position.z)+.35;if(pose.position.y<floor)pose.position.y=floor;
     const cam=this.personCamera||(this.personCamera=new T.PerspectiveCamera(60,1,.08,330));cam.fov=pose.fov;cam.aspect=this.width/this.height;cam.near=.08;cam.far=330;cam.position.copy(pose.position);cam.lookAt(pose.target);cam.updateProjectionMatrix();
     // (through its eyes: not the character itself, nor the ring at its feet)
-    const first=look.mode==='first';for(const [id,a] of this.avatars||[]){a.avatar.object.visible=!(first&&id===subject.id);if(a.tag)window.EduAvatars.tagSize(a.tag,.5);}if(first&&subject.id===this.selfId)this.me.visible=false;if(first&&subject.id==='teacher_demo'&&this.teacherGroup)this.teacherGroup.visible=false;
+    const first=look.mode==='first';for(const [id,a] of this.avatars||[]){a.avatar.object.visible=!(first&&id===subject.id);if(a.tag)window.EduAvatars.tagSize(a.tag,.3);}if(first&&subject.id===this.selfId)this.me.visible=false;if(first&&subject.id==='teacher_demo'&&this.teacherGroup)this.teacherGroup.visible=false;
     const bg=this.scene.background||new T.Color(0xdce5d4);if(!this.scene.fog){this.scene.fog=new T.Fog(bg.clone(),70,240);this.personFog=true;}
     for(const label of this.labels)label.scale.set(5.8*(label.userData.aspect||1)*.8,1.45*.8,1);
     this.renderer.render(this.scene,cam);if(this.firstFrame===null){this.firstFrame=performance.now()-this.started;this.pageFirstFrame=performance.now();}if(rawDelta>0)this.frames.push(rawDelta*1000);if(this.frames.length>1800)this.frames.shift();this.watchSpeed(rawDelta*1000);return;}

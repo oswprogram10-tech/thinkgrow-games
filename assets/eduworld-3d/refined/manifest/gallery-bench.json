@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-indoor-bench-001-v1": {
+  "file": "ew3d-interior-200-indoor-bench-001-v1.glb",
+  "refines": "2b6bdcca8abee152410b9ee6484f9ac9b7303930b1caa058e2229444b46c7fc0",
+  "role": "gallery-bench"
+ },
+ "model:ew3d-interior-200-indoor-bench-002-v1": {
+  "file": "ew3d-interior-200-indoor-bench-002-v1.glb",
+  "refines": "20b22da49aa05ac2e1cac8bfc348eacccc6dea2741b32405f9ec5b730a6c4d3d",
+  "role": "gallery-bench"
+ },
+ "model:ew3d-interior-200-indoor-bench-003-v1": {
+  "file": "ew3d-interior-200-indoor-bench-003-v1.glb",
+  "refines": "f97a4fd1cb0dba8bc9957418a524b7f2b995e7958d546bb00e961433528bae7b",
+  "role": "gallery-bench"
+ }
+}

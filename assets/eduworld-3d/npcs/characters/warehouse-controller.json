@@ -1,0 +1,45 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "warehouse-controller",
+  "gender": 0,
+  "ageYears": 41,
+  "skin": "middleage_asian_female",
+  "outfit": "none",
+  "top": "uniform_camp_shirt",
+  "bottom": "uniform_trousers",
+  "shoes": "sneakers",
+  "hat": "none",
+  "hair": "short04",
+  "hairColor": "#2b2018",
+  "accessories": [
+   "reflective_vest",
+   "watch"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "uniform_camp_shirt": {
+    "pattern": "solid",
+    "color": "#e9e9e9"
+   },
+   "uniform_trousers": {
+    "pattern": "solid",
+    "color": "#3c4452"
+   },
+   "sneakers": {
+    "pattern": "workwear",
+    "color": "#e8e8e8"
+   },
+   "reflective_vest": {
+    "pattern": "solid",
+    "color": "#e8f23a"
+   },
+   "watch": {
+    "pattern": "solid",
+    "color": "#555555"
+   }
+  }
+ }
+}

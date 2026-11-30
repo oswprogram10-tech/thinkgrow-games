@@ -1,0 +1,39 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "aquaculture-worker",
+  "gender": 1,
+  "ageYears": 45,
+  "skin": "middleage_asian_male",
+  "outfit": "none",
+  "top": "uniform_shirt_long",
+  "bottom": "cargo_pants",
+  "shoes": "combat_boots",
+  "hair": "short03",
+  "accessories": [
+   "gloves"
+  ],
+  "garmentStyles": {
+   "uniform_shirt_long": {
+    "pattern": "solid",
+    "color": "#3a6a8a"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#4a5a3a"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#2c5a3a"
+   },
+   "gloves": {
+    "pattern": "nappa",
+    "color": "#d8a020"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral",
+  "hat": "baseball_cap"
+ }
+}

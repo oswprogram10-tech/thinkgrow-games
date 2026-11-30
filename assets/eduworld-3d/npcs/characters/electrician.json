@@ -1,0 +1,44 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "electrician",
+  "gender": 0,
+  "ageYears": 35,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "uniform_shirt_long",
+  "bottom": "cargo_pants",
+  "shoes": "combat_boots",
+  "hair": "ponytail01",
+  "accessories": [
+   "gloves",
+   "utility_belt"
+  ],
+  "garmentStyles": {
+   "uniform_shirt_long": {
+    "pattern": "solid",
+    "color": "#c8a020"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#2f3640"
+   },
+   "hard_hat": {
+    "pattern": "solid",
+    "color": "#f5f5f0"
+   },
+   "gloves": {
+    "pattern": "nappa",
+    "color": "#d0d0cc"
+   },
+   "utility_belt": {
+    "pattern": "leather",
+    "color": "#3a2a20"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral",
+  "hat": "hard_hat"
+ }
+}

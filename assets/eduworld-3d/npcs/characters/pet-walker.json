@@ -1,0 +1,38 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "pet-walker",
+  "gender": 1,
+  "ageYears": 46,
+  "skin": "middleage_caucasian_male",
+  "outfit": "none",
+  "top": "oversized_tee",
+  "bottom": "baggy_jeans",
+  "shoes": "sneakers",
+  "hat": "baseball_cap",
+  "hair": "short02",
+  "hairColor": "#3a2a20",
+  "accessories": [],
+  "carry": "none",
+  "expression": "neutral",
+  "garmentStyles": {
+   "oversized_tee": {
+    "pattern": "jersey",
+    "color": "#3b6e8f"
+   },
+   "baggy_jeans": {
+    "pattern": "denim",
+    "color": "#3d4f6b"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#2f4f3a"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#e8e8e8"
+   }
+  }
+ }
+}

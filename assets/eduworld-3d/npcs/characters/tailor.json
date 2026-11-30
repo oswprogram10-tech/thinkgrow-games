@@ -1,0 +1,41 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "params": {
+    "name": "tailor",
+    "gender": 1,
+    "ageYears": 52,
+    "skin": "middleage_asian_male",
+    "outfit": "none",
+    "top": "school_shirt",
+    "bottom": "suit_trousers",
+    "shoes": "oxfords",
+    "hair": "short02",
+    "hairColor": "#4a3628",
+    "hat": "none",
+    "accessories": [
+      "watch",
+      "neck_scarf"
+    ],
+    "carry": "none",
+    "expression": "happy",
+    "garmentStyles": {
+      "suit_trousers": {
+        "pattern": "suiting",
+        "color": "#3a3a4a"
+      },
+      "watch": {
+        "pattern": "solid",
+        "color": "#888888"
+      },
+      "oxfords": {
+        "pattern": "nappa",
+        "color": "#2b2018"
+      },
+      "school_shirt": {
+        "pattern": "solid",
+        "color": "#c9d6e3"
+      }
+    }
+  }
+}

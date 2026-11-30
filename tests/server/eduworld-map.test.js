@@ -702,7 +702,7 @@ test('eduworld person camera: keys turn with the camera; boxes in the way are fo
   assert.deepEqual(P.vector({ ...look, mode: 'top' }, 0, -1), [0, -1]);
   // dragging turns it; the pitch and the distance keep to their ranges
   P.drag(look, 100, 10000); assert.ok(look.pitch >= -1 && look.pitch <= .55);
-  P.wheel(look, 1e5); assert.equal(look.dist, 9);
+  P.wheel(look, 1e5); assert.equal(look.dist, 6);
   // a 2x2 box 4 high at (0, 5): a line through it at 1.8 high meets it 0.4 along; above it, or past it, nothing
   const block = P.blocker([{ x: 0, z: 5, w: 2, d: 2, angle: 0, bottom: 0, top: 4 }]);
   assert.ok(Math.abs(block({ x: 0, y: 1.8, z: 0 }, { x: 0, y: 1.8, z: 10 }) - .4) < 1e-9);
@@ -780,17 +780,36 @@ test('eduworld view: furniture for a piece the teacher added, none that would no
   assert.equal(model.props['small-0'], undefined, 'a meeting table would have to shrink below half in a 0.9 x 0.5 place: the boxes stay');
 });
 
-test('eduworld people: the 16 made to move are built in from the pack file list, by the hash of their file in the repository', () => {
+test('eduworld people: the people made to move are built in from roster.json and the pack file list, by the hash of their file in the repository', async () => {
   const A = require(join(SRC, 'assets.js')), { createHash } = require('node:crypto');
+  const NPCS = join(ROOT, 'assets', 'eduworld-3d', 'npcs'), roster = JSON.parse(readFileSync(join(NPCS, 'roster.json'), 'utf8'));
+  const files = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-pack.json'), 'utf8')).files;
   const people = A.list().filter((s) => s.id.startsWith('npc:'));
-  assert.equal(people.length, 16);
-  for (const s of people) {
-    const file = join(ROOT, 'assets', 'eduworld-3d', 'npcs', `ew3d-npc-${s.id.slice(4)}-v1.glb`);
-    assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'), s.glb.hash, s.id);
+  assert.deepEqual(people.map((s) => s.id).sort(), roster.people.map((p) => 'npc:' + p.id).sort(), 'every one in the roster, and only those');
+  for (const p of roster.people) {
+    const s = A.get('npc:' + p.id), body = readFileSync(join(NPCS, p.file));
+    assert.equal(files['characters/npcs/' + p.file]?.hash, s.glb.hash, p.id + ': the pack file list has its file');
+    assert.equal(createHash('sha256').update(body).digest('hex'), s.glb.hash, p.id);
     assert.equal(s.libraryGroup, '인물', 'the room editor lists it with the people');
-    assert.ok(s.indoorOnly && s.animated && s.category === 'prop');
-    assert.ok(s.collision.height > 2.1 && s.collision.height < 3, s.id + ' stands taller than a student, under the walls');
+    assert.ok(s.indoorOnly && s.animated && s.category === 'prop' && s.replaces.length);
+    assert.ok(s.collision.height > 1.2 && s.collision.height < 2.1, p.id + ': their own height in metres (1 unit = 1 m), as the students and the furniture');
+    // a file replaced by a new one (a held bag taken out) stays in the pack: lessons noted with the older pack ask for it
+    for (const old of p.replaced || []) assert.ok(files['characters/npcs/' + old], old);
   }
+  // the list in assets.js is the roster's (npc_list.mjs)
+  const { block } = await import(join(NPCS, 'tools', 'npc_list.mjs'));
+  assert.ok(readFileSync(join(SRC, 'assets.js'), 'utf8').includes(block()), 'run assets/eduworld-3d/npcs/tools/npc_list.mjs');
+});
+
+test('eduworld people: every library role has a person made to move in its place, or is kept on purpose (mascots, small children)', () => {
+  const NPCS = join(ROOT, 'assets', 'eduworld-3d', 'npcs'), roster = JSON.parse(readFileSync(join(NPCS, 'roster.json'), 'utf8'));
+  const catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  const roles = new Set(catalog.assets.filter((r) => r[f('libraryGroup')] === '인물').map((r) => r[f('name')].split(' · ')[0]));
+  const moved = roster.people.flatMap((p) => p.roles), kept = new Set(roster.kept.roles);
+  assert.deepEqual(moved.filter((r) => !roles.has(r)), [], 'each role a person stands for is a library role');
+  assert.equal(new Set(moved).size, moved.length, 'one person per role');
+  assert.deepEqual([...roles].filter((r) => !moved.includes(r) && !kept.has(r)), [], 'roles with no one');
+  assert.deepEqual([...kept].filter((r) => moved.includes(r)), [], 'kept and moved');
 });
 
 test('eduworld people: one in a room stands breathing, waves as a talk starts, talks, and stands again as it ends', async () => {
@@ -844,4 +863,45 @@ test('eduworld people: one in a room stands breathing, waves as a talk starts, t
   late.activeProfile = 'elsewhere'; late.face('my-person-1', null); late.activeProfile = room.id; late.sync(again);
   assert.equal(again.people.get('my-person-1').playing(), 'idle');
   assert.equal(again.scene.children.find((g) => g.name === 'prop-my-person-1').rotation.y, 0);
+});
+
+test('eduworld refined models: each refined furniture model or building is the one the catalog or the pack file list names (the pack was built with it)', () => {
+  const S = require(join(SRC, 'spaces.js')), { createHash } = require('node:crypto'), { readdirSync } = require('node:fs');
+  const R = join(ROOT, 'assets', 'eduworld-3d', 'refined'), catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  const rows = new Map(catalog.assets.map((r) => [r[f('id')], r])), dress = new Set(S.DRESS_IDS);
+  const files = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-pack.json'), 'utf8')).files;
+  let count = 0, buildings = 0;
+  for (const file of readdirSync(join(R, 'manifest'))) for (const [id, entry] of Object.entries(JSON.parse(readFileSync(join(R, 'manifest', file), 'utf8')))) {
+    const body = readFileSync(join(R, entry.file)), row = rows.get(id), hash = createHash('sha256').update(body).digest('hex');
+    assert.ok(body.length <= 700 * 1024, id + ' at most 700 KB');
+    if (entry.role === 'building') {
+      // a town building (the catalog's row) or a built-in one (the pack file list, by its path)
+      const want = row ? row[f('hash')] : files[entry.path.replace(/^assets\//, '')]?.hash;
+      assert.equal(hash, want, id + ': rebuild the asset pack with the refined building');
+      buildings++; continue;
+    }
+    assert.ok(row && dress.has(id), id + ' furnishes rooms');
+    assert.equal(hash, row[f('hash')], id + ': rebuild the asset pack with the refined file');
+    assert.equal(body.length, row[f('bytes')], id);
+    count++;
+  }
+  assert.ok(count >= 96, 'every furnishing role but the exhibits');
+});
+
+test('eduworld view: a long counter by a side wall stays along its length (it backs only onto a wall along its long side) and is dressed', async () => {
+  const catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  let THREE;
+  const specOf = (id) => { const r = catalog.assets.find((a) => a[f('id')] === id); return r ? { id, glb: { hash: r[f('hash')], modelScale: 1 }, collision: { width: r[f('collisionWidth')], depth: r[f('collisionDepth')] } } : null; };
+  const assets = { get: specOf, loadModel: () => Promise.resolve({ meshes: [new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial())] }) };
+  const made = interiorView({ assets }); THREE = made.THREE;
+  // a shop 7 x 7: the counter (1.9 x 0.7, long along x) is 0.45 from the east wall and 1.35 from the south wall
+  const room = cafeRoom({ id: 'gen-counter', width: 7, depth: 7, rooms: [{ id: 'r1', use: 'shop', x: 0, z: 0, width: 7, depth: 7 }],
+    pieces: [{ id: 'sales-counter', source: 'generated', x: 2.1, z: 1.8, width: 1.9, depth: 0.7, rotation: 0, recipe: { piece: 'counter', args: [1.9, 0.7] } }],
+    boxes: [...cafeRoom().boxes, { name: 'sales-counter', x: 2.1, z: 1.8, width: 1.9, depth: 0.7, height: 0.95, color: '#A8C3B5' }] });
+  const view = new made.V(), model = view.boxModel(room);
+  await new Promise((done) => setImmediate(done));
+  assert.equal(model.props['sales-counter'], 'ready', 'a checkout counter, not the box');
+  const mesh = model.scene.children.find((g) => g.name === 'prop-sales-counter').children[0], q = new THREE.Quaternion();
+  mesh.matrix.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+  assert.ok(Math.abs(new THREE.Euler().setFromQuaternion(q, 'YXZ').y) < 1e-6, 'not turned to the side wall');
 });

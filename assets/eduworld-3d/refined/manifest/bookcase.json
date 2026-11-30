@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-straight-bookshelf-001-v1": {
+  "file": "ew3d-interior-200-straight-bookshelf-001-v1.glb",
+  "refines": "2c1067afec0af94fd173bf41b82a1dc9dd3efc3dcea121c68b904715501ff410",
+  "role": "bookcase"
+ },
+ "model:ew3d-interior-200-straight-bookshelf-002-v1": {
+  "file": "ew3d-interior-200-straight-bookshelf-002-v1.glb",
+  "refines": "d052b56468eb44fb24688db4bbd9b1db2ce881cf16e3e7fd64b949b94a10f426",
+  "role": "bookcase"
+ },
+ "model:ew3d-interior-200-straight-bookshelf-003-v1": {
+  "file": "ew3d-interior-200-straight-bookshelf-003-v1.glb",
+  "refines": "2ba3c45bbc97462ab7f8a6ba03234493658b2dda9b5d60a2bc082cb20c8da029",
+  "role": "bookcase"
+ }
+}

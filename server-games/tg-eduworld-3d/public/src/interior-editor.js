@@ -75,7 +75,10 @@
    // the lists: pieces a made room has, the catalog's props (found by name), the lesson's places
    this.$('piece').replaceChildren(...S.ADD_PIECES.map(k=>{const o=document.createElement('option');o.value=k;o.textContent=LABELS[k]||k;return o;}));
    this.props=(window.EduAssets?.list?.()||[]).filter(s=>s.category==='prop'&&s.collision&&s.collision.blocking!==false&&!s.walkSurface).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
-   this.people=(window.EduAssets?.list?.()||[]).filter(s=>S.isPerson(s)&&s.glb).sort((a,b)=>String(a.subcategory).localeCompare(String(b.subcategory),'ko')||String(a.name).localeCompare(String(b.name),'ko'));
+   // (a library person whose role has a person made to move (assets.js npc:*, `replaces`) gives way to it in the list;
+   // lessons that have one still draw it)
+   const everyone=(window.EduAssets?.list?.()||[]).filter(s=>S.isPerson(s)&&s.glb),moved=new Set(everyone.flatMap(s=>s.replaces||[]));
+   this.people=everyone.filter(s=>s.replaces||!moved.has(String(s.name).split(' · ')[0])).sort((a,b)=>String(a.subcategory).localeCompare(String(b.subcategory),'ko')||String(a.name).localeCompare(String(b.name),'ko'));
    const groups=new Map();for(const s of this.people){if(!groups.has(s.subcategory))groups.set(s.subcategory,el('optgroup',{label:s.subcategory||'인물'}));groups.get(s.subcategory).append(el('option',{value:s.id,text:s.name}));}
    this.$('person').replaceChildren(...groups.values());this.$('add-person').disabled=!this.people.length;this.talkForm=new TalkForm(this.$('talk-nodes'));
    this.fillProps();this.fillPlaces();

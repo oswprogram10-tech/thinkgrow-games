@@ -1,0 +1,44 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "ecologist",
+  "gender": 0,
+  "ageYears": 34,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "camp_shirt",
+  "bottom": "cargo_pants",
+  "shoes": "combat_boots",
+  "hair": "ponytail01",
+  "accessories": [
+   "utility_belt",
+   "neck_scarf"
+  ],
+  "garmentStyles": {
+   "camp_shirt": {
+    "pattern": "solid",
+    "color": "#6a8a4a"
+   },
+   "cargo_pants": {
+    "pattern": "khaki",
+    "color": "#8a7a5a"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#6a8a4a"
+   },
+   "utility_belt": {
+    "pattern": "leather",
+    "color": "#3a2a20"
+   },
+   "neck_scarf": {
+    "pattern": "solid",
+    "color": "#d8a020"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral",
+  "hat": "baseball_cap"
+ }
+}

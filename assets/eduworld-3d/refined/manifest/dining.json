@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-dining-table-001-v1": {
+  "file": "ew3d-interior-200-dining-table-001-v1.glb",
+  "refines": "8fae32d3df35596c14e5937d097ef608ad9e909b82210f3407d3caae64fae650",
+  "role": "dining"
+ },
+ "model:ew3d-interior-200-dining-table-002-v1": {
+  "file": "ew3d-interior-200-dining-table-002-v1.glb",
+  "refines": "2612a643299d3e42033b51533815e350b9183323498ce1cc89b758a06da6ca89",
+  "role": "dining"
+ },
+ "model:ew3d-interior-200-dining-table-003-v1": {
+  "file": "ew3d-interior-200-dining-table-003-v1.glb",
+  "refines": "cfd1c30bcff580d2e535fd750f2d900e71e9f6ccdeb1b466b33ed750feda418a",
+  "role": "dining"
+ }
+}

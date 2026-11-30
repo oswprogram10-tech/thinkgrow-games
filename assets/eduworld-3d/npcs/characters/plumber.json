@@ -1,0 +1,39 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "plumber",
+  "gender": 1,
+  "ageYears": 40,
+  "skin": "middleage_asian_male",
+  "outfit": "none",
+  "top": "uniform_shirt",
+  "bottom": "cargo_pants",
+  "shoes": "combat_boots",
+  "hair": "short01",
+  "accessories": [
+   "utility_belt"
+  ],
+  "garmentStyles": {
+   "uniform_shirt": {
+    "pattern": "solid",
+    "color": "#2f6fb0"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#2d3a4a"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#2f6fb0"
+   },
+   "utility_belt": {
+    "pattern": "leather",
+    "color": "#4a3628"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral",
+  "hat": "baseball_cap"
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "adult-learner",
+  "gender": 0,
+  "ageYears": 28,
+  "skin": "young_caucasian_female",
+  "outfit": "none",
+  "top": "camp_shirt",
+  "bottom": "trousers",
+  "shoes": "loafers",
+  "hair": "bob01",
+  "hairColor": "#4a3628",
+  "hat": "none",
+  "accessories": [
+   "watch"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "camp_shirt": {
+    "pattern": "solid",
+    "color": "#6f8fb0"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#3b3b44"
+   },
+   "loafers": {
+    "pattern": "nappa",
+    "color": "#4a3628"
+   },
+   "watch": {
+    "pattern": "solid",
+    "color": "#888888"
+   }
+  }
+ }
+}

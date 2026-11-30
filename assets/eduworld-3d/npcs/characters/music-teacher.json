@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "music-teacher",
+  "gender": 0,
+  "ageYears": 36,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "silk_blouse",
+  "bottom": "pencil_skirt_midi",
+  "shoes": "heels",
+  "hat": "none",
+  "hair": "long01",
+  "hairColor": "#231a14",
+  "accessories": [
+   "pearl_necklace"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "silk_blouse": {
+    "pattern": "solid",
+    "color": "#d8c3e8"
+   },
+   "pencil_skirt_midi": {
+    "pattern": "solid",
+    "color": "#3a3550"
+   },
+   "heels": {
+    "pattern": "nappa",
+    "color": "#2a2a2a"
+   },
+   "pearl_necklace": {
+    "pattern": "solid",
+    "color": "#f0ece0"
+   }
+  }
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "art-teacher",
+  "gender": 0,
+  "ageYears": 38,
+  "skin": "middleage_caucasian_female",
+  "outfit": "none",
+  "top": "oversized_tee",
+  "bottom": "baggy_jeans",
+  "shoes": "sneakers",
+  "hat": "none",
+  "hair": "bob02",
+  "hairColor": "#4a3628",
+  "accessories": [
+   "apron",
+   "neck_scarf"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "oversized_tee": {
+    "pattern": "jersey",
+    "color": "#e6dccb"
+   },
+   "baggy_jeans": {
+    "pattern": "denim",
+    "color": "#4a6a8a"
+   },
+   "sneakers": {
+    "pattern": "workwear",
+    "color": "#e8e8e8"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#c9a27a"
+   },
+   "neck_scarf": {
+    "pattern": "solid",
+    "color": "#c0504d"
+   }
+  }
+ }
+}

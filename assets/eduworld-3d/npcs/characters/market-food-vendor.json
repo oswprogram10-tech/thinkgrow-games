@@ -1,0 +1,36 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "market-food-vendor",
+  "gender": 0,
+  "ageYears": 56,
+  "skin": "middleage_asian_female",
+  "outfit": "none",
+  "top": "tunic",
+  "bottom": "trousers",
+  "shoes": "shoes02",
+  "hat": "none",
+  "hair": "bob02",
+  "hairColor": "#4a3628",
+  "accessories": [
+   "apron"
+  ],
+  "carry": "none",
+  "expression": "neutral",
+  "garmentStyles": {
+   "tunic": {
+    "pattern": "solid",
+    "color": "#d98c5f"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#3f3f46"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#f4efe6"
+   }
+  }
+ }
+}

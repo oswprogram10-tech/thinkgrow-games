@@ -1,0 +1,8 @@
+{
+ "glb:observatory": {
+  "file": "ew3d-bld-sci-observatory-001-v1.glb",
+  "refines": "6e2f431eaf688e471ffa4c6efdda1d3d934dac490fa67a99c9d7036a1cf85168",
+  "role": "building",
+  "path": "assets/buildings/ew3d-bld-sci-observatory-001-v1.glb"
+ }
+}

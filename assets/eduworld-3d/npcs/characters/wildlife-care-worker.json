@@ -1,0 +1,41 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "wildlife-care-worker",
+  "gender": 0,
+  "ageYears": 29,
+  "skin": "young_african_female",
+  "outfit": "none",
+  "top": "uniform_camp_shirt",
+  "bottom": "cargo_pants",
+  "shoes": "combat_boots",
+  "hat": "none",
+  "hair": "braid01",
+  "hairColor": "#231a14",
+  "accessories": [
+   "gloves",
+   "utility_belt"
+  ],
+  "carry": "none",
+  "expression": "neutral",
+  "garmentStyles": {
+   "uniform_camp_shirt": {
+    "pattern": "khaki",
+    "color": "#6b7f4a"
+   },
+   "cargo_pants": {
+    "pattern": "khaki",
+    "color": "#7d7352"
+   },
+   "gloves": {
+    "pattern": "nappa",
+    "color": "#b08a55"
+   },
+   "utility_belt": {
+    "pattern": "leather",
+    "color": "#4a3628"
+   }
+  }
+ }
+}

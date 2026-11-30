@@ -1,0 +1,38 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "fish-vendor",
+  "gender": 0,
+  "ageYears": 54,
+  "skin": "middleage_asian_female",
+  "outfit": "none",
+  "top": "uniform_shirt",
+  "bottom": "cargo_pants",
+  "shoes": "slides",
+  "hair": "short02",
+  "accessories": [
+   "apron"
+  ],
+  "garmentStyles": {
+   "uniform_shirt": {
+    "pattern": "solid",
+    "color": "#4a8ac0"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#3a4552"
+   },
+   "slides": {
+    "pattern": "nappa",
+    "color": "#2c6a3a"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#2c6a3a"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral"
+ }
+}

@@ -16,7 +16,9 @@
     library: Object.freeze({ x: -18, z: -14.4, name: '도서관 입구' }),
   });
   const MOVEMENT_STAGES = new Set(['to-park', 'to-library']);
-  const SPEED = 5.4;
+  // units (metres) a second a walker moves: a brisk child's pace for characters at their real size (it was 5.4 when
+  // they were drawn 1.65 times as large; docs/plans/eduworld-3d-real-scale-2026-11-30.md)
+  const SPEED = 3.3;
 
   function parseSeed(value) {
     if (typeof value !== 'number' && typeof value !== 'string') throw new Error('SEED_INVALID');

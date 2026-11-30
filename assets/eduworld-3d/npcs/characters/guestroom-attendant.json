@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "guestroom-attendant",
+  "gender": 0,
+  "ageYears": 44,
+  "skin": "middleage_asian_female",
+  "outfit": "none",
+  "top": "uniform_camp_shirt",
+  "bottom": "uniform_trousers",
+  "shoes": "sneakers",
+  "hair": "ponytail01",
+  "hairColor": "#2b2018",
+  "hat": "none",
+  "accessories": [
+   "apron"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "uniform_camp_shirt": {
+    "pattern": "solid",
+    "color": "#f0f0f0"
+   },
+   "uniform_trousers": {
+    "pattern": "solid",
+    "color": "#3a4a6a"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#e8e8e8"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#f0f0f0"
+   }
+  }
+ }
+}

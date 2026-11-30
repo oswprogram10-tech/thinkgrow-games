@@ -1,0 +1,44 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "tourist-guide",
+  "gender": 0,
+  "ageYears": 29,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "uniform_shirt",
+  "bottom": "trousers",
+  "shoes": "shoes02",
+  "hair": "ponytail01",
+  "accessories": [
+   "neck_scarf",
+   "watch"
+  ],
+  "garmentStyles": {
+   "uniform_shirt": {
+    "pattern": "solid",
+    "color": "#2f9a9a"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#3a4552"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#2f9a9a"
+   },
+   "neck_scarf": {
+    "pattern": "solid",
+    "color": "#f2c400"
+   },
+   "watch": {
+    "pattern": "solid",
+    "color": "#5a5a5a"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral",
+  "hat": "baseball_cap"
+ }
+}

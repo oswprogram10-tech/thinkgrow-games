@@ -1,0 +1,44 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "baker",
+  "gender": 1,
+  "ageYears": 44,
+  "skin": "middleage_asian_male",
+  "outfit": "none",
+  "top": "chef_jacket",
+  "bottom": "trousers",
+  "shoes": "sneakers",
+  "hat": "chef_hat",
+  "hair": "short01",
+  "hairColor": "#2b2018",
+  "accessories": [
+   "apron"
+  ],
+  "carry": "none",
+  "expression": "neutral",
+  "garmentStyles": {
+   "chef_jacket": {
+    "pattern": "solid",
+    "color": "#f8f8f8"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#3a3a42"
+   },
+   "chef_hat": {
+    "pattern": "solid",
+    "color": "#f8f8f8"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#e8dcc4"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#e5e5e5"
+   }
+  }
+ }
+}

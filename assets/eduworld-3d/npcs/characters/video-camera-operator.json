@@ -1,0 +1,49 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "video-camera-operator",
+  "gender": 1,
+  "ageYears": 38,
+  "skin": "middleage_asian_male",
+  "outfit": "none",
+  "top": "camp_shirt",
+  "bottom": "cargo_pants",
+  "shoes": "sneakers",
+  "hat": "baseball_cap",
+  "hair": "short02",
+  "hairColor": "#2b2018",
+  "accessories": [
+   "camera",
+   "utility_belt"
+  ],
+  "carry": "none",
+  "expression": "neutral",
+  "garmentStyles": {
+   "camp_shirt": {
+    "pattern": "solid",
+    "color": "#374151"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#3d3d3d"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#1f1f1f"
+   },
+   "camera": {
+    "pattern": "solid",
+    "color": "#222222"
+   },
+   "utility_belt": {
+    "pattern": "leather",
+    "color": "#2b2b2b"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#e5e5e5"
+   }
+  }
+ }
+}

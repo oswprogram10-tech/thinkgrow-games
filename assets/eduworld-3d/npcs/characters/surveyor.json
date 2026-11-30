@@ -1,0 +1,44 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "surveyor",
+  "gender": 1,
+  "ageYears": 37,
+  "skin": "middleage_asian_male",
+  "outfit": "none",
+  "top": "uniform_shirt",
+  "bottom": "cargo_pants",
+  "shoes": "combat_boots",
+  "hair": "short01",
+  "accessories": [
+   "reflective_vest",
+   "utility_belt"
+  ],
+  "garmentStyles": {
+   "uniform_shirt": {
+    "pattern": "solid",
+    "color": "#f0f0ec"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#4a5560"
+   },
+   "hard_hat": {
+    "pattern": "solid",
+    "color": "#f26a1b"
+   },
+   "reflective_vest": {
+    "pattern": "solid",
+    "color": "#d8e030"
+   },
+   "utility_belt": {
+    "pattern": "leather",
+    "color": "#4a3628"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral",
+  "hat": "hard_hat"
+ }
+}

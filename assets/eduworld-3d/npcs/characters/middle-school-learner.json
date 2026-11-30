@@ -1,0 +1,39 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "middle-school-learner",
+  "gender": 0,
+  "ageYears": 14,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "school_shirt",
+  "bottom": "uniform_trousers",
+  "shoes": "sneakers",
+  "hair": "ponytail01",
+  "hairColor": "#231a14",
+  "hat": "none",
+  "accessories": [],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "school_shirt": {
+    "pattern": "solid",
+    "color": "#f2f2f2"
+   },
+   "suit_jacket": {
+    "pattern": "solid",
+    "color": "#1f2f55"
+   },
+   "uniform_trousers": {
+    "pattern": "solid",
+    "color": "#2a2f3d"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#f0f0f0"
+   }
+  },
+  "jacket": "suit_jacket"
+ }
+}

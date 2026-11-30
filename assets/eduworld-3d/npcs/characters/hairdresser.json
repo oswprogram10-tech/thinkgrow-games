@@ -1,0 +1,45 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "hairdresser",
+  "gender": 1,
+  "ageYears": 30,
+  "skin": "young_asian_male",
+  "outfit": "none",
+  "top": "camp_shirt",
+  "bottom": "trousers",
+  "shoes": "sneakers",
+  "hair": "short03",
+  "hairColor": "#2b2018",
+  "hat": "none",
+  "accessories": [
+   "apron",
+   "watch"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "camp_shirt": {
+    "pattern": "solid",
+    "color": "#2a2a2e"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#2b2b2b"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#9a3b5a"
+   },
+   "watch": {
+    "pattern": "solid",
+    "color": "#888888"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#222222"
+   }
+  }
+ }
+}

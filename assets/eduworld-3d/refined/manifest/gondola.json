@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-gondola-shelf-001-v1": {
+  "file": "ew3d-interior-200-gondola-shelf-001-v1.glb",
+  "refines": "66bbe8e44be91d613ffd242427ab031995e209cc5401afe96bc71bd2b1d2febe",
+  "role": "gondola"
+ },
+ "model:ew3d-interior-200-gondola-shelf-002-v1": {
+  "file": "ew3d-interior-200-gondola-shelf-002-v1.glb",
+  "refines": "2b47d6dabc7c7530c1937af15e2285e40660f62181928ca4389258eca7d15b53",
+  "role": "gondola"
+ },
+ "model:ew3d-interior-200-gondola-shelf-003-v1": {
+  "file": "ew3d-interior-200-gondola-shelf-003-v1.glb",
+  "refines": "49fa14987011259f917139133040349f3f3e61bfd240d0066cb9ae3e1c2df5fa",
+  "role": "gondola"
+ }
+}
