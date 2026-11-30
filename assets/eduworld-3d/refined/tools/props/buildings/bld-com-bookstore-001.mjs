@@ -33,7 +33,7 @@ async function shopAtlas() {
   const bookColors = [C.bookRed, C.bookBlue, P.brass, C.green, P.clay, P.lilac, P.peach, P.teal].map(rgb);
   const bookRows = (y, entries) => entries.map(([x, w, color, h]) =>
     `<rect x="${x}" y="${y - h}" width="${w}" height="${h}" rx="2" fill="${bookColors[color]}"/><path d="M${x + 4} ${y - h + 4}v${h - 8}" stroke="${cream}" stroke-width="2" opacity=".82"/><path d="M${x + 7} ${y - h + 7}h${Math.max(4, w - 12)}" stroke="${wood}" stroke-width="2" opacity=".7"/>`).join('');
-  const sign = `<g><rect width="512" height="132" rx="10" fill="${green}"/><rect x="7" y="7" width="498" height="118" rx="7" fill="none" stroke="${rgb(P.butter)}" stroke-width="4"/>
+   const sign = `<g><rect width="512" height="132" rx="10" fill="${rgb(shade(C.green, 0.60))}"/><rect x="7" y="7" width="498" height="118" rx="7" fill="none" stroke="${rgb(P.butter)}" stroke-width="4"/>
     <path d="M34 92V43q22-12 45 0v49q-23-12-45 0zm45-49q23-12 45 0v49q-23-12-45 0z" fill="${cream}" stroke="${wood}" stroke-width="3"/><path d="M79 44v50" stroke="${wood}" stroke-width="3"/>
     <text x="307" y="64" font-family="WenQuanYi Zen Hei" font-size="48" font-weight="bold" text-anchor="middle" fill="${cream}">전통 헌책방</text>
     <text x="307" y="103" font-family="WenQuanYi Zen Hei" font-size="26" text-anchor="middle" fill="${rgb(P.butter)}">북카페 파빌리온</text></g>`;
@@ -166,14 +166,14 @@ function taperedColumn(material, bottomY, topY, bottomRadius, topRadius) {
 }
 
 function rooftopBook(material, bottomY, w, d, h) {
-  const cover = 0.06;
+   const cover = 0.075;
   for (const y of [bottomY + cover / 2, bottomY + h - cover / 2]) {
     roundedBox(material, 0, y, 0, w, cover, d, 0.022, { seg: 1, res: 3 });
   }
   box(M.cream, 0.025, bottomY + h / 2, 0, w - 0.10, h - 2 * cover, d - 0.10);
   box(material, -w / 2 + 0.07, bottomY + h / 2, 0, 0.10, h - cover, d - 0.05);
-  for (const side of [-1, 1]) {
-    box(M.stone, 0.05, bottomY + h * 0.52, side * (d / 2 - 0.046), w - 0.20, 0.012, 0.012);
+   for (const side of [-1, 1]) for (const fraction of [0.32, 0.52, 0.72]) {
+     box(M.stone, 0.05, bottomY + h * fraction, side * (d / 2 - 0.046), w - 0.20, 0.012, 0.012);
   }
 }
 
@@ -200,14 +200,15 @@ export default async function make(row) {
   box(M.dark, 0, 3.00, 0, 5.26, 0.20, 4.86, { uv: 1.2, res: 0.9 });
   roundedBox(M.roof, 0, 3.12, 0, 5.30, 0.08, 4.90, 0.025, { seg: 1, res: 2.5, uv: 1.0 });
   box(M.cream, 0, 3.17, 0, 5.16, 0.02, 4.76);
-  rooftopBook(M.green, 3.18, 2.40, 2.00, 0.40);
-  rooftopBook(M.red, 3.58, 2.14, 1.76, 0.34);
-  rooftopBook(M.blue, 3.92, 1.87, 1.52, 0.30);
-  cylinder(M.teal, 0, 4.25, 0, 0.32, 0.06, { seg: 8, res: 3 });
-  taperedColumn(M.teal, 4.28, 4.78, 0.30, 0.22);
-  cylinder(M.brass, 0, 4.86, 0, 0.17, 0.16, { seg: 8, res: 3 });
-  taperedColumn(M.gold, 4.94, 5.39, 0.075, 0.22);
-  taperedColumn(M.gold, 5.39, row.h, 0.22, 0);
+   // Deep page blocks and diminishing covers restore the tall, slender book landmark.
+   rooftopBook(M.green, 3.18, 1.90, 1.50, 0.50);
+   rooftopBook(M.red, 3.68, 1.64, 1.25, 0.48);
+   rooftopBook(M.blue, 4.16, 1.38, 1.00, 0.42);
+   cylinder(M.teal, 0, 4.605, 0, 0.28, 0.05, { seg: 8, res: 3 });
+   taperedColumn(M.teal, 4.63, 4.90, 0.26, 0.18);
+   cylinder(M.brass, 0, 4.96, 0, 0.15, 0.12, { seg: 8, res: 3 });
+   taperedColumn(M.gold, 5.02, 5.40, 0.065, 0.22);
+   taperedColumn(M.gold, 5.40, row.h, 0.22, 0);
 
   // Front entrance porch, door centered on the catalog entrance and steps down to the edge.
   box(M.stone, 0, 0.18, 2.25, 1.62, 0.12, 0.36);
@@ -252,9 +253,9 @@ export default async function make(row) {
     box(M.cream, x, 2.56 + h / 2, 2.31, w * 0.46, 0.025, 0.012);
   }
   // Main signboard and small open-hours / number plates.
-  box(M.green, 0, 2.68, 2.235, 3.04, 0.43, 0.16);
-  box(M.timber, 0, 2.68, 2.326, 3.12, 0.49, 0.055);
-  label('sign', 0, 2.68, 2.356, 2.96, 0.40);
+   box(M.green, 0, 2.66, 2.235, 3.04, 0.47, 0.16);
+   box(M.timber, 0, 2.66, 2.326, 3.12, 0.51, 0.055);
+   label('sign', 0, 2.66, 2.356, 2.96, 0.44);
   box(M.timber, 0, 2.13, 2.425, 0.38, 0.19, 0.03);
   label('number', 0, 2.13, 2.442, 0.34, 0.16);
   label('open', 0, 1.44, 2.448, 0.42, 0.23);
@@ -313,7 +314,7 @@ export default async function make(row) {
   for (const y of [0.80, 0.96]) box(M.wood, 1.53, y, 2.205, 1.04, 0.10, 0.05);
 
   // Wall-mounted air conditioner on the right flank, with grille and visible brackets.
-  for (const z of [-0.82, -0.15]) box(M.steel, 2.48, 2.20, z, 0.19, 0.06, 0.20);
+   for (const z of [-0.82, -0.15]) box(M.steel, 2.48, 2.24, z, 0.19, 0.06, 0.20);
   box(M.cream, 2.49, 2.54, -0.48, 0.24, 0.58, 0.90);
   box(M.steel, 2.615, 2.54, -0.48, 0.035, 0.46, 0.75);
   cylinder(M.dark, 2.635, 2.54, -0.48, 0.18, 0.025, { axis: 'x', seg: 10, res: 3 });
@@ -355,7 +356,7 @@ export default async function make(row) {
       { name: 'Ivory trim', color: linear(P.ivory) }, { name: 'Walnut timber bands', color: linear(C.darkTimber) },
       { name: 'Charcoal reveals', color: linear(P.charcoal) }, { name: 'Jade green finish', color: linear(C.green) },
       { name: 'Deep teal door and tank', color: linear(P.teal) }, { name: 'Brass fittings', color: linear(P.brass) },
-      { name: 'Matte steel hardware', color: linear(P.steel) }, { name: 'Golden finial', color: linear(mix(P.brass, P.butter, 0.33)) },
+       { name: 'Matte steel hardware', color: linear(P.steel) }, { name: 'Golden finial', color: linear(P.brass) },
       { name: 'Soft foliage', color: linear(C.leaf) }, { name: 'Terracotta pots', color: linear(P.clay) },
       { name: 'Potting soil', color: linear(C.soil) }, { name: 'Amber sconce glow', color: linear(P.butter) },
       { name: 'Book-cloth coral', color: linear(C.bookRed) }, { name: 'Book-cloth blue', color: linear(C.bookBlue) },
