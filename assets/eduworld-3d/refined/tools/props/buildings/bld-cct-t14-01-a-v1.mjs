@@ -154,6 +154,7 @@ export default async function make(row) {
       for (let y = 0.65; y < 2.35; y += 0.20) box(IV, x, y, front + 0.133, 1.63, 0.019, 0.018);
       box(NA, x, 0.62, front + 0.142, 1.64, 0.085, 0.035);
       box(M['Brass hardware'], x, 1.14, front + 0.17, 0.27, 0.035, 0.035);
+      for (const sx of [-0.10, 0.10]) box(M['Brass hardware'], x + sx, 1.14, front + 0.14, 0.025, 0.035, 0.065);
     }
     for (const s of [-1, 1]) box(IV, x + s * 0.89 * bw, 1.445, front + 0.14, 0.08, 1.97, 0.09);
     box(IV, x, 0.50, front + 0.15, 1.88 * bw, 0.09, 0.17);
@@ -172,11 +173,12 @@ export default async function make(row) {
     const brace = box(IV, x, 2.395, 3.45, 0.045, 0.045, 0.43);
     transform(brace, { rotX: -38, about: [x, 2.395, 3.45] });
   }
+  for (const x of [-2.55, 2.95]) box(NA, x, 3.145, front + 0.055, 0.16, 0.34, 0.15);
   roundedBox(NA, 0.20, 3.145, front + 0.095, 6.40, 0.62, 0.16, 0.055, soft);
   label(SI, 0.20, 3.145, front + 0.177, 6.27, 0.525, [0, 0, 512, 48]);
-  roundedBox(IV, 1.325, 1.68, front + 0.065, 0.62, 0.47, 0.08, 0.025, soft);
-  label(SI, 1.325, 1.80, front + 0.108, 0.55, 0.14, [128, 152, 128, 40]);
-  label(SI, 1.325, 1.59, front + 0.108, 0.54, 0.205, [232, 204, 128, 48]);
+  roundedBox(IV, 1.325, 1.68, front + 0.03, 0.62, 0.47, 0.08, 0.025, soft);
+  label(SI, 1.325, 1.80, front + 0.073, 0.55, 0.14, [128, 152, 128, 40]);
+  label(SI, 1.325, 1.59, front + 0.073, 0.54, 0.205, [232, 204, 128, 48]);
 
   // Public entrance panel's outer face is exactly the supplied x/z entrance.
   const ex = row.entrance.x, ez = row.entrance.z;
@@ -189,7 +191,7 @@ export default async function make(row) {
   box(IV, ex, 0.65, ez + 0.025, 0.76, 0.055, 0.04);
   box(IV, ex, 1.72, ez + 0.025, 0.76, 0.035, 0.04);
   cylinder(M['Brass hardware'], ex + 0.25, 1.12, ez + 0.085, 0.018, 0.32, { seg: 8, res: 10 });
-  for (const y of [0.99, 1.25]) box(M['Brass hardware'], ex + 0.25, y, ez + 0.05, 0.025, 0.025, 0.085);
+  for (const y of [0.99, 1.25]) box(M['Brass hardware'], ex + 0.25, y, ez + 0.0425, 0.025, 0.025, 0.10);
   label(SI, ex - 0.02, 1.54, ez + 0.003, 0.39, 0.145, [0, 152, 128, 40]);
   label(SI, ex, 2.39, ez + 0.006, 0.48, 0.15, [384, 104, 128, 40]);
   box(CO, ex, 0.05, 3.76, 0.98, 0.10, 0.79);

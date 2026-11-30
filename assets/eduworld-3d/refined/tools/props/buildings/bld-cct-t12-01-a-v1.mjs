@@ -202,7 +202,7 @@ export default async function make(row) {
   }
 
   // The outer automatic sliding doors sit on the specified +Z boarding approach.
-  const doorZ = ez - .015;
+  const doorZ = ez - .05;
   b('navy', 0, 1.14, doorZ, 1.78, 2.18, .11);
   for (const x of [-.405, .405]) {
     b('teal', x, 1.14, doorZ + .065, .77, 2.04, .05);
@@ -211,14 +211,14 @@ export default async function make(row) {
     b('steel', x + (x < 0 ? .20 : -.20), 1.17, doorZ + .135, .025, .34, .025);
   }
   b('ivory', 0, 2.20, doorZ + .09, 1.70, .065, .08);
-  b('concrete', 0, .08, ez, 2.14, .16, .30);
-  b('concrete', 0, .16, ez - .045, 1.88, .16, .24);
-  b('dark', 0, .25, ez + .105, 1.28, .018, .035);
+  b('concrete', 0, .08, ez - .08, 2.14, .16, .14);
+  b('concrete', 0, .16, ez - .10, 1.88, .16, .10);
+  b('dark', 0, .25, ez - .015, 1.28, .018, .025);
   // A small rain canopy and warm vestibule lamp over the entrance.
-  b('teal', 0, 2.36, ez - .10, 2.05, .10, .46);
+  b('teal', 0, 2.36, ez - .10, 2.05, .10, .20);
   for (const x of [-.78, .78]) b('steel', x, 2.22, ez - .12, .035, .25, .035);
-  b('navy', 0, 2.27, ez - .07, .36, .10, .12);
-  b('butter', 0, 2.235, ez - .005, .24, .025, .035);
+  b('navy', 0, 2.27, ez - .07, .36, .10, .08);
+  b('butter', 0, 2.235, ez - .005, .24, .025, .025);
   art('open', 0, 2.01, doorZ + .11, .66, .20);
 
   // Covered waiting apron: a bench, departure screen, luggage, bins and planters.
@@ -308,7 +308,7 @@ export default async function make(row) {
     tube('steel', x, roofY + .218, -2.12, .15, .025, 'y', 10);
   }
   const tankX = -2.7, tankZ = -2.62;
-  const tankBase = eave + (H - eave) * (1 - Math.abs(tankZ) / (D / 2)) + .035;
+  const tankBase = eave + (H - eave) * (1 - Math.abs(tankZ) / (D / 2)) - .13;
   b('navy', tankX, tankBase + .07, tankZ, .48, .14, .50);
   soft('sky', tankX, tankBase + .22, tankZ, .52, .25, .54, .055);
   b('steel', tankX, tankBase + .355, tankZ, .48, .025, .50);

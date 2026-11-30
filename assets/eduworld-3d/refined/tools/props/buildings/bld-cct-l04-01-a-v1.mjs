@@ -94,19 +94,19 @@ export default async function make(row) {
   // Main glass entry, with a bright lamp, brass push bar, and two low steps.
   const doorZ = frontEdge - 0.025;
   box(M.dark, 0, 1.20, doorZ - 0.04, 1.28, 2.28, 0.10);
-  box(M.doorDeep, 0, 1.15, doorZ, 1.08, 2.10, 0.055);
+  box(M.doorDeep, 0, 1.15, doorZ - 0.005, 1.08, 2.10, 0.055);
   pixel(M.glass, 0, 1.64, doorZ + 0.032, 0.70, 0.90, '+z', [186, 114, 178, 158]);
-  box(M.trim, 0, 1.64, doorZ + 0.065, 0.035, 0.92, 0.025);
-  box(M.trim, 0, 1.64, doorZ + 0.065, 0.72, 0.035, 0.025);
-  box(M.brass, 0, 1.03, doorZ + 0.07, 0.80, 0.035, 0.035);
-  cylinder(M.brass, 0.36, 0.97, doorZ + 0.075, 0.035, 0.08, { axis: 'z', seg: 8, res: 1 });
-  box(M.teal, 0, 0.68, doorZ + 0.045, 0.78, 0.58, 0.03);
-  box(M.sand, 0, 0.14, doorZ + 0.06, 1.36, 0.16, 0.28);
+  box(M.trim, 0, 1.64, doorZ + 0.01, 0.035, 0.92, 0.025);
+  box(M.trim, 0, 1.64, doorZ + 0.01, 0.72, 0.035, 0.025);
+  box(M.brass, 0, 1.03, doorZ - 0.015, 0.80, 0.035, 0.035);
+  cylinder(M.brass, 0.36, 0.97, doorZ - 0.02, 0.035, 0.08, { axis: 'z', seg: 8, res: 1 });
+  box(M.teal, 0, 0.68, doorZ - 0.01, 0.78, 0.58, 0.03);
+  box(M.sand, 0, 0.14, doorZ - 0.12, 1.36, 0.16, 0.28);
   box(M.sand, 0, 0.06, frontEdge - 0.10, 1.62, 0.12, 0.20);
-  box(M.dark, 0.88, 2.43, frontEdge - 0.01, 0.13, 0.07, 0.08);
-  box(M.glow, 0.88, 2.34, frontEdge + 0.005, 0.12, 0.12, 0.06);
-  box(M.trim, 0.82, 1.87, frontEdge - 0.005, 0.42, 0.24, 0.035);
-  pixel(M.atlas, 0.82, 1.87, frontEdge + 0.018, 0.36, 0.19, '+z', [250, 288, 124, 102]);
+  box(M.dark, 0.88, 2.43, frontEdge - 0.04, 0.13, 0.07, 0.08);
+  box(M.glow, 0.88, 2.34, frontEdge - 0.03, 0.12, 0.12, 0.06);
+  box(M.trim, 0.82, 1.87, frontEdge - 0.02, 0.42, 0.24, 0.035);
+  pixel(M.atlas, 0.82, 1.87, frontEdge + 0.002, 0.36, 0.19, '+z', [250, 288, 124, 102]);
 
   function frontWindow(x, rect) {
     const y = 1.47, w = 1.72, h = 1.34;
@@ -178,7 +178,7 @@ export default async function make(row) {
   box(M.trim, -4.405, 1.03, -0.05, 0.025, 0.48, 0.74);
   cylinder(M.dark, -4.42, 1.03, -0.05, 0.19, 0.025, { axis: 'x', seg: 10, res: 0.3 });
   for (const z of [-0.19, -0.05, 0.09]) box(M.dark, -4.435, 1.03, z, 0.025, 0.025, 0.07);
-  box(M.steel, -4.30, 0.67, -0.05, 0.52, 0.06, 0.16);
+  box(M.steel, -4.30, 0.67, -0.05, 0.16, 0.06, 0.16);
 
   // Roof equipment: a low water tank and two capped vents, all planted into
   // the rear slope and below the catalog roof peak.
