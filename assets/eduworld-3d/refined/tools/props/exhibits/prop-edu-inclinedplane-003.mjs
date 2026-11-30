@@ -139,16 +139,17 @@ export default async function make({ w: W, d: D, h: H }) {
   decal(STRIP, ux, 0.36, zc + uz + 0.0105, 0.04, 0.37, '+z');
   cylinder(STEEL, ux, 0.409, zc, 0.0065, 2 * uz + 0.03, { axis: 'z', seg: 8, res: 1 });
   for (const sz of [-1, 1]) cylinder(PEACH, ux, 0.409, zc + sz * (uz + 0.018), 0.014, 0.014, { axis: 'z', seg: 12, bevel: 0.003, res: 1 });
+  const uvIn = (d, x, y, w, h, S = 512) => { d.uvs = [x / S, (y + h) / S, (x + w) / S, (y + h) / S, (x + w) / S, y / S, x / S, y / S]; };
   // ---- protractor backboard
   const bw = 0.56, bh = 0.38, bcx = -0.15, bcy = (topY + 0.55) / 2, bz = -0.17;
   roundedBox(SKY, bcx, bcy, bz, bw, bh, 0.014, 0.006, { seg: 1, res: 0.5, uv: 0.4 });
   for (const sx of [-0.2, 0.2]) roundedBox(SKY, bcx + sx, topY + 0.02, bz + 0.03, 0.05, 0.04, 0.05, 0.005, o1);   // feet
   decal(BACK, bcx, bcy, bz + 0.0072, bw - 0.016, bh - 0.016, '+z');
+  const steps = decal(ATLAS, bcx, bcy, bz - 0.0072, 0.2, 0.298, '-z'); uvIn(steps, 270, 128, 242, 360);
   // ---- things on the table: tent sign, marble dish, timer, clipboard, pencil
   const tent = roundedBox(WOOD, -0.03, wt + 0.032, 0.172, 0.2, 0.062, 0.009, 0.004, { seg: 1, res: 0.5, uv: 0.5 });
   transform(tent, { rotX: -14, about: [-0.03, wt, 0.172] }); const tbox = tent.box;
   const sign = decal(ATLAS, -0.03, wt + 0.032, 0.172 + 0.0051, 0.19, 0.052, '+z'); transform(sign, { rotX: -14, about: [-0.03, wt, 0.172] }); sign.box = tbox;
-  const uvIn = (d, x, y, w, h, S = 512) => { d.uvs = [x / S, (y + h) / S, (x + w) / S, (y + h) / S, (x + w) / S, y / S, x / S, y / S]; };
   uvIn(sign, 0, 0, 320, 87);
   cylinder(WOOD, 0.1, wt + 0.006, 0.185, 0.052, 0.012, { seg: 18, bevel: 0.004, res: 1, uv: 0.5 });                // marble dish
   for (const [dx, dz, m] of [[-0.02, -0.01, MMINT], [0.02, -0.012, MPINK], [0.0, 0.022, MSKY], [-0.026, 0.02, MBUT]]) ellipsoid(m, 0.1 + dx, wt + 0.012 + mr * 0.9, 0.185 + dz, mr, mr, mr, { seg: 9, rings: 6 });
@@ -165,20 +166,22 @@ export default async function make({ w: W, d: D, h: H }) {
   const rulerSvg = (() => { let t = ''; for (let k = 0; k <= 60; k += 2) { const x = 8 + (k / 66.2) * 496, long = k % 10 === 0; t += `<line x1="${x}" y1="${long ? 6 : 14}" x2="${x}" y2="26" stroke="#5d5144" stroke-width="2"/>`; if (long) t += `<text x="${x + 3}" y="14" font-size="11" font-family="WenQuanYi Zen Hei" fill="#5d5144">${k}</text>`; } return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="28"><rect width="512" height="28" fill="#fbf2d8"/>${t}</svg>`; })();
   const stripSvg = (() => { let t = ''; for (const [a, y] of holes) { const py = (0.545 - y) * 1000; t += `<circle cx="64" cy="${py}" r="9" fill="#7a8a96"/><text x="12" y="${py + 6}" font-size="17" font-family="WenQuanYi Zen Hei" fill="${a === ANG ? '#c0605a' : '#5d5144'}">${a}°</text>`; } return `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="370"><rect width="80" height="370" fill="#f6efe0"/>${t}</svg>`; })();
   // protractor: centre at the hinge, 0 deg along the table, degrees every 5, number every 10; the ramp's angle in red
-  const dw = bw - 0.016, dh = bh - 0.016, sx0 = bcx - dw / 2, sy0 = bcy + dh / 2, P = (x, y) => [(x - sx0) * 1000, (sy0 - y) * 1000], [cx, cy] = P(xp, yp), Rr = 290;
+  const dw = bw - 0.016, dh = bh - 0.016, sx0 = bcx - dw / 2, sy0 = bcy + dh / 2, P = (x, y) => [(x - sx0) * 1000, (sy0 - y) * 1000], [cx, cy] = P(xp, yp), Rr = 245;
   let prot = ''; for (let a = 0; a <= 80; a += 5) { const r1 = a % 10 === 0 ? Rr - 22 : Rr - 12, c = Math.cos(rad(a)), s = Math.sin(rad(a));
     prot += `<line x1="${cx + c * r1}" y1="${cy - s * r1}" x2="${cx + c * Rr}" y2="${cy - s * Rr}" stroke="#5d5144" stroke-width="2"/>`; if (a % 10 === 0) prot += `<text x="${cx + c * (Rr + 22) - 10}" y="${cy - s * (Rr + 22) + 6}" font-size="17" font-family="WenQuanYi Zen Hei" fill="#5d5144">${a}°</text>`; }
   const backSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${dw * 1000}" height="${dh * 1000}"><rect width="${dw * 1000}" height="${dh * 1000}" fill="#fffaf0"/>
     <path d="M${cx} ${cy} L${cx + Rr} ${cy} A${Rr} ${Rr} 0 0 0 ${cx + Math.cos(rad(80)) * Rr} ${cy - Math.sin(rad(80)) * Rr} Z" fill="#eef5f8" stroke="#8fb1c4" stroke-width="3"/>${prot}
     <line x1="${cx}" y1="${cy}" x2="${cx + Math.cos(rad(ANG)) * (Rr - 4)}" y2="${cy - Math.sin(rad(ANG)) * (Rr - 4)}" stroke="#d8736c" stroke-width="4" stroke-dasharray="10 6"/>
-    <g font-family="WenQuanYi Zen Hei" fill="#5d5144"><text x="330" y="70" font-size="26">기울기 ${ANG}°</text><text x="330" y="106" font-size="19">경사각이 클수록</text><text x="330" y="132" font-size="19">구슬이 더 빨리 굴러요</text></g>
+    <g font-family="WenQuanYi Zen Hei" fill="#5d5144"><text x="28" y="40" font-size="28">기울기 <tspan fill="#c0605a">${ANG}°</tspan></text><text x="28" y="72" font-size="19">경사각이 클수록 구슬이 더 빨리 굴러요</text></g>
     <circle cx="${cx}" cy="${cy}" r="7" fill="#7a8a96"/></svg>`;
   const atlas = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="#fffaf0"/>
     <rect x="3" y="3" width="314" height="81" rx="12" fill="#fffaf0" stroke="#b0d0e0" stroke-width="4"/><text x="160" y="42" font-size="32" font-family="WenQuanYi Zen Hei" fill="#4a6a82" text-anchor="middle">경사면 실험대</text><text x="160" y="72" font-size="20" font-family="WenQuanYi Zen Hei" fill="#7a6a5a" text-anchor="middle">각도를 바꿔 굴려 보아요</text>
     <rect x="336" y="0" width="176" height="87" fill="#9fb59a"/><text x="424" y="52" font-size="40" font-family="monospace" fill="#2c3a2a" text-anchor="middle">03.2</text><text x="486" y="78" font-size="16" font-family="WenQuanYi Zen Hei" fill="#2c3a2a" text-anchor="middle">초</text>
     <rect x="0" y="128" width="256" height="360" fill="#fffef8" stroke="#d6cdb8" stroke-width="2"/><text x="128" y="164" font-size="22" font-family="WenQuanYi Zen Hei" fill="#5d5144" text-anchor="middle">실험 기록</text>
     ${[['각도', '시간(초)'], ['15°', '2.4'], ['25°', '1.8'], ['35°', '1.3']].map((r, i) => `<line x1="16" y1="${190 + i * 48}" x2="240" y2="${190 + i * 48}" stroke="#a8bccb" stroke-width="2"/><text x="60" y="${224 + i * 48}" font-size="21" font-family="WenQuanYi Zen Hei" fill="${i ? '#5d5144' : '#c0605a'}" text-anchor="middle">${r[0]}</text><text x="170" y="${224 + i * 48}" font-size="21" font-family="WenQuanYi Zen Hei" fill="${i ? '#5d5144' : '#c0605a'}" text-anchor="middle">${r[1]}</text>`).join('')}
-    <line x1="112" y1="190" x2="112" y2="382" stroke="#a8bccb" stroke-width="2"/></svg>`;
+    <line x1="112" y1="190" x2="112" y2="382" stroke="#a8bccb" stroke-width="2"/>
+    <rect x="270" y="128" width="242" height="360" rx="14" fill="#fffaf0" stroke="#b2decd" stroke-width="5"/><g font-family="WenQuanYi Zen Hei" fill="#5d5144"><text x="391" y="176" font-size="30" text-anchor="middle">실험 방법</text>
+    ${['각도를 정해요', '구슬을 놓아요', '굴러가는 시간을 재요', '기록표에 써요'].map((t, i) => `<circle cx="302" cy="${230 + i * 62}" r="15" fill="#f2c4aa"/><text x="302" y="${237 + i * 62}" font-size="20" text-anchor="middle">${i + 1}</text><text x="326" y="${237 + i * 62}" font-size="19">${t}</text>`).join('')}</g></svg>`;
   return {
     materials: [{ name: 'Birch', texture: 0 }, { name: 'Sky', texture: 1 }, { name: 'Peach', texture: 2 }, { name: 'Steel', texture: 3 }, { name: 'Protractor', texture: 4 }, { name: 'Ruler', texture: 5 }, { name: 'HoleStrip', texture: 6 }, { name: 'Labels', texture: 7 },
       { name: 'MarblePink', color: [0.93, 0.5, 0.52, 1] }, { name: 'MarbleSky', color: [0.42, 0.62, 0.86, 1] }, { name: 'MarbleButter', color: [0.95, 0.8, 0.35, 1] }, { name: 'MarbleMint', color: [0.4, 0.78, 0.6, 1] },
