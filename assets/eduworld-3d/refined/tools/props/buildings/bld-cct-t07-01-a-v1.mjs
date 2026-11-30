@@ -131,7 +131,7 @@ export default async function make(row) {
   const pane = (x, y, z, w, h, cell, facing = '+z') => atlas(glazing, x, y, z, w, h, facing,
     [(cell % 2) * 128, Math.floor(cell / 2) * 128, 128, 128], 256, 256);
 
-  const W = row.w, D = row.d, hw = W / 2, front = 2.84, back = -2.865, bodyD = front - back, centerZ = (front + back) / 2;
+  const W = row.w, D = row.d, hw = W / 2, front = 2.10, back = -2.865, bodyD = front - back, centerZ = (front + back) / 2;
   // Continuous plinth and plaster hall; roof preserves the catalog's full dimensions.
   box(stone, 0, .11, centerZ, W - .16, .22, bodyD + .12, { uv: .9, res: .65 });
   box(wall, 0, 1.43, centerZ, W - .32, 2.42, bodyD, { uv: 1.4, res: 1.0 });
@@ -142,11 +142,12 @@ export default async function make(row) {
   // Eaves, front and rear gutters, corner rain leaders and brackets.
   box(dark, 0, 2.665, 3.105, W - .18, .075, .12);
   box(dark, 0, 2.665, -3.105, W - .18, .075, .12);
-  box(dark, 0, 2.665, 0, .12, .075, 6.12);
+  for (const x of [-4.53, 4.53]) box(dark, x, 2.665, 0, .10, .075, 6.25);
   for (const x of [-4.38, 4.38]) {
-    cylinder(dark, x, 1.43, 3.075, .035, 2.43, { seg: 8, res: 5 });
+    cylinder(dark, x, 1.43, 2.18, .035, 2.43, { seg: 8, res: 5 });
     cylinder(dark, x, 1.43, -3.075, .035, 2.43, { seg: 8, res: 5 });
-    for (const y of [.42, 1.28, 2.34]) box(metal, x, y, 3.116, .10, .035, .07);
+    rod(dark, [x, 2.645, 2.18], [x, 2.645, 3.105], .035);
+    for (const y of [.42, 1.28, 2.34]) box(metal, x, y, 2.215, .10, .035, .07);
   }
   // Four discreet vent stacks sit below the roof peak and are integrated into the roof plane.
   for (const [x, z, y] of [[1.72, -.72, 3.30], [-1.7, -.76, 3.28]]) {
@@ -155,24 +156,21 @@ export default async function make(row) {
     cylinder(dark, x, y + .125, z, .105, .035, { seg: 8, res: 5 });
   }
 
-  // The broad sage entry canopy is the original signature; stripes and visible brackets finish its edge.
-  box(sage, 0, 2.355, 2.94, W - .28, .14, .47, { uv: .8 });
-  for (let i = 0; i < 10; i++) {
-    const x = -(W - .42) / 2 + (i + .5) * (W - .42) / 10;
-    box(i % 2 ? stripe : sage, x, 2.434, 2.935, (W - .42) / 10 - .008, .035, .43);
-    box(i % 2 ? stripe : sage, x, 2.285, 3.145, (W - .42) / 10 - .008, .11, .035);
-  }
-  box(teal, 0, 2.325, 3.152, W - .34, .07, .08);
-  for (const x of [-4.18, -2.4, 2.4, 4.18]) {
-    box(teal, x, 1.34, 3.105, .095, 1.95, .10);
-    rod(teal, [x, 2.08, 2.83], [x, 2.33, 3.13], .025);
-    box(frame, x, .36, 3.105, .17, .10, .18);
+  // Restore the source's continuous flat sage canopy, over a real sheltered walkway.
+  box(sage, 0, 2.355, 2.61, W - .14, .14, 1.13, { uv: .8 });
+  box(stripe, 0, 2.295, 3.13, W - .18, .095, .08);
+  box(teal, 0, 2.365, 3.135, W - .18, .045, .07);
+  for (const x of [-4.30, -1.58, 1.58, 4.30]) {
+    box(teal, x, 1.155, 3.105, .085, 2.31, .085);
+    rod(teal, [x, 2.06, 3.105], [x, 2.295, 2.78], .022);
+    box(frame, x, .055, 3.105, .15, .11, .14);
+    box(teal, x, 2.275, 2.63, .065, .055, .94);
   }
   // Main service sign is centered on the canopy; smaller service labels flank it.
-  roundedBox(green, 0, 2.545, 3.151, 3.28, .39, .08, .025, soft);
-  sign(0, 2.545, 3.194, 3.13, .34, [0, 0, 512, 120]);
-  sign(-3.13, 2.515, 3.19, 1.06, .25, [8, 132, 116, 55]);
-  sign(3.13, 2.515, 3.19, 1.06, .25, [132, 132, 116, 55]);
+  roundedBox(green, 0, 2.545, 3.12, 3.28, .39, .08, .025, soft);
+  sign(0, 2.545, 3.164, 3.13, .34, [0, 0, 512, 120]);
+  sign(-3.13, 2.515, 3.16, 1.06, .25, [8, 132, 116, 55]);
+  sign(3.13, 2.515, 3.16, 1.06, .25, [132, 132, 116, 55]);
 
   // Front restaurant/shop windows with deep reveals, cream joinery, mullions and stone sills.
   const frontZ = front + .035;
@@ -201,7 +199,7 @@ export default async function make(row) {
   // Recessed little vestibule, with its double glass door at the front, just inside the footprint edge.
   const doorZ = 3.085;
   for (const x of [-.86, .86]) {
-    box(wall, x, 1.14, 2.99, .13, 2.18, .34);
+    box(wall, x, 1.14, 2.59, .18, 2.18, 1.08);
     box(teal, x, 1.14, doorZ - .025, .10, 2.14, .12);
     box(frame, x, 1.14, doorZ - .012, .06, 2.08, .07);
     box(frame, x * .5, 2.22, doorZ - .012, .87, .08, .07);
@@ -221,36 +219,36 @@ export default async function make(row) {
   box(stone, 0, .08, 3.045, 1.90, .16, .25, { uv: .5 });
   roundedBox(sand, 0, .16, 3.105, 1.72, .08, .14, .012, soft);
   box(stone, 0, .045, 3.135, 2.18, .09, .08, { uv: .5 });
-  sign(-1.02, 1.78, 3.146, .48, .22, [380, 132, 124, 55]);
+  sign(-1.58, 1.78, 3.151, .40, .20, [380, 132, 124, 55]);
   // Shielded warm lights either side of the entry and a brass doorbell plate.
-  for (const x of [-1.08, 1.08]) {
-    box(dark, x, 2.04, 3.12, .15, .25, .09);
-    box(light, x, 2.03, 3.099, .085, .145, .04);
-    box(dark, x, 2.17, 3.095, .17, .035, .06);
+  for (const x of [-.86, .86]) {
+    box(dark, x, 2.04, 3.115, .15, .25, .09);
+    box(light, x, 2.03, 3.163, .085, .145, .02);
+    box(dark, x, 2.17, 3.14, .17, .035, .06);
   }
-  box(metal, .96, 1.22, 3.15, .12, .22, .05);
+  box(metal, .86, 1.22, 3.14, .12, .22, .05);
 
   // Small timber benches and a route board sit under the sheltered long eave.
-  for (const x of [-3.66, 3.66]) {
-    for (const z of [2.59, 2.78]) box(dark, x, .25, z, .05, .43, .05);
-    for (let i = 0; i < 2; i++) box(wood, x, .49, 2.60 + i * .10, .78, .06, .065);
-    box(wood, x, .79, 2.62, .78, .43, .07);
-    for (const z of [2.59, 2.77]) box(wood, x, .82, z, .045, .38, .045);
+  for (const x of [3.45]) {
+    for (const dx of [-.46, .46]) for (const z of [2.58, 2.84]) box(dark, x + dx, .245, z, .05, .49, .05);
+    for (let i = 0; i < 3; i++) box(wood, x, .49, 2.58 + i * .11, 1.20, .06, .085);
+    for (const dx of [-.46, .46]) box(dark, x + dx, .72, 2.51, .045, .52, .045);
+    for (const y of [.72, .88]) box(wood, x, y, 2.51, 1.20, .12, .065);
   }
   // Recessed vending machine, twin waste/recycling bins, flower pots and a bicycle rack.
-  box(frame, -4.00, .91, 2.63, .68, 1.62, .40);
-  box(teal, -4.00, .91, 2.855, .58, 1.51, .06);
+  box(frame, -4.00, .81, 2.63, .68, 1.62, .40);
+  box(teal, -4.00, .81, 2.855, .58, 1.51, .06);
   for (let i = 0; i < 10; i++) {
     const x = -4.23 + (i % 5) * .11, y = 1.34 - Math.floor(i / 5) * .31;
      box([frame, teal, light, green, sage][i % 5], x, y, 2.893, .078, .22, .035);
   }
   box(dark, -4.00, .33, 2.894, .38, .18, .045);
-  box(metal, -3.66, .30, 2.48, .42, .60, .35);
-  box(bins, -3.67, .62, 2.48, .38, .06, .31);
-  sign(-3.67, .69, 2.662, .25, .14, [256, 196, 116, 52]);
-  box(green, -3.17, .30, 2.48, .42, .60, .35);
-  box(frame, -3.17, .62, 2.48, .38, .06, .31);
-  sign(-3.17, .69, 2.662, .25, .14, [256, 196, 116, 52]);
+  box(metal, -2.93, .30, 2.65, .42, .60, .35);
+  box(bins, -2.93, .62, 2.65, .38, .06, .31);
+  sign(-2.93, .43, 2.829, .29, .15, [256, 196, 116, 52]);
+  box(green, -2.40, .30, 2.65, .42, .60, .35);
+  box(frame, -2.40, .62, 2.65, .38, .06, .31);
+  sign(-2.40, .43, 2.829, .29, .15, [256, 196, 116, 52]);
 
   function planter(x, z, radius = .18, h = .28, flowers = false) {
     cylinder(clay, x, h / 2, z, radius, h, { seg: 10, res: 5 });
@@ -265,28 +263,30 @@ export default async function make(row) {
     }
   }
   planter(-1.32, 2.91, .16, .24, true); planter(1.32, 2.91, .16, .24, true);
-  planter(-4.16, 2.10, .18, .30, false); planter(4.13, 2.12, .18, .30, true);
+  planter(2.05, 2.87, .18, .30, true);
 
   // A compact steel bicycle stand beside the bench keeps the entry forecourt open.
-  for (const x of [2.55, 3.00]) {
+  for (const x of [2.40, 2.66]) {
     rod(metal, [x, .03, 2.40], [x, .55, 2.40], .025);
     rod(metal, [x, .55, 2.40], [x, .55, 2.78], .025);
+    rod(metal, [x, .55, 2.78], [x, .03, 2.78], .025);
     box(metal, x, .03, 2.40, .12, .06, .14);
+    box(metal, x, .03, 2.78, .12, .06, .14);
   }
 
   // Side windows, service-door back, wall AC on brackets and side drainpipe.
   function sideWindow(xFace, z, y, w, h, cell, facing) {
     box(dark, xFace, y, z, .07, h + .14, w + .14);
-    pane(xFace + (facing === '+x' ? .043 : -.043), y, z, h, w, cell, facing);
+    pane(xFace + (facing === '+x' ? .043 : -.043), y, z, w, h, cell, facing);
     for (const dz of [-w / 2 - .045, w / 2 + .045]) box(frame, xFace + (facing === '+x' ? .075 : -.075), y, z + dz, .08, h + .1, .075);
     for (const yy of [y - h / 2 - .045, y + h / 2 + .045]) box(frame, xFace + (facing === '+x' ? .075 : -.075), yy, z, .08, .075, w + .16);
      box(stone, xFace + (facing === '+x' ? .09 : -.09), y - h / 2 - .10, z, .25, .09, w + .24);
   }
-  for (const z of [-1.95, -.35, 1.25]) sideWindow(4.34, z, 1.42, .83, 1.10, 3, '+x');
-  for (const z of [-1.85, -.20, 1.30]) sideWindow(-4.34, z, 1.42, .80, 1.08, 3, '-x');
-  for (const x of [-3.22, -1.62, 0, 1.62, 3.22]) {
+  for (const z of [-1.95, -.35, 1.25]) sideWindow(hw - .14, z, 1.42, .83, 1.10, 3, '+x');
+  for (const z of [-1.85, -.20, 1.30]) sideWindow(-hw + .14, z, 1.42, .80, 1.08, 3, '-x');
+  for (const x of [-1.90, -.42, 1.06, 2.54]) {
     box(dark, x, 1.44, back - .035, 1.08, 1.15, .07);
-    pane(x, 1.44, back - .078, .96, .99, 4, '-z');
+    pane(x, 1.44, back - .078, .96, .99, 3, '-z');
     for (const dx of [-.54, .54]) box(frame, x + dx, 1.44, back - .105, .065, 1.21, .09);
     for (const y of [.83, 2.05]) box(frame, x, y, back - .105, 1.14, .065, .09);
     box(frame, x, 1.44, back - .11, .04, 1.0, .04);
@@ -306,7 +306,7 @@ export default async function make(row) {
 
   // Front wall number plaque and a compact restroom wayfinding marker on the left return.
   sign(4.06, 2.18, frontZ + .03, .52, .20, [380, 132, 124, 55]);
-  sign(-4.33, 2.16, .22, .42, .22, [8, 196, 116, 52], '+x');
+  sign(-4.445, 2.16, .22, .42, .22, [8, 196, 116, 52], '-x');
 
   return { materials, textures, bake: { rays: 48, far: 1.0, strength: .48 } };
 }

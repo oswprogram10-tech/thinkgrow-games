@@ -76,6 +76,28 @@ function ring(material, cx, y, cz, radius, thickness, seg = 20) {
     box: { min: [cx - radius, y - 0.001, cz - radius], max: [cx + radius, y + 0.001, cz + radius] } });
 }
 
+function lathe(material, cx, cy, cz, profile, seg = 10) {
+  const positions = [], normals = [], uvs = [], indices = [];
+  profile.forEach(([radius, y], j) => {
+    const previous = profile[Math.max(0, j - 1)], next = profile[Math.min(profile.length - 1, j + 1)];
+    const dr = next[0] - previous[0], dy = next[1] - previous[1], length = Math.hypot(dr, dy) || 1;
+    for (let i = 0; i <= seg; i++) {
+      const angle = i * Math.PI * 2 / seg, cos = Math.cos(angle), sin = Math.sin(angle);
+      positions.push(cx + radius * cos, cy + y, cz + radius * sin);
+      normals.push(cos * dy / length, -dr / length, sin * dy / length);
+      uvs.push(i / seg, j / (profile.length - 1));
+      if (j < profile.length - 1 && i < seg) {
+        const n = j * (seg + 1) + i;
+        indices.push(n, n + seg + 2, n + seg + 1, n, n + 1, n + seg + 2);
+      }
+    }
+  });
+  const radius = Math.max(...profile.map((p) => p[0]));
+  allParts().push({ material, positions, normals, uvs, indices,
+    box: { min: [cx - radius, cy + Math.min(...profile.map((p) => p[1])), cz - radius],
+      max: [cx + radius, cy + Math.max(...profile.map((p) => p[1])), cz + radius] } });
+}
+
 function planter(x, z, flowers = false) {
   cylinder(CLAY, x, 0.345, z, 0.17, 0.29, { seg: 8, res: 1 });
   cylinder(CREAM, x, 0.475, z, 0.187, 0.055, { seg: 8, res: 1 });
@@ -197,8 +219,8 @@ export default async function make(row) {
   for (const x of [cx - 0.31, cx + 0.31]) for (const z of [cz - 0.31, cz + 0.31]) {
     box(CREAM, x, 4.865, z, 0.065, 0.45, 0.065);
   }
-  cylinder(BRASS, cx, 4.86, cz, 0.145, 0.25, { seg: 10, res: 1 });
-  cylinder(BRASS, cx, 4.745, cz, 0.185, 0.055, { seg: 10, res: 1 });
+  lathe(BRASS, cx, 4.73, cz, [[0.185, 0], [0.185, 0.035], [0.14, 0.075], [0.102, 0.22], [0.055, 0.265], [0, 0.275]]);
+  cylinder(BRASS, cx, 5.045, cz, 0.02, 0.09, { seg: 8, res: 1 });
   cylinder(DARK, cx, 4.705, cz, 0.035, 0.07, { seg: 8, res: 1 });
   box(NAVY, cx, 5.10, cz, 0.95, 0.055, 0.95);
   hipRoof(cx, 5.1275, cz, 0.97, 0.97, 0.1725, 0.045);
@@ -213,17 +235,21 @@ export default async function make(row) {
   }
   roundedBox(NAVY, 0, 2.265, 1.51, 1.84, 0.13, 1.88, 0.035, { seg: 1, res: 4 });
   // Muted striped front valance, and a proper school-name sign above it.
-  for (let k = 0; k < 10; k++) box(k % 2 ? CREAM : TEAL, -0.81 + k * 0.18, 2.218, 2.406, 0.18, 0.115, 0.065);
-  roundedBox(CREAM, 0, 2.445, 2.37, 1.88, 0.37, 0.10, 0.028, { seg: 1, res: 3 });
-  art('name', 0, 2.445, 2.425, 1.83, 0.325);
+  for (let k = 0; k < 10; k++) {
+    box(k % 2 ? CREAM : TEAL, -0.81 + k * 0.18, 2.218, 2.406, 0.18, 0.115, 0.065);
+    box(k % 2 ? CREAM : TEAL, -0.81 + k * 0.18, 2.334, 2.20, 0.18, 0.012, 0.38);
+  }
+  for (const x of [-0.60, -0.20, 0.20, 0.60]) box(STEEL, x, 2.334, 1.30, 0.012, 0.012, 1.30);
+  roundedBox(CREAM, 0, 2.475, 2.37, 2.04, 0.40, 0.10, 0.028, { seg: 1, res: 3 });
+  art('name', 0, 2.475, 2.425, 1.98, 0.35);
   // Recess, glass leaves, kick plates, frame, meeting stile and paired push bars.
   box(DARK, 0, 1.235, front - 0.044, 1.42, 1.93, 0.035);
   for (const side of [-1, 1]) {
     decal(GLASS, side * 0.338, 1.37, front - 0.022, 0.625, 1.48, '+z');
     box(TEAL, side * 0.338, 0.465, front - 0.019, 0.64, 0.28, 0.033);
     box(CREAM, side * 0.706, 1.235, front - 0.025, 0.07, 1.93, 0.045);
-    box(BRASS, side * 0.12, 1.20, front - 0.001, 0.035, 0.28, 0.018);
-    box(BRASS, side * 0.242, 1.20, front - 0.001, 0.25, 0.031, 0.018);
+    box(BRASS, side * 0.12, 1.20, front - 0.010, 0.035, 0.28, 0.018);
+    box(BRASS, side * 0.242, 1.20, front - 0.010, 0.25, 0.031, 0.018);
   }
   box(IVORY, 0, 1.235, front - 0.018, 0.042, 1.93, 0.04);
   box(CREAM, 0, 2.19, front - 0.025, 1.48, 0.055, 0.045);
@@ -235,11 +261,12 @@ export default async function make(row) {
   box(NAVY, 0.895, 1.89, 2.34, 0.27, 0.15, 0.09);
   art('number', 0.895, 1.89, 2.39, 0.245, 0.125);
   // Notice case and the original bright little books above the school entry.
-  box(CREAM, -1.65, 0.74, 0.732, 0.68, 0.57, 0.08);
-  art('notice', -1.65, 0.74, 0.778, 0.61, 0.50);
+  box(CREAM, 0.818, 1.39, 1.16, 0.07, 0.59, 0.69);
+  art('notice', 0.859, 1.39, 1.16, 0.62, 0.52, '+x');
+  box(NAVY, 0, 2.353, 0.91, 0.75, 0.045, 0.24);
   for (const [i, mat, h] of [[0, CLAY, 0.22], [1, BUTTER, 0.27], [2, TEAL, 0.20]]) {
-    box(mat, -0.24 + i * 0.21, 2.39 + h / 2, 0.91, 0.15, h, 0.15);
-    box(IVORY, -0.24 + i * 0.21, 2.39 + h / 2, 0.992, 0.065, h * 0.56, 0.014);
+    box(mat, -0.24 + i * 0.21, 2.375 + h / 2, 0.91, 0.15, h, 0.15);
+    box(IVORY, -0.24 + i * 0.21, 2.375 + h / 2, 0.992, 0.065, h * 0.56, 0.014);
   }
   // Full small court, pale boundary paint, keys, centre circle and two hoops.
   box(CLAY, 1.54, 0.207, 0, 1.36, 0.014, 3.62);
@@ -265,8 +292,12 @@ export default async function make(row) {
     ring(IVORY, 1.54, 1.41, z - side * 0.37, 0.065, 0.008, 12);
     box(NAVY, 1.54, 0.23, z, 0.17, 0.06, 0.19);
   }
-  cylinder(CLAY, 1.88, 0.315, 0.39, 0.102, 0.18, { seg: 10, bevel: 0.045, res: 1 });
-  ring(DARK, 1.88, 0.405, 0.39, 0.052, 0.009, 12);
+  const ballY = 0.318, ballR = 0.104;
+  lathe(CLAY, 1.88, ballY, 0.39, Array.from({ length: 7 }, (_, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 6;
+    return [Math.cos(a) * ballR, Math.sin(a) * ballR];
+  }), 12);
+  ring(DARK, 1.88, ballY + 0.002, 0.39, 0.106, 0.012, 16);
   // School flag, bench and pots beside the front walk.
   box(STONE, -2.23, 0.285, 1.30, 0.29, 0.17, 0.29);
   cylinder(CREAM, -2.23, 1.78, 1.30, 0.026, 2.98, { seg: 8, res: 4 });
