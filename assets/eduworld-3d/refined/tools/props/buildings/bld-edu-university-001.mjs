@@ -211,12 +211,12 @@ export default async function make(row) {
   box(M.ivory, 0, 2.99, 1.82, 3.05, .22, 1.02);
   box(M.stone, 0, 3.12, 1.82, 3.12, .055, 1.08);
   // Gable pediment faces the street, while the navy canopy cap echoes the old roof.
-  triangle(M.ivory, [-1.50,3.16,2.34], [1.50,3.16,2.34], [0,3.57,2.34]);
-  cylinder(M.brass, 0, 3.405, 2.375, .145, .035, { axis: 'z', seg: 12, res: 4 });
-  cylinder(M.teal, 0, 3.405, 2.399, .105, .018, { axis: 'z', seg: 12, res: 4 });
-  box(M.ivory, 0, 3.405, 2.413, .018, .12, .008);
-  box(M.ivory, -.035, 3.435, 2.413, .045, .012, .008);
-  box(M.ivory, .035, 3.435, 2.413, .045, .012, .008);
+  triangle(M.ivory, [-1.50,3.16,2.43], [1.50,3.16,2.43], [0,3.57,2.43]);
+  cylinder(M.brass, 0, 3.405, 2.424, .145, .020, { axis: 'z', seg: 12, res: 4 });
+  cylinder(M.teal, 0, 3.405, 2.436, .105, .012, { axis: 'z', seg: 12, res: 4 });
+  box(M.ivory, 0, 3.405, 2.443, .018, .12, .006);
+  box(M.ivory, -.035, 3.435, 2.443, .045, .012, .006);
+  box(M.ivory, .035, 3.435, 2.443, .045, .012, .006);
   box(M.roof, 0, 3.40, 1.82, 3.24, .10, 1.20);
   box(M.brass, 0, 3.34, 2.39, 3.13, .045, .055);
   box(M.navy, 0, 3.05, 2.405, 2.46, .38, .065);

@@ -3,7 +3,9 @@
 import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, WOODS, plasterTexture, concreteTexture, paintTexture, glassTexture, drawing } from '../../style.mjs';
 
-const rgb = key => PALETTE[key].map(v => v / 255).concat(1);
+// glTF factors are linear; texture pixels and the shared palette are sRGB.
+const linear = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+const rgb = key => PALETTE[key].map(linear).concat(1);
 const hex = key => '#' + PALETTE[key].map(v => v.toString(16).padStart(2, '0')).join('');
 const M = { wall: 0, concrete: 1, navy: 2, coral: 3, cream: 4, teal: 5, brass: 6, yellow: 7, steel: 8, dark: 9, glass: 10, sign: 11, atlas: 12, green: 13, pot: 14, wood: 15, light: 16, mint: 17 };
 const AT = { lab: [0, 0, 128, 128], door: [128, 0, 128, 128], number: [0, 128, 128, 64], poster: [128, 128, 128, 128], controls: [0, 192, 64, 64], bell: [64, 192, 64, 64] };
@@ -61,7 +63,7 @@ async function signTexture() {
     <rect x="5" y="5" width="502" height="86" rx="7" fill="none" stroke="${hex('brass')}" stroke-width="3"/>
     <circle cx="40" cy="45" r="23" fill="${hex('butter')}"/>
     <path d="M19 46q10-9 20 0t22 0M24 56q8-7 16 0t16 0" fill="none" stroke="${hex('teal')}" stroke-width="5"/>
-    <text x="280" y="47" font-family="WenQuanYi Zen Hei" font-size="31" font-weight="bold" text-anchor="middle" fill="${hex('ivory')}">해양심해 탐사 연구소</text>
+    <text x="280" y="47" font-family="WenQuanYi Zen Hei" font-size="38" font-weight="bold" text-anchor="middle" fill="${hex('ivory')}">해양심해 탐사 연구소</text>
     <text x="280" y="74" font-family="sans-serif" font-size="13" letter-spacing="3" text-anchor="middle" fill="${hex('mint')}">DEEP SEA · OCEAN LAB</text>
   </svg>`, 512, 96);
 }
@@ -129,7 +131,7 @@ export default async function make(row) {
     { name: 'Opaque lab interiors and small signs', texture: 5 },
     { name: 'Sage leaves', color: rgb('sage'), texture: 2 },
     { name: 'Terracotta planters', color: rgb('clay'), texture: 2 },
-    { name: 'Oak bench slats', color: WOODS.oak.base.map(v => v / 255).concat(1), texture: 2 },
+    { name: 'Oak bench slats', color: WOODS.oak.base.map(linear).concat(1), texture: 2 },
     { name: 'Warm porch lamp', color: rgb('butter') },
     { name: 'Mint service fittings', color: rgb('mint'), texture: 2 },
   ];
@@ -143,7 +145,7 @@ export default async function make(row) {
   box(M.coral, cx, 2.38, cz, w + 0.085, 0.115, d + 0.085);
   box(M.cream, cx, 2.46, cz, w + 0.06, 0.045, d + 0.06);
   roundedBox(M.navy, cx, 3.675, cz, w + 0.25, 0.19, d + 0.25, 0.045, soft);
-  box(M.teal, cx, 3.79, cz, w + 0.10, 0.04, d + 0.10);
+  box(M.navy, cx, 3.79, cz, w + 0.10, 0.04, d + 0.10);
 
   // Corners and low-level tile joints make the small block feel constructed.
   for (const x of [cx - w / 2 + 0.055, cx + w / 2 - 0.055]) {
@@ -152,7 +154,7 @@ export default async function make(row) {
   }
   for (const y of [0.55, 0.75]) box(M.cream, cx, y, front + 0.008, w - 0.13, 0.015, 0.018);
 
-  for (const x of [-1.65, -0.43, 0.79]) porthole(x, 3.25, front, 0.25);
+  for (const x of [-1.65, -0.43, 0.79]) porthole(x, 3.28, front, 0.235);
   porthole(-1.53, 1.55, front, 0.335);
   porthole(0.98, 1.55, front, 0.285);
   for (const z of [-1.05, 0.55]) porthole(cx - w / 2, 2.98, z, 0.30, '-x');
@@ -160,12 +162,14 @@ export default async function make(row) {
 
   // A shallow vestibule puts the actual door at the catalog entrance, z=2.45.
   roundedBox(M.cream, 0, 1.31, 2.275, 1.25, 2.12, 0.31, 0.025, soft);
-  box(M.navy, 0, 1.30, 2.424, 1.10, 1.99, 0.052);
-  box(M.teal, 0, 1.30, 2.445, 0.96, 1.89, 0.010);
-  atlasDecal(AT.door, 0, 1.48, row.entrance.z + 0.0005, 0.79, 1.20);
-  box(M.cream, 0, 0.66, 2.448, 0.87, 0.06, 0.004);
-  box(M.steel, 0.29, 1.20, 2.449, 0.055, 0.35, 0.002);
-  box(M.steel, 0.29, 1.20, 2.45, 0.026, 0.25, 0.002);
+  box(M.navy, 0, 1.30, 2.412, 1.10, 1.99, 0.052);
+  for (const x of [-0.445, 0.445]) box(M.teal, x, 1.30, 2.44, 0.07, 1.89, 0.02);
+  box(M.teal, 0, 2.21, 2.44, 0.96, 0.07, 0.02);
+  box(M.teal, 0, 0.50, 2.441, 0.89, 0.29, 0.012);
+  atlasDecal(AT.door, 0, 1.43, row.entrance.z - 0.008, 0.82, 1.48);
+  box(M.cream, 0, 0.66, 2.445, 0.87, 0.06, 0.006);
+  for (const x of [-0.29, 0.29]) box(M.steel, x, 1.12, 2.446, 0.04, 0.10, 0.008);
+  box(M.steel, 0, 1.12, 2.448, 0.62, 0.044, 0.004);
   box(M.concrete, 0, 0.185, 2.27, 1.42, 0.09, 0.36);
   box(M.concrete, 0, 0.275, 2.24, 1.21, 0.09, 0.32);
   roundedBox(M.yellow, 0, 2.385, 2.27, 1.55, 0.115, 0.35, 0.035, soft);
@@ -176,8 +180,13 @@ export default async function make(row) {
   atlasDecal(AT.number, 0.92, 2.12, 2.18, 0.36, 0.18);
 
   // Large Korean sign, intentionally separate from the tiny texture atlas.
-  roundedBox(M.brass, cx, 2.68, 2.195, 3.36, 0.43, 0.12, 0.025, soft);
-  decal(M.sign, cx, 2.68, 2.258, 3.27, 0.365, '+z');
+  roundedBox(M.brass, cx, 2.70, 2.195, 3.36, 0.48, 0.12, 0.025, soft);
+  decal(M.sign, cx, 2.70, 2.258, 3.27, 0.42, '+z');
+  for (const x of [-1.04, 0.18]) {
+    box(M.navy, x, 2.975, 2.20, 0.035, 0.035, 0.19);
+    box(M.cream, x, 2.965, 2.30, 0.15, 0.075, 0.10);
+    box(M.light, x, 2.925, 2.30, 0.10, 0.008, 0.065);
+  }
 
   // Yellow submarine is the original building's most important silhouette.
   box(M.navy, -0.43, 3.86, -0.03, 2.46, 0.15, 1.28);
@@ -231,6 +240,18 @@ export default async function make(row) {
   box(M.navy, -1.50, 3.90, -1.35, 0.43, 0.20, 0.43);
   cylinder(M.steel, -1.50, 4.10, -1.35, 0.14, 0.26, { seg: 8, res: 10 });
   cylinder(M.cream, -1.50, 4.25, -1.35, 0.22, 0.06, { seg: 8, res: 10 });
+  box(M.steel, 0.30, 3.855, -1.30, 0.65, 0.09, 0.68);
+  box(M.teal, 0.30, 3.905, -1.30, 0.55, 0.015, 0.58);
+  for (const x of [0.19, 0.41]) box(M.navy, x, 3.95, -1.30, 0.025, 0.08, 0.025);
+  box(M.navy, 0.30, 3.99, -1.30, 0.245, 0.025, 0.025);
+
+  // A real framed observation window breaks up the side service wall.
+  box(M.navy, -2.307, 1.38, -0.87, 0.055, 0.89, 1.12);
+  atlasDecal(AT.lab, -2.34, 1.38, -0.87, 0.98, 0.73, '-x');
+  for (const y of [0.965, 1.795]) box(M.cream, -2.345, y, -0.87, 0.08, 0.065, 1.14);
+  for (const z of [-1.40, -0.34]) box(M.cream, -2.345, 1.38, z, 0.08, 0.89, 0.07);
+  box(M.cream, -2.36, 0.935, -0.87, 0.21, 0.06, 1.21);
+  box(M.teal, -2.35, 1.38, -0.87, 0.075, 0.75, 0.035);
 
   // Bench, educational poster, pots and two recycling bins all sit on the base.
   for (const x of [-1.97, -1.13]) box(M.navy, x, 0.32, 2.30, 0.065, 0.35, 0.23);

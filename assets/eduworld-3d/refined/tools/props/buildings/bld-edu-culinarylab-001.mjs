@@ -1,6 +1,6 @@
 // Culinary academy practice wing: retain the original compact flat-roof mass and
 // playful pastry roof pieces, while dressing it as a lived-in Korean lesson building.
-import { box, roundedBox, cylinder, decal, allParts } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import {
   PALETTE as P, WOODS, plasterTexture, brickTexture, roofTexture,
   glassTexture, concreteTexture, drawing,
@@ -10,11 +10,13 @@ const M = {
   wall: 0, brick: 1, roof: 2, glass: 3, atlas: 4, paving: 5,
   trim: 6, teal: 7, blush: 8, navy: 9, ivory: 10, cream: 11,
   steel: 12, brass: 13, wood: 14, clay: 15, dark: 16, leaf: 17,
-  soil: 18, red: 19, butter: 20, light: 21, pink: 22,
+  soil: 18, red: 19, butter: 20, light: 21, pink: 22, cocoa: 23,
 };
 
 const rgb = (c) => [...c.map((n) => n / 255), 1];
-const C = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, `rgb(${v.join(',')})`]));
+const C = Object.fromEntries([
+  ...Object.entries(P), ['wood', WOODS.oak.base], ['walnut', WOODS.walnut.base], ['red', P.clay],
+].map(([k, v]) => [k, `rgb(${v.join(',')})`]));
 const soft = { seg: 1, res: 0.34 };
 
 const CELL = {
@@ -34,7 +36,7 @@ function patch(material, x, y, z, w, h, cell, facing = '+z') {
 }
 
 function frontWindow(x, y, w, h, scene = null) {
-  box(M.dark, x, y, 2.185, w + 0.14, h + 0.14, 0.10);
+  box(M.dark, x, y, 2.16, w + 0.14, h + 0.14, 0.12);
   box(M.ivory, x, y, 2.238, w, h, 0.035);
   if (scene) patch(M.atlas, x, y, 2.262, w - 0.06, h - 0.06, scene);
   else decal(M.glass, x, y, 2.262, w - 0.06, h - 0.06, '+z');
@@ -56,7 +58,7 @@ function sideWindow(x, y, z, w, h, facing, scene = null) {
 }
 
 function backWindow(x, y, w, h, scene = null) {
-  box(M.dark, x, y, -2.285, w + 0.14, h + 0.14, 0.10);
+  box(M.dark, x, y, -2.265, w + 0.14, h + 0.14, 0.12);
   box(M.ivory, x, y, -2.338, w, h, 0.035);
   if (scene) patch(M.atlas, x, y, -2.362, w - 0.06, h - 0.06, scene, '-z');
   else decal(M.glass, x, y, -2.362, w - 0.06, h - 0.06, '-z');
@@ -109,8 +111,8 @@ function benchAndBins() {
 
 function bicycleRack() {
   box(M.steel, 2.27, 0.18, 0.66, 0.07, 0.12, 1.12);
-  box(M.steel, 2.32, 0.63, 0.12, 0.035, 0.76, 0.035);
-  box(M.steel, 2.32, 0.63, 0.84, 0.035, 0.76, 0.035);
+  box(M.steel, 2.32, 0.62, 0.12, 0.035, 0.76, 0.035);
+  box(M.steel, 2.32, 0.62, 0.84, 0.035, 0.76, 0.035);
   for (const z of [0.25, 0.58, 0.91]) box(M.brass, 2.33, 0.32, z, 0.04, 0.07, 0.08);
 }
 
@@ -143,17 +145,69 @@ function menuBoard() {
   box(M.brass, -1.86, 0.18, 2.28, 0.58, 0.04, 0.07);
 }
 
-function pastryTower(x, z, s, tall = false) {
-  const y0 = 3.92;
-  cylinder(M.brass, x, y0 + 0.08 * s, z, 0.48 * s, 0.16 * s, { seg: 10, res: 0.05, bevel: 0.03 });
-  cylinder(M.clay, x, y0 + 0.35 * s, z, 0.40 * s, 0.52 * s, { seg: 10, res: 0.08, bevel: 0.055 });
-  cylinder(M.ivory, x, y0 + 0.67 * s, z, 0.46 * s, 0.14 * s, { seg: 10, res: 0.05, bevel: 0.025 });
-  cylinder(M.blush, x, y0 + 0.83 * s, z, 0.40 * s, 0.22 * s, { seg: 10, res: 0.08, bevel: 0.035 });
-  cylinder(M.ivory, x, y0 + 0.99 * s, z, 0.46 * s, 0.12 * s, { seg: 10, res: 0.05, bevel: 0.025 });
-  cylinder(M.butter, x, y0 + 1.17 * s, z, 0.28 * s, 0.22 * s, { seg: 10, res: 0.08, bevel: 0.035 });
-  cylinder(M.clay, x, y0 + 1.55 * s, z, 0.10 * s, 0.70 * s, { seg: 8, res: 0.10, bevel: 0.025 });
-  if (tall) cylinder(M.brass, x, y0 + 1.90, z, 0.12, 0.04, { seg: 8, res: 0.03, bevel: 0.01 });
-  else cylinder(M.brass, x, y0 + 1.53 * s, z, 0.15 * s, 0.07 * s, { seg: 8, res: 0.04, bevel: 0.01 });
+// A tapered kit cylinder gives frosting, wrappers and cones a clear silhouette
+// without spending the town's vertex budget on many tiny bevel rings.
+function pastryTaper(material, x, z, bottom, top, r0, r1, seg = 12) {
+  const h = top - bottom, cy = (bottom + top) / 2;
+  const p = cylinder(material, x, cy, z, 1, h, { seg, res: h });
+  const slope = (r0 - r1) / h, n = Math.hypot(1, slope);
+  for (let i = 0; i < p.positions.length; i += 3) {
+    const t = (p.positions[i + 1] - bottom) / h, r = r0 + (r1 - r0) * t;
+    p.positions[i] = x + (p.positions[i] - x) * r;
+    p.positions[i + 2] = z + (p.positions[i + 2] - z) * r;
+    if (p.normals[i + 1] === 0) {
+      p.normals[i] /= n;
+      p.normals[i + 1] = slope / n;
+      p.normals[i + 2] /= n;
+    }
+  }
+  p.box = {
+    min: [x - Math.max(r0, r1), bottom, z - Math.max(r0, r1)],
+    max: [x + Math.max(r0, r1), top, z + Math.max(r0, r1)],
+  };
+}
+
+function rooftopPastries() {
+  // The original's oversized pastries are the landmark, rather than roof vents.
+  // All three sit on the roof at 3.98 m; the cherry stem fixes the 5.84 m height.
+  const x = -0.95, z = 0.40;
+  cylinder(M.brass, x, 4.02, z, 0.69, 0.08, { seg: 12, res: 1 });
+  pastryTaper(M.cocoa, x, z, 4.06, 4.87, 0.52, 0.86);
+  for (let i = 0; i < 10; i++) {
+    const a = i * Math.PI * 2 / 10;
+    const rib = box(M.clay, 0, 0, 0, 0.055, 0.77, 0.045);
+    transform(rib, { rotZ: -Math.atan2(0.34, 0.81) * 180 / Math.PI });
+    transform(rib, { rotY: -a * 180 / Math.PI, move: [x + Math.cos(a) * 0.696, 4.465, z + Math.sin(a) * 0.696] });
+  }
+  cylinder(M.butter, x, 4.90, z, 0.90, 0.08, { seg: 12, res: 1, bevel: 0.018 });
+  pastryTaper(M.ivory, x, z, 4.94, 5.18, 0.91, 0.73);
+  pastryTaper(M.ivory, x, z, 5.18, 5.41, 0.73, 0.38);
+  pastryTaper(M.ivory, x, z, 5.41, 5.56, 0.38, 0.12);
+  cylinder(M.red, x, 5.66, z, 0.15, 0.28, { seg: 10, res: 1, bevel: 0.11 });
+  cylinder(M.cocoa, x, 5.815, z, 0.032, 0.05, { seg: 6, res: 1 });
+
+  // Pink lower sponge, mint upper tier, thick icing and a strawberry peak.
+  const cx = 0.95, cz = 0.67;
+  cylinder(M.brass, cx, 4.03, cz, 0.75, 0.10, { seg: 12, res: 1 });
+  cylinder(M.blush, cx, 4.38, cz, 0.68, 0.60, { seg: 12, res: 1, bevel: 0.025 });
+  cylinder(M.ivory, cx, 4.735, cz, 0.73, 0.11, { seg: 12, res: 1, bevel: 0.025 });
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    const drip = box(M.ivory, 0, 0, 0, 0.09, i % 2 ? 0.15 : 0.20, 0.045);
+    transform(drip, { rotY: a * 180 / Math.PI, move: [cx + Math.sin(a) * 0.68, 4.65, cz + Math.cos(a) * 0.68] });
+  }
+  cylinder(M.teal, cx, 5.045, cz, 0.45, 0.51, { seg: 12, res: 1, bevel: 0.02 });
+  cylinder(M.ivory, cx, 5.35, cz, 0.49, 0.10, { seg: 12, res: 1, bevel: 0.02 });
+  pastryTaper(M.red, cx, cz, 5.40, 5.70, 0.17, 0.012);
+
+  // A third, rainbow piping-cone sculpture remains separate from both cakes.
+  const tx = 1.20, tz = -1.10;
+  cylinder(M.brass, tx, 4.02, tz, 0.51, 0.08, { seg: 10, res: 1 });
+  pastryTaper(M.blush, tx, tz, 4.06, 4.45, 0.48, 0.35, 10);
+  pastryTaper(M.teal, tx, tz, 4.45, 4.81, 0.35, 0.25, 10);
+  cylinder(M.ivory, tx, 4.45, tz, 0.355, 0.04, { seg: 10, res: 1 });
+  pastryTaper(M.butter, tx, tz, 4.81, 5.12, 0.25, 0.13, 10);
+  pastryTaper(M.red, tx, tz, 5.12, 5.40, 0.13, 0.008, 10);
 }
 
 function roofVent(x, z) {
@@ -169,7 +223,7 @@ function atlasSvg() {
   const windowBase = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${C.sky}"/><path d="M${x + 8} ${y + 8} L${x + w * 0.56} ${y + 8} L${x + 8} ${y + h * 0.56}Z" fill="${C.white}" opacity=".35"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" font-family="WenQuanYi Zen Hei">
     <rect width="512" height="512" fill="${C.ivory}"/>
-    <rect x="4" y="4" width="504" height="104" rx="14" fill="${C.teal}" stroke="${C.brass}" stroke-width="5"/>
+    <rect x="4" y="4" width="504" height="104" rx="14" fill="${C.navy}" stroke="${C.brass}" stroke-width="5"/>
     ${text(256, 51, 35, '조리학원 제과제빵 실습동', C.ivory)}${text(256, 84, 18, '오늘도 맛있는 수업  ·  COOKING LAB', C.butter)}
     <g>${windowBase(0, 122, 246, 176)}<rect x="14" y="142" width="218" height="35" fill="${C.wood}"/><rect x="14" y="173" width="218" height="8" fill="${C.brass}"/>
       ${pastry(49, 157, 20, C.peach)}${pastry(101, 157, 20, C.sage)}${pastry(153, 157, 20, C.butter)}
@@ -189,15 +243,15 @@ function atlasSvg() {
 
 export default async function make(row) {
   // The plinth fixes the catalog footprint and keeps every street prop grounded.
-  box(M.paving, 0, 0.06, 0, row.w, 0.12, row.d, { uv: 1.1, res: 0.7 });
-  box(M.brick, 0, 0.38, -0.05, 4.88, 0.48, 4.40, { uv: 0.85 });
+  box(M.paving, 0, 0.06, 0, row.w, 0.12, row.d, { uv: 1.1, res: 1 });
+  box(M.brick, 0, 0.37, -0.05, 4.88, 0.50, 4.40, { uv: 0.85 });
   box(M.wall, 0, 1.20, -0.05, 4.82, 1.55, 4.34, { uv: 1.25, res: 0.78 });
   box(M.teal, 0, 2.01, -0.05, 4.93, 0.10, 4.46);
   box(M.blush, 0, 2.09, -0.05, 4.92, 0.08, 4.45);
   box(M.wall, 0, 2.82, -0.05, 4.82, 1.42, 4.34, { uv: 1.25, res: 0.78 });
   box(M.teal, 0, 3.58, -0.05, 4.93, 0.09, 4.46);
   box(M.cream, 0, 3.68, -0.05, 4.98, 0.12, 4.52);
-  box(M.roof, 0, 3.80, -0.05, 5.00, 0.22, 4.56, { uv: 1.1, res: 0.7 });
+  box(M.roof, 0, 3.80, -0.05, 5.00, 0.22, 4.56, { uv: 1.1, res: 1.1 });
   box(M.dark, 0, 3.94, -0.05, 5.02, 0.08, 4.58);
 
   // Front display windows and the high practice-room windows echo the old facade rhythm.
@@ -209,8 +263,8 @@ export default async function make(row) {
   frontWindow(1.15, 3.08, 1.02, 0.62, 'classroom');
 
   // Large Korean sign, placed between the two floors as on the original.
-  roundedBox(M.dark, 0, 2.48, 2.225, 4.12, 0.58, 0.13, 0.035, soft);
-  roundedBox(M.teal, 0, 2.48, 2.30, 4.02, 0.48, 0.035, 0.025, soft);
+  roundedBox(M.dark, 0, 2.48, 2.195, 4.12, 0.58, 0.19, 0.035, { seg: 1, res: 1 });
+  roundedBox(M.teal, 0, 2.48, 2.30, 4.02, 0.48, 0.035, 0.025, { seg: 1, res: 1 });
   patch(M.atlas, 0, 2.48, 2.325, 3.94, 0.42, 'sign');
   for (const x of [-1.90, 1.90]) box(M.brass, x, 2.48, 2.34, 0.035, 0.37, 0.018);
 
@@ -222,9 +276,10 @@ export default async function make(row) {
   box(M.teal, 0, 0.73, 2.42, 0.88, 0.07, 0.025);
   box(M.brass, 0.35, 1.28, 2.425, 0.035, 0.40, 0.03);
   box(M.brass, 0.35, 1.28, 2.425, 0.10, 0.07, 0.045);
-  patch(M.atlas, 0, 1.98, 2.452, 0.46, 0.20, 'open');
-  patch(M.atlas, 0.80, 1.92, 2.45, 0.42, 0.22, 'number');
-  lamp(-0.78, 2.06, 2.31);
+  patch(M.atlas, 0, 1.98, 2.434, 0.46, 0.20, 'open');
+  box(M.navy, 0.80, 1.92, 2.20, 0.46, 0.26, 0.13);
+  patch(M.atlas, 0.80, 1.92, 2.27, 0.42, 0.22, 'number');
+  lamp(-0.78, 2.06, 2.15);
   // Two shallow steps and a tightly contained canopy give the threshold a believable landing.
   box(M.paving, 0, 0.17, 2.18, 1.45, 0.10, 0.24);
   box(M.paving, 0, 0.27, 2.32, 1.30, 0.18, 0.26);
@@ -248,10 +303,9 @@ export default async function make(row) {
   pipe(2.38, 1.54, 1);
 
   // Roofline utility details: two exhaust caps belong to the practice kitchens.
-  roofVent(-1.72, -1.46);
-  roofVent(1.72, -1.46);
-  pastryTower(0.84, -0.50, 1, true);
-  pastryTower(-1.25, -0.22, 0.78, false);
+  roofVent(-1.95, -1.72);
+  roofVent(2.02, -1.75);
+  rooftopPastries();
 
   // Small street furniture completes the service side without changing the footprint.
   planter(-2.16, 1.93, true);
@@ -272,14 +326,15 @@ export default async function make(row) {
       ['trim', 'ivory'], ['teal', 'teal'], ['blush', 'blush'], ['navy', 'navy'],
       ['ivory', 'ivory'], ['cream', 'cream'], ['steel', 'steel'], ['brass', 'brass'],
       ['wood', 'sand'], ['clay', 'clay'], ['dark', 'charcoal'], ['leaf', 'sage'],
-      ['soil', 'charcoal'], ['red', 'peach'], ['butter', 'butter'], ['light', 'butter'],
+      ['soil', 'charcoal'], ['red', 'clay'], ['butter', 'butter'], ['light', 'butter'],
       ['pink', 'blush'],
     ].map(([name, key]) => ({ name, color: rgb(P[key]) })),
+    { name: 'Cocoa cupcake wrapper', color: rgb(WOODS.walnut.base) },
   ];
   const textures = [
     await plasterTexture(P.cream, { size: 256 }),
     await brickTexture(P.clay, { rows: 10, size: 256 }),
-    await roofTexture([64, 56, 60], { rows: 7, size: 256 }),
+    await roofTexture(P.charcoal, { rows: 7, size: 256 }),
     await glassTexture({ tint: P.sky, size: 128 }),
     await drawing(atlasSvg(), 512, 512),
     await concreteTexture(P.warmGrey, { size: 128, joint: 0.25 }),

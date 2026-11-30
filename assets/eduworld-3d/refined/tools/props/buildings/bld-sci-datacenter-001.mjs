@@ -134,7 +134,8 @@ export default async function make(row) {
   // Facade glazing, sealed frames and projecting concrete sills.
   function pane(x, y, z, w, h, facing, content = window) {
     const side = facing.endsWith('x'), s = facing.startsWith('-') ? -1 : 1;
-    box(dark, x, y, z, side ? 0.075 : w + 0.095, h + 0.095, side ? w + 0.095 : 0.075);
+    // The seal is visible only as a flat border; the solid frame supplies depth.
+    decal(dark, x + (side ? s * 0.0375 : 0), y, z + (side ? 0 : s * 0.0375), w + 0.095, h + 0.095, facing);
     decal(content, x + (side ? s * 0.041 : 0), y, z + (side ? 0 : s * 0.041), w, h, facing);
     for (const u of [-1, 1]) {
       box(cream, x + (side ? 0 : u * (w / 2 + 0.018)), y, z + (side ? u * (w / 2 + 0.018) : 0), side ? 0.095 : 0.038, h + 0.055, side ? 0.038 : 0.095);
@@ -143,7 +144,8 @@ export default async function make(row) {
     box(stone, x + (side ? s * 0.025 : 0), y - h / 2 - 0.06, z + (side ? 0 : s * 0.025), side ? 0.18 : w + 0.16, 0.075, side ? w + 0.16 : 0.18);
   }
   pane(-1.7, 1.01, 1.255, 1.06, 1.02, '+z', servers);
-  for (const x of [-2.08, -1.47, -0.43, 0.18]) pane(x, 2.35, 1.255, 0.32, 0.59, '+z');
+  for (const x of [-2.08, -1.47, -0.43, 0.18]) pane(x, 2.35, 1.255, 0.41, 0.59, '+z');
+  for (const z of [-1.03, 0.14]) pane(0.814, 2.35, z, 0.64, 0.59, '+x');
   for (const z of [-1.03, 0.21]) {
     pane(-2.414, 2.35, z, 0.65, 0.59, '-x');
     if (z > 0) pane(-2.414, 1.02, z, 0.86, 1.03, '-x', servers);
@@ -163,6 +165,7 @@ export default async function make(row) {
   for (const x of [-0.28, 0.28]) box(steel, x, 1.17, 2.424, 0.025, 0.065, 0.035);
   box(stone, 0, 0.27, 2.23, 1.46, 0.08, 0.44);
   box(stone, 0, 0.326, 2.21, 1.29, 0.032, 0.48);
+  box(brass, 0, 0.345, 2.405, 0.91, 0.006, 0.06);
   roundedBox(teal, 0, 2.335, 1.82, 1.76, 0.15, 1.26, 0.055, soft);
   box(brass, 0, 2.29, 2.429, 1.63, 0.045, 0.035);
   for (const x of [-0.58, 0.58]) box(steel, x, 2.19, 1.61, 0.04, 0.18, 0.48);
@@ -172,6 +175,10 @@ export default async function make(row) {
   label(signs, 'welcome', 0, 1.70, 2.418, 0.57, 0.25);
   box(teal, 0.664, 1.30, 2.39, 0.115, 0.19, 0.07);
   cylinder(brass, 0.664, 1.31, 2.431, 0.025, 0.014, { axis: 'z', seg: 8, res: 4 });
+  cylinder(steel, 0.75, 2.24, 2.33, 0.019, 0.10, { seg: 6, res: 4 });
+  const camera = roundedBox(cream, 0.75, 2.18, 2.33, 0.16, 0.11, 0.17, 0.025, soft);
+  const lens = cylinder(dark, 0.75, 2.18, 2.423, 0.041, 0.016, { axis: 'z', seg: 8, res: 4 });
+  for (const part of [camera, lens]) transform(part, { rotX: 22, about: [0.75, 2.18, 2.33] });
 
   // The original low cooling annex and two visible condenser fans.
   box(render, 1.56, 0.925, -0.47, 1.68, 1.33, 2.90, { res: 0.85 });
@@ -190,6 +197,9 @@ export default async function make(row) {
   box(dark, 2.424, 0.99, -0.66, 0.04, 0.71, 1.55);
   for (let i = 0; i < 7; i++) box(steel, 2.454, 0.72 + i * 0.085, -0.66, 0.065, 0.036, 1.42);
   label(signs, 'cooling', 2.462, 1.40, 0.49, 0.62, 0.32, '+x');
+  box(dark, 1.50, 1.07, -1.942, 1.04, 0.60, 0.065);
+  for (let i = 0; i < 5; i++) box(steel, 1.50, 0.86 + i * 0.10, -1.983, 0.92, 0.042, 0.045);
+  label(signs, 'cooling', 1.50, 1.46, -1.945, 0.66, 0.22, '-z');
 
   // Paired street equipment cabinets keep the original upright silhouettes.
   for (const [i, x] of [1.06, 1.97].entries()) {
@@ -224,8 +234,8 @@ export default async function make(row) {
   cylinder(dark, qx, 3.18, qz, 0.98, 0.16, { seg: 12, res: 4 });
   cylinder(teal, qx, 3.30, qz, 0.87, 0.10, { seg: 12, res: 4 });
   for (const x of [-0.69, 0.69]) for (const z of [-0.69, 0.69]) {
-    box(steel, qx + x, 3.35, qz + z, 0.20, 0.055, 0.20);
-    roundedBox(dark, qx + x, 4.43, qz + z, 0.105, 2.22, 0.105, 0.022, soft);
+    box(steel, qx + x, 3.28, qz + z, 0.20, 0.12, 0.20);
+    roundedBox(dark, qx + x, 4.43, qz + z, 0.14, 2.22, 0.14, 0.027, soft);
   }
   cylinder(steel, qx, 4.33, qz, 0.055, 2.10, { seg: 10, res: 4 });
   taper(blush, qx, 3.50, qz, 0.13, 0.085, 0.30, 10);
