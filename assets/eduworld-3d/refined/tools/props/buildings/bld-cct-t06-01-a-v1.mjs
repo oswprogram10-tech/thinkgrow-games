@@ -95,7 +95,7 @@ export default async function make(row) {
     }
   };
   car(1.22, 0.28, 0.52, 6);
-  car(-1.42, 1.80, -0.28, 7);
+  car(-1.42, 1.71, -0.28, 7);
 
   // Entrance barrier, ticket post and an easy-to-read floor guide beside the drive aisle.
   B(RAIL, 0.45, 0.64, 2.38, 0.26, 0.70, 0.28);

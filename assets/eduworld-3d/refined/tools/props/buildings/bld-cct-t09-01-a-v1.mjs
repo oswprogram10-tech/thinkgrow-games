@@ -275,7 +275,7 @@ export default async function make(row) {
     }
     const q = at(0.065);
     b('trim', ...q, side ? 0.05 : width + 0.11, 0.055, side ? width + 0.11 : 0.05);
-    b('white', side ? q[0] : q[0], y - height / 2 - 0.075, side ? q[2] : q[2], side ? 0.18 : width + 0.20, 0.08, side ? width + 0.20 : 0.18);
+    b('white', side ? q[0] : q[0], y - height / 2 - 0.075, side ? q[2] : q[2], side ? 0.16 : width + 0.20, 0.08, side ? width + 0.20 : 0.18);
   }
   sideWindow('+x', 0.72, 1.52, 1.10, 0.82);
   sideWindow('-x', -0.58, 1.50, 0.96, 0.78);
@@ -297,6 +297,17 @@ export default async function make(row) {
   for (const z of [-1.39, -1.27, -1.05, -0.93]) b('steel', 2.43, 1.94, z, 0.018, 0.025, 0.035);
   tube('teal', 2.35, 1.48, -2.28, 0.032, 2.55, 'y', 8);
   for (const y of [0.42, 1.42, 2.38]) b('steel', 2.39, y, -2.28, 0.055, 0.035, 0.12);
+  // Rear service corner: sorting bins and a short staff bench make the back
+  // elevation feel used without changing the original squat silhouette.
+  for (const [x, colour] of [[-1.94, 'mint'], [-1.48, 'sky']]) {
+    soft(colour === 'mint' ? 'mint' : 'teal', x, 0.37, -2.31, 0.34, 0.62, 0.34, 0.035);
+    b('dark', x, 0.70, -2.31, 0.37, 0.07, 0.37);
+    b('white', x, 0.46, -2.492, 0.16, 0.15, 0.014);
+  }
+  b('wood', -0.76, 0.50, -2.34, 1.02, 0.075, 0.34);
+  for (const x of [-1.18, -0.34]) b('steel', x, 0.28, -2.34, 0.055, 0.42, 0.055);
+  b('wood', -0.76, 0.77, -2.49, 1.02, 0.12, 0.06);
+  b('wood', -0.76, 0.92, -2.49, 1.02, 0.08, 0.06);
   // A pair of very low vent cowls sit on the back roof slope without changing the height.
   for (const x of [-1.20, -0.70]) {
     tube('steel', x, 3.255, -2.18, 0.075, 0.15, 'y', 8);
