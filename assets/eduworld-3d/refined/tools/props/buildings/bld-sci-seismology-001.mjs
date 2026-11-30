@@ -10,7 +10,7 @@ const rgb = c => [...c.map(v => {
 }), 1];
 const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 const C = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, hex(v)]));
-const M = { wall: 0, stone: 1, glass: 2, room: 3, sign: 4, wood: 5, ivory: 6, navy: 7, coral: 8, teal: 9, sky: 10, steel: 11, dark: 12, sage: 13, clay: 14, butter: 15, white: 16, red: 17, green: 18 };
+const M = { wall: 0, stone: 1, glass: 2, room: 3, sign: 4, wood: 5, ivory: 6, navy: 7, coral: 8, teal: 9, sky: 10, steel: 11, dark: 12, sage: 13, clay: 14, butter: 15, white: 16, red: 17, green: 18, flower: 19 };
 const SOFT = { seg: 1, res: 10 };
 const LOW = { seg: 8, res: 10 };
 const FLOOR = 0.28;
@@ -48,6 +48,13 @@ function planter(x, z, scale = 1) {
     const leaf = box(mat, 0, height * scale / 2, 0, 0.115 * scale, height * scale, 0.085 * scale);
     transform(leaf, { rotZ: dx < 0 ? 20 : -16, move: [x + dx * scale, FLOOR + 0.28 * scale, z + dz * scale] });
   }
+  cylinder(M.sage, x, FLOOR + 0.52 * scale, z + 0.035, 0.014, 0.46 * scale, { ...LOW, seg: 6 });
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * 2 / 5;
+    const petal = box(M.flower, 0, 0, 0, 0.085 * scale, 0.045 * scale, 0.07 * scale);
+    transform(petal, { rotY: -i * 72, move: [x + Math.cos(a) * 0.048 * scale, FLOOR + 0.75 * scale, z + 0.035 + Math.sin(a) * 0.048 * scale] });
+  }
+  cylinder(M.butter, x, FLOOR + 0.77 * scale, z + 0.035, 0.034 * scale, 0.025, { ...LOW, seg: 6 });
 }
 
 function drainpipe(x, z, top) {
@@ -114,7 +121,7 @@ export default async function make(row) {
     { name: 'Ivory laboratory plaster', texture: 0 }, { name: 'Warm concrete paving and sills', texture: 1 },
     { name: 'Opaque reflected sky glass', texture: 2 }, { name: 'Opaque monitoring room behind glass', texture: 3 },
     { name: 'Korean signboard and research plates', texture: 4 }, { name: 'Oak bench slats', texture: 5 },
-    ...[['Porcelain trim', P.ivory], ['Slate roof and window frames', P.navy], ['Original orange belt', P.clay], ['Instrument teal', P.teal], ['Well water enamel', P.sky], ['Galvanised fittings', P.steel], ['Dark mast and seals', P.charcoal], ['Sage foliage', P.sage], ['Terracotta planters', P.peach], ['Brass instrument and warm light', P.brass], ['White stack enamel', P.white], ['Seismic drum red bands', P.clay], ['Fresh leaves', P.mint]].map(([name, c]) => ({ name, color: rgb(c) })),
+    ...[['Porcelain trim', P.ivory], ['Slate roof and window frames', P.navy], ['Original orange belt', P.clay], ['Instrument teal', P.teal], ['Well water enamel', P.sky], ['Galvanised fittings', P.steel], ['Dark mast and seals', P.charcoal], ['Sage foliage', P.sage], ['Terracotta planters', P.peach], ['Brass instrument and warm light', P.brass], ['White stack enamel', P.white], ['Seismic drum red bands', P.clay], ['Fresh leaves', P.mint], ['Planter blossoms', P.blush]].map(([name, c]) => ({ name, color: rgb(c) })),
   ];
 
   // Same centred plot and original low footprint: lab at left, plant at right.
@@ -139,8 +146,10 @@ export default async function make(row) {
   windowAt(-1.58, 1.99, rear - 0.02, 0.92, 0.62, '-z', false);
 
   // A sheltered glazed entrance joins the wall and meets the front footprint.
-  box(M.stone, 0, 0.32, 1.77, 1.20, 0.08, 1.36);
-  box(M.stone, 0, 0.38, 2.28, 1.12, 0.12, 0.30);
+  box(M.stone, 0, 0.32, 1.7475, 1.20, 0.08, 1.315);
+  box(M.stone, 0, 0.30, 2.4275, 1.20, 0.04, 0.045);
+  box(M.ivory, 0, 0.365, 2.399, 1.12, 0.01, 0.025);
+  box(M.ivory, 0, 0.325, 2.438, 1.16, 0.01, 0.022);
   for (const x of [-0.54, 0.54]) {
     box(M.ivory, x, 1.25, 1.77, 0.075, 1.78, 1.31);
     box(M.teal, x, 0.59, 1.77, 0.082, 0.43, 1.24);
@@ -155,19 +164,23 @@ export default async function make(row) {
   decal(M.glass, 0, 1.38, doorZ + 0.025, 0.96, 1.38, '+z');
   box(M.teal, 0, 0.56, doorZ + 0.026, 0.96, 0.32, 0.02);
   box(M.ivory, 0, 0.74, doorZ + 0.033, 0.96, 0.035, 0.02);
-  box(M.steel, 0.30, 1.15, doorZ + 0.041, 0.035, 0.26, 0.014);
-  box(M.steel, 0.02, 1.07, doorZ + 0.041, 0.53, 0.035, 0.014);
+  box(M.steel, 0.30, 1.15, doorZ + 0.034, 0.035, 0.26, 0.028);
+  box(M.steel, 0.02, 1.07, doorZ + 0.034, 0.53, 0.035, 0.028);
   roundedBox(M.navy, 0, 2.22, 1.78, 1.38, 0.12, 1.33, 0.025, SOFT);
   box(M.ivory, 0, 2.288, 1.78, 1.30, 0.016, 1.25);
   box(M.butter, 0, 2.145, 2.31, 0.38, 0.038, 0.12);
   signTile(0, 1.63, doorZ + 0.028, 0.47, 0.25, [136, 116, 120, 64]);
-  box(M.navy, -0.75, 1.77, front + 0.055, 0.35, 0.37, 0.08);
-  signTile(-0.75, 1.77, front + 0.10, 0.31, 0.31, [0, 116, 128, 64]);
+  box(M.navy, 0, 2.225, 2.433, 0.48, 0.13, 0.025);
+  signTile(0, 2.225, 2.448, 0.44, 0.11, [0, 146, 128, 34]);
+  box(M.navy, -0.76, 2.02, front + 0.055, 0.17, 0.23, 0.10);
+  box(M.ivory, -0.76, 2.02, front + 0.12, 0.12, 0.15, 0.06);
+  box(M.butter, -0.76, 1.93, front + 0.12, 0.17, 0.025, 0.08);
+  box(M.navy, -0.76, 2.13, front + 0.12, 0.21, 0.05, 0.15);
 
   // Two clear Korean lines, with the original five-bar seismic emblem in relief.
   roundedBox(M.ivory, cx, 2.52, front + 0.10, 2.76, 0.58, 0.13, 0.025, SOFT);
   signTile(cx, 2.52, front + 0.171, 2.68, 0.53, [0, 0, 512, 112]);
-  for (const [i, h] of [0.13, 0.23, 0.34, 0.25, 0.16].entries()) box(M.coral, -2.18 + i * 0.082, 2.49, front + 0.187, 0.045, h, 0.025);
+  for (const [i, h] of [0.13, 0.23, 0.34, 0.25, 0.16].entries()) box(M.coral, -2.18 + i * 0.082, 2.49, front + 0.177, 0.045, h, 0.025);
   // A little striped sunshade over the observation-room display window.
   const awning = box(M.teal, -1.57, 1.91, 1.33, 1.31, 0.045, 0.39);
   transform(awning, { rotX: 9, about: [-1.57, 1.91, 1.33] });
@@ -211,7 +224,7 @@ export default async function make(row) {
     cylinder(M.white, x, (0.42 + tubeTop) / 2, -1.15, 0.28, tubeTop - 0.42, { ...LOW, seg: 10 });
     cylinder(M.steel, x, 0.60, -1.15, 0.294, 0.10, { ...LOW, seg: 10 });
     cylinder(M.coral, x, tubeTop - 0.05, -1.15, 0.32, 0.13, { ...LOW, seg: 10 });
-    cylinder(M.steel, x, top - 0.19, -1.15, 0.285, 0.08, { ...LOW, seg: 10 });
+    cylinder(M.steel, x, top - 0.19, -1.15, 0.285, 0.14, { ...LOW, seg: 10 });
     cylinder(M.white, x, top - 0.09, -1.15, 0.31, 0.18, { ...LOW, seg: 10 });
     box(M.steel, x, 0.77, -1.15, 0.10, 0.12, 0.82);
   }
@@ -236,16 +249,18 @@ export default async function make(row) {
   for (const x of [0.57, 1.27]) box(M.steel, x, 1.045, wz, 0.06, 0.075, 0.20);
   cylinder(M.steel, 1.77, 1.39, wz + 0.05, 0.065, 0.22, { ...LOW, axis: 'x' });
   cylinder(M.red, 1.90, 1.39, wz + 0.05, 0.13, 0.035, { ...LOW, axis: 'x' });
+  cylinder(M.steel, wx, 1.33, 0.99, 0.055, 0.10, { ...LOW, axis: 'z' });
   cylinder(M.steel, wx, 1.33, 1.039, 0.15, 0.065, { ...LOW, seg: 12, axis: 'z' });
   signTile(wx, 1.33, 1.076, 0.265, 0.265, [264, 188, 64, 64]);
   box(M.navy, wx, 0.45, 1.493, 0.60, 0.22, 0.045);
   signTile(wx, 0.45, 1.519, 0.55, 0.18, [264, 116, 112, 64]);
-  box(M.ivory, wx, 0.59, wz + 0.59, 0.54, 0.18, 0.08);
-  signTile(wx, 0.59, wz + 0.636, 0.49, 0.16, [264, 116, 112, 64]);
 
   // Fitted services, roof vents, rainwater disposal and a small rear service door.
   drainpipe(-2.36, -1.76, 2.84);
   drainpipe(0.50, -1.76, 2.84);
+  box(M.navy, cx, 2.86, -1.99, 3.00, 0.10, 0.09);
+  box(M.steel, cx, 2.922, -1.99, 3.00, 0.025, 0.10);
+  for (const x of [-2.36, 0.50]) cylinder(M.steel, x, 2.81, -1.84, 0.037, 0.29, { ...LOW, axis: 'z' });
   for (const [x, z] of [[-1.97, -1.47], [0.10, -1.45]]) {
     cylinder(M.steel, x, 3.02, z, 0.105, 0.18, LOW);
     cylinder(M.navy, x, 3.14, z, 0.16, 0.07, LOW);
@@ -259,7 +274,7 @@ export default async function make(row) {
   box(M.stone, -0.45, 0.32, -2.10, 1.04, 0.08, 0.46);
   box(M.navy, -1.53, 2.50, rear - 0.04, 1.35, 0.33, 0.055);
   signTile(-1.53, 2.50, rear - 0.073, 1.29, 0.27, [336, 188, 176, 66], '-z');
-  box(M.butter, -0.45, 2.29, rear - 0.08, 0.27, 0.10, 0.12);
+  box(M.butter, -0.45, 2.29, rear - 0.05, 0.27, 0.10, 0.12);
 
   // Street furniture sits on the paving; the entrance remains clearly visible.
   for (const x of [-2.13, -1.15]) {

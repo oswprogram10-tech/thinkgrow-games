@@ -150,14 +150,13 @@ export default async function make(row) {
   windowAt(-1.18, 1.48, rear - 0.025, 0.84, 0.74, '-z', false, true);
   windowAt(0.48, 1.48, rear - 0.025, 0.84, 0.74, '-z', false, true);
 
-  // Main Korean sign, small room plaque, and the blue entry canopy.
-  roundedBox(M.ivory, -0.08, 2.39, front + 0.105, 2.90, 0.54, 0.14, 0.045, SOFT);
-  signTile(-0.08, 2.39, front + 0.181, 2.78, 0.48, [0, 0, 512, 112]);
-  box(M.navy, -0.08, 2.17, front + 0.12, 1.34, 0.10, 0.16);
-  signTile(-0.08, 2.17, front + 0.205, 0.90, 0.075, [4, 120, 145, 60]);
+  // A forward-facing Korean fascia sign sits clear of the entry canopy for street readability.
+  roundedBox(M.ivory, 0, 2.65, 2.385, 2.90, 0.44, 0.10, 0.045, SOFT);
+  signTile(0, 2.65, 2.438, 2.78, 0.39, [0, 0, 512, 112]);
   roundedBox(M.teal, 0, 2.30, 1.96, 1.62, 0.14, 0.92, 0.035, SOFT);
   box(M.ivory, 0, 2.367, 1.96, 1.44, 0.025, 0.79);
   for (const x of [-0.62, 0.62]) box(M.navy, x, 2.12, 2.22, 0.07, 0.40, 0.07);
+  for (const x of [-0.67, 0.67]) box(M.navy, x, 2.41, 2.385, 0.075, 0.18, 0.08);
 
   // A shallow glazed vestibule reaches the entrance marker on the plot's front edge.
   box(M.stone, 0, 0.205, 1.96, 1.53, 0.12, 0.98);
