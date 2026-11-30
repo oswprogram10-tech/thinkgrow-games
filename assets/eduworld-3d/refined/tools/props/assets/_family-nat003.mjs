@@ -338,24 +338,24 @@ function addBellSpike(path, cfg, rand, point, minDim, options = {}) {
 }
 
 function buildSpike(cfg, form, rand, point, minDim) {
-  const count = cfg.stems + (form === 2 ? 2 : 0), roots = makeRoots(count, form === 2, rand);
-  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 4 : 0), rand, form, point, minDim);
+  const count = cfg.stems + (form === 2 ? 1 : 0), roots = makeRoots(count, form === 2, rand);
+  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 2 : 0), rand, form, point, minDim);
   for (let i = 0; i < roots.length; i++) {
     const root = roots[i], top = (cfg.habit === 'catmint' ? 0.72 : 0.94) - rand() * (form === 2 ? 0.19 : 0.12);
     const leanX = (rand() - 0.5) * (form === 2 ? 0.18 : 0.11), leanZ = (rand() - 0.5) * (form === 2 ? 0.15 : 0.10);
     const radius = minDim * (cfg.habit === 'delphinium' ? 0.006 : 0.0046), path = stemPoints(root, top, leanX, leanZ, radius);
-    tubePath(2, path, 5);
+    tubePath(2, path, 4);
     caulineLeaves(path, cfg, cfg.habit === 'delphinium' ? 2 : 1, rand, point, minDim);
-    addBellSpike(path, cfg, rand, point, minDim, { rows: cfg.rows + (form === 2 ? 1 : 0), paired: cfg.buds });
+    addBellSpike(path, cfg, rand, point, minDim, { rows: Math.min(cfg.rows, 7) + (form === 2 ? 1 : 0), paired: cfg.buds });
   }
 }
 
 function buildLupine(cfg, form, rand, point, minDim) {
-  const count = cfg.stems + (form === 2 ? 2 : 0), roots = makeRoots(count, form === 2, rand);
-  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 4 : 0), rand, form, point, minDim);
+  const count = cfg.stems + (form === 2 ? 1 : 0), roots = makeRoots(count, form === 2, rand);
+  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 2 : 0), rand, form, point, minDim);
   for (let i = 0; i < roots.length; i++) {
     const root = roots[i], top = 0.92 - rand() * (form === 2 ? 0.21 : 0.13), leanX = (rand() - 0.5) * 0.12, leanZ = (rand() - 0.5) * 0.10;
-    const path = stemPoints(root, top, leanX, leanZ, minDim * 0.0048); tubePath(2, path, 5);
+    const path = stemPoints(root, top, leanX, leanZ, minDim * 0.0048); tubePath(2, path, 4);
     for (let j = 0; j < 6; j++) {
       const t = 0.49 + j * 0.075, c = atStem(path, t), countFlowers = j < 2 ? 2 : 3;
       for (let k = 0; k < countFlowers; k++) {
@@ -369,13 +369,13 @@ function buildLupine(cfg, form, rand, point, minDim) {
 }
 
 function buildShrub(cfg, form, rand, point, minDim) {
-  const count = cfg.stems + (form === 2 ? 3 : 0), roots = makeRoots(count, form === 2, rand);
-  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 6 : 0), rand, form, point, minDim);
+  const count = cfg.stems + (form === 2 ? 1 : 0), roots = makeRoots(count, form === 2, rand);
+  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 2 : 0), rand, form, point, minDim);
   for (let i = 0; i < roots.length; i++) {
     const root = roots[i], yaw = rand() * TAU, reach = 0.11 + rand() * 0.13;
     const endX = root[0] + Math.cos(yaw) * reach, endZ = root[1] + Math.sin(yaw) * reach, h = 0.54 + rand() * 0.20;
     const nodes = [[root[0], 0.02, root[1], minDim * 0.007], [root[0] * 0.6 + endX * 0.4, h * 0.40, root[1] * 0.6 + endZ * 0.4, minDim * 0.005], [endX, h, endZ, minDim * 0.0028]];
-    tubePath(2, nodes, 5);
+    tubePath(2, nodes, 4);
     const t = 0.37, c = [nodes[0][0] * (1 - t) + endX * t, h * t, nodes[0][2] * (1 - t) + endZ * t];
     const a = yaw + (i % 2 ? 0.85 : -0.85), dir = flowerDirection(a, 0.30);
     leaf(point(c[0], c[1], c[2]), dir, 0.16 + rand() * 0.06, 0.078, rand() < 0.25 ? 1 : 0, 'oval');
@@ -386,13 +386,13 @@ function buildShrub(cfg, form, rand, point, minDim) {
 }
 
 function buildBee(cfg, form, rand, point, minDim) {
-  const count = cfg.stems + (form === 2 ? 2 : 0), roots = makeRoots(count, form === 2, rand);
-  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 4 : 0), rand, form, point, minDim);
+  const count = cfg.stems + (form === 2 ? 1 : 0), roots = makeRoots(count, form === 2, rand);
+  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 2 : 0), rand, form, point, minDim);
   for (let i = 0; i < roots.length; i++) {
     const root = roots[i], top = 0.86 + rand() * 0.08, leanX = (rand() - 0.5) * 0.11, leanZ = (rand() - 0.5) * 0.10;
-    const path = stemPoints(root, top, leanX, leanZ, minDim * 0.0052); tubePath(2, path, 5);
+    const path = stemPoints(root, top, leanX, leanZ, minDim * 0.0052); tubePath(2, path, 4);
     caulineLeaves(path, cfg, 2, rand, point, minDim);
-    const c = point(...atStem(path, 0.93)), radius = minDim * 0.066, tips = 7;
+    const c = point(...atStem(path, 0.93)), radius = minDim * 0.066, tips = 6;
     egg(c, [radius * 0.28, radius * 0.28, radius * 0.28], 6, 5, 3);
     for (let j = 0; j < tips; j++) {
       const a = TAU * j / tips + rand() * 0.2, up = 0.18 + rand() * 0.20;
@@ -405,18 +405,18 @@ function buildBee(cfg, form, rand, point, minDim) {
 }
 
 function buildPenstemon(cfg, form, rand, point, minDim) {
-  const count = cfg.stems + (form === 2 ? 2 : 0), roots = makeRoots(count, form === 2, rand);
-  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 4 : 0), rand, form, point, minDim);
+  const count = cfg.stems + (form === 2 ? 1 : 0), roots = makeRoots(count, form === 2, rand);
+  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 2 : 0), rand, form, point, minDim);
   for (let i = 0; i < roots.length; i++) {
     const root = roots[i], top = 0.91 - rand() * (form === 2 ? 0.20 : 0.12), path = stemPoints(root, top, (rand() - 0.5) * 0.12, (rand() - 0.5) * 0.10, minDim * 0.005);
-    tubePath(2, path, 5); caulineLeaves(path, cfg, 3, rand, point, minDim);
+    tubePath(2, path, 4); caulineLeaves(path, cfg, 3, rand, point, minDim);
     addBellSpike(path, cfg, rand, point, minDim, { rows: 5 + (form === 2 ? 1 : 0), paired: true, bottom: 0.48, top: 0.91, bellScale: 0.053 });
   }
 }
 
 function buildHollyhock(cfg, form, rand, point, minDim) {
   const count = cfg.stems + (form === 2 ? 1 : 0), roots = makeRoots(count, form === 2, rand);
-  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 4 : 0), rand, form, point, minDim);
+  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 2 : 0), rand, form, point, minDim);
   for (let i = 0; i < roots.length; i++) {
     const root = roots[i], top = 0.96 - rand() * (form === 2 ? 0.16 : 0.09), path = stemPoints(root, top, (rand() - 0.5) * 0.09, (rand() - 0.5) * 0.08, minDim * 0.007);
     tubePath(2, path, 6);
@@ -435,21 +435,21 @@ function buildHollyhock(cfg, form, rand, point, minDim) {
 }
 
 function buildFoxglove(cfg, form, rand, point, minDim) {
-  const count = cfg.stems + (form === 2 ? 2 : 0), roots = makeRoots(count, form === 2, rand);
-  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 4 : 0), rand, form, point, minDim);
+  const count = cfg.stems + (form === 2 ? 1 : 0), roots = makeRoots(count, form === 2, rand);
+  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 2 : 0), rand, form, point, minDim);
   for (let i = 0; i < roots.length; i++) {
     const root = roots[i], top = 0.96 - rand() * (form === 2 ? 0.21 : 0.12), path = stemPoints(root, top, (rand() - 0.5) * 0.14, (rand() - 0.5) * 0.11, minDim * 0.0058);
-    tubePath(2, path, 5); caulineLeaves(path, cfg, 2, rand, point, minDim);
+    tubePath(2, path, 4); caulineLeaves(path, cfg, 2, rand, point, minDim);
     addBellSpike(path, cfg, rand, point, minDim, { rows: 6 + (form === 2 ? 1 : 0), paired: false, bottom: 0.42, top: 0.91, bellScale: 0.062 });
   }
 }
 
 function buildColumbine(cfg, form, rand, point, minDim) {
-  const count = cfg.stems + (form === 2 ? 2 : 0), roots = makeRoots(count, form === 2, rand);
-  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 4 : 0), rand, form, point, minDim);
+  const count = cfg.stems + (form === 2 ? 1 : 0), roots = makeRoots(count, form === 2, rand);
+  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 2 : 0), rand, form, point, minDim);
   for (let i = 0; i < roots.length; i++) {
     const root = roots[i], top = 0.78 + rand() * 0.16, leanX = (rand() - 0.5) * 0.22, leanZ = (rand() - 0.5) * 0.19;
-    const path = stemPoints(root, top, leanX, leanZ, minDim * 0.0045); tubePath(2, path, 5);
+    const path = stemPoints(root, top, leanX, leanZ, minDim * 0.0045); tubePath(2, path, 4);
     const c = add(point(...atStem(path, 0.95)), point((rand() - 0.5) * minDim * 0.035, 0, (rand() - 0.5) * minDim * 0.035));
     const normal = unit([leanX * 2 + (rand() - 0.5) * 0.5, 0.75, leanZ * 2 + 0.18]);
     flowerDisc(c, minDim * (0.047 + rand() * 0.015), normal, rand() < 0.35 ? 4 : 3, 5, 6);
@@ -463,13 +463,13 @@ function buildColumbine(cfg, form, rand, point, minDim) {
 }
 
 function buildBleedingHeart(cfg, form, rand, point, minDim) {
-  const count = cfg.stems + (form === 2 ? 2 : 0), roots = makeRoots(count, form === 2, rand);
-  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 4 : 0), rand, form, point, minDim);
+  const count = cfg.stems + (form === 2 ? 1 : 0), roots = makeRoots(count, form === 2, rand);
+  basalFoliage(roots, cfg, cfg.leaves + (form === 2 ? 2 : 0), rand, form, point, minDim);
   for (let i = 0; i < roots.length; i++) {
     const root = roots[i], sign = i % 2 ? -1 : 1, reach = 0.21 + rand() * 0.10;
     const x0 = root[0], z0 = root[1], x1 = x0 + sign * reach, z1 = z0 + (rand() - 0.5) * 0.12;
     const path = [[x0, 0.28, z0, minDim * 0.0055], [x0 + sign * reach * 0.26, 0.60 + rand() * 0.08, z0, minDim * 0.0044], [x0 + sign * reach * 0.70, 0.68 + rand() * 0.07, z0 + (z1 - z0) * 0.55, minDim * 0.0032], [x1, 0.58 + rand() * 0.09, z1, minDim * 0.0018]];
-    tubePath(2, path, 5);
+    tubePath(2, path, 4);
     const blooms = 5 + (form === 2 ? 1 : 0);
     for (let j = 0; j < blooms; j++) {
       const t = 0.18 + j * (0.68 / Math.max(1, blooms - 1)), c = atStem(path, t);
