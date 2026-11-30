@@ -2,7 +2,11 @@
 import { box, roundedBox, cylinder, prism, decal, transform, allParts } from '../../kit.mjs';
 import { PALETTE as P, WOODS, plasterTexture, sidingTexture, roofTexture, woodTexture, glassTexture, drawing } from '../../style.mjs';
 
-const rgba = (c, k = 1) => [...c.map((v) => v / 255 * k), 1];
+// Palette values are sRGB; glTF base-colour factors are linear.
+const rgba = (c, k = 1) => [...c.map((v) => {
+  const s = v / 255;
+  return (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4) * k;
+}), 1];
 const rgb = (c) => `rgb(${c.join(',')})`;
 const soft = { res: 10, seg: 1 };
 
@@ -95,6 +99,7 @@ export default async function make(row) {
   color('teal paint', P.teal); color('sandstone', P.warmGrey); color('water', P.teal, 0.85);
   color('foam', P.sky); color('brass', P.brass); color('warm light', P.butter); color('dark recess', P.charcoal, 0.78);
   color('sage leaves', P.sage, 0.8); color('mint leaves', P.mint, 0.82); color('terracotta', P.clay, 0.94);
+  color('shoreline rocks', P.warmGrey, 0.75);
   const wall = M['warm limewashed masonry'], siding = M['blue grey lap siding'], roof = M['slate roof'];
   const wood = M['salt worn oak'], glass = M['opaque reflected glass'], atlas = M['Korean harbour signs and window interior'];
   const trim = M['ivory trim'], navy = M['navy ironwork'], coral = M['faded coral stripes'], teal = M['teal paint'];
@@ -142,7 +147,7 @@ export default async function make(row) {
   atlasCell(atlas, -0.41, 2.04, 2.449, 0.2, 0.1, '+z', [0, 80, 64, 32]);
   box(navy, 0.57, 1.96, 2.31, 0.12, 0.12, 0.19);
   roundedBox(light, 0.57, 1.86, 2.37, 0.13, 0.16, 0.13, 0.025, soft);
-  box(navy, 0.57, 1.98, 2.37, 0.2, 0.065, 0.19);
+  box(navy, 0.57, 1.98, 2.35, 0.2, 0.065, 0.19);
   for (const x of [-0.55, 0.55]) {
     const side = x < 0 ? '-x' : '+x';
     decal(glass, x, 1.4, 1.69, 0.75, 1.12, side);
@@ -321,6 +326,13 @@ export default async function make(row) {
   cyl(navy, -2.2, 0.87, 1.17, 0.033, 1.12);
   box(navy, -2.2, 1.48, 1.17, 0.22, 0.07, 0.22);
   roundedBox(light, -2.2, 1.35, 1.17, 0.15, 0.21, 0.15, 0.02, soft);
+
+  // Retain the original little shoreline rocks and navigation buoy on the water apron.
+  for (const [x, z, r, h] of [[-1.92, 1.58, 0.23, 0.24], [-1.55, 1.69, 0.15, 0.16]]) {
+    lathe(M['shoreline rocks'], x, z, [[0, 0.101], [r, 0.101], [r * 0.91, 0.101 + h * 0.56], [r * 0.38, 0.101 + h], [0, 0.101 + h]], 6);
+  }
+  lathe(coral, -2.15, 1.94, [[0, 0.101], [0.12, 0.101], [0.08, 0.17], [0.025, 0.4], [0, 0.4]], 8);
+  cyl(trim, -2.15, 0.27, 1.94, 0.061, 0.08);
 
   return { materials, textures, bake: { rays: 48, far: 0.95, strength: 0.44 } };
 }

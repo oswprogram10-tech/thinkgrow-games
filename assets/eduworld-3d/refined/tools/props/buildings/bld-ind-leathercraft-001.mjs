@@ -220,9 +220,9 @@ export default async function make(row) {
   box(M.wood, ex, 1.26, ez - 0.055, 1.02, 2.00, 0.10);
   box(M.burgundy, ex, 1.27, ez - 0.005, 0.88, 1.88, 0.035);
   decal(M.glass, ex, 1.50, ez + 0.016, 0.70, 1.00, '+z');
-  box(M.ivory, ex, 0.71, ez + 0.018, 0.73, 0.30, 0.025);
-  for (const s of [-1, 1]) box(M.ivory, ex + s * 0.49, 1.28, ez - 0.04, 0.07, 2.04, 0.11);
-  box(M.ivory, ex, 2.26, ez - 0.04, 1.06, 0.07, 0.11);
+  box(M.ivory, ex, 0.71, ez - 0.018, 0.73, 0.30, 0.025);
+  for (const s of [-1, 1]) box(M.ivory, ex + s * 0.49, 1.28, ez - 0.13, 0.07, 2.04, 0.11);
+  box(M.ivory, ex, 2.26, ez - 0.13, 1.06, 0.07, 0.11);
   box(M.brass, ex + 0.22, 1.17, ez - 0.01, 0.34, 0.035, 0.025);
   box(M.brass, ex, 1.17, ez - 0.025, 0.52, 0.038, 0.02);
   label('open', ex, 1.92, ez + 0.038, 0.48, 0.20);
