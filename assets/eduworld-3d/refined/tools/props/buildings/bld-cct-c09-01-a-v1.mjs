@@ -82,8 +82,9 @@ export default (row) => shop(row, {
     box(M.crate, -1.23, 0.92, front + 0.06, 0.05, 0.5, 0.2);
 
     // Rooftop water tank, kept below the catalog height, plus a short vent.
-    box(M.tank, -1.05, 3.12, -0.72, 0.42, 0.28, 0.42);
-    box(M.trim, -1.05, 3.27, -0.72, 0.48, 0.035, 0.48);
+    for (const sx of [-1, 1]) box(M.metal, -1.05 + sx * 0.13, 2.95, -0.72, 0.035, 0.16, 0.035);
+    cylinder(M.tank, -1.05, 3.12, -0.72, 0.21, 0.28, { seg: 10, res: 5 });
+    cylinder(M.trim, -1.05, 3.27, -0.72, 0.22, 0.035, { seg: 10, res: 5 });
     cylinder(M.metal, -1.05, 2.91, -0.72, 0.035, 0.18, { seg: 8, res: 5 });
 
     // A tiny hanging OPEN notice and a floor mat add a welcoming threshold.

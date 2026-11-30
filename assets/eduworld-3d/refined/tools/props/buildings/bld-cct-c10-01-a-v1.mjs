@@ -75,11 +75,12 @@ async function shopAtlas() {
       <rect x="9" y="9" width="31" height="9" rx="2" fill="${ink(P.steel)}"/>
       <rect x="78" y="8" width="34" height="12" rx="2" fill="${ink(P.navy)}"/>
       <circle cx="60" cy="14" r="7" fill="${ink(P.warmGrey)}"/>
-      <circle cx="64" cy="60" r="32" fill="${ink(P.steel)}"/>
-      <circle cx="64" cy="60" r="25" fill="${ink(P.navy)}"/>
-      <circle cx="62" cy="57" r="19" fill="${ink(P.sky)}"/>
-      <path d="M46 64q13-12 33-1v10q-17 11-33-9" fill="${ink(P.teal)}"/>
-      <path d="M50 43q10-8 20-3" stroke="${ink(P.ivory)}" stroke-width="4" fill="none"/>
+      <!-- Compensate for this cell's tall physical mapping: the drum reads round. -->
+      <ellipse cx="64" cy="60" rx="32" ry="20" fill="${ink(P.steel)}"/>
+      <ellipse cx="64" cy="60" rx="25" ry="15.6" fill="${ink(P.navy)}"/>
+      <ellipse cx="62" cy="58" rx="19" ry="11.8" fill="${ink(P.sky)}"/>
+      <path d="M46 64q13-8 33-1v5q-17 8-33-4" fill="${ink(P.teal)}"/>
+      <path d="M50 48q10-5 20-2" stroke="${ink(P.ivory)}" stroke-width="3" fill="none"/>
     </g>
     <!-- Refrigerator doors. -->
     <g transform="translate(0 96)">
@@ -160,7 +161,10 @@ export default async function make(row) {
   for (const x of [-2.405, 2.405]) {
     box(TEAL, x, 2.62, -2.35, 0.065, 0.08, 0.24);
     cylinder(TEAL, x, 1.37, -2.275, 0.035, 2.50, { seg: 8, res: 8 });
-    for (const y of [0.37, 1.35, 2.33]) box(STEEL, x, y, -2.276, 0.095, 0.037, 0.09);
+    for (const y of [0.37, 1.35, 2.33]) {
+      box(STEEL, x, y, -2.276, 0.095, 0.037, 0.09);
+      box(STEEL, Math.sign(x) * 2.355, y, -2.26, 0.13, 0.03, 0.055);
+    }
     box(TEAL, x, 0.115, -2.30, 0.07, 0.08, 0.12);
   }
   // A roof extractor with a rain cap; it does not raise the original ridge height.
@@ -197,8 +201,11 @@ export default async function make(row) {
   // Right display: familiar full-height mint refrigerator and front-loading washing machine.
   roundedBox(M['white appliances'], 1.025, 1.13, 2.188, 0.58, 0.70, 0.05, 0.025, soft);
   crop(ATLAS, 1.025, 1.13, 2.216, 0.54, 0.65, '+z', [128, 0, 128, 96]);
+  cylinder(IV, 1.008, 1.231, 2.222, 0.021, 0.018, { axis: 'z', seg: 8, res: 8 });
   roundedBox(M['mint enamel'], 1.78, 1.32, 2.188, 0.48, 1.08, 0.05, 0.025, soft);
   crop(ATLAS, 1.78, 1.32, 2.216, 0.44, 1.035, '+z', [0, 96, 128, 96]);
+  for (const x of [1.745, 1.815]) box(IV, x, 1.245, 2.226, 0.012, 0.25, 0.025);
+  box(IV, 1.91, 1.68, 2.226, 0.075, 0.012, 0.025);
 
   // The door face is exactly on the catalog entrance, looking +z. The small portal
   // bridges the shallow recess between the storefront and its original landing.
@@ -213,7 +220,7 @@ export default async function make(row) {
   box(IV, doorX, 2.225, doorZ, 0.98, 0.09, 0.08);
   box(IV, doorX, 0.155, doorZ, 0.93, 0.055, 0.09);
   box(BRASS, doorX, 1.025, doorZ + 0.053, 0.54, 0.033, 0.027);
-  for (const x of [-0.24, 0.24]) box(BRASS, x, 1.025, doorZ + 0.033, 0.025, 0.055, 0.04);
+  for (const x of [-0.24, 0.24]) box(BRASS, x, 1.025, doorZ + 0.026, 0.025, 0.055, 0.052);
   roundedBox(IV, doorX, 1.68, doorZ + 0.012, 0.42, 0.14, 0.018, 0.012, soft);
   crop(ATLAS, doorX, 1.68, doorZ + 0.022, 0.37, 0.095, '+z', [0, 192, 128, 32]);
   crop(ATLAS, doorX, 2.23, doorZ + 0.042, 0.28, 0.105, '+z', [0, 224, 64, 32]);
@@ -242,6 +249,7 @@ export default async function make(row) {
   for (const x of [-1.10, 1.10]) box(TEAL, x, 2.69, 2.34, 0.065, 0.49, 0.065);
   roundedBox(IV, 0, 2.825, 2.40, 3.63, 0.61, 0.105, 0.035, soft);
   decal(M['Korean appliance sign'], 0, 2.825, 2.454, 3.55, 0.53, '+z');
+  decal(M['Korean appliance sign'], 0, 2.825, 2.346, 3.55, 0.53, '-z');
 
   // Original two right-hand side windows, plus a small workroom window on the left.
   const sideWindow = (side, z, w, h, y) => {
@@ -257,16 +265,18 @@ export default async function make(row) {
   sideWindow(1, 1.04, 0.77, 1.04, 1.36);
   sideWindow(1, -0.98, 0.77, 1.04, 1.36);
   sideWindow(-1, 0.50, 1.04, 0.66, 1.78);
+  roundedBox(TEAL, 2.355, 1.65, 0.04, 0.075, 0.40, 0.80, 0.025, soft);
+  crop(ATLAS, 2.394, 1.65, 0.04, 0.72, 0.32, '+x', [128, 192, 128, 64]);
 
   // An outdoor AC on proper brackets, with a reusable drawn grille and a conduit.
   for (const z of [-1.58, -0.98]) {
     box(STEEL, -2.415, 1.41, z, 0.17, 0.045, 0.055);
-    box(STEEL, -2.35, 1.48, z, 0.04, 0.18, 0.055);
+    box(STEEL, -2.335, 1.48, z, 0.05, 0.18, 0.055);
   }
   roundedBox(IV, -2.425, 1.68, -1.28, 0.20, 0.47, 0.80, 0.035, soft);
   crop(ATLAS, -2.527, 1.68, -1.28, 0.73, 0.41, '-x', [128, 96, 128, 96]);
-  box(IV, -2.37, 1.19, -0.78, 0.055, 1.06, 0.06);
-  box(IV, -2.37, 1.74, -0.87, 0.055, 0.06, 0.22);
+  box(IV, -2.33, 1.19, -0.78, 0.055, 1.06, 0.06);
+  box(IV, -2.33, 1.74, -0.87, 0.055, 0.06, 0.22);
 
   // Rear service entrance, with the same narrow teal/ivory proportions as the original.
   box(SH, 0, 1.12, -2.287, 0.91, 2.00, 0.03);
@@ -274,16 +284,16 @@ export default async function make(row) {
   for (const x of [-0.435, 0.435]) box(IV, x, 1.13, -2.325, 0.07, 2.08, 0.07);
   box(IV, 0, 2.15, -2.325, 0.94, 0.075, 0.07);
   for (const x of [-0.23, 0, 0.23]) box(M['mint enamel'], x, 1.12, -2.331, 0.025, 1.76, 0.014);
-  box(BRASS, -0.25, 1.05, -2.355, 0.027, 0.18, 0.035);
+  box(BRASS, -0.25, 1.05, -2.345, 0.027, 0.18, 0.055);
   box(STONE, 0, 0.065, -2.38, 1.0, 0.13, 0.26);
   box(SH, 0, 2.35, -2.325, 0.21, 0.11, 0.07);
   roundedBox(M['warm lamp'], 0, 2.35, -2.37, 0.16, 0.075, 0.035, 0.015, soft);
   // Rear utilities are small and attached rather than floating on an empty wall.
-  box(STEEL, -1.40, 1.25, -2.325, 0.38, 0.48, 0.09);
-  box(IV, -1.40, 1.25, -2.378, 0.30, 0.39, 0.018);
-  box(STEEL, -1.40, 0.62, -2.325, 0.035, 0.82, 0.04);
-  crop(ATLAS, -1.40, 1.27, -2.389, 0.25, 0.125, '-z', [64, 224, 64, 32]);
-  for (let i = 0; i < 5; i++) box(SH, 1.27, 2.28 + i * 0.047, -2.289, 0.55, 0.018, 0.025);
+  box(STEEL, -1.40, 1.25, -2.315, 0.38, 0.48, 0.09);
+  box(IV, -1.40, 1.25, -2.368, 0.30, 0.39, 0.018);
+  box(STEEL, -1.40, 0.62, -2.288, 0.035, 0.82, 0.04);
+  crop(ATLAS, -1.40, 1.27, -2.379, 0.25, 0.125, '-z', [64, 224, 64, 32]);
+  for (let i = 0; i < 5; i++) box(SH, 1.27, 2.28 + i * 0.047, -2.280, 0.55, 0.018, 0.025);
   roundedBox(SAGE, 1.47, 0.26, -2.39, 0.36, 0.50, 0.21, 0.03, soft);
   roundedBox(IV, 1.47, 0.525, -2.39, 0.40, 0.055, 0.24, 0.02, soft);
   box(TEAL, 1.47, 0.40, -2.503, 0.14, 0.055, 0.014);
@@ -297,25 +307,27 @@ export default async function make(row) {
   box(M['oak bench'], -1.42, 0.59, 2.23, 0.99, 0.11, 0.035);
   for (const x of [-1.80, -1.04]) box(TEAL, x, 0.50, 2.23, 0.035, 0.24, 0.035);
   for (const s of [-1, 1]) {
-    const leg = box(M['oak bench'], 0.80, 0.35, 2.36 + s * 0.07, 0.40, 0.68, 0.035);
-    transform(leg, { rotX: s * 9, about: [0.80, 0.68, 2.36] });
+    const board = box(M['oak bench'], 0.85, 0.355, 2.36, 0.48, 0.67, 0.025);
+    transform(board, { rotX: -s * 10, about: [0.85, 0.69, 2.36] });
+    for (const x of [0.65, 1.05]) box(SH, x, 0.02, 2.36 + s * 0.116, 0.065, 0.04, 0.065);
   }
-  crop(ATLAS, 0.80, 0.43, 2.485, 0.34, 0.23, '+z', [128, 192, 128, 64]);
-  box(BRASS, 0.80, 0.68, 2.36, 0.44, 0.035, 0.06);
-  box(BRASS, 0.80, 0.20, 2.36, 0.35, 0.025, 0.22);
+  const repairBoard = crop(ATLAS, 0.85, 0.43, 2.374, 0.405, 0.30, '+z', [128, 192, 128, 64]);
+  transform(repairBoard, { rotX: -10, about: [0.85, 0.69, 2.36] });
+  box(BRASS, 0.85, 0.69, 2.36, 0.51, 0.035, 0.06);
+  box(BRASS, 0.85, 0.20, 2.36, 0.40, 0.025, 0.19);
 
   // Two everyday pots soften the frontage without intruding on the entrance.
   for (const x of [-2.16, 2.16]) {
     cylinder(M['terracotta pot'], x, 0.14, 2.355, 0.125, 0.28, { seg: 10, res: 8 });
     cylinder(M['terracotta pot'], x, 0.27, 2.355, 0.145, 0.055, { seg: 10, res: 8 });
     cylinder(M.soil, x, 0.297, 2.355, 0.12, 0.012, { seg: 10, res: 8 });
-    cylinder(M['plant leaves'], x, 0.39, 2.355, 0.018, 0.20, { seg: 8, res: 8 });
-    for (let i = 0; i < 4; i++) {
-      const a = i * Math.PI / 2;
+    cylinder(M['plant leaves'], x, 0.43, 2.355, 0.018, 0.28, { seg: 8, res: 8 });
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3;
       const leaf = roundedBox(i % 2 ? M['plant tips'] : M['plant leaves'],
-        x + Math.cos(a) * 0.065, 0.46 + (i % 2) * 0.035, 2.355 + Math.sin(a) * 0.04,
-        0.12, 0.22, 0.075, 0.035, soft);
-      transform(leaf, { rotZ: Math.cos(a) * -22, rotY: i * 90, about: [x, 0.36, 2.355] });
+        x + Math.cos(a) * 0.065, 0.51 + (i % 2) * 0.045, 2.355 + Math.sin(a) * 0.04,
+        0.16, 0.26, 0.09, 0.04, soft);
+      transform(leaf, { rotZ: Math.cos(a) * -22, rotY: i * 60, about: [x, 0.36, 2.355] });
     }
   }
 

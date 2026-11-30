@@ -217,7 +217,8 @@ export default async function make(row) {
   const rackX = -1.40, rackZ = 2.045;
   for (const x of [rackX - 0.56, rackX + 0.56]) {
     box(navy, x, 0.035, rackZ, 0.15, 0.07, 0.35);
-    cylinder(brass, x, 0.785, rackZ, 0.018, 1.48, { seg: 8, res: 5 });
+    // Posts meet the rubber feet exactly; the original pass left a small visible gap.
+    cylinder(brass, x, 0.795, rackZ, 0.018, 1.45, { seg: 8, res: 5 });
   }
   rod(brass, [rackX - 0.60, 1.52, rackZ], [rackX + 0.60, 1.52, rackZ], 0.022);
   for (let i = 0; i < 4; i++) {
