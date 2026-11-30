@@ -362,8 +362,8 @@ export default async function make(row) {
   // Wall-mounted outdoor AC with fan guard, service bracket and a drip line.
   const acX = 4.57, acY = 1.16, acZ = -0.45;
   for (const z of [acZ - 0.29, acZ + 0.29]) {
-    b(ST, acX - 0.11, 0.65, z, 0.36, 0.055, 0.055);
-    b(ST, acX - 0.24, 0.80, z, 0.055, 0.30, 0.055);
+    b(ST, acX + 0.04, 0.845, z, 0.30, 0.055, 0.055);
+    b(ST, acX + 0.06, 0.72, z, 0.055, 0.30, 0.055);
   }
   roundedBox(IV, acX, acY, acZ, 0.31, 0.58, 0.78, 0.035, soft);
   cylinder(NA, acX + 0.164, acY, acZ - 0.05, 0.205, 0.025, { axis: 'x', seg: 12, res: 1 });
@@ -382,12 +382,14 @@ export default async function make(row) {
     patch(x - w * 0.19, bottom + h * 0.58, z + d / 2 + 0.005,
       Math.min(0.18, w * 0.42), Math.min(0.11, h * 0.38), [4, 213, 155, 74]);
   }
-  const palletX = 3.93, palletZ = front + 0.48;
-  b(M['Oak bench'], palletX, 0.13, palletZ, 0.74, 0.10, 0.52);
-  for (const dx of [-0.25, 0, 0.25]) b(M['Oak bench'], palletX + dx, 0.07, palletZ, 0.10, 0.07, 0.52);
+  const palletStart = allParts().length, palletX = 4.32, palletZ = front + 0.56;
+  b(M['Oak bench'], palletX, 0.13, palletZ, 0.74, 0.10, 0.38);
+  for (const dx of [-0.25, 0, 0.25]) b(M['Oak bench'], palletX + dx, 0.07, palletZ, 0.10, 0.07, 0.38);
   parcel(palletX - 0.16, 0.19, palletZ, 0.33, 0.33, 0.34);
   parcel(palletX + 0.18, 0.19, palletZ + 0.02, 0.30, 0.27, 0.31, true);
   parcel(palletX - 0.06, 0.52, palletZ, 0.34, 0.29, 0.32, true);
+  for (const part of allParts().slice(palletStart)) transform(part, { move: [0, 0.2175, 0] });
+  const trolleyStart = allParts().length;
   const tx = 1.98, tz = front + 0.40;
   for (const x of [tx - 0.18, tx + 0.18]) {
     cylinder(CH, x, 0.11, tz + 0.10, 0.10, 0.055, { axis: 'x', seg: 10, res: 1 });
@@ -397,19 +399,24 @@ export default async function make(row) {
   b(TE, tx, 0.98, tz - 0.04, 0.39, 0.04, 0.035);
   b(NA, tx, 0.16, tz + 0.10, 0.43, 0.035, 0.36);
   parcel(tx, 0.19, tz + 0.10, 0.34, 0.31, 0.30);
+  for (const part of allParts().slice(trolleyStart)) transform(part, { move: [0, 0.2425, 0] });
 
+  const binsStart = allParts().length;
   for (const x of [4.18, 4.52]) {
-    b(TE, x, 0.32, front + 0.28, 0.28, 0.60, 0.32);
-    b(IV, x, 0.64, front + 0.28, 0.31, 0.07, 0.35);
-    b(NA, x, 0.44, front + 0.45, 0.17, 0.075, 0.025);
-    b(ST, x, 0.76, front + 0.28, 0.19, 0.035, 0.20);
+    b(TE, x, 0.32, front + 0.20, 0.28, 0.60, 0.32);
+    b(IV, x, 0.64, front + 0.20, 0.31, 0.07, 0.35);
+    b(NA, x, 0.44, front + 0.37, 0.17, 0.075, 0.025);
+    b(ST, x, 0.6875, front + 0.20, 0.19, 0.025, 0.20);
   }
+  for (const part of allParts().slice(binsStart)) transform(part, { move: [0, 0.2325, 0] });
   // A small waiting bench sits beneath the reception window, clear of the door.
   for (const x of [-3.27, -2.73]) for (const z of [3.58, 3.86]) b(NA, x, 0.43, z, 0.045, 0.36, 0.045);
   for (const z of [3.57, 3.67, 3.77, 3.87]) b(M['Oak bench'], -3.00, 0.63, z, 0.68, 0.055, 0.08);
+  for (const x of [-3.27, -2.73]) b(NA, x, 0.81, 3.56, 0.035, 0.42, 0.035);
   for (const y of [0.82, 0.96]) b(M['Oak bench'], -3.00, y, 3.56, 0.68, 0.095, 0.05);
 
   function planter(x, z) {
+    const start = allParts().length;
     cylinder(M['Terracotta pots'], x, 0.16, z, 0.18, 0.30, { seg: 10, res: 1 });
     cylinder(IV, x, 0.31, z, 0.195, 0.055, { seg: 10, res: 1 });
     cylinder(NA, x, 0.34, z, 0.15, 0.012, { seg: 8, res: 1 });
@@ -418,9 +425,10 @@ export default async function make(row) {
       const leaf = b(M['Sage leaves'], x + dx, dy, z + dz, 0.13, 0.27, 0.10);
       transform(leaf, { rotZ: angle, about: [x + dx, dy, z + dz] });
     }
+    for (const part of allParts().slice(start)) transform(part, { move: [0, 0.2425, 0] });
   }
-  planter(-4.22, front + 0.58);
-  planter(4.53, front + 0.58);
+  planter(-4.55, front + 0.58);
+  planter(-0.45, front + 0.58);
 
   return { materials, textures, bake: { rays: 48, far: 1.15, strength: 0.42 } };
 }
