@@ -25,7 +25,17 @@ function mesh(material, positions, indices, uvs) {
     const n = cross(sub(p[1], p[0]), sub(p[2], p[0]));
     for (const id of ids) for (let k = 0; k < 3; k++) normals[id * 3 + k] += n[k];
   }
-  for (let i = 0; i < normals.length; i += 3) normals.splice(i, 3, ...unit(normals.slice(i, i + 3)));
+  // Coincident tip vertices inherit their own face's neighbouring smooth normal.
+  const accumulated = normals.slice();
+  for (let i = 0; i < indices.length; i += 3) for (let corner = 0; corner < 3; corner++) {
+    const id = indices[i + corner];
+    if (Math.hypot(...accumulated.slice(id * 3, id * 3 + 3)) > 1e-12) continue;
+    for (let other = 0; other < 3; other++) for (let k = 0; k < 3; k++) normals[id * 3 + k] += accumulated[indices[i + other] * 3 + k];
+  }
+  for (let i = 0; i < normals.length; i += 3) {
+    const n = Math.hypot(...normals.slice(i, i + 3)) > 1e-12 ? unit(normals.slice(i, i + 3)) : [0, 1, 0];
+    for (let k = 0; k < 3; k++) normals[i + k] = n[k];
+  }
   const part = { material, positions, normals, indices, uvs, box: bounds(positions) };
   allParts().push(part);
   return part;

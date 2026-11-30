@@ -72,7 +72,7 @@ const SPECIES = {
     leaves: 12, leafLength: .90, leafWidth: .072, culms: 2, height: 1.32, spread: .30, headSize: .026, awn: .20,
   },
   'elymus-magellanicus': {
-    habit: 'awned', leaf: mix(P.teal, P.sage, .38), fresh: mix(P.mint, P.teal, .32), stem: mix(P.teal, P.sage, .48),
+    habit: 'awned', leaf: mix(P.teal, P.sage, .52), fresh: mix(P.mint, P.sage, .18), stem: mix(P.teal, P.sage, .54),
     head: mix(P.sand, P.teal, .16), headAlt: mix(P.butter, P.sage, .12), phase: .67,
     leaves: 14, leafLength: .51, leafWidth: .052, culms: 2, height: .82, spread: .19, headSize: .019, awn: .12,
   },
@@ -162,7 +162,8 @@ function blade(material, base, yaw, length, width, lift, droop, { narrow = false
   const radial = [Math.cos(yaw), 0, Math.sin(yaw)], lateral = [-radial[2], 0, radial[0]], centers = [], radii = [];
   for (let j = 0; j < 4; j++) {
     const t = j / 3, out = length * (.05 * t + .95 * t ** 1.25);
-    centers.push(add(base, add(mul(radial, out), [0, length * (lift * t - droop * t * t), 0])));
+    const bow = Math.sin(Math.PI * t) * length * (narrow ? .030 : .055);
+    centers.push(add(base, add(mul(radial, out), add(mul(lateral, bow), [0, length * (lift * t - droop * t * t), 0]))));
     radii.push(width * (.08 + .92 * Math.sin(Math.PI * t) ** (narrow ? .90 : .72)) * .5);
   }
   sweep(material, centers, radii, { sides: 4, flat: narrow ? .18 : .12, side: lateral });
@@ -361,11 +362,11 @@ export default async function make(row) {
   fitToCatalog(row, parts);
   return {
     materials: [
-      { name: `${key} mature blades`, texture: 0, color: pigment(spec.leaf, 1.38, .94) },
-      { name: `${key} fresh blade variation`, texture: 0, color: pigment(spec.fresh, 1.28, .98) },
-      { name: `${key} rounded stems`, texture: 2, color: pigment(spec.stem, 1.28, .88) },
-      { name: `${key} seed heads`, texture: 1, color: pigment(spec.head, 1.20, .96) },
-      { name: `${key} seed head variation`, texture: 1, color: pigment(spec.headAlt, 1.18, .94) },
+      { name: `${key} mature blades`, texture: 0, color: pigment(spec.leaf, 1.46, .99) },
+      { name: `${key} fresh blade variation`, texture: 0, color: pigment(spec.fresh, 1.34, 1.02) },
+      { name: `${key} rounded stems`, texture: 2, color: pigment(spec.stem, 1.32, .91) },
+      { name: `${key} seed heads`, texture: 1, color: pigment(spec.head, 1.28, .99) },
+      { name: `${key} seed head variation`, texture: 1, color: pigment(spec.headAlt, 1.24, .97) },
     ],
     textures: await sharedTextures(),
     bake: { rays: 28, far: Math.max(.012, Math.min(.10, Number(row.h) * .13)), strength: .30 },
