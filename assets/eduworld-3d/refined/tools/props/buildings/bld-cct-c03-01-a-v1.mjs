@@ -82,5 +82,15 @@ export default (row) => shop(row, {
     // A second low roof vent suggests the kitchen exhaust while staying under the catalogue height.
     cylinder(M.white, 0.98, row.h - 0.32, -0.82, 0.06, 0.3, { seg: 8, res: 5 });
     box(M.metal, 0.98, row.h - 0.16, -0.82, 0.18, 0.035, 0.18);
+
+    // Match the rear service door to the front: the shared shop shell gives it a plain metal skin,
+    // so this inset teal panel, small window and brass pull make the back elevation feel finished too.
+    const back = c.F('-z');
+    back.box(M.door, 1.0, 1.08, 0.07, 0.78, 1.76, 0.035);
+    back.box(M.trim, 1.0, 2.0, 0.095, 0.9, 0.07, 0.035);
+    back.dec(M.glass, 1.0, 1.55, 0.097, 0.42, 0.5);
+    back.box(M.trim, 1.0, 1.55, 0.12, 0.03, 0.54, 0.025);
+    back.box(M.trim, 1.0, 1.55, 0.12, 0.46, 0.03, 0.025);
+    back.cyl(M.metal, 0.76, 1.05, 0.14, 0.012, 0.22, { axis: 'x', seg: 8, res: 5 });
   },
 });
