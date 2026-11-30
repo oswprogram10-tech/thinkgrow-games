@@ -1,4 +1,4 @@
-import { box, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, box, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, plasterTexture, roofTexture, glassTexture, drawing } from '../../style.mjs';
 
 const rgb = (c) => [...c.map((v) => v / 255), 1];
@@ -15,6 +15,29 @@ function atlasCell(mat, cx, cy, cz, w, h, facing, index, cols = 4, rows = 2) {
 
 function frontBox(mat, x, y, z, w, h, d) { return box(mat, x, y, z, w, h, d); }
 function frontDecal(mat, x, y, z, w, h) { return decal(mat, x, y, z, w, h, '+z'); }
+
+function hipRoof(mat, cx, eaveY, cz, w, d, rise) {
+  const hx = w / 2, hz = d / 2, ridgeHalf = (w - d) / 2;
+  const faces = [
+    [[-hx, 0, -hz], [hx, 0, -hz], [ridgeHalf, rise, 0], [-ridgeHalf, rise, 0]],
+    [[hx, 0, hz], [-hx, 0, hz], [-ridgeHalf, rise, 0], [ridgeHalf, rise, 0]],
+    [[hx, 0, -hz], [hx, 0, hz], [ridgeHalf, rise, 0]],
+    [[-hx, 0, hz], [-hx, 0, -hz], [-ridgeHalf, rise, 0]],
+  ];
+  for (const face of faces) {
+    const e1 = face[1].map((v, k) => v - face[0][k]), e2 = face[2].map((v, k) => v - face[0][k]);
+    let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+    const nl = Math.hypot(...n); n = n.map((v) => v / nl); const flip = n[1] < 0; if (flip) n = n.map((v) => -v);
+    const Pp = face.map(([x, y, z]) => [cx + x, eaveY + y, cz + z]).flat();
+    const t = e1.map((v) => v / Math.hypot(...e1)), s = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]];
+    const U = face.flatMap(([x, y, z]) => [x * t[0] + y * t[1] + z * t[2], x * s[0] + y * s[1] + z * s[2]]);
+    const tri = face.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
+    const indices = flip ? tri.flatMap((v, i) => (i % 3 === 0 ? [v, tri[i + 2], tri[i + 1]] : [])) : tri;
+    const part = { material: mat, positions: Pp, normals: face.flatMap(() => n), uvs: U, indices };
+    part.box = { min: [cx - hx, eaveY, cz - hz], max: [cx + hx, eaveY + rise, cz + hz] };
+    allParts().push(part);
+  }
+}
 
 export default async function make(row) {
   const W = row.w, D = row.d, H = row.h;
@@ -79,14 +102,10 @@ export default async function make(row) {
   box(TRIM, 0, 3.08, 0, W, 0.14, D, { uv: 0.7 });
   box(CONC, 0, 0.18, 0, W - 0.12, 0.08, D - 0.12, { uv: 0.6 });
 
-  // Four low roof planes preserve the original shallow hip silhouette and leave a visible eave line.
-  const roofPanel = (side, axis) => {
-    const p = axis === 'front' ? box(ROOF, 0, 0, 0, W - 0.30, 0.10, 2.42, { uv: 0.9 }) : box(ROOF, 0, 0, 0, 2.42, 0.10, D - 0.30, { uv: 0.9 });
-    const a = 12.6;
-    if (axis === 'front') transform(p, { rotX: side * a, move: [0, 3.12, side * 1.15] });
-    else transform(p, { rotZ: -side * a, move: [side * 1.18, 3.12, 0] });
-  };
-  roofPanel(1, 'front'); roofPanel(-1, 'front'); roofPanel(1, 'side'); roofPanel(-1, 'side');
+  // A single low hip keeps the original broad roof massing, with a crisp pastel coping around its eaves.
+  hipRoof(ROOF, 0, 3.04, 0, W, D, 0.46);
+  for (const sz of [-1, 1]) box(TRIM, 0, 3.10, sz * (D / 2 - 0.04), W, 0.10, 0.08);
+  for (const sx of [-1, 1]) box(TRIM, sx * (W / 2 - 0.04), 3.10, 0, 0.08, 0.10, D - 0.16);
 
   // Face helpers use the catalogue entrance plane: all frontage detail stays inside the footprint.
   const F = (u, y, off = 0) => [u, y, wallFront + off];
@@ -127,17 +146,17 @@ export default async function make(row) {
   frontBox(LIGHT, doorX + 0.65, 1.72, doorZ + 0.13, 0.08, 0.12, 0.07);
   frontBox(METAL, doorX + 0.65, 1.80, doorZ + 0.11, 0.04, 0.04, 0.04);
   for (const x of [doorX - 0.58, doorX + 0.58]) {
-    cylinder(RED, x, 1.98, wallFront + 0.20, 0.085, 0.20, { seg: 10, bevel: 0.01, res: 1 });
-    frontBox(LIGHT, x, 2.105, wallFront + 0.20, 0.06, 0.025, 0.06);
+    cylinder(RED, x, 1.98, wallFront + 0.10, 0.085, 0.20, { seg: 10, bevel: 0.01, res: 1 });
+    frontBox(LIGHT, x, 2.105, wallFront + 0.10, 0.06, 0.025, 0.06);
   }
 
   // Long striped shop awning and a signboard with a non-branded Chinese restaurant name.
-  const awnW = 5.60, segW = awnW / 7, awnZ = wallFront + 0.17;
+  const awnW = 5.60, segW = awnW / 7, awnZ = wallFront;
   for (let i = 0; i < 7; i++) {
     const p = box(i % 2 ? AWN_B : AWN_A, 0, 0, 0, segW + 0.012, 0.05, 0.44, { uv: 0.7 });
     transform(p, { rotX: 18, move: [-awnW / 2 + segW * (i + 0.5), 2.18, awnZ] });
   }
-  frontBox(AWN_A, 0, 2.03, wallFront + 0.39, awnW, 0.12, 0.035);
+  frontBox(AWN_A, 0, 2.03, wallFront + 0.20, awnW, 0.12, 0.035);
   frontBox(TRIM, 0, 2.64, wallFront + 0.05, 2.92, 0.54, 0.10);
   frontDecal(SIGN, 0, 2.64, wallFront + 0.108, 2.78, 0.42);
   for (const x of [-1.12, 1.12]) { frontBox(METAL, x, 2.31, wallFront + 0.01, 0.04, 0.44, 0.04); frontBox(METAL, x, 2.43, wallFront + 0.02, 0.18, 0.035, 0.04); }
@@ -148,7 +167,7 @@ export default async function make(row) {
     decal(GLASS, x + side * 0.012, y, z, w, h, side > 0 ? '+x' : '-x');
     for (const sz of [-1, 1]) box(TRIM, x + side * 0.04, y, z + sz * (w / 2 + 0.035), 0.08, h + 0.12, 0.07);
     box(TRIM, x + side * 0.04, y + h / 2 + 0.05, z, 0.08, 0.08, w + 0.14);
-    box(CONC, x + side * 0.05, y - h / 2 - 0.11, z, 0.10, 0.10, w + 0.16);
+    box(CONC, x + side * 0.03, y - h / 2 - 0.11, z, 0.06, 0.10, w + 0.16);
     box(TRIM, x + side * 0.04, y, z, 0.04, h, 0.04);
     if (shutters) for (const sz of [-1, 1]) {
       box(AWN_A, x + side * 0.05, y, z + sz * (w / 2 + 0.19), 0.05, h + 0.12, 0.24);
@@ -170,7 +189,7 @@ export default async function make(row) {
   box(TRIM, 0.78, 1.03, backZ, 0.96, 2.06, 0.08);
   box(DOOR, 0.78, 1.00, backZ - 0.03, 0.82, 1.94, 0.06);
   box(METAL, 0.54, 1.02, backZ - 0.08, 0.03, 0.03, 0.05);
-  box(CONC, 0.78, 0.04, wallBack - 0.19, 1.18, 0.08, 0.22);
+  box(CONC, 0.78, 0.04, wallBack - 0.13, 1.18, 0.08, 0.16);
   decal(GLASS, -1.15, 1.40, backZ - 0.05, 0.92, 0.76, '-z');
   box(TRIM, -1.15, 1.40, backZ - 0.09, 0.08, 0.88, 0.08);
   box(TRIM, -1.15, 1.40, backZ - 0.09, 0.98, 0.08, 0.08);
@@ -187,21 +206,21 @@ export default async function make(row) {
   cylinder(METAL, 0.18, 3.43, -0.55, 0.045, 0.20, { seg: 8, res: 0.2 });
 
   // Street dressing: an A-frame menu, a crate of bowls, and two leafy pots, all grounded under the awning.
-  const boardX = -2.12, boardZ = wallFront + 0.28;
+  const boardX = -2.12, boardZ = wallFront + 0.12;
   const board = box(CHAR, boardX, 0.43, boardZ, 0.46, 0.72, 0.045);
   transform(board, { rotX: -7, about: [boardX, 0.43, boardZ] });
   const menu = atlasCell(ATLAS, boardX, 0.43, boardZ + 0.035, 0.39, 0.53, '+z', 0);
   transform(menu, { rotX: -7, about: [boardX, 0.43, boardZ + 0.035] });
   for (const x of [2.15, 2.48]) {
-    box(WOOD, x, 0.12, wallFront + 0.23, 0.28, 0.22, 0.26);
-    box(WOOD, x, 0.30, wallFront + 0.23, 0.24, 0.12, 0.22);
-    cylinder(POT, x, 0.47, wallFront + 0.23, 0.09, 0.20, { seg: 8, res: 1 });
-    box(LEAF, x, 0.65, wallFront + 0.23, 0.22, 0.20, 0.18);
-    box(LEAF, x + 0.06, 0.76, wallFront + 0.23, 0.10, 0.20, 0.10);
+    box(WOOD, x, 0.12, wallFront + 0.10, 0.28, 0.22, 0.26);
+    box(WOOD, x, 0.30, wallFront + 0.10, 0.24, 0.12, 0.22);
+    cylinder(POT, x, 0.47, wallFront + 0.10, 0.09, 0.20, { seg: 8, res: 1 });
+    box(LEAF, x, 0.65, wallFront + 0.10, 0.22, 0.20, 0.18);
+    box(LEAF, x + 0.06, 0.76, wallFront + 0.10, 0.10, 0.20, 0.10);
   }
-  cylinder(POT, 1.08, 0.14, wallFront + 0.24, 0.13, 0.24, { seg: 8, res: 1 });
-  box(LEAF, 1.08, 0.37, wallFront + 0.24, 0.26, 0.24, 0.22);
-  box(LEAF, 1.18, 0.49, wallFront + 0.24, 0.12, 0.22, 0.12);
+  cylinder(POT, 1.08, 0.14, wallFront + 0.10, 0.13, 0.24, { seg: 8, res: 1 });
+  box(LEAF, 1.08, 0.37, wallFront + 0.10, 0.26, 0.24, 0.22);
+  box(LEAF, 1.18, 0.49, wallFront + 0.10, 0.12, 0.22, 0.12);
 
   return { materials, textures, bake: { rays: 48, far: 0.7, strength: 0.48 } };
 }
