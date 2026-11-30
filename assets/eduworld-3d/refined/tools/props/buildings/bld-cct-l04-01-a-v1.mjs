@@ -1,7 +1,8 @@
 // 철도박물관 · A · 기본형
 // A low, broad neighbourhood museum: keep the original single rectangular body,
 // its one long hipped roof, and the shallow columned porch on the +z front.
-import { registry, base, hip, box, roundedBox, cylinder, decal, transform } from './_gH.mjs';
+import { registry, base, hip, box, cylinder, decal, transform } from './_gH.mjs';
+import { roundedBox } from '../../kit.mjs';
 import { woodTexture, drawing } from '../../style.mjs';
 
 const rgb = (c) => [...c.map((v) => v / 255), 1];

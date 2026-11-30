@@ -136,7 +136,7 @@ export default async function make(row) {
   for (const s of [-1, 1]) {
     box(STEEL, s * 0.64, 0.495, 1.51, 0.045, 0.85, 0.045);
     box(TEAL, s * 0.64, 0.089, 1.51, 0.12, 0.038, 0.12);
-    beam(TEAL, [s * 0.64, 0.92, 1.51], [s * 0.64, 1.04, 0.94], 0.045);
+    beam(TEAL, [s * 0.64, 0.92, 1.51], [s * 0.64, 1.04, 0.925], 0.045);
   }
   box(LIGHT, 0, 0.078, 1.735, 0.73, 0.016, 0.25);
   for (const x of [-0.25, -0.125, 0, 0.125, 0.25]) box(BRASS, x, 0.089, 1.735, 0.025, 0.006, 0.18);
@@ -206,7 +206,7 @@ export default async function make(row) {
   }
   // Working harbor details: front rain wipers, under-cab lights and an eave camera.
   for (const x of [-cabW / 3, 0, cabW / 3]) {
-    cylinder(STEEL, x, 5.53, 1.714, 0.043, 0.033, { axis: 'z', seg: 6, res: 1 });
+    cylinder(STEEL, x, 5.53, 1.685, 0.043, 0.09, { axis: 'z', seg: 6, res: 1 });
     beam(NAVY, [x, 5.53, 1.736], [x + 0.21, 6.02, 1.736], 0.022);
     beam(NAVY, [x + 0.13, 5.89, 1.743], [x + 0.30, 6.32, 1.743], 0.034);
   }
@@ -263,7 +263,7 @@ export default async function make(row) {
 
   const acX = 1.48, acY = 2.10, acZ = -0.22;
   for (const z of [-0.55, 0.12]) {
-    box(STEEL, 1.42, acY - 0.34, z, 0.42, 0.055, 0.055);
+    box(STEEL, 1.42, acY - 0.32, z, 0.42, 0.055, 0.055);
     box(STEEL, 1.30, acY - 0.17, z, 0.055, 0.34, 0.055);
   }
   roundedBox(IVORY, acX, acY, acZ, 0.37, 0.60, 0.88, 0.04, soft);
@@ -275,7 +275,7 @@ export default async function make(row) {
   }
   for (let i = 0; i < 4; i++) box(TEAL, 1.676, acY - 0.18 + i * 0.12, 0.10, 0.018, 0.033, 0.12);
   cylinder(IVORY, 1.32, 1.08, -0.72, 0.026, 1.92, { seg: 6, res: 3 });
-  box(IVORY, 1.39, 2.01, -0.72, 0.17, 0.05, 0.05);
+  box(IVORY, 1.39, 2.01, -0.68, 0.17, 0.05, 0.17);
 
   box(TEAL, 1.15, 6.99, -0.83, 0.31, 0.32, 0.30);
   box(IVORY, 1.15, 7.16, -0.83, 0.43, 0.06, 0.41);

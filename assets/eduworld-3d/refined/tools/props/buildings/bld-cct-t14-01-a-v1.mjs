@@ -28,11 +28,13 @@ function signs() {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
     <rect width="512" height="256" fill="${ink(P.navy)}"/>
     <g font-family="WenQuanYi Zen Hei">
-      <rect x="3" y="3" width="506" height="90" rx="9" fill="${ink(P.ivory)}"/>
-      <rect x="15" y="14" width="64" height="64" rx="12" fill="${ink(P.teal)}"/>
-      <path d="M28 35 47 25 66 35 66 59 47 69 28 59Z M28 35 47 45 66 35 M47 45V69 M38 30 57 40" fill="none" stroke="${ink(P.ivory)}" stroke-width="3" stroke-linejoin="round"/>
-      <text x="94" y="52" font-size="39" fill="${ink(P.navy)}">도시택배 집배송센터</text>
-      <text x="298" y="78" font-size="17" text-anchor="middle" fill="${ink(P.teal, 0.85)}">동네에서 보내고 · 가까이에서 받아요</text>
+      <rect x="3" y="2" width="506" height="44" rx="6" fill="${ink(P.ivory)}"/>
+      <rect x="12" y="6" width="36" height="36" rx="7" fill="${ink(P.teal)}"/>
+      <path d="M19 17 30 11 41 17 41 31 30 37 19 31Z M19 17 30 23 41 17 M30 23V37 M25 14 36 20" fill="none" stroke="${ink(P.ivory)}" stroke-width="1.7" stroke-linejoin="round"/>
+      <text x="62" y="37" font-size="40" font-weight="600" fill="${ink(P.navy)}">도시택배 집배송센터</text>
+      <rect x="462" y="10" width="34" height="29" rx="6" fill="${ink(P.teal)}"/>
+      <text x="479" y="32" font-size="24" text-anchor="middle" fill="${ink(P.ivory)}">A</text>
+      <text x="256" y="79" font-size="19" text-anchor="middle" fill="${ink(P.ivory)}">동네에서 보내고 · 가까이에서 받아요</text>
       ${cells}
       <rect x="3" y="204" width="90" height="48" rx="2" fill="${ink(P.ivory)}"/>
       <text x="10" y="218" font-size="9" fill="${ink(P.charcoal)}">도시택배 / 배송</text>
@@ -41,6 +43,9 @@ function signs() {
       <circle cx="189" cy="229" r="21" fill="${ink(P.charcoal)}"/>
       ${[0, 60, 120].map(a => `<ellipse cx="189" cy="218" rx="5" ry="11" transform="rotate(${a} 189 229)" fill="${ink(P.steel)}"/>`).join('')}
       <circle cx="189" cy="229" r="4" fill="${ink(P.ivory)}"/>
+      <rect x="232" y="204" width="128" height="48" rx="4" fill="${ink(P.ivory)}"/>
+      <text x="296" y="224" font-size="17" text-anchor="middle" fill="${ink(P.navy)}">09:00–18:00</text>
+      <text x="296" y="243" font-size="14" text-anchor="middle" fill="${ink(P.teal, 0.85)}">월–토 · 택배 접수</text>
     </g></svg>`;
 }
 
@@ -109,13 +114,20 @@ export default async function make(row) {
   box(IV, 0, 0.725, (front + back) / 2, 8.74, 0.055, front - back + 0.04);
   for (const x of [-4.29, 4.29]) box(IV, x, 2.10, front + 0.026, 0.10, 2.80, 0.065);
 
-  prism(RO, PL, 0, 3.58, roofZ, W, 7.60, 0.56, { ridge: 'x', slab: 0.08, uv: 1.8, res: 1.1 });
+  // Include the tilted sheet's thickness inside the exact catalog depth.
+  let roofRun = 3.8;
+  for (let i = 0; i < 8; i++) roofRun = 3.8 - 0.04 * 0.56 / Math.hypot(roofRun, 0.56);
+  const roof = prism(RO, PL, 0, 3.58, roofZ, W, roofRun * 2, 0.56, { ridge: 'x', slab: 0.08, uv: 1.8, res: 1.1 });
+  // Gable infill meets the wall, leaving the original 75 mm roof overhang.
+  for (const part of roof.filter(part => part.positions.length === 9)) {
+    transform(part, { move: [-Math.sign(part.positions[0]) * (W - 8.70) / 2, 0, 0] });
+  }
   for (const z of [-D / 2 + 0.03, 3.4225]) box(NA, 0, 3.575, z, W, 0.13, 0.06);
   box(NA, 0, 4.17, roofZ, W, 0.06, 0.11);
-  const slope = Math.atan2(0.56, 3.80) * 180 / Math.PI;
+  const slope = Math.atan2(0.56, roofRun) * 180 / Math.PI;
   for (let x = -4.12; x < 4.2; x += 0.75) for (const s of [-1, 1]) {
-    const p = box(NA, 0, 0, 0, 0.022, 0.018, Math.hypot(3.8, 0.56));
-    transform(p, { rotX: s * slope, move: [x, 3.913, roofZ + s * 1.90] });
+    const p = box(NA, 0, 0, 0, 0.022, 0.018, Math.hypot(roofRun, 0.56));
+    transform(p, { rotX: s * slope, move: [x, 3.905, roofZ + s * roofRun / 2] });
   }
   for (const x of [-3.306, 3.306]) {
     box(NA, x, 3.99, -1.459, 0.98, 0.075, 0.66);
@@ -126,30 +138,31 @@ export default async function make(row) {
 
   // Three recognisable shutters: one partially raised over a reception window,
   // one over the sorting shelves, and one closed for the outgoing loading bay.
-  const bays = [-2.65, 0, 2.65];
+  const bays = [-2.40, 0, 2.65];
   for (const [i, x] of bays.entries()) {
-    box(NA, x, 1.445, front + 0.04, 1.87, 1.96, 0.11);
-    box(TE, x, 1.445, front + 0.10, 1.65, 1.78, 0.045);
+    const bw = i === 0 ? 0.9 : 1;
+    box(NA, x, 1.445, front + 0.04, 1.87 * bw, 1.96, 0.11);
+    box(TE, x, 1.445, front + 0.10, 1.65 * bw, 1.78, 0.045);
     if (i < 2) {
-      const p = decal(RM, x, 1.19, front + 0.126, 1.61, 1.27, '+z');
+      const p = decal(RM, x, 1.19, front + 0.126, 1.61 * bw, 1.27, '+z');
       const v0 = i === 0 ? 0.5 : 0;
       p.uvs = [0, v0 + 0.5, 1, v0 + 0.5, 1, v0, 0, v0];
       if (i === 0) box(IV, x, 1.18, front + 0.144, 0.045, 1.30, 0.04);
-      box(TE, x, 2.075, front + 0.15, 1.67, 0.53, 0.05);
-      for (const y of [1.86, 2.00, 2.14, 2.28]) box(IV, x, y, front + 0.18, 1.63, 0.017, 0.018);
+      box(TE, x, 2.075, front + 0.15, 1.67 * bw, 0.53, 0.05);
+      for (const y of [1.86, 2.00, 2.14, 2.28]) box(IV, x, y, front + 0.18, 1.63 * bw, 0.017, 0.018);
     } else {
       for (let y = 0.65; y < 2.35; y += 0.20) box(IV, x, y, front + 0.133, 1.63, 0.019, 0.018);
       box(NA, x, 0.62, front + 0.142, 1.64, 0.085, 0.035);
       box(M['Brass hardware'], x, 1.14, front + 0.17, 0.27, 0.035, 0.035);
     }
-    for (const s of [-1, 1]) box(IV, x + s * 0.89, 1.445, front + 0.14, 0.08, 1.97, 0.09);
-    box(IV, x, 0.50, front + 0.15, 1.88, 0.09, 0.17);
-    roundedBox(IV, x, 2.415, front + 0.16, 1.91, 0.16, 0.19, 0.025, soft);
-    label(SI, x, 2.71, front + 0.08, 1.13, 0.265, [i * 128, 104, 128, 40]);
-    box(CO, x, 0.21, 3.705, 1.84, 0.42, 0.905);
-    box(IV, x, 0.445, 3.705, 1.87, 0.05, 0.945);
-    box(NA, x, 0.375, 4.160, 1.83, 0.08, 0.035);
-    for (const sx of [-0.71, 0.71]) box(CH, x + sx, 0.26, 4.175, 0.11, 0.29, 0.005);
+    for (const s of [-1, 1]) box(IV, x + s * 0.89 * bw, 1.445, front + 0.14, 0.08, 1.97, 0.09);
+    box(IV, x, 0.50, front + 0.15, 1.88 * bw, 0.09, 0.17);
+    roundedBox(IV, x, 2.415, front + 0.16, 1.91 * bw, 0.16, 0.19, 0.025, soft);
+    label(SI, x, 2.73, front + 0.08, 0.99, 0.19, [i * 128, 108, 128, 32]);
+    box(CO, x, 0.21, 3.705, 1.84 * bw, 0.42, 0.905);
+    box(IV, x, 0.445, 3.705, 1.87 * bw, 0.05, 0.945);
+    box(NA, x, 0.375, 4.160, 1.83 * bw, 0.08, 0.035);
+    for (const sx of [-0.71, 0.71]) box(CH, x + sx * bw, 0.26, 4.175, 0.11, 0.29, 0.005);
   }
 
   // Thin loading canopy with visible brackets, and a large original Korean sign.
@@ -159,8 +172,11 @@ export default async function make(row) {
     const brace = box(IV, x, 2.395, 3.45, 0.045, 0.045, 0.43);
     transform(brace, { rotX: -38, about: [x, 2.395, 3.45] });
   }
-  roundedBox(NA, 0.20, 3.105, front + 0.095, 6.40, 0.64, 0.16, 0.055, soft);
-  label(SI, 0.20, 3.105, front + 0.177, 6.27, 0.535, [0, 0, 512, 96]);
+  roundedBox(NA, 0.20, 3.145, front + 0.095, 6.40, 0.62, 0.16, 0.055, soft);
+  label(SI, 0.20, 3.145, front + 0.177, 6.27, 0.525, [0, 0, 512, 48]);
+  roundedBox(IV, 1.325, 1.68, front + 0.065, 0.62, 0.47, 0.08, 0.025, soft);
+  label(SI, 1.325, 1.80, front + 0.108, 0.55, 0.14, [128, 152, 128, 40]);
+  label(SI, 1.325, 1.59, front + 0.108, 0.54, 0.205, [232, 204, 128, 48]);
 
   // Public entrance panel's outer face is exactly the supplied x/z entrance.
   const ex = row.entrance.x, ez = row.entrance.z;
@@ -176,7 +192,7 @@ export default async function make(row) {
   for (const y of [0.99, 1.25]) box(M['Brass hardware'], ex + 0.25, y, ez + 0.05, 0.025, 0.025, 0.085);
   label(SI, ex - 0.02, 1.54, ez + 0.003, 0.39, 0.145, [0, 152, 128, 40]);
   label(SI, ex, 2.39, ez + 0.006, 0.48, 0.15, [384, 104, 128, 40]);
-  box(CO, ex, 0.05, 3.76, 1.04, 0.10, 0.79);
+  box(CO, ex, 0.05, 3.76, 0.98, 0.10, 0.79);
   box(IV, ex, 0.135, 3.59, 0.98, 0.07, 0.40);
   box(NA, ex, 0.176, 3.62, 0.62, 0.012, 0.25);
   box(NA, -4.257, 2.24, 3.36, 0.13, 0.24, 0.19);
@@ -197,8 +213,8 @@ export default async function make(row) {
     box(IV, x + (axisX ? sign * 0.045 : 0), y - h / 2 - 0.11, z + (axisX ? 0 : sign * 0.045),
       axisX ? 0.075 : w + 0.26, 0.09, axisX ? w + 0.26 : 0.13);
   }
-  for (const z of [1.30, -1.45]) window('+x', 4.347, 2.02, z, 1.65, 1.02);
-  for (const z of [0.9, -1.8]) window('-x', -4.347, 2.23, z, 1.35, 0.78);
+  for (const z of [1.30, -1.45]) window('+x', 4.341, 2.02, z, 1.65, 1.02);
+  for (const z of [0.9, -1.8]) window('-x', -4.341, 2.23, z, 1.35, 0.78);
   window('-z', -0.1, 2.56, back - 0.025, 2.48, 0.66);
   box(NA, 2.64, 1.17, back - 0.025, 1.02, 1.98, 0.06);
   box(TE, 2.64, 1.16, back - 0.064, 0.89, 1.83, 0.035);
@@ -238,6 +254,7 @@ export default async function make(row) {
   const tx = -1.33, tz = 3.70;
   for (const x of [tx - 0.18, tx + 0.18]) {
     cylinder(CH, x, 0.105, tz + 0.10, 0.105, 0.065, { axis: 'x', seg: 10, res: 10 });
+    cylinder(M.Steel, x + Math.sign(x - tx) * 0.035, 0.105, tz + 0.10, 0.039, 0.008, { axis: 'x', seg: 8, res: 10 });
     box(TE, x, 0.57, tz - 0.05, 0.035, 0.93, 0.035);
   }
   box(TE, tx, 1.035, tz - 0.05, 0.395, 0.04, 0.035);
@@ -256,11 +273,14 @@ export default async function make(row) {
     cylinder(M.Terracotta, x, 0.27, z, 0.19, 0.07, { seg: 10, res: 10 });
     cylinder(CH, x, 0.306, z, 0.16, 0.01, { seg: 8, res: 10 });
     for (const [dx, dy, dz, a] of [[0, 0.44, 0, -10], [0.085, 0.40, 0.02, -35], [-0.08, 0.43, -0.03, 30]]) {
-      const leaf = box(M['Sage foliage'], x + dx, dy, z + dz, 0.11, 0.29, 0.09);
+      const leaf = roundedBox(M[dx < 0 ? 'Deep foliage' : 'Sage foliage'], x + dx, dy, z + dz, 0.11, 0.29, 0.09, 0.043, soft);
       transform(leaf, { rotZ: a, about: [x + dx, dy, z + dz] });
     }
   }
-  plant(-4.18, 3.86);
+  plant(-4.225, 3.86);
+  cylinder(NA, 3.91, 0.32, 3.91, 0.070, 0.64, { seg: 10, res: 10 });
+  cylinder(M['Warm lamp'], 3.91, 0.50, 3.91, 0.072, 0.11, { seg: 10, res: 10 });
+  cylinder(IV, 3.91, 0.65, 3.91, 0.074, 0.035, { seg: 10, res: 10 });
   for (const [x, mat] of [[-0.78, TE], [-0.20, MI]]) {
     roundedBox(mat, x, 0.355, back - 0.18, 0.46, 0.71, 0.35, 0.035, soft);
     box(NA, x, 0.73, back - 0.18, 0.49, 0.065, 0.37);
