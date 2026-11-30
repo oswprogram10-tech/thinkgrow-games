@@ -86,7 +86,7 @@ function ribbon(material, base, tip, width, kind = 'lance', { normal = [0, 1, 0]
   if (Math.hypot(...side) < .1) side = unit(cross([0, 0, 1], axis));
   let n = unit(cross(axis, side));
   if (dot(n, normal) < 0) { side = mul(side, -1); n = mul(n, -1); }
-  const count = kind === 'heart' ? 16 : kind === 'palmate' || kind === 'lobed' ? 14 : 12;
+  const count = kind === 'heart' ? 16 : kind === 'palmate' || kind === 'lobed' ? 14 : kind === 'narrow' ? 6 : 12;
   const verts = [], uvs = [], faces = [], edgeTop = [], edgeBottom = [];
   const thick = thickness ?? Math.max(.0022, width * .10);
   const point = (a, top) => {
@@ -408,14 +408,14 @@ function foxglovePlant(spec, rng, wide) {
 }
 
 function columbinePlant(spec, rng, wide) {
-  const stems = wide ? 4 : 3, roots = basePoints(stems, wide, rng);
+  const stems = wide ? 5 : 4, roots = basePoints(stems, wide, rng);
   rosette([0, .018, 0], 6, spec, rng, wide, { length: .25, width: .105, rise: .13, shape: 'lobed' });
-  for (let i = 0; i < (wide ? 5 : 4); i++) palmLeaf(add([0, .018, 0], radial(rng() * TAU, .055 + rng() * .07, 0)), rng() * TAU, .30 + rng() * .08, .095, rng, spec, true);
+  for (let i = 0; i < (wide ? 4 : 4); i++) palmLeaf(add([0, .018, 0], radial(rng() * TAU, .055 + rng() * .07, 0)), rng() * TAU, .30 + rng() * .08, .095, rng, spec, true);
   for (let i = 0; i < stems; i++) {
     const base = roots[i], a = rng() * TAU, tip = add(base, radial(a, .08, .70 + rng() * .12));
     stem(base, tip, .0054, radial(a + .7, .012, .01), 0);
     const normal = unit([Math.cos(a) * .18, .72, .68 + Math.sin(a) * .16]);
-    flowerSpur(tip, .074 + rng() * .012, normal, 3, rng);
+    flowerSpur(tip, .098 + rng() * .008, normal, 3, rng);
     for (let j = 0; j < 2; j++) {
       const b = add(mix(base, tip, .35 + j * .16), radial(a + j * 1.4, .10, .04));
       ribbon(1, mix(base, tip, .31 + j * .14), b, .055, 'lobed', { arch: .015 });
