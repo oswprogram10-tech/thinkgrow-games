@@ -27,6 +27,7 @@ function matrix(node) {
 }
 const bounds = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
 const pieces = [];
+const components = [];
 function visit(index, parent) {
   const node = gltf.nodes[index], world = multiply(parent, matrix(node));
   for (const prim of gltf.meshes?.[node.mesh]?.primitives || []) {
@@ -46,6 +47,33 @@ function visit(index, parent) {
     }
     pieces.push({ node: node.name || index, material: gltf.materials?.[prim.material]?.name, points: accessor.count,
       min: local.min.map(v => +v.toFixed(4)), max: local.max.map(v => +v.toFixed(4)) });
+    if (process.argv.includes('--components')) {
+      const parents = Array.from({ length: accessor.count }, (_, i) => i), keys = new Map();
+      const root = i => parents[i] === i ? i : (parents[i] = root(parents[i]));
+      const join = (a, b) => { parents[root(a)] = root(b); };
+      const positions = [];
+      for (let i = 0; i < accessor.count; i++) {
+        const offset = (view.byteOffset || 0) + (accessor.byteOffset || 0) + i * stride;
+        const p = [0, 1, 2].map(k => binary.readFloatLE(offset + k * 4));
+        positions.push([0, 1, 2].map(k => world[k] * p[0] + world[4 + k] * p[1] + world[8 + k] * p[2] + world[12 + k]));
+        const key = p.map(v => v.toFixed(5)).join(',');
+        if (keys.has(key)) join(i, keys.get(key)); else keys.set(key, i);
+      }
+      const ia = gltf.accessors[prim.indices], iv = gltf.bufferViews[ia.bufferView];
+      const length = ia.componentType === 5125 ? 4 : 2;
+      const indices = Array.from({ length: ia.count }, (_, i) => length === 4
+        ? binary.readUInt32LE((iv.byteOffset || 0) + (ia.byteOffset || 0) + i * length)
+        : binary.readUInt16LE((iv.byteOffset || 0) + (ia.byteOffset || 0) + i * length));
+      for (let i = 0; i < indices.length; i += 3) { join(indices[i], indices[i + 1]); join(indices[i], indices[i + 2]); }
+      const groups = new Map();
+      positions.forEach((p, i) => {
+        const key = root(i);
+        if (!groups.has(key)) groups.set(key, { material: gltf.materials?.[prim.material]?.name, min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] });
+        const g = groups.get(key);
+        for (let k = 0; k < 3; k++) { g.min[k] = Math.min(g.min[k], p[k]); g.max[k] = Math.max(g.max[k], p[k]); }
+      });
+      components.push(...[...groups.values()].map(g => ({ material: g.material, min: g.min.map(v => +v.toFixed(4)), max: g.max.map(v => +v.toFixed(4)) })));
+    }
   }
   for (const child of node.children || []) visit(child, world);
 }
@@ -62,7 +90,8 @@ const result = { file, bytes: bytes.length, KB: +(bytes.length / 1024).toFixed(2
   textures: gltf.textures?.length || 0, images, bounds,
   size: { w: bounds.max[0] - bounds.min[0], d: bounds.max[2] - bounds.min[2], h: bounds.max[1] - bounds.min[1] },
   opaque: (gltf.materials || []).every(m => !m.alphaMode || m.alphaMode === 'OPAQUE'),
-  pieces: process.argv.includes('--pieces') ? pieces : undefined };
+  pieces: process.argv.includes('--pieces') ? pieces : undefined,
+  components: process.argv.includes('--components') ? components : undefined };
 console.log(JSON.stringify(result, null, 2));
 if (process.argv.includes('--strict')) {
   if (points > 10000 || bytes.length > 450 * 1024 || result.textures > 6) throw new Error('Town budget exceeded');
