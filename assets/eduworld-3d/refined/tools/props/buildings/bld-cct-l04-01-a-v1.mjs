@@ -126,6 +126,20 @@ export default async function make(row) {
   frontWindow(-2.45, [0, 112, 178, 160]);
   frontWindow(2.45, [186, 112, 178, 160]);
 
+  // The opaque glazing still gets a readable little rail exhibit: a shelf,
+  // carriage body, two wheels and a warm brass chimney sit just behind each
+  // illustrated pane at street distance.
+  function trainDisplay(x, accent) {
+    box(M.wood, x, 0.86, frontWall + 0.17, 1.30, 0.06, 0.05);
+    box(accent, x, 1.22, frontWall + 0.18, 1.05, 0.24, 0.035);
+    box(M.brass, x + 0.28, 1.40, frontWall + 0.20, 0.30, 0.08, 0.04);
+    box(M.dark, x - 0.24, 1.42, frontWall + 0.20, 0.16, 0.18, 0.04);
+    for (const dx of [-0.30, 0.30]) cylinder(M.ink, x + dx, 1.03, frontWall + 0.21, 0.10, 0.035, { axis: 'z', seg: 8, res: 0.1 });
+    cylinder(M.brass, x - 0.38, 1.53, frontWall + 0.20, 0.055, 0.15, { axis: 'y', seg: 8, res: 0.1 });
+    box(M.brass, x - 0.38, 1.61, frontWall + 0.20, 0.15, 0.035, 0.07);
+  }
+  trainDisplay(-2.45, M.teal); trainDisplay(2.45, M.sage);
+
   // Posters and a hanging banner give the plain porch a clear museum identity.
   box(M.wood, -3.55, 1.62, frontWall + 0.12, 0.62, 0.88, 0.08);
   pixel(M.atlas, -3.55, 1.62, frontWall + 0.17, 0.54, 0.78, '+z', [0, 288, 238, 102]);

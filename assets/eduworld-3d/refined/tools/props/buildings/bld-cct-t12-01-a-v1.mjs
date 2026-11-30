@@ -1,6 +1,6 @@
 // Neighbourhood ferry terminal: keep the original low hall, wide shallow hip
 // roof, recessed glass frontage and long covered boarding forecourt.
-import { box, roundedBox, cylinder, decal, allParts } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
 import {
   PALETTE as P, plasterTexture, roofTexture, concreteTexture,
   glassTexture, woodTexture, drawing,
@@ -184,13 +184,20 @@ export default async function make(row) {
   }
 
   // Signboard, boarding clock, wall-mounted route board and life-safety panel.
-  soft('navy', 0, 2.62, front + .14, 4.65, .48, .12, .025);
-  art('sign', 0, 2.62, front + .207, 4.50, .43);
+  // The sign is mounted on the street-facing canopy fascia so the roof cannot hide it.
+  soft('navy', 0, 2.245, 3.96, 4.65, .41, .12, .025);
+  art('sign', 0, 2.245, 4.027, 4.50, .37);
+  // Alternating enamel awning stripes continue along the two open ends of the fascia.
+  for (let i = 0; i < 6; i++) for (const side of [-1, 1]) {
+    const x = side * (2.50 + i * .37);
+    b(i % 2 ? 'ivory' : 'mint', x, 2.44, 4.025, .27, .12, .022);
+  }
   b('navy', -4.15, 1.55, front + .10, 1.00, 1.36, .09);
   art('board', -4.15, 1.55, front + .152, .91, 1.25);
   b('teal', 4.13, 1.60, front + .10, 1.18, .76, .08);
   art('route', 4.13, 1.60, front + .151, 1.10, .68);
-  art('plate', -.83, 2.22, front + .14, .48, .27);
+  // House-number-style plate beside the public doorway, mounted on the portal pier.
+  art('plate', -1.10, 1.92, 4.155, .48, .27);
   art('safety', 3.13, .70, front + .12, .85, .25);
   tube('navy', -4.55, 2.62, front + .22, .24, .08, 'z', 16);
   tube('ivory', -4.55, 2.62, front + .265, .205, .018, 'z', 16);
@@ -207,13 +214,18 @@ export default async function make(row) {
   for (const x of [-.405, .405]) {
     b('teal', x, 1.14, doorZ + .065, .77, 2.04, .05);
     decal(M.glass, x, 1.55, doorZ + .096, .66, 1.18, '+z');
-    b('ivory', x + (x < 0 ? .34 : -.34), 1.14, doorZ + .115, .05, 2.02, .04);
+    b('ivory', x + (x < 0 ? .34 : -.34), 1.14, doorZ + .075, .05, 2.02, .04);
     b('steel', x + (x < 0 ? .20 : -.20), 1.17, doorZ + .08, .025, .34, .025);
   }
   b('ivory', 0, 2.20, doorZ + .035, 1.70, .065, .05);
   b('concrete', 0, .08, ez - .08, 2.14, .16, .14);
   b('concrete', 0, .16, ez - .10, 1.88, .16, .10);
   b('dark', 0, .25, ez - .015, 1.28, .018, .025);
+  // Raised yellow tactile guidance bars lead across the sheltered apron to the entrance.
+  for (let i = 0; i < 7; i++) {
+    const z = 2.52 + i * .20;
+    b('butter', 0, .158, z, .46, .012, .038);
+  }
   // A small rain canopy and warm vestibule lamp over the entrance.
   b('teal', 0, 2.36, ez - .10, 2.05, .10, .20);
   for (const x of [-.78, .78]) b('steel', x, 2.22, ez - .12, .035, .25, .035);
@@ -254,10 +266,10 @@ export default async function make(row) {
     tube('wood', x, .57, 3.34, .025, .46, 'y', 8);
     for (let i = 0; i < 5; i++) {
       const a = i * Math.PI * 2 / 5;
-      const leaf = b(i % 2 ? 'mint' : 'sage', x + Math.cos(a) * .11, .64 + (i % 3) * .045,
-        3.34 + Math.sin(a) * .09, .20, .065, .10);
+      const lx = x + Math.cos(a) * .11, ly = .64 + (i % 3) * .045, lz = 3.34 + Math.sin(a) * .09;
+      const leaf = b(i % 2 ? 'mint' : 'sage', lx, ly, lz, .20, .065, .10);
       // Deliberately low, leaf-like splay: each tip remains within the canopy.
-      leaf.positions.forEach((_, j) => {});
+      transform(leaf, { rotY: i * 72, rotZ: i % 2 ? -16 : 16, about: [lx, ly, lz] });
     }
   }
 
@@ -328,7 +340,7 @@ export default async function make(row) {
     ],
     textures: [
       await plasterTexture(P.cream, { size: 256, seed: 27 }),
-      await roofTexture(P.navy, { size: 256, rows: 7, seed: 37 }),
+      await roofTexture(P.navy, { size: 256, rows: 5, seed: 37 }),
       await concreteTexture(P.warmGrey, { size: 128, joint: .7, seed: 47 }),
       await glassTexture({ tint: P.sky, curtain: P.ivory, seed: 57, size: 128 }),
       await signs(),

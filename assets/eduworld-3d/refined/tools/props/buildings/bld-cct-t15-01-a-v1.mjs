@@ -1,6 +1,6 @@
 // Cable-car lower terminal: retain the broad flat roof, raised barrel-roof
 // machinery hall and green street canopy, while making the station lived-in.
-import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import {
   PALETTE as P, WOODS, plasterTexture, concreteTexture, metalTexture,
   glassTexture, drawing,
@@ -8,7 +8,7 @@ import {
 
 const rgba = (c, k = 1) => [...c.map(v => v * k / 255), 1];
 const css = c => `rgb(${c.join(',')})`;
-const soft = { seg: 1, res: 0.12, uv: 1 };
+const soft = { seg: 1, res: 0.45, uv: 1 };
 
 function patch(mat, x, y, z, w, h, facing, region, tw = 512, th = 512) {
   const p = decal(mat, x, y, z, w, h, facing);
@@ -92,7 +92,7 @@ export default async function make(row) {
   // Exact catalog footprint and full-height barrel crown; the original is a
   // square, single-storey terminal beneath a very broad slate roof.
   box(CON, 0, 0.10, 0, W - 0.10, 0.20, D - 0.10, { uv: 1.5 });
-  box(WALL, 0, 1.47, 0.025, W - 0.42, 2.54, 7.82, { uv: 2.0, res: 0.95 });
+  box(WALL, 0, 1.47, 0.025, W - 0.42, 2.54, 7.82, { uv: 2.0, res: 1.30 });
   box(CON, 0, 0.32, 0.025, W - 0.38, 0.30, 7.88, { uv: 1.3 });
   box(IV, 0, 0.49, 0.025, W - 0.40, 0.045, 7.89);
   for (const x of [-3.72, 3.72]) box(IV, x, 1.56, 0.025, 0.12, 2.12, 7.42);
@@ -100,11 +100,11 @@ export default async function make(row) {
   // The broad original roof remains the main silhouette. Soft metal fascia
   // and a visible green leading edge make its overhang read from the street.
   box(ROOF, 0, 3.18, 0, W, 0.18, D, { uv: 1.5 });
-  for (const z of [-D / 2 + 0.03, D / 2 - 0.03]) {
-    box(NA, 0, 3.17, z, W - 0.05, 0.22, 0.075);
-    box(IV, 0, 3.285, z, W - 0.12, 0.035, 0.08);
+  for (const z of [-D / 2 + 0.05, D / 2 - 0.05]) {
+    box(NA, 0, 3.17, z, W - 0.05, 0.22, 0.05);
+    box(IV, 0, 3.285, z, W - 0.12, 0.035, 0.045);
   }
-  for (const x of [-W / 2 + 0.03, W / 2 - 0.03]) box(NA, x, 3.17, 0, 0.075, 0.22, D - 0.10);
+  for (const x of [-W / 2 + 0.05, W / 2 - 0.05]) box(NA, x, 3.17, 0, 0.10, 0.22, D - 0.10);
   box(MI, 0, 3.045, 3.80, W - 0.34, 0.12, 0.78, { uv: 1.2 });
   box(TE, 0, 3.09, 4.155, W - 0.42, 0.24, 0.10);
   box(BUT, 0, 3.221, 4.151, W - 0.52, 0.025, 0.025);
@@ -119,12 +119,12 @@ export default async function make(row) {
   // pale box with rounded blue-grey roof from the source model.
   const hallFront = 2.67, hallBack = -2.98, hallZ = (hallFront + hallBack) / 2;
   const hallDepth = hallFront - hallBack, hallWidth = 4.92;
-  box(WALL, 0, 3.71, hallZ, hallWidth, 0.92, hallDepth, { uv: 1.6, res: 0.55 });
+  box(WALL, 0, 3.71, hallZ, hallWidth, 0.92, hallDepth, { uv: 1.6, res: 0.80 });
   for (const z of [hallFront + 0.025, hallBack - 0.025]) {
     box(IV, 0, 3.27, z, hallWidth + 0.03, 0.10, 0.08);
     box(TE, 0, 4.17, z, hallWidth - 0.12, 0.075, 0.055);
   }
-  const radius = 2.39, eaveY = 4.10, crownY = 5.10, roofZ = hallZ, roofDepth = hallDepth + 0.16;
+  const radius = 2.39, eaveY = 4.10, crownY = 5.095, roofZ = hallZ, roofDepth = hallDepth + 0.16;
   const arch = x => eaveY + (crownY - eaveY) * Math.sqrt(Math.max(0, 1 - (x / radius) ** 2));
   const nPanels = 7;
   for (const side of [-1, 1]) for (let i = 0; i < nPanels; i++) {
@@ -142,37 +142,50 @@ export default async function make(row) {
     }
   }
   roundedBox(NA, 0, 5.115, roofZ, 0.12, 0.05, roofDepth - 0.08, 0.02, soft);
-  // Curved end infill follows the arc in short, deliberate steps.
-  for (const z of [hallFront + 0.055, hallBack - 0.055]) for (let i = 0; i < 7; i++) {
-    const x = -2.10 + i * 0.70, top = arch(Math.min(radius, Math.abs(x) + 0.34)) - 0.07;
-    const bottom = 4.12, height = Math.max(0.12, top - bottom);
-    box(WALL, x, bottom + height / 2, z, 0.70, height, 0.07);
+  // Solid end infill follows the barrel curve instead of a chunky sawtooth.
+  function curvedEnd(z, sign) {
+    const positions = [], normals = [], uvs = [], indices = [], slices = 16, bottom = 4.12;
+    for (let i = 0; i < slices; i++) {
+      const xa = -radius + (2 * radius * i) / slices, xb = -radius + (2 * radius * (i + 1)) / slices;
+      const ya = Math.max(bottom, arch(xa) - 0.055), yb = Math.max(bottom, arch(xb) - 0.055);
+      const corners = [[xa, bottom], [xb, bottom], [xb, yb], [xa, ya]];
+      const base = positions.length / 3;
+      for (const [x, y] of corners) {
+        positions.push(x, y, z); normals.push(0, 0, sign); uvs.push(x / 1.6, y / 1.6);
+      }
+      indices.push(...(sign > 0 ? [base, base + 1, base + 2, base, base + 2, base + 3]
+        : [base, base + 2, base + 1, base, base + 3, base + 2]));
+    }
+    allParts().push({ material: WALL, positions, normals, uvs, indices,
+      box: { min: [-radius, bottom, z], max: [radius, crownY, z] } });
   }
+  curvedEnd(hallFront + 0.055, 1);
+  curvedEnd(hallBack - 0.055, -1);
 
   // Large readable front station sign and the glazed public entrance.
   box(NA, 0, 2.73, 4.005, 5.10, 0.62, 0.12);
   patch(SIGN, 0, 2.73, 4.072, 4.94, 0.49, '+z', [0, 0, 512, 104]);
-  box(NA, 0, 1.19, 4.015, 1.48, 2.24, 0.13);
-  box(TE, 0, 1.18, 4.075, 1.34, 2.12, 0.06);
-  decal(GLASS, 0, 1.49, 4.108, 1.15, 1.37, '+z');
-  box(IV, 0, 1.49, 4.147, 0.045, 1.38, 0.035);
-  box(IV, 0, 0.39, 4.146, 1.20, 0.36, 0.035);
-  box(IV, 0, 2.25, 4.143, 1.45, 0.075, 0.065);
-  for (const x of [-0.69, 0.69]) box(IV, x, 1.19, 4.145, 0.055, 2.15, 0.06);
+  box(NA, 0, 1.19, 4.255, 1.48, 2.24, 0.13);
+  box(TE, 0, 1.18, 4.315, 1.34, 2.12, 0.06);
+  decal(GLASS, 0, 1.49, row.entrance.z, 1.15, 1.37, '+z');
+  box(IV, 0, 1.49, 4.345, 0.045, 1.38, 0.035);
+  box(IV, 0, 0.39, 4.344, 1.20, 0.36, 0.035);
+  box(IV, 0, 2.25, 4.341, 1.45, 0.075, 0.065);
+  for (const x of [-0.69, 0.69]) box(IV, x, 1.19, 4.343, 0.055, 2.15, 0.06);
   for (const x of [-0.30, 0.30]) {
-    box(BR, x, 1.24, 4.177, 0.027, 0.36, 0.035);
-    box(BR, x, 1.43, 4.177, 0.08, 0.025, 0.04);
+    box(BR, x, 1.24, 4.367, 0.027, 0.36, 0.012);
+    box(BR, x, 1.43, 4.367, 0.08, 0.025, 0.012);
   }
-  patch(SIGN, 0, 1.96, 4.116, 0.50, 0.17, '+z', [4, 110, 158, 80]);
+  patch(SIGN, 0, 1.96, 4.371, 0.50, 0.17, '+z', [4, 110, 158, 80]);
   // The public approach sits just under the original roof edge; each tread
   // touches the next and ends at the catalog entrance approach.
-  box(CON, 0, 0.08, 4.085, 1.66, 0.16, 0.28);
-  box(IV, 0, 0.18, 4.105, 1.48, 0.08, 0.22);
-  box(NA, 0, 0.025, 4.102, 0.92, 0.025, 0.19);
-  for (const x of [-0.40, -0.20, 0, 0.20, 0.40]) box(ST, x, 0.040, 4.102, 0.025, 0.008, 0.15);
-  box(IV, -0.96, 2.12, 4.068, 0.15, 0.25, 0.13);
-  roundedBox(LAMP, -0.96, 2.12, 4.141, 0.085, 0.16, 0.035, 0.015, soft);
-  patch(SIGN, 0.99, 2.15, 4.075, 0.42, 0.30, '+z', [263, 202, 114, 132]);
+  box(CON, 0, 0.08, 4.28, 1.66, 0.16, 0.28);
+  box(IV, 0, 0.18, 4.30, 1.48, 0.08, 0.22);
+  box(NA, 0, 0.025, 4.297, 0.92, 0.025, 0.19);
+  for (const x of [-0.40, -0.20, 0, 0.20, 0.40]) box(ST, x, 0.040, 4.297, 0.025, 0.008, 0.15);
+  box(IV, -0.96, 2.12, 4.33, 0.15, 0.25, 0.07);
+  roundedBox(LAMP, -0.96, 2.12, 4.367, 0.085, 0.16, 0.02, 0.009, soft);
+  patch(SIGN, 0.99, 2.15, 4.37, 0.42, 0.30, '+z', [263, 202, 114, 132]);
 
   // Ticket counter and waiting-room views: framed, opaque glazing with
   // illustrated interior details visible in the game's standard renderer.
@@ -217,6 +230,8 @@ export default async function make(row) {
   box(TE, 0.25, 1.17, -3.978, 0.97, 1.98, 0.06);
   decal(GLASS, 0.25, 1.48, -4.012, 0.78, 1.28, '-z');
   box(BR, 0.56, 1.20, -4.045, 0.03, 0.30, 0.035);
+  box(CON, 0.25, 0.08, -4.04, 1.30, 0.16, 0.26);
+  box(IV, 0.25, 0.18, -4.055, 1.16, 0.08, 0.20);
   patch(SIGN, -2.75, 2.14, -3.976, 1.22, 0.54, '-z', [0, 202, 251, 132]);
 
   // Utility drains connect the broad roof gutter to ground-level shoes.
