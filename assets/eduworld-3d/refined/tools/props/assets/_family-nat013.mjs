@@ -10,27 +10,27 @@ const green = (t, k) => saturate(shade(mix(P.sage, P.teal, t), k), 2.35);
 const TAU = Math.PI * 2;
 const SPECIES = [
   { key: 'miscanthus-sinensis', name: '억새', leaf: green(.28, .71), bloom: mix(P.sand, P.blush, .16),
-    width: .025, lift: 1.04, reach: .47, droop: .25, length: .25, radius: .025, bend: .085, kind: 'feather', lean: .15, phase: .3, spread: 1.0 },
+    width: .014, lift: 1.04, reach: .47, droop: .25, length: .25, radius: .025, bend: .085, kind: 'feather', lean: .15, phase: .3, spread: 1.0 },
   { key: 'miscanthus-sacchariflorus', name: '물억새', leaf: green(.42, .68), bloom: mix(P.cream, P.sage, .10),
-    width: .021, lift: 1.10, reach: .43, droop: .22, length: .27, radius: .028, bend: .065, kind: 'feather', lean: .12, phase: 1.1, spread: 1.2 },
+    width: .012, lift: 1.10, reach: .43, droop: .22, length: .27, radius: .028, bend: .065, kind: 'feather', lean: .12, phase: 1.1, spread: 1.2 },
   { key: 'miscanthus-floridulus', name: '큰억새', leaf: green(.12, .65), bloom: mix(P.sand, P.peach, .20),
-    width: .036, lift: 1.16, reach: .46, droop: .18, length: .28, radius: .029, bend: .045, kind: 'feather', lean: .09, phase: 2.4, spread: .9 },
+    width: .020, lift: 1.10, reach: .46, droop: .18, length: .28, radius: .029, bend: .045, kind: 'feather', lean: .09, phase: 2.4, spread: .9 },
   { key: 'miscanthus-nepalensis', name: '네팔억새', leaf: green(.25, .77), bloom: shade(mix(P.brass, P.butter, .30), .94),
-    width: .016, lift: .85, reach: .52, droop: .30, length: .26, radius: .024, bend: .17, kind: 'pendant', lean: .21, phase: 1.7, spread: .85 },
+    width: .010, lift: .85, reach: .52, droop: .30, length: .26, radius: .024, bend: .17, kind: 'pendant', lean: .21, phase: 1.7, spread: .85 },
   { key: 'miscanthus-x-giganteus', name: '자이언트미스칸투스', leaf: green(.35, .63), bloom: mix(P.sand, P.cream, .30),
-    width: .040, lift: 1.20, reach: .44, droop: .14, length: .23, radius: .023, bend: .055, kind: 'feather', lean: .065, phase: .6, spread: 1.05, culmLeaves: 7 },
+    width: .022, lift: 1.11, reach: .44, droop: .14, length: .23, radius: .023, bend: .055, kind: 'feather', lean: .065, phase: .6, spread: 1.05, culmLeaves: 7 },
   { key: 'calamagrostis-brachytricha', name: '칼라마그로스티스 브라키트리카', leaf: green(.18, .73), bloom: mix(P.blush, P.sand, .20),
-    width: .021, lift: .77, reach: .46, droop: .26, length: .29, radius: .040, bend: .045, kind: 'cloud', lean: .11, phase: 2.9, spread: .93 },
+    width: .012, lift: .77, reach: .46, droop: .26, length: .29, radius: .040, bend: .045, kind: 'cloud', lean: .11, phase: 2.9, spread: .93 },
   { key: 'calamagrostis-x-acutiflora', name: '칼라마그로스티스 아쿠티플로라', leaf: green(.06, .69), bloom: mix(P.brass, P.sand, .55),
-    width: .015, lift: .84, reach: .37, droop: .12, length: .33, radius: .013, bend: .014, kind: 'spire', lean: .045, phase: 1.3, spread: .82 },
+    width: .009, lift: .84, reach: .37, droop: .12, length: .33, radius: .013, bend: .014, kind: 'spire', lean: .045, phase: 1.3, spread: .82 },
   { key: 'calamagrostis-epigejos', name: '칼라마그로스티스 에피게이오스', leaf: green(.46, .69), bloom: mix(P.clay, P.sand, .67),
-    width: .026, lift: .83, reach: .51, droop: .23, length: .25, radius: .026, bend: .035, kind: 'open', lean: .14, phase: 2.0, spread: 1.18 },
+    width: .014, lift: .83, reach: .51, droop: .23, length: .25, radius: .026, bend: .035, kind: 'open', lean: .14, phase: 2.0, spread: 1.18 },
   { key: 'cenchrus-alopecuroides', name: '수크령', leaf: green(.08, .72), bloom: mix(P.brass, P.sand, .55),
-    width: .016, lift: .73, reach: .56, droop: .34, length: .22, radius: .031, bend: .060, kind: 'tail', lean: .25, phase: .8, spread: .95 },
+    width: .010, lift: .73, reach: .56, droop: .34, length: .22, radius: .031, bend: .060, kind: 'tail', lean: .25, phase: .8, spread: .95 },
   { key: 'cenchrus-setaceus', name: '퍼플파운틴그라스', leaf: saturate(shade(mix(P.blush, P.navy, .35), .55), 3.2), bloom: saturate(shade(mix(P.lilac, P.blush, .30), .87), 1.5),
-    width: .021, lift: .80, reach: .59, droop: .40, length: .27, radius: .026, bend: .13, kind: 'tail', lean: .28, phase: 2.6, spread: 1.13 },
+    width: .012, lift: .80, reach: .59, droop: .40, length: .27, radius: .026, bend: .13, kind: 'tail', lean: .28, phase: 2.6, spread: 1.13 },
   { key: 'cenchrus-orientalis', name: '오리엔탈파운틴그라스', leaf: green(.35, .78), bloom: mix(P.blush, P.cream, .48),
-    width: .012, lift: .68, reach: .57, droop: .35, length: .24, radius: .039, bend: .11, kind: 'tail', lean: .24, phase: 1.9, spread: .88 },
+    width: .008, lift: .68, reach: .57, droop: .35, length: .24, radius: .039, bend: .11, kind: 'tail', lean: .24, phase: 1.9, spread: .88 },
 ];
 
 const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -113,7 +113,7 @@ function head(start, angle, spec, scale, rng, index) {
   const branches = tail || spec.culmLeaves ? 5 : 6;
   for (let j = 0; j < branches; j++) {
     const t = .12 + j / (branches - 1) * .65, side = j % 2 ? 1 : -1;
-    const a = angle + (tail ? j * 2.399963 : side * 1.35) + (rng() - .5) * .55;
+    const a = angle + (pendant ? side * 1.35 : j * 2.399963) + (rng() - .5) * .55;
     const base = point(t), extent = radius * (tail ? 1.55 : spire ? 1.05 : pendant ? 1.10 : spec.kind === 'open' ? 2.5 : 2.05) * (1 - t * .55);
     const up = length * (tail ? .19 : pendant ? -.40 : .44) * (1 - .3 * t);
     const path = [base, add(base, polar(a, extent * .48, up * .24)), add(base, polar(a, extent * .83, up * .51)), add(base, polar(a, extent, up * .78)), add(base, polar(a, extent * 1.05, up))];

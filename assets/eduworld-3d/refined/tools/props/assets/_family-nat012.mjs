@@ -67,13 +67,13 @@ const SPECIES = {
     kind: 'low-grass', leaf: mix(P.sage, P.mint, .26), fresh: mix(P.mint, P.sage, .12), stem: mix(P.sage, P.teal, .15),
     head: mix(P.sand, P.sage, .28), headAlt: mix(P.butter, P.sage, .22), phase: 1.71,
     stalks: 0, rays: 0, bractLength: 0, bractWidth: 0, lift: .44, drop: .16, spread: .18, headSize: .008,
-    leafCount: 18, leafLength: .19, leafWidth: .010, leafLift: .72, leafDrop: .28, habit: 'needle',
+    leafCount: 18, leafLength: .19, leafWidth: .020, leafLift: .72, leafDrop: .28, habit: 'needle',
   },
   'eleocharis-parvula': {
     kind: 'low-grass', leaf: mix(P.mint, P.sage, .10), fresh: mix(P.mint, P.teal, .08), stem: mix(P.sage, P.mint, .10),
     head: mix(P.butter, P.sage, .22), headAlt: mix(P.cream, P.sage, .18), phase: 2.58,
     stalks: 0, rays: 0, bractLength: 0, bractWidth: 0, lift: .38, drop: .20, spread: .16, headSize: .006,
-    leafCount: 22, leafLength: .15, leafWidth: .0085, leafLift: .68, leafDrop: .30, habit: 'hairgrass',
+    leafCount: 24, leafLength: .15, leafWidth: .016, leafLift: .68, leafDrop: .30, habit: 'hairgrass',
   },
   'eleocharis-dulcis': {
     kind: 'spike', leaf: mix(P.teal, P.sage, .08), fresh: mix(P.mint, P.teal, .11), stem: mix(P.teal, P.navy, .05),
@@ -254,7 +254,7 @@ function makeLowGrass(spec, roots, rng, wide) {
     const count = spec.leafCount + (wide ? 1 : 0);
     for (let i = 0; i < count; i++) {
       const a = spec.phase + i * 2.399963 + (rng() - .5) * .36, base = add(root, [(rng() - .5) * .018, .004, (rng() - .5) * .018]);
-      blade(i % 5 === 0 ? 1 : 0, base, a, spec.leafLength * (.82 + rng() * .35) * (wide ? 1.05 : 1), spec.leafWidth * (.86 + rng() * .25), spec.leafLift + (rng() - .5) * .12, spec.leafDrop + rng() * .09, { narrow: true });
+      blade(i % 5 === 0 ? 1 : 0, base, a, spec.leafLength * (.82 + rng() * .35) * (wide ? 1.05 : 1), spec.leafWidth * (.86 + rng() * .25), spec.leafLift + (rng() - .5) * .12, spec.leafDrop + rng() * .09, { narrow: false });
     }
     if (spec.headSize > .007) {
       const a = spec.phase + rng() * TAU, tip = add(root, [Math.cos(a) * .04, spec.leafLength * 1.05, Math.sin(a) * .04]);
@@ -308,7 +308,7 @@ export default async function make(row) {
   if (points > 2500) throw new Error(`${row.short}: ${points} points exceeds 2500`);
   fitToCatalog(row, parts);
   const foliage = pigment(spec.leaf, 1.48, 1.02), fresh = pigment(spec.fresh, 1.35, 1.05), stem = pigment(spec.stem, 1.38, .94);
-  const head = pigment(spec.head, 1.42, .96), headAlt = pigment(spec.headAlt, 1.34, .94);
+  const head = pigment(spec.head, 1.28, .92), headAlt = pigment(spec.headAlt, 1.24, .90);
   return {
     materials: [
       { name: `${key} mature leaves`, texture: 0, color: foliage },
