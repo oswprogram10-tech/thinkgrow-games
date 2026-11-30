@@ -26,4 +26,7 @@ const report = { bytes: bytes.length, KB: +(bytes.length / 1024).toFixed(2), poi
   min, max, size: { w: max[0] - min[0], d: max[2] - min[2], h: max[1] - min[1] },
   textures, opaque: gltf.materials.every((m) => !m.alphaMode || m.alphaMode === 'OPAQUE'), finite };
 console.log(JSON.stringify(report, null, 2));
-if (pointCount > 10000 || bytes.length > 450 * 1024 || textures.length > 6 || !finite || !report.opaque) process.exitCode = 1;
+const exactBounds = min.every((n, i) => Math.abs(n - [-6.487 / 2, 0, -5.0515 / 2][i]) < .00001)
+  && max.every((n, i) => Math.abs(n - [6.487 / 2, 5.7183, 5.0515 / 2][i]) < .00001);
+const textureSizes = textures.every((t, i) => Math.max(t.width, t.height) <= (i === 5 ? 512 : 256));
+if (pointCount > 10000 || bytes.length > 450 * 1024 || textures.length > 6 || !finite || !report.opaque || !exactBounds || !textureSizes) process.exitCode = 1;

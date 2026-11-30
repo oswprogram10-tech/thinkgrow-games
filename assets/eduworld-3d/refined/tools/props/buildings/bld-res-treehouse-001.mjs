@@ -25,7 +25,7 @@ export default async function make(row) {
   const GLASS = mat('Opaque reflected sky glass', null, 4);
   const ART = mat('Korean signs and reading room', null, 5);
   const CREAM = mat('Ivory window joinery', PALETTE.ivory);
-  const SAGE = mat('Sage foliage', PALETTE.sage);
+  const SAGE = mat('Sage foliage with leafy grain', null, 5);
   const TEAL = mat('Deep teal foliage', PALETTE.teal);
   const DARK = mat('Charcoal ironwork', PALETTE.charcoal);
   const STONE = mat('Warm stone edging', PALETTE.warmGrey);
@@ -36,9 +36,10 @@ export default async function make(row) {
   const NAVY = mat('Navy utilities', PALETTE.navy);
   const STEEL = mat('Painted utility steel', PALETTE.steel);
   const BUTTER = mat('Warm porch light', PALETTE.butter);
-  const LEAF = mat('Living sage leaves', PALETTE.sage.map(v => v * 0.78));
-  const LEAF_DARK = mat('Canopy leaf shadows', PALETTE.sage.map(v => v * 0.65));
-  const LEAF_LIGHT = mat('Canopy sunlit leaves', PALETTE.sage.map(v => v * 0.91));
+  const LEAF = mat('Living green leaves', null, 5);
+  const LEAF_DARK = mat('Canopy green leaf shadows', PALETTE.sage, 5);
+  const LEAF_LIGHT = mat('Canopy sunlit sage leaves', PALETTE.ivory, 5);
+  const BARREL_LID = mat('Dark sage rain barrel cover', PALETTE.sage.map(v => v * 0.65));
   const rounded = (m, x, y, z, w, h, d, r = 0.025) =>
     roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 10, uv: 1.2 });
   const cyl = (m, x, y, z, r, h, options = {}) => {
@@ -72,7 +73,9 @@ export default async function make(row) {
         const dx = Math.sin(t) * Math.cos(a) * wave, dy = Math.cos(t), dz = Math.sin(t) * Math.sin(a) * wave;
         P.push(x + dx * rx, y + dy * ry, z + dz * rz);
         const n = [dx / rx, dy / ry, dz / rz], l = Math.hypot(...n);
-        N.push(...n.map(v => v / l)); U.push(i / sides, j / rings);
+        N.push(...n.map(v => v / l));
+        // Leaf swatches share the sign atlas, keeping the six-texture budget.
+        U.push((1 + i / sides * 62) / 256, (219 + j / rings * 36) / 256);
         if (i < sides && j < rings) {
           const k = j * (sides + 1) + i;
           I.push(k, k + 1, k + sides + 1, k + 1, k + sides + 2, k + sides + 1);
@@ -97,7 +100,7 @@ export default async function make(row) {
     rounded(BARK, 0, 0, -0.022, w + 0.16, h + 0.16, 0.11);
     decal(GLASS, 0, 0, 0.039, w, h, '+z');
     // The lower half depicts the room beyond the opaque reflected glass.
-    art(0, -h * 0.15, 0.041, w * 0.76, h * 0.54, '+z', [0, 154, 256, 102]);
+    art(0, -h * 0.15, 0.041, w * 0.76, h * 0.54, '+z', [0, 154, 256, 62]);
     for (const s of [-1, 1]) {
       box(CREAM, s * (w / 2 + 0.019), 0, 0.062, 0.065, h + 0.12, 0.07);
       box(CREAM, 0, s * (h / 2 + 0.019), 0.062, w + 0.11, 0.065, 0.07);
@@ -207,7 +210,7 @@ export default async function make(row) {
   // A covered rain barrel makes the treehouse's water collection legible.
   cyl(TEAL, -1.78, 0.505, -1.91, 0.22, 0.53, { seg: 12 });
   for (const y of [0.31, 0.70]) cyl(DARK, -1.78, y, -1.91, 0.227, 0.025, { seg: 12 });
-  cyl(LEAF_DARK, -1.78, 0.79, -1.91, 0.24, 0.055, { seg: 12 });
+  cyl(BARREL_LID, -1.78, 0.79, -1.91, 0.24, 0.055, { seg: 12 });
   beam(BRASS, [-1.78, 0.39, -2.11], [-1.78, 0.39, -2.19], 0.024, 6);
   rounded(STEEL, 0.01, 1.86, -1.76, 0.62, 0.39, 0.33, 0.035);
   for (const x of [-0.22, 0.24]) {
@@ -260,16 +263,19 @@ export default async function make(row) {
   art(1.36, 1.31, 1.774, 0.27, 0.13, '+z', [176, 84, 80, 62]);
 
   // Tiered broad foliage follows the original outline, with rounded overlapping leaf masses.
-  leaf(LEAF_DARK, -0.76, 4.46, -0.16, 1.10, 0.36, 1.02, 2);
-  leaf(LEAF, -1.48, 4.49, -0.28, 0.58, 0.38, 0.62, 4);
-  leaf(LEAF, -0.08, 4.48, -0.29, 0.58, 0.39, 0.60, 2);
-  leaf(LEAF_DARK, -0.77, 4.43, 0.55, 0.70, 0.34, 0.52, 1);
-  leaf(LEAF, -0.85, 4.53, -0.88, 0.71, 0.35, 0.49, 3);
+  // A visible brown neck and forks connect the crown to the tree through the cabin.
+  beam(BARK, [-0.76, 4.12, -0.16], [-1.32, 4.48, 0.08], 0.10);
+  beam(BARK, [-0.76, 4.12, -0.16], [-0.14, 4.49, -0.05], 0.10);
+  leaf(LEAF_DARK, -0.76, 4.60, -0.16, 1.10, 0.36, 1.02, 2);
+  leaf(LEAF, -1.48, 4.60, -0.28, 0.58, 0.38, 0.62, 4);
+  leaf(LEAF, -0.08, 4.60, -0.29, 0.58, 0.39, 0.60, 2);
+  leaf(LEAF_DARK, -0.77, 4.58, 0.55, 0.70, 0.34, 0.52, 1);
+  leaf(LEAF, -0.85, 4.64, -0.88, 0.71, 0.35, 0.49, 3);
   leaf(LEAF, -0.83, 4.96, -0.19, 0.90, 0.39, 0.86, 1);
   leaf(LEAF_LIGHT, -1.30, 4.96, 0.23, 0.47, 0.31, 0.47, 2);
   leaf(LEAF_LIGHT, -0.26, 5.00, 0.06, 0.47, 0.35, 0.47, 3);
   leaf(LEAF_LIGHT, -0.76, 5.23, -0.18, 0.63, 0.25, 0.62, 4);
-  cyl(BARK, -0.76, 5.50, -0.16, 0.32, 0.52, { seg: 12 });
+  cyl(BARK, -0.76, 5.07, -0.16, 0.32, 1.38, { seg: 12 });
   cyl(OAK, -0.76, 5.766, -0.16, 0.33, 0.025, { seg: 12 });
   // Original brass weather indicator; its top establishes the exact 5.92 m height.
   cyl(BRASS, -0.76, 5.835, -0.16, 0.019, 0.17, { seg: 6 });
@@ -284,6 +290,11 @@ export default async function make(row) {
 function atlas() {
   const hex = name => '#' + PALETTE[name].map(v => v.toString(16).padStart(2, '0')).join('');
   const p = Object.fromEntries(Object.keys(PALETTE).map(k => [k, hex(k)]));
+  const forest = PALETTE.sage.map((v, k) => Math.round(v * [0.44, 0.68, 0.44][k]));
+  const leaves = Array.from({ length: 4 }, (_, tile) =>
+    [[9, 9, -28], [28, 5, 24], [48, 11, -35], [16, 28, 32], [39, 28, -25], [59, 33, 30]]
+      .map(([x, y, angle], i) => `<g transform="translate(${tile * 64 + x} ${218 + y}) rotate(${angle})"><ellipse rx="9" ry="4.5" fill="${i % 2 ? p.sage : p.teal}" opacity="${i % 2 ? '.68' : '.34'}"/><path d="M-7 0H7" stroke="${p.sage}" stroke-width=".8" opacity=".55"/></g>`).join('')
+  ).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
     <rect width="256" height="256" fill="${p.ivory}"/>
     <rect x="2" y="2" width="252" height="76" rx="10" fill="${p.cream}" stroke="${p.teal}" stroke-width="4"/>
@@ -295,6 +306,7 @@ function atlas() {
     <path d="M125 94l9 15-8-2-4 7-8-5 8-1z M149 123h-17l5-5-4-7 8-4-2 8z M111 129l8-14 2 7 8 0v9l-6-5-4 8z" fill="${p.teal}"/>
     <rect x="177" y="85" width="78" height="60" rx="5" fill="${p.cream}"/>
     <text x="216" y="125" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="30" fill="${p.charcoal}">우편</text>
+    <g transform="translate(0 154) scale(1 ${62 / 102}) translate(0 -154)">
     <rect x="0" y="154" width="256" height="102" fill="${p.sky}"/>
     <rect x="25" y="177" width="206" height="79" fill="${p.sand}"/>
     <path d="M0 154h40l-8 102H0z M256 154h-40l8 102h32z" fill="${p.ivory}"/>
@@ -313,5 +325,8 @@ function atlas() {
     <rect x="55" y="224" width="16" height="18" rx="3" fill="${p.clay}"/>
     <path d="M63 225v-25m0 13l-11-10m11 16l12-12" stroke="${p.teal}" stroke-width="5"/>
     <path d="M35 159l150 95 M76 156l145 94" stroke="${p.white}" stroke-width="5" opacity=".25"/>
+    </g>
+    <rect x="0" y="218" width="256" height="38" fill="rgb(${forest})"/>
+    ${leaves}
   </svg>`;
 }

@@ -263,6 +263,12 @@ export default async function make(row) {
   box(METAL, 1.98, .43, 2.045, .17, .06, .025);
   box(M['timber'], .95, .38, 2.42, .72, .07, .24);
   for (const x of [.68, 1.22]) box(METAL, x, .20, 2.42, .045, .33, .19);
+  // Two small grounded delivery cartons make the shop's service role visible at street level.
+  for (const x of [1.28, 1.68]) {
+    box(M['timber'], x, .17, 2.40, .29, .26, .27);
+    box(TRIM, x, .315, 2.40, .33, .035, .30);
+    crop(ATLAS, x, .18, 2.542, .18, .09, '+z', [64, 224, 64, 32]);
+  }
   // Two terracotta pots with low, broad leaves; their bases touch the paving.
   for (const x of [-2.53, 2.53]) {
     cylinder(M['plant pot'], x, .15, 2.42, .13, .30, { seg: 10, res: 8 });

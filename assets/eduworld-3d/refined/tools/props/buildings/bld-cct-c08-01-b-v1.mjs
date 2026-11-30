@@ -46,7 +46,9 @@ async function salonRooms() {
     <g fill="${c.steel}" transform="translate(48 208)"><path id="blade" d="M0-5C-35-38-38 1-7 9L0 0Z"/><use href="#blade" transform="rotate(120)"/><use href="#blade" transform="rotate(240)"/></g>
     <g fill="none" stroke="${c.steel}" stroke-width="1.5"><circle cx="48" cy="208" r="12"/><circle cx="48" cy="208" r="22"/><circle cx="48" cy="208" r="31"/><path d="M10 208H86M48 170V246"/></g><circle cx="48" cy="208" r="5" fill="${c.warmGrey}"/>
     <path d="M96 181H119M96 188H119M96 195H119M96 202H119M96 209H119M96 216H119M96 223H119M96 230H119" stroke="${c.charcoal}" stroke-width="3"/>
-    <rect x="128" y="160" width="128" height="96" fill="${c.ivory}"/><text x="192" y="194" font-family="${FONT}" font-size="23" text-anchor="middle" fill="${c.teal}">살랑</text><text x="192" y="219" font-family="${FONT}" font-size="13" text-anchor="middle" fill="${c.charcoal}">10:00 - 19:00</text><text x="192" y="240" font-family="${FONT}" font-size="12" text-anchor="middle" fill="${c.charcoal}">화요일 휴무</text>
+    <rect x="128" y="160" width="128" height="96" fill="${c.ivory}"/><text x="184" y="194" font-family="${FONT}" font-size="23" text-anchor="middle" fill="${c.teal}">살랑</text><text x="184" y="219" font-family="${FONT}" font-size="13" text-anchor="middle" fill="${c.charcoal}">10:00 - 19:00</text><text x="184" y="240" font-family="${FONT}" font-size="12" text-anchor="middle" fill="${c.charcoal}">화요일 휴무</text>
+    <defs><pattern id="salonPole" width="16" height="24" patternUnits="userSpaceOnUse"><rect width="16" height="24" fill="${c.ivory}"/><path d="M-8-6L24 10M-8 18L24 34" stroke="${c.clay}" stroke-width="7"/><path d="M-8 6L24 22" stroke="${c.navy}" stroke-width="5"/></pattern></defs>
+    <rect x="240" y="160" width="16" height="96" fill="url(#salonPole)"/>
   </svg>`, 256, 256);
 }
 
@@ -55,6 +57,7 @@ async function salonSigns() {
   const scissors = `<g fill="none" stroke="${cream}" stroke-width="5" stroke-linecap="round"><circle cx="-12" cy="15" r="8"/><circle cx="12" cy="15" r="8"/><path d="M-8 9L17-23M8 9L-17-23"/></g><circle r="3" fill="${gold}"/>`;
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
     <rect width="512" height="256" fill="${green}"/>
+    <rect width="512" height="96" fill="${ink(P.navy)}"/>
     <rect x="5" y="5" width="502" height="86" rx="9" fill="none" stroke="${gold}" stroke-width="3"/>
     <g transform="translate(53 45)">${scissors}</g>
     <text x="302" y="59" font-family="${FONT}" font-size="53" font-weight="bold" fill="${cream}" text-anchor="middle">살랑 미용실</text>
@@ -184,7 +187,7 @@ export default async function make(row) {
   entry.b(M.brass, 0, -0.05, 0.113, 0.64, 0.034, 0.035);
   for (const s of [-1, 1]) entry.b(M.brass, s * 0.27, -0.05, 0.078, 0.025, 0.07, 0.07);
   entry.d(SIGN, 0, 0.42, 0.012, 0.56, 0.24, [186, 107, 157, 66, 512, 256]);
-  entry.d(ROOM, 0, -0.59, 0.076, 0.4, 0.3, [129, 161, 126, 94, 256, 256]);
+  entry.d(ROOM, 0, -0.59, 0.076, 0.4, 0.3, [129, 161, 110, 94, 256, 256]);
   roundedBox(M.warmGrey, ex, 0.04, porchFront - 0.17, 1.24, 0.08, 0.34, 0.02, soft);
   roundedBox(M.ivory, ex, 0.12, ez + 0.11, 1.15, 0.08, 0.28, 0.02, soft);
   B(M.charcoal, ex, 0.164, ez + 0.12, 0.83, 0.008, 0.23);
@@ -252,13 +255,18 @@ export default async function make(row) {
   plant(2.23, 1.91, 0.19, 0.79);
   plant(-2.45, -2.19, 0.13, 0.51);
 
-  // A compact striped salon pole sits on a real foot beside the left planter.
-  // Its alternating bands keep the service legible at street distance without a new texture.
+  // A freestanding salon pole has a striped barrel mapped to a spare strip of the room atlas.
+  // The stem and caps meet the barrel, and its square foot rests on the pavement.
   const poleX = -2.54, poleZ = 2.18;
   B(M.brass, poleX, 0.04, poleZ, 0.2, 0.08, 0.2);
-  C(M.charcoal, poleX, 0.52, poleZ, 0.055, 0.9, { seg: 8, res: 99 });
-  for (const [y, mat] of [[0.30, M.teal], [0.52, M.ivory], [0.74, M.clay]]) C(mat, poleX, y, poleZ, 0.061, 0.12, { seg: 8, res: 99, caps: false });
-  C(M.brass, poleX, 1.02, poleZ, 0.09, 0.06, { seg: 8, res: 99 });
+  C(M.charcoal, poleX, 0.40, poleZ, 0.035, 0.64);
+  C(M.brass, poleX, 0.74, poleZ, 0.105, 0.06);
+  const barrel = C(ROOM, poleX, 1.115, poleZ, 0.09, 0.69, { seg: 12, caps: false });
+  for (let i = 0; i < barrel.uvs.length / 2; i++) {
+    barrel.uvs[i * 2] = (240.5 + (i % 13) * 15 / 12) / 256;
+    barrel.uvs[i * 2 + 1] = (255 - Math.floor(i / 13) * 94) / 256;
+  }
+  C(M.brass, poleX, 1.49, poleZ, 0.105, 0.06);
 
   // A lived-in upstairs window box, within the original rear parapet's footprint.
   B(M.clay, -1.64, 2.92, back - 0.1, 0.98, 0.19, 0.23);

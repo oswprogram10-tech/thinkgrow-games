@@ -123,7 +123,7 @@ export default async function make(row) {
   box(M.navy, cx, 4.14, bodyZ, 6.11, .12, 3.72);
   for (const x of [-W / 2 + .065, 2.9685 - .055]) {
     box(M.plaster, x, 4.295, bodyZ, .11, .25, 3.8, { uv: 2.4 });
-    box(M.ivory, x, 4.43, bodyZ, .13, .06, 3.85);
+    box(M.ivory, x, 4.43, bodyZ, .13, .06, 3.83);
   }
   for (const z of [bz - .17, fz + .17]) {
     box(M.plaster, cx, 4.295, z, 6.1, .25, .10, { uv: 2.4 });
@@ -157,7 +157,8 @@ export default async function make(row) {
   decal(M.glass, cx, 1.18, 2.485, .98, 1.73, '+z');
   box(M.ivory, cx, .52, 2.494, .99, .08, .035);
   box(M.ivory, cx, 1.77, 2.494, .99, .055, .035);
-  box(M.brass, cx + .34, 1.09, 2.506, .045, .37, .035);
+  for (const x of [cx - .31, cx + .31]) box(M.brass, x, 1.08, 2.502, .035, .055, .032);
+  box(M.brass, cx, 1.08, 2.512, .72, .035, .024);
   stamp([0, 344, 160, 72], cx, 1.48, 2.509, .62, .279);
   box(M.sand, cx, .115, 2.30, 1.45, .07, .45);
   box(M.ivory, cx, .165, 2.24, 1.28, .04, .34);
@@ -165,7 +166,7 @@ export default async function make(row) {
   // Porch door light and entrance number; no unsupported hanging objects.
   box(M.charcoal, cx + .82, 1.95, 1.12, .16, .25, .12);
   roundedBox(M.butter, cx + .82, 1.96, 1.19, .11, .17, .08, .02, soft);
-  stamp([176, 344, 144, 72], cx + .79, 1.60, 1.105, .40, .20);
+  stamp([176, 344, 144, 72], cx, 1.92, 2.509, .40, .16);
   box(M.teal, cx, 2.135, 2.449, .77, .09, .08);
   box(M.butter, cx, 2.122, 2.494, .65, .035, .018);
   // Broad windows, frames, drip sills, opaque interior art, upper curtains.
@@ -174,6 +175,12 @@ export default async function make(row) {
   const sideX = cx + bodyW / 2 + .028;
   for (const z of [-1.54, .09]) windowAt(sideX, 1.29, z, .81, .91, '+x', true);
   for (const z of [-1.54, .09]) windowAt(sideX, 3.56, z, .91, .80, '+x');
+  const quietSideX = cx - bodyW / 2 - .028;
+  for (const z of [-1.54, .09]) windowAt(quietSideX, 3.56, z, .91, .80, '-x');
+  windowAt(quietSideX, 1.53, -.57, 1.52, .59, '-x');
+  box(M.ivory, quietSideX - .015, .91, -1.81, .065, .43, .54);
+  box(M.navy, quietSideX - .051, .91, -1.81, .018, .34, .44);
+  for (let i = 0; i < 5; i++) box(M.steel, quietSideX - .071, .775 + i * .065, -1.81, .04, .024, .43);
   for (const x of [-1.80, .55]) windowAt(x, 3.55, bz - .028, 1.12, .78, '-z');
   // Main clinic name in the same position as the original green cross plaque.
   roundedBox(M.ivory, cx, 2.75, fz + .15, 4.63, .70, .13, .045, soft);
