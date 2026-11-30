@@ -211,14 +211,14 @@ export default async function make(row) {
   box(M.paving, 0, 0.28, 0, 4.84, 0.12, 4.40, { uv: 1.0 });
 
   // Main cream workshop body, with the lower right repair-room wing kept in place.
-  box(M.wall, -0.70, 1.70, -0.14, 3.08, 2.72, 3.40, { uv: 1.05, res: 0.72 });
-  box(M.wood, -0.70, 0.65, -0.14, 3.12, 0.62, 3.44, { uv: 0.80 });
-  box(M.ivory, -0.70, 0.97, -0.14, 3.14, 0.045, 3.46);
-  box(M.teal, -0.70, 1.95, -0.14, 3.16, 0.075, 3.48);
+  box(M.wall, -0.45, 1.70, 0.05, 3.50, 2.72, 4.00, { uv: 1.05, res: 0.72 });
+  box(M.wood, -0.45, 0.65, 0.05, 3.54, 0.62, 4.04, { uv: 0.80 });
+  box(M.ivory, -0.45, 0.97, 0.05, 3.56, 0.045, 4.06);
+  box(M.teal, -0.45, 1.95, 0.05, 3.58, 0.075, 4.08);
   // Roof dimensions and ridge follow the original gable, with softly coloured slate tiles.
-  prism(M.roof, M.wall, -0.70, 3.06, -0.14, 3.44, 3.76, 0.96, { ridge: 'z', slab: 0.10, uv: 1.15, res: 0.65 });
-  for (const x of [-2.42, 1.02]) box(M.wood, x, 3.045, -0.14, 0.055, 0.10, 3.78);
-  box(M.roof, -0.70, 4.035, -0.14, 0.18, 0.07, 3.77);
+  prism(M.roof, M.wall, -0.45, 3.06, 0.075, 3.70, 4.24, 0.96, { ridge: 'z', slab: 0.10, uv: 1.15, res: 0.65 });
+  for (const x of [-2.30, 1.40]) box(M.wood, x, 3.045, 0.075, 0.055, 0.10, 4.25);
+  box(M.roof, -0.45, 4.035, 0.075, 0.18, 0.07, 4.23);
 
   // Low attached annex: compact repair room with a shallow roof and ventilator.
   box(M.wall, 1.52, 1.35, -0.50, 1.40, 2.02, 1.96, { uv: 0.9, res: 0.65 });
@@ -231,27 +231,27 @@ export default async function make(row) {
   cylinder(M.brass, 1.68, 2.92, -0.96, 0.17, 0.05, { seg: 10, res: 8 });
 
   // Shopfront: wooden display windows and opaque art panels showing violin workbenches.
-  const front = face('+z', 1.56), back = face('-z', -1.84);
-  const left = face('-x', -2.24), right = face('+x', 2.22);
+  const front = face('+z', 2.05), back = face('-z', -1.95);
+  const left = face('-x', -2.20), right = face('+x', 2.22);
   windowAt(front, -1.56, 1.43, 1.04, 1.04, 'windowInstruments', false);
-  windowAt(front, 0.60, 1.43, 0.28, 1.04, null, false);
+  windowAt(front, 0.91, 1.43, 0.56, 1.04, 'windowBench', false);
   // Three small high panes preserve the original row of dark upper windows.
-  for (const x of [-1.68, -0.65, 0.28]) windowAt(front, x, 2.52, 0.40, 0.46, null, false);
+  for (const x of [-1.52, -0.45, 0.62]) windowAt(front, x, 2.52, 0.40, 0.46, null, false);
 
   // Warm walnut fascia with the shop's Korean name and craft description.
-  roundedBox(M.wood, -0.70, 3.00, 1.67, 3.04, 0.48, 0.14, 0.035, { seg: 1, res: 0.70 });
-  atlasDecal('sign', -0.70, 3.00, 1.743, 2.94, 0.42);
+  roundedBox(M.wood, -0.45, 3.00, 2.13, 3.08, 0.48, 0.14, 0.035, { seg: 1, res: 0.70 });
+  atlasDecal('sign', -0.45, 3.00, 2.203, 2.98, 0.42);
 
   // Glazed porch joins the original inset wall to the catalog entrance at x=0, z=2.35.
-  box(M.paving, 0, 0.28, 1.955, 1.22, 0.12, 0.79);
+  box(M.paving, 0, 0.28, 2.18, 1.22, 0.12, 0.34);
   box(M.paving, 0, 0.245, 2.30, 1.34, 0.05, 0.10);
   box(M.ivory, 0, 0.325, 2.21, 1.14, 0.03, 0.22);
   for (const s of [-1, 1]) {
-    box(M.wood, s * 0.515, 1.39, 1.93, 0.07, 2.10, 0.75);
-    decal(M.glass, s * 0.553, 1.51, 1.93, 0.62, 1.62, s > 0 ? '+x' : '-x');
-    for (const z of [1.59, 2.28]) box(M.ivory, s * 0.515, 1.39, z, 0.085, 2.10, 0.07);
-    box(M.teal, s * 0.556, 1.51, 1.93, 0.02, 1.65, 0.028);
-    box(M.teal, s * 0.556, 0.70, 1.93, 0.02, 0.04, 0.65);
+    box(M.wood, s * 0.515, 1.39, 2.20, 0.07, 2.10, 0.30);
+    decal(M.glass, s * 0.553, 1.51, 2.20, 0.22, 1.62, s > 0 ? '+x' : '-x');
+    for (const z of [2.045, 2.30]) box(M.ivory, s * 0.515, 1.39, z, 0.085, 2.10, 0.07);
+    box(M.teal, s * 0.556, 1.51, 2.20, 0.02, 1.65, 0.028);
+    box(M.teal, s * 0.556, 0.70, 2.20, 0.02, 0.04, 0.22);
   }
   const dx = row.entrance.x, dz = row.entrance.z;
   box(M.wood, dx, 1.37, dz - 0.07, 1.05, 2.06, 0.07);
@@ -266,9 +266,9 @@ export default async function make(row) {
   // Nine canvas stripes and their front valance sit entirely inside the footprint.
   for (let i = 0; i < 9; i++) {
     const x = -0.56 + i * 0.14, m = i % 2 ? M.ivory : M.teal;
-    const stripe = box(m, x, 2.515, 1.94, 0.14, 0.04, 0.80);
-    transform(stripe, { rotX: 8, about: [x, 2.515, 1.94] });
-    box(m, x, 2.425, 2.325, 0.14, 0.09, 0.035);
+    const stripe = box(m, x, 2.515, 2.18, 0.14, 0.04, 0.32);
+    transform(stripe, { rotX: 8, about: [x, 2.515, 2.18] });
+    box(m, x, 2.425, 2.335, 0.14, 0.09, 0.025);
   }
   for (const x of [-0.52, 0.52]) box(M.brass, x, 2.32, 2.21, 0.035, 0.14, 0.18);
   box(M.wood, -0.61, 2.08, 2.28, 0.18, 0.24, 0.09);
@@ -291,10 +291,10 @@ export default async function make(row) {
 
   // Gutters, clipped downpipes and elbow shoes on the exposed workshop corners.
   for (const x of [-2.42, 1.02]) cylinder(M.steel, x, 3.01, -0.14, 0.035, 3.76, { axis: 'z', seg: 8, res: 8 });
-  for (const [x, z] of [[-2.31, 1.50], [-2.31, -1.80], [2.25, -1.43]]) {
+  for (const [x, z] of [[-2.24, 1.50], [-2.24, -1.80], [2.25, -1.43]]) {
     const top = x > 2 ? 2.49 : 3.01;
     cylinder(M.teal, x, (top + 0.38) / 2, z, 0.035, top - 0.38, { seg: 8, res: 8 });
-    for (const y of [0.60, 1.58, top - 0.12]) box(M.steel, x, y, z, 0.085, 0.035, 0.08);
+    for (const y of [0.60, 1.58, top - 0.12]) box(M.steel, x, y, z, x < 0 ? 0.08 : 0.085, 0.035, 0.08);
     box(M.teal, x, 0.38, z + (z > 0 ? 0.05 : -0.05), 0.07, 0.08, 0.15);
   }
 

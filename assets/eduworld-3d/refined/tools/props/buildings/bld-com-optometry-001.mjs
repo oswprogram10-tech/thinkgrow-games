@@ -2,7 +2,7 @@
 // and low right-hand lens-lab annex with its small glazed dome.
 import { box, roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
 import {
-  PALETTE as P, WOODS, plasterTexture, concreteTexture, roofTexture,
+  PALETTE as P, WOODS, plasterTexture, concreteTexture,
   glassTexture, brickTexture, drawing,
 } from '../../style.mjs';
 
@@ -23,7 +23,7 @@ const C = {
   blue: mix(P.sky, P.navy, 0.32),
   frame: mix(P.teal, P.navy, 0.32),
   leaf: shade(mix(P.sage, P.teal, 0.28), 0.78),
-  lens: mix(P.sky, P.teal, 0.20),
+  lens: [103, 183, 198],
   earth: shade(WOODS.walnut.base, 0.60),
 };
 
@@ -138,19 +138,19 @@ function spectacles(cx, cz) {
   // short temples, and a low dark mounting plinth.
   box(M.dark, cx, 4.205, cz, 2.30, 0.20, 0.59);
   box(M.brass, cx, 4.314, cz, 2.18, 0.035, 0.52);
-  for (const x of [cx - 0.48, cx + 0.48]) {
-    box(M.blue, x, 4.47, cz, 0.12, 0.32, 0.15);
-    ringDisc(M.dark, x, 5.07, cz, 0.47, 0.405, 0.13);
-    ringDisc(M.brass, x, 5.07, cz + 0.076, 0.413, 0.355, 0.045);
-    flatDisc(M.lens, x, 5.07, cz + 0.105, 0.355, 0.018);
-    box(M.ivory, x - 0.10, 5.19, cz + 0.13, 0.075, 0.026, 0.022);
+  for (const x of [cx - 0.58, cx + 0.58]) {
+    box(M.blue, x, 4.465, cz, 0.12, 0.32, 0.15);
+    ringDisc(M.dark, x, 4.99, cz, 0.55, 0.475, 0.13);
+    ringDisc(M.brass, x, 4.99, cz + 0.076, 0.483, 0.405, 0.045);
+    flatDisc(M.lens, x, 4.99, cz + 0.105, 0.405, 0.018);
+    box(M.ivory, x - 0.12, 5.12, cz + 0.13, 0.085, 0.028, 0.022);
   }
-  box(M.brass, cx, 5.09, cz + 0.13, 0.19, 0.09, 0.08);
-  box(M.dark, cx - 1.10, 5.09, cz - 0.015, 0.60, 0.095, 0.095);
-  box(M.dark, cx + 1.10, 5.09, cz - 0.015, 0.60, 0.095, 0.095);
-  for (const x of [cx - 1.31, cx + 1.31]) {
-    const hinge = box(M.brass, x, 5.09, cz, 0.08, 0.12, 0.10);
-    transform(hinge, { rotZ: x < cx ? -12 : 12, about: [x, 5.09, cz] });
+  box(M.brass, cx, 5.01, cz + 0.13, 0.22, 0.10, 0.08);
+  box(M.dark, cx - 1.22, 5.01, cz - 0.015, 0.62, 0.10, 0.095);
+  box(M.dark, cx + 1.22, 5.01, cz - 0.015, 0.62, 0.10, 0.095);
+  for (const x of [cx - 1.43, cx + 1.43]) {
+    const hinge = box(M.brass, x, 5.01, cz, 0.08, 0.12, 0.10);
+    transform(hinge, { rotZ: x < cx ? -12 : 12, about: [x, 5.01, cz] });
   }
 }
 
@@ -198,6 +198,30 @@ function ringDisc(material, cx, cy, cz, outer, inner, depth) {
     box: { min: [cx - outer, cy - outer, cz - depth / 2], max: [cx + outer, cy + outer, cz + depth / 2] } });
 }
 
+function hemisphere(material, cx, baseY, cz, radius, height) {
+  const segments = 16, rings = 8, positions = [], normals = [], uvs = [], indices = [];
+  for (let j = 0; j < rings; j++) {
+    const phi = (j / rings) * Math.PI * 0.5, r = radius * Math.cos(phi), y = height * Math.sin(phi);
+    for (let i = 0; i < segments; i++) {
+      const theta = (i / segments) * Math.PI * 2;
+      const nx = Math.cos(phi) * Math.cos(theta), ny = Math.sin(phi), nz = Math.cos(phi) * Math.sin(theta);
+      positions.push(cx + r * Math.cos(theta), baseY + y, cz + r * Math.sin(theta));
+      normals.push(nx, ny, nz); uvs.push(0.5 + nx * 0.5, 0.5 + nz * 0.5);
+    }
+  }
+  const apex = positions.length / 3;
+  positions.push(cx, baseY + height, cz); normals.push(0, 1, 0); uvs.push(0.5, 0.5);
+  for (let j = 0; j < rings - 1; j++) for (let i = 0; i < segments; i++) {
+    const a = j * segments + i, b = j * segments + (i + 1) % segments;
+    const c = (j + 1) * segments + (i + 1) % segments, d = (j + 1) * segments + i;
+    indices.push(a, d, c, a, c, b);
+  }
+  const last = (rings - 1) * segments;
+  for (let i = 0; i < segments; i++) indices.push(last + i, apex, last + (i + 1) % segments);
+  allParts().push({ material, positions, normals, uvs, indices,
+    box: { min: [cx - radius, baseY, cz - radius], max: [cx + radius, baseY + height, cz + radius] } });
+}
+
 export default async function make(row) {
   const cx = -0.26, cz = -0.30;
   const frontZ = cz + 3.55 / 2;
@@ -238,10 +262,10 @@ export default async function make(row) {
     box(M.ivory, x, 0.585, 1.91, 0.62, 0.055, 0.06);
   }
   // The leaf's street-facing plane is at z=2.35, the specified entrance position.
-  box(M.wood, 0, 1.31, 2.25, 1.20, 2.06, 0.10);
-  box(M.ivory, 0, 1.31, 2.317, 1.09, 1.96, 0.025);
-  box(M.blue, 0, 1.31, 2.337, 1.00, 1.87, 0.02);
-  decal(M.glass, 0, 1.50, 2.348, 0.78, 1.36, '+z');
+  box(M.wood, 0, 1.43, 2.25, 1.20, 2.06, 0.10);
+  box(M.ivory, 0, 1.43, 2.317, 1.09, 1.96, 0.025);
+  box(M.blue, 0, 1.43, 2.337, 1.00, 1.87, 0.02);
+  decal(M.glass, 0, 1.59, 2.348, 0.78, 1.36, '+z');
   box(M.blue, 0, 0.73, 2.338, 0.91, 0.06, 0.02);
   box(M.brass, 0.39, 1.30, 2.335, 0.035, 0.40, 0.02);
   box(M.brass, 0.39, 1.30, 2.342, 0.085, 0.08, 0.015);
@@ -282,10 +306,8 @@ export default async function make(row) {
   box(M.stone, 1.78, 2.62, -0.22, 1.28, 0.08, 2.54);
   box(M.roof, 1.78, 2.67, -0.22, 1.30, 0.03, 2.55, { uv: 2.5 });
   cylinder(M.blue, 1.78, 2.74, -0.22, 0.49, 0.10, { seg: 12, res: 0.2 });
-  for (const [y, r, h] of [[2.87, 0.45, 0.18], [3.025, 0.37, 0.15], [3.155, 0.27, 0.12], [3.255, 0.16, 0.08], [3.305, 0.075, 0.03]]) {
-    cylinder(M.lens, 1.78, y, -0.22, r, h, { seg: 12, res: 0.2 });
-  }
-  for (const z of [-0.92, 0.48]) plainWindow(face('+x', 2.415), -z, 1.47, 0.52, 0.82);
+  hemisphere(M.lens, 1.78, 2.79, -0.22, 0.46, 0.53);
+  for (const z of [-0.92, 0.48]) plainWindow(face('+x', 2.41), -z, 1.47, 0.52, 0.82);
 
   // A compact condenser on the quiet left wall: wall brackets, guard, fan and service line.
   for (const z of [-0.86, -0.22]) box(M.steel, -2.18, 0.91, z, 0.30, 0.055, 0.07);
@@ -329,7 +351,7 @@ export default async function make(row) {
   return {
     materials: [
       { name: 'Soft warm plaster', texture: 0 }, { name: 'Concrete paving and sills', texture: 1 },
-      { name: 'Muted blue roof tile and fascia', texture: 2 }, { name: 'Opaque reflected shop glass', texture: 3 },
+      { name: 'Matte pale roof concrete', texture: 2 }, { name: 'Opaque reflected shop glass', texture: 3 },
       { name: 'Korean signs and optical displays', texture: 4 }, { name: 'Warm brick plinth', texture: 5 },
       { name: 'Ivory ceramic trim', color: linear(P.ivory) }, { name: 'Blue painted metal', color: linear(C.blue) },
       { name: 'Oak display joinery', color: linear(WOODS.oak.base) }, { name: 'Charcoal fittings', color: linear(P.charcoal) },
@@ -341,7 +363,7 @@ export default async function make(row) {
     textures: [
       await plasterTexture(P.cream, { size: 256, seed: 910031 }),
       await concreteTexture(mix(P.sand, P.ivory, 0.45), { size: 128, seed: 121031 }),
-      await roofTexture(C.blue, { rows: 8, size: 128, seed: 101031 }),
+      await concreteTexture(mix(P.steel, P.ivory, 0.48), { size: 128, seed: 101031 }),
       await glassTexture({ tint: mix(P.sky, P.teal, 0.16), curtain: P.ivory, size: 128, seed: 111031 }),
       await atlas(),
       await brickTexture(mix(P.clay, P.cream, 0.20), { rows: 9, mortar: P.cream, size: 128, seed: 81131 }),
