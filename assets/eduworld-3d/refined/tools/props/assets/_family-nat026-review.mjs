@@ -33,7 +33,7 @@ if (action === 'design') {
     const points = allParts().reduce((n, part) => n + part.positions.length / 3, 0);
     const bytes = writeGlb(materials, textures).length;
     console.log(`${row.short}: ${points} points, ${(bytes / 1024).toFixed(2)} KB`);
-    if (points > 2500 || bytes > 120 * 1024) throw new Error('Design exceeds family budget');
+    if (points > 2500 || bytes > 120000) throw new Error('Design exceeds family budget');
   }
 } else if (action === 'build') {
   for (const row of chosen(group)) execute(['build.mjs', '--asset', row.id], tools);
@@ -54,11 +54,19 @@ if (action === 'design') {
     const bin = bytes.subarray(20 + length + 8);
     const positions = gltf.meshes.flatMap((mesh) => mesh.primitives.map((p) => gltf.accessors[p.attributes.POSITION]));
     const points = positions.reduce((sum, a) => sum + a.count, 0);
-    const min = [0, 1, 2].map((k) => Math.min(...positions.map((a) => a.min[k])));
-    const max = [0, 1, 2].map((k) => Math.max(...positions.map((a) => a.max[k])));
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (const accessor of positions) {
+      const view = gltf.bufferViews[accessor.bufferView];
+      if (accessor.componentType !== 5126) throw new Error('Unexpected POSITION encoding');
+      for (let v = 0; v < accessor.count; v++) for (let k = 0; k < 3; k++) {
+        const value = bin.readFloatLE((view.byteOffset || 0) + (accessor.byteOffset || 0) + v * (view.byteStride || 12) + k * 4);
+        if (!Number.isFinite(value)) throw new Error(`${row.short}: non-finite geometry`);
+        min[k] = Math.min(min[k], value); max[k] = Math.max(max[k], value);
+      }
+    }
     const actual = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     const expected = [row.w, row.d, row.h];
-    if (points > 2500 || bytes.length > 120 * 1024) throw new Error(`${row.short}: OVER BUDGET ${points} points / ${bytes.length} bytes`);
+    if (points > 2500 || bytes.length > 120000) throw new Error(`${row.short}: OVER BUDGET ${points} points / ${bytes.length} bytes`);
     if (actual.some((v, k) => Math.abs(v - expected[k]) > 1e-6) || Math.abs(min[1]) > 1e-7 || Math.abs(min[0] + max[0]) > 1e-6 || Math.abs(min[2] + max[2]) > 1e-6) throw new Error(`${row.short}: dimensions, centring, or floor mismatch`);
     if (gltf.textures.length > 4 || gltf.materials.some((m) => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw new Error(`${row.short}: texture or alpha violation`);
     for (const image of gltf.images) {

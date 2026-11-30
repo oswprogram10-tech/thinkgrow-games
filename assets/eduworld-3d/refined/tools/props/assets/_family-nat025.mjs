@@ -160,8 +160,8 @@ function sweep(material, centers, radii, { sides = 5, flat = 1, side = null } = 
 
 function blade(material, base, yaw, length, width, lift, droop, { narrow = false } = {}) {
   const radial = [Math.cos(yaw), 0, Math.sin(yaw)], lateral = [-radial[2], 0, radial[0]], centers = [], radii = [];
-  for (let j = 0; j < 5; j++) {
-    const t = j / 4, out = length * (.05 * t + .95 * t ** 1.25);
+  for (let j = 0; j < 4; j++) {
+    const t = j / 3, out = length * (.05 * t + .95 * t ** 1.25);
     centers.push(add(base, add(mul(radial, out), [0, length * (lift * t - droop * t * t), 0])));
     radii.push(width * (.08 + .92 * Math.sin(Math.PI * t) ** (narrow ? .90 : .72)) * .5);
   }
@@ -200,7 +200,7 @@ function rootsFor(spec, wide, rng) {
 }
 
 function basalLeaves(spec, root, rng, wide, ri) {
-  const count = Math.max(5, Math.round(spec.leaves * (wide ? .66 : .82)) + (ri % 2));
+  const count = Math.max(5, Math.round(spec.leaves * (wide ? .57 : .76)) + (ri % 2));
   for (let i = 0; i < count; i++) {
     const a = spec.phase + ri * 1.77 + i * 2.399963 + (rng() - .5) * .33;
     const base = add(root, [(rng() - .5) * .020, .006 + rng() * .010, (rng() - .5) * .020]);
@@ -281,7 +281,7 @@ function makeBranched(spec, roots, rng, wide) {
     for (let j = 0; j < count; j++) {
       const angle = spec.phase + ri * 1.22 + j * 2.31 + (rng() - .5) * .26;
       const top = culm(spec, root, angle, spec.height * (.86 + rng() * .17), spec.spread * (.40 + rng() * .42), 2);
-      const branches = 3;
+      const branches = 2;
       for (let k = 0; k < branches; k++) {
         const a = angle + (k - 1) * .52 + (rng() - .5) * .16, len = spec.headSize * 8.2 * (.76 + rng() * .25);
         const end = add(top, [Math.cos(a) * len, (.03 + rng() * .04) * (k === 1 ? 1 : .7), Math.sin(a) * len]);
@@ -320,7 +320,7 @@ function makeCylinder(spec, roots, rng, wide) {
       const top = culm(spec, root, a, spec.height * (.88 + rng() * .14), spec.spread * (.28 + rng() * .35), 2);
       const start = add(top, [0, spec.headSize * .10, 0]), end = add(top, [0, spec.headSize * 1.18, 0]);
       sweep(j % 2 ? 4 : 3, [start, add(start, [0, spec.headSize * .36, 0]), add(start, [0, spec.headSize * .75, 0]), end], [spec.headSize * .42, spec.headSize * .56, spec.headSize * .48, spec.headSize * .18], { sides: 6 });
-      const awns = 5;
+      const awns = 3;
       for (let k = 0; k < awns; k++) {
         const aa = spec.phase + k * TAU / awns + rng() * .13, base = add(start, [Math.cos(aa) * spec.headSize * .28, spec.headSize * (.20 + rng() * .72), Math.sin(aa) * spec.headSize * .28]);
         blade(k % 3 === 0 ? 1 : 0, base, aa, spec.plume * (.46 + rng() * .32), spec.headSize * .26, .48, .10, { narrow: true });
@@ -353,7 +353,7 @@ export default async function make(row) {
   if (spec.habit === 'fork' || spec.habit === 'paired') makeFork(spec, roots, rng, wide);
   else if (spec.habit === 'runner') makeRunner(spec, roots, rng, wide);
   else if (spec.habit === 'spike') makeSpike(spec, roots, rng, wide);
-  else if (spec.habit === 'branched' || spec.habit === 'airy') makeBranched(spec, roots, rng, wide);
+  else if (spec.habit === 'branched' || spec.habit === 'airy' || spec.habit === 'fine') makeBranched(spec, roots, rng, wide);
   else if (spec.habit === 'awned') makeAwned(spec, roots, rng, wide);
   else makeCylinder(spec, roots, rng, wide);
   const parts = allParts().slice(start), points = parts.reduce((n, p) => n + p.positions.length / 3, 0);

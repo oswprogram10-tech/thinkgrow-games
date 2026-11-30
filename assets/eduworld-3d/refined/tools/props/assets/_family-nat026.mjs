@@ -97,13 +97,13 @@ function blade(root, angle, reach, rise, width, curl, material, rolled = false, 
       U.push([0, .5, 1, .5][k], 1 - t);
       if (j) {
         const q = j * 4 + k, next = j * 4 + (k + 1) % 4;
-        I.push(q - 4, next - 4, next, q - 4, next, q);
+        I.push(q - 4, next, next - 4, q - 4, q, next);
       }
     }
   }
-  I.push(0, 2, 1, 0, 3, 2);
+  I.push(0, 1, 2, 0, 2, 3);
   const e = (rings - 1) * 4;
-  I.push(e, e + 1, e + 2, e, e + 2, e + 3);
+  I.push(e, e + 2, e + 1, e, e + 3, e + 2);
   mesh(material, P, N, U, I);
 }
 
@@ -145,12 +145,13 @@ function foxtail(top, a, cfg, rng) {
   });
   spindle(path, cfg.headWidth, 4, 7, .1);
   // Alternating small florets and solid bristles break up the outline without alpha.
-  for (let j = 1; j < 7; j++) {
-    const t = j / 7, p = path[j], aa = a + j * 2.39996, radial = [Math.cos(aa), .25, Math.sin(aa)];
+  for (let j = 0; j < 16; j++) {
+    const t = (j + 1) / 17, f = t * 7, p = mix(path[Math.floor(f)], path[Math.ceil(f)], f % 1);
+    const aa = a + j * 2.39996, radial = [Math.cos(aa), .40, Math.sin(aa)];
     const r = cfg.headWidth * Math.sin(Math.PI * t) ** .52;
-    const start = add(p, mul(radial, r * .8)), end = add(p, mul(radial, r + .015));
+    const start = add(p, mul(radial, r * .8)), end = add(p, mul(radial, r + .014 + (j % 3) * .003));
     tube([start, end], .0014, 5, .14, 3);
-    if (j % 2) grain(add(p, mul(radial, r * .88)), .026, .008, aa, 5);
+    if (j % 5 === 4) grain(add(p, mul(radial, r * .88)), .026, .008, aa, 5);
   }
 }
 
@@ -181,7 +182,7 @@ function panicle(top, a, cfg, rng) {
     const length = spread * (1 - t * .61) * (.86 + rng() * .2);
     const end = add(start, [Math.cos(aa) * length, (cfg.airy ? .065 : .035) - cfg.droop, Math.sin(aa) * length]);
     tube([start, end], cfg.airy ? .0014 : .0021, 3, .25, 3);
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < (j === 5 ? 1 : 2); k++) {
       const p = mix(start, end, .64 + k * .36);
       grain(p, cfg.airy ? .022 : .028, cfg.airy ? .0060 : .0080, aa, k ? 5 : 4);
     }

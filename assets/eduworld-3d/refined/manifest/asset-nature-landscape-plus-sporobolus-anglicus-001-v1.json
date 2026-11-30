@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-landscape-plus-sporobolus-anglicus-001-v1": {
+  "file": "ew3d-nature-landscape-plus-sporobolus-anglicus-001-v1.glb",
+  "refines": "fea4b5f688b1cf924d843508d651ae8b9bc0f1d5350c280059644f9957857565",
+  "role": "nature",
+  "path": "assets/library/nature-props/landscape-wetland-expansion/093-sporobolus-anglicus/ew3d-nature-landscape-plus-sporobolus-anglicus-001-v1.glb"
+ }
+}
