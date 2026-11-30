@@ -24,7 +24,30 @@ export function rowsOf(role) {
   });
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+/** A building's row: a town model (catalog) or a built-in building (assets.js glb:*), with its entrance
+ * ({x, z, nx, nz}: the door's place on the footprint and the way it faces; built-ins: the middle of the +z side). */
+export function buildingRow(id) {
+  const A = require(join(GAME, 'public', 'src', 'assets.js')), spec = A.get(id);
+  if (!spec || spec.category !== 'building') throw Error('not a building: ' + id);
+  const r = catalog.assets.find((a) => a[field('id')] === id);
+  const entrance = spec.entrance ? { x: spec.entrance.x, z: spec.entrance.z, nx: spec.entrance.normalX ?? 0, nz: spec.entrance.normalZ ?? 1 } : null;
+  return { id, name: spec.name, w: spec.dimensions.width, d: spec.dimensions.depth, h: spec.dimensions.height, scale: r ? r[field('modelScale')] : 1,
+    path: spec.package.path, hash: spec.glb.hash, entrance, variant: 0, short: id.replace(/^model:ew3d-|^glb:/, '') };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1] && process.argv[2] === '--building') {
+  // node build.mjs --building <model id or glb id>: props/buildings/<short>.mjs, written as the library or pack file
+  const row = buildingRow(process.argv[3]), make = (await import(join(HERE, 'props', 'buildings', row.short + '.mjs'))).default;
+  reset();
+  const { materials, textures, bake = {} } = await make(row);
+  bakeOcclusion({ rays: 48, far: 1.2, strength: 0.55, ...bake });
+  const size = sizeCheck(row), glb = writeGlb(materials, textures, { name: row.short, extras: { refines: row.id, style: 'refined pastel v1' } }), file = basename(row.path);
+  writeFileSync(join(REFINED, file), glb);
+  mkdirSync(join(REFINED, 'manifest'), { recursive: true });
+  writeFileSync(join(REFINED, 'manifest', 'building-' + row.short + '.json'), JSON.stringify({ [row.id]: { file, refines: row.hash, role: 'building', path: row.path } }, null, 1) + '\n');
+  console.log(`${row.id} -> ${file}  ${(glb.length / 1024).toFixed(0)} KB  ${size.line}${glb.length > 700 * 1024 ? '  TOO BIG (700 KB)' : ''}`);
+  process.exit(!size.ok || glb.length > 700 * 1024 ? 1 : 0);
+} else if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2), role = args[0], only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
   const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : REFINED;
   const make = (await import(join(HERE, 'props', role + '.mjs'))).default;

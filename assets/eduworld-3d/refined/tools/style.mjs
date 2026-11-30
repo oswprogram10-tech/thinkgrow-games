@@ -63,3 +63,46 @@ export function labelTexture(lines, { width = 320, height = 140, paper = '#fffaf
 /** Any SVG drawing as a texture (book spines, a chalkboard's chalk, a poster); w x h px. */
 export const drawing = (svg, w, h) => svgTexture(svg, w, h);
 export { PALETTE as palette };
+
+// ---- buildings (one repeat = `metres`: pass the same as the shape's uv)
+/** Brick in running bond, `rows` courses per repeat, soft mortar, a little variation per brick. */
+export function brickTexture(color = [196, 132, 110], { rows = 12, mortar = [226, 218, 204], seed = 81, size = 256 } = {}) {
+  return texture(size, (u, v) => {
+    const row = Math.floor(v * rows), fv = (v * rows) % 1, cols = rows / 2.2, shift = row % 2 ? 0.5 : 0, fu = (u * cols + shift) % 1;
+    if (fv < 0.12 || fu < 0.05) return mortar;
+    const k = 1 + (noise((Math.floor(u * cols + shift) + 0.5) / cols, (row + 0.5) / rows, rows * 2, seed) - 0.5) * 0.16 + (fbm(u, v, 16, seed + 3) - 0.5) * 0.05;
+    return mul(color, k);
+  });
+}
+/** Smooth painted render or plaster, faint trowel marks and weathering toward the bottom (v near 1). */
+export function plasterTexture(color = PALETTE.cream, { seed = 91, size = 256 } = {}) {
+  return texture(size, (u, v) => mul(color, 1 + (fbm(u, v, 6, seed) - 0.5) * 0.06 + (fbm(u * 0.3, v, 3, seed + 4) - 0.5) * 0.03));
+}
+/** Horizontal lap siding, `boards` per repeat. */
+export function sidingTexture(color = PALETTE.sky, { boards = 10, seed = 95, size = 256 } = {}) {
+  return texture(size, (u, v) => { const f = (v * boards) % 1; return mul(color, (f > 0.88 ? 0.78 : 1 - f * 0.06) * (1 + (fbm(u, v, 8, seed) - 0.5) * 0.04)); });
+}
+/** Roof tiles or shingles in rows (`rows` per repeat), staggered, edges darker: clay, slate or asphalt colours. */
+export function roofTexture(color = PALETTE.clay, { rows = 8, seed = 101, size = 256 } = {}) {
+  return texture(size, (u, v) => {
+    const row = Math.floor(v * rows), fv = (v * rows) % 1, cols = rows * 0.9, fu = (u * cols + (row % 2) * 0.5) % 1;
+    const edge = Math.min(fu, 1 - fu) < 0.04 ? 0.82 : 1, shade = 1 - fv * 0.18, k = 1 + (noise((Math.floor(u * cols + (row % 2) * 0.5) + 0.5) / cols, (row + 0.5) / rows, rows * 2, seed) - 0.5) * 0.12;
+    return mul(color, edge * shade * k);
+  });
+}
+/** Window glass seen from outside: sky reflected at the top, a soft diagonal streak, a curtain edge at the sides.
+ * Opaque (an alpha texture does not show in the game): map one pane per 0..1. */
+export function glassTexture({ tint = [182, 208, 220], curtain = PALETTE.ivory, seed = 111, size = 128 } = {}) {
+  return texture(size, (u, v) => {
+    const streak = Math.abs(((u + v) * 1.4) % 1 - 0.35) < 0.05 ? 1.14 : 1, sky = 1.06 - v * 0.16;
+    if (u < 0.1 || u > 0.9) return mul(curtain, 0.94);
+    return mul(tint, sky * streak * (1 + (fbm(u, v, 4, seed) - 0.5) * 0.04));
+  });
+}
+/** Concrete, stone or paving: speckle and faint joints every `joint` of a repeat (0: none). */
+export function concreteTexture(color = PALETTE.warmGrey, { joint = 0, seed = 121, size = 256 } = {}) {
+  return texture(size, (u, v) => {
+    if (joint && (((u / joint) % 1) < 0.015 || ((v / joint) % 1) < 0.015)) return mul(color, 0.85);
+    return mul(color, 1 + (fbm(u, v, 12, seed) - 0.5) * 0.08 + (noise(u, v, 128, seed + 2) > 0.9 ? -0.05 : 0));
+  });
+}

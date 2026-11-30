@@ -88,6 +88,54 @@ export function cylinder(material, cx, cy, cz, radius, length, { axis = 'y', seg
   const part = { material, positions: P, normals: N, uvs: U, indices: I }; part.box = boundsOf(P); parts.push(part); return part;
 }
 
+/** A plain box (no rounding): 24 points, or each face cut into cells about `res` apart so the baked shade can vary
+ * across a big wall. Cheap: use it for walls, slabs, books, products and anything with many copies. */
+export function box(material, cx, cy, cz, w, h, d, { uv = 1, res = 0 } = {}) {
+  const P = [], N = [], U = [], I = [], half = [w / 2, h / 2, d / 2], c = [cx, cy, cz];
+  for (const [axis, sign, a, b] of [[1, 1, 0, 2], [1, -1, 0, 2], [2, 1, 0, 1], [2, -1, 0, 1], [0, 1, 2, 1], [0, -1, 2, 1]]) {
+    const na = res ? Math.max(1, Math.ceil((2 * half[a]) / res)) : 1, nb = res ? Math.max(1, Math.ceil((2 * half[b]) / res)) : 1, base = P.length / 3;
+    for (let j = 0; j <= nb; j++) for (let i = 0; i <= na; i++) {
+      const p = [0, 0, 0]; p[axis] = sign * half[axis]; p[a] = -half[a] + (2 * half[a] * i) / na; p[b] = -half[b] + (2 * half[b] * j) / nb;
+      P.push(c[0] + p[0], c[1] + p[1], c[2] + p[2]); const n = [0, 0, 0]; n[axis] = sign; N.push(...n);
+      U.push((p[a] + c[a]) / uv, (p[b] + c[b]) / uv);
+    }
+    const flip = (axis === 1 && sign > 0) || (axis === 2 && sign < 0) || (axis === 0 && sign > 0);
+    for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) {
+      const k = base + j * (na + 1) + i, q = [k, k + 1, k + na + 2, k + na + 1];
+      I.push(...(flip ? [q[0], q[2], q[1], q[0], q[3], q[2]] : [q[0], q[1], q[2], q[0], q[2], q[3]]));
+    }
+  }
+  const part = { material, positions: P, normals: N, uvs: U, indices: I, box: { min: c.map((v, k) => v - half[k]), max: c.map((v, k) => v + half[k]) } };
+  parts.push(part); return part;
+}
+
+/** A gable roof: a ridge `h` above the eaves, running along x (ridge: 'x') or z, over a w x d footprint centred at
+ * (cx, eaveY, cz). `slab`: the roof's thickness (its underside follows it), so the eaves read as a real edge.
+ * The two slopes take `roofMat` (uv along the slope), the two gable ends `gableMat` (null: open). */
+export function prism(roofMat, gableMat, cx, eaveY, cz, w, d, h, { ridge = 'x', slab = 0.08, uv = 1, res = 0.5 } = {}) {
+  const along = ridge === 'x' ? w : d, across = ridge === 'x' ? d : w, made = [];
+  // one slope: a thin box from the eave up to the ridge, turned about the ridge line
+  const run = across / 2, len = Math.hypot(run, h), angle = (Math.atan2(h, run) * 180) / Math.PI;
+  for (const side of [-1, 1]) {
+    const p = ridge === 'x' ? box(roofMat, 0, 0, 0, along, slab, len, { uv, res }) : box(roofMat, 0, 0, 0, len, slab, along, { uv, res });
+    // (laid flat along the slope's direction, then tilted up to the ridge)
+    if (ridge === 'x') { transform(p, { rotX: side * angle, about: [0, 0, 0] }); transform(p, { move: [cx, eaveY + h / 2, cz + side * run / 2] }); }
+    else { transform(p, { rotZ: -side * angle, about: [0, 0, 0] }); transform(p, { move: [cx + side * run / 2, eaveY + h / 2, cz] }); }
+    made.push(p);
+  }
+  if (gableMat !== null && gableMat !== undefined) for (const end of [-1, 1]) {
+    // a triangle at each end, facing out
+    const e = (end * along) / 2, tri = ridge === 'x'
+      ? [[cx + e, eaveY, cz - run], [cx + e, eaveY, cz + run], [cx + e, eaveY + h, cz]]
+      : [[cx - run, eaveY, cz + e], [cx + run, eaveY, cz + e], [cx, eaveY + h, cz + e]];
+    const n = ridge === 'x' ? [end, 0, 0] : [0, 0, end], P = tri.flat();
+    const U = ridge === 'x' ? tri.flatMap((t) => [t[2] / uv, t[1] / uv]) : tri.flatMap((t) => [t[0] / uv, t[1] / uv]);
+    const order = (ridge === 'x' ? end > 0 : end < 0) ? [0, 2, 1] : [0, 1, 2];
+    const part = { material: gableMat, positions: P, normals: [...n, ...n, ...n], uvs: U, indices: order }; part.box = boundsOf(P); parts.push(part); made.push(part);
+  }
+  return made;
+}
+
 /** Turns a part about a point (degrees, about y then x then z) and moves it; its box follows. */
 export function transform(part, { rotY = 0, rotX = 0, rotZ = 0, about = [0, 0, 0], move = [0, 0, 0] } = {}) {
   const [y, x, z] = [rotY, rotX, rotZ].map((d) => (d * Math.PI) / 180);

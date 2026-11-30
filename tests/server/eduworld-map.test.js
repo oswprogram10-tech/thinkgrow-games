@@ -865,17 +865,24 @@ test('eduworld people: one in a room stands breathing, waves as a talk starts, t
   assert.equal(again.scene.children.find((g) => g.name === 'prop-my-person-1').rotation.y, 0);
 });
 
-test('eduworld refined furniture: each refined model is the catalog\'s model for its id (the pack was built with it), and furnishes rooms', () => {
+test('eduworld refined models: each refined furniture model or building is the one the catalog or the pack file list names (the pack was built with it)', () => {
   const S = require(join(SRC, 'spaces.js')), { createHash } = require('node:crypto'), { readdirSync } = require('node:fs');
   const R = join(ROOT, 'assets', 'eduworld-3d', 'refined'), catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
   const rows = new Map(catalog.assets.map((r) => [r[f('id')], r])), dress = new Set(S.DRESS_IDS);
-  let count = 0;
+  const files = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-pack.json'), 'utf8')).files;
+  let count = 0, buildings = 0;
   for (const file of readdirSync(join(R, 'manifest'))) for (const [id, entry] of Object.entries(JSON.parse(readFileSync(join(R, 'manifest', file), 'utf8')))) {
-    const body = readFileSync(join(R, entry.file)), row = rows.get(id);
-    assert.ok(row && dress.has(id), id + ' furnishes rooms');
-    assert.equal(createHash('sha256').update(body).digest('hex'), row[f('hash')], id + ': rebuild the asset pack with the refined file');
-    assert.equal(body.length, row[f('bytes')], id);
+    const body = readFileSync(join(R, entry.file)), row = rows.get(id), hash = createHash('sha256').update(body).digest('hex');
     assert.ok(body.length <= 700 * 1024, id + ' at most 700 KB');
+    if (entry.role === 'building') {
+      // a town building (the catalog's row) or a built-in one (the pack file list, by its path)
+      const want = row ? row[f('hash')] : files[entry.path.replace(/^assets\//, '')]?.hash;
+      assert.equal(hash, want, id + ': rebuild the asset pack with the refined building');
+      buildings++; continue;
+    }
+    assert.ok(row && dress.has(id), id + ' furnishes rooms');
+    assert.equal(hash, row[f('hash')], id + ': rebuild the asset pack with the refined file');
+    assert.equal(body.length, row[f('bytes')], id);
     count++;
   }
   assert.ok(count >= 96, 'every furnishing role but the exhibits');
