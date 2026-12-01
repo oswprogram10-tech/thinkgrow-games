@@ -1,0 +1,38 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "museum-docent",
+  "gender": 0,
+  "ageYears": 58,
+  "skin": "old_asian_female",
+  "outfit": "none",
+  "top": "silk_blouse",
+  "bottom": "pencil_skirt_midi",
+  "shoes": "shoes03",
+  "hair": "bob02",
+  "accessories": [
+   "pearl_necklace"
+  ],
+  "garmentStyles": {
+   "silk_blouse": {
+    "pattern": "solid",
+    "color": "#e8e0d0"
+   },
+   "pencil_skirt_midi": {
+    "pattern": "solid",
+    "color": "#4a3a5a"
+   },
+   "shoes03": {
+    "pattern": "solid",
+    "color": "#2b2018"
+   },
+   "pearl_necklace": {
+    "pattern": "solid",
+    "color": "#f0ece0"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral"
+ }
+}

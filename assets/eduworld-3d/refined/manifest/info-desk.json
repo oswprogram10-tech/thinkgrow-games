@@ -1,0 +1,32 @@
+{
+ "model:ew3d-interior-200-curved-reception-001-v1": {
+  "file": "ew3d-interior-200-curved-reception-001-v1.glb",
+  "refines": "8cde127da8451aee318f03fbbbeced6c75228972b16373207ac7b2adda55db1f",
+  "role": "info-desk"
+ },
+ "model:ew3d-interior-200-curved-reception-002-v1": {
+  "file": "ew3d-interior-200-curved-reception-002-v1.glb",
+  "refines": "c1ef9242b55a3ad79a5897b934ae2daff780d0900f74bfc4791eb9384c9435cc",
+  "role": "info-desk"
+ },
+ "model:ew3d-interior-200-curved-reception-003-v1": {
+  "file": "ew3d-interior-200-curved-reception-003-v1.glb",
+  "refines": "ec4debcea4fd25f896b2028c913177c933bd1516c09b18a65f5eda2fc92bd596",
+  "role": "info-desk"
+ },
+ "model:ew3d-interior-200-straight-reception-001-v1": {
+  "file": "ew3d-interior-200-straight-reception-001-v1.glb",
+  "refines": "870a3eb48b44f8fe7c1f7a77f5d577a3e3df65dc0b402fbc8a21c9ec611ef9ec",
+  "role": "info-desk"
+ },
+ "model:ew3d-interior-200-straight-reception-002-v1": {
+  "file": "ew3d-interior-200-straight-reception-002-v1.glb",
+  "refines": "9dc485fcc8e0eb4f6ff34456960d555e61b6e169be824e6d27ceafdf43b489ce",
+  "role": "info-desk"
+ },
+ "model:ew3d-interior-200-straight-reception-003-v1": {
+  "file": "ew3d-interior-200-straight-reception-003-v1.glb",
+  "refines": "44aa00a1d089ba75bd7281ca2e00d5b345b59820b99b1154e9b7056d1c5d377c",
+  "role": "info-desk"
+ }
+}

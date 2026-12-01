@@ -1,0 +1,45 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "park-keeper",
+  "gender": 1,
+  "ageYears": 52,
+  "skin": "middleage_asian_male",
+  "outfit": "none",
+  "top": "uniform_shirt",
+  "bottom": "uniform_trousers",
+  "shoes": "combat_boots",
+  "hat": "baseball_cap",
+  "hair": "short03",
+  "hairColor": "#2b2018",
+  "accessories": [
+   "gloves",
+   "utility_belt"
+  ],
+  "carry": "none",
+  "expression": "neutral",
+  "garmentStyles": {
+   "uniform_shirt": {
+    "pattern": "solid",
+    "color": "#4d7c4a"
+   },
+   "uniform_trousers": {
+    "pattern": "solid",
+    "color": "#5c5a3c"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#3f6b3f"
+   },
+   "gloves": {
+    "pattern": "nappa",
+    "color": "#8b6b3d"
+   },
+   "utility_belt": {
+    "pattern": "leather",
+    "color": "#3a2a20"
+   }
+  }
+ }
+}

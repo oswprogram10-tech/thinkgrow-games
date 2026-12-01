@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "theatre-actor",
+  "gender": 1,
+  "ageYears": 33,
+  "skin": "young_asian_male",
+  "outfit": "none",
+  "top": "tunic",
+  "bottom": "trousers",
+  "shoes": "loafers",
+  "hat": "none",
+  "hair": "short03",
+  "hairColor": "#2b2018",
+  "accessories": [
+   "neck_scarf"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "tunic": {
+    "pattern": "solid",
+    "color": "#7a2f3a"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#2a2a30"
+   },
+   "loafers": {
+    "pattern": "nappa",
+    "color": "#3a2a20"
+   },
+   "neck_scarf": {
+    "pattern": "solid",
+    "color": "#d4af37"
+   }
+  }
+ }
+}

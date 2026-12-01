@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-magnetic-board-001-v1": {
+  "file": "ew3d-interior-200-magnetic-board-001-v1.glb",
+  "refines": "b491cc29432f4cfb58f24b13d68a903550df23f92694d8fc95f7f82982bf27a1",
+  "role": "pinboard"
+ },
+ "model:ew3d-interior-200-magnetic-board-002-v1": {
+  "file": "ew3d-interior-200-magnetic-board-002-v1.glb",
+  "refines": "ecc0eaaaeb45a75e95f326b2e8277f2a6532d7e7830cd53d4e9077df43727f56",
+  "role": "pinboard"
+ },
+ "model:ew3d-interior-200-magnetic-board-003-v1": {
+  "file": "ew3d-interior-200-magnetic-board-003-v1.glb",
+  "refines": "58629d42c6935cf38618b0640ceceb27719b543d87c7313cbd95f51c90e034e3",
+  "role": "pinboard"
+ }
+}

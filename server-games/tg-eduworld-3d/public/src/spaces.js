@@ -256,6 +256,62 @@
  // what a teacher can add: the made rooms' pieces, or a catalog model (props) as its collision box
  const ARGS={table:'nnc',stool:'c',shelf:'nfcn',bench:'nc',counter:'nncn',board:'nc',bed:'',sofa:'n',display:'c',planter:'',crate:'nc',rug:'nnc'};
  function argsValid(piece,args){const sig=ARGS[piece];return Array.isArray(args)&&args.length<=sig.length&&args.every((v,i)=>sig[i]==='n'?Number.isFinite(v)&&v>=.2&&v<=8:sig[i]==='f'?['+z','-z','+x','-x'].includes(v):typeof v==='string'&&/^#[0-9A-Fa-f]{6}$/.test(v));}
+ // ---- Furnishing (docs/plans/eduworld-3d-interior-furniture-2026-11-29.md): library models for the pieces a made room
+ // is furnished with. Drawn by interior-view.js in a piece's place; the piece's boxes stay its shape (what blocks a
+ // walk, what the teacher moves and turns). A role per piece by its recipe and the use of the room it stands in; the
+ // models of a role (ids without 'model:ew3d-'), one chosen by the piece's id. Every model's front is its +z side.
+ const DRESS_MODELS=Object.freeze({
+  'bookcase':['interior-200-straight-bookshelf-001-v1','interior-200-straight-bookshelf-003-v1','interior-200-straight-bookshelf-002-v1'],
+  'gondola':['interior-200-gondola-shelf-001-v1','interior-200-gondola-shelf-003-v1','interior-200-gondola-shelf-002-v1'],
+  'rack':['interior-200-tall-cabinet-001-v1','interior-200-tall-cabinet-003-v1','interior-200-tall-cabinet-002-v1'],
+  'vitrine':['interior-200-glass-display-cabinet-001-v1','interior-200-glass-display-cabinet-003-v1','interior-200-glass-display-cabinet-002-v1'],
+  'student-desk':['interior-200-student-desk-001-v1','interior-200-student-desk-003-v1','interior-200-student-desk-002-v1'],
+  'student-chair':['interior-200-wood-student-chair-001-v1','interior-200-wood-student-chair-003-v1','interior-200-wood-student-chair-002-v1'],
+  'reading-table':['interior-200-round-group-table-001-v1','interior-200-round-group-table-003-v1','interior-200-round-group-table-002-v1'],
+  'library-chair':['interior-200-stacking-chair-001-v1','interior-200-stacking-chair-003-v1','interior-200-stacking-chair-002-v1'],
+  'office-desk':['interior-200-teacher-desk-001-v1','interior-200-teacher-desk-003-v1','interior-200-teacher-desk-002-v1','interior-200-double-pedestal-desk-001-v1','interior-200-double-pedestal-desk-003-v1','interior-200-double-pedestal-desk-002-v1','interior-200-computer-desk-001-v1','interior-200-computer-desk-003-v1','interior-200-computer-desk-002-v1'],
+  'office-chair':['interior-200-swivel-office-chair-001-v1','interior-200-swivel-office-chair-003-v1','interior-200-swivel-office-chair-002-v1'],
+  'meeting-table':['interior-200-conference-table-001-v1','interior-200-conference-table-003-v1','interior-200-conference-table-002-v1'],
+  'cafe-table':['interior-200-round-group-table-001-v1','interior-200-round-group-table-003-v1','interior-200-round-group-table-002-v1'],
+  'cafe-chair':['interior-200-shell-chair-001-v1','interior-200-shell-chair-003-v1','interior-200-shell-chair-002-v1'],
+  'bar-counter':['interior-200-bar-counter-001-v1','interior-200-bar-counter-003-v1','interior-200-bar-counter-002-v1'],
+  'kitchen':['interior-200-sink-base-cabinet-001-v1','interior-200-sink-base-cabinet-003-v1','interior-200-sink-base-cabinet-002-v1'],
+  'dining':['interior-200-dining-table-001-v1','interior-200-dining-table-003-v1','interior-200-dining-table-002-v1'],
+  'side-desk':['interior-200-double-pedestal-desk-001-v1','interior-200-double-pedestal-desk-003-v1','interior-200-double-pedestal-desk-002-v1'],
+  'sofa':['interior-200-two-seat-sofa-001-v1','interior-200-two-seat-sofa-003-v1','interior-200-two-seat-sofa-002-v1','interior-200-three-seat-sofa-001-v1','interior-200-three-seat-sofa-003-v1','interior-200-three-seat-sofa-002-v1'],
+  'bed':['interior-200-double-bed-001-v1','interior-200-double-bed-003-v1','interior-200-double-bed-002-v1'],
+  'care-bed':['interior-carefurniture-001'],
+  'waiting-seat':['interior-200-linked-waiting-seats-001-v1','interior-200-linked-waiting-seats-003-v1','interior-200-linked-waiting-seats-002-v1'],
+  'gallery-bench':['interior-200-indoor-bench-001-v1','interior-200-indoor-bench-003-v1','interior-200-indoor-bench-002-v1'],
+  'cashier':['interior-200-checkout-counter-001-v1','interior-200-checkout-counter-003-v1','interior-200-checkout-counter-002-v1'],
+  'consult':['interior-200-consultation-desk-001-v1','interior-200-consultation-desk-003-v1','interior-200-consultation-desk-002-v1'],
+  'info-desk':['interior-200-curved-reception-001-v1','interior-200-curved-reception-003-v1','interior-200-curved-reception-002-v1','interior-200-straight-reception-001-v1','interior-200-straight-reception-003-v1','interior-200-straight-reception-002-v1'],
+  'workbench':['interior-200-vice-workbench-001-v1','interior-200-vice-workbench-003-v1','interior-200-vice-workbench-002-v1'],
+  'tool-bench':['interior-200-toolwall-bench-001-v1','interior-200-toolwall-bench-003-v1','interior-200-toolwall-bench-002-v1'],
+  'lab-sink':['interior-200-sink-lab-bench-001-v1','interior-200-sink-lab-bench-003-v1','interior-200-sink-lab-bench-002-v1'],
+  'planter':['prop-street-planter-002'],
+  'chalkboard':['interior-200-wall-blackboard-001-v1','interior-200-wall-blackboard-003-v1','interior-200-wall-blackboard-002-v1'],
+  'whiteboard':['interior-plus-teachingboard-002-v1'],
+  'pinboard':['interior-200-magnetic-board-001-v1','interior-200-magnetic-board-003-v1','interior-200-magnetic-board-002-v1'],
+  'exhibit':['prop-edu-printer3d-001','prop-edu-dnahelix-003','prop-edu-inclinedplane-003','prop-edu-insectlife-001','prop-edu-airquality-001','prop-edu-cloudtypes-001','prop-edu-weatherinstruments-001','prop-edu-solids-001','prop-edu-pendulum-002','prop-edu-pollination-001','prop-edu-shaketable-001','prop-edu-newtonscradle-001']
+ });
+ const DRESS_RULES=Object.freeze({
+  shelf:{shop:'gondola',storage:'rack',vault:'vitrine',_:'bookcase'},
+  table:{learning:'student-desk',library:'reading-table',office:'office-desk',meeting:'meeting-table',cafe:'cafe-table',workshop:'workbench',bedroom:'side-desk',_:'dining'},
+  stool:{learning:'student-chair',library:'library-chair',office:'office-chair',cafe:'cafe-chair',_:'student-chair'},
+  bench:{culture:'gallery-bench',_:'waiting-seat'},
+  counter:{shop:'cashier',clinic:'consult',exam:'consult',cafe:'bar-counter',home:'kitchen',courtyard:'kitchen',workshop:'tool-bench',machine:'tool-bench',lab:'lab-sink',_:'info-desk'},
+  bed:{clinic:'care-bed',exam:'care-bed',_:'bed'},sofa:{_:'sofa'},planter:{_:'planter'},
+  board:{learning:'chalkboard',meeting:'whiteboard',_:'pinboard'},
+  display:{culture:'exhibit',vault:'vitrine'} // (crates and rugs keep their boxes)
+ });
+ const DRESS_IDS=Object.freeze([...new Set(Object.values(DRESS_MODELS).flat())].map(id=>'model:ew3d-'+id));
+ /** The library model a piece of a made room is drawn as ({role, assetId}), or null (it keeps its boxes): pieces a
+  * teacher put there from the catalog are already models. `use`: the use of the room it stands in. */
+ function dressOf(piece,use){
+  const recipe=piece?.recipe?.piece,rule=recipe&&!piece.assetId&&DRESS_RULES[recipe],role=rule&&(rule[use]||rule._);if(!role)return null;
+  const list=DRESS_MODELS[role];return{role,assetId:'model:ew3d-'+list[hashText(String(piece.id))%list.length]};
+ }
  const ADD_PIECES=Object.freeze(['table','stool','shelf','bench','counter','board','bed','sofa','display','planter','crate','rug']);
  function addedPiece(a){
   if(a.piece==='model'){const spec=Assets.get(a.assetId),scale=a.scale||1,w=Math.max(.3,spec.collision.width*scale),d=Math.max(.3,spec.collision.depth*scale),r=((a.rotation||0)%360+360)%360,swap=r===90||r===270;
@@ -753,5 +809,5 @@
   }
   return validate(lesson);
  }
- return Object.freeze({VERSION,GEN_VERSION,ADD_PIECES,floorsByDefault,placeReach,layoutOf,levelsOf,floorIdOf,levelOf,levelName,levelOfPlace,floorProfile,ROOM_USES,ROOM_NAMES,roomAt,roomName,insideName,splitsByDefault,MAX_NODES,isPerson,adopt,REACH,MAX_OBJECTS,doorEntrance,objectIn,objectDistance,nearObject,checkSteps,versionFor,placePoint,roomReach,checkPlaces,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
+ return Object.freeze({VERSION,GEN_VERSION,ADD_PIECES,DRESS_MODELS,DRESS_RULES,DRESS_IDS,dressOf,floorsByDefault,placeReach,layoutOf,levelsOf,floorIdOf,levelOf,levelName,levelOfPlace,floorProfile,ROOM_USES,ROOM_NAMES,roomAt,roomName,insideName,splitsByDefault,MAX_NODES,isPerson,adopt,REACH,MAX_OBJECTS,doorEntrance,objectIn,objectDistance,nearObject,checkSteps,versionFor,placePoint,roomReach,checkPlaces,generatedProfile,interiorType,RADIUS,ACCESS_WIDTH,MAX_BINDINGS,PROFILES,profileForAsset,entranceFor,transform,local,bindingList,resolve,bySpace,interiorWalkable,outdoorWalkable,canMove,moveActor,surfaceHeight,nearWalkSurface,walkLocation,walkFocus,walkEntryFor,hasWalkSurfaces,normalize,connect,connectAll,nearest,spawn,safeOutside,pilot});
 });

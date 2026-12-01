@@ -322,7 +322,7 @@
   populateAssetOptions(){
    if(!this.assetGroup)return;
    const groupOf=item=>item.libraryGroup||({building:'건물',nature:'자연물',terrain:'지형 요소'}[item.category]||'기본 에셋');
-   const all=(A?.list?.()||[]).filter(item=>item.glb||item.id.startsWith('blockout:'));
+   const all=(A?.list?.()||[]).filter(item=>(item.glb&&!item.indoorOnly)||item.id.startsWith('blockout:')); // (people made to move: rooms only)
    const packGroups=A?.libraryGroups?.()||[],waiting=packGroups.filter(g=>!g.loaded);
    const families=[...new Set([...all.map(groupOf),...packGroups.map(g=>g.key)])].sort((a,b)=>a.localeCompare(b,'ko'));
    const category=this.$('asset-category'),prior=category.value;

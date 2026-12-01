@@ -1,0 +1,35 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "params": {
+    "name": "school-administrator",
+    "gender": 1,
+    "ageYears": 55,
+    "skin": "middleage_asian_male",
+    "outfit": "set_suit_tie",
+    "shoes": "oxfords",
+    "hat": "none",
+    "hair": "short01",
+    "hairColor": "#4a4a4a",
+    "accessories": [
+      "watch"
+    ],
+    "carry": "none",
+    "expression": "happy",
+    "garmentStyles": {
+      "oxfords": {
+        "pattern": "nappa",
+        "color": "#1a1a1a"
+      },
+      "watch": {
+        "pattern": "solid",
+        "color": "#888888"
+      },
+      "set_suit_tie": {
+        "pattern": "suiting",
+        "color": "#2b3a55",
+        "color2": "#3a4a66"
+      }
+    }
+  }
+}

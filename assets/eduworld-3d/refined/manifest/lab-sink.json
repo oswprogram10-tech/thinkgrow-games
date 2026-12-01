@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-sink-lab-bench-001-v1": {
+  "file": "ew3d-interior-200-sink-lab-bench-001-v1.glb",
+  "refines": "bac1ef6f9852e3fd668500b334344e75f6c7a94e9a06776920d0bb96c86cde74",
+  "role": "lab-sink"
+ },
+ "model:ew3d-interior-200-sink-lab-bench-002-v1": {
+  "file": "ew3d-interior-200-sink-lab-bench-002-v1.glb",
+  "refines": "b7b098ba946ef0bbb55903563a4d244dec35888945b05378cfe266fbf7c1d739",
+  "role": "lab-sink"
+ },
+ "model:ew3d-interior-200-sink-lab-bench-003-v1": {
+  "file": "ew3d-interior-200-sink-lab-bench-003-v1.glb",
+  "refines": "1903127b27c95a2199d75ad02be228f40f8dc01f477981412cbd3a300511f68d",
+  "role": "lab-sink"
+ }
+}

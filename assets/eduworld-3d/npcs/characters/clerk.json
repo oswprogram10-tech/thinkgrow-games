@@ -1,0 +1,16 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "clerk",
+  "gender": 0,
+  "ageYears": 24,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "uniform_camp_shirt",
+  "bottom": "uniform_trousers",
+  "shoes": "sneakers",
+  "hair": "ponytail01",
+  "hairColor": "#231a14"
+ }
+}

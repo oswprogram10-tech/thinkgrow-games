@@ -1,0 +1,44 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "construction-technician",
+  "gender": 1,
+  "ageYears": 38,
+  "skin": "middleage_asian_male",
+  "outfit": "none",
+  "top": "uniform_shirt",
+  "bottom": "cargo_pants",
+  "shoes": "combat_boots",
+  "hair": "short01",
+  "accessories": [
+   "reflective_vest",
+   "utility_belt"
+  ],
+  "garmentStyles": {
+   "uniform_shirt": {
+    "pattern": "solid",
+    "color": "#e8e4da"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#4a5560"
+   },
+   "hard_hat": {
+    "pattern": "solid",
+    "color": "#f2c400"
+   },
+   "reflective_vest": {
+    "pattern": "solid",
+    "color": "#f26a1b"
+   },
+   "utility_belt": {
+    "pattern": "leather",
+    "color": "#4a3628"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral",
+  "hat": "hard_hat"
+ }
+}

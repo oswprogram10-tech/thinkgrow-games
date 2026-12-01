@@ -1,0 +1,43 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "evacuation-guide",
+  "gender": 0,
+  "ageYears": 33,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "uniform_shirt",
+  "bottom": "uniform_trousers",
+  "shoes": "sneakers",
+  "hair": "ponytail01",
+  "accessories": [
+   "reflective_vest"
+  ],
+  "garmentStyles": {
+   "uniform_shirt": {
+    "pattern": "solid",
+    "color": "#2c4a8a"
+   },
+   "uniform_trousers": {
+    "pattern": "solid",
+    "color": "#2c3440"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#2b2b2b"
+   },
+   "baseball_cap": {
+    "pattern": "jersey",
+    "color": "#2c4a8a"
+   },
+   "reflective_vest": {
+    "pattern": "solid",
+    "color": "#f26a1b"
+   }
+  },
+  "carry": "none",
+  "expression": "neutral",
+  "hat": "baseball_cap"
+ }
+}

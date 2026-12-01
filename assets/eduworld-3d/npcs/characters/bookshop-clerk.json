@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "bookshop-clerk",
+  "gender": 0,
+  "ageYears": 26,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "camp_shirt",
+  "bottom": "trousers",
+  "shoes": "loafers",
+  "hair": "bob01",
+  "hairColor": "#231a14",
+  "hat": "none",
+  "accessories": [
+   "apron"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "camp_shirt": {
+    "pattern": "solid",
+    "color": "#8aa57a"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#3b3b44"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#2f5d50"
+   },
+   "loafers": {
+    "pattern": "nappa",
+    "color": "#4a3628"
+   }
+  }
+ }
+}

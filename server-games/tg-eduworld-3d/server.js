@@ -29,6 +29,7 @@ const { Classroom, Fault } = require('./server/classroom.cjs');
 const stream = require('./server/stream.cjs');
 const Lessons = require('./public/src/lessons.js');
 const MapGen = require('./public/src/map.js');
+const Spaces = require('./public/src/spaces.js');
 const Assets = require('./public/src/assets.js');
 const PACK = require('./data/asset-pack.json');
 
@@ -126,7 +127,10 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '
 /** A lesson record for the teacher screen, with the catalog rows of the models it places. */
 function withRows(record) {
   const lessons = [record.draft, ...(record.revisions || []).map((r) => r.lesson)];
-  const ids = MapGen.TOWN_MODELS.map((m) => m.id); // (the town's buildings: map.js)
+  // (the town's buildings, map.js; the furniture of rooms made for buildings, spaces.js, once the lesson has one: the
+  // answer to the save that makes the first brings them)
+  const made = lessons.some((l) => l && l.interiorsVersion === 2 && l.interiors?.bindings?.length);
+  const ids = [...MapGen.TOWN_MODELS.map((m) => m.id), ...(made ? Spaces.DRESS_IDS : [])];
   const walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k === 'assetId' && typeof x === 'string') ids.push(x); else walk(x); } };
   lessons.forEach(walk);
   return { ...record, assetRows: Assets.rowsFor(ids) };

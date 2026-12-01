@@ -1,0 +1,8 @@
+{
+ "model:ew3d-bld-res-urban-slab-003-v1": {
+  "file": "ew3d-bld-res-urban-slab-003-v1.glb",
+  "refines": "84a17feeb777c89a80058c746a4bd26707f3d6d18a37780b5e736d93522834f6",
+  "role": "building",
+  "path": "assets/library/buildings/urban-housing-134/16-slab/ew3d-bld-res-urban-slab-003-v1.glb"
+ }
+}

@@ -1,0 +1,50 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "wildland-firefighter",
+  "gender": 1,
+  "ageYears": 33,
+  "skin": "young_caucasian_male",
+  "outfit": "none",
+  "top": "uniform_shirt_long",
+  "bottom": "cargo_pants",
+  "shoes": "combat_boots",
+  "hat": "hard_hat",
+  "hair": "short01",
+  "hairColor": "#3a2a20",
+  "accessories": [
+   "gloves",
+   "goggles",
+   "neck_scarf"
+  ],
+  "carry": "none",
+  "expression": "neutral",
+  "garmentStyles": {
+   "uniform_shirt_long": {
+    "pattern": "solid",
+    "color": "#e3b21d"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#4d5b3a"
+   },
+   "hard_hat": {
+    "pattern": "solid",
+    "color": "#d4382c"
+   },
+   "gloves": {
+    "pattern": "nappa",
+    "color": "#6b4a2b"
+   },
+   "goggles": {
+    "pattern": "leather",
+    "color": "#cfe3ea"
+   },
+   "neck_scarf": {
+    "pattern": "solid",
+    "color": "#c0392b"
+   }
+  }
+ }
+}

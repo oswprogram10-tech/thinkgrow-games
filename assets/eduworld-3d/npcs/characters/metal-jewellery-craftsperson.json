@@ -1,0 +1,45 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "metal-jewellery-craftsperson",
+  "gender": 0,
+  "ageYears": 36,
+  "skin": "middleage_asian_female",
+  "outfit": "none",
+  "top": "camp_shirt",
+  "bottom": "trousers",
+  "shoes": "oxfords",
+  "hair": "bob02",
+  "hairColor": "#231a14",
+  "hat": "none",
+  "accessories": [
+   "apron",
+   "goggles"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "camp_shirt": {
+    "pattern": "solid",
+    "color": "#444450"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#2b2b30"
+   },
+   "apron": {
+    "pattern": "solid",
+    "color": "#3a2a20"
+   },
+   "goggles": {
+    "pattern": "leather",
+    "color": "#2b2b30"
+   },
+   "oxfords": {
+    "pattern": "nappa",
+    "color": "#2b2018"
+   }
+  }
+ }
+}

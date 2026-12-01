@@ -1,0 +1,7 @@
+{
+  "name": "eduworld-3d-refined-tools",
+  "private": true,
+  "type": "module",
+  "description": "Builds the refined props (kit.mjs and one script per prop).",
+  "dependencies": { "sharp": "0.35.6" }
+}

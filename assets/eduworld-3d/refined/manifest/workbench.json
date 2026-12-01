@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-vice-workbench-001-v1": {
+  "file": "ew3d-interior-200-vice-workbench-001-v1.glb",
+  "refines": "ea59ddb3fc8552100e4dddbedcebc8469b76a9197c117ce6b4aed733015bba95",
+  "role": "workbench"
+ },
+ "model:ew3d-interior-200-vice-workbench-002-v1": {
+  "file": "ew3d-interior-200-vice-workbench-002-v1.glb",
+  "refines": "78b6e940851131bbc9455955dca755045c00899c14d76444bc6ff4778f541721",
+  "role": "workbench"
+ },
+ "model:ew3d-interior-200-vice-workbench-003-v1": {
+  "file": "ew3d-interior-200-vice-workbench-003-v1.glb",
+  "refines": "783ddb7fe982eb60d497996183ce730d30cdd1731aff73cd3799431d533f0092",
+  "role": "workbench"
+ }
+}

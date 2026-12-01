@@ -609,7 +609,7 @@
     loadModels() { ed.openAllAssetGroups(); return ed.allGroupsJob || Promise.resolve(); },
     models(query = '', limit = 24) {
      const A = window.EduAssets, needle = String(query).trim().toLocaleLowerCase();
-     return (A?.list?.() || []).filter((item) => item.glb && !item.id.startsWith('builtin:') && (!needle || [item.name, item.englishName, item.libraryGroup].join(' ').toLocaleLowerCase().includes(needle))).slice(0, limit).map((item) => ({ id: item.id, name: item.name, group: item.libraryGroup || '' }));
+     return (A?.list?.() || []).filter((item) => item.glb && !item.indoorOnly && !item.id.startsWith('builtin:') && (!needle || [item.name, item.englishName, item.libraryGroup].join(' ').toLocaleLowerCase().includes(needle))).slice(0, limit).map((item) => ({ id: item.id, name: item.name, group: item.libraryGroup || '' }));
     },
     useModel(id) {
      const select = ed.$('tool'), value = 'asset:' + id, spec = window.EduAssets?.get(id);

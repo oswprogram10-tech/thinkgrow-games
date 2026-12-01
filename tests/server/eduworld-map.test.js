@@ -340,6 +340,62 @@ test('eduworld view: a model that failed for a while is tried again, though anot
   assert.ok(view.models.has('model:t0'));
 });
 
+test('eduworld view: the room textures the game ships are the CC0 files in assets/eduworld-3d/interior, each listed with its source', async () => {
+  const { source, OUT } = await import(join(ROOT, 'assets', 'eduworld-3d', 'interior', 'tools', 'build-textures-js.mjs'));
+  assert.equal(readFileSync(OUT, 'utf8'), source(), 'interior-textures.js is out of date: run node assets/eduworld-3d/interior/tools/build-textures-js.mjs');
+  const view = readFileSync(join(SRC, 'interior-view.js'), 'utf8'), sources = readFileSync(join(ROOT, 'assets', 'eduworld-3d', 'interior', 'SOURCES.md'), 'utf8');
+  const files = [...view.matchAll(/file:'([a-z-]+)'/g)].map((m) => m[1]);
+  assert.ok(files.length >= 10);
+  for (const f of files) { assert.match(source(), new RegExp(`"${f}": 'data:image/jpeg;base64,`), f); assert.match(sources, new RegExp(`\\| ${f}\\.jpg \\|[^\\n]*CC0 1\\.0`), f + ' in SOURCES.md'); }
+  // and the other way: every picture in the folder is listed, and every texture is laid somewhere
+  const { readdirSync } = await import('node:fs');
+  for (const jpg of readdirSync(join(ROOT, 'assets', 'eduworld-3d', 'interior')).filter((x) => x.endsWith('.jpg'))) {
+    assert.ok(files.includes(jpg.slice(0, -4)), jpg + ' is drawn'); assert.match(sources, new RegExp(`\\| ${jpg.replace('.', '\\.')} \\|[^\\n]*CC0 1\\.0`), jpg + ' in SOURCES.md');
+  }
+  const kinds = [...view.matchAll(/(\w+):\{file:'/g)].map((m) => m[1]), rules = view.slice(view.indexOf('const FLOOR_OF='), view.indexOf('const loaded='));
+  for (const k of kinds) assert.match(rules, new RegExp(`:'${k}'`), k + ' is used by a room');
+});
+
+// interior-view.js drawn without a page: three.js itself, the document only as far as adding a script
+function interiorView({ scriptFails = false, assets = { get: () => null } } = {}) {
+  const THREE = require(join(SRC, '..', 'vendor', 'three.min.js')), timers = [], tags = [];
+  const document = { head: { appendChild(tag) { tags.push(tag); if (scriptFails) tag.onerror(); } }, createElement: () => ({ remove() {} }) };
+  const win = { THREE, EduSpaces: require(join(SRC, 'spaces.js')), EduAssets: assets };
+  vm.runInContext(readFileSync(join(SRC, 'interior-view.js'), 'utf8'), vm.createContext({ window: win, document, setTimeout: (fn, ms) => timers.push({ fn, ms }), console }));
+  return { V: win.EduInteriorView, timers, tags, THREE };
+}
+const cafeRoom = (extra = {}) => ({ id: 'gen-test', version: 1, generated: true, width: 8, depth: 6, rooms: [{ id: 'r1', use: 'cafe', x: 0, z: 0, width: 8, depth: 6 }],
+  boxes: [{ name: 'floor', x: 0, y: -.12, z: 0, width: 8, depth: 6, height: .12, color: '#D9CDB2' }, { name: 'wall-north', x: 0, z: -3, width: 8, depth: .15, height: 3, color: '#EEE4CF' },
+    { name: 'wall-north-window-0', x: 0, y: 1.15, z: -2.9, width: 1.3, depth: .04, height: 1.05, color: '#C2D7DA' }, { name: 'door-lintel', x: 0, y: 2.7, z: 3, width: 1.2, depth: .15, height: .3, color: '#CCB894' },
+    { name: 'rug', x: 0, z: 0, width: 2, depth: 1.4, height: .02, color: '#C9B9A0' }], ...extra });
+
+test('eduworld view: a made room is drawn with its floor by use, a skirting board under each wall, a café\'s brick in the back wall\'s group', () => {
+  const { V } = interiorView(), view = new V(), model = view.boxModel(cafeRoom());
+  const group = (n) => model.scene.children.find((g) => g.name === n);
+  assert.equal(group('wall-north').children.length, 3, 'the wall, its skirting board, the brick');
+  assert.equal(group('wall-north-window-0').children.length, 1, 'no skirting under a window');
+  assert.equal(group('door-lintel').children.length, 1, 'nor under a lintel');
+  assert.equal(group('floor-r1').children.length, 1, 'the café floor');
+  assert.equal(model.meshes.length, 5 + 1 + 1 + 1);
+  // a basement's rooms are concrete, and no brick there; a courtyard keeps its ground
+  const below = view.boxModel(cafeRoom({ id: 'gen-b', basement: true })), yard = view.boxModel(cafeRoom({ id: 'gen-y', rooms: [{ id: 'r1', use: 'courtyard', x: 0, z: 0, width: 8, depth: 6 }] }));
+  assert.equal(below.scene.children.find((g) => g.name === 'wall-north').children.length, 2);
+  assert.ok(below.scene.children.some((g) => g.name === 'floor-r1'));
+  assert.ok(!yard.scene.children.some((g) => g.name === 'floor-r1'));
+});
+
+test('eduworld view: room textures that do not load are tried again three times, then the room keeps its colour', () => {
+  const { V, timers, tags } = interiorView({ scriptFails: true }), view = new V();
+  const model = view.boxModel(cafeRoom({ rooms: [{ id: 'r1', use: 'shop', x: 0, z: 0, width: 8, depth: 6 }] })); // (one texture: the cream tile)
+  return new Promise((done) => setImmediate(done)).then(async () => {
+    for (let i = 0; i < 3; i++) { assert.equal(timers.length, i + 1, `retry ${i + 1} scheduled`); assert.equal(timers[i].ms, 5000 * 2 ** i); timers[i].fn(); await new Promise((d) => setImmediate(d)); }
+    assert.equal(timers.length, 3, 'no fourth try');
+    assert.equal(tags.length, 4, 'the script asked for each time');
+    assert.ok(!model.meshes.some((m) => m.material.map), 'the room keeps its colour');
+    view.release(model);
+  });
+});
+
 test('eduworld map: trees stand off the roads and the buildings, not on one grid spot; a removed tree stays removed', () => {
   const spots = new Set();
   for (const seed of [11, 731204, 4242]) for (const layout of ['town', 'branches', 'loops']) {
@@ -646,7 +702,7 @@ test('eduworld person camera: keys turn with the camera; boxes in the way are fo
   assert.deepEqual(P.vector({ ...look, mode: 'top' }, 0, -1), [0, -1]);
   // dragging turns it; the pitch and the distance keep to their ranges
   P.drag(look, 100, 10000); assert.ok(look.pitch >= -1 && look.pitch <= .55);
-  P.wheel(look, 1e5); assert.equal(look.dist, 9);
+  P.wheel(look, 1e5); assert.equal(look.dist, 6);
   // a 2x2 box 4 high at (0, 5): a line through it at 1.8 high meets it 0.4 along; above it, or past it, nothing
   const block = P.blocker([{ x: 0, z: 5, w: 2, d: 2, angle: 0, bottom: 0, top: 4 }]);
   assert.ok(Math.abs(block({ x: 0, y: 1.8, z: 0 }, { x: 0, y: 1.8, z: 10 }) - .4) < 1e-9);
@@ -656,4 +712,196 @@ test('eduworld person camera: keys turn with the camera; boxes in the way are fo
   const wall = P.blocker([{ x: 0, z: 0, w: 8, d: .2, angle: Math.PI / 2, bottom: 0, top: 3 }]);
   assert.equal(wall({ x: 1, y: 1, z: -5 }, { x: 1, y: 1, z: 5 }), null);
   assert.ok(Math.abs(wall({ x: -5, y: 1, z: 2 }, { x: 5, y: 1, z: 2 }) - .49) < 1e-9);
+});
+
+test('eduworld view: a made room\'s pieces are drawn as library models in their place: a row along a shelf, one bed, a chair turned to its table', async () => {
+  const S = require(join(SRC, 'spaces.js')), catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  const specOf = (id) => { const r = catalog.assets.find((a) => a[f('id')] === id); return r && { id, glb: { hash: r[f('hash')], modelScale: 1 }, collision: { width: r[f('collisionWidth')], depth: r[f('collisionDepth')] } }; };
+  const disposed = [];
+  let THREE;
+  const assets = { get: specOf, loadModel: () => { const geometry = new THREE.BoxGeometry(1, 1, 1); geometry.dispose = () => disposed.push('geometry'); return Promise.resolve({ meshes: [new THREE.Mesh(geometry, new THREE.MeshBasicMaterial())] }); } };
+  const made = interiorView({ assets }); THREE = made.THREE;
+  const box = (name, x, z, width, depth, height, y = 0) => ({ name, x, z, width, depth, height, y, color: '#C6AA7D' });
+  const room = cafeRoom({ id: 'gen-dress', width: 8, depth: 6, rooms: [{ id: 'r1', use: 'library', x: 0, z: 0, width: 8, depth: 6 }],
+    pieces: [
+      { id: 'books-back-0', source: 'generated', x: 0, z: -2.6, width: 2.2, depth: .5, rotation: 0, recipe: { piece: 'shelf', args: [2.2, '+z'] } },
+      { id: 'reading-0', source: 'generated', x: 0, z: 0, width: 1.7, depth: 1.1, rotation: 0, recipe: { piece: 'table', args: [1.7, 1.1] } },
+      { id: 'seat-0', source: 'generated', x: 0, z: 1.1, width: .45, depth: .45, rotation: 0, recipe: { piece: 'stool', args: [] } },
+      { id: 'crate-0', source: 'generated', x: 3, z: 2, width: 1, depth: 1, rotation: 0, recipe: { piece: 'crate', args: [1] } }],
+    boxes: [...cafeRoom().boxes, box('books-back-0-case', 0, -2.6, 2.2, .5, 1.85), box('reading-0-top', 0, 0, 1.7, 1.1, .12, .72), box('seat-0', 0, 1.1, .45, .45, .45), box('crate-0', 3, 2, 1, 1, .85)] });
+  const view = new made.V(), model = view.boxModel(room);
+  await new Promise((done) => setImmediate(done));
+  const group = (n) => model.scene.children.find((g) => g.name === n);
+  assert.deepEqual({ ...model.props }, { 'books-back-0': 'ready', 'reading-0': 'ready', 'seat-0': 'ready' }, 'a crate keeps its box');
+  assert.equal(group('prop-books-back-0').children.length, 2, 'a 2.2 long shelf: two bookcases in a row');
+  assert.equal(group('prop-reading-0').children.length, 1);
+  assert.equal(group('books-back-0-case').visible, false, 'the shelf box gives way to the models');
+  assert.equal(group('crate-0').visible, true);
+  // the chair at +z of the table looks toward it (-z): its turn is half a circle
+  const chair = group('prop-seat-0').children[0], q = new THREE.Quaternion(); chair.matrix.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+  assert.ok(Math.abs(Math.abs(new THREE.Euler().setFromQuaternion(q).y) - Math.PI) < 1e-6 || Math.abs(new THREE.Euler().setFromQuaternion(q, 'YXZ').y) > 3.1, 'the chair faces its table');
+  assert.equal(S.dressOf({ id: 'bed-0', recipe: { piece: 'bed' } }, 'clinic').role, 'care-bed');
+  assert.equal(S.dressOf({ id: 'x', recipe: { piece: 'shelf' }, assetId: 'model:a' }, 'library'), null, 'a teacher\'s catalog piece is a model already');
+  // the models are shared: letting the room go leaves them
+  view.release(model);
+  assert.equal(disposed.length, 0);
+});
+
+test('eduworld view: every furniture model is in the catalog, faces +z by the library\'s rule, and fits indoors', () => {
+  const S = require(join(SRC, 'spaces.js')), catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  const ids = new Set(catalog.assets.map((r) => r[f('id')]));
+  for (const id of S.DRESS_IDS) {
+    assert.ok(ids.has(id), id);
+    const r = catalog.assets.find((a) => a[f('id')] === id);
+    assert.equal(r[f('category')], 'prop', id);
+    assert.ok(r[f('collisionWidth')] <= 2.7 && r[f('collisionDepth')] <= 2.1 && r[f('height')] <= 2, id + ' fits a room');
+  }
+  for (const [recipe, rule] of Object.entries(S.DRESS_RULES)) for (const role of Object.values(rule)) assert.ok(S.DRESS_MODELS[role]?.length, `${recipe}: ${role}`);
+});
+
+test('eduworld view: furniture for a piece the teacher added, none that would not fit, and rows that come after the room', async () => {
+  const catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  let rows = false, THREE;
+  const specOf = (id) => { const r = rows && catalog.assets.find((a) => a[f('id')] === id); return r ? { id, glb: { hash: r[f('hash')], modelScale: 1 }, collision: { width: r[f('collisionWidth')], depth: r[f('collisionDepth')] } } : null; };
+  const assets = { get: specOf, loadModel: () => Promise.resolve({ meshes: [new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial())] }) };
+  const made = interiorView({ assets }); THREE = made.THREE;
+  const box = (name, x, z, width, depth, height, y = 0) => ({ name, x, z, width, depth, height, y, color: '#C6AA7D' });
+  const room = cafeRoom({ id: 'gen-added', rooms: [{ id: 'r1', use: 'meeting', x: 0, z: 0, width: 8, depth: 6 }],
+    pieces: [{ id: 't1', source: 'added', kind: 'table', x: 2, z: 1, width: 3.4, depth: 1.2, rotation: 0 }, { id: 'small-0', source: 'generated', x: -2, z: 1, width: .9, depth: .5, rotation: 0, recipe: { piece: 'table', args: [.9, .5] } }],
+    boxes: [...cafeRoom().boxes, box('added-t1-top', 2, 1, 3.4, 1.2, .12, .72), box('small-0-top', -2, 1, .9, .5, .12, .72)] });
+  const view = new made.V(), model = view.boxModel(room);
+  assert.deepEqual([...model.undressed].map((x) => String(x.id)), ['t1', 'small-0'], 'no rows yet: both wait');
+  rows = true;
+  for (const piece of model.undressed.splice(0)) view.dress(room, piece, model);
+  await new Promise((done) => setImmediate(done));
+  assert.equal(model.props.t1, 'ready', 'the added table is a meeting table');
+  assert.ok(model.scene.children.some((g) => g.name === 'prop-t1'));
+  assert.equal(model.scene.children.find((g) => g.name === 'added-t1-top').visible, false);
+  assert.equal(model.props['small-0'], undefined, 'a meeting table would have to shrink below half in a 0.9 x 0.5 place: the boxes stay');
+});
+
+test('eduworld people: the people made to move are built in from roster.json and the pack file list, by the hash of their file in the repository', async () => {
+  const A = require(join(SRC, 'assets.js')), { createHash } = require('node:crypto');
+  const NPCS = join(ROOT, 'assets', 'eduworld-3d', 'npcs'), roster = JSON.parse(readFileSync(join(NPCS, 'roster.json'), 'utf8'));
+  const files = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-pack.json'), 'utf8')).files;
+  const people = A.list().filter((s) => s.id.startsWith('npc:'));
+  assert.deepEqual(people.map((s) => s.id).sort(), roster.people.map((p) => 'npc:' + p.id).sort(), 'every one in the roster, and only those');
+  for (const p of roster.people) {
+    const s = A.get('npc:' + p.id), body = readFileSync(join(NPCS, p.file));
+    assert.equal(files['characters/npcs/' + p.file]?.hash, s.glb.hash, p.id + ': the pack file list has its file');
+    assert.equal(createHash('sha256').update(body).digest('hex'), s.glb.hash, p.id);
+    assert.equal(s.libraryGroup, '인물', 'the room editor lists it with the people');
+    assert.ok(s.indoorOnly && s.animated && s.category === 'prop' && s.replaces.length);
+    assert.ok(s.collision.height > 1.2 && s.collision.height < 2.1, p.id + ': their own height in metres (1 unit = 1 m), as the students and the furniture');
+    // a file replaced by a new one (a held bag taken out) stays in the pack: lessons noted with the older pack ask for it
+    for (const old of p.replaced || []) assert.ok(files['characters/npcs/' + old], old);
+  }
+  // the list in assets.js is the roster's (npc_list.mjs)
+  const { block } = await import(join(NPCS, 'tools', 'npc_list.mjs'));
+  assert.ok(readFileSync(join(SRC, 'assets.js'), 'utf8').includes(block()), 'run assets/eduworld-3d/npcs/tools/npc_list.mjs');
+});
+
+test('eduworld people: every library role has a person made to move in its place, or is kept on purpose (mascots, small children)', () => {
+  const NPCS = join(ROOT, 'assets', 'eduworld-3d', 'npcs'), roster = JSON.parse(readFileSync(join(NPCS, 'roster.json'), 'utf8'));
+  const catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  const roles = new Set(catalog.assets.filter((r) => r[f('libraryGroup')] === '인물').map((r) => r[f('name')].split(' · ')[0]));
+  const moved = roster.people.flatMap((p) => p.roles), kept = new Set(roster.kept.roles);
+  assert.deepEqual(moved.filter((r) => !roles.has(r)), [], 'each role a person stands for is a library role');
+  assert.equal(new Set(moved).size, moved.length, 'one person per role');
+  assert.deepEqual([...roles].filter((r) => !moved.includes(r) && !kept.has(r)), [], 'roles with no one');
+  assert.deepEqual([...kept].filter((r) => moved.includes(r)), [], 'kept and moved');
+});
+
+test('eduworld people: one in a room stands breathing, waves as a talk starts, talks, and stands again as it ends', async () => {
+  const made = interiorView({ assets: null }), THREE = made.THREE, win = { THREE };
+  const loader = vm.createContext({ ...win, globalThis: win, console, TextDecoder });
+  vm.runInContext(readFileSync(join(SRC, 'glb-loader.js'), 'utf8'), loader);
+  // (the file's bytes in the loader's own ArrayBuffer: it checks what it is given)
+  const bytes = readFileSync(join(ROOT, 'assets', 'eduworld-3d', 'npcs', 'ew3d-npc-doctor-v1.glb')), buffer = vm.runInContext(`new ArrayBuffer(${bytes.byteLength})`, loader);
+  new Uint8Array(buffer).set(bytes);
+  const A = require(join(SRC, 'assets.js')), spec = A.get('npc:doctor');
+  const assets = { get: (id) => (id === 'npc:doctor' ? spec : null), loadModel: () => Promise.resolve(win.EduGLBLoader.parse(buffer, [])) };
+  const view = new (interiorView({ assets }).V)();
+  const room = cafeRoom({ id: 'gen-people', models: [{ id: 'my-person-1', assetId: 'npc:doctor', x: 1, z: 0, rotation: 90, scale: 1 }],
+    boxes: [...cafeRoom().boxes, { name: 'model-my-person-1', x: 1, z: 0, width: .7, depth: .5, height: 2.7, color: '#888888' }] });
+  const model = view.boxModel(room);
+  await new Promise((done) => setImmediate(done));
+  assert.equal(model.props['my-person-1'], 'ready');
+  const person = model.people.get('my-person-1'), group = model.scene.children.find((g) => g.name === 'prop-my-person-1');
+  assert.ok(group && person, 'drawn as a group of its own, with its clips');
+  assert.equal(person.playing(), 'idle');
+  const skinned = []; group.traverse((o) => { if (o.isSkinnedMesh) skinned.push(o); });
+  assert.ok(skinned.length && skinned.every((o) => o.frustumCulled === false && o.userData.box?.height === spec.collision.height), 'never culled; hidden by its own box');
+  // the bones move from frame to frame
+  const bone = skinned[0].skeleton.bones.find((b) => /arm/i.test(b.name)) || skinned[0].skeleton.bones[1], before = bone.quaternion.clone();
+  view.animate(model, .05); view.animate(model, .05); view.animate(model, .05);
+  assert.ok(bone.quaternion.angleTo(before) > 1e-4, 'idle moves the body');
+  // a talk: it turns to the student (face), waves once, then talks; the end of the talk stands it as before
+  view.cache.set(room.id, model); view.activeProfile = room.id;
+  assert.ok(view.face('my-person-1', { x: 1, z: 3 }));
+  assert.equal(person.playing(), 'wave');
+  assert.ok(Math.abs(group.rotation.y + Math.PI / 2) < 1e-6, 'it looks toward +z, the student (its own turn is +90°)');
+  // the clips hold the whole body through the wave and into talking (a wave let go at its end left it half at rest)
+  let least = 1;
+  for (let i = 0; i < 400 && person.playing() === 'wave'; i++) { view.animate(model, .02); least = Math.min(least, person.weight()); }
+  assert.equal(person.playing(), 'talk');
+  for (let i = 0; i < 25; i++) { view.animate(model, .02); least = Math.min(least, person.weight()); }
+  assert.ok(least > .99, `the clips' weight fell to ${least}`);
+  view.face('my-person-1', null);
+  assert.equal(person.playing(), 'idle');
+  assert.equal(group.rotation.y, 0);
+  // letting the room go stops its people
+  view.release(model);
+  assert.equal(model.people.size, 0);
+  // a talk started before the person came: as they come, they turn and wave; the card closed with the room not on
+  // screen: drawn again, they stand as placed
+  const late = new (interiorView({ assets }).V)(), again = late.boxModel(room);
+  late.cache.set(room.id, again); late.activeProfile = room.id;
+  assert.equal(late.face('my-person-1', { x: 1, z: 3 }), false, 'not here yet');
+  await new Promise((done) => setImmediate(done));
+  assert.equal(again.people.get('my-person-1').playing(), 'wave');
+  late.activeProfile = 'elsewhere'; late.face('my-person-1', null); late.activeProfile = room.id; late.sync(again);
+  assert.equal(again.people.get('my-person-1').playing(), 'idle');
+  assert.equal(again.scene.children.find((g) => g.name === 'prop-my-person-1').rotation.y, 0);
+});
+
+test('eduworld refined models: each refined furniture model or building is the one the catalog or the pack file list names (the pack was built with it)', () => {
+  const S = require(join(SRC, 'spaces.js')), { createHash } = require('node:crypto'), { readdirSync } = require('node:fs');
+  const R = join(ROOT, 'assets', 'eduworld-3d', 'refined'), catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  const rows = new Map(catalog.assets.map((r) => [r[f('id')], r])), dress = new Set(S.DRESS_IDS);
+  const files = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-pack.json'), 'utf8')).files;
+  let count = 0, buildings = 0;
+  for (const file of readdirSync(join(R, 'manifest'))) for (const [id, entry] of Object.entries(JSON.parse(readFileSync(join(R, 'manifest', file), 'utf8')))) {
+    const body = readFileSync(join(R, entry.file)), row = rows.get(id), hash = createHash('sha256').update(body).digest('hex');
+    assert.ok(body.length <= 700 * 1024, id + ' at most 700 KB');
+    if (entry.role === 'building') {
+      // a town building (the catalog's row) or a built-in one (the pack file list, by its path)
+      const want = row ? row[f('hash')] : files[entry.path.replace(/^assets\//, '')]?.hash;
+      assert.equal(hash, want, id + ': rebuild the asset pack with the refined building');
+      buildings++; continue;
+    }
+    assert.ok(row && dress.has(id), id + ' furnishes rooms');
+    assert.equal(hash, row[f('hash')], id + ': rebuild the asset pack with the refined file');
+    assert.equal(body.length, row[f('bytes')], id);
+    count++;
+  }
+  assert.ok(count >= 96, 'every furnishing role but the exhibits');
+});
+
+test('eduworld view: a long counter by a side wall stays along its length (it backs only onto a wall along its long side) and is dressed', async () => {
+  const catalog = JSON.parse(readFileSync(join(SRC, '..', '..', 'data', 'asset-catalog.json'), 'utf8')), f = (k) => catalog.fields.indexOf(k);
+  let THREE;
+  const specOf = (id) => { const r = catalog.assets.find((a) => a[f('id')] === id); return r ? { id, glb: { hash: r[f('hash')], modelScale: 1 }, collision: { width: r[f('collisionWidth')], depth: r[f('collisionDepth')] } } : null; };
+  const assets = { get: specOf, loadModel: () => Promise.resolve({ meshes: [new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial())] }) };
+  const made = interiorView({ assets }); THREE = made.THREE;
+  // a shop 7 x 7: the counter (1.9 x 0.7, long along x) is 0.45 from the east wall and 1.35 from the south wall
+  const room = cafeRoom({ id: 'gen-counter', width: 7, depth: 7, rooms: [{ id: 'r1', use: 'shop', x: 0, z: 0, width: 7, depth: 7 }],
+    pieces: [{ id: 'sales-counter', source: 'generated', x: 2.1, z: 1.8, width: 1.9, depth: 0.7, rotation: 0, recipe: { piece: 'counter', args: [1.9, 0.7] } }],
+    boxes: [...cafeRoom().boxes, { name: 'sales-counter', x: 2.1, z: 1.8, width: 1.9, depth: 0.7, height: 0.95, color: '#A8C3B5' }] });
+  const view = new made.V(), model = view.boxModel(room);
+  await new Promise((done) => setImmediate(done));
+  assert.equal(model.props['sales-counter'], 'ready', 'a checkout counter, not the box');
+  const mesh = model.scene.children.find((g) => g.name === 'prop-sales-counter').children[0], q = new THREE.Quaternion();
+  mesh.matrix.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+  assert.ok(Math.abs(new THREE.Euler().setFromQuaternion(q, 'YXZ').y) < 1e-6, 'not turned to the side wall');
 });

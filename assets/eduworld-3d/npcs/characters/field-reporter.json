@@ -1,0 +1,45 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "field-reporter",
+  "gender": 0,
+  "ageYears": 33,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "silk_blouse",
+  "bottom": "trousers",
+  "shoes": "heels",
+  "hat": "none",
+  "hair": "bob01",
+  "hairColor": "#231a14",
+  "accessories": [
+   "earpiece",
+   "watch"
+  ],
+  "carry": "none",
+  "expression": "neutral",
+  "garmentStyles": {
+   "silk_blouse": {
+    "pattern": "solid",
+    "color": "#c0392b"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#1f2937"
+   },
+   "earpiece": {
+    "pattern": "solid",
+    "color": "#222222"
+   },
+   "watch": {
+    "pattern": "solid",
+    "color": "#888888"
+   },
+   "heels": {
+    "pattern": "nappa",
+    "color": "#222222"
+   }
+  }
+ }
+}

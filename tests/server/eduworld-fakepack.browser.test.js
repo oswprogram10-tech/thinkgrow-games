@@ -69,10 +69,13 @@ function buildFakePack(dir) {
     writeFileSync(join(dir, 'blobs', hash.slice(0, 2), `${hash}.json`), gzipSync(body));
     parts.push({ key, hash, count: rows.length });
   }
-  // the players' characters (assets/eduworld-3d/players; data/asset-pack.json lists them), as the real pack has them
-  for (const [path, entry] of Object.entries(JSON.parse(readFileSync(join(GAME_DIR, 'data', 'asset-pack.json'), 'utf8')).files)) {
-    if (!path.startsWith('characters/players/')) continue;
-    const body = readFileSync(join(ROOT, 'assets', 'eduworld-3d', 'players', path.split('/').pop()));
+  // the players' characters and the people to talk with (assets/eduworld-3d/players, npcs; data/asset-pack.json
+  // lists them), as the real pack has them
+  const fileList = JSON.parse(readFileSync(join(GAME_DIR, 'data', 'asset-pack.json'), 'utf8'));
+  for (const [path, entry] of Object.entries(fileList.files)) {
+    const kind = /^characters\/(players|npcs)\//.exec(path)?.[1];
+    if (!kind) continue;
+    const body = readFileSync(join(ROOT, 'assets', 'eduworld-3d', kind, path.split('/').pop()));
     assert.equal(createHash('sha256').update(body).digest('hex'), entry.hash, path);
     mkdirSync(join(dir, 'blobs', entry.hash.slice(0, 2)), { recursive: true });
     writeFileSync(join(dir, 'blobs', entry.hash.slice(0, 2), `${entry.hash}.glb`), gzipSync(body));
@@ -83,8 +86,8 @@ function buildFakePack(dir) {
     mkdirSync(join(dir, 'blobs', room.hash.slice(0, 2)), { recursive: true });
     writeFileSync(join(dir, 'blobs', room.hash.slice(0, 2), `${room.hash}.glb`), gzipSync(room.glb));
   }
-  mkdirSync(join(dir, 'packs', PACK_ID, '1'), { recursive: true });
-  writeFileSync(join(dir, 'packs', PACK_ID, '1', 'pack.json'), JSON.stringify({ id: PACK_ID, version: '1', catalog: { parts } }));
+  mkdirSync(join(dir, 'packs', PACK_ID, fileList.version), { recursive: true });
+  writeFileSync(join(dir, 'packs', PACK_ID, fileList.version, 'pack.json'), JSON.stringify({ id: PACK_ID, version: fileList.version, catalog: { parts } }));
 }
 
 before(async () => {
@@ -1297,7 +1300,7 @@ async function walkInAndOut(klass, lesson, { standIns = false, inside = null, by
     for (let guard = 0; guard < 12; guard++) {
       if (inBuilding(p)) break walk;
       const dx = point.x - p.x, dz = point.z - p.z;
-      if (Math.abs(dx) < 0.7 && Math.abs(dz) < 0.7) break; // (one move command can go 1.35: SPEED x its 0.25 s cap)
+      if (Math.abs(dx) < 0.7 && Math.abs(dz) < 0.7) break; // (one move command can go SPEED x its 0.25 s cap)
       const [code, d] = Math.abs(dx) >= Math.abs(dz) ? [dx > 0 ? 'KeyD' : 'KeyA', Math.abs(dx)] : [dz > 0 ? 'KeyS' : 'KeyW', Math.abs(dz)];
       await pulse(code, Math.max(60, Math.min(4000, (d / SPEED) * 1000)));
       p = await settled();
@@ -1394,6 +1397,7 @@ t('explore run: a student sees over the shoulder or through the eyes, walks the 
   const walk = async (ms) => { const a = await me(); await f.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', bubbles: true }))); await page.waitForTimeout(ms); await f.evaluate(() => document.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', bubbles: true }))); await page.waitForTimeout(1500); const b = await me(); return { dx: b.x - a.x, dz: b.z - a.z }; };
   // looking north at the start: ↑ goes north
   let step = await walk(900);
+  if (process.env.EDUWORLD_SHOTS) { await page.waitForTimeout(2500); await page.screenshot({ path: join(process.env.EDUWORLD_SHOTS, 'town-shoulder.png') }); }
   assert.ok(step.dz < -1 && Math.abs(step.dx) < .3, JSON.stringify(step));
   // turned a quarter round to the right (dragging the picture): ↑ goes east
   { // (a real drag with the mouse: 261.8 px at 0.006 a pixel is a quarter turn)
@@ -1439,9 +1443,14 @@ t('explore run: walking into a made room (version 2) and out again: a fade, "안
       const shown = await f.evaluate(() => window.EduWorldRoom.metrics().interior);
       assert.equal(shown.version, 2);
       assert.equal(shown.camera, 'perspective');
-      assert.equal(shown.meshes, entry.profile.boxes.length);
+      // (its boxes, a skirting board along each wall, and each room's floor laid in its texture: interior-view.js)
+      const skirts = entry.profile.boxes.filter((b) => /^(wall-(north|east|west|south)|inner-[vh]-)/.test(b.name) && !b.name.includes('window') && b.height >= 2.5).length;
+      const [floors, accents] = await f.evaluate((p) => { const V = window.EduInteriorView; return [p.rooms.filter((r) => p.basement || V.FLOOR_OF[r.use]).length, p.basement ? 0 : p.rooms.filter((r) => V.ACCENT_WALL[r.use] && Math.abs(r.z - r.depth / 2 + p.depth / 2) < .3).length]; }, entry.profile);
+      assert.equal(shown.meshes, entry.profile.boxes.length + skirts + floors + accents);
       const walls = entry.profile.boxes.filter((b) => /^(wall-|door-lintel)/.test(b.name)).map((b) => b.name);
       assert.deepEqual(shown.walls, [...walls].sort(), 'every wall stands');
+      // a shop's floor is the cream tile (textures/interior, the game's own file), once it has loaded
+      await f.waitForFunction(() => window.EduWorldRoom.metrics().interior.textures.includes('tileCream'), null, { timeout: 15000 });
       const camera = await f.evaluate(() => window.EduWorldRoom.metrics().camera);
       assert.deepEqual([camera.mode, camera.person], ['shoulder', true]);
       if (process.env.EDUWORLD_SHOTS) { await s1.page.waitForTimeout(1500); await s1.page.screenshot({ path: join(process.env.EDUWORLD_SHOTS, `room-${entry.profile.templateType}.png`) }); }
@@ -1606,7 +1615,8 @@ t('explore run: a student looks at an object in a room: the card with its words,
   });
 });
 
-// People (step 6): a student by a person in the shop talks with them: answers chosen, a line written, the end;
+// People (step 6): a student by a person in the shop (one made to move: idle, a wave, talking) talks with them:
+// answers chosen, a line written, the end;
 // the teacher gets what was said. In the room editor, a person is put down and their conversation changed.
 t('explore run: a student talks with a person in a room: choices, a written line, the end; the teacher sees it', async () => {
   const L = require(join(GAME_DIR, 'public', 'src', 'lessons.js')), S = require(join(GAME_DIR, 'public', 'src', 'spaces.js'));
@@ -1616,7 +1626,7 @@ t('explore run: a student talks with a person in a room: choices, a written line
   for (const dx of [1.5, -1.5, 1.75, -1.75, 2]) for (const dz of [0, -0.5, 0.25]) {
     if (lesson) break;
     try {
-      const next = L.validateDraft({ ...base, interiors: { ...base.interiors, bindings: [{ ...binding, layout: { added: [{ id: 'my-person-1', piece: 'model', assetId: 'model:ew3d-c132-family-outing-visitor-001-v1', x: spawn.x + dx, z: spawn.z + dz, talk }] } }] } });
+      const next = L.validateDraft({ ...base, interiors: { ...base.interiors, bindings: [{ ...binding, layout: { added: [{ id: 'my-person-1', piece: 'model', assetId: 'npc:doctor', x: spawn.x + dx, z: spawn.z + dz, talk }] } }] } });
       if (S.nearObject(next, { spaceId: 'interior:' + binding.instanceId, ...spawn })) lesson = next;
     } catch { /* the next spot */ }
   }
@@ -1626,8 +1636,12 @@ t('explore run: a student talks with a person in a room: choices, a written line
       const f = s1.frame;
       assert.equal(await f.evaluate(() => JSON.stringify(window.EduWorldRoom.state().run.lesson).includes('Turn left')), false, 'the conversation is not in the student\'s copy');
       await f.waitForFunction(() => { const b = document.querySelector('[data-entry="inspect"]'); return b && !b.hidden && /말 걸기 · 안내원/.test(b.textContent); }, null, { timeout: 10000 });
+      // a person made to move (npc:doctor, from the pack like the players): standing, it breathes (idle)
+      await f.waitForFunction(() => window.EduWorldRoom.metrics()?.interior?.people?.['my-person-1'] === 'idle', null, { timeout: 15000 });
       await f.click('[data-entry="inspect"]');
       await f.waitForSelector('.talk-card .talk-choices button', { timeout: 10000 });
+      // the talk starts: the person waves, then talks
+      await f.waitForFunction(() => ['wave', 'talk'].includes(window.EduWorldRoom.metrics()?.interior?.people?.['my-person-1']), null, { timeout: 10000 });
       assert.match(await f.textContent('.talk-card .talk-said'), /Hello! Can I help you\?/);
       // starting it, the student's character waves (avatars.js; the server counts it in the player's `waves`)
       await f.waitForFunction(() => window.EduWorldRoom.metrics()?.interior?.waving === 1, null, { timeout: 10000 });
@@ -1639,6 +1653,7 @@ t('explore run: a student talks with a person in a room: choices, a written line
       await f.waitForFunction(() => /대화가 끝났어요/.test(document.querySelector('.talk-card')?.textContent || ''), null, { timeout: 10000 });
       await f.click('.talk-card header button');
       assert.equal(await f.$('.talk-card'), null);
+      assert.equal(await f.evaluate(() => window.EduWorldRoom.metrics()?.interior?.people?.['my-person-1']), 'idle', 'the talk over, it stands again');
       const said = await tc.frame.evaluate(async () => { const me = await window.EduApi.request('me'); return (await window.EduApi.request('state?' + new URLSearchParams({ classId: me.actor.classId }))).run.talkResponses; });
       assert.deepEqual(said.map((r) => [r.node, r.choice ?? r.answer, r.mark ?? null]), [['n1', 'Where is the library?', 'good'], ['n2', 'Thank you!', null]]);
     },
@@ -1659,6 +1674,11 @@ t('map editor: room editor: a person put down, a conversation from a template, c
   const ie = (name) => `dialog.interior-editor-dialog [data-ie="${name}"]`;
   const added = () => f.evaluate(() => { const ed = window.EduWorldTeacher.mapEditor(); return ed.lesson.interiors.bindings[0].layout?.added || []; });
   assert.ok((await f.$$eval(ie('person') + ' option', (o) => o.length)) > 100, 'the catalog people');
+  // a role with a person made to move lists that one in its field, not the library's still ones
+  const listed = await f.$$eval(ie('person') + ' option', (o) => o.map((x) => [x.value, x.textContent, x.parentElement.label]));
+  assert.ok(listed.some(([id, , group]) => id === 'npc:doctor' && group === '의료·돌봄'), 'the doctor made to move, with the medics');
+  assert.ok(!listed.some(([id, name]) => !id.startsWith('npc:') && /^의사 · /.test(name)), 'the library doctors give way');
+  assert.ok(listed.some(([, name]) => /^토끼형 안내자 · /.test(name)), 'a mascot stays');
   await f.click(ie('add-person'));
   const p = await at(-1.5, 0.5); await page.mouse.click(p.x, p.y); await page.waitForTimeout(500);
   let list = await added();

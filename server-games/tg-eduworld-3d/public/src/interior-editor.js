@@ -75,7 +75,10 @@
    // the lists: pieces a made room has, the catalog's props (found by name), the lesson's places
    this.$('piece').replaceChildren(...S.ADD_PIECES.map(k=>{const o=document.createElement('option');o.value=k;o.textContent=LABELS[k]||k;return o;}));
    this.props=(window.EduAssets?.list?.()||[]).filter(s=>s.category==='prop'&&s.collision&&s.collision.blocking!==false&&!s.walkSurface).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
-   this.people=(window.EduAssets?.list?.()||[]).filter(s=>S.isPerson(s)&&s.glb).sort((a,b)=>String(a.subcategory).localeCompare(String(b.subcategory),'ko')||String(a.name).localeCompare(String(b.name),'ko'));
+   // (a library person whose role has a person made to move (assets.js npc:*, `replaces`) gives way to it in the list;
+   // lessons that have one still draw it)
+   const everyone=(window.EduAssets?.list?.()||[]).filter(s=>S.isPerson(s)&&s.glb),moved=new Set(everyone.flatMap(s=>s.replaces||[]));
+   this.people=everyone.filter(s=>s.replaces||!moved.has(String(s.name).split(' · ')[0])).sort((a,b)=>String(a.subcategory).localeCompare(String(b.subcategory),'ko')||String(a.name).localeCompare(String(b.name),'ko'));
    const groups=new Map();for(const s of this.people){if(!groups.has(s.subcategory))groups.set(s.subcategory,el('optgroup',{label:s.subcategory||'인물'}));groups.get(s.subcategory).append(el('option',{value:s.id,text:s.name}));}
    this.$('person').replaceChildren(...groups.values());this.$('add-person').disabled=!this.people.length;this.talkForm=new TalkForm(this.$('talk-nodes'));
    this.fillProps();this.fillPlaces();
@@ -122,9 +125,11 @@
    canvas.addEventListener('keydown',safe(e=>{if((e.key==='Delete'||e.key==='Backspace')&&this.selected){e.preventDefault();this.removePiece(this.selected);}if(e.key==='r'&&this.selected)this.change(this.selected,{turn:90},'물건을 돌렸습니다.');}));
    this.resize=()=>{this.fitKey=null;this.draw();};window.addEventListener('resize',this.resize);
    // catalog props arrive after the room is drawn: draw again while any is on its way
-   this.timer=setInterval(()=>{if(this.model&&Object.values(this.model.props||{}).some(v=>v==='loading')){this.loading=true;}else if(this.loading){this.loading=false;this.draw();}if(this.loading)this.draw();},400);
+   this.timer=setInterval(()=>{if(this.model&&Object.values(this.model.props||{}).some(v=>v==='loading')){this.loading=true;}else if(this.loading){this.loading=false;this.draw();}if(this.loading)this.draw();if(this.model?.people?.size)this.moving();},400);
    this.refresh();canvas.focus();
   }
+  // while a person made to move is in the room: drawn every frame (not while the tab is hidden), so they breathe and talk
+  moving(){if(this.movingOn)return;this.movingOn=true;const step=()=>{if(this.closed||!this.model?.people?.size){this.movingOn=false;return;}if(!document.hidden)this.draw();requestAnimationFrame(step);};requestAnimationFrame(step);}
   // ---- what is on screen
   entry(lesson=this.editor.lesson){return S.resolve(lesson,this.id);}
   binding(lesson=this.editor.lesson){return S.bindingList(lesson).find(b=>b.instanceId===this.id);}
@@ -175,6 +180,9 @@
     const fits=d=>{this.rooms.camera=this.camera;this.rooms.place(p,this.yaw,tilt,d);for(const x of [-p.width/2,p.width/2])for(const y of [0,p.height])for(const z of [-p.depth/2,p.depth/2]){const v=new T.Vector3(x,y,z).project(this.camera);if(Math.abs(v.x)>.92||Math.abs(v.y)>.92||v.z>1)return false;}return true;};
     let near=2,far=120;for(let i=0;i<14;i++){const mid=(near+far)/2;if(fits(mid))far=mid;else near=mid;}this.rooms.place(p,this.yaw,tilt,far);}
    const c=Math.cos(this.yaw),s=Math.sin(this.yaw);
+   if(this.model.undressed?.length){const waiting=this.model.undressed;this.model.undressed=[];for(const piece of waiting)this.rooms.dress(this.room,piece,this.model);} // (furniture whose catalog row came later)
+   // (people made to move: their pose on, by the time since the last drawing)
+   const now=performance.now();this.rooms.animate(this.model,this.drawnAt?(now-this.drawnAt)/1000:0);this.drawnAt=now;
    for(const part of this.model.meshes){const name=part.parent?.name||'';part.visible=!((name.startsWith('wall-south')||name==='door-lintel')&&c>.25)&&!(name.startsWith('wall-north')&&c<-.25)&&!(name.startsWith('wall-east')&&s>.25)&&!(name.startsWith('wall-west')&&s<-.25);}
    this.renderer.render(this.scene,this.camera);
   }

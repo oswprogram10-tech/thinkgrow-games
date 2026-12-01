@@ -1,0 +1,40 @@
+{
+  "kind": "ara-character",
+  "version": 1,
+  "params": {
+    "name": "science-teacher",
+    "gender": 1,
+    "ageYears": 42,
+    "skin": "middleage_asian_male",
+    "outfit": "none",
+    "top": "school_shirt",
+    "bottom": "suit_trousers",
+    "shoes": "oxfords",
+    "hat": "none",
+    "hair": "short01",
+    "hairColor": "#231a14",
+    "accessories": [
+      "watch"
+    ],
+    "carry": "none",
+    "expression": "happy",
+    "garmentStyles": {
+      "suit_trousers": {
+        "pattern": "solid",
+        "color": "#4a4f5a"
+      },
+      "oxfords": {
+        "pattern": "nappa",
+        "color": "#2a2a2a"
+      },
+      "watch": {
+        "pattern": "solid",
+        "color": "#888888"
+      },
+      "school_shirt": {
+        "pattern": "solid",
+        "color": "#e8eef2"
+      }
+    }
+  }
+}

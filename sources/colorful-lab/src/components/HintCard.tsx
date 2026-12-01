@@ -19,55 +19,42 @@ export const HintCard: React.FC<HintCardProps> = ({ hint, curriculum, stageTitle
 
   return (
     <div className="w-full max-w-[64rem] shrink-0">
-      <div className="lab-card-sm bg-amber-100 border-2 border-slate-900 px-3.5 py-2 shadow-sm flex flex-col transition-all">
-        <div className="flex items-center justify-between gap-2">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
           {/* Short landscape screens: one row - the goal and the hint button (the room title is in the journal). */}
+          <p className="short:hidden">
+            <span className="font-jua text-lg text-ink mr-2">{stageTitle}</span>
+            <span className="hidden sm:inline text-sm text-support">{curriculum}</span>
+          </p>
           {goal && (
-            <p className="hidden short:block font-gowun text-sm text-slate-900 leading-snug">
-              <strong className="font-jua">🎯 목표:</strong> {goal}
+            <p className="mt-0.5 short:mt-0 text-base text-ink leading-snug">
+              <strong className="font-jua">🎯 목표</strong> {goal}
             </p>
           )}
-          <div className="flex items-center gap-2 short:hidden">
-            <div className="p-1 bg-amber-400 border border-slate-800 rounded-lg text-slate-900">
-              <Lightbulb className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-jua text-base text-slate-900 mr-2">
-                {stageTitle}
-              </span>
-              <span className="hidden sm:inline short:hidden text-sm font-gowun text-slate-800 bg-white/70 px-2 py-0.5 rounded-full border border-slate-400">
-                {curriculum}
-              </span>
-            </div>
-          </div>
-
-          <button
-            onClick={() => {
-              soundEngine.playClick();
-              setIsOpen(!isOpen);
-            }}
-            aria-expanded={isOpen}
-            className="shrink-0 text-sm font-jua text-slate-700 hover:text-slate-900 flex items-center gap-1 bg-white/80 px-2 py-1 rounded-lg border border-slate-400"
-          >
-            {isOpen ? '힌트 접기' : '힌트 보기'}
-            {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
         </div>
 
-        {goal && (
-          <p className="mt-1.5 font-gowun text-sm text-slate-900 leading-snug short:hidden">
-            <strong className="font-jua">🎯 목표:</strong> {goal}
-          </p>
-        )}
-        {isOpen && (
-          <div className="mt-2 pt-2 border-t border-amber-200/80 font-gowun text-sm text-slate-800 leading-relaxed bg-white/60 p-2 rounded-lg space-y-1">
-            {story && <p>{story}</p>}
-            <p>
-              <strong className="font-jua">💡 힌트:</strong> {hint}
-            </p>
-          </div>
-        )}
+        <button
+          onClick={() => {
+            soundEngine.playClick();
+            setIsOpen(!isOpen);
+          }}
+          aria-expanded={isOpen}
+          className="key shrink-0 px-3 h-9 text-sm"
+        >
+          <Lightbulb className="w-4 h-4" aria-hidden="true" />
+          {isOpen ? '힌트 접기' : '힌트 보기'}
+          {isOpen ? <ChevronUp className="w-4 h-4" aria-hidden="true" /> : <ChevronDown className="w-4 h-4" aria-hidden="true" />}
+        </button>
       </div>
+
+      {isOpen && (
+        <div className="mt-2 rounded-xl bg-[var(--wash)] px-3 py-2 text-sm text-ink leading-relaxed space-y-1">
+          {story && <p className="text-support">{story}</p>}
+          <p>
+            <strong className="font-jua">💡 힌트</strong> {hint}
+          </p>
+        </div>
+      )}
     </div>
   );
 };

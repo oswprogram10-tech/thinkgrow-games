@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "choir-singer",
+  "gender": 0,
+  "ageYears": 32,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "long_tunic",
+  "bottom": "trousers",
+  "shoes": "loafers",
+  "hat": "none",
+  "hair": "bob02",
+  "hairColor": "#2b2018",
+  "accessories": [
+   "neck_scarf"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "long_tunic": {
+    "pattern": "solid",
+    "color": "#7a2f3a"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#1f1f28"
+   },
+   "loafers": {
+    "pattern": "nappa",
+    "color": "#1a1a1a"
+   },
+   "neck_scarf": {
+    "pattern": "solid",
+    "color": "#f0ece0"
+   }
+  }
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-wood-student-chair-001-v1": {
+  "file": "ew3d-interior-200-wood-student-chair-001-v1.glb",
+  "refines": "afc0ff672e48d2dd5364f828c1ae3d067b4af5cd819906fc405fd8d559201330",
+  "role": "student-chair"
+ },
+ "model:ew3d-interior-200-wood-student-chair-002-v1": {
+  "file": "ew3d-interior-200-wood-student-chair-002-v1.glb",
+  "refines": "1854f3936b75296e824dca4d97fdceb692897d829962c97ba27171d262270519",
+  "role": "student-chair"
+ },
+ "model:ew3d-interior-200-wood-student-chair-003-v1": {
+  "file": "ew3d-interior-200-wood-student-chair-003-v1.glb",
+  "refines": "206f180af78b41d195221c13f26989890453068d4e2071203b2335b6a9f70ebc",
+  "role": "student-chair"
+ }
+}

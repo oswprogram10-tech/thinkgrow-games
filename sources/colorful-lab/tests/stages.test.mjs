@@ -138,3 +138,15 @@ test('stages: texts shown to students have no English words (M10)', { skip }, as
   const english = texts.filter(([, t]) => /[A-Za-z]{3,}/.test(t ?? ''));
   assert.deepEqual(english, [], 'English words in student-facing text');
 });
+
+test('stages: every room has a teacher note (steps, what to watch for, questions) in Korean', { skip }, async () => {
+  const stages = await loadStages();
+  const { TEACHER_NOTES } = await import(new URL('../src/data/teacherNotes.ts', import.meta.url));
+  assert.deepEqual(Object.keys(TEACHER_NOTES).sort(), stages.map((s) => s.id).sort(), 'one note per room, no extra notes');
+  for (const s of stages) {
+    const n = TEACHER_NOTES[s.id];
+    assert.ok(n.steps.length >= 2 && n.watchFor.length >= 1 && n.questions.length >= 2, `${s.id}: note is complete`);
+    const english = [...n.steps, ...n.watchFor, ...n.questions].filter((t) => /[A-Za-z]{3,}/.test(t));
+    assert.deepEqual(english, [], `${s.id}: English words in the teacher note`);
+  }
+});

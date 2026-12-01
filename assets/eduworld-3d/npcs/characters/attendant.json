@@ -1,0 +1,9 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "attendant",
+  "skin": "young_asian_female"
+ },
+ "preset": "The Flight Attendant"
+}

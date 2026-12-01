@@ -134,7 +134,7 @@ test('eduworld spaces (server): an entry runs out after 12 s, when the student w
   cmd(0, { action: 'exit' });
   atDoor();
   prepared = cmd(0, { action: 'enter_prepare', instanceId: entry.asset.id });
-  for (let k = 0; k < 3; k++) { clock.t += 100; cmd(0, { action: 'move', x: entry.outward.x, z: entry.outward.z, seq: (actor(0).lastSeq || 0) + 1 }); }
+  for (let k = 0; k < 5; k++) { clock.t += 100; cmd(0, { action: 'move', x: entry.outward.x, z: entry.outward.z, seq: (actor(0).lastSeq || 0) + 1 }); }
   assert.equal(cmd(0, { action: 'enter_commit', token: prepared.token }).error, 'ENTRY_EXPIRED', 'walking away drops the entry');
   atDoor();
   prepared = cmd(0, { action: 'enter_prepare', instanceId: entry.asset.id });
@@ -683,6 +683,16 @@ test('eduworld spaces (people): a person model can hold a conversation; it is ch
   // a step can be answered in front of a person
   const at = outcome({ ...lesson, processLessons: lesson.processLessons.map((p, i) => (i ? p : { ...p, steps: p.steps.map((st, k) => (k ? { ...st, at: { space: 'interior:b-shop', objectId: 'my-person-1' } } : st)) })) });
   assert.equal(at, 'accepted');
+});
+
+test('eduworld spaces (people): the people made to move (npc:*) talk in a room, and only in a room', () => {
+  const lesson = generatedLesson(['shop']);
+  const spot = freeSpot(lesson, 'b-shop', { id: 'my-person-1', piece: 'model', assetId: 'npc:doctor' });
+  const inRoom = L.validateDraft(withLayout(lesson, 'b-shop', { added: [{ id: 'my-person-1', piece: 'model', assetId: 'npc:doctor', ...spot, talk: TALK }] }));
+  assert.deepEqual(S.resolve(inRoom, 'b-shop').profile.objects.map((o) => [o.id, o.kind]), [['my-person-1', 'talk']]);
+  assert.equal(S.resolve(inRoom, 'b-shop').profile.models[0].assetId, 'npc:doctor');
+  // in the town they would stand as still copies (arms out): refused there
+  assert.throws(() => L.validateDraft({ ...lesson, assets: [{ id: 'p1', assetId: 'npc:doctor', x: 3, z: 3 }] }), /ASSET_INDOOR_ONLY/);
 });
 
 test('eduworld spaces (people, server): a conversation goes node by node, near the person only; the teacher sees each answer', () => {

@@ -7,11 +7,13 @@
   const T = root.THREE;
   const FILES = Object.freeze([1, 2, 3, 4].map((n) => 'characters/players/ew3d-player-kid' + n + '-v1.glb'));
   const CLIPS = { idle: /^idle/i, walk: /walk/i, wave: /wave/i };
-  // Model metres to game units: the characters are 1.36 to 1.42 m tall, drawn as tall as the shapes before them
-  // (about 2.3 units; the views' doors and furniture are sized to those).
-  const SCALE = 1.65;
-  // The walk clip covers about 1.1 m (1.8 units) a second: played faster or slower with the player's speed.
-  const WALK_SPEED = 1.8;
+  // Model metres to game units: 1 unit is 1 m, as the rooms, the furniture, the library's people and the buildings
+  // are, so the characters stand 1.36 to 1.42 tall. (They were drawn 1.65 times that, about 2.3, as tall as the
+  // simple shapes before them: a desk came to their thighs and a room's 3-unit walls to 1.3 of them.)
+  const SCALE = 1;
+  // The walk clip covers about 1.1 m (1.1 units) a second: played faster or slower with the player's speed (up to 2.4
+  // times; a player moves at Core.SPEED, 3.3, so the feet slide a little at full speed).
+  const WALK_SPEED = 1.1;
   let loading = null, models = [];
 
   /** Loads the characters the pack has (once). Resolves with how many there are (0: draw the simple shapes). */
@@ -45,7 +47,9 @@
       const clip = model.animations.find((c) => pattern.test(c.name));
       if (clip) actions[name] = mixer.clipAction(L.cloneClip(clip, copy.uuids));
     }
-    if (actions.wave) { actions.wave.setLoop(T.LoopOnce, 1); actions.wave.clampWhenFinished = false; }
+    // (held on its last pose as it ends, so idle fades in over it; let go, it would weigh nothing at once and the body
+    // would blend toward its rest pose while idle fades in)
+    if (actions.wave) { actions.wave.setLoop(T.LoopOnce, 1); actions.wave.clampWhenFinished = true; }
     let current = actions.idle, waving = false, moving = false, still = 0, pace = 0;
     current.play();
     const fade = (next) => { if (next === current) return; next.reset().play(); current.crossFadeTo(next, .25, false); current = next; };
@@ -60,7 +64,7 @@
         if (pace > .45) { moving = true; still = 0; } else if (pace < .15 && moving && (still += delta) > .15) moving = false;
         if (moving && waving) waving = false;
         if (!waving) fade(moving ? actions.walk : actions.idle);
-        if (actions.walk) actions.walk.timeScale = moving ? Math.max(.6, Math.min(1.8, pace / WALK_SPEED)) : 1;
+        if (actions.walk) actions.walk.timeScale = moving ? Math.max(.6, Math.min(2.4, pace / WALK_SPEED)) : 1;
         mixer.update(Math.min(delta, .1));
       },
       wave() { if (!actions.wave || waving) return; waving = true; fade(actions.wave); },
@@ -88,7 +92,8 @@
     return sprite;
   }
 
-  /** A name's size: its own (1), or smaller seen up close (over the shoulder: .5). */
+  /** A name's size: its own (1), or smaller seen up close (over the shoulder: .3; a 1.4 tall character is seen from
+   * about 2.8 away). */
   function tagSize(tag, k) { const [w, h] = tag.userData.size || [tag.scale.x, tag.scale.y]; tag.scale.set(w * k, h * k, 1); }
 
   root.EduAvatars = Object.freeze({ FILES, SCALE, load, ready: () => models.length > 0, count: () => models.length, variant, create, nameTag, tagSize });

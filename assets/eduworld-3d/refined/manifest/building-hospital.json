@@ -1,0 +1,8 @@
+{
+ "glb:hospital": {
+  "file": "ew3d-bld-med-hospital-001-v1.glb",
+  "refines": "5a0fd086587782013d7762ea6acc354b1190368ee2146941f33a536b35bbf55b",
+  "role": "building",
+  "path": "assets/buildings/ew3d-bld-med-hospital-001-v1.glb"
+ }
+}

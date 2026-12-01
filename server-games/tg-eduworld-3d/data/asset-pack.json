@@ -1,50 +1,554 @@
 {
  "id": "eduworld-library",
- "version": "1",
+ "version": "3",
  "files": {
   "buildings/ew3d-bld-civ-firestation-001-v1.glb": {
-   "hash": "0b204b26a4f9dbb56de1692e21e749f60c039444e405782744d41efdc02897c0",
-   "bytes": 140408
+   "hash": "90c57af206ab22ae06867b58e340ea3c8d426b5ecb7bd3a5b3532644bb5b6176",
+   "bytes": 176808
   },
   "buildings/ew3d-bld-civ-library-001-v1.glb": {
-   "hash": "ca97e534cd9b8f3bef55d0c64a0b5aee1ddc156782362c60a789f231098ca36e",
-   "bytes": 154576
+   "hash": "bc0fbbd12a637038d768c81fd05e7ddeec0737603b045d3c826078c650714739",
+   "bytes": 234080
   },
   "buildings/ew3d-bld-civ-library-neighborhood-001-v1.glb": {
-   "hash": "5f8c420e0996c42e0cb6c3de0a4f2f117286818e99781564bab1c059be3feac9",
-   "bytes": 185824
+   "hash": "d2cbdb1432bf9670df8eb1835ef0c1174226bcc0c0eb04c047f95e51158dcba7",
+   "bytes": 215052
   },
   "buildings/ew3d-bld-civ-museum-001-v1.glb": {
-   "hash": "8497601ec6ece225b2e0390cd47560e5a04f7474aec0900ef7b50a61d46030a1",
-   "bytes": 135628
+   "hash": "c5bddd3d8396c699bd0825705c1e8d0310e006fe7be3b415c5764d8b272a0635",
+   "bytes": 274368
   },
   "buildings/ew3d-bld-com-bakery-001-v1.glb": {
-   "hash": "4721f3d1dba8bb37f553768dfe00f3c3f2424fdc7eeb776f931c89ab9aafdbf8",
-   "bytes": 144952
+   "hash": "d929f9520d4fc6b67e7aab9f756d9d028261f16a1c122265a6afac9fa5f1db07",
+   "bytes": 248052
   },
   "buildings/ew3d-bld-edu-conservatory-001-v1.glb": {
-   "hash": "2e1fe32547d1b8941b8a67aa249b45fdfea188f6ccd1e8700df8f613885b74bb",
-   "bytes": 182316
+   "hash": "ce755a7c92016feef58d1d5d4676ff4c62a8ee6c1e5ee6b13f1f8061cf6944c2",
+   "bytes": 286276
   },
   "buildings/ew3d-bld-ind-windmill-001-v1.glb": {
-   "hash": "08867eec6a9fb2567f9de430203ec88b06025f539ee408e252ad7f3f77b48594",
-   "bytes": 131564
+   "hash": "cc543a6da134fc548c44f41da3b7b33dca28866d12de0aa2ab5dd7b778ced02b",
+   "bytes": 310744
   },
   "buildings/ew3d-bld-med-hospital-001-v1.glb": {
-   "hash": "5a0fd086587782013d7762ea6acc354b1190368ee2146941f33a536b35bbf55b",
-   "bytes": 257740
+   "hash": "0d140b634c0afdeb39e98ec64305d8f428c3c4f213253f92809bdc7869c7fd46",
+   "bytes": 396288
   },
   "buildings/ew3d-bld-res-cottage-001-v1.glb": {
-   "hash": "3e138319de69d2ad4bb414fcffaf56cc37528a4f5a2a258506f7032d023dcb82",
-   "bytes": 109560
+   "hash": "481346c97ad9635731b0f6a3c4d375a015ba59000741e828be1e80c955679e9a",
+   "bytes": 259040
   },
   "buildings/ew3d-bld-sci-observatory-001-v1.glb": {
-   "hash": "6e2f431eaf688e471ffa4c6efdda1d3d934dac490fa67a99c9d7036a1cf85168",
-   "bytes": 151640
+   "hash": "4ae29c9207fd72851144a87b01d68eb847a56b6ac50df886e27dc657d6610637",
+   "bytes": 337404
   },
   "buildings/ew3d-bld-trn-station-001-v1.glb": {
-   "hash": "308b9721982cae58eb01abbf7a72e8093327480135ddf431a70c4c347730cf5e",
-   "bytes": 149648
+   "hash": "c48fda292d0e6f1015bbc148fca3d14e117fa05532f063f0403577682b81a995",
+   "bytes": 198584
+  },
+  "characters/npcs/ew3d-npc-adult-learner-v1.glb": {
+   "hash": "ad6ced59f50576f523c62e4364127ba03d501d2b4c8d5aa99833103553706d7d",
+   "bytes": 886468
+  },
+  "characters/npcs/ew3d-npc-aircraft-pilot-v1.glb": {
+   "hash": "f82173dbe5cdd825509e8aea4ba7945ad607bcc3cd8052fd747f614bd2afb1a3",
+   "bytes": 920428
+  },
+  "characters/npcs/ew3d-npc-aquaculture-worker-v1.glb": {
+   "hash": "a4ce60231cde6fb407ba92c4c7450e59d424095a53d6f6b45827c4a8725dcb45",
+   "bytes": 738308
+  },
+  "characters/npcs/ew3d-npc-archive-worker-v1.glb": {
+   "hash": "738d0f6ff0286a96ab1571d99880af28a90e0033daf6357fba97d794236463e4",
+   "bytes": 778048
+  },
+  "characters/npcs/ew3d-npc-art-teacher-v1.glb": {
+   "hash": "3c4e96502f57f684c698131638f583a2b6922fdd2c01b5c2bf37d3dfb9e1d906",
+   "bytes": 865276
+  },
+  "characters/npcs/ew3d-npc-astronomer-v1.glb": {
+   "hash": "05f9125b49426a81c43b172e1887ab0a7a805dcfc3ab46c2ffb552d36ae703bd",
+   "bytes": 739428
+  },
+  "characters/npcs/ew3d-npc-attendant-v1.glb": {
+   "hash": "258a8190ad881a85fc6f261caa901a9e3bdf28d7fef04d66e9f171c8cec8c512",
+   "bytes": 1065940
+  },
+  "characters/npcs/ew3d-npc-baker-v1.glb": {
+   "hash": "79c9c0714582c2953cb8f2108ff831a8b374792619b7cadce129fbb57dde5ebf",
+   "bytes": 752744
+  },
+  "characters/npcs/ew3d-npc-barista-v1.glb": {
+   "hash": "3bd9431cf73a530d53d6204015979291e1f9f91489c63c5907286f09858b1d33",
+   "bytes": 804228
+  },
+  "characters/npcs/ew3d-npc-baseball-player-v1.glb": {
+   "hash": "b8d79c6568b7609a4164caf6e6d27bc61d1e903cd9c003699657d4f66443d455",
+   "bytes": 898516
+  },
+  "characters/npcs/ew3d-npc-basketball-player-v1.glb": {
+   "hash": "66ce91e64e68ed532e561009b786d5b2d7696a2f49d502ca3e8815746354c0f0",
+   "bytes": 687548
+  },
+  "characters/npcs/ew3d-npc-bookshop-clerk-v1.glb": {
+   "hash": "35456c03da7dbe0acc13345ac00727c7ac81b502724eb3770065d7e9d3c393b3",
+   "bytes": 917636
+  },
+  "characters/npcs/ew3d-npc-bus-driver-v1.glb": {
+   "hash": "d5cf7308efa824e690b2a8a8179e4515dc5edca41ae2b4c7bc71ccfa6b361501",
+   "bytes": 771164
+  },
+  "characters/npcs/ew3d-npc-car-mechanic-v1.glb": {
+   "hash": "391c026e628dae953d34a8fa45c98858da6867f3f7739e5bca059c8cd1f2b35f",
+   "bytes": 764632
+  },
+  "characters/npcs/ew3d-npc-care-worker-v1.glb": {
+   "hash": "a135f7c175c2a04e1e85637c6a884d815a7eae9ccc4bf88490f59854d0427baf",
+   "bytes": 916552
+  },
+  "characters/npcs/ew3d-npc-carpenter-v1.glb": {
+   "hash": "9e5c5afd98de082f18fc9cb06c73f22670cb4a029b411010a0ae4e2a6708dfe8",
+   "bytes": 674528
+  },
+  "characters/npcs/ew3d-npc-ceramic-artist-v1.glb": {
+   "hash": "0e6f6ce1c1c7ad61c77e4d3067e82d8b0e4264549d9bb66c78f8198bfdf80542",
+   "bytes": 821384
+  },
+  "characters/npcs/ew3d-npc-chef-v1.glb": {
+   "hash": "34a1da6845ee3b0312a9ef9b96a588144a046020491a50284c7d39a47e6a97f9",
+   "bytes": 760892
+  },
+  "characters/npcs/ew3d-npc-choir-singer-v1.glb": {
+   "hash": "5b9e4e9a7dd0c1b57014b3c8495f25ac9aeb7ed1f9591f395b0469f6aa84a824",
+   "bytes": 750892
+  },
+  "characters/npcs/ew3d-npc-clerk-v1.glb": {
+   "hash": "2c04881a6da8ed9c4a9c4a72cb5ef8e5b9f407c0350adf6fb1a1986a9eac1adf",
+   "bytes": 892764
+  },
+  "characters/npcs/ew3d-npc-coastal-fisher-v1.glb": {
+   "hash": "b70b9a804c134556ce629eb095ee47ac5f5b3a788ca8992c881c53d54e1b2719",
+   "bytes": 749144
+  },
+  "characters/npcs/ew3d-npc-commercial-diver-v1.glb": {
+   "hash": "a2df4a9ed897f7e2955059c8a43e141da53c05c9451fe837b41ae0417d704579",
+   "bytes": 663280
+  },
+  "characters/npcs/ew3d-npc-construction-technician-v1.glb": {
+   "hash": "14024b69013d820b5472966cbf04c70a233bca49498c6c03f2a263eb6bf0097e",
+   "bytes": 677380
+  },
+  "characters/npcs/ew3d-npc-construction-traffic-marshal-v1.glb": {
+   "hash": "22f9c1d8d7b6ac5ec7d4759be080759045ff343dfc5895b7ae74eb6a978911b6",
+   "bytes": 718348
+  },
+  "characters/npcs/ew3d-npc-dancer-v1.glb": {
+   "hash": "46dfdcd6c9ae0bdbde034b5afa5126afe9c56be88ded24fb498f19ed8ee6c911",
+   "bytes": 951340
+  },
+  "characters/npcs/ew3d-npc-dental-worker-v1.glb": {
+   "hash": "c40e1fcdb76e4f6b2e29b71907ef60ddeed1e1057e35e75d10f0c4077e05ff87",
+   "bytes": 920396
+  },
+  "characters/npcs/ew3d-npc-doctor-v1.glb": {
+   "hash": "25a64238fa76278e8cd4fd6e79836a29d8b44868866addb83939b9b3f5412b82",
+   "bytes": 1290336
+  },
+  "characters/npcs/ew3d-npc-ecologist-v1.glb": {
+   "hash": "0261747690e05a695310b3cd36d8954350d2007f803ab1dc7d10e9d17f6962bc",
+   "bytes": 795780
+  },
+  "characters/npcs/ew3d-npc-elder-v1.glb": {
+   "hash": "4ce898b9e6db585224fb2297ef79b0191667c8d341712db02ba5b05c794062b0",
+   "bytes": 831100
+  },
+  "characters/npcs/ew3d-npc-electrician-v1.glb": {
+   "hash": "83702a1bc481a25907579d4bc572fe482ebb2120f1eaa6d83a044c6e49be08fb",
+   "bytes": 658808
+  },
+  "characters/npcs/ew3d-npc-evacuation-guide-v1.glb": {
+   "hash": "dd54c01933fde4313cbec8f0bbae7188aadf9c79101656d95debd0aeb64c2ce4",
+   "bytes": 938680
+  },
+  "characters/npcs/ew3d-npc-event-staff-v1.glb": {
+   "hash": "5f6feb3b5f578ecbe2ed7f3c6ac9e93532b334d236e25b953123784604aba416",
+   "bytes": 848116
+  },
+  "characters/npcs/ew3d-npc-family-outing-visitor-v1.glb": {
+   "hash": "16ff6bd15a561cf9c0e39eb0bcde4266b9ea0e37067d4e40c1663d083424f6e7",
+   "bytes": 908360
+  },
+  "characters/npcs/ew3d-npc-field-crop-farmer-v1.glb": {
+   "hash": "c970b36156a40784819794bd93c67b7d47f03633fa3afd20617f6e4460efb21d",
+   "bytes": 849916
+  },
+  "characters/npcs/ew3d-npc-field-reporter-v1.glb": {
+   "hash": "2eeefe527d8cd7fcda76753bb0650d919ade354d55304b83b80ccff4629e7bf6",
+   "bytes": 873216
+  },
+  "characters/npcs/ew3d-npc-fish-vendor-v1.glb": {
+   "hash": "b3a682469895e9805a6639ab1582843e7e4c327989b669a0efa2cfd6f41daeea",
+   "bytes": 697336
+  },
+  "characters/npcs/ew3d-npc-florist-v1.glb": {
+   "hash": "4d19ba5dccdc4a19de5ca5734f2acd70ed3fd694b0dbeaff1bf063752fd6d601",
+   "bytes": 807832
+  },
+  "characters/npcs/ew3d-npc-flute-player-v1.glb": {
+   "hash": "6a6020aef40152c05cdcccc9c5e0a660581171376a7116373923c496c097601d",
+   "bytes": 861864
+  },
+  "characters/npcs/ew3d-npc-food-inspector-v1.glb": {
+   "hash": "ab81d1932c6a3c3e057e8ca24feb1185eea6f520d992dd750f584c2128f2e572",
+   "bytes": 904696
+  },
+  "characters/npcs/ew3d-npc-football-player-v1.glb": {
+   "hash": "866a3a5e5ec57e0d7c213404764895486fd54f18b00d530b507e2e3fda689a4e",
+   "bytes": 700440
+  },
+  "characters/npcs/ew3d-npc-forestry-worker-v1.glb": {
+   "hash": "4b5a5446db4a74d18ea50bdb5a1b5df0776fea378b86d73e32e17dfcba1f8d53",
+   "bytes": 712296
+  },
+  "characters/npcs/ew3d-npc-greenhouse-grower-v1.glb": {
+   "hash": "1b04e7009473f369e817c1400c13c82456118c8185bdbff4781973601a96d057",
+   "bytes": 999156
+  },
+  "characters/npcs/ew3d-npc-guard-v1.glb": {
+   "hash": "f03b5fdb33936ed95b1f3169d5dd0cafed2aa5343b7320b4c3df87130a87629a",
+   "bytes": 754968
+  },
+  "characters/npcs/ew3d-npc-guestroom-attendant-v1.glb": {
+   "hash": "aa5abd332295b3ec32d05b8bda2682dfb16454794171649760c271c8ccd2ee43",
+   "bytes": 948884
+  },
+  "characters/npcs/ew3d-npc-hairdresser-v1.glb": {
+   "hash": "ac1c2274729f30a50f4af727c1f83262ddc4787fb5b8de8bc70bec90b70c76f6",
+   "bytes": 848604
+  },
+  "characters/npcs/ew3d-npc-high-school-learner-v1.glb": {
+   "hash": "f6bab867f27d3c3307a41ea86007225f29084575c1d0ae4324cbe43b275c8835",
+   "bytes": 868072
+  },
+  "characters/npcs/ew3d-npc-hiking-guide-v1.glb": {
+   "hash": "a8f7523c1652706801c7f2401d69598fff53d27a1a0685a00c7c9d1ef35ba724",
+   "bytes": 741200
+  },
+  "characters/npcs/ew3d-npc-incident-coordinator-v1.glb": {
+   "hash": "1033a3f7b8b54c5c5a201b36e53463f4fbd15396aedc46c9a150710a9a50a892",
+   "bytes": 954512
+  },
+  "characters/npcs/ew3d-npc-infant-caregiver-v1.glb": {
+   "hash": "dce8cc91289ed1b891057bc52b34496b586b19f7e7aae014178656260d6965aa",
+   "bytes": 937688
+  },
+  "characters/npcs/ew3d-npc-landscape-gardener-v1.glb": {
+   "hash": "740511a4d2f3630f2993217a174617bf465bea2340a245f76300826e158ed1e9",
+   "bytes": 819664
+  },
+  "characters/npcs/ew3d-npc-librarian-v1.glb": {
+   "hash": "a90b38c468e2f4d57931f05c494d65922ecd5b5d60862338b1c19abd26f668df",
+   "bytes": 713680
+  },
+  "characters/npcs/ew3d-npc-livestock-carer-v1.glb": {
+   "hash": "2dc533c1a9bd0acce6a39eeedaa74173603125a20abee8eb05d8de2137135b58",
+   "bytes": 875708
+  },
+  "characters/npcs/ew3d-npc-maintenance-mechanic-v1.glb": {
+   "hash": "813d728e950cad388c17361ea0d2b33c5886c4dbfa9b040cdadbb14e92914a4b",
+   "bytes": 666688
+  },
+  "characters/npcs/ew3d-npc-marine-researcher-v1.glb": {
+   "hash": "9f49b0e8b02dafb29daba81e3953c8dd4542a8b15daf69c3fce71d9a90c6ba8d",
+   "bytes": 871644
+  },
+  "characters/npcs/ew3d-npc-market-food-vendor-v1.glb": {
+   "hash": "8cd3674ccac4fadce739fac48463c3ab8ddee38a971eddea1547e3ed83a695be",
+   "bytes": 708788
+  },
+  "characters/npcs/ew3d-npc-metal-jewellery-craftsperson-v1.glb": {
+   "hash": "f5efd935ddd10b4ef9f5f43cf266dd7230ed813c23db3a9f5bc07a87bf323014",
+   "bytes": 809572
+  },
+  "characters/npcs/ew3d-npc-middle-school-learner-v1.glb": {
+   "hash": "4d566483432b30750f83bf8fa4fea81cdbbdac178b99ef5a1539a9197af5fd81",
+   "bytes": 947448
+  },
+  "characters/npcs/ew3d-npc-mountain-rescuer-v1.glb": {
+   "hash": "2de6db87e41edf1d6e231105221ed33f0022e2f3aac34470d8062c91df5443a5",
+   "bytes": 717072
+  },
+  "characters/npcs/ew3d-npc-museum-docent-v1.glb": {
+   "hash": "77c791614eddfd4d951f9c5951858bb8612d22c5da72931e1484c3d32ae1c95e",
+   "bytes": 806052
+  },
+  "characters/npcs/ew3d-npc-music-teacher-v1.glb": {
+   "hash": "ef22fdcb96c04f58ae96b13d53083219bc92bb9ace4d39aafc06fd2aae451ecd",
+   "bytes": 890488
+  },
+  "characters/npcs/ew3d-npc-nurse-v1.glb": {
+   "hash": "a5bfe2b8af12dea6a34ba7066aa805568e9baebb2e0af2f3dce13f764854de3c",
+   "bytes": 1363984
+  },
+  "characters/npcs/ew3d-npc-office-man-v1.glb": {
+   "hash": "cf76644c162ef80745c66ffdf17fe1127a5555c5be12b28bb4d7e7fc652d8870",
+   "bytes": 1009044
+  },
+  "characters/npcs/ew3d-npc-office-man-v2.glb": {
+   "hash": "cebb359bd28e1bde6a2771f1709060f1e1f671635e218b890ef29cfd46bea42a",
+   "bytes": 969168
+  },
+  "characters/npcs/ew3d-npc-office-woman-v1.glb": {
+   "hash": "eef11e2ab1fd93afeb6f61130628e3d5e076580c866c3e1ccd74643e8f040025",
+   "bytes": 797516
+  },
+  "characters/npcs/ew3d-npc-orchard-worker-v1.glb": {
+   "hash": "f2d6cd85c1cbf2adde6d7f582e874ff1f5a6be970959dacea24731aee2c71edf",
+   "bytes": 780092
+  },
+  "characters/npcs/ew3d-npc-painter-artist-v1.glb": {
+   "hash": "00c4346f94864d75f3b64c3b5ebe9372a4e4e2444031c5c32bc96e78862d6420",
+   "bytes": 836480
+  },
+  "characters/npcs/ew3d-npc-painter-v1.glb": {
+   "hash": "d4c7067d67db27549f76ae330886afa88073f2232dc43da1d7eaf55808791eaf",
+   "bytes": 953836
+  },
+  "characters/npcs/ew3d-npc-paramedic-v1.glb": {
+   "hash": "efbf2886f908d0cf0a95f7ea1111813e998626ac9d8bc9eb14dfdf56751a07b1",
+   "bytes": 1023288
+  },
+  "characters/npcs/ew3d-npc-paramedic-v2.glb": {
+   "hash": "7052a1e95a54f54a856ac402b0e8acb115fb51d6f598d2146525d88912d373da",
+   "bytes": 983668
+  },
+  "characters/npcs/ew3d-npc-parcel-courier-v1.glb": {
+   "hash": "36fcdf9319afe67cd232bdc207e3ee5a56f0a73984df7760a0f70445dac78c22",
+   "bytes": 929544
+  },
+  "characters/npcs/ew3d-npc-parcel-sorter-v1.glb": {
+   "hash": "56af76528afeaaa871e260c57b137c125d0dee9f0ebd3e3ae8ac79be4d0aa365",
+   "bytes": 1104776
+  },
+  "characters/npcs/ew3d-npc-park-keeper-v1.glb": {
+   "hash": "3580110975fa9e7cb63107b526ae2dab7405f923c91c11d4cc8f1792ae57fa6c",
+   "bytes": 695840
+  },
+  "characters/npcs/ew3d-npc-pe-teacher-v1.glb": {
+   "hash": "f170fdbf0dca609cf00bdd9de5d0501a37135418ec51480fbf0bf750af86f20c",
+   "bytes": 739256
+  },
+  "characters/npcs/ew3d-npc-percussion-player-v1.glb": {
+   "hash": "471ce55815976fe82207dd1225cdac9e1aea19e2ea24985c485beca794693f58",
+   "bytes": 798968
+  },
+  "characters/npcs/ew3d-npc-pet-walker-v1.glb": {
+   "hash": "4304619b641e1fa0836684155cc872dded266b28449ccd0c0dc73e2dfe61de50",
+   "bytes": 856976
+  },
+  "characters/npcs/ew3d-npc-photographer-v1.glb": {
+   "hash": "efd107e08e1c2c7912b5ce224b849488e83a6ffd569508a4e3f305dad0fc5a55",
+   "bytes": 1140976
+  },
+  "characters/npcs/ew3d-npc-plumber-v1.glb": {
+   "hash": "5cf2b67187574a55383a9b820754e0743fdc555f32cf017ac862d906c35db9fa",
+   "bytes": 697364
+  },
+  "characters/npcs/ew3d-npc-police-v1.glb": {
+   "hash": "43881567dbbf759b66ef1c0fd0f324626eda9a01bc94bbb3fdd114396c6f4d51",
+   "bytes": 725956
+  },
+  "characters/npcs/ew3d-npc-port-worker-v1.glb": {
+   "hash": "02136d2cc7e098242dc3c021c1168e37c15ed4a6a43a80577ce48ce0a63a7c84",
+   "bytes": 737192
+  },
+  "characters/npcs/ew3d-npc-postal-carrier-v1.glb": {
+   "hash": "8773db3f0c57df39d6cfee76195a883b6dbe26f4d07fa11d281c8eeb867c5f96",
+   "bytes": 794304
+  },
+  "characters/npcs/ew3d-npc-railway-safety-worker-v1.glb": {
+   "hash": "a7653473390d5977208b20787de5711b52a3540a741ce302d4297025ce53496d",
+   "bytes": 741044
+  },
+  "characters/npcs/ew3d-npc-recycling-sorter-v1.glb": {
+   "hash": "031e2772dad524ac357070cefbe7e4afe86ff47a9e352baa8d6203b7d74b6eb3",
+   "bytes": 712460
+  },
+  "characters/npcs/ew3d-npc-rehab-therapist-v1.glb": {
+   "hash": "8ea869a393241f27ababfc12de4200581bc03765c593831b447be232c5693855",
+   "bytes": 983592
+  },
+  "characters/npcs/ew3d-npc-restaurant-server-v1.glb": {
+   "hash": "160196283e455540365a603ffb7f194ca0edc942f4fd42aaf2bdc9370c65f160",
+   "bytes": 898612
+  },
+  "characters/npcs/ew3d-npc-road-worker-v1.glb": {
+   "hash": "2ef165b5fa20319db73397d2416f2c1c7f26bb1390f362617e4add8d0de8bcdf",
+   "bytes": 740496
+  },
+  "characters/npcs/ew3d-npc-robotics-technician-v1.glb": {
+   "hash": "0fb6c4069bd20dad65c3ae190b5beaaef3e5e13e6262362fcd4d7c60c1641871",
+   "bytes": 789272
+  },
+  "characters/npcs/ew3d-npc-runner-v1.glb": {
+   "hash": "5eee4e3e7861c46a922d6be9f946c44c9f671238a27d42f6a41117f1ed05305b",
+   "bytes": 834896
+  },
+  "characters/npcs/ew3d-npc-school-administrator-v1.glb": {
+   "hash": "28669cd44ee7adc683da5bef4e7e0edbd4caf98c047f7fac5e7769360dc7fe28",
+   "bytes": 927456
+  },
+  "characters/npcs/ew3d-npc-school-cook-v1.glb": {
+   "hash": "b7bfcf9729ce50f404c0ae47a2a8f98e80b11741a59227bc45c5156d5a597baa",
+   "bytes": 795864
+  },
+  "characters/npcs/ew3d-npc-school-counsellor-v1.glb": {
+   "hash": "a0baa124d67827db253e6ba5950415737dae0c92115650ce29225341df74d7bb",
+   "bytes": 760184
+  },
+  "characters/npcs/ew3d-npc-school-facilities-worker-v1.glb": {
+   "hash": "5b8629a240bf15736bbd6561df8de2af92019195091e5f4c2c4ca3ff8c1ead52",
+   "bytes": 787744
+  },
+  "characters/npcs/ew3d-npc-school-safety-staff-v1.glb": {
+   "hash": "ca22326b2e507b3f0e02faccd7033bf6700f4a9b65af4448fd22c73859180557",
+   "bytes": 981796
+  },
+  "characters/npcs/ew3d-npc-science-teacher-v1.glb": {
+   "hash": "aadd71906dc64b0a22de4946be92dd827b3e983285367c8ae1ea500e7d50e23e",
+   "bytes": 892368
+  },
+  "characters/npcs/ew3d-npc-scientist-v1.glb": {
+   "hash": "533c25a8cd592109878af9407d7045e8aa8cc036a1e0964f790188d5776c4cf0",
+   "bytes": 927976
+  },
+  "characters/npcs/ew3d-npc-sculptor-v1.glb": {
+   "hash": "ea1e916235c07d4c0ca7713bf273a30bf970566a3944bd582c38937afaabb547",
+   "bytes": 942220
+  },
+  "characters/npcs/ew3d-npc-ship-captain-v1.glb": {
+   "hash": "a95812969586ee41c6a34863cd29589faf6a79c7cff8513383205f51f675ecf9",
+   "bytes": 927324
+  },
+  "characters/npcs/ew3d-npc-shopping-resident-v1.glb": {
+   "hash": "b1ef5c4327f965b8d158d3ebf0aa7b4e04f86b91e2864a41392b45b51a2559a0",
+   "bytes": 682748
+  },
+  "characters/npcs/ew3d-npc-software-developer-v1.glb": {
+   "hash": "7350c0c9215cce0953a760800a5bf1224f72e3cc3ebaa78a0243817fecfc4c56",
+   "bytes": 998528
+  },
+  "characters/npcs/ew3d-npc-sound-technician-v1.glb": {
+   "hash": "fb554177107393b4dbff4558ac25b38b081277a00b3caaf8ede6ae34094e63de",
+   "bytes": 896888
+  },
+  "characters/npcs/ew3d-npc-special-ed-teacher-v1.glb": {
+   "hash": "a4630166082898fabc0dc4319d7715990e2b1d524b4e7d62ee7036c7c3bd6f2f",
+   "bytes": 892396
+  },
+  "characters/npcs/ew3d-npc-stage-lighting-technician-v1.glb": {
+   "hash": "34879ba9197c41d64895c43b8839757997064ddb25a5340c7ecfc4f021876696",
+   "bytes": 890876
+  },
+  "characters/npcs/ew3d-npc-street-cleaner-v1.glb": {
+   "hash": "5c53258942d8a53cc0de42c77ba15a583150d7a4dd42eba2e067eefb074f722b",
+   "bytes": 1001268
+  },
+  "characters/npcs/ew3d-npc-structural-firefighter-v1.glb": {
+   "hash": "7abc03de4d1a902d2c3b5d228e09c89b8d83d8a19023a05fb422010f89bbe239",
+   "bytes": 839032
+  },
+  "characters/npcs/ew3d-npc-surveyor-v1.glb": {
+   "hash": "20823fa1b0241d93520ee13c7fb51112720c0908ae7af3935afcc18817d1a2fb",
+   "bytes": 677116
+  },
+  "characters/npcs/ew3d-npc-swimmer-v1.glb": {
+   "hash": "55660da556d9b267d1f87467d50ae3223f8057d9271e7bb45dc43ed4e3add94e",
+   "bytes": 736148
+  },
+  "characters/npcs/ew3d-npc-tailor-v1.glb": {
+   "hash": "4955402b00f3029a331aec4150e4024b20076a9ebb8a0e9d1eb48aada91ef77e",
+   "bytes": 840144
+  },
+  "characters/npcs/ew3d-npc-teacher-v1.glb": {
+   "hash": "8660862ecb2ca6f71192321ce6621d744097fc8c9285505b926d476aad10c348",
+   "bytes": 857616
+  },
+  "characters/npcs/ew3d-npc-teen-v1.glb": {
+   "hash": "3efaa400502a555c86dedd0afc18091b88139aacd7df522090c4530db863c0f5",
+   "bytes": 726620
+  },
+  "characters/npcs/ew3d-npc-textile-craftsperson-v1.glb": {
+   "hash": "cb76d11b9f6234795d59f89af2ca965c0d3f5e9c865412b0bc45ccab479841cf",
+   "bytes": 870404
+  },
+  "characters/npcs/ew3d-npc-theatre-actor-v1.glb": {
+   "hash": "6bae6209bfb3848134a1fd08ae07259d418eab13def8ce6e120de06d0fd164c7",
+   "bytes": 711980
+  },
+  "characters/npcs/ew3d-npc-tourist-guide-v1.glb": {
+   "hash": "1ecb0d0a435abf32309d914271c4d6ef0fe0f174c8811a3b65eb626a7984f1ba",
+   "bytes": 732400
+  },
+  "characters/npcs/ew3d-npc-traffic-police-officer-v1.glb": {
+   "hash": "23e0a4f643ce862559d44dc1d81352f82c2a59cd247ee084c66404c5fe224681",
+   "bytes": 839640
+  },
+  "characters/npcs/ew3d-npc-train-driver-v1.glb": {
+   "hash": "b7a1b1c79ad288fcadc9c203f23cb040a7d02b9901746899028bbb494027f65e",
+   "bytes": 852036
+  },
+  "characters/npcs/ew3d-npc-traveller-v1.glb": {
+   "hash": "b3dc420e715dc47a387bc3c80fad9660fc9220ea3f803a640ca665ff3d741cc7",
+   "bytes": 922708
+  },
+  "characters/npcs/ew3d-npc-upper-primary-learner-v1.glb": {
+   "hash": "ac33e32dd0a39fea84e95357f3df71e641961c81fbe16337521f29c16fd8bf4d",
+   "bytes": 861052
+  },
+  "characters/npcs/ew3d-npc-urban-search-rescuer-v1.glb": {
+   "hash": "183befb44567601f24d537563a64613209375d0c16038c5cf6610ddf4c9cdd2f",
+   "bytes": 739952
+  },
+  "characters/npcs/ew3d-npc-video-camera-operator-v1.glb": {
+   "hash": "ca28801731724b58f646e51e34f866d27564449b244b04da9067bf92e4fa5cce",
+   "bytes": 939512
+  },
+  "characters/npcs/ew3d-npc-violin-player-v1.glb": {
+   "hash": "6a179ee0a03eebebb3223040ba369bcbe4db002a0e0ba0003a94a74e57c8a745",
+   "bytes": 895136
+  },
+  "characters/npcs/ew3d-npc-warehouse-controller-v1.glb": {
+   "hash": "8f573108b0b08cfcb0e67ca6b47afb78a0506de49b098374e6b742d5102dfca0",
+   "bytes": 1029736
+  },
+  "characters/npcs/ew3d-npc-water-lifeguard-v1.glb": {
+   "hash": "70ac199962176dc16dd8d0e9cde0ac222d1ced8ab0897b8d39c336f2e365a6c6",
+   "bytes": 750404
+  },
+  "characters/npcs/ew3d-npc-water-quality-technician-v1.glb": {
+   "hash": "90359a295409934de20120aa180b4437a9fbc5e95706868d438d5df12f9a0d35",
+   "bytes": 978896
+  },
+  "characters/npcs/ew3d-npc-weather-observer-v1.glb": {
+   "hash": "a5252f010fbcbc53c95daa3d1f0735378586341a0f4b904ba1ffd3dbfe48dc52",
+   "bytes": 889900
+  },
+  "characters/npcs/ew3d-npc-welder-v1.glb": {
+   "hash": "1c2eba11623e719452dcda2f58860e8fd838db58c3f34c9f4887365f286b3ed9",
+   "bytes": 658468
+  },
+  "characters/npcs/ew3d-npc-wildland-firefighter-v1.glb": {
+   "hash": "425a78ce4468ddf0cbe72618260e8aa57f017eb4738d1a1e77e3e217c88daabc",
+   "bytes": 684220
+  },
+  "characters/npcs/ew3d-npc-wildlife-care-worker-v1.glb": {
+   "hash": "2e69021c913c07af1d2d9fa41144198127fa31210d53b692aa90f3b93549dd80",
+   "bytes": 854640
+  },
+  "characters/npcs/ew3d-npc-woodcraft-artist-v1.glb": {
+   "hash": "3b4d5897aed75d31d234ef76b07c18c5d3d30358eed4e94010a71d40e5ec6ea7",
+   "bytes": 835812
   },
   "characters/players/ew3d-player-kid1-v1.glb": {
    "hash": "ba44638b3ebaa3130a858c0afee9d42b24a6fb292c069f4f314af24f5cf732bb",

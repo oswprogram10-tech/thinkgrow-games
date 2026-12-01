@@ -1,0 +1,47 @@
+{
+ "model:ew3d-interior-200-computer-desk-001-v1": {
+  "file": "ew3d-interior-200-computer-desk-001-v1.glb",
+  "refines": "73b785b19ae7d16e57ea4719968a6b69a750febbc01eea01369a48376d9262e0",
+  "role": "office-desk"
+ },
+ "model:ew3d-interior-200-computer-desk-002-v1": {
+  "file": "ew3d-interior-200-computer-desk-002-v1.glb",
+  "refines": "1ce31b7f804df4605b1d5abe9e518d57944a8af0d2edb1fe822ab344b93a00f9",
+  "role": "office-desk"
+ },
+ "model:ew3d-interior-200-computer-desk-003-v1": {
+  "file": "ew3d-interior-200-computer-desk-003-v1.glb",
+  "refines": "9e707eff1e8de7657fc443fca2a29404a3c6b801b2acb5e743dfb5b74dfd09e8",
+  "role": "office-desk"
+ },
+ "model:ew3d-interior-200-double-pedestal-desk-001-v1": {
+  "file": "ew3d-interior-200-double-pedestal-desk-001-v1.glb",
+  "refines": "c729316c47bb333bc74bb436d7b231d1f80207f202837917c495c06587b12dc4",
+  "role": "office-desk"
+ },
+ "model:ew3d-interior-200-double-pedestal-desk-002-v1": {
+  "file": "ew3d-interior-200-double-pedestal-desk-002-v1.glb",
+  "refines": "11879fc160c1d2d8f5ac4a6562714abf989ee780736e574e814318d57106c4f4",
+  "role": "office-desk"
+ },
+ "model:ew3d-interior-200-double-pedestal-desk-003-v1": {
+  "file": "ew3d-interior-200-double-pedestal-desk-003-v1.glb",
+  "refines": "1014b06cd974a91b69dfcfd6ff0a29e2bceef0fe4dce94836f5f77da20edc352",
+  "role": "office-desk"
+ },
+ "model:ew3d-interior-200-teacher-desk-001-v1": {
+  "file": "ew3d-interior-200-teacher-desk-001-v1.glb",
+  "refines": "c9c47298c907df6410575a3be4fb39c0a76cfc1ff3a2c382d13aec0ad81b1bc7",
+  "role": "office-desk"
+ },
+ "model:ew3d-interior-200-teacher-desk-002-v1": {
+  "file": "ew3d-interior-200-teacher-desk-002-v1.glb",
+  "refines": "131470bfad503dc01e24dbea34cb27b8c5cb23ed5824878ebb890af8b4e5c456",
+  "role": "office-desk"
+ },
+ "model:ew3d-interior-200-teacher-desk-003-v1": {
+  "file": "ew3d-interior-200-teacher-desk-003-v1.glb",
+  "refines": "97a9f2c1231e94f50de495e78fcdb14dadc5ab06b957b80ef418027a8dd01877",
+  "role": "office-desk"
+ }
+}

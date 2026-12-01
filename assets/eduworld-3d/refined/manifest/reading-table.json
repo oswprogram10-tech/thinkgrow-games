@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-round-group-table-001-v1": {
+  "file": "ew3d-interior-200-round-group-table-001-v1.glb",
+  "refines": "499ef2e14cd45cc66720d4ef89c6323c1728dd013f9bd0ada9ca66e26cf66922",
+  "role": "reading-table"
+ },
+ "model:ew3d-interior-200-round-group-table-002-v1": {
+  "file": "ew3d-interior-200-round-group-table-002-v1.glb",
+  "refines": "335c0e048ce1a48f4f87d36e10c425b8cb197cf30cd4e8a40dacdba76afded55",
+  "role": "reading-table"
+ },
+ "model:ew3d-interior-200-round-group-table-003-v1": {
+  "file": "ew3d-interior-200-round-group-table-003-v1.glb",
+  "refines": "915a93dc4f8fce1c47c3398de71ab2f1843ea8e00d30067d17ea48feb80b0d93",
+  "role": "reading-table"
+ }
+}

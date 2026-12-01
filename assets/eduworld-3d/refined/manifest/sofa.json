@@ -1,0 +1,32 @@
+{
+ "model:ew3d-interior-200-three-seat-sofa-001-v1": {
+  "file": "ew3d-interior-200-three-seat-sofa-001-v1.glb",
+  "refines": "9fcf3112ba7aae43bb0a96aae5442a9f1f2c931c7977b98e070ad7246be335c4",
+  "role": "sofa"
+ },
+ "model:ew3d-interior-200-three-seat-sofa-002-v1": {
+  "file": "ew3d-interior-200-three-seat-sofa-002-v1.glb",
+  "refines": "dfd1b9463f6d1cb02283167c6fc6718bcc9cdb60b465a7fba5b181e41b4d1011",
+  "role": "sofa"
+ },
+ "model:ew3d-interior-200-three-seat-sofa-003-v1": {
+  "file": "ew3d-interior-200-three-seat-sofa-003-v1.glb",
+  "refines": "8187891c61333bfbb6705f8debc00f3c19f034b0b66d6154368ecba6b75a0966",
+  "role": "sofa"
+ },
+ "model:ew3d-interior-200-two-seat-sofa-001-v1": {
+  "file": "ew3d-interior-200-two-seat-sofa-001-v1.glb",
+  "refines": "dc02f5d894dca825e54df908323d10e7cb4a578b5d451b1198ac315c48272d2e",
+  "role": "sofa"
+ },
+ "model:ew3d-interior-200-two-seat-sofa-002-v1": {
+  "file": "ew3d-interior-200-two-seat-sofa-002-v1.glb",
+  "refines": "2aded168701287e097e4a353a591a1e8df9e4df47a86ef15ea5aec80b683c1cc",
+  "role": "sofa"
+ },
+ "model:ew3d-interior-200-two-seat-sofa-003-v1": {
+  "file": "ew3d-interior-200-two-seat-sofa-003-v1.glb",
+  "refines": "620a03d68d25b6e44de5e435739c7807e9cfb08ea39bc1928da2d44cbb40970c",
+  "role": "sofa"
+ }
+}

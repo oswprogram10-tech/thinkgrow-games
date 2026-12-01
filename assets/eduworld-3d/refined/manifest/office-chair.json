@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-swivel-office-chair-001-v1": {
+  "file": "ew3d-interior-200-swivel-office-chair-001-v1.glb",
+  "refines": "5a7ddcd1cd036ba5bc44a3e8669787c27a04fa166b93b5a92e25f4cf633dbb57",
+  "role": "office-chair"
+ },
+ "model:ew3d-interior-200-swivel-office-chair-002-v1": {
+  "file": "ew3d-interior-200-swivel-office-chair-002-v1.glb",
+  "refines": "fcfbb9fcc0aac2414e9ca76f8633ea08c799f23c6ef7a77e7fadea9464b7ac54",
+  "role": "office-chair"
+ },
+ "model:ew3d-interior-200-swivel-office-chair-003-v1": {
+  "file": "ew3d-interior-200-swivel-office-chair-003-v1.glb",
+  "refines": "4c0afebb487e7cea364ad2b6962e4feea30b86dd3d65440483d51aa13d5b468c",
+  "role": "office-chair"
+ }
+}

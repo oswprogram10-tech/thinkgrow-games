@@ -79,21 +79,22 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({ onMove }) => {
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
-      className="relative w-28 h-28 rounded-full bg-slate-900/30 backdrop-blur-xs border-2 border-white/40 flex items-center justify-center select-none touch-none shadow-lg"
+      aria-hidden="true"
+      className="relative w-28 h-28 rounded-full bg-white/85 border-2 border-[var(--rule)] flex items-center justify-center select-none touch-none"
     >
       {/* Center crosshair / guide */}
-      <div className="absolute w-2 h-2 rounded-full bg-white/40" />
+      <div className="absolute w-2 h-2 rounded-full bg-[var(--rule-lip)]" />
 
       {/* Moving Knob */}
       <div
-        className={`w-12 h-12 rounded-full border-2 border-white shadow-md transition-transform duration-75 flex items-center justify-center ${
-          active ? 'bg-amber-400 scale-105' : 'bg-white/80'
+        className={`w-12 h-12 rounded-full border-2 border-b-4 transition-transform duration-75 flex items-center justify-center ${
+          active ? 'bg-[var(--go)] border-[var(--go-lip)]' : 'bg-white border-[var(--rule-lip)]'
         }`}
         style={{
           transform: `translate(${knobPos.x}px, ${knobPos.y}px)`,
         }}
       >
-        <span className="text-xs font-jua text-slate-800">🕹️</span>
+        <span className="text-xs">🕹️</span>
       </div>
     </div>
   );

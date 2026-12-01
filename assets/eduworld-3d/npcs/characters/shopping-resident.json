@@ -1,0 +1,30 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "shopping-resident",
+  "gender": 0,
+  "ageYears": 58,
+  "skin": "middleage_asian_female",
+  "outfit": "none",
+  "top": "tunic",
+  "bottom": "trousers",
+  "shoes": "shoes02",
+  "hat": "none",
+  "hair": "bob02",
+  "hairColor": "#4a3628",
+  "accessories": [],
+  "carry": "none",
+  "expression": "neutral",
+  "garmentStyles": {
+   "tunic": {
+    "pattern": "solid",
+    "color": "#8aa89a"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#3f3f46"
+   }
+  }
+ }
+}

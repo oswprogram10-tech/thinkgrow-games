@@ -1,0 +1,8 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "scientist"
+ },
+ "preset": "The Lab Scientist"
+}

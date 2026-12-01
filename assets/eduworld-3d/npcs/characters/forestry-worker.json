@@ -1,0 +1,44 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "forestry-worker",
+  "gender": 1,
+  "ageYears": 42,
+  "skin": "middleage_asian_male",
+  "outfit": "none",
+  "top": "fatigue_shirt",
+  "bottom": "fatigue_pants",
+  "shoes": "oxfords",
+  "hair": "short01",
+  "hairColor": "#231a14",
+  "hat": "hard_hat",
+  "accessories": [
+   "reflective_vest"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "fatigue_shirt": {
+    "pattern": "solid",
+    "color": "#3f6b3a"
+   },
+   "fatigue_pants": {
+    "pattern": "solid",
+    "color": "#4a4a3a"
+   },
+   "hard_hat": {
+    "pattern": "solid",
+    "color": "#e8742a"
+   },
+   "reflective_vest": {
+    "pattern": "solid",
+    "color": "#c8e63a"
+   },
+   "oxfords": {
+    "pattern": "nappa",
+    "color": "#3a2a20"
+   }
+  }
+ }
+}

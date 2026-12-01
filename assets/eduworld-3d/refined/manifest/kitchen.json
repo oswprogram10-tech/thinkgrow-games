@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-sink-base-cabinet-001-v1": {
+  "file": "ew3d-interior-200-sink-base-cabinet-001-v1.glb",
+  "refines": "9a1e492f2cdf6bf1a18668a50a41401d2cb0308345c35f0bd552ac18674d7e27",
+  "role": "kitchen"
+ },
+ "model:ew3d-interior-200-sink-base-cabinet-002-v1": {
+  "file": "ew3d-interior-200-sink-base-cabinet-002-v1.glb",
+  "refines": "43b162d90406c17127f50d2bb5ef23ceaaf378031e350bee50f74013089ee600",
+  "role": "kitchen"
+ },
+ "model:ew3d-interior-200-sink-base-cabinet-003-v1": {
+  "file": "ew3d-interior-200-sink-base-cabinet-003-v1.glb",
+  "refines": "9d0115153d85df50a369aad42c095b1f381a8a0ce565bf8d141e187925ca5087",
+  "role": "kitchen"
+ }
+}

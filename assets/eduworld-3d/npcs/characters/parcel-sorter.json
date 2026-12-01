@@ -1,0 +1,49 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "parcel-sorter",
+  "gender": 0,
+  "ageYears": 33,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "uniform_camp_shirt",
+  "bottom": "cargo_pants",
+  "shoes": "sneakers",
+  "hat": "baseball_cap",
+  "hair": "ponytail01",
+  "hairColor": "#231a14",
+  "accessories": [
+   "reflective_vest",
+   "gloves"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "uniform_camp_shirt": {
+    "pattern": "solid",
+    "color": "#4a5a7a"
+   },
+   "cargo_pants": {
+    "pattern": "solid",
+    "color": "#3c4452"
+   },
+   "sneakers": {
+    "pattern": "workwear",
+    "color": "#e8e8e8"
+   },
+   "baseball_cap": {
+    "pattern": "denim",
+    "color": "#4a5a7a"
+   },
+   "reflective_vest": {
+    "pattern": "solid",
+    "color": "#f2a31e"
+   },
+   "gloves": {
+    "pattern": "nappa",
+    "color": "#c9c9c9"
+   }
+  }
+ }
+}

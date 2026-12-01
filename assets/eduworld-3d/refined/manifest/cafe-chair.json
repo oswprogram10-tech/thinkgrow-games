@@ -1,0 +1,17 @@
+{
+ "model:ew3d-interior-200-shell-chair-001-v1": {
+  "file": "ew3d-interior-200-shell-chair-001-v1.glb",
+  "refines": "eee682ac8979765b9014fa9f44f53c730ccb29ead2a6a411ef76b54b76f677e5",
+  "role": "cafe-chair"
+ },
+ "model:ew3d-interior-200-shell-chair-002-v1": {
+  "file": "ew3d-interior-200-shell-chair-002-v1.glb",
+  "refines": "f72a33198be57457df05fb6f2262a0fbc655736eee6e84c26dd266b2aab0a8aa",
+  "role": "cafe-chair"
+ },
+ "model:ew3d-interior-200-shell-chair-003-v1": {
+  "file": "ew3d-interior-200-shell-chair-003-v1.glb",
+  "refines": "5b4237a8ffb4ef453eebf34fb0655a73a1b5317410b0fbe58c405034d00b15bb",
+  "role": "cafe-chair"
+ }
+}

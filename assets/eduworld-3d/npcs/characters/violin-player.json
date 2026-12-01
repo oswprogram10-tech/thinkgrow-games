@@ -1,0 +1,40 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "violin-player",
+  "gender": 0,
+  "ageYears": 27,
+  "skin": "young_asian_female",
+  "outfit": "none",
+  "top": "silk_blouse",
+  "bottom": "pencil_skirt_maxi",
+  "shoes": "heels",
+  "hat": "none",
+  "hair": "long01",
+  "hairColor": "#231a14",
+  "accessories": [
+   "pearl_necklace"
+  ],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "silk_blouse": {
+    "pattern": "solid",
+    "color": "#f5f0e6"
+   },
+   "pencil_skirt_maxi": {
+    "pattern": "solid",
+    "color": "#1f1f28"
+   },
+   "heels": {
+    "pattern": "nappa",
+    "color": "#1a1a1a"
+   },
+   "pearl_necklace": {
+    "pattern": "solid",
+    "color": "#f0ece0"
+   }
+  }
+ }
+}

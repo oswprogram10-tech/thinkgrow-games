@@ -1,0 +1,34 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "name": "upper-primary-learner",
+  "gender": 1,
+  "ageYears": 12,
+  "skin": "young_asian_male",
+  "outfit": "none",
+  "top": "oversized_tee",
+  "bottom": "cargo_shorts",
+  "shoes": "sneakers",
+  "hair": "short01",
+  "hairColor": "#2b2018",
+  "hat": "none",
+  "accessories": [],
+  "carry": "none",
+  "expression": "happy",
+  "garmentStyles": {
+   "oversized_tee": {
+    "pattern": "jersey",
+    "color": "#f2c14e"
+   },
+   "cargo_shorts": {
+    "pattern": "solid",
+    "color": "#3d5a80"
+   },
+   "sneakers": {
+    "pattern": "nappa",
+    "color": "#ffffff"
+   }
+  }
+ }
+}
