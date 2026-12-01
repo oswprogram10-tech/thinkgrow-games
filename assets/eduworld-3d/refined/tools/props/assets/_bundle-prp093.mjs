@@ -23,8 +23,8 @@ function screw(x,y,z,facing='+z',r=0.006) {
 function beam(m,a,b,w,d,r=0.005) {
   const delta=b.map((v,k)=>v-a[k]), len=Math.hypot(...delta);
   const p=rb(m,0,0,0,w,len,d,r);
-  const rotX=Math.atan2(delta[2],delta[1])*180/Math.PI;
-  const rotZ=-Math.atan2(delta[0],Math.hypot(delta[1],delta[2]))*180/Math.PI;
+  const rotX=Math.asin(delta[2]/len)*180/Math.PI;
+  const rotZ=-Math.atan2(delta[0],delta[1])*180/Math.PI;
   transform(p,{rotX,rotZ,move:a.map((v,k)=>(v+b[k])/2)});
   return p;
 }
