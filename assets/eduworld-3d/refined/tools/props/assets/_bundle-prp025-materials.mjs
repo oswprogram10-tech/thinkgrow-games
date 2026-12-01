@@ -34,7 +34,7 @@ async function atlas() {
     }
     return `<g transform="translate(${x},${y})">${s}</g>`;
   }).join('');
-  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><g font-family="WenQuanYi Zen Hei" text-anchor="middle">${tile}</g></svg>`, 512, 512);
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${c.ivory}"/><g font-family="WenQuanYi Zen Hei" text-anchor="middle">${tile}</g></svg>`, 512, 512);
 }
 
 export async function materials() {
