@@ -4,6 +4,10 @@ import { roundedBox, box, cylinder, decal, allParts } from '../../kit.mjs';
 
 export function soft(mat, x, y, z, w, h, d, r = 0.012, res = 10) {
   const p = roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res, uv: 0.65 });
+  return weld(p);
+}
+
+function weld(p) {
   const positions = [], normals = [], uvs = [], indices = [], remap = [], seen = new Map();
   for (let i = 0; i < p.positions.length / 3; i++) {
     const v = p.positions.slice(i * 3, i * 3 + 3), n = p.normals.slice(i * 3, i * 3 + 3);
@@ -29,7 +33,7 @@ export function soft(mat, x, y, z, w, h, d, r = 0.012, res = 10) {
 export const flat = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.65 });
 export const tube = (m, x, y, z, r, length, axis = 'y', seg = 10, inner) => {
   if (inner !== undefined) return ring(m, x, y, z, r, inner, length, axis, seg);
-  return cylinder(m, x, y, z, r, length, { axis, seg, res: 10 });
+  return weld(cylinder(m, x, y, z, r, length, { axis, seg, res: 10 }));
 };
 
 export function ring(material, x, y, z, outer, inner, length, axis = 'z', seg = 20) {
@@ -54,7 +58,7 @@ export function ring(material, x, y, z, outer, inner, length, axis = 'z', seg = 
   }
   const half = axis === 'z' ? [outer, outer, length / 2] : axis === 'x' ? [length / 2, outer, outer] : [outer, length / 2, outer];
   const p = { material, positions, normals, uvs, indices, box: { min: [x, y, z].map((v, k) => v - half[k]), max: [x, y, z].map((v, k) => v + half[k]) } };
-  allParts().push(p); return p;
+  allParts().push(p); return weld(p);
 }
 
 export function ball(material, x, y, z, radius, sy = 1, seg = 12, rings = 7) {
