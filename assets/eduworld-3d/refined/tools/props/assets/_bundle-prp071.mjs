@@ -124,8 +124,8 @@ function plant(x, bottom, z, free) {
 
 function screw(x, y, z, facing = '+z') {
   const sign = facing === '+z' ? 1 : -1;
-  cylinder(M.STEEL, x, y, z, 0.0053, 0.0018, { axis: 'z', seg: 8, res: 3 });
-  decal(M.INK, x, y, z + sign * 0.001, 0.0065, 0.0012, facing);
+  cylinder(M.STEEL, x, y, z, 0.0053, 0.0022, { axis: 'z', seg: 8, res: 3 });
+  decal(M.INK, x, y, z + sign * 0.0012, 0.0065, 0.0012, facing);
 }
 
 const LAYOUTS = {
@@ -183,8 +183,8 @@ export default async function make(row) {
   }
 
   for (const sx of [-1, 1]) for (const y of [0.112, H - 0.112]) {
-    screw(sx * (W / 2 - tx / 2), y, F - 0.0011);
-    screw(sx * (W / 2 - tx - 0.018), y, -D / 2 + 0.0011, '-z');
+    screw(sx * (W / 2 - tx / 2), y, F - 0.0013);
+    screw(sx * (W / 2 - tx - 0.018), y, -D / 2 + 0.0013, '-z');
   }
   // A quiet inventory tag belongs on the solid back; the open front stays clear.
   label(7 + number, -W * 0.28, 0.105, -D / 2 + 0.0002, 0.135, 0.045, '-z');
