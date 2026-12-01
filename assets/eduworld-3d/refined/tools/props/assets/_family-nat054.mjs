@@ -130,7 +130,7 @@ function leaf(base, dir, length, width, rise, droop, cell, shape = 'oval', twist
     : shape === 'heart' ? [0, .91, 1, .89, .69, .39, 0]
     : shape === 'spoon' ? [0, .39, .74, .97, 1, .75, 0]
     : shape === 'blade' ? [0, .94, 1, .89, .70, .40, 0] : [0, .55, .85, 1, .90, .58, 0];
-  const p = [], u = [], ix = [], rows = [], rimL = [], rimR = [];
+  const p = [], u = [], ix = [], n = [], rows = [], rimL = [], rimR = [];
   const at = (t, lateral, ridge) => add(base, add(scale(f, length * t), add(scale(side, lateral + Math.sin(t * Math.PI) * twist), [0, rise * t - droop * t * t + ridge, 0])));
   for (let j = 0; j < ts.length; j++) {
     const t = ts[j], row = [];
@@ -138,6 +138,8 @@ function leaf(base, dir, length, width, rise, droop, cell, shape = 'oval', twist
       row.push(p.length / 3);
       p.push(...at(t, s * widths[j] * width / 2, s === 0 ? Math.sin(t * Math.PI) * width * .14 : 0));
       u.push(...uv(cell, .5 + s * .46, t));
+      const slope = (rise - 2 * droop * t) / Math.max(length, .0001);
+      n.push(...unit(add(scale(side, s * .44), [-f[0] * slope, 1, -f[2] * slope])));
     }
     rows.push(row); rimL.push(row[0]); rimR.unshift(row[row.length - 1]);
   }
@@ -148,10 +150,10 @@ function leaf(base, dir, length, width, rise, droop, cell, shape = 'oval', twist
     else for (let k = 0; k < 2; k++) ix.push(a[k], b[k], b[k + 1], a[k], b[k + 1], a[k + 1]);
   }
   const underside = p.length / 3;
-  p.push(...at(.5, 0, -width * .07)); u.push(...uv(cell, .5, .5));
+  p.push(...at(.5, 0, -width * .07)); u.push(...uv(cell, .5, .5)); n.push(0, -1, 0);
   const rim = [...rimL, ...rimR.slice(1, -1)];
   for (let i = 0; i < rim.length; i++) ix.push(underside, rim[(i + 1) % rim.length], rim[i]);
-  return mesh(0, p, u, ix);
+  return mesh(0, p, u, ix, n);
 }
 
 function puff(c, r, cell, stretch = [1, 1, 1], flower = true) {
@@ -191,13 +193,14 @@ function bell(base, dir, r, cell) {
   return mesh(1, p, u, ix);
 }
 
-function blossom(c, axis, r, cell, lobes = 4, rotation = 0) {
+function blossom(c, axis, r, cell, lobes = 4, rotation = 0, rounded = false) {
   const f = unit(axis), side = unit(cross(Math.abs(f[1]) > .95 ? [1, 0, 0] : [0, 1, 0], f)), up = cross(f, side);
   const p = [...add(c, scale(f, -r * .12)), ...add(c, scale(f, -r * .34))];
-  const u = [...uv(cell, .5, .5, true), ...uv(cell, .5, .12, true)], ix = [], n = lobes * 3;
+  const u = [...uv(cell, .5, .5, true), ...uv(cell, .5, .12, true)], ix = [], steps = rounded ? 5 : 3, n = lobes * steps;
   for (let i = 0; i < n; i++) {
-    const a = i / n * TAU + rotation, radius = r * (i % 3 === 0 ? .46 : 1);
-    p.push(...add(c, add(scale(side, Math.cos(a) * radius), scale(up, Math.sin(a) * radius))));
+    const a = i / n * TAU + rotation, radius = r * (rounded ? [.43, .84, 1, 1, .84][i % steps] : i % 3 === 0 ? .46 : 1);
+    const curl = rounded ? r * (.06 + .12 * Math.sin(i / steps * TAU)) : 0;
+    p.push(...add(c, add(scale(f, curl), add(scale(side, Math.cos(a) * radius), scale(up, Math.sin(a) * radius)))));
     u.push(...uv(cell, .5 + .44 * Math.cos(a), .5 + .44 * Math.sin(a), true));
   }
   for (let i = 0; i < n; i++) { const a = 2 + i, b = 2 + (i + 1) % n; ix.push(0, a, b, 1, b, a); }
@@ -282,22 +285,22 @@ export default async function make(row) {
           S * (.18 + random() * .045), H * (.17 + random() * .10), H * .16, lc, 'spoon');
       }
       tube(root, stemPoint(.98), stemR, lc);
-      for (let j = 0; j < 5; j++) {
-        const t = .38 + j * .12;
+      for (let j = 0; j < 4; j++) {
+        const t = .38 + j * .16;
         for (let k = 0; k < 2; k++) {
           const a = angle + j * 1.9 + k * Math.PI, here = stemPoint(t);
           const base = add(here, [Math.cos(a) * S * .025, 0, Math.sin(a) * S * .025]);
           tube(here, base, stemR * .42, lc);
-          bell(base, [Math.cos(a), .40, Math.sin(a)], S * (.052 - j * .0025), fc);
+          bell(base, [Math.cos(a), .40, Math.sin(a)], S * (.060 - j * .003), fc);
         }
         if (j < 3) leaf(stemPoint(t - .045), [Math.cos(angle + j * 2), 0, Math.sin(angle + j * 2)], S * .13, S * .07, H * .045, H * .02, lc, 'spoon');
       }
       puff(stemPoint(1), S * .025, fc, [.76, 1.32, .76]);
     } else if (kind === 'pachy') {
       tube(root, stemPoint(.94), stemR * 1.4, lc);
-      for (let tier = 0; tier < 2; tier++) for (let j = 0; j < 5; j++) {
-        const a = angle + j / 5 * TAU + tier * .63;
-        const anchor = stemPoint(.20 + tier * .25);
+      for (let tier = 0; tier < 3; tier++) for (let j = 0; j < 4; j++) {
+        const a = angle + j / 4 * TAU + tier * .63;
+        const anchor = stemPoint(.08 + tier * .17);
         leaf(anchor, [Math.cos(a), 0, Math.sin(a)], Math.sqrt(W * D) * (.18 + random() * .05), S * .16,
           H * .12, H * .055, lc, 'toothed');
       }
@@ -314,7 +317,7 @@ export default async function make(row) {
         tube(root, joint, stemR * .65, lc);
         for (let k = 0; k < 3; k++) {
           const b = a + (k - 1) * .80;
-          leaf(joint, [Math.cos(b), 0, Math.sin(b)], Math.sqrt(W * D) * (.145 + random() * .045), S * .23,
+          leaf(joint, [Math.cos(b), 0, Math.sin(b)], Math.sqrt(W * D) * (.18 + random() * .045), S * .31,
             H * (.14 + random() * .05), H * .10, lc, 'heart');
         }
       }
@@ -322,7 +325,7 @@ export default async function make(row) {
         const a = angle + j * 2.39996 + k * Math.PI, t = .56 + j * .19;
         const joint = stemPoint(t), tip = add(joint, pos(Math.cos(a) * (.08 + random() * .055), .02, Math.sin(a) * (.08 + random() * .055)));
         tube(joint, tip, stemR * .45, lc);
-        blossom(tip, [Math.cos(a) * .4, 1, Math.sin(a) * .4], S * .116, fc, 4, a);
+        blossom(tip, [Math.cos(a) * .4, 1, Math.sin(a) * .4], S * .140, fc, 4, a, true);
         puff(add(tip, [0, S * .004, 0]), S * .014, 7, [1, .55, 1]);
       }
     } else {
@@ -343,6 +346,13 @@ export default async function make(row) {
           bell(base, [Math.cos(b) * .58, 1, Math.sin(b) * .58], S * (.083 + random() * .014), fc);
         }
       }
+    }
+  }
+  if (kind === 'ajuga') {
+    for (let i = 1; i < centres.length; i++) {
+      const a = add(centres[i - 1], [0, H * .012, 0]), b = add(centres[i], [0, H * .012, 0]);
+      const joint = add(scale(add(a, b), .5), pos((random() - .5) * .04, .009, (random() - .5) * .04));
+      tube(a, joint, stemR * .70, lc); tube(joint, b, stemR * .70, lc);
     }
   }
   const made = allParts().slice(first);

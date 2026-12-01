@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#e6e5d9;font:14px sans-serif}#g{display:flex;flex-wrap:wrap}.c{width:480px;text-align:center}.c img{width:480px;height:360px;display:block}</style></head><body><div id="g"></div>
+<script src="three.min.js"></script><script>window.ThinkgrowGame={assets:{load:({hash})=>fetch('f/'+hash).then(r=>r.arrayBuffer())}};</script><script src="src/glb-loader.js"></script>
+<script>
+// Each model as the game's loader draws it, in the rooms' light, from two sides.
+const T=THREE;
+window.draw=async(list)=>{const g=document.getElementById('g');
+ for(const p of list)for(const [k,ang] of (p.views||[['앞',0.55],['뒤',Math.PI+0.7]])){const c=document.createElement('canvas');c.width=960;c.height=720;
+  const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});r.outputEncoding=T.sRGBEncoding;
+  const s=new T.Scene();s.background=new T.Color(0xe6e5d9);s.add(new T.HemisphereLight(0xfff8e9,0x9eaa9a,.8));const sun=new T.DirectionalLight(0xffffff,.45);sun.position.set(-4,9,5);s.add(sun);
+  const fl=new T.Mesh(new T.BoxGeometry(4,.02,4),new T.MeshStandardMaterial({color:0xd7c5a2}));fl.position.y=-.01;s.add(fl);
+  const m=await EduGLBLoader.loadHash(p.name);for(const part of m.meshes){const x=new T.Mesh(part.geometry,part.material);x.matrix.copy(part.matrixWorld);x.matrixAutoUpdate=false;s.add(x);}
+  const d=p.dist||2.1,el=(k=="위"?1.9:k=="낮"?0.25:0.62),cam=new T.PerspectiveCamera(32,4/3,.05,50);cam.position.set(Math.sin(ang)*d,d*el,Math.cos(ang)*d);cam.lookAt(0,p.ly||.36,0);r.render(s,cam);
+  const cell=document.createElement('div');cell.className='c';const img=new Image();img.src=c.toDataURL();cell.append(img,document.createTextNode(p.label+' · '+k));g.append(cell);r.dispose();r.forceContextLoss?.();}
+ await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));return true;};
+</script></body></html>

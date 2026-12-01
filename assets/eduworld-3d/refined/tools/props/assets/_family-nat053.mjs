@@ -1,6 +1,6 @@
 // Wetland herbs: eleven botanical silhouettes, two individually seeded clumps each.
 // Closed, opaque leaf/petal meshes; three identical 128px textures across the family.
-import { allParts, texture } from '../../kit.mjs';
+import { allParts, texture, transform } from '../../kit.mjs';
 import { PALETTE as P } from '../../style.mjs';
 
 const TAU = Math.PI * 2;
@@ -216,15 +216,15 @@ function textures() {
 }
 
 const SPECIES = [
-  { name: '브룩라임', key: 'veronica', green: [.51, .78, .45], bloom: tint(P.sky, [.33, .50, .98]) },
+  { name: '브룩라임', key: 'veronica', green: [.51, .78, .45], bloom: tint(P.sky, [.40, .60, .98]) },
   { name: '물양귀비', key: 'hydrocleys', green: [.46, .72, .38], bloom: tint(P.butter, [.99, .86, .24]) },
   { name: '황금버튼', key: 'cotula', green: [.57, .77, .38], bloom: tint(P.butter, [1, .82, .19]) },
   { name: '메도우스위트', key: 'filipendula', green: [.45, .69, .40], bloom: P.cream },
-  { name: '습지아스클레피아스', key: 'asclepias', green: [.46, .73, .50], bloom: tint(P.blush, [.90, .40, .64]) },
+  { name: '습지아스클레피아스', key: 'asclepias', green: [.46, .73, .50], bloom: mix(tint(P.blush, [.90, .40, .64]), P.blush, .18) },
   { name: '그린애로아룸', key: 'peltandra', green: [.42, .68, .40], bloom: mix(P.butter, P.sage, .65) },
   { name: '물냉이', key: 'nasturtium', green: [.42, .76, .39], bloom: P.ivory },
   { name: '물미나리', key: 'oenanthe', green: [.53, .82, .38], bloom: P.white },
-  { name: '미꾸리낚시형 물여뀌', key: 'persicaria', green: [.54, .73, .40], bloom: tint(P.lilac, [.64, .40, .87]) },
+  { name: '미꾸리낚시형 물여뀌', key: 'persicaria', green: [.54, .73, .40], bloom: mix(tint(P.lilac, [.64, .40, .87]), P.lilac, .12) },
   { name: '워터스프라이트', key: 'ceratopteris', green: [.56, .85, .37], bloom: P.sage },
   { name: '워터호손', key: 'aponogeton', green: [.45, .70, .42], bloom: P.ivory },
 ];
@@ -258,7 +258,7 @@ export default async function make(row) {
     { name: 'Golden pollen', color: linear(tint(P.butter, [.98, .76, .18])), texture: 1 },
     { name: 'Flower throat and ripe anthers', color: linear(tint(P.clay, [.58, .48, .4])), texture: 1 },
     { name: 'Flower crowns', color: linear(P.ivory), texture: 1 },
-    { name: 'Green arum spathe', color: linear(mix(green, P.butter, .42)), texture: 0 },
+    { name: 'Pale green cream arum spathe', color: linear(mix(green, P.ivory, .80)), texture: 0 },
   ];
   const angle = i => phase + i * 2.399963 + (rand() - .5) * .35;
   const shoot = (i, count, height = 1) => {
@@ -306,7 +306,7 @@ export default async function make(row) {
     const poppy = species.key === 'hydrocleys', count = wide ? 6 : 5;
     for (let i = 0; i < count; i++) {
       const a = angle(i), center = polar(.25 + rand() * .12, a, .09 + (i % 3) * .045);
-      const len = poppy ? .52 : .62, width = poppy ? .43 : .29, direction = polar(1, a + .35);
+      const len = poppy ? .52 : .60, width = poppy ? .43 : .40, direction = polar(1, a + .35);
       const base = add(center, mul(direction, -len * .46)), tip = add(center, mul(direction, len * .54));
       tip[1] += .025 * (i % 2 ? 1 : -1);
       curve([[0, 0, 0], mul(base, .45), base], .008);
@@ -317,12 +317,16 @@ export default async function make(row) {
       const a = phase + i * 2.8, p = polar(.16, a, .70 + i * .12);
       curve([[0, 0, 0], [p[0] * .6, p[1] * .55, p[2] * .6], p], .009);
       if (poppy) {
-        flower(p, .135, i % 2 ? 5 : 4, 3, [.04, 1, .20], .26);
+        for (let j = 0; j < 3; j++) {
+          const direction = a + j / 3 * TAU, c = add(p, polar(.065, direction, .022));
+          const petal = bud(c, .091, .028, .065, i % 2 ? 5 : 4, 8, 4);
+          transform(petal, { rotY: -direction * 180 / Math.PI, about: c });
+        }
         bud(add(p, [0, .028, .004]), .040, .023, .040, 6);
         for (let j = 0; j < 5; j++) bud(add(p, polar(.025, j / 5 * TAU, .048)), .008, .012, .008, 7);
       } else {
         for (const sign of [-1, 1]) {
-          const q = add(p, polar(.16, a + sign * .64, .08)); stalk(p, q, .007, 9);
+          const q = add(p, polar(.16, a + sign * .64, .08)); stalk(p, q, .007, 3);
           for (let j = 0; j < 5; j++) {
             const c = mix(p, q, .15 + j * .18), side = polar(.035 * (j % 2 ? -1 : 1), a + Math.PI / 2, .012);
             bud(add(c, side), .039, .025, .030, j % 2 ? 5 : 4);
@@ -351,7 +355,7 @@ export default async function make(row) {
     for (let i = 0; i < 2; i++) {
       const a = phase + i * 2.5, p = polar(.10, a, .66 + i * .14), tip = add(p, [.018, .23, -.015]);
       stalk(polar(.04, a), p, .012);
-      leaf(add(p, [-.02, -.07, .025]), add(tip, [.025, .025, -.015]), .13, 9, 'lance', -.35);
+      leaf(add(p, [-.025, -.085, .038]), add(tip, [.035, .045, -.018]), .19, 9, 'oval', -.22);
       stalk(p, tip, .018, 6, .65); bud(tip, .012, .024, .012, 6);
     }
   } else if (species.key === 'ceratopteris') {
@@ -360,15 +364,15 @@ export default async function make(row) {
       const points = [root, polar(reach * .20, a, height * .40), polar(reach * .59, a, height * .79), polar(reach, a, height)];
       curve(points, .008);
       const side = polar(1, a + Math.PI / 2);
-      for (let j = 0; j < 4; j++) {
-        const t = .24 + j * .18, p = t < .5 ? mix(points[0], points[2], t / .79) : mix(points[1], points[3], (t - .4) / .6);
-        const size = .21 * (1 - j * .16);
+      const at = t => t <= .4 ? mix(points[0], points[1], t / .4) : t <= .79 ? mix(points[1], points[2], (t - .4) / .39) : mix(points[2], points[3], (t - .79) / .21);
+      for (let j = 0; j < 6; j++) {
+        const t = .18 + j * .145, p = at(t), size = .23 * (1 - j * .13);
         for (const sign of [-1, 1]) {
           const tip = add(p, add(mul(side, sign * size), polar(size * .32, a, size * .26)));
           outlineLeaf(p, tip, size * .42, j % 2, 'fern');
         }
       }
-      leaf(points[2], add(points[3], polar(.05, a, .055)), .068, 1, 'lance');
+      leaf(at(.89), add(points[3], polar(.045, a, .025)), .045, 1, 'lance');
     }
     const p = polar(.08, phase + 1, .25);
     curve([[.02, 0, 0], p, add(p, [.035, .09, 0]), add(p, [.065, .08, .01])], .01, 1);
@@ -389,7 +393,7 @@ export default async function make(row) {
       } else {
         for (let j = 0; j < 2; j++) {
           const p = s.at(.23 + j * .24), a = s.a + j * 2.7, q = add(p, polar(.34 - j * .035, a, .16));
-          compound(p, q, cress ? 3 : 2, cress ? .109 : .105);
+          compound(p, q, cress ? 3 : 2, cress ? .109 : .105, !cress);
         }
       }
       if (milkweed) {
@@ -401,12 +405,12 @@ export default async function make(row) {
           bud(add(c, [0, .014, .002]), .013, .014, .013, 8);
         }
       } else if (knotweed) {
-        for (let j = 0; j < 5; j++) for (let k = 0; k < 3; k++) {
-          const a = k / 3 * TAU + j * .8, r = .038 * Math.sin((j + 1) / 6 * Math.PI);
-          const c = add(s.tip, polar(r, a, -.03 + j * .043));
-          bud(c, .028, .034, .028, (j + k) % 4 === 0 ? 5 : 4);
+        for (let j = 0; j < 4; j++) for (let k = 0; k < 3; k++) {
+          const a = k / 3 * TAU + j * .8, r = .036 * Math.sin((j + 1) / 5 * Math.PI);
+          const c = add(s.tip, polar(r, a, -.03 + j * .052));
+          bud(c, .027, .037, .027, (j + k) % 4 === 0 ? 5 : 4, 6, 4);
         }
-        bud(add(s.tip, [0, .19, 0]), .019, .032, .019, 5);
+        bud(add(s.tip, [0, .177, 0]), .019, .034, .019, 5, 6, 4);
       } else if (cress) {
         for (let j = 0; j < 4; j++) {
           const c = add(s.tip, polar(.068, phase + j * 2.399963, .025 * (j % 2)));
