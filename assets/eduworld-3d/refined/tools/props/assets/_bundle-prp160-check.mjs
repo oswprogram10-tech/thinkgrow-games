@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
-import { SCRATCH, glb, accessor, originalLook } from './_bundle-prp160-source.mjs';
+import { SCRATCH, glb, accessor, originalLook, readOriginalLook } from './_bundle-prp160-source.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const rows = readFileSync(`${SCRATCH}/oc/runs/prp160/list.tsv`, 'utf8').trim().split('\n').map((l) => l.split('\t'));
@@ -18,6 +18,7 @@ for (const [id, short, library, name, w, d, h] of rows) {
   const dimensionsOK = size.every((v, k) => Math.abs(v - want[k]) < 0.000001) && Math.abs(min[1]) < 0.000001 && Math.abs(min[0] + max[0]) < 0.000001 && Math.abs(min[2] + max[2]) < 0.000001;
   const textures = json.textures?.length || 0, images = [];
   const look = originalLook(short);
+  if (JSON.stringify(look) !== JSON.stringify(readOriginalLook(short))) throw new Error(`${short}: stored source palette differs from its own original GLB`);
   for (let i = 0; i < json.images.length; i++) {
     const v = json.bufferViews[json.images[i].bufferView];
     const image = data.subarray(binary + (v.byteOffset || 0), binary + (v.byteOffset || 0) + v.byteLength);
