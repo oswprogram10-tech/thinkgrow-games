@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 
 const tools = fileURLToPath(new URL('../../', import.meta.url));
 const refined = path.resolve(tools, '..');
@@ -59,6 +60,7 @@ async function audit() {
   const sharp = (await import('sharp')).default;
   let bad = 0;
   const result = [];
+  const imageHashes = new Set();
   for (const row of rows) {
     const { data, json, bin } = glb(path.join(refined, path.basename(row.library)));
     const primitives = json.meshes.flatMap(m => m.primitives);
@@ -82,21 +84,28 @@ async function audit() {
     const exact = [row.w, row.h, row.d].every((x, k) => Math.abs(size[k] - x) < 0.00001);
     const centred = Math.abs(min[0] + max[0]) < 0.00001 && Math.abs(min[2] + max[2]) < 0.00001 && Math.abs(min[1]) < 0.00001;
     const textureSizes = [];
+    let imagesOpaque = true;
     for (const im of json.images || []) {
       const v = json.bufferViews[im.bufferView];
-      const meta = await sharp(bin.subarray(v.byteOffset, v.byteOffset + v.byteLength)).metadata();
+      const image = bin.subarray(v.byteOffset, v.byteOffset + v.byteLength);
+      const meta = await sharp(image).metadata();
       textureSizes.push([meta.width, meta.height]);
+      imagesOpaque &&= !meta.hasAlpha;
+      imageHashes.add(createHash('sha256').update(image).digest('hex'));
     }
-    const opaque = json.materials.every(m => (!m.alphaMode || m.alphaMode === 'OPAQUE') && (m.pbrMetallicRoughness?.baseColorFactor?.[3] ?? 1) === 1);
+    const opaque = imagesOpaque && json.materials.every(m => (!m.alphaMode || m.alphaMode === 'OPAQUE') && (m.pbrMetallicRoughness?.baseColorFactor?.[3] ?? 1) === 1);
+    const matte = json.materials.every(m => m.pbrMetallicRoughness?.metallicFactor === 0 && m.pbrMetallicRoughness?.roughnessFactor === 1);
+    const baked = primitives.every(p => p.attributes.COLOR_0 !== undefined && json.accessors[p.attributes.COLOR_0].count === json.accessors[p.attributes.POSITION].count);
     const texturesOK = textureSizes.length <= 4 && textureSizes.every(s => s.every(x => x >= 128 && x <= 256));
     const file = fs.readFileSync(path.join(tools, 'props/assets', row.short + '.mjs'), 'utf8');
     const wrapperOK = file === "export { default } from './_family-nat067.mjs';\n";
-    const ok = exact && centred && opaque && texturesOK && wrapperOK && !invalid && points <= 4000 && data.length <= 200 * 1024;
+    const ok = exact && centred && opaque && matte && baked && texturesOK && wrapperOK && !invalid && points <= 4000 && data.length <= 200000;
     if (!ok) bad++;
-    const item = { short: row.short, kb: +(data.length / 1024).toFixed(2), points, size: [size[0], size[2], size[1]].map(x => +x.toFixed(5)), exact, centred, opaque, textureSizes, ok };
+    const item = { short: row.short, kb: +(data.length / 1024).toFixed(2), points, size: [size[0], size[2], size[1]].map(x => +x.toFixed(5)), exact, centred, opaque, matte, baked, textureSizes, ok };
     result.push(item); console.log(JSON.stringify(item));
   }
-  console.log(JSON.stringify({ models: result.length, failures: bad,
+  if (imageHashes.size !== 4) bad++;
+  console.log(JSON.stringify({ models: result.length, failures: bad, uniqueSharedTextures: imageHashes.size,
     kbRange: [Math.min(...result.map(r => r.kb)), Math.max(...result.map(r => r.kb))],
     pointsRange: [Math.min(...result.map(r => r.points)), Math.max(...result.map(r => r.points))] }));
   if (bad) process.exitCode = 1;
