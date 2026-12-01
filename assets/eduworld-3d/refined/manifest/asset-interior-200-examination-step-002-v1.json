@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-examination-step-002-v1": {
+  "file": "ew3d-interior-200-examination-step-002-v1.glb",
+  "refines": "cd41d5f2eedbeb9104f0f187d8b23552bf5e0588197d3a6d3b91901629474bf8",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/164-examination-step/ew3d-interior-200-examination-step-002-v1.glb"
+ }
+}
