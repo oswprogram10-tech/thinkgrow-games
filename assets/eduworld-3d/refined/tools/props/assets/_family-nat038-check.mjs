@@ -41,9 +41,11 @@ function run(args, cwd, env = {}) {
 }
 
 const [mode = 'verify', selection = 'main'] = process.argv.slice(2);
-const selected = selection === 'all' ? rows : selection === 'other'
+let selected = selection === 'all' ? rows : selection === 'frogbit' ? rows.filter(row => /hydrocharis|limnobium/.test(row.short)) : selection === 'azolla' ? rows.filter(row => row.short.includes('azolla')) : selection === 'other'
   ? unique.filter(row => /laevigatum|natans|caroliniana|lemna-minor/.test(row.short))
   : unique.filter(row => /hydrocharis|spongia|minima|molesta|pinnata|spirodela/.test(row.short));
+if (selection === 'spread') selected = selected.map(row =>
+  /hydrocharis|minima|pinnata/.test(row.short) ? rows.find(candidate => candidate.short === row.short.replace('-001-v1', '-002-v1')) : row);
 
 if (mode === 'build') {
   for (const row of selection === 'all' ? rows : selected) run(['build.mjs', '--asset', row.id], TOOLS);

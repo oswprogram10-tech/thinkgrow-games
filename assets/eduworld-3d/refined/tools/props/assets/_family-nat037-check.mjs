@@ -69,6 +69,10 @@ if (command === 'build') {
   const imageHashes = new Set();
   const { createHash } = await import('node:crypto');
   for (const row of rows) {
+    const entry = readFileSync(`${tools}/props/assets/${row.short}.mjs`, 'utf8');
+    if (entry !== "export { default } from './_family-nat037.mjs';\n") throw Error(`Incorrect entry point: ${row.short}`);
+    const manifest = JSON.parse(readFileSync(`${refined}/manifest/asset-${row.short}.json`, 'utf8'));
+    if (manifest[row.id]?.file !== basename(row.path)) throw Error(`Incorrect manifest: ${row.short}`);
     const { data, json, binaryStart } = glb(`${refined}/${basename(row.path)}`);
     const positions = [...new Set(json.meshes.flatMap(m => m.primitives.map(p => p.attributes.POSITION)))].map(i => json.accessors[i]);
     const points = positions.reduce((n, a) => n + a.count, 0);
@@ -78,7 +82,16 @@ if (command === 'build') {
     const expected = [row.w, row.d, row.h];
     if (actual.some((v, k) => Math.abs(v - expected[k]) > 1e-6)) throw Error(`Incorrect exact dimensions: ${row.short}`);
     if (Math.abs(min[1]) > 1e-7 || Math.abs(min[0] + max[0]) > 1e-6 || Math.abs(min[2] + max[2]) > 1e-6) throw Error(`Incorrect centering/floor: ${row.short}`);
-    if (points > 2500 || data.length > 120 * 1024) throw Error(`Over budget: ${row.short}: ${points} points, ${data.length} bytes`);
+    if (points > 2500 || data.length > 120000) throw Error(`Over budget: ${row.short}: ${points} points, ${data.length} bytes`);
+    for (const accessor of positions) {
+      const view = json.bufferViews[accessor.bufferView];
+      const begin = binaryStart + (view.byteOffset || 0) + (accessor.byteOffset || 0);
+      const stride = view.byteStride || 12;
+      for (let i = 0; i < accessor.count; i++) for (let k = 0; k < 3; k++) {
+        const value = data.readFloatLE(begin + i * stride + k * 4);
+        if (!Number.isFinite(value) || value < min[k] - 1e-6 || value > max[k] + 1e-6) throw Error(`Invalid position: ${row.short}`);
+      }
+    }
     if ((json.images?.length || 0) > 4) throw Error('Too many textures');
     for (const image of json.images || []) {
       const view = json.bufferViews[image.bufferView];
@@ -88,6 +101,7 @@ if (command === 'build') {
       imageHashes.add(createHash('sha256').update(bytes).digest('hex'));
     }
     if (json.materials.some(m => (m.alphaMode && m.alphaMode !== 'OPAQUE') || (m.pbrMetallicRoughness?.baseColorFactor?.[3] ?? 1) !== 1)) throw Error('Transparent material');
+    if (json.materials.some(m => m.pbrMetallicRoughness?.roughnessFactor !== 1 || m.pbrMetallicRoughness?.metallicFactor !== 0)) throw Error('Non-matte material');
     summary.push({ short: row.short, points, kb: data.length / 1024 });
     console.log(`${row.name}: ${points} points, ${(data.length / 1024).toFixed(2)} KB; ${actual.map(v => v.toFixed(4)).join(' x ')}; centered, y=0; ${json.images.length} opaque textures`);
   }

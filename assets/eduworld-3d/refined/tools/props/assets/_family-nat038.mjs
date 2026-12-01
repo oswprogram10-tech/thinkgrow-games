@@ -27,11 +27,11 @@ const SPECIES = {
   'limnobium-laevigatum': { habit: 'frogbit', green: [.39, .73, .35], shape: 'oval', aspect: 1.15, flower: [1.02, .83, .94], radius: .195, dome: .022, count: 8 },
   'limnobium-spongia': { habit: 'frogbit', green: [.54, .75, .32], shape: 'kidney', aspect: .88, flower: [1.02, .69, .81], radius: .235, dome: .018, count: 6 },
   'salvinia-natans': { habit: 'salvinia', green: [.45, .77, .32], shape: 'oblong', aspect: 1.36, radius: .073, dome: .007, cup: .008, chains: 3, nodes: 5 },
-  'salvinia-minima': { habit: 'salvinia', green: [.56, .80, .34], shape: 'round', aspect: .95, radius: .065, dome: .009, cup: .013, chains: 4, nodes: 4 },
-  'salvinia-molesta': { habit: 'salvinia', green: [.35, .67, .29], shape: 'folded', aspect: 1.08, radius: .105, dome: .004, cup: .055, chains: 3, nodes: 3 },
-  'azolla-pinnata': { habit: 'azolla', green: [.48, .74, .27], shape: 'scale', aspect: 1.36, branches: 5, radius: .022, count: 5, bronze: .13 },
-  'azolla-caroliniana': { habit: 'azolla', green: [.38, .69, .34], shape: 'round', aspect: .94, branches: 4, radius: .028, count: 6, bronze: .055 },
-  'lemna-minor': { habit: 'duckweed', green: [.57, .82, .34], shape: 'oblong', aspect: 1.24, radius: .073, dome: .009, count: 11, roots: 1 },
+  'salvinia-minima': { habit: 'salvinia', green: [.56, .80, .34], shape: 'round', aspect: .95, radius: .065, dome: .010, cup: .009, chains: 4, nodes: 4 },
+  'salvinia-molesta': { habit: 'salvinia', green: [.38, .72, .31], shape: 'folded', aspect: 1.08, radius: .105, dome: .008, cup: .034, chains: 3, nodes: 3 },
+  'azolla-pinnata': { habit: 'azolla', green: [.48, .74, .27], shape: 'scale', aspect: 1.36, branches: 4, radius: .032, count: 5, bronze: .13 },
+  'azolla-caroliniana': { habit: 'azolla', green: [.38, .69, .34], shape: 'round', aspect: .94, branches: 3, radius: .039, count: 5, bronze: .055 },
+  'lemna-minor': { habit: 'duckweed', green: [.57, .82, .34], shape: 'oblong', aspect: 1.24, radius: .086, dome: .007, count: 11, roots: 1 },
   'spirodela-polyrhiza': { habit: 'duckweed', green: [.39, .74, .36], shape: 'round', aspect: 1.04, radius: .095, dome: .014, count: 9, roots: 4 },
 };
 
@@ -112,7 +112,8 @@ function outline(kind, n) {
 // Inner and outer top rings round the shoulders; a closed lower rim gives thickness.
 function leaf(material, origin, radius, aspect, angle, { shape = 'round', dome = .009, cup = 0, n = 10, tile = 1, phase = 0, tilt = 0, thick = .005, simple = false } = {}) {
   const edge = outline(shape, n), p = [], u = [], ix = [];
-  const surface = (x, z, r) => dome * (1 - r * r) + cup * Math.abs(x) ** 1.45 + tilt * z + (shape === 'folded' ? .003 * Math.sin(Math.atan2(x, z) * 4 + phase) * r : 0);
+  const surface = (x, z, r) => dome * (1 - r * r) + cup * (shape === 'folded' ? .28 * r * r + .72 * Math.abs(x) ** 1.45 : Math.abs(x) ** 1.45)
+    + tilt * z + (shape === 'folded' ? .001 * Math.sin(Math.atan2(x, z) * 4 + phase) * r : 0);
   const vertex = (x, z, r, offset = 0) => {
     p.push(origin[0] + radius * (x * Math.cos(angle) + z * aspect * Math.sin(angle)), origin[1] + surface(x, z, r) + offset,
       origin[2] + radius * (z * aspect * Math.cos(angle) - x * Math.sin(angle)));
@@ -175,11 +176,12 @@ function frogbit(c, rng, wide) {
       tube(2, [[px, .047, pz], [(px + x) / 2, .044, (pz + z) / 2], [x, .051, z]], .0037, 3, .75);
     }
   }
-  // The originals carry two blush flowers; retain their colour and three soft petals.
-  for (let bloom = 0; bloom < 2; bloom++) {
-    const x = bloom ? .13 : -.10, z = bloom ? -.09 : .10, y = .123 + bloom * .011;
+  // Retain the originals' blush flowers: two in basic colonies, three when spread.
+  const blooms = wide ? [[-.15, .065], [.13, -.12], [.23, .15]] : [[-.10, .10], [.13, -.09]];
+  for (let bloom = 0; bloom < blooms.length; bloom++) {
+    const [x, z] = blooms[bloom], y = .123 + (bloom % 2) * .011;
     tube(2, [[x * .8, .033, z * .8], [x - .008, .086, z], [x, y, z]], .003, 3, .70);
-    const spin = rng() * TAU, length = c.shape === 'oval' ? .048 : .057;
+    const spin = rng() * TAU, length = c.shape === 'oval' ? .056 : .067;
     for (let petal = 0; petal < 3; petal++) {
       const a = spin + petal * TAU / 3;
       leaf(4, [x + Math.sin(a) * length * .48, y + .003, z + Math.cos(a) * length * .48], length * .42, 1.42, a,
@@ -208,7 +210,7 @@ function salvinia(c, rng, wide) {
       const along = (node - (nodes - 1) / 2) * (c.shape === 'folded' ? .19 : .145);
       const [x, z] = rotate(offset + Math.sin(node * 1.3 + chain * 1.5) * .036, along + (chain % 2) * .046 + (rng() - .5) * .028);
       const y = .080 + .008 * Math.sin(node * 1.7 + chain) + rng() * .006;
-      const direction = spin + Math.PI / 2 + (rng() - .5) * .36;
+      const direction = spin + Math.PI / 2 + .46 * Math.sin(node * .92 + chain * 1.86) + (rng() - .5) * .56;
       const center = [x, y - .010, z];
       if (previous) tube(2, [previous, mix(previous, center, .5), center], .0028);
       previous = center;
@@ -216,7 +218,7 @@ function salvinia(c, rng, wide) {
         const a = direction + (side < 0 ? Math.PI : 0), r = c.radius * (.85 + rng() * .23);
         const leafCenter = [x + Math.sin(a) * r * .78, y + (side > 0 ? .003 : 0), z + Math.cos(a) * r * .78];
         leaf((chain + node) % 5 === 0 ? 1 : 0, leafCenter, r, c.aspect, a,
-          { shape: c.shape, n: c.shape === 'folded' ? 12 : 10, dome: c.dome, cup: c.cup, phase: rng() * TAU, tilt: .004, thick: .0045 });
+          { shape: c.shape, n: c.shape === 'folded' ? 16 : 12, dome: c.dome, cup: c.cup, phase: rng() * TAU, tilt: .002, thick: .0045 });
       }
       root(center, rng, 1, .073);
       if (node === nodes - 1) {
@@ -227,33 +229,42 @@ function salvinia(c, rng, wide) {
 }
 
 function azolla(c, rng, wide) {
-  const sites = spots(c.count + (wide ? 1 : 0), rng, wide, .30);
+  const sites = spots(c.count + (wide ? 1 : 0), rng, wide, .175);
   for (let colony = 0; colony < sites.length; colony++) {
     const [x, z] = sites[colony], y = .087 + rng() * .017, spin = rng() * TAU;
     root([x, y - .008, z], rng, 1, .085);
     if (colony) {
       const [px, pz] = sites[colony - 1];
       tube(2, [[px, .074, pz], [(px + x) / 2, .072, (pz + z) / 2], [x, .077, z]], .0023);
+      // Small floating daughter shoots fill the live runners between fern fans.
+      const angle = Math.atan2(x - px, z - pz);
+      for (let shoot = 0; shoot < 3; shoot++) {
+        const t = .30 + shoot * .20, side = shoot % 2 ? -1 : 1;
+        const center = [px + (x - px) * t + Math.cos(angle) * side * .018, .087 + shoot * .002,
+          pz + (z - pz) * t - Math.sin(angle) * side * .018];
+        leaf(shoot === 1 ? 1 : 0, center, c.radius * 1.05, c.aspect, angle + side * .9,
+          { shape: c.shape, n: 8, dome: .0045, thick: .003, simple: true, tile: 1 });
+      }
     }
     for (let branch = 0; branch < c.branches; branch++) {
-      const a = spin + (branch - (c.branches - 1) / 2) * (c.shape === 'scale' ? .58 : 1.04);
-      const length = (branch % 2 ? .144 : .181) * (.89 + rng() * .18);
+      const a = spin + (branch - (c.branches - 1) / 2) * (c.shape === 'scale' ? .78 : 1.39);
+      const length = (branch % 2 ? .148 : .182) * (.89 + rng() * .18);
       const end = [x + Math.sin(a) * length, y + .010, z + Math.cos(a) * length];
       tube(2, [[x, y - .005, z], mix([x, y - .005, z], end, .5), end], .0024);
-      for (let lobe = 0; lobe < 5; lobe++) {
-        const t = .19 + lobe * .16, side = lobe % 2 ? -1 : 1;
+      for (let lobe = 0; lobe < 7; lobe++) {
+        const t = lobe === 6 ? .94 : .20 + Math.floor(lobe / 2) * .245, side = lobe === 6 ? 0 : lobe % 2 ? -1 : 1;
         const r = c.radius * (1.15 - t * .35), along = length * t;
-        const origin = [x + Math.sin(a) * along + Math.cos(a) * side * r * .65, y + .005 + .011 * t,
-          z + Math.cos(a) * along - Math.sin(a) * side * r * .65];
+        const origin = [x + Math.sin(a) * along + Math.cos(a) * side * r * .64, y + .005 + .011 * t,
+          z + Math.cos(a) * along - Math.sin(a) * side * r * .64];
         const material = t > .75 && rng() < c.bronze ? 6 : (lobe + branch + colony) % 7 === 0 ? 1 : 0;
-        leaf(material, origin, r, c.aspect, a + side * .62, { shape: c.shape, n: 8, dome: .0065, thick: .004, simple: true, tile: 1 });
+        leaf(material, origin, r, c.aspect, a + side * .62, { shape: c.shape, n: 8, dome: .0045, thick: .003, simple: true, tile: 1 });
       }
     }
   }
 }
 
 function duckweed(c, rng, wide) {
-  const sites = spots(c.count + (wide ? 2 : 0), rng, wide, .33);
+  const sites = spots(c.count + (wide ? 2 : 0), rng, wide, .29);
   for (let i = 0; i < sites.length; i++) {
     const [x, z] = sites[i], y = .085 + (i % 3) * .006 + rng() * .005, a = rng() * TAU;
     const radius = c.radius * (.88 + rng() * .18);
@@ -261,8 +272,8 @@ function duckweed(c, rng, wide) {
     root([x, y, z], rng, c.roots, .084);
     if (c.roots > 1) leaf(7, [x, y - .006, z], radius * .83, c.aspect, a, { n: 8, dome: .002, thick: .004, simple: true, tile: 0 });
     for (let daughter = 0; daughter < 2; daughter++) {
-      const angle = a + (daughter ? -.76 : .64), r = radius * (daughter ? .35 : .61);
-      const point = [x + Math.sin(angle) * radius * .99, y + .006 + daughter * .002, z + Math.cos(angle) * radius * .99];
+      const angle = a + (daughter ? -.76 : .64), r = radius * (daughter ? .37 : .70);
+      const point = [x + Math.sin(angle) * radius * .94, y + .002 + daughter * .001, z + Math.cos(angle) * radius * .94];
       tube(2, [[x, y - .002, z], mix([x, y - .002, z], point, .5), point], .0017);
       leaf(1, point, r, c.aspect * .97, angle, { shape: c.shape, n: 10, dome: c.dome * .65, thick: .004, tile: 0 });
     }
@@ -271,7 +282,7 @@ function duckweed(c, rng, wide) {
 
 let sharedTexture;
 async function atlas() {
-  sharedTexture ??= texture(256, (u, v) => {
+  sharedTexture ??= texture(128, (u, v) => {
     const tile = Math.floor(u * 2) + Math.floor(v * 2) * 2, s = u * 2 % 1, t = v * 2 % 1;
     const x = (s - .5) * 2, z = (t - .5) * 2, r = Math.hypot(x, z);
     const grain = noise(s, t, 29, 38) - .5;
