@@ -228,8 +228,6 @@ function sweeper(s,k,shift,b) {
     for(let i=0;i<12+4*s.n;i++){
       const a=i*Math.PI*2/(12+4*s.n),c=Math.cos(a),sn=Math.sin(a);
       rod(M.EQUIPMENT,[x+c*.218,.085,z+sn*.218],[x+c*.276,.017,z+sn*.276],.012,5);
-      // A companion filament gives every original brush tuft a visible combed end.
-      rod(M.EQUIPMENT,[x+c*.213-sn*.012,.077,z+sn*.213+c*.012],[x+c*.268-sn*.012,.018,z+sn*.268+c*.012],.005,4);
     }
     // Water spray line, nozzle and a fill cap on the maintenance side.
     rod(M.EQUIPMENT,[side*.50,.42,z+.19],[side*.66,.18,z+.19],.010,6);
