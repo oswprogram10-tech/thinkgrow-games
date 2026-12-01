@@ -1,9 +1,6 @@
 // Municipal service vehicles. Dimensions, coloured faces and cab-at-minus-z layout
 // follow each individual source GLB. Source material factors are white; the colours
 // below were read from that source's COLOR_0 data, rather than inferred from siblings.
-import { roundedBox, box, cylinder, decal, transform, allParts } from '../../kit.mjs';
-import { PALETTE, paintTexture, metalTexture, woodTexture, drawing } from '../../style.mjs';
-
 import { roundedBox as kitRoundedBox, box, cylinder, decal, transform, allParts } from '../../kit.mjs';
 import { PALETTE, paintTexture, metalTexture, drawing, woodTexture } from '../../style.mjs';
 
@@ -28,8 +25,6 @@ function roundedBox(mat,x,y,z,w,h,d,r,options) {
 }
 const rb=(m,x,y,z,w,h,d,r,options=small)=>roundedBox(m,x,y,z,w,h,d,r,options);
 const cy=(m,x,y,z,r,len,axis='y',seg=8,bevel=0)=>cylinder(m,x,y,z,r,len,{axis,seg,bevel,res:2,uv:.5});
-const rb = (m,x,y,z,w,h,d,r=.007,o=small) => roundedBox(m,x,y,z,w,h,d,r,o);
-const cy = (m,x,y,z,r,h,axis='y',seg=12,bevel=0) => cylinder(m,x,y,z,r,h,{axis,seg,bevel,res:2,uv:.5});
 
 function bounds(p) {
   p.box = { min:[0,1,2].map(k=>Math.min(...p.positions.filter((_,i)=>i%3===k))), max:[0,1,2].map(k=>Math.max(...p.positions.filter((_,i)=>i%3===k))) };
