@@ -2,6 +2,7 @@
 // Shared recipes deliberately produce the same six small, opaque textures for the whole bundle.
 import { roundedBox, box, cylinder, decal, transform, allParts } from '../../kit.mjs';
 import { PALETTE as P, WOODS, woodTexture, paintTexture, metalTexture, fabricTexture, drawing } from '../../style.mjs';
+import { CABINET_FINISHES, cabinetFrameColor, cabinetMirrorTexture } from './_bundle-prp061-materials.mjs';
 
 const rgba = c => [...c.map(v => v / 255), 1];
 const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -24,7 +25,7 @@ function tile(index, x, y, z, w, h, facing = '+z') {
   return p;
 }
 
-async function surfaces(look) {
+async function surfaces(look, cabinetFinish) {
   const cells = [
     ['외출 준비', P.mint], ['차곡차곡', P.blush], ['오늘도 반가워', P.sage], ['옷걸이', P.butter],
     ['01', P.mint], ['02', P.blush], ['03', P.sage], ['가볍게 걸어요', P.cream],
@@ -43,9 +44,9 @@ async function surfaces(look) {
   return {
     materials: [
       { name: 'Shared warm oak grain', texture: 0 },
-      { name: 'Variant satin paint', texture: 1, color: rgba(look.frame) },
+      { name: cabinetFinish ? 'Original sampled pastel door frame' : 'Variant satin paint', texture: 1, color: cabinetFinish ? cabinetFrameColor(cabinetFinish) : rgba(look.frame) },
       { name: 'Brushed nickel hardware', texture: 2 },
-      { name: 'Opaque blue mint mirror', texture: 3 },
+      { name: cabinetFinish ? 'Pale neutral blue-grey opaque mirror' : 'Opaque blue mint mirror', texture: 3 },
       { name: 'Korean labels and small fittings', texture: 4 },
       { name: 'Variant woven scarf', texture: 5, color: rgba([P.teal, P.clay, P.navy][look.label]) },
       { name: 'Rubber contact pads', color: rgba(P.charcoal) },
@@ -57,14 +58,14 @@ async function surfaces(look) {
       await woodTexture('oak', { size: 128, seed: 61, marks: true }),
       await paintTexture(P.white, { size: 128, seed: 61, chips: 0.999 }),
       await metalTexture(P.steel, { size: 64, seed: 61 }),
-      await drawing(mirror, 128, 256),
+      cabinetFinish ? await cabinetMirrorTexture() : await drawing(mirror, 128, 256),
       await drawing(art, 512, 512),
       await fabricTexture(P.white, { size: 128, seed: 61 }),
     ],
   };
 }
 
-function mirrorCabinet({ w: W, d: D, h: H }, look) {
+function mirrorCabinet({ w: W, d: D, h: H }, look, finish) {
   const front = D / 2, back = -D / 2, carcassFront = front - 0.068;
   const depth = carcassFront - back, cz = (carcassFront + back) / 2;
   const broad = { seg: 1, res: 0.55, uv: 0.65 };
@@ -82,13 +83,16 @@ function mirrorCabinet({ w: W, d: D, h: H }, look) {
     }
     decal(M.ivory, 0, y, back + 0.0004, W - 0.10, 0.008, '-z');
   }
-  // Door reveal, painted face, thin rubber mirror gasket, and the opaque mirror itself.
-  R(M.dark, 0, H / 2, front - 0.049, W - 0.016, H - 0.016, 0.018, 0.007, broad);
-  R(M.paint, 0, H / 2, front - 0.035, W - 0.025, H - 0.025, 0.025, 0.010, broad);
-  const mw = W - 0.09, mh = H - 0.20, my = 0.125 + mh / 2;
-  R(M.trim, 0, my, front - 0.020, mw + 0.010, mh + 0.010, 0.007, 0.003, broad);
-  R(M.mirror, 0, my, front - 0.015, mw, mh, 0.006, 0.0025, broad);
-  decal(M.mirror, 0, my, front - 0.0118, mw - 0.004, mh - 0.004, '+z');
+  // The original pastel door and mirror bounds preserve each frame's rail width.
+  R(M.dark, 0, H / 2, front - 0.049, finish.doorWidth - 0.006, H - 0.031, 0.018, 0.004, broad);
+  R(M.paint, 0, H / 2, front - 0.035, finish.doorWidth, H - 0.025, 0.025, 0.004, broad);
+  const mw = finish.mirrorWidth, mh = H - 0.20, my = 0.125 + mh / 2;
+  // A nearly flush mirror preserves the flat coloured rails instead of shadowing them.
+  const glass = R(M.mirror, 0, my, front - 0.024, mw, mh, 0.006, 0.001, broad);
+  for (let i = 0; i < glass.positions.length; i += 3) {
+    glass.uvs[i / 3 * 2] = (glass.positions[i] + mw / 2) / mw;
+    glass.uvs[i / 3 * 2 + 1] = (my + mh / 2 - glass.positions[i + 1]) / mh;
+  }
   // Two-standoff metal pull, in the original right-hand location.
   const hx = W * 0.269, hy = H / 2;
   for (const y of [hy - 0.075, hy + 0.075]) C(M.metal, hx, y, front - 0.012, 0.010, 0.024, { axis: 'z', seg: 8 });
@@ -107,9 +111,9 @@ function mirrorCabinet({ w: W, d: D, h: H }, look) {
   box(M.dark, hx, 0.17, front - 0.0035, 0.002, 0.009, 0.001);
   tile(look.label, 0, H - 0.045, front - 0.0218, 0.165, 0.034);
   tile(4 + look.label, -W * 0.32, 0.066, front - 0.0218, 0.036, 0.037);
-  R(M.ivory, -W * 0.29, 0.37, front - 0.010, 0.085, 0.105, 0.003, 0.0013);
-  tile(15, -W * 0.29, 0.37, front - 0.0083, 0.081, 0.101);
-  C(M.trim, -W * 0.29, 0.416, front - 0.0068, 0.006, 0.003, { axis: 'z', seg: 10, bevel: 0.001 });
+  R(M.ivory, -W * 0.29, 0.37, front - 0.0195, 0.085, 0.105, 0.003, 0.0013);
+  tile(15, -W * 0.29, 0.37, front - 0.0178, 0.081, 0.101);
+  C(M.trim, -W * 0.29, 0.416, front - 0.0163, 0.006, 0.003, { axis: 'z', seg: 10, bevel: 0.001 });
   for (let i = 0; i < 5; i++) R(M.dark, -0.070 + i * 0.030, 0.063, front - 0.0215, 0.018, 0.004, 0.002, 0.0008);
   // A replaceable lower edge protector and high side vents suit an entryway cabinet.
   R(M.metal, 0, 0.022, front - 0.021, W - 0.10, 0.008, 0.003, 0.0013);
@@ -192,8 +196,9 @@ export default async function make(row) {
   const variant = /-(00[123])-v1$/.exec(row.short)?.[1];
   const look = LOOKS[variant];
   if (!look) throw new Error(`Unknown prp061 variant: ${row.short}`);
-  if (row.short.includes('mirror-cabinet')) mirrorCabinet(row, look);
+  const cabinetFinish = row.short.includes('mirror-cabinet') ? CABINET_FINISHES[variant] : undefined;
+  if (cabinetFinish) mirrorCabinet(row, look, cabinetFinish);
   else if (row.short.includes('coat-tree')) coatTree(row, look);
   else throw new Error(`Unexpected prp061 model: ${row.short}`);
-  return { ...await surfaces(look), bake: { far: 0.20, strength: 0.38 } };
+  return { ...await surfaces(look, cabinetFinish), bake: { far: 0.20, strength: 0.38 } };
 }

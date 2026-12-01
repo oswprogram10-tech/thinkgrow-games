@@ -178,6 +178,8 @@ function umbrellaStand(row) {
     const z = D * .11 + (i % 2 ? -D * .07 : D * .06);
     const colorMat = 8 + ((i + variant - 1) % umbrellaColors.length);
     cyl(colorMat, x, .315, z, .009, .46, 'y', 8);
+    // Folded canopy sleeves make the stored umbrellas read clearly from the small bundle view.
+    cyl(colorMat, x, .448, z, .022, .128, 'y', 8);
     for (const y of [.17, .28, .39, .49]) cyl(M.accent, x, y, z, .010, .012, 'y', 8);
     cyl(M.metal, x, .098, z, .009, .035, 'y', 8);
     // Color-coded short sleeve above the shaft and a softly rounded wooden crook.
@@ -192,7 +194,7 @@ function umbrellaStand(row) {
   }
   // Front-facing Korean use label, riveted to the upper rail; brushed caps and seams finish the reverse.
   box(M.wood, 0, H - .105, D / 2 - .004, Math.min(.22, W * .50), .054, .006, .008, .05);
-  label(4 + variant - 1, 0, H - .105, D / 2, Math.min(.24, W * .54), .052);
+  label(4 + variant - 1, 0, H - .105, D / 2, Math.min(.27, W * .58), .058);
   for (const sx of [-1, 1]) {
     screw(sx * (W / 2 - .018), H - .105, D / 2 - .001, '+z', .0045);
     for (const y of [.12, H * .47, H * .84]) screw(sx * W / 2, y, D / 2 - .01, '+z', .004);

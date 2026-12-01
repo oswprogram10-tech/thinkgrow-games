@@ -48,11 +48,11 @@ function print(code, x, y, z, w, h, facing = '+z') {
   return p;
 }
 
-function shell(W, D, H, t = .035) {
+function shell(W, D, H, t = .035, kind = 'art') {
   // Full-width top and base define the exact catalog footprint; edges sit on the floor and stay centred.
-  bx(M.wood, 0, H - t / 2, 0, W, t, D);
+  rb(M.wood, 0, H - t / 2, 0, W, t, D, .008);
   bx(M.wood, 0, t / 2, 0, W, t, D);
-  for (const sx of [-1, 1]) bx(M.wood, sx * (W / 2 - t / 2), H / 2, 0, t, H - 2 * t, D);
+  for (const sx of [-1, 1]) rb(M.wood, sx * (W / 2 - t / 2), H / 2, 0, t, H - 2 * t, D, .008);
   bx(M.wood, 0, H / 2, -D / 2 + t / 2, W - 2 * t, H - 2 * t, t);
   // A restrained edge band and a recessed, easy-clean toe strip.
   bx(M.butter, 0, H - t - .008, D / 2 - .018, W - 2 * t, .012, .014);
@@ -60,6 +60,17 @@ function shell(W, D, H, t = .035) {
   for (const sx of [-1, 1]) {
     bx(M.metal, sx * (W / 2 - .065), .070, D / 2 - .009, .028, .018, .008);
     bx(M.metal, sx * (W / 2 - .065), .070, -D / 2 + .009, .028, .018, .008);
+  }
+  // A compact rear service panel, vent slots and a Korean inventory plate give the usually overlooked back a finish.
+  const panelW = W * .56, panelH = H * .34, panelY = H * .43, backZ = -D / 2 + .003;
+  for (const sx of [-1, 1]) bx(M.butter, sx * panelW / 2, panelY, backZ, .010, panelH, .006);
+  for (const sy of [-1, 1]) bx(M.butter, 0, panelY + sy * panelH / 2, backZ, panelW, .010, .006);
+  for (let i = 0; i < 5; i++) bx(M.dark, 0, H * .135 + i * .018, backZ, W * .30, .007, .006);
+  const labelCode = kind === 'music' ? 14 : 15, labelY = H * .80;
+  bx(M.dark, 0, labelY, backZ, Math.min(.33, W * .34), .090, .006);
+  print(labelCode, 0, labelY, -D / 2 - .001, Math.min(.30, W * .31), .068, '-z');
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    fastener(sx * panelW * .42, panelY + sy * panelH * .42, -D / 2 + .004, '-z', .009);
   }
 }
 
@@ -122,7 +133,7 @@ function addArtCell(row, x, floorY, z, cw, ch, idx) {
 
 function openArt(row, cols, reinforced = false) {
   const { w: W, d: D, h: H } = row, t = .035;
-  shell(W, D, H, t);
+  shell(W, D, H, t, 'art');
   const rows = 3, shelfT = .026, innerW = W - 2 * t, innerD = D - 2 * t;
   const shelfYs = [H / 3, 2 * H / 3];
   for (const y of shelfYs) bx(M.wood, 0, y, -t / 2, innerW, shelfT, innerD);
@@ -153,7 +164,7 @@ function openArt(row, cols, reinforced = false) {
 
 function artDrawers(row) {
   const { w: W, d: D, h: H } = row, t = .035, cols = 5, rows = 3;
-  shell(W, D, H, t);
+  shell(W, D, H, t, 'art');
   const innerW = W - 2 * t, innerH = H - 2 * t, cw = innerW / cols, rh = innerH / rows;
   // Narrow reveals preserve the original 5-by-3 module grid; every drawer has its own pull and card.
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -179,7 +190,7 @@ function artDrawers(row) {
 
 function instrumentCabinet(row, doors) {
   const { w: W, d: D, h: H } = row, t = .040;
-  shell(W, D, H, t);
+  shell(W, D, H, t, 'music');
   const faceZ = D / 2 - .030;
   const doorT = .024, innerW = W - 2 * t, gap = .012, dw = (innerW - gap * (doors - 1)) / doors;
   const doorY = H / 2, doorH = H - .115;
@@ -221,7 +232,7 @@ function instrumentCabinet(row, doors) {
 
 function openInstrument(row) {
   const { w: W, d: D, h: H } = row, t = .040, cols = 5;
-  shell(W, D, H, t);
+  shell(W, D, H, t, 'music');
   const innerW = W - 2 * t, innerD = D - 2 * t, cw = innerW / cols;
   for (let i = 1; i < cols; i++) {
     const x = -innerW / 2 + i * cw;

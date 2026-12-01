@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-piano-bench-001-v1": {
+  "file": "ew3d-interior-200-piano-bench-001-v1.glb",
+  "refines": "adf9e0817b0497dd2a1e967a5f097da026e22429d00ac549506705aed691511e",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/109-piano-bench/ew3d-interior-200-piano-bench-001-v1.glb"
+ }
+}
