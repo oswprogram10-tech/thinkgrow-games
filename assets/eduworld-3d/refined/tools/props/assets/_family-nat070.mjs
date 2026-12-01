@@ -114,11 +114,11 @@ function branch(material, path, radii, seg = 8, phase = 0) {
   }
   for (let j = 0; j < path.length - 1; j++) for (let i = 0; i < seg; i++) {
     const a = j * (seg + 1) + i, b = a + seg + 1;
-    ids.push(a, b, a + 1, a + 1, b, b + 1);
+    ids.push(a, a + 1, b, a + 1, b + 1, b);
   }
   for (const [j, flip] of [[0, true], [path.length - 1, false]]) {
     const c = p.length / 3; p.push(...path[j]); uv.push(0.5, 0.5);
-    for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i; ids.push(...(flip ? [c, a, a + 1] : [c, a + 1, a])); }
+    for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i; ids.push(...(flip ? [c, a + 1, a] : [c, a, a + 1])); }
   }
   return mesh(material, p, uv, ids);
 }
@@ -170,7 +170,7 @@ function fit(row, firstPart) {
 }
 
 export default async function make(row) {
-  const key = Object.keys(SPECIES).find(k => row.short.includes(k) || row.name.includes(SPECIES[k].name));
+  const key = Object.keys(SPECIES).find(k => row.short.includes(k)) || Object.keys(SPECIES).find(k => row.name.split('·')[0].trim() === SPECIES[k].name);
   if (!key) throw Error(`Unknown nat070 tree: ${row.short}`);
   const s = SPECIES[key], form = /갈라진|비대칭/.test(row.name) ? 2 : /넓어진|성장/.test(row.name) ? 1 : Math.max(0, Number(row.short.match(/-(00[123])-v1$/)?.[1] || 1) - 1);
   const rand = random(`${key}:${form}:evergreen-070`), first = allParts().length;
