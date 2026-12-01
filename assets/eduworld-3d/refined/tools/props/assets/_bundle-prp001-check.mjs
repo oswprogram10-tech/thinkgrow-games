@@ -1,5 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp001';
 const ORIGINAL = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -14,7 +16,22 @@ export function inspect(file, components = false) {
   const jsonSize = bytes.readUInt32LE(12);
   const gltf = JSON.parse(bytes.subarray(20, 20 + jsonSize).toString('utf8'));
   const binStart = 28 + jsonSize;
-  const summary = { bytes: statSync(file).size, KB: +(bytes.length / 1024).toFixed(2), points: 0, textures: gltf.textures?.length || 0, min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+  const summary = { bytes: statSync(file).size, KB: +(bytes.length / 1024).toFixed(2), points: 0, textures: gltf.textures?.length || 0, min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], geometryValid: true };
+  const imageBytes = (gltf.images || []).map(image => { const v = gltf.bufferViews[image.bufferView]; return bytes.subarray(binStart + (v.byteOffset || 0), binStart + (v.byteOffset || 0) + v.byteLength); });
+  summary.textureHashes = imageBytes.map(b => createHash('sha256').update(b).digest('hex'));
+  const imageSize = b => {
+    if (b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)];
+    for (let at = 2; at + 8 < b.length;) {
+      if (b[at] !== 0xff) { at++; continue; }
+      const marker = b[at + 1], length = b.readUInt16BE(at + 2);
+      if ([0xc0, 0xc1, 0xc2].includes(marker)) return [b.readUInt16BE(at + 7), b.readUInt16BE(at + 5)];
+      if (length < 2) break;
+      at += 2 + length;
+    }
+    return [Infinity, Infinity];
+  };
+  summary.textureSizes = imageBytes.map(imageSize);
+  summary.opaque = (gltf.materials || []).every(m => !m.alphaMode || m.alphaMode === 'OPAQUE');
   const meshes = [];
   for (const [meshIndex, mesh] of (gltf.meshes || []).entries()) {
     const node = gltf.nodes?.find(n => n.mesh === meshIndex) || {};
@@ -29,8 +46,16 @@ export function inspect(file, components = false) {
       const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
       for (let i = 0; i < a.count; i++) for (let k = 0; k < 3; k++) {
         const v = bytes.readFloatLE(offset + i * stride + k * 4) * scale[k] + translate[k];
+        summary.geometryValid &&= Number.isFinite(v);
         min[k] = Math.min(min[k], v); max[k] = Math.max(max[k], v);
         summary.min[k] = Math.min(summary.min[k], v); summary.max[k] = Math.max(summary.max[k], v);
+      }
+      for (const attr of ['NORMAL', 'TEXCOORD_0', 'COLOR_0']) if (p.attributes[attr] !== undefined) summary.geometryValid &&= gltf.accessors[p.attributes[attr]].count === a.count;
+      const indexAccessor = gltf.accessors[p.indices], indexView = gltf.bufferViews[indexAccessor.bufferView], indexOffset = binStart + (indexView.byteOffset || 0) + (indexAccessor.byteOffset || 0);
+      summary.geometryValid &&= indexAccessor.count % 3 === 0;
+      for (let i = 0; i < indexAccessor.count; i++) {
+        const value = indexAccessor.componentType === 5125 ? bytes.readUInt32LE(indexOffset + i * 4) : bytes.readUInt16LE(indexOffset + i * 2);
+        summary.geometryValid &&= value < a.count;
       }
       if (components) {
         const parent = Array.from({ length: a.count }, (_, i) => i), byPosition = new Map();
@@ -68,15 +93,30 @@ export function inspect(file, components = false) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--render')) {
+    const back = process.argv[process.argv.indexOf('--render') + 1] === 'back';
+    const args = rows.flatMap(row => [
+      `${row.name} 원본@6.8@0.85=orig-bld/${row.short}.glb`,
+      `${row.name} 개선@6.8@0.85=${REFINED}/${row.path.split('/').pop()}`,
+    ]);
+    const rendered = spawnSync('node', ['ev.cjs', `${RUN}/cmp.png`, ...args], {
+      cwd: '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine',
+      env: { ...process.env, VIEWS: JSON.stringify([[back ? '뒤' : '앞', back ? Math.PI + 0.7 : 0.55]]) }, stdio: 'inherit',
+    });
+    process.exit(rendered.status ?? 1);
+  }
   const original = process.argv.includes('--original');
-  let failed = false;
+  let failed = false, firstTextures;
   for (const row of rows) {
     const file = original ? `${ORIGINAL}/${row.short}.glb` : `${REFINED}/${row.path.split('/').pop()}`;
     const data = inspect(file, original);
     const expected = [row.w, row.d, row.h];
-    const valid = data.points <= 6000 && data.bytes <= 300000 && data.textures <= 6 && data.size.every((n, i) => Math.abs(n - expected[i]) < 0.00002) && Math.abs(data.min[1]) < 0.00001 && Math.abs(data.min[0] + data.max[0]) < 0.00002 && Math.abs(data.min[2] + data.max[2]) < 0.00002;
+    firstTextures ??= JSON.stringify(data.textureHashes);
+    const sharedTextures = firstTextures === JSON.stringify(data.textureHashes);
+    const valid = data.points <= 6000 && data.bytes <= 300000 && data.textures <= 6 && data.geometryValid && data.opaque && sharedTextures && data.textureSizes.every(size => size.every(n => n <= 512)) && data.size.every((n, i) => Math.abs(n - expected[i]) < 0.00002) && Math.abs(data.min[1]) < 0.00001 && Math.abs(data.min[0] + data.max[0]) < 0.00002 && Math.abs(data.min[2] + data.max[2]) < 0.00002;
     failed ||= !valid;
-    console.log(JSON.stringify({ name: row.name, short: row.short, ...data, valid }));
+    delete data.textureHashes;
+    console.log(JSON.stringify({ name: row.name, short: row.short, ...data, sharedTextures, valid }));
   }
   if (!original && failed) process.exitCode = 1;
 }

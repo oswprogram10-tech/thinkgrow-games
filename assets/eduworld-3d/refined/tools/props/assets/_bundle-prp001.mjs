@@ -166,9 +166,9 @@ function bed(offset = 0, accent = M.sky) {
     softBox(accent, side * 0.327, 0.63, z, 0.012, 0.012, 1.22, 0.005);
     for (const sz of [-0.6, 0.6]) {
       softBox(M.teal, side * 0.3, 0.265, z + sz, 0.05, 0.25, 0.05, 0.014);
-      rod(M.rubber, [side * 0.3 - 0.025, 0.149, z + sz], [side * 0.3 + 0.025, 0.149, z + sz], 0.046, 10);
-      sticker('screw', side * 0.3, 0.445, z + 0.727, 0.03, 0.03);
+      rod(M.rubber, [side * 0.3 - 0.025, 0.146, z + sz], [side * 0.3 + 0.025, 0.146, z + sz], 0.046, 12);
     }
+    sticker('screw', side * 0.3, 0.445, z + 0.727, 0.03, 0.03);
     for (const zz of [z - 0.12, z + 0.37]) rod(M.metal, [side * 0.398, 0.48, zz], [side * 0.398, 0.69, zz], 0.014);
     rod(M.metal, [side * 0.398, 0.69, z - 0.14], [side * 0.398, 0.69, z + 0.39], 0.019, 10);
   }
@@ -178,6 +178,7 @@ function bed(offset = 0, accent = M.sky) {
   softBox(M.fabric, 0, 0.703, z + 0.36, 0.61, 0.007, 0.025, 0.002);
   sticker('ruler', 0.368, 0.49, z + 0.04, 0.7, 0.033, '+x');
   softBox(M.navy, 0.17, 0.27, z + 0.56, 0.2, 0.028, 0.12, 0.01);
+  rod(M.metal, [0.17, 0.282, z + 0.56], [0.17, 0.38, z + 0.56], 0.012);
   softBox(M.metal, 0, 0.45, z + 0.744, 0.25, 0.16, 0.022, 0.012);
   sticker('ready', 0, 0.462, z + 0.757, 0.224, 0.07);
 }
@@ -215,13 +216,15 @@ function gantry(radius, cy, z, depth, accent, kind) {
   ring(M.shell, 0, cy, z, radius, inner, depth);
   ring(accent, 0, cy, z + depth / 2 - 0.008, radius - 0.055, radius - 0.145, 0.018);
   ring(M.teal, 0, cy, z + depth / 2 - 0.03, inner + 0.027, inner - 0.005, 0.018);
+  lathe(accent, 0, cy, z - depth / 2 - 0.001, [[radius - 0.115, 0], [radius - 0.075, 0]], 24, 'z', false);
+  sticker(kind, 0, cy + radius - 0.17, z - depth / 2 - 0.002, 0.4, 0.045, '-z');
   const front = z + depth / 2 + 0.003;
   sticker(kind, 0, cy + radius - 0.16, front, 0.43, 0.048);
   sticker('controls', radius * 0.81, cy - 0.08, front, 0.13, 0.1);
   sticker('light', -radius * 0.81, cy + 0.06, front, 0.045, 0.045);
   sticker('serial', -radius * 0.78, cy - 0.12, front, 0.1, 0.031);
   for (const side of [-1, 1]) sticker('screw', side * radius * 0.8, cy + 0.24, front, 0.024, 0.024);
-  softBox(M.teal, 0, 0.29, z - 0.04, 0.46, 0.37, depth + 0.14, 0.035);
+  softBox(M.teal, 0, 0.285, z - 0.04, 0.46, 0.37, depth + 0.14, 0.035);
 }
 
 function scanRoom(row, kind, accent) {
@@ -246,11 +249,14 @@ function gammaRoom(row) {
   ring(M.lilac, 0, 1.25, -0.055, 0.305, 0.237, 0.06);
   rod(M.navy, [0, 1.25, -0.18], [0, 1.25, -0.16], 0.235, 24);
   ring(M.teal, 0, 1.25, -0.019, 0.265, 0.239, 0.022);
-  softBox(M.teal, 0, 0.38, -0.83, 0.49, 0.55, 0.57, 0.05);
+  ring(M.lilac, 0, 1.25, -0.65, 0.65, 0.643, 0.014);
+  softBox(M.teal, 0, 0.38, -0.83, 0.49, 0.56, 0.57, 0.05);
   sphereSticker('gamma', 0, 1.25, -0.65, 0.65, 1.72, 0.5, 0.07);
   for (const side of [-1, 1]) {
     rod(M.metal, [side * 0.61, 1.2, -0.68], [side * 0.675, 1.2, -0.68], 0.11, 12);
     sticker('screw', side * 0.39, 1.03, -0.098, 0.035, 0.035);
+    softBox(M.lilac, side * 0.262, 0.815, -0.08, 0.06, 0.13, 0.26, 0.022);
+    rod(M.metal, [side * 0.265, 0.67, -0.08], [side * 0.265, 0.78, -0.08], 0.012);
   }
   plaque('ready', 1.12, 1.21, -1.376, 0.39, 0.122);
   softBox(M.navy, 1.12, 0.98, -1.374, 0.4, 0.25, 0.035, 0.018);
@@ -266,11 +272,13 @@ function tubeRoom(row) {
     rod(M.shell, [x, 0.37, 0], [x, 1.57, 0], 0.06, 12);
     tubeElbow(x);
     rod(M.shell, [x, 1.65, -0.08], [x, 1.65, -0.8], 0.06, 12);
+    rod(M.shell, [x, 1.65, -0.79], [x, 1.65, -1.02], 0.06, 12);
+    rod(M.teal, [x, 1.65, -1.034], [x, 1.65, -1.012], 0.08, 16);
     for (const y of [0.51, 1.13, 1.48]) ring(M.metal, x, y, 0, 0.071, 0.056, 0.035, 'y', 12);
     // A broad rear coupling reaches the original exact 1.73m top.
     rod(M.metal, [x, 1.65, -0.69], [x, 1.65, -0.77], 0.08, 16);
     softBox(M.teal, x, 1.06, -0.11, 0.16, 0.07, 0.12, 0.015);
-    lathe(M.teal, x, 0.28, 0, [[0, -0.175], [0.115, -0.175], [0.14, -0.15], [0.14, 0.13], [0.115, 0.17], [0, 0.17]], 16, 'y');
+    lathe(M.teal, x, 0.275, 0, [[0, -0.175], [0.115, -0.175], [0.14, -0.15], [0.14, 0.13], [0.115, 0.17], [0, 0.17]], 16, 'y');
     ring(accent, x, 0.43, 0, 0.145, 0.062, 0.045, 'y', 16);
     softBox(accent, x, 0.275, 0.138, 0.224, 0.2, 0.028, 0.019);
     sticker(tile, x, 0.29, 0.154, 0.207, 0.078);
@@ -307,6 +315,7 @@ function tmsRoom(row) {
   softBox(M.teal, -0.4, 0.625, 0, 0.2, 0.45, 0.25, 0.025);
   softBox(M.shell, -0.4, 0.86, 0.015, 0.22, 0.035, 0.28, 0.014);
   sticker('controls', -0.4, 0.879, 0.015, 0.18, 0.135, 'up');
+  for (const [x, material] of [[-0.455, M.mint], [-0.4, M.butter], [-0.345, M.peach]]) softBox(material, x, 0.885, 0.105, 0.029, 0.015, 0.025, 0.005);
   // Original cabinet remains to the sitter's right; the mast is behind it.
   softBox(M.teal, 1, 0.6, 0.5, 0.6, 1, 0.5, 0.035);
   softBox(M.shell, 1, 1.09, 0.5, 0.58, 0.025, 0.48, 0.012);
@@ -314,6 +323,7 @@ function tmsRoom(row) {
   sticker('touch', 1, 0.86, 0.767, 0.4, 0.23);
   sticker('vent', 1, 0.34, 0.767, 0.4, 0.133);
   rod(M.metal, [0.89, 0.63, 0.785], [1.11, 0.63, 0.785], 0.012);
+  for (const y of [0.45, 0.7]) softBox(M.metal, 1.246, y, 0.772, 0.022, 0.075, 0.018, 0.006);
   sticker('serial', 1.302, 0.63, 0.51, 0.22, 0.069, '+x');
   softBox(M.teal, 1.01, 0.2, -0.3, 0.16, 0.2, 0.21, 0.023);
   rod(M.metal, [1.01, 0.2, -0.3], [1.01, 1.77, -0.3], 0.032, 12);
@@ -323,7 +333,11 @@ function tmsRoom(row) {
   ring(M.teal, 0.2, 1.3, -0.2, 0.22, 0.14, 0.08, 'y');
   ring(M.sky, 0.2, 1.335, -0.2, 0.205, 0.15, 0.012, 'y');
   cable([[0.23, 1.34, -0.24], [0.45, 1.67, -0.34], [0.88, 1.67, -0.34], [0.96, 1.52, -0.34], [0.96, 0.82, -0.35], [1.12, 0.61, 0.24]], 0.012);
+  for (const y of [0.89, 1.45]) softBox(M.teal, 0.988, y, -0.329, 0.09, 0.024, 0.065, 0.007);
   cable([[-0.41, 0.81, 0.06], [-0.49, 0.64, 0.13], [-0.39, 0.43, 0.11]], 0.009);
+  softBox(M.navy, 0.57, 0.121, 0.61, 0.18, 0.038, 0.14, 0.015);
+  softBox(M.sky, 0.57, 0.143, 0.61, 0.15, 0.009, 0.105, 0.004);
+  cable([[0.62, 0.123, 0.57], [0.67, 0.12, 0.42], [0.72, 0.2, 0.35]], 0.008);
   sticker('comfort', -0.97, 1.07, -1.391, 0.4, 0.3);
 }
 
