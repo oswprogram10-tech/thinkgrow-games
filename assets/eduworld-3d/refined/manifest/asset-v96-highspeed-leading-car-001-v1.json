@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-highspeed-leading-car-001-v1": {
+  "file": "ew3d-v96-highspeed-leading-car-001-v1.glb",
+  "refines": "8f28bac13b29cea92554fd2acda54b0ab66fcd99044e6845db5e678cb7e1a2ee",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/068-highspeed-leading-car/ew3d-v96-highspeed-leading-car-001-v1.glb"
+ }
+}

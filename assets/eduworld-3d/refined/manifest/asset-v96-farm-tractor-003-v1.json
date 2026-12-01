@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-farm-tractor-003-v1": {
+  "file": "ew3d-v96-farm-tractor-003-v1.glb",
+  "refines": "0ad7b5f437ac595f4fa5af16cad22bc1563f06d3618c869941a80babc6cef146",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/061-farm-tractor/ew3d-v96-farm-tractor-003-v1.glb"
+ }
+}

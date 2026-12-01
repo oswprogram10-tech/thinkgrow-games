@@ -119,6 +119,12 @@ function addLocoCabWindows(W, D, H, cabCenter, cabDepth) {
   // Two short wipers on the front glass, kept below the cab roof line.
   trim(METAL, -0.16, faceY - 0.16, frontZ + 0.033, 0.24, 0.012, 0.012);
   trim(METAL, 0.16, faceY - 0.16, frontZ + 0.033, 0.24, 0.012, 0.012);
+  // Compact side mirrors on short steel arms, a practical cab detail at this scale.
+  for (const side of [-1, 1]) {
+    soft(METAL, side * (sideX + 0.045), 1.61, frontZ - 0.04, 0.09, 0.12, 0.045, 0.012, 0.25, 1);
+    soft(UNDER, side * (sideX + 0.092), 1.63, frontZ - 0.04, 0.012, 0.10, 0.034, 0.006, 0.25, 1);
+    soft(GLASS, side * (sideX + 0.100), 1.63, frontZ - 0.04, 0.008, 0.075, 0.026, 0.005, 0.25, 1);
+  }
 }
 
 export async function makeDiesel(row) {
@@ -242,7 +248,10 @@ export async function makeMonorail(row) {
       : [-D * 0.235, -D * 0.085, D * 0.065, D * 0.215];
   for (const side of [-1, 1]) {
     const x = side * (bodyW / 2 + 0.004);
-    for (const z of doorPositions) doorPanel(side, x, 1.04, z);
+    for (const z of doorPositions) {
+      doorPanel(side, x, 1.04, z);
+      trim(METAL, x + side * 0.018, 1.56, z, 0.008, 0.014, 0.54);
+    }
     for (const z of windowPositions) {
       if (doorPositions.some((door) => Math.abs(door - z) < 0.48)) continue;
       windowPanel(side, x, 1.32, z, variant === 3 ? 0.49 : 0.46, 0.39);

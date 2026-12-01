@@ -1,5 +1,5 @@
 // Source-colour-faithful detailing for the six V96 rail-car variants.
-import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
 
 const COLOR = {
@@ -14,7 +14,19 @@ const COLOR = {
   glassHighlight: [0.515, 0.716, 0.768],
 };
 
-const cheapBox = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.5 });
+function cheapBox(material, cx, cy, cz, w, h, d) {
+  // Eight shared corners are enough for the many small rails, fasteners and equipment labels.
+  // The corner normals retain a soft read while keeping the bundle comfortably below its point budget.
+  const P = [], N = [], U = [], I = [];
+  for (const y of [-1, 1]) for (const z of [-1, 1]) for (const x of [-1, 1]) {
+    P.push(cx + x * w / 2, cy + y * h / 2, cz + z * d / 2);
+    N.push(...norm([x, y, z])); U.push(x * 0.5 + 0.5, z * 0.5 + 0.5);
+  }
+  const faces = [[0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5], [0, 2, 3, 1], [4, 5, 7, 6]];
+  for (const q of faces) I.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+  const part = { material, positions: P, normals: N, uvs: U, indices: I };
+  updateBounds(part); allParts().push(part); return part;
+}
 const softBox = (m, x, y, z, w, h, d, r = 0.018) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 8, uv: 0.5 });
 const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -24,7 +36,7 @@ function beam(material, a, b, width, depth = width) {
   const axis = norm(b.map((v, i) => v - a[i]));
   const right = norm(cross(Math.abs(axis[1]) > 0.94 ? [1, 0, 0] : [0, 1, 0], axis));
   const up = cross(axis, right), mid = a.map((v, i) => (v + b[i]) * 0.5);
-  const p = box(material, 0, 0, 0, width, depth, Math.hypot(...b.map((v, i) => v - a[i])), { uv: 0.4 });
+  const p = cheapBox(material, 0, 0, 0, width, depth, Math.hypot(...b.map((v, i) => v - a[i])));
   for (let i = 0; i < p.positions.length; i += 3) {
     const q = p.positions.slice(i, i + 3), n = p.normals.slice(i, i + 3);
     for (let k = 0; k < 3; k++) {
@@ -41,6 +53,24 @@ function updateBounds(part) {
     min: [0, 1, 2].map((k) => Math.min(...part.positions.filter((_, i) => i % 3 === k))),
     max: [0, 1, 2].map((k) => Math.max(...part.positions.filter((_, i) => i % 3 === k))),
   };
+}
+
+function fitCatalog(row) {
+  const solids = allParts().filter((part) => !part.decal);
+  const min = [0, 1, 2].map((k) => Math.min(...solids.map((part) => part.box.min[k])));
+  const max = [0, 1, 2].map((k) => Math.max(...solids.map((part) => part.box.max[k])));
+  const target = [row.w, row.h, row.d];
+  const scale = target.map((v, k) => v / (max[k] - min[k]));
+  for (const part of allParts()) {
+    for (let i = 0; i < part.positions.length; i += 3) {
+      part.positions[i] = (part.positions[i] - (min[0] + max[0]) / 2) * scale[0];
+      part.positions[i + 1] = (part.positions[i + 1] - min[1]) * scale[1];
+      part.positions[i + 2] = (part.positions[i + 2] - (min[2] + max[2]) / 2) * scale[2];
+      const n = norm(part.normals.slice(i, i + 3).map((v, k) => v / scale[k]));
+      part.normals.splice(i, 3, ...n);
+    }
+    updateBounds(part);
+  }
 }
 
 function profileBody(material, halfWidth, outline) {
@@ -100,7 +130,7 @@ function stamp(material, cell, x, y, z, w, h, facing) {
 }
 
 function sidePlate(material, side, x, y, z, depthX, height, length, round = 0.006) {
-  return softBox(material, side * x, y, z, depthX, height, length, round);
+  return cheapBox(material, side * x, y, z, depthX, height, length);
 }
 
 function sideGlass(materials, side, x, y, z, height, length) {
@@ -328,6 +358,7 @@ export default async function make(row) {
   }
 
   roofEquipment(row, M, highSpeed, variant, roofTop);
+  fitCatalog(row);
   const textures = [await decalAtlas()];
   const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
   if (points > 10000) throw new Error(`${row.short}: ${points} points exceeds bundle limit`);
