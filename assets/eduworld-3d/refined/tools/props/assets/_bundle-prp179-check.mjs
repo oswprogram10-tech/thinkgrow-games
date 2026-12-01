@@ -18,9 +18,12 @@ if (process.argv[2] === '--geometry') {
   reset(); const made = await make(row);
   console.log(JSON.stringify(allParts().map((p, i) => ({ i, source: p.sourceIndex, material: made.materials[p.material].name, points: p.positions.length / 3, min: p.box.min, max: p.box.max })).sort((a, b) => b.points - a.points)));
 } else if (process.argv[2] === '--render') {
-  const entries = rows.flatMap(r => [
-    `${r.name} 원본@6.5@0.85=orig-bld/${r.short}.glb`,
-    `${r.name} 개선@6.5@0.85=${refined}/${basename(r.path)}`,
+  const focus = process.argv.includes('--focus');
+  const selected = focus ? rows.filter(r => r.short.endsWith('003-v1')) : rows;
+  const distance = focus ? 4.5 : 6.5;
+  const entries = selected.flatMap(r => [
+    `${r.name} 원본@${distance}@0.85=orig-bld/${r.short}.glb`,
+    `${r.name} 개선@${distance}@0.85=${refined}/${basename(r.path)}`,
   ]);
   const result = spawnSync(process.execPath, ['ev.cjs', `${RUN}/cmp.png`, ...entries], { cwd: resolve(ORIGINALS, '..'), stdio: 'inherit', env: process.env });
   if (result.status !== 0) throw Error('Comparison render failed');

@@ -1,6 +1,6 @@
 // Medical/rescue vehicles: preserve each original's own parts, colours and -z cab.
 // All six variants share this refinement, including one deterministic texture set.
-import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { PALETTE, drawing, metalTexture } from '../../style.mjs';
 import { loadSource, sourceParts, accessorData } from './_bundle-prp179-source.mjs';
 
@@ -12,6 +12,7 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const opts = { seg: 1, res: 10, uv: 0.7 };
 const TILES = {
   ambulance: [0, 0, 256, 64], transfer: [256, 0, 256, 64],
+  transferStrip: [256, 0, 256, 38],
   emergency: [0, 64, 256, 64], caution: [256, 64, 256, 64],
   plate: [0, 128, 128, 64], service: [128, 128, 128, 64],
   vent: [256, 128, 128, 64], tread: [384, 128, 128, 64],
@@ -148,6 +149,20 @@ function ring(mat, x, y, z, radius, width, side, segments = 20) {
   }
   return pushPart(mat, pos, normals, uv, indices, true);
 }
+function boltFace(mat, c, r, axis, side) {
+  const a = (axis + 1) % 3, b = (axis + 2) % 3, corners = [];
+  for (let i = 0; i < 6; i++) { const p = [...c], angle = i * Math.PI / 3; p[a] += r * Math.cos(angle); p[b] += r * Math.sin(angle); corners.push(p); }
+  const normal = [0, 0, 0]; normal[axis] = side;
+  if (dot(cross(diff(corners[1], corners[0]), diff(corners[2], corners[0])), normal) < 0) corners.reverse();
+  const indices = []; for (let i = 1; i < 5; i++) indices.push(0, i, i + 1);
+  return pushPart(mat, corners.flat(), Array(6).fill(normal).flat(), Array(12).fill(0), indices, true);
+}
+function reflection(mat, corners, normal) {
+  const at = (u, v) => corners[0].map((q, k) => (q * (1 - u) + corners[1][k] * u) * (1 - v) + (corners[3][k] * (1 - u) + corners[2][k] * u) * v + normal[k] * 0.001);
+  const p = [[0.13, 0.20], [0.17, 0.20], [0.52, 0.91], [0.48, 0.91]].map(([u, v]) => at(u, v));
+  if (dot(cross(diff(p[1], p[0]), diff(p[2], p[0])), normal) < 0) p.reverse();
+  return quad(mat, p);
+}
 function weld(part) {
   const keys = new Map(), remap = [], P = [], N = [], U = [];
   for (let i = 0; i < part.positions.length / 3; i++) {
@@ -179,6 +194,7 @@ export default async function make(row) {
   const patient = row.short.includes('patient-transfer'), variant = Number(row.short.match(/-(\d{3})-v1$/)[1]);
   const cargo = originals[12], cab = originals[7], base = originals[5], centre = avg(cargo.min, cargo.max);
   const glassParts = originals.filter(p => Math.abs(p.palette[0][0] - 0.55834) < 0.00001);
+  const glassStreak = material(glassParts[0].palette[0].map((v, i) => i < 3 ? Math.min(1, v * 1.09) : v), 'Soft reflection in original glass hue', 1);
 
   for (let pi = 0; pi < originals.length; pi++) {
     const p = originals[pi], positions = accessorData(source, p.primitive.attributes.POSITION), normals = accessorData(source, p.primitive.attributes.NORMAL);
@@ -217,8 +233,11 @@ export default async function make(row) {
         for (const i of p.ids) if (!unique.some(v => Math.hypot(...diff(v, positions[i])) < 0.000001)) unique.push(positions[i]);
         if (unique.length === 4) {
           const n = normals[p.ids[0]], cp = avg(p.min, p.max);
-          const outer = unique.map(v => v.map((q, k) => cp[k] + (q - cp[k]) * (k === 1 ? 1.035 : 1.025) - n[k] * 0.0006));
-          quad(navy, outer);
+          const outer = unique.map(v => v.map((q, k) => cp[k] + (q - cp[k]) * (k === 1 ? 1.018 : 1.014) - n[k] * 0.0006));
+          quad(steel, outer);
+          const low = unique.filter(v => v[1] < cp[1]).sort((a, b) => a[axis] - b[axis]);
+          const high = unique.filter(v => v[1] > cp[1]).sort((a, b) => a[axis] - b[axis]);
+          reflection(glassStreak, [low[0], low[1], high[1], high[0]], n);
         }
       } else {
         // A narrow ivory gasket, leaving each patient-compartment window open.
@@ -226,6 +245,7 @@ export default async function make(row) {
         const outer = [[x, p.min[1] - edge, p.min[2] - edge], [x, p.min[1] - edge, p.max[2] + edge], [x, p.max[1] + edge, p.max[2] + edge], [x, p.max[1] + edge, p.min[2] - edge]];
         const inner = [[x, p.min[1] + 0.004, p.min[2] + 0.004], [x, p.min[1] + 0.004, p.max[2] - 0.004], [x, p.max[1] - 0.004, p.max[2] - 0.004], [x, p.max[1] - 0.004, p.min[2] + 0.004]];
         for (let k = 0; k < 4; k++) { const next = (k + 1) % 4; const corners = [outer[k], outer[next], inner[next], inner[k]]; if (side < 0) corners.reverse(); quad(ivory, corners); }
+        reflection(glassStreak, inner, [side, 0, 0]);
       }
     }
     made.sourceIndex = pi;
@@ -256,15 +276,15 @@ export default async function make(row) {
     ring(ivory, side * 0.643, y, z, 0.14, 0.006, side);
     for (let i = 0; i < 5; i++) {
       const a = i * Math.PI * 2 / 5;
-      cylinder(steel, side * 0.666, y + Math.cos(a) * 0.071, z + Math.sin(a) * 0.071, 0.009, 0.009, { axis: 'x', seg: 6, res: 10 });
+      boltFace(steel, [side * 0.6705, y + Math.cos(a) * 0.071, z + Math.sin(a) * 0.071], 0.009, 0, side);
     }
   }
 
   // Short Korean labels; these avoid the original crosses, glass and ivory ribs.
-  const labelY = patient ? 0.873 : cargo.max[1] - 0.23;
+  const labelY = cargo.max[1] - (patient ? 0.088 : 0.12);
   for (const side of [-1, 1]) {
     const face = side > 0 ? '+x' : '-x';
-    sticker(paper, patient ? 'transfer' : 'ambulance', side * 0.582, labelY, 0.44, 0.49, 0.1225, face);
+    sticker(paper, patient ? 'transferStrip' : 'ambulance', side * 0.582, labelY, 0.44, patient ? 0.46 : 0.52, patient ? 0.068 : 0.13, face);
     sticker(paper, `unit${variant}`, side * 0.583, cargo.max[1] - 0.235, cargo.max[2] - 0.20, 0.115, 0.0575, face);
     // Flush equipment locker with a real pull, key cylinder and service label.
     const z = cargo.min[2] + 0.20;
@@ -289,7 +309,7 @@ export default async function make(row) {
   for (const side of [-1, 1]) {
     for (const y of [0.8, rearRodTop - 0.12]) {
       bevel(steel, [side * 0.47, y, rearZ + 0.016], [0.063, 0.034, 0.025], 0.005);
-      for (const dx of [-0.019, 0.019]) cylinder(ivory, side * 0.47 + dx, y, rearZ + 0.031, 0.005, 0.005, { axis: 'z', seg: 6, res: 10 });
+      for (const dx of [-0.019, 0.019]) boltFace(ivory, [side * 0.47 + dx, y, rearZ + 0.034], 0.005, 2, 1);
     }
     for (const y of [0.77, rearRodTop - 0.025]) bevel(ivory, [side * 0.2464, y, rearZ + 0.035], [0.04, 0.028, 0.022], 0.004);
     bevel(navy, [side * 0.2464, 0.96, rearZ + 0.039], [0.065, 0.046, 0.016], 0.005);
