@@ -1,8 +1,9 @@
 // School art-supply and instrument storage. The six catalog variants retain their original open/closed layouts.
 import { box, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { PALETTE as P, woodTexture, paintTexture, metalTexture, drawing } from '../../style.mjs';
+import { restoredMaterials } from './_bundle-prp063-materials.mjs';
 
-const M = { wood: 0, mint: 1, sky: 2, blush: 3, butter: 4, peach: 5, dark: 6, metal: 7, print: 8, rubber: 9 };
+const M = { wood: 0, mint: 1, sky: 2, blush: 3, butter: 4, peach: 5, dark: 6, metal: 7, print: 8, rubber: 9, sourceFront: 10, ivory: 11 };
 const rgba = c => [...c.map(v => v / 255), 1];
 const ink = `rgb(${P.navy.join(',')})`;
 const cream = `rgb(${P.ivory.join(',')})`;
@@ -48,14 +49,15 @@ function print(code, x, y, z, w, h, facing = '+z') {
   return p;
 }
 
-function shell(W, D, H, t = .035, kind = 'art') {
+function shell(W, D, H, t = .035, kind = 'art', sourceColors = false) {
+  const panelMat = sourceColors ? M.ivory : M.wood, trimMat = sourceColors ? M.ivory : M.butter;
   // Full-width top and base define the exact catalog footprint; edges sit on the floor and stay centred.
-  rb(M.wood, 0, H - t / 2, 0, W, t, D, .008);
-  bx(M.wood, 0, t / 2, 0, W, t, D);
+  rb(panelMat, 0, H - t / 2, 0, W, t, D, .008);
+  bx(panelMat, 0, t / 2, 0, W, t, D);
   for (const sx of [-1, 1]) rb(M.wood, sx * (W / 2 - t / 2), H / 2, 0, t, H - 2 * t, D, .008);
   bx(M.wood, 0, H / 2, -D / 2 + t / 2, W - 2 * t, H - 2 * t, t);
   // A restrained edge band and a recessed, easy-clean toe strip.
-  bx(M.butter, 0, H - t - .008, D / 2 - .018, W - 2 * t, .012, .014);
+  bx(trimMat, 0, H - t - .008, D / 2 - .018, W - 2 * t, .012, .014);
   bx(M.dark, 0, .045, D / 2 - .016, W - .12, .022, .012);
   for (const sx of [-1, 1]) {
     bx(M.metal, sx * (W / 2 - .065), .070, D / 2 - .009, .028, .018, .008);
@@ -63,8 +65,8 @@ function shell(W, D, H, t = .035, kind = 'art') {
   }
   // A compact rear service panel, vent slots and a Korean inventory plate give the usually overlooked back a finish.
   const panelW = W * .56, panelH = H * .34, panelY = H * .43, backZ = -D / 2 + .003;
-  for (const sx of [-1, 1]) bx(M.butter, sx * panelW / 2, panelY, backZ, .010, panelH, .006);
-  for (const sy of [-1, 1]) bx(M.butter, 0, panelY + sy * panelH / 2, backZ, panelW, .010, .006);
+  for (const sx of [-1, 1]) bx(trimMat, sx * panelW / 2, panelY, backZ, .010, panelH, .006);
+  for (const sy of [-1, 1]) bx(trimMat, 0, panelY + sy * panelH / 2, backZ, panelW, .010, .006);
   for (let i = 0; i < 5; i++) bx(M.dark, 0, H * .135 + i * .018, backZ, W * .30, .007, .006);
   const labelCode = kind === 'music' ? 14 : 15, labelY = H * .80;
   bx(M.dark, 0, labelY, backZ, Math.min(.33, W * .34), .090, .006);
@@ -164,14 +166,13 @@ function openArt(row, cols, reinforced = false) {
 
 function artDrawers(row) {
   const { w: W, d: D, h: H } = row, t = .035, cols = 5, rows = 3;
-  shell(W, D, H, t, 'art');
+  shell(W, D, H, t, 'art', true);
   const innerW = W - 2 * t, innerH = H - 2 * t, cw = innerW / cols, rh = innerH / rows;
   // Narrow reveals preserve the original 5-by-3 module grid; every drawer has its own pull and card.
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const x = -innerW / 2 + (c + .5) * cw, y = t + (r + .5) * rh;
     const faceZ = D / 2 - .028;
-    const mat = [M.blush, M.blush, M.peach, M.blush, M.sky][(c + r * 2) % 5];
-    rb(mat, x, y, faceZ, cw - .014, rh - .016, .020, .009);
+    rb(M.sourceFront, x, y, faceZ, cw - .014, rh - .016, .020, .009);
     // inset card rail, centered bail handle, and a keyhole stud at the right edge
     bx(M.dark, x - cw * .25, y + rh * .15, D / 2 - .016, cw * .32, .060, .006);
     print(r === 0 ? 1 : r === 1 ? 2 : 4, x - cw * .25, y + rh * .15, D / 2 - .012, cw * .29, .050);
@@ -190,16 +191,16 @@ function artDrawers(row) {
 
 function instrumentCabinet(row, doors) {
   const { w: W, d: D, h: H } = row, t = .040;
-  shell(W, D, H, t, 'music');
+  shell(W, D, H, t, 'music', true);
   const faceZ = D / 2 - .030;
   const doorT = .024, innerW = W - 2 * t, gap = .012, dw = (innerW - gap * (doors - 1)) / doors;
   const doorY = H / 2, doorH = H - .115;
-  const panelMat = doors === 5 ? M.blush : M.sky;
+  const panelMat = M.sourceFront;
   for (let i = 0; i < doors; i++) {
     const x = -innerW / 2 + dw / 2 + i * (dw + gap), left = x - dw / 2, right = x + dw / 2;
     rb(panelMat, x, doorY, faceZ, dw - .006, doorH, doorT, .013);
     // Fine inset stile and broad, gentle accent below the top rail.
-    bx(M.butter, x, H - .138, D / 2 - .015, dw - .030, .012, .006);
+    bx(M.ivory, x, H - .138, D / 2 - .015, dw - .030, .012, .006);
     bx(M.wood, x, .135, D / 2 - .015, dw - .030, .012, .006);
     for (const y of [.26, .90, 1.53]) {
       bx(M.metal, left + .018, y, D / 2 - .010, .012, .050, .008);
@@ -219,7 +220,7 @@ function instrumentCabinet(row, doors) {
   addFrontBadge(W, D, H, '악기 보관', 8);
   // Back-side service seams and screw caps echo the original plain rear face without changing its silhouette.
   for (const y of [.18, H - .17]) {
-    bx(M.butter, 0, y, -D / 2 + .006, W - .12, .012, .006);
+    bx(M.ivory, 0, y, -D / 2 + .006, W - .12, .012, .006);
     for (const sx of [-1, 1]) fastener(sx * (W / 2 - .095), y, -D / 2 + .004, '-z', .009);
   }
   for (let i = 1; i < doors; i++) {
@@ -293,6 +294,9 @@ export default async function make(row) {
   else if (short.includes('instrument-cabinet-003')) instrumentCabinet(row, 5);
   else if (short.includes('instrument-cabinet-002')) openInstrument(row);
   else throw new Error(`Not part of furniture bundle prp063: ${short}`);
+
+  const restored = await restoredMaterials(short, printSheet);
+  if (restored) return restored;
 
   const basePaint = await paintTexture(P.ivory, { size: 128, seed: 631, chips: .997, under: P.sand });
   return {
