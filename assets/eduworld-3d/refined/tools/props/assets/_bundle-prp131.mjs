@@ -6,22 +6,30 @@ import { PALETTE, paintTexture, woodTexture, labelTexture, drawing } from '../..
 
 const SOURCE = {
   'interior-200-open-lab-bench-003-v1': {
-    ivory: [0.839, 0.784, 0.665, 1], frame: [0.361, 0.462, 0.485, 1],
+    ivory: [0.838798999786377, 0.7835378050804138, 0.6653872728347778, 1],
+    frame: [0.3613067865371704, 0.46207699179649353, 0.48514994978904724, 1],
   },
   'interior-200-open-lab-bench-002-v1': {
-    ivory: [0.839, 0.784, 0.665, 1], frame: [0.361, 0.462, 0.485, 1],
+    ivory: [0.838798999786377, 0.7835378050804138, 0.6653872728347778, 1],
+    frame: [0.3613067865371704, 0.46207699179649353, 0.48514994978904724, 1],
   },
   'interior-200-tool-cabinet-001-v1': {
-    ivory: [0.839, 0.784, 0.665, 1], drawer: [0.474, 0.597, 0.638, 1],
-    wood: [0.631, 0.456, 0.275, 1], frame: [0.361, 0.462, 0.485, 1], cols: 2, rows: 4,
+    ivory: [0.838798999786377, 0.7835378050804138, 0.6653872728347778, 1],
+    drawer: [0.47353148460388184, 0.5972017645835876, 0.637596845626831, 1],
+    wood: [0.6307571530342102, 0.4564110338687897, 0.2746773064136505, 1],
+    frame: [0.3613067865371704, 0.46207699179649353, 0.48514994978904724, 1], cols: 2, rows: 4,
   },
   'interior-200-tool-cabinet-003-v1': {
-    ivory: [0.839, 0.784, 0.665, 1], drawer: [0.672, 0.503, 0.571, 1],
-    wood: [0.631, 0.456, 0.275, 1], frame: [0.361, 0.462, 0.485, 1], cols: 4, rows: 6,
+    ivory: [0.838798999786377, 0.7835378050804138, 0.6653872728347778, 1],
+    drawer: [0.672443151473999, 0.5028864741325378, 0.5711248517036438, 1],
+    wood: [0.6307571530342102, 0.4564110338687897, 0.2746773064136505, 1],
+    frame: [0.3613067865371704, 0.46207699179649353, 0.48514994978904724, 1], cols: 4, rows: 6,
   },
   'interior-200-tool-cabinet-002-v1': {
-    ivory: [0.839, 0.784, 0.665, 1], drawer: [0.533, 0.597, 0.392, 1],
-    wood: [0.631, 0.456, 0.275, 1], frame: [0.361, 0.462, 0.485, 1], cols: 3, rows: 5,
+    ivory: [0.838798999786377, 0.7835378050804138, 0.6653872728347778, 1],
+    drawer: [0.533276379108429, 0.5972017645835876, 0.3915724754333496, 1],
+    wood: [0.6307571530342102, 0.4564110338687897, 0.2746773064136505, 1],
+    frame: [0.3613067865371704, 0.46207699179649353, 0.48514994978904724, 1], cols: 3, rows: 5,
   },
 };
 
@@ -35,40 +43,45 @@ async function neutralPaint(seed) {
   return paintTexture(white, { size: 128, seed, chips: 1, under: white });
 }
 
-async function benchGraphic() {
+async function benchGraphic(source) {
+  const paper = '#' + sourceSrgb(source.ivory).map((v) => v.toString(16).padStart(2, '0')).join('');
+  const ink = '#' + sourceSrgb(source.frame).map((v) => v.toString(16).padStart(2, '0')).join('');
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="192">
-    <rect width="512" height="192" rx="18" fill="#fffaf0" stroke="#879da0" stroke-width="7"/>
+    <rect width="512" height="192" rx="18" fill="${paper}" stroke="${ink}" stroke-width="7"/>
     <g fill="none" stroke="#607d83" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M54 34h34m-27 0v52L39 137q-7 15 10 15h47q17 0 10-15L83 86V34m-39 82h56"/>
-      <path d="M149 53h47v94h-47zM156 77h33m-33 23h33m-33 23h23"/>
-      <path d="M131 152h120" stroke-width="5"/>
+      <path d="M54 34h34m-27 0v52L39 137q-7 15 10 15h47q17 0 10-15L83 86V34m-39 82h56" stroke="${ink}"/>
+      <path d="M149 53h47v94h-47zM156 77h33m-33 23h33m-33 23h23" stroke="${ink}"/>
+      <path d="M131 152h120" stroke="${ink}" stroke-width="5"/>
     </g>
     <g fill="#495f66" font-family="WenQuanYi Zen Hei,sans-serif" text-anchor="middle">
-      <text x="372" y="78" font-size="42">안전 실험</text>
-      <text x="372" y="127" font-size="29">보호안경 · 정리</text>
+      <text x="372" y="78" font-size="42" fill="${ink}">안전 실험</text>
+      <text x="372" y="127" font-size="29" fill="${ink}">보호안경 · 정리</text>
     </g>
   </svg>`, 256, 96);
 }
 
-async function rulerGraphic() {
+async function rulerGraphic(source) {
+  const paper = '#' + sourceSrgb(source.ivory).map((v) => v.toString(16).padStart(2, '0')).join('');
+  const ink = '#' + sourceSrgb(source.frame).map((v) => v.toString(16).padStart(2, '0')).join('');
   const marks = Array.from({ length: 21 }, (_, i) => {
     const x = 8 + i * 24, major = i % 5 === 0;
-    return `<path d="M${x} 4v${major ? 22 : i % 2 ? 12 : 17}" stroke="#607d83" stroke-width="${major ? 2.6 : 1.5}"/>` +
-      (major ? `<text x="${x}" y="41" text-anchor="middle" font-size="12" fill="#465b61">${i / 2}</text>` : '');
+    return `<path d="M${x} 4v${major ? 22 : i % 2 ? 12 : 17}" stroke="${ink}" stroke-width="${major ? 2.6 : 1.5}"/>` +
+      (major ? `<text x="${x}" y="41" text-anchor="middle" font-size="12" fill="${ink}">${i / 2}</text>` : '');
   }).join('');
-  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="48"><rect width="512" height="48" fill="#fffaf0"/>${marks}</svg>`, 256, 24);
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="48"><rect width="512" height="48" fill="${paper}"/>${marks}</svg>`, 256, 24);
 }
 
 async function benchTextures(row, source) {
   const id = row.short.endsWith('003-v1') ? '03' : '02';
   const frameHex = '#' + sourceSrgb(source.frame).map((v) => v.toString(16).padStart(2, '0')).join('');
+  const paper = '#' + sourceSrgb(source.ivory).map((v) => v.toString(16).padStart(2, '0')).join('');
   return [
     await neutralPaint(131),
     await neutralPaint(132),
     await labelTexture([{ text: `실험대 ${id}`, size: 39, color: frameHex }, { text: '안전 먼저', size: 27, color: '#65767a' }],
-      { width: 256, height: 100, paper: '#fffaf0', border: '#a7b3a5', radius: 10, out: [192, 72] }),
-    await benchGraphic(),
-    await rulerGraphic(),
+      { width: 256, height: 100, paper, border: frameHex, radius: 10, out: [192, 72] }),
+    await benchGraphic(source),
+    await rulerGraphic(source),
   ];
 }
 
@@ -86,19 +99,19 @@ function benchMaterials(source) {
 
 function addBenchDecals(W, D, H, source, id) {
   // Both print areas sit flush on the ivory skin; they do not change the catalog silhouette.
-  decal(3, -W * 0.20, H + 0.0002, -D * 0.17, Math.min(0.34, W * 0.19), 0.128, 'up');
-  decal(4, 0, H + 0.0002, D / 2 - 0.025, Math.min(0.50, W * 0.30), 0.034, 'up');
+  decal(3, -W * 0.20, H, -D * 0.17, Math.min(0.34, W * 0.19), 0.128, 'up');
+  decal(4, 0, H, D / 2 - 0.025, Math.min(0.50, W * 0.30), 0.034, 'up');
   decal(2, W * 0.31, H - 0.024, D / 2 - 0.0002, 0.23, 0.039, '+z');
   // A paired station mark at the rear gives the bench a finished, usable back.
   decal(2, -W * 0.31, H - 0.024, -D / 2 + 0.0002, 0.23, 0.039, '-z');
 }
 
-function addBenchHardware(W, D, H, frameMat, rubberMat) {
+function addBenchHardware(W, D, H, frameMat, rubberMat, xOffset = null, zOffset = null) {
   // Four short under-top fixing plates, each with a pair of flush screw heads.
-  const x = W / 2 - 0.09, z = D / 2 - 0.09;
+  const x = xOffset ?? W / 2 - 0.09, z = zOffset ?? D / 2 - 0.09;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    box(frameMat, sx * x, H - 0.064, sz * z, 0.10, 0.012, 0.072);
-    for (const dx of [-1, 1]) box(6, sx * x + dx * 0.032, H - 0.056, sz * z, 0.008, 0.002, 0.008);
+    box(frameMat, sx * x, H - 0.064, sz * z, 0.070, 0.012, 0.052);
+    for (const dx of [-1, 1]) box(6, sx * x + dx * 0.020, H - 0.056, sz * z, 0.006, 0.002, 0.006);
     box(rubberMat, sx * x, 0.009, sz * z, 0.054, 0.018, 0.054);
   }
 }
@@ -106,14 +119,12 @@ function addBenchHardware(W, D, H, frameMat, rubberMat) {
 async function makePanelBench(row, source) {
   const { w: W, d: D, h: H } = row;
   const IVORY = 0, FRAME = 1, FEET = 5, FASTENER = 6;
-  roundedBox(IVORY, 0, H - 0.023, 0, W, 0.046, D, 0.018, { ...finish, seg: 2, res: 0.42, uv: 0.45 });
+  roundedBox(IVORY, 0, H - 0.0231, 0, W, 0.0458, D, 0.018, { ...finish, seg: 2, res: 0.42, uv: 0.45 });
 
   // Original two deep end panels stay in place; the back stretcher follows the source layout.
   const panelX = W / 2 - 0.043, panelW = 0.036, panelH = H - 0.046, panelD = D - 0.105;
   for (const sx of [-1, 1]) {
     roundedBox(FRAME, sx * panelX, panelH / 2, 0, panelW, panelH, panelD, 0.006, { ...finish, res: 0.5 });
-    // A slim foot pad at each end protects the floor while the full panel still reaches y=0.
-    for (const sz of [-1, 1]) box(FEET, sx * panelX, 0.007, sz * (D / 2 - 0.087), 0.058, 0.014, 0.044);
     // Two top fixing plates and recessed fasteners on the working face.
     for (const sz of [-1, 1]) {
       box(FRAME, sx * panelX, H - 0.066, sz * (D / 2 - 0.091), 0.052, 0.014, 0.066);
@@ -124,7 +135,7 @@ async function makePanelBench(row, source) {
   // A tiny rear cable clip and low edge seam provide useful lab detail without filling the open bay.
   box(FRAME, 0, H - 0.073, -D / 2 + 0.026, 0.09, 0.018, 0.018);
   box(FASTENER, 0, H - 0.061, -D / 2 + 0.026, 0.008, 0.002, 0.006);
-  addBenchHardware(W, D, H, FRAME, FEET);
+  addBenchHardware(W, D, H, FRAME, FEET, panelX, D / 2 - 0.087);
   addBenchDecals(W, D, H, source, '03');
   return { materials: benchMaterials(source), textures: await benchTextures(row, source) };
 }
@@ -132,7 +143,7 @@ async function makePanelBench(row, source) {
 async function makeBracedBench(row, source) {
   const { w: W, d: D, h: H } = row;
   const IVORY = 0, FRAME = 1, FEET = 5, FASTENER = 6;
-  roundedBox(IVORY, 0, H - 0.023, 0, W, 0.046, D, 0.018, { ...finish, seg: 2, res: 0.42, uv: 0.45 });
+  roundedBox(IVORY, 0, H - 0.0231, 0, W, 0.0458, D, 0.018, { ...finish, seg: 2, res: 0.42, uv: 0.45 });
 
   const lx = W / 2 - 0.06, lz = D / 2 - 0.057, tube = 0.028, bottom = 0.018, top = H - 0.047;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -146,13 +157,12 @@ async function makeBracedBench(row, source) {
   for (const sx of [-1, 1]) roundedBox(FRAME, sx * lx, 0.235, 0,
     0.022, 0.026, 2 * lz - 0.035, 0.005, tiny);
   roundedBox(FRAME, 0, 0.285, -lz, 2 * lx - 0.03, 0.028, 0.022, 0.005, tiny);
-  roundedBox(FRAME, 0, 0.11, -lz, 2 * lx - 0.03, 0.020, 0.020, 0.004, tiny);
   // Small matching gusset plates on the visible end frames, with flush fasteners.
   for (const sx of [-1, 1]) {
     box(FRAME, sx * lx, 0.235, lz - 0.018, 0.052, 0.052, 0.012);
     box(FASTENER, sx * lx, 0.235, lz - 0.010, 0.007, 0.002, 0.002);
   }
-  addBenchHardware(W, D, H, FRAME, FEET);
+  addBenchHardware(W, D, H, FRAME, FEET, lx, lz);
   addBenchDecals(W, D, H, source, '02');
   return { materials: benchMaterials(source), textures: await benchTextures(row, source) };
 }
@@ -166,15 +176,16 @@ export async function makeOpenLabBench(row) {
 async function cabinetTextures(row, source) {
   const drawerHex = '#' + sourceSrgb(source.drawer).map((v) => v.toString(16).padStart(2, '0')).join('');
   const frameHex = '#' + sourceSrgb(source.frame).map((v) => v.toString(16).padStart(2, '0')).join('');
+  const paper = '#' + sourceSrgb(source.ivory).map((v) => v.toString(16).padStart(2, '0')).join('');
   return [
     await neutralPaint(131),
     await woodTexture({ base: white, grain: 0.045 }, { size: 128, seed: 141, marks: false }),
     await labelTexture([{ text: '공구', size: 48, color: frameHex }, { text: '정리함', size: 25, color: '#726455' }],
-      { width: 256, height: 92, paper: '#fffaf0', border: drawerHex, radius: 9, out: [128, 48] }),
+      { width: 256, height: 92, paper, border: drawerHex, radius: 9, out: [128, 48] }),
   ];
 }
 
-async function makeToolCabinet(row, source) {
+async function buildToolCabinet(row, source) {
   const { w: W, d: D, h: H } = row, { cols, rows } = source;
   const IVORY = 0, WOOD = 1, LABEL = 2, DRAWER = 3, FRAME = 4, FEET = 5, LOCK = 6;
   const faceZ = D / 2 - 0.027;
@@ -225,11 +236,11 @@ async function makeToolCabinet(row, source) {
     for (const sy of [0.10, 0.90]) {
       // Narrow metal ventilation slots are surface details, not recolored wood panels.
       for (let i = 0; i < 4; i++) decal(FRAME, sx * W / 2, sy * H + i * 0.012, -D * 0.15, 0.075, 0.004, sx > 0 ? '+x' : '-x');
-      box(FRAME, sx * (W / 2 - sideT / 2), sy * H, D / 2 - 0.083, sideT + 0.001, 0.010, 0.010);
+      box(FRAME, sx * (W / 2 - sideT / 2), sy * H, D / 2 - 0.083, sideT, 0.010, 0.010);
     }
   }
   // A small front key plate and its key slot sit above the first drawer row.
-  const lockY = Math.min(H - 0.055, yTop + 0.022);
+  const lockY = 0.044;
   box(FRAME, 0, lockY, faceZ + 0.002, 0.062, 0.026, 0.006);
   box(LOCK, 0, lockY, faceZ + 0.006, 0.004, 0.012, 0.002);
   for (const sx of [-1, 1]) box(LOCK, sx * 0.023, lockY, faceZ + 0.006, 0.003, 0.003, 0.002);
@@ -252,5 +263,5 @@ async function makeToolCabinet(row, source) {
 export async function makeToolCabinet(row) {
   const source = SOURCE[row.short];
   if (!source?.drawer || !row.short.startsWith('interior-200-tool-cabinet-')) throw new Error(`Not a prp131 tool cabinet: ${row.short}`);
-  return makeToolCabinet(row, source);
+  return buildToolCabinet(row, source);
 }

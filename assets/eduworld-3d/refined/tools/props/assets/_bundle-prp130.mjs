@@ -1,5 +1,6 @@
 // prp130: console table family. Preserve the ivory worktop, blue-grey frame, and
 // oak-toned lower shelf found on the corresponding source models.
+import sharp from 'sharp';
 import { box, cylinder, decal, roundedBox } from '../../kit.mjs';
 import { PALETTE as P, WOODS, labelTexture, paintTexture, woodTexture } from '../../style.mjs';
 
@@ -17,9 +18,9 @@ const bolt = (x, y, z, side = 1, size = 0.009) => {
   box(M.rubber, x, y, z + side * 0.0014, size * 0.48, 0.0012, 0.0006);
 };
 
-function frontLabel(x, y, z, width = 0.19) {
-  round(M.frame, x, y, z, width + 0.012, 0.044, 0.006, 0.004, { res: 1 });
-  decal(M.label, x, y, z + 0.0034, width, 0.034, '+z');
+function frontLabel(x, y, z, width = 0.22) {
+  round(M.frame, x, y, z, width + 0.012, 0.054, 0.006, 0.004, { res: 1 });
+  decal(M.label, x, y, z + 0.0034, width, 0.044, '+z');
 }
 
 function feet(x, z, postW, postD) {
@@ -65,7 +66,7 @@ function plainBalanced(W, D, H) {
 }
 
 function modularShelf(W, D, H) {
-  const panelW = 0.055, panelD = D - 0.027, panelH = H - 0.05;
+  const panelW = 0.10, panelD = D - 0.027, panelH = H - 0.05;
   const lx = W / 2 - panelW / 2 - 0.008;
   for (const sx of [-1, 1]) {
     const x = sx * lx;
@@ -85,7 +86,7 @@ function modularShelf(W, D, H) {
 
   // The original tan lower board remains a warm oak shelf, with a soft edge,
   // underside support cleats and four small fixing heads.
-  const shelfW = W - 0.12, shelfD = D - 0.105, shelfY = H * 0.333;
+  const shelfW = W - 0.12, shelfD = D * 0.55, shelfY = H * 0.333;
   round(M.shelf, 0, shelfY, 0, shelfW, 0.036, shelfD, 0.009, { seg: 2, res: 0.3, uv: 0.7 });
   for (const sx of [-1, 1]) {
     round(M.frame, sx * (shelfW / 2 - 0.02), shelfY - 0.027, 0, 0.024, 0.018, shelfD - 0.02, 0.004, { res: 0.45 });
@@ -117,7 +118,7 @@ function reinforcedShelf(W, D, H) {
   round(M.frame, 0, H - 0.084, 0, 2 * lx - postW, 0.024, 0.024, 0.006, { res: 0.45 });
   frontLabel(0, H - 0.084, D / 2 - 0.018);
 
-  const shelfW = W - 0.15, shelfD = D - 0.115, shelfY = H * 0.335;
+  const shelfW = W - 0.12, shelfD = D * 0.49, shelfY = H * 0.335;
   round(M.shelf, 0, shelfY, 0, shelfW, 0.034, shelfD, 0.008, { seg: 2, res: 0.3, uv: 0.7 });
   for (const sx of [-1, 1]) {
     round(M.frame, sx * (shelfW / 2 - 0.018), shelfY - 0.026, 0, 0.022, 0.018, shelfD - 0.015, 0.004, { res: 0.45 });
@@ -131,6 +132,13 @@ function reinforcedShelf(W, D, H) {
 }
 
 async function materials() {
+  const label = await labelTexture([{ text: '콘솔 테이블', size: 41 }, { text: '함께 두는 작은 자리', size: 28, color: '#566d75' }], {
+    width: 320, height: 112, paper: '#fffaf0', border: '#a2b5b9', radius: 12, out: [256, 96],
+  });
+  const opaqueLabel = {
+    mime: 'image/jpeg',
+    data: await sharp(label.data).flatten({ background: '#fffaf0' }).jpeg({ quality: 90, chromaSubsampling: '4:4:4' }).toBuffer(),
+  };
   return {
     materials: [
       { name: 'Original warm ivory worktop', texture: 0, color: [...ratio(ORIGINAL.top, P.white), 1] },
@@ -146,9 +154,7 @@ async function materials() {
     textures: [
       await paintTexture(P.white, { seed: 130, size: 128, chips: 1, under: P.white }),
       await woodTexture('oak', { seed: 130, size: 128, marks: true }),
-      await labelTexture([{ text: '콘솔 테이블', size: 41 }, { text: '함께 두는 작은 자리', size: 28, color: '#566d75' }], {
-        width: 320, height: 112, paper: '#fffaf0', border: '#a2b5b9', radius: 12, out: [256, 96],
-      }),
+      opaqueLabel,
     ],
     bake: { strength: 0.42, far: 0.22 },
   };

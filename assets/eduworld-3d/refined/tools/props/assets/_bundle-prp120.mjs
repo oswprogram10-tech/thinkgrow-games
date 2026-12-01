@@ -1,23 +1,24 @@
 import { roundedBox, cylinder, decal, transform, allParts } from '../../kit.mjs';
 import { paintTexture, metalTexture, labelTexture, drawing } from '../../style.mjs';
 
-// Source GLB vertex colours, rounded to the nearest sRGB byte.  Existing faces keep
-// these colours; the extra materials below are only used for small seams and hardware.
+// Source GLB vertex colours converted from glTF's linear vertex values to the
+// nearest sRGB byte used by the procedural textures. Existing faces keep these
+// hues; the extra materials below are only used for small seams and hardware.
 const C = {
-  bucketWood: [149, 80, 32],
-  bucketBand: [85, 104, 121],
-  toolWood: [149, 80, 32],
-  toolDarkWood: [105, 58, 29],
-  toolHead: [100, 103, 45],
-  potClay: [105, 58, 29],
-  potBand: [206, 170, 90],
-  bottleGreen: [44, 97, 53],
-  ivory: [255, 239, 188],
-  kraft: [206, 170, 90],
-  labelBlue: [23, 88, 161],
-  tapeOrange: [212, 96, 35],
-  clothPink: [202, 92, 115],
-  tieRed: [204, 39, 30],
+  bucketWood: [201, 152, 99],
+  bucketBand: [156, 171, 183],
+  toolWood: [201, 152, 99],
+  toolDarkWood: [172, 131, 95],
+  toolHead: [168, 170, 116],
+  potClay: [172, 131, 95],
+  potBand: [232, 213, 160],
+  bottleGreen: [115, 166, 126],
+  ivory: [255, 248, 223],
+  kraft: [232, 213, 160],
+  labelBlue: [84, 159, 208],
+  tapeOrange: [235, 165, 104],
+  clothPink: [230, 162, 179],
+  tieRed: [231, 109, 96],
 };
 
 const solid = c => c.map(v => v / 255).concat(1);
