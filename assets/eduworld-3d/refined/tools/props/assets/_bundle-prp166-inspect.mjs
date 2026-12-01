@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 export const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp166';
 export const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -85,15 +87,49 @@ function stats(row, original) {
       delete result.materials; delete result.nodes; delete result.meshes;
     }
   } else {
+    const actual = primitives.flatMap(p => accessor(asset, p.attributes.POSITION));
+    const actualMin = [0, 1, 2].map(k => Math.min(...actual.map(v => v[k]))), actualMax = [0, 1, 2].map(k => Math.max(...actual.map(v => v[k])));
+    result.actualSize = [actualMax[0] - actualMin[0], actualMax[2] - actualMin[2], actualMax[1] - actualMin[1]].map(x => +x.toFixed(6));
     const exact = result.size.every((v, i) => Math.abs(v - [row.w, row.d, row.h][i]) < 0.00001);
-    result.pass = asset.data.length <= 450000 && points <= 10000 && result.textures <= 6 && exact && Math.abs(min[1]) < 0.00001 && Math.abs(min[0] + max[0]) < 0.00001 && Math.abs(min[2] + max[2]) < 0.00001;
+    const positionsExact = result.actualSize.every((v, i) => Math.abs(v - [row.w, row.d, row.h][i]) < .00001);
+    const original = glb(`${ORIGINALS}/${row.short}.glb`), mainColours = components(original).map(g => g.color).filter(c => Math.abs(c[0] - .55834) > .00001);
+    result.sourceColoursRetained = mainColours.every(c => j.materials.some(m => m.pbrMetallicRoughness.baseColorFactor.slice(0, 3).every((v, k) => Math.abs(v - c[k]) < .000001)));
+    result.pass = asset.data.length <= 450000 && points <= 10000 && result.textures <= 6 && exact && positionsExact && result.sourceColoursRetained && Math.abs(actualMin[1]) < 0.00001 && Math.abs(actualMin[0] + actualMax[0]) < 0.00001 && Math.abs(actualMin[2] + actualMax[2]) < 0.00001;
   }
   return result;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--pair-layout')) {
+    const file = `${RUN}/cmp.png`, data = readFileSync(file), { width, height } = await sharp(data).metadata();
+    const overlays = [];
+    for (let pair = 0; pair < 6; pair++) for (let view = 0; view < 2; view++) for (let version = 0; version < 2; version++) {
+      const top = pair * 760 + version * 380, left = view * 480;
+      overlays.push({ input: await sharp(data).extract({ left, top, width: 480, height: 380 }).toBuffer(), left: version * 480, top: pair * 760 + view * 380 });
+    }
+    await sharp({ create: { width, height, channels: 3, background: '#e6e5d9' } }).composite(overlays).png().toFile(file);
+    console.log('Final comparison: original left, refined right; front and back for all six models.');
+    process.exit(0);
+  }
   const original = process.argv.includes('--original');
   const selected = rows().filter(r => !process.argv.includes('--short') || r.short === process.argv[process.argv.indexOf('--short') + 1]);
   const report = selected.map(r => stats(r, original));
-  console.log(JSON.stringify(report, null, 2));
+  let audit;
+  if (process.argv.includes('--audit') && !original) {
+    const hashes = [];
+    const textureDimensions = [];
+    for (const row of selected) {
+      const asset = glb(`${OUTPUT}/${row.path.split('/').at(-1)}`);
+      const images = asset.json.images.map(image => { const v = asset.json.bufferViews[image.bufferView]; return asset.bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength); });
+      hashes.push(images.map(data => createHash('sha256').update(data).digest('hex')));
+      const sizes = [];
+      for (const data of images) { const m = await sharp(data).metadata(); sizes.push([m.width, m.height]); }
+      textureDimensions.push(sizes);
+    }
+    const sharedTextures = hashes.every(h => JSON.stringify(h) === JSON.stringify(hashes[0]));
+    const maxTextureSize = Math.max(...textureDimensions.flat(2));
+    audit = { sharedTextures, maxTextureSize, uniqueTextureImages: new Set(hashes.flat()).size };
+    if (!sharedTextures || maxTextureSize > 512) process.exitCode = 1;
+  }
+  console.log(JSON.stringify(audit ? { models: report, audit } : report, null, 2));
   if (!original && report.some(r => !r.pass)) process.exitCode = 1;
 }

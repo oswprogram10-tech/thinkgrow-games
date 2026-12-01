@@ -108,11 +108,6 @@ function sticker(material, cell, x, y, z, w, h, facing = '+z') {
   p.uvs = p.uvs.map((v, i) => (i % 2 ? cy + .02 + v * (ch - .04) : cx + .02 + v * (cw - .04)) / 4);
   return p;
 }
-function onPane(material, points, offset, u0 = 0, v0 = 0, u1 = 1, v1 = 1) {
-  const p = mesh(material), n = unit(cross(sub(points[1], points[0]), sub(points[2], points[0])));
-  face(p, points.map(v => add(v, mul(n, offset))), n, [[u0, v1], [u1, v1], [u1, v0], [u0, v0]]);
-  p.decal = true; allParts().push(bounds(p)); return p;
-}
 async function textures() {
   const colour = c => `rgb(${c.join(',')})`, ivory = colour(PALETTE.ivory), ink = colour(PALETTE.navy), warm = colour(PALETTE.butter);
   const cell = (x, y, content, bg = ivory) => `<g transform="translate(${128 * x} ${128 * y})"><rect width="128" height="128" fill="${bg}"/>${content}</g>`;
@@ -138,7 +133,7 @@ async function textures() {
     await paintTexture([255, 255, 255], { size: 128, seed: 166, chips: .998, under: PALETTE.ivory }),
     await metalTexture([255, 255, 255], { size: 128, seed: 167 }),
     await woodTexture({ base: [255, 255, 255], grain: .045 }, { size: 128, seed: 168, marks: false }),
-    await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#fff"/><path d="M8 128L85 0H102L25 128M60 128L128 16V32L73 128" fill="#f2f4f3"/></svg>', 128, 128),
+    await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#fcfcfc"/><path d="M8 128L85 0H98L21 128M60 128L128 16V25L69 128" fill="#fff"/></svg>', 128, 128),
     await drawing(atlas, 512, 512),
     await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#fafafa"/>' + Array.from({ length: 8 }, (_, i) => `<path d="M0 ${i * 20 - 16}L64 ${i * 20 + 4}L128 ${i * 20 - 16}" fill="none" stroke="#dfe3e3" stroke-width="3"/>`).join('') + '</svg>', 128, 128),
   ];
@@ -178,7 +173,7 @@ export default async function make(row) {
   const cab = source.find(g => g.material === 0 && g.positions.length === 108 && dims(g)[1] > .6 && dims(g)[0] > .5);
   const bodyColor = cab.color, BODY = material('Original variant paint', bodyColor), STEEL = material('Original blue-grey metal', source.find(g => g.material === 1 && g.color[0] > .3 && g.color[0] < .4).color, 1);
   const INK = material('Original dark hardware', source.find(g => g.material === 1 && g.color[0] < .05).color, 1), IVORY = material('Original ivory fittings', source.find(g => g.material === 0 && g.color[0] > .8).color, 0);
-  const SEAM = material('Paint in panel joints', bodyColor.map((v, i) => i < 3 ? v * .72 : v)), RUBBER = material('Original tread rubber', source.find(g => g.material === 0 && g.color[0] < .15).color, 5);
+  const SEAM = material('Paint in panel joints', bodyColor.map((v, i) => i < 3 ? v * .72 : v));
   const LABEL = materials.length; materials.push({ name: 'Shared Korean equipment atlas', texture: 4 });
   const panes = [];
   for (const g of source) {
@@ -188,7 +183,7 @@ export default async function make(row) {
     const texture = isGlass ? 3 : isWood ? 2 : isTyre ? 5 : g.material === 1 ? 1 : 0;
     // The kit uses an AABB for its bake: the sloping cab's box encloses the glass.
     // Compensate that uniform false occlusion, keeping the source cyan channel ratios.
-    const color = isGlass ? g.color.map((v, i) => i < 3 ? v / .88 : v) : g.color;
+    const color = isGlass ? g.color.map((v, i) => i < 3 ? v / .86 : v) : g.color;
     const mi = material(isGlass ? 'Original opaque blue glass, slope bake compensated' : isWood ? 'Original warm tan deck' : `Source ${g.material} colour ${rgb(g.color).join('-')}`, color, texture);
     if (isGlass) { retain(g, mi, true); panes.push(g); }
     else if (isWood) retain(g, mi, false, true);
@@ -203,7 +198,7 @@ export default async function make(row) {
     const points = polygon(pane), n = unit(pane.normals.slice(0, 3));
     for (let i = 0; i < points.length; i++) pipe(SEAM, add(points[i], mul(n, .002)), add(points[(i + 1) % points.length], mul(n, .002)), .005, 5);
     if (n[2] < -.6) {
-      const bottom = points.filter(v => v[1] < pane.min[1] + .03), c = center(pane), zAt = y => pane.min[2] + (y - pane.min[1]) / (pane.max[1] - pane.min[1]) * (pane.max[2] - pane.min[2]);
+      const c = center(pane), zAt = y => pane.min[2] + (y - pane.min[1]) / (pane.max[1] - pane.min[1]) * (pane.max[2] - pane.min[2]);
       const a = [c[0] - cabW * .12, pane.min[1] + .04, zAt(pane.min[1] + .04) - .009], b = [c[0] + cabW * .1, pane.min[1] + .21, zAt(pane.min[1] + .21) - .009];
       pipe(INK, a, b, .007); pipe(INK, add(b, [-.10, -.025, 0]), add(b, [.085, .02, 0]), .009);
     }
@@ -232,6 +227,23 @@ export default async function make(row) {
         box(STEEL, side * trackX, .402, z, .245, .012, .025);
         bolt(side * .634, .355, z, 'x', .009);
       }
+      // Wrap shoes directly onto the source end planes, including its angled noses.
+      const ends = new Map();
+      for (let i = 0; i < track.positions.length; i += 3) {
+        const n = track.normals.slice(i, i + 3), v = track.positions.slice(i, i + 3);
+        if (Math.abs(n[0]) > .01 || Math.abs(n[2]) < .2) continue;
+        const k = key(n);
+        if (!ends.has(k)) ends.set(k, { n, yz: new Map() });
+        ends.get(k).yz.set(key([v[1], v[2]]), [v[1], v[2]]);
+      }
+      for (const { n, yz } of ends.values()) {
+        const [a, b] = [...yz.values()];
+        if (!b) continue;
+        for (const t of [.2, .5, .8]) {
+          const y = a[0] + (b[0] - a[0]) * t + n[1] * .003, z = a[1] + (b[1] - a[1]) * t + n[2] * .003;
+          pipe(STEEL, [side * trackX - .112, y, z], [side * trackX + .112, y, z], .008, 5);
+        }
+      }
       const wheels = source.filter(g => g.material === 1 && g.positions.length === 432 && Math.sign(center(g)[0]) === side);
       for (const wheel of wheels) {
         const c = center(wheel);
@@ -249,6 +261,12 @@ export default async function make(row) {
     // Blade keeps its full original paint; only the thin cutting edge is metal.
     little(STEEL, 0, .09, bladeZ - .004, row.w - .05, .028, .018, .004);
     for (const x of [-.67, -.34, 0, .34, .67]) bolt(x, .092, bladeZ - .018, 'z', .014);
+    for (const side of [-1, 1]) {
+      bolt(side * .735, .58, bladeZ - .005, 'z', .012);
+      // Two restrained rubbed marks, kept within the painted blade face.
+      box(SEAM, side * .65, .18, bladeZ - .001, .055, .0025, .001);
+      box(SEAM, side * .61, .19, bladeZ - .001, .035, .002, .001);
+    }
     sticker(LABEL, [1, 0], .44, .51, bladeZ - .002, .30, .13, '-z');
     for (const x of [-.665, .665]) sticker(LABEL, [0, 0], x, .43, bladeZ - .002, .085, .16, '-z');
     // Rear maintenance grille, service sticker and a fuel filler on the neutral deck.
@@ -267,6 +285,7 @@ export default async function make(row) {
     const deck = source.find(g => g.material === 0 && g.color[0] > .59 && g.color[0] < .62), end = row.d / 2;
     // Deck seams retain the source's warm wood/tan surface over its whole area.
     for (const x of [-.38, -.19, 0, .19, .38]) box(SEAM, x, deck.max[1] + .001, center(deck)[2], .003, .002, dims(deck)[2] - .035);
+    for (const x of [-.475, -.285, -.095, .095, .285, .475]) for (const z of [deck.min[2] + .055, deck.max[2] - .055]) sticker(LABEL, [3, 3], x, deck.max[1] + .003, z, .025, .025, 'up');
     for (const side of [-1, 1]) {
       for (const z of [deck.min[2] + .18, deck.max[2] - .14]) {
         // Recessed lashing rings and their fasteners.
@@ -284,6 +303,7 @@ export default async function make(row) {
           cylinder(STEEL, side * .706, .29 + Math.cos(a) * .106, z + Math.sin(a) * .106, .012, .012, { axis: 'x', seg: 6, res: 10 });
         }
         cylinder(IVORY, side * .71, .29, z, .045, .018, { axis: 'x', seg: 10, res: 10 });
+        pipe(INK, [side * .708, .41, z + .09], [side * .722, .43, z + .10], .005, 5);
       }
       // Outrigger collars, exposed ram, lock pin and footpad hardware.
       little(STEEL, side * .96, .20, .65, .058, .22, .065);
@@ -291,7 +311,14 @@ export default async function make(row) {
       bolt(side * 1.005, .29, .65, 'x', .018);
       for (const z of [.57, .73]) bolt(side * .96, .055, z, 'y', .012);
       sticker(LABEL, [0, 3], side * .82, .516, .65, .15, .10, 'up');
+      pipe(INK, [side * .87, .47, .65], [side * .87, .545, .65], .008, 5);
+      little(INK, side * .87, .548, .65, .045, .014, .016, .004);
     }
+    // Small guarded beacon on the roof, clear of the original cable and boom.
+    const AMBER = material('Original headlamp amber on beacon', source.find(g => g.material === 2 && g.color[0] > .99).color);
+    cylinder(STEEL, .365, cab.max[1] + .009, cabZ + .25, .047, .018, { seg: 10, res: 10 });
+    cylinder(AMBER, .365, cab.max[1] + .043, cabZ + .25, .035, .056, { seg: 12, bevel: .005, res: 10 });
+    cylinder(IVORY, .365, cab.max[1] + .073, cabZ + .25, .027, .007, { seg: 10, res: 10 });
     // Radiator grille, number plate, bumper fasteners and ribbed headlamp lenses.
     sticker(LABEL, [0, 1], 0, .64, -end + .066, .48, .16, '-z');
     sticker(LABEL, [0, 2], 0, .443, -end + .006, .28, .065, '-z');
@@ -299,7 +326,7 @@ export default async function make(row) {
     for (const side of [-1, 1]) for (const z of [-end + .026, end - .026]) bolt(side * .49, .444, z, 'z', .014);
     // Boom warning, side serial plate and the pivot pin use original painted/metal areas.
     const boom = source.filter(g => g.material === 1 && g.color[0] === bodyColor[0]).sort((a, b) => dims(b)[1] - dims(a)[1])[0];
-    const bc = center(boom), bo = dims(boom), boomA = [0, boom.min[1] + .07, boom.max[2] - .07], boomB = [0, boom.max[1] - .07, boom.min[2] + .07];
+    const bc = center(boom), boomA = [0, boom.min[1] + .07, boom.max[2] - .07], boomB = [0, boom.max[1] - .07, boom.min[2] + .07];
     for (const side of [-1, 1]) {
       // Hydraulic oil hose and clamps follow the exact sloping source boom.
       pipe(INK, add(boomA, [side * .106, -.028, 0]), add(boomB, [side * .106, -.028, 0]), .008, 6);

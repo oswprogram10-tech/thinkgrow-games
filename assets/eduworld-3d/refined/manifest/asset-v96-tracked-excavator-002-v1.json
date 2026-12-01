@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-tracked-excavator-002-v1": {
+  "file": "ew3d-v96-tracked-excavator-002-v1.glb",
+  "refines": "5e4990c5541a92bfb653d871eacc28e5bb83e9835df687e9315cccb949a71465",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/055-tracked-excavator/ew3d-v96-tracked-excavator-002-v1.glb"
+ }
+}
