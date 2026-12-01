@@ -24,7 +24,7 @@ export const ORIGINAL_PARTS = {
   head: [1, 0.8713671, 0.54572445],
 };
 
-export const MAT = { BODY: 0, GAP: 1, TIRE: 2, CHASSIS: 3, RIM: 4, BUMPER: 5, ARM: 6, GLASS: 7, HANDLE: 8, TAIL: 9, HEAD: 10, PRINT: 11, LENS_HEAD: 12, LENS_TAIL: 13, RIM_DARK: 14 };
+export const MAT = { BODY: 0, GAP: 1, TIRE: 2, CHASSIS: 3, RIM: 4, BUMPER: 5, ARM: 6, GLASS: 7, HANDLE: 8, TAIL: 9, HEAD: 10, PRINT: 11, LENS_HEAD: 12, LENS_TAIL: 13, RIM_DARK: 14, WEAR: 15 };
 const linear = (v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 const white = PALETTE.white.map((x) => linear(x / 255));
 const factor = (rgb) => rgb.map((x, i) => x / white[i]).concat(1);
@@ -62,6 +62,7 @@ export async function materialsFor(look) {
       { name: 'Headlamp lens flutes', color: color(c.head), texture: 3 },
       { name: 'Tail lamp lens flutes', color: color(c.tail), texture: 3 },
       { name: 'Wheel spoke recesses', color: color(c.bumper, 0.64) },
+      { name: 'Soft polished bumper wear', color: factor(c.bumper.map((x) => x * 1.12)), texture: 1 },
     ],
     textures: await sharedTextures(),
   };

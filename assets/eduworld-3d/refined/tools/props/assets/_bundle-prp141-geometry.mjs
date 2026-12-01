@@ -114,7 +114,8 @@ export function coachwork(material, halfWidth, profile, r = 0.018) {
   const P = [], N = [], U = [], I = [], count = p.length;
   for (const [x, inset, nx, nr] of rings) for (let i = 0; i < count; i++) {
     const { n, miter } = normals[i], z = p[i][0] - n[0] * inset * miter, y = p[i][1] - n[1] * inset * miter;
-    P.push(x, y, z); N.push(nx, n[1] * nr, n[0] * nr); U.push(z / 0.7, y / 0.7);
+    P.push(x, y, z); N.push(nx, n[1] * nr, n[0] * nr);
+    U.push(x / 0.7, (Math.abs(n[1]) >= Math.abs(n[0]) ? z : y) / 0.7);
   }
   const add = (a, b, c) => {
     const ab = [0, 1, 2].map((k) => P[b * 3 + k] - P[a * 3 + k]), ac = [0, 1, 2].map((k) => P[c * 3 + k] - P[a * 3 + k]);

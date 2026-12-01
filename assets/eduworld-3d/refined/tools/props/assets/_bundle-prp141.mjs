@@ -139,12 +139,17 @@ export default async function make(row) {
     stripe(M.GAP, [[-B * 0.74, belt + 0.001, L * 0.393], [B * 0.74, belt + 0.001, L * 0.393]], [0, 1, 0], 0.004);
   }
   for (const end of [-1, 1]) {
-    roundedBox(M.BODY, 0, 0.54, end * (L / 2 + 0.022), B * 1.9, 0.2, 0.09, 0.018, soft);
+    roundedBox(M.BODY, 0, 0.54, end * (L / 2 + 0.022), B * 1.9, 0.16, 0.078, 0.018, soft);
     roundedBox(M.BUMPER, 0, 0.4237, end * (L / 2 + 0.025), B * 1.8, 0.08, 0.07, 0.02, soft);
     roundedBox(M.CHASSIS, 0, 0.4187, end * (L / 2 + 0.061), B * 1.48, 0.027, 0.006, 0.003, small);
     for (const x of [-B * 0.64, B * 0.64]) lamp(end, x, D, end > 0 ? M.TAIL : M.HEAD, end > 0 ? M.LENS_TAIL : M.LENS_HEAD);
     roundedBox(M.GAP, 0, 0.514, end * (D / 2 - 0.005), 0.294, 0.067, 0.006, 0.009, small);
     atlas(decal(M.PRINT, 0, 0.514, end * (D / 2 - 0.0015), 0.277, 0.052, end > 0 ? '+z' : '-z'), [1, look.plate * 48 + 1, 254, 46]);
+    for (const side of [-1, 1]) {
+      const x = side * B * 0.68, z = end * (L / 2 + 0.061);
+      surface(M.CHASSIS, Array.from({ length: 7 }, (_, i) => [x + Math.cos(i / 7 * Math.PI * 2) * 0.007, 0.425 + Math.sin(i / 7 * Math.PI * 2) * 0.007, z]), [0, 0, end]);
+    }
+    stripe(M.WEAR, [[B * 0.72, 0.408, end * (L / 2 + 0.061)], [B * 0.79, 0.411, end * (L / 2 + 0.061)]], [0, 0, end], 0.0025);
     cylinder(M.HANDLE, 0, 0.604, end * (L / 2 + 0.069), 0.016, 0.003, { axis: 'z', seg: 10, res: 10 });
     if (end < 0) {
       for (let i = 0; i < 3; i++) roundedBox(M.BUMPER, 0, 0.558 + i * 0.012, end * (L / 2 + 0.069), 0.235, 0.005, 0.002, 0.0008, small);

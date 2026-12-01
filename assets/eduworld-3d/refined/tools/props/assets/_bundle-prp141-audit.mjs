@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { ORIGINALS } from './_bundle-prp141-materials.mjs';
+import sharp from 'sharp';
+import { ORIGINALS, ORIGINAL_PARTS } from './_bundle-prp141-materials.mjs';
 import { PALETTE } from '../../style.mjs';
 
 const root = new URL('../../../', import.meta.url);
@@ -35,6 +36,8 @@ for (const [short, [w, d, h]] of Object.entries(sizes)) {
   for (let i = 0; i < json.images.length; i++) {
     const view = json.bufferViews[json.images[i].bufferView], image = glb.subarray(binary + view.byteOffset, binary + view.byteOffset + view.byteLength);
     const hash = createHash('sha256').update(image).digest('hex');
+    const dimensions = await sharp(image).metadata();
+    if (Math.max(dimensions.width, dimensions.height) > 512) throw Error(`${short}: texture resolution exceeds 512`);
     if (textureHashes.has(i) && textureHashes.get(i) !== hash) throw Error(`${short}: shared texture ${i} differs`);
     textureHashes.set(i, hash);
   }
@@ -43,6 +46,16 @@ for (const [short, [w, d, h]] of Object.entries(sizes)) {
   const white = PALETTE.white.map((x) => { const v = x / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   if (body.slice(0, 3).some((x, i) => Math.abs(x * white[i] - look.paint[i]) > 0.000001)) throw Error(`${short}: paint hue differs`);
   if (json.materials.some((m) => m.pbrMetallicRoughness.baseColorFactor?.some((x) => x < 0 || x > 1))) throw Error(`${short}: invalid material factor`);
+  const originalPath = `/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/${short}.glb`;
+  const source = readFileSync(originalPath), original = JSON.parse(source.toString('utf8', 20, 20 + source.readUInt32LE(12))), originalBinary = 28 + source.readUInt32LE(12), sourceColors = [];
+  for (const primitive of original.meshes.flatMap((m) => m.primitives)) {
+    const a = original.accessors[primitive.attributes.COLOR_0], v = original.bufferViews[a.bufferView], width = a.type === 'VEC4' ? 4 : 3, factor = original.materials[primitive.material].pbrMetallicRoughness.baseColorFactor;
+    for (let i = 0; i < a.count; i++) {
+      const c = [0, 1, 2].map((k) => source.readFloatLE(originalBinary + (v.byteOffset || 0) + (a.byteOffset || 0) + i * (v.byteStride || width * 4) + k * 4) * factor[k]);
+      if (!sourceColors.some((q) => q.every((x, k) => Math.abs(x - c[k]) < 1e-6))) sourceColors.push(c);
+    }
+  }
+  for (const expectedColor of [look.paint, ...Object.values(ORIGINAL_PARTS)]) if (!sourceColors.some((c) => c.every((x, i) => Math.abs(x - expectedColor[i]) < 1e-6))) throw Error(`${short}: stored colour does not match its own original`);
   console.log(`${short}\t${(glb.length / 1024).toFixed(1)} KiB (${glb.length} bytes)\t${points} points\t${textures} textures\t${got.map((x) => x.toFixed(4)).join(' x ')} (catalog ${w} x ${d} x ${h}), floor at ${min[1].toFixed(4)}`);
 }
 console.log(`PASS: six models, exact dimensions and floor, all hard budgets, four byte-identical shared textures. ${fileURLToPath(root)}`);
