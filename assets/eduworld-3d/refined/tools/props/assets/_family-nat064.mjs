@@ -102,9 +102,9 @@ function twig(a, b, radius = .005, endRadius = radius * .56, material = 0) {
   }
   for (let i = 0; i < segments; i++) {
     const j = (i + 1) % segments;
-    indices.push(i, j, segments + j, i, segments + j, segments + i);
+    indices.push(i, segments + j, j, i, segments + i, segments + j);
   }
-  for (let i = 1; i < segments - 1; i++) indices.push(0, i + 1, i, segments, segments + i, segments + i + 1);
+  for (let i = 1; i < segments - 1; i++) indices.push(0, i, i + 1, segments, segments + i + 1, segments + i);
   return mesh(material, positions, normals, uvs, indices);
 }
 
@@ -114,8 +114,8 @@ const OUTLINES = {
   obovate: [[0, 0], [-.24, .17], [-.44, .5], [-.5, .78], [-.28, .96], [0, 1], [.28, .96], [.5, .78], [.44, .5], [.24, .17]],
   spoon: [[0, 0], [-.18, .15], [-.43, .44], [-.5, .75], [-.33, .96], [0, 1], [.33, .96], [.5, .75], [.43, .44], [.18, .15]],
   lance: [[0, 0], [-.28, .15], [-.44, .37], [-.4, .45], [-.5, .59], [-.26, .78], [0, 1], [.26, .78], [.5, .59], [.4, .45], [.44, .37], [.28, .15]],
-  holly: [[0, 0], [-.3, .13], [-.24, .28], [-.55, .38], [-.32, .5], [-.48, .7], [-.24, .74], [0, 1], [.24, .74], [.48, .7], [.32, .5], [.55, .38], [.24, .28], [.3, .13]],
-  rose: [[0, 0], [-.29, .12], [-.28, .27], [-.5, .4], [-.4, .51], [-.48, .68], [-.21, .79], [0, 1], [.21, .79], [.48, .68], [.4, .51], [.5, .4], [.28, .27], [.29, .12]],
+  holly: [[0, 0], [-.32, .15], [-.24, .28], [-.55, .4], [-.3, .51], [-.48, .73], [0, 1], [.48, .73], [.3, .51], [.55, .4], [.24, .28], [.32, .15]],
+  rose: [[0, 0], [-.32, .16], [-.29, .3], [-.5, .45], [-.38, .55], [-.46, .72], [0, 1], [.46, .72], [.38, .55], [.5, .45], [.29, .3], [.32, .16]],
   lobed: [[0, 0], [-.32, .09], [-.49, .27], [-.32, .4], [-.5, .57], [-.31, .74], [-.16, .73], [0, 1], [.16, .73], [.31, .74], [.5, .57], [.32, .4], [.49, .27], [.32, .09]],
   spray: [[0, 0], [-.35, .22], [-.48, .43], [-.2, .38], [-.38, .67], [-.13, .62], [-.2, .86], [0, 1], [.2, .86], [.13, .62], [.38, .67], [.2, .38], [.48, .43], [.35, .22]],
 };
@@ -165,17 +165,18 @@ function pebble(material, center, radii, segments = 6, rings = 2) {
 }
 
 function bloom(center, radius, { material = 4, petals = 5, rotate = 0, cup = .2, eye = true } = {}) {
-  const positions = [], normals = [], uvs = [], indices = [], segments = petals * 2;
+  const positions = [], normals = [], uvs = [], indices = [], segments = petals * 3;
   for (let i = 0; i < segments; i++) {
     const angle = TAU * i / segments + rotate;
-    const r = radius * (i % 2 ? .6 : 1);
-    positions.push(center[0] + Math.sin(angle) * r, center[1] + radius * cup * (i % 2 ? .4 : 1), center[2] + Math.cos(angle) * r);
+    const lobe = .83 + .17 * Math.cos(i / 3 * TAU);
+    const r = radius * lobe;
+    positions.push(center[0] + Math.sin(angle) * r, center[1] + radius * cup * lobe, center[2] + Math.cos(angle) * r);
     normals.push(...unit([Math.sin(angle) * .2, 1, Math.cos(angle) * .2]));
     uvs.push(.5 + Math.sin(angle) * r / radius * .5, .5 + Math.cos(angle) * r / radius * .5);
   }
   positions.push(...center, center[0], center[1] - radius * .18, center[2]);
   normals.push(0, 1, 0, 0, -1, 0); uvs.push(.5, .5, .5, .5);
-  for (let i = 0; i < segments; i++) indices.push(segments, (i + 1) % segments, i, segments + 1, i, (i + 1) % segments);
+  for (let i = 0; i < segments; i++) indices.push(segments, i, (i + 1) % segments, segments + 1, (i + 1) % segments, i);
   mesh(material, positions, normals, uvs, indices);
   if (eye) pebble(6, add(center, [0, radius * .09, 0]), [radius * .2, radius * .13, radius * .2], 5, 1);
 }
@@ -266,7 +267,7 @@ export default async function make(row) {
     if (species.key === 'rosemary') {
       for (let j = 0; j < 2; j++) {
         const p = add(along(bend, tip, .62 + j * .3), [0, .02, 0]);
-        bloom(p, .031, { petals: 5, rotate: yaw + j, eye: false });
+        bloom(p, .046, { petals: 5, rotate: yaw + j, eye: false });
         leaf(5, add(p, [0, .006, 0]), .035, .025, yaw, .3, 'obovate');
       }
     } else if (species.key === 'ceanothus') {
@@ -276,10 +277,10 @@ export default async function make(row) {
         bloom(p, .025, { petals: 5, eye: false, rotate: angle });
       }
     } else if (species.key === 'bearberry') {
-      for (let j = 0; j < 2; j++) {
-        const p = add(center, [Math.sin(yaw + j) * .022, -.01, Math.cos(yaw + j) * .022]);
+      for (let j = 0; j < 3; j++) {
+        const p = add(center, [Math.sin(yaw + j * 1.7) * .032, -.005 + j * .004, Math.cos(yaw + j * 1.7) * .032]);
         twig(center, add(p, [0, -.025, 0]), .0018, .0012);
-        pebble(j ? 5 : 4, add(p, [0, -.035, 0]), [.017, .023, .017], 6, 2);
+        pebble(j % 2 ? 5 : 4, add(p, [0, -.035, 0]), [.023, .028, .023], 6, 2);
       }
       if (i % 2 === 0) pebble(7, add(along(bend, tip, .62), [0, .017, 0]), [.019, .017, .019]);
     } else if (species.key === 'mahonia') {
@@ -306,10 +307,10 @@ export default async function make(row) {
     } else if (species.key === 'rose') {
       for (let j = 0; j < 2; j++) {
         const p = add(center, [Math.sin(yaw + j * 2) * .045, j * .015, Math.cos(yaw + j * 2) * .045]);
-        bloom(p, .058, { petals: 7, rotate: yaw + j, cup: .24, eye: false });
+        bloom(p, .066, { petals: 6, rotate: yaw + j, cup: .24, eye: false });
         bloom(add(p, [0, .012, 0]), .033, { material: 5, petals: 5, rotate: yaw + j + .4, cup: .3 });
       }
-      pebble(5, add(along(bend, tip, .54), [0, .025, 0]), [.018, .027, .018]);
+      pebble(5, add(along(bend, tip, .54), [0, .025, 0]), [.018, .027, .018], 6, 1);
     } else if (species.key === 'rubus') {
       for (let j = 0; j < 2; j++) bloom(add(center, [Math.sin(yaw + j * 2) * .038, j * .008, Math.cos(yaw + j * 2) * .038]), .04, { rotate: yaw + j });
       const fruit = add(along(bend, tip, .65), [0, .025, 0]);

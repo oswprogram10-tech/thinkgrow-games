@@ -44,7 +44,8 @@ function bounds(positions) {
   return { min, max };
 }
 
-function mesh(material, vertices, uvs, indices) {
+function mesh(material, vertices, uvs, indices, flip = false) {
+  if (flip) for (let i = 0; i < indices.length; i += 3) [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
   const positions = vertices.flat(), normals = positions.map(() => 0);
   for (let i = 0; i < indices.length; i += 3) {
     const [a, b, c] = indices.slice(i, i + 3);
@@ -84,7 +85,7 @@ function stem(material, path, radius, steps = 4) {
     indices.push(vertices.length - 2, (j + 1) % 4, j);
     indices.push(vertices.length - 1, steps * 4 + j, steps * 4 + (j + 1) % 4);
   }
-  return mesh(material, vertices, uvs, indices);
+  return mesh(material, vertices, uvs, indices, true);
 }
 
 const OUTLINES = {
@@ -187,7 +188,7 @@ function strap(root, angle, reach, height, rand, material) {
       indices.push(a, b, b + 4, a, b + 4, a + 4);
     }
   }
-  mesh(material, vertices, uvs, indices);
+  mesh(material, vertices, uvs, indices, true);
 }
 
 function fiddlehead(root, angle, height, material) {

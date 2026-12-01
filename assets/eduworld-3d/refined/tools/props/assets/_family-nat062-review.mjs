@@ -3,7 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
+import { reset, allParts } from '../../kit.mjs';
+import make from './_family-nat062.mjs';
 
 const TOOLS = fileURLToPath(new URL('../..', import.meta.url));
 const REFINED = path.resolve(TOOLS, '..');
@@ -32,11 +35,23 @@ if (mode === 'build') {
     args.push(`${label} 원본${camera}=${path.join(SCRATCH, 'refine/orig-bld', row.short + '.glb')}`);
     args.push(`${label} 개선${camera}=${path.join(REFINED, path.basename(row.library))}`);
   }
-  run(args, path.join(SCRATCH, 'refine'), { ...process.env, VIEWS: JSON.stringify([['앞', .55]]) });
+  const view = process.env.NAT062_BACK ? [['뒤', Math.PI + .70]] : [['앞', .55]];
+  run(args, path.join(SCRATCH, 'refine'), { ...process.env, VIEWS: JSON.stringify(view) });
   console.log(`Final comparison: ${path.join(RUN, 'cmp.png')}`);
 } else if (mode === 'check') {
   const totals = [];
+  let sharedImageHashes;
   for (const row of selected) {
+    reset();
+    await make(row);
+    for (const part of allParts()) {
+      let volume = 0;
+      for (let i = 0; i < part.indices.length; i += 3) {
+        const [a, b, c] = part.indices.slice(i, i + 3).map(j => part.positions.slice(j * 3, j * 3 + 3));
+        volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+      }
+      if (volume <= 0) throw new Error(`Inward or zero-volume surface: ${row.short}, material ${part.material}`);
+    }
     const filename = path.join(REFINED, path.basename(row.library)), buffer = fs.readFileSync(filename);
     const jsonLength = buffer.readUInt32LE(12), json = JSON.parse(buffer.toString('utf8', 20, 20 + jsonLength));
     const binStart = 20 + jsonLength + 8;
@@ -56,11 +71,16 @@ if (mode === 'build') {
     if (got.some((v, k) => Math.abs(v - expected[k]) > .000001) || Math.abs(min[1]) > .000001 || Math.abs(min[0] + max[0]) > .000001 || Math.abs(min[2] + max[2]) > .000001) throw new Error(`Bounds mismatch: ${row.short}`);
     if (points > 2500 || buffer.length > 120 * 1024) throw new Error(`Budget exceeded: ${row.short}: ${points} points, ${buffer.length / 1024} KB`);
     if ((json.textures || []).length > 4 || json.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE' || m.pbrMetallicRoughness.baseColorFactor[3] !== 1)) throw new Error(`Material constraints: ${row.short}`);
+    const imageHashes = [];
     for (const image of json.images || []) {
       const view = json.bufferViews[image.bufferView];
-      const meta = await sharp(buffer.subarray(binStart + (view.byteOffset || 0), binStart + (view.byteOffset || 0) + view.byteLength)).metadata();
+      const bytes = buffer.subarray(binStart + (view.byteOffset || 0), binStart + (view.byteOffset || 0) + view.byteLength);
+      const meta = await sharp(bytes).metadata();
+      imageHashes.push(createHash('sha256').update(bytes).digest('hex'));
       if (meta.width < 128 || meta.width > 256 || meta.height < 128 || meta.height > 256 || meta.hasAlpha) throw new Error(`Texture constraints: ${row.short}`);
     }
+    sharedImageHashes ??= imageHashes;
+    if (JSON.stringify(imageHashes) !== JSON.stringify(sharedImageHashes)) throw new Error(`Textures not reused: ${row.short}`);
     const forwarding = fs.readFileSync(path.join(TOOLS, 'props/assets', row.short + '.mjs'), 'utf8');
     if (forwarding !== "export { default } from './_family-nat062.mjs';\n") throw new Error(`Incorrect forwarding file: ${row.short}`);
     const kb = buffer.length / 1024;
