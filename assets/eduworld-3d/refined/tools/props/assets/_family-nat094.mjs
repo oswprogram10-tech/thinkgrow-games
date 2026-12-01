@@ -74,6 +74,7 @@ const DOME = [[0, 0.62], [0.035, 0.80], [0.11, 0.94], [0.24, 0.99], [0.40, 1], [
 const BLOCK = [[0, 0.76], [0.055, 0.92], [0.19, 1], [0.58, 0.97], [0.80, 0.82], [0.95, 0.53], [1, 0.28]];
 const PLATE = [[0, 0.73], [0.13, 0.94], [0.34, 1], [0.65, 0.97], [0.88, 0.83], [1, 0.54]];
 const COLUMN = [[0, 0.77], [0.055, 0.95], [0.17, 1], [0.73, 0.99], [0.94, 0.95], [0.99, 0.85], [1, 0.71]];
+const MOSS_DOME = [[0, 0.62], [0.035, 0.80], [0.11, 0.94], [0.19, 0.98], [0.27, 1], [0.35, 1], [0.43, 0.99], [0.51, 0.98], [0.59, 0.96], [0.67, 0.91], [0.74, 0.85], [0.81, 0.70], [0.88, 0.58], [0.94, 0.36], [0.98, 0.17], [1, 0.055]];
 
 // A sampled, asymmetric loft. Surface details use the *same triangles* as the body,
 // preventing floating veins and avoiding transparent decals entirely.
@@ -301,8 +302,8 @@ export default async function make(row) {
       t: 0.32 + rand() * 0.56, a: rand() * TAU, rt: 0.045 + rand() * 0.03, ra: 0.20 + rand() * 0.11,
     })) : [];
     const river = kind === 7;
-    const s = rock({ ...options, profile: kind === 2 ? BLOCK : DOME,
-      segments: kind === 12 ? 16 : kind === 2 ? 12 : kind === 9 ? 28 : river ? 20 : kind === 8 ? 14 : 12,
+    const s = rock({ ...options, profile: kind === 2 ? BLOCK : kind === 9 ? MOSS_DOME : DOME,
+      segments: kind === 12 ? 16 : kind === 2 ? 12 : kind === 9 ? 36 : river ? 20 : kind === 8 ? 14 : 12,
       rough: river ? 0.025 : kind === 2 ? 0.065 : 0.065,
       facet: river ? 0.025 : kind === 2 ? 0.72 : kind === 8 ? 0.55 : 0.66,
       polygon: kind === 2 ? 5 : 0, lean: river ? 0.11 : -0.045,
