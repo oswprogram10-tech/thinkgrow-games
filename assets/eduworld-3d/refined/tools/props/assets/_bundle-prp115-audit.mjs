@@ -1,5 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 export const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp115';
 export const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -72,6 +74,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const [id, short, path, name, w, d, h] = line.split('\t');
     return { id, short, path, name, w: +w, d: +d, h: +h };
   });
+  let sharedTextures;
   for (const row of rows) {
     const isOriginal = process.argv.includes('--original');
     const file = isOriginal ? `${ORIGINALS}/${row.short}.glb` : `${REFINED}/${row.path.split('/').pop()}`;
@@ -91,8 +94,26 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       delete result.nodes; delete result.materials; delete result.primitives; delete result.colors;
     }
     if (!isOriginal) {
+      const glb = readGlb(file), hashes = [], imageSizes = [];
+      for (const image of glb.json.images || []) {
+        const view = glb.json.bufferViews[image.bufferView];
+        const bytes = glb.data.subarray(glb.binaryOffset + (view.byteOffset || 0), glb.binaryOffset + (view.byteOffset || 0) + view.byteLength);
+        hashes.push(createHash('sha256').update(bytes).digest('hex'));
+        const metadata = await sharp(bytes).metadata();
+        imageSizes.push([metadata.width, metadata.height]);
+      }
+      sharedTextures ??= hashes;
+      result.sharedTexturesMatch = JSON.stringify(hashes) === JSON.stringify(sharedTextures);
+      result.textureSizes = imageSizes;
+      const sourceColors = originalColors(row.short).map(c => c.rgb);
+      result.originalHuesMatch = glb.json.materials.filter(m => m.name.startsWith(`Original ${row.short} `)).every(material => {
+        const rgb = material.pbrMetallicRoughness.baseColorFactor.slice(0, 3);
+        const peak = Math.max(...rgb);
+        return sourceColors.some(source => source.every((value, k) => Math.abs(value / Math.max(...source) - rgb[k] / peak) < 0.0002));
+      });
       const expected = [row.w, row.d, row.h];
       result.pass = result.points <= 6000 && result.bytes <= 300 * 1024 && result.textures <= 6 &&
+        result.sharedTexturesMatch && result.originalHuesMatch && imageSizes.every(size => size.every(value => value <= 512)) &&
         expected.every((value, i) => Math.abs(value - result.size[i]) < 0.00001) &&
         Math.abs(result.bounds.min[1]) < 0.000001 &&
         Math.abs(result.bounds.min[0] + result.bounds.max[0]) < 0.000001 &&
