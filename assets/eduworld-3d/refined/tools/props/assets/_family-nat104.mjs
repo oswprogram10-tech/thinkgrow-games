@@ -18,27 +18,27 @@ const SPECIES = {
   'cryptomeria-japonica': {
     name: '삼나무', tiers: 7, arms: 5, turn: 0.73, taper: 0.91, thickness: 0.164, fan: 0.30,
     green: shade(PALETTE.sage, [0.47, 0.73, 0.43]), bark: mix(WOODS.walnut.base, PALETTE.clay, 0.38),
-    type: 'awl', patch: 0, droop: 0.006, rise: 0.018, cone: [0.045, 0.050], cones: 4,
+    type: 'awl', patch: 0, scallop: 0.075, tipTaper: 0.18, droop: 0.006, rise: 0.018, cone: [0.045, 0.050], cones: 4,
   },
   'taiwania-cryptomerioides': {
     name: '대만삼', tiers: 8, arms: 5, turn: 0.49, taper: 0.84, thickness: 0.192, fan: 0.32,
     green: shade(PALETTE.teal, [0.62, 0.76, 0.46]), bark: mix(WOODS.walnut.base, WOODS.oak.base, 0.17),
-    type: 'pendant', patch: 0, droop: 0.033, rise: 0.016, cone: [0.031, 0.060], cones: 5,
+    type: 'pendant', patch: 0, scallop: 0.085, tipTaper: 0.30, droop: 0.033, rise: 0.016, cone: [0.031, 0.060], cones: 5,
   },
   'glyptostrobus-pensilis': {
     name: '수송', tiers: 6, arms: 4, turn: 0.94, taper: 0.78, thickness: 0.110, fan: 0.29,
     green: shade(PALETTE.sage, [0.60, 0.82, 0.42]), bark: mix(WOODS.walnut.base, WOODS.oak.base, 0.34),
-    type: 'feather', patch: 1, droop: 0.007, rise: 0.032, cone: [0.037, 0.055], cones: 4,
+    type: 'feather', patch: 1, scallop: 0.10, tipTaper: 0.26, droop: 0.007, rise: 0.032, cone: [0.037, 0.055], cones: 4,
   },
   'pseudolarix-amabilis': {
     name: '금전송', tiers: 6, arms: 5, turn: 1.17, taper: 0.0, thickness: 0.142, fan: 0.30,
     green: shade(mix(PALETTE.sage, PALETTE.butter, 0.20), [0.69, 0.87, 0.34]), bark: mix(WOODS.walnut.base, WOODS.oak.base, 0.27),
-    type: 'rosette', patch: 2, droop: 0.008, rise: 0.011, cone: [0.049, 0.076], cones: 5,
+    type: 'rosette', patch: 2, scallop: 0.045, tipTaper: 0.04, droop: 0.008, rise: 0.011, cone: [0.049, 0.076], cones: 5,
   },
   'fitzroya-cupressoides': {
     name: '칠레측백', tiers: 7, arms: 4, turn: 0.61, taper: 0.92, thickness: 0.137, fan: 0.31,
     green: shade(PALETTE.teal, [0.66, 0.80, 0.59]), bark: mix(WOODS.walnut.base, PALETTE.clay, 0.23),
-    type: 'scale', patch: 3, droop: 0.005, rise: 0.023, cone: [0.030, 0.031], cones: 5,
+    type: 'scale', patch: 3, scallop: 0.12, tipTaper: 0.12, droop: 0.005, rise: 0.023, cone: [0.030, 0.031], cones: 5,
   },
 };
 
@@ -65,11 +65,13 @@ function add(material, positions, normals, uvs, indices) {
 
 // Smooth ellipsoidal foliage with a gently scalloped outline, 20–32 vertices per cushion.
 // Local x follows a branch; optional pitch makes Taiwania tips hang and young sprays turn upward.
-function clump(material, center, radii, angle, { pitch = 0, segments = 8, rings = 3, patch = 0, lobes = 0.06, phase = 0 } = {}) {
+function clump(material, center, radii, angle, { pitch = 0, segments = 8, rings = 3, patch = 0, lobes = 0.06, tipTaper = 0, phase = 0 } = {}) {
   const P = [], N = [], U = [], I = [], ca = Math.cos(angle), sa = Math.sin(angle), cp = Math.cos(pitch), sp = Math.sin(pitch);
   const rotate = ([x, y, z]) => { const xx = cp * x - sp * y, yy = sp * x + cp * y; return [ca * xx - sa * z, yy, sa * xx + ca * z]; };
   const put = (x, y, z, nx, ny, nz) => {
-    const v = rotate([x, y, z]), n = rotate(unit([nx, ny, nz]));
+    const taper = 1 - tipTaper * (1 + x / radii[0]) / 2, derivative = -tipTaper / (2 * radii[0]);
+    const v = rotate([x, y * taper, z * taper]);
+    const n = rotate(unit([nx - derivative * (y * ny + z * nz) / taper, ny / taper, nz / taper]));
     P.push(...v.map((value, k) => value + center[k])); N.push(...n);
     const u = Math.max(0.025, Math.min(0.975, 0.5 + x / (2.2 * radii[0])));
     const vTex = Math.max(0.025, Math.min(0.975, 0.5 + z / (2.2 * radii[2])));
@@ -170,7 +172,8 @@ function cone(center, radius, halfHeight, phase, rosette = false) {
 }
 
 const LEAF_BASE = PALETTE.sage;
-const BARK_BASE = mix(WOODS.walnut.base, WOODS.oak.base, 0.22);
+// An oak-valued shared texture lets every species tint use legal glTF factors in [0, 1].
+const BARK_BASE = WOODS.oak.base;
 let sharedTextures;
 async function textures() {
   if (sharedTextures) return sharedTextures;
@@ -261,15 +264,19 @@ export default async function make(row) {
       const pitch = Math.atan2(rise - droop, Math.max(0.1, reach)) * 0.65;
       const flat = p.type === 'feather' ? 0.73 : p.type === 'scale' ? 0.66 : p.type === 'rosette' ? 0.80 : 1.08;
       const mainLength = p.type === 'rosette' ? 0.28 : 0.38, mainWidth = p.type === 'rosette' ? 0.74 : p.type === 'feather' ? 0.81 : 1.0;
-      clump(mat, at(reach * (p.type === 'rosette' ? 0.56 : 0.64), 0, rise * 0.70 - droop * 0.35), [reach * mainLength, thick * flat, fan * mainWidth], a, { segments: 8, patch: p.patch, pitch, phase: rng() * TAU });
+      clump(mat, at(reach * (p.type === 'rosette' ? 0.56 : 0.64), 0, rise * 0.70 - droop * 0.35), [reach * mainLength, thick * flat, fan * mainWidth], a, { segments: 8, patch: p.patch, pitch, lobes: p.scallop, tipTaper: p.tipTaper, phase: rng() * TAU });
       for (const sign of [-1, 1]) {
         const offset = p.type === 'rosette' ? sign < 0 ? 0.72 : 0.93 : sign < 0 ? 0.51 : 0.74;
         const sideCenter = at(reach * offset, sign * fan * (p.type === 'rosette' ? 0.92 : 0.65), rise * 0.66 - droop * (sign < 0 ? 0.2 : 0.7));
-        clump(sign < 0 ? mat : 0, sideCenter, [reach * (p.type === 'rosette' ? 0.18 : 0.24), thick * flat * 0.77, fan * (p.type === 'scale' ? 0.60 : 0.70)], a + sign * 0.54, { segments: 6, patch: p.patch, pitch: pitch + sign * 0.06, phase: rng() * TAU });
+        if (p.type !== 'pendant' && (arm + tier) % 2 === 0 && tier < tiers - 1) {
+          // Fine woody forks connect the separated rosettes and feather/scale sprays.
+          stem(4, [at(reach * (offset - 0.22), 0, rise * 0.62 - droop * 0.35), sideCenter], [0.0075 * (1 - t * 0.40), 0.0025], 4);
+        }
+        clump(sign < 0 ? mat : 0, sideCenter, [reach * (p.type === 'rosette' ? 0.18 : 0.24), thick * flat * 0.77, fan * (p.type === 'scale' ? 0.60 : 0.70)], a + sign * 0.54, { segments: 6, patch: p.patch, pitch: pitch + sign * 0.06, lobes: p.scallop, tipTaper: p.tipTaper * 0.70, phase: rng() * TAU });
         if (p.type === 'rosette' && sign > 0) spray(p, [sideCenter[0], sideCenter[1] + thick * 0.52, sideCenter[2]], a + 0.5, Math.max(0.055, reach * 0.23));
       }
       if (p.type === 'pendant' && (arm + tier) % 2 === 0) {
-        clump(2, at(reach * 0.88, fan * 0.15, rise - droop * 0.7 - thick * 0.25), [reach * 0.23 + 0.018, thick * 0.59, fan * 0.35], a, { segments: 6, rings: 3, pitch: -0.98, patch: p.patch });
+        clump(2, at(reach * 0.88, fan * 0.15, rise - droop * 0.7 - thick * 0.25), [reach * 0.23 + 0.018, thick * 0.59, fan * 0.35], a, { segments: 6, rings: 3, pitch: -0.82, patch: p.patch, lobes: p.scallop, tipTaper: 0.34 });
       }
       if ((arm + tier) % 2 === 0 && p.type !== 'rosette') spray(p, at(reach * 0.87, 0, rise - droop + thick * flat * 0.55), a, Math.max(0.058, reach * (p.type === 'feather' ? 0.34 : p.type === 'scale' ? 0.28 : 0.25)));
       if (tier < tiers - 2 && (arm + tier) % 3 === 0) candidates.push({ at: at(reach * 0.73, fan * 0.45, rise - droop * 0.3 + thick * 0.63), rank: rng() });

@@ -65,10 +65,15 @@ async function audit(originals = false) {
       textureSignatures.add(createHash('sha256').update(imageData).digest('hex'));
     }
     const opaque = json.materials.every(m => !m.alphaMode || m.alphaMode === 'OPAQUE');
+    const materialsOK = json.materials.every(m => {
+      const pbr = m.pbrMetallicRoughness;
+      return pbr?.baseColorFactor?.every(v => Number.isFinite(v) && v >= 0 && v <= 1)
+        && pbr.metallicFactor === 0 && pbr.roughnessFactor === 1;
+    });
     const textureOK = images.length <= 4 && images.every(m => m.w >= 128 && m.w <= 256 && m.h >= 128 && m.h <= 256 && !m.alpha);
     const wrapperOK = originals || readFileSync(`${ROOT}/tools/props/assets/${row.short}.mjs`, 'utf8') === "export { default } from './_family-nat104.mjs';\n";
-    const ok = originals || (points <= 6000 && bytes <= 300 * 1024 && exact && centred && grounded && opaque && textureOK && wrapperOK);
-    const stat = { short: row.short, points, KB: +(bytes / 1024).toFixed(2), size: size.map(v => +v.toFixed(5)), floor: +min[1].toFixed(7), centred, exact, images, opaque, ok };
+    const ok = originals || (points <= 6000 && bytes <= 300 * 1024 && exact && centred && grounded && opaque && materialsOK && textureOK && wrapperOK);
+    const stat = { short: row.short, points, KB: +(bytes / 1024).toFixed(2), size: size.map(v => +v.toFixed(5)), floor: +min[1].toFixed(7), centred, exact, images, opaque, materialsOK, ok };
     if (originals) stat.colours = json.materials.map(m => ({ name: m.name, rgb: m.pbrMetallicRoughness?.baseColorFactor }));
     stats.push(stat);
     console.log(JSON.stringify(stat));
