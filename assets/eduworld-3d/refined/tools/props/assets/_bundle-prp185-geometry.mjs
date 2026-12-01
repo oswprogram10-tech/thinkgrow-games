@@ -1,4 +1,4 @@
-import { allParts, cylinder, decal } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
 
 const unit = (v) => { const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -8,6 +8,34 @@ function mesh(material, positions, normals, uvs, indices) {
   const max = [0, 1, 2].map((k) => Math.max(...positions.filter((_, i) => i % 3 === k)));
   const part = { material, positions, normals, uvs, indices, box: { min, max } };
   allParts().push(part);
+  return part;
+}
+
+// A softly bevelled extrusion of a four-corner side profile, ordered as
+// front/bottom, front/top, rear/top, rear/bottom. Inverse-transpose normals
+// keep the sloping faces matte and continuous with the rounded perimeter.
+export function taperedShell(material, width, profile, radius = 0.012) {
+  const bottom = [profile[0], profile[3]], top = [profile[1], profile[2]];
+  const ys = profile.map((p) => p[1]), zs = profile.map((p) => p[0]);
+  const h = Math.max(...ys) - Math.min(...ys), d = Math.max(...zs) - Math.min(...zs);
+  const part = roundedBox(material, 0, 0, 0, width, h, d, radius, { seg: 2, res: 0.14, uv: 0.32 });
+  for (let i = 0; i < part.positions.length; i += 3) {
+    const u = part.positions[i + 2] / d + 0.5, v = part.positions[i + 1] / h + 0.5;
+    const lo = bottom[0].map((a, k) => a + (bottom[1][k] - a) * u);
+    const hi = top[0].map((a, k) => a + (top[1][k] - a) * u);
+    const dzdy = (hi[0] - lo[0]) / h, dydy = (hi[1] - lo[1]) / h;
+    const dzdz = ((bottom[1][0] - bottom[0][0]) * (1 - v) + (top[1][0] - top[0][0]) * v) / d;
+    const dydz = ((bottom[1][1] - bottom[0][1]) * (1 - v) + (top[1][1] - top[0][1]) * v) / d;
+    const det = dydy * dzdz - dydz * dzdy, [nx, ny, nz] = part.normals.slice(i, i + 3);
+    const n = unit([nx, (dzdz * ny - dzdy * nz) / det, (dydy * nz - dydz * ny) / det]);
+    part.positions[i + 1] = lo[1] + (hi[1] - lo[1]) * v;
+    part.positions[i + 2] = lo[0] + (hi[0] - lo[0]) * v;
+    part.normals.splice(i, 3, ...n);
+  }
+  part.box = {
+    min: [0, 1, 2].map((k) => Math.min(...part.positions.filter((_, i) => i % 3 === k))),
+    max: [0, 1, 2].map((k) => Math.max(...part.positions.filter((_, i) => i % 3 === k))),
+  };
   return part;
 }
 

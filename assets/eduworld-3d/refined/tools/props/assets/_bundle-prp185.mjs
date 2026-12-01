@@ -3,7 +3,7 @@
 // are softened and made readable at room scale.
 import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { PALETTE, paintTexture, metalTexture, fabricTexture, drawing } from '../../style.mjs';
-import { rod, cable, torusX, rimX, bolt, sticker } from './_bundle-prp185-geometry.mjs';
+import { rod, cable, torusX, rimX, bolt, sticker, taperedShell } from './_bundle-prp185-geometry.mjs';
 
 const ORIGINAL = {
   'v96-seated-electric-scooter-001-v1': [0.4507857859, 0.5972017646, 0.6444796920],
@@ -25,6 +25,7 @@ const WINDSCREEN = [0.51492, 0.71569, 0.76815];
 const BODY = 0, DARK_M = 1, IVORY_M = 2, TIRE_M = 3, FRAME_M = 4, RIM_M = 5;
 const AMBER_M = 6, WINDSCREEN_M = 7, SEAM_M = 8, LABEL_M = 9;
 const R = 0.1293982699;
+const SCOOTER_R = 0.2193982699;
 const rbOpt = { seg: 1, res: 0.12, uv: 0.32 };
 const rb = (m, x, y, z, w, h, d, r = 0.009, opt = {}) => roundedBox(m, x, y, z, w, h, d, r, { ...rbOpt, ...opt });
 const shade = (c, k) => [...c.map((v) => v * k), 1];
@@ -45,24 +46,32 @@ async function labelAtlas() {
   </svg>`, 512, 512);
 }
 
-function wheel(materials, z, variant, moto) {
-  torusX(TIRE_M, 0, R, z, R, 0.021, 0.015, 24, 8);
-  rimX(RIM_M, R, z, R - 0.025, 0.014, 18);
+function wheel(materials, z, variant, moto, radius = R) {
+  // Source scooter rubber spans radii 0.1726..0.2194 m; retain that full
+  // shoulder thickness around the original large, openly spoked wheel.
+  const tire = torusX(TIRE_M, 0, radius, z, radius, moto ? 0.021 : 0.024, moto ? 0.015 : 0.0234, 24, 8);
+  // Correct the scooter ring's outward winding: the inward-facing surface
+  // otherwise disappears from the wheel shoulder in the game's culled view.
+  // Preserve the accepted motorcycles' exact existing geometry.
+  if (!moto) for (let i = 0; i < tire.indices.length; i += 3) {
+    [tire.indices[i + 1], tire.indices[i + 2]] = [tire.indices[i + 2], tire.indices[i + 1]];
+  }
+  rimX(RIM_M, radius, z, radius - (moto ? 0.025 : 0.042), 0.014, 18);
   const count = moto ? 10 : 8;
   for (let i = 0; i < count; i++) {
-    const a = i * Math.PI * 2 / count, rr = R - 0.034;
-    rod(RIM_M, [-0.014, R, z], [0.014, R + Math.cos(a) * rr, z + Math.sin(a) * rr], 0.0032, 4);
+    const a = i * Math.PI * 2 / count, rr = radius - (moto ? 0.034 : 0.049);
+    rod(RIM_M, [-0.014, radius, z], [0.014, radius + Math.cos(a) * rr, z + Math.sin(a) * rr], 0.0032, 4);
   }
-  cylinder(RIM_M, 0, R, z, 0.038, 0.08, { axis: 'x', seg: 8, res: 2 });
-  for (const side of [-1, 1]) bolt(RIM_M, side * 0.041, R, z, 'x', 0.007);
+  cylinder(RIM_M, 0, radius, z, moto ? 0.038 : 0.045, moto ? 0.08 : 0.125, { axis: 'x', seg: 8, res: 2 });
+  for (const side of [-1, 1]) bolt(RIM_M, side * (moto ? 0.041 : 0.064), radius, z, 'x', 0.007);
   // A few low-poly shoulder marks and a valve cap give the wheels a used, assembled read.
   for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI * 2 / 8, rr = R - 0.004;
-    rod(SEAM_M, [-0.023, R + rr * Math.cos(a - 0.025), z + rr * Math.sin(a - 0.025)],
-      [0.023, R + rr * Math.cos(a + 0.025), z + rr * Math.sin(a + 0.025)], 0.0015, 4);
+    const a = i * Math.PI * 2 / 8, rr = radius - 0.004;
+    rod(SEAM_M, [-0.023, radius + rr * Math.cos(a - 0.025), z + rr * Math.sin(a - 0.025)],
+      [0.023, radius + rr * Math.cos(a + 0.025), z + rr * Math.sin(a + 0.025)], 0.0015, 4);
   }
-  rod(TIRE_M, [0, R + (R - 0.04) * 0.707, z + (R - 0.04) * 0.707],
-    [0, R + (R - 0.055) * 0.707, z + (R - 0.055) * 0.707], 0.0028, 5, true);
+  rod(TIRE_M, [0, radius + (radius - 0.04) * 0.707, z + (radius - 0.04) * 0.707],
+    [0, radius + (radius - 0.055) * 0.707, z + (radius - 0.055) * 0.707], 0.0028, 5, true);
 }
 
 function steering(row, frontZ, handleY, moto) {
@@ -90,30 +99,51 @@ function steering(row, frontZ, handleY, moto) {
   if (!moto) sticker(LABEL_M, 0, 0, H - 0.18, frontZ - 0.032, 0.07, 0.035, '-z');
 }
 
+function scooterSteering(row, n, frontZ) {
+  const offset = (n - 1) * 0.0175, stemZ = -0.36 - offset, handleY = row.h - 0.021;
+  // The wheel is ahead of the leg shield. The visible fork leans towards the
+  // saddle; only a short painted stem projects above the original shield.
+  for (const x of [-0.04, 0.04]) {
+    rod(FRAME_M, [x, SCOOTER_R, frontZ], [x, 0.6994, stemZ], 0.016, 8, true);
+    rod(RIM_M, [x, SCOOTER_R + 0.012, frontZ + 0.005], [x, 0.39, frontZ + 0.079], 0.011, 7);
+  }
+  rod(BODY, [0, 0.70, stemZ], [0, handleY, stemZ + 0.013], 0.025, 8, true);
+  cylinder(RIM_M, 0, handleY - 0.03, stemZ + 0.012, 0.028, 0.018, { seg: 8, res: 2 });
+  rod(DARK_M, [-row.w / 2, handleY, stemZ + 0.013], [row.w / 2, handleY, stemZ + 0.013], 0.021, 10, true);
+  for (const side of [-1, 1]) {
+    cylinder(RIM_M, side * 0.14, handleY, stemZ + 0.013, 0.0205, 0.008, { axis: 'x', seg: 8, res: 2 });
+    bolt(RIM_M, side * 0.043, SCOOTER_R, frontZ, 'x', 0.008);
+  }
+  rod(FRAME_M, [-0.14, handleY - 0.012, stemZ], [-0.19, handleY - 0.045, stemZ - 0.017], 0.004, 6, true);
+  cable(TIRE_M, [[-0.12, handleY - 0.025, stemZ], [-0.08, 0.80, stemZ - 0.042], [-0.065, 0.68, stemZ - 0.027], [-0.053, 0.44, frontZ + 0.10]], 0.0028);
+  rb(AMBER_M, 0, 0.7194, stemZ - 0.011, 0.16, 0.10, 0.032, 0.011, { seg: 2 });
+  sticker(LABEL_M, 1, 0, 0.7194, stemZ - 0.028, 0.12, 0.052, '-z');
+  for (const x of [-0.067, 0.067]) bolt(RIM_M, x, 0.7194, stemZ - 0.029, 'z', 0.005);
+  sticker(LABEL_M, 0, 0, 0.60, -0.351 - offset, 0.11, 0.052, '-z');
+}
+
 function scooterBody(row, n, frontZ, rearZ) {
   const W = row.w, H = row.h, D = row.d, offset = (n - 1) * 0.0175;
-  // The original's long pastel enclosure remains one readable rounded volume.
-  // Keep the coloured lower shell below the seat: the source has a short
-  // rounded leg shield at the steering end and a longer rear storage shell.
-  // Splitting these two masses preserves that stepped scooter silhouette.
-  rb(BODY, 0, 0.47, -0.35, 0.38, 0.38, 0.28, 0.024, { seg: 2, res: 0.10 });
-  rb(BODY, 0, 0.47, 0.20, 0.42, 0.38, 0.78, 0.026, { seg: 2, res: 0.14 });
-  rb(BODY, 0, 0.265, 0.01, 0.34, 0.07, Math.min(1.16, D - 0.44), 0.012);
+  // Measured source side profile: low at the footwell, rising into the saddle,
+  // with a raked rear and an angled underside exposing the large rear wheel.
+  taperedShell(BODY, 0.40, [[-0.17 - offset, 0.32939827], [0.18 - offset, 0.64939827],
+    [0.56 - offset, 0.61939827], [0.62 - offset, 0.27939827]], 0.012);
+  rb(BODY, 0, 0.56939827, -0.29 - offset, 0.36, 0.40, 0.12, 0.015, { seg: 2, res: 0.13 });
+  rb(BODY, 0, 0.26939827, -offset, 0.28, 0.08, 1.05, 0.012);
   // Seat, piping, and a passenger grab seam remain on the dark original top.
-  rb(DARK_M, 0, 0.6994, 0.28, 0.30, 0.08, 0.50, 0.014, { seg: 2, res: 0.10 });
-  rod(SEAM_M, [-0.145, 0.741, 0.045], [-0.145, 0.741, 0.515], 0.0032, 6);
-  rod(SEAM_M, [0.145, 0.741, 0.045], [0.145, 0.741, 0.515], 0.0032, 6);
-  rod(SEAM_M, [-0.145, 0.741, 0.525], [0.145, 0.741, 0.525], 0.0032, 6);
-  for (let i = 0; i < 4; i++) rod(SEAM_M, [-0.145, 0.744, 0.10 + i * 0.095], [-0.13, 0.744, 0.125 + i * 0.095], 0.0012, 4);
+  rb(DARK_M, 0, 0.6994, 0.28 - offset, 0.42, 0.08, 0.50, 0.014, { seg: 2, res: 0.12 });
+  rod(SEAM_M, [-0.201, 0.739, 0.045 - offset], [-0.201, 0.739, 0.515 - offset], 0.0032, 6);
+  rod(SEAM_M, [0.201, 0.739, 0.045 - offset], [0.201, 0.739, 0.515 - offset], 0.0032, 6);
+  rod(SEAM_M, [-0.201, 0.739, 0.515 - offset], [0.201, 0.739, 0.515 - offset], 0.0032, 6);
+  for (let i = 0; i < 4; i++) rod(SEAM_M, [-0.194, 0.740, 0.10 + i * 0.095 - offset], [-0.18, 0.740, 0.125 + i * 0.095 - offset], 0.0012, 4);
   // Low frame tubes, foot bar, fasteners, and a charge-port cap.
   for (const side of [-1, 1]) {
-    cable(SEAM_M, [[side * 0.211, 0.30, -0.17], [side * 0.211, 0.52, -0.17], [side * 0.211, 0.64, 0.05], [side * 0.211, 0.64, 0.52]], 0.002);
-    rod(FRAME_M, [side * 0.177, 0.236, frontZ + 0.11], [side * 0.177, 0.236, rearZ - 0.10], 0.010, 6, true);
-    rod(FRAME_M, [side * 0.17, 0.205, -0.06], [side * 0.17, 0.205, 0.28], 0.008, 6, true);
-    for (const z of [-0.10, 0.18, 0.43]) bolt(RIM_M, side * 0.213, 0.34, z, 'x', 0.006);
+    cable(SEAM_M, [[side * 0.201, 0.35, -0.12 - offset], [side * 0.201, 0.61, 0.19 - offset], [side * 0.201, 0.588, 0.515 - offset]], 0.002);
+    rod(FRAME_M, [side * 0.119, 0.239, frontZ + 0.10], [side * 0.119, 0.239, rearZ - 0.10], 0.008, 6, true);
+    for (const z of [0.18, 0.43]) bolt(RIM_M, side * 0.202, 0.35, z - offset, 'x', 0.006);
   }
-  cylinder(RIM_M, 0.115, 0.645, 0.02, 0.024, 0.009, { axis: 'z', seg: 8, res: 2 });
-  rod(DARK_M, [0.115, 0.645, 0.026], [0.115, 0.665, 0.026], 0.002, 4, true);
+  cylinder(RIM_M, 0.203, 0.54, 0.27 - offset, 0.024, 0.009, { axis: 'x', seg: 8, res: 2 });
+  rod(DARK_M, [0.209, 0.53, 0.27 - offset], [0.209, 0.55, 0.27 - offset], 0.002, 4, true);
   // The stacked ivory equipment bars are the source variant signature.
   const railZ = -0.28 - offset;
   for (let i = 0; i < n; i++) {
@@ -123,16 +153,16 @@ function scooterBody(row, n, frontZ, rearZ) {
   }
   if (n > 1) for (const side of [-1, 1]) rod(FRAME_M, [side * 0.116, 0.335, railZ], [side * 0.116, 0.3594 + (n - 1) * 0.05, railZ], 0.008, 6, true);
   // Rear guard, reflector sticker, and the characteristic deployed kickstand.
-  rb(IVORY_M, 0, 0.305, rearZ - 0.055, 0.16, 0.05, 0.025, 0.006, { res: 2 });
-  sticker(LABEL_M, 2, 0, 0.333, rearZ - 0.071, 0.12, 0.026, '+z');
+  rb(IVORY_M, 0, 0.337, 0.611 - offset, 0.16, 0.035, 0.014, 0.005, { res: 2 });
+  sticker(LABEL_M, 2, 0, 0.337, 0.619 - offset, 0.12, 0.026, '+z');
   rod(FRAME_M, [0.0, 0.285, 0.16 - offset], [0.20, 0.025, 0.273 - offset], 0.008, 7, true);
   rb(TIRE_M, 0.20, 0.018, 0.273 - offset, 0.026, 0.022, 0.038, 0.006, { res: 2 });
   bolt(RIM_M, 0.018, 0.285, 0.16 - offset, 'x', 0.008);
   // Short Korean maintenance label on each visible side of the same body panel.
-  sticker(LABEL_M, n + 2, 0.213, 0.50, 0.13, 0.17, 0.075, '+x');
-  sticker(LABEL_M, n + 2, -0.213, 0.50, 0.13, 0.17, 0.075, '-x');
+  sticker(LABEL_M, n + 2, 0.201, 0.48, 0.29 - offset, 0.17, 0.075, '+x');
+  sticker(LABEL_M, n + 2, -0.201, 0.48, 0.29 - offset, 0.17, 0.075, '-x');
   // A small rear latch is kept within the body envelope.
-  rb(DARK_M, 0, 0.48, rearZ - 0.075, 0.10, 0.045, 0.014, 0.004, { res: 2 });
+  rb(DARK_M, 0, 0.48, 0.582 - offset, 0.10, 0.035, 0.014, 0.004, { res: 2 });
   return { W, H, D };
 }
 
@@ -191,11 +221,13 @@ export default async function make(row) {
   if (!body) throw Error('Unknown prp185 original: ' + row.short);
   const moto = row.short.includes('touring-motorcycle');
   const n = Number(row.short.match(/-(00[123])-v1$/)[1]);
-  const frontZ = -(row.d / 2 - R), rearZ = row.d / 2 - R;
+  const radius = moto ? R : SCOOTER_R;
+  const frontZ = -(row.d / 2 - radius), rearZ = row.d / 2 - radius;
   const handleY = moto ? 0.9294 : row.h - 0.021;
-  wheel(null, frontZ, n, moto);
-  wheel(null, rearZ, n, moto);
-  steering(row, frontZ, handleY, moto);
+  wheel(null, frontZ, n, moto, radius);
+  wheel(null, rearZ, n, moto, radius);
+  if (moto) steering(row, frontZ, handleY, moto);
+  else scooterSteering(row, n, frontZ);
   if (moto) { touringBody(row, n, frontZ, rearZ); windshield(row, frontZ); }
   else scooterBody(row, n, frontZ, rearZ);
   const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
