@@ -125,7 +125,7 @@ export function blade(material, a, b, width, { arch = .15, kind = 'strap', norma
 export function petal(material, a, b, width, { normal = [0, 1, 0], arch = .07, pointed = false } = {}) {
   const d = sub(b, a), length = Math.hypot(...d), side = unit(cross(normal, d)), n = unit(cross(d, side));
   const place = (x, t, lift = 0) => add(mix(a, b, t), add(mul(side, x * width * .5), mul(n, Math.sin(t * Math.PI) * length * arch + lift)));
-  const vertices = [place(0, .51, width * .065)], uv = [.5, .51], indices = [], count = 12;
+  const vertices = [place(0, .51, width * .065)], uv = [.5, .51], indices = [], count = 16;
   for (let i = 0; i < count; i++) {
     const angle = TAU * i / count, t = .5 - .5 * Math.cos(angle);
     let x = Math.sin(angle) * (.62 + .38 * t);
@@ -175,6 +175,17 @@ export function bell(material, inside, attach, normal, radius, length, { sides =
   }
   mesh(material, vertices, indices, uv);
   if (inside !== undefined) starlet(inside, add(attach, mul(n, length * .947)), radius * .68, n, 5, .85);
+}
+
+export function stretch(parts, centre, scale) {
+  for (const part of parts) {
+    for (let i = 0; i < part.positions.length; i += 3) {
+      for (let k = 0; k < 3; k++) part.positions[i + k] = centre[k] + (part.positions[i + k] - centre[k]) * scale[k];
+      const n = unit(part.normals.slice(i, i + 3).map((v, k) => v / scale[k]));
+      for (let k = 0; k < 3; k++) part.normals[i + k] = n[k];
+    }
+    part.box = bounds(part.positions);
+  }
 }
 
 export function fitToCatalog(parts, row) {

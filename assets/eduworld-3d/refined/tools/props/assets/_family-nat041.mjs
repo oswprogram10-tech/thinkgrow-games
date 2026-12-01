@@ -158,7 +158,7 @@ async function textures() {
     }, { png: true }),
     texture(128, (u, v) => {
       const blue = tint('sky', [0.46, 0.45, 0.94]);
-      const signal = Math.abs(u - 0.5) < 0.11 * Math.sin(v * Math.PI) && v > 0.22 && v < 0.8;
+      const signal = Math.abs(u - 0.5) < 0.085 * Math.sin(v * Math.PI) && v > 0.25 && v < 0.70;
       const vein = Math.pow(Math.max(0, Math.cos((u - 0.5) * 45 + v * 9)), 18);
       const base = signal ? tint('butter', [1, 0.94, 0.5]) : blue;
       return base.map(c => c * (0.94 + v * 0.06 - vein * 0.12));
@@ -170,11 +170,11 @@ const SPECIES = [
   { key: '왕관패모', habit: 'crown', flower: tint('clay', [1.15, 0.93, 0.53]), green: [0.46, 0.74, 0.39] },
   { key: '그물무늬붓꽃', habit: 'iris', flower: tint('sky', [0.46, 0.45, 0.94]), green: [0.42, 0.70, 0.37] },
   { key: '아네모네', habit: 'anemone', flower: tint('lilac', [0.59, 0.51, 0.94]), green: [0.47, 0.76, 0.32] },
-  { key: '라넌큘러스', habit: 'ranunculus', flower: tint('peach', [1, 0.79, 0.76]), green: [0.43, 0.72, 0.30] },
+  { key: '라넌큘러스', habit: 'ranunculus', flower: tint('peach', [1.05, 0.72, 0.57]), green: [0.43, 0.72, 0.30] },
   { key: '참나리', habit: 'tiger', flower: tint('clay', [1.18, 0.81, 0.39]), green: [0.39, 0.68, 0.30] },
   { key: '아시아틱 백합', habit: 'lily', flower: tint('peach', [1, 0.85, 0.58]), green: [0.47, 0.74, 0.31] },
   { key: '글라디올러스', habit: 'gladiolus', flower: tint('blush', [0.94, 0.60, 0.88]), green: [0.48, 0.73, 0.35] },
-  { key: '프리지아', habit: 'freesia', flower: tint('butter', [1.04, 0.97, 0.46]), green: [0.50, 0.76, 0.35] },
+  { key: '프리지아', habit: 'freesia', flower: tint('butter', [1.06, 0.95, 0.36]), green: [0.50, 0.76, 0.35] },
   { key: '크로코스미아', habit: 'crocosmia', flower: tint('clay', [1.16, 0.72, 0.31]), green: [0.42, 0.72, 0.30] },
   { key: '칸나', habit: 'canna', flower: tint('peach', [1, 0.66, 0.45]), green: [0.45, 0.72, 0.32] }
 ];
@@ -245,28 +245,29 @@ export default async function make(row) {
       }
     }
   } else if (spec.habit === 'iris') {
-    basal(10, 0.22, 0.027, 0.62, 0.11);
+    basal(12, 0.24, 0.040, 0.48, 0.11);
     for (const [i, base] of positions(3, spread ? 0.23 : 0.16).entries()) {
-      const center = add(base, [0.03 * (i - 1), [0.56, 0.74, 0.64][i], 0]); stem(base, center, 0.009);
+      const center = add(base, [0.03 * (i - 1), [0.43, 0.59, 0.51][i], 0]); stem(base, center, 0.009);
       for (let j = 0; j < 3; j++) {
         const a = turn + j * TAU / 3;
-        petal(center, [0, 1, 0], a, 0.23, 0.145, -0.13, 7, { curl: 0.045 });
-        petal(add(center, [0, 0.012, 0]), [0, 1, 0], a + 0.35, 0.115, 0.085, 0.21, j % 2 ? 4 : 3, { curl: 0.035 });
+        petal(center, [0, 1, 0], a, 0.245, 0.205, -0.19, 7, { curl: 0.07 });
+        petal(add(center, [0, 0.012, 0]), [0, 1, 0], a + 0.35, 0.13, 0.12, 0.23, j % 2 ? 4 : 3, { curl: 0.035 });
       }
       leaf(add(center, [0, -0.17, 0]), turn + i, 0.11, 0.031, 0.23, 1);
     }
   } else if (spec.habit === 'anemone' || spec.habit === 'ranunculus') {
     const ranunculus = spec.habit === 'ranunculus';
-    for (let j = 0; j < 10; j++) {
+    for (let j = 0; j < 6; j++) {
       const angle = turn + j * 2.39996;
-      leaf([Math.cos(angle) * 0.10, 0.025 + (j % 3) * 0.04, Math.sin(angle) * 0.10], angle, 0.27, ranunculus ? 0.15 : 0.17, 0.11, j % 3 === 0 ? 1 : 0, { lobes: ranunculus ? 6 : 8 });
+      const root = [Math.cos(angle) * 0.10, 0.025 + (j % 3) * 0.05, Math.sin(angle) * 0.10];
+      for (let lobe = -1; lobe <= 1; lobe++) leaf(root, angle + lobe * 0.68, (lobe ? 0.19 : 0.25), ranunculus ? 0.105 : 0.12, 0.11, j % 3 === 0 ? 1 : 0, { steps: 3, lobes: ranunculus ? 4 : 6 });
     }
     for (const [i, base] of positions(3, spread ? 0.21 : 0.16).entries()) {
-      const center = add(base, [0, (ranunculus ? [0.56, 0.77, 0.63] : [0.50, 0.67, 0.57])[i], 0]);
+      const center = add(base, [0, (ranunculus ? [0.42, 0.62, 0.48] : [0.50, 0.67, 0.57])[i], 0]);
       stem(base, center, 0.009);
       if (ranunculus) {
-        for (let ring = 0; ring < 4; ring++) bloom(add(center, [0, ring * 0.035, 0]), [0.08, 1, 0.15], [0.225, 0.18, 0.12, 0.065][ring], [8, 7, 5, 3][ring], ring % 2 ? 4 : 3, { width: 1.02, lift: [0.65, 0.8, 0.95, 1][ring], phase: ring * 0.48 });
-        disk(add(center, [0, 0.12, 0]), 0.023, 4);
+        for (let ring = 0; ring < 4; ring++) bloom(add(center, [0, [0, 0.075, 0.145, 0.20][ring], 0]), [0.08, 1, 0.15], [0.225, 0.18, 0.125, 0.065][ring], [7, 6, 5, 3][ring], ring % 2 ? 4 : 3, { width: 1.25, lift: [1, 0.9, 0.8, 0.7][ring], curl: 0.018, phase: ring * 0.48 });
+        disk(add(center, [0, 0.238, 0]), 0.023, 4);
       } else {
         bloom(center, [0.1, 1, 0.2], 0.205, 11, i === 0 ? 4 : 3, { width: 0.43, lift: 0.09, phase: i * 0.3 });
         disk(add(center, [0, 0.012, 0]), 0.044);
@@ -292,7 +293,7 @@ export default async function make(row) {
     }
   } else if (spec.habit === 'gladiolus') {
     basal(spread ? 12 : 10, 0.36, 0.048, 0.82, 0.13);
-    for (const [i, base] of positions(spread ? 3 : 2, 0.19).entries()) {
+    for (const [i, base] of positions(spread ? 3 : 2, 0.23).entries()) {
       const height = [1.12, 0.94, 1.03][i], top = add(base, [i === 1 ? 0.11 : -0.045, height, -0.025]);
       stem(base, top, 0.011);
       const count = spread ? 4 : 5;
@@ -300,7 +301,7 @@ export default async function make(row) {
         const t = 0.45 + j * (0.40 / (count - 1)), origin = mix(base, top, t);
         const side = (j % 2 ? -1 : 1), c = add(origin, [side * 0.065, 0.005, 0.065]);
         tube(2, origin, c, 0.006);
-        bloom(c, [side * 0.35, 0.50, 1], 0.13 - j * 0.006, 6, j % 3 === 0 ? 4 : 3, { steps: 4, width: 0.88, lift: 0.38, phase: j * 0.14 });
+        bloom(c, [side * 0.35, 0.50, 1], 0.13 - j * 0.006, 6, j % 3 === 0 ? 4 : 3, { steps: j >= 2 ? 3 : 4, width: 0.88, lift: 0.38, phase: j * 0.14 });
         bud(5, add(c, [0, 0.006, 0.018]), [0.014, 0.009, 0.012], 4);
       }
       for (let j = 0; j < 2; j++) bud(1, mix(base, top, 0.91 + j * 0.07), [0.022, 0.042 - j * 0.012, 0.022], 5);
@@ -319,12 +320,13 @@ export default async function make(row) {
         tube(2, previous, node, 0.0065, 0.005); previous = node;
         const center = add(node, [0, -0.045, j % 2 ? -0.035 : 0.035]);
         tube(2, node, center, 0.0045);
-        bloom(center, crocosmia ? [0.65, 0.05, 0.75] : [0.05, 0.55, 1], crocosmia ? 0.085 : 0.096, 6, j % 3 === 0 ? 4 : 3, { steps: 4, width: crocosmia ? 0.54 : 0.84, lift: 0.42, phase: i * 0.8 });
+        bloom(center, crocosmia ? [0.65, 0.05, 0.75] : [0.05, 0.55, 1], crocosmia ? 0.085 : 0.096, 6, j % 3 === 0 ? 4 : 3, { steps: j % 2 ? 3 : 4, width: crocosmia ? 0.54 : 0.84, lift: 0.42, phase: i * 0.8 });
         bud(5, add(center, [0, 0.003, 0.013]), [0.013, 0.012, 0.012], 4);
       }
       const tip = add(previous, mul(direction, 0.06)); tube(2, previous, tip, 0.004); bud(4, tip, [0.017, 0.028, 0.017], 5);
     }
   } else if (spec.habit === 'canna') {
+    basal(4, 0.36, 0.25, 0.15, 0.09);
     for (const [i, base] of positions(spread ? 3 : 2, 0.15).entries()) {
       const top = add(base, [i * 0.02, [0.86, 1.04, 0.77][i], -i * 0.025]); stem(base, top, 0.018);
       for (let j = 0; j < 4; j++) leaf(mix(base, top, 0.04 + j * 0.125), turn + j * 2.7 + i * 1.1, 0.38 - j * 0.024, 0.26 - j * 0.015, 0.14, j % 3 === 0 ? 1 : 0, { round: 0.65, cup: 0.035 });
@@ -340,5 +342,5 @@ export default async function make(row) {
   fit(row, start);
   const points = allParts().slice(start).reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 2500) throw Error(`nat041 point budget: ${row.short} has ${points}`);
-  return { materials, textures: await textures(), bake: { strength: 0.24, far: Math.min(0.10, row.h * 0.15), rays: 24 } };
+  return { materials, textures: await textures(), bake: { strength: 0.16, far: Math.min(0.10, row.h * 0.15), rays: 24 } };
 }

@@ -2,7 +2,7 @@
 // Geometry stays opaque and matte; two identical 128px maps serve the family.
 import { allParts, texture } from '../../kit.mjs';
 import { PALETTE as P } from '../../style.mjs';
-import { TAU, add, sub, mul, mix, unit, seeded, frame, oval, stem, blade, petal, starlet, bell, fitToCatalog } from './_family-nat040-geometry.mjs';
+import { TAU, add, mul, mix, unit, seeded, frame, oval, stem, blade, petal, starlet, bell, stretch, fitToCatalog } from './_family-nat040-geometry.mjs';
 
 const M = { stem: 0, leaf: 1, fresh: 2, flower: 3, alternate: 4, pollen: 5, throat: 6, ivory: 7 };
 // Keep the shared palette's hue, restoring natural pigment chroma before
@@ -22,7 +22,7 @@ const SPECIES = [
   { key: 'muscari', match: '무스카리', green: mix(P.teal, P.sage, .48), gs: 3.7, gv: .77, flower: mix(P.navy, P.lilac, .35), fs: 3.5, fv: .96 },
   { key: 'allium', match: '알리움', green: mix(P.teal, P.sage, .84), gs: 3.4, gv: .77, flower: mix(P.lilac, P.blush, .18), fs: 3.9, fv: .96 },
   { key: 'snowdrop', match: '스노드롭', green: mix(P.teal, P.sage, .52), gs: 3.7, gv: .71, flower: P.ivory, fs: 1.0, fv: 1 },
-  { key: 'scilla', match: '시베리아무릇', green: mix(P.teal, P.sage, .92), gs: 3.6, gv: .75, flower: mix(P.sky, P.lilac, .65), fs: 4.1, fv: .97 },
+  { key: 'scilla', match: '시베리아무릇', green: mix(P.teal, P.sage, .92), gs: 3.6, gv: .75, flower: mix(P.sky, P.lilac, .25), fs: 4.1, fv: .94 },
   { key: 'chionodoxa', match: '키오노독사', green: mix(P.teal, P.sage, .69), gs: 3.8, gv: .76, flower: mix(P.sky, P.lilac, .4), fs: 4.4, fv: .98 },
   { key: 'fritillaria', match: '왕관패모', green: mix(P.teal, P.sage, .93), gs: 3.2, gv: .81, flower: mix(P.peach, P.butter, .15), fs: 2.8, fv: .98 },
 ];
@@ -40,7 +40,7 @@ function maps() {
     texture(128, (u, v) => {
       const striae = Math.sin((u - .5) * (25 + 16 * v)) ** 12;
       const dots = Math.max(0, Math.sin(u * 113 + v * 69) * Math.sin(v * 121 - u * 93)) ** 12;
-      const value = 239 + Math.sin(v * Math.PI) * 10 - striae * 10 - dots * 5;
+      const value = 239 + Math.sin(v * Math.PI) * 10 - striae * 6 - dots * 4;
       return [value, value, value];
     }),
   ]);
@@ -74,13 +74,17 @@ function layout(random, wide, count, kind) {
   });
 }
 
-function foliage(random, count, { kind = 'strap', width = .085, reach = .48, rise = .36, arch = .16, centre = [0, .012, 0], phase = 0 } = {}) {
+function foliage(random, count, { kind = 'strap', width = .085, reach = .48, rise = .36, arch = .16, centre = [0, .012, 0], phase = 0, stripe = false } = {}) {
   for (let i = 0; i < count; i++) {
     const a = phase + i * 2.399963 + (random() - .5) * .25;
     const r = reach * (.78 + random() * .25), lift = rise * (.69 + random() * .38);
     const root = add(centre, [Math.cos(a) * .027, .002 * (i % 3), Math.sin(a) * .027]);
     const tip = add(centre, [Math.cos(a) * r, lift, Math.sin(a) * r]);
-    blade(i % 4 ? M.leaf : M.fresh, root, tip, width * (.82 + random() * .27), { kind, arch: arch + (i % 3) * .015 });
+    const leaf = blade(i % 4 ? M.leaf : M.fresh, root, tip, width * (.82 + random() * .27), { kind, arch: arch + (i % 3) * .015 });
+    if (stripe) {
+      const ridge = [root, ...[2, 6, 10, 14].map(v => leaf.positions.slice(v * 3, v * 3 + 3)), tip].map(p => add(p, [0, .0015, 0]));
+      stem(ridge, .00145, M.ivory, 3);
+    }
   }
 }
 
@@ -105,7 +109,7 @@ function cup(c, normal, radius, height, { crocus = false, phase = 0 } = {}) {
     petal(outer ? M.flower : M.alternate, base, tip, radius * (crocus ? 1.10 : 1.16), { normal: add(mul(radial, -.6), mul(n, .65)), arch: .055 });
   }
   oval(M.throat, add(c, mul(n, .026)), [radius * .25, .018, radius * .25], 6);
-  pollen(add(c, mul(n, .025)), n, radius * .75, crocus ? 3 : 4);
+  pollen(add(c, mul(n, crocus ? height * .38 : .025)), n, radius * .75, crocus ? 3 : 4);
 }
 
 function openFlower(c, normal, radius, { pointed = false, eye = false, phase = 0, daffodil = false } = {}) {
@@ -120,8 +124,8 @@ function openFlower(c, normal, radius, { pointed = false, eye = false, phase = 0
     bell(M.pollen, M.throat, add(c, mul(n, -.006)), n, radius * .31, radius * .59, { sides: 8, flare: .35 });
     pollen(add(c, mul(n, radius * .46)), n, radius * .15, 3);
   } else {
-    if (eye) starlet(M.ivory, add(c, mul(n, .006)), radius * .37, n, 6, .53, phase);
-    oval(M.pollen, add(c, mul(n, .013)), [radius * .14, radius * .10, radius * .14], 6, 2, n);
+    if (eye) starlet(M.ivory, add(c, mul(n, .025)), radius * .37, n, 6, .53, phase);
+    oval(M.pollen, add(c, mul(n, eye ? .037 : .013)), [radius * .14, radius * .10, radius * .14], 6, 2, n);
     if (pointed) pollen(add(c, mul(n, .012)), n, radius * .25, 3);
   }
 }
@@ -157,18 +161,18 @@ function hyacinths(random, wide) {
       const centre = mix(base, top, t), radius = .062 * (1 - .36 * j / levels);
       const offset = [Math.cos(a) * .045, -.01, Math.sin(a) * .045];
       const at = add(centre, offset), n = unit([Math.cos(a), -.35, Math.sin(a)]);
-      bell((j + k) % 4 ? M.flower : M.alternate, M.throat, at, n, radius, .075, { small: true, sides: 6 });
+      bell((j + k) % 4 ? M.flower : M.alternate, M.throat, add(at, mul(n, -.035)), n, radius, .110, { small: true, sides: 6 });
     }
     oval(M.alternate, add(top, [0, -.025, 0]), [.035, .046, .035], 6);
   }
 }
 
 function crocuses(random, wide) {
-  foliage(random, wide ? 17 : 14, { kind: 'grass', width: .025, rise: .35, reach: .43, arch: .12 });
+  foliage(random, wide ? 17 : 14, { kind: 'grass', width: .025, rise: .35, reach: .43, arch: .12, stripe: true });
   for (const s of layout(random, wide, 4, 'low')) {
     const c = [s.top[0], .11 + s.top[1] * .15, s.top[2]], n = unit([Math.cos(s.angle) * .18, 1, Math.sin(s.angle) * .18]);
     stem([s.root, c], .011, M.fresh);
-    cup(c, n, .215, .32, { crocus: true, phase: s.angle });
+    cup(c, n, .24, .25, { crocus: true, phase: s.angle });
   }
 }
 
@@ -194,13 +198,17 @@ function alliums(random, wide) {
   for (const s of layout(random, wide, 3, 'globe')) {
     const c = [s.top[0], s.top[1], s.top[2]], radius = .126 * (.93 + random() * .13);
     stem([s.root, mix(s.root, c, .52), c], .012);
+    const headStart = allParts().length;
     oval(M.alternate, c, [radius * .67, radius * .67, radius * .67], 8, 4);
     for (let i = 0; i < 34; i++) {
       const y = 1 - 2 * (i + .5) / 34, a = i * 2.399963 + s.angle, r = Math.sqrt(1 - y * y), n = [Math.cos(a) * r, y, Math.sin(a) * r];
       const p = add(c, mul(n, radius));
       starlet(i % 3 ? M.flower : M.alternate, p, radius * .34, n, 6, .64, a);
     }
-    oval(M.fresh, add(c, [0, -radius * .87, 0]), [.029, .020, .029], 5, 2);
+    // Compensate for this catalog's exceptionally broad, low bounding box;
+    // the flowers remain spherical after the final whole-plant fit.
+    stretch(allParts().slice(headStart), c, [1, 1.55, 1]);
+    oval(M.fresh, add(c, [0, -radius * .87 * 1.55, 0]), [.029, .020, .029], 5, 2);
   }
 }
 
@@ -259,9 +267,9 @@ function fritillaria(random) {
       foliage(random, level === 0 ? 5 : 4, { centre: at, phase: level * .75 + j, kind: 'lance', width: .095 - level * .009, rise: .07 + level * .025, reach: .29 - level * .035, arch: .09 });
     }
     for (let i = 0; i < 5; i++) {
-      const a = i * TAU / 5 + j * .65, at = add(crown, [Math.cos(a) * .085, -.014, Math.sin(a) * .085]);
+      const a = i * TAU / 5 + j * .65, at = add(crown, [Math.cos(a) * .096, -.014, Math.sin(a) * .096]);
       stem([crown, at], .006);
-      bell(i % 3 ? M.flower : M.alternate, M.throat, at, [Math.cos(a) * .20, -1, Math.sin(a) * .20], .075, .15, { sides: 8, flare: .3 });
+      bell(i % 3 ? M.flower : M.alternate, M.throat, at, [Math.cos(a) * .20, -1, Math.sin(a) * .20], .059, .16, { sides: 8, flare: .3 });
     }
     for (let i = 0; i < 7; i++) {
       const a = i * 2.399963 + j, at = add(crown, [0, .025, 0]);
