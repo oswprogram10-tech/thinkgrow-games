@@ -30,11 +30,11 @@ function random(seed) {
 }
 
 const SPECIES = {
-  chinensis: { korean: '향나무', colour: multiply(PALETTE.sage, [0.48, 0.70, 0.42]), levels: 5, arms: 4, bottom: 0.20, spread: 0.74, puff: [0.27, 0.082, 0.25], texture: 0, habit: 'cloud', bark: 'oak' },
-  rigida: { korean: '노간주나무', colour: multiply(PALETTE.sage, [0.66, 0.75, 0.35]), levels: 6, arms: 3, bottom: 0.19, spread: 0.73, puff: [0.22, 0.086, 0.20], texture: 1, habit: 'needle', bark: 'walnut' },
+  chinensis: { korean: '향나무', colour: multiply(PALETTE.sage, [0.48, 0.70, 0.42]), levels: 5, arms: 4, bottom: 0.20, spread: 0.69, puff: [0.27, 0.063, 0.25], texture: 0, habit: 'cloud', bark: 'oak' },
+  rigida: { korean: '노간주나무', colour: multiply(PALETTE.sage, [0.66, 0.75, 0.35]), levels: 6, arms: 3, bottom: 0.19, spread: 0.70, puff: [0.23, 0.075, 0.19], texture: 1, habit: 'needle', bark: 'walnut' },
   communis: { korean: '두송', colour: multiply(PALETTE.sage, [0.39, 0.68, 0.46]), levels: 4, arms: 4, bottom: 0.16, spread: 0.79, puff: [0.28, 0.105, 0.25], texture: 1, habit: 'spreading', bark: 'oak' },
   virginiana: { korean: '연필향나무', colour: multiply(PALETTE.teal, [0.53, 0.72, 0.41]), levels: 7, arms: 3, bottom: 0.15, spread: 0.76, puff: [0.24, 0.064, 0.22], texture: 0, habit: 'spire', bark: 'walnut' },
-  scopulorum: { korean: '록키산향나무', colour: multiply(PALETTE.teal, [0.49, 0.77, 0.59]), levels: 7, arms: 3, bottom: 0.17, spread: 0.74, puff: [0.23, 0.069, 0.22], texture: 0, habit: 'upright', bark: 'oak' },
+  scopulorum: { korean: '록키산향나무', colour: multiply(PALETTE.teal, [0.49, 0.80, 0.55]), levels: 7, arms: 3, bottom: 0.17, spread: 0.74, puff: [0.23, 0.069, 0.22], texture: 0, habit: 'upright', bark: 'oak' },
 };
 
 function bounds(part) {
@@ -110,14 +110,38 @@ function branch(material, path, radii, segments = 7) {
   return register(material, P, N, U, I);
 }
 
+// A closed, soft lance / scale fan, only sixteen points, never an alpha card.
+function shoot(material, start, end, width, thickness) {
+  const direction = normalize(sub(end, start));
+  const right = normalize(cross(direction, Math.abs(direction[1]) > 0.92 ? [1, 0, 0] : [0, 1, 0]));
+  const front = normalize(cross(right, direction));
+  const P = [...start], N = scale(direction, -1), U = [0.5, 0], I = [];
+  for (const t of [0.29, 0.64]) for (let i = 0; i <= 6; i++) {
+    const angle = TAU * i / 6, radius = t < 0.5 ? 0.87 : 0.70;
+    const offset = add(scale(right, Math.cos(angle) * width * radius), scale(front, Math.sin(angle) * thickness * radius));
+    P.push(...add(mix(start, end, t), offset));
+    N.push(...normalize(add(add(scale(right, Math.cos(angle) / width), scale(front, Math.sin(angle) / thickness)), scale(direction, (t - 0.47) / width))));
+    U.push(i / 6, t);
+  }
+  const tip = P.length / 3;
+  P.push(...end); N.push(...direction); U.push(0.5, 1);
+  for (let i = 0; i < 6; i++) {
+    I.push(0, i + 1, i + 2);
+    const a = 1 + i, b = a + 7;
+    I.push(a, b, a + 1, a + 1, b, b + 1);
+    I.push(b, tip, b + 1);
+  }
+  return register(material, P, N, U, I);
+}
+
 let sharedTextures;
 async function textures() {
   if (!sharedTextures) sharedTextures = Promise.all([
     texture(128, (u, v) => {
-      const columns = u * 13, stagger = Math.floor(v * 16) % 2 * 0.5;
-      const x = ((columns + stagger) % 1) - 0.5, y = (v * 16) % 1;
-      const scaleVein = Math.exp(-Math.pow(x * 9, 2)) * Math.sin(y * Math.PI) * 0.08;
-      const edge = Math.pow(Math.abs(x) * 2, 6) * 0.07;
+      const columns = u * 11, stagger = Math.floor(v * 12) % 2 * 0.5;
+      const x = ((columns + stagger) % 1) - 0.5, y = (v * 12) % 1;
+      const scaleVein = Math.max(0, 1 - Math.abs(Math.abs(x) - (1 - y) * 0.34) * 21) * 0.065;
+      const edge = Math.pow(Math.abs(x) * 2, 6) * 0.045;
       return multiply(PALETTE.white, 0.89 + scaleVein - edge + (fbm(u, v, 8, 107) - 0.5) * 0.055);
     }),
     texture(128, (u, v) => {
@@ -129,7 +153,7 @@ async function textures() {
     texture(128, (u, v) => {
       const warp = (fbm(u, v, 4, 117) - 0.5) * 0.065;
       const ridge = Math.sin((u + warp) * TAU * 14 + Math.sin(v * TAU * 2) * 0.35) * 0.5 + 0.5;
-      const bark = mix(WOODS.walnut.base, WOODS.oak.base, 0.12);
+      const bark = mix(WOODS.walnut.base, WOODS.oak.base, 0.38);
       return multiply(bark, 0.94 - Math.pow(ridge, 9) * 0.24 + (fbm(u, v, 12, 18) - 0.5) * 0.10);
     }),
   ]);
@@ -186,11 +210,16 @@ export default async function make(row) {
   const armCount = look.arms;
   for (let level = 0; level < levels; level++) {
     const t = level / levels, y = look.bottom + t * (0.91 - look.bottom);
-    const radius = look.spread * Math.pow(1 - t, look.habit === 'cloud' ? 0.42 : look.habit === 'spreading' ? 0.78 : 0.87);
-    const size = 1 - t * 0.69;
+    const crownProfile = look.habit === 'cloud' ? 0.94 - t * 0.19 + Math.sin(t * Math.PI) * 0.12
+      : look.habit === 'needle' ? 0.92 - t * 0.27 + Math.sin(t * Math.PI) * 0.12
+      : Math.pow(1 - t, look.habit === 'spreading' ? 0.49 : 0.73);
+    const radius = look.spread * crownProfile;
+    const size = 1 - t * (look.habit === 'cloud' ? 0.36 : look.habit === 'needle' ? 0.43 : 0.59);
     const origin = trunkAt(y - 0.045);
     const core = add(trunkAt(y + 0.018), at(0.01, 0, -0.015));
-    foliage(level % 2 ? DEEP : LEAF, core, [W * look.puff[0] * size * 0.95, H * look.puff[1] * size, D * look.puff[2] * size * 0.95], phase + level, 1);
+    const cushionAspect = look.habit === 'cloud' ? 0.59 : look.habit === 'needle' ? 0.78 : look.habit === 'spreading' ? 0.67 : look.habit === 'spire' ? 0.52 : 0.61;
+    const puffHeight = Math.min(H * look.puff[1], W * look.puff[0] * cushionAspect);
+    foliage(level % 2 ? DEEP : LEAF, core, [W * look.puff[0] * size * 0.95, puffHeight * size, D * look.puff[2] * size * 0.95], phase + level, 1);
     for (let arm = 0; arm < armCount; arm++) {
       const angle = phase + arm * TAU / armCount + level * (species === 'rigida' ? 1.91 : 2.399963) + (rng() - 0.5) * 0.35;
       const stretch = radius * (0.89 + rng() * 0.20), lift = (rng() - 0.35) * 0.035;
@@ -199,16 +228,22 @@ export default async function make(row) {
       const middle = mix(origin, end, 0.56); middle[1] -= H * (look.habit === 'cloud' ? 0.015 : 0.027);
       branch(BARK, [origin, middle, end], [H * 0.0085 * size, H * 0.0048 * size, H * 0.0016], 5);
       const puffSize = size * (0.88 + rng() * 0.24);
-      const radii = [W * look.puff[0] * puffSize, H * look.puff[1] * puffSize, D * look.puff[2] * puffSize];
+      const radii = [W * look.puff[0] * puffSize, puffHeight * puffSize, D * look.puff[2] * puffSize];
       foliage(chooseLeaf(), end, radii, phase + level + arm * 2.1, 1, look.habit === 'needle' ? 0.14 : 0);
       for (const sign of [-1, 1]) {
-        const sideAngle = angle + sign * 0.85;
-        const shoulder = add(mix(middle, end, 0.70), at(Math.cos(sideAngle) * look.puff[0] * puffSize * 0.50, 0.022 * size, Math.sin(sideAngle) * look.puff[2] * puffSize * 0.50));
-        foliage(chooseLeaf(), shoulder, [radii[0] * 0.69, radii[1] * (look.habit === 'needle' ? 1.13 : 0.84), radii[2] * 0.70], phase + arm + sign, 0, sign * 0.16);
+        const sideAngle = angle + sign * 1.30;
+        const shoulder = add(mix(middle, end, 0.91), at(Math.cos(sideAngle) * look.puff[0] * puffSize * 0.77, 0.020 * size, Math.sin(sideAngle) * look.puff[2] * puffSize * 0.77));
+        foliage(chooseLeaf(), shoulder, [radii[0] * 0.66, radii[1] * (look.habit === 'needle' ? 1.13 : 0.84), radii[2] * 0.67], phase + arm + sign, 0, sign * 0.16);
+        if (sign > 0) branch(BARK, [middle, shoulder], [H * 0.0038 * size, H * 0.0013], 5);
       }
-      if ((arm + level) % 2 === 0) {
-        const tipCentre = add(end, at(Math.cos(angle) * 0.035 * size, 0.065 * size, Math.sin(angle) * 0.035 * size));
-        foliage(TIP, tipCentre, [radii[0] * 0.28, H * (look.habit === 'needle' ? 0.066 : 0.049) * size, radii[2] * 0.28], angle, 0, 0.17);
+      const shootCount = look.habit === 'cloud' ? ((arm + level) % 2 === 0 ? 1 : 0) : 2;
+      for (let tip = 0; tip < shootCount; tip++) {
+        const needle = look.habit === 'needle', spire = look.habit === 'spire';
+        const tipAngle = angle + (tip ? 0.42 : -0.36);
+        const start = add(end, at(Math.cos(tipAngle) * 0.07 * size, (needle ? -0.010 : 0.018) * size, Math.sin(tipAngle) * 0.07 * size));
+        const finish = add(start, at(Math.cos(tipAngle) * (needle ? 0.13 : 0.065) * size, (needle ? -0.058 : spire ? 0.067 : 0.048) * size, Math.sin(tipAngle) * (needle ? 0.13 : 0.065) * size));
+        const width = H * (needle ? 0.007 : spire ? 0.011 : look.habit === 'upright' ? 0.014 : 0.012) * size;
+        shoot(tip ? LIGHT : TIP, start, finish, width, width * (needle ? 0.72 : 0.34));
       }
       if (level < 2 && arm === 1) {
         const fruitPosition = add(end, at(0.04, -0.025, 0.13));
@@ -216,9 +251,18 @@ export default async function make(row) {
       }
     }
   }
-  const leader = trunkAt(0.955);
-  foliage(LIGHT, leader, [W * 0.105, H * 0.054, D * 0.10], phase, 1, 0.06);
-  foliage(TIP, add(leader, at(-0.025, 0.038, 0.015)), [W * 0.045, H * 0.038, D * 0.038], phase, 0, -0.13);
+  const broadTop = look.habit === 'cloud' || look.habit === 'needle';
+  const leader = trunkAt(broadTop ? 0.93 : 0.955);
+  foliage(LIGHT, leader, [W * (broadTop ? 0.24 : 0.10), H * (broadTop ? 0.045 : 0.046), D * (broadTop ? 0.21 : 0.10)], phase, 1, 0.06);
+  if (broadTop) for (const side of [-1, 1]) {
+    const tipAt = add(leader, at(side * 0.14, 0.020, side * 0.025));
+    foliage(side > 0 ? TIP : LEAF, tipAt, [W * 0.13, H * 0.038, D * 0.13], phase, 0, side * -0.17);
+  } else for (let tip = 0; tip < 3; tip++) {
+    const angle = phase + tip * TAU / 3;
+    const start = add(leader, at(Math.cos(angle) * 0.045, 0.010, Math.sin(angle) * 0.045));
+    const finish = add(start, at(Math.cos(angle) * 0.037, tip === 0 ? 0.069 : 0.047, Math.sin(angle) * 0.037));
+    shoot(tip ? LEAF : TIP, start, finish, H * 0.010, H * 0.004);
+  }
 
   fit(row, firstPart);
   const leaf = look.colour;

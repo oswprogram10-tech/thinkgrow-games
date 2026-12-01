@@ -238,12 +238,13 @@ export default async function make(row) {
   const H = row.h / (Math.max(row.w, row.d) / 2), phase = rng() * TAU, tiers = p.tiers + (expanded ? 1 : 0), candidates = [];
   const lean = expanded ? 0.038 : 0.017;
   const trunk = t => [Math.sin(t * 3.7 + phase) * lean * t, t * H, Math.sin(t * 4.9) * lean * t];
-  const trunkRadii = p.type === 'feather' ? [0.130, 0.086, 0.058, 0.040, 0.027, 0.014, 0.0035] : [0.087, 0.066, 0.046, 0.034, 0.022, 0.012, 0.0035];
+  const trunkRadii = p.type === 'feather' ? [0.155, 0.105, 0.065, 0.040, 0.027, 0.014, 0.0035] : [0.093, 0.070, 0.046, 0.034, 0.022, 0.012, 0.0035];
   stem(4, [0, 0.035, 0.12, 0.33, 0.60, 0.83, 0.98].map(trunk), trunkRadii, 9);
   // Grounded, rounded root fingers preserve the visible root flare in the originals.
   for (let i = 0; i < 5; i++) {
-    const a = phase + i * TAU / 5 + rng() * 0.22, reach = (p.type === 'feather' ? 0.20 : 0.15) * (0.90 + rng() * 0.24);
-    stem(4, [[0, 0.12, 0], [Math.cos(a) * reach * 0.55, 0.033, Math.sin(a) * reach * 0.55], [Math.cos(a) * reach, 0.009, Math.sin(a) * reach]], [0.044, 0.025, 0.008], 5);
+    const a = phase + i * TAU / 5 + rng() * 0.22, reach = (p.type === 'feather' ? 0.25 : 0.17) * (0.90 + rng() * 0.24);
+    const rootRadius = p.type === 'feather' ? 0.062 : 0.047;
+    stem(4, [[0, p.type === 'feather' ? 0.16 : 0.12, 0], [Math.cos(a) * reach * 0.55, 0.033, Math.sin(a) * reach * 0.55], [Math.cos(a) * reach, 0.009, Math.sin(a) * reach]], [rootRadius, 0.026, 0.008], 5);
   }
   for (let tier = 0; tier < tiers; tier++) {
     const t = tier / (tiers - 1), ht = 0.17 + t * 0.70, origin = trunk(ht);
@@ -274,15 +275,16 @@ export default async function make(row) {
       if (tier < tiers - 2 && (arm + tier) % 3 === 0) candidates.push({ at: at(reach * 0.73, fan * 0.45, rise - droop * 0.3 + thick * 0.63), rank: rng() });
     }
   }
-  // Leafy leaders have visible rounded growth buds instead of a bare spike at the top.
+  // Overlapping upright shoots make a soft continuous leader rather than a stack of foliage beads.
   const terminalCount = p.type === 'rosette' ? 5 : 4;
   for (let i = 0; i < terminalCount; i++) {
-    const a = phase + i * 2.39996, center = trunk(0.90 + i * (p.type === 'rosette' ? 0.012 : 0.023));
-    center[0] += Math.cos(a) * (p.type === 'rosette' ? 0.10 : 0.030); center[2] += Math.sin(a) * (p.type === 'rosette' ? 0.10 : 0.030);
-    clump(i % 2 ? 0 : 3, center, [p.type === 'rosette' ? 0.15 : 0.12 - i * 0.022, p.type === 'rosette' ? 0.09 : 0.054, p.type === 'rosette' ? 0.065 : 0.064 - i * 0.010], a, { segments: 8, rings: 3, patch: p.patch, pitch: p.type === 'pendant' ? -0.20 : 0.20 });
-    spray(p, center, a, p.type === 'rosette' ? 0.10 : 0.12 - i * 0.014);
+    const a = phase + i * 2.39996, center = trunk(0.90 + i * (p.type === 'rosette' ? 0.012 : 0.022));
+    const offset = p.type === 'rosette' ? 0.10 : 0.018 * (1 - i / terminalCount);
+    center[0] += Math.cos(a) * offset; center[2] += Math.sin(a) * offset;
+    clump(i % 2 ? 0 : 3, center, [p.type === 'rosette' ? 0.15 : 0.105 - i * 0.020, p.type === 'rosette' ? 0.09 : H * (0.031 - i * 0.002), p.type === 'rosette' ? 0.065 : 0.074 - i * 0.013], a, { segments: 8, rings: 3, patch: p.patch, pitch: p.type === 'pendant' ? -0.10 : 0.12 });
+    spray(p, center, a, p.type === 'rosette' ? 0.10 : 0.095 - i * 0.012);
   }
-  clump(3, trunk(0.983), [0.023, H * 0.017, 0.022], phase, { segments: 6, rings: 3, patch: p.patch });
+  clump(3, trunk(0.981), [0.027, H * 0.019, 0.025], phase, { segments: 6, rings: 3, patch: p.patch });
   candidates.sort((a, b) => a.rank - b.rank);
   for (const [i, candidate] of candidates.slice(0, p.cones + (expanded ? 1 : 0)).entries()) cone(candidate.at, p.cone[0], p.cone[1], phase + i, p.type === 'rosette');
   fit(allParts().slice(start), row);

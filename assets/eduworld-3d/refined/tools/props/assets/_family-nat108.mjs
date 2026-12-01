@@ -51,11 +51,11 @@ function bounds(p) {
 
 // A rounded, feathery fir spray: a closed flattened loft, gently scalloped in plan.
 function spray(material, origin, angle, length, width, thickness, rise, phase, small = false) {
-  const sections = small ? [0.22, 0.50, 0.78] : [0.13, 0.31, 0.50, 0.70, 0.87];
+  const sections = small ? [0.22, 0.50, 0.78] : [0.10, 0.23, 0.36, 0.49, 0.62, 0.76, 0.90];
   const seg = small ? 6 : 8, P = [], U = [], I = [];
   const forward = [Math.sin(angle), 0, Math.cos(angle)], side = [Math.cos(angle), 0, -Math.sin(angle)];
   const point = (t, theta = 0, radius = 0) => {
-    const scallop = 1 + 0.09 * Math.sin(t * Math.PI * 6 + phase);
+    const scallop = 1 + (small ? 0.12 : 0.24) * Math.sin(t * Math.PI * 7 + phase * 0.20);
     const p = add(origin, times(forward, t * length));
     const lateral = Math.cos(theta) * width * radius * scallop;
     p[0] += side[0] * lateral; p[2] += side[2] * lateral;
@@ -64,7 +64,7 @@ function spray(material, origin, angle, length, width, thickness, rise, phase, s
   };
   P.push(...point(0)); U.push(0.5, 0);
   for (const t of sections) {
-    const r = Math.pow(Math.sin(t * Math.PI), 0.66) * (0.76 + t * 0.31);
+      const r = Math.pow(Math.sin(t * Math.PI), 0.56) * (0.87 + t * 0.12);
     for (let j = 0; j < seg; j++) {
       const a = j / seg * TAU;
       P.push(...point(t, a, r));
@@ -136,9 +136,9 @@ async function textures() {
   if (!sharedTextures) sharedTextures = Promise.all([
     texture(256, (u, v) => {
       const side = u < 0.5 ? -1 : 1, x = Math.abs(u - 0.5);
-      const needle = Math.abs(Math.sin((v - x * 0.52) * TAU * 23));
-      const rib = Math.abs(u - 0.5) < 0.008 ? 0.84 : 1;
-      const k = rib * (0.92 + 0.06 * needle + (noise(u, v, 32, 108) - 0.5) * 0.05 + side * 0.012);
+      const needle = Math.abs(Math.sin((v - x * 0.72) * TAU * 12));
+      const rib = Math.abs(u - 0.5) < 0.005 ? 0.87 : 1;
+      const k = rib * (0.78 + 0.23 * Math.pow(needle, 0.36) + (noise(u, v, 32, 108) - 0.5) * 0.04 + side * 0.012);
       return times(PALETTE.sage, k);
     }),
     texture(128, (u, v) => {
@@ -206,7 +206,7 @@ export default async function make(row) {
   const twist = rand() * TAU, tiers = look.tiers;
   for (let tier = 0; tier < tiers; tier++) {
     const t = tier / (tiers - 1), y = tall * (0.15 + t * 0.70);
-    const envelope = Math.pow(1 - t * 0.91, look.taper) * (grown ? 1.07 : 1);
+    const envelope = Math.pow(1 - t * 0.87, look.taper) * (1 + Math.sin(t * Math.PI) * 0.16) * (grown ? 1.07 : 1);
     const count = Math.max(3, look.branches - Math.floor(t * 2.1)) + (grown && tier < 3 ? 1 : 0);
     const rotation = twist + tier * (species === 'balsamea' ? 1.39 : species === 'concolor' ? 0.81 : 1.07);
     for (let j = 0; j < count; j++) {
@@ -220,14 +220,18 @@ export default async function make(row) {
       stem(BARK, [center, joint, tip], [0.022 * (1 - t * 0.62), 0.014 * (1 - t * 0.5), 0.0045], 5);
       const start = add(center, times(forward, radius * 0.16)); start[1] -= radius * 0.005;
       const mat = (j + tier) % 6 === 0 ? SHADE : (j + tier * 2) % 7 === 0 ? FRESH : FOLIAGE;
-      const thick = look.thick * (0.40 + radius * 0.60);
+      const thick = look.thick * (0.40 + radius * 0.60) * 1.24;
       spray(mat, start, angle, radius * 0.92, radius * look.width, thick, radius * look.lift, rand() * TAU);
       // Opposite ranks of side shoots distinguish fir fans from broadleaf balls.
       if (tier < tiers - 3) for (const side of [-1, 1]) {
-        const offset = 0.42 + (side > 0 ? 0.11 : 0), origin = add(center, times(forward, radius * offset));
+        const offset = 0.34 + (side > 0 ? 0.18 : 0), origin = add(center, times(forward, radius * offset));
         origin[1] += thick * 0.09;
         spray((j + tier + side) % 5 === 0 ? FRESH : mat, origin, angle + side * look.forks,
           radius * 0.52, radius * look.width * 0.57, thick * 0.73, radius * (look.lift + 0.035), rand() * TAU, true);
+      }
+      if (tier >= tiers - 3 && tier < tiers - 1 && j % 2 === 0) {
+        const origin = add(center, times(forward, radius * 0.33));
+        spray(FRESH, origin, angle + 0.76, radius * 0.48, radius * look.width * 0.63, thick * 0.62, radius * 0.20, j, true);
       }
       if (tier > 2 && tier < tiers - 2) coneSites.push({ tip: add(center, times(forward, radius * 0.66)), y: tip[1] + thick * 0.86, angle });
     }

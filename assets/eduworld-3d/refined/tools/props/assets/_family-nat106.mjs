@@ -14,7 +14,7 @@ function random(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; 
 const SPECIES = [
   { key: 'metasequoia-glyptostroboides', label: '메타세쿼이아', kind: 'feather', green: [0.64, 0.85, 0.45], bark: [1.00, 0.89, 0.79], trunk: 0.27, flare: 0.57, base: 0.18, levels: 7, rise: 0.15, flat: 0.27, width: 0.30, phase: 0.12 },
   { key: 'taxodium-distichum', label: '낙우송', kind: 'droop', green: [0.68, 0.79, 0.39], bark: [0.93, 0.88, 0.76], trunk: 0.36, flare: 0.88, base: 0.16, levels: 7, rise: -0.10, flat: 0.37, width: 0.36, phase: 0.79 },
-  { key: 'taxodium-ascendens', label: '못낙우송', kind: 'upright', green: [0.54, 0.77, 0.38], bark: [0.95, 0.91, 0.75], trunk: 0.25, flare: 0.61, base: 0.17, levels: 7, rise: 0.33, flat: 0.56, width: 0.22, phase: 1.41 },
+  { key: 'taxodium-ascendens', label: '못낙우송', kind: 'upright', green: [0.54, 0.77, 0.38], bark: [0.95, 0.91, 0.75], trunk: 0.25, flare: 0.61, base: 0.17, levels: 7, rise: 0.33, flat: 0.23, width: 0.24, phase: 1.41 },
   { key: 'sequoia-sempervirens', label: '세쿼이아', kind: 'flat', green: [0.44, 0.70, 0.47], bark: [1.00, 0.77, 0.65], trunk: 0.39, flare: 0.68, base: 0.22, levels: 8, rise: 0.12, flat: 0.32, width: 0.34, phase: 2.24 },
   { key: 'sequoiadendron-giganteum', label: '자이언트세쿼이아', kind: 'scale', green: [0.51, 0.74, 0.42], bark: [1.00, 0.79, 0.65], trunk: 0.70, flare: 1.13, base: 0.21, levels: 8, rise: 0.23, flat: 0.43, width: 0.37, phase: 2.82 },
 ];
@@ -84,7 +84,7 @@ function terminalSprays(s, a, r, by, rise, rng) {
     if (s.kind === 'upright') {
       const length = 0.42 + rng() * 0.31;
       to = [from[0] + Math.cos(a) * 0.07, from[1] + length, from[2] + Math.sin(a) * 0.07];
-      width = 0.071; flat = 0.86;
+      width = 0.082; flat = 0.86;
     } else if (s.kind === 'droop') {
       const length = 0.30 + rng() * 0.19;
       to = [from[0] + Math.cos(spread) * length, from[1] - 0.24 - rng() * 0.13, from[2] + Math.sin(spread) * length];
@@ -202,7 +202,9 @@ export default async function make(row) {
   const levels = s.levels + (grown ? 1 : 0), bottom = s.base * 10;
   for (let level = 0; level < levels; level++) {
     const t = level / (levels - 1), y = bottom + (8.90 - bottom) * t;
-    const radius = 2.62 * Math.pow(1 - t * 0.93, 0.80) * (0.92 + Math.sin(t * Math.PI) * 0.14);
+    const radius = s.kind === 'flat'
+      ? 2.58 * (t < 0.48 ? 0.89 + Math.sin(t / 0.48 * Math.PI) * 0.09 : Math.pow(1 - (t - 0.48) * 1.78, 0.84))
+      : 2.62 * Math.pow(1 - t * 0.93, 0.80) * (0.92 + Math.sin(t * Math.PI) * 0.14);
     const arms = grown && level < 2 ? 5 : 4;
     const phase = s.phase + level * (s.kind === 'feather' ? 0.75 : 0.57) + (rng() - 0.5) * 0.35;
     for (let arm = 0; arm < arms; arm++) {
@@ -214,9 +216,9 @@ export default async function make(row) {
       for (let lobe = 0; lobe < 2; lobe++) {
         const f = lobe ? 0.89 : 0.53, cr = r * f, ry = (s.flat + r * 0.055) * (lobe ? 0.82 : 1);
         const p = [Math.cos(a) * cr, by + rise * f + ry * 0.12, Math.sin(a) * cr];
-        const rx = s.kind === 'upright' ? 0.16 + r * 0.17 : 0.16 + r * (lobe ? 0.28 : 0.30);
+        const rx = s.kind === 'upright' ? 0.17 + r * 0.23 : 0.16 + r * (lobe ? 0.28 : 0.30);
         const rz = 0.13 + r * s.width * (lobe ? 0.83 : 1);
-        cushion(lobe && (arm + level) % 3 === 0 ? 2 : 1, p, [rx, ry, rz], a, s.kind === 'droop' ? -0.16 : 0.10, s.kind === 'upright', rng() * TAU);
+        cushion(lobe && (arm + level) % 3 === 0 ? 2 : 1, p, [rx, ry, rz], a, s.kind === 'droop' ? -0.16 : 0.10, false, rng() * TAU);
       }
       terminalSprays(s, a, r, by, rise, rng);
       // A restrained scattering of textured woody seed cones close to branch tips.
@@ -238,8 +240,9 @@ export default async function make(row) {
   if (s.kind === 'droop') {
     // Low rounded pneumatophores are part of the original bald-cypress form.
     for (let i = 0; i < 3; i++) {
-      const a = s.phase + i * 2.20, r = 0.95 + rng() * 0.36;
-      cushion(0, [Math.cos(a) * r, 0.21, Math.sin(a) * r], [0.12, 0.21, 0.12], a, 0, true, a, 6);
+      const a = 1.10 + i * 2.20, r = 1.58 + rng() * 0.26;
+      branch(0, [Math.cos(a) * 0.65, 0.14, Math.sin(a) * 0.65], [Math.cos(a) * r, 0.08, Math.sin(a) * r], 0.09, 0.04);
+      cushion(0, [Math.cos(a) * r, 0.30, Math.sin(a) * r], [0.105, 0.30, 0.105], a, 0, true, a, 6);
     }
   }
   fitToCatalog(row, allParts().slice(firstPart));

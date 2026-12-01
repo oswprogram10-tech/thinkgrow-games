@@ -22,7 +22,8 @@ if (mode === 'build') {
     items.push(`${label} 개선@${distance}@${target}=${join(outputDir, basename(row.path))}`);
   }
   const output = join(runDir, mode === 'render-grown' ? 'cmp-grown.png' : 'cmp.png');
-  const result = spawnSync(process.execPath, ['ev.cjs', output, ...items], { cwd: refineDir, env: { ...process.env, VIEWS: JSON.stringify([['앞', 0.55]]) }, stdio: 'inherit' });
+  const views = mode === 'render-grown' ? [['뒤', Math.PI + 0.70]] : [['앞', 0.55]];
+  const result = spawnSync(process.execPath, ['ev.cjs', output, ...items], { cwd: refineDir, env: { ...process.env, VIEWS: JSON.stringify(views) }, stdio: 'inherit' });
   if (result.status !== 0) process.exit(result.status || 1);
   console.log(output);
 } else {
