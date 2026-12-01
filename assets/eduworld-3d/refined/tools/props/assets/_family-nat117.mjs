@@ -129,8 +129,10 @@ function leaf(material, base, tip, width, normal = [0, 1, 0], pointed = false, s
 // Scalloped cupped flowers, including the closed back and colored pollen button.
 function flower(material, core, center, radius, normal, petals = 4, phase = 0, narrow = false) {
   const f = frame(normal), count = petals * 4, v = [], uv = [], ix = [];
+  // Lift the cupped throat above the underlying foliage, including the back.
+  center = add(center, mul(f.n, radius * 0.34));
   for (let i = 0; i < count; i++) {
-    const a = TAU * i / count + phase, wave = Math.cos(petals * (a - phase));
+    const a = TAU * i / count + phase + Math.PI / count, wave = Math.cos(petals * (a - phase));
     const r = radius * (narrow ? 0.74 + 0.26 * wave : 0.81 + 0.19 * wave);
     v.push(add(center, add(mul(f.x, r * Math.cos(a)), add(mul(f.y, r * Math.sin(a)), mul(f.n, radius * (0.12 + 0.07 * wave))))));
     uv.push([0.5 + Math.cos(a) * r / radius / 2, 0.5 + Math.sin(a) * r / radius / 2]);
@@ -144,7 +146,9 @@ function flower(material, core, center, radius, normal, petals = 4, phase = 0, n
     const n = i === count ? f.n : unit(add(mul(f.n, 0.96), mul(unit(sub(v[i], center)), 0.14)));
     for (let k = 0; k < 3; k++) part.normals[i * 3 + k] = n[k];
   }
-  blob(core, add(center, mul(f.n, radius * 0.025)), [radius * 0.13, radius * 0.13, radius * 0.13], 0, 6, 2, 0);
+  if (petals === 5) blob(10, add(center, mul(f.n, -radius * 0.06)), [radius * 0.19, radius * 0.19, radius * 0.19], 0, 6, 2, 0);
+  const pollen = radius * (petals === 5 ? 0.08 : 0.12);
+  blob(core, add(center, mul(f.n, radius * 0.09)), [pollen, pollen, pollen], 0, 6, 2, 0);
   if (petals === 5) for (let j = 0; j < 3; j++) {
     const p = add(center, add(mul(f.y, radius * (0.34 + j * 0.11)), add(mul(f.x, radius * (j % 2 ? 0.12 : -0.08)), mul(f.n, radius * 0.02))));
     const s = radius * 0.034;
@@ -168,9 +172,10 @@ async function textures() {
     }, { png: true }),
     woodTexture('oak', { size: 128, seed: 117, marks: false }),
     texture(128, (u, v) => {
-      const row = Math.floor(v * 5), x = ((u * 5 + (row % 2) * 0.5) % 1 - 0.5) / 0.49, y = (v * 5 % 1 - 0.5) / 0.63;
+      const row = Math.floor(v * 5), col = Math.floor(u * 5 + (row % 2) * 0.5), jitter = Math.sin(col * 73 + row * 31) * 0.12;
+      const x = ((u * 5 + (row % 2) * 0.5) % 1 - 0.5 + jitter) / 0.49, y = (v * 5 % 1 - 0.5) / 0.63;
       const r = Math.hypot(x, y), edge = Math.exp(-Math.pow((r - 0.83) * 15, 2)), rib = Math.exp(-Math.pow(x * 35, 2));
-      return tint(PALETTE.ivory, 0.91 + Math.max(0, 1 - r) * 0.07 - edge * 0.115 + rib * 0.025 + (fbm(u, v, 8, 371) - 0.5) * 0.035);
+      return tint(PALETTE.ivory, 0.94 + Math.max(0, 1 - r) * 0.035 - edge * 0.025 + rib * 0.012 + (fbm(u, v, 8, 371) - 0.5) * 0.055);
     }, { png: true }),
   ]);
   return sharedTextures;
@@ -226,7 +231,7 @@ function boxwood(rand) {
   }
   for (const [j, { c, r }] of clumps.entries()) {
     const part = blob(8 + j % 2, c, r, rand() * TAU);
-    part.uvs = part.uvs.map((v, i) => v * (i % 2 ? 1.8 : 2.8));
+    part.uvs = part.uvs.map((v, i) => v * (i % 2 ? 2.8 : 4.6));
     tube(0, [[0, 0.07, 0], [c[0] * 0.5, 0.27, c[2] * 0.5], c], 0.017, 0.008);
     for (let k = 0; k < 15; k++) {
       const a = k * 2.399963 + j, h = 0.04 + rand() * 0.94;
@@ -247,7 +252,7 @@ function hydrangea(rand) {
     tube(0, [[c[0] * 0.12, 0.04, c[2] * 0.12], [c[0] * 0.6, 0.43, c[2] * 0.6], c], 0.019, 0.009);
     const lc = [c[0] * 0.9, c[1] - 0.23, c[2] * 0.9];
     blob(8 + j % 2, lc, [0.34, 0.26, 0.33], a, 10, 4);
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0; k < 6; k++) {
       const b = a + k * 2.39996, n = unit([Math.cos(b) * 0.8, 0.6 + rand() * 0.5, Math.sin(b) * 0.8]);
       const p = add(lc, [Math.cos(b) * 0.13, 0.05 + (k % 2) * 0.07, Math.sin(b) * 0.13]);
       leaf(1 + k % 3, p, add(p, [Math.cos(b) * 0.33, 0.03, Math.sin(b) * 0.33]), 0.21, n, true, true);
@@ -276,11 +281,11 @@ function forsythia(rand) {
     });
     tube(0, path, 0.014, 0.004);
     const side = [Math.cos(a + Math.PI / 2), 0, Math.sin(a + Math.PI / 2)];
-    for (let k = 0; k < 5; k++) {
-      const t = 0.21 + k * 0.17, seg = Math.min(4, Math.floor(t * 5)), p = lerp(path[seg], path[seg + 1], t * 5 - seg);
+    for (let k = 0; k < 6; k++) {
+      const t = 0.12 + k * 0.15, seg = Math.min(4, Math.floor(t * 5)), p = lerp(path[seg], path[seg + 1], t * 5 - seg);
       for (const s of [-1, 1]) {
-        const dir = add(mul(side, s * 0.17), [Math.cos(a) * 0.075, 0.06, Math.sin(a) * 0.075]);
-        leaf(1 + (k + j) % 3, p, add(p, dir), 0.063, [0, 1, 0], true);
+        const dir = add(mul(side, s * 0.20), [Math.cos(a) * 0.075, 0.06, Math.sin(a) * 0.075]);
+        leaf(1 + (k + j) % 3, p, add(p, dir), 0.074, [0, 1, 0], true);
       }
       const n = unit([Math.cos(a) * 0.45 + side[0] * (k % 2 ? 0.5 : -0.5), 0.7, Math.sin(a) * 0.45 + side[2] * (k % 2 ? 0.5 : -0.5)]);
       flower(4 + (j + k) % 2, 6, add(p, mul(n, 0.035)), 0.095 + rand() * 0.015, n, 4, a, true);
@@ -326,7 +331,7 @@ function juniper(rand) {
     const a = TAU * j / tier.n + t * 0.83 + rand() * 0.1;
     const c = [Math.cos(a) * tier.reach, tier.y + rand() * 0.045, Math.sin(a) * tier.reach];
     const part = blob(j % 3 === 0 ? 7 : 8 + j % 2, c, tier.r, a, 10, 6, 0.05);
-    part.uvs = part.uvs.map((v, i) => v * (i % 2 ? 1.5 : 2.4));
+    part.uvs = part.uvs.map((v, i) => v * (i % 2 ? 2.7 : 5.6));
     for (let k = 0; k < 5; k++) {
       const b = a + (k - 2) * 0.36, p = add(c, [Math.cos(b) * tier.r[0] * 0.65, tier.r[1] * 0.44, Math.sin(b) * tier.r[2] * 0.65]);
       const tip = add(p, [Math.cos(b) * 0.13, 0.10 + rand() * 0.03, Math.sin(b) * 0.13]);
