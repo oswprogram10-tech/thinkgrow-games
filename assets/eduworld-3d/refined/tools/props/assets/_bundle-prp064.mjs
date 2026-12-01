@@ -10,8 +10,8 @@ const sourceRgb = (colour) => colour.map((v) => Math.round((v <= 0.0031308 ? v *
 async function commonTextures(faceColour) {
   // The cabinets use the source's warm tan carcass; rack shelves retain the source ivory.
   const woodBase = faceColour ? WOOD_DARK : WOOD_LIGHT;
-  const wood = await woodTexture({ base: sourceRgb(woodBase), grain: 0.012 }, { seed: 84, size: 128, marks: false });
-  const darkWood = await woodTexture({ base: sourceRgb(WOOD_DARK), grain: 0.02 }, { seed: 89, size: 128, marks: false });
+  const wood = await woodTexture({ base: sourceRgb(woodBase), grain: faceColour ? 0.006 : 0.012 }, { seed: 84, size: 128, marks: false });
+  const darkWood = await woodTexture({ base: sourceRgb(WOOD_DARK), grain: 0.008 }, { seed: 89, size: 128, marks: false });
   const paint = faceColour ? await paintTexture(sourceRgb(faceColour), { seed: 94, size: 128, chips: 1.1 }) : null;
   const metal = await metalTexture(sourceRgb(HANDLE_COLOUR), { seed: 97, size: 128 });
   const label = await labelTexture([{ text: '미술·음악 자료', size: 39 }, { text: '분류 보관', size: 32, color: '#746653' }], {
