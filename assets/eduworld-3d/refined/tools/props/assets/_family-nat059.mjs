@@ -18,20 +18,20 @@ const BLOOMS = {
   kerria: tint(PALETTE.butter, [1.05, .96, .29]),
   camellia: tint(PALETTE.blush, [1, .59, .77]),
   gardenia: PALETTE.ivory,
-  daphne: tint(PALETTE.blush, [1, .70, .94]),
+  daphne: tint(PALETTE.blush, [1, .60, .94]),
   hibiscus: tint(PALETTE.lilac, [1.04, .72, .99]),
   abelia: tint(PALETTE.blush, [1, .88, 1.02]),
   chaenomeles: tint(PALETTE.blush, [1.02, .57, .72]),
 };
 
 const SPECIES = {
-  'buddleja-davidii': { key: 'buddleja', leaf: green([.42, .71, .41]), length: .25, width: .057, stems: 7, radius: .34, type: 'lance', phase: .12, arch: .04 },
+  'buddleja-davidii': { key: 'buddleja', leaf: green([.42, .71, .41]), length: .25, width: .073, stems: 7, radius: .34, type: 'lance', phase: .12, arch: .04 },
   'kerria-japonica': { key: 'kerria', leaf: green([.54, .78, .33]), length: .16, width: .086, stems: 8, radius: .36, type: 'serrate', phase: .73, arch: .14 },
   'camellia-japonica': { key: 'camellia', leaf: green([.29, .57, .35]), length: .175, width: .10, stems: 7, radius: .32, type: 'oval', phase: 1.35, arch: .015 },
   'gardenia-jasminoides': { key: 'gardenia', leaf: green([.30, .62, .38]), length: .195, width: .086, stems: 7, radius: .33, type: 'oval', phase: 1.93, arch: .035 },
-  'daphne-odora': { key: 'daphne', leaf: green([.39, .65, .34]), length: .185, width: .069, stems: 6, radius: .32, type: 'obovate', phase: 2.62, arch: .03 },
+  'daphne-odora': { key: 'daphne', leaf: green([.39, .65, .34]), length: .185, width: .085, stems: 6, radius: .32, type: 'obovate', phase: 2.62, arch: .03 },
   'hibiscus-syriacus': { key: 'hibiscus', leaf: green([.48, .75, .35]), length: .16, width: .13, stems: 8, radius: .35, type: 'lobed', phase: 3.22, arch: .035 },
-  'abelia-x-grandiflora': { key: 'abelia', leaf: green([.43, .67, .32]), length: .125, width: .057, stems: 9, radius: .39, type: 'oval', phase: 4.37, arch: .18 },
+  'abelia-x-grandiflora': { key: 'abelia', leaf: green([.43, .67, .32]), length: .145, width: .080, stems: 9, radius: .39, type: 'oval', phase: 4.37, arch: .18 },
   'chaenomeles-speciosa': { key: 'chaenomeles', leaf: green([.48, .71, .37]), length: .14, width: .077, stems: 8, radius: .36, type: 'serrate', phase: 5.42, arch: .065 },
 };
 
@@ -126,7 +126,14 @@ function blade(material, base, direction, length, width, normal, shape = 'oval',
     const a = i + 1, b = (i + 1) % outline.length + 1;
     indices.push(0, a, b, back, b, a);
   }
-  return mesh(material, vertices, uvs, indices);
+  const part = mesh(material, vertices, uvs, indices);
+  // Broad, upward-facing normals keep the little curved surfaces soft in the
+  // game's light; shared rim vertices otherwise give petals a hard, grey edge.
+  const soft = [z];
+  for (const [u, v] of outline) soft.push(unit(add(mul(z, .82), add(mul(x, (u - .5) * .46), mul(y, v * .70)))));
+  soft.push(mul(z, -1));
+  part.normals = soft.flat();
+  return part;
 }
 
 function bead(material, center, radius, elongation = 1) {
@@ -153,44 +160,37 @@ function petals(center, normal, radius, count, material = 4, phase = 0, curl = .
 function blossom(cfg, center, normal, random, scale = 1) {
   const key = cfg.key, [x, y, n] = frame(normal), phase = random() * TAU;
   if (key === 'buddleja') {
-    // Scalloped, tapering panicles: five closed rings, with dotted florets.
+    // Separate round florets make a lumpy tapered panicle, never a plain cone.
     const axis = unit(add(mul(n, .22), [0, 1, 0]));
-    const [u, v] = frame(axis), vertices = [], uvs = [], indices = [], sides = 9;
-    for (let j = 0; j < 6; j++) {
-      const t = j / 5, radius = (.032 * (1 - t) + .002) * scale;
-      for (let k = 0; k < sides; k++) {
-        const angle = k / sides * TAU + (j % 2) * .22;
-        vertices.push(add(center, add(mul(axis, t * .21 * scale), add(mul(u, Math.cos(angle) * radius), mul(v, Math.sin(angle) * radius)))));
-        uvs.push([k / sides * 2, t * 2.3]);
-        if (j) {
-          const a = (j - 1) * sides + k, b = (j - 1) * sides + (k + 1) % sides;
-          indices.push(a, b, b + sides, a, b + sides, a + sides);
-        }
+    const [u, v] = frame(axis);
+    tube(5, [center, add(center, mul(axis, .105 * scale)), add(center, mul(axis, .207 * scale))], [.015 * scale, .010 * scale, .002 * scale], 5);
+    const counts = [5, 5, 4, 3, 1];
+    for (let j = 0; j < counts.length; j++) {
+      const t = j / 4, r = .027 * (1 - t) * scale;
+      for (let k = 0; k < counts[j]; k++) {
+        const a = phase + k / counts[j] * TAU + j * .63;
+        const p = add(center, add(mul(axis, (.018 + t * .188) * scale), add(mul(u, Math.cos(a) * r), mul(v, Math.sin(a) * r))));
+        bead(k % 3 === 0 ? 5 : 4, p, (.023 - t * .010) * scale, .87);
       }
     }
-    const b = vertices.length;
-    vertices.push(center, add(center, mul(axis, .213 * scale)));
-    uvs.push([.5, 0], [.5, 1]);
-    for (let k = 0; k < sides; k++) indices.push(b, (k + 1) % sides, k, b + 1, 45 + k, 45 + (k + 1) % sides);
-    mesh(4, vertices, uvs, indices);
     return;
   }
   if (key === 'daphne') {
     // Small four-lobed pink flowers in compact terminal bouquets.
     for (let j = 0; j < 7; j++) {
-      const a = j * 2.399963 + phase, r = j === 0 ? 0 : .037 * scale;
+      const a = j * 2.399963 + phase, r = j === 0 ? 0 : .052 * scale;
       const p = add(center, add(mul(x, Math.cos(a) * r), add(mul(y, Math.sin(a) * r), mul(n, j === 0 ? .027 : .007))));
-      petals(p, n, .027 * scale, 4, j % 3 === 0 ? 5 : 4, a, .10, .06);
+      petals(p, n, .037 * scale, 4, j % 3 === 0 ? 5 : 4, a, .10, .06);
       bead(6, add(p, mul(n, .006)), .005 * scale);
     }
     return;
   }
   if (key === 'abelia') {
-    // Four flared trumpet bells per airy tip, backed by rosy persistent calyces.
-    for (let j = 0; j < 4; j++) {
+    // Three flared trumpet bells per airy tip, backed by rosy persistent calyces.
+    for (let j = 0; j < 3; j++) {
       const a = phase + j * 2.4, outward = unit(add(mul(x, Math.cos(a) * .6), add(mul(y, Math.sin(a) * .6), mul(n, .9))));
       const root = add(center, mul(outward, .023)), tip = add(root, mul(outward, .045 * scale));
-      tube(5, [root, tip], [.008 * scale, .019 * scale], 5);
+      tube(5, [center, tip], [.008 * scale, .019 * scale], 5);
       petals(tip, outward, .032 * scale, 5, 4, a, .05, .2);
       bead(7, add(tip, mul(outward, .001)), .009 * scale, .5);
     }
@@ -280,8 +280,9 @@ export default async function make(row) {
       const j = Math.min(2, Math.floor(t * 3));
       return mix(points[j], points[j + 1], t * 3 - j);
     };
-    for (let tier = 0; tier < 4; tier++) {
-      const t = .32 + tier * .17 + (random() - .5) * .045, p = onBranch(t);
+    const tiers = cfg.key === 'abelia' ? 5 : 4;
+    for (let tier = 0; tier < tiers; tier++) {
+      const t = .32 + tier * (tiers === 5 ? .135 : .17) + (random() - .5) * .045, p = onBranch(t);
       for (const sign of [-1, 1]) {
         const stagger = cfg.key === 'daphne' ? .26 : .45;
         const direction = unit(add(mul(radial, stagger + random() * .24), add(mul(side, sign * (.76 + random() * .22)), [0, .11 + random() * .31, 0])));
@@ -290,7 +291,9 @@ export default async function make(row) {
       }
     }
     const end = points[3];
-    flowerTips.push([add(end, [0, .012, 0]), unit(add(mul(radial, .56), [0, .85, 0])), .90 + random() * .16]);
+    const flowerBase = add(end, [0, cfg.key === 'daphne' ? .075 : .012, 0]);
+    if (cfg.key === 'daphne') tube(0, [end, flowerBase], [.0035, .0028], 5);
+    flowerTips.push([flowerBase, unit(add(mul(radial, .56), [0, .85, 0])), (.90 + random() * .16) * (cfg.key === 'daphne' ? 1.20 : 1), true]);
     // Lateral shoots fill the canopy with connected foliage, not floating blobs.
     const t = .63 + random() * .11, rootTwig = onBranch(t);
     const direction = unit(add(mul(radial, .36), add(mul(side, i % 2 ? -.8 : .8), [0, .38, 0])));
@@ -300,7 +303,7 @@ export default async function make(row) {
       const leafDir = unit(add(mul(direction, .45), add(mul(radial, sign * .66), [0, .22, sign * .22])));
       foliage.push([2, mix(rootTwig, tip, .63), leafDir, cfg.length * .79, cfg.width * .85, [0, 1, 0], cfg.type]);
     }
-    if (i % 2 === 0 || cfg.key === 'chaenomeles') flowerTips.push([tip, unit(add(direction, [0, .70, 0])), .77]);
+    if (i % 2 === 0 || cfg.key === 'chaenomeles') flowerTips.push([tip, unit(add(direction, [0, .70, 0])), .77, false]);
     for (let j = 0; j < (cfg.key === 'daphne' ? 4 : 2); j++) {
       const a = angle + j * TAU / (cfg.key === 'daphne' ? 4 : 2) + .65;
       foliage.push([2, add(end, [0, -.045, 0]), unit([Math.cos(a), .24, Math.sin(a)]), cfg.length * .75, cfg.width * .86, [0, 1, 0], cfg.type]);
@@ -309,7 +312,7 @@ export default async function make(row) {
   }
   for (const args of foliage) blade(...args);
   for (let i = 0; i < flowerTips.length; i++) {
-    if ((cfg.key === 'daphne' || cfg.key === 'abelia') && i >= count) continue;
+    if ((cfg.key === 'daphne' || cfg.key === 'abelia') && !flowerTips[i][3]) continue;
     blossom(cfg, ...flowerTips[i].slice(0, 2), random, flowerTips[i][2]);
   }
   fit(row, start);

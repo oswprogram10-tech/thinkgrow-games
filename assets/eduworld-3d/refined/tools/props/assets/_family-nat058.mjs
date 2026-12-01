@@ -9,12 +9,12 @@ const S = PALETTE.sage;
 const SPECIES = [
   { key: 'syringa-vulgaris', name: '라일락', leaf: 'heart', green: tint(S, [.38, .67, .30]), flower: tint(PALETTE.lilac, [.70, .44, .96]), habit: 'panicle', canes: 7, length: .205, width: .155, arch: .03 },
   { key: 'forsythia-koreana', name: '개나리', leaf: 'lance', green: tint(S, [.46, .75, .27]), flower: tint(PALETTE.butter, [1.03, .86, .20]), habit: 'gold', canes: 8, length: .135, width: .046, arch: .09 },
-  { key: 'spiraea-prunifolia', name: '조팝나무', leaf: 'oval', green: tint(S, [.43, .71, .31]), flower: PALETTE.ivory, habit: 'bridal', canes: 7, length: .14, width: .071, arch: .12 },
+  { key: 'spiraea-prunifolia', name: '조팝나무', leaf: 'oval', green: tint(S, [.43, .71, .31]), flower: PALETTE.ivory, habit: 'bridal', canes: 7, length: .18, width: .095, arch: .12 },
   { key: 'spiraea-japonica', name: '일본조팝나무', leaf: 'lance', green: tint(S, [.44, .65, .25]), flower: tint(PALETTE.blush, [.99, .39, .65]), habit: 'corymb', canes: 7, length: .155, width: .064, arch: -.015 },
   { key: 'weigela-florida', name: '병꽃나무', leaf: 'toothed', green: tint(S, [.32, .64, .29]), flower: tint(PALETTE.blush, [1.01, .36, .55]), habit: 'trumpet', canes: 7, length: .205, width: .105, arch: .04 },
   { key: 'deutzia-crenata', name: '빈도리', leaf: 'toothed', green: tint(S, [.42, .69, .29]), flower: PALETTE.white, habit: 'star', canes: 7, length: .18, width: .088, arch: .075 },
   { key: 'philadelphus-schrenkii', name: '고광나무', leaf: 'oval', green: tint(S, [.29, .59, .25]), flower: PALETTE.ivory, habit: 'mock-orange', canes: 7, length: .19, width: .12, arch: .025 },
-  { key: 'viburnum-carlesii', name: '분꽃나무', leaf: 'oval', green: tint(S, [.36, .61, .30]), flower: mix(PALETTE.blush, PALETTE.ivory, .38), habit: 'pink-dome', canes: 6, length: .20, width: .135, arch: -.005 },
+  { key: 'viburnum-carlesii', name: '분꽃나무', leaf: 'oval', green: tint(S, [.36, .61, .30]), flower: tint(mix(PALETTE.blush, PALETTE.ivory, .18), [1, .87, .94]), habit: 'pink-dome', canes: 6, length: .20, width: .135, arch: -.005 },
   { key: 'viburnum-opulus', name: '유럽불두화', leaf: 'lobed', green: tint(S, [.39, .73, .26]), flower: mix(PALETTE.white, PALETTE.sage, .055), habit: 'snowball', canes: 6, length: .19, width: .16, arch: .02 },
 ];
 
@@ -47,7 +47,7 @@ function atlas() {
 }
 
 export default async function make(row) {
-  const species = SPECIES.find(s => row.name.includes(s.name) || row.short.includes(s.key));
+  const species = SPECIES.find(s => row.name.startsWith(s.name) || row.short.includes(s.key));
   if (!species) throw Error(`Unknown nat058 shrub: ${row.name}`);
   const spread = /넓게|비대칭/.test(row.name), first = allParts().length;
   const rng = random(`${species.key}:${spread ? 'spreading' : 'basic'}:${row.short}`);
@@ -55,7 +55,7 @@ export default async function make(row) {
   const count = species.canes + (spread ? 1 : 0), habit = species.habit;
   const flower = (p, axis, r, lobes = 5, mat = 3, roundness = .52) => blossom(p, axis, r, lobes, mat, rng() * TAU, roundness);
   const leaves = (path, a, i) => {
-    const tiers = habit === 'gold' ? [.70, .88] : [.39, .61, .81];
+    const tiers = habit === 'gold' ? [.70, .88] : habit === 'bridal' ? [.35, .50, .69, .86] : [.39, .61, .81];
     for (let j = 0; j < tiers.length; j++) for (let side = 0; side < 2; side++) {
       if (habit === 'gold' && (i + j + side) % 2) continue;
       const p = pathPoint(path, tiers[j] + rnd(-.025, .025));
@@ -72,9 +72,12 @@ export default async function make(row) {
     const height = inward ? rnd(.79, .91) : rnd(.61, .79) * (spread && i > count / 2 ? .90 : 1);
     const root = [Math.sin(a + .3) * rnd(.018, .055), 0, Math.cos(a + .3) * rnd(.018, .055)];
     const bend = rnd(-.035, .035), bias = spread ? Math.sin(a) * .035 : 0;
+    const arching = habit === 'gold' || habit === 'bridal';
+    const middleHeight = arching ? height * (habit === 'gold' ? 1.08 : 1.035) : height * .70 + species.arch;
+    const middleSpread = arching ? .76 : .57;
     const path = [root,
       [root[0] + Math.sin(a) * .055, height * .27, root[2] + Math.cos(a) * .055],
-      [Math.sin(a + bend) * radial * .57 + bias, height * .70 + species.arch, Math.cos(a + bend) * radial * .57],
+      [Math.sin(a + bend) * radial * middleSpread + bias, middleHeight, Math.cos(a + bend) * radial * middleSpread],
       [Math.sin(a) * radial + bias, height, Math.cos(a) * radial]];
     cane(path, habit === 'gold' ? .010 : .015, 2, .28);
     leaves(path, a, i);
@@ -87,20 +90,21 @@ export default async function make(row) {
         const axis = unit([Math.sin(b), rnd(.45, .90), Math.cos(b)]);
         const p = add(node, mul(axis, .018));
         cane([node, p], .0034, 5);
-        flower(p, axis, rnd(.034, .043), 4, j % 4 === 0 ? 4 : 3, .40);
+        flower(p, axis, rnd(.042, .050), 4, j % 4 === 0 ? 4 : 3, .40);
       }
       const side = add(pathPoint(path, .57), [Math.sin(a + .65) * .13, .11, Math.cos(a + .65) * .13]);
       cane([pathPoint(path, .40), side], .0052);
-      flower(side, [Math.sin(a), .7, Math.cos(a)], .038, 4);
+      flower(side, [Math.sin(a), .7, Math.cos(a)], .045, 4);
+      flower(mix(pathPoint(path, .40), side, .65), [Math.sin(a + 1), .8, Math.cos(a + 1)], .041, 4);
     } else if (habit === 'panicle') {
       // Tapering lilac panicles, made of rounded lilac cushions and four-lobed florets.
       const base = add(tip, [0, -.015, 0]), r = rnd(.065, .077), h = rnd(.17, .205);
       cane([top, add(base, [0, h * .84, 0])], .0055, 5);
-      puff(add(base, [0, h * .36, 0]), [r * .70, h * .48, r * .70], 4);
+      puff(add(base, [0, h * .36, 0]), [r * .46, h * .43, r * .46], 4);
       for (let j = 0; j < 4; j++) for (let k = 0; k < 3; k++) {
         const b = a + k / 3 * TAU + j * 1.13, radialFlower = r * (1 - j * .19);
         const p = add(base, [Math.sin(b) * radialFlower, h * (.12 + j * .245), Math.cos(b) * radialFlower]);
-        flower(p, [Math.sin(b) * .65, .70, Math.cos(b) * .65], .027 - j * .0024, 4, (j + k) % 4 ? 3 : 4);
+        flower(p, [Math.sin(b) * .65, .70, Math.cos(b) * .65], .034 - j * .0028, 4, (j + k) % 4 ? 3 : 4);
       }
       puff(add(base, [0, h * .98, 0]), [.013, .018, .013], 3, 5);
     } else if (habit === 'bridal') {
@@ -154,11 +158,11 @@ export default async function make(row) {
     } else if (habit === 'pink-dome') {
       // Korean spice viburnum: white-blush flowers with a collar of clearly rose-pink buds.
       const c = add(tip, [0, .050, 0]), r = rnd(.080, .092);
-      puff(c, [r * .87, r * .62, r * .87], 4);
+      puff(c, [r * .65, r * .48, r * .65], 4);
       for (let j = 0; j < 9; j++) {
         const b = a + j * 2.39996, y = .23 + j / 9 * .75, rr = Math.sqrt(1 - y * y) * r;
         const axis = [Math.sin(b) * rr / r, y, Math.cos(b) * rr / r];
-        flower(add(c, [axis[0] * r, axis[1] * r * .66, axis[2] * r]), axis, .027, 5, 3);
+        flower(add(c, [axis[0] * r, axis[1] * r * .66, axis[2] * r]), axis, .035, 5, 3);
       }
       for (let j = 0; j < 3; j++) {
         const b = a + j / 3 * TAU;
@@ -167,11 +171,11 @@ export default async function make(row) {
     } else if (habit === 'snowball') {
       // Snowball viburnum's spherical white heads contrast with broad three-lobed leaves.
       const c = add(tip, [0, .075, 0]), r = rnd(.093, .110);
-      puff(c, [r * .86, r * .86, r * .86], 4);
-      for (let j = 0; j < 13; j++) {
-        const y = 1 - 2 * (j + .5) / 13, b = j * 2.39996 + a, rr = Math.sqrt(1 - y * y);
+      puff(c, [r * .60, r * .60, r * .60], 4);
+      for (let j = 0; j < 16; j++) {
+        const y = 1 - 2 * (j + .5) / 16, b = j * 2.39996 + a, rr = Math.sqrt(1 - y * y);
         const axis = [Math.sin(b) * rr, y, Math.cos(b) * rr];
-        flower(add(c, mul(axis, r * .92)), axis, .037, 4, (i + j) % 4 ? 3 : 4, .62);
+        flower(add(c, mul(axis, r * .84)), axis, .048, 4, (i + j) % 4 ? 3 : 4, .62);
       }
     }
 

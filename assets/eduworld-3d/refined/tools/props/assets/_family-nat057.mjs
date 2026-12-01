@@ -24,7 +24,7 @@ const SPECIES = [
   { key: 'rosa-rugosa', name: '해당화', kind: 'rugosa', leaf: 'rugose', flower: botanical(PALETTE.blush, 4.5, 0.91), foliage: green(4.1, 0.72), count: 7, leafL: 0.115, leafW: 0.078, bloom: 0.127 },
   { key: 'hydrangea-macrophylla', name: '수국', kind: 'mophead', leaf: 'broad', flower: botanical(mix(PALETTE.lilac, PALETTE.navy, 0.5), 4.1, 0.89), foliage: green(3.7, 0.77), count: 6, leafL: 0.25, leafW: 0.17, bloom: 0.162 },
   { key: 'hydrangea-paniculata', name: '나무수국', kind: 'panicle', leaf: 'pointed', flower: mix(PALETTE.ivory, PALETTE.butter, 0.12), foliage: green(4.2, 0.76), count: 6, leafL: 0.22, leafW: 0.115, bloom: 0.128 },
-  { key: 'hydrangea-arborescens', name: '미국수국', kind: 'snowball', leaf: 'broad', flower: mix(PALETTE.white, PALETTE.sage, 0.14), foliage: green(3.3, 0.78), count: 6, leafL: 0.23, leafW: 0.175, bloom: 0.164 },
+  { key: 'hydrangea-arborescens', name: '미국수국', kind: 'snowball', leaf: 'heart', flower: mix(PALETTE.white, PALETTE.sage, 0.14), foliage: green(3.3, 0.78), count: 6, leafL: 0.23, leafW: 0.175, bloom: 0.164 },
   { key: 'rhododendron-schlippenbachii', name: '철쭉', kind: 'azalea', leaf: 'obovate', flower: botanical(PALETTE.blush, 3.5, 0.98), foliage: green(3.3, 0.79), count: 7, leafL: 0.163, leafW: 0.095, bloom: 0.093 },
   { key: 'rhododendron-yedoense-var-poukhanense', name: '산철쭉', kind: 'azalea', leaf: 'narrow', flower: botanical(mix(PALETTE.blush, PALETTE.lilac, 0.72), 4.5, 0.86), foliage: green(4, 0.74), count: 7, leafL: 0.17, leafW: 0.054, bloom: 0.098 },
   { key: 'rhododendron-simsii', name: '영산홍류', kind: 'azalea', leaf: 'small', flower: botanical(mix(PALETTE.blush, PALETTE.clay, 0.12), 5.5, 0.95), foliage: green(4.5, 0.69), count: 8, leafL: 0.115, leafW: 0.049, bloom: 0.088 },
@@ -108,9 +108,9 @@ function twig(mat, a, b, r0, r1 = r0 * 0.58) {
 }
 
 // A closed cupped lamina. Different outlines distinguish leaf families and rounded petals.
-function lamina(mat, base, tip, width, kind = 'pointed', roll = 0) {
+function lamina(mat, base, tip, width, kind = 'pointed', roll = 0, preferredNormal = null) {
   const along = sub(tip, base), len = Math.hypot(...along), v = unit(along);
-  const u = unit(cross(v, Math.abs(v[1]) < 0.94 ? [0, 1, 0] : [0, 0, 1]));
+  const u = unit(cross(v, preferredNormal || (Math.abs(v[1]) < 0.94 ? [0, 1, 0] : [0, 0, 1])));
   let n = unit(cross(u, v));
   if (n[1] < 0) n = mul(n, -1);
   const xaxis = add(mul(u, Math.cos(roll)), mul(n, Math.sin(roll)));
@@ -147,7 +147,8 @@ function floret(mat, c, n, radius, lobes = 4, rotation = 0) {
   P.push(...add(c, mul(f.n, radius * 0.12)), ...add(c, mul(f.n, -radius * 0.15)));
   N.push(...f.n, ...mul(f.n, -1)); U.push(0.5, 0.5, 0.5, 0.5);
   for (let i = 0; i < count; i++) {
-    const a = TAU * i / count + rotation, r = radius * (0.8 + 0.2 * Math.cos(lobes * (a - rotation)));
+    const a = TAU * i / count + rotation;
+    const r = radius * ([1, 0.94, 0.64, 0.94][i % 4]);
     const x = Math.cos(a), y = Math.sin(a);
     P.push(...place(c, f, x * r, y * r, radius * 0.1));
     N.push(...unit(place([0, 0, 0], f, x * 0.25, y * 0.25, 1)));
@@ -160,12 +161,36 @@ function floret(mat, c, n, radius, lobes = 4, rotation = 0) {
   return part(mat, P, N, U, I);
 }
 
+// Four separately domed petals share a recessed throat and a closed underside (22 points).
+function mopFloret(mat, c, n, radius, rotation) {
+  const f = frame(n), P = [], N = [], U = [], I = [];
+  P.push(...add(c, mul(f.n, -radius * 0.08)), ...add(c, mul(f.n, -radius * 0.14)));
+  N.push(...f.n, ...mul(f.n, -1)); U.push(0.5, 0.5, 0.5, 0.5);
+  for (let i = 0; i < 16; i++) {
+    const angle = TAU * i / 16 - Math.PI / 4 + rotation;
+    const r = radius * [0.66, 0.94, 1, 0.94][i % 4];
+    const petalAngle = Math.floor(i / 4) * Math.PI / 2 + rotation;
+    P.push(...place(c, f, Math.cos(angle) * r, Math.sin(angle) * r, radius * 0.04));
+    N.push(...unit(place([0, 0, 0], f, (Math.cos(angle) * r / radius - 0.46 * Math.cos(petalAngle)) * 0.85, (Math.sin(angle) * r / radius - 0.46 * Math.sin(petalAngle)) * 0.85, 0.85)));
+    U.push(0.5 + Math.cos(angle) * r / radius / 2, 0.5 + Math.sin(angle) * r / radius / 2);
+  }
+  for (let k = 0; k < 4; k++) {
+    const angle = k * Math.PI / 2 + rotation;
+    P.push(...place(c, f, Math.cos(angle) * radius * 0.48, Math.sin(angle) * radius * 0.48, radius * 0.28));
+    N.push(...f.n); U.push(0.5 + Math.cos(angle) * 0.24, 0.5 + Math.sin(angle) * 0.24);
+    const center = 18 + k, boundary = [0, ...[0, 1, 2, 3, 4].map(j => 2 + (k * 4 + j) % 16)];
+    for (let j = 0; j < boundary.length; j++) I.push(center, boundary[j], boundary[(j + 1) % boundary.length]);
+  }
+  for (let i = 0; i < 16; i++) I.push(1, 2 + (i + 1) % 16, 2 + i);
+  return part(mat, P, N, U, I);
+}
+
 function trumpet(mat, c, n, radius, twist) {
-  const f = frame(n), P = [], N = [], U = [], I = [], seg = 20;
+  const f = frame(n), P = [], N = [], U = [], I = [], seg = 30;
   P.push(...add(c, mul(f.n, -radius * 0.5)), ...add(c, mul(f.n, -radius * 0.6)));
   N.push(...f.n, ...mul(f.n, -1)); U.push(0.5, 0.1, 0.5, 0.1);
   for (let ring = 0; ring < 2; ring++) for (let i = 0; i < seg; i++) {
-    const a = i * TAU / seg + twist, r = radius * (ring ? 0.82 + 0.18 * Math.cos(5 * (a - twist)) : 0.32);
+    const a = i * TAU / seg + twist, r = radius * (ring ? 0.88 + 0.12 * Math.cos(5 * (a - twist)) : 0.32);
     P.push(...place(c, f, Math.cos(a) * r, Math.sin(a) * r, radius * (ring ? 0.13 : -0.22)));
     N.push(...unit(place([0, 0, 0], f, Math.cos(a) * (ring ? 0.2 : -0.45), Math.sin(a) * (ring ? 0.2 : -0.45), 1)));
     U.push(0.5 + Math.cos(a) * r / radius / 2, ring ? 0.95 : 0.3);
@@ -173,6 +198,29 @@ function trumpet(mat, c, n, radius, twist) {
   for (let i = 0; i < seg; i++) {
     const j = (i + 1) % seg, a = 2 + i, b = 2 + j, d = a + seg, e = b + seg;
     I.push(0, a, b, a, d, e, a, e, b, 1, e, d);
+  }
+  return part(mat, P, N, U, I);
+}
+
+// A softly tapered interior keeps panicles full between their real projecting florets.
+function panicleCore(mat, base, axis, radius, length) {
+  const f = frame(axis), P = [], N = [], U = [], I = [], seg = 7;
+  const profile = [[0, 0.62], [0.28, 0.58], [0.6, 0.36], [0.87, 0.15]];
+  for (let j = 0; j < profile.length; j++) for (let i = 0; i < seg; i++) {
+    const a = i * TAU / seg, [t, r] = profile[j];
+    P.push(...place(base, f, Math.cos(a) * radius * r, Math.sin(a) * radius * r, length * t));
+    N.push(...unit(place([0, 0, 0], f, Math.cos(a), Math.sin(a), radius / length * 0.7)));
+    U.push(i / seg, t);
+  }
+  P.push(...base, ...add(base, mul(axis, length)));
+  N.push(...mul(axis, -1), ...axis); U.push(0.5, 0, 0.5, 1);
+  for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < seg; i++) {
+    const a = j * seg + i, b = j * seg + (i + 1) % seg;
+    I.push(a, b, b + seg, a, b + seg, a + seg);
+  }
+  for (let i = 0; i < seg; i++) {
+    const j = (i + 1) % seg;
+    I.push(28, j, i, 29, 21 + i, 21 + j);
   }
   return part(mat, P, N, U, I);
 }
@@ -227,7 +275,7 @@ export default async function make(row) {
     { name: `${s.key}:inner-leaf`, color: linear(botanical(s.foliage, 1.04, 0.85)), texture: 0 },
     { name: 'shared:matte-bark', texture: 2 },
     { name: `${s.key}:petal`, color: linear(s.flower), texture: 1 },
-    { name: `${s.key}:petal-light`, color: linear(botanical(s.flower, 0.96, 1.07)), texture: 1 },
+    { name: `${s.key}:petal-light`, color: linear(botanical(s.flower, 0.98, 1.14)), texture: 1 },
     { name: `${s.key}:petal-fold`, color: linear(botanical(s.flower, 1.08, 0.84)), texture: 1 },
     { name: 'shared:pollen', color: linear(botanical(PALETTE.butter, 2.1, 0.94)) },
     { name: `${s.key}:calyx`, color: linear(botanical(s.foliage, 1.08, 0.86)) },
@@ -249,7 +297,7 @@ export default async function make(row) {
     const n = unit([Math.cos(a) * 0.55, 0.88, Math.sin(a) * 0.55]);
     flowerHeads.push({ c: end, n, a, radius: s.bloom * (0.91 + rand() * 0.17) });
 
-    const leafLevels = ['compound', 'rugose'].includes(s.leaf) ? 3 : 4;
+    const leafLevels = ['compound', 'rugose'].includes(s.leaf) ? 2 : 3;
     for (let level = 0; level < leafLevels; level++) {
       const t = 0.22 + level * 0.185;
       const anchor = mix(elbow, end, t), yaw = a + (level % 2 ? 0.7 : -0.7);
@@ -259,23 +307,28 @@ export default async function make(row) {
         if (['compound', 'rugose'].includes(s.leaf)) {
           const rachis = add(anchor, mul(direction, 0.17));
           twig(BUD, anchor, rachis, 0.0025, 0.0013);
-          for (let k = 0; k < 5; k++) {
-            const node = mix(anchor, rachis, k === 4 ? 0.84 : 0.3 + Math.floor(k / 2) * 0.32);
-            const turn = q + (k === 4 ? 0 : (k % 2 ? 1 : -1) * 0.83);
+          const leaflets = level === 0 ? 5 : 3;
+          for (let k = 0; k < leaflets; k++) {
+            const terminal = k === leaflets - 1;
+            const node = mix(anchor, rachis, terminal ? 0.84 : 0.3 + Math.floor(k / 2) * 0.32);
+            const turn = q + (terminal ? 0 : (k % 2 ? 1 : -1) * 0.83);
             const tip = add(node, [Math.cos(turn) * length * 0.68, length * (0.15 + rand() * 0.13), Math.sin(turn) * length * 0.68]);
             lamina(leafMat(), node, tip, s.leafW * 0.76, s.leaf, (rand() - 0.5) * 0.45);
           }
         } else {
-          const petiole = add(anchor, mul(direction, 0.027));
-          twig(BUD, anchor, petiole, 0.0025, 0.0015);
+          const petiole = level === 0 ? add(anchor, mul(direction, 0.027)) : anchor;
+          if (level === 0) twig(BUD, anchor, petiole, 0.0025, 0.0015);
           lamina(leafMat(), petiole, add(petiole, mul(direction, length)), s.leafW * (0.9 + rand() * 0.2), s.leaf, (rand() - 0.5) * 0.5);
         }
       }
     }
 
-    // Small overlapping foliage cushions close gaps without replacing the species' real leaves.
+    // A crossed pair of real leaves fills the branch fork without spherical foliage blobs.
     const cushion = mix(elbow, end, 0.5);
-    oval(DARK, cushion, [0.11, 0.09, 0.075]);
+    if (!['mophead', 'snowball'].includes(s.kind)) for (const side of [-1, 1]) {
+      const turn = a + side * 1.8, length = s.leafL * 0.86;
+      lamina(DARK, cushion, add(cushion, [Math.cos(turn) * length, 0.034, Math.sin(turn) * length]), s.leafW * 0.98, s.leaf, side * 0.2);
+    }
     if (s.kind === 'azalea') {
       const c = add(end, [Math.cos(a + 1.1) * 0.10, -0.07, Math.sin(a + 1.1) * 0.10]);
       twig(BARK, mix(elbow, end, 0.7), c, 0.004, 0.002);
@@ -286,17 +339,14 @@ export default async function make(row) {
   for (const [headIndex, head] of flowerHeads.entries()) {
     const { c, n, a, radius: r } = head, f = frame(n);
     if (s.kind === 'rose' || s.kind === 'rugosa') {
-      // Five real sepals beneath every flower.
-      for (let k = 0; k < 5; k++) {
-        const t = a + k * TAU / 5;
-        lamina(BUD, add(c, mul(n, -0.02)), place(c, f, Math.cos(t) * r * 0.52, Math.sin(t) * r * 0.52, -0.028), r * 0.22, 'pointed');
-      }
+      // A closed five-point calyx beneath every flower.
+      floret(BUD, add(c, mul(n, -0.022)), n, r * 0.56, 5, a);
       const whorls = s.kind === 'rose' ? [1, 0.66, 0.35] : [1];
-      for (const [layer, size] of whorls.entries()) for (let k = 0; k < 5; k++) {
-        const angle = a + k * TAU / 5 + layer * 0.63;
+      for (const [layer, size] of whorls.entries()) for (let k = 0; k < (layer === 2 ? 3 : 5); k++) {
+        const angle = a + k * TAU / (layer === 2 ? 3 : 5) + layer * 0.63;
         const base = place(c, f, Math.cos(angle) * r * 0.08, Math.sin(angle) * r * 0.08, layer * r * 0.15);
-        const tip = place(c, f, Math.cos(angle) * r * size, Math.sin(angle) * r * size, r * (0.1 + layer * 0.13));
-        lamina(layer === 2 ? DEEP : flowerMat(), base, tip, r * size * 1.02, 'petal');
+        const tip = place(c, f, Math.cos(angle) * r * size, Math.sin(angle) * r * size, r * (0.1 + layer * 0.23));
+        lamina(layer === 2 ? DEEP : flowerMat(), base, tip, r * size * 1.02, 'petal', 0, n);
       }
       if (s.kind === 'rugosa') {
         oval(GOLD, add(c, mul(n, r * 0.1)), [r * 0.23, r * 0.23, r * 0.08], f, 6, 1);
@@ -304,7 +354,7 @@ export default async function make(row) {
           const t = k * TAU / 7;
           oval(GOLD, place(c, f, Math.cos(t) * r * 0.28, Math.sin(t) * r * 0.28, r * 0.15), [r * 0.052, r * 0.052, r * 0.07], f, 5, 1);
         }
-      } else oval(DEEP, add(c, mul(n, r * 0.36)), [r * 0.16, r * 0.13, r * 0.16], f, 7, 2);
+      } else oval(DEEP, add(c, mul(n, r * 0.51)), [r * 0.16, r * 0.13, r * 0.16], f, 7, 2);
       if (headIndex % 2 === 0) {
         const bud = add(c, [Math.cos(a + 0.8) * 0.09, -0.07, Math.sin(a + 0.8) * 0.09]);
         twig(BUD, add(c, mul(n, -0.09)), bud, 0.003, 0.002);
@@ -313,19 +363,20 @@ export default async function make(row) {
       }
     } else if (s.kind === 'mophead' || s.kind === 'snowball') {
       const center = add(c, mul(n, r * 0.3));
-      oval(pale ? LIGHT : DEEP, center, [r * 0.86, r * 0.86, r * 0.76], f);
-      const count = s.kind === 'snowball' ? 17 : 18;
+      oval(pale ? FLOWER : DEEP, center, [r * 0.63, r * 0.63, r * 0.59], f);
+      const count = s.kind === 'snowball' ? 15 : 16;
       for (let k = 0; k < count; k++) {
         const y = 1 - (k + 0.5) / count * 1.73, theta = k * 2.399963 + a;
         const rr = Math.sqrt(1 - y * y), normal = unit(place([0, 0, 0], f, Math.cos(theta) * rr, Math.sin(theta) * rr, y));
-        const fc = add(center, mul(normal, r * 0.86));
-        floret(flowerMat(), fc, normal, r * (s.kind === 'snowball' ? 0.33 : 0.38), 4, rand() * TAU);
-        if (k % 2 === 0) oval(GOLD, add(fc, mul(normal, r * 0.055)), [r * 0.038, r * 0.038, r * 0.033], frame(normal), 4, 1);
+        const fc = add(center, mul(normal, r * 0.88));
+        mopFloret(k % 5 === 0 ? LIGHT : flowerMat(), fc, normal, r * (s.kind === 'snowball' ? 0.39 : 0.44), rand() * TAU);
+        if (k % 2 === 0) oval(pale ? BUD : GOLD, add(fc, mul(normal, r * 0.072)), [r * 0.045, r * 0.045, r * 0.043], frame(normal), 4, 1);
       }
     } else if (s.kind === 'panicle' || s.kind === 'lilac') {
       const axis = unit([n[0] * 0.35, 1, n[2] * 0.35]), pf = frame(axis);
       const length = s.kind === 'lilac' ? 0.255 : 0.31;
       twig(BUD, add(c, mul(axis, -0.035)), add(c, mul(axis, length)), 0.005, 0.001);
+      panicleCore(s.kind === 'lilac' ? DEEP : FLOWER, c, axis, r, length);
       const rings = [6, 5, 4, 3, 1];
       for (let level = 0; level < rings.length; level++) {
         const t = level / (rings.length - 1), radius = r * (1 - t * 0.84);
@@ -334,7 +385,7 @@ export default async function make(row) {
           const angle = k * TAU / rings[level] + a + level * 0.8;
           const normal = unit(place([0, 0, 0], pf, Math.cos(angle) * 0.8, Math.sin(angle) * 0.8, 0.65));
           const fc = place(mid, pf, Math.cos(angle) * radius * 0.7, Math.sin(angle) * radius * 0.7, 0);
-          floret(flowerMat(), fc, normal, r * (s.kind === 'lilac' ? 0.32 : 0.38) * (1 - t * 0.38), 4, angle);
+          floret(flowerMat(), fc, normal, r * (s.kind === 'lilac' ? 0.49 : 0.56) * (1 - t * 0.38), 4, angle);
         }
       }
     } else {

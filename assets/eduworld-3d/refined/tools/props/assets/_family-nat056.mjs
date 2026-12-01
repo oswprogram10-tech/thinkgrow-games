@@ -1,5 +1,5 @@
 // Shade groundcovers: sealed, softly domed leaves and petals, never alpha cards.
-// A common opaque 256px botanical atlas is embedded identically in every plant.
+// A common opaque 128px botanical atlas is embedded identically in every plant.
 import { allParts, texture } from '../../kit.mjs';
 import { PALETTE as P } from '../../style.mjs';
 
@@ -31,7 +31,7 @@ const tileUV = (tile, u, v) => [(tile % 2 + .025 + u * .95) / 2, (Math.floor(til
 
 let atlas;
 async function botanicalAtlas() {
-  atlas ??= texture(256, (u, v) => {
+  atlas ??= texture(128, (u, v) => {
     const tile = Math.floor(u * 2) + Math.floor(v * 2) * 2;
     const x = (u * 2) % 1, y = (v * 2) % 1;
     const edge = Math.abs(x - .5) * 2;
@@ -40,7 +40,7 @@ async function botanicalAtlas() {
       const midrib = Math.exp(-Math.pow((x - .5) / .018, 2));
       const arch = tile ? .18 : .33;
       const vein = Math.abs(((y - Math.abs(x - .5) * arch * 2) * 5.2 + 20) % 1 - .5);
-      k = .92 + .065 * (1 - edge) + .045 * midrib - .045 * Math.exp(-Math.pow(vein / .045, 2));
+      k = .92 + .065 * (1 - edge) + .055 * midrib - .065 * Math.exp(-Math.pow(vein / .065, 2));
       if (tile === 1) k += .012 * Math.cos(Math.hypot(x - .5, y - .38) * 45);
     } else if (tile === 2) {
       const vein = Math.exp(-Math.pow((x - .5) / .022, 2));
@@ -60,7 +60,7 @@ const ROUND = Array.from({length: 12}, (_, i) => { const a = i / 12 * TAU; retur
 const POINTED = [[0,0],[-.29,.10],[-.47,.30],[-.46,.55],[-.30,.81],[0,1],[.30,.81],[.46,.55],[.47,.30],[.29,.10]];
 const CORDATE = [[0,0],[-.29,-.09],[-.48,.06],[-.50,.29],[-.35,.65],[0,1],[.35,.65],[.50,.29],[.48,.06],[.29,-.09]];
 const OXALIS = [[0,0],[-.31,.17],[-.49,.49],[-.48,.79],[-.27,.99],[0,.80],[.27,.99],[.48,.79],[.49,.49],[.31,.17]];
-const PETAL = [[0,0],[-.32,.17],[-.49,.53],[-.40,.85],[0,1],[.40,.85],[.49,.53],[.32,.17]];
+const PETAL = [[0,0],[-.32,.17],[-.48,.48],[-.46,.76],[-.27,.96],[0,1],[.27,.96],[.46,.76],[.48,.48],[.32,.17]];
 const STAR = [[0,0],[-.23,.20],[-.37,.58],[-.28,.85],[0,1],[.28,.85],[.37,.58],[.23,.20]];
 
 // A closed lens, with a lifted midrib and a shallow underside. The outline is
@@ -136,12 +136,12 @@ function fitToCatalog(row, start) {
 }
 
 const SPECIES = [
-  { key:'oxalis-acetosella', name:'괭이밥류', type:'oxalis', leaf:chroma(P.sage,3.7,.65), flower:chroma(mix(P.blush,P.lilac,.30),2.0,.97), count:13 },
-  { key:'oxalis-oregana', name:'오리건괭이밥', type:'oxalis', leaf:chroma(mix(P.sage,P.teal,.13),4.0,.56), flower:chroma(mix(P.blush,P.lilac,.36),2.5,.94), count:12 },
+  { key:'oxalis-acetosella', name:'괭이밥류', type:'oxalis', leaf:chroma(P.sage,3.7,.65), flower:chroma(mix(P.blush,P.lilac,.30),2.0,.97), count:15 },
+  { key:'oxalis-oregana', name:'오리건괭이밥', type:'oxalis', leaf:chroma(mix(P.sage,P.teal,.13),4.0,.56), flower:chroma(mix(P.blush,P.lilac,.36),2.5,.94), count:14 },
   { key:'mitchella-repens', name:'미첼라', type:'mitchella', leaf:chroma(mix(P.sage,P.teal,.17),4.0,.50), flower:P.white, berry:chroma(P.blush,7.0,.48), count:6 },
-  { key:'cornus-canadensis', name:'풀산딸나무', type:'cornus', leaf:chroma(P.sage,3.9,.62), flower:P.white, count:8 },
+  { key:'cornus-canadensis', name:'풀산딸나무', type:'cornus', leaf:chroma(P.sage,3.9,.62), flower:P.white, count:9 },
   { key:'gaultheria-procumbens', name:'윈터그린', type:'wintergreen', leaf:chroma(mix(P.sage,P.teal,.20),4.0,.48), flower:mix(P.white,P.blush,.035), berry:chroma(P.blush,6.5,.50), count:9 },
-  { key:'houttuynia-cordata', name:'약모밀', type:'houttuynia', leaf:chroma(P.sage,3.9,.66), flower:P.white, count:8 },
+  { key:'houttuynia-cordata', name:'약모밀', type:'houttuynia', leaf:chroma(P.sage,3.9,.66), flower:P.white, count:10 },
   { key:'lysimachia-nummularia', name:'동전초', type:'coin', leaf:chroma(mix(P.sage,P.butter,.15),4.0,.70), flower:chroma(mix(P.butter,P.clay,.13),2.8,.95), count:8 },
   { key:'vinca-minor', name:'빈카', type:'vinca', leaf:chroma(mix(P.sage,P.teal,.12),4.0,.56), flower:chroma(mix(P.lilac,P.sky,.45),3.8,.84), count:8 },
   { key:'vinca-major', name:'큰빈카', type:'vinca', leaf:chroma(mix(P.sage,P.teal,.10),4.0,.59), flower:chroma(mix(P.lilac,P.sky,.30),3.7,.84), count:7 },
@@ -154,7 +154,9 @@ export default async function make(row) {
   const rand = random(hash(s.key + (wide ? ':spreading' : ':compact')));
   const start = allParts().length, major = s.key === 'vinca-major', oregon = s.key === 'oxalis-oregana';
   const STEM=0, LEAF=1, LIGHT=2, PETALMAT=3, POLLEN=4, FRUIT=5, CALYX=6;
-  const material = (name, color) => ({name:`${s.key} / ${name}`,color:[...color.map(x=>x/255),1],texture:0});
+  // Slightly compensate for the game's linear-factor / sRGB-output brightening,
+  // retaining natural greens and clear pink, blue, yellow and berry colours.
+  const material = (name, color) => ({name:`${s.key} / ${name}`,color:[...color.map(x=>Math.pow(Math.max(0,Math.min(1,x/255)),1.25)),1],texture:0});
   const materials = [
     material('matte curved stems',shade(s.leaf,.72)), material('veined mature foliage',s.leaf),
     material('fresh leaf variation',shade(s.leaf,1.13)), material('coloured petals',s.flower),
@@ -162,6 +164,9 @@ export default async function make(row) {
     material('berry skin or unopened bud',s.berry || shade(s.flower,.82)),
     material('calyx and leaf undersides',shade(s.leaf,.86)),
   ];
+  // Wax bells use clean ivory-white material; their silhouette and mouth supply
+  // the detail without a texture multiplying the white into a grey bud.
+  if(s.type==='wintergreen') delete materials[PETALMAT].texture;
   const leafMat = () => rand()<.28 ? LIGHT : LEAF;
   // Species-seeded golden-angle shoots, with unequal islands and an offset
   // trailing lobe for spreading forms. Neither form is a regular flower grid.
@@ -194,7 +199,7 @@ export default async function make(row) {
   }
   function bell(c) {
     const positions=[],normals=[],uvs=[],indices=[],seg=8;
-    const profile=[[.010,.033,.45],[.027,.009,.1],[.026,-.018,-.35]];
+    const profile=[[.010,.033,1.05],[.027,.009,.75],[.026,-.018,.40]];
     for(let ring=0;ring<profile.length;ring++) for(let i=0;i<seg;i++) {
       const [r,y,ny]=profile[ring],a=i/seg*TAU;
       positions.push(c[0]+Math.cos(a)*r,c[1]+y+(ring===2?.004*Math.cos(a*4):0),c[2]+Math.sin(a)*r);
@@ -226,8 +231,9 @@ export default async function make(row) {
       if(i<2) bud(lerp(b,top,.55),add(top,[.025,-.02,.018]),.013);
     }
   } else if(s.type==='cornus') {
-    for(let i=0;i<s.count;i++) {
-      const b=shoot(i,s.count,.35), a=rand()*TAU, top=add(b,[(rand()-.5)*.04,.24+rand()*.09,(rand()-.5)*.04]);
+    const n=s.count+(wide?1:0);
+    for(let i=0;i<n;i++) {
+      const b=shoot(i,n,.35), a=rand()*TAU, top=add(b,[(rand()-.5)*.04,.24+rand()*.09,(rand()-.5)*.04]);
       stalk(b,top,.006);
       const whorl=lerp(b,top,.61);
       for(let k=0;k<6;k++) leaf(whorl,.145*(.85+rand()*.22),.090,a+k*TAU/6,.16+(k%2)*.08,POINTED);
@@ -236,8 +242,9 @@ export default async function make(row) {
       for(let k=0;k<3;k++) { const t=a+k*TAU/3; bead(POLLEN,add(top,[Math.sin(t)*.011,.025,Math.cos(t)*.011]),.006,.007,.006,4); }
     }
   } else if(s.type==='houttuynia') {
-    for(let i=0;i<s.count;i++) {
-      const b=shoot(i,s.count,.33), a=rand()*TAU, top=add(b,[Math.sin(a)*.04,.36+rand()*.11,Math.cos(a)*.04]);
+    const n=s.count+(wide?1:0);
+    for(let i=0;i<n;i++) {
+      const b=shoot(i,n,.33), a=rand()*TAU, top=add(b,[Math.sin(a)*.04,.36+rand()*.11,Math.cos(a)*.04]);
       stalk(b,top,.007);
       for(let k=0;k<3;k++) { const c=lerp(b,top,.22+k*.20); leaf(c,.22-k*.018,.18-k*.018,a+k*2.7,.13+rand()*.24,CORDATE); }
       bloom(top,.100,4,a);
@@ -245,15 +252,16 @@ export default async function make(row) {
     }
   } else if(s.type==='wintergreen') {
     for(let i=0;i<s.count;i++) {
-      const b=shoot(i,s.count,.35), a=rand()*TAU, top=add(b,[Math.sin(a)*.045,.17+rand()*.065,Math.cos(a)*.045]);
+      const b=shoot(i,s.count,.29), a=rand()*TAU, top=add(b,[Math.sin(a)*.045,.17+rand()*.065,Math.cos(a)*.045]);
       stalk(b,top,.007);
-      for(let k=0;k<4;k++) leaf(lerp(b,top,.37+k*.14),.15,.097,a+k*2.4,.15+rand()*.17,OVAL);
+      for(let k=0;k<6;k++) leaf(lerp(b,top,.20+k*.13),.165,.111,a+k*2.4,.10+rand()*.15,OVAL);
       // Paired ivory wax bells, with lobed lips and recessed opaque mouths.
       for(const side of [-1,1]) {
         const c=add(top,[Math.sin(a+side*.65)*.053,.002,Math.cos(a+side*.65)*.053]);
         stalk(top,add(c,[0,.030,0]),.0032); bell(c);
       }
       if(i<7) berry(lerp(b,top,.58),add(top,[-Math.sin(a)*.051,-.028,-Math.cos(a)*.051]),.035);
+      if(i<4) berry(lerp(b,top,.45),add(top,[Math.sin(a+1.8)*.065,-.060,Math.cos(a+1.8)*.065]),.029);
     }
   } else {
     const count=s.count+(wide?1:0), coin=s.type==='coin', mitchella=s.type==='mitchella';
@@ -277,7 +285,7 @@ export default async function make(row) {
         if(i<6) berry(mid,add(mid,[-.039,.060,.035]),.030);
       } else {
         if(i<3) bud(lerp(b,c,.65),add(c,[.032,-.020,.026]),.013);
-        if(i<2) { const extra=add(c,[-.066,-.018,.070]); stalk(lerp(b,tip,.80),extra,.0034); bloom(extra,coin?.091:major?.106:.098,5,rand()*TAU,s.type==='vinca'); }
+        if(i<6) { const extra=add(c,[-.066,-.018,.070]); stalk(lerp(b,tip,.80),extra,.0034); bloom(extra,coin?.091:major?.106:.098,5,rand()*TAU,s.type==='vinca'); }
       }
     }
   }

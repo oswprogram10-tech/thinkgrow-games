@@ -54,7 +54,7 @@ export function pathPoint(points, t) {
   return mix(points[i], points[i + 1], f - i);
 }
 
-// Continuous tapered canes have shared rings and soft normals, with a five-sided cross section.
+// Continuous tapered canes have shared rings and soft normals, with a six-sided cross section.
 export function cane(points, radius, material = 2, tipRatio = .28) {
   const P = [], N = [], U = [], I = [], sides = 6;
   for (let j = 0; j < points.length; j++) {
@@ -82,7 +82,7 @@ export function leaf(base, length, width, yaw, tilt, shape = 'oval', material = 
   const forward = [Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt)];
   const right = [Math.cos(yaw), 0, -Math.sin(yaw)];
   const normal = unit(cross(forward, right));
-  const outline = [], count = shape === 'heart' ? 14 : shape === 'lobed' ? 16 : 10;
+  const outline = [], count = shape === 'heart' ? 12 : shape === 'lobed' ? 14 : 10;
   for (let i = 0; i < count; i++) {
     const a = i / count * TAU;
     let x = Math.sin(a) * width / 2, t = (1 + Math.cos(a)) / 2;
@@ -120,13 +120,14 @@ export function leaf(base, length, width, yaw, tilt, shape = 'oval', material = 
 
 // A compact flower has an actual lobed outline, recessed centre and closed back.
 export function blossom(c, axis, radius, lobes = 5, material = 3, rotation = 0, roundness = .52) {
-  const { normal, right, up } = frame(axis), n = lobes * 3;
+  const { normal, right, up } = frame(axis), steps = radius >= .055 ? 5 : 3, n = lobes * steps;
   const P = [...add(c, mul(normal, -radius * .13)), ...add(c, mul(normal, -radius * .31))];
   const N = [...normal, ...mul(normal, -1)], U = [...uv(3, .5, .5), ...uv(3, .5, .5)], I = [];
   for (let i = 0; i < n; i++) {
-    const a = i / n * TAU + rotation, r = radius * (i % 3 === 0 ? roundness : 1);
+    const a = i / n * TAU + rotation;
+    const r = radius * (steps === 5 ? [roundness, .86, 1, 1, .86][i % steps] : i % steps === 0 ? roundness : 1);
     const radial = add(mul(right, Math.cos(a)), mul(up, Math.sin(a)));
-    P.push(...add(c, add(mul(radial, r), mul(normal, radius * (i % 3 === 0 ? -.05 : .12)))));
+    P.push(...add(c, add(mul(radial, r), mul(normal, radius * (i % steps === 0 ? -.05 : .12)))));
     N.push(...unit(add(normal, mul(radial, .32))));
     U.push(...uv(3, .5 + Math.cos(a) * r / radius * .46, .5 + Math.sin(a) * r / radius * .46));
   }
@@ -157,22 +158,36 @@ export function puff(c, radii, material, segments = 7) {
 
 // Pink weigela trumpets: a tapered tube, five softly scalloped lobes, opaque deep throat.
 export function trumpet(base, axis, radius, length, material = 3) {
-  const { normal, right, up } = frame(axis), sides = 10;
-  const P = [...base], U = [...uv(3, .5, .12)], I = [];
-  for (let j = 0; j < 3; j++) for (let i = 0; i < sides; i++) {
-    const a = i / sides * TAU, r = radius * [.23, .53, i % 2 ? 1 : .79][j];
-    const distance = length * [.10, .57, 1][j] + (j === 2 ? Math.sin(a) * radius * .12 : 0);
-    P.push(...add(base, add(mul(normal, distance), add(mul(right, r * Math.cos(a)), mul(up, r * Math.sin(a))))));
-    U.push(...uv(3, .5 + Math.cos(a) * [.08, .20, .45][j], .5 + Math.sin(a) * [.08, .20, .45][j]));
+  const { normal, right, up } = frame(axis);
+  const P = [...base], U = [...uv(3, .5, .12)], I = [], rings = [];
+  // Spend the same thirty ring points mostly on the visible five-lobed rim.
+  for (let j = 0; j < 3; j++) {
+    const sides = [5, 10, 15][j], ring = [];
+    for (let i = 0; i < sides; i++) {
+      const a = i / sides * TAU, r = radius * [.23, .53, i % 3 === 0 ? .77 : 1][j];
+      const distance = length * [.10, .57, 1][j] + (j === 2 ? Math.sin(a) * radius * .12 : 0);
+      ring.push(P.length / 3);
+      P.push(...add(base, add(mul(normal, distance), add(mul(right, r * Math.cos(a)), mul(up, r * Math.sin(a))))));
+      U.push(...uv(3, .5 + Math.cos(a) * [.08, .20, .45][j], .5 + Math.sin(a) * [.08, .20, .45][j]));
+    }
+    rings.push(ring);
   }
   const throat = P.length / 3;
   P.push(...add(base, mul(normal, length * .62))); U.push(...uv(3, .5, .5));
-  for (let i = 0; i < sides; i++) {
-    const a = 1 + i, b = 1 + (i + 1) % sides;
-    I.push(0, b, a);
-    for (let j = 0; j < 2; j++) I.push(a + j * sides, b + j * sides, b + (j + 1) * sides, a + j * sides, b + (j + 1) * sides, a + (j + 1) * sides);
-    I.push(throat, a + 2 * sides, b + 2 * sides);
+  for (let j = 0; j < rings.length - 1; j++) {
+    const a = rings[j], b = rings[j + 1];
+    let ai = 0, bi = 0;
+    while (ai < a.length || bi < b.length) {
+      if (bi === b.length || (ai < a.length && (ai + 1) / a.length <= (bi + 1) / b.length)) {
+        I.push(a[ai % a.length], a[(ai + 1) % a.length], b[bi % b.length]); ai++;
+      } else {
+        I.push(a[ai % a.length], b[(bi + 1) % b.length], b[bi % b.length]); bi++;
+      }
+    }
   }
+  const bottom = rings[0], rim = rings[2];
+  for (let i = 0; i < bottom.length; i++) I.push(0, bottom[(i + 1) % bottom.length], bottom[i]);
+  for (let i = 0; i < rim.length; i++) I.push(throat, rim[i], rim[(i + 1) % rim.length]);
   return mesh(material, P, U, I);
 }
 
