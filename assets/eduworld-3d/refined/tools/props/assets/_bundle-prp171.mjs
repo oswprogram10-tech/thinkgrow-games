@@ -303,11 +303,9 @@ function sailRig(row, beam, finish) {
   sailPanels(row, { finish }, mastZ, sailTop);
   const boomY = 0.72, boomZ = mastZ + 0.075;
   b(M.wood, 0, boomY, boomZ, beam * 1.72, 0.047, 0.070, 0.020, 0.18);
-  // A second short yard is the original small upper sail support, not an added mast or deck.
-  b(M.wood, 0, sailTop * 0.72, mastZ + 0.02, beam * 1.12, 0.030, 0.044, 0.012, 0.18);
   for (const side of [-1, 1]) {
-    ribbon(M.steel, [0, mastTop - 0.025, mastZ], [side * beam * 0.93, 0.47, -row.d * 0.19], 0.012);
-    ribbon(M.steel, [0, mastTop - 0.025, mastZ], [side * beam * 0.92, 0.47, row.d * 0.24], 0.012);
+    ribbon(M.steel, [0, mastTop - 0.025, mastZ], [side * beam * 0.93, 0.47, -row.d * 0.19], 0.008);
+    ribbon(M.steel, [0, mastTop - 0.025, mastZ], [side * beam * 0.92, 0.47, row.d * 0.24], 0.008);
     ribbon(M.steel, [side * beam * 0.79, 0.52, mastZ + 0.04], [side * beam * 0.79, 0.69, mastZ + 0.04], 0.015);
     b(M.steel, side * beam * 0.88, 0.475, -row.d * 0.20, 0.056, 0.032, 0.10, 0.010, 0.12);
     c(M.brass, side * beam * 0.88, 0.494, -row.d * 0.20, 0.010, 0.006, 'y', 8);
@@ -393,5 +391,6 @@ export default async function make(row) {
     sailRig(row, beam, config.finish);
     decorateSailboat(row, beam, seats, config.finish);
   }
-  return materialsAndTextures(row, config);
+  const built = await materialsAndTextures(row, config);
+  return { ...built, bake: { strength: 0.36 } };
 }

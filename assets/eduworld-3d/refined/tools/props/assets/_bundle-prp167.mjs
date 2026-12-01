@@ -334,7 +334,8 @@ function loader(row, detail) {
   const teeth = detail === 3 ? 5 : detail === 2 ? 4 : 4;
   for (let i = 0; i < teeth; i++) {
     const x = -0.30 + i * 0.60 / (teeth - 1);
-    beam(M.ivory, [x, 0.29, lipZ + 0.015], [x, 0.24, -D / 2 + 0.043], 0.035, 0.04);
+    // The source teeth hang just below and ahead of the cutting edge, so they remain readable from -Z.
+    beam(M.ivory, [x, 0.29, lipZ + 0.01], [x, 0.235, -D / 2 + 0.01], 0.035, 0.04);
   }
   // Body-colour bucket plate, workshop label, polished pins and careful edge marks.
   label(1, 0, 0.61, zBack - 0.038, 0.34, 0.12, '-z');

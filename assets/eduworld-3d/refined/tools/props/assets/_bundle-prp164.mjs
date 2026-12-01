@@ -2,7 +2,7 @@
 // The source uses vertex colours, so the exact source swatches are kept on the
 // same parts: body paint, warm roof, charcoal frame, blue opaque glazing and lamps.
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { drawing } from '../../style.mjs';
+import { PALETTE, drawing } from '../../style.mjs';
 
 const rgb = (r, g, b) => [r / 255, g / 255, b / 255, 1];
 // Inspected each GLB separately: the material factors are white and these are
@@ -15,11 +15,16 @@ const BODY_COLOURS = {
   'v96-flatfront-city-bus-003-v1': [175, 128, 147],
   'v96-flatfront-city-bus-002-v1': [139, 157, 101],
 };
-const MAT = { body: 0, cream: 1, chassis: 2, trim: 3, wheel: 4, glass: 5, windscreen: 6, tail: 7, lamp: 8, label: 9 };
+const MAT = { body: 0, cream: 1, chassis: 2, trim: 3, wheel: 4, glass: 5, windscreen: 6, tail: 7, lamp: 8, label: 9, reflection: 10, detail: 11 };
 
 function variantFrom(short) { return Number(short.match(/-(00[123])-v1$/)?.[1] || '001') - 1; }
 const plain = (material, x, y, z, w, h, d, options) => box(material, x, y, z, w, h, d, options);
 const soft = (material, x, y, z, w, h, d, r, options = {}) => roundedBox(material, x, y, z, w, h, d, r, { seg: 1, res: 0.25, ...options });
+
+function detailLabel(x, y, z, w, h, facing, strip) {
+  const p = decal(MAT.detail, x, y, z, w, h, facing);
+  for (let i = 1; i < p.uvs.length; i += 2) p.uvs[i] = (p.uvs[i] + strip) / 4;
+}
 
 function wheelDisc(material, side, x, y, z, radius, segments) {
   // Small recessed holes and bolt heads need only their visible face.
@@ -54,6 +59,7 @@ function makeBody(W, D, bodyBottom, bodyTop, wheelZ) {
   soft(MAT.body, 0, (shoulder + bodyTop) / 2, 0, outerX * 2, bodyTop - shoulder, D - 0.06, 0.05, { res: 0.42 });
   // The low centre stays inside the tyres. No full-width dark base obscures them.
   plain(MAT.body, 0, (bodyBottom + shoulder) / 2, 0, innerX * 2, shoulder - bodyBottom, D - 0.16);
+  for (const end of [-1, 1]) soft(MAT.body, 0, (bodyBottom + shoulder) / 2, end * (D / 2 - 0.055), outerX * 2, shoulder - bodyBottom, 0.05, 0.01, { res: 0.5 });
   const archR = 0.305, wheelY = 0.27297981541091065;
   const archSpan = Math.sqrt(archR * archR - (bodyBottom - wheelY) ** 2);
   const zs = [-halfLength, halfLength];
@@ -96,12 +102,13 @@ function makeWindows({ W, D, H, doubleDeck, doorPositions, variant }) {
     const frameX = side * (W / 2 - 0.078), glassX = side * (W / 2 - 0.052), paneW = Math.min(0.31, (last - first) / (count - 1) * 0.58);
     plain(MAT.trim, frameX, row.y, z, 0.045, row.h + 0.055, paneW + 0.05);
     plain(MAT.glass, glassX, row.y, z, 0.014, row.h, paneW);
+    decal(MAT.reflection, side * (W / 2 - 0.043), row.y, z, paneW, row.h, side > 0 ? '+x' : '-x');
     // A short central gasket makes each opaque pane read as a fitted bus window.
     plain(MAT.trim, side * (W / 2 - 0.041), row.y, z, 0.008, row.h - 0.07, 0.012);
   }
 }
 
-function makeDoor(W, z, H, doubleDeck, bodyBottom) {
+function makeDoor(W, z, H, doubleDeck, bodyBottom, exit) {
   const doorH = 0.89, bottom = bodyBottom + 0.015, y = bottom + doorH / 2;
   const frameX = -(W / 2 - 0.084), glassX = -(W / 2 - 0.068), width = 0.42;
   plain(MAT.trim, frameX, y, z, 0.025, doorH, width);
@@ -109,8 +116,24 @@ function makeDoor(W, z, H, doubleDeck, bodyBottom) {
   plain(MAT.chassis, -(W / 2 - 0.059), y + 0.025, z, 0.010, doorH - 0.11, 0.014);
   // Hinges, paired grab handles and a warm step under each leaf.
   for (const dz of [-0.18, 0.18]) cylinder(MAT.wheel, -(W / 2 - 0.057), bottom + 0.10, z + dz, 0.018, 0.012, { axis: 'x', seg: 8, bevel: 0.002 });
-  for (const dz of [-0.055, 0.055]) cylinder(MAT.wheel, -(W / 2 - 0.054), y + 0.02, z + dz, 0.012, 0.014, { axis: 'x', seg: 8, bevel: 0.002 });
+  for (const dz of [-0.055, 0.055]) soft(MAT.wheel, -(W / 2 - 0.054), y + 0.02, z + dz, 0.014, 0.11, 0.014, 0.005, { res: 0.5 });
   soft(MAT.cream, -(W / 2 - 0.067), bottom + 0.025, z, 0.026, 0.05, width - 0.04, 0.006, { res: 0.2 });
+  detailLabel(-(W / 2 - 0.061), bottom + doorH + 0.050, z, 0.23, 0.055, '-x', exit ? 1 : 0);
+}
+
+function makeServiceDetails(W, D) {
+  const rearZ = D / 2, hatchZ = rearZ - 0.66;
+  for (const side of [-1, 1]) {
+    const x = side * (W / 2 - 0.098);
+    for (const y of [0.66, 0.86]) plain(MAT.trim, x, y, hatchZ, 0.004, 0.005, 0.46);
+    for (const z of [hatchZ - 0.23, hatchZ + 0.23]) plain(MAT.trim, x, 0.76, z, 0.004, 0.20, 0.005);
+    for (const y of [0.695, 0.825]) plain(MAT.wheel, side * (W / 2 - 0.094), y, hatchZ - 0.23, 0.009, 0.025, 0.04);
+    for (const y of [0.685, 0.835]) for (const dz of [-0.205, 0.205]) wheelDisc(MAT.wheel, side, side * (W / 2 - 0.091), y, hatchZ + dz, 0.007, 6);
+    wheelDisc(MAT.trim, side, side * (W / 2 - 0.091), 0.76, hatchZ + 0.16, 0.014, 8);
+    detailLabel(side * (W / 2 - 0.090), 0.76, hatchZ - 0.015, 0.19, 0.045, side > 0 ? '+x' : '-x', 2);
+  }
+  for (let i = 0; i < 3; i++) plain(MAT.trim, 0, 0.92 + i * 0.035, rearZ - 0.027, W * 0.37, 0.012, 0.008);
+  detailLabel(0, 0.63, rearZ - 0.007, 0.28, 0.068, '+z', 3);
 }
 
 function makeRoofEquipment(W, H, variant) {
@@ -155,7 +178,7 @@ export default async function make(row) {
   }
 
   makeWindows({ W, D, H, doubleDeck, doorPositions, variant });
-  for (const z of doorPositions) makeDoor(W, z, H, doubleDeck, bodyBottom);
+  for (const [i, z] of doorPositions.entries()) makeDoor(W, z, H, doubleDeck, bodyBottom, i > 0);
   makeMirrors(W, H, D);
 
   // Driver end is the -z end in the source: framed lower windscreen, upper deck glazing,
@@ -165,7 +188,11 @@ export default async function make(row) {
   plain(MAT.trim, 0, lowerY, frontZ + 0.045, W * 0.83, lowerH + 0.075, 0.03);
   decal(MAT.windscreen, 0, lowerY, frontZ + 0.027, W * 0.75, lowerH, '-z');
   // Pair of tidy wiper blades at the lower edge of the opaque windscreen.
-  for (const side of [-1, 1]) plain(MAT.trim, side * 0.17, lowerY - 0.23, frontZ + 0.018, 0.30, 0.012, 0.008);
+  for (const side of [-1, 1]) {
+    const x = side * 0.17, y = lowerY - 0.23;
+    const blade = plain(MAT.trim, x, y, frontZ + 0.018, 0.30, 0.012, 0.008);
+    transform(blade, { rotZ: side * 18, about: [x, y, frontZ + 0.018] });
+  }
   const signY = doubleDeck ? H - 0.35 : H - 0.37;
   soft(MAT.trim, 0, signY, frontZ + 0.057, W * 0.47, 0.15, 0.05, 0.012, { res: 0.2 });
   decal(MAT.label, 0, signY, frontZ + 0.012, W * 0.42, 0.112, '-z');
@@ -180,6 +207,7 @@ export default async function make(row) {
   soft(MAT.cream, 0, 0.63, rearZ - 0.018, 0.34, 0.10, 0.018, 0.012, { res: 0.2 });
   for (const side of [-1, 1]) cylinder(MAT.trim, side * 0.43, 0.64, rearZ - 0.018, 0.012, 0.012, { axis: 'z', seg: 8, bevel: 0.002 });
 
+  makeServiceDetails(W, D);
   makeRoofEquipment(W, H, variant);
   const labelText = doubleDeck ? '이층버스  순환' : '시내버스  순환';
   const texture = await drawing(
@@ -187,20 +215,30 @@ export default async function make(row) {
     256,
     80,
   );
+  // The neutral paint grain modulates the original swatch very lightly; it adds
+  // no new body hue. All six reuse these same surface and safety-label textures.
+  const grain = PALETTE.white.map((v) => v.toString(16).padStart(2, '0')).join('');
+  const flecks = Array.from({ length: 64 }, (_, i) => `<circle cx="${(i * 37 + 11) % 128}" cy="${(i * 53 + 7) % 128}" r="0.28" fill="#${grain}"/>`).join('');
+  const paint = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#fff"/>${flecks}</svg>`, 128, 128);
+  const glass = await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#f9f9f9"/><path d="M-30 128L66 0H87L-9 128Z" fill="#fff"/><path d="M9 128L105 0H112L16 128Z" fill="#fdfdfd"/></svg>', 128, 128);
+  const detailRows = ['타는 문 ↑', '내리는 문 ↓', '점검구', '12가 0812'];
+  const details = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#daceaf"/>${detailRows.map((text, i) => `<rect x="4" y="${i * 64 + 4}" width="248" height="56" rx="7" fill="none" stroke="#556870" stroke-width="2"/><text x="128" y="${i * 64 + 44}" font-family="WenQuanYi Zen Hei" font-size="30" text-anchor="middle" fill="#1e2f3a">${text}</text>`).join('')}</svg>`, 256, 256);
 
   return {
     materials: [
-      { name: 'Source pastel body paint', color: rgb(...BODY_COLOURS[short]) },
-      { name: 'Source warm ivory roof and steps', color: rgb(218, 206, 175) },
+      { name: 'Source pastel body paint', color: rgb(...BODY_COLOURS[short]), texture: 1 },
+      { name: 'Source warm ivory roof and steps', color: rgb(218, 206, 175), texture: 1 },
       { name: 'Source charcoal underframe', color: rgb(32, 42, 50) },
       { name: 'Source dark trim and tyre', color: rgb(30, 47, 58) },
-      { name: 'Source wheel grey', color: rgb(85, 104, 112) },
+      { name: 'Source wheel grey', color: rgb(85, 104, 112), texture: 1 },
       { name: 'Source opaque blue side glass', color: rgb(142, 198, 210) },
-      { name: 'Source pale driver windscreen', color: rgb(131, 183, 196) },
+      { name: 'Source pale driver windscreen', color: rgb(131, 183, 196), texture: 2 },
       { name: 'Source red tail lamps', color: rgb(168, 88, 81) },
       { name: 'Source warm headlamps and markers', color: rgb(255, 222, 139) },
       { name: 'Korean route destination label', texture: 0 },
+      { name: 'Source blue glass with soft diagonal reflection', color: rgb(142, 198, 210), texture: 2 },
+      { name: 'Korean entry exit inspection and number labels', texture: 3 },
     ],
-    textures: [texture],
+    textures: [texture, paint, glass, details],
   };
 }
