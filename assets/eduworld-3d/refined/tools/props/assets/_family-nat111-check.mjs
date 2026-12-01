@@ -43,14 +43,39 @@ if (mode === 'build') {
     const points = primitives.reduce((n, p) => n + gltf.accessors[p.attributes.POSITION].count, 0);
     const triangles = primitives.reduce((n, p) => n + gltf.accessors[p.indices].count / 3, 0);
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    let normalDisagreements = 0, shadedVertices = 0, checkedFaces = 0;
     for (const p of primitives) {
       const accessor = gltf.accessors[p.attributes.POSITION], view = gltf.bufferViews[accessor.bufferView];
+      const normal = gltf.accessors[p.attributes.NORMAL], normalView = gltf.bufferViews[normal.bufferView];
+      const colors = gltf.accessors[p.attributes.COLOR_0], colorView = gltf.bufferViews[colors.bufferView];
+      const coordinates = [], normals = [];
       for (let i = 0; i < accessor.count; i++) for (let k = 0; k < 3; k++) {
         const v = bin.readFloatLE((view.byteOffset || 0) + (accessor.byteOffset || 0) + i * 12 + k * 4);
         if (!Number.isFinite(v)) throw new Error(`${row.short}: nonfinite position`);
         min[k] = Math.min(min[k], v); max[k] = Math.max(max[k], v);
+        coordinates.push(v);
+        const n = bin.readFloatLE((normalView.byteOffset || 0) + (normal.byteOffset || 0) + i * 12 + k * 4);
+        if (!Number.isFinite(n)) throw new Error(`${row.short}: nonfinite normal`);
+        normals.push(n);
+        if (k === 0 && bin[(colorView.byteOffset || 0) + (colors.byteOffset || 0) + i * 3] < 252) shadedVertices++;
+      }
+      const index = gltf.accessors[p.indices], indexView = gltf.bufferViews[index.bufferView];
+      const stride = index.componentType === 5125 ? 4 : 2;
+      const indices = Array.from({ length: index.count }, (_, i) => stride === 4 ? bin.readUInt32LE((indexView.byteOffset || 0) + (index.byteOffset || 0) + i * 4) : bin.readUInt16LE((indexView.byteOffset || 0) + (index.byteOffset || 0) + i * 2));
+      if (indices.some(i => i >= accessor.count)) throw new Error(`${row.short}: out-of-range mesh index`);
+      for (let i = 0; i < indices.length; i += 3) {
+        const ids = indices.slice(i, i + 3).map(v => v * 3);
+        const a = ids.map(id => coordinates.slice(id, id + 3));
+        const u = a[1].map((v, k) => v - a[0][k]), v = a[2].map((v, k) => v - a[0][k]);
+        const face = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        if (Math.hypot(...face) < 1e-9) continue;
+        const agreement = face.reduce((sum, n, k) => sum + n * ids.reduce((s, id) => s + normals[id + k], 0), 0);
+        checkedFaces++;
+        if (agreement < -1e-8) normalDisagreements++;
       }
     }
+    if (!shadedVertices) throw new Error(`${row.short}: missing baked contact shade`);
+    if (normalDisagreements / checkedFaces > .01) throw new Error(`${row.short}: ${normalDisagreements}/${checkedFaces} faces disagree with vertex normals`);
     const expected = [row.w, row.h, row.d], dims = max.map((v, k) => v - min[k]);
     if (dims.some((v, k) => Math.abs(v - expected[k]) > .00001) || Math.abs(min[1]) > .00001 || Math.abs(min[0] + max[0]) > .00001 || Math.abs(min[2] + max[2]) > .00001) throw new Error(`${row.short}: exact dimensions/floor/centering failed`);
     if (points > 6000 || file.length > 300 * 1024 || gltf.images.length > 4) throw new Error(`${row.short}: over budget`);
@@ -67,7 +92,7 @@ if (mode === 'build') {
     if (wrapper !== "export { default } from './_family-nat111.mjs';\n") throw new Error(`${row.short}: wrapper`);
     const manifest = JSON.parse(readFileSync(`${refined}/manifest/asset-${row.short}.json`, 'utf8'));
     if (manifest[row.id]?.file !== row.file) throw new Error(`${row.short}: manifest mismatch`);
-    const result = { short: row.short, KB: +(file.length / 1024).toFixed(2), points, triangles, size: `${dims[0].toFixed(4)} x ${dims[2].toFixed(4)} x ${dims[1].toFixed(4)}`, textures: imageSizes.join(', ') };
+    const result = { short: row.short, KB: +(file.length / 1024).toFixed(2), points, triangles, size: `${dims[0].toFixed(4)} x ${dims[2].toFixed(4)} x ${dims[1].toFixed(4)}`, textures: imageSizes.join(', '), shadedVertices, normalDisagreements };
     summary.push(result); console.log(JSON.stringify(result));
   }
   if (textureHashes.size !== 3) throw new Error(`Expected exactly three textures reused across the family; got ${textureHashes.size}`);
