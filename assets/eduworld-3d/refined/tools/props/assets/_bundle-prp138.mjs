@@ -60,7 +60,8 @@ function reception(row, variant) {
   turn(screen, -12, 0.835, 0.887, -0.17);
   const display = stamp('screen', 0.835, 0.887, -0.1586, 0.183, 0.101);
   turn(display, -12, 0.835, 0.887, -0.17);
-  stamp('brand', 0.835, 0.887, -0.182, 0.14, 0.052, '-z');
+  const terminalBack = stamp('brand', 0.835, 0.887, -0.182, 0.14, 0.052, '-z');
+  turn(terminalBack, -12, 0.835, 0.887, -0.17);
 
   // Shallow tray, printed forms, ticket and a pen in its weighted holder.
   B(M.frame, 0.465, 0.767, 0.105, 0.29, 0.014, 0.225, 0.007);
@@ -89,12 +90,10 @@ function drawingCabinet(row, variant) {
   for (let i = 0; i <= count; i++) {
     const y = i * (0.95 - 0.045) / count + 0.0225;
     if (i === count) {
-      // Inset working surface leaves room for a thin drawing and pencil inside the .95 m envelope.
-      B(M.ivory, 0, 0.9235, -0.034, 1.424, 0.037, 0.824, 0.007);
+      // Full, uninterrupted ivory working surface flush with the original catalog height.
+      B(M.ivory, 0, 0.93125, -0.034, 1.45, 0.0375, 0.85, 0.007);
     } else B(M.ivory, 0, y, -0.034, 1.45, 0.045, 0.85, 0.006);
   }
-  for (const x of [-0.7185, 0.7185]) B(M.wood, x, 0.944, -0.034, 0.013, 0.012, 0.85, 0.003);
-  B(M.wood, 0, 0.944, -0.4525, 1.424, 0.012, 0.013, 0.003);
 
   const pitch = 0.95 / count;
   for (let i = 0; i < count; i++) {
@@ -108,12 +107,15 @@ function drawingCabinet(row, variant) {
   for (const x of [-0.654, 0.654]) for (const z of [-0.4, 0.328]) B(M.rubber, x, 0.007, z, 0.075, 0.014, 0.07, 0.004);
 
   // Recessed paper stack and butter-yellow drafting pencil; nothing rises above the catalog height.
-  Q(M.paper, -0.16, 0.944, -0.035, 0.56, 0.003, 0.34);
-  stamp('plan', -0.16, 0.9457, -0.035, 0.548, 0.328, 'up');
+  Q(M.paper, -0.16, 0.9494, -0.035, 0.56, 0.001, 0.34);
+  stamp('plan', -0.16, 0.94995, -0.035, 0.548, 0.328, 'up');
   C(M.pencil, 0.26, 0.9467, 0.08, 0.0026, 0.225, 'z', 6);
   C(M.navy, 0.26, 0.9467, 0.195, 0.0024, 0.009, 'z', 6);
-  plate(g, 'archive', 0.7225, 0.82, -0.075, 0.25, 0.095, '+x');
-  plate(g, 'inventory', 0.7225, 0.14, -0.12, 0.165, 0.065, '+x');
+  B(M.eraser, 0.4, 0.9465, -0.225, 0.052, 0.006, 0.027, 0.002);
+  Q(M.paper, 0.4, 0.9467, -0.225, 0.027, 0.0064, 0.0273);
+  const step = (0.95 - 0.045) / count, clear = step - 0.045;
+  plate(g, 'archive', 0.7225, 0.905 - clear / 2, -0.075, 0.22, Math.min(0.085, clear - 0.018), '+x');
+  plate(g, 'inventory', 0.7225, 0.045 + clear / 2, -0.12, 0.165, Math.min(0.065, clear - 0.018), '+x');
   stamp('care', 0.38, 0.83, -0.4588, 0.21, 0.072, '-z');
 }
 
@@ -124,5 +126,5 @@ export default async function make(row) {
   else drawingCabinet(row, variant);
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 6000 || look.textures.length > 6) throw Error(`prp138 hard budget exceeded: ${points} points / ${look.textures.length} textures`);
-  return { ...look, bake: { strength: 0.28, far: 0.22 } };
+  return { ...look, bake: { strength: 0.1, far: 0.18 } };
 }

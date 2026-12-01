@@ -31,7 +31,7 @@ const ORIGINAL = {
 
 export const M = {
   wood: 0, ivory: 1, face: 2, frame: 3, rubber: 4, steel: 5,
-  paper: 6, navy: 7, brass: 8, print: 9, pencil: 10,
+  paper: 6, navy: 7, brass: 8, print: 9, pencil: 10, eraser: 11,
 };
 
 const linear = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -95,7 +95,7 @@ export async function makeMaterials(row) {
     { name: 'Original warm tan wood / fine oak grain', color: factor(c.wood, WOODS.oak.base), texture: 0 },
     { name: 'Original ivory laminate', color: factor(c.ivory, PALETTE.ivory), texture: 1 },
     { name: 'Original variant colour / same front panels', color: factor(c.face, PALETTE.ivory), texture: 1 },
-    { name: 'Original blue grey frame and handles', color: factor(c.frame, PALETTE.steel), texture: 2 },
+    { name: 'Original blue grey powder coated frame and handles', color: factor(c.frame, PALETTE.ivory), texture: 1 },
     { name: 'Soft rubber foot caps', color: solid(PALETTE.charcoal) },
     { name: 'Brushed label holders and hinge plates', texture: 2 },
     { name: 'Warm paper', color: solid(PALETTE.ivory) },
@@ -103,6 +103,7 @@ export async function makeMaterials(row) {
     { name: 'Small brass hardware', color: solid(PALETTE.brass) },
     { name: 'Shared Korean labels, forms and drawings', texture: 3 },
     { name: 'Butter yellow pencil', color: solid(PALETTE.butter) },
+    { name: 'Blush drafting eraser', color: solid(PALETTE.blush) },
   ];
   return { materials, textures: await commonTextures };
 }

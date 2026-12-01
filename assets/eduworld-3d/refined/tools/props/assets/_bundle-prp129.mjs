@@ -159,20 +159,43 @@ function addNestingTable(row, variant) {
     topEdgeBands(cx, bottomY, cz, width, depth);
     tabletopScrews(cx, baseY, cz, width, depth, true);
 
-    // Four square legs, short under-top aprons, discreet corner plates and floor glides.
-    const legW = Math.min(0.038, width * 0.085), legD = Math.min(0.038, depth * 0.11);
-    const insetX = legW / 2 + 0.020, insetZ = legD / 2 + 0.020;
-    const footTop = 0.018, legHeight = Math.max(0.04, bottomY - footTop);
-    for (const xSign of [-1, 1]) for (const zSign of [-1, 1]) {
-      const x = cx + xSign * (width / 2 - insetX);
-      const z = cz + zSign * (depth / 2 - insetZ);
-      round(M.frame, x, footTop + legHeight / 2, z, legW, legHeight, legD, 0.006);
-      plain(M.rubber, x, footTop / 2, z, legW + 0.009, footTop, legD + 0.009);
-      if (zSign > 0) fastener(x, Math.max(0.045, bottomY * 0.42), z + legD / 2 + 0.0008, 'z', 0.0048);
+    if (variant === 3) {
+      // The largest nesting set uses the original solid blue-grey side-panel supports.
+      // Their narrow X thickness, measured centers and front/back setback match the source mesh.
+      const panelW = 0.0583 * sx;
+      const panelCenters = [
+        [-0.3024, 0.30175], [-0.2385, 0.23855],
+        [-0.17515, 0.17475], [-0.1111, 0.1115],
+      ][index].map((offset) => offset * sx);
+      const panelDepth = depth - 0.0776 * sz;
+      for (const xOffset of panelCenters) {
+        const x = cx + xOffset;
+        round(M.frame, x, bottomY / 2, cz, panelW, bottomY, panelDepth, 0.005,
+          { seg: 1, res: 0.32, uv: 0.65 });
 
-      // A small satin corner gusset is tucked below the tabletop, inside its outline.
-      plain(M.metal, x, bottomY - 0.003, z, 0.044, 0.006, 0.038);
-      fastener(x, bottomY - 0.006, z + 0.012, 'z', 0.0038);
+        // A discreet front hinge plate and two flush bolts finish each sturdy panel.
+        const faceZ = cz + panelDepth / 2 + 0.0015;
+        round(M.metal, x, Math.min(bottomY * 0.22, 0.075), faceZ, panelW * 0.52, 0.042, 0.003, 0.001);
+        for (const yOffset of [-0.013, 0.013]) {
+          fastener(x, Math.min(bottomY * 0.22, 0.075) + yOffset, faceZ + 0.002, 'z', 0.0028);
+        }
+      }
+    } else {
+      // Four square legs, short under-top aprons, discreet corner plates and floor glides.
+      const legW = Math.min(0.038, width * 0.085), legD = Math.min(0.038, depth * 0.11);
+      const insetX = legW / 2 + 0.020, insetZ = legD / 2 + 0.020;
+      const footTop = 0.018, legHeight = Math.max(0.04, bottomY - footTop);
+      for (const xSign of [-1, 1]) for (const zSign of [-1, 1]) {
+        const x = cx + xSign * (width / 2 - insetX);
+        const z = cz + zSign * (depth / 2 - insetZ);
+        round(M.frame, x, footTop + legHeight / 2, z, legW, legHeight, legD, 0.006);
+        plain(M.rubber, x, footTop / 2, z, legW + 0.009, footTop, legD + 0.009);
+        if (zSign > 0) fastener(x, Math.max(0.045, bottomY * 0.42), z + legD / 2 + 0.0008, 'z', 0.0048);
+
+        // A small satin corner gusset is tucked below the tabletop, inside its outline.
+        plain(M.metal, x, bottomY - 0.003, z, 0.044, 0.006, 0.038);
+        fastener(x, bottomY - 0.006, z + 0.012, 'z', 0.0038);
+      }
     }
 
     const apronY = bottomY - 0.022;
