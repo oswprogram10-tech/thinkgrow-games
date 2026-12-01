@@ -192,19 +192,26 @@ export default async function make(row) {
   const paper = material([1, 1, 1, 1], 'Shared Korean safety labels', 3);
   const bodyPrint = material(originals[5].palette[0], 'Body-tone vent printing', 3);
   const patient = row.short.includes('patient-transfer'), variant = Number(row.short.match(/-(\d{3})-v1$/)[1]);
-  const cargo = originals[12], cab = originals[7], base = originals[5], centre = avg(cargo.min, cargo.max);
+  const cargo = originals[12], base = originals[5];
+  const ribs = originals.filter(p => p.material === 0 && p.min[0] > 0.54 && p.max[1] - p.min[1] > 0.5 && p.max[2] - p.min[2] < 0.04 && p.palette[0].every((v, k) => v === originals[13].palette[0][k])).map(p => (p.min[2] + p.max[2]) / 2).sort((a, b) => a - b);
+  const rearBayStart = ribs.at(-1), rearBayZ = (rearBayStart + cargo.max[2]) / 2;
+  const ventWidth = Math.min(0.23, cargo.max[2] - rearBayStart - 0.065);
   const glassParts = originals.filter(p => Math.abs(p.palette[0][0] - 0.55834) < 0.00001);
   const glassStreak = material(glassParts[0].palette[0].map((v, i) => i < 3 ? Math.min(1, v * 1.09) : v), 'Soft reflection in original glass hue', 1);
 
   for (let pi = 0; pi < originals.length; pi++) {
     const p = originals[pi], positions = accessorData(source, p.primitive.attributes.POSITION), normals = accessorData(source, p.primitive.attributes.NORMAL);
-    const colour = p.palette[0], isGlass = glassParts.includes(p), mat = originalMat(p, `Original ${pi}`, isGlass ? 1 : 0);
+    const isGlass = glassParts.includes(p), mat = originalMat(p, `Original ${pi}`, isGlass ? 1 : 0);
     const s = diff(p.max, p.min), c = avg(p.min, p.max);
     const axisBox = p.count === 36 && p.ids.every(i => positions[i].every((v, k) => Math.min(Math.abs(v - p.min[k]), Math.abs(v - p.max[k])) < 0.000002));
     let made;
     if (axisBox || pi === 7) {
       const big = [5, 6, 7, 12].includes(pi), radius = Math.min(...s) * (big ? 0.075 : 0.18);
-      made = bevel(mat, c, s, Math.min(big ? 0.032 : 0.009, radius), big ? 2 : 1);
+      // The original cargo top and ivory roof-cap top are coplanar. Tuck the
+      // concealed body top 2 mm under the same ivory cap to prevent z-fighting.
+      const boxCentre = pi === 12 ? [c[0], c[1] - 0.001, c[2]] : c;
+      const boxSize = pi === 12 ? [s[0], s[1] - 0.002, s[2]] : s;
+      made = bevel(mat, boxCentre, boxSize, Math.min(big ? 0.032 : 0.009, radius), big ? 2 : 1);
       if (pi === 7) {
         const ymin = p.min[1], height = s[1], zmin = p.min[2], depth = s[2];
         for (let i = 0; i < made.positions.length; i += 3) {
@@ -268,6 +275,11 @@ export default async function make(row) {
   // Lightbar mount feet fill the original mounting gap without changing its height.
   const bar = originals.find(p => p.palette[0][0] < 0.04 && p.max[1] > cargo.max[1]);
   for (const side of [-1, 1]) bevel(navy, [side * 0.25, (cargo.max[1] + bar.min[1]) / 2, -0.42], [0.045, bar.min[1] - cargo.max[1] + 0.005, 0.095], 0.006);
+  for (const lamp of originals.filter(p => Math.abs(p.palette[0][0] - 0.7991) < 0.00001 || Math.abs(p.palette[0][0] - 0.08866) < 0.00001)) {
+    const c = avg(lamp.min, lamp.max), s = diff(lamp.max, lamp.min), mat = originalMat(lamp, 'Original red-blue lens grooves', 3);
+    sticker(mat, 'lens', c[0], c[1], lamp.min[2] - 0.0006, s[0] * 0.82, s[1] * 0.66, '-z');
+    sticker(mat, 'lens', c[0], c[1], lamp.max[2] + 0.0006, s[0] * 0.82, s[1] * 0.66, '+z');
+  }
 
   // Keep the four original tire circles, axle centres, hub sizes and spoke variants.
   for (const wheel of source.json.nodes.filter(n => n.extras?.kind === 'static-wheel-reference')) {
@@ -285,7 +297,7 @@ export default async function make(row) {
   for (const side of [-1, 1]) {
     const face = side > 0 ? '+x' : '-x';
     sticker(paper, patient ? 'transferStrip' : 'ambulance', side * 0.582, labelY, 0.44, patient ? 0.46 : 0.52, patient ? 0.068 : 0.13, face);
-    sticker(paper, `unit${variant}`, side * 0.583, cargo.max[1] - 0.235, cargo.max[2] - 0.20, 0.115, 0.0575, face);
+    sticker(paper, `unit${variant}`, side * 0.583, cargo.max[1] - 0.32, rearBayZ, 0.115, 0.0575, face);
     // Flush equipment locker with a real pull, key cylinder and service label.
     const z = cargo.min[2] + 0.20;
     bevel(steel, [side * 0.567, 0.752, z], [0.012, 0.18, 0.22], 0.009);
@@ -296,7 +308,7 @@ export default async function make(row) {
     bevel(navy, [side * 0.583, 0.935, 0.03], [0.014, 0.043, 0.11], 0.007);
     bevel(steel, [side * 0.595, 0.94, 0.03], [0.023, 0.015, 0.082], 0.004);
     for (const y of [0.76, cargo.max[1] - 0.24]) bevel(steel, [side * 0.585, y, cargo.max[2] - 0.105], [0.024, 0.052, 0.025], 0.004);
-    sticker(bodyPrint, 'vent', side * 0.562, cargo.max[1] - 0.43, cargo.max[2] - 0.27, 0.23, 0.115, face);
+    sticker(bodyPrint, 'vent', side * 0.562, cargo.max[1] - 0.48, rearBayZ, ventWidth, ventWidth / 2, face);
     // A small amber side marker stays clear of the exposed wheels.
     const light = originals.find(p => p.palette[0][0] === 1 && p.palette[0][1] < 0.9);
     bevel(originalMat(light, 'Original amber marker colour'), [side * 0.567, 0.49, cargo.max[2] - 0.05], [0.014, 0.033, 0.065], 0.005);

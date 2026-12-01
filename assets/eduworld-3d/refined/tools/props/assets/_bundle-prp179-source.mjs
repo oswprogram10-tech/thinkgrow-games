@@ -42,7 +42,7 @@ export function sourceParts(glb) {
     for (const ids of groups.values()) {
       const min = [0, 1, 2].map(k => Math.min(...ids.map(i => positions[i][k])));
       const max = [0, 1, 2].map(k => Math.max(...ids.map(i => positions[i][k])));
-      const palette = colors ? [...new Set(ids.map(i => JSON.stringify(round(colors[i]))))].map(s => JSON.parse(s)) : [];
+      const palette = colors ? [...new Set(ids.map(i => JSON.stringify(colors[i])))].map(s => JSON.parse(s)) : [];
       parts.push({ material: primitive.material, count: ids.length, min, max, palette, ids, primitive });
     }
   }

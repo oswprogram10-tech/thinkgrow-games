@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { basename, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import sharp from 'sharp';
 import { RUN, ORIGINALS, readGlb, loadSource, sourceParts } from './_bundle-prp179-source.mjs';
 
 const refined = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
@@ -48,18 +49,25 @@ if (process.argv[2] === '--build') {
     const exact = size.every((v, i) => Math.abs(v - [r.w, r.d, r.h][i]) < 0.000001);
     const onFloor = Math.abs(min[1]) < 0.000001, centred = Math.abs(min[0] + max[0]) < 0.000001 && Math.abs(min[2] + max[2]) < 0.000001;
     const textureCount = (j.textures || []).length;
-    const hashes = (j.images || []).map(image => {
+    const textureSizes = [];
+    const hashes = [];
+    for (const image of j.images || []) {
       const v = j.bufferViews[image.bufferView], data = glb.bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength);
+      const meta = await sharp(data).metadata();
+      textureSizes.push([meta.width, meta.height]);
       const hash = createHash('sha256').update(data).digest('hex').slice(0, 12);
-      sharedTextures.set(hash, (sharedTextures.get(hash) || 0) + 1); return hash;
-    });
+      sharedTextures.set(hash, (sharedTextures.get(hash) || 0) + 1); hashes.push(hash);
+    }
     const original = sourceParts(loadSource(r.short));
     const bodyColor = j.materials.find(m => m.name === 'Original body paint')?.pbrMetallicRoughness.baseColorFactor;
     const bodyColourMatches = original[5].palette[0].every((v, i) => Math.abs(v - bodyColor[i]) < 0.000001);
     const coloursPreserved = original.every(p => j.materials.some(m => p.palette[0].every((v, i) => Math.abs(v - m.pbrMetallicRoughness.baseColorFactor[i]) < 0.000001)));
-    const valid = points <= 6000 && glb.bytes <= 300000 && textureCount <= 6 && exact && onFloor && centred && bodyColourMatches && coloursPreserved;
+    const opaqueMaterials = j.materials.every(m => !m.alphaMode || m.alphaMode === 'OPAQUE');
+    const manifest = JSON.parse(readFileSync(`${refined}/manifest/asset-${r.short}.json`, 'utf8'));
+    const manifestMatches = manifest[r.id]?.file === basename(r.path) && manifest[r.id]?.path === r.path;
+    const valid = points <= 6000 && glb.bytes <= 300000 && textureCount <= 6 && textureSizes.every(s => s.every(v => v <= 512)) && exact && onFloor && centred && bodyColourMatches && coloursPreserved && opaqueMaterials && manifestMatches;
     failed ||= !valid;
-    console.log(JSON.stringify({ short: r.short, bytes: glb.bytes, KB: +(glb.bytes / 1024).toFixed(2), points, textures: textureCount, textureHashes: hashes, size: size.map(v => +v.toFixed(7)), catalog: [r.w, r.d, r.h], floor: min[1], centred, bodyColourMatches, coloursPreserved, valid }));
+    console.log(JSON.stringify({ short: r.short, bytes: glb.bytes, KB: +(glb.bytes / 1024).toFixed(2), points, textures: textureCount, textureSizes, textureHashes: hashes, size: size.map(v => +v.toFixed(7)), catalog: [r.w, r.d, r.h], floor: min[1], centred, bodyColourMatches, coloursPreserved, opaqueMaterials, manifestMatches, valid }));
   }
   console.log(JSON.stringify({ uniqueBundleTextures: sharedTextures.size, textureReuseCounts: [...sharedTextures.values()], allPassed: !failed }));
   if (failed) process.exitCode = 1;

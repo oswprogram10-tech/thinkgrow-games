@@ -250,7 +250,10 @@ function ferryHull(row, cfg) {
   const deck = (y, scale, zCenter = 0) => soft(M.ivory, 0, y, zCenter, scale * W, 0.045 * H, 0.80 * D, 0.014 * W, 0.22);
   deck(lowerY + 0.015 * H, 0.90);
   if (upper) deck(upperY + 0.015 * H, 0.90, 0.005 * D);
-  for (const side of [-1, 1]) pipe(M.ivory, [side * 0.15 * W, lowerY + 0.04 * H, -0.49 * D], [side * 0.34 * W, lowerY + 0.04 * H, -0.39 * D], 0.018 * W, 6);
+  for (const side of [-1, 1]) for (const z of [-0.42, 0.42].map((t) => t * D)) {
+    soft(M.ivory, side * 0.39 * W, lowerY + 0.045 * H, z, 0.050 * W, 0.028 * H, 0.046 * D, 0.006 * W, 0.18);
+    bolt(M.steel, side * 0.40 * W, lowerY + 0.064 * H, z, 'y', 0.007 * W);
+  }
   return { stations, lowerY, upperY, upper };
 }
 
@@ -292,8 +295,8 @@ function ferryDetails(row, cfg, hull) {
 
   // Side doors, handles, porthole-like lights and lifebuoys add working detail without changing the silhouette.
   for (const side of [-1, 1]) {
-    soft(M.ivory, side * 0.478 * W, 0.47 * H, 0.11 * D, 0.018 * W, 0.22 * H, 0.13 * D, 0.006 * W, 0.16);
-    cylinder(M.dark, side * 0.492 * W, 0.49 * H, 0.13 * D, 0.012 * W, 0.018 * W, { axis: 'x', seg: 7, res: 0.18 });
+    soft(M.ivory, side * 0.430 * W, 0.47 * H, 0.38 * D, 0.016 * W, 0.17 * H, 0.052 * D, 0.005 * W, 0.16);
+    cylinder(M.dark, side * 0.440 * W, 0.49 * H, 0.39 * D, 0.010 * W, 0.012 * W, { axis: 'x', seg: 6, res: 0.18 });
     loop(M.accent, side * 0.495 * W, 0.48 * H, 0.29 * D, 0.060 * D, 0.013 * D, 'x', 12, 4);
     stamp('safety', side * 0.501 * W, 0.48 * H, 0.29 * D, 0.10 * W, 0.075 * H, side > 0 ? '+x' : '-x');
   }
