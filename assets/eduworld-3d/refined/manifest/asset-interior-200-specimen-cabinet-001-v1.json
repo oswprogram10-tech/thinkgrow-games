@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-specimen-cabinet-001-v1": {
+  "file": "ew3d-interior-200-specimen-cabinet-001-v1.glb",
+  "refines": "98204f986c3eafc6e5176f0cd09e61f9b148ba1ec1f0979e056956fbb7c36d10",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/100-specimen-cabinet/ew3d-interior-200-specimen-cabinet-001-v1.glb"
+ }
+}

@@ -178,7 +178,14 @@ export default async function make(row) {
   );
 
   if (kind === 'electronics') electronicsBase(row, variant, { TOP, FRAME, ACCENT, DARK, RUBBER, METAL, LABEL });
-  else rollingBase(row, kind, variant, { TOP, SHELF: ACCENT, FRAME, DARK, RUBBER, METAL, LABEL });
+  else {
+    // Rolling benches keep the original material assignment: the low shelf is
+    // warm wood and the tube frame is blue-grey.  They are deliberately not
+    // interchangeable with the electronics bench's raised colour module.
+    rollingBase(row, kind, variant, {
+      TOP, SHELF: 1, FRAME: 2, DARK, RUBBER, METAL, LABEL,
+    });
+  }
 
   const materials = kind === 'electronics'
     ? [
