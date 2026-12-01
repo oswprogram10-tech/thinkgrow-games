@@ -4,7 +4,13 @@ import { surfaces, MAT as M, PATCH } from './_bundle-prp145-surfaces.mjs';
 
 const small = { seg: 1, res: 8, uv: 0.3 };
 const soft = (m, x, y, z, w, h, d, r = 0.008, seg = 1) => roundedBox(m, x, y, z, w, h, d, r, { ...small, seg: Math.max(w, h, d) < 0.5 ? 1 : seg });
-const cyl = (m, x, y, z, r, len, axis = 'y', seg = 12, bevel = 0) => cylinder(m, x, y, z, r, len, { axis, seg, bevel, res: 8, uv: 0.3 });
+function cyl(m, x, y, z, r, len, axis = 'y', seg = 12, bevel = 0) {
+  const p = cylinder(m, x, y, z, r, len, { axis, seg, bevel, res: 8, uv: 0.3 });
+  // Swapping y/z in the shared kit reverses handedness. Repair only this bundle's
+  // z-axis cylinders so the original tank shell and nozzle face outward.
+  if (axis === 'z') for (let i = 0; i < p.indices.length; i += 3) [p.indices[i + 1], p.indices[i + 2]] = [p.indices[i + 2], p.indices[i + 1]];
+  return p;
+}
 
 function atlasUV(part, key) {
   const [x, y, w, h] = PATCH[key];
@@ -73,7 +79,7 @@ function wheels(wheelZ) {
       }
       const face = { material: M.print, positions: P, normals: N, uvs: U, indices: I, decal: true, box: { min: [s * 0.703 - 0.001, r - 0.168, z - 0.168], max: [s * 0.703 + 0.001, r + 0.168, z + 0.168] } };
       allParts().push(face); atlasUV(face, 'wheel');
-      cyl(M.metal, s * 0.713, r, z, 0.048, 0.014, 'x', 10, 0.003);
+      cyl(M.metal, s * 0.713, r, z, 0.048, 0.014, 'x', 10);
       // Shallow tread marks on the shoulder stay inside the original tyre envelope.
       for (let j = 0; j < 16; j++) {
         const a = j * Math.PI / 8;
@@ -103,8 +109,9 @@ function cab(L, H, variant, wheelZ, water) {
   for (const s of [-1, 1]) {
     const x = s * 0.5702;
     const pane = (fa, fb, ba, bb) => {
-      const pts = [[x, gy0, fa], [x, gy0, ba], [x, gy1, bb], [x, gy1, fb]];
-      if (s < 0) pts.reverse();
+      const pts = s > 0
+        ? [[x, gy0, ba], [x, gy0, fa], [x, gy1, fb], [x, gy1, bb]]
+        : [[x, gy0, fa], [x, gy0, ba], [x, gy1, bb], [x, gy1, fb]];
       quad(M.print, pts, [s, 0, 0], { key: 'glass' });
     };
     if (variant === 1) {
@@ -124,7 +131,7 @@ function cab(L, H, variant, wheelZ, water) {
     }
     // Door gaps, hinges and a textured entry step.
     for (const z of [center + depth * 0.43, ...(variant === 1 ? [center - depth * 0.02] : [])]) {
-      quad(M.seam, s > 0 ? [[s * 0.622, 0.50, z - 0.003], [s * 0.622, 0.50, z + 0.003], [s * 0.622, 0.74, z + 0.003], [s * 0.622, 0.74, z - 0.003]] : [[s * 0.622, 0.50, z + 0.003], [s * 0.622, 0.50, z - 0.003], [s * 0.622, 0.74, z - 0.003], [s * 0.622, 0.74, z + 0.003]], [s, 0, 0]);
+      decal(M.seam, s * 0.622, 0.62, z, 0.006, 0.24, s > 0 ? '+x' : '-x');
     }
     soft(M.metal, s * 0.58, 0.425, center + depth * 0.30, 0.13, 0.045, depth * 0.28, 0.009);
     print('step', s * 0.58, 0.448, center + depth * 0.30, 0.115, depth * 0.25);
@@ -190,9 +197,15 @@ function bodywork(L, variant, water) {
   for (const x of [-0.2728, 0.2728]) {
     cyl(M.metal, x, base + height / 2 + 0.01, z1 + 0.026, 0.012, height - 0.26, 'y', 8);
     for (const y of [base + 0.15, top - 0.14]) soft(M.metal, x, y, z1 + 0.013, 0.045, 0.025, 0.035, 0.005);
+    print('latch', x, base + 0.30, z1 + 0.040, 0.16, 0.032, '+z');
+  }
+  for (const s of [-1, 1]) {
+    for (const y of [base + 0.20, top - 0.18]) print('hinge', s * 0.49, y, z1 + 0.021, 0.16, 0.028, '+z');
+    print('reflector', s * 0.43, base + 0.065, z1 + 0.023, 0.18, 0.025, '+z');
   }
   print('fire', 0, top - 0.105, z1 + 0.021, 0.32, 0.093, '+z');
   print('plate', 0, base + 0.055, z1 + 0.023, 0.27, 0.063, '+z');
+  print('caution', 0, base + 0.21, z1 + 0.023, 0.22, 0.11, '+z');
   for (const z of [-L / 2 - 0.025, L / 2 + 0.025]) soft(M.metal, 0, 0.4372290945327288, z, 1.116, 0.08, 0.07, 0.014, 2);
   for (const s of [-1, 1]) {
     soft(M.head, s * 0.3968, 0.5872290945327288, -L / 2 - 0.055, 0.17, 0.09, 0.025, 0.012, 2);
@@ -207,11 +220,31 @@ function equipment({ top, z0, z1, depth, zc }, water, variant) {
     cyl(M.cream, 0, 1.2212290945327288, zc, 0.45, depth * 0.80, 'z', 24, 0.012);
     for (let j = 0; j < variant + 2; j++) {
       const z = 0.8 - j * 0.43;
+      // Variant 003's source places its fourth cap just ahead of the tank. Keep that
+      // location and connect it to the ivory deck with a short filler-neck housing.
+      if (z + 0.1 < zc - depth * 0.4) cyl(M.cream, 0, (top + 1.64) / 2, z, 0.078, 1.64 - top, 'y', 12, 0.005);
       cyl(M.metal, 0, 1.6712290945327288, z, 0.10, 0.10, 'y', 16, 0.006);
       cyl(M.handle, 0, 1.725, z, 0.081, 0.012, 'y', 12);
       soft(M.metal, 0, 1.743, z, 0.09, 0.021, 0.018, 0.006);
       print('fill', 0.28, top + 0.003, z, 0.20, 0.075);
     }
+    // Original tank stays ivory; modest ivory retaining bands and foot treads add function.
+    const tankDepth = depth * 0.80;
+    for (const z of [zc - tankDepth * 0.32, zc + tankDepth * 0.32]) {
+      for (let j = 0; j < 10; j++) {
+        const a = -Math.PI * 0.3 + j * Math.PI * 0.6 / 10, b = a + Math.PI * 0.6 / 10;
+        quad(M.handle, [
+          [Math.sin(a) * 0.453, 1.2212290945327288 + Math.cos(a) * 0.453, z - 0.012],
+          [Math.sin(a) * 0.453, 1.2212290945327288 + Math.cos(a) * 0.453, z + 0.012],
+          [Math.sin(b) * 0.453, 1.2212290945327288 + Math.cos(b) * 0.453, z + 0.012],
+          [Math.sin(b) * 0.453, 1.2212290945327288 + Math.cos(b) * 0.453, z - 0.012],
+        ], [Math.sin((a + b) / 2), Math.cos((a + b) / 2), 0]);
+      }
+    }
+    for (const s of [-1, 1]) print('deck', s * 0.535, top + 0.002, zc, 0.13, depth * 0.77);
+    const gauge = decal(M.print, 0.625, top - 0.21, z1 - 0.16, 0.026, 0.26, '+x');
+    for (let j = 0; j < gauge.uvs.length; j += 2) [gauge.uvs[j], gauge.uvs[j + 1]] = [gauge.uvs[j + 1], 1 - gauge.uvs[j]];
+    atlasUV(gauge, 'gauge');
   } else {
     // Source monitor: vertical riser at z=.15, barrel angled towards the cab (-z).
     const pivot = [0, 1.6212290945327288, 0.15], nozzle = [0, 1.7212290945327288, z0];
@@ -232,6 +265,11 @@ function equipment({ top, z0, z1, depth, zc }, water, variant) {
     soft(M.cream, -0.29, top + 0.046, z1 - 0.40, 0.25, 0.09, 0.45, 0.025, 2);
     for (const z of [z1 - 0.54, z1 - 0.26]) soft(M.metal, -0.29, top + 0.094, z, 0.22, 0.012, 0.035, 0.004);
     print('foam', 0, top + 0.003, z1 - 0.77, 0.28, 0.105);
+    // Low deck tie-down eyes; fastener heads are printed rather than costly tiny cylinders.
+    for (const s of [-1, 1]) for (const z of [z0 + 0.20, z1 - 0.17]) {
+      soft(M.handle, s * 0.49, top + 0.012, z, 0.065, 0.018, 0.025, 0.006);
+      print('hinge', s * 0.49, top + 0.022, z, 0.059, 0.013);
+    }
   }
 }
 

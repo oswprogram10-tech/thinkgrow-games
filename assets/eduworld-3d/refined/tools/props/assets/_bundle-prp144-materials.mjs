@@ -3,7 +3,6 @@ import { PALETTE, paintTexture, metalTexture, drawing } from '../../style.mjs';
 
 export const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/';
 const linear = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-const neutral = linear(PALETTE.white[0] / 255);
 const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 
 // Every build samples its own original, including COLOR_0: these originals have
@@ -22,10 +21,11 @@ export function originalColours(short) {
   for (const primitive of json.meshes[0].primitives) {
     const p = read(primitive.attributes.POSITION, 3), c = read(primitive.attributes.COLOR_0, 4);
     const factor = json.materials[primitive.material].pbrMetallicRoughness.baseColorFactor;
-    p.forEach((position, i) => groups.push({ p: position, c: c[i].slice(0, 3).map((v, k) => v * factor[k]) }));
+    p.forEach((position, i) => groups.push({ p: position, source: json.materials[primitive.material].name,
+      c: c[i].slice(0, 3).map((v, k) => v * factor[k]) }));
   }
   const sample = (name, test) => {
-    const found = groups.filter(({ p }) => test(p));
+    const found = groups.filter(({ p, source }) => test(p, source));
     const colours = new Map();
     for (const { c } of found) {
       const key = c.map(v => v.toFixed(5)).join(',');
@@ -36,14 +36,22 @@ export function originalColours(short) {
     if (!value) throw Error(`Missing original ${name} colour for ${short}`);
     return value.c;
   };
-  const body = sample('body side', p => Math.abs(p[0]) > 0.60 && Math.abs(p[0]) < 0.625 && p[1] > 1 && p[1] < 1.42 && p[2] > -0.7);
+  // Mirrors are body painted and have unique outermost x coordinates. Interior
+  // side samples hit the many ivory separator vertices instead of the body.
+  const body = sample('body paint at mirror', p => Math.abs(p[0]) > 0.73 && p[1] > 0.79 && p[1] < 0.90);
   const cream = sample('roof', p => p[1] > 1.42 && p[1] < 1.48 && Math.abs(p[0]) > 0.60 && p[2] > 0);
   const steel = sample('bumper', p => Math.abs(p[2]) > 2 && p[1] > 0.3 && p[1] < 0.5);
   const glass = sample('window', p => p[1] > 1.1 && p[1] < 1.4 && p[2] < -1.7 && Math.abs(p[0]) < 0.56);
   const tyre = sample('tyre', p => p[1] < 0.03);
-  const red = sample('red beacon', p => p[0] > 0.15 && p[0] < 0.35 && p[1] > 1.75 && p[1] < 1.86 && p[2] < -1);
-  const blue = sample('blue beacon', p => p[0] < -0.15 && p[0] > -0.35 && p[1] > 1.75 && p[1] < 1.86 && p[2] < -1);
-  return { body, cream, steel, glass, tyre, red, blue };
+  const detail = 'OpaqueWindowsAndDetails';
+  const red = sample('red beacon', (p, m) => m === detail && p[0] > 0.08 && p[0] < 0.35 && p[1] > 1.70 && p[1] < 1.86 && p[2] < -1);
+  const blue = sample('blue beacon', (p, m) => m === detail && p[0] < -0.08 && p[0] > -0.35 && p[1] > 1.70 && p[1] < 1.86 && p[2] < -1);
+  const beaconCore = sample('beacon centre', (p, m) => m === detail && Math.abs(p[0]) < 0.07 && p[1] > 1.70 && p[1] < 1.83);
+  const headlight = sample('headlamp', (p, m) => m === detail && p[2] < -2 && p[1] > 0.54 && p[1] < 0.64);
+  const taillight = sample('rear lamp', (p, m) => m === detail && p[2] > 2 && p[1] > 0.54 && p[1] < 0.64);
+  const handle = sample('ivory door handle', p => Math.abs(p[0]) > 0.57 && Math.abs(p[0]) < 0.59 && p[1] > 0.63 && p[1] < 0.67 && p[2] < -1);
+  const chassis = sample('chassis', p => Math.abs(p[0]) < 0.47 && p[1] > 0.28 && p[1] < 0.41 && Math.abs(p[2]) > 1.6);
+  return { body, cream, steel, glass, tyre, red, blue, beaconCore, headlight, taillight, handle, chassis };
 }
 
 const svg = content => `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="#fff"/>${content}</svg>`;
@@ -109,8 +117,11 @@ export async function materialsFor(short) {
   add('glass', 'Original opaque blue windows', c.glass, 3);
   add('red', 'Original red beacon', c.red, 0);
   add('blue', 'Original blue beacon', c.blue, 0);
-  add('headlight', 'Warm headlamp', [1, 222 / 255, 139 / 255], 0);
-  add('taillight', 'Original red rear lamps', [168 / 255, 88 / 255, 81 / 255], 0);
+  add('headlight', 'Original warm headlamp', c.headlight, 3);
+  add('beaconCore', 'Original ivory beacon centre', c.beaconCore, 3);
+  add('taillight', 'Original red rear lamps', c.taillight, 0);
+  add('handle', 'Original ivory cab handles', c.handle, 0);
+  add('chassis', 'Original chassis', c.chassis, 1);
   add('dark', 'Rubber seals and controls', PALETTE.charcoal.map(v => linear(v / 255)));
   add('ink', 'Labels and equipment markings', [1, 1, 1], 4);
   add('shutter', 'Body-coloured roll shutter seams', c.body, 4);

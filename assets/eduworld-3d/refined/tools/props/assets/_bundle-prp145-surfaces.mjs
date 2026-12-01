@@ -36,6 +36,8 @@ export const PATCH = {
   fire: [256, 320, 128, 48], plate: [384, 320, 128, 48],
   fill: [256, 368, 128, 48], foam: [384, 368, 128, 48],
   step: [256, 416, 128, 64], caution: [384, 416, 128, 64], cab: [0, 448, 256, 64],
+  hinge: [0, 128, 96, 16], latch: [96, 128, 96, 16], reflector: [192, 128, 128, 16],
+  gauge: [320, 128, 192, 16],
 };
 
 const srgb = v => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
@@ -59,6 +61,12 @@ async function atlas() {
     <path d="M275 42h54l-21-9v-9l-9 15-21-3z" fill="${M}"/>
     <rect x="256" y="64" width="256" height="64" fill="${C}"/>${text(374, 92, 23, '물탱크 소방')}${text(469, 113, 37, '119', css(SOURCE.tail))}
     <path d="M289 76q-17 22-17 28a17 17 0 0034 0q0-6-17-28" fill="${css(SOURCE.blue)}"/>`;
+  svg += `<rect y="128" width="96" height="16" rx="3" fill="${M}"/><path d="M48 129v14M44 130v12M52 130v12" stroke="${H}" stroke-width="1.5"/>`;
+  for (const x of [9, 87]) svg += `<circle cx="${x}" cy="136" r="3" fill="${C}"/><path d="M${x - 2} 136h4" stroke="${D}"/>`;
+  svg += `<rect x="96" y="128" width="96" height="16" rx="4" fill="${M}"/><rect x="114" y="132" width="60" height="8" rx="3" fill="${C}"/><circle cx="181" cy="136" r="3" fill="${D}"/>
+    <rect x="192" y="128" width="128" height="16" rx="3" fill="${C}"/><rect x="195" y="131" width="122" height="10" rx="2" fill="${css(SOURCE.tail)}"/>
+    <rect x="320" y="128" width="192" height="16" rx="3" fill="${M}"/>`;
+  for (let j = 0; j < 8; j++) svg += `<rect x="${325 + j * 23}" y="131" width="19" height="10" rx="1" fill="${j < 6 ? css(SOURCE.glass) : C}"/>`;
   for (const [key, label] of [['rescue', '구조 장비'], ['supply', '급수 장비'], ['hose', '호스'], ['check', '안전 점검'], ['fire', '119 소방'], ['plate', '소방 119'], ['fill', '물 보충'], ['foam', '포 소화약제']]) svg += tag(key, label);
   svg += `<rect y="192" width="128" height="128" fill="${C}"/><circle cx="64" cy="256" r="59" fill="none" stroke="${M}" stroke-width="4"/><circle cx="64" cy="256" r="25" fill="${M}"/><circle cx="64" cy="256" r="15" fill="${H}"/>`;
   for (let i = 0; i < 8; i++) {
