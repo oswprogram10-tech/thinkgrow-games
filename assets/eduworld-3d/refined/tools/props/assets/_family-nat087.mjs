@@ -193,6 +193,10 @@ export default async function make(row) {
   }
   if (split) {
     for (const sign of [-1, 1]) tube(0, [[lean * 0.25, baobab ? 0.31 : 0.23, 0], [lean + sign * (baobab ? 0.15 : 0.09), 0.48, sign * 0.025], [lean + sign * (sign > 0 ? 0.25 : 0.20), 0.69, sign * 0.07]], [trunk * 0.72, trunk * 0.55, trunk * 0.25], 8);
+    if (rubber) {
+      // The catalog's split rubber tree has a long outer aerial root.
+      tube(0, [[-0.30, 0.69, 0.18], [-0.34, 0.38, 0.21], [-0.355, 0.006, 0.23]], [0.0065, 0.004, 0.003], 5);
+    }
   }
   // Small healed branch collars and bark eyes remain on the visible trunk.
   for (let i = 0; i < (baobab ? 4 : 2); i++) {
@@ -231,8 +235,10 @@ export default async function make(row) {
         flower(8 + (index + j) % 3, base, 0.035 + rng() * 0.01, angle);
       }
       if (index % 2 === 0) {
-        const heading = a + 0.4, base = add(center, [Math.cos(a) * radii[0] * 0.7, -radii[1] * 0.35, Math.sin(a) * radii[2] * 0.7]);
-        const tip = add(base, [Math.cos(heading) * 0.15, 0.015, Math.sin(heading) * 0.15]);
+        const heading = a + 0.4, base = add(center, [Math.cos(a) * radii[0] * 0.25, radii[1] * 0.82, Math.sin(a) * radii[2] * 0.25]);
+        // Keep the fine fronds over the crown so they cannot set an oversized
+        // bounding box and shrink the actual flower mass during catalog fitting.
+        const tip = add(base, [Math.cos(heading) * 0.13, 0.015, Math.sin(heading) * 0.13]);
         tube(4, [base, tip], [0.0025, 0.001], 4);
         for (let j = 0; j < 5; j++) for (const side of [-1, 1]) {
           const t = 0.18 + j * 0.145, p = mix(base, tip, t);
