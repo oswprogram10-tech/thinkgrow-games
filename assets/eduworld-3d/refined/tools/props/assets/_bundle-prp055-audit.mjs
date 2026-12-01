@@ -1,8 +1,12 @@
 import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import sharp from 'sharp';
 
 const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp055';
 const ORIGINAL = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
+const VIEWER = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine';
 const REFINED = new URL('../../../', import.meta.url).pathname;
 const rows = readFileSync(join(RUN, 'list.tsv'), 'utf8').trim().split('\n').map(line => {
   const [id, short, path, name, w, d, h] = line.split('\t');
@@ -20,7 +24,7 @@ function glb(file) {
     const read = { 5126: 'readFloatLE', 5125: 'readUInt32LE', 5123: 'readUInt16LE', 5121: 'readUInt8' }[a.componentType];
     return Array.from({ length: a.count }, (_, i) => Array.from({ length: size }, (_, k) => binary[read]((v.byteOffset || 0) + (a.byteOffset || 0) + i * (v.byteStride || size * bytes) + k * bytes)));
   };
-  return { json, accessor, bytes: statSync(file).size };
+  return { json, accessor, binary, bytes: statSync(file).size };
 }
 
 function inspectOriginal(row) {
@@ -44,21 +48,41 @@ function inspectOriginal(row) {
   }
 }
 
-function audit(row) {
-  const { json: j, bytes } = glb(join(REFINED, basename(row.path)));
+let sharedTextureHashes;
+async function audit(row) {
+  const { json: j, accessor, binary, bytes } = glb(join(REFINED, basename(row.path)));
   const positions = j.meshes.flatMap(m => m.primitives.map(p => j.accessors[p.attributes.POSITION]));
   const points = positions.reduce((n, a) => n + a.count, 0);
-  const min = [0, 1, 2].map(k => Math.min(...positions.map(a => a.min[k]))), max = [0, 1, 2].map(k => Math.max(...positions.map(a => a.max[k])));
+  const vertices = j.meshes.flatMap(m => m.primitives.flatMap(p => accessor(p.attributes.POSITION)));
+  const min = [0, 1, 2].map(k => Math.min(...vertices.map(v => v[k]))), max = [0, 1, 2].map(k => Math.max(...vertices.map(v => v[k])));
   const size = min.map((v, k) => max[k] - v), target = [row.w, row.h, row.d];
   const exact = size.every((v, k) => Math.abs(v - target[k]) < 1e-6) && Math.abs(min[1]) < 1e-6 && Math.abs(min[0] + max[0]) < 1e-6 && Math.abs(min[2] + max[2]) < 1e-6;
-  const pass = points <= 6000 && bytes <= 300000 && (j.textures?.length || 0) <= 6 && exact;
-  console.log(JSON.stringify({ short: row.short, bytes, KB: +(bytes / 1024).toFixed(2), points, textures: j.textures?.length || 0, min, max, size: `${size[0].toFixed(4)} x ${size[2].toFixed(4)} x ${size[1].toFixed(4)}`, catalog: `${row.w} x ${row.d} x ${row.h}`, exact, pass }));
+  const images = j.images.map(image => { const view = j.bufferViews[image.bufferView]; return binary.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength); });
+  const hashes = images.map(image => createHash('sha256').update(image).digest('hex'));
+  sharedTextureHashes ??= hashes;
+  const reusedTextures = hashes.every((hash, i) => hash === sharedTextureHashes[i]);
+  const imageSizes = await Promise.all(images.map(async image => { const metadata = await sharp(image).metadata(); return [metadata.width, metadata.height]; }));
+  const pass = points <= 6000 && bytes <= 300000 && (j.textures?.length || 0) <= 6 && exact && reusedTextures && imageSizes.every(size => size.every(n => n <= 512)) && vertices.every(v => v.every(Number.isFinite));
+  console.log(JSON.stringify({ short: row.short, bytes, KB: +(bytes / 1024).toFixed(2), points, textures: j.textures?.length || 0, imageSizes, reusedTextures, min, max, size: `${size[0].toFixed(4)} x ${size[2].toFixed(4)} x ${size[1].toFixed(4)}`, catalog: `${row.w} x ${row.d} x ${row.h}`, exact, pass }));
   return pass;
 }
 
-if (process.argv.includes('--original')) {
+if (process.argv.includes('--render-front') || process.argv.includes('--render-back')) {
+  const back = process.argv.includes('--render-back');
+  const items = rows.flatMap(row => [
+    `${row.name} 원본@3@0.44=orig-bld/${row.short}.glb`,
+    `${row.name} 개선@3@0.44=${join(REFINED, basename(row.path))}`,
+  ]);
+  const result = spawnSync(process.execPath, ['ev.cjs', join(RUN, 'cmp.png'), ...items], {
+    cwd: VIEWER, stdio: 'inherit', env: { ...process.env, VIEWS: JSON.stringify([[back ? '뒤' : '앞', back ? Math.PI + 0.7 : 0.55]]) },
+  });
+  if (result.error) throw result.error;
+  process.exitCode = result.status ?? 1;
+  if (!process.exitCode) console.log(`Rendered six ${back ? 'rear' : 'front'} original/refined pairs: ${join(RUN, 'cmp.png')}`);
+} else if (process.argv.includes('--original')) {
   for (const row of rows.filter(r => !process.argv[3] || r.short.includes(process.argv[3]))) inspectOriginal(row);
 } else {
-  const results = rows.map(audit);
+  const results = [];
+  for (const row of rows) results.push(await audit(row));
   if (results.some(pass => !pass)) process.exitCode = 1;
 }
