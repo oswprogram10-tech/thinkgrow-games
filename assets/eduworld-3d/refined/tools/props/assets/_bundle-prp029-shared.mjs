@@ -7,7 +7,12 @@ const color = name => [...PALETTE[name].map(v => v / 255), 1];
 const hex = name => '#' + PALETTE[name].map(v => v.toString(16).padStart(2, '0')).join('');
 export const rb = (m, x, y, z, w, h, d, r = 0.008, opt = {}) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 8, uv: 0.65, ...opt });
 export const flat = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.65 });
-export const cyl = (m, x, y, z, r, length, axis = 'y', seg = 10, bevel = 0) => cylinder(m, x, y, z, r, length, { axis, seg, bevel, res: 8, uv: 0.35 });
+export function cyl(m, x, y, z, r, length, axis = 'y', seg = 10, bevel = 0) {
+  const part = cylinder(m, x, y, z, r, length, { axis, seg, bevel, res: 8, uv: 0.35 });
+  // The kit's z-axis placement reflects the mesh; repair its winding only inside this bundle.
+  if (axis === 'z') for (let i = 0; i < part.indices.length; i += 3) [part.indices[i + 1], part.indices[i + 2]] = [part.indices[i + 2], part.indices[i + 1]];
+  return part;
+}
 
 // A true open ring, for handwheels, lifting eyes and rope, rather than a solid disk.
 export function ring(m, x, y, z, radius, tube, axis = 'z', segments = 18, sides = 5) {
@@ -89,6 +94,14 @@ export function cabinet(x, z, w, h, d, floor = 0.10, label = 7) {
   for (const yy of [floor + h * 0.27, floor + h * 0.72]) rb(M.steel, x - w / 2 + 0.024, yy, front + 0.017, 0.026, 0.055, 0.020, 0.004);
   sticker(10, x + w / 2 + 0.001, floor + h * 0.35, z, d * 0.66, h * 0.30, '+x');
   sticker(14, x - w * 0.08, floor + h * 0.22, front + 0.016, w * 0.39, h * 0.10);
+  // Weather-sealed rear access panel: vents, four captive screws and a cable gland.
+  const rear = z - d / 2;
+  rb(M.navy, x, y, rear - 0.002, w * 0.78, h * 0.75, 0.008, 0.012);
+  rb(M.teal, x, y, rear - 0.008, w * 0.73, h * 0.70, 0.008, 0.009);
+  sticker(10, x, floor + h * 0.57, rear - 0.013, w * 0.55, h * 0.26, '-z');
+  sticker(18, x, floor + h * 0.28, rear - 0.013, w * 0.48, h * 0.15, '-z');
+  for (const xx of [-1, 1]) for (const yy of [-1, 1]) bolt(x + xx * w * 0.30, y + yy * h * 0.28, rear - 0.016, 'z', 0.008);
+  cyl(M.rubber, x + w * 0.20, floor + 0.025, rear - 0.022, 0.021, 0.025, 'z', 8);
 }
 
 async function atlas() {

@@ -13,6 +13,9 @@ function radar(row) {
     cyl(M.teal, x, 1.2, 0, 0.025, 1.2, 'x', 8);
     cyl(M.teal, x, 1.2, 0, 0.025, 1.2, 'z', 8);
     rb(M.navy, x, 1.2, 0, 0.11, 0.085, 0.11, 0.015);
+    // Split clamps and small feed connectors, without changing the crossed antenna silhouette.
+    for (const yy of [1.155, 1.245]) flat(M.steel, x, yy, 0.048, 0.09, 0.012, 0.016);
+    cyl(M.brass, x + 0.045, 1.15, 0, 0.014, 0.04, 'x', 8);
     for (const sign of [-1, 1]) {
       cyl(M.cream, x + sign * 0.57, 1.2, 0, 0.027, 0.06, 'x', 8);
       cyl(M.cream, x, 1.2, sign * 0.57, 0.027, 0.06, 'z', 8);
@@ -39,6 +42,7 @@ function mooring(row) {
   rb(M.cream, 0, 0.85, 0, 1.10, 0.20, 0.35, 0.045, { seg: 2, res: 0.35 });
   for (const x of [-0.46, 0.46]) rb(M.teal, x, 0.85, 0, 0.065, 0.17, 0.355, 0.018);
   plate(1, 0, 0.85, 0.180, 0.53, 0.115);
+  for (const x of [-0.515, 0.515]) flat(M.steel, x, 0.817, 0.176, 0.025, 0.007, 0.004);
   plate(9, 0, 0.60, 0.354, 0.22, 0.14);
   // Two thick rope turns touch the drum; the loose end rests on the apron.
   for (const y of [0.38, 0.433]) ring(M.concrete, 0, y, 0, 0.371, 0.026, 'y', 28, 6);
@@ -66,7 +70,10 @@ function tideGate(row) {
     for (const yy of [0.47, 1.0, 1.53]) rb(M.teal, -1.2, yy, z, 1.54, 0.05, 0.025, 0.008);
     for (const xx of [-1.94, -0.46]) flat(M.teal, xx, 1, z, 0.045, 1.25, 0.025);
     for (const xx of [-1.92, -0.48]) for (const yy of [0.47, 1.53]) bolt(xx, yy, z + (z > -0.45 ? 0.017 : -0.017), 'z');
+    rb(M.teal, -1.2, 1.0, z, 0.04, 1.20, 0.024, 0.006);
   }
+  plate(2, -1.2, 2.3, -0.632, 0.89, 0.12, '-z');
+  sticker(14, -0.78, 0.70, -0.525, 0.26, 0.085, '-z');
   for (const x of [-1.65, -0.75]) {
     cyl(M.steel, x, 1.92, -0.45, 0.020, 0.56, 'y', 10);
     rb(M.navy, x, 2.17, -0.45, 0.16, 0.08, 0.18, 0.012);
@@ -107,6 +114,10 @@ function caisson(row) {
   for (const x of [-1.9, -1.43, -0.96, -0.49]) {
     rb(M.navy, x, 0.525, -0.45, 0.37, 0.010, 0.75, 0.02);
     rb(M.mint, x, 0.531, -0.45, 0.32, 0.009, 0.69, 0.014);
+    for (const z of [-0.82, -0.08]) {
+      rb(M.navy, x, 0.549, z, 0.075, 0.026, 0.11, 0.006);
+      bolt(x, 0.567, z, 'y', 0.012);
+    }
   }
   sticker(12, -1.2, 0.523, -0.90, 1.35, 0.08, 'up');
   for (const x of [-2.21, -0.19]) for (const z of [-0.80, -0.11]) {
@@ -149,6 +160,15 @@ function waveWall(row) {
   plate(15, -0.75, 1.07, -1.002, 0.45, 0.23);
   sticker(18, -1.15, 0.79, -1.092, 0.52, 0.21, '-z');
   for (const x of [-1.70, -1.20, -0.70]) flat(M.joint, x, 0.44, -1.093, 0.008, 0.60, 0.003);
+  rb(M.navy, -1.2, 0.16, -1.096, 1.48, 0.08, 0.020, 0.006);
+  rb(M.navy, -1.996, 0.16, -0.45, 0.020, 0.08, 1.18, 0.006);
+  for (const x of [-1.88, -0.52]) {
+    flat(M.steel, x, 0.67, -1.097, 0.024, 1.06, 0.006);
+    for (const yy of [0.26, 0.68, 1.12]) bolt(x, yy, -1.105, 'z', 0.009);
+  }
+  rb(M.teal, -0.76, 0.44, -1.118, 0.20, 0.18, 0.055, 0.013);
+  sticker(18, -0.76, 0.45, -1.147, 0.16, 0.10, '-z');
+  pipe(M.navy, [[-0.76, 0.36, -1.12], [-0.76, 0.16, -1.12], [-0.49, 0.16, -1.12]], 0.010, 6);
   sticker(14, -1.76, 0.40, 0.02, 0.17, 0.07, 'up');
 }
 
@@ -185,6 +205,12 @@ function settling(row) {
   ring(M.butter, -0.63, 0.45, -0.77, 0.065, 0.012, 'y', 14);
   cyl(M.steel, -0.63, 0.38, -0.77, 0.012, 0.14, 'y', 8);
   plate(15, -1.2, 0.337, 0.266, 0.69, 0.18);
+  // Capped water samples sit directly on the coping, below the original bridge height.
+  for (const [i, x] of [-0.98, -0.83, -0.68].entries()) {
+    cyl(M.cream, x, 0.535, 0.20, 0.026, 0.09, 'y', 10, 0.004);
+    cyl(M.teal, x, 0.586, 0.20, 0.028, 0.018, 'y', 10);
+    sticker(23 + i, x, 0.537, 0.227, 0.032, 0.034);
+  }
   for (let i = 0; i < 6; i++) flat(M.navy, -0.277, 0.21 + i * 0.037, -0.62, 0.006, 0.008, i % 2 ? 0.04 : 0.07);
 }
 
