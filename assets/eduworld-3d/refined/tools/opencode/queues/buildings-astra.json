@@ -1,0 +1,7421 @@
+[
+ {
+  "slug": "bld001",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.56,
+  "dist": 14.6,
+  "ly": 1.94,
+  "ids": [
+   "model:ew3d-fac-mf-271-v1",
+   "model:ew3d-fac-mf-272-v1",
+   "model:ew3d-fac-mf-273-v1",
+   "model:ew3d-fac-mf-274-v1"
+  ]
+ },
+ {
+  "slug": "bld002",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.73,
+  "dist": 14.6,
+  "ly": 1.56,
+  "ids": [
+   "model:ew3d-fac-mf-275-v1",
+   "model:ew3d-fac-mf-276-v1",
+   "model:ew3d-fac-mf-277-v1",
+   "model:ew3d-fac-mf-278-v1"
+  ]
+ },
+ {
+  "slug": "bld003",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.68,
+  "dist": 13.5,
+  "ly": 1.54,
+  "ids": [
+   "model:ew3d-fac-mf-279-v1",
+   "model:ew3d-fac-mf-280-v1",
+   "model:ew3d-fac-mf-281-v1",
+   "model:ew3d-fac-mf-282-v1"
+  ]
+ },
+ {
+  "slug": "bld004",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.67,
+  "dist": 14.5,
+  "ly": 1.54,
+  "ids": [
+   "model:ew3d-fac-mf-283-v1",
+   "model:ew3d-fac-mf-284-v1",
+   "model:ew3d-fac-mf-285-v1",
+   "model:ew3d-fac-mf-286-v1"
+  ]
+ },
+ {
+  "slug": "bld005",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.26,
+  "dist": 17.5,
+  "ly": 1.5,
+  "ids": [
+   "model:ew3d-fac-mf-287-v1",
+   "model:ew3d-fac-mf-288-v1",
+   "model:ew3d-fac-mf-289-v1",
+   "model:ew3d-fac-mf-290-v1"
+  ]
+ },
+ {
+  "slug": "bld006",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.5,
+  "dist": 13.2,
+  "ly": 1.74,
+  "ids": [
+   "model:ew3d-fac-mf-291-v1",
+   "model:ew3d-fac-mf-292-v1",
+   "model:ew3d-fac-mf-293-v1",
+   "model:ew3d-fac-mf-294-v1"
+  ]
+ },
+ {
+  "slug": "bld007",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.84,
+  "dist": 13.2,
+  "ly": 1.94,
+  "ids": [
+   "model:ew3d-fac-mf-295-v1",
+   "model:ew3d-fac-mf-296-v1",
+   "model:ew3d-fac-mf-297-v1",
+   "model:ew3d-fac-mf-298-v1"
+  ]
+ },
+ {
+  "slug": "bld008",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.85,
+  "dist": 17.3,
+  "ly": 1.94,
+  "ids": [
+   "model:ew3d-fac-mf-299-v1",
+   "model:ew3d-fac-mf-300-v1",
+   "model:ew3d-fac-mf-321-v1",
+   "model:ew3d-fac-mf-322-v1"
+  ]
+ },
+ {
+  "slug": "bld009",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.83,
+  "dist": 12.4,
+  "ly": 1.74,
+  "ids": [
+   "model:ew3d-fac-mf-323-v1",
+   "model:ew3d-fac-mf-324-v1",
+   "model:ew3d-fac-mf-325-v1",
+   "model:ew3d-fac-mf-326-v1"
+  ]
+ },
+ {
+  "slug": "bld010",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.81,
+  "dist": 12.5,
+  "ly": 1.94,
+  "ids": [
+   "model:ew3d-fac-mf-327-v1",
+   "model:ew3d-fac-mf-328-v1",
+   "model:ew3d-fac-mf-329-v1",
+   "model:ew3d-fac-mf-330-v1"
+  ]
+ },
+ {
+  "slug": "bld011",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 12.7,
+  "ly": 2.05,
+  "ids": [
+   "model:ew3d-fac-mf-341-v1",
+   "model:ew3d-fac-mf-342-v1",
+   "model:ew3d-fac-mf-343-v1",
+   "model:ew3d-fac-mf-344-v1"
+  ]
+ },
+ {
+  "slug": "bld012",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.8,
+  "dist": 17.3,
+  "ly": 1.56,
+  "ids": [
+   "model:ew3d-fac-mf-345-v1",
+   "model:ew3d-fac-mf-346-v1",
+   "model:ew3d-fac-mf-347-v1",
+   "model:ew3d-fac-mf-348-v1"
+  ]
+ },
+ {
+  "slug": "bld013",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.52,
+  "dist": 17.5,
+  "ly": 1.54,
+  "ids": [
+   "model:ew3d-fac-mf-349-v1",
+   "model:ew3d-fac-mf-350-v1",
+   "model:ew3d-fac-mf-461-v1",
+   "model:ew3d-fac-mf-462-v1"
+  ]
+ },
+ {
+  "slug": "bld014",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.39,
+  "dist": 14.1,
+  "ly": 1.54,
+  "ids": [
+   "model:ew3d-fac-mf-463-v1",
+   "model:ew3d-fac-mf-464-v1",
+   "model:ew3d-fac-mf-465-v1",
+   "model:ew3d-fac-mf-466-v1"
+  ]
+ },
+ {
+  "slug": "bld015",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.84,
+  "dist": 13.5,
+  "ly": 1.54,
+  "ids": [
+   "model:ew3d-fac-mf-467-v1",
+   "model:ew3d-fac-mf-468-v1",
+   "model:ew3d-fac-mf-469-v1",
+   "model:ew3d-fac-mf-470-v1"
+  ]
+ },
+ {
+  "slug": "bld016",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.83,
+  "dist": 17.9,
+  "ly": 1.56,
+  "ids": [
+   "model:ew3d-fac-mf-471-v1",
+   "model:ew3d-fac-mf-472-v1",
+   "model:ew3d-fac-mf-473-v1",
+   "model:ew3d-fac-mf-474-v1"
+  ]
+ },
+ {
+  "slug": "bld017",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.79,
+  "dist": 17.3,
+  "ly": 1.61,
+  "ids": [
+   "model:ew3d-fac-mf-475-v1",
+   "model:ew3d-fac-mf-476-v1",
+   "model:ew3d-fac-mf-477-v1",
+   "model:ew3d-fac-mf-478-v1"
+  ]
+ },
+ {
+  "slug": "bld018",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.05,
+  "dist": 14.8,
+  "ly": 3.48,
+  "ids": [
+   "model:ew3d-fac-mf-479-v1",
+   "model:ew3d-fac-mf-480-v1",
+   "model:ew3d-fac-mf-481-v1",
+   "model:ew3d-fac-mf-482-v1"
+  ]
+ },
+ {
+  "slug": "bld019",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.4,
+  "dist": 17.5,
+  "ly": 1.94,
+  "ids": [
+   "model:ew3d-fac-mf-483-v1",
+   "model:ew3d-fac-mf-484-v1",
+   "model:ew3d-fac-mf-485-v1",
+   "model:ew3d-fac-mf-486-v1"
+  ]
+ },
+ {
+  "slug": "bld020",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.04,
+  "dist": 12.2,
+  "ly": 1.94,
+  "ids": [
+   "model:ew3d-fac-mf-487-v1",
+   "model:ew3d-fac-mf-488-v1",
+   "model:ew3d-fac-mf-489-v1",
+   "model:ew3d-fac-mf-490-v1"
+  ]
+ },
+ {
+  "slug": "bld021",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.21,
+  "dist": 17.3,
+  "ly": 1.94,
+  "ids": [
+   "model:ew3d-fac-mf-541-v1",
+   "model:ew3d-fac-mf-542-v1",
+   "model:ew3d-fac-mf-543-v1",
+   "model:ew3d-fac-mf-544-v1"
+  ]
+ },
+ {
+  "slug": "bld022",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.81,
+  "dist": 12.6,
+  "ly": 1.67,
+  "ids": [
+   "model:ew3d-fac-mf-545-v1",
+   "model:ew3d-fac-mf-546-v1",
+   "model:ew3d-fac-mf-547-v1",
+   "model:ew3d-fac-mf-548-v1"
+  ]
+ },
+ {
+  "slug": "bld023",
+  "sub": "building.facility.science / building.facility.science",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.82,
+  "dist": 11.3,
+  "ly": 1.56,
+  "ids": [
+   "model:ew3d-fac-mf-549-v1",
+   "model:ew3d-fac-mf-550-v1"
+  ]
+ },
+ {
+  "slug": "bld024",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.58,
+  "dist": 20.4,
+  "ly": 1.74,
+  "ids": [
+   "model:ew3d-fac-mf-011-v1",
+   "model:ew3d-fac-mf-012-v1",
+   "model:ew3d-fac-mf-013-v1",
+   "model:ew3d-fac-mf-014-v1"
+  ]
+ },
+ {
+  "slug": "bld025",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.78,
+  "dist": 14.3,
+  "ly": 1.61,
+  "ids": [
+   "model:ew3d-fac-mf-015-v1",
+   "model:ew3d-fac-mf-016-v1",
+   "model:ew3d-fac-mf-017-v1",
+   "model:ew3d-fac-mf-018-v1"
+  ]
+ },
+ {
+  "slug": "bld026",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.73,
+  "dist": 11.4,
+  "ly": 1.7,
+  "ids": [
+   "model:ew3d-fac-mf-019-v1",
+   "model:ew3d-fac-mf-020-v1",
+   "model:ew3d-fac-mf-021-v1",
+   "model:ew3d-fac-mf-022-v1"
+  ]
+ },
+ {
+  "slug": "bld027",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 3.36,
+  "dist": 20.7,
+  "ly": 1.49,
+  "ids": [
+   "model:ew3d-fac-mf-023-v1",
+   "model:ew3d-fac-mf-024-v1",
+   "model:ew3d-fac-mf-025-v1",
+   "model:ew3d-fac-mf-026-v1"
+  ]
+ },
+ {
+  "slug": "bld028",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 3.49,
+  "dist": 20.7,
+  "ly": 1.7,
+  "ids": [
+   "model:ew3d-fac-mf-027-v1",
+   "model:ew3d-fac-mf-028-v1",
+   "model:ew3d-fac-mf-029-v1",
+   "model:ew3d-fac-mf-030-v1"
+  ]
+ },
+ {
+  "slug": "bld029",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.47,
+  "dist": 19,
+  "ly": 1.61,
+  "ids": [
+   "model:ew3d-fac-mf-041-v1",
+   "model:ew3d-fac-mf-042-v1",
+   "model:ew3d-fac-mf-043-v1",
+   "model:ew3d-fac-mf-044-v1"
+  ]
+ },
+ {
+  "slug": "bld030",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.27,
+  "dist": 17.7,
+  "ly": 2.48,
+  "ids": [
+   "model:ew3d-fac-mf-045-v1",
+   "model:ew3d-fac-mf-046-v1",
+   "model:ew3d-fac-mf-047-v1",
+   "model:ew3d-fac-mf-048-v1"
+  ]
+ },
+ {
+  "slug": "bld031",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.9,
+  "dist": 17.7,
+  "ly": 1.86,
+  "ids": [
+   "model:ew3d-fac-mf-049-v1",
+   "model:ew3d-fac-mf-050-v1",
+   "model:ew3d-fac-mf-051-v1",
+   "model:ew3d-fac-mf-052-v1"
+  ]
+ },
+ {
+  "slug": "bld032",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 3.95,
+  "dist": 22.9,
+  "ly": 1.82,
+  "ids": [
+   "model:ew3d-fac-mf-053-v1",
+   "model:ew3d-fac-mf-054-v1",
+   "model:ew3d-fac-mf-055-v1",
+   "model:ew3d-fac-mf-056-v1"
+  ]
+ },
+ {
+  "slug": "bld033",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 3.9,
+  "dist": 23.8,
+  "ly": 2.1,
+  "ids": [
+   "model:ew3d-fac-mf-057-v1",
+   "model:ew3d-fac-mf-058-v1",
+   "model:ew3d-fac-mf-059-v1",
+   "model:ew3d-fac-mf-060-v1"
+  ]
+ },
+ {
+  "slug": "bld034",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.09,
+  "dist": 17.8,
+  "ly": 2,
+  "ids": [
+   "model:ew3d-fac-mf-061-v1",
+   "model:ew3d-fac-mf-062-v1",
+   "model:ew3d-fac-mf-063-v1",
+   "model:ew3d-fac-mf-064-v1"
+  ]
+ },
+ {
+  "slug": "bld035",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.82,
+  "dist": 15.6,
+  "ly": 1.92,
+  "ids": [
+   "model:ew3d-fac-mf-065-v1",
+   "model:ew3d-fac-mf-066-v1",
+   "model:ew3d-fac-mf-067-v1",
+   "model:ew3d-fac-mf-068-v1"
+  ]
+ },
+ {
+  "slug": "bld036",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.38,
+  "dist": 19,
+  "ly": 1.7,
+  "ids": [
+   "model:ew3d-fac-mf-069-v1",
+   "model:ew3d-fac-mf-070-v1",
+   "model:ew3d-fac-mf-071-v1",
+   "model:ew3d-fac-mf-072-v1"
+  ]
+ },
+ {
+  "slug": "bld037",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.83,
+  "dist": 20.4,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-fac-mf-073-v1",
+   "model:ew3d-fac-mf-074-v1",
+   "model:ew3d-fac-mf-075-v1",
+   "model:ew3d-fac-mf-076-v1"
+  ]
+ },
+ {
+  "slug": "bld038",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 3.24,
+  "dist": 20.8,
+  "ly": 1.42,
+  "ids": [
+   "model:ew3d-fac-mf-077-v1",
+   "model:ew3d-fac-mf-078-v1",
+   "model:ew3d-fac-mf-079-v1",
+   "model:ew3d-fac-mf-080-v1"
+  ]
+ },
+ {
+  "slug": "bld039",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.65,
+  "dist": 14.6,
+  "ly": 1.79,
+  "ids": [
+   "model:ew3d-fac-mf-091-v1",
+   "model:ew3d-fac-mf-092-v1",
+   "model:ew3d-fac-mf-093-v1",
+   "model:ew3d-fac-mf-094-v1"
+  ]
+ },
+ {
+  "slug": "bld040",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.5,
+  "dist": 13.8,
+  "ly": 1.54,
+  "ids": [
+   "model:ew3d-fac-mf-095-v1",
+   "model:ew3d-fac-mf-096-v1",
+   "model:ew3d-fac-mf-097-v1",
+   "model:ew3d-fac-mf-098-v1"
+  ]
+ },
+ {
+  "slug": "bld041",
+  "sub": "building.facility.industry / building.facility.industry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.86,
+  "dist": 13.9,
+  "ly": 1.54,
+  "ids": [
+   "model:ew3d-fac-mf-099-v1",
+   "model:ew3d-fac-mf-100-v1"
+  ]
+ },
+ {
+  "slug": "bld042",
+  "sub": "building.facility.transport / building.facility.transport",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.79,
+  "dist": 16.6,
+  "ly": 1.54,
+  "ids": [
+   "model:ew3d-fac-mf-381-v1",
+   "model:ew3d-fac-mf-382-v1",
+   "model:ew3d-fac-mf-383-v1",
+   "model:ew3d-fac-mf-384-v1"
+  ]
+ },
+ {
+  "slug": "bld043",
+  "sub": "building.facility.transport / building.facility.transport",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.04,
+  "dist": 14.1,
+  "ly": 1.85,
+  "ids": [
+   "model:ew3d-fac-mf-385-v1",
+   "model:ew3d-fac-mf-386-v1",
+   "model:ew3d-fac-mf-387-v1",
+   "model:ew3d-fac-mf-388-v1"
+  ]
+ },
+ {
+  "slug": "bld044",
+  "sub": "building.facility.transport / building.facility.transport",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.84,
+  "dist": 12.8,
+  "ly": 1.56,
+  "ids": [
+   "model:ew3d-fac-mf-389-v1",
+   "model:ew3d-fac-mf-390-v1",
+   "model:ew3d-fac-mf-401-v1",
+   "model:ew3d-fac-mf-402-v1"
+  ]
+ },
+ {
+  "slug": "bld045",
+  "sub": "building.facility.transport / building.facility.transport",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.75,
+  "dist": 14,
+  "ly": 1.5,
+  "ids": [
+   "model:ew3d-fac-mf-403-v1",
+   "model:ew3d-fac-mf-404-v1",
+   "model:ew3d-fac-mf-405-v1",
+   "model:ew3d-fac-mf-406-v1"
+  ]
+ },
+ {
+  "slug": "bld046",
+  "sub": "building.facility.transport / building.facility.transport",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.79,
+  "dist": 12.8,
+  "ly": 1.54,
+  "ids": [
+   "model:ew3d-fac-mf-407-v1",
+   "model:ew3d-fac-mf-408-v1",
+   "model:ew3d-fac-mf-409-v1",
+   "model:ew3d-fac-mf-410-v1"
+  ]
+ },
+ {
+  "slug": "bld047",
+  "sub": "building.facility.transport / building.facility.transport",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 13.2,
+  "ly": 1.98,
+  "ids": [
+   "model:ew3d-fac-mf-411-v1",
+   "model:ew3d-fac-mf-412-v1",
+   "model:ew3d-fac-mf-413-v1",
+   "model:ew3d-fac-mf-414-v1"
+  ]
+ },
+ {
+  "slug": "bld048",
+  "sub": "building.facility.transport / building.facility.transport",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.94,
+  "dist": 13.7,
+  "ly": 1.7,
+  "ids": [
+   "model:ew3d-fac-mf-415-v1",
+   "model:ew3d-fac-mf-416-v1",
+   "model:ew3d-fac-mf-417-v1",
+   "model:ew3d-fac-mf-418-v1"
+  ]
+ },
+ {
+  "slug": "bld049",
+  "sub": "building.facility.transport / building.facility.transport",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.07,
+  "dist": 17.1,
+  "ly": 1.94,
+  "ids": [
+   "model:ew3d-fac-mf-419-v1",
+   "model:ew3d-fac-mf-420-v1",
+   "model:ew3d-fac-mf-421-v1",
+   "model:ew3d-fac-mf-422-v1"
+  ]
+ },
+ {
+  "slug": "bld050",
+  "sub": "building.facility.transport / building.facility.transport",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.19,
+  "dist": 17.3,
+  "ly": 1.98,
+  "ids": [
+   "model:ew3d-fac-mf-423-v1",
+   "model:ew3d-fac-mf-424-v1",
+   "model:ew3d-fac-mf-425-v1",
+   "model:ew3d-fac-mf-426-v1"
+  ]
+ },
+ {
+  "slug": "bld051",
+  "sub": "building.facility.transport / building.facility.transport",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.84,
+  "dist": 13.6,
+  "ly": 1.54,
+  "ids": [
+   "model:ew3d-fac-mf-427-v1",
+   "model:ew3d-fac-mf-428-v1",
+   "model:ew3d-fac-mf-429-v1",
+   "model:ew3d-fac-mf-430-v1"
+  ]
+ },
+ {
+  "slug": "bld052",
+  "sub": "building.facility.healthcare / building.facility.healthcare",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.12,
+  "dist": 11.1,
+  "ly": 1.65,
+  "ids": [
+   "model:ew3d-fac-mf-201-v1",
+   "model:ew3d-fac-mf-202-v1",
+   "model:ew3d-fac-mf-203-v1",
+   "model:ew3d-fac-mf-204-v1"
+  ]
+ },
+ {
+  "slug": "bld053",
+  "sub": "building.facility.healthcare / building.facility.healthcare",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.25,
+  "dist": 11.1,
+  "ly": 1.49,
+  "ids": [
+   "model:ew3d-fac-mf-205-v1",
+   "model:ew3d-fac-mf-206-v1",
+   "model:ew3d-fac-mf-207-v1",
+   "model:ew3d-fac-mf-208-v1"
+  ]
+ },
+ {
+  "slug": "bld054",
+  "sub": "building.facility.healthcare / building.facility.healthcare",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.85,
+  "dist": 11.8,
+  "ly": 1.23,
+  "ids": [
+   "model:ew3d-fac-mf-209-v1",
+   "model:ew3d-fac-mf-210-v1",
+   "model:ew3d-fac-mf-231-v1",
+   "model:ew3d-fac-mf-232-v1"
+  ]
+ },
+ {
+  "slug": "bld055",
+  "sub": "building.facility.healthcare / building.facility.healthcare",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.28,
+  "dist": 11.6,
+  "ly": 1.56,
+  "ids": [
+   "model:ew3d-fac-mf-233-v1",
+   "model:ew3d-fac-mf-234-v1",
+   "model:ew3d-fac-mf-235-v1",
+   "model:ew3d-fac-mf-236-v1"
+  ]
+ },
+ {
+  "slug": "bld056",
+  "sub": "building.facility.healthcare / building.facility.healthcare",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.91,
+  "dist": 14.1,
+  "ly": 1.23,
+  "ids": [
+   "model:ew3d-fac-mf-237-v1",
+   "model:ew3d-fac-mf-238-v1",
+   "model:ew3d-fac-mf-239-v1",
+   "model:ew3d-fac-mf-240-v1"
+  ]
+ },
+ {
+  "slug": "bld057",
+  "sub": "building.facility.healthcare / building.facility.healthcare",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.77,
+  "dist": 11.1,
+  "ly": 1.12,
+  "ids": [
+   "model:ew3d-fac-mf-251-v1",
+   "model:ew3d-fac-mf-252-v1",
+   "model:ew3d-fac-mf-253-v1",
+   "model:ew3d-fac-mf-254-v1"
+  ]
+ },
+ {
+  "slug": "bld058",
+  "sub": "building.facility.healthcare / building.facility.healthcare",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.78,
+  "dist": 10.6,
+  "ly": 1.12,
+  "ids": [
+   "model:ew3d-fac-mf-255-v1",
+   "model:ew3d-fac-mf-256-v1",
+   "model:ew3d-fac-mf-257-v1",
+   "model:ew3d-fac-mf-258-v1"
+  ]
+ },
+ {
+  "slug": "bld059",
+  "sub": "building.facility.healthcare / building.facility.healthcare",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.91,
+  "dist": 11.1,
+  "ly": 1.23,
+  "ids": [
+   "model:ew3d-fac-mf-259-v1",
+   "model:ew3d-fac-mf-260-v1"
+  ]
+ },
+ {
+  "slug": "bld060",
+  "sub": "마천루·고층 / 마천루·고층",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 35.19,
+  "dist": 68,
+  "ly": 16,
+  "ids": [
+   "model:ew3d-landmark-sky-01-v1",
+   "model:ew3d-landmark-sky-02-v1",
+   "model:ew3d-landmark-sky-03-v1",
+   "model:ew3d-landmark-sky-04-v1"
+  ]
+ },
+ {
+  "slug": "bld061",
+  "sub": "마천루·고층 / 마천루·고층",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 32.35,
+  "dist": 57.8,
+  "ly": 13.6,
+  "ids": [
+   "model:ew3d-landmark-sky-05-v1",
+   "model:ew3d-landmark-sky-06-v1",
+   "model:ew3d-landmark-sky-07-v1",
+   "model:ew3d-landmark-sky-08-v1"
+  ]
+ },
+ {
+  "slug": "bld062",
+  "sub": "마천루·고층 / 마천루·고층",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 27.83,
+  "dist": 54.9,
+  "ly": 12.92,
+  "ids": [
+   "model:ew3d-landmark-sky-09-v1",
+   "model:ew3d-landmark-sky-10-v1",
+   "model:ew3d-landmark-sky-11-v1",
+   "model:ew3d-landmark-sky-12-v1"
+  ]
+ },
+ {
+  "slug": "bld063",
+  "sub": "마천루·고층 / 마천루·고층",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 28.1,
+  "dist": 56.6,
+  "ly": 13.31,
+  "ids": [
+   "model:ew3d-landmark-sky-13-v1",
+   "model:ew3d-landmark-sky-14-v1",
+   "model:ew3d-landmark-sky-15-v1",
+   "model:ew3d-landmark-sky-16-v1"
+  ]
+ },
+ {
+  "slug": "bld064",
+  "sub": "마천루·고층 / 마천루·고층",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 29.94,
+  "dist": 56.9,
+  "ly": 13.38,
+  "ids": [
+   "model:ew3d-landmark-sky-17-v1",
+   "model:ew3d-landmark-sky-18-v1",
+   "model:ew3d-landmark-sky-19-v1",
+   "model:ew3d-landmark-sky-20-v1"
+  ]
+ },
+ {
+  "slug": "bld065",
+  "sub": "마천루·고층 / 마천루·고층",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 21.6,
+  "dist": 43.1,
+  "ly": 10.14,
+  "ids": [
+   "model:ew3d-landmark-sky-21-v1",
+   "model:ew3d-landmark-sky-22-v1",
+   "model:ew3d-landmark-sky-23-v1",
+   "model:ew3d-landmark-sky-24-v1"
+  ]
+ },
+ {
+  "slug": "bld066",
+  "sub": "building / cct-c13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.5,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c13-02-a-v1",
+   "model:ew3d-bld-cct-c13-02-b-v1",
+   "model:ew3d-bld-cct-c13-03-a-v1",
+   "model:ew3d-bld-cct-c13-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld067",
+  "sub": "building / cct-c13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.2,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c13-04-a-v1",
+   "model:ew3d-bld-cct-c13-04-b-v1",
+   "model:ew3d-bld-cct-c13-05-a-v1",
+   "model:ew3d-bld-cct-c13-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld068",
+  "sub": "building / cct-c13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c13-06-a-v1",
+   "model:ew3d-bld-cct-c13-06-b-v1",
+   "model:ew3d-bld-cct-c13-07-a-v1",
+   "model:ew3d-bld-cct-c13-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld069",
+  "sub": "building / cct-c13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c13-08-a-v1",
+   "model:ew3d-bld-cct-c13-08-b-v1",
+   "model:ew3d-bld-cct-c13-09-a-v1",
+   "model:ew3d-bld-cct-c13-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld070",
+  "sub": "building / cct-c13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.1,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c13-10-a-v1",
+   "model:ew3d-bld-cct-c13-10-b-v1",
+   "model:ew3d-bld-cct-c13-11-a-v1",
+   "model:ew3d-bld-cct-c13-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld071",
+  "sub": "building / cct-c13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.1,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c13-12-a-v1",
+   "model:ew3d-bld-cct-c13-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld072",
+  "sub": "building / cct-c07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.4,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c07-02-a-v1",
+   "model:ew3d-bld-cct-c07-02-b-v1",
+   "model:ew3d-bld-cct-c07-03-a-v1",
+   "model:ew3d-bld-cct-c07-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld073",
+  "sub": "building / cct-c07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c07-04-a-v1",
+   "model:ew3d-bld-cct-c07-04-b-v1",
+   "model:ew3d-bld-cct-c07-05-a-v1",
+   "model:ew3d-bld-cct-c07-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld074",
+  "sub": "building / cct-c07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.3,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c07-06-a-v1",
+   "model:ew3d-bld-cct-c07-06-b-v1",
+   "model:ew3d-bld-cct-c07-07-a-v1",
+   "model:ew3d-bld-cct-c07-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld075",
+  "sub": "building / cct-c07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.5,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c07-08-a-v1",
+   "model:ew3d-bld-cct-c07-08-b-v1",
+   "model:ew3d-bld-cct-c07-09-a-v1",
+   "model:ew3d-bld-cct-c07-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld076",
+  "sub": "building / cct-c07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c07-10-a-v1",
+   "model:ew3d-bld-cct-c07-10-b-v1",
+   "model:ew3d-bld-cct-c07-11-a-v1",
+   "model:ew3d-bld-cct-c07-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld077",
+  "sub": "building / cct-c07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.8,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c07-12-a-v1",
+   "model:ew3d-bld-cct-c07-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld078",
+  "sub": "building / cct-l10",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.65,
+  "dist": 15.7,
+  "ly": 1.93,
+  "ids": [
+   "model:ew3d-bld-cct-l10-02-a-v1",
+   "model:ew3d-bld-cct-l10-02-b-v1",
+   "model:ew3d-bld-cct-l10-03-a-v1",
+   "model:ew3d-bld-cct-l10-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld079",
+  "sub": "building / cct-l10",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.46,
+  "dist": 16.1,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-l10-04-a-v1",
+   "model:ew3d-bld-cct-l10-04-b-v1",
+   "model:ew3d-bld-cct-l10-05-a-v1",
+   "model:ew3d-bld-cct-l10-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld080",
+  "sub": "building / cct-l10",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.46,
+  "dist": 16,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-l10-06-a-v1",
+   "model:ew3d-bld-cct-l10-06-b-v1",
+   "model:ew3d-bld-cct-l10-07-a-v1",
+   "model:ew3d-bld-cct-l10-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld081",
+  "sub": "building / cct-l10",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.46,
+  "dist": 16,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-l10-08-a-v1",
+   "model:ew3d-bld-cct-l10-08-b-v1",
+   "model:ew3d-bld-cct-l10-09-a-v1",
+   "model:ew3d-bld-cct-l10-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld082",
+  "sub": "building / cct-l10",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.46,
+  "dist": 15.5,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-l10-10-a-v1",
+   "model:ew3d-bld-cct-l10-10-b-v1",
+   "model:ew3d-bld-cct-l10-11-a-v1",
+   "model:ew3d-bld-cct-l10-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld083",
+  "sub": "building / cct-l10",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.46,
+  "dist": 16.3,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-l10-12-a-v1",
+   "model:ew3d-bld-cct-l10-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld084",
+  "sub": "building / cct-t05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.46,
+  "dist": 17.6,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t05-02-a-v1",
+   "model:ew3d-bld-cct-t05-02-b-v1",
+   "model:ew3d-bld-cct-t05-03-a-v1",
+   "model:ew3d-bld-cct-t05-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld085",
+  "sub": "building / cct-t05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.46,
+  "dist": 16.7,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t05-04-a-v1",
+   "model:ew3d-bld-cct-t05-04-b-v1",
+   "model:ew3d-bld-cct-t05-05-a-v1",
+   "model:ew3d-bld-cct-t05-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld086",
+  "sub": "building / cct-t05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.33,
+  "dist": 17,
+  "ly": 4,
+  "ids": [
+   "model:ew3d-bld-cct-t05-06-a-v1",
+   "model:ew3d-bld-cct-t05-06-b-v1",
+   "model:ew3d-bld-cct-t05-07-a-v1",
+   "model:ew3d-bld-cct-t05-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld087",
+  "sub": "building / cct-t05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.06,
+  "dist": 17.2,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t05-08-a-v1",
+   "model:ew3d-bld-cct-t05-08-b-v1",
+   "model:ew3d-bld-cct-t05-09-a-v1",
+   "model:ew3d-bld-cct-t05-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld088",
+  "sub": "building / cct-t05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.06,
+  "dist": 16.1,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t05-10-a-v1",
+   "model:ew3d-bld-cct-t05-10-b-v1",
+   "model:ew3d-bld-cct-t05-11-a-v1",
+   "model:ew3d-bld-cct-t05-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld089",
+  "sub": "building / cct-t05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.65,
+  "dist": 10,
+  "ly": 1.56,
+  "ids": [
+   "model:ew3d-bld-cct-t05-12-a-v1",
+   "model:ew3d-bld-cct-t05-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld090",
+  "sub": "building / cct-c01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c01-02-a-v1",
+   "model:ew3d-bld-cct-c01-02-b-v1",
+   "model:ew3d-bld-cct-c01-03-a-v1",
+   "model:ew3d-bld-cct-c01-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld091",
+  "sub": "building / cct-c01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.6,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c01-04-a-v1",
+   "model:ew3d-bld-cct-c01-04-b-v1",
+   "model:ew3d-bld-cct-c01-05-a-v1",
+   "model:ew3d-bld-cct-c01-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld092",
+  "sub": "building / cct-c01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.8,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c01-06-a-v1",
+   "model:ew3d-bld-cct-c01-06-b-v1",
+   "model:ew3d-bld-cct-c01-07-a-v1",
+   "model:ew3d-bld-cct-c01-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld093",
+  "sub": "building / cct-c01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c01-08-a-v1",
+   "model:ew3d-bld-cct-c01-08-b-v1",
+   "model:ew3d-bld-cct-c01-09-a-v1",
+   "model:ew3d-bld-cct-c01-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld094",
+  "sub": "building / cct-c01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.3,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c01-10-a-v1",
+   "model:ew3d-bld-cct-c01-10-b-v1",
+   "model:ew3d-bld-cct-c01-11-a-v1",
+   "model:ew3d-bld-cct-c01-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld095",
+  "sub": "building / cct-c01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c01-12-a-v1",
+   "model:ew3d-bld-cct-c01-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld096",
+  "sub": "building / cct-l11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.35,
+  "dist": 13.4,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l11-02-a-v1",
+   "model:ew3d-bld-cct-l11-02-b-v1",
+   "model:ew3d-bld-cct-l11-03-a-v1",
+   "model:ew3d-bld-cct-l11-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld097",
+  "sub": "building / cct-l11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.35,
+  "dist": 13.1,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l11-04-a-v1",
+   "model:ew3d-bld-cct-l11-04-b-v1",
+   "model:ew3d-bld-cct-l11-05-a-v1",
+   "model:ew3d-bld-cct-l11-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld098",
+  "sub": "building / cct-l11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.35,
+  "dist": 13.4,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l11-06-a-v1",
+   "model:ew3d-bld-cct-l11-06-b-v1",
+   "model:ew3d-bld-cct-l11-07-a-v1",
+   "model:ew3d-bld-cct-l11-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld099",
+  "sub": "building / cct-l11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.35,
+  "dist": 12,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l11-08-a-v1",
+   "model:ew3d-bld-cct-l11-08-b-v1",
+   "model:ew3d-bld-cct-l11-09-a-v1",
+   "model:ew3d-bld-cct-l11-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld100",
+  "sub": "building / cct-l11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.35,
+  "dist": 14.1,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l11-10-a-v1",
+   "model:ew3d-bld-cct-l11-10-b-v1",
+   "model:ew3d-bld-cct-l11-11-a-v1",
+   "model:ew3d-bld-cct-l11-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld101",
+  "sub": "building / cct-l11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.35,
+  "dist": 11.7,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l11-12-a-v1",
+   "model:ew3d-bld-cct-l11-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld102",
+  "sub": "building / cct-c17",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 9.63,
+  "dist": 20.4,
+  "ly": 4.8,
+  "ids": [
+   "model:ew3d-bld-cct-c17-02-a-v1",
+   "model:ew3d-bld-cct-c17-02-b-v1",
+   "model:ew3d-bld-cct-c17-03-a-v1",
+   "model:ew3d-bld-cct-c17-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld103",
+  "sub": "building / cct-c17",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 9.63,
+  "dist": 20.4,
+  "ly": 4.8,
+  "ids": [
+   "model:ew3d-bld-cct-c17-04-a-v1",
+   "model:ew3d-bld-cct-c17-04-b-v1",
+   "model:ew3d-bld-cct-c17-05-a-v1",
+   "model:ew3d-bld-cct-c17-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld104",
+  "sub": "building / cct-c17",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 7.37,
+  "dist": 20.4,
+  "ly": 4.8,
+  "ids": [
+   "model:ew3d-bld-cct-c17-06-a-v1",
+   "model:ew3d-bld-cct-c17-06-b-v1",
+   "model:ew3d-bld-cct-c17-07-a-v1",
+   "model:ew3d-bld-cct-c17-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld105",
+  "sub": "building / cct-c17",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 9.63,
+  "dist": 20.4,
+  "ly": 4.8,
+  "ids": [
+   "model:ew3d-bld-cct-c17-08-a-v1",
+   "model:ew3d-bld-cct-c17-08-b-v1",
+   "model:ew3d-bld-cct-c17-09-a-v1",
+   "model:ew3d-bld-cct-c17-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld106",
+  "sub": "building / cct-c17",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.18,
+  "dist": 13,
+  "ly": 2.35,
+  "ids": [
+   "model:ew3d-bld-cct-c17-10-a-v1",
+   "model:ew3d-bld-cct-c17-10-b-v1",
+   "model:ew3d-bld-cct-c17-11-a-v1",
+   "model:ew3d-bld-cct-c17-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld107",
+  "sub": "building / cct-c17",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.12,
+  "dist": 12.4,
+  "ly": 2.3,
+  "ids": [
+   "model:ew3d-bld-cct-c17-12-a-v1",
+   "model:ew3d-bld-cct-c17-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld108",
+  "sub": "building / cct-l02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.5,
+  "dist": 14.9,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l02-01-a-v1",
+   "model:ew3d-bld-cct-l02-02-a-v1",
+   "model:ew3d-bld-cct-l02-02-b-v1"
+  ]
+ },
+ {
+  "slug": "bld109",
+  "sub": "building / cct-l02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.93,
+  "dist": 16.5,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l02-03-a-v1",
+   "model:ew3d-bld-cct-l02-03-b-v1",
+   "model:ew3d-bld-cct-l02-04-b-v1"
+  ]
+ },
+ {
+  "slug": "bld110",
+  "sub": "building / cct-l02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 15.3,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l02-05-a-v1",
+   "model:ew3d-bld-cct-l02-05-b-v1",
+   "model:ew3d-bld-cct-l02-06-a-v1",
+   "model:ew3d-bld-cct-l02-06-b-v1"
+  ]
+ },
+ {
+  "slug": "bld111",
+  "sub": "building / cct-l02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 16.6,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l02-07-a-v1",
+   "model:ew3d-bld-cct-l02-07-b-v1",
+   "model:ew3d-bld-cct-l02-08-a-v1",
+   "model:ew3d-bld-cct-l02-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld112",
+  "sub": "building / cct-l02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 16.3,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l02-09-a-v1",
+   "model:ew3d-bld-cct-l02-09-b-v1",
+   "model:ew3d-bld-cct-l02-10-a-v1",
+   "model:ew3d-bld-cct-l02-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld113",
+  "sub": "building / cct-l02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 16.2,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l02-11-a-v1",
+   "model:ew3d-bld-cct-l02-11-b-v1",
+   "model:ew3d-bld-cct-l02-12-a-v1",
+   "model:ew3d-bld-cct-l02-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld114",
+  "sub": "building / cct-c03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 11.8,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c03-02-a-v1",
+   "model:ew3d-bld-cct-c03-02-b-v1",
+   "model:ew3d-bld-cct-c03-03-a-v1",
+   "model:ew3d-bld-cct-c03-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld115",
+  "sub": "building / cct-c03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 10.7,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c03-04-a-v1",
+   "model:ew3d-bld-cct-c03-04-b-v1",
+   "model:ew3d-bld-cct-c03-05-a-v1",
+   "model:ew3d-bld-cct-c03-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld116",
+  "sub": "building / cct-c03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 11,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c03-06-a-v1",
+   "model:ew3d-bld-cct-c03-06-b-v1",
+   "model:ew3d-bld-cct-c03-07-a-v1",
+   "model:ew3d-bld-cct-c03-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld117",
+  "sub": "building / cct-c03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 10.4,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c03-08-a-v1",
+   "model:ew3d-bld-cct-c03-08-b-v1",
+   "model:ew3d-bld-cct-c03-09-a-v1",
+   "model:ew3d-bld-cct-c03-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld118",
+  "sub": "building / cct-c03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 10.1,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c03-10-a-v1",
+   "model:ew3d-bld-cct-c03-10-b-v1",
+   "model:ew3d-bld-cct-c03-11-a-v1",
+   "model:ew3d-bld-cct-c03-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld119",
+  "sub": "building / cct-c03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 10,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c03-12-a-v1",
+   "model:ew3d-bld-cct-c03-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld120",
+  "sub": "building / cct-l18",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.45,
+  "dist": 15.9,
+  "ly": 1.92,
+  "ids": [
+   "model:ew3d-bld-cct-l18-02-a-v1",
+   "model:ew3d-bld-cct-l18-02-b-v1",
+   "model:ew3d-bld-cct-l18-03-a-v1",
+   "model:ew3d-bld-cct-l18-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld121",
+  "sub": "building / cct-l18",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.45,
+  "dist": 15.5,
+  "ly": 1.92,
+  "ids": [
+   "model:ew3d-bld-cct-l18-04-a-v1",
+   "model:ew3d-bld-cct-l18-04-b-v1",
+   "model:ew3d-bld-cct-l18-05-a-v1",
+   "model:ew3d-bld-cct-l18-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld122",
+  "sub": "building / cct-l18",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 16.6,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l18-06-a-v1",
+   "model:ew3d-bld-cct-l18-06-b-v1",
+   "model:ew3d-bld-cct-l18-07-a-v1",
+   "model:ew3d-bld-cct-l18-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld123",
+  "sub": "building / cct-l18",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 16.7,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l18-08-a-v1",
+   "model:ew3d-bld-cct-l18-08-b-v1",
+   "model:ew3d-bld-cct-l18-09-a-v1",
+   "model:ew3d-bld-cct-l18-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld124",
+  "sub": "building / cct-l18",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 15.1,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l18-10-a-v1",
+   "model:ew3d-bld-cct-l18-10-b-v1",
+   "model:ew3d-bld-cct-l18-11-a-v1",
+   "model:ew3d-bld-cct-l18-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld125",
+  "sub": "building / cct-l18",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 16.4,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l18-12-a-v1",
+   "model:ew3d-bld-cct-l18-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld126",
+  "sub": "building / cct-c20",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 9.63,
+  "dist": 20.4,
+  "ly": 4.8,
+  "ids": [
+   "model:ew3d-bld-cct-c20-02-a-v1",
+   "model:ew3d-bld-cct-c20-02-b-v1",
+   "model:ew3d-bld-cct-c20-03-a-v1",
+   "model:ew3d-bld-cct-c20-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld127",
+  "sub": "building / cct-c20",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 9.63,
+  "dist": 20.4,
+  "ly": 4.8,
+  "ids": [
+   "model:ew3d-bld-cct-c20-04-a-v1",
+   "model:ew3d-bld-cct-c20-04-b-v1",
+   "model:ew3d-bld-cct-c20-05-a-v1",
+   "model:ew3d-bld-cct-c20-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld128",
+  "sub": "building / cct-c20",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 9.63,
+  "dist": 20.4,
+  "ly": 4.8,
+  "ids": [
+   "model:ew3d-bld-cct-c20-06-a-v1",
+   "model:ew3d-bld-cct-c20-06-b-v1",
+   "model:ew3d-bld-cct-c20-07-a-v1",
+   "model:ew3d-bld-cct-c20-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld129",
+  "sub": "building / cct-c20",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 9.63,
+  "dist": 20.4,
+  "ly": 4.8,
+  "ids": [
+   "model:ew3d-bld-cct-c20-08-a-v1",
+   "model:ew3d-bld-cct-c20-08-b-v1",
+   "model:ew3d-bld-cct-c20-09-a-v1",
+   "model:ew3d-bld-cct-c20-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld130",
+  "sub": "building / cct-c20",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 9.63,
+  "dist": 20.4,
+  "ly": 4.8,
+  "ids": [
+   "model:ew3d-bld-cct-c20-10-a-v1",
+   "model:ew3d-bld-cct-c20-10-b-v1",
+   "model:ew3d-bld-cct-c20-11-a-v1",
+   "model:ew3d-bld-cct-c20-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld131",
+  "sub": "building / cct-c20",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 9.63,
+  "dist": 20.4,
+  "ly": 4.8,
+  "ids": [
+   "model:ew3d-bld-cct-c20-12-a-v1",
+   "model:ew3d-bld-cct-c20-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld132",
+  "sub": "building / cct-l15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 17.9,
+  "ly": 2.11,
+  "ids": [
+   "model:ew3d-bld-cct-l15-02-a-v1",
+   "model:ew3d-bld-cct-l15-02-b-v1",
+   "model:ew3d-bld-cct-l15-03-a-v1",
+   "model:ew3d-bld-cct-l15-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld133",
+  "sub": "building / cct-l15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.3,
+  "dist": 13.5,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-l15-04-a-v1",
+   "model:ew3d-bld-cct-l15-04-b-v1",
+   "model:ew3d-bld-cct-l15-05-a-v1",
+   "model:ew3d-bld-cct-l15-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld134",
+  "sub": "building / cct-l15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.34,
+  "dist": 20,
+  "ly": 2.11,
+  "ids": [
+   "model:ew3d-bld-cct-l15-06-a-v1",
+   "model:ew3d-bld-cct-l15-06-b-v1",
+   "model:ew3d-bld-cct-l15-07-a-v1",
+   "model:ew3d-bld-cct-l15-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld135",
+  "sub": "building / cct-l15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.61,
+  "dist": 19.5,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-l15-08-a-v1",
+   "model:ew3d-bld-cct-l15-08-b-v1",
+   "model:ew3d-bld-cct-l15-09-a-v1",
+   "model:ew3d-bld-cct-l15-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld136",
+  "sub": "building / cct-l15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.45,
+  "dist": 15.9,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-l15-10-a-v1",
+   "model:ew3d-bld-cct-l15-10-b-v1",
+   "model:ew3d-bld-cct-l15-11-a-v1",
+   "model:ew3d-bld-cct-l15-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld137",
+  "sub": "building / cct-l15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 19.4,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l15-12-a-v1",
+   "model:ew3d-bld-cct-l15-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld138",
+  "sub": "building / cct-l20",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.09,
+  "dist": 15.3,
+  "ly": 2.19,
+  "ids": [
+   "model:ew3d-bld-cct-l20-02-a-v1",
+   "model:ew3d-bld-cct-l20-02-b-v1",
+   "model:ew3d-bld-cct-l20-03-a-v1",
+   "model:ew3d-bld-cct-l20-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld139",
+  "sub": "building / cct-l20",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 16.3,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l20-04-a-v1",
+   "model:ew3d-bld-cct-l20-04-b-v1",
+   "model:ew3d-bld-cct-l20-05-a-v1",
+   "model:ew3d-bld-cct-l20-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld140",
+  "sub": "building / cct-l20",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 15.2,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l20-06-a-v1",
+   "model:ew3d-bld-cct-l20-06-b-v1",
+   "model:ew3d-bld-cct-l20-07-a-v1",
+   "model:ew3d-bld-cct-l20-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld141",
+  "sub": "building / cct-l20",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 15.8,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l20-08-a-v1",
+   "model:ew3d-bld-cct-l20-08-b-v1",
+   "model:ew3d-bld-cct-l20-09-a-v1",
+   "model:ew3d-bld-cct-l20-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld142",
+  "sub": "building / cct-l20",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 16.5,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l20-10-a-v1",
+   "model:ew3d-bld-cct-l20-10-b-v1",
+   "model:ew3d-bld-cct-l20-11-a-v1",
+   "model:ew3d-bld-cct-l20-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld143",
+  "sub": "building / cct-l20",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 15.7,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l20-12-a-v1",
+   "model:ew3d-bld-cct-l20-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld144",
+  "sub": "building / cct-c24",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.58,
+  "dist": 14.1,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-c24-01-a-v1",
+   "model:ew3d-bld-cct-c24-02-a-v1",
+   "model:ew3d-bld-cct-c24-02-b-v1"
+  ]
+ },
+ {
+  "slug": "bld145",
+  "sub": "building / cct-c24",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 14.6,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-c24-03-a-v1",
+   "model:ew3d-bld-cct-c24-03-b-v1",
+   "model:ew3d-bld-cct-c24-04-a-v1",
+   "model:ew3d-bld-cct-c24-04-b-v1"
+  ]
+ },
+ {
+  "slug": "bld146",
+  "sub": "building / cct-c24",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.92,
+  "dist": 12.4,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-c24-05-a-v1",
+   "model:ew3d-bld-cct-c24-05-b-v1",
+   "model:ew3d-bld-cct-c24-06-a-v1",
+   "model:ew3d-bld-cct-c24-06-b-v1"
+  ]
+ },
+ {
+  "slug": "bld147",
+  "sub": "building / cct-c24",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.19,
+  "dist": 12.9,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-c24-07-a-v1",
+   "model:ew3d-bld-cct-c24-07-b-v1",
+   "model:ew3d-bld-cct-c24-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld148",
+  "sub": "building / cct-c24",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 14.3,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-c24-09-a-v1",
+   "model:ew3d-bld-cct-c24-09-b-v1",
+   "model:ew3d-bld-cct-c24-10-a-v1",
+   "model:ew3d-bld-cct-c24-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld149",
+  "sub": "building / cct-c24",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 14,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-c24-11-a-v1",
+   "model:ew3d-bld-cct-c24-11-b-v1",
+   "model:ew3d-bld-cct-c24-12-a-v1",
+   "model:ew3d-bld-cct-c24-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld150",
+  "sub": "building / cct-t11",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 4.46,
+  "dist": 22,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t11-02-a-v1",
+   "model:ew3d-bld-cct-t11-02-b-v1",
+   "model:ew3d-bld-cct-t11-03-a-v1",
+   "model:ew3d-bld-cct-t11-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld151",
+  "sub": "building / cct-t11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 9,
+  "dist": 17,
+  "ly": 4,
+  "ids": [
+   "model:ew3d-bld-cct-t11-04-a-v1",
+   "model:ew3d-bld-cct-t11-04-b-v1",
+   "model:ew3d-bld-cct-t11-05-a-v1",
+   "model:ew3d-bld-cct-t11-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld152",
+  "sub": "building / cct-t11",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 4.46,
+  "dist": 22.9,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t11-06-a-v1",
+   "model:ew3d-bld-cct-t11-06-b-v1",
+   "model:ew3d-bld-cct-t11-07-a-v1",
+   "model:ew3d-bld-cct-t11-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld153",
+  "sub": "building / cct-t11",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 4.06,
+  "dist": 20.7,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t11-08-a-v1",
+   "model:ew3d-bld-cct-t11-08-b-v1",
+   "model:ew3d-bld-cct-t11-09-a-v1",
+   "model:ew3d-bld-cct-t11-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld154",
+  "sub": "building / cct-t11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.65,
+  "dist": 11.9,
+  "ly": 1.56,
+  "ids": [
+   "model:ew3d-bld-cct-t11-10-a-v1",
+   "model:ew3d-bld-cct-t11-10-b-v1",
+   "model:ew3d-bld-cct-t11-11-a-v1",
+   "model:ew3d-bld-cct-t11-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld155",
+  "sub": "building / cct-t11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.5,
+  "dist": 12.5,
+  "ly": 1.9,
+  "ids": [
+   "model:ew3d-bld-cct-t11-12-a-v1",
+   "model:ew3d-bld-cct-t11-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld156",
+  "sub": "building / cct-t14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.81,
+  "dist": 17.2,
+  "ly": 2.13,
+  "ids": [
+   "model:ew3d-bld-cct-t14-02-a-v1",
+   "model:ew3d-bld-cct-t14-02-b-v1",
+   "model:ew3d-bld-cct-t14-03-a-v1",
+   "model:ew3d-bld-cct-t14-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld157",
+  "sub": "building / cct-t14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.81,
+  "dist": 17,
+  "ly": 2.13,
+  "ids": [
+   "model:ew3d-bld-cct-t14-04-a-v1",
+   "model:ew3d-bld-cct-t14-04-b-v1",
+   "model:ew3d-bld-cct-t14-05-a-v1",
+   "model:ew3d-bld-cct-t14-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld158",
+  "sub": "building / cct-t14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.81,
+  "dist": 16.6,
+  "ly": 2.13,
+  "ids": [
+   "model:ew3d-bld-cct-t14-06-a-v1",
+   "model:ew3d-bld-cct-t14-06-b-v1",
+   "model:ew3d-bld-cct-t14-07-a-v1",
+   "model:ew3d-bld-cct-t14-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld159",
+  "sub": "building / cct-t14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.81,
+  "dist": 17.8,
+  "ly": 2.13,
+  "ids": [
+   "model:ew3d-bld-cct-t14-08-a-v1",
+   "model:ew3d-bld-cct-t14-08-b-v1",
+   "model:ew3d-bld-cct-t14-09-a-v1",
+   "model:ew3d-bld-cct-t14-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld160",
+  "sub": "building / cct-t14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.81,
+  "dist": 17,
+  "ly": 2.13,
+  "ids": [
+   "model:ew3d-bld-cct-t14-10-a-v1",
+   "model:ew3d-bld-cct-t14-10-b-v1",
+   "model:ew3d-bld-cct-t14-11-a-v1",
+   "model:ew3d-bld-cct-t14-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld161",
+  "sub": "building / cct-t14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.81,
+  "dist": 16.9,
+  "ly": 2.13,
+  "ids": [
+   "model:ew3d-bld-cct-t14-12-a-v1",
+   "model:ew3d-bld-cct-t14-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld162",
+  "sub": "building / cct-c05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.26,
+  "dist": 10.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c05-01-a-v1",
+   "model:ew3d-bld-cct-c05-02-a-v1",
+   "model:ew3d-bld-cct-c05-02-b-v1"
+  ]
+ },
+ {
+  "slug": "bld163",
+  "sub": "building / cct-c05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 11.6,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c05-03-a-v1",
+   "model:ew3d-bld-cct-c05-03-b-v1",
+   "model:ew3d-bld-cct-c05-04-a-v1",
+   "model:ew3d-bld-cct-c05-04-b-v1"
+  ]
+ },
+ {
+  "slug": "bld164",
+  "sub": "building / cct-c05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.99,
+  "dist": 11,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c05-05-a-v1",
+   "model:ew3d-bld-cct-c05-05-b-v1",
+   "model:ew3d-bld-cct-c05-06-b-v1"
+  ]
+ },
+ {
+  "slug": "bld165",
+  "sub": "building / cct-c05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 11.6,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c05-07-a-v1",
+   "model:ew3d-bld-cct-c05-07-b-v1",
+   "model:ew3d-bld-cct-c05-08-a-v1",
+   "model:ew3d-bld-cct-c05-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld166",
+  "sub": "building / cct-c05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 11.5,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c05-09-a-v1",
+   "model:ew3d-bld-cct-c05-09-b-v1",
+   "model:ew3d-bld-cct-c05-10-a-v1",
+   "model:ew3d-bld-cct-c05-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld167",
+  "sub": "building / cct-c05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 11.5,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c05-11-a-v1",
+   "model:ew3d-bld-cct-c05-11-b-v1",
+   "model:ew3d-bld-cct-c05-12-a-v1",
+   "model:ew3d-bld-cct-c05-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld168",
+  "sub": "building / cct-l04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 16.3,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l04-02-a-v1",
+   "model:ew3d-bld-cct-l04-02-b-v1",
+   "model:ew3d-bld-cct-l04-03-a-v1",
+   "model:ew3d-bld-cct-l04-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld169",
+  "sub": "building / cct-l04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 16.3,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l04-04-a-v1",
+   "model:ew3d-bld-cct-l04-04-b-v1",
+   "model:ew3d-bld-cct-l04-05-a-v1",
+   "model:ew3d-bld-cct-l04-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld170",
+  "sub": "building / cct-l04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 16.3,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l04-06-a-v1",
+   "model:ew3d-bld-cct-l04-06-b-v1",
+   "model:ew3d-bld-cct-l04-07-a-v1",
+   "model:ew3d-bld-cct-l04-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld171",
+  "sub": "building / cct-l04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 16.4,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l04-08-a-v1",
+   "model:ew3d-bld-cct-l04-08-b-v1",
+   "model:ew3d-bld-cct-l04-09-a-v1",
+   "model:ew3d-bld-cct-l04-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld172",
+  "sub": "building / cct-l04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 16.7,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l04-10-a-v1",
+   "model:ew3d-bld-cct-l04-10-b-v1",
+   "model:ew3d-bld-cct-l04-11-a-v1",
+   "model:ew3d-bld-cct-l04-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld173",
+  "sub": "building / cct-l04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 15.8,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l04-12-a-v1",
+   "model:ew3d-bld-cct-l04-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld174",
+  "sub": "building / cct-l06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.71,
+  "dist": 17.2,
+  "ly": 2.77,
+  "ids": [
+   "model:ew3d-bld-cct-l06-02-a-v1",
+   "model:ew3d-bld-cct-l06-02-b-v1",
+   "model:ew3d-bld-cct-l06-03-a-v1",
+   "model:ew3d-bld-cct-l06-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld175",
+  "sub": "building / cct-l06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.71,
+  "dist": 16.4,
+  "ly": 2.77,
+  "ids": [
+   "model:ew3d-bld-cct-l06-04-a-v1",
+   "model:ew3d-bld-cct-l06-04-b-v1",
+   "model:ew3d-bld-cct-l06-05-a-v1",
+   "model:ew3d-bld-cct-l06-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld176",
+  "sub": "building / cct-l06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.71,
+  "dist": 16.9,
+  "ly": 2.77,
+  "ids": [
+   "model:ew3d-bld-cct-l06-06-a-v1",
+   "model:ew3d-bld-cct-l06-06-b-v1",
+   "model:ew3d-bld-cct-l06-07-a-v1",
+   "model:ew3d-bld-cct-l06-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld177",
+  "sub": "building / cct-l06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.71,
+  "dist": 16.6,
+  "ly": 2.77,
+  "ids": [
+   "model:ew3d-bld-cct-l06-08-a-v1",
+   "model:ew3d-bld-cct-l06-08-b-v1",
+   "model:ew3d-bld-cct-l06-09-a-v1",
+   "model:ew3d-bld-cct-l06-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld178",
+  "sub": "building / cct-l06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.71,
+  "dist": 15.6,
+  "ly": 2.77,
+  "ids": [
+   "model:ew3d-bld-cct-l06-10-a-v1",
+   "model:ew3d-bld-cct-l06-10-b-v1",
+   "model:ew3d-bld-cct-l06-11-a-v1",
+   "model:ew3d-bld-cct-l06-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld179",
+  "sub": "building / cct-l06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.71,
+  "dist": 16.2,
+  "ly": 2.77,
+  "ids": [
+   "model:ew3d-bld-cct-l06-12-a-v1",
+   "model:ew3d-bld-cct-l06-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld180",
+  "sub": "building / cct-c02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.4,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c02-02-a-v1",
+   "model:ew3d-bld-cct-c02-02-b-v1",
+   "model:ew3d-bld-cct-c02-03-a-v1",
+   "model:ew3d-bld-cct-c02-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld181",
+  "sub": "building / cct-c02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c02-04-a-v1",
+   "model:ew3d-bld-cct-c02-04-b-v1",
+   "model:ew3d-bld-cct-c02-05-a-v1",
+   "model:ew3d-bld-cct-c02-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld182",
+  "sub": "building / cct-c02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.2,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c02-06-a-v1",
+   "model:ew3d-bld-cct-c02-06-b-v1",
+   "model:ew3d-bld-cct-c02-07-a-v1",
+   "model:ew3d-bld-cct-c02-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld183",
+  "sub": "building / cct-c02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.2,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c02-08-a-v1",
+   "model:ew3d-bld-cct-c02-08-b-v1",
+   "model:ew3d-bld-cct-c02-09-a-v1",
+   "model:ew3d-bld-cct-c02-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld184",
+  "sub": "building / cct-c02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c02-10-a-v1",
+   "model:ew3d-bld-cct-c02-10-b-v1",
+   "model:ew3d-bld-cct-c02-11-a-v1",
+   "model:ew3d-bld-cct-c02-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld185",
+  "sub": "building / cct-c02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.6,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c02-12-a-v1",
+   "model:ew3d-bld-cct-c02-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld186",
+  "sub": "building / cct-t13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 11.5,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-t13-02-a-v1",
+   "model:ew3d-bld-cct-t13-02-b-v1",
+   "model:ew3d-bld-cct-t13-03-a-v1",
+   "model:ew3d-bld-cct-t13-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld187",
+  "sub": "building / cct-t13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.63,
+  "dist": 17.9,
+  "ly": 2.13,
+  "ids": [
+   "model:ew3d-bld-cct-t13-04-a-v1",
+   "model:ew3d-bld-cct-t13-04-b-v1",
+   "model:ew3d-bld-cct-t13-05-a-v1",
+   "model:ew3d-bld-cct-t13-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld188",
+  "sub": "building / cct-t13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.81,
+  "dist": 17.9,
+  "ly": 2.13,
+  "ids": [
+   "model:ew3d-bld-cct-t13-06-a-v1",
+   "model:ew3d-bld-cct-t13-06-b-v1",
+   "model:ew3d-bld-cct-t13-07-a-v1",
+   "model:ew3d-bld-cct-t13-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld189",
+  "sub": "building / cct-t13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.81,
+  "dist": 16.9,
+  "ly": 2.13,
+  "ids": [
+   "model:ew3d-bld-cct-t13-08-a-v1",
+   "model:ew3d-bld-cct-t13-08-b-v1",
+   "model:ew3d-bld-cct-t13-09-a-v1",
+   "model:ew3d-bld-cct-t13-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld190",
+  "sub": "building / cct-t13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.63,
+  "dist": 16,
+  "ly": 2.13,
+  "ids": [
+   "model:ew3d-bld-cct-t13-10-a-v1",
+   "model:ew3d-bld-cct-t13-10-b-v1",
+   "model:ew3d-bld-cct-t13-11-a-v1",
+   "model:ew3d-bld-cct-t13-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld191",
+  "sub": "building / cct-t13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 10.1,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-t13-12-a-v1",
+   "model:ew3d-bld-cct-t13-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld192",
+  "sub": "building / cct-c09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.2,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c09-02-a-v1",
+   "model:ew3d-bld-cct-c09-02-b-v1",
+   "model:ew3d-bld-cct-c09-03-a-v1",
+   "model:ew3d-bld-cct-c09-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld193",
+  "sub": "building / cct-c09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c09-04-a-v1",
+   "model:ew3d-bld-cct-c09-04-b-v1",
+   "model:ew3d-bld-cct-c09-05-a-v1",
+   "model:ew3d-bld-cct-c09-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld194",
+  "sub": "building / cct-c09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c09-06-a-v1",
+   "model:ew3d-bld-cct-c09-06-b-v1",
+   "model:ew3d-bld-cct-c09-07-a-v1",
+   "model:ew3d-bld-cct-c09-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld195",
+  "sub": "building / cct-c09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.3,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c09-08-a-v1",
+   "model:ew3d-bld-cct-c09-08-b-v1",
+   "model:ew3d-bld-cct-c09-09-a-v1",
+   "model:ew3d-bld-cct-c09-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld196",
+  "sub": "building / cct-c09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c09-10-a-v1",
+   "model:ew3d-bld-cct-c09-10-b-v1",
+   "model:ew3d-bld-cct-c09-11-a-v1",
+   "model:ew3d-bld-cct-c09-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld197",
+  "sub": "building / cct-c09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c09-12-a-v1",
+   "model:ew3d-bld-cct-c09-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld198",
+  "sub": "building / cct-c11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.13,
+  "dist": 10.7,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c11-01-a-v1",
+   "model:ew3d-bld-cct-c11-02-a-v1",
+   "model:ew3d-bld-cct-c11-02-b-v1"
+  ]
+ },
+ {
+  "slug": "bld199",
+  "sub": "building / cct-c11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.92,
+  "dist": 11,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c11-03-a-v1",
+   "model:ew3d-bld-cct-c11-03-b-v1",
+   "model:ew3d-bld-cct-c11-04-b-v1"
+  ]
+ },
+ {
+  "slug": "bld200",
+  "sub": "building / cct-c11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.3,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c11-05-a-v1",
+   "model:ew3d-bld-cct-c11-05-b-v1",
+   "model:ew3d-bld-cct-c11-06-a-v1",
+   "model:ew3d-bld-cct-c11-06-b-v1"
+  ]
+ },
+ {
+  "slug": "bld201",
+  "sub": "building / cct-c11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.8,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c11-07-a-v1",
+   "model:ew3d-bld-cct-c11-07-b-v1",
+   "model:ew3d-bld-cct-c11-08-a-v1",
+   "model:ew3d-bld-cct-c11-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld202",
+  "sub": "building / cct-c11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.4,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c11-09-a-v1",
+   "model:ew3d-bld-cct-c11-09-b-v1",
+   "model:ew3d-bld-cct-c11-10-a-v1",
+   "model:ew3d-bld-cct-c11-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld203",
+  "sub": "building / cct-c11",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.6,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c11-11-a-v1",
+   "model:ew3d-bld-cct-c11-11-b-v1",
+   "model:ew3d-bld-cct-c11-12-a-v1",
+   "model:ew3d-bld-cct-c11-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld204",
+  "sub": "building / cct-l17",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 13.2,
+  "ly": 1.77,
+  "ids": [
+   "model:ew3d-bld-cct-l17-02-a-v1",
+   "model:ew3d-bld-cct-l17-02-b-v1",
+   "model:ew3d-bld-cct-l17-03-a-v1",
+   "model:ew3d-bld-cct-l17-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld205",
+  "sub": "building / cct-l17",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 12.9,
+  "ly": 1.77,
+  "ids": [
+   "model:ew3d-bld-cct-l17-04-a-v1",
+   "model:ew3d-bld-cct-l17-04-b-v1",
+   "model:ew3d-bld-cct-l17-05-a-v1",
+   "model:ew3d-bld-cct-l17-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld206",
+  "sub": "building / cct-l17",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 12.8,
+  "ly": 1.77,
+  "ids": [
+   "model:ew3d-bld-cct-l17-06-a-v1",
+   "model:ew3d-bld-cct-l17-06-b-v1",
+   "model:ew3d-bld-cct-l17-07-a-v1",
+   "model:ew3d-bld-cct-l17-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld207",
+  "sub": "building / cct-l17",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 13.7,
+  "ly": 1.77,
+  "ids": [
+   "model:ew3d-bld-cct-l17-08-a-v1",
+   "model:ew3d-bld-cct-l17-08-b-v1",
+   "model:ew3d-bld-cct-l17-09-a-v1",
+   "model:ew3d-bld-cct-l17-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld208",
+  "sub": "building / cct-l17",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 13.5,
+  "ly": 1.77,
+  "ids": [
+   "model:ew3d-bld-cct-l17-10-a-v1",
+   "model:ew3d-bld-cct-l17-10-b-v1",
+   "model:ew3d-bld-cct-l17-11-a-v1",
+   "model:ew3d-bld-cct-l17-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld209",
+  "sub": "building / cct-l17",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 11.9,
+  "ly": 1.77,
+  "ids": [
+   "model:ew3d-bld-cct-l17-12-a-v1",
+   "model:ew3d-bld-cct-l17-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld210",
+  "sub": "building / cct-t08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.18,
+  "dist": 12.1,
+  "ly": 1.37,
+  "ids": [
+   "model:ew3d-bld-cct-t08-02-a-v1",
+   "model:ew3d-bld-cct-t08-02-b-v1",
+   "model:ew3d-bld-cct-t08-03-a-v1",
+   "model:ew3d-bld-cct-t08-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld211",
+  "sub": "building / cct-t08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.82,
+  "dist": 17.3,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t08-04-a-v1",
+   "model:ew3d-bld-cct-t08-04-b-v1",
+   "model:ew3d-bld-cct-t08-05-a-v1",
+   "model:ew3d-bld-cct-t08-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld212",
+  "sub": "building / cct-t08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.46,
+  "dist": 16.2,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t08-06-a-v1",
+   "model:ew3d-bld-cct-t08-06-b-v1",
+   "model:ew3d-bld-cct-t08-07-a-v1",
+   "model:ew3d-bld-cct-t08-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld213",
+  "sub": "building / cct-t08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.29,
+  "dist": 15.3,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t08-08-a-v1",
+   "model:ew3d-bld-cct-t08-08-b-v1",
+   "model:ew3d-bld-cct-t08-09-a-v1",
+   "model:ew3d-bld-cct-t08-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld214",
+  "sub": "building / cct-t08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.65,
+  "dist": 15.4,
+  "ly": 1.74,
+  "ids": [
+   "model:ew3d-bld-cct-t08-10-a-v1",
+   "model:ew3d-bld-cct-t08-10-b-v1",
+   "model:ew3d-bld-cct-t08-11-a-v1",
+   "model:ew3d-bld-cct-t08-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld215",
+  "sub": "building / cct-t08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.46,
+  "dist": 15.3,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t08-12-a-v1",
+   "model:ew3d-bld-cct-t08-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld216",
+  "sub": "building / cct-c04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 10.4,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c04-02-a-v1",
+   "model:ew3d-bld-cct-c04-02-b-v1",
+   "model:ew3d-bld-cct-c04-03-a-v1",
+   "model:ew3d-bld-cct-c04-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld217",
+  "sub": "building / cct-c04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 10,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c04-04-a-v1",
+   "model:ew3d-bld-cct-c04-04-b-v1",
+   "model:ew3d-bld-cct-c04-05-a-v1",
+   "model:ew3d-bld-cct-c04-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld218",
+  "sub": "building / cct-c04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 10.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c04-06-a-v1",
+   "model:ew3d-bld-cct-c04-06-b-v1",
+   "model:ew3d-bld-cct-c04-07-a-v1",
+   "model:ew3d-bld-cct-c04-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld219",
+  "sub": "building / cct-c04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c04-08-a-v1",
+   "model:ew3d-bld-cct-c04-08-b-v1",
+   "model:ew3d-bld-cct-c04-09-a-v1",
+   "model:ew3d-bld-cct-c04-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld220",
+  "sub": "building / cct-c04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 11.5,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c04-10-a-v1",
+   "model:ew3d-bld-cct-c04-10-b-v1",
+   "model:ew3d-bld-cct-c04-11-a-v1",
+   "model:ew3d-bld-cct-c04-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld221",
+  "sub": "building / cct-c04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 11.3,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c04-12-a-v1",
+   "model:ew3d-bld-cct-c04-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld222",
+  "sub": "building / cct-l03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.5,
+  "dist": 15.3,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l03-01-a-v1",
+   "model:ew3d-bld-cct-l03-02-a-v1",
+   "model:ew3d-bld-cct-l03-02-b-v1"
+  ]
+ },
+ {
+  "slug": "bld223",
+  "sub": "building / cct-l03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.93,
+  "dist": 16.4,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l03-03-a-v1",
+   "model:ew3d-bld-cct-l03-03-b-v1",
+   "model:ew3d-bld-cct-l03-04-b-v1"
+  ]
+ },
+ {
+  "slug": "bld224",
+  "sub": "building / cct-l03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.71,
+  "dist": 15.7,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l03-05-a-v1",
+   "model:ew3d-bld-cct-l03-05-b-v1",
+   "model:ew3d-bld-cct-l03-06-a-v1",
+   "model:ew3d-bld-cct-l03-06-b-v1"
+  ]
+ },
+ {
+  "slug": "bld225",
+  "sub": "building / cct-l03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.93,
+  "dist": 15.8,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l03-07-b-v1",
+   "model:ew3d-bld-cct-l03-08-a-v1",
+   "model:ew3d-bld-cct-l03-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld226",
+  "sub": "building / cct-l03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.2,
+  "dist": 15.8,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l03-09-a-v1",
+   "model:ew3d-bld-cct-l03-09-b-v1",
+   "model:ew3d-bld-cct-l03-10-a-v1",
+   "model:ew3d-bld-cct-l03-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld227",
+  "sub": "building / cct-l03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.96,
+  "dist": 16.4,
+  "ly": 2.14,
+  "ids": [
+   "model:ew3d-bld-cct-l03-11-a-v1",
+   "model:ew3d-bld-cct-l03-11-b-v1",
+   "model:ew3d-bld-cct-l03-12-a-v1",
+   "model:ew3d-bld-cct-l03-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld228",
+  "sub": "building / cct-c06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.08,
+  "dist": 11.3,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c06-01-a-v1",
+   "model:ew3d-bld-cct-c06-02-a-v1",
+   "model:ew3d-bld-cct-c06-02-b-v1",
+   "model:ew3d-bld-cct-c06-03-a-v1"
+  ]
+ },
+ {
+  "slug": "bld229",
+  "sub": "building / cct-c06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c06-04-a-v1",
+   "model:ew3d-bld-cct-c06-04-b-v1",
+   "model:ew3d-bld-cct-c06-05-a-v1",
+   "model:ew3d-bld-cct-c06-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld230",
+  "sub": "building / cct-c06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c06-06-a-v1",
+   "model:ew3d-bld-cct-c06-06-b-v1",
+   "model:ew3d-bld-cct-c06-07-a-v1",
+   "model:ew3d-bld-cct-c06-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld231",
+  "sub": "building / cct-c06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.99,
+  "dist": 11.5,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c06-08-b-v1",
+   "model:ew3d-bld-cct-c06-09-a-v1",
+   "model:ew3d-bld-cct-c06-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld232",
+  "sub": "building / cct-c06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 11.4,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c06-10-a-v1",
+   "model:ew3d-bld-cct-c06-10-b-v1",
+   "model:ew3d-bld-cct-c06-11-a-v1",
+   "model:ew3d-bld-cct-c06-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld233",
+  "sub": "building / cct-c06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.62,
+  "dist": 11.8,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c06-12-a-v1",
+   "model:ew3d-bld-cct-c06-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld234",
+  "sub": "building / cct-l16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.17,
+  "dist": 13.2,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l16-01-a-v1",
+   "model:ew3d-bld-cct-l16-02-a-v1",
+   "model:ew3d-bld-cct-l16-02-b-v1"
+  ]
+ },
+ {
+  "slug": "bld235",
+  "sub": "building / cct-l16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.63,
+  "dist": 14.1,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l16-03-a-v1",
+   "model:ew3d-bld-cct-l16-03-b-v1",
+   "model:ew3d-bld-cct-l16-04-b-v1",
+   "model:ew3d-bld-cct-l16-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld236",
+  "sub": "building / cct-l16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.35,
+  "dist": 14.1,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l16-06-a-v1",
+   "model:ew3d-bld-cct-l16-06-b-v1",
+   "model:ew3d-bld-cct-l16-07-a-v1",
+   "model:ew3d-bld-cct-l16-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld237",
+  "sub": "building / cct-l16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.54,
+  "dist": 12.8,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l16-08-b-v1",
+   "model:ew3d-bld-cct-l16-09-a-v1",
+   "model:ew3d-bld-cct-l16-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld238",
+  "sub": "building / cct-l16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.35,
+  "dist": 14.1,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l16-10-a-v1",
+   "model:ew3d-bld-cct-l16-10-b-v1",
+   "model:ew3d-bld-cct-l16-11-a-v1",
+   "model:ew3d-bld-cct-l16-11-b-v1"
+  ]
+ },
+ {
+  "slug": "bld239",
+  "sub": "building / cct-l16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.35,
+  "dist": 12.6,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l16-12-a-v1",
+   "model:ew3d-bld-cct-l16-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld240",
+  "sub": "building / cct-t03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.46,
+  "dist": 18.9,
+  "ly": 2.38,
+  "ids": [
+   "model:ew3d-bld-cct-t03-02-b-v1",
+   "model:ew3d-bld-cct-t03-03-b-v1",
+   "model:ew3d-bld-cct-t03-04-a-v1",
+   "model:ew3d-bld-cct-t03-04-b-v1"
+  ]
+ },
+ {
+  "slug": "bld241",
+  "sub": "building / cct-t03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.05,
+  "dist": 19.4,
+  "ly": 2.38,
+  "ids": [
+   "model:ew3d-bld-cct-t03-05-a-v1",
+   "model:ew3d-bld-cct-t03-05-b-v1",
+   "model:ew3d-bld-cct-t03-06-a-v1",
+   "model:ew3d-bld-cct-t03-06-b-v1"
+  ]
+ },
+ {
+  "slug": "bld242",
+  "sub": "building / cct-t03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.05,
+  "dist": 18.8,
+  "ly": 2.38,
+  "ids": [
+   "model:ew3d-bld-cct-t03-07-a-v1",
+   "model:ew3d-bld-cct-t03-07-b-v1",
+   "model:ew3d-bld-cct-t03-08-a-v1",
+   "model:ew3d-bld-cct-t03-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld243",
+  "sub": "building / cct-t03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.51,
+  "dist": 19.2,
+  "ly": 2.38,
+  "ids": [
+   "model:ew3d-bld-cct-t03-09-a-v1",
+   "model:ew3d-bld-cct-t03-09-b-v1",
+   "model:ew3d-bld-cct-t03-10-a-v1",
+   "model:ew3d-bld-cct-t03-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld244",
+  "sub": "building / cct-t03",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.97,
+  "dist": 18.6,
+  "ly": 2.38,
+  "ids": [
+   "model:ew3d-bld-cct-t03-11-a-v1",
+   "model:ew3d-bld-cct-t03-11-b-v1",
+   "model:ew3d-bld-cct-t03-12-a-v1",
+   "model:ew3d-bld-cct-t03-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld245",
+  "sub": "building.facility.marine / building.facility.marine",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.08,
+  "dist": 15.3,
+  "ly": 1.23,
+  "ids": [
+   "model:ew3d-fac-mf-141-v1",
+   "model:ew3d-fac-mf-142-v1",
+   "model:ew3d-fac-mf-143-v1",
+   "model:ew3d-fac-mf-144-v1"
+  ]
+ },
+ {
+  "slug": "bld246",
+  "sub": "building.facility.marine / building.facility.marine",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.58,
+  "dist": 12.2,
+  "ly": 1.46,
+  "ids": [
+   "model:ew3d-fac-mf-145-v1",
+   "model:ew3d-fac-mf-146-v1",
+   "model:ew3d-fac-mf-147-v1",
+   "model:ew3d-fac-mf-148-v1"
+  ]
+ },
+ {
+  "slug": "bld247",
+  "sub": "building.facility.marine / building.facility.marine",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.37,
+  "dist": 12.3,
+  "ly": 1.7,
+  "ids": [
+   "model:ew3d-fac-mf-149-v1",
+   "model:ew3d-fac-mf-150-v1",
+   "model:ew3d-fac-mf-151-v1",
+   "model:ew3d-fac-mf-152-v1"
+  ]
+ },
+ {
+  "slug": "bld248",
+  "sub": "building.facility.marine / building.facility.marine",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.08,
+  "dist": 12.5,
+  "ly": 1.23,
+  "ids": [
+   "model:ew3d-fac-mf-153-v1",
+   "model:ew3d-fac-mf-154-v1",
+   "model:ew3d-fac-mf-155-v1",
+   "model:ew3d-fac-mf-156-v1"
+  ]
+ },
+ {
+  "slug": "bld249",
+  "sub": "building.facility.marine / building.facility.marine",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.56,
+  "dist": 16,
+  "ly": 1.74,
+  "ids": [
+   "model:ew3d-fac-mf-157-v1",
+   "model:ew3d-fac-mf-158-v1",
+   "model:ew3d-fac-mf-159-v1",
+   "model:ew3d-fac-mf-160-v1"
+  ]
+ },
+ {
+  "slug": "bld250",
+  "sub": "building / cct-c15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.12,
+  "dist": 10.7,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c15-02-b-v1",
+   "model:ew3d-bld-cct-c15-03-b-v1",
+   "model:ew3d-bld-cct-c15-04-a-v1",
+   "model:ew3d-bld-cct-c15-04-b-v1"
+  ]
+ },
+ {
+  "slug": "bld251",
+  "sub": "building / cct-c15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.5,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c15-05-a-v1",
+   "model:ew3d-bld-cct-c15-05-b-v1",
+   "model:ew3d-bld-cct-c15-06-a-v1",
+   "model:ew3d-bld-cct-c15-06-b-v1"
+  ]
+ },
+ {
+  "slug": "bld252",
+  "sub": "building / cct-c15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.4,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c15-07-a-v1",
+   "model:ew3d-bld-cct-c15-07-b-v1",
+   "model:ew3d-bld-cct-c15-08-a-v1",
+   "model:ew3d-bld-cct-c15-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld253",
+  "sub": "building / cct-c15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.92,
+  "dist": 11.3,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c15-09-a-v1",
+   "model:ew3d-bld-cct-c15-09-b-v1",
+   "model:ew3d-bld-cct-c15-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld254",
+  "sub": "building / cct-c15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.2,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c15-11-a-v1",
+   "model:ew3d-bld-cct-c15-11-b-v1",
+   "model:ew3d-bld-cct-c15-12-a-v1",
+   "model:ew3d-bld-cct-c15-12-b-v1"
+  ]
+ },
+ {
+  "slug": "bld255",
+  "sub": "building / cct-c18",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.7,
+  "dist": 17.3,
+  "ly": 2.96,
+  "ids": [
+   "model:ew3d-bld-cct-c18-01-a-v1",
+   "model:ew3d-bld-cct-c18-02-a-v1",
+   "model:ew3d-bld-cct-c18-02-b-v1"
+  ]
+ },
+ {
+  "slug": "bld256",
+  "sub": "building / cct-c18",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.55,
+  "dist": 18.8,
+  "ly": 2.96,
+  "ids": [
+   "model:ew3d-bld-cct-c18-03-a-v1",
+   "model:ew3d-bld-cct-c18-03-b-v1",
+   "model:ew3d-bld-cct-c18-04-b-v1"
+  ]
+ },
+ {
+  "slug": "bld257",
+  "sub": "building / cct-c18",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.13,
+  "dist": 19.3,
+  "ly": 2.96,
+  "ids": [
+   "model:ew3d-bld-cct-c18-05-a-v1",
+   "model:ew3d-bld-cct-c18-05-b-v1",
+   "model:ew3d-bld-cct-c18-06-a-v1",
+   "model:ew3d-bld-cct-c18-06-b-v1"
+  ]
+ },
+ {
+  "slug": "bld258",
+  "sub": "building / cct-c18",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.13,
+  "dist": 19.3,
+  "ly": 2.96,
+  "ids": [
+   "model:ew3d-bld-cct-c18-07-a-v1",
+   "model:ew3d-bld-cct-c18-07-b-v1",
+   "model:ew3d-bld-cct-c18-08-a-v1",
+   "model:ew3d-bld-cct-c18-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld259",
+  "sub": "building / cct-c18",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.13,
+  "dist": 17.5,
+  "ly": 2.96,
+  "ids": [
+   "model:ew3d-bld-cct-c18-09-a-v1",
+   "model:ew3d-bld-cct-c18-09-b-v1",
+   "model:ew3d-bld-cct-c18-10-a-v1",
+   "model:ew3d-bld-cct-c18-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld260",
+  "sub": "building / cct-c08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.3,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c08-02-a-v1",
+   "model:ew3d-bld-cct-c08-02-b-v1",
+   "model:ew3d-bld-cct-c08-03-a-v1",
+   "model:ew3d-bld-cct-c08-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld261",
+  "sub": "building / cct-c08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.5,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c08-04-a-v1",
+   "model:ew3d-bld-cct-c08-04-b-v1",
+   "model:ew3d-bld-cct-c08-05-a-v1",
+   "model:ew3d-bld-cct-c08-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld262",
+  "sub": "building / cct-c08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.8,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c08-06-a-v1",
+   "model:ew3d-bld-cct-c08-06-b-v1",
+   "model:ew3d-bld-cct-c08-07-a-v1",
+   "model:ew3d-bld-cct-c08-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld263",
+  "sub": "building / cct-c08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.8,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c08-08-a-v1",
+   "model:ew3d-bld-cct-c08-08-b-v1",
+   "model:ew3d-bld-cct-c08-09-a-v1",
+   "model:ew3d-bld-cct-c08-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld264",
+  "sub": "building / cct-c08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.5,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c08-10-a-v1",
+   "model:ew3d-bld-cct-c08-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld265",
+  "sub": "building / cct-c16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.13,
+  "dist": 10.6,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c16-01-a-v1",
+   "model:ew3d-bld-cct-c16-02-a-v1",
+   "model:ew3d-bld-cct-c16-02-b-v1"
+  ]
+ },
+ {
+  "slug": "bld266",
+  "sub": "building / cct-c16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.6,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c16-03-a-v1",
+   "model:ew3d-bld-cct-c16-03-b-v1",
+   "model:ew3d-bld-cct-c16-04-a-v1",
+   "model:ew3d-bld-cct-c16-04-b-v1"
+  ]
+ },
+ {
+  "slug": "bld267",
+  "sub": "building / cct-c16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.8,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c16-05-a-v1",
+   "model:ew3d-bld-cct-c16-05-b-v1",
+   "model:ew3d-bld-cct-c16-06-a-v1",
+   "model:ew3d-bld-cct-c16-06-b-v1"
+  ]
+ },
+ {
+  "slug": "bld268",
+  "sub": "building / cct-c16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.92,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c16-07-b-v1",
+   "model:ew3d-bld-cct-c16-08-a-v1",
+   "model:ew3d-bld-cct-c16-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld269",
+  "sub": "building / cct-c16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.2,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c16-09-a-v1",
+   "model:ew3d-bld-cct-c16-09-b-v1",
+   "model:ew3d-bld-cct-c16-10-a-v1",
+   "model:ew3d-bld-cct-c16-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld270",
+  "sub": "building / cct-c23",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c23-02-a-v1",
+   "model:ew3d-bld-cct-c23-02-b-v1",
+   "model:ew3d-bld-cct-c23-03-a-v1",
+   "model:ew3d-bld-cct-c23-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld271",
+  "sub": "building / cct-c23",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.2,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c23-04-a-v1",
+   "model:ew3d-bld-cct-c23-04-b-v1",
+   "model:ew3d-bld-cct-c23-05-a-v1",
+   "model:ew3d-bld-cct-c23-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld272",
+  "sub": "building / cct-c23",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.5,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c23-06-a-v1",
+   "model:ew3d-bld-cct-c23-06-b-v1",
+   "model:ew3d-bld-cct-c23-07-a-v1",
+   "model:ew3d-bld-cct-c23-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld273",
+  "sub": "building / cct-c23",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c23-08-a-v1",
+   "model:ew3d-bld-cct-c23-08-b-v1",
+   "model:ew3d-bld-cct-c23-09-a-v1",
+   "model:ew3d-bld-cct-c23-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld274",
+  "sub": "building / cct-c23",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.5,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c23-10-a-v1",
+   "model:ew3d-bld-cct-c23-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld275",
+  "sub": "building / cct-c21",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c21-02-a-v1",
+   "model:ew3d-bld-cct-c21-02-b-v1",
+   "model:ew3d-bld-cct-c21-03-a-v1",
+   "model:ew3d-bld-cct-c21-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld276",
+  "sub": "building / cct-c21",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.3,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c21-04-a-v1",
+   "model:ew3d-bld-cct-c21-04-b-v1",
+   "model:ew3d-bld-cct-c21-05-a-v1",
+   "model:ew3d-bld-cct-c21-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld277",
+  "sub": "building / cct-c21",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.5,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c21-06-a-v1",
+   "model:ew3d-bld-cct-c21-06-b-v1",
+   "model:ew3d-bld-cct-c21-07-a-v1",
+   "model:ew3d-bld-cct-c21-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld278",
+  "sub": "building / cct-c21",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.8,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c21-08-a-v1",
+   "model:ew3d-bld-cct-c21-08-b-v1",
+   "model:ew3d-bld-cct-c21-09-a-v1",
+   "model:ew3d-bld-cct-c21-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld279",
+  "sub": "building / cct-c21",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c21-10-a-v1",
+   "model:ew3d-bld-cct-c21-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld280",
+  "sub": "building / cct-t12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.66,
+  "dist": 19.4,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t12-02-a-v1",
+   "model:ew3d-bld-cct-t12-02-b-v1",
+   "model:ew3d-bld-cct-t12-03-a-v1",
+   "model:ew3d-bld-cct-t12-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld281",
+  "sub": "building / cct-t12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.66,
+  "dist": 19.4,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t12-04-a-v1",
+   "model:ew3d-bld-cct-t12-04-b-v1",
+   "model:ew3d-bld-cct-t12-05-a-v1",
+   "model:ew3d-bld-cct-t12-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld282",
+  "sub": "building / cct-t12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.66,
+  "dist": 17.9,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t12-06-a-v1",
+   "model:ew3d-bld-cct-t12-06-b-v1",
+   "model:ew3d-bld-cct-t12-07-a-v1",
+   "model:ew3d-bld-cct-t12-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld283",
+  "sub": "building / cct-t12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.66,
+  "dist": 17.7,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t12-08-a-v1",
+   "model:ew3d-bld-cct-t12-08-b-v1",
+   "model:ew3d-bld-cct-t12-09-a-v1",
+   "model:ew3d-bld-cct-t12-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld284",
+  "sub": "building / cct-t12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.66,
+  "dist": 17.9,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t12-10-a-v1",
+   "model:ew3d-bld-cct-t12-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld285",
+  "sub": "building / cct-c10",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c10-02-a-v1",
+   "model:ew3d-bld-cct-c10-02-b-v1",
+   "model:ew3d-bld-cct-c10-03-a-v1",
+   "model:ew3d-bld-cct-c10-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld286",
+  "sub": "building / cct-c10",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.5,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c10-04-a-v1",
+   "model:ew3d-bld-cct-c10-04-b-v1",
+   "model:ew3d-bld-cct-c10-05-a-v1",
+   "model:ew3d-bld-cct-c10-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld287",
+  "sub": "building / cct-c10",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c10-06-a-v1",
+   "model:ew3d-bld-cct-c10-06-b-v1",
+   "model:ew3d-bld-cct-c10-07-a-v1",
+   "model:ew3d-bld-cct-c10-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld288",
+  "sub": "building / cct-c10",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.7,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c10-08-a-v1",
+   "model:ew3d-bld-cct-c10-08-b-v1",
+   "model:ew3d-bld-cct-c10-09-a-v1",
+   "model:ew3d-bld-cct-c10-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld289",
+  "sub": "building / cct-c10",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.8,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c10-10-a-v1",
+   "model:ew3d-bld-cct-c10-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld290",
+  "sub": "building / cct-l08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.3,
+  "dist": 15.9,
+  "ly": 2.52,
+  "ids": [
+   "model:ew3d-bld-cct-l08-02-a-v1",
+   "model:ew3d-bld-cct-l08-02-b-v1",
+   "model:ew3d-bld-cct-l08-03-a-v1",
+   "model:ew3d-bld-cct-l08-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld291",
+  "sub": "building / cct-l08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.3,
+  "dist": 16.7,
+  "ly": 2.52,
+  "ids": [
+   "model:ew3d-bld-cct-l08-04-a-v1",
+   "model:ew3d-bld-cct-l08-04-b-v1",
+   "model:ew3d-bld-cct-l08-05-a-v1",
+   "model:ew3d-bld-cct-l08-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld292",
+  "sub": "building / cct-l08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.3,
+  "dist": 16.9,
+  "ly": 2.52,
+  "ids": [
+   "model:ew3d-bld-cct-l08-06-a-v1",
+   "model:ew3d-bld-cct-l08-06-b-v1",
+   "model:ew3d-bld-cct-l08-07-a-v1",
+   "model:ew3d-bld-cct-l08-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld293",
+  "sub": "building / cct-l08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.3,
+  "dist": 16.7,
+  "ly": 2.52,
+  "ids": [
+   "model:ew3d-bld-cct-l08-08-a-v1",
+   "model:ew3d-bld-cct-l08-08-b-v1",
+   "model:ew3d-bld-cct-l08-09-a-v1",
+   "model:ew3d-bld-cct-l08-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld294",
+  "sub": "building / cct-l08",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.3,
+  "dist": 14.9,
+  "ly": 2.52,
+  "ids": [
+   "model:ew3d-bld-cct-l08-10-a-v1",
+   "model:ew3d-bld-cct-l08-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld295",
+  "sub": "building / cct-t06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.81,
+  "dist": 16.1,
+  "ly": 3.78,
+  "ids": [
+   "model:ew3d-bld-cct-t06-02-a-v1",
+   "model:ew3d-bld-cct-t06-02-b-v1",
+   "model:ew3d-bld-cct-t06-03-a-v1",
+   "model:ew3d-bld-cct-t06-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld296",
+  "sub": "building / cct-t06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 10,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-t06-04-a-v1",
+   "model:ew3d-bld-cct-t06-04-b-v1",
+   "model:ew3d-bld-cct-t06-05-a-v1",
+   "model:ew3d-bld-cct-t06-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld297",
+  "sub": "building / cct-t06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.45,
+  "dist": 16.7,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-t06-06-a-v1",
+   "model:ew3d-bld-cct-t06-06-b-v1",
+   "model:ew3d-bld-cct-t06-07-a-v1",
+   "model:ew3d-bld-cct-t06-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld298",
+  "sub": "building / cct-t06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.7,
+  "dist": 15,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-t06-08-a-v1",
+   "model:ew3d-bld-cct-t06-08-b-v1",
+   "model:ew3d-bld-cct-t06-09-a-v1",
+   "model:ew3d-bld-cct-t06-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld299",
+  "sub": "building / cct-t06",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.96,
+  "dist": 15,
+  "ly": 1.27,
+  "ids": [
+   "model:ew3d-bld-cct-t06-10-a-v1",
+   "model:ew3d-bld-cct-t06-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld300",
+  "sub": "building / cct-l05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 13.8,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l05-02-a-v1",
+   "model:ew3d-bld-cct-l05-02-b-v1",
+   "model:ew3d-bld-cct-l05-03-a-v1",
+   "model:ew3d-bld-cct-l05-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld301",
+  "sub": "building / cct-l05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 14.7,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l05-04-a-v1",
+   "model:ew3d-bld-cct-l05-04-b-v1",
+   "model:ew3d-bld-cct-l05-05-a-v1",
+   "model:ew3d-bld-cct-l05-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld302",
+  "sub": "building / cct-l05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 14.7,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l05-06-a-v1",
+   "model:ew3d-bld-cct-l05-06-b-v1",
+   "model:ew3d-bld-cct-l05-07-a-v1",
+   "model:ew3d-bld-cct-l05-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld303",
+  "sub": "building / cct-l05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 14.4,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l05-08-a-v1",
+   "model:ew3d-bld-cct-l05-08-b-v1",
+   "model:ew3d-bld-cct-l05-09-a-v1",
+   "model:ew3d-bld-cct-l05-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld304",
+  "sub": "building / cct-l05",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 13.5,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l05-10-a-v1",
+   "model:ew3d-bld-cct-l05-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld305",
+  "sub": "building / cct-t10",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 3.85,
+  "dist": 21.7,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t10-02-a-v1",
+   "model:ew3d-bld-cct-t10-02-b-v1",
+   "model:ew3d-bld-cct-t10-03-a-v1",
+   "model:ew3d-bld-cct-t10-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld306",
+  "sub": "building / cct-t10",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 3.85,
+  "dist": 22.8,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t10-04-a-v1",
+   "model:ew3d-bld-cct-t10-04-b-v1",
+   "model:ew3d-bld-cct-t10-05-a-v1",
+   "model:ew3d-bld-cct-t10-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld307",
+  "sub": "building / cct-t10",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 3.85,
+  "dist": 22,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t10-06-a-v1",
+   "model:ew3d-bld-cct-t10-06-b-v1",
+   "model:ew3d-bld-cct-t10-07-a-v1",
+   "model:ew3d-bld-cct-t10-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld308",
+  "sub": "building / cct-t10",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 3.85,
+  "dist": 21.6,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t10-08-a-v1",
+   "model:ew3d-bld-cct-t10-08-b-v1",
+   "model:ew3d-bld-cct-t10-09-a-v1",
+   "model:ew3d-bld-cct-t10-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld309",
+  "sub": "building / cct-t10",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.81,
+  "dist": 17.8,
+  "ly": 2.13,
+  "ids": [
+   "model:ew3d-bld-cct-t10-10-a-v1",
+   "model:ew3d-bld-cct-t10-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld310",
+  "sub": "building / cct-t16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.86,
+  "dist": 19.2,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t16-02-a-v1",
+   "model:ew3d-bld-cct-t16-02-b-v1",
+   "model:ew3d-bld-cct-t16-03-a-v1",
+   "model:ew3d-bld-cct-t16-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld311",
+  "sub": "building / cct-t16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 10.7,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-t16-04-a-v1",
+   "model:ew3d-bld-cct-t16-04-b-v1",
+   "model:ew3d-bld-cct-t16-05-a-v1",
+   "model:ew3d-bld-cct-t16-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld312",
+  "sub": "building / cct-t16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 10.9,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-t16-06-a-v1",
+   "model:ew3d-bld-cct-t16-06-b-v1",
+   "model:ew3d-bld-cct-t16-07-a-v1",
+   "model:ew3d-bld-cct-t16-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld313",
+  "sub": "building / cct-t16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.15,
+  "dist": 11.3,
+  "ly": 2.66,
+  "ids": [
+   "model:ew3d-bld-cct-t16-08-a-v1",
+   "model:ew3d-bld-cct-t16-08-b-v1",
+   "model:ew3d-bld-cct-t16-09-a-v1",
+   "model:ew3d-bld-cct-t16-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld314",
+  "sub": "building / cct-t16",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 9,
+  "dist": 17,
+  "ly": 4,
+  "ids": [
+   "model:ew3d-bld-cct-t16-10-a-v1",
+   "model:ew3d-bld-cct-t16-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld315",
+  "sub": "building / cct-c12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.1,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c12-02-a-v1",
+   "model:ew3d-bld-cct-c12-02-b-v1",
+   "model:ew3d-bld-cct-c12-03-a-v1",
+   "model:ew3d-bld-cct-c12-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld316",
+  "sub": "building / cct-c12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c12-04-a-v1",
+   "model:ew3d-bld-cct-c12-04-b-v1",
+   "model:ew3d-bld-cct-c12-05-a-v1",
+   "model:ew3d-bld-cct-c12-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld317",
+  "sub": "building / cct-c12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c12-06-a-v1",
+   "model:ew3d-bld-cct-c12-06-b-v1",
+   "model:ew3d-bld-cct-c12-07-a-v1",
+   "model:ew3d-bld-cct-c12-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld318",
+  "sub": "building / cct-c12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.8,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c12-08-a-v1",
+   "model:ew3d-bld-cct-c12-08-b-v1",
+   "model:ew3d-bld-cct-c12-09-a-v1",
+   "model:ew3d-bld-cct-c12-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld319",
+  "sub": "building / cct-c12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.7,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c12-10-a-v1",
+   "model:ew3d-bld-cct-c12-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld320",
+  "sub": "building / cct-t07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.41,
+  "dist": 16.5,
+  "ly": 1.42,
+  "ids": [
+   "model:ew3d-bld-cct-t07-02-a-v1",
+   "model:ew3d-bld-cct-t07-02-b-v1",
+   "model:ew3d-bld-cct-t07-03-a-v1",
+   "model:ew3d-bld-cct-t07-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld321",
+  "sub": "building / cct-t07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.72,
+  "dist": 17,
+  "ly": 4,
+  "ids": [
+   "model:ew3d-bld-cct-t07-04-a-v1",
+   "model:ew3d-bld-cct-t07-04-b-v1",
+   "model:ew3d-bld-cct-t07-05-a-v1",
+   "model:ew3d-bld-cct-t07-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld322",
+  "sub": "building / cct-t07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.3,
+  "dist": 12,
+  "ly": 2.82,
+  "ids": [
+   "model:ew3d-bld-cct-t07-06-a-v1",
+   "model:ew3d-bld-cct-t07-06-b-v1",
+   "model:ew3d-bld-cct-t07-07-a-v1",
+   "model:ew3d-bld-cct-t07-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld323",
+  "sub": "building / cct-t07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.46,
+  "dist": 17.3,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t07-08-a-v1",
+   "model:ew3d-bld-cct-t07-08-b-v1",
+   "model:ew3d-bld-cct-t07-09-a-v1",
+   "model:ew3d-bld-cct-t07-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld324",
+  "sub": "building / cct-t07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 10,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-t07-10-a-v1",
+   "model:ew3d-bld-cct-t07-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld325",
+  "sub": "building / cct-l19",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 13.2,
+  "ly": 1.77,
+  "ids": [
+   "model:ew3d-bld-cct-l19-02-a-v1",
+   "model:ew3d-bld-cct-l19-02-b-v1",
+   "model:ew3d-bld-cct-l19-03-a-v1",
+   "model:ew3d-bld-cct-l19-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld326",
+  "sub": "building / cct-l19",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 12.6,
+  "ly": 1.77,
+  "ids": [
+   "model:ew3d-bld-cct-l19-04-a-v1",
+   "model:ew3d-bld-cct-l19-04-b-v1",
+   "model:ew3d-bld-cct-l19-05-a-v1",
+   "model:ew3d-bld-cct-l19-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld327",
+  "sub": "building / cct-l19",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 12.2,
+  "ly": 1.77,
+  "ids": [
+   "model:ew3d-bld-cct-l19-06-a-v1",
+   "model:ew3d-bld-cct-l19-06-b-v1",
+   "model:ew3d-bld-cct-l19-07-a-v1",
+   "model:ew3d-bld-cct-l19-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld328",
+  "sub": "building / cct-l19",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 13.7,
+  "ly": 1.77,
+  "ids": [
+   "model:ew3d-bld-cct-l19-08-a-v1",
+   "model:ew3d-bld-cct-l19-08-b-v1",
+   "model:ew3d-bld-cct-l19-09-a-v1",
+   "model:ew3d-bld-cct-l19-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld329",
+  "sub": "building / cct-l19",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 12.8,
+  "ly": 1.77,
+  "ids": [
+   "model:ew3d-bld-cct-l19-10-a-v1",
+   "model:ew3d-bld-cct-l19-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld330",
+  "sub": "building / cct-c22",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.6,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c22-02-a-v1",
+   "model:ew3d-bld-cct-c22-02-b-v1",
+   "model:ew3d-bld-cct-c22-03-a-v1",
+   "model:ew3d-bld-cct-c22-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld331",
+  "sub": "building / cct-c22",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.3,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c22-04-a-v1",
+   "model:ew3d-bld-cct-c22-04-b-v1",
+   "model:ew3d-bld-cct-c22-05-a-v1",
+   "model:ew3d-bld-cct-c22-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld332",
+  "sub": "building / cct-c22",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.6,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c22-06-a-v1",
+   "model:ew3d-bld-cct-c22-06-b-v1",
+   "model:ew3d-bld-cct-c22-07-a-v1",
+   "model:ew3d-bld-cct-c22-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld333",
+  "sub": "building / cct-c22",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.9,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c22-08-a-v1",
+   "model:ew3d-bld-cct-c22-08-b-v1",
+   "model:ew3d-bld-cct-c22-09-a-v1",
+   "model:ew3d-bld-cct-c22-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld334",
+  "sub": "building / cct-c22",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-c22-10-a-v1",
+   "model:ew3d-bld-cct-c22-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld335",
+  "sub": "building / cct-c19",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 17.2,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-c19-01-a-v1",
+   "model:ew3d-bld-cct-c19-02-b-v1",
+   "model:ew3d-bld-cct-c19-03-a-v1",
+   "model:ew3d-bld-cct-c19-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld336",
+  "sub": "building / cct-c19",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 18.6,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-c19-04-a-v1",
+   "model:ew3d-bld-cct-c19-04-b-v1",
+   "model:ew3d-bld-cct-c19-05-a-v1",
+   "model:ew3d-bld-cct-c19-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld337",
+  "sub": "building / cct-c19",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 17.8,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-c19-06-a-v1",
+   "model:ew3d-bld-cct-c19-06-b-v1",
+   "model:ew3d-bld-cct-c19-07-a-v1",
+   "model:ew3d-bld-cct-c19-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld338",
+  "sub": "building / cct-c19",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 18.1,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-c19-08-a-v1",
+   "model:ew3d-bld-cct-c19-08-b-v1",
+   "model:ew3d-bld-cct-c19-09-a-v1",
+   "model:ew3d-bld-cct-c19-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld339",
+  "sub": "building / cct-c19",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 17.5,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-c19-10-a-v1",
+   "model:ew3d-bld-cct-c19-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld340",
+  "sub": "building / cct-l12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 20.1,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l12-02-a-v1",
+   "model:ew3d-bld-cct-l12-02-b-v1",
+   "model:ew3d-bld-cct-l12-03-a-v1",
+   "model:ew3d-bld-cct-l12-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld341",
+  "sub": "building / cct-l12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 19.4,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l12-04-a-v1",
+   "model:ew3d-bld-cct-l12-04-b-v1",
+   "model:ew3d-bld-cct-l12-05-a-v1",
+   "model:ew3d-bld-cct-l12-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld342",
+  "sub": "building / cct-l12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 20.1,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l12-06-a-v1",
+   "model:ew3d-bld-cct-l12-06-b-v1",
+   "model:ew3d-bld-cct-l12-07-a-v1",
+   "model:ew3d-bld-cct-l12-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld343",
+  "sub": "building / cct-l12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 19.8,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l12-08-a-v1",
+   "model:ew3d-bld-cct-l12-08-b-v1",
+   "model:ew3d-bld-cct-l12-09-a-v1",
+   "model:ew3d-bld-cct-l12-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld344",
+  "sub": "building / cct-l12",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 19.1,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l12-10-a-v1",
+   "model:ew3d-bld-cct-l12-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld345",
+  "sub": "building / cct-t02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.46,
+  "dist": 17.2,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t02-02-a-v1",
+   "model:ew3d-bld-cct-t02-02-b-v1",
+   "model:ew3d-bld-cct-t02-03-a-v1",
+   "model:ew3d-bld-cct-t02-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld346",
+  "sub": "building / cct-t02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 10,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-t02-04-a-v1",
+   "model:ew3d-bld-cct-t02-04-b-v1",
+   "model:ew3d-bld-cct-t02-05-a-v1",
+   "model:ew3d-bld-cct-t02-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld347",
+  "sub": "building / cct-t02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.46,
+  "dist": 17,
+  "ly": 1.89,
+  "ids": [
+   "model:ew3d-bld-cct-t02-06-a-v1",
+   "model:ew3d-bld-cct-t02-06-b-v1",
+   "model:ew3d-bld-cct-t02-07-a-v1",
+   "model:ew3d-bld-cct-t02-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld348",
+  "sub": "building / cct-t02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 11,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-t02-08-a-v1",
+   "model:ew3d-bld-cct-t02-08-b-v1",
+   "model:ew3d-bld-cct-t02-09-a-v1",
+   "model:ew3d-bld-cct-t02-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld349",
+  "sub": "building / cct-t02",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 10,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-t02-10-a-v1",
+   "model:ew3d-bld-cct-t02-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld350",
+  "sub": "building / cct-c14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 10.6,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-c14-02-a-v1",
+   "model:ew3d-bld-cct-c14-02-b-v1",
+   "model:ew3d-bld-cct-c14-03-a-v1",
+   "model:ew3d-bld-cct-c14-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld351",
+  "sub": "building / cct-c14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 10,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-c14-04-a-v1",
+   "model:ew3d-bld-cct-c14-04-b-v1",
+   "model:ew3d-bld-cct-c14-05-a-v1",
+   "model:ew3d-bld-cct-c14-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld352",
+  "sub": "building / cct-c14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 10.7,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-c14-06-a-v1",
+   "model:ew3d-bld-cct-c14-06-b-v1",
+   "model:ew3d-bld-cct-c14-07-a-v1",
+   "model:ew3d-bld-cct-c14-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld353",
+  "sub": "building / cct-c14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 11,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-c14-08-a-v1",
+   "model:ew3d-bld-cct-c14-08-b-v1",
+   "model:ew3d-bld-cct-c14-09-a-v1",
+   "model:ew3d-bld-cct-c14-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld354",
+  "sub": "building / cct-c14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.44,
+  "dist": 10.7,
+  "ly": 2.08,
+  "ids": [
+   "model:ew3d-bld-cct-c14-10-a-v1",
+   "model:ew3d-bld-cct-c14-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld355",
+  "sub": "building / cct-l01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 14.6,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l01-02-a-v1",
+   "model:ew3d-bld-cct-l01-02-b-v1",
+   "model:ew3d-bld-cct-l01-03-a-v1",
+   "model:ew3d-bld-cct-l01-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld356",
+  "sub": "building / cct-l01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.87,
+  "dist": 14.1,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l01-04-a-v1",
+   "model:ew3d-bld-cct-l01-04-b-v1",
+   "model:ew3d-bld-cct-l01-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld357",
+  "sub": "building / cct-l01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 14.1,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l01-06-a-v1",
+   "model:ew3d-bld-cct-l01-06-b-v1",
+   "model:ew3d-bld-cct-l01-07-a-v1",
+   "model:ew3d-bld-cct-l01-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld358",
+  "sub": "building / cct-l01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 13.7,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l01-08-a-v1",
+   "model:ew3d-bld-cct-l01-08-b-v1",
+   "model:ew3d-bld-cct-l01-09-a-v1",
+   "model:ew3d-bld-cct-l01-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld359",
+  "sub": "building / cct-l01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 13.4,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l01-10-a-v1",
+   "model:ew3d-bld-cct-l01-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld360",
+  "sub": "building / cct-l09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 14.6,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l09-02-a-v1",
+   "model:ew3d-bld-cct-l09-02-b-v1",
+   "model:ew3d-bld-cct-l09-03-a-v1",
+   "model:ew3d-bld-cct-l09-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld361",
+  "sub": "building / cct-l09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 14.1,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l09-04-a-v1",
+   "model:ew3d-bld-cct-l09-04-b-v1",
+   "model:ew3d-bld-cct-l09-05-a-v1",
+   "model:ew3d-bld-cct-l09-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld362",
+  "sub": "building / cct-l09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 14.3,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l09-06-a-v1",
+   "model:ew3d-bld-cct-l09-06-b-v1",
+   "model:ew3d-bld-cct-l09-07-a-v1",
+   "model:ew3d-bld-cct-l09-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld363",
+  "sub": "building / cct-l09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.87,
+  "dist": 14.7,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l09-08-a-v1",
+   "model:ew3d-bld-cct-l09-08-b-v1",
+   "model:ew3d-bld-cct-l09-09-b-v1"
+  ]
+ },
+ {
+  "slug": "bld364",
+  "sub": "building / cct-l09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.72,
+  "dist": 13.7,
+  "ly": 2.07,
+  "ids": [
+   "model:ew3d-bld-cct-l09-10-a-v1",
+   "model:ew3d-bld-cct-l09-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld365",
+  "sub": "building / cct-t01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.6,
+  "dist": 17.4,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t01-02-a-v1",
+   "model:ew3d-bld-cct-t01-02-b-v1",
+   "model:ew3d-bld-cct-t01-03-b-v1",
+   "model:ew3d-bld-cct-t01-04-b-v1"
+  ]
+ },
+ {
+  "slug": "bld366",
+  "sub": "building / cct-t01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.44,
+  "dist": 17.7,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t01-05-b-v1",
+   "model:ew3d-bld-cct-t01-06-a-v1",
+   "model:ew3d-bld-cct-t01-06-b-v1"
+  ]
+ },
+ {
+  "slug": "bld367",
+  "sub": "building / cct-t01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.66,
+  "dist": 18.2,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t01-07-a-v1",
+   "model:ew3d-bld-cct-t01-07-b-v1",
+   "model:ew3d-bld-cct-t01-08-a-v1",
+   "model:ew3d-bld-cct-t01-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld368",
+  "sub": "building / cct-t01",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.66,
+  "dist": 18.6,
+  "ly": 1.64,
+  "ids": [
+   "model:ew3d-bld-cct-t01-09-a-v1",
+   "model:ew3d-bld-cct-t01-09-b-v1",
+   "model:ew3d-bld-cct-t01-10-a-v1",
+   "model:ew3d-bld-cct-t01-10-b-v1"
+  ]
+ },
+ {
+  "slug": "bld369",
+  "sub": "building / cct-t15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.15,
+  "dist": 14.6,
+  "ly": 2.06,
+  "ids": [
+   "model:ew3d-bld-cct-t15-02-a-v1",
+   "model:ew3d-bld-cct-t15-02-b-v1",
+   "model:ew3d-bld-cct-t15-03-a-v1",
+   "model:ew3d-bld-cct-t15-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld370",
+  "sub": "building / cct-t15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.06,
+  "dist": 18.8,
+  "ly": 2.38,
+  "ids": [
+   "model:ew3d-bld-cct-t15-04-a-v1",
+   "model:ew3d-bld-cct-t15-04-b-v1",
+   "model:ew3d-bld-cct-t15-05-a-v1",
+   "model:ew3d-bld-cct-t15-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld371",
+  "sub": "building / cct-t15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.06,
+  "dist": 18.8,
+  "ly": 2.38,
+  "ids": [
+   "model:ew3d-bld-cct-t15-06-a-v1",
+   "model:ew3d-bld-cct-t15-06-b-v1",
+   "model:ew3d-bld-cct-t15-07-a-v1",
+   "model:ew3d-bld-cct-t15-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld372",
+  "sub": "building / cct-t15",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.97,
+  "dist": 19.2,
+  "ly": 2.38,
+  "ids": [
+   "model:ew3d-bld-cct-t15-08-a-v1",
+   "model:ew3d-bld-cct-t15-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld373",
+  "sub": "building / cct-t04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.75,
+  "dist": 17.6,
+  "ly": 2.38,
+  "ids": [
+   "model:ew3d-bld-cct-t04-01-a-v1",
+   "model:ew3d-bld-cct-t04-02-a-v1",
+   "model:ew3d-bld-cct-t04-02-b-v1"
+  ]
+ },
+ {
+  "slug": "bld374",
+  "sub": "building / cct-t04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.04,
+  "dist": 10,
+  "ly": 1.76,
+  "ids": [
+   "model:ew3d-bld-cct-t04-03-a-v1",
+   "model:ew3d-bld-cct-t04-03-b-v1",
+   "model:ew3d-bld-cct-t04-04-a-v1",
+   "model:ew3d-bld-cct-t04-04-b-v1"
+  ]
+ },
+ {
+  "slug": "bld375",
+  "sub": "building / cct-t04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.87,
+  "dist": 17.2,
+  "ly": 2.38,
+  "ids": [
+   "model:ew3d-bld-cct-t04-05-a-v1",
+   "model:ew3d-bld-cct-t04-05-b-v1",
+   "model:ew3d-bld-cct-t04-06-a-v1",
+   "model:ew3d-bld-cct-t04-06-b-v1"
+  ]
+ },
+ {
+  "slug": "bld376",
+  "sub": "building / cct-t04",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.3,
+  "dist": 18,
+  "ly": 2.38,
+  "ids": [
+   "model:ew3d-bld-cct-t04-07-b-v1",
+   "model:ew3d-bld-cct-t04-08-a-v1",
+   "model:ew3d-bld-cct-t04-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld377",
+  "sub": "building / cct-t09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.76,
+  "dist": 17,
+  "ly": 4,
+  "ids": [
+   "model:ew3d-bld-cct-t09-02-a-v1",
+   "model:ew3d-bld-cct-t09-02-b-v1",
+   "model:ew3d-bld-cct-t09-03-a-v1",
+   "model:ew3d-bld-cct-t09-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld378",
+  "sub": "building / cct-t09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.1,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-t09-04-a-v1",
+   "model:ew3d-bld-cct-t09-04-b-v1",
+   "model:ew3d-bld-cct-t09-05-a-v1",
+   "model:ew3d-bld-cct-t09-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld379",
+  "sub": "building / cct-t09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 10.6,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-t09-06-a-v1",
+   "model:ew3d-bld-cct-t09-06-b-v1",
+   "model:ew3d-bld-cct-t09-07-a-v1",
+   "model:ew3d-bld-cct-t09-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld380",
+  "sub": "building / cct-t09",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.52,
+  "dist": 11.3,
+  "ly": 2.29,
+  "ids": [
+   "model:ew3d-bld-cct-t09-08-a-v1",
+   "model:ew3d-bld-cct-t09-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld381",
+  "sub": "building / cct-l14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 19.7,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l14-02-a-v1",
+   "model:ew3d-bld-cct-l14-02-b-v1",
+   "model:ew3d-bld-cct-l14-03-a-v1",
+   "model:ew3d-bld-cct-l14-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld382",
+  "sub": "building / cct-l14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 19.7,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l14-04-a-v1",
+   "model:ew3d-bld-cct-l14-04-b-v1",
+   "model:ew3d-bld-cct-l14-05-a-v1",
+   "model:ew3d-bld-cct-l14-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld383",
+  "sub": "building / cct-l14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 18.6,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l14-06-a-v1",
+   "model:ew3d-bld-cct-l14-06-b-v1",
+   "model:ew3d-bld-cct-l14-07-a-v1",
+   "model:ew3d-bld-cct-l14-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld384",
+  "sub": "building / cct-l14",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 18.6,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l14-08-a-v1",
+   "model:ew3d-bld-cct-l14-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld385",
+  "sub": "building / cct-l07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.89,
+  "dist": 16.1,
+  "ly": 2.19,
+  "ids": [
+   "model:ew3d-bld-cct-l07-02-a-v1",
+   "model:ew3d-bld-cct-l07-02-b-v1",
+   "model:ew3d-bld-cct-l07-03-a-v1",
+   "model:ew3d-bld-cct-l07-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld386",
+  "sub": "building / cct-l07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.89,
+  "dist": 16.1,
+  "ly": 2.19,
+  "ids": [
+   "model:ew3d-bld-cct-l07-04-a-v1",
+   "model:ew3d-bld-cct-l07-04-b-v1",
+   "model:ew3d-bld-cct-l07-05-a-v1",
+   "model:ew3d-bld-cct-l07-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld387",
+  "sub": "building / cct-l07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.89,
+  "dist": 17,
+  "ly": 2.19,
+  "ids": [
+   "model:ew3d-bld-cct-l07-06-a-v1",
+   "model:ew3d-bld-cct-l07-06-b-v1",
+   "model:ew3d-bld-cct-l07-07-a-v1",
+   "model:ew3d-bld-cct-l07-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld388",
+  "sub": "building / cct-l07",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.89,
+  "dist": 16.9,
+  "ly": 2.19,
+  "ids": [
+   "model:ew3d-bld-cct-l07-08-a-v1",
+   "model:ew3d-bld-cct-l07-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld389",
+  "sub": "building / cct-l13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 20.3,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l13-02-a-v1",
+   "model:ew3d-bld-cct-l13-02-b-v1",
+   "model:ew3d-bld-cct-l13-03-a-v1",
+   "model:ew3d-bld-cct-l13-03-b-v1"
+  ]
+ },
+ {
+  "slug": "bld390",
+  "sub": "building / cct-l13",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 6.87,
+  "dist": 22.7,
+  "ly": 2.75,
+  "ids": [
+   "model:ew3d-bld-cct-l13-04-a-v1",
+   "model:ew3d-bld-cct-l13-04-b-v1",
+   "model:ew3d-bld-cct-l13-05-a-v1",
+   "model:ew3d-bld-cct-l13-05-b-v1"
+  ]
+ },
+ {
+  "slug": "bld391",
+  "sub": "building / cct-l13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.8,
+  "dist": 19,
+  "ly": 2.32,
+  "ids": [
+   "model:ew3d-bld-cct-l13-06-a-v1",
+   "model:ew3d-bld-cct-l13-06-b-v1",
+   "model:ew3d-bld-cct-l13-07-a-v1",
+   "model:ew3d-bld-cct-l13-07-b-v1"
+  ]
+ },
+ {
+  "slug": "bld392",
+  "sub": "building / cct-l13",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.79,
+  "dist": 19.7,
+  "ly": 1.96,
+  "ids": [
+   "model:ew3d-bld-cct-l13-08-a-v1",
+   "model:ew3d-bld-cct-l13-08-b-v1"
+  ]
+ },
+ {
+  "slug": "bld393",
+  "sub": "역사·문화유산 / 역사·문화유산",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 8.58,
+  "dist": 35.7,
+  "ly": 4.56,
+  "ids": [
+   "model:ew3d-landmark-her-01-v1",
+   "model:ew3d-landmark-her-02-v1",
+   "model:ew3d-landmark-her-03-v1",
+   "model:ew3d-landmark-her-05-v1"
+  ]
+ },
+ {
+  "slug": "bld394",
+  "sub": "역사·문화유산 / 역사·문화유산",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 13.27,
+  "dist": 32.6,
+  "ly": 7.66,
+  "ids": [
+   "model:ew3d-landmark-her-06-v1",
+   "model:ew3d-landmark-her-07-v1",
+   "model:ew3d-landmark-her-08-v1",
+   "model:ew3d-landmark-her-09-v1"
+  ]
+ },
+ {
+  "slug": "bld395",
+  "sub": "역사·문화유산 / 역사·문화유산",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 12.46,
+  "dist": 34,
+  "ly": 8,
+  "ids": [
+   "model:ew3d-landmark-her-10-v1",
+   "model:ew3d-landmark-her-11-v1",
+   "model:ew3d-landmark-her-12-v1",
+   "model:ew3d-landmark-her-13-v1"
+  ]
+ },
+ {
+  "slug": "bld396",
+  "sub": "역사·문화유산 / 역사·문화유산",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 13.12,
+  "dist": 24.6,
+  "ly": 5.25,
+  "ids": [
+   "model:ew3d-landmark-her-14-v1"
+  ]
+ },
+ {
+  "slug": "bld397",
+  "sub": "농촌 생활 / res-rural-farm",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.44,
+  "dist": 10.4,
+  "ly": 1.61,
+  "ids": [
+   "model:ew3d-bld-res-rural-farm-001-v1",
+   "model:ew3d-bld-res-rural-farm-002-v1",
+   "model:ew3d-bld-res-rural-farm-003-v1",
+   "model:ew3d-bld-res-rural-farm-004-v1"
+  ]
+ },
+ {
+  "slug": "bld398",
+  "sub": "농촌 생활 / res-rural-farm",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.49,
+  "dist": 10,
+  "ly": 1.58,
+  "ids": [
+   "model:ew3d-bld-res-rural-farm-005-v1",
+   "model:ew3d-bld-res-rural-farm-006-v1",
+   "model:ew3d-bld-res-rural-farm-007-v1",
+   "model:ew3d-bld-res-rural-farm-008-v1"
+  ]
+ },
+ {
+  "slug": "bld399",
+  "sub": "농촌 생활 / res-rural-farm",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.09,
+  "dist": 10,
+  "ly": 1.77,
+  "ids": [
+   "model:ew3d-bld-res-rural-farm-009-v1",
+   "model:ew3d-bld-res-rural-farm-010-v1"
+  ]
+ },
+ {
+  "slug": "bld400",
+  "sub": "수변·홍수 / res-rural-water",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.22,
+  "dist": 11.2,
+  "ly": 1.95,
+  "ids": [
+   "model:ew3d-bld-res-rural-water-001-v1",
+   "model:ew3d-bld-res-rural-water-002-v1",
+   "model:ew3d-bld-res-rural-water-003-v1",
+   "model:ew3d-bld-res-rural-water-004-v1"
+  ]
+ },
+ {
+  "slug": "bld401",
+  "sub": "수변·홍수 / res-rural-water",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.7,
+  "dist": 11.8,
+  "ly": 2.05,
+  "ids": [
+   "model:ew3d-bld-res-rural-water-005-v1",
+   "model:ew3d-bld-res-rural-water-006-v1",
+   "model:ew3d-bld-res-rural-water-007-v1",
+   "model:ew3d-bld-res-rural-water-008-v1"
+  ]
+ },
+ {
+  "slug": "bld402",
+  "sub": "수변·홍수 / res-rural-water",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.98,
+  "dist": 11.2,
+  "ly": 2.37,
+  "ids": [
+   "model:ew3d-bld-res-rural-water-009-v1",
+   "model:ew3d-bld-res-rural-water-010-v1"
+  ]
+ },
+ {
+  "slug": "bld403",
+  "sub": "경사·특수 지형 / res-rural-terrain",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.21,
+  "dist": 11.5,
+  "ly": 1.93,
+  "ids": [
+   "model:ew3d-bld-res-rural-terrain-001-v1",
+   "model:ew3d-bld-res-rural-terrain-002-v1",
+   "model:ew3d-bld-res-rural-terrain-003-v1",
+   "model:ew3d-bld-res-rural-terrain-004-v1"
+  ]
+ },
+ {
+  "slug": "bld404",
+  "sub": "경사·특수 지형 / res-rural-terrain",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.93,
+  "dist": 11,
+  "ly": 1.49,
+  "ids": [
+   "model:ew3d-bld-res-rural-terrain-005-v1",
+   "model:ew3d-bld-res-rural-terrain-006-v1",
+   "model:ew3d-bld-res-rural-terrain-007-v1",
+   "model:ew3d-bld-res-rural-terrain-008-v1"
+  ]
+ },
+ {
+  "slug": "bld405",
+  "sub": "경사·특수 지형 / res-rural-terrain",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.21,
+  "dist": 12.2,
+  "ly": 2.86,
+  "ids": [
+   "model:ew3d-bld-res-rural-terrain-009-v1",
+   "model:ew3d-bld-res-rural-terrain-010-v1"
+  ]
+ },
+ {
+  "slug": "bld406",
+  "sub": "고온·건조 / res-rural-dry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.04,
+  "dist": 10.7,
+  "ly": 1.77,
+  "ids": [
+   "model:ew3d-bld-res-rural-dry-001-v1",
+   "model:ew3d-bld-res-rural-dry-002-v1",
+   "model:ew3d-bld-res-rural-dry-003-v1",
+   "model:ew3d-bld-res-rural-dry-004-v1"
+  ]
+ },
+ {
+  "slug": "bld407",
+  "sub": "고온·건조 / res-rural-dry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.81,
+  "dist": 11.9,
+  "ly": 1.3,
+  "ids": [
+   "model:ew3d-bld-res-rural-dry-005-v1",
+   "model:ew3d-bld-res-rural-dry-006-v1",
+   "model:ew3d-bld-res-rural-dry-007-v1",
+   "model:ew3d-bld-res-rural-dry-008-v1"
+  ]
+ },
+ {
+  "slug": "bld408",
+  "sub": "고온·건조 / res-rural-dry",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.67,
+  "dist": 10,
+  "ly": 1.71,
+  "ids": [
+   "model:ew3d-bld-res-rural-dry-009-v1",
+   "model:ew3d-bld-res-rural-dry-010-v1"
+  ]
+ },
+ {
+  "slug": "bld409",
+  "sub": "열대·다우 / res-rural-tropical",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.19,
+  "dist": 10,
+  "ly": 1.34,
+  "ids": [
+   "model:ew3d-bld-res-rural-tropical-001-v1",
+   "model:ew3d-bld-res-rural-tropical-002-v1",
+   "model:ew3d-bld-res-rural-tropical-003-v1",
+   "model:ew3d-bld-res-rural-tropical-004-v1"
+  ]
+ },
+ {
+  "slug": "bld410",
+  "sub": "열대·다우 / res-rural-tropical",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.33,
+  "dist": 10,
+  "ly": 1.4,
+  "ids": [
+   "model:ew3d-bld-res-rural-tropical-005-v1",
+   "model:ew3d-bld-res-rural-tropical-006-v1",
+   "model:ew3d-bld-res-rural-tropical-007-v1",
+   "model:ew3d-bld-res-rural-tropical-008-v1"
+  ]
+ },
+ {
+  "slug": "bld411",
+  "sub": "열대·다우 / res-rural-tropical",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.96,
+  "dist": 10,
+  "ly": 1.7,
+  "ids": [
+   "model:ew3d-bld-res-rural-tropical-009-v1",
+   "model:ew3d-bld-res-rural-tropical-010-v1"
+  ]
+ },
+ {
+  "slug": "bld412",
+  "sub": "한랭·적설 / res-rural-cold",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.09,
+  "dist": 10,
+  "ly": 1.93,
+  "ids": [
+   "model:ew3d-bld-res-rural-cold-001-v1",
+   "model:ew3d-bld-res-rural-cold-002-v1",
+   "model:ew3d-bld-res-rural-cold-003-v1",
+   "model:ew3d-bld-res-rural-cold-004-v1"
+  ]
+ },
+ {
+  "slug": "bld413",
+  "sub": "한랭·적설 / res-rural-cold",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.02,
+  "dist": 10,
+  "ly": 1.65,
+  "ids": [
+   "model:ew3d-bld-res-rural-cold-005-v1",
+   "model:ew3d-bld-res-rural-cold-006-v1",
+   "model:ew3d-bld-res-rural-cold-007-v1",
+   "model:ew3d-bld-res-rural-cold-008-v1"
+  ]
+ },
+ {
+  "slug": "bld414",
+  "sub": "한랭·적설 / res-rural-cold",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.26,
+  "dist": 10,
+  "ly": 1.93,
+  "ids": [
+   "model:ew3d-bld-res-rural-cold-009-v1",
+   "model:ew3d-bld-res-rural-cold-010-v1"
+  ]
+ },
+ {
+  "slug": "bld415",
+  "sub": "전망·기념탑 / 전망·기념탑",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 26.61,
+  "dist": 61.2,
+  "ly": 14.4,
+  "ids": [
+   "model:ew3d-landmark-twr-01-v1",
+   "model:ew3d-landmark-twr-02-v1",
+   "model:ew3d-landmark-twr-03-v1",
+   "model:ew3d-landmark-twr-04-v1"
+  ]
+ },
+ {
+  "slug": "bld416",
+  "sub": "전망·기념탑 / 전망·기념탑",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 28.94,
+  "dist": 64.6,
+  "ly": 15.2,
+  "ids": [
+   "model:ew3d-landmark-twr-05-v1",
+   "model:ew3d-landmark-twr-06-v1",
+   "model:ew3d-landmark-twr-07-v1",
+   "model:ew3d-landmark-twr-08-v1"
+  ]
+ },
+ {
+  "slug": "bld417",
+  "sub": "현대 문화건축 / 현대 문화건축",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 7.02,
+  "dist": 24.5,
+  "ly": 2.93,
+  "ids": [
+   "model:ew3d-landmark-cul-02-v1",
+   "model:ew3d-landmark-cul-03-v1",
+   "model:ew3d-landmark-cul-04-v1",
+   "model:ew3d-landmark-cul-05-v1"
+  ]
+ },
+ {
+  "slug": "bld418",
+  "sub": "현대 문화건축 / 현대 문화건축",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 7.15,
+  "dist": 24.5,
+  "ly": 4.9,
+  "ids": [
+   "model:ew3d-landmark-cul-08-v1",
+   "model:ew3d-landmark-cul-09-v1",
+   "model:ew3d-landmark-cul-10-v1",
+   "model:ew3d-landmark-cul-11-v1"
+  ]
+ },
+ {
+  "slug": "bld419",
+  "sub": "생활 목적별 독립 주거 / res-urban-senior",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.29,
+  "dist": 14.3,
+  "ly": 2.16,
+  "ids": [
+   "model:ew3d-bld-res-urban-senior-care-001-v1",
+   "model:ew3d-bld-res-urban-senior-care-002-v1",
+   "model:ew3d-bld-res-urban-senior-care-003-v1"
+  ]
+ },
+ {
+  "slug": "bld420",
+  "sub": "생활 목적별 독립 주거 / res-urban-senior",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.83,
+  "dist": 15.3,
+  "ly": 1.6,
+  "ids": [
+   "model:ew3d-bld-res-urban-senior-independent-001-v1",
+   "model:ew3d-bld-res-urban-senior-independent-002-v1",
+   "model:ew3d-bld-res-urban-senior-independent-003-v1"
+  ]
+ },
+ {
+  "slug": "bld421",
+  "sub": "생활 목적별 독립 주거 / res-urban-student",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 7.59,
+  "dist": 14.8,
+  "ly": 3.48,
+  "ids": [
+   "model:ew3d-bld-res-urban-student-cluster-001-v1",
+   "model:ew3d-bld-res-urban-student-cluster-002-v1",
+   "model:ew3d-bld-res-urban-student-cluster-003-v1"
+  ]
+ },
+ {
+  "slug": "bld422",
+  "sub": "생활 목적별 독립 주거 / res-urban-student",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 7.59,
+  "dist": 17.1,
+  "ly": 3.48,
+  "ids": [
+   "model:ew3d-bld-res-urban-student-corridor-001-v1",
+   "model:ew3d-bld-res-urban-student-corridor-002-v1",
+   "model:ew3d-bld-res-urban-student-corridor-003-v1"
+  ]
+ },
+ {
+  "slug": "bld423",
+  "sub": "한옥 / 한옥",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.03,
+  "dist": 10,
+  "ly": 1.26,
+  "ids": [
+   "model:glb-regional-hanok-001",
+   "model:glb-regional-hanok-002",
+   "model:glb-regional-hanok-003",
+   "model:glb-regional-hanok-005"
+  ]
+ },
+ {
+  "slug": "bld424",
+  "sub": "한옥 / 한옥",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.61,
+  "dist": 12.6,
+  "ly": 1.44,
+  "ids": [
+   "model:glb-regional-hanok-006"
+  ]
+ },
+ {
+  "slug": "bld425",
+  "sub": "조지안·빅토리아 연립주택 / 조지안·빅토리아 연립주택",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.6,
+  "dist": 10.9,
+  "ly": 2.56,
+  "ids": [
+   "model:glb-regional-terrace-001",
+   "model:glb-regional-terrace-002",
+   "model:glb-regional-terrace-003",
+   "model:glb-regional-terrace-004"
+  ]
+ },
+ {
+  "slug": "bld426",
+  "sub": "조지안·빅토리아 연립주택 / 조지안·빅토리아 연립주택",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.2,
+  "dist": 10,
+  "ly": 2.08,
+  "ids": [
+   "model:glb-regional-terrace-005"
+  ]
+ },
+ {
+  "slug": "bld427",
+  "sub": "연결·다세대 주거 / res-urban-row",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.73,
+  "dist": 13.3,
+  "ly": 2.33,
+  "ids": [
+   "model:ew3d-bld-res-urban-row-townhouse-001-v1",
+   "model:ew3d-bld-res-urban-row-townhouse-002-v1",
+   "model:ew3d-bld-res-urban-row-townhouse-003-v1",
+   "model:ew3d-bld-res-urban-row-townhouse-004-v1",
+   "model:ew3d-bld-res-urban-row-townhouse-005-v1"
+  ]
+ },
+ {
+  "slug": "bld428",
+  "sub": "저층~고층 공동주택 / res-urban-court",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 8.36,
+  "dist": 17.6,
+  "ly": 4.14,
+  "ids": [
+   "model:ew3d-bld-res-urban-court-block-001-v1",
+   "model:ew3d-bld-res-urban-court-block-002-v1",
+   "model:ew3d-bld-res-urban-court-block-003-v1",
+   "model:ew3d-bld-res-urban-court-block-004-v1",
+   "model:ew3d-bld-res-urban-court-block-005-v1"
+  ]
+ },
+ {
+  "slug": "bld429",
+  "sub": "저층~고층 공동주택 / res-urban-tower",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 22.7,
+  "dist": 44.2,
+  "ly": 10.4,
+  "ids": [
+   "model:ew3d-bld-res-urban-tower-001-v1",
+   "model:ew3d-bld-res-urban-tower-002-v1",
+   "model:ew3d-bld-res-urban-tower-003-v1",
+   "model:ew3d-bld-res-urban-tower-004-v1",
+   "model:ew3d-bld-res-urban-tower-005-v1"
+  ]
+ },
+ {
+  "slug": "bld430",
+  "sub": "네덜란드 운하 주택 / 네덜란드 운하 주택",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.25,
+  "dist": 10.6,
+  "ly": 2.5,
+  "ids": [
+   "model:glb-regional-canal-001",
+   "model:glb-regional-canal-002",
+   "model:glb-regional-canal-003",
+   "model:glb-regional-canal-004"
+  ]
+ },
+ {
+  "slug": "bld431",
+  "sub": "푸에블로 어도비 주택 / 푸에블로 어도비 주택",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.07,
+  "dist": 11,
+  "ly": 1.65,
+  "ids": [
+   "model:glb-regional-pueblo-001",
+   "model:glb-regional-pueblo-002",
+   "model:glb-regional-pueblo-003",
+   "model:glb-regional-pueblo-004"
+  ]
+ },
+ {
+  "slug": "bld432",
+  "sub": "저층~고층 공동주택 / res-urban-terraced",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 8.75,
+  "dist": 18,
+  "ly": 4.23,
+  "ids": [
+   "model:ew3d-bld-res-urban-terraced-apartment-001-v1",
+   "model:ew3d-bld-res-urban-terraced-apartment-002-v1",
+   "model:ew3d-bld-res-urban-terraced-apartment-003-v1",
+   "model:ew3d-bld-res-urban-terraced-apartment-004-v1"
+  ]
+ },
+ {
+  "slug": "bld433",
+  "sub": "이베리아 파티오 주택 / 이베리아 파티오 주택",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.22,
+  "dist": 13.4,
+  "ly": 1.87,
+  "ids": [
+   "model:glb-regional-patio-001",
+   "model:glb-regional-patio-002",
+   "model:glb-regional-patio-003",
+   "model:glb-regional-patio-004"
+  ]
+ },
+ {
+  "slug": "bld434",
+  "sub": "페르시아·이란 사막 주택 / 페르시아·이란 사막 주택",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.32,
+  "dist": 12.4,
+  "ly": 2.09,
+  "ids": [
+   "model:glb-regional-persian-001",
+   "model:glb-regional-persian-002",
+   "model:glb-regional-persian-003",
+   "model:glb-regional-persian-004"
+  ]
+ },
+ {
+  "slug": "bld435",
+  "sub": "저층~고층 공동주택 / res-urban-wing",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 12.81,
+  "dist": 26,
+  "ly": 6.12,
+  "ids": [
+   "model:ew3d-bld-res-urban-wing-apartment-001-v1",
+   "model:ew3d-bld-res-urban-wing-apartment-002-v1",
+   "model:ew3d-bld-res-urban-wing-apartment-003-v1",
+   "model:ew3d-bld-res-urban-wing-apartment-004-v1"
+  ]
+ },
+ {
+  "slug": "bld436",
+  "sub": "중국 사합원 / 중국 사합원",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.94,
+  "dist": 14.8,
+  "ly": 1.18,
+  "ids": [
+   "model:glb-regional-siheyuan-001",
+   "model:glb-regional-siheyuan-002",
+   "model:glb-regional-siheyuan-003",
+   "model:glb-regional-siheyuan-004"
+  ]
+ },
+ {
+  "slug": "bld437",
+  "sub": "북유럽 목조주택 / 북유럽 목조주택",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.86,
+  "dist": 10,
+  "ly": 2.1,
+  "ids": [
+   "model:glb-regional-nordic-001",
+   "model:glb-regional-nordic-002",
+   "model:glb-regional-nordic-003",
+   "model:glb-regional-nordic-004"
+  ]
+ },
+ {
+  "slug": "bld438",
+  "sub": "저층~고층 공동주택 / res-urban-slab",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 15.29,
+  "dist": 28.8,
+  "ly": 6.78,
+  "ids": [
+   "model:ew3d-bld-res-urban-slab-001-v1",
+   "model:ew3d-bld-res-urban-slab-002-v1",
+   "model:ew3d-bld-res-urban-slab-004-v1",
+   "model:ew3d-bld-res-urban-slab-005-v1"
+  ]
+ },
+ {
+  "slug": "bld439",
+  "sub": "교통·인프라 / 교통·인프라",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 5.32,
+  "dist": 24.8,
+  "ly": 2.42,
+  "ids": [
+   "model:ew3d-landmark-inf-04-v1",
+   "model:ew3d-landmark-inf-05-v1",
+   "model:ew3d-landmark-inf-06-v1"
+  ]
+ },
+ {
+  "slug": "bld440",
+  "sub": "러시아 이즈바 / 러시아 이즈바",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.33,
+  "dist": 10,
+  "ly": 2.18,
+  "ids": [
+   "model:glb-regional-izba-001",
+   "model:glb-regional-izba-002",
+   "model:glb-regional-izba-003"
+  ]
+ },
+ {
+  "slug": "bld441",
+  "sub": "상업·작업·전환 주거 / res-urban-mixed",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 25.19,
+  "dist": 48.4,
+  "ly": 11.4,
+  "ids": [
+   "model:ew3d-bld-res-urban-mixed-highrise-001-v1",
+   "model:ew3d-bld-res-urban-mixed-highrise-002-v1",
+   "model:ew3d-bld-res-urban-mixed-highrise-003-v1"
+  ]
+ },
+ {
+  "slug": "bld442",
+  "sub": "생활 목적별 독립 주거 / res-urban-worker",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.94,
+  "dist": 14.6,
+  "ly": 2.82,
+  "ids": [
+   "model:ew3d-bld-res-urban-worker-dorm-001-v1",
+   "model:ew3d-bld-res-urban-worker-dorm-002-v1",
+   "model:ew3d-bld-res-urban-worker-dorm-003-v1"
+  ]
+ },
+ {
+  "slug": "bld443",
+  "sub": "일본 농가 민가 / 일본 농가 민가",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.64,
+  "dist": 10,
+  "ly": 1.98,
+  "ids": [
+   "model:glb-regional-minka-001",
+   "model:glb-regional-minka-002",
+   "model:glb-regional-minka-003"
+  ]
+ },
+ {
+  "slug": "bld444",
+  "sub": "이푸가오 바레 / 이푸가오 바레",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.63,
+  "dist": 10,
+  "ly": 1.99,
+  "ids": [
+   "model:glb-regional-bale-001",
+   "model:glb-regional-bale-002",
+   "model:glb-regional-bale-003"
+  ]
+ },
+ {
+  "slug": "bld445",
+  "sub": "필리핀 바하이 쿠보 / 필리핀 바하이 쿠보",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.93,
+  "dist": 10,
+  "ly": 1.78,
+  "ids": [
+   "model:glb-regional-bahay-001",
+   "model:glb-regional-bahay-002",
+   "model:glb-regional-bahay-003"
+  ]
+ },
+ {
+  "slug": "bld446",
+  "sub": "저층~고층 공동주택 / res-urban-corridor",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 8.69,
+  "dist": 14.8,
+  "ly": 3.48,
+  "ids": [
+   "model:ew3d-bld-res-urban-corridor-001-v1",
+   "model:ew3d-bld-res-urban-corridor-002-v1",
+   "model:ew3d-bld-res-urban-corridor-003-v1"
+  ]
+ },
+ {
+  "slug": "bld447",
+  "sub": "독립·소규모 주거 / res-urban-multigeneration",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.21,
+  "dist": 11,
+  "ly": 1.69,
+  "ids": [
+   "model:ew3d-bld-res-urban-multigeneration-001-v1",
+   "model:ew3d-bld-res-urban-multigeneration-002-v1",
+   "model:ew3d-bld-res-urban-multigeneration-003-v1"
+  ]
+ },
+ {
+  "slug": "bld448",
+  "sub": "북아프리카 리아드 / 북아프리카 리아드",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.5,
+  "dist": 13.3,
+  "ly": 2.21,
+  "ids": [
+   "model:glb-regional-riad-001",
+   "model:glb-regional-riad-002",
+   "model:glb-regional-riad-003"
+  ]
+ },
+ {
+  "slug": "bld449",
+  "sub": "저층~고층 공동주택 / res-urban-podium",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 21.99,
+  "dist": 40,
+  "ly": 9.42,
+  "ids": [
+   "model:ew3d-bld-res-urban-podium-001-v1",
+   "model:ew3d-bld-res-urban-podium-002-v1",
+   "model:ew3d-bld-res-urban-podium-003-v1"
+  ]
+ },
+ {
+  "slug": "bld450",
+  "sub": "독립·소규모 주거 / res-urban-villa",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.6,
+  "dist": 12.8,
+  "ly": 1.78,
+  "ids": [
+   "model:ew3d-bld-res-urban-villa-001-v1",
+   "model:ew3d-bld-res-urban-villa-002-v1",
+   "model:ew3d-bld-res-urban-villa-003-v1"
+  ]
+ },
+ {
+  "slug": "bld451",
+  "sub": "독립·소규모 주거 / res-urban-narrow",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.55,
+  "dist": 10.2,
+  "ly": 2.35,
+  "ids": [
+   "model:ew3d-bld-res-urban-narrow-001-v1",
+   "model:ew3d-bld-res-urban-narrow-002-v1",
+   "model:ew3d-bld-res-urban-narrow-003-v1"
+  ]
+ },
+ {
+  "slug": "bld452",
+  "sub": "이탈리아 트룰로 / 이탈리아 트룰로",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.66,
+  "dist": 10,
+  "ly": 1.46,
+  "ids": [
+   "model:glb-regional-trullo-001",
+   "model:glb-regional-trullo-002",
+   "model:glb-regional-trullo-003"
+  ]
+ },
+ {
+  "slug": "bld453",
+  "sub": "교토 마치야 / 교토 마치야",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.45,
+  "dist": 10,
+  "ly": 1.78,
+  "ids": [
+   "model:glb-regional-machiya-001",
+   "model:glb-regional-machiya-002",
+   "model:glb-regional-machiya-003"
+  ]
+ },
+ {
+  "slug": "bld454",
+  "sub": "연결·다세대 주거 / res-urban-semi",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.31,
+  "dist": 11.2,
+  "ly": 1.73,
+  "ids": [
+   "model:ew3d-bld-res-urban-semi-001-v1",
+   "model:ew3d-bld-res-urban-semi-002-v1",
+   "model:ew3d-bld-res-urban-semi-003-v1"
+  ]
+ },
+ {
+  "slug": "bld455",
+  "sub": "푸젠 토루 / 푸젠 토루",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.21,
+  "dist": 15.3,
+  "ly": 2.11,
+  "ids": [
+   "model:glb-regional-tulou-001",
+   "model:glb-regional-tulou-002",
+   "model:glb-regional-tulou-003"
+  ]
+ },
+ {
+  "slug": "bld456",
+  "sub": "소형·모듈·이동식 주거 / res-urban-tiny",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.71,
+  "dist": 10,
+  "ly": 1.27,
+  "ids": [
+   "model:ew3d-bld-res-urban-tiny-001-v1",
+   "model:ew3d-bld-res-urban-tiny-002-v1",
+   "model:ew3d-bld-res-urban-tiny-003-v1"
+  ]
+ },
+ {
+  "slug": "bld457",
+  "sub": "저층~고층 공동주택 / res-urban-linked",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 20.79,
+  "dist": 37.2,
+  "ly": 8.76,
+  "ids": [
+   "model:ew3d-bld-res-urban-linked-towers-001-v1",
+   "model:ew3d-bld-res-urban-linked-towers-002-v1",
+   "model:ew3d-bld-res-urban-linked-towers-003-v1"
+  ]
+ },
+ {
+  "slug": "bld458",
+  "sub": "아이슬란드 터프 하우스 / 아이슬란드 터프 하우스",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.14,
+  "dist": 10,
+  "ly": 1.29,
+  "ids": [
+   "model:glb-regional-turf-001",
+   "model:glb-regional-turf-002",
+   "model:glb-regional-turf-003"
+  ]
+ },
+ {
+  "slug": "bld459",
+  "sub": "소형·모듈·이동식 주거 / res-urban-exposed",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.84,
+  "dist": 12.4,
+  "ly": 2.16,
+  "ids": [
+   "model:ew3d-bld-res-urban-exposed-module-001-v1",
+   "model:ew3d-bld-res-urban-exposed-module-002-v1",
+   "model:ew3d-bld-res-urban-exposed-module-003-v1"
+  ]
+ },
+ {
+  "slug": "bld460",
+  "sub": "소형·모듈·이동식 주거 / res-urban-mobile",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.49,
+  "dist": 11,
+  "ly": 1,
+  "ids": [
+   "model:ew3d-bld-res-urban-mobile-home-001-v1",
+   "model:ew3d-bld-res-urban-mobile-home-002-v1",
+   "model:ew3d-bld-res-urban-mobile-home-003-v1"
+  ]
+ },
+ {
+  "slug": "bld461",
+  "sub": "생활 목적별 독립 주거 / res-urban-residence",
+  "kind": "large landmark",
+  "pts": 15000,
+  "kb": 700,
+  "h": 13.09,
+  "dist": 28.8,
+  "ly": 6.78,
+  "ids": [
+   "model:ew3d-bld-res-urban-residence-001-v1",
+   "model:ew3d-bld-res-urban-residence-002-v1",
+   "model:ew3d-bld-res-urban-residence-003-v1"
+  ]
+ },
+ {
+  "slug": "bld462",
+  "sub": "연결·다세대 주거 / res-urban-houseplex",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.16,
+  "dist": 10.4,
+  "ly": 1.66,
+  "ids": [
+   "model:ew3d-bld-res-urban-houseplex-002-v1",
+   "model:ew3d-bld-res-urban-houseplex-003-v1",
+   "model:ew3d-bld-res-urban-houseplex-004-v1"
+  ]
+ },
+ {
+  "slug": "bld463",
+  "sub": "생활 목적별 독립 주거 / res-urban-supported",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.19,
+  "dist": 12.8,
+  "ly": 1.5,
+  "ids": [
+   "model:ew3d-bld-res-urban-supported-home-001-v1",
+   "model:ew3d-bld-res-urban-supported-home-002-v1",
+   "model:ew3d-bld-res-urban-supported-home-003-v1"
+  ]
+ },
+ {
+  "slug": "bld464",
+  "sub": "독립·소규모 주거 / res-urban-courtyard",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.18,
+  "dist": 11.9,
+  "ly": 0.94,
+  "ids": [
+   "model:ew3d-bld-res-urban-courtyard-home-001-v1",
+   "model:ew3d-bld-res-urban-courtyard-home-002-v1",
+   "model:ew3d-bld-res-urban-courtyard-home-003-v1"
+  ]
+ },
+ {
+  "slug": "bld465",
+  "sub": "상업·작업·전환 주거 / res-urban-shop",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 9.79,
+  "dist": 17.6,
+  "ly": 4.14,
+  "ids": [
+   "model:ew3d-bld-res-urban-shop-top-001-v1",
+   "model:ew3d-bld-res-urban-shop-top-002-v1",
+   "model:ew3d-bld-res-urban-shop-top-003-v1"
+  ]
+ },
+ {
+  "slug": "bld466",
+  "sub": "생활 목적별 독립 주거 / res-urban-staff",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.63,
+  "dist": 14.8,
+  "ly": 3.48,
+  "ids": [
+   "model:ew3d-bld-res-urban-staff-home-001-v1",
+   "model:ew3d-bld-res-urban-staff-home-002-v1",
+   "model:ew3d-bld-res-urban-staff-home-003-v1"
+  ]
+ },
+ {
+  "slug": "bld467",
+  "sub": "상업·작업·전환 주거 / res-urban-loft",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.82,
+  "dist": 12,
+  "ly": 2.82,
+  "ids": [
+   "model:ew3d-bld-res-urban-loft-001-v1",
+   "model:ew3d-bld-res-urban-loft-002-v1",
+   "model:ew3d-bld-res-urban-loft-003-v1"
+  ]
+ },
+ {
+  "slug": "bld468",
+  "sub": "생활 목적별 독립 주거 / res-urban-coliving",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 10.89,
+  "dist": 20.4,
+  "ly": 4.8,
+  "ids": [
+   "model:ew3d-bld-res-urban-coliving-001-v1",
+   "model:ew3d-bld-res-urban-coliving-002-v1",
+   "model:ew3d-bld-res-urban-coliving-003-v1"
+  ]
+ },
+ {
+  "slug": "bld469",
+  "sub": "생활 목적별 독립 주거 / res-urban-cohousing",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.9,
+  "dist": 13.4,
+  "ly": 1.69,
+  "ids": [
+   "model:ew3d-bld-res-urban-cohousing-001-v1",
+   "model:ew3d-bld-res-urban-cohousing-002-v1",
+   "model:ew3d-bld-res-urban-cohousing-003-v1"
+  ]
+ },
+ {
+  "slug": "bld470",
+  "sub": "저층~고층 공동주택 / res-urban-walkup",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 6.21,
+  "dist": 12,
+  "ly": 2.82,
+  "ids": [
+   "model:ew3d-bld-res-urban-walkup-002-v1",
+   "model:ew3d-bld-res-urban-walkup-003-v1"
+  ]
+ },
+ {
+  "slug": "bld471",
+  "sub": "연결·다세대 주거 / res-urban-mews",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.95,
+  "dist": 10.7,
+  "ly": 1.66,
+  "ids": [
+   "model:ew3d-bld-res-urban-mews-002-v1",
+   "model:ew3d-bld-res-urban-mews-003-v1"
+  ]
+ },
+ {
+  "slug": "bld472",
+  "sub": "연결·다세대 주거 / res-urban-duplex",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 4.19,
+  "dist": 10,
+  "ly": 1.69,
+  "ids": [
+   "model:ew3d-bld-res-urban-duplex-001-v1",
+   "model:ew3d-bld-res-urban-duplex-003-v1"
+  ]
+ },
+ {
+  "slug": "bld473",
+  "sub": "저층~고층 공동주택 / res-urban-gallery",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 5.39,
+  "dist": 13.8,
+  "ly": 2.16,
+  "ids": [
+   "model:ew3d-bld-res-urban-gallery-002-v1",
+   "model:ew3d-bld-res-urban-gallery-003-v1"
+  ]
+ },
+ {
+  "slug": "bld474",
+  "sub": "상업·작업·전환 주거 / res-urban-live",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.98,
+  "dist": 10.1,
+  "ly": 1.69,
+  "ids": [
+   "model:ew3d-bld-res-urban-live-work-002-v1",
+   "model:ew3d-bld-res-urban-live-work-003-v1"
+  ]
+ },
+ {
+  "slug": "bld475",
+  "sub": "상업·작업·전환 주거 / res-urban-shophouse",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.74,
+  "dist": 12.6,
+  "ly": 1.5,
+  "ids": [
+   "model:ew3d-bld-res-urban-shophouse-003-v1"
+  ]
+ },
+ {
+  "slug": "bld476",
+  "sub": "독립·소규모 주거 / res-urban-detached",
+  "kind": "town building",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.58,
+  "dist": 10,
+  "ly": 1.03,
+  "ids": [
+   "model:ew3d-bld-res-urban-detached-002-v1"
+  ]
+ }
+]

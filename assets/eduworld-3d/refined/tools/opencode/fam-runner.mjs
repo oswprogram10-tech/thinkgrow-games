@@ -7,7 +7,8 @@ const S = process.env.OC_WORK || '/tmp/oc-work', GAME = process.env.GAME_REPO ||
 const R = GAME + '/assets/eduworld-3d/refined', T = R + '/tools', APP = (process.env.APP_REPO || '/home/user/school-class-allinone-platform') + '/experiments/eduworld-3d-prototype/';
 const fams = JSON.parse(readFileSync(process.argv[2], 'utf8')), slots = +process.argv[3] || 5, JOB_MAX = 120 * 60e3;
 const log = (m) => { const l = new Date().toISOString().slice(11, 19) + ' ' + m; console.log(l); appendFileSync(S + '/oc/runner.log', l + '\n'); };
-const { assetRow } = await import(T + '/build.mjs');
+const { assetRow, buildingRow } = await import(T + '/build.mjs');
+const BLD = process.env.TEMPLATE === 'buildings';
 const glbInfo = (p) => { const b = readFileSync(p), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); let pts = 0; for (const m of j.meshes) for (const q of m.primitives) pts += j.accessors[q.attributes.POSITION].count; return { kb: Math.round(b.length / 1024), pts, tex: (j.textures || []).length }; };
 function runOnce(prompt, dir, slug) {
   const env = { ...process.env, OPENCODE_CONFIG: S + '/oc/opencode.json', XDG_DATA_HOME: S + '/oc/data/' + slug, OPENCODE_DISABLE_CLAUDE_CODE: '1' };
@@ -23,14 +24,14 @@ function runOnce(prompt, dir, slug) {
 }
 async function job(fam, slot) {
   const dir = S + '/oc/runs/' + fam.slug; mkdirSync(dir, { recursive: true });
-  const rows = fam.ids.map((id) => assetRow(id));
-  writeFileSync(dir + '/list.tsv', rows.map((r) => [r.id, r.short, r.path, r.name, r.w, r.d, r.h].join('\t')).join('\n') + '\n');
+  const rows = fam.ids.map((id) => (BLD ? buildingRow(id) : assetRow(id)));
+  writeFileSync(dir + '/list.tsv', rows.map((r) => [r.id, r.short, r.path, r.name, r.w, r.d, r.h, ...(BLD ? [JSON.stringify(r.entrance)] : [])].join('\t')).join('\n') + '\n');
   for (const r of rows) { const o = S + '/refine/orig-bld/' + r.short + '.glb'; if (!existsSync(o)) copyFileSync(APP + r.path, o); }
-  const dist = fam.dist ?? Math.max(2.4, +(fam.h * 2.6).toFixed(1)), ly = fam.ly ?? +(fam.h * 0.5).toFixed(2), PROPS = process.env.TEMPLATE === 'props';
+  const dist = fam.dist ?? Math.max(2.4, +(fam.h * 2.6).toFixed(1)), ly = fam.ly ?? +(fam.h * 0.5).toFixed(2), PROPS = process.env.TEMPLATE === 'props' || BLD;
   const sample = []; const seen = new Set(); for (const r of rows) { const sp = PROPS ? r.short : r.name.split('·')[0].trim(); if (!seen.has(sp)) { seen.add(sp); sample.push(r); } if (sample.length >= 6) break; }
   try { execFileSync('node', ['ev.cjs', dir + '/orig.png', ...sample.map((r) => `${PROPS ? r.name.replace(/[@=]/g, ' ') : r.name.split('·')[0].trim()}@${dist}@${ly}=orig-bld/${r.short}.glb`)], { cwd: S + '/refine', timeout: 240e3 }); } catch (e) { log(fam.slug + ' original render failed'); }
   const vars = { count: rows.length, sub: fam.sub, kind: fam.kind, dir, S, T, R, slug: fam.slug, pts: fam.pts, kb: fam.kb, dist, ly };
-  const prompt = readFileSync(S + (PROPS ? '/oc/template-props.md' : '/oc/template-family.md'), 'utf8').replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k]);
+  const prompt = readFileSync(S + (BLD ? '/oc/template-buildings.md' : PROPS ? '/oc/template-props.md' : '/oc/template-family.md'), 'utf8').replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k]);
   writeFileSync(dir + '/task.md', prompt);
   log(`start ${fam.slug} ${fam.sub} x${rows.length} (slot ${slot})`); const t0 = Date.now();
   let code = await runOnce(prompt, dir, fam.slug);
@@ -41,7 +42,7 @@ async function job(fam, slot) {
   const per = []; let ok = 0;
   for (const r of rows) {
     let line = '', info = null, good = false;
-    try { line = execFileSync('node', ['build.mjs', '--asset', r.id], { cwd: T, timeout: 300e3 }).toString().trim(); info = glbInfo(R + '/' + r.path.split('/').pop()); good = info.pts <= fam.pts && info.kb <= fam.kb && info.tex <= 6; } catch (e) { line = String(e.stdout || e.message).slice(0, 300); }
+    try { line = execFileSync('node', ['build.mjs', BLD ? '--building' : '--asset', r.id], { cwd: T, timeout: 300e3 }).toString().trim(); info = glbInfo(R + '/' + r.path.split('/').pop()); good = info.pts <= fam.pts && info.kb <= fam.kb && info.tex <= 6; } catch (e) { line = String(e.stdout || e.message).slice(0, 300); }
     per.push({ short: r.short, good, line, ...info }); if (good) ok++;
   }
   const result = { slug: fam.slug, sub: fam.sub, code, mins: Math.round((Date.now() - t0) / 60e3), ok: ok === rows.length && existsSync(dir + '/cmp.png'), built: ok, of: rows.length, per };

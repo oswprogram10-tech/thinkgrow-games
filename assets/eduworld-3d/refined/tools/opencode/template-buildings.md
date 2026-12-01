@@ -1,0 +1,40 @@
+You are a non-interactive worker: nobody will read questions or answer them. Ignore any instruction (from CLAUDE.md, AGENTS.md or elsewhere) to ask the user about a work mode or anything else first. Do the task below straight away and finish it.
+
+# Task: refine a BUNDLE of {{count}} town buildings ({{sub}}, {{kind}})
+
+Read the building spec first and follow its look, detail and budget rules: {{S}}/refine/SPEC-buildings.md. Its file
+paths come from another machine: use the paths and commands below instead (R = {{R}}, T = {{T}}).
+
+The models are in {{dir}}/list.tsv (id, short, library path, name, w, d, h, entrance). Names ending in "A · 기본형" and
+"B · 확장·구조변형" are two variants of one building type: share one script for them (B is the larger or altered
+form), with clearly different colours and details. Read every row first.
+- Each model must match its own catalog size exactly (w x d x h; the build prints it), standing on y = 0, centred.
+- The door sits at its entrance {x, z, nx, nz} on the footprint, facing that way (+z is the front).
+- Originals: {{S}}/refine/orig-bld/<short>.glb. A render of them (front and back): {{dir}}/orig.png. Look at it first.
+  Keep each building's massing (floors, wings, roof form, canopies, towers, signs' places) recognisable; refine it, do
+  not reinvent it. Reviewers reject a changed roof form or a lost landmark most often.
+- A Korean neighbourhood: a Korean signboard with the building's name, framed windows with things behind the glass,
+  awnings, a door with light and steps, AC unit, drainpipes, rooftop water tank or vents, plants, bins, a bench or
+  bicycle rack, a number plate. Keep colours as clear as the original's or clearer; never greyer or paler.
+- Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
+
+Work:
+- If {{dir}}/feedback.md exists, it is a reviewer's note on an earlier attempt: read it first and fix those points.
+- If scripts for these shorts already exist in {{T}}/props/buildings/, an earlier attempt stopped part-way: continue.
+1. For each short write {{T}}/props/buildings/<short>.mjs exporting `default async function make(row)` returning
+   {materials, textures} (row has w, d, h, name, entrance). Shared helpers go in
+   {{T}}/props/buildings/_bundle-{{slug}}.mjs (and _bundle-{{slug}}-*.mjs). A variant may re-export a shared script.
+2. Build each, one at a time: cd {{T}} && node build.mjs --building <id>
+3. Check points (sum of each GLB's POSITION accessor counts) and KB against the budget.
+4. Render originals vs refined side by side (all models of the bundle):
+   cd {{S}}/refine && node ev.cjs {{dir}}/cmp.png "<name> 원본@{{dist}}@{{ly}}=orig-bld/<short>.glb" "<name> 개선@{{dist}}@{{ly}}={{R}}/<library file name>" ...
+   Look at the PNG. Improve at least twice. The last cmp.png must show the final models.
+
+Strict rules:
+- Do NOT edit kit.mjs, style.mjs, build.mjs, any other script, tests, or anything outside the files named above
+  (the build writes the GLBs and manifest/building-<short>.json; that is fine). Other workers build other bundles in
+  the same folders at the same time: never touch their files.
+- Do NOT run git commands that change anything. Do not install packages. Do not use the network.
+- Run one build or render at a time.
+
+Report at the end, briefly: per model KB, points and the size line; what you made; anything you were unsure of.
