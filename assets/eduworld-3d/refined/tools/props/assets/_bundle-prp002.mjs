@@ -66,7 +66,7 @@ function room(index) {
   // The emergency room's original floor is deliberately offset: its bed makes the overall width 3.728 m.
   const surface = (m, x, y, z, w, h, d) => roundedBox(m, x, y, z, w, h, d, 0.014, { seg: 1, res: 0.48, uv: 0.65 });
   surface(M.floor, ox, 0.05, 0, 3.6, 0.1, 3);
-  surface(M.wall, ox, 0.875, -1.45, 3.6, 1.55, 0.1);
+  surface(M.wall, ox, 0.875, -1.449, 3.6, 1.55, 0.098);
   surface(M.wall, ox - 1.75, 0.875, 0, 0.1, 1.55, 3);
   surface(M.wall, ox + 1.75, 0.875, -0.75, 0.1, 1.55, 1.5);
   bx(M.sand, ox, 0.158, -1.389, 3.39, 0.105, 0.018);
@@ -76,7 +76,7 @@ function room(index) {
   bx(M.mint, ox - 1.693, 0.99, 0.02, 0.014, 0.035, 2.78);
   bx(M.mint, ox + 1.693, 0.99, -0.75, 0.014, 0.035, 1.28);
   print(index, ox + 0.89, 1.4, -1.392, 1.17, 0.26);
-  print(index, ox + 0.89, 1.4, -1.502, 1.17, 0.26, '-z');
+  print(index, ox + 0.89, 1.4, -1.499, 1.17, 0.26, '-z');
   print(10, ox - 1.693, 1.31, 0.87, 0.42, 0.20, '+x');
   // Wall-mounted pump dispenser, with its drip tray and small inspection sticker.
   rb(M.ivory, ox - 1.65, 0.81, 0.87, 0.085, 0.23, 0.16, 0.025);
@@ -291,6 +291,17 @@ export default async function make(row) {
   } else endoscopy();
   const points = allParts().reduce((s, p) => s + p.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: ${points} points exceeds 6000`);
+  // Check actual exported coordinates, including decals, rather than only the kit's solid-part boxes.
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const part of allParts()) for (let i = 0; i < part.positions.length; i++) {
+    min[i % 3] = Math.min(min[i % 3], part.positions[i]);
+    max[i % 3] = Math.max(max[i % 3], part.positions[i]);
+  }
+  const expected = [row.w, row.h, row.d];
+  if (expected.some((v, k) => Math.abs(max[k] - min[k] - v) > 1e-7)
+    || Math.abs(min[1]) > 1e-7 || Math.abs(min[0] + max[0]) > 1e-7 || Math.abs(min[2] + max[2]) > 1e-7) {
+    throw new Error(`${row.short}: exact centered catalog bounds failed: ${JSON.stringify({ min, max })}`);
+  }
   console.log(`${row.short}: ${points} points, 6 shared textures`);
   return {
     materials: [
