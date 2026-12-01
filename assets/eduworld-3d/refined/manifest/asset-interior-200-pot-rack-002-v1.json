@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-pot-rack-002-v1": {
+  "file": "ew3d-interior-200-pot-rack-002-v1.glb",
+  "refines": "f785806ca48e926ff66e8bd1702e51902b328335d41448fae61967d5d8e03df5",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/150-pot-rack/ew3d-interior-200-pot-rack-002-v1.glb"
+ }
+}

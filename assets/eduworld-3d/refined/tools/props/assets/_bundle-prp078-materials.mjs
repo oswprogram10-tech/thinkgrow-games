@@ -74,7 +74,7 @@ async function printedAtlas() {
 let sharedTextures;
 export async function materialsFor(look) {
   sharedTextures ??= Promise.all([
-    woodTexture({ base: [255, 255, 255], grain: WOODS.oak.grain }, { size: 256, seed: 78, marks: false }),
+    woodTexture({ base: [255, 255, 255], grain: WOODS.oak.grain * 0.45 }, { size: 256, seed: 78, marks: false }),
     paintTexture([255, 255, 255], { size: 128, seed: 78, chips: 1 }),
     metalTexture([255, 255, 255], { size: 128, seed: 78 }),
     fabricTexture([255, 255, 255], { size: 128, seed: 78 }),

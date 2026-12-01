@@ -7,11 +7,16 @@ const FRAME_TONE = [92, 118, 124];
 const WOOD_TONE = [161, 116, 70];
 
 async function softFinish(base, seed, grain = false) {
+  // Source vertex colours are linear; PNG/JPEG base-colour texels are sRGB encoded.
+  const encoded = base.map((c) => {
+    const linear = c / 255;
+    return 255 * (linear <= 0.0031308 ? linear * 12.92 : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055);
+  });
   return texture(256, (u, v) => {
     const grainLine = grain ? Math.sin((v + fbm(u, v, 5, seed) * 0.025) * Math.PI * 2 * 20) * 0.012 : 0;
     const mottling = (fbm(u, v, 7, seed + 3) - 0.5) * 0.022 + (noise(u, v, 96, seed + 11) - 0.5) * 0.012;
     const k = 1 + grainLine + mottling;
-    return base.map((c) => c * k);
+    return encoded.map((c) => c * k);
   }, { quality: 88 });
 }
 
@@ -81,7 +86,7 @@ function tableProps(row, w, d, h, kind) {
 
   // A flush inset menu mark on the top and a small identification plaque on the post.
   decal(LABEL, -w * 0.25, h + 0.0002, d * 0.22, 0.19, 0.065, 'up');
-  for (const sx of [-1, 1]) screw(METAL, sx * Math.min(w * 0.34, 0.27), h - 0.031, d / 2 - 0.001, 0.005, 0.003);
+  for (const sx of [-1, 1]) screw(METAL, sx * Math.min(w * 0.34, 0.27), h - 0.031, d / 2 - 0.0015, 0.005, 0.003);
 
   if (kind === 'pedestal') {
     cylinder(FRAME, 0, 0.052, 0, 0.116, 0.104, { axis: 'y', seg: 24, bevel: 0.012, res: 0.18 });
@@ -133,10 +138,8 @@ function smallTray(materials, x, y, z, w, d, accentMaterial, divisions = true) {
   roundedBox(BODY, x, y + 0.014, z, w, 0.024, d, 0.008, { seg: 1, res: 0.45, uv: 0.28 });
   box(LINER, x, y + 0.027, z, w - 0.018, 0.006, d - 0.018, { uv: 0.28 });
   for (const sx of [-1, 1]) box(BODY, x + sx * (w / 2 - 0.009), y + 0.034, z, 0.009, 0.014, d - 0.018);
-  for (const sz of [-1, 1]) box(BODY, x, y + 0.034, z + sz * (d / 2 - 0.009), w - 0.018, 0.014, 0.009);
   if (divisions) {
     box(accentMaterial, x, y + 0.035, z, 0.009, 0.011, d - 0.028);
-    box(accentMaterial, x + w * 0.18, y + 0.035, z, 0.009, 0.011, d - 0.028);
   }
 }
 

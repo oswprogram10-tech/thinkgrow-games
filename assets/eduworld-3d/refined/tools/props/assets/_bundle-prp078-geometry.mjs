@@ -8,9 +8,9 @@ export const tube = (m, x, y, z, r, len, axis = 'y', seg = 6) => cylinder(m, x, 
 export function verticalWood(x, y, z, w, h, d) {
   const p = soft(M.WOOD, x, y, z, w, h, d, 0.004, 0.42);
   for (let i = 0; i < p.positions.length / 3; i++) {
-    // The wood recipe's grain follows its v axis; put v along the upright to get subtle vertical grain.
-    p.uvs[2 * i] = (Math.abs(p.normals[3 * i]) > Math.abs(p.normals[3 * i + 2]) ? p.positions[3 * i + 2] : p.positions[3 * i]) / 0.8;
-    p.uvs[2 * i + 1] = p.positions[3 * i + 1] / 0.8;
+    // The wood recipe's grain follows its u axis; carry the grain upward along the upright boards.
+    p.uvs[2 * i] = p.positions[3 * i + 1] / 0.8;
+    p.uvs[2 * i + 1] = (Math.abs(p.normals[3 * i]) > Math.abs(p.normals[3 * i + 2]) ? p.positions[3 * i + 2] : p.positions[3 * i]) / 0.8;
   }
   return p;
 }

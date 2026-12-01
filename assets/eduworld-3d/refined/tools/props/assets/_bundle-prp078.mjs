@@ -75,7 +75,7 @@ function pickupShelf({ w: W, d: D, h: H }, look) {
     const low = boardYs[r] + t, high = boardYs[r + 1];
     verticalWood(0, (low + high) / 2, -D / 2 + t / 2, W - 2 * t, high - low, t);
     // Small rear assembly screws stay inside the catalog footprint.
-    for (const x of [-W / 2 + 0.09, W / 2 - 0.09]) screw(x, low + 0.022, -D / 2 + 0.0009, '-z');
+    for (const x of [-W / 2 + 0.09, W / 2 - 0.09]) screw(x, low + 0.022, -D / 2 + 0.0018, '-z');
   }
   boardYs.forEach((y) => {
     for (let c = 0; c < n; c++) {
@@ -86,7 +86,7 @@ function pickupShelf({ w: W, d: D, h: H }, look) {
   });
 
   for (const x of uprights) for (const y of [0.11, pitch + 0.1, 2 * pitch + 0.1, H - 0.09]) {
-    screw(x, y, zFront - 0.0015);
+    screw(x, y, zFront - 0.0017);
   }
   // A modest hanging pickup sign fits entirely within the original upper opening.
   soft(M.PAPER, 0, H - 0.091, zFront - 0.014, 0.32, 0.075, 0.012, 0.007);
@@ -104,7 +104,7 @@ function pickupShelf({ w: W, d: D, h: H }, look) {
 
     // Keep the wide variants airy like the originals: every cubby still has a number tag,
     // while a curated handful carries the heavier takeaway display pieces.
-    const decorate = n === 3 ? (r * n + c) % 3 === 0 : n === 4 ? (r * n + c) % 4 === 0 : true;
+    const decorate = n === 3 ? (r * n + c) % 3 === 0 : n === 4 ? (r * n + c) % 6 === 0 : true;
     if (!decorate) continue;
 
     const style = (r + c) % 4;

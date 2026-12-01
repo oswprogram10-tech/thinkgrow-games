@@ -13,7 +13,7 @@ const PANEL = { bakery001: [121, 152, 163], bakery003: [171, 128, 146], bakery00
   buffet001: [121, 152, 163], buffet003: [171, 128, 146], buffet002: [136, 152, 100] };
 
 const soft = (m, x, y, z, w, h, d, r = 0.008, opts = {}) =>
-  roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 0.22, uv: 0.35, ...opts });
+  roundedBox(m, x, y, z, w, h, d, r, { seg: 1, uv: 0.35, ...opts, res: Math.max(0.42, opts.res ?? 0.42) });
 const trim = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d);
 
 function keyOf(short) {
@@ -22,9 +22,9 @@ function keyOf(short) {
 }
 
 function pull(m, x, y, z, length = 0.11) {
-  cylinder(m, x, y, z, 0.007, length, { axis: 'y', seg: 8, bevel: 0.002, res: 0.1 });
+  soft(m, x, y, z, 0.015, length, 0.014, 0.006, { res: 0.44 });
   for (const dy of [-length / 2 + 0.009, length / 2 - 0.009])
-    cylinder(m, x, y + dy, z, 0.012, 0.012, { axis: 'y', seg: 8, bevel: 0.002, res: 0.1 });
+    cylinder(m, x, y + dy, z, 0.009, 0.01, { axis: 'y', seg: 6, bevel: 0.002, res: 0.1 });
 }
 
 function feet(m, W, D) {
@@ -35,7 +35,7 @@ function feet(m, W, D) {
 }
 
 function fasteners(m, x, y, z, spread = 0.055) {
-  for (const dx of [-spread, spread]) cylinder(m, x + dx, y, z, 0.005, 0.006, { axis: 'z', seg: 8, res: 0.1 });
+  for (const dx of [-spread, spread]) cylinder(m, x + dx, y, z, 0.005, 0.006, { axis: 'z', seg: 6, res: 0.1 });
 }
 
 function bakery(row, key, M) {
@@ -55,13 +55,13 @@ function bakery(row, key, M) {
     const x = -span / 2 + doorW / 2 + i * (doorW + gap);
     soft(M.panel, x, 0.285, D / 2 - 0.018, doorW, 0.45, 0.035, 0.008, { res: 0.18 });
     if (i) trim(M.accent, x - doorW / 2 - gap / 2, 0.285, D / 2 - 0.039, 0.005, 0.43, 0.004);
-    pull(M.metal, x + doorW * 0.25, 0.29, D / 2 + 0.004, 0.105);
-    fasteners(M.metal, x, 0.09, D / 2 + 0.001, Math.min(0.052, doorW * 0.24));
+    pull(M.metal, x + doorW * 0.25, 0.29, D / 2 - 0.012, 0.105);
+    fasteners(M.metal, x, 0.09, D / 2 - 0.0035, Math.min(0.052, doorW * 0.24));
     // Paired hinge leaves on the front stile give the cabinet a believable working edge.
     for (const y of [0.15, 0.42])
-      soft(M.metal, x - doorW * 0.40, y, D / 2 + 0.002, 0.026, 0.042, 0.006, 0.003, { res: 0.3 });
+      soft(M.metal, x - doorW * 0.40, y, D / 2 - 0.0035, 0.026, 0.042, 0.006, 0.003, { res: 0.3 });
   }
-  trim(M.accent, 0, 0.052, D / 2 + 0.001, W - 0.13, 0.018, 0.006);
+  trim(M.accent, 0, 0.052, D / 2 - 0.0035, W - 0.13, 0.018, 0.006);
   decal(M.label, 0, topY, D / 2 + 0.004, Math.min(0.40, W * 0.30), 0.042, '+z');
 
   // The original's open-front display: blue solid side cheeks, pale opaque glass back
@@ -82,7 +82,7 @@ function bakery(row, key, M) {
 
   // Warm fresh loaves, little iced cakes and fruit sit on each shelf (not floating).
   const loaf = (x, y, z, s = 1) => {
-    cylinder(M.bread, x, y, z, 0.023 * s, 0.105 * s, { axis: 'x', seg: 10, bevel: 0.008 * s, res: 0.12 });
+    cylinder(M.bread, x, y, z, 0.023 * s, 0.105 * s, { axis: 'x', seg: 7, bevel: 0.008 * s, res: 0.12 });
     for (const dx of [-0.022, 0.012]) trim(M.crumb, x + dx * s, y + 0.018 * s, z + 0.012 * s, 0.004 * s, 0.003 * s, 0.022 * s);
   };
   const cake = (x, y, z, s = 1) => {
@@ -123,12 +123,12 @@ function buffet(row, key, M) {
     const x = -span / 2 + doorW / 2 + i * (doorW + gap);
     soft(M.panel, x, 0.425, D / 2 - 0.018, doorW, 0.72, 0.035, 0.008, { res: 0.18 });
     if (i) trim(M.accent, x - doorW / 2 - gap / 2, 0.425, D / 2 - 0.039, 0.005, 0.69, 0.004);
-    pull(M.metal, x + doorW * 0.24, 0.43, D / 2 + 0.004, 0.12);
-    fasteners(M.metal, x, 0.105, D / 2 + 0.001, Math.min(0.055, doorW * 0.23));
+    pull(M.metal, x + doorW * 0.24, 0.43, D / 2 - 0.012, 0.12);
+    fasteners(M.metal, x, 0.105, D / 2 - 0.0035, Math.min(0.055, doorW * 0.23));
     for (const y of [0.18, 0.69])
-      soft(M.metal, x - doorW * 0.40, y, D / 2 + 0.002, 0.028, 0.052, 0.006, 0.003, { res: 0.3 });
+      soft(M.metal, x - doorW * 0.40, y, D / 2 - 0.0035, 0.028, 0.052, 0.006, 0.003, { res: 0.3 });
   }
-  trim(M.accent, 0, 0.052, D / 2 + 0.001, W - 0.13, 0.022, 0.006);
+  trim(M.accent, 0, 0.052, D / 2 - 0.0035, W - 0.13, 0.022, 0.006);
 
   // The original's two-post, horizontal sneeze-guard shelf is retained as a solid
   // pale blue-grey opaque pane. Stainless foot collars keep the supports grounded.
@@ -147,10 +147,10 @@ function buffet(row, key, M) {
     soft(M.cream, sx, topY + 0.037, z, sw - 0.035, 0.012, stationD - 0.035, 0.009, { res: 0.24 });
     const fy = topY + 0.054;
     if (i === 0) {
-      for (let k = -1; k <= 1; k++) cylinder(M.fresh, sx + k * 0.045, fy, z, 0.025, 0.018, { axis: 'y', seg: 9, bevel: 0.004, res: 0.2 });
+      for (let k = -1; k <= 1; k++) cylinder(M.fresh, sx + k * 0.045, fy, z, 0.025, 0.018, { axis: 'y', seg: 6, bevel: 0.004, res: 0.2 });
       for (const dx of [-0.045, 0.045]) soft(M.vegetable, sx + dx, fy + 0.012, z + 0.025, 0.026, 0.018, 0.022, 0.008, { res: 0.3 });
     } else if (i === 1) {
-      cylinder(M.food, sx, fy + 0.004, z, 0.075, 0.024, { axis: 'y', seg: 12, bevel: 0.005, res: 0.2 });
+      cylinder(M.food, sx, fy + 0.004, z, 0.075, 0.024, { axis: 'y', seg: 8, bevel: 0.005, res: 0.2 });
       for (const dx of [-0.037, 0.037]) cylinder(M.vegetable, sx + dx, fy + 0.019, z + 0.012, 0.012, 0.008, { axis: 'y', seg: 8, res: 0.2 });
     } else {
       for (let k = -1; k <= 1; k++) soft(M.food, sx + k * 0.052, fy + 0.007, z, 0.048, 0.025, 0.065, 0.014, { res: 0.25 });
@@ -159,7 +159,7 @@ function buffet(row, key, M) {
   }
 
   // Neatly stacked side plates, serving tongs, and a little Korean menu card.
-  for (let i = 0; i < 4; i++) cylinder(M.cream, -W * 0.40, topY + topH / 2 + 0.008 + i * 0.007, D * 0.22, 0.061, 0.007, { axis: 'y', seg: 14, bevel: 0.002, res: 0.2 });
+  for (let i = 0; i < 4; i++) cylinder(M.cream, -W * 0.40, topY + topH / 2 + 0.008 + i * 0.007, D * 0.22, 0.061, 0.007, { axis: 'y', seg: 8, bevel: 0.002, res: 0.2 });
   soft(M.metal, -W * 0.34, topY + topH + 0.016, D * 0.22, 0.12, 0.009, 0.018, 0.004, { res: 0.3 });
   soft(M.frame, W * 0.40, topY + 0.088, D * 0.27, 0.14, 0.17, 0.025, 0.007, { res: 0.15 });
   soft(M.metal, W * 0.40, topY + 0.012, D * 0.27, 0.018, 0.03, 0.018, 0.005, { res: 0.3 });
