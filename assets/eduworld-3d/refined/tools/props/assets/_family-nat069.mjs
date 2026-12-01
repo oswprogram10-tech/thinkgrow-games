@@ -29,7 +29,7 @@ function mesh(material, positions, normals, uvs, indices) {
 }
 
 // Smooth, subtly lobed closed ellipsoids, not alpha foliage cards.
-function lobe(mat, c, r, phase = 0, seg = 10, rings = 7, lobing = .075) {
+function lobe(mat, c, r, phase = 0, seg = 9, rings = 6, lobing = .095) {
   const P = [], N = [], U = [], I = [];
   for (let j = 0; j <= rings; j++) {
     const t = Math.PI * j / rings, st = Math.sin(t), ct = Math.cos(t);
@@ -154,21 +154,26 @@ export default async function make(row) {
 
   const clumps = [], ringCount = s.ring + (mature ? 2 : 0), offset = s.phase + rand(-.16, .16);
   for (let i = 0; i < ringCount; i++) {
-    const a = offset + i * TAU / ringCount + rand(-.11, .11), uneven = split ? Math.cos(a + .5) * .045 : 0;
-    const radius = rand(.276, .314) * (mature ? 1.07 : 1), x = Math.cos(a) * radius + (split ? .025 : 0), z = Math.sin(a) * radius;
-    const y = .665 + s.lift + rand(-.045, .045) + uneven - (mature ? .020 : 0);
-    const c = [x, y, z], r = [s.rx * rand(.9, 1.09), s.ry * rand(.92, 1.08), s.rz * rand(.92, 1.08)];
+    const a = offset + i * TAU / ringCount + rand(-.11, .11), uneven = split ? Math.cos(a + .5) * .053 : 0;
+    const radius = rand(.276, .314) * (mature ? 1.07 : 1), x = Math.cos(a) * radius + (split ? (Math.cos(a) < 0 ? -.027 : .045) : 0), z = Math.sin(a) * radius;
+    const y = .665 + s.lift + rand(-.045, .045) + uneven - (mature ? .020 : 0) + (split ? .025 : 0);
+    const c = [x, y, z], r = [s.rx * rand(.9, 1.09), s.ry * rand(.92, 1.08) * (split ? .94 : 1), s.rz * rand(.92, 1.08)];
     clumps.push({ c, r, a });
     const anchor = heads[split && x > 0 ? 1 : 0];
     const elbow = mix(anchor, c, .55); elbow[1] -= .025;
     branch([mix(fork, anchor, .48), anchor, elbow, [x, y + .012, z]], [.011, .009, .0055, .0025], 0, 6);
     lobe(i % 4 === 0 ? 1 : 2, c, r, a);
+    if (i % 2 === 0) {
+      const shoulder = add(c, [Math.cos(a + .9) * r[0] * .67, r[1] * .27, Math.sin(a + .9) * r[2] * .67]);
+      lobe(3, shoulder, mul(r, .59), a + .8, 7, 4, .07);
+    }
   }
   // Overlapping central/top lobes make a full crown with a scalloped, rounded silhouette.
-  lobe(2, [split ? -.080 : 0, .723 + s.lift, -.015], [split ? .205 : .243, .173, .228], offset);
-  for (let i = 0; i < s.top; i++) {
-    const a = offset + i * TAU / s.top + .36, c = [Math.cos(a) * .145, .835 + rand(-.025, .020), Math.sin(a) * .139];
-    if (split) { c[0] += .027; c[1] += c[0] < 0 ? .025 : -.023; }
+  lobe(2, [split ? -.095 : 0, (split ? .788 : .723) + s.lift, split ? -.085 : -.015], split ? [.152, .128, .153] : [.243, .173, .228], offset);
+  const topCount = s.top - (split ? 1 : 0);
+  for (let i = 0; i < topCount; i++) {
+    const a = offset + i * TAU / topCount + .36, c = [Math.cos(a) * (split ? .196 : .145), .835 + rand(-.025, .020), Math.sin(a) * (split ? .175 : .139)];
+    if (split) { c[0] += .027; c[1] += c[0] < 0 ? .033 : -.032; }
     const r = [s.rx * .90, s.ry * .88, s.rz * .90];
     lobe(i % 3 === 0 ? 2 : 3, c, r, a); clumps.push({ c, r, a });
   }
@@ -195,13 +200,14 @@ export default async function make(row) {
   for (let i = 0; i < clumps.length; i++) {
     const { c, r, a } = clumps[i], radial = norm([Math.cos(a), rand(.1, .35), Math.sin(a)]);
     const at = add(c, [radial[0] * r[0] * .77, r[1] * .36, radial[2] * r[2] * .77]);
-    spray(at, [Math.cos(a + 1.18), .26, Math.sin(a + 1.18)], rand(.82, .98));
+    spray(at, [Math.cos(a + 1.18), .36, Math.sin(a + 1.18)], rand(.93, 1.08));
     if (i % 3 === 0) spray(add(c, [r[0] * .26, r[1] * .91, -.025]), [Math.cos(a + 1), .16, Math.sin(a + 1)], .82);
   }
 
-  function fruit(c, a, index) {
+  function fruit(c, a) {
     const top = add(c, [0, .043, 0]);
-    branch([top, add(c, [.002, .008, .002])], [.0014, .001], 0, 4);
+    if (s.fruit === 'cone') branch([add(c, [0, -.029, 0]), add(c, [0, .010, 0])], [.0016, .0012], 0, 4);
+    else branch([top, add(c, [.002, .008, .002])], [.0014, .001], 0, 4);
     if (s.fruit === 'burr') {
       lobe(5, c, [.030, .031, .030], a, 9, 6, .04);
       // Short blunt bracts suggest a chestnut burr without a costly spiky sphere.
@@ -233,8 +239,9 @@ export default async function make(row) {
   }
   // Fruit is attached to peripheral foliage, distributed around front and rear.
   for (let i = 0; i < Math.min(ringCount, s.fruit === 'wings' ? 6 : 7); i++) {
-    const { c, r, a } = clumps[i], point = add(c, [Math.cos(a) * r[0] * .87, -r[1] * .69, Math.sin(a) * r[2] * .87]);
-    fruit(point, a, i);
+    const { c, r, a } = clumps[i], outside = s.fruit === 'cone' ? 1.01 : .87;
+    const point = add(c, [Math.cos(a) * r[0] * outside, -r[1] * (s.fruit === 'cone' ? .15 : .69), Math.sin(a) * r[2] * outside]);
+    fruit(point, a);
   }
 
   // Exact catalogue envelope, centred in x/z and grounded at zero; inverse-transpose normals.
