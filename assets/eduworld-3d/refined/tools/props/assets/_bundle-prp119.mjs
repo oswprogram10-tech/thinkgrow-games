@@ -32,7 +32,7 @@ function makeClay(m) {
 function clothStitches(mat, x, y, z, width) {
   for (let i = 0; i < 15; i++) {
     const xx = x - width / 2 + 0.014 + i * (width - 0.028) / 14;
-    roundedBox(mat, xx, y, z, 0.006, 0.0013, 0.0008, 0.0003, tiny);
+    tube(mat, [[xx - 0.003, y, z], [xx + 0.003, y, z]], 0.00065, { sides: 4, steps: 1 });
   }
 }
 function makeFabric(m) {
