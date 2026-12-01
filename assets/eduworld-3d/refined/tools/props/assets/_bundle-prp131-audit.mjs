@@ -27,7 +27,7 @@ function glb(path) {
 
 async function audit() {
   for (const row of rows) {
-    const { data, json } = glb(OUTPUT + '/ew3d-' + row.short + '.glb');
+    const { data, json, bin } = glb(OUTPUT + '/ew3d-' + row.short + '.glb');
     const primitives = json.meshes.flatMap(mesh => mesh.primitives);
     const points = primitives.reduce((sum, p) => sum + json.accessors[p.attributes.POSITION].count, 0);
     const textures = json.textures?.length || 0;
@@ -41,6 +41,30 @@ async function audit() {
     // Accepted bench worktops include flush, non-volume decals at catalog height.
     if (size.some((v, i) => Math.abs(v - target[i]) > 1e-6) || Math.abs(min[1]) > 1e-6 || Math.abs(min[0] + max[0]) > 1e-6 || Math.abs(min[2] + max[2]) > 1e-6) throw Error('Wrong size/centering: ' + row.short);
     if (points > 6000 || data.length > 300000 || textures > 6) throw Error('Budget exceeded: ' + row.short);
+    if (json.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw Error('Transparent material: ' + row.short);
+    for (const image of json.images || []) {
+      const view = json.bufferViews[image.bufferView];
+      const imageData = data.subarray(bin + view.byteOffset, bin + view.byteOffset + view.byteLength);
+      const metadata = await sharp(imageData).metadata();
+      if (metadata.width > 512 || metadata.height > 512) throw Error('Oversize texture: ' + row.short);
+    }
+    // Read each original separately; do not assume sibling variants share colors.
+    const original = glb(REFINE + '/orig-bld/' + row.short + '.glb');
+    const sourceColors = [];
+    for (const mesh of original.json.meshes) for (const primitive of mesh.primitives) {
+      if (primitive.attributes.COLOR_0 === undefined) continue;
+      const a = original.json.accessors[primitive.attributes.COLOR_0], v = original.json.bufferViews[a.bufferView];
+      if (a.componentType !== 5126 || a.type !== 'VEC4') throw Error('Unexpected original color encoding');
+      for (let i = 0; i < a.count; i++) {
+        const offset = original.bin + (v.byteOffset || 0) + (a.byteOffset || 0) + i * (v.byteStride || 16);
+        sourceColors.push([0, 1, 2, 3].map(k => original.data.readFloatLE(offset + k * 4)));
+      }
+    }
+    for (const material of json.materials) {
+      if (!/^Original (ivory|variant drawer|blue-grey)/.test(material.name)) continue;
+      const factor = material.pbrMetallicRoughness.baseColorFactor;
+      if (!sourceColors.some(c => c.every((v, k) => Math.abs(v - factor[k]) < 1e-7))) throw Error('Source color changed: ' + row.short + ': ' + material.name);
+    }
     const hash = createHash('sha256').update(data).digest('hex');
     if (BENCH_HASHES[row.short] && hash !== BENCH_HASHES[row.short]) throw Error('Accepted bench changed: ' + row.short);
     console.log(JSON.stringify({ short: row.short, kb: +(data.length / 1024).toFixed(2), bytes: data.length, points, textures, size, floor: min[1], acceptedBenchUnchanged: BENCH_HASHES[row.short] ? true : undefined }));

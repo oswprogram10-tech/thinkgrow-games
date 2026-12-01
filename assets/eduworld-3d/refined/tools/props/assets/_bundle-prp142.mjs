@@ -20,8 +20,11 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
 
 function polygon(material, vertices, tile, normal) {
-  const n = normal || unit(cross(vec(vertices[0], vertices[1]), vec(vertices[0], vertices[2])));
-  const uv = tile ? [[0, 1], [1, 1], [1, 0], [0, 0]].map(([u, v]) => [(tile[0] + u * tile[2]) / 512, (tile[1] + v * tile[3]) / 512]).flat() : vertices.flatMap(v => [v[2], v[1]]);
+  const winding = unit(cross(vec(vertices[0], vertices[1]), vec(vertices[0], vertices[2])));
+  const n = normal || winding;
+  let uvPairs = tile ? [[0, 1], [1, 1], [1, 0], [0, 0]].map(([u, v]) => [(tile[0] + u * tile[2]) / 512, (tile[1] + v * tile[3]) / 512]) : vertices.map(v => [v[2], v[1]]);
+  if (winding.reduce((s, v, k) => s + v * n[k], 0) < 0) { vertices = [...vertices].reverse(); uvPairs.reverse(); }
+  const uv = uvPairs.flat();
   const p = { material, positions: vertices.flat(), normals: vertices.flatMap(() => n), uvs: uv, indices: vertices.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2] };
   p.box = { min: [0, 1, 2].map(k => Math.min(...vertices.map(v => v[k])) - 0.0001), max: [0, 1, 2].map(k => Math.max(...vertices.map(v => v[k])) + 0.0001) };
   p.decal = Boolean(tile);
@@ -36,7 +39,8 @@ function sticker(material, tile, x, y, z, w, h, facing) {
 function beam(material, a, b, diameter = 0.022) {
   const d = vec(a, b), length = Math.hypot(...d), middle = a.map((v, k) => (v + b[k]) / 2);
   const p = cylinder(material, 0, 0, 0, diameter / 2, length, { axis: 'y', seg: 6, res: 10 });
-  return transform(p, { rotX: Math.acos(d[1] / length) * 180 / Math.PI, rotY: Math.atan2(d[0], d[2]) * 180 / Math.PI, move: middle });
+  transform(p, { rotX: Math.acos(d[1] / length) * 180 / Math.PI });
+  return transform(p, { rotY: Math.atan2(d[0], d[2]) * 180 / Math.PI, move: middle });
 }
 // Ear clipping keeps wheel wells genuinely open and avoids overlapping boxes.
 function triangulate(P) {
@@ -75,7 +79,7 @@ function extrude(material, width, profile, bevel = 0.012) {
   for (let r = 0; r < 3; r++) for (let i = 0; i < profile.length; i++) {
     const j = (i + 1) % profile.length;
     const v = [[rings[r][0], rings[r][1][i][1], rings[r][1][i][0]], [rings[r][0], rings[r][1][j][1], rings[r][1][j][0]], [rings[r + 1][0], rings[r + 1][1][j][1], rings[r + 1][1][j][0]], [rings[r + 1][0], rings[r + 1][1][i][1], rings[r + 1][1][i][0]]];
-    if (direction < 0) v.reverse();
+    if (direction > 0) v.reverse();
     polygon(material, v);
   }
 }
@@ -89,10 +93,10 @@ function tyre(x, y, z, radius, width) {
       const a = Math.PI * 2 * i / seg, sn = Math.sin(a), co = Math.cos(a);
       p.positions.push(x + xx, y + co * r, z + sn * r);
       p.normals.push(...(edge ? [n, 0, 0] : unit([ring === 1 || ring === 4 ? n * 0.7 : 0, co, sn])));
-      p.uvs.push(i / seg * 4, (xx / width + 0.5));
+      p.uvs.push(i / seg, (320 + 192 * (xx / width + 0.5)) / 512);
     }
   });
-  for (let r = 0; r < profile.length - 1; r++) for (let i = 0; i < seg; i++) { const a = r * (seg + 1) + i, b = a + seg + 1; p.indices.push(a, b, a + 1, a + 1, b, b + 1); }
+  for (let r = 0; r < profile.length - 1; r++) for (let i = 0; i < seg; i++) { const a = r * (seg + 1) + i, b = a + seg + 1; p.indices.push(a, a + 1, b, a + 1, b + 1, b); }
   p.box = { min: [x - width / 2, y - radius, z - radius], max: [x + width / 2, y + radius, z + radius] };
   allParts().push(p);
 }
@@ -106,7 +110,7 @@ async function textures() {
     <text x="128" y="211" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="37" fill="#364b54">12가 1420</text>
     <circle cx="17" cy="199" r="3" fill="#8c999a"/><circle cx="239" cy="199" r="3" fill="#8c999a"/>
     <rect x="256" width="256" height="160" fill="#fff"/>
-    <g transform="translate(384 80)" fill="none" stroke="#829094"><circle r="69" stroke-width="4"/><circle r="52" stroke-width="2"/><circle r="15" stroke-width="4"/>
+    <g transform="translate(384 80) scale(1.6 1)" fill="none" stroke="#829094"><circle r="69" stroke-width="4"/><circle r="52" stroke-width="2"/><circle r="15" stroke-width="4"/>
       ${Array.from({ length: 5 }, (_, i) => `<g transform="rotate(${i * 72})"><path d="M-7 -25L-14 -48Q0 -57 14 -48L7 -25Z" fill="#a2aca8" stroke-width="2"/><circle cx="0" cy="-22" r="3" fill="#6b8085"/></g>`).join('')}
     </g>
     <rect x="256" y="160" width="256" height="80" rx="10" fill="#677b80"/>
@@ -217,10 +221,10 @@ export default async function make(row) {
     for (const s of [-1, 1]) {
       const x = s * (BW * 0.32), lm = rear ? M.tail : M.head;
       roundedBox(lm, x, lampY, z + sign * 0.055, 0.17, 0.09, 0.025, 0.014, small);
-      sticker(lm, tiles.lens, x, lampY, z + sign * 0.06755, 0.147, 0.066, rear ? '+z' : '-z');
+      sticker(lm, tiles.lens, x, lampY, z + sign * 0.06755, 0.147, 0.066, rear ? '+z' : '-z').decal = false;
     }
     sticker(M.plate, tiles.plate, 0, bumperY + 0.001, z + sign * 0.0605, 0.285, 0.087, rear ? '+z' : '-z');
-    if (!rear) sticker(M.grille, tiles.grille, 0, lampY, z - 0.068, 0.36, 0.086, '-z');
+    if (!rear) sticker(M.grille, tiles.grille, 0, lampY, z - 0.068, 0.36, 0.086, '-z').decal = false;
   }
   // Fine shut lines on the bonnet and rear deck, with a small touring badge.
   const hoodY = z => top - 0.15 + ((z - nose) / (L * 0.12)) * 0.15;
@@ -254,15 +258,16 @@ export default async function make(row) {
     p.normals = p.normals.flatMap((_, i) => i % 3 ? [] : unit(p.normals.slice(i, i + 3).map((v, k) => v / scale[k])));
     p.box = { min: [0, 1, 2].map(k => Math.min(...p.positions.filter((_, i) => i % 3 === k))), max: [0, 1, 2].map(k => Math.max(...p.positions.filter((_, i) => i % 3 === k))) };
   }
-  const color = key => [...c[key], 1];
+  const color = (key, factor = 1) => [...c[key].map(v => v * factor), 1];
+  const coat = 1 / Math.pow(PALETTE.white[0] / 255, 2.2);
   return {
     materials: [
-      { name: 'Original body enamel', color: color('body'), texture: 0 },
-      { name: 'Original blue charcoal tyre rubber', color: color('tyre'), texture: 0 },
-      { name: 'Original grey roof rack and bumpers', color: color('frame'), texture: 1 },
-      { name: 'Original ivory wheel hubs', color: color('hub'), texture: 1 },
-      { name: 'Original blue opaque glass', color: color('glass'), texture: 2 },
-      { name: 'Original ivory door handles', color: color('handle'), texture: 1 },
+      { name: 'Original body enamel', color: color('body', coat), texture: 0 },
+      { name: 'Original blue charcoal tyre rubber', color: color('tyre', 1.05), texture: 2 },
+      { name: 'Original grey roof rack and bumpers', color: color('frame', coat), texture: 1 },
+      { name: 'Original ivory wheel hubs', color: color('hub', coat), texture: 1 },
+      { name: 'Original blue opaque glass', color: color('glass', 1.06), texture: 2 },
+      { name: 'Original ivory door handles', color: color('handle', coat), texture: 1 },
       { name: 'Original warm headlamps', color: color('head'), texture: 2 },
       { name: 'Original red tail lamps', color: color('tail'), texture: 2 },
       { name: 'Recessed panel gaps and window seals', color: [0.11697, 0.18447, 0.22697, 1] },
@@ -272,6 +277,6 @@ export default async function make(row) {
       { name: 'Ivory hub stamped spokes and lug nuts', color: color('hub'), texture: 2 },
     ],
     textures: await textures(),
-    bake: { strength: 0.22, far: 0.16 },
+    bake: { strength: 0.16, far: 0.14 },
   };
 }
