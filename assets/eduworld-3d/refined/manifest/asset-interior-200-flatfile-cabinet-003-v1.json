@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-flatfile-cabinet-003-v1": {
+  "file": "ew3d-interior-200-flatfile-cabinet-003-v1.glb",
+  "refines": "b0e3e6e84ab73e87bfcf3b878ef5f3d99aa9d0138a9a1d6bc85df3c4a449d3e9",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/102-flatfile-cabinet/ew3d-interior-200-flatfile-cabinet-003-v1.glb"
+ }
+}
