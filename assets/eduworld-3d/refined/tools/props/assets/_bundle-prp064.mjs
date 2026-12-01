@@ -146,15 +146,18 @@ export async function makeDryingRack(row) {
   const thickness = 0.045;
   const sideT = 0.038;
   const backT = 0.018;
-  const wood = 0, dark = 1, metal = 2, label = 3, art = 4;
+  const wood = 0, dark = 1, metal = 2, label = 3, art = 4, rubber = 8;
 
   box(dark, 0, H / 2, -D / 2 + backT / 2, W - 2 * sideT, H, backT, { uv: 0.9 });
   for (const sx of [-1, 1]) {
     box(dark, sx * (W / 2 - sideT / 2), H / 2, 0, sideT, H, D, { uv: 0.9 });
   }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    roundedBox(rubber, sx * (W / 2 - sideT / 2), 0.009, sz * (D / 2 - 0.05), sideT - 0.004, 0.018, 0.075, 0.006, { seg: 1, res: 1 });
+  }
 
   const pitch = (H - thickness) / (shelves - 1);
-  const artHeight = Math.min(0.078, pitch - thickness - 0.01);
+  const artHeight = Math.min(0.12, pitch - thickness - 0.012);
   const artTiers = new Set([2, Math.floor(shelves / 2), shelves - 3]);
   for (let i = 0; i < shelves; i++) {
     const y = i * pitch;
@@ -176,7 +179,7 @@ export async function makeDryingRack(row) {
     if (artTiers.has(i) && i < shelves - 1) {
       const top = y + thickness;
       const paperZ = -D / 2 + backT + 0.004;
-      const paperW = Math.min(0.12, W * 0.15);
+      const paperW = Math.min(0.2, W * 0.2);
       for (const side of [-1, 1]) {
         const x = side * paperW * 0.56;
         const paperBottom = top + 0.004;
@@ -194,8 +197,8 @@ export async function makeDryingRack(row) {
   for (let i = 0; i < potColours.length; i++) {
     const x = (i - 1) * 0.045;
     const potMat = 5 + i;
-    cylinder(potMat, x, potBase + 0.018, D / 2 - 0.11, 0.014, 0.036, { axis: 'y', seg: 8, res: 0.1, bevel: 0.002 });
-    cylinder(2, x, potBase + 0.037, D / 2 - 0.11, 0.015, 0.006, { axis: 'y', seg: 8, res: 0.1, bevel: 0.001 });
+    cylinder(potMat, x, potBase + 0.02, D / 2 - 0.11, 0.018, 0.04, { axis: 'y', seg: 8, res: 0.1, bevel: 0.002 });
+    cylinder(2, x, potBase + 0.042, D / 2 - 0.11, 0.019, 0.006, { axis: 'y', seg: 8, res: 0.1, bevel: 0.001 });
   }
 
   const textures = await commonTextures(null);
@@ -204,6 +207,7 @@ export async function makeDryingRack(row) {
       material('Original ivory wood shelves', 0), material('Original warm frame', 1), material('Brackets and fasteners', 2),
       material('Korean rack label', 3), material('Children artwork samples', 4),
       ...potColours.map((colour, i) => ({ name: `Watercolour pot ${i + 1}`, color: [...colour.map((v) => v / 255), 1] })),
+      { name: 'Rubber floor glides', color: [0.22, 0.23, 0.23, 1] },
     ],
     textures: [textures.wood, textures.darkWood, textures.metal, textures.label, textures.art],
     bake: { strength: 0.24, far: 0.18 },
