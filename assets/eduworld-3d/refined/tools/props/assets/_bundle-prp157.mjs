@@ -10,7 +10,7 @@ const C = {
 const rgb = (v) => [...v.map((n) => n / 255), 1];
 const cube = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d);
 const soft = (m, x, y, z, w, h, d, r = 0.012) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 0.42, uv: 0.35 });
-const post = (m, x, y, z, w, h, d) => soft(m, x, y, z, w, h, d, Math.min(0.012, w / 3, h / 3, d / 3));
+const post = (m, x, y, z, w, h, d) => cube(m, x, y, z, w, h, d);
 
 const PATCH = {
   carrier: [0.02, 0.04, 0.48, 0.42], safe: [0.51, 0.04, 0.47, 0.42],
@@ -167,7 +167,7 @@ function tractor(row, bodyColor, suffix) {
   // Opaque pale-blue glass matches the source's glass part, not the body colour.
   soft(MAT.glass, 0, glassY, cabFront + 0.018, 0.56, glassH - 0.05, 0.014, 0.006);
   soft(MAT.glass, 0, glassY, cabBack - 0.018, 0.56, glassH - 0.05, 0.014, 0.006);
-  for (const s of [-1, 1]) soft(MAT.glass, s * 0.365, glassY, cabMid, 0.014, glassH - 0.05, cabBack - cabFront - 0.13, 0.006);
+  for (const s of [-1, 1]) soft(MAT.glass, s * 0.365, glassY, cabMid, 0.014, glassH - 0.05, Math.abs(cabBack - cabFront) - 0.13, 0.006);
   // Door latches and lower seams remain small and body-adjacent.
   for (const s of [-1, 1]) {
     post(MAT.ivory, s * 0.405, 0.89, cabMid + 0.08, 0.035, 0.03, 0.09);
@@ -194,7 +194,7 @@ function tractor(row, bodyColor, suffix) {
     soft(MAT.steel, x, 0.235, d / 2 - tineLength / 2, 0.047, 0.055, tineLength, 0.012);
     post(MAT.steel, x, 0.275, tineStart + 0.025, 0.075, 0.035, 0.09);
   }
-  label('safe', 0, 0.41, -d / 2 - 0.002, 0.27, 0.07, '-z');
+  label('safe', 0, 0.41, -d / 2 + 0.002, 0.27, 0.07, '-z');
 }
 
 export default async function make(row) {
