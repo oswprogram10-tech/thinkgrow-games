@@ -2,6 +2,8 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp127';
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -60,7 +62,7 @@ function source(row) {
   console.log(JSON.stringify({ source: row.short, bytes: bytes.length, materials: json.materials, nodes: json.nodes, primitives }));
 }
 
-function final(row, strict) {
+async function final(row, strict) {
   const path = join(OUTPUT, basename(row.path));
   if (!existsSync(path)) { console.log(JSON.stringify({ short: row.short, missing: true })); return false; }
   const { bytes, json, accessor } = parse(path);
@@ -72,11 +74,31 @@ function final(row, strict) {
   const expected = [row.w, row.d, row.h];
   const exact = actual.every((n, k) => Math.abs(n - expected[k]) < 0.000001) && Math.abs(min[1]) < 0.000001 && Math.abs(min[0] + max[0]) < 0.000001 && Math.abs(min[2] + max[2]) < 0.000001;
   const textureCount = json.textures?.length || 0;
-  const pass = points <= 6000 && bytes.length <= 300000 && textureCount <= 6 && exact;
-  console.log(JSON.stringify({ short: row.short, bytes: bytes.length, KB: +(bytes.length / 1024).toFixed(2), points, textures: textureCount, size: actual.map(n => +n.toFixed(7)), catalog: expected, min, max, exact, pass, sizeLine: `${actual.map(n => n.toFixed(3)).join(' x ')} (catalog ${expected.join(' x ')}), floor at ${min[1].toFixed(3)}` }));
+  const textureSizes = [], textureHashes = [];
+  for (const image of json.images || []) {
+    const view = json.bufferViews[image.bufferView], data = bytes.subarray(28 + bytes.readUInt32LE(12) + (view.byteOffset || 0), 28 + bytes.readUInt32LE(12) + (view.byteOffset || 0) + view.byteLength);
+    const meta = await sharp(data).metadata();
+    textureSizes.push([meta.width, meta.height]);
+    textureHashes.push(createHash('sha256').update(data).digest('hex').slice(0, 12));
+  }
+  let reversedTriangles = 0, invalid = 0;
+  for (const p of primitives) {
+    const pos = accessor(p.attributes.POSITION), normals = accessor(p.attributes.NORMAL), indices = accessor(p.indices).flat();
+    for (const n of [...pos, ...normals]) if (!n.every(Number.isFinite)) invalid++;
+    for (let i = 0; i < indices.length; i += 3) {
+      const ids = indices.slice(i, i + 3), a = pos[ids[0]], b = pos[ids[1]], c = pos[ids[2]];
+      if (!a || !b || !c) { invalid++; continue; }
+      const u = b.map((n, k) => n - a[k]), v = c.map((n, k) => n - a[k]);
+      const cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const dot = cross.reduce((sum, n, k) => sum + n * ids.reduce((s, id) => s + normals[id][k], 0), 0);
+      if (dot < -1e-12) reversedTriangles++;
+    }
+  }
+  const pass = points <= 6000 && bytes.length <= 300000 && textureCount <= 6 && exact && textureSizes.every(s => s.every(n => n <= 512)) && invalid === 0 && reversedTriangles === 0;
+  console.log(JSON.stringify({ short: row.short, bytes: bytes.length, KB: +(bytes.length / 1024).toFixed(2), points, textures: textureCount, textureSizes, textureHashes, reversedTriangles, invalid, size: actual.map(n => +n.toFixed(7)), catalog: expected, min, max, exact, pass, sizeLine: `${actual.map(n => n.toFixed(3)).join(' x ')} (catalog ${expected.join(' x ')}), floor at ${min[1].toFixed(3)}` }));
   if (strict && !pass) process.exitCode = 1;
   return pass;
 }
 
 if (process.argv.includes('--sources')) rows.forEach(source);
-else rows.forEach(row => final(row, process.argv.includes('--strict')));
+else for (const row of rows) await final(row, process.argv.includes('--strict'));

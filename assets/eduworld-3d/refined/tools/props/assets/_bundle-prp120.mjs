@@ -240,7 +240,7 @@ async function bottle() {
     { text: '약초 음료', size: 23, color: hex(shade(C.bottleGreen, .80)) },
   ], { width: 320, height: 140, paper: hex(C.ivory), border: hex(C.bottleGreen), radius: 10, out: [160, 72] });
   decal(PRINT, 0, .145, .0778, .088, .084, '+z');
-  roundedBox(DARK, 0, .244, .0774, .052, .003, .002, .0008, { seg: 1, res: 1, uv: .2 });
+  roundedBox(DARK, 0, .244, .0770, .052, .003, .002, .0008, { seg: 1, res: 1, uv: .2 });
   const textures = [await finish(C.bottleGreen, 151), await finish(C.ivory, 152), label];
   return {
     materials: [
@@ -283,7 +283,7 @@ async function cloth() {
   roundedBox(PINK, 0, .130, 0, .3614, .260, .27136, .065, { seg: 3, res: .045, uv: .28 });
   roundedBox(PINK, 0, .257, 0, .215, .026, .135, .025, { seg: 2, res: .03, uv: .24 });
   // Ivory ribbon wraps around the front/back and peeks over both side folds.
-  for (const sx of [-1, 1]) roundedBox(IVORY, sx * .19128, .202, 0, .02116, .146, .050, .004, { seg: 1, res: 1, uv: .18 });
+  for (const sx of [-1, 1]) roundedBox(IVORY, sx * .19127, .202, 0, .02116, .146, .050, .004, { seg: 1, res: 1, uv: .18 });
   for (const sz of [-1, 1]) roundedBox(IVORY, 0, .202, sz * .149315, .024, .146, .02727, .004, { seg: 1, res: 1, uv: .18 });
   const frontA = roundedBox(IVORY, -.032, .202, .138, .022, .132, .006, .003, { seg: 1, res: 1, uv: .15 });
   transform(frontA, { rotZ: -13, about: [-.032, .202, .138] });
