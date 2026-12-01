@@ -3,7 +3,7 @@ import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit
 import { surfaces, MAT as M, PATCH } from './_bundle-prp145-surfaces.mjs';
 
 const small = { seg: 1, res: 8, uv: 0.3 };
-const soft = (m, x, y, z, w, h, d, r = 0.008, seg = 1) => roundedBox(m, x, y, z, w, h, d, r, { ...small, seg });
+const soft = (m, x, y, z, w, h, d, r = 0.008, seg = 1) => roundedBox(m, x, y, z, w, h, d, r, { ...small, seg: Math.max(w, h, d) < 0.5 ? 1 : seg });
 const cyl = (m, x, y, z, r, len, axis = 'y', seg = 12, bevel = 0) => cylinder(m, x, y, z, r, len, { axis, seg, bevel, res: 8, uv: 0.3 });
 
 function atlasUV(part, key) {
@@ -44,7 +44,15 @@ function weldPaintedParts() {
       if (!known.has(key)) { known.set(key, P.length / 3); P.push(...p); N.push(...n); U.push(...part.uvs.slice(i * 2, i * 2 + 2)); }
       map.push(known.get(key));
     }
-    part.positions = P; part.normals = N; part.uvs = U; part.indices = part.indices.map(i => map[i]);
+    const I = [];
+    for (let j = 0; j < part.indices.length; j += 3) {
+      const ids = part.indices.slice(j, j + 3).map(i => map[i]);
+      const [a, b, c] = ids.map(i => P.slice(i * 3, i * 3 + 3));
+      const u = b.map((v, k) => v - a[k]), v = c.map((n, k) => n - a[k]);
+      const area = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+      if (area > 1e-12) I.push(...ids);
+    }
+    part.positions = P; part.normals = N; part.uvs = U; part.indices = I;
   }
 }
 
@@ -200,7 +208,7 @@ function equipment({ top, z0, z1, depth, zc }, water, variant) {
     for (let j = 0; j < variant + 2; j++) {
       const z = 0.8 - j * 0.43;
       cyl(M.metal, 0, 1.6712290945327288, z, 0.10, 0.10, 'y', 16, 0.006);
-      cyl(M.handle, 0, 1.725, z, 0.081, 0.012, 'y', 16, 0.003);
+      cyl(M.handle, 0, 1.725, z, 0.081, 0.012, 'y', 12);
       soft(M.metal, 0, 1.743, z, 0.09, 0.021, 0.018, 0.006);
       print('fill', 0.28, top + 0.003, z, 0.20, 0.075);
     }
