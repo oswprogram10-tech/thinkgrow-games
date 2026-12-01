@@ -1,5 +1,5 @@
 // Five evergreen oaks/chinquapins, each with its own crown, foliage and branch seed.
-// Geometry is solid and opaque; the three small textures are shared by all 15 trees.
+// Geometry is solid and opaque; the four small textures are shared by all 15 trees.
 import { allParts, texture, fbm } from '../../kit.mjs';
 import { PALETTE, WOODS, drawing } from '../../style.mjs';
 
@@ -19,9 +19,9 @@ function random(seed) {
 }
 
 const SPECIES = {
-  myrsinifolia: { name: '가시나무', green: [0.40, 0.79, 0.39], ring: 7, upper: 5, phase: 0.18, crownY: 0.675, crownH: 0.224, crownW: 0.225, topY: 0.832, leaf: 0.074, narrow: 0.255, teeth: 0, lean: -0.017, bark: 0.08, fruit: 0.015 },
+  myrsinifolia: { name: '가시나무', green: [0.35, 0.74, 0.44], ring: 7, upper: 5, phase: 0.18, crownY: 0.675, crownH: 0.224, crownW: 0.225, topY: 0.832, leaf: 0.074, narrow: 0.255, teeth: 0, lean: -0.017, bark: 0.08, fruit: 0.015 },
   salicina: { name: '참가시나무', green: [0.52, 0.85, 0.34], ring: 7, upper: 4, phase: 0.59, crownY: 0.676, crownH: 0.252, crownW: 0.205, topY: 0.844, leaf: 0.090, narrow: 0.22, teeth: 0.035, lean: 0.025, bark: 0.16, fruit: 0.017 },
-  acuta: { name: '붉가시나무', green: [0.36, 0.72, 0.32], ring: 6, upper: 5, phase: 0.04, crownY: 0.667, crownH: 0.236, crownW: 0.247, topY: 0.835, leaf: 0.078, narrow: 0.42, teeth: 0, lean: -0.028, bark: 0.36, fruit: 0.021 },
+  acuta: { name: '붉가시나무', green: [0.34, 0.69, 0.28], ring: 6, upper: 5, phase: 0.04, crownY: 0.667, crownH: 0.236, crownW: 0.247, topY: 0.835, leaf: 0.078, narrow: 0.42, teeth: 0, lean: -0.028, bark: 0.36, fruit: 0.021 },
   glauca: { name: '종가시나무', green: [0.39, 0.82, 0.46], ring: 8, upper: 4, phase: 0.31, crownY: 0.682, crownH: 0.223, crownW: 0.224, topY: 0.840, leaf: 0.062, narrow: 0.38, teeth: 0.045, lean: 0.014, bark: 0.05, fruit: 0.016 },
   sieboldii: { name: '구실잣밤나무', green: [0.58, 0.82, 0.30], ring: 8, upper: 5, phase: 0.47, crownY: 0.676, crownH: 0.207, crownW: 0.244, topY: 0.825, leaf: 0.088, narrow: 0.31, teeth: 0.08, lean: 0.035, bark: 0.21, fruit: 0.019 },
 };
@@ -41,10 +41,10 @@ async function textures() {
     const column = Math.floor(u * 8), row = Math.floor(v * 8);
     const x = ((u * 8 + (row % 2) * 0.5) % 1 - 0.5) * 2;
     const y = ((v * 8 + (column % 3) * 0.19) % 1 - 0.5) * 2;
-    const leaf = x * x / 0.52 + y * y / 0.92;
-    const edge = leaf < 1 && leaf > 0.75 ? -0.025 : leaf < 0.75 ? 0.025 : 0;
-    const vein = leaf < 0.78 && Math.abs(x + y * 0.15) < 0.026 ? 0.035 : 0;
-    return mul(PALETTE.sage, 0.99 + (fbm(u, v, 8, 707) - 0.5) * 0.095 + edge + vein);
+    const leaf = Math.abs(x + y * 0.13) / (0.61 * Math.pow(Math.max(0, Math.sin((y + 1) * Math.PI / 2)), 1.3) + 0.001);
+    const edge = leaf < 1 && leaf > 0.82 ? -0.012 : leaf < 0.82 ? 0.018 : 0;
+    const vein = leaf < 0.78 && Math.abs(x + y * 0.15) < 0.026 ? 0.025 : 0;
+    return mul(PALETTE.sage, 0.99 + (fbm(u, v, 8, 707) - 0.5) * 0.10 + edge + vein);
   });
   const leafBase = PALETTE.sage;
   const veins = [];
@@ -53,7 +53,14 @@ async function textures() {
     veins.push(`<path d="M64 ${y + 17} Q${48 - i} ${y + 8} ${37 - Math.sin(i) * 7} ${y - 4} M64 ${y + 17} Q${80 + i} ${y + 8} ${91 + Math.sin(i) * 7} ${y - 4}"/>`);
   }
   const leaf = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="${rgb(leafBase)}"/><path d="M0 0H64V128H0Z" fill="${rgb(mul(leafBase, 0.96))}"/><g stroke="${rgb(mul(leafBase, 0.84))}" stroke-width="1.25" fill="none">${veins.join('')}</g><path d="M64 126 Q62 68 64 3" fill="none" stroke="${rgb(mix(leafBase, PALETTE.butter, 0.24))}" stroke-width="2.4"/></svg>`, 128, 128);
-  sharedTextures = [bark, canopy, leaf];
+  const cupBase = mix(WOODS.walnut.base, PALETTE.brass, 0.35);
+  const cup = await texture(128, (u, v) => {
+    const row = Math.floor(v * 7), x = ((u * 10 + (row % 2) * 0.5) % 1 - 0.5) * 2, y = (v * 7) % 1;
+    const arc = Math.abs(Math.hypot(x * 0.78, (y - 0.06) * 1.1) - 0.83);
+    const edge = arc < 0.075 ? -0.16 : 0;
+    return mul(cupBase, 0.98 + edge + y * 0.075 + (fbm(u, v, 16, 717) - 0.5) * 0.05);
+  });
+  sharedTextures = [bark, canopy, leaf, cup];
   return sharedTextures;
 }
 
@@ -84,7 +91,7 @@ function lobe(material, center, radii, phase, lobing = 0.045, seg = 12, rings = 
     const v = j / rings, lat = Math.PI * v, sy = Math.cos(lat), sr = Math.sin(lat);
     for (let i = 0; i <= seg; i++) {
       const u = i / seg, a = TAU * u;
-      const f = 1 + lobing * Math.sin(a * 3 + phase) * sr * sr + 0.025 * Math.sin(a * 5 - phase) * sr;
+      const f = (0.95 + 0.05 * sy) * (1 + lobing * Math.sin(a * 3 + phase) * sr * sr + 0.025 * Math.sin(a * 5 - phase) * sr);
       const direction = [sr * Math.cos(a), sy, sr * Math.sin(a)];
       p.push(...center.map((c, k) => c + radii[k] * direction[k] * (k === 1 ? 1 : f)));
       n.push(...unit(direction.map((q, k) => q / radii[k])));
@@ -126,7 +133,7 @@ function branch(material, path, radii, seg = 8, phase = 0) {
 // A pointed, folded, thick leaf with an actual outline; both sides are opaque.
 function leaf(material, origin, direction, normal, length, width, teeth) {
   const axis = unit(direction), side = unit(cross(axis, normal)), face = unit(cross(side, axis));
-  const outline = [[0, 0], [-0.65, 0.20], [-1, 0.46], [-0.92, 0.70], [-0.53, 0.88], [0, 1], [0.53, 0.88], [0.92, 0.70], [1, 0.46], [0.65, 0.20]];
+  const outline = [[0, 0], [-0.65, 0.20], [-1, 0.46], ...(teeth ? [[-0.78, 0.57]] : []), [-0.92, 0.70], [-0.53, 0.88], [0, 1], [0.53, 0.88], [0.92, 0.70], ...(teeth ? [[0.78, 0.57]] : []), [1, 0.46], [0.65, 0.20]];
   const p = [], uv = [], ids = [];
   for (const back of [false, true]) {
     const center = add(origin, add(scale(axis, length * 0.48), scale(face, back ? -length * 0.015 : length * 0.085)));
@@ -147,7 +154,7 @@ function leaf(material, origin, direction, normal, length, width, teeth) {
 }
 
 function acorn(origin, size, phase, chestnut = false) {
-  // Main nut, scalloped cup rim, crown dimple, short woody stalk.
+  // Main nut, scalloped cup rim and short woody stalk.
   lobe(6, origin, [size * 0.73, size, size * 0.73], phase, 0, 8, 5);
   const cup = add(origin, [0, size * 0.45, 0]);
   lobe(7, cup, [size * 0.86, size * 0.42, size * 0.86], phase, chestnut ? 0.12 : 0.065, 10, 4);
@@ -186,13 +193,13 @@ export default async function make(row) {
     { name: `${s.name} / folded veined leaves`, texture: 2, color: tint(mul(green, [1.08, 1.04, 1.02])) },
     { name: `${s.name} / young tips`, texture: 2, color: tint(newLeaf) },
     { name: 'Warm acorn kernel', color: tint(mul(mix(PALETTE.brass, PALETTE.clay, chestnut ? 0.58 : 0.28), 0.65)) },
-    { name: 'Overlapping woody cup scales', texture: 0, color: tint(mul(PALETTE.sand, 0.64)) },
+    { name: 'Overlapping woody cup scales', texture: 3, color: tint(mul(PALETTE.sand, 0.76)) },
   ];
 
   const trunkR = broad ? 0.041 : split ? 0.033 : 0.032;
   const lean = s.lean + (split ? -0.044 : 0);
-  const forkY = split ? 0.245 : 0.392;
-  const hub = [lean, forkY, -0.006];
+  const forkY = split ? 0.167 : 0.392;
+  const hub = [lean, forkY, split ? 0.075 : -0.006];
   branch(0, [[0, 0.006, 0], [lean * 0.16, 0.075, 0], [lean * 0.50, forkY * 0.65, 0.008], hub], [trunkR * 1.6, trunkR, trunkR * 0.85, trunkR * 0.70], 10, s.phase);
   // Low buttress roots stop at the floor, with no decorative ground geometry.
   for (let i = 0; i < 6; i++) {
@@ -200,24 +207,28 @@ export default async function make(row) {
     branch(0, [[0, 0.070, 0], [Math.cos(a) * reach * 0.52, 0.025, Math.sin(a) * reach * 0.52], [Math.cos(a) * reach, 0.009, Math.sin(a) * reach]], [trunkR * 0.52, trunkR * 0.31, 0.006], 6, a);
   }
 
-  const crowns = [], arms = split ? [[-0.115, 0.54, 0.035], [0.12, 0.66, -0.045]] : [[lean * 0.6, 0.62, 0]];
+  const crowns = [], arms = split ? [[-0.184, 0.53, 0.10], [0.16, 0.70, 0.06]] : [[lean * 0.6, 0.62, 0]], stems = [];
   for (let i = 0; i < arms.length; i++) {
     const arm = arms[i];
-    branch(0, [hub, [hub[0] * 0.6 + arm[0] * 0.4, forkY + 0.11, arm[2] * 0.4], arm], [trunkR * (i ? 0.68 : 0.82), trunkR * 0.58, trunkR * 0.25], 8, i);
+    const path = [hub, [hub[0] * 0.44 + arm[0] * 0.56, forkY + 0.11, split ? 0.11 : arm[2] * 0.55], arm];
+    stems.push(path);
+    branch(0, path, [trunkR * (i ? 0.68 : 0.82), trunkR * 0.58, trunkR * 0.25], 8, i);
   }
   for (let i = 0; i < s.ring; i++) {
     const a = (i + (rand() - 0.5) * 0.24) * TAU / s.ring + s.phase;
-    const radial = 0.285 + rand() * 0.035 + (broad ? 0.035 : 0);
+    const radial = 0.313 + rand() * 0.035 + (broad ? 0.038 : 0);
     const weight = split ? (Math.cos(a) < 0 ? 1.09 : 0.91) : 1;
     const x = Math.cos(a) * radial * weight + (split ? -0.026 : 0), z = Math.sin(a) * radial;
-    const y = s.crownY + (rand() - 0.5) * 0.071 + (split ? Math.cos(a) * 0.064 : Math.sin(a * 2) * 0.019);
-    const radius = s.crownW * (0.92 + rand() * 0.13);
-    const ry = s.crownH * (0.88 + rand() * 0.12) * (broad ? 0.94 : 1);
+    const y = s.crownY + (rand() - 0.5) * 0.083 + (split ? Math.cos(a) * 0.103 : Math.sin(a * 2) * 0.029);
+    const radius = s.crownW * (0.73 + rand() * 0.23);
+    const ry = s.crownH * (0.72 + rand() * 0.15) * (broad ? 0.94 : 1);
     const rx = radius * (chestnut ? 1.08 : 1), rz = radius * (key === 'salicina' ? 0.89 : 1);
     const center = [x, y, z], radii = [rx, ry, rz];
     crowns.push({ center, radii, phase: a, mat: i % 5 === 0 ? 3 : i % 3 === 0 ? 2 : 1 });
-    const start = arms[split && Math.cos(a) > 0 ? 1 : 0];
-    const junction = [start[0] * 0.7, split ? 0.36 + (i % 2) * 0.07 : 0.37 + (i % 3) * 0.028, start[2] * 0.5];
+    const stem = stems[split && Math.cos(a) > 0 ? 1 : 0];
+    const attachY = split ? 0.33 + (i % 3) * 0.028 : 0.425 + (i % 3) * 0.022;
+    const segment = attachY < stem[1][1] ? 0 : 1;
+    const junction = mix(stem[segment], stem[segment + 1], (attachY - stem[segment][1]) / (stem[segment + 1][1] - stem[segment][1]));
     const elbow = [x * 0.56, y - ry * 0.68, z * 0.56];
     const end = [x, y - ry * 0.12, z];
     branch(0, [junction, elbow, end], [trunkR * (0.49 + rand() * 0.08), trunkR * 0.29, trunkR * 0.11], 7, a);
@@ -230,10 +241,15 @@ export default async function make(row) {
     const a = TAU * i / s.upper + s.phase + 0.36;
     const r = 0.155 + rand() * 0.035;
     const center = [Math.cos(a) * r + (split ? 0.026 : 0), s.topY + (rand() - 0.5) * 0.047 + (split ? Math.cos(a) * 0.047 : 0), Math.sin(a) * r];
-    const radii = [s.crownW * 0.88, s.crownH * 0.84, s.crownW * 0.89];
+    const radii = [s.crownW * 0.75, s.crownH * 0.77, s.crownW * 0.76];
     crowns.push({ center, radii, phase: a + 0.7, mat: i % 3 === 0 ? 2 : 1 });
   }
-  crowns.push({ center: [split ? 0.056 : 0, s.topY + 0.006, 0], radii: [0.207, 0.178, 0.202], phase: 0.8, mat: 2 });
+  crowns.push({ center: [split ? 0.14 : 0, s.topY + (split ? 0.039 : 0.006), split ? -0.065 : 0], radii: [0.163, 0.158, 0.166], phase: 0.8, mat: 2 });
+  // A few attached secondary puffs break up the large, regular crown surfaces.
+  for (let i = 0; i < 3; i++) {
+    const parent = crowns[(i * 3 + 1) % s.ring], a = parent.phase - 0.65;
+    crowns.push({ center: add(parent.center, [Math.cos(a) * 0.09, -0.025 + i * 0.016, Math.sin(a) * 0.09]), radii: [0.115, 0.124, 0.112], phase: a, mat: i % 2 ? 1 : 2 });
+  }
   for (const c of crowns) lobe(c.mat, c.center, c.radii, c.phase, key === 'salicina' ? 0.06 : 0.045);
 
   // Larger silhouette sprays plus smaller face leaves create readable species cues.
@@ -244,20 +260,21 @@ export default async function make(row) {
       const ny = j === 0 ? 0.55 : j === 1 ? 0.12 : 0.23 + rand() * 0.55;
       const n = unit([Math.cos(a), ny, Math.sin(a)]);
       const origin = c.center.map((v, k) => v + c.radii[k] * n[k] * 0.965);
-      const direction = unit([Math.cos(a) * (0.55 + rand() * 0.25), 0.35 + rand() * 0.5, Math.sin(a) * (0.55 + rand() * 0.25)]);
-      const len = s.leaf * (0.76 + rand() * 0.38);
-      leaf(j === 0 && i % 3 === 0 ? 5 : 4, origin, direction, n, len, len * s.narrow, s.teeth);
+      const direction = unit([Math.cos(a) * 0.15 - Math.sin(a) * 0.58, 0.55 + rand() * 0.25, Math.sin(a) * 0.15 + Math.cos(a) * 0.58]);
+      const len = s.leaf * (0.95 + rand() * 0.38);
+      const young = key === 'acuta' ? j === 0 || (i >= s.ring && j === 2) : j === 0 && i % 3 === 0;
+      leaf(young ? 5 : 4, origin, direction, n, len, len * s.narrow, s.teeth);
     }
   }
 
   const fruitCount = broad ? 7 : 6;
   for (let i = 0; i < fruitCount; i++) {
     const c = crowns[Math.floor(i * s.ring / fruitCount)];
-    const a = c.phase + 0.32, loc = add(c.center, [Math.cos(a) * c.radii[0] * 0.79, -c.radii[1] * 0.44, Math.sin(a) * c.radii[2] * 0.79]);
+    const a = c.phase + 0.32, loc = add(c.center, [Math.cos(a) * c.radii[0] * 0.95, -c.radii[1] * 0.46, Math.sin(a) * c.radii[2] * 0.95]);
     const stalkTop = add(loc, [0, 0.038, 0]);
     branch(0, [stalkTop, loc], [0.0035, 0.0024], 5, a);
-    acorn(add(loc, [0, -s.fruit, 0]), s.fruit, a, chestnut);
-    if (chestnut && i % 3 === 0) acorn(add(loc, [s.fruit * 1.1, -s.fruit * 0.80, 0]), s.fruit * 0.77, a + 1, true);
+    acorn(add(loc, [0, -s.fruit * 1.3, 0]), s.fruit * 1.3, a, chestnut);
+    if (chestnut && i % 3 === 0) acorn(add(loc, [s.fruit * 1.4, -s.fruit * 1.04, 0]), s.fruit, a + 1, true);
   }
 
   fit(row, first);
