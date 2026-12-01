@@ -1,6 +1,6 @@
 // The original 5x4 / 4x3 teaching grids and 2 / 4 / 3-door changing cabinets.
 // Front is +z. Only the lower row has trays; care rails leave the front open.
-import { box, roundedBox, cylinder, decal } from '../../kit.mjs';
+import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE } from '../../style.mjs';
 import { M, bundleMaterials } from './_bundle-prp052-materials.mjs';
 
@@ -81,16 +81,16 @@ function teachingShelf({ w: W, d: D, h: H }, modular) {
     print(i, x, shelfY[1] + t / 2, front + 0.0003, Math.min(0.14, tw), 0.024, '+z', true);
     // A few loose oversized learning pieces sit on the liners, visible above the lip.
     if (i % 2 === 0) {
-      box(M.mint, x - tw * 0.18, 0.078, 0.04, 0.045, 0.048, 0.049);
-      cyl(M.butter, x + tw * 0.21, 0.070, 0.025, 0.024, 0.032);
+      rb(M.mint, x - tw * 0.18, 0.084, 0.085, 0.045, 0.060, 0.049, 0.004);
+      cyl(M.butter, x + tw * 0.21, 0.082, 0.072, 0.024, 0.056);
     } else {
-      box(M.peach, x, 0.077, 0.025, 0.070, 0.046, 0.054);
+      rb(M.peach, x, 0.087, 0.081, 0.070, 0.066, 0.054, 0.004);
     }
   }
   print(5, 0, H - t / 2, front + 0.0003, 0.19, 0.029, '+z', true);
 
   // Small, self-contained activities leave the majority of the cubbies open.
-  const base = shelfY[1] + t, z = 0.023;
+  const base = shelfY[1] + t, z = front - 0.095;
   for (const [i, x] of centers.entries()) {
     const boardW = Math.min(pitch - wall - 0.026, 0.19);
     box(M.wood, x, base + 0.007, z, boardW, 0.014, 0.18, { uv: 0.8 });
@@ -128,7 +128,18 @@ function teachingShelf({ w: W, d: D, h: H }, modular) {
     print(i + 3, x, upperBase + 0.084, back + 0.0248, 0.105, 0.105);
     box(M.metal, x, upperBase + 0.135, back + 0.026, 0.023, 0.012, 0.003);
   }
-  print(5, W * 0.30, H * 0.78, back + 0.0002, 0.10, 0.10, '-z');
+  if (modular) {
+    const middleBase = shelfY[2] + t, x = centers[0], cardX = centers[3];
+    box(M.wood, x, middleBase + 0.006, z, 0.155, 0.012, 0.165, { uv: 0.8 });
+    rb(M.mint, x - 0.032, middleBase + 0.034, z, 0.052, 0.044, 0.058, 0.005);
+    cyl(M.peach, x + 0.034, middleBase + 0.034, z, 0.026, 0.044);
+    box(M.wood, cardX, middleBase + 0.006, z, 0.155, 0.012, 0.165, { uv: 0.8 });
+    for (let i = 0; i < 3; i++) box(i % 2 ? M.blue : M.ivory, cardX + i * 0.006,
+      middleBase + 0.017 + i * 0.010, z - i * 0.006, 0.105, 0.010, 0.126);
+    print(4, cardX + 0.012, middleBase + 0.0423, z - 0.012, 0.098, 0.117, 'up');
+  }
+  const backLabelY = (upperBase + shelfY[levels]) / 2;
+  print(5, centers[columns - 2], backLabelY, back + 0.0002, 0.10, 0.10, '-z');
 }
 
 function changingTable({ w: W, d: D, h: H }, doors) {
@@ -184,11 +195,27 @@ function changingTable({ w: W, d: D, h: H }, doors) {
   // Rounded pad, piped edges, webbing restraint, and a separate buckle.
   const px = -0.065 * sx, pz = -0.0065 * sz, pw = 0.62 * sx, pd = 0.49 * sz;
   rb(M.pad, px, Y(0.901), pz, pw, Y(0.042), pd, 0.018, { seg: 2, res: 0.32, uv: 0.35 });
-  for (const side of [-1, 1]) rb(M.binding, px + side * (pw / 2 - 0.008), Y(0.912), pz,
-    0.004, 0.0035, pd - 0.036, 0.0015);
-  for (const end of [-1, 1]) rb(M.binding, px, Y(0.912), pz + end * (pd / 2 - 0.008),
-    pw - 0.036, 0.0035, 0.004, 0.0015);
-  box(M.binding, px, Y(0.923), 0.035 * sz, pw - 0.025, Y(0.003), 0.026 * sz, { uv: 0.15 });
+  for (const side of [-1, 1]) {
+    box(M.binding, px + side * (pw / 2 - 0.022), Y(0.9225), pz,
+      0.003, Y(0.001), pd - 0.046, { uv: 0.15 });
+    rb(M.pad, px + side * (pw / 2 - 0.036 * sx), Y(0.931), pz,
+      0.040 * sx, Y(0.026), pd - 0.048, 0.012);
+  }
+  for (const end of [-1, 1]) box(M.binding, px, Y(0.9225), pz + end * (pd / 2 - 0.022),
+    pw - 0.046, Y(0.001), 0.003, { uv: 0.15 });
+  box(M.binding, px, Y(0.923), 0.035 * sz, pw - 0.120 * sx, Y(0.003), 0.026 * sz, { uv: 0.15 });
+  // Short ribbons follow the two bolster profiles instead of passing through them.
+  for (const side of [-1, 1]) {
+    const cx = px + side * (pw / 2 - 0.036 * sx);
+    const profile = [[-0.024, 0.9245], [-0.020, 0.933], [-0.008, 0.9448], [0.008, 0.9448], [0.020, 0.933], [0.024, 0.9245]];
+    for (let i = 1; i < profile.length; i++) {
+      const [ax, ay] = profile[i - 1], [bx, by] = profile[i];
+      const x = cx + (ax + bx) / 2 * sx, y = Y((ay + by) / 2), z = 0.035 * sz;
+      const dx = (bx - ax) * sx, dy = Y(by - ay);
+      const p = decal(M.binding, x, y, z, Math.hypot(dx, dy), 0.026 * sz, 'up');
+      transform(p, { rotZ: Math.atan2(dy, dx) * 180 / Math.PI, about: [x, y, z] });
+    }
+  }
   rb(M.ink, px + 0.022 * sx, Y(0.927), 0.035 * sz, 0.034 * sx, Y(0.007), 0.035 * sz, 0.003);
   box(M.metal, px + 0.022 * sx, Y(0.931), 0.035 * sz, 0.014 * sx, Y(0.001), 0.021 * sz);
 
@@ -197,6 +224,7 @@ function changingTable({ w: W, d: D, h: H }, doors) {
   rb(M.mint, supplyX, Y(0.904), -0.13 * sz, 0.103 * sx, Y(0.048), 0.136 * sz, 0.010);
   rb(M.ivory, supplyX, Y(0.930), -0.13 * sz, 0.054 * sx, Y(0.005), 0.075 * sz, 0.007);
   print(7, supplyX, Y(0.933), -0.13 * sz, 0.038 * sx, 0.050 * sz, 'up');
+  rb(M.cloth, supplyX, Y(0.945), -0.13 * sz, 0.033 * sx, Y(0.024), 0.009 * sz, 0.004);
   for (let i = 0; i < 3; i++) {
     rb(M.cloth, supplyX, Y(0.888 + i * 0.014), 0.091 * sz,
       0.104 * sx, Y(0.016), 0.141 * sz, 0.006);

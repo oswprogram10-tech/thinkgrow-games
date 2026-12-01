@@ -2,7 +2,9 @@ import { PALETTE, woodTexture, paintTexture, fabricTexture, metalTexture, drawin
 
 const C = PALETTE;
 const css = (c) => `rgb(${c.join(',')})`;
-const tint = (c) => [...c.map((n) => n / 255), 1];
+// The room renderer expects linear material factors; preserve the palette's
+// intended saturation instead of applying its sRGB values as linear light.
+const tint = (c) => [...c.map((n) => n / 255 <= 0.04045 ? n / 255 / 12.92 : ((n / 255 + 0.055) / 1.055) ** 2.4), 1];
 
 export const M = {
   wood: 0, ivory: 1, accent: 2, mint: 3, blue: 4, peach: 5, butter: 6,
@@ -33,7 +35,7 @@ async function printAtlas() {
     <rect width="128" height="128" fill="${paper}"/>
     <rect x="3" y="3" width="122" height="122" rx="10" fill="${paper}" stroke="${css(colors[i % 5])}" stroke-width="3"/>
     ${icons[i]}<rect x="5" y="91" width="118" height="31" rx="5" fill="${paper}" stroke="${css(colors[i % 5])}" stroke-width="2"/>
-    <text x="64" y="113" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${name.length > 6 ? 16 : 20}" fill="${ink}">${name}</text></g>`).join('');
+    <text x="64" y="113" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${i < 5 ? 16 : name.length > 6 ? 16 : 20}" fill="${ink}">${i < 5 ? String(i + 1).padStart(2, '0') + ' ' : ''}${name}</text></g>`).join('');
   const screw = `<g transform="translate(256 384)"><rect width="128" height="128" fill="${css(C.sand)}"/><circle cx="64" cy="64" r="49" fill="${css(C.steel)}"/><circle cx="64" cy="64" r="40" fill="none" stroke="${css(C.warmGrey)}" stroke-width="3"/><path d="M42 64 H86 M64 42V86" stroke="${ink}" stroke-width="8" stroke-linecap="round"/></g>`;
   const spines = `<g transform="translate(384 384)">${['모양', '숫자', '그림', '색깔'].map((name, i) => `<g transform="translate(${i * 32} 0)"><rect width="32" height="128" fill="${css(colors[i])}"/><path d="M3 13H29 M3 115H29" stroke="${paper}" stroke-width="4"/><text x="16" y="43" text-anchor="middle" fill="${ink}" font-family="WenQuanYi Zen Hei" font-size="18">${name[0]}</text><text x="16" y="65" text-anchor="middle" fill="${ink}" font-family="WenQuanYi Zen Hei" font-size="18">${name[1]}</text><rect x="7" y="86" width="18" height="12" rx="2" fill="${paper}"/></g>`).join('')}</g>`;
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${tiles}${screw}${spines}</svg>`, 512, 512);
