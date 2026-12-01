@@ -7,7 +7,10 @@ const M = { wood: 0, oak: 1, paint: 2, cream: 3, metal: 4, dark: 5, peach: 6, bu
   mint: 8, ink: 9, print: 10, cloth: 11, tile: 12, white: 13 };
 const fast = { seg: 1, res: 2, uv: 0.7 };
 const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
-const ratio = (color, base) => [...color.map((v, i) => Math.min(1, v / base[i])), 1];
+// GLTF factors are linear, while the shared texture and palette are sRGB.
+// A direct byte ratio washes the blue/pink/green lacquer out in the room renderer.
+const linear = v => v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4;
+const ratio = (color, base) => [...color.map((v, i) => Math.min(1, linear(v) / linear(base[i]))), 1];
 const painted = (name, color) => ({ name, texture: 1, color: ratio(color, P.ivory) });
 const rects = {
   shop: [0, 0, 512, 88], welcome: [0, 88, 256, 64], kitchen: [256, 88, 256, 64],
@@ -105,7 +108,7 @@ function tube(mat, path, r, sides = 8, ref = [1, 0, 0]) {
     }
     for (let j = 0; j < sides; j++) {
       const a = offset + 1 + j, b = offset + 1 + (j + 1) % sides;
-      indices.push(...(end ? [offset, b, a] : [offset, a, b]));
+      indices.push(...(end ? [offset, a, b] : [offset, b, a]));
     }
   }
   return putPart(mat, positions, normals, uvs, indices);
@@ -156,6 +159,8 @@ function shop(variant) {
     print(i === 0 ? 'toy' : 'tidy', x - cell * 0.045, 0.445, 0.2985, Math.min(0.16, cell * 0.67), 0.045);
     if (i < count - 1) box(M.wood, x + cell / 2, 0.28, 0.015, 0.022, 0.47, 0.47, { uv: 0.7 });
   }
+  const badgeWidth = Math.min(0.25, cell * 0.58);
+  print('market', -0.5 + cell * 0.37, 0.258, 0.2986, badgeWidth, badgeWidth * 112 / 192);
   feet(1, -0.2315, 0.2685);
   rb(M.cream, 0, 0.555, 0.0185, 1.06, 0.050, 0.56, 0.018, { seg: 2, res: 0.55 });
   rb(M.oak, 0, 0.535, 0.019, 1.015, 0.012, 0.53, 0.005);
@@ -254,7 +259,8 @@ function kitchen(variant) {
     rb(M.paint, x, 0.340, 0.232, width - 0.008, 0.576, 0.024, 0.010);
     handle(x, 0.340, 0.244, 0.286, Math.min(0.136, width * 0.62));
     print(i === 0 ? 'dishes' : 'tidy', x, 0.535, 0.2445, Math.min(0.135, width * 0.70), 0.040);
-    for (const y of [0.15, 0.55]) rb(M.metal, x - width / 2 + 0.009, y, 0.247, 0.010, 0.022, 0.006, 0.002);
+    for (const y of [0.15, 0.55]) cylinder(M.metal, x - width / 2 + 0.009, y, 0.247,
+      0.004, 0.022, { axis: 'y', seg: 6, res: 2 });
   }
   sink();
   // Safe rounded bent spout, retaining its central position and original height.
@@ -270,7 +276,7 @@ function kitchen(variant) {
   rb(M.metal, -0.37, 0.555, -0.111 + (burners - 2) * 0.045, 0.108, 0.012, burners * 0.09 + 0.008, 0.012);
   for (let i = 0; i < burners; i++) {
     const z = -0.156 + i * 0.09;
-    cylinder(M.dark, -0.37, 0.564, z, 0.039, 0.006, { seg: 12, res: 2 });
+    cylinder(M.dark, -0.37, 0.564, z, 0.039, 0.006, { seg: 10, res: 2 });
     print('burner', -0.37, 0.5675, z, 0.070, 0.070, 'up');
   }
   rb(M.wood, 0, 0.800, -0.256, 0.930, 0.430, 0.055, 0.013, { seg: 2, res: 0.6 });
@@ -287,6 +293,7 @@ function kitchen(variant) {
     [-0.153, 0.831, -0.207]], 0.006, 6, [0, 1, 0]);
   rb(M.cloth, -0.309, 0.748, -0.173, 0.105, 0.168, 0.012, 0.008);
   for (const x of [-0.347, -0.334]) box(M.mint, x, 0.746, -0.1665, 0.004, 0.150, 0.001);
+  for (const y of [0.673, 0.681]) decal(M.mint, -0.309, y, -0.1663, 0.093, 0.002, '+z');
   rb(M.oak, -0.186, 0.757, -0.174, 0.012, 0.136, 0.012, 0.005);
   rb(M.oak, -0.186, 0.699, -0.174, 0.035, 0.050, 0.010, 0.004);
   // Soap sits on the right of the basin, inside the catalog footprint.
@@ -294,6 +301,8 @@ function kitchen(variant) {
   rb(M.metal, 0.352, 0.659, -0.175, 0.017, 0.021, 0.017, 0.004);
   rb(M.cream, 0.363, 0.672, -0.175, 0.044, 0.010, 0.017, 0.004);
   print('soap', 0.352, 0.605, -0.1455, 0.055, 0.027);
+  rb(M.butter, 0.353, 0.5625, 0.089, 0.065, 0.025, 0.046, 0.009);
+  decal(M.mint, 0.353, 0.558, 0.1121, 0.049, 0.007, '+z');
   for (const x of [-0.408, 0.408]) for (const y of [0.640, 0.963]) screw(x, y, -0.2846, '-z');
   print('safe', 0.27, 0.712, -0.2847, 0.126, 0.067, '-z');
   for (const x of [-0.419, 0.419]) screw(x, 0.115, -0.2846, '-z');
@@ -315,7 +324,7 @@ export default async function make(row) {
   }
   return {
     materials: [
-      { name: 'Birch plywood / subtle grain', texture: 0 },
+      { name: 'Warm pine plywood / subtle grain', texture: 0, color: ratio(WOODS.pine.base, WOODS.birch.base) },
       { name: 'Oak edge banding', texture: 0, color: ratio(WOODS.oak.base, WOODS.birch.base) },
       painted('Original variant lacquer', accent), painted('Warm cream laminate', P.cream),
       { name: 'Brushed teal hardware', texture: 2, color: ratio(P.teal, P.steel) },
@@ -326,7 +335,7 @@ export default async function make(row) {
       { name: 'Variant ceramic tiles', texture: 5, color: ratio(accent, P.ivory) },
       painted('Ivory plastic', P.ivory),
     ],
-    textures: [await woodTexture('birch', { size: 256, seed: 54, marks: true }),
+    textures: [await woodTexture({ ...WOODS.birch, grain: WOODS.birch.grain * 0.55 }, { size: 256, seed: 54, marks: true }),
       await paintTexture(P.ivory, { size: 128, seed: 54, chips: 0.999, under: P.sand }),
       await metalTexture(P.steel, { size: 64, seed: 54 }), await printAtlas(),
       await fabricTexture(P.cream, { size: 64, seed: 54 }),

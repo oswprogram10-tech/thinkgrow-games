@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-play-table-003-v1": {
+  "file": "ew3d-interior-200-play-table-003-v1.glb",
+  "refines": "02bf7cc033ee5dc78106cea9d98b9daffc4dd0c36ba7ca4cf39cf1c60e2f3c51",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/175-play-table/ew3d-interior-200-play-table-003-v1.glb"
+ }
+}

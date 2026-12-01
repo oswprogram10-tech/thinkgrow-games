@@ -51,8 +51,10 @@ if (process.argv[2] === 'render') {
     `${row.name} 원본@2.5@0.58=orig-bld/${row.short}.glb`,
     `${row.name} 개선@2.5@0.58=${join(refined, basename(row.path))}`,
   ]);
+  const env = process.argv[3] === 'front'
+    ? { ...process.env, VIEWS: JSON.stringify([['앞', 0.55]]) } : process.env;
   const result = spawnSync(process.execPath, ['ev.cjs', join(run, 'cmp.png'), ...args], {
-    cwd: join(root, 'refine'), stdio: 'inherit', env: process.env,
+    cwd: join(root, 'refine'), stdio: 'inherit', env,
   });
   if (result.error) throw result.error;
   process.exit(result.status ?? 1);
