@@ -45,7 +45,7 @@ function part(material, positions, uvs, indices) {
 }
 // An atlas texel never provides the silhouette: every leaf, petal and fruit has a closed mesh.
 const atlasUV = (tile, u, v) => [(tile % 2) * 0.5 + 0.018 + Math.max(0, Math.min(1, u)) * 0.464, Math.floor(tile / 2) * 0.5 + 0.018 + Math.max(0, Math.min(1, v)) * 0.464];
-let sharedAtlas;
+let sharedAtlas, silverLeafAtlas;
 function atlas() {
   return sharedAtlas ??= texture(256, (u, v) => {
     const tile = (u >= 0.5 ? 1 : 0) + (v >= 0.5 ? 2 : 0);
@@ -63,7 +63,7 @@ function atlas() {
     } else if (tile === 2) {
       const dx = x - 0.5, dy = y - 0.5, r = Math.hypot(dx, dy);
       k = 0.91 + Math.min(0.08, r * 0.15);
-      if (r < 0.24 && Math.abs(Math.sin(Math.atan2(dx, dy) * 7)) < 0.16) k -= 0.13;
+      if (r < 0.24 && Math.abs(Math.sin(Math.atan2(dx, dy) * 7)) < 0.16) k -= 0.075;
       if (r < 0.14) k *= 0.87;
     } else {
       const row = Math.floor(y * 6), xx = ((x * 7 + row * 0.5) % 1) - 0.5, yy = (y * 6 % 1) - 0.5;
@@ -71,6 +71,15 @@ function atlas() {
       k = seed < 1 ? 1.16 : seed < 2 ? 0.73 : 0.96 + 0.025 * Math.cos(x * 30);
     }
     return mul(PALETTE.white, k);
+  }, { png: true });
+}
+function variegatedAtlas() {
+  return silverLeafAtlas ??= texture(256, (u, v) => {
+    const x = (u * 2 % 1 - 0.036) / 0.928, y = (v * 2 % 1 - 0.036) / 0.928;
+    const patch = Math.abs(Math.abs(x - 0.5) - (0.15 + Math.sin(y * 8) * 0.025)) < 0.075 && y > 0.15 && y < 0.85;
+    const base = patch ? mix(PALETTE.sage, PALETTE.cream, 0.15) : green(SPECIES.lamiastrum.green);
+    const rib = Math.abs(x - 0.5) < 0.014;
+    return mul(base, rib ? 1.12 : 0.96 + Math.sin(y * 39 + x * 19) * 0.015);
   }, { png: true });
 }
 
@@ -131,27 +140,29 @@ function stem(p, q, r = 0.006, mat = 2) {
   I.push(0, 2, 1, 0, 3, 2, 0, 4, 3, 5, 6, 7, 5, 7, 8, 5, 8, 9);
   return part(mat, P, U, I);
 }
-function flower(p, radius, petals = 5, yaw = 0, tilt = -0.32, mat = 3, depth = 0.12) {
-  const outline = [], n = petals * 4;
+function flower(p, radius, petals = 5, yaw = 0, tilt = -0.32, mat = 3, depth = 0.12, samples = 6) {
+  const outline = [], n = petals * samples;
   for (let i = 0; i < n; i++) {
-    const a = i / n * TAU, r = radius * (0.79 + 0.21 * Math.cos(a * petals));
+    const a = i / n * TAU, local = ((a + Math.PI / petals) % (TAU / petals)) - Math.PI / petals;
+    const c = petals === 3 ? 0.52 : 0.60, petal = 1 - c;
+    const r = radius * (c * Math.cos(local) + Math.sqrt(Math.max(0.008, petal * petal - c * c * Math.sin(local) ** 2)));
     outline.push([Math.sin(a) * r, Math.cos(a) * r]);
   }
   const f = frame(yaw, tilt);
   cushion(mat, p, f, outline, 2, radius * depth, radius * 0.055, [-radius, -radius, radius, radius]);
-  bead(4, plus(p, scale(f.up, radius * (depth + 0.09))), [radius * 0.19, radius * 0.11, radius * 0.19], 6, 2);
+  bead(4, plus(p, scale(f.up, radius * (depth + 0.09))), [radius * 0.16, radius * 0.08, radius * 0.16], 5, 2, 1);
 }
-function bead(mat, p, radii, segments = 6, tile = 3) {
+function bead(mat, p, radii, segments = 6, tile = 3, rings = 3) {
   const P = [p[0], p[1] - radii[1], p[2]], U = [...atlasUV(tile, 0.5, 0)], I = [];
-  for (let j = 1; j <= 3; j++) for (let i = 0; i < segments; i++) {
-    const a = i / segments * TAU, t = Math.PI * j / 4;
+  for (let j = 1; j <= rings; j++) for (let i = 0; i < segments; i++) {
+    const a = i / segments * TAU, t = Math.PI * j / (rings + 1);
     P.push(p[0] + radii[0] * Math.sin(t) * Math.cos(a), p[1] - radii[1] * Math.cos(t), p[2] + radii[2] * Math.sin(t) * Math.sin(a)); U.push(...atlasUV(tile, i / segments, j / 4));
   }
   const top = P.length / 3; P.push(p[0], p[1] + radii[1], p[2]); U.push(...atlasUV(tile, 0.5, 1));
   for (let i = 0; i < segments; i++) {
     const k = (i + 1) % segments;
-    I.push(0, 1 + k, 1 + i, top, 1 + 2 * segments + i, 1 + 2 * segments + k);
-    for (let j = 0; j < 2; j++) { const a = 1 + j * segments + i, b = 1 + j * segments + k; I.push(a, b, b + segments, a, b + segments, a + segments); }
+    I.push(0, 1 + k, 1 + i, top, 1 + (rings - 1) * segments + i, 1 + (rings - 1) * segments + k);
+    for (let j = 0; j < rings - 1; j++) { const a = 1 + j * segments + i, b = 1 + j * segments + k; I.push(a, b, b + segments, a, b + segments, a + segments); }
   }
   for (let i = 0; i < I.length; i += 3) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]];
   return part(mat, P, U, I);
@@ -200,7 +211,7 @@ export default async function make(row) {
       flower(plus(p, [0, 0.023, 0]), 0.029, 3, rng() * TAU, -0.15, 5, -0.12);
     }
   } else if (species === 'galium') {
-    const count = spread ? 6 : 5;
+    const count = spread ? 5 : 4;
     for (let i = 0; i < count; i++) {
       const root = cluster(i, count), top = plus(root, [rnd(-0.035, 0.035), rnd(0.34, 0.53), rnd(-0.04, 0.04)]);
       stem(root, top, 0.005);
@@ -208,9 +219,9 @@ export default async function make(row) {
         const p = mix(root, top, level);
         for (let j = 0; j < 6; j++) leaf(pickLeaf(i + j), p, rnd(0.14, 0.18), 0.043, j / 6 * TAU + i * 0.7, rnd(-0.08, 0.12), 'lance');
       }
-      for (let j = 0; j < 2; j++) {
-        const a = j / 2 * TAU + i, p = plus(top, [Math.sin(a) * 0.053, j === 0 ? 0.034 : 0, Math.cos(a) * 0.053]);
-        stem(plus(top, [0, -0.06, 0]), p, 0.0033); flower(p, 0.038, 4, a, -0.18);
+      for (let j = 0; j < 3; j++) {
+        const a = j / 3 * TAU + i, p = plus(top, [Math.sin(a) * 0.060, j === 0 ? 0.034 : 0, Math.cos(a) * 0.060]);
+        stem(plus(top, [0, -0.06, 0]), p, 0.0033); flower(p, 0.051, 4, a, -0.18);
       }
     }
   } else if (species === 'lamiastrum' || species === 'glechoma') {
@@ -224,12 +235,12 @@ export default async function make(row) {
         const p = mix(root, top, 0.21 + j * 0.35), yaw = a + side * Math.PI + j * 0.65;
         leaf(pickLeaf(i + j + side), p, ivy ? 0.18 : 0.24, ivy ? 0.19 : 0.15, yaw, rnd(-0.12, 0.27), s.leaf);
       }
-      for (let j = 0; j < 2; j++) {
-        const p = plus(top, [Math.sin(a + j * 2) * 0.032, j * -0.064, Math.cos(a + j * 2) * 0.032]);
+      for (let j = 0; j < 3; j++) {
+        const p = plus(top, [Math.sin(a + j * 2) * 0.056, j * -0.047, Math.cos(a + j * 2) * 0.056]);
         const f = frame(a + j * 2, -0.65);
         // A plump hood and open lower lip keep these blooms distinct from radial violets.
         cushion(3, p, f, [[0, 0.09], [0.06, 0.058], [0.067, 0], [0.032, -0.028], [0, -0.009], [-0.032, -0.028], [-0.067, 0], [-0.06, 0.058]], 2, 0.027, 0.008, [-0.07, -0.03, 0.07, 0.09]);
-        flower(plus(p, scale(f.forward, -0.022)), ivy ? 0.053 : 0.064, 3, a + j * 2, -0.70, 3, 0.07);
+        flower(plus(p, scale(f.forward, -0.022)), ivy ? 0.055 : 0.067, 3, a + j * 2, -0.70, 3, 0.07);
       }
     }
   } else if (species === 'tiarella') {
@@ -240,12 +251,12 @@ export default async function make(row) {
         const a = i * 1.3 + j / 3 * TAU, p = plus(root, [0, rnd(0.07, 0.12), 0]);
         stem(root, p, 0.006); leaf(pickLeaf(i + j), p, 0.22, 0.24, a, rnd(-0.1, 0.28), 'lobed');
       }
-      const top = plus(root, [rnd(-0.06, 0.06), rnd(0.65, 0.86), rnd(-0.04, 0.04)]);
+      const top = plus(root, [rnd(-0.12, 0.12), rnd(0.65, 0.86), rnd(-0.08, 0.08)]);
       stem(root, top, 0.006);
       for (let j = 0; j < 5; j++) {
-        const a = j * 2.399 + i, p = mix(root, top, 0.62 + j * 0.083), rr = (1 - j * 0.11) * 0.037;
-        p[0] += Math.sin(a) * 0.026; p[2] += Math.cos(a) * 0.026;
-        flower(p, rr, 5, a, -0.4, j < 2 ? 6 : 3, 0.2);
+        const a = j * 2.399 + i, p = mix(root, top, 0.59 + j * 0.087), rr = (1 - j * 0.11) * 0.060;
+        p[0] += Math.sin(a) * 0.032; p[2] += Math.cos(a) * 0.032;
+        flower(p, rr, 4, a, -0.4, j < 2 ? 6 : 3, 0.2, 4);
       }
       bead(3, plus(top, [0, 0.018, 0]), [0.014, 0.025, 0.014], 5, 2);
     }
@@ -263,7 +274,7 @@ export default async function make(row) {
       flower(p, rnd(0.14, 0.17), 5, a * 0.3, -0.88, 3, 0.13);
     }
   } else {
-    const strawberry = species !== 'waldsteinia', coastal = species === 'chiloensis', count = spread ? 8 : 7;
+    const strawberry = species !== 'waldsteinia', coastal = species === 'chiloensis', count = spread ? 7 : 6;
     for (let i = 0; i < count; i++) {
       const root = cluster(i, count), a = i * 2.399 + rnd(-0.3, 0.3), crown = plus(root, [0, rnd(0.13, 0.22), 0]);
       stem(root, crown, 0.006);
@@ -273,11 +284,14 @@ export default async function make(row) {
         leaf(pickLeaf(i + j), p, coastal ? 0.19 : 0.20, coastal ? 0.17 : 0.14, yaw, rnd(-0.05, 0.22), s.leaf);
       }
       const p = plus(root, [Math.sin(a + 1) * 0.10, rnd(0.29, 0.43), Math.cos(a + 1) * 0.10]);
-      stem(root, p, 0.005); flower(p, strawberry ? 0.066 : 0.092, 5, a, -0.3);
-      if (strawberry && i % 2 === 0) {
-        const berry = plus(root, [Math.sin(a) * 0.13, rnd(0.12, 0.23), Math.cos(a) * 0.13]);
+      for (let j = 0; j < 2; j++) {
+        const bloom = plus(p, [Math.sin(a + j * 2.5) * 0.06, j ? -0.06 : 0, Math.cos(a + j * 2.5) * 0.06]);
+        stem(root, bloom, 0.005); flower(bloom, strawberry ? 0.071 : 0.098, 5, a + j, -0.3);
+      }
+      if (strawberry) {
+        const berry = plus(root, [Math.sin(a) * 0.20, rnd(0.16, 0.27), Math.cos(a) * 0.20]);
         stem(mix(root, p, 0.67), plus(berry, [0, 0.043, 0]), 0.0045);
-        bead(5, berry, [coastal ? 0.041 : 0.034, 0.048, coastal ? 0.041 : 0.034], 7);
+        bead(5, berry, [coastal ? 0.052 : 0.045, 0.058, coastal ? 0.052 : 0.045], 7);
         const sepals = [];
         for (let j = 0; j < 10; j++) { const a = j / 10 * TAU, r = j % 2 ? 0.012 : 0.036; sepals.push([Math.sin(a) * r, Math.cos(a) * r]); }
         cushion(1, plus(berry, [0, 0.047, 0]), frame(0, 0), sepals, 0, 0.005, 0.002, [-0.04, -0.04, 0.04, 0.04]);
@@ -288,15 +302,16 @@ export default async function make(row) {
   const base = green(s.green);
   return {
     materials: [
-      { name: `${species} mature veined leaves`, color: rgb(base), texture: 0 },
-      { name: `${species} young leaf variation`, color: rgb(mul(base, [1.09, 1.08, 0.96])), texture: 0 },
+      { name: `${species} mature veined leaves`, color: rgb(species === 'lamiastrum' ? PALETTE.white : base), texture: species === 'lamiastrum' ? 1 : 0 },
+      { name: `${species} young leaf variation`, color: rgb(species === 'lamiastrum' ? PALETTE.ivory : mul(base, [1.09, 1.08, 0.96])), texture: species === 'lamiastrum' ? 1 : 0 },
       { name: 'Supple green petioles and runners', color: rgb(mul(base, [0.80, 0.88, 0.72])), texture: 0 },
       { name: `${species} petals`, color: rgb(s.bloom), texture: 0 },
       { name: 'Warm pollen centres', color: rgb(mul(PALETTE.butter, [0.95, 0.78, 0.32])), texture: 0 },
       { name: strawberryColorName(species), color: rgb(species === 'vesca' ? mul(PALETTE.clay, [1.10, 0.42, 0.42]) : species === 'chiloensis' ? mul(PALETTE.blush, [0.96, 0.48, 0.44]) : mul(PALETTE.clay, [0.49, 0.40, 0.40])), texture: 0 },
       { name: 'Blush tinted basal florets', color: rgb(mix(PALETTE.blush, PALETTE.ivory, 0.50)), texture: 0 },
     ],
-    textures: [await atlas()],
+    textures: species === 'lamiastrum' ? [await atlas(), await variegatedAtlas()] : [await atlas()],
+    bake: { strength: 0.27, far: Math.max(0.025, row.h * 0.22) },
   };
 }
 function strawberryColorName(species) { return ['vesca', 'chiloensis'].includes(species) ? 'Rounded seed flecked ripe strawberry' : 'Earth coloured crowns and hidden flowers'; }
