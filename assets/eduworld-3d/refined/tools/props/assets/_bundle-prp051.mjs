@@ -13,7 +13,8 @@ function pull(x, y, face, end, width) {
   const positions = [], normals = [], uvs = [], indices = [], rings = 8;
   for (let i = 0; i < path.length; i++) {
     const before = path[Math.max(0, i - 1)], after = path[Math.min(path.length - 1, i + 1)];
-    const dx = after[0] - before[0], dz = after[1] - before[1], len = Math.hypot(dx, dz);
+    const horizontal = i === 2 || i === 3;
+    const dx = horizontal ? 1 : after[0] - before[0], dz = horizontal ? 0 : after[1] - before[1], len = Math.hypot(dx, dz);
     for (let j = 0; j < rings; j++) {
       const t = j * Math.PI * 2 / rings, sy = Math.cos(t), sz = Math.sin(t);
       const n = [sz * dz / len, sy, -sz * dx / len];

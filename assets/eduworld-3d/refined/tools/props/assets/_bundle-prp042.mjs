@@ -6,7 +6,7 @@ import { PALETTE as P, WOODS, woodTexture, paintTexture, fabricTexture, metalTex
 const rgb = c => [...c.map(v => v / 255), 1];
 const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 const C = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, hex(v)]));
-const M = { paint: 0, wood: 1, fabric: 2, metal: 3, rubber: 4, ivory: 5, atlas: 6, navy: 7, trim: 8, paper: 9 };
+const M = { paint: 0, wood: 1, fabric: 2, metal: 3, rubber: 4, ivory: 5, atlas: 6, navy: 7, trim: 8, paper: 9, brass: 10 };
 const fine = { seg: 1, res: 4, uv: 0.4 };
 const soft = (m, x, y, z, w, h, d, r = 0.005, opts = {}) => roundedBox(m, x, y, z, w, h, d, r, { ...fine, ...opts });
 const plain = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.5 });
@@ -70,16 +70,16 @@ function notebook(x, y, z, open) {
 function booth(row, variant) {
   const { w: W, d: D, h: H } = row;
   const wall = 0.052, roof = 0.036, front = D / 2, back = -D / 2;
-  const innerBack = back + wall;
+  const innerBack = back + wall + 0.002;
   // Three full-height panels, a pale wooden roof, and the original low desk.
-  for (const s of [-1, 1]) soft(M.paint, s * (W / 2 - wall / 2), (H - roof) / 2, 0, wall, H - roof, D, 0.009, { res: 0.5 });
-  soft(M.paint, 0, (H - roof) / 2, back + wall / 2, W - wall * 2, H - roof, wall, 0.009, { res: 0.45 });
+  for (const s of [-1, 1]) soft(M.paint, s * (W / 2 - wall / 2 - 0.001), (H - roof) / 2, 0, wall, H - roof, D - 0.004, 0.009, { res: 0.5 });
+  soft(M.paint, 0, (H - roof) / 2, back + wall / 2 + 0.002, W - wall * 2, H - roof, wall, 0.009, { res: 0.45 });
   soft(M.wood, 0, H - roof / 2, 0, W, roof, D, 0.011, { seg: 2, res: 0.4, uv: 1.1 });
   // Front edge binding and small glides protect the fabric shell.
   for (const s of [-1, 1]) {
-    soft(M.trim, s * (W / 2 - wall / 2), (H - roof) / 2, front - 0.007, wall - 0.011, H - roof - 0.012, 0.014, 0.005, { res: 0.8 });
+    soft(M.trim, s * (W / 2 - wall / 2 - 0.001), (H - roof) / 2, front - 0.008, wall - 0.011, H - roof - 0.012, 0.014, 0.005, { res: 0.8 });
     for (const z of [back + 0.065, front - 0.065]) plain(M.rubber, s * (W / 2 - wall / 2), 0.006, z, wall - 0.005, 0.012, 0.065);
-    for (const y of [0.16, 1.99]) screw(s * (W / 2 - wall / 2), y, front + 0.0006, '+z', 0.014);
+    for (const y of [0.16, 1.99]) screw(s * (W / 2 - wall / 2 - 0.001), y, front - 0.0004, '+z', 0.014);
   }
   // Inset acoustic felt keeps the original enclosure, with a split in variant 002.
   const linerW = W - wall * 2 - 0.045, linerH = 1.23, linerY = 1.375;
@@ -89,6 +89,12 @@ function booth(row, variant) {
     soft(M.fabric, (i - (splits - 1) / 2) * linerW / splits, linerY, innerBack + 0.011, pw, linerH, 0.022, 0.009, { res: 0.4, uv: 0.42 });
   }
   for (const s of [-1, 1]) soft(M.fabric, s * (W / 2 - wall - 0.006), linerY, -0.025, 0.012, linerH, D - 0.17, 0.005, { res: 0.5, uv: 0.42 });
+  // Tailored perimeter seams and a readable central sign leave the original note count intact.
+  for (const s of [-1, 1]) line(M.trim, s * (linerW / 2 - 0.014), linerY, innerBack + 0.0227, 0.0025, linerH - 0.04);
+  for (const y of [linerY - linerH / 2 + 0.015, linerY + linerH / 2 - 0.015]) line(M.trim, 0, y, innerBack + 0.0227, linerW - 0.04, 0.0025);
+  sticker(0, 0, 1.49, innerBack + 0.023, 0.33, 0.125);
+  sticker(24, -W * 0.27, 1.11, innerBack + 0.023, 0.10, 0.10);
+  sticker(30, W / 2 - 0.0004, 1.38, front - 0.17, 0.17, 0.082, '+x');
   const notes = variant === 1 ? 3 : variant === 2 ? 2 : 1;
   for (let i = 0; i < notes; i++) {
     const nx = (i - (notes - 1) / 2) * 0.151;
@@ -98,7 +104,6 @@ function booth(row, variant) {
   // Under-roof task light and front name badge.
   soft(M.metal, 0, H - roof - 0.014, -0.035, W * 0.55, 0.025, 0.043, 0.007);
   plain(M.ivory, 0, H - roof - 0.027, -0.035, W * 0.49, 0.002, 0.031);
-  sticker(0, 0, H - 0.0175, front + 0.0008, 0.30, 0.027);
   const deskW = W - 0.15, deskD = D * 0.70, deskY = 0.71, deskZ = 0.003;
   soft(M.wood, 0, deskY - 0.02, deskZ, deskW, 0.04, deskD, 0.013, { seg: 2, res: 0.35, uv: 1.1 });
   line(M.trim, 0, deskY - 0.011, deskZ + deskD / 2 + 0.0006, deskW - 0.035, 0.007);
@@ -137,35 +142,35 @@ function booth(row, variant) {
   plain(M.metal, hx + 0.015, 0.94, hz, 0.03, 0.07, 0.035);
   soft(M.metal, hx - 0.009, 0.916, hz, 0.06, 0.014, 0.028, 0.005);
   soft(M.trim, hx - 0.035, 0.932, hz, 0.014, 0.04, 0.03, 0.005);
-  sticker(16, 0, 0.19, back - 0.0007, 0.19, 0.080, '-z');
-  sticker(19, 0, H - 0.18, back - 0.0007, 0.30, 0.042, '-z');
-  for (const s of [-1, 1]) line(M.navy, s * (W / 2 - wall - 0.018), 1.38, back - 0.0007, 0.002, 1.12, '-z');
+  sticker(16, 0, 0.19, back + 0.0012, 0.19, 0.080, '-z');
+  sticker(19, 0, H - 0.18, back + 0.0012, 0.30, 0.042, '-z');
+  for (const s of [-1, 1]) line(M.navy, s * (W / 2 - wall - 0.018), 1.38, back + 0.0012, 0.002, 1.12, '-z');
 }
 
 function bleachers(row, variant) {
   const { w: W, d: D, h: H } = row;
   const count = variant === 1 ? 5 : variant === 2 ? 4 : 3;
-  const rise = (H - 0.028) / count, tread = D / count, cushion = 0.028;
+  const rise = (H - 0.028) / count, tread = D / count, cushion = 0.028, padH = cushion - 0.0016;
   const seatW = W - 0.026;
   for (let i = 0; i < count; i++) {
     const z = D / 2 - (i + 0.5) * tread, top = (i + 1) * rise;
     // Individual adjoining timber modules preserve the original solid stair sides.
-    soft(M.wood, 0, top / 2, z, W, top, tread, 0.006, { res: 0.60, uv: 1.15 });
-    soft(M.fabric, 0, top + cushion / 2, z - 0.002, seatW, cushion, tread - 0.016, 0.011, { seg: 2, res: 0.55, uv: 0.48 });
+    soft(M.wood, 0, top / 2, z, W - 0.004, top, tread - 0.003, 0.006, { res: 0.60, uv: 1.15 });
+    soft(M.fabric, 0, top + padH / 2, z - 0.002, seatW, padH, tread - 0.016, 0.011, { seg: 2, res: 0.55, uv: 0.48 });
     // Sewn front welt and a short run of visible stitches at each seat division.
     const padFront = z + (tread - 0.016) / 2 - 0.002;
-    soft(M.trim, 0, top + 0.009, padFront, seatW - 0.015, 0.006, 0.005, 0.002);
-    for (const sx of [-1, 1]) soft(M.trim, sx * (seatW / 2 - 0.006), top + 0.009, z - 0.002, 0.005, 0.006, tread - 0.04, 0.002);
+    soft(M.trim, 0, top + cushion - 0.003, padFront, seatW - 0.015, 0.006, 0.005, 0.002);
+    for (const sx of [-1, 1]) soft(M.trim, sx * (seatW / 2 - 0.006), top + cushion - 0.003, z - 0.002, 0.005, 0.006, tread - 0.04, 0.002);
     // The tops remain one cushion, with believable sewn divisions for three seats.
     for (const sx of [-1, 1]) {
-      line(M.trim, sx * seatW / 6, top + cushion + 0.0006, z - 0.002, 0.0022, tread - 0.047, 'up');
-      for (let k = 0; k < 5; k++) line(M.ivory, sx * seatW / 6 + 0.007, top + cushion + 0.0008, z - 0.045 + k * 0.018, 0.002, 0.008, 'up');
+      line(M.trim, sx * seatW / 6, top + padH + 0.0006, z - 0.002, 0.0022, tread - 0.047, 'up');
+      for (let k = 0; k < 5; k++) line(M.ivory, sx * seatW / 6 + 0.007, top + padH + 0.0008, z - 0.045 + k * 0.018, 0.002, 0.008, 'up');
     }
     // Recessed toe strip, row letter, seat tags, and four visible assembly heads.
-    const riserZ = z + tread / 2 + 0.0006;
+    const riserZ = z + tread / 2 - 0.0008;
     line(M.navy, 0, top - 0.028, riserZ, W - 0.045, 0.011);
     sticker(25 + i, -W / 2 + 0.105, top - rise * 0.51, riserZ + 0.0001, 0.065, 0.054);
-    for (let seat = 0; seat < 3; seat++) sticker(8 + seat, (seat - 1) * seatW / 3, top + cushion + 0.0007, z + tread * 0.29, 0.065, 0.038, 'up');
+    for (let seat = 0; seat < 3; seat++) sticker(8 + seat, (seat - 1) * seatW / 3, top + padH + 0.0007, z + tread * 0.29, 0.065, 0.038, 'up');
     for (const sx of [-1, 1]) for (const y of [top - 0.055, top - rise + 0.052]) screw(sx * (W / 2 - 0.045), y, riserZ + 0.0001, '+z', 0.017);
   }
   // Wood plugs, inset seams and lifting grips on the end cheeks.
@@ -173,20 +178,20 @@ function bleachers(row, variant) {
     const facing = s > 0 ? '+x' : '-x';
     for (let i = 0; i < count; i++) {
       const z = D / 2 - (i + 0.5) * tread, top = (i + 1) * rise;
-      for (const y of [0.065, top - 0.052]) screw(s * (W / 2 + 0.0006), y, z, facing, 0.020);
+      for (const y of [0.065, top - 0.052]) screw(s * (W / 2 - 0.0010), y, z, facing, 0.020);
     }
     const gripZ = -D / 2 + tread * 0.47, gripY = H * 0.48;
-    line(M.navy, s * (W / 2 + 0.0007), gripY, gripZ, 0.17, 0.047, facing);
-    line(M.metal, s * (W / 2 + 0.0010), gripY - 0.014, gripZ, 0.12, 0.006, facing);
-    for (const z of [D / 2 - 0.08, -D / 2 + 0.08]) plain(M.rubber, s * (W / 2 - 0.09), 0.008, z, 0.14, 0.016, 0.12);
+    line(M.navy, s * (W / 2 - 0.0010), gripY, gripZ, 0.17, 0.047, facing);
+    line(M.metal, s * (W / 2 - 0.0007), gripY - 0.014, gripZ, 0.12, 0.006, facing);
+    for (const z of [D / 2 - 0.06, -D / 2 + 0.06]) plain(M.rubber, s * (W / 2 - 0.07), 0.008, z, 0.14, 0.016, 0.12);
   }
-  sticker(2, 0, rise * 0.45, D / 2 + 0.0009, 0.29, 0.105);
-  sticker(3, W / 2 - 0.32, rise * 0.45, D / 2 + 0.0009, 0.16, 0.075);
-  sticker(17, 0, 0.17, -D / 2 - 0.0008, 0.22, 0.085, '-z');
+  sticker(2, 0, rise * 0.45, D / 2 - 0.0005, 0.29, 0.105);
+  sticker(3, W / 2 - 0.32, rise * 0.45, D / 2 - 0.0005, 0.16, 0.075);
+  sticker(17, 0, 0.17, -D / 2 + 0.0006, 0.22, 0.085, '-z');
   // Rear cabinet joinery and a darker base band keep the back finished too.
-  line(M.navy, 0, 0.032, -D / 2 - 0.0006, W - 0.035, 0.018, '-z');
-  for (const x of [-W / 6, W / 6]) line(M.trim, x, (H - cushion) / 2, -D / 2 - 0.0007, 0.003, H - cushion - 0.07, '-z');
-  for (const sx of [-1, 1]) for (const y of [0.07, H - 0.085]) screw(sx * (W / 2 - 0.05), y, -D / 2 - 0.0008, '-z', 0.019);
+  line(M.navy, 0, 0.032, -D / 2 + 0.0008, W - 0.035, 0.018, '-z');
+  for (const x of [-W / 6, W / 6]) line(M.trim, x, (H - cushion) / 2, -D / 2 + 0.0008, 0.003, H - cushion - 0.07, '-z');
+  for (const sx of [-1, 1]) for (const y of [0.07, H - 0.085]) screw(sx * (W / 2 - 0.05), y, -D / 2 + 0.0006, '-z', 0.019);
 }
 
 export default async function make(row) {
@@ -211,6 +216,7 @@ export default async function make(row) {
     { name: 'Recesses and shadow lines', color: rgb(P.navy) },
     { name: 'Piping and protective binding', color: rgb(color) },
     { name: 'Stationery paper', color: rgb(P.cream) },
+    { name: 'Brass tape tabs', color: rgb(P.brass) },
   ];
   if (boothModel) booth(row, variant); else bleachers(row, variant);
   return { materials, textures, bake: { rays: 40, far: boothModel ? 0.24 : 0.17, strength: 0.40 } };

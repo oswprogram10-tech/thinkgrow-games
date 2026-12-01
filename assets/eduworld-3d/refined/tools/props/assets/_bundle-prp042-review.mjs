@@ -12,7 +12,8 @@ if (mode === 'build') {
     `${row.name} 원본@4.8@0.95=orig-bld/${row.short}.glb`,
     `${row.name} 개선@4.8@0.95=${join(outputDir, basename(row.path))}`,
   ]);
-  execFileSync(process.execPath, ['ev.cjs', join(runDir, 'cmp.png'), ...args], { cwd: refineDir, stdio: 'inherit', env: { ...process.env, VIEWS: JSON.stringify([['앞', 0.55]]) } });
+  const views = process.argv.includes('--back') ? [['뒤', Math.PI + 0.7]] : [['앞', 0.55]];
+  execFileSync(process.execPath, ['ev.cjs', join(runDir, 'cmp.png'), ...args], { cwd: refineDir, stdio: 'inherit', env: { ...process.env, VIEWS: JSON.stringify(views) } });
 } else {
   throw new Error('Use build or render.');
 }
