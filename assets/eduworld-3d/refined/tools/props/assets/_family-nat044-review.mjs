@@ -4,6 +4,7 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const ROOT = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const RUN = join(ROOT, 'oc/runs/nat044');
@@ -68,11 +69,17 @@ if (mode === 'build') {
     }
     const dims = maxs.map((v, k) => v - mins[k]), targets = [row.w, row.h, row.d];
     if (dims.some((v, k) => Math.abs(v - targets[k]) > 1e-6) || Math.abs(mins[1]) > 1e-7 || Math.abs(mins[0] + maxs[0]) > 1e-7 || Math.abs(mins[2] + maxs[2]) > 1e-7) throw Error(`Dimensions or placement ${row.short}`);
-    if (points > 3000 || bytes.length > 150 * 1024 || (json.textures?.length || 0) > 4) throw Error(`Budget ${row.short}`);
+    if (points > 3000 || bytes.length > 150000 || (json.textures?.length || 0) > 4) throw Error(`Budget ${row.short}`);
     if (json.materials.some(m => (m.alphaMode && m.alphaMode !== 'OPAQUE') || m.pbrMetallicRoughness.baseColorFactor[3] !== 1 || m.pbrMetallicRoughness.roughnessFactor !== 1)) throw Error(`Material ${row.short}`);
     for (const image of json.images || []) {
       const view = json.bufferViews[image.bufferView];
-      textureHashes.add(createHash('sha256').update(bin.subarray(view.byteOffset, view.byteOffset + view.byteLength)).digest('hex'));
+      const imageBytes = bin.subarray(view.byteOffset, view.byteOffset + view.byteLength);
+      const hash = createHash('sha256').update(imageBytes).digest('hex');
+      if (!textureHashes.has(hash)) {
+        const metadata = await sharp(imageBytes).metadata();
+        if (metadata.width < 128 || metadata.width > 256 || metadata.height < 128 || metadata.height > 256 || metadata.hasAlpha) throw Error(`Texture dimensions or alpha ${row.short}`);
+      }
+      textureHashes.add(hash);
     }
     const stub = readFileSync(join(TOOLS, 'props/assets', row.short + '.mjs'), 'utf8');
     if (stub !== "export { default } from './_family-nat044.mjs';\n") throw Error(`Forwarder ${row.short}`);

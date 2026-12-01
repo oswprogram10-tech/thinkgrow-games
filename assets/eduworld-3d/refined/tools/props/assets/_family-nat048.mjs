@@ -20,9 +20,9 @@ const species = {
   'zizania-latifolia': { tint: [.42, .79, .25], width: .088, length: .49, rise: .28, droop: .16, culms: 7, leaves: 5, lean: .14, type: 'rice', head: mix(PALETTE.brass, PALETTE.sage, .32), headLength: .24, headWidth: .12, phase: 2 },
   'zizania-palustris': { tint: [.46, .68, .27], width: .058, length: .43, rise: .18, droop: .12, culms: 8, leaves: 4, lean: .105, type: 'rice', head: mix(PALETTE.brass, PALETTE.clay, .32), headLength: .29, headWidth: .10, phase: 3.8 },
   'panicum-hemitomon': { tint: [.44, .76, .29], width: .067, length: .38, rise: .23, droop: .08, culms: 8, leaves: 5, lean: .12, type: 'open', head: mix(PALETTE.brass, PALETTE.sage, .45), headLength: .20, headWidth: .10, phase: 4.6 },
-  'panicum-repens': { tint: [.54, .78, .26], width: .047, length: .47, rise: .14, droop: .13, culms: 8, leaves: 4, lean: .23, type: 'open', head: mix(PALETTE.brass, PALETTE.clay, .35), headLength: .19, headWidth: .09, phase: 5.8 },
+  'panicum-repens': { tint: [.54, .78, .26], width: .056, length: .47, rise: .14, droop: .13, culms: 8, leaves: 4, lean: .23, type: 'open', head: mix(PALETTE.brass, PALETTE.clay, .35), headLength: .19, headWidth: .09, phase: 5.8 },
   'glyceria-maxima': { tint: [.48, .70, .28], width: .078, length: .48, rise: .22, droop: .22, culms: 7, leaves: 5, lean: .16, type: 'open', head: mix(PALETTE.brass, PALETTE.sage, .30), headLength: .27, headWidth: .14, phase: 1.9 },
-  'glyceria-fluitans': { tint: [.34, .74, .27], width: .047, type: 'floating', phase: 2.9 },
+  'glyceria-fluitans': { tint: [.34, .74, .27], width: .056, type: 'floating', phase: 2.9 },
   'phalaris-arundinacea': { tint: [.53, .79, .33], width: .081, length: .37, rise: .25, droop: .14, culms: 8, leaves: 5, lean: .09, type: 'spike', head: mix(PALETTE.brass, PALETTE.clay, .30), headLength: .17, headWidth: .035, phase: 3.4 },
   'hymenachne-amplexicaulis': { tint: [.31, .64, .25], width: .105, length: .35, rise: .21, droop: .11, culms: 7, leaves: 5, lean: .10, type: 'spike', head: mix(PALETTE.brass, PALETTE.sage, .47), headLength: .25, headWidth: .023, thick: 1.35, phase: 5.1 },
 };
@@ -88,8 +88,8 @@ function grain(material, a, b, width, sides = 5) {
 }
 
 function leaf(material, base, angle, length, width, rise, droop, twist = 0) {
-  const ts = [0, .17, .38, .61, .83, 1];
-  const profile = [.045, .68, 1, .80, .39, .025];
+  const ts = [0, .14, .30, .50, .70, .87, 1];
+  const profile = [.045, .55, .91, 1, .76, .36, .025];
   const points = ts.map(t => add(base, [Math.cos(angle + twist * t) * length * t, rise * Math.sin(t * Math.PI * .83) - droop * t * t, Math.sin(angle + twist * t) * length * t]));
   const widths = profile.map(t => width * .5 * t);
   return sweep(material, points, widths, widths.map(w => Math.max(width * .012, w * .15)), 4, [-Math.sin(angle), 0, Math.cos(angle)], true);
@@ -109,24 +109,36 @@ function head(c, base, size, angle, rand, headIndex) {
     }
     return;
   }
-  const tiers = c.type === 'plume' ? 8 : 7;
+  if (c.type === 'plume') {
+    // A continuous soft plume carries overlapping tufts, rather than oat grains.
+    const ts = [0, .10, .25, .45, .65, .82, 1];
+    const profile = [.06, .50, .76, .70, .54, .30, .025];
+    sweep(4, ts.map(t => mix(base, tip, t)), profile.map(r => r * width), profile.map(r => r * width * .80), 7);
+    for (let i = 0; i < 8; i++) {
+      const t = .10 + i * .095, a = angle + i * 2.39996;
+      const at = mix(base, tip, t), radius = width * (.12 + .57 * Math.sin(t * Math.PI));
+      const end = add(at, [Math.cos(a) * radius, length * (.18 + rand() * .055), Math.sin(a) * radius]);
+      grain(i % 4 ? 4 : 5, mix(at, end, .10), end, width * (.25 + rand() * .045), 5);
+    }
+    return;
+  }
+  const tiers = 5;
   for (let i = 0; i < tiers; i++) {
     const t = .12 + i / tiers * .75, a = angle + i * 2.39996;
     const start = mix(base, tip, t);
-    const radius = width * (c.type === 'plume' ? Math.sin(t * Math.PI) : (1 - t) * 1.20) * (.85 + rand() * .3);
+    const radius = width * (1 - t) * 1.20 * (.85 + rand() * .3);
     const end = add(start, [Math.cos(a) * radius, length * (c.type === 'rice' ? .09 : .13), Math.sin(a) * radius]);
     stick(3, start, end, .0017 * size, .55, 4);
-    if (c.type === 'plume') {
-      const p = mix(start, end, .26), q = add(end, [Math.cos(a) * radius * .16, length * (.15 + rand() * .12), Math.sin(a) * radius * .16]);
-      grain(i % 3 === 0 ? 5 : 4, p, q, width * (.21 + rand() * .08), 5);
-      if (i % 2 === 0) grain(5, mix(start, end, .62), add(q, [Math.cos(a + 1) * width * .23, -length * .035, Math.sin(a + 1) * width * .23]), width * .16, 4);
-    } else {
-      // Airy, branched panicles with actual solid grains at the branch ends.
-      for (let j = 0; j < 2; j++) {
-        const p = mix(start, end, .56 + j * .42);
-        const q = add(p, [Math.cos(a + j * .65) * width * .16, length * (.12 + j * .055), Math.sin(a + j * .65) * width * .16]);
-        grain((i + j) % 4 ? 4 : 5, p, q, width * (c.type === 'rice' ? .060 : .055), 4);
+    // Forked, airy panicles with actual opaque grains at the branch ends.
+    for (let j = 0; j < 2; j++) {
+      let p = mix(start, end, .56 + j * .42);
+      if (j === 0) {
+        const fork = add(p, [Math.cos(a + .95) * width * .28, length * .09, Math.sin(a + .95) * width * .28]);
+        stick(3, p, fork, .00125 * size, .62, 3);
+        p = fork;
       }
+      const q = add(p, [Math.cos(a + j * .65) * width * .16, length * (.12 + j * .055), Math.sin(a + j * .65) * width * .16]);
+      grain((i + j) % 4 ? 4 : 5, p, q, width * (c.type === 'rice' ? .065 : .060), 3);
     }
   }
 }
@@ -144,7 +156,7 @@ function upright(c, spread, rand) {
     const radius = .0064 * (c.thick || 1) * (.85 + rand() * .26);
     sweep(3, [0, .22, .45, .67, .86, 1].map(at), [1, 1, .94, .86, .76, .50].map(v => v * radius), undefined, 6);
     // Raised nodes and overlapping lower leaf sheaths remain readable close up.
-    for (const t of [.22, .45, .67]) {
+    for (const t of [.22, .45]) {
       const p = at(t), q = at(t + .011);
       stick(6, p, q, radius * 1.28, .95, 6);
     }
@@ -156,7 +168,7 @@ function upright(c, spread, rand) {
       leaf((i + j) % 5 === 0 ? 2 : (i + j) % 3 === 0 ? 1 : 0, at(t), a, length, c.width * (.8 + rand() * .30), c.rise * (.75 + rand() * .3), c.droop * (.7 + rand() * .35), (rand() - .5) * .32);
     }
     stalks.push({ at, height, side });
-    if (i < count - 1) head(c, at(.98), .82 + height * .18, angle + .45, rand, i);
+    if (i < Math.min(count - 1, spread ? 6 : 5)) head(c, at(.98), .82 + height * .18, angle + .45, rand, i);
   }
   // A live lower skirt fills the clump without a ground disc or a false canopy.
   for (let i = 0; i < (spread ? 10 : 8); i++) {

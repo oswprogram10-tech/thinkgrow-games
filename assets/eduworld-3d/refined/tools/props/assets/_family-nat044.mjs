@@ -2,7 +2,7 @@
 // No ground pads or alpha planes. Every leaf, bud and corolla has real volume.
 import { allParts, texture } from '../../kit.mjs';
 import { PALETTE as P } from '../../style.mjs';
-import { TAU, add, mul, mix, unit, seeded, frame, stem, leaf, oval, flower, fit } from './_family-nat044-geometry.mjs';
+import { TAU, add, mul, mix, unit, seeded, stem, leaf, oval, flower, fit, stretchY } from './_family-nat044-geometry.mjs';
 
 const M = { stem: 0, leaf: 1, fresh: 2, dark: 3, flower: 4, alternate: 5, eye: 6, pollen: 7 };
 
@@ -150,6 +150,7 @@ function armeria(random, wide) {
     }
     const head = add(c, [Math.cos(a) * .055, .51 + random() * .22, Math.sin(a) * .055]), r = .089 + random() * .010;
     stem(M.stem, [c, mix(c, head, .5), head], .007, 5);
+    const headStart = allParts().length;
     oval(M.alternate, head, [r, r * .95, r], { sides: 8, rings: 4 });
     flower(M.fresh, add(head, [0, -r * .60, 0]), r * .62, [0, -1, 0], { tiny: true, petals: 5, phase: a });
     for (let j = 0; j < 13; j++) {
@@ -158,6 +159,9 @@ function armeria(random, wide) {
       flower((i + j) % 5 ? M.flower : M.alternate, at, .031, n, { petals: 5, tiny: true, phase: b });
       if (j % 3 === 0) oval(M.eye, add(at, mul(n, .004)), [.0045, .003, .0045], { normal: n, sides: 4, rings: 2 });
     }
+    // Compensate for the catalog's low height before fitting the whole clump.
+    // The final heads read as round thrift pompons, rather than flattened discs.
+    stretchY(allParts().slice(headStart), head[1], wide ? 2.05 : 1.80);
   }
 }
 
@@ -192,10 +196,10 @@ function saponaria(random, wide) {
     for (let j = 0; j < 3; j++) pairedLeaves(mix(c, end, .12 + j * .28), a + .92, .10, .048, .043, { kind: 'oval', fresh: j === 2 });
     const head = add(end, [0, .15, 0]);
     stem(M.stem, [mix(c, end, .55), head], .006);
-    for (let j = 0; j < 3; j++) {
-      const b = a + j * TAU / 3, at = add(head, [Math.cos(b) * .060, j === 0 ? .025 : -.012, Math.sin(b) * .060]);
+    for (let j = 0; j < 4; j++) {
+      const b = a + j * TAU / 4, at = add(head, [Math.cos(b) * .075, j === 0 ? .025 : -.012, Math.sin(b) * .075]);
       stem(M.stem, [add(head, [0, -.055, 0]), at], .0045);
-      bloom(at, .095, [Math.cos(b) * .23, 1, Math.sin(b) * .23], { kind: 'round', phase: b }, i + j);
+      bloom(at, .103, [Math.cos(b) * .23, 1, Math.sin(b) * .23], { kind: 'round', phase: b }, i + j);
     }
   }
 }
@@ -205,9 +209,9 @@ function sedum(random, wide, kind) {
   for (const { c, a, i } of clumps(random, count + (wide ? 1 : 0), wide, kind === 'sedum' ? .30 : .28)) {
     if (kind === 'rice') for (const side of [-1, 1]) {
       const b = a + Math.PI + side * .7, n = [Math.cos(b), .15, Math.sin(b)], at = add(c, [Math.cos(b) * .075, .035, Math.sin(b) * .075]);
-      oval(M.dark, at, [.040, .09, .040], { sides: 6, rings: 4, normal: n });
+      oval(M.dark, at, [.040, .09, .040], { sides: 6, rings: 3, normal: n });
     }
-    if (kind === 'sedum') for (const side of [-1, 1]) leaf(M.dark, c, a + Math.PI + side * .5, .19, .08, .075, { kind: 'spoon', thickness: .34, small: true });
+    if (kind === 'sedum') for (const side of [-1, 1]) leaf(M.dark, c, a + Math.PI + side * .5, .21, .12, .075, { kind: 'spoon', thickness: .36, small: true });
     const head = add(c, [Math.cos(a) * .12, (kind === 'sedum' ? .25 : kind === 'acre' ? .125 : .18) + random() * .045, Math.sin(a) * .12]);
     stem(M.stem, [c, mix(c, head, .5), head], kind === 'acre' ? .009 : .012);
     const leaves = kind === 'acre' ? 9 : 8;
@@ -218,7 +222,7 @@ function sedum(random, wide, kind) {
         const at = add(node, mul(direction, .078));
         oval(mat, at, [.045, .090, .043], { sides: 6, rings: 4, normal: direction });
       } else {
-        leaf(mat, node, angle, kind === 'acre' ? .115 : .17, kind === 'acre' ? .061 : .079, kind === 'acre' ? .060 : .070, { kind: kind === 'acre' ? 'oval' : 'spoon', thickness: kind === 'acre' ? .54 : .30, arch: .08 });
+        leaf(mat, node, angle, kind === 'acre' ? .115 : .20, kind === 'acre' ? .061 : .125, kind === 'acre' ? .060 : .070, { kind: kind === 'acre' ? 'oval' : 'spoon', thickness: kind === 'acre' ? .54 : .36, arch: .08 });
       }
     }
     for (let j = 0; j < 4; j++) {

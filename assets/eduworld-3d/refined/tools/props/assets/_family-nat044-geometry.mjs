@@ -162,3 +162,14 @@ export function fit(parts, row) {
     p.box = bounds(p.positions);
   }
 }
+
+export function stretchY(parts, centre, amount) {
+  for (const p of parts) {
+    for (let i = 0; i < p.positions.length; i += 3) {
+      p.positions[i + 1] = centre + (p.positions[i + 1] - centre) * amount;
+      const n = unit([p.normals[i], p.normals[i + 1] / amount, p.normals[i + 2]]);
+      for (let k = 0; k < 3; k++) p.normals[i + k] = n[k];
+    }
+    p.box = bounds(p.positions);
+  }
+}

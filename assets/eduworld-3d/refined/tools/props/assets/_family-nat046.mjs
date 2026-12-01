@@ -19,15 +19,21 @@ const blue = tint(P.sky, [.36, .52, .97]);
 const SPECIES = [
   { key:'cerastium', test:'세라스티움', kind:'cushion', leaf:'lance', color:P.white, foliage:green([.59,.76,.48]), flowers:17, radius:.082, leaves:11, spread:1.1 },
   { key:'arenaria', test:'산벼랑꽃', kind:'cushion', leaf:'oval', color:P.ivory, foliage:green([.33,.59,.25]), flowers:16, radius:.088, leaves:12, spread:.93 },
-  { key:'anacyclus', test:'아나사이클루스', kind:'daisy', leaf:'fern', color:P.ivory, foliage:green([.36,.62,.32]), flowers:5, radius:.146, leaves:8, spread:.91 },
+  { key:'anacyclus', test:'아나사이클루스', kind:'daisy', leaf:'fern', color:P.ivory, foliage:green([.36,.62,.32]), flowers:5, radius:.198, leaves:8, spread:.91 },
   { key:'antennaria', test:'안테나리아', kind:'paw', leaf:'spoon', color:tint(P.blush,[.98,.78,.92]), foliage:green([.49,.69,.41]), flowers:9, radius:.073, leaves:10, spread:.99 },
-  { key:'achillea', test:'양털톱풀', kind:'umbel', leaf:'fern', color:yellow, foliage:green([.46,.66,.29]), flowers:9, radius:.081, leaves:9, spread:1.03 },
+  { key:'achillea', test:'양털톱풀', kind:'umbel', leaf:'fern', color:yellow, foliage:green([.46,.66,.29]), flowers:11, radius:.081, leaves:9, spread:1.03 },
   { key:'potentilla', test:'크리핑포텐틸라', kind:'cup', leaf:'triple', color:yellow, foliage:green([.32,.59,.25]), flowers:14, radius:.091, leaves:13, spread:1.02 },
   { key:'cinereum', test:'회색쥐손이풀', kind:'cup', leaf:'lobed', color:purple, foliage:green([.40,.62,.34]), flowers:13, radius:.123, leaves:18, spread:1.0 },
   { key:'dalmaticum', test:'달마티아쥐손이풀', kind:'cup', leaf:'roundLobed', color:pink, foliage:green([.32,.62,.28]), flowers:14, radius:.116, leaves:18, spread:1.09 },
-  { key:'erigeron', test:'에리게론', kind:'daisy', leaf:'lance', color:pink, foliage:green([.34,.61,.28]), flowers:13, radius:.108, leaves:10, spread:1.13 },
+  { key:'erigeron', test:'에리게론', kind:'daisy', leaf:'lance', color:pink, foliage:green([.34,.61,.28]), flowers:13, radius:.108, leaves:9, spread:1.13 },
   { key:'veronica', test:'포복꼬리풀', kind:'spike', leaf:'oval', color:blue, foliage:green([.32,.58,.24]), flowers:5, radius:.039, leaves:7, spread:.84 },
 ];
+
+const SPREAD_FORMS={
+  cerastium:{flowers:21},arenaria:{flowers:21},anacyclus:{flowers:7},
+  antennaria:{flowers:10},achillea:{flowers:12},potentilla:{flowers:18},
+  cinereum:{flowers:18},dalmaticum:{flowers:19},erigeron:{flowers:15,leaves:8,rays:10},
+};
 
 function rng(seed) {
   let h = 2166136261;
@@ -141,9 +147,10 @@ function fit(parts,row) {
 }
 
 export default async function make(row) {
-  const s=SPECIES.find(s=>row.name.includes(s.test));
-  if(!s) throw new Error(`Unknown nat046 species: ${row.name} (${row.short})`);
-  const first=allParts().length,wide=row.name.includes('비대칭'),random=rng(s.key+':'+(wide?'spread':'basic'));
+  const species=SPECIES.find(s=>row.name.includes(s.test)),wide=row.name.includes('비대칭');
+  if(!species) throw new Error(`Unknown nat046 species: ${row.name} (${row.short})`);
+  const s={...species,...(wide?SPREAD_FORMS[species.key]:{})};
+  const first=allParts().length,random=rng(s.key+':'+(wide?'spread':'basic'));
   const R=(a,b)=>a+(b-a)*random(), materialLeaf=()=>random()<.28?1:random()<.25?2:0;
   const materials=[
     {name:s.key+' leaf',color:rgba(s.foliage),texture:0},
@@ -170,9 +177,9 @@ export default async function make(row) {
   };
   function foliage() {
     for(let i=0;i<s.leaves;i++) {
-      const base=location(i,s.leaves,(s.leaf==='fern'?.255:.31)*s.spread),a=R(0,TAU),h=R(.045,.145),p=[base[0],h,base[2]];
+      const base=location(i,s.leaves,(s.leaf==='fern'?.23:.31)*s.spread),a=R(0,TAU),h=R(.045,.145),p=[base[0],h,base[2]];
       if(s.leaf==='fern') {
-        const len=R(.16,.23),tip=add(p,[Math.cos(a)*len,.055,Math.sin(a)*len]);
+        const len=R(.15,.21),tip=add(p,[Math.cos(a)*len,.055,Math.sin(a)*len]);
         stem(p,tip,.0043);
         for(let j=0;j<5;j++) for(const side of [-1,1]) {
           const t=(j+.4)/5,q=add(p,mul(add(tip,mul(p,-1)),t));
@@ -185,13 +192,14 @@ export default async function make(row) {
         stem([base[0]*.78,.02,base[2]*.78],p,.0048);
         leaf(p,a,R(.15,.20),R(.14,.19));
       } else {
+        stem([base[0]*.8,.018,base[2]*.8],p,.0048);
         const num=s.kind==='spike'?4:5;
         for(let j=0;j<num;j++) {
           const ang=a+j*TAU/num, len=s.kind==='cushion'?R(.12,.17):R(.15,.21);
           leaf(add(p,[Math.cos(ang)*len*.29,R(-.009,.013),Math.sin(ang)*len*.29]),ang,len,len*(s.leaf==='lance'?.28:s.leaf==='spoon'?.41:.49));
         }
       }
-      if(i%3===0&&s.kind!=='spike') stem([base[0]*.45,.018,base[2]*.45],[base[0],h*.55,base[2]],.0053);
+      if(i%3===0&&['fern','triple','lobed','roundLobed'].includes(s.leaf)) stem([base[0]*.45,.018,base[2]*.45],[base[0],h*.55,base[2]],.0053);
     }
   }
   function blossom(c,r,normal=[0,1,0],petals=5,mat=4) {
@@ -220,7 +228,7 @@ export default async function make(row) {
     }
   } else {
     for(let i=0;i<s.flowers;i++) {
-      const b=location(i,s.flowers,s.kind==='daisy'?.35:.34),height=s.kind==='cushion'?R(.24,.39):s.kind==='cup'?R(.29,.46):s.kind==='umbel'?R(.38,.52):R(.48,.69);
+      const b=location(i,s.flowers,s.kind==='daisy'?.35:.34),height=s.kind==='cushion'?R(.24,.39):s.kind==='cup'?R(.29,.46):s.kind==='umbel'?R(.32,.46):s.key==='anacyclus'?R(.38,.52):R(.48,.69);
       const c=[b[0]+R(-.035,.035),height,b[2]+R(-.035,.035)],foot=[b[0]*.83,.021,b[2]*.83];
       const bend=add(mul(foot,.52),mul(c,.48));
       stem(foot,bend,.0058);stem(bend,c,.0044);
@@ -231,17 +239,18 @@ export default async function make(row) {
           for(let k=0;k<2;k++) {const ang=k*Math.PI+a;leaf(add(q,[Math.cos(ang)*.014,-.016,Math.sin(ang)*.014]),ang,.035,.021,'spoon',5,.4);}
         }
       } else if(s.kind==='umbel') {
-        for(let j=0;j<7;j++) {
+        for(let j=0;j<6;j++) {
           const a=j*2.4+i,r=j===0?0:.054+R(0,.029),q=add(c,[Math.cos(a)*r,j===0?.016:R(-.014,.008),Math.sin(a)*r]);
           if(j%2===0) stem(add(c,[0,-.04,0]),q,.0034);
-          lens(j%3===0?5:4,q,[1,0,0],[0,1,0],.084,.082,.012,'floret');
+          lens(j%3===0?5:4,q,[1,0,0],[0,1,0],.092,.090,.012,'floret');
         }
       } else {
         const isRay=s.kind==='daisy',r=s.radius*R(.85,1.11);
-        blossom(c,r,[R(-.35,.35),1,R(.27,.80)],isRay?12:5);
+        const rays=isRay?(s.rays??12):5;
+        blossom(c,r,[R(-.35,.35),1,R(.27,.80)],rays);
         if(s.key==='erigeron'&&i%6===0) {
           // Erigeron has white younger flowers among the mature rose daisies.
-          const group=allParts().slice(-13,-1);for(const p of group) p.material=8;
+          const group=allParts().slice(-rays-1,-1);for(const p of group) p.material=8;
         }
       }
       if(s.kind==='daisy'||s.kind==='paw') {
