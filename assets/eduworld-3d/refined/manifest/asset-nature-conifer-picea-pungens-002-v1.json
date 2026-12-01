@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-conifer-picea-pungens-002-v1": {
+  "file": "ew3d-nature-conifer-picea-pungens-002-v1.glb",
+  "refines": "ec263d2ac3935b3dc65f72854d0fc6adfc4c8a2c1940777959b3a9bd4b9d2185",
+  "role": "nature",
+  "path": "assets/library/nature-props/conifers-85/034-picea-pungens/ew3d-nature-conifer-picea-pungens-002-v1.glb"
+ }
+}

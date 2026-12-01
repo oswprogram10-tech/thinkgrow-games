@@ -1,0 +1,263 @@
+// Twelve fallen-tree forms: warm textured bark, visible end grain, and each catalog's own broken silhouette.
+// All small textures are family-shared; the form and branching are deterministically seeded by short id.
+import { allParts, texture, fbm, noise } from '../../kit.mjs';
+import { PALETTE, WOODS } from '../../style.mjs';
+
+const TAU = Math.PI * 2;
+const add = (a, b) => a.map((v, i) => v + b[i]);
+const sub = (a, b) => a.map((v, i) => v - b[i]);
+const mul = (a, s) => a.map(v => v * s);
+const dot = (a, b) => a.reduce((n, v, i) => n + v * b[i], 0);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = a => mul(a, 1 / (Math.hypot(...a) || 1));
+const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
+const rgba = (c, gain = [1, 1, 1]) => [...c.map((v, i) => Math.min(1, v * gain[i] / 255)), 1];
+
+function random(seed) {
+  let s = 2166136261;
+  for (const c of seed) s = Math.imul(s ^ c.charCodeAt(0), 16777619);
+  return () => { s += 0x6d2b79f5; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+
+function bounds(positions) {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < positions.length; i += 3) for (let k = 0; k < 3; k++) {
+    min[k] = Math.min(min[k], positions[i + k]); max[k] = Math.max(max[k], positions[i + k]);
+  }
+  return { min, max };
+}
+function mesh(material, positions, normals, uvs, indices) {
+  const part = { material, positions, normals, uvs, indices, box: bounds(positions) };
+  allParts().push(part); return part;
+}
+
+// A softly irregular low-poly sweep, with tangent frames stable around both horizontal and upright limbs.
+function frame(tangent) {
+  const t = unit(tangent), ref = Math.abs(t[1]) > .91 ? [0, 0, 1] : [0, 1, 0];
+  const u = unit(cross(t, ref)); return { t, u, v: unit(cross(t, u)) };
+}
+function sweep(path, radii, { sides = 10, seed = 0, startCap = false, endCap = true, barkMaterial = 0, capMaterial = 2, capRadius = 1 } = {}) {
+  const P = [], N = [], U = [], I = [], frames = [], lengths = [0];
+  for (let j = 0; j < path.length; j++) {
+    const tangent = sub(path[Math.min(j + 1, path.length - 1)], path[Math.max(j - 1, 0)]);
+    frames.push(frame(tangent));
+    if (j) lengths.push(lengths[j - 1] + Math.hypot(...sub(path[j], path[j - 1])));
+  }
+  for (let j = 0; j < path.length; j++) for (let i = 0; i <= sides; i++) {
+    const a = i / sides * TAU, radial = add(mul(frames[j].u, Math.cos(a)), mul(frames[j].v, Math.sin(a)));
+    const rib = .025 * Math.cos(a * 6 + seed) + .012 * Math.sin(a * 3 - seed * .7);
+    const swell = 1 + rib + .012 * Math.sin(j * 1.7 + seed);
+    P.push(...add(path[j], mul(radial, radii[j] * swell))); N.push(...radial);
+    U.push(i / sides, lengths[j] / .62);
+  }
+  for (let j = 0; j < path.length - 1; j++) for (let i = 0; i < sides; i++) {
+    const a = j * (sides + 1) + i, b = a + 1, c = a + sides + 2, d = a + sides + 1;
+    const p0 = P.slice(a * 3, a * 3 + 3), p1 = P.slice(b * 3, b * 3 + 3), p2 = P.slice(c * 3, c * 3 + 3);
+    const outward = add(add(N.slice(a * 3, a * 3 + 3), N.slice(b * 3, b * 3 + 3)), N.slice(c * 3, c * 3 + 3));
+    const forward = dot(cross(sub(p1, p0), sub(p2, p0)), outward) >= 0;
+    I.push(...(forward ? [a, b, c, a, c, d] : [a, c, b, a, d, c]));
+  }
+  mesh(barkMaterial, P, N, U, I);
+  if (startCap) disk(path[0], frames[0], radii[0] * capRadius, capMaterial, -1, 12);
+  if (endCap) disk(path.at(-1), frames.at(-1), radii.at(-1) * capRadius, capMaterial, 1, 12);
+  return { path, radii, frames };
+}
+
+// Concentric rings are painted into a radial UV map; the multiple rings add a readable rounded cut edge.
+function disk(center, fr, radius, material = 2, direction = 1, segments = 12, inner = 0) {
+  const P = [], N = [], U = [], I = [], rings = inner ? [inner, .58, .78, 1] : [0, .35, .68, 1];
+  for (let ri = 0; ri < rings.length; ri++) for (let j = 0; j <= segments; j++) {
+    const a = j / segments * TAU, r = rings[ri], radial = add(mul(fr.u, Math.cos(a)), mul(fr.v, Math.sin(a)));
+    P.push(...add(center, mul(radial, radius * r))); N.push(...mul(fr.t, direction)); U.push(.5 + .5 * r * Math.cos(a), .5 + .5 * r * Math.sin(a));
+  }
+  for (let ri = 0; ri < rings.length - 1; ri++) for (let j = 0; j < segments; j++) {
+    const a = ri * (segments + 1) + j, b = a + 1, c = a + segments + 2, d = a + segments + 1;
+    I.push(...(direction > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]));
+  }
+  return mesh(material, P, N, U, I);
+}
+
+function interpolate(path, radii, t) {
+  const f = t * (path.length - 1), j = Math.min(path.length - 2, Math.floor(f)), q = f - j;
+  return { point: mix(path[j], path[j + 1], q), radius: radii[j] * (1 - q) + radii[j + 1] * q, fr: frame(sub(path[j + 1], path[j])) };
+}
+
+// Narrow raised bark ribbons are useful on peeled sections, and never use alpha or thin texture cards.
+function barkPatch(swept, t0, t1, angle, widthAngle, material = 5, rows = 6, across = 4) {
+  const P = [], N = [], U = [], I = [];
+  for (let j = 0; j <= rows; j++) {
+    const t = t0 + (t1 - t0) * j / rows, { point, radius, fr } = interpolate(swept.path, swept.radii, t);
+    const taper = .22 + .78 * Math.sin(Math.PI * j / rows) ** .45;
+    for (let i = 0; i <= across; i++) {
+      const a = angle + (i / across - .5) * widthAngle * taper, radial = add(mul(fr.u, Math.cos(a)), mul(fr.v, Math.sin(a)));
+      P.push(...add(point, mul(radial, radius * 1.009))); N.push(...radial); U.push(i / across, t);
+    }
+  }
+  for (let j = 0; j < rows; j++) for (let i = 0; i < across; i++) {
+    const a = j * (across + 1) + i, b = a + 1, c = a + across + 2, d = a + across + 1;
+    const p0 = P.slice(a * 3, a * 3 + 3), p1 = P.slice(b * 3, b * 3 + 3), p2 = P.slice(c * 3, c * 3 + 3);
+    const outward = add(add(N.slice(a * 3, a * 3 + 3), N.slice(b * 3, b * 3 + 3)), N.slice(c * 3, c * 3 + 3));
+    I.push(...(dot(cross(sub(p1, p0), sub(p2, p0)), outward) >= 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]));
+  }
+  mesh(material, P, N, U, I);
+}
+
+function ellipsoid(material, center, radii, phase = 0, sides = 8, rings = 4) {
+  const P = [], N = [], U = [], I = [];
+  for (let j = 0; j <= rings; j++) for (let i = 0; i <= sides; i++) {
+    const a = i / sides * TAU, b = j / rings * Math.PI, ripple = 1 + .035 * Math.sin(a * 3 + phase) * Math.sin(b) ** 2;
+    const q = [Math.sin(b) * Math.cos(a) * ripple, Math.cos(b), Math.sin(b) * Math.sin(a) * ripple];
+    P.push(...q.map((v, k) => center[k] + v * radii[k])); N.push(...unit(q.map((v, k) => v / radii[k]))); U.push(i / sides, j / rings);
+    if (i < sides && j < rings) { const k = j * (sides + 1) + i; I.push(k, k + 1, k + sides + 1, k + 1, k + sides + 2, k + sides + 1); }
+  }
+  return mesh(material, P, N, U, I);
+}
+
+function fit(parts, row) {
+  const min = [0, 1, 2].map(k => Math.min(...parts.map(p => p.box.min[k])));
+  const max = [0, 1, 2].map(k => Math.max(...parts.map(p => p.box.max[k])));
+  const scale = [row.w, row.h, row.d].map((v, k) => v / (max[k] - min[k]));
+  const mid = [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2];
+  for (const p of parts) {
+    for (let i = 0; i < p.positions.length; i += 3) {
+      const normal = unit(p.normals.slice(i, i + 3).map((v, k) => v / scale[k]));
+      for (let k = 0; k < 3; k++) { p.positions[i + k] = (p.positions[i + k] - mid[k]) * scale[k]; p.normals[i + k] = normal[k]; }
+    }
+    p.box = bounds(p.positions);
+  }
+}
+
+const woodBase = mix(WOODS.walnut.base, WOODS.oak.base, .43);
+const cutBase = mix(WOODS.birch.base, PALETTE.butter, .18);
+let sharedTextures;
+function getTextures() {
+  return sharedTextures ??= Promise.all([
+    texture(192, (u, v) => {
+      const warp = fbm(u, v, 5, 931) * .025, grain = .5 + .5 * Math.sin((u + warp) * TAU * 15 + fbm(u, v, 9, 932) * 2.4);
+      const fleck = fbm(u, v, 18, 933), groove = Math.max(0, Math.cos((u + warp) * TAU * 9)) ** 14;
+      const k = .91 + fleck * .16 - groove * .115 + (noise(u, v, 56, 934) - .5) * .08 + grain * .025;
+      return woodBase.map(c => c * k);
+    }),
+    texture(192, (u, v) => {
+      const r = Math.hypot(u - .5, v - .5) * 2, a = Math.atan2(v - .5, u - .5);
+      const rings = .5 + .5 * Math.cos(r * TAU * 8 + .55 * Math.sin(a * 3 + r * 5));
+      const grain = (fbm(u, v, 7, 941) - .5) * .09, rays = Math.sin(a * 11 + r * 8) * .022;
+      const k = .78 + .16 * rings + grain + rays - Math.max(0, r - .90) * .10;
+      return cutBase.map(c => c * k);
+    }),
+    texture(128, (u, v) => {
+      const line = .5 + .5 * Math.sin(u * TAU * 10 + Math.sin(v * TAU * 3) * .25);
+      const k = .96 - Math.max(0, line - .87) * .25 + (fbm(u, v, 6, 951) - .5) * .07;
+      return mix(WOODS.pine.base, PALETTE.sand, .24).map(c => c * k);
+    }),
+  ]);
+}
+
+export default async function make(row) {
+  const start = allParts().length, idx = Number(row.short.match(/fallen-log-(\d+)/)?.[1] || 1), rng = random(`nat093:${row.short}:${row.name}`);
+  // Natural bark stays distinctly warm; the modest per-form tint keeps a grouped set lively without looking painted.
+  const tones = [
+    [1.02, .98, .91], [.97, .88, .77], [1.04, .96, .84], [.91, .81, .69], [1.06, 1.00, .87],
+    [.98, .88, .75], [1.05, .98, .86], [1.02, .94, .80], [.92, .84, .72], [1.02, .93, .81],
+    [.90, .82, .73], [1.05, .97, .84],
+  ][(idx - 1) % 12];
+  const materials = [
+    { name: 'Warm furrowed hardwood bark', texture: 0, color: [...tones, 1] },
+    { name: 'Fresh warm split wood', texture: 1, color: [1.04, 1.01, .92, 1] },
+    { name: 'Soft end grain', texture: 1, color: [1, 1, 1, 1] },
+    { name: 'Deep hollow heartwood', color: rgba(mix(WOODS.walnut.base, PALETTE.clay, .17), [.68, .63, .58]) },
+    { name: 'Fresh green moss', color: rgba(PALETTE.sage, [.63, 1.18, .42]) },
+    { name: 'Sun-warmed exposed wood', texture: 2, color: [1.05, 1.03, .98, 1] },
+    { name: 'Dark bark knot', color: rgba(WOODS.walnut.base, [.80, .63, .48]) },
+    { name: 'Knot edge', color: rgba(PALETTE.clay, [.98, .80, .62]) },
+  ];
+  const mainRadius = idx === 11 ? .365 : idx === 5 ? .425 : .44;
+  const baseY = idx === 11 ? .49 : .49;
+  const main = (path, radii = null, opts = {}) => sweep(path, radii || path.map((_, i) => mainRadius * (i === 0 || i === path.length - 1 ? .90 : 1)), { seed: rng() * TAU, ...opts });
+  const log = (path, rads, opts = {}) => sweep(path, rads, { seed: rng() * TAU, ...opts });
+  const branch = (path, scale = .31, opts = {}) => log(path, Array.isArray(scale) ? scale : path.map((_, i) => scale * (i === 0 ? .9 : i === path.length - 1 ? .48 : 1)), opts);
+
+  if (idx === 1) {
+    main([[-.50, baseY, -.012], [-.27, .48, .012], [0, .50, -.008], [.25, .49, .018], [.50, .485, 0]]);
+    // A couple of low, rounded broken nubs keep a straight bole from reading as a perfect manufactured cylinder.
+    branch([[-.17, .80, 0], [-.13, .86, .035], [-.10, .93, .09]], .105, { startCap: false, endCap: true, barkMaterial: 0 });
+    branch([[.18, .78, -.02], [.22, .86, -.06]], .085, { startCap: false });
+  } else if (idx === 2) {
+    main([[-.5, .47, -.13], [-.28, .49, -.18], [-.04, .54, -.07], [.18, .57, .12], [.39, .52, .20], [.5, .49, .17]], [.34, .40, .43, .39, .35, .29]);
+    branch([[-.03, .78, -.05], [-.02, .84, -.06], [.04, .91, -.03]], .12, { startCap: false });
+  } else if (idx === 3) {
+    main([[-.5, .24, -.015], [-.25, .25, .015], [0, .23, 0], [.26, .25, -.02], [.5, .24, 0]], [.20, .205, .19, .20, .19]);
+    branch([[-.03, .29, 0], [-.01, .52, -.02], [.035, .79, -.05], [.07, .99, -.10]], [.19, .165, .115, .035], { startCap: false, capMaterial: 1 });
+    branch([[.01, .28, .02], [.12, .45, .12], [.24, .66, .28], [.34, .82, .49]], [.17, .14, .095, .035], { startCap: false, capMaterial: 1 });
+  } else if (idx === 4) {
+    const path = [[-.5, .49, 0], [-.26, .50, -.015], [0, .50, .008], [.26, .49, .018], [.5, .48, 0]], radii = [.43, .44, .44, .43, .41];
+    const hollow = main(path, radii, { startCap: true, endCap: false });
+    const tip = path.at(-1), fr = hollow.frames.at(-1), r = radii.at(-1);
+    disk(tip, fr, r, 2, 1, 14, .47);
+    const deep = add(tip, mul(fr.t, -.15)); disk(deep, fr, r * .46, 3, 1, 12);
+    branch([[-.08, .82, -.01], [-.02, .88, .03], [.06, .92, .06]], .075, { startCap: false });
+  } else if (idx === 5) {
+    main([[-.5, .49, 0], [-.30, .48, .01], [-.08, .51, -.01], [.18, .50, .025], [.5, .49, 0]], [.42, .43, .43, .41, .39]);
+    branch([[-.20, .65, .0], [-.16, .82, -.04], [-.14, .97, -.08]], [.18, .125, .03], { startCap: false, capMaterial: 1 });
+    branch([[.20, .63, -.01], [.25, .78, -.06], [.31, .90, -.12]], [.15, .105, .025], { startCap: false, capMaterial: 1 });
+  } else if (idx === 6) {
+    main([[-.5, .22, 0], [-.25, .24, -.02], [0, .25, .01], [.26, .23, 0], [.5, .24, -.02]], [.19, .19, .18, .17, .15]);
+    branch([[.12, .31, 0], [.16, .49, .04], [.21, .73, .14], [.26, .98, .32]], [.17, .145, .10, .025], { startCap: false, capMaterial: 1 });
+    branch([[-.23, .36, -.02], [-.30, .51, -.11], [-.39, .64, -.26], [-.46, .76, -.49]], [.13, .10, .065, .02], { startCap: false });
+    branch([[.37, .36, -.01], [.42, .48, -.05], [.45, .57, -.10]], .075, { startCap: false });
+  } else if (idx === 7) {
+    main([[-.5, .51, 0], [-.27, .52, .015], [0, .50, -.01], [.27, .49, 0], [.5, .51, -.02]], [.39, .42, .43, .41, .35]);
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * TAU + .16, x = -.28 + i * .092, z = Math.sin(a) * .12;
+      branch([[x, .38, z * .35], [x + Math.cos(a) * .08, .23, z * 1.9], [x + Math.cos(a) * .18, .10, z * 3.4]], [.12, .085, .015], { startCap: false, sides: 7 });
+    }
+    branch([[-.42, .34, 0], [-.46, .22, .11], [-.49, .10, .22]], [.10, .055, .012], { startCap: false });
+  } else if (idx === 8) {
+    const path = [[-.5, .49, 0], [-.27, .50, .02], [0, .49, -.01], [.24, .51, .025], [.5, .49, 0]], radii = [.43, .44, .43, .42, .40];
+    const peeled = main(path, radii);
+    for (let j = 0; j < 5; j++) barkPatch(peeled, .08 + j * .15, .32 + j * .13, .55 + j * 1.31, .72 + (j % 2) * .2, 5);
+    branch([[-.10, .83, .01], [-.05, .90, .05], [0, .94, .10]], .08, { startCap: false });
+  } else if (idx === 9) {
+    main([[-.5, .50, -.015], [-.25, .50, .02], [0, .51, -.015], [.27, .49, .02], [.5, .50, 0]], [.43, .44, .44, .42, .39]);
+    // Moss is arranged as soft connected pads along the upper and near-facing bark.
+    const mossPath = [[-.5, .50, -.015], [-.25, .50, .02], [0, .51, -.015], [.27, .49, .02], [.5, .50, 0]], mossR = [.43, .44, .44, .42, .39];
+    const host = { path: mossPath, radii: mossR };
+    for (let i = 0; i < 12; i++) {
+      const t = .08 + i * .076, { point, radius, fr } = interpolate(host.path, host.radii, t), a = -.95 + rng() * 1.9;
+      const radial = add(mul(fr.u, Math.cos(a)), mul(fr.v, Math.sin(a))), c = add(point, mul(radial, radius * .91));
+      ellipsoid(i % 4 === 0 ? 4 : 4, c, [.065 + rng() * .025, .035 + rng() * .02, .048 + rng() * .02], rng() * TAU, 7, 3);
+    }
+    barkPatch(host, .12, .42, -.15, .8, 4, 5, 3); barkPatch(host, .55, .85, .28, .75, 4, 5, 3);
+  } else if (idx === 10) {
+    main([[-.5, .22, 0], [-.25, .24, -.015], [0, .23, 0], [.25, .24, .01], [.5, .22, -.01]], [.19, .19, .18, .18, .16]);
+    branch([[-.11, .30, 0], [-.15, .54, -.04], [-.24, .78, -.12], [-.33, .99, -.32]], [.17, .14, .09, .025], { startCap: false, capMaterial: 1 });
+    branch([[.10, .30, .01], [.15, .52, .02], [.22, .76, .12], [.30, .99, .48]], [.17, .14, .095, .025], { startCap: false, capMaterial: 1 });
+    branch([[.35, .30, -.02], [.42, .46, -.10], [.48, .60, -.20]], [.12, .08, .02], { startCap: false });
+  } else if (idx === 11) {
+    main([[-.5, .49, -.07], [-.26, .52, .05], [0, .46, -.025], [.24, .53, .08], [.5, .47, -.04]], [.31, .34, .30, .32, .25]);
+    branch([[-.18, .70, .01], [-.13, .81, .10], [-.05, .93, .15]], [.11, .075, .018], { startCap: false });
+    branch([[.24, .69, .02], [.31, .80, -.10], [.39, .87, -.20]], [.085, .052, .016], { startCap: false });
+  } else {
+    main([[-.5, .49, -.01], [-.27, .50, .01], [-.04, .49, 0], [.18, .50, .01], [.5, .48, -.01]], [.41, .43, .42, .42, .39]);
+    // A second attached bole angles away from the natural seam, so this reads as two joined broken sections.
+    log([[-.12, .32, -.04], [-.02, .39, .01], [.13, .49, .08], [.29, .58, .16], [.46, .63, .22]], [.31, .34, .35, .31, .23], { startCap: false, capMaterial: 1 });
+    barkPatch({ path: [[-.12, .32, -.04], [-.02, .39, .01], [.13, .49, .08], [.29, .58, .16], [.46, .63, .22]], radii: [.31, .34, .35, .31, .23] }, .30, .43, .7, .38, 1, 4, 4);
+  }
+
+  // Small dark knots and raised rims make the bark readable at game distance, not like a plain polygon tube.
+  if (idx !== 9 && idx !== 8) {
+    const knotHosts = idx === 3 || idx === 6 || idx === 10 ? [[-.22, .27, .18], [.24, .26, .18]] : [[-.31, .56, .27], [.16, .57, .25]];
+    for (let i = 0; i < knotHosts.length; i++) {
+      const [x, y, z] = knotHosts[i], r = .022 + rng() * .007;
+      ellipsoid(7, [x, y, z], [r * 1.7, r * .62, r * .62], rng() * TAU, 7, 3);
+      ellipsoid(6, [x, y + .002, z + .003], [r, r * .34, r * .30], rng() * TAU, 7, 3);
+    }
+  }
+
+  const parts = allParts().slice(start);
+  if (!parts.length) throw new Error(`nat093: no geometry generated for ${row.short}`);
+  fit(parts, row);
+  const points = parts.reduce((n, p) => n + p.positions.length / 3, 0);
+  if (points > 3000) throw new Error(`${row.short}: ${points} points exceeds the 3000-point budget`);
+  return { materials, textures: await getTextures(), bake: { rays: 32, far: Math.min(.28, row.h * .07), strength: .32 } };
+}

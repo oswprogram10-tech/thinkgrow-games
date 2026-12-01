@@ -73,7 +73,7 @@ if (op === 'originals') {
 } else if (op === 'render' || op === 'render-originals') {
   const items = [];
   for (const row of selected) {
-    const options = `@${row.h > 1 ? '6.3' : '6.8'}@${row.h > 1 ? '.66' : '.28'}`;
+    const options = `@${row.h > 1 ? '5.0' : '5.4'}@${row.h > 1 ? '.66' : '.28'}`;
     items.push(`${row.name} 원본${options}=${REF}/orig-bld/${row.short}.glb`);
     if (op === 'render') items.push(`${row.name} 개선${options}=${OUT}/${basename(row.path)}`);
   }
