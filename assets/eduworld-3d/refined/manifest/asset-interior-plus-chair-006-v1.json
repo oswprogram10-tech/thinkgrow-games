@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-plus-chair-006-v1": {
+  "file": "ew3d-interior-plus-chair-006-v1.glb",
+  "refines": "dc11611f2e04d3895c85aee7e9266ba5ed2fc48229bd8f5f312b4fb49a0d5665",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-expansion-48/002-chair/ew3d-interior-plus-chair-006-v1.glb"
+ }
+}

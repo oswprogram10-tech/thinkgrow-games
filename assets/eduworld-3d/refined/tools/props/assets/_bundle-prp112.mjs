@@ -31,11 +31,11 @@ function back(h, { mat = M.wood, w = 0.46, padded = false, posts = M.frame, top 
     for (const y of [top - 0.199, top - 0.11, top - 0.025]) {
       curved(panel(M.edge, 0, y, z - 0.005, w - 0.012, 0.052, 0.034, 0.018), w, 0.012);
       curved(panel(mat, 0, y, z + 0.006, w - 0.008, 0.049, 0.018, 0.018), w, 0.012);
-      for (const s of [-1, 1]) screw(M.metal, M.rubber, s * 0.18, y, z + 0.025, { radius: 0.0042 });
+      for (const s of [-1, 1]) screw(M.metal, M.rubber, s * 0.18, y, z + 0.0238, { radius: 0.0042 });
     }
     decal(M.label, 0, top - 0.11, z - 0.023, 0.087, 0.032, '-z');
   } else {
-    curved(panel(M.edge, 0, (top + bottom) / 2, z - 0.007, w, top - bottom, 0.035, 0.034), w);
+    curved(panel(padded ? M.edge : mat, 0, (top + bottom) / 2, z - 0.007, w, top - bottom, 0.035, 0.034), w);
     if (padded) {
       curved(panel(mat, 0, (top + bottom) / 2, z + 0.013, w - 0.006, top - bottom - 0.006, 0.048, 0.036,
         { bevel: 0.012 }), w);
@@ -44,8 +44,8 @@ function back(h, { mat = M.wood, w = 0.46, padded = false, posts = M.frame, top 
       for (const x of [-0.067, 0.067]) cylinder(M.seat, x, top - 0.127, z + 0.041, 0.007, 0.003, { axis: 'z', seg: 12, res: 1 });
     }
     for (const s of [-1, 1]) for (const y of [bottom + 0.038, top - 0.035]) {
-      screw(M.metal, M.rubber, s * 0.18, y, z + (padded ? 0.043 : 0.032), { radius: 0.0045 });
-      cylinder(M.wood, s * 0.18, y, z - 0.026, 0.007, 0.0025, { axis: 'z', seg: 10, res: 1 });
+      screw(M.metal, M.rubber, s * 0.18, y, z + (padded ? 0.046 : 0.0195), { radius: 0.0045 });
+      cylinder(M.wood, s * 0.18, y, z - 0.0175, 0.007, 0.0025, { axis: 'z', seg: 10, res: 1 });
     }
     decal(M.label, 0, top - 0.06, z - 0.025, 0.101, 0.037, '-z');
   }

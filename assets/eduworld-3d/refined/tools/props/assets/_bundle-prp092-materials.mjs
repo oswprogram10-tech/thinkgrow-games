@@ -100,12 +100,12 @@ export async function cartTextures(row, variant) {
 }
 
 async function boardTexture(source, code) {
-  const board = rgb(displayColor(source.board)), chalk = rgb(P.ivory), accent = rgb(displayColor(source.accent));
+  const board = rgb(displayColor(source.board)), chalk = rgb(P.ivory);
   const words = code === '003' ? '다 함께 · 책읽기' : code === '002' ? '오늘의 배움' : '생각을 그려요';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${board}"/>` +
     `<path d="M48 166Q145 112 240 166T432 166M71 340Q170 286 265 340T450 340" fill="none" stroke="${chalk}" stroke-width="10" stroke-linecap="round" opacity=".9"/>` +
     `<text x="256" y="258" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="42" fill="${chalk}">${words}</text>` +
-    `<circle cx="76" cy="86" r="18" fill="${accent}"/><path d="M66 86h20M76 76v20" stroke="${chalk}" stroke-width="5"/></svg>`;
+    `<circle cx="76" cy="86" r="18" fill="none" stroke="${chalk}" stroke-width="3"/><path d="M66 86h20M76 76v20" stroke="${chalk}" stroke-width="5"/></svg>`;
   return drawing(svg, 512, 512);
 }
 

@@ -51,9 +51,9 @@ function cart(row) {
   // The brown carcass retains the original open-front cubby layout.
   for (const sx of [-1, 1]) rbox(M.wood, sx * (W / 2 - sideT / 2), base + boardH / 2, 0, sideT, boardH, D - .02, .009, medium);
   rbox(M.wood, 0, base + boardH / 2, zBack, W - 2 * sideT, boardH, backT, .006, small);
-  // Light inner liner keeps the open cubbies bright, while the outward back
-  // face stays the source wood tone as in the original cart.
-  rbox(M.shelf, 0, base + boardH / 2, -D / 2 + backT + .0035, W - 2 * sideT, boardH, .007, .002, tiny);
+  // The existing inner liner keeps its geometry, with the original timber
+  // colour on the back of the cubbies as well as the outward rear face.
+  rbox(M.wood, 0, base + boardH / 2, -D / 2 + backT + .0035, W - 2 * sideT, boardH, .007, .002, tiny);
   for (let i = 1; i < cols; i++) {
     const x = -W / 2 + sideT + (W - 2 * sideT) * i / cols;
     rbox(M.wood, x, base + boardH / 2, 0, dividerT, boardH, D - .02, .007, medium);
@@ -106,27 +106,29 @@ function blackboard(row) {
     const cx = sx * (centerW / 2 + wingW / 2);
     const hinge = sx * centerW / 2;
     const leaf = [];
-    leaf.push(rbox(M.wood, cx, H / 2, -.005, wingW, H, t, .009, medium));
+    // The source leaves are sage on every side; the existing rounded edge
+    // pieces retain that colour instead of acquiring the central wood frame.
+    leaf.push(rbox(M.board, cx, H / 2, -.005, wingW, H, t, .009, medium));
     leaf.push(rbox(M.board, cx, .075 + greenH / 2, t / 2 + .007, wingW - frame * 1.8, greenH, .012, .004, medium));
     leaf.push(rbox(M.board, cx, .075 + greenH / 2, -t / 2 - .007, wingW - frame * 1.8, greenH, .012, .004, medium));
-    leaf.push(rbox(M.wood, cx - sx * (wingW / 2 - frame / 2), H / 2, t / 2 + .002, frame, H, t + .014, .007, medium));
-    leaf.push(rbox(M.wood, cx + sx * (wingW / 2 - frame / 2), H / 2, t / 2 + .002, frame, H, t + .014, .007, medium));
-    leaf.push(rbox(M.wood, cx, H - frame / 2, t / 2 + .002, wingW, frame, t + .014, .007, medium));
-    leaf.push(rbox(M.wood, cx, frame / 2, t / 2 + .002, wingW, frame, t + .014, .007, medium));
+    leaf.push(rbox(M.board, cx - sx * (wingW / 2 - frame / 2), H / 2, t / 2 + .002, frame, H, t + .014, .007, medium));
+    leaf.push(rbox(M.board, cx + sx * (wingW / 2 - frame / 2), H / 2, t / 2 + .002, frame, H, t + .014, .007, medium));
+    leaf.push(rbox(M.board, cx, H - frame / 2, t / 2 + .002, wingW, frame, t + .014, .007, medium));
+    leaf.push(rbox(M.board, cx, frame / 2, t / 2 + .002, wingW, frame, t + .014, .007, medium));
     for (const p of leaf) transform(p, { rotY: -sx * 10, about: [hinge, 0, 0] });
     wings.push({ sx, hinge });
   }
-  // Colour-coded hinge leaves, screws, and a seam plate keep the variant legible.
+  // Metal hinges stay neutral; the variant colour belongs to the source chalk.
   for (const { sx, hinge } of wings) {
     for (const y of [.16, H - .16]) {
-      cyl(M.accent, hinge, y, t / 2 + .025, .027, .040, 'z', { seg: 10, bevel: .003, res: 1 });
+      cyl(M.steel, hinge, y, t / 2 + .025, .027, .040, 'z', { seg: 10, bevel: .003, res: 1 });
       bolt(M.steel, hinge, y, t / 2 + .050, '+z', .012);
     }
   }
   // A real chalk rail, three chalk sticks, an eraser, and the lesson writing.
   rbox(M.wood, 0, .055, t / 2 + .065, centerW - .15, .052, .075, .008, medium);
-  for (let i = 0; i < 3; i++) rbox(M.ivory, -.16 + i * .16, .089, t / 2 + .071, .105, .012, .021, .004, tiny);
-  rbox(M.chalk, centerW * .25, .094, t / 2 + .075, .12, .026, .025, .006, tiny);
+  for (let i = 0; i < 3; i++) rbox(i < Number(code) ? M.accent : M.ivory, -.16 + i * .16, .089, t / 2 + .071, .105, .012, .021, .004, tiny);
+  rbox(M.ivory, centerW * .25, .094, t / 2 + .075, .12, .026, .025, .006, tiny);
   decal(M.chalk, 0, .08 + greenH / 2, t / 2 + .015, centerW - frame * 2.2, greenH - .025, '+z');
   // Frame screws are small but visible on both the front and the back.
   for (const x of [-centerW / 2 + .035, centerW / 2 - .035]) for (const y of [.08, H - .08]) {

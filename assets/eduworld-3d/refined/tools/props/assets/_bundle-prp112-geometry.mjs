@@ -109,11 +109,12 @@ export function rod(mat, a, b, radius = 0.012, seg = 10) {
   });
 }
 
-export function screw(metal, dark, x, y, z, { axis = 'z', radius = 0.005 } = {}) {
+export function screw(metal, dark, x, y, z, { axis = 'z', radius = 0.005, sign = axis === 'x' ? Math.sign(x) || 1 : 1 } = {}) {
   cylinder(metal, x, y, z, radius, 0.0025, { axis, seg: 10, res: 1 });
   const dims = axis === 'z' ? [radius * 1.2, 0.0013, 0.0008] : axis === 'x' ? [0.0008, 0.0013, radius * 1.2] : [radius * 1.2, 0.0008, 0.0013];
-  const move = axis === 'z' ? [0, 0, 0.0014] : axis === 'x' ? [0.0014, 0, 0] : [0, 0.0014, 0];
-  roundedBox(dark, x + move[0], y + move[1], z + move[2], ...dims, 0.0002, { seg: 1, res: 1 });
+  const move = axis === 'z' ? [0, 0, sign * 0.0014] : axis === 'x' ? [sign * 0.0014, 0, 0] : [0, sign * 0.0014, 0];
+  const slot = roundedBox(dark, x + move[0], y + move[1], z + move[2], ...dims, 0.0002, { seg: 1, res: 1 });
+  slot.decal = true;
 }
 
 export function curved(part, width, curl = 0.013) {
