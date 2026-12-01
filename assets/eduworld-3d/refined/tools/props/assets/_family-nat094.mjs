@@ -297,13 +297,23 @@ export default async function make(row) {
       { t: 0.50, a: 3.80, rt: 0.14, ra: 0.20, depth: 0.10 },
       { t: 0.32, a: 4.70, rt: 0.10, ra: 0.17, depth: 0.075 },
     ] : [];
+    const mossSpots = kind === 9 ? Array.from({ length: 17 }, () => ({
+      t: 0.32 + rand() * 0.56, a: rand() * TAU, rt: 0.055 + rand() * 0.028, ra: 0.14 + rand() * 0.075,
+    })) : [];
     const river = kind === 7;
     const s = rock({ ...options, profile: kind === 2 ? BLOCK : DOME,
-      segments: kind === 12 ? 16 : kind === 2 ? 12 : river ? 20 : kind === 8 ? 14 : 12,
+      segments: kind === 12 ? 16 : kind === 2 ? 12 : kind === 9 ? 24 : river ? 20 : kind === 8 ? 14 : 12,
       rough: river ? 0.025 : kind === 2 ? 0.065 : 0.065,
       facet: river ? 0.025 : kind === 2 ? 0.72 : kind === 8 ? 0.55 : 0.66,
       polygon: kind === 2 ? 5 : 0, lean: river ? 0.11 : -0.045,
       pits,
+      materialAt: kind === 9 ? (t, a, n) => {
+        const patch = mossSpots.find(spot => {
+          const da = Math.atan2(Math.sin(a - spot.a), Math.cos(a - spot.a));
+          return (da / spot.ra) ** 2 + ((t - spot.t) / spot.rt) ** 2 < 1;
+        });
+        return patch ? (patch.t > 0.76 ? 6 : 5) : n[1] > 0.68 ? 2 : 0;
+      } : null,
     });
     if (kind === 8) {
       const path = Array.from({ length: 24 }, (_, i) => {
@@ -315,8 +325,7 @@ export default async function make(row) {
       ribbon(s, [[0.52, 0.67], [0.58, 0.79], [0.65, 0.94], [0.73, 1.10]], 0.018, 7, 0.003);
       ribbon(s, Array.from({ length: 18 }, (_, i) => [0.20 + i / 17 * 0.65, 3.8 + i * 0.018]), 0.030, 7);
     } else if (kind === 9) {
-      for (let i = 0; i < 18; i++) patch(s, 0.48 + rand() * 0.39, rand() * TAU,
-        0.055 + rand() * 0.030, 0.14 + rand() * 0.075, i % 3 === 0 ? 6 : 5, rand() * TAU, 10);
+      smallFracture(s, rand, 3, { t: 0.42, a: 2.3, span: 0.72, width: 0.0035 });
     } else if (kind === 12) {
       for (const pit of pits) patch(s, pit.t, pit.a, pit.rt * 0.30, pit.ra * 0.38, 3, rand() * TAU);
       for (let i = 0; i < 9; i++) patch(s, 0.26 + rand() * 0.51, rand() * TAU, 0.010, 0.024, 2, rand() * TAU, 7);

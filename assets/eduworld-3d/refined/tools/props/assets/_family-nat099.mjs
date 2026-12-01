@@ -69,8 +69,8 @@ function branch(material, a, b, radius, sides = 6) {
   return sweep(material, [a, b], [radius, radius * 0.38], { sides, uvLength: Math.hypot(...b.map((v, k) => v - a[k])) / 0.6 });
 }
 function spray(material, start, angle, length, width, droop, lift, { small = false, phase = 0, height = 0.54 } = {}) {
-  const ts = small ? [0, 0.29, 0.70, 1] : [0, 0.16, 0.37, 0.62, 0.86, 1];
-  const rs = small ? [0.14, 1, 0.90, 0.20] : [0.16, 0.67, 1, 0.98, 0.68, 0.16];
+  const ts = small ? [0, 0.29, 0.70, 1] : [0, 0.14, 0.35, 0.66, 0.88, 1];
+  const rs = small ? [0.22, 0.95, 1, 0.24] : [0.22, 0.78, 1, 1, 0.76, 0.22];
   const centers = ts.map(t => [start[0] + Math.cos(angle) * length * t, start[1] - Math.sin(Math.PI * t) * droop * length + lift * length * t * t, start[2] + Math.sin(angle) * length * t]);
   return sweep(material, centers, rs.map(r => r * width), { sides: small ? 6 : 7, flatten: height, uvLength: small ? 0.8 : 1.6, scallop: 0.10, phase });
 }
@@ -83,7 +83,7 @@ function getTextures() {
       const x = (u * 4) % 1, y = (v * 5) % 1;
       const spine = Math.abs(x - 0.5) < 0.022;
       const needle = Math.abs(((y + Math.abs(x - 0.5) * 1.6) * 5) % 1 - 0.5) < 0.11;
-      const shade = 0.94 + (fbm(u, v, 12, 991) - 0.5) * 0.06 - (spine ? 0.13 : needle ? 0.055 : 0);
+      const shade = 0.94 + (fbm(u, v, 12, 991) - 0.5) * 0.06 - (spine ? 0.15 : needle ? 0.09 : 0);
       return mul(PALETTE.ivory, shade);
     }),
     texture(128, (u, v) => {
@@ -136,21 +136,21 @@ export default async function make(row) {
       const angle = angleOffset + b * TAU / branches + (rng() - 0.5) * (grown ? 0.42 : 0.28);
       const len = tierRadius * (0.78 + rng() * (grown ? 0.42 : 0.31)) * (grown && b === tier % branches ? 1.13 : 1);
       const center = trunkAt(y + (rng() - 0.5) * (grown ? 0.045 : 0.032));
-      const origin = [center[0] + Math.cos(angle) * len * 0.10, center[1] - H * 0.010, center[2] + Math.sin(angle) * len * 0.10];
+      const origin = [center[0] + Math.cos(angle) * len * 0.22, center[1] - H * 0.010, center[2] + Math.sin(angle) * len * 0.22];
       const woodEnd = [center[0] + Math.cos(angle) * len * 0.79, center[1] - len * species.droop * 0.32, center[2] + Math.sin(angle) * len * 0.79];
       branch(3, center, woodEnd, trunkRadius * (0.43 - t * 0.25), 5);
       const width = len * species.spread * (0.94 + rng() * 0.15);
       const material = (b + tier) % 6 === 0 ? 1 : 0;
-      spray(material, origin, angle, len, width, species.droop, species.lift, { phase: rng() * 0.4, height: key === 'orientalis' ? 0.61 : 0.51 });
+      spray(material, origin, angle, len * 0.80, width, species.droop, species.lift * 0.72, { phase: rng() * 0.4, height: key === 'orientalis' ? 0.85 : key === 'omorika' ? 0.63 : 0.72 });
       // Secondary sprays splay from the main stem, giving a spruce comb silhouette.
       for (const side of [-1, 1]) {
         const s = side === -1 ? 0.34 : 0.47;
         const start = [origin[0] + Math.cos(angle) * len * s, origin[1] - len * species.droop * Math.sin(Math.PI * s), origin[2] + Math.sin(angle) * len * s];
-        spray((b + tier + (side > 0 ? 1 : 0)) % 5 === 0 ? 2 : material, start, angle + side * (0.63 + rng() * 0.16), len * (0.52 + rng() * 0.10), width * 0.59, species.droop * 0.8, species.lift, { small: true, height: 0.64 });
+        spray((b + tier + (side > 0 ? 1 : 0)) % 5 === 0 ? 2 : material, start, angle + side * (0.63 + rng() * 0.16), len * (0.44 + rng() * 0.10), width * 0.62, species.droop * 0.8, species.lift * 0.80, { small: true, height: 0.80 });
       }
       if (tier > 1 && tier < tiers - 2 && (b + tier * 2) % (key === 'mariana' ? 4 : 6) === 0) {
         const x = origin[0] + Math.cos(angle) * len * 0.72, z = origin[2] + Math.sin(angle) * len * 0.72;
-        const coneH = H * (species.cone / 6) * (0.82 + rng() * 0.30), cy = origin[1] - width * 0.60;
+        const coneH = H * (species.cone / 6) * (0.82 + rng() * 0.30), cy = origin[1] - len * species.droop * 0.80 - width * 0.77;
         sweep(4, [[x, cy, z], [x, cy - coneH * 0.20, z], [x, cy - coneH * 0.72, z], [x, cy - coneH, z]], [coneH * 0.10, coneH * 0.25, coneH * 0.24, coneH * 0.04], { sides: 6, uvLength: 1 });
       }
     }
