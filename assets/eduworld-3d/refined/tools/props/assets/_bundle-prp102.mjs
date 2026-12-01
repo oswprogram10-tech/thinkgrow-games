@@ -1,6 +1,6 @@
 // PRP102: the catalog's stepped corner cabinets and open-front storage trunks.
 // Both families retain +z access, their original footprints, and their variant-specific divisions.
-import { roundedBox, cylinder, decal, box, allParts } from '../../kit.mjs';
+import { roundedBox, cylinder, decal, allParts } from '../../kit.mjs';
 import { M, CELLS, materialsFor } from './_bundle-prp102-materials.mjs';
 
 const small = { seg: 1, res: 2, uv: 0.3 };
@@ -217,11 +217,29 @@ function trunk({ w: W, d: D, h: H }, variant) {
   print('care', 0, H * 0.3, z - bodyD / 2 - 0.001, 0.16, 0.05, '-z');
 }
 
+function fitCatalog(row) {
+  const parts = allParts(), solid = parts.filter((p) => !p.decal);
+  const min = [0, 1, 2].map((k) => Math.min(...solid.map((p) => p.box.min[k])));
+  const max = [0, 1, 2].map((k) => Math.max(...solid.map((p) => p.box.max[k])));
+  const scale = [row.w / (max[0] - min[0]), row.h / (max[1] - min[1]), row.d / (max[2] - min[2])];
+  const center = [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2];
+  const map = (p) => [0, 1, 2].map((k) => (p[k] - center[k]) * scale[k]);
+  for (const p of parts) {
+    for (let i = 0; i < p.positions.length; i += 3) {
+      const q = map(p.positions.slice(i, i + 3));
+      p.positions[i] = q[0]; p.positions[i + 1] = q[1]; p.positions[i + 2] = q[2];
+    }
+    const a = map(p.box.min), b = map(p.box.max);
+    p.box = { min: a, max: b };
+  }
+}
+
 export default async function make(row) {
   // --asset sets row.variant to zero; source short IDs are authoritative for these families.
   const variant = Number(row.short.match(/-(\d{3})-v1$/)?.[1] ?? 1) - 1;
   if (row.short.includes('corner-cabinet')) cabinet(row, variant);
   else if (row.short.includes('storage-trunk')) trunk(row, variant);
   else throw new Error(`PRP102 does not contain ${row.short}`);
+  fitCatalog(row);
   return materialsFor(variant);
 }

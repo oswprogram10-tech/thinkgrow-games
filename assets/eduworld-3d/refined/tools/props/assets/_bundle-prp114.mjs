@@ -12,6 +12,12 @@ const ORIGINAL = {
 };
 const rgba = (c) => [...c.map((v) => v / 255), 1];
 const darkThread = (c) => rgba(c.map((v) => Math.round(v * 0.76)));
+// The originals store these sRGB-looking values in linear vertex colours; textures are sampled as sRGB.
+const textureRGB = (c) => c.map((v) => {
+  const linear = v / 255;
+  const srgb = linear <= 0.0031308 ? linear * 12.92 : 1.055 * linear ** (1 / 2.4) - 0.055;
+  return Math.round(srgb * 255);
+});
 
 const rb = (m, x, y, z, w, h, d, r = 0.008, options = {}) =>
   roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 1.4, uv: 0.55, ...options });
@@ -72,10 +78,10 @@ function seatAssembly(M, row, config) {
   if (config.back === 'solid') {
     rb(M.fabric, 0, back.y, back.z, back.w, back.h, back.d, Math.min(0.020, back.d * 0.30), { seg: 2, res: 0.8 });
   } else if (config.back === 'vertical-slats') {
-    const slatW = W * 0.105;
+    const slatW = W * 0.078;
     for (const sx of [-1, 0, 1]) {
-      rb(M.fabric, sx * W * 0.175, back.y, back.z, slatW, back.h, back.d, 0.010, { seg: 1, res: 1.4 });
-      decal(M.thread, sx * W * 0.175, back.y, back.z + back.d / 2 + 0.001, slatW * 0.63, 0.002, '+z');
+      rb(M.fabric, sx * W * 0.17, back.y, back.z, slatW, back.h, back.d, 0.010, { seg: 1, res: 1.4 });
+      decal(M.thread, sx * W * 0.17, back.y, back.z + back.d / 2 + 0.001, slatW * 0.63, 0.002, '+z');
     }
   } else if (config.back === 'horizontal-slats') {
     const barW = W * 0.70;
@@ -234,8 +240,8 @@ export default async function make(row) {
   const mainColor = variant === 1 ? ORIGINAL.blue : variant === 2 ? ORIGINAL.sage : ORIGINAL.pink;
   const M = { fabric: 0, frame: 1, ivory: 2, wood: rocking ? 3 : null, thread: rocking ? 4 : 3, label: rocking ? 5 : 4 };
   const labelIndex = rocking ? 2 : 1;
-  const textures = [await fabricTexture(mainColor, { size: 128, seed: 114 + variant })];
-  if (rocking) textures.push(await woodTexture({ base: ORIGINAL.wood, grain: 0.025 }, { size: 128, seed: 214, marks: false }));
+  const textures = [await fabricTexture(textureRGB(mainColor), { size: 128, seed: 114 + variant })];
+  if (rocking) textures.push(await woodTexture({ base: textureRGB(ORIGINAL.wood), grain: 0.025 }, { size: 128, seed: 214, marks: false }));
   textures.push(await drawing(LABEL_SVG, 256, 80));
 
   const materials = [
@@ -254,5 +260,5 @@ export default async function make(row) {
   if (rocking) rockerFrame(M, row, seatInfo, variant);
   else armChairFrame(M, row, seatInfo, variant);
   fitCatalog(row);
-  return { materials, textures };
+  return { materials, textures, bake: { strength: 0.22 } };
 }
