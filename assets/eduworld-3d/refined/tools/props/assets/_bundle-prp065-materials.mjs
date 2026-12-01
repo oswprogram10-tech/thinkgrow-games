@@ -44,19 +44,22 @@ async function finishedSurface(source) {
     ? await fabricTexture(srgb(color), { seed: 6504, size: 256 })
     : await woodTexture({ base: srgb(color), grain: .018 }, { seed: 6501, size: 256, marks: false });
   const ink = `rgb(${srgb(color.map((v) => v * (seat ? .83 : .76))).map(Math.round).join(',')})`;
+  const thread = `rgb(${srgb(color.map((v) => Math.min(1, v * 1.16))).map(Math.round).join(',')})`;
   let marks;
   if (seat) {
-    marks = `<rect x="7" y="14" width="242" height="228" rx="11" fill="none" stroke="${ink}" stroke-width=".9" stroke-dasharray="2.1 2.7"/><rect x="9" y="18" width="238" height="220" rx="9" fill="none" stroke="${ink}" stroke-opacity=".3" stroke-width=".6"/>`;
+    marks = `<rect x="12" y="14" width="488" height="228" rx="19" fill="none" stroke="${thread}" stroke-width="1.1" stroke-dasharray="3.3 3.8"/><rect x="15" y="18" width="482" height="220" rx="17" fill="none" stroke="${ink}" stroke-opacity=".45" stroke-width=".7"/>`;
   } else {
     const ticks = Array.from({ length: 12 }, (_, i) => {
       const a = i / 12 * Math.PI * 2, length = i % 3 ? 3 : 5;
       return `<path d="M${128 + Math.sin(a) * 89} ${128 + Math.cos(a) * 89}L${128 + Math.sin(a) * (89 + length)} ${128 + Math.cos(a) * (89 + length)}"/>`;
     }).join('');
     const pins = [80.64, 175.36].map((x) => `<circle cx="${x}" cy="128" r="1.55" fill="${ink}" stroke="none"/><path d="M${x - .7} 128h1.4" stroke="rgb(${PALETTE.ivory.join(',')})" stroke-width=".5"/>`).join('');
-    marks = `<g fill="none" stroke="${ink}" stroke-width=".45" stroke-opacity=".75"><circle cx="128" cy="128" r="53"/><circle cx="128" cy="128" r="88"/>${ticks}<path d="M125 128h6m-3-3v6" stroke-opacity=".5"/><path d="M191 84q5 5 7 10m-132 91 5 4" stroke-opacity=".3" stroke-width=".6"/></g>${pins}`;
+    marks = `<g fill="none" stroke="${ink}" stroke-width=".8" stroke-opacity=".85"><circle cx="128" cy="128" r="53"/><circle cx="128" cy="128" r="88"/>${ticks}<path d="M125 128h6m-3-3v6" stroke-opacity=".65"/><path d="M191 84q5 5 7 10m-132 91 5 4" stroke-opacity=".3" stroke-width=".6"/></g>${pins}`;
   }
-  const overlay = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">${marks}</svg>`);
-  return { mime: 'image/jpeg', data: await sharp(base.data).composite([{ input: overlay }]).removeAlpha().jpeg({ quality: 90 }).toBuffer() };
+  const width = seat ? 512 : 256;
+  const overlay = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="256">${marks}</svg>`);
+  const surface = seat ? await sharp(base.data).resize(width, 256).linear([.4, .4, .4], srgb(color).map((v) => v * .6)).toBuffer() : base.data;
+  return { mime: 'image/jpeg', data: await sharp(surface).composite([{ input: overlay }]).removeAlpha().jpeg({ quality: 92 }).toBuffer() };
 }
 
 export async function makeMaterials(row) {

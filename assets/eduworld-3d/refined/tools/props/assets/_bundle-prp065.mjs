@@ -1,4 +1,4 @@
-import { allParts, box, decal, transform } from '../../kit.mjs';
+import { box, decal, transform } from '../../kit.mjs';
 import { M, makeMaterials } from './_bundle-prp065-materials.mjs';
 import { annulus, beam, cy, ellipse, finishTop, print, rb, scalePart, screw, welt } from './_bundle-prp065-geometry.mjs';
 
@@ -26,6 +26,8 @@ function turntable(row, look, code) {
   }
   // Bearing flanges and a visible narrow running seam beneath the top.
   cy(M.frame, 0, .705, 0, .09, .048, { seg: 24, bevel: .004 });
+  cy(M.frame, 0, .668, 0, .074, .021, { seg: 20, bevel: .002 });
+  cy(M.metal, 0, .68, 0, .076, .003, { seg: 24 });
   cy(M.dark, 0, .729, 0, .111, .009, { seg: 28 });
   cy(M.metal, 0, .738, 0, .13, .011, { seg: 32, bevel: .002 });
   const top = ellipse(M.wood, 0, H - .04, 0, W, D, .08, .009, 56);
@@ -47,21 +49,21 @@ function turntable(row, look, code) {
   print(7, -.032, .591, .068 * look.sz, .059, .025);
 }
 
-function hinge(x, z) {
-  rb(M.metal, x, .451, z, .055, .029, .003, .002);
-  cy(M.metal, x, .466, z - .001, .0045, .059, { axis: 'x', seg: 10 });
-  for (const side of [-1, 1]) screw(x + side * .018, .448, z - .002, '-z', .0034);
+function hinge(x, back) {
+  rb(M.metal, x, .451, back + .0015, .055, .029, .003, .002);
+  cy(M.metal, x, .466, back + .0045, .0045, .059, { axis: 'x', seg: 10 });
+  for (const side of [-1, 1]) screw(x + side * .018, .448, back + .0015, '-z', .0034);
 }
 
 function pianoBench(row, look, code) {
   const { w: W, d: D, h: H } = row;
   const CW = W - look.seatInsetX, CD = D - look.seatInsetZ;
-  rb(M.wood, 0, .45, -.0005, W, .06, D - .001, .012, { seg: 2, res: .16, uv: .7 });
+  rb(M.wood, 0, .45, 0, W, .06, D - .004, .012, { seg: 2, res: .16, uv: .7 });
   // Inlaid lid join and gently rounded edge band keep the original wooden rail visible.
-  welt(M.woodline, W - .012, D - .012, .442, .014, .0013);
+  for (const side of [-1, 1]) decal(M.woodline, 0, .438, side * (D / 2 - .0019), W - .045, .002, side > 0 ? '+z' : '-z');
   const cushion = rb(M.seat, 0, (H + .4625) / 2, 0, CW, H - .4625, CD, .014, { seg: 3, res: .12, uv: .34 });
   finishTop(cushion, CW, CD);
-  welt(M.welt, CW - .006, CD - .006, .485, .021, .0018);
+  welt(M.welt, CW + .001, CD + .001, .485, .023, .0016);
   // Original four-leg / reinforced / panel-end construction is preserved exactly.
   if (look.panels) {
     for (const side of [-1, 1]) {
@@ -95,7 +97,7 @@ function pianoBench(row, look, code) {
   // Modest under-seat mounting cleats, rear piano hinges, and a front finger pull.
   for (const side of [-1, 1]) {
     rb(M.frame, side * look.lx, .414, 0, look.legW + .021, .019, D - .075, .004);
-    hinge(side * W * .29, -D / 2 + .006);
+    hinge(side * W * .29, -D / 2);
   }
   const z = D / 2;
   rb(M.dark, 0, .451, z - .0015, .087, .012, .003, .004);
@@ -112,5 +114,5 @@ export default async function make(row) {
   else if (row.short.includes('piano-bench')) pianoBench(row, look, code);
   else throw new Error(`Unknown prp065 prop: ${row.short}`);
   const result = await makeMaterials(row);
-  return { materials: result.materials, textures: result.textures, bake: { strength: .22, far: .11 } };
+  return { materials: result.materials, textures: result.textures, bake: { strength: .18, far: .1 } };
 }

@@ -18,7 +18,8 @@ should share one script with different colours / details per variant.
   original GLB materials (not from a sibling, not from memory) and use it on the same faces: if the original's doors,
   front or cover are coloured, the refined doors, front or cover are that colour too. Never move the colour to a
   different part, never swap colours between variants, never shift the hue (pink must not become lavender, light blue
-  must not become teal), and never colour a part the original leaves ivory or wood. Before finishing, compare each
+  must not become teal), and never colour a part the original leaves ivory or wood. Wood stays the original's wood
+  tone (warm tan wood must not turn pale ivory, white or grey-beige), and ivory stays ivory (not wood, not pure white). Before finishing, compare each
   model's colours against its original in the comparison render.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 
