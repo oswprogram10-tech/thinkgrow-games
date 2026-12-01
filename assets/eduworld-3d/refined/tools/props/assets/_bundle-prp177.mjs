@@ -1,6 +1,6 @@
-import { allParts, box, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, box, decal, transform } from '../../kit.mjs';
 import { PALETTE } from '../../style.mjs';
-import { readOriginal, addOriginal, finishGeometry, softBox } from './_bundle-prp177-source.mjs';
+import { readOriginal, addOriginal, finishGeometry, softBox, bounds } from './_bundle-prp177-source.mjs';
 import { bundleTextures, atlasUV } from './_bundle-prp177-textures.mjs';
 
 const near = (a, b) => Math.abs(a - b) < 0.0002;
@@ -30,11 +30,11 @@ export default async function make(row) {
   const ATLAS = addMat('Service labels and hardware atlas', null, 1);
   const RUBBER = TIRE;
   const WHITE = addMat('Reflector highlight', PALETTE.ivory.map(linear));
+  const ROPE = addMat('Rescue rope natural fibre', PALETTE.sand.map(linear));
   // Neutral, very fine paint grain without changing a vehicle's original hue.
-  const surfaceCorrection = 1 / linear(PALETTE.white[0]);
   for (const id of [BODY, IVORY]) {
     materials[id].texture = 0;
-    materials[id].color = [...source.colors[id].map(c => Math.min(1, c * surfaceCorrection)), 1];
+    materials[id].color = [...source.colors[id].map((c, k) => Math.min(1, c / linear(PALETTE.white[k]))), 1];
   }
   materials[GLASS].texture = 2;
   addOriginal(source);
@@ -53,6 +53,36 @@ export default async function make(row) {
   const frontLight = source.components.find(c => [...c.materials.keys()].some(m => colorNear(source.colors[m], [1, 0.87137, 0.54572])));
   const frontZ = frontLight.center[2] - frontLight.size[2] / 2;
   const frontY = frontLight.center[1];
+
+  // Fine neutral treads keep the original rubber colour. Sidewall caps remain
+  // unpatterned; the tread itself follows the original fourteen-sided tyre.
+  materials[TIRE].texture = 1;
+  for (const part of allParts().filter(p => p.material === TIRE)) {
+    const wheel = wheels.reduce((best, wheel) => {
+      const distance = Math.hypot(part.box.min[0] + 0.065 - wheel.translation[0], (part.box.min[2] + part.box.max[2]) / 2 - wheel.translation[2]);
+      return !best || distance < best.distance ? { wheel, distance } : best;
+    }, null).wheel;
+    const [x, y, z] = wheel.translation;
+    part.uvs = Array.from({ length: part.positions.length / 3 }, (_, i) => {
+      if (Math.abs(part.normals[i * 3]) > 0.8) return [0.035, 0.035];
+      const angle = (Math.atan2(part.positions[i * 3 + 1] - y, part.positions[i * 3 + 2] - z) + Math.PI) / (Math.PI * 2);
+      return [angle, (part.positions[i * 3] - x + 0.065) / 0.13];
+    }).flat();
+    atlasUV(part, 13);
+  }
+  // Ribbed clear covers on the original warm headlights and red/blue roof lamps.
+  const lampMaterials = [[1, 0.87137, 0.54572], [0.7991, 0.15293, 0.11697], [0.08866, 0.3467, 0.63076]].map(material);
+  for (const id of lampMaterials) {
+    materials[id].texture = 1;
+    for (const part of allParts().filter(p => p.material === id)) {
+      const size = part.box.max.map((v, k) => v - part.box.min[k]);
+      part.uvs = Array.from({ length: part.positions.length / 3 }, (_, i) => [
+        (part.positions[i * 3] - part.box.min[0]) / size[0],
+        1 - (part.positions[i * 3 + 1] - part.box.min[1]) / size[1],
+      ]).flat();
+      atlasUV(part, 14);
+    }
+  }
 
   // Cab doors: body-coloured lower leaves, perimeter seams, original ivory pulls,
   // sill steps, mirror lenses and small indicator markers on both sides.
@@ -106,6 +136,7 @@ export default async function make(row) {
     // Two small flush latches and individually modelled hinge knuckles.
     for (const z of [cz - bd * 0.32, cz + bd * 0.30]) {
       sticker(5, side * 0.563, cy - bh * 0.015, z, 0.115, 0.10, face);
+      small(METAL, side * 0.574, cy + bh * 0.005, z, 0.018, 0.014, 0.065, 0.004);
       thin(METAL, side * 0.562, cy - bh * 0.30, z + 0.055, 0.004, 0.08, 0.014);
       thin(IVORY, side * 0.565, cy - bh * 0.30, z + 0.055, 0.005, 0.035, 0.018);
     }
@@ -123,6 +154,7 @@ export default async function make(row) {
       thin(IVORY, side * 0.48, y, back + 0.029, 0.028, 0.024, 0.002);
     }
     sticker(5, side * 0.118, floor + bh * 0.43, back + 0.010, 0.09, 0.11, '+z');
+    small(METAL, side * 0.18, floor + bh * 0.44, back + 0.026, 0.105, 0.018, 0.019, 0.005);
     thin(WHITE, side * 0.3584, frontY + 0.006, row.d / 2 - 0.0002, 0.029, 0.059, 0.0003);
     thin(RUBBER, side * 0.30, floor - 0.001, row.d / 2 - 0.047, 0.18, 0.008, 0.036);
   }
@@ -130,6 +162,12 @@ export default async function make(row) {
   sticker(rescue ? 3 : 2, 0.25, floor + bh * 0.74, back + 0.013, 0.26, 0.12, '+z');
   sticker(4, 0, frontY - 0.025, row.d / 2 - 0.005, 0.27, 0.095, '+z');
   small(IVORY, 0, roof - 0.035, back + 0.022, 1.10, 0.024, 0.035, 0.006);
+  // A pair of faint rub marks on each original bumper, below the lamps.
+  for (const bumper of source.components.filter(c => c.axisBox && c.size[0] > 1 && near(c.size[1], 0.08))) {
+    const sign = Math.sign(bumper.center[2]);
+    for (const x of [-0.38, 0.36]) decal(WHITE, x, bumper.center[1] - 0.019,
+      bumper.center[2] + sign * (bumper.size[2] / 2 + 0.00015), 0.036, 0.0025, sign > 0 ? '+z' : '-z');
+  }
 
   // Original wheels, ivory rims and spokes remain at their original centres and
   // radius. Tiny steel fasteners and tread markers add legibility without bulk.
@@ -138,8 +176,14 @@ export default async function make(row) {
     for (let i = 0; i < 4; i++) {
       const angle = i * Math.PI / 2;
       const yy = y + Math.sin(angle) * radius * 0.31, zz = z + Math.cos(angle) * radius * 0.31;
-      const bolt = cylinder(IVORY, side * 0.657, yy, zz, 0.011, 0.004, { axis: 'x', seg: 6, res: 4 });
-      bolt.decal = true;
+      const positions = [], normals = [], uvs = [], indices = [];
+      for (let k = 0; k < 6; k++) {
+        const a = k * Math.PI / 3;
+        positions.push(side * 0.658, yy + Math.sin(a) * 0.009, zz + Math.cos(a) * 0.009);
+        normals.push(side, 0, 0); uvs.push(0, 0);
+      }
+      for (let k = 1; k < 5; k++) indices.push(...(side > 0 ? [0, k + 1, k] : [0, k, k + 1]));
+      allParts().push({ material: METAL, positions, normals, uvs, indices, box: bounds(positions), decal: true });
     }
   }
 
@@ -150,7 +194,7 @@ export default async function make(row) {
     for (const lid of lids) {
       const [x, y, z] = lid.center;
       for (const zz of [-0.15, 0.15]) {
-        thin(NAVY, x, y + 0.018, z + zz, 0.205, 0.001, 0.017);
+        thin(NAVY, x, y + 0.017, z + zz, 0.205, 0.001, 0.017);
         small(METAL, x, y - 0.115, z + zz, 0.225, 0.025, 0.018, 0.004);
       }
       sticker(11, x, y - 0.11, z + 0.241, 0.16, 0.078, '+z');
@@ -159,6 +203,23 @@ export default async function make(row) {
     // Small rescue rope and a first-aid marking on the original roof carrier.
     const rackZ = 0.52875;
     sticker(9, 0, roof + 0.001, rackZ + 0.44, 0.20, 0.13, 'up');
+    const positions = [], normals = [], uvs = [], indices = [], segments = 40;
+    const ropeX = 0.32, ropeZ = cz + bd * 0.32;
+    for (let i = 0; i <= segments; i++) {
+      const angle = i / segments * Math.PI * 5;
+      const r = 0.012 + i / segments * 0.065;
+      for (let k = 0; k < 4; k++) {
+        const a = k * Math.PI / 2, radial = r + Math.cos(a) * 0.007;
+        positions.push(ropeX + Math.cos(angle) * radial, roof + 0.012 + Math.sin(a) * 0.007, ropeZ + Math.sin(angle) * radial);
+        normals.push(Math.cos(angle) * Math.cos(a), Math.sin(a), Math.sin(angle) * Math.cos(a)); uvs.push(i / segments, k / 4);
+      }
+    }
+    for (let i = 0; i < segments; i++) for (let k = 0; k < 4; k++) {
+      const a = i * 4 + k, b = i * 4 + (k + 1) % 4, c = b + 4, d = a + 4;
+      indices.push(a, b, c, a, c, d);
+    }
+    allParts().push({ material: ROPE, positions, normals, uvs, indices, box: bounds(positions) });
+    thin(NAVY, ropeX, roof + 0.022, ropeZ, 0.025, 0.005, 0.16);
   } else {
     // The box ambulance keeps its tall patient compartment and original roof bar.
     // A discreet oxygen-service hatch is added below the medical symbol.
@@ -167,9 +228,9 @@ export default async function make(row) {
     }
   }
 
-  const points = finishGeometry(row);
+  const points = finishGeometry(row, materials);
   const textures = await bundleTextures();
   if (textures.length > 6) throw new Error('Hard texture budget exceeded');
   console.log(`prp177 source palette retained; variant ${variant + 1}; ${points} points; ${textures.length} textures`);
-  return { materials, textures, bake: { strength: 0.24, far: 0.13, rays: 32 } };
+  return { materials, textures, bake: { strength: 0.14, far: 0.10, rays: 32 } };
 }

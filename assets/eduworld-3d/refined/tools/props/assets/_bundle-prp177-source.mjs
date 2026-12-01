@@ -26,12 +26,20 @@ export function softBox(material, x, y, z, w, h, d, radius = 0.006) {
     }
   }
   const id = (s, axis) => ids.get([...s, axis].join(','));
-  function polygon(poly, outward) {
+  function polygon(poly, outward, faceCenter = false) {
     const a = positions.slice(poly[0] * 3, poly[0] * 3 + 3);
     const u = positions.slice(poly[1] * 3, poly[1] * 3 + 3).map((v, k) => v - a[k]);
     const v = positions.slice(poly[2] * 3, poly[2] * 3 + 3).map((n, k) => n - a[k]);
     const cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     if (cross.reduce((sum, n, k) => sum + n * outward[k], 0) < 0) poly.reverse();
+    if (faceCenter) {
+      const at = [0, 1, 2].map(k => poly.reduce((sum, i) => sum + positions[i * 3 + k], 0) / poly.length);
+      const index = positions.length / 3;
+      positions.push(...at); normals.push(...outward);
+      uvs.push(...[0, 1].map(k => poly.reduce((sum, i) => sum + uvs[i * 2 + k], 0) / poly.length));
+      for (let i = 0; i < poly.length; i++) indices.push(index, poly[i], poly[(i + 1) % poly.length]);
+      return;
+    }
     for (let i = 1; i < poly.length - 1; i++) indices.push(poly[0], poly[i], poly[i + 1]);
   }
   for (let axis = 0; axis < 3; axis++) for (const sign of [-1, 1]) {
@@ -39,7 +47,7 @@ export function softBox(material, x, y, z, w, h, d, radius = 0.006) {
     const poly = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(pair => {
       const s = [0, 0, 0]; s[axis] = sign; other.forEach((k, i) => { s[k] = pair[i]; }); return id(s, axis);
     });
-    polygon(poly, normal);
+    polygon(poly, normal, w > 0.8 && h > 0.8 && d > 1.4);
   }
   for (let a = 0; a < 3; a++) for (let b = a + 1; b < 3; b++) {
     const t = 3 - a - b;
@@ -110,7 +118,7 @@ export function readOriginal(short) {
       components.push({ P, N, materials, box, center, size, axisBox });
     }
   }
-  return { colors, components, nodes: gltf.nodes };
+  return { short, colors, components, nodes: gltf.nodes };
 }
 
 export function addOriginal(source) {
@@ -120,7 +128,18 @@ export function addOriginal(source) {
     if (c.axisBox && Math.min(...c.size) > 0.035) {
       const m = [...c.materials.keys()][0];
       const rad = Math.min(0.032, Math.min(...c.size) * 0.20);
-      softBox(m, ...c.center, c.size[0], c.size[1], c.size[2], rad);
+      // Resolve source coplanarity while following the actual original renders:
+      // ambulance roofs have ivory caps; rescue roofs have coloured centres and
+      // ivory perimeter trim. Separate the hidden face by only 1.5 mm.
+      const rescueRoof = source.short.includes('mountain-rescue');
+      const cap = c.size[1] > 0.8 && source.components.some(other => other !== c && other.axisBox &&
+        other.size[1] < 0.08 && other.size[0] > c.size[0] && Math.abs(other.center[2] - c.center[2]) < 0.0001 &&
+        Math.abs(other.box.max[1] - c.box.max[1]) < 0.0001);
+      const underlay = rescueRoof && c.size[1] < 0.08 && c.size[0] > 1 && source.components.some(other =>
+        other.axisBox && other.size[1] > 0.8 && other.size[0] < c.size[0] &&
+        Math.abs(other.center[2] - c.center[2]) < 0.0001 && Math.abs(other.box.max[1] - c.box.max[1]) < 0.0001);
+      const inset = ((!rescueRoof && cap) || underlay) ? 0.0015 : 0;
+      softBox(m, c.center[0], c.center[1] - inset / 2, c.center[2], c.size[0], c.size[1] - inset, c.size[2], rad);
     } else {
       for (const [material, indices] of c.materials) {
         const positions = indices.flatMap(i => c.P[i]);
@@ -138,18 +157,19 @@ export function addOriginal(source) {
 }
 
 // Weld coincident vertices within each part; preserve normals and UV seams.
-export function finishGeometry(row) {
+export function finishGeometry(row, materials) {
   const parts = allParts();
   const min = [0, 1, 2].map(k => Math.min(...parts.map(p => bounds(p.positions).min[k])));
   const max = [0, 1, 2].map(k => Math.max(...parts.map(p => bounds(p.positions).max[k])));
   const scale = [row.w, row.h, row.d].map((v, k) => v / (max[k] - min[k]));
-  if (scale.some(v => Math.abs(v - 1) > 0.001)) throw new Error('Detail exceeded original bounds: ' + scale.join(', '));
+  if (scale.some(v => Math.abs(v - 1) > 0.00002)) throw new Error('Detail exceeded original bounds: ' + scale.join(', '));
   for (const p of parts) {
     const positions = [], normals = [], uvs = [], indices = [], lookup = new Map();
     for (const old of p.indices) {
       const pp = p.positions.slice(old * 3, old * 3 + 3).map((v, k) =>
         (v - (k === 1 ? min[k] : (min[k] + max[k]) / 2)) * scale[k]);
-      const nn = p.normals.slice(old * 3, old * 3 + 3), uv = p.uvs.slice(old * 2, old * 2 + 2);
+      const nn = p.normals.slice(old * 3, old * 3 + 3);
+      const uv = materials[p.material].texture === undefined ? [0, 0] : p.uvs.slice(old * 2, old * 2 + 2);
       const key = [...pp, ...nn, ...uv].map(v => Math.round(v * 1e7)).join(',');
       if (!lookup.has(key)) {
         lookup.set(key, positions.length / 3); positions.push(...pp); normals.push(...nn); uvs.push(...uv);

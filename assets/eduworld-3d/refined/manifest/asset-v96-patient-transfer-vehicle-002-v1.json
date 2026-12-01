@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-patient-transfer-vehicle-002-v1": {
+  "file": "ew3d-v96-patient-transfer-vehicle-002-v1.glb",
+  "refines": "841d5ffbb4e0b94c303d73272437f01a9747e8f284f95722782d08a0c801852c",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/040-patient-transfer-vehicle/ew3d-v96-patient-transfer-vehicle-002-v1.glb"
+ }
+}

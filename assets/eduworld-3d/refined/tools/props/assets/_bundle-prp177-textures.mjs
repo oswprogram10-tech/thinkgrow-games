@@ -24,8 +24,8 @@ export async function bundleTextures() {
   cell(10, text('구급함', 52, 29) + text('응급 처치', 91, 20, teal));
   cell(11, text('장비 01', 53, 26) + text('점검 완료', 91, 20, teal));
   cell(12, '<rect x="6" y="6" width="116" height="116" rx="8" fill="none" stroke="' + ink + '" stroke-width="3"/>' + Array.from({ length: 5 }, (_, i) => `<path d="M12 ${25 + i * 20}H116" stroke="${steel}" stroke-width="2"/>`).join('') + '<rect x="44" y="85" width="40" height="12" rx="4" fill="' + ink + '"/>');
-  cell(13, '<rect x="4" y="4" width="120" height="120" rx="8" fill="none" stroke="' + steel + '" stroke-width="4"/><path d="M17 16L111 112M111 16L17 112" stroke="' + ink + '" stroke-width="3"/>' + '<circle cx="64" cy="64" r="23" fill="' + ivory + '" stroke="' + teal + '" stroke-width="5"/>');
-  cell(14, '<path d="M0 28H128M0 62H128M0 96H128" stroke="' + ivory + '" stroke-width="9"/>', '#e3bd79');
+  cell(13, Array.from({ length: 8 }, (_, i) => `<path d="M${9 + i * 15} 26L${3 + i * 15} 64L${9 + i * 15} 102" fill="none" stroke="#b7b7b7" stroke-width="4" stroke-linecap="round"/>`).join(''), '#ffffff');
+  cell(14, Array.from({ length: 7 }, (_, i) => `<path d="M${17 + i * 15} 14V114" stroke="#e3e3e3" stroke-width="3"/>`).join('') + '<path d="M12 26H116" stroke="#f1f1f1" stroke-width="4"/>', '#ffffff');
   cell(15, text('산소', 57, 28, teal) + text('O₂', 99, 31));
   const atlas = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${cells.join('')}</svg>`, 512, 512);
   const surface = await paintTexture(p.white, { size: 128, seed: 177, chips: 1 });
