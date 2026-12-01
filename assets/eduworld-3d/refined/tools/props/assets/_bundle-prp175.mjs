@@ -2,6 +2,7 @@
 // Each entry was sampled separately from its original's COLOR_0 * material factor.
 import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, paintTexture, metalTexture, fabricTexture, woodTexture, drawing } from '../../style.mjs';
+import sharp from 'sharp';
 
 const MODELS = {
   'v96-city-bicycle-001-v1': { child: false, version: 1, paint: [115,152,164], steel: [85,104,112], rim: [85,104,121], rubber: [10,14,17], saddle: [30,47,58], wood: [154,115,73], ivory: [218,206,175] },
@@ -33,7 +34,7 @@ function pipe(material,a,b,r,{seg=8,caps=false}={}) {
     P.push(...at.map((q,k)=>q+n[k]*r)); N.push(...n); U.push(i/seg,len*end/.16);
   }
   for(let i=0;i<seg;i++){const j=i+seg+1;I.push(i,i+1,j+1,i,j+1,j);}
-  if(caps) for(let end=0;end<2;end++) {
+  if(caps) for(const end of caps===true?[0,1]:[1]) {
     const at=end?b:a,base=P.length/3,n=axis.map(q=>q*(end?1:-1));
     P.push(...at);N.push(...n);U.push(.5,.5);
     for(let i=0;i<=seg;i++) {const c=Math.cos(i/seg*TAU),s=Math.sin(i/seg*TAU);P.push(...at.map((q,k)=>q+r*(u[k]*c+v[k]*s)));N.push(...n);U.push(.5+c*.5,.5+s*.5);}
@@ -55,7 +56,7 @@ function ring(material,c,R,r,{steps=32,sides=6,xScale=1}={}) {
 
 function rb(m,x,y,z,w,h,d,r=.004) {return roundedBox(m,x,y,z,w,h,d,r,{seg:1,res:10,uv:.22});}
 function small(m,x,y,z,w,h,d) {return box(m,x,y,z,w,h,d,{uv:.12});}
-function bolt(x,y,z,axis='x',r=.011) {const v={x:[1,0,0],y:[0,1,0],z:[0,0,1]}[axis];pipe(M.rim,[x-v[0]*.002,y-v[1]*.002,z-v[2]*.002],[x+v[0]*.002,y+v[1]*.002,z+v[2]*.002],r,{seg:6,caps:true});}
+function bolt(x,y,z,axis='x',r=.011) {const outward=({x,y,z}[axis]<0?-1:1),v={x:[outward,0,0],y:[0,outward,0],z:[0,0,outward]}[axis];pipe(M.rim,[x-v[0]*.002,y-v[1]*.002,z-v[2]*.002],[x+v[0]*.002,y+v[1]*.002,z+v[2]*.002],r,{seg:6,caps:'end'});}
 function line(m,pts,r=.003,seg=5){for(let i=1;i<pts.length;i++)pipe(m,pts[i-1],pts[i],r,{seg});}
 function label(x,y,z,w,h,facing,tile=0) {
   const p=decal(M.label,x,y,z,w,h,facing),col=tile%2,row=Math.floor(tile/2);
@@ -103,6 +104,10 @@ function basket({x=0,y,z,w,d,h,lid=false,doubleStripe=false}) {
     rb(M.steel,x,y+h-.014,z-d/2-.012,.033,.035,.01,.003);
     bolt(x,y+h-.013,z-d/2-.02,'z',.006);
   }
+  const lockCenter=[x-.043,y+.056,z+d*.15];
+  const lock=ring(M.saddle,lockCenter,.028,.006,{steps:12,sides:4});
+  transform(lock,{rotZ:90,about:lockCenter});
+  small(M.steel,lockCenter[0]+.027,lockCenter[1],lockCenter[2],.022,.012,.014);
 }
 
 function saddle(y) {
@@ -154,7 +159,11 @@ export default async function make(row) {
   const lampY=C?.47:.7214,lampZ=-wz-.025;
   pipe(M.steel,[0,lampY,lampZ-.02],[0,lampY,lampZ+.02],.018,{seg:10,caps:true});
   pipe(M.ivory,[0,lampY,lampZ-.0205],[0,lampY,lampZ-.0195],.014,{seg:10,caps:true});
-  pipe(M.steel,[0,lampY+.015,lampZ+.01],[0,lampY+.04,lampZ+.04],.004,{seg:5});
+  if(C&&V!==2) {
+    const forkZ=-wz+(.52-wy)/(headY-wy)*(wz-.36);
+    pipe(M.steel,[0,lampY+.015,lampZ+.01],[0,.52,forkZ],.004,{seg:5});
+    pipe(M.steel,[-.04,.52,forkZ],[.04,.52,forkZ],.004,{seg:5});
+  } else pipe(M.steel,[0,lampY+.015,lampZ+.01],[0,C?.53:lampY+.04,C?-.47:lampZ+.04],.004,{seg:5});
 
   // Both original pedals retain their position; a fine chain and hardware fill the drivetrain.
   pipe(M.steel,[-.13,crankY,.12],[.13,crankY,.12],.015,{seg:10,caps:true});
@@ -173,8 +182,8 @@ export default async function make(row) {
   rb(M.saddle,.19,C?.009:.008,.30,.027,.012,.035,.003);
   // A small safety sticker on the existing down tube, readable from either side.
   for(const s of [-1,1]) {
-    const p=label(s*.0244,(crankY+headY)/2,-.12,.115,.025,s>0?'+x':'-x',2);
-    transform(p,{rotX:s>0?43:-43,about:[s*.0244,(crankY+headY)/2,-.12]});
+    const p=label(s*.0244,(crankY+headY)/2,-.12,.085,.022,s>0?'+x':'-x',2);
+    transform(p,{rotX:Math.atan2(headY-crankY,.48)*180/Math.PI,about:[s*.0244,(crankY+headY)/2,-.12]});
   }
 
   if(!C) {
@@ -207,22 +216,29 @@ export default async function make(row) {
     }
   }
   const tint=(c,f=1)=>[...c.map(v=>Math.min(1,v/255*f)),1];
-  // The shared almost-white material maps are neutral. Correct their sRGB mean
-  // so the source hue and saturation remain on the same physical parts.
-  const neutral=1.10;
+  // Match the independently sampled source RGB against each shared map's
+  // decoded linear mean, including its warm off-white blue channel.
+  const maps=await textures(),linear=v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;};
+  const means=await Promise.all(maps.map(async(t,i)=>{
+    if(i===4)return PALETTE.ivory.map(linear);
+    const {data,info}=await sharp(t.data).removeAlpha().raw().toBuffer({resolveWithObject:true}),sum=[0,0,0];
+    for(let p=0;p<data.length;p+=info.channels)for(let k=0;k<3;k++)sum[k]+=linear(data[p+k]);
+    return sum.map(v=>v/(info.width*info.height));
+  }));
+  const mapped=(c,t,boost=1.025)=>[...c.map((v,k)=>Math.min(1,v/255/means[t][k]*boost)),1];
   const materials=[
-    {name:'Source frame and basket paint',texture:0,color:tint(cfg.paint,neutral)},
-    {name:'Source steel fork, post and rack',texture:1,color:tint(cfg.steel,neutral)},
-    {name:'Source spoke and hub metal',texture:1,color:tint(cfg.rim,neutral)},
-    {name:'Source black tire with herringbone tread',texture:5,color:tint(cfg.rubber,neutral)},
-    {name:'Source dark saddle and grips',texture:2,color:tint(cfg.saddle,neutral)},
-    {name:'Source warm wood basket floor',texture:3,color:tint(cfg.wood||[154,115,73],neutral)},
-    {name:'Source ivory straps, plate and lid',texture:0,color:tint(cfg.ivory,neutral)},
-    {name:'Source training wheel rubber',texture:2,color:tint(cfg.training||cfg.rubber,neutral)},
-    {name:'Small Korean safety labels',texture:4},
+    {name:'Source frame and basket paint',texture:0,color:mapped(cfg.paint,0)},
+    {name:'Source steel fork, post and rack',texture:1,color:mapped(cfg.steel,1)},
+    {name:'Source spoke and hub metal',texture:1,color:mapped(cfg.rim,1)},
+    {name:'Source black tire with herringbone tread',texture:5,color:mapped(cfg.rubber,5)},
+    {name:'Source dark saddle and grips',texture:2,color:mapped(cfg.saddle,2)},
+    {name:'Source warm wood basket floor',texture:3,color:mapped(cfg.wood||[154,115,73],3)},
+    {name:'Source ivory straps, plate and lid',texture:0,color:mapped(cfg.ivory,0)},
+    {name:'Source training wheel rubber',texture:2,color:mapped(cfg.training||cfg.rubber,2)},
+    {name:'Small Korean safety labels on source ivory',texture:4,color:mapped(cfg.ivory,4,1)},
     {name:'Pedal amber reflectors',color:tint(PALETTE.brass)},
     {name:'Rear reflector',color:tint(PALETTE.clay)},
-    {name:'Painted recesses and grip ribs',texture:0,color:tint(cfg.paint,.80)},
+    {name:'Painted basket seams',texture:0,color:mapped(cfg.paint,0,.80)},
   ];
   const ps=allParts(),points=ps.reduce((n,p)=>n+p.positions.length/3,0);
   const min=[0,1,2].map(k=>Math.min(...ps.map(p=>Math.min(...p.positions.filter((_,i)=>i%3===k)))));
@@ -232,5 +248,5 @@ export default async function make(row) {
   if(Math.abs(min[1])>.00001||Math.abs(min[0]+max[0])>.00001||Math.abs(min[2]+max[2])>.00001)throw Error('Model must be centred and stand on y=0');
   if(points>6000)throw Error(`prp175 point budget exceeded: ${points}`);
   console.log(`prp175 geometry: ${points} points; 6 shared textures`);
-  return {materials,textures:await textures(),bake:{strength:.18,far:.045,rays:32}};
+  return {materials,textures:maps,bake:{strength:.18,far:.045,rays:32}};
 }
