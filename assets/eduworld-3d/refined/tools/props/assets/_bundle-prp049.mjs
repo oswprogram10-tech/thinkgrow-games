@@ -18,6 +18,7 @@ function readingDesk({ w: W, d: D, h: H }, variant) {
       soft(M.rubber, s * lx, 0.0075, 0, 0.058 * sx, 0.015, 0.56 * sz, 0.004);
       soft(M.accent, s * (lx + 0.028 * sx), 0.355, -0.20 * sz, 0.002, 0.54, 0.013, 0.0008);
       for (const z of [-0.21, 0.21]) screw(s * (lx + 0.029 * sx), 0.62, z * sz, s > 0 ? '+x' : '-x');
+      stamp('tag' + variant, s * (lx + 0.0285 * sx), 0.53, 0.13 * sz, 0.13, 0.034, s > 0 ? '+x' : '-x');
     }
   } else {
     for (const x of [-lx, lx]) for (const z of [-lz, lz]) {
@@ -55,17 +56,16 @@ function readingDesk({ w: W, d: D, h: H }, variant) {
   onBoard(soft(M.frame, 0, 0.030, 0.153, 0.56, 0.020, 0.021, 0.006));
   onBoard(stamp('angle', 0.263, 0.0205, -0.108, 0.095, 0.028));
   // A real open book, separated page blocks, a recessed gutter and a ribbon.
-  onBoard(soft(M.books + (variant === 0 ? 2 : variant === 1 ? 1 : 0), 0, 0.024, -0.004, 0.444, 0.005, 0.248, 0.002));
+  onBoard(soft(M.books + (variant === 0 ? 2 : variant === 1 ? 1 : 0), 0, 0.024, 0.008, 0.444, 0.005, 0.248, 0.002));
   for (const s of [-1, 1]) {
-    const page = soft(M.paper, s * 0.108, 0.031, -0.004, 0.212, 0.011, 0.229, 0.002, { uv: 0.18 });
-    const face = stamp(s < 0 ? 'leftPage' : 'rightPage', s * 0.108, 0.0368, -0.004, 0.207, 0.225);
+    const page = soft(M.paper, s * 0.108, 0.031, 0.008, 0.212, 0.011, 0.229, 0.002, { uv: 0.18 });
+    const face = stamp(s < 0 ? 'leftPage' : 'rightPage', s * 0.108, 0.0368, 0.008, 0.207, 0.225);
     for (const p of [page, face]) { transform(p, { rotZ: s * 3, about: [0, 0.026, 0] }); onBoard(p); }
   }
-  onBoard(soft(M.birch, 0, 0.031, -0.004, 0.004, 0.008, 0.227, 0.001));
+  onBoard(soft(M.birch, 0, 0.031, 0.008, 0.004, 0.008, 0.227, 0.001));
   onBoard(box(M.accent, 0.048, 0.043, 0.103, 0.012, 0.0015, 0.066));
   // A reading-log booklet, pencil groove, sharpened pencil and seat tag.
-  flatBook(-0.35 * sx, 0.74, 0.165 * sz, 0.18 * sx, 0.145 * sz, 0.012, 3, -6);
-  stamp('record', -0.35 * sx, 0.7528, 0.165 * sz, 0.160 * sx, 0.122 * sz);
+  flatBook(-0.35 * sx, 0.74, 0.165 * sz, 0.18 * sx, 0.145 * sz, 0.012, 3, -6, 'record');
   soft(M.ink, 0.37 * sx, 0.7405, 0.16 * sz, 0.023, 0.0015, 0.23 * sz, 0.0006);
   rod(M.books + 3, 0.37 * sx, 0.7455, 0.155 * sz, 0.0044, 0.15 * sz, 'z', 6);
   rod(M.metal, 0.37 * sx, 0.7455, 0.238 * sz, 0.0046, 0.016 * sz, 'z', 6);
@@ -86,10 +86,10 @@ function castors(W, D) {
     const x = s * (W / 2 - 0.08 * sx), z = t * (D / 2 - 0.08 * sz);
     rod(M.rubber, x, 0.045, z, 0.045, 0.034 * sx, 'x', 12);
     for (const face of [-1, 1]) {
-      rod(M.metal, x + face * 0.018 * sx, 0.045, z, 0.022, 0.003, 'x', 10);
+      if (face === s) rod(M.metal, x + face * 0.018 * sx, 0.045, z, 0.022, 0.003, 'x', 10);
       box(M.metal, x + face * 0.024 * sx, 0.083, z, 0.008, 0.069, 0.041);
     }
-    rod(M.brass, x + s * 0.029 * sx, 0.045, z, 0.008, 0.003, 'x', 8);
+    rod(M.brass, x + s * 0.029 * sx, 0.045, z, 0.008, 0.003, 'x', 6);
     rod(M.metal, x, 0.115, z, 0.014, 0.025, 'y', 8);
     soft(M.metal, x, 0.127, z, 0.07, 0.014, 0.065, 0.003);
     if (t > 0) {
@@ -111,20 +111,21 @@ function sortingBox(x, floor, z, variant) {
 
 function fillBay(W, D, floor, clearance, bay, bays, variant) {
   const sx = W / 1.05, front = D / 2 - 0.06, count = bays === 4 ? 7 : 8;
+  const direction = bays > 2 && bay % 2 ? -1 : 1;
   let cursor = -W / 2 + 0.076 * sx;
   const widths = [0.037, 0.044, 0.030, 0.040, 0.035, 0.046, 0.032, 0.039];
   for (let i = 0; i < count; i++) {
     const w = widths[(i + bay) % widths.length] * sx;
     const h = Math.min(0.315, clearance * (0.72 + ((i * 3 + bay) % 5) * 0.043));
     const d = Math.min(0.245, h * 0.58 + 0.09);
-    uprightBook(cursor + w / 2, floor, front - (i % 3) * 0.006, w, h, d, (i + bay * 2 + variant) % 8, i === count - 1 ? -5 : 0);
+    uprightBook(direction * (cursor + w / 2), floor, front - (i % 3) * 0.006, w, h, d, (i + bay * 2 + variant) % 8, i === count - 1 ? -5 * direction : 0);
     cursor += w + 0.004;
   }
-  bookend(cursor + 0.015, floor, front - 0.09, Math.min(0.13, clearance * 0.64));
-  const right = W * 0.245;
+  bookend(direction * (cursor + 0.015), floor, front - 0.09, Math.min(0.13, clearance * 0.64), direction);
+  const right = direction * W * 0.245;
   if (bay === 0 && bays === 2) sortingBox(right, floor, front - 0.13, variant);
   else {
-    const n = bays === 4 ? 2 : 3;
+    const n = 2;
     for (let i = 0; i < n; i++) flatBook(right + (i % 2) * 0.012, floor + i * 0.025, front - 0.115, (0.245 - i * 0.016) * sx, 0.205, 0.024, (bay + i + variant + 3) % 8, i === n - 1 ? -7 : 2);
   }
 }
@@ -159,7 +160,7 @@ function bookTruck({ w: W, d: D, h: H }, variant) {
   }
   castors(W, D);
   // Flush rear panel seams, cart identity and a dated maintenance sticker.
-  stamp('back', 0, H - 0.29, -D / 2 + 0.0054, 0.34, 0.086, '-z');
+  stamp('back', 0, H - 0.0225 - (bodyH - t) / (bays * 2), -D / 2 + 0.0054, 0.34, 0.086, '-z');
   stamp('service', W * 0.25, bottom + 0.095, -D / 2 + 0.0054, 0.18, 0.060, '-z');
   for (const x of [-W / 2 + 0.073, W / 2 - 0.073]) for (const y of [bottom + 0.06, H - 0.09]) screw(x, y, -D / 2 + 0.004, '-z');
   // The maximum-height top stays useful and uncluttered, just as in the original.

@@ -12,7 +12,7 @@ const rgba = (c) => [...c.map((v) => v / 255), 1];
 export const REGIONS = {
   leftPage: [0, 0, 128, 184], rightPage: [128, 0, 128, 184],
   desk: [256, 0, 256, 56], truck: [256, 56, 256, 64], back: [256, 120, 256, 64],
-  cover: [0, 448, 160, 64], record: [160, 448, 160, 64], service: [320, 448, 192, 64],
+  cover: [0, 448, 80, 64], star: [80, 448, 80, 64], record: [160, 448, 160, 64], service: [320, 448, 192, 64],
   screw: [384, 224, 32, 32], angle: [416, 224, 96, 32],
 };
 for (let i = 0; i < 4; i++) REGIONS['category' + i] = [i * 128, 184, 128, 40];
@@ -54,7 +54,8 @@ function atlasSvg() {
     s += `<rect x="${x + 8}" y="422" width="48" height="19" rx="2" fill="${C.ivory}"/>` + text(x + 32, 436, 11, `8${i}3`);
     s += `<circle cx="${x + 32}" cy="397" r="5" fill="${ink}" opacity=".75"/>`;
   }
-  s += `<rect x="3" y="451" width="154" height="58" rx="7" fill="${C.teal}"/><path d="M20 495l19 -28l18 28z M42 495l24 -35l24 35z" fill="${C.sage}"/>` + text(111, 477, 15, '숲의 하루', C.ivory) + text(110, 497, 9, '우리 도서관', C.ivory);
+  s += `<rect x="2" y="450" width="76" height="60" rx="5" fill="${C.teal}"/>` + text(40, 467, 12, '숲의 하루', C.ivory) + `<path d="M12 499l15 -26l15 26z M32 499l20 -31l19 31z" fill="${C.sage}"/><path d="M27 493v11 M52 491v13" stroke="${C.sand}" stroke-width="2"/>`;
+  s += `<rect x="82" y="450" width="76" height="60" rx="5" fill="${C.navy}"/>` + text(120, 467, 12, '별 여행', C.ivory) + `<circle cx="121" cy="490" r="12" fill="${C.butter}"/><ellipse cx="121" cy="490" rx="26" ry="5" fill="none" stroke="${C.peach}" stroke-width="3"/><path d="M94 476h6 M97 473v6 M145 502h6 M148 499v6" stroke="${C.ivory}" stroke-width="2"/>`;
   s += `<rect x="163" y="451" width="154" height="58" rx="5" fill="${C.cream}"/>` + text(240, 470, 15, '독서 기록');
   for (let i = 0; i < 3; i++) s += `<rect x="175" y="${478 + i * 9}" width="5" height="5" fill="none" stroke="${C.teal}"/><path d="M187 ${481 + i * 9}h109" stroke="${C.sand}"/>`;
   s += `<rect x="323" y="451" width="186" height="58" rx="6" fill="${C.ivory}" stroke="${C.teal}"/>` + text(416, 474, 17, '도서 정리') + text(416, 494, 12, '점검 완료 · 2026');
