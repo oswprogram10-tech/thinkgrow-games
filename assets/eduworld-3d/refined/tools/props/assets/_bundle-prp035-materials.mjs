@@ -9,7 +9,7 @@ let shared;
 
 async function textures() {
   if (shared) return shared;
-  const words = ['응급 처치', '거즈 · 밴드', '위생 용품', '준비 완료', '재활 운동', '천천히 · 안전하게', '사용 후 닦아요', '안전 확인', '손소독제', '밴드', '거즈', '운동 기록', '01', '02', '03', '잠금'];
+  const words = ['응급 처치', '거즈 · 밴드', '위생 용품', '04', '재활 운동', '천천히 · 안전하게', '사용 후 닦아요', '05', '손소독제', '밴드', '거즈', '처치 기록', '01', '02', '03', '잠금'];
   let labels = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">`;
   words.forEach((text, i) => {
     const x = i % 2 * 256, y = Math.floor(i / 2) * 64;

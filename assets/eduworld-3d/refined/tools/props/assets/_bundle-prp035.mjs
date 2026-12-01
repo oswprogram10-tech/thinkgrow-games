@@ -13,7 +13,7 @@ function cart(variant) {
     }
     // Shallow end lips retain supplies while keeping the original open side layout.
     if (i === levels.length - 1) for (const x of [-.295, .435]) B(M.accent, x, y + .028, 0, .012, .022, .42, .005);
-    label(M.label, 12 + i % 3, -.215, y + .040, .2379, .051, .024);
+    label(M.label, [12, 13, 14, 3, 7][i], -.215, y + .040, .2379, .051, .024);
   }
   for (const x of [-.255, .395]) for (const z of [-.19, .19]) {
     B(M.frame, x, .5078, z, .0312, .78, .036, .008);
@@ -24,7 +24,10 @@ function cart(variant) {
     C(M.steel, x, .0428, z, .022, .038, 'x', 8);
     C(M.frame, x, .116, z, .0105, .09, 'y', 8);
     B(M.steel, x, .079, z, .047, .060, .019, .005);
-    if (z > 0) B(M.accent, x, .082, z + .028, .036, .009, .032, .004);
+    if (z > 0) {
+      B(M.accent, x, .082, z + .028, .036, .009, .032, .004);
+      label(M.label, 15, x, .0867, z + .028, .027, .014, 'up');
+    }
   }
   // The catalogue's short handle projects to the left, along x, rather than across the back.
   B(M.steel, -.375, .8978, 0, .14, .019, .022, .007);
@@ -55,6 +58,28 @@ function cart(variant) {
     B(i ? M.peach : M.white, .015 + i * .18, bottom + .028, -.025, .16, .056, .19, .007);
     label(M.label, i ? 9 : 10, .015 + i * .18, bottom + .032, .0702, .115, .030);
   }
+  if (variant === 1) {
+    B(M.sand, -.11, top + .0045, -.15, .19, .009, .11, .008);
+    B(M.tray, -.11, top + .010, -.15, .174, .002, .092, .001);
+    label(M.label, 11, -.11, top + .0112, -.13, .15, .033, 'up');
+    B(M.steel, -.11, top + .014, -.193, .038, .006, .016, .002);
+    for (const z of [-.160, -.171, -.182]) decal(M.ink, -.11, top + .0113, z, .128, .0012, 'up');
+  } else if (variant === 2) {
+    const linen = levels[1] + .0175;
+    for (const z of [-.055, .055]) {
+      C(M.white, .07, linen + .029, z, .029, .24, 'x', 12);
+      C(M.sand, .191, linen + .029, z, .011, .002, 'x', 8);
+    }
+    B(M.mint, .07, linen + .0315, 0, .032, .063, .173, .014);
+  } else {
+    const stock = levels[2] + .0175;
+    slab(M.accent, M.tray, .07, stock + .008, 0, .43, .016, .245, .018, .004);
+    for (let i = 0; i < 2; i++) {
+      B(i ? M.peach : M.white, -.04 + .22 * i, stock + .045, 0, .17, .058, .19, .009);
+      label(M.label, i ? 9 : 10, -.04 + .22 * i, stock + .0742, 0, .12, .037, 'up');
+    }
+    B(M.accent, .07, stock + .045, 0, .009, .058, .225, .003);
+  }
 }
 
 function bench(variant) {
@@ -63,7 +88,6 @@ function bench(variant) {
   const panel = variant === 3;
   const lx = panel ? .735 : variant === 2 ? .745 : .755;
   const lz = panel ? .20 : variant === 2 ? .22 : .23;
-  const deckTop = H - .050;
   slab(M.tray, M.tray, 0, H - .055, 0, W - .018, .010, D - .018, .028, .003);
   slab(M.fabric, M.fabric, 0, H - .0515, 0, W - .006, .007, D - .006, .035, .002);
   slab(M.fabric, M.seam, 0, H - .025, 0, W, .050, D, .038, .011);
@@ -71,6 +95,7 @@ function bench(variant) {
     for (const x of [-lx, lx]) {
       B(M.frame, x, .24, 0, .055, .44, .52, .012);
       B(M.rubber, x, .012, 0, .059, .024, .524, .006);
+      for (const sign of [-1, 1]) for (const y of [.007, .013, .019]) decal(M.ink, x, y, sign * .2622, .037, .0015, sign > 0 ? '+z' : '-z');
       for (const z of [-.19, .19]) for (const y of [.10, .405]) C(M.steel, x + Math.sign(x) * .0285, y, z, .006, .003, 'x', 8);
     }
   } else {
@@ -78,6 +103,7 @@ function bench(variant) {
       B(M.frame, x, (.46 + .022) / 2, z, .045, .46 - .022, .045, .007);
       B(M.rubber, x, .014, z, .053, .028, .053, .007);
       B(M.steel, x, .034, z, .046, .009, .046, .003);
+      for (const y of [.007, .013, .019]) decal(M.ink, x, y, z + Math.sign(z) * .0267, .035, .0015, z > 0 ? '+z' : '-z');
       for (const y of [.18, .405]) bolt(M.steel, M.ink, x, y, z + Math.sign(z) * .0237, z > 0 ? '+z' : '-z');
     }
   }
@@ -91,10 +117,10 @@ function bench(variant) {
     B(M.frame, 0, .3128, -.228, 1.49, .065, .04, .007);
   }
   // Fixed front plate sits on the front apron, below the padded work surface.
-  B(M.tray, 0, H - .076, D / 2 - .043, .218, .034, .011, .005);
-  label(M.label, 4, 0, H - .076, D / 2 - .0372, .204, .027);
-  B(M.tray, 0, H - .076, -D / 2 + .043, .218, .034, .011, .005);
-  label(M.label, 5, 0, H - .076, -D / 2 + .0372, .204, .027, '-z');
+  B(M.tray, 0, H - .078, D / 2 - .043, .318, .041, .011, .005);
+  label(M.label, 4, 0, H - .078, D / 2 - .0372, .302, .034);
+  B(M.tray, 0, H - .078, -D / 2 + .043, .318, .041, .011, .005);
+  label(M.label, 5, 0, H - .078, -D / 2 + .0372, .302, .034, '-z');
   // Folded exercise strap hangs from the underside of the apron, clear of the floor.
   B(M.peach, -.46, .355, .242, .038, .145, .009, .004);
   B(M.peach, -.46, .292, .255, .038, .021, .030, .007);

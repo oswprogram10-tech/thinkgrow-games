@@ -18,10 +18,36 @@ function inspect(file) {
   const positions = positionIds.map(i => json.accessors[i]);
   const min = [0, 1, 2].map(k => Math.min(...positions.map(a => a.min[k])));
   const max = [0, 1, 2].map(k => Math.max(...positions.map(a => a.max[k])));
-  return { json, kb: statSync(file).size / 1024, points: positions.reduce((n, a) => n + a.count, 0), min, max };
+  return { json, bytes, kb: statSync(file).size / 1024, points: positions.reduce((n, a) => n + a.count, 0), min, max };
 }
 
-if (process.argv.includes('--originals')) {
+if (process.argv.includes('--parts')) {
+  for (const row of rows) {
+    const { json, bytes } = inspect(resolve(`${run}/../../../refine/orig-bld/${row.short}.glb`));
+    const binary = 28 + bytes.readUInt32LE(12);
+    const parts = [];
+    for (const primitive of json.meshes[0].primitives) {
+      const pa = json.accessors[primitive.attributes.POSITION], pv = json.bufferViews[pa.bufferView];
+      const ia = json.accessors[primitive.indices], iv = json.bufferViews[ia.bufferView];
+      const ps = Array.from({ length: pa.count }, (_, i) => [0, 1, 2].map(k => bytes.readFloatLE(binary + pv.byteOffset + (pa.byteOffset || 0) + i * (pv.byteStride || 12) + k * 4)));
+      const parent = ps.map((_, i) => i), seen = new Map();
+      const root = i => parent[i] === i ? i : (parent[i] = root(parent[i]));
+      const join = (a, b) => { parent[root(a)] = root(b); };
+      ps.forEach((p, i) => { const key = p.map(v => v.toFixed(5)).join(); if (seen.has(key)) join(i, seen.get(key)); else seen.set(key, i); });
+      const indices = Array.from({ length: ia.count }, (_, i) => ia.componentType === 5125
+        ? bytes.readUInt32LE(binary + iv.byteOffset + (ia.byteOffset || 0) + i * 4)
+        : bytes.readUInt16LE(binary + iv.byteOffset + (ia.byteOffset || 0) + i * 2));
+      for (let i = 0; i < indices.length; i += 3) { join(indices[i], indices[i + 1]); join(indices[i], indices[i + 2]); }
+      const groups = new Map();
+      ps.forEach((p, i) => { const key = root(i); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(p); });
+      for (const group of groups.values()) {
+        const min = [0, 1, 2].map(k => Math.min(...group.map(p => p[k]))), max = [0, 1, 2].map(k => Math.max(...group.map(p => p[k])));
+        parts.push({ material: json.materials[primitive.material]?.name, center: min.map((v, k) => +((v + max[k]) / 2).toFixed(4)), size: min.map((v, k) => +(max[k] - v).toFixed(4)) });
+      }
+    }
+    console.log(JSON.stringify({ name: row.name, parts }));
+  }
+} else if (process.argv.includes('--originals')) {
   for (const row of rows) {
     const original = `${run}/../../../refine/orig-bld/${row.short}.glb`;
     const { json, points, min, max } = inspect(resolve(original));
