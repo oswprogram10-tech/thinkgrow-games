@@ -49,6 +49,15 @@ function topEdgeBands(cx, baseY, cz, width, depth) {
   plain(M.edge, cx - width / 2 + 0.0025, y, cz, 0.005, 0.008, depth - 0.028);
 }
 
+function tabletopScrews(cx, topY, cz, width, depth, frontOnly = false) {
+  const zSigns = frontOnly ? [1] : [-1, 1];
+  for (const xSign of [-1, 1]) for (const zSign of zSigns) {
+    cylinder(M.metal, cx + xSign * (width / 2 - 0.045), topY - 0.0006,
+      cz + zSign * (depth / 2 - 0.045), 0.004, 0.0012,
+      { axis: 'y', seg: 8, res: 0.4, uv: 0.4 });
+  }
+}
+
 function sideBadge(cx, y, frontZ, width = 0.17) {
   // Recess the small plate and keep its printed face within the original footprint.
   plain(M.metal, cx, y, frontZ - 0.0015, width, 0.033, 0.002);
@@ -60,6 +69,7 @@ function addFoldingTable(row, variant) {
   const topThickness = 0.06, bottomY = H - topThickness;
   round(M.top, 0, H - topThickness / 2, 0, W, topThickness, D, 0.014, slab);
   topEdgeBands(0, bottomY, 0, W, D);
+  tabletopScrews(0, H, 0, W, D);
 
   // Two foldable X trestles; the paired front/back legs retain the original stance.
   const pivotX = W * 0.32, toeSpread = W * 0.11, topSpread = W * 0.035;
@@ -146,6 +156,7 @@ function addNestingTable(row, variant) {
     const bottomY = baseY - thickness;
     round(M.top, cx, baseY - thickness / 2, cz, width, thickness, depth, 0.012, slab);
     topEdgeBands(cx, bottomY, cz, width, depth);
+    tabletopScrews(cx, baseY, cz, width, depth, true);
 
     // Four square legs, short under-top aprons, discreet corner plates and floor glides.
     const legW = Math.min(0.038, width * 0.085), legD = Math.min(0.038, depth * 0.11);
@@ -168,6 +179,12 @@ function addNestingTable(row, variant) {
     plain(M.frame, cx, apronY, cz - depth / 2 + 0.055, width - 0.11, 0.026, 0.025);
     plain(M.frame, cx + width / 2 - 0.055, apronY, cz, 0.025, 0.026, depth - 0.11);
     plain(M.frame, cx - width / 2 + 0.055, apronY, cz, 0.025, 0.026, depth - 0.11);
+
+    // Two soft rear bumpers protect the staggered tops where tables nest together.
+    for (const xSign of [-1, 1]) {
+      plain(M.rubber, cx + xSign * (width / 2 - 0.032), bottomY - 0.006,
+        cz - depth / 2 + 0.035, 0.024, 0.012, 0.024);
+    }
 
     // A flush label plate on each front apron makes the modules easy to identify.
     sideBadge(cx, baseY - 0.030, cz + depth / 2, Math.min(0.17, width * 0.42));
