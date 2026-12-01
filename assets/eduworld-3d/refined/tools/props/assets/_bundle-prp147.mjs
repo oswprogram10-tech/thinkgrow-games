@@ -3,9 +3,14 @@
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, paintTexture, metalTexture, drawing } from '../../style.mjs';
 
-const M = { body: 0, roof: 1, rubber: 2, metal: 3, glass: 4, trim: 5, lamp: 6, print: 7 };
+const M = { body: 0, roof: 1, rubber: 2, metal: 3, glass: 4, trim: 5, lamp: 6, red: 7, print: 8 };
 const RGBA = c => [...c.map(v => v / 255), 1];
-const ORIGINAL_PAINT = {
+// Original COLOR_0 values are linear; texture images are sRGB encoded.
+const linearToSrgb = color => color.map(v => {
+  const c = v / 255;
+  return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055));
+});
+const ORIGINAL_PAINT_LINEAR = {
   '001': [115, 152, 164], // original blue body panels and cab
   '002': [139, 157, 101], // original sage body panels and cab
   '003': [175, 128, 147], // original rose body panels and cab
@@ -113,7 +118,7 @@ function truckCab(row, semitrailer) {
   const cabW = 1.13, cabBottom = 0.43, cabTop = 1.70;
   rounded(M.body, 0, 1.045, centerZ, cabW, 1.22, cabDepth, 0.085, { seg: 2, res: 0.30, uv: 0.85 });
   // Ivory roof cap and a short painted hood keep the original cab silhouette clear.
-  rounded(M.roof, 0, 1.678, centerZ - 0.02, cabW * 0.88, 0.045, cabDepth * 0.88, 0.018, { res: 0.25 });
+  rounded(M.body, 0, 1.678, centerZ - 0.02, cabW * 0.88, 0.045, cabDepth * 0.88, 0.018, { res: 0.25 });
   rounded(M.body, 0, 0.736, front - 0.25, 1.08, 0.43, 0.48, 0.060, { res: 0.24 });
   const faceZ = front + 0.003;
   stamp('job', 0, 1.02, faceZ, 0.42, 0.18, '+z');
@@ -185,7 +190,7 @@ function rearEquipment(centerZ, top, variant, semitrailer) {
 }
 
 function semitrailer(row, variant) {
-  const width = 1.23, length = row.d * 0.60, centerZ = -0.18 - length / 2;
+  const width = 1.23, length = row.d * 0.60, centerZ = 0.72 - length / 2;
   const bottom = 0.48, height = 1.22, top = bottom + height;
   const backZ = centerZ - length / 2;
   axleFrame(backZ - 0.02, 2.77, 0.90);
@@ -204,7 +209,7 @@ function semitrailer(row, variant) {
   }
   rounded(M.trim, 0, 0.34, rear - 0.11, 1.26, 0.095, 0.10, 0.022, { res: 0.14 });
   for (const x of [-0.49, 0.49]) {
-    rounded(M.lamp, x, 0.43, rear - 0.174, 0.14, 0.09, 0.016, 0.018, { res: 0.08 });
+    rounded(M.red, x, 0.43, rear - 0.174, 0.14, 0.09, 0.016, 0.018, { res: 0.08 });
     rounded(M.metal, x, 0.24, rear - 0.09, 0.20, 0.19, 0.025, 0.012, { res: 0.10 });
   }
   stamp('serial', 0, 1.49, rear - 0.032, 0.37, 0.15, '-z');
@@ -230,7 +235,7 @@ function semitrailer(row, variant) {
 }
 
 function refrigeratedBox(row, variant) {
-  const width = 1.24, length = row.d * 0.64, centerZ = -0.18 - length / 2;
+  const width = 1.24, length = row.d * 0.64, centerZ = 0.55 - length / 2;
   const bottom = 0.46, height = 1.15, top = bottom + height;
   const backZ = centerZ - length / 2;
   axleFrame(backZ - 0.02, row.d / 2 - 0.18, 0.88);
@@ -256,7 +261,7 @@ function refrigeratedBox(row, variant) {
   }
   rounded(M.metal, 0, 0.31, rear - 0.11, 1.25, 0.09, 0.10, 0.022, { res: 0.14 });
   for (const x of [-0.49, 0.49]) {
-    rounded(M.lamp, x, 0.42, rear - 0.174, 0.14, 0.09, 0.016, 0.018, { res: 0.08 });
+    rounded(M.red, x, 0.42, rear - 0.174, 0.14, 0.09, 0.016, 0.018, { res: 0.08 });
     rounded(M.trim, x, 0.21, rear - 0.09, 0.19, 0.17, 0.024, 0.012, { res: 0.10 });
   }
   stamp('serial', 0, 1.42, rear - 0.033, 0.38, 0.15, '-z');
@@ -301,7 +306,7 @@ function fitCatalog(row) {
 
 export default async function make(row) {
   const modelVariant = row.short.match(/-(001|002|003)-v1$/)?.[1] || '001';
-  const paint = ORIGINAL_PAINT[modelVariant];
+  const paint = linearToSrgb(ORIGINAL_PAINT_LINEAR[modelVariant]);
   const semitrailer = row.short.includes('tractor-semitrailer');
   if (!semitrailer && !row.short.includes('refrigerated-truck')) throw new Error(`Not part of truck bundle prp147: ${row.short}`);
   const details = semitrailer ? semitrailerModel(row, modelVariant) : refrigeratedTruck(row, modelVariant);
@@ -314,13 +319,14 @@ export default async function make(row) {
       { name: 'Brushed cool steel hardware', texture: 2 },
       { name: 'Opaque pale blue cab glass', color: RGBA(GLASS) },
       { name: 'Original cool chassis and hub details', color: RGBA([30, 47, 58]) },
-      { name: 'Original amber and muted red signal lamps', color: RGBA([255, 222, 139]) },
+      { name: 'Original amber signal lamps', color: RGBA([255, 222, 139]) },
+      { name: 'Original muted red rear lamps', color: RGBA([168, 88, 81]) },
       { name: 'Shared Korean safety and shipping labels', texture: 3 },
     ],
     textures: [
       await paintTexture(paint, { size: 128, seed: 147 + Number(modelVariant), chips: 1, under: paint }),
-      await paintTexture(ORIGINAL_CREAM, { size: 128, seed: 151, chips: 1, under: ORIGINAL_CREAM }),
-      await metalTexture(STEEL, { size: 128, seed: 153 }),
+      await paintTexture(linearToSrgb(ORIGINAL_CREAM), { size: 128, seed: 151, chips: 1, under: linearToSrgb(ORIGINAL_CREAM) }),
+      await metalTexture(linearToSrgb(STEEL), { size: 128, seed: 153 }),
       await labelAtlas(paint, !semitrailer),
     ],
   };

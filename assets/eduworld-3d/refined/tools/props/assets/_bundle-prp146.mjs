@@ -1,6 +1,6 @@
 // Fire and wildland response trucks. The cab stays at -z as in the originals;
 // the divided equipment body, rear doors, roof gear and wheel layout are retained.
-import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
 
 const M = { body: 0, cream: 1, frame: 2, tyre: 3, rim: 4, glass: 5, dark: 6, red: 7, blue: 8, lamp: 9, print: 10 };
@@ -12,13 +12,31 @@ const COLOR = {
   lamp: [255, 239, 188], amber: [255, 222, 139],
 };
 
+function lowBox(mat, x, y, z, w, h, d) {
+  const hx = w / 2, hy = h / 2, hz = d / 2;
+  const P = [
+    x - hx, y - hy, z - hz, x + hx, y - hy, z - hz, x + hx, y + hy, z - hz, x - hx, y + hy, z - hz,
+    x - hx, y - hy, z + hz, x + hx, y - hy, z + hz, x + hx, y + hy, z + hz, x - hx, y + hy, z + hz,
+  ];
+  const min = Math.min(w, h, d), weights = [min / w, min / h, min / d];
+  const N = [], U = [];
+  for (const [sx, sy, sz] of [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]) {
+    const n = [sx * weights[0], sy * weights[1], sz * weights[2]], len = Math.hypot(...n);
+    N.push(...n.map(v => v / len)); U.push(sx > 0 ? 1 : 0, sy > 0 ? 1 : 0);
+  }
+  const I = [4,5,6,4,6,7, 0,2,1,0,3,2, 1,2,6,1,6,5, 0,4,7,0,7,3, 3,7,6,3,6,2, 0,1,5,0,5,4];
+  const part = { material: mat, positions: P, normals: N, uvs: U, indices: I, box: { min: [x-hx,y-hy,z-hz], max: [x+hx,y+hy,z+hz] } };
+  allParts().push(part);
+  return part;
+}
+
 const b = (mat, x, y, z, w, h, d, r = .018) => {
   // Preserve rounded silhouettes on the main shell and broad hatch covers; the many
   // narrow locker rails and small hardware stay economical, crisp low-poly boxes.
   if ((w > .75 && h > .30 && d > .55) || (w > .7 && d > .7 && h > .055 && h < .11)) {
     return roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: 8, uv: .5 });
   }
-  return box(mat, x, y, z, w, h, d, { uv: .5 });
+  return lowBox(mat, x, y, z, w, h, d);
 };
 const c = (mat, x, y, z, radius, length, axis = 'y', seg = 12) => cylinder(mat, x, y, z, radius, length, { axis, seg, res: 8, uv: .5 });
 
@@ -117,12 +135,12 @@ function wheels(row) {
     for (const side of [-1, 1]) {
       const x = side * tireX;
       c(M.tyre, x, radius, z, radius, .15, 'x', 16);
-      c(M.frame, x + side * .012, radius, z, .139, .025, 'x', 14);
-      c(M.cream, x + side * .025, radius, z, .091, .028, 'x', 12);
-      c(M.frame, x + side * .043, radius, z, .036, .018, 'x', 10);
-      for (let k = 0; k < 5; k++) {
-        const a = k * Math.PI * 2 / 5;
-        c(M.lamp, x + side * .052, radius + Math.cos(a) * .064, z + Math.sin(a) * .064, .010, .012, 'x', 6);
+      c(M.frame, x + side * .012, radius, z, .139, .025, 'x', 10);
+      c(M.cream, x + side * .025, radius, z, .091, .028, 'x', 8);
+      c(M.frame, x + side * .043, radius, z, .036, .018, 'x', 6);
+      for (let k = 0; k < 3; k++) {
+        const a = k * Math.PI * 2 / 3;
+        b(M.lamp, x + side * .052, radius + Math.cos(a) * .064, z + Math.sin(a) * .064, .018, .018, .010, .007);
       }
     }
     // Body-coloured wheel arch lips and a short, sturdy step above each rear tyre.
@@ -201,7 +219,7 @@ function cargoShell(row) {
     for (const yy of [.66, 1.30]) b(M.frame, sx * .57, yy, rearZ + .03, .055, .11, .04, .012);
     b(M.red, sx * .49, .625, rearZ + .032, .14, .10, .035, .018);
     b(M.lamp, sx * .49, .755, rearZ + .032, .14, .055, .035, .012);
-    for (const yy of [.70, 1.25]) c(M.frame, sx * .57, yy, rearZ + .056, .018, .017, 'z', 8);
+    for (const yy of [.70, 1.25]) b(M.lamp, sx * .57, yy, rearZ + .056, .022, .022, .014, .005);
   }
   b(M.cream, 0, .99, rearZ + .043, .036, .55, .022, .011);
   b(M.frame, 0, 1.01, rearZ + .058, .024, .43, .024, .01);
@@ -318,7 +336,7 @@ function roofRack(row, cargo, kind, code) {
       }
       stamp('inspection', 0, 1.81, mid, .42, .09, 'up');
     }
-    for (const z of [front, rear]) for (const side of [-1, 1]) c(M.cream, side * sideX, 1.49, z, .027, .026, 'y', 8);
+    for (const z of [front, rear]) for (const side of [-1, 1]) b(M.cream, side * sideX, 1.49, z, .045, .026, .045, .01);
   } else {
     // Hose-reel pumpers have the source's cleaner roof: access hatches and a short low guide rail.
     const hatchZ = cargo.end - .50;

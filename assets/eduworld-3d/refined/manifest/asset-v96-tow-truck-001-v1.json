@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-tow-truck-001-v1": {
+  "file": "ew3d-v96-tow-truck-001-v1.glb",
+  "refines": "76fa0a06cc3ad778a466adcb9d90f7e4ff8b8ce18c91686a63ebc2daf67a20a1",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/054-tow-truck/ew3d-v96-tow-truck-001-v1.glb"
+ }
+}

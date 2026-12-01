@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-police-transport-van-001-v1": {
+  "file": "ew3d-v96-police-transport-van-001-v1.glb",
+  "refines": "7a0e92e022ec4f30b129c1c345d8549a311995a0166843bf60d73ff8b279e9fd",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/050-police-transport-van/ew3d-v96-police-transport-van-001-v1.glb"
+ }
+}

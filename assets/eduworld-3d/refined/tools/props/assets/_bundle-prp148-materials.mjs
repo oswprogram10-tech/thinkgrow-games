@@ -9,6 +9,7 @@ export const TILES = {
   delivery: [0, 0, 256, 80], dump: [256, 0, 256, 80],
   safety: [0, 80, 256, 64], plate1: [256, 80, 256, 64],
   grille: [0, 144, 256, 80], step: [256, 144, 128, 80], bolt: [384, 144, 64, 64],
+  floorbolt: [448, 144, 64, 64],
   hub: [0, 224, 192, 192], caution: [192, 224, 192, 80],
   plate2: [192, 304, 256, 56], plate3: [192, 360, 256, 56],
   tie: [0, 416, 96, 64], latch: [96, 416, 96, 64],
@@ -37,6 +38,7 @@ async function atlas(c) {
   art += `<rect x="256" y="144" width="128" height="80" fill="${steel}"/>`;
   for (let y = 155; y < 221; y += 14) for (let x = 264; x < 376; x += 22) art += `<path d="M${x} ${y}l8 -4 5 3 -8 4z" fill="${dark}"/>`;
   art += `<rect x="384" y="144" width="64" height="64" fill="${ivory}"/><circle cx="416" cy="176" r="16" fill="${steel}" stroke="${dark}" stroke-width="2"/><path d="M406 176h20" stroke="${dark}" stroke-width="3"/>`;
+  art += `<rect x="448" y="144" width="64" height="64" fill="${c.wood ? originalHex(c.wood) : hex(WOODS.oak.base)}"/><circle cx="480" cy="176" r="13" fill="${steel}"/><path d="M472 176h16" stroke="${dark}" stroke-width="3"/>`;
   art += `<rect x="0" y="224" width="192" height="192" fill="${ivory}"/><circle cx="96" cy="320" r="85" fill="none" stroke="${steel}" stroke-width="4"/><circle cx="96" cy="320" r="30" fill="${steel}"/>`;
   for (let i = 0; i < 6; i++) {
     const a = i * Math.PI / 3, x = 96 + Math.cos(a) * 53, y = 320 + Math.sin(a) * 53;
@@ -73,6 +75,7 @@ export async function materialsFor(source) {
     const reference = texture === 5 ? WOODS.oak.base : texture < 3 ? PALETTE.white : null;
     byColour.set(colourKey(colour), add(name, colour, texture, reference));
   }
+  if (c.wood) add('woodSeam', c.wood.map(v => v * 0.67), 5, WOODS.oak.base);
   add('ink', [1, 1, 1], 4);
   return { materials, textures, M, byColour };
 }

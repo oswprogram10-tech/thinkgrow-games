@@ -35,6 +35,9 @@ function cabShell(M, originalPart) {
   }
   const b = bounds(Array.from({ length: p.positions.length / 3 }, (_, i) => p.positions.slice(i * 3, i * 3 + 3)));
   p.box = { min: b.min, max: b.max };
+  // Use the top of the cab as a conservative occlusion proxy after fitting.
+  // A full AABB falsely shades the glass floating just outside its sloping face.
+  p.taperedCab = true;
 }
 
 function glazing(M, source) {
@@ -83,6 +86,8 @@ function cabDetails(M, source, tier) {
     for (const y of [0.51, 0.68]) bx(M.steel, side * 0.580, y, -1.45 * s, 0.013, 0.028, 0.034);
     const z = -1.046272 * s;
     rb(M.handle, side * 0.53525, 0.61873, z, 0.022, 0.025, 0.13, 0.005);
+    // A small reflective mirror face stays inside the original painted housing.
+    decal(M.glass, side * 0.64325, 0.80873, -1.4108 * s + 0.0505, 0.075, 0.048, '+z');
     stamp(M.ink, source.dump ? 'dump' : 'delivery', side * 0.576, 0.578, -1.22 * s, 0.285, 0.105, side > 0 ? '+x' : '-x');
   }
   stamp(M.ink, 'grille', 0, 0.627, -1.6001 * s, 0.49, 0.105, '-z');
@@ -93,6 +98,7 @@ function cabDetails(M, source, tier) {
     for (const side of [-1, 1]) {
       rb(M.steel, side * 0.368, 0.5467305, end * (1.6 * s + 0.043), 0.188, 0.107, 0.029, 0.013);
       rb(end > 0 ? M.tail : M.head, side * 0.368, 0.5467305, end * (1.6 * s + 0.055), 0.17, 0.09, 0.025, 0.012);
+      for (const dx of [-0.038, 0.038]) decal(end > 0 ? M.tail : M.handle, side * 0.368 + dx, 0.547, end * (1.6 * s + 0.0677), 0.003, 0.068, face);
     }
   }
 }
@@ -101,6 +107,7 @@ function boxDetails(M, source, tier) {
   const cargo = source.solids.find(p => p.size[1] > 1 && p.center[2] > 0), { center, size, max, min } = cargo;
   const rear = max[2], y0 = min[1], y1 = max[1];
   // The existing coloured rear doors keep their seam and twin locking bars.
+  rb(M.steel, 0, (y0 + y1) / 2, rear + 0.012, 0.018, size[1] * 0.9, 0.016, 0.004);
   for (const side of [-1, 1]) {
     cy(M.steel, side * 0.253, (y0 + y1) / 2 + 0.01, rear + 0.026, 0.012, size[1] - 0.26, 'y', 8);
     rb(M.steel, side * 0.253, y0 + 0.30, rear + 0.041, 0.145, 0.023, 0.024, 0.005);
@@ -129,7 +136,8 @@ function dumpDetails(M, source, tier) {
   const sideWall = source.solids.find(p => p.size[0] < 0.04 && p.size[2] > 1.5);
   const rear = rearWall.max[2], top = sideWall.max[1], low = floor.max[1];
   // Warm original floor, with board joints and small metal fixing heads.
-  for (const x of [-0.36, -0.12, 0.12, 0.36]) bx(M.wood, x, low + 0.001, floor.center[2], 0.004, 0.002, floor.size[2] - 0.07);
+  for (const x of [-0.36, -0.12, 0.12, 0.36]) bx(M.woodSeam, x, low + 0.001, floor.center[2], 0.003, 0.002, floor.size[2] - 0.07);
+  for (const x of [-0.46, -0.23, 0, 0.23, 0.46]) for (const z of [floor.min[2] + 0.10, floor.max[2] - 0.10]) stamp(M.ink, 'floorbolt', x, low + 0.0025, z, 0.026, 0.026, 'up');
   for (const side of [-1, 1]) {
     const face = side > 0 ? '+x' : '-x';
     rb(M.body, side * 0.559, top - 0.012, floor.center[2], 0.042, 0.025, floor.size[2], 0.009);
@@ -154,7 +162,8 @@ function dumpDetails(M, source, tier) {
 function compactAndFit(row) {
   const parts = allParts();
   let min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  for (const p of parts.filter(p => !p.decal)) for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+  // Printed lens ribs and plates participate in the catalog envelope too.
+  for (const p of parts) for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
     min[k] = Math.min(min[k], p.positions[i + k]); max[k] = Math.max(max[k], p.positions[i + k]);
   }
   const scale = [row.w, row.h, row.d].map((v, k) => v / (max[k] - min[k]));
@@ -178,6 +187,11 @@ function compactAndFit(row) {
     }
     const b = bounds(Array.from({ length: p.positions.length / 3 }, (_, i) => p.positions.slice(i * 3, i * 3 + 3)));
     p.box = { min: b.min, max: b.max };
+    if (p.taperedCab) {
+      const topPoints = Array.from({ length: p.positions.length / 3 }, (_, i) => p.positions.slice(i * 3, i * 3 + 3)).filter(v => v[1] > b.max[1] - 0.035);
+      p.box.min[2] = Math.min(...topPoints.map(v => v[2])) + 0.018;
+      p.box.max[2] = Math.max(...topPoints.map(v => v[2])) - 0.018;
+    }
   }
   const count = parts.reduce((n, p) => n + p.positions.length / 3, 0);
   if (count > 6000) throw Error(`prp148: ${row.short} exceeds 6000 points: ${count}`);
@@ -191,7 +205,13 @@ export default async function make(row) {
     const m = byColour.get(colourKey(p.colour));
     if (m === undefined) throw Error(`Unmapped source part ${p.sourceIndex}`);
     const major = p.sourceIndex === 708 || p.size[1] > 1;
-    rb(m, ...p.center, ...p.size, Math.min(major ? 0.025 : 0.009, Math.min(...p.size) * 0.24), major ? 2 : 1);
+    const center = p.center.slice(), size = p.size.slice();
+    if (!source.dump && m === M.body && p.center[2] > 0 && p.size[1] > 1) {
+      // Original box and ivory roof had exactly coplanar upper faces. Keep the
+      // same roof location and colour, with the painted wall ending beneath it.
+      size[1] -= 0.030; center[1] -= 0.015;
+    }
+    rb(m, ...center, ...size, Math.min(major ? 0.025 : 0.009, Math.min(...size) * 0.24), major ? 2 : 1);
   }
   wheels(M, source.s);
   glazing(M, source);
