@@ -159,7 +159,7 @@ async function leafAtlas() {
 
 const SPECIES = {
   spirodela: { token: 'spirodela-polyrhiza', ko: '개구리밥', green: [0.47, 0.78, 0.32] },
-  wolffia: { token: 'wolffia-globosa', ko: '분개구리밥', green: [0.57, 0.82, 0.22] },
+  wolffia: { token: 'wolffia-globosa', ko: '분개구리밥', green: [0.52, 0.78, 0.26] },
   pistia: { token: 'pistia-stratiotes', ko: '워터레터스', green: [0.54, 0.83, 0.42] },
   pontederia: { token: 'pontederia-crassipes', ko: '부레옥잠', green: [0.34, 0.68, 0.31] },
   stratiotes: { token: 'stratiotes-aloides', ko: '워터솔저', green: [0.39, 0.65, 0.30] },
@@ -186,8 +186,8 @@ function duckweed(wolffia, wide, random) {
     const x = Math.cos(a) * r + (random() - 0.5) * 0.022, z = Math.sin(a) * r + (random() - 0.5) * 0.022;
     const size = 0.78 + random() * 0.38, mat = i % 5 === 0 ? 1 : i % 7 === 0 ? 2 : 0;
     if (wolffia) {
-      bead(mat, x, 0.0011, z, 0.027 * size, 0.00062 * size, 0.020 * size, a);
-      if (i % 3 === 0) bead(1, x + Math.cos(a) * 0.027, 0.001, z - Math.sin(a) * 0.025, 0.014, 0.00051, 0.012, a);
+      bead(mat, x, 0.0011, z, 0.047 * size, 0.00062 * size, 0.037 * size, a);
+      if (i % 3 === 0) bead(1, x + Math.cos(a) * 0.043, 0.001, z - Math.sin(a) * 0.039, 0.023, 0.00051, 0.020, a);
     } else {
       pad(mat, x, 0.15 + random() * 0.007, z, 0.095 * size, 0.077 * size, { n: 10, dome: 0.010, thick: 0.005, angle: a });
       if (i % 3 !== 0) pad(1, x + Math.cos(a) * 0.085, 0.159, z + Math.sin(a) * 0.063, 0.048, 0.038, { n: 8, dome: 0.006, thick: 0.004, angle: a + 0.3 });
@@ -220,7 +220,7 @@ function hyacinth(wide, random) {
       const x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, y = 0.068 + random() * 0.027;
       tube(3, [c.x, 0.016, c.z], [x, y, z], 0.012, 0.007);
       if (i < 3) bead(1, c.x + Math.sin(a) * r * 0.56, 0.041, c.z + Math.cos(a) * r * 0.56, 0.035, 0.031, 0.045, a);
-      pad(i % 3 === 0 ? 1 : 0, x, y, z, 0.12 * c.size, 0.135 * c.size, { n: 10, angle: a, dome: 0.025, thick: 0.008, notch: 0.12 });
+      pad(i % 3 === 0 ? 1 : 0, x, y, z, 0.12 * c.size, 0.135 * c.size, { n: i % 2 === 0 ? 12 : 10, angle: a, dome: 0.025, thick: 0.008, notch: 0.12 });
     }
     if (c.i === 0 || c.i === 2) {
       const sx = c.x + 0.025, sz = c.z - 0.01;
@@ -251,7 +251,7 @@ function soldier(wide, random) {
 }
 
 function surfaceLeaves(kind, wide, random) {
-  const clumps = centers(wide, random, kind === 'marsilea' ? 0.33 : 0.285);
+  const clumps = centers(wide, random, kind === 'marsilea' ? 0.33 : kind === 'leucocephala' ? 0.26 : 0.25);
   for (const c of clumps) {
     const y = c.height + (c.i % 2 ? 0.020 : 0);
     const base = [c.x - 0.025, 0, c.z + 0.012], top = [c.x, y, c.z];
@@ -259,11 +259,11 @@ function surfaceLeaves(kind, wide, random) {
     if (kind === 'marsilea') {
       for (let i = 0; i < 4; i++) fanLeaf(i === 0 ? 1 : 0, c.x, y, c.z, 0.175 * c.size, c.angle + i * TAU / 4);
     } else if (kind === 'brasenia') {
-      pad(c.i % 3 === 0 ? 1 : 0, c.x, y, c.z, 0.25 * c.size, 0.185 * c.size,
+      pad(c.i % 3 === 0 ? 1 : 0, c.x, y, c.z, 0.2875 * c.size, 0.21275 * c.size,
         { n: 20, angle: c.angle * 0.4, dome: 0.025, thick: 0.012 });
     } else {
       const kidney = kind === 'leucocephala';
-      pad(c.i % 3 === 0 ? 1 : 0, c.x, y, c.z, (kidney ? 0.235 : 0.215) * c.size, 0.21 * c.size,
+      pad(c.i % 3 === 0 ? 1 : 0, c.x, y, c.z, 0.235 * c.size, (kidney ? 0.21 : 0.23) * c.size,
         { n: kidney ? 28 : 24, lobes: kidney ? 7 : 12, scallop: kidney ? 0.075 : 0.032,
           notch: kidney ? 0.33 : 0.025, angle: c.angle, dome: 0.018, thick: 0.008 });
       if (kidney && c.i > 0) {
