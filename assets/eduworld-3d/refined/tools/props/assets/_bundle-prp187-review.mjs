@@ -56,9 +56,12 @@ async function audit() {
       hashes.add(createHash('sha256').update(data).digest('hex'));
       return data;
     });
+    const textureMeans = [];
     for (const image of images) {
       const meta = await sharp(image).metadata();
       assert.ok(meta.width <= 512 && meta.height <= 512);
+      const stats = await sharp(image).stats();
+      textureMeans.push(stats.channels.slice(0, 3).map(c => linear(c.mean / 255)));
     }
     // Verify the actual stored positions, not only accessor metadata or build's tolerance.
     const tyres = primitives.filter(p => /tyres/.test(g.json.materials[p.material].name)).flatMap(p => accessor(g, p.attributes.POSITION));
@@ -76,17 +79,29 @@ async function audit() {
     const sourceColors = accessor(original, op.attributes.COLOR_0);
     const colorIndex = row.short.includes('wagon') || row.short.includes('-002-') ? 744 : 708;
     const sourcePaint = sourceColors[colorIndex].slice(0, 3);
-    const stats = await sharp(images[0]).stats();
-    const factor = g.json.materials[0].pbrMetallicRoughness.baseColorFactor;
-    const effectivePaint = factor.slice(0, 3).map((v, k) => v * linear(stats.channels[k].mean / 255));
-    sourcePaint.forEach((v, k) => close(effectivePaint[k], v, `${row.short}: original paint channel ${k}`, 0.012));
+    const effective = material => {
+      const pbr = g.json.materials[material].pbrMetallicRoughness;
+      return pbr.baseColorFactor.slice(0, 3).map((v, k) => v * textureMeans[pbr.baseColorTexture.index][k]);
+    };
+    const compareColor = (material, rgb, eps = 0.012) => rgb.slice(0, 3).forEach((v, k) => close(effective(material)[k], v, `${row.short}: material ${material} original colour channel ${k}`, eps));
+    const effectivePaint = effective(0);
+    compareColor(0, sourcePaint); compareColor(1, sourcePaint);
+    const brightest = colors => colors.reduce((best, c) => c[0] + c[1] + c[2] > best[0] + best[1] + best[2] ? c : best);
+    const ivory = brightest(sourceColors);
+    compareColor(2, ivory); compareColor(3, ivory);
+    compareColor(4, sourceColors[672]); compareColor(6, sourceColors[0]);
+    compareColor(5, brightest(accessor(original, original.json.meshes[0].primitives[1].attributes.COLOR_0)));
+    const wood = sourceColors.find(c => c[0] > 0.60 && c[0] < 0.75 && c[0] > c[1] && c[1] > c[2]);
+    if (wood) compareColor(7, wood, 0.025);
+    const manifest = JSON.parse(fs.readFileSync(`${REFINED}/manifest/asset-${row.short}.json`, 'utf8'));
+    assert.equal(manifest[row.id]?.file, row.file, `${row.short}: manifest output`);
     const f = v => v.toFixed(3);
     console.log(JSON.stringify({ short: row.short, bytes: g.data.length, KB: +(g.data.length / 1024).toFixed(1), points, textures: g.json.textures.length,
       sizeLine: `${dims.map(f).join(' x ')} (catalog ${row.w} x ${row.d} x ${row.h}), floor at ${f(b.min[1])}`,
       exactSize: dims.map(v => +v.toFixed(7)), originalPaint: sourcePaint.map(v => +v.toFixed(5)), effectivePaint: effectivePaint.map(v => +v.toFixed(5)) }));
   }
   assert.equal(hashes.size, 5, 'All models must reuse the same five texture images.');
-  console.log('PASS: all six dimensions, centres, floors, original wheel bounds, original paint colours, opaque materials, hard budgets; five shared textures.');
+  console.log('PASS: all six dimensions, centres, floors, original wheel bounds, paint/fabric/ivory/wood/frame/tyre colours, manifests, opaque materials and hard budgets; five shared textures.');
 }
 
 async function render() {
