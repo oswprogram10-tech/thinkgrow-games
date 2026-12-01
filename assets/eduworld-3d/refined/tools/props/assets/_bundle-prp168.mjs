@@ -1,5 +1,5 @@
 // Source-matched gliders and light aircraft. The source nose is -Z; never rotate the assembly.
-import { transform, allParts } from '../../kit.mjs';
+import { transform } from '../../kit.mjs';
 import { originalModel } from './_bundle-prp168-source.mjs';
 import { M, materialsFor } from './_bundle-prp168-materials.mjs';
 import { soft, disk, rod, path, ellipsoid, plate, outline, mesh, atlasDecal, atlasUV, finish } from './_bundle-prp168-geometry.mjs';
@@ -65,6 +65,19 @@ function landingGear(original, variant) {
     const tyre = disk(M.tyre, x, y, z, r, wheel.size[0], 'x', 12, 0.009);
     for (let i = 1; i < tyre.positions.length; i += 3) tyre.positions[i] = y + (tyre.positions[i] - y) * wheel.size[1] / (2 * r);
     transform(tyre, {});
+    // Two slim tread grooves run around the crown, clear of the bevelled shoulders.
+    for (const offset of [-0.026, 0.026]) {
+      const P = [], N = [], U = [], I = [];
+      for (let i = 0; i <= 20; i++) {
+        const a = i * TAU / 20, ny = Math.cos(a), nz = Math.sin(a);
+        for (const edge of [-1, 1]) {
+          P.push(x + offset + edge * 0.0013, Math.max(0.0002, y + (wheel.size[1] / 2 + 0.0005) * ny), z + (r + 0.0005) * nz);
+          N.push(0, ny, nz); U.push(edge > 0 ? 1 : 0, i / 20);
+        }
+      }
+      for (let i = 0; i < 20; i++) { const a = i * 2; I.push(a, a + 3, a + 1, a, a + 2, a + 3); }
+      mesh(M.navy, P, I, U, N, true);
+    }
     const a = [side * 0.185, 0.72699135, z], b = [x, y, z];
     rod(M.steel, a, b, 0.025, 8);
     rod(M.navy, mix(a, b, 0.57), mix(a, b, 0.80), 0.028, 8);
@@ -132,24 +145,55 @@ function tailDetails(tail, fin, variant) {
 
 function bodyDetails(body, isGlider) {
   for (const side of [-1, 1]) curvedHullLabel(body, side, body.center[2] + body.size[2] * 0.15, 0.44, 0.105, isGlider ? 0 : 1);
+  for (const side of [-1, 1]) curvedHullLabel(body, side, body.center[2] + body.size[2] * 0.32, 0.18, 0.051, 6);
   // A flush cowling joint sits behind the source nose, with a tiny service cover on either side.
   const z = body.min[2] + body.size[2] * 0.15, f = Math.sqrt(1 - ((z - body.center[2]) / (body.size[2] / 2)) ** 2), points = [];
   for (let i = 0; i <= 16; i++) {
     const a = i * TAU / 16; points.push([body.size[0] / 2 * f * Math.cos(a), body.center[1] + body.size[1] / 2 * f * Math.sin(a), z]);
   }
   path(M.bodySeam, points, 0.003, 5);
+  for (const a of [0.35, 2.79, 3.49, 5.93]) {
+    const x = body.size[0] / 2 * f * Math.cos(a), y = body.center[1] + body.size[1] / 2 * f * Math.sin(a);
+    disk(M.steel, x, y, z - 0.0015, 0.006, 0.007, 'z', 6);
+  }
   if (!isGlider) for (const side of [-1, 1]) {
     const zc = body.min[2] + body.size[2] * 0.24;
     for (let i = 0; i < 3; i++) {
       const zz = zc + (i - 1) * 0.055, xx = side * body.size[0] / 2 * Math.sqrt(1 - ((zz - body.center[2]) / (body.size[2] / 2)) ** 2);
       soft(M.ink, xx, body.center[1] + 0.013, zz, 0.01, 0.035, 0.026, 0.004);
     }
+    const exhaustZ = body.min[2] + body.size[2] * 0.26;
+    const a = [side * 0.125, body.center[1] - 0.105, exhaustZ], b = [side * 0.15, body.center[1] - 0.18, exhaustZ + 0.045];
+    rod(M.steel, a, b, 0.016, 8);
+    disk(M.ink, b[0], b[1] - 0.001, b[2], 0.011, 0.004, 'y', 8);
   }
   if (isGlider) {
     // Glider tow socket is recessed into the nose; it does not add a motor or a propeller.
     const zc = body.min[2] + 0.027;
     disk(M.steel, 0, body.center[1], zc, 0.024, 0.025, 'z', 10);
     disk(M.ink, 0, body.center[1], zc - 0.014, 0.012, 0.004, 'z', 8);
+  } else {
+    const zc = body.center[2] + body.size[2] * 0.24, y = upper(body, 0, zc);
+    disk(M.bodySeam, 0, y + 0.0005, zc, 0.041, 0.004, 'y', 12);
+    disk(M.steel, 0, y + 0.004, zc, 0.032, 0.007, 'y', 10);
+    soft(M.navy, 0, y + 0.009, zc, 0.031, 0.006, 0.006, 0.002);
+  }
+}
+
+function flightInstruments(wing, isGlider, variant) {
+  const x = -wing.size[0] * (isGlider ? 0.22 : 0.28), y = wing.center[1] - 0.008, z = wing.min[2] + 0.065;
+  // A small pitot mast at the original leading edge; the opening faces the source nose (-Z).
+  rod(M.steel, [x, y, z + 0.06], [x, y, z - 0.10], 0.007, 6);
+  rod(M.navy, [x, y, z - 0.10], [x, y, z - 0.15], 0.004, 6);
+  soft(M.wing, x, y + 0.005, z + 0.035, 0.032, 0.021, 0.072, 0.005);
+  if (isGlider && variant > 1) {
+    // Flush spoiler covers distinguish the longer reinforced/transport gliders.
+    for (const side of [-1, 1]) {
+      const xx = side * wing.size[0] * 0.22, zz = wing.center[2] - 0.038;
+      soft(M.wingSeam, xx, wing.max[1] + 0.001, zz, 0.30, 0.003, 0.031, 0.001);
+      soft(M.wing, xx, wing.max[1] + 0.003, zz, 0.287, 0.004, 0.024, 0.0015);
+      for (const dx of [-0.11, 0.11]) disk(M.steel, xx + dx, wing.max[1] + 0.006, zz, 0.004, 0.003, 'y', 6);
+    }
   }
 }
 
@@ -181,6 +225,7 @@ export default async function make(row) {
   wingDetails(wing, isGlider);
   tailDetails(tail, fin, variant);
   bodyDetails(body, isGlider);
+  flightInstruments(wing, isGlider, variant);
   if (!isGlider) propeller(original, variant);
   // Original ivory aerial/equipment pads distinguish the three glider variants.
   if (isGlider) for (const c of sourceBody.filter(c => c.size[0] < 0.06 && c.size[1] < 0.03 && c.min[1] > 1)) soft(M.wing, ...c.center, ...c.size, 0.003);

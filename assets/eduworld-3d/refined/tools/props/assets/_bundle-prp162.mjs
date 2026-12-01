@@ -1,7 +1,7 @@
 // Bus bundle prp162: articulated buses and matching village minibuses.
 // The proportions and the three paint schemes follow the supplied library models;
 // the extra geometry is deliberately small, rounded, and kept inside the catalog box.
-import { roundedBox, box, cylinder, decal, allParts } from '../../kit.mjs';
+import { roundedBox, box, cylinder, decal, transform, allParts } from '../../kit.mjs';
 import { paintTexture, glassTexture, metalTexture, labelTexture } from '../../style.mjs';
 
 // These are the dominant COLOR_0 values read from the six original GLBs.  The
@@ -155,7 +155,7 @@ function buildCommon(row, variant, mats) {
       ro(ROOF, 0, H - 0.095, z, W - 0.08, 0.09, depth - 0.035, 0.028, { seg: 1, res: 0.75 });
     }
     articulate(FRAME, W, gap);
-    // Windows on both sides, with the right/front opening reserved for the door.
+    // Windows on both sides, with the original left/front opening reserved for the door.
     const ranges = [[-D / 2, -gap / 2], [gap / 2, D / 2]];
     for (const [a, b] of ranges) for (const side of [-1, 1]) {
       for (const z of windowCenters(a, b, 3)) {
@@ -165,7 +165,7 @@ function buildCommon(row, variant, mats) {
     }
     sideDoor(BODY, FRAME, GLASS, METAL, W, D, -1);
     const doorZ = -D * (D > 4 ? 0.274 : 0.268);
-    for (const y of [0.32, 0.44]) ro(METAL, -W / 2 + 0.005, y, doorZ, 0.026, 0.028, 0.46, 0.008, { res: 0.5 });
+    for (const y of [0.32, 0.44]) ro(METAL, -W / 2 + 0.005, y, doorZ, 0.006, 0.028, 0.46, 0.004, { res: 0.5 });
     // A narrow horizontal rail ties the two carriages together visually.
     for (const side of [-1, 1]) ro(FRAME, side * (W / 2 - 0.012), 0.54, 0, 0.024, 0.07, D - 0.52, 0.012, { res: 0.2 });
   } else {
@@ -179,7 +179,7 @@ function buildCommon(row, variant, mats) {
     }
     sideDoor(BODY, FRAME, GLASS, METAL, W, D, -1);
     const doorZ = -D * 0.268;
-    for (const y of [0.32, 0.44]) ro(METAL, -W / 2 + 0.005, y, doorZ, 0.026, 0.028, 0.46, 0.008, { res: 0.5 });
+    for (const y of [0.32, 0.44]) ro(METAL, -W / 2 + 0.005, y, doorZ, 0.006, 0.028, 0.46, 0.004, { res: 0.5 });
     if (variant === 1) {
       for (const side of [-1, 1]) {
         ro(FRAME, side * (W / 2 - 0.020), 0.66, -D / 2 + 0.48, 0.034, 0.34, 0.55, 0.014, { res: 0.25 });
@@ -198,9 +198,10 @@ function buildCommon(row, variant, mats) {
     const wheelY = 0.273, wheelX = side * (W / 2 - 0.10);
     addWheel(TIRE, METAL, FRAME, wheelX, wheelY, z, W);
     // A segmented, raised arch lip follows the top half of each source-sized tyre.
-    for (let i = 0; i <= 6; i++) {
-      const a = Math.PI * i / 6, r = 0.282;
-      box(FRAME, side * (W / 2 - 0.022), wheelY + r * Math.sin(a), z + r * Math.cos(a), 0.020, 0.028, 0.060, { uv: 0.2, res: 0 });
+    for (let i = 0; i <= 4; i++) {
+      const a = Math.PI * i / 4, r = 0.282, x = side * (W / 2 - 0.022), y = wheelY + r * Math.sin(a), zz = z + r * Math.cos(a);
+      const lip = box(FRAME, x, y, zz, 0.020, 0.026, 0.09, { uv: 0.2, res: 0 });
+      transform(lip, { rotX: -90 - (a * 180 / Math.PI), about: [x, y, zz] });
     }
   }
   frontAndRear(BODY, FRAME, GLASS, METAL, HEAD, TAIL, W, D);
@@ -210,7 +211,7 @@ function buildCommon(row, variant, mats) {
   const route = articulated ? (variant === 1 ? '순환 96' : variant === 2 ? '마을 96' : '시내 96') :
     (variant === 1 ? '마을 3' : variant === 2 ? '마을 2' : '마을 1');
   decal(LABEL, 0, 1.785, -D / 2 - 0.005, 0.44, 0.105, '-z');
-  decal(LABEL, -W / 2 - 0.001, 1.76, -D * (articulated ? 0.274 : 0.268), 0.28, 0.105, '-x');
+  decal(LABEL, -W / 2 + 0.001, 1.76, -D * (articulated ? 0.274 : 0.268), 0.28, 0.105, '-x');
   // The texture is produced with the caller-independent route above; keep the name
   // in the material factory below so the two decals share the same atlas entry.
   return route;

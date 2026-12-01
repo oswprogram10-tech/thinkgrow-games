@@ -62,7 +62,7 @@ function readSource(short) {
     }
     return [...colors.values()];
   });
-  const source = { groups, components };
+  const source = { groups, components, materials: json.materials.map((m) => ({ name: m.name, factor: m.pbrMetallicRoughness.baseColorFactor || [1, 1, 1, 1] })) };
   cache.set(short, source);
   return source;
 }
@@ -122,5 +122,8 @@ export function originalLayout(short) {
     panes: components.filter((p) => p.material === 2 && p.color.every((v, k) => close(v, colors.glass[k]))),
     mirrors: components.filter((p) => p.material === 0 && body(p) && close(p.size[0], 0.11) && close(p.size[1], 0.08)),
     chassis: one('chassis', (p) => p.material === 0 && p.size[0] > 0.8 && p.size[0] < 0.95 && p.size[1] < 0.2 && p.size[2] > 1),
+    components,
   };
 }
+
+export function originalMaterials(short) { return readSource(short).materials; }

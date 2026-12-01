@@ -111,14 +111,12 @@ export default async function make(row) {
 
   // Driver end is the -z end in the source: framed lower windscreen, upper deck glazing,
   // destination board, grille and warm headlamps. The +z end keeps red tail lamps and a plate.
-  const lowerY = doubleDeck ? 1.18 : 1.17, lowerH = doubleDeck ? 0.52 : 0.52;
+  const lowerY = 1.293, lowerH = 0.70;
   // On a -z face the smaller z surface is visible: keep glass ahead of its frame.
   plain(MAT.trim, 0, lowerY, frontZ + 0.045, W * 0.83, lowerH + 0.075, 0.03);
-  plain(MAT.windscreen, 0, lowerY, frontZ + 0.021, W * 0.75, lowerH, 0.008);
-  if (doubleDeck) {
-    plain(MAT.trim, 0, 1.84, frontZ + 0.045, W * 0.70, 0.39, 0.03);
-    plain(MAT.windscreen, 0, 1.84, frontZ + 0.021, W * 0.63, 0.32, 0.008);
-  }
+  decal(MAT.windscreen, 0, lowerY, frontZ + 0.027, W * 0.75, lowerH, '-z');
+  // Pair of tidy wiper blades at the lower edge of the opaque windscreen.
+  for (const side of [-1, 1]) plain(MAT.trim, side * 0.17, lowerY - 0.23, frontZ + 0.018, 0.30, 0.012, 0.008);
   const signY = doubleDeck ? H - 0.35 : H - 0.37;
   soft(MAT.trim, 0, signY, frontZ + 0.057, W * 0.47, 0.15, 0.05, 0.012, { res: 0.2 });
   decal(MAT.label, 0, signY, frontZ + 0.012, W * 0.42, 0.112, '-z');
@@ -128,10 +126,10 @@ export default async function make(row) {
     soft(MAT.lamp, side * W * 0.32, 0.63, frontZ + 0.014, 0.15, 0.085, 0.025, 0.012, { res: 0.2 });
     soft(MAT.tail, side * W * 0.32, 0.63, rearZ - 0.014, 0.15, 0.085, 0.025, 0.012, { res: 0.2 });
     plain(MAT.lamp, side * (W / 2 - 0.052), 0.69, 0, 0.014, 0.045, 0.09);
-    plain(MAT.cream, side * W * 0.29, 0.74, rearZ - 0.008, 0.13, 0.04, 0.018);
+    plain(MAT.cream, side * W * 0.29, 0.74, rearZ - 0.018, 0.13, 0.04, 0.018);
   }
-  soft(MAT.cream, 0, 0.63, rearZ - 0.008, 0.34, 0.10, 0.018, 0.012, { res: 0.2 });
-  for (const side of [-1, 1]) cylinder(MAT.trim, side * 0.43, 0.64, rearZ - 0.008, 0.012, 0.012, { axis: 'z', seg: 8, bevel: 0.002 });
+  soft(MAT.cream, 0, 0.63, rearZ - 0.018, 0.34, 0.10, 0.018, 0.012, { res: 0.2 });
+  for (const side of [-1, 1]) cylinder(MAT.trim, side * 0.43, 0.64, rearZ - 0.018, 0.012, 0.012, { axis: 'z', seg: 8, bevel: 0.002 });
 
   makeRoofEquipment(W, H, variant);
   const labelText = doubleDeck ? '이층버스  순환' : '시내버스  순환';

@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { glb, rows, originalModel, bounds, RUN, ORIGINALS, REFINED } from './_bundle-prp168-source.mjs';
 
@@ -20,10 +21,22 @@ if (process.argv.includes('--render')) {
   const args = [`${RUN}/cmp.png`];
   for (const row of rows()) {
     const dist = close ? (row.short.includes('glider') ? 8.3 : 6.6) : 12.6;
-    args.push(`${row.name} 원본@${dist}@0.63=${ORIGINALS}/${row.short}.glb`);
-    args.push(`${row.name} 개선@${dist}@0.63=${REFINED}/${row.path.split('/').pop()}`);
+    const label = `${row.short.includes('glider') ? '글라이더' : '프로펠러 비행기'} ${row.short.match(/-(\d{3})-v1$/)[1]}`;
+    args.push(`${label} 원본@${dist}@0.63=${ORIGINALS}/${row.short}.glb`);
+    args.push(`${label} 개선@${dist}@0.63=${REFINED}/${row.path.split('/').pop()}`);
   }
   execute('ev.cjs', args, refineDir, { ...process.env, VIEWS: JSON.stringify(views) });
+  if (both) {
+    // ev renders each asset's front/back together. Reorder its cells so the original
+    // and refined versions are adjacent for BOTH views of all six catalog entries.
+    const png = readFileSync(`${RUN}/cmp.png`), width = 480, height = 380, layers = [];
+    for (let model = 0; model < rows().length; model++) for (let view = 0; view < 2; view++) for (let improved = 0; improved < 2; improved++) {
+      const cell = await sharp(png).extract({ left: view * width, top: (model * 2 + improved) * height, width, height }).toBuffer();
+      layers.push({ input: cell, left: improved * width, top: (model * 2 + view) * height });
+    }
+    const paired = await sharp({ create: { width: width * 2, height: height * rows().length * 2, channels: 3, background: '#e6e5d9' } }).composite(layers).png().toBuffer();
+    writeFileSync(`${RUN}/cmp.png`, paired);
+  }
   console.log(`Comparison: ${RUN}/cmp.png`);
 }
 
