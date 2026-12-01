@@ -1,5 +1,5 @@
 import { cylinder, roundedBox } from '../../kit.mjs';
-import { original } from './_bundle-prp128-source.mjs';
+import { modelSource } from './_bundle-prp128-models.mjs';
 import { M, materialsFor } from './_bundle-prp128-materials.mjs';
 import { soft, slab, stamp, fitExactly } from './_bundle-prp128-geometry.mjs';
 
@@ -44,6 +44,7 @@ function seminarDetails(source, row) {
       cylinder(M.metal, x, y, sz * (d / 2 + 0.001), w * 0.32, 0.004, { axis: 'z', seg: 10, res: 1 });
       const yy = (y + source.top.min[1]) / 2;
       soft(M.frame, x, yy, sz * (d / 2 - 0.025), 0.018, source.top.min[1] - y, 0.028, 0.004);
+      soft(M.rubber, x, source.top.min[1] - 0.002, sz * (d / 2 - 0.025), 0.033, 0.004, 0.035, 0.0015);
       screw(x, y, sz * (d / 2 + 0.0034), sz > 0 ? '+z' : '-z', 0.015);
     }
   }
@@ -76,6 +77,9 @@ function booksOnShelf(source) {
     const xx = sx * (w / 2 - 0.016);
     soft(M.metal, xx, shelf.min[1] - 0.006, 0, 0.024, 0.012, d * 0.65, 0.003);
     screw(xx, y, shelf.max[2] + 0.0004, '+z', 0.01);
+    // A modest folded support angle joins the inset shelf to the main frame.
+    soft(M.frame, sx * (w / 2 + 0.022), shelf.min[1] - 0.009, 0, 0.09, 0.016, 0.075, 0.003);
+    screw(xx, shelf.max[1] + 0.0003, -d * 0.18, 'up', 0.012);
   }
 }
 
@@ -90,7 +94,7 @@ function coffeeDetails(source, row) {
 }
 
 export default async function make(row) {
-  const source = original(row.short), [w, h, d] = dimensions(source.top), [, y] = center(source.top);
+  const source = modelSource(row), [w, h, d] = dimensions(source.top), [, y] = center(source.top);
   const edgeHeight = 0.007;
   slab(M.top, 0, y + edgeHeight / 2, 0, w, h - edgeHeight, d, { oval: source.oval, radius: 0.026, bevel: 0.004 });
   slab(M.edge, 0, source.top.min[1] + (edgeHeight - 0.0004) / 2, 0, w - 0.0006, edgeHeight - 0.0004, d - 0.0006, { oval: source.oval, radius: 0.026, bevel: 0.0012 });
@@ -102,6 +106,7 @@ export default async function make(row) {
     stamp(M.print, 13, x, source.top.min[1] - 0.055, b.min[2] - 0.0004, 0.033, 0.037, '-z');
   } else stamp(M.print, 13, -row.w * 0.25, source.top.min[1] - 0.012, -0.0135, 0.052, 0.021, '-z');
   stamp(M.print, 15, row.w * 0.37, row.h + 0.00025, row.d * 0.32, 0.031, 0.031, 'up');
+  stamp(M.print, 11, -row.w * 0.31, row.h + 0.0002, -row.d * 0.31, 0.042, 0.025, 'up');
   fitExactly(row);
   return { ...await materialsFor(source), bake: { strength: 0.23, far: 0.15 } };
 }
