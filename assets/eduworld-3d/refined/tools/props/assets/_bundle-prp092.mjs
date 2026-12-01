@@ -192,6 +192,7 @@ function blackboard(row) {
     const leaf = [];
     leaf.push(rbox(M.wood, cx, H / 2, -.005, wingW, H, t, .009, medium));
     leaf.push(rbox(M.board, cx, .075 + greenH / 2, t / 2 + .007, wingW - frame * 1.8, greenH, .012, .004, medium));
+    leaf.push(rbox(M.board, cx, .075 + greenH / 2, -t / 2 - .007, wingW - frame * 1.8, greenH, .012, .004, medium));
     leaf.push(rbox(M.wood, cx - sx * (wingW / 2 - frame / 2), H / 2, t / 2 + .002, frame, H, t + .014, .007, medium));
     leaf.push(rbox(M.wood, cx + sx * (wingW / 2 - frame / 2), H / 2, t / 2 + .002, frame, H, t + .014, .007, medium));
     leaf.push(rbox(M.wood, cx, H - frame / 2, t / 2 + .002, wingW, frame, t + .014, .007, medium));

@@ -138,11 +138,11 @@ function cabinet(row, source) {
   timber(0, H - 0.0225, z + 0.002, seam, 0.045, depth - 0.004, 0.003);
   for (let i = 0; i < ys.length - 1; i++) {
     const lo = ys[i] + 0.0225, hi = ys[i + 1] - 0.0225;
-    for (const s of [-1, 1]) timber(s * (W / 2 - t / 2 - 0.001), (lo + hi) / 2, z, t, hi - lo, depth - 0.002, 0.003, true);
+    for (const s of [-1, 1]) timber(s * (W / 2 - t / 2 - 0.001), (lo + hi) / 2, z, t, hi - lo, depth, 0.003, true);
   }
   // The original back is wood, including behind the shelf joints. Recess the
   // ivory shelves slightly instead of turning those rear faces into ivory bars.
-  timber(0, H / 2, back + 0.0225 * sz, W - 2 * t, H - 0.012, 0.045 * sz, 0.003);
+  timber(0, H / 2, back + 0.0015 + 0.0225 * sz, W - 2 * t, H - 0.012, 0.045 * sz, 0.003);
   timber(0, H / 2, z, t, H - 0.09, depth - 0.003, 0.003, true);
   const face = 0.2055 * sz, dw = W / 2 - 0.025 * source.sx, dh = H - 0.025;
   for (let i = 0; i < 2; i++) {
@@ -160,10 +160,10 @@ function cabinet(row, source) {
   for (const s of [-1, 1]) for (const y of ys.slice(1, -1)) for (const q of [-1, 1]) {
     disk(M.metal, s * (W / 2 - 0.0005), y, z + q * depth * 0.32, 0.005, s > 0 ? '+x' : '-x', true);
   }
-  label(7, -W * 0.25, H * 0.78, back - 0.0005, 0.135, 0.063, '-z');
-  for (const y of ys.slice(1, -1)) decal(M.ivory, 0, y, back - 0.0004, W - 2 * t - 0.005, source.shelves === 4 ? 0.004 : 0.0025, '-z');
+  label(7, -W * 0.25, H * 0.78, back + 0.001, 0.135, 0.063, '-z');
+  for (const y of ys.slice(1, -1)) decal(M.ivory, 0, y, back + 0.0011, W - 2 * t - 0.005, source.shelves === 4 ? 0.004 : 0.0025, '-z');
   for (const x of [-W * 0.36, W * 0.36]) for (const y of [H * 0.20, H * 0.80]) {
-    disk(M.metal, x, y, back - 0.0005, 0.004, '-z', true);
+    disk(M.metal, x, y, back + 0.001, 0.004, '-z', true);
   }
 }
 
