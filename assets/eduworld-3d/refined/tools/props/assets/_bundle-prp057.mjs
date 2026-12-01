@@ -2,7 +2,8 @@
 // The original silhouettes stay recognizable: oval folding boards and a wall-mounted
 // timber back with a forward-folding upholstered seat.
 import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, woodTexture, fabricTexture, paintTexture, metalTexture, labelTexture } from '../../style.mjs';
+import { PALETTE as P, WOODS, woodTexture, fabricTexture, paintTexture, metalTexture, labelTexture } from '../../style.mjs';
+import { ORIGINAL_COLORS } from './_bundle-prp057-materials.mjs';
 
 const rgba = (c) => [...c.map((v) => v / 255), 1];
 const ink = (c) => `rgb(${c.join(',')})`;
@@ -98,8 +99,8 @@ function benchVariant(row) {
 export async function makeIroning(row) {
   const { w: W, d: D, h: H } = row, variant = ironingVariant(row);
   const COVER = 0, FRAME = 1, BINDING = 2, STEEL = 3, RUBBER = 4, LABEL = 5;
-  const covers = [P.ivory, P.peach, P.sage], frames = [P.teal, P.sky, P.mint];
-  const cover = covers[variant], frame = frames[variant];
+  const frames = [P.teal, P.sky, P.mint];
+  const cover = ORIGINAL_COLORS[row.short]?.cover ?? P.ivory, frame = frames[variant];
   const cx = -W * 0.10, rx = W * 0.40, rz = D / 2;
   const small = { seg: 1, res: 1, uv: 0.24 };
 
@@ -163,9 +164,9 @@ export async function makeIroning(row) {
       { name: 'Korean care label', texture: 4 },
     ],
     textures: [
-      await fabricTexture(cover, { size: 128, seed: 570 + variant }),
+      await fabricTexture(cover, { size: 128, seed: 570 }),
       await paintTexture(frame, { size: 128, seed: 580 + variant, chips: 0.995, under: P.steel }),
-      await fabricTexture(variant === 0 ? P.mint : variant === 1 ? P.blush : P.sky, { size: 96, seed: 590 + variant }),
+      await fabricTexture(cover, { size: 96, seed: 590 }),
       await metalTexture(P.steel, { size: 96, seed: 600 + variant }),
       await labelTexture([{ text: '다림질', size: 50, color: ink(P.navy) }], { width: 220, height: 100, out: [192, 88], paper: ink(P.ivory), border: ink(frame), radius: 10 }),
     ],
@@ -175,8 +176,14 @@ export async function makeIroning(row) {
 export async function makeBench(row) {
   const { w: W, d: D, h: H } = row, variant = benchVariant(row);
   const WOOD = 0, CUSHION = 1, METAL = 2, RUBBER = 3, LABEL = 4, ACCENT = 5;
-  const cushions = [P.sky, P.blush, P.sage], woods = ['oak', 'birch', 'pine'];
-  const cushion = cushions[variant], backD = Math.min(0.062, D * 0.16), frontZ = D / 2;
+  const original = ORIGINAL_COLORS[row.short];
+  // The blue bench was approved as-is. Correct the other two from their own
+  // sampled materials, including the timber, rather than tinting a sibling.
+  const cushion = variant === 0 ? P.sky : original.seat;
+  const wood = variant === 0 ? 'oak' : { base: original.wood, grain: WOODS.oak.grain };
+  const metal = variant === 0 ? P.teal : original.frame;
+  const seam = variant === 0 ? P.mint : cushion.map((v) => v * 0.94);
+  const backD = Math.min(0.062, D * 0.16), frontZ = D / 2;
   const startZ = -D / 2 + backD + 0.004, seatD = frontZ - startZ, seatTop = H * 0.74, seatT = H * 0.19;
   const seatW = W - 0.018;
   const compact = { seg: 1, res: 1, uv: 0.5 };
@@ -237,11 +244,11 @@ export async function makeBench(row) {
       { name: 'Seat seam accent', texture: 4 },
     ],
     textures: [
-      await woodTexture(woods[variant], { size: 128, seed: 620 + variant, marks: true }),
+      await woodTexture(wood, { size: 128, seed: 620, marks: true }),
       await fabricTexture(cushion, { size: 128, seed: 630 + variant }),
-      await metalTexture(variant === 1 ? P.steel : P.teal, { size: 96, seed: 640 + variant }),
+      await metalTexture(metal, { size: 96, seed: 640 }),
       await labelTexture([{ text: '접이 벤치', size: 38, color: ink(P.navy) }], { width: 260, height: 92, out: [192, 68], paper: ink(P.ivory), border: ink(cushion), radius: 9 }),
-      await paintTexture(variant === 0 ? P.mint : variant === 1 ? P.peach : P.sky, { size: 96, seed: 650 + variant, chips: 0.997, under: P.ivory }),
+      await paintTexture(seam, { size: 96, seed: 650 + variant, chips: 0.997, under: P.ivory }),
     ],
   };
 }

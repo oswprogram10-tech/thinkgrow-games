@@ -80,7 +80,7 @@ const CRIB_LOOKS = [
 function tableBasic(row, look) {
   const { w: W, d: D, h: H } = row, top = 0.040, legTop = H - top;
   // The original is a simple four-legged low square table: retain that open underside.
-  b(M.wood, 0, H - top / 2 - 0.001, 0, W, top, D, 0.026, { seg: 2, res: 0.12, uv: 1.2 });
+  b(M.wood, 0, H - top / 2, 0, W, top, D, 0.026, { seg: 2, res: 0.12, uv: 1.2 });
   b(M.accent, 0, legTop - 0.018, D / 2 - 0.025, W - 0.14, 0.026, 0.032, 0.008, { res: 0.20 });
   b(M.accent, 0, legTop - 0.018, -D / 2 + 0.025, W - 0.14, 0.026, 0.032, 0.008, { res: 0.20 });
   const lx = W / 2 - 0.080, lz = D / 2 - 0.080, tube = 0.045, foot = 0.022;
@@ -100,7 +100,7 @@ function tableBasic(row, look) {
 
 function tableModule(row, look) {
   const { w: W, d: D, h: H } = row, top = 0.042, lower = 0.025;
-  b(M.wood, 0, H - top / 2 - 0.001, 0, W, top, D, 0.028, { seg: 2, res: 0.12, uv: 1.3 });
+  b(M.wood, 0, H - top / 2, 0, W, top, D, 0.028, { seg: 2, res: 0.12, uv: 1.3 });
   // The original's two solid side cheeks and low rear shelf remain the dominant silhouette.
   const panelW = 0.125, panelH = H - top - lower, px = W / 2 - panelW / 2 - 0.065;
   for (const x of [-px, px]) {
@@ -122,7 +122,7 @@ function tableModule(row, look) {
 function tableReinforced(row, look) {
   const { w: W, d: D, h: H } = row, top = 0.046, railY = 0.125;
   // Keep the original's low, oval play surface and its two end-frame supports.
-  ovalTop(M.wood, W, H - 0.001, D, top, 0.035);
+  ovalTop(M.wood, W, H, D, top, 0.035);
   const lx = W / 2 - 0.080, lz = D / 2 - 0.085, tube = 0.044;
   for (const x of [-lx, lx]) for (const z of [-lz, lz]) {
     b(M.frame, x, (0.025 + H - top) / 2, z, tube, H - top - 0.025, tube, 0.010, { res: 0.15 });

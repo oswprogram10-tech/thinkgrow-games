@@ -1,4 +1,4 @@
-import { box, cylinder, decal, roundedBox } from '../../kit.mjs';
+import { allParts, box, cylinder, decal, roundedBox } from '../../kit.mjs';
 import { PALETTE, drawing, labelTexture, metalTexture, paintTexture, woodTexture } from '../../style.mjs';
 
 const WOOD_LIGHT = [0.839, 0.784, 0.665];
@@ -21,6 +21,36 @@ async function commonTextures(faceColour) {
 
 const material = (name, texture) => ({ name, texture });
 
+function pullBracket(material, cx, cy, faceZ, frontZ, width, height) {
+  const stem = 0.009;
+  const left = cx - width / 2;
+  const right = cx + width / 2;
+  const back = frontZ - 0.008;
+  const outline = [
+    [left, faceZ], [left + stem, faceZ], [left + stem, back], [right - stem, back],
+    [right - stem, faceZ], [right, faceZ], [right, frontZ], [left, frontZ],
+  ];
+  const P = [], N = [], U = [], I = [];
+  const bottom = cy - height / 2, top = cy + height / 2;
+  for (const [x, z] of outline) { P.push(x, top, z); N.push(0, 1, 0); U.push(x / 0.2, z / 0.2); }
+  for (const [x, z] of outline) { P.push(x, bottom, z); N.push(0, -1, 0); U.push(x / 0.2, z / 0.2); }
+  for (let i = 1; i < outline.length - 1; i++) I.push(0, i + 1, i, 8, 8 + i, 8 + i + 1);
+  for (let i = 0; i < outline.length; i++) {
+    const j = (i + 1) % outline.length;
+    const dx = outline[j][0] - outline[i][0], dz = outline[j][1] - outline[i][1];
+    const length = Math.hypot(dx, dz) || 1;
+    const normal = [dz / length, 0, -dx / length];
+    const base = P.length / 3;
+    P.push(outline[i][0], bottom, outline[i][1], outline[i][0], top, outline[i][1], outline[j][0], top, outline[j][1], outline[j][0], bottom, outline[j][1]);
+    for (let v = 0; v < 4; v++) { N.push(...normal); U.push(v === 0 || v === 1 ? outline[i][0] / 0.2 : outline[j][0] / 0.2, v < 2 ? bottom / 0.2 : top / 0.2); }
+    I.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const xs = outline.map(([x]) => x), zs = outline.map(([, z]) => z);
+  allParts().push({ material, positions: P, normals: N, uvs: U, indices: I, box: {
+    min: [Math.min(...xs), bottom, Math.min(...zs)], max: [Math.max(...xs), top, Math.max(...zs)],
+  } });
+}
+
 export async function makeMusicCabinet(row) {
   const variants = {
     'interior-200-sheet-music-cabinet-001-v1': { columns: 2, rows: 5, face: [0.474, 0.597, 0.638] },
@@ -33,9 +63,9 @@ export async function makeMusicCabinet(row) {
   const { w: W, d: D, h: H } = row;
   const { columns, rows } = look;
   const t = 0.04;
-  const bodyFront = D / 2 - 0.068;
-  const bodyDepth = D - 0.068;
-  const bodyZ = -0.034;
+  const bodyFront = D / 2;
+  const bodyDepth = D;
+  const bodyZ = 0;
   const drawerDepth = 0.036;
   const drawerZ = D / 2 - 0.056;
   const wood = 0, dark = 1, face = 2, metal = 3, label = 4;
@@ -67,7 +97,6 @@ export async function makeMusicCabinet(row) {
   const gapX = Math.max(0.014, W * 0.015);
   const marginX = 0.013;
   const drawerW = (W - 2 * marginX - gapX * (columns - 1)) / columns;
-  const barDepth = 0.008;
   for (let r = 0; r < rows; r++) {
     const y = marginY + r * (drawerH + gapY) + drawerH / 2;
     for (let c = 0; c < columns; c++) {
@@ -75,10 +104,10 @@ export async function makeMusicCabinet(row) {
       roundedBox(face, x, y, drawerZ, drawerW, drawerH, drawerDepth, 0.0045, { seg: 1, res: 1, uv: 0.7 });
 
       const pullW = Math.min(0.17, drawerW * 0.48);
-      const pullZ = D / 2 - barDepth / 2;
-      box(metal, x, y, pullZ, pullW, 0.01, barDepth, { uv: 0.2 });
+      const faceZ = D / 2 - 0.056 + drawerDepth / 2;
+      pullBracket(metal, x, y, faceZ, D / 2, pullW, 0.01);
       for (const side of [-1, 1]) {
-        box(metal, x + side * pullW * 0.39, y, D / 2 - 0.02, 0.011, 0.018, 0.024, { uv: 0.2 });
+        decal(metal, x + side * pullW * 0.39, y, faceZ + 0.0002, 0.01, 0.014, '+z');
       }
     }
   }
@@ -92,7 +121,7 @@ export async function makeMusicCabinet(row) {
   box(metal, W / 2 - 0.002, H - 0.095, 0, 0.004, 0.078, 0.15, { uv: 0.2 });
   decal(label, W / 2 + 0.0002, H - 0.095, 0, 0.13, 0.064, '+x');
   for (const sx of [-1, 1]) {
-    box(metal, sx * (W / 2 - 0.026), H - 0.022, bodyFront + 0.001, 0.008, 0.008, 0.002, { uv: 0.2 });
+    box(metal, sx * (W / 2 - 0.026), H - 0.022, bodyFront - 0.001, 0.008, 0.008, 0.002, { uv: 0.2 });
   }
   cylinder(metal, W / 2 - 0.0015, 0.075, 0, 0.009, 0.003, { axis: 'x', seg: 8, res: 1 });
 
