@@ -11,6 +11,11 @@ const RGB = {
   green: [136, 152, 100],
 };
 const rgba = (c) => [...c.map((v) => v / 255), 1];
+// The source GLBs store their vertex colours in linear space; procedural image pixels are sRGB.
+const srgb = (c) => c.map((v) => {
+  const linear = v / 255;
+  return 255 * (linear <= 0.0031308 ? linear * 12.92 : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055);
+});
 const material = { wood: 0, ivory: 1, colour: 2, metal: 3, mattress: 4, cloth: 5, label: 6 };
 
 function rb(mat, x, y, z, w, h, d, r = 0.006, options = {}) {
@@ -33,11 +38,11 @@ function pull(x, y, z, length, frontZ) {
 
 async function textures(colour, label, seed) {
   return [
-    await woodTexture({ base: RGB.wood, grain: 0.055 }, { seed: 19, size: 256 }),
-    await paintTexture(RGB.ivory, { seed: 23, size: 128, chips: 1 }),
-    await paintTexture(colour, { seed, size: 128, chips: 1 }),
-    await fabricTexture(RGB.ivory, { seed: 41, size: 128 }),
-    await fabricTexture(colour, { seed: seed + 11, size: 128 }),
+    await woodTexture({ base: srgb(RGB.wood), grain: 0.055 }, { seed: 19, size: 256 }),
+    await paintTexture(srgb(RGB.ivory), { seed: 23, size: 128, chips: 1 }),
+    await paintTexture(srgb(colour), { seed, size: 128, chips: 1 }),
+    await fabricTexture(srgb(RGB.ivory), { seed: 41, size: 128 }),
+    await fabricTexture(srgb(colour), { seed: seed + 11, size: 128 }),
     await labelTexture([{ text: label, size: 48, color: '#5c767c' }], {
       width: 256, height: 112, paper: '#f3ead7', border: '#9a825e', radius: 12, out: [128, 56],
     }),
@@ -80,7 +85,7 @@ function bedside(row, colour) {
     rb(material.colour, 0, cy, faceFront, W - 0.036, drawerH, 0.022, 0.006, { res: 0.18 });
     // Fine inset edge, two rounded corner fasteners and a slim pull on every drawer.
     for (const sx of [-1, 1]) screw(sx * (W / 2 - 0.040), cy, D / 2 - 0.020, 'z', 0.0042);
-    pull(0, cy - drawerH * 0.16, D / 2 - 0.006, Math.min(0.105, W * 0.25), D / 2 - 0.003);
+    pull(0, cy, D / 2 - 0.006, Math.min(0.105, W * 0.25), D / 2 - 0.003);
     if (i < drawerCount - 1) strip(material.ivory, 0, y0 + (i + 1) * drawerH + i * gap + gap / 2, D / 2 - 0.022, W - 0.045, 0.0025, 0.003);
   }
   // One neat Korean tag on the uppermost drawer, clear of its pull.
@@ -123,15 +128,15 @@ function storageBed(row, colour) {
   // Recessed drawer faces retain the original two-, four-, or three-module arrangement.
   const x0 = -W / 2 + 0.018, faceW = W - 0.036, drawerGap = drawerCount === 2 ? 0.010 : 0.009;
   const drawerW = (faceW - drawerGap * (drawerCount - 1)) / drawerCount;
-  const y0 = 0.045, y1 = 0.402, faceH = y1 - y0;
+  const y0 = 0.013, y1 = 0.387, faceH = y1 - y0;
   for (let i = 0; i < drawerCount; i++) {
     const x = x0 + drawerW / 2 + i * (drawerW + drawerGap);
     rb(material.colour, x, (y0 + y1) / 2, faceZ, drawerW, faceH, 0.028, 0.006, { res: 0.14 });
-    pull(x, y0 + faceH * 0.64, D / 2 - 0.009, Math.min(0.087, drawerW * 0.60), D / 2 - 0.003);
+    pull(x, (y0 + y1) / 2, D / 2 - 0.009, Math.min(0.087, drawerW * 0.60), D / 2 - 0.003);
     for (const sx of [-1, 1]) screw(x + sx * (drawerW / 2 - 0.014), y0 + 0.018, D / 2 - 0.019, 'z', 0.004);
   }
   // Timber frame rails and ivory separators define the drawer modules without changing their colours.
-  strip(material.wood, 0, 0.021, D / 2 - 0.010, W - 0.018, 0.042, 0.020);
+  strip(material.wood, 0, 0.009, D / 2 - 0.010, W - 0.018, 0.018, 0.020);
   strip(material.wood, 0, 0.420, D / 2 - 0.010, W - 0.018, 0.034, 0.020);
   for (let i = 1; i < drawerCount; i++) {
     const x = x0 + i * drawerW + (i - 0.5) * drawerGap;
@@ -161,7 +166,8 @@ function storageBed(row, colour) {
   strip(material.ivory, 0, 0.652, pillowZ - pillowD * 0.36, pillowW - 0.060, 0.0015, 0.002);
   const blanketW = W * 0.72, blanketD = 0.36, blanketZ = D / 2 - 0.48;
   rb(material.cloth, 0, 0.584, blanketZ, blanketW, 0.028, blanketD, 0.012, { res: 0.18 });
-  strip(material.ivory, 0, 0.599, blanketZ - blanketD * 0.34, blanketW - 0.030, 0.0015, 0.002);
+  rb(material.cloth, 0, 0.592, blanketZ + blanketD * 0.30, blanketW - 0.018, 0.012, 0.085, 0.006, { res: 0.10 });
+  strip(material.ivory, 0, 0.599, blanketZ + blanketD * 0.30, blanketW - 0.030, 0.0015, 0.002);
   strip(material.ivory, 0, 0.599, blanketZ + blanketD * 0.34, blanketW - 0.030, 0.0015, 0.002);
 
   // Timber corner feet, restrained edge bands, and paired metal bolts at the exposed drawer end.

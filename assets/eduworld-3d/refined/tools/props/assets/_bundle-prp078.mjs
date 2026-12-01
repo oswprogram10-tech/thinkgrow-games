@@ -14,7 +14,7 @@ function servingCart({ w: W, d: D, h: H }, look) {
   const gripX = -W / 2 + 0.07 * sx;
   soft(M.FRAME, gripX, H - 0.0156, 0, 0.14 * sx, 0.0312, 0.036, 0.009);
   for (let i = 0; i < 4; i++) smallBox(M.RUBBER, gripX - 0.035 * sx + i * 0.021 * sx, H - 0.0156, 0.0181, 0.0024, 0.016, 0.001);
-  tube(M.STEEL, -0.356 * sx, H - 0.0156, 0, 0.019, 0.009, 'x', 10);
+  tube(M.STEEL, -0.356 * sx, H - 0.019, 0, 0.019, 0.009, 'x', 10);
 
   // Rubber tyres, hub caps, offset caster forks and two foot-operated brakes.
   for (const [ix, x0] of [-0.295 * sx, 0.435 * sx].entries()) for (const [iz, z] of [-0.19 * sz, 0.19 * sz].entries()) {
@@ -37,7 +37,6 @@ function servingCart({ w: W, d: D, h: H }, look) {
       soft(M.RAIL, centre, top + 0.0225, z, width, 0.045, 0.025 * sz, 0.005, 0.42);
       for (const x of px) {
         smallBox(M.STEEL, x, top - 0.014, z, 0.023, 0.024, 0.019);
-        screw(x, top + 0.021, z + side * 0.013 * sz, side === 1 ? '+z' : '-z');
       }
     }
     // A paper maintenance tag and a narrow rolled shelf-edge seam.
