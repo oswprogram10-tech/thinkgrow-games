@@ -18,6 +18,8 @@ function makeClay(m) {
   lathe(clay, [[0.02, 0], [0.02, 0.083], [0.023, 0.092], [0.031, 0.098], [0.07, 0.102], [0.13, 0.105], [0.194, 0.108], [0.205, 0.110], [0.21, 0.105], [0.206, 0.098], [0.194, 0.097], [0.10, 0.092], [0.047, 0.086], [0.041, 0.071], [0.04, 0]], { x: px, seg: 40, rows: 35, radial: (a, v) => 1 + 0.004 * Math.sin(a * 3 + 1) * Math.sin(v * Math.PI) });
   ring(groove, px, 0.030, 0, 0.0965, 0.0015, { seg: 32 });
   for (const [y, r] of [[0.067, 0.1025], [0.108, 0.1042], [0.154, 0.107]]) ring(burnish, px, y, 0, r, 0.0009, { seg: 32, wobble: 0.0007 });
+  ring(burnish, px, 0.078, 0, 0.0898, 0.00065, { seg: 28 });
+  ring(burnish, px, 0.151, 0, 0.0957, 0.00065, { seg: 28 });
   // Fine finger-drawn kneading creases curve over the front of the soft lump.
   for (let k = 0; k < 3; k++) {
     const pts = Array.from({ length: 5 }, (_, i) => {
@@ -49,6 +51,11 @@ function makeFabric(m) {
     roundedBox(seams[k], -0.0925, y - 0.005, 0.1194, 0.316, 0.0018, 0.001, 0.0004, tiny);
     roundedBox(mats[k], -0.0925, y - 0.002, 0.1197, 0.312, 0.0022, 0.0013, 0.0005, tiny);
     clothStitches(stitch, -0.0925, y + 0.0105, 0.1197, 0.312);
+    tube(seams[k], [[-0.250, y - 0.005, -0.1193], [-0.0925, y - 0.0055, -0.120], [0.065, y - 0.005, -0.1193]], 0.0009, { sides: 4, steps: 4 });
+    for (let i = 0; i < 10; i++) {
+      const xx = -0.237 + i * 0.032;
+      tube(stitch, [[xx, y + 0.011, -0.1198], [xx + 0.006, y + 0.011, -0.1198]], 0.00055, { sides: 4, steps: 1 });
+    }
     tube(seams[k], [[0.076, y - 0.011, -0.104], [0.077, y - 0.013, -0.02], [0.077, y - 0.011, 0.09]], 0.001, { sides: 4, steps: 4 });
   }
   // A small turned-back corner and woven identification ribbon on the pink cloth.
@@ -87,16 +94,16 @@ function makeCarrots(m) {
     const body = lathe(orange, [[0, 0.0012], [0.020, 0.005], [0.065, 0.016], [0.115, 0.029], [0.172, 0.043], [0.218, 0.057], [0.237, 0.063], [0.241, 0.051], [0.239, 0.026], [0.236, 0]], { x, z, seg: 28, rows: 25, radial: (a, v) => 1 + 0.022 * Math.cos(a * 5 + k) * Math.sin(v * Math.PI), shift: v => [0.002 * Math.sin(v * Math.PI + k), 0] });
     // Short, irregular growth scars, with a bright lip above each incision.
     for (let j = 0; j < 5; j++) {
-      const t = 0.27 + j * 0.115, from = 0.11 + (j % 2) * 0.19;
-      const points = Array.from({ length: 6 }, (_, i) => body.point(from + i * 0.022, t + 0.0018 * Math.sin(i)));
-      tube(crease, points, 0.00085, { sides: 4, steps: 5 });
+      const t = 0.26 + j * 0.10, from = 0.10 + (j % 2) * 0.035;
+      const points = Array.from({ length: 6 }, (_, i) => body.point(from + i * 0.020, t + 0.0018 * Math.sin(i))).map(p => add(p, [0.00025, 0, 0.0003]));
+      tube(crease, points, 0.00115, { sides: 4, steps: 5 });
       if (j % 2 === 0) tube(light, points.map(p => add(p, [0, 0.0016, 0.0002])), 0.0005, { sides: 3, steps: 5 });
     }
     for (const [y, sign] of [[0.052, -1], [0.085, 1]]) tube(orange, [[x + sign * y * 0.22, y, z + 0.002], [x + sign * (y * 0.22 + 0.008), y - 0.009, z + 0.003], [x + sign * (y * 0.22 + 0.010), y - 0.021, z + 0.004]], t => 0.0012 * (1 - t) + 0.0002, { sides: 4, steps: 4 });
     ring(crease, x, 0.239, z, 0.016, 0.0012, { seg: 16 });
     // The original upright green tops are retained, with folded, feathery blades.
     for (let j = 0; j < 4; j++) {
-      const a = j * TAU / 4 + k * 0.6, reach = j === 0 ? 0.013 : 0.049;
+      const a = j * TAU / 4 + k * 0.6, reach = j === 0 ? 0.013 : 0.056;
       const start = [x + Math.cos(a) * 0.003, 0.238, z + Math.sin(a) * 0.003];
       const end = [x + Math.cos(a) * reach, 0.390 - (j === 0 ? 0 : j * 0.011), z + Math.sin(a) * reach];
       tube(green, [start, [x + Math.cos(a) * 0.015, 0.290, z + Math.sin(a) * 0.015], end], 0.0017, { sides: 4, steps: 5 });
@@ -167,5 +174,5 @@ export default async function make(row) {
   fitToCatalog(row);
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 6000) throw Error(`${row.short}: ${points} points, limit is 6000`);
-  return { materials: m.materials, textures: m.textures, bake: { strength: 0.24, far: 0.045 } };
+  return { materials: m.materials, textures: m.textures, bake: { strength: 0.18, far: 0.045 } };
 }

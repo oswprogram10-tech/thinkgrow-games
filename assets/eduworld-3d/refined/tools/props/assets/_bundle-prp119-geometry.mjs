@@ -66,7 +66,7 @@ export function tube(material, points, radius, { sides = 6, steps = (points.leng
   const center = t => catmull(points, t);
   return surface(material, sides, steps, (u, v) => {
     const p = center(v), tangent = unit(center(Math.min(1, v + 0.001)).map((x, k) => x - center(Math.max(0, v - 0.001))[k]));
-    const a = unit(cross(tangent, Math.abs(tangent[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), b = cross(tangent, a), theta = u * TAU;
+    const a = unit(cross(tangent, Math.abs(tangent[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), b = cross(a, tangent), theta = u * TAU;
     const r = (typeof radius === 'function' ? radius(v) : radius) * (1 + flutes * Math.cos(theta * 5));
     return add(p, mul(add(mul(a, Math.cos(theta)), mul(b, Math.sin(theta))), r));
   });

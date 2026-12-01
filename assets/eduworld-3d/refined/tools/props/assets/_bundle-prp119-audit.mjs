@@ -1,6 +1,9 @@
 import { readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import { SOURCE } from './_bundle-prp119-materials.mjs';
 
 export const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp119';
 export const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -61,19 +64,34 @@ function colors() {
     console.log(JSON.stringify({ short: row.short, colors: [...groups.values()].map(g => ({ color: g.color.map(v => +v.toFixed(6)), count: g.positions.length, ...bounds(g.positions) })) }));
   }
 }
-export function audit() {
-  let failed = false;
+export async function audit() {
+  let failed = false, firstImages;
   for (const row of rows()) {
-    const file = join(REFINED, basename(row.path)), { json: j } = readGlb(file);
+    const file = join(REFINED, basename(row.path)), glb = readGlb(file), { json: j } = glb;
     const accessors = j.meshes.flatMap(m => m.primitives.map(p => j.accessors[p.attributes.POSITION]));
     const points = accessors.reduce((sum, a) => sum + a.count, 0);
     const min = [0, 1, 2].map(k => Math.min(...accessors.map(a => a.min[k]))), max = [0, 1, 2].map(k => Math.max(...accessors.map(a => a.max[k])));
     const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     const target = [row.w, row.d, row.h], bytes = statSync(file).size, textures = j.textures?.length || 0;
     const exact = size.every((v, i) => Math.abs(v - target[i]) < 0.000001) && Math.abs(min[1]) < 0.000001 && Math.abs(max[0] + min[0]) < 0.000001 && Math.abs(max[2] + min[2]) < 0.000001;
-    const ok = exact && points <= 6000 && bytes <= 300000 && textures <= 6;
+    const source = original(row.short), originalColors = source.json.meshes.flatMap(m => m.primitives.flatMap(p => accessorData(source, p.attributes.COLOR_0)));
+    const colorsMatch = Object.entries(SOURCE[row.short]).every(([key, color]) => {
+      const refinedColor = j.materials.find(m => m.name === `${row.short} / original ${key}`)?.pbrMetallicRoughness.baseColorFactor;
+      return refinedColor && color.every((v, k) => Math.abs(v - refinedColor[k]) < 0.000001) && originalColors.some(c => color.every((v, k) => Math.abs(v - c[k]) < 0.000001));
+    });
+    const binStart = 20 + glb.buffer.readUInt32LE(12) + 8;
+    const images = await Promise.all(j.images.map(async img => {
+      const view = j.bufferViews[img.bufferView], buffer = glb.buffer.subarray(binStart + (view.byteOffset || 0), binStart + (view.byteOffset || 0) + view.byteLength), meta = await sharp(buffer).metadata();
+      return { hash: createHash('sha256').update(buffer).digest('hex'), w: meta.width, h: meta.height };
+    }));
+    firstImages ||= images;
+    const reused = images.every((img, i) => img.hash === firstImages[i].hash), textureSizeOK = images.every(img => img.w <= 512 && img.h <= 512);
+    const allPositions = j.meshes.flatMap(m => m.primitives.flatMap(p => accessorData(glb, p.attributes.POSITION)));
+    const actualBounds = bounds(allPositions), storedBoundsOK = min.every((v, k) => Math.abs(v - actualBounds.min[k]) < 0.000001) && max.every((v, k) => Math.abs(v - actualBounds.max[k]) < 0.000001);
+    const normalsOK = j.meshes.every(m => m.primitives.every(p => accessorData(glb, p.attributes.NORMAL).every(n => n.every(Number.isFinite) && Math.abs(Math.hypot(...n) - 1) < 0.0001)));
+    const ok = exact && points <= 6000 && bytes <= 300000 && textures <= 6 && colorsMatch && reused && textureSizeOK && storedBoundsOK && normalsOK;
     failed ||= !ok;
-    console.log(JSON.stringify({ short: row.short, KB: +(bytes / 1024).toFixed(2), bytes, points, textures, size: size.map(v => +v.toFixed(6)), floor: min[1], centered: [max[0] + min[0], max[2] + min[2]], exact, ok }));
+    console.log(JSON.stringify({ short: row.short, KB: +(bytes / 1024).toFixed(2), bytes, points, textures, size: size.map(v => +v.toFixed(6)), floor: min[1], centered: [max[0] + min[0], max[2] + min[2]], exact, colorsMatch, reused, textureSizeOK, storedBoundsOK, normalsOK, ok }));
   }
   if (failed) process.exitCode = 1;
 }
@@ -81,6 +99,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === 'inspect') inspect();
   else if (process.argv[2] === 'pieces') pieces();
   else if (process.argv[2] === 'colors') colors();
-  else if (process.argv[2] === 'audit') audit();
+  else if (process.argv[2] === 'audit') await audit();
   else throw Error('Use inspect, pieces, or audit');
 }
