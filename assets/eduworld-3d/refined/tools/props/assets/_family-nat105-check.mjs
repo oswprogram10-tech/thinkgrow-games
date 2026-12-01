@@ -21,14 +21,17 @@ const selected = pick.length ? rows.filter(r => pick.some(p => r.short.includes(
 if (mode === 'build') {
   for (const row of selected) execFileSync(process.execPath, ['build.mjs', '--asset', row.id], { cwd: TOOLS, stdio: 'inherit' });
 } else if (mode === 'render') {
-  const models = rows.filter((_, i) => [0, 2, 4, 6, 8, 9].includes(i));
-  const items = models.flatMap(row => [
-    `${row.name} 원본@15@2.88=${SCRATCH}/refine/orig-bld/${row.short}.glb`,
-    `${row.name} 개선@15@2.88=${REFINED}/${basename(row.path)}`,
-  ]);
+  const models = pick.length ? selected.slice(0, 6) : rows.filter((_, i) => [0, 2, 4, 6, 8, 9].includes(i));
+  const items = models.flatMap(row => {
+    const camera = `@${Math.max(10.5, row.h * 2.05).toFixed(3)}@${(row.h * 0.48).toFixed(3)}`;
+    return [
+      `${row.name} 원본${camera}=${SCRATCH}/refine/orig-bld/${row.short}.glb`,
+      `${row.name} 개선${camera}=${REFINED}/${basename(row.path)}`,
+    ];
+  });
   execFileSync(process.execPath, ['ev.cjs', `${RUN}/cmp.png`, ...items], {
     cwd: `${SCRATCH}/refine`, stdio: 'inherit',
-    env: { ...process.env, VIEWS: JSON.stringify([['앞', 0.55]]) },
+    env: { ...process.env, VIEWS: process.env.VIEWS || JSON.stringify([['앞', 0.55]]) },
   });
   console.log(`Final comparison: ${RUN}/cmp.png`);
 } else if (mode === 'check' || mode === 'originals') {

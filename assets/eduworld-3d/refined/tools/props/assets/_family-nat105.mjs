@@ -82,13 +82,44 @@ function branch(material, path, radii, sides = 6, flute = 0) {
 
 // A closed, rounded spray with softly scalloped sides and a bent central ridge.
 // Local axis follows the twig; roll turns a flat spray into an upright fan.
-function spray(material, root, direction, length, width, thickness, { roll = 0, bend = 0, scallop = 0.08, phase = 0, rings = 5, sides = 8 } = {}) {
+const FAN_OUTLINES = {
+  shell: [[0, 0], [-0.30, 0.12], [-0.49, 0.34], [-0.51, 0.53], [-0.40, 0.65], [-0.32, 0.60], [-0.30, 0.82], [-0.18, 0.94], [-0.09, 0.85], [0.02, 1.04], [0.15, 0.97], [0.20, 0.78], [0.34, 0.88], [0.48, 0.75], [0.50, 0.48], [0.32, 0.18]],
+  feather: [[0, 0], [-0.28, 0.18], [-0.50, 0.40], [-0.26, 0.40], [-0.44, 0.64], [-0.16, 0.58], [-0.27, 0.86], [-0.06, 0.72], [0, 1.12], [0.09, 0.78], [0.25, 0.95], [0.22, 0.65], [0.43, 0.74], [0.34, 0.46], [0.50, 0.48], [0.30, 0.20]],
+  upright: [[0, 0], [-0.28, 0.18], [-0.48, 0.38], [-0.50, 0.64], [-0.42, 0.78], [-0.31, 0.68], [-0.29, 0.94], [-0.15, 1.04], [-0.04, 0.82], [0.09, 1.08], [0.23, 1.02], [0.27, 0.79], [0.39, 0.91], [0.51, 0.78], [0.48, 0.49], [0.30, 0.19]],
+  folded: [[0, 0], [-0.24, 0.15], [-0.43, 0.36], [-0.45, 0.57], [-0.36, 0.71], [-0.26, 0.66], [-0.23, 0.87], [-0.13, 0.97], [-0.04, 0.86], [0.05, 1.06], [0.16, 0.97], [0.21, 0.75], [0.35, 0.88], [0.44, 0.74], [0.45, 0.46], [0.27, 0.17]],
+  hatchet: [[0, 0], [-0.28, 0.10], [-0.50, 0.29], [-0.56, 0.48], [-0.50, 0.58], [-0.31, 0.56], [-0.38, 0.78], [-0.27, 0.90], [-0.10, 0.86], [0.04, 1.02], [0.22, 0.97], [0.19, 0.77], [0.43, 0.84], [0.58, 0.70], [0.55, 0.43], [0.31, 0.17]],
+};
+
+function spray(material, root, direction, length, width, thickness, { roll = 0, bend = 0, scallop = 0.08, phase = 0, rings = 5, sides = 8, profile = 'shell' } = {}) {
   const axis = unit(direction);
   const side = unit(cross(Math.abs(axis[1]) > 0.96 ? [0, 0, 1] : [0, 1, 0], axis));
   const up = unit(cross(axis, side));
   const across = add(mul(side, Math.cos(roll)), mul(up, Math.sin(roll)));
   const normal = add(mul(up, Math.cos(roll)), mul(side, -Math.sin(roll)));
   const at = t => add(root, add(mul(axis, t * length), mul(normal, bend * Math.sin(Math.PI * t * 0.75))));
+  if (rings === 5) {
+    // One continuous, fleshy, branched fan rather than an oval broadleaf.
+    // The inset crown gives rounded shoulders; the silhouette has three soft forks.
+    const outline = FAN_OUTLINES[profile];
+    const P = [], U = [], I = [], n = outline.length;
+    for (const inset of [false, true]) for (const [x, t] of outline) {
+      const w = x * (inset ? 0.70 : 1);
+      const f = inset ? 0.51 + (t - 0.51) * 0.70 : t;
+      const ripple = 1 + scallop * 0.25 * Math.sin(t * TAU * 2 + phase);
+      const fold = profile === 'folded' ? Math.abs(x) * thickness * 0.39 : 0;
+      const droop = profile === 'hatchet' ? -Math.max(0, t - 0.60) * thickness * 0.32 : 0;
+      P.push(...add(at(f), add(mul(across, w * width * ripple), mul(normal, (inset ? thickness * 0.44 : 0) + fold + droop))));
+      U.push(w + 0.5, f * 1.6);
+    }
+    P.push(...add(at(0.52), mul(normal, thickness * 0.60)), ...add(at(0.51), mul(normal, -thickness * 0.38)));
+    U.push(0.5, 0.83, 0.5, 0.82);
+    for (let k = 0; k < n; k++) {
+      const next = (k + 1) % n;
+      I.push(k, next, n + next, k, n + next, n + k);
+      I.push(n * 2, n + k, n + next, n * 2 + 1, next, k);
+    }
+    return mesh(material, P, U, I);
+  }
   const P = [...root], U = [0.5, 0], I = [];
   for (let j = 1; j < rings; j++) {
     const theta = j * Math.PI / rings, t = (1 - Math.cos(theta)) * 0.5;
@@ -141,11 +172,11 @@ async function sharedTextures() {
 }
 
 const SPECIES = [
-  { key: 'chamaecyparis-obtusa', label: 'Hinoki rounded shell fans', seed: 'hinoki-shells-105', green: [0.46, 0.70, 0.40], tiers: 7, length: 0.132, width: 0.104, thick: 0.040, lift: 0.09, roll: 0.08, scallop: 0.15, sway: 0.012, tip: 0.035, taper: 0.87 },
-  { key: 'chamaecyparis-pisifera', label: 'Sawara fine drooping plumes', seed: 'sawara-feather-105', green: [0.41, 0.72, 0.53], tiers: 7, length: 0.160, width: 0.068, thick: 0.032, lift: -0.12, roll: 0.32, scallop: 0.09, sway: 0.025, tip: 0.055, taper: 0.91 },
-  { key: 'platycladus-orientalis', label: 'Oriental upright golden-green fans', seed: 'oriental-fans-105', green: [0.62, 0.79, 0.40], tiers: 6, length: 0.142, width: 0.113, thick: 0.036, lift: 0.76, roll: 1.23, scallop: 0.13, sway: 0.017, tip: 0.038, taper: 0.68 },
-  { key: 'thuja-occidentalis', label: 'Western compact folded sprays', seed: 'western-curls-105', green: [0.47, 0.74, 0.43], tiers: 7, length: 0.140, width: 0.084, thick: 0.035, lift: 0.22, roll: 0.39, scallop: 0.11, sway: 0.018, tip: 0.042, taper: 0.83 },
-  { key: 'thujopsis-dolabrata', label: 'Hiba broad drooping hatchet sprays', seed: 'hiba-hatchets-105', green: [0.38, 0.68, 0.45], tiers: 6, length: 0.171, width: 0.129, thick: 0.041, lift: -0.24, roll: 0.10, scallop: 0.18, sway: 0.021, tip: 0.047, taper: 0.72 },
+  { key: 'chamaecyparis-obtusa', profile: 'shell', label: 'Hinoki rounded shell fans', seed: 'hinoki-shells-105', green: [0.52, 0.78, 0.45], tiers: 7, length: 0.155, width: 0.136, thick: 0.064, lift: 0.09, roll: 0.08, scallop: 0.15, sway: 0.012, tip: 0.035, taper: 0.87 },
+  { key: 'chamaecyparis-pisifera', profile: 'feather', label: 'Sawara fine drooping plumes', seed: 'sawara-feather-105', green: [0.47, 0.79, 0.60], tiers: 7, length: 0.172, width: 0.123, thick: 0.055, lift: -0.12, roll: 0.24, scallop: 0.09, sway: 0.025, tip: 0.055, taper: 0.91 },
+  { key: 'platycladus-orientalis', profile: 'upright', label: 'Oriental upright golden-green fans', seed: 'oriental-fans-105', green: [0.68, 0.85, 0.43], tiers: 6, length: 0.153, width: 0.139, thick: 0.060, lift: 1.55, roll: 0.08, scallop: 0.13, sway: 0.017, tip: 0.038, taper: 0.68 },
+  { key: 'thuja-occidentalis', profile: 'folded', label: 'Western compact folded sprays', seed: 'western-curls-105', green: [0.51, 0.80, 0.45], tiers: 7, length: 0.158, width: 0.126, thick: 0.060, lift: 0.22, roll: 0.39, scallop: 0.11, sway: 0.018, tip: 0.042, taper: 0.83 },
+  { key: 'thujopsis-dolabrata', profile: 'hatchet', label: 'Hiba broad drooping hatchet sprays', seed: 'hiba-hatchets-105', green: [0.43, 0.74, 0.50], tiers: 6, length: 0.184, width: 0.153, thick: 0.066, lift: -0.24, roll: 0.10, scallop: 0.18, sway: 0.021, tip: 0.047, taper: 0.72 },
 ];
 
 export default async function make(row) {
@@ -176,7 +207,7 @@ export default async function make(row) {
 
   const twigEnds = [];
   for (let tier = 0; tier < spec.tiers; tier++) {
-    const t = tier / (spec.tiers - 1), level = 0.19 + t * 0.62;
+    const t = tier / (spec.tiers - 1), level = 0.17 + t * 0.64;
     const count = Math.max(3, Math.round(5 - t * 2 + (grown && tier % 2 === 0 ? 1 : 0)));
     const radius = (0.29 * (1 - t * 0.88) ** spec.taper + 0.005) * (grown ? 1.04 : 1);
     const yaw = phase + tier * (spec.key.includes('orientalis') ? 1.11 : 1.72) + range(-0.22, 0.22);
@@ -186,16 +217,17 @@ export default async function make(row) {
       const y = level + range(-0.023, 0.023), span = radius * range(0.87, 1.08);
       const origin = trunkAt(y - 0.044), center = trunkAt(y);
       const elbow = add(center, add(mul(radial, span * 0.40), [0, -0.025, 0]));
-      const end = add(center, add(mul(radial, span * 0.87), [0, 0.006 + spec.lift * 0.016, 0]));
+      const twigReach = spec.profile === 'upright' ? 0.68 : 0.87;
+      const end = add(center, add(mul(radial, span * twigReach), [0, 0.006 + spec.lift * 0.016, 0]));
       const radiusWood = (0.0085 - t * 0.004) * (grown ? 1.13 : 1);
       branch(0, [origin, elbow, end], [radiusWood * 1.25, radiusWood * 0.74, 0.0017], 6);
-      const scale = (1 - t * 0.53) * range(0.92, 1.07);
+      const scale = (1 - t * 0.43) * range(0.92, 1.07);
       for (let s = 0; s < 3; s++) {
         const offset = s === 0 ? 0 : (s === 1 ? -1 : 1);
         const root = add(center, add(mul(radial, span * (s === 0 ? 0.24 : 0.55)), add(mul(lateral, offset * spec.width * 0.22 * scale), [0, (s - 1) * 0.008, 0])));
         const dir = add(radial, add(mul(lateral, offset * 0.50), [0, spec.lift + range(-0.10, 0.14), 0]));
         const mat = (tier + arm + s) % 5 === 0 ? 2 : (s === 0 && arm % 3 === 0 ? 4 : 1);
-        const options = { roll: spec.roll + range(-0.26, 0.26), bend: spec.key.includes('occidentalis') ? 0.013 * scale : -0.005 * scale, scallop: spec.scallop, phase: a };
+        const options = { profile: spec.profile, roll: spec.roll + range(-0.26, 0.26), bend: spec.key.includes('occidentalis') ? 0.013 * scale : -0.005 * scale, scallop: spec.scallop, phase: a };
         const length = spec.length * scale * (s === 0 ? 0.93 : 1.04);
         spray(mat, root, dir, length, spec.width * scale, spec.thick * scale, options);
         if (s > 0) {
@@ -212,7 +244,7 @@ export default async function make(row) {
   for (let j = 0; j < 7; j++) {
     const a = phase + j * 2.39996, y = 0.825 + j * 0.022;
     const dir = [Math.cos(a) * 0.54, 1, Math.sin(a) * 0.54];
-    spray(j % 3 === 0 ? 3 : 2, trunkAt(y), dir, 0.085 - j * 0.006, spec.width * (0.55 - j * 0.047), spec.thick * 0.63, { roll: a, scallop: spec.scallop, bend: 0.003 });
+    spray(j % 3 === 0 ? 3 : 2, trunkAt(y), dir, 0.085 - j * 0.006, spec.width * (0.55 - j * 0.047), spec.thick * 0.63, { profile: spec.profile, roll: a, scallop: spec.scallop, bend: 0.003 });
   }
   for (let c = 0; c < Math.min(5, twigEnds.length); c++) {
     const root = twigEnds[Math.floor((c + 0.5) * twigEnds.length / 5)];
