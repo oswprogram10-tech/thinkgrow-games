@@ -3,22 +3,7 @@
 // colours while giving the classroom props rounded edges, usable hardware, and
 // small Korean school details. Fronts remain +z.
 import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, woodTexture, paintTexture, metalTexture, labelTexture, drawing } from '../../style.mjs';
-
-// These are the source COLOR_0 colours sampled from each original GLB. Textures
-// use them as their base so the refinement does not silently recolour a variant.
-const SOURCE = {
-  wood: [161, 116, 70],
-  shelf: [214, 200, 170],
-  dark: [57, 80, 84],
-  wheel: [92, 118, 124],
-  board: [99, 130, 96],
-  boardAccent: {
-    '001': [121, 152, 163],
-    '002': [136, 152, 100],
-    '003': [171, 128, 146],
-  },
-};
+import { cartTextures, boardSurfaces } from './_bundle-prp092-materials.mjs';
 
 const M = { wood: 0, shelf: 1, dark: 2, wheel: 3, board: 4, accent: 5, steel: 6, chalk: 7, ivory: 8, label: 4 };
 const tiny = { seg: 1, res: 1, uv: 0.35 };
@@ -26,13 +11,6 @@ const small = { seg: 1, res: 0.18, uv: 0.45 };
 const medium = { seg: 1, res: 0.82, uv: 0.8 };
 const rbox = (m, x, y, z, w, h, d, r = 0.008, o = small) => roundedBox(m, x, y, z, w, h, d, r, o);
 const cyl = (m, x, y, z, radius, length, axis = 'y', o = {}) => cylinder(m, x, y, z, radius, length, { axis, seg: 10, bevel: Math.min(radius * .18, length * .16), res: 0.18, uv: .3, ...o });
-
-const col = (c) => [...c.map(v => v / 255), 1];
-const hex = (c) => `rgb(${c.join(',')})`;
-// Original COLOR_0 values are linear-ish bytes; procedural texture bytes are
-// sampled as sRGB. Convert at this boundary so the viewer reproduces the same
-// displayed source colour rather than accidentally darkening every surface.
-const displayColor = (c) => c.map(v => Math.round(255 * (v / 255 <= 0.0031308 ? 12.92 * (v / 255) : 1.055 * (v / 255) ** (1 / 1.7) - 0.055)));
 
 function bolt(m, x, y, z, facing = 'up', size = .018) {
   return cyl(m, x, y, z, size, size * .7, facing === 'up' ? 'y' : 'z', { seg: 8, bevel: size * .1, res: 1 });
@@ -61,32 +39,6 @@ function fitCatalog(row) {
     for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.positions[i + k]); b[k] = Math.max(b[k], p.positions[i + k]); }
     p.box = { min: a, max: b };
   }
-}
-
-async function cartTextures(variant) {
-  return {
-    materials: [
-      { name: 'Original warm timber, softly grained', texture: 0 },
-      { name: 'Original ivory shelf panels', texture: 1 },
-      { name: 'Original deep blue-grey frame hardware', texture: 2 },
-      { name: 'Original blue-grey caster wheels', texture: 3 },
-      { name: 'Cart shelf labels', texture: 4 },
-      { name: 'Unused blackboard accent slot', color: col(SOURCE.boardAccent['001']) },
-      { name: 'Unused brushed steel slot', color: col(P.steel) },
-      { name: 'Unused chalk slot', color: col(P.ivory) },
-      { name: 'Unused ivory slot', color: col(P.ivory) },
-    ],
-    textures: [
-      await woodTexture({ base: displayColor(SOURCE.wood), grain: .045 }, { size: 256, seed: 9200 + variant, marks: true }),
-      await paintTexture(displayColor(SOURCE.shelf), { size: 128, seed: 9210 + variant, chips: 1 }),
-      await paintTexture(displayColor(SOURCE.dark), { size: 128, seed: 9220 + variant, chips: .998, under: displayColor(SOURCE.wheel) }),
-      await metalTexture(displayColor(SOURCE.wheel), { size: 128, seed: 9230 + variant }),
-      await labelTexture([
-        { text: variant === 2 ? '교구 · 수학' : variant === 3 ? '책 · 미술' : '교실 수납', size: 31 },
-        { text: variant === 2 ? '정리해요' : '함께 써요', size: 24, color: '#5d7480' },
-      ], { width: 320, height: 140, out: [256, 112], border: '#c98f61', paper: '#f8f0dd' }),
-    ],
-  };
 }
 
 function cart(row) {
@@ -135,42 +87,6 @@ function cart(row) {
   rbox(M.dark, 0, base + boardH / 2, -D / 2 - .001, W - .12, .006, .004, .001, tiny);
   for (const sx of [-1, 1]) bolt(M.dark, sx * (W / 2 - .07), H - .10, -D / 2 - .004, '-z', .011);
   fitCatalog(row);
-}
-
-async function boardTexture(code) {
-  const accent = SOURCE.boardAccent[code];
-  const board = hex(displayColor(SOURCE.board)), chalk = hex(P.ivory), a = hex(displayColor(accent));
-  const words = code === '003' ? '다 함께 · 책읽기' : code === '002' ? '오늘의 배움' : '생각을 그려요';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${board}"/>` +
-    `<path d="M48 166Q145 112 240 166T432 166M71 340Q170 286 265 340T450 340" fill="none" stroke="${chalk}" stroke-width="10" stroke-linecap="round" opacity=".9"/>` +
-    `<text x="256" y="258" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="42" fill="${chalk}">${words}</text>` +
-    `<circle cx="76" cy="86" r="18" fill="${a}"/><path d="M66 86h20M76 76v20" stroke="${chalk}" stroke-width="5"/></svg>`;
-  return drawing(svg, 512, 512);
-}
-
-async function boardSurfaces(code) {
-  const accent = SOURCE.boardAccent[code];
-  return {
-    materials: [
-      { name: 'Original warm wood frame', texture: 0 },
-      { name: 'Unused ivory shelf slot', color: col(SOURCE.shelf) },
-      { name: 'Unused dark hardware slot', color: col(SOURCE.dark) },
-      { name: 'Unused wheel slot', color: col(SOURCE.wheel) },
-      { name: 'Original sage green board', texture: 1 },
-      { name: `Original ${code} board hinge accent`, texture: 3 },
-      { name: 'Brushed board fasteners', texture: 5 },
-      { name: 'Chalk writing and Korean lesson mark', texture: 2 },
-      { name: 'Chalk and eraser ivory', texture: 4 },
-    ],
-    textures: [
-      await woodTexture({ base: displayColor(SOURCE.wood), grain: .045 }, { size: 256, seed: 9240, marks: true }),
-      await paintTexture(displayColor(SOURCE.board), { size: 128, seed: 9250, chips: .998, under: displayColor(SOURCE.wood) }),
-      await boardTexture(code),
-      await paintTexture(displayColor(accent), { size: 64, seed: 9260 + Number(code), chips: 1 }),
-      await paintTexture(P.ivory, { size: 64, seed: 9270, chips: 1 }),
-      await metalTexture(P.steel, { size: 64, seed: 9280 }),
-    ],
-  };
 }
 
 function blackboard(row) {
@@ -224,9 +140,9 @@ export default async function make(row) {
   if (row.short.includes('classroom-cart')) {
     const variant = Number(row.short.match(/cart-(00[123])-v1$/)?.[1] || '001');
     cart(row);
-    return cartTextures(variant);
+    return cartTextures(row, variant);
   }
   const code = row.short.match(/blackboard-(00[123])-v1$/)?.[1] || '001';
   blackboard(row);
-  return boardSurfaces(code);
+  return boardSurfaces(row, code);
 }

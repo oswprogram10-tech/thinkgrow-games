@@ -156,7 +156,7 @@ function trunk({ w: W, d: D, h: H }, variant) {
   const side = 0.03, z = -D * 0.012;
   feet(-bodyW / 2, bodyW / 2, z - bodyD / 2, z + bodyD / 2, base);
   rb(M.wood, 0, base + 0.021, z, bodyW, 0.042, bodyD, 0.009, slab);
-  rb(M.edge, 0, base + 0.044, z, bodyW - side, 0.008, bodyD - 0.018, 0.003, small);
+  rb(M.wood, 0, base + 0.044, z, bodyW - side, 0.008, bodyD - 0.018, 0.003, small);
   for (const sx of [-1, 1]) {
     rb(M.wood, sx * (bodyW - side) / 2, (base + top) / 2, z, side, top - base, bodyD, 0.009, slab);
     // Side carry handles, attached to timber blocks, define the catalog width exactly.
@@ -170,11 +170,11 @@ function trunk({ w: W, d: D, h: H }, variant) {
   // The source has an open +z bay under a closed lid. Keep the broad opening visible.
   const front = z + bodyD / 2;
   rb(M.wood, 0, top - 0.028, front - 0.014, bodyW - side, 0.056, 0.028, 0.008, slab);
-  rb(M.edge, 0, base + 0.035, front + 0.001, bodyW - side, 0.025, 0.009, 0.003);
-  rb(M.rubber, 0, top + 0.004, z, W * 0.94, 0.009, D * 0.95, 0.004, slab);
+  rb(M.wood, 0, base + 0.035, front + 0.001, bodyW - side, 0.025, 0.009, 0.003);
+  rb(M.wood, 0, top + 0.004, z, W * 0.94, 0.009, D * 0.95, 0.004, slab);
   rb(M.wood, 0, H - 0.034, 0, W * 0.947, 0.068, D, 0.018, slab);
   // Slim edge band, lid seam and metal safety hinges at the back.
-  rb(M.edge, 0, H - 0.053, D / 2 - 0.004, W * 0.91, 0.014, 0.007, 0.003);
+  rb(M.wood, 0, H - 0.053, D / 2 - 0.004, W * 0.91, 0.014, 0.007, 0.003);
   for (const x of [-bodyW * 0.3, bodyW * 0.3]) {
     rb(M.metal, x, top - 0.003, z - bodyD / 2 - 0.003, 0.072, 0.055, 0.009, 0.004);
     cylinder(M.metal, x, top + 0.012, z - bodyD / 2 - 0.008, 0.008, 0.082, { axis: 'x', seg: 8, res: 1 });
@@ -192,7 +192,7 @@ function trunk({ w: W, d: D, h: H }, variant) {
   // Short removable dividers preserve the open bay while making the variants useful and distinct.
   if (variant) for (let n = 1; n <= variant; n++) {
     const x = -bodyW * 0.4 + bodyW * 0.8 * n / (variant + 1);
-    rb(M.edge, x, base + 0.18, z - 0.018, 0.015, 0.27, bodyD * 0.77, 0.004, small);
+     rb(M.wood, x, base + 0.18, z - 0.018, 0.015, 0.27, bodyD * 0.77, 0.004, small);
   }
   if (variant === 0) {
     basket(-bodyW * 0.23, base + 0.049, 0.015, bodyW * 0.33, 0.19, bodyD * 0.68, 'blocks');

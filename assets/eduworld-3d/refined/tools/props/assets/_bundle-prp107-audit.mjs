@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { createHash } from 'node:crypto';
 
 const run = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp107';
 const originals = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -10,18 +11,20 @@ const rows = readFileSync(join(run, 'list.tsv'), 'utf8').trim().split('\n').map(
 });
 const original = process.argv[2] === 'original';
 let failed = false;
+let sharedTextureHashes;
 for (const row of rows) {
   const file = original ? join(originals, row.short + '.glb') : join(refined, basename(row.file));
   const buffer = readFileSync(file);
   const json = JSON.parse(buffer.subarray(20, 20 + buffer.readUInt32LE(12)).toString());
   const binStart = 20 + buffer.readUInt32LE(12) + 8;
-  const decode = index => {
-    const a = json.accessors[index], v = json.bufferViews[a.bufferView];
+  const decode = (index, sourceJson = json, sourceBuffer = buffer) => {
+    const sourceBinStart = 20 + sourceBuffer.readUInt32LE(12) + 8;
+    const a = sourceJson.accessors[index], v = sourceJson.bufferViews[a.bufferView];
     const n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
     const bytes = { 5121: 1, 5123: 2, 5125: 4, 5126: 4 }[a.componentType];
     const read = { 5121: 'readUInt8', 5123: 'readUInt16LE', 5125: 'readUInt32LE', 5126: 'readFloatLE' }[a.componentType];
     return Array.from({ length: a.count }, (_, i) => Array.from({ length: n }, (_, k) => {
-      const val = buffer[read](binStart + (v.byteOffset || 0) + (a.byteOffset || 0) + i * (v.byteStride || n * bytes) + k * bytes);
+      const val = sourceBuffer[read](sourceBinStart + (v.byteOffset || 0) + (a.byteOffset || 0) + i * (v.byteStride || n * bytes) + k * bytes);
       return a.normalized ? val / (a.componentType === 5121 ? 255 : 65535) : val;
     }));
   };
@@ -32,11 +35,29 @@ for (const row of rows) {
   const max = [0, 1, 2].map(k => Math.max(...positions.map(a => a.max[k])));
   const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
   const textures = json.textures?.length || 0;
-  const ok = original || (points <= 6000 && buffer.length <= 300000 && textures <= 6 &&
+  let originalPigmentsMatched = true, sharedTexturesIdentical = true;
+  if (!original) {
+    const sourceBuffer = readFileSync(join(originals, row.short + '.glb'));
+    const sourceJson = JSON.parse(sourceBuffer.subarray(20, 20 + sourceBuffer.readUInt32LE(12)).toString());
+    const originalColors = sourceJson.meshes.flatMap(m => m.primitives).flatMap(p => decode(p.attributes.COLOR_0, sourceJson, sourceBuffer));
+    const check = [0, 1, ...(row.short.includes('cabinet') || row.short.endsWith('003') ? [2] : [4]), ...(row.short === 'interior-cabinet-003' ? [7] : [])];
+    originalPigmentsMatched = check.every(index => {
+      const color = json.materials[index].pbrMetallicRoughness.baseColorFactor;
+      return originalColors.some(c => color.slice(0, 3).every((v, k) => Math.abs(v - c[k]) < 1e-8));
+    });
+    const hashes = json.images.map(image => {
+      const view = json.bufferViews[image.bufferView];
+      return createHash('sha256').update(buffer.subarray(binStart + (view.byteOffset || 0), binStart + (view.byteOffset || 0) + view.byteLength)).digest('hex');
+    });
+    if (!sharedTextureHashes) sharedTextureHashes = hashes;
+    sharedTexturesIdentical = hashes.every((hash, i) => hash === sharedTextureHashes[i]);
+  }
+  const ok = original || (points <= 6000 && buffer.length <= 300000 && textures <= 6 && originalPigmentsMatched && sharedTexturesIdentical &&
     size.every((v, i) => Math.abs(v - [row.w, row.d, row.h][i]) < 0.00001) &&
     Math.abs(min[1]) < 0.00001 && Math.abs(min[0] + max[0]) < 0.00001 && Math.abs(min[2] + max[2]) < 0.00001);
   if (!ok) failed = true;
   console.log(JSON.stringify({ short: row.short, bytes: buffer.length, KB: +(buffer.length / 1024).toFixed(2), points, textures, min, max, size, catalog: [row.w, row.d, row.h], ok,
+    ...(!original ? { originalPigmentsMatched, sharedTexturesIdentical } : {}),
     ...(original ? {
       materials: json.materials.map((m, i) => ({ i, name: m.name, pbr: m.pbrMetallicRoughness })),
       nodes: json.nodes,

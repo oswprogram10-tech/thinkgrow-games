@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-bar-stool-002-v1": {
+  "file": "ew3d-interior-200-bar-stool-002-v1.glb",
+  "refines": "797440b3654c3926de212d5e5790482ba45d4cb1f2b806d5f75030148c2c737e",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/008-bar-stool/ew3d-interior-200-bar-stool-002-v1.glb"
+ }
+}

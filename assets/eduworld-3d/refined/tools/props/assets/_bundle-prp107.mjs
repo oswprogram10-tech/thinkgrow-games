@@ -26,7 +26,7 @@ const ORIGINAL = {
     brass: [.7011018991, .4677838087, .1499597877], orange: [.8307698965, .3762621284, .1384316087],
   },
 };
-const I = { ivory: 0, main: 1, hardware: 2, dark: 3, wood: 4, print: 5, seam: 6, orange: 7, edge: 8 };
+const I = { ivory: 0, main: 1, hardware: 2, dark: 3, wood: 4, print: 5, seam: 6, orange: 7, edge: 8, band: 9 };
 const rgba = (rgb, gain = 1) => [...rgb.map(c => Math.min(1, c * gain)), 1];
 const small = { seg: 1, res: 10, uv: .5 };
 const rb = (mat, x, y, z, w, h, d, r = .007, opts = small) => roundedBox(mat, x, y, z, w, h, d, r, opts);
@@ -88,6 +88,7 @@ function cabinet(row) {
     const x = -W / 2 + cellW * (c + .5), y = cellH * (r + .5);
     const dw = cellW - .025, dh = cellH - .025;
     rb(I.main, x, y, front - .014, dw, dh, .028, .008, { seg: 1, res: .65, uv: .65 });
+    for (const sy of [-1, 1]) decal(I.band, x, y + sy * (dh / 2 - .018), front + .0004, dw - .038, .002, '+z');
     // Open-backed brass pull, on the original door's right-hand side.
     const hx = x + cellW * .29, hz = D / 2 - .006;
     for (const sy of [-1, 1]) box(I.hardware, hx, y + sy * .041, front + .007, .021, .018, .014);
@@ -129,7 +130,7 @@ function sofa(row) {
     rb(I.dark, x, .006, .0025, .118, .012, .43, .004);
   }
   rb(I.main, 0, .333, .0025, 1.70, .186, .70, .025, { seg: 2, res: .6, uv: .5 });
-  rb(I.main, 0, (H + .455) / 2, -D / 2 + .075, 1.70, H - .455, .15, .025, { seg: 2, res: .6, uv: .5 });
+  rb(I.main, 0, (H + .407) / 2, -D / 2 + .075, 1.70, H - .407, .15, .025, { seg: 2, res: .6, uv: .5 });
   for (const x of [-.8, .8]) {
     rb(I.ivory, x, .548, .0025, .16, .376, .72, .024, { seg: 2, res: .6, uv: .5 });
     rb(I.ivory, x, .756, .0025, .158, .048, .714, .021, { seg: 2, res: .6, uv: .5 });
@@ -147,11 +148,11 @@ function sofa(row) {
     for (const dx of [-.16, .16]) cyl(I.seam, x + dx, .785, -.152, .008, .002, 'z', 8);
   }
   // A small soft cushion, keeping the green upholstery dominant.
-  const pillowCenter = [-.485, .616, .025];
+  const pillowCenter = [-.485, .621, -.09];
   const pillow = rb(I.ivory, ...pillowCenter, .225, .24, .10, .037, { seg: 2, res: 1, uv: .3 });
-  transform(pillow, { rotZ: -11, about: pillowCenter });
-  const pillowHem = line(I.edge, [-.567, .543, .076], [-.403, .543, .076], .0016);
-  transform(pillowHem, { rotZ: -11, about: pillowCenter });
+  transform(pillow, { rotX: -12, rotZ: -11, about: pillowCenter });
+  const pillowHem = line(I.edge, [-.567, .548, -.039], [-.403, .548, -.039], .0016);
+  transform(pillowHem, { rotX: -12, rotZ: -11, about: pillowCenter });
   tag(13, .47, .337, .354, .145, .06);
   line(I.seam, [-.80, .39, -D / 2 - .0002], [.80, .39, -D / 2 - .0002], .0017);
   tag(14, .62, .33, -D / 2 - .001, .115, .057, '-z');
@@ -180,6 +181,8 @@ function cot(row) {
       cyl(I.hardware, x, (.5 + railTop) / 2, z, radius, railTop - .5, 'y', 8);
       rb(I.hardware, x, .524, z, .033, .046, .058, .006);
       screw(x + side * .018, .526, z, I.hardware, .005, side > 0 ? '+x' : '-x');
+      // Rounded release tabs are inset on the inside, within the original rail.
+      rb(I.dark, x - side * .014, .553, z + .018, .018, .012, .039, .005);
     }
     cyl(I.hardware, x, railTop, 0, radius, .80, 'z', 8);
   }
@@ -248,6 +251,7 @@ export default async function make(row) {
     { name: 'Upholstery piping and ventilation', color: rgba(main, cabinetAsset ? .55 : .78), texture: cabinetAsset ? 0 : 1 },
     { name: 'Original orange tool-cabinet pads', color: rgba(colors.orange || colors.ivory), texture: 0 },
     { name: 'Ivory panel seams and blanket hems', color: rgba(colors.ivory, .84), texture: 0 },
+    { name: 'Original-pigment door edge banding', color: rgba(main, .87), texture: 0 },
   ];
   if (cabinetAsset) cabinet(row);
   else if (row.short.endsWith('003')) cot(row);
