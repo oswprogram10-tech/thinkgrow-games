@@ -1,6 +1,8 @@
 import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 export const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp080';
 export const REFINE = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine';
@@ -37,6 +39,7 @@ if (process.argv[1]?.endsWith('_bundle-prp080-audit.mjs')) {
     process.exit(0);
   }
   const refined = process.argv.includes('--refined');
+  const textureReuse = new Map();
   for (const row of rows()) {
     const file = refined ? join(OUT, basename(row.path)) : join(REFINE, 'orig-bld', row.short + '.glb');
     const j = glb(file);
@@ -69,13 +72,42 @@ if (process.argv[1]?.endsWith('_bundle-prp080-audit.mjs')) {
     }
     const points = pris.reduce((n, p) => n + j.accessors[p.attributes.POSITION].count, 0);
     const bounds = [0, 1, 2].map(k => [Math.min(...pris.map(p => j.accessors[p.attributes.POSITION].min[k])), Math.max(...pris.map(p => j.accessors[p.attributes.POSITION].max[k]))]);
-    console.log(JSON.stringify({ short: row.short, KB: +(statSync(file).size / 1024).toFixed(2), points, textures: j.textures?.length || 0, bounds, size: [bounds[0][1] - bounds[0][0], bounds[2][1] - bounds[2][0], bounds[1][1] - bounds[1][0]].map(n => +n.toFixed(6)), materials: j.materials.map((m, i) => ({ index: i, name: m.name, color: m.pbrMetallicRoughness?.baseColorFactor, bounds: !refined ? pris.filter(p => p.material === i).map(p => { const a = j.accessors[p.attributes.POSITION]; return { min: a.min, max: a.max }; }) : undefined })), nodes: !refined ? j.nodes : undefined }));
+    console.log(JSON.stringify({ short: row.short, KB: +(statSync(file).size / 1024).toFixed(2), points, textures: j.textures?.length || 0, bounds, size: [bounds[0][1] - bounds[0][0], bounds[2][1] - bounds[2][0], bounds[1][1] - bounds[1][0]].map(n => +n.toFixed(6)), materials: !refined ? j.materials.map((m, i) => ({ index: i, name: m.name, color: m.pbrMetallicRoughness?.baseColorFactor, bounds: pris.filter(p => p.material === i).map(p => { const a = j.accessors[p.attributes.POSITION]; return { min: a.min, max: a.max }; }) })) : undefined, nodes: !refined ? j.nodes : undefined }));
     if (refined) {
       if (points > 6000 || statSync(file).size > 300 * 1024 || (j.textures?.length || 0) > 6) throw Error('Budget exceeded: ' + row.short);
       const target = [row.w, row.h, row.d];
       bounds.forEach(([min, max], k) => {
         if (Math.abs(max - min - target[k]) > 0.000002 || Math.abs((min + max) / 2 - (k === 1 ? row.h / 2 : 0)) > 0.000002) throw Error('Bounds mismatch: ' + row.short);
       });
+      const b = readFileSync(file), start = 20 + b.readUInt32LE(12) + 8;
+      const originalFile = join(REFINE, 'orig-bld', row.short + '.glb'), original = glb(originalFile);
+      const originalColors = new Set(original.meshes.flatMap(m => m.primitives).flatMap(p => attribute(originalFile, original, p.attributes.COLOR_0).map(c => c.slice(0,3).map(v => Math.round(v * 255)).join(','))));
+      const errors = [];
+      for (let i = 0; i < j.images.length; i++) {
+        const image = j.images[i], view = j.bufferViews[image.bufferView], data = b.subarray(start + (view.byteOffset || 0), start + (view.byteOffset || 0) + view.byteLength);
+        const meta = await sharp(data).metadata();
+        if (meta.width > 512 || meta.height > 512) throw Error('Oversized texture');
+        if (!textureReuse.has(i)) textureReuse.set(i, new Set());
+        textureReuse.get(i).add(createHash('sha256').update(data).digest('hex'));
+        if (i < 4) {
+          const rgb = j.materials[i].name.match(/\d+,\d+,\d+/)?.[0];
+          if (!rgb || !originalColors.has(rgb)) throw Error('Color absent from own original: ' + row.short);
+          const channels = (await sharp(data).stats()).channels;
+          const expected = rgb.split(',').map(Number);
+          const err = expected.map((n,k) => {
+            const s = channels[k].mean / 255, linear = s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            return Math.abs(linear - n / 255);
+          });
+          if (Math.max(...err) > 0.015) throw Error('Material color drift: ' + row.short);
+          errors.push(+Math.max(...err).toFixed(5));
+        }
+      }
+      console.log(JSON.stringify({ colorCheck: row.short, maximumLinearChannelErrors: errors, dimensionsAndBudget: 'PASS' }));
     }
+  }
+  if (refined) {
+    for (const i of [0,1,3,4]) if (textureReuse.get(i)?.size !== 1) throw Error('Shared texture is not reused: ' + i);
+    if (textureReuse.get(2)?.size !== 3) throw Error('Door texture variants mismatch');
+    console.log('PASS: all six dimensions, floor, centering, point/byte budgets, original colors, five textures, and bundle texture reuse.');
   }
 }

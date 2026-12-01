@@ -1,5 +1,5 @@
-import { box, cylinder, decal } from '../../kit.mjs';
-import { M, soft, finishes, print, screw, pull, routedDoor, cup, napkins, saucer } from './_bundle-prp080-detail.mjs';
+import { box, cylinder } from '../../kit.mjs';
+import { M, soft, finishes, print, screw, pull, routedDoor, cup, napkins, saucer, keyLock } from './_bundle-prp080-detail.mjs';
 
 // Each entry was independently sampled from that model's source GLB COLOR_0.
 // Main material factors in these originals are white; the actual palette is vertex data.
@@ -25,15 +25,16 @@ function cabinet(row, source, mobile) {
   soft(M.WOOD, 0, (bottom + top) / 2, back + 0.021 * sz, W - 0.006, top - bottom, 0.042 * sz, 0.005, { res: 0.4 });
   // Hidden internal panels use the kit's compact box; all exposed edges stay rounded.
   for (const y of [bottom + 0.0225, (bottom + top) / 2, top - 0.0225]) box(M.IVORY, 0, y, cz, W - 0.006, 0.045, depth - 0.006);
-  for (let i = 1; i < source.doors; i++) box(M.WOOD, -W / 2 + i * W / source.doors, (bottom + top) / 2, cz, wall, top - bottom, depth);
+  for (let i = 1; i < source.doors; i++) box(M.WOOD, -W / 2 + i * W / source.doors, (bottom + top) / 2, cz + 0.025 * sz, wall, top - bottom, depth - 0.05 * sz);
   const pitch = W / source.doors, gap = 0.025 * sx;
   for (let i = 0; i < source.doors; i++) {
     const x = -W / 2 + pitch * (i + 0.5), dh = top - bottom - 0.025;
     const dw = pitch - gap, y = (bottom + top) / 2;
     soft(M.DOOR, x, y, doorFace - 0.0175 * sz, dw, dh, 0.035 * sz, 0.009, { res: 0.6 });
     routedDoor(x, y, doorFace, dw, dh);
-    const hx = x + dw * (mobile && source.doors > 2 ? 0.28 : 0.28);
+    const hx = x + dw * 0.28;
     pull(hx, y, doorFace, handleFront, mobile && source.doors === 4 ? 0.1294 : 0.15, 0.016 * sx);
+    keyLock(hx - 0.032, y + 0.13, doorFace + 0.0012);
     print(9 + i, x, top - 0.1, doorFace + 0.0009, Math.min(0.088, dw * 0.3), 0.025);
     // Visible hinge knuckles and their pin seams, at the original left hinge edge.
     for (const hy of [bottom + 0.14, top - 0.14]) {
@@ -47,7 +48,7 @@ function cabinet(row, source, mobile) {
   for (const s of [-1, 1]) {
     const x = s * W / 2;
     // Restore the original ivory shelf joint visible across each wooden end panel.
-    soft(M.IVORY, x, (bottom + top) / 2, cz, 0.003, 0.009, depth - 0.014, 0.0013);
+    soft(M.IVORY, x, (bottom + top) / 2, cz, 0.003, 0.018, depth - 0.014, 0.0013);
     for (const y of [bottom + 0.085, top - 0.085]) screw(x + s * 0.001, y, back + 0.095, s > 0 ? '+x' : '-x');
   }
   return { W, bottom, top, back, front, doorFace, sz, sx };
@@ -63,7 +64,8 @@ function beverageStation(row, source) {
   soft(M.WOOD, 0, (uy0 + uy1) / 2, ub + 0.012 * sz, UW, uy1 - uy0, 0.024 * sz, 0.005, { res: 0.5 });
   for (let i = 0; i <= source.cubbies; i++) {
     const x = -UW / 2 + 0.0225 * sx + i * (UW - 0.045 * sx) / source.cubbies;
-    soft(M.WOOD, x, (uy0 + uy1) / 2, (ub + uf) / 2, 0.045 * sx, uy1 - uy0, ud, 0.006, { res: 0.8 });
+    const inset = i > 0 && i < source.cubbies ? 0.026 * sz : 0;
+    soft(M.WOOD, x, (uy0 + uy1) / 2, (ub + uf + inset) / 2, 0.045 * sx, uy1 - uy0, ud - inset, 0.006, { res: 0.8 });
   }
   for (const y of [uy0 + th / 2, uy1 - th / 2]) soft(M.IVORY, 0, y, (ub + uf) / 2, UW, th, ud, 0.007, { res: 0.7 });
   const inside = UW - 0.045 * sx, cw = inside / source.cubbies, floor = uy0 + th;
@@ -99,6 +101,7 @@ function beverageStation(row, source) {
   soft(M.WOOD, signX, 0.88, 0.075, 0.24, 0.02, 0.085, 0.006);
   soft(M.IVORY, signX, 0.95, 0.075, 0.225, 0.13, 0.016, 0.006);
   print(0, signX, 0.96, 0.0838, 0.205, 0.053);
+  print(15, signX, 0.915, 0.0838, 0.19, 0.027);
   for (const x of [-UW / 2 + 0.02, UW / 2 - 0.02]) {
     for (const y of [0.96, 1.32]) screw(x, y, ub - 0.001, '-z');
   }

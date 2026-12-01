@@ -1,4 +1,4 @@
-import { roundedBox, cylinder, decal, transform, texture, fbm, noise } from '../../kit.mjs';
+import { roundedBox, box, cylinder, decal, transform, texture, fbm, noise } from '../../kit.mjs';
 import { PALETTE, labelTexture } from '../../style.mjs';
 
 // These are the original vertex colours, sampled separately from each source GLB.
@@ -130,13 +130,13 @@ async function makeTable(row) {
 
 function smallTray(materials, x, y, z, w, d, accentMaterial, divisions = true) {
   const [BODY, LINER] = materials;
-  roundedBox(BODY, x, y + 0.014, z, w, 0.024, d, 0.009, { seg: 1, res: 0.14, uv: 0.28 });
-  roundedBox(LINER, x, y + 0.027, z, w - 0.018, 0.006, d - 0.018, 0.003, { seg: 1, res: 0.16, uv: 0.28 });
-  for (const sx of [-1, 1]) roundedBox(BODY, x + sx * (w / 2 - 0.009), y + 0.034, z, 0.009, 0.014, d - 0.018, 0.003, { seg: 1, res: 0.16 });
-  for (const sz of [-1, 1]) roundedBox(BODY, x, y + 0.034, z + sz * (d / 2 - 0.009), w - 0.018, 0.014, 0.009, 0.003, { seg: 1, res: 0.16 });
+  roundedBox(BODY, x, y + 0.014, z, w, 0.024, d, 0.008, { seg: 1, res: 0.45, uv: 0.28 });
+  box(LINER, x, y + 0.027, z, w - 0.018, 0.006, d - 0.018, { uv: 0.28 });
+  for (const sx of [-1, 1]) box(BODY, x + sx * (w / 2 - 0.009), y + 0.034, z, 0.009, 0.014, d - 0.018);
+  for (const sz of [-1, 1]) box(BODY, x, y + 0.034, z + sz * (d / 2 - 0.009), w - 0.018, 0.014, 0.009);
   if (divisions) {
-    roundedBox(accentMaterial, x, y + 0.035, z, 0.009, 0.011, d - 0.028, 0.002, { seg: 1, res: 0.16 });
-    roundedBox(accentMaterial, x + w * 0.18, y + 0.035, z, 0.009, 0.011, d - 0.028, 0.002, { seg: 1, res: 0.16 });
+    box(accentMaterial, x, y + 0.035, z, 0.009, 0.011, d - 0.028);
+    box(accentMaterial, x + w * 0.18, y + 0.035, z, 0.009, 0.011, d - 0.028);
   }
 }
 
@@ -146,12 +146,12 @@ async function makeReturn(row) {
   const sideT = Math.max(0.03, Math.min(0.04, W * 0.03));
   const topT = 0.09, bodyTop = H - topT, bodyBottom = 0.026, bodyHeight = bodyTop - bodyBottom;
   const insideW = W - 2 * sideT, insideD = D - 0.045;
-  const boxOpt = { seg: 1, res: 0.20, uv: 0.52 };
+  const boxOpt = { seg: 1, res: 0.5, uv: 0.52 };
 
   // Original warm wood carcass: two cheeks and a closed rear, with all working openings toward +z.
   for (const sx of [-1, 1]) roundedBox(WOOD, sx * (W / 2 - sideT / 2), (bodyBottom + bodyTop) / 2, 0, sideT, bodyHeight, D - 0.024, 0.009, boxOpt);
   roundedBox(WOOD, 0, (bodyBottom + bodyTop) / 2, -D / 2 + 0.024, insideW, bodyHeight, 0.036, 0.006, boxOpt);
-  roundedBox(IVORY, 0, H - topT / 2, 0, W, topT, D, 0.024, { seg: 2, res: 0.18, uv: 0.65 });
+  roundedBox(IVORY, 0, H - topT / 2, 0, W, topT, D, 0.024, { seg: 2, res: 0.48, uv: 0.65 });
 
   const shelves = [0.05, 0.405, 0.755];
   const shelfT = 0.04;

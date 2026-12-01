@@ -104,7 +104,7 @@ function pickupShelf({ w: W, d: D, h: H }, look) {
 
     // Keep the wide variants airy like the originals: every cubby still has a number tag,
     // while a curated handful carries the heavier takeaway display pieces.
-    const decorate = n === 3 ? (r * n + c) % 2 === 0 : n === 4 ? (r * n + c) % 4 === 0 : true;
+    const decorate = n === 3 ? (r * n + c) % 3 === 0 : n === 4 ? (r * n + c) % 4 === 0 : true;
     if (!decorate) continue;
 
     const style = (r + c) % 4;

@@ -1,5 +1,6 @@
 import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { PALETTE, WOODS, woodTexture, paintTexture, metalTexture, drawing } from '../../style.mjs';
+import sharp from 'sharp';
 
 export const M = { WOOD: 0, IVORY: 1, DOOR: 2, METAL: 3, RUBBER: 4, INSET: 5, PRINT: 6, PAPER: 7 };
 export const small = { seg: 1, res: 5, uv: 0.7 };
@@ -14,6 +15,10 @@ const srgb = rgb => rgb.map(v => {
 });
 const rgba = rgb => [...rgb.map(v => v / 255), 1];
 const labels = ['음료 코너', '컵 · 받침', '차 · 티백', '냅킨', '설탕 · 스틱', '깨끗이 사용해요', '비품 보관', '이동 전 잠금', '정리함', '01', '02', '03', '04', '05', '따뜻한 차', '사용 후 정리'];
+async function quietPaint(rgb, seed) {
+  const base = srgb(rgb), t = await paintTexture(base, { seed, size: 128, chips: 1 });
+  return { mime: 'image/jpeg', data: await sharp(t.data).linear([0.3, 0.3, 0.3], base.map(v => v * 0.7)).jpeg({ quality: 90 }).toBuffer() };
+}
 export async function finishes(source) {
   const tiles = labels.map((text, i) => {
     const x = (i % 2) * 256, y = Math.floor(i / 2) * 64;
@@ -31,9 +36,9 @@ export async function finishes(source) {
       { name: 'Napkin and cup ceramic', color: rgba(PALETTE.ivory) },
     ],
     textures: [
-      await woodTexture({ base: srgb(source.wood), grain: WOODS.oak.grain * 0.7 }, { seed: 80, size: 128, marks: false }),
-      await paintTexture(srgb(source.ivory), { seed: 81, size: 128, chips: 1 }),
-      await paintTexture(srgb(source.door), { seed: 82, size: 128, chips: 1 }),
+      await woodTexture({ base: srgb(source.wood), grain: WOODS.oak.grain * 0.3 }, { seed: 80, size: 128, marks: false }),
+      await quietPaint(source.ivory, 81),
+      await quietPaint(source.door, 82),
       await metalTexture(srgb(source.metal), { seed: 83, size: 64 }),
       await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${tiles}</svg>`, 512, 512),
     ],
@@ -49,11 +54,23 @@ export function print(tile, x, y, z, w, h, facing = '+z') {
   return p;
 }
 export function screw(x, y, z, facing = '+z', radius = 0.005) {
-  cylinder(M.METAL, x, y, z, radius, 0.002, { axis: facing.endsWith('x') ? 'x' : 'z', seg: 8, res: 5 });
-  if (facing === '+z') {
-    const p = decal(M.RUBBER, x, y, z + 0.0011, radius * 1.15, 0.0014, facing);
-    return p;
+  // Tiny fasteners need only the visible round cap, plus a sharply legible slot.
+  const frames = { '+z': [[1,0,0],[0,1,0],[0,0,1]], '-z': [[-1,0,0],[0,1,0],[0,0,-1]], '+x': [[0,0,-1],[0,1,0],[1,0,0]], '-x': [[0,0,1],[0,1,0],[-1,0,0]] };
+  const [r, u, n] = frames[facing], c = [x,y,z];
+  const positions = [...c], normals = [...n], uvs = [0.5,0.5], indices = [];
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+    positions.push(...c.map((v,k) => v + radius * (r[k] * ca + u[k] * sa)));
+    normals.push(...n); uvs.push(0.5 + ca * 0.5, 0.5 + sa * 0.5);
+    indices.push(0, i + 1, (i + 1) % 8 + 1);
   }
+  allParts().push({ material: M.METAL, positions, normals, uvs, indices, decal: true, box: { min: c.map(v => v - radius), max: c.map(v => v + radius) } });
+  const at = c.map((v,k) => v + n[k] * 0.0002);
+  decal(M.RUBBER, ...at, radius * 1.2, radius * 0.23, facing);
+}
+export function keyLock(x, y, z) {
+  screw(x, y, z, '+z', 0.009);
+  decal(M.RUBBER, x, y - 0.002, z + 0.0003, 0.0024, 0.008, '+z');
 }
 export function pull(x, y, face, front, len = 0.15, width = 0.016) {
   const reach = front - face;
