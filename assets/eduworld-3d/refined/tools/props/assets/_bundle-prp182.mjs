@@ -202,7 +202,7 @@ function addCargoSides(W, D, top, start, end, version, camper, Mx, labelIndex) {
     for (const z of [-0.25, 0.30]) rb(Mx.steel, s * (W / 2 - 0.075), 0.30, z, 0.09, 0.018, 0.012, 0.004, { res: 0.25 });
 
     // A small paper fleet/usage badge is a texture decal rather than a new paint colour.
-    decal(labelMat, s * (W / 2 + 0.001), 0.94, Math.min(end - 0.22, 0.78), 0.24, 0.12, s > 0 ? '+x' : '-x');
+    decal(labelMat, s * (W / 2), 0.94, Math.min(end - 0.22, 0.78), 0.24, 0.12, s > 0 ? '+x' : '-x');
   }
 }
 
