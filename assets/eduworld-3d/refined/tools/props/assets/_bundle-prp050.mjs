@@ -109,14 +109,14 @@ function magazines({ w: W, d: D, h: H }, variant) {
   const tiers = variant === '003' ? 4 : variant === '002' ? 3 : 2;
   const side = .025, inner = W - side * 2;
   for (const sx of [-1, 1]) {
-    soft(M.wood, sx * (W / 2 - side / 2), (H + .012) / 2, 0, side, H - .012, D, .005, { res: .36 });
+    soft(M.wood, sx * (W / 2 - side / 2), (H + .012) / 2, 0, side, H - .012, D - .004, .005, { res: .36 });
     // A contrasting narrow edge band protects the two front uprights.
     soft(M.paint, sx * (W / 2 - .014), H / 2, D / 2 - .0035, .012, H - .038, .006, .002);
-    for (const y of [.10, H - .093]) screw(sx * (W / 2 - .014), y, D / 2 - .0009, '+z', .0045);
+    for (const y of [.10, H - .093]) screw(sx * (W / 2 - .014), y, D / 2 - .0016, '+z', .0045);
   }
-  soft(M.wood, 0, H / 2, -D / 2 + .009, inner, H - .035, .018, .003, { res: .4 });
+  soft(M.wood, 0, H / 2, -D / 2 + .011, inner, H - .035, .018, .003, { res: .4 });
   soft(M.wood, 0, .0285, 0, W, .033, D, .006, { res: .4 });
-  soft(M.wood, 0, H - .0225, 0, W, .045, D, .007, { res: .4 });
+  soft(M.wood, 0, H - .0225, 0, W, .045, D - .004, .007, { res: .4 });
   for (let i = 1; i < tiers; i++) {
     soft(M.wood, 0, .0225 + i * (H - .045) / tiers, 0, inner, .045, D - .008, .004, { res: .4 });
   }
@@ -130,7 +130,7 @@ function magazines({ w: W, d: D, h: H }, variant) {
     soft(M.paint, 0, lipY, D / 2 - .014, inner, .080, .024, .006, { res: .5 });
     box(M.metal, 0, lipY + .036, D / 2 - .014, inner - .025, .004, .025);
     print('label', [3, 4, 5, 2][j], 0, lipY, D / 2 - .0016, .205, .044);
-    for (const sx of [-1, 1]) screw(sx * (inner / 2 - .025), lipY, D / 2 - .0009, '+z', .0045);
+    for (const sx of [-1, 1]) screw(sx * (inner / 2 - .025), lipY, D / 2 - .0016, '+z', .0045);
     for (let i = 0; i < 3; i++) {
       const x = (i - 1) * inner * .29;
       magazine(x, y, 0, inner * [.205, .218, .198][i], Math.min(.232 + (i % 2) * .014, D * .75),
@@ -139,7 +139,7 @@ function magazines({ w: W, d: D, h: H }, variant) {
   }
   // Small assembly details on the back are finished too.
   for (const sx of [-1, 1]) for (const y of [.085, H - .080]) {
-    screw(sx * (W / 2 - .055), y, -D / 2 + .0009, '-z', .0045);
+    screw(sx * (W / 2 - .055), y, -D / 2 + .0016, '-z', .0045);
   }
   print('label', 6, W * .29, .105, -D / 2 - .0004 + .001, .16, .040, '-z');
   print('label', 2, 0, H - .0225, D / 2 - .0006, .27, .032);
