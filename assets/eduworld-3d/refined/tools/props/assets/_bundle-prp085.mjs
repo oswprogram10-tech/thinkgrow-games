@@ -103,6 +103,9 @@ export default async function make(row) {
   const pullFront = (island ? 0.468 : 0.194) * ds;
   carcass(bodyW, bodyD, bodyZ, look.doors, back);
   doors({ W: bodyW, count: look.doors, scaleX: xs, frontZ: doorFront, outerZ: pullFront, island });
+  // A discreet stock-and-care marker on the right gable uses the same warm
+  // paper and cabinet colour code as the maker's mark, without changing shape.
+  sticker(M.PAPER, 'maker', bodyW / 2, 0.615, bodyZ, 0.12, 0.034, '+x');
   if (island) {
     counterTop(W, D, H);
     teaTowel(bodyW, ds);

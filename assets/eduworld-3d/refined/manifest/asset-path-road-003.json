@@ -1,0 +1,8 @@
+{
+ "model:ew3d-path-road-003": {
+  "file": "ew3d-path-road-003-v1.glb",
+  "refines": "8980985b26fbbd615bd396617c835a4f60a0929a6cb381d7beb022921d1b08db",
+  "role": "prop",
+  "path": "assets/library/path-modules/ew3d-path-road-003-v1.glb"
+ }
+}

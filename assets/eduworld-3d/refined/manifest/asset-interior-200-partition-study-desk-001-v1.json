@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-partition-study-desk-001-v1": {
+  "file": "ew3d-interior-200-partition-study-desk-001-v1.glb",
+  "refines": "76d2aa915ee150aff09306d2d5971fb22572e4cc94aaacee08d3f30ab2466403",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/080-partition-study-desk/ew3d-interior-200-partition-study-desk-001-v1.glb"
+ }
+}
