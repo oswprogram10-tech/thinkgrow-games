@@ -18,13 +18,13 @@ const profileFor = (row, variant) => {
   return source.map(([y, r]) => ({ y: y * H, r: r * 2 }));
 };
 
-const addMesh = (material, positions, normals, uvs, indices) => {
+const addMesh = (material, positions, normals, uvs, indices, overlay = false) => {
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < positions.length; i += 3) for (let k = 0; k < 3; k++) {
     min[k] = Math.min(min[k], positions[i + k]);
     max[k] = Math.max(max[k], positions[i + k]);
   }
-  const part = { material, positions, normals, uvs, indices, box: { min, max } };
+  const part = { material, positions, normals, uvs, indices, box: { min, max }, ...(overlay ? { decal: true } : {}) };
   allParts().push(part);
   return part;
 };
@@ -103,7 +103,7 @@ function ribbonPaths(material, paths, width, row) {
       indices.push(a, b, c, a, c, d);
     }
   }
-  if (positions.length) addMesh(material, positions, normals, uvs, indices);
+  if (positions.length) addMesh(material, positions, normals, uvs, indices, true);
 }
 
 function seamDetails(row, profile, variant) {
@@ -176,5 +176,5 @@ export async function makeBeanbag(row) {
     { name: 'Brushed zipper pull', color: [184 / 255, 177 / 255, 160 / 255, 1] },
     { name: 'Korean washable care tag', color: [1, 1, 1, 1], texture: 1 },
   ];
-  return { materials, textures };
+  return { materials, textures, bake: { far: .12, strength: .22 } };
 }
