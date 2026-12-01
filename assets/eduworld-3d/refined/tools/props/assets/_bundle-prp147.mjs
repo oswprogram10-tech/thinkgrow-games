@@ -310,6 +310,8 @@ export default async function make(row) {
   const semitrailer = row.short.includes('tractor-semitrailer');
   if (!semitrailer && !row.short.includes('refrigerated-truck')) throw new Error(`Not part of truck bundle prp147: ${row.short}`);
   const details = semitrailer ? semitrailerModel(row, modelVariant) : refrigeratedTruck(row, modelVariant);
+  // Keep the catalog's original vehicle layout: rear doors face the +z display side, cab faces -z.
+  for (const part of allParts()) transform(part, { rotY: 180 });
   fitCatalog(row);
   return {
     materials: [

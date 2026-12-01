@@ -137,6 +137,9 @@ function cab(row, source, g) {
     stamp('rib', side * 0.567, 0.432, g.cabCenter + 0.12, 0.070, 0.27, 'up');
     stamp('safety', side * 0.576, 0.541, g.cabCenter + 0.10, 0.27, 0.067, facing);
   }
+  // Recessed fuel filler with a short slot, below the painted driver's door.
+  cyl(M.steel, -0.579, 0.642, g.cabFront + 0.14, 0.031, 0.007, 'x', { seg: 8 });
+  slab(M.trim, -0.584, 0.642, g.cabFront + 0.14, 0.003, 0.006, 0.030);
   // Two wipers lie on the sloping glass, with no artificial centre pillar.
   for (const x of [-0.22, 0.22]) {
     line(M.trim, [x - 0.075, low + 0.025, frontZ(low + 0.025) - 0.018], [x + 0.075, low + 0.067, frontZ(low + 0.067) - 0.018], 0.011);
@@ -191,6 +194,7 @@ function flatbed(row, source, g) {
   stamp('load', 0, 0.650, g.bedRear + 0.021, 0.40, 0.125);
   for (const x of [-0.39, 0.39]) {
     round(M.steel, x, 0.509, g.bedRear + 0.030, 0.13, 0.035, 0.023, 0.010);
+    cyl(M.steel, x, 0.510, g.bedRear + 0.046, 0.014, 0.16, 'x', { seg: 8 });
     stamp('latch', x, 0.744, g.bedRear + 0.021, 0.12, 0.037);
   }
   for (let k = 0; k < source.variant; k++) {
@@ -200,6 +204,11 @@ function flatbed(row, source, g) {
   // Fine board joints and fastening heads read as a real wooden load floor.
   for (const x of [-0.35, -0.117, 0.117, 0.35]) decal(M.chassis, x, 0.5045, g.bedCenter, 0.002, len - 0.06, 'up');
   for (const x of [-0.46, 0.46]) for (const z of [g.bedFront + 0.16, g.bedRear - 0.16]) decal(M.steel, x, 0.5055, z, 0.018, 0.018, 'up');
+  // A thin end strip and amber marker lenses finish the existing drop sides.
+  slab(M.wood, 0, 0.501, g.bedFront + 0.018, 1.06, 0.018, 0.026);
+  for (const side of [-1, 1]) {
+    decal(M.head, side * 0.576, 0.557, g.bedRear - 0.16, 0.054, 0.022, side > 0 ? '+x' : '-x');
+  }
 }
 
 function tanker(row, source, g) {
@@ -210,10 +219,18 @@ function tanker(row, source, g) {
   for (let k = 0; k <= source.variant; k++) {
     const z = front + 0.377 + (g.tankLength - 0.754) * k / source.variant;
     round(M.steel, 0, 0.5387, z, 0.75, 0.22, 0.10, 0.020);
-    cyl(M.ivory, 0, row.h - 0.045, z, 0.13, 0.09, 'y', { seg: 12, bevel: 0.009 });
+    cyl(M.ivory, 0, row.h - 0.047, z, 0.13, 0.09, 'y', { seg: 12, bevel: 0.009 });
     // Ivory caps, their small hinge tabs, and ivory folding grips stay ivory.
     slab(M.ivory, 0.117, row.h - 0.045, z, 0.035, 0.025, 0.07);
-    round(M.ivory, 0, row.h - 0.013, z, 0.085, 0.020, 0.023, 0.008);
+    // Low arch handle and six tiny fasteners, all within the original lid height.
+    for (const x of [-0.033, 0.033]) slab(M.ivory, x, row.h - 0.011, z, 0.013, 0.016, 0.022);
+    slab(M.ivory, 0, row.h - 0.006, z, 0.079, 0.010, 0.022);
+    for (let j = 0; j < 6; j++) {
+      const a = Math.PI * j / 3, bx = Math.cos(a) * 0.095, bz = z + Math.sin(a) * 0.095;
+      // Two-millimetre raised screw heads define the catalog height exactly.
+      const head = decal(M.steel, bx, row.h, bz, 0.011, 0.011, 'up');
+      head.decal = false;
+    }
   }
   for (const side of [-1, 1]) {
     const facing = side > 0 ? '+x' : '-x';
@@ -223,7 +240,9 @@ function tanker(row, source, g) {
     cyl(M.steel, side * 0.39, 0.573, z, 0.030, 0.30, 'x', { seg: 8 });
     cyl(M.steel, side * 0.539, 0.573, z, 0.054, 0.044, 'x', { seg: 10 });
     cyl(M.ivory, side * 0.567, 0.573, z, 0.041, 0.019, 'x', { seg: 8 });
-    cyl(M.tail, side * 0.43, 0.636, z, 0.056, 0.015, 'y', { seg: 10 });
+    loop(M.tail, side * 0.43, 0.636, z, 0.047, 0.008, 'y', 12);
+    slab(M.tail, side * 0.43, 0.636, z, 0.087, 0.010, 0.009);
+    slab(M.tail, side * 0.43, 0.636, z, 0.009, 0.010, 0.087);
     stamp('valve', side * 0.45, 0.600, g.tankCenter, 0.33, 0.103, facing);
   }
   // Rear service gauge and serial plate; original tank ends remain painted.

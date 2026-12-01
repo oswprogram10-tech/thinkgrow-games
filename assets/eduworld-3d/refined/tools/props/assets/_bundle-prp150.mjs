@@ -143,10 +143,13 @@ export default async function make(row) {
   const IVORY = indices.get(key(cs.find(c => c.color[0] > .85 && c.color[0] < .86).color));
   const ATLAS = materials.push({ name: 'Shared Korean service labels and hardware', texture: 2 }) - 1;
   const DARK = materials.push({ name: 'Matte rubber seals', color: [...PALETTE.charcoal.map(x => x / 255 * .5), 1] }) - 1;
+  const JOINT = materials.push({ name: 'Warm recessed wood joints', color: [...(wood ? wood.color.map(x => x * .61) : PALETTE.charcoal.map(x => x / 255)), 1] }) - 1;
   const partsByComponent = new Map();
   for (const c of cs) {
     const part = softened(c, indices.get(key(c.color))); partsByComponent.set(c, part);
     if (wood && key(c.color) === key(wood.color)) part.uvs = part.positions.flatMap((_, i) => i % 3 ? [] : [part.positions[i + 2] / 1.4, part.positions[i] / 1.4]);
+    // Original cargo and ivory cap are coplanar: separate only the cap surface.
+    if (!tow && indices.get(key(c.color)) === IVORY && c.center[1] > 1.65 && c.size[0] > 1) transform(part, { move: [0, .0025, 0] });
   }
   function sticker(tile, x, y, z, w, h, face) {
     const p = decal(ATLAS, x, y, z, w, h, face), col = tile % 4, r = Math.floor(tile / 4), pad = .004;
@@ -155,6 +158,17 @@ export default async function make(row) {
   const rb = (m, x, y, z, w, h, d, r = .008) => roundedBox(m, x, y, z, w, h, d, r, Q);
   const bx = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d);
   const bolt = (x, y, z, axis = 'x', radius = .012) => cylinder(METAL, x, y, z, radius, .007, { axis, seg: 6, res: 20 });
+  function tieRing(x, y, z) {
+    const positions = [], normals = [], uvs = [], indices = [], count = 10, radius = .025, wire = .005;
+    for (let i = 0; i < count; i++) for (let k = 0; k < 4; k++) {
+      const a = i / count * Math.PI * 2, b = k / 4 * Math.PI * 2, r = radius + Math.cos(b) * wire;
+      positions.push(x + Math.cos(a) * r, y + Math.sin(a) * r, z + Math.sin(b) * wire);
+      normals.push(Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)); uvs.push(i / count, k / 4);
+      const j = i * 4 + k, next = (i + 1) % count * 4 + k, j1 = i * 4 + (k + 1) % 4, n1 = (i + 1) % count * 4 + (k + 1) % 4;
+      indices.push(j, next, n1, j, n1, j1);
+    }
+    allParts().push({ material: METAL, positions, normals, uvs, indices, box: bounds(positions) });
+  }
   const cab = cs.find(c => c.primitive === 0 && c.ids.length === 36 && c.size[1] > .6 && c.min[2] < 0), lower = body;
   const frontZ = Math.min(...cs.map(c => c.min[2]));
   sticker(5, 0, lower.center[1] + .01, lower.min[2] - .001, .42, .095, '-z');
@@ -186,13 +200,17 @@ export default async function make(row) {
   if (tow) {
     const bed = wood, by = bed.max[1], z0 = bed.min[2], z1 = bed.max[2], length = bed.size[2];
     // Plank seams, edge protectors, and recessed deck fasteners.
-    for (const x of [-.39, -.195, 0, .195, .39]) bx(IVORY, x, by + .001, bed.center[2], .005, .002, length - .05);
+    for (const x of [-.39, -.195, 0, .195, .39]) bx(JOINT, x, by + .001, bed.center[2], .003, .002, length - .05);
     for (const s of [-1, 1]) {
       rb(METAL, s * .575, by + .009, bed.center[2], .018, .025, length - .018, .004);
       for (const z of [z0 + .12, z1 - .15]) {
         rb(METAL, s * .47, by + .006, z, .09, .012, .09, .005);
         sticker(12, s * .47, by + .0125, z, .049, .049, 'up');
+        tieRing(s * .47, by + .036, z);
       }
+      // A pair of small rubber wheel chocks stows within the flatbed outline.
+      rb(RUBBER, s * .365, by + .031, z1 - .31, .082, .062, .13, .014);
+      sticker(7, s * .365, by + .0625, z1 - .31, .066, .098, 'up');
     }
     // A compact electric winch with end cheeks, cable windings and controls.
     const wz = z0 + .37;
@@ -208,9 +226,14 @@ export default async function make(row) {
         transform(p, { rotX: 8, about: [s * .071, yy, zz] });
       }
     }
-    for (const s of [-1, 1]) { bolt(s * .097, 1.412, tow ? .342 : 0, 'x', .031); sticker(0, s * (cab.size[0] / 2 + .007), lower.center[1] + .035, cab.center[2] + .04, .28, .17, s > 0 ? '+x' : '-x'); }
+    for (const s of [-1, 1]) { bolt(s * .097, 1.412, .342, 'x', .031); sticker(0, s * (lower.size[0] / 2 + .002), lower.center[1] + .035, cab.center[2] + .04, .28, .17, s > 0 ? '+x' : '-x'); }
     // Rubber-capped towing stabilisers and a secure, labelled equipment locker.
     for (const s of [-1, 1]) rb(DARK, s * .43, .455, .36, .095, .034, .095, .009);
+    const hook = cs.filter(c => c.primitive === 1 && c.center[2] > z1 && c.ids.length > 100).sort((a, b) => b.max[2] - a.max[2])[0];
+    if (hook) {
+      const latch = rb(METAL, .005, hook.min[1] + .12, hook.max[2] - .075, .014, .10, .012, .004);
+      transform(latch, { rotX: -20, about: [.005, hook.min[1] + .12, hook.max[2] - .075] });
+    }
     rb(BODY, .33, by + .083, z0 + .31, .25, .166, .34, .012);
     sticker(10, .457, by + .09, z0 + .31, .23, .12, '+x');
     rb(METAL, .462, by + .092, z0 + .30, .015, .025, .09, .004);
@@ -220,6 +243,7 @@ export default async function make(row) {
     }
   } else {
     const cargo = cs.find(c => c.primitive === 0 && key(c.color) === key(body.color) && c.size[1] > 1), rear = cargo.max[2] + .022;
+    const AMBER = indices.get(key(cs.find(c => c.primitive === 2 && c.color[0] > .99 && c.color[1] < .9).color));
     for (const s of [-1, 1]) {
       sticker(1, s * .571, .965, .56, .42, .26, s > 0 ? '+x' : '-x');
       sticker(9, s * .571, .965, cargo.max[2] - .23, .29, .25, s > 0 ? '+x' : '-x');
@@ -231,6 +255,9 @@ export default async function make(row) {
       rb(IVORY, s * .245, 1.04, rear + .01, .10, .058, .022, .007);
       rb(METAL, s * .245, 1.04, rear + .026, .071, .014, .012, .004);
       rb(DARK, s * .22, 1.761, -.35, .078, .052, .09, .008);
+      sticker(7, s * .39, .684, rear + .001, .15, .038, '+z');
+      rb(AMBER, s * .574, .703, cargo.max[2] - .11, .015, .033, .068, .005);
+      for (const y of [.96, 1.13]) rb(METAL, s * .242, y, rear + .012, .055, .022, .018, .005);
     }
     sticker(11, 0, 1.36, rear + .001, .28, .21, '+z');
     // Clear lens ribs on the red/blue light bar, and roof inspection ventilator.
@@ -247,6 +274,14 @@ export default async function make(row) {
       const n = unit(p.normals.slice(i, i + 3).map((v, k) => v / scale[k])); for (let k = 0; k < 3; k++) p.normals[i + k] = n[k];
     }
     p.box = bounds(p.positions);
+  }
+  // A slanted cab cannot occlude as its full rectangular AABB: that would
+  // engulf the windshield. Use its enclosed roof-width core for the AO rays.
+  const cabPart = partsByComponent.get(cab), topCorners = cab.ids.map(i => cab.P[i]).filter(p => Math.abs(p[1] - cab.max[1]) < .0001);
+  if (cabPart && topCorners.length) {
+    const zmin = Math.min(...topCorners.map(p => p[2])), zmax = Math.max(...topCorners.map(p => p[2]));
+    cabPart.box.min[2] = (zmin - (bb.max[2] + bb.min[2]) / 2) * scale[2];
+    cabPart.box.max[2] = (zmax - (bb.max[2] + bb.min[2]) / 2) * scale[2];
   }
   return { materials, textures, bake: { strength: .28, far: .21 } };
 }

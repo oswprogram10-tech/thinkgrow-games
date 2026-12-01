@@ -3,7 +3,7 @@
 import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
 
-const M = { body: 0, cream: 1, frame: 2, tyre: 3, rim: 4, glass: 5, dark: 6, red: 7, blue: 8, lamp: 9, print: 10 };
+const M = { body: 0, cream: 1, frame: 2, tyre: 3, rim: 4, glass: 5, dark: 6, red: 7, blue: 8, lamp: 9, print: 10, printBody: 11 };
 const rgb = c => [...c.map(v => v / 255), 1];
 const COLOR = {
   body: { '001': [171, 95, 90], '002': [170, 125, 90], '003': [166, 109, 134] },
@@ -67,9 +67,9 @@ const PATCH = {
 };
 
 async function labelsTexture() {
-  const cell = (key, content) => {
+  const cell = (key, content, bg = '#fff1d1') => {
     const [x, y, w, h] = PATCH[key];
-    return `<g transform="translate(${x},${y})"><rect x="3" y="3" width="${w - 6}" height="${h - 6}" rx="14" fill="#fff1d1" stroke="#52636a" stroke-width="5"/>${content}</g>`;
+    return `<g transform="translate(${x},${y})"><rect x="3" y="3" width="${w - 6}" height="${h - 6}" rx="14" fill="${bg}" stroke="#52636a" stroke-width="5"/>${content}</g>`;
   };
   const label = (text, y = 76, size = 29, color = '#533f35') => `<text x="64" y="${y}" text-anchor="middle" font-family="WenQuanYi Zen Hei, sans-serif" font-size="${size}" font-weight="bold" fill="${color}">${text}</text>`;
   const patches = [
@@ -78,7 +78,7 @@ async function labelsTexture() {
     cell('pump', label('소방', 77, 34) + label('장비차', 105, 18)),
     cell('mark119', label('119', 88, 42, '#c1281e')),
     cell('safety', label('안전 점검', 79, 23) + label('천천히 · 조심조심', 103, 12)),
-    cell('hose', `<circle cx="64" cy="55" r="27" fill="none" stroke="#52636a" stroke-width="7"/><circle cx="64" cy="55" r="15" fill="none" stroke="#52636a" stroke-width="5"/>` + label('호스릴', 104, 20)),
+    cell('hose', `<circle cx="64" cy="58" r="48" fill="none" stroke="#52636a" stroke-width="9"/><circle cx="64" cy="58" r="37" fill="none" stroke="#533f35" stroke-width="7"/><circle cx="64" cy="58" r="26" fill="none" stroke="#52636a" stroke-width="7"/><circle cx="64" cy="58" r="14" fill="none" stroke="#533f35" stroke-width="6"/><path d="M64 43V23M77 58H96M64 73V93M51 58H32" stroke="#52636a" stroke-width="5"/><circle cx="64" cy="58" r="6" fill="#fff1d1"/>`, '#ffffff'),
     cell('inspection', label('장비 확인', 77, 22) + label('출동 준비 완료', 104, 14)),
     cell('badge', `<path d="M64 18L100 32V62C100 83 83 100 64 111C45 100 28 83 28 62V32Z" fill="#c1281e" stroke="#52636a" stroke-width="5"/>` + `<text x="64" y="69" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="20" font-weight="bold" fill="#fff1d1">소방</text>`),
     cell('stripe', `<path d="M-30 64L34 0M20 64L84 0M70 64L134 0M120 64L184 0M170 64L234 0M220 64L284 0" stroke="#c1281e" stroke-width="22"/><path d="M-5 64L59 0M45 64L109 0M95 64L159 0M145 64L209 0M195 64L259 0" stroke="#fff1d1" stroke-width="9"/>`),
@@ -87,8 +87,8 @@ async function labelsTexture() {
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="320"><rect width="512" height="320" fill="#fff1d1"/>${patches}</svg>`, 512, 320);
 }
 
-function stamp(key, x, y, z, w, h, facing = '+z') {
-  const p = decal(M.print, x, y, z, w, h, facing), [u, v, sw, sh] = PATCH[key];
+function stamp(key, x, y, z, w, h, facing = '+z', bodyTint = false) {
+  const p = decal(bodyTint ? M.printBody : M.print, x, y, z, w, h, facing), [u, v, sw, sh] = PATCH[key];
   p.uvs = p.uvs.map((n, i) => (i % 2 ? v + 2 + n * (sh - 4) : u + 2 + n * (sw - 4)) / 512);
   return p;
 }
@@ -372,37 +372,35 @@ function roofRack(row, cargo, kind, code) {
 function hoseReel(row, cargo) {
   const z = cargo.start + cargo.depth * .57, y = 1.00;
   for (const side of [-1, 1]) {
-    // Body backing, broad cream flanges and three fine rubber hose coils.
-    const backingX = side * .642, faceX = side * .682, coilX = side * .710, hubX = side * .722;
-    c(M.dark, backingX, y, z, .274, .026, 'x', 20);
-    ringBand(M.cream, faceX, y, z, .278, .218, .065, 20);
-    ringBand(M.frame, side * .699, y, z, .208, .191, .022, 18);
-    for (const [outer, inner] of [[.181, .166], [.151, .136], [.121, .106]]) ringBand(M.tyre, coilX, y, z, outer, inner, .014, 18);
-    c(M.cream, hubX, y, z, .069, .026, 'x', 12);
-    c(M.frame, side * .737, y, z, .025, .012, 'x', 10);
+    // A raised ivory flange surrounds the side reel; its coiled hose and spoke
+    // pattern sit on an inset backing, preserving a readable open centre.
+    const backingX = side * .642, faceX = side * .682;
+    c(M.dark, backingX, y, z, .274, .026, 'x', 12);
+    ringBand(M.cream, faceX, y, z, .278, .218, .065, 14);
+    stamp('hose', side * .658, y, z, .42, .42, side > 0 ? '+x' : '-x', true);
+    c(M.cream, side * .704, y, z, .063, .020, 'x', 8);
+    c(M.frame, side * .719, y, z, .023, .012, 'x', 6);
     for (let i = 0; i < 4; i++) {
       const a = i * Math.PI / 2;
-      link(M.cream, [side * .713, y + Math.cos(a) * .067, z + Math.sin(a) * .067], [side * .713, y + Math.cos(a) * .182, z + Math.sin(a) * .182], .012, 7);
-    }
-    for (let i = 0; i < 8; i++) {
-      const a = i * Math.PI / 4;
-      c(M.lamp, side * .717, y + Math.cos(a) * .247, z + Math.sin(a) * .247, .012, .012, 'x', 6);
+      b(M.lamp, side * .716, y + Math.cos(a) * .246, z + Math.sin(a) * .246, .020, .020, .012, .005);
     }
     // Reinforced side feet and a clearly readable pump/pressure control panel.
     b(M.frame, side * .65, .70, z, .10, .08, .45, .018);
     const panelZ = cargo.end - .34;
-    b(M.frame, side * .66, .91, panelZ, .035, .30, .37, .022);
-    b(M.dark, side * .682, .94, panelZ, .018, .22, .29, .012);
-    for (const dz of [-.085, .085]) {
-      c(M.cream, side * .701, 1.00, panelZ + dz, .051, .022, 'x', 12);
-      c(M.red, side * .716, 1.00, panelZ + dz, .012, .013, 'x', 8);
+    if (side > 0) {
+      b(M.frame, side * .66, .91, panelZ, .035, .30, .37, .022);
+      b(M.dark, side * .682, .94, panelZ, .018, .22, .29, .012);
+      for (const dz of [-.085, .085]) {
+        b(M.cream, side * .701, 1.00, panelZ + dz, .022, .09, .09, .009);
+        b(M.red, side * .716, 1.00, panelZ + dz, .014, .026, .026, .006);
+      }
+      for (const yy of [.82, .88]) b(M.cream, side * .704, yy, panelZ, .015, .018, .22, .006);
+      stamp('pump', side * .704, .91, panelZ, .23, .12, '+x');
+      // A short hose lead runs from the reel to the pump's lower outlet.
+      link(M.tyre, [side * .73, .79, z + .12], [side * .73, .74, z + .25], .019, 8);
+      link(M.frame, [side * .74, .74, z + .25], [side * .74, .72, panelZ - .13], .013, 7);
+      b(M.cream, side * .727, .72, panelZ - .12, .06, .045, .045, .012);
     }
-    for (const yy of [.82, .88]) b(M.cream, side * .704, yy, panelZ, .015, .018, .22, .006);
-    stamp('pump', side * .704, .91, panelZ, .23, .12, side > 0 ? '+x' : '-x');
-    // A short hose lead runs from the reel to the pump's lower outlet.
-    link(M.tyre, [side * .73, .79, z + .12], [side * .73, .74, z + .25], .019, 8);
-    link(M.frame, [side * .74, .74, z + .25], [side * .74, .72, panelZ - .13], .013, 7);
-    c(M.cream, side * .727, .72, panelZ - .12, .035, .05, 'x', 10);
   }
 }
 
@@ -459,6 +457,7 @@ export default async function make(row) {
       { name: 'Blue emergency lens', color: rgb(COLOR.blue) },
       { name: 'Warm headlamp and small fasteners', color: rgb(COLOR.lamp) },
       { name: 'Shared Korean fire-service labels', texture: 0, color: [1, 1, 1, 1] },
+      { name: 'Body-toned hose-reel diagram', texture: 0, color: rgb(body) },
     ],
     textures: [await labelsTexture()],
   };

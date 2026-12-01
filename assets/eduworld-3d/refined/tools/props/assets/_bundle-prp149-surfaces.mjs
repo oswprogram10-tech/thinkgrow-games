@@ -1,5 +1,5 @@
 import { PALETTE as P, WOODS, paintTexture, metalTexture, woodTexture, drawing } from '../../style.mjs';
-import { linearToSrgb, srgbToLinear } from './_bundle-prp149-source.mjs';
+import { srgbToLinear } from './_bundle-prp149-source.mjs';
 
 export const M = { body: 0, tyre: 1, chassis: 2, steel: 3, ivory: 4, glass: 5, handle: 6, tail: 7, head: 8, trim: 9, wood: 10, print: 11 };
 
@@ -64,7 +64,7 @@ export async function surfaces(source) {
       material('Opaque original blue window glass', source.glass, 3),
       material('Original light ivory handles', source.handle, 1),
       material('Original warm red rear lenses', source.tail),
-      material('Original butter headlamps', source.head),
+      { name: 'Original butter headlamps', color: [...source.head, 1] },
       material('Original dark mirror supports / seals', source.trim),
       { name: 'Original warm tan deck wood grain', texture: 2 },
       { name: 'Shared Korean vehicle fittings atlas', texture: 4 },
