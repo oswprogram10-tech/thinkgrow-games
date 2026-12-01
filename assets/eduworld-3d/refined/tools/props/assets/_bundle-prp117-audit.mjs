@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
 export const ROOT = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
@@ -89,26 +90,39 @@ function instances(glb) {
 const round = a => a.map(v=>+v.toFixed(6));
 async function audit(original) {
   let failed=false;
+  let sharedTextureHashes=null;
   for(const row of rows()) {
     const file=original?`${ROOT}/refine/orig-bld/${row.short}.glb`:`${REFINED}/${path.basename(row.file)}`;
     const glb=readGlb(file), parts=instances(glb), min=[0,1,2].map(k=>Math.min(...parts.map(p=>p.min[k]))), max=[0,1,2].map(k=>Math.max(...parts.map(p=>p.max[k])));
     const points=glb.json.meshes.reduce((n,m)=>n+m.primitives.reduce((s,p)=>s+glb.json.accessors[p.attributes.POSITION].count,0),0);
     const size=[max[0]-min[0],max[2]-min[2],max[1]-min[1]], expected=[row.w,row.d,row.h];
     const valid=original||(points<=6000&&glb.buffer.length<=300000&&(glb.json.textures||[]).length<=6&&size.every((v,i)=>Math.abs(v-expected[i])<1e-6)&&Math.abs(min[1])<1e-6&&Math.abs(min[0]+max[0])<1e-6&&Math.abs(min[2]+max[2])<1e-6);
-    const images=[];
-    if(!original) for(const img of glb.json.images||[]) {const v=glb.json.bufferViews[img.bufferView];const m=await sharp(glb.bin.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength)).metadata();images.push([m.width,m.height]);if(m.width>512||m.height>512)failed=true;}
-    console.log(JSON.stringify({short:row.short,bytes:glb.buffer.length,KB:+(glb.buffer.length/1024).toFixed(2),points,textures:(glb.json.textures||[]).length,size:round(size),min:round(min),max:round(max),valid,images,...(original?{materials:glb.json.materials,colors:colorGroups(glb),components:components(glb),parts:parts.map(p=>({...p,min:round(p.min),max:round(p.max)}))}:{})}));
+    const images=[],textureHashes=[];
+    let originalColorsPreserved=true,identicalSharedTextures=true;
+    if(!original) {
+      for(const img of glb.json.images||[]) {
+        const v=glb.json.bufferViews[img.bufferView],bytes=glb.bin.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength),m=await sharp(bytes).metadata();
+        images.push([m.width,m.height]);textureHashes.push(createHash('sha256').update(bytes).digest('hex'));
+        if(m.width>512||m.height>512||m.hasAlpha)failed=true;
+      }
+      if(sharedTextureHashes===null)sharedTextureHashes=textureHashes;
+      identicalSharedTextures=JSON.stringify(sharedTextureHashes)===JSON.stringify(textureHashes);
+      const originalGlb=readGlb(`${ROOT}/refine/orig-bld/${row.short}.glb`),used=new Set(parts.map(p=>p.material));
+      originalColorsPreserved=colorGroups(originalGlb).every(g=>glb.json.materials.some((m,i)=>used.has(i)&&g.rgb.every((v,k)=>Math.abs(v-(m.pbrMetallicRoughness?.baseColorFactor?.[k]??1))<2e-6)));
+      if(!identicalSharedTextures||!originalColorsPreserved)failed=true;
+    }
+    console.log(JSON.stringify({short:row.short,bytes:glb.buffer.length,KB:+(glb.buffer.length/1024).toFixed(2),points,textures:(glb.json.textures||[]).length,size:round(size),min:round(min),max:round(max),valid,images,...(original?{materials:glb.json.materials,colors:colorGroups(glb),components:components(glb),parts:parts.map(p=>({...p,min:round(p.min),max:round(p.max)}))}:{originalColorsPreserved,identicalSharedTextures})}));
     if(!valid)failed=true;
   }
   if(failed)process.exitCode=1;
 }
-function render() {
+function render(close=false,back=false) {
   const args=[`${ROOT}/refine/ev.cjs`,`${RUN}/cmp.png`];
   for(const row of rows()) {
-    args.push(`${row.name} 원본@2.4@0.21=orig-bld/${row.short}.glb`);
-    args.push(`${row.name} 개선@2.4@0.21=${REFINED}/${path.basename(row.file)}`);
+    args.push(`${row.name} 원본@${close?1.10:2.4}@0.21=orig-bld/${row.short}.glb`);
+    args.push(`${row.name} 개선@${close?1.10:2.4}@0.21=${REFINED}/${path.basename(row.file)}`);
   }
-  const result=spawnSync(process.execPath,args,{cwd:`${ROOT}/refine`,stdio:'inherit',env:{...process.env,VIEWS:JSON.stringify([['앞',0.55]])}});
+  const result=spawnSync(process.execPath,args,{cwd:`${ROOT}/refine`,stdio:'inherit',env:{...process.env,VIEWS:JSON.stringify(back?[['뒤',Math.PI+.7]]:[['앞',0.55]])}});
   if(result.status!==0)throw new Error(`Comparison renderer failed: ${result.status}`);
   console.log(`${RUN}/cmp.png`);
 }
@@ -116,5 +130,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)) {
   if(process.argv[2]==='originals')await audit(true);
   else if(process.argv[2]==='audit')await audit(false);
   else if(process.argv[2]==='render')render();
+  else if(process.argv[2]==='render-close')render(true);
+  else if(process.argv[2]==='render-back')render(true,true);
   else throw new Error('Use originals, audit, or render');
 }

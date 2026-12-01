@@ -95,23 +95,22 @@ function screwsOnTop(mat, x, y, z, radius = 0.008) {
 
 function placementRound() {
   // Original blue-grey square pad and teal target ring, both in their source colours.
-  for (const x of [-0.34, 0.34]) for (const z of [-0.34, 0.34]) rb(M.dark, x, 0.004, z, 0.055, 0.008, 0.055, 0.009);
-  rb(M.blueGrey, 0, 0.021, 0, 0.84, 0.026, 0.84, 0.025, { seg: 2, res: 0.23 });
-  torus(M.teal, 0, 0.036, 0, 0.113, 0.008, 'y', 40, 8);
+  rb(M.blueGrey, 0, 0.0125, 0, 0.84, 0.025, 0.84, 0.020, { seg: 2, res: 0.23 });
+  torus(M.teal, 0, 0.031, 0, 0.372, 0.013, 'y', 48, 8);
   // Alignment marks, fixing screws, an edge index and short printed instructions.
   for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4, r0 = 0.135, r1 = 0.153;
-    link(M.steel, [r0 * Math.cos(a), 0.0342, r0 * Math.sin(a)], [r1 * Math.cos(a), 0.0342, r1 * Math.sin(a)], 0.0021, 6);
+    const a = i * Math.PI / 4, r0 = 0.333, r1 = 0.354;
+    link(M.steel, [r0 * Math.cos(a), 0.0258, r0 * Math.sin(a)], [r1 * Math.cos(a), 0.0258, r1 * Math.sin(a)], 0.0021, 6);
   }
-  for (const x of [-0.36, 0.36]) for (const z of [-0.36, 0.36]) screwsOnTop(M.steel, x, 0.035, z, 0.009);
-  rb(M.blueGrey, 0, 0.020, 0.417, 0.27, 0.019, 0.006, 0.002);
-  stamp('place', 0, 0.020, 0.420, 0.245, 0.017, '+z');
+  for (const x of [-0.36, 0.36]) for (const z of [-0.36, 0.36]) screwsOnTop(M.steel, x, 0.0255, z, 0.009);
+  rb(M.blueGrey, 0, 0.0125, 0.417, 0.27, 0.018, 0.006, 0.002);
+  stamp('place', 0, 0.0125, 0.420, 0.245, 0.014, '+z');
   // A subtle crosshair stays inside the original open target.
-  link(M.teal, [-0.056, 0.034, 0], [-0.020, 0.034, 0], 0.0015, 6);
-  link(M.teal, [0.020, 0.034, 0], [0.056, 0.034, 0], 0.0015, 6);
-  link(M.teal, [0, 0.034, -0.056], [0, 0.034, -0.020], 0.0015, 6);
-  link(M.teal, [0, 0.034, 0.020], [0, 0.034, 0.056], 0.0015, 6);
-  cyl(M.gold, 0, 0.034, 0, 0.009, 0.001, 'y', { seg: 8, res: 0.01 });
+  link(M.teal, [-0.056, 0.0258, 0], [-0.020, 0.0258, 0], 0.0015, 6);
+  link(M.teal, [0.020, 0.0258, 0], [0.056, 0.0258, 0], 0.0015, 6);
+  link(M.teal, [0, 0.0258, -0.056], [0, 0.0258, -0.020], 0.0015, 6);
+  link(M.teal, [0, 0.0258, 0.020], [0, 0.0258, 0.056], 0.0015, 6);
+  cyl(M.gold, 0, 0.0256, 0, 0.009, 0.001, 'y', { seg: 8, res: 0.01 });
 }
 
 function placementSort() {
@@ -120,7 +119,7 @@ function placementSort() {
   const centers = [-0.55, 0, 0.55];
   for (let i = 0; i < centers.length; i++) {
     const x = centers[i];
-    rb(M.green, x, 0.056, 0, 0.45, 0.012, 0.50, 0.012, { seg: 2, res: 0.18 });
+    rb(M.green, x, 0.056, 0, 0.47, 0.012, 0.50, 0.012, { seg: 2, res: 0.18 });
     // Flush printed prompts, two fine corner marks, and a raised locator dot keep each tray legible.
     stamp('sort', x, 0.06201, -0.154, 0.175, 0.050, 'up');
     for (const sx of [-1, 1]) link(M.ivory, [x + sx * 0.175, 0.0614, 0.155], [x + sx * 0.175, 0.0614, 0.180], 0.0015, 6);
@@ -134,10 +133,10 @@ function placementSort() {
 
 function placementAssembly() {
   rb(M.blueGrey, 0, 0.015, 0, 1.10, 0.030, 1.10, 0.028, { seg: 2, res: 0.22 });
-  const offsets = [-0.215, 0.215];
+  const offsets = [-0.25, 0.25];
   let index = 0;
   for (const x of offsets) for (const z of offsets) {
-    rb(M.ivory, x, 0.0675, z, 0.38, 0.075, 0.38, 0.024, { seg: 2, res: 0.16 });
+    rb(M.ivory, x, 0.0675, z, 0.39, 0.075, 0.39, 0.024, { seg: 2, res: 0.16 });
     stamp('assembly', x, 0.10501, z, 0.16, 0.107, 'up');
     // Fine locating studs sit just inside each tile's footprint.
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -197,20 +196,20 @@ function extrudedBlade(mat, outline, z0, z1) {
 
 function handShovel() {
   // Tapered slate blade, long brown shaft and the original small loop grip.
-  extrudedBlade(M.slate, [[-0.065, 0], [0.065, 0], [0.090, 0.042], [0.047, 0.151], [-0.047, 0.151], [-0.090, 0.042]], -0.025, 0.025);
-  cyl(M.wood, 0, 0.423, 0, 0.014, 0.55, 'y', { seg: 12, bevel: 0.002, res: 0.35 });
-  torus(M.wood, 0, 0.7144, 0, 0.0275, 0.0085, 'z', 24, 8);
+  extrudedBlade(M.slate, [[-0.065, 0], [0.065, 0], [0.090, 0.055], [0.043, 0.22], [-0.043, 0.22], [-0.090, 0.055]], -0.025, 0.025);
+  cyl(M.wood, 0, 0.385, 0, 0.018, 0.53, 'y', { seg: 12, bevel: 0.002, res: 0.35 });
+  torus(M.wood, 0, 0.67, 0, 0.066, 0.017, 'z', 32, 8);
   // Grip rings, shaft ferrules, blade ribs and bright rivets are compactly fitted to the tool.
   for (const y of [0.575, 0.592, 0.609]) cyl(M.wood, 0, y, 0, 0.016, 0.003, 'y', { seg: 12, res: 0.01 });
   cyl(M.steel, 0, 0.158, 0, 0.020, 0.031, 'y', { seg: 12, bevel: 0.002, res: 0.01 });
-  link(M.steel, [-0.004, 0.025, 0.0225], [-0.004, 0.132, 0.0225], 0.0022, 6);
-  link(M.steel, [-0.052, 0.104, 0.0225], [-0.023, 0.104, 0.0225], 0.0016, 6);
-  link(M.steel, [0.023, 0.104, 0.0225], [0.052, 0.104, 0.0225], 0.0016, 6);
-  for (const x of [-0.055, 0.055]) cyl(M.gold, x, 0.067, 0.0235, 0.0053, 0.003, 'z', { seg: 8, res: 0.01 });
-  stamp('shovel', 0, 0.068, 0.025, 0.075, 0.050, '+z');
+  link(M.steel, [-0.004, 0.025, 0.0225], [-0.004, 0.198, 0.0225], 0.0022, 6);
+  link(M.steel, [-0.052, 0.142, 0.0225], [-0.023, 0.142, 0.0225], 0.0016, 6);
+  link(M.steel, [0.023, 0.142, 0.0225], [0.052, 0.142, 0.0225], 0.0016, 6);
+  for (const x of [-0.055, 0.055]) cyl(M.gold, x, 0.080, 0.0235, 0.0053, 0.003, 'z', { seg: 8, res: 0.01 });
+  stamp('shovel', 0, 0.096, 0.025, 0.075, 0.050, '+z');
   // Soft end cap and narrow collar seams make the handle easy to read at miniature scale.
-  cyl(M.gold, 0, 0.676, 0, 0.0165, 0.008, 'y', { seg: 12, res: 0.01 });
-  cyl(M.wood, 0, 0.747, 0, 0.0045, 0.003, 'y', { seg: 8, res: 0.01 });
+  cyl(M.gold, 0, 0.656, 0, 0.020, 0.008, 'y', { seg: 12, res: 0.01 });
+  cyl(M.wood, 0, 0.748, 0, 0.0045, 0.003, 'y', { seg: 8, res: 0.01 });
 }
 
 function handNet() {

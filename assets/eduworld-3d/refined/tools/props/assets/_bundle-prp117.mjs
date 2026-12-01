@@ -51,6 +51,15 @@ function disk(material,cx,y,cz,r,segments=32,tile=null) {
   for(let i=0;i<segments;i++)ids.push(0,i+2,i+1);
   const part=mesh(material,p,n,uv,ids,{decal:true});if(tile)crop(part,tile);return part;
 }
+function scrollEnd(cx,cy,cz,r,side) {
+  const p=[cx,cy,cz],n=[0,0,side],uv=[.5,.5],ids=[],segments=28;
+  for(let i=0;i<=segments;i++) {
+    const a=i/segments*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
+    p.push(cx+r*c,cy+r*s,cz);n.push(0,0,side);uv.push(.5+side*.5*c,.5-.5*s);
+  }
+  for(let i=0;i<segments;i++)ids.push(...(side>0?[0,i+1,i+2]:[0,i+2,i+1]));
+  return crop(mesh(M.PRINT,p,n,uv,ids,{decal:true}),T.ROLL);
+}
 const T = {
   MAP:[0,0,256,256], KEY:[256,0,128,64], SPECIMEN:[256,64,256,64],
   BAND:[384,0,128,64], STEP:[256,128,256,64], PUSH:[256,192,128,64], TURN:[384,192,128,64],
@@ -85,8 +94,8 @@ async function atlas() {
       <text x="448" y="42" font-family="${font}" text-anchor="middle" font-size="25" fill="#fff8df">탐험</text>
       <rect x="256" y="64" width="256" height="64" fill="#fff8df"/><rect x="260" y="68" width="248" height="56" rx="4" fill="none" stroke="#b68d58" stroke-width="2"/>
       <text x="384" y="97" font-family="${font}" text-anchor="middle" font-size="22" fill="#705537">자연 표본 · 03</text><text x="384" y="117" font-family="${font}" text-anchor="middle" font-size="13" fill="#9c7d55">조심조심 옮겨요</text>
-      <rect x="256" y="128" width="256" height="64" fill="#fff8df"/><text x="384" y="170" font-family="${font}" text-anchor="middle" font-size="29" fill="#4d8e8f">밟아 주세요</text>
-      <rect x="256" y="192" width="256" height="64" fill="#fff8df"/><text x="320" y="235" font-family="${font}" text-anchor="middle" font-size="28" fill="#b45d52">눌러요</text><text x="448" y="235" font-family="${font}" text-anchor="middle" font-size="28" fill="#344b63">돌려요</text>
+      <rect x="256" y="128" width="256" height="64" fill="#fff8df"/><text x="384" y="171" font-family="${font}" text-anchor="middle" font-size="33" font-weight="bold" fill="#4d8e8f">밟아 주세요</text>
+      <rect x="256" y="192" width="256" height="64" fill="#fff8df"/><text x="320" y="236" font-family="${font}" text-anchor="middle" font-size="32" font-weight="bold" fill="#b45d52">눌러요</text><text x="448" y="236" font-family="${font}" text-anchor="middle" font-size="32" font-weight="bold" fill="#344b63">돌려요</text>
       <rect x="0" y="256" width="128" height="128" fill="#e76d60"/><circle cx="64" cy="320" r="57" fill="none" stroke="#d75c50" stroke-width="2"/><path d="M64 278v25m-10-9 10 10 10-10" fill="none" stroke="#fff0cf" stroke-width="4"/>
       <text x="64" y="342" font-family="${font}" text-anchor="middle" font-size="25" fill="#fff0cf">누름</text>
       <rect x="128" y="256" width="256" height="256" fill="#fff8df"/><path d="M172 383a84 84 0 0 1 168 0" fill="none" stroke="#8a969d" stroke-width="3"/>
@@ -127,6 +136,8 @@ function key(row) {
     R(M.GOLD,.010,.242,side*.0229,.0016,.073,.0005,.0002);
     print(T.KEY,0,.142,side*.0229,.026,.026,side>0?'+z':'-z');
     for(const y of [.04,.10])R(M.ETCH,.078,y-.007,side*.0226,.061,.0016,.0005,.0002);
+    // A pair of tiny stamped guide dots on the bow collar.
+    for(const x of [-.019,.019])C(M.ETCH,x,.173,side*.0242,.002,.0005,'z',8,.0001);
   }
 }
 function mapBundle() {
@@ -135,15 +146,17 @@ function mapBundle() {
   R(M.IVORY,0,.055,0,.390,.025,.275,.004);
   for(const side of [-1,1]) {
     ring(M.IVORY,side*.1986,.0464,0,.0464,.0464,.025,.025,.28,28);
-    print(T.ROLL,side*.1986,.0464,.1403,.075,.075,'+z');
-    print(T.ROLL,side*.1986,.0464,-.1403,.075,.075,'-z');
+    scrollEnd(side*.1986,.0464,.1403,.043,1);
+    scrollEnd(side*.1986,.0464,-.1403,.043,-1);
   }
   print(T.MAP,0,.0930,0,.385,.259);
   // Thin stacked paper edges at the front and back.
   for(const z of [-.1406,.1406])for(const y of [.062,.070,.079])B(M.EDGE,0,y,z,.366,.001,.0007);
-  R(M.RED,0,.0998,0,.070,.015,.290,.002,1);
+  R(M.RED,0,.0996,0,.070,.0148,.290,.002,1);
   print(T.BAND,0,.1073,0,.060,.096);
-  for(const side of [-1,1])for(let j=0;j<12;j++)B(M.IVORY,side*.028,.1071,-.129+j*.023,.0015,.0003,.008);
+  for(const side of [-1,1])for(let j=0;j<12;j++)B(M.IVORY,side*.028,.10715,-.129+j*.023,.0015,.0003,.008);
+  // The band turns down at the sheet edges, without changing its original red top.
+  for(const side of [-1,1])R(M.RED,0,.087,side*.143,.068,.027,.004,.001);
 }
 function specimen() {
   R(M.WOOD,0,.025,0,.400,.05,.300,.004);
@@ -179,7 +192,10 @@ function specimen() {
     }
   }
   mesh(M.GEM,p,n,uv,ids);
-  const a=point(3,0),b=point(3,2),c=point(3,4);mesh(M.FACET,[...a,...b,...c],[0,1,0,0,1,0,0,1,0],[0,0,1,0,0,1],[0,2,1]);
+  const capP=[0,.25,0],capN=[0,1,0],capUV=[.5,.5],capI=[];
+  for(let i=0;i<=seg;i++){capP.push(...point(3,i%seg));capN.push(0,1,0);capUV.push(.5+.5*Math.cos(i/seg*Math.PI*2),.5+.5*Math.sin(i/seg*Math.PI*2));}
+  for(let i=0;i<seg;i++)capI.push(0,i+2,i+1);
+  mesh(M.FACET,capP,capN,capUV,capI);
 }
 function screw(x,y,z,r=.006) {
   C(M.STEEL,x,y,z,r,.0018,'y',8,.0003);
@@ -193,7 +209,7 @@ function switchBase(tile) {
     for(const x of [-.11,.11])B(M.EDGE,x,.036,side*.1795,.029,.002,.0015);
   }
   for(const x of [-.176,.176])for(const z of [-.154,.154])screw(x,.0705,z);
-  print(tile,0,.0703,.163,.106,.021);
+  print(tile,0,.0703,.162,.140,.026);
   for(const x of [-.15,.15])for(const z of [-.13,.13])R(M.RUBBER,x,.004,z,.030,.008,.027,.003);
 }
 function footplate() {
@@ -202,7 +218,7 @@ function footplate() {
   R(M.CYAN,0,.101,0,.34,.058,.3,.007,2);
   for(const x of [-.1,0,.1]) {
     R(M.IVORY,x,.135,0,.035,.010,.220,.003);
-    print(T.TREAD,x,.140,0,.029,.205);
+    print(T.TREAD,x,.1402,0,.029,.205);
   }
   for(const x of [-.148,.148])for(const z of [-.129,.129])screw(x,.1303,z,.004);
   print(T.HAND,0,.1303,-.128,.024,.025);
@@ -229,6 +245,7 @@ function rotary() {
     transform(rib,{rotY:i*22.5,about:[0,.115,0]});
   }
   R(M.ORANGE,0,.18,0,.240,.070,.060,.008,2);
+  R(M.IVORY,0,.215,0,.005,.0004,.034,.00015);
   for(const side of [-1,1]) {
     R(M.ORANGEDARK,side*.105,.180,0,.0018,.042,.053,.0008);
     for(const x of [-.088,.088]) {

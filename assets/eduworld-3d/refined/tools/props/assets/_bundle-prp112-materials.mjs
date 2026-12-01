@@ -1,11 +1,11 @@
 import { PALETTE, WOODS, woodTexture, paintTexture, fabricTexture, metalTexture, labelTexture } from '../../style.mjs';
 
-export const M = { wood: 0, edge: 1, seat: 2, frame: 3, metal: 4, rubber: 5, trim: 6, label: 7, brass: 8 };
+export const M = { wood: 0, edge: 1, seat: 2, frame: 3, metal: 4, rubber: 5, trim: 6, label: 7, brass: 4 };
 const LOOKS = {
   1: { color: 'sky', frame: 'sky', wood: 'oak', seatTone: [118, 151, 163], frameTone: [118, 151, 163], woodTone: [161, 116, 70], label: '배움 01' },
   2: { color: 'sage', frame: 'teal', wood: 'birch', seatTone: [134, 156, 100], frameTone: [93, 116, 122], label: '배움 02' },
   3: { color: 'blush', frame: 'teal', wood: 'birch', seatTone: [173, 125, 136], frameTone: [93, 116, 122], woodTone: [206, 194, 166], label: '독서 03', fabric: true },
-  4: { color: 'butter', frame: 'teal', wood: 'pine', seatTone: [171, 139, 88], frameTone: [93, 116, 122], darkTone: [62, 84, 88], woodTone: [171, 139, 88], label: '회전 04', fabric: true },
+  4: { color: 'butter', frame: 'teal', wood: 'pine', seatTone: [171, 139, 88], frameTone: [93, 116, 122], darkTone: [62, 84, 88], woodTone: [171, 139, 88], label: '회전 04' },
   5: { color: 'lilac', frame: 'teal', wood: 'birch', seatTone: [130, 128, 168], frameTone: [93, 116, 122], label: '접이 05' },
   6: { color: 'mint', frame: 'teal', wood: 'oak', seatTone: [101, 147, 128], frameTone: [93, 116, 122], woodTone: [161, 116, 70], label: '쉼 06' },
 };
@@ -34,7 +34,6 @@ export async function materialsFor(kind) {
     { name: 'Soft floor-safe rubber', texture: 4, color: factor(look.darkTone || [122, 126, 128], PALETTE.warmGrey) },
     { name: 'Ivory piping and stitching', color: [...PALETTE.ivory.map((v) => v / 255), 1] },
     { name: 'Korean seat identifier', texture: 5 },
-    { name: 'Warm brass fittings', color: [...PALETTE.brass.map((v) => v / 255), 1] },
   ];
   return { materials, textures };
 }
