@@ -78,7 +78,7 @@ function bread(row, m) {
       tube(m.edge, Array.from({ length: 9 }, (_, j) => {
         const t = 0.04 + j * 0.115, z = (t - 0.5) * 0.108, x = center + (t - 0.5) * 0.016 + side * (0.010 * Math.sin(Math.PI * t) ** 0.45 + 0.002);
         return [x, top(x, z) + 0.0007, z];
-      }), 0.0008, 4);
+      }), 0.0015, 4);
     }
   }
   // A baked heel seam, sesame, flour flecks, and tiny shallow crust pores.
@@ -86,7 +86,7 @@ function bread(row, m) {
   for (let i = 0; i < 38; i++) {
     const x = (jitter(i, 5) - 0.5) * W * 0.78, z = (jitter(i, 6) - 0.5) * D * 0.77;
     if ([0, -0.12, 0.12].some((cx) => Math.abs(x - cx - z * 0.15) < 0.022)) continue;
-    oval(m.sesame, x, top(x, z) + 0.0013, z, 0.0045, 0.0013, 0.0017, { seg: 6, rings: 2, rotY: i * 47 });
+    oval(m.sesame, x, top(x, z) + 0.0013, z, 0.0053, 0.0013, 0.0020, { seg: 6, rings: 2, rotY: i * 47 });
   }
   for (let i = 0; i < 36; i++) {
     const x = (jitter(i, 10) - 0.5) * W * 0.88, z = (jitter(i, 11) - 0.5) * D * 0.80;
@@ -129,6 +129,8 @@ function ingredientTray(row, m) {
     }
     // Individual little moulded position marks on the ivory front edge.
     for (let j = 0; j <= n; j++) rb(m.edge, x + (j - n / 2) * 0.008, 0.022, D / 2 + 0.0001, 0.003, 0.008, 0.0008, 0.0003);
+    // A small radiused washable well under each ingredient; ivory stays ivory.
+    band(m.tray, x, 0.0383, 0, 0.069, 0.098, 0.0013, 20);
   }
   stamp(m.labels, 2, 0, 0.0395, 0.125, 0.112, 0.024, 'up');
 }
@@ -138,10 +140,13 @@ function gardenBase(row, m, labelRow) {
   rb(m.soil, 0, 0.040, 0, W, 0.08, D, 0.009, { seg: 2, res: 0.2, uv: 0.28 });
   // The earth remains earth: softly layered edge, furrows, root mounds and crumbs.
   for (const z of [-1, 1]) rb(m.furrow, 0, 0.023, z * (D / 2 - 0.001), W - 0.022, 0.0025, 0.002, 0.0008);
-  for (const z of [-0.16, 0.16]) rb(m.furrow, 0, 0.0803, z, W - 0.12, 0.0018, 0.019, 0.0008);
+  for (const z of [-0.16, 0.16]) rb(m.furrow, 0, 0.0803, z, W - 0.12, 0.0018, 0.010, 0.0008);
   for (let i = 0; i < 22; i++) {
     const x = (jitter(i, 53) - 0.5) * (W - 0.035), z = (jitter(i, 54) - 0.5) * (D - 0.035);
     oval(i % 3 ? m.clod : m.soil, x, 0.080, z, 0.004 + jitter(i, 56) * 0.006, 0.0025, 0.003 + jitter(i, 55) * 0.004, { seg: 5, rings: 2 });
+  }
+  for (let i = 0; i < 8; i++) {
+    oval(m.clod, (jitter(i, 61) - 0.5) * (W - 0.07), 0.081, (jitter(i, 62) - 0.5) * (D - 0.08), 0.006, 0.0022, 0.004, { seg: 5, rings: 2, rotY: i * 51 });
   }
   // A small practical seed-marker at the front corner, below every plant's top.
   rb(m.tag, -0.292, 0.100, 0.254, 0.010, 0.065, 0.008, 0.002);
@@ -158,11 +163,13 @@ function plants(row, m, kind) {
     oval(m.soil, x, 0.078, z, 0.025, 0.008, 0.023, { seg: 8, rings: 2 });
     if (kind === 'sprout') {
       tube(m.stem, [[x, 0.079, z], [x + 0.002, 0.129, z], [x, 0.171, z]], 0.0103, 6);
+      cylinder(m.rib, x, 0.116, z, 0.0106, 0.005, { seg: 6, res: 1, caps: false });
       for (const s of [-1, 1]) leaf(m.leaf, [x, 0.128, z], [x + s * 0.100, 0.174, z + s * 0.005], 0.074, { bend: 0.004, curl: 0.002, steps: 5, vein: m.rib });
       for (const s of [-1, 1]) leaf(m.stem, [x, 0.153, z], [x + s * 0.010, 0.180, z - 0.010], 0.014, { steps: 3, bend: 0 });
       oval(m.clod, x + 0.014, 0.086, z + 0.010, 0.007, 0.0035, 0.004, { seg: 6, rings: 2, rotY: i * 37 });
     } else if (kind === 'leafy') {
       rod(m.stem, [x, 0.079, z], [x, 0.301, z], 0.0105, 6);
+      cylinder(m.rib, x, 0.120, z, 0.0114, 0.006, { seg: 6, res: 1, caps: false });
       for (let j = 0; j < 5; j++) {
         const a = j * Math.PI * 2 / 5 + i * 0.14;
         leaf(m.leaf, [x, 0.128, z], [x + Math.cos(a) * 0.117, 0.323 + (j % 2) * 0.012, z + Math.sin(a) * 0.117], 0.078, { steps: 6, bend: 0.021, curl: -0.004, vein: m.rib });

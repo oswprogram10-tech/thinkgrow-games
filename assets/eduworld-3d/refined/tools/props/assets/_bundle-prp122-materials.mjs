@@ -1,4 +1,5 @@
 import { paintTexture, concreteTexture, drawing, PALETTE } from '../../style.mjs';
+import { texture, fbm, noise } from '../../kit.mjs';
 
 // Read separately from each original GLB's material and COLOR_0 data.
 // Original material factors are white; these are their actual linear vertex colours.
@@ -16,6 +17,13 @@ async function image(kind) {
   if (!cache.has(kind)) cache.set(kind, (async () => {
     if (kind === 'matte') return paintTexture([255, 255, 255], { size: 128, chips: 1, seed: 122 });
     if (kind === 'organic') return concreteTexture([255, 255, 255], { size: 128, seed: 222 });
+    if (kind === 'baked') return texture(256, (u, v) => {
+      const toasted = 0.045 * Math.exp(-((v - 0.66) / 0.17) ** 2);
+      const mottle = (fbm(u, v, 7, 1221) - 0.5) * 0.09;
+      const pores = noise(u, v, 96, 1222) > 0.83 ? 0.08 : 0;
+      const c = 255 * (1 - toasted + mottle - pores);
+      return [c, c, c];
+    });
     if (kind === 'soil') return concreteTexture([255, 255, 255], { size: 256, seed: 322 });
     if (kind === 'veins') {
       const ribs = Array.from({ length: 6 }, (_, i) => {
@@ -48,10 +56,10 @@ export async function surfaces(short) {
     ids[name] = id;
     return id;
   }
-  for (const [part, rgb] of Object.entries(original)) await add(part, rgb, part === 'soil' ? 'soil' : ['leaf', 'stem'].includes(part) ? (part === 'leaf' ? 'veins' : 'matte') : ['crust', 'scores', 'rice', 'pink', 'gold', 'red', 'green', 'orange', 'grain'].includes(part) ? 'organic' : 'matte');
+  for (const [part, rgb] of Object.entries(original)) await add(part, rgb, part === 'soil' ? 'soil' : part === 'crust' ? 'baked' : ['leaf', 'stem'].includes(part) ? (part === 'leaf' ? 'veins' : 'matte') : ['scores', 'rice', 'pink', 'gold', 'red', 'green', 'orange', 'grain'].includes(part) ? 'organic' : 'matte');
   const rgb = (key, k = 1) => original[key].map((v) => Math.min(1, v * k));
   if (short.includes('crops')) {
-    await add('furrow', rgb('soil', 0.85), 'soil');
+    await add('furrow', rgb('soil', 0.90), 'soil');
     await add('clod', rgb('soil', 1.13), 'soil');
     await add('rib', rgb('stem', 1.09), 'matte');
     await add('tag', PALETTE.ivory.map((v) => v / 255));
