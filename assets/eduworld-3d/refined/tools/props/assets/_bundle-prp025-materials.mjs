@@ -15,7 +15,7 @@ async function atlas() {
     const x = (i % 4) * 128, y = Math.floor(i / 4) * 128;
     let s = `<rect width="128" height="128" fill="${c.ivory}"/><rect x="4" y="4" width="120" height="120" rx="7" fill="none" stroke="${c.teal}" stroke-width="3"/>`;
     if (i < 6) {
-      s += `<rect x="6" y="6" width="116" height="26" rx="4" fill="${c.teal}"/><text x="64" y="24" fill="${c.ivory}" font-size="13">철도 정비</text><text x="64" y="70" fill="${c.navy}" font-size="25" font-weight="bold">${a}</text><text x="64" y="100" fill="${c.navy}" font-size="12">${b}</text>`;
+      s = `<rect width="128" height="64" fill="${c.ivory}"/><rect x="2" y="2" width="124" height="60" rx="5" fill="none" stroke="${c.teal}" stroke-width="3"/><rect x="4" y="4" width="120" height="12" rx="3" fill="${c.teal}"/><text x="64" y="13" fill="${c.ivory}" font-size="9">철도 정비</text><text x="64" y="40" fill="${c.navy}" font-size="26" font-weight="bold">${a}</text><text x="64" y="56" fill="${c.navy}" font-size="10">${b}</text>`;
     } else if (i === 8) {
       s = `<rect width="128" height="128" fill="${c.navy}"/><rect x="8" y="8" width="112" height="112" rx="5" fill="${c.charcoal}" stroke="${c.steel}" stroke-width="4"/><text x="64" y="37" fill="${c.mint}" font-size="18">정상 가동</text><text x="64" y="70" fill="${c.ivory}" font-size="23">100 %</text><rect x="19" y="85" width="90" height="15" rx="3" fill="${c.mint}"/><path d="M38 85V100M58 85V100M78 85V100M98 85V100" stroke="${c.navy}" stroke-width="3"/>`;
     } else if (i === 9) {
@@ -41,16 +41,16 @@ export async function materials() {
   const textures = [
     await concreteTexture(P.sand, { size: 128, seed: 2501 }),
     await paintTexture(P.teal, { size: 128, seed: 2502, chips: .998, under: P.steel }),
-    await paintTexture(P.ivory, { size: 128, seed: 2503, chips: .999, under: P.sand }),
+    await paintTexture(P.cream, { size: 128, seed: 2503, chips: .999, under: P.sand }),
     await metalTexture(P.steel, { size: 128, seed: 2504 }),
     await woodTexture('oak', { size: 128, seed: 2505 }),
     await atlas(),
   ];
   const materials = [
-    { name: 'Warm concrete', texture: 0 }, { name: 'Teal enamel', texture: 1 },
+    { name: 'Warm concrete', texture: 0 }, { name: 'Teal enamel', texture: 1, color: [...P.sky.map(v => v / 255), 1] },
     { name: 'Ivory enamel', texture: 2 }, { name: 'Brushed steel', texture: 3 },
-    { name: 'Oak sleepers', texture: 4 }, { name: 'Shared Korean equipment atlas', texture: 5 },
-    ...['navy', 'charcoal', 'butter', 'clay', 'mint', 'sky', 'white', 'peach'].map(k => ({ name: k, color: [...P[k].map(v => v / 255), 1] })),
+    { name: 'Oak sleepers', texture: 4, color: [...P.sand.map(v => v / 255), 1] }, { name: 'Shared Korean equipment atlas', texture: 5 },
+    ...['navy', 'charcoal', 'butter', 'clay', 'mint', 'sky', 'white', 'peach'].map(k => ({ name: k, color: [...P[k].map(v => { const c = v / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }), 1] })),
   ];
   return { materials, textures };
 }
