@@ -29,6 +29,10 @@ const cyl = (m, x, y, z, radius, length, axis = 'y', o = {}) => cylinder(m, x, y
 
 const col = (c) => [...c.map(v => v / 255), 1];
 const hex = (c) => `rgb(${c.join(',')})`;
+// Original COLOR_0 values are linear-ish bytes; procedural texture bytes are
+// sampled as sRGB. Convert at this boundary so the viewer reproduces the same
+// displayed source colour rather than accidentally darkening every surface.
+const displayColor = (c) => c.map(v => Math.round(255 * (v / 255 <= 0.0031308 ? 12.92 * (v / 255) : 1.055 * (v / 255) ** (1 / 2.4) - 0.055)));
 
 function bolt(m, x, y, z, facing = 'up', size = .018) {
   return cyl(m, x, y, z, size, size * .7, facing === 'up' ? 'y' : 'z', { seg: 8, bevel: size * .1, res: 1 });
@@ -73,10 +77,10 @@ async function cartTextures(variant) {
       { name: 'Unused ivory slot', color: col(P.ivory) },
     ],
     textures: [
-      await woodTexture({ base: SOURCE.wood, grain: .045 }, { size: 256, seed: 9200 + variant, marks: true }),
-      await paintTexture(SOURCE.shelf, { size: 128, seed: 9210 + variant, chips: 1 }),
-      await paintTexture(SOURCE.dark, { size: 128, seed: 9220 + variant, chips: .998, under: SOURCE.wheel }),
-      await metalTexture(SOURCE.wheel, { size: 128, seed: 9230 + variant }),
+      await woodTexture({ base: displayColor(SOURCE.wood), grain: .045 }, { size: 256, seed: 9200 + variant, marks: true }),
+      await paintTexture(displayColor(SOURCE.shelf), { size: 128, seed: 9210 + variant, chips: 1 }),
+      await paintTexture(displayColor(SOURCE.dark), { size: 128, seed: 9220 + variant, chips: .998, under: displayColor(SOURCE.wheel) }),
+      await metalTexture(displayColor(SOURCE.wheel), { size: 128, seed: 9230 + variant }),
       await labelTexture([
         { text: variant === 2 ? '교구 · 수학' : variant === 3 ? '책 · 미술' : '교실 수납', size: 31 },
         { text: variant === 2 ? '정리해요' : '함께 써요', size: 24, color: '#5d7480' },
@@ -94,7 +98,7 @@ function cart(row) {
   const zFront = D / 2 - .006, zBack = -D / 2 + backT / 2;
   // The brown carcass retains the original open-front cubby layout.
   for (const sx of [-1, 1]) rbox(M.wood, sx * (W / 2 - sideT / 2), base + boardH / 2, 0, sideT, boardH, D - .02, .009, medium);
-  rbox(M.wood, 0, base + boardH / 2, zBack, W - 2 * sideT, boardH, backT, .006, small);
+  rbox(M.shelf, 0, base + boardH / 2, zBack, W - 2 * sideT, boardH, backT, .006, small);
   for (let i = 1; i < cols; i++) {
     const x = -W / 2 + sideT + (W - 2 * sideT) * i / cols;
     rbox(M.wood, x, base + boardH / 2, 0, dividerT, boardH, D - .02, .007, medium);
@@ -132,7 +136,7 @@ function cart(row) {
 
 async function boardTexture(code) {
   const accent = SOURCE.boardAccent[code];
-  const board = hex(SOURCE.board), chalk = hex(P.ivory), a = hex(accent);
+  const board = hex(displayColor(SOURCE.board)), chalk = hex(P.ivory), a = hex(displayColor(accent));
   const words = code === '003' ? '다 함께 · 책읽기' : code === '002' ? '오늘의 배움' : '생각을 그려요';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${board}"/>` +
     `<path d="M48 166Q145 112 240 166T432 166M71 340Q170 286 265 340T450 340" fill="none" stroke="${chalk}" stroke-width="10" stroke-linecap="round" opacity=".9"/>` +
@@ -156,10 +160,10 @@ async function boardSurfaces(code) {
       { name: 'Chalk and eraser ivory', texture: 4 },
     ],
     textures: [
-      await woodTexture({ base: SOURCE.wood, grain: .045 }, { size: 256, seed: 9240, marks: true }),
-      await paintTexture(SOURCE.board, { size: 128, seed: 9250, chips: .998, under: SOURCE.wood }),
+      await woodTexture({ base: displayColor(SOURCE.wood), grain: .045 }, { size: 256, seed: 9240, marks: true }),
+      await paintTexture(displayColor(SOURCE.board), { size: 128, seed: 9250, chips: .998, under: displayColor(SOURCE.wood) }),
       await boardTexture(code),
-      await paintTexture(accent, { size: 64, seed: 9260 + Number(code), chips: 1 }),
+      await paintTexture(displayColor(accent), { size: 64, seed: 9260 + Number(code), chips: 1 }),
       await paintTexture(P.ivory, { size: 64, seed: 9270, chips: 1 }),
       await metalTexture(P.steel, { size: 64, seed: 9280 }),
     ],

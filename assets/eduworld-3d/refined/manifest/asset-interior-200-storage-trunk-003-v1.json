@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-storage-trunk-003-v1": {
+  "file": "ew3d-interior-200-storage-trunk-003-v1.glb",
+  "refines": "3cb5941650fa7f35ec626c2c7016d1d5643e7bee15cece7afc918a82b43aab42",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/059-storage-trunk/ew3d-interior-200-storage-trunk-003-v1.glb"
+ }
+}

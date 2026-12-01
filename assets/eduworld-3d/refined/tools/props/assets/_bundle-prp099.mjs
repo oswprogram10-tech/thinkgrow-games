@@ -9,6 +9,13 @@ const RGB = {
   olive: [136, 152, 100],
   metal: [92, 118, 124],
 };
+// Source vertex colours are stored in linear space; textures use sRGB texels.
+const toSrgb = (rgb) => rgb.map((v) => {
+  const c = v / 255;
+  return Math.round((c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055) * 255);
+});
+const DISPLAY = Object.fromEntries(Object.entries(RGB).map(([key, value]) => [key, toSrgb(value)]));
+const hex = (rgb) => `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 const rgba = (rgb) => [...rgb.map((v) => v / 255), 1];
 const MAT = { wood: 0, ivory: 1, door: 2, metal: 3, label: 4 };
 const SOFT = { seg: 1, res: 0.42, uv: 0.7 };
@@ -184,13 +191,13 @@ export default async function make(row) {
     { name: 'Korean category label', texture: 3 },
   ];
   const textures = [
-    await woodTexture({ ...WOODS.oak, base: RGB.wood, grain: 0.018 }, { seed: 99, size: 128, marks: true }),
-    await woodTexture({ ...WOODS.birch, base: RGB.ivory, grain: 0.004 }, { seed: 100, size: 128, marks: false }),
-    await paintTexture(doorRgb, { seed: doorSeed, size: 128, chips: 0.9995, under: RGB.wood }),
+    await woodTexture({ ...WOODS.oak, base: DISPLAY.wood, grain: 0.018 }, { seed: 99, size: 128, marks: true }),
+    await woodTexture({ ...WOODS.birch, base: DISPLAY.ivory, grain: 0.004 }, { seed: 100, size: 128, marks: false }),
+    await paintTexture(toSrgb(doorRgb), { seed: doorSeed, size: 128, chips: 0.9995, under: DISPLAY.wood }),
     await labelTexture([
       { text: '교실 자료', size: 36 },
       { text: '정리 보관', size: 27, color: '#5c767c' },
-    ], { width: 320, height: 128, paper: '#d6c8aa', border: '#a17446', radius: 10, out: [192, 80] }),
+    ], { width: 320, height: 128, paper: hex(DISPLAY.ivory), border: hex(DISPLAY.wood), radius: 10, out: [192, 80] }),
   ];
 
   return { materials, textures };

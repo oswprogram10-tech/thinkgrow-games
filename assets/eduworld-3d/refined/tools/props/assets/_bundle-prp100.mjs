@@ -13,11 +13,16 @@ const RGB = {
   metal: [92, 118, 124],
 };
 const rgba = c => [...c.map(v => v / 255), 1];
+// The source GLBs store these face colours as linear vertex colours; convert for sRGB PNG textures.
+const toTextureRgb = c => c.map(v => {
+  const linear = v / 255;
+  return 255 * (linear <= .0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - .055);
+});
 const soft = (mat, x, y, z, w, h, d, r = .009, uv = .65) =>
-  roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: .42, uv });
+  roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: 1, uv });
 const flat = (mat, x, y, z, w, h, d, uv = .65) => box(mat, x, y, z, w, h, d, { uv });
 const pin = (mat, x, y, z, radius = .008, length = .007, axis = 'z') =>
-  cylinder(mat, x, y, z, radius, length, { axis, seg: 8, res: .08 });
+  cylinder(mat, x, y, z, radius, length, { axis, seg: 6, res: .08 });
 
 const labels = ['교구', '자료', '정리', '도서', '학습', '완구'];
 function labelAtlas() {
@@ -88,8 +93,8 @@ function carcass(row, seams = []) {
   soft(M.wood, 0, h / 2, -d / 2 + .012, w - 2 * t, h - .045, .024, .006, 1.1);
   // Slim ivory side banding is visible from the oblique view, as on the source cabinets.
   for (const sx of [-1, 1]) {
-    for (const y of seams) soft(M.ivory, sx * (w / 2 - .0018), y, -.006, .0024, .008, d * .80, .002, .7);
-    soft(M.wood, sx * (w / 2 - .0017), h - .071, 0, .0023, .008, d * .72, .002, .7);
+    for (const y of seams) flat(M.ivory, sx * (w / 2 - .0018), y, -.006, .0024, .008, d * .80, .7);
+    flat(M.wood, sx * (w / 2 - .0017), h - .071, 0, .0023, .008, d * .72, .7);
   }
   // Four tucked pads and a shallow toe seam add a grounded, finished base without changing the outline.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -109,11 +114,10 @@ function drawerChest(row, variant) {
     const y = .043 + frontH / 2 + i * (frontH + gap);
     soft(M.face, 0, y, face - .011, frontW, frontH, .022, .012, .9);
     // A tiny eased ivory reveal emphasizes the separate drawer faces.
-    if (i > 0) soft(M.ivory, 0, y - frontH / 2 - gap / 2, face - .002, frontW - .012, .0032, .004, .001, .65);
+    if (i > 0) flat(M.ivory, 0, y - frontH / 2 - gap / 2, face - .002, frontW - .012, .0032, .004, .65);
     drawerPull(0, y - frontH * .035, face, Math.min(.15, row.w * .16));
     const tagX = row.w / 2 - t - .092;
     plate((i + variant.label) % labels.length, tagX, y + frontH * .22, face, .112, .043);
-    screwPair(0, y, face, Math.min(.25, frontW * .35));
     // A small centered key escutcheon distinguishes the uppermost working drawer.
     if (i === count - 1) {
       pin(M.ivory, -row.w / 2 + t + .10, y, face + .004, .018, .008);
@@ -136,22 +140,20 @@ function tambourCabinet(row, variant) {
     // A narrow warm reveal makes each shutter leaf legible without changing its original colour.
     if (i > 0) soft(M.wood, x - panelW / 2 - gap / 2, row.h / 2, doorFace + .001, .005, doorH - .02, .006, .001, .8);
     verticalPull(x, .535 * row.h, doorFace, Math.min(.105, row.h * .10));
-    screwPair(x, row.h - .105, doorFace, Math.min(.12, panelW * .34));
   }
   // Ivory tambour ribs follow the original's lower-front band; each rib crosses all leaves.
   for (let i = 0; i < variant.slats; i++) {
     const y = .185 * row.h + i * (.047 * row.h);
-    soft(M.ivory, 0, y, doorFace + .004, totalW - .008, .018, .012, .006, .65);
-    for (const x of [-totalW * .46, totalW * .46]) pin(M.metal, x, y, doorFace + .011, .0035, .003);
+    flat(M.ivory, 0, y, doorFace + .004, totalW - .008, .018, .012, .65);
   }
   // Retain the pale top/bottom guide tracks and add short stop blocks at both ends.
   for (const y of [.076 * row.h, row.h - .068 * row.h]) {
-    soft(M.ivory, 0, y, doorFace + .003, totalW, .022, .012, .006, .6);
+    flat(M.ivory, 0, y, doorFace + .003, totalW, .022, .012, .6);
     for (const sx of [-1, 1]) pin(M.metal, sx * (totalW / 2 - .018), y, doorFace + .011, .005, .004);
   }
   for (const sx of [-1, 1]) {
     for (const y of [.20, .39, .58].map(v => v * row.h)) {
-      soft(M.ivory, sx * (row.w / 2 - .002), y, -.004, .0025, .008, dSafe(row), .002, .7);
+      flat(M.ivory, sx * (row.w / 2 - .002), y, -.004, .0025, .008, dSafe(row), .7);
     }
   }
   plate(variant.label, row.w / 2 - t - .105, row.h * .80, doorFace, .13, .052);
@@ -177,7 +179,7 @@ export default async function make(row) {
   if (variant.kind === 'drawer') drawerChest(row, variant);
   else tambourCabinet(row, variant);
 
-  const wood = { ...WOODS.walnut, base: RGB.wood };
+  const wood = { ...WOODS.walnut, base: toTextureRgb(RGB.wood), grain: .045 };
   return {
     materials: [
       { name: 'Original painted cabinet fronts', texture: 0 },
@@ -188,10 +190,10 @@ export default async function make(row) {
       { name: 'Recessed warm wood shadow', color: rgba([83, 60, 37]) },
     ],
     textures: [
-      await paintTexture(variant.color, { size: 128, seed: 110 + variant.label, chips: 1, under: variant.color }),
+      await paintTexture(toTextureRgb(variant.color), { size: 128, seed: 110 + variant.label, chips: 1, under: toTextureRgb(variant.color) }),
       await woodTexture(wood, { size: 128, seed: 121, marks: false }),
-      await paintTexture(RGB.ivory, { size: 128, seed: 131, chips: 1, under: RGB.ivory }),
-      await metalTexture(RGB.metal, { size: 128, seed: 141 }),
+      await paintTexture(toTextureRgb(RGB.ivory), { size: 128, seed: 131, chips: 1, under: toTextureRgb(RGB.ivory) }),
+      await metalTexture(toTextureRgb(RGB.metal), { size: 128, seed: 141 }),
       await labelAtlas(),
     ],
   };
