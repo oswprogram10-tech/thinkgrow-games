@@ -52,9 +52,10 @@ function topEdgeBands(cx, baseY, cz, width, depth) {
 function tabletopScrews(cx, topY, cz, width, depth, frontOnly = false) {
   const zSigns = frontOnly ? [1] : [-1, 1];
   for (const xSign of [-1, 1]) for (const zSign of zSigns) {
-    cylinder(M.metal, cx + xSign * (width / 2 - 0.045), topY - 0.0006,
-      cz + zSign * (depth / 2 - 0.045), 0.004, 0.0012,
-      { axis: 'y', seg: 8, res: 0.4, uv: 0.4 });
+    // A flush head has a 2.4 mm buried shank, avoiding any protrusion above the catalog height.
+    cylinder(M.metal, cx + xSign * (width / 2 - 0.045), topY - 0.0012,
+      cz + zSign * (depth / 2 - 0.045), 0.004, 0.0024,
+      { axis: 'y', seg: 6, res: 0.4, uv: 0.4 });
   }
 }
 

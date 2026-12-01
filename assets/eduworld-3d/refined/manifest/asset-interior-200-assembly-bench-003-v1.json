@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-assembly-bench-003-v1": {
+  "file": "ew3d-interior-200-assembly-bench-003-v1.glb",
+  "refines": "abf8f07f14e7ff85d9a3ab1cdc847b662fe6a9033df51400d83383e98b60c9bf",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/097-assembly-bench/ew3d-interior-200-assembly-bench-003-v1.glb"
+ }
+}
