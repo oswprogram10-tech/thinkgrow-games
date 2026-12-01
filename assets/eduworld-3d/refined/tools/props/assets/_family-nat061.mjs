@@ -139,13 +139,13 @@ async function sharedTextures() {
 }
 
 const SPECIES = [
-  { key: 'carex-laxiculmis', test: /줄사초|carex-laxiculmis/, tint: [0.80, 0.96, 1.00], width: 0.037, reach: 0.35, arch: 0.20, blades: 15, phase: 0.2 },
-  { key: 'acorus-gramineus', test: /석창포|acorus-gramineus/, tint: [0.82, 1.00, 0.70], width: 0.048, reach: 0.30, arch: 0.15, blades: 16, phase: 1.5, fan: true },
+  { key: 'carex-laxiculmis', test: /줄사초|carex-laxiculmis/, tint: [0.80, 0.96, 1.00], width: 0.031, reach: 0.37, arch: 0.17, blades: 18, phase: 0.2 },
+  { key: 'acorus-gramineus', test: /석창포|acorus-gramineus/, tint: [0.82, 1.00, 0.70], width: 0.040, reach: 0.32, arch: 0.12, blades: 18, phase: 1.5, fan: true },
   { key: 'juncus-low-species', test: /골풀|juncus-low-species/, tint: [0.80, 0.91, 0.82], rush: true, phase: 2.5 },
-  { key: 'luzula-sylvatica', test: /루줄라|luzula-sylvatica/, tint: [1.00, 0.94, 0.62], width: 0.071, reach: 0.34, arch: 0.24, blades: 14, phase: 3.0 },
-  { key: 'agrostis-stolonifera', test: /벤트그래스|agrostis-stolonifera/, tint: [0.75, 1.00, 0.80], width: 0.027, reach: 0.32, arch: 0.19, blades: 17, phase: 4.0, turf: true },
+  { key: 'luzula-sylvatica', test: /루줄라|luzula-sylvatica/, tint: [1.00, 0.94, 0.62], width: 0.056, reach: 0.36, arch: 0.20, blades: 16, phase: 3.0 },
+  { key: 'agrostis-stolonifera', test: /벤트그래스|agrostis-stolonifera/, tint: [0.75, 1.00, 0.80], width: 0.024, reach: 0.32, arch: 0.19, blades: 18, phase: 4.0, turf: true },
   { key: 'zoysia-japonica', test: /들잔디|zoysia-japonica/, tint: [1.00, 0.98, 0.60], width: 0.041, reach: 0.23, arch: 0.09, blades: 17, phase: 5.0, turf: true },
-  { key: 'zoysia-tenuifolia', test: /비단잔디|zoysia-tenuifolia/, tint: [0.87, 1.00, 0.68], width: 0.024, reach: 0.24, arch: 0.14, blades: 18, phase: 5.8, turf: true },
+  { key: 'zoysia-tenuifolia', test: /비단잔디|zoysia-tenuifolia/, tint: [0.87, 1.00, 0.68], width: 0.024, reach: 0.24, arch: 0.14, blades: 14, phase: 5.8, turf: true, cushion: true },
   { key: 'pleioblastus-pygmaeus', test: /왜성대나무|pleioblastus-pygmaeus|a594ebfff|281bb8c/, tint: [0.80, 0.97, 0.76], bamboo: true, width: 0.069, reach: 0.29, phase: 0.7 },
   { key: 'sasa-veitchii', test: /사사|sasa-veitchii/, tint: [0.74, 0.89, 0.88], bamboo: true, margin: true, width: 0.110, reach: 0.32, phase: 2.0 },
 ];
@@ -162,6 +162,10 @@ function clumpLayout(s, wide, rng) {
 
 function grasses(s, wide, rng) {
   const clumps = clumpLayout(s, wide, rng);
+  if (s.cushion) {
+    const low = wide ? [[0, 0.06], [-0.30, -0.13], [0.16, -0.08]] : [[0, 0.02], [-0.13, -0.15]];
+    for (const [x, z] of low) clumps.push({ x, z, height: 0.43 + rng() * 0.12 });
+  }
   for (const [ci, c] of clumps.entries()) {
     const fanAngle = s.phase + ci * 1.37;
     for (let j = 0; j < s.blades; j++) {
@@ -169,14 +173,14 @@ function grasses(s, wide, rng) {
       const inner = j % 5 === 0, spread = s.reach * (inner ? 0.22 : 0.70 + rng() * 0.44);
       const height = c.height * (inner ? 0.92 : 0.49 + rng() * 0.34);
       const root = [c.x + (rng() - 0.5) * 0.026, 0, c.z + (rng() - 0.5) * 0.026];
-      leaf(j % 5 === 1 ? 1 : 0, root, angle, spread, height, s.width * (0.78 + rng() * 0.38), s.arch, (rng() - 0.5) * 0.65);
+      leaf(j % 5 === 1 ? 1 : 0, root, angle, spread, height, s.width * (0.78 + rng() * 0.38), s.arch, (rng() - 0.5) * 0.65, Boolean(s.cushion));
     }
     // Nested young shoots and a darker, folded sheath give the tuft a rooted centre.
     for (let j = 0; j < 2; j++) leaf(2, [c.x, 0, c.z], fanAngle + j * 2.7, 0.025, c.height * 0.30, s.width * 0.46, 0.045, 0, true);
     if (s.turf) {
       // Low secondary tufts fill the bed while preserving its scalloped outline.
       const angle = ci * 2.4 + s.phase, x = c.x + Math.cos(angle) * 0.12, z = c.z + Math.sin(angle) * 0.12;
-      for (let j = 0; j < 4; j++) leaf(j % 3 ? 0 : 1, [x, 0, z], j * 1.65 + angle, s.reach * 0.55, c.height * (0.29 + rng() * 0.15), s.width * 0.80, s.arch * 0.45, 0, true);
+      for (let j = 0; j < 6; j++) leaf(j % 3 ? 0 : 1, [x, 0, z], j * 1.15 + angle, s.reach * 0.55, c.height * (0.29 + rng() * 0.15), s.width * 0.80, s.arch * 0.45, 0, true);
     }
     if (s.key === 'acorus-gramineus' && ci === 1) {
       const p = [c.x + 0.015, c.height * 0.42, c.z - 0.015];
@@ -234,6 +238,7 @@ function bamboos(s, wide, rng) {
         leaf((j + n + k) % 5 === 0 ? 1 : 0, q, a, reach, 0.035 + rng() * 0.10, s.width * (0.82 + rng() * 0.29), 0.065, (rng() - 0.5) * 0.50);
       }
     }
+    leaf(0, at(0.57), angle + 1.2, s.reach * 0.74, 0.06, s.width * 0.73, 0.045, -0.18, true);
     leaf(1, at(0.90), angle + 0.5, s.reach * 0.61, height * 0.15, s.width * 0.60, 0.04, 0.22, true);
     leaf(2, at(0.05), angle + 2.7, 0.023, height * 0.18, 0.024, 0.025, 0, true);
   }

@@ -15,13 +15,13 @@ const green = factors => tint(PALETTE.sage, factors);
 
 const SPECIES = [
   { key: 'adiantum', name: '아디안툼', kind: 'fan', green: [.43, .74, .36], young: [.56, .82, .40], pairs: 3, width: .13, reach: .39, rise: .64, phase: .27, root: .80 },
-  { key: 'dryopteris', name: '홍지네고사리', kind: 'lance', green: [.39, .65, .27], young: [.54, .75, .31], pairs: 5, width: .19, reach: .43, rise: .72, phase: 1.36, root: .92, copper: true },
-  { key: 'polystichum', name: '나도히초미', kind: 'auricle', green: [.25, .57, .37], young: [.38, .68, .40], pairs: 5, width: .16, reach: .41, rise: .79, phase: 2.23, root: .94 },
-  { key: 'matteuccia', name: '타조고사리', kind: 'feather', green: [.44, .76, .27], young: [.58, .83, .30], pairs: 6, width: .16, reach: .35, rise: .94, phase: .82, root: .76 },
+  { key: 'dryopteris', name: '홍지네고사리', kind: 'lance', green: [.39, .65, .27], young: [.54, .75, .31], pairs: 6, width: .19, reach: .43, rise: .72, phase: 1.36, root: .92, copper: true },
+  { key: 'polystichum', name: '나도히초미', kind: 'auricle', green: [.25, .57, .37], young: [.38, .68, .40], pairs: 7, width: .16, reach: .41, rise: .79, phase: 2.23, root: .94 },
+  { key: 'matteuccia', name: '타조고사리', kind: 'feather', green: [.44, .76, .27], young: [.58, .83, .30], pairs: 8, width: .16, reach: .35, rise: .94, phase: .82, root: .76 },
   { key: 'osmunda', name: '고비', kind: 'oval', green: [.49, .68, .28], young: [.62, .77, .34], pairs: 4, width: .19, reach: .44, rise: .80, phase: 2.94, root: 1.02 },
-  { key: 'athyrium', name: '일본개고사리', kind: 'painted', green: [.40, .67, .49], young: [.51, .75, .53], pairs: 5, width: .17, reach: .48, rise: .66, phase: 1.88, root: .84 },
+  { key: 'athyrium', name: '일본개고사리', kind: 'painted', green: [.40, .67, .49], young: [.51, .75, .53], pairs: 7, width: .17, reach: .48, rise: .66, phase: 1.88, root: .84 },
   { key: 'asplenium', name: '골고사리', kind: 'strap', green: [.32, .71, .27], young: [.49, .79, .31], pairs: 0, width: .12, reach: .40, rise: .83, phase: .43, root: .88 },
-  { key: 'thelypteris', name: '처녀고사리', kind: 'slender', green: [.43, .72, .40], young: [.56, .80, .44], pairs: 6, width: .14, reach: .47, rise: .76, phase: 2.61, root: .96 },
+  { key: 'thelypteris', name: '처녀고사리', kind: 'slender', green: [.43, .72, .40], young: [.56, .80, .44], pairs: 8, width: .14, reach: .47, rise: .76, phase: 2.61, root: .96 },
 ];
 
 function randomFor(text) {
@@ -90,11 +90,11 @@ function stem(material, path, radius, steps = 4) {
 const OUTLINES = {
   lance: [[0, 0], [.51, .14], [1, .36], [.84, .65], [.42, .87], [0, 1], [-.39, .86], [-.82, .64], [-.94, .35], [-.45, .13]],
   oval: [[0, 0], [.67, .10], [1, .32], [.94, .63], [.59, .88], [0, 1], [-.58, .88], [-.96, .63], [-1, .32], [-.63, .10]],
-  feather: [[0, 0], [.73, .12], [1, .31], [.80, .61], [.35, .86], [0, 1], [-.34, .86], [-.76, .61], [-.93, .31], [-.67, .12]],
-  slender: [[0, 0], [.55, .13], [.97, .32], [1, .55], [.42, .85], [0, 1], [-.39, .85], [-.85, .55], [-.90, .32], [-.48, .13]],
+  feather: [[0, 0], [.92, .16], [1, .45], [.42, .81], [0, 1], [-.38, .81], [-.91, .45], [-.83, .16]],
+  slender: [[0, 0], [.63, .16], [1, .48], [.40, .82], [0, 1], [-.35, .82], [-.86, .48], [-.57, .16]],
   fan: [[0, 0], [.18, .20], [.88, .56], [1, .82], [.62, .99], [0, 1.04], [-.63, .98], [-1, .81], [-.84, .55], [-.16, .20]],
-  auricle: [[0, 0], [.90, .10], [.64, .25], [1, .37], [.77, .62], [.32, .85], [0, 1], [-.29, .84], [-.71, .61], [-.89, .35], [-.56, .22], [-.45, .10]],
-  painted: [[0, 0], [.54, .10], [1, .28], [.78, .44], [.88, .61], [.37, .83], [0, 1], [-.33, .82], [-.78, .60], [-.71, .43], [-.89, .27], [-.49, .10]],
+  auricle: [[0, 0], [1, .13], [.87, .48], [.35, .82], [0, 1], [-.29, .82], [-.76, .48], [-.61, .17]],
+  painted: [[0, 0], [1, .23], [.84, .57], [.39, .83], [0, 1], [-.34, .81], [-.76, .56], [-.86, .23]],
 };
 
 // A softly inflated solid leaflet, with a rounded outline and a raised central vein.
@@ -108,7 +108,7 @@ function leaflet(material, origin, direction, length, width, kind, twist = 0, no
   const at = (x, t, lift) => add(origin, add(mul(forward, length * t), add(mul(side, x * width / 2), mul(up, lift))));
   const vertices = outline.map(([x, t]) => at(x, t, length * .045 * Math.sin(t * Math.PI)));
   const center = kind === 'fan' ? .64 : .46;
-  vertices.push(at(0, center, width * .16), at(0, center, -width * .09));
+  vertices.push(at(0, center, width * .075), at(0, center, -width * .045));
   const n = outline.length, uvs = outline.map(([x, t]) => [.5 + x * .48, 1 - t]);
   uvs.push([.5, 1 - center], [.5, 1 - center]);
   const indices = [];
@@ -136,7 +136,8 @@ function compound(root, angle, reach, height, spec, rand, fresh, order) {
       const offset = sign > 0 ? .010 : -.010;
       const start = path(t + offset);
       const direction = add(mul(sideways, sign), mul(tangent, .48));
-      const width = length * (spec.kind === 'oval' ? .64 : spec.kind === 'slender' ? .34 : spec.kind === 'painted' ? .53 : .47);
+      const proportion = { oval: .52, slender: .28, feather: .30, painted: .40, auricle: .37 }[spec.kind] || .39;
+      const width = length * proportion;
       const material = fresh ? 4 : ((i + order) % 5 === 0 ? 1 : (i + order) % 6 === 0 ? 2 : 0);
       leaflet(material, start, direction, length, width, spec.kind, sign * (.08 + rand() * .12), leafNormal);
     }
@@ -149,7 +150,7 @@ function maidenhair(root, angle, reach, height, spec, rand, order) {
   stem(3, trunk, .0044, 3);
   const lowerSide = [Math.cos(angle), 0, -Math.sin(angle)];
   for (const sign of [-1, 1]) {
-    leaflet(order % 4 === 0 ? 1 : 0, trunk(.47), add(mul(lowerSide, sign), [Math.sin(angle) * .5, .45, Math.cos(angle) * .5]), .093, .092, 'fan', sign * .16);
+    leaflet(order % 4 === 0 ? 1 : 0, trunk(.28), add(mul(lowerSide, sign), [Math.sin(angle) * .5, .45, Math.cos(angle) * .5]), .113, .112, 'fan', sign * .16);
   }
   for (const sign of [-1, 1]) {
     const armAngle = angle + sign * .59;
@@ -262,7 +263,8 @@ export default async function make(row) {
     const count = spec.kind === 'strap' ? 6 : spec.kind === 'fan' && spread && c > 1 ? 2 : 3;
     for (let f = 0; f < count; f++, order++) {
       const angle = spec.phase + c * 1.13 + f * TAU / count + (rand() - .5) * .37;
-      const height = spec.rise * size * (.85 + rand() * .22) * (f === 0 ? 1.04 : .94);
+      const tier = spec.kind === 'fan' ? [1.04, .65, .83][f % 3] : f === 0 ? 1.04 : .94;
+      const height = spec.rise * size * (.85 + rand() * .22) * tier;
       const reach = spec.reach * size * (.86 + rand() * .26);
       const fresh = spec.copper && ((c + f) % 3 === 0);
       if (spec.kind === 'strap') strap(root, angle, reach, height, rand, f % 4 === 0 ? 1 : 6);
@@ -272,7 +274,7 @@ export default async function make(row) {
     // A small living crown is made of petiole bases, never a ground mat.
     for (let k = 0; k < 2; k++) {
       const a = spec.phase + k * 2.4 + c;
-      leaflet(1, add(root, [0, .012, 0]), [Math.sin(a) * .55, 1, Math.cos(a) * .55], .085, .025, 'lance');
+      leaflet(1, add(root, [0, .012, 0]), [Math.sin(a) * .55, 1, Math.cos(a) * .55], spec.kind === 'fan' ? .12 : .10, spec.kind === 'fan' ? .085 : .030, spec.kind === 'fan' ? 'fan' : 'lance');
     }
     if (c === 0) fiddlehead(add(root, [.027, 0, -.019]), spec.phase, .23, spec.copper ? 4 : spec.kind === 'painted' ? 5 : 1);
   }

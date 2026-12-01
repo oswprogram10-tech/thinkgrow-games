@@ -30,8 +30,8 @@ if (mode === 'originals') {
 } else if (mode === 'render-missing') {
   const selection = [12, 14, 16, 18, 20];
   run(['ev.cjs', join(scratch, 'oc/runs/nat063/cmp.png'), ...selection.map(i => `${rows[i].name.split(' · ')[0]} 원본@1.7@0.12=${join(scratch, 'refine/orig-bld', rows[i].short + '.glb')}`)], join(scratch, 'refine'));
-} else if (mode === 'render' || mode === 'render-other') {
-  const selection = mode === 'render' ? [0, 2, 8, 12, 16, 20] : [4, 6, 10, 14, 18];
+} else if (mode === 'render' || mode === 'render-other' || mode === 'render-wide') {
+  const selection = mode === 'render' ? [0, 2, 8, 12, 16, 20] : mode === 'render-wide' ? [1, 3, 7, 11, 15, 19] : [4, 6, 10, 14, 18];
   const items = selection.flatMap(i => {
     const row = rows[i], name = row.name.split(' · ')[0], distance = Math.max(row.w, row.d) * 1.85 + .2;
     return [`${name} 원본@${distance}@${row.h * .45}=${join(scratch, 'refine/orig-bld', row.short + '.glb')}`, `${name} 개선@${distance}@${row.h * .45}=${join(refined, basename(row.path))}`];
@@ -65,4 +65,4 @@ if (mode === 'originals') {
   }
   console.log(JSON.stringify({ total: results.length, KB: [Math.min(...results.map(r => r.KB)), Math.max(...results.map(r => r.KB))], points: [Math.min(...results.map(r => r.points)), Math.max(...results.map(r => r.points))], allPassed: results.every(r => r.ok) }));
   if (results.some(r => !r.ok)) process.exit(1);
-} else throw Error('Use originals, build, render-missing, render, render-other, or check.');
+} else throw Error('Use originals, build, render-missing, render, render-other, render-wide, or check.');

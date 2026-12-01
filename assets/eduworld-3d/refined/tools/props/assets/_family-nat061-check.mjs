@@ -49,7 +49,7 @@ if (mode === '--build') {
     args.push(`${label} 원본@${distance}@${focus}=orig-bld/${row.short}.glb`);
     args.push(`${label} 개선@${distance}@${focus}=${OUTPUT}/${basename(row.path)}`);
   }
-  run(args, VIEW, { ...process.env, VIEWS: JSON.stringify([['앞', 0.55]]) });
+  run(args, VIEW, { ...process.env, VIEWS: JSON.stringify(process.env.NAT061_BACK === '1' ? [['뒤', Math.PI + 0.7]] : [['앞', 0.55]]) });
 } else if (mode === '--audit' || mode === '--originals') {
   let minKB = Infinity, maxKB = 0, minPoints = Infinity, maxPoints = 0;
   const textureHashes = new Set();

@@ -32,17 +32,16 @@ const SPECIES = [
 let sharedTextures;
 async function atlases() {
   if (sharedTextures) return sharedTextures;
+  // Four reusable surface patterns. Species colour comes from palette-derived
+  // material tints, leaving 64 pixels per leaf/spray instead of 32.
   const leaf = await texture(128, (u, v) => {
-    const tileX = Math.floor(u * 4), tileY = Math.floor(v * 4), index = tileY * 4 + tileX;
-    const s = SPECIES[index] || SPECIES[0], x = (u * 4) % 1, y = (v * 4) % 1;
-    const midrib = Math.exp(-Math.pow((x - .5) / .013, 2));
-    const sideVein = Math.pow(Math.max(0, Math.cos((y * 5.5 - Math.abs(x - .5) * 3.8) * TAU)), 28) * (1 - Math.min(1, Math.abs(x - .5) * 2));
-    const edge = Math.pow(Math.abs(x - .5) * 2, 3);
-    const scale = Math.pow(Math.max(0, Math.cos((y * 10 + Math.abs(x - .5) * 5) * TAU)), 18);
-    const grain = 0;
-    const shade = .94 + .14 * Math.sin(y * Math.PI) - .12 * edge + grain;
-    const vein = s.conifer || s.rosemary ? .05 * scale + .11 * midrib : .16 * midrib + .045 * sideVein;
-    return s.green.map((c, i) => c * (shade + vein) + (i === 1 ? 3 * vein : 0));
+    const index = Math.floor(v * 2) * 2 + Math.floor(u * 2), x = (u * 2) % 1, y = (v * 2) % 1;
+    const distance = Math.abs(x - .5), edge = Math.pow(distance * 2, 3);
+    const midrib = Math.exp(-Math.pow((x - .5) / .014, 2));
+    const phase = index === 0 ? y * 5.5 - distance * 3.8 : index === 1 ? y * 11 - distance * 4 : index === 2 ? y * 9 + distance * 5 : y * 7 - distance * 7;
+    const vein = Math.pow(Math.max(0, Math.cos(phase * TAU)), index === 0 ? 28 : 10);
+    const shade = .86 + .09 * Math.sin(y * Math.PI) - .09 * edge + .16 * midrib + vein * (index === 0 ? .055 : .11);
+    return [255 * shade, 255 * shade, 255 * shade];
   }, { png: true });
   const bark = await texture(128, (u, v) => {
     const grain = Math.pow(Math.max(0, Math.sin(u * 13 * TAU + Math.sin(v * 12) * .5)), 16);
@@ -72,8 +71,8 @@ function mesh(material, positions, normals, uvs, indices) {
   allParts().push(part);
   return part;
 }
-function tileUv(tile, u, v, rows = 4) {
-  return [((tile % 4) + .025 + .95 * u) / 4, (Math.floor(tile / 4) + .025 + .95 * v) / rows];
+function tileUv(tile, u, v, rows = 4, columns = 4) {
+  return [((tile % columns) + .025 + .95 * u) / columns, (Math.floor(tile / columns) + .025 + .95 * v) / rows];
 }
 
 // Four-sided tapered twigs, including closed ends; 10 points each.
@@ -88,12 +87,14 @@ function twig(a, b, radius, endRadius = radius * .61) {
   }
   positions.push(...a, ...b); normals.push(...mul(along, -1), ...along); uvs.push(.5, 0, .5, 1);
   for (let j = 0; j < 4; j++) { const k = (j + 1) % 4; indices.push(j, k, 4 + j, k, 4 + k, 4 + j, 8, k, j, 9, 4 + j, 4 + k); }
+  for (let j = 0; j < indices.length; j += 3) [indices[j + 1], indices[j + 2]] = [indices[j + 2], indices[j + 1]];
   return mesh(1, positions, normals, uvs, indices);
 }
 
 function outline(shape) {
   if (shape === 'ivy') return [[0, -.49], [.25, -.31], [.46, -.39], [.34, -.08], [.49, .11], [.19, .20], [0, .53], [-.19, .20], [-.49, .11], [-.34, -.08], [-.46, -.39], [-.25, -.31]];
-  if (shape === 'fan' || shape === 'scale' || shape === 'needle') {
+  if (shape === 'needle') return [[0, -.53], [.16, -.32], [.43, -.22], [.21, -.08], [.46, .06], [.15, .20], [0, .55], [-.15, .20], [-.46, .06], [-.21, -.08], [-.43, -.22], [-.16, -.32]];
+  if (shape === 'fan' || shape === 'scale') {
     const o = [[0, -.5]];
     for (let j = 0; j < 3; j++) { const y = -.30 + j * .29, width = shape === 'fan' ? .46 - j * .055 : .44 - j * .115; o.push([width * .6, y - .08], [width, y + .04]); }
     o.push([0, .55]);
@@ -101,16 +102,17 @@ function outline(shape) {
     return o;
   }
   if (shape === 'linear') return [[0, -.5], [.43, -.25], [.43, .28], [0, .52], [-.43, .28], [-.43, -.25]];
-  const round = shape === 'round', linear = shape === 'linear';
-  return [[0, -.5], [.35, -.35], [.5, round ? -.02 : -.12], [.35, .31], [0, .52], [-.35, .31], [-.5, round ? -.02 : -.12], [-.35, -.35]].map(([x, y]) => [x * (linear ? .85 : 1), y]);
+  return Array.from({ length: 8 }, (_, j) => { const a = j / 8 * TAU; return [Math.sin(a) * .5, -Math.cos(a) * .5]; });
 }
 
 // A sealed gently domed leaf/spray: its silhouette is actual geometry on both sides.
 function leaf(s, base, angle, length, width, lift, shade, material = 0, customOutline, floralTile) {
   const o = customOutline || outline(s.shape), n = o.length, positions = [], normals = [], uvs = [], indices = [];
   const forward = normalize([Math.sin(angle), lift, Math.cos(angle)]), right = [Math.cos(angle), 0, -Math.sin(angle)], up = normalize(cross(forward, right));
-  const bulge = length * (s.conifer ? .14 : .075), tile = floralTile ?? s.tile;
-  const uvAt = (x, z) => material === 2 ? tileUv(tile, x + .5, .5 - z, 2) : tileUv(tile, x + .5, .5 - z);
+  const bulge = length * (s.conifer ? .115 : material === 2 ? .075 : .045);
+  const surface = s.shape === 'fan' ? 3 : s.shape === 'needle' || s.rosemary ? 1 : s.conifer ? 2 : 0;
+  const tile = floralTile ?? surface;
+  const uvAt = (x, z) => material === 2 ? tileUv(tile, x + .5, .5 - z, 2) : tileUv(tile, x + .5, .5 - z, 2, 2);
   for (const [x, z] of o) {
     positions.push(...add(base, add(mul(right, x * width), mul(forward, z * length))));
     normals.push(...normalize(add(mul(up, .85), add(mul(right, x * .32), mul(forward, z * .22)))));
@@ -207,8 +209,8 @@ function rosemary(s, rng) {
       }
       if (j >= 3) {
         const pos = add(at, [Math.sin(a + 1.4) * .028, .028, Math.cos(a + 1.4) * .028]);
-        flower(s, pos, .047, 5, a, rng);
-        flower(s, add(pos, [.014, .035, -.009]), .031, 6, a + .6, rng);
+        flower(s, pos, .052, 5, a, rng);
+        if (j >= 4) flower(s, add(pos, [.014, .035, -.009]), .034, 6, a + .6, rng);
       }
     }
   }
@@ -241,13 +243,15 @@ export default async function make(row) {
   fitToCatalog(parts, row);
   const points = parts.reduce((sum, p) => sum + p.positions.length / 3, 0);
   if (points > 2500) throw Error(`nat063 geometry budget exceeded: ${row.short} ${points}`);
+  const green = s.green.map(c => Math.pow(Math.min(255, c * 1.10) / 255, 2.2));
+  const leafTint = factors => [...green.map((c, i) => c * factors[i]), 1];
   return {
     materials: [
-      { name: s.key + '-veined-green', texture: 0 },
+      { name: s.key + '-veined-green', texture: 0, color: leafTint([1, 1, 1]) },
       { name: 'shared-soft-walnut-twigs', texture: 1 },
       { name: s.key + '-flowers-and-fruit', texture: 2 },
-      { name: s.key + '-deep-green', texture: 0, color: [.83, .91, .83, 1] },
-      { name: s.key + '-new-growth', texture: 0, color: [1, 1, .90, 1] },
+      { name: s.key + '-deep-green', texture: 0, color: leafTint([.83, .91, .83]) },
+      { name: s.key + '-new-growth', texture: 0, color: leafTint([1, 1, .90]) },
     ],
     textures: await atlases(),
     bake: { rays: 24, far: Math.max(.025, row.h * .25), strength: .27 },
