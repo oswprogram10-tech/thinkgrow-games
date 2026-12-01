@@ -36,28 +36,34 @@ function mesh(material, positions, indices, uvs) {
   bounds(part); allParts().push(part); return part;
 }
 
-// A cambered, thickened ribbon: 18 or 30 vertices including its underside and rim.
-function ribbon(material, path, side, normal, width, { steps = 4, round = 0.7, cup = 0.008, lobes = 0 } = {}) {
-  const P = [], U = [], I = [], count = (steps + 1) * 3;
+// Shared tip vertices save eight points per ribbon, allowing rounder flower outlines.
+function ribbon(material, path, side, normal, width, { steps = 4, round = 0.7, cup = 0.008, lobes = 0, rounded = false } = {}) {
+  const P = [], U = [], I = [], rows = [];
+  let count = 0;
+  for (let j = 0; j <= steps; j++) {
+    const columns = j === 0 || j === steps ? [0] : [-1, 0, 1];
+    rows.push({ first: count, columns }); count += columns.length;
+  }
   for (const shell of [1, -1]) for (let j = 0; j <= steps; j++) {
-    const t = j / steps;
-    const outline = 0.025 + Math.pow(Math.sin(Math.PI * t), round) * (lobes ? 0.76 + 0.24 * Math.cos(t * Math.PI * lobes) : 1);
-    for (let c = 0; c < 3; c++) {
-      const s = c - 1;
+    const t = rounded ? (1 - Math.cos(j / steps * Math.PI)) / 2 : j / steps;
+    const outline = Math.pow(Math.sin(Math.PI * t), round) * (lobes ? 0.76 + 0.24 * Math.cos(t * Math.PI * lobes) : 1);
+    for (const s of rows[j].columns) {
       const center = add(path(t), mul(normal, cup * (1 - s * s) * Math.sin(Math.PI * t) + shell * 0.0014));
       P.push(...add(center, mul(side, s * width * outline / 2)));
-      U.push(0.04 + c * 0.46, 0.03 + t * 0.94);
+      U.push(0.5 + s * 0.46, 0.03 + t * 0.94);
     }
   }
-  for (let j = 0; j < steps; j++) for (let c = 0; c < 2; c++) {
-    const a = j * 3 + c, b = a + 3;
-    I.push(a, b, a + 1, a + 1, b, b + 1);
-    I.push(a + count, a + 1 + count, b + count, a + 1 + count, b + 1 + count, b + count);
+  const triangle = (a, b, c) => { I.push(a, b, c, a + count, c + count, b + count); };
+  for (let j = 0; j < steps; j++) {
+    const a = rows[j].first, b = rows[j + 1].first;
+    if (j === 0) { triangle(a, b, b + 1); triangle(a, b + 1, b + 2); }
+    else if (j === steps - 1) { triangle(a, b, a + 1); triangle(a + 1, b, a + 2); }
+    else for (let c = 0; c < 2; c++) { triangle(a + c, b + c, a + c + 1); triangle(a + c + 1, b + c, b + c + 1); }
   }
-  const edge = [0, 1, 2];
-  for (let j = 1; j <= steps; j++) edge.push(j * 3 + 2);
-  edge.push(steps * 3 + 1, steps * 3);
-  for (let j = steps - 1; j > 0; j--) edge.push(j * 3);
+  const edge = [0];
+  for (let j = 1; j < steps; j++) edge.push(rows[j].first + 2);
+  edge.push(rows[steps].first);
+  for (let j = steps - 1; j > 0; j--) edge.push(rows[j].first);
   for (let j = 0; j < edge.length; j++) {
     const a = edge[j], b = edge[(j + 1) % edge.length];
     I.push(a, b, b + count, a, b + count, a + count);
@@ -80,15 +86,20 @@ function tube(material, from, to, radius = 0.009, endRadius = radius * 0.78, seg
   return mesh(material, P, I, U);
 }
 function bud(material, center, radii, segments = 6) {
-  const P = [], I = [], U = [];
-  for (let j = 0; j < 5; j++) for (let k = 0; k < segments; k++) {
-    const lat = Math.PI * (j + 0.02) / 4.04, a = TAU * k / segments;
+  const P = [center[0], center[1] + radii[1], center[2]], I = [], U = [0.5, 0];
+  for (let j = 1; j < 4; j++) for (let k = 0; k < segments; k++) {
+    const lat = Math.PI * j / 4, a = TAU * k / segments;
     P.push(center[0] + Math.sin(lat) * Math.cos(a) * radii[0], center[1] + Math.cos(lat) * radii[1], center[2] + Math.sin(lat) * Math.sin(a) * radii[2]);
     U.push(k / segments, j / 4);
   }
-  for (let j = 0; j < 4; j++) for (let k = 0; k < segments; k++) {
-    const a = j * segments + k, b = j * segments + (k + 1) % segments;
-    I.push(a, a + segments, b, b, a + segments, b + segments);
+  const bottom = P.length / 3; P.push(center[0], center[1] - radii[1], center[2]); U.push(0.5, 1);
+  for (let k = 0; k < segments; k++) {
+    const a = 1 + k, b = 1 + (k + 1) % segments;
+    I.push(0, b, a, bottom, a + 2 * segments, b + 2 * segments);
+  }
+  for (let j = 0; j < 2; j++) for (let k = 0; k < segments; k++) {
+    const a = 1 + j * segments + k, b = 1 + j * segments + (k + 1) % segments;
+    I.push(a, b, a + segments, b, b + segments, a + segments);
   }
   return mesh(material, P, I, U);
 }
@@ -102,7 +113,7 @@ function petal(center, normal, angle, length, width, lift, material = 3, options
   const v = cross(n, basis), radial = add(mul(basis, Math.cos(angle)), mul(v, Math.sin(angle)));
   const side = cross(n, radial);
   const curl = options.curl || 0;
-  return ribbon(material, t => add(center, add(mul(radial, length * t), mul(n, lift * t * t + curl * Math.sin(Math.PI * t)))), side, n, width, { round: 0.48, cup: width * 0.09, ...options });
+  return ribbon(material, t => add(center, add(mul(radial, length * t), mul(n, lift * t * t + curl * Math.sin(Math.PI * t)))), side, n, width, { steps: 5, rounded: true, round: 0.48, cup: width * 0.09, ...options });
 }
 function disk(center, radius, material = 5) { return bud(material, center, [radius, radius * 0.36, radius], 7); }
 function bloom(center, normal, radius, petals, material = 3, options = {}) {
@@ -206,12 +217,12 @@ export default async function make(row) {
   }
 
   if (spec.habit === 'crown') {
-    for (const [i, base] of positions(3, 0.15).entries()) {
+    for (const [i, base] of positions(3, 0.19).entries()) {
       const height = [0.85, 0.71, 0.94][i], top = add(base, [(i - 1) * 0.045, height, 0.018]);
       stem(base, top, 0.011);
       for (let j = 0; j < 9; j++) {
         const t = 0.12 + j * 0.063;
-        leaf(mix(base, top, t), turn + j * 2.4 + i, 0.26 * (1 - t * 0.4), 0.084, 0.025, j % 4 === 0 ? 1 : 0);
+        leaf(mix(base, top, t), turn + j * 2.4 + i, 0.29 * (1 - t * 0.4), 0.105, 0.025, j % 4 === 0 ? 1 : 0);
       }
       for (let j = 0; j < 4; j++) leaf(add(top, [0, -0.035, 0]), turn + j * TAU / 4, 0.12, 0.058, 0.17, 1);
       // A pendant ring of three six-lobed orange bells beneath the green crown.
@@ -227,7 +238,7 @@ export default async function make(row) {
         }
         for (let j = 0; j < 3; j++) for (let k = 0; k < seg; k++) {
           const a = j * seg + k, b = j * seg + (k + 1) % seg;
-          I.push(a, a + seg, b, b, a + seg, b + seg);
+          I.push(a, b, a + seg, b, b + seg, a + seg);
         }
         mesh(b % 2 ? 4 : 3, P, I, U);
         bud(5, add(center, [0, -0.112, 0]), [0.020, 0.012, 0.020], 5);
@@ -251,11 +262,11 @@ export default async function make(row) {
       leaf([Math.cos(angle) * 0.10, 0.025 + (j % 3) * 0.04, Math.sin(angle) * 0.10], angle, 0.27, ranunculus ? 0.15 : 0.17, 0.11, j % 3 === 0 ? 1 : 0, { lobes: ranunculus ? 6 : 8 });
     }
     for (const [i, base] of positions(3, spread ? 0.21 : 0.16).entries()) {
-      const center = add(base, [0, [0.64, 0.87, 0.72][i], 0]);
+      const center = add(base, [0, (ranunculus ? [0.56, 0.77, 0.63] : [0.50, 0.67, 0.57])[i], 0]);
       stem(base, center, 0.009);
       if (ranunculus) {
-        for (let ring = 0; ring < 3; ring++) bloom(add(center, [0, ring * 0.025, 0]), [0.08, 1, 0.15], 0.205 - ring * 0.052, [8, 6, 4][ring], ring === 1 ? 4 : 3, { width: 0.88, lift: 0.34, phase: ring * 0.4 });
-        disk(add(center, [0, 0.075, 0]), 0.027, 4);
+        for (let ring = 0; ring < 4; ring++) bloom(add(center, [0, ring * 0.035, 0]), [0.08, 1, 0.15], [0.225, 0.18, 0.12, 0.065][ring], [8, 7, 5, 3][ring], ring % 2 ? 4 : 3, { width: 1.02, lift: [0.65, 0.8, 0.95, 1][ring], phase: ring * 0.48 });
+        disk(add(center, [0, 0.12, 0]), 0.023, 4);
       } else {
         bloom(center, [0.1, 1, 0.2], 0.205, 11, i === 0 ? 4 : 3, { width: 0.43, lift: 0.09, phase: i * 0.3 });
         disk(add(center, [0, 0.012, 0]), 0.044);
@@ -264,10 +275,11 @@ export default async function make(row) {
     }
   } else if (spec.habit === 'tiger' || spec.habit === 'lily') {
     const tiger = spec.habit === 'tiger', count = spread ? 3 : 2;
-    for (const [i, base] of positions(count, 0.15).entries()) {
+    basal(6, 0.31, tiger ? 0.082 : 0.10, 0.13, 0.07);
+    for (const [i, base] of positions(count, 0.18).entries()) {
       const center = add(base, [(i - 0.7) * 0.06, [0.89, 1.02, 0.79][i], 0.025]); stem(base, center, 0.012);
-      for (let j = 0; j < 10; j++) leaf(mix(base, center, 0.1 + j * 0.061), turn + j * 2.4 + i, 0.28 - j * 0.008, tiger ? 0.055 : 0.073, 0.035, j % 4 === 1 ? 1 : 0);
-      const normal = tiger ? [0.16, 0.68, 0.72] : [0.07, 0.9, 0.4];
+      for (let j = 0; j < 10; j++) leaf(mix(base, center, 0.1 + j * 0.061), turn + j * 2.4 + i, 0.29 - j * 0.008, tiger ? 0.074 : 0.09, 0.035, j % 4 === 1 ? 1 : 0);
+      const normal = tiger ? [0.16, 0.35, 0.92] : [0.07, 0.9, 0.4];
       for (let j = 0; j < 6; j++) petal(center, normal, j * TAU / 6 + turn, 0.24, tiger ? 0.115 : 0.16, tiger ? -0.15 : 0.10, tiger ? 6 : (j % 2 ? 4 : 3), { curl: tiger ? 0.095 : 0.018 });
       for (let j = 0; j < 5; j++) {
         const a = j * TAU / 5, tip = add(center, [Math.cos(a) * 0.067, tiger ? 0.055 : 0.12, 0.06 + Math.sin(a) * 0.052]);
@@ -288,7 +300,7 @@ export default async function make(row) {
         const t = 0.45 + j * (0.40 / (count - 1)), origin = mix(base, top, t);
         const side = (j % 2 ? -1 : 1), c = add(origin, [side * 0.065, 0.005, 0.065]);
         tube(2, origin, c, 0.006);
-        bloom(c, [side * 0.35, 0.50, 1], 0.13 - j * 0.006, 6, j % 3 === 0 ? 4 : 3, { steps: 2, width: 0.88, lift: 0.38, phase: j * 0.14 });
+        bloom(c, [side * 0.35, 0.50, 1], 0.13 - j * 0.006, 6, j % 3 === 0 ? 4 : 3, { steps: 4, width: 0.88, lift: 0.38, phase: j * 0.14 });
         bud(5, add(c, [0, 0.006, 0.018]), [0.014, 0.009, 0.012], 4);
       }
       for (let j = 0; j < 2; j++) bud(1, mix(base, top, 0.91 + j * 0.07), [0.022, 0.042 - j * 0.012, 0.022], 5);
@@ -307,7 +319,7 @@ export default async function make(row) {
         tube(2, previous, node, 0.0065, 0.005); previous = node;
         const center = add(node, [0, -0.045, j % 2 ? -0.035 : 0.035]);
         tube(2, node, center, 0.0045);
-        bloom(center, crocosmia ? [0.65, 0.05, 0.75] : [0.05, 0.55, 1], crocosmia ? 0.085 : 0.096, 6, j % 3 === 0 ? 4 : 3, { steps: 2, width: crocosmia ? 0.54 : 0.84, lift: 0.42, phase: i * 0.8 });
+        bloom(center, crocosmia ? [0.65, 0.05, 0.75] : [0.05, 0.55, 1], crocosmia ? 0.085 : 0.096, 6, j % 3 === 0 ? 4 : 3, { steps: 4, width: crocosmia ? 0.54 : 0.84, lift: 0.42, phase: i * 0.8 });
         bud(5, add(center, [0, 0.003, 0.013]), [0.013, 0.012, 0.012], 4);
       }
       const tip = add(previous, mul(direction, 0.06)); tube(2, previous, tip, 0.004); bud(4, tip, [0.017, 0.028, 0.017], 5);

@@ -56,7 +56,7 @@ function materials(s) {
     { name: `${s.key}: coloured tepals`, color: pigment(s.flower, s.fs, s.fv), texture: 1 },
     { name: `${s.key}: petal variation`, color: pigment(s.flower, s.fs * .85, Math.min(1, s.fv * 1.045)), texture: 1 },
     { name: `${s.key}: golden pollen`, color: yellow, texture: 1 },
-    { name: `${s.key}: flower throat`, color: s.key === 'narcissus' ? pigment(P.butter, 4.2, .81) : pigment(s.flower, s.fs * 1.10, s.fv * .63), texture: 1 },
+    { name: `${s.key}: flower throat`, color: s.key === 'narcissus' ? pigment(P.butter, 4.2, .81) : pigment(s.flower, s.fs * 1.10, s.fv * .76), texture: 1 },
     { name: `${s.key}: ivory markings`, color: pigment(P.ivory, 1.0, 1), texture: 1 },
   ];
 }
@@ -102,7 +102,7 @@ function cup(c, normal, radius, height, { crocus = false, phase = 0 } = {}) {
     const outer = i % 2 === 0, r = radius * (outer ? 1 : .88), h = height * (outer ? .88 : 1);
     const base = add(c, mul(radial, radius * .10));
     const tip = add(c, add(mul(radial, r), mul(n, h)));
-    petal(outer ? M.flower : M.alternate, base, tip, radius * (crocus ? .83 : 1.16), { normal: add(mul(radial, -.6), mul(n, .65)), arch: .055 });
+    petal(outer ? M.flower : M.alternate, base, tip, radius * (crocus ? 1.10 : 1.16), { normal: add(mul(radial, -.6), mul(n, .65)), arch: .055 });
   }
   oval(M.throat, add(c, mul(n, .026)), [radius * .25, .018, radius * .25], 6);
   pollen(add(c, mul(n, .025)), n, radius * .75, crocus ? 3 : 4);
@@ -129,9 +129,9 @@ function openFlower(c, normal, radius, { pointed = false, eye = false, phase = 0
 function tulips(random, wide) {
   foliage(random, wide ? 15 : 12, { width: .125, rise: .48, reach: .49, arch: .15 });
   for (const s of layout(random, wide, 4, 'cup')) {
-    const c = [s.top[0], s.top[1] - .12, s.top[2]], n = unit([Math.cos(s.angle) * .17, 1, Math.sin(s.angle) * .17]);
+    const c = [s.top[0], s.top[1] - .15, s.top[2]], n = unit([Math.cos(s.angle) * .17, 1, Math.sin(s.angle) * .17]);
     stem([s.root, mix(s.root, c, .50), c], .010);
-    cup(c, n, .12 * (.90 + random() * .16), .22, { phase: s.angle });
+    cup(c, n, .16 * (.90 + random() * .16), .24, { phase: s.angle });
   }
 }
 
@@ -142,7 +142,7 @@ function narcissus(random, wide) {
     const n = unit([Math.cos(s.angle) * .62, .60, Math.sin(s.angle) * .62]);
     stem([s.root, mix(s.root, elbow, .6), elbow, c], .009);
     blade(M.fresh, add(elbow, [0, -.09, 0]), add(elbow, [.035, .045, -.01]), .026, { kind: 'lance', arch: .02 });
-    openFlower(c, n, .14, { daffodil: true, phase: s.angle });
+    openFlower(c, n, .17, { daffodil: true, phase: s.angle });
   }
 }
 
@@ -157,18 +157,18 @@ function hyacinths(random, wide) {
       const centre = mix(base, top, t), radius = .062 * (1 - .36 * j / levels);
       const offset = [Math.cos(a) * .045, -.01, Math.sin(a) * .045];
       const at = add(centre, offset), n = unit([Math.cos(a), -.35, Math.sin(a)]);
-      bell((j + k) % 4 ? M.flower : M.alternate, M.throat, at, n, radius, .075, { small: true, sides: 5 });
+      bell((j + k) % 4 ? M.flower : M.alternate, M.throat, at, n, radius, .075, { small: true, sides: 6 });
     }
     oval(M.alternate, add(top, [0, -.025, 0]), [.035, .046, .035], 6);
   }
 }
 
 function crocuses(random, wide) {
-  foliage(random, wide ? 17 : 14, { kind: 'grass', width: .025, rise: .54, reach: .43, arch: .12 });
+  foliage(random, wide ? 17 : 14, { kind: 'grass', width: .025, rise: .35, reach: .43, arch: .12 });
   for (const s of layout(random, wide, 4, 'low')) {
-    const c = [s.top[0], .18 + s.top[1] * .20, s.top[2]], n = unit([Math.cos(s.angle) * .18, 1, Math.sin(s.angle) * .18]);
+    const c = [s.top[0], .11 + s.top[1] * .15, s.top[2]], n = unit([Math.cos(s.angle) * .18, 1, Math.sin(s.angle) * .18]);
     stem([s.root, c], .011, M.fresh);
-    cup(c, n, .16, .38, { crocus: true, phase: s.angle });
+    cup(c, n, .215, .32, { crocus: true, phase: s.angle });
   }
 }
 
@@ -194,12 +194,11 @@ function alliums(random, wide) {
   for (const s of layout(random, wide, 3, 'globe')) {
     const c = [s.top[0], s.top[1], s.top[2]], radius = .126 * (.93 + random() * .13);
     stem([s.root, mix(s.root, c, .52), c], .012);
-    oval(M.throat, c, [radius * .80, radius * .80, radius * .80], 8, 4);
-    for (let i = 0; i < 25; i++) {
-      const y = 1 - 2 * (i + .5) / 25, a = i * 2.399963 + s.angle, r = Math.sqrt(1 - y * y), n = [Math.cos(a) * r, y, Math.sin(a) * r];
+    oval(M.alternate, c, [radius * .67, radius * .67, radius * .67], 8, 4);
+    for (let i = 0; i < 34; i++) {
+      const y = 1 - 2 * (i + .5) / 34, a = i * 2.399963 + s.angle, r = Math.sqrt(1 - y * y), n = [Math.cos(a) * r, y, Math.sin(a) * r];
       const p = add(c, mul(n, radius));
-      starlet(i % 3 ? M.flower : M.alternate, p, radius * .31, n, 6, .44, a);
-      if (i % 4 === 0) oval(M.pollen, add(p, mul(n, radius * .03)), [radius * .027, radius * .029, radius * .027], 4, 2, n);
+      starlet(i % 3 ? M.flower : M.alternate, p, radius * .34, n, 6, .64, a);
     }
     oval(M.fresh, add(c, [0, -radius * .87, 0]), [.029, .020, .029], 5, 2);
   }
@@ -217,7 +216,15 @@ function snowdrops(random, wide) {
     // Three long outer tepals and three shorter, green-tipped inner tepals.
     for (let i = 0; i < 3; i++) {
       const a = s.angle + i * TAU / 3, radial = add(mul(x, Math.cos(a)), mul(z, Math.sin(a)));
-      petal(M.flower, attach, add(attach, add(mul(n, .34), mul(radial, .14))), .14, { normal: add(mul(radial, -1), mul(n, .1)), arch: .10 });
+      const white = petal(M.flower, attach, add(attach, add(mul(n, .41), mul(radial, .16))), .19, { normal: add(mul(radial, -1), mul(n, .1)), arch: .10 });
+      // A soft stylised normal keeps the downward-facing ivory petals white
+      // under the room's overhead light, while retaining their curved shape.
+      for (let v = 0; v < white.normals.length; v += 3) {
+        const q = white.normals.slice(v, v + 3);
+        q[1] = Math.max(.32, q[1] * .6 + .35);
+        const soft = unit(q);
+        for (let k = 0; k < 3; k++) white.normals[v + k] = soft[k];
+      }
       const inner = add(attach, add(mul(n, .22), mul(radial, .048)));
       petal(M.ivory, attach, inner, .072, { normal: radial, arch: .04 });
       petal(M.leaf, mix(attach, inner, .74), inner, .035, { normal: radial, arch: .025 });
@@ -228,10 +235,11 @@ function snowdrops(random, wide) {
 function blueStars(random, wide, scilla) {
   foliage(random, wide ? 14 : 11, { width: scilla ? .074 : .095, rise: scilla ? .61 : .49, reach: .46, arch: scilla ? .18 : .21 });
   for (const s of layout(random, wide, scilla ? 4 : 4, 'low')) {
-    const c = [s.top[0], s.top[1], s.top[2]], n = unit([Math.cos(s.angle) * .38, scilla ? .78 : 1, Math.sin(s.angle) * .38]);
+    const facing = s.index % 3 === 1 ? -.55 : .7;
+    const c = [s.top[0], s.top[1], s.top[2]], n = unit([Math.cos(s.angle) * .28, .68, Math.sin(s.angle) * .22 + facing]);
     const shoulder = add(c, [-Math.cos(s.angle) * .04, scilla ? .035 : -.035, -Math.sin(s.angle) * .04]);
     stem([s.root, mix(s.root, shoulder, .62), shoulder, c], .010);
-    openFlower(c, n, scilla ? .165 : .17, { pointed: scilla, eye: !scilla, phase: s.angle });
+    openFlower(c, n, scilla ? .215 : .225, { pointed: scilla, eye: !scilla, phase: s.angle });
     if (s.index === 1) {
       const b = mix(s.root, shoulder, .78), bud = add(b, [-.06, .09, .025]);
       stem([b, bud], .005);
@@ -248,12 +256,12 @@ function fritillaria(random) {
     stem([root, mix(root, top, .52), top], .017);
     for (let level = 0; level < 3; level++) {
       const at = mix(root, crown, .17 + level * .14);
-      foliage(random, level === 0 ? 5 : 4, { centre: at, phase: level * .75 + j, kind: 'lance', width: .075 - level * .009, rise: .07 + level * .025, reach: .29 - level * .035, arch: .09 });
+      foliage(random, level === 0 ? 5 : 4, { centre: at, phase: level * .75 + j, kind: 'lance', width: .095 - level * .009, rise: .07 + level * .025, reach: .29 - level * .035, arch: .09 });
     }
     for (let i = 0; i < 5; i++) {
       const a = i * TAU / 5 + j * .65, at = add(crown, [Math.cos(a) * .085, -.014, Math.sin(a) * .085]);
       stem([crown, at], .006);
-      bell(i % 3 ? M.flower : M.alternate, M.throat, at, [Math.cos(a) * .20, -1, Math.sin(a) * .20], .066, .14, { sides: 8, flare: .3 });
+      bell(i % 3 ? M.flower : M.alternate, M.throat, at, [Math.cos(a) * .20, -1, Math.sin(a) * .20], .075, .15, { sides: 8, flare: .3 });
     }
     for (let i = 0; i < 7; i++) {
       const a = i * 2.399963 + j, at = add(crown, [0, .025, 0]);
@@ -281,5 +289,5 @@ export default async function make(row) {
   const parts = allParts().slice(start), points = parts.reduce((sum, p) => sum + p.positions.length / 3, 0);
   if (points > 2500) throw new Error(`nat040: ${row.short} exceeds point budget (${points})`);
   fitToCatalog(parts, row);
-  return { materials: materials(s), textures: await maps() };
+  return { materials: materials(s), textures: await maps(), bake: { rays: 32, strength: .32, far: Math.max(.018, Math.min(.09, row.h * .14)) } };
 }

@@ -156,7 +156,7 @@ export function starlet(material, c, radius, normal, lobes = 6, notch = .40, pha
 // and its dark throat are separate materials on one watertight surface each.
 export function bell(material, inside, attach, normal, radius, length, { sides = 6, flare = .18, small = false } = {}) {
   const { n, x, z } = frame(normal), vertices = [], uv = [], indices = [];
-  const profile = small ? [[0, .20], [.45, .85], [1, 1]] : [[0, .24], [.25, .80], [.72, 1], [1, .95]];
+  const profile = small ? [[0, .35], [.50, 1], [1, .91]] : [[0, .24], [.25, .80], [.72, 1], [1, .95]];
   for (let j = 0; j < profile.length; j++) for (let i = 0; i < sides; i++) {
     const [t, r] = profile[j], a = TAU * i / sides;
     const lobe = j === profile.length - 1 ? flare * Math.cos(a * 3) : 0;

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
 const tools = fileURLToPath(new URL('../../', import.meta.url));
@@ -51,7 +52,7 @@ if (mode === 'build') {
       })), nodes: json.nodes.length }));
   }
 } else if (mode === 'verify') {
-  const results = [];
+  const results = [], atlasHashes = new Set();
   for (const row of selected) {
     const { data, json, binary } = unpack(`${refined}/${basename(row.path)}`);
     const bounds = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
@@ -77,19 +78,25 @@ if (mode === 'build') {
     const dimensions = [];
     for (const image of json.images || []) {
       const view = json.bufferViews[image.bufferView];
-      const metadata = await sharp(binary.subarray(view.byteOffset, view.byteOffset + view.byteLength)).metadata();
+      const imageData = binary.subarray(view.byteOffset, view.byteOffset + view.byteLength);
+      atlasHashes.add(createHash('sha256').update(imageData).digest('hex'));
+      const metadata = await sharp(imageData).metadata();
       if (metadata.hasAlpha || ![128, 256].includes(metadata.width) || ![128, 256].includes(metadata.height)) throw Error('Texture dimensions/alpha');
       dimensions.push(`${metadata.width}x${metadata.height}`);
     }
-    if (points > 2500 || data.length > 120 * 1024 || dimensions.length > 4) throw Error(`Budget exceeded: ${row.short}`);
+    if (points > 2500 || data.length > 120000 || dimensions.length > 4) throw Error(`Budget exceeded: ${row.short}`);
     if (json.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw Error('Transparency');
+    if (json.materials.some(m => m.pbrMetallicRoughness.roughnessFactor !== 1 || m.pbrMetallicRoughness.metallicFactor !== 0)) throw Error('Non-matte material');
+    const manifest = JSON.parse(readFileSync(`${refined}/manifest/asset-${row.short}.json`, 'utf8'));
+    if (manifest[row.id]?.file !== basename(row.path)) throw Error('Manifest mismatch');
     const wrapper = readFileSync(`${tools}/props/assets/${row.short}.mjs`, 'utf8');
     if (wrapper !== "export { default } from './_family-nat039.mjs';\n") throw Error('Wrapper mismatch');
     results.push({ name: row.name, points, kb: +(data.length / 1024).toFixed(2),
       size: `${row.w} x ${row.d} x ${row.h}`, textures: dimensions.join(', '), floor: +bounds.min[1].toFixed(6) });
   }
+  if (atlasHashes.size !== 1) throw Error('Texture atlas is not shared across the family');
   for (const result of results) console.log(JSON.stringify(result));
   console.log(JSON.stringify({ total: results.length,
     points: [Math.min(...results.map(r => r.points)), Math.max(...results.map(r => r.points))],
-    kb: [Math.min(...results.map(r => r.kb)), Math.max(...results.map(r => r.kb))], allChecksPassed: true }));
+    kb: [Math.min(...results.map(r => r.kb)), Math.max(...results.map(r => r.kb))], sharedOpaqueAtlases: atlasHashes.size, allChecksPassed: true }));
 } else throw Error(`Unknown mode: ${mode}`);
