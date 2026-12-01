@@ -33,7 +33,7 @@ const SPECIES = [
     width: .58, length: .105, lobes: 7, height: .94, flatten: .82, leaflets: 5, twist: .83,
     spread: 1.12, rise: -.015, young: .32, bark: 1.02 },
   { key: 'machilus-japonica', label: '센달나무', seed: 11483,
-    tone: botanical(mix(PALETTE.mint, PALETTE.sage, .82), 3.5, .68),
+    tone: botanical(mix(PALETTE.mint, PALETTE.sage, .68), 3.8, .65),
     width: .34, length: .095, lobes: 9, height: 1.0, flatten: .95, leaflets: 3, twist: 1.16,
     spread: 1.04, rise: .02, young: .12, bark: .98 },
   { key: 'actinodaphne-lancifolia', label: '육박나무', seed: 11549,
@@ -69,9 +69,11 @@ function crown(material, c, r, phase, segments = 10, rings = 6) {
     const phi = Math.PI * j / rings, sy = Math.cos(phi), rad = Math.sin(phi);
     for (let i = 0; i <= segments; i++) {
       const theta = TAU * i / segments;
-      const scallop = 1 + .055 * Math.cos(theta * 3 + phase) * rad * rad;
+      const scallop = 1 + .072 * Math.cos(theta * 3 + phase) * rad * rad
+        + .024 * Math.sin(theta * 5 - phase) * rad;
       const v = [Math.cos(theta) * rad, sy, Math.sin(theta) * rad];
-      P.push(c[0]+v[0]*r[0]*scallop, c[1]+v[1]*r[1], c[2]+v[2]*r[2]*scallop);
+      P.push(c[0]+v[0]*r[0]*scallop+sy*r[0]*.065*Math.sin(phase),
+        c[1]+v[1]*r[1],c[2]+v[2]*r[2]*scallop+sy*r[2]*.045*Math.cos(phase));
       N.push(...unit(v.map((n, k) => n / r[k])));
       U.push(i / segments, j / rings);
     }
@@ -149,12 +151,14 @@ async function textures() {
       const patch = Math.max(0,fbm(u,v,6,723)-.57)*.35;
       return mix(shade(base,.99-furrow*.14+fleck+(fbm(u,v,7,721)-.5)*.06),PALETTE.sage,patch);
     }),
-    texture(128, (u,v) => {
+    texture(256, (u,v) => {
       const n = fbm(u,v,6,733), fine = fbm(u,v,20,739);
-      const cell = ((u*9 + Math.floor(v*8)%2*.5)%1-.5);
-      const vv = (v*8)%1;
-      const vein = Math.abs(cell-(vv-.5)*.11) < .022 && vv > .22 && vv < .78;
-      return shade(PALETTE.ivory,(.96+(n-.5)*.075+(fine-.5)*.025)*(vein ? .94 : 1));
+      const cell = ((u*8 + Math.floor(v*7)%2*.5)%1-.5), vv = (v*7)%1;
+      const edge=.35*Math.pow(Math.sin(vv*Math.PI),.8);
+      const inside=Math.abs(cell)<edge;
+      const rim=inside ? Math.exp(-Math.abs(Math.abs(cell)-edge)*130)*.055 : 0;
+      const vein=inside ? Math.exp(-Math.abs(cell-(vv-.5)*.09)*150)*.035 : 0;
+      return shade(PALETTE.ivory,.97+(n-.5)*.11+(fine-.5)*.025+(inside?.018:0)-rim+vein);
     }),
     texture(128, (u,v) => {
       const mid = Math.exp(-Math.abs(u-.5)*130);
@@ -217,8 +221,8 @@ export default async function make(row) {
     const a=species.twist+i*TAU/ringCount+rand(-.12,.12);
     const asym=split ? 1+.14*Math.cos(a-.3) : 1;
     const rr=rand(.285,.325)*asym*species.spread;
-    const c=[Math.cos(a)*rr,(wide?.615:.635)+species.rise+rand(-.035,.04)+ (split?Math.cos(a)*.065:0),Math.sin(a)*rr];
-    const r=[rand(.171,.205),rand(.146,.179)*species.flatten,rand(.163,.194)];
+    const c=[Math.cos(a)*rr,(wide?.58:.595)+species.rise+rand(-.035,.04)+ (split?Math.cos(a)*.065:0),Math.sin(a)*rr];
+    const r=[rand(.186,.222),rand(.178,.208)*species.flatten,rand(.181,.213)];
     clumps.push({c,r,a,material: i%4===0?3:1});
     const attach=split&&Math.cos(a)>.15?[.083,.40,.009]:crotch;
     const elbow=[c[0]*.56,rand(.46,.53),c[2]*.53];
@@ -227,11 +231,11 @@ export default async function make(row) {
   const upperCount=wide?6:5;
   for(let i=0;i<upperCount;i++) {
     const a=species.twist+.5+i*TAU/upperCount+rand(-.12,.12),rr=rand(.14,.20);
-    const c=[Math.cos(a)*rr+(split?.035:0),.795*species.height+rand(-.025,.025),Math.sin(a)*rr];
-    const r=[rand(.164,.197),rand(.143,.17)*species.flatten,rand(.151,.19)];
+    const c=[Math.cos(a)*rr+(split?.035:0),.775*species.height+rand(-.035,.035),Math.sin(a)*rr];
+    const r=[rand(.174,.207),rand(.158,.185)*species.flatten,rand(.167,.205)];
     clumps.push({c,r,a,material:i%3===1?2:1});
   }
-  clumps.push({c:[split?.045:0,.867*species.height,0],r:[.19,.143*species.flatten,.18],a:species.twist,material:2});
+  clumps.push({c:[split?.045:0,.855*species.height,0],r:[.203,.158*species.flatten,.198],a:species.twist,material:2});
 
   for(let i=0;i<clumps.length;i++) {
     const cl=clumps[i];
@@ -245,25 +249,25 @@ export default async function make(row) {
     const sprays=i<ringCount?3:2;
     for(let s=0;s<sprays;s++) {
       const a=cl.a+(s-1)*.73+rand(-.2,.2), elevation=rand(.35,.65);
-      const radial=Math.sqrt(1-elevation*elevation)*1.015;
+      const radial=Math.sqrt(1-elevation*elevation)*.93;
       const root=add(cl.c,[Math.cos(a)*cl.r[0]*radial,cl.r[1]*elevation,Math.sin(a)*cl.r[2]*radial]);
       const shoot=add(root,[Math.cos(a)*.019,.013,Math.sin(a)*.019]);
       branch(0,[add(root,[0,-.012,0]),shoot],[.0026,.0011],4);
       for(let k=0;k<species.leaflets;k++) {
         const whorl=species.leaflets===5;
-        const angle=a+(whorl?(k-2)*.77:(k-(species.leaflets-1)/2)*.64);
-        const L=species.length*rand(.86,1.18), W=L*species.width;
+        const angle=a+(whorl?(k-2)*.77:(k-(species.leaflets-1)/2)*.75);
+        const L=species.length*rand(.78,1.05), W=L*species.width;
         const base=add(shoot,whorl?[0,0,0]:[Math.cos(a)*k*.006,k*.003,Math.sin(a)*k*.006]);
         leaf(i%5===0&&k===0?5:4,base,L,W,angle,rand(.18,.62),species,rand(-.4,.4));
       }
     }
     // Broadside leaves sit on the solid crown, so veins and leaf proportions read from room distance.
-    for(let s=0;s<3;s++) {
-      const a=cl.a+s*TAU/3+rand(-.2,.2),e=rand(.40,.74),r=Math.sqrt(1-e*e);
+    for(let s=0;s<4;s++) {
+      const a=cl.a+s*TAU/4+rand(-.2,.2),e=rand(.30,.76),r=Math.sqrt(1-e*e)*1.025;
       const L=species.length*rand(1.0,1.3),angle=a+Math.PI/2;
       const surface=add(cl.c,[Math.cos(a)*cl.r[0]*r,cl.r[1]*e,Math.sin(a)*cl.r[2]*r]);
       const base=add(surface,[-Math.cos(angle)*L*.4,-L*.08,-Math.sin(angle)*L*.4]);
-      leaf(s===0&&i%4===0?5:4,base,L,L*species.width,angle,.2,species,-.85);
+      leaf(s===0&&i%4===0?5:4,base,L,L*species.width,angle,rand(.22,.48),species,-.85);
     }
   }
   fit(row);

@@ -2,14 +2,14 @@
 // Closed, opaque leaves and petals. The same three texture images serve all fifteen trees.
 import { texture, fbm } from '../../kit.mjs';
 import { PALETTE, WOODS } from '../../style.mjs';
-import { add, mul, norm, ellipsoid, branch, leaf, flower, bell, fit } from './_family-nat080-mesh.mjs';
+import { add, mul, norm, ellipsoid, branch, leaf, fringePetal, flower, bell, fit } from './_family-nat080-mesh.mjs';
 
 const mix = (a, b, t) => a.map((v, k) => v*(1-t)+b[k]*t);
 const rgb = a => [...a.map(v => v/255), 1];
 const green = (r, g, b) => PALETTE.sage.map((v, k) => v*[r, g, b][k]);
 const SPECIES = [
   { key: 'chionanthus-retusus', ko: '이팝나무', green: green(.43, .68, .33), rings: 9, leaf: .088, broad: .42, ry: .165, canopy: .69 },
-  { key: 'cornus-kousa', ko: '산딸나무', green: green(.40, .64, .33), rings: 8, leaf: .095, broad: .60, ry: .085, canopy: .64 },
+  { key: 'cornus-kousa', ko: '산딸나무', green: green(.40, .64, .33), rings: 8, leaf: .085, broad: .60, ry: .085, canopy: .64 },
   { key: 'styrax-japonicus', ko: '때죽나무', green: green(.34, .62, .31), rings: 9, leaf: .078, broad: .40, ry: .17, canopy: .69 },
   { key: 'styrax-obassia', ko: '쪽동백나무', green: green(.48, .66, .29), rings: 8, leaf: .126, broad: .84, ry: .19, canopy: .70 },
   { key: 'stewartia-koreana', ko: '노각나무', green: green(.36, .59, .32), rings: 9, leaf: .084, broad: .50, ry: .205, canopy: .69 },
@@ -33,11 +33,9 @@ async function textures() {
         const vein = mid < .016 ? 1.08 : side < .029 && mid < .45 ? 1.045 : 1;
         return PALETTE.white.map(c => c*(.95+.025*fbm(x, v, 6, 81))*vein);
       }
-      // A neutral atlas panel adds soft overlapping leaflets to each crown mass.
-      const x = (u-.5)*2, row = Math.floor(v*7), xx = ((x*8+(row%2)*.5)%1)-.5, yy = (v*7)%1-.5;
-      const leaf = (xx+yy*.35)**2/.15 + yy**2/.22 < 1;
-      const shade = leaf ? .97+.045*(.5-yy) : .945;
-      return PALETTE.white.map(c => c*shade*(.985+.025*fbm(x, v, 9, 83)));
+      // Irregular fine mottling stays subordinate to the modeled leaf silhouettes.
+      const x = (u-.5)*2, shade = .965+.023*fbm(x, v, 9, 83)+.009*fbm(x, v, 28, 87);
+      return PALETTE.white.map(c => c*shade);
     }),
     texture(128, (u, v) => {
       const dot = Math.sin(u*39)*Math.sin(v*43) > .94;
@@ -91,7 +89,7 @@ export default async function make(row) {
     const a = i/count*Math.PI*2+yaw+rr(-.13, .13), radius = dogwood ? rr(.32, .35) : rr(.295, .335);
     const asym = split ? (Math.cos(a) > 0 ? .95 : 1.08) : 1;
     const c = xyz(Math.cos(a)*radius*asym+(split ? .012 : 0),
-      s.canopy+rr(-.065, .065)+(dogwood ? (i%3-1)*.16 : 0)+(split ? Math.cos(a)*.065 : 0), Math.sin(a)*radius);
+      s.canopy+rr(-.065, .065)+(dogwood ? (i%3-1)*.16 : 0)+(split ? Math.cos(a)*(dogwood ? .115 : .080) : 0), Math.sin(a)*radius);
     const r = [W*rr(.16, .19), H*s.ry*rr(.86, 1.1), D*rr(.15, .18)];
     if (dogwood) { r[0] *= .96; r[2] *= .96; }
     clumps.push({ c, r, a, outer: true });
@@ -99,8 +97,8 @@ export default async function make(row) {
   const innerCount = dogwood ? 2 : 6;
   for (let i = 0; i < innerCount; i++) {
     const a = i/innerCount*Math.PI*2+yaw+.6;
-    clumps.push({ c: xyz(Math.cos(a)*.15, s.canopy+.09+rr(-.025, .06), Math.sin(a)*.14),
-      r: [W*rr(.15, .18), H*s.ry*(dogwood ? 1.05 : 1.02), D*rr(.15, .18)], a, outer: false });
+    clumps.push({ c: xyz(Math.cos(a)*(dogwood ? .20 : .15), s.canopy+(dogwood ? .16 : .09)+rr(-.025, .06), Math.sin(a)*(dogwood ? .18 : .14)-(dogwood ? .055 : 0)),
+      r: [W*(dogwood ? rr(.115, .14) : rr(.15, .18)), H*s.ry*1.02, D*(dogwood ? rr(.115, .14) : rr(.15, .18))], a, outer: false });
   }
   for (let i = 0; i < clumps.length; i++) {
     const q = clumps[i], { c, r, a } = q;
@@ -110,7 +108,7 @@ export default async function make(row) {
     branch(BARK, bend, add(c, [0, -r[1]*.1, 0]), H*.007, H*.0025, 5);
     ellipsoid(i%4 === 0 ? LIGHT : i%4 === 1 ? DEEP : GREEN, c, r, { seg: 10, lat: 6, lobes: .075, phase: a*2, foliage: true });
     // Each crown mass has multiple small leaf silhouettes, not only a smooth blob.
-    const leafCount = s.key === 'styrax-obassia' ? 5 : 4;
+    const leafCount = s.key === 'styrax-obassia' ? 5 : fringe ? 3 : 4;
     for (let j = 0; j < leafCount; j++) {
       const phi = a+j*2.39996+rr(-.2, .2), elev = rr(.1, .75), out = norm([Math.cos(phi), elev, Math.sin(phi)]);
       const p = add(c, [out[0]*(r[0]+S*.012), out[1]*(r[1]+S*.012), out[2]*(r[2]+S*.012)]);
@@ -122,11 +120,13 @@ export default async function make(row) {
       // White fringe panicles occupy the crown's full volume while green leaves remain visible.
       for (let j = 0; j < 3; j++) {
         const angle = a+j*2.0944, high = j === 0;
-        const p = add(c, [Math.cos(angle)*r[0]*.36, r[1]*(high ? .68 : .34), Math.sin(angle)*r[2]*.36]);
-        const pr = [r[0]*rr(.56, .65), r[1]*(high ? .79 : .89), r[2]*rr(.56, .65)];
-        ellipsoid(WHITE, p, pr, { seg: 8, lat: 4, lobes: .13, phase: angle });
+        const p = add(c, [Math.cos(angle)*r[0]*.31, r[1]*(high ? .60 : .16), Math.sin(angle)*r[2]*.31]);
+        const pr = [r[0]*rr(.64, .74), r[1]*(high ? .89 : 1.0), r[2]*rr(.64, .74)];
+        ellipsoid(WHITE, p, pr, { seg: 10, lat: 4, lobes: .14, phase: angle });
+        const drop = add(p, [Math.cos(angle)*pr[0]*.85, -pr[1]*.32, Math.sin(angle)*pr[2]*.85]);
+        fringePetal(WHITE, drop, S*rr(.040, .055), S*.012, [Math.cos(angle), .08, Math.sin(angle)]);
         // Slender, rice-like four-petal florets sit ON the panicle skin.
-        for (let k = 0; k < 2; k++) {
+        for (let k = 0; k < (high ? 2 : 1); k++) {
           const phi = angle+k*2.1, out = norm([Math.cos(phi), k === 0 ? 1.0 : .35, Math.sin(phi)]);
           const at = add(p, [out[0]*pr[0]*1.03, out[1]*pr[1]*1.03, out[2]*pr[2]*1.03]);
           flower(WHITE, null, at, S*.032*rr(.88, 1.10), out, 4, phi, .44);

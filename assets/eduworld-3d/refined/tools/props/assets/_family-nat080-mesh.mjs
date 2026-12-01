@@ -75,17 +75,30 @@ export function leaf(mat, c, length, width, normal, spin = 0, round = false) {
   const v = cross(n, u), P = [], N = [], U = [], I = [], thick = length*.045;
   P.push(...add(c, mul(n, thick)), ...add(c, mul(n, -thick*.45)));
   N.push(...n, ...mul(n, -1)); U.push(.25, .5, .25, .5);
-  for (const side of [1, -1]) for (let i = 0; i < 6; i++) {
-    const a = i/6*Math.PI*2, x = Math.sin(a)*width*.5*(round ? 1.12 : 1), z = Math.cos(a)*length*.5;
+  for (const side of [1, -1]) for (let i = 0; i < 8; i++) {
+    const a = i/8*Math.PI*2, x = Math.sin(a)*width*.5*(round ? 1 : .88+.12*Math.sin(a)**2), z = Math.cos(a)*length*.5;
     const out = norm(add(mul(u, x/width), mul(v, z/length)));
     P.push(...add(c, add(mul(u, x), mul(v, z))));
     N.push(...norm(add(mul(n, side*.9), mul(out, .22))));
     U.push((x/width+.5)*.5, z/length+.5);
   }
-  for (let i = 0; i < 6; i++) {
-    const a = 2+i, b = 2+(i+1)%6;
-    I.push(0, b, a, 1, a+6, b+6);
+  for (let i = 0; i < 8; i++) {
+    const a = 2+i, b = 2+(i+1)%8;
+    I.push(0, b, a, 1, a+8, b+8);
   }
+  return part(mat, P, N, U, I);
+}
+// A tiny solid rice-shaped petal hangs from each fringe panicle, six points only.
+export function fringePetal(mat, c, length, width, normal) {
+  const n = norm(normal), v = norm(add([0, -1, 0], mul(n, n[1]))), u = cross(v, n);
+  const P = [...add(c, mul(n, width*.15)), ...add(c, mul(n, -width*.08))];
+  const N = [...n, ...mul(n, -1)], U = [.5, .5, .5, .5], I = [];
+  for (let i = 0; i < 4; i++) {
+    const a = i*Math.PI/2;
+    P.push(...add(c, add(mul(u, Math.sin(a)*width*.5), mul(v, Math.cos(a)*length*.5))));
+    N.push(...n); U.push(.5+Math.sin(a)*.48, .5+Math.cos(a)*.48);
+  }
+  for (let i = 0; i < 4; i++) { const a = 2+i, b = 2+(i+1)%4; I.push(0, b, a, 1, a, b); }
   return part(mat, P, N, U, I);
 }
 // A single closed scalloped cup gives real petals without alpha planes.
