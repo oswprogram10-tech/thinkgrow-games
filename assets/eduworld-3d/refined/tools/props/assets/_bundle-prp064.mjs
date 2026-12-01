@@ -63,9 +63,9 @@ export async function makeMusicCabinet(row) {
   const { w: W, d: D, h: H } = row;
   const { columns, rows } = look;
   const t = 0.04;
-  const bodyFront = D / 2;
-  const bodyDepth = D;
-  const bodyZ = 0;
+  const bodyFront = D / 2 - 0.068;
+  const bodyDepth = D - 0.068;
+  const bodyZ = -0.034;
   const drawerDepth = 0.036;
   const drawerZ = D / 2 - 0.056;
   const wood = 0, dark = 1, face = 2, metal = 3, label = 4;
@@ -129,6 +129,7 @@ export async function makeMusicCabinet(row) {
   return {
     materials: [material('Birch carcass', 0), material('Warm wood rails', 1), material('Original painted drawer faces', 2), material('Original cool metal pulls', 3), material('Korean category label', 4)],
     textures: [textures.wood, textures.darkWood, textures.paint, textures.metal, textures.label],
+    bake: { strength: 0.22, far: 0.16 },
   };
 }
 
@@ -205,5 +206,6 @@ export async function makeDryingRack(row) {
       ...potColours.map((colour, i) => ({ name: `Watercolour pot ${i + 1}`, color: [...colour.map((v) => v / 255), 1] })),
     ],
     textures: [textures.wood, textures.darkWood, textures.metal, textures.label, textures.art],
+    bake: { strength: 0.24, far: 0.18 },
   };
 }
