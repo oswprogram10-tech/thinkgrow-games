@@ -13,7 +13,7 @@ const ORIGINAL = {
   'path-bridge-003': { deck: [0.7379103899, 0.8148465753, 0.8148465753], rail: [0.0343398079, 0.0703600943, 0.1247718185], feet: [0.5840784311, 0.3139887154, 0.1247718185], brace: [0.3324515224, 0.4072402120, 0.4735314846] },
 };
 
-const M = { deck: 0, rail: 1, feet: 2, brace: 3, stripe: 4, seam: 5, edge: 6, hardware: 7, print: 8 };
+const M = { deck: 0, rail: 1, feet: 2, brace: 3, stripe: 4, seam: 5, edge: 6, hardware: 7, print: 8, grip: 9, endgrain: 10, footJoint: 11 };
 const tint = (c, k = 1) => [...c.map(v => Math.min(1, v * k)), 1];
 const css = c => `rgb(${c.join(',')})`;
 const coarse = { seg: 1, res: 20, uv: 0.85 };
@@ -39,6 +39,9 @@ async function atlas() {
   svg += '<g transform="translate(0 256)"><rect width="128" height="128" fill="white"/><circle cx="64" cy="64" r="57" fill="#e4e4e4" stroke="#777" stroke-width="7"/><circle cx="64" cy="64" r="40" fill="#fafafa" stroke="#b5b5b5" stroke-width="4"/><path d="M39 64h50M64 39v50" stroke="#777" stroke-width="8" stroke-linecap="round"/></g>';
   svg += `<g transform="translate(128 256)"><rect width="128" height="128" fill="${cream}"/><path d="M24 76h65M69 49l28 27-28 27" fill="none" stroke="${ink}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></g>`;
   svg += `<g transform="translate(256 256)"><rect width="128" height="128" fill="${cream}"/><path d="M26 95V51q0-16 16-16h51M74 16l20 19-20 20" fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  svg += '<g transform="translate(384 256)"><rect width="128" height="128" fill="#fdfdfd"/>';
+  for (let r = 12; r < 110; r += 13) svg += `<ellipse cx="48" cy="71" rx="${r}" ry="${r * 0.76}" fill="none" stroke="#d9d9d9" stroke-width="1.4"/>`;
+  svg += '</g>';
   svg += '</svg>';
   return drawing(svg, 512, 512);
 }
@@ -91,7 +94,7 @@ function rampRun({ length: L, width: W = 1.8, low, high, x = 0, z = 0, turn = fa
   // Flush side bands and a fine transverse broom finish, all in the original hue.
   for (const side of [-1, 1]) onTop(M.edge, 0, side * (W / 2 - 0.055), L - 0.06, 0.035);
   const count = Math.floor(L / 0.22);
-  for (let i = 1; i < count; i++) onTop(M.seam, -L / 2 + i * L / count, 0, 0.009, W - 0.19);
+  for (let i = 1; i < count; i++) onTop(M.grip, -L / 2 + i * L / count, 0, 0.009, W - 0.19);
   for (const end of [-1, 1]) {
     onTop(M.edge, end * (L / 2 - 0.055), 0, 0.075, W - 0.08, 0.0011).decal = false;
     for (const side of [-1, 1]) screw(end * (L / 2 - 0.055), surfaceY(end * (L / 2 - 0.055)) + 0.0018, side * (W / 2 - 0.17), 0.012);
@@ -107,6 +110,7 @@ function rampRun({ length: L, width: W = 1.8, low, high, x = 0, z = 0, turn = fa
     const u = -L / 2 + i * L / jointCount, h = surfaceY(u) - 0.035;
     box(M.seam, u, h / 2 + 0.008, side * (W / 2 - 0.0005), 0.006, h, 0.001);
   }
+  for (let i = 1; i < jointCount; i++) onTop(M.seam, -L / 2 + i * L / jointCount, 0, 0.014, W - 0.10, 0.0012);
   for (let i = 0; i < 4; i++) block(M.seam, L / 2 - 0.001, 0.055, (i - 1.5) * 0.16, 0.002, 0.014, 0.065, 0.0009);
   block(M.edge, L / 2 - 0.001, high * 0.48, 0, 0.003, Math.min(0.14, high * 0.40), 0.32, 0.001);
   for (const s of [-1, 1]) screw(L / 2 + 0.0008, high * 0.48, s * 0.13, 0.012, '+x');
@@ -122,7 +126,7 @@ function ramp(row) {
     rampRun({ length: 3, low: 0.04, high: 0.35, x: -0.9, z: -1.05 });
     block(M.deck, 1.5, 0.175, -1.05, 1.8, 0.35, 1.8, 0.012, { seg: 2, res: 0.65 });
     rampRun({ length: 2.1, low: 0.35, high: 0.75, x: 1.5, z: 0.9, turn: true, sign: false });
-    patch(10, 1.5, 0.351, -1.05, 0.28, 0.28);
+    patch(10, 1.5, 0.351, -1.05, 0.34, 0.34);
     patch(4, 1.5, 0.52, 1.9508, 0.40, 0.18, '+z');
   } else {
     rampRun({ length: row.w, width: row.d, low: 0.04, high: row.h });
@@ -147,6 +151,7 @@ function bridge(row) {
       const z = -D / 2 + (i + 0.5) * step;
       block(M.deck, 0, Y - 0.021, z, W, 0.042, step - 0.007, 0.008);
       for (const s of [-1, 1]) screw(s * 0.79, Y + 0.0008, z, 0.013);
+      for (const side of [-1, 1]) patch(11, side * (W / 2 + 0.0003), Y - 0.021, z, step - 0.017, 0.030, side > 0 ? '+x' : '-x').material = M.endgrain;
       if (i > 0) decal(M.seam, 0, Y - 0.035, z - step / 2, W - 0.035, 0.009);
     }
     for (const s of [-1, 1]) block(M.deck, s * 0.76, Y - 0.19, 0, 0.11, 0.12, D - 0.12, 0.014);
@@ -155,6 +160,7 @@ function bridge(row) {
     for (let i = 1; i < slabCount; i++) {
       const z = -D / 2 + i * D / slabCount;
       decal(M.seam, 0, Y + 0.0006, z, W - 0.10, 0.008);
+      for (const side of [-1, 1]) box(M.seam, side * (W / 2 + 0.0002), Y - 0.074, z, 0.0005, 0.11, 0.006);
     }
     decal(M.seam, 0, Y + 0.0007, 0, 0.007, D - 0.08);
     if (!metal) for (const z of [-2, -1, 0, 1, 2]) block(M.stripe, 0, Y + 0.006, z, 1.8, 0.012, 0.055, 0.003);
@@ -169,7 +175,7 @@ function bridge(row) {
       const x = sx * 0.85, lz = side * (D / 2 - 0.20);
       block(M.feet, x, legH / 2, lz, 0.18, legH, 0.23, 0.014);
       if (!wood && !metal) {
-        for (const y of [legH * 0.33, legH * 0.66]) block(M.seam, x, y, lz + side * 0.1151, 0.155, 0.008, 0.0015, 0.0005);
+        for (const y of [legH * 0.33, legH * 0.66]) block(M.footJoint, x, y, lz + side * 0.1151, 0.155, 0.008, 0.0015, 0.0005);
       } else {
         block(M.feet, x, legH - 0.065, lz, 0.205, 0.08, 0.25, 0.012);
         screw(x, legH - 0.065, lz + side * 0.126, 0.017, side > 0 ? '+z' : '-z');
@@ -179,9 +185,12 @@ function bridge(row) {
   for (const side of [-1, 1]) {
     const x = side * railX, railY = row.h - 0.0325;
     block(M.rail, x, railY, 0, 0.065, 0.065, D, 0.022, { seg: 2, res: 2 });
+    if (wood) for (const end of [-1, 1]) patch(11, x, railY, end * (D / 2 + 0.0003), 0.048, 0.048, end > 0 ? '+z' : '-z').material = M.endgrain;
+    else block(M.rail, x, row.h - 0.038, D * 0.12, 0.074, 0.074, 0.085, 0.012);
     for (let i = 0; i < 5; i++) {
       const z = -(D / 2 - 0.12) + i * (D - 0.24) / 4;
       block(M.rail, x, Y + 0.325, z, 0.055, 0.80, 0.055, 0.009);
+      block(M.rail, x, row.h - 0.093, z, 0.066, 0.025, 0.066, 0.005);
       block(M.rail, x, Y + 0.011, z, 0.115, 0.020, 0.12, 0.008);
       for (const dz of [-0.039, 0.039]) screw(x + side * 0.029, Y + 0.0218, z + dz, 0.010);
       screw(x + side * 0.0282, row.h - 0.108, z, 0.010, side > 0 ? '+x' : '-x');
@@ -193,6 +202,8 @@ function bridge(row) {
       beam(M.brace, x, [0.90, -2.9], [0.45, 0]);
       beam(M.brace, x, [0.45, 0], [0.90, 2.9]);
       beam(M.brace, x, [0.90, -2.9], [0.90, 2.9]);
+      block(M.brace, side * 1.035, 0.49, 0, 0.025, 0.14, 0.25, 0.008);
+      for (const z of [-0.075, 0.075]) screw(side * 1.0525, 0.53, z, 0.016, side > 0 ? '+x' : '-x');
       for (const z of [-2.76, 0, 2.76]) {
         const y = z === 0 ? 0.46 : 0.90;
         screw(side * 1.0526, y, z, 0.025, side > 0 ? '+x' : '-x');
@@ -203,9 +214,9 @@ function bridge(row) {
   const card = wood ? 1 : metal ? 3 : 2;
   for (const side of [-1, 1]) {
     const x = side * (railX - 0.19), z = D / 2 - 0.12;
-    block(M.rail, x, row.h - 0.20, z + 0.020, 0.34, 0.17, 0.018, 0.010);
+    block(M.rail, x, row.h - 0.20, z + 0.020, 0.34, 0.20, 0.018, 0.010);
     block(M.rail, side * (railX - 0.045), row.h - 0.20, z + 0.010, 0.09, 0.025, 0.025, 0.006);
-    patch(card, x, row.h - 0.20, z + 0.030, 0.33, 0.23, '+z');
+    patch(card, x, row.h - 0.20, z + 0.030, 0.33, 0.19, '+z');
   }
 }
 
@@ -235,10 +246,13 @@ export default async function make(row) {
     { name: 'Original support colour', color: tint(feet), texture: row.short === 'path-bridge-002' ? 0 : 1 },
     { name: 'Original blue steel bracing', color: tint(original.brace || rail), texture: 2 },
     { name: 'Original ochre guidance strips', color: tint(original.stripe || deck), texture: 3 },
-    { name: 'Fine joints / same hue', color: tint(deck, 0.79), texture: 0 },
+    { name: 'Fine joints / same hue', color: tint(deck, 0.79), texture: wood ? 1 : 0 },
     { name: 'Eased matching edge trim', color: tint(deck, 0.98), texture: wood ? 1 : 2 },
     { name: 'Recessed screw heads', texture: 4, color: tint(PALETTE.steel.map(v => v / 255), 0.85) },
     { name: 'Korean safety plaque atlas', texture: 4 },
+    { name: 'Fine broom finish / same original hue', color: tint(deck, 0.93), texture: 0 },
+    { name: 'Sawn end grain / original wood tone', color: tint(deck), texture: 4 },
+    { name: 'Stone support joints / original support tone', color: tint(feet, 0.75), texture: 0 },
   ];
   const textures = [
     await concreteTexture([255, 255, 255], { size: 128, seed: 891 }),

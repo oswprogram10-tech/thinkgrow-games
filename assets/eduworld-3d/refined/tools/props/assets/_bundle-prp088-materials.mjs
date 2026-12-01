@@ -1,5 +1,6 @@
 import { texture, noise, fbm } from '../../kit.mjs';
 import { PALETTE, concreteTexture, drawing } from '../../style.mjs';
+import sharp from 'sharp';
 
 // Read independently from every original GLB: the material factors are white,
 // and the actual part colours are in linear COLOR_0. Keep these on those parts.
@@ -22,6 +23,8 @@ export const REGIONS = {
   plazaId: [256, 176, 256, 64],
   blueWear: [0, 256, 256, 64],
   yellowWear: [256, 256, 256, 64],
+  dash: [0, 352, 64, 160],
+  orangeInset: [80, 352, 160, 160],
 };
 
 const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -58,36 +61,56 @@ async function detailAtlas() {
     for (let i = 0; i < 26; i++) svg += `<circle cx="${7 + i * 37 % 244}" cy="${9 + i * 23 % 46}" r=".7" fill="${ink}" opacity=".5"/>`;
     svg += '</g>';
   }
+  // Original ivory paint with tiny worn edge flecks, not a new lane marking.
+  svg += `<g transform="translate(0 352)"><rect width="64" height="160" fill="#fff8df"/><path d="M1 24h4m54 39h5M0 117h3m58 28h6" stroke="${road}" stroke-width="1.5" opacity=".65"/><path d="M8 13v21m46 67v16m-36 26v9" stroke="#dbd4ba" stroke-width=".6" opacity=".6"/></g>`;
+  // Shallow scored and stippled edges on the five existing orange squares.
+  svg += `<g transform="translate(80 352)"><rect width="160" height="160" fill="#eba568"/><rect x="9" y="9" width="142" height="142" rx="2" fill="none" stroke="#d78e52" stroke-width="1.2"/><rect x="11" y="11" width="138" height="138" rx="2" fill="none" stroke="#f3b176" stroke-width=".8"/>`;
+  for (let y = 23; y <= 139; y += 8) for (const x of [19, 27, 133, 141]) svg += `<circle cx="${x}" cy="${y}" r=".8" fill="#cf8b52" opacity=".45"/>`;
+  for (let i = 0; i < 55; i++) svg += `<circle cx="${36 + i * 37 % 89}" cy="${19 + i * 23 % 123}" r=".7" fill="#f7b77f" opacity=".55"/>`;
+  svg += '</g>';
   return drawing(svg + '</svg>', 512, 512);
+}
+
+async function grainGain(t) {
+  const { data, info } = await sharp(t.data).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  let mean = 0;
+  for (let i = 0; i < data.length; i += info.channels) {
+    const s = data[i] / 255;
+    mean += s <= .04045 ? s / 12.92 : Math.pow((s + .055) / 1.055, 2.4);
+  }
+  // Neutral grain must not wash out or darken the original part colour.
+  return 1 / (mean / (info.width * info.height));
 }
 
 export async function makeMaterials(short) {
   const c = ORIGINAL_COLORS[short];
   if (!c) throw new Error(`Unexpected prp088 asset: ${short}`);
   const road = short.startsWith('path-road-');
+  // These images are deliberately identical across all six assets.
+  const textures = [
+    await concreteTexture([255, 255, 255], { seed: 88, size: 256 }),
+    await texture(256, (u, v) => {
+      const grit = (noise(u, v, 128, 88) - .5) * .13;
+      const binder = (fbm(u, v, 10, 89) - .5) * .065;
+      const pebble = noise(u, v, 192, 90) > .94 ? -.065 : 0;
+      return [1, 1, 1].map(() => 255 * Math.min(1, 1 + grit + binder + pebble));
+    }),
+    await detailAtlas(),
+  ];
+  const gain = await grainGain(textures[road ? 1 : 0]);
   return {
     materials: [
-      { name: `Original ${short} surface colour`, color: color(c.body, 1.035), texture: road ? 1 : 0 },
+      { name: `Original ${short} surface colour`, color: color(c.body, gain), texture: road ? 1 : 0 },
       { name: 'Original ivory markings and raised joint beads', color: color(c.ivory || c.body), texture: 0 },
       { name: 'Original orange plaza insets', color: color(c.orange || c.body, 1.025), texture: 0 },
-      { name: 'Fine recessed joints in the original surface tone', color: color(c.body, .72), texture: 0 },
+      { name: 'Fine recessed joints in the original surface tone', color: color(c.body, road ? .72 : .83), texture: 0 },
       { name: 'Cut edge and narrow perimeter seal', color: color(c.body, .89), texture: 0 },
       { name: 'Flush cast iron rim', color: color(linear([91, 105, 116])), texture: 0 },
       { name: 'Shared drains, cover relief, survey nails and Korean stamps', texture: 2 },
       { name: 'Slightly newer patch of the same material', color: color(c.body, 1.07), texture: road ? 1 : 0 },
       { name: 'Small galvanized survey studs', color: color(linear(PALETTE.steel)), texture: 0 },
     ],
-    // These images are deliberately identical across all six assets.
-    textures: [
-      await concreteTexture([255, 255, 255], { seed: 88, size: 256 }),
-      await texture(256, (u, v) => {
-        const grit = (noise(u, v, 128, 88) - .5) * .13;
-        const binder = (fbm(u, v, 10, 89) - .5) * .065;
-        const pebble = noise(u, v, 192, 90) > .94 ? -.065 : 0;
-        return [1, 1, 1].map(() => 255 * Math.min(1, 1 + grit + binder + pebble));
-      }),
-      await detailAtlas(),
-    ],
-    bake: { far: road ? .09 : .035, strength: .12, floor: false },
+    textures,
+    bake: { far: road ? .09 : .035, strength: road ? .12 : .075, floor: false },
   };
 }

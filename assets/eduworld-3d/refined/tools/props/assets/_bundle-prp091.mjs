@@ -1,6 +1,6 @@
 // prp091: preserve the six originals' layout, per-part linear vertex colours and top slopes.
-import { roundedBox, cylinder, decal, allParts } from '../../kit.mjs';
-import { PALETTE as P, WOODS, paintTexture, woodTexture, fabricTexture, drawing } from '../../style.mjs';
+import { roundedBox, box, cylinder, decal, allParts } from '../../kit.mjs';
+import { PALETTE as P, WOODS, paintTexture, woodTexture, drawing } from '../../style.mjs';
 
 // Each entry was independently sampled from that original GLB (COLOR_0; its materials are white).
 const SOURCE = {
@@ -30,18 +30,34 @@ function screw(x,y,z,face='+z',r=.005) {
   cylinder(M.metal,x,y,z,r,.002,{axis,seg:8,res:1});
   decal(M.ink,x+(face==='+x'?.0011:face==='-x'?-.0011:0),y,z+(face==='+z'?.0011:face==='-z'?-.0011:0),r*1.15,r*.18,face);
 }
+function pencilTip(x,y,z,axis){
+  const center=[x,y,z],a=axis==='x'?0:axis==='y'?1:2,other=[0,1,2].filter(k=>k!==a),len=.014,r=.004;
+  const p=cylinder(M.wood,x,y,z,r,len,{axis,seg:7,res:1});
+  for(let i=0;i<p.positions.length;i+=3){
+    const t=(p.positions[i+a]-center[a])/len+.5;
+    for(const k of other)p.positions[i+k]=center[k]+(p.positions[i+k]-center[k])*t;
+    if(Math.abs(p.normals[i+a])<.5){p.normals[i+a]=-r/len;const l=Math.hypot(...p.normals.slice(i,i+3));for(let k=0;k<3;k++)p.normals[i+k]/=l;}
+  }
+  refreshBounds(p);
+  const tip=center.slice();tip[a]-=.006;
+  cylinder(M.ink,...tip,.0012,.004,{axis,seg:7,res:1});
+}
 function horizontalBook(x,y,z,w,d,h,cover=M.cover,print=true) {
   rb(cover,x,y+.002,z,w,.004,d,.0015);
-  rb(M.paper,x,y+h/2,z,w-.008,h-.008,d-.009,.0018);
+  // Page corners are hidden by the softly rounded covers, so use a cheap inset core.
+  box(M.paper,x,y+h/2,z,w-.008,h-.008,d-.009);
   rb(cover,x,y+h-.002,z,w,.004,d,.0015);
   rb(cover,x-w/2+.003,y+h/2,z,.006,h,d,.002);
-  if(print) label('page',x+.002,y+h+.0007,z,w-.018,d-.016,'up');
+  if(print){
+    label('page',x+.002,y+h+.0007,z,w-.018,d-.016,'up');
+    rb(M.pencil,x+w*.27,y+h+.0008,z+d/2-.008,.012,.0016,.042,.0005);
+  }
   // Three fine page edges make the stack readable without adding a second texture.
   for(const q of [.34,.58,.77]) decal(M.edge,x,y+h*q,z+d/2-.0038,w-.018,.0007,'+z');
 }
 function uprightBook(x,y,z,w,h,d,tile,cover=M.cover) {
   rb(cover,x,y+h/2,z,w,h,d,.002);
-  rb(M.paper,x,y+h/2,z+.004,w-.008,h-.012,d-.006,.0015);
+  box(M.paper,x,y+h/2,z+.004,w-.008,h-.012,d-.006);
   rb(cover,x,y+h/2,z+d/2-.002,w,h,.006,.002);
   label(tile,x,y+h/2,z+d/2+.0012,w-.008,h-.017);
 }
@@ -86,20 +102,24 @@ function desk(row,key){
   const {w:W,d:D,h:H}=row, vx=W/1.1,vz=D/.68;
   rb(M.ivory,0,.69,0,W,.06,D,.009,{seg:2,res:.25,uv:.7});
   // Ivory edge banding stays ivory; it is not wood.
-  decal(M.edge,0,.673,D/2+.0003,W-.027,.0025,'+z');
+  decal(M.edge,0,.7203,D/2-.017,W-.027,.0025,'up');
   const panelX=.53*vx,panelD=.65*vz,panelT=.035*vx,backZ=-.31*vz,backT=.035*vz;
   for(const s of [-1,1])rb(M.panel,s*panelX,.91,0,panelT,.42,panelD,.007,{res:.25,uv:.28});
   rb(M.panel,0,.91,backZ,W,.42,backT,.007,{res:.3,uv:.28});
-  // Same-hue seam on the inside face of the upholstered privacy panels.
+  // Same-hue routed edge seams on the inside of the matte privacy panels.
   const inner=panelX-panelT/2;
   for(const s of [-1,1]){
     const x=s*(inner-.0006),face=s<0?'+x':'-x';
-    for(const y of [.747,1.089])decal(M.seam,x,y,0,panelD-.052,.0019,face);
-    for(const z of [-panelD/2+.025,panelD/2-.025])decal(M.seam,x,.918,z,.0019,.342,face);
+    for(const y of [.747,1.089])decal(M.seam,x,y,0,panelD-.052,.0028,face);
+    for(const z of [-panelD/2+.025,panelD/2-.025])decal(M.seam,x,.918,z,.0028,.342,face);
     for(const y of [.76,1.067])screw(s*(inner-.0014),y,-panelD/2+.042,face,.004);
   }
   const iz=backZ+backT/2+.0008;
-  for(const y of [.747,1.089])decal(M.seam,0,y,iz,W-.071,.0019,'+z');
+  for(const y of [.747,1.089])decal(M.seam,0,y,iz,W-.071,.0028,'+z');
+  for(const s of [-1,1]){
+    rb(M.metal,s*(W/2-.054),.765,iz+.001,.023,.033,.003,.003);
+    screw(s*(W/2-.054),.765,iz+.0032,'+z',.0042);
+  }
   label('memo',-.25*vx,.974,iz+.0005,.18,.09);
   // Independent base layouts are retained, including the reinforced model's side rails.
   if(key.endsWith('003')){
@@ -126,6 +146,9 @@ function desk(row,key){
   horizontalBook(-.19*vx,.721,.082,.285,.23,.019,M.cover,true);
   rb(M.edge,.17,.724,-.13,.24,.005,.019,.002);
   cylinder(M.pencil,.17,.731,-.13,.004,.205,{axis:'x',seg:7,res:1});
+  pencilTip(.0605,.731,-.13,'x');
+  cylinder(M.metal,.267,.731,-.13,.0042,.012,{axis:'x',seg:7,res:1});
+  cylinder(M.book,.279,.731,-.13,.0041,.012,{axis:'x',seg:7,res:1});
   cylinder(M.cover,.16,.732,-.105,.0034,.19,{axis:'x',seg:7,res:1});
   rb(M.paper,.318,.731,-.115,.041,.019,.024,.003);
   const cupX=.37*vx,cupZ=-.20*vz;
@@ -133,12 +156,16 @@ function desk(row,key){
   for(const s of [-1,1])rb(M.frame,cupX+s*.032,.756,cupZ,.008,.057,.063,.002);
   rb(M.frame,cupX,.756,cupZ-.027,.064,.057,.009,.002);
   rb(M.frame,cupX,.743,cupZ+.027,.064,.03,.009,.002);
-  for(let i=0;i<2;i++)cylinder(i?M.pencil:M.cover,cupX-.014+i*.026,.797,cupZ,.004,.12,{axis:'y',seg:7,res:1});
+  for(let i=0;i<2;i++){
+    cylinder(i?M.pencil:M.cover,cupX-.014+i*.026,.797,cupZ,.004,.12,{axis:'y',seg:7,res:1});
+    cylinder(M.metal,cupX-.014+i*.026,.853,cupZ,.0042,.008,{axis:'y',seg:7,res:1});
+    cylinder(M.book,cupX-.014+i*.026,.861,cupZ,.0041,.008,{axis:'y',seg:7,res:1});
+  }
   const hx=.39*vx,hz=.19*vz;
   rb(M.metal,hx,.631,hz,.027,.027,.008,.003);
   rb(M.metal,hx,.607,hz+.011,.009,.035,.01,.003);
   rb(M.metal,hx,.592,hz+.019,.009,.008,.025,.003);
-  label('focus',.20*vx,.695,D/2+.0009,.205,.027);
+  label('focus',.20*vx,.7207,D/2-.049,.205,.039,'up');
 }
 
 function lectern(row,key){
@@ -161,10 +188,13 @@ function lectern(row,key){
   uprightBook(-.18*vx,.047,.025,.06,.29,.21,'spine1',M.cover);
   uprightBook(-.107*vx,.047,.025,.05,.245,.21,'spine2',M.book);
   uprightBook(-.044*vx,.047,.025,.043,.27,.21,'spine1',M.frame);
+  rb(M.metal,-.223*vx,.15,.024,.008,.20,.16,.002);
+  rb(M.metal,-.205*vx,.051,.024,.044,.007,.16,.002);
   horizontalBook(.13*vx,.047,.025,.19,.245,.033,M.book,false);
   horizontalBook(.13*vx,.081,.031,.18,.23,.025,M.cover,false);
   horizontalBook(-.11*vx,.524,.019,.25,.24,.036,M.cover,false);
   horizontalBook(-.095*vx,.561,.022,.23,.23,.022,M.book,false);
+  label('resources',-.095*vx,.573,.138,.17,.014);
   // A small open correspondence tray with a visible paper bundle.
   rb(M.frame,.177*vx,.535,.023,.17,.018,.22,.003);
   for(const s of [-1,1])rb(M.frame,.177*vx+s*.081,.555,.023,.008,.044,.22,.002);
@@ -183,6 +213,9 @@ function lectern(row,key){
   horizontalBook(-.058,.029,-.012,.30,.274,.016,M.cover,true);
   rb(M.woodEdge,.235,.029,.014,.018,.002,.235,.0008);
   cylinder(M.pencil,.232,.037,.018,.004,.18,{axis:'z',seg:7,res:1});
+  pencilTip(.232,.037,-.079,'z');
+  cylinder(M.metal,.232,.037,.105,.0042,.012,{axis:'z',seg:7,res:1});
+  cylinder(M.book,.232,.037,.117,.0041,.012,{axis:'z',seg:7,res:1});
   for(const p of allParts().slice(start))topWarp(p,W,key);
 }
 
@@ -216,14 +249,14 @@ export default async function make(row){
   const materials=[
     {name:'Original ivory laminate',texture:0,color:tint(s.ivory,P.cream)},
     {name:'Original blue-grey base / stationery',texture:1,color:tint(frame,P.white)},
-    {name:'Original variant screen colour',texture:3,color:tint(panel,P.white)},
+    {name:'Original variant matte screen colour',texture:1,color:tint(panel,P.white)},
     {name:'Original warm tan wood',texture:2,color:tint(s.wood||SOURCE['lectern-001'].wood,WOODS.oak.base)},
     {name:'Soft rubber glides',color:solid(P.charcoal)},
     {name:'Satin fasteners and hook',color:solid(P.steel)},
     {name:'Recessed screw slot',color:solid(P.navy)},
     {name:'Notebook binding',texture:1,color:tint([P.sky,P.sage,P.blush][variant].map(lin),P.white)},
     {name:'Paper page blocks',color:solid(P.ivory)},
-    {name:'Shared Korean labels and notebook atlas',texture:4},
+    {name:'Shared Korean labels and notebook atlas',texture:3},
     {name:'Same-colour panel seam',color:[...panel.map(v=>v*.79),1]},
     {name:'Ivory edge seam',color:[...s.ivory.map(v=>v*.78),1]},
     {name:'Warm wood routed join',color:[...(s.wood||SOURCE['lectern-001'].wood).map(v=>v*.73),1]},
@@ -233,8 +266,7 @@ export default async function make(row){
   const textures=[
     await paintTexture(P.cream,{seed:91,size:128,chips:1}),
     await paintTexture(P.white,{seed:91,size:128,chips:1}),
-    await woodTexture('oak',{seed:91,size:256,marks:true}),
-    await fabricTexture(P.white,{seed:91,size:128}),
+    await woodTexture({...WOODS.oak,grain:.018},{seed:91,size:256,marks:true}),
     await atlas(),
   ];
   if(key.startsWith('partition'))desk(row,key);else lectern(row,key);

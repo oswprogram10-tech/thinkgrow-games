@@ -1,6 +1,6 @@
 import { roundedBox } from '../../kit.mjs';
 import { makeMaterials, M } from './_bundle-prp088-materials.mjs';
-import { slab, sector, band, line, stamp, pin, drain, cover, bead, tile } from './_bundle-prp088-geometry.mjs';
+import { slab, sector, band, line, stamp, pin, drain, cover, bead, tile, printedTop, edgeJoints, arcEdgeJoint } from './_bundle-prp088-geometry.mjs';
 
 const halfPi = Math.PI / 2;
 const cheap = { seg: 1, res: 10, uv: 1 };
@@ -11,7 +11,10 @@ function straight(row) {
   const { w: W, d: D, h: H } = row, top = .1;
   slab(M.body, rectangle(W, D), 0, top, .009, .8);
   // Retain all FOUR original ivory dashes, including their positions and sizes.
-  for (const z of [-4.5, -1.5, 1.5, 4.5]) roundedBox(M.ivory, 0, (top + H) / 2, z, .09, H - top, 1.2, .002, { ...cheap, uv: .4 });
+  for (const z of [-4.5, -1.5, 1.5, 4.5]) {
+    const dash = roundedBox(M.ivory, 0, (top + H) / 2, z, .09, H - top, 1.2, .002, { ...cheap, uv: .4 });
+    printedTop(dash, 'dash', 0, z, .09, 1.2);
+  }
   for (const side of [-1, 1]) {
     line(M.edge, side * (W / 2 - .085), -D / 2 + .015, side * (W / 2 - .085), D / 2 - .015, top + .0002, .038);
     for (const z of [-4.7, 0, 4.7]) pin(side * (W / 2 - .22), z, top + .002, .045);
@@ -22,7 +25,7 @@ function straight(row) {
   cover(1.68, -3.0, top - .002, .34);
   stamp('roadId', -2.15, top + .0005, 4.35, .32, .095);
   // A neatly bounded utility repair, kept within the original asphalt hue.
-  roundedBox(M.patch, -1.82, top - .004, .9, .8, .008, 1.35, .003, cheap);
+  roundedBox(M.patch, -1.82, top - .0038, .9, .8, .008, 1.35, .003, cheap);
   for (const x of [-2.22, -1.42]) line(M.edge, x, .225, x, 1.575, top + .0003, .012);
   for (const z of [.225, 1.575]) line(M.edge, -2.22, z, -1.42, z, top + .0003, .012);
 }
@@ -31,6 +34,7 @@ function curve(row) {
   const R = row.w, cx = -R / 2, cz = -row.d / 2, ri = R / 3, top = row.h - .003;
   sector(M.body, cx, cz, ri, R, 0, halfPi, 0, top, { steps: 48, bevel: .009, uv: .8 });
   for (const radius of [ri + .085, R - .085]) band(M.edge, cx, cz, radius, .038, .001, halfPi - .001, top + .0002);
+  for (const a of [.19, .62, 1.05, 1.43]) arcEdgeJoint(cx, cz, R, a);
   for (const a of [.032, halfPi - .032]) line(M.joint, cx + (ri + .03) * Math.cos(a), cz + (ri + .03) * Math.sin(a), cx + (R - .03) * Math.cos(a), cz + (R - .03) * Math.sin(a), top + .0003, .014);
   for (const radius of [ri + .22, R - .22]) for (const a of [.08, .8, 1.49]) pin(cx + radius * Math.cos(a), cz + radius * Math.sin(a), top + .0006, .05);
   const at = (r, a) => [cx + r * Math.cos(a), cz + r * Math.sin(a)];
@@ -56,6 +60,7 @@ function junction(row) {
     line(M.joint, -lane + .04, s * (half - .3), lane - .04, s * (half - .3), top + .0003, .014);
     line(M.joint, s * (half - .3), -lane + .04, s * (half - .3), lane - .04, top + .0003, .014);
   }
+  edgeJoints(row.w, row.d, [-2.4, 2.4], [-2.4, 2.4]);
   cover(1.2, -.95, top + .0009, .39);
   cover(-1.75, 1.5, top + .0009, .27);
   stamp('roadId', -2.25, top + .0003, -4.55, .34, .1);
@@ -64,7 +69,8 @@ function junction(row) {
 function squarePaving(row) {
   const { w: W, d: D, h: H } = row, top = .08;
   slab(M.joint, rectangle(W, D), 0, .069, .004, .6);
-  for (let iz = 0; iz < 3; iz++) for (let ix = 0; ix < 6; ix++) tile(M.body, -W / 2 + ix * .5, -D / 2 + iz, -W / 2 + (ix + 1) * .5, -D / 2 + iz + 1, .066, top, .014);
+  const zEdges = [-D / 2, -1, 0, 1, D / 2];
+  for (let iz = 0; iz < zEdges.length - 1; iz++) for (let ix = 0; ix < 6; ix++) tile(M.body, -W / 2 + ix * .5, zEdges[iz], -W / 2 + (ix + 1) * .5, zEdges[iz + 1], .066, top, .014);
   // Preserve the original five long and three crosswise ivory raised joints.
   for (const x of [-1, -.5, 0, .5, 1]) roundedBox(M.ivory, x, .084, 0, .018, .008, D, .002, cheap);
   for (const z of [-1, 0, 1]) roundedBox(M.ivory, 0, (.081 + H) / 2, z, W, H - .081, .018, .002, cheap);
@@ -74,6 +80,7 @@ function squarePaving(row) {
   stamp('blueWear', .72, top + .00025, -.66, .32, .075);
   for (const x of [-1.46, 1.46]) line(M.edge, x, -1.46, x, 1.46, top + .0003, .007);
   for (const z of [-1.46, 1.46]) line(M.edge, -1.46, z, 1.46, z, top + .0003, .007);
+  edgeJoints(W, D, [-1, -.5, 0, .5, 1], [-1, 0, 1]);
 }
 
 function fanPaving(row) {
@@ -89,6 +96,7 @@ function fanPaving(row) {
   }
   for (const r of [.8, 1.6, 2.4]) bead(cx, cz, r, .085, row.h - .085);
   band(M.edge, cx, cz, R - .035, .007, .012, halfPi - .012, top + .0003);
+  for (let i = 1; i < 9; i++) arcEdgeJoint(cx, cz, R, i / 9 * halfPi);
   for (const a of [.1, 1.47]) pin(cx + (R - .12) * Math.cos(a), cz + (R - .12) * Math.sin(a), top + .001, .032);
   pin(cx + .12, cz + .12, top + .001, .032);
   drain(cx + 2.73, cz + .35, top + .0003, .15, .2, -7);
@@ -103,11 +111,8 @@ function plaza(row) {
   for (let iz = 0; iz < edges.length - 1; iz++) for (let ix = 0; ix < edges.length - 1; ix++) tile(M.body, edges[ix], edges[iz], edges[ix + 1], edges[iz + 1], .066, top);
   // Exactly the original five orange insets, on the same yellow surface.
   for (const [x, z] of [[0, 0], [-1, -1], [1, 1], [-1, 1], [1, -1]]) {
-    roundedBox(M.orange, x, (.078 + H) / 2, z, .45, H - .078, .45, .004, { ...cheap, uv: .4 });
-    for (const s of [-1, 1]) {
-      line(M.edge, x - .185, z + s * .185, x + .185, z + s * .185, H - .0003, .004);
-      line(M.edge, x + s * .185, z - .185, x + s * .185, z + .185, H - .0003, .004);
-    }
+    const inset = roundedBox(M.orange, x, (.078 + H) / 2, z, .45, H - .078, .45, .004, { ...cheap, uv: .4 });
+    printedTop(inset, 'orangeInset', x, z, .45, .45);
   }
   for (const s of [-1, 1]) for (const t of [-1, 1]) pin(s * 1.4, t * 1.4, top + .001, .032);
   drain(1.37, -.5, top + .0003, .14, .22);
@@ -115,6 +120,7 @@ function plaza(row) {
   stamp('yellowWear', -.5, top + .0003, -.6, .27, .07);
   for (const x of [-1.46, 1.46]) line(M.edge, x, -1.46, x, 1.46, top + .0003, .007);
   for (const z of [-1.46, 1.46]) line(M.edge, -1.46, z, 1.46, z, top + .0003, .007);
+  edgeJoints(W, D, edges.slice(1, -1), edges.slice(1, -1));
 }
 
 export default async function make(row) {

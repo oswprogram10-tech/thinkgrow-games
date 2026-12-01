@@ -87,6 +87,32 @@ export function stamp(region, x, y, z, w, d, rotation = 0) {
   return p;
 }
 
+export function printedTop(p, region, x, z, w, d) {
+  // roundedBox places the top face first. Move just those triangles to the
+  // atlas material, with no coplanar overlay or increase in catalog height.
+  const firstSide = Math.floor(p.normals.findIndex((_, i) => i % 3 === 1 && p.normals[i] < -.001) / 3);
+  const count = firstSide > 0 ? firstSide : 16, rect = REGIONS[region];
+  const P = p.positions.slice(0, count * 3), N = p.normals.slice(0, count * 3), U = [];
+  for (let i = 0; i < count; i++) U.push((rect[0] + ((P[i * 3] - x) / w + .5) * rect[2]) / 512, (rect[1] + ((P[i * 3 + 2] - z) / d + .5) * rect[3]) / 512);
+  const top = p.indices.filter((_, i) => p.indices[Math.floor(i / 3) * 3] < count);
+  p.indices = p.indices.filter((_, i) => p.indices[Math.floor(i / 3) * 3] >= count);
+  return part(M.art, P, N, U, top, true);
+}
+
+export function edgeJoints(W, D, xs, zs) {
+  for (const s of [-1, 1]) {
+    for (const x of xs) decal(M.edge, x, .036, s * D / 2, .005, .046, s > 0 ? '+z' : '-z');
+    for (const z of zs) decal(M.edge, s * W / 2, .036, z, .005, .046, s > 0 ? '+x' : '-x');
+  }
+}
+
+export function arcEdgeJoint(cx, cz, radius, angle) {
+  const a0 = angle - .003 / radius, a1 = angle + .003 / radius;
+  const P = [cx + radius * Math.cos(a0), .014, cz + radius * Math.sin(a0), cx + radius * Math.cos(a1), .014, cz + radius * Math.sin(a1), cx + radius * Math.cos(a1), .061, cz + radius * Math.sin(a1), cx + radius * Math.cos(a0), .061, cz + radius * Math.sin(a0)];
+  const n = [Math.cos(angle), 0, Math.sin(angle)];
+  return part(M.edge, P, [...n, ...n, ...n, ...n], [0, 0, 1, 0, 1, 1, 0, 1], [0, 2, 1, 0, 3, 2], true);
+}
+
 export function pin(x, z, y, size = .035) {
   // The drawing is clipped to a disc, avoiding an opaque square on the stone.
   const P = [x, y, z], N = [0, 1, 0], U = [(288 + 32) / 512, 32 / 512], I = [];
