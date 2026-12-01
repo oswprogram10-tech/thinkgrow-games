@@ -38,7 +38,7 @@ function atlasSvg() {
     `<rect width="128" height="64" fill="${C.ivory}"/>${text('오늘의 생각', 17, 12)}<path d="M14 28H114M14 38H114M14 48H94" stroke="${C.sky}" stroke-width="2"/><path d="M8 5V59" stroke="${C.blush}"/>`,
     `<rect width="128" height="64" rx="5" fill="${C.peach}"/><rect x="6" y="4" width="4" height="56" fill="${C.clay}"/>${text('작은 이야기', 27, 19)}<path d="M51 50Q65 30 78 46Q64 60 51 50ZM64 51V39" fill="${C.sage}" stroke="${C.teal}" stroke-width="2"/>`,
     `<rect width="128" height="64" rx="8" fill="${C.ivory}"/><circle cx="30" cy="28" r="15" fill="${C.sand}"/><circle cx="25" cy="28" r="2.5" fill="${C.charcoal}"/><circle cx="35" cy="28" r="2.5" fill="${C.charcoal}"/><rect x="70" y="15" width="31" height="10" rx="3" fill="${C.navy}"/><rect x="70" y="34" width="31" height="7" rx="3" fill="${C.navy}"/>${text('USB', 58, 10)}`,
-    `<rect width="128" height="64" fill="${hex(WOODS.oak.base)}"/><circle cx="64" cy="32" r="25" fill="${C.steel}" stroke="${C.warmGrey}" stroke-width="3"/><path d="M50 32H78M64 18V46" stroke="${C.charcoal}" stroke-width="4"/>`,
+    `<rect width="128" height="64" fill="${hex(WOODS.oak.base)}"/><ellipse cx="64" cy="32" rx="46" ry="23" fill="${C.steel}" stroke="${C.warmGrey}" stroke-width="3"/><path d="M38 32H90M64 19V45" stroke="${C.charcoal}" stroke-width="4"/>`,
     ...['01', '02', '03', '04'].map(s => `<rect x="2" y="2" width="124" height="60" rx="12" fill="${C.ivory}" stroke="${C.brass}" stroke-width="3"/>${text(s, 47, 43)}`),
     `<rect width="128" height="64" fill="${C.butter}"/>${text('쉿!', 44, 38)}`,
     `<rect width="128" height="64" fill="${C.peach}"/>${text('독서', 43, 32)}`,
@@ -52,7 +52,7 @@ function atlasSvg() {
     `<rect width="128" height="64" fill="${C.ivory}"/><path d="M0 9H128M0 18H128M0 27H128M0 36H128M0 45H128M0 54H128" stroke="${C.sand}"/>`,
     card('정리해요', '다음 친구를 위해'),
     `<rect width="128" height="64" fill="${C.ivory}"/><circle cx="43" cy="32" r="20" fill="${C.sand}"/><circle cx="36" cy="32" r="3" fill="${C.navy}"/><circle cx="50" cy="32" r="3" fill="${C.navy}"/><rect x="82" y="17" width="24" height="8" rx="3" fill="${C.navy}"/><rect x="82" y="37" width="24" height="8" rx="3" fill="${C.navy}"/>`,
-    `<rect width="128" height="64" fill="${C.ivory}"/><circle cx="64" cy="32" r="27" fill="${C.butter}" stroke="${C.navy}" stroke-width="3"/><path d="M64 10V32L80 40" stroke="${C.navy}" stroke-width="4" fill="none"/>`,
+    `<rect width="128" height="64" fill="${C.ivory}"/><ellipse cx="64" cy="32" rx="54" ry="27" fill="${C.butter}" stroke="${C.navy}" stroke-width="3"/><path d="M64 10V32L96 40" stroke="${C.navy}" stroke-width="4" fill="none"/>`,
     ...['A', 'B', 'C', 'D', 'E'].map(s => `<rect width="128" height="64" fill="${C.ivory}"/>${text(s, 48, 44)}`),
     card('집중 중', '잠시 기다려 주세요'),
     card('읽고, 생각하고', '작은 발견을 모아요'),
@@ -93,7 +93,7 @@ function booth(row, variant) {
   for (const s of [-1, 1]) line(M.trim, s * (linerW / 2 - 0.014), linerY, innerBack + 0.0227, 0.0025, linerH - 0.04);
   for (const y of [linerY - linerH / 2 + 0.015, linerY + linerH / 2 - 0.015]) line(M.trim, 0, y, innerBack + 0.0227, linerW - 0.04, 0.0025);
   sticker(0, 0, 1.49, innerBack + 0.023, 0.33, 0.125);
-  sticker(24, -W * 0.27, 1.11, innerBack + 0.023, 0.10, 0.10);
+  sticker(24, -W * 0.27, 1.23, innerBack + 0.023, 0.10, 0.10);
   sticker(30, W / 2 - 0.0004, 1.38, front - 0.17, 0.17, 0.082, '+x');
   const notes = variant === 1 ? 3 : variant === 2 ? 2 : 1;
   for (let i = 0; i < notes; i++) {
@@ -130,18 +130,26 @@ function booth(row, variant) {
   // Cable route, grommet, and socket plate; these sit within the shell envelope.
   cylinder(M.navy, deskW * 0.32, deskY + 0.002, -deskD * 0.30, 0.032, 0.004, { seg: 12, res: 1 });
   line(M.metal, deskW * 0.32, deskY + 0.0042, -deskD * 0.30, 0.042, 0.006, 'up');
-  soft(M.ivory, deskW * 0.29, 0.89, innerBack + 0.037, 0.18, 0.075, 0.026, 0.008);
-  sticker(6, deskW * 0.29, 0.89, innerBack + 0.0506, 0.167, 0.063);
+  soft(M.ivory, -deskW * 0.20, 1.06, innerBack + 0.037, 0.18, 0.075, 0.026, 0.008);
+  sticker(6, -deskW * 0.20, 1.06, innerBack + 0.0506, 0.167, 0.063);
   soft(M.metal, deskW * 0.25, 0.608, -deskD * 0.29, 0.25, 0.026, 0.07, 0.005);
-  // A little writing kit, and a bag hook on the inner right side.
+  // A little writing kit, and a bag hook on the inner left side.
   notebook(-deskW * 0.13, deskY, deskD * 0.07, variant !== 1);
+  // A small open pencil cup rests on the top; its dark interior is fully opaque.
+  const cupX = -deskW * 0.34, cupZ = -deskD * 0.28, cupH = 0.085;
+  cylinder(M.trim, cupX, deskY + cupH / 2, cupZ, 0.032, cupH, { seg: 12, bevel: 0.003, caps: false, res: 1, uv: 0.4 });
+  cylinder(M.navy, cupX, deskY + cupH - 0.007, cupZ, 0.029, 0.001, { seg: 12, res: 1 });
+  for (const s of [-1, 1]) {
+    const pen = cylinder(s < 0 ? M.brass : M.ivory, cupX + s * 0.010, deskY + 0.091, cupZ, 0.003, 0.135, { seg: 6, res: 1 });
+    transform(pen, { rotZ: s * 6, about: [cupX + s * 0.010, deskY + 0.04, cupZ] });
+  }
   const pencil = cylinder(M.trim, deskW * 0.14, deskY + 0.006, deskD * 0.12, 0.0048, 0.17, { axis: 'z', seg: 6, res: 1 });
   transform(pencil, { rotY: -15, about: [deskW * 0.14, deskY + 0.006, deskD * 0.12] });
   plain(M.navy, deskW * 0.14 - 0.022, deskY + 0.005, deskD * 0.12 + 0.080, 0.004, 0.006, 0.012);
-  const hx = W / 2 - wall - 0.03, hz = front - 0.14;
-  plain(M.metal, hx + 0.015, 0.94, hz, 0.03, 0.07, 0.035);
-  soft(M.metal, hx - 0.009, 0.916, hz, 0.06, 0.014, 0.028, 0.005);
-  soft(M.trim, hx - 0.035, 0.932, hz, 0.014, 0.04, 0.03, 0.005);
+  const hx = -W / 2 + wall + 0.03, hz = front - 0.14;
+  plain(M.metal, hx - 0.015, 0.94, hz, 0.03, 0.07, 0.035);
+  soft(M.metal, hx + 0.009, 0.916, hz, 0.06, 0.014, 0.028, 0.005);
+  soft(M.trim, hx + 0.035, 0.932, hz, 0.014, 0.04, 0.03, 0.005);
   sticker(16, 0, 0.19, back + 0.0012, 0.19, 0.080, '-z');
   sticker(19, 0, H - 0.18, back + 0.0012, 0.30, 0.042, '-z');
   for (const s of [-1, 1]) line(M.navy, s * (W / 2 - wall - 0.018), 1.38, back + 0.0012, 0.002, 1.12, '-z');
@@ -166,6 +174,9 @@ function bleachers(row, variant) {
       line(M.trim, sx * seatW / 6, top + padH + 0.0006, z - 0.002, 0.0022, tread - 0.047, 'up');
       for (let k = 0; k < 5; k++) line(M.ivory, sx * seatW / 6 + 0.007, top + padH + 0.0008, z - 0.045 + k * 0.018, 0.002, 0.008, 'up');
     }
+    for (let seat = 0; seat < 3; seat++) for (let k = 0; k < 5; k++) {
+      line(M.ivory, (seat - 1) * seatW / 3 + (k - 2) * 0.024, top + padH + 0.0007, padFront - 0.017, 0.010, 0.0018, 'up');
+    }
     // Recessed toe strip, row letter, seat tags, and four visible assembly heads.
     const riserZ = z + tread / 2 - 0.0008;
     line(M.navy, 0, top - 0.028, riserZ, W - 0.045, 0.011);
@@ -182,7 +193,13 @@ function bleachers(row, variant) {
     }
     const gripZ = -D / 2 + tread * 0.47, gripY = H * 0.48;
     line(M.navy, s * (W / 2 - 0.0010), gripY, gripZ, 0.17, 0.047, facing);
-    line(M.metal, s * (W / 2 - 0.0007), gripY - 0.014, gripZ, 0.12, 0.006, facing);
+    cylinder(M.metal, s * (W / 2 - 0.0032), gripY - 0.011, gripZ, 0.003, 0.12, { axis: 'z', seg: 8, res: 1 });
+    for (const dz of [-0.071, 0.071]) screw(s * (W / 2 - 0.0007), gripY, gripZ + dz, facing, 0.015);
+    if (variant === 2) for (let i = 0; i < count; i++) {
+      const zz = D / 2 - i * tread - 0.045;
+      line(M.metal, s * (W / 2 - 0.0008), 0.055, zz, 0.055, 0.013, facing);
+      line(M.metal, s * (W / 2 - 0.0008), 0.075, zz + 0.021, 0.013, 0.047, facing);
+    }
     for (const z of [D / 2 - 0.06, -D / 2 + 0.06]) plain(M.rubber, s * (W / 2 - 0.07), 0.008, z, 0.14, 0.016, 0.12);
   }
   sticker(2, 0, rise * 0.45, D / 2 - 0.0005, 0.29, 0.105);
