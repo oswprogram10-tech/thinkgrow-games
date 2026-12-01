@@ -146,6 +146,10 @@ function searchDesk({ w: W, d: D, h: H }, v) {
   // A low, inset catalogue touch display uses the shelf as its housing.
   soft(INK, 0, H - 0.002, shelfZ, W * 0.435, 0.005, D * 0.355, 0.009);
   print('screen', 0, H + 0.0008, shelfZ, W * 0.415, D * 0.325, 'up');
+  const shelfFront = shelfZ + D * 0.2307692308;
+  cylinder(MINT, W * 0.233, H - 0.019, shelfFront + 0.0006, 0.004, 0.002,
+    { axis: 'z', seg: 8, res: 2 });
+  for (const sx of [-1, 1]) screw(sx * W * 0.25, H - 0.019, shelfFront + 0.0003, '+z', 0.008);
   // Desktop input equipment remains comfortably below the original shelf.
   const kz = D * 0.215;
   soft(METAL, -W * 0.035, topY + 0.008, kz, W * 0.405, 0.016, D * 0.215, 0.009);
@@ -198,7 +202,7 @@ function returnsCabinet({ w: W, d: D, h: H }, v) {
   for (let i = 0; i < n; i++) {
     const bx = -W * 0.25 + i * W * 0.077;
     soft(ACCENT, bx, railY, railZ + 0.020, W * 0.064, 0.033, 0.006, 0.003);
-    print('n' + v, bx, railY, railZ + 0.0233, W * 0.059, 0.026);
+    print('n' + (i + 1), bx, railY, railZ + 0.0233, W * 0.059, 0.026);
   }
   print('returns', W * (v === 3 ? 0.12 : 0.075), railY, railZ + 0.018, W * (v === 3 ? 0.31 : 0.40), 0.085);
   // A shallow sloping soft landing guide behind the original open-front rail.
@@ -215,11 +219,13 @@ function returnsCabinet({ w: W, d: D, h: H }, v) {
   soft(PAPER, 0, by + 0.060, bz + bd / 2 + 0.0025, bw * 0.20, 0.004, 0.003, 0.001);
   print('book', 0, by + 0.024, bz + bd / 2 + 0.0007, bw * 0.66, 0.039);
   // Two offset stacks with visible page blocks and individually drawn jackets.
-  book(-W * 0.14, by + 0.013, -D * 0.003, W * 0.29, D * 0.39, 0.035, PEACH, 'guide', -5);
-  book(-W * 0.14, by + 0.049, -D * 0.005, W * 0.28, D * 0.37, 0.034, BLUSH, 'story', 4);
-  book(-W * 0.14, by + 0.084, -D * 0.004, W * 0.275, D * 0.375, 0.032, SAGE, 'story', -3);
-  book(W * 0.16, by + 0.013, -D * 0.023, W * 0.225, D * 0.33, 0.038, ACCENT, 'guide', 5);
-  book(W * 0.16, by + 0.052, -D * 0.023, W * 0.23, D * 0.35, 0.032, PEACH, 'story', -3);
+  book(-W * 0.14, by + 0.013, -D * 0.003, W * 0.29, D * 0.39, 0.045, PEACH, 'guide', -5);
+  book(-W * 0.14, by + 0.059, -D * 0.005, W * 0.28, D * 0.37, 0.043, BLUSH, 'story', 4);
+  book(-W * 0.14, by + 0.103, -D * 0.004, W * 0.275, D * 0.375, 0.041, SAGE, 'guide', -3);
+  book(-W * 0.14, by + 0.145, -D * 0.002, W * 0.267, D * 0.37, 0.040, MINT, 'story', 3);
+  book(W * 0.16, by + 0.013, -D * 0.023, W * 0.225, D * 0.33, 0.049, ACCENT, 'story', 5);
+  book(W * 0.16, by + 0.063, -D * 0.023, W * 0.23, D * 0.35, 0.047, PEACH, 'guide', -3);
+  book(W * 0.16, by + 0.111, -D * 0.021, W * 0.22, D * 0.335, 0.043, BLUSH, 'guide', 2);
   // Fastened rear service cover, ventilation and a library inventory sticker.
   soft(OAK, 0, H * 0.43, back - 0.002, W * 0.64, H * 0.50, 0.008, 0.009,
     { seg: 1, res: 0.3, uv: 1.3 });
@@ -266,7 +272,7 @@ export default async function make(row) {
   return {
     materials: [
       { name: 'Birch edge-banded surfaces', texture: 0 },
-      { name: 'Warm oak joinery', texture: 1 },
+      { name: 'Warm oak joinery', texture: 1, color: rgb(P.sand) },
       { name: 'Teal powder-coated frame', texture: 2 },
       { name: 'Variant coloured enamel', texture: 3, color: rgb(accent) },
       { name: 'Rubber glides and cable', color: rgb(P.charcoal) },
