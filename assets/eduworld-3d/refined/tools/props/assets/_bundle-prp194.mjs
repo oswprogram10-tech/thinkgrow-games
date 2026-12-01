@@ -155,7 +155,7 @@ export default async function make(row) {
   const print = add({ name: 'Shared Korean labels and travel papers', texture: 2 });
   const hairLine = add({ name: 'Subtle strands in original hair hue', color: [...hairColor.map(v => v * 1.12), 1] });
   const coating = add({ name: 'Hard case and clipboard, exact original clothing colour', color: [...clothColor.map((v, i) => v / whiteLinear[i]), 1], texture: 1 });
-  for (const [i, p] of cs.entries()) {
+  for (const p of cs) {
     const oneColor = p.palette.length === 1, axisBox = p.positions.length / 3 === 24 && p.indices.length === 36;
     if (oneColor && axisBox && Math.min(...p.size) > 0.012) {
       const hardCase = key(p.colors.slice(0, 3)) === key(clothColor) && ((traveller && p.centre[1] < 0.8) || (pilot && p.size[0] > 0.3 && p.centre[2] > 0.2));
@@ -189,6 +189,17 @@ export default async function make(row) {
       seam(steel, foot, [[foot.centre[0] - 0.024 * s, z], [foot.centre[0] + 0.024 * s, z]], 0.0021 * s, 1, true);
     }
     seam(dark, foot, [-0.33, 0, 0.33].map(t => [foot.centre[0] + foot.size[0] * t, foot.min[1] + 0.026 * s]), 0.0032 * s);
+    seam(navySeam, foot, [-0.30, -0.15, 0, 0.15, 0.30].map(t => [foot.centre[0] + foot.size[0] * t, foot.centre[2] + 0.081 * s - Math.abs(t) * 0.020 * s]), 0.0018 * s, 1, true);
+  }
+  const hips = cs[12], beltY = Math.min(y0 - 0.023 * s, hips.centre[1] + 0.018 * s);
+  for (const side of [-1, 1]) {
+    seam(navySeam, hips, [-0.35, -0.18, 0, 0.18, 0.35].map(t => [hips.centre[0] + hips.size[0] * t, beltY]), 0.0024 * s, side);
+    for (const q of [-0.27, 0.27]) patch(navySeam, hips, hips.centre[0] + hips.size[0] * q, beltY, 0.0055 * s, 0.022 * s, { side, nx: 1, ny: 2 });
+  }
+  rectangleSeam(brass, hips, hips.centre[0], beltY - 0.0005 * s, 0.018 * s, 0.010 * s, 1, 0.0018 * s);
+  for (const q of [-0.23, 0.23]) {
+    const x = hips.centre[0] + hips.size[0] * q;
+    seam(navySeam, hips, [[x - 0.034 * s, beltY - 0.025 * s], [x + 0.034 * s, beltY - 0.025 * s]], 0.0017 * s, -1);
   }
   // Keep the original face, adding very small eye highlights and hair parting only.
   for (const eye of source.json.nodes.filter(n => n.name?.startsWith('eye.'))) {
@@ -218,10 +229,17 @@ export default async function make(row) {
     rectangleSeam(stitch, backpack, backpack.centre[0], backpack.centre[1], backpack.size[0] * 0.86, backpack.size[1] * 0.88, -1, 0.0025 * s);
     rectangleSeam(stitch, backPocket, backPocket.centre[0], backPocket.centre[1], backPocket.size[0] * 0.90, backPocket.size[1] * 0.85, -1, 0.0018 * s);
     patch(print, backPocket, backPocket.centre[0], backPocket.centre[1], backPocket.size[0] * 0.82, backPocket.size[1] * 0.83, { tile: TILES.backpack, side: -1 });
+    rectangleSeam(edge, backpack, backpack.centre[0], backpack.centre[1], backpack.size[0] * 0.94, backpack.size[1] * 0.94, -1, 0.0022 * s);
     seam(steel, backpack, [[backpack.min[0] + 0.020 * s, backpack.max[1] - 0.030 * s], [backpack.max[0] - 0.020 * s, backpack.max[1] - 0.030 * s]], 0.003 * s, -1);
     stud(brass, backpack.max[0] - 0.027 * s, backpack.max[1] - 0.038 * s, backpack.min[2] - 0.002, 0.004 * s, -1);
+    // Sewn carry loop at the top of the existing pack, in the original strap colour.
+    const loopZ = backpack.centre[2] - 0.016 * s;
+    for (const sign of [-1, 1]) rb(blue, backpack.centre[0] + sign * 0.043 * s, backpack.max[1] + 0.014 * s, loopZ, 0.011 * s, 0.034 * s, 0.014 * s, 0.003);
+    rb(blue, backpack.centre[0], backpack.max[1] + 0.029 * s, loopZ, 0.094 * s, 0.012 * s, 0.014 * s, 0.004);
     // Ribs, zipper, riveted corners and a small luggage label retain the case's original colour.
     rectangleSeam(stitch, suitcase, suitcase.centre[0], suitcase.centre[1], suitcase.size[0] * 0.88, suitcase.size[1] * 0.91, 1, 0.0026 * s);
+    rectangleSeam(stitch, suitcase, suitcase.centre[0], suitcase.centre[1], suitcase.size[0] * 0.88, suitcase.size[1] * 0.91, -1, 0.0026 * s);
+    for (const q of [-0.24, 0, 0.24]) seam(edge, suitcase, [[suitcase.centre[0] + suitcase.size[0] * q, suitcase.min[1] + 0.034 * s], [suitcase.centre[0] + suitcase.size[0] * q, suitcase.max[1] - 0.036 * s]], 0.0055 * s, -1);
     for (const q of [-0.24, 0, 0.24]) seam(edge, suitcase, [[suitcase.centre[0] + suitcase.size[0] * q, suitcase.min[1] + 0.034 * s], [suitcase.centre[0] + suitcase.size[0] * q, suitcase.max[1] - 0.036 * s]], 0.007 * s, 1, false, 0.0022 * s);
     patch(print, suitcase, suitcase.centre[0] + 0.020 * s, suitcase.centre[1] + 0.063 * s, 0.106 * s, 0.064 * s, { tile: TILES.luggage, lift: 0.002 });
     for (const sign of [-1, 1]) {
@@ -244,6 +262,10 @@ export default async function make(row) {
   } else {
     const capBadge = cs.find(p => p.material === 0 && p.positions.length / 3 === 24 && key(p.colors.slice(0, 3)) === key(ivoryColor) && p.centre[1] > 1.60);
     patch(print, capBadge, capBadge.centre[0], capBadge.centre[1], capBadge.size[0] * 0.95, capBadge.size[1] * 0.88, { tile: TILES[pilot ? 'capPilot' : 'capTrain'] });
+    const cap = cs.find(p => p.material === 0 && p.size[0] > 0.30 && p.size[1] > 0.15 && p.size[1] < 0.18 && p.centre[1] > 1.6);
+    seam(stitch, cap, [-0.32, -0.16, 0, 0.16, 0.32].map(t => [cap.centre[0] + cap.size[0] * t, cap.centre[1] - 0.031 * s]), 0.0017 * s, -1);
+    seam(stitch, cap, [[cap.centre[0], cap.centre[1] - 0.030 * s], [cap.centre[0], cap.centre[1] + 0.018 * s], [cap.centre[0], cap.max[1] - 0.012 * s]], 0.0015 * s, -1);
+    for (const sign of [-1, 1]) seam(stitch, torso, [[cx + sign * tw * 0.30, y1 - 0.095 * s], [cx + sign * tw * 0.27, cy + 0.035 * s], [cx + sign * tw * 0.25, y0 + 0.055 * s]], 0.0016 * s, -1);
     // Epaulettes and two tiny brass rank bars follow the existing shoulder caps.
     for (const i of [15, 26]) {
       const shoulder = cs[i], x = shoulder.centre[0], y = shoulder.centre[1] + shoulder.size[1] * 0.17;
@@ -262,6 +284,8 @@ export default async function make(row) {
       rb(steel, board.centre[0], board.max[1] - 0.012 * s, board.max[2] + 0.002 * s, 0.065 * s, 0.023 * s, 0.008 * s, 0.003);
       stud(brass, board.centre[0] - 0.023 * s, board.max[1] - 0.010 * s, board.max[2] + 0.0065 * s, 0.0025 * s);
       stud(brass, board.centre[0] + 0.023 * s, board.max[1] - 0.010 * s, board.max[2] + 0.0065 * s, 0.0025 * s);
+      rb(steel, board.centre[0], board.max[1] - 0.012 * s, board.min[2] - 0.002 * s, 0.065 * s, 0.022 * s, 0.008 * s, 0.003);
+      for (const sign of [-1, 1]) stud(steel, board.centre[0] + sign * board.size[0] * 0.40, board.max[1] - 0.016 * s, board.min[2] - 0.0015 * s, 0.0032 * s, -1);
       rectangleSeam(edge, board, board.centre[0], board.centre[1], board.size[0] * 0.95, board.size[1] * 0.94, 1, 0.0017 * s);
       const satchel = cs.find(p => p.palette[0][0] === '154,108,62');
       const tanStitch = add({ name: 'Warm tan satchel seam', color: [...satchel.colors.slice(0, 3).map(v => v * 0.78), 1] });
@@ -277,8 +301,10 @@ export default async function make(row) {
       seam(ivory, screen, [[screen.min[0] + 0.009 * s, screen.centre[1]], [screen.max[0] - 0.009 * s, screen.centre[1]]], 0.002 * s);
       seam(ivory, screen, [[screen.max[0] - 0.017 * s, screen.min[1] + 0.009 * s], [screen.max[0] - 0.017 * s, screen.max[1] - 0.009 * s]], 0.002 * s);
       cylinder(dark, radio.min[0] + 0.019 * s, radio.max[1] + 0.005 * s, radio.centre[2], 0.009 * s, 0.013 * s, { axis: 'y', seg: 8, res: 1 });
-      const switchPart = decal(dark, radio.max[0] + 0.001 * s, radio.centre[1] + 0.030 * s, radio.centre[2], 0.026 * s, 0.038 * s, '+x');
-      const switchInset = decal(steel, radio.max[0] + 0.0015 * s, radio.centre[1] + 0.030 * s, radio.centre[2], 0.020 * s, 0.021 * s, '+x');
+      decal(dark, radio.max[0] + 0.001 * s, radio.centre[1] + 0.030 * s, radio.centre[2], 0.026 * s, 0.038 * s, '+x');
+      decal(steel, radio.max[0] + 0.0015 * s, radio.centre[1] + 0.030 * s, radio.centre[2], 0.020 * s, 0.021 * s, '+x');
+      rb(blue, radio.centre[0], radio.centre[1] + 0.022 * s, radio.min[2] - 0.005 * s, 0.022 * s, 0.085 * s, 0.010 * s, 0.003);
+      stud(steel, radio.centre[0], radio.centre[1] + 0.056 * s, radio.min[2] - 0.0105 * s, 0.0030 * s, -1);
       rectangleSeam(steel, radio, radio.centre[0], radio.centre[1], radio.size[0] * 0.90, radio.size[1] * 0.92, -1, 0.002 * s);
     }
   }

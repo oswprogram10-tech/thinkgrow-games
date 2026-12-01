@@ -129,14 +129,19 @@ function hair(c, x, headY, z, w, hh, d) {
 }
 
 function shoe(x, z, teen) {
-  rb(M.DARK, x, .054, z, teen ? .115 : .125, .102, .205, .027, .17);
-  flat(M.DARKSEAM, x, .024, z + .008, teen ? .108 : .118, .012, .180);
-  for (const s of [-1, 1]) flat(M.DARKSEAM, x + s * .018, .091, z + .057, .006, .004, .070);
-  for (let i = 0; i < 3; i++) flat(M.PALE, x + (i - 1) * .014, .079, z + .048 - i * .018, .010, .004, .010);
+  // The original shoes are compact rounded trainers.  Keep their generous toe
+  // and visible sole, but let the slim lower leg show above them.
+  rb(M.DARK, x, .054, z, teen ? .112 : .122, .102, .190, .027, .17);
+  flat(M.DARKSEAM, x, .024, z + .008, teen ? .105 : .115, .012, .166);
+  for (const s of [-1, 1]) flat(M.DARKSEAM, x + s * .017, .091, z + .052, .006, .004, .064);
+  for (let i = 0; i < 3; i++) flat(M.PALE, x + (i - 1) * .013, .079, z + .044 - i * .016, .009, .004, .009);
 }
 
 function torsoAndLegs(row, c, teen) {
-  const h = row.h, top = h - .43, bottom = h - .81, bodyH = top - bottom, bodyY = (top + bottom) / 2;
+  // Match the source's height split: long, narrow legs overlap the hip of a
+  // longer torso.  The overlap is intentional so no empty seam appears at the
+  // waist in either the front or rear view.
+  const h = row.h, top = h - .37, bottom = h - (teen ? .86 : .84), bodyH = top - bottom, bodyY = (top + bottom) / 2;
   rb(M.CLOTH, 0, bodyY, 0, teen ? .30 : .34, bodyH, teen ? .205 : .215, .068, .20);
   // collar, badge, pocket, seam, buttons, sleeve-cuff details
   beam(M.PALE, [-.052, top - .014, .104], [0, top - .060, .112], .022, .015, .006);
@@ -154,28 +159,34 @@ function torsoAndLegs(row, c, teen) {
 
   if (teen) {
     for (const s of [-1, 1]) {
-      rb(M.CLOTH, s * .071, .568, -.006, .132, .292, .169, .026, .17);
-      flat(M.CLOTHSEAM, s * .071, .424, .082, .123, .008, .007);
-      flat(M.CLOTHSEAM, s * .071, .583, .083, .112, .006, .007);
-      rb(M.SKIN, s * .071, .285, 0, .086, .300, .125, .027, .17);
+      // Shorts overlap both the shirt hem and the bare calf, as on the
+      // original, instead of hovering between the two.
+      rb(M.CLOTH, s * .068, .585, -.006, .116, .350, .145, .026, .17);
+      flat(M.CLOTHSEAM, s * .068, .414, .082, .108, .008, .007);
+      flat(M.CLOTHSEAM, s * .068, .760, .083, .100, .006, .007);
+      rb(M.SKIN, s * .068, .260, 0, .073, .350, .102, .024, .17);
       // small knee seams and ankle turn-ups keep the shorts/calf break clear
-      flat(M.PALE, s * .071, .444, .066, .012, .010, .008);
-      shoe(s * .075, .014, true);
+      flat(M.PALE, s * .068, .436, .066, .011, .010, .008);
+      shoe(s * .072, .014, true);
     }
-    flat(M.CLOTHSEAM, 0, .707, .086, .010, .22, .006);
+    flat(M.CLOTHSEAM, 0, .748, .086, .010, .235, .006);
   } else {
-    // separate straight trouser legs retain the original long-trouser silhouette
+    // Separate slim trouser legs retain the original long-trouser silhouette.
+    // Their tops pass into the shirt's lower edge rather than ending below it.
     for (const s of [-1, 1]) {
-      rb(M.DARK, s * .077, .508, -.006, .122, .696, .158, .031, .18);
-      flat(M.DARKSEAM, s * .077, .166, .079, .105, .009, .007);
-      flat(M.DARKSEAM, s * .077, .774, .079, .096, .007, .006);
-      shoe(s * .080, .014, false);
+      rb(M.DARK, s * .073, .535, -.006, .092, .850, .118, .027, .18);
+      flat(M.DARKSEAM, s * .073, .112, .079, .078, .009, .007);
+      flat(M.DARKSEAM, s * .073, .960, .079, .072, .007, .006);
+      shoe(s * .076, .014, false);
     }
-    flat(M.DARKSEAM, 0, .855, .074, .240, .020, .009);
+    flat(M.DARKSEAM, 0, .965, .074, .220, .020, .009);
   }
 
-  const headY = h - .166, headH = teen ? .224 : .248, headW = teen ? .170 : .184, headD = .166;
-  rb(M.SKIN, 0, h - .355, 0, .092, .120, .098, .020, .18);
+  // The head is deliberately wider and taller than the first pass.  A short
+  // neck overlaps the shoulder line and the face, making the figure read as a
+  // continuous body rather than three floating blocks.
+  const headY = h - .18, headH = teen ? .270 : .290, headW = teen ? .220 : .245, headD = teen ? .190 : .220;
+  rb(M.SKIN, 0, h - .295, 0, .112, .150, .112, .024, .18);
   face(c, 0, headY, .003, headW, headH, headD);
   hair(c, 0, headY, .003, headW, headH, headD);
   return { h, top, bottom, bodyY, bodyH, headY, headH, headW, headD };

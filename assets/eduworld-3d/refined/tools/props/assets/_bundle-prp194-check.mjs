@@ -18,6 +18,12 @@ for (const line of readFileSync(list, 'utf8').trim().split('\n')) {
   const positions = [...new Set(json.meshes.flatMap(m => m.primitives.map(p => p.attributes.POSITION)))];
   const points = positions.reduce((sum, i) => sum + json.accessors[i].count, 0);
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const mesh of json.meshes) for (const primitive of mesh.primitives) {
+    const count = json.accessors[primitive.attributes.POSITION].count, indices = glb.accessor(primitive.indices);
+    if (indices.length % 3 || indices.some(i => i < 0 || i >= count)) errors.push('invalid triangle indices');
+    for (const index of Object.values(primitive.attributes)) if (json.accessors[index].count !== count) errors.push('attribute lengths differ');
+    if (glb.accessor(primitive.attributes.NORMAL).some(v => !Number.isFinite(v))) errors.push('non-finite normal');
+  }
   for (const index of positions) {
     const p = glb.accessor(index);
     for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) {
