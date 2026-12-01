@@ -209,18 +209,18 @@ export async function makeBench(row) {
     link(METAL, [x, underY, frontZ - 0.035], [x, underY - 0.005, wallZ + 0.035], 0.010);
     b(METAL, x, 0.105, wallZ + 0.012, 0.13, 0.16, 0.024, 0.006, compact);
     c(METAL, x, seatTop - seatT - 0.005, wallZ + 0.017, 0.018, 0.11, 'x', { seg: 8, res: 1 });
-    b(RUBBER, x, 0.052, frontZ - 0.040, 0.056, 0.018, 0.046, 0.008, compact);
-    for (const y of [0.095, 0.145]) c(METAL, x, y, wallZ + backD * 0.12, 0.010, 0.006, 'z', { seg: 8, res: 1 });
+    b(RUBBER, x, underY - 0.012, frontZ - 0.040, 0.056, 0.018, 0.046, 0.008, compact);
+    for (const y of [0.095, 0.145]) c(METAL, x, y, -D / 2 + backD + 0.002, 0.010, 0.006, 'z', { seg: 8, res: 1 });
   }
   // Small service screws on the panel and two seat-edge retainers are visible from both viewpoints.
   for (const x of [-W * 0.41, W * 0.41]) {
-    c(METAL, x, H * 0.22, -D / 2 + backD + 0.010, 0.010, 0.006, 'z', { seg: 8, res: 1 });
-    c(METAL, x, H * 0.78, -D / 2 + backD + 0.010, 0.010, 0.006, 'z', { seg: 8, res: 1 });
+    c(METAL, x, H * 0.22, -D / 2 + backD + 0.002, 0.010, 0.006, 'z', { seg: 8, res: 1 });
+    c(METAL, x, H * 0.78, -D / 2 + backD + 0.002, 0.010, 0.006, 'z', { seg: 8, res: 1 });
   }
   if (variant === 1) {
     b(ACCENT, 0, H * 0.42, -D / 2 + backD + 0.013, W * 0.60, 0.016, 0.006, 0.002, compact);
   }
-  careLabel(LABEL, 0, H * 0.67, -D / 2 + backD + 0.014, Math.min(0.34, W * 0.34), 0.062, '접이 벤치', '+z');
+  careLabel(LABEL, 0, H * 0.88, -D / 2 + backD + 0.002, Math.min(0.34, W * 0.34), 0.062, '접이 벤치', '+z');
   return {
     materials: [
       { name: 'Warm wooden wall board', texture: 0 },

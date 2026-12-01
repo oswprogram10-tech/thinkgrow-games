@@ -86,6 +86,14 @@ function drape(M, x, z, y, w, length, light = false) {
   label(M.paper, 11, x + w * 0.31, y - length + 0.046, z + 0.032, w * 0.2, 0.021);
 }
 
+function peg(M, x, y, z, peach = false) {
+  for (const side of [-1, 1]) {
+    const jaw = rb(peach ? M.peach : M.butter, x, y, z + side * 0.005, 0.014, 0.052, 0.008, 0.003);
+    transform(jaw, { rotX: side * 7, about: [x, y, z] });
+  }
+  tube(M.steel, [[x - 0.01, y + 0.003, z], [x + 0.01, y + 0.003, z]], 0.006, 8);
+}
+
 function rack(row, M, variant) {
   const { w: W, d: D, h: H } = row, count = [6, 8, 10][variant];
   const zSide = D / 2 - 0.018, top = H - 0.017, xTop = W * 0.432, xFoot = W / 2 - 0.02;
@@ -106,16 +114,56 @@ function rack(row, M, variant) {
   for (const sx of [-1, 1]) tube(M.frame, [[sx * xTop, top - 0.004, -railSpan / 2], [sx * xTop, top - 0.004, railSpan / 2]], 0.011, 8);
   for (let i = 0; i < count; i++) {
     const z = (i / (count - 1) - 0.5) * railSpan;
-    tube(M.steel, [[-W * 0.455, top, z], [W * 0.455, top, z]], 0.009, 8);
+    tube(M.frame, [[-W * 0.455, top, z], [W * 0.455, top, z]], 0.009, 8);
     for (const sx of [-1, 1]) tube(M.ivory, [[sx * W * 0.452, top, z], [sx * W * 0.466, top, z]], 0.012, 8);
   }
   // Leave most rods exposed so the six/eight/ten-rail distinction still reads clearly.
   const towelZ = railSpan / 2 - railSpan / (count - 1);
-  drape(M, -W * 0.19, towelZ, H - 0.006, W * 0.29, 0.34);
-  drape(M, W * 0.23, -railSpan * 0.22, H - 0.006, W * 0.18, 0.22, true);
+  const smallZ = (Math.floor((count - 1) * 0.3) / (count - 1) - 0.5) * railSpan;
+  drape(M, -W * 0.19, towelZ, H + 0.001, W * 0.29, 0.34);
+  drape(M, W * 0.23, smallZ, H + 0.001, W * 0.18, 0.22, true);
+  for (const s of [-1, 1]) {
+    peg(M, -W * 0.19 + s * W * 0.1, H - 0.03, towelZ + 0.013);
+    peg(M, W * 0.23 + s * W * 0.055, H - 0.03, smallZ + 0.013, true);
+  }
   rb(M.ivory, W * 0.15, H * 0.63, zSide + 0.011, 0.17, 0.051, 0.009, 0.006);
   label(M.paper, 0, W * 0.15, H * 0.63, zSide + 0.016, 0.158, 0.041);
-  label(M.paper, 4, 0, H * 0.51, -zSide - 0.028, 0.074, 0.029, '-z');
+  label(M.paper, 4, 0, H * 0.63, -zSide - 0.006, 0.074, 0.011, '-z');
+}
+
+function rectangleLoop(a, b, radius) {
+  const r = Math.min(radius, a * 0.8, b * 0.8), points = [];
+  const corners = [[a - r, b - r], [-a + r, b - r], [-a + r, -b + r], [a - r, -b + r]];
+  for (let corner = 0; corner < 4; corner++) for (let step = 0; step < 6; step++) {
+    const angle = (corner * 90 + step * 18) * Math.PI / 180, nx = Math.cos(angle), nz = Math.sin(angle);
+    points.push([corners[corner][0] + nx * r, corners[corner][1] + nz * r, nx, nz]);
+  }
+  return points;
+}
+
+function countertop(M, W, back, front, sinkW, sinkD, sinkZ) {
+  const halfDepth = (front - back) / 2, centerZ = (front + back) / 2;
+  const profiles = [
+    [W / 2 - 0.008, halfDepth - 0.008, 0.76, centerZ, 0.007, 'bottom'],
+    [W / 2, halfDepth, 0.768, centerZ, 0.015, 'side'],
+    [W / 2, halfDepth, 0.812, centerZ, 0.015, 'side'],
+    [W / 2 - 0.008, halfDepth - 0.008, 0.82, centerZ, 0.007, 'top'],
+    [sinkW / 2, sinkD / 2, 0.82, sinkZ, 0.035, 'top'],
+    [sinkW / 2, sinkD / 2, 0.76, sinkZ, 0.035, 'inner'],
+    [W / 2 - 0.008, halfDepth - 0.008, 0.76, centerZ, 0.007, 'bottom'],
+  ];
+  const P = [], N = [], U = [], I = [], n = 24;
+  profiles.forEach(([a, b, yy, zz, radius, kind], j) => {
+    const loop = rectangleLoop(a, b, radius);
+    for (let i = 0; i <= n; i++) {
+      const [x, z, nx, nz] = loop[i % n];
+      P.push(x, yy, zz + z);
+      N.push(...(kind === 'top' ? [0, 1, 0] : kind === 'bottom' ? [0, -1, 0] : kind === 'inner' ? [-nx, 0, -nz] : [nx, 0, nz]));
+      U.push(x / 0.5, (zz + z) / 0.5);
+      if (j && i < n) { const q = j * (n + 1) + i, a0 = q - n - 1; I.push(a0, q, q + 1, a0, q + 1, a0 + 1); }
+    }
+  });
+  mesh(M.ivory, P, N, U, I);
 }
 
 function sink(M, y, w, d, z) {
@@ -125,15 +173,26 @@ function sink(M, y, w, d, z) {
     [w / 2 - 0.024, d / 2 - 0.024, y - 0.026], [w * 0.36, d * 0.33, y - 0.132],
     [w * 0.29, d * 0.25, y - 0.15]];
   profiles.forEach(([a, b, yy], j) => {
+    const loop = rectangleLoop(a, b, 0.035);
     for (let i = 0; i <= n; i++) {
-      const angle = 2 * Math.PI * i / n, c = Math.cos(angle), s = Math.sin(angle);
-      const xx = Math.sign(c) * Math.pow(Math.abs(c), 0.4) * a, zz = Math.sign(s) * Math.pow(Math.abs(s), 0.4) * b;
-      P.push(xx, yy, z + zz); N.push(...unit([-xx / a, j > 2 ? 0.75 : 1.4, -zz / b])); U.push(xx / 0.3, zz / 0.3);
+      const [xx, zz, nx, nz] = loop[i % n];
+      P.push(xx, yy, z + zz); N.push(...unit([-nx, j > 2 ? 0.75 : 1.4, -nz])); U.push(xx / 0.3, zz / 0.3);
       if (j && i < n) { const q = j * (n + 1) + i, a0 = q - n - 1; I.push(a0, q, q + 1, a0, q + 1, a0 + 1); }
     }
   });
-  mesh(M.ivory, P, N, U, I);
-  rb(M.ivory, 0, y - 0.155, z, w * 0.62, 0.018, d * 0.56, 0.008);
+  mesh(M.basin, P, N, U, I);
+  rb(M.basin, 0, y - 0.155, z, w * 0.62, 0.018, d * 0.56, 0.008);
+  // A thin outer apron is visible through the original gap over the cabinet doors.
+  const OP = [], ON = [], OU = [], OI = [];
+  for (let j = 0; j < 2; j++) {
+    const scale = j ? 1 : 0.82, loop = rectangleLoop(w * 0.5 * scale, d * 0.5 * scale, 0.035);
+    for (let i = 0; i <= n; i++) {
+      const [x, zz, nx, nz] = loop[i % n];
+      OP.push(x, j ? y - 0.036 : y - 0.155, z + zz); ON.push(...unit([nx, -0.08, nz])); OU.push(i / n, j);
+      if (j && i < n) { const q = j * (n + 1) + i, a = q - n - 1; OI.push(a, q, q + 1, a, q + 1, a + 1); }
+    }
+  }
+  mesh(M.basin, OP, ON, OU, OI);
   tube(M.steel, [[0, y - 0.144, z], [0, y - 0.14, z]], 0.025, 12);
   for (const x of [-0.012, 0, 0.012]) box(M.shadow, x, y - 0.1375, z, 0.003, 0.0007, 0.018);
   rb(M.steel, 0, y - 0.035, z - d * 0.466, 0.04, 0.011, 0.002, 0.002);
@@ -150,7 +209,6 @@ function vanity(row, M, variant) {
   for (let i = 0; i < nDoors; i++) {
     const doorW = (W - 0.026) / nDoors - 0.012, x = (i - (nDoors - 1) / 2) * (W - 0.014) / nDoors;
     rb(M.door, x, 0.34, doorFront - 0.016 * sz, doorW, 0.59, 0.032 * sz, 0.012);
-    rb(M.door, x, 0.34, doorFront + 0.0009, doorW - 0.034, 0.55, 0.002, 0.0006);
     // Source handles are at mid-door, not relocated up to drawer height.
     const hw = Math.min(0.12 * sx, doorW * 0.53), handleZ = D / 2 - 0.009;
     for (const s of [-1, 1]) tube(M.steel, [[x + s * hw / 2, 0.34, doorFront], [x + s * hw / 2, 0.34, handleZ]], 0.006, 8);
@@ -159,12 +217,7 @@ function vanity(row, M, variant) {
     label(M.paper, i + 6, x, 0.55, doorFront + 0.003, Math.min(0.09, doorW * 0.44), 0.034);
   }
   const sinkW = 0.46 * sx, sinkD = 0.34 * sz, sinkZ = -0.036 * sz;
-  const left = -sinkW / 2, right = sinkW / 2, near = sinkZ + sinkD / 2, far = sinkZ - sinkD / 2;
-  const counterFront = bodyFront, counterBack = back;
-  for (const s of [-1, 1]) rb(M.ivory, s * (W / 2 + sinkW / 2) / 2, 0.79, (counterBack + counterFront) / 2,
-    (W - sinkW) / 2, 0.06, counterFront - counterBack, 0.012);
-  rb(M.ivory, 0, 0.79, (counterFront + near) / 2, sinkW + 0.016, 0.06, counterFront - near, 0.01);
-  rb(M.ivory, 0, 0.79, (counterBack + far) / 2, sinkW + 0.016, 0.06, far - counterBack, 0.008);
+  countertop(M, W, back, bodyFront, sinkW, sinkD, sinkZ);
   sink(M, counterY + 0.001, sinkW, sinkD, sinkZ);
   // Tall original square arch faucet, now softened into a bent brushed-metal spout.
   const tapZ = -0.239 * sz, faucet = [[0, 0.824, tapZ], [0, 1.032, tapZ], [0, 1.05, tapZ + 0.012],

@@ -2,6 +2,7 @@ import { PALETTE as P, woodTexture, paintTexture, fabricTexture, metalTexture, d
 
 const hex = c => `#${c.map(n => n.toString(16).padStart(2, '0')).join('')}`;
 const rgba = c => [...c.map(n => n / 255), 1];
+const linear = c => c.map(n => { const v = n / 255; return (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * 255; });
 const labels = [
   ['햇살 건조', '바람이 솔솔'], ['손을 깨끗이', '비누로 30초'],
   ['비누', '손 씻기'], ['수건', '보송보송'],
@@ -39,20 +40,21 @@ async function commonTextures() {
 }
 
 export async function looks(variant) {
-  const door = [P.sky, P.sage, P.blush][variant];
+  const door = [P.teal, P.sage, P.blush][variant];
   const cloth = [P.blush, P.butter, P.mint][variant];
   const accent = [P.teal, P.sage, P.lilac][variant];
   const materials = [], M = {};
-  const add = (key, color, texture) => {
+  const add = (key, color, texture, shade = 1) => {
     M[key] = materials.length;
-    materials.push({ name: `prp058-${key}`, ...(color ? { color: rgba(color) } : {}), ...(texture === undefined ? {} : { texture }) });
+    materials.push({ name: `prp058-${key}`, ...(color ? { color: rgba(color.map(v => v * shade)) } : {}), ...(texture === undefined ? {} : { texture }) });
   };
   add('wood', null, 1);
   add('frame', P.teal, 0);
   add('steel', P.steel, 0);
   add('rubber', P.navy, 3);
   add('ivory', P.ivory, 3);
-  add('door', door, 3);
+  add('door', linear(door), 3);
+  add('basin', P.sky, 3, 0.92);
   add('cloth', cloth, 2);
   add('clothLight', P.ivory, 2);
   add('accent', accent, 3);

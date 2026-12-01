@@ -103,7 +103,7 @@ function bench(row, look, variant) {
     // Recessed-looking outline, lower ventilation slots, and a friendly category sticker.
     box(M.accent, x, bottom + doorH - 0.023, front + 0.0155, dw - 0.035, 0.003, 0.002);
     box(M.ink, x, bottom + 0.045, front + 0.0155, Math.min(0.075, dw * 0.48), 0.003, 0.002);
-    label(look.label + i, x - dw * 0.12, bottom + doorH * 0.24, front + 0.016, Math.min(0.080, dw * 0.55), 0.034);
+    label(look.label + i, x - dw * 0.12, bottom + doorH * 0.28, front + 0.016, Math.min(0.14, dw * 0.68), 0.050);
     pull(x + dw * 0.25, bottom + doorH * 0.57, D / 2 - 0.010, Math.min(0.075, doorH * 0.38), true);
     for (const yy of [bottom + 0.045, bodyTop - 0.022]) hinge(x - dw * 0.36, yy, D / 2 - 0.010);
     if (variant === '002' && i === 1) {
@@ -116,7 +116,7 @@ function bench(row, look, variant) {
   // Piped upholstery seams and a small top label are readable in the overhead view.
   rb(M.accent, 0, H - 0.004, -D * 0.16, W * 0.80, 0.003, 0.003, 0.001, tiny);
   rb(M.accent, -W * 0.35, H - 0.004, 0, 0.003, 0.003, D * 0.56, 0.001, tiny);
-  label(look.label, -W * 0.27, H + 0.001, -D * 0.03, Math.min(0.25, W * 0.24), 0.045, 'up');
+  label(look.label, -W * 0.27, H, -D * 0.03, Math.min(0.30, W * 0.27), 0.060, 'up');
 
   // Four non-slip feet, rear panel screws, and a side maker plate finish the case.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) rb(M.rubber, sx * (W / 2 - 0.10), 0.010, sz * (D / 2 - 0.075), 0.070, 0.020, 0.055, 0.005, tiny);
@@ -156,7 +156,7 @@ function organizerOpen(row, look, variant) {
     rb(M.wood, 0, y, -0.004, innerW, 0.033, D - 0.050, 0.004, trim);
     if (tier < tiers) {
       rb(M.accent, 0, y + 0.017, front - 0.006, innerW - 0.012, 0.009, 0.012, 0.002, tiny);
-      label(tier === 0 ? look.label + 4 : look.label + 1, 0, y + 0.017, front + 0.001, Math.min(0.19, W * 0.22), 0.030);
+      label(tier === 0 ? look.label + 4 : look.label + 1, 0, y + 0.017, front + 0.001, Math.min(0.24, W * 0.26), 0.042);
     }
   }
 
@@ -167,7 +167,7 @@ function organizerOpen(row, look, variant) {
     rb(M.paint, x, 0.048 + binH / 2, front - 0.008, bw, binH, 0.080, 0.008, trim);
     rb(M.accent, x, 0.048 + binH - 0.018, front + 0.034, bw - 0.035, 0.006, 0.004, 0.001, tiny);
     pull(x, 0.048 + binH * 0.53, D / 2 - 0.010, Math.min(0.075, bw * 0.47), false);
-    label(look.bins + i, x, 0.048 + binH * 0.25, front + 0.035, Math.min(0.075, bw * 0.56), 0.032);
+    label(look.bins + i, x, 0.048 + binH * 0.25, front + 0.035, Math.min(0.11, bw * 0.62), 0.044);
     for (const xx of [x - bw * 0.35, x + bw * 0.35]) screw(xx, 0.062, D / 2 - 0.006, '+z', 0.0028);
   }
 
@@ -189,7 +189,7 @@ function organizerOpen(row, look, variant) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) rb(M.rubber, sx * (W / 2 - 0.075), 0.009, sz * (D / 2 - 0.065), 0.055, 0.018, 0.050, 0.004, tiny);
   for (const sx of [-1, 1]) for (const yy of [0.080, H - 0.090]) screw(sx * (W / 2 - 0.035), yy, -D / 2 + 0.004, '-z', 0.0035);
   for (const yy of [drawers + 0.012, H * 0.51, H * 0.76]) box(M.accent, 0, yy, -D / 2 + 0.0015, W - 0.085, 0.005, 0.003);
-  label(6, -W * 0.25, H * 0.16, -D / 2 - 0.002, 0.18, 0.050, '-z');
+  label(6, -W * 0.25, H * 0.16, -D / 2, 0.18, 0.050, '-z');
 }
 
 function organizerClosed(row, look) {
@@ -208,7 +208,7 @@ function organizerClosed(row, look) {
     rb(M.paint, x, bottom + doorH * 0.56, front + 0.016, dw - 0.032, doorH * 0.66, 0.004, 0.003, tiny);
     box(M.ink, x, bottom + 0.055, front + 0.0185, dw * 0.43, 0.003, 0.002);
     box(M.ink, x, bottom + 0.068, front + 0.0185, dw * 0.43, 0.003, 0.002);
-    label(look.label + i, x, top - 0.072, front + 0.0185, Math.min(0.105, dw * 0.60), 0.036);
+    label(look.label + i, x, top - 0.078, front + 0.0185, Math.min(0.14, dw * 0.68), 0.050);
     pull(x + dw * 0.25, bottom + doorH * 0.57, D / 2 - 0.010, Math.min(0.080, doorH * 0.38), true);
     hinge(x - dw * 0.36, bottom + 0.048, D / 2 - 0.010);
     hinge(x - dw * 0.36, top - 0.045, D / 2 - 0.010);
@@ -221,7 +221,7 @@ function organizerClosed(row, look) {
     for (const sx of [-1, 1]) screw(sx * (W / 2 - 0.070), yy, -D / 2 + 0.055, '-z', 0.003);
   }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) rb(M.rubber, sx * (W / 2 - 0.075), 0.009, sz * (D / 2 - 0.065), 0.055, 0.018, 0.050, 0.004, tiny);
-  label(7, W * 0.22, 0.13, -D / 2 - 0.002, 0.18, 0.050, '-z');
+  label(7, W * 0.22, 0.13, -D / 2, 0.18, 0.050, '-z');
 }
 
 export default async function make(row) {

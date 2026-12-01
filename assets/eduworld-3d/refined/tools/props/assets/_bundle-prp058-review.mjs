@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const scratch = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const run = join(scratch, 'oc/runs/prp058');
@@ -57,6 +59,7 @@ if (mode === 'inspect') {
   if (result.status !== 0) process.exit(result.status ?? 1);
   console.log(`Rendered ${back ? 'back' : 'front'} pairs: ${join(run, 'cmp.png')}`);
 } else if (mode === 'audit') {
+  let sharedImages;
   for (const row of rows) {
     const { data, json, bin } = glb(join(refined, basename(row.path)));
     let points = 0;
@@ -74,11 +77,25 @@ if (mode === 'inspect') {
     const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     const dimensions = [row.w, row.d, row.h];
     const textures = json.textures?.length || 0;
+    const imageChecks = [];
+    for (const image of json.images || []) {
+      const view = json.bufferViews[image.bufferView], start = bin + (view.byteOffset || 0);
+      const content = data.subarray(start, start + view.byteLength), meta = await sharp(content).metadata();
+      imageChecks.push({ width: meta.width, height: meta.height, hash: createHash('sha256').update(content).digest('hex') });
+    }
+    const signatures = JSON.stringify(imageChecks.map(i => i.hash));
+    sharedImages ??= signatures;
+    const imageReuse = signatures === sharedImages;
+    const manifest = JSON.parse(readFileSync(join(refined, 'manifest', `asset-${row.short}.json`), 'utf8'));
+    const manifestOK = manifest[row.id]?.file === basename(row.path) && manifest[row.id]?.path === row.path;
+    const opaque = json.materials.every(m => (!m.alphaMode || m.alphaMode === 'OPAQUE') && (m.pbrMetallicRoughness?.baseColorFactor?.[3] ?? 1) === 1);
     const center = [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2];
     const ok = points <= 6000 && data.length <= 300000 && textures <= 6 &&
-      size.every((n, i) => Math.abs(n - dimensions[i]) < 1e-6) && Math.abs(min[1]) < 1e-6 && center.every(n => Math.abs(n) < 1e-6);
+      size.every((n, i) => Math.abs(n - dimensions[i]) < 1e-6) && Math.abs(min[1]) < 1e-6 && center.every(n => Math.abs(n) < 1e-6) &&
+      imageReuse && manifestOK && opaque && imageChecks.every(i => i.width <= 512 && i.height <= 512);
     console.log(JSON.stringify({ short: row.short, KB: +(data.length / 1024).toFixed(2), bytes: data.length,
-      points, textures, size: size.map(n => +n.toFixed(7)), floor: +min[1].toFixed(8), center, ok }));
+      points, textures, maxTextureSize: Math.max(...imageChecks.flatMap(i => [i.width, i.height])), imageReuse, manifestOK, opaque,
+      size: size.map(n => +n.toFixed(7)), floor: +min[1].toFixed(8), center, ok }));
     if (!ok) process.exitCode = 1;
   }
 } else throw Error(`Unknown review mode: ${mode}`);
