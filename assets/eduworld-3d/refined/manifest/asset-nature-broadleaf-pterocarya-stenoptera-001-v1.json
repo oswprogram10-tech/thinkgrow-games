@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-broadleaf-pterocarya-stenoptera-001-v1": {
+  "file": "ew3d-nature-broadleaf-pterocarya-stenoptera-001-v1.glb",
+  "refines": "cf8563425640bb2ca1c426981709b33bb9cd2d1a1079c9f22cb0c8e157b81967",
+  "role": "nature",
+  "path": "assets/library/nature-props/broadleaves-130/090-pterocarya-stenoptera/ew3d-nature-broadleaf-pterocarya-stenoptera-001-v1.glb"
+ }
+}

@@ -67,7 +67,7 @@ function branch(points, radii, mat = 0, seg = 7) {
 // A closed, gently folded leaf with a real shaped outline, a midrib and paired texture veins.
 function leaf(c, dir, length, width, mat = 4, serrated = false) {
   const axis = norm(dir), side = norm(cross(axis, [0, 1, .03])), up = norm(cross(side, axis));
-  const P = [], N = [], U = [], I = [], count = serrated ? 16 : 12;
+  const P = [], N = [], U = [], I = [], count = mat === 5 ? 8 : serrated ? 16 : 12;
   for (let i = 0; i < count; i++) {
     const t = TAU * i / count, edge = serrated && i % 2 ? .88 : 1;
     const x = Math.sin(t) * width * .5 * edge, y = Math.cos(t) * length * .5;
@@ -213,22 +213,22 @@ export default async function make(row) {
       }
     } else if (s.fruit === 'cone') {
       lobe(6, add(c, [0, .008, 0]), [.017, .033, .017], a, 8, 6, .07);
-      for (let j = 0; j < 3; j++) for (let k = 0; k < 4; k++) {
+      for (let j = 0; j < 2; j++) for (let k = 0; k < 4; k++) {
         const t = a + k * TAU / 4 + j * .7;
-        lobe(5, add(c, [Math.cos(t) * .013, -.011 + j * .017, Math.sin(t) * .013]), [.006, .005, .006], t, 5, 3, 0);
+        lobe(5, add(c, [Math.cos(t) * .013, -.009 + j * .026, Math.sin(t) * .013]), [.007, .007, .007], t, 5, 3, 0);
       }
     } else {
       const end = add(c, [.012 * Math.sin(a), -.119, .014 * Math.cos(a)]);
       branch([top, c, end], [.0015, .0011, .0006], 5, 4);
-      for (let j = 0; j < 6; j++) {
-        const p = mix(c, end, (j + .3) / 6), t = a + j * 1.3;
+      for (let j = 0; j < 5; j++) {
+        const p = mix(c, end, (j + .3) / 5), t = a + j * 1.3;
         lobe(5, p, [.004, .005, .004], 0, 5, 3, 0);
         for (const sign of [-1, 1]) leaf(add(p, [Math.cos(t) * sign * .009, .001, Math.sin(t) * sign * .009]), [Math.cos(t) * sign, .12, Math.sin(t) * sign], .023, .010, 5);
       }
     }
   }
   // Fruit is attached to peripheral foliage, distributed around front and rear.
-  for (let i = 0; i < Math.min(ringCount, 7); i++) {
+  for (let i = 0; i < Math.min(ringCount, s.fruit === 'wings' ? 6 : 7); i++) {
     const { c, r, a } = clumps[i], point = add(c, [Math.cos(a) * r[0] * .83, -r[1] * .28, Math.sin(a) * r[2] * .83]);
     fruit(point, a, i);
   }
