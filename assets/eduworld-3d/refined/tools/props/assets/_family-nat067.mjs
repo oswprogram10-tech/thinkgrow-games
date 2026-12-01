@@ -251,9 +251,12 @@ function conifer(m, form, rng) {
   const n = form === 2 ? 5 : form === 3 ? 4 : 3;
   const lean = form === 3 ? .12 : -.015;
   tube(m.bark, [[0, 0, 0], [lean * .3, .45, 0], [lean, .98, .025]], [.045, .03, .008], { seg: 8 });
+  if (form === 3) {
+    tube(m.bark, [[-.015, .38, -.035], [-.09, .70, -.045], [-.15, 1.01, -.04]], [.029, .023, .014], { seg: 7, cutMat: m.cut });
+  }
   for (let j = 0; j < n; j++) {
     const f = j / (n - 1), r = .46 - f * .27, b = .13 + f * .59, h = form === 2 ? .30 : .35;
-    const x = lean * f + (form === 3 ? Math.sin(j * 2) * .04 : 0);
+    const x = form === 3 ? [-.07, .065, -.005, .16][j] : lean * f;
     coniferTier(j % 2 ? m.fresh : m.green, x, b, 0, r, h, rng() * TAU);
     for (let k = 0; k < 5; k++) {
       const a = k * TAU / 5 + j * .85;
@@ -331,6 +334,11 @@ function flowers(m, form, rng) {
       const p = mix(base, head, .24 + j * .25), a = i * 1.7 + j * 2.6;
       leaf(j ? m.fresh : m.green, p, add(p, [Math.cos(a) * (form === 2 ? .16 : .11), form === 2 ? .32 : .15, Math.sin(a) * .13]), form === 2 ? .044 : .026, { arch: .02, narrow: form === 2 });
     }
+    // A small green calyx joins every flower head to its stem.
+    for (let s = 0; s < 3; s++) {
+      const a = s * TAU / 3 + i;
+      leaf(m.green, add(head, [0, -.018, 0]), add(head, [Math.cos(a) * .060, .028, Math.sin(a) * .060]), .018, { arch: .008 });
+    }
     if (form === 1) blossom(m, head, .095 + rng() * .012, m.gold, rng, 5);
     else {
       blob(m.pink, add(head, [0, .045, 0]), [.064, .075, .064], { seg: 8, rings: 5, atlas: 'petal' });
@@ -339,6 +347,12 @@ function flowers(m, form, rng) {
         blob(p % 3 === 0 ? m.pinkLight : m.pink, add(head, [Math.cos(a) * .046, .073 + (p % 2) * .008, Math.sin(a) * .046]), [.041, .088, .034], { seg: 7, rings: 5, wobble: .02, frame: f, atlas: 'petal' });
       }
     }
+  }
+  if (form === 1) for (let i = 0; i < 2; i++) {
+    const start = [i ? .28 : -.29, .43, i ? -.08 : -.14];
+    const end = add(start, [i ? .07 : -.07, .15, -.015]);
+    branch(m.green, start, end, .006, .004, 5);
+    blob(m.gold, end, [.033, .047, .031], { seg: 7, rings: 4, atlas: 'petal' });
   }
 }
 
@@ -358,7 +372,11 @@ function reeds(m, form, rng) {
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     const h = .79 + rng() * .21, lean = [(rng() - .5) * .06, 0, (rng() - .5) * .05];
     const b = [x, 0, z], top = add([x, h - .16, z], lean);
-    tube(m.green, [b, mix(b, top, .45), top], [.014, .012, .008], { seg: 5 });
+    tube(m.green, [b, mix(b, top, .45), top], [.018, .014, .010], { seg: 5 });
+    for (const t of [.34, .62]) {
+      const c = mix(b, top, t), r = .018 - t * .006;
+      tube(m.fresh, [add(c, [0, -.003, 0]), add(c, [0, .003, 0])], [r, r], { seg: 5 });
+    }
     if (form === 2) {
       const end = add(top, [.065, .17, .008]);
       branch(m.straw, top, end, .008, .003, 5);
@@ -385,6 +403,12 @@ function bamboo(m, rng) {
     const x = [-.19, .04, .21, -.03][i], z = [-.07, .10, -.10, -.15][i], h = [1, .91, .82, .73][i];
     const lean = (i - 1.5) * .012, base = [x, 0, z], top = [x + lean, h, z + .012];
     tube(i % 2 ? m.green : m.fresh, [base, mix(base, top, .5), top], [.032, .028, .023], { seg: 7 });
+    // Upright young leaves finish each cane rather than leaving a bare cut tip.
+    for (let j = 0; j < 3; j++) {
+      const a = i * 1.8 + j * 2.2;
+      const start = mix(base, top, .87 + j * .025);
+      leaf(j % 2 ? m.green : m.fresh, start, add(start, [Math.cos(a) * .16, .07 + j * .014, Math.sin(a) * .12]), .026, { arch: .012, narrow: true });
+    }
     for (let j = 1; j <= 7; j++) {
       const t = j / 8, c = mix(base, top, t);
       tube(m.fresh, [add(c, [0, -.004, 0]), add(c, [0, .004, 0])], [.033 - t * .009, .033 - t * .009], { seg: 7 });
@@ -408,6 +432,10 @@ function palm(m, rng) {
     tube(m.seed, [add(c, [0, -.004, 0]), add(c, [0, .004, 0])], [.046 - t * .019, .046 - t * .019], { seg: 8 });
   }
   const crown = trunk.at(-1);
+  for (let i = 0; i < 3; i++) {
+    const a = i * TAU / 3 + .4;
+    leaf(i % 2 ? m.fresh : m.green, crown, add(crown, [Math.cos(a) * .12, .14, Math.sin(a) * .12]), .029, { arch: .02, narrow: true });
+  }
   for (let i = 0; i < 8; i++) {
     const a = i * TAU / 8 + .15, length = .42 + rng() * .09;
     const at = t => add(crown, [Math.cos(a) * length * t, .13 * Math.sin(t * Math.PI) - .09 * t * t, Math.sin(a) * length * t]);

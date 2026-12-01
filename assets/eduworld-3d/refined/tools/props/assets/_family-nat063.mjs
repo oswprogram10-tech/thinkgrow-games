@@ -154,7 +154,9 @@ function broadleaf(s, rng, wide) {
       for (let side = 0; side < count; side++) {
         const sign = count === 1 ? (j % 2 ? 1 : -1) : side ? 1 : -1;
         const la = a + sign * (s.herringbone ? 1.17 : .79 + rng() * .45);
-        const length = s.leaf * (.78 + rng() * .39) * (wide ? .94 : 1);
+       // Keep individual leaves small enough to expose the branching habit;
+       // the catalog footprint comes from the airy twig network, not foliage blobs.
+       const length = s.leaf * (.78 + rng() * .39) * .58 * (wide ? .94 : 1);
         const petiole = [at[0] + Math.sin(la) * length * .18, at[1] + .003, at[2] + Math.cos(la) * length * .18];
         if (!s.herringbone && j % 2 === 0) twig(at, [at[0] + Math.sin(la) * length * .65, at[1] + .013, at[2] + Math.cos(la) * length * .65], .0023, .0013);
         const center = [petiole[0] + Math.sin(la) * length * .32, petiole[1] + .010, petiole[2] + Math.cos(la) * length * .32];
@@ -184,8 +186,8 @@ function conifer(s, rng, wide) {
     for (let j = 1; j <= s.nodes; j++) {
       const t = j / s.nodes, a = angle + s.bend * t, at = [root[0] + Math.sin(a) * span * t * (wide && b < 3 ? 1.16 : 1), .025 + rise * Math.sin(t * Math.PI * .63), root[2] + Math.cos(a) * span * t];
       twig(prev, at, .008 * (1 - t * .65), .0025); prev = at;
-      for (const sign of [-1, 1]) {
-        const la = a + sign * (s.shape === 'fan' ? .81 : .68), length = s.leaf * (.79 + rng() * .28);
+       for (const sign of [-1, 1]) {
+         const la = a + sign * (s.shape === 'fan' ? .81 : .68), length = s.leaf * (.79 + rng() * .28) * .58;
         const center = add(at, [Math.sin(la) * length * .29, .014, Math.cos(la) * length * .29]);
         leaf(s, center, la, length, length * s.ratio, .23 + rng() * .45, rng());
       }
@@ -203,8 +205,8 @@ function rosemary(s, rng) {
     for (let j = 1; j <= 5; j++) {
       const t = j / 5, a = angle + .32 * t, at = [Math.sin(a) * span * t, .02 + Math.sin(t * 1.4) * rise, Math.cos(a) * span * t];
       twig(previous, at, .0058 * (1 - .55 * t), .0022); previous = at;
-      for (const sign of [-1, 1]) for (let layer = 0; layer < 2; layer++) {
-        const la = a + sign * (.7 + layer * .43), length = s.leaf * (.70 + rng() * .22);
+       for (const sign of [-1, 1]) for (let layer = 0; layer < 2; layer++) {
+         const la = a + sign * (.7 + layer * .43), length = s.leaf * (.70 + rng() * .22) * .58;
         leaf(s, add(at, [Math.sin(la) * length * .35, layer * .009, Math.cos(la) * length * .35]), la, length, length * s.ratio * 1.55, .28 + layer * .45, rng());
       }
       if (j >= 3) {
