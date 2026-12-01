@@ -86,12 +86,14 @@ function mountain(row, mats, profile) {
   return { far: .12, strength: .16, rays: 32 };
 }
 
-function botanical(part, column) {
+function botanical(part, column, repeat = false) {
   for (let i = 0; i < part.uvs.length; i += 2) {
-    const u = ((part.uvs[i] % 1) + 1) % 1, v = ((part.uvs[i + 1] % 1) + 1) % 1;
+    const coord = value => repeat ? ((value % 1) + 1) % 1 : Math.max(0, Math.min(1, value));
+    const u = coord(part.uvs[i]), v = coord(part.uvs[i + 1]);
     part.uvs[i] = (column + .015 + u * .97) / 3;
     part.uvs[i + 1] = (2.015 + v * .97) / 3;
   }
+  part.botanical = true;
 }
 
 function knot(material, x, y, z, scale = 1) {
@@ -119,6 +121,17 @@ function forest(row, sourceModel, parts, materialIndex, extras) {
       ellipsoid(wood, b[0], b[1] - .056, b[2], .048, .09, .046, { around: 8, rows: 5 });
       for (let j = 0; j < 2; j++) line(extras.bark, [b[0] - .035, b[1] - .08 + j * .035, b[2] + .028], [b[0] + .035, b[1] - .06 + j * .035, b[2] + .028], .004, 4);
     }
+    const lower = parts[parts.indexOf(p) + 1], c = centre(lower), radius = (lower.max[2] - lower.min[2]) / 2;
+    for (const side of [-1, 1]) {
+      const anchor = [x + side * .20, lower.min[1] + .19, c[2] + radius * .83];
+      const ps = [], ns = [], ix = [];
+      for (let j = 0; j < 5; j++) {
+        const angle = -.65 + j * .325, dx = Math.sin(angle) * .10, dy = Math.cos(angle) * .10, k = ps.length / 3;
+        ps.push(anchor[0] - .006, anchor[1], anchor[2], anchor[0] + .006, anchor[1], anchor[2], anchor[0] + dx, anchor[1] + dy, anchor[2] + .003);
+        ns.push(0, 0, 1, 0, 0, 1, 0, 0, 1); ix.push(k, k + 1, k + 2);
+      }
+      mesh(extras.needle, ps, ix, ns);
+    }
   }
   return { far: .14, strength: .23, rays: 32 };
 }
@@ -128,9 +141,17 @@ function island(row, sourceModel, parts, materialIndex, extras) {
     const p = parts[i], m = materialIndex(p.vertices[0].color), c = centre(p);
     if (i < 2) {
       const ground = originalPart(p, m, { smooth: true, uv: .8 });
-      botanical(ground, i === 1 ? 2 : 1);
+      botanical(ground, i === 1 ? 2 : 1, true);
     }
-    else if (p.vertices.length === 240) botanical(ellipsoid(m, ...c, ...(p.max.map((v, k) => (v - p.min[k]) / 2)), { around: 16, rows: 8 }), 1);
+    else if (p.vertices.length === 240) {
+      const radii = p.max.map((v, k) => (v - p.min[k]) / 2);
+      botanical(ellipsoid(m, ...c, ...radii, { around: 16, rows: 8 }), 1);
+      // Small attached leaves break up the smooth crown without moving a tree.
+      for (const [dx, dy, front] of [[-.24, -.18, 1], [.22, -.10, 1], [.04, -.16, -1]]) {
+        const [rx, ry, rz] = radii;
+        botanical(ellipsoid(m, c[0] + rx * dx, c[1] + ry * dy, c[2] + rz * front * .95, rx * .16, ry * .11, rz * .10, { around: 6, rows: 4 }), 1);
+      }
+    }
     else if (p.vertices.length === 96) cylinder(m, ...c, (p.max[0] - p.min[0]) / 2, p.max[1] - p.min[1], { seg: 12, bevel: .015, res: 10, uv: .3 });
     else cuboid(p, m, .024);
   }
@@ -201,6 +222,14 @@ function badge(row, sourceModel, parts, materialIndex, extras) {
     const a = Math.PI * 2 * i / 28;
     ellipsoid(gold, .133 * Math.cos(a), centerY + .1308 * Math.sin(a), frontZ + .0004, .0015, .0015, .0011, { around: 6, rows: 3 });
   }
+  const ry = (outer.max[1] - outer.min[1]) / 2;
+  // Fine cast-metal reeding remains on the existing outer gold edge.
+  for (let i = 0; i < 40; i++) {
+    const a = (i + .5) * Math.PI * 2 / 40, half = .0022, z0 = backZ + .007, z1 = frontZ - .004;
+    const point = (angle, z) => [.140015 * Math.cos(angle), centerY + (ry + .000015) * Math.sin(angle), z];
+    const normal = unit([Math.cos(a), Math.sin(a), 0]);
+    mesh(extras.reed, [...point(a - half, z0), ...point(a + half, z0), ...point(a + half, z1), ...point(a - half, z1)], [0, 1, 2, 0, 2, 3], [...normal, ...normal, ...normal, ...normal]);
+  }
   // A real rear pin: barrel, shaft and retaining hook, inside the original depth.
   const pinY = centerY + .021;
   line(gold, [-.052, pinY, backZ + .0017], [.051, pinY, backZ + .0017], .0014, 6);
@@ -234,9 +263,17 @@ function badge(row, sourceModel, parts, materialIndex, extras) {
       }
     }
     line(gold, [0, .085, .027], [0, .174, .027], .0013, 6);
+    const orange = materialIndex(modelColor(parts, c => c[0] > .8 && c[1] < .5));
+    mesh(orange, [.034, .125, .0352, .041, .125, .0352, .041, .079, .0352, .0375, .083, .0352, .034, .079, .0352], [0, 1, 2, 0, 2, 3, 0, 3, 4], [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]);
   }
   return { far: .018, strength: .21, rays: 32 };
 }
+
+const modelColor = (parts, test) => {
+  const part = parts.find(p => test(p.vertices[0].color));
+  if (!part) throw Error('Missing original detail colour');
+  return part.vertices[0].color;
+};
 
 export default async function make(row) {
   const model = source(row.short), parts = components(model), profile = mountainProfile();
@@ -262,6 +299,7 @@ export default async function make(row) {
       back: add('Korean reverse dedication', goldColor, 4),
       print: add('Printed page rules', tone(goldColor, .75)),
       fold: add('Ivory page corner folds', tone(creamColor, .96)),
+      reed: add('Gold rim reeding', tone(goldColor, .87)),
     };
     bake = badge(row, model, parts, materialIndex, extras);
   } else if (row.short.endsWith('001')) {
@@ -273,8 +311,12 @@ export default async function make(row) {
     const wood = model.colors.findIndex(c => c.color[0] > .5 && c.color[1] < .4);
     materials[wood].texture = 1;
     materials.forEach((m, i) => { if (i !== wood) m.texture = 4; });
-    const extras = { bark: add('Subtle bark knots and cone scales', tone(model.colors[wood].color, .75), 1), flower: add('Tiny ivory wildflower centres', rgb(PALETTE.butter)) };
+    const green = model.colors.find(c => c.color[0] < .25 && c.color[1] > .3).color;
+    const extras = { bark: add('Subtle bark knots and cone scales', tone(model.colors[wood].color, .75), 1), flower: add('Tiny butter wildflower centres', rgb(PALETTE.butter)), needle: add('Pine needle fans', tone(green, .87)) };
     bake = row.short.endsWith('002') ? forest(row, model, parts, materialIndex, extras) : island(row, model, parts, materialIndex, extras);
+  }
+  if (!isBadge && !row.short.endsWith('001')) for (const part of allParts()) {
+    if (materials[part.material].texture === 4 && !part.botanical) botanical(part, row.short.endsWith('003') ? 1 : 0);
   }
   fit(row);
   const pointCount = allParts().reduce((n, p) => n + p.positions.length / 3, 0);

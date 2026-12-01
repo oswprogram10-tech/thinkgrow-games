@@ -21,7 +21,7 @@ export function readGlb(file) {
     indices: p.indices === undefined ? Array.from({ length: json.accessors[p.attributes.POSITION].count }, (_, i) => i) : accessor(p.indices).flat(),
     material: p.material,
   })));
-  return { json, primitives, bytes: bytes.length };
+  return { json, primitives, bytes: bytes.length, bin };
 }
 
 export const bounds = positions => ({

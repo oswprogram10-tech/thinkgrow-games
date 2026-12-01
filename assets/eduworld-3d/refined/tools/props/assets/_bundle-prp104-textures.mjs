@@ -33,7 +33,7 @@ export async function sharedTextures(profile) {
   for (let j = 1; j <= 6; j++) {
     let d = '';
     for (let i = 0; i < profile.length; i++) { const [x, y] = profile[i]; d += `${i ? 'L' : 'M'}${(x + 7) / 14 * 512},${256 - (y * (.11 + .115 * j) - .04) / 4.0693 * 256}`; }
-    contours += `<path d="${d}"/>`;
+    contours += `<path d="${d}" stroke-width="${j % 3 === 0 ? 1.05 : .75}"/>`;
   }
   const contourSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256"><rect width="512" height="256" fill="white"/><g fill="none" stroke="#e4ecee" stroke-width="1.1" stroke-linejoin="round">${contours}</g><g fill="#edf0f0">${Array.from({ length: 80 }, (_, i) => `<ellipse cx="${(i * 71.29) % 512}" cy="${70 + (i * 41.83) % 180}" rx="${.3 + i % 3 * .25}" ry=".5"/>`).join('')}</g></svg>`;
   cache = [

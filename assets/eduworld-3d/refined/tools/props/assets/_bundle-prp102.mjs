@@ -30,7 +30,7 @@ function handle(x, y, z, length = 0.14) {
     rb(M.metal, x, y + sy * length / 2, z + 0.002, 0.018, 0.018, 0.006, 0.002);
     screw(x, y + sy * (length / 2 + 0.006), z + 0.006, '+z', 0.007);
   }
-  rb(M.accent, x, y, z + 0.021, 0.014, length + 0.012, 0.011, 0.004);
+  rb(M.accent, x, y, z + 0.021, 0.017, length + 0.014, 0.013, 0.004);
 }
 
 function hinge(x, y, z) {
@@ -108,6 +108,9 @@ function cabinet({ w: W, d: D, h: H }, variant) {
     plate(a.label, x, H * 0.86, face + 0.007, labelW, labelW / 4);
     print('n' + (variant + 1), a.x0 + 0.065, H * 0.65, face + 0.004, 0.044, 0.044);
     print('vents', x, H * 0.18, face + 0.004, Math.min(0.17, doorW * 0.6), 0.056);
+    // Two tiny inspection marks reinforce the joinery without changing the clean panel colour.
+    print('screw', x - doorW * 0.31, H * 0.28, face + 0.004, 0.009, 0.009);
+    print('screw', x + doorW * 0.31, H * 0.28, face + 0.004, 0.009, 0.009);
     // Back service panel, cabinet joinery and shelf-level fasteners also finish the unseen sides.
     rb(M.wood, x, H * 0.49, a.z0 + 0.0045, w - 0.068, H - 0.17, 0.007, 0.003, { ...small, res: 0.35, uv: 0.9 });
     for (const sx of [-1, 1]) for (const y of [0.12, H - 0.12]) {

@@ -1,5 +1,5 @@
 import {
-  PALETTE as P, WOODS, woodTexture, paintTexture, metalTexture, fabricTexture, drawing,
+  PALETTE as P, WOODS, woodTexture, paintTexture, fabricTexture, drawing,
 } from '../../style.mjs';
 
 export const M = { wood: 0, paint: 1, edge: 2, accent: 3, metal: 4, fabric: 5, rubber: 6, print: 7 };
