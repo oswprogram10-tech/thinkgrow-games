@@ -100,7 +100,7 @@ export function arch(mat, z, height, { radiusX = 1.8, eave = 2, thickness = 0.18
     const f = frame(t), P = [], N = [], U = [], I = [];
     const tangent = [radiusX * Math.cos(f.a), -rise * Math.sin(f.a), 0], len = Math.hypot(...tangent), sign = t === 0 ? -1 : 1;
     for (const [u, v] of cross) { P.push(f.x + f.nx * u, f.y + f.ny * u, z + v); N.push(...tangent.map((n) => n / len * sign)); U.push(u + 0.5, v + 0.5); }
-    for (let i = 1; i < 7; i++) I.push(...(t ? [0, i + 1, i] : [0, i, i + 1]));
+    for (let i = 1; i < 7; i++) I.push(...(t ? [0, i, i + 1] : [0, i + 1, i]));
     allParts().push({ material: mat, positions: P, normals: N, uvs: U, indices: I, box: bounds(P) });
   }
 }

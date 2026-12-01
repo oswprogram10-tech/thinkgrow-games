@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { PALETTE, paintTexture, concreteTexture, metalTexture, drawing } from '../../style.mjs';
 
 export const M = {
@@ -42,6 +43,11 @@ async function labels() {
 }
 
 export async function surfacePack() {
+  const paving = await concreteTexture(PALETTE.sand, { seed: 191, size: 256 });
+  // Keep the warm sand hue, with a gentler concrete grain on these large slabs.
+  paving.data = await sharp(paving.data)
+    .linear([0.46, 0.46, 0.46], PALETTE.sand.map((v) => v * 0.54))
+    .jpeg({ quality: 86 }).toBuffer();
   return {
     materials: [
       { name: 'Warm sand concrete', texture: 0 },
@@ -52,13 +58,13 @@ export async function surfacePack() {
       { name: 'Shared Korean facility labels', texture: 5 },
       { name: 'Navy road and screen trim', texture: 1, color: tint('navy', 'cream') },
       { name: 'Butter safety markings', texture: 1, color: tint('butter', 'cream') },
-      { name: 'Brass clearance fingers', texture: 4, color: tint('brass', 'steel') },
+      { name: 'Brass clearance fingers', texture: 1, color: tint('brass', 'cream') },
       { name: 'Clay controls', texture: 1, color: tint('clay', 'cream') },
       { name: 'Charcoal rubber', texture: 1, color: tint('charcoal', 'cream') },
       { name: 'Warm kraft cartons', texture: 1, color: tint('sand', 'cream') },
     ],
     textures: [
-      await concreteTexture(PALETTE.sand, { seed: 191, size: 256 }),
+      paving,
       await paintTexture(PALETTE.cream, { seed: 192, size: 128, chips: 0.993, under: PALETTE.sand }),
       await paintTexture(PALETTE.teal, { seed: 193, size: 128, chips: 0.991, under: PALETTE.mint }),
       await paintTexture(PALETTE.mint, { seed: 194, size: 128, chips: 0.994, under: PALETTE.cream }),
