@@ -67,6 +67,30 @@ export function slot(material, x, y, z, w, h) {
   return add(material, positions, normals, uvs, indices, true);
 }
 
+// Thin joined strokes for small, same-hue food pictograms. These are engraved
+// marks on the painted leaves, with no opaque paper rectangle or extra texture.
+export function engraving(material, x, y, z, scale, paths, line = .0016) {
+  const positions = [], normals = [], uvs = [], indices = [];
+  for (const path of paths) {
+    const base = positions.length / 3, closed = path[0].every((v, k) => v === path.at(-1)[k]);
+    for (let i = 0; i < path.length; i++) {
+      const a = path[i === 0 && closed ? path.length - 2 : Math.max(0, i - 1)];
+      const b = path[i === path.length - 1 && closed ? 1 : Math.min(path.length - 1, i + 1)];
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+      for (const side of [-1, 1]) {
+        positions.push(x + path[i][0] * scale - side * dy / len * line / 2,
+          y + path[i][1] * scale + side * dx / len * line / 2, z);
+        normals.push(0, 0, 1); uvs.push(0, 0);
+      }
+    }
+    for (let i = 0; i < path.length - 1; i++) {
+      const a = base + i * 2, b = a + 2;
+      indices.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  return add(material, positions, normals, uvs, indices, true);
+}
+
 // Low-point continuous U-shaped pull, swept in the y/z plane with round bends.
 export function pull(material, x, cy, front, maxZ, height, radius) {
   const low = cy - height / 2, high = cy + height / 2, z = maxZ - radius;

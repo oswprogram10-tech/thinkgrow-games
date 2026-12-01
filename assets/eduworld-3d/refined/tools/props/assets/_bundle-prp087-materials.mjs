@@ -1,4 +1,5 @@
 import { PALETTE, WOODS, woodTexture, paintTexture, concreteTexture, drawing } from '../../style.mjs';
+import sharp from 'sharp';
 
 // Each entry was checked independently against that original GLB's material
 // factors AND COLOR_0. Originals store linear vertex colors; these are sRGB.
@@ -33,7 +34,7 @@ async function atlas(colors) {
   art += `<rect width="512" height="112" fill="${wood}"/>`;
   for (let i = 0; i < 18; i++) {
     const y = 4 + i * 6;
-    art += `<path d="M0 ${y} Q85 ${y - 3} 170 ${y + 1} T340 ${y - 1} T512 ${y}" fill="none" stroke="#866039" stroke-width="${i % 4 === 0 ? 1.1 : 0.6}" opacity=".17"/>`;
+    art += `<path d="M0 ${y} Q85 ${y - 3} 170 ${y + 1} T340 ${y - 1} T512 ${y}" fill="none" stroke="#866039" stroke-width="${i % 4 === 0 ? 1.1 : 0.6}" opacity=".25"/>`;
   }
   art += `<path d="M168 65q25-11 50 0q-25 11-50 0m8 0q16-6 32 0q-16 6-32 0" fill="none" stroke="#805a35" stroke-width=".8" opacity=".22"/>`;
   for (const x of [16, 496]) for (const y of [26, 86]) {
@@ -85,6 +86,14 @@ export async function makeMaterials(short) {
       { name: 'Recessed stone joints', color: colors.cream.map(v => v / 255 * 0.84).concat(1) },
       { name: 'Small metal fixing heads', color: [...PALETTE.steel.map(v => v / 255), 1] },
     ],
-    textures: [await concreteTexture(colors.cream, { seed: 87, size: 256 }), await atlas(colors), ...(colors.landing ? [await concreteTexture(colors.landing, { seed: 87, size: 128 })] : [])],
+    textures: [await cleanStone(colors.cream, 256), await atlas(colors), ...(colors.landing ? [await cleanStone(colors.landing, 128)] : [])],
+  };
+}
+
+async function cleanStone(color, size) {
+  const source = await concreteTexture(color, { seed: 87, size });
+  return {
+    mime: 'image/jpeg',
+    data: await sharp(source.data).linear([0.3, 0.3, 0.3], color.map(v => v * 0.7)).jpeg({ quality: 88 }).toBuffer(),
   };
 }

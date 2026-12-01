@@ -1,4 +1,4 @@
-import { soft, tube, pull, outline, slot, screw, decal, allParts } from './_bundle-prp086-geometry.mjs';
+import { soft, tube, pull, outline, slot, engraving, screw, decal, allParts } from './_bundle-prp086-geometry.mjs';
 import { materialsFor, M, PRINTS } from './_bundle-prp086-materials.mjs';
 
 function print(key, x, y, z, w, h, facing = '+z') {
@@ -6,6 +6,32 @@ function print(key, x, y, z, w, h, facing = '+z') {
   const part = decal(M.PRINT, x, y, z, w, h, facing);
   part.uvs = part.uvs.map((value, i) => i % 2 ? (v + value * b) / 256 : (u + value * a) / 512);
 }
+
+const FOOD = [
+  [ // A tied grain bag with a small wheat ear.
+    [[-.34, -.42], [-.40, -.30], [-.40, .29], [-.28, .42], [.28, .42], [.40, .29], [.40, -.30], [.34, -.42], [-.34, -.42]],
+    [[-.33, .28], [.33, .28]], [[0, -.26], [0, .16]],
+    [[0, -.10], [-.17, .04], [-.14, .10], [0, -.02]],
+    [[0, -.02], [.17, .10], [.14, .16], [0, .06]],
+  ],
+  [ // A lidded snack tin and its biscuit stamp.
+    [[-.35, -.39], [-.40, -.31], [-.40, .27], [-.32, .34], [.32, .34], [.40, .27], [.40, -.31], [.35, -.39], [-.35, -.39]],
+    [[-.44, .28], [-.44, .40], [.44, .40], [.44, .28]],
+    [[0, -.20], [-.14, -.14], [-.20, 0], [-.14, .14], [0, .20], [.14, .14], [.20, 0], [.14, -.14], [0, -.20]],
+    [[-.04, -.06], [.04, .02]],
+  ],
+  [ // Two neatly nested bowls.
+    [[-.43, .19], [-.32, -.10], [-.18, -.25], [0, -.30], [.18, -.25], [.32, -.10], [.43, .19], [-.43, .19]],
+    [[-.36, -.12], [-.27, -.29], [-.13, -.39], [.13, -.39], [.27, -.29], [.36, -.12]],
+    [[-.42, .19], [-.23, .27], [.23, .27], [.42, .19]],
+  ],
+  [ // A teacup with a round handle and two little steam strokes.
+    [[-.34, .13], [-.30, -.24], [-.18, -.35], [.13, -.35], [.24, -.24], [.28, .13], [-.34, .13]],
+    [[.28, .07], [.46, .07], [.49, -.09], [.40, -.20], [.25, -.20]],
+    [[-.39, -.40], [.34, -.40]],
+    [[-.18, .25], [-.23, .35], [-.16, .45]], [[.06, .25], [.02, .35], [.09, .45]],
+  ],
+];
 
 export default async function make(row) {
   const { w: W, d: D, h: H } = row;
@@ -53,6 +79,9 @@ export default async function make(row) {
     for (const y of [.265, .950, 1.635]) {
       soft(M.HANDLE, left + .009, y, doorFront + .0017, .017, .046, .005, .002);
       tube(M.METAL, left + .002, y, doorFront + .004, .004, .037, { seg: 6 });
+      for (const offset of [-.008, .008]) {
+        decal(M.HANDLE, left + .002, y + offset, doorFront + .0081, .006, .0012, '+z');
+      }
       screw(M.METAL, M.SHADOW, left + .012, y, doorFront + .0044, '+z', .0027);
     }
     const hx = x + original.handleOffset, hh = original.handleHeight, hr = .0075 * sx;
@@ -64,6 +93,7 @@ export default async function make(row) {
 
     // Short, readable labels and a tiny numbered inventory badge on each leaf.
     print(['grain', 'snacks', 'dishes', 'tea'][c], x, 1.48, doorFront + .0006, Math.min(.155, doorW * .63), .053);
+    engraving(M.ETCH, x, 1.345, doorFront + .0008, .085, FOOD[c]);
     print(`n${c + 1}`, left + .052, 1.100, doorFront + .0006, .031, .031);
     // Ventilation grooves are milled into the coloured door, rather than white inserts.
     for (let v = 0; v < 3; v++) {

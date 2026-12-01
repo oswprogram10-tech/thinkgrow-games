@@ -4,6 +4,13 @@ import { box, cylinder } from '../../kit.mjs';
 import { M, materialsFor } from './_bundle-prp085-materials.mjs';
 import { soft, pull, sticker, counterTop } from './_bundle-prp085-geometry.mjs';
 
+function verticalGrain(part) {
+  for (let i = 0; i < part.uvs.length; i += 2) {
+    [part.uvs[i], part.uvs[i + 1]] = [part.uvs[i + 1], part.uvs[i]];
+  }
+  return part;
+}
+
 function carcass(W, D, z, count, back) {
   const t = 0.045, mid = 0.39, height = 0.78;
   // The original ivory shelf ends remain visible on the wood sides and rear.
@@ -13,9 +20,9 @@ function carcass(W, D, z, count, back) {
   for (const [lo, hi] of [[t, mid - t / 2], [mid + t / 2, height - t]]) {
     const cy = (lo + hi) / 2, h = hi - lo;
     for (const sign of [-1, 1]) {
-      soft(M.WOOD, sign * (W / 2 - t / 2), cy, z, t, h, D, 0.003, { uv: 0.7 });
+      verticalGrain(soft(M.WOOD, sign * (W / 2 - t / 2), cy, z, t, h, D, 0.003, { uv: 0.7 }));
     }
-    soft(M.WOOD, 0, cy, back + t / 2 + 0.004, W - 2 * t, h, t, 0.003, { uv: 0.85, res: 0.3 });
+    verticalGrain(soft(M.WOOD, 0, cy, back + t / 2 + 0.004, W - 2 * t, h, t, 0.003, { uv: 0.85, res: 0.3 }));
     for (let i = 1; i < count; i++) {
       box(M.WOOD, -W / 2 + W / count * i, cy, z, t, h, D - 0.02, { uv: 0.7 });
     }
@@ -45,8 +52,8 @@ function doors({ W, count, scaleX, frontZ, outerZ, island }) {
     pull(hx, hy, frontZ, outerZ, pullHeight, 0.0065);
     // The two mounting pads give the pull a proper attachment to the door.
     for (const y of [hy - pullHeight / 2 + 0.015, hy + pullHeight / 2 - 0.015]) {
-      soft(M.METAL, hx, y, frontZ + 0.0025, 0.018, 0.024, 0.005, 0.002, { res: 1 });
-      sticker(M.IVORY_INK, 'screw', hx, y, frontZ + 0.0052, 0.009, 0.009);
+      cylinder(M.METAL, hx, y, frontZ + 0.0025, 0.010, 0.005, { axis: 'z', seg: 8, res: 1 });
+      sticker(M.METAL_INK, 'screw', hx, y, frontZ + 0.0052, 0.009, 0.009);
     }
     const labelW = Math.min(0.145, width * 0.49), labelH = labelW * 72 / 256;
     soft(M.IVORY, cx, 0.638, frontZ + 0.0018, labelW + 0.006, labelH + 0.005, 0.003, 0.0014, { res: 1 });
@@ -62,9 +69,9 @@ function doors({ W, count, scaleX, frontZ, outerZ, island }) {
 function wallMounts(W, back) {
   for (const x of [-W * 0.32, W * 0.32]) {
     soft(M.METAL, x, 0.665, back + 0.0014, 0.06, 0.077, 0.002, 0.0008, { res: 1 });
-    sticker(M.IVORY_INK, 'keyhole', x, 0.672, back + 0.00025, 0.035, 0.042, '-z');
+    sticker(M.METAL_INK, 'keyhole', x, 0.672, back + 0.00025, 0.035, 0.042, '-z');
     for (const dx of [-0.021, 0.021]) {
-      sticker(M.IVORY_INK, 'screw', x + dx, 0.645, back + 0.0002, 0.011, 0.011, '-z');
+      sticker(M.METAL_INK, 'screw', x + dx, 0.645, back + 0.0002, 0.011, 0.011, '-z');
     }
   }
 }

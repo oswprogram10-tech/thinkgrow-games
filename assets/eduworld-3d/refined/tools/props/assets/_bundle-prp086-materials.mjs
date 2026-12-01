@@ -29,7 +29,7 @@ export const ORIGINALS = {
 
 export const M = {
   WOOD: 0, IVORY: 1, DOOR: 2, HANDLE: 3, METAL: 4,
-  SHADOW: 5, GROOVE: 6, RUBBER: 7, PRINT: 8, HIGHLIGHT: 9,
+  SHADOW: 5, GROOVE: 6, RUBBER: 7, PRINT: 8, HIGHLIGHT: 9, ETCH: 10,
 };
 export const PRINTS = {
   title: [0, 0, 256, 64], care: [256, 0, 256, 64],
@@ -95,6 +95,7 @@ export async function materialsFor(row) {
       { name: 'Small charcoal floor protectors', color: plain(PALETTE.charcoal) },
       { name: 'Shared Korean pantry category and care labels', texture: 3 },
       { name: 'Routed edge highlight, original door hue', color: [...original.door.map(v => Math.min(1, v * 1.025)), 1] },
+      { name: 'Food storage engraving, original door hue', color: [...original.door.map(v => v * .70), 1] },
     ],
   };
 }

@@ -1,0 +1,63 @@
+import { readFileSync, statSync, existsSync } from 'node:fs';
+import { basename } from 'node:path';
+
+export const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp088';
+export const ORIG = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
+export const REFINED = '/home/user/thinkgrow-games/assets/eduworld-3d/refined';
+export const rows = readFileSync(`${RUN}/list.tsv`, 'utf8').trim().split('\n').map(line => {
+  const [id, short, path, name, w, d, h] = line.split('\t');
+  return { id, short, path, name, w: +w, d: +d, h: +h };
+});
+
+export function readGlb(file) {
+  const data = readFileSync(file), length = data.readUInt32LE(12);
+  const json = JSON.parse(data.subarray(20, 20 + length).toString());
+  return { json, binary: data.subarray(28 + length), bytes: data.length };
+}
+
+export function values(glb, index) {
+  const a = glb.json.accessors[index], v = glb.json.bufferViews[a.bufferView];
+  const dims = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[a.type];
+  const types = { 5120: ['readInt8', 1, 127], 5121: ['readUInt8', 1, 255], 5122: ['readInt16LE', 2, 32767], 5123: ['readUInt16LE', 2, 65535], 5125: ['readUInt32LE', 4, 4294967295], 5126: ['readFloatLE', 4, 1] };
+  const [method, size, scale] = types[a.componentType], out = [];
+  for (let i = 0; i < a.count; i++) {
+    const item = [];
+    for (let k = 0; k < dims; k++) item.push(glb.binary[method]((v.byteOffset || 0) + (a.byteOffset || 0) + i * (v.byteStride || size * dims) + k * size) / (a.normalized ? scale : 1));
+    out.push(item);
+  }
+  return out;
+}
+
+const srgb = v => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
+const round = x => +x.toFixed(5);
+
+if (process.argv[1]?.endsWith('_bundle-prp088-inspect.mjs')) {
+  const final = process.argv.includes('--final');
+  for (const row of rows) {
+    const file = final ? `${REFINED}/${basename(row.path)}` : `${ORIG}/${row.short}.glb`;
+    if (!existsSync(file)) { console.log(`${row.short}: missing`); continue; }
+    const g = readGlb(file), j = g.json;
+    const positions = j.meshes.flatMap(m => m.primitives.flatMap(p => values(g, p.attributes.POSITION)));
+    const min = [0, 1, 2].map(k => Math.min(...positions.map(p => p[k]))), max = [0, 1, 2].map(k => Math.max(...positions.map(p => p[k])));
+    const points = j.meshes.reduce((sum, m) => sum + m.primitives.reduce((s, p) => s + j.accessors[p.attributes.POSITION].count, 0), 0);
+    console.log(`\n${row.short}: ${(statSync(file).size / 1024).toFixed(1)} KB; ${points} points; ${j.textures?.length || 0} textures`);
+    console.log('bounds', JSON.stringify({ min: min.map(round), max: max.map(round), size: [max[0] - min[0], max[2] - min[2], max[1] - min[1]].map(round), catalog: [row.w, row.d, row.h] }));
+    if (final) {
+      if (points > 10000 || g.bytes > 450 * 1024 || (j.textures?.length || 0) > 6) throw new Error(`${row.short}: budget`);
+      for (const [k, size] of [[0, row.w], [1, row.h], [2, row.d]]) if (Math.abs(max[k] - min[k] - size) > 0.000002) throw new Error(`${row.short}: size axis ${k}`);
+      if (Math.abs(min[1]) > 0.000001 || Math.abs(min[0] + max[0]) > 0.000001 || Math.abs(min[2] + max[2]) > 0.000001) throw new Error(`${row.short}: centering`);
+      continue;
+    }
+    console.log('nodes', JSON.stringify(j.nodes));
+    console.log('materials', JSON.stringify(j.materials));
+    for (const mesh of j.meshes) for (const p of mesh.primitives) {
+      const pos = values(g, p.attributes.POSITION), count = pos.length;
+      const b = { min: [0, 1, 2].map(k => round(Math.min(...pos.map(v => v[k])))), max: [0, 1, 2].map(k => round(Math.max(...pos.map(v => v[k])))) };
+      const hist = new Map();
+      if (p.attributes.COLOR_0 !== undefined) for (const c of values(g, p.attributes.COLOR_0)) {
+        const key = c.slice(0, 3).map(v => +v.toFixed(6)).join(','); hist.set(key, (hist.get(key) || 0) + 1);
+      }
+      console.log('primitive', JSON.stringify({ material: p.material, count, bounds: b, colors: [...hist].sort((a, b) => b[1] - a[1]).slice(0, 16).map(([c, n]) => ({ linear: c, srgb: c.split(',').map(Number).map(srgb), count: n })), y: [...new Set(pos.map(v => round(v[1])))].slice(0, 25), xz: [...new Set(pos.map(v => `${round(v[0])},${round(v[2])}`))].slice(0, 50) }));
+    }
+  }
+}

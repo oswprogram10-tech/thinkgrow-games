@@ -123,24 +123,21 @@ function leaf(row, variant) {
   print(PRINT.SCALE, -W * 0.21, H + 0.00015, D / 2 - 0.043, 0.25, 0.03, 'up');
   labelHolder(PRINT.LEAF, W * 0.28, H - 0.029, D / 2 - 0.0002, 0.14);
   // Two original diagonal supports, back (-z) low to front (+z) high.
-  // Vertical wall plates and horizontal arms make the folding mechanism real.
+  // The original steel straps rise from their forward feet to rear pivots;
+  // short hinge plates and end shoes add hardware without replacing the pair.
   for (const sign of [-1, 1]) {
     const x = sign * 0.38 * sx, back = -0.26 * sz, front = 0.18 * sz;
-    beam(M.FRAME, x, [0.011825, back], [0.491825, front], 0.035 * sx, 0.035 * sz);
-    soft(M.FRAME, x, (underside - 0.012) / 2, back - 0.009 * sz, 0.047 * sx, underside - 0.012, 0.018 * sz, 0.005, { res: 0.3 });
-    soft(M.FRAME, x, underside - 0.012, (back + front) / 2, 0.039 * sx, 0.024, front - back + 0.024, 0.005, { res: 0.3 });
-    for (const yy of [0.046, underside - 0.065]) {
-      print(PRINT.METAL_SCREW, x, yy, back - 0.019 * sz, 0.027, 0.0135, '-z');
-    }
-    // Upper pivot and the lower wall hinge, with slotted bolt heads.
-    for (const [yy, zz] of [[0.034, back], [0.478, front - 0.012]]) {
-      pin(M.METAL, x, yy, zz, 0.021, 0.046 * sx, 'x', 10);
-      print(PRINT.METAL_SCREW, x + sign * 0.0235 * sx, yy, zz, 0.028, 0.014, sign > 0 ? '+x' : '-x');
-    }
-    soft(M.RUBBER, x, underside - 0.001, front - 0.05, 0.035 * sx, 0.008, 0.058, 0.003);
-    soft(M.METAL, x, underside - 0.045, front - 0.087, 0.062 * sx, 0.052, 0.012, 0.006);
-    print(PRINT.RELEASE, x, underside - 0.045, front - 0.0805, 0.056 * sx, 0.028);
-    soft(M.RUBBER, x, 0.008, back, 0.046 * sx, 0.016, 0.041 * sz, 0.004);
+    beam(M.FRAME, x, [0.011825, front], [0.491825, back], 0.035 * sx, 0.035 * sz);
+    soft(M.FRAME, x, underside - 0.024, back + 0.015 * sz, 0.072 * sx, 0.012, 0.075 * sz, 0.004, { res: 0.3 });
+    // Pivot axle and polished caps at the top of each folding strap.
+    pin(M.METAL, x, underside - 0.036, back, 0.018, 0.050 * sx, 'x', 10);
+    print(PRINT.METAL_SCREW, x + sign * 0.026 * sx, underside - 0.036, back, 0.028, 0.014, sign > 0 ? '+x' : '-x');
+    // A short same-colour lock collar, flush with the original diagonal brace.
+    beam(M.FRAME, x, [0.225, (front + back) / 2], [0.273, (front + back) / 2 - 0.045], 0.046 * sx, 0.044 * sz, 0.003);
+    print(PRINT.METAL_SCREW, x, 0.251, (front + back) / 2 - 0.027, 0.026, 0.013);
+    soft(M.RUBBER, x, 0.008, front, 0.046 * sx, 0.016, 0.041 * sz, 0.004);
+    soft(M.METAL, x, 0.023, front - 0.011 * sz, 0.06 * sx, 0.038, 0.022 * sz, 0.004);
+    print(PRINT.METAL_SCREW, x, 0.025, front - 0.0225 * sz, 0.024, 0.012);
   }
   // Original one / three / two rear wood mounting blocks, including their
   // asymmetric positions. They belong on the wall side of the asset.

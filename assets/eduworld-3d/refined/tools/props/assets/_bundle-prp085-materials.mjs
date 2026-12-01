@@ -44,7 +44,7 @@ const ORIGINALS = {
 
 export const M = {
   WOOD: 0, IVORY: 1, PAINT: 2, FACE: 3, METAL: 4, PAPER: 5,
-  WOOD_INK: 6, IVORY_INK: 7, COUNTER: 8, RUBBER: 9, CLOTH: 10,
+  WOOD_INK: 6, IVORY_INK: 7, COUNTER: 8, METAL_INK: 9, RUBBER: 10, CLOTH: 11,
 };
 
 export const CELLS = {
@@ -94,6 +94,11 @@ const doorSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="512
   <rect x="11" y="11" width="234" height="490" rx="6" fill="none" stroke="#e9e9e9" stroke-width="1.8"/>
   <path d="M15 494V18q0-3 4-3h218" fill="none" stroke="#fafafa" stroke-width="1.2"/>
   <path d="M31 487h13m3 0h5m150-471h15" stroke="#f5f5f5" stroke-width="0.8"/>
+  <g fill="#bcbcbc" stroke="#eeeeee" stroke-width="0.65">
+    <rect x="96" y="446" width="15" height="3" rx="1.5"/>
+    <rect x="121" y="446" width="15" height="3" rx="1.5"/>
+    <rect x="146" y="446" width="15" height="3" rx="1.5"/>
+  </g>
 </svg>`;
 
 let shared;
@@ -125,6 +130,7 @@ export async function materialsFor(short, island) {
     { name: 'Recessed joinery marks on original wood', texture: 4, color: rgba(look.wood) },
     { name: 'Stamped marks on ivory fittings', texture: 4, color: rgba(look.ivory) },
     { name: 'Ivory worktop · tiny care mark and fine mineral flecks', texture: 4, color: rgba(look.ivory) },
+    { name: 'Flush screw heads and keyholes in original blue-grey metal', texture: 4, color: rgba(look.metal) },
     { name: 'Small door-stop bumpers', color: [...PALETTE.charcoal.map(v => (v / 255) ** 2.2), 1] },
     ...(island ? [{ name: 'Folded ivory cotton tea towel', texture: 5, color: rgba(look.ivory) }] : []),
   ];
