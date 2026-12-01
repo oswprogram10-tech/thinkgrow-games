@@ -19,17 +19,17 @@ export default async function make(row) {
   for (let r = 0; r <= original.levels; r++) {
     const y = t / 2 + r * pitch;
     soft(M.IVORY, 0, y, zc, W, t, depth, .006, { res: .58, uv: .50 });
-    decal(M.SHADOW, 0, y - .018, back + .0002, W - .030, .0011, '-z');
+    decal(M.SHADOW, 0, y - .018, back + .00005, W - .030, .0011, '-z');
   }
   for (let r = 0; r < original.levels; r++) {
     const low = t + r * pitch, high = (r + 1) * pitch, y = (low + high) / 2;
     for (const sign of [-1, 1]) {
-      soft(M.WOOD, sign * (W / 2 - side / 2), y, zc, side, high - low, depth, .006, { res: .6, uv: .95 });
-      screw(M.METAL, M.SHADOW, sign * (W / 2 - .001), low + .048, back + .068 * sz, sign > 0 ? '+x' : '-x', .0035);
+      soft(M.WOOD, sign * (W / 2 - side / 2 - .0008), y, zc, side, high - low, depth, .006, { res: .6, uv: .95 });
+      screw(M.METAL, M.SHADOW, sign * (W / 2 - .0002), low + .048, back + .068 * sz, sign > 0 ? '+x' : '-x', .0035);
     }
-    soft(M.WOOD, 0, y, back + .018, W - 2 * side, high - low, .036, .005, { res: .65, uv: .95 });
+    soft(M.WOOD, 0, y, back + .0188, W - 2 * side, high - low, .036, .005, { res: .65, uv: .95 });
     for (const sign of [-1, 1]) {
-      screw(M.METAL, M.SHADOW, sign * (W / 2 - .072), low + .044, back + .001, '-z', .0037);
+      screw(M.METAL, M.SHADOW, sign * (W / 2 - .072), low + .044, back + .0002, '-z', .0037);
     }
   }
   for (let c = 1; c < n; c++) {
@@ -46,7 +46,7 @@ export default async function make(row) {
     const x = -W / 2 + (c + .5) * bay, left = x - doorW / 2, right = x + doorW / 2;
     soft(M.DOOR, x, H / 2, doorZ, doorW, doorH, doorT, .007, { seg: 2, res: .85, uv: .58 });
     // A shallow routed outline stays the same colour as this variant's door.
-    outline(M.GROOVE, x, .947, doorFront + .00035, doorW - .046, 1.637, .018, .0018);
+    outline(M.GROOVE, x, .947, doorFront + .00035, doorW - .046, 1.637, .018, .0025);
     outline(M.HIGHLIGHT, x, .946, doorFront + .00040, doorW - .049, 1.634, .017, .0006);
 
     // Tall doors use three discreet knuckle hinges, all on the original left edge.
@@ -67,7 +67,7 @@ export default async function make(row) {
     print(`n${c + 1}`, left + .052, 1.100, doorFront + .0006, .031, .031);
     // Ventilation grooves are milled into the coloured door, rather than white inserts.
     for (let v = 0; v < 3; v++) {
-      slot(M.GROOVE, x, .200 + v * .017, doorFront + .0008, Math.min(.120, doorW * .48), .0034);
+      slot(M.GROOVE, x, .200 + v * .017, doorFront + .0008, Math.min(.130, doorW * .48), .0048);
     }
     if (c === n - 1) {
       tube(M.METAL, hx, .810, doorFront + .0024, .0075, .004, { axis: 'z', seg: 8 });
@@ -82,9 +82,9 @@ export default async function make(row) {
   print('close', tagX, .535, doorFront + .0007, Math.min(.185, doorW - .060), .047);
 
   // Quiet rear service detail: a plate and breathing slots near the top corner.
-  print('inventory', 0, .128, back + .0006, .222, .055, '-z');
+  print('inventory', 0, .128, back + .0003, .222, .055, '-z');
   for (const sign of [-1, 1]) for (let v = 0; v < 4; v++) {
-    decal(M.SHADOW, sign * (W / 2 - .0008), 1.733 + v * .013, back + .116 * sz,
+    decal(M.SHADOW, sign * (W / 2 - .0002), 1.733 + v * .013, back + .116 * sz,
       .091 * sz, .0032, sign > 0 ? '+x' : '-x');
   }
   const points = allParts().reduce((sum, p) => sum + p.positions.length / 3, 0);

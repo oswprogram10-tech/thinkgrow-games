@@ -1,4 +1,5 @@
 import { PALETTE, WOODS, woodTexture, paintTexture, metalTexture, drawing } from '../../style.mjs';
+import sharp from 'sharp';
 
 // Independently sampled from each source GLB's COLOR_0. Their material factors
 // are white, so these are the actual linear colours, not sRGB paint samples.
@@ -63,14 +64,20 @@ async function atlas() {
 }
 
 let shared;
+async function soften(recipe, amount) {
+  const texture = await recipe;
+  return { mime: 'image/jpeg', data: await sharp(texture.data)
+    .linear(amount, neutral[0] * (1 - amount)).jpeg({ quality: 88 }).toBuffer() };
+}
+
 export async function materialsFor(row) {
   const original = ORIGINALS[row.short];
   if (!original) throw new Error(`Unknown prp086 model: ${row.short}`);
   // All variants reuse the same four texture payloads. Exact source colours
   // are applied as factors after the loader decodes these neutral sRGB maps.
   shared ??= Promise.all([
-    woodTexture({ base: neutral, grain: WOODS.oak.grain * .6 }, { size: 256, seed: 8601, marks: false }),
-    paintTexture(neutral, { size: 128, seed: 8602, chips: 1 }),
+    soften(woodTexture({ base: neutral, grain: WOODS.oak.grain * .6 }, { size: 256, seed: 8601, marks: false }), .50),
+    soften(paintTexture(neutral, { size: 128, seed: 8602, chips: 1 }), .22),
     metalTexture(neutral, { size: 128, seed: 8603 }),
     atlas(),
   ]);
