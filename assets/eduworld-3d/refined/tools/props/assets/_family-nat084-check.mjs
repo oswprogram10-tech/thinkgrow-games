@@ -3,6 +3,8 @@ import { readFileSync, existsSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const run = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/nat084';
 const scratch = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine';
@@ -41,21 +43,41 @@ if (mode === 'inspect') {
   exec(args, scratch, { ...process.env, VIEWS: JSON.stringify([['앞', 0.55]]) });
   console.log(join(run, 'cmp.png'));
 } else if (mode === 'verify') {
-  let loKB = Infinity, hiKB = 0, loP = Infinity, hiP = 0;
+  let loKB = Infinity, hiKB = 0, loP = Infinity, hiP = 0, sharedTextureHashes;
+  const geometryHashes = new Set();
   for (const row of rows) {
     const { data, json } = glb(join(refined, basename(row.path)));
     let points = 0, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    const binStart = 20 + data.readUInt32LE(12) + 8;
+    const geometryHash = createHash('sha256');
     for (const mesh of json.meshes) for (const p of mesh.primitives) {
       const a = json.accessors[p.attributes.POSITION];
       points += a.count;
-      min = min.map((v, k) => Math.min(v, a.min[k]));
-      max = max.map((v, k) => Math.max(v, a.max[k]));
+      const view = json.bufferViews[a.bufferView], offset = binStart + (view.byteOffset || 0) + (a.byteOffset || 0);
+      geometryHash.update(data.subarray(offset, offset + a.count * 12));
+      for (let i = 0; i < a.count; i++) for (let k = 0; k < 3; k++) {
+        const v = data.readFloatLE(offset + i * (view.byteStride || 12) + k * 4);
+        if (!Number.isFinite(v)) throw new Error('Non-finite vertex: ' + row.short);
+        min[k] = Math.min(min[k], v); max[k] = Math.max(max[k], v);
+      }
     }
+    const geometryDigest = geometryHash.digest('hex');
+    if (geometryHashes.has(geometryDigest)) throw new Error('Duplicate geometry: ' + row.short);
+    geometryHashes.add(geometryDigest);
     const dim = [row.w, row.h, row.d];
     for (let k = 0; k < 3; k++) if (Math.abs(max[k] - min[k] - dim[k]) > 0.00001) throw new Error(`Size mismatch ${row.short}, axis ${k}`);
     if (Math.abs(min[1]) > 0.00001 || Math.abs(min[0] + max[0]) > 0.00001 || Math.abs(min[2] + max[2]) > 0.00001) throw new Error('Not on floor/centered: ' + row.short);
     if (points > 6000 || data.length > 300 * 1024 || json.textures.length > 4) throw new Error('Budget exceeded: ' + row.short);
     if (json.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw new Error('Transparency: ' + row.short);
+    const textureHashes = [];
+    for (const image of json.images) {
+      const view = json.bufferViews[image.bufferView], offset = binStart + (view.byteOffset || 0), encoded = data.subarray(offset, offset + view.byteLength);
+      const meta = await sharp(encoded).metadata();
+      if (![128, 256].includes(meta.width) || ![128, 256].includes(meta.height) || meta.hasAlpha) throw new Error('Texture size/alpha: ' + row.short);
+      textureHashes.push(createHash('sha256').update(encoded).digest('hex'));
+    }
+    if (sharedTextureHashes && JSON.stringify(sharedTextureHashes) !== JSON.stringify(textureHashes)) throw new Error('Textures not shared: ' + row.short);
+    sharedTextureHashes = textureHashes;
     const entry = readFileSync(join(tools, 'props/assets', row.short + '.mjs'), 'utf8');
     if (entry !== "export { default } from './_family-nat084.mjs';\n") throw new Error('Incorrect forwarding module: ' + row.short);
     const manifestPath = join(refined, 'manifest', 'asset-' + row.short + '.json');
@@ -64,7 +86,7 @@ if (mode === 'inspect') {
     loKB = Math.min(loKB, kb); hiKB = Math.max(hiKB, kb); loP = Math.min(loP, points); hiP = Math.max(hiP, points);
     console.log(`${row.short}: ${kb.toFixed(1)} KB, ${points} points, ${json.textures.length} opaque textures; ${row.w} x ${row.d} x ${row.h}; floor 0, centered`);
   }
-  console.log(`PASS: ${rows.length} models, ${loKB.toFixed(1)}–${hiKB.toFixed(1)} KB, ${loP}–${hiP} points.`);
+  console.log(`PASS: ${rows.length} distinct models, ${loKB.toFixed(1)}–${hiKB.toFixed(1)} KB, ${loP}–${hiP} points; four identical family textures (128/256 px, no alpha).`);
 } else {
   throw new Error('Use inspect, build [sample], render, or verify');
 }

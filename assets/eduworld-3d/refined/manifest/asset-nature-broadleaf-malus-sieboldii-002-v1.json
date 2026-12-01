@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-broadleaf-malus-sieboldii-002-v1": {
+  "file": "ew3d-nature-broadleaf-malus-sieboldii-002-v1.glb",
+  "refines": "cdc5a05a97ecc4398e58852d7235158a41aededf8fc888999002959a0654e98b",
+  "role": "nature",
+  "path": "assets/library/nature-props/broadleaves-130/100-malus-sieboldii/ew3d-nature-broadleaf-malus-sieboldii-002-v1.glb"
+ }
+}

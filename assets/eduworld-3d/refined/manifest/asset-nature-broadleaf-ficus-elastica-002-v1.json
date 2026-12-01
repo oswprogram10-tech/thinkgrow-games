@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-broadleaf-ficus-elastica-002-v1": {
+  "file": "ew3d-nature-broadleaf-ficus-elastica-002-v1.glb",
+  "refines": "f5afdd25c96bff7cc9ae4104136bfe79740f93bc51f32849f988a1ca95593917",
+  "role": "nature",
+  "path": "assets/library/nature-props/broadleaves-130/129-ficus-elastica/ew3d-nature-broadleaf-ficus-elastica-002-v1.glb"
+ }
+}
