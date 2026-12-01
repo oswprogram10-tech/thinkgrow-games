@@ -106,6 +106,7 @@ export default async function make(row) {
   beam(paleMat, [bodyX - .052, torso.max[1] - .012, front], [bodyX, torso.max[1] - .055, front + .003], .018, .010, .004);
   beam(paleMat, [bodyX + .052, torso.max[1] - .012, front], [bodyX, torso.max[1] - .055, front + .003], .018, .010, .004);
   flat(clothShade, bodyX, bodyY - .015, front + .004, .007, torso.size[1] * .53, .006);
+  flat(paleMat, bodyX, bodyY - .102, front + .006, torso.size[0] * .70, .008, .005);
   for (let i = 0; i < 3; i++) cylinder(metalMat, bodyX, torso.max[1] - .105 - i * .052, front + .009, .006, .006, { axis: 'z', seg: 8, bevel: .001, res: 1 });
   const pocketX = bodyX + .095, pocketY = bodyY + .01;
   rb(clothShade, pocketX, pocketY, front + .006, .082, .062, .007, .004);
@@ -134,19 +135,19 @@ export default async function make(row) {
 
   // Sole line, laces, and ankle tabs; all remain inside the original shoe silhouette.
   for (const shoe of [cs[0], cs[6]]) {
-    flat(darkShade, shoe.center[0], shoe.min[1] + .008, shoe.max[2] + .004, shoe.size[0] * .72, .006, .012);
-    for (let i = 0; i < 2; i++) flat(paleMat, shoe.center[0] + (i - .5) * .024, shoe.max[1] - .018, shoe.max[2] + .006, .009, .004, .020);
+    flat(darkShade, shoe.center[0], shoe.min[1] + .018, shoe.center[2] + shoe.size[2] * .18, shoe.size[0] * .72, .006, .012);
+    for (let i = 0; i < 2; i++) flat(paleMat, shoe.center[0] + (i - .5) * .024, shoe.max[1] - .018, shoe.center[2] + .028, .009, .004, .018);
   }
 
   const roleTile = role === 'carpenter' ? 0 : role === 'plumbing' ? 1 : 2;
-  atlasDecal(printMat, roleTile, bodyX + .015, bodyY + .015, front + .012, .105, .036);
-  atlasDecal(printMat, 3, bodyX, bodyY + .045, back, .125, .038, '-z');
+  atlasDecal(printMat, roleTile, bodyX + .015, bodyY + .015, front + .012, .135, .044);
+  atlasDecal(printMat, 3, bodyX, bodyY + .045, back, .145, .042, '-z');
 
   if (role === 'carpenter') {
     // A tape measure and hammer collar use the original blue-grey tool colour; wood remains the source wood tone.
     const x = (belt?.center[0] || bodyX) + (active ? .12 : -.12), y = (belt?.center[1] || bodyY) + .036, z = (belt?.max[2] || front) + .016;
     cylinder(metalMat, x, y, z, .022, .014, { axis: 'z', seg: 8, bevel: .002, res: 1 });
-    flat(paleMat, x, y, z + .009, .010, .024, .004);
+    flat(paleMat, x, y, z + .009, .026, .010, .004);
     const tool = cs.find(c => key(c.color) === key(fitting) && c.center[1] > 1.05);
     if (tool) {
       cylinder(woodMat, tool.center[0], tool.center[1] - .014, tool.center[2] + .012, .006, .105, { axis: 'y', seg: 6, res: 1 });
@@ -160,6 +161,10 @@ export default async function make(row) {
       cylinder(metalMat, tool.center[0], tool.center[1], tool.max[2] + .017, .020, .008, { axis: 'z', seg: 8, bevel: .001, res: 1 });
       flat(metalShade, tool.center[0] + (i ? .018 : -.018), tool.center[1], tool.max[2] + .022, .006, .026, .006);
     });
+    if (belt) {
+      cylinder(paleMat, belt.center[0] - .105, belt.center[1] + .028, belt.max[2] + .020, .020, .020, { axis: 'z', seg: 8, bevel: .002, res: 1 });
+      cylinder(metalMat, belt.center[0] - .105, belt.center[1] + .028, belt.max[2] + .032, .026, .008, { axis: 'z', seg: 8, bevel: .001, res: 1 });
+    }
     const hand = original.nodes.find(n => n.name === 'grip.left')?.translation;
     if (active && hand) {
       beam(metalMat, [hand[0] - .035, hand[1] + .018, hand[2] + .012], [hand[0] + .050, hand[1] + .018, hand[2] + .012], .010, .010, .003);
@@ -177,7 +182,8 @@ export default async function make(row) {
       }
       cylinder(darkShade, toolbox.center[0], toolbox.center[1], z + .010, .026, .008, { axis: 'z', seg: 10, bevel: .001, res: 1 });
       flat(paleMat, toolbox.center[0], toolbox.center[1], z + .016, .006, .036, .004);
-      atlasDecal(printMat, 2, toolbox.center[0], toolbox.center[1], z + .018, toolbox.size[0] * .42, toolbox.size[1] * .25);
+      flat(paleMat, toolbox.center[0], toolbox.max[1] - .060, z + .013, toolbox.size[0] * .68, .008, .006);
+      atlasDecal(printMat, 2, toolbox.center[0], toolbox.center[1], z + .018, toolbox.size[0] * .52, toolbox.size[1] * .31);
     }
     // Insulated screwdriver and two small cable ties on the belt.
     const bx = belt?.center[0] || bodyX, by = belt?.center[1] || bodyY;
