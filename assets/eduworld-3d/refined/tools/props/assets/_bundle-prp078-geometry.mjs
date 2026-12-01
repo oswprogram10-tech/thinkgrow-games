@@ -3,7 +3,7 @@ import { M, PRINT_RECTS } from './_bundle-prp078-materials.mjs';
 
 export const soft = (m, x, y, z, w, h, d, r = 0.004, res = 1) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res, uv: 0.65 });
 export const smallBox = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.3 });
-export const tube = (m, x, y, z, r, len, axis = 'y', seg = 10) => cylinder(m, x, y, z, r, len, { axis, seg, res: 1, uv: 0.3 });
+export const tube = (m, x, y, z, r, len, axis = 'y', seg = 6) => cylinder(m, x, y, z, r, len, { axis, seg: Math.min(seg, 6), res: 1, uv: 0.3 });
 
 export function verticalWood(x, y, z, w, h, d) {
   const p = soft(M.WOOD, x, y, z, w, h, d, 0.004, 0.42);
@@ -21,7 +21,8 @@ export function print(index, x, y, z, w, h, facing = '+z') {
 }
 
 // A low point-count revolved profile, also used for hollow cups and concentric plate rims.
-export function lathe(m, x, y, z, profile, seg = 12) {
+export function lathe(m, x, y, z, profile, seg = 8) {
+  seg = Math.min(seg, 8);
   const positions = [], normals = [], uvs = [], indices = [];
   profile.forEach(([r, h], j) => {
     const before = profile[Math.max(0, j - 1)], after = profile[Math.min(profile.length - 1, j + 1)];
@@ -72,19 +73,19 @@ export function screw(x, y, z, facing = '+z') {
 export function plateStack(x, y, z, radius = 0.07, count = 3) {
   for (let i = 0; i < count; i++) lathe(M.CERAMIC, x, y + i * 0.007, z, [
     [0, 0], [radius * 0.67, 0], [radius, 0.005], [radius, 0.008], [radius * 0.68, 0.0055], [0, 0.0055],
-  ], 12);
+  ], 8);
 }
 
 export function mug(x, y, z, colour = M.CERAMIC) {
-  lathe(colour, x, y, z, [[0, 0], [0.031, 0], [0.039, 0.079], [0.035, 0.081], [0.032, 0.012], [0, 0.012]], 12);
+  lathe(colour, x, y, z, [[0, 0], [0.031, 0], [0.039, 0.079], [0.035, 0.081], [0.032, 0.012], [0, 0.012]], 8);
   loopHandle(colour, x + 0.044, y + 0.045, z);
-  lathe(M.COFFEE, x, y + 0.066, z, [[0.034, 0], [0, 0]], 12);
+  lathe(M.COFFEE, x, y + 0.066, z, [[0.034, 0], [0, 0]], 8);
 }
 
 export function takeawayCup(x, y, z, colour = M.MINT, number = 0) {
-  lathe(M.PAPER, x, y, z, [[0, 0], [0.028, 0], [0.037, 0.106], [0, 0.106]], 10);
-  lathe(colour, x, y + 0.03, z, [[0.0312, 0], [0.0346, 0.039]], 10);
-  lathe(M.CERAMIC, x, y + 0.105, z, [[0.038, 0], [0.039, 0.005], [0.033, 0.01], [0, 0.01]], 10);
+  lathe(M.PAPER, x, y, z, [[0, 0], [0.028, 0], [0.037, 0.106], [0, 0.106]], 8);
+  lathe(colour, x, y + 0.03, z, [[0.0312, 0], [0.0346, 0.039]], 8);
+  lathe(M.CERAMIC, x, y + 0.105, z, [[0.038, 0], [0.039, 0.005], [0.033, 0.01], [0, 0.01]], 8);
   smallBox(M.COFFEE, x, y + 0.1152, z + 0.016, 0.012, 0.0007, 0.003);
   print(number ? 8 + (number - 1) % 12 : 24, x, y + 0.05, z + 0.0348, 0.023, 0.024);
 }
