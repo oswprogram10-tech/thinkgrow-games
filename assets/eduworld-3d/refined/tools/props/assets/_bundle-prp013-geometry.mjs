@@ -208,10 +208,11 @@ export function chair(x, z, { extended = true, side = true, accent = M.navy } = 
 }
 
 export function port(x, y, z, radius, accent = M.teal) {
-  cyl(M.navy, x, y, z, radius, .065, 'z', 24);
-  cyl(M.ivory, x, y, z + .039, radius * .87, .019, 'z', 24);
-  ring(accent, x, y, z + .055, radius * .81, radius * .13, .023, 24);
-  cyl(M.sky, x, y, z + .057, radius * .63, .016, 'z', 20);
+  const n = radius < .16 ? 16 : 24;
+  cyl(M.navy, x, y, z, radius, .065, 'z', n);
+  cyl(M.ivory, x, y, z + .039, radius * .87, .019, 'z', n);
+  ring(accent, x, y, z + .055, radius * .81, radius * .13, .023, n);
+  cyl(M.sky, x, y, z + .057, radius * .63, .016, 'z', Math.min(20, n));
   cyl(M.ivory, x, y, z + .069, radius * .20, .016, 'z', 10);
   rb(M.metal, x + radius * .69, y, z + .079, .026, radius * .40, .025, .008);
   for (const a of [45, 165, 285]) {
