@@ -2,7 +2,12 @@
 import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, woodTexture, paintTexture, metalTexture, fabricTexture, drawing } from '../../style.mjs';
 
-const rgb = c => c.map(v => v / 255).concat(1);
+// glTF factors are linear; keeping palette colors in their intended sRGB avoids
+// washing the pink doors, teal tubing and pastel blankets out under room light.
+const rgb = c => c.map(v => {
+  const s = v / 255;
+  return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4;
+}).concat(1);
 const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 const soft = (m, x, y, z, w, h, d, r = .007, seg = 1) => roundedBox(m, x, y, z, w, h, d, r, { seg, res: 4, uv: .55 });
 const tube = (m, x, y, z, radius, length, axis = 'y', seg = 8) => cylinder(m, x, y, z, radius, length, { axis, seg, res: 4, uv: .25 });
@@ -38,6 +43,14 @@ async function glass() {
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="256"><rect width="128" height="256" fill="${hex(P.sky)}"/><path d="M0 195 105 0h15L0 224ZM15 256 128 46v22L30 256Z" fill="${hex(P.white)}"/><path d="M7 0v256M121 0v256" stroke="${hex(P.teal)}" stroke-width="2"/></svg>`, 128, 256);
 }
 
+async function quilting() {
+  const lines = Array.from({ length: 9 }, (_, i) => {
+    const at = -128 + i * 32;
+    return `<path d="M${at} 0l128 128M${at} 128 128 ${at}"/>`;
+  }).join('');
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="${hex(P.white)}"/><g stroke="${hex(P.ivory)}" stroke-width="2" fill="none">${lines}</g><path d="M5 4v120M123 4v120" fill="none" stroke="${hex(P.cream)}" stroke-dasharray="3 3" stroke-width="1"/></svg>`, 128, 128);
+}
+
 function fit(row) {
   const parts = allParts(), solid = parts.filter(p => !p.decal);
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
@@ -59,6 +72,25 @@ function fit(row) {
       }
     }
     p.box = { min: lo, max: hi };
+    // The rounded kit duplicates identical edge vertices at planar texture seams.
+    // Our fine, repeating material textures permit welding these seams without
+    // changing silhouette, normals, topology or the printed decal UVs.
+    if (!p.decal) {
+      const positions = [], normals = [], uvs = [], remap = [], seen = new Map();
+      for (let i = 0; i < p.positions.length / 3; i++) {
+        const key = p.positions.slice(i * 3, i * 3 + 3).concat(p.normals.slice(i * 3, i * 3 + 3)).map(v => Math.round(v * 1e8)).join(',');
+        let index = seen.get(key);
+        if (index === undefined) {
+          index = positions.length / 3; seen.set(key, index);
+          positions.push(...p.positions.slice(i * 3, i * 3 + 3));
+          normals.push(...p.normals.slice(i * 3, i * 3 + 3));
+          uvs.push(...p.uvs.slice(i * 2, i * 2 + 2));
+        }
+        remap[i] = index;
+      }
+      p.positions = positions; p.normals = normals; p.uvs = uvs;
+      p.indices = p.indices.map(i => remap[i]);
+    }
   }
   const points = parts.reduce((sum, p) => sum + p.positions.length / 3, 0);
   if (points > 6000) throw Error(`prp034 point budget: ${points} > 6000`);
@@ -68,15 +100,18 @@ async function cabinet(row, variant) {
   const { w: W, d: D, h: H } = row;
   const count = variant === 0 ? 3 : variant === 1 ? 4 : 5;
   const solid = variant === 2, pitch = (W - .04) / count;
-  const WOOD = 0, IVORY = 1, FRAME = 2, METAL = 3, DARK = 4, LABEL = 5, GLASS = 6, ACCENT = 7;
+  const WOOD = 0, IVORY = 1, FRAME = 2, METAL = 3, DARK = 4, LABEL = 5, GLASS = 6, ACCENT = 7, PACK = 8, BOTTLE = 9;
   const tint = solid ? P.blush : variant === 0 ? P.teal : P.mint;
   const back = -D / 2, front = D / 2 - .048;
-  // Full-height birch carcass, cream shelf lips, and inset back.
+  // Full-height honey-pine carcass, cream shelf lips, and inset back.
   for (const sx of [-1, 1]) soft(WOOD, sx * (W / 2 - .012), H / 2, -.021, .024, H, D - .042, .006);
   for (const y of [.025, H - .015]) soft(WOOD, 0, y, -.021, W, .03, D - .042, .006);
   soft(WOOD, 0, H / 2, back + .009, W - .025, H - .032, .018, .004);
   soft(DARK, 0, .018, -.018, W - .075, .036, D - .09, .006);
   for (const y of [.417, .793, 1.169]) soft(IVORY, 0, y, -.026, W - .035, .023, D - .085, .004);
+  for (const sx of [-1, 1]) for (const y of [.041, .417, .793, 1.169, H - .016]) {
+    box(IVORY, sx * (W / 2 - .0008), y, -.025, .0016, .005, D - .055);
+  }
   for (let i = 1; i < count; i++) soft(IVORY, -W / 2 + .02 + i * pitch, H / 2, -.025, .018, H - .07, D - .09, .004);
   for (let i = 0; i < count; i++) {
     const x = -W / 2 + .02 + pitch * (i + .5), dw = pitch - .012;
@@ -87,6 +122,7 @@ async function cabinet(row, variant) {
       soft(ACCENT, x, 1.08, front + .010, dw - .035, .64, .004, .002);
       badge(LABEL, 5 + (i === 0 ? 0 : i + 4), x, 1.35, front + .014, Math.min(.085, dw - .04), .042);
       badge(LABEL, 2 + i % 3, x, .55, front + .014, dw - .035, .055);
+      if (i === 1 || i === 3) badge(LABEL, 30, x, 1.04, front + .014, dw * .55, dw * .55);
       for (let slot = 0; slot < 3; slot++) box(DARK, x, .20 + slot * .017, front + .011, dw * .45, .004, .003);
     } else {
       // Opaque safety glazing is recessed: shelves and supplies remain readable in the deep framed bays.
@@ -97,13 +133,13 @@ async function cabinet(row, variant) {
       for (const [level, y] of [.049, .429, .805, 1.181].entries()) {
         const z = front - .09, bw = Math.min(.10, dw * .43);
         if ((level + i) % 2 === 0) {
-          soft(IVORY, x - dw * .19, y + .066, z, bw, .125, .09, .010);
+          soft((level + i) % 3 === 0 ? PACK : IVORY, x - dw * .19, y + .066, z, bw, .125, .09, .010);
           badge(LABEL, level === 0 ? 16 : 2, x - dw * .19, y + .07, z + .046, bw * .85, .044);
-          tube(ACCENT, x + dw * .23, y + .064, z, .026, .122, 'y', 8);
+          tube(BOTTLE, x + dw * .23, y + .064, z, .026, .122, 'y', 8);
           tube(IVORY, x + dw * .23, y + .13, z, .028, .018, 'y', 8);
           badge(LABEL, 17, x + dw * .23, y + .065, z + .0265, .040, .038);
         } else {
-          soft(ACCENT, x, y + .03, z, dw * .76, .055, .12, .012);
+          soft(level === 1 ? PACK : ACCENT, x, y + .03, z, dw * .76, .055, .12, .012);
           soft(IVORY, x + .008, y + .074, z, dw * .65, .032, .102, .008);
           badge(LABEL, level === 1 ? 18 : 19, x, y + .036, z + .062, dw * .68, .030);
         }
@@ -126,22 +162,25 @@ async function cabinet(row, variant) {
   for (const y of [.40, .79, 1.18]) box(IVORY, 0, y, back - .0005, W - .055, .007, .003);
   badge(LABEL, 26, W / 2 - .13, .17, back - .0025, .16, .080, '-z');
   for (const sx of [-1, 1]) for (const y of [.10, H - .10]) tube(METAL, sx * (W / 2 - .045), y, back - .001, .006, .003, 'z', 6);
+  for (const p of allParts().filter(p => p.material === WOOD)) p.uvs = p.uvs.map(v => v * .55 / 1.35);
   fit(row);
   return {
     materials: [
-      { name: 'Birch carcass', texture: 0 }, { name: 'Cream washable interior', texture: 1, color: rgb(P.ivory) },
+      { name: 'Honey-pine carcass', texture: 0 }, { name: 'Cream washable interior', texture: 1, color: rgb(P.ivory) },
       { name: 'Colored rounded door frames', texture: 1, color: rgb(tint) }, { name: 'Brushed hardware', texture: 2 },
       { name: 'Rubber and shadow seams', color: rgb(P.navy) }, { name: 'Shared Korean care labels', texture: 3 },
-      { name: 'Opaque safety glass with reflection', texture: 4 }, { name: 'Shelf packs and panel inset', texture: 1, color: rgb(solid ? P.lilac : P.peach) },
+      { name: 'Opaque safety glass with reflection', texture: 4 }, { name: 'Shelf packs and panel inset', texture: 1, color: rgb(solid ? P.blush : P.peach) },
+      { name: 'Blue and yellow medical packs', texture: 1, color: rgb(variant === 0 ? P.sky : P.butter) },
+      { name: 'Amber antiseptic bottles', texture: 1, color: rgb(P.clay) },
     ],
-    textures: [await woodTexture('birch', { size: 128, seed: 34 }), await paintTexture(P.white, { size: 128, seed: 34, chips: .999 }), await metalTexture(P.steel, { size: 64, seed: 34 }), await labels(), await glass()],
+    textures: [await woodTexture('pine', { size: 128, seed: 34 }), await paintTexture(P.white, { size: 128, seed: 34, chips: .999 }), await metalTexture(P.steel, { size: 64, seed: 34 }), await labels(), await glass()],
     bake: { strength: .37, far: .22 },
   };
 }
 
 async function bed(row, variant) {
   const { w: W, d: D } = row;
-  const FRAME = 0, METAL = 1, RUBBER = 2, LINEN = 3, BLANKET = 4, LABEL = 5, IVORY = 6, ACCENT = 7;
+  const FRAME = 0, METAL = 1, RUBBER = 2, LINEN = 3, BLANKET = 4, LABEL = 5, IVORY = 6, ACCENT = 7, QUILT = 8;
   const tint = variant === 0 ? P.teal : variant === 1 ? P.sky : P.mint;
   const cloth = variant === 0 ? P.mint : variant === 1 ? P.lilac : P.sky;
   const frameBack = -D / 2, frameFront = D / 2 - (variant === 2 ? .18 : 0);
@@ -160,7 +199,7 @@ async function bed(row, variant) {
     soft(ACCENT, x + sx * .029, .086, z + .03, .035, .012, .045, .005);
   }
   soft(FRAME, 0, .395, cz, W, .070, length, .015, 2);
-  soft(METAL, 0, .438, cz, W - .055, .020, length - .07, .006);
+  soft(FRAME, 0, .438, cz, W - .055, .020, length - .07, .006);
   soft(LINEN, 0, .500, hinge + seatLength / 2, mattressW, .130, seatLength, .027, 2);
   const headParts = [];
   const head = soft(LINEN, 0, .500, hinge - headLength / 2, mattressW, .130, headLength, .025, 2);
@@ -168,6 +207,10 @@ async function bed(row, variant) {
   // Slightly raised pillow, its cuff and piped edge turn with the original backrest.
   headParts.push(soft(IVORY, 0, .601, hinge - headLength + .21, mattressW * .76, .073, .31, .032, 2));
   headParts.push(soft(LINEN, 0, .603, hinge - headLength + .35, mattressW * .74, .047, .022, .009));
+  for (const sx of [-1, 1]) {
+    headParts.push(tube(IVORY, sx * (mattressW / 2 - .006), .535, hinge - headLength / 2, .0035, headLength - .04, 'z', 6));
+    tube(IVORY, sx * (mattressW / 2 - .006), .535, hinge + seatLength / 2, .0035, seatLength - .04, 'z', 6);
+  }
   const pillowLabel = badge(LABEL, 22, mattressW * .25, .640, hinge - headLength + .23, .10, .035, 'up');
   headParts.push(pillowLabel);
   // A visible underside support and hinge keep the backrest mechanically believable.
@@ -179,6 +222,7 @@ async function bed(row, variant) {
   const blanketZ = foot - .34;
   soft(BLANKET, 0, .582, blanketZ, mattressW - .035, .037, .50, .014);
   soft(BLANKET, 0, .611, blanketZ - .19, mattressW - .035, .025, .12, .012);
+  decal(QUILT, 0, .601, blanketZ + .055, mattressW - .085, .32, 'up');
   for (const sx of [-1, 1]) soft(IVORY, sx * (mattressW / 2 - .07), .603, blanketZ, .012, .005, .45, .002);
   badge(LABEL, 6, mattressW * .27, .604, blanketZ + .10, .12, .045, 'up');
   // Original long side rails and regularly spaced vertical posts, with release locks.
@@ -190,13 +234,14 @@ async function bed(row, variant) {
     tube(METAL, x, .477, (railBack + railFront) / 2, .009, railFront - railBack, 'z', 8);
     for (let i = 0; i < 4; i++) {
       const z = railBack + .045 + (railFront - railBack - .09) * i / 3;
-      tube(METAL, x, .650, z, .009, .347, 'y', 8);
+      tube(FRAME, x, .650, z, .009, .347, 'y', 8);
       if (i === 0 || i === 3) {
         soft(ACCENT, x, .46, z, .034, .050, .045, .008);
         tube(METAL, x + sx * .018, .46, z, .008, .004, 'x', 6);
       }
     }
-    badge(LABEL, 9, x + sx * .013, .75, .05, .18, .048, sx > 0 ? '+x' : '-x');
+    soft(FRAME, x, .787, .05, .012, .054, .21, .005);
+    badge(LABEL, 9, x + sx * .0065, .787, .05, .18, .041, sx > 0 ? '+x' : '-x');
   }
   if (variant === 2) for (const sx of [-1, 1]) tube(FRAME, sx * (W / 2 - .03), .63, D / 2 - .013, .012, .43, 'y', 8);
   // Low foot-end chart pocket fits within the original silhouette.
@@ -204,7 +249,12 @@ async function bed(row, variant) {
   soft(ACCENT, 0, .335, chartZ, .27, .15, .018, .009);
   badge(LABEL, 8, 0, .342, chartZ + .010, .23, .12);
   soft(METAL, 0, .416, chartZ + .003, .075, .014, .018, .005);
-  badge(LABEL, 23 + variant, -W * .25, .397, frameFront + .0005, .12, .035);
+  badge(LABEL, 23, -W * .25, .397, frameFront + .0005, .12, .035);
+  badge(LABEL, [5, 10, 11][variant], W * .25, .397, frameFront + .0005, .055, .035);
+  badge(LABEL, 14, 0, .397, frameBack - .0005, .15, .035, '-z');
+  for (const sx of [-1, 1]) for (const end of [frameBack + .012, frameFront - .012]) {
+    soft(ACCENT, sx * (W / 2 - .035), .395, end, .055, .056, .038, .011);
+  }
   // Sewn side seam and adjustment crank, tucked inside the footprint.
   soft(IVORY, 0, .47, foot + .001, mattressW - .035, .008, .003, .001);
   tube(METAL, W / 2 - .035, .32, hinge + .23, .011, .085, 'z', 8);
@@ -216,8 +266,9 @@ async function bed(row, variant) {
       { name: 'Quiet rubber castors', color: rgb(P.navy) }, { name: 'Woven ivory mattress', texture: 2, color: rgb(P.ivory) },
       { name: 'Folded pastel blanket', texture: 2, color: rgb(cloth) }, { name: 'Shared Korean care labels', texture: 3 },
       { name: 'Pillow and sewn trim', texture: 2, color: rgb(P.white) }, { name: 'Rail latches and chart pocket', texture: 0, color: rgb(variant === 2 ? P.teal : P.peach) },
+      { name: 'Quilt stitching', texture: 4, color: rgb(cloth) },
     ],
-    textures: [await paintTexture(P.white, { size: 128, seed: 34, chips: .999 }), await metalTexture(P.steel, { size: 64, seed: 34 }), await fabricTexture(P.white, { size: 128, seed: 34 }), await labels()],
+    textures: [await paintTexture(P.white, { size: 128, seed: 34, chips: .999 }), await metalTexture(P.steel, { size: 64, seed: 34 }), await fabricTexture(P.white, { size: 128, seed: 34 }), await labels(), await quilting()],
     bake: { strength: .36, far: .20 },
   };
 }

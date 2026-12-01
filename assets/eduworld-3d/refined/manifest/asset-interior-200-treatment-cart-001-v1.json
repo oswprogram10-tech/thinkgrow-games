@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-treatment-cart-001-v1": {
+  "file": "ew3d-interior-200-treatment-cart-001-v1.glb",
+  "refines": "a1a9ed5e96137bc6834b37cfb9910899d936b1b4b356187bb3e90919f8fcdb88",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/170-treatment-cart/ew3d-interior-200-treatment-cart-001-v1.glb"
+ }
+}

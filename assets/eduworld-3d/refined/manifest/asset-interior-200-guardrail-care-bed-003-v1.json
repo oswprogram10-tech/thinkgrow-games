@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-guardrail-care-bed-003-v1": {
+  "file": "ew3d-interior-200-guardrail-care-bed-003-v1.glb",
+  "refines": "02317077542b379a6080825133b3bdab18a2bf04a9f7e6e48bf9cc4f906e4167",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/163-guardrail-care-bed/ew3d-interior-200-guardrail-care-bed-003-v1.glb"
+ }
+}

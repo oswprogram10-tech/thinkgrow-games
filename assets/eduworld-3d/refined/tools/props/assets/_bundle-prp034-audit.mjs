@@ -46,13 +46,13 @@ function summary(row, original = false) {
 }
 
 const mode = process.argv[2] || 'check';
-if (mode === 'render') {
+if (mode === 'render' || mode === 'render-back') {
   const args = [`${SCRATCH}/refine/ev.cjs`, `${RUN}/cmp.png`];
   for (const row of rows) {
     args.push(`${row.name} 원본@3.9@0.7=orig-bld/${row.short}.glb`);
     args.push(`${row.name} 개선@3.9@0.7=${ROOT}/${path.basename(row.file)}`);
   }
-  const result = spawnSync(process.execPath, args, { cwd: `${SCRATCH}/refine`, stdio: 'inherit', env: { ...process.env, VIEWS: JSON.stringify([['앞', 0.55]]) } });
+  const result = spawnSync(process.execPath, args, { cwd: `${SCRATCH}/refine`, stdio: 'inherit', env: { ...process.env, VIEWS: JSON.stringify(mode === 'render-back' ? [['뒤', Math.PI + .7]] : [['앞', .55]]) } });
   if (result.error) throw result.error;
   process.exitCode = result.status || 0;
 } else {
