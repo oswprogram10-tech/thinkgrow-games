@@ -4,12 +4,12 @@ import { r, b, c, rod, bolt, pull, floor, feet, hatch, vent, finish } from './_b
 // Coordinates retain the floor, equipment positions, front (+z), and component arrangement of each original.
 function escape(row) {
   floor(row);
-  r(M.ivory, 0, 1.19, 0, 2.5, 2.22, 0.3, 0.035, { seg: 2, res: 0.5 });
+  r(M.sand, 0, 1.19, 0, 2.5, 2.22, 0.3, 0.035, { seg: 2, res: 0.5 });
   r(M.floor, 0, 0.16, 0, 2.49, 0.16, 0.31, 0.012);
   for (const x of [-0.83, 0.83]) b(M.floor, x, 1.22, 0.151, 0.009, 2.02, 0.002);
   r(M.navy, 0, 1.015, 0.183, 1.11, 1.87, 0.09, 0.027);
   r(M.teal, 0, 1.0, 0.218, 1.0, 1.8, 0.1, 0.028, { seg: 2, res: 0.45 });
-  r(M.steel, 0, 0.13, 0.28, 1.07, 0.028, 0.18, 0.008);
+  r(M.steel, 0, 0.1, 0.28, 1.07, 0.04, 0.18, 0.008);
   r(M.steel, 0, 0.32, 0.274, 0.88, 0.22, 0.012, 0.008);
   for (const x of [-0.38, 0.38]) for (const y of [0.25, 0.39]) bolt(x, y, 0.284, '+z', 0.009);
   for (const y of [0.42, 1.0, 1.64]) r(M.steel, -0.493, y, 0.283, 0.043, 0.1, 0.035, 0.011);
@@ -63,7 +63,8 @@ function pump(row) {
   // Ten original steps ascend away from the front, on the right.
   for (let i = 0; i < 10; i++) {
     const top = 0.22 + i * 0.2, sz = -0.2377 - i * 0.13;
-    r(M.ivory, 1.1, top - 0.1, sz, 0.8, 0.2, 0.16, 0.008);
+    r(M.cream, 1.1, top - 0.1, sz, 0.8, 0.2, 0.16, 0.008);
+    r(M.ivory, 1.1, top + 0.001, sz + 0.015, 0.76, 0.012, 0.12, 0.004, { res: 0.18 });
     b(M.butter, 1.1, top - 0.012, sz + 0.068, 0.76, 0.022, 0.023);
     b(M.navy, 1.1, top + 0.001, sz + 0.027, 0.68, 0.002, 0.009);
   }
@@ -90,6 +91,11 @@ function power(row) {
   for (const y of [0.27, 0.52, 0.77, 0.97]) {
     r(M.navy, -1.2, y - 0.016, -0.038, 1.12, 0.072, 0.025, 0.008);
     r(M.ivory, -1.2, y, -0.028, 1.1, 0.045, 0.08, 0.009);
+    for (const x of [-1.715, -0.685]) bolt(x, y, 0.016, '+z', 0.009);
+  }
+  for (const x of [-1.75, -0.65]) {
+    r(M.steel, x, 1.23, -0.7, 0.055, 0.11, 0.085, 0.015);
+    bolt(x, 1.245, -0.653, '+z', 0.013);
   }
   for (const x of [-1.6, -1.2, -0.8]) {
     c(M.steel, x, 1.235, -0.45, 0.113, 0.07);
@@ -105,6 +111,8 @@ function power(row) {
   for (const y of [0.64, 0.76]) bolt(-0.543, y, -0.45, '+x', 0.012);
   stamp('inspection', -0.595, 0.99, -0.45, 0.42, 0.17, '+x');
   vent(-0.594, 0.38, -0.44, 0.46, 0.23, '+x');
+  c(M.steel, -0.583, 0.86, -0.19, 0.077, 0.03, 'x');
+  stamp('gauge', -0.566, 0.86, -0.19, 0.135, 0.135, '+x');
   hatch(-1.2, 0.67, -0.856, 0.9, 0.79, '-z');
   vent(-1.2, 0.82, -0.883, 0.69, 0.19, '-z');
   stamp('number', -1.2, 0.51, -0.883, 0.38, 0.16, '-z');
@@ -124,22 +132,26 @@ function ballast(row) {
     const sy = 0.185 + level * 0.6;
     r(M.ivory, -1.2, sy, -0.45, 1.5, 0.07, 0.6, 0.012);
     stamp('ballast', -1.2, sy, -0.146, 0.61, 0.058);
+    r(M.teal, -1.2, sy + 0.045, -0.735, 1.48, 0.035, 0.025, 0.007);
     for (const x of [-1.62, -1.2, -0.78]) {
       const cy = 0.395 + level * 0.6;
       r(M.wood, x, cy, -0.45, 0.35, 0.35, 0.42, 0.012);
       b(M.brass, x, cy + 0.177, -0.45, 0.055, 0.004, 0.405);
+      b(M.wood, x, cy + 0.176, -0.45, 0.32, 0.002, 0.007);
       b(M.brass, x, cy + 0.115, -0.236, 0.343, 0.016, 0.008);
       r(M.navy, x, cy + 0.07, -0.233, 0.12, 0.034, 0.01, 0.009);
       stamp('crate', x, cy - 0.05, -0.228, 0.26, 0.115);
       stamp('carton', x, cy, -0.663, 0.27, 0.16, '-z');
+      for (const dx of [-0.146, 0.146]) b(M.brass, x + dx, cy - 0.119, -0.234, 0.025, 0.078, 0.013);
     }
     for (const x of [-1.95, -0.45]) bolt(x, sy, -0.139, '+z', 0.011);
   }
   r(M.teal, 1.1, 0.095, -0.3, 1.5, 0.03, 1.2, 0.012);
   r(M.mint, 0.35, 0.68, -0.3, 0.08, 1.2, 1.2, 0.018);
-  r(M.floor, 1.1, 0.68, -0.9, 1.5, 1.2, 0.08, 0.018);
+  r(M.sand, 1.1, 0.68, -0.9, 1.5, 1.2, 0.08, 0.018);
   for (const x of [0.74, 1.46]) r(M.teal, x, 0.4, -0.3, 0.07, 0.64, 0.54, 0.012);
   r(M.ivory, 1.1, 0.765, -0.3, 0.9, 0.09, 0.68, 0.025, { seg: 2 });
+  stamp('wash', 1.1, 0.765, 0.042, 0.31, 0.06);
   r(M.navy, 1.1, 0.835, -0.48, 0.18, 0.05, 0.15, 0.012);
   r(M.teal, 1.1, 1.045, -0.48, 0.75, 0.45, 0.08, 0.019);
   stamp('washScreen', 1.1, 1.045, -0.437, 0.63, 0.34);
@@ -170,6 +182,7 @@ function collector(row) {
   for (const z of [-0.8, 0.8]) r(M.ivory, 0, 2.74, z, 3.73, 0.11, 0.035, 0.008);
   r(M.brass, 0, 2.66, 0, 0.18, 0.12, 2.2, 0.015);
   r(M.navy, 0, 2.588, 0, 0.11, 0.025, 2.16, 0.006);
+  for (const x of [-0.035, 0.035]) b(M.brass, x, 2.571, 0, 0.018, 0.012, 1.95);
   for (const z of [-1.1, 1.1]) r(M.butter, 0, 2.64, z, 0.28, 0.12, 0.085, 0.012);
   for (const z of [-0.55, 0.55]) {
     r(M.sky, 0, 2.68, z, 0.28, 0.065, 0.16, 0.01);
@@ -187,7 +200,7 @@ function collector(row) {
   vent(0, 2.16, 0.328, 0.77, 0.073);
   for (const z of [-0.75, 0.75]) {
     const a = [-1.8, 0.2, z], end = [1.8, 2.55, z];
-    rod(M.ivory, a, end, 0.025, 10);
+    rod(M.cream, a, end, 0.025, 10);
     for (const p of [a, end]) {
       r(M.steel, p[0], p[1], p[2], 0.12, 0.13, 0.035, 0.008);
       bolt(p[0], p[1], p[2] + 0.023, '+z', 0.021);
@@ -197,8 +210,11 @@ function collector(row) {
   stamp('collector', 0.91, 2.655, 0.852, 0.9, 0.155);
   r(M.ivory, -1.8, 1.43, -0.645, 0.24, 0.39, 0.13, 0.018);
   stamp('controls', -1.8, 1.43, -0.578, 0.2, 0.33);
-  r(M.navy, -1.8, 2.055, -0.683, 0.022, 0.85, 0.022, 0.005);
+  r(M.navy, -1.8, 2.145, -0.683, 0.022, 1.03, 0.022, 0.005);
+  rod(M.navy, [-1.8, 2.66, -0.683], [0, 2.66, -0.683], 0.012);
+  for (const x of [-1.25, 1.25]) for (const z of [-0.824, 0.824]) bolt(x, 2.746, z, z > 0 ? '+z' : '-z', 0.011);
   stamp('number', -1.797, 1.18, 0.798, 0.083, 0.13);
+  for (const x of [-1.8, 1.8]) for (const y of [0.34, 0.46]) r(M.butter, x, y, 0.75, 0.097, 0.045, 0.097, 0.008);
   for (const x of [-0.57, 0.57]) b(M.butter, x, 0.082, 0.6, 0.03, 0.003, 1.2);
 }
 
@@ -226,7 +242,10 @@ function lighting(row) {
     for (const y of [0.415, 0.46, 0.505]) r(M.teal, x, y, 0.343, 0.43, 0.013, 0.025, 0.005);
     hatch(x, 0.8, -0.307, 0.51, 1.13, '-z');
     stamp('inspection', x, 1.12, -0.333, 0.34, 0.145, '-z');
+    c(M.steel, x + 0.165, 0.83, -0.338, 0.022, 0.016, 'z');
+    b(M.ink, x + 0.165, 0.83, -0.348, 0.005, 0.021, 0.003);
     vent(x, 0.49, -0.333, 0.38, 0.18, '-z');
+    for (const y of [0.43, 1.17]) r(M.steel, x + 0.246, y, -0.334, 0.028, 0.065, 0.025, 0.006);
     vent(x + 0.327, 0.61, 0, 0.37, 0.24, '+x');
     for (const dx of [-0.24, 0.24]) bolt(x + dx, 0.159, 0.19, 'up', 0.012);
   }
@@ -239,5 +258,7 @@ export default async function make(row) {
   if (!makeGeometry) throw Error('Unknown prp020 asset ' + row.short);
   makeGeometry(row);
   finish(row);
-  return bundleMaterials();
+  const look = await bundleMaterials();
+  if (row.short === 'fac-mf-372-v1') look.bake = { strength: 0.18, far: 0.1 };
+  return look;
 }

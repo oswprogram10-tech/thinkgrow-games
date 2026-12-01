@@ -45,9 +45,9 @@ async function printAtlas() {
     Array.from({ length: 6 }, (_, i) => line(0, 5 + i * 11, 128, 5 + i * 11, 'steel', 2)).join('');
   tiles[16] = rect(0, 0, 128, 64, 'butter') + Array.from({ length: 7 }, (_, i) =>
     `<path d="M${i * 32 - 64} 64L${i * 32} 0H${i * 32 + 14}L${i * 32 - 50} 64Z" fill="${C.charcoal}"/>`).join('');
-  tiles[17] = rect(0, 0, 128, 64, 'steel') + Array.from({ length: 4 }, (_, y) => Array.from({ length: 7 }, (_, x) => {
+  tiles[17] = rect(0, 0, 128, 64, 'steel') + Array.from({ length: 5 }, (_, y) => Array.from({ length: 7 }, (_, x) => {
     const xx = x * 21 + (y % 2) * 10;
-    return `<path d="M${xx} ${y * 18 + 2}l7 5" stroke="${C.navy}" stroke-width="2.6" stroke-linecap="round"/>`;
+    return `<path d="M${xx} ${y * 14 + 1}l${y % 2 ? -8 : 8} 5" stroke="${C.warmGrey}" stroke-width="2" stroke-linecap="round"/>`;
   }).join('')).join('');
   tiles[18] = label('용접봉', 'ROD · 01', 'brass');
   tiles[19] = label('공구', 'TOOL · 02', 'brass');
@@ -82,9 +82,12 @@ export async function surfaces() {
       await woodTexture('oak', { size: 128, seed: 214, marks: false }),
       await printAtlas(),
     ];
-    const paint = (name, color) => ({ name, texture: 0, color: [...PALETTE[color].map((v) => v / 255), 1] });
+    // glTF factors are linear; converting the palette avoids washing teal into pale green.
+    const linear = (v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    const mix = (a, b, k) => PALETTE[a].map((v, i) => v * (1 - k) + PALETTE[b][i] * k);
+    const paint = (name, color) => ({ name, texture: 0, color: [...(Array.isArray(color) ? color : PALETTE[color]).map((v) => linear(v / 255)), 1] });
     const materials = [
-      paint('Teal powder coat', 'teal'), paint('Mint vessel enamel', 'mint'), paint('Cream enamel', 'cream'),
+      paint('Teal powder coat', mix('teal', 'navy', 0.5)), paint('Mint vessel enamel', mix('teal', 'mint', 0.2)), paint('Cream enamel', 'cream'),
       paint('Butter safety paint', 'butter'), paint('Navy fittings', 'navy'), paint('Rubber seals and hose', 'charcoal'),
       paint('Peach valve handles', 'peach'), { name: 'Brushed steel', texture: 1 }, { name: 'Warm concrete', texture: 2 },
       { name: 'Oak sleepers and storage crates', texture: 3 }, { name: 'Korean labels and equipment markings', texture: 4 },

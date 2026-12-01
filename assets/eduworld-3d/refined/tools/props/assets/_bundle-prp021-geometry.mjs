@@ -21,8 +21,11 @@ export function tube(material, points, radius = 0.02, sides = 8, smooth = 0) {
       const p0 = points[Math.max(0, i - 1)], p1 = points[i], p2 = points[i + 1], p3 = points[Math.min(points.length - 1, i + 2)];
       for (let s = 0; s < smooth; s++) {
         const t = s / smooth, t2 = t * t, t3 = t2 * t;
-        path.push([0, 1, 2].map((k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t +
-          (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+        path.push([0, 1, 2].map((k) => {
+          const value = 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t +
+            (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3);
+          return Math.max(Math.min(p1[k], p2[k]), Math.min(Math.max(p1[k], p2[k]), value));
+        }));
       }
     }
     path.push(points.at(-1));
@@ -101,8 +104,18 @@ export function rails(cx, cz, length = 2.4) {
     flat(M.steel, cx + x, 0.229, cz, 0.058, 0.009, length);
   }
 }
-export function pull(x, y, z, length = 0.13) {
-  tube(M.steel, [[x, y - length / 2, z], [x, y - length / 2, z + 0.045], [x, y + length / 2, z + 0.045], [x, y + length / 2, z]], 0.012, 6, 3);
+export function pull(x, y, z, length = 0.13, facing = '+z') {
+  const offset = facing === '-z' ? -0.045 : 0.045;
+  tube(M.steel, [[x, y - length / 2, z], [x, y - length / 2, z + offset], [x, y + length / 2, z + offset], [x, y + length / 2, z]], 0.012, 6, 3);
+}
+export function insetRoof(x, top, z, w, d) {
+  // The seams sit inside a shallow rolled lip, keeping every printed vertex within catalog height.
+  rb(M.cream, x, top - 0.062, z, w, 0.116, d, 0.025, { seg: 2 });
+  for (const side of [-1, 1]) {
+    rb(M.cream, x, top - 0.005, z + side * (d / 2 - 0.015), w, 0.01, 0.03, 0.004);
+    rb(M.cream, x + side * (w / 2 - 0.015), top - 0.005, z, 0.03, 0.01, d - 0.06, 0.004);
+  }
+  print(26, x, top - 0.0025, z, w - 0.065, d - 0.065, 'up');
 }
 export function valve(x, y, z, r = 0.07) {
   cyl(M.steel, x, y, z, 0.025, 0.1, { axis: 'z', seg: 8 });

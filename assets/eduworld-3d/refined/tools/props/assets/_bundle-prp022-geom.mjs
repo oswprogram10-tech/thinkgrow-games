@@ -4,14 +4,20 @@ import { M, CELLS } from './_bundle-prp022-look.mjs';
 export const rb = (m, x, y, z, w, h, d, r = 0.012, options = {}) =>
   roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 2, uv: 0.65, ...options });
 export const small = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.6 });
-export const cy = (m, x, y, z, r, length, axis = 'y', options = {}) =>
-  cylinder(m, x, y, z, r, length, { axis, seg: 12, res: 2, uv: 0.5, ...options });
+export function cy(m, x, y, z, r, length, axis = 'y', options = {}) {
+  const p = cylinder(m, x, y, z, r, length, { axis, seg: 12, res: 2, uv: 0.5, ...options });
+  // The kit swaps y/z for this axis; compensate for that reflection in our own parts.
+  if (axis === 'z') for (let i = 0; i < p.indices.length; i += 3) {
+    [p.indices[i + 1], p.indices[i + 2]] = [p.indices[i + 2], p.indices[i + 1]];
+  }
+  return p;
+}
 
 export function print(cell, x, y, z, w, h, facing = '+z', crop) {
   const p = decal(M.print, x, y, z, w, h, facing);
   const [u, v, tw, th] = crop || CELLS[cell];
   // Half-pixel inset keeps neighboring atlas cells out of the mipmapped plates.
-  p.uvs = p.uvs.flatMap((q, i) => [((i % 2 ? v : u) + 0.7 + q * ((i % 2 ? th : tw) - 1.4)) / 512]);
+  p.uvs = p.uvs.map((q, i) => ((i % 2 ? v : u) + 0.7 + q * ((i % 2 ? th : tw) - 1.4)) / 512);
   return p;
 }
 

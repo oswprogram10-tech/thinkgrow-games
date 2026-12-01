@@ -1,7 +1,7 @@
-import { PALETTE as P, paintTexture, metalTexture, concreteTexture, woodTexture, drawing } from '../../style.mjs';
+import { PALETTE as P, WOODS, paintTexture, metalTexture, concreteTexture, woodTexture, drawing } from '../../style.mjs';
 import { decal } from '../../kit.mjs';
 
-export const M = { floor: 0, teal: 1, ivory: 2, steel: 3, ink: 4, mint: 5, butter: 6, clay: 7, navy: 8, sage: 9, brass: 10, sky: 11, peach: 12, print: 13, wood: 14 };
+export const M = { floor: 0, teal: 1, ivory: 2, steel: 3, ink: 4, mint: 5, butter: 6, clay: 7, navy: 8, sage: 9, brass: 10, sky: 11, peach: 12, print: 13, wood: 14, sand: 15, cream: 16 };
 const hex = c => '#' + c.map(x => x.toString(16).padStart(2, '0')).join('');
 const C = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, hex(v)]));
 const linear = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -46,7 +46,7 @@ function atlasSvg() {
   tag('wash', '세척 관리', '깨끗한 자갈 보관', C.mint, C.navy, 22);
   tag('inspection', '✓ 점검 완료', '2026.12 · 설비팀', C.ivory, C.teal, 20);
   cell('washScreen', text(64, 21, '세척 관리', 17, C.ivory) + `<path d="M15 33h98v42H15Z" fill="none" stroke="${C.sky}" stroke-width="2"/><path d="M16 64h22V49h20v15h22V43h32" fill="none" stroke="${C.mint}" stroke-width="3"/><circle cx="24" cy="96" r="7" fill="${C.mint}"/>` + text(77, 100, '정상 운전', 15, C.ivory) + text(64, 120, 'AUTO  08:30', 12, C.sky), C.navy);
-  cell('runwayScreen', text(64, 20, '등화 점검', 17, C.ivory) + `<rect x="48" y="31" width="31" height="68" rx="4" fill="${C.steel}"/><path d="M63 36v59" stroke="${C.ivory}" stroke-width="3" stroke-dasharray="7 5"/>${[38, 56, 74, 92].map(y => `<circle cx="38" cy="${y}" r="3" fill="${C.butter}"/><circle cx="89" cy="${y}" r="3" fill="${C.mint}"/>`).join('')}` + text(64, 118, 'AUTO · ON', 14, C.ivory), C.navy);
+  cell('runwayScreen', text(64, 20, '등화 점검', 17, C.ivory) + `<rect x="48" y="31" width="31" height="68" rx="4" fill="${C.steel}"/><path d="M63 36v59" stroke="${C.ivory}" stroke-width="3" stroke-dasharray="7 5"/>${[38, 56, 74, 92].map(y => `<circle cx="38" cy="${y}" r="3" fill="${C.butter}"/><circle cx="89" cy="${y}" r="3" fill="${C.mint}"/>`).join('')}` + text(64, 118, 'AUTO · OK', 14, C.ivory), C.navy);
   cell('controls', text(64, 22, '자동 / 수동', 17) + `<rect x="10" y="32" width="108" height="37" rx="5" fill="${C.navy}"/><path d="M19 58h17V43h18v15h17V43h17v15h20" stroke="${C.mint}" stroke-width="3" fill="none"/>${[27, 64, 101].map((x, i) => `<circle cx="${x}" cy="89" r="9" fill="${[C.teal, C.butter, C.clay][i]}"/>`).join('')}` + text(64, 119, '설비 제어', 17));
   cell('vent', Array.from({ length: 6 }, (_, i) => `<rect x="8" y="${6 + i * 9}" width="112" height="4" rx="2" fill="${C.charcoal}"/><path d="M9 ${11 + i * 9}h110" stroke="${C.sky}" stroke-width="1"/>`).join(''), C.navy);
   cell('carton', `<path d="M0 8h128M0 55h128M64 0v64" stroke="${C.brass}" stroke-width="3"/><path d="M22 41V21m-6 6 6-7 6 7m11 14V21m-6 6 6-7 6 7" fill="none" stroke="${C.navy}" stroke-width="3"/>` + text(90, 39, '20', 24), C.sand);
@@ -78,7 +78,9 @@ export async function bundleMaterials() {
       ...['mint', 'butter', 'clay', 'navy', 'sage'].map(k => ({ name: k + ' enamel', texture: 2, color: tint(P[k]) })),
       { name: 'Brass contact metal', texture: 3, color: tint(P.brass, P.steel) },
       ...['sky', 'peach'].map(k => ({ name: k + ' enamel', texture: 2, color: tint(P[k]) })),
-      { name: 'Korean facility print atlas', texture: 4 }, { name: 'Oak storage crates', texture: 5 },
+      { name: 'Korean facility print atlas', texture: 4 }, { name: 'Ochre oak storage crates', texture: 5, color: tint(P.brass, WOODS.oak.base) },
+      { name: 'Sand painted masonry', texture: 2, color: tint(P.sand) },
+      { name: 'Cream enamel', texture: 2, color: tint(P.cream) },
     ],
     textures: [
       await concreteTexture(P.sand, { size: 128, joint: 0, seed: 2020 }),
