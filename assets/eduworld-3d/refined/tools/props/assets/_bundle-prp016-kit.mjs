@@ -4,14 +4,17 @@ import { PALETTE as P, WOODS, paintTexture, metalTexture, concreteTexture, drawi
 // One material family and the same six deterministic textures for all six facilities.
 export const M = { base: 0, cream: 1, teal: 2, steel: 3, navy: 4, butter: 5, mint: 6, clay: 7, ivory: 8, rubber: 9, sky: 10, wood: 11, print: 12 };
 export const hex = c => '#' + c.map(n => n.toString(16).padStart(2, '0')).join('');
-const tint = (c, base = P.ivory) => [...c.map((v, i) => Math.min(1, v / base[i])), 1];
+const tint = (c, base = P.ivory) => [...c.map((v, i) => Math.min(1, (v / base[i]) ** 2.2)), 1];
 
 export function soft(m, x, y, z, w, h, d, r = .012, opts = {}) {
   return roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 10, uv: .75, ...opts });
 }
 export function slab(m, x, y, z, w, h, d) { return box(m, x, y, z, w, h, d, { uv: .65 }); }
 export function cyl(m, x, y, z, r, length, opts = {}) {
-  return cylinder(m, x, y, z, r, length, { seg: 16, res: 10, uv: .6, ...opts });
+  const part = cylinder(m, x, y, z, r, length, { seg: 16, res: 10, uv: .6, ...opts });
+  // The kit reflects y into z for this axis; restore outward triangle winding locally.
+  if (opts.axis === 'z') for (let i = 0; i < part.indices.length; i += 3) [part.indices[i + 1], part.indices[i + 2]] = [part.indices[i + 2], part.indices[i + 1]];
+  return part;
 }
 export function rod(m, a, b, radius = .02, seg = 10) {
   const v = b.map((n, k) => n - a[k]), length = Math.hypot(...v);
@@ -141,7 +144,7 @@ async function atlas() {
 }
 export async function surfaces() {
   const materials = [
-    { name: 'Warm cast concrete', texture: 2, color: tint(P.sand) },
+    { name: 'Warm cast concrete', texture: 2 },
     { name: 'Cream enamel', texture: 0, color: tint(P.cream) },
     { name: 'Teal powder coat', texture: 1 },
     { name: 'Brushed fittings', texture: 3 },
@@ -155,5 +158,5 @@ export async function surfaces() {
     { name: 'Oak packing crate', texture: 0, color: tint(WOODS.oak.base) },
     { name: 'Korean labels and instrument faces', texture: 5 },
   ];
-  return { materials, textures: [await paintTexture(P.ivory, { seed: 160, size: 128, chips: .992, under: P.sand }), await paintTexture(P.teal, { seed: 161, size: 128, chips: .992, under: P.sky }), await concreteTexture(P.ivory, { seed: 162, size: 128 }), await metalTexture(P.steel, { seed: 163, size: 128 }), await paintTexture(P.navy, { seed: 164, size: 128, chips: .998, under: P.teal }), await atlas()], bake: { far: .34, strength: .42 } };
+  return { materials, textures: [await paintTexture(P.ivory, { seed: 160, size: 128, chips: .992, under: P.sand }), await paintTexture(P.teal, { seed: 161, size: 128, chips: .992, under: P.sky }), await concreteTexture(P.sand, { seed: 162, size: 128 }), await metalTexture(P.steel, { seed: 163, size: 128 }), await paintTexture(P.navy, { seed: 164, size: 128, chips: .998, under: P.teal }), await atlas()], bake: { far: .20, strength: .28 } };
 }

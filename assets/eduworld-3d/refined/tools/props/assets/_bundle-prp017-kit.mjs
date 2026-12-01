@@ -9,7 +9,10 @@ export const M = {
   graphic: 13, seam: 14,
 };
 const hex = (name) => '#' + P[name].map((v) => v.toString(16).padStart(2, '0')).join('');
-const tint = (name) => [...P[name].map((v, i) => Math.min(1, v / P.white[i])), 1];
+// glTF factors are linear, while the supplied palette and texture pixels are
+// sRGB. Preserve the actual palette instead of brightening every painted part.
+const linear = (v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+const tint = (name) => [...P[name].map((v, i) => Math.min(1, linear(v / 255) / linear(P.white[i] / 255))), 1];
 export const materials = [
   { name: 'Warm sand apron concrete', texture: 0 },
   ...['cream', 'teal', 'navy', 'mint', 'butter'].map((name) => ({ name: `${name} powder coat`, texture: 1, color: tint(name) })),
@@ -67,10 +70,10 @@ async function graphics() {
     `<text x="27" y="44" font-size="24" fill="${hex('navy')}">220 V</text><text x="28" y="65" font-size="16" fill="${hex('navy')}">60 Hz</text>` +
     `<circle cx="183" cy="43" r="22" fill="${hex('ivory')}"/><path d="M183 43 l12 -12" stroke="${hex('navy')}" stroke-width="4"/>` +
     `<circle cx="36" cy="100" r="9" fill="${hex('mint')}"/><circle cx="69" cy="100" r="9" fill="${hex('butter')}"/><circle cx="184" cy="100" r="13" fill="${hex('clay')}"/>`, 'teal');
-  const fan = cell(5, `<circle cx="128" cy="64" r="60" fill="${hex('navy')}"/>` +
+  const fan = cell(5, `<g transform="translate(128 64) scale(2 1) translate(-128 -64)"><circle cx="128" cy="64" r="60" fill="${hex('navy')}"/>` +
     Array.from({ length: 12 }, (_, i) => `<path d="M133 60 Q185 14 177 52 Q165 76 137 70 Z" transform="rotate(${i * 30} 128 64)" fill="${hex('teal')}"/>`).join('') +
     `<circle cx="128" cy="64" r="12" fill="${hex('steel')}"/>` +
-    [27, 42, 57].map((r) => `<circle cx="128" cy="64" r="${r}" fill="none" stroke="${hex('steel')}" stroke-width="2"/>`).join(''), 'teal');
+    [27, 42, 57].map((r) => `<circle cx="128" cy="64" r="${r}" fill="none" stroke="${hex('steel')}" stroke-width="2"/>`).join('') + '</g>', 'teal');
   const checker = cell(6, `<rect x="5" y="5" width="246" height="118" rx="5" fill="${hex('teal')}"/>` +
     Array.from({ length: 6 }, (_, y) => Array.from({ length: 12 }, (_, x) => `<path d="M${x * 23 - 7} ${y * 23 + 4} l8 6 M${x * 23 + 4} ${y * 23 + 16} l8 -6" stroke="${hex('steel')}" stroke-width="2"/>`).join('')).join(''), 'teal');
   const radar = cell(7, `<rect x="4" y="4" width="248" height="120" rx="8" fill="${hex('navy')}"/>` +

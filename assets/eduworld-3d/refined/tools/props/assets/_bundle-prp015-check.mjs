@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve, basename } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const SCRATCH = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -86,16 +88,22 @@ if (mode === 'components') {
   console.log(`${RUN}/cmp.png`);
 } else {
   let bad = false;
+  let sharedImages;
   for (const r of rows) {
     const { buf, json: j } = glb(resolve(ROOT, basename(r.path)));
     const bs = bounds(j), points = j.meshes.reduce((s,m) => s+m.primitives.reduce((n,p)=>n+j.accessors[p.attributes.POSITION].count,0),0);
     const min = [0,1,2].map(k=>Math.min(...bs.map(b=>b.min[k]))), max = [0,1,2].map(k=>Math.max(...bs.map(b=>b.max[k])));
     const got = [max[0]-min[0],max[2]-min[2],max[1]-min[1]], expected=[r.w,r.d,r.h];
     const sizeOK = got.every((v,i)=>Math.abs(v-expected[i])<0.00001) && Math.abs(min[1])<0.00001 && Math.abs(max[0]+min[0])<0.00001 && Math.abs(max[2]+min[2])<0.00001;
-    const textureCount = j.textures?.length || 0;
-    const pass = points<=10000 && buf.length<=450000 && textureCount<=6 && sizeOK;
+    const textureCount = j.textures?.length || 0, bin=28+buf.readUInt32LE(12);
+    const imageData=(j.images||[]).map(image=>{const v=j.bufferViews[image.bufferView];return buf.subarray(bin+(v.byteOffset||0),bin+(v.byteOffset||0)+v.byteLength);});
+    const hashes=imageData.map(data=>createHash('sha256').update(data).digest('hex'));
+    const imageSizes=await Promise.all(imageData.map(async data=>{const m=await sharp(data).metadata();return [m.width,m.height];}));
+    if(!sharedImages)sharedImages=hashes;
+    const texturesReused=JSON.stringify(hashes)===JSON.stringify(sharedImages);
+    const pass = points<=10000 && buf.length<=450000 && textureCount<=6 && sizeOK && texturesReused && imageSizes.every(([w,h])=>w<=512&&h<=512);
     bad ||= !pass;
-    console.log(JSON.stringify({ short:r.short, name:r.name, KB:+(buf.length/1024).toFixed(2),bytes:buf.length,points,textures:textureCount,size:got.map(v=>+v.toFixed(5)),floor:min[1],pass }));
+    console.log(JSON.stringify({ short:r.short, name:r.name, KB:+(buf.length/1024).toFixed(2),bytes:buf.length,points,textures:textureCount,texturesReused,imageSizes,size:got.map(v=>+v.toFixed(5)),floor:min[1],pass }));
   }
   if(bad) process.exit(1);
 }
