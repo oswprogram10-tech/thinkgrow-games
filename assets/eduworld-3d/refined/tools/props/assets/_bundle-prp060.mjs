@@ -82,7 +82,7 @@ function cabinet(row) {
   const fz = D / 2 - .018;
 
   // Closed carcass, full-height end panels, and a shallow rear service back.
-  box(M.case, 0, H / 2, -D / 2 + .019, W - .035, H - .025, .036, .009, .20);
+  box(M.wood, 0, H / 2, -D / 2 + .019, W - .035, H - .025, .036, .009, .20);
   for (const sx of [-1, 1]) {
     box(M.wood, sx * (W / 2 - .018), H / 2, 0, .036, H, D, .009, .22);
     box(M.case, sx * (W / 2 - .042), H / 2, fz - .015, .014, H - .03, .035, .004, .12);
@@ -157,11 +157,11 @@ function umbrellaStand(row) {
   const innerW = W - 2 * wall;
   for (let i = 1; i < slots; i++) {
     const x = -innerW / 2 + innerW * i / slots;
-    box(M.accent, x, .085 + (H - .17) / 2, 0, .018, H - .17, innerD, .004, .10);
+    box(M.case, x, .085 + (H - .17) / 2, 0, .018, H - .17, innerD, .004, .10);
     box(M.case, x, topY - .022, 0, .026, .010, .10, .004, .04);
   }
   // Recessed removable drip tray, drain holes, and small rubber feet.
-  box(M.accent, 0, .076, .02, W - .075, .010, D - .085, .006, .08);
+  box(M.metal, 0, .076, .02, W - .075, .010, D - .085, .006, .08);
   box(M.dark, 0, .082, .02, W - .105, .002, D - .115, .001, .04);
   const drains = Math.max(3, slots + 1);
   for (let i = 0; i < drains; i++) {
@@ -218,8 +218,8 @@ export default async function make(row) {
   return {
     materials: [
       { name: isCabinet ? 'Pastel enamel doors' : 'Warm birch wood', texture: 0, ...(isCabinet ? {} : {}) },
-      { name: 'Ivory cabinet interior and trim', texture: 1 },
-      { name: 'Birch edge trim', texture: 2 },
+      { name: 'Light warm-tan wood trim', texture: 1 },
+      { name: 'Original warm-tan wood panels', texture: 2 },
       { name: 'Brushed steel fittings', texture: 3 },
       { name: 'Rubber feet', color: rgba(P.charcoal) },
       { name: 'Korean care labels', texture: 4 },
@@ -232,14 +232,14 @@ export default async function make(row) {
     ],
     textures: isCabinet ? [
       await paintTexture(face, { size: 128, seed: 600 + variant, chips: .998, under: P.sand }),
-      await paintTexture(P.ivory, { size: 128, seed: 610, chips: .999, under: P.sand }),
-      await woodTexture('birch', { size: 128, seed: 620, marks: true }),
+      await woodTexture({ base: [214, 200, 170], grain: .025 }, { size: 128, seed: 610, marks: true }),
+      await woodTexture({ base: [161, 116, 70], grain: .035 }, { size: 128, seed: 620, marks: true }),
       await metalTexture(P.steel, { size: 64, seed: 630 }),
       await printAtlas(),
     ] : [
       await paintTexture(accent, { size: 128, seed: 600 + variant, chips: .999, under: P.sand }),
-      await paintTexture(P.cream, { size: 128, seed: 610, chips: .999, under: P.sand }),
-      await woodTexture('birch', { size: 128, seed: 620, marks: true }),
+      await woodTexture({ base: [214, 200, 170], grain: .025 }, { size: 128, seed: 610, marks: true }),
+      await woodTexture({ base: [161, 116, 70], grain: .035 }, { size: 128, seed: 620, marks: true }),
       await metalTexture(P.steel, { size: 64, seed: 630 }),
       await printAtlas(),
     ],
