@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-propeller-airplane-001-v1": {
+  "file": "ew3d-v96-propeller-airplane-001-v1.glb",
+  "refines": "96562d4db04d303aae5cdf34836fff7dab558de65cd314452cce9b5196f4fd4f",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/079-propeller-airplane/ew3d-v96-propeller-airplane-001-v1.glb"
+ }
+}
