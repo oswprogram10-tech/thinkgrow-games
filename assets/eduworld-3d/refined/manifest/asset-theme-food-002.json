@@ -1,0 +1,8 @@
+{
+ "model:ew3d-theme-food-002": {
+  "file": "ew3d-theme-food-002-v1.glb",
+  "refines": "2ec4d71b9b7b1946f0653cc05d262c32776bc60cf229551486cfd54e89c2455c",
+  "role": "prop",
+  "path": "assets/library/theme-props/ew3d-theme-food-002-v1.glb"
+ }
+}

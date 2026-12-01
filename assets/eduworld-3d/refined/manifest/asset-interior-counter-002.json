@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-counter-002": {
+  "file": "ew3d-interior-counter-002-v1.glb",
+  "refines": "a811a3280e078c63240ecafdf9e8c44761261d7074e6354c273e30cb462e4236",
+  "role": "prop",
+  "path": "assets/library/interior-props/ew3d-interior-counter-002-v1.glb"
+ }
+}

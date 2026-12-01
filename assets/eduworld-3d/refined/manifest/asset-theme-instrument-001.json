@@ -1,0 +1,8 @@
+{
+ "model:ew3d-theme-instrument-001": {
+  "file": "ew3d-theme-instrument-001-v1.glb",
+  "refines": "82952db37116f98296718a642895ad09b1f98c279ffe5d67650e36855acf9d4c",
+  "role": "prop",
+  "path": "assets/library/theme-props/ew3d-theme-instrument-001-v1.glb"
+ }
+}

@@ -28,7 +28,7 @@ function link(mat, a, b, radius, seg = 8) {
 }
 
 // A softly rounded wire hoop, with its plane in XY (axis z) or XZ (axis y).
-function torus(mat, x, y, z, major, tube, axis = 'z', around = 32, section = 8) {
+function torus(mat, x, y, z, major, tube, axis = 'z', around = 32, section = 8, verticalScale = 1) {
   const positions = [], normals = [], uvs = [], indices = [];
   for (let i = 0; i <= around; i++) {
     const a = i / around * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
@@ -38,8 +38,9 @@ function torus(mat, x, y, z, major, tube, axis = 'z', around = 32, section = 8) 
         positions.push(x + rr * ca, y + rr * sa, z + tube * st);
         normals.push(ct * ca, ct * sa, st);
       } else {
-        positions.push(x + rr * ca, y + tube * st, z - rr * sa);
-        normals.push(ct * ca, st, -ct * sa);
+        positions.push(x + rr * ca, y + tube * verticalScale * st, z - rr * sa);
+        const ny = st / verticalScale, len = Math.hypot(ct, ny);
+        normals.push(ct * ca / len, ny / len, -ct * sa / len);
       }
       uvs.push(i / around, j / section);
     }
@@ -93,22 +94,55 @@ function screwsOnTop(mat, x, y, z, radius = 0.008) {
   link(M.steel, [x - radius * 0.48, y + 0.0018, z], [x + radius * 0.48, y + 0.0018, z], 0.00075, 6);
 }
 
+function flatDisc(mat, x, y, z, radius, height, segments = 48) {
+  const positions = [], normals = [], uvs = [], indices = [], bottom = y - height / 2, top = y + height / 2;
+  const addFace = (yy, up) => {
+    const base = positions.length / 3;
+    positions.push(x, yy, z); normals.push(0, up ? 1 : -1, 0); uvs.push(0.5, 0.5);
+    for (let i = 0; i < segments; i++) {
+      const a = i / segments * Math.PI * 2, px = Math.cos(a), pz = Math.sin(a);
+      positions.push(x + radius * px, yy, z + radius * pz); normals.push(0, up ? 1 : -1, 0); uvs.push(0.5 + px * 0.5, 0.5 + pz * 0.5);
+    }
+    for (let i = 0; i < segments; i++) {
+      const cur = base + 1 + i, next = base + 1 + (i + 1) % segments;
+      indices.push(base, ...(up ? [next, cur] : [cur, next]));
+    }
+  };
+  addFace(top, true); addFace(bottom, false);
+  const sideBase = positions.length / 3;
+  for (let i = 0; i < segments; i++) {
+    const a0 = i / segments * Math.PI * 2, a1 = (i + 1) / segments * Math.PI * 2;
+    const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+    for (const [px, py, pz, nx, nz] of [
+      [c0, bottom, s0, c0, s0], [c0, top, s0, c0, s0],
+      [c1, top, s1, c1, s1], [c1, bottom, s1, c1, s1],
+    ]) {
+      positions.push(x + radius * px, py, z + radius * pz); normals.push(nx, 0, nz); uvs.push(i / segments, (py - bottom) / height);
+    }
+    const b = sideBase + i * 4;
+    indices.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  allParts().push({ material: mat, positions, normals, uvs, indices,
+    box: { min: [x - radius, bottom, z - radius], max: [x + radius, top, z + radius] } });
+}
+
 function placementRound() {
   // The original is a low, round pale mint-white disc, not a square plate. Keep the
   // broad teal rim visibly thick and leave the target centre open and light.
-  cyl(M.blueGrey, 0, 0.0125, 0, 0.420, 0.025, 'y', { seg: 40, bevel: 0.003, res: 0.02 });
-  torus(M.teal, 0, 0.031, 0, 0.372, 0.013, 'y', 48, 8);
+  flatDisc(M.blueGrey, 0, 0.0125, 0, 0.420, 0.025, 48);
+  torus(M.teal, 0, 0.031, 0, 0.370, 0.015, 'y', 48, 8, 0.8666667);
   // Alignment marks, fixing screws, an edge index and short printed instructions.
   for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4, r0 = 0.333, r1 = 0.354;
+    const a = i * Math.PI / 4, r0 = 0.329, r1 = 0.350;
     link(M.steel, [r0 * Math.cos(a), 0.0258, r0 * Math.sin(a)], [r1 * Math.cos(a), 0.0258, r1 * Math.sin(a)], 0.0021, 6);
   }
-  for (const x of [-0.36, 0.36]) for (const z of [-0.36, 0.36]) screwsOnTop(M.steel, x, 0.0255, z, 0.009);
+  for (const [x, z] of [[-0.39, 0], [0.39, 0], [0, -0.39], [0, 0.39]]) screwsOnTop(M.steel, x, 0.0255, z, 0.009);
   // A subtle teal crosshair stays inside the original open target; no dark centre patch.
   link(M.teal, [-0.056, 0.0258, 0], [-0.020, 0.0258, 0], 0.0015, 6);
   link(M.teal, [0.020, 0.0258, 0], [0.056, 0.0258, 0], 0.0015, 6);
   link(M.teal, [0, 0.0258, -0.056], [0, 0.0258, -0.020], 0.0015, 6);
   link(M.teal, [0, 0.0258, 0.020], [0, 0.0258, 0.056], 0.0015, 6);
+  cyl(M.teal, 0, 0.0258, 0, 0.006, 0.001, 'y', { seg: 8, res: 0.01 });
 }
 
 function placementSort() {
@@ -153,15 +187,7 @@ function magnifyingGlass() {
   rb(M.wood, 0, 0.145, 0, 0.055, 0.29, 0.055, 0.011, { seg: 2, res: 0.12 });
   for (const y of [0.054, 0.073, 0.092]) rb(M.gold, 0, y, 0.0269, 0.045, 0.0022, 0.0012, 0.0005);
   torus(M.gold, 0, 0.45, 0, 0.160, 0.0215, 'z', 40, 10);
-  // The source reads as open/clear. Use an almost-white blue lens instead of a grey fill.
-  cyl(M.glass, 0, 0.45, 0, 0.138, 0.0016, 'z', { seg: 40, res: 0.01 });
-  torus(M.steel, 0, 0.45, 0.0020, 0.132, 0.0011, 'z', 40, 6);
-  link(M.ivory, [-0.072, 0.520, 0.0024], [-0.028, 0.559, 0.0024], 0.0017, 6);
-  link(M.ivory, [-0.060, 0.532, 0.0024], [-0.040, 0.552, 0.0024], 0.0010, 6);
-  for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4, r0 = 0.137, r1 = 0.149;
-    link(M.ivory, [r0 * Math.cos(a), 0.45 + r0 * Math.sin(a), 0.0021], [r1 * Math.cos(a), 0.45 + r1 * Math.sin(a), 0.0021], 0.0012, 6);
-  }
+  // Leave the aperture genuinely open, as on the source tool, so it reads as clear glass.
   // A soft wood neck, two ferrule bands, four rivets and a tiny use label.
   rb(M.wood, 0, 0.286, 0, 0.052, 0.027, 0.050, 0.008);
   for (const z of [-0.014, 0.014]) cyl(M.gold, 0, 0.294, z, 0.004, 0.005, 'z', { seg: 8, res: 0.01 });
@@ -290,5 +316,5 @@ export default async function make(row) {
     { name: 'Shared mission labels', color: [1, 1, 1, 1], texture: 0 },
     { name: 'Clear pale magnifier lens', color: [0.96, 0.985, 0.98, 1] },
   ];
-  return { materials, textures: [await labelAtlas()] };
+  return { materials, textures: [await labelAtlas()], bake: row.short === 'mission-placementslot-001' ? { strength: 0.06 } : {} };
 }

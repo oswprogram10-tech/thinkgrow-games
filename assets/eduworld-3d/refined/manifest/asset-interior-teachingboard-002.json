@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-teachingboard-002": {
+  "file": "ew3d-interior-teachingboard-002-v1.glb",
+  "refines": "f29081dab73a74a3b46d6d08fe5dff97563715eb2d8f1283d0925204beb79b83",
+  "role": "prop",
+  "path": "assets/library/interior-props/ew3d-interior-teachingboard-002-v1.glb"
+ }
+}
