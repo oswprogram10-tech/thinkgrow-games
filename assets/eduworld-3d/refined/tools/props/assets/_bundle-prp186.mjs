@@ -85,6 +85,12 @@ function scooter(row, look) {
   rod(M.frame, [-0.24, 0.89599, z(-0.43)], [0.24, 0.89599, z(-0.43)], 0.023, 10);
   rb(M.steel, 0, 0.873, z(-0.423), 0.12, 0.025, 0.08, 0.008);
   sticker(0, 0, 0.887, z(-0.408), 0.095, 0.054, 'up');
+  // Two tactile controls and a brake cable make the tiller read as a usable mobility aid.
+  for (const side of [-1, 1]) {
+    cy(M.ivory, side * 0.165, 0.914, z(-0.43), 0.014, 0.014, 'x', { seg: 8, bevel: 0.002 });
+    cy(M.frame, side * 0.19, 0.904, z(-0.431), 0.009, 0.012, 'x', { seg: 6, bevel: 0 });
+  }
+  rod(M.frame, [0.19, 0.89, z(-0.43)], [0.19, 0.63, z(-0.40)], 0.004, 4);
   for (const side of [-1, 1]) {
     rod(M.steel, [side * 0.105, 0.871, z(-0.405)], [side * 0.205, 0.871, z(-0.405)], 0.007, 6);
     // Moulded non-slip ribs are body-coloured, so the deck stays visibly pastel.
@@ -171,6 +177,7 @@ function wheelchair(row, look) {
     rb(M.steel, side * 0.279, 0.434, z(-0.005), 0.022, 0.026, 0.065, 0.005);
     rod(M.frame, [side * 0.279, 0.441, z(-0.008)], [side * 0.279, 0.491, z(-0.055)], 0.006, 6);
     cy(M.steel, side * 0.252, 0.397, z(0.07), 0.017, 0.015, 'x', { seg: 6, bevel: 0 });
+    cy(M.ivory, side * 0.252, 0.456, z(-0.14), 0.008, 0.006, 'x', { seg: 6, bevel: 0 });
   }
   rod(M.steel, [-0.22, 0.39, z(-0.11)], [0.22, 0.28, z(0.16)], 0.012, 6);
   rod(M.steel, [0.22, 0.39, z(-0.11)], [-0.22, 0.28, z(0.16)], 0.012, 6);

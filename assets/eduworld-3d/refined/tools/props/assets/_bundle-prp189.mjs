@@ -44,7 +44,7 @@ function atlasUV(tile, u, v) {
 function flat(material, tile, x, y, z, w, h, facing = '+z') {
   const p = decal(material, x, y, z, w, h, facing);
   p.uvs = [0, 1, 1, 1, 1, 0, 0, 0].flatMap((_, i, a) => i % 2 ? [] : atlasUV(tile, a[i], a[i + 1]));
-  return p;
+  return updateBox(p);
 }
 
 function surfaceAt(part, a, b, facing) {
@@ -71,17 +71,45 @@ function surfaceAt(part, a, b, facing) {
 
 function patch(material, tile, part, x, y, w, h, facing = '+z', n = 3) {
   const p = { material, positions: [], normals: [], uvs: [], indices: [], decal: true };
-  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-    const a = x + (i / n - 0.5) * w, b = y + (j / n - 0.5) * h;
-    const hit = surfaceAt(part, a, b, facing), offset = facing === '-z' ? -0.0011 : 0.0011;
-    p.positions.push(...(facing === 'up' ? [a, hit.at + offset, b] : [a, b, hit.at + offset]));
-    p.normals.push(...hit.normal);
-    p.uvs.push(...atlasUV(tile, facing === '-z' ? 1 - i / n : i / n, facing === 'up' ? j / n : 1 - j / n));
+  const axis = facing === 'up' ? 1 : 2, axes = axis === 1 ? [0, 2] : [0, 1], sign = facing === '-z' ? -1 : 1;
+  const welded = new Map();
+  const clip = (polygon, coordinate, edge, keepGreater) => {
+    const out = [];
+    for (let i = 0; i < polygon.length; i++) {
+      const a = polygon[i], b = polygon[(i + 1) % polygon.length];
+      const inside = v => keepGreater ? v.p[coordinate] >= edge : v.p[coordinate] <= edge;
+      if (inside(a)) out.push(a);
+      if (inside(a) !== inside(b)) {
+        const t = (edge - a.p[coordinate]) / (b.p[coordinate] - a.p[coordinate]);
+        out.push({ p: a.p.map((v, k) => v + (b.p[k] - v) * t), n: a.n.map((v, k) => v + (b.n[k] - v) * t) });
+      }
+    }
+    return out;
+  };
+  // Clip against actual triangles, so a sewn pattern never bridges open space beside a limb.
+  for (let i = 0; i < part.indices.length; i += 3) {
+    let polygon = part.indices.slice(i, i + 3).map(j => ({ p: part.positions.slice(j * 3, j * 3 + 3), n: part.normals.slice(j * 3, j * 3 + 3) }));
+    const a = polygon[1].p.map((v, k) => v - polygon[0].p[k]), b = polygon[2].p.map((v, k) => v - polygon[0].p[k]);
+    const cross = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    if (cross[axis] * sign <= 1e-10) continue;
+    for (const [coordinate, edge, greater] of [[axes[0], x - w / 2, true], [axes[0], x + w / 2, false], [axes[1], y - h / 2, true], [axes[1], y + h / 2, false]]) {
+      if (!polygon.length) break;
+      polygon = clip(polygon, coordinate, edge, greater);
+    }
+    if (polygon.length < 3) continue;
+    const ids = polygon.map(v => {
+      const pos = [...v.p]; pos[axis] += sign * 0.0011;
+      const normLength = Math.hypot(...v.n) || 1, normal = v.n.map(k => k / normLength);
+      const u = (v.p[axes[0]] - x) / w + 0.5, vv = (v.p[axes[1]] - y) / h + 0.5;
+      const uv = atlasUV(tile, facing === '-z' ? 1 - u : u, facing === 'up' ? vv : 1 - vv);
+      const key = [...pos, ...normal, ...uv].map(k => k.toFixed(6)).join(',');
+      let index = welded.get(key);
+      if (index === undefined) { index = p.positions.length / 3; welded.set(key, index); p.positions.push(...pos); p.normals.push(...normal); p.uvs.push(...uv); }
+      return index;
+    });
+    for (let j = 1; j < ids.length - 1; j++) p.indices.push(ids[0], ids[j], ids[j + 1]);
   }
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const k = j * (n + 1) + i, a = [k, k + 1, k + n + 2, k + n + 1];
-    p.indices.push(...(facing === '+z' ? [a[0], a[1], a[2], a[0], a[2], a[3]] : [a[0], a[2], a[1], a[0], a[3], a[2]]));
-  }
+  if (!p.positions.length) return null;
   updateBox(p); allParts().push(p); return p;
 }
 
@@ -102,6 +130,20 @@ function ring(material, cx, cy, cz, rx, rz, band = 0.0018) {
     p.normals.push(0, 1, 0); p.uvs.push(i / 24, d ? 1 : 0);
   }
   for (let i = 0; i < 24; i++) { const k = i * 2; p.indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  updateBox(p); allParts().push(p);
+}
+
+function shoeBand(material, shoe) {
+  const c = mid(shoe), s = size(shoe), p = { material, positions: [], normals: [], uvs: [], indices: [] };
+  // The source soles are ellipsoids, not rectangular blocks. Match their twelve-sided section.
+  for (const fraction of [0.22, 0.32]) for (let i = 0; i <= 12; i++) {
+    const a = i * Math.PI / 6, radius = 0.618034 + (fraction - 0.095492) / 0.25 * 0.381966;
+    p.positions.push(c[0] + (s[0] * 0.5 * radius + 0.0007) * Math.cos(a), s[1] * fraction,
+      c[2] + (s[2] * 0.5 * radius + 0.0007) * Math.sin(a));
+    const nx = Math.cos(a) / s[0], nz = Math.sin(a) / s[2], d = Math.hypot(nx, nz);
+    p.normals.push(nx / d, 0, nz / d); p.uvs.push(i / 12, fraction);
+  }
+  for (let i = 0; i < 12; i++) p.indices.push(i, i + 13, i + 1, i + 1, i + 13, i + 14);
   updateBox(p); allParts().push(p);
 }
 
@@ -136,9 +178,17 @@ export default async function make(row) {
 
   // Collar, stitched opening, sewn hem and shoulder seams follow the original torso surface.
   patch(uniformPrint, 0, torso, tc[0], torso.box.max[1] - 0.048, ts[0] * 0.46, 0.105);
+  for (const side of [-1, 1]) {
+    const x = tc[0] + side * 0.052, y = torso.box.max[1] - 0.038;
+    const z = surfaceAt(torso, x, y, '+z').at + 0.003;
+    const lapel = roundedBox(cloth, x, y, z, 0.054, 0.078, 0.009, 0.004, rough);
+    transform(lapel, { rotZ: side * 25, about: [x, y, z] });
+  }
   patch(uniformPrint, 2, torso, tc[0] + 0.012, tc[1] - 0.023, 0.024, ts[1] * 0.58);
   for (const face of ['+z', '-z']) patch(uniformPrint, 3, torso, tc[0], torso.box.min[1] + 0.032, ts[0] * 0.78, 0.026, face, 2);
   patch(uniformPrint, 13, torso, tc[0], tc[1] + 0.02, 0.034, ts[1] * 0.74, '-z', 2);
+  patch(uniformPrint, 3, torso, tc[0], torso.box.max[1] - 0.11, ts[0] * 0.77, 0.018, '-z', 2);
+  if (!pet) patch(uniformPrint, 1, torso, tc[0] + ts[0] * 0.25, tc[1] + 0.04, 0.076, 0.092, '+z', 2);
   for (let i = 0; i < 3; i++) {
     const y = torso.box.max[1] - 0.14 - i * 0.082, x = tc[0] + 0.012, z = surfaceAt(torso, x, y, '+z').at;
     cylinder(ivory, x, y, z + 0.003, 0.0043, 0.0035, { axis: 'z', seg: 6, res: 10 });
@@ -174,12 +224,12 @@ export default async function make(row) {
     const shoe = cs.find(p => p.box.min[1] === 0 && x > p.box.min[0] && x < p.box.max[0]);
     const c = mid(shoe), s = size(shoe), print = atlas(shoe.color, 'Embossed shoe stitching');
     patch(print, 14, shoe, c[0], c[2] + s[2] * 0.12, s[0] * 0.7, s[2] * 0.56, 'up', 3);
-    roundedBox(sole, c[0], 0.019, c[2], s[0] * 0.9, 0.021, s[2] * 0.91, 0.008, rough);
+    shoeBand(sole, shoe);
     for (let i = 0; i < 2; i++) {
       const lz = z + 0.012 + i * 0.024, y = surfaceAt(shoe, x, lz, 'up').at + 0.002;
       bar(steel, [x - 0.026, y, lz], [x + 0.026, y, lz + 0.005], 0.0021);
     }
-    box(sole, x, 0.096, shoe.box.min[2] + 0.016, 0.026, 0.035, 0.012);
+    patch(print, 13, shoe, x, s[1] * 0.69, 0.023, 0.026, '-z', 2);
   }
 
   // Keep faces friendly and the original glasses open: only add tiny eye glints.
@@ -207,6 +257,7 @@ export default async function make(row) {
     const basketIndex = active ? 51 : 48, basket = cs[basketIndex], c = mid(basket), s = size(basket);
     const wood = mat('Original warm tan basket', basket.color, 1), woven = atlas(basket.color, 'Woven basket — original warm tan');
     for (const face of ['+z', '-z']) flat(woven, 10, c[0], c[1], basket.box[face === '+z' ? 'max' : 'min'][2] + (face === '+z' ? 0.0012 : -0.0012), s[0] * 0.91, s[1] * 0.82, face);
+    for (const side of [-1, 1]) flat(woven, 10, c[0] + side * (s[0] / 2 + 0.0008), c[1], c[2], s[2] * 0.84, s[1] * 0.82, side > 0 ? '+x' : '-x');
     for (const sz of [-1, 1]) roundedBox(wood, c[0], basket.box.max[1] - 0.006, c[2] + sz * (s[2] / 2 - 0.008), s[0] * 0.99, 0.017, 0.017, 0.006, rough);
     for (const sx of [-1, 1]) roundedBox(wood, c[0] + sx * (s[0] / 2 - 0.009), basket.box.max[1] - 0.006, c[2], 0.017, 0.017, s[2] * 0.96, 0.006, rough);
     const containers = cs.slice(active ? 54 : 51, active ? 58 : 54);
@@ -246,6 +297,7 @@ export default async function make(row) {
     const bag = cs[active ? 62 : 57], c = mid(bag), s = size(bag);
     const bagPrint = atlas(bag.color, 'Original tan walk pouch — edge stitching');
     flat(bagPrint, 15, c[0], c[1], bag.box.max[2] + 0.0013, s[0] * 0.94, s[1] * 0.95);
+    flat(bagPrint, 13, bag.box.max[0] + 0.0008, c[1], c[2], s[2] * 0.75, s[1] * 0.9, '+x');
     cylinder(steel, c[0], c[1] + s[1] * 0.21, bag.box.max[2] + 0.0024, 0.005, 0.003, { axis: 'z', seg: 8, res: 10 });
     // A folded bag peeks out of the existing pouch; the leash and its open clip are retained.
     box(ivory, c[0] - 0.025, bag.box.max[1] + 0.005, c[2], 0.033, 0.022, 0.008);

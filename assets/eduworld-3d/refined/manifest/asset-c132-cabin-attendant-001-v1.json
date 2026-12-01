@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-cabin-attendant-001-v1": {
+  "file": "ew3d-c132-cabin-attendant-001-v1.glb",
+  "refines": "af8ef5631b1391540389db923748afcdf917dec22737207ca960dd8b6d9e6b68",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/118-cabin-attendant/ew3d-c132-cabin-attendant-001-v1.glb"
+ }
+}

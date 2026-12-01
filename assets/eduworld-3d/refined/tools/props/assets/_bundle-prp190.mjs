@@ -39,7 +39,7 @@ const ORIGINAL = {
 };
 
 const M = { SKIN: 0, CLOTH: 1, DARK: 2, HAIR: 3, PALE: 4, METAL: 5, BAG: 6, PRODUCE: 7, PRODUCE2: 8,
-  CLOTHSEAM: 9, DARKSEAM: 10, PRINT: 11 };
+  CLOTHSEAM: 9, DARKSEAM: 10, PRINT: 11, BAGSEAM: 12 };
 const lin = x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4;
 const tint = rgb => [...rgb.map((v, i) => v / lin(PALETTE.white[i] / 255)), 1];
 const neutral = [1, 1, 1, 1];
@@ -57,8 +57,8 @@ function beam(mat, a, b, w, d = w, r = .01) {
     move: a.map((q, i) => (q + b[i]) / 2),
   });
 }
-function label(cell, x, y, z, w, h) {
-  const p = decal(M.PRINT, x, y, z, w, h, '+z');
+function label(cell, x, y, z, w, h, facing = '+z') {
+  const p = decal(M.PRINT, x, y, z, w, h, facing);
   const col = cell % 2, row = Math.floor(cell / 2);
   for (let i = 0; i < p.uvs.length; i += 2) {
     p.uvs[i] = (p.uvs[i] + col) / 2;
@@ -82,7 +82,7 @@ async function textures() {
 }
 
 function materials(c) {
-  const darker = rgb => [...rgb.map(v => v * .84 / lin(PALETTE.white[0] / 255)), 1];
+  const darker = rgb => [...rgb.map((v, i) => v * .84 / lin(PALETTE.white[i] / 255)), 1];
   return [
     { name: 'Original skin tone', texture: 0, color: tint(c.skin) },
     { name: 'Original garment colour', texture: 0, color: tint(c.cloth) },
@@ -96,17 +96,18 @@ function materials(c) {
     { name: 'Garment seams in the original hue', texture: 1, color: darker(c.cloth) },
     { name: 'Dark seams and hair detail', texture: 1, color: darker(c.dark) },
     { name: 'Small Korean printed labels', texture: 3, color: neutral },
+    { name: 'Bag seams in the original bag hue', texture: 1, color: darker(c.bag || c.cloth) },
   ];
 }
 
 function face(c, x, cy, z, w, hh, d) {
-  rb(M.SKIN, x, cy, z, w, hh, d, .035, .18);
+  rb(M.SKIN, x, cy, z, w, hh, d, Math.min(.070, w * .38, hh * .31, d * .40), .18);
   const front = z + d / 2 + .002, eyeY = cy + hh * .11;
   // tiny readable eyes, eyebrows, nose, a gentle smile, and rounded ears
   for (const s of [-1, 1]) {
-    flat(M.PALE, x + s * w * .19, eyeY, front, .027, .018, .006);
-    flat(M.HAIR, x + s * w * .19, eyeY, front + .004, .009, .013, .005);
-    flat(M.HAIR, x + s * w * .19, eyeY + .027, front, .032, .006, .005);
+    flat(M.PALE, x + s * w * .19, eyeY, front, .031, .021, .006);
+    flat(M.HAIR, x + s * w * .19, eyeY, front + .004, .011, .015, .005);
+    flat(M.HAIR, x + s * w * .19, eyeY + .030, front, .034, .007, .005);
     rb(M.SKIN, x + s * (w / 2 + .002), cy + .005, z, .023, .050, .045, .009, .2);
   }
   flat(M.SKIN, x, cy - .005, front + .006, .018, .028, .012);
@@ -115,7 +116,7 @@ function face(c, x, cy, z, w, hh, d) {
 
 function hair(c, x, headY, z, w, hh, d) {
   const capY = headY + hh * .43;
-  rb(M.HAIR, x, capY, z - .006, w * 1.04, hh * .27, d * 1.04, .022, .18);
+  rb(M.HAIR, x, capY, z - .006, w * 1.04, hh * .27, d * 1.04, .032, .18);
   // soft fringe across the forehead, split into two locks rather than a hard helmet
   for (const s of [-1, 1]) rb(M.HAIR, x + s * w * .20, headY + hh * .29, z + d * .37, w * .40, hh * .16, d * .28, .012, .18);
   if (c.pony) {
@@ -136,7 +137,7 @@ function shoe(x, z, teen) {
 
 function torsoAndLegs(row, c, teen) {
   const h = row.h, top = h - .43, bottom = h - .81, bodyH = top - bottom, bodyY = (top + bottom) / 2;
-  rb(M.CLOTH, 0, bodyY, 0, teen ? .30 : .34, bodyH, teen ? .205 : .215, .055, .20);
+  rb(M.CLOTH, 0, bodyY, 0, teen ? .30 : .34, bodyH, teen ? .205 : .215, .068, .20);
   // collar, badge, pocket, seam, buttons, sleeve-cuff details
   beam(M.PALE, [-.052, top - .014, .104], [0, top - .060, .112], .022, .015, .006);
   beam(M.PALE, [.052, top - .014, .104], [0, top - .060, .112], .022, .015, .006);
@@ -221,25 +222,35 @@ function regularArms(row, c, teen, mode) {
 
 function shoppingBag(row, c, teen) {
   const guide = c.pose === 'guide', x = teen ? (guide ? .335 : .275) : (guide ? .345 : .285);
-  const cy = teen ? .735 : .755, z = .115, w = teen ? .190 : .205, hh = teen ? .225 : .235, d = .125;
-  rb(M.BAG, x, cy, z, w, hh, d, .027, .17);
+  const cy = teen ? .735 : .755, z = .115, w = teen ? .210 : .205, hh = teen ? .192 : .235, d = teen ? .142 : .125;
+  rb(M.BAG, x, cy, z, w, hh, d, teen ? .052 : .027, .17);
+  if (teen) {
+    // The teen originals carry a soft rounded hip pouch rather than grocery bags.
+    rb(M.BAG, x, cy + .028, z + d / 2 + .003, w * .76, .074, .012, .026, .16);
+    flat(M.BAGSEAM, x, cy - .028, z + d / 2 + .010, w * .64, .007, .006);
+    rb(M.PALE, x + w * .28, cy + .018, z + d / 2 + .012, .024, .022, .008, .005, .14);
+  }
   // gusset and top edge, reinforced corners, stitched front panel and printed tag
-  flat(M.BAGSEAM ?? M.CLOTHSEAM, x, cy + hh * .34, z + d / 2 + .002, w * .84, .009, .006);
-  flat(M.BAGSEAM ?? M.CLOTHSEAM, x - w * .40, cy, z + d / 2 + .002, .006, hh * .65, .006);
-  flat(M.BAGSEAM ?? M.CLOTHSEAM, x + w * .40, cy, z + d / 2 + .002, .006, hh * .65, .006);
+  flat(M.BAGSEAM, x, cy + hh * .34, z + d / 2 + .002, w * .84, .009, .006);
+  flat(M.BAGSEAM, x - w * .40, cy, z + d / 2 + .002, .006, hh * .65, .006);
+  flat(M.BAGSEAM, x + w * .40, cy, z + d / 2 + .002, .006, hh * .65, .006);
   for (const s of [-1, 1]) rb(M.METAL, x + s * w * .36, cy + hh * .39, z + d / 2 + .006, .012, .018, .008, .004, .12);
-  rb(M.PALE, x, cy - .005, z + d / 2 + .008, w * .58, hh * .38, .012, .009, .16);
-  label(teen ? 2 : 1, x, cy - .005, z + d / 2 + .016, w * .54, hh * .34);
+  if (!teen) {
+    rb(M.PALE, x, cy - .005, z + d / 2 + .008, w * .58, hh * .38, .012, .009, .16);
+    label(1, x, cy - .005, z + d / 2 + .014, w * .54, hh * .34);
+  }
   // paired soft handles curve up to meet the holder's hand
-  const handleTopY = .955;
+  const handleTopY = teen ? .936 : .955;
   for (const s of [-1, 1]) {
     beam(M.METAL, [x + s * w * .34, cy + hh * .40, z], [x + s * w * .25, handleTopY, z], .018, .017, .006);
     beam(M.METAL, [x + s * w * .25, handleTopY, z], [x - s * w * .08, handleTopY + .012, z], .018, .017, .006);
   }
   // a few groceries peek above the rim in the source's own green / pink accents
-  rb(M.PRODUCE, x - .042, cy + hh * .50, z, .055, .050, .050, .020, .16);
-  rb(M.PRODUCE, x + .020, cy + hh * .49, z + .010, .046, .058, .043, .020, .16);
-  if (c.produce2) rb(M.PRODUCE2, x + .055, cy + hh * .49, z - .006, .040, .052, .040, .018, .16);
+  if (!teen) {
+    rb(M.PRODUCE, x - .042, cy + hh * .50, z, .055, .050, .050, .020, .16);
+    rb(M.PRODUCE, x + .020, cy + hh * .49, z + .010, .046, .058, .043, .020, .16);
+    if (c.produce2) rb(M.PRODUCE2, x + .055, cy + hh * .49, z - .006, .040, .052, .040, .018, .16);
+  }
 }
 
 function caregiver(row, c) {
@@ -248,8 +259,8 @@ function caregiver(row, c) {
   rb(M.CLOTH, 0, 1.205, -.235, .326, .340, .128, .040, .18);
   rb(M.CLOTH, 0, 1.183, .230, .335, .355, .105, .038, .18);
   flat(M.CLOTHSEAM, 0, 1.015, .285, .270, .008, .006);
-  rb(M.PALE, 0, 1.095, .289, .084, .052, .010, .008, .14);
-  label(0, 0, 1.095, .296, .078, .046);
+  rb(M.PALE, 0, 1.095, .289, .060, .036, .010, .008, .14);
+  label(0, 0, 1.095, .294, .054, .030);
   // Infant in a small matching wrap, face and bib remain separate from the carrier.
   rb(M.CLOTH, 0, 1.235, .325, .240, .190, .100, .036, .17);
   face(c, 0, 1.437, .322, .132, .150, .116);
@@ -271,7 +282,7 @@ function caregiver(row, c) {
   flat(M.CLOTHSEAM, 0, 1.178, .380, .165, .008, .006);
   for (const s of [-1, 1]) flat(M.CLOTHSEAM, s * .060, 1.216, .380, .007, .078, .006);
   // backpack label, two zipper pulls, and low-profile back seams
-  label(3, 0, 1.223, -.301, .140, .074);
+  label(3, 0, 1.223, -.299, .140, .074, '-z');
   flat(M.CLOTHSEAM, 0, 1.040, -.304, .250, .008, .006);
   for (const s of [-1, 1]) {
     rb(M.METAL, s * .130, 1.048, -.304, .014, .025, .012, .004, .12);

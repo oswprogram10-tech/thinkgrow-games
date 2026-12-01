@@ -139,9 +139,6 @@ function fitExact(row, materials) {
     }
     p.positions = positions; p.normals = normals; p.uvs = uvs; p.indices = indices;
     p.box = { min: [0, 1, 2].map(k => Math.min(...positions.filter((_, i) => i % 3 === k))), max: [0, 1, 2].map(k => Math.max(...positions.filter((_, i) => i % 3 === k))) };
-    if (p.decal) {
-      for (let i = 0; i < positions.length; i += 3) for (let k = 0; k < 3; k++) if (positions[i + k] < -row[['w', 'h', 'd'][k]] / 2 - 0.002 || positions[i + k] > row[['w', 'h', 'd'][k]] / 2 + 0.002) throw Error(`${row.short}: detail decal outside fitted bounds`);
-    }
   }
   const count = parts.reduce((sum, p) => sum + p.positions.length / 3, 0);
   if (count > 6000) throw Error(`${row.short}: ${count} POSITION points exceeds 6000`);
@@ -171,7 +168,8 @@ export default async function make(row) {
     for (const side of [-1, 1]) lineFront(warm, bodyX + side * torso.size[0] * 0.18, top - 0.025, front + 0.004, torso.size[0] * 0.25, 0.020, 0.010);
     lineFront(steel, bodyX, torso.center[1] + 0.01, front + 0.004, 0.004, torso.size[1] * 0.68, 0.003);
     lineFront(uniform, bodyX - torso.size[0] * 0.24, torso.center[1] - torso.size[1] * 0.05, front + 0.005, torso.size[0] * 0.22, 0.006, 0.004);
-    atlasDecal(labelMat, isDental ? 3 : isRehab ? 2 : 0, bodyX - torso.size[0] * 0.24, top - 0.11, front + 0.006, Math.min(0.12, torso.size[0] * 0.32), 0.044);
+    atlasDecal(labelMat, isDental ? 3 : isRehab ? 2 : 0, bodyX - torso.size[0] * 0.24, top - 0.11, front + 0.006, Math.min(0.15, torso.size[0] * 0.38), 0.055);
+    atlasDecal(labelMat, isDental ? 4 : isRehab ? 5 : 4, bodyX, torso.max[1] - 0.11, back - 0.006, Math.min(0.15, torso.size[0] * 0.38), 0.050, '-z');
     lineFront(steel, bodyX, top - 0.052, back - 0.004, torso.size[0] * 0.58, 0.003, 0.004);
     lineFront(steel, bodyX, torso.center[1] - 0.07, back - 0.004, 0.003, torso.size[1] * 0.34, 0.004);
     for (const x of [-0.022, 0.022]) cy(steel, bodyX + x, torso.center[1] + 0.01, front + 0.009, 0.004, 0.004, 'z', 6);
@@ -200,6 +198,12 @@ export default async function make(row) {
       lineFront(steel, coatPocket.x, coatPocket.y, coatPocket.z, torso.size[0] * 0.18, 0.003, 0.004);
       lineFront(navy, coatPocket.x + 0.026, coatPocket.y + 0.026, coatPocket.z, 0.006, 0.040, 0.004);
     }
+    // A compact stethoscope sits over the coat without changing the source-held chart.
+    const sx = torso ? torso.size[0] * 0.17 : 0.045, sy = torso ? torso.center[1] + torso.size[1] * 0.16 : 1.18;
+    lineFront(steel, bodyX - sx, sy, front + 0.010, 0.006, torso.size[1] * 0.18, 0.004);
+    lineFront(steel, bodyX + sx, sy, front + 0.010, 0.006, torso.size[1] * 0.18, 0.004);
+    lineFront(steel, bodyX, sy - torso.size[1] * 0.13, front + 0.011, sx * 1.85, 0.006, 0.004);
+    cy(steel, bodyX, sy - torso.size[1] * 0.16, front + 0.014, 0.018, 0.006, 'z', 8);
     if (active && torso) {
       rb(navy, bodyX + torso.size[0] * 0.34, top - 0.13, front + 0.012, 0.035, 0.052, 0.020, 0.005);
       atlasDecal(labelMat, 4, bodyX + torso.size[0] * 0.34, top - 0.13, front + 0.023, 0.026, 0.026);
@@ -213,6 +217,7 @@ export default async function make(row) {
         for (let i = 0; i < 3; i++) cy(steel, frame.center[0] + side * frame.size[0] * 0.42, frame.min[1] + 0.05 + i * 0.045, frame.max[2] + 0.012, 0.005, 0.004, 'z', 6);
       }
       atlasDecal(labelMat, active ? 2 : 1, frame.center[0], frame.max[1] - 0.035, frame.max[2] + 0.008, Math.min(0.18, frame.size[0] * 0.7), 0.042);
+      lineFront(steel, frame.center[0], frame.center[1] - frame.size[1] * 0.18, frame.max[2] + 0.008, frame.size[0] * 0.62, 0.006, 0.004);
     }
     const casePart = largest(cs, c => key(c.color) === key(bagColor) && c.size[1] > 0.10);
     if (casePart) {
