@@ -87,7 +87,7 @@ function leaf(base, angle, elevation, length, width, shape='oval', material=1, b
   const dir=[Math.cos(angle)*Math.cos(elevation),Math.sin(elevation),Math.sin(angle)*Math.cos(elevation)];
   const side=[-Math.sin(angle),0,Math.cos(angle)], normal=unit(cross(side,dir));
   const rounded=shape==='round'||shape==='heart';
-  const ts=rounded?[.035,.12,.30,.52,.74,.90,.98]:[.10,.29,.51,.73,.91];
+  const ts=rounded?[.035,.12,.30,.52,.74,.90,.98]:shape==='lance'?[.13,.39,.69,.91]:[.10,.29,.51,.73,.91];
   const P=[...base],U=[.5,0],I=[];
   for(const [ring,t] of ts.entries()){
     let profile=Math.pow(Math.sin(Math.PI*t),shape==='lance'?1.05:shape==='round'?.48:.73);
@@ -120,7 +120,7 @@ function bead(material, c, radii, normal=[0,1,0], radial=[1,0,0], segments=6, ri
   }
   const top=P.length/3;P.push(...add(c,mul(y,radii[1])));U.push(.5,1);
   for(let i=0;i<segments;i++){
-    const a=1+i,b=1+(i+1)%segments,d=a+segments,e=b+segments;
+    const a=1+i,b=1+(i+1)%segments;
     I.push(0,a,b,top,1+(rings-1)*segments+(i+1)%segments,1+(rings-1)*segments+i);
     for(let j=0;j<rings-1;j++){const q=a+j*segments,r=b+j*segments;I.push(q,r+segments,r,q,q+segments,r+segments);}
   }
@@ -150,24 +150,13 @@ function flower(c, radius, petals=5, angle=0, material=3, cup=.17, normal=[.12,.
   bead(5,add(c,mul(n,radius*.12)),[radius*.20,radius*.15,radius*.20],n,x,5);
 }
 
-// A closed scalloped whorl, not a texture card: visible from every side.
-function whorl(c,radius,height,lobes=6,material=3,angle=0){
-  const P=[...add(c,[0,-height*.4,0]),...add(c,[0,height*.5,0])],U=[.5,.5,.5,.5],I=[],N=lobes*3;
-  for(let i=0;i<N;i++){
-    const a=angle+i/N*TAU,lobe=Math.cos((a-angle)*lobes),r=radius*(.88+.12*lobe);
-    P.push(c[0]+Math.cos(a)*r,c[1]+lobe*height*.10,c[2]+Math.sin(a)*r);U.push(.5+Math.cos(a)*.48,.5+Math.sin(a)*.48);
-  }
-  for(let i=0;i<N;i++){const a=2+i,b=2+(i+1)%N;I.push(0,a,b,1,b,a);}
-  mesh(material,P,I,U);
-}
-
 // Tiny opaque corollas face out from the round mint heads and upright spikes.
 // Their scalloped outlines replace the mechanical-looking horizontal rings.
 function corolla(c,radius,petals,normal,angle=0,material=3){
-  const n=unit(normal),x=unit(cross([0,0,1],n)),z=cross(n,x),N=petals*2;
+  const n=unit(normal),x=unit(cross([0,0,1],n)),z=cross(n,x),N=petals*4;
   const P=[...add(c,mul(n,radius*.18)),...add(c,mul(n,-radius*.10))],U=[.5,.5,.5,.5],I=[];
   for(let i=0;i<N;i++){
-    const a=angle+i/N*TAU,r=radius*(i%2?.82:1),p=add(c,add(mul(x,Math.cos(a)*r),mul(z,Math.sin(a)*r)));
+    const a=angle+i/N*TAU,r=radius*(.84+.16*Math.cos((a-angle)*petals)),p=add(c,add(mul(x,Math.cos(a)*r),mul(z,Math.sin(a)*r)));
     P.push(...p);U.push(.5+.48*Math.cos(a),.5+.48*Math.sin(a));
   }
   for(let i=0;i<N;i++){const a=2+i,b=2+(i+1)%N;I.push(0,a,b,1,b,a);}
@@ -257,10 +246,14 @@ export default async function make(row) {
         }
       }else if(s.kind==='spike'){
         for(let j=0;j<4;j++)for(const side of [0,Math.PI])newLeaf(root,top,.16+j*.14,a+side+j*.88,s.length*(1-j*.13),s.width,'lance',j===3?2:1,.25);
-        for(let j=0;j<5;j++)for(let side=0;side<2;side++){
-          const ang=a+j*1.15+side*Math.PI,n=unit([Math.cos(ang),.78,Math.sin(ang)]);
-          const p=add(top,[Math.cos(ang)*.023,-.23+j*.056,Math.sin(ang)*.023]);
-          corolla(p,.045-j*.005,6,n,ang,j%3===0?4:3);
+        for(let j=0;j<4;j++)for(let side=0;side<2;side++){
+          const ang=a+j*1.65+side*Math.PI,r=.038-j*.004;
+          const p=add(top,[Math.cos(ang)*.025,-.22+j*.067,Math.sin(ang)*.025]);
+          bead(j%3===0?4:3,p,[r,r*.88,r],[0,1,0],[1,0,0],6);
+        }
+        for(let j=0;j<2;j++){
+          const p=add(top,[.015,-.17+j*.14,.034]);
+          corolla(p,.043-j*.009,6,[.10,.92,.39],a+j,3);
         }
         bead(4,add(top,[.02,.042,0]),[.018,.034,.018]);
       }else{

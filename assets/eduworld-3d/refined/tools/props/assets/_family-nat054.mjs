@@ -17,7 +17,7 @@ const tint = (c, factors) => mul(c, factors);
 const LEAF = [
   tint(P.sage, [.35, .57, .28]),       // ajuga: olive green, bronze at the veins
   tint(P.sage, [.21, .47, .27]),       // dwarf mondo: rich evergreen
-  tint(P.navy, [.30, .35, .32]),       // black mondo: green-black with a plum cast
+  tint(P.sage, [.30, .43, .35]),       // black mondo: deep green-black with a plum cast
   tint(P.sage, [.32, .59, .23]),       // liriope: grassy green
   tint(P.sage, [.43, .64, .25]),       // spreading liriope: yellow-green
   tint(P.sage, [.23, .49, .24]),       // pachysandra: deep green
@@ -27,11 +27,11 @@ const LEAF = [
   tint(P.sage, [.25, .50, .24]),       // yellow archangel: deeper toothed foliage
 ];
 const FLOWER = [
-  tint(P.sky, [.29, .42, .88]),        // ajuga blue
+  tint(P.sky, [.37, .48, .88]),        // ajuga blue
   tint(P.lilac, [.68, .48, .84]),      // mondo lilac
   tint(P.lilac, [.53, .27, .76]),      // liriope violet
   tint(P.blush, [.91, .36, .65]),      // lamium rose pink
-  tint(P.butter, [1, .91, .62]),       // original grandiflorum has cream-yellow flowers
+  tint(P.butter, [1, 1, .91]),         // original grandiflorum has cream-yellow flowers
   tint(P.butter, [1, .77, .22]),       // clear golden yellow
   P.ivory,                           // white pachysandra
   tint(P.brass, [1.10, .83, .29]),    // pollen and unopened golden centres
@@ -40,7 +40,7 @@ const FLOWER = [
 let atlases;
 async function sharedTextures() {
   atlases ??= Promise.all([
-    texture(256, (u, v) => {
+    texture(128, (u, v) => {
       const col = Math.floor(u * 4), row = Math.floor(v * 4), cell = row * 4 + col;
       const x = u * 4 - col, t = v * 4 - row, s = Math.min(cell, LEAF.length - 1);
       let c = LEAF[s];
@@ -49,7 +49,7 @@ async function sharedTextures() {
       const veinPhase = Math.abs(((t * 5.2 - Math.abs(x - .5) * 2.3 + 30) % 1) - .5);
       const veins = Math.max(0, 1 - veinPhase / .035) * Math.sin(Math.PI * t);
       c = mul(c, .90 + .12 * (1 - edge) + .065 * t + (noise(x, t, 24, 54) - .5) * .055);
-      if (s === 2) c = mix(c, mul(P.lilac, [.22, .14, .24]), edge * .33);
+      if (s === 2) c = mix(c, mul(P.lilac, [.26, .18, .29]), edge * .18);
       if (s === 6 || s === 7) c = mix(c, mul(P.clay, [.70, .50, .40]), Math.pow(edge, 9) * .34);
       if (s === 8 || s === 9) {
         const patch = Math.abs(x - .5) < .14 + .055 * Math.sin(t * 29) && t > .13 && t < .88;
@@ -125,11 +125,11 @@ function tube(a, b, radius, cell, topRadius = radius * .68) {
 function leaf(base, dir, length, width, rise, droop, cell, shape = 'oval', twist = 0) {
   const f = unit([dir[0], 0, dir[2]]), side = [f[2], 0, -f[0]];
   const serrate = shape === 'toothed';
-  const ts = serrate ? [0, .16, .31, .46, .61, .78, 1] : [0, .23, .51, .77, 1];
+  const ts = serrate ? [0, .16, .31, .46, .61, .78, 1] : [0, .14, .30, .48, .66, .84, 1];
   const widths = serrate ? [0, .63, .91, .83, 1, .73, 0]
-    : shape === 'heart' ? [0, 1, .88, .54, 0]
-    : shape === 'spoon' ? [0, .54, .96, .88, 0]
-    : shape === 'blade' ? [0, .87, .78, .43, 0] : [0, .74, 1, .73, 0];
+    : shape === 'heart' ? [0, .91, 1, .89, .69, .39, 0]
+    : shape === 'spoon' ? [0, .39, .74, .97, 1, .75, 0]
+    : shape === 'blade' ? [0, .94, 1, .89, .70, .40, 0] : [0, .55, .85, 1, .90, .58, 0];
   const p = [], u = [], ix = [], rows = [], rimL = [], rimR = [];
   const at = (t, lateral, ridge) => add(base, add(scale(f, length * t), add(scale(side, lateral + Math.sin(t * Math.PI) * twist), [0, rise * t - droop * t * t + ridge, 0])));
   for (let j = 0; j < ts.length; j++) {
@@ -174,17 +174,17 @@ function puff(c, r, cell, stretch = [1, 1, 1], flower = true) {
 // Rounded lobed trumpet with a recessed opaque throat, not a transparent petal card.
 function bell(base, dir, r, cell) {
   const axis = unit(dir), side = unit(cross([0, 1, 0], axis)), up = cross(axis, side), p = [...base], u = [...uv(cell, .5, .08, true)], ix = [];
-  const seg = 8;
+  const seg = 10;
   for (let j = 0; j < 2; j++) for (let i = 0; i < seg; i++) {
-    const a = TAU * i / seg, vertical = Math.sin(a), lip = vertical < -.5 ? 1.23 : 1;
+    const a = TAU * i / seg, vertical = Math.sin(a), lip = vertical < -.5 ? 1.27 : 1;
     const radial = (j ? 1 : .58) * r * lip;
-    const point = add(base, add(scale(axis, r * (j ? 1.15 : .55)), add(scale(side, Math.cos(a) * radial), scale(up, vertical * radial))));
+    const point = add(base, add(scale(axis, r * (j ? 1.15 + (vertical < -.5 ? .18 : 0) : .55)), add(scale(side, Math.cos(a) * radial), scale(up, vertical * radial))));
     p.push(...point); u.push(...uv(cell, .5 + Math.cos(a) * .44, j ? .86 : .23, true));
   }
   const throat = p.length / 3;
   p.push(...add(base, scale(axis, r * .56))); u.push(...uv(cell, .5, .5, true));
   for (let i = 0; i < seg; i++) {
-    const a = 1 + i, b = 1 + (i + 1) % seg, c = 9 + i, d = 9 + (i + 1) % seg;
+    const a = 1 + i, b = 1 + (i + 1) % seg, c = 1 + seg + i, d = 1 + seg + (i + 1) % seg;
     ix.push(0, a, b, a, c, d, a, d, b, throat, d, c);
   }
   for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]];
@@ -259,13 +259,13 @@ export default async function make(row) {
         const a = angle + j * 2.39996 + (random() - .5) * .25;
         const length = (j < 3 ? .17 : .27 + random() * .15) * Math.sqrt(W * D);
         leaf(add(root, pos(Math.cos(a) * .018, .008, Math.sin(a) * .018)), [Math.cos(a), 0, Math.sin(a)], length,
-          S * species.bladeWidth * (.8 + random() * .5), H * species.arch * (1.05 + random() * .34), H * (.43 + random() * .22), lc, 'blade', S * (random() - .5) * .025);
+          S * species.bladeWidth * (.92 + random() * .5), H * species.arch * (1.05 + random() * .34), H * (.43 + random() * .22), lc, 'blade', S * (random() - .5) * .025);
       }
       const bottom = stemPoint(.05), top = stemPoint(.96);
       tube(bottom, top, stemR * .72, lc);
       for (let j = 0; j < species.tiers; j++) {
         const t = .48 + j / species.tiers * .44, a = angle + j * 2.39996;
-        const here = stemPoint(t), r = S * (.028 + .007 * Math.sin(j / species.tiers * Math.PI));
+        const here = stemPoint(t), r = S * (.031 + .009 * Math.sin(j / species.tiers * Math.PI));
         const flower = add(here, [Math.cos(a) * S * .040, 0, Math.sin(a) * S * .040]);
         tube(here, flower, stemR * .36, lc);
         puff(flower, r, fc, [.79, 1.08, .79]);
@@ -318,11 +318,11 @@ export default async function make(row) {
             H * (.14 + random() * .05), H * .10, lc, 'heart');
         }
       }
-      for (let j = 0; j < 4; j++) for (let k = 0; k < 2; k++) {
-        const a = angle + j * 2.39996 + k * Math.PI, t = .54 + j * .125;
+      for (let j = 0; j < 3; j++) for (let k = 0; k < 2; k++) {
+        const a = angle + j * 2.39996 + k * Math.PI, t = .56 + j * .19;
         const joint = stemPoint(t), tip = add(joint, pos(Math.cos(a) * (.08 + random() * .055), .02, Math.sin(a) * (.08 + random() * .055)));
         tube(joint, tip, stemR * .45, lc);
-        blossom(tip, [Math.cos(a) * .4, 1, Math.sin(a) * .4], S * .080, fc, 4, a);
+        blossom(tip, [Math.cos(a) * .4, 1, Math.sin(a) * .4], S * .116, fc, 4, a);
         puff(add(tip, [0, S * .004, 0]), S * .014, 7, [1, .55, 1]);
       }
     } else {

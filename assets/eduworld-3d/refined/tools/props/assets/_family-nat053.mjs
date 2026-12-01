@@ -74,11 +74,9 @@ function stalk(a, b, radius = .008, material = 3, top = .76) {
     const angle = i % 5 / 5 * TAU;
     return add(a, add(mul(side, Math.cos(angle)), mul(normal, Math.sin(angle))));
   }
-  const c0 = m.vertex(a, mul(d, -1)), c1 = m.vertex(b, d);
-  for (let j = 0; j < 5; j++) {
-    const k = (j + 1) % 5;
-    m.face(c0, rings[0][j], rings[0][k], mul(d, -1));
-    m.face(c1, rings[1][j], rings[1][k], d);
+  for (let j = 1; j < 4; j++) {
+    m.face(rings[0][0], rings[0][j], rings[0][j + 1], mul(d, -1));
+    m.face(rings[1][0], rings[1][j], rings[1][j + 1], d);
   }
   return m.done();
 }
@@ -88,13 +86,13 @@ function curve(points, radius = .008, material = 3) {
 }
 
 // Smooth closed ellipsoid: fourteen points for a bud or a rounded pollen button.
-function bud(c, rx, ry = rx, rz = rx, material = 4, segments = 6) {
+function bud(c, rx, ry = rx, rz = rx, material = 4, segments = 6, latitudes = 3) {
   const m = mesh(material), south = m.vertex(add(c, [0, -ry, 0]), [0, -1, 0], .5, 1), rings = [];
-  for (let j = 1; j < 3; j++) {
-    const phi = -Math.PI / 2 + Math.PI * j / 3, row = [];
+  for (let j = 1; j < latitudes; j++) {
+    const phi = -Math.PI / 2 + Math.PI * j / latitudes, row = [];
     for (let i = 0; i < segments; i++) {
       const a = i / segments * TAU, n = [Math.cos(phi) * Math.cos(a), Math.sin(phi), Math.cos(phi) * Math.sin(a)];
-      row.push(m.vertex(add(c, [n[0] * rx, n[1] * ry, n[2] * rz]), [n[0] / rx, n[1] / ry, n[2] / rz], i / segments, 1 - j / 3));
+      row.push(m.vertex(add(c, [n[0] * rx, n[1] * ry, n[2] * rz]), [n[0] / rx, n[1] / ry, n[2] / rz], i / segments, 1 - j / latitudes));
     }
     rings.push(row);
   }
@@ -102,9 +100,11 @@ function bud(c, rx, ry = rx, rz = rx, material = 4, segments = 6) {
   for (let i = 0; i < segments; i++) {
     const k = (i + 1) % segments, n = [Math.cos(i / segments * TAU), 0, Math.sin(i / segments * TAU)];
     m.face(south, rings[0][i], rings[0][k], [0, -1, 0]);
-    m.face(rings[0][i], rings[1][i], rings[1][k], n);
-    m.face(rings[0][i], rings[1][k], rings[0][k], n);
-    m.face(north, rings[1][i], rings[1][k], [0, 1, 0]);
+    for (let j = 1; j < rings.length; j++) {
+      m.face(rings[j - 1][i], rings[j][i], rings[j][k], n);
+      m.face(rings[j - 1][i], rings[j][k], rings[j - 1][k], n);
+    }
+    m.face(north, rings.at(-1)[i], rings.at(-1)[k], [0, 1, 0]);
   }
   return m.done();
 }
@@ -114,19 +114,23 @@ function leaf(a, b, width, material = 0, shape = 'oval', roll = 0) {
   const len = Math.hypot(...sub(b, a)), f = frame(sub(b, a));
   const side = add(mul(f.side, Math.cos(roll)), mul(f.normal, Math.sin(roll)));
   const normal = add(mul(f.normal, Math.cos(roll)), mul(f.side, -Math.sin(roll)));
-  const m = mesh(material), rows = [0, .22, .5, .78, 1];
+  const m = mesh(material), rows = [0, .15, .36, .64, .85, 1], perimeter = new Map();
   for (const sign of [1, -1]) {
     const grid = [];
     for (let j = 0; j < rows.length; j++) {
       const t = rows[j], row = [], across = j === 0 || j === rows.length - 1 ? [0] : [-1, 0, 1];
       const profile = Math.pow(Math.sin(Math.PI * t), shape === 'lance' ? 1.12 : .62);
       for (const s of across) {
+        const edge = Math.abs(s) === 1 || j === 0 || j === rows.length - 1, key = `${j}:${s}`;
+        if (sign < 0 && edge) { row.push(perimeter.get(key)); continue; }
         const arch = Math.sin(Math.PI * t) * len * .065;
         const thickness = Math.sin(Math.PI * t) * (1 - Math.abs(s)) * width * .075;
         let p = add(mix(a, b, t), mul(side, s * width * profile / 2));
         p = add(p, mul(normal, arch + sign * thickness));
-        const n = add(mul(normal, sign * .9), add(mul(side, s * .62), mul(f.d, (t - .5) * .18)));
-        row.push(m.vertex(p, n, .5 + s * profile / 2, t));
+        const n = edge ? add(mul(side, s), mul(f.d, (t - .5) * .8)) : mul(normal, sign);
+        const index = m.vertex(p, n, .5 + s * profile / 2, t);
+        if (edge) perimeter.set(key, index);
+        row.push(index);
       }
       grid.push(row);
     }
@@ -157,14 +161,15 @@ function outlineLeaf(a, b, width, material, kind = 'arrow') {
     outline.push([0, 1]);
     for (let i = 6; i >= 1; i--) outline.push([Math.sin(Math.PI * i / 7) * (i % 2 ? .49 : .32), i / 7]);
   }
-  const m = mesh(material);
+  const m = mesh(material), perimeter = [];
   for (const sign of [1, -1]) {
     const center = m.vertex(add(mix(a, b, .46), mul(normal, len * .07 + sign * width * .055)), mul(normal, sign), .5, .46);
-    const ring = outline.map(([x, t]) => {
+    const ring = sign < 0 ? perimeter : outline.map(([x, t]) => {
       const p = add(add(a, mul(d, t * len)), add(mul(side, x * width), mul(normal, Math.sin(t * Math.PI) * len * .025)));
-      const n = add(mul(normal, sign * .85), mul(side, x * .9));
+      const n = unit(add(mul(side, x * 1.8), mul(d, (t - .46) * .8)));
       return m.vertex(p, n, x + .5, Math.max(0, t));
     });
+    if (sign > 0) perimeter.push(...ring);
     for (let i = 0; i < ring.length; i++) m.face(center, ring[i], ring[(i + 1) % ring.length], mul(normal, sign));
   }
   return m.done();
@@ -173,15 +178,16 @@ function outlineLeaf(a, b, width, material, kind = 'arrow') {
 function flower(c, radius, material = 4, petals = 5, normal = [0, 1, .22], cup = .12) {
   normal = unit(normal);
   const side = unit(cross(normal, [0, 0, 1])), along = unit(cross(side, normal));
-  const m = mesh(material), count = petals * 3;
+  const m = mesh(material), count = petals * (radius > .05 ? 8 : 5), perimeter = [];
   for (const sign of [1, -1]) {
-    const center = m.vertex(add(c, mul(normal, sign * radius * .06)), mul(normal, sign), .5, .5), ring = [];
-    for (let i = 0; i < count; i++) {
-      const a = i / count * TAU, r = radius * (.77 + .23 * Math.cos(a * petals));
+    const center = m.vertex(add(c, mul(normal, sign * radius * .06)), mul(normal, sign), .5, .5), ring = sign < 0 ? perimeter : [];
+    for (let i = 0; sign > 0 && i < count; i++) {
+      const a = i / count * TAU, r = radius * (.73 + .27 * Math.cos(a * petals));
       const radial = add(mul(side, Math.cos(a)), mul(along, Math.sin(a)));
       const p = add(c, add(mul(radial, r), mul(normal, radius * cup)));
-      ring.push(m.vertex(p, add(mul(normal, sign), mul(radial, .25)), .5 + Math.cos(a) * .47, .5 + Math.sin(a) * .47));
+      ring.push(m.vertex(p, radial, .5 + Math.cos(a) * .47, .5 + Math.sin(a) * .47));
     }
+    if (sign > 0) perimeter.push(...ring);
     for (let i = 0; i < count; i++) m.face(center, ring[i], ring[(i + 1) % count], mul(normal, sign));
   }
   return m.done();
@@ -332,8 +338,8 @@ export default async function make(row) {
         const p = s.at(.18 + j * .19), a = s.a + j * 2.2;
         for (const sign of [-1, 1]) outlineLeaf(p, add(p, polar(.23 - j * .018, a + (sign < 0 ? Math.PI : 0), .12)), .083, j % 2, 'fern');
       }
-      bud(s.tip, .078, .042, .078, 4, 9);
-      for (let j = 0; j < 6; j++) bud(add(s.tip, polar(.039, j * TAU / 6, .034)), .013, .009, .013, 6);
+      bud(s.tip, .078, .049, .078, 4, 9, 4);
+      for (let j = 0; j < 3; j++) bud(add(s.tip, polar(.034, j * TAU / 3, .044)), .008, .006, .008, 6);
     }
   } else if (species.key === 'peltandra') {
     for (let i = 0; i < (wide ? 9 : 7); i++) {
@@ -411,7 +417,7 @@ export default async function make(row) {
         for (let j = 0; j < 6; j++) {
           const r = j === 0 ? 0 : .13 + rand() * .035, c = add(s.tip, polar(r, phase + j * 2.399963, .055 + rand() * .10));
           stalk(s.at(.86), c, .004);
-          for (let k = 0; k < 3; k++) bud(add(c, polar(.028, k / 3 * TAU, k === 0 ? .024 : 0)), .041, .029, .037, j % 3 === 0 ? 5 : 4);
+          for (let k = 0; k < 2; k++) bud(add(c, polar(.026, k / 2 * TAU, k === 0 ? .022 : 0)), .044, .037, .040, j % 3 === 0 ? 5 : 4, 6, 4);
         }
       } else {
         for (let j = 0; j < 7; j++) {

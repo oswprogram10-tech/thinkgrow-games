@@ -26,7 +26,7 @@ if (command === 'build') {
   if (selected.length > 6) throw new Error('Render at most six original/refined pairs at a time.');
   const args = ['ev.cjs', `${RUN}/cmp.png`];
   for (const row of selected) {
-    const distance = Math.max(row.w, row.d, row.h * 1.45) * 2.25, look = row.h * .47;
+    const distance = Math.max(row.w, row.d, row.h * 1.45) * 2.5, look = row.h * .5;
     const camera = `@${distance.toFixed(4)}@${look.toFixed(4)}`;
     args.push(`${row.name} 원본${camera}=orig-bld/${row.short}.glb`);
     args.push(`${row.name} 개선${camera}=${REFINED}/${basename(row.path)}`);
