@@ -5,8 +5,11 @@ import { healthcareTextures, TILE } from './_bundle-prp005-textures.mjs';
 
 const M = { WALL: 0, WHITE: 1, WOOD: 2, TEAL: 3, METAL: 4, FABRIC: 5, SOFT: 6,
   ACCENT: 7, NAVY: 8, RUBBER: 9, MINT: 10, BUTTER: 11, SKY: 12, PEACH: 13, SAGE: 14, PRINT: 15 };
-const rgb = (name) => [...PALETTE[name].map((n) => n / 255), 1];
-const tint = (name) => [...PALETTE[name].map((n, k) => Math.min(1, n / PALETTE.ivory[k])), 1];
+// glTF factors multiply linear light. Convert the supplied sRGB palette so cushions and plastics
+// retain their intended colour instead of being washed out by a second gamma conversion.
+const linear = (n) => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4;
+const rgb = (name) => [...PALETTE[name].map((n) => linear(n / 255)), 1];
+const tint = (name) => [...PALETTE[name].map((n, k) => Math.min(1, linear(n / 255) / linear(PALETTE.ivory[k] / 255))), 1];
 const small = { seg: 1, res: 3, uv: .45 };
 const round = (m, x, y, z, w, h, d, r = .01, opts = {}) => roundedBox(m, x, y, z, w, h, d, r, { ...small, ...opts });
 const slab = (m, x, y, z, w, h, d, opts = {}) => box(m, x, y, z, w, h, d, { uv: .5, ...opts });
@@ -182,6 +185,8 @@ function station(x, z, cfg, width = 1.5) {
   for (let n = 0; n < 4; n++) slab(M.NAVY, x + (n - 1.5) * .045, 1.19, z - .282, .018, .13, .003);
   sticker(TILE.SERVICE, x, 1.015, z - .282, .23, .09, '-z');
   slab(M.METAL, x, .83, z - .25, .12, .055, .04);
+  beam(M.NAVY, [x + .26, .87, z - .286], [x + .26, .67, z - .31], .009);
+  beam(M.NAVY, [x + .26, .67, z - .31], [x + width * .4, .36, z - .28], .009);
   for (let n = 0; n < 3; n++) bottle(x + (n - 1) * .45, z, n, cfg);
   round(M.NAVY, x + .16, .819, z + .21, .26, .013, .15, .006);
   sticker(cfg.postpartum ? TILE.BOOK : TILE.CHART, x + .16, .827, z + .21, .24, .13, 'up');
@@ -231,6 +236,11 @@ function dining(x, z, eating = false) {
   slab(M.METAL, x + .06, .829, z + .17, .018, .012, .19);
   cyl(M.METAL, x + .06, .833, z + .055, .027, .009, 'y', 10);
   round(M.FABRIC, x - .19, .821, z + .23, .19, .018, .14, .006);
+  if (!eating) {
+    round(M.NAVY, x - .035, .818, z + .23, .24, .014, .14, .005);
+    sticker(TILE.JOURNAL, x - .035, .826, z + .23, .22, .12, 'up');
+    slab(M.TEAL, x + .108, .824, z + .23, .012, .012, .13);
+  }
 }
 
 function armchair(x, z) {
@@ -288,6 +298,7 @@ function gaitCapture(x, side) {
   slab(M.METAL, x, 2.09, -.13, .24, .065, .065);
   beam(M.NAVY, [x, 1.83, -.163], [x, 1.05, -.1], .013);
   round(M.NAVY, x, .13, 0, .3, .06, .33, .012);
+  for (let n = 0; n < 3; n++) slab(M.BUTTER, x + side * .077, .53 + n * .15, .01, .007, .013, .09);
 }
 
 function gaitRoom(row) {
@@ -352,7 +363,7 @@ export default async function make(row) {
   if (count > 10000) throw Error(`${row.short}: ${count} points exceeds 10000`);
   return {
     materials: [
-      { name: 'Warm washable wall paint', texture: 0, color: tint('cream') },
+      { name: 'Warm butter washable wall paint', texture: 0, color: tint('butter') },
       { name: 'Rounded ivory enamel', texture: 0 },
       { name: 'Honey oak with fine grain', texture: 1 },
       { name: 'Teal powder coated frame', texture: 2 },

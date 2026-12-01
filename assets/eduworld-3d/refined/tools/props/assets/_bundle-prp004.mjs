@@ -116,13 +116,13 @@ async function surfaceSet() {
   const materials = names.map(painted);
   materials.push({ name: 'Brushed fittings', texture: 1 }, { name: 'Rubber seals', texture: 0, color: [...rgb(P.charcoal), 1] },
     { name: 'Clean ceramic floor', texture: 2 }, { name: 'Shared Korean labels and instruments', texture: 3 },
-    { name: 'Birch training posts', texture: 4 }, { name: 'Woven towels and cushions', texture: 5 },
+    { name: 'Oak training posts', texture: 4 }, { name: 'Woven towels and cushions', texture: 5 },
     painted('white'), painted('brass'), painted('blush'));
   return { materials, textures: [
     await paintTexture(P.white, { size: 128, chips: .998, seed: 4004, under: P.ivory }),
     await metalTexture(P.steel, { size: 128, seed: 4004 }),
     await tileTexture(P.cream, { size: 256, count: 4, grout: P.sand, seed: 4004 }),
-    await atlas(), await woodTexture('birch', { size: 128, seed: 4004, marks: false }),
+    await atlas(), await woodTexture('oak', { size: 128, seed: 4004, marks: false }),
     await fabricTexture(P.ivory, { size: 128, seed: 4004 }),
   ] };
 }
@@ -169,10 +169,10 @@ function synthesis(row) {
   for (const x of [-.45, .45]) {
     cy(M.navy, x, .75, .55, .17, .075, 'z', { seg: 16 });
     ring(M.steel, x, .75, .593, .142, .018, 'z', 20);
-    const glove = cy(M.fabric, x, .73, .746, .083, .29, 'z', { seg: 12, bevel: .018 });
+    const glove = cy(M.ivory, x, .73, .746, .083, .29, 'z', { seg: 12, bevel: .018 });
     transform(glove, { rotX: 9, about: [x, .75, .59] });
-    r(M.fabric, x, .685, .908, .15, .12, .16, .04, { seg: 2 });
-    r(M.fabric, x + .081, .72, .871, .065, .07, .1, .022);
+    r(M.ivory, x, .685, .908, .15, .12, .16, .04, { seg: 2 });
+    r(M.ivory, x + .081, .72, .871, .065, .07, .1, .022);
   }
   for (const x of [-.57, .57]) {
     r(M.mint, x, .351, .507, 1.065, .29, .022, .018);
@@ -180,7 +180,9 @@ function synthesis(row) {
     print(x < 0 ? 22 : 24, x - .3, .29, .521, .16, .08);
   }
   sign(8, .96, .81, .522, .23, .13);
+  print(0, 0, .76, .518, .36, .18);
   print(6, .98, 1.31, .552, .18, .16);
+  cy(M.peach, .98, 1.065, .536, .028, .025, 'z', { seg: 10 });
   for (const y of [1.04, 1.62]) for (const x of [-1.055, 1.055]) screw(x, y, .522);
   // Rear access door, hinge pins, fan grille and maintenance pocket.
   r(M.cream, 0, .97, -.508, 1.83, 1.25, .022, .024);
@@ -223,8 +225,10 @@ function hydro(row) {
   for (const x of [-.98, .98]) {
     for (const z of [.92, 1.12]) rod(M.steel, [x, .49, z], [x, .67, z], .024);
     rod(M.steel, [x, .67, .92], [x, .67, 1.12], .024);
+    cy(M.mint, x, .67, 1.02, .03, .14, 'z', { seg: 12 });
   }
   sign(29, 0, .34, 1.075, .4, .16);
+  print(26, -.94, .345, 1.062, .24, .12);
   for (const x of [-1.23, 1.23]) for (const z of [-.65, .65]) {
     cy(M.steel, x, .35, z, .047, .018, 'x', { seg: 12 });
     cy(M.navy, x + (x < 0 ? .011 : -.011), .35, z, .026, .02, 'x', { seg: 8 });
@@ -232,6 +236,7 @@ function hydro(row) {
   print(11, -1.85, .102, .9, .48, .48, 'up');
   r(M.teal, -1.96, .55, -.75, .56, .04, .42, .02);
   for (let j = 0; j < 2; j++) r(M.fabric, -1.96, .61 + j * .065, -.75, .44, .06, .31, .02);
+  for (const x of [-2.11, -1.81]) b(M.mint, x, .7055, -.75, .025, .004, .25);
   print(28, -1.96, .642, -.75, .24, .12, 'up');
 }
 
@@ -246,6 +251,7 @@ function decon(row) {
   for (const x of [-.68, -.61, -.54]) for (const z of [-.55, -.48, -.41]) cy(M.navy, x, 1.685, z, .009, .008, 'y', { seg: 6 });
   r(M.teal, -1.27, .91, -.405, .2, .28, .06, .024);
   print(25, -1.27, .94, -.373, .18, .18);
+  for (const [j, x] of [-1.32, -1.22].entries()) cy(j ? M.peach : M.sky, x, .845, -.364, .024, .025, 'z', { seg: 10 });
   rod(M.steel, [-1.27, .89, -.35], [-1.1, .89, -.35], .018);
   r(M.mint, -1.07, .91, -.35, .12, .08, .11, .028);
   rod(M.brass, [-1.24, .76, -.35], [-1.01, .76, -.35], .021);
@@ -266,6 +272,8 @@ function decon(row) {
 
 function gases(row) {
   room(row, 3);
+  r(M.ivory, -1.682, 1.32, -.45, .03, .31, .7, .014);
+  print(3, -1.665, 1.32, -.45, .66, .28, '+x');
   // Three source cylinders, all teal-family and connected to the original overhead header.
   for (const [j, x] of [-.6, 0, .6].entries()) {
     cy(M.navy, x, .145, 0, .206, .09, 'y', { seg: 16, bevel: .018 });
@@ -287,6 +295,12 @@ function gases(row) {
   cy(M.teal, .8, 1.9, 0, .05, .1, 'y', { seg: 12 });
   valve(.8, .64, .04, M.peach);
   r(M.steel, 0, 1.12, -.24, 1.65, .06, .05, .014);
+  for (const x of [-.87, .87]) {
+    r(M.steel, x, .62, -.24, .045, 1.04, .045, .012);
+    r(M.navy, x, .125, -.24, .23, .05, .25, .016);
+    for (const z of [-.32, -.16]) print(27, x, .152, z, .026, .026, 'up');
+  }
+  r(M.steel, 0, 1.12, -.24, 1.79, .045, .045, .012);
   for (const x of [-.6, 0, .6]) {
     rod(M.steel, [x, 1.12, -.22], [x, 1.12, -.13], .018);
     ring(M.navy, x, 1.12, 0, .208, .014, 'y', 16, 4);
@@ -322,6 +336,9 @@ function pumps(row) {
   rod(M.steel, [0, .8, 0], [0, .8, -.4], .04);
   valve(0, .8, -.21);
   r(M.ivory, -.95, 1.23, -1.31, .45, .44, .14, .023);
+  rod(M.navy, [-.95, 1.02, -1.32], [-.95, .18, -1.32], .014);
+  rod(M.navy, [-.95, .18, -1.32], [-.95, .18, -.36], .014);
+  for (const y of [.37, .81]) r(M.steel, -.95, y, -1.32, .055, .025, .055, .008);
   print(6, -.95, 1.29, -1.237, .35, .2);
   for (const x of [-1.05, -.87]) cy(x < -1 ? M.mint : M.peach, x, 1.1, -1.222, .025, .02, 'z', { seg: 8 });
   print(11, 1.26, .102, .75, .28, .28, 'up');
@@ -356,8 +373,10 @@ function training(row) {
   }
   r(M.fabric, 1, .592, -.56, .5, .055, .43, .025);
   b(M.butter, 1, .622, -.56, .44, .003, .015);
+  for (const x of [.77, 1.23]) b(M.butter, x, .618, -.56, .008, .003, .35);
   r(M.mint, 1, 1.04, -.8, .48, .24, .025, .015);
   print(20, 1, 1.045, -.785, .4, .18);
+  for (const x of [.77, 1.23]) screw(x, 1.2, -.807);
   // Small daily training items: bowl, ball and a clipped treat pouch.
   cy(M.butter, -1.2, .16, -.95, .18, .12, 'y', { seg: 16, bevel: .025 });
   cy(M.sky, -1.2, .223, -.95, .135, .008, 'y', { seg: 16 });

@@ -76,6 +76,7 @@ function room(index) {
   bx(M.mint, ox - 1.693, 0.99, 0.02, 0.014, 0.035, 2.78);
   bx(M.mint, ox + 1.693, 0.99, -0.75, 0.014, 0.035, 1.28);
   print(index, ox + 0.89, 1.4, -1.392, 1.17, 0.26);
+  print(index, ox + 0.89, 1.4, -1.502, 1.17, 0.26, '-z');
   print(10, ox - 1.693, 1.31, 0.87, 0.42, 0.20, '+x');
   // Wall-mounted pump dispenser, with its drip tray and small inspection sticker.
   rb(M.ivory, ox - 1.65, 0.81, 0.87, 0.085, 0.23, 0.16, 0.025);
@@ -108,6 +109,9 @@ function desk(x, z, index) {
   print(13, x + 0.27, 0.812, z - 0.03, 0.19, 0.14, 'up');
   print(index, x + 0.27, 1.15, z - 0.557, 0.36, 0.085);
   handle(x - 0.70, 0.77, z + 0.15, 0.16);
+  for (const sx of [-1, 1]) for (const y of [0.24, 1.20]) {
+    cy(M.steel, x + sx * 0.66, y, z - 0.557, 0.012, 0.009, 'z', 6);
+  }
 }
 
 function bed(z = 0.1, blanket = M.cloth) {
@@ -147,7 +151,8 @@ function processingUnit() {
 
 function chamber() {
   rb(M.sand, -0.72, 0.175, -0.48, 1.4, 0.15, 1.3, 0.025);
-  cy(M.ivory, -0.72, 1, -0.48, 0.8, 1.2, 'z', 32);
+  cylinder(M.ivory, -0.72, 1, -0.48, 0.8, 1.2, { axis: 'z', seg: 32, bevel: 0.025, res: 0.22, uv: 0.65 });
+  cylinder(M.teal, -0.72, 1, -0.91, 0.805, 0.035, { axis: 'z', seg: 32, caps: false, res: 9, uv: 0.65 });
   cy(M.teal, -0.72, 1, 0.12, 0.83, 0.1, 'z', 32);
   cy(M.ivory, -0.72, 1, 0.174, 0.751, 0.014, 'z', 32);
   cy(M.navy, -0.72, 1.08, 0.19, 0.36, 0.026, 'z', 24);
@@ -176,6 +181,13 @@ function densityScanner() {
   rb(M.navy, 0.98, 0.985, -1.32, 0.45, 0.30, 0.08, 0.015);
   print(7, 0.98, 0.985, -1.278, 0.40, 0.23);
   print(13, -0.99, 1.32, -1.392, 0.42, 0.28);
+  // Examination paper roll and its metal spindle, behind the original pillow.
+  cy(M.paper, 0, 0.726, -0.574, 0.055, 0.46, 'x', 16);
+  for (const x of [-0.25, 0.25]) cy(M.steel, x, 0.726, -0.574, 0.02, 0.045, 'x', 8);
+  rb(M.navy, 0.65, 0.12, 0.82, 0.22, 0.04, 0.28, 0.014);
+  bx(M.teal, 0.65, 0.143, 0.82, 0.17, 0.008, 0.16);
+  rod(M.rubber, [0.65, 0.12, 0.69], [0.72, 0.125, 0.33], 0.009);
+  rod(M.rubber, [0.72, 0.125, 0.33], [0.70, 0.40, 0], 0.009);
 }
 
 function brachytherapy() {
@@ -186,6 +198,13 @@ function brachytherapy() {
   print(15, 1, 0.32, -0.323, 0.43, 0.13);
   handle(1, 0.46, -0.304, 0.20);
   print(8, 1, 0.785, -0.6, 0.41, 0.28, 'up');
+  cy(M.peach, 1.18, 0.791, -0.43, 0.026, 0.025, 'y', 12);
+  cy(M.navy, 0.84, 0.787, -0.43, 0.022, 0.017, 'y', 12);
+  for (const x of [0.78, 1.22]) cy(M.steel, x, 0.67, -0.321, 0.011, 0.008, 'z', 6);
+  rb(M.navy, 0.63, 0.12, 0.88, 0.23, 0.04, 0.25, 0.015);
+  bx(M.blush, 0.63, 0.144, 0.88, 0.18, 0.008, 0.16);
+  rod(M.rubber, [0.65, 0.12, 0.75], [1.02, 0.13, 0.15], 0.009);
+  rod(M.rubber, [1.02, 0.13, 0.15], [1.05, 0.20, -0.32], 0.009);
   // Preserve the two original bent treatment lines from the unit toward the pillow end.
   for (const dz of [-0.035, 0.035]) {
     rod(M.ivory, [0.99, 0.78, -0.60 + dz], [0.58, 0.997, -0.43 + dz], 0.014);
@@ -207,6 +226,13 @@ function endoscopy() {
     cy(M.ivory, x, 1.048, -0.48, 0.097, 0.025, 'y', 12);
     print(14, x, 0.935, -0.388, 0.12, 0.085);
   }
+  // Removable tray on the original processing machine, with sealed tool pouches.
+  rb(M.steel, 1.128, 1.067, -0.54, 0.46, 0.025, 0.40, 0.012);
+  for (const x of [0.91, 1.346]) bx(M.steel, x, 1.087, -0.54, 0.018, 0.035, 0.40);
+  for (const z of [-0.73, -0.35]) bx(M.steel, 1.128, 1.087, z, 0.45, 0.035, 0.018);
+  rb(M.ivory, 1.128, 1.097, -0.54, 0.34, 0.03, 0.27, 0.008);
+  print(14, 1.128, 1.114, -0.54, 0.33, 0.25, 'up');
+  bx(M.teal, -0.72, 0.34, -0.48, 1.15, 0.035, 0.04);
 }
 
 function emergency() {
@@ -225,11 +251,15 @@ function emergency() {
     cy(M.teal, 0.764, 1.1, z, 0.035, 1.8, 'x', 12);
     for (const px of [0.0, 1.52]) rod(M.steel, [px, 0.52, z], [px, 1.08, z], 0.018);
   }
+  rb(M.navy, 1.45, 0.69, 0.08, 0.27, 0.25, 0.025, 0.01);
+  print(13, 1.45, 0.69, 0.094, 0.235, 0.20);
+  bx(M.steel, 1.45, 0.807, 0.099, 0.085, 0.025, 0.015);
   rb(M.sand, x, 0.175, 0.66, 1.6, 0.15, 1.3, 0.02);
   for (const px of [-0.764, 0.636]) rb(M.teal, px, 0.875, 0.31, 0.07, 1.55, 0.6, 0.012);
   for (let row = 0; row < 3; row++) {
     const y = 0.185 + row * 0.6;
     rb(M.ivory, x, y, 0.31, 1.4, 0.07, 0.60, 0.012);
+    for (const px of [-0.764, 0.636]) cy(M.steel, px, y + 0.015, 0.617, 0.016, 0.012, 'z', 6);
     for (let col = 0; col < 3; col++) {
       const px = x + (col - 1) * 0.392;
       rb([M.butter, M.peach, M.sand][row], px, y + 0.215, 0.31, 0.35, 0.34, 0.42, 0.015);
@@ -252,9 +282,12 @@ export default async function make(row) {
   else if (index === 3) brachytherapy();
   else if (index === 4) {
     desk(-0.72, -0.48, index);
-    rb(M.ivory, -0.43, 0.833, -0.67, 0.24, 0.045, 0.14, 0.012);
-    print(14, -0.43, 0.857, -0.67, 0.22, 0.12, 'up');
-    print(13, 0.23, 1.05, -1.392, 0.48, 0.25);
+    cy(M.steel, -0.32, 0.865, -0.22, 0.036, 0.11, 'y', 12);
+    rod(M.teal, [-0.334, 0.86, -0.224], [-0.35, 1.00, -0.23], 0.006, 6);
+    rod(M.navy, [-0.305, 0.86, -0.22], [-0.29, 0.975, -0.215], 0.006, 6);
+    rb(M.navy, 0.23, 1.05, -1.378, 0.48, 0.33, 0.025, 0.012);
+    print(13, 0.23, 1.04, -1.364, 0.43, 0.26);
+    bx(M.steel, 0.23, 1.209, -1.356, 0.105, 0.027, 0.018);
   } else endoscopy();
   const points = allParts().reduce((s, p) => s + p.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: ${points} points exceeds 6000`);
@@ -264,7 +297,7 @@ export default async function make(row) {
       { name: 'Ivory enamel', texture: 0 }, { name: 'Teal powder coat', texture: 1 },
       { name: 'Teal privacy panels', texture: 1 },
       { name: 'Deep blue equipment trim', texture: 0, color: tint(P.navy) },
-      { name: 'Mint woven blanket', texture: 2 }, { name: 'Brushed hardware', texture: 4 },
+      { name: 'Mint woven blanket', texture: 2, color: tint(P.mint) }, { name: 'Brushed hardware', texture: 4 },
       { name: 'Warm clean floor tiles', texture: 3 }, { name: 'Shared Korean labels and instrument faces', texture: 5 },
       { name: 'Rubber feet', color: solid(P.charcoal) }, { name: 'Golden kraft supplies', texture: 0, color: tint(P.brass) },
       { name: 'Clay supplies', texture: 0, color: tint(P.clay) }, { name: 'Opaque blue glazing', color: solid(P.sky) },
@@ -274,7 +307,7 @@ export default async function make(row) {
     ],
     textures: [await paintTexture(P.ivory, { size: 128, chips: 0.997 }),
       await paintTexture(P.teal, { size: 128, chips: 0.995, under: P.mint }),
-      await fabricTexture(P.mint, { size: 128 }),
+      await fabricTexture(P.ivory, { size: 128 }),
       await tileTexture(P.sand, { size: 128, count: 1, grout: P.cream }),
       await metalTexture(P.steel, { size: 64 }), await atlas()],
     bake: { far: 0.27, strength: 0.34 },

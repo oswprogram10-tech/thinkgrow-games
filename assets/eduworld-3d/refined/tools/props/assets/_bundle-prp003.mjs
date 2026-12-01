@@ -95,7 +95,7 @@ function chair(x, z, upholstered = false) {
   if (upholstered) R(M.fabric, x, .94, z - .198, .53, .54, .035, .017, true);
   for (const side of [-1, 1]) {
     R(M.teal, x + side * .24, .295, z, .045, .35, .5, .01, true);
-    for (const zz of [-.20, .20]) R(M.rubber, x + side * .24, .125, z + zz, .055, .03, .065, .008, true);
+    for (const zz of [-.20, .20]) R(M.rubber, x + side * .24, .115, z + zz, .055, .03, .065, .008, true);
     screw(x + side * .24, .92, z - .201);
   }
   if (upholstered) {
@@ -115,6 +115,8 @@ function bed(z = .2, x = 0, rails = true) {
   R(M.fabric, x, .695, z + .34, .67, .048, .48, .022, true);
   B(M.ivory, x, .721, z + .22, .63, .003, .014);
   B(M.ivory, x, .721, z + .24, .63, .003, .004);
+  B(M.fabric, x, .622, z + .661, .60, .004, .003);
+  B(M.fabric, x, .72, z - .268, .44, .003, .003);
   for (const xx of [-.30, .30]) for (const zz of [-.60, .60]) {
     R(M.teal, x + xx, .28, z + zz, .05, .22, .05, .009, true);
     R(M.metal, x + xx, .18, z + zz, .038, .08, .032, .007, true);
@@ -146,6 +148,9 @@ function cabinet(x, z) {
   R(M.metal, x, .42, z + .237, .14, .018, .024, .006, true);
   sticker(15, x, .21, z + .202, .28, .07);
   for (const side of [-1, 1]) screw(x + side * .14, 1.45, z + .205);
+  R(M.ivory, x + .205, .93, z, .018, .58, .31, .008, true);
+  sticker(15, x + .216, 1.09, z, .245, .061, '+x');
+  for (let i = 0; i < 4; i++) B(M.navy, x + .216, .79 + i * .032, z, .002, .009, .20);
 }
 
 function lathe(m, cx, cz, profile, seg = 20) {
@@ -271,6 +276,9 @@ function machine(x, z) {
   vents(x + .30, .52, z + .33, .34, 3);
   for (const xx of [-.59, .59]) screw(x + xx, .27, z + .555);
   B(M.mint, x, .14, z + .553, 1.15, .018, .006);
+  B(M.teal, x - .45, .91, z + .407, .245, .006, .003);
+  B(M.teal, x - .45, .79, z + .407, .245, .006, .003);
+  R(M.metal, x - .35, .86, z + .423, .018, .09, .025, .006, true);
 }
 
 function consoleDesk(x, z, milk = false) {
@@ -309,11 +317,17 @@ function surgery(row) {
     Y(M.metal, x, .45, z, .17, .035, 'y', 12);
     sticker(15, x, .27, z + .232, .25, .063);
     for (let j = 0; j < 3; j++) rod(M.ivory, pts[j], pts[j + 1], j === 2 ? .050 : .067, 12);
+    for (let j = 0; j < 2; j++) {
+      const a = pts[j], b = pts[j + 1];
+      const at = t => a.map((v, k) => v + (b[k] - v) * t);
+      rod(M.teal, at(.14), at(.21), .073, 10);
+    }
     for (let j = 1; j < 3; j++) {
       const [jx, jy, jz] = pts[j];
       Y(M.teal, jx, jy, jz, .10, .15, 'z', 12);
       Y(M.metal, jx, jy, jz + .08, .060, .018, 'z', 12);
       screw(jx, jy, jz + .094);
+      Y(M.teal, jx, jy, jz - .081, .061, .018, 'z', 10);
     }
     const tip = pts[3];
     Y(M.teal, ...tip, .066, .10, 'y', 10);
@@ -406,13 +420,13 @@ export default async function make(row) {
   if (points > 10000) throw new Error(`${row.short}: ${points} points exceeds 10000`);
   return {
     materials: [
-      { name: 'Ivory enamel', texture: 0 }, { name: 'Teal powder coat', texture: 1, color: rgb(P.sky) },
+      { name: 'Ivory enamel', texture: 0 }, { name: 'Teal powder coat', texture: 1, color: P.navy.map((v, i) => v / P.teal[i]).concat(1) },
       { name: 'Mint upholstery', texture: 2 }, { name: 'Oak rehabilitation treads', texture: 3 },
       { name: 'Brushed steel', texture: 4 }, { name: 'Shared Korean healthcare atlas', texture: 5 },
       { name: 'Warm washable floor', texture: 0, color: P.cream.map((v, i) => v / P.ivory[i]).concat(1) },
       { name: 'Navy instrumentation', color: rgb(P.navy) }, { name: 'Rubber', color: rgb(P.charcoal) },
       { name: 'Butter safety marking', color: rgb(P.butter) }, { name: 'Mint details', texture: 0, color: rgb(P.mint) },
-      { name: 'Peach support cushion', texture: 2, color: rgb(P.peach) },
+      { name: 'Peach support cushion', texture: 0, color: rgb(P.peach) },
     ],
     textures: [
       await paintTexture(P.ivory, { size: 128, chips: .999, seed: 303 }),
