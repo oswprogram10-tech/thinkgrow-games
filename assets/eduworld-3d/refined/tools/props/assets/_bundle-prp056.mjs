@@ -5,8 +5,8 @@ import { roundedBox, box, cylinder, decal } from '../../kit.mjs';
 import { PALETTE as P, woodTexture, paintTexture, fabricTexture, metalTexture, drawing } from '../../style.mjs';
 
 const M = { wood: 0, paint: 1, accent: 2, fabric: 3, metal: 4, label: 5, rubber: 6, ink: 7 };
-const broad = { seg: 1, res: 0.28, uv: 0.75 };
-const trim = { seg: 1, res: 1.5, uv: 0.30 };
+const broad = { seg: 1, res: 0.28, uv: 2.8 };
+const trim = { seg: 1, res: 1.5, uv: 1.7 };
 const tiny = { seg: 1, res: 3, uv: 0.20 };
 
 const rgba = c => [...c.map(v => v / 255), 1];
@@ -48,8 +48,8 @@ function labelSvg() {
 
 function atlas(part, index = 0) {
   const col = index % 4, row = Math.floor(index / 4);
-  part.uvs = [(col + 0.025) / 4, (row + 0.025) / 2, (col + 0.975) / 4, (row + 0.025) / 2,
-    (col + 0.975) / 4, (row + 0.975) / 2, (col + 0.025) / 4, (row + 0.975) / 2];
+  part.uvs = [(col + 0.025) / 4, (row + 0.975) / 2, (col + 0.975) / 4, (row + 0.975) / 2,
+    (col + 0.975) / 4, (row + 0.025) / 2, (col + 0.025) / 4, (row + 0.025) / 2];
   return part;
 }
 
@@ -137,8 +137,9 @@ function organizerOpen(row, look, variant) {
   const { w: W, d: D, h: H } = row;
   const side = 0.032, front = D / 2 - 0.046;
   const drawers = variant === '002' ? 0.215 : 0.255;
-  const tiers = variant === '002' ? 3 : 2;
-  const innerW = W - side * 2, pitch = innerW / 3;
+  const tiers = 2;
+  const columns = variant === '002' ? 4 : 3;
+  const innerW = W - side * 2;
   const openTop = H - 0.047, openBottom = drawers + 0.015;
 
   // Exact-width top and bottom boards establish the catalog envelope and a stable floor contact.
@@ -148,7 +149,8 @@ function organizerOpen(row, look, variant) {
   rb(M.wood, 0, H / 2, -D / 2 + 0.017, W - side * 2, H - 0.085, 0.034, 0.004, broad);
 
   // The original cubby grid remains open at the front, with a visible shelf lip at every level.
-  for (let i = 1; i < 3; i++) verticalGrain(rb(M.wood, -W / 2 + side + pitch * i, (openBottom + openTop) / 2, -0.004, 0.025, openTop - openBottom, D - 0.050, 0.004, trim));
+  const cellPitch = innerW / columns;
+  for (let i = 1; i < columns; i++) verticalGrain(rb(M.wood, -W / 2 + side + cellPitch * i, (openBottom + openTop) / 2, -0.004, 0.025, openTop - openBottom, D - 0.050, 0.004, trim));
   for (let tier = 0; tier <= tiers; tier++) {
     const y = openBottom + (openTop - openBottom) * tier / tiers;
     rb(M.wood, 0, y, -0.004, innerW, 0.033, D - 0.050, 0.004, trim);
@@ -160,8 +162,8 @@ function organizerOpen(row, look, variant) {
 
   // Three pull-out toy trays occupy the low bank shown in the original front.
   const binH = drawers - 0.075;
-  for (let i = 0; i < 3; i++) {
-    const x = -W / 2 + side + pitch * (i + 0.5), bw = pitch - 0.036;
+  for (let i = 0; i < columns; i++) {
+    const x = -W / 2 + side + cellPitch * (i + 0.5), bw = cellPitch - 0.036;
     rb(M.paint, x, 0.048 + binH / 2, front - 0.008, bw, binH, 0.080, 0.008, trim);
     rb(M.accent, x, 0.048 + binH - 0.018, front + 0.034, bw - 0.035, 0.006, 0.004, 0.001, tiny);
     pull(x, 0.048 + binH * 0.53, D / 2 - 0.010, Math.min(0.075, bw * 0.47), false);
@@ -173,12 +175,12 @@ function organizerOpen(row, look, variant) {
   for (let tier = 0; tier < tiers; tier++) {
     const y0 = openBottom + (openTop - openBottom) * tier / tiers;
     const cellH = (openTop - openBottom) / tiers;
-    for (let i = 0; i < 3; i++) {
-      const x = -W / 2 + side + pitch * (i + 0.5), z = D / 2 - 0.135;
+    for (let i = 0; i < columns; i++) {
+      const x = -W / 2 + side + cellPitch * (i + 0.5), z = D / 2 - 0.135;
       const yy = y0 + cellH * 0.40;
-      toyBlock(x - pitch * 0.19, yy, z, Math.min(0.048, pitch * 0.22), (i + tier) % 2 ? M.accent : M.paint, i);
-      if ((i + tier) % 2 === 0) cylinder(M.fabric, x + pitch * 0.12, yy + 0.028, z, 0.022, 0.052, { axis: 'y', seg: 8, res: 4 });
-      else rb(M.accent, x + pitch * 0.16, yy + 0.035, z, 0.042, 0.072, 0.040, 0.009, tiny);
+      toyBlock(x - cellPitch * 0.19, yy, z, Math.min(0.048, cellPitch * 0.22), (i + tier) % 2 ? M.accent : M.paint, i);
+      if ((i + tier) % 2 === 0) cylinder(M.fabric, x + cellPitch * 0.12, yy + 0.028, z, Math.min(0.022, cellPitch * 0.1), 0.052, { axis: 'y', seg: 8, res: 4 });
+      else rb(M.accent, x + cellPitch * 0.16, yy + 0.035, z, Math.min(0.042, cellPitch * 0.20), 0.072, 0.040, 0.009, tiny);
     }
   }
 
@@ -186,7 +188,7 @@ function organizerOpen(row, look, variant) {
   for (let i = 1; i < 3; i++) box(M.accent, -W / 2 + W * i / 3, H - 0.002, 0, 0.004, 0.003, D * 0.74);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) rb(M.rubber, sx * (W / 2 - 0.075), 0.009, sz * (D / 2 - 0.065), 0.055, 0.018, 0.050, 0.004, tiny);
   for (const sx of [-1, 1]) for (const yy of [0.080, H - 0.090]) screw(sx * (W / 2 - 0.035), yy, -D / 2 + 0.004, '-z', 0.0035);
-  for (const yy of [drawers + 0.012, H * 0.51, H * 0.76]) box(M.accent, 0, yy, -D / 2 - 0.0005 + 0.001, W - 0.085, 0.005, 0.003);
+  for (const yy of [drawers + 0.012, H * 0.51, H * 0.76]) box(M.accent, 0, yy, -D / 2 + 0.0015, W - 0.085, 0.005, 0.003);
   label(6, -W * 0.25, H * 0.16, -D / 2 - 0.002, 0.18, 0.050, '-z');
 }
 
@@ -203,7 +205,7 @@ function organizerClosed(row, look) {
     const x = -W / 2 + 0.025 + pitch * (i + 0.5), dw = pitch - 0.012;
     rb(M.paint, x, bottom + doorH / 2, front, dw, doorH, 0.030, 0.007, { ...trim, res: 0.8 });
     // Shallow inset panel and lower ventilation marks preserve the original tall-module rhythm.
-    rb(M.accent, x, bottom + doorH * 0.56, front + 0.016, dw - 0.032, doorH * 0.66, 0.004, 0.003, tiny);
+    rb(M.paint, x, bottom + doorH * 0.56, front + 0.016, dw - 0.032, doorH * 0.66, 0.004, 0.003, tiny);
     box(M.ink, x, bottom + 0.055, front + 0.0185, dw * 0.43, 0.003, 0.002);
     box(M.ink, x, bottom + 0.068, front + 0.0185, dw * 0.43, 0.003, 0.002);
     label(look.label + i, x, top - 0.072, front + 0.0185, Math.min(0.105, dw * 0.60), 0.036);

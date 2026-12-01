@@ -38,6 +38,12 @@ if (mode === 'inspect') {
         return { material: p.material, count: a.count, min: a.min, max: a.max, chunks };
       }) })) }));
   }
+} else if (mode === 'build') {
+  for (const row of rows) {
+    const result = spawnSync(process.execPath, ['build.mjs', '--asset', row.id], { cwd: join(refined, 'tools'), stdio: 'inherit' });
+    if (result.error) throw result.error;
+    if (result.status !== 0) process.exit(result.status ?? 1);
+  }
 } else if (mode === 'render') {
   const back = process.argv.includes('--back');
   const args = [join(scratch, 'refine/ev.cjs'), join(run, 'cmp.png')];

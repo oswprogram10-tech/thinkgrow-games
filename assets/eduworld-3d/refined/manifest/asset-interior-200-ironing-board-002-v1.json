@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-ironing-board-002-v1": {
+  "file": "ew3d-interior-200-ironing-board-002-v1.glb",
+  "refines": "cfb1cca20d33fab8971de4468024e6914298130144d25d76ba4bb1d634602b70",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/188-ironing-board/ew3d-interior-200-ironing-board-002-v1.glb"
+ }
+}
