@@ -1,5 +1,5 @@
 import { roundedBox, box, cylinder, decal, transform, texture, fbm, noise } from '../../kit.mjs';
-import { PALETTE, labelTexture } from '../../style.mjs';
+import { PALETTE, labelTexture, drawing } from '../../style.mjs';
 
 // These are the original vertex colours, sampled separately from each source GLB.
 const TOP_TONE = [214, 200, 170];
@@ -78,14 +78,15 @@ function screw(material, x, y, z, radius = 0.006, length = 0.004) {
 }
 
 function tableProps(row, w, d, h, kind) {
-  const TOP = 0, FRAME = 1, RUBBER = 2, METAL = 3, LABEL = 4;
+  const TOP = 0, FRAME = 1, RUBBER = 2, METAL = 3, LABEL = 4, ICON = 5;
   const plate = 0.06, columnBottom = kind === 'pedestal' ? 0.10 : 0.11;
   const baseTop = h - plate;
   if (kind === 'round') createEllipseTop(TOP, 0, baseTop, 0, w / 2, d / 2, plate, 36);
   else roundedBox(TOP, 0, h - plate / 2, 0, w, plate, d, 0.024, { seg: 2, res: 0.16, uv: 0.7 });
 
   // A flush inset menu mark on the top and a small identification plaque on the post.
-  decal(LABEL, -w * 0.25, h + 0.0002, d * 0.22, 0.19, 0.065, 'up');
+  decal(LABEL, -w * 0.25, h, d * 0.22, 0.19, 0.065, 'up');
+  decal(ICON, w * 0.24, h, -d * 0.22, 0.09, 0.09, 'up');
   for (const sx of [-1, 1]) screw(METAL, sx * Math.min(w * 0.34, 0.27), h - 0.031, d / 2 - 0.0015, 0.005, 0.003);
 
   if (kind === 'pedestal') {
@@ -123,11 +124,13 @@ async function makeTable(row) {
     { name: 'Soft floor glides', color: [0.24, 0.25, 0.24, 1] },
     { name: 'Small brushed fasteners', color: [0.72, 0.67, 0.52, 1] },
     { name: 'Korean menu and service tags', texture: 2 },
+    { name: 'Tea coaster emblem', texture: 3 },
   ];
   const textures = [
     await softFinish(TOP_TONE, 17, false),
     await softFinish(FRAME_TONE, 29, true),
     await labelTexture([{ text: '오늘의 차', size: 38 }, { text: '따뜻하게 준비했어요', size: 23, color: '#795d43' }], { paper: '#efe2c7', border: '#a77b54', radius: 12, out: [256, 112] }),
+    await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#eee5d5"/><circle cx="64" cy="64" r="51" fill="none" stroke="#967553" stroke-width="4"/><path d="M42 58h34v20a13 13 0 0 1-13 13h-8a13 13 0 0 1-13-13zM76 64h8a8 8 0 0 1 0 16h-9" fill="none" stroke="#806344" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 47c-6-8 7-9 2-18m14 18c-6-8 7-9 2-18" fill="none" stroke="#a77b54" stroke-width="4" stroke-linecap="round"/></svg>', 128, 128),
   ];
   void M;
   return { materials, textures };
@@ -201,7 +204,7 @@ async function makeReturn(row) {
   for (const sx of [-1, 1]) {
     for (let i = 0; i < 3; i++) roundedBox(STEEL, sx * (W / 2 - sideT - 0.006), 0.27 + i * 0.11, D / 2 - 0.012, 0.012, 0.012, 0.006, 0.003, { seg: 1, res: 0.2 });
   }
-  decal(LABEL, 0, H - topT / 2, D / 2 + 0.0002, Math.min(0.38, W * 0.34), 0.066, '+z');
+  decal(LABEL, 0, H - topT / 2, D / 2, Math.min(0.38, W * 0.34), 0.066, '+z');
 
   const sign = short.endsWith('003-v1')
     ? [{ text: '식판 · 컵 반납', size: 34 }, { text: '3단 정리', size: 23, color: '#795d43' }]

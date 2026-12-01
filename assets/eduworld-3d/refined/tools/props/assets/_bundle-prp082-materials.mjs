@@ -70,7 +70,7 @@ async function displayTexture(row, original) {
   const ink = rgb(PALETTE.navy), white = rgb(PALETTE.white), sand = rgb(PALETTE.sand);
   const y = v => (1.66 - v) * sy;
   const x = (col, offset) => (col + 0.5) * 512 / n + offset * sx;
-  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><defs>
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="384" height="512" viewBox="0 0 512 512" preserveAspectRatio="none"><defs>
     <linearGradient id="back" x2="0.8" y2="1"><stop stop-color="${woodShadow}"/><stop offset=".35" stop-color="${wood}"/><stop offset="1" stop-color="${wood}"/></linearGradient>
     <linearGradient id="ceramic"><stop stop-color="${sand}"/><stop offset=".23" stop-color="${ceramic}"/><stop offset=".78" stop-color="${white}"/><stop offset="1" stop-color="${sand}"/></linearGradient>
     <linearGradient id="blue"><stop stop-color="${teal}"/><stop offset=".30" stop-color="${blue}"/><stop offset=".82" stop-color="${blue}"/><stop offset="1" stop-color="${teal}"/></linearGradient>
@@ -123,13 +123,13 @@ async function displayTexture(row, original) {
     }
     svg += `<rect x="${left}" width="${width}" height="512" fill="url(#glass)"/><path d="M${left + width * .35} 8L${left + width * .12} 92M${left + width * .43} 8L${left + width * .16} 113M${left + width * .94} 365L${left + width * .74} 436" fill="none" stroke="${white}" stroke-width="${Math.max(2, width * .022)}" stroke-opacity=".33"/>`;
   }
-  return drawing(svg + '</svg>', 512, 512);
+  return drawing(svg + '</svg>', 384, 512);
 }
 
 let shared;
 async function commonTextures() {
   shared ??= Promise.all([
-    woodTexture({ base: neutral, grain: WOODS.oak.grain }, { size: 256, seed: 8201, marks: false }),
+    woodTexture({ base: neutral, grain: WOODS.oak.grain * .65 }, { size: 256, seed: 8201, marks: false }),
     paintTexture(neutral, { size: 128, seed: 8202, chips: 1 }),
     metalTexture(neutral, { size: 128, seed: 8203 }),
     printAtlas(),

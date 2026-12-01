@@ -22,9 +22,7 @@ function keyOf(short) {
 }
 
 function pull(m, x, y, z, length = 0.11) {
-  soft(m, x, y, z, 0.015, length, 0.014, 0.006, { res: 0.44 });
-  for (const dy of [-length / 2 + 0.009, length / 2 - 0.009])
-    cylinder(m, x, y + dy, z, 0.009, 0.01, { axis: 'y', seg: 6, bevel: 0.002, res: 0.1 });
+  cylinder(m, x, y, z, 0.006, length, { axis: 'y', seg: 6, bevel: 0.0015, res: 0.1 });
 }
 
 function feet(m, W, D) {
@@ -59,10 +57,10 @@ function bakery(row, key, M) {
     fasteners(M.metal, x, 0.09, D / 2 - 0.0035, Math.min(0.052, doorW * 0.24));
     // Paired hinge leaves on the front stile give the cabinet a believable working edge.
     for (const y of [0.15, 0.42])
-      soft(M.metal, x - doorW * 0.40, y, D / 2 - 0.0035, 0.026, 0.042, 0.006, 0.003, { res: 0.3 });
+      trim(M.metal, x - doorW * 0.40, y, D / 2 - 0.0035, 0.022, 0.034, 0.005);
   }
   trim(M.accent, 0, 0.052, D / 2 - 0.0035, W - 0.13, 0.018, 0.006);
-  decal(M.label, 0, topY, D / 2 + 0.004, Math.min(0.40, W * 0.30), 0.042, '+z');
+  decal(M.label, 0, topY, D / 2 - 0.0005, Math.min(0.40, W * 0.30), 0.042, '+z');
 
   // The original's open-front display: blue solid side cheeks, pale opaque glass back
   // and canopy. Shelves remain at the catalogue display-surface heights.
@@ -82,13 +80,13 @@ function bakery(row, key, M) {
 
   // Warm fresh loaves, little iced cakes and fruit sit on each shelf (not floating).
   const loaf = (x, y, z, s = 1) => {
-    cylinder(M.bread, x, y, z, 0.023 * s, 0.105 * s, { axis: 'x', seg: 7, bevel: 0.008 * s, res: 0.12 });
-    for (const dx of [-0.022, 0.012]) trim(M.crumb, x + dx * s, y + 0.018 * s, z + 0.012 * s, 0.004 * s, 0.003 * s, 0.022 * s);
+    cylinder(M.bread, x, y, z, 0.023 * s, 0.105 * s, { axis: 'x', seg: 6, bevel: 0.008 * s, res: 0.12 });
+    trim(M.crumb, x - 0.006 * s, y + 0.018 * s, z + 0.012 * s, 0.004 * s, 0.003 * s, 0.022 * s);
   };
   const cake = (x, y, z, s = 1) => {
     soft(M.cake, x, y, z, 0.088 * s, 0.052 * s, 0.073 * s, 0.012 * s, { res: 0.3 });
     soft(M.cream, x, y + 0.029 * s, z, 0.074 * s, 0.009 * s, 0.06 * s, 0.004 * s, { res: 0.4 });
-    cylinder(M.fruit, x + 0.017 * s, y + 0.038 * s, z + 0.008 * s, 0.008 * s, 0.009 * s, { axis: 'y', seg: 8, res: 0.2 });
+    cylinder(M.fruit, x + 0.017 * s, y + 0.038 * s, z + 0.008 * s, 0.008 * s, 0.009 * s, { axis: 'y', seg: 6, res: 0.2 });
   };
   const shelfGoods = [
     { y: 0.635, z: 0.12, xs: [-0.28, -0.05, 0.19, 0.34] },
@@ -126,7 +124,7 @@ function buffet(row, key, M) {
     pull(M.metal, x + doorW * 0.24, 0.43, D / 2 - 0.012, 0.12);
     fasteners(M.metal, x, 0.105, D / 2 - 0.0035, Math.min(0.055, doorW * 0.23));
     for (const y of [0.18, 0.69])
-      soft(M.metal, x - doorW * 0.40, y, D / 2 - 0.0035, 0.028, 0.052, 0.006, 0.003, { res: 0.3 });
+      trim(M.metal, x - doorW * 0.40, y, D / 2 - 0.0035, 0.024, 0.044, 0.005);
   }
   trim(M.accent, 0, 0.052, D / 2 - 0.0035, W - 0.13, 0.022, 0.006);
 
@@ -164,7 +162,7 @@ function buffet(row, key, M) {
   soft(M.frame, W * 0.40, topY + 0.088, D * 0.27, 0.14, 0.17, 0.025, 0.007, { res: 0.15 });
   soft(M.metal, W * 0.40, topY + 0.012, D * 0.27, 0.018, 0.03, 0.018, 0.005, { res: 0.3 });
   decal(M.label, W * 0.40, topY + 0.088, D * 0.27 + 0.014, 0.122, 0.145, '+z');
-  decal(M.label, 0, topY, D / 2 + 0.004, Math.min(0.40, W * 0.25), 0.042, '+z');
+  decal(M.label, 0, topY, D / 2 - 0.0005, Math.min(0.40, W * 0.25), 0.042, '+z');
   for (const x of [-W * 0.28, 0, W * 0.28]) decal(M.label, x, topY + 0.008, D * 0.37, 0.085, 0.027, '+z');
 }
 

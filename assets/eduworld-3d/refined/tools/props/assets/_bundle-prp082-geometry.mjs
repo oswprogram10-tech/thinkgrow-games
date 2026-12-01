@@ -29,9 +29,9 @@ export const soft = (m, x, y, z, w, h, d, r = 0.004, options = {}) =>
 export const tube = (m, x, y, z, radius, length, options = {}) =>
   compact(cylinder(m, x, y, z, radius, length, { seg: 8, res: 3, uv: 0.18, ...options }));
 
-export function line(m, a, b, radius, sides = 8) {
+export function line(m, a, b, radius, sides = 8, options = {}) {
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
-  const p = tube(m, 0, 0, 0, radius, Math.hypot(dx, dy, dz), { seg: sides });
+  const p = tube(m, 0, 0, 0, radius, Math.hypot(dx, dy, dz), { seg: sides, ...options });
   transform(p, {
     rotX: Math.atan2(dz, Math.hypot(dx, dy)) * 180 / Math.PI,
     rotZ: -Math.atan2(dx, dy) * 180 / Math.PI,
@@ -69,11 +69,11 @@ export function wire(m, path, radius, sides = 8) {
 
 export function screw(metal, ink, x, y, z, facing = '+z', radius = 0.0038) {
   const axis = facing === 'up' ? 'y' : facing.endsWith('x') ? 'x' : 'z';
-  tube(metal, x, y, z, radius, 0.0018, { axis, seg: 6 });
+  tube(metal, x, y, z, radius, 0.0024, { axis, seg: 6 });
   const direction = facing.startsWith('-') ? -1 : 1;
-  if (axis === 'z') decal(ink, x, y, z + direction * 0.001, radius * 1.35, 0.0011, facing);
-  else if (axis === 'x') decal(ink, x + direction * 0.001, y, z, radius * 1.35, 0.0011, facing);
-  else decal(ink, x, y + 0.001, z, radius * 1.35, 0.0011, 'up');
+  if (axis === 'z') decal(ink, x, y, z + direction * 0.0013, radius * 1.35, 0.0011, facing);
+  else if (axis === 'x') decal(ink, x + direction * 0.0013, y, z, radius * 1.35, 0.0011, facing);
+  else decal(ink, x, y + 0.0013, z, radius * 1.35, 0.0011, 'up');
 }
 
 export const flat = box;
