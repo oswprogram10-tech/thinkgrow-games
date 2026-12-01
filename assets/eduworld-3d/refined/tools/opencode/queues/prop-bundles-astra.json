@@ -1,0 +1,2958 @@
+[
+ {
+  "slug": "prp186",
+  "sub": "\uc811\uadfc\uc131\u00b7\ub3cc\ubd04 \uc774\ub3d9 \uc218\ub2e8",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.1,
+  "dist": 2.5,
+  "ly": 0.6,
+  "ids": [
+   "model:ew3d-v96-fourwheel-mobility-scooter-001-v1",
+   "model:ew3d-v96-fourwheel-mobility-scooter-003-v1",
+   "model:ew3d-v96-fourwheel-mobility-scooter-002-v1",
+   "model:ew3d-v96-manual-wheelchair-001-v1",
+   "model:ew3d-v96-manual-wheelchair-003-v1",
+   "model:ew3d-v96-manual-wheelchair-002-v1"
+  ]
+ },
+ {
+  "slug": "prp187",
+  "sub": "\uc811\uadfc\uc131\u00b7\ub3cc\ubd04 \uc774\ub3d9 \uc218\ub2e8",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.09,
+  "dist": 3.4,
+  "ly": 0.56,
+  "ids": [
+   "model:ew3d-v96-child-passenger-wagon-001-v1",
+   "model:ew3d-v96-child-passenger-wagon-003-v1",
+   "model:ew3d-v96-child-passenger-wagon-002-v1",
+   "model:ew3d-v96-baby-stroller-001-v1",
+   "model:ew3d-v96-baby-stroller-003-v1",
+   "model:ew3d-v96-baby-stroller-002-v1"
+  ]
+ },
+ {
+  "slug": "prp188",
+  "sub": "\uc811\uadfc\uc131\u00b7\ub3cc\ubd04 \uc774\ub3d9 \uc218\ub2e8",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.99,
+  "dist": 3.4,
+  "ly": 0.55,
+  "ids": [
+   "model:ew3d-v96-wheeled-patient-stretcher-001-v1",
+   "model:ew3d-v96-wheeled-patient-stretcher-003-v1",
+   "model:ew3d-v96-wheeled-patient-stretcher-002-v1",
+   "model:ew3d-v96-powered-wheelchair-001-v1",
+   "model:ew3d-v96-powered-wheelchair-003-v1",
+   "model:ew3d-v96-powered-wheelchair-002-v1"
+  ]
+ },
+ {
+  "slug": "prp189",
+  "sub": "\uc8fc\ubbfc\u00b7\uac00\uc871\u00b7\uc0dd\ud65c \uc778\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.77,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-family-outing-visitor-001-v1",
+   "model:ew3d-c132-family-outing-visitor-002-v1",
+   "model:ew3d-c132-older-walking-resident-001-v1",
+   "model:ew3d-c132-older-walking-resident-002-v1",
+   "model:ew3d-c132-pet-walking-resident-001-v1",
+   "model:ew3d-c132-pet-walking-resident-002-v1"
+  ]
+ },
+ {
+  "slug": "prp190",
+  "sub": "\uc8fc\ubbfc\u00b7\uac00\uc871\u00b7\uc0dd\ud65c \uc778\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.68,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-c132-caregiver-with-infant-001-v1",
+   "model:ew3d-c132-caregiver-with-infant-002-v1",
+   "model:ew3d-c132-shopping-resident-001-v1",
+   "model:ew3d-c132-shopping-resident-002-v1",
+   "model:ew3d-c132-teen-neighbourhood-visitor-001-v1",
+   "model:ew3d-c132-teen-neighbourhood-visitor-002-v1"
+  ]
+ },
+ {
+  "slug": "prp191",
+  "sub": "\uc758\ub8cc\u00b7\ub3cc\ubd04",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.76,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-nurse-001-v1",
+   "model:ew3d-c132-nurse-002-v1",
+   "model:ew3d-c132-care-support-worker-001-v1",
+   "model:ew3d-c132-care-support-worker-002-v1",
+   "model:ew3d-c132-paramedic-001-v1",
+   "model:ew3d-c132-paramedic-002-v1"
+  ]
+ },
+ {
+  "slug": "prp192",
+  "sub": "\uc758\ub8cc\u00b7\ub3cc\ubd04",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.74,
+  "dist": 3.4,
+  "ly": 0.79,
+  "ids": [
+   "model:ew3d-c132-doctor-001-v1",
+   "model:ew3d-c132-doctor-002-v1",
+   "model:ew3d-c132-rehabilitation-therapist-001-v1",
+   "model:ew3d-c132-rehabilitation-therapist-002-v1",
+   "model:ew3d-c132-dental-care-worker-001-v1",
+   "model:ew3d-c132-dental-care-worker-002-v1"
+  ]
+ },
+ {
+  "slug": "prp193",
+  "sub": "\uc5ec\ud589\u00b7\uad50\ud1b5",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.76,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-cabin-attendant-001-v1",
+   "model:ew3d-c132-cabin-attendant-002-v1",
+   "model:ew3d-c132-bus-driver-001-v1",
+   "model:ew3d-c132-bus-driver-002-v1",
+   "model:ew3d-c132-ship-captain-001-v1",
+   "model:ew3d-c132-ship-captain-002-v1"
+  ]
+ },
+ {
+  "slug": "prp194",
+  "sub": "\uc5ec\ud589\u00b7\uad50\ud1b5",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.74,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-c132-traveller-001-v1",
+   "model:ew3d-c132-traveller-002-v1",
+   "model:ew3d-c132-train-driver-001-v1",
+   "model:ew3d-c132-train-driver-002-v1",
+   "model:ew3d-c132-aircraft-pilot-001-v1",
+   "model:ew3d-c132-aircraft-pilot-002-v1"
+  ]
+ },
+ {
+  "slug": "prp195",
+  "sub": "\uac74\uc124\u00b7\uc124\ube44",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.78,
+  "dist": 3.4,
+  "ly": 0.81,
+  "ids": [
+   "model:ew3d-c132-construction-site-technician-001-v1",
+   "model:ew3d-c132-construction-site-technician-002-v1",
+   "model:ew3d-c132-road-construction-worker-001-v1",
+   "model:ew3d-c132-road-construction-worker-002-v1",
+   "model:ew3d-c132-painting-worker-001-v1",
+   "model:ew3d-c132-painting-worker-002-v1"
+  ]
+ },
+ {
+  "slug": "prp196",
+  "sub": "\uac74\uc124\u00b7\uc124\ube44",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.76,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-construction-carpenter-001-v1",
+   "model:ew3d-c132-construction-carpenter-002-v1",
+   "model:ew3d-c132-plumbing-technician-001-v1",
+   "model:ew3d-c132-plumbing-technician-002-v1",
+   "model:ew3d-c132-electrical-technician-001-v1",
+   "model:ew3d-c132-electrical-technician-002-v1"
+  ]
+ },
+ {
+  "slug": "prp197",
+  "sub": "\ud559\uc0dd\u00b7\ud559\uc2b5\uc790",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.5,
+  "dist": 3.4,
+  "ly": 0.79,
+  "ids": [
+   "model:ew3d-c132-high-school-learner-001-v1",
+   "model:ew3d-c132-high-school-learner-002-v1",
+   "model:ew3d-c132-adult-learner-001-v1",
+   "model:ew3d-c132-adult-learner-002-v1",
+   "model:ew3d-c132-preschool-learner-001-v1",
+   "model:ew3d-c132-preschool-learner-002-v1"
+  ]
+ },
+ {
+  "slug": "prp198",
+  "sub": "\ud559\uc0dd\u00b7\ud559\uc2b5\uc790",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.41,
+  "dist": 3,
+  "ly": 0.71,
+  "ids": [
+   "model:ew3d-c132-middle-school-learner-001-v1",
+   "model:ew3d-c132-middle-school-learner-002-v1",
+   "model:ew3d-c132-upper-primary-learner-001-v1",
+   "model:ew3d-c132-upper-primary-learner-002-v1",
+   "model:ew3d-c132-early-primary-learner-001-v1",
+   "model:ew3d-c132-early-primary-learner-002-v1"
+  ]
+ },
+ {
+  "slug": "prp199",
+  "sub": "\uce58\uc548\u00b7\uad50\ud1b5\u00b7\uc548\uc804",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.76,
+  "dist": 3.4,
+  "ly": 0.81,
+  "ids": [
+   "model:ew3d-c132-construction-traffic-marshal-001-v1",
+   "model:ew3d-c132-construction-traffic-marshal-002-v1",
+   "model:ew3d-c132-traffic-police-officer-001-v1",
+   "model:ew3d-c132-traffic-police-officer-002-v1",
+   "model:ew3d-c132-patrol-police-officer-001-v1",
+   "model:ew3d-c132-patrol-police-officer-002-v1"
+  ]
+ },
+ {
+  "slug": "prp200",
+  "sub": "\uce58\uc548\u00b7\uad50\ud1b5\u00b7\uc548\uc804",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.77,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-facility-security-guard-001-v1",
+   "model:ew3d-c132-facility-security-guard-002-v1",
+   "model:ew3d-c132-railway-safety-worker-001-v1",
+   "model:ew3d-c132-railway-safety-worker-002-v1",
+   "model:ew3d-c132-school-safety-support-001-v1",
+   "model:ew3d-c132-school-safety-support-002-v1"
+  ]
+ },
+ {
+  "slug": "prp201",
+  "sub": "\ud658\uacbd\u00b7\uacf5\uacf5 \uad00\ub9ac",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.78,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-park-keeper-001-v1",
+   "model:ew3d-c132-park-keeper-002-v1",
+   "model:ew3d-c132-weather-observer-001-v1",
+   "model:ew3d-c132-weather-observer-002-v1",
+   "model:ew3d-c132-water-quality-technician-001-v1",
+   "model:ew3d-c132-water-quality-technician-002-v1"
+  ]
+ },
+ {
+  "slug": "prp202",
+  "sub": "\ud658\uacbd\u00b7\uacf5\uacf5 \uad00\ub9ac",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.75,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-c132-wildlife-care-worker-001-v1",
+   "model:ew3d-c132-wildlife-care-worker-002-v1",
+   "model:ew3d-c132-recycling-sorter-001-v1",
+   "model:ew3d-c132-recycling-sorter-002-v1",
+   "model:ew3d-c132-street-cleaning-worker-001-v1",
+   "model:ew3d-c132-street-cleaning-worker-002-v1"
+  ]
+ },
+ {
+  "slug": "prp203",
+  "sub": "\ub18d\ub9bc\u00b7\uc6d0\uc608",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.75,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-c132-orchard-worker-001-v1",
+   "model:ew3d-c132-orchard-worker-002-v1",
+   "model:ew3d-c132-field-crop-farmer-001-v1",
+   "model:ew3d-c132-field-crop-farmer-002-v1",
+   "model:ew3d-c132-forestry-worker-001-v1",
+   "model:ew3d-c132-forestry-worker-002-v1"
+  ]
+ },
+ {
+  "slug": "prp204",
+  "sub": "\ub18d\ub9bc\u00b7\uc6d0\uc608",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.78,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-greenhouse-grower-001-v1",
+   "model:ew3d-c132-greenhouse-grower-002-v1",
+   "model:ew3d-c132-landscape-gardener-001-v1",
+   "model:ew3d-c132-landscape-gardener-002-v1",
+   "model:ew3d-c132-livestock-carer-001-v1",
+   "model:ew3d-c132-livestock-carer-002-v1"
+  ]
+ },
+ {
+  "slug": "prp205",
+  "sub": "\uad50\uc0ac\u00b7\uad50\uc721 \uc9c0\ub3c4\uc790",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.74,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-c132-science-teacher-001-v1",
+   "model:ew3d-c132-science-teacher-002-v1",
+   "model:ew3d-c132-homeroom-teacher-001-v1",
+   "model:ew3d-c132-homeroom-teacher-002-v1",
+   "model:ew3d-c132-art-teacher-001-v1",
+   "model:ew3d-c132-art-teacher-002-v1"
+  ]
+ },
+ {
+  "slug": "prp206",
+  "sub": "\uad50\uc0ac\u00b7\uad50\uc721 \uc9c0\ub3c4\uc790",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.74,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-music-teacher-001-v1",
+   "model:ew3d-c132-music-teacher-002-v1",
+   "model:ew3d-c132-physical-education-teacher-001-v1",
+   "model:ew3d-c132-physical-education-teacher-002-v1",
+   "model:ew3d-c132-special-education-teacher-001-v1",
+   "model:ew3d-c132-special-education-teacher-002-v1"
+  ]
+ },
+ {
+  "slug": "prp207",
+  "sub": "\uacf5\uacf5 \uc548\ub0b4\u00b7\ud589\uc815",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.73,
+  "dist": 3.3,
+  "ly": 0.79,
+  "ids": [
+   "model:ew3d-c132-tourist-information-guide-001-v1",
+   "model:ew3d-c132-tourist-information-guide-002-v1",
+   "model:ew3d-c132-public-service-officer-001-v1",
+   "model:ew3d-c132-public-service-officer-002-v1",
+   "model:ew3d-c132-museum-docent-001-v1",
+   "model:ew3d-c132-museum-docent-002-v1"
+  ]
+ },
+ {
+  "slug": "prp208",
+  "sub": "\uacf5\uacf5 \uc548\ub0b4\u00b7\ud589\uc815",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.78,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-postal-carrier-001-v1",
+   "model:ew3d-c132-postal-carrier-002-v1",
+   "model:ew3d-c132-evacuation-guide-001-v1",
+   "model:ew3d-c132-evacuation-guide-002-v1",
+   "model:ew3d-c132-community-event-staff-001-v1",
+   "model:ew3d-c132-community-event-staff-002-v1"
+  ]
+ },
+ {
+  "slug": "prp209",
+  "sub": "\uc778\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.46,
+  "dist": 3.3,
+  "ly": 0.77,
+  "ids": [
+   "model:ew3d-characters-teacher-001",
+   "model:ew3d-characters-teacher-003",
+   "model:ew3d-characters-teacher-002",
+   "model:ew3d-characters-mascot-002",
+   "model:ew3d-characters-mascot-001",
+   "model:ew3d-characters-mascot-003"
+  ]
+ },
+ {
+  "slug": "prp210",
+  "sub": "\uc778\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.55,
+  "dist": 3.3,
+  "ly": 0.78,
+  "ids": [
+   "model:ew3d-characters-occupationnpc-001",
+   "model:ew3d-characters-occupationnpc-003",
+   "model:ew3d-characters-occupationnpc-002",
+   "model:ew3d-characters-student-002",
+   "model:ew3d-characters-student-003",
+   "model:ew3d-characters-student-001"
+  ]
+ },
+ {
+  "slug": "prp211",
+  "sub": "\ucc3d\uc791 \ub9c8\uc2a4\ucf54\ud2b8",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.13,
+  "dist": 2.4,
+  "ly": 0.57,
+  "ids": [
+   "model:ew3d-c132-cloud-mascot-001-v1",
+   "model:ew3d-c132-cloud-mascot-002-v1",
+   "model:ew3d-c132-seedling-mascot-001-v1",
+   "model:ew3d-c132-seedling-mascot-002-v1",
+   "model:ew3d-c132-small-guide-robot-001-v1",
+   "model:ew3d-c132-small-guide-robot-002-v1"
+  ]
+ },
+ {
+  "slug": "prp212",
+  "sub": "\ucc3d\uc791 \ub9c8\uc2a4\ucf54\ud2b8",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.18,
+  "dist": 2.7,
+  "ly": 0.63,
+  "ids": [
+   "model:ew3d-c132-book-fairy-mascot-001-v1",
+   "model:ew3d-c132-book-fairy-mascot-002-v1",
+   "model:ew3d-c132-expedition-helper-mascot-001-v1",
+   "model:ew3d-c132-expedition-helper-mascot-002-v1",
+   "model:ew3d-c132-rabbit-guide-mascot-001-v1",
+   "model:ew3d-c132-rabbit-guide-mascot-002-v1"
+  ]
+ },
+ {
+  "slug": "prp213",
+  "sub": "\uc81c\uc870\u00b7\uc815\ube44\u00b7\ubb3c\ub958",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.81,
+  "dist": 3.6,
+  "ly": 0.84,
+  "ids": [
+   "model:ew3d-c132-mechanical-maintenance-worker-001-v1",
+   "model:ew3d-c132-mechanical-maintenance-worker-002-v1",
+   "model:ew3d-c132-parcel-sorting-worker-001-v1",
+   "model:ew3d-c132-parcel-sorting-worker-002-v1",
+   "model:ew3d-c132-welder-001-v1",
+   "model:ew3d-c132-welder-002-v1"
+  ]
+ },
+ {
+  "slug": "prp214",
+  "sub": "\uc81c\uc870\u00b7\uc815\ube44\u00b7\ubb3c\ub958",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.77,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-vehicle-mechanic-001-v1",
+   "model:ew3d-c132-vehicle-mechanic-002-v1",
+   "model:ew3d-c132-warehouse-controller-001-v1",
+   "model:ew3d-c132-warehouse-controller-002-v1",
+   "model:ew3d-c132-parcel-courier-001-v1",
+   "model:ew3d-c132-parcel-courier-002-v1"
+  ]
+ },
+ {
+  "slug": "prp215",
+  "sub": "\ubbf8\ub514\uc5b4\u00b7\uae30\ub85d",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.74,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-c132-archive-records-worker-001-v1",
+   "model:ew3d-c132-archive-records-worker-002-v1",
+   "model:ew3d-c132-stage-lighting-technician-001-v1",
+   "model:ew3d-c132-stage-lighting-technician-002-v1",
+   "model:ew3d-c132-field-reporter-001-v1",
+   "model:ew3d-c132-field-reporter-002-v1"
+  ]
+ },
+ {
+  "slug": "prp216",
+  "sub": "\ubbf8\ub514\uc5b4\u00b7\uae30\ub85d",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.78,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-photographer-001-v1",
+   "model:ew3d-c132-photographer-002-v1",
+   "model:ew3d-c132-video-camera-operator-001-v1",
+   "model:ew3d-c132-video-camera-operator-002-v1",
+   "model:ew3d-c132-sound-technician-001-v1",
+   "model:ew3d-c132-sound-technician-002-v1"
+  ]
+ },
+ {
+  "slug": "prp217",
+  "sub": "\uc18c\ub9e4\u00b7\uc0dd\ud65c \uc11c\ube44\uc2a4",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.75,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-c132-florist-001-v1",
+   "model:ew3d-c132-florist-002-v1",
+   "model:ew3d-c132-hairdresser-001-v1",
+   "model:ew3d-c132-hairdresser-002-v1",
+   "model:ew3d-c132-bookshop-clerk-001-v1",
+   "model:ew3d-c132-bookshop-clerk-002-v1"
+  ]
+ },
+ {
+  "slug": "prp218",
+  "sub": "\uc18c\ub9e4\u00b7\uc0dd\ud65c \uc11c\ube44\uc2a4",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.71,
+  "dist": 3.3,
+  "ly": 0.78,
+  "ids": [
+   "model:ew3d-c132-guestroom-attendant-001-v1",
+   "model:ew3d-c132-guestroom-attendant-002-v1",
+   "model:ew3d-c132-grocery-shop-clerk-001-v1",
+   "model:ew3d-c132-grocery-shop-clerk-002-v1",
+   "model:ew3d-c132-tailor-001-v1",
+   "model:ew3d-c132-tailor-002-v1"
+  ]
+ },
+ {
+  "slug": "prp219",
+  "sub": "\uccb4\uc721\u00b7\uc2a4\ud3ec\uce20",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.76,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-basketball-player-001-v1",
+   "model:ew3d-c132-basketball-player-002-v1",
+   "model:ew3d-c132-hiking-guide-001-v1",
+   "model:ew3d-c132-hiking-guide-002-v1",
+   "model:ew3d-c132-swimmer-001-v1",
+   "model:ew3d-c132-swimmer-002-v1"
+  ]
+ },
+ {
+  "slug": "prp220",
+  "sub": "\uccb4\uc721\u00b7\uc2a4\ud3ec\uce20",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.75,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-c132-baseball-player-001-v1",
+   "model:ew3d-c132-baseball-player-002-v1",
+   "model:ew3d-c132-athletics-runner-001-v1",
+   "model:ew3d-c132-athletics-runner-002-v1",
+   "model:ew3d-c132-football-player-001-v1",
+   "model:ew3d-c132-football-player-002-v1"
+  ]
+ },
+ {
+  "slug": "prp221",
+  "sub": "\uc18c\ubc29\u00b7\uad6c\uc870",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.77,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-urban-search-rescuer-001-v1",
+   "model:ew3d-c132-urban-search-rescuer-002-v1",
+   "model:ew3d-c132-incident-coordinator-001-v1",
+   "model:ew3d-c132-incident-coordinator-002-v1",
+   "model:ew3d-c132-wildland-firefighter-001-v1",
+   "model:ew3d-c132-wildland-firefighter-002-v1"
+  ]
+ },
+ {
+  "slug": "prp222",
+  "sub": "\uc18c\ubc29\u00b7\uad6c\uc870",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.77,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-mountain-rescuer-001-v1",
+   "model:ew3d-c132-mountain-rescuer-002-v1",
+   "model:ew3d-c132-water-lifeguard-001-v1",
+   "model:ew3d-c132-water-lifeguard-002-v1",
+   "model:ew3d-c132-structural-firefighter-001-v1",
+   "model:ew3d-c132-structural-firefighter-002-v1"
+  ]
+ },
+ {
+  "slug": "prp223",
+  "sub": "\ubbf8\uc220\u00b7\uacf5\uc608",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.75,
+  "dist": 3.4,
+  "ly": 0.81,
+  "ids": [
+   "model:ew3d-c132-ceramic-artist-001-v1",
+   "model:ew3d-c132-ceramic-artist-002-v1",
+   "model:ew3d-c132-woodcraft-artist-001-v1",
+   "model:ew3d-c132-woodcraft-artist-002-v1",
+   "model:ew3d-c132-metal-jewellery-craftsperson-001-v1",
+   "model:ew3d-c132-metal-jewellery-craftsperson-002-v1"
+  ]
+ },
+ {
+  "slug": "prp224",
+  "sub": "\ubbf8\uc220\u00b7\uacf5\uc608",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.73,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-c132-textile-craftsperson-001-v1",
+   "model:ew3d-c132-textile-craftsperson-002-v1",
+   "model:ew3d-c132-sculptor-001-v1",
+   "model:ew3d-c132-sculptor-002-v1",
+   "model:ew3d-c132-painter-artist-001-v1",
+   "model:ew3d-c132-painter-artist-002-v1"
+  ]
+ },
+ {
+  "slug": "prp225",
+  "sub": "\uacfc\ud559\u00b7\ub514\uc9c0\ud138",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.74,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-c132-robotics-technician-001-v1",
+   "model:ew3d-c132-robotics-technician-002-v1",
+   "model:ew3d-c132-software-developer-001-v1",
+   "model:ew3d-c132-software-developer-002-v1",
+   "model:ew3d-c132-laboratory-researcher-001-v1",
+   "model:ew3d-c132-laboratory-researcher-002-v1"
+  ]
+ },
+ {
+  "slug": "prp226",
+  "sub": "\uacfc\ud559\u00b7\ub514\uc9c0\ud138",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.75,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-c132-ecological-field-researcher-001-v1",
+   "model:ew3d-c132-ecological-field-researcher-002-v1",
+   "model:ew3d-c132-astronomy-observer-001-v1",
+   "model:ew3d-c132-astronomy-observer-002-v1",
+   "model:ew3d-c132-survey-mapping-technician-001-v1",
+   "model:ew3d-c132-survey-mapping-technician-002-v1"
+  ]
+ },
+ {
+  "slug": "prp227",
+  "sub": "\uc74c\uc545\u00b7\uacf5\uc5f0",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.75,
+  "dist": 3.4,
+  "ly": 0.81,
+  "ids": [
+   "model:ew3d-c132-dancer-001-v1",
+   "model:ew3d-c132-dancer-002-v1",
+   "model:ew3d-c132-violin-player-001-v1",
+   "model:ew3d-c132-violin-player-002-v1",
+   "model:ew3d-c132-theatre-actor-001-v1",
+   "model:ew3d-c132-theatre-actor-002-v1"
+  ]
+ },
+ {
+  "slug": "prp228",
+  "sub": "\uc74c\uc545\u00b7\uacf5\uc5f0",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.75,
+  "dist": 3.5,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-c132-percussion-player-001-v1",
+   "model:ew3d-c132-percussion-player-002-v1",
+   "model:ew3d-c132-flute-player-001-v1",
+   "model:ew3d-c132-flute-player-002-v1",
+   "model:ew3d-c132-choir-singer-001-v1",
+   "model:ew3d-c132-choir-singer-002-v1"
+  ]
+ },
+ {
+  "slug": "prp229",
+  "sub": "\uc2dd\uc74c\ub8cc\u00b7\uc870\ub9ac",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.74,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-c132-barista-001-v1",
+   "model:ew3d-c132-barista-002-v1",
+   "model:ew3d-c132-market-food-vendor-001-v1",
+   "model:ew3d-c132-market-food-vendor-002-v1",
+   "model:ew3d-c132-restaurant-server-001-v1",
+   "model:ew3d-c132-restaurant-server-002-v1"
+  ]
+ },
+ {
+  "slug": "prp230",
+  "sub": "\uc2dd\uc74c\ub8cc\u00b7\uc870\ub9ac",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.85,
+  "dist": 3.6,
+  "ly": 0.86,
+  "ids": [
+   "model:ew3d-c132-food-inspection-worker-001-v1",
+   "model:ew3d-c132-food-inspection-worker-002-v1",
+   "model:ew3d-c132-chef-001-v1",
+   "model:ew3d-c132-chef-002-v1",
+   "model:ew3d-c132-baker-001-v1",
+   "model:ew3d-c132-baker-002-v1"
+  ]
+ },
+ {
+  "slug": "prp231",
+  "sub": "\uc5b4\uc5c5\u00b7\ud574\uc591",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.77,
+  "dist": 3.4,
+  "ly": 0.81,
+  "ids": [
+   "model:ew3d-c132-fish-market-vendor-001-v1",
+   "model:ew3d-c132-fish-market-vendor-002-v1",
+   "model:ew3d-c132-aquaculture-worker-001-v1",
+   "model:ew3d-c132-aquaculture-worker-002-v1",
+   "model:ew3d-c132-coastal-fisher-001-v1",
+   "model:ew3d-c132-coastal-fisher-002-v1"
+  ]
+ },
+ {
+  "slug": "prp232",
+  "sub": "\uc5b4\uc5c5\u00b7\ud574\uc591",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.76,
+  "dist": 3.4,
+  "ly": 0.81,
+  "ids": [
+   "model:ew3d-c132-commercial-diver-001-v1",
+   "model:ew3d-c132-commercial-diver-002-v1",
+   "model:ew3d-c132-port-worker-001-v1",
+   "model:ew3d-c132-port-worker-002-v1",
+   "model:ew3d-c132-marine-field-researcher-001-v1",
+   "model:ew3d-c132-marine-field-researcher-002-v1"
+  ]
+ },
+ {
+  "slug": "prp233",
+  "sub": "\ud559\uad50 \uc6b4\uc601\u00b7\uc9c0\uc6d0",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.74,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-c132-school-administrator-001-v1",
+   "model:ew3d-c132-school-administrator-002-v1",
+   "model:ew3d-c132-school-kitchen-worker-001-v1",
+   "model:ew3d-c132-school-kitchen-worker-002-v1",
+   "model:ew3d-c132-school-librarian-001-v1",
+   "model:ew3d-c132-school-librarian-002-v1"
+  ]
+ },
+ {
+  "slug": "prp234",
+  "sub": "\ud559\uad50 \uc6b4\uc601\u00b7\uc9c0\uc6d0",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.76,
+  "dist": 3.4,
+  "ly": 0.81,
+  "ids": [
+   "model:ew3d-c132-school-counsellor-001-v1",
+   "model:ew3d-c132-school-counsellor-002-v1",
+   "model:ew3d-c132-school-facilities-worker-001-v1",
+   "model:ew3d-c132-school-facilities-worker-002-v1",
+   "model:ew3d-c132-school-office-staff-001-v1",
+   "model:ew3d-c132-school-office-staff-002-v1"
+  ]
+ },
+ {
+  "slug": "prp235",
+  "sub": "\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.16,
+  "dist": 4.6,
+  "ly": 0.86,
+  "ids": [
+   "model:ew3d-animals-farmanimal-003",
+   "model:ew3d-animals-farmanimal-001",
+   "model:ew3d-animals-farmanimal-002",
+   "model:ew3d-animals-bird-002",
+   "model:ew3d-animals-bird-003",
+   "model:ew3d-animals-aquaticlife-002"
+  ]
+ },
+ {
+  "slug": "prp236",
+  "sub": "\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.11,
+  "dist": 4.4,
+  "ly": 1.04,
+  "ids": [
+   "model:ew3d-animals-forestanimal-003",
+   "model:ew3d-animals-forestanimal-002",
+   "model:ew3d-animals-forestanimal-001"
+  ]
+ },
+ {
+  "slug": "prp237",
+  "sub": "\ubb3c\uac00\u00b7\ubc14\ub2e4 \uc870\ub958",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.02,
+  "dist": 3.4,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-a160-gull-001-v1",
+   "model:ew3d-a160-shorebird-001-v1",
+   "model:ew3d-a160-crane-001-v1",
+   "model:ew3d-a160-egret-001-v1",
+   "model:ew3d-a160-grey-heron-001-v1",
+   "model:ew3d-a160-mallard-001-v1"
+  ]
+ },
+ {
+  "slug": "prp238",
+  "sub": "\ubb3c\uac00\u00b7\ubc14\ub2e4 \uc870\ub958",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.57,
+  "dist": 3.1,
+  "ly": 0.73,
+  "ids": [
+   "model:ew3d-a160-whooper-swan-001-v1",
+   "model:ew3d-a160-stork-001-v1"
+  ]
+ },
+ {
+  "slug": "prp239",
+  "sub": "\ud2b9\uc9d5\uc801 \ubab8 \uad6c\uc870\uc758 \ud3ec\uc720\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.84,
+  "dist": 4.6,
+  "ly": 0.69,
+  "ids": [
+   "model:ew3d-a160-anteater-001-v1",
+   "model:ew3d-a160-sloth-001-v1",
+   "model:ew3d-a160-bat-001-v1",
+   "model:ew3d-a160-armadillo-001-v1",
+   "model:ew3d-a160-monkey-001-v1",
+   "model:ew3d-a160-kangaroo-001-v1"
+  ]
+ },
+ {
+  "slug": "prp240",
+  "sub": "\ud2b9\uc9d5\uc801 \ubab8 \uad6c\uc870\uc758 \ud3ec\uc720\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.84,
+  "dist": 2.7,
+  "ly": 0.45,
+  "ids": [
+   "model:ew3d-a160-koala-001-v1",
+   "model:ew3d-a160-porcupine-001-v1"
+  ]
+ },
+ {
+  "slug": "prp241",
+  "sub": "\uc232\u00b7\ucd08\uc6d0\uc758 \ubc1c\uad7d\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 2.04,
+  "dist": 6.9,
+  "ly": 1.63,
+  "ids": [
+   "model:ew3d-a160-water-deer-001-v1",
+   "model:ew3d-a160-roe-deer-001-v1",
+   "model:ew3d-a160-bison-001-v1",
+   "model:ew3d-a160-wild-boar-001-v1",
+   "model:ew3d-a160-moose-001-v1",
+   "model:ew3d-a160-deer-001-v1"
+  ]
+ },
+ {
+  "slug": "prp242",
+  "sub": "\uc232\u00b7\ucd08\uc6d0\uc758 \ubc1c\uad7d\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.92,
+  "dist": 4.7,
+  "ly": 1.12,
+  "ids": [
+   "model:ew3d-a160-goral-001-v1",
+   "model:ew3d-a160-reindeer-001-v1"
+  ]
+ },
+ {
+  "slug": "prp243",
+  "sub": "\ucd08\uc6d0\u00b7\uc0ac\ub9c9\u00b7\uace0\uc0b0\uc758 \ub300\ud615 \ud3ec\uc720\ub3d9\ubb3c",
+  "kind": "large prop",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.94,
+  "dist": 13.8,
+  "ly": 2.2,
+  "ids": [
+   "model:ew3d-a160-giraffe-001-v1",
+   "model:ew3d-a160-dromedary-001-v1",
+   "model:ew3d-a160-bactrian-camel-001-v1",
+   "model:ew3d-a160-yak-001-v1",
+   "model:ew3d-a160-zebra-001-v1",
+   "model:ew3d-a160-elephant-001-v1"
+  ]
+ },
+ {
+  "slug": "prp244",
+  "sub": "\ucd08\uc6d0\u00b7\uc0ac\ub9c9\u00b7\uace0\uc0b0\uc758 \ub300\ud615 \ud3ec\uc720\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.43,
+  "dist": 6.5,
+  "ly": 0.75,
+  "ids": [
+   "model:ew3d-a160-rhinoceros-001-v1",
+   "model:ew3d-a160-hippopotamus-001-v1"
+  ]
+ },
+ {
+  "slug": "prp245",
+  "sub": "\uc721\uc2dd \ud3ec\uc720\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.06,
+  "dist": 6.3,
+  "ly": 0.62,
+  "ids": [
+   "model:ew3d-a160-wolf-001-v1",
+   "model:ew3d-a160-polar-bear-001-v1",
+   "model:ew3d-a160-brown-bear-001-v1",
+   "model:ew3d-a160-lion-001-v1",
+   "model:ew3d-a160-fox-001-v1",
+   "model:ew3d-a160-cheetah-001-v1"
+  ]
+ },
+ {
+  "slug": "prp246",
+  "sub": "\uc721\uc2dd \ud3ec\uc720\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.97,
+  "dist": 6.3,
+  "ly": 0.5,
+  "ids": [
+   "model:ew3d-a160-leopard-001-v1",
+   "model:ew3d-a160-tiger-001-v1"
+  ]
+ },
+ {
+  "slug": "prp247",
+  "sub": "\ub18d\uc7a5 \uac00\ucd95",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.79,
+  "dist": 4.8,
+  "ly": 1.02,
+  "ids": [
+   "model:ew3d-a160-donkey-001-v1",
+   "model:ew3d-a160-pig-001-v1",
+   "model:ew3d-a160-llama-001-v1",
+   "model:ew3d-a160-horse-001-v1",
+   "model:ew3d-a160-cattle-001-v1",
+   "model:ew3d-a160-alpaca-001-v1"
+  ]
+ },
+ {
+  "slug": "prp248",
+  "sub": "\ub18d\uc7a5 \uac00\ucd95",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.25,
+  "dist": 3.4,
+  "ly": 0.61,
+  "ids": [
+   "model:ew3d-a160-sheep-001-v1",
+   "model:ew3d-a160-goat-001-v1"
+  ]
+ },
+ {
+  "slug": "prp249",
+  "sub": "\ud574\uc591 \ud3ec\uc720\ub3d9\ubb3c",
+  "kind": "large prop",
+  "pts": 10000,
+  "kb": 450,
+  "h": 1.76,
+  "dist": 38.6,
+  "ly": 2.33,
+  "ids": [
+   "model:ew3d-a160-blue-whale-001-v1",
+   "model:ew3d-a160-sea-lion-001-v1",
+   "model:ew3d-a160-seal-001-v1",
+   "model:ew3d-a160-orca-001-v1",
+   "model:ew3d-a160-bottlenose-dolphin-001-v1",
+   "model:ew3d-a160-sea-otter-001-v1"
+  ]
+ },
+ {
+  "slug": "prp250",
+  "sub": "\ud574\uc591 \ud3ec\uc720\ub3d9\ubb3c",
+  "kind": "large prop",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.05,
+  "dist": 21.1,
+  "ly": 1.38,
+  "ids": [
+   "model:ew3d-a160-humpback-whale-001-v1",
+   "model:ew3d-a160-beluga-001-v1"
+  ]
+ },
+ {
+  "slug": "prp251",
+  "sub": "\ub9f9\uae08\u00b7\uc5f4\ub300\u00b7\ud2b9\uc218 \uc870\ub958",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.88,
+  "dist": 4.7,
+  "ly": 1.11,
+  "ids": [
+   "model:ew3d-a160-falcon-001-v1",
+   "model:ew3d-a160-eagle-001-v1",
+   "model:ew3d-a160-parrot-001-v1",
+   "model:ew3d-a160-owl-001-v1",
+   "model:ew3d-a160-toucan-001-v1",
+   "model:ew3d-a160-ostrich-001-v1"
+  ]
+ },
+ {
+  "slug": "prp252",
+  "sub": "\ub9f9\uae08\u00b7\uc5f4\ub300\u00b7\ud2b9\uc218 \uc870\ub958",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.2,
+  "dist": 3.2,
+  "ly": 0.75,
+  "ids": [
+   "model:ew3d-a160-penguin-001-v1",
+   "model:ew3d-a160-flamingo-001-v1"
+  ]
+ },
+ {
+  "slug": "prp253",
+  "sub": "\ubc18\ub824\u00b7\uc18c\ud615 \ud3ec\uc720\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.37,
+  "dist": 2.4,
+  "ly": 0.34,
+  "ids": [
+   "model:ew3d-a160-dog-001-v1",
+   "model:ew3d-a160-cat-001-v1",
+   "model:ew3d-a160-guinea-pig-001-v1",
+   "model:ew3d-a160-house-mouse-001-v1",
+   "model:ew3d-a160-chinchilla-001-v1",
+   "model:ew3d-a160-rabbit-001-v1"
+  ]
+ },
+ {
+  "slug": "prp254",
+  "sub": "\ubc18\ub824\u00b7\uc18c\ud615 \ud3ec\uc720\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.2,
+  "dist": 2.4,
+  "ly": 0.09,
+  "ids": [
+   "model:ew3d-a160-ferret-001-v1"
+  ]
+ },
+ {
+  "slug": "prp255",
+  "sub": "\ub18d\uc7a5\u00b7\uc0dd\ud65c\uad8c \uc870\ub958",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.75,
+  "dist": 3.6,
+  "ly": 0.71,
+  "ids": [
+   "model:ew3d-a160-goose-001-v1",
+   "model:ew3d-a160-peafowl-001-v1",
+   "model:ew3d-a160-magpie-001-v1",
+   "model:ew3d-a160-chicken-001-v1",
+   "model:ew3d-a160-pigeon-001-v1",
+   "model:ew3d-a160-domestic-duck-001-v1"
+  ]
+ },
+ {
+  "slug": "prp256",
+  "sub": "\ub18d\uc7a5\u00b7\uc0dd\ud65c\uad8c \uc870\ub958",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.17,
+  "dist": 2.4,
+  "ly": 0.53,
+  "ids": [
+   "model:ew3d-a160-turkey-001-v1"
+  ]
+ },
+ {
+  "slug": "prp257",
+  "sub": "\uc232\u00b7\uac15\uac00\uc758 \uc18c\ud615 \ud3ec\uc720\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.42,
+  "dist": 2.5,
+  "ly": 0.25,
+  "ids": [
+   "model:ew3d-a160-hedgehog-001-v1",
+   "model:ew3d-a160-raccoon-dog-001-v1",
+   "model:ew3d-a160-chipmunk-001-v1",
+   "model:ew3d-a160-beaver-001-v1",
+   "model:ew3d-a160-otter-001-v1",
+   "model:ew3d-a160-badger-001-v1"
+  ]
+ },
+ {
+  "slug": "prp258",
+  "sub": "\uc232\u00b7\uac15\uac00\uc758 \uc18c\ud615 \ud3ec\uc720\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.53,
+  "dist": 2.4,
+  "ly": 0.24,
+  "ids": [
+   "model:ew3d-a160-tree-squirrel-001-v1"
+  ]
+ },
+ {
+  "slug": "prp259",
+  "sub": "\ud30c\ucda9\ub958",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.33,
+  "dist": 6.2,
+  "ly": 0.22,
+  "ids": [
+   "model:ew3d-a160-freshwater-turtle-001-v1",
+   "model:ew3d-a160-sea-turtle-001-v1",
+   "model:ew3d-a160-crocodile-001-v1",
+   "model:ew3d-a160-tortoise-001-v1",
+   "model:ew3d-a160-iguana-001-v1",
+   "model:ew3d-a160-chameleon-001-v1"
+  ]
+ },
+ {
+  "slug": "prp260",
+  "sub": "\ud30c\ucda9\ub958",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.91,
+  "dist": 2.4,
+  "ly": 0.41,
+  "ids": [
+   "model:ew3d-a160-cobra-001-v1"
+  ]
+ },
+ {
+  "slug": "prp261",
+  "sub": "\uc232\u00b7\ub3c4\uc2ec\uc758 \uc791\uc740 \uc870\ub958",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.32,
+  "dist": 2.4,
+  "ly": 0.23,
+  "ids": [
+   "model:ew3d-a160-crow-001-v1",
+   "model:ew3d-a160-oriole-001-v1",
+   "model:ew3d-a160-woodpecker-001-v1",
+   "model:ew3d-a160-cuckoo-001-v1",
+   "model:ew3d-a160-brown-eared-bulbul-001-v1",
+   "model:ew3d-a160-starling-001-v1"
+  ]
+ },
+ {
+  "slug": "prp262",
+  "sub": "\ub3cc\ubd04\u00b7\ud734\uc2dd \uac00\uad6c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.99,
+  "dist": 4.5,
+  "ly": 0.45,
+  "ids": [
+   "model:ew3d-interior-plus-carefurniture-006-v1",
+   "model:ew3d-interior-plus-carefurniture-005-v1",
+   "model:ew3d-interior-plus-carefurniture-002-v1",
+   "model:ew3d-interior-plus-carefurniture-001-v1",
+   "model:ew3d-interior-plus-carefurniture-004-v1",
+   "model:ew3d-interior-plus-carefurniture-003-v1"
+  ]
+ },
+ {
+  "slug": "prp263",
+  "sub": "\uc218\ub0a9\uc7a5\u00b7\uc0ac\ubb3c\ud568",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.23,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-interior-plus-cabinet-001-v1",
+   "model:ew3d-interior-plus-cabinet-003-v1",
+   "model:ew3d-interior-plus-cabinet-006-v1",
+   "model:ew3d-interior-plus-cabinet-002-v1",
+   "model:ew3d-interior-plus-cabinet-004-v1",
+   "model:ew3d-interior-plus-cabinet-005-v1"
+  ]
+ },
+ {
+  "slug": "prp264",
+  "sub": "\uc2e4\ud5d8\u00b7\uacf5\uc791 \uc791\uc5c5\ub300",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.94,
+  "dist": 4.5,
+  "ly": 0.57,
+  "ids": [
+   "model:ew3d-interior-plus-workbench-001-v1",
+   "model:ew3d-interior-plus-workbench-003-v1",
+   "model:ew3d-interior-plus-workbench-004-v1",
+   "model:ew3d-interior-plus-workbench-002-v1",
+   "model:ew3d-interior-plus-workbench-005-v1",
+   "model:ew3d-interior-plus-workbench-006-v1"
+  ]
+ },
+ {
+  "slug": "prp265",
+  "sub": "\ucc45\uc0c1\u00b7\uc791\uc5c5 \ucc45\uc0c1",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.75,
+  "dist": 4.1,
+  "ly": 0.37,
+  "ids": [
+   "model:ew3d-interior-plus-desk-002-v1",
+   "model:ew3d-interior-plus-desk-003-v1",
+   "model:ew3d-interior-plus-desk-004-v1",
+   "model:ew3d-interior-plus-desk-006-v1",
+   "model:ew3d-interior-plus-desk-001-v1",
+   "model:ew3d-interior-plus-desk-005-v1"
+  ]
+ },
+ {
+  "slug": "prp266",
+  "sub": "\ucc45\uc7a5\u00b7\uc804\uc2dc \uc120\ubc18",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.43,
+  "dist": 3.6,
+  "ly": 0.85,
+  "ids": [
+   "model:ew3d-interior-plus-bookshelf-006-v1",
+   "model:ew3d-interior-plus-bookshelf-003-v1",
+   "model:ew3d-interior-plus-bookshelf-001-v1",
+   "model:ew3d-interior-plus-bookshelf-002-v1",
+   "model:ew3d-interior-plus-bookshelf-004-v1",
+   "model:ew3d-interior-plus-bookshelf-005-v1"
+  ]
+ },
+ {
+  "slug": "prp267",
+  "sub": "\uce74\uc6b4\ud130\u00b7\uc9c4\uc5f4\ub300",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.11,
+  "dist": 4.8,
+  "ly": 0.72,
+  "ids": [
+   "model:ew3d-interior-plus-counter-001-v1",
+   "model:ew3d-interior-plus-counter-004-v1",
+   "model:ew3d-interior-plus-counter-003-v1",
+   "model:ew3d-interior-plus-counter-002-v1",
+   "model:ew3d-interior-plus-counter-005-v1",
+   "model:ew3d-interior-plus-counter-006-v1"
+  ]
+ },
+ {
+  "slug": "prp268",
+  "sub": "\uce60\ud310\u00b7\uac8c\uc2dc\ud310",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.29,
+  "dist": 4.4,
+  "ly": 0.74,
+  "ids": [
+   "model:ew3d-interior-plus-teachingboard-001-v1",
+   "model:ew3d-interior-plus-teachingboard-005-v1",
+   "model:ew3d-interior-plus-teachingboard-003-v1",
+   "model:ew3d-interior-plus-teachingboard-006-v1",
+   "model:ew3d-interior-plus-teachingboard-004-v1"
+  ]
+ },
+ {
+  "slug": "prp269",
+  "sub": "prop.street.sanitation",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.04,
+  "dist": 2.4,
+  "ly": 0.48,
+  "ids": [
+   "model:ew3d-prop-street-trashbin-002",
+   "model:ew3d-prop-street-trashbin-004",
+   "model:ew3d-prop-street-trashbin-001",
+   "model:ew3d-prop-street-trashbin-003"
+  ]
+ },
+ {
+  "slug": "prp270",
+  "sub": "prop.street.lighting",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 3.75,
+  "dist": 7.3,
+  "ly": 1.73,
+  "ids": [
+   "model:ew3d-prop-street-streetlight-001",
+   "model:ew3d-prop-street-streetlight-003",
+   "model:ew3d-prop-street-streetlight-004",
+   "model:ew3d-prop-street-streetlight-002"
+  ]
+ },
+ {
+  "slug": "prp271",
+  "sub": "prop.street.utility",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.91,
+  "dist": 2.4,
+  "ly": 0.43,
+  "ids": [
+   "model:ew3d-prop-street-hydrant-002",
+   "model:ew3d-prop-street-hydrant-004",
+   "model:ew3d-prop-street-hydrant-001",
+   "model:ew3d-prop-street-hydrant-003"
+  ]
+ },
+ {
+  "slug": "prp272",
+  "sub": "prop.street.seating",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.2,
+  "dist": 4.1,
+  "ly": 0.97,
+  "ids": [
+   "model:ew3d-prop-street-bench-001",
+   "model:ew3d-prop-street-bench-002",
+   "model:ew3d-prop-street-bench-003",
+   "model:ew3d-prop-street-bench-004"
+  ]
+ },
+ {
+  "slug": "prp273",
+  "sub": "prop.street.barrier",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.14,
+  "dist": 4.6,
+  "ly": 0.52,
+  "ids": [
+   "model:ew3d-prop-street-fence-004",
+   "model:ew3d-prop-street-fence-002",
+   "model:ew3d-prop-street-fence-001",
+   "model:ew3d-prop-street-fence-003"
+  ]
+ },
+ {
+  "slug": "prp274",
+  "sub": "prop.street.transit",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 2.62,
+  "dist": 6.1,
+  "ly": 1.22,
+  "ids": [
+   "model:ew3d-prop-street-busshelter-004",
+   "model:ew3d-prop-street-busshelter-001",
+   "model:ew3d-prop-street-busshelter-002",
+   "model:ew3d-prop-street-busshelter-003"
+  ]
+ },
+ {
+  "slug": "prp275",
+  "sub": "prop.street.signage",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 2.23,
+  "dist": 4.4,
+  "ly": 1.03,
+  "ids": [
+   "model:ew3d-prop-street-signpost-001",
+   "model:ew3d-prop-street-signpost-003",
+   "model:ew3d-prop-street-signpost-002",
+   "model:ew3d-prop-street-signpost-004"
+  ]
+ },
+ {
+  "slug": "prp276",
+  "sub": "prop.street.traffic",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 3.29,
+  "dist": 6.6,
+  "ly": 1.57,
+  "ids": [
+   "model:ew3d-prop-street-trafficlight-001",
+   "model:ew3d-prop-street-trafficlight-002",
+   "model:ew3d-prop-street-trafficlight-004",
+   "model:ew3d-prop-street-trafficlight-003"
+  ]
+ },
+ {
+  "slug": "prp277",
+  "sub": "\ubbfc\ubb3c \uc5b4\ub958",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.24,
+  "dist": 2.5,
+  "ly": 0.15,
+  "ids": [
+   "model:ew3d-a160-catfish-001-v1",
+   "model:ew3d-a160-trout-001-v1",
+   "model:ew3d-a160-common-carp-001-v1",
+   "model:ew3d-a160-sturgeon-001-v1"
+  ]
+ },
+ {
+  "slug": "prp278",
+  "sub": "prop.street.draincover",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.07,
+  "dist": 2.7,
+  "ly": 0.04,
+  "ids": [
+   "model:ew3d-prop-street-draincover-003",
+   "model:ew3d-prop-street-draincover-002",
+   "model:ew3d-prop-street-draincover-001"
+  ]
+ },
+ {
+  "slug": "prp279",
+  "sub": "prop.street.bollard",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.89,
+  "dist": 2.4,
+  "ly": 0.43,
+  "ids": [
+   "model:ew3d-prop-street-bollard-002",
+   "model:ew3d-prop-street-bollard-003",
+   "model:ew3d-prop-street-bollard-001"
+  ]
+ },
+ {
+  "slug": "prp280",
+  "sub": "prop.street.treeguard",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 2.45,
+  "dist": 4.7,
+  "ly": 1.1,
+  "ids": [
+   "model:ew3d-prop-street-treeguard-002",
+   "model:ew3d-prop-street-treeguard-003",
+   "model:ew3d-prop-street-treeguard-001"
+  ]
+ },
+ {
+  "slug": "prp281",
+  "sub": "prop.street.drinkingfountain",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.27,
+  "dist": 2.8,
+  "ly": 0.65,
+  "ids": [
+   "model:ew3d-prop-street-drinkingfountain-002",
+   "model:ew3d-prop-street-drinkingfountain-003",
+   "model:ew3d-prop-street-drinkingfountain-001"
+  ]
+ },
+ {
+  "slug": "prp282",
+  "sub": "prop.street.infokiosk",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.74,
+  "dist": 4,
+  "ly": 0.95,
+  "ids": [
+   "model:ew3d-prop-street-infokiosk-003",
+   "model:ew3d-prop-street-infokiosk-002",
+   "model:ew3d-prop-street-infokiosk-001"
+  ]
+ },
+ {
+  "slug": "prp283",
+  "sub": "prop.street.mailbox",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.45,
+  "dist": 2.8,
+  "ly": 0.68,
+  "ids": [
+   "model:ew3d-prop-street-mailbox-002",
+   "model:ew3d-prop-street-mailbox-003",
+   "model:ew3d-prop-street-mailbox-001"
+  ]
+ },
+ {
+  "slug": "prp284",
+  "sub": "prop.street.bikerack",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.84,
+  "dist": 3.4,
+  "ly": 0.45,
+  "ids": [
+   "model:ew3d-prop-street-bikerack-001",
+   "model:ew3d-prop-street-bikerack-002",
+   "model:ew3d-prop-street-bikerack-003"
+  ]
+ },
+ {
+  "slug": "prp285",
+  "sub": "prop.education.bridgetest",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.89,
+  "dist": 2.8,
+  "ly": 0.45,
+  "ids": [
+   "model:ew3d-prop-edu-bridgetest-001",
+   "model:ew3d-prop-edu-bridgetest-002",
+   "model:ew3d-prop-edu-bridgetest-003"
+  ]
+ },
+ {
+  "slug": "prp286",
+  "sub": "prop.education.lunarrover",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.8,
+  "dist": 2.4,
+  "ly": 0.36,
+  "ids": [
+   "model:ew3d-prop-edu-lunarrover-001",
+   "model:ew3d-prop-edu-lunarrover-002",
+   "model:ew3d-prop-edu-lunarrover-003"
+  ]
+ },
+ {
+  "slug": "prp287",
+  "sub": "prop.education.moonphases",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.81,
+  "dist": 2.4,
+  "ly": 0.54,
+  "ids": [
+   "model:ew3d-prop-edu-moonphases-001",
+   "model:ew3d-prop-edu-moonphases-002",
+   "model:ew3d-prop-edu-moonphases-003"
+  ]
+ },
+ {
+  "slug": "prp288",
+  "sub": "prop.education.geoboard",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.86,
+  "dist": 2.4,
+  "ly": 0.5,
+  "ids": [
+   "model:ew3d-prop-edu-geoboard-001",
+   "model:ew3d-prop-edu-geoboard-002",
+   "model:ew3d-prop-edu-geoboard-003"
+  ]
+ },
+ {
+  "slug": "prp289",
+  "sub": "prop.education.pulley",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.33,
+  "dist": 2.5,
+  "ly": 0.6,
+  "ids": [
+   "model:ew3d-prop-edu-pulley-002",
+   "model:ew3d-prop-edu-pulley-001",
+   "model:ew3d-prop-edu-pulley-003"
+  ]
+ },
+ {
+  "slug": "prp290",
+  "sub": "prop.education.animalcell",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.6,
+  "dist": 2.4,
+  "ly": 0.28,
+  "ids": [
+   "model:ew3d-prop-edu-animalcell-001",
+   "model:ew3d-prop-edu-animalcell-002",
+   "model:ew3d-prop-edu-animalcell-003"
+  ]
+ },
+ {
+  "slug": "prp291",
+  "sub": "prop.education.robotarm",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.98,
+  "dist": 2.4,
+  "ly": 0.47,
+  "ids": [
+   "model:ew3d-prop-edu-robotarm-003",
+   "model:ew3d-prop-edu-robotarm-001",
+   "model:ew3d-prop-edu-robotarm-002"
+  ]
+ },
+ {
+  "slug": "prp292",
+  "sub": "prop.education.rocketsection",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.56,
+  "dist": 3.1,
+  "ly": 0.74,
+  "ids": [
+   "model:ew3d-prop-edu-rocketsection-001",
+   "model:ew3d-prop-edu-rocketsection-002",
+   "model:ew3d-prop-edu-rocketsection-003"
+  ]
+ },
+ {
+  "slug": "prp293",
+  "sub": "prop.education.geartrain",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.95,
+  "dist": 2.4,
+  "ly": 0.43,
+  "ids": [
+   "model:ew3d-prop-edu-geartrain-001",
+   "model:ew3d-prop-edu-geartrain-002",
+   "model:ew3d-prop-edu-geartrain-003"
+  ]
+ },
+ {
+  "slug": "prp294",
+  "sub": "prop.education.foodweb",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.67,
+  "dist": 2.5,
+  "ly": 0.3,
+  "ids": [
+   "model:ew3d-prop-edu-foodweb-001",
+   "model:ew3d-prop-edu-foodweb-002",
+   "model:ew3d-prop-edu-foodweb-003"
+  ]
+ },
+ {
+  "slug": "prp295",
+  "sub": "prop.education.waterwheel",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.75,
+  "dist": 2.4,
+  "ly": 0.37,
+  "ids": [
+   "model:ew3d-prop-edu-waterwheel-002",
+   "model:ew3d-prop-edu-waterwheel-001",
+   "model:ew3d-prop-edu-waterwheel-003"
+  ]
+ },
+ {
+  "slug": "prp296",
+  "sub": "prop.education.watercycle",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.08,
+  "dist": 2.4,
+  "ly": 0.49,
+  "ids": [
+   "model:ew3d-prop-edu-watercycle-001",
+   "model:ew3d-prop-edu-watercycle-002",
+   "model:ew3d-prop-edu-watercycle-003"
+  ]
+ },
+ {
+  "slug": "prp297",
+  "sub": "prop.education.codingmaze",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.33,
+  "dist": 2.8,
+  "ly": 0.15,
+  "ids": [
+   "model:ew3d-prop-edu-codingmaze-001",
+   "model:ew3d-prop-edu-codingmaze-002",
+   "model:ew3d-prop-edu-codingmaze-003"
+  ]
+ },
+ {
+  "slug": "prp298",
+  "sub": "prop.education.algebrabalance",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.76,
+  "dist": 2.4,
+  "ly": 0.36,
+  "ids": [
+   "model:ew3d-prop-edu-algebrabalance-001",
+   "model:ew3d-prop-edu-algebrabalance-002",
+   "model:ew3d-prop-edu-algebrabalance-003"
+  ]
+ },
+ {
+  "slug": "prp299",
+  "sub": "prop.education.constellations",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.96,
+  "dist": 2.4,
+  "ly": 0.5,
+  "ids": [
+   "model:ew3d-prop-edu-constellations-001",
+   "model:ew3d-prop-edu-constellations-002",
+   "model:ew3d-prop-edu-constellations-003"
+  ]
+ },
+ {
+  "slug": "prp300",
+  "sub": "prop.education.sortingconveyor",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.61,
+  "dist": 2.6,
+  "ly": 0.32,
+  "ids": [
+   "model:ew3d-prop-edu-sortingconveyor-001",
+   "model:ew3d-prop-edu-sortingconveyor-002",
+   "model:ew3d-prop-edu-sortingconveyor-003"
+  ]
+ },
+ {
+  "slug": "prp301",
+  "sub": "prop.education.fractions",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.57,
+  "dist": 2.4,
+  "ly": 0.46,
+  "ids": [
+   "model:ew3d-prop-edu-fractions-001",
+   "model:ew3d-prop-edu-fractions-002",
+   "model:ew3d-prop-edu-fractions-003"
+  ]
+ },
+ {
+  "slug": "prp302",
+  "sub": "prop.education.beakselection",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.69,
+  "dist": 2.4,
+  "ly": 0.33,
+  "ids": [
+   "model:ew3d-prop-edu-beakselection-001",
+   "model:ew3d-prop-edu-beakselection-002",
+   "model:ew3d-prop-edu-beakselection-003"
+  ]
+ },
+ {
+  "slug": "prp303",
+  "sub": "prop.education.soundvibration",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.87,
+  "dist": 2.4,
+  "ly": 0.5,
+  "ids": [
+   "model:ew3d-prop-edu-soundvibration-001",
+   "model:ew3d-prop-edu-soundvibration-003",
+   "model:ew3d-prop-edu-soundvibration-002"
+  ]
+ },
+ {
+  "slug": "prp304",
+  "sub": "prop.education.windtunnel",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.92,
+  "dist": 2.6,
+  "ly": 0.43,
+  "ids": [
+   "model:ew3d-prop-edu-windtunnel-001",
+   "model:ew3d-prop-edu-windtunnel-003",
+   "model:ew3d-prop-edu-windtunnel-002"
+  ]
+ },
+ {
+  "slug": "prp305",
+  "sub": "prop.education.plantcell",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.61,
+  "dist": 2.4,
+  "ly": 0.28,
+  "ids": [
+   "model:ew3d-prop-edu-plantcell-001",
+   "model:ew3d-prop-edu-plantcell-002",
+   "model:ew3d-prop-edu-plantcell-003"
+  ]
+ },
+ {
+  "slug": "prp306",
+  "sub": "prop.education.circulation",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.97,
+  "dist": 2.4,
+  "ly": 0.47,
+  "ids": [
+   "model:ew3d-prop-edu-circulation-001",
+   "model:ew3d-prop-edu-circulation-002",
+   "model:ew3d-prop-edu-circulation-003"
+  ]
+ },
+ {
+  "slug": "prp307",
+  "sub": "prop.education.germination",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.8,
+  "dist": 2.4,
+  "ly": 0.36,
+  "ids": [
+   "model:ew3d-prop-edu-germination-001",
+   "model:ew3d-prop-edu-germination-002",
+   "model:ew3d-prop-edu-germination-003"
+  ]
+ },
+ {
+  "slug": "prp308",
+  "sub": "prop.education.rockminerals",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.74,
+  "dist": 2.4,
+  "ly": 0.57,
+  "ids": [
+   "model:ew3d-prop-edu-rockminerals-001",
+   "model:ew3d-prop-edu-rockminerals-002",
+   "model:ew3d-prop-edu-rockminerals-003"
+  ]
+ },
+ {
+  "slug": "prp309",
+  "sub": "prop.education.greenhouse",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.92,
+  "dist": 2.4,
+  "ly": 0.42,
+  "ids": [
+   "model:ew3d-prop-edu-greenhouse-001",
+   "model:ew3d-prop-edu-greenhouse-002",
+   "model:ew3d-prop-edu-greenhouse-003"
+  ]
+ },
+ {
+  "slug": "prp310",
+  "sub": "prop.education.stationmodule",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.88,
+  "dist": 2.7,
+  "ly": 0.42,
+  "ids": [
+   "model:ew3d-prop-edu-stationmodule-001",
+   "model:ew3d-prop-edu-stationmodule-002",
+   "model:ew3d-prop-edu-stationmodule-003"
+  ]
+ },
+ {
+  "slug": "prp311",
+  "sub": "prop.education.hydraulicarm",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.99,
+  "dist": 2.4,
+  "ly": 0.49,
+  "ids": [
+   "model:ew3d-prop-edu-hydraulicarm-002",
+   "model:ew3d-prop-edu-hydraulicarm-001",
+   "model:ew3d-prop-edu-hydraulicarm-003"
+  ]
+ },
+ {
+  "slug": "prp312",
+  "sub": "prop.education.watershed",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.67,
+  "dist": 2.8,
+  "ly": 0.3,
+  "ids": [
+   "model:ew3d-prop-edu-watershed-001",
+   "model:ew3d-prop-edu-watershed-002",
+   "model:ew3d-prop-edu-watershed-003"
+  ]
+ },
+ {
+  "slug": "prp313",
+  "sub": "prop.education.tectonicplates",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.72,
+  "dist": 2.7,
+  "ly": 0.38,
+  "ids": [
+   "model:ew3d-prop-edu-tectonicplates-001",
+   "model:ew3d-prop-edu-tectonicplates-002",
+   "model:ew3d-prop-edu-tectonicplates-003"
+  ]
+ },
+ {
+  "slug": "prp314",
+  "sub": "prop.education.binarylogic",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.67,
+  "dist": 2.4,
+  "ly": 0.4,
+  "ids": [
+   "model:ew3d-prop-edu-binarylogic-001",
+   "model:ew3d-prop-edu-binarylogic-002",
+   "model:ew3d-prop-edu-binarylogic-003"
+  ]
+ },
+ {
+  "slug": "prp315",
+  "sub": "prop.education.skeleton",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.56,
+  "dist": 3,
+  "ly": 0.72,
+  "ids": [
+   "model:ew3d-prop-edu-skeleton-001",
+   "model:ew3d-prop-edu-skeleton-002",
+   "model:ew3d-prop-edu-skeleton-003"
+  ]
+ },
+ {
+  "slug": "prp316",
+  "sub": "prop.education.eclipses",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.65,
+  "dist": 2.4,
+  "ly": 0.31,
+  "ids": [
+   "model:ew3d-prop-edu-eclipses-001",
+   "model:ew3d-prop-edu-eclipses-002",
+   "model:ew3d-prop-edu-eclipses-003"
+  ]
+ },
+ {
+  "slug": "prp317",
+  "sub": "prop.education.magneticfield",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.8,
+  "dist": 2.4,
+  "ly": 0.38,
+  "ids": [
+   "model:ew3d-prop-edu-magneticfield-003",
+   "model:ew3d-prop-edu-magneticfield-002",
+   "model:ew3d-prop-edu-magneticfield-001"
+  ]
+ },
+ {
+  "slug": "prp318",
+  "sub": "prop.education.circuitboard",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.69,
+  "dist": 2.4,
+  "ly": 0.34,
+  "ids": [
+   "model:ew3d-prop-edu-circuitboard-001",
+   "model:ew3d-prop-edu-circuitboard-002",
+   "model:ew3d-prop-edu-circuitboard-003"
+  ]
+ },
+ {
+  "slug": "prp319",
+  "sub": "prop.education.coordinategrid",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.14,
+  "dist": 2.8,
+  "ly": 0.06,
+  "ids": [
+   "model:ew3d-prop-edu-coordinategrid-001",
+   "model:ew3d-prop-edu-coordinategrid-002",
+   "model:ew3d-prop-edu-coordinategrid-003"
+  ]
+ },
+ {
+  "slug": "prp320",
+  "sub": "prop.education.abacus",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.9,
+  "dist": 2.4,
+  "ly": 0.45,
+  "ids": [
+   "model:ew3d-prop-edu-abacus-001",
+   "model:ew3d-prop-edu-abacus-002",
+   "model:ew3d-prop-edu-abacus-003"
+  ]
+ },
+ {
+  "slug": "prp321",
+  "sub": "prop.education.lever",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.8,
+  "dist": 2.4,
+  "ly": 0.36,
+  "ids": [
+   "model:ew3d-prop-edu-lever-003",
+   "model:ew3d-prop-edu-lever-002",
+   "model:ew3d-prop-edu-lever-001"
+  ]
+ },
+ {
+  "slug": "prp322",
+  "sub": "prop.education.tooth",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.78,
+  "dist": 2.4,
+  "ly": 0.43,
+  "ids": [
+   "model:ew3d-prop-edu-tooth-001",
+   "model:ew3d-prop-edu-tooth-002",
+   "model:ew3d-prop-edu-tooth-003"
+  ]
+ },
+ {
+  "slug": "prp323",
+  "sub": "prop.education.erosiontray",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.53,
+  "dist": 2.7,
+  "ly": 0.3,
+  "ids": [
+   "model:ew3d-prop-edu-erosiontray-001",
+   "model:ew3d-prop-edu-erosiontray-002",
+   "model:ew3d-prop-edu-erosiontray-003"
+  ]
+ },
+ {
+  "slug": "prp324",
+  "sub": "prop.education.teachingclock",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.1,
+  "dist": 2.4,
+  "ly": 0.54,
+  "ids": [
+   "model:ew3d-prop-edu-teachingclock-001",
+   "model:ew3d-prop-edu-teachingclock-002",
+   "model:ew3d-prop-edu-teachingclock-003"
+  ]
+ },
+ {
+  "slug": "prp325",
+  "sub": "prop.education.satellite",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.87,
+  "dist": 2.4,
+  "ly": 0.42,
+  "ids": [
+   "model:ew3d-prop-edu-satellite-001",
+   "model:ew3d-prop-edu-satellite-002",
+   "model:ew3d-prop-edu-satellite-003"
+  ]
+ },
+ {
+  "slug": "prp326",
+  "sub": "prop.education.soilprofile",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.94,
+  "dist": 2.4,
+  "ly": 0.42,
+  "ids": [
+   "model:ew3d-prop-edu-soilprofile-001",
+   "model:ew3d-prop-edu-soilprofile-002",
+   "model:ew3d-prop-edu-soilprofile-003"
+  ]
+ },
+ {
+  "slug": "prp327",
+  "sub": "prop.education.wavestation",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.84,
+  "dist": 2.4,
+  "ly": 0.4,
+  "ids": [
+   "model:ew3d-prop-edu-wavestation-003",
+   "model:ew3d-prop-edu-wavestation-001",
+   "model:ew3d-prop-edu-wavestation-002"
+  ]
+ },
+ {
+  "slug": "prp328",
+  "sub": "prop.education.lungs",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.91,
+  "dist": 2.4,
+  "ly": 0.42,
+  "ids": [
+   "model:ew3d-prop-edu-lungs-001",
+   "model:ew3d-prop-edu-lungs-002",
+   "model:ew3d-prop-edu-lungs-003"
+  ]
+ },
+ {
+  "slug": "prp329",
+  "sub": "prop.education.prismoptics",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.79,
+  "dist": 2.4,
+  "ly": 0.37,
+  "ids": [
+   "model:ew3d-prop-edu-prismoptics-001",
+   "model:ew3d-prop-edu-prismoptics-003",
+   "model:ew3d-prop-edu-prismoptics-002"
+  ]
+ },
+ {
+  "slug": "prp330",
+  "sub": "prop.education.oceancurrents",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.72,
+  "dist": 2.4,
+  "ly": 0.34,
+  "ids": [
+   "model:ew3d-prop-edu-oceancurrents-001",
+   "model:ew3d-prop-edu-oceancurrents-002",
+   "model:ew3d-prop-edu-oceancurrents-003"
+  ]
+ },
+ {
+  "slug": "prp331",
+  "sub": "prop.education.marinedebris",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.7,
+  "dist": 2.4,
+  "ly": 0.43,
+  "ids": [
+   "model:ew3d-prop-edu-marinedebris-001",
+   "model:ew3d-prop-edu-marinedebris-002",
+   "model:ew3d-prop-edu-marinedebris-003"
+  ]
+ },
+ {
+  "slug": "prp332",
+  "sub": "prop.education.bathymetry",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.56,
+  "dist": 2.5,
+  "ly": 0.26,
+  "ids": [
+   "model:ew3d-prop-edu-bathymetry-001",
+   "model:ew3d-prop-edu-bathymetry-002",
+   "model:ew3d-prop-edu-bathymetry-003"
+  ]
+ },
+ {
+  "slug": "prp333",
+  "sub": "prop.education.orrery",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.88,
+  "dist": 2.4,
+  "ly": 0.49,
+  "ids": [
+   "model:ew3d-prop-edu-orrery-001",
+   "model:ew3d-prop-edu-orrery-002",
+   "model:ew3d-prop-edu-orrery-003"
+  ]
+ },
+ {
+  "slug": "prp334",
+  "sub": "prop.education.volcanosection",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.59,
+  "dist": 2.4,
+  "ly": 0.34,
+  "ids": [
+   "model:ew3d-prop-edu-volcanosection-001",
+   "model:ew3d-prop-edu-volcanosection-002",
+   "model:ew3d-prop-edu-volcanosection-003"
+  ]
+ },
+ {
+  "slug": "prp335",
+  "sub": "prop.education.fossildig",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.49,
+  "dist": 2.7,
+  "ly": 0.22,
+  "ids": [
+   "model:ew3d-prop-edu-fossildig-001",
+   "model:ew3d-prop-edu-fossildig-002",
+   "model:ew3d-prop-edu-fossildig-003"
+  ]
+ },
+ {
+  "slug": "prp336",
+  "sub": "prop.education.probability",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.89,
+  "dist": 2.4,
+  "ly": 0.54,
+  "ids": [
+   "model:ew3d-prop-edu-probability-001",
+   "model:ew3d-prop-edu-probability-002",
+   "model:ew3d-prop-edu-probability-003"
+  ]
+ },
+ {
+  "slug": "prp337",
+  "sub": "\ubc14\ub2e4 \uc5b4\ub958",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.88,
+  "dist": 6.8,
+  "ly": 0.67,
+  "ids": [
+   "model:ew3d-a160-manta-ray-001-v1",
+   "model:ew3d-a160-great-white-shark-001-v1",
+   "model:ew3d-a160-tuna-001-v1"
+  ]
+ },
+ {
+  "slug": "prp338",
+  "sub": "\uac11\uac01\ub958\u00b7\uc5f0\uccb4\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.42,
+  "dist": 2.4,
+  "ly": 0.33,
+  "ids": [
+   "model:ew3d-a160-octopus-001-v1",
+   "model:ew3d-a160-lobster-001-v1",
+   "model:ew3d-a160-squid-001-v1"
+  ]
+ },
+ {
+  "slug": "prp339",
+  "sub": "vehicle.car",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.23,
+  "dist": 4.9,
+  "ly": 0.57,
+  "ids": [
+   "model:ew3d-vehicle-car-002",
+   "model:ew3d-vehicle-car-003",
+   "model:ew3d-vehicle-car-001"
+  ]
+ },
+ {
+  "slug": "prp340",
+  "sub": "vehicle.fire-engine",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.7,
+  "dist": 7.2,
+  "ly": 0.78,
+  "ids": [
+   "model:ew3d-vehicle-fire-engine-002",
+   "model:ew3d-vehicle-fire-engine-003",
+   "model:ew3d-vehicle-fire-engine-001"
+  ]
+ },
+ {
+  "slug": "prp341",
+  "sub": "vehicle.bicycle",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.01,
+  "dist": 3.5,
+  "ly": 0.51,
+  "ids": [
+   "model:ew3d-vehicle-bicycle-002",
+   "model:ew3d-vehicle-bicycle-001",
+   "model:ew3d-vehicle-bicycle-003"
+  ]
+ },
+ {
+  "slug": "prp342",
+  "sub": "vehicle.truck",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.56,
+  "dist": 6.5,
+  "ly": 0.78,
+  "ids": [
+   "model:ew3d-vehicle-truck-002",
+   "model:ew3d-vehicle-truck-003",
+   "model:ew3d-vehicle-truck-001"
+  ]
+ },
+ {
+  "slug": "prp343",
+  "sub": "vehicle.ambulance",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.83,
+  "dist": 6.1,
+  "ly": 0.84,
+  "ids": [
+   "model:ew3d-vehicle-ambulance-002",
+   "model:ew3d-vehicle-ambulance-003",
+   "model:ew3d-vehicle-ambulance-001"
+  ]
+ },
+ {
+  "slug": "prp344",
+  "sub": "vehicle.scooter",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.13,
+  "dist": 3.1,
+  "ly": 0.54,
+  "ids": [
+   "model:ew3d-vehicle-scooter-003",
+   "model:ew3d-vehicle-scooter-001",
+   "model:ew3d-vehicle-scooter-002"
+  ]
+ },
+ {
+  "slug": "prp345",
+  "sub": "vehicle.bus",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.76,
+  "dist": 7.2,
+  "ly": 0.82,
+  "ids": [
+   "model:ew3d-vehicle-bus-001",
+   "model:ew3d-vehicle-bus-003",
+   "model:ew3d-vehicle-bus-002"
+  ]
+ },
+ {
+  "slug": "prp346",
+  "sub": "vehicle.delivery-van",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.48,
+  "dist": 5.5,
+  "ly": 0.76,
+  "ids": [
+   "model:ew3d-vehicle-delivery-van-003",
+   "model:ew3d-vehicle-delivery-van-001",
+   "model:ew3d-vehicle-delivery-van-002"
+  ]
+ },
+ {
+  "slug": "prp347",
+  "sub": "prop.street.planter",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.89,
+  "dist": 2.8,
+  "ly": 0.41,
+  "ids": [
+   "model:ew3d-prop-street-planter-003",
+   "model:ew3d-prop-street-planter-001"
+  ]
+ },
+ {
+  "slug": "prp348",
+  "sub": "prop.education.printer3d",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.2,
+  "dist": 2.4,
+  "ly": 0.54,
+  "ids": [
+   "model:ew3d-prop-edu-printer3d-003",
+   "model:ew3d-prop-edu-printer3d-002"
+  ]
+ },
+ {
+  "slug": "prp349",
+  "sub": "prop.education.dnahelix",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.45,
+  "dist": 2.8,
+  "ly": 0.65,
+  "ids": [
+   "model:ew3d-prop-edu-dnahelix-001",
+   "model:ew3d-prop-edu-dnahelix-002"
+  ]
+ },
+ {
+  "slug": "prp350",
+  "sub": "prop.education.inclinedplane",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.55,
+  "dist": 2.4,
+  "ly": 0.25,
+  "ids": [
+   "model:ew3d-prop-edu-inclinedplane-001",
+   "model:ew3d-prop-edu-inclinedplane-002"
+  ]
+ },
+ {
+  "slug": "prp351",
+  "sub": "prop.education.insectlife",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.61,
+  "dist": 2.4,
+  "ly": 0.32,
+  "ids": [
+   "model:ew3d-prop-edu-insectlife-002",
+   "model:ew3d-prop-edu-insectlife-003"
+  ]
+ },
+ {
+  "slug": "prp352",
+  "sub": "prop.education.airquality",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.07,
+  "dist": 2.6,
+  "ly": 0.61,
+  "ids": [
+   "model:ew3d-prop-edu-airquality-002",
+   "model:ew3d-prop-edu-airquality-003"
+  ]
+ },
+ {
+  "slug": "prp353",
+  "sub": "prop.education.cloudtypes",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1,
+  "dist": 2.4,
+  "ly": 0.5,
+  "ids": [
+   "model:ew3d-prop-edu-cloudtypes-002",
+   "model:ew3d-prop-edu-cloudtypes-003"
+  ]
+ },
+ {
+  "slug": "prp354",
+  "sub": "prop.education.weatherinstruments",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.99,
+  "dist": 2.4,
+  "ly": 0.5,
+  "ids": [
+   "model:ew3d-prop-edu-weatherinstruments-002",
+   "model:ew3d-prop-edu-weatherinstruments-003"
+  ]
+ },
+ {
+  "slug": "prp355",
+  "sub": "prop.education.solids",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.65,
+  "dist": 2.4,
+  "ly": 0.33,
+  "ids": [
+   "model:ew3d-prop-edu-solids-002",
+   "model:ew3d-prop-edu-solids-003"
+  ]
+ },
+ {
+  "slug": "prp356",
+  "sub": "prop.education.pendulum",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.51,
+  "dist": 2.9,
+  "ly": 0.69,
+  "ids": [
+   "model:ew3d-prop-edu-pendulum-003",
+   "model:ew3d-prop-edu-pendulum-001"
+  ]
+ },
+ {
+  "slug": "prp357",
+  "sub": "prop.education.pollination",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.85,
+  "dist": 2.4,
+  "ly": 0.39,
+  "ids": [
+   "model:ew3d-prop-edu-pollination-002",
+   "model:ew3d-prop-edu-pollination-003"
+  ]
+ },
+ {
+  "slug": "prp358",
+  "sub": "prop.education.shaketable",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.1,
+  "dist": 2.4,
+  "ly": 0.5,
+  "ids": [
+   "model:ew3d-prop-edu-shaketable-002",
+   "model:ew3d-prop-edu-shaketable-003"
+  ]
+ },
+ {
+  "slug": "prp359",
+  "sub": "prop.education.newtonscradle",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.72,
+  "dist": 2.4,
+  "ly": 0.33,
+  "ids": [
+   "model:ew3d-prop-edu-newtonscradle-002",
+   "model:ew3d-prop-edu-newtonscradle-003"
+  ]
+ },
+ {
+  "slug": "prp360",
+  "sub": "\uadf8 \ubc16\uc758 \uc218\uc911 \ubb34\ucc99\ucd94\ub3d9\ubb3c",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.48,
+  "dist": 2.4,
+  "ly": 0.23,
+  "ids": [
+   "model:ew3d-a160-coral-001-v1",
+   "model:ew3d-a160-jellyfish-001-v1"
+  ]
+ },
+ {
+  "slug": "prp361",
+  "sub": "prop.education.literature_bookstand",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.25,
+  "dist": 2.4,
+  "ly": 0.56,
+  "ids": [
+   "model:ew3d-prop-edu-bookstand-001"
+  ]
+ },
+ {
+  "slug": "prp362",
+  "sub": "prop.education.geography_globe",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.35,
+  "dist": 2.6,
+  "ly": 0.61,
+  "ids": [
+   "model:ew3d-prop-edu-globe-001"
+  ]
+ },
+ {
+  "slug": "prp363",
+  "sub": "prop.education.astronomy_telescope",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.6,
+  "dist": 3,
+  "ly": 0.72,
+  "ids": [
+   "model:ew3d-prop-edu-telescope-001"
+  ]
+ },
+ {
+  "slug": "prp364",
+  "sub": "prop.education.handgenerator",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.29,
+  "dist": 2.9,
+  "ly": 0.58,
+  "ids": [
+   "model:ew3d-prop-edu-handgenerator-001"
+  ]
+ },
+ {
+  "slug": "prp365",
+  "sub": "prop.education.chemistry_lab_set",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.78,
+  "dist": 2.4,
+  "ly": 0.35,
+  "ids": [
+   "model:ew3d-prop-edu-flaskset-001"
+  ]
+ },
+ {
+  "slug": "prp366",
+  "sub": "prop.education.physics_atomic_model",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.45,
+  "dist": 2.8,
+  "ly": 0.65,
+  "ids": [
+   "model:ew3d-prop-edu-atomicmodel-001"
+  ]
+ },
+ {
+  "slug": "prp367",
+  "sub": "prop.education.recycling_waste_bins",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.1,
+  "dist": 3.4,
+  "ly": 0.5,
+  "ids": [
+   "model:ew3d-prop-edu-recyclebins-001"
+  ]
+ },
+ {
+  "slug": "prp368",
+  "sub": "comparison.education.seismograph",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.78,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-prop-edu-seismograph-sol-high-review"
+  ]
+ },
+ {
+  "slug": "prp369",
+  "sub": "prop.education.seismograph",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.78,
+  "dist": 3.4,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-prop-edu-seismograph-001"
+  ]
+ },
+ {
+  "slug": "prp370",
+  "sub": "prop.education.clean_energy_solar",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.1,
+  "dist": 2.8,
+  "ly": 0.5,
+  "ids": [
+   "model:ew3d-prop-edu-solarexhibit-001"
+  ]
+ },
+ {
+  "slug": "prp371",
+  "sub": "prop.education.biology_microscope",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.9,
+  "dist": 2.4,
+  "ly": 0.41,
+  "ids": [
+   "model:ew3d-prop-edu-microscope-001"
+  ]
+ }
+]
