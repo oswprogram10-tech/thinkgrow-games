@@ -27,7 +27,8 @@ if (mode === 'build') {
 } else if (mode === 'render') {
   const choices = process.argv[3] ? selected : [rows[0], rows[2], rows[4], rows[6], rows[10], rows[12]];
   if (choices.length > 6) throw new Error('At most six comparison species per render.');
-  const args = ['ev.cjs', path.join(RUN, 'cmp.png')];
+  const image = process.env.NAT062_IMAGE === 'others' ? 'cmp-others.png' : 'cmp.png';
+  const args = ['ev.cjs', path.join(RUN, image)];
   for (const row of choices) {
     const distance = Math.max(row.w, row.d, row.h * 1.7) * 2.00;
     const label = row.name.replace(' · 기본 개화·군락', '').replace(' · 넓게 퍼진 비대칭 군락', ' (퍼짐)');
@@ -37,7 +38,7 @@ if (mode === 'build') {
   }
   const view = process.env.NAT062_BACK ? [['뒤', Math.PI + .70]] : [['앞', .55]];
   run(args, path.join(SCRATCH, 'refine'), { ...process.env, VIEWS: JSON.stringify(view) });
-  console.log(`Final comparison: ${path.join(RUN, 'cmp.png')}`);
+  console.log(`Final comparison: ${path.join(RUN, image)}`);
 } else if (mode === 'check') {
   const totals = [];
   let sharedImageHashes;
@@ -57,6 +58,8 @@ if (mode === 'build') {
     const binStart = 20 + jsonLength + 8;
     const primitives = json.meshes.flatMap(m => m.primitives);
     const points = primitives.reduce((sum, p) => sum + json.accessors[p.attributes.POSITION].count, 0);
+    const sourcePoints = allParts().reduce((sum, p) => sum + p.positions.length / 3, 0);
+    if (points !== sourcePoints) throw new Error(`Outdated geometry build: ${row.short}`);
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     for (const prim of primitives) {
       const accessor = json.accessors[prim.attributes.POSITION], view = json.bufferViews[accessor.bufferView];

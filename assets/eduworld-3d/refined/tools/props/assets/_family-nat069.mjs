@@ -29,13 +29,13 @@ function mesh(material, positions, normals, uvs, indices) {
 }
 
 // Smooth, subtly lobed closed ellipsoids, not alpha foliage cards.
-function lobe(mat, c, r, phase = 0, seg = 10, rings = 7, lobing = .035) {
+function lobe(mat, c, r, phase = 0, seg = 10, rings = 7, lobing = .075) {
   const P = [], N = [], U = [], I = [];
   for (let j = 0; j <= rings; j++) {
     const t = Math.PI * j / rings, st = Math.sin(t), ct = Math.cos(t);
     for (let i = 0; i <= seg; i++) {
-      const a = TAU * i / seg, ripple = 1 + lobing * Math.sin(a * 3 + phase) * st * st;
-      const q = [st * Math.cos(a) * ripple, ct, st * Math.sin(a) * ripple];
+      const a = TAU * i / seg, ripple = 1 + lobing * (Math.sin(a * 3 + phase) * st * st + .38 * Math.sin(a * 5 + t * 2 + phase) * st);
+      const q = [st * Math.cos(a) * ripple, ct + lobing * .30 * Math.sin(a * 3 + phase) * st * st, st * Math.sin(a) * ripple];
       P.push(...q.map((v, k) => c[k] + v * r[k]));
       N.push(...norm(q.map((v, k) => v / r[k]))); U.push(i / seg, j / rings);
       if (j < rings && i < seg) { const k = j * (seg + 1) + i; I.push(k, k + 1, k + seg + 2, k, k + seg + 2, k + seg + 1); }
@@ -92,7 +92,11 @@ async function textures() {
     }),
     texture(128, (u, v) => {
       const cells = fbm(u, v, 7, 691), small = noise(u, v, 32, 692);
-      return tone(PALETTE.white, .95 + .075 * (cells - .5) + .022 * (small - .5));
+      const row = Math.floor(v * 5), x = (((u * 6 + (row % 2) * .5) % 1) - .5) * 2, y = ((v * 5) % 1 - .5) * 2;
+      const blade = (x + y * .27) ** 2 / .34 + y * y / .80;
+      const edge = Math.exp(-(((blade - 1) / .15) ** 2));
+      const rib = Math.exp(-(((x + y * .27) / .055) ** 2)) * Math.max(0, 1 - y * y * 1.4);
+      return tone(PALETTE.white, .96 + .07 * (cells - .5) + .015 * (small - .5) - .065 * edge + .035 * rib);
     }),
     texture(128, (u, v) => {
       const midrib = Math.exp(-(((u - .5) / .015) ** 2));
@@ -110,11 +114,11 @@ async function textures() {
 }
 
 const SPECIES = {
-  'castanea-crenata': { green: [.68, .84, .48], bark: .42, ring: 8, rx: .182, ry: .158, rz: .175, lift: .005, top: 4, leaf: .100, width: .027, pairs: 0, phase: .32, fruit: 'burr' },
-  'juglans-regia': { green: [.55, .77, .53], bark: .57, ring: 7, rx: .190, ry: .179, rz: .185, lift: .018, top: 4, leaf: .068, width: .036, pairs: 2, phase: 1.12, fruit: 'walnut' },
-  'juglans-mandshurica': { green: [.65, .82, .53], bark: .31, ring: 6, rx: .158, ry: .208, rz: .153, lift: .035, top: 3, leaf: .074, width: .027, pairs: 3, phase: 2.03, fruit: 'longnut' },
-  'platycarya-strobilacea': { green: [.74, .82, .44], bark: .26, ring: 9, rx: .147, ry: .154, rz: .151, lift: -.015, top: 4, leaf: .062, width: .025, pairs: 2, phase: 2.76, fruit: 'cone' },
-  'pterocarya-stenoptera': { green: [.56, .83, .57], bark: .46, ring: 8, rx: .185, ry: .148, rz: .184, lift: -.028, top: 5, leaf: .066, width: .023, pairs: 3, phase: 3.57, fruit: 'wings' },
+  'castanea-crenata': { green: [.74, .90, .53], bark: .62, ring: 8, rx: .189, ry: .158, rz: .185, lift: .005, top: 4, leaf: .100, width: .027, pairs: 0, phase: .32, fruit: 'burr' },
+  'juglans-regia': { green: [.63, .85, .59], bark: .77, ring: 7, rx: .195, ry: .165, rz: .193, lift: .018, top: 4, leaf: .068, width: .036, pairs: 2, phase: 1.12, fruit: 'walnut' },
+  'juglans-mandshurica': { green: [.72, .89, .59], bark: .51, ring: 6, rx: .182, ry: .184, rz: .177, lift: .035, top: 3, leaf: .074, width: .027, pairs: 3, phase: 2.03, fruit: 'longnut' },
+  'platycarya-strobilacea': { green: [.79, .87, .49], bark: .46, ring: 9, rx: .162, ry: .148, rz: .163, lift: -.015, top: 4, leaf: .062, width: .025, pairs: 2, phase: 2.76, fruit: 'cone' },
+  'pterocarya-stenoptera': { green: [.63, .90, .63], bark: .66, ring: 8, rx: .192, ry: .148, rz: .193, lift: -.028, top: 5, leaf: .066, width: .023, pairs: 3, phase: 3.57, fruit: 'wings' },
 };
 
 export default async function make(row) {
@@ -136,23 +140,23 @@ export default async function make(row) {
   ];
 
   // The trunk and five buttress roots have no base disc or planting mat.
-  const lean = split ? -.043 : rand(-.012, .012), stem = [[0, .008, 0], [.004, .08, -.002], [lean * .4, .24, .005], [lean, split ? .39 : .43, .002]];
-  branch(stem, [.036, .025, .021, .015], 0, 9);
+  const lean = split ? -.043 : rand(-.012, .012), stem = [[0, .008, 0], [.004, .08, -.002], [lean * .4, .21, .005], [lean, split ? .285 : .43, .002]];
+  branch(stem, [.038, mature ? .029 : .026, .023, split ? .022 : .016], 0, 9);
   for (let i = 0; i < 5; i++) {
     const a = i * TAU / 5 + s.phase, r = rand(.060, .079);
     branch([[Math.cos(a) * r, .007, Math.sin(a) * r], [Math.cos(a) * .034, .029, Math.sin(a) * .034], [0, .095, 0]], [.005, .012, .019], 0, 6);
   }
   const fork = stem.at(-1);
-  const heads = split ? [[-.18, .57, -.055], [.17, .55, .045]] : [[lean * .6, .58, 0]];
-  heads.forEach((p, i) => branch([fork, mix(fork, p, .5), p], [.016 - i * .002, .012, .0065], 0, 8));
+  const heads = split ? [[-.18, .51, -.055], [.17, .49, .045]] : [[lean * .6, .58, 0]];
+  heads.forEach((p, i) => branch([fork, mix(fork, p, .5), p], [.019 - i * .002, .014, .008], 0, 8));
   // Small healed bark knot; flush with the trunk, no floating annotation.
   lobe(6, [.007, .204, .024], [.012, .018, .004], 0, 8, 4, 0);
 
   const clumps = [], ringCount = s.ring + (mature ? 2 : 0), offset = s.phase + rand(-.16, .16);
   for (let i = 0; i < ringCount; i++) {
     const a = offset + i * TAU / ringCount + rand(-.11, .11), uneven = split ? Math.cos(a + .5) * .045 : 0;
-    const radius = rand(.254, .300) * (mature ? 1.05 : 1), x = Math.cos(a) * radius + (split ? .025 : 0), z = Math.sin(a) * radius;
-    const y = .665 + s.lift + rand(-.045, .045) + uneven;
+    const radius = rand(.276, .314) * (mature ? 1.07 : 1), x = Math.cos(a) * radius + (split ? .025 : 0), z = Math.sin(a) * radius;
+    const y = .665 + s.lift + rand(-.045, .045) + uneven - (mature ? .020 : 0);
     const c = [x, y, z], r = [s.rx * rand(.9, 1.09), s.ry * rand(.92, 1.08), s.rz * rand(.92, 1.08)];
     clumps.push({ c, r, a });
     const anchor = heads[split && x > 0 ? 1 : 0];
@@ -161,7 +165,7 @@ export default async function make(row) {
     lobe(i % 4 === 0 ? 1 : 2, c, r, a);
   }
   // Overlapping central/top lobes make a full crown with a scalloped, rounded silhouette.
-  lobe(2, [split ? -.035 : 0, .723 + s.lift, -.015], [.243, .173, .228], offset);
+  lobe(2, [split ? -.080 : 0, .723 + s.lift, -.015], [split ? .205 : .243, .173, .228], offset);
   for (let i = 0; i < s.top; i++) {
     const a = offset + i * TAU / s.top + .36, c = [Math.cos(a) * .145, .835 + rand(-.025, .020), Math.sin(a) * .139];
     if (split) { c[0] += .027; c[1] += c[0] < 0 ? .025 : -.023; }
@@ -190,8 +194,8 @@ export default async function make(row) {
   // Veined leaf sprays sit on the outer skin, with species-specific simple/compound silhouettes.
   for (let i = 0; i < clumps.length; i++) {
     const { c, r, a } = clumps[i], radial = norm([Math.cos(a), rand(.1, .35), Math.sin(a)]);
-    const at = add(c, [radial[0] * r[0] * .79, r[1] * .40, radial[2] * r[2] * .79]);
-    spray(at, radial, rand(.88, 1.08));
+    const at = add(c, [radial[0] * r[0] * .77, r[1] * .36, radial[2] * r[2] * .77]);
+    spray(at, [Math.cos(a + 1.18), .26, Math.sin(a + 1.18)], rand(.82, .98));
     if (i % 3 === 0) spray(add(c, [r[0] * .26, r[1] * .91, -.025]), [Math.cos(a + 1), .16, Math.sin(a + 1)], .82);
   }
 
@@ -199,17 +203,17 @@ export default async function make(row) {
     const top = add(c, [0, .043, 0]);
     branch([top, add(c, [.002, .008, .002])], [.0014, .001], 0, 4);
     if (s.fruit === 'burr') {
-      lobe(5, c, [.026, .027, .026], a, 9, 6, .04);
+      lobe(5, c, [.030, .031, .030], a, 9, 6, .04);
       // Short blunt bracts suggest a chestnut burr without a costly spiky sphere.
       for (let k = 0; k < 9; k++) {
         const t = a + k * TAU / 9, v = norm([Math.cos(t), k % 2 ? .55 : -.17, Math.sin(t)]);
-        branch([add(c, mul(v, .022)), add(c, mul(v, .032))], [.0024, .0009], 5, 3);
+        branch([add(c, mul(v, .026)), add(c, mul(v, .037))], [.0030, .0011], 5, 3);
       }
       lobe(6, add(c, [0, -.005, .022]), [.009, .012, .006], 0, 7, 4, 0);
     } else if (s.fruit === 'walnut' || s.fruit === 'longnut') {
       for (let k = 0; k < 2; k++) {
         const p = add(c, [(k - .5) * .025, k * .009, .002 * k]);
-        lobe(k === 0 ? 5 : 6, p, [.018, s.fruit === 'longnut' ? .027 : .020, .018], a, 8, 6, .025);
+        lobe(k === 0 ? 5 : 6, p, [.021, s.fruit === 'longnut' ? .030 : .024, .021], a, 8, 6, .025);
       }
     } else if (s.fruit === 'cone') {
       lobe(6, add(c, [0, .008, 0]), [.017, .033, .017], a, 8, 6, .07);
@@ -229,7 +233,7 @@ export default async function make(row) {
   }
   // Fruit is attached to peripheral foliage, distributed around front and rear.
   for (let i = 0; i < Math.min(ringCount, s.fruit === 'wings' ? 6 : 7); i++) {
-    const { c, r, a } = clumps[i], point = add(c, [Math.cos(a) * r[0] * .83, -r[1] * .28, Math.sin(a) * r[2] * .83]);
+    const { c, r, a } = clumps[i], point = add(c, [Math.cos(a) * r[0] * .87, -r[1] * .69, Math.sin(a) * r[2] * .87]);
     fruit(point, a, i);
   }
 

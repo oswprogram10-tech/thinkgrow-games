@@ -19,9 +19,9 @@ const SPECIES = [
   { key: 'polystichum', name: '나도히초미', kind: 'auricle', green: [.25, .57, .37], young: [.38, .68, .40], pairs: 12, width: .16, reach: .41, rise: .79, phase: 2.23, root: .94 },
   { key: 'matteuccia', name: '타조고사리', kind: 'feather', green: [.44, .76, .27], young: [.58, .83, .30], pairs: 12, width: .16, reach: .35, rise: .94, phase: .82, root: .76 },
   { key: 'osmunda', name: '고비', kind: 'divided', green: [.49, .68, .28], young: [.62, .77, .34], pairs: 12, width: .19, reach: .44, rise: .80, phase: 2.94, root: 1.02 },
-  { key: 'athyrium', name: '일본개고사리', kind: 'painted', green: [.52, .70, .53], young: [.60, .77, .56], pairs: 12, width: .17, reach: .48, rise: .66, phase: 1.88, root: .84 },
+  { key: 'athyrium', name: '일본개고사리', kind: 'painted', green: [.64, .78, .84], young: [.72, .86, .90], pairs: 12, width: .17, reach: .48, rise: .66, phase: 1.88, root: .84 },
   { key: 'asplenium', name: '골고사리', kind: 'strap', green: [.32, .71, .27], young: [.49, .79, .31], pairs: 0, width: .12, reach: .40, rise: .83, phase: .43, root: .88 },
-  { key: 'thelypteris', name: '처녀고사리', kind: 'slender', green: [.43, .72, .40], young: [.56, .80, .44], pairs: 12, width: .14, reach: .47, rise: .76, phase: 2.61, root: .96 },
+  { key: 'thelypteris', name: '처녀고사리', kind: 'slender', green: [.43, .72, .40], young: [.56, .80, .44], pairs: 12, width: .18, reach: .47, rise: .76, phase: 2.61, root: .96 },
 ];
 
 function randomFor(text) {
@@ -147,7 +147,7 @@ function compound(root, angle, reach, height, spec, rand, fresh, order) {
       const offset = sign > 0 ? .006 : -.006;
       const start = path(t + offset);
       const direction = add(mul(sideways, sign), mul(tangent, .26));
-      const proportion = { divided: .27, slender: .17, feather: .20, painted: .23, auricle: .24 }[spec.kind] || .22;
+      const proportion = { divided: .27, slender: .21, feather: .20, painted: .23, auricle: .24 }[spec.kind] || .22;
       const width = length * proportion;
       const material = fresh ? 4 : ((i + order) % 5 === 0 ? 1 : (i + order) % 6 === 0 ? 2 : 0);
       leaflet(material, start, direction, length, width, spec.kind, sign * (.035 + rand() * .07), leafNormal);
@@ -169,11 +169,12 @@ function maidenhair(root, angle, reach, height, spec, rand, order) {
     const arm = frondPath(branchRoot, armAngle, reach * .72, height * .30, .34);
     stem(3, arm, .0019, 3);
     const sideways = [Math.cos(armAngle), 0, -Math.sin(armAngle)];
+    const face = unit([Math.sin(armAngle) * .48, .80, Math.cos(armAngle) * .48]);
     for (let i = 0; i < 4; i++) for (const side of [-1, 1]) {
       const t = .16 + i * .23;
-      const direction = add(mul(sideways, side), [Math.sin(armAngle) * .43, .12, Math.cos(armAngle) * .43]);
-      const size = (.063 + rand() * .008) * (1 - i * .13);
-      leaflet((i + order) % 4 === 0 ? 1 : 0, arm(t), direction, size, size * .92, 'fan', side * .11);
+      const direction = add(mul(sideways, side), [Math.sin(armAngle) * .43, -.15, Math.cos(armAngle) * .43]);
+      const size = (.076 + rand() * .008) * (1 - i * .13);
+      leaflet((i + order) % 4 === 0 ? 1 : 0, arm(t), direction, size, size * 1.02, 'fan', side * .11, face);
     }
   }
 }
