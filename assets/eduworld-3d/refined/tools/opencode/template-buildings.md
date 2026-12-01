@@ -13,6 +13,9 @@ form), with clearly different colours and details. Read every row first.
 - Originals: {{S}}/refine/orig-bld/<short>.glb. A render of them (front and back): {{dir}}/orig.png. Look at it first.
   Keep each building's massing (floors, wings, roof form, canopies, towers, signs' places) recognisable; refine it, do
   not reinvent it. Reviewers reject a changed roof form or a lost landmark most often.
+- Keep open cut-aways open: where the original has no front wall (or no part of a side wall), leave it out and show
+  the rooms and the original's equipment inside, refined (see "Keep open cut-aways open" in the spec). Closing an open
+  original with a facade is rejected.
 - A Korean neighbourhood: a Korean signboard with the building's name, framed windows with things behind the glass,
   awnings, a door with light and steps, AC unit, drainpipes, rooftop water tank or vents, plants, bins, a bench or
   bicycle rack, a number plate. Keep colours as clear as the original's or clearer; never greyer or paler.
