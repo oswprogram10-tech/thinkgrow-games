@@ -20,7 +20,7 @@ const linear = c => c.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v
 const opts = { seg: 1, res: 3, uv: 0.7 };
 const WOOD = 0, IVORY = 1, METAL = 2, TIRE = 3, PAPER = 4, ATLAS = 5, FIRST = 6;
 function soft(m, x, y, z, w, h, d, r = 0.005) {
-  const part = roundedBox(m, x, y, z, w, h, d, r, opts);
+  const part = roundedBox(m, x, y, z, w, h, d, r, m === WOOD ? { ...opts, uv: 1.65 } : opts);
   // Paint uses a continuous, low-contrast coordinate field, allowing the kit's
   // identical bevel vertices to be welded without changing rounded silhouettes.
   if (m !== WOOD) {
@@ -47,7 +47,7 @@ async function atlasTexture() {
     s += `<g transform="translate(${x},0)"><rect width="64" height="256" fill="${c}"/>` +
       `<path d="M7 0V256M57 0V256" stroke="${ink}" stroke-opacity=".18" stroke-width="2"/>` +
       `<path d="M6 20H58M6 26H58M6 215H58" stroke="${ink}" stroke-width="2"/>` +
-      `<text x="32" y="44" font-family="WenQuanYi Zen Hei,sans-serif" font-size="17" text-anchor="middle" fill="${ink}" writing-mode="tb">${words[i]}</text>` +
+      `<text x="32" y="44" font-family="WenQuanYi Zen Hei,sans-serif" font-size="20" text-anchor="middle" fill="${ink}" writing-mode="tb">${words[i]}</text>` +
       `<rect x="13" y="222" width="38" height="25" rx="3" fill="${rgb(PALETTE.ivory)}"/>` +
       `<text x="32" y="239" font-family="sans-serif" font-size="12" text-anchor="middle" fill="${rgb(PALETTE.navy)}">${i + 1}0${i + 2}</text></g>`;
   }
@@ -56,9 +56,9 @@ async function atlasTexture() {
     const x = (i % 4) * 128, y = 256 + Math.floor(i / 4) * 128;
     s += `<g transform="translate(${x},${y})"><rect width="128" height="128" fill="${rgb(PALETTE.ivory)}"/>` +
       `<rect x="4" y="4" width="120" height="120" rx="12" fill="none" stroke="${rgb(PALETTE[colors[i]])}" stroke-width="6"/>` +
-      `<text x="64" y="50" font-family="WenQuanYi Zen Hei,sans-serif" text-anchor="middle" fill="${rgb(PALETTE.navy)}" font-size="${a.length > 6 ? 17 : 21}">${a}</text>` +
+      `<g transform="translate(64,0) scale(.26,1)"><text x="0" y="54" font-family="WenQuanYi Zen Hei,sans-serif" text-anchor="middle" fill="${rgb(PALETTE.navy)}" font-size="42">${a}</text></g>` +
       `<path d="M26 67H102" stroke="${rgb(PALETTE[colors[i]])}" stroke-width="3"/>` +
-      `<text x="64" y="93" font-family="WenQuanYi Zen Hei,sans-serif" text-anchor="middle" fill="${rgb(PALETTE.navy)}" font-size="14">${b}</text>` +
+      `<g transform="translate(64,0) scale(.3,1)"><text x="0" y="99" font-family="WenQuanYi Zen Hei,sans-serif" text-anchor="middle" fill="${rgb(PALETTE.navy)}" font-size="28">${b}</text></g>` +
       `<text x="64" y="115" font-family="sans-serif" text-anchor="middle" fill="${rgb(PALETTE.navy)}" font-size="9">TG LIBRARY · 0${i + 1}</text></g>`;
   });
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${s}</svg>`, 512, 512);
@@ -96,7 +96,10 @@ function bookGroup(x, bottom, front, count, height, depth, seed, sign = 1) {
   for (let i = 0; i < count; i++) {
     const w = widths[i], h = height * [0.93, 1, 0.83, 0.96, 0.88][(i + seed) % 5];
     const d = depth - ((i + seed) % 3) * 0.008;
-    book(at + w / 2, bottom, front - sign * d / 2, w, h, d, (i + seed) % 8, sign);
+    const lean = i === count - 1 && seed % 2 === 0 ? 7 : 0;
+    // Leave the exact clearance required for a resting, tilted last volume.
+    if (lean) at += h * Math.sin(lean * Math.PI / 180) + 0.003;
+    book(at + w / 2, bottom, front - sign * d / 2, w, h, d, (i + seed) % 8, sign, lean);
     at += w + 0.003;
   }
   // A folded steel L bookend, visible beside the last book.
@@ -187,9 +190,9 @@ export default async function make(row) {
   }
   for (const sx of [-1, 1]) {
     soft(WOOD, sx * (W / 2 - t / 2), base + bodyH / 2, 0, t, bodyH, bodyD, 0.007);
-    // Original pale vertical front edge; double-sided units have the same at back.
+    // Upright front edges stay the original tan wood, on both usable faces.
     for (const sign of rolling ? [1] : [1, -1]) {
-      soft(IVORY, sx * (W / 2 - 0.009), base + bodyH / 2, sign * (D / 2 - 0.006), 0.018, bodyH, 0.012, 0.003);
+      soft(WOOD, sx * (W / 2 - 0.009), base + bodyH / 2, sign * (D / 2 - 0.006), 0.018, bodyH, 0.012, 0.003);
       pins(sx * (W / 2 - 0.009), base, sign * (D / 2 - 0.0018), bodyH, sign);
     }
     // Shelf-end edge banding is ivory on the originals, rather than new paint.
@@ -204,7 +207,7 @@ export default async function make(row) {
     for (let i = 1; i < cols; i++) {
       const x = -W / 2 + i * W / cols;
       soft(WOOD, x, base + bodyH / 2, 0, 0.029, bodyH - t, D - 0.014, 0.005);
-      box(IVORY, x, base + bodyH / 2, D / 2 - 0.004, 0.014, bodyH - t, 0.006);
+      box(WOOD, x, base + bodyH / 2, D / 2 - 0.004, 0.014, bodyH - t, 0.006);
     }
     casters(W, D, base);
     label(7, 0, base + bodyH * 0.78, -D / 2 + 0.001, 0.23, 0.105, '-z');
@@ -256,5 +259,5 @@ export default async function make(row) {
   }
   const points = allParts().reduce((s, p) => s + p.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: ${points} points exceed the 6000-point limit`);
-  return { materials, textures, bake: { far: 0.22, strength: 0.3 } };
+  return { materials, textures, bake: { far: 0.18, strength: 0.24 } };
 }

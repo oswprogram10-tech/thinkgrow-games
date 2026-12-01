@@ -2,6 +2,8 @@ import { readFileSync, statSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const ROOT = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const RUN = `${ROOT}/oc/runs/prp069`;
@@ -75,22 +77,41 @@ if (mode === '--original') {
   run(args, `${ROOT}/refine`);
   console.log(`${RUN}/cmp.png`);
 } else if (mode === '--report') {
+  let sharedTextures;
   for (const r of rows) {
     const path = `${REFINED}/${basename(r.path)}`;
-    const { g } = parse(path);
+    const { b, g } = parse(path);
     const positions = g.meshes.flatMap(m => m.primitives.map(p => g.accessors[p.attributes.POSITION]));
     const points = positions.reduce((s, a) => s + a.count, 0);
-    const min = [0, 1, 2].map(k => Math.min(...positions.map(a => a.min[k])));
-    const max = [0, 1, 2].map(k => Math.max(...positions.map(a => a.max[k])));
+    // Check the actual float32 vertex payload, not only accessor metadata.
+    const payload = g.meshes.flatMap(m => m.primitives.flatMap(p => values(b, g, p.attributes.POSITION)));
+    const min = [0, 1, 2].map(k => Math.min(...payload.map(p => p[k])));
+    const max = [0, 1, 2].map(k => Math.max(...payload.map(p => p[k])));
     const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     const target = [r.w, r.d, r.h];
     const centered = Math.abs(min[0] + max[0]) < 1e-6 && Math.abs(min[2] + max[2]) < 1e-6;
     const exact = size.every((v, i) => Math.abs(v - target[i]) < 1e-6) && Math.abs(min[1]) < 1e-6 && centered;
     const bytes = statSync(path).size;
+    const images = g.images.map(image => {
+      const v = g.bufferViews[image.bufferView], offset = 28 + b.readUInt32LE(12) + (v.byteOffset || 0);
+      return b.subarray(offset, offset + v.byteLength);
+    });
+    const hashes = images.map(image => createHash('sha256').update(image).digest('hex'));
+    if (!sharedTextures) sharedTextures = hashes;
+    const texturesShared = JSON.stringify(sharedTextures) === JSON.stringify(hashes);
+    const textureSizes = await Promise.all(images.map(async image => {
+      const m = await sharp(image).metadata(); return [m.width, m.height];
+    }));
+    const means = await Promise.all(images.slice(0, 2).map(async image => (await sharp(image).stats()).channels.slice(0, 3).map(c => +c.mean.toFixed(2))));
+    const original = parse(`${ROOT}/refine/orig-bld/${r.short}.glb`);
+    const originalColors = [...new Map(values(original.b, original.g, original.g.meshes[0].primitives[0].attributes.COLOR_0)
+      .map(c => [c.join(','), c.slice(0, 3)])).values()].sort((a, b) => a[0] - b[0]);
+    const sourceSRGB = originalColors.map(c => c.map(v => +(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)).toFixed(2)));
+    const colorMatch = means.every((c, i) => c.every((v, k) => Math.abs(v - sourceSRGB[i][k]) < 3));
     const result = { short: r.short, KB: +(bytes / 1024).toFixed(2), bytes, points,
       textures: g.textures?.length || 0, size, catalog: target, floor: min[1], centered, exact,
-      materials: g.materials.map(m => ({ name: m.name, color: m.pbrMetallicRoughness.baseColorFactor })) };
+      texturesShared, textureSizes, sourceSRGB, refinedTextureMeans: means, colorMatch };
     console.log(JSON.stringify(result));
-    if (!exact || points > 6000 || bytes > 300000 || (g.textures?.length || 0) > 6) process.exitCode = 1;
+    if (!exact || points > 6000 || bytes > 300000 || (g.textures?.length || 0) > 6 || !texturesShared || !colorMatch || textureSizes.some(([w, h]) => w > 512 || h > 512)) process.exitCode = 1;
   }
 } else throw new Error('Use --original, --build, --compare, or --report');

@@ -4,13 +4,17 @@ import { PALETTE, woodTexture, paintTexture, metalTexture, labelTexture } from '
 // The originals use baked vertex colours rather than material colours.  These are the
 // sampled face colours, kept as the base of the refined textures so that each variant
 // remains recognisable in the library.
-const WOOD = [161, 116, 70];
+// COLOR_0 in the source GLBs is linear.  Convert it to texture sRGB so the game
+// loader displays the same value rather than making textured replacements too dark.
+const linearToSrgb = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055) * 255;
+const srgb = (c) => c.map(linearToSrgb);
+const WOOD = srgb([0.6308, 0.4564, 0.2747]);
 const RISER_SURFACES = [
-  [121, 152, 163], // 기본 균형형: blue
-  [171, 128, 146], // 다단·모듈형: pink
-  [136, 152, 100], // 보강·분할형: green
+  srgb([0.4735, 0.5972, 0.6376]), // 기본 균형형: blue
+  srgb([0.6724, 0.5029, 0.5711]), // 다단·모듈형: pink
+  srgb([0.5333, 0.5972, 0.3916]), // 보강·분할형: green
 ];
-const RACK_IVORY = [214, 200, 170];
+const RACK_IVORY = srgb([0.8388, 0.7835, 0.6654]);
 const rgba = (c) => [...c.map((v) => v / 255), 1];
 const isMulti = (row) => row.name.includes('다단');
 const isReinforced = (row) => row.name.includes('보강');
@@ -27,7 +31,7 @@ function riserSteps(row) {
 
 async function makeRiser(row) {
   const W = row.w, D = row.d, H = row.h;
-  const steps = riserSteps(row), tread = D / steps, rise = 0.18, upperRise = 0.152, cap = 0.028;
+  const steps = riserSteps(row), tread = D / steps, rise = 0.18, cap = 0.028;
   const STRUCTURE = 0, SURFACE = 1, METAL = 2, LABEL = 3, RUBBER = 4, DARK = 5;
   // Large stage blocks only need a single bevel row; keeping the broad faces
   // coarse leaves room for the many small hardware details within the point cap.
@@ -40,8 +44,8 @@ async function makeRiser(row) {
   for (let i = 0; i < steps; i++) {
     const supportDepth = D - i * tread;
     const supportZ = -D / 2 + supportDepth / 2;
-    const supportBottom = i === 0 ? 0 : i * rise + cap;
-    const supportRise = i === 0 ? rise : upperRise;
+    const supportBottom = i * rise;
+    const supportRise = rise;
     roundedBox(STRUCTURE, 0, supportBottom + supportRise / 2, supportZ, W, supportRise, supportDepth, 0.012, woodOpts);
 
     const treadZ = -D / 2 + (i + 0.5) * tread;

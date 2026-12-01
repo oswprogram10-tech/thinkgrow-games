@@ -84,7 +84,7 @@ function stepped(row, n) {
     const bookZ = frontZ - 0.09;
     bookSet(cx - interiorW * 0.20, shelfT + 0.028, bookZ, interiorW * 0.49, 2 + (i % 2), i,
       0.12, Math.max(0.15, lowTop - 0.055), 0.15);
-    bookSet(cx + interiorW * 0.18, upperFloor + 0.018, bookZ, interiorW * 0.49, 2 + ((i + 1) % 2), i + 3,
+    bookSet(cx + interiorW * 0.18, upperFloor + 0.003, bookZ, interiorW * 0.49, 2 + ((i + 1) % 2), i + 3,
       0.11, Math.max(0.14, topY - upperFloor - 0.055), 0.15);
     shelfLabel(cx, midY - 0.003, frontZ, Math.min(0.15, interiorW * 0.55), (i + 1) % labels.length);
     // A compact bookend and two inset-style plugs finish each stepped bay.
@@ -150,7 +150,7 @@ function archive(row, n) {
     const cx = bodyLeft + bodyW * (i + 0.5) / n;
     const clearW = bodyW / n - sideT * 1.7;
     for (let level = 0; level < 4; level++) {
-      const y0 = levels[level] + shelfT + 0.012, y1 = levels[level + 1] - 0.025;
+      const y0 = levels[level] + shelfT + 0.003, y1 = levels[level + 1] - 0.025;
       const z = bodyFront - 0.092;
       const count = level % 2 === 0 ? 3 : 2;
       bookSet(cx - clearW * 0.14, y0, z, clearW * 0.63, count, i * 2 + level,

@@ -2,7 +2,8 @@
 // The silhouettes stay faithful to the catalogue originals; the small hardware, labels,
 // padded pieces and edge details make them read as cared-for classroom furniture.
 import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
-import { PALETTE as P, woodTexture, paintTexture, metalTexture, fabricTexture, labelTexture } from '../../style.mjs';
+import { PALETTE as P, WOODS, woodTexture, paintTexture, metalTexture, fabricTexture, labelTexture } from '../../style.mjs';
+import { originalColors } from './_bundle-prp053-materials.mjs';
 
 const M = { wood: 0, frame: 1, accent: 2, metal: 3, rubber: 4, fabric: 5, label: 6 };
 
@@ -199,14 +200,19 @@ export default async function make(row) {
   const isCrib = row.short.includes('crib');
   const kind = row.short.includes('-003-') ? 1 : row.short.includes('-002-') ? 2 : 0;
   const look = (isCrib ? CRIB_LOOKS : TABLE_LOOKS)[kind];
+  const source = originalColors(row.short);
   if (isCrib) crib(row, look, kind);
   else playTable(row, look, kind);
   const textures = [
-    await woodTexture(look.wood, { seed: look.seed, size: 256 }),
-    await paintTexture(look.frame, { seed: look.seed + 1, size: 128, chips: 0.985 }),
+    isCrib
+      ? await woodTexture({ ...WOODS.oak, base: source.wood }, { seed: 461, size: 256 })
+      : await paintTexture(source.top, { seed: 401, size: 256, chips: 1 }),
+    isCrib
+      ? await woodTexture({ ...WOODS.oak, base: source.wood }, { seed: 461, size: 256 })
+      : await paintTexture(source.frame, { seed: 402, size: 128, chips: 1 }),
     await paintTexture(look.accent, { seed: look.seed + 2, size: 128, chips: 0.99 }),
     await metalTexture(P.steel, { seed: look.seed + 3, size: 128 }),
-    await fabricTexture(isCrib ? look.mattress : P.cream, { seed: look.seed + 4, size: 128 }),
+    await fabricTexture(isCrib ? source.bedding : P.cream, { seed: look.seed + 4, size: 128 }),
     await labelTexture([
       { text: look.label[0], size: 34, color: '#5d5144' },
       { text: look.label[1], size: 27, color: '#b86d67' },
@@ -214,8 +220,8 @@ export default async function make(row) {
   ];
   return {
     materials: [
-      { name: 'Warm wood', texture: 0 },
-      { name: 'Painted frame', texture: 1 },
+      { name: isCrib ? 'Original natural wood' : 'Original ivory tabletop', texture: 0 },
+      { name: isCrib ? 'Original wooden bars' : 'Original light-blue frame', texture: 1 },
       { name: 'Play accent', texture: 2 },
       { name: 'Brushed hardware', texture: 3 },
       { name: 'Rubber feet', color: rgba([92, 88, 84]) },
