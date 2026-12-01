@@ -173,6 +173,15 @@ sdk.exit('completed');                       // 게임이 스스로 끝냄(응�
 
 `games/`의 게임은 브라우저 안에서만 돕니다. 서버 프로그램이 있고 학급마다 방이 있는 게임(alley8, donut, pico, edu-runner-3d, eduworld-3d)은 `server-games/`에서 만들고, 앱에 **서버형 게임**으로 올립니다. 앱에서는 교사가 설치하면 게임 서버가 하나 생기고 방을 열 때만 켜집니다. 다섯 게임 모두 옮겨졌습니다(GAME-V7~V11, GSPLIT). pico는 그 뒤 "피코"로 다시 만들었습니다: 학생마다 캐릭터 하나, 서버가 판을 돌리고 클리어를 판정, 교사가 문제를 직접 입력(`docs/tasks/GAME-P1.md`).
 
+**온라인 운영(2026-12-01부터).** 다섯 게임은 온라인에서 이 저장소의 `server-games/tg-*`로 운영됩니다. 고칠 때는 여기서 고치고 새 버전을 냅니다.
+
+1. `server-games/<id>/game.json`의 `version`을 올립니다. 같은 버전은 다시 낼 수 없습니다.
+2. `npm run package:server -- server-games/<id>`로 zip을 만듭니다(`dist/server/<id>-<version>.zip`).
+3. 게시자 계정으로 마켓에 공개 제출합니다.
+4. 검토자 계정으로 검토·빌드·승인·배포합니다.
+
+LAN(설치판)은 앱 저장소에 있는 사본을 씁니다(앱 저장소 `docs/game-modules/server-games-separation-plan-2026-11-20.md` 3-7절). 여기서 고친 것은 LAN에 자동으로 가지 않습니다. 계약 v1은 [server-games/README.md](server-games/README.md)의 "계약 v1"에 있고, 근거는 앱 저장소 계획 3-2절입니다.
+
 - 만드는 법·계약 v1·`server-kit`·상태 보관·검사 규칙·로컬 시험 관문과 앱의 차이: **`server-games/README.md`**
 - `npm run dev:server` → `http://127.0.0.1:4720/?game=_example&class=c1&students=3`에서 교사 1명 + 학생 3명의 실행 화면을 앱과 같은 샌드박스·CSP로 열고, 게임 서버를 죽였다 살리고, 방을 다시 열 수 있습니다.
 - `npm run package:server -- server-games/_example` → `dist/server/tg-server-example-1.0.0.zip`(루트에 `manifest.json`, `package.json`, `package-lock.json`, `server.js`, `public/`, `kit/`)
