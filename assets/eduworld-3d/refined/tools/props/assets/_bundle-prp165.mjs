@@ -3,7 +3,8 @@ import { drawing } from '../../style.mjs';
 import { originalColors } from './_bundle-prp165-source.mjs';
 
 const M = { BODY: 0, STEEL: 1, RUBBER: 2, IVORY: 3, GLASS: 4, INK: 5, BUCKET: 6, LABEL: 7, CHROME: 8 };
-const soft = (m, x, y, z, w, h, d, r = 0.012) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 8, uv: 0.45 });
+const soft = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.45 });
+const round = (m, x, y, z, w, h, d, r = 0.012) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 8, uv: 0.45 });
 const small = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.4 });
 const cyl = (m, x, y, z, radius, length, axis = 'y', seg = 8, bevel = 0) =>
   cylinder(m, x, y, z, radius, length, { axis, seg, bevel, res: 0.4, uv: 0.3 });
@@ -11,7 +12,9 @@ const cyl = (m, x, y, z, radius, length, axis = 'y', seg = 8, bevel = 0) =>
 function beam(m, a, b, width, depth = width) {
   const d = b.map((v, k) => v - a[k]);
   const length = Math.hypot(...d);
-  const part = roundedBox(m, 0, 0, 0, width, length, depth, Math.min(width, depth) * 0.22, { seg: 1, res: 8, uv: 0.4 });
+  const part = width >= 0.09 && depth >= 0.08
+    ? roundedBox(m, 0, 0, 0, width, length, depth, Math.min(width, depth) * 0.22, { seg: 1, res: 8, uv: 0.4 })
+    : box(m, 0, 0, 0, width, length, depth, { uv: 0.4 });
   transform(part, {
     rotX: Math.atan2(d[2], d[1]) * 180 / Math.PI,
     rotZ: -Math.atan2(d[0], Math.hypot(d[1], d[2])) * 180 / Math.PI,
@@ -68,8 +71,8 @@ function plate(x, y, z, w, h, side, cell = 0) {
 }
 
 function bolt(x, y, z, side, size = 0.018) {
-  cyl(M.IVORY, side * x, y, z, size, 0.012, 'x', 6);
-  cyl(M.INK, side * (x + 0.006), y, z, size * 0.34, 0.004, 'x', 6);
+  small(M.IVORY, side * x, y, z, 0.012, size * 1.7, size * 1.7);
+  if (size >= 0.017) small(M.INK, side * (x + 0.007), y, z, 0.004, size * 0.85, size * 0.18);
 }
 
 function addTrackUndercarriage(W, D, stage) {
@@ -77,19 +80,19 @@ function addTrackUndercarriage(W, D, stage) {
   const halfLength = railLength / 2;
   const sideX = W / 2 - 0.085;
   for (const side of [-1, 1]) {
-    soft(M.RUBBER, side * sideX, 0.255, 0, 0.17, 0.45, railLength, 0.045);
+    round(M.RUBBER, side * sideX, 0.255, 0, 0.17, 0.45, railLength, 0.045);
     // Repeated raised cleats make each continuous track legible at game-camera distance.
-    for (let i = 0; i < 8; i++) {
-      const z = -halfLength + 0.12 + i * (railLength - 0.24) / 7;
+    for (let i = 0; i < 4; i++) {
+      const z = -halfLength + 0.12 + i * (railLength - 0.24) / 3;
       small(M.INK, side * (W / 2 - 0.015), 0.255, z, 0.014, 0.065, 0.075);
     }
-    const rollers = 6;
+    const rollers = 5;
     for (let i = 0; i < rollers; i++) {
       const z = -halfLength + 0.20 + i * (railLength - 0.40) / (rollers - 1);
       const radius = i === 0 || i === rollers - 1 ? 0.17 : 0.125;
-      cyl(M.INK, side * (sideX - side * 0.004), radius, z, radius, 0.105, 'x', 8);
-      cyl(M.STEEL, side * (sideX - side * 0.061), radius, z, radius * 0.48, 0.012, 'x', 8);
-      cyl(M.IVORY, side * (sideX - side * 0.069), radius, z, 0.018, 0.006, 'x', 6);
+      cyl(M.INK, side * (sideX - side * 0.004), radius, z, radius, 0.105, 'x', 6);
+      cyl(M.STEEL, side * (sideX - side * 0.061), radius, z, radius * 0.48, 0.012, 'x', 6);
+      if (i === 0 || i === rollers - 1) cyl(M.IVORY, side * (sideX - side * 0.069), radius, z, 0.018, 0.006, 'x', 6);
     }
     // A fine side seam and small fasteners follow the original track guards.
     beam(M.STEEL, [side * (W / 2 - 0.006), 0.32, -halfLength + 0.14], [side * (W / 2 - 0.006), 0.32, halfLength - 0.14], 0.012, 0.018);
@@ -120,14 +123,14 @@ function addWheels(W, D) {
 
 function addCab(W, D, name) {
   const width = Math.min(0.68, W * 0.55), depth = 0.68, z = 0.38;
-  soft(M.BODY, 0, 1.13, z, width, 0.68, depth, 0.045);
-  soft(M.BODY, 0, 1.50, z, width + 0.035, 0.075, depth + 0.045, 0.025);
+  round(M.BODY, 0, 1.13, z, width, 0.68, depth, 0.045);
+  soft(M.BODY, 0, 1.50, z, width + 0.035, 0.075, depth + 0.045);
   // Broad opaque windshield and narrower side panes retain the source's blue glass colour.
-  soft(M.INK, 0, 1.205, z + depth / 2 + 0.003, width * 0.82, 0.49, 0.018, 0.015);
-  soft(M.GLASS, 0, 1.205, z + depth / 2 + 0.014, width * 0.75, 0.43, 0.008, 0.008);
+  soft(M.INK, 0, 1.205, z + depth / 2 + 0.003, width * 0.82, 0.49, 0.018);
+  round(M.GLASS, 0, 1.205, z + depth / 2 + 0.014, width * 0.75, 0.43, 0.008, 0.008);
   for (const side of [-1, 1]) {
-    soft(M.INK, side * (width / 2 + 0.006), 1.19, z, 0.018, 0.49, depth * 0.66, 0.009);
-    soft(M.GLASS, side * (width / 2 + 0.017), 1.19, z - 0.035, 0.008, 0.41, depth * 0.52, 0.004);
+    round(M.INK, side * (width / 2 + 0.006), 1.19, z, 0.018, 0.49, depth * 0.66, 0.009);
+    round(M.GLASS, side * (width / 2 + 0.017), 1.19, z - 0.035, 0.008, 0.41, depth * 0.52, 0.004);
     // Hinged cab door, grab handle and three non-slip access steps.
     beam(M.STEEL, [side * (width / 2 + 0.023), 0.91, z - 0.24], [side * (width / 2 + 0.023), 1.42, z - 0.24], 0.009, 0.012);
     soft(M.IVORY, side * (width / 2 + 0.03), 1.13, z + 0.14, 0.018, 0.045, 0.075, 0.008);
@@ -151,10 +154,10 @@ function sideSign(value) { return value; }
 function addUpperHouse(W, D, tracked, colors, variant) {
   const deckZ = 0.02;
   cyl(M.STEEL, 0, 0.67, deckZ, tracked ? 0.45 : 0.42, 0.16, 'y', 12, 0.018);
-  soft(M.BODY, 0, 0.82, deckZ, 0.76, 0.28, 0.96, 0.065);
+  round(M.BODY, 0, 0.82, deckZ, 0.76, 0.28, 0.96, 0.065);
   // The counterweight is behind the cab; its curved cap and rear service grille remain body-coloured.
   const rearZ = D / 2 - 0.26;
-  soft(M.BODY, 0, 1.02, rearZ, 0.78, 0.48, 0.50, 0.075);
+  round(M.BODY, 0, 1.02, rearZ, 0.78, 0.48, 0.50, 0.075);
   soft(M.STEEL, 0, 1.275, rearZ, 0.57, 0.035, 0.34, 0.012);
   for (let i = 0; i < 5; i++) {
     const x = -0.19 + i * 0.095;
@@ -166,7 +169,7 @@ function addUpperHouse(W, D, tracked, colors, variant) {
     soft(M.IVORY, side * 0.27, 1.17, D / 2 - 0.012, 0.11, 0.065, 0.018, 0.016);
   }
   // A low, rounded access cover beside the revolving cab.
-  soft(M.BODY, -0.31, 0.96, -0.34, 0.18, 0.23, 0.36, 0.035);
+  soft(M.BODY, -0.31, 0.96, -0.34, 0.18, 0.23, 0.36);
   soft(M.STEEL, -0.31, 0.96, -0.155, 0.105, 0.035, 0.009, 0.009);
   for (const side of [-1, 1]) {
     beam(M.STEEL, [side * 0.25, 0.90, -0.55], [side * 0.25, 1.18, -0.55], 0.018, 0.025);
@@ -228,8 +231,8 @@ function addBoom(W, D, H, stage, variant) {
   const by = 0.51;
   const bz = -D / 2 + 0.20;
   const sideT = 0.035;
-  soft(M.BUCKET, 0, by - 0.10, bz + 0.03, bw * 0.88, 0.045, 0.30, 0.012);
-  soft(M.BODY, 0, by + 0.01, bz + 0.14, bw * 0.90, 0.22, 0.055, 0.014);
+  round(M.BUCKET, 0, by - 0.10, bz + 0.03, bw * 0.88, 0.045, 0.30, 0.012);
+  round(M.BODY, 0, by + 0.01, bz + 0.14, bw * 0.90, 0.22, 0.055, 0.014);
   for (const side of [-1, 1]) {
     beam(M.BODY, [side * bw / 2, by - 0.12, bz - 0.10], [side * bw / 2, by + 0.12, bz + 0.16], sideT, 0.33);
     soft(M.STEEL, side * (bw / 2 - 0.006), by - 0.09, bz + 0.03, 0.014, 0.045, 0.25, 0.008);
@@ -255,7 +258,6 @@ function addSmallDetails(W, D, H, tracked, variant) {
     beam(M.INK, [side * 0.38, 0.82, D / 2 - 0.48], [side * 0.38, 1.17, D / 2 - 0.48], 0.009, 0.01);
     for (let i = 0; i < 3; i++) bolt(0.375, 0.89 + i * 0.10, D / 2 - 0.48, side, 0.012);
     soft(M.IVORY, side * 0.30, 0.76, -0.49, 0.09, 0.055, 0.035, 0.01);
-    soft(M.INK, side * 0.30, 0.76, -0.51, 0.045, 0.014, 0.006, 0.003);
   }
   // Fine inspection marks on the machine deck and a raised collar around the slew bearing.
   for (let i = 0; i < 4; i++) {

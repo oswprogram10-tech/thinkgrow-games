@@ -115,9 +115,9 @@ function profileBody(material, halfWidth, outline) {
 
 function roundedNose(material, halfWidth, halfZ) {
   const controls = [
-    [0.00, 0.690, 0.105, 0.230], [0.08, 0.700, 0.150, 0.315],
-    [0.18, 0.755, 0.235, 0.420], [0.30, 0.865, 0.345, 0.520],
-    [0.44, 1.010, 0.485, 0.590], [0.58, 1.155, 0.605, 0.635],
+    [0.00, 0.690, 0.105, 0.320], [0.08, 0.700, 0.150, 0.395],
+    [0.18, 0.755, 0.235, 0.485], [0.30, 0.865, 0.345, 0.560],
+    [0.44, 1.010, 0.485, 0.615], [0.58, 1.155, 0.605, 0.640],
     [0.70, 1.225, 0.575, 0.646], [0.82, 1.145, 0.655, halfWidth * 0.995],
   ];
   const catmull = (a, b, c, d, t) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
@@ -165,7 +165,7 @@ function curvedWindshield(material, sections, halfZ, steel, highlight) {
     return cy + ry * Math.pow(Math.max(0, 1 - Math.pow(u, exponent)), 1 / exponent);
   };
   const point = (heightT, across) => {
-    const y = 1.035 + heightT * 0.50, width = 0.29 + heightT * 0.18, x = -across * width;
+    const y = 1.035 + heightT * 0.50, width = 0.35 + heightT * 0.15, x = -across * width;
     let before = null, offset = sections.at(-1)[0];
     for (const section of sections) {
       if (Math.abs(x) > section[3]) continue;
@@ -426,10 +426,10 @@ export default async function make(row) {
     softBox(M.BODY, 0, 1.145, halfZ - 0.018, bodyHalfX * 2, 1.31, 0.04, 0.024);
     curvedWindshield(M.GLASS, noseSections, halfZ, M.STEEL, M.HIGHLIGHT);
     // Low paired headlamps sit on the rounded nose cap, above the central coupler gear.
-    for (const x of [-0.16, 0.16]) {
-      softBox(M.IVORY, x, 0.705, -halfZ + 0.007, 0.145, 0.074, 0.028, 0.018);
-      softBox(M.GLASS, x, 0.705, -halfZ - 0.008, 0.112, 0.044, 0.01, 0.014);
-      cheapBox(M.HIGHLIGHT, x, 0.718, -halfZ - 0.014, 0.066, 0.006, 0.004);
+    for (const x of [-0.22, 0.22]) {
+      softBox(M.IVORY, x, 0.705, -halfZ + 0.007, 0.14, 0.074, 0.028, 0.018);
+      softBox(M.GLASS, x, 0.705, -halfZ - 0.008, 0.108, 0.044, 0.01, 0.014);
+      cheapBox(M.HIGHLIGHT, x, 0.718, -halfZ - 0.014, 0.062, 0.006, 0.004);
     }
   } else {
     softBox(M.BODY, 0, 1.16, 0, row.w * 0.92, 1.38, row.d - 0.12, 0.065);

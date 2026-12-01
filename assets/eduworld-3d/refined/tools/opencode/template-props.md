@@ -21,6 +21,10 @@ should share one script with different colours / details per variant.
   must not become teal), and never colour a part the original leaves ivory or wood. Wood stays the original's wood
   tone (warm tan wood must not turn pale ivory, white or grey-beige), and ivory stays ivory (not wood, not pure white). Before finishing, compare each
   model's colours against its original in the comparison render.
+- Vehicles: keep each end's identity exactly where the original has it. The driver/front end (windshield, headlights,
+  bumper, grille) and the rear end (tail lights) stay on the same ends as in the original; do not close up a windshield
+  or swap the ends. Keep the original's wheel size, position and ground clearance (wheels clearly visible, not sunk
+  into the body), and its signature shape (a rounded nose, an articulation joint, a second deck, a crane, a ladder).
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
   These are HARD limits: a model over any of them fails and the whole bundle is redone. Check all three for every model.
 
