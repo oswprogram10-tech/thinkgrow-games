@@ -26,7 +26,7 @@ const SOURCE = {
 const M = { body: 0, chassis: 1, steel: 2, rubber: 3, dark: 4, ivory: 5, trim: 6, glass: 7, tail: 8, lamp: 9, label: 10 };
 const mat = (name, color, texture) => ({ name, color, ...(texture === undefined ? {} : { texture }) });
 const rb = (m, x, y, z, w, h, d, r = 0.008, opt = {}) => {
-  if (r >= 0.025 && Math.max(w, h, d) >= 0.35) return roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 0.95, ...opt });
+  if (r >= 0.025 && Math.max(w, h, d) >= 0.85) return roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 0.95, ...opt });
   return box(m, x, y, z, w, h, d);
 };
 const bx = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d);
