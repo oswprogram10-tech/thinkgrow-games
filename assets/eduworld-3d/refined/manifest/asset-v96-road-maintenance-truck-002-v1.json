@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-road-maintenance-truck-002-v1": {
+  "file": "ew3d-v96-road-maintenance-truck-002-v1.glb",
+  "refines": "0a8f9205b19d66848d6bdfe6be789155c2a3b64885c4e8ac115713e5dc77ee69",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/053-road-maintenance-truck/ew3d-v96-road-maintenance-truck-002-v1.glb"
+ }
+}

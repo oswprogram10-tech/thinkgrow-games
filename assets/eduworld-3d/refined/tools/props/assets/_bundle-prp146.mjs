@@ -129,18 +129,18 @@ function ringBand(mat, x, y, z, outer, inner, depth, seg = 16) {
 
 function wheels(row) {
   const wheelZ = [-Math.min(1.08, row.d * .31), Math.min(1.23, row.d * .34)];
-  const radius = .215, tireX = row.w / 2 - .075;
+  const radius = .215, faceX = row.w / 2, tireX = faceX - .11;
   for (const z of wheelZ) {
     c(M.dark, 0, radius + .01, z, .045, 1.17, 'x', 8); // axle, hidden between the paired tyres
     for (const side of [-1, 1]) {
       const x = side * tireX;
-      c(M.tyre, x, radius, z, radius, .15, 'x', 16);
-      c(M.frame, x + side * .012, radius, z, .139, .025, 'x', 10);
-      c(M.cream, x + side * .025, radius, z, .091, .028, 'x', 8);
-      c(M.frame, x + side * .043, radius, z, .036, .018, 'x', 6);
+      c(M.tyre, x, radius, z, radius, .14, 'x', 16);
+      c(M.frame, side * (faceX - .05), radius, z, .139, .024, 'x', 10);
+      c(M.cream, side * (faceX - .018), radius, z, .091, .030, 'x', 8);
+      c(M.frame, side * (faceX - .017), radius, z, .036, .034, 'x', 6);
       for (let k = 0; k < 3; k++) {
         const a = k * Math.PI * 2 / 3;
-        b(M.lamp, x + side * .052, radius + Math.cos(a) * .064, z + Math.sin(a) * .064, .018, .018, .010, .007);
+        b(M.lamp, side * (faceX - .02), radius + Math.cos(a) * .064, z + Math.sin(a) * .064, .018, .018, .010, .007);
       }
     }
     // Body-coloured wheel arch lips and a short, sturdy step above each rear tyre.
@@ -440,7 +440,7 @@ export default async function make(row) {
   if (kind === 'pumper') hoseReel(row, cargo);
   // Small reflective chevrons, panel screws, access labels and side marker lamps.
   for (const side of [-1, 1]) {
-    for (const z of [cargo.start + .12, cargo.end - .10]) for (const y of [.61, 1.34]) c(M.cream, side * .641, y, z, .017, .014, 'x', 7);
+    for (const z of [cargo.start + .12, cargo.end - .10]) c(M.cream, side * .641, .61, z, .017, .014, 'x', 7);
     for (let i = 0; i < 3; i++) b(i === 1 ? M.lamp : M.red, side * .645, .69, cargo.end - .52 + i * .065, .018, .035, .05, .009);
   }
   fit(row);
@@ -460,5 +460,6 @@ export default async function make(row) {
       { name: 'Body-toned hose-reel diagram', texture: 0, color: rgb(body) },
     ],
     textures: [await labelsTexture()],
+    bake: { strength: .18, far: .32 },
   };
 }
