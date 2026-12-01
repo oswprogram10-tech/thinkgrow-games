@@ -127,12 +127,25 @@ function bead(material, c, radii, normal=[0,1,0], radial=[1,0,0], segments=6, ri
   return mesh(material,P,I,U);
 }
 
-function flower(c, radius, petals=5, angle=0, material=3, cup=.17, normal=[.12,.90,.42]) {
+function notchedPetal(c,normal,radial,radius,cup,material){
+  const tangent=cross(normal,radial),outline=[[.06,0],[.30,-.28],[.70,-.40],[.95,-.32],[1,-.16],[.87,0],[1,.16],[.95,.32],[.70,.40],[.30,.28]];
+  const P=[],U=[],I=[];
+  const at=(r,t,h)=>add(c,add(mul(radial,r*radius),add(mul(tangent,t*radius),mul(normal,h*radius))));
+  P.push(...at(.55,0,cup*.30+.075),...at(.55,0,cup*.30-.045));U.push(.5,.5,.5,.5);
+  for(const [r,t] of outline){P.push(...at(r,t,cup*r*r));U.push(.5+t,r);}
+  for(let i=0;i<outline.length;i++){const a=2+i,b=2+(i+1)%outline.length;I.push(0,a,b,1,b,a);}
+  mesh(material,P,I,U);
+}
+
+function flower(c, radius, petals=5, angle=0, material=3, cup=.17, normal=[.12,.90,.42], notched=false) {
   const n=unit(normal),x=unit(cross([0,0,1],n)),z=cross(n,x);
   for(let i=0;i<petals;i++){
     const a=angle+i/petals*TAU,dir=add(mul(x,Math.cos(a)),mul(z,Math.sin(a)));
-    const p=add(c,add(mul(dir,radius*.54),mul(n,radius*cup)));
-    bead(material,p,[radius*.47,radius*.095,radius*.34],n,dir,8);
+    if(notched)notchedPetal(c,n,dir,radius,cup,material);
+    else{
+      const p=add(c,add(mul(dir,radius*.54),mul(n,radius*cup)));
+      bead(material,p,[radius*.47,radius*.095,radius*(cup>.25?.40:.34)],n,dir,8);
+    }
   }
   bead(5,add(c,mul(n,radius*.12)),[radius*.20,radius*.15,radius*.20],n,x,5);
 }
@@ -143,6 +156,19 @@ function whorl(c,radius,height,lobes=6,material=3,angle=0){
   for(let i=0;i<N;i++){
     const a=angle+i/N*TAU,lobe=Math.cos((a-angle)*lobes),r=radius*(.88+.12*lobe);
     P.push(c[0]+Math.cos(a)*r,c[1]+lobe*height*.10,c[2]+Math.sin(a)*r);U.push(.5+Math.cos(a)*.48,.5+Math.sin(a)*.48);
+  }
+  for(let i=0;i<N;i++){const a=2+i,b=2+(i+1)%N;I.push(0,a,b,1,b,a);}
+  mesh(material,P,I,U);
+}
+
+// Tiny opaque corollas face out from the round mint heads and upright spikes.
+// Their scalloped outlines replace the mechanical-looking horizontal rings.
+function corolla(c,radius,petals,normal,angle=0,material=3){
+  const n=unit(normal),x=unit(cross([0,0,1],n)),z=cross(n,x),N=petals*2;
+  const P=[...add(c,mul(n,radius*.18)),...add(c,mul(n,-radius*.10))],U=[.5,.5,.5,.5],I=[];
+  for(let i=0;i<N;i++){
+    const a=angle+i/N*TAU,r=radius*(i%2?.82:1),p=add(c,add(mul(x,Math.cos(a)*r),mul(z,Math.sin(a)*r)));
+    P.push(...p);U.push(.5+.48*Math.cos(a),.5+.48*Math.sin(a));
   }
   for(let i=0;i<N;i++){const a=2+i,b=2+(i+1)%N;I.push(0,a,b,1,b,a);}
   mesh(material,P,I,U);
@@ -171,7 +197,7 @@ export default async function make(row) {
     {name:`${key} veined leaves`,texture:0,color:rgba(green)},
     {name:`${key} young leaves`,texture:0,color:rgba(tint(green,[1.10,1.08,.95]))},
     {name:`${key} matte petals`,texture:1,color:rgba(petal)},
-    {name:`${key} buds and petal folds`,texture:1,color:rgba(tint(petal,[.87,.84,.91]))},
+    {name:`${key} buds and petal folds`,texture:1,color:rgba(s.kind==='trifoliate'?tint(PALETTE.blush,[1,.68,.81]):tint(petal,[.87,.84,.91]))},
     {name:'Warm pollen eyes',texture:1,color:rgba(tint(PALETTE.butter,[1,.75,.24]))},
     {name:'Saururus white upper bracts',texture:0,color:rgba(PALETTE.ivory)},
   ];
@@ -192,8 +218,9 @@ export default async function make(row) {
       const a=phase+i*2.1,base=[Math.cos(a)*.12,0,Math.sin(a)*.12],top=[base[0]*1.4,.84+rand()*.12,base[2]*1.4];stem(base,top,.007);
       for(let j=0;j<3;j++){
         const p=add(mix(base,top,.70+j*.11),[Math.cos(a+j*2)*.065,0,Math.sin(a+j*2)*.065]);stem(mix(base,top,.65+j*.11),p,.003);
-        flower(p,.046-j*.005,5,a+j,3,.20);bead(4,add(top,[.012,.022,0]),[.016,.024,.016]);
+        flower(p,.072-j*.006,5,a+j,3,.20);
       }
+      bead(4,add(top,[.012,.022,0]),[.019,.026,.019]);
     }
   }else{
     for(let i=0;i<count;i++){
@@ -201,6 +228,7 @@ export default async function make(row) {
       let top=[Math.cos(a)*r,.83+rand()*.17,Math.sin(a)*r];
       if(s.kind==='thalia')top[1]=.84+rand()*.16;
       if(s.kind==='gold')top[1]=.61+rand()*.18;
+      if(s.small){top[0]*=1.35;top[2]*=1.35;top[1]=.69+rand()*.25;}
       const middle=mix(root,top,.56);middle[0]+=(rand()-.5)*.045;middle[2]+=(rand()-.5)*.045;
       stem(root,middle,.0085);stem(middle,top,.006);
       if(s.kind==='thalia'){
@@ -208,7 +236,7 @@ export default async function make(row) {
         // Airy purple panicles with short, bent, hanging lateral twigs.
         for(let j=0;j<3;j++){
           const p=mix(root,top,.77+j*.10),ang=a+j*2.45,tip=add(p,[Math.cos(ang)*.085,.055,Math.sin(ang)*.085]);stem(p,tip,.0034);
-          flower(tip,.034,3,ang,3,.22,[Math.cos(ang)*.35,.72,Math.sin(ang)*.35+.30]);
+          flower(tip,.044,3,ang,3,.22,[Math.cos(ang)*.35,.72,Math.sin(ang)*.35+.30]);
           const bud=add(tip,[Math.cos(ang+1)*.026,-(s.pendant?.035:.025),Math.sin(ang+1)*.026]);
           bead(4,bud,[.014,.023,.014]);
         }
@@ -223,15 +251,16 @@ export default async function make(row) {
       }else if(s.kind==='mint'){
         for(let j=0;j<3;j++)for(const side of [0,Math.PI])newLeaf(root,top,.24+j*.20,a+side+j*.70,s.length*(1-j*.12),s.width*(1-j*.07),'serrate',j===2?2:1,.24);
         bead(4,top,[.067,.066,.067],[0,1,0],[1,0,0],8,3);
-        for(let j=0;j<5;j++){
-          const y=(j-2)*.026,r=.074*Math.sqrt(1-Math.pow(y/.079,2));
-          whorl(add(top,[0,y,0]),r,.021,7,3,a+j*.35);
+        for(let j=0;j<10;j++){
+          const ang=a+j*2.3999,n=j>=8?unit([Math.cos(ang)*.45,1,Math.sin(ang)*.45]):unit([Math.cos(ang),.1+(j%2)*.67,Math.sin(ang)]);
+          corolla(add(top,mul(n,.063)),.024,4,n,ang,j%4===0?4:3);
         }
       }else if(s.kind==='spike'){
         for(let j=0;j<4;j++)for(const side of [0,Math.PI])newLeaf(root,top,.16+j*.14,a+side+j*.88,s.length*(1-j*.13),s.width,'lance',j===3?2:1,.25);
-        for(let j=0;j<6;j++){
-          const p=add(top,[Math.cos(a)*j*.004,-.23+j*.047,Math.sin(a)*j*.004]);
-          whorl(p,.066-j*.006,.030,6,j%3===0?4:3,a+j*.43);
+        for(let j=0;j<5;j++)for(let side=0;side<2;side++){
+          const ang=a+j*1.15+side*Math.PI,n=unit([Math.cos(ang),.78,Math.sin(ang)]);
+          const p=add(top,[Math.cos(ang)*.023,-.23+j*.056,Math.sin(ang)*.023]);
+          corolla(p,.045-j*.005,6,n,ang,j%3===0?4:3);
         }
         bead(4,add(top,[.02,.042,0]),[.018,.034,.018]);
       }else{
@@ -242,11 +271,11 @@ export default async function make(row) {
           newLeaf(root,top,t,a+j*2.55,s.length*(.98-j*.09),s.width,s.leaf,j===2?2:1,gold?.16:.26);
           if(pink)newLeaf(root,top,t,a+j*2.55+Math.PI,s.length*(.86-j*.08),s.width*.9,s.leaf,1,.23);
         }
-        const n=small?(i%2===0?3:2):gold?1:2;
+        const n=small||s.small?(i%2===0?3:2):gold?1:2;
         for(let j=0;j<n;j++){
           const angle=a+j*2.4,tip=j?add(top,[Math.cos(angle)*.13,-.08*j,Math.sin(angle)*.13]):top;
           if(j)stem(mix(root,top,.66),tip,.0045);
-          flower(tip,small?.056:gold?.096:pink?.080:s.small?.064:.075,pink?4:5,angle,3,gold?.30:.17);
+          flower(tip,small?.056:gold?.103:pink?.086:s.small?.080:.091,pink?4:5,angle,3,gold?.30:.20,[.12,.90,.42],pink);
         }
         const b=add(mix(root,top,.82),[Math.cos(a+1)*.075,.015,Math.sin(a+1)*.075]);stem(mix(root,top,.68),b,.0035);bead(4,b,[.018,.026,.018]);
         if(pink){const p=mix(root,top,.64);stem(p,add(p,[Math.cos(a)*.09,.12,Math.sin(a)*.09]),.005,2);}
