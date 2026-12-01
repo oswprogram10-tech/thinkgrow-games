@@ -19,6 +19,18 @@ function printed(material, tile, ...args) {
   return p;
 }
 
+function screw(x, y, z, radius, length, axis) {
+  pin(M.brass, x, y, z, radius, length, axis);
+  const half = radius * .46;
+  if (axis === 'x') {
+    const face = x + Math.sign(x) * (length / 2 + .00025);
+    cord(M.felt, [[face, y - half, z - half], [face, y + half, z + half]], .00065);
+  } else {
+    const face = z + length / 2 + .00025;
+    cord(M.felt, [[x - half, y - half, face], [x + half, y + half, face]], .00065);
+  }
+}
+
 function legs(source) {
   for (const a of source.legs) {
     const floor = a[1] === 0, cap = floor ? .008 : 0, w = a[3] - a[0], h = a[4] - a[1], d = a[5] - a[2], x = (a[0] + a[3]) / 2, z = (a[2] + a[5]) / 2;
@@ -32,7 +44,7 @@ function apron(s, chair) {
   soft(M.wood, 0, y, s.z, s.w, h, s.d, .014, { seg: 2, res: .45, uv: .8 });
   // Narrow recessed edge band, plugged joinery and a real woven identification tab.
   cord(M.woodEdge, [[-s.w / 2 + .026, y + h * .28, s.z + s.d / 2 + .0008], [s.w / 2 - .026, y + h * .28, s.z + s.d / 2 + .0008]], .002);
-  for (const side of [-1, 1]) pin(M.brass, side * (s.w / 2 - .049), y - h * .08, s.z + s.d / 2 + .0018, .007, .003, 'z');
+  for (const side of [-1, 1]) screw(side * (s.w / 2 - .049), y - h * .08, s.z + s.d / 2 + .0018, .007, .003, 'z');
   printed(M.print, chair ? 0 : 1, s.w * .18, y - .006, s.z + s.d / 2 + .0035, .112, .047, '+z');
 }
 
@@ -47,10 +59,15 @@ function chair(s) {
   welt(M.piping, 0, .66, front + .001, s.w - .058, .459, .026, '+z');
   printed(M.stitch, 0, 0, .681, front + .0015, inner - .014, .379, '+z');
   for (const side of [-1, 1]) {
+    pin(M.piping, side * inner * .225, .775, front + .0018, .013, .004, 'z');
+    pin(M.fabric, side * inner * .225, .775, front + .004, .009, .003, 'z');
+  }
+  for (const side of [-1, 1]) {
     soft(M.ivory, side * s.armX, .5, s.z, s.armW, .34, s.d, .026, { seg: 2, res: .4 });
     const outside = side * (s.armX + s.armW / 2);
     printed(M.ivoryStitch, 0, outside + side * .0009, .506, s.z, s.d - .085, .255, side > 0 ? '+x' : '-x');
-    pin(M.brass, outside + side * .001, .365, s.z + s.d * .34, .009, .004, 'x');
+    printed(M.ivoryStitch, 0, side * s.armX, .6706, s.z, s.armW - .051, s.d - .065, 'up');
+    screw(outside + side * .001, .365, s.z + s.d * .34, .009, .004, 'x');
   }
   // A small embroidered lumbar pillow, resting against the original back and seat.
   const pillowX = -inner * .13, pillowY = .581, pillowZ = front + .071;
@@ -58,8 +75,14 @@ function chair(s) {
   transform(pillow, { rotX: -11, rotZ: -6, about: [pillowX, pillowY, pillowZ] });
   const embroidery = printed(M.pillowStitch, 2, pillowX, pillowY, pillowZ + .0532, .239, .183, '+z');
   transform(embroidery, { rotX: -11, rotZ: -6, about: [pillowX, pillowY, pillowZ] });
+  const pillowWelt = welt(M.pillow, pillowX, pillowY, pillowZ + .049, .258, .198, .029, '+z', .0024);
+  transform(pillowWelt, { rotX: -11, rotZ: -6, about: [pillowX, pillowY, pillowZ] });
   printed(M.stitch, 3, 0, .597, s.backZ - s.backD / 2 - .001, s.w * .63, .065, '-z');
-  soft(M.brass, s.w * .20, .597, s.backZ - s.backD / 2 - .004, .012, .024, .004, .0017);
+  const zipX = s.w * .20, zipZ = s.backZ - s.backD / 2 - .0058;
+  pin(M.brass, zipX, .608, zipZ + .0015, .0037, .004, 'z');
+  cord(M.brass, Array.from({ length: 10 }, (_, i) => {
+    const a = i / 10 * Math.PI * 2; return [zipX + Math.cos(a) * .0052, .596 + Math.sin(a) * .011, zipZ];
+  }), .0012, true);
   printed(M.print, 2, s.w * .30, .466, s.backZ - s.backD / 2 - .0013, .077, .052, '-z');
 }
 
@@ -76,18 +99,24 @@ function chaise(s) {
     onBack(soft(M.wood, side * s.w * .38, 0, 0, s.w * .05625, f.t * .045 / .13, f.length, .008), f, -.055);
     const hingeZ = s.z - s.d / 2 + .032;
     soft(M.frame, side * (s.w / 2 - .035), .387, hingeZ, .016, .091, .082, .008);
-    pin(M.brass, side * (s.w / 2 - .021), .422, hingeZ, .022, .01, 'x');
+    screw(side * (s.w / 2 - .021), .422, hingeZ, .022, .01, 'x');
     const a = s.legs.find(p => p[0] * side > 0 && p[1] === 0);
-    if (a) pin(M.brass, side * Math.max(Math.abs(a[0]), Math.abs(a[3])), .265, (a[2] + a[5]) / 2, .009, .004, 'x');
+    if (a) screw(side * Math.max(Math.abs(a[0]), Math.abs(a[3])), .265, (a[2] + a[5]) / 2, .009, .004, 'x');
   }
   onBack(soft(M.fabric, 0, f.t / 2 + .004, -f.length * .265, s.w - .055, .008, .038, .003), f);
+  for (const side of [-1, 1]) onBack(pin(M.piping, side * s.w * .33, f.t / 2 + .009, -f.length * .265, .007, .003, 'y'), f);
   onBack(soft(M.pillow, 0, f.t / 2 + .037, -f.length * .265, s.w * .53, .07, .185, .027, { seg: 2 }), f);
   onBack(printed(M.pillowStitch, 2, 0, f.t / 2 + .073, -f.length * .265, s.w * .43, .135, 'up'), f);
+  onBack(welt(M.pillow, 0, f.t / 2 + .04, -f.length * .265, s.w * .53 - .002, .183, .025, 'up', .0024), f);
   // The existing wooden back supports gain a cross tie, discreet ratchet teeth and a hand adjustment paddle.
-  onBack(soft(M.wood, 0, -.051, .045, s.w * .76, .035, .045, .008), f, -.055);
-  for (let i = 0; i < 4; i++) onBack(soft(M.frame, s.w * .28, -.057, -.16 + i * .055, .025, .015, .022, .004), f, -.055);
-  onBack(soft(M.frame, s.w * .30, -.085, .09, .085, .018, .05, .007), f, -.055);
-  onBack(printed(M.print, 3, 0, -f.t / 2 - .001, .10, .13, .078, 'up'), f);
+  onBack(soft(M.wood, 0, -.016, .045, s.w * .76, .035, .045, .008), f, -.055);
+  const trackX = s.w * .38 - .022;
+  onBack(soft(M.frame, trackX, -.027, -.055, .026, .014, .28, .005), f, -.055);
+  for (let i = 0; i < 4; i++) onBack(soft(M.frame, trackX, -.041, -.16 + i * .055, .025, .016, .022, .004), f, -.055);
+  onBack(soft(M.frame, trackX - .016, -.04, .09, .075, .018, .05, .007), f, -.055);
+  const care = printed(M.print, 3, 0, -f.t / 2 - .001, .10, .13, .078, 'up');
+  transform(care, { rotX: 180, about: [0, -f.t / 2 - .001, .10] });
+  onBack(care, f);
 }
 
 export default async function make(row) {

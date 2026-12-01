@@ -94,8 +94,9 @@ function screwsOnTop(mat, x, y, z, radius = 0.008) {
 }
 
 function placementRound() {
-  // Original blue-grey square pad and teal target ring, both in their source colours.
-  rb(M.blueGrey, 0, 0.0125, 0, 0.84, 0.025, 0.84, 0.020, { seg: 2, res: 0.23 });
+  // The original is a low, round pale mint-white disc, not a square plate. Keep the
+  // broad teal rim visibly thick and leave the target centre open and light.
+  cyl(M.blueGrey, 0, 0.0125, 0, 0.420, 0.025, 'y', { seg: 40, bevel: 0.003, res: 0.02 });
   torus(M.teal, 0, 0.031, 0, 0.372, 0.013, 'y', 48, 8);
   // Alignment marks, fixing screws, an edge index and short printed instructions.
   for (let i = 0; i < 8; i++) {
@@ -103,14 +104,11 @@ function placementRound() {
     link(M.steel, [r0 * Math.cos(a), 0.0258, r0 * Math.sin(a)], [r1 * Math.cos(a), 0.0258, r1 * Math.sin(a)], 0.0021, 6);
   }
   for (const x of [-0.36, 0.36]) for (const z of [-0.36, 0.36]) screwsOnTop(M.steel, x, 0.0255, z, 0.009);
-  rb(M.blueGrey, 0, 0.0125, 0.417, 0.27, 0.018, 0.006, 0.002);
-  stamp('place', 0, 0.0125, 0.420, 0.245, 0.014, '+z');
-  // A subtle crosshair stays inside the original open target.
+  // A subtle teal crosshair stays inside the original open target; no dark centre patch.
   link(M.teal, [-0.056, 0.0258, 0], [-0.020, 0.0258, 0], 0.0015, 6);
   link(M.teal, [0.020, 0.0258, 0], [0.056, 0.0258, 0], 0.0015, 6);
   link(M.teal, [0, 0.0258, -0.056], [0, 0.0258, -0.020], 0.0015, 6);
   link(M.teal, [0, 0.0258, 0.020], [0, 0.0258, 0.056], 0.0015, 6);
-  cyl(M.gold, 0, 0.0256, 0, 0.009, 0.001, 'y', { seg: 8, res: 0.01 });
 }
 
 function placementSort() {
@@ -155,8 +153,8 @@ function magnifyingGlass() {
   rb(M.wood, 0, 0.145, 0, 0.055, 0.29, 0.055, 0.011, { seg: 2, res: 0.12 });
   for (const y of [0.054, 0.073, 0.092]) rb(M.gold, 0, y, 0.0269, 0.045, 0.0022, 0.0012, 0.0005);
   torus(M.gold, 0, 0.45, 0, 0.160, 0.0215, 'z', 40, 10);
-  // A pale opaque lens, a small highlight, and etched reading graduations.
-  cyl(M.glass, 0, 0.45, 0, 0.138, 0.0028, 'z', { seg: 40, res: 0.01 });
+  // The source reads as open/clear. Use an almost-white blue lens instead of a grey fill.
+  cyl(M.glass, 0, 0.45, 0, 0.138, 0.0016, 'z', { seg: 40, res: 0.01 });
   torus(M.steel, 0, 0.45, 0.0020, 0.132, 0.0011, 'z', 40, 6);
   link(M.ivory, [-0.072, 0.520, 0.0024], [-0.028, 0.559, 0.0024], 0.0017, 6);
   link(M.ivory, [-0.060, 0.532, 0.0024], [-0.040, 0.552, 0.0024], 0.0010, 6);
@@ -290,7 +288,7 @@ export default async function make(row) {
     { name: 'Satin steel details', color: rgba(P.steel) },
     { name: 'Recessed charcoal rubber', color: rgba(P.charcoal) },
     { name: 'Shared mission labels', color: [1, 1, 1, 1], texture: 0 },
-    { name: 'Pale opaque magnifier lens', color: [0.79, 0.88, 0.90, 1] },
+    { name: 'Clear pale magnifier lens', color: [0.96, 0.985, 0.98, 1] },
   ];
   return { materials, textures: [await labelAtlas()] };
 }

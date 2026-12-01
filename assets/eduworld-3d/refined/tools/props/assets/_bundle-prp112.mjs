@@ -10,7 +10,7 @@ const box = (mat, x, y, z, w, h, d, r = 0.004) => roundedBox(mat, x, y, z, w, h,
 function seat(w, d, top, { padded = false } = {}) {
   panel(M.seat, 0, top - (padded ? 0.052 : 0.034), 0, w - 0.006, d - 0.006, 0.025, 0.041, { up: true });
   // The fine birch lamination remains visible around the painted or upholstered top.
-  welt(M.wood, 0, top - (padded ? 0.054 : 0.037), 0, w - 0.007, d - 0.007, 0.04, { radius: 0.0012 });
+  welt(M.seat, 0, top - (padded ? 0.054 : 0.037), 0, w - 0.007, d - 0.007, 0.04, { radius: 0.0012 });
   panel(M.seat, 0, top - (padded ? 0.024 : 0.012), 0, w, d, padded ? 0.048 : 0.024, 0.045,
     { up: true, bevel: padded ? 0.012 : 0.005 });
   if (padded) {
@@ -44,7 +44,7 @@ function back(h, { mat = M.wood, w = 0.46, padded = false, posts = M.frame, top 
     }
     for (const s of [-1, 1]) for (const y of [bottom + 0.038, top - 0.035]) {
       screw(M.metal, M.rubber, s * 0.18, y, z + (padded ? 0.046 : 0.0195), { radius: 0.0045 });
-      cylinder(M.wood, s * 0.18, y, z - 0.0175, 0.007, 0.0025, { axis: 'z', seg: 10, res: 1 });
+      cylinder(mat, s * 0.18, y, z - 0.0175, 0.007, 0.0025, { axis: 'z', seg: 10, res: 1 });
     }
     decal(M.label, 0, top - 0.06, z - 0.025, 0.101, 0.037, '-z');
   }
@@ -179,7 +179,7 @@ function stool(h) {
   const circle = (r, y, count = 48) => Array.from({ length: count + 1 }, (_, i) => {
     const a = i / count * Math.PI * 2; return [Math.sin(a) * r, y, Math.cos(a) * r];
   });
-  tube(M.wood, circle(0.257, top - 0.043), 0.0012, { seg: 6, trim: true });
+  tube(M.seat, circle(0.257, top - 0.043), 0.0012, { seg: 6, trim: true });
   tube(M.frame, circle(0.239, top - 0.0008), 0.0011, { seg: 6, trim: true });
   for (let i = 0; i < 3; i++) {
     const a = Math.PI / 2 + i / 3 * Math.PI * 2, sx = Math.sin(a), sz = Math.cos(a);
