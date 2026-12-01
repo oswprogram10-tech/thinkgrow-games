@@ -35,6 +35,15 @@ if (mode === '--originals') {
       materials: json.materials, nodes: json.nodes.map(n => ({name: n.name, mesh: n.mesh, translation: n.translation})),
     }));
   }
+} else if (mode === '--geometry') {
+  const { default: make } = await import('./_family-nat075.mjs');
+  const { reset, allParts, sizeCheck } = await import('../../kit.mjs');
+  for (const row of rows) {
+    reset();
+    await make(row);
+    console.log(JSON.stringify({ name: row.name, points: allParts().reduce((s, p) => s + p.positions.length / 3, 0),
+      parts: allParts().length, size: sizeCheck(row).line }));
+  }
 } else if (mode === '--build' || mode === '--build-samples') {
   for (const row of mode === '--build' ? rows : samples) execute('build.mjs', ['--asset', row.id], tools);
 } else if (mode === '--render') {
@@ -83,5 +92,5 @@ if (mode === '--originals') {
     points: [Math.min(...stats.map(s => s.points)), Math.max(...stats.map(s => s.points))], errors }));
   if (errors) process.exitCode = 1;
 } else {
-  throw Error('Use --originals, --build, --build-samples, --render, --render-family, or --check');
+  throw Error('Use --originals, --geometry, --build, --build-samples, --render, --render-family, or --check');
 }

@@ -17,15 +17,15 @@ function random(seed) {
 }
 
 const SPECIES = {
-  laxiflora: { tint: [.66,.85,.48], low: 8, high: 5, bottom: .59, top: .79, tall: .145, spread: .20,
+  laxiflora: { tint: [.50,.83,.55], low: 8, high: 5, bottom: .61, top: .79, tall: .15, spread: .172,
     leaf: .085, width: .43, shape: 'ovate', lean: .032, phase: .2 },
-  tschonoskii: { tint: [.65,.86,.40], low: 7, high: 6, bottom: .585, top: .79, tall: .17, spread: .18,
+  tschonoskii: { tint: [.61,.84,.40], low: 7, high: 6, bottom: .61, top: .79, tall: .178, spread: .158,
     leaf: .092, width: .35, shape: 'pointed', lean: -.035, phase: .83 },
-  cordata: { tint: [.62,.81,.38], low: 8, high: 5, bottom: .585, top: .765, tall: .137, spread: .225,
+  cordata: { tint: [.66,.82,.34], low: 8, high: 5, bottom: .605, top: .775, tall: .15, spread: .193,
     leaf: .10, width: .67, shape: 'heart', lean: -.018, phase: 1.55 },
-  turczaninovii: { tint: [.51,.78,.44], low: 9, high: 5, bottom: .56, top: .735, tall: .143, spread: .20,
+  turczaninovii: { tint: [.40,.73,.44], low: 9, high: 5, bottom: .59, top: .765, tall: .14, spread: .175,
     leaf: .061, width: .46, shape: 'small', lean: .055, phase: 2.16 },
-  betulus: { tint: [.55,.82,.40], low: 8, high: 6, bottom: .60, top: .81, tall: .157, spread: .193,
+  betulus: { tint: [.44,.79,.38], low: 8, high: 6, bottom: .615, top: .81, tall: .176, spread: .165,
     leaf: .083, width: .47, shape: 'pleated', lean: .009, phase: 2.82 },
 };
 
@@ -69,14 +69,21 @@ function branch(path, radii, seg=7, phase=0) {
 // Broad overlapping lobes replace the originals' angular foliage without thinning the crown.
 function crown(center, radii, phase, material) {
   const P=[],N=[],U=[],I=[], seg=12, rings=7;
+  const surface=(theta,phi)=>{
+    const s=Math.sin(phi),y=Math.cos(phi);
+    const scallop=1+.105*Math.sin(theta*3+phase)*s*s+.05*Math.cos(theta*5-phase+phi*3)*s;
+    return [radii[0]*s*Math.cos(theta)*scallop,
+      radii[1]*(y+.075*Math.sin(theta*3+phase+.6)*s*s),
+      radii[2]*s*Math.sin(theta)*scallop];
+  };
   for(let j=0;j<=rings;j++) for(let i=0;i<=seg;i++) {
     const theta=TAU*i/seg,phi=Math.PI*j/rings;
-    const y=Math.cos(phi),s=Math.sin(phi);
-    const scallop=1+.055*Math.sin(theta*3+phase)*s*s+.03*Math.cos(theta*5-phase+phi*3)*s;
-    const p=[radii[0]*s*Math.cos(theta)*scallop,radii[1]*y,radii[2]*s*Math.sin(theta)*scallop];
+    const p=surface(theta,phi);
     P.push(...add(center,p));
-    N.push(...unit(p.map((v,k)=>v/(radii[k]*radii[k]))));
-    U.push(i/seg*2.6,j/rings*1.8);
+    const dt=sub(surface(theta+.002,phi),surface(theta-.002,phi));
+    const dp=sub(surface(theta,phi+.002),surface(theta,phi-.002));
+    N.push(...(j===0?[0,1,0]:j===rings?[0,-1,0]:unit(cross(dt,dp))));
+    U.push(i/seg*3.1,j/rings*2.2);
   }
   for(let j=0;j<rings;j++) for(let i=0;i<seg;i++) {
     const a=j*(seg+1)+i,b=a+seg+1;
@@ -96,7 +103,7 @@ function leaf(at, normal, heading, length, cfg, material) {
     const t=j/(rows-1),edge=k-1;
     const serration=j%2 ? 1.055 : .955;
     const width=length*cfg.width*.5*profiles[j]*serration;
-    const heart=cfg.shape==='heart' && j===0 ? length*.12 : 0;
+    const heart=cfg.shape==='heart' ? (j===0?length*.14:j===1?-length*.17*Math.abs(edge):0) : 0;
     const fold=length*(.09*Math.sin(Math.PI*t)*(1-Math.abs(edge))+.045*t*t);
     const p=add(add(at,mul(L,length*t+heart)),add(mul(S,edge*width),mul(normal,fold+side*length*.004)));
     P.push(...p);
@@ -120,7 +127,7 @@ let cachedTextures;
 async function textures() {
   if (cachedTextures) return cachedTextures;
   const foliage=await texture(256,(u,v)=>{
-    let value=.95;
+    let value=.98;
     const row=Math.floor(v*5);
     for(let dj=-1;dj<=1;dj++) for(let di=-1;di<=1;di++) {
       const j=row+dj,i=Math.floor(u*5-(j%2)*.5)+di;
@@ -128,9 +135,9 @@ async function textures() {
       const xx=x*.86-y*.36, yy=x*.36+y*.86;
       const d=(xx/.47)**2+(yy/.66)**2;
       if(d<1) {
-        const shade=.91+.10*noise(((i%5)+5)/5,((j%5)+5)/5,5,73);
-        value=shade+.075*Math.sqrt(Math.max(0,1-d))+.018*yy;
-        if(Math.abs(xx)<.013 && Math.abs(yy)<.5) value-=.035;
+        const shade=.95+.047*noise(((i%5)+5)/5,((j%5)+5)/5,5,73);
+        value=shade+.044*Math.sqrt(Math.max(0,1-d))+.010*yy;
+        if(Math.abs(xx)<.013 && Math.abs(yy)<.5) value-=.028;
       }
     }
     value+=(fbm(u,v,10,73,2)-.5)*.025;
@@ -175,28 +182,28 @@ export default async function make(row) {
   const cfg=SPECIES[species],rnd=random(`${species}:${row.short}:${row.name}`);
   const grown=row.name.includes('넓어진'),split=row.name.includes('갈라진');
   const start=allParts().length,phase=cfg.phase+rnd()*.5;
-  const fork=split?.225:grown?.345:.39;
+  const fork=split?.215:grown?.295:.325;
   const trunk=[ [0,.008,0],[-cfg.lean*.2,.13,.005],[cfg.lean,fork*.78,-.012],[cfg.lean*.8,fork,.008] ];
-  branch(trunk,[.038,.030,.024,.020],10,phase);
+  branch(trunk,[.030,.025,.021,.018],10,phase);
   for(let i=0;i<6;i++) {
     const a=phase+TAU*i/6,reach=.07+rnd()*.035;
     branch([[Math.cos(a)*.012,.105,Math.sin(a)*.012],[Math.cos(a)*reach*.5,.030,Math.sin(a)*reach*.5],
       [Math.cos(a)*reach,.009,Math.sin(a)*reach]],[.018,.013,.0035],6,a);
   }
-  const stem=trunk.at(-1),left=[split?-.15:-.035,.62,-.015],right=[split?.16:.045,.67,.015];
-  branch([stem,[cfg.lean*.9,.51,0],left,[-.045,.84,-.015]],[.021,.017,.011,.0025],8,phase);
-  if(split || species==='turczaninovii') branch([trunk[2],[.09,.43,.035],right,[.12,.82,.01]],[.022,.017,.011,.0025],8,phase+1);
+  const stem=trunk.at(-1),left=[split?-.12:-.035,.465,-.015],right=[split?.14:.045,.485,.015];
+  branch([stem,[split?-.062:cfg.lean*.9,.36,0],left,[split?-.16:-.045,.84,-.015]],[.019,.016,.011,.0025],8,phase);
+  if(split || species==='turczaninovii') branch([stem,[.075,.34,.035],right,[.19,.82,.01]],[.019,.015,.010,.0025],8,phase+1);
 
   const clusters=[];
   const lower=cfg.low+(grown?2:0),upper=cfg.high+(grown?1:0);
   for(const [tier,count] of [[0,lower],[1,upper]]) for(let i=0;i<count;i++) {
     const angle=phase+TAU*i/count+(tier?.43:0)+(rnd()-.5)*.24;
-    const reach=(tier?.18:.305)*(1+(rnd()-.5)*.16);
+    const reach=(tier?.20:.325)*(1+(rnd()-.5)*.22);
     let x=Math.cos(angle)*reach,z=Math.sin(angle)*reach;
-    let y=(tier?cfg.top:cfg.bottom)+(rnd()-.5)*.065;
+    let y=(tier?cfg.top:cfg.bottom)+(rnd()-.5)*(tier?.10:.14);
     if(grown) y-=tier?.018:.03;
     if(split) {x+=tier?-.055:.035;y+=Math.cos(angle)*-.047;z+=Math.sin(angle*2)*.025;}
-    const size=.90+rnd()*.19;
+    const size=.84+rnd()*.29;
     const radii=[cfg.spread*size*(tier?.94:1),cfg.tall*size*(grown?.95:1),cfg.spread*size*(.91+rnd()*.15)];
     clusters.push({center:[x,y,z],radii,angle,tier});
   }
@@ -209,13 +216,14 @@ export default async function make(row) {
     const end=[x,y-.018,z];
     branch([origin,elbow,end],[.0125*(c.tier===0?1: .76),.008,.0028],6,c.angle);
     crown(c.center,c.radii,c.angle+i*.7,i%3);
-    for(let j=0;j<4;j++) {
+    for(let j=0;j<5;j++) {
       const a=c.angle+j*2.399963+(rnd()-.5)*.4;
       const v=.18+rnd()*.70,theta=Math.acos(v),s=Math.sin(theta);
       const outward=[s*Math.cos(a),v,s*Math.sin(a)];
       const at=add(c.center,mul(c.radii,mul(outward,.96)));
-      const direction=unit(add([Math.cos(a+.3),.18+rnd()*.3,Math.sin(a+.3)],mul(outward,.2)));
-      leaf(at,unit(outward),direction,cfg.leaf*(.85+rnd()*.35),cfg,j%3===0?5:4);
+      const direction=unit([Math.cos(a+.22),.14+rnd()*.3,Math.sin(a+.22)]);
+      const leafNormal=unit([outward[0]*.35,.90,outward[2]*.35]);
+      leaf(at,leafNormal,direction,cfg.leaf*(.98+rnd()*.35),cfg,j%3===0?5:4);
     }
   }
   fit(row,allParts().slice(start));

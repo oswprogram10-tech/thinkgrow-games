@@ -17,28 +17,28 @@ const SPECIES = {
   'camellia-japonica': {
     green: tint(PALETTE.sage, [.32, .58, .38]),
     petal: tint(PALETTE.blush, [.91, .36, .40]),
-    bark: WOODS.walnut.base, low: .55, high: .78, ry: .20,
+    bark: WOODS.walnut.base, low: .61, high: .80, ry: .17,
     ring: 7, upper: 5, phase: .20, leaf: .084, width: .49, flowers: 9, petals: 7,
   },
   'camellia-sasanqua': {
     green: tint(PALETTE.sage, [.40, .65, .35]),
     petal: tint(PALETTE.blush, [.98, .47, .70]),
-    bark: WOODS.oak.base, low: .53, high: .76, ry: .17,
+    bark: WOODS.oak.base, low: .59, high: .77, ry: .15,
     ring: 8, upper: 4, phase: .70, leaf: .067, width: .38, flowers: 11, petals: 5,
   },
   'euonymus-japonicus': {
     green: tint(PALETTE.sage, [.40, .62, .27]),
-    bark: WOODS.walnut.base, low: .51, high: .76, ry: .22,
+    bark: WOODS.walnut.base, low: .59, high: .77, ry: .18,
     ring: 8, upper: 5, phase: .42, leaf: .061, width: .64, paired: true,
   },
   'ilex-rotunda': {
     green: tint(PALETTE.sage, [.29, .56, .37]),
-    bark: WOODS.oak.base, low: .65, high: .83, ry: .18,
+    bark: WOODS.oak.base, low: .67, high: .85, ry: .18,
     ring: 7, upper: 4, phase: .03, leaf: .079, width: .38, berries: 8, bunch: 4,
   },
   'ilex-integra': {
     green: tint(PALETTE.sage, [.35, .51, .30]),
-    bark: WOODS.walnut.base, low: .66, high: .83, ry: .23,
+    bark: WOODS.walnut.base, low: .69, high: .85, ry: .205,
     ring: 6, upper: 4, phase: .91, leaf: .088, width: .60, berries: 7, bunch: 3,
   },
 };
@@ -178,7 +178,7 @@ async function textures() {
     texture(128, (u, v) => {
       const row = Math.floor(v * 10), fu = ((u * 12 + (row % 2) * .5) % 1) - .5, fv = ((v * 10) % 1) - .5;
       const oval = fu * fu * 4 + fv * fv * 2.5, vein = Math.abs(fu + fv * .18) < .026 && oval < .8;
-      const k = 235 + (fbm(u, v, 12, 720) - .5) * 16 - (oval > .78 && oval < 1 ? 11 : 0) - (vein ? 9 : 0);
+      const k = 241 + (fbm(u, v, 6, 720) - .5) * 7 - (oval > .78 && oval < 1 ? 8 : 0) - (vein ? 6 : 0);
       return [k, k, k];
     }),
     texture(128, (u, v) => {
@@ -223,7 +223,7 @@ export default async function make(row) {
   const split = /갈라진/.test(row.name) || /-003-v1$/.test(row.short), tall = key.startsWith('ilex');
   const rng = randomFrom(key + ':' + (broad ? 'spreading' : split ? 'split' : 'basic'));
   const start = allParts().length, clumps = [], phase = s.phase + rng() * .35;
-  const trunkTop = tall ? .54 : .38, root = [.006, .012, -.006];
+  const trunkTop = tall ? .57 : .45, root = [.006, .012, -.006];
   const bend = [(rng() - .5) * .04, trunkTop, (rng() - .5) * .03];
   const barkFactor = s.bark.map((v, i) => v / WOODS.oak.base[i]);
   const pink = s.petal || tint(PALETTE.clay, [1, .43, .30]);
@@ -231,7 +231,7 @@ export default async function make(row) {
     { name: key + ' mature foliage', texture: 0, color: color(s.green) },
     { name: key + ' sunlit foliage', texture: 0, color: color(s.green, 1.13) },
     { name: key + ' leaf veins', texture: 1, color: color(s.green, 1.10) },
-    { name: key + ' young leaves', texture: 1, color: color(s.green, 1.24) },
+    { name: key + ' young leaves', texture: 1, color: color(s.green, 1.38) },
     { name: 'warm ridged bark', texture: 2, color: [...barkFactor, 1] },
     { name: key + ' corolla or ripe fruit', texture: 3, color: color(pink) },
     { name: key + ' petal folds', texture: 3, color: color(pink, .88) },
@@ -251,7 +251,7 @@ export default async function make(row) {
   const makeClump = (x, y, z, rx, ry, rz, i) => {
     if (split) { x += y > .70 ? .045 : -.025; y += x > 0 ? .055 : -.025; }
     const c = [x, y, z], r = [rx, ry, rz], material = i % 4 === 1 ? 1 : 0;
-    cloud(material, c, r, rng() * TAU);
+    cloud(material, c, r, rng() * TAU, 10, 5, .075);
     clumps.push({ c, r });
     const anchor = split ? [x > 0 ? .12 : -.10, trunkTop - .035, .01] : bend;
     const tip = [x * .95, y - ry * .12, z * .95];
@@ -260,15 +260,17 @@ export default async function make(row) {
   const count = s.ring + (broad ? 2 : 0);
   for (let i = 0; i < count; i++) {
     const a = TAU * i / count + phase + (rng() - .5) * .16;
-    const reach = (broad ? .34 : .30) * (.94 + rng() * .12), y = s.low + (rng() - .5) * .065;
-    makeClump(Math.cos(a) * reach, y, Math.sin(a) * reach, .185 * (.94 + rng() * .12), s.ry * (.90 + rng() * .17), .188 * (.94 + rng() * .12), i);
+    const reach = (broad ? .37 : .33) * (.91 + rng() * .18), y = s.low + Math.sin(a * 2 + phase) * .028 + (rng() - .5) * .055;
+    const radius = key === 'ilex-integra' ? .183 : key === 'euonymus-japonicus' ? .17 : .166;
+    makeClump(Math.cos(a) * reach, y, Math.sin(a) * reach, radius * (.93 + rng() * .15), s.ry * (.88 + rng() * .22), radius * (1.02 + rng() * .13), i);
   }
   const upperCount = s.upper + (broad ? 1 : 0);
   for (let i = 0; i < upperCount; i++) {
-    const a = TAU * i / upperCount + phase + .43, spread = broad ? .205 : .16;
-    makeClump(Math.cos(a) * spread, s.high + (rng() - .5) * .045, Math.sin(a) * spread, .178, tall ? .175 : .195, .178, i + count);
+    const a = TAU * i / upperCount + phase + .43, spread = broad ? .255 : .215;
+    const radius = .148 + rng() * .025;
+    makeClump(Math.cos(a) * spread, s.high + (rng() - .5) * .075, Math.sin(a) * spread, radius, tall ? .165 : .16, radius * 1.03, i + count);
   }
-  makeClump(.015, s.high + .035, -.018, .19, .19, .19, count + upperCount);
+  makeClump(split ? .065 : -.025, s.high + .015, -.065, .168, .165, .17, count + upperCount);
 
   // Leaf sprays sit in the outer clump skin. Leaves always remain a real green.
   const leavesPerClump = broad ? 3 : 4;
@@ -277,10 +279,10 @@ export default async function make(row) {
     for (let j = 0; j < leavesPerClump; j++) {
       const a = a0 + (j - 1) * .94 + (rng() - .5) * .4, yy = .2 + rng() * .65, rr = Math.sqrt(1 - yy * yy);
       const n = [Math.cos(a) * rr, yy, Math.sin(a) * rr];
-      const at = c.map((v, k) => v + n[k] * r[k] * .985);
+      const at = c.map((v, k) => v + n[k] * r[k] * 1.045);
       const side = unit([-Math.sin(a), .20 + rng() * .4, Math.cos(a)]);
-      const len = s.leaf * (.85 + rng() * .32), wide = len * s.width;
-      leaf(j === 0 ? 3 : 2, at, side, n, len, wide, key === 'ilex-integra' || s.paired);
+      const len = s.leaf * (1.05 + rng() * .34), wide = len * s.width;
+      leaf(j % 3 === 0 ? 3 : 2, at, side, n, len, wide, key === 'ilex-integra' || s.paired);
       if (s.paired && j % 2 === 0) leaf(2, add(at, mul(side, len * .65)), mul(side, -1), n, len * .83, wide * .83, true);
     }
   }
@@ -290,8 +292,8 @@ export default async function make(row) {
     for (let i = 0; i < flowers; i++) {
       const a = TAU * i / flowers + phase, idx = i % count, { c, r } = clumps[idx];
       const n = unit([Math.cos(a), .40 + rng() * .46, Math.sin(a)]);
-      const at = c.map((v, k) => v + n[k] * r[k] * 1.005);
-      flower(at, n, key === 'camellia-japonica' ? .030 : .025, s.petals, key === 'camellia-japonica' && i % 3 === 0, a);
+      const at = c.map((v, k) => v + n[k] * r[k] * 1.055);
+      flower(at, n, key === 'camellia-japonica' ? .039 : .032, s.petals, key === 'camellia-japonica' && i % 3 === 0, a);
     }
     for (let i = 0; i < 4; i++) {
       const { c, r } = clumps[(i * 3 + 1) % count], a = Math.atan2(c[2], c[0]);

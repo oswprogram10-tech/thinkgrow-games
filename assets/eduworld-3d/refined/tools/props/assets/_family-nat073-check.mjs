@@ -2,6 +2,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
 const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/nat073';
@@ -49,6 +50,7 @@ if (mode === 'originals') {
   console.log(join(RUN, `cmp${suffix}.png`));
 } else if (mode === 'audit') {
   const summaries = [];
+  let textureHashes;
   for (const row of rows) {
     const file = join(OUT, basename(row.path));
     const { buffer, json, bin } = glb(file);
@@ -74,19 +76,40 @@ if (mode === 'originals') {
     if (json.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw new Error(`${row.short}: transparent material`);
     if ((json.textures || []).length > 4) throw new Error(`${row.short}: too many textures`);
     const images = [];
+    const hashes = [];
     for (const image of json.images || []) {
       const view = json.bufferViews[image.bufferView];
       const pixels = bin.subarray(view.byteOffset || 0, (view.byteOffset || 0)+view.byteLength);
       const metadata = await sharp(pixels).metadata();
       if (![128,256].includes(metadata.width) || ![128,256].includes(metadata.height) || metadata.hasAlpha) throw new Error(`${row.short}: image format`);
       images.push(`${metadata.width}x${metadata.height}`);
+      hashes.push(createHash('sha256').update(pixels).digest('hex'));
     }
+    if(textureHashes && JSON.stringify(textureHashes)!==JSON.stringify(hashes)) throw new Error(`${row.short}: family texture mismatch`);
+    textureHashes=hashes;
     const wrapper = readFileSync(join(TOOLS, 'props', 'assets', `${row.short}.mjs`), 'utf8');
     if (wrapper !== "export { default } from './_family-nat073.mjs';\n") throw new Error(`${row.short}: wrapper contents`);
     const summary = { name: row.name, short: row.short, kb: +(statSync(file).size/1024).toFixed(1), points, triangles, size: size.map(n => +n.toFixed(4)), textures: images };
     summaries.push(summary); console.log(JSON.stringify(summary));
   }
   console.log(JSON.stringify({ verified: summaries.length, kb: [Math.min(...summaries.map(s => s.kb)), Math.max(...summaries.map(s => s.kb))], points: [Math.min(...summaries.map(s => s.points)), Math.max(...summaries.map(s => s.points))] }));
+} else if (mode === 'colors') {
+  const image=await sharp(join(RUN,'cmp.png')).removeAlpha().raw().toBuffer({resolveWithObject:true});
+  const width=image.info.width;
+  const picks=rows.filter((_,i)=>[0,4,8,9,12,14].includes(i));
+  function greenStats(x,y) {
+    let count=0,saturation=0;
+    for(let yy=y;yy<y+360;yy++) for(let xx=x;xx<x+480;xx++) {
+      const k=(yy*width+xx)*3,[r,g,b]=image.data.subarray(k,k+3);
+      if(g>r*1.055 && g>b*1.12) {count++;saturation+=(g-Math.min(r,b))/g;}
+    }
+    return {pixels:count,saturation:saturation/count};
+  }
+  for(let i=0;i<picks.length;i++) {
+    const original=greenStats(0,i*380),refined=greenStats(480,i*380);
+    if(refined.saturation<original.saturation) throw new Error(`${picks[i].name}: refined color is less saturated`);
+    console.log(JSON.stringify({name:picks[i].name,originalSaturation:+original.saturation.toFixed(3),refinedSaturation:+refined.saturation.toFixed(3),greenCoverageRatio:+(refined.pixels/original.pixels).toFixed(2)}));
+  }
 } else {
   throw new Error(`Unknown mode ${mode}`);
 }
