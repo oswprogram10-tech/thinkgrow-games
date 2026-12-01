@@ -129,6 +129,16 @@ function ring(mat, x, y, z, outer, inner, depth, axis = 'z', seg = 24) {
   return part;
 }
 
+// A genuinely open hose fitting; orient the annulus along the same endpoints as a link.
+function sleeve(mat, a, end, outer, inner, seg = 16) {
+  const v = end.map((n, i) => n - a[i]), length = Math.hypot(...v);
+  return transform(ring(mat, 0, 0, 0, outer, inner, length, 'y', seg), {
+    rotX: Math.asin(v[2] / length) * 180 / Math.PI,
+    rotZ: Math.atan2(-v[0], v[1]) * 180 / Math.PI,
+    move: a.map((n, i) => (n + end[i]) / 2),
+  });
+}
+
 function deck(row, name) {
   b(M.deck, 0, .04, 0, row.w, .08, row.d, .026, { seg: 2, res: .9, uv: 1.5 });
   for (const z of [-1.18, 1.20]) decal(M.metal, 0, .0804, z, 4.76, .008, 'up');
@@ -197,10 +207,14 @@ function lift(row) {
   for (const z of [-.60, 0]) b(M.cream, 1.1, 1.00, z, .92, .045, .055, .013);
   for (const x of [.80, 1.10, 1.40]) b(M.navy, x, .71, -.30, .07, .025, .44, .008);
   for (const x of [.80, 1.40]) {
-    link(M.metal, [x, 1.02, -.30], [x, 2.02, -.30], .014);
+    for (const z of [-.58, -.02]) {
+      c(M.metal, x, 1.035, z, .030, .060, 'y', { seg: 8 });
+      link(M.metal, [x, 1.065, z], [x, 1.96, -.30], .012);
+    }
     c(M.navy, x, 2.00, -.30, .078, .09, 'z');
     c(M.metal, x, 2.00, -.244, .036, .022, 'z', { seg: 8 });
   }
+  b(M.metal, 1.10, 2.075, -.30, .55, .070, .14, .014);
   c(M.teal, 1.1, 2.00, -.30, .09, .34, 'x');
   stamp('stripe', 1.1, .76, .002, .65, .065);
   stamp('number', 1.1, .90, .002, .095, .095);
@@ -225,10 +239,11 @@ function fire(row) {
   b(M.deck, 0, .19, 0, 3.0, .22, 1.8, .035, { res: .65, seg: 2 });
   b(M.teal, -.7, .9, 0, 1.2, 1.2, 1.4, .055, { res: .40, seg: 2 });
   b(M.cream, .9, .7, 0, .9, .8, 1.3, .045, { res: .40, seg: 2 });
-  // Cream flue, collars, closed rim and soot-free training hatch.
-  c(M.cream, -.7, 1.85, 0, .18, .70, 'y', { seg: 20, bevel: .012 });
+  // Cream flue with a rounded open lip and a clean, recessed dark interior.
+  c(M.cream, -.7, 1.83, 0, .18, .66, 'y', { seg: 20, bevel: .012 });
   c(M.metal, -.7, 1.535, 0, .23, .07, 'y', { seg: 16 });
-  c(M.cream, -.7, 2.172, 0, .205, .056, 'y', { seg: 20, bevel: .012 });
+  ring(M.cream, -.7, 2.172, 0, .205, .148, .056, 'y', 20);
+  c(M.rubber, -.7, 2.162, 0, .147, .004, 'y', { seg: 20 });
   b(M.navy, -.7, .90, .714, .94, .86, .040, .046);
   b(M.cream, -.7, .90, .740, .85, .77, .036, .035);
   b(M.teal, -.7, .90, .762, .75, .67, .028, .030);
@@ -311,6 +326,13 @@ function gangway(row) {
     b(M.metal, x, .86, -1.07, .12, .07, .08, .012);
     bolt(x, .899, -1.07, 'up', .04);
   }
+  // The top tread meets a fixed landing on the existing round pedestal.
+  b(M.cream, 0, .990, -.91, 1.10, .090, .34, .022);
+  stamp('grate', 0, 1.036, -.91, .88, .22, 'up');
+  for (const sx of [-1, 1]) {
+    link(M.metal, [sx * .40, .88, -1.07], [sx * .40, .956, -.91], .025);
+    link(M.navy, [sx * .60, 1.712, -.70], [sx * .60, 1.786, -.866], .036, 12);
+  }
   stamp('stripe', 0, .205, 1.032, .80, .037);
   stamp('number', .437, .975, -.507, .06, .06);
 }
@@ -331,8 +353,8 @@ function skimmer(row) {
   b(M.cream, 0, .43, .426, 1.78, .055, .09, .013);
   for (const x of [-.81, .81]) b(M.metal, x, .37, .46, .08, .18, .075, .013);
   c(M.teal, 1.245, .60, 0, .18, .22, 'x', { seg: 16, bevel: .015 });
-  link(M.teal, [.90, .80, 0], [1.40, .30, .67], .08, 12);
-  link(M.metal, [1.35, .35, .603], [1.43, .27, .71], .102, 12);
+  link(M.teal, [.90, .80, 0], [1.35, .35, .603], .08, 12);
+  sleeve(M.metal, [1.35, .35, .603], [1.43, .27, .71], .102, .071);
   stamp('grate', .10, .0815, .94, .74, .24, 'up');
   controls(1.12, .94, .70, .28, .35);
   stamp('caution', -1.12, .84, .649, .12, .12);
@@ -375,6 +397,7 @@ function robot(row) {
   }
   // A small carriage and paired suspension cables make the retained floating ring believable.
   b(M.metal, 0, 2.44, .40, .88, .075, .15, .020);
+  for (const x of [-.31, .31]) b(M.metal, x, 2.485, .40, .10, .075, .17, .014);
   b(M.teal, 0, 2.29, .40, .33, .24, .28, .030);
   c(M.cream, 0, 2.29, .40, .11, .36, 'x', { seg: 16 });
   for (const sx of [-1, 1]) link(M.metal, [sx * .15, 2.17, .40], [sx * .25, 1.42, .40], .014);
@@ -394,6 +417,7 @@ function robot(row) {
     const a = i * Math.PI / 2, x = Math.sin(a) * .44, y = .90 + Math.cos(a) * .44;
     c(M.rubber, x, y, .197, .064, .055, 'z');
     c(M.cream, x, y, .164, .079, .023, 'z');
+    bolt(x, y, .151, '-z', .045);
   }
 }
 
@@ -421,6 +445,9 @@ function wave(row) {
   stamp('ruler', 0, 1.04, .077, .105, 1.10);
   path(M.navy, [[-.35, .23, -.08], [-.17, .23, -.08], [-.105, .31, -.08], [-.105, 2.08, -.08], [1.32, 2.08, -.08], [1.40, 1.86, -.08]], .016);
   for (const y of [.45, 1.10, 1.70]) b(M.teal, -.095, y, -.075, .065, .045, .06, .007);
+  for (const y of [1.815, 1.765]) c(M.metal, 1.40, y, 0, .081, .018, 'y', { seg: 16 });
+  c(M.rubber, -.348, .25, -.08, .044, .025, 'x', { seg: 8 });
+  stamp('serial', .077, .62, 0, .12, .20, '+x');
   stamp('waves', 1.40, .0815, .44, .72, .36, 'up');
   stamp('caution', .24, .0815, .35, .20, .20, 'up');
   // Ultrasonic transducer grille, arm clamp and drip loops at cable entries.

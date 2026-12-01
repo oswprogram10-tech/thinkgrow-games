@@ -67,9 +67,9 @@ function patch(tile, x, y, z, w, h, facing = '+z') {
 
 function bolt(x, y, z, axis = 'z') {
   cylinder(M.metal, x, y, z, 0.008, 0.0035, { axis, seg: 8, res: 2 });
-  // The inset slot is geometry, so it remains legible without another image.
-  if (axis === 'x') rb(M.rubber, x + Math.sign(x) * 0.0019, y, z, 0.001, 0.002, 0.009, 0.0004);
-  else rb(M.rubber, x, y, z + Math.sign(z || 1) * 0.0019, 0.009, 0.002, 0.001, 0.0004);
+  // A flush inset slot needs only four points; keep geometry for the head.
+  if (axis === 'x') decal(M.rubber, x + Math.sign(x) * 0.0019, y, z, 0.009, 0.002, x > 0 ? '+x' : '-x');
+  else decal(M.rubber, x, y, z + Math.sign(z || 1) * 0.0019, 0.009, 0.002, z >= 0 ? '+z' : '-z');
 }
 
 function rocker(x) {
@@ -237,7 +237,9 @@ export default async function make(row) {
   (isChair ? chair : sofa)(variant);
   // Fit all geometry (not only its metadata) to the exact catalog envelope.
   // This also corrects the source rockers' tiny left/right asymmetry.
-  const parts = allParts(), min = [0, 1, 2].map(k => Math.min(...parts.map(p => p.box.min[k])));
+  const parts = allParts();
+  parts.forEach(bounds);
+  const min = [0, 1, 2].map(k => Math.min(...parts.map(p => p.box.min[k])));
   const max = [0, 1, 2].map(k => Math.max(...parts.map(p => p.box.max[k])));
   const size = [row.w, row.h, row.d], scale = size.map((v, k) => v / (max[k] - min[k]));
   for (const p of parts) {
