@@ -15,9 +15,9 @@ function random(seed) { return () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; 
 
 const SPECIES = {
   'adansonia-digitata': { ring: 8, phase: 0.2, y: 0.81, radii: [0.175, 0.145, 0.17], reach: 0.35, trunk: 0.125, fork: 0.56, leaf: [0.071, 0.031], green: mul(PALETTE.sage, [0.49, 0.73, 0.37]), bark: mul(mix(WOODS.oak.base, WOODS.walnut.base, 0.25), 0.77) },
-  'mangifera-indica': { ring: 10, phase: 1.1, y: 0.72, radii: [0.195, 0.15, 0.19], reach: 0.30, trunk: 0.027, fork: 0.49, leaf: [0.12, 0.024], green: mul(PALETTE.sage, [0.40, 0.67, 0.42]), bark: mul(WOODS.walnut.base, 0.94) },
-  'persea-americana': { ring: 8, phase: 2.2, y: 0.75, radii: [0.19, 0.18, 0.18], reach: 0.29, trunk: 0.029, fork: 0.52, leaf: [0.10, 0.047], green: mul(PALETTE.sage, [0.43, 0.76, 0.43]), bark: mul(mix(WOODS.oak.base, WOODS.walnut.base, 0.5), 0.82) },
-  'ficus-elastica': { ring: 7, phase: 0.7, y: 0.74, radii: [0.21, 0.17, 0.20], reach: 0.30, trunk: 0.038, fork: 0.50, leaf: [0.16, 0.084], green: mul(PALETTE.sage, [0.31, 0.61, 0.39]), bark: mul(WOODS.oak.base, 0.74) },
+  'mangifera-indica': { ring: 10, phase: 1.1, y: 0.72, radii: [0.195, 0.16, 0.19], reach: 0.30, trunk: 0.027, fork: 0.49, leaf: [0.135, 0.034], green: mul(PALETTE.sage, [0.40, 0.67, 0.42]), bark: mul(WOODS.walnut.base, 0.94) },
+  'persea-americana': { ring: 8, phase: 2.2, y: 0.75, radii: [0.19, 0.20, 0.18], reach: 0.29, trunk: 0.029, fork: 0.52, leaf: [0.10, 0.052], green: mul(PALETTE.sage, [0.43, 0.76, 0.43]), bark: mul(mix(WOODS.oak.base, WOODS.walnut.base, 0.5), 0.82) },
+  'ficus-elastica': { ring: 7, phase: 0.7, y: 0.74, radii: [0.23, 0.20, 0.225], reach: 0.30, trunk: 0.038, fork: 0.50, leaf: [0.16, 0.095], green: mul(PALETTE.sage, [0.31, 0.61, 0.39]), bark: mul(WOODS.oak.base, 0.74) },
   'jacaranda-mimosifolia': { ring: 10, phase: 1.6, y: 0.77, radii: [0.19, 0.105, 0.18], reach: 0.325, trunk: 0.025, fork: 0.53, leaf: [0.045, 0.013], green: mul(PALETTE.sage, [0.43, 0.71, 0.32]), bark: mul(mix(WOODS.oak.base, WOODS.walnut.base, 0.4), 0.81) },
 };
 
@@ -174,7 +174,7 @@ export default async function make(row) {
     { name: 'Jacaranda violet blossoms', texture: 3, color: rgba(purple) },
     { name: 'Jacaranda light purple tips', texture: 3, color: rgba(mul(purple, [1.08, 1.08, 1.04])) },
     { name: 'Jacaranda purple throats', texture: 3, color: rgba(mul(purple, [0.81, 0.72, 0.94])) },
-    { name: 'Rounded bark scars', texture: 0, color: rgba(mul(bark, 0.77)) },
+    { name: 'Rounded bark scars', texture: 0, color: rgba(mul(bark, 0.87)) },
   ];
 
   const trunk = cfg.trunk * (grown ? 1.15 : 1), fork = cfg.fork - (grown ? 0.025 : 0);
@@ -192,7 +192,7 @@ export default async function make(row) {
     tube(0, [[Math.cos(a) * trunk * 0.45, baobab ? 0.095 : 0.05, Math.sin(a) * trunk * 0.45], [Math.cos(a) * reach * 0.65, 0.018, Math.sin(a) * reach * 0.65], [Math.cos(a) * reach, 0.004, Math.sin(a) * reach]], [trunk * (baobab ? 0.42 : 0.56), trunk * 0.29, 0.004], 6);
   }
   if (split) {
-    for (const sign of [-1, 1]) tube(0, [[lean * 0.25, baobab ? 0.31 : 0.23, 0], [lean + sign * 0.09, 0.48, sign * 0.025], [lean + sign * (sign > 0 ? 0.19 : 0.15), 0.69, sign * 0.07]], [trunk * 0.72, trunk * 0.55, trunk * 0.25], 8);
+    for (const sign of [-1, 1]) tube(0, [[lean * 0.25, baobab ? 0.31 : 0.23, 0], [lean + sign * (baobab ? 0.15 : 0.09), 0.48, sign * 0.025], [lean + sign * (sign > 0 ? 0.25 : 0.20), 0.69, sign * 0.07]], [trunk * 0.72, trunk * 0.55, trunk * 0.25], 8);
   }
   // Small healed branch collars and bark eyes remain on the visible trunk.
   for (let i = 0; i < (baobab ? 4 : 2); i++) {
@@ -208,14 +208,14 @@ export default async function make(row) {
     const radii = cfg.radii.map((v, k) => v * (0.87 + rng() * 0.23) * (grown && k !== 1 ? 1.05 : 1));
     if (i % 2 === 0 || baobab) {
       const branchSide = center[0] >= lean ? 1 : -1;
-      const start = [split ? lean + branchSide * 0.09 : lean * 0.6, fork - 0.055 + rng() * 0.055, split ? branchSide * 0.025 : 0];
+      const start = [split ? lean + branchSide * (baobab ? 0.15 : 0.09) : lean * 0.6, fork - 0.055 + rng() * 0.055, split ? branchSide * 0.025 : 0];
       tube(0, [start, [center[0] * 0.55, y - 0.12, center[2] * 0.5], [center[0], y - 0.018, center[2]]], [trunk * (baobab ? 0.58 : 0.67), trunk * 0.38, 0.006], 7);
     }
     clusters.push({ center, radii, a });
   }
   for (let i = 0; i < (jac ? 4 : 3); i++) {
     const a = phase + i * TAU / 3, r = jac ? 0.12 : 0.105;
-    clusters.push({ center: [Math.cos(a) * r + lean, cfg.y + (jac ? 0.085 : baobab ? 0.105 : 0.14) + rng() * 0.035, Math.sin(a) * r], radii: mul(cfg.radii, [1.06, 0.96, 1.08]), a });
+    clusters.push({ center: [Math.cos(a) * r + lean, cfg.y + (jac ? 0.085 : baobab ? 0.105 : avocado ? 0.17 : 0.14) + rng() * 0.035, Math.sin(a) * r], radii: mul(cfg.radii, [1.06, 0.96, 1.08]), a });
   }
   if (mango || avocado) for (let i = 0; i < 3; i++) {
     const a = phase + i * TAU / 3;
@@ -248,8 +248,9 @@ export default async function make(row) {
       const leaves = rubber ? 5 : mango ? 5 : 4;
       for (let j = 0; j < leaves; j++) {
         const angle = a + j * 1.9 + rng() * 0.4;
-        const base = add(center, [Math.cos(angle) * radii[0] * 0.44, radii[1] * (j % 2 ? 0.98 : 0.86), Math.sin(angle) * radii[2] * 0.44]);
-        leaf(4 + j % 2, base, cfg.leaf[0] * (0.83 + rng() * 0.32), cfg.leaf[1], angle, mango ? -0.15 : rubber ? 0.08 : -0.06, avocado || rubber);
+        const edge = mango && j % 2 === 0, spread = rubber ? 0.25 : edge ? 0.65 : 0.40;
+        const base = add(center, [Math.cos(angle) * radii[0] * spread, radii[1] * (edge ? 0.77 : j % 2 ? 0.94 : 0.86), Math.sin(angle) * radii[2] * spread]);
+        leaf(4 + j % 2, base, cfg.leaf[0] * (0.83 + rng() * 0.32), cfg.leaf[1], angle, edge ? -0.70 : rubber ? 0.10 : -0.06, avocado || rubber);
       }
       if (rubber && index % 3 === 0) {
         const base = add(center, [0, radii[1] * 0.98, 0]);
