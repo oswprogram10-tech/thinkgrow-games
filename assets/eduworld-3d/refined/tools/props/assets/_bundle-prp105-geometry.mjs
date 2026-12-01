@@ -76,6 +76,22 @@ export function ring(material, x, y, z, outer, inner, facing = 'up', seg = 20) {
   return mesh(material, P, N, U, I, { decal: true });
 }
 
+export function dishRim(material, x, y, z, seg = 24) {
+  const P = [], N = [], U = [], I = [];
+  // A real shallow dish: rounded outer wall, rolled lip, and an inner wall down to the tray floor.
+  const profile = [[0.15, 0, 1, 0], [0.15, 0.023, 1, 0], [0.144, 0.03, 0, 1],
+    [0.131, 0.03, 0, 1], [0.125, 0.023, -1, 0], [0.125, 0, -1, 0]];
+  for (const [r, h, nr, ny] of profile) for (let i = 0; i <= seg; i++) {
+    const a = i * Math.PI * 2 / seg, c = Math.cos(a), s = Math.sin(a);
+    P.push(x + r * c, y + h, z + r * s); N.push(nr * c, ny, nr * s); U.push(i / seg, h / 0.03);
+  }
+  for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < seg; i++) {
+    const a = j * (seg + 1) + i, b = a + seg + 1;
+    I.push(a, b + 1, a + 1, a, b, b + 1);
+  }
+  return mesh(material, P, N, U, I);
+}
+
 // A small, bevelled polygon slab. Used for cloth flags, folded paper, and tiny stars.
 export function polygon(material, outline, z, depth, bevel = 0.0015) {
   const cx = outline.reduce((n, p) => n + p[0], 0) / outline.length;

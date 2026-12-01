@@ -43,8 +43,9 @@ function audit() {
 function render() {
   const args = [`${RUN}/cmp.png`];
   for (const row of rows) {
-    args.push(`${row.name} 원본@5.7@0.46=orig-bld/${row.short}.glb`);
-    args.push(`${row.name} 개선@5.7@0.46=${ROOT}${basename(row.path)}`);
+    const dist = process.argv[2] === 'render-detail' ? (row.short.includes('garland') ? 4.2 : 3.3) : 5.7;
+    args.push(`${row.name} 원본@${dist}@0.46=orig-bld/${row.short}.glb`);
+    args.push(`${row.name} 개선@${dist}@0.46=${ROOT}${basename(row.path)}`);
   }
   // One view per entry puts all six originals directly beside their refined versions.
   const views = process.argv[2] === 'render-back' ? [['뒤', Math.PI + 0.7]] : [['앞', 0.55]];

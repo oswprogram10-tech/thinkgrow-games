@@ -29,8 +29,13 @@ function weld(p, uv) {
 }
 
 export function round(mat, x, y, z, r, length, axis = 'y', seg = 10) {
-  return weld(cylinder(mat, x, y, z, r, length,
-    { axis, seg, res: 5, uv: .25 }), .25);
+  const p = cylinder(mat, x, y, z, r, length, { axis, seg, res: 5, uv: .25 });
+  // The kit's z-axis placement swaps y/z; correct the mirrored triangle order
+  // here, without changing the shared kit used by the other workers.
+  if (axis === 'z') for (let i = 0; i < p.indices.length; i += 3) {
+    [p.indices[i + 1], p.indices[i + 2]] = [p.indices[i + 2], p.indices[i + 1]];
+  }
+  return weld(p, .25);
 }
 
 export function beam(mat, a, b, width = .025, depth = width) {
@@ -95,7 +100,7 @@ export function ring(mat, x, y, z, radius, tube, { axis = 'y', steps = 20,
     }
     for (let k = 0; k < sides; k++) {
       const q = [k, k + 1, k + sides + 2, k + sides + 1];
-      p.indices.push(...(axis === 'z' ? [q[0], q[1], q[2], q[0], q[2], q[3]] :
+      p.indices.push(...(axis === 'y' ? [q[0], q[1], q[2], q[0], q[2], q[3]] :
         [q[0], q[2], q[1], q[0], q[3], q[2]]));
     }
     finish(p);

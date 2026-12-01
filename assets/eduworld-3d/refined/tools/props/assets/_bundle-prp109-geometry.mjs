@@ -4,6 +4,26 @@ import { regions } from './_bundle-prp109-materials.mjs';
 export const soft = (m, x, y, z, w, h, d, r = 0.004, res = 0.6) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res, uv: 0.65 });
 export const hidden = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d);
 
+export function woodPanel(M, x, y, z, w, h, d, r = 0.004) {
+  const p = soft(M.WOOD, x, y, z, w, h, d, r);
+  for (let i = 0; i < p.uvs.length; i += 2) [p.uvs[i], p.uvs[i + 1]] = [p.uvs[i + 1], p.uvs[i]];
+  return p;
+}
+
+export function desktop(M, W, D, H) {
+  const p = soft(M.IVORY, 0, H - 0.006, 0, W - 0.025, 0.012, D - 0.025, 0.004, 0.5);
+  const firstBottomNormal = p.normals.findIndex((v, i) => i % 3 === 1 && v < 0);
+  const count = Math.floor(firstBottomNormal / 3);
+  const top = {
+    material: M.DESKTOP, positions: p.positions.slice(0, count * 3), normals: p.normals.slice(0, count * 3),
+    uvs: [], indices: p.indices.filter(i => i < count),
+  };
+  for (let i = 0; i < top.positions.length; i += 3) top.uvs.push(top.positions[i] / (W - 0.025) + 0.5, top.positions[i + 2] / (D - 0.025) + 0.5);
+  p.positions = p.positions.slice(count * 3); p.normals = p.normals.slice(count * 3); p.uvs = p.uvs.slice(count * 2);
+  p.indices = p.indices.filter(i => i >= count).map(i => i - count);
+  top.box = bounds(top.positions); p.box = bounds(p.positions); allParts().push(top);
+}
+
 export function print(M, region, x, y, z, w, h, facing = '+z') {
   const p = decal(M.PRINT, x, y, z, w, h, facing), [u, v, rw, rh] = regions[region];
   for (let k = 0; k < p.uvs.length; k += 2) {
@@ -35,8 +55,14 @@ export function book(M, { x, floor, z, w = 0.055, h = 0.2, d = 0.17, material = 
   const first = allParts().length, sign = facing === '-z' ? -1 : 1;
   soft(material, x, floor + h / 2, z, w, h, d, Math.min(w / 5, 0.004));
   print(M, 'pages', x, floor + h + 0.00012, z - sign * 0.004, w * 0.73, d * 0.91, 'up');
+  print(M, 'pages', x + w / 2 + 0.00012, floor + h / 2, z - sign * 0.006, d * 0.83, h * 0.93, '+x');
   print(M, 'book' + (title % 8), x, floor + h * 0.52, z + sign * (d / 2 + 0.00012), w * 0.72, h * 0.79, facing);
-  if (lean) for (const p of allParts().slice(first)) transform(p, { rotZ: lean, about: [x, floor, z] });
+  if (lean) {
+    const group = allParts().slice(first);
+    for (const p of group) transform(p, { rotZ: lean, about: [x, floor, z] });
+    const bottom = Math.min(...group.map(p => p.box.min[1]));
+    for (const p of group) transform(p, { move: [0, floor - bottom, 0] });
+  }
 }
 
 export function stack(M, x, floor, z, { w = 0.23, d = 0.17, count = 2, facing = '+z' } = {}) {
@@ -51,7 +77,7 @@ export function stack(M, x, floor, z, { w = 0.23, d = 0.17, count = 2, facing = 
 
 export function bookend(M, x, floor, z, facing = '+z') {
   // Small folded plates: the book-facing edge is hidden, and the top is softly capped.
-  hidden(M.BRASS, x, floor + 0.003, z, 0.075, 0.006, 0.16);
+  hidden(M.BRASS, x - 0.064, floor + 0.003, z, 0.075, 0.006, 0.16);
   soft(M.BRASS, x - 0.032, floor + 0.056, z, 0.007, 0.106, 0.15, 0.002);
   screw(M, x - 0.032, floor + 0.075, z + (facing === '-z' ? -0.0751 : 0.0751), facing, 0.003);
 }

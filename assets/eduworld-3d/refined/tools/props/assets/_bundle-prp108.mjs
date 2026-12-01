@@ -243,8 +243,8 @@ function chair(row, M) {
   scoopSeat(soft(M.seat, 0, .4, 0, .42, .065, .43, .022, { seg: 2, res: .09, uv: .45 }));
   // A subtle moulded lip under the seat, in the seat's own colour.
   soft(M.seat, 0, .374, 0, .408, .013, .417, .006, { res: .5 });
-  soft(M.ivory, 0, .344, .181, .139, .029, .004, .003);
-  stamp(M.print, stool ? 'stool' : arms ? 'arm' : 'class', 0, .344, .1834, .135, .027);
+  soft(M.ivory, 0, .344, .1745, .139, .029, .004, .003);
+  stamp(M.print, stool ? 'stool' : arms ? 'arm' : 'class', 0, .344, .1769, .135, .027);
   if (stool) {
     // The source stool really has both four legs AND a steel central pedestal.
     round(M.metal, 0, .19, 0, .035, .38, 'y', 14);
@@ -259,15 +259,15 @@ function chair(row, M) {
       soft(M.frame, sx * .16, .61, -.17, .04, .42, .04, .006, { res: .4 });
       soft(M.rubber, sx * .16, .535, -.145, .030, .027, .014, .004);
     }
-    curveBack(soft(M.back, 0, .74, -.178, .42, .22, .044, .015,
+    curveBack(soft(M.back, 0, .74, -.171, .42, .22, .06, .015,
       { seg: 2, res: .1, uv: .55 }), .42);
     for (const sx of [-1, 1]) for (const y of [.67, .803]) {
       const x = sx * .157;
-      const z = -.156 + .016 * (x / .21) ** 2 - .006 * (y - .63) / .22;
+      const z = -.141 + .016 * (x / .21) ** 2 - .006 * (y - .63) / .22;
       screw(M, x, y, z + .001, .006);
     }
-    soft(M.ivory, 0, .735, -.151, .153, .035, .010, .004);
-    stamp(M.print, arms ? 'arm' : 'class', 0, .735, -.1457, .147, .030);
+    soft(M.ivory, 0, .735, -.140, .153, .035, .010, .004);
+    stamp(M.print, arms ? 'arm' : 'class', 0, .735, -.1347, .147, .030);
     // Back-facing fastening plates and a small maintenance tag read from behind.
     for (const sx of [-1, 1]) {
       soft(M.frame, sx * .16, .671, -.195, .049, .035, .009, .004);

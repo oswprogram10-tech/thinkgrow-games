@@ -63,6 +63,18 @@ async function atlasTexture() {
   return drawing(svg, 512, 512);
 }
 
+async function desktopTexture() {
+  // The white field multiplies the original ivory without recolouring the laminate.
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256"><rect width="512" height="256" fill="white"/>';
+  svg += '<g stroke="' + hex(PALETTE.sand) + '" stroke-width="1">';
+  for (let i = 0; i <= 40; i++) {
+    const x = 23 + i * 7.5;
+    svg += `<path d="M${x} 242v-${i % 5 ? 5 : 10}"/>`;
+  }
+  svg += `</g><rect x="366" y="204" width="121" height="37" rx="6" fill="white" stroke="${hex(PALETTE.teal)}" stroke-width="2"/><text x="426" y="219" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="11" fill="${ink}">함께 배워요</text><path d="M378 232H474" stroke="${hex(PALETTE.sand)}" stroke-width="1"/></svg>`;
+  return drawing(svg, 512, 256);
+}
+
 export async function makeMaterials(row) {
   const source = originalColours(row.short), materials = [], M = {};
   const add = (key, color, texture) => {
@@ -77,6 +89,7 @@ export async function makeMaterials(row) {
   add('BRASS', source.brass || linear(PALETTE.brass), 3);
   add('STEEL', linear(PALETTE.steel), 3);
   add('PRINT', [1, 1, 1, 1], 2);
+  add('DESKTOP', source.ivory, 4);
   add('RED', source.red || linear(PALETTE.blush), 0);
   add('BLUE', source.blue || linear(PALETTE.sky), 0);
   add('YELLOW', source.yellow || linear(PALETTE.butter), 0);
@@ -85,9 +98,10 @@ export async function makeMaterials(row) {
     M, materials,
     textures: [
       await paintTexture([255, 255, 255], { size: 128, chips: 1, seed: 109 }),
-      await woodTexture({ base: [255, 255, 255], grain: WOODS.oak.grain }, { size: 128, marks: true, seed: 109 }),
+      await woodTexture({ base: [255, 255, 255], grain: WOODS.oak.grain * 0.55 }, { size: 128, marks: true, seed: 109 }),
       await atlasTexture(),
       await metalTexture([255, 255, 255], { size: 64, seed: 109 }),
+      await desktopTexture(),
     ],
   };
 }

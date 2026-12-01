@@ -1,4 +1,4 @@
-import { round, box, cylinder, decal, transform, ellipsoid, tube, ring, star, stamp, polygon } from './_bundle-prp105-geometry.mjs';
+import { round, box, cylinder, transform, ellipsoid, tube, ring, dishRim, star, stamp, polygon } from './_bundle-prp105-geometry.mjs';
 import { CELLS } from './_bundle-prp105-textures.mjs';
 
 function screw(M, x, y, z, facing = '+z', size = 0.012) {
@@ -30,6 +30,7 @@ export function stepped(row, M) {
       ring(shade, x, h + 0.0003, z - 0.015, 0.073, 0.069, 'up', 18);
       // Registration dots are useful when children put collections back on their spots.
       for (const dx of [-0.085, 0.085]) box(C, x + dx, h + 0.0005, z - 0.015, 0.007, 0.001, 0.007);
+      stamp(M.print, CELLS[['n1', 'n2', 'n3'][i]], x, h + 0.0007, z + 0.099, 0.082, 0.028, 'up');
     }
     plaque(M, ['adventure', 'collection', 'observe'][i], 0, h - 0.087, z + 0.1602, 0.31, 0.063, '+z', C);
     for (const x of [-0.82, 0.82]) screw(M, x, h - 0.077, z + 0.1608, '+z', 0.011);
@@ -39,6 +40,7 @@ export function stepped(row, M) {
   // Small discoveries on the two lower treads leave the back shelf and its height intact.
   round(C, -0.6, 0.153, 0.235, 0.13, 0.006, 0.11, 0.002);
   stamp(M.print, CELLS.map, -0.6, 0.1562, 0.235, 0.122, 0.102, 'up');
+  box(M.steel, -0.646, 0.157, 0.194, 0.022, 0.0015, 0.012);
   cylinder(M.brass, 0, 0.157, 0.235, 0.041, 0.012, { seg: 16, bevel: 0.002, res: 1 });
   ring(M.navy, 0, 0.1632, 0.235, 0.033, 0.029, 'up', 16);
   const needle = polygon(M.navy, [[-0.007, 0.14], [0.007, 0.14], [0, 0.191]], 0.235, 0.001, 0.0001);
@@ -46,11 +48,14 @@ export function stepped(row, M) {
   for (let i = 0; i < 3; i++) {
     const x = 0.56 + i * 0.035;
     cylinder(M.brass, x, 0.155 + i * 0.002, 0.245, 0.027, 0.006, { seg: 12, bevel: 0, res: 1 });
+    star(C, x, 0.159 + i * 0.002, 0.245, 0.012, 'up');
   }
   ellipsoid(M.sky, -0.61, 0.351, -0.018, 0.041, 0.021, 0.034, 8, 4);
   ellipsoid(C, -0.564, 0.343, -0.012, 0.024, 0.013, 0.023, 8, 4);
   round(C, 0, 0.338, -0.02, 0.11, 0.016, 0.09, 0.003);
   stamp(M.print, CELLS.story, 0, 0.3462, -0.02, 0.1, 0.048, 'up');
+  cylinder(M.clay, 0.028, 0.349, -0.016, 0.0028, 0.09, { axis: 'x', seg: 8, res: 1 });
+  cylinder(C, -0.022, 0.349, -0.016, 0.0025, 0.012, { axis: 'x', seg: 6, res: 1 });
   flatLeaf(M, 0.59, 0.334, -0.02, 0.08);
   // Recessed rear handholds, their end screws, and discreet floor pads.
   for (const x of [-0.57, 0.57]) {
@@ -77,18 +82,33 @@ export function specimen(row, M) {
   for (const x of [-0.645, 0.645]) round(frame, x, 0.602, 0, 0.025, 0.026, 0.44, 0.004);
   for (let i = 0; i < 3; i++) {
     const x = (i - 1) * 0.45;
-    cylinder(ivory, x, 0.745, 0, 0.15, 0.09, { seg: 20, bevel: 0.007, res: 1, uv: 0.35 });
-    // An ivory dish rim, inset specimen illustration, and a little numbered card.
-    ring(M.shade2, x, 0.784, 0, 0.134, 0.128, 'up', 24);
-    ring(ivory, x, 0.788, 0, 0.145, 0.137, 'up', 24);
-    stamp(M.print, CELLS[['leaf', 'shell', 'crystal'][i]], x, 0.7901, 0, 0.194, 0.194, 'up');
+    cylinder(ivory, x, 0.73, 0, 0.15, 0.06, { seg: 20, bevel: 0.004, res: 1, uv: 0.35 });
+    // Real shallow dishes: the three-dimensional specimens sit below the original 0.79 m rim.
+    dishRim(ivory, x, 0.76, 0);
+    ring(M.shade2, x, 0.7603, 0, 0.124, 0.120, 'up', 24);
+    stamp(M.print, CELLS[['leaf', 'shell', 'crystal'][i]], x, 0.7604, 0, 0.17, 0.17, 'up');
     stamp(M.print, CELLS[['leafLabel', 'shellLabel', 'rockLabel'][i]], x, 0.6955, 0.226, 0.20, 0.074, 'up');
     for (const dx of [-0.114, 0.114]) screw(M, x + dx, 0.696, 0.226, 'up', 0.009);
-    // The very thin specimen films fit below the existing rim, preserving the 0.79 m top.
-    if (i === 0) flatLeaf(M, x + 0.018, 0.780, -0.006, 0.085);
-    if (i === 1) ellipsoid(M.peach, x, 0.781, 0, 0.052, 0.007, 0.036, 10, 4);
+    if (i === 0) flatLeaf(M, x + 0.018, 0.765, -0.006, 0.12);
+    if (i === 1) {
+      ellipsoid(M.peach, x, 0.773, 0, 0.056, 0.015, 0.041, 12, 4);
+      for (const dx of [-0.035, -0.018, 0, 0.018, 0.035]) {
+        tube(M.clay, [[x, 0.776, 0.035], [x + dx * 0.7, 0.788, 0], [x + dx, 0.778, -0.030]], 0.0012, 4);
+      }
+    }
+    if (i === 2) {
+      polygon(M.sky, [[x - 0.041, 0.761], [x - 0.004, 0.761], [x - 0.011, 0.785], [x - 0.030, 0.782]], -0.008, 0.033, 0.001);
+      polygon(M.sky, [[x + 0.003, 0.761], [x + 0.041, 0.761], [x + 0.029, 0.782], [x + 0.014, 0.787]], 0.012, 0.030, 0.001);
+      tube(M.ivory, [[x - 0.022, 0.763, 0.009], [x - 0.020, 0.783, 0.009]], 0.001, 4);
+    }
   }
   stamp(M.print, CELLS.observe, 0, 0.651, 0.3007, 0.25, 0.043, '+z');
+  // Fine steel tweezers rest on the clear rear margin of the specimen tabletop.
+  for (const side of [-1, 1]) {
+    const p = box(M.steel, -0.225, 0.696, -0.216 + side * 0.005, 0.114, 0.002, 0.003);
+    transform(p, { rotY: side * 4, about: [-0.278, 0.696, -0.216] });
+  }
+  box(M.steel, -0.278, 0.696, -0.216, 0.012, 0.002, 0.013);
   for (const x of [-0.66, 0.66]) screw(M, x, 0.648, 0.301, '+z', 0.012);
   // Rear care card and a fine rolled edge around the turquoise apron.
   stamp(M.print, CELLS.care, 0.51, 0.652, -0.3008, 0.036, 0.036, '-z');
@@ -109,9 +129,11 @@ export function classDisplay(row, M) {
       box(M.shade0, x + dx, h * 0.49, -0.2603, 0.002, h - 0.11, 0.0008);
     }
     box(M.shade0, x, h - 0.041, 0.2603, 0.46, 0.002, 0.0008);
+    box(M.shade0, x, 0.062, 0.2603, 0.46, 0.0016, 0.0008);
     box(M.shade1, x, h + 0.014, 0.2852, 0.52, 0.0018, 0.0005);
     plaque(M, ['n1', 'n2', 'n3'][i], x, h - 0.16, 0.262, 0.24, 0.09, '+z', ivory);
     for (const dx of [-0.142, 0.142]) screw(M, x + dx, h - 0.16, 0.266, '+z', 0.011);
+    for (const dx of [-0.205, 0.205]) screw(M, x + dx, 0.081, 0.261, '+z', 0.008);
     // Recessed rear lift handle and a small inventory card.
     round(M.shade0, x, h - 0.13, -0.2605, 0.15, 0.035, 0.002, 0.0008);
     round(blue, x, h - 0.124, -0.261, 0.124, 0.01, 0.006, 0.003);
@@ -119,6 +141,11 @@ export function classDisplay(row, M) {
     for (const dx of [-0.18, 0.18]) for (const z of [-0.18, 0.18]) box(M.shade0, x + dx, 0.003, z, 0.055, 0.006, 0.055);
     // Flat project sheets keep the centre plinth at its original height.
     stamp(M.print, CELLS[['map', 'crystal', 'leaf'][i]], x, top + 0.0004, -0.018, 0.25, 0.25, 'up');
+    for (const dx of [-0.105, 0.105]) {
+      // Discreet sheet clips sit along the original ivory cap.
+      box(M.steel, x + dx, top + 0.0008, -0.129, 0.018, 0.001, 0.032);
+      box(M.shade1, x + dx, top + 0.0014, -0.132, 0.009, 0.0005, 0.016);
+    }
     for (const z of [-0.215, 0.215]) screw(M, x + 0.215, top + 0.0005, z, 'up', 0.009);
   }
   // Two modest student projects occupy only the shorter plinths.

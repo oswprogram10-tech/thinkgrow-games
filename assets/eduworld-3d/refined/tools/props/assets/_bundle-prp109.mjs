@@ -1,12 +1,17 @@
-import { soft, hidden, print, screw, book, stack, bookend, basket, finish } from './_bundle-prp109-geometry.mjs';
+import { soft, hidden, woodPanel, desktop, print, screw, book, stack, bookend, basket, finish } from './_bundle-prp109-geometry.mjs';
 import { makeMaterials } from './_bundle-prp109-materials.mjs';
 
 function tray(M, x, y, z, w) {
   soft(M.LEG, x, y, z, w, 0.014, 0.28, 0.004);
   soft(M.LEG, x, y + 0.018, z - 0.134, w, 0.038, 0.012, 0.004);
-  for (const s of [-1, 1]) hidden(M.LEG, x + s * (w / 2 - 0.006), y + 0.04, z, 0.012, 0.08, 0.24);
+  soft(M.LEG, x, y + 0.012, z + 0.134, w, 0.032, 0.012, 0.004);
+  const hangerTop = 0.69;
+  for (const s of [-1, 1]) for (const dz of [-0.105, 0.105]) {
+    hidden(M.LEG, x + s * (w / 2 - 0.006), (y + hangerTop) / 2, z + dz, 0.012, hangerTop - y, 0.018);
+  }
   stack(M, x - 0.015, y + 0.007, z + 0.018, { w: w * 0.76, d: 0.19, count: 1 });
-  print(M, 'label7', x, y - 0.002, z + 0.1402, w * 0.44, 0.026);
+  print(M, 'label7', x, y + 0.012, z + 0.1402, w * 0.44, 0.026);
+  for (const s of [-1, 1]) screw(M, x + s * (w / 2 - 0.025), y + 0.012, z + 0.1402, '+z', 0.003);
 }
 
 function desk(row, M) {
@@ -14,7 +19,7 @@ function desk(row, M) {
   const lx = W / 2 - 0.055, lz = D / 2 - 0.055;
   // Same two-layer top as the original: saturated edge underneath warm ivory laminate.
   soft(M.TRIM, 0, 0.72, 0, W, 0.065, D, 0.012, 0.5);
-  soft(M.IVORY, 0, H - 0.006, 0, W - 0.025, 0.012, D - 0.025, 0.004, 0.5);
+  desktop(M, W, D, H);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = sx * lx, z = sz * lz;
     soft(M.LEG, x, 0.365, z, 0.045, 0.65, 0.045, 0.005);
@@ -43,9 +48,9 @@ function desk(row, M) {
     }
     screw(M, -0.222, 0.563, 0.263, '+z', 0.008);
     hidden(M.LEG, -0.35, 0.143, 0.008, 0.35, 0.018, 0.43);
-    tray(M, 0.225, 0.571, -0.025, 0.42);
+    tray(M, 0.225, 0.571, 0.065, 0.42);
   } else {
-    for (const x of pair ? [-0.36, 0.36] : [0]) tray(M, x, 0.571, -0.02, pair ? 0.43 : 0.47);
+    for (const x of pair ? [-0.36, 0.36] : [0]) tray(M, x, 0.571, 0.065, pair ? 0.43 : 0.47);
   }
   // An inward-facing bag hook and tiny fasteners stay inside the original footprint.
   const hx = lx - 0.05;
@@ -62,13 +67,21 @@ function shelfHardware(M, xs, ys, front, back = null) {
   }
 }
 
+function supportPegs(M, xs, levels, zs) {
+  for (const x of xs) for (const y of levels) for (const z of zs) soft(M.BRASS, x, y - 0.034, z, 0.018, 0.013, 0.024, 0.003);
+}
+
 function lowShelf(row, M) {
   const front = row.d / 2;
-  for (const x of [-0.6, 0.6]) soft(M.WOOD, x, 0.5, 0.00875, 0.055, 1, 0.35, 0.006);
+  for (const x of [-0.6, 0.6]) woodPanel(M, x, 0.5, 0.00875, 0.055, 1, 0.35, 0.006);
   const floors = [0.0825, 0.3858333333333333, 0.6891666666666667];
   for (let i = 0; i < 4; i++) soft(M.IVORY, 0, 0.055 + i * (0.91 / 3), 0.00875, 1.2, 0.055, 0.35, 0.006);
-  soft(M.WOOD, 0, 0.5, -0.16625, 1.2, 1, 0.035, 0.004);
+  woodPanel(M, 0, 0.5, -0.16625, 1.2, 1, 0.035, 0.004);
   shelfHardware(M, [-0.6, 0.6], [0.055, 0.358333333, 0.661666667, 0.965], front + 0.0001);
+  // Rear-facing brads and a small school inventory label on the original wooden back.
+  for (const x of [-0.548, 0.548]) for (const y of [0.065, 0.938]) screw(M, x, y, -0.18385, '-z', 0.0035);
+  print(M, 'label13', 0.34, 0.13, -0.1839, 0.14, 0.04, '-z');
+  supportPegs(M, [-0.563, 0.563], [0.358333333, 0.661666667], [0.11]);
   for (let i = 0; i < 3; i++) print(M, 'label' + (3 + i), -0.23, floors[i] - 0.026, front + 0.0002, 0.18, 0.041);
   const colours = [M.BLUE, M.MINT, M.PEACH, M.YELLOW, M.LILAC, M.SAGE];
   for (let level = 0; level < 3; level++) {
@@ -82,10 +95,11 @@ function lowShelf(row, M) {
 }
 
 function doubleShelf(row, M) {
-  for (const x of [-0.6, 0.6]) soft(M.WOOD, x, 0.9, 0, 0.055, 1.8, 0.6, 0.007);
+  for (const x of [-0.6, 0.6]) woodPanel(M, x, 0.9, 0, 0.055, 1.8, 0.6, 0.007);
   const floors = [0.0825, 0.6525, 1.2225];
   for (let i = 0; i < 4; i++) soft(M.IVORY, 0, 0.055 + i * 0.57, 0, 1.2, 0.055, 0.6, 0.007);
   shelfHardware(M, [-0.6, 0.6], [0.055, 0.625, 1.195, 1.765], 0.3001, -0.3001);
+  supportPegs(M, [-0.563, 0.563], [0.625, 1.195], [-0.2, 0.2]);
   const colours = [M.MINT, M.BLUE, M.YELLOW, M.PEACH, M.LILAC, M.SAGE];
   for (const sign of [-1, 1]) {
     const facing = sign === 1 ? '+z' : '-z';
@@ -104,9 +118,11 @@ function stairShelf(row, M) {
   const front = 0.17875, colours = [M.RED, M.BLUE, M.YELLOW];
   for (let column = 0; column < 3; column++) {
     const x = (column - 1) * 0.42, h = 0.65 + column * 0.32, middle = 0.325 + column * 0.16;
-    for (const sx of [-1, 1]) soft(M.WOOD, x + sx * 0.2, h / 2, 0.00375, 0.035, h, 0.35, 0.004);
+    for (const sx of [-1, 1]) woodPanel(M, x + sx * 0.2, h / 2, 0.00375, 0.035, h, 0.35, 0.004);
     for (const y of [0.035, middle, h - 0.025]) soft(M.IVORY, x, y, 0.00375, 0.4, 0.04, 0.35, 0.005);
-    soft(M.WOOD, x, h / 2, -0.16625, 0.4, h, 0.025, 0.004);
+    woodPanel(M, x, h / 2, -0.16625, 0.4, h, 0.025, 0.004);
+    for (const dx of [-0.158, 0.158]) for (const y of [0.065, h - 0.065]) screw(M, x + dx, y, -0.17885, '-z', 0.0035);
+    if (column === 0) print(M, 'label13', x, 0.13, -0.1789, 0.13, 0.037, '-z');
     const floor = middle + 0.02;
     // The three red, blue and golden original display books keep their positions and ivory fronts.
     soft(colours[column], x, floor + 0.095, 0.00375, 0.1, 0.18, 0.1, 0.004);

@@ -36,6 +36,21 @@ function tie(M, x, y) {
   tube(M.cloth0, [[x + 0.006, y - 0.004, 0.011], [x + 0.015, y - 0.023, 0.011]], 0.002, 4);
 }
 
+function stitches(material, start, end, z, count = 8) {
+  const P = [], N = [], U = [], I = [], dx = end[0] - start[0], dy = end[1] - start[1];
+  const len = Math.hypot(dx, dy), nx = -dy / len * 0.0008, ny = dx / len * 0.0008;
+  for (let i = 0; i < count; i++) {
+    const a = (i + 0.18) / count, b = (i + 0.68) / count, base = P.length / 3;
+    for (const [t, s] of [[a, -1], [b, -1], [b, 1], [a, 1]]) {
+      P.push(start[0] + dx * t + nx * s, start[1] + dy * t + ny * s, z);
+      N.push(0, 0, z > 0 ? 1 : -1); U.push(0.5, 0.5);
+    }
+    I.push(...(z > 0 ? [base, base + 1, base + 2, base, base + 2, base + 3]
+      : [base, base + 2, base + 1, base, base + 3, base + 2]));
+  }
+  mesh(material, P, N, U, I, { decal: true });
+}
+
 export function flags(row, model, M, paper = false) {
   tiedCord(model, M);
   const cs = components(model).slice(1).sort((a, b) => a.min[0] - b.min[0]);
@@ -46,22 +61,33 @@ export function flags(row, model, M, paper = false) {
       round(base, x, (top + bottom) / 2, 0, 0.12, top - bottom, 0.025, 0.003, { uv: 0.18 });
       // A pinched fold at the upper edge and an actual centre crease.
       round(base, x, top - 0.009, 0.001, 0.116, 0.016, 0.027, 0.004);
-      box(M['shade' + colorIndex], x, (top + bottom) / 2 - 0.008, 0.0128, 0.0012, top - bottom - 0.034, 0.0008);
       for (const side of [-1, 1]) {
         stamp(M.print, glyphCell(i), x, (top + bottom) / 2 - 0.006, side * 0.0134, 0.105, 0.168, side > 0 ? '+z' : '-z');
+        box(M['shade' + colorIndex], x + 0.035, (top + bottom) / 2 - 0.006, side * 0.0137, 0.0007, top - bottom - 0.036, 0.0005);
+        box(M['shade' + colorIndex], x, bottom + 0.006, side * 0.0132, 0.103, 0.0012, 0.0005);
+        // Small folded lower corners use the same paper colour on both sides.
+        const dx = side > 0 ? 1 : -1;
+        const outline = [
+          [x + dx * 0.035, bottom + 0.004], [x + dx * 0.055, bottom + 0.004], [x + dx * 0.055, bottom + 0.024],
+        ];
+        if (dx < 0) outline.reverse();
+        polygon(base, outline, side * 0.0138, 0.0012, 0.0003);
       }
     } else {
       // The original has eight upright triangular pennants, in this exact colour order.
       const w = 0.2, tip = 0.003;
-      polygon(cloth, [
+      const pennant = polygon(cloth, [
         [x - w / 2 + 0.003, top], [x - w / 2, top - 0.004],
         [x - tip, bottom + 0.003], [x, bottom], [x + tip, bottom + 0.003],
         [x + w / 2, top - 0.004], [x + w / 2 - 0.003, top],
       ], 0, 0.024, 0.0015);
+      // A pinched centre gives each cloth pennant a soft fold.
+      pennant.positions[pennant.positions.length - 1] += 0.0015;
       round(base, x, top - 0.008, 0, 0.194, 0.014, 0.026, 0.003);
       // Fine cream stitching follows the two sides and the folded top hem.
       for (const z of [-0.0127, 0.0127]) {
-        tube(M.ivory, [[x - 0.083, top - 0.019, z], [x, bottom + 0.027, z], [x + 0.083, top - 0.019, z]], 0.001, 4);
+        stitches(M.ivory, [x - 0.083, top - 0.019], [x, bottom + 0.027], z);
+        stitches(M.ivory, [x, bottom + 0.027], [x + 0.083, top - 0.019], z);
         tube(M.ivory, [[x - 0.083, top - 0.023, z], [x + 0.083, top - 0.023, z]], 0.0008, 4);
         star(M.ivory, x, top - 0.070, z + (z > 0 ? 0.0006 : -0.0006), 0.015);
       }
@@ -111,19 +137,22 @@ export function flowers(row, model, M) {
     leaf(M, x, y - 0.063, 0);
     for (let j = 0; j < 5; j++) {
       const a = j * Math.PI * 2 / 5, px = x + Math.cos(a) * 0.055, pz = Math.sin(a) * 0.055;
-      ellipsoid(M.cloth2, px, y, pz, 0.045, 0.024, 0.044, 8, 4);
+      ellipsoid(M.cloth2, px, y, pz, 0.045, 0.024, 0.044, 10, 4);
       // Short embossed petal seams, in the flower's own pink rather than a new hue.
       tube(M.shade2, [
         [x + Math.cos(a) * 0.039, y + 0.0235, Math.sin(a) * 0.039],
         [x + Math.cos(a) * 0.067, y + 0.0235, Math.sin(a) * 0.067],
       ], 0.0009, 4);
     }
-    ellipsoid(M.source3, x, y + 0.016, 0, 0.031, 0.025, 0.031, 10, 4);
+    ellipsoid(M.source3, x, y + 0.016, 0, 0.031, 0.025, 0.031, 12, 4);
     ring(M.shade3, x, y + 0.039, 0, 0.015, 0.013, 'up', 12);
     for (let j = 0; j < 5; j++) {
       const a = j * Math.PI * 2 / 5;
       dot(M.shade3, x + 0.009 * Math.cos(a), y + 0.040, 0.009 * Math.sin(a), 0.0016);
     }
+    // Two tiny pink thread passes hold the orange centre to the fabric petals.
+    tube(M.cloth2, [[x - 0.006, y + 0.0405, -0.002], [x + 0.006, y + 0.0405, 0.002]], 0.0007, 4);
+    tube(M.cloth2, [[x - 0.002, y + 0.0405, 0.006], [x + 0.002, y + 0.0405, -0.006]], 0.0007, 4);
     tie(M, x, y - 0.019);
   }
 }

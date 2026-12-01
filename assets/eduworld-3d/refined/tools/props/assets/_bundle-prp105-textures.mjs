@@ -100,6 +100,7 @@ export async function materialsFor(model) {
   ids.sky = add('Paper specimen detail', linear(P.sky));
   ids.navy = add('Printed ink', linear(P.navy));
   ids.peach = add('Shell specimen', linear(P.peach));
+  ids.clay = add('Fine shell ribs', linear(P.clay));
   ids.print = materials.length; materials.push({ name: 'Shared Korean labels and collection cards', texture: 3 });
   return { materials, textures, ids };
 }
