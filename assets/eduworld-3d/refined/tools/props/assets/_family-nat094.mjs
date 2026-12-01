@@ -47,24 +47,25 @@ function stoneTextures() {
   return sharedTextures ??= Promise.all([
     texture(128, (u, v) => {
       const cloud = fbm(u, v, 4, 941, 3), grain = noise(u, v, 64, 942);
-      let c = [132, 126, 114].map(v => v * (0.92 + cloud * 0.10));
-      if (grain > 0.77) c = mix(c, [83, 84, 78], (grain - 0.77) * 1.9);
-      if (grain < 0.19) c = mix(c, [163, 146, 121], (0.19 - grain) * 1.4);
+      const grainBase = mix(PALETTE.steel, PALETTE.sand, 0.40);
+      let c = mul(grainBase, 0.98 + cloud * 0.05);
+      if (grain > 0.82) c = mix(c, PALETTE.warmGrey, (grain - 0.82) * 0.78);
+      if (grain < 0.18) c = mix(c, PALETTE.clay, (0.18 - grain) * 0.37);
       const quartz = noise(u, v, 32, 943);
-      if (quartz > 0.79) c = mix(c, [202, 192, 171], 0.28);
+      if (quartz > 0.79) c = mix(c, PALETTE.ivory, 0.23);
       return c;
     }, { quality: 87 }),
     texture(128, (u, v) => {
       const warp = (noise(u, v, 4, 944) - 0.5) * 0.04;
       const stratum = Math.sin((v + warp) * TAU * 10);
       const seam = Math.pow(0.5 + 0.5 * stratum, 13);
-      return [145, 132, 111].map(c => c * (0.94 - seam * 0.18 + (fbm(u, v, 8, 945, 2) - 0.5) * 0.05));
+      return mul(mix(PALETTE.sand, PALETTE.warmGrey, 0.13), 0.95 - seam * 0.15 + (fbm(u, v, 8, 945, 2) - 0.5) * 0.04);
     }, { quality: 87 }),
     texture(128, (u, v) => {
       const patches = fbm(u, v, 5, 946, 3), tips = noise(u, v, 64, 947);
       // Saturated natural moss from shaded sage and butter; never pale mint.
-      const green = [82, 108, 52];
-      return mix(mul(green, 0.84 + patches * 0.24), [159, 132, 54], tips > 0.80 ? 0.12 : 0);
+      const green = PALETTE.sage.map((v, i) => v * [0.72, 0.79, 0.51][i]);
+      return mix(mul(green, 0.84 + patches * 0.20), PALETTE.butter, tips > 0.82 ? 0.13 : 0);
     }, { quality: 87 }),
   ]);
 }
@@ -225,7 +226,7 @@ export default async function make(row) {
     mix(PALETTE.charcoal, PALETTE.steel, 0.25),
     mul(mix(PALETTE.sand, PALETTE.clay, 0.21), 0.95),
     mul(mix(PALETTE.cream, PALETTE.butter, 0.20), 0.88),
-    mul(mix(PALETTE.steel, PALETTE.navy, 0.34), 0.85),
+    mul(mix(PALETTE.steel, PALETTE.sky, 0.62), 0.95),
     mix(PALETTE.charcoal, PALETTE.warmGrey, 0.31),
     mul(mix(PALETTE.steel, PALETTE.sage, 0.36), 0.74),
     mul(mix(PALETTE.sand, PALETTE.warmGrey, 0.35), 0.88),
@@ -236,13 +237,14 @@ export default async function make(row) {
   ][kind];
   const tint = (color, amount = 1) => [...color.map(v => clamp(v / 255 * amount)), 1];
   const materials = [
-    { name: `${row.name} · mineral grain`, texture: 0, color: tint(base) },
-    { name: 'Sedimentary laminae', texture: 1, color: tint(base, 0.95) },
-    { name: 'Worn mineral edge', texture: 0, color: tint(mix(base, PALETTE.sand, 0.22), 1.08) },
+      { name: `${row.name} · mineral grain`, texture: 0, color: tint(base, kind === 3 ? 1.26 : 1.10) },
+      { name: 'Sedimentary laminae', texture: 1, color: tint(base, 1.04) },
+      { name: 'Worn mineral edge', texture: 0, color: tint(mix(base, PALETTE.sand, 0.22), 1.14) },
     { name: 'Soft mineral fissure', texture: 0, color: tint(base, 0.60) },
     { name: 'Opaque quartz', texture: 0, color: tint(PALETTE.ivory, 0.96) },
-    { name: 'Living olive moss', texture: 2, color: tint(PALETTE.sage, 0.72) },
-    { name: 'Moss cushion tips', texture: 2, color: tint(PALETTE.butter, 0.80) },
+    { name: 'Living olive moss', texture: 2, color: tint(PALETTE.sage, 0.98) },
+    { name: 'Moss cushion tips', texture: 2, color: tint(PALETTE.sage, 0.97) },
+    { name: 'Milky quartz vein · opaque', color: tint(PALETTE.ivory, 0.93) },
   ];
   const options = { w: row.w, d: row.d, h: row.h, seed };
 
@@ -299,22 +301,22 @@ export default async function make(row) {
     const s = rock({ ...options, profile: kind === 2 ? BLOCK : DOME,
       segments: kind === 12 ? 16 : kind === 2 ? 12 : river ? 20 : kind === 8 ? 14 : 12,
       rough: river ? 0.025 : kind === 2 ? 0.065 : 0.065,
-      facet: river ? 0.025 : kind === 2 ? 0.43 : kind === 8 ? 0.22 : 0.38,
+      facet: river ? 0.025 : kind === 2 ? 0.72 : kind === 8 ? 0.55 : 0.66,
       polygon: kind === 2 ? 5 : 0, lean: river ? 0.11 : -0.045,
-      pits, materialAt: kind === 9 ? (t, a) => t > 0.49 + Math.sin(a * 3 + 0.7) * 0.11 + Math.sin(a * 5) * 0.06 ? 5 : 0 : null,
+      pits,
     });
     if (kind === 8) {
       const path = Array.from({ length: 24 }, (_, i) => {
         const t = 0.16 + i / 23 * 0.79;
         return [t, 0.66 + 0.44 * (t - 0.5) + 0.035 * Math.sin(i * 0.9)];
       });
-      ribbon(s, path, 0.055, 2, 0.0025);
-      ribbon(s, path, 0.035, 4, 0.0040);
-      ribbon(s, [[0.52, 0.67], [0.58, 0.79], [0.65, 0.94], [0.73, 1.10]], 0.013, 4, 0.003);
-      ribbon(s, Array.from({ length: 18 }, (_, i) => [0.20 + i / 17 * 0.65, 3.8 + i * 0.018]), 0.024, 4);
+      ribbon(s, path, 0.072, 2, 0.0025);
+      ribbon(s, path, 0.046, 7, 0.0040);
+      ribbon(s, [[0.52, 0.67], [0.58, 0.79], [0.65, 0.94], [0.73, 1.10]], 0.018, 7, 0.003);
+      ribbon(s, Array.from({ length: 18 }, (_, i) => [0.20 + i / 17 * 0.65, 3.8 + i * 0.018]), 0.030, 7);
     } else if (kind === 9) {
-      for (let i = 0; i < 21; i++) patch(s, 0.48 + rand() * 0.38, rand() * TAU,
-        0.018 + rand() * 0.016, 0.045 + rand() * 0.035, 6, rand() * TAU, 8);
+      for (let i = 0; i < 18; i++) patch(s, 0.48 + rand() * 0.39, rand() * TAU,
+        0.055 + rand() * 0.030, 0.14 + rand() * 0.075, i % 3 === 0 ? 6 : 5, rand() * TAU, 10);
     } else if (kind === 12) {
       for (const pit of pits) patch(s, pit.t, pit.a, pit.rt * 0.30, pit.ra * 0.38, 3, rand() * TAU);
       for (let i = 0; i < 9; i++) patch(s, 0.26 + rand() * 0.51, rand() * TAU, 0.010, 0.024, 2, rand() * TAU, 7);

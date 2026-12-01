@@ -6,7 +6,6 @@ const TAU = Math.PI * 2;
 const BARK = 0, BARK_LIGHT = 1, CUT = 2, INSIDE = 3, MOSS = 4, LEAF = 5, STEM = 6, KNOT = 7;
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
 const mul = (a, t) => a.map(v => v * t);
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const add = (a, b) => a.map((v, i) => v + b[i]);
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

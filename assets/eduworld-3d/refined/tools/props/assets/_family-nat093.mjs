@@ -166,10 +166,11 @@ export default async function make(row) {
     { name: 'Fresh warm split wood', texture: 1, color: [1.04, 1.01, .92, 1] },
     { name: 'Soft end grain', texture: 1, color: [1, 1, 1, 1] },
     { name: 'Deep hollow heartwood', color: rgba(mix(WOODS.walnut.base, PALETTE.clay, .17), [.68, .63, .58]) },
-    { name: 'Fresh green moss', color: rgba(PALETTE.sage, [.63, 1.18, .42]) },
+    { name: 'Fresh green moss', color: rgba(PALETTE.sage, [.58, .80, .48]) },
     { name: 'Sun-warmed exposed wood', texture: 2, color: [1.05, 1.03, .98, 1] },
     { name: 'Dark bark knot', color: rgba(WOODS.walnut.base, [.80, .63, .48]) },
     { name: 'Knot edge', color: rgba(PALETTE.clay, [.98, .80, .62]) },
+    { name: 'Moss shadow', color: rgba(PALETTE.sage, [.42, .62, .34]) },
   ];
   const mainRadius = idx === 11 ? .365 : idx === 5 ? .425 : .44;
   const baseY = idx === 11 ? .49 : .49;
@@ -226,7 +227,7 @@ export default async function make(row) {
     for (let i = 0; i < 12; i++) {
       const t = .08 + i * .076, { point, radius, fr } = interpolate(host.path, host.radii, t), a = -.95 + rng() * 1.9;
       const radial = add(mul(fr.u, Math.cos(a)), mul(fr.v, Math.sin(a))), c = add(point, mul(radial, radius * .91));
-      ellipsoid(i % 4 === 0 ? 4 : 4, c, [.065 + rng() * .025, .035 + rng() * .02, .048 + rng() * .02], rng() * TAU, 7, 3);
+      ellipsoid(i % 3 === 0 ? 8 : 4, c, [.065 + rng() * .025, .035 + rng() * .02, .048 + rng() * .02], rng() * TAU, 7, 3);
     }
     barkPatch(host, .12, .42, -.15, .8, 4, 5, 3); barkPatch(host, .55, .85, .28, .75, 4, 5, 3);
   } else if (idx === 10) {

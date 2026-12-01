@@ -11,23 +11,25 @@ const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = a => mul(a, 1 / (Math.hypot(...a) || 1));
 const rgb = a => [...a.map(v => v / 255), 1];
+// Headroom lives in the textures so every glTF baseColorFactor remains in [0, 1].
+const tint = a => [...a.map(v => v / 1.25), 1];
 
 const SPECIES = {
-  taxus: { key: 'taxus-cuspidata', tiers: 5, spokes: 4, low: 0.27, high: 0.84,
-    radius: 0.34, pad: [0.143, 0.065, 0.108], leaf: [0.047, 0.0065], pairs: 3,
-    hue: [0.69, 0.88, 1.06], bark: [1.1, 0.91, 0.91], lean: 0.012, fruit: 'aril' },
+  taxus: { key: 'taxus-cuspidata', tiers: 5, spokes: 4, low: 0.23, high: 0.84,
+    radius: 0.30, pad: [0.169, 0.067, 0.119], leaf: [0.047, 0.0065], pairs: 3,
+    hue: [0.76, 0.80, 1.20], bark: [1.1, 0.91, 0.91], lean: 0.012, taper: 0.66, padTaper: 0.38, fruit: 'aril' },
   nana: { key: 'taxus-cuspidata-var-nana', tiers: 3, spokes: 5, low: 0.27, high: 0.75,
     radius: 0.36, pad: [0.171, 0.101, 0.125], leaf: [0.048, 0.0075], pairs: 3,
-    hue: [0.76, 1.01, 0.91], bark: [1.12, 0.94, 0.88], lean: 0.018, fruit: 'aril' },
-  torreya: { key: 'torreya-nucifera', tiers: 5, spokes: 4, low: 0.28, high: 0.84,
-    radius: 0.33, pad: [0.142, 0.075, 0.111], leaf: [0.064, 0.0078], pairs: 3,
-    hue: [1.05, 1.06, 0.81], bark: [1.04, 1.02, 0.93], lean: 0.018, fruit: 'nut' },
-  cephalotaxus: { key: 'cephalotaxus-harringtonia', tiers: 4, spokes: 5, low: 0.24, high: 0.8,
-    radius: 0.33, pad: [0.159, 0.093, 0.117], leaf: [0.075, 0.0105], pairs: 3,
-    hue: [0.78, 0.99, 1.05], bark: [0.95, 0.98, 0.96], lean: 0.021, fruit: 'olive' },
-  podocarpus: { key: 'podocarpus-macrophyllus', tiers: 5, spokes: 3, low: 0.29, high: 0.84,
-    radius: 0.33, pad: [0.159, 0.071, 0.119], leaf: [0.092, 0.018], pairs: 3,
-    hue: [0.94, 0.94, 0.78], bark: [1.01, 0.96, 0.91], lean: 0.045, fruit: 'podo' },
+    hue: [0.99, 1.02, 1.20], bark: [1.12, 0.94, 0.88], lean: 0.018, taper: 0.53, padTaper: 0.34, fruit: 'aril' },
+  torreya: { key: 'torreya-nucifera', tiers: 6, spokes: 3, low: 0.23, high: 0.85,
+    radius: 0.29, pad: [0.162, 0.065, 0.121], leaf: [0.064, 0.0078], pairs: 3,
+    hue: [1.15, 1.00, 1.05], bark: [1.04, 1.02, 0.93], lean: 0.018, taper: 0.48, padTaper: 0.28, fruit: 'nut' },
+  cephalotaxus: { key: 'cephalotaxus-harringtonia', tiers: 4, spokes: 5, low: 0.20, high: 0.8,
+    radius: 0.30, pad: [0.171, 0.093, 0.126], leaf: [0.075, 0.0105], pairs: 3,
+    hue: [0.83, 0.94, 1.24], bark: [0.95, 0.98, 0.96], lean: 0.021, taper: 0.42, padTaper: 0.23, fruit: 'olive' },
+  podocarpus: { key: 'podocarpus-macrophyllus', tiers: 5, spokes: 3, low: 0.24, high: 0.84,
+    radius: 0.285, pad: [0.185, 0.077, 0.136], leaf: [0.092, 0.018], pairs: 2,
+    hue: [0.90, 0.82, 1.08], bark: [1.01, 0.96, 0.91], lean: 0.045, taper: 0.40, padTaper: 0.27, fruit: 'podo' },
 };
 
 function seeded(text) {
@@ -136,11 +138,13 @@ function leaf(material, base, direction, length, width, roll = 0) {
 let sharedTextures;
 function getTextures() {
   sharedTextures ??= (async () => {
-    const green = PALETTE.sage.map((v, k) => v * [0.45, 0.66, 0.32][k]);
+    const green = PALETTE.sage.map((v, k) => v * [0.45, 0.66, 0.32][k] * 1.25);
     const canopy = await texture(128, (u, v) => {
-      const row = Math.floor(v * 12), fu = (u * 14 + row * 0.51) % 1, fv = (v * 12) % 1;
-      const needle = Math.abs(fu - 0.5 + (fv - 0.5) * 0.50) < 0.055 && fv > 0.14 && fv < 0.86;
-      const shade = 1 + (fbm(u, v, 7, 981) - 0.5) * 0.12 + (needle ? 0.075 : 0);
+      const row = Math.floor(v * 6), fu = (u * 8 + row * 0.51) % 1, fv = (v * 6) % 1;
+      const q = Math.abs(fu - 0.5) / 0.37;
+      const needle = q < 1 && [0.18, 0.40, 0.62].some(t => Math.abs(fv - t - q * 0.18) < 0.031);
+      const twig = Math.abs(fu - 0.5) < 0.022 && fv > 0.10 && fv < 0.88;
+      const shade = 1 + (fbm(u, v, 7, 981) - 0.5) * 0.10 + (needle ? 0.115 : 0) - (twig ? 0.09 : 0);
       return green.map(c => c * shade);
     }, { png: true });
     const needles = await texture(128, (u, v) => {
@@ -154,7 +158,7 @@ function getTextures() {
       const groove = Math.pow(0.5 + Math.sin((u + wobble) * TAU * 11) * 0.5, 12);
       const flake = noise(u, v * 0.35, 24, 989) > 0.72 ? -0.035 : 0;
       const shade = 1.12 - groove * 0.19 + flake + (fbm(u, v, 8, 986) - 0.5) * 0.07;
-      return WOODS.walnut.base.map(c => c * shade);
+      return WOODS.walnut.base.map(c => c * shade * 1.25);
     }, { png: true });
     return [canopy, needles, bark];
   })();
@@ -209,7 +213,7 @@ export default async function make(row) {
     const t = tier / Math.max(1, s.tiers - 1);
     const count = s.spokes + (grown ? 1 : 0) - (tier === s.tiers - 1 ? 1 : 0);
     const y = s.low + (s.high - s.low) * t;
-    const spread = s.radius * (1 - t * 0.69) * (grown ? 1.07 : 1);
+    const spread = s.radius * (1 - t * s.taper) * (grown ? 1.07 : 1);
     for (let j = 0; j < count; j++) {
       const a = phase + tier * (key === 'cephalotaxus' ? 1.64 : 2.37) + TAU * j / count + vary(-0.22, 0.22);
       const outward = [Math.cos(a), 0, Math.sin(a)], sideways = [-Math.sin(a), 0, Math.cos(a)];
@@ -219,34 +223,41 @@ export default async function make(row) {
       const start = trunk(y - (key === 'nana' ? 0.15 : 0.11));
       const elbow = add(mix(start, end, 0.53), [0, -0.025, 0]);
       branch(BARK, [start, elbow, add(end, mul(outward, 0.06))], [0.011 * (1 - t * 0.45), 0.0065, 0.002], 6);
-      const size = (1 - t * 0.43) * vary(0.89, 1.12);
+      const size = (1 - t * s.padTaper) * vary(0.89, 1.12);
       const pad = s.pad.map(v => v * size);
-      cushion((j + tier) % 4 === 0 ? GROWTH : FOLIAGE, add(end, [0, 0.018, 0]), pad, a, random() * TAU);
+      cushion((j + tier) % 4 === 0 ? GROWTH : FOLIAGE, add(end, [0, 0.018, 0]), pad, a, random() * TAU,
+        { segments: 10, scallop: 0.09 });
       const side = (j + tier) % 2 ? 1 : -1;
       const companion = add(add(end, mul(sideways, pad[2] * 0.70 * side)), mul(outward, -pad[0] * 0.32));
       companion[1] += pad[1] * 0.18;
       cushion((j + 2 * tier) % 5 === 0 ? GROWTH : FOLIAGE, companion,
-        [pad[0] * 0.76, pad[1] * 0.84, pad[2] * 0.88], a + side * 0.42, random() * TAU);
+        [pad[0] * 0.76, pad[1] * 0.84, pad[2] * 0.88], a + side * 0.42, random() * TAU,
+        { rings: 4, scallop: 0.09 });
       branch(BARK, [elbow, add(companion, [0, -pad[1] * 0.34, 0])], [0.005, 0.002], 5);
       if (j % 2 === 0 && tier < s.tiers - 1) {
         const inside = mix(elbow, end, 0.43); inside[1] += 0.016;
-        cushion(SHADOW, inside, [pad[0] * 0.63, pad[1] * 0.74, pad[2] * 0.70], a, random() * TAU);
+        cushion(SHADOW, inside, [pad[0] * 0.76, pad[1] * 0.86, pad[2] * 0.83], a, random() * TAU,
+          { segments: 7, rings: 4 });
       }
       sprays.push({ end, outward, sideways, pad, tier, j, a });
     }
+    // A leafy interior joins the outer pads into a real crown rather than a bare rack.
+    const interior = add(trunk(y + 0.025), [Math.cos(phase + tier) * 0.032, 0, Math.sin(phase + tier) * 0.032]);
+    cushion(FOLIAGE, interior, [0.125 * (1 - t * 0.5), s.pad[1] * 1.17, 0.123 * (1 - t * 0.5)],
+      phase + tier, random() * TAU, { segments: 8, rings: 4, scallop: 0.11 });
   }
 
   // Paired flat needles for yews/torreyas; longer drooping combs for plum-yews;
   // wider, individually splayed strap leaves for Podocarpus.
   for (const spray of sprays) {
     const { end, outward, sideways, pad, tier, j, a } = spray;
-    for (const side of [-1, 1]) {
+    for (const side of key === 'podocarpus' ? [-1, 1] : [(j + tier) % 2 ? 1 : -1]) {
       const origin = add(add(end, mul(sideways, pad[2] * 0.62 * side)), mul(outward, pad[0] * 0.15));
       origin[1] += pad[1] * 0.52;
       const tip = add(origin, mul(outward, s.leaf[0] * 1.7));
       branch(BARK, [origin, tip], [0.0016, 0.0006], 4);
       for (let pair = 0; pair < s.pairs; pair++) {
-        const at = mix(origin, tip, 0.18 + pair * 0.27);
+        const at = mix(origin, tip, 0.18 + pair * (s.pairs === 2 ? 0.48 : 0.27));
         for (const sign of [-1, 1]) {
           const dir = add(mul(outward, key === 'podocarpus' ? 0.76 : 0.46), mul(sideways, sign * 0.90));
           dir[1] = key === 'cephalotaxus' ? -0.29 : key === 'podocarpus' ? vary(-0.08, 0.45) : 0.14;
@@ -256,7 +267,8 @@ export default async function make(row) {
       }
     }
     if ((j + tier * 2) % 7 === 1 && tier < s.tiers - 1) {
-      const at = add(end, [Math.cos(a) * pad[0] * 0.2, -pad[1] * 0.45, Math.sin(a) * pad[0] * 0.2]);
+      const at = add(end, [Math.cos(a) * pad[0] * 0.77, -pad[1] * 0.60, Math.sin(a) * pad[0] * 0.77]);
+      branch(BARK, [add(at, [0, 0.033, 0]), at], [0.0012, 0.0008], 4);
       if (s.fruit === 'aril') {
         cushion(FRUIT, at, [0.0105, 0.012, 0.0105], 0, 0, { segments: 6, rings: 3, scallop: 0 });
         cushion(SEED, add(at, [0.001, 0.010, 0.003]), [0.0044, 0.0032, 0.0044], 0, 0, { segments: 5, rings: 3, scallop: 0 });
@@ -267,8 +279,10 @@ export default async function make(row) {
       }
     }
   }
-  const top = trunk(0.948);
-  cushion(FOLIAGE, top, [0.070, 0.052, 0.065], phase, 0.4);
+  const top = trunk(0.925);
+  cushion(FOLIAGE, top, [0.087, 0.049, 0.075], phase, 0.4, { scallop: 0.11 });
+  cushion(GROWTH, add(top, [0.029, 0.028, -0.009]), [0.049, 0.036, 0.043], phase + 0.6, 1.2,
+    { segments: 7, rings: 4, scallop: 0.09 });
   for (let j = 0; j < 5; j++) {
     const a = phase + TAU * j / 5;
     leaf(TIP, add(top, [0, 0.025, 0]), [Math.cos(a), 0.66, Math.sin(a)], s.leaf[0] * 0.92, s.leaf[1]);
@@ -281,12 +295,12 @@ export default async function make(row) {
     ? PALETTE.clay.map((v, k) => v * [0.82, 0.40, 0.39][k]) : nut;
   return {
     materials: [
-      { name: `${s.key} / grooved warm bark`, texture: 2, color: [...s.bark, 1] },
-      { name: `${s.key} / evergreen needles`, texture: 0, color: [...s.hue, 1] },
-      { name: `${s.key} / inner foliage`, texture: 0, color: [...s.hue.map(v => v * 0.87), 1] },
-      { name: `${s.key} / young foliage`, texture: 0, color: [...s.hue.map((v, k) => v * [1.05, 1.07, 0.96][k]), 1] },
-      { name: `${s.key} / solid midrib leaves`, texture: 1, color: [...s.hue, 1] },
-      { name: `${s.key} / fresh shoot tips`, texture: 1, color: [...s.hue.map((v, k) => v * [1.08, 1.10, 0.97][k]), 1] },
+      { name: `${s.key} / grooved warm bark`, texture: 2, color: tint(s.bark) },
+      { name: `${s.key} / evergreen needles`, texture: 0, color: tint(s.hue) },
+      { name: `${s.key} / inner foliage`, texture: 0, color: tint(s.hue.map(v => v * 0.87)) },
+      { name: `${s.key} / young foliage`, texture: 0, color: tint(s.hue.map((v, k) => v * [1.05, 1.07, 0.96][k])) },
+      { name: `${s.key} / solid midrib leaves`, texture: 1, color: tint(s.hue) },
+      { name: `${s.key} / fresh shoot tips`, texture: 1, color: tint(s.hue.map((v, k) => v * [1.08, 1.10, 0.97][k])) },
       { name: `${s.key} / small seasonal fruit`, color: rgb(fruitColor) },
       { name: `${s.key} / seed`, color: rgb(s.fruit === 'podo' ? nut : WOODS.walnut.base.map(v => v * 0.45)) },
     ],
