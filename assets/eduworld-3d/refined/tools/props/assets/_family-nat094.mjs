@@ -297,12 +297,12 @@ export default async function make(row) {
       { t: 0.50, a: 3.80, rt: 0.14, ra: 0.20, depth: 0.10 },
       { t: 0.32, a: 4.70, rt: 0.10, ra: 0.17, depth: 0.075 },
     ] : [];
-    const mossSpots = kind === 9 ? Array.from({ length: 17 }, () => ({
-      t: 0.32 + rand() * 0.56, a: rand() * TAU, rt: 0.055 + rand() * 0.028, ra: 0.14 + rand() * 0.075,
+    const mossSpots = kind === 9 ? Array.from({ length: 24 }, () => ({
+      t: 0.32 + rand() * 0.56, a: rand() * TAU, rt: 0.06 + rand() * 0.025, ra: 0.30 + rand() * 0.12,
     })) : [];
     const river = kind === 7;
     const s = rock({ ...options, profile: kind === 2 ? BLOCK : DOME,
-      segments: kind === 12 ? 16 : kind === 2 ? 12 : kind === 9 ? 24 : river ? 20 : kind === 8 ? 14 : 12,
+      segments: kind === 12 ? 16 : kind === 2 ? 12 : kind === 9 ? 28 : river ? 20 : kind === 8 ? 14 : 12,
       rough: river ? 0.025 : kind === 2 ? 0.065 : 0.065,
       facet: river ? 0.025 : kind === 2 ? 0.72 : kind === 8 ? 0.55 : 0.66,
       polygon: kind === 2 ? 5 : 0, lean: river ? 0.11 : -0.045,
