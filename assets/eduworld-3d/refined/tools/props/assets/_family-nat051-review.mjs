@@ -26,7 +26,7 @@ if(mode==='build') {
     args.push(`${r.name} 원본@${dist}@${look}=${join(viewer,'orig-bld',r.short+'.glb')}`);
     args.push(`${r.name} 개선@${dist}@${look}=${join(refined,basename(r.path))}`);
   }
-  exec(args,viewer,{...process.env,VIEWS:'["앞"]'});
+  exec(args,viewer,{...process.env,VIEWS:'[["앞",0.55]]'});
 } else if(mode==='check') {
   const results=[];
   for(const r of rows) {
@@ -55,5 +55,5 @@ if(mode==='build') {
     results.push({name:r.name,kb:+kb.toFixed(2),points,size:`${size[0].toFixed(4)} x ${size[2].toFixed(4)} x ${size[1].toFixed(4)}`});
   }
   console.table(results);
-  console.log(JSON.stringify({models:results.length,kb:[Math.min(...results.map(x=>x.kb)),Math.max(...results.map(x=>x.kb))],points:[Math.min(...results.map(x=>x.points)),Math.max(...results.map(x=>x.points))],exactBounds:true,opaque:true,textures:2}));
+  console.log(JSON.stringify({models:results.length,kb:[Math.min(...results.map(x=>x.kb)),Math.max(...results.map(x=>x.kb))],points:[Math.min(...results.map(x=>x.points)),Math.max(...results.map(x=>x.points))],exactBounds:true,opaque:true,textures:3}));
 } else throw new Error('Unknown mode '+mode);

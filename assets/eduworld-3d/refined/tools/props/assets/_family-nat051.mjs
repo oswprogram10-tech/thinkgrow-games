@@ -1,5 +1,5 @@
 // Wetland herbs: twelve species, each with a compact and a spreading colony.
-// Opaque, closed leaf/petal meshes; shared 128 px vein and pollen textures.
+// Opaque leaf/petal solids; three shared 128 px vein, petal and pollen textures.
 import { allParts, texture } from '../../kit.mjs';
 import { PALETTE } from '../../style.mjs';
 
@@ -27,7 +27,7 @@ const SPECIES = [
   { key:'sagittaria-aginashi', ko:'보풀', shape:'arrow', length:.33, width:.16, green:[.53,.79,.35], elevation:1.02, bloom:'whorl', angle:2.7 },
   { key:'sagittaria-latifolia', ko:'브로드리프애로헤드', shape:'arrow', length:.28, width:.33, green:[.43,.70,.32], elevation:.66, bloom:'whorl', angle:1.9 },
   { key:'sagittaria-lancifolia', ko:'란스리프애로헤드', shape:'lance', length:.47, width:.145, green:[.49,.75,.41], elevation:.85, bloom:'whorl', angle:3.7 },
-  { key:'sagittaria-subulata', ko:'실잎사기타리아', shape:'ribbon', length:.84, width:.049, green:[.51,.76,.34], elevation:1.0, bloom:'none', angle:2.3 },
+  { key:'sagittaria-subulata', ko:'실잎사기타리아', shape:'ribbon', length:.75, width:.081, green:[.51,.76,.34], elevation:1.0, bloom:'none', angle:2.3 },
   { key:'orontium-aquaticum', ko:'황금곤봉', shape:'oval', length:.40, width:.18, green:[.37,.65,.40], elevation:.48, bloom:'club', angle:4.1 },
   { key:'calla-palustris', ko:'칼라팔루스트리스', shape:'heart', length:.30, width:.29, green:[.44,.73,.35], elevation:.47, bloom:'spathe', angle:5.2 },
   { key:'lysichiton-camtschatcensis', ko:'물파초', shape:'oval', length:.46, width:.27, green:[.55,.78,.33], elevation:.73, bloom:'spathe', angle:3.2 },
@@ -41,7 +41,16 @@ function mesh(material, positions, uvs, indices) {
     const n = cross(sub(p[1],p[0]),sub(p[2],p[0]));
     for (const j of ids) for(let k=0;k<3;k++) normals[j*3+k] += n[k];
   }
-  for(let i=0;i<normals.length;i+=3) normals.splice(i,3,...unit(normals.slice(i,i+3)));
+  for(let i=0;i<normals.length;i+=3) {
+    let n=normals.slice(i,i+3);
+    if(Math.hypot(...n)<1e-12) {
+      for(let d=3;d<normals.length;d+=3) {
+        const near=[i-d,i+d].find(j=>j>=0&&j<normals.length&&Math.hypot(...normals.slice(j,j+3))>1e-12);
+        if(near!==undefined) { n=normals.slice(near,near+3);break; }
+      }
+    }
+    normals.splice(i,3,...unit(n));
+  }
   const part = { material, positions, normals, uvs, indices };
   bounds(part); allParts().push(part); return part;
 }
@@ -77,6 +86,10 @@ function blade(mat, base, length, width, angle, elevation, shape='oval', bend=.0
   for(let s=0;s<2;s++) for(let r=0;r<rows.length-1;r++) for(let c=0;c<2;c++) {
     const a=s*n+r*3+c,b=a+1,d=a+3,e=d+1, face=mul(f.normal,s===0?1:-1);
     triangle(I,P,a,b,e,face); triangle(I,P,a,e,d,face);
+  }
+  for(let r=0;r<rows.length-1;r++) for(const c of [0,2]) {
+    const a=r*3+c,b=a+3,face=mul(f.right,c===0?-1:1);
+    triangle(I,P,a,b,b+n,face);triangle(I,P,a,b+n,a+n,face);
   }
   return mesh(mat,P,U,I);
 }
@@ -142,6 +155,11 @@ function flower(center, size, angle, petalMat=3) {
       P.push(...at(center,f,0,size*.58,size*.25+side*.002));U.push(.5,.5);
     }
     for(let s=0;s<2;s++) for(let j=0;j<n;j++) triangle(I,P,s*(n+1)+n,s*(n+1)+j,s*(n+1)+(j+1)%n,mul(f.normal,s===0?1:-1));
+    for(let j=0;j<n;j++) {
+      const a=j,b=(j+1)%n,c=b+n+1,d=a+n+1;
+      const face=sub(mix(P.slice(a*3,a*3+3),P.slice(b*3,b*3+3),.5),at(center,f,0,size*.59,size*.2));
+      triangle(I,P,a,b,c,face);triangle(I,P,a,c,d,face);
+    }
     mesh(petalMat,P,U,I);
   }
   pebble(4,add(center,[0,size*.22,0]),size*.28,size*.22,size*.28,5);
@@ -160,6 +178,12 @@ async function textures() {
     texture(128,(u,v)=>{
       const dotty=Math.pow(Math.max(0,Math.sin(u*TAU*19)*Math.sin(v*TAU*23)),12);
       return mix(PALETTE.white,PALETTE.butter,.035+.045*dotty).map(c=>c*(.97+.03*Math.sin(Math.PI*v)));
+    }),
+    texture(128,(u,v)=>{
+      const row=Math.floor(v*15),x=((u*11+(row%2)*.5)%1)-.5,y=((v*15)%1)-.5;
+      const r=Math.hypot(x,y),edge=Math.min(1,Math.max(0,(r-.24)*3));
+      const c=mix(PALETTE.butter,PALETTE.brass,edge*.7);
+      return scaled(c,[1,.94,.64]).map(t=>t*(.97+.035*Math.cos((x+y)*5)));
     }),
   ]);
   return sharedTextures;
@@ -185,7 +209,7 @@ export default async function make(row) {
   const start=allParts().length, shoots=[],count=spread?4:3;
   const green=scaled(PALETTE.sage,spec.green);
   for(let s=0;s<count;s++) {
-    const a=spec.angle+s*TAU/count+(rng()-.5)*.4,r=(spread?.19:.115)*(s===0?.35:1);
+    const a=spec.angle+s*TAU/count+(rng()-.5)*.4,r=(spec.shape==='ribbon'?(spread?.31:.25):(spread?.19:.115))*(s===0?.65:1);
     shoots.push([Math.sin(a)*r,0,Math.cos(a)*r]);
   }
   for(let s=0;s<shoots.length;s++) {
@@ -194,7 +218,7 @@ export default async function make(row) {
       const a=spec.angle+j*TAU/leaves+s*1.7+(rng()-.5)*.65;
       const length=spec.length*(.79+rng()*.32), width=spec.width*(.88+rng()*.23);
       const elevation=spec.elevation+(rng()-.5)*.57+(j===0?.20:-.08);
-      const petiole=spec.shape==='ribbon'?.015:.17+rng()*.13;
+      const petiole=spec.shape==='ribbon'?.015:.24+rng()*.17+(j===0?.055:0);
       const end=add(root,[Math.sin(a)*petiole*.60,petiole,Math.cos(a)*petiole*.60]);
       const mid=mix(root,end,.5);mid[1]+=.035;
       if(spec.shape!=='ribbon') tube(2,[root,mid,end],.0062,.0038);
@@ -207,13 +231,13 @@ export default async function make(row) {
   if(spec.bloom==='panicle') {
     const n=2;
     for(let s=0;s<n;s++) {
-      const root=shoots[s],lean=spec.angle+s*2.2,top=add(root,[Math.sin(lean)*.07,.94-rng()*.10,Math.cos(lean)*.07]);
+      const root=shoots[s],lean=spec.angle+s*2.2,top=add(root,[Math.sin(lean)*.07,1.10-rng()*.08,Math.cos(lean)*.07]);
       tube(2,[root,mix(root,top,.53),top],.0058,.0026);
-      for(let tier=0;tier<3;tier++) for(let k=0;k<2;k++) {
-        const a=lean+tier*.9+k*Math.PI,node=mix(root,top,.69+tier*.105),reach=.16-tier*.035;
+      for(let tier=0;tier<2;tier++) for(let k=0;k<3;k++) {
+        const a=lean+tier*.9+k*TAU/3,node=mix(root,top,.70+tier*.19),reach=.205-tier*.04;
         const tip=add(node,[Math.sin(a)*reach,.045+rng()*.035,Math.cos(a)*reach]);
         tube(2,[node,tip],.0028,.0014,4);
-        flower(tip,.022, a,spec.pink?6:3);
+        flower(tip,.032, a,spec.pink?6:3);
       }
       pebble(1,top,.009,.017,.009,5);
     }
@@ -223,21 +247,22 @@ export default async function make(row) {
       tube(2,[root,mix(root,top,.5),top],.0065,.0038);
       for(let j=0;j<3;j++) {
         const angle=a+j*TAU/3,node=mix(root,top,.77+j*.08),tip=add(node,[Math.sin(angle)*.06,.024,Math.cos(angle)*.06]);
-        tube(2,[node,tip],.0031,.002,4);flower(tip,.040,angle);
+        tube(2,[node,tip],.0031,.002,4);flower(tip,.049,angle);
       }
       pebble(1,top,.013,.024,.013,5);
     }
   } else if(spec.bloom==='club'||spec.bloom==='spathe') {
     for(let s=0;s<(spread?3:2);s++) {
-      const root=shoots[s],a=spec.angle+s*2.4,head=add(root,[Math.sin(a)*.07,.69-s*.065,Math.cos(a)*.07]);
+      const root=shoots[s],a=spec.angle+s*2.4,head=add(root,[Math.sin(a)*.07,.82-s*.045,Math.cos(a)*.07]);
       tube(2,[root,mix(root,head,.55),head],.009,.005);
       if(spec.bloom==='club') {
         const collar=add(head,[Math.sin(a)*.023,.15,Math.cos(a)*.023]),tip=add(collar,[Math.sin(a)*.022,.12,Math.cos(a)*.022]);
         tube(3,[head,collar],.010,.008,6);tube(4,[collar,tip],.014,.009,7);
         pebble(4,tip,.010,.014,.010,6);
       } else {
-        const big=spec.key.startsWith('lysichiton'),l=big?.29:.24,w=big?.18:.22;
-        lobed(spec.yellow?7:3,head,l,w,a,1.08,true);
+        const big=spec.key.startsWith('lysichiton'),l=big?.33:.27,w=big?.28:.27;
+        const facing=Math.PI+(s===0?-.15:(s%2?.9:-.9));
+        lobed(spec.yellow?7:3,head,l,w,facing,1.06,true);
         const tip=add(head,[Math.sin(a)*.025,big?.22:.16,Math.cos(a)*.025]);
         tube(4,[add(head,[0,.025,0]),tip],big?.020:.018,big?.014:.012,7);
         pebble(4,tip,.013,.017,.013,6);
@@ -253,11 +278,12 @@ export default async function make(row) {
       {name:'Young folded leaf',color:rgba(green.map((c,k)=>c*[1.08,1.035,.96][k])),texture:0},
       {name:'Curved green petioles',color:rgba(green.map((c,k)=>c*[.79,.89,.76][k])),texture:0},
       {name:'Warm white opaque petals and spathes',color:rgba(PALETTE.white),texture:1},
-      {name:'Golden pollen and knobbled spadix',color:rgba(scaled(PALETTE.butter,[1,.88,.44])),texture:1},
+      {name:'Golden pollen and knobbled spadix',color:rgba(PALETTE.white),texture:2},
       {name:'Short natural runners',color:rgba(PALETTE.brass)},
       {name:'Blush white water plantain flowers',color:rgba(mix(PALETTE.white,PALETTE.blush,.22)),texture:1},
       {name:'Clear yellow skunk cabbage spathe',color:rgba(scaled(PALETTE.butter,[1,1,.57])),texture:1},
     ],
     textures:await textures(),
+    bake:{strength:.36,far:Math.max(.05,row.h*.18)},
   };
 }

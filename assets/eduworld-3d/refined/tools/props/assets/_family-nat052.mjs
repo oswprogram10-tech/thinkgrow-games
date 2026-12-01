@@ -40,7 +40,7 @@ function surfaces() {
     texture(128, (u, v) => {
       const rib = Math.exp(-Math.pow((u-.5)/.018, 2));
       const vein = Math.exp(-Math.pow(Math.sin((v*7-Math.abs(u-.5)*2.0)*Math.PI)/.12, 2)) * Math.min(1, Math.abs(u-.5)*7);
-      const k = .91 + .055*Math.sin(v*Math.PI) + .035*rib + .027*vein + (fbm(u,v,8,52)-.5)*.035;
+      const k = .90 + .055*Math.sin(v*Math.PI) + .065*rib + .052*vein + (fbm(u,v,8,52)-.5)*.035;
       return PALETTE.white.map(c => c*k);
     }, { quality: 83 }),
     texture(128, (u, v) => {
@@ -86,18 +86,21 @@ function stem(a, b, radius=.006, material=0) {
 function leaf(base, angle, elevation, length, width, shape='oval', material=1, bend=.065) {
   const dir=[Math.cos(angle)*Math.cos(elevation),Math.sin(elevation),Math.sin(angle)*Math.cos(elevation)];
   const side=[-Math.sin(angle),0,Math.cos(angle)], normal=unit(cross(side,dir));
-  const P=[...base],U=[.5,0],I=[],ts=[.10,.29,.51,.73,.91];
-  for(const t of ts){
+  const rounded=shape==='round'||shape==='heart';
+  const ts=rounded?[.035,.12,.30,.52,.74,.90,.98]:[.10,.29,.51,.73,.91];
+  const P=[...base],U=[.5,0],I=[];
+  for(const [ring,t] of ts.entries()){
     let profile=Math.pow(Math.sin(Math.PI*t),shape==='lance'?1.05:shape==='round'?.48:.73);
-    if(shape==='heart') profile=Math.pow(Math.sin(Math.PI*Math.min(.995,t*1.08+.07)),.62)*(1.10-.34*t);
+    if(shape==='heart') profile=[.59,.90,1,.89,.66,.34,.12][ring];
+    if(shape==='round') profile=[.58,.87,1,.97,.81,.50,.20][ring];
     if(shape==='broad') profile*=1.07-.17*t;
     if(shape==='serrate') profile*=t===.29||t===.73?1.08:.94;
-    const c=add(base,add(mul(dir,t*length),mul(normal,Math.sin(t*Math.PI)*length*bend)));
+    const c=add(base,add(mul(dir,(t-(rounded?.12:0))*length),mul(normal,Math.sin(t*Math.PI)*length*bend)));
     for(const [s,fold,u] of [[-1,0,0],[0,.025,.5],[1,0,1],[0,-.013,.5]]){
       P.push(...add(c,add(mul(side,s*width*.5*profile),mul(normal,fold*width)))); U.push(u,t);
     }
   }
-  const end=P.length/3;P.push(...add(base,mul(dir,length)));U.push(.5,1);
+  const end=P.length/3;P.push(...add(base,mul(dir,length*(rounded?.88:1))));U.push(.5,1);
   // Cross sections run clockwise looking along the leaf.
   for(let i=0;i<4;i++)I.push(0,1+(i+1)%4,1+i);
   for(let j=0;j<ts.length-1;j++)for(let i=0;i<4;i++){
@@ -108,17 +111,18 @@ function leaf(base, angle, elevation, length, width, shape='oval', material=1, b
 }
 
 // Low-segment smooth ellipsoids for rounded petals, buds and flower eyes.
-function bead(material, c, radii, normal=[0,1,0], radial=[1,0,0], segments=6) {
+function bead(material, c, radii, normal=[0,1,0], radial=[1,0,0], segments=6, rings=2) {
   const y=unit(normal),x=unit(sub(radial,mul(y,radial.reduce((s,v,k)=>s+v*y[k],0)))),z=cross(x,y);
   const P=[...add(c,mul(y,-radii[1]))],U=[.5,0],I=[];
-  for(const lat of [-Math.PI/6,Math.PI/6])for(let i=0;i<segments;i++){
+  for(const lat of (rings===3?[-Math.PI/4,0,Math.PI/4]:[-Math.PI/6,Math.PI/6]))for(let i=0;i<segments;i++){
     const a=i/segments*TAU;
     P.push(...add(c,add(mul(y,Math.sin(lat)*radii[1]),add(mul(x,Math.cos(a)*Math.cos(lat)*radii[0]),mul(z,Math.sin(a)*Math.cos(lat)*radii[2])))));U.push(i/segments,(lat/Math.PI)+.5);
   }
   const top=P.length/3;P.push(...add(c,mul(y,radii[1])));U.push(.5,1);
   for(let i=0;i<segments;i++){
     const a=1+i,b=1+(i+1)%segments,d=a+segments,e=b+segments;
-    I.push(0,a,b,a,e,b,a,d,e,top,e,d);
+    I.push(0,a,b,top,1+(rings-1)*segments+(i+1)%segments,1+(rings-1)*segments+i);
+    for(let j=0;j<rings-1;j++){const q=a+j*segments,r=b+j*segments;I.push(q,r+segments,r,q,q+segments,r+segments);}
   }
   return mesh(material,P,I,U);
 }
@@ -128,17 +132,17 @@ function flower(c, radius, petals=5, angle=0, material=3, cup=.17, normal=[.12,.
   for(let i=0;i<petals;i++){
     const a=angle+i/petals*TAU,dir=add(mul(x,Math.cos(a)),mul(z,Math.sin(a)));
     const p=add(c,add(mul(dir,radius*.54),mul(n,radius*cup)));
-    bead(material,p,[radius*.47,radius*.095,radius*.34],n,dir);
+    bead(material,p,[radius*.47,radius*.095,radius*.34],n,dir,8);
   }
   bead(5,add(c,mul(n,radius*.12)),[radius*.20,radius*.15,radius*.20],n,x,5);
 }
 
 // A closed scalloped whorl, not a texture card: visible from every side.
 function whorl(c,radius,height,lobes=6,material=3,angle=0){
-  const P=[...add(c,[0,-height*.4,0]),...add(c,[0,height*.5,0])],U=[.5,.5,.5,.5],I=[],N=lobes*2;
+  const P=[...add(c,[0,-height*.4,0]),...add(c,[0,height*.5,0])],U=[.5,.5,.5,.5],I=[],N=lobes*3;
   for(let i=0;i<N;i++){
-    const a=angle+i/N*TAU,r=radius*(i%2?.64:1);
-    P.push(c[0]+Math.cos(a)*r,c[1]+(i%2?0:height*.13),c[2]+Math.sin(a)*r);U.push(.5+Math.cos(a)*.48,.5+Math.sin(a)*.48);
+    const a=angle+i/N*TAU,lobe=Math.cos((a-angle)*lobes),r=radius*(.88+.12*lobe);
+    P.push(c[0]+Math.cos(a)*r,c[1]+lobe*height*.10,c[2]+Math.sin(a)*r);U.push(.5+Math.cos(a)*.48,.5+Math.sin(a)*.48);
   }
   for(let i=0;i<N;i++){const a=2+i,b=2+(i+1)%N;I.push(0,a,b,1,b,a);}
   mesh(material,P,I,U);
@@ -204,10 +208,9 @@ export default async function make(row) {
         // Airy purple panicles with short, bent, hanging lateral twigs.
         for(let j=0;j<3;j++){
           const p=mix(root,top,.77+j*.10),ang=a+j*2.45,tip=add(p,[Math.cos(ang)*.085,.055,Math.sin(ang)*.085]);stem(p,tip,.0034);
-          for(let k=0;k<2;k++){
-            const f=add(tip,[Math.cos(ang+k)*.018,-k*(s.pendant?.028:.018),Math.sin(ang+k)*.018]);
-            bead(k?4:3,f,[.021,.029,.019]);
-          }
+          flower(tip,.034,3,ang,3,.22,[Math.cos(ang)*.35,.72,Math.sin(ang)*.35+.30]);
+          const bud=add(tip,[Math.cos(ang+1)*.026,-(s.pendant?.035:.025),Math.sin(ang+1)*.026]);
+          bead(4,bud,[.014,.023,.014]);
         }
       }else if(s.kind==='saururus'){
         for(let j=0;j<4;j++)newLeaf(root,top,.21+j*.155,a+j*2.48,s.length*(.85+rand()*.20),s.width,s.leaf,j===3?2:1,.23);
@@ -219,9 +222,11 @@ export default async function make(row) {
         }
       }else if(s.kind==='mint'){
         for(let j=0;j<3;j++)for(const side of [0,Math.PI])newLeaf(root,top,.24+j*.20,a+side+j*.70,s.length*(1-j*.12),s.width*(1-j*.07),'serrate',j===2?2:1,.24);
-        bead(4,top,[.074,.066,.074]);
-        for(let j=0;j<3;j++)whorl(add(top,[0,(j-1)*.034,0]),.077-Math.abs(j-1)*.008,.026,7,3,a+j*.35);
-        bead(3,add(top,[0,.054,0]),[.044,.023,.044]);
+        bead(4,top,[.067,.066,.067],[0,1,0],[1,0,0],8,3);
+        for(let j=0;j<5;j++){
+          const y=(j-2)*.026,r=.074*Math.sqrt(1-Math.pow(y/.079,2));
+          whorl(add(top,[0,y,0]),r,.021,7,3,a+j*.35);
+        }
       }else if(s.kind==='spike'){
         for(let j=0;j<4;j++)for(const side of [0,Math.PI])newLeaf(root,top,.16+j*.14,a+side+j*.88,s.length*(1-j*.13),s.width,'lance',j===3?2:1,.25);
         for(let j=0;j<6;j++){
@@ -237,7 +242,7 @@ export default async function make(row) {
           newLeaf(root,top,t,a+j*2.55,s.length*(.98-j*.09),s.width,s.leaf,j===2?2:1,gold?.16:.26);
           if(pink)newLeaf(root,top,t,a+j*2.55+Math.PI,s.length*(.86-j*.08),s.width*.9,s.leaf,1,.23);
         }
-        const n=small?3:gold?1:2;
+        const n=small?(i%2===0?3:2):gold?1:2;
         for(let j=0;j<n;j++){
           const angle=a+j*2.4,tip=j?add(top,[Math.cos(angle)*.13,-.08*j,Math.sin(angle)*.13]):top;
           if(j)stem(mix(root,top,.66),tip,.0045);

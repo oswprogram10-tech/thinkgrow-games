@@ -174,7 +174,7 @@ function swords(S,rand,wide) {
 }
 
 function irises(S,rand,wide,key) {
-  fans(S,rand,wide,wide?23:19,{bladeWidth:key==='iris-pseudacorus'?.062:key==='iris-versicolor'?.050:.046,height:.83,spread:wide?.39:.32,groups:wide?4:3});
+  fans(S,rand,wide,wide?23:19,{bladeWidth:key==='iris-pseudacorus'?.085:key==='iris-versicolor'?.071:.065,height:.83,spread:wide?.39:.32,groups:wide?4:3});
   const n=wide?4:3;
   for(let i=0;i<n;i++) {
     const a=S.phase+i*2.39996, rr=i?.18:.02, h=i===0?.91:.73+rand()*.15;
@@ -199,7 +199,7 @@ function irises(S,rand,wide,key) {
 }
 
 function umbels(S,rand,wide) {
-  fans(S,rand,wide,wide?20:17,{bladeWidth:.030,height:.80,spread:.34,groups:3});
+  fans(S,rand,wide,wide?20:17,{bladeWidth:.045,height:.80,spread:.34,groups:3});
   const n=wide?3:2;
   for(let i=0;i<n;i++) {
     const a=S.phase+i*2.62, c=[Math.cos(a)*.14,.83+(i===0?.08:rand()*.04),Math.sin(a)*.14];
