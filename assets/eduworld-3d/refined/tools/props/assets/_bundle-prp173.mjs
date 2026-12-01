@@ -289,6 +289,18 @@ function ferryWindows(row, cfg, hull) {
   }
 }
 
+function ferryLifeRing(x, y, z) {
+  loop(M.accent, x, y, z, 0.114, 0.021, 'x', 12, 4);
+  // Four pale canvas bindings wrap the tube; their slightly raised surface reads at room scale.
+  mesh(M.ivory, (p) => {
+    const at = (a, q) => [x + 0.022 * Math.sin(q), y + (0.114 + 0.022 * Math.cos(q)) * Math.cos(a), z + (0.114 + 0.022 * Math.cos(q)) * Math.sin(a)];
+    for (let k = 0; k < 4; k++) for (let j = 0; j < 4; j++) {
+      const a = k * Math.PI / 2 - 0.13, b = a + 0.26, q = j * Math.PI / 2, r = q + Math.PI / 2;
+      quad(p, at(a, q), at(b, q), at(b, r), at(a, r));
+    }
+  });
+}
+
 function ferryDetails(row, cfg, hull) {
   const W = row.w, D = row.d, H = row.h, roofY = hull.roofY, railY = roofY + 0.255;
   const sideX = 0.445 * W, railZ = [-0.35, -0.175, 0, 0.175, 0.35].map((t) => hull.cabinZ + t * D);
@@ -308,12 +320,20 @@ function ferryDetails(row, cfg, hull) {
   // Rings are on the forward blank cabin walls, never on the low hull or over windows.
   const ringZ = hull.cabinZ - 0.34 * D + 0.15;
   for (const side of [-1, 1]) {
-    loop(M.accent, side * (0.43 * W + 0.035), 0.89, ringZ, 0.114, 0.021, 'x', 12, 4);
+    ferryLifeRing(side * (0.43 * W + 0.035), 0.89, ringZ);
+    thin(M.dark, side * (0.43 * W + 0.022), 1.027, ringZ, 0.020, 0.027, 0.045);
+    bolt(M.steel, side * (0.43 * W + 0.036), 1.027, ringZ, 'x', 0.009);
     stamp('safety', side * (0.43 * W + 0.058), 0.89, ringZ, 0.11, 0.065, side > 0 ? '+x' : '-x');
     const doorZ = hull.cabinZ + 0.34 * D - 0.105;
     soft(M.body, side * (0.43 * W + 0.010), 0.815, doorZ, 0.020, 0.46, 0.165, 0.006, 0.30);
     thin(M.ivory, side * (0.43 * W + 0.022), 1.052, doorZ, 0.008, 0.014, 0.18);
+    for (const dz of [-0.079, 0.079]) thin(M.dark, side * (0.43 * W + 0.021), 0.815, doorZ + dz, 0.003, 0.425, 0.004);
+    for (const y of [0.66, 0.96]) thin(M.steel, side * (0.43 * W + 0.027), y, doorZ - 0.072, 0.015, 0.035, 0.014);
     cylinder(M.dark, side * (0.43 * W + 0.029), 0.80, doorZ + 0.05, 0.013, 0.018, { axis: 'x', seg: 6, res: 0.25 });
+    // A small raised grab handle next to each boarding door, fixed at both ends.
+    const handleX = side * (0.43 * W + 0.041), handleZ = doorZ - 0.115;
+    pipe(M.steel, [handleX, 0.75, handleZ], [handleX, 0.89, handleZ], 0.007, 5);
+    for (const y of [0.75, 0.89]) thin(M.steel, side * (0.43 * W + 0.025), y, handleZ, 0.032, 0.016, 0.022);
   }
   for (const side of [-1, 1]) for (const z of [railZ[0] + 0.10, railZ[railZ.length - 1] - 0.10]) {
     cylinder(M.ivory, side * 0.30 * W, roofY + 0.055, z, 0.033, 0.11, { axis: 'y', seg: 8, bevel: 0.004, res: 0.25 });
@@ -323,11 +343,15 @@ function ferryDetails(row, cfg, hull) {
   stamp('ferry', 0, roofY + 0.007, -0.08 * D, 0.40, 0.19, 'up');
   stamp('number', 0.43 * W + 0.023, 0.63, 0.15, 0.10, 0.08, '+x');
   stamp('check', 0, 0.555, hull.cabinZ - 0.34 * D - 0.22, 0.38, 0.17, 'up');
+  const cabinFront = hull.cabinZ - 0.34 * D;
+  soft(M.ivory, 0, 0.85, cabinFront - 0.007, 0.34, 0.15, 0.014, 0.008, 0.30);
+  stamp('ferry', 0, 0.85, cabinFront - 0.015, 0.32, 0.13, '-z');
 
   // Main-deck cleats and the original port-side ivory equipment lockers.
   for (const side of [-1, 1]) {
     const z = hull.cabinZ - 0.34 * D - 0.19, x = side * 0.29 * W;
     soft(M.dark, x, 0.568, z, 0.10, 0.035, 0.09, 0.006, 0.30);
+    for (const dx of [-0.031, 0.031]) thin(M.steel, x + dx, 0.592, z, 0.018, 0.025, 0.018);
     pipe(M.steel, [x - 0.065, 0.604, z], [x + 0.065, 0.604, z], 0.013, 6);
     for (const dx of [-0.03, 0.03]) bolt(M.steel, x + dx, 0.590, z + 0.025, 'y', 0.008);
   }

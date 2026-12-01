@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-baby-stroller-002-v1": {
+  "file": "ew3d-v96-baby-stroller-002-v1.glb",
+  "refines": "870e259b2259d812dba4f57f26d747bf3cef482c01f6365b05118727b1e63743",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/088-baby-stroller/ew3d-v96-baby-stroller-002-v1.glb"
+ }
+}

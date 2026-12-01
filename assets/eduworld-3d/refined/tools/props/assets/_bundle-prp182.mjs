@@ -197,7 +197,7 @@ function addCargoSides(W, D, top, start, end, version, camper, Mx, labelIndex) {
     // Handle, lock escutcheon, and under-door running board on each side.
     rb(Mx.steel, s * (W / 2 - 0.012), 0.82, doorRear - 0.08, 0.018, 0.105, 0.024, 0.007, { res: 0.25 });
     screw(Mx.dark, s * (W / 2 - 0.007), 0.82, doorRear - 0.08, 'x', 0.009, 0.007);
-    rb(Mx.chassis, s * (W / 2 - 0.10), 0.34, -0.12, 0.15, 0.055, 0.71, 0.015, { res: 0.35 });
+    rb(Mx.steel, s * (W / 2 - 0.10), 0.34, -0.12, 0.15, 0.055, 0.71, 0.015, { res: 0.35 });
     for (const z of [-0.25, 0.30]) rb(Mx.steel, s * (W / 2 - 0.075), 0.30, z, 0.09, 0.018, 0.012, 0.004, { res: 0.25 });
 
     // A small paper fleet/usage badge is a texture decal rather than a new paint colour.
@@ -208,8 +208,8 @@ function addCargoSides(W, D, top, start, end, version, camper, Mx, labelIndex) {
 function addEnds(W, D, top, start, end, Mx) {
   const front = -D / 2, rear = D / 2;
   // Deep, rounded front and rear bumpers retain the two distinct ends.
-  rb(Mx.chassis, 0, 0.285, front + 0.028, W - 0.035, 0.13, 0.056, 0.022, { res: 0.4 });
-  rb(Mx.chassis, 0, 0.285, rear - 0.028, W - 0.035, 0.13, 0.056, 0.022, { res: 0.4 });
+  rb(Mx.steel, 0, 0.285, front + 0.028, W - 0.035, 0.13, 0.056, 0.022, { res: 0.4 });
+  rb(Mx.steel, 0, 0.285, rear - 0.028, W - 0.035, 0.13, 0.056, 0.022, { res: 0.4 });
   rb(Mx.ivory, 0, 0.373, front + 0.047, W - 0.16, 0.025, 0.018, 0.006, { res: 0.3 });
   rb(Mx.ivory, 0, 0.373, rear - 0.047, W - 0.16, 0.025, 0.018, 0.006, { res: 0.3 });
 
@@ -219,7 +219,6 @@ function addEnds(W, D, top, start, end, Mx) {
   for (const s of [-1, 1]) {
     rb(Mx.steel, s * 0.39, 0.84, front + 0.115, 0.17, 0.11, 0.045, 0.018, { res: 0.3 });
     rb(Mx.lamp, s * 0.39, 0.84, front + 0.088, 0.135, 0.076, 0.012, 0.015, { res: 0.25 });
-    rb(Mx.tail, s * 0.54, 0.40, front + 0.032, 0.11, 0.048, 0.018, 0.009, { res: 0.25 });
     screw(Mx.steel, s * 0.57, 0.27, front + 0.006, 'z', 0.007, 0.006);
   }
   rb(Mx.ivory, 0, 0.52, front + 0.085, 0.28, 0.055, 0.014, 0.01, { res: 0.25 });
@@ -235,7 +234,6 @@ function addEnds(W, D, top, start, end, Mx) {
     rb(Mx.steel, s * 0.11, 0.96, backZ + 0.018, 0.035, 0.20, 0.012, 0.008, { res: 0.25 });
     rb(Mx.ivory, s * 0.11, 0.96, backZ + 0.027, 0.015, 0.14, 0.006, 0.004, { res: 0.2 });
     rb(Mx.tail, s * 0.47, 0.46, rear - 0.025, 0.12, 0.13, 0.022, 0.016, { res: 0.3 });
-    rb(Mx.lamp, s * 0.47, 0.46, rear - 0.012, 0.075, 0.035, 0.009, 0.006, { res: 0.2 });
     screw(Mx.steel, s * 0.51, 0.31, rear - 0.012, 'z', 0.007, 0.006);
   }
   // A short cream fleet plate sits between the rear lights.
@@ -289,5 +287,5 @@ export default async function make(row) {
   if (isCamper) addCampRoofRack(W, cargoTop, H, version, Mx);
   else addRefrigerationUnit(H, Mx);
 
-  return { materials, textures: [decalText], bake: { rays: 48, far: 0.42, strength: 0.46 } };
+  return { materials, textures: [decalText], bake: { rays: 48, far: 0.42, strength: 0.28 } };
 }
