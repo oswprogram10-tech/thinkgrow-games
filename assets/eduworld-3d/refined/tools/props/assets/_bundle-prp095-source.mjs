@@ -100,7 +100,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     json.materials.forEach((m, i) => console.log('material', i, m.name, JSON.stringify(m.pbrMetallicRoughness)));
     for (const p of parts) {
       console.log(p.name, `m${p.material}`, 'center', p.center.map(v => +v.toFixed(5)), 'size', p.size.map(v => +v.toFixed(5)));
-      for (const c of p.colors) console.log('  color', c.rgb.map(v => +v.toFixed(6)), 'sRGB', c.rgb.map(v => Math.round(v * 255)), 'vertices', c.count,
+      for (const c of p.colors) console.log('  color', c.rgb.map(v => +v.toFixed(6)), 'sRGB', c.rgb.map(v => Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055))), 'vertices', c.count,
         'min', c.min.map(v => +v.toFixed(5)), 'max', c.max.map(v => +v.toFixed(5)));
       for (const r of p.runs) console.log('  run', r.count, 'rgb', r.rgb.map(v => +v.toFixed(4)), 'min', r.min.map(v => +v.toFixed(5)), 'max', r.max.map(v => +v.toFixed(5)));
     }

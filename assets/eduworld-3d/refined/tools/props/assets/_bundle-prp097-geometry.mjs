@@ -1,4 +1,5 @@
 import { allParts, roundedBox, cylinder, transform, decal } from '../../kit.mjs';
+import { CUTS } from './_bundle-prp097-materials.mjs';
 
 export const simple = { seg: 1, res: 10, uv: 0.6 };
 export const soft = (m, x, y, z, w, h, d, r = 0.005, opts = {}) => roundedBox(m, x, y, z, w, h, d, r, { ...simple, ...opts });
@@ -93,8 +94,8 @@ export function disc(m, x, y, z, radius = 0.008, axis = 'z', length = 0.003) {
 
 export function print(m, cell, x, y, z, w, h, facing = '+z') {
   const part = decal(m, x, y, z, w, h, facing);
-  const col = cell % 4, row = Math.floor(cell / 4);
-  part.uvs = part.uvs.map((v, i) => (v + (i % 2 ? row : col)) / 4);
+  const [sx, sy, sw, sh] = CUTS[cell];
+  part.uvs = part.uvs.map((v, i) => i % 2 ? (sy + 1 + v * (sh - 2)) / 512 : (sx + 1 + v * (sw - 2)) / 512);
   return part;
 }
 

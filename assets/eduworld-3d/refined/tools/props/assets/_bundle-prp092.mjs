@@ -20,7 +20,7 @@ const SOURCE = {
   },
 };
 
-const M = { wood: 0, shelf: 1, dark: 2, wheel: 3, board: 4, accent: 5, print: 6, chalk: 7, ivory: 8 };
+const M = { wood: 0, shelf: 1, dark: 2, wheel: 3, board: 4, accent: 5, steel: 6, chalk: 7, ivory: 8, label: 4 };
 const tiny = { seg: 1, res: 1, uv: 0.35 };
 const small = { seg: 1, res: 0.18, uv: 0.45 };
 const medium = { seg: 2, res: 0.45, uv: 0.8 };
@@ -67,6 +67,10 @@ async function cartTextures(variant) {
       { name: 'Original deep blue-grey frame hardware', texture: 2 },
       { name: 'Original blue-grey caster wheels', texture: 3 },
       { name: 'Cart shelf labels', texture: 4 },
+      { name: 'Unused blackboard accent slot', color: col(SOURCE.boardAccent['001']) },
+      { name: 'Unused brushed steel slot', color: col(P.steel) },
+      { name: 'Unused chalk slot', color: col(P.ivory) },
+      { name: 'Unused ivory slot', color: col(P.ivory) },
     ],
     textures: [
       await woodTexture({ base: SOURCE.wood, grain: .045 }, { size: 256, seed: 9200 + variant, marks: true }),
@@ -142,11 +146,14 @@ async function boardSurfaces(code) {
   return {
     materials: [
       { name: 'Original warm wood frame', texture: 0 },
+      { name: 'Unused ivory shelf slot', color: col(SOURCE.shelf) },
+      { name: 'Unused dark hardware slot', color: col(SOURCE.dark) },
+      { name: 'Unused wheel slot', color: col(SOURCE.wheel) },
       { name: 'Original sage green board', texture: 1 },
-      { name: 'Chalk writing and Korean lesson mark', texture: 2 },
       { name: `Original ${code} board hinge accent`, texture: 3 },
-      { name: 'Chalk and eraser ivory', texture: 4 },
       { name: 'Brushed board fasteners', texture: 5 },
+      { name: 'Chalk writing and Korean lesson mark', texture: 2 },
+      { name: 'Chalk and eraser ivory', texture: 4 },
     ],
     textures: [
       await woodTexture({ base: SOURCE.wood, grain: .045 }, { size: 256, seed: 9240, marks: true }),
