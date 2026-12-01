@@ -22,7 +22,7 @@ function cheapBox(material, cx, cy, cz, w, h, d) {
     P.push(cx + x * w / 2, cy + y * h / 2, cz + z * d / 2);
     N.push(...norm([x, y, z])); U.push(x * 0.5 + 0.5, z * 0.5 + 0.5);
   }
-  const faces = [[0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5], [0, 2, 3, 1], [4, 5, 7, 6]];
+  const faces = [[0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3], [0, 1, 3, 2], [4, 6, 7, 5]];
   for (const q of faces) I.push(q[0], q[1], q[2], q[0], q[2], q[3]);
   const part = { material, positions: P, normals: N, uvs: U, indices: I };
   updateBounds(part); allParts().push(part); return part;
@@ -53,6 +53,13 @@ function updateBounds(part) {
     min: [0, 1, 2].map((k) => Math.min(...part.positions.filter((_, i) => i % 3 === k))),
     max: [0, 1, 2].map((k) => Math.max(...part.positions.filter((_, i) => i % 3 === k))),
   };
+}
+
+function surface(material, points) {
+  const P = points.flat(), e1 = points[1].map((v, k) => v - points[0][k]), e2 = points[2].map((v, k) => v - points[0][k]);
+  const n = norm(cross(e1, e2));
+  const part = { material, positions: P, normals: [...n, ...n, ...n, ...n], uvs: [0, 0, 1, 0, 1, 1, 0, 1], indices: [0, 1, 2, 0, 2, 3] };
+  updateBounds(part); allParts().push(part); return part;
 }
 
 function fitCatalog(row) {
@@ -314,11 +321,32 @@ export default async function make(row) {
       [-halfZ, 0.49], [-halfZ, 0.82], [-halfZ + 0.30, 1.03], [-halfZ + 0.58, 1.52],
       [-halfZ + 0.80, 1.76], [halfZ, 1.76], [halfZ, 0.49],
     ]);
-    // The windshield follows the original leading cab's rising front slope.
-    const wind = softBox(M.GLASS, 0, 1.265, -halfZ + 0.47, 0.82, 0.31, 0.024, 0.028);
-    transform(wind, { rotX: 58, about: [0, 1.265, -halfZ + 0.47] });
-    const lower = softBox(M.DARK, 0, 0.69, -halfZ + 0.035, 0.42, 0.09, 0.045, 0.014);
-    void lower;
+    // Close the broad trailing end of the extruded side profile; the pointed cab end gets a small matching nose cap.
+    softBox(M.BODY, 0, 1.125, halfZ - 0.018, bodyHalfX * 2, 1.27, 0.04, 0.024);
+    softBox(M.BODY, 0, 0.655, -halfZ + 0.018, bodyHalfX * 1.02, 0.34, 0.04, 0.022);
+    // Inset blue glazing follows the original sloped cab face from lower nose to roofline.
+    const wind = surface(M.GLASS, [
+      [-0.47, 1.055, -halfZ + 0.316], [-0.47, 1.445, -halfZ + 0.548],
+      [0.47, 1.445, -halfZ + 0.548], [0.47, 1.055, -halfZ + 0.316],
+    ]);
+    // Soft steel gasket, split into short lengths so the sloped glazing remains a crisp, flush panel.
+    const lowerEdge = [-0.49, 1.038, -halfZ + 0.306], lowerEdge2 = [0.49, 1.038, -halfZ + 0.306];
+    const upperEdge = [-0.49, 1.458, -halfZ + 0.556], upperEdge2 = [0.49, 1.458, -halfZ + 0.556];
+    beam(M.STEEL, lowerEdge, lowerEdge2, 0.025, 0.018);
+    beam(M.STEEL, upperEdge, upperEdge2, 0.025, 0.018);
+    beam(M.STEEL, lowerEdge, upperEdge, 0.022, 0.018);
+    beam(M.STEEL, lowerEdge2, upperEdge2, 0.022, 0.018);
+    // A fine reflected-light streak across the original blue window tint.
+    beam(M.HIGHLIGHT, [-0.28, 1.20, -halfZ + 0.402], [0.28, 1.20, -halfZ + 0.402], 0.012, 0.006);
+    void wind;
+    // Twin warm-ivory framed headlamps and a central coupler guard on the small vertical nose face.
+    for (const x of [-0.43, 0.43]) {
+      softBox(M.IVORY, x, 0.725, -halfZ + 0.005, 0.19, 0.095, 0.035, 0.022);
+      softBox(M.GLASS, x, 0.725, -halfZ - 0.016, 0.145, 0.052, 0.012, 0.018);
+      cheapBox(M.HIGHLIGHT, x, 0.739, -halfZ - 0.024, 0.095, 0.008, 0.004);
+    }
+    softBox(M.STEEL, 0, 0.66, -halfZ - 0.005, 0.34, 0.055, 0.034, 0.012);
+    cheapBox(M.DARK, 0, 0.66, -halfZ - 0.026, 0.24, 0.022, 0.012);
   } else {
     softBox(M.BODY, 0, 1.16, 0, row.w * 0.92, 1.38, row.d - 0.12, 0.065);
     // A broad opaque end screen is positioned on the leading (+ train-forward) face in the original orientation.

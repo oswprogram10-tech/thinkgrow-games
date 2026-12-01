@@ -44,16 +44,16 @@ function label(id, x, y, z, w, h, facing = '+z') {
 function wheel(xSign, z, radius, material = MAT.tyre) {
   const x = xSign * 0.54;
   cylinder(MAT.chassis, 0, radius, z, 0.036, 0.98, { axis: 'x', seg: 10, res: 0.5 });
-  cylinder(material, x, radius, z, radius, 0.16, { axis: 'x', seg: 16, bevel: 0.009, res: 0.5 });
-  cylinder(MAT.ivory, xSign * 0.605, radius, z, radius * 0.54, 0.018, { axis: 'x', seg: 16, bevel: 0.004, res: 0.5 });
-  cylinder(MAT.steel, xSign * 0.614, radius, z, radius * 0.30, 0.008, { axis: 'x', seg: 12, res: 0.5 });
-  // Crossed hub spokes and six small lug heads, kept within the source wheel envelope.
-  cube(MAT.steel, xSign * 0.600, radius, z, 0.012, radius * 0.72, 0.026);
-  cube(MAT.steel, xSign * 0.600, radius, z, 0.012, 0.026, radius * 0.72);
-  for (let i = 0; i < 6; i++) {
-    const a = i * Math.PI / 3;
-    cylinder(MAT.ivory, xSign * 0.614, radius + Math.sin(a) * radius * 0.39, z + Math.cos(a) * radius * 0.39,
-      0.012, 0.007, { axis: 'x', seg: 8, res: 0.5 });
+  cylinder(material, x, radius, z, radius, 0.14, { axis: 'x', seg: 16, bevel: 0.009, res: 0.5 });
+  cylinder(MAT.ivory, xSign * 0.611, radius, z, radius * 0.54, 0.018, { axis: 'x', seg: 16, bevel: 0.004, res: 0.5 });
+  cylinder(MAT.steel, xSign * 0.617, radius, z, radius * 0.30, 0.006, { axis: 'x', seg: 12, res: 0.5 });
+  // Crossed hub spokes and four small lug heads, kept within the source wheel envelope.
+  cube(MAT.steel, xSign * 0.616, radius, z, 0.008, radius * 0.72, 0.026);
+  cube(MAT.steel, xSign * 0.616, radius, z, 0.008, 0.026, radius * 0.72);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2;
+    post(MAT.ivory, xSign * 0.615, radius + Math.sin(a) * radius * 0.39, z + Math.cos(a) * radius * 0.39,
+      0.008, 0.022, 0.022);
   }
 }
 
@@ -69,8 +69,8 @@ function carrier(row, bodyColor, variant, suffix) {
 
   // Original tan cargo deck and coloured open bed, with the front tailgate still at +z.
   soft(MAT.wood, 0, floorY, bedZ, 0.96, 0.065, bedLen, 0.012);
-  for (let i = 0; i < 5; i++) {
-    const x = -0.38 + i * 0.19;
+  for (let i = 0; i < 3; i++) {
+    const x = -0.30 + i * 0.30;
     cube(MAT.wood, x, floorY + 0.034, bedZ, 0.012, 0.006, bedLen - 0.07);
   }
   for (const s of [-1, 1]) {
@@ -87,13 +87,13 @@ function carrier(row, bodyColor, variant, suffix) {
   // Corner tie-downs, repeating fasteners, reflective strips and a small harvest crate.
   for (const s of [-1, 1]) for (const z of [bedZ0 + 0.10, bedZ1 - 0.10]) {
     post(MAT.steel, s * 0.514, 0.69, z, 0.07, 0.018, 0.055);
-    for (const y of [0.71, 0.94]) cylinder(MAT.ivory, s * 0.514, y, z, 0.012, 0.008, { axis: 'x', seg: 8, res: 0.5 });
+    for (const y of [0.71, 0.94]) post(MAT.ivory, s * 0.514, y, z, 0.009, 0.022, 0.022);
   }
-  for (const s of [-1, 1]) for (const z of [bedZ0 + 0.24, bedZ1 - 0.24]) {
-    soft(MAT.wood, s * 0.27, 0.745, z, 0.24, 0.19, 0.25, 0.012);
-    for (const x of [s * 0.17, s * 0.37]) post(MAT.wood, x, 0.845, z, 0.022, 0.03, 0.27);
-    for (const zz of [z - 0.11, z + 0.11]) post(MAT.wood, s * 0.27, 0.845, zz, 0.22, 0.03, 0.022);
-  }
+  const crateX = 0.27, crateZ = bedZ1 - 0.20;
+  cube(MAT.wood, crateX, 0.745, crateZ, 0.24, 0.19, 0.25);
+  for (const x of [0.17, 0.37]) post(MAT.wood, x, 0.845, crateZ, 0.022, 0.03, 0.27);
+  for (const z of [crateZ - 0.11, crateZ + 0.11]) post(MAT.wood, crateX, 0.845, z, 0.22, 0.03, 0.022);
+  label('harvest', crateX, 0.75, crateZ + 0.126, 0.12, 0.07, '+z');
   // Two visible produce pieces make the box read as a working farm vehicle without filling the bed.
   post(MAT.produce, 0.26, 0.855, bedZ1 - 0.16, 0.075, 0.068, 0.075);
   post(MAT.leaf, 0.30, 0.90, bedZ1 - 0.17, 0.035, 0.035, 0.035);
@@ -137,7 +137,6 @@ function tractor(row, bodyColor, suffix) {
     wheel(s, frontZ, frontR);
     // Body-coloured rear mudguards follow the large wheels from the source silhouette.
     soft(MAT.body, s * 0.49, 0.64, rearZ, 0.18, 0.18, 0.68, 0.04);
-    post(MAT.ivory, s * 0.50, 0.73, rearZ, 0.20, 0.024, 0.64);
   }
 
   // Front engine hood at +z; rounded main panels retain the original per-model paint hue.
@@ -156,7 +155,7 @@ function tractor(row, bodyColor, suffix) {
     for (const z of [0.02, 0.38, 0.68]) cylinder(MAT.ivory, s * 0.43, 0.62, z, 0.011, 0.008, { axis: 'x', seg: 8, res: 0.5 });
     label('machine', s * 0.43, 0.69, 0.34, 0.23, 0.09, s > 0 ? '+x' : '-x');
   }
-  for (let i = 0; i < 5; i++) post(MAT.ivory, -0.28 + i * 0.14, 0.40, 0.40, 0.018, 0.018, 0.12);
+  for (let i = 0; i < 3; i++) post(MAT.ivory, -0.21 + i * 0.21, 0.40, 0.40, 0.018, 0.018, 0.12);
 
   // Operator cab: open window shapes, broad windshield, roof, pillars and visible controls.
   const cabFront = -0.06, cabBack = -0.82, cabMid = (cabFront + cabBack) / 2;
@@ -165,9 +164,13 @@ function tractor(row, bodyColor, suffix) {
   soft(MAT.body, 0, h - 0.055, cabMid, 0.88, 0.11, 0.88, 0.034);
   for (const s of [-1, 1]) for (const z of [cabFront, cabBack]) post(MAT.body, s * 0.36, glassY, z, 0.075, glassH + 0.06, 0.075);
   // Opaque pale-blue glass matches the source's glass part, not the body colour.
-  soft(MAT.glass, 0, glassY, cabFront + 0.018, 0.56, glassH - 0.05, 0.014, 0.006);
-  soft(MAT.glass, 0, glassY, cabBack - 0.018, 0.56, glassH - 0.05, 0.014, 0.006);
-  for (const s of [-1, 1]) soft(MAT.glass, s * 0.365, glassY, cabMid, 0.014, glassH - 0.05, Math.abs(cabBack - cabFront) - 0.13, 0.006);
+  cube(MAT.glass, 0, glassY, cabFront + 0.018, 0.56, glassH - 0.05, 0.014);
+  cube(MAT.glass, 0, glassY, cabBack - 0.018, 0.56, glassH - 0.05, 0.014);
+  for (const s of [-1, 1]) cube(MAT.glass, s * 0.365, glassY, cabMid, 0.014, glassH - 0.05, Math.abs(cabBack - cabFront) - 0.13);
+  for (const s of [-1, 1]) {
+    post(MAT.steel, s * 0.17, glassBottom + 0.10, cabFront + 0.030, 0.23, 0.012, 0.008);
+    post(MAT.steel, s * 0.045, glassBottom + 0.07, cabFront + 0.032, 0.018, 0.07, 0.008);
+  }
   // Door latches and lower seams remain small and body-adjacent.
   for (const s of [-1, 1]) {
     post(MAT.ivory, s * 0.405, 0.89, cabMid + 0.08, 0.035, 0.03, 0.09);
@@ -191,7 +194,7 @@ function tractor(row, bodyColor, suffix) {
   post(MAT.steel, 0, 0.31, tineStart + 0.01, 0.88, 0.10, 0.10);
   for (let i = 0; i < tineCount; i++) {
     const x = tineCount === 1 ? 0 : -0.30 + (0.60 * i) / (tineCount - 1);
-    soft(MAT.steel, x, 0.235, d / 2 - tineLength / 2, 0.047, 0.055, tineLength, 0.012);
+    post(MAT.steel, x, 0.235, d / 2 - tineLength / 2, 0.047, 0.055, tineLength);
     post(MAT.steel, x, 0.275, tineStart + 0.025, 0.075, 0.035, 0.09);
   }
   label('safe', 0, 0.41, -d / 2 + 0.002, 0.27, 0.07, '-z');
