@@ -47,6 +47,9 @@ const neutral = [1, 1, 1, 1];
 function rb(mat, x, y, z, w, h, d, r = .012, res = .22) {
   return roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res, uv: .24 });
 }
+function rb2(mat, x, y, z, w, h, d, r = .012, res = .22) {
+  return roundedBox(mat, x, y, z, w, h, d, r, { seg: 2, res, uv: .24 });
+}
 function flat(mat, x, y, z, w, h, d) { return box(mat, x, y, z, w, h, d, { uv: .25 }); }
 function beam(mat, a, b, w, d = w, r = .01) {
   const v = b.map((q, i) => q - a[i]), length = Math.hypot(...v);
@@ -101,7 +104,7 @@ function materials(c) {
 }
 
 function face(c, x, cy, z, w, hh, d) {
-  rb(M.SKIN, x, cy, z, w, hh, d, Math.min(.070, w * .38, hh * .31, d * .40), .18);
+  rb2(M.SKIN, x, cy, z, w, hh, d, Math.min(.070, w * .38, hh * .31, d * .40), .34);
   const front = z + d / 2 + .002, eyeY = cy + hh * .11;
   // tiny readable eyes, eyebrows, nose, a gentle smile, and rounded ears
   for (const s of [-1, 1]) {
@@ -120,9 +123,9 @@ function hair(c, x, headY, z, w, hh, d) {
   // soft fringe across the forehead, split into two locks rather than a hard helmet
   for (const s of [-1, 1]) rb(M.HAIR, x + s * w * .20, headY + hh * .29, z + d * .37, w * .40, hh * .16, d * .28, .012, .18);
   if (c.pony) {
-    rb(M.HAIR, x + w * .34, headY - hh * .10, z - d * .51, w * .38, hh * .76, d * .43, .028, .18);
-    rb(M.HAIR, x + w * .38, headY - hh * .43, z - d * .53, w * .27, .028, d * .30, .012, .18);
-    rb(M.HAIR, x + w * .34, headY - hh * .31, z - d * .51, w * .29, .012, d * .22, .004, .18);
+    rb(M.HAIR, x + w * .34, headY - hh * .10, z - d * .51, w * .38, hh * .76, d * .43, .028, .42);
+    rb(M.HAIR, x + w * .38, headY - hh * .43, z - d * .53, w * .27, .028, d * .30, .012, .42);
+    rb(M.HAIR, x + w * .34, headY - hh * .31, z - d * .51, w * .29, .012, d * .22, .004, .42);
   } else {
     rb(M.HAIR, x, headY - hh * .15, z - d * .39, w * .92, hh * .58, d * .28, .023, .18);
   }
@@ -148,7 +151,9 @@ function torsoAndLegs(row, c, teen) {
   beam(M.PALE, [.052, top - .014, .104], [0, top - .060, .112], .022, .015, .006);
   rb(M.CLOTHSEAM, .090, bodyY - .005, .112, .078, .082, .012, .008, .12);
   flat(M.PALE, .090, bodyY + .018, .120, .060, .008, .006);
-  for (let i = 0; i < 3; i++) rb(M.METAL, .006, top - .12 - i * .055, .113, .012, .012, .008, .004, .12);
+  // Tiny shirt studs are flat-backed so they read clearly without spending
+  // rounded-mesh detail on geometry smaller than the face's printed eyes.
+  for (let i = 0; i < 3; i++) flat(M.METAL, .006, top - .12 - i * .055, .113, .012, .012, .008);
   flat(M.CLOTHSEAM, 0, bottom + .025, .109, teen ? .19 : .22, .008, .008);
   for (const s of [-1, 1]) {
     rb(M.CLOTH, s * .076, bodyY - bodyH * .03, 0, .142, .112, .172, .034, .18);

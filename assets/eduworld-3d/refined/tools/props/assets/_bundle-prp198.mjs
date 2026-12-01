@@ -115,7 +115,7 @@ function makeBody(row, look) {
   bx(M.FRAME, pocketW * 0.39, 0.65 * H - pocketH * 0.22, -d / 2 + 0.0015 * H, 0.004 * H, pocketH * 0.40, 0.001 * H);
   // The tiny rounded end of the zip tab defines the original backpack's rearmost depth.
   rb(M.FRAME, pocketW * 0.34, 0.65 * H + pocketH * 0.30, -d / 2 + 0.004 * H, 0.014 * H, 0.018 * H, 0.008 * H, 0.003 * H);
-  sticker(helper ? 3 : 2, 0, 0.65 * H - pocketH * 0.03, -d / 2 + 0.0024 * H, pocketW * 0.43, pocketH * 0.54, '-z');
+  sticker(helper ? 3 : 2, 0, 0.65 * H - pocketH * 0.03, -d / 2 + 0.0024 * H, pocketW * 0.66, pocketH * 0.72, '-z');
   // A padded top loop and a pair of stitched side gussets.
   link(M.FRAME, [-0.055 * H, 0.81 * H, bagZ], [-0.055 * H, 0.85 * H, bagZ], 0.012 * H);
   link(M.FRAME, [0.055 * H, 0.81 * H, bagZ], [0.055 * H, 0.85 * H, bagZ], 0.012 * H);
@@ -128,10 +128,10 @@ function makeBody(row, look) {
     bx(M.FRAME, s * 0.055 * H, 0.31 * H, 0.045 * H, 0.0025 * H, 0.31 * H, 0.0015 * H);
     bx(M.FRAME, s * 0.055 * H, 0.285 * H, 0.047 * H, 0.037 * H, 0.002 * H, 0.0015 * H);
     // A low rounded shoe with a visible navy outsole and a slate toe seam.
-    bx(M.TROUSER, s * 0.074 * H, 0.008 * H, 0.022 * H, 0.096 * H, 0.016 * H, 0.142 * H);
-    rb(M.FRAME, s * 0.074 * H, 0.052 * H, 0.026 * H, 0.092 * H, 0.086 * H, 0.138 * H, 0.025 * H);
-    bx(M.TROUSER, s * 0.074 * H, 0.044 * H, 0.095 * H, 0.067 * H, 0.003 * H, 0.0025 * H);
-    bx(M.FRAME, s * 0.074 * H, 0.064 * H, 0.032 * H, 0.040 * H, 0.0025 * H, 0.002 * H);
+    bx(M.TROUSER, s * 0.074 * H, 0.007 * H, 0.022 * H, 0.090 * H, 0.014 * H, 0.132 * H);
+    rb(M.FRAME, s * 0.074 * H, 0.055 * H, 0.026 * H, 0.082 * H, 0.080 * H, 0.125 * H, 0.024 * H);
+    bx(M.TROUSER, s * 0.074 * H, 0.044 * H, 0.090 * H, 0.060 * H, 0.003 * H, 0.0025 * H);
+    bx(M.FRAME, s * 0.074 * H, 0.065 * H, 0.032 * H, 0.034 * H, 0.0025 * H, 0.002 * H);
   }
 
   // Shirt body, shoulder panels and a neat collar with two small buttons.
@@ -167,6 +167,8 @@ function makeBody(row, look) {
   if (look.girl) {
     rb(M.HAIR, 0, headBottom + 0.075 * H, faceZ - headD * 0.68, headW * 0.98, 0.205 * H, 0.075 * H, 0.026 * H);
     rb(M.HAIR, 0.065 * H, headBottom + 0.045 * H, faceZ - headD * 0.76, 0.060 * H, 0.115 * H, 0.072 * H, 0.022 * H);
+    for (const s of [-1, 1]) rb(M.HAIR, s * headW * 0.49, headBottom + 0.075 * H, faceZ + headD * 0.08,
+      0.042 * H, 0.195 * H, 0.045 * H, 0.016 * H);
     bx(M.FRAME, -0.038 * H, headTop - 0.040 * H, faceFront + 0.002 * H, 0.034 * H, 0.009 * H, 0.004 * H);
   } else {
     for (const s of [-1, 1]) rb(M.HAIR, s * headW * 0.43, headTop - 0.085 * H, faceZ + 0.004 * H, 0.028 * H, 0.072 * H, 0.045 * H, 0.009 * H);
@@ -190,15 +192,14 @@ function makeBody(row, look) {
     const palmX = s * (boardW / 2 + 0.018 * H);
     const hand = [palmX, boardY, boardFront - 0.025 * H];
     // The rounded shoulder cap reaches the original full width without enlarging the silhouette.
-    const capW = 0.055 * H, capX = s * (halfW - capW / 2);
-    rb(M.SHIRT, capX, 0.758 * H, 0.012 * H, capW, 0.085 * H, 0.105 * H, 0.024 * H);
+    const capW = 0.040 * H, capX = s * (halfW - capW / 2);
+    rb(M.SHIRT, capX, 0.758 * H, 0.012 * H, capW, 0.072 * H, 0.095 * H, 0.019 * H);
     link(M.SHIRT, shoulder, elbow, 0.041 * H);
     link(M.SKIN, elbow, hand, 0.030 * H);
     rb(M.SKIN, hand[0], hand[1], hand[2], 0.050 * H, 0.054 * H, 0.038 * H, 0.013 * H);
     rb(M.SKIN, s * (boardW / 2 + 0.002 * H), boardY - 0.014 * H, boardFront - 0.005 * H, 0.018 * H, 0.027 * H, 0.012 * H, 0.006 * H);
-    // Sleeve cuff, a tiny watch-like loop and two trouser-side stitches keep the forms legible.
-    link(M.FRAME, [elbow[0] * 0.25 + shoulder[0] * 0.75, elbow[1] * 0.25 + shoulder[1] * 0.75, elbow[2] * 0.25 + shoulder[2] * 0.75],
-      [elbow[0] * 0.25 + shoulder[0] * 0.75, elbow[1] * 0.25 + shoulder[1] * 0.75, elbow[2] * 0.25 + shoulder[2] * 0.75 + 0.006 * H], 0.043 * H);
+    // Slim wrist binding and two trouser-side stitches keep the forms legible.
+    rb(M.FRAME, palmX, boardY, boardFront - 0.055 * H, 0.014 * H, 0.056 * H, 0.008 * H, 0.003 * H);
   }
 
   // Ivory hand-held clipboard with its original forward-facing layout, metal clip and drawn ruled study card.

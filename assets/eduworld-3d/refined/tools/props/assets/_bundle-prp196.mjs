@@ -107,6 +107,11 @@ export default async function make(row) {
   beam(paleMat, [bodyX + .052, torso.max[1] - .012, front], [bodyX, torso.max[1] - .055, front + .003], .018, .010, .004);
   flat(clothShade, bodyX, bodyY - .015, front + .004, .007, torso.size[1] * .53, .006);
   flat(paleMat, bodyX, bodyY - .102, front + .006, torso.size[0] * .70, .008, .005);
+  // Fine workwear stitch lines at the shoulder yoke and lower back.
+  flat(clothShade, bodyX, torso.max[1] - .072, front + .003, torso.size[0] * .76, .0035, .004);
+  flat(clothShade, bodyX, torso.max[1] - .072, back - .003, torso.size[0] * .76, .0035, .004);
+  flat(clothShade, bodyX, torso.min[1] + .048, back - .003, torso.size[0] * .68, .0035, .004);
+  flat(clothShade, bodyX, bodyY - .012, back - .003, .0035, torso.size[1] * .55, .004);
   for (let i = 0; i < 3; i++) cylinder(metalMat, bodyX, torso.max[1] - .105 - i * .052, front + .009, .006, .006, { axis: 'z', seg: 8, bevel: .001, res: 1 });
   const pocketX = bodyX + .095, pocketY = bodyY + .01;
   rb(clothShade, pocketX, pocketY, front + .006, .082, .062, .007, .004);
@@ -137,6 +142,12 @@ export default async function make(row) {
   for (const shoe of [cs[0], cs[6]]) {
     flat(darkShade, shoe.center[0], shoe.min[1] + .018, shoe.center[2] + shoe.size[2] * .18, shoe.size[0] * .72, .006, .012);
     for (let i = 0; i < 2; i++) flat(paleMat, shoe.center[0] + (i - .5) * .024, shoe.max[1] - .018, shoe.center[2] + .028, .009, .004, .018);
+  }
+  // Short cuff stitches on the visible forearm blocks, mapped from this source pose.
+  for (const arm of cs.filter(c => key(c.color) === key(cloth) && c.center[1] > .82 && c.center[1] < 1.36 && c.size[1] > .20 && c.size[1] < .43 && c.size[0] < .25)) {
+    const z = arm.max[2] + .003, y = arm.min[1] + .045;
+    flat(clothShade, arm.center[0], y, z, arm.size[0] * .72, .004, .004);
+    flat(paleMat, arm.center[0], arm.min[1] + .030, z + .002, arm.size[0] * .62, .006, .004);
   }
 
   const roleTile = role === 'carpenter' ? 0 : role === 'plumbing' ? 1 : 2;
@@ -184,6 +195,10 @@ export default async function make(row) {
       flat(paleMat, toolbox.center[0], toolbox.center[1], z + .016, .006, .036, .004);
       flat(paleMat, toolbox.center[0], toolbox.max[1] - .060, z + .013, toolbox.size[0] * .68, .008, .006);
       atlasDecal(printMat, 2, toolbox.center[0], toolbox.center[1], z + .018, toolbox.size[0] * .52, toolbox.size[1] * .31);
+      for (const side of [-1, 1]) {
+        flat(clothShade, toolbox.center[0] + side * toolbox.size[0] * .40, toolbox.center[1] - toolbox.size[1] * .10, z + .009, .004, toolbox.size[1] * .44, .004);
+        cylinder(metalMat, toolbox.center[0] + side * toolbox.size[0] * .36, toolbox.max[1] - .070, z + .016, .0045, .004, { axis: 'z', seg: 6, res: 1 });
+      }
     }
     // Insulated screwdriver and two small cable ties on the belt.
     const bx = belt?.center[0] || bodyX, by = belt?.center[1] || bodyY;
