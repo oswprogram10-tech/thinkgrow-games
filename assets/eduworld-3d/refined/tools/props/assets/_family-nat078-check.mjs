@@ -70,7 +70,8 @@ if (mode === 'build') {
   for (const row of selected) {
     const file = `${OUT}/${basename(row.path)}`, asset = glb(file);
     const positions = asset.json.meshes.flatMap(m => m.primitives.flatMap(p => accessorData(asset, p.attributes.POSITION)));
-    const points = asset.json.accessors.filter(a => a.type === 'VEC3' && a.min && a.max).reduce((n, a) => n + a.count, 0);
+    const positionAccessors = new Set(asset.json.meshes.flatMap(m => m.primitives.map(p => p.attributes.POSITION)));
+    const points = [...positionAccessors].reduce((n, i) => n + asset.json.accessors[i].count, 0);
     const min = [0, 1, 2].map(k => Math.min(...positions.map(p => p[k])));
     const max = [0, 1, 2].map(k => Math.max(...positions.map(p => p[k])));
     const dims = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];

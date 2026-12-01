@@ -35,11 +35,11 @@ function random(seed) {
 // Species parameters independently control colour, leaf silhouette, branch
 // arrangement, crown height and the amount of layering, not just the RNG seed.
 const SPECIES = {
-  rhynchophylla: { hue: [0.57, 0.76, 0.43], leafWidth: 0.46, belly: 0.62, pairs: 3, lobes: 11, rise: 0.00, spread: 1.00, lift: 0.00, bark: [1.03, 1.04, 1.00] },
-  mandshurica:   { hue: [0.50, 0.70, 0.37], leafWidth: 0.31, belly: 0.49, pairs: 4, lobes: 12, rise: 0.04, spread: 0.94, lift: 0.04, bark: [0.88, 0.91, 0.88] },
-  sieboldiana:   { hue: [0.65, 0.80, 0.42], leafWidth: 0.52, belly: 0.61, pairs: 2, lobes: 13, rise: -0.05, spread: 1.10, lift: -0.07, bark: [1.05, 1.00, 0.92] },
-  excelsior:     { hue: [0.58, 0.75, 0.35], leafWidth: 0.27, belly: 0.48, pairs: 4, lobes: 12, rise: 0.02, spread: 1.06, lift: 0.02, bark: [0.96, 0.97, 0.91] },
-  americana:     { hue: [0.46, 0.70, 0.41], leafWidth: 0.40, belly: 0.55, pairs: 3, lobes: 11, rise: 0.03, spread: 0.96, lift: 0.02, bark: [0.94, 0.96, 0.98] },
+  rhynchophylla: { hue: [0.57, 0.76, 0.43], leafWidth: 0.46, belly: 0.62, pairs: 3, lobes: 11, rise: 0.00, spread: 1.00, lift: 0.00, vertical: 1.05, stagger: 0.03, top: 0.84, bark: [1.00, 1.00, 0.97] },
+  mandshurica:   { hue: [0.50, 0.70, 0.37], leafWidth: 0.31, belly: 0.49, pairs: 4, lobes: 12, rise: 0.01, spread: 0.94, lift: 0.04, vertical: 1.31, stagger: 0.055, top: 0.90, bark: [0.88, 0.91, 0.88] },
+  sieboldiana:   { hue: [0.65, 0.80, 0.42], leafWidth: 0.52, belly: 0.61, pairs: 2, lobes: 13, rise: -0.035, spread: 1.10, lift: -0.055, vertical: 0.87, stagger: 0.02, top: 0.83, bark: [1.00, 0.98, 0.92] },
+  excelsior:     { hue: [0.58, 0.75, 0.35], leafWidth: 0.27, belly: 0.48, pairs: 4, lobes: 12, rise: 0.02, spread: 1.06, lift: 0.02, vertical: 1.10, stagger: 0.075, top: 0.86, bark: [0.96, 0.97, 0.91] },
+  americana:     { hue: [0.46, 0.70, 0.41], leafWidth: 0.40, belly: 0.55, pairs: 3, lobes: 11, rise: 0.02, spread: 0.96, lift: 0.02, vertical: 1.18, stagger: 0.05, top: 0.90, bark: [0.94, 0.96, 0.98] },
 };
 
 function bounds(P) {
@@ -65,8 +65,8 @@ function finish(p) {
 }
 
 // A tapered curved woody limb, with a modest basal flare on the trunk.
-function limb(points, radii, segments = 7) {
-  const p = part(0);
+function limb(points, radii, segments = 7, material = 0) {
+  const p = part(material);
   let distance = 0;
   for (let j = 0; j < points.length; j++) {
     if (j) distance += Math.hypot(...sub(points[j], points[j - 1]));
@@ -96,12 +96,12 @@ function limb(points, radii, segments = 7) {
 
 // Low-frequency lobes keep the clumps soft without a perfect balloon outline.
 function canopy(center, radii, phase, material = 1, small = false) {
-  const p = part(material), nx = small ? 8 : 12, ny = small ? 4 : 6;
+  const p = part(material), nx = small ? 9 : 12, ny = small ? 4 : 6;
   for (let j = 0; j <= ny; j++) {
     const lat = Math.PI * j / ny, sy = Math.cos(lat), ring = Math.sin(lat);
     for (let i = 0; i <= nx; i++) {
       const lon = TAU * i / nx;
-      const ripple = 1 + ring * (0.075 * Math.sin(3 * lon + phase) + 0.04 * Math.sin(5 * lon - lat * 2 + phase));
+      const ripple = 1 + ring * (0.035 * Math.sin(3 * lon + phase) + 0.020 * Math.sin(5 * lon - lat * 2 + phase));
       const q = [Math.cos(lon) * ring * ripple, sy, Math.sin(lon) * ring * ripple];
       const pos = add(center, q.map((v, k) => v * radii[k]));
       const normal = unit(q.map((v, k) => v / radii[k]));
@@ -137,7 +137,7 @@ function spray(center, normal, angle, length, species, material) {
   const side = unit(cross(axis, normal));
   const start = sub(center, mul(axis, length * 0.46));
   const tip = add(start, mul(axis, length));
-  limb([start, tip], [0.0016, 0.0007], 4);
+  limb([start, tip], [0.0012, 0.0006], 4, 6);
   for (let j = 0; j < species.pairs; j++) {
     const t = 0.14 + j * (0.64 / species.pairs);
     for (const sign of [-1, 1]) {
@@ -213,8 +213,13 @@ export default async function make(row) {
   const forkY = form === 2 ? 0.22 : 0.38;
   const lean = form === 2 ? [0.025, 0, -0.015] : [0.006, 0, 0.004];
   const fork = [lean[0], forkY, lean[2]];
-  limb([[0, 0.006, 0], [0.002, 0.07, 0], [0.004, 0.22, 0], fork,
-    [lean[0] + 0.006, 0.63, lean[2] - 0.006]], [0.047, 0.028, 0.023, 0.020, 0.007], 9);
+  if (form === 2) {
+    limb([[0, 0.006, 0], [0.002, 0.07, 0], [0.012, 0.17, -0.007], fork],
+      [0.047, 0.028, 0.025, 0.024], 9);
+  } else {
+    limb([[0, 0.006, 0], [0.002, 0.07, 0], [0.004, 0.22, 0], fork,
+      [lean[0] + 0.006, 0.65, lean[2] - 0.006]], [0.047, 0.028, 0.023, 0.020, 0.007], 9);
+  }
   // Radial buttresses taper into the ground; there is no added ground mat.
   for (let i = 0; i < 6; i++) {
     const a = phase + i * TAU / 6 + (rng() - 0.5) * 0.24;
@@ -236,24 +241,32 @@ export default async function make(row) {
     const a = phase + (upper ? (i - ringCount) / 4 : i / ringCount) * TAU + (rng() - 0.5) * 0.28;
     const radius = upper ? 0.13 : (0.29 + rng() * 0.025) * species.spread;
     let x = Math.cos(a) * radius, z = Math.sin(a) * radius;
-    let y = (upper ? 0.84 : 0.68) + species.rise + (rng() - 0.5) * 0.075;
+    let y = (upper ? species.top : 0.68) + species.rise + (rng() - 0.5) * 0.055
+      + Math.sin(a * 2 + phase) * species.stagger;
     if (form === 1) { x *= 1.12; z *= 1.12; y -= upper ? 0.025 : 0.015; }
-    if (form === 2) { x += y > 0.8 ? 0.035 : -0.018; y += Math.cos(a) * 0.035; }
+    if (form === 2) { x += upper ? 0.05 : -0.018; y += Math.cos(a) * 0.060; }
     const clump = {
       center: [x, y, z],
-      radii: [(0.155 + rng() * 0.023) * (form === 1 ? 1.06 : 1),
-        (upper ? 0.16 : 0.145) * (key === 'sieboldiana' ? 0.78 : 1.08),
+      radii: [(0.145 + rng() * 0.030) * (form === 1 ? 1.08 : 1),
+        (upper ? 0.15 : 0.145) * species.vertical * (0.92 + rng() * 0.15),
         0.145 + rng() * 0.032],
       phase: rng() * TAU,
     };
     clusters.push(clump);
     const leader = leaders[(Math.cos(a) > 0 ? 1 : 0)];
-    const origin = [leader[0] * 0.72, 0.49 + species.lift, leader[2] * 0.72];
-    const elbow = [x * 0.52, y * 0.79, z * 0.52];
+    const branchY = 0.44 + species.lift + (upper ? 0.045 : 0);
+    const origin = mix(fork, leader, (branchY - forkY) / (leader[1] - forkY));
+    const elbow = [x * 0.55, origin[1] + (y - origin[1]) * 0.25, z * 0.55];
     limb([origin, elbow, clump.center], [0.012 + rng() * 0.003, 0.008, 0.003], 6);
     canopy(clump.center, clump.radii, clump.phase, 1 + (i % 3));
-    const lobe = add(clump.center, [Math.cos(a) * 0.07, -0.025, Math.sin(a) * 0.07]);
-    canopy(lobe, clump.radii.map(v => v * 0.73), clump.phase + 0.8, 1 + ((i + 1) % 3), true);
+    // Two offset leaf cushions scallop each main clump instead of introducing
+    // sharp radial noise. Their silhouette stays substantial from both sides.
+    const outward = [Math.cos(a), 0, Math.sin(a)];
+    const across = [-Math.sin(a), 0, Math.cos(a)];
+    const lowLobe = add(add(clump.center, mul(outward, 0.076)), add(mul(across, -0.042), [0, -0.025, 0]));
+    const highLobe = add(add(clump.center, mul(outward, 0.048)), add(mul(across, 0.080), [0, 0.048, 0]));
+    canopy(lowLobe, clump.radii.map(v => v * 0.67), clump.phase + 0.8, 1 + ((i + 1) % 3), true);
+    canopy(highLobe, clump.radii.map(v => v * 0.58), clump.phase - 0.7, 1 + (i % 3), true);
   }
 
   // Compound sprays lie just above the crown surface, also facing the back.
@@ -263,8 +276,8 @@ export default async function make(row) {
     const c = clusters[i % clusters.length];
     const a = phase + i * 2.399963;
     const n = unit([Math.cos(a), 0.3 + rng() * 0.65, Math.sin(a)]);
-    const at = add(c.center, n.map((v, k) => v * c.radii[k] * 1.06));
-    spray(at, n, (rng() - 0.5) * 1.4, 0.105 + rng() * 0.025, species, i % 3 === 0 ? 5 : 4);
+    const at = add(c.center, n.map((v, k) => v * c.radii[k] * 1.19));
+    spray(at, n, (rng() - 0.5) * 1.8, 0.145 + rng() * 0.025, species, i % 3 === 0 ? 5 : 4);
   }
   fitCatalog(row, from);
   const green = species.hue;
@@ -277,6 +290,7 @@ export default async function make(row) {
       { name: `${key}-inner-foliage`, texture: 0, color: color(0.94) },
       { name: `${key}-compound-leaf`, texture: 1, color: color(1.08) },
       { name: `${key}-young-leaf`, texture: 1, color: color(1.14) },
+      { name: `${key}-leaf-rachis`, texture: 1, color: color(0.72) },
     ],
     textures: await textures(),
     bake: { rays: 32, far: 0.23, strength: 0.30 },
