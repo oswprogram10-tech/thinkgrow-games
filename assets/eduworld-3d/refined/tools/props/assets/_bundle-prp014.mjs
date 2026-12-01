@@ -38,20 +38,34 @@ function ring(m, x, y, z, major, minor, axis = 'z', n = 24, k = 6) {
 
 function rod(m, a, b, radius = .014, sides = 8) {
   const v = b.map((q, i) => q - a[i]), len = Math.hypot(...v);
-  const part = cyl(m, 0, 0, 0, radius, len, 'y', sides);
+  // Rod ends disappear inside their joints; omitting caps saves hidden geometry.
+  const part = cylinder(m, 0, 0, 0, radius, len, { axis: 'y', seg: sides, caps: false, res: 20 });
   transform(part, { rotX: Math.acos(v[1] / len) * 180 / Math.PI });
   transform(part, { rotY: Math.atan2(v[0], v[2]) * 180 / Math.PI,
     move: a.map((q, i) => (q + b[i]) / 2) });
   return part;
 }
 
-// All Korean lettering and equipment graphics share this same six-cell atlas.
+function faceDot(m, x, y, z, radius = .009, facing = '+z') {
+  const sign = facing === '-z' ? -1 : 1;
+  const positions = [x, y, z], normals = [0, 0, sign], uvs = [.5, .5], indices = [];
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3;
+    positions.push(x + sign * radius * Math.cos(a), y + radius * Math.sin(a), z);
+    normals.push(0, 0, sign); uvs.push(.5 + .5 * Math.cos(a), .5 + .5 * Math.sin(a));
+    indices.push(0, i + 1, (i + 1) % 6 + 1);
+  }
+  allParts().push({ material: m, positions, normals, uvs, indices, decal: true,
+    box: { min: [x - radius, y - radius, z - .001], max: [x + radius, y + radius, z + .001] } });
+}
+
+// All Korean lettering and equipment graphics share this same compact atlas.
 // Rectangles are [x, y, width, height] in its 512 x 512 image.
 const CELLS = {
   care: [0, 0, 256, 128], repair: [256, 0, 256, 128],
   sterile: [0, 128, 256, 128], tools: [256, 128, 256, 128],
   supplies: [0, 256, 256, 128], inspected: [256, 256, 256, 128],
-  monitor: [0, 384, 256, 128], chart: [256, 384, 256, 128],
+  monitor: [0, 384, 256, 128], chart: [256, 384, 128, 128], meter: [384, 384, 128, 128],
 };
 function label(cell, x, y, z, w, h, facing = '+z') {
   const part = decal(M.print, x, y, z, w, h, facing), [u, v, a, b] = CELLS[cell];
@@ -77,11 +91,14 @@ async function atlasTexture() {
       ${text(13, 66, '98', 40, C.mint)}${text(181, 66, '72', 36, C.butter)}
       <path d="M9 94H36L44 86 52 105 61 78 70 96H100L110 90 118 98H143L151 88 161 106 171 76 182 94H247" fill="none" stroke="${C.mint}" stroke-width="3"/>
       <path d="M12 117H245" stroke="${C.sky}" stroke-width="2"/></g>
-    <g transform="translate(256 384)"><rect width="256" height="128" fill="${C.ivory}"/>
-      <rect x="7" y="6" width="242" height="116" rx="5" fill="none" stroke="${C.teal}" stroke-width="3"/>
-      ${text(20, 32, '확인 기록', 23)}${text(19, 58, '01  청결', 17)}${text(19, 85, '02  준비', 17)}${text(19, 112, '03  안전', 17)}
-      <path d="M170 51l8 8 15-18M170 78l8 8 15-18M170 105l8 8 15-18" fill="none" stroke="${C.teal}" stroke-width="4"/>
-      <path d="M206 52h26M206 79h26M206 106h26" stroke="${C.sand}" stroke-width="3"/></g>
+    <g transform="translate(256 384)"><rect width="128" height="128" fill="${C.ivory}"/>
+      <rect x="5" y="6" width="118" height="116" rx="5" fill="none" stroke="${C.teal}" stroke-width="3"/>
+      ${text(12, 31, '확인 기록', 21)}${text(12, 58, '01 청결', 16)}${text(12, 85, '02 준비', 16)}${text(12, 112, '03 안전', 16)}
+      <path d="M98 51l5 5 10-15M98 78l5 5 10-15M98 105l5 5 10-15" fill="none" stroke="${C.teal}" stroke-width="3"/></g>
+    <g transform="translate(384 384)"><rect width="128" height="128" fill="${C.navy}"/>
+      ${text(10, 26, '전압 확인', 19, C.ivory)}${text(9, 69, '24.0', 34, C.mint)}${text(104, 68, 'V', 19, C.ivory)}
+      <rect x="12" y="90" width="103" height="23" rx="3" fill="none" stroke="${C.ivory}" stroke-width="2"/>
+      <path d="M22 95v13M40 95v13M58 95v13M76 95v13M94 95v13" stroke="${C.mint}" stroke-width="11"/></g>
     </svg>`;
   return drawing(svg, 512, 512);
 }
@@ -89,9 +106,9 @@ async function atlasTexture() {
 function shell({ w, d, h }, isCare) {
   // Catalog bounds come only from the original floor and three wall segments.
   round(M.cream, 0, .05, 0, w, .1, d, .012, .7);
-  round(M.ivory, 0, (h + .1) / 2, -d / 2 + .05, w, h - .1, .1, .012, .75);
-  round(M.ivory, -w / 2 + .05, (h + .1) / 2, 0, .1, h - .1, d, .012, .75);
-  round(M.ivory, w / 2 - .05, (h + .1) / 2, -d / 4, .1, h - .1, d / 2, .012, .75);
+  round(M.cream, 0, (h + .1) / 2, -d / 2 + .05, w, h - .1, .1, .012, .75);
+  round(M.cream, -w / 2 + .05, (h + .1) / 2, 0, .1, h - .1, d, .012, .75);
+  round(M.cream, w / 2 - .05, (h + .1) / 2, -d / 4, .1, h - .1, d / 2, .012, .75);
   // Washable skirting and a teal protective rail on the room's inner faces.
   for (const [y, height, mat] of [[.165, .12, M.sand], [.59, .065, M.teal]]) {
     round(mat, 0, y, -d / 2 + .111, w - .21, height, .022, .006);
@@ -154,9 +171,9 @@ function bed() {
   round(M.ivory, x, .77, -1.37, .80, .40, .07, .025);
   round(M.teal, x, .91, -1.326, .54, .046, .018, .008);
   round(M.ivory, x, .70, .103, .79, .31, .064, .019);
-  round(M.navy, x + .13, .715, .143, .30, .22, .023, .01);
-  label('chart', x + .13, .715, .156, .265, .193);
-  flat(M.steel, x + .13, .827, .159, .10, .018, .012);
+  round(M.navy, x + .13, .715, .143, .235, .25, .023, .01);
+  label('chart', x + .13, .715, .156, .21, .222);
+  flat(M.steel, x + .13, .842, .159, .10, .018, .012);
 }
 
 function careRoom(row) {
@@ -204,8 +221,20 @@ function careRoom(row) {
   flat(M.navy, .30, 1.006, 1.210, .53, .045, .012);
   for (const x of [.10, .20, .48]) cyl(x === .48 ? M.mint : M.butter, x, 1.006, 1.221, .012, .012, 'z', 8);
   label('sterile', .03, .28, 1.433, .75, .17);
+  flat(M.navy, 0, .382, 1.433, 1.12, .006, .003);
+  for (const x of [-.615, .615]) round(M.navy, x, .23, 1.431, .075, .12, .025, .01);
+  cyl(M.sage, -.45, 1.40, 1.288, .013, .009, 'z', 8);
   round(M.ivory, .29, 1.075, .86, .46, .043, .38, .014);
   round(M.linen, .29, 1.112, .86, .38, .035, .29, .012);
+  // A removable rear service cover, its captive screws and ventilation seams.
+  flat(M.navy, -.45, .97, .477, .225, .64, .006);
+  flat(M.ivory, -.45, .97, .472, .205, .62, .004);
+  for (const y of [.73, .77, .81]) flat(M.navy, -.45, y, .468, .14, .011, .004);
+  for (const x of [-.535, -.365]) for (const y of [.69, 1.25])
+    faceDot(M.steel, x, y, .468, .009, '-z');
+  label('chart', -.45, 1.04, .468, .18, .20, '-z');
+  for (const x of [.015, .585]) for (const y of [.48, .94])
+    faceDot(M.steel, x, y, 1.208, .011);
   // The original small floor mat at the side of the station.
   round(M.teal, 1.80, .108, .40, .55, .014, .65, .006);
   flat(M.mint, 1.80, .116, .40, .48, .002, .57);
@@ -228,18 +257,24 @@ function wheelchair() {
       rod(M.steel, [x, .49, .204], [x + Math.cos(a) * .343, .49 + Math.sin(a) * .343, .204], .006, 5);
     }
     round(M.teal, x, .49, .125, .10, .105, .13, .014);
+    rod(M.steel, [x * .53, .49, .125], [x, .49, .125], .023, 8);
   }
   round(M.teal, 0, .478, .20, .62, .07, .63, .018);
   round(M.navy, 0, .55, .20, .60, .12, .60, .035);
+  // A fitting tape rests on the cushion; alternating ticks remain readable
+  // without a new texture, and the wheelchair remains ready for inspection.
+  flat(M.butter, 0, .613, .32, .46, .004, .037);
+  for (let i = -5; i <= 5; i++)
+    flat(M.navy, i * .04, .6155, .32, .003, .001, i % 2 ? .014 : .025);
   round(M.ivory, 0, .91, -.06, .60, .70, .10, .03);
   round(M.blanket, 0, .93, -.002, .53, .55, .033, .023);
   for (const x of [-.245, .245]) flat(M.mint, x, .93, .017, .006, .48, .003);
   label('inspected', 0, .83, .019, .35, .13);
-  label('chart', 0, .94, -.112, .35, .23, '-z');
+  label('chart', 0, .94, -.112, .25, .26, '-z');
   for (const x of [-.24, .24]) {
     for (const z of [-.04, .44]) cyl(M.steel, x, .32, z, .021, .32, 'y', 8);
     cyl(M.teal, x, .24, .20, .023, .50, 'z', 8);
-    cyl(M.steel, x, .71, .17, .016, .34, 'y', 8);
+    for (const z of [.05, .34]) cyl(M.steel, x * 1.28, .69, z, .016, .175, 'y', 8);
     round(M.navy, x * 1.28, .81, .19, .075, .065, .44, .02);
     cyl(M.steel, x, 1.16, -.17, .018, .23, 'z', 8);
     cyl(M.navy, x, 1.16, -.26, .026, .16, 'z', 10);
@@ -270,7 +305,7 @@ function repairRoom(row) {
   // Pegboard follows the existing workbench instead of adding more furniture.
   round(M.butter, 1.09, 1.19, -1.358, 1.16, .66, .036, .017);
   for (let x = .62; x < 1.64; x += .14) for (let y = .96; y < 1.45; y += .12)
-    cyl(M.sand, x, y, -1.337, .009, .003, 'z', 6);
+    faceDot(M.sand, x, y, -1.337);
   label('tools', 1.10, 1.43, -1.336, .77, .16);
   wrench(.79, 1.15, -1.310, .25); wrench(1.07, 1.12, -1.310, .21);
   round(M.peach, 1.35, 1.07, -1.309, .060, .14, .035, .016);
@@ -279,7 +314,7 @@ function repairRoom(row) {
   // Original blue diagnostic box with a small opaque screen and vents.
   round(M.teal, .75, 1.02, -.60, .30, .40, .30, .024);
   round(M.navy, .75, 1.09, -.443, .22, .15, .018, .01);
-  label('monitor', .75, 1.09, -.432, .193, .123);
+  label('meter', .75, 1.09, -.432, .193, .123);
   cyl(M.butter, .81, .952, -.437, .018, .019, 'z', 10);
   cyl(M.mint, .69, .952, -.437, .013, .019, 'z', 10);
   for (const x of [.67, .72, .77, .82]) flat(M.navy, x, .88, -.446, .021, .011, .008);
@@ -312,8 +347,8 @@ export default async function make(row) {
     materials: [
       { name: 'Warm washable ivory enamel', texture: 0 },
       { name: 'Cream vinyl and enamel', texture: 0, color: rgb(P.cream) },
-      { name: 'Teal powder coated metal', texture: 1 },
-      { name: 'Mint medical polymer', color: rgb(P.mint) },
+      { name: 'Teal powder coated metal', texture: 1, color: rgb(P.sky) },
+      { name: 'Mint medical polymer', color: rgb(P.mint.map((v, i) => v * P.teal[i] / 255)) },
       { name: 'Navy controls and upholstery', color: rgb(P.navy) },
       { name: 'Clean charcoal rubber', color: rgb(P.charcoal) },
       { name: 'Brushed steel hardware', texture: 3 },
