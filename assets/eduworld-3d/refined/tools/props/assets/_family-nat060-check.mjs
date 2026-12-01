@@ -56,7 +56,7 @@ if (mode === 'build') {
     if (j.materials.some(m => (m.alphaMode && m.alphaMode !== 'OPAQUE') || m.pbrMetallicRoughness.baseColorFactor[3] !== 1 || m.pbrMetallicRoughness.roughnessFactor !== 1)) throw Error(`Material failure ${r.short}`);
     for (const image of j.images || []) {
       const v = j.bufferViews[image.bufferView], img = binary.subarray(v.byteOffset, v.byteOffset + v.byteLength);
-      if (img.toString('ascii', 1, 4) !== 'PNG' || img.readUInt32BE(16) !== 256 || img.readUInt32BE(20) !== 256) throw Error(`Texture size failure ${r.short}`);
+      if (img.toString('ascii', 1, 4) !== 'PNG' || img.readUInt32BE(16) !== 128 || img.readUInt32BE(20) !== 128) throw Error(`Texture size failure ${r.short}`);
       textureHashes.add(createHash('sha256').update(img).digest('hex'));
     }
     const entry = fs.readFileSync(path.join(tools, 'props/assets', r.short + '.mjs'), 'utf8');

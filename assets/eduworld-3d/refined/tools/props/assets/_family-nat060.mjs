@@ -8,24 +8,24 @@ const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
 const rgba = c => [...c.map(v => Math.max(0, Math.min(1, v / 255))), 1];
 const green = f => tint(PALETTE.sage, f);
 const SPECIES = [
-  { key: 'festuca-glauca', name: '블루페스큐', color: tint(PALETTE.sky, [.36, .57, .73]), width: .020, reach: .235, droop: .12, height: .97, rolled: true, bend: .10, seed: 'panicle', layout: .22 },
-  { key: 'hakonechloa-macra', name: '하코네풀', color: green([.70, .80, .23]), width: .055, reach: .37, droop: .56, height: .94, flow: .78, bend: .28, seed: 'airy', layout: .24 },
-  { key: 'carex-morrowii', name: '모로우사초', color: green([.27, .65, .27]), width: .045, reach: .31, droop: .42, height: .98, stripe: 1, bend: .13, seed: 'spike', layout: .23 },
-  { key: 'carex-oshimensis', name: '오시멘시스사초', color: tint(PALETTE.butter, [.71, .70, .32]), width: .044, reach: .30, droop: .47, height: 1.01, stripe: 2, bend: .22, seed: 'spike', layout: .20 },
+  { key: 'festuca-glauca', name: '블루페스큐', color: tint(PALETTE.sky, [.36, .57, .73]), width: .012, reach: .30, droop: .12, height: .92, rolled: true, bend: .10, seed: 'panicle', layout: .17 },
+  { key: 'hakonechloa-macra', name: '하코네풀', color: green([.70, .80, .23]), width: .049, reach: .37, droop: .62, height: .94, flow: .59, bend: .28, seed: 'airy', layout: .21 },
+  { key: 'carex-morrowii', name: '모로우사초', color: green([.27, .65, .27]), width: .039, reach: .31, droop: .47, height: .98, stripe: 1, bend: .13, seed: 'spike', layout: .21 },
+  { key: 'carex-oshimensis', name: '오시멘시스사초', color: tint(PALETTE.butter, [.77, .75, .30]), width: .039, reach: .30, droop: .50, height: 1.01, stripe: 2, bend: .22, seed: 'spike', layout: .20 },
   { key: 'carex-conica', name: '카렉스 코니카', color: green([.29, .64, .28]), width: .027, reach: .225, droop: .20, height: .91, bend: .09, seed: 'none', layout: .20 },
   { key: 'carex-pensylvanica', name: '펜실베이니아사초', color: green([.43, .71, .28]), width: .025, reach: .345, droop: .43, height: .85, bend: .32, seed: 'single', layout: .27 },
   { key: 'carex-divulsa', name: '퍼지는사초', color: green([.31, .69, .25]), width: .036, reach: .345, droop: .40, height: 1.04, bend: .19, seed: 'beads', layout: .30 },
   { key: 'carex-flacca', name: '플라카사초', color: tint(PALETTE.teal, [.42, .77, .58]), width: .040, reach: .265, droop: .27, height: .96, bend: .10, seed: 'dark', layout: .23 },
-  { key: 'carex-laxiculmis', name: '줄사초', color: tint(PALETTE.teal, [.48, .77, .59]), width: .070, reach: .345, droop: .48, height: .91, bend: .27, seed: 'spike', layout: .26 },
+  { key: 'carex-laxiculmis', name: '줄사초', color: tint(PALETTE.teal, [.38, .73, .43]), width: .055, reach: .345, droop: .53, height: .91, bend: .27, seed: 'spike', layout: .23 },
 ];
 
-// A single identical 256 px RGB atlas is reused across all seventeen GLBs.
+// A single identical 128 px RGB atlas is reused across all seventeen GLBs.
 // Tiles: parallel ribs; green with fine cream margins; golden centre/green edge; seed glumes.
 let sharedAtlas;
 function atlas() {
-  return sharedAtlas ??= texture(256, (u, v) => {
+  return sharedAtlas ??= texture(128, (u, v) => {
     const tile = Math.min(3, Math.floor(u * 4)), x = u * 4 % 1;
-    const n = noise(x, v, 38, 600), center = Math.abs(x - .5);
+    const n = noise(x, v, 12, 600), center = Math.abs(x - .5);
     const ribs = Math.sin(x * Math.PI * 24 + Math.sin(v * 14) * .12);
     let k = .94 + ribs * .025 + (n - .5) * .024;
     k *= .83 + .17 * Math.sin(Math.min(1, (1 - v) * 2.3) * Math.PI / 2);
@@ -36,7 +36,7 @@ function atlas() {
     }
     if (tile === 2) {
       const edge = center > .345;
-      return tint(edge ? green([.25, .58, .20]) : tint(PALETTE.butter, [.75, .74, .34]), k);
+      return tint(edge ? green([.25, .58, .20]) : tint(PALETTE.butter, [.79, .77, .32]), k);
     }
     if (tile === 3) {
       const glume = Math.abs(((v * 13 + x * 3.3) % 1) - .5);
@@ -92,12 +92,15 @@ export default async function make(row) {
   const rnd = (a, b) => a + (b - a) * rng();
   const clumps = crowns(s, spread, rng), phase = rng() * TAU;
   for (let c = 0; c < clumps.length; c++) {
-    const { root, scale, a } = clumps[c], count = spread ? 16 : 18;
+    const { root, scale, a } = clumps[c], count = s.rolled ? spread ? 20 : 25 : spread ? 16 : 18;
     for (let j = 0; j < count; j++) {
-      const young = j >= count - 3, inner = j % 3 === 0 || young;
+      const young = j >= count - 2, inner = j % 4 === 0 || young;
       let angle = phase + a * .37 + j * 2.399963 + rnd(-.16, .16);
-      if (s.flow && !young) angle = angle * (1 - s.flow) + (phase + c * .20) * s.flow;
-      const height = s.height * scale * (young ? rnd(.63, .94) : inner ? rnd(.87, 1.08) : rnd(.69, .95));
+      if (s.flow && !young) {
+        const flowAngle = phase + c * .20;
+        angle = Math.atan2(Math.sin(angle) * (1 - s.flow) + Math.sin(flowAngle) * s.flow, Math.cos(angle) * (1 - s.flow) + Math.cos(flowAngle) * s.flow);
+      }
+      const height = s.height * scale * (young ? rnd(.42, .76) : inner ? rnd(.84, 1.03) : rnd(.48, .88));
       const reach = s.reach * scale * (young ? rnd(.12, .30) : inner ? rnd(.38, .70) : rnd(.84, 1.13));
       const width = s.width * (young ? .64 : rnd(.84, 1.15));
       const origin = add(root, [Math.sin(angle) * .010, 0, Math.cos(angle) * .010]);

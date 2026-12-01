@@ -50,28 +50,34 @@ export function blade(root, angle, height, reach, width, material, {
   droop = .4, bend = 0, twist = 0, rolled = false, tile = 0, young = false,
 } = {}) {
   const P = [], N = [], U = [], I = [];
-  const times = [0, .14, .32, .53, .73, .89, 1];
-  const widths = young ? [.30, .90, 1, .86, .59, .26, .018] : [.25, .83, 1, .92, .69, .34, .018];
+  const times = [0, .16, .36, .59, .78, .92, 1];
+  const widths = young ? [.30, .90, 1, .81, .49, .20, .022] : [.25, .88, 1, .85, .54, .23, .022];
+  const profile = rolled ? [[-1, 0, 0], [.5, .87, .75], [.5, -.87, .75]] : [[-1, 0, 0], [0, 1, .5], [1, 0, 1], [0, -1, .5]];
+  const sides = profile.length;
   const point = t => {
     const a = angle + bend * t;
-    return add(root, [Math.sin(a) * reach * t ** 1.55, height * (2 * t - t * t - droop * t ** 4), Math.cos(a) * reach * t ** 1.55]);
+    return add(root, [Math.sin(a) * reach * t ** 1.24, height * (2 * t - t * t - droop * t ** 4), Math.cos(a) * reach * t ** 1.24]);
   };
   for (let j = 0; j < times.length; j++) {
     const t = times[j], center = point(t), tangent = unit(sub(point(Math.min(1, t + .001)), point(Math.max(0, t - .001))));
     const a = angle + bend * t + twist * t * t;
     const side = unit([Math.cos(a), 0, -Math.sin(a)]), top = unit(cross(tangent, side));
     const half = width * widths[j] / 2, thick = half * (rolled ? .76 : .17);
-    for (const [sx, sy, u] of [[-1, 0, 0], [0, 1, .5], [1, 0, 1], [0, -1, .5]]) {
+    for (const [sx, sy, u] of profile) {
       P.push(...add(center, add(mul(side, sx * half), mul(top, sy * thick))));
       N.push(...unit(add(mul(side, sx * (rolled ? 1 : .42)), mul(top, sy))));
       U.push(...tileUv(tile, u, 1 - t));
     }
-    if (j) for (let k = 0; k < 4; k++) {
-      const a = (j - 1) * 4 + k, b = (j - 1) * 4 + (k + 1) % 4, c = j * 4 + (k + 1) % 4, d = j * 4 + k;
+    if (j) for (let k = 0; k < sides; k++) {
+      const a = (j - 1) * sides + k, b = (j - 1) * sides + (k + 1) % sides, c = j * sides + (k + 1) % sides, d = j * sides + k;
       I.push(a, b, c, a, c, d);
     }
   }
-  I.push(0, 2, 1, 0, 3, 2, 24, 25, 26, 24, 26, 27);
+  for (let k = 1; k < sides - 1; k++) {
+    I.push(0, k + 1, k);
+    const end = (times.length - 1) * sides;
+    I.push(end, end + k, end + k + 1);
+  }
   return store(material, P, N, U, I);
 }
 
