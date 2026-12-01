@@ -89,7 +89,7 @@ function seat(look) {
   const [w, d, y] = look.seat;
   // A painted, eased seat edge and a narrow matching lower edge band; no colour changes of part.
   roundedBox(M.edge, 0, y + 0.008, 0, w - 0.003, 0.016, d - 0.003, 0.007, fine);
-  roundedBox(M.paint, 0, y + 0.037, 0, w, 0.054, d, 0.018, fine);
+  roundedBox(M.paint, 0, y + 0.037, 0, w, 0.054, d, 0.014, fine);
   sticker(w * 0.245, y + 0.036, d / 2 + 0.00035, 0.072, 0.022, '+z', look.type === 'chair' ? 0 : 1);
 }
 
@@ -98,11 +98,12 @@ function sledFrame(look) {
   const topX = w * 0.34, floorX = w * 0.376, floorZ = d * 0.40;
   for (const sx of [-1, 1]) {
     beam(M.frame, [sx * floorX, 0.016, -floorZ], [sx * floorX, 0.016, floorZ], 0.024, 0.024, 0.007);
+    roundedBox(M.frame, sx * topX, y - 0.005, 0, 0.024, 0.018, d * 0.64, 0.005, small);
     for (const sz of [-1, 1]) {
       beam(M.frame, [sx * floorX, 0.022, sz * floorZ], [sx * topX, y + 0.004, sz * d * 0.32], 0.027, 0.027, 0.006);
       roundedBox(M.rubber, sx * floorX, 0.006, sz * (floorZ - 0.017), 0.032, 0.012, 0.052, 0.005, small);
       roundedBox(M.frame, sx * topX, y - 0.005, sz * d * 0.32, 0.055, 0.014, 0.044, 0.004, small);
-      screw(sx * topX, y - 0.015, sz * d * 0.32 + 0.022, '+z', 0.0042);
+      screw(sx * topX, y - 0.005, sz * d * 0.32 + 0.022, '+z', 0.0042);
     }
     // The protective stacking stops sit beneath the seat, away from the painted face.
     roundedBox(M.rubber, sx * topX, y - 0.019, -d * 0.13, 0.034, 0.019, 0.033, 0.006, small);
@@ -137,9 +138,10 @@ function backrest(look) {
     screw(sx * postX, postTop - 0.034, z + d * 0.049 + 0.0012);
   }
   if (look.back === 'panel') {
-    roundedBox(M.paint, 0, seatY + 0.285, z - 0.003, w * 0.96, 0.221, 0.040, 0.013, fine);
-    sticker(0, seatY + 0.272, z - 0.024, 0.082, 0.022, '-z', 2);
-    for (const sx of [-1, 1]) screw(sx * postX, postTop - 0.034, z - 0.024, '-z');
+    // Both original faces show timber strips: let the posts stand proud of the blue panel.
+    roundedBox(M.paint, 0, seatY + 0.285, z, w * 0.96, 0.221, 0.035, 0.013, fine);
+    sticker(0, seatY + 0.272, z - 0.01785, 0.082, 0.022, '-z', 2);
+    for (const sx of [-1, 1]) screw(sx * postX, postTop - 0.034, z - d * 0.049 - 0.0009, '-z');
   } else if (look.back === 'vertical') {
     const slatW = w * 0.12, slatZ = z - 0.001, slatBottom = seatY + 0.1677;
     // A slim rear crosspiece joins the three original vertical slats to the two timber posts.
@@ -160,6 +162,10 @@ function backrest(look) {
 
 function fitExactly(row) {
   const parts = allParts(), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  // The timber texture's grain runs along u: orient it along every upright's length.
+  for (const p of parts.filter((p) => p.material === M.wood)) {
+    for (let i = 0; i < p.uvs.length; i += 2) [p.uvs[i], p.uvs[i + 1]] = [p.uvs[i + 1], p.uvs[i]];
+  }
   for (const p of parts) for (let i = 0; i < p.positions.length; i++) {
     const k = i % 3; min[k] = Math.min(min[k], p.positions[i]); max[k] = Math.max(max[k], p.positions[i]);
   }
@@ -203,7 +209,7 @@ export default async function make(row) {
     materials: [
       { name: 'Original-colour painted seat and back', texture: 0, color: textureTint(look.panel, PALETTE.white, 1.035) },
       { name: 'Matching painted lower edge band', texture: 0, color: textureTint(look.panel, PALETTE.white, 0.94) },
-      { name: 'Original warm timber', texture: 1, color: textureTint(look.wood || ORIGINALS['interior-200-sled-chair-001-v1'].wood, WOODS.oak.base, 1.035) },
+      { name: 'Original warm timber', texture: 1, color: look.wood ? textureTint(look.wood, WOODS.oak.base, 1.035) : [1, 1, 1, 1] },
       { name: 'Original blue-grey frame and footrest', texture: 2, color: textureTint(look.frame, PALETTE.white, 1.025) },
       { name: 'Small protective rubber pads', color: rgba(linear(PALETTE.charcoal), 1.16) },
       { name: 'Recessed screw heads', color: rgba(linear(PALETTE.steel)) },

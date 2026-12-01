@@ -50,7 +50,6 @@ export function panel(mat, x, y, z, w, h, t, r, { up = false, bevel = 0.005, seg
   for (const side of [-1, 1]) {
     const base = side < 0 ? 0 : (profile.length - 1) * count, center = P.length / 3;
     const p = place(0, 0, side * t / 2), n = place(0, 0, side);
-yari
     P.push(x + p[0], y + p[1], z + p[2]); N.push(...n); U.push(0.5, 0.5);
     for (let j = 0; j < count; j++) {
       const a = base + j, b = base + (j + 1) % count;

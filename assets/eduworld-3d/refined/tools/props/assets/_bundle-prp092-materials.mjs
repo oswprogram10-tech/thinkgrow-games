@@ -93,6 +93,9 @@ export async function cartTextures(row, variant) {
         { text: variant === 2 ? '정리해요' : '함께 써요', size: 24, color: '#5d7480' },
       ], { width: 320, height: 140, out: [256, 112], border: '#c98f61', paper: '#f8f0dd' }),
     ],
+    // A short contact-shadow reach keeps the ivory shelves and cubby edges
+    // close to the original lightness instead of shading the whole interior.
+    bake: { strength: .16, far: .065 },
   };
 }
 
@@ -123,5 +126,9 @@ export async function boardSurfaces(row, code) {
       tinted('Chalk and eraser ivory', paletteLinear(P.ivory), paint, 1),
     ],
     textures: [wood.image, paint.image, await boardTexture(source, code), metal.image],
+    // The baker tests axis-aligned boxes: the folded leaves' boxes overlap their
+    // inset boards. Keep this colour-only correction from baking false darkness
+    // across a whole sage face, while retaining a slight contact shade.
+    bake: { strength: .04, far: .065 },
   };
 }
