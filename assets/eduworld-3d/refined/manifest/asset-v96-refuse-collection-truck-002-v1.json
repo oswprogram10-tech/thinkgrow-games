@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-refuse-collection-truck-002-v1": {
+  "file": "ew3d-v96-refuse-collection-truck-002-v1.glb",
+  "refines": "d04914884ac940bd3735103f07342cf352ce1f9f3d209135cfab16dc436c4250",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/052-refuse-collection-truck/ew3d-v96-refuse-collection-truck-002-v1.glb"
+ }
+}

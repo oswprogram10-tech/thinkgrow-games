@@ -36,6 +36,17 @@ function rod(m,a,b,r=.014,seg=8) {
   return transform(cy(m,...a.map((x,i)=>(x+b[i])/2),r,len,'y',seg),{rotX:Math.atan2(v[2],Math.hypot(v[0],v[1]))*180/Math.PI,rotZ:-Math.atan2(v[0],v[1])*180/Math.PI,about:a.map((x,i)=>(x+b[i])/2)});
 }
 
+// Recessed openings need only a small flat fan, not a hidden closed cylinder.
+function sideOpening(mat,side,x,y,z,ry,rz,segments=8) {
+  const p={material:mat,positions:[x,y,z],normals:[side,0,0],uvs:[.5,.5],indices:[],decal:true};
+  for(let i=0;i<=segments;i++){
+    const a=i*Math.PI*2/segments,c=Math.cos(a),s=Math.sin(a);
+    p.positions.push(x,y+c*ry,z+s*rz);p.normals.push(side,0,0);p.uvs.push(.5+c*.5,.5+s*.5);
+    if(i<segments)p.indices.push(...(side>0?[0,i+1,i+2]:[0,i+2,i+1]));
+  }
+  bounds(p);allParts().push(p);return p;
+}
+
 function sticker(tile,x,y,z,w,h,face) {
   const p=decal(M.PRINT,x,y,z,w,h,face);
   const [u,v,tw,th]=tile;
@@ -115,6 +126,7 @@ function cab(s,k,cabZ,frontZ) {
     for(const dz of [-.32,.30])rb(M.FRAME,side*.588,.62,cabZ+dz*k,.008,.044,.035,.004);
     // Fine lower door seam and original second handle on the reinforced variant.
     rb(M.INK,side*.588,.443,cabZ,.002,.005,.75*k,.001);
+    sticker(TILE.plate,side*.589,.511,cabZ+.18*k,.20,.052,face);
     if(s.n===1)rb(M.HANDLE,side*.54435,.61873,cabZ-.24,.022,.025,.13,.006);
   }
   const zAt=(y,end)=>cabZ+(end<0?-cabD/2:cabD/2)+(end<0?.19:-.08)*(y-.7087305363)/cabH;
@@ -159,7 +171,7 @@ function wheels(k,shift) {
       // A few dark rim apertures retain the source's spoke-like wheel face.
       for(let i=0;i<5;i++){
         const a=i*Math.PI*2/5;
-        cy(M.EQUIPMENT,side*.670,Y+Math.cos(a)*.084,z+Math.sin(a)*.084,.021,.003,'x',6);
+        sideOpening(M.EQUIPMENT,side,side*.670,Y+Math.cos(a)*.087,z+Math.sin(a)*.087,.025,.017);
       }
       rb(M.TIRE,side*.584,.245,z+.295,.12,.24,.023,.006);
     }
@@ -181,7 +193,7 @@ function body(s,k,shift,refuse) {
       rb(M.IVORY,side*.593,base+bh*.45,z,.022,bh*.77,.025,.006);
       for(const y of [base+.095,base+bh*.81])cy(M.FRAME,side*.606,y,z,.009,.004,'x',5);
     }
-    sticker(refuse?TILE.refuse:TILE.sweep,side*.588,base+bh*.61,labelZ,Math.min(.80,bd/ribCount*.86),.19,face);
+    sticker(refuse?TILE.refuse:TILE.sweep,side*.588,base+bh*.61,labelZ,Math.min(.84,bd/ribCount*.90),.22,face);
     // Coloured service access cover, with a rubber gasket, hinges and a latch.
     const hz=bz-bd*.32;
     rb(M.FRAME,side*.588,base+bh*.34,hz,.009,.22,.29,.008);
