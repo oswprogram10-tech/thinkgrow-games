@@ -174,18 +174,23 @@ export default async function make(row) {
   const form = row.name.includes('갈라진') ? 2 : row.name.includes('넓어진') ? 1 : 0;
   const start = allParts().length, W = row.w, H = row.h, D = row.d;
   const at = (x, y, z) => [x * W, y * H, z * D];
+  const limbRandom = random(hash(`linden-limbs:${species}`));
+  const stemAngle = (limbRandom() - .5) * 1.15, lean = (limbRandom() - .5) * .045;
+  const forkHeight = form === 2 ? .22 + limbRandom() * .065 : .37 + limbRandom() * .045;
+  const stemAt = (x, y, z) => at(x * Math.cos(stemAngle) + z * Math.sin(stemAngle) + lean * y, y, z * Math.cos(stemAngle) - x * Math.sin(stemAngle));
   const phase = cfg.phase + (form === 2 ? .38 : form * .19);
-  const fork = at(form === 2 ? -.045 : -.013, form === 2 ? .22 : .39, -.012);
-  const trunk = [at(0, .022, 0), at(.006, .15, -.004), fork];
-  if (form !== 2) trunk.push(at(.013, .66, .018));
+  const fork = stemAt(form === 2 ? -.045 : -.013, forkHeight, -.012);
+  const trunk = [at(0, .022, 0), stemAt(.006, .15, -.004), fork];
+  if (form !== 2) trunk.push(stemAt(.013, .66, .018));
   bough(trunk, form === 2 ? [H * .034, H * .029, H * .025] : [H * .034, H * .027, H * .021, H * .008], 9, 0, true);
   // Flattened root ends sit on the soil, without a separate base or ground disc.
   for (let i = 0; i < 5; i++) {
     const a = phase + i * TAU / 5 + (rnd() - .5) * .3, reach = .064 + rnd() * .018;
     bough([at(0, .075, 0), at(Math.cos(a) * reach * .52, .032, Math.sin(a) * reach * .52), at(Math.cos(a) * reach, .008, Math.sin(a) * reach)], [H * .022, H * .015, H * .003], 6, 0, true);
   }
-  const leaders = form === 2 ? [at(-.20, .66, .075), at(.19, .75, -.085)] : [at(-.055, .66, .015), at(.06, .72, -.025)];
-  leaders.forEach((end, i) => bough([fork, at((i ? .10 : -.115), form === 2 ? .40 : .53, (i ? -.047 : .047)), end], [H * (form === 2 ? .024 : .017), H * (form === 2 ? .018 : .014), H * .006], 7));
+  const leaderSpan = .89 + limbRandom() * .22;
+  const leaders = form === 2 ? [stemAt(-.20 * leaderSpan, .64 + limbRandom() * .035, .075), stemAt(.19 / leaderSpan, .71 + limbRandom() * .05, -.085)] : [stemAt(-.055, .66, .015), stemAt(.06, .72, -.025)];
+  leaders.forEach((end, i) => bough([fork, stemAt((i ? .10 : -.115) * leaderSpan, form === 2 ? forkHeight + .16 + limbRandom() * .03 : .53, (i ? -.047 : .047)), end], [H * (form === 2 ? .024 : .017), H * (form === 2 ? .018 : .014), H * .006], 7));
 
   const lobes = [], count = cfg.lobes + (form === 1 ? 2 : 0);
   // Broad, overlapping limb fans make the original full crown legible at a distance.

@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 
 const tools = fileURLToPath(new URL('../../', import.meta.url));
 const refined = path.resolve(tools, '..');
@@ -34,17 +35,30 @@ if (mode === 'build') {
     const buf = fs.readFileSync(`${refined}/${row.file}`), jsonLength = buf.readUInt32LE(12);
     const gltf = JSON.parse(buf.toString('utf8', 20, 20 + jsonLength));
     const binary = buf.subarray(28 + jsonLength), positions = gltf.meshes.flatMap(m => m.primitives.map(p => gltf.accessors[p.attributes.POSITION]));
-    const points = positions.reduce((n, a) => n + a.count, 0), min = [0, 1, 2].map(k => Math.min(...positions.map(a => a.min[k]))), max = [0, 1, 2].map(k => Math.max(...positions.map(a => a.max[k])));
+    const points = positions.reduce((n, a) => n + a.count, 0), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (const accessor of positions) {
+      const view = gltf.bufferViews[accessor.bufferView], start = (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0), stride = view.byteStride ?? 12;
+      for (let i = 0; i < accessor.count; i++) for (let k = 0; k < 3; k++) {
+        const v = binary.readFloatLE(start + i * stride + k * 4);
+        if (!Number.isFinite(v)) throw new Error(`Non-finite position: ${row.short}`);
+        min[k] = Math.min(min[k], v); max[k] = Math.max(max[k], v);
+      }
+    }
     const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     const error = Math.max(...size.map((v, k) => Math.abs(v - [row.w, row.d, row.h][k])), Math.abs(min[1]), Math.abs(min[0] + max[0]), Math.abs(min[2] + max[2]));
     const wrapper = fs.readFileSync(`${tools}/props/assets/${row.short}.mjs`, 'utf8');
     if (wrapper !== "export { default } from './_family-nat090.mjs';\n") throw new Error(`Wrong wrapper: ${row.short}`);
     if (points > 6000 || buf.length > 300000 || error > 0.00001) throw new Error(`Budget or bounds: ${row.short}`);
     if (gltf.textures.length > 4 || gltf.materials.some(m => (m.alphaMode && m.alphaMode !== 'OPAQUE') || m.pbrMetallicRoughness.baseColorFactor[3] !== 1 || m.pbrMetallicRoughness.roughnessFactor !== 1)) throw new Error(`Materials: ${row.short}`);
+    if (gltf.materials.some(m => m.pbrMetallicRoughness.baseColorFactor.some(v => !Number.isFinite(v) || v < 0 || v > 1))) throw new Error(`Invalid base colour factor: ${row.short}`);
     for (const image of gltf.images) {
       const v = gltf.bufferViews[image.bufferView];
-      imageHashes.add(crypto.createHash('sha256').update(binary.subarray(v.byteOffset, v.byteOffset + v.byteLength)).digest('hex'));
+      const imageData = binary.subarray(v.byteOffset, v.byteOffset + v.byteLength), metadata = await sharp(imageData).metadata();
+      if (![128, 256].includes(metadata.width) || ![128, 256].includes(metadata.height) || metadata.hasAlpha) throw new Error(`Texture size or alpha: ${row.short}`);
+      imageHashes.add(crypto.createHash('sha256').update(imageData).digest('hex'));
     }
+    const manifest = JSON.parse(fs.readFileSync(`${refined}/manifest/asset-${row.short}.json`, 'utf8'));
+    if (manifest[row.id]?.file !== row.file) throw new Error(`Manifest: ${row.short}`);
     results.push({ short: row.short, KB: +(buf.length / 1024).toFixed(2), points, size: size.map(v => +v.toFixed(4)), maxError: +error.toFixed(9), textures: gltf.textures.length });
   }
   console.log(JSON.stringify({ models: results, range: { KB: [Math.min(...results.map(r => r.KB)), Math.max(...results.map(r => r.KB))], points: [Math.min(...results.map(r => r.points)), Math.max(...results.map(r => r.points))] }, sharedTextureImages: imageHashes.size }, null, 2));

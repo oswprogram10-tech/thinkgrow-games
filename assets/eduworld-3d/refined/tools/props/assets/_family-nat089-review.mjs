@@ -33,6 +33,22 @@ if (action === 'build') {
     args.push(`${row.name} 개선${camera}=${path.join(REFINED, path.basename(row.library))}`);
   }
   run(args, path.join(SCRATCH, 'refine'), { ...process.env, VIEWS: JSON.stringify([view]) });
+  // Verify the requested colour comparison in the same game-lit PNG we review.
+  const { data, info } = await sharp(path.join(RUN, 'cmp.png')).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < compare.length; i++) {
+    const saturation = [];
+    for (let side = 0; side < 2; side++) {
+      let count = 0, total = 0;
+      for (let y = i * 380; y < i * 380 + 330; y++) for (let x = side * 480; x < (side + 1) * 480; x++) {
+        const off = (y * info.width + x) * info.channels, r = data[off], g = data[off + 1], b = data[off + 2];
+        if (g > r * 1.08 && g > b * 1.07 && g > 55) { count++; total += (g - Math.min(r, b)) / g; }
+      }
+      saturation.push({ count, value: count ? total / count : 0 });
+    }
+    const ok = saturation[1].value >= saturation[0].value && saturation[1].count >= saturation[0].count * .70;
+    console.log(`${ok ? 'PASS' : 'FAIL'} colour ${compare[i].short}: mean green saturation ${(saturation[0].value * 100).toFixed(1)}% original -> ${(saturation[1].value * 100).toFixed(1)}% refined; foliage pixels ${saturation[0].count} -> ${saturation[1].count}`);
+    if (!ok) throw Error(`Colour comparison needs attention: ${compare[i].short}`);
+  }
 } else if (action === 'audit') {
   const textureHashes = new Set();
   let bad = false, lowKB = Infinity, highKB = 0, lowPoints = Infinity, highPoints = 0;

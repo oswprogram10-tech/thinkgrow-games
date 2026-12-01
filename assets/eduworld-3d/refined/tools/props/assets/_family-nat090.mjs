@@ -37,6 +37,7 @@ function atlases() {
       let k = 1 + mottling;
       if (detail) {
         // A midrib, pairs of curving veins and a darker rounded blade edge.
+        k += 0.065;
         const rib = Math.exp(-Math.pow((x - 0.5) / 0.017, 2));
         const branch = Math.abs(((y + Math.abs(x - 0.5) * 0.95) * 5) % 1 - 0.5);
         k += rib * 0.20 + (branch < 0.035 ? 0.095 : 0);
@@ -254,9 +255,9 @@ export default async function make(row) {
     { name: 'Shaded root flares', texture: 1, color: [.86, .84, .78, 1] },
     { name: 'Canopy inner green', texture: 0, color: [.82, .88, .78, 1] },
     { name: `${s.name} living green`, texture: 0 },
-    { name: 'Sunlit growing foliage', texture: 0, color: [1.06, 1.04, .95, 1] },
-    { name: `${s.name} folded veined blades`, texture: 0, color: [1.16, 1.10, .97, 1] },
-    { name: 'Soft green leaf undersides', texture: 0, color: species === 1 ? [1.23, 1.16, 1.06, 1] : [1.10, 1.06, .97, 1] },
+    { name: 'Sunlit growing foliage', texture: 0, color: [1, 1, .91, 1] },
+    { name: `${s.name} folded veined blades`, texture: 0, color: [1, 1, .97, 1] },
+    { name: 'Soft green leaf undersides', texture: 0, color: species === 1 ? [1, 1, 1, 1] : [.97, .99, .94, 1] },
   ];
   return { materials, textures: await atlases(), bake: { strength: .30, far: .34, rays: 32 } };
 }

@@ -111,6 +111,23 @@ function compound(material, anchor, angle, scale, species, rand) {
   const len = (species.habit === 'umbrella' ? 0.45 : 0.42) * scale;
   const end = add(anchor, mul(dir, len));
   branch(6, [anchor, end], [0.006 * scale, 0.002 * scale], 4);
+  if (species.habit === 'umbrella') {
+    // Four pinnae, each with two opposite leaflet pairs: a bipinnate silk-tree frond.
+    const rachis = mesh(6);
+    for (let i = 0; i < 4; i++) {
+      const sign = i % 2 ? -1 : 1, t = 0.22 + i * 0.18;
+      const root = add(anchor, mul(dir, len * t)), out = norm(add(mul(side, sign), mul(dir, 0.26)));
+      const length = 0.18 * scale, across = norm(cross([0, 1, 0], out));
+      branch(6, [root, add(root, mul(out, length))], [0.003 * scale, 0.001 * scale], 3, rachis);
+      for (let j = 0; j < 2; j++) for (const s of [-1, 1]) {
+        const at = add(root, mul(out, length * (0.28 + j * 0.44)));
+        leaflet(p, at, norm(add(mul(across, s), mul(out, 0.28))), species.leaf[0] * scale * 0.68, species.leaf[1] * scale * 0.72);
+      }
+    }
+    leaflet(p, add(anchor, mul(dir, len * 0.93)), dir, species.leaf[0] * scale * 0.75, species.leaf[1] * scale * 0.65);
+    finish(rachis);
+    return finish(p);
+  }
   for (let i = 0; i < species.pairs; i++) for (const sign of [-1, 1]) {
     const t = 0.13 + 0.73 * i / Math.max(1, species.pairs - 1), root = add(anchor, mul(dir, len * t));
     const out = norm(add(mul(side, sign), mul(dir, 0.30)));
@@ -125,12 +142,12 @@ function compound(material, anchor, angle, scale, species, rand) {
 function silkFlower(at, phase) {
   const fan = mesh(5);
   // Each narrow filament is a closed triangular prism, not a transparent card.
-  for (let i = 0; i < 12; i++) {
-    const a = i / 12 * TAU + phase, b = fan.positions.length / 3;
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * TAU + phase, b = fan.positions.length / 3;
     const start = add(at, [Math.cos(a) * 0.004, -0.003, Math.sin(a) * 0.004]);
-    const end = add(at, [Math.cos(a) * 0.040, 0.017 + (i % 3) * 0.006, Math.sin(a) * 0.040]);
+    const end = add(at, [Math.cos(a) * 0.044, 0.021 + (i % 3) * 0.006, Math.sin(a) * 0.044]);
     const axis = norm(sub(end, start)), e = norm(cross(axis, [0, 1, 0])), f = cross(axis, e);
-    for (const [center, r] of [[start, 0.0016], [end, 0.0011]]) for (let j = 0; j < 3; j++) {
+    for (const [center, r] of [[start, 0.0027], [end, 0.0023]]) for (let j = 0; j < 3; j++) {
       const t = j / 3 * TAU, n = add(mul(e, Math.cos(t)), mul(f, Math.sin(t)));
       vertex(fan, add(center, mul(n, r)), n, [j / 3, center === start ? 0 : 1]);
     }
@@ -141,7 +158,7 @@ function silkFlower(at, phase) {
     fan.indices.push(b, b + 2, b + 1, b + 3, b + 4, b + 5);
   }
   finish(fan);
-  ellipsoid(8, at, [0.013, 0.013, 0.013], 0, 6, 3, 0);
+  ellipsoid(5, add(at, [0, 0.008, 0]), [0.025, 0.018, 0.025], 0, 6, 3, 0);
 }
 
 let sharedTextures;
@@ -160,7 +177,7 @@ async function textures() {
     texture(128, (u, v) => {
       const warp = u + (noise(u, v, 8, 61) - 0.5) * 0.085;
       const groove = Math.sin(warp * TAU * 13 + Math.sin(v * TAU * 2) * 0.45);
-      return mul(mix(WOODS.oak.base, WOODS.walnut.base, 0.43), 0.90 + 0.08 * groove + 0.055 * noise(u, v, 30, 67));
+      return mul(mix(WOODS.oak.base, WOODS.walnut.base, 0.23), 0.90 + 0.08 * groove + 0.055 * noise(u, v, 30, 67));
     }),
   ]);
   return sharedTextures;
@@ -191,7 +208,7 @@ export default async function make(row) {
     { name: 'Sunlit foliage', color: linear(mul(green, 1.10)), texture: 0 },
     { name: 'Inner foliage', color: linear(mul(green, 0.90)), texture: 0 },
     { name: 'Compound leaflet veins', color: linear(mul(green, 1.12)), texture: 1 },
-    { name: 'Rounded furrowed bark', texture: 2, color: linear(mix(PALETTE.white, PALETTE.sand, species.bark)) },
+    { name: 'Rounded furrowed bark', texture: 2, color: linear(mix(PALETTE.white, PALETTE.sand, species.bark * 0.25)) },
     { name: species.habit === 'umbrella' ? 'Silk flower rose' : 'Ivory pea flowers', color: linear(species.habit === 'umbrella' ? tint(PALETTE.blush, [1, 0.57, 0.83]) : PALETTE.ivory) },
     { name: 'Green leaf stems', color: linear(mul(green, 0.84)) },
     { name: 'Seed pods', color: linear(mix(WOODS.walnut.base, PALETTE.brass, 0.22)) },
@@ -213,8 +230,9 @@ export default async function make(row) {
   }
   const lobes = [];
   const phase = rand() * TAU;
-  for (let i = 0; i < species.lobes; i++) {
-    const a = i / species.lobes * TAU + phase + (rand() - 0.5) * 0.22;
+  const crownCount = species.lobes + (form === 1 ? 2 : 0);
+  for (let i = 0; i < crownCount; i++) {
+    const a = i / crownCount * TAU + phase + (rand() - 0.5) * 0.22;
     const umbrella = species.habit === 'umbrella';
     const tier = i % 3, spread = (0.285 + rand() * 0.055) * (form === 1 ? 1.06 : 1);
     let c = [Math.cos(a) * spread, umbrella ? 0.72 + (tier === 0 ? 0.10 : -0.015) + rand() * 0.055 : 0.68 + (tier === 0 ? 0.14 : 0) + rand() * 0.065, Math.sin(a) * spread * (0.92 + rand() * 0.10)];
@@ -235,11 +253,13 @@ export default async function make(row) {
     ellipsoid(i === 1 ? 1 : 0, c, species.crown.map((v, k) => v * (k === 1 ? 1 : 1.02)), rand() * TAU);
   }
   // Species-specific compound leaves along the visible crown perimeter.
-  for (let i = 0; i < lobes.length; i++) {
+  const feathery = species.habit === 'umbrella', shootCount = feathery ? 9 : lobes.length;
+  for (let j = 0; j < shootCount; j++) {
+    const i = feathery ? Math.floor(j * lobes.length / shootCount) : j;
     const { c, r, a } = lobes[i];
     const anchor = [c[0] + Math.cos(a) * r[0] * 0.91, c[1] + r[1] * 0.12, c[2] + Math.sin(a) * r[2] * 0.91];
     compound(3, anchor, a + 0.8, 0.37 + rand() * 0.045, species, rand);
-    if (i % 4 === 0) compound(1, [c[0], c[1] + r[1] * 0.91, c[2]], a - 0.8, 0.27, species, rand);
+    if (j % (feathery ? 5 : 4) === 0) compound(3, [c[0], c[1] + r[1] * 0.97, c[2]], a - 0.8, 0.27, species, rand);
   }
   if (species.habit === 'upright') {
     // White pendulous pea-flower racemes, clustered under the crown edge.
@@ -255,10 +275,10 @@ export default async function make(row) {
       finish(flowers);
     }
   } else if (species.habit === 'umbrella') {
-    // Rounded pink silk fans, with a pale center and visible rose-tipped filaments.
+    // Rose silk puffs and thick enough radiating filaments to read at game distance.
     for (let i = 0; i < 11; i++) {
       const { c, r, a } = lobes[i % lobes.length];
-      const at = [c[0] + Math.cos(a) * r[0] * 0.25, c[1] + r[1] * 0.92, c[2] + Math.sin(a) * r[2] * 0.25];
+      const at = [c[0] + Math.cos(a) * r[0] * 0.25, c[1] + r[1] + 0.012, c[2] + Math.sin(a) * r[2] * 0.25];
       silkFlower(at, i * 0.53);
     }
   } else if (species.habit === 'round') {
