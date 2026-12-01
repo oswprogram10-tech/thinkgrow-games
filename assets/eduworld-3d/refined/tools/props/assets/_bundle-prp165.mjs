@@ -43,6 +43,11 @@ function bounds(part) {
 
 async function detailAtlas(variant) {
   const number = variant === 1 ? '03' : variant === 2 ? '02' : '01';
+  const spokes = Array.from({ length: 6 }, (_, i) => {
+    const a = i * Math.PI / 3;
+    const x = 384 + Math.cos(a) * 39, y = 188 + Math.sin(a) * 39;
+    return `<path d="M384 188L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#34434a" stroke-width="8" stroke-linecap="round"/>`;
+  }).join('');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
     <rect width="512" height="256" fill="#e6dfca"/>
     <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="#34434a">
@@ -53,7 +58,10 @@ async function detailAtlas(variant) {
       <rect x="5" y="133" width="246" height="116" rx="12" fill="#f4e1a8" stroke="#34434a" stroke-width="5"/>
       <path d="M12 238L74 134M65 248L128 134M121 248L185 134M178 248L242 143" stroke="#34434a" stroke-width="19"/>
       <rect x="261" y="133" width="246" height="116" rx="12" fill="#f5efd9" stroke="#697e83" stroke-width="6"/>
-      <text x="384" y="180" font-size="29">매일 점검</text><text x="384" y="220" font-size="24">유압 · 궤도</text>
+      <circle cx="384" cy="188" r="51" fill="#eee9d7" stroke="#697e83" stroke-width="6"/>
+      <circle cx="384" cy="188" r="43" fill="none" stroke="#34434a" stroke-width="3"/>
+      ${spokes}<circle cx="384" cy="188" r="12" fill="#697e83" stroke="#34434a" stroke-width="4"/>
+      <text x="384" y="246" font-size="17">허브 점검</text>
     </g></svg>`;
   return drawing(svg, 512, 256);
 }
@@ -62,6 +70,12 @@ function applyAtlasCell(part, index) {
   const x = index % 2 ? 0.5 : 0;
   const y = index > 1 ? 0.5 : 0;
   part.uvs = part.uvs.map((v, i) => i % 2 ? y + v * 0.5 : x + v * 0.5);
+  return part;
+}
+
+function applyHubAtlasCell(part) {
+  // A square crop inside the lower-right atlas panel keeps the printed wheel cap circular.
+  part.uvs = part.uvs.map((v, i) => i % 2 ? 0.5 + v * 0.5 : 0.625 + v * 0.25);
   return part;
 }
 
@@ -107,6 +121,7 @@ function addWheels(W, D) {
     const x = side * cx;
     cyl(M.RUBBER, x, 0.225, z, 0.225, 0.21, 'x', 10, 0.012);
     cyl(M.IVORY, side * (W / 2 - 0.012), 0.225, z, 0.112, 0.024, 'x', 8, 0.005);
+    applyHubAtlasCell(decal(M.LABEL, side * (W / 2 - 0.0005), 0.225, z, 0.205, 0.205, side > 0 ? '+x' : '-x'));
     for (let i = 0; i < 2; i++) {
       const a = Math.PI * i;
       cyl(M.INK, side * (W / 2 - 0.005), 0.225 + Math.sin(a) * 0.078, z + Math.cos(a) * 0.078, 0.009, 0.010, 'x', 6);

@@ -44,15 +44,33 @@ async function audit() {
     const originalBody = accessor(original, a)[row.short.includes('airport-baggage-tug') ? 708 : 744].slice(0, 3);
     const material = model.json.materials[0].pbrMetallicRoughness;
     const colorError = Math.max(...originalBody.map((c, k) => Math.abs(c - material.baseColorFactor[k])));
+    const sourceColors = [...new Map(original.json.meshes.flatMap((m) => m.primitives)
+      .flatMap((p) => accessor(original, p.attributes.COLOR_0)).map((c) => [c.slice(0, 3).join(','), c.slice(0, 3)])).values()];
+    const mainColorError = Math.max(...model.json.materials.slice(0, 6).map((m) => {
+      const color = m.pbrMetallicRoughness.baseColorFactor;
+      return Math.min(...sourceColors.map((c) => Math.max(...c.map((v, k) => Math.abs(v - color[k])))));
+    }));
     const textureCount = model.json.textures?.length || 0;
+    const textureSizes = [];
+    for (const image of model.json.images || []) {
+      const view = model.json.bufferViews[image.bufferView], start = view.byteOffset || 0;
+      const { width, height } = await sharp(model.binary.subarray(start, start + view.byteLength)).metadata();
+      textureSizes.push([width, height]);
+    }
+    const coatView = model.json.bufferViews[model.json.images[0].bufferView], coatStart = coatView.byteOffset || 0;
+    const { data: coatPixels } = await sharp(model.binary.subarray(coatStart, coatStart + coatView.byteLength)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const finishMeanLinear = coatPixels.reduce((sum, pixel) => {
+      const c = pixel / 255; return sum + (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    }, 0) / coatPixels.length;
     const sizeOK = measured.every((n, k) => Math.abs(n - expected[k]) < 0.000003);
     const centered = Math.abs(min[0] + max[0]) < 0.000001 && Math.abs(min[2] + max[2]) < 0.000001;
     const grounded = Math.abs(min[1]) < 0.000001;
-    const passed = sizeOK && centered && grounded && colorError < 0.0000001 && points <= 6000 && model.data.length <= 300000 && textureCount <= 6;
+    const passed = sizeOK && centered && grounded && colorError < 0.0000001 && mainColorError < 0.00001 && finishMeanLinear > 0.98 && points <= 6000 && model.data.length <= 300000 && textureCount <= 6 && textureSizes.every((s) => Math.max(...s) <= 512);
     const result = {
       short: row.short, bytes: model.data.length, KB: +(model.data.length / 1024).toFixed(2), points,
       textures: textureCount, size: measured.map((n) => +n.toFixed(7)), floor: min[1], centered,
-      sourceBodyColorError: colorError, passed,
+      sourceBodyColorError: colorError, sourceMainColorError: mainColorError,
+      finishMeanLinear: +finishMeanLinear.toFixed(5), textureSizes, passed,
     };
     console.log(JSON.stringify(result)); results.push(result);
   }

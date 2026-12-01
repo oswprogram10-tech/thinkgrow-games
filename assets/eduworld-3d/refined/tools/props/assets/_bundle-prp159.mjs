@@ -58,7 +58,7 @@ const STEEL = [0.3324515223503113, 0.40724021196365356, 0.43965718150138855];
 const WINDOW = [0.5583403706550598, 0.7758222222328186, 0.8227857351303101];
 const HANDLE = [0.9046611785888672, 0.8631572127342224, 0.7605245113372803];
 const MIRROR_ARM = [0.03433980792760849, 0.07036009430885315, 0.12477181851863861];
-const M = { body: 0, rubber: 1, frame: 2, ivory: 3, steel: 4, surface: 5, label: 6, seam: 7, handle: 8, arm: 9 };
+const M = { body: 0, rubber: 1, frame: 2, ivory: 3, steel: 4, surface: 5, label: 6, seam: 7, handle: 8, arm: 9, paintJoint: 10, ivoryJoint: 11 };
 const rgba = (c) => [...c, 1];
 const mul = (c, a) => c.map((v) => v * a);
 const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -203,6 +203,15 @@ function tug(row, s) {
   sticker(s.number - 1, 0, 0.59, backZ + 0.001, 0.31, 0.085);
   sticker(6, 0, 0.45, bodyZ - 0.876, 0.24, 0.062, '-z');
   sticker(7, 0.20, 0.732, bodyZ + 0.62, 0.13, 0.045, 'up');
+  // Warm recessed headlamps and a small radiator intake at the driving end.
+  for (const side of [-1, 1]) {
+    rb(M.ivory, side * 0.335, 0.585, bodyZ - 0.88, 0.115, 0.078, 0.018, 0.014);
+    decal(M.handle, side * 0.335, 0.585, bodyZ - 0.890, 0.082, 0.043, '-z');
+  }
+  for (let i = 0; i < 4; i++) decal(M.seam, 0, 0.56 + i * 0.024, bodyZ - 0.876, 0.24, 0.006, '-z');
+  // Folded cab-roof gutter, in the same paint colour, and a washer/wiper pivot.
+  for (const side of [-1, 1]) decal(M.paintJoint, side * 0.390, 1.190, cabZ + 0.055, 0.40, 0.004, side > 0 ? '+x' : '-x');
+  cy(M.steel, 0.19, 0.914, cabZ - 0.318, 0.012, 0.008, 'z', { seg: 4 });
 }
 
 function trailer(row, s) {
@@ -237,14 +246,27 @@ function trailer(row, s) {
   }
   sticker(s.number + 2, 0, 0.614, back - 0.001, 0.29, 0.08);
   sticker(6, 0, 0.612, front - 0.011, 0.23, 0.062, '-z');
+  for (const side of [-1, 1]) decal(M.handle, side * 0.39, 0.595, back - 0.0005, 0.070, 0.025, '+z');
   if (s.number > 1) {
     for (const side of [-1, 1]) for (const dz of [-0.83, 0.83]) {
       cy(M.steel, side * 0.47, 0.93448, bedZ + dz, 0.023, 0.92, 'y');
       box(M.steel, side * 0.47, 0.763, bedZ + dz, 0.058, 0.018, 0.060);
     }
     rb(M.body, 0, 1.41448, bedZ, 1.08, 0.055, 1.95, 0.012, { seg: 2 });
+    for (const side of [-1, 1]) {
+      decal(M.paintJoint, side * 0.541, 1.409, bedZ, 1.88, 0.004, side > 0 ? '+x' : '-x');
+      decal(M.paintJoint, 0, 1.409, bedZ + side * 0.976, 0.99, 0.004, side > 0 ? '+z' : '-z');
+      for (const x of [-0.47, 0.47]) cy(M.steel, x, 1.414, bedZ + side * 0.977, 0.009, 0.004, 'z', { seg: 4 });
+    }
     // Pink source's ivory end screen is at +z, across the bed, not on a side.
-    if (s.number === 3) rb(M.ivory, 0, 0.93448, bedZ + 0.94, 1.01, 0.88, 0.035, 0.008);
+    if (s.number === 3) {
+      rb(M.ivory, 0, 0.93448, bedZ + 0.94, 1.01, 0.88, 0.035, 0.008);
+      for (const side of [-1, 1]) {
+        decal(M.ivoryJoint, side * 0.47, 0.94, bedZ + 0.958, 0.004, 0.76, '+z');
+        decal(M.ivoryJoint, 0, 0.94 + side * 0.38, bedZ + 0.958, 0.94, 0.004, '+z');
+      }
+      sticker(7, 0, 1.08, bedZ + 0.958, 0.24, 0.066, '+z');
+    }
     // Small checked bags leave the open bed, drawbar and canopy legible.
     for (const [i, x] of [-0.21, 0.20].entries()) {
       const z = bedZ - 0.14 + i * 0.24;
@@ -304,6 +326,8 @@ export default async function make(row) {
       { name: 'Fine seams', color: rgba(mul(s.bed ? s.wood : s.body, s.bed ? 0.82 : 0.65)) },
       { name: 'Source warm light handles', color: rgba(HANDLE), texture: 0 },
       { name: 'Source mirror arms and wiper', color: rgba(MIRROR_ARM) },
+      { name: 'Fine folded paint edge', color: rgba(mul(s.body, 0.91)) },
+      { name: 'Fine ivory panel joint', color: rgba(mul(s.ivory, 0.90)) },
     ],
     textures,
     bake: { far: 0.14, strength: 0.16 },
