@@ -56,6 +56,20 @@ export function summarize({ json, bytes }) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const row of rows()) {
     const glb = original(row.short);
-    console.log(JSON.stringify({ short: row.short, ...summarize(glb), blocks: originalParts(glb) }));
+    if (process.argv.includes('--colours')) {
+      console.log(JSON.stringify({ short: row.short, colours: glb.json.meshes[0].primitives.map(p => {
+        const ps = attribute(glb, p.attributes.POSITION), ns = attribute(glb, p.attributes.NORMAL), cs = attribute(glb, p.attributes.COLOR_0);
+        const runs = new Map();
+        for (let i = 0; i < cs.length; i++) {
+          const key = JSON.stringify(cs[i].map(v => +v.toFixed(5)));
+          if (!runs.has(key)) runs.set(key, { colour: cs[i], front: [], back: [], other: 0 });
+          const record = runs.get(key);
+          if (ns[i][2] > .99) record.front.push(ps[i]);
+          else if (ns[i][2] < -.99) record.back.push(ps[i]);
+          else record.other++;
+        }
+        return { material: p.material, colours: [...runs.values()].map(v => ({ colour: v.colour, frontCount: v.front.length, backCount: v.back.length, otherCount: v.other, frontSample: v.front[0] })) };
+      }) }));
+    } else console.log(JSON.stringify({ short: row.short, ...summarize(glb), blocks: originalParts(glb) }));
   }
 }

@@ -45,7 +45,7 @@ function trayAndSupplies(width,y,z,count) {
   rb(WOOD,ex,y+0.044,z+0.012,0.106,0.022,0.049,0.008);
   rb(WOOD,ex,y+0.057,z+0.012,0.073,0.008,0.03,0.003);
   for(const side of [-1,1]) {
-    beam(WOOD,[side*width*.38,y+.055,z-.04],[side*width*.38,y-.012,z+.035],.023,.018,.004);
+    rb(WOOD,side*width*.38,y-.019,z-.008,.023,.014,.115,.003);
   }
 }
 

@@ -81,23 +81,23 @@ function patch(tile, x, y, z, w, h, facing = '+z') {
 }
 function screw(x, y, z, facing = 1, radius = .0045) {
   cylinder(M.metal, x, y, z, radius, .002, { axis: 'z', seg: 8, res: 10 });
-  box(M.ink, x, y, z + facing * .0011, radius * 1.2, .001, .0005);
+  decal(M.ink, x, y, z + facing * .0011, radius * 1.2, .001, facing === 1 ? '+z' : '-z');
 }
 function rearMounts(W, D, H, n = 2) {
   for (let i = 0; i < n; i++) {
-    const x = (i / (n - 1) - .5) * W * .69, z = -D / 2 + .0018;
-    roundedBox(M.metal, x, H - .085, z, .037, .058, .003, .001, cheap);
-    cylinder(M.ink, x, H - .079, z - .0017, .006, .001, { axis: 'z', seg: 8, res: 10 });
-    screw(x, H - .105, z - .002, -1, .004);
+    const x = (i / (n - 1) - .5) * W * .69, z = -D / 2 + .004;
+    roundedBox(M.metal, x, H - .085, z, .037, .058, .004, .001, cheap);
+    cylinder(M.ink, x, H - .079, -D / 2 + .0015, .006, .003, { axis: 'z', seg: 8, res: 10 });
+    screw(x, H - .105, -D / 2 + .0015, -1, .004);
   }
-  patch('service', 0, H * .23, -D / 2 - .0002, W * .24, W * .075, '-z');
+  patch('service', 0, H * .23, -D / 2 + .0052, W * .24, W * .075, '-z');
 }
 
 function board({ w: W, d: D, h: H }, look) {
   const sx = W / 1.83, sz = D / .1625;
   const z = v => v * sz;
   // Original full wooden backing, cork inset, and low projecting pin tray.
-  roundedBox(M.wood, 0, (H + .0025) / 2, z(-.05375), W, H - .0025, .055 * sz, .005, { seg: 2, res: .3, uv: 1.05 });
+  roundedBox(M.wood, 0, (H + .0025) / 2, z(-.05375) + .00275, W, H - .0025, .055 * sz - .0055, .005, { seg: 2, res: .3, uv: 1.05 });
   roundedBox(M.surface, 0, .5425, z(-.02175), W - .08 * sx, 1, .018 * sz, .005, { seg: 1, res: .17, uv: .35 });
   for (const sign of [-1, 1]) {
     roundedBox(M.wood, sign * (W / 2 - .019 * sx), .5425, z(-.020), .038 * sx, H - .0025, .025 * sz, .006, { ...cheap, uv: 1.05 });
@@ -129,7 +129,7 @@ function board({ w: W, d: D, h: H }, look) {
   }
   patch('ruler', .17 * sx, .0354, z(.025), .30 * sx, .037, 'up');
   // A small tray lip label and understated rear mounting hardware finish both views.
-  patch('safe', .60 * sx, .018, z(.08125) + .00015, .11 * sx, .024);
+  patch('safe', .60 * sx, .0353, z(.045), .11 * sx, .024, 'up');
   rearMounts(W, D, H);
 }
 
@@ -137,32 +137,31 @@ function book(x, bottom, z, width, height, depth, kind, tilt = 0) {
   const made = [];
   const color = M.book0 + kind;
   made.push(roundedBox(color, x, bottom + height / 2, z, width, height, depth, .003, cheap));
-  made.push(box(M.paper, x + .0015, bottom + height / 2, z + depth / 2 + .0003, width - .012, height - .014, .001));
   made.push(patch('book' + kind, x, bottom + height / 2, z + depth / 2 + .001, width - .012, height - .014));
   // Page-edge layers show on the top without adding a separate texture.
   made.push(box(M.paper, x + .001, bottom + height - .004, z, width - .007, .003, depth - .006));
-  for (const dx of [-.018, .018]) made.push(box(M.ink, x + dx, bottom + height - .0022, z, .0007, .0005, Math.max(.005, depth - .009)));
+  for (const dx of [-.018, .018]) made.push(decal(M.ink, x + dx, bottom + height - .0022, z, .0007, Math.max(.005, depth - .009), 'up'));
   if (tilt) for (const p of made) transform(p, { rotZ: tilt, about: [x, bottom, z] });
 }
 
 function rack({ w: W, d: D, h: H }, look) {
   const sx = W / 1.1, sz = D / .2575, coreD = .20 * sz, coreZ = -.02875 * sz, post = .045 * sx;
-  roundedBox(M.wood, 0, H / 2, (-.12875 + .0225) * sz, W, H, .045 * sz, .005, { seg: 1, res: .3, uv: 1.05 });
+  roundedBox(M.wood, 0, H / 2, (-.12875 + .0225) * sz + .00275, W, H, .045 * sz - .0055, .005, { ...cheap, uv: 1.05 });
   // The original upright count is 3 / 5 / 4 for balanced / modular / reinforced.
   for (let i = 0; i <= look.columns; i++) {
     const x = i === 0 ? -W / 2 + post / 2 : i === look.columns ? W / 2 - post / 2 : (i / look.columns - .5) * W;
-    roundedBox(M.wood, x, H / 2, coreZ, post, H, coreD, .007, { seg: 1, res: .4, uv: 1.05 });
+    roundedBox(M.wood, x, H / 2, coreZ, post, H, coreD, .007, { ...cheap, uv: 1.05 });
   }
   // All four original ivory horizontal rails stay ivory, including their end grain.
   for (const y of [.0225, .4575, .8925, 1.3275]) {
-    roundedBox(M.surface, 0, y, coreZ, W, .045, coreD, .007, { seg: 1, res: .4, uv: .35 });
+    roundedBox(M.surface, 0, y, coreZ, W, .045, coreD, .007, { ...cheap, uv: .35 });
     for (const sign of [-1, 1]) screw(sign * (W / 2 - post / 2), y, .07125 * sz + .0015, 1, .0038);
   }
   for (let row = 0; row < 3; row++) {
-    const bottom = .10 + .41 * row, lipZ = .11125 * sz, front = .12875 * sz;
+    const bottom = .10 + .41 * row, front = D / 2 - .004, lipZ = front - .0175 * sz;
     // Original coloured full-width 24cm fronts: no colour reassignment to rails or posts.
-    roundedBox(M.accent, 0, bottom + .12, lipZ, W - .05 * sx, .24, .035 * sz, .008, { seg: 2, res: .25, uv: .4 });
-    roundedBox(M.accent, 0, bottom + .233, lipZ, W - .057 * sx, .014, .037 * sz, .005, cheap);
+    roundedBox(M.accent, 0, bottom + .12, lipZ, W - .05 * sx, .24, .035 * sz, .008, { seg: 2, res: 10, uv: .4 });
+    roundedBox(M.accent, 0, bottom + .233, D / 2 - .0185 * sz, W - .057 * sx, .014, .037 * sz, .005, cheap);
     roundedBox(M.wood, 0, bottom + .007, .043 * sz, W - .06 * sx, .014, .137 * sz, .004, { ...cheap, uv: 1.05 });
     for (const sign of [-1, 1]) roundedBox(M.wood, sign * (W / 2 - .035 * sx), bottom + .118, .080 * sz, .017 * sx, .226, .067 * sz, .004, cheap);
     const labelW = Math.min(.245, W * .24);
@@ -172,7 +171,8 @@ function rack({ w: W, d: D, h: H }, look) {
     // A mix of books and slim work folders peeks out of the actual pocket openings.
     const contents = Math.min(look.columns, 3);
     for (let col = 0; col < contents; col++) {
-      const x = (col / Math.max(1, contents - 1) - .5) * W * .61;
+      const bay = look.columns === 4 && col === 2 ? 3 : col;
+      const x = ((bay + .5) / look.columns - .5) * W;
       const kind = (row + col) % 4, height = .27 + .02 * ((row + col) % 3);
       book(x, bottom + .016, .054 * sz, Math.min(.18, W / look.columns * .68), height, .026, kind, col % 2 ? -3 : 2);
     }
@@ -188,7 +188,7 @@ export default async function make(row) {
   if (!look) throw new Error('Unknown prp094 model: ' + row.short);
   const isBoard = key.startsWith('cork-');
   const textures = [
-    await woodTexture({ ...WOODS.oak, base: srgb(look.wood) }, { size: 256, seed: 940, marks: true }),
+    await woodTexture({ ...WOODS.oak, grain: WOODS.oak.grain * .36, base: srgb(look.wood) }, { size: 256, seed: 940, marks: true }),
     await paintTexture(srgb(look.accent), { size: 128, seed: 944, chips: 1 }),
     isBoard ? await corkTexture(look.cork) : await paintTexture(srgb(look.ivory), { size: 128, seed: 942, chips: 1 }),
     await printSheet(),
