@@ -40,15 +40,23 @@ function finish(part) {
   allParts().push(part);
 }
 
-// Exactly the same three 128px RGB images are embedded in every family member.
-// Neutral mineral images preserve each stone's tint instead of turning them all tan.
+// The same four opaque RGB images are shared by the entire family. Only granite
+// uses strong speckles; sediment, fine stone, and moss each have their own recipe.
 let sharedTextures;
 function stoneTextures() {
+  const mossRand = random(hash('이끼 낀 바위'));
+  const mossFields = Array.from({ length: 16 }, (_, i) => ({
+    u: (i < 8 ? i / 8 : i < 13 ? (i - 8 + 0.4) / 5 : (i - 13 + 0.2) / 3) + (mossRand() - 0.5) * 0.04,
+    v: i < 8 ? 0.67 + mossRand() * 0.12 : i < 13 ? 0.33 + mossRand() * 0.15 : 0.92,
+    ru: i < 13 ? 0.068 + mossRand() * 0.040 : 0.14,
+    rv: i < 13 ? 0.12 + mossRand() * 0.06 : 0.12,
+    phase: mossRand() * TAU,
+  }));
   return sharedTextures ??= Promise.all([
     texture(128, (u, v) => {
       const cloud = fbm(u, v, 4, 941, 3), grain = noise(u, v, 96, 942);
       let c = mul(PALETTE.white, 0.94 + cloud * 0.055);
-      if (grain > 0.76) c = mix(c, PALETTE.charcoal, clamp((grain - 0.76) * 3.1));
+      if (grain > 0.82) c = mix(c, PALETTE.charcoal, clamp((grain - 0.82) * 2.7));
       if (grain < 0.16) c = mix(c, PALETTE.white, 0.50);
       return c;
     }, { quality: 87 }),
@@ -59,11 +67,24 @@ function stoneTextures() {
       return mul(PALETTE.white, 0.96 - seam * 0.18 + (fbm(u, v, 8, 945, 2) - 0.5) * 0.035);
     }, { quality: 87 }),
     texture(128, (u, v) => {
-      const patches = fbm(u, v, 5, 946, 3), tips = noise(u, v, 64, 947);
-      // Saturated natural moss from shaded sage and butter; never pale mint.
-      const green = PALETTE.sage.map((v, i) => v * [0.54, 0.75, 0.31][i]);
-      return mix(mul(green, 0.88 + patches * 0.19), PALETTE.butter, tips > 0.82 ? 0.09 : 0);
+      const cloud = fbm(u, v, 5, 946, 3), grain = noise(u, v, 96, 947);
+      return mul(PALETTE.white, 0.955 + cloud * 0.035 - (grain > 0.90 ? 0.035 : 0));
     }, { quality: 87 }),
+    texture(256, (u, v) => {
+      let cover = 0;
+      for (const field of mossFields) {
+        const du = ((u - field.u + 1.5) % 1 - 0.5) / field.ru, dv = (v - field.v) / field.rv;
+        const angle = Math.atan2(dv, du);
+        const edge = 1 + 0.13 * Math.sin(angle * 3 + field.phase) + 0.065 * Math.cos(angle * 5 - field.phase);
+        const blend = clamp((edge - Math.hypot(du, dv)) / 0.065 + 0.5);
+        cover = Math.max(cover, blend * blend * (3 - 2 * blend));
+      }
+      const cloud = fbm(u, v, 7, 949, 3), grain = noise(u, v, 96, 950);
+      const stone = mul(mix(PALETTE.steel, PALETTE.warmGrey, 0.20), 0.96 + cloud * 0.06);
+      const green = mul(PALETTE.sage.map((c, i) => c * [0.58, 0.78, 0.36][i]), 0.88 + cloud * 0.19);
+      const moss = grain > 0.90 ? mix(green, PALETTE.brass, 0.12) : green;
+      return mix(stone, moss, cover);
+    }, { quality: 90 }),
   ]);
 }
 
@@ -77,7 +98,7 @@ const MOSS_DOME = [[0, 0.62], [0.035, 0.80], [0.11, 0.94], [0.19, 0.98], [0.27, 
 // preventing floating veins and avoiding transparent decals entirely.
 function rock({ material = 0, topMaterial = material, profile = DOME, cx = 0, cy = 0, cz = 0,
   w = 1, h = 1, d = 1, seed = 1, segments = 20, rough = 0.055, facet = 0.06,
-  polygon = 0, lean = 0, turn = 0, materialAt = null, pits = [] } = {}) {
+  polygon = 0, lean = 0, turn = 0, materialAt = null, pits = [], cylindricalUV = false } = {}) {
   const phase = random(seed)() * TAU;
   const count = profile.length;
   const angleDelta = TAU / segments;
@@ -122,7 +143,9 @@ function rock({ material = 0, topMaterial = material, profile = DOME, cx = 0, cy
     const mat = materialAt ? materialAt(t, a, faceN) : faceN[1] > 0.68 ? topMaterial : material;
     const p = partFor(mat), base = p.positions.length / 3;
     q.forEach((v, k) => {
-      const uv = Math.abs(faceN[1]) > 0.70 ? [v.p[0] * 1.1, v.p[2] * 1.1] : [(i + (k > 1 ? 1 : 0)) / segments * 2, v.p[1] * 1.7];
+      const uv = cylindricalUV
+        ? [(i + (k > 1 ? 1 : 0)) / segments, profile[j + (k === 1 || k === 2 ? 1 : 0)][0]]
+        : Math.abs(faceN[1]) > 0.70 ? [v.p[0] * 1.1, v.p[2] * 1.1] : [(i + (k > 1 ? 1 : 0)) / segments * 2, v.p[1] * 1.7];
       vertex(p, v.p, norm(mix(v.n, faceN, facet)), uv);
     });
     p.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -132,8 +155,8 @@ function rock({ material = 0, topMaterial = material, profile = DOME, cx = 0, cy
     const center = mul(ring.reduce((sum, v) => add(sum, v.p), [0, 0, 0]), 1 / segments);
     const n = [0, up ? 1 : -1, 0], t = up ? 1 : 0;
     const mat = materialAt ? materialAt(t, 0, n) : up ? topMaterial : material;
-    const p = partFor(mat), base = vertex(p, center, n, [center[0], center[2]]);
-    for (const v of ring) vertex(p, v.p, norm(mix(v.n, n, 0.3)), [v.p[0], v.p[2]]);
+    const p = partFor(mat), base = vertex(p, center, n, cylindricalUV ? [0.5, t] : [center[0], center[2]]);
+    for (const [i, v] of ring.entries()) vertex(p, v.p, norm(mix(v.n, n, 0.3)), cylindricalUV ? [i / segments, t] : [v.p[0], v.p[2]]);
     for (let i = 0; i < segments; i++) {
       const a = base + 1 + i, b = base + 1 + (i + 1) % segments;
       p.indices.push(...(up ? [base, b, a] : [base, a, b]));
@@ -191,37 +214,6 @@ function patch(surface, t, a, rt, ra, material, phase, segments = 10) {
   for (let i = 0; i < segments; i++) part.indices.push(0, 1 + (i + 1) % segments, 1 + i);
   finish(part);
 }
-// Conforming concentric rings give moss curved, irregular edges and a tiny cushion.
-// These are opaque green surfaces, never square material cells or alpha decals.
-function mossPatch(surface, { t, a, rt, ra }, material, phase) {
-  const part = mesh(material, true), segments = 20, radii = [0.34, 0.68, 1];
-  const center = surface.sample(t, a, 0.011);
-  vertex(part, center.p, center.n, [0.5, 0.5]);
-  for (const radius of radii) for (let i = 0; i < segments; i++) {
-    const angle = i / segments * TAU;
-    const edge = 1 + 0.11 * Math.sin(angle * 3 + phase) + 0.07 * Math.cos(angle * 5 - phase);
-    const r = radius * edge;
-    const sample = surface.sample(t + Math.sin(angle) * rt * r, a + Math.cos(angle) * ra * r,
-      0.0028 + 0.0082 * (1 - radius * radius));
-    vertex(part, sample.p, sample.n, [0.5 + Math.cos(angle) * radius * 0.5, 0.5 + Math.sin(angle) * radius * 0.5]);
-  }
-  for (let i = 0; i < segments; i++) {
-    const next = (i + 1) % segments;
-    part.indices.push(0, 1 + next, 1 + i);
-    for (let ring = 0; ring < radii.length - 1; ring++) {
-      const lo = 1 + ring * segments, hi = lo + segments;
-      part.indices.push(lo + i, lo + next, hi + next, lo + i, hi + next, hi + i);
-    }
-  }
-  for (let i = 0; i < part.indices.length; i += 3) {
-    const ids = part.indices.slice(i, i + 3), p = ids.map(v => part.positions.slice(v * 3, v * 3 + 3));
-    const n = part.normals.slice(ids[0] * 3, ids[0] * 3 + 3);
-    if (cross(sub(p[1], p[0]), sub(p[2], p[0])).reduce((s, v, k) => s + v * n[k], 0) < 0) {
-      [part.indices[i + 1], part.indices[i + 2]] = [part.indices[i + 2], part.indices[i + 1]];
-    }
-  }
-  finish(part);
-}
 function smallFracture(surface, rand, material, { t = 0.4, a = 1, span = 0.65, width = 0.005 } = {}) {
   const path = Array.from({ length: 12 }, (_, i) => [t + Math.sin(i * 0.6) * 0.014 + i * 0.001,
     a + (i / 11 - 0.5) * span]);
@@ -230,13 +222,15 @@ function smallFracture(surface, rand, material, { t = 0.4, a = 1, span = 0.65, w
 }
 function fit(row, firstPart) {
   const parts = allParts().slice(firstPart);
-  const boxes = parts.map(p => bounds(p.positions));
+  const boxes = parts.filter(p => !p.decal).map(p => bounds(p.positions));
   const min = [0, 1, 2].map(k => Math.min(...boxes.map(b => b.min[k])));
   const max = [0, 1, 2].map(k => Math.max(...boxes.map(b => b.max[k])));
   const target = [row.w, row.h, row.d], scale = target.map((v, k) => v / (max[k] - min[k]));
   const center = [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2];
   for (const part of parts) {
     for (let i = 0; i < part.positions.length; i += 3) {
+      // Fine surface details may lift off the skin, but never out of the catalog box.
+      if (part.decal) for (let k = 0; k < 3; k++) part.positions[i + k] = clamp(part.positions[i + k], min[k], max[k]);
       for (let k = 0; k < 3; k++) part.positions[i + k] = (part.positions[i + k] - center[k]) * scale[k];
       const n = norm(part.normals.slice(i, i + 3).map((v, k) => v / scale[k]));
       for (let k = 0; k < 3; k++) part.normals[i + k] = n[k];
@@ -252,11 +246,11 @@ export default async function make(row) {
   const seed = hash(`${row.name}:${row.short}`), rand = random(seed);
   const base = [null,
     mix(PALETTE.steel, PALETTE.warmGrey, 0.08),
-    mix(PALETTE.charcoal, PALETTE.navy, 0.28),
+    mix(mix(PALETTE.charcoal, PALETTE.steel, 0.38), PALETTE.navy, 0.20),
     mix(PALETTE.sand, PALETTE.brass, 0.12),
     mix(PALETTE.cream, PALETTE.butter, 0.08),
     mix(PALETTE.steel, PALETTE.navy, 0.38),
-    mix(PALETTE.charcoal, PALETTE.navy, 0.32),
+    mix(mix(PALETTE.charcoal, PALETTE.steel, 0.38), PALETTE.navy, 0.20),
     mix(PALETTE.steel, PALETTE.sage, 0.15),
     mix(PALETTE.cream, PALETTE.sand, 0.15),
     mix(PALETTE.steel, PALETTE.warmGrey, 0.20),
@@ -264,15 +258,17 @@ export default async function make(row) {
     mix(PALETTE.sand, PALETTE.brass, 0.16),
     mix(PALETTE.sand, PALETTE.clay, 0.12),
   ][kind];
-  const tint = (color, amount = 1) => [...color.map(v => clamp(v / 255 * amount)), 1];
+  // Base-color factors are linear; converting the palette preserves its saturation.
+  const tint = (color, amount = 1) => [...color.map(v => clamp((v / 255) ** 2.2 * amount)), 1];
   const materials = [
-    { name: `${row.name} · mineral grain`, texture: 0, color: tint(base, 0.98) },
+    { name: `${row.name} · mineral grain`, texture: kind === 9 ? 3 : kind === 1 ? 0 : [3, 5, 11].includes(kind) ? 1 : 2,
+      color: kind === 9 ? [1, 1, 1, 1] : tint(base, 0.98) },
     { name: 'Sedimentary laminae', texture: 1, color: tint(base, 0.94) },
-    { name: 'Worn mineral edge', texture: 0, color: tint(mix(base, PALETTE.ivory, 0.10), 1.02) },
-    { name: 'Soft mineral fissure', texture: 0, color: tint(base, 0.64) },
-    { name: 'Opaque quartz', texture: 0, color: tint(PALETTE.ivory, 0.98) },
-    { name: 'Living olive moss', texture: 2, color: tint(PALETTE.white, 0.98) },
-    { name: 'Moss cushion tips', texture: 2, color: tint(PALETTE.butter, 1.02) },
+    { name: 'Worn mineral edge', texture: kind === 1 ? 0 : 2, color: tint(mix(base, PALETTE.ivory, 0.10), 1.02) },
+    { name: 'Soft mineral fissure', texture: 2, color: tint(base, 0.64) },
+    { name: 'Opaque quartz', texture: 2, color: tint(PALETTE.ivory, 0.98) },
+    { name: 'Living olive moss', color: tint(mul(PALETTE.sage, 0.72)) },
+    { name: 'Moss cushion tips', color: tint(mul(PALETTE.sage, 0.80)) },
     { name: 'Milky quartz vein · opaque', color: tint(PALETTE.white, 0.98) },
   ];
   const options = { w: row.w, d: row.d, h: row.h, seed };
@@ -326,18 +322,13 @@ export default async function make(row) {
       { t: 0.50, a: 3.80, rt: 0.14, ra: 0.20, depth: 0.10 },
       { t: 0.32, a: 4.70, rt: 0.10, ra: 0.17, depth: 0.075 },
     ] : [];
-    const mossSpots = kind === 9 ? Array.from({ length: 14 }, (_, i) => ({
-      t: i < 8 ? 0.65 + rand() * 0.13 : 0.36 + rand() * 0.20,
-      a: (i < 8 ? i / 8 : (i - 8 + 0.45) / 6) * TAU,
-      rt: 0.12 + rand() * 0.08, ra: 0.46 + rand() * 0.22,
-    })) : [];
     const river = kind === 7;
     const s = rock({ ...options, profile: kind === 2 ? BLOCK : [9, 12].includes(kind) ? MOSS_DOME : DOME,
       segments: kind === 12 ? 24 : kind === 2 ? 12 : kind === 9 ? 24 : 20,
       rough: river ? 0.025 : kind === 2 ? 0.065 : 0.065,
       facet: river ? 0.025 : kind === 2 ? 0.72 : kind === 8 ? 0.18 : 0.08,
       polygon: kind === 2 ? 5 : 0, lean: river ? 0.11 : -0.045,
-      pits,
+      pits, cylindricalUV: kind === 9, topMaterial: kind === 9 ? 0 : 2,
     });
     if (kind === 8) {
       const path = Array.from({ length: 24 }, (_, i) => {
@@ -349,7 +340,6 @@ export default async function make(row) {
       ribbon(s, [[0.52, 0.67], [0.58, 0.79], [0.65, 0.94], [0.73, 1.10]], 0.018, 7, 0.003);
       ribbon(s, Array.from({ length: 18 }, (_, i) => [0.20 + i / 17 * 0.65, 3.8 + i * 0.018]), 0.030, 7);
     } else if (kind === 9) {
-      for (const [i, spot] of mossSpots.entries()) mossPatch(s, spot, i % 4 === 0 ? 6 : 5, rand() * TAU);
       smallFracture(s, rand, 3, { t: 0.42, a: 2.3, span: 0.72, width: 0.0035 });
     } else if (kind === 12) {
       for (const pit of pits) patch(s, pit.t, pit.a, pit.rt * 0.30, pit.ra * 0.38, 3, rand() * TAU);
