@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-regionalvegetation-002": {
+  "file": "ew3d-nature-regionalvegetation-002-v1.glb",
+  "refines": "b21d3c72ed83c3eeea2705fef1daf6a6f20a321a1063cbcc190271df32dff659",
+  "role": "nature",
+  "path": "assets/library/nature-props/ew3d-nature-regionalvegetation-002-v1.glb"
+ }
+}

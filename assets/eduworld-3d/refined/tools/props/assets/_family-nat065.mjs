@@ -40,6 +40,20 @@ function mesh(material, points, indices, uv, tile = 0) {
   allParts().push(part); return part;
 }
 
+function leanParts(first, center, pitch, yaw) {
+  const turn = p => {
+    const [x, y, z] = p, yy = y * Math.cos(pitch) - z * Math.sin(pitch), zz = y * Math.sin(pitch) + z * Math.cos(pitch);
+    return [x * Math.cos(yaw) + zz * Math.sin(yaw), yy, -x * Math.sin(yaw) + zz * Math.cos(yaw)];
+  };
+  for (const part of allParts().slice(first)) {
+    for (let i = 0; i < part.positions.length; i += 3) {
+      const p = add(center, turn(sub(part.positions.slice(i, i + 3), center))), n = turn(part.normals.slice(i, i + 3));
+      for (let k = 0; k < 3; k++) { part.positions[i + k] = p[k]; part.normals[i + k] = n[k]; }
+    }
+    part.box = bounds(part.positions);
+  }
+}
+
 // A closed, smoothly shaded, slightly convex leaf: no invisible alpha cards.
 function leaf(material, center, length, width, angle, { kind = 'lance', tilt = 0, arch = 0.025, segments = 10, tile = 0 } = {}) {
   const points = [], uv = [], indices = [], n = segments;
@@ -52,12 +66,15 @@ function leaf(material, center, length, width, angle, { kind = 'lance', tilt = 0
     for (let j = 0; j < n; j++) {
       const a = j * TAU / n;
       let x = Math.cos(a), z = Math.sin(a);
-      if (kind === 'kidney') {
+      if (kind === 'moss') {
+        [x, z] = [[0, -1], [0.7, -0.56], [0.28, -0.2], [1, 0.08], [0.35, 0.32],
+          [0, 1], [-0.35, 0.32], [-1, 0.08], [-0.28, -0.2], [-0.7, -0.56]][j];
+      } else if (kind === 'kidney') {
         const notch = 1 - 0.6 * Math.exp(-Math.pow((a - Math.PI / 2) / 0.38, 2));
-        const scallop = 1 + 0.055 * Math.cos(a * 7);
+        const scallop = 1 + 0.012 * Math.cos(a * 7);
         x *= notch * scallop; z *= notch * scallop;
       } else if (kind === 'round') { const scallop = 1 + 0.035 * Math.cos(a * 8); x *= scallop; z *= scallop; }
-      else { x *= 0.78 + 0.22 * Math.abs(Math.cos(a)); }
+      else if (kind !== 'oval') { x *= 0.78 + 0.22 * Math.abs(Math.cos(a)); }
       points.push(place(x * width / 2, side * 0.007, z * length / 2));
       uv.push([0.5 + x * 0.48, 0.5 + z * 0.48]);
     }
@@ -108,7 +125,7 @@ function bead(material, center, rx, ry = rx, rz = rx, sides = 6) {
 // Curved, closed blades and falls have a central fold and a rounded widening profile.
 function ribbon(material, path, width, { tile = 0, roll = 0, petal = false } = {}) {
   const points = [], uv = [], indices = [], rows = 5;
-  const widths = petal ? [0.12, 0.62, 1, 0.83, 0.06] : [0.33, 0.95, 0.85, 0.46, 0.015];
+  const widths = petal ? [0.12, 0.62, 1, 0.83, 0.22] : [0.33, 0.95, 0.85, 0.46, 0.015];
   const direction = unit(sub(path.at(-1), path[0]));
   let across = unit(cross(direction, [0, 1, 0]));
   if (Math.hypot(direction[0], direction[2]) < 0.05) across = [Math.cos(roll), 0, Math.sin(roll)];
@@ -136,6 +153,7 @@ function ribbon(material, path, width, { tile = 0, roll = 0, petal = false } = {
 }
 
 function floret(center, radius, angle) {
+  const first = allParts().length;
   const points = [], uv = [], indices = [], n = 20;
   for (const side of [1, -1]) {
     points.push(add(center, [0, side * 0.008, 0])); uv.push([0.5, 0.5]);
@@ -151,6 +169,7 @@ function floret(center, radius, angle) {
   }
   mesh(3, points, indices, uv, 2);
   bead(4, add(center, [0, 0.024, 0]), radius * 0.23, 0.013, radius * 0.23, 5);
+  leanParts(first, center, 0.28 + 0.2 * Math.sin(angle * 1.6), angle);
 }
 
 function forgetMeNot(rand, wide) {
@@ -191,7 +210,8 @@ function groundcover(rand, wide, kidney) {
     tube(2, [root, mix(root, center, 0.62), center], kidney ? 0.008 : 0.009);
     const radius = (kidney ? 0.1 : 0.105) + rand() * 0.03;
     leaf(i % 4 === 0 ? 1 : 0, center, radius * (kidney ? 1.75 : 2), radius * (kidney ? 2.35 : 2), a,
-      { kind: kidney ? 'kidney' : 'round', tilt: (rand() - 0.5) * 0.7, arch: kidney ? 0.025 : 0.014, segments: kidney ? 14 : 12, tile: 1 });
+      { kind: kidney ? 'kidney' : 'round', tilt: kidney ? -0.18 + (rand() - 0.5) * 1.05 : (rand() - 0.5) * 0.7,
+        arch: kidney ? 0.025 : 0.014, segments: kidney ? 20 : 12, tile: 1 });
   }
   // Small, species-appropriate umbels stay beneath the leaf canopy.
   for (let i = 0; i < 3; i++) {
@@ -235,7 +255,7 @@ function parnassia(rand, wide) {
     const center = [Math.sin(a) * r, 0.1 + rand() * 0.13, Math.cos(a) * r];
     tube(2, [[center[0] * 0.25, 0, center[2] * 0.25], center], 0.008);
     leaf(i % 3 ? 0 : 1, center, 0.2 + rand() * 0.05, 0.17 + rand() * 0.04, a,
-      { kind: 'kidney', tilt: -0.25, arch: 0.025, segments: 12, tile: 1 });
+      { kind: 'kidney', tilt: -0.25, arch: 0.025, segments: 18, tile: 1 });
   }
   const count = wide ? 5 : 4;
   for (let i = 0; i < count; i++) {
@@ -243,40 +263,42 @@ function parnassia(rand, wide) {
     const center = [x + Math.sin(a) * 0.08, 0.67 + rand() * 0.28, z + Math.cos(a) * 0.08];
     tube(2, [[x, 0, z], [x, center[1] * 0.58, z], center], 0.008);
     leaf(0, [x + 0.018, center[1] * 0.43, z], 0.1, 0.072, a, { kind: 'kidney', tilt: -0.9, segments: 8, tile: 1 });
+    const flowerStart = allParts().length;
     for (let j = 0; j < 5; j++) {
       const angle = a + j * TAU / 5;
-      leaf(3, add(center, [Math.sin(angle) * 0.057, 0.008, Math.cos(angle) * 0.057]), 0.15, 0.087, angle,
-        { tilt: -0.15, arch: 0.02, segments: 8, tile: 2 });
+      leaf(3, add(center, [Math.sin(angle) * 0.077, 0.008, Math.cos(angle) * 0.077]), 0.205, 0.16, angle,
+        { kind: 'oval', tilt: -0.15, arch: 0.015, segments: 12, tile: 2 });
       bead(4, add(center, [Math.sin(angle) * 0.027, 0.034, Math.cos(angle) * 0.027]), 0.009, 0.013, 0.009, 4);
     }
     bead(5, add(center, [0, 0.027, 0]), 0.022, 0.02, 0.022, 5);
+    leanParts(flowerStart, center, 0.65 + rand() * 0.28, 0.55 + Math.sin(a) * 0.7);
   }
 }
 
 function sphagnum(rand, wide) {
-  const count = wide ? 20 : 16;
+  const count = wide ? 16 : 14;
   for (let i = 0; i < count; i++) {
     const a = i * 2.39996 + rand() * 0.5, r = Math.sqrt((i + 0.5) / count) * 0.38;
     const x = Math.cos(a) * r, z = Math.sin(a) * r * (wide ? 1.12 : 1), height = 0.47 + rand() * 0.45;
     tube(2, [[x, 0, z], [x + 0.01, height * 0.8, z]], 0.011);
     for (let j = 0; j < 5; j++) {
       const angle = a + j * TAU / 5, reach = 0.045 + rand() * 0.02;
-      leaf((i + j) % 3 ? 0 : 1, [x + Math.sin(angle) * reach, height, z + Math.cos(angle) * reach], 0.14, 0.043, angle,
-        { tilt: 0.12 + rand() * 0.35, arch: 0.022, segments: 6, tile: 3 });
+      leaf((i + j) % 3 ? 0 : 1, [x + Math.sin(angle) * reach, height + (rand() - 0.5) * 0.2, z + Math.cos(angle) * reach], 0.16, 0.052, angle,
+        { kind: 'moss', tilt: -0.5 - rand() * 0.6, arch: 0.024, segments: 10, tile: 3 });
     }
-    leaf(0, [x - 0.027, height * 0.52, z + 0.015], 0.12, 0.038, a, { tilt: 0.55, arch: 0.018, segments: 6, tile: 3 });
-    bead(1, [x, height + 0.015, z], 0.035, 0.06, 0.035, 4);
+    leaf(0, [x - 0.025, height * 0.48, z + 0.015], 0.13, 0.029, a,
+      { tilt: -0.6, arch: 0.018, segments: 6, tile: 3 });
   }
 }
 
 function carex(rand) {
   const crowns = [[-0.24, 0.14], [0.19, 0.11], [0.17, -0.28]];
   crowns.forEach(([x, z], i) => {
-    for (let j = 0; j < 11; j++) {
+    for (let j = 0; j < 15; j++) {
       const a = j * 2.39996 + i * 1.1 + rand() * 0.5, reach = 0.24 + rand() * 0.27;
-      const height = j % 4 === 0 ? 0.85 + rand() * 0.14 : 0.3 + rand() * 0.42;
+      const height = j % 4 === 0 ? 0.85 + rand() * 0.14 : 0.48 + rand() * 0.4;
       ribbon(j % 3 ? 0 : 1, [[x, 0, z], [x + Math.sin(a) * reach * 0.2, height * 0.85, z + Math.cos(a) * reach * 0.2],
-        [x + Math.sin(a) * reach, height, z + Math.cos(a) * reach]], 0.018 + rand() * 0.012);
+        [x + Math.sin(a) * reach, height, z + Math.cos(a) * reach]], 0.021 + rand() * 0.014);
     }
     for (let j = 0; j < 2; j++) {
       const a = i * 1.6 + j * 1.4, top = [x + Math.sin(a) * 0.13, 0.64 + rand() * 0.22, z + Math.cos(a) * 0.13];
@@ -291,7 +313,7 @@ let atlas;
 async function veinAtlas() {
   // Four opaque grayscale tiles. Species colours come from palette-derived material
   // tints; all thirteen GLBs embed these same small leaf/petal/moss texture bytes.
-  atlas ??= texture(256, (u, v) => {
+  atlas ??= texture(128, (u, v) => {
     const tile = Math.floor(u * 2) + Math.floor(v * 2) * 2, x = (u * 2 % 1) - 0.5, y = (v * 2 % 1) - 0.5;
     const grain = Math.sin(u * 967 + Math.sin(v * 233) * 3) * Math.sin(v * 877) * 2;
     let value = 246 + grain;
@@ -306,9 +328,10 @@ async function veinAtlas() {
       if (Math.abs(((radius + Math.sin(angle * 5) * 0.018) * 13) % 1 - 0.5) < 0.06) value -= 10;
       value -= radius * 9;
     } else if (tile === 2) {
-      value -= Math.pow(Math.max(0, 1 - Math.abs(x) * 2.1), 4) * 20;
-      if (Math.abs(Math.sin((x + 0.08 * Math.sin(y * 5)) * 48)) < 0.11) value -= 10;
-      if (Math.sin(u * 613) * Math.sin(v * 829) > 0.91) value -= 15;
+      value += 5;
+      value -= Math.pow(Math.max(0, 1 - Math.abs(x) * 2.1), 4) * 8;
+      if (Math.abs(Math.sin((x + 0.08 * Math.sin(y * 5)) * 48)) < 0.11) value -= 5;
+      if (Math.sin(u * 613) * Math.sin(v * 829) > 0.91) value -= 8;
     } else {
       const scale = Math.abs(((y + Math.abs(x) * 0.7 + 2) * 18) % 1 - 0.5);
       value -= scale < 0.09 ? 33 : 4;
@@ -349,7 +372,7 @@ export default async function make(row) {
   };
   const green = greens[species];
   const flower = species === 'myosotis' ? tint(PALETTE.sky, [0.22, 0.43, 0.98])
-    : species === 'iris' ? tint(PALETTE.lilac, [0.28, 0.29, 0.9])
+    : species === 'iris' ? tint(PALETTE.sky, [0.27, 0.39, 0.98])
     : species === 'parnassia' ? tint(PALETTE.ivory, [1, 1, 1])
     : species === 'centella' ? tint(PALETTE.blush, [0.68, 0.39, 0.52])
     : species === 'carex' ? tint(PALETTE.brass, [0.62, 0.64, 0.39])

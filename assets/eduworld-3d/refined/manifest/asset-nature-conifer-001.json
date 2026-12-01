@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-conifer-001": {
+  "file": "ew3d-nature-conifer-001-v1.glb",
+  "refines": "6d778858d9c086f5c9728cffd66d9877c16933cb6f1b265afdc453bcbc8212b4",
+  "role": "nature",
+  "path": "assets/library/nature-props/ew3d-nature-conifer-001-v1.glb"
+ }
+}

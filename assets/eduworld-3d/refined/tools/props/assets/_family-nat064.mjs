@@ -238,7 +238,8 @@ export default async function make(row) {
     const bend = [root[0] * .5 + Math.sin(yaw - .13) * reach * .48, H * ((archHabit ? .45 : .28) + rand() * .16), root[2] * .5 + Math.cos(yaw - .13) * reach * .48];
     const tip = [Math.sin(yaw) * reach, H * ((matHabit ? .36 : archHabit ? .5 : .55) + rand() * .22), Math.cos(yaw) * reach];
     twig(root, bend, .0063, .0044);
-    twig(bend, tip, .0044, .0017);
+    const flowerSupport = species.key === 'thuja' || species.key.startsWith('rhus-') ? tip : add(tip, [0, .052, 0]);
+    twig(bend, flowerSupport, .0044, .0017);
     if (i < 3) twig([0, .005, 0], root, .005, .004);
     tips.push({ tip, bend, yaw, index: i });
     const levels = species.type === 'lobed' ? 3 : species.type === 'needle' ? 6 : 4;
@@ -293,14 +294,20 @@ export default async function make(row) {
     if (species.key === 'rosemary') {
       for (let j = 0; j < 2; j++) {
         const p = add(along(bend, tip, .62 + j * .3), [0, .045, 0]);
-        bloom(p, .054, { petals: 5, rotate: yaw + j, eye: false });
-        leaf(5, add(p, [0, .006, 0]), .035, .025, yaw, .3, 'obovate');
+        // A hood, broad lower lip, and two little side lobes, all softly solid.
+        pebble(4, p, [.03, .014, .035], 6, 1);
+        pebble(5, add(p, [Math.sin(yaw) * .012, .026, Math.cos(yaw) * .012]), [.02, .019, .022], 6, 1);
+        for (const side of [-1, 1]) pebble(4, add(p, [Math.cos(yaw) * side * .026, .008, -Math.sin(yaw) * side * .026]), [.021, .012, .025], 6, 1);
       }
     } else if (species.key === 'ceanothus') {
       for (let j = 0; j < 6; j++) {
         const angle = j * 2.4 + i;
-        const p = add(center, [Math.sin(angle) * .036, (j % 3) * .009, Math.cos(angle) * .036]);
-        bloom(p, .033, { petals: 5, eye: false, rotate: angle });
+        const p = add(center, [Math.sin(angle) * .036, .018 + (j % 3) * .009, Math.cos(angle) * .036]);
+        for (let petal = 0; petal < 3; petal++) {
+          const a = angle + petal * TAU / 3;
+          const at = add(p, [Math.sin(a) * .011, petal * .0015, Math.cos(a) * .011]);
+          pebble(j % 3 ? 4 : 5, at, [.014, .01, .014], 5, 1);
+        }
       }
     } else if (species.key === 'bearberry') {
       for (let j = 0; j < 3; j++) {
@@ -314,7 +321,8 @@ export default async function make(row) {
       twig(center, top, .002, .0013, 2);
       for (let j = 0; j < 6; j++) {
         const a = j * 2.4, p = add(center, [Math.sin(a) * .021, j * .012, Math.cos(a) * .021]);
-        bloom(p, .03 - j * .002, { petals: 4, eye: false, rotate: a });
+        const r = .03 - j * .002;
+        pebble(j % 3 ? 4 : 6, p, [r, .016, r], 6, 1);
       }
       if (i % 2 === 0) pebble(8, add(bend, [0, .019, 0]), [.019, .018, .019]);
     } else if (species.key.startsWith('rhus-')) {
@@ -333,8 +341,12 @@ export default async function make(row) {
     } else if (species.key === 'rose') {
       for (let j = 0; j < 2; j++) {
         const p = add(center, [Math.sin(yaw + j * 2) * .045, j * .015, Math.cos(yaw + j * 2) * .045]);
-        bloom(p, .074, { petals: 6, rotate: yaw + j, cup: .24, eye: false });
-        bloom(add(p, [0, .012, 0]), .033, { material: 5, petals: 5, rotate: yaw + j + .4, cup: .3 });
+        for (let petal = 0; petal < 5; petal++) {
+          const a = yaw + j + petal * TAU / 5;
+          const at = add(p, [Math.sin(a) * .029, (petal % 2) * .003, Math.cos(a) * .029]);
+          pebble(4, at, [.044, .019, .044], 6, 1);
+        }
+        pebble(5, add(p, [0, .019, 0]), [.029, .022, .029], 6, 1);
       }
       pebble(5, add(along(bend, tip, .54), [0, .025, 0]), [.018, .027, .018], 6, 1);
     } else if (species.key === 'rubus') {
