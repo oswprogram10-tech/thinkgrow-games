@@ -140,21 +140,21 @@ function shop(variant) {
   // Same carcass, shelves, front doors, two rear uprights, and flat canopy as the original.
   rb(M.wood, -0.4875, 0.279, 0.0185, 0.025, 0.502, 0.50);
   rb(M.wood, 0.4875, 0.279, 0.0185, 0.025, 0.502, 0.50);
-  rb(M.wood, 0, 0.28, -0.219, 0.95, 0.50, 0.025);
+  box(M.wood, 0, 0.28, -0.219, 0.95, 0.50, 0.025, { uv: 0.7 });
   rb(M.cream, 0, 0.032, 0.0185, 1.0, 0.04, 0.50);
   for (const y of [0.265, 0.506]) rb(M.cream, 0, y, 0.0185, 0.95, 0.019, 0.50, 0.005);
   rb(M.oak, 0, 0.066, 0.271, 0.97, 0.019, 0.012, 0.004);
   const cell = 1.0 / count;
   for (let i = 0; i < count; i++) {
     const x = -0.5 + cell * (i + 0.5), width = cell - 0.025;
-    rb(M.oak, x, 0.265, 0.2785, width + 0.004, 0.505, 0.036, 0.007);
-    rb(M.paint, x, 0.265, 0.284, width, 0.493, 0.028, 0.009, { seg: 2 });
+    box(M.oak, x, 0.265, 0.2785, width + 0.004, 0.505, 0.036, { uv: 0.7 });
+    rb(M.paint, x, 0.265, 0.284, width, 0.493, 0.028, 0.009);
     handle(x + cell * 0.273, 0.265, 0.298, 0.3365, 0.151, true);
     for (const y of [0.105, 0.43]) {
       rb(M.metal, x - width / 2 + 0.01, y, 0.301, 0.014, 0.025, 0.006, 0.003);
     }
     print(i === 0 ? 'toy' : 'tidy', x - cell * 0.045, 0.445, 0.2985, Math.min(0.16, cell * 0.67), 0.045);
-    if (i < count - 1) rb(M.wood, x + cell / 2, 0.28, 0.015, 0.022, 0.47, 0.47);
+    if (i < count - 1) box(M.wood, x + cell / 2, 0.28, 0.015, 0.022, 0.47, 0.47, { uv: 0.7 });
   }
   feet(1, -0.2315, 0.2685);
   rb(M.cream, 0, 0.555, 0.0185, 1.06, 0.050, 0.56, 0.018, { seg: 2, res: 0.55 });
@@ -169,8 +169,9 @@ function shop(variant) {
   rb(M.cream, 0, 1.192, 0.139, 0.44, 0.102, 0.018, 0.014, { seg: 2 });
   print('shop', 0, 1.192, 0.1485, 0.413, 0.071);
   for (const x of [-0.174, 0.174]) rb(M.metal, x, 1.248, 0.139, 0.006, 0.028, 0.009, 0.002);
-  for (let i = 0; i < 9; i++) rb(i % 2 ? M.cream : M.paint, -0.444 + i * 0.111, 1.251, 0.212,
-    0.111, 0.029, 0.004, 0.001);
+  rb(M.paint, 0, 1.251, 0.212, 0.999, 0.029, 0.004, 0.001);
+  for (let i = 1; i < 9; i += 2) decal(M.cream, -0.444 + i * 0.111, 1.251, 0.2141,
+    0.111, 0.027, '+z');
   // Low toy till, a printed display, receipt, and push buttons, all resting on the top.
   rb(M.paint, -0.30, 0.603, 0.020, 0.20, 0.046, 0.15, 0.014);
   rb(M.cream, -0.30, 0.654, -0.014, 0.165, 0.072, 0.055, 0.011);
@@ -238,7 +239,7 @@ function kitchen(variant) {
   const switches = variant === 3 ? 3 : variant === 2 ? 2 : 1;
   rb(M.wood, -0.461, 0.281, -0.036, 0.028, 0.538, 0.50, 0.009);
   rb(M.wood, 0.461, 0.281, -0.036, 0.028, 0.538, 0.50, 0.009);
-  rb(M.wood, 0, 0.281, -0.272, 0.894, 0.538, 0.028, 0.007);
+  box(M.wood, 0, 0.281, -0.272, 0.894, 0.538, 0.028, { uv: 0.7 });
   rb(M.cream, 0, 0.034, -0.036, 0.91, 0.044, 0.47, 0.008);
   rb(M.cream, 0, 0.073, 0.208, 0.925, 0.024, 0.014, 0.004);
   feet(0.95, -0.286, 0.214);
@@ -249,8 +250,8 @@ function kitchen(variant) {
   const cell = 0.95 / count;
   for (let i = 0; i < count; i++) {
     const x = -0.475 + (i + 0.5) * cell, width = cell - 0.022;
-    rb(M.oak, x, 0.340, 0.2285, width + 0.002, 0.59, 0.029, 0.008);
-    rb(M.paint, x, 0.340, 0.232, width - 0.008, 0.576, 0.024, 0.010, { seg: 2 });
+    box(M.oak, x, 0.340, 0.2285, width + 0.002, 0.59, 0.029, { uv: 0.7 });
+    rb(M.paint, x, 0.340, 0.232, width - 0.008, 0.576, 0.024, 0.010);
     handle(x, 0.340, 0.244, 0.286, Math.min(0.136, width * 0.62));
     print(i === 0 ? 'dishes' : 'tidy', x, 0.535, 0.2445, Math.min(0.135, width * 0.70), 0.040);
     for (const y of [0.15, 0.55]) rb(M.metal, x - width / 2 + 0.009, y, 0.247, 0.010, 0.022, 0.006, 0.002);
