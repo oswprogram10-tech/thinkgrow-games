@@ -29,9 +29,9 @@ export default function handTruck(row, look) {
   // A small equipment plate is attached to a rung, with readable labels both ways.
   const y = 0.315 + Math.floor((n - 1) / 2) * 0.9 / (n - 1);
   const z = 0.1 + (y - 0.315) / 9;
-  soft(M.frame, 0, y, z, 0.22, 0.079, 0.026, 0.008);
-  sticker('hand', 0, y, z + 0.014, 0.20, 0.070);
-  sticker('hand', 0, y, z - 0.014, 0.20, 0.070, '-z');
+  soft(M.frame, 0, y, z, 0.25, 0.094, 0.026, 0.008);
+  sticker('hand', 0, y, z + 0.014, 0.23, 0.082);
+  sticker('hand', 0, y, z - 0.014, 0.23, 0.082, '-z');
   sticker('caution', 0, 0.1472, -0.235, 0.24, 0.026, 'up');
   // The extended and multi-rung versions retain their additional frame bracing.
   if (n > 3) for (const s of [-1, 1]) rod(M.frame, [s * 0.13, 0.17, 0.03], [s * 0.23, 0.40, 0.11], 0.012, 6);

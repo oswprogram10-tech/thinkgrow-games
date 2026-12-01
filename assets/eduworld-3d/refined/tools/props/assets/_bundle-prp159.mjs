@@ -20,9 +20,9 @@ const WOOD = [154, 115, 73];
 const rgba = (c) => [...c.map((v) => v / 255), 1];
 
 const box = (m, x, y, z, w, h, d, r = 0.015, opts = {}) =>
-  roundedBox(m, x, y, z, w, h, d, r, { seg: 2, res: 0.14, ...opts });
+  roundedBox(m, x, y, z, w, h, d, r, { ...opts, seg: 1, res: Math.max(opts.res || 0.30, 0.30) });
 const tube = (m, x, y, z, radius, length, axis = 'y', opts = {}) =>
-  cylinder(m, x, y, z, radius, length, { axis, seg: 12, bevel: radius * 0.12, res: 0.12, ...opts });
+  cylinder(m, x, y, z, radius, length, { ...opts, axis, seg: Math.min(opts.seg || 8, 8), bevel: radius * 0.12, res: Math.max(opts.res || 0.25, 0.25) });
 
 function addWheel(mats, W, z, y, radius, side) {
   const x = side * (W / 2 - 0.065);

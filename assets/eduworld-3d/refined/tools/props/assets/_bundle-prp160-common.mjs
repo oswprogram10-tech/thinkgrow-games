@@ -114,7 +114,9 @@ export function wheel(sign, x, y, z, radius, halfWidth, rimRadius, extent, spoke
     const angle = (i + 0.5) * 2 * Math.PI / 12, start = positions.length / 3;
     for (const [side, edge] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       const a = angle + side * 0.023 + edge * 0.009;
-      positions.push(sign * x + side * halfWidth * 0.77, y + Math.cos(a) * (y + 0.0002), z + Math.sin(a) * (radius + 0.0002));
+      const step = Math.PI * 2 / 16;
+      const facet = Math.cos(step / 2) / Math.cos(((a % step) + step) % step - step / 2);
+      positions.push(sign * x + side * halfWidth * 0.77, y + Math.cos(a) * (y * facet + 0.0002), z + Math.sin(a) * (radius * facet + 0.0002));
       const n = [0, Math.cos(a) / (y / radius), Math.sin(a)], len = Math.hypot(...n);
       normals.push(...n.map((v) => v / len)); uvs.push(0.3 + side * 0.04, 0.5 + edge * 0.04);
     }

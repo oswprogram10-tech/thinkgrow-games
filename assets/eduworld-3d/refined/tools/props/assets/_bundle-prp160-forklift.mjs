@@ -44,14 +44,18 @@ export default function forklift(row, look) {
   soft(M.dark, 0, 0.9145, 0.49, 0.43, 0.14, 0.44, 0.031);
   soft(M.dark, 0, 1.062, 0.68, 0.43, 0.23, 0.075, 0.024);
   small(M.frame, 0, 0.986, 0.68, 0.32, 0.002, 0.003);
-  rod(M.dark, [0, 0.83, 0.17], [0, 1.095, 0.10], 0.027);
+  for (const x of [-0.135, 0, 0.135]) small(M.rubber, x, 0.985, 0.46, 0.0015, 0.0008, 0.27);
+  small(M.rubber, 0, 0.986, 0.48, 0.34, 0.002, 0.024);
+  small(M.frame, 0.07, 0.991, 0.48, 0.035, 0.012, 0.029);
+  rod(M.dark, [0, 0.83, 0.17], [0, 1.135, 0.10], 0.027);
   torus(M.rubber, 0, 1.135, 0.10, 0.108, 0.012, 22);
   for (let i = 0; i < 3; i++) {
     const a = i * Math.PI * 2 / 3;
     const p = small(M.frame, Math.cos(a) * 0.05, 1.135, 0.10 + Math.sin(a) * 0.05, 0.10, 0.009, 0.013);
     transform(p, { rotY: -a * 180 / Math.PI, about: [Math.cos(a) * 0.05, 1.135, 0.10 + Math.sin(a) * 0.05] });
+    transform(p, { rotX: 22, about: [0, 1.135, 0.10] });
   }
-  cyl(M.frame, 0, 1.136, 0.10, 0.027, 0.024, 'y', 8);
+  transform(cyl(M.frame, 0, 1.136, 0.10, 0.027, 0.024, 'y', 8), { rotX: 22, about: [0, 1.135, 0.10] });
   soft(M.dark, 0.22, 0.925, 0.25, 0.12, 0.05, 0.19, 0.009);
   for (let i = 0; i < 2; i++) {
     rod(M.frame, [0.22, 0.95, 0.21 + i * 0.08], [0.22, 1.075 + i * 0.025, 0.19 + i * 0.08], 0.008, 6);

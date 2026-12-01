@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 
 const TOOLS = fileURLToPath(new URL('../../', import.meta.url));
 const ROOT = resolve(TOOLS, '..');
@@ -61,5 +62,16 @@ if (command === 'build') {
   for (const row of rows) args.push(`${row.name} 원본@5.2@0.79=orig-bld/${row.short}.glb`,
     `${row.name} 개선@5.2@0.79=${resolve(ROOT, basename(row.path))}`);
   run(args, SCRATCH + '/refine', env);
+  if (!view || view === 'all') {
+    // ev.html's tiles are 480 x (360 image + 18 caption). Put each original beside its refinement,
+    // with both original viewing angles on one row, retaining the rendered labels and image pixels.
+    const source = readFileSync(RUN + '/cmp.png'), tiles = [];
+    for (let i = 0; i < rows.length; i++) for (let a = 0; a < 2; a++) for (let refined = 0; refined < 2; refined++) {
+      const input = await sharp(source).extract({ left: a * 480, top: (i * 2 + refined) * 378, width: 480, height: 378 }).toBuffer();
+      tiles.push({ input, left: (a * 2 + refined) * 480, top: i * 380 });
+    }
+    await sharp({ create: { width: 1920, height: rows.length * 380, channels: 3, background: '#e6e5d9' } })
+      .composite(tiles).png().toFile(RUN + '/cmp.png');
+  }
 } else if (command === 'check') inspect();
 else throw Error('Unknown prp158 review command ' + command);
