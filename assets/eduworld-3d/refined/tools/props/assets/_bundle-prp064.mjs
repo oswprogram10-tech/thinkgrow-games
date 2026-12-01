@@ -92,9 +92,9 @@ export async function makeMusicCabinet(row) {
   for (let r = 1; r < rows; r++) {
     const y = marginY + r * drawerH + (r - 0.5) * gapY;
     box(wood, 0, y, cavityZ, W - 2 * t, 0.018, cavityDepth, { uv: 0.8 });
-    box(wood, 0, y, -D / 2 - 0.001, W - 2 * t, 0.014, 0.002, { uv: 0.8 });
+    decal(wood, 0, y, -D / 2, W - 2 * t, 0.014, '-z');
     for (const sx of [-1, 1]) {
-      box(wood, sx * (W / 2 + 0.001), y, bodyZ, 0.002, 0.014, bodyDepth - 0.04, { uv: 0.8 });
+      decal(wood, sx * W / 2, y, bodyZ, bodyDepth - 0.04, 0.014, sx > 0 ? '+x' : '-x');
     }
   }
 
@@ -168,9 +168,9 @@ export async function makeDryingRack(row) {
     roundedBox(wood, 0, y + thickness / 2, 0, W, thickness, D, 0.004, { seg: 1, res: 1, uv: 0.8 });
     if (i > 0 && i < shelves) {
       const lineY = y + thickness / 2;
-      box(wood, 0, lineY, -D / 2 - 0.001, W - 2 * sideT, 0.014, 0.002, { uv: 0.8 });
+      decal(wood, 0, lineY, -D / 2, W - 2 * sideT, 0.014, '-z');
       for (const sx of [-1, 1]) {
-        box(wood, sx * (W / 2 + 0.001), lineY, 0, 0.002, 0.014, D - 0.04, { uv: 0.8 });
+        decal(wood, sx * W / 2, lineY, 0, D - 0.04, 0.014, sx > 0 ? '+x' : '-x');
       }
     }
 
