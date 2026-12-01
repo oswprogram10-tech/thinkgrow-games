@@ -118,7 +118,7 @@ function chair(variant) {
   }
   rb(M.wood, 0, 0.388, z, 0.674, 0.033, 0.688, 0.010);
   rb(M.cloth, 0, 0.423, z, 0.700, 0.074, 0.720, 0.030, 2);
-  outline(M.edge, 0, 0.435, z, 0.687, 0.706, 'up', 0.0024, 0.034);
+  outline(M.edge, 0, 0.4608, z, 0.620, 0.640, 'up', 0.0018, 0.034);
   rb(M.cloth, 0, 0.7623, -0.4817, 0.672, 0.312, 0.075, 0.030, 2);
   outline(M.edge, 0, 0.7623, -0.4427, 0.628, 0.270, 'front', 0.0021, 0.030);
   for (const x of [-0.105, 0.105]) {
@@ -126,10 +126,10 @@ function chair(variant) {
     cylinder(M.cloth, x, 0.770, -0.439, 0.009, 0.004, { axis: 'z', seg: 8, res: 2 });
   }
   // A removable little lumbar pad, with a stitched leaf panel and wash tab.
-  rb(M.linen, 0.015, 0.515, -0.384, 0.327, 0.116, 0.108, 0.035, 2);
-  outline(M.ivory, 0.015, 0.515, -0.328, 0.287, 0.083, 'front', 0.0020, 0.022);
-  patch(6, 0.015, 0.515, -0.3275, 0.160, 0.074);
-  patch(4, 0.193, 0.497, -0.378, 0.028, 0.018, '+x');
+  rb(M.linen, 0.015, 0.550, -0.392, 0.327, 0.190, 0.114, 0.035, 2);
+  outline(M.ivory, 0.015, 0.550, -0.333, 0.257, 0.120, 'front', 0.0018, 0.022);
+  patch(6, 0.015, 0.550, -0.3335, 0.160, 0.094);
+  patch(4, 0.193, 0.532, -0.378, 0.028, 0.018, '+x');
   // Rear cloth pocket: an open dark mouth, bound edge, folded muslin inside.
   rb(M.edge, 0.115, 0.715, -0.523, 0.224, 0.124, 0.010, 0.010);
   rb(M.linen, 0.115, 0.704, -0.532, 0.218, 0.104, 0.016, 0.012);
@@ -140,7 +140,7 @@ function chair(variant) {
   // Footrest silhouette and support construction distinguish all variants.
   rb(M.wood, 0, 0.231, stoolZ, 0.529, 0.027, 0.380, 0.009);
   rb(M.cloth, 0, 0.269, stoolZ, 0.550, 0.060, 0.400, 0.024, 2);
-  outline(M.edge, 0, 0.280, stoolZ, 0.531, 0.381, 'up', 0.0022, 0.026);
+  outline(M.edge, 0, 0.2998, stoolZ, 0.486, 0.336, 'up', 0.0017, 0.026);
   if (variant === 3) {
     for (const side of [-1, 1]) {
       rb(M.edge, side * 0.185, 0.1203, stoolZ, 0.055, 0.220, 0.320, 0.014);
@@ -202,7 +202,7 @@ function sofa(variant) {
   for (let i = 0; i < seats; i++) {
     const x = (i + 0.5) * pitch - seatSpan / 2;
     rb(M.cloth, x, 0.420, 0.0175, pitch - 0.025, 0.120, 1.140, 0.033, 2, 0.65);
-    outline(M.edge, x, 0.456, 0.0175, pitch - 0.046, 1.118, 'up', 0.0025, 0.036);
+    outline(M.edge, x, 0.4808, 0.0175, pitch - 0.100, 1.065, 'up', 0.0018, 0.036);
     // A single short rear channel per seat keeps the original continuous back.
     cord(M.edge, [[x, 0.552, -0.4505], [x, 0.742, -0.4498], [x, 0.879, -0.4505]], 0.0013, false, 4);
     cylinder(M.cloth, x, 0.741, -0.4475, 0.010, 0.004, { axis: 'z', seg: 8, res: 2 });
@@ -212,7 +212,7 @@ function sofa(variant) {
   outline(M.edge, 0, 0.681, -0.6040, 1.682, 0.454, 'front', 0.0022, 0.026);
   patch(2, 0.558, 0.540, -0.6049, 0.235, 0.082, '-z');
   // One removable linen cushion, with stitched edging and a woven leaf panel.
-  const pillowStart = allParts().length, pc = [-0.47, 0.625, -0.284];
+  const pillowStart = allParts().length, pc = [-0.47, 0.600, -0.365];
   rb(M.linen, ...pc, 0.340, 0.282, 0.112, 0.045, 2);
   outline(M.ivory, pc[0], pc[1], pc[2] + 0.058, 0.295, 0.240, 'front', 0.0023, 0.032);
   patch(6, pc[0], pc[1], pc[2] + 0.059, 0.235, 0.156);

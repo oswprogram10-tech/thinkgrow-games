@@ -171,6 +171,8 @@ function gantry(cx, cz, rx, rz, H, title) {
   }
   b(M.navy, cx, top - .16, cz + rz + .04, Math.min(1.08, rx * 1.45), .19, .035, .018);
   stamp(title, cx, top - .16, cz + rz + .059, Math.min(1.02, rx * 1.39), .15);
+  b(M.navy, cx, top - .16, cz - rz - .04, Math.min(1.08, rx * 1.45), .19, .035, .018);
+  stamp(title, cx, top - .16, cz - rz - .059, Math.min(1.02, rx * 1.39), .15, '-z');
 }
 
 function controls(x, y, z, w = .30, h = .43) {
@@ -220,6 +222,9 @@ function lift(row) {
   stamp('number', 1.1, .90, .002, .095, .095);
   for (const x of [.69, 1.51]) bolt(x, .85, .002, '+z', .042);
   stamp('safety', -1.20, .32, .263, .90, .18);
+  stamp('lift', -1.20, .35, -1.163, .74, .185, '-z');
+  stamp('lift', 1.10, .85, -.603, .57, .1425, '-z');
+  for (const x of [.75, 1.45]) bolt(x, .76, -.603, '-z', .036);
   // Gate spindle and its handwheel sit on the existing cross-member.
   c(M.metal, -1.20, .652, -.45, .021, 1.52, 'x', { seg: 8 });
   for (const x of [-1.90, -.50]) b(M.cream, x, .65, -.45, .07, .07, .08, .014);
@@ -256,7 +261,11 @@ function fire(row) {
     bolt(-1.13, y, .795, '+z', .042);
   }
   stamp('fire', -.7, 1.35, .703, 1.00, .25);
-  stamp('vents', -.7, .78, -.703, .78, .43, '-z');
+  b(M.metal, -.7, .78, -.708, .84, .49, .022, .024);
+  b(M.teal, -.7, .78, -.722, .76, .41, .012, .018);
+  stamp('vents', -.7, .78, -.729, .68, .33, '-z');
+  for (const x of [-1.065, -.335]) for (const y of [.585, .975]) bolt(x, y, -.721, '-z', .036);
+  stamp('fire', -.7, 1.31, -.703, .88, .22, '-z');
   stamp('vents', -1.303, .65, 0, .55, .30, '-x');
   b(M.teal, .9, .395, .654, .79, .13, .025, .012);
   b(M.navy, .9, .83, .666, .67, .38, .025, .023);
@@ -271,13 +280,14 @@ function fire(row) {
   path(M.rubber, [[-.96, .51, .79], [-.96, .36, 1.00], [-.55, .345, 1.08], [.13, .345, 1.08], [.49, .40, .91], [.62, .55, .70]], .035);
   c(M.metal, -.96, .51, .808, .061, .08, 'z');
   for (const x of [-1.40, 1.40]) bolt(x, .302, .78, 'up', .06);
-  stamp('caution', .9, .70, -.653, .19, .19, '-z');
+  stamp('caution', .76, .85, -.653, .14, .14, '-z');
   // Folded case seams and a service latch remain readable from the back.
   for (const z of [-.66, .66]) decal(M.metal, -.7, 1.5005, z, 1.04, .012, 'up');
   for (const x of [-1.27, -.13]) bolt(x, 1.501, 0, 'up', .05);
-  handle(.90, .70, -.704, .19, -.09);
+  handle(.98, .59, -.653, .19, -.09);
   for (const y of [.50, .90]) b(M.metal, 1.32, y, -.66, .06, .11, .04, .010);
   stamp('lock', .56, .69, -.653, .06, .08, '-z');
+  stamp('serial', .90, .43, -.653, .29, .105, '-z');
   stamp('stripe', -.70, .40, .704, .70, .065);
   // Small carrying handles and the manual training valve.
   for (const x of [.66, 1.14]) {
@@ -293,7 +303,12 @@ function fire(row) {
 function gangway(row) {
   deck(row, 'gangway');
   c(M.teal, 0, .49, -.90, .50, .82, 'y', { seg: 24, bevel: .025 });
+  c(M.metal, 0, .175, -.90, .501, .035, 'y', { seg: 24 });
   c(M.metal, 0, .86, -.90, .51, .055, 'y', { seg: 24 });
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, x = Math.sin(a) * .502, z = -.90 + Math.cos(a) * .502;
+    transform(bolt(x, .235, z, '+z', .038), { rotY: i * 45, about: [x, .235, z] });
+  }
   for (let i = 0; i < 8; i++) {
     const y = .275 + i * .10, z = .90 - i * .22;
     b(M.cream, 0, y, z, 1.10, .15, .26, .023);
@@ -394,6 +409,8 @@ function robot(row) {
     transform(tip, { rotZ: -i * 30, about: [tx, ty, .615] });
     const bristles = stamp('brush', tx, ty, .661, .066, .065);
     transform(bristles, { rotZ: -i * 30, about: [tx, ty, .661] });
+    const rearBristles = stamp('brush', tx, ty, .569, .066, .065, '-z');
+    transform(rearBristles, { rotZ: -i * 30, about: [tx, ty, .569] });
   }
   // A small carriage and paired suspension cables make the retained floating ring believable.
   b(M.metal, 0, 2.44, .40, .88, .075, .15, .020);
@@ -440,7 +457,12 @@ function wave(row) {
   handle(-.48, .44, .342, .08, .08);
   for (const y of [.30, .72]) b(M.metal, -.81, y, .33, .045, .075, .035, .009);
   stamp('lock', -.69, .43, .338, .06, .065);
-  stamp('serial', -.60, .48, -.302, .27, .19, '-z');
+  b(M.navy, -.60, .50, -.307, .43, .69, .018, .020);
+  b(M.teal, -.60, .50, -.319, .385, .64, .014, .018);
+  stamp('wave', -.60, .76, -.327, .35, .0875, '-z');
+  stamp('serial', -.60, .49, -.327, .23, .16, '-z');
+  stamp('vents', -.60, .27, -.327, .27, .12, '-z');
+  for (const x of [-.76, -.44]) for (const y of [.22, .78]) bolt(x, y, -.327, '-z', .030);
   stamp('vents', -.852, .52, 0, .36, .32, '-x');
   stamp('ruler', 0, 1.04, .077, .105, 1.10);
   path(M.navy, [[-.35, .23, -.08], [-.17, .23, -.08], [-.105, .31, -.08], [-.105, 2.08, -.08], [1.32, 2.08, -.08], [1.40, 1.86, -.08]], .016);

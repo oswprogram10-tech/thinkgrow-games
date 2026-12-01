@@ -39,7 +39,7 @@ function inspect(file, verbose = false) {
       const a = g.accessors[p.attributes.POSITION], view = g.bufferViews[a.bufferView], [read, width] = reader[a.componentType];
       const off = (view.byteOffset || 0) + (a.byteOffset || 0), stride = view.byteStride || width * 3;
       const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-      const colors = new Map(), ca = g.accessors[p.attributes.COLOR_0], cv = ca && g.bufferViews[ca.bufferView];
+      const colors = new Map(), yz = new Set(), ca = g.accessors[p.attributes.COLOR_0], cv = ca && g.bufferViews[ca.bufferView];
       for (let i = 0; i < a.count; i++) {
         const xyz = [0, 1, 2].map((k) => bin[read](off + i * stride + k * width));
         const v = [0, 1, 2].map((k) => m[k] * xyz[0] + m[k + 4] * xyz[1] + m[k + 8] * xyz[2] + m[k + 12]);
@@ -51,10 +51,12 @@ function inspect(file, verbose = false) {
           if (!colors.has(c)) colors.set(c, { count: 0, min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] });
           const group = colors.get(c); group.count++;
           for (let k = 0; k < 3; k++) { group.min[k] = Math.min(group.min[k], v[k]); group.max[k] = Math.max(group.max[k], v[k]); }
+          if (j === 0 && c === '0.839,0.784,0.665') yz.add(fixed([v[1], v[2]]).join(','));
         }
       }
       if (verbose) console.log(JSON.stringify({ node: n.name || index, primitive: j, min: fixed(lo), max: fixed(hi), rotation: n.rotation, color: g.materials?.[p.material]?.pbrMetallicRoughness?.baseColorFactor }));
       if (verbose && colors.size <= 12) for (const [color, group] of colors) console.log(JSON.stringify({ vertexColor: color, count: group.count, min: fixed(group.min), max: fixed(group.max) }));
+      if (verbose && yz.size) console.log('Raised mattress y,z corners: ' + [...yz].join(' / '));
     }
     for (const child of n.children || []) visit(child, m);
   }
