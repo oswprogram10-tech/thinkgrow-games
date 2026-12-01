@@ -99,6 +99,31 @@ function rod(material, a, b, radius, segments = 8) {
 
 function cable(points, radius = 0.012, material = M.navy) { for (let i = 0; i < points.length - 1; i++) rod(material, points[i], points[i + 1], radius, 8); }
 
+function tubeElbow(x) {
+  const P = [], N = [], U = [], I = [], sides = 12, steps = 6;
+  for (let i = 0; i <= steps; i++) {
+    const a = i / steps * Math.PI / 2, y = 1.57 + Math.sin(a) * 0.08, z = -0.08 + Math.cos(a) * 0.08;
+    for (let j = 0; j <= sides; j++) {
+      const b = j / sides * TAU, n = [Math.cos(b), Math.sin(b) * Math.sin(a), Math.sin(b) * Math.cos(a)];
+      P.push(x + n[0] * 0.06, y + n[1] * 0.06, z + n[2] * 0.06); N.push(...n); U.push(j / sides, i / steps * 0.2);
+    }
+  }
+  for (let i = 0; i < steps; i++) for (let j = 0; j < sides; j++) { const a = i * (sides + 1) + j, b = a + sides + 1; I.push(a, b, b + 1, a, b + 1, a + 1); }
+  return part(M.shell, P, N, U, I);
+}
+
+function sphereSticker(tile, x, y, z, radius, py, w, h) {
+  const P = [], N = [], U = [], I = [], [tx, ty, tw, th] = TILES[tile], steps = 8;
+  for (let iy = 0; iy <= 2; iy++) for (let ix = 0; ix <= steps; ix++) {
+    const u = ix / steps, v = iy / 2, px = (u - 0.5) * w, yy = py + (v - 0.5) * h - y;
+    const zz = Math.sqrt(Math.max(0.0001, radius * radius - px * px - yy * yy));
+    P.push(x + px, y + yy, z + zz + 0.002); N.push(...unit([px, yy, zz]));
+    U.push((tx + 0.5 + u * (tw - 1)) / 512, (ty + 0.5 + (1 - v) * (th - 1)) / 512);
+  }
+  for (let iy = 0; iy < 2; iy++) for (let ix = 0; ix < steps; ix++) { const a = iy * (steps + 1) + ix, b = a + steps + 1; I.push(a, a + 1, b + 1, a, b + 1, b); }
+  const p = part(M.ink, P, N, U, I); p.decal = true; return p;
+}
+
 function plaque(tile, x, y, z, w, h, facing = '+z') {
   softBox(M.teal, x, y, z, w + 0.04, h + 0.035, 0.023, 0.012);
   sticker(tile, x, y, z + (facing === '-z' ? -0.013 : 0.013), w, h, facing);
@@ -122,6 +147,8 @@ function room(row, kind, accent) {
   }
   const titleX = W > 3 ? -1.03 : -0.48;
   plaque(kind, titleX, 1.43, rearZ + 0.064, W > 3 ? 1.12 : 1.22, 0.126);
+  softBox(M.teal, leftX + 0.062, 1.42, 0.43, 0.024, 0.181, 1.29, 0.008);
+  sticker(kind, leftX + 0.076, 1.42, 0.43, 1.24, 0.14, '+x');
   sticker('chart', leftX + 0.052, 1.07, 0.27, 0.28, 0.35, '+x');
   // Exterior service stickers stay inside the floor's exact footprint.
   sticker(kind, 0.45, 1.19, rearZ - 0.051, 1.1, 0.124, '-z');
@@ -186,7 +213,7 @@ function divider() {
 function gantry(radius, cy, z, depth, accent, kind) {
   const inner = radius * 0.66;
   ring(M.shell, 0, cy, z, radius, inner, depth);
-  ring(accent, 0, cy, z + depth / 2 - 0.008, radius - 0.06, radius - 0.105, 0.018);
+  ring(accent, 0, cy, z + depth / 2 - 0.008, radius - 0.055, radius - 0.145, 0.018);
   ring(M.teal, 0, cy, z + depth / 2 - 0.03, inner + 0.027, inner - 0.005, 0.018);
   const front = z + depth / 2 + 0.003;
   sticker(kind, 0, cy + radius - 0.16, front, 0.43, 0.048);
@@ -220,7 +247,7 @@ function gammaRoom(row) {
   rod(M.navy, [0, 1.25, -0.18], [0, 1.25, -0.16], 0.235, 24);
   ring(M.teal, 0, 1.25, -0.019, 0.265, 0.239, 0.022);
   softBox(M.teal, 0, 0.38, -0.83, 0.49, 0.55, 0.57, 0.05);
-  sticker('gamma', 0, 1.72, -0.195, 0.57, 0.064);
+  sphereSticker('gamma', 0, 1.25, -0.65, 0.65, 1.72, 0.5, 0.07);
   for (const side of [-1, 1]) {
     rod(M.metal, [side * 0.61, 1.2, -0.68], [side * 0.675, 1.2, -0.68], 0.11, 12);
     sticker('screw', side * 0.39, 1.03, -0.098, 0.035, 0.035);
@@ -237,9 +264,7 @@ function tubeRoom(row) {
   stations.forEach(([x, accent, tile]) => {
     // Original three risers turn toward the rear at y=1.65.
     rod(M.shell, [x, 0.37, 0], [x, 1.57, 0], 0.06, 12);
-    const elbow = [];
-    for (let i = 0; i <= 5; i++) { const a = i / 5 * Math.PI / 2; elbow.push([x, 1.57 + Math.sin(a) * 0.08, -0.08 + Math.cos(a) * 0.08]); }
-    cable(elbow, 0.06, M.shell);
+    tubeElbow(x);
     rod(M.shell, [x, 1.65, -0.08], [x, 1.65, -0.8], 0.06, 12);
     for (const y of [0.51, 1.13, 1.48]) ring(M.metal, x, y, 0, 0.071, 0.056, 0.035, 'y', 12);
     // A broad rear coupling reaches the original exact 1.73m top.
@@ -253,7 +278,8 @@ function tubeRoom(row) {
     for (const side of [-1, 1]) softBox(M.metal, x + side * 0.09, 0.265, 0.159, 0.012, 0.12, 0.012, 0.004);
     softBox(M.shell, x, 0.76, 0.009, 0.205, 0.14, 0.13, 0.017);
     sticker('controls', x, 0.76, 0.076, 0.175, 0.13);
-    sticker(tile, x, 1.36, 0.062, 0.2, 0.075);
+    softBox(accent, x, 1.36, 0.065, 0.23, 0.102, 0.024, 0.009);
+    sticker(tile, x, 1.36, 0.079, 0.2, 0.075);
   });
   softBox(M.shell, -0.37, 0.69, -1.031, 1.15, 0.3, 0.028, 0.012);
   sticker('service', -0.6, 0.7, -1.014, 0.42, 0.21);

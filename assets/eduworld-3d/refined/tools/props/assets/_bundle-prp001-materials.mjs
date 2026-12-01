@@ -1,7 +1,7 @@
 import { PALETTE, paintTexture, metalTexture, fabricTexture, tileTexture, drawing } from '../../style.mjs';
 
 const hex = name => '#' + PALETTE[name].map(v => v.toString(16).padStart(2, '0')).join('');
-const c = name => PALETTE[name].map(v => v / 255).concat(1);
+const c = name => PALETTE[name].map(v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }).concat(1);
 export const M = { shell: 0, teal: 1, metal: 2, fabric: 3, floor: 4, ink: 5, mint: 6, sky: 7, peach: 8, lilac: 9, butter: 10, navy: 11, rubber: 12, cream: 13, white: 14 };
 export const TILES = {
   ct: [0, 0, 320, 36], mri: [0, 36, 320, 36], pet: [0, 72, 320, 36],
@@ -65,7 +65,7 @@ function atlasSvg() {
 let shared;
 export async function surfaceSet() {
   shared ??= Promise.all([
-    paintTexture(PALETTE.white, { seed: 1001, size: 128, chips: 0.998, under: PALETTE.ivory }),
+    paintTexture(PALETTE.ivory, { seed: 1001, size: 128, chips: 0.998, under: PALETTE.cream }),
     paintTexture(PALETTE.teal, { seed: 1002, size: 128, chips: 0.997, under: PALETTE.mint }),
     metalTexture(PALETTE.steel, { seed: 1003, size: 64 }),
     fabricTexture(PALETTE.ivory, { seed: 1004, size: 128 }),
@@ -74,7 +74,7 @@ export async function surfaceSet() {
   ]);
   return {
     materials: [
-      { name: 'Washable ivory shell', texture: 0 }, { name: 'Teal enamel', texture: 1 },
+      { name: 'Washable ivory shell', texture: 0 }, { name: 'Teal enamel', texture: 1, color: c('sky') },
       { name: 'Brushed fittings', texture: 2 }, { name: 'Woven clean linen', texture: 3 },
       { name: 'Warm clinical floor tile', texture: 4 }, { name: 'Shared Korean care graphics', texture: 5 },
       ...['mint', 'sky', 'peach', 'lilac', 'butter'].map(name => ({ name: `${name} enamel`, texture: 0, color: c(name) })),
