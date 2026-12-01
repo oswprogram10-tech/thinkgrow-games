@@ -4,6 +4,13 @@ import { PALETTE as P, woodTexture, paintTexture, metalTexture, drawing } from '
 
 const M = { face: 0, case: 1, wood: 2, metal: 3, rubber: 4, print: 5, dark: 6, accent: 7 };
 const rgba = c => [...c.map(v => v / 255), 1];
+// Original GLB COLOR_0 values are linear; woodTexture produces sRGB image texels.
+const textureColor = linear => linear.map(v => {
+  const c = v / 255;
+  return Math.round((c <= .0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - .055) * 255);
+});
+const warmWood = textureColor([161, 116, 70]);
+const lightWarmWood = textureColor([214, 200, 170]);
 const box = (m, x, y, z, w, h, d, r = .006, res = .55) => {
   if (Math.min(w, h, d) < .035 || Math.max(w, h, d) < .075)
     return flatBox(m, x, y, z, w, h, d, { uv: .65 });
@@ -232,14 +239,14 @@ export default async function make(row) {
     ],
     textures: isCabinet ? [
       await paintTexture(face, { size: 128, seed: 600 + variant, chips: .998, under: P.sand }),
-      await woodTexture({ base: [214, 200, 170], grain: .025 }, { size: 128, seed: 610, marks: true }),
-      await woodTexture({ base: [161, 116, 70], grain: .035 }, { size: 128, seed: 620, marks: true }),
+      await woodTexture({ base: lightWarmWood, grain: .025 }, { size: 128, seed: 610, marks: true }),
+      await woodTexture({ base: warmWood, grain: .035 }, { size: 128, seed: 620, marks: true }),
       await metalTexture(P.steel, { size: 64, seed: 630 }),
       await printAtlas(),
     ] : [
       await paintTexture(accent, { size: 128, seed: 600 + variant, chips: .999, under: P.sand }),
-      await woodTexture({ base: [214, 200, 170], grain: .025 }, { size: 128, seed: 610, marks: true }),
-      await woodTexture({ base: [161, 116, 70], grain: .035 }, { size: 128, seed: 620, marks: true }),
+      await woodTexture({ base: lightWarmWood, grain: .025 }, { size: 128, seed: 610, marks: true }),
+      await woodTexture({ base: warmWood, grain: .035 }, { size: 128, seed: 620, marks: true }),
       await metalTexture(P.steel, { size: 64, seed: 630 }),
       await printAtlas(),
     ],

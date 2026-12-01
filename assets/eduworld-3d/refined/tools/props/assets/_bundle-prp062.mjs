@@ -1,13 +1,14 @@
 // Art-room furniture: keep the familiar table/cabinet silhouettes and add tidy studio details.
 import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, woodTexture, drawing } from '../../style.mjs';
+import { ORIGINAL_COLORS, woodTint } from './_bundle-prp062-materials.mjs';
 
 const M = { wood: 0, paint: 1, cream: 2, metal: 3, dark: 4, ceramic: 5, pottery: 5, tools: 1, print: 6, rubber: 7 };
 const rgba = (c) => [...c.map((v) => v / 255), 1];
 const MATTE = { seg: 1, res: 1.1, uv: 0.8 };
 const SMALL = { seg: 1, res: 1.2, uv: 0.3 };
 const TABLE_LOOKS = {
-  'interior-200-pottery-table-003-v1': { paint: P.sky, wood: 'birch', shelf: P.cream, pottery: P.clay, tools: P.teal },
+  'interior-200-pottery-table-003-v1': { paint: P.sky, wood: 'oak', shelf: P.cream, pottery: P.clay, tools: P.teal },
   'interior-200-pottery-table-002-v1': { paint: P.teal, wood: 'oak', shelf: P.sand, pottery: P.blush, tools: P.navy },
 };
 const CABINET_LOOKS = {
@@ -93,7 +94,7 @@ function potteryTable(row, look, modular) {
   const topT = 0.045, surface = H - 0.027, topCy = surface - topT / 2;
   b(M.wood, 0, topCy, 0, W, topT, D, 0.020, { seg: 2, res: 1.1, uv: 1.3 });
   // A warm, rounded edge band frames the working surface and catches light at the front.
-  b(M.cream, 0, surface - 0.006, D / 2 - 0.012, W - 0.045, 0.008, 0.012, 0.003, SMALL);
+  b(modular ? M.wood : M.cream, 0, surface - 0.006, D / 2 - 0.012, W - 0.045, 0.008, 0.012, 0.003, SMALL);
   const shelfY = modular ? 0.19 : 0.17;
   if (modular) {
     // The original broad cheek panels and lower open shelf.
@@ -101,8 +102,8 @@ function potteryTable(row, look, modular) {
       b(M.paint, sx * (W / 2 - 0.052), (surface - 0.06) / 2, 0, 0.076, surface - 0.06, D - 0.12, 0.016, { seg: 2, res: 1.1, uv: 0.9 });
       for (const z of [-D * 0.34, D * 0.34]) screw(sx * (W / 2 - 0.012), surface - 0.085, z, sx > 0 ? '+x' : '-x', 0.018);
     }
-    b(M.wood, 0, shelfY, 0, W - 0.16, 0.035, D - 0.18, 0.014, { seg: 1, res: 1.1, uv: 0.8 });
-    b(M.paint, 0, shelfY + 0.022, D / 2 - 0.10, W - 0.19, 0.028, 0.026, 0.008, SMALL);
+    b(M.cream, 0, shelfY, 0, W - 0.16, 0.035, D - 0.18, 0.014, { seg: 1, res: 1.1, uv: 0.8 });
+    b(M.cream, 0, shelfY + 0.022, D / 2 - 0.10, W - 0.19, 0.028, 0.026, 0.008, SMALL);
     b(M.cream, 0, 0.033, 0, W - 0.12, 0.045, D - 0.12, 0.012, SMALL); // quiet floor glides
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) b(M.rubber, sx * (W / 2 - 0.08), 0.012, sz * (D / 2 - 0.08), 0.075, 0.024, 0.075, 0.01, SMALL);
   } else {
@@ -143,7 +144,7 @@ function flatfile(row, look) {
   slab(M.wood, 0, H - topT / 2, -D / 2 + 0.006, W - 0.024, topT, 0.012, 0.8);
   slab(M.wood, W / 2 - 0.006, H - topT / 2, 0, 0.012, topT, D - 0.024, 0.8);
   slab(M.wood, -W / 2 + 0.006, H - topT / 2, 0, 0.012, topT, D - 0.024, 0.8);
-  b(M.paint, 0, 0.045, 0, W - 0.09, 0.09, D - 0.09, 0.015, SMALL);
+  b(M.wood, 0, 0.045, 0, W - 0.09, 0.09, D - 0.09, 0.015, SMALL);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) b(M.rubber, sx * (W / 2 - 0.09), 0.012, sz * (D / 2 - 0.09), 0.065, 0.024, 0.065, 0.008, SMALL);
 
   const drawerZone = topBottom - bodyBottom - 0.045, gap = count === 7 ? 0.009 : 0.011;
@@ -183,17 +184,21 @@ export default async function make(row) {
   else throw new Error(`Unknown prp062 art-room furniture: ${row.short}`);
   const paint = tableLook?.paint ?? cabinetLook.paint;
   const wood = tableLook?.wood ?? cabinetLook.wood;
+  // The reinforced table was accepted in review. Preserve its exact materials,
+  // textures and geometry; apply sampled original colours to the other four.
+  const source = row.short === 'interior-200-pottery-table-002-v1' ? null : ORIGINAL_COLORS[row.short];
+  const woodImage = await woodTexture(wood, { size: 256, seed: 62, marks: true });
   return {
     materials: [
-      { name: 'Clear birch and oak wood', texture: 0 },
-      { name: 'Soft colour enamel', color: rgba(paint) },
-      { name: 'Warm ivory edging', color: rgba(P.ivory) },
-      { name: 'Brushed satin metal', color: rgba(P.steel) },
+      { name: 'Clear birch and oak wood', texture: 0, ...(source ? { color: await woodTint(source.wood, woodImage) } : {}) },
+      { name: 'Soft colour enamel', color: source?.paint ?? rgba(paint) },
+      { name: 'Warm ivory edging', color: source?.ivory ?? rgba(P.ivory) },
+      { name: 'Brushed satin metal', color: source?.handle ?? rgba(P.steel) },
       { name: 'Deep glaze and seams', color: rgba(P.navy) },
       { name: 'Handmade ceramic and clay', color: rgba(tableLook?.pottery ?? P.clay) },
       { name: 'Printed Korean studio labels', texture: 1 },
       { name: 'Soft rubber feet', color: [0.31, 0.34, 0.34, 1] },
     ],
-    textures: [await woodTexture(wood, { size: 256, seed: 62, marks: true }), await labelAtlas()],
+    textures: [woodImage, await labelAtlas()],
   };
 }

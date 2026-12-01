@@ -15,6 +15,16 @@ function parse(file) {
   const b = readFileSync(file);
   return { b, g: JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))) };
 }
+function values(b, g, ai) {
+  const a = g.accessors[ai], v = g.bufferViews[a.bufferView];
+  const components = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
+  const bytes = { 5121: 1, 5123: 2, 5125: 4, 5126: 4 }[a.componentType];
+  const read = { 5121: 'readUInt8', 5123: 'readUInt16LE', 5125: 'readUInt32LE', 5126: 'readFloatLE' }[a.componentType];
+  const start = 28 + b.readUInt32LE(12) + (v.byteOffset || 0) + (a.byteOffset || 0);
+  const scale = a.normalized ? { 5121: 255, 5123: 65535 }[a.componentType] || 1 : 1;
+  return Array.from({ length: a.count }, (_, i) => Array.from({ length: components }, (_, j) =>
+    b[read](start + i * (v.byteStride || components * bytes) + j * bytes) / scale));
+}
 function run(args, cwd) {
   const p = spawnSync(process.execPath, args, { cwd, stdio: 'inherit' });
   if (p.status !== 0) process.exit(p.status || 1);
@@ -22,13 +32,39 @@ function run(args, cwd) {
 const mode = process.argv[2];
 if (mode === '--original') {
   for (const r of rows) {
-    const { g } = parse(`${ROOT}/refine/orig-bld/${r.short}.glb`);
+    const { b, g } = parse(`${ROOT}/refine/orig-bld/${r.short}.glb`);
     console.log(JSON.stringify({ short: r.short, materials: g.materials,
       nodes: g.nodes,
       meshes: g.meshes.map(m => ({ name: m.name, parts: m.primitives.map(p => {
         const a = g.accessors[p.attributes.POSITION];
-        return { mat: p.material, points: a.count, min: a.min, max: a.max };
+        const colors = values(b, g, p.attributes.COLOR_0), positions = values(b, g, p.attributes.POSITION);
+        const grouped = new Map();
+        colors.forEach((c, i) => {
+          const key = c.map(v => +v.toFixed(5)).join(',');
+          if (!grouped.has(key)) grouped.set(key, { color: c.map(v => +v.toFixed(5)), count: 0,
+            min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] });
+          const item = grouped.get(key); item.count++;
+          for (let k = 0; k < 3; k++) { item.min[k] = Math.min(item.min[k], positions[i][k]); item.max[k] = Math.max(item.max[k], positions[i][k]); }
+        });
+        return { mat: p.material, points: a.count, min: a.min, max: a.max,
+          colors: [...grouped.values()].sort((a, b) => b.count - a.count) };
       }) })) }));
+  }
+} else if (mode === '--layout') {
+  for (const r of rows) {
+    const { b, g } = parse(`${ROOT}/refine/orig-bld/${r.short}.glb`);
+    const p = g.meshes[0].primitives[0];
+    const colors = values(b, g, p.attributes.COLOR_0), positions = values(b, g, p.attributes.POSITION);
+    const segments = [];
+    for (let i = 0; i < positions.length;) {
+      const key = JSON.stringify(colors[i]), start = i;
+      while (i < positions.length && JSON.stringify(colors[i]) === key) i++;
+      const ps = positions.slice(start, i);
+      segments.push({ color: colors[start].map(v => +v.toFixed(5)), count: ps.length,
+        min: [0, 1, 2].map(k => +Math.min(...ps.map(v => v[k])).toFixed(5)),
+        max: [0, 1, 2].map(k => +Math.max(...ps.map(v => v[k])).toFixed(5)) });
+    }
+    console.log(JSON.stringify({ short: r.short, segments }));
   }
 } else if (mode === '--build') {
   for (const r of rows) run(['build.mjs', '--asset', r.id], TOOLS);
