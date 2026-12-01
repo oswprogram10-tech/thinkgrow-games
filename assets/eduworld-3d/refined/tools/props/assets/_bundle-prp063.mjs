@@ -49,38 +49,39 @@ function print(code, x, y, z, w, h, facing = '+z') {
   return p;
 }
 
-function shell(W, D, H, t = .035, kind = 'art', sourceColors = false) {
+function shell(W, D, H, t = .035, kind = 'art', sourceColors = false, frontInset = 0) {
   const panelMat = sourceColors ? M.ivory : M.wood, trimMat = sourceColors ? M.ivory : M.butter;
-  // Full-width top and base define the exact catalog footprint; edges sit on the floor and stay centred.
-  rb(panelMat, 0, H - t / 2, 0, W, t, D, .008);
-  bx(panelMat, 0, t / 2, 0, W, t, D);
-  for (const sx of [-1, 1]) rb(M.wood, sx * (W / 2 - t / 2), H / 2, 0, t, H - 2 * t, D, .008);
-  bx(M.wood, 0, H / 2, -D / 2 + t / 2, W - 2 * t, H - 2 * t, t);
+  const caseD = D - frontInset, caseZ = -frontInset / 2, frontZ = D / 2 - frontInset;
+  // On the closed originals the pulls project beyond the carcass. Keep that depth relationship.
+  rb(panelMat, 0, H - t / 2, caseZ, W, t, caseD, .008);
+  bx(panelMat, 0, t / 2, caseZ, W, t, caseD);
+  for (const sx of [-1, 1]) rb(M.wood, sx * (W / 2 - t / 2), H / 2, caseZ, t, H - 2 * t, caseD, .008);
+  bx(M.wood, 0, H / 2, -D / 2 + t / 2 + (sourceColors ? .006 : 0), W - 2 * t, H - 2 * t, t);
   // A restrained edge band and a recessed, easy-clean toe strip.
-  bx(trimMat, 0, H - t - .008, D / 2 - .018, W - 2 * t, .012, .014);
-  bx(M.dark, 0, .045, D / 2 - .016, W - .12, .022, .012);
+  bx(trimMat, 0, H - t - .008, frontZ - .018, W - 2 * t, .012, .014);
+  bx(M.dark, 0, .045, frontZ - .016, W - .12, .022, .012);
   for (const sx of [-1, 1]) {
-    bx(M.metal, sx * (W / 2 - .065), .070, D / 2 - .009, .028, .018, .008);
+    bx(M.metal, sx * (W / 2 - .065), .070, frontZ - .009, .028, .018, .008);
     bx(M.metal, sx * (W / 2 - .065), .070, -D / 2 + .009, .028, .018, .008);
   }
   // A compact rear service panel, vent slots and a Korean inventory plate give the usually overlooked back a finish.
-  const panelW = W * .56, panelH = H * .34, panelY = H * .43, backZ = -D / 2 + .003;
+  const panelW = W * .56, panelH = H * .34, panelY = H * .43, backZ = -D / 2 + (sourceColors ? .004 : .003);
   for (const sx of [-1, 1]) bx(trimMat, sx * panelW / 2, panelY, backZ, .010, panelH, .006);
   for (const sy of [-1, 1]) bx(trimMat, 0, panelY + sy * panelH / 2, backZ, panelW, .010, .006);
   for (let i = 0; i < 5; i++) bx(M.dark, 0, H * .135 + i * .018, backZ, W * .30, .007, .006);
   const labelCode = kind === 'music' ? 14 : 15, labelY = H * .80;
   bx(M.dark, 0, labelY, backZ, Math.min(.33, W * .34), .090, .006);
-  print(labelCode, 0, labelY, -D / 2 - .001, Math.min(.30, W * .31), .068, '-z');
+  print(labelCode, 0, labelY, -D / 2 + (sourceColors ? .0005 : -.001), Math.min(.30, W * .31), .068, '-z');
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
     fastener(sx * panelW * .42, panelY + sy * panelH * .42, -D / 2 + .004, '-z', .009);
   }
 }
 
-function fastener(x, y, z, face = '+z', size = .012) {
+function fastener(x, y, z, face = '+z', size = .012, seg = 8) {
   // Small flush round heads; the cylinder's outer edge remains inside the cabinet silhouette.
   const at = face === '-z' ? z - .002 : face === '+x' ? x + .002 : face === '-x' ? x - .002 : z + .002;
-  if (face === '+x' || face === '-x') cyl(M.metal, at, y, z, size, .004, 'x', 8);
-  else cyl(M.metal, x, y, at, size, .004, 'z', 8);
+  if (face === '+x' || face === '-x') cyl(M.metal, at, y, z, size, .004, 'x', seg);
+  else cyl(M.metal, x, y, at, size, .004, 'z', seg);
 }
 
 function addFrontBadge(W, D, H, label, code) {
@@ -165,69 +166,68 @@ function openArt(row, cols, reinforced = false) {
 }
 
 function artDrawers(row) {
-  const { w: W, d: D, h: H } = row, t = .035, cols = 5, rows = 3;
-  shell(W, D, H, t, 'art', true);
-  const innerW = W - 2 * t, innerH = H - 2 * t, cw = innerW / cols, rh = innerH / rows;
+  const { w: W, d: D, h: H } = row, t = .045, cols = 5, rows = 3;
+  shell(W, D, H, t, 'art', true, .06598);
+  const cw = W / cols, rh = H / rows, front = D / 2 - .0374;
   // Narrow reveals preserve the original 5-by-3 module grid; every drawer has its own pull and card.
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const x = -innerW / 2 + (c + .5) * cw, y = t + (r + .5) * rh;
-    const faceZ = D / 2 - .028;
-    rb(M.sourceFront, x, y, faceZ, cw - .014, rh - .016, .020, .009);
-    // inset card rail, centered bail handle, and a keyhole stud at the right edge
-    bx(M.dark, x - cw * .25, y + rh * .15, D / 2 - .016, cw * .32, .060, .006);
-    print(r === 0 ? 1 : r === 1 ? 2 : 4, x - cw * .25, y + rh * .15, D / 2 - .012, cw * .29, .050);
-    bx(M.metal, x + cw * .13, y - rh * .04, D / 2 - .009, cw * .16, .014, .009);
-    bx(M.metal, x + cw * .07, y - rh * .04, D / 2 - .012, .012, .045, .008);
-    bx(M.metal, x + cw * .19, y - rh * .04, D / 2 - .012, .012, .045, .008);
-    fastener(x - cw * .39, y, D / 2 - .010, '+z', .007);
-    fastener(x + cw * .39, y, D / 2 - .010, '+z', .007);
+    const x = -W / 2 + (c + .5) * cw, y = (r + .5) * rh;
+    roundedBox(M.sourceFront, x, y, front - .017, cw - .0265, rh - .025, .034, .007,
+      { seg: 1, res: .35, uv: .7 });
+    // Small card holders keep most of the original pink front visible.
+    const code = r === 2 && c === 0 ? 0 : [1, 2, 3, 5, 6, 4, 7][(r * cols + c) % 7];
+    bx(M.metal, x, y + rh * .23, front + .003, cw * .46, .060, .004);
+    print(code, x, y + rh * .23, front + .0055, cw * .42, .050);
+    // A projecting bail pull defines the catalog front extent, just as on the source.
+    const hw = cw * .29, hy = y - .025;
+    bx(M.metal, x, hy, D / 2 - .007, hw, .014, .014);
+    for (const sx of [-1, 1]) bx(M.metal, x + sx * (hw / 2 - .006), hy, front + .014, .012, .014, .028);
+    for (const sx of [-1, 1]) {
+      const fx = x + sx * cw * .37;
+      fastener(fx, y, front + .003, '+z', .005, 6);
+      decal(M.dark, fx, y, front + .0072, .005, .0013, '+z');
+    }
   }
-  // A colourful shared header and side-mounted drawer stops make the modular unit read as a finished cabinet.
-  addFrontBadge(W, D, H, '미술 재료', 0);
+  // Drawer stops remain on the cabinet sides, behind the overlapping fronts.
   for (const sx of [-1, 1]) for (const y of [.20, .60, 1.00]) {
-    bx(M.metal, sx * (W / 2 - .025), y, D / 2 - .014, .012, .045, .008);
+    bx(M.metal, sx * (W / 2 - .025), y, D / 2 - .060, .012, .045, .008);
   }
 }
 
 function instrumentCabinet(row, doors) {
-  const { w: W, d: D, h: H } = row, t = .040;
-  shell(W, D, H, t, 'music', true);
-  const faceZ = D / 2 - .030;
-  const doorT = .024, innerW = W - 2 * t, gap = .012, dw = (innerW - gap * (doors - 1)) / doors;
-  const doorY = H / 2, doorH = H - .115;
-  const panelMat = M.sourceFront;
+  const { w: W, d: D, h: H } = row, t = .045;
+  const caseInset = doors === 3 ? .068 : .06598, frontInset = doors === 3 ? .0385 : .037365;
+  shell(W, D, H, t, 'music', true, caseInset);
+  const front = D / 2 - frontInset, doorT = doors === 3 ? .035 : .03395;
+  const pitch = W / doors, gap = doors === 3 ? .025 : .0265, dw = pitch - gap;
+  const doorY = H / 2, doorH = H - .025;
   for (let i = 0; i < doors; i++) {
-    const x = -innerW / 2 + dw / 2 + i * (dw + gap), left = x - dw / 2, right = x + dw / 2;
-    rb(panelMat, x, doorY, faceZ, dw - .006, doorH, doorT, .013);
-    // Fine inset stile and broad, gentle accent below the top rail.
-    bx(M.ivory, x, H - .138, D / 2 - .015, dw - .030, .012, .006);
-    bx(M.wood, x, .135, D / 2 - .015, dw - .030, .012, .006);
+    const x = -W / 2 + pitch * (i + .5), left = x - dw / 2, right = x + dw / 2;
+    // Interior samples localize the baked shade to the edges of a genuinely solid, matte slab.
+    roundedBox(M.sourceFront, x, doorY, front - doorT / 2, dw, doorH, doorT, .009,
+      { seg: 1, res: .20, uv: .7 });
+    // Flush hinge leaves and rolled hinge pins sit on the original colored door face.
     for (const y of [.26, .90, 1.53]) {
-      bx(M.metal, left + .018, y, D / 2 - .010, .012, .050, .008);
-      bx(M.metal, left + .018, y + .036, D / 2 - .011, .025, .012, .008);
+      bx(M.metal, left + .012, y, front + .004, .008, .043, .006);
+      bx(M.metal, left + .022, y, front + .002, .018, .014, .004);
     }
     // Slim vertical pull, mounted toward each door's free edge.
-    const hx = right - Math.min(.065, dw * .16), hy = .91;
-    bx(M.metal, hx, hy, D / 2 - .009, .012, .17, .010);
-    bx(M.metal, hx, hy + .064, D / 2 - .014, .036, .018, .012);
-    bx(M.metal, hx, hy - .064, D / 2 - .014, .036, .018, .012);
-    bx(M.dark, hx, hy, D / 2 - .007, .008, .115, .006);
-    // A small music-room icon repeats once per door without adding a new door pattern.
-    print(doors === 5 ? 9 : 10, x, H - .25, D / 2 - .014, Math.min(.15, dw * .48), .075);
-    fastener(x, .10, D / 2 - .013, '+z', .008);
-    fastener(x, H - .10, D / 2 - .013, '+z', .008);
+    const hx = right - dw * .23, hy = .90;
+    rb(M.metal, hx, hy, D / 2 - .006, .012, .16, .012, .004);
+    for (const sy of [-1, 1]) bx(M.metal, hx, hy + sy * .064, front + .017, .020, .016, .034);
+    // A small lock escutcheon and key slot, below each handle.
+    fastener(hx, hy - .15, front + .004, '+z', .009, 6);
+    decal(M.dark, hx, hy - .15, front + .0082, .0025, .009, '+z');
+    const code = i === 0 ? 8 : [9, 10, 11, 12][(i - 1) % 4];
+    bx(M.metal, x, H - .19, front + .002, Math.min(.15, dw * .48), .067, .004);
+    print(code, x, H - .19, front + .0045, Math.min(.14, dw * .44), .057);
+    fastener(x, .07, front + .003, '+z', .005, 6);
+    fastener(x, H - .07, front + .003, '+z', .005, 6);
   }
-  addFrontBadge(W, D, H, '악기 보관', 8);
   // Back-side service seams and screw caps echo the original plain rear face without changing its silhouette.
   for (const y of [.18, H - .17]) {
     bx(M.ivory, 0, y, -D / 2 + .006, W - .12, .012, .006);
     for (const sx of [-1, 1]) fastener(sx * (W / 2 - .095), y, -D / 2 + .004, '-z', .009);
-  }
-  for (let i = 1; i < doors; i++) {
-    const x = -innerW / 2 + i * (dw + gap) - gap / 2;
-    for (const y of [.22, .88, 1.54]) {
-      bx(M.metal, x, y, D / 2 - .011, .010, .045, .008);
-    }
   }
 }
 

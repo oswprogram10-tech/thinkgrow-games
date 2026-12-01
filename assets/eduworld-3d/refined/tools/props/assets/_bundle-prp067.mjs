@@ -1,17 +1,11 @@
 // Library shelving bundle: stepped display shelving and rolling archive stacks.
-// Original GLB base colours sampled per bundle: warm panel 214/200/170, wood edge 161/116/70,
-// and archive rail 92/118/124. Books and printed shelf labels are new library-use details.
-import { allParts, box as plainBox, roundedBox, cylinder, decal } from '../../kit.mjs';
-import { PALETTE as P, woodTexture, paintTexture, drawing } from '../../style.mjs';
+// Each variant samples its own original material/vertex colours through the materials helper.
+// Preserve the existing books, labels and compartment layout while correcting the review items.
+import { allParts, box as plainBox, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { drawing } from '../../style.mjs';
+import { BOOKS, originalLook, makeMaterials } from './_bundle-prp067-materials.mjs';
 
 const MAT = { panel: 0, edge: 1, rail: 2, rubber: 3, metal: 4, print: 5, book: 6 };
-const PANEL = [214, 200, 170], EDGE = [161, 116, 70], RAIL = [92, 118, 124];
-const textureColor = (linear) => linear.map((v) => {
-  const c = v / 255;
-  return Math.round((c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055) * 255);
-});
-const BOOKS = [P.sky, P.peach, P.butter, P.teal, P.sage, P.blush, P.navy, P.clay];
-const rgba = (rgb) => [...rgb.map((v) => v / 255), 1];
 const labels = ['그림책', '동화책', '과학책', '우리말', '자연책', '역사책', '문학', '자료실', '열람', '보관', '유아책', '도서', '주제책', '분류', '책장', '읽기'];
 
 async function labelAtlas() {
@@ -74,12 +68,13 @@ function stepped(row, n) {
     // Stepped open fronts, backed compartments and thick rounded shelves retain the original silhouette.
     for (const sx of [-1, 1]) box(MAT.edge, cx + sx * (moduleW / 2 - panelT / 2), height / 2, 0,
       panelT, height, D, 0.007, 0.25);
-    box(MAT.panel, cx, height / 2, -D / 2 + backT / 2 + 0.006, interiorW, height - 0.035, backT, 0.005, 0.25);
+    // Recess the tan back just enough for the original ivory shelf ends to remain visible behind it.
+    box(MAT.edge, cx, height / 2, -D / 2 + backT / 2 + 0.010, interiorW, height - 0.035, backT, 0.005, 0.25);
     for (const [level, yy] of [[0, 0.025], [1, midY], [2, topY - shelfT / 2]]) {
       const y = level === 0 ? yy + shelfT / 2 : yy;
       box(MAT.panel, cx, y, 0, interiorW, shelfT, D - 0.016, 0.006, 0.25);
-      // A clean, dark wood edge band sits only on the exposed shelf lip.
-      plainBox(MAT.edge, cx, y, frontZ - 0.006, interiorW, 0.012, 0.012, { uv: 0.48 });
+      // Shelf lips keep the original board's ivory, with a small edge-banding seam.
+      plainBox(MAT.panel, cx, y, frontZ - 0.006, interiorW, 0.012, 0.012, { uv: 0.48 });
       if (level > 0) {
         for (const sx of [-1, 1]) bolt(cx + sx * (moduleW / 2 - panelT / 2), y, frontZ - 0.001, '+z', 0.007);
       }
@@ -97,28 +92,40 @@ function stepped(row, n) {
   }
 }
 
-function ringHandle(cx, cy, z) {
-  const r = 0.044, inner = 0.034, segments = 16, positions = [], normals = [], uvs = [], indices = [];
-  for (let i = 0; i < segments; i++) {
-    const a0 = 2 * Math.PI * i / segments, a1 = 2 * Math.PI * (i + 1) / segments;
-    const quad = [[cx + Math.cos(a0) * r, cy + Math.sin(a0) * r, z],
-      [cx + Math.cos(a1) * r, cy + Math.sin(a1) * r, z],
-      [cx + Math.cos(a1) * inner, cy + Math.sin(a1) * inner, z],
-      [cx + Math.cos(a0) * inner, cy + Math.sin(a0) * inner, z]];
-    const base = positions.length / 3;
-    positions.push(...quad.flat());
-    normals.push(...Array(4).fill([0, 0, 1]).flat());
-    uvs.push(...quad.flatMap((p) => [(p[0] - cx) / (r * 2) + 0.5, (p[1] - cy) / (r * 2) + 0.5]));
-    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+function ringHandle(cx, cy, front, radius, bodyFront) {
+  // A real rounded ring, not a flat printed circle. Match the original 15 cm crank diameter.
+  const tube = 0.009, major = radius - tube, z = front - tube;
+  const segments = 24, cross = 6, positions = [], normals = [], uvs = [], indices = [];
+  for (let i = 0; i <= segments; i++) for (let j = 0; j <= cross; j++) {
+    const a = 2 * Math.PI * i / segments, b = 2 * Math.PI * j / cross;
+    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+    positions.push(cx + ca * (major + tube * cb), cy + sa * (major + tube * cb), z + tube * sb);
+    normals.push(ca * cb, sa * cb, sb);
+    uvs.push(i / segments, j / cross);
+    if (i < segments && j < cross) {
+      const k = i * (cross + 1) + j;
+      indices.push(k, k + cross + 1, k + cross + 2, k, k + cross + 2, k + 1);
+    }
   }
   allParts().push({ material: MAT.rail, positions, normals, uvs, indices,
-    box: { min: [cx - r, cy - r, z - 0.001], max: [cx + r, cy + r, z + 0.001] } });
-  decal(MAT.metal, cx, cy, z + 0.0005, 0.014, 0.014, '+z');
-  decal(MAT.rail, cx, cy, z + 0.0007, 0.0055, r * 1.2, '+z');
-  decal(MAT.rail, cx, cy, z + 0.0007, r * 1.2, 0.0055, '+z');
+    box: { min: [cx - radius, cy - radius, z - tube], max: [cx + radius, cy + radius, front] } });
+  // A mounting boss and hub physically connect the wheel to the middle shelf's front edge.
+  cylinder(MAT.rail, cx, cy, bodyFront + 0.002, 0.024, 0.008, { axis: 'z', seg: 8, res: 1 });
+  const hubBack = bodyFront - 0.002, hubFront = front - 0.0015;
+  cylinder(MAT.rail, cx, cy, (hubBack + hubFront) / 2, 0.016, hubFront - hubBack, { axis: 'z', seg: 8, res: 1 });
+  for (const angle of [-90, 30, 150]) {
+    const a = angle * Math.PI / 180, length = major - 0.009;
+    const x = cx + Math.cos(a) * (major + 0.007) / 2, y = cy + Math.sin(a) * (major + 0.007) / 2;
+    const spoke = plainBox(MAT.rail, x, y, z, length, 0.008, 0.008);
+    transform(spoke, { rotZ: angle, about: [x, y, z] });
+  }
+  // A short rubber grip stays entirely within the original crank's depth.
+  cylinder(MAT.rubber, cx + major * 0.60, cy - major * 0.80, front - 0.010, 0.011, 0.020,
+    { axis: 'z', seg: 8, res: 1 });
+  bolt(cx, cy, front - 0.001, '+z', 0.010);
 }
 
-function archive(row, n) {
+function archive(row, n, look) {
   const W = row.w, D = row.d, H = row.h, unitW = W / n;
   const bodyW = W - 0.07, bodyLeft = -bodyW / 2, bodyRight = bodyW / 2;
   const bottom = 0.075, top = H, shelfT = 0.035, sideT = Math.min(0.026, unitW * 0.04), backT = 0.016;
@@ -135,12 +142,12 @@ function archive(row, n) {
     bolt(x + sx * 0.027, 0.034, z, sx < 0 ? '-x' : '+x', 0.007);
   }
   // Continuous back, top, and four shelf levels; module uprights reproduce the original split layout.
-  box(MAT.edge, 0, (bottom + top) / 2, bodyBack + backT / 2, bodyW, top - bottom, backT, 0.008, 0.42);
+  box(MAT.edge, 0, (bottom + top) / 2, bodyBack + backT / 2 + 0.002, bodyW, top - bottom, backT, 0.008, 0.42);
   box(MAT.panel, 0, top - shelfT / 2, (bodyBack + bodyFront) / 2, bodyW, shelfT, bodyD, 0.008, 0.42);
   const levels = Array.from({ length: 5 }, (_, i) => bottom + (top - bottom) * i / 4);
   for (const level of levels.slice(0, 4)) {
     box(MAT.panel, 0, level + shelfT / 2, (bodyBack + bodyFront) / 2, bodyW, shelfT, bodyD, 0.006, 0.4);
-    plainBox(MAT.edge, 0, level + shelfT / 2, bodyFront - 0.006, bodyW, 0.012, 0.012, { uv: 0.48 });
+    plainBox(MAT.panel, 0, level + shelfT / 2, bodyFront - 0.006, bodyW, 0.012, 0.012, { uv: 0.48 });
   }
   for (let i = 0; i <= n; i++) {
     const x = bodyLeft + bodyW * i / n;
@@ -165,7 +172,7 @@ function archive(row, n) {
           Math.min(0.15, clearW * 0.39), (i * 3 + level + 5) % labels.length);
       }
     }
-    ringHandle(cx, 0.90, D / 2 - 0.016);
+    ringHandle(look.wheel.xs[i], look.wheel.y, look.wheel.front, look.wheel.radius, bodyFront);
     // A slim numbered brass-toned mount plate and paired fasteners mark each rolling section.
     plainBox(MAT.edge, cx, 0.785, D / 2 - 0.010, Math.min(0.10, clearW * 0.45), 0.036, 0.009, { uv: 0.48 });
     tag(cx, 0.785, D / 2 - 0.004, Math.min(0.088, clearW * 0.39), 0.028, (i + 8) % labels.length);
@@ -178,24 +185,9 @@ export default async function make(row) {
   const match = short.match(/(?:stepped-shelf|rail-archive-shelf)-(00[123])/);
   if (!match) throw new Error(`Unknown prp067 shelving asset: ${short}`);
   const code = match[1];
+  const look = originalLook(row);
   if (short.includes('stepped-shelf')) stepped(row, code === '001' ? 3 : code === '002' ? 4 : 5);
-  else archive(row, code === '001' ? 2 : code === '002' ? 3 : 4);
+  else archive(row, code === '001' ? 2 : code === '002' ? 3 : 4, look);
   const labelTexture = await labelAtlas();
-  return {
-    materials: [
-      { name: 'Original warm shelf panels', texture: 0 },
-      { name: 'Original brown wood edges', texture: 1 },
-      { name: 'Original blue-grey rolling rail', texture: 2 },
-      { name: 'Rubber rollers', color: rgba(P.charcoal) },
-      { name: 'Fasteners', color: rgba(P.brass) },
-      { name: 'Korean shelf and book labels', texture: 3 },
-      ...BOOKS.map((color, i) => ({ name: `Book cover ${i + 1}`, color: rgba(color) })),
-    ],
-    textures: [
-      await woodTexture({ base: textureColor(PANEL), grain: 0.035 }, { seed: 72, size: 256, marks: true }),
-      await woodTexture({ base: textureColor(EDGE), grain: 0.045 }, { seed: 79, size: 256, marks: true }),
-      await paintTexture(textureColor(RAIL), { seed: 67, size: 128, chips: 1 }),
-      labelTexture,
-    ],
-  };
+  return { ...await makeMaterials(look, labelTexture), bake: { strength: 0.30 } };
 }

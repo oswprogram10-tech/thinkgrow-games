@@ -58,6 +58,15 @@ async function printAtlas() {
       `<rect x="9" y="12" width="5" height="40" rx="2" fill="${accent}"/>` +
       `<text x="70" y="40" text-anchor="middle" font-family="WenQuanYi Zen Hei,sans-serif" font-size="${text.length > 4 ? 21 : 25}" fill="${ink}">${text}</text></g>`;
   });
+  // Two unused label cells form a face-out picture-book cover in the same atlas.
+  svg += `<g transform="translate(384,384)"><rect width="128" height="128" fill="${rgb(PALETTE.navy)}"/>` +
+    `<rect x="5" y="5" width="118" height="118" rx="8" fill="none" stroke="${rgb(PALETTE.sky)}" stroke-width="2"/>` +
+    `<circle cx="68" cy="72" r="24" fill="${rgb(PALETTE.butter)}"/>` +
+    `<ellipse cx="68" cy="72" rx="43" ry="10" transform="rotate(-22 68 72)" fill="none" stroke="${rgb(PALETTE.peach)}" stroke-width="5"/>` +
+    `<path d="M22 46V56M17 51H27M102 32V42M97 37H107M97 92V100M93 96H101" stroke="${paper}" stroke-width="2"/>` +
+    `<circle cx="31" cy="89" r="3" fill="${rgb(PALETTE.mint)}"/>` +
+    `<text x="64" y="30" text-anchor="middle" font-family="WenQuanYi Zen Hei,sans-serif" font-size="19" fill="${paper}">별과 우주</text>` +
+    `<text x="64" y="115" text-anchor="middle" font-family="WenQuanYi Zen Hei,sans-serif" font-size="11" fill="${paper}">함께 읽어요</text></g>`;
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${svg}</svg>`, 512, 512);
 }
 

@@ -5,12 +5,12 @@ import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, woodTexture, metalTexture, drawing } from '../../style.mjs';
 
 const ORIGINAL = {
-  shelf: [214, 200, 170],
-  oak: [161, 116, 70],
-  frame: [92, 118, 124],
+  shelf: [212, 200, 168],
+  oak: [160, 116, 72],
+  frame: [92, 116, 124],
 };
 const rgb = (c) => [...c.map((v) => v / 255), 1];
-const BOX = { res: 0.8, seg: 2, uv: 0.75 };
+const BOX = { res: 1.2, seg: 1, uv: 0.75 };
 const DETAIL = { res: 1, seg: 1, uv: 0.4 };
 const BOOK_NAMES = ['동화', '과학', '수학', '역사', '미술', '음악', '동물', '그림'];
 const LABELS = ['동화책', '과학', '그림책', '추천', '역사', '수학', '미술', '새 책'];
@@ -57,27 +57,23 @@ function atlasBook(material, cx, cy, cz, w, h, d, colour) {
   const u0 = colour / 8, u1 = (colour + 1) / 8, bodyU = u0 + (u1 - u0) * 0.12;
   // box() emits six four-vertex faces; the fifth face is +z.
   for (let i = 0; i < 24; i++) p.uvs.splice(i * 2, 2, bodyU, 0.5);
-  p.uvs.splice(16 * 2, 8, u0, 1, u1, 1, u1, 0, u0, 0);
+  p.uvs.splice(8 * 2, 8, u0, 1, u1, 1, u1, 0, u0, 0);
   return p;
 }
 
 function addBook(material, cx, baseY, cz, w, h, d, colour, facesRight = false) {
   const cy = baseY + h / 2;
   const block = atlasBook(material, cx, cy, cz, w, h, d, colour);
-  const spine = decal(material, cx, cy, cz + d / 2 + 0.0002, w, h, '+z');
-  const u0 = colour / 8, u1 = (colour + 1) / 8;
-  spine.uvs = [u0, 1, u1, 1, u1, 0, u0, 0];
   if (facesRight) {
     const about = [cx, cy, cz];
     transform(block, { rotY: 90, about });
-    transform(spine, { rotY: 90, about });
   }
-  return [block, spine];
+  return block;
 }
 
 function leafCluster(leafMat, x, baseY, z, scale = 1) {
   const parts = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 4; i++) {
     const p = box(leafMat, x, baseY + 0.105 * scale, z, 0.014 * scale, 0.105 * scale, 0.024 * scale, { uv: 0.3 });
     transform(p, { rotZ: -42 + i * 21, rotY: i * 72, about: [x, baseY + 0.055 * scale, z] });
     parts.push(p);
@@ -93,8 +89,8 @@ function addPlant(potMat, leafMat, x, baseY, z, scale = 1) {
 }
 
 function addBookend(material, x, baseY, z, depth, height = 0.115) {
-  roundedBox(material, x, baseY + height / 2, z, 0.012, height, depth, 0.003, DETAIL);
-  roundedBox(material, x + 0.018, baseY + 0.003, z, 0.05, 0.006, depth, 0.002, DETAIL);
+  box(material, x, baseY + height / 2, z, 0.012, height, depth, { uv: 0.4 });
+  box(material, x + 0.018, baseY + 0.003, z, 0.05, 0.006, depth, { uv: 0.4 });
 }
 
 function parseModel(short = '') {
@@ -202,9 +198,7 @@ async function makeCorner(row) {
   for (const y of yLevels) {
     roundedBox(SHELF, boardA.x, y + t / 2, boardA.z, boardA.w, t, boardA.d, 0.007, { ...BOX, uv: 0.72 });
     roundedBox(SHELF, boardB.x, y + t / 2, boardB.z, boardB.w, t, boardB.d, 0.007, { ...BOX, uv: 0.72 });
-    // Continuous, same-colour front banding; labels sit flush on the original front edges.
-    roundedBox(SHELF, boardA.x, y + t / 2, zA1 - 0.004, boardA.w * 0.98, 0.009, 0.008, 0.003, DETAIL);
-    roundedBox(SHELF, xB1 - 0.004, y + t / 2, boardB.z, 0.008, 0.009, boardB.d * 0.98, 0.003, DETAIL);
+    // Labels sit flush on the original cream shelf edges; the board bevel itself supplies the edge band.
     titleDecal(LABEL, x0 + boardA.w * 0.27, y + t / 2, zA1, 0.18, 0.027, '+z', (model + yLevels.indexOf(y)) % 8);
     titleDecal(LABEL, xB1, y + t / 2, zB0 + boardB.d * 0.30, 0.18, 0.027, '+x', (model + yLevels.indexOf(y) + 3) % 8);
   }
@@ -277,6 +271,13 @@ async function makeCorner(row) {
       { name: 'Korean shelf tags', texture: 4 },
       { name: 'Plant leaves', color: rgb(PALETTE.sage) },
       { name: 'Clay planter', color: rgb(PALETTE.peach) },
+    ],
+    textures: [
+      await woodTexture({ base: ORIGINAL.oak, grain: 0.035 }, { seed: 31, size: 256, marks: false }),
+      await woodTexture({ base: ORIGINAL.shelf, grain: 0.018 }, { seed: 19, size: 256, marks: false }),
+      await metalTexture(ORIGINAL.frame, { seed: 27, size: 128 }),
+      await bookAtlas(),
+      await labelAtlas(),
     ],
   };
 }
