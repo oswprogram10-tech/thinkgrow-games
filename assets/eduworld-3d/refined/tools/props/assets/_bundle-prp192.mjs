@@ -181,6 +181,10 @@ export default async function make(row) {
     const g = grips[0].translation;
     cy(steel, g[0], g[1] + 0.025, g[2] + 0.017, 0.014, 0.006, 'z', 8);
     for (const side of [-1, 1]) lineFront(skin, g[0] + side * 0.012, g[1], g[2] + 0.018, 0.008, 0.032, 0.006);
+    for (const hand of grips) {
+      lineFront(uniform, hand.translation[0], hand.translation[1] + 0.052, hand.translation[2] + 0.016, 0.072, 0.016, 0.010);
+      lineFront(steel, hand.translation[0], hand.translation[1] + 0.043, hand.translation[2] + 0.022, 0.061, 0.003, 0.004);
+    }
   }
   addShoeDetails(cs, navy, steel);
   addHairSeam(largest(cs, c => key(c.color) === key(color(cs, isRehab ? (active ? '42/38/32' : '19/18/17') : isDental ? (active ? '96/66/41' : '66/37/20') : (active ? '30/22/18' : '96/66/41'), PALETTE.charcoal.map(v => v / 255))) && c.center[1] > 1.35), steel);
@@ -238,6 +242,12 @@ export default async function make(row) {
     }
     const kit = largest(cs, c => key(c.color) === '124/177/188');
     if (kit) { atlasDecal(labelMat, 5, kit.center[0], kit.center[1], kit.max[2] + 0.004, kit.size[0] * 0.70, kit.size[1] * 0.24); lineFront(steel, kit.center[0], kit.min[1] + 0.018, kit.max[2] + 0.005, kit.size[0] * 0.55, 0.003, 0.003); }
+    if (torso) {
+      const probeX = bodyX + torso.size[0] * 0.28, probeY = torso.center[1] - 0.12;
+      lineFront(steel, probeX, probeY, front + 0.012, 0.005, 0.115, 0.004);
+      cy(steel, probeX, probeY + 0.064, front + 0.015, 0.012, 0.004, 'z', 8);
+      lineFront(warm, bodyX + torso.size[0] * 0.29, torso.center[1] - 0.03, front + 0.012, 0.060, 0.004, 0.004);
+    }
   }
 
   fitExact(row, materials);

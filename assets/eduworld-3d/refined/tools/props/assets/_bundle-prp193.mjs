@@ -216,6 +216,10 @@ export default async function make(row) {
   const dark = add({ name: 'Navy rubber and fine edging', color: [...colours[navy].map(v => v * 0.7), 1] });
   const hardware = add({ name: 'Blue-grey fittings, original hue', color: [...colours[metal].map((c, k) => c / clothWhite[k]), 1], texture: 1 });
   const hairSeam = add({ name: 'Hair strands, original hue', color: [...colours[3].map(v => v * 0.82), 1] });
+  if (!cabin && materials[tan]) {
+    materials[tan].texture = 1;
+    materials[tan].color = [...colours[tan].map((c, k) => c / clothWhite[k]), 1];
+  }
   for (const c of cs) preserveComponent(c);
 
   const torso = cs.find(c => c.material === main && c.ts.length === 92);
@@ -302,6 +306,9 @@ export default async function make(row) {
       seam(stitch, luggage, [[x - w * 0.42, y - h * 0.38], [x - w * 0.42, y + h * 0.38], [x + w * 0.42, y + h * 0.38], [x + w * 0.42, y - h * 0.38], [x - w * 0.42, y - h * 0.38]], 0.0022, side);
     }
     for (const t of [-0.25, 0, 0.25]) patch(stitch, luggage, x + w * t, y - h * 0.12, 0.003 * s, h * 0.48);
+    const zipZ = luggage.c[2] + d * 0.14;
+    lace(metal, luggage, x, zipZ, w * 0.86, 0.0028 * s);
+    for (let i = 0; i < 13; i++) lace(hardware, luggage, x + w * (-0.38 + i * 0.76 / 12), zipZ, 0.0016 * s, 0.0055 * s);
     patch(print, luggage, x, y + h * 0.24, w * 0.67, h * 0.19, { tile: [256, 0, 256, 128], lift: 0.0026 });
     const front = luggage.box.max[2];
     roundedBox(hardware, x + w * 0.32, y + h * 0.43, front + 0.003, 0.012, 0.027, 0.007, 0.002, { seg: 1, res: 1 });
@@ -310,6 +317,10 @@ export default async function make(row) {
     const mark = decal(print, x - w * 0.32, luggage.box.max[1] + 0.026, luggage.c[2] + 0.0275, 0.039, 0.057, '+z');
     mark.uvs = [268/512,248/512,500/512,248/512,500/512,136/512,268/512,136/512];
     stud(metal, tag.box.min[0] + 0.0225, tag.box.max[1] - 0.008, tag.box.max[2] + 0.001, 0.0025);
+    for (const wheel of cs.filter(c => c.material === navy && c.c[1] > 0.35 && c.c[1] < 0.5 && c.size[0] < 0.07)) {
+      stud(hardware, wheel.c[0], wheel.c[1] - 0.008 * s, wheel.box.max[2] + 0.001, 0.007 * s);
+      stud(dark, wheel.c[0], wheel.c[1] - 0.008 * s, wheel.box.max[2] + 0.003, 0.0025 * s);
+    }
   } else {
     const board = cs.find(c => c.material === ivory && c.size[0] > 0.3 && c.size[1] > 0.25);
     if (!board) throw Error('Original clipboard was not found');
@@ -332,7 +343,27 @@ export default async function make(row) {
     if (crown) {
       const [hx, hy] = crown.c;
       seam(stitch, crown, [-0.36, -0.18, 0, 0.18, 0.36].map(t => [hx + crown.size[0] * t, hy - crown.size[1] * 0.24]), 0.003);
-      stud(brass, hx, hy - crown.size[1] * 0.08, surface(crown, hx, hy - crown.size[1] * 0.08) + 0.003, 0.0105 * s);
+      const ey = hy + crown.size[1] * 0.025, er = 0.0115 * s;
+      if (captain) {
+        const ringY = ey + er * 0.65;
+        seam(brass, crown, Array.from({ length: 13 }, (_, i) => {
+          const a = i * Math.PI * 2 / 12; return [hx + Math.cos(a) * er * 0.28, ringY + Math.sin(a) * er * 0.28];
+        }), 0.0017 * s);
+        seam(brass, crown, [[hx, ringY - er * 0.2], [hx, ey - er * 0.85]], 0.0022 * s);
+        seam(brass, crown, [[hx - er * 0.52, ey + er * 0.13], [hx + er * 0.52, ey + er * 0.13]], 0.002 * s);
+        seam(brass, crown, [[hx - er * 0.8, ey - er * 0.32], [hx - er * 0.54, ey - er * 0.75], [hx, ey - er * 0.97], [hx + er * 0.54, ey - er * 0.75], [hx + er * 0.8, ey - er * 0.32]], 0.0021 * s);
+      } else {
+        seam(brass, crown, Array.from({ length: 17 }, (_, i) => {
+          const a = i * Math.PI * 2 / 16; return [hx + Math.cos(a) * er, ey + Math.sin(a) * er];
+        }), 0.002 * s);
+        for (let i = 0; i < 3; i++) {
+          const a = i * Math.PI * 2 / 3 + Math.PI / 2;
+          seam(brass, crown, [[hx, ey], [hx + Math.cos(a) * er * 0.93, ey + Math.sin(a) * er * 0.93]], 0.0018 * s);
+        }
+      }
+      // Cap construction seams on the back retain the original cap colour on every panel.
+      for (const t of [-0.25, 0.25]) seam(stitch, crown,
+        [0.25, 0.45, 0.65, 0.8].map(u => [hx + crown.size[0] * t * (1 - u * 0.65), crown.box.min[1] + crown.size[1] * u]), 0.0015, -1);
     }
   }
 
