@@ -1,0 +1,13 @@
+import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
+import { spawnSync } from 'node:child_process';
+const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp051';
+const VIEWER = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine';
+const ROOT = new URL('../../../', import.meta.url).pathname;
+const rows = readFileSync(`${RUN}/list.tsv`, 'utf8').trim().split('\n').map((s) => s.split('\t'));
+const args = [`${RUN}/cmp.png`];
+for (const [, short, path, name] of rows) args.push(`${name} 원본@2.5@0.59=orig-bld/${short}.glb`, `${name} 개선@2.5@0.59=${ROOT}${basename(path)}`);
+const back = process.argv.includes('--back');
+const result = spawnSync(process.execPath, ['ev.cjs', ...args], { cwd: VIEWER, env: { ...process.env, VIEWS: JSON.stringify([[back ? '뒤' : '앞', back ? Math.PI + 0.7 : 0.55]]) }, stdio: 'inherit' });
+if (result.status !== 0) process.exit(result.status || 1);
+console.log(`Rendered ${back ? 'back' : 'front'} comparison: ${RUN}/cmp.png`);

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp050';
 const ORIGINAL = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -53,6 +55,7 @@ if (process.argv.includes('--originals')) {
       }))) }));
   }
 } else {
+  let sharedImages;
   for (const row of rows) {
     const { bytes, doc } = parse(`${REFINED}/${basename(row.path)}`);
     const ids = new Set(doc.meshes.flatMap(m => m.primitives.map(p => p.attributes.POSITION)));
@@ -62,12 +65,29 @@ if (process.argv.includes('--originals')) {
     const max = [0, 1, 2].map(k => Math.max(...positions.map(a => a.max[k])));
     const actual = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     const wanted = [row.w, row.d, row.h];
+    const imageHashes = [], imageSizes = [];
+    let imagesOk = true;
+    for (const image of doc.images || []) {
+      const view = doc.bufferViews[image.bufferView];
+      const start = 28 + bytes.readUInt32LE(12) + (view.byteOffset || 0);
+      const data = bytes.subarray(start, start + view.byteLength);
+      const metadata = await sharp(data).metadata(), stats = await sharp(data).stats();
+      imagesOk &&= metadata.width <= 512 && metadata.height <= 512 && stats.isOpaque;
+      imageSizes.push(`${metadata.width}x${metadata.height}`);
+      imageHashes.push(createHash('sha256').update(data).digest('hex'));
+    }
+    sharedImages ??= imageHashes;
+    const reused = JSON.stringify(imageHashes) === JSON.stringify(sharedImages);
+    const manifest = JSON.parse(readFileSync(`${REFINED}/manifest/asset-${row.short}.json`, 'utf8'));
     const ok = points <= 6000 && bytes.length <= 300000 && (doc.textures?.length || 0) <= 6 &&
       actual.every((n, i) => Math.abs(n - wanted[i]) < 1e-6) && Math.abs(min[1]) < 1e-6 &&
-      Math.abs(min[0] + max[0]) < 1e-6 && Math.abs(min[2] + max[2]) < 1e-6;
+      Math.abs(min[0] + max[0]) < 1e-6 && Math.abs(min[2] + max[2]) < 1e-6 &&
+      imagesOk && reused && !doc.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE') &&
+      manifest[row.id]?.file === basename(row.path);
     console.log(JSON.stringify({ short: row.short, bytes: bytes.length, KB: +(bytes.length / 1024).toFixed(1),
       points, textures: doc.textures?.length || 0, size: actual.map(n => +n.toFixed(6)),
-      min: min.map(n => +n.toFixed(6)), max: max.map(n => +n.toFixed(6)), ok }));
+      min: min.map(n => +n.toFixed(6)), max: max.map(n => +n.toFixed(6)), imageSizes,
+      allTexturesReused: reused, opaque: imagesOk, manifest: !!manifest[row.id], ok }));
     if (!ok) process.exitCode = 1;
   }
 }
