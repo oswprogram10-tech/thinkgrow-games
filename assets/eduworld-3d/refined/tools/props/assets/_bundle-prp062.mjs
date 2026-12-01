@@ -2,7 +2,7 @@
 import { roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, woodTexture, drawing } from '../../style.mjs';
 
-const M = { wood: 0, paint: 1, cream: 2, metal: 3, dark: 4, ceramic: 5, print: 6, rubber: 7 };
+const M = { wood: 0, paint: 1, cream: 2, metal: 3, dark: 4, ceramic: 5, pottery: 5, tools: 1, print: 6, rubber: 7 };
 const rgba = (c) => [...c.map((v) => v / 255), 1];
 const MATTE = { seg: 1, res: 0.24, uv: 0.8 };
 const SMALL = { seg: 1, res: 0.04, uv: 0.3 };
@@ -50,7 +50,7 @@ function stamp(key, x, y, z, w, h, facing = '+z') {
   return p;
 }
 function screw(x, y, z, facing = '+z', size = 0.018) {
-  c(M.metal, x, y, z, size * 0.48, size * 0.48, facing === 'up' ? 'y' : 'z', 8);
+  c(M.metal, x, y, z, size * 0.48, size * 0.48, facing === 'up' ? 'y' : facing.includes('x') ? 'x' : 'z', 8);
 }
 
 function potteryTools(row, look, surface) {
@@ -73,7 +73,7 @@ function potteryTools(row, look, surface) {
 
 function potteryTable(row, look, modular) {
   const { w: W, d: D, h: H } = row;
-  const topT = 0.045, surface = H - 0.035, topCy = surface - topT / 2;
+  const topT = 0.045, surface = H - 0.028, topCy = surface - topT / 2;
   b(M.wood, 0, topCy, 0, W, topT, D, 0.020, { seg: 2, res: 0.24, uv: 1.3 });
   // A warm, rounded edge band frames the working surface and catches light at the front.
   b(M.cream, 0, surface - 0.006, D / 2 - 0.012, W - 0.045, 0.008, 0.012, 0.003, SMALL);
@@ -142,13 +142,13 @@ function flatfile(row, look) {
     c(M.metal, 0, pullY - 0.012, D / 2 - 0.009, 0.0085, 0.12, 'x', 10);
     b(M.cream, 0, pullY - 0.031, D / 2 - 0.010, 0.105, 0.006, 0.009, 0.003, SMALL);
     b(M.metal, frontW * 0.31, cy + drawerH * 0.18, D / 2 - 0.008, Math.min(0.112, frontW * 0.22), Math.min(0.050, drawerH * 0.40), 0.009, 0.004, SMALL);
-    stamp('paper', frontW * 0.31, cy + drawerH * 0.18, D / 2 - 0.0025, Math.min(0.101, frontW * 0.20), Math.min(0.043, drawerH * 0.34), '+z');
+    stamp('paper', frontW * 0.31, cy + drawerH * 0.18, D / 2 - 0.0012, Math.min(0.101, frontW * 0.20), Math.min(0.043, drawerH * 0.34), '+z');
     // Side reveals expose the stacked flat-file modules when seen from the original's oblique rear view.
     for (const sx of [-1, 1]) b(M.cream, sx * (W / 2 - 0.022), y0 + drawerH + gap / 2, -0.005, 0.0025, 0.006, D - 0.10, 0.001, SMALL);
   }
   // A discreet maker's number and eased corners complete the closed top and lower edge.
   b(M.cream, 0, bodyBottom + 0.035, D / 2 - 0.006, W - 0.06, 0.012, 0.010, 0.004, SMALL);
-  for (const sx of [-1, 1]) screw(sx * (W / 2 - 0.055), H - 0.010, D / 2 - 0.08, 'up', 0.014);
+  for (const sx of [-1, 1]) screw(sx * (W / 2 - 0.055), H - 0.014, D / 2 - 0.010, '+z', 0.014);
 }
 
 export default async function make(row) {
