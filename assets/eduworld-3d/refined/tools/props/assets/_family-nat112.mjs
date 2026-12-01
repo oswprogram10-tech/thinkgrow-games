@@ -41,7 +41,7 @@ async function textures() {
   for (let j = 0; j < 95; j++) {
     const x = r() * 256, y = r() * 256, angle = r() * TAU;
     const len = 9 + r() * 17;
-    const color = rgb(mul(PALETTE.sage, j % 4 === 0 ? 1.06 : 0.85));
+    const color = rgb(mul(PALETTE.sage, j % 4 === 0 ? 1.035 : 0.90));
     for (let k = -1; k <= 1; k++) {
       const a = angle + k * 0.29;
       foliage.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(Math.cos(a) * len * 0.6).toFixed(1)} ${(Math.sin(a) * len * 0.35).toFixed(1)} ${(Math.cos(a) * len).toFixed(1)} ${(Math.sin(a) * len).toFixed(1)}" stroke="${color}" stroke-width="${j % 3 === 0 ? 1.1 : 0.7}" fill="none" stroke-linecap="round"/>`);
@@ -91,7 +91,7 @@ function setBounds(part) {
 
 // Gently scalloped solid needle masses. Smooth normals soften the low-poly shell;
 // the upper/lower profiles differ so foliage reads as boughs rather than balls.
-function cushion(material, center, radii, phase, { seg = 14, rings = 6, lobes = 5, droop = 0, lean = 0 } = {}) {
+function cushion(material, center, radii, phase, { seg = 14, rings = 6, lobes = 5, droop = 0, lean = 0, turn = 0 } = {}) {
   const p = [], uv = [], ind = [];
   for (let j = 0; j <= rings; j++) {
     const t = Math.PI * j / rings, sn = Math.sin(t), cy = Math.cos(t);
@@ -99,9 +99,11 @@ function cushion(material, center, radii, phase, { seg = 14, rings = 6, lobes = 
       const a = i * TAU / seg;
       const scallop = 1 + 0.045 * Math.cos(lobes * a + phase) * sn + 0.025 * Math.sin(a * 3 + phase * 2);
       const rr = sn * scallop;
-      p.push(center[0] + Math.cos(a) * radii[0] * rr + lean * cy,
+      const x = Math.cos(a) * radii[0] * rr + lean * cy;
+      const z = Math.sin(a) * radii[2] * rr;
+      p.push(center[0] + x * Math.cos(turn) - z * Math.sin(turn),
         center[1] + radii[1] * (cy >= 0 ? cy : cy * 0.85) - droop * sn * sn * (0.65 + 0.35 * Math.sin(a + phase)),
-        center[2] + Math.sin(a) * radii[2] * rr);
+        center[2] + x * Math.sin(turn) + z * Math.cos(turn));
       uv.push(i / seg * 1.5, j / rings);
     }
   }
@@ -208,13 +210,14 @@ export default async function make(row) {
       const n = ring === 0 ? (grown ? 9 : 7) : ring === 1 ? 6 : 3;
       for (let i = 0; i < n; i++) {
         const a = phase + i * TAU / n + ring * 0.43 + (r() - 0.5) * 0.16;
-        const rr = [0.64, 0.39, 0.13][ring] * (0.91 + r() * 0.15);
-        pad(Math.cos(a) * rr, 0.70 + ring * 0.12 + (r() - 0.5) * 0.05, Math.sin(a) * rr,
+        const rr = [grown ? 0.67 : 0.62, 0.39, 0.13][ring] * (0.91 + r() * 0.15);
+        pad(Math.cos(a) * rr, (grown ? 0.76 : 0.70) + ring * (grown ? 0.075 : 0.12) + (r() - 0.5) * 0.05, Math.sin(a) * rr,
           [0.27, 0.25, 0.22][ring] * (0.9 + r() * 0.18), [0.075, 0.085, 0.105][ring], a, i % 5 === 0 ? LIGHT : LEAF);
       }
     }
   } else if (key === 'halepensis') {
     // Open, irregular whorls with visible ascending twig forks.
+    if (grown) branch([trunkAt(0.38), [0.12, 0.58, -0.05], [0.16, 0.83, -0.10]], [0.019, 0.013, 0.004], BARK, 6);
     for (let level = 0; level < 5; level++) {
       const n = level === 4 ? 3 : grown ? 4 : 3;
       for (let i = 0; i < n; i++) {
@@ -227,7 +230,7 @@ export default async function make(row) {
   } else if (key === 'canariensis') {
     // Tall leader, long hanging needle bunches and large tiered lower boughs.
     for (let level = 0; level < 4; level++) {
-      const n = level === 3 ? 3 : 5;
+      const n = level === 3 ? 3 : grown ? 5 : 4;
       for (let i = 0; i < n; i++) {
         const a = phase + i * TAU / n + level * 1.10 + (r() - 0.5) * 0.20;
         const rr = [0.46, 0.36, 0.24, 0.085][level] * (0.9 + r() * 0.15);
@@ -250,7 +253,8 @@ export default async function make(row) {
       for (let i = 0; i < n; i++) {
         const a = phase + i * TAU / n + level * 1.34 + (r() - 0.5) * 0.3;
         const rr = [0.45, 0.38, 0.25, 0.11][level] * (0.88 + r() * 0.20);
-        pad(Math.cos(a) * rr, 0.25 + level * 0.20 + (r() - 0.5) * 0.055, Math.sin(a) * rr,
+        const wind = level * (grown ? 0.032 : 0.018);
+        pad(Math.cos(a) * rr + Math.cos(phase) * wind, 0.25 + level * 0.20 + (r() - 0.5) * 0.055, Math.sin(a) * rr + Math.sin(phase) * wind,
           [0.26, 0.24, 0.20, 0.145][level], 0.085, a, i % 3 === 0 ? LIGHT : LEAF);
       }
     }
@@ -278,13 +282,16 @@ export default async function make(row) {
     branch([start, elbow, tip], [key === 'pinea' ? 0.017 : 0.012, 0.010, 0.004], BARK, 6);
     const side = [Math.cos(a + 1.0) * rr * 0.52, thick * 0.16, Math.sin(a + 1.0) * rr * 0.52];
     branch([elbow, add(c, scale(side, 0.7))], [0.007, 0.003], BARK, 5);
-    cushion(i % 6 === 4 ? SHADE : pad.material, c, [rr * 1.04, thick, rr * 0.83], r() * TAU, { droop: pad.droop || 0, lean: key === 'longaeva' ? 0.022 : 0 });
+    const profile = { pinea: [1.08, 0.82, 4], halepensis: [1.20, 0.74, 6], canariensis: [1.06, 0.84, 5], longaeva: [1.14, 0.73, 3], mugo: [0.97, 0.94, 6] }[key];
+    cushion(i % 6 === 4 ? SHADE : pad.material, c, [rr * profile[0], thick, rr * profile[1]], r() * TAU,
+      { droop: pad.droop || 0, lean: key === 'longaeva' ? 0.022 : 0, turn: a, lobes: profile[2] });
     const satellite = add(c, side);
-    cushion(i % 4 === 0 ? LIGHT : LEAF, satellite, [rr * 0.62, thick * 0.82, rr * 0.57], r() * TAU, { seg: 10, rings: 5, droop: pad.droop || 0 });
+    cushion(i % 4 === 0 ? LIGHT : LEAF, satellite, [rr * 0.62, thick * 0.82, rr * 0.57], r() * TAU,
+      { seg: 10, rings: 5, droop: pad.droop || 0, turn: a + 0.4, lobes: profile[2] });
 
     // Silhouette needle tufts are long and hanging for Canary pine, paired and
     // upright for the shorter-needled species. Never sharp alpha triangles.
-    for (let spray = 0; spray < 3; spray++) {
+    for (let spray = 0; spray < (key === 'canariensis' ? 4 : 3); spray++) {
       const aa = a + (spray - 1) * 1.0;
       const origin = add(c, [Math.cos(aa) * rr * 0.76, thick * (spray === 1 ? 0.58 : 0.10), Math.sin(aa) * rr * 0.65]);
       for (let k = 0; k < 3; k++) {
@@ -321,7 +328,7 @@ export default async function make(row) {
       { name: `${key} green paired needles`, texture: 0, color: [...leafTint, 1] },
       { name: `${key} inner bough green`, texture: 0, color: [...shadeTint, 1] },
       { name: `${key} fresh needle green`, texture: 0, color: [...lightTint, 1] },
-      { name: 'ochre spring candles', color: [...mix(PALETTE.sage, PALETTE.butter, 0.45).map((v) => v / 255), 1] },
+      { name: 'ochre spring candles', color: [...mul(PALETTE.butter, [0.62, 0.51, 0.28]).map((v) => v / 255), 1] },
       { name: 'closed chestnut pinecone scales', texture: 2 },
       { name: 'old golden heartwood', texture: 1, color: [...WOODS.pine.base.map((v) => v / 255), 1] },
     ],

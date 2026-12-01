@@ -14,13 +14,13 @@ const unit = (a) => mul(a, 1 / (Math.hypot(...a) || 1));
 const SPECIES = {
   kaempferi: { tint: [0.54, 0.83, 0.34, 1], leaf: [1.16, 0.84, 1.02], tiers: 7, rise: 0.055, droop: 0.012, twist: 0.59, lean: 0.022, cone: 1.05,
     profile: [0.78, 1, 0.91, 0.80, 0.66, 0.50, 0.28], young: [5, 4, 4, 4, 4, 3, 3], mature: [5, 6, 5, 5, 4, 4, 3, 3] },
-  olgensis:  { tint: [0.43, 0.76, 0.33, 1], leaf: [0.88, 1.22, 0.83], tiers: 7, rise: 0.10, droop: 0.008, twist: 0.91, lean: -0.027, cone: 0.86,
+  olgensis:  { tint: [0.43, 0.76, 0.33, 1], leaf: [0.99, 1.11, 0.95], tiers: 7, rise: 0.10, droop: 0.008, twist: 0.91, lean: -0.027, cone: 0.86,
     profile: [0.69, 0.88, 1, 0.85, 0.73, 0.54, 0.30], young: [3, 4, 5, 4, 4, 4, 3], mature: [4, 5, 6, 5, 5, 4, 3, 3] },
-  decidua:  { tint: [0.65, 0.87, 0.29, 1], leaf: [1.12, 0.77, 0.84], tiers: 7, rise: 0.025, droop: 0.10, twist: 0.73, lean: 0.038, cone: 1.12,
-    profile: [0.91, 1, 0.89, 0.78, 0.64, 0.46, 0.27], young: [4, 5, 4, 4, 4, 3, 3], mature: [5, 6, 5, 4, 5, 4, 3, 3] },
+  decidua:  { tint: [0.65, 0.87, 0.29, 1], leaf: [1.08, 0.91, 0.89], tiers: 7, rise: 0.025, droop: 0.10, twist: 0.73, lean: 0.038, cone: 1.12,
+    profile: [0.91, 1, 0.95, 0.88, 0.78, 0.64, 0.35], young: [4, 5, 4, 4, 4, 3, 3], mature: [5, 6, 5, 4, 5, 4, 3, 3] },
   sibirica: { tint: [0.51, 0.74, 0.28, 1], leaf: [1.02, 1.04, 1.08], tiers: 7, rise: 0.075, droop: 0.018, twist: 0.47, lean: -0.014, cone: 1.18,
     profile: [0.92, 1, 0.93, 0.84, 0.69, 0.50, 0.29], young: [5, 4, 5, 4, 3, 3, 3], mature: [6, 5, 5, 5, 4, 4, 3, 3] },
-  laricina: { tint: [0.45, 0.80, 0.32, 1], leaf: [0.84, 0.94, 0.85], tiers: 8, rise: 0.045, droop: 0.035, twist: 1.13, lean: 0.032, cone: 0.72,
+  laricina: { tint: [0.45, 0.80, 0.32, 1], leaf: [0.89, 0.94, 0.91], tiers: 8, rise: 0.045, droop: 0.035, twist: 1.13, lean: 0.032, cone: 0.72,
     profile: [0.77, 0.92, 1, 0.90, 0.76, 0.62, 0.44, 0.28], young: [4, 4, 5, 4, 4, 4, 3, 3], mature: [4, 5, 5, 6, 5, 4, 3, 3] },
 };
 
@@ -79,10 +79,10 @@ function shoot(material, centers, radii, sides = 6) {
 }
 
 // An oval spray of soft needles, with a slightly scalloped outline and smooth normals.
-// The 45 vertices describe a real closed volume; there are no leaf billboards.
-function cushion(material, center, size, turn, seed, tilt = 0, cone = false) {
+// Up to 45 vertices describe a real closed volume; there are no leaf billboards.
+function cushion(material, center, size, turn, seed, tilt = 0, cone = false, simple = false) {
   const p = mesh(material), { positions: P, normals: N, uvs: U, indices: I } = p;
-  const sides = 8, rings = 4, ca = Math.cos(turn), sa = Math.sin(turn), ct = Math.cos(tilt), st = Math.sin(tilt);
+  const sides = cone || simple ? 6 : 8, rings = 4, ca = Math.cos(turn), sa = Math.sin(turn), ct = Math.cos(tilt), st = Math.sin(tilt);
   const rotate = ([x, y, z]) => {
     const xx = x * ct - y * st, yy = x * st + y * ct;
     return [xx * ca - z * sa, yy, xx * sa + z * ca];
@@ -106,6 +106,15 @@ function cushion(material, center, size, turn, seed, tilt = 0, cone = false) {
   }
   p.box = bounds(P);
   return p;
+}
+
+// A few rounded, closed needle tips give the silhouette a larch's fine short-shoot habit.
+function needleFan(material, center, angle) {
+  for (let i = 0; i < 3; i++) {
+    const a = angle + i * TAU / 3;
+    const end = add(center, [Math.cos(a) * 0.044, 0.067 + i * 0.006, Math.sin(a) * 0.044]);
+    shoot(material, [center, mix(center, end, 0.64), end], [0.005, 0.007, 0.0018], 4);
+  }
 }
 
 let sharedTextures;
@@ -173,7 +182,7 @@ export default async function make(row) {
     const branches = (mature ? look.mature : look.young)[t];
     const at = trunkAt(y);
     const innerSize = [0.19 + crown * 0.045, 0.095 + crown * 0.020, 0.19 + crown * 0.045];
-    cushion(t % 3 === 1 ? TIPS : LEAF, add(at, [0, 0.04, 0]), innerSize, t * 0.3, t);
+    cushion(t % 3 === 1 ? TIPS : LEAF, add(at, [0, 0.04, 0]), innerSize, t * 0.3, t, 0, false, true);
     for (let j = 0; j < branches; j++) {
       const a = phase + t * look.twist + j * TAU / branches + (random() - 0.5) * 0.33;
       const length = spread * (0.88 + random() * 0.23), c = Math.cos(a), s = Math.sin(a);
@@ -190,6 +199,9 @@ export default async function make(row) {
         const size = [0.245 * look.leaf[0] * tuft, 0.155 * look.leaf[1] * tuft, 0.195 * look.leaf[2] * tuft];
         const tip = (t + j + n) % 4 === 0;
         cushion(tip ? TIPS : LEAF, center, size, a + side * 0.20, random() * 10, (look.rise - look.droop * 1.4) * (n ? 1.7 : 0.7));
+        if (n === 1 && t % 2 === 0 && j === t % branches) {
+          needleFan(TIPS, add(center, [0, size[1] * 0.84, 0]), a);
+        }
         // Small upright woody cones sit on short lateral shoots, as in the originals.
         if (n === 1 && t > 1 && t < tiers - 1 && (t + j) % 4 === 0) {
           const coneAt = add(center, [-s * 0.10, size[1] * 0.80 + 0.035, c * 0.10]);
@@ -199,6 +211,7 @@ export default async function make(row) {
     }
   }
   cushion(TIPS, trunkAt(0.968), [0.18 * look.leaf[0], 0.15 * look.leaf[1], 0.18 * look.leaf[2]], phase, 3, 0.04);
+  needleFan(TIPS, add(trunkAt(0.968), [0, 0.15 * look.leaf[1] * 0.86, 0]), phase);
   fitToCatalog(row);
   const points = allParts().reduce((sum, p) => sum + p.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: ${points} points exceeds family budget`);
