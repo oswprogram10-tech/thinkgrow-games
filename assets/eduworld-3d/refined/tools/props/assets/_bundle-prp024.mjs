@@ -5,7 +5,7 @@ import { PALETTE, paintTexture, woodTexture, metalTexture, concreteTexture, draw
 
 const P = PALETTE;
 const M = { teal: 0, ivory: 1, gold: 2, navy: 3, rubber: 4, steel: 5, wood: 6, ground: 7,
-  label: 8, grip: 9, peach: 10, lilac: 11, mint: 12, clay: 13, sand: 14 };
+  label: 8, grip: 9, peach: 10, lilac: 11, mint: 12, clay: 13, sand: 14, tealGrip: 15 };
 const hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 const rgb = c => [...c.map(v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }), 1];
 const fine = { seg: 1, res: 10, uv: 0.45 };
@@ -67,6 +67,9 @@ async function atlas() {
     let content;
     if (key === 'stripe') {
       content = `<rect width="256" height="64" fill="${gold}"/>` + Array.from({ length: 9 }, (_, j) => `<path d="M${j * 40 - 40} 64l42-64h20l-42 64z" fill="${navy}"/>`).join('');
+    } else if (key === 'n') {
+      // Wide artwork compensates for this tile's square physical sign, keeping the N easy to see.
+      content = `<rect width="256" height="64" fill="${ivory}"/><rect x="7" y="5" width="242" height="54" rx="6" fill="none" stroke="${teal}" stroke-width="4"/><path d="M61 53V11h35l66 30V11h33v42h-34L94 23v30z" fill="${navy}"/>`;
     } else if (key === 'vent') {
       content = `<rect width="256" height="64" fill="${teal}"/>` + Array.from({ length: 5 }, (_, j) => `<rect x="12" y="${6 + j * 11}" width="232" height="5" rx="2" fill="${navy}"/><path d="M14 ${11 + j * 11}h228" stroke="${ivory}" stroke-width="1"/>`).join('');
     } else {
@@ -87,7 +90,8 @@ async function surfaces() {
     { name: 'Warm concrete slab', texture: 3, color: [0.83, 0.83, 0.83, 1] },
     { name: 'Shared Korean equipment labels', texture: 4 }, { name: 'Embossed nonslip ivory', texture: 5 },
     paint('Peach luggage and reflectors', P.peach), paint('Lilac luggage', P.lilac), paint('Mint status indicators', P.mint),
-    paint('Clay stop buttons', P.clay), paint('Sand trim', P.sand)];
+    paint('Clay stop buttons', P.clay), paint('Sand trim', P.sand),
+    { name: 'Teal embossed lift deck', texture: 5, color: rgb(P.teal) }];
   const grip = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="${hex(P.ivory)}"/>` +
     Array.from({ length: 8 }, (_, i) => Array.from({ length: 8 }, (_, j) => `<path d="M${j * 16 + (i % 2) * 8 - 4} ${i * 16 + 5}l7-4m-5 10l7-4" stroke="${hex(P.warmGrey)}" stroke-width="1.5" stroke-linecap="round"/>`).join('')).join('') + '</svg>';
   const textures = [await paintTexture(P.white, { size: 128, chips: 0.996, seed: 240 }),
@@ -133,7 +137,7 @@ function serviceBox(x = 0.7, top = 0.45) {
   for (const y of [0.192, 0.35]) pin(M.steel, x - 0.098, y, 0.311, 0.009, 0.035);
   rb(M.navy, x + 0.065, 0.274, 0.313, 0.013, 0.053, 0.012, 0.004);
   bolt(x + 0.065, 0.318, 0.314, 'z', 0.008);
-  sticker('check', x, top + 0.0002, -0.08, 0.195, 0.11, 'up');
+  sticker('check', x, top - 0.054, 0.31, 0.19, 0.066);
 }
 
 function lift(row) {
@@ -151,8 +155,13 @@ function lift(row) {
   sticker('lift', 0, 2.06, 0.776, 1.05, 0.1);
   sticker('slow', 0, 2.06, -0.776, 1.05, 0.1, '-z');
   rb(M.teal, 0, 0.625, 0, 1.85, 0.15, 1.2, 0.028, { seg: 2, res: 0.5 });
-  rb(M.grip, 0, 0.704, 0, 1.72, 0.009, 1.06, 0.004, { uv: 0.3 });
+  rb(M.tealGrip, 0, 0.704, 0, 1.72, 0.009, 1.06, 0.004, { uv: 0.3 });
   sticker('stripe', 0, 0.66, 0.602, 1.65, 0.043);
+  sticker('slow', 0, 0.595, 0.602, 0.62, 0.062);
+  for (const x of [-0.73, 0.73]) {
+    rb(M.rubber, x, 0.633, 0.615, 0.125, 0.072, 0.025, 0.012);
+    for (const dx of [-0.037, 0.037]) bolt(x + dx, 0.634, 0.633, 'z', 0.007);
+  }
   for (const z of [-0.7, 0.7]) {
     rod(M.ivory, [-1, 0.2, z], [1, 1.85, z], 0.025, 8);
     for (const [x, y] of [[-1, 0.2], [1, 1.85]]) pin(M.steel, x, y, z + Math.sign(z) * 0.032, 0.033, 0.015, 'z');
@@ -196,6 +205,11 @@ function footplate(row) {
   for (const x of [-1.13, -0.4, 0.4, 1.13]) bolt(x, 0.282, 0.687, 'y', 0.012);
   sticker('step', 0, 0.349, -0.235, 0.88, 0.2, 'up');
   sticker('check', 1.02, 0.349, -0.27, 0.39, 0.12, 'up');
+  for (const x of [-1.27, 1.27]) {
+    rb(M.navy, x, 0.348, 0.19, 0.29, 0.004, 0.087, 0.02);
+    rb(M.steel, x, 0.349, 0.19, 0.19, 0.002, 0.026, 0.005);
+    for (const dx of [-0.107, 0.107]) bolt(x + dx, 0.344, 0.19, 'y', 0.008);
+  }
   for (const x of [-1.48, 1.48]) for (const z of [-0.42, 0.42]) bolt(x, 0.345, z);
   for (const x of [-1.25, 1.25]) rb(M.rubber, x, 0.216, 0.36, 0.1, 0.065, 0.13, 0.018);
 }
@@ -228,6 +242,12 @@ function winter(row) {
     sticker('stripe', x, 0.758, 0.886, 0.105, 0.18);
   }
   sticker('snowflake', 0, 0.785, 0.878, 0.73, 0.19);
+  // A rolled upper lip, sacrificial blade segments and a few shallow scrape marks.
+  rb(M.gold, 0, 0.958, 0.879, 1.9, 0.042, 0.052, 0.019);
+  for (const x of [-0.66, 0, 0.66]) block(M.navy, x, 0.31, 0.902, 0.008, 0.043, 0.003);
+  for (const [x, w] of [[-0.57, 0.23], [0.2, 0.3], [0.65, 0.16]]) {
+    block(M.sand, x, 0.387, 0.877, w, 0.006, 0.004);
+  }
   for (const x of [-0.65, 0.65]) {
     rb(M.teal, x, 0.64, 0.72, 0.06, 0.57, 0.05, 0.01);
     rod(M.navy, [x, 0.43, 0.46], [x, 0.49, 0.7], 0.045, 8);
@@ -268,6 +288,11 @@ function hump(row) {
   rod(M.steel, [-0.36, 0.25, -0.45], [-0.86, 0.65, -0.45], 0.018, 8);
   sticker('hump', -1.2, 0.711, -0.138, 0.79, 0.103);
   sticker('clear', -1.2, 0.711, -0.762, 0.8, 0.103, '-z');
+  for (const z of [-0.754, -0.146]) block(M.gold, -1.2, 0.757, z, 2.06, 0.013, 0.008);
+  for (const x of [-1.79, -0.61]) {
+    for (const dx of [-0.06, 0.06]) rod(M.steel, [x + dx, 0.648, -0.13], [x + dx, 0.586, -0.09], 0.009, 6);
+    rod(M.steel, [x - 0.06, 0.586, -0.09], [x + 0.06, 0.586, -0.09], 0.009, 6);
+  }
   for (const x of [-2.22, -0.18]) sticker('stripe', x, 0.709, -0.138, 0.115, 0.085);
   for (const x of [-1.89, -0.51]) {
     pin(M.steel, x, 0.667, -0.126, 0.024, 0.014, 'z');
@@ -299,6 +324,11 @@ function neutral(row) {
     rb(M.ivory, x, 1.92, 0.083, 0.44, 0.16, 0.025, 0.015);
     sticker('neutral', x, 1.92, 0.097, 0.419, 0.14);
     sticker('power', x, 1.92, -0.063, 0.41, 0.14, '-z');
+    // A narrow maintenance tag and conduit clips sit below the railway sign.
+    sticker('stripe', x, 0.32, 0.064, 0.11, 0.135);
+    for (const y of [0.65, 1.25, 1.64]) {
+      rb(M.steel, x, y, -0.067, 0.14, 0.018, 0.014, 0.004);
+    }
   }
   rod(M.teal, [-1, 2.5085, 0], [1, 2.5085, 0], 0.025, 8);
   rb(M.ivory, 0, 2.48, 0.04, 0.37, 0.3, 0.035, 0.025);
@@ -318,12 +348,16 @@ function heat(row) {
     pin(M.navy, x, 0.245, 0, 0.06, 0.025, 'x', 12);
     pin(M.steel, x + sign * 0.014, 0.245, 0, 0.043, 0.014, 'x', 12);
     pin(M.navy, x + sign * 0.023, 0.245, 0, 0.03, 0.01, 'x', 12);
-    pin(M.sky ?? M.mint, x + sign * 0.029, 0.252, -0.009, 0.01, 0.003, 'x', 8);
+    pin(M.mint, x + sign * 0.029, 0.252, -0.009, 0.01, 0.003, 'x', 8);
   }
   sticker('heat', 0.836, 0.32, -0.005, 0.43, 0.14, '+x');
   sticker('status', 0.836, 0.193, -0.005, 0.36, 0.09, '+x');
   for (const z of [-0.22, 0.22]) bolt(0.837, 0.366, z, 'x', 0.009);
   sticker('check', -0.7, 0.341, 0, 0.21, 0.13, 'up');
+  for (const z of [-0.11, 0.11]) {
+    bolt(-0.816, 0.26, z, 'x', 0.008);
+    rb(M.navy, -0.7, 0.348, z, 0.16, 0.015, 0.016, 0.005);
+  }
   for (const x of [-0.7, 0.7]) {
     rb(M.teal, x, 0.105, 0, 0.3, 0.05, 0.34, 0.011);
     for (const z of [-0.13, 0.13]) bolt(x, 0.134, z, 'y', 0.009);
