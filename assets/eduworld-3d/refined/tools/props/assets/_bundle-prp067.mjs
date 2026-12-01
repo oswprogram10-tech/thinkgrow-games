@@ -6,6 +6,10 @@ import { PALETTE as P, woodTexture, paintTexture, drawing } from '../../style.mj
 
 const MAT = { panel: 0, edge: 1, rail: 2, rubber: 3, metal: 4, print: 5, book: 6 };
 const PANEL = [214, 200, 170], EDGE = [161, 116, 70], RAIL = [92, 118, 124];
+const textureColor = (linear) => linear.map((v) => {
+  const c = v / 255;
+  return Math.round((c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055) * 255);
+});
 const BOOKS = [P.sky, P.peach, P.butter, P.teal, P.sage, P.blush, P.navy, P.clay];
 const rgba = (rgb) => [...rgb.map((v) => v / 255), 1];
 const labels = ['그림책', '동화책', '과학책', '우리말', '자연책', '역사책', '문학', '자료실', '열람', '보관', '유아책', '도서', '주제책', '분류', '책장', '읽기'];
@@ -188,9 +192,9 @@ export default async function make(row) {
       ...BOOKS.map((color, i) => ({ name: `Book cover ${i + 1}`, color: rgba(color) })),
     ],
     textures: [
-      await woodTexture({ base: PANEL, grain: 0.035 }, { seed: 72, size: 256, marks: true }),
-      await woodTexture({ base: EDGE, grain: 0.045 }, { seed: 79, size: 256, marks: true }),
-      await paintTexture(RAIL, { seed: 67, size: 128, chips: 1 }),
+      await woodTexture({ base: textureColor(PANEL), grain: 0.035 }, { seed: 72, size: 256, marks: true }),
+      await woodTexture({ base: textureColor(EDGE), grain: 0.045 }, { seed: 79, size: 256, marks: true }),
+      await paintTexture(textureColor(RAIL), { seed: 67, size: 128, chips: 1 }),
       labelTexture,
     ],
   };

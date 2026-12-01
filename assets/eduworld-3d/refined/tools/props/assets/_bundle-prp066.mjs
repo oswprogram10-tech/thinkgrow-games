@@ -128,7 +128,7 @@ async function makeRack(row) {
   decal(SEAM, 0, H - capT / 2, D / 2 + 0.0005, W * 0.90, 0.012, '+z');
 
   // Front inventory tag and panel screws: useful details that do not close the slots.
-  decal(LABEL, 0, H - capT / 2, D / 2 + 0.0007, Math.min(0.32, W * 0.32), 0.027, '+z');
+  decal(LABEL, 0, H - capT / 2, D / 2 + 0.0007, Math.min(0.36, W * 0.34), 0.032, '+z');
   const frontZ = D / 2 - 0.003;
   for (const i of [0, panels - 1]) {
     const x = -W / 2 + panelT / 2 + i * (W - panelT) / (panels - 1);

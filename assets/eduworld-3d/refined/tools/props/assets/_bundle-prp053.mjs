@@ -5,9 +5,10 @@ import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { PALETTE as P, WOODS, woodTexture, paintTexture, metalTexture, fabricTexture, labelTexture } from '../../style.mjs';
 import { originalColors } from './_bundle-prp053-materials.mjs';
 
-const M = { wood: 0, frame: 1, accent: 2, metal: 3, rubber: 4, fabric: 5, label: 6 };
+const M = { wood: 0, frame: 1, accent: 2, metal: 3, rubber: 4, fabric: 5, label: 6, seam: 7 };
 
 const rgba = (c) => [...c.map((v) => v / 255), 1];
+const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 
 // Low-resolution rounded geometry is deliberate: the game's baked vertex shade does the soft work.
 function b(mat, x, y, z, w, h, d, r = 0.012, options = {}) {
@@ -68,14 +69,14 @@ function ovalTop(mat, W, H, D, thickness, radius = 0.035) {
 }
 
 const TABLE_LOOKS = [
-  { frame: P.teal, accent: P.peach, wood: 'birch', label: ['놀이 테이블', '함께 만들어요'], seed: 41 },
-  { frame: P.sky, accent: P.butter, wood: 'oak', label: ['놀이 테이블', '차곡차곡'], seed: 47 },
-  { frame: P.mint, accent: P.blush, wood: 'pine', label: ['놀이 테이블', '나눠 써요'], seed: 53 },
+  { label: ['놀이 테이블', '함께 만들어요'] },
+  { label: ['놀이 테이블', '차곡차곡'] },
+  { label: ['놀이 테이블', '나눠 써요'] },
 ];
 const CRIB_LOOKS = [
-  { frame: P.sage, accent: P.sky, wood: 'oak', mattress: P.sky, label: ['꿈나라', '안전하게'], seed: 61 },
-  { frame: P.peach, accent: P.lilac, wood: 'oak', mattress: P.blush, label: ['포근한 낮잠', '잘 자요'], seed: 67 },
-  { frame: P.mint, accent: P.butter, wood: 'pine', mattress: P.sage, label: ['아기 침대', '토닥토닥'], seed: 73 },
+  { label: ['꿈나라', '안전하게'] },
+  { label: ['포근한 낮잠', '잘 자요'] },
+  { label: ['아기 침대', '토닥토닥'] },
 ];
 
 function tableBasic(row, look) {
@@ -94,7 +95,7 @@ function tableBasic(row, look) {
   for (const z of [-lz, lz]) b(M.frame, 0, 0.115, z, W - 0.18, 0.026, 0.026, 0.007, { res: 0.18 });
   for (const x of [-lx, lx]) b(M.frame, x, 0.145, 0, 0.026, 0.026, D - 0.18, 0.007, { res: 0.18 });
   // child-sized rounded corner bumpers and a friendly identification card
-  for (const x of [-1, 1]) for (const z of [-1, 1]) c(M.accent, x * (W / 2 - 0.038), H - 0.006, z * (D / 2 - 0.038), 0.012, 0.008, 'y', { seg: 8, bevel: 0 });
+  for (const x of [-1, 1]) for (const z of [-1, 1]) c(M.wood, x * (W / 2 - 0.038), H - 0.006, z * (D / 2 - 0.038), 0.012, 0.008, 'y', { seg: 8, bevel: 0 });
   tag(W * 0.18, H, D / 2 - 0.055, Math.min(0.28, W * 0.30), 0.075, 'up');
   tag(0, legTop - 0.018, D / 2 - 0.043, Math.min(0.29, W * 0.30), 0.050, '+z');
 }
@@ -136,7 +137,7 @@ function tableReinforced(row, look) {
   }
   for (const x of [-lx, lx]) b(M.frame, x, railY + 0.01, 0, 0.030, 0.032, D - 0.20, 0.007, { res: 0.16 });
   // split line, two little inspection marks, and a front rail badge
-  decal(M.accent, 0, H, 0, 0.008, D * 0.56, 'up');
+  decal(M.seam, 0, H, 0, 0.008, D * 0.56, 'up');
   for (const x of [-W * 0.25, W * 0.25]) screw(x, H - 0.003, -D * 0.22, 'up', 0.012);
   tag(0, railY + 0.055, D / 2 - 0.046, Math.min(0.32, W * 0.32), 0.050, '+z');
   tag(0, H, D * 0.22, Math.min(0.26, W * 0.25), 0.060, 'up');
@@ -158,7 +159,7 @@ function crib(row, look, kind) {
   // Four short feet, a substantial lower frame, and the two solid end panels are the original crib's structure.
   for (const x of [-postX, postX]) for (const z of [-postZ, postZ]) {
     cb(M.wood, x, footH / 2, z, 0.052, footH, 0.052, 0.010, { res: 0.14 });
-    cb(M.accent, x, footH + 0.018, z, 0.062, 0.024, 0.062, 0.008, { res: 0.16 });
+    cb(M.wood, x, footH + 0.018, z, 0.062, 0.024, 0.062, 0.008, { res: 0.16 });
   }
   for (const z of [-sideRailZ, sideRailZ]) cb(M.wood, 0, baseY, z, sideRailW, 0.105, 0.060, 0.012, { res: 0.12 });
   for (const x of [-postX, postX]) cb(M.wood, x, baseY, 0, 0.060, 0.105, D - 0.075, 0.012, { res: 0.12 });
@@ -166,11 +167,11 @@ function crib(row, look, kind) {
   for (const x of [-W / 2 + 0.028, W / 2 - 0.028]) {
     cb(M.wood, x, (endLower + endUpper) / 2, 0, 0.056, endUpper - endLower, D - 0.105, 0.014, { seg: 1, res: 0.13, uv: 3.0 });
     // recessed panel line on each head/foot board
-    cb(M.accent, x + (x < 0 ? 0.029 : -0.029), 0.49, 0, 0.004, 0.36, D - 0.28, 0.002, { res: 0.20 });
+    cb(M.wood, x + (x < 0 ? 0.029 : -0.029), 0.49, 0, 0.004, 0.36, D - 0.28, 0.002, { res: 0.20 });
   }
   // padded mattress, pillow and a folded blanket give the otherwise open crib a believable use.
   cb(M.fabric, 0, mattressBottom + mattressH / 2, 0, W - 0.125, mattressH, D - 0.145, 0.022, { seg: 2, res: 0.11, uv: 0.65 });
-  cb(M.fabric, 0, mattressBottom + mattressH + 0.020, -D / 2 + 0.155, W - 0.24, 0.038, 0.19, 0.018, { seg: 2, res: 0.08, uv: 0.45 });
+  cb(M.accent, 0, mattressBottom + mattressH + 0.020, -D / 2 + 0.155, W - 0.24, 0.038, 0.19, 0.018, { seg: 2, res: 0.08, uv: 0.45 });
   const quiltY = mattressBottom + mattressH + 0.018, quiltX = W * 0.19, quiltZ = D * 0.20, quiltW = W * 0.34, quiltD = D * 0.24;
   cb(M.accent, quiltX, quiltY, quiltZ, quiltW, 0.033, quiltD, 0.016, { seg: 2, res: 0.09, uv: 0.5 });
   // Fine raised piping and two quilting lines make the folded cover feel padded rather than blocky.
@@ -189,7 +190,7 @@ function crib(row, look, kind) {
   }
   // End-post caps and two small safety plates are visible from the catalogue's front three-quarter view.
   for (const x of [-postX, postX]) for (const z of [-postZ, postZ]) {
-    c(M.accent, x, railTop - 0.010, z, 0.022, 0.014, 'y', { seg: 8, bevel: 0 });
+    c(M.wood, x, railTop - 0.010, z, 0.022, 0.014, 'y', { seg: 8, bevel: 0 });
     screw(x, 0.255, z + (z > 0 ? -0.018 : 0.018), z > 0 ? '+z' : '-z', 0.010);
   }
   tag(0, railTop - 0.11, sideRailZ - 0.032, 0.22, 0.075, '+z');
@@ -203,30 +204,32 @@ export default async function make(row) {
   const source = originalColors(row.short);
   if (isCrib) crib(row, look, kind);
   else playTable(row, look, kind);
+  // Identical surfaces use identical recipes and seeds across the bundle.
+  // The only crib variant colour belongs to bedding; every frame detail is wood.
   const textures = [
     isCrib
       ? await woodTexture({ ...WOODS.oak, base: source.wood }, { seed: 461, size: 256 })
       : await paintTexture(source.top, { seed: 401, size: 256, chips: 1 }),
     isCrib
-      ? await woodTexture({ ...WOODS.oak, base: source.wood }, { seed: 461, size: 256 })
+      ? await fabricTexture(source.bedding, { seed: 465, size: 128 })
       : await paintTexture(source.frame, { seed: 402, size: 128, chips: 1 }),
-    await paintTexture(look.accent, { seed: look.seed + 2, size: 128, chips: 0.99 }),
-    await metalTexture(P.steel, { seed: look.seed + 3, size: 128 }),
-    await fabricTexture(isCrib ? source.bedding : P.cream, { seed: look.seed + 4, size: 128 }),
+    await metalTexture(P.steel, { seed: 404, size: 128 }),
     await labelTexture([
       { text: look.label[0], size: 34, color: '#5d5144' },
-      { text: look.label[1], size: 27, color: '#b86d67' },
-    ], { out: [256, 112], border: '#e7a3a3' }),
+      { text: look.label[1], size: 27, color: '#5d5144' },
+    ], { out: [256, 112], border: hex(isCrib ? source.bedding : source.frame) }),
   ];
+  if (isCrib) textures.push(await fabricTexture(source.mattress, { seed: 405, size: 128 }));
   return {
     materials: [
       { name: isCrib ? 'Original natural wood' : 'Original ivory tabletop', texture: 0 },
-      { name: isCrib ? 'Original wooden bars' : 'Original light-blue frame', texture: 1 },
-      { name: 'Play accent', texture: 2 },
-      { name: 'Brushed hardware', texture: 3 },
+      { name: isCrib ? 'Original wooden bars' : 'Original light-blue frame', texture: isCrib ? 0 : 1 },
+      { name: isCrib ? 'Original variant bedding' : 'Matching blue trim', texture: 1 },
+      { name: 'Brushed hardware', texture: 2 },
       { name: 'Rubber feet', color: rgba([92, 88, 84]) },
-      { name: 'Soft fabric', texture: 4 },
-      { name: 'Korean label', texture: 5 },
+      { name: 'Original cream mattress', texture: isCrib ? 4 : 0 },
+      { name: 'Korean label', texture: 3 },
+      { name: 'Ivory surface joint', texture: 0, color: [0.94, 0.94, 0.94, 1] },
     ],
     textures,
   };
