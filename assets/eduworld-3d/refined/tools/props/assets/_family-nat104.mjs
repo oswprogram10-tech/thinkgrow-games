@@ -26,7 +26,7 @@ const SPECIES = {
     type: 'pendant', patch: 0, scallop: 0.085, tipTaper: 0.30, droop: 0.033, rise: 0.016, cone: [0.031, 0.060], cones: 5,
   },
   'glyptostrobus-pensilis': {
-    name: '수송', tiers: 6, arms: 4, turn: 0.94, taper: 0.78, thickness: 0.110, fan: 0.29,
+    name: '수송', tiers: 6, arms: 4, turn: 0.94, taper: 0.78, thickness: 0.154, fan: 0.34,
     green: shade(PALETTE.sage, [0.60, 0.82, 0.42]), bark: mix(WOODS.walnut.base, WOODS.oak.base, 0.34),
     type: 'feather', patch: 1, scallop: 0.10, tipTaper: 0.26, droop: 0.007, rise: 0.032, cone: [0.037, 0.055], cones: 4,
   },
@@ -36,7 +36,7 @@ const SPECIES = {
     type: 'rosette', patch: 2, scallop: 0.045, tipTaper: 0.04, droop: 0.008, rise: 0.011, cone: [0.049, 0.076], cones: 5,
   },
   'fitzroya-cupressoides': {
-    name: '칠레측백', tiers: 7, arms: 4, turn: 0.61, taper: 0.92, thickness: 0.137, fan: 0.31,
+    name: '칠레측백', tiers: 7, arms: 4, turn: 0.61, taper: 0.86, thickness: 0.166, fan: 0.35,
     green: shade(PALETTE.teal, [0.66, 0.80, 0.59]), bark: mix(WOODS.walnut.base, PALETTE.clay, 0.23),
     type: 'scale', patch: 3, scallop: 0.12, tipTaper: 0.12, droop: 0.005, rise: 0.023, cone: [0.030, 0.031], cones: 5,
   },
@@ -262,8 +262,9 @@ export default async function make(row) {
       stem(4, [at(0), at(reach * 0.44, 0, rise - droop * 0.15), at(reach * 0.94, 0, rise - droop)], [0.023 * (1 - t * 0.50), 0.012, 0.003], 5);
       const mat = rng() < 0.20 ? 1 : rng() < 0.22 ? 2 : 0, fan = reach * p.fan;
       const pitch = Math.atan2(rise - droop, Math.max(0.1, reach)) * 0.65;
-      const flat = p.type === 'feather' ? 0.73 : p.type === 'scale' ? 0.66 : p.type === 'rosette' ? 0.80 : 1.08;
-      const mainLength = p.type === 'rosette' ? 0.28 : 0.38, mainWidth = p.type === 'rosette' ? 0.74 : p.type === 'feather' ? 0.81 : 1.0;
+      const flat = p.type === 'feather' ? 0.89 : p.type === 'scale' ? 0.83 : p.type === 'rosette' ? 0.80 : 1.08;
+      const mainLength = p.type === 'rosette' ? 0.28 : p.type === 'feather' ? 0.43 : 0.40;
+      const mainWidth = p.type === 'rosette' ? 0.74 : p.type === 'feather' ? 0.95 : 1.0;
       clump(mat, at(reach * (p.type === 'rosette' ? 0.56 : 0.64), 0, rise * 0.70 - droop * 0.35), [reach * mainLength, thick * flat, fan * mainWidth], a, { segments: 8, patch: p.patch, pitch, lobes: p.scallop, tipTaper: p.tipTaper, phase: rng() * TAU });
       for (const sign of [-1, 1]) {
         const offset = p.type === 'rosette' ? sign < 0 ? 0.72 : 0.93 : sign < 0 ? 0.51 : 0.74;

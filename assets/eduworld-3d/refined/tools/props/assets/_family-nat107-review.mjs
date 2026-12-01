@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
 const ROOT = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
@@ -13,6 +14,7 @@ const rows = readFileSync(join(RUN, 'list.tsv'), 'utf8').trim().split('\n').map(
   const [id, short, path, name, w, d, h] = line.split('\t');
   return { id, short, path, name, w: +w, d: +d, h: +h };
 });
+let referenceTextures;
 
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { cwd: TOOLS, stdio: 'inherit', ...options });
@@ -42,9 +44,12 @@ async function inspect(row, original) {
     }
   }
   const textureSizes = [];
+  const textureHashes = [];
   for (const image of json.images || []) {
     const view = json.bufferViews[image.bufferView];
-    const metadata = await sharp(binary.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength)).metadata();
+    const imageBytes = binary.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+    const metadata = await sharp(imageBytes).metadata();
+    textureHashes.push(createHash('sha256').update(imageBytes).digest('hex'));
     textureSizes.push([metadata.width, metadata.height, metadata.channels]);
   }
   const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
@@ -52,11 +57,21 @@ async function inspect(row, original) {
   const centered = Math.max(Math.abs(min[0] + max[0]), Math.abs(min[2] + max[2])) < 0.00001;
   const exact = size.every((value, k) => Math.abs(value - wanted[k]) < 0.00001) && Math.abs(min[1]) < 0.00001 && centered;
   const opaque = json.materials.every(material => !material.alphaMode || material.alphaMode === 'OPAQUE');
+  const matte = json.materials.every(material => material.pbrMetallicRoughness?.roughnessFactor === 1 && material.pbrMetallicRoughness?.metallicFactor === 0);
   const budget = points <= 6000 && bytes.length <= 300 * 1024 && textureSizes.length <= 4 && textureSizes.every(([w, h, channels]) => w >= 128 && h >= 128 && w <= 256 && h <= 256 && channels === 3);
   const entry = { short: row.short, KB: +(bytes.length / 1024).toFixed(2), points, size: size.map(value => +value.toFixed(5)), floor: min[1], centered, textureSizes, opaque, exact, budget };
   if (original) entry.colours = json.materials.map(material => ({ name: material.name, colour: material.pbrMetallicRoughness?.baseColorFactor }));
   console.log(JSON.stringify(entry));
-  if (!original && (!exact || !budget || !opaque)) throw new Error(`Validation failed: ${row.short}`);
+  if (!original) {
+    if (!exact || !budget || !opaque || !matte) throw new Error(`Validation failed: ${row.short}`);
+    const module = readFileSync(join(TOOLS, 'props/assets', `${row.short}.mjs`), 'utf8');
+    if (module !== "export { default } from './_family-nat107.mjs';\n") throw new Error(`Re-export mismatch: ${row.short}`);
+    if (json.asset.extras?.refines !== row.id) throw new Error(`Wrong generated asset: ${row.short}`);
+    const manifest = JSON.parse(readFileSync(join(REFINED, 'manifest', `asset-${row.short}.json`), 'utf8'));
+    if (manifest[row.id]?.file !== basename(row.path)) throw new Error(`Manifest mismatch: ${row.short}`);
+    referenceTextures ??= textureHashes;
+    if (JSON.stringify(referenceTextures) !== JSON.stringify(textureHashes)) throw new Error(`Textures not shared: ${row.short}`);
+  }
   return entry;
 }
 
@@ -78,5 +93,25 @@ if (mode === 'build') {
 } else if (mode === 'check' || mode === 'originals') {
   const results = [];
   for (const row of selected) results.push(await inspect(row, mode === 'originals'));
-  console.log(JSON.stringify({ models: results.length, KB: [Math.min(...results.map(row => row.KB)), Math.max(...results.map(row => row.KB))], points: [Math.min(...results.map(row => row.points)), Math.max(...results.map(row => row.points))] }));
+  console.log(JSON.stringify({ models: results.length, KB: [Math.min(...results.map(row => row.KB)), Math.max(...results.map(row => row.KB))], points: [Math.min(...results.map(row => row.points)), Math.max(...results.map(row => row.points))], ...(mode === 'check' ? { exactReexports: true, manifestsValid: true, sharedTexturesIdentical: true, matte: true } : {}) }));
+} else if (mode === 'colour') {
+  const image = sharp(join(RUN, 'cmp.png'));
+  const samples = [rows[0], rows[2], rows[4], rows[6], rows[8], rows[5]];
+  for (let pair = 0; pair < samples.length; pair++) {
+    const saturation = [];
+    for (let side = 0; side < 2; side++) {
+      const { data, info } = await image.clone().extract({ left: side * 480, top: pair * 376, width: 480, height: 330 }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      let sum = 0, count = 0;
+      for (let i = 0; i < data.length; i += info.channels) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        if (g <= r * 1.025 || g < b * 0.92 || g < 40) continue;
+        const high = Math.max(r, g, b), low = Math.min(r, g, b);
+        sum += (high - low) / high; count++;
+      }
+      if (!count) throw new Error(`No foliage colour samples: ${samples[pair].short}`);
+      saturation.push(sum / count);
+    }
+    console.log(JSON.stringify({ short: samples[pair].short, originalSaturation: +saturation[0].toFixed(3), refinedSaturation: +saturation[1].toFixed(3), colourful: saturation[1] >= saturation[0] }));
+    if (saturation[1] < saturation[0]) throw new Error('Refined foliage became less colourful');
+  }
 } else throw new Error(`Unknown mode: ${mode}`);
