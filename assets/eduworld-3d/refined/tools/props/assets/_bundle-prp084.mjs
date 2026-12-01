@@ -12,7 +12,7 @@ const SOURCE = {
   'interior-200-kitchen-base-cabinet-003-v1': { type: 'cabinet', count: 4, ivory: [.83880, .78354, .66539], wood: [.63076, .45641, .27468], accent: [.67244, .50289, .57112], frame: [.36131, .46208, .48515] },
   'interior-200-kitchen-base-cabinet-002-v1': { type: 'cabinet', count: 3, ivory: [.83880, .78354, .66539], wood: [.63076, .45641, .27468], accent: [.53328, .59720, .39157], frame: [.36131, .46208, .48515] },
 };
-const M = { ivory: 0, accent: 1, frame: 2, wood: 3, rubber: 4, steel: 5, cloth: 6, print: 7, dark: 8 };
+const M = { ivory: 0, accent: 1, frame: 2, wood: 3, rubber: 4, steel: 5, cloth: 6, print: 7, dark: 8, panel: 9 };
 const low = { seg: 1, res: 5, uv: .45 };
 const rb = (m, x, y, z, w, h, d, r = .004) => roundedBox(m, x, y, z, w, h, d, r, low);
 const block = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: .45 });
@@ -93,7 +93,7 @@ function cart(row, look) {
 
   for (const x of lx) for (const sign of [-1, 1]) {
     const z = sign * lz;
-    cy(M.frame, x, (.116 + H - .017) / 2, z, .011, H - .017 - .116, 'y', 8);
+    cy(M.frame, x, (.116 + H - .017) / 2, z, .011, H - .017 - .116, 'y', 8, false);
     // Individual rubber tyre, swivel spindle, fork, hub and front-wheel brake.
     cy(M.rubber, x, .043, z, .043, .035, 'x', 12);
     cy(M.frame, x, .043, z, .023, .037, 'x', 10);
@@ -121,7 +121,7 @@ function cart(row, look) {
         screw(x, top + .0225, z + sign * .0147 * sz, sign === 1 ? '+z' : '-z', .012);
       }
     }
-    for (const x of lx) for (const sign of [-1, 1]) block(M.frame, x, top - .04, sign * lz, .03, .012, .028);
+    if (i === 0 || i === look.count - 1) for (const x of lx) for (const sign of [-1, 1]) block(M.frame, x, top - .04, sign * lz, .03, .012, .028);
     if (i === look.count - 1) stamp('cart', cx, top + .0225, D / 2 - .0019, .138, .0345);
     else stamp(['one', 'two', 'three', 'four'][i], cx - sw / 2 + .092, top + .0225, D / 2 - .0019, .028, .028);
   }
@@ -163,7 +163,7 @@ function cabinet(row, look) {
     rb(M.accent, x, .38, doorZ, dw, .735, .035 * sz, .007);
     // Same-colour inset finish retains the coloured front on every variant.
     const panel = stamp('panel', x, .38, front + .00015, dw - .024, .704);
-    panel.material = M.accent;
+    panel.material = M.panel;
     // Handle locations match the original right side of every leaf.
     const hx = left + step * (.578 / .75), hz = D / 2 - .008;
     for (const y of [.309, .451]) {
@@ -215,6 +215,7 @@ export default async function make(row) {
     { name: 'Cream woven dish towel', texture: 3, color: factor(look.ivory, PALETTE.cream) },
     { name: 'Shared kitchen label atlas', texture: 4 },
     { name: 'Ventilation recess', color: paletteColor(PALETTE.charcoal) },
+    { name: 'Source door colour with fine inset seam', texture: 4, color: [...look.accent, 1] },
   ];
   if (look.type === 'cart') cart(row, look); else cabinet(row, look);
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
