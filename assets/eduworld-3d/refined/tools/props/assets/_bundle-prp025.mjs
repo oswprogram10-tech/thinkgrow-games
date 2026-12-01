@@ -4,7 +4,12 @@ import { M, materials } from './_bundle-prp025-materials.mjs';
 
 const R = (m, x, y, z, w, h, d, r = .018, res = 2) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res, uv: .8 });
 const B = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: .8 });
-const C = (m, x, y, z, r, h, axis = 'y', seg = 12) => cylinder(m, x, y, z, r, h, { axis, seg, res: 5 });
+function C(m, x, y, z, r, h, axis = 'y', seg = 12) {
+  const p = cylinder(m, x, y, z, r, h, { axis, seg, res: 5 });
+  // The kit's z-axis placement swaps axes, so restore the outward triangle winding locally.
+  if (axis === 'z') for (let i = 0; i < p.indices.length; i += 3) [p.indices[i + 1], p.indices[i + 2]] = [p.indices[i + 2], p.indices[i + 1]];
+  return p;
+}
 function bounds(p) {
   p.box = { min: [0, 1, 2].map(k => Math.min(...p.positions.filter((_, i) => i % 3 === k))), max: [0, 1, 2].map(k => Math.max(...p.positions.filter((_, i) => i % 3 === k))) };
   return p;

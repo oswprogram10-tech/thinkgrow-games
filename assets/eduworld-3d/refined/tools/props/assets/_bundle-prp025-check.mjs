@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp025';
 const REFINE = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine';
@@ -20,13 +22,14 @@ function load(file) {
     const read = { 5121: 'readUInt8', 5123: 'readUInt16LE', 5125: 'readUInt32LE', 5126: 'readFloatLE' }[a.componentType];
     return Array.from({ length: a.count }, (_, i) => Array.from({ length: width }, (_, k) => bin[read](start + i * (view.byteStride || width * bytes) + k * bytes)));
   }
-  return { gltf, values, bytes: buffer.length };
+  return { gltf, values, bin, bytes: buffer.length };
 }
 const fmt = v => v.map(x => +x.toFixed(5));
+let sharedTextureHashes;
 for (const row of rows) {
   const original = process.argv.includes('--original');
   const file = original ? path.join(REFINE, 'orig-bld', row.short + '.glb') : path.join(OUTPUT, path.basename(row.file));
-  const { gltf, values, bytes } = load(file);
+  const { gltf, values, bin, bytes } = load(file);
   const primitives = gltf.meshes.flatMap(m => m.primitives);
   const points = primitives.reduce((n, p) => n + gltf.accessors[p.attributes.POSITION].count, 0);
   const all = primitives.flatMap(p => values(p.attributes.POSITION));
@@ -36,6 +39,27 @@ for (const row of rows) {
   console.log(JSON.stringify({ short: row.short, name: row.name, KB: +(bytes / 1024).toFixed(2), bytes, points, textures: gltf.textures?.length || 0, size: fmt(size), min: fmt(min), max: fmt(max), catalog: [row.w, row.d, row.h] }));
   if (!original) {
     if (points > 10000 || bytes > 450 * 1024 || (gltf.textures?.length || 0) > 6 || Math.abs(min[1]) > 1e-5 || Math.abs(min[0] + max[0]) > 1e-5 || Math.abs(min[2] + max[2]) > 1e-5 || size.some((v, k) => Math.abs(v - [row.w, row.d, row.h][k]) > 1e-5)) throw Error('Budget, centering, or exact dimension check failed: ' + row.short);
+    const hashes = [];
+    for (const image of gltf.images || []) {
+      const v = gltf.bufferViews[image.bufferView], data = bin.subarray(v.byteOffset, v.byteOffset + v.byteLength);
+      hashes.push(createHash('sha256').update(data).digest('hex'));
+      const metadata = await sharp(data).metadata();
+      if (metadata.width > 512 || metadata.height > 512 || !(await sharp(data).stats()).isOpaque) throw Error('Texture dimensions or opacity failed');
+    }
+    if (sharedTextureHashes && JSON.stringify(hashes) !== JSON.stringify(sharedTextureHashes)) throw Error('Bundle textures differ');
+    sharedTextureHashes = hashes;
+    if (gltf.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw Error('Transparent material');
+    let inverted = 0;
+    for (const p of primitives) {
+      const P = values(p.attributes.POSITION), N = values(p.attributes.NORMAL), I = values(p.indices).flat();
+      for (let i = 0; i < I.length; i += 3) {
+        const a = P[I[i]], b = P[I[i + 1]], c = P[I[i + 2]], u = b.map((v, k) => v - a[k]), v = c.map((v, k) => v - a[k]);
+        const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        const dot = normal.reduce((s, x, k) => s + x * (N[I[i]][k] + N[I[i + 1]][k] + N[I[i + 2]][k]), 0);
+        if (dot < -1e-8) inverted++;
+      }
+    }
+    if (inverted) throw Error(`${row.short}: ${inverted} triangles disagree with their outward normals`);
   } else {
     for (const p of primitives) {
       const P = values(p.attributes.POSITION), C = values(p.attributes.COLOR_0);
@@ -54,3 +78,4 @@ for (const row of rows) {
     }
   }
 }
+if (!process.argv.includes('--original')) console.log('PASS: all exact sizes, centered bounds, floor heights, point/byte limits, outward triangle winding, and six identical opaque shared textures (512 px maximum).');
