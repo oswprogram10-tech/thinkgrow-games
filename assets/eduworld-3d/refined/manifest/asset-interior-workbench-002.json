@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-workbench-002": {
+  "file": "ew3d-interior-workbench-002-v1.glb",
+  "refines": "48d33df47ec464dca4c16668be3be4972aa7435f13d3adfd2bc317f6d0d1aed1",
+  "role": "prop",
+  "path": "assets/library/interior-props/ew3d-interior-workbench-002-v1.glb"
+ }
+}

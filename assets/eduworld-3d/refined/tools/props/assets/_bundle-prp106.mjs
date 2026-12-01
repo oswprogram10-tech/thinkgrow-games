@@ -4,8 +4,8 @@
 // Neutral reusable textures preserve those colours on the same physical parts.
 import { allParts, roundedBox, cylinder, box, transform } from '../../kit.mjs';
 import { PALETTE } from '../../style.mjs';
-import { rb, mesh, bounds, sweep, torus, rod, lathe, star, starOutline, starBorder, screw, fit } from './_bundle-prp106-geometry.mjs';
-import { textures, label, curvedPrint } from './_bundle-prp106-textures.mjs';
+import { rb, mesh, sweep, torus, rod, lathe, star, starOutline, starBorder, screw, fit } from './_bundle-prp106-geometry.mjs';
+import { textures, label } from './_bundle-prp106-textures.mjs';
 
 const SOURCE={
   'seasonal-reward-trophy-003':{type:'cup',base:[0.034340,0.070360,0.124772],gold:[0.701102,0.467784,0.149960],face:[0.701102,0.467784,0.149960],cell:0},
@@ -15,7 +15,7 @@ const SOURCE={
   'seasonal-reward-hangingdecor-002':{type:'lantern',surface:[0.830770,0.376262,0.138432],wood:[0.584078,0.313989,0.124772],cord:[1,0.938686,0.737910]},
   'seasonal-reward-hangingdecor-001':{type:'balloon',surface:[0.799103,0.152926,0.116971],wood:[0.584078,0.313989,0.124772],cord:[1,0.938686,0.737910]},
 };
-const M={base:0,gold:1,face:2,wood:3,cord:4,surface:5,darkGold:6,lightGold:7,ink:8,print:9,fold:10};
+const M={base:0,gold:1,face:2,wood:3,cord:4,surface:5,darkGold:6,lightGold:7,ink:8,print:9,fold:10,body:11};
 const linear=v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4;};
 const rgb=c=>c.map(linear);
 const rgba=(c,k=1)=>c.map(v=>v*k).concat(1);
@@ -34,6 +34,7 @@ function materials(c) {
     {name:'Recesses and screw slots',color:rgba(c.base||wood,0.55)},
     {name:'Shared Korean celebration print',texture:4},
     {name:'Paper fold or rubber seam',color:rgba(surface,0.9),texture:c.type==='lantern'?3:0},
+    {name:'Original orange paper or coral rubber with integral ink',texture:5},
   ];
 }
 
@@ -78,10 +79,21 @@ function cup(c) {
     const leaf=rb(M.gold,x,y,z,0.013,0.020,0.0025,0.001);
     transform(leaf,{rotZ:side*-32,about:[x,y,z]});
   }
+  for(const side of [-1,1]) {
+    const twig=Array.from({length:7},(_,i)=>{
+      const x=side*(0.027+i*0.0045),y=0.332+i*0.010;
+      return [x,y,Math.sqrt(0.137**2-x*x)+0.0015];
+    });
+    sweep(M.darkGold,twig,0.0008,{sides:4,chunk:3});
+  }
 }
 
 function awardStar(c) {
   plinth(c);
+  // The source has a small central gap below the star's inward notch. A narrow
+  // gold mounting tenon connects it to the original stem without moving either.
+  cylinder(M.gold,0,0.316,-0.002,0.014,0.094,{seg:12,bevel:0.002,res:10,uv:0.2});
+  torus(M.gold,0,0.279,0,0.030,0.002,{face:'up',n:16,sides:4});
   star(M.face,0,0.43,0,0.19,0.035,{bevel:0.0035});
   for(const side of [-1,1]) {
     starBorder(M.darkGold,0,0.43,side*0.018,0.171,0.0018);
@@ -157,7 +169,10 @@ function lantern(row) {
   // The original orange cylinder, with fine accordion pleats in the paper.
   const profile=[];
   for(let i=0;i<=40;i++)profile.push([0.199+(i%2?0.0012:-0.0012),0.025+0.45*i/40]);
-  lathe(M.surface,profile,{n:32,sector:4,uv:0.25});
+  const paper=lathe(M.body,profile,{n:32,sector:4,uv:0.25});
+  for(const p of paper)for(let i=0;i<p.uvs.length;i+=2) {
+    const y=p.positions[i/2*3+1];p.uvs[i]=0.5-p.uvs[i];p.uvs[i+1]=0.004+(0.475-y)/0.45*0.492;
+  }
   for(const y of [0.025,0.475]) {
     cylinder(M.wood,0,y,0,0.22,0.05,{seg:32,bevel:0.005,res:10,uv:0.22});
     torus(M.wood,0,y+(y<0.1?0.017:-0.017),0,0.215,0.0022,{face:'up',n:32,sides:4});
@@ -169,7 +184,7 @@ function lantern(row) {
   }
   rb(M.surface,0,0.25,-0.201,0.006,0.395,0.0018,0.0007);
   for(const side of [-1,1]) {
-    const a=[side*0.14,0.49,0],b=[0,0.675,0];
+    const a=[side*0.14,0.49,0];
     const rail=rb(M.wood,side*0.07,0.5825,0,0.018,Math.hypot(0.14,0.185),0.024,0.003);
     transform(rail,{rotZ:side*Math.atan2(0.14,0.185)*180/Math.PI,about:[side*0.07,0.5825,0]});
     cylinder(M.wood,a[0],a[1],0.013,0.011,0.004,{axis:'z',seg:10,res:10});
@@ -178,9 +193,6 @@ function lantern(row) {
   torus(M.wood,0,0.672,0,0.013,0.004,{n:16,sides:6});
   twistedCord([[0,0.671,0],[0,0.712,0],[0,row.h,0]],0.0055);
   torus(M.cord,0,0.697,0,0.007,0.002,{n:12,sides:4,face:'up'});
-  const surface=(x,y)=>Math.sqrt(0.2015**2-x*x);
-  curvedPrint(M.print,4,{y:0.26,w:0.225,h:0.112,surface});
-  curvedPrint(M.print,5,{y:0.26,w:0.20,h:0.10,surface,back:true});
   // Small retaining pegs visible on the wooden rims, front and rear.
   for(const y of [0.025,0.475])for(const side of [-1,1])
     cylinder(M.wood,0,y,side*0.2195,0.004,0.002,{axis:'z',seg:8,res:10});
@@ -192,19 +204,16 @@ function balloon(row) {
   const P=[],N=[],U=[],I=[],cols=32,rows=20;
   for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++) {
     const a=i/cols*Math.PI*2,t=j/rows*Math.PI,s=Math.sin(t),c=Math.cos(t),x=rx*s*Math.cos(a),y=cy-ry*c,z=rz*s*Math.sin(a);
-    P.push(x,y,z);const n=[x/(rx*rx),(y-cy)/(ry*ry),z/(rz*rz)],l=Math.hypot(...n);N.push(...n.map(v=>v/l));U.push(i/cols,j/rows);
+    P.push(x,y,z);const n=[x/(rx*rx),(y-cy)/(ry*ry),z/(rz*rz)],l=Math.hypot(...n);N.push(...n.map(v=>v/l));U.push(0.5-i/cols,0.504+(1-j/rows)*0.492);
   }
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+cols+1;I.push(a,b,a+1,a+1,b,b+1);}
-  mesh(M.surface,P,N,U,I);
+  mesh(M.body,P,N,U,I);
   lathe(M.surface,[[0.025,0.6313],[0.027,0.6343],[0.023,0.6403],[0.011,0.6513],[0.009,0.662],[0.018,0.676]],{n:20,sector:5});
   torus(M.surface,0,0.633,0,0.025,0.002,{face:'up',n:20,sides:5});
   const knot=rb(M.surface,0,0.659,0,0.029,0.014,0.023,0.005);
   transform(knot,{rotZ:24,about:[0,0.659,0]});
   const seam=Array.from({length:64},(_,i)=>{const a=i/64*Math.PI*2;return[rx*Math.cos(a),cy+ry*Math.sin(a),0];});
   sweep(M.fold,seam,0.0007,{closed:true,sides:4,chunk:4});
-  const surface=(x,y)=>Math.min(rz-0.00002,rz*Math.sqrt(Math.max(0.01,1-(x/rx)**2-((y-cy)/ry)**2))+0.00022);
-  curvedPrint(M.print,6,{y:1.022,w:0.245,h:0.122,surface});
-  curvedPrint(M.print,7,{y:1.012,w:0.18,h:0.096,surface,back:true});
   // Preserve the original ivory string's characteristic bend to the right.
   twistedCord([[0,0.045,0],[0.015,0.13,0],[0.044,0.3013,0],[0.032,0.42,0],[0,0.6505,0]],0.0055);
   rb(M.wood,0,0.02,0,0.07,0.04,0.07,0.003);

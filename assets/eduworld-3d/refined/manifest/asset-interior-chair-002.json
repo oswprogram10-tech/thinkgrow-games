@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-chair-002": {
+  "file": "ew3d-interior-chair-002-v1.glb",
+  "refines": "5f526f02bc2f999df958a035b8c364169c51551dd1ece1e868af100d7a306431",
+  "role": "prop",
+  "path": "assets/library/interior-props/ew3d-interior-chair-002-v1.glb"
+ }
+}
