@@ -163,7 +163,7 @@ function branch(path, radii, tile, seg = 7) {
     P.push(...path[end]); N.push(...n); U.push(...uv(tile, .5, .5));
     for (let i = 0; i < seg; i++) {
       const a = end * (seg + 1) + i;
-      I.push(...(end ? [center, a + 1, a] : [center, a, a + 1]));
+      I.push(...(end ? [center, a, a + 1] : [center, a + 1, a]));
     }
   }
   return mesh(P, N, U, I);

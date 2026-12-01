@@ -31,16 +31,16 @@ function glb(file) {
 
 if (mode === 'build') {
   for (const i of subset) execute(['build.mjs', '--asset', rows[i].id], { cwd: tools });
-} else if (mode === 'render' || mode === 'forms') {
+} else if (mode === 'render' || mode === 'forms' || mode === 'back') {
   const chosen = mode === 'forms' ? [1,2,4,5,7,8,10,11,13,14] : [0,3,6,9,12,8];
   const args = [`${scratch}/refine/ev.cjs`, `${run}/cmp.png`];
   for (const i of chosen) {
     const row = rows[i], label = row.name.replace(' · ', ' ');
     const dist = Math.max(row.w, row.d, row.h) * 2.55, look = row.h * .49;
-    if (mode === 'render') args.push(`${label} 원본@${dist}@${look}=${scratch}/refine/orig-bld/${row.short}.glb`);
+    if (mode !== 'forms') args.push(`${label} 원본@${dist}@${look}=${scratch}/refine/orig-bld/${row.short}.glb`);
     args.push(`${label} 개선@${dist}@${look}=${output}/${basename(row.path)}`);
   }
-  execute(args, { cwd: `${scratch}/refine`, env: { ...process.env, VIEWS: JSON.stringify([['앞', .55]]) } });
+  execute(args, { cwd: `${scratch}/refine`, env: { ...process.env, VIEWS: JSON.stringify(mode === 'back' ? [['뒤',Math.PI+.7]] : [['앞', .55]]) } });
 } else if (mode === 'audit' || mode === 'originals') {
   const metrics = [];
   for (const row of subset.map((i) => rows[i])) {
