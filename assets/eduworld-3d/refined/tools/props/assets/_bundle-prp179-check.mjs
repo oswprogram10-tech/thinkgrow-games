@@ -11,7 +11,12 @@ const rows = readFileSync(`${RUN}/list.tsv`, 'utf8').trim().split('\n').map(line
   const [id, short, path, name, w, d, h] = line.split('\t');
   return { id, short, path, name, w: +w, d: +d, h: +h };
 });
-if (process.argv[2] === '--geometry') {
+if (process.argv[2] === '--build') {
+  for (const row of rows) {
+    const result = spawnSync(process.execPath, ['build.mjs', '--asset', row.id], { cwd: resolve(refined, 'tools'), stdio: 'inherit' });
+    if (result.status !== 0) throw Error(`Build failed: ${row.short}`);
+  }
+} else if (process.argv[2] === '--geometry') {
   const { default: make } = await import('./_bundle-prp179.mjs');
   const { allParts, reset } = await import('../../kit.mjs');
   const row = rows.find(r => r.short === (process.argv[3] || 'v96-patient-transfer-vehicle-003-v1'));
