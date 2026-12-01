@@ -76,7 +76,7 @@ function screw(x, y, z, facing = '+z', radius = 0.006) {
 
 function rod(m, a, b, radius = 0.013, segments = 8) {
   const d = b.map((v, k) => v - a[k]), length = Math.hypot(...d);
-  const p = cylinder(m, 0, 0, 0, radius, length, { seg: segments, res: 10 });
+  const p = cylinder(m, 0, 0, 0, radius, length, { seg: segments, bevel: 0.0018, res: 10 });
   // The pegboard's original hooks lie in the xy plane, not along depth.
   transform(p, { rotZ: -Math.atan2(d[0], d[1]) * 180 / Math.PI, move: a.map((v,k)=>(v+b[k])/2) });
   return p;
@@ -133,6 +133,7 @@ function pegboard(c) {
   }
   rb(M.cream,X(0),1.47,0.03,0.34,0.112,0.016,0.006);
   label(0,X(0),1.47,0.039,0.328,0.105);
+  label(7,X(0),1.47,0.021,0.28,0.094,'-z');
   screw(X(-0.151),1.47,0.041,'+z',0.004);
   screw(X(0.151),1.47,0.041,'+z',0.004);
   const packets = c.hooks===5 ? [0,2,3] : [0,c.hooks-1];
@@ -141,6 +142,8 @@ function pegboard(c) {
     const mat=[M.sky,M.peach,M.sage][j],cell=[2,4,6][j];
     rb(mat,x,y,0.05,0.148*c.sx,h,0.032,0.006);
     label(cell,x,y-0.008,0.067,0.139*c.sx,h*0.65);
+    label(cell,x,y-0.008,0.033,0.132*c.sx,h*0.62,'-z');
+    box(M.cream,x,y+h/2-0.012,0.033,0.135*c.sx,0.006,0.002);
     box(M.cream,x,0.982,0.068,0.105*c.sx,0.022,0.002);
     cylinder(M.ink,x,0.985,0.070,0.005,0.001,{axis:'z',seg:8,res:10});
     ring(M.steel,x,1.011,0.048,0.019,0.0025,8,'+z');
@@ -148,6 +151,7 @@ function pegboard(c) {
     box(M.cream,x,y-h/2+0.009,0.067,0.135*c.sx,0.006,0.002);
     box(M.cream,x,y-h/2-0.024,0.047,0.113,0.049,0.004);
     label(5,x,y-h/2-0.024,0.0495,0.106,0.044);
+    label(5,x,y-h/2-0.024,0.0445,0.106,0.044,'-z');
   }
   label(7,X(-0.625),0.36,-0.030,0.048,0.08,'-z');
   if(c.hooks===4) {
@@ -172,6 +176,22 @@ function product(x, bottom, z, kind, turn = 0) {
     box(M.cream,x,bottom+h-0.01,z,w*0.87,0.004,d+0.001);
   }
   if(turn) for(const p of allParts().slice(before)) transform(p,{rotY:turn,about:[x,bottom,z]});
+}
+
+function pencilCup(x, bottom, z) {
+  const y=bottom+0.043;
+  cylinder(M.sky,x,y,z,0.044,0.086,{seg:12,caps:false,res:10});
+  const inner=cylinder(M.sky,x,y+0.002,z,0.038,0.082,{seg:12,caps:false,res:10});
+  inner.normals=inner.normals.map(v=>-v);
+  for(let i=0;i<inner.indices.length;i+=3)[inner.indices[i],inner.indices[i+1]]=[inner.indices[i+1],inner.indices[i]];
+  cylinder(M.sky,x,bottom+0.003,z,0.041,0.006,{seg:12,res:10});
+  ring(M.sky,x,bottom+0.086,z,0.041,0.003,12);
+  for(let i=0;i<3;i++) {
+    const px=x+(i-1)*0.018,pz=z+(i%2?0.012:-0.007),h=0.139+i*0.016;
+    cylinder([M.peach,M.sage,M.cream][i],px,bottom+h/2+0.006,pz,0.0055,h,{seg:6,res:10});
+    cylinder(M.surface,px,bottom+h+0.011,pz,0.0044,0.012,{seg:6,res:10});
+    cylinder(M.ink,px,bottom+h+0.019,pz,0.0023,0.005,{seg:6,res:10});
+  }
 }
 
 function rack(c) {
@@ -205,7 +225,8 @@ function rack(c) {
     if(top+0.17<1.49) {
       product(-0.225,top,0.075,i%2?'eraser':'pencils',-12);
       product(0.197,top,0.13,'book',10);
-      if(i===0 || c.shelves===2) product(0.12,top,-0.245,'eraser',168);
+      if(i===0) pencilCup(0.12,top,-0.245);
+      else if(c.shelves===2) product(0.12,top,-0.245,'eraser',168);
     }
   }
   if(c.shelves<4) {
