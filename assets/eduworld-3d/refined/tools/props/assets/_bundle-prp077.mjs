@@ -40,6 +40,12 @@ function frontBolts(material, x, y, z) {
   for (const dx of [-1, 1]) cylinder(material, x + dx * 0.06, y, z, 0.005, 0.006, { axis: 'z', seg: 8, caps: true, res: 0.06 });
 }
 
+function cabinetFeet(material, W, D) {
+  for (const x of [-W / 2 + 0.085, W / 2 - 0.085]) for (const z of [-D / 2 + 0.08, D / 2 - 0.08]) {
+    cylinder(material, x, 0.012, z, 0.025, 0.024, { axis: 'y', seg: 8, bevel: 0.004, caps: true, res: 0.08 });
+  }
+}
+
 function bakery(row, key, M) {
   const { w: W, d: D, h: H } = row;
   const panel = PANEL[key];
@@ -47,7 +53,8 @@ function bakery(row, key, M) {
   const topY = 0.56, topH = 0.05, shelfFront = D / 2 - 0.07;
 
   // Lower carcass: warm original wood remains visible at the sides and rear.
-  box(M.wood, 0, 0.27, 0, W - 0.04, 0.54, D - 0.04, { uv: 0.35, res: 0.14 });
+  soft(M.wood, 0, 0.27, 0, W - 0.04, 0.54, D - 0.04, 0.018, { res: 0.15 });
+  cabinetFeet(M.accent, W - 0.04, D - 0.04);
   soft(M.wood, 0, 0.02, -D / 2 + 0.02, W - 0.04, 0.04, 0.04, 0.006);
   soft(M.cream, 0, topY, 0, W, topH, D, 0.014, { res: 0.18 });
 
@@ -66,9 +73,8 @@ function bakery(row, key, M) {
   const upperBottom = topY + topH;
   for (const x of [-1, 1]) soft(M.frame, x * (W / 2 - 0.022), (upperBottom + H) / 2, 0, 0.044, H - upperBottom, D - 0.06, 0.009, { res: 0.2 });
   soft(M.glass, 0, (upperBottom + H - 0.025) / 2, -D / 2 + 0.028, W - 0.075, H - upperBottom - 0.025, 0.026, 0.004, { res: 0.24 });
-  soft(M.glass, 0, H - 0.014, -0.025, W - 0.075, 0.028, D - 0.11, 0.005, { res: 0.24 });
 
-  const shelves = [0.67, 0.89, 1.11].filter((y) => y < H - 0.12);
+  const shelves = [0.79, 1.04].filter((y) => y < H - 0.12);
   for (const y of shelves) {
     soft(M.cream, 0, y, 0.015, W - 0.12, 0.035, D - 0.13, 0.006, { res: 0.2 });
     box(M.accent, 0, y - 0.025, shelfFront, W - 0.13, 0.008, 0.006);
@@ -79,18 +85,18 @@ function bakery(row, key, M) {
     cylinder(M.accent, x, y, z, 0.026 * scale, 0.12 * scale, { axis: 'x', seg: 8, bevel: 0.008, caps: true, res: 0.08 });
     for (const dx of [-0.025, 0.025]) box(M.cream, x + dx * scale, y + 0.018 * scale, z + 0.014 * scale, 0.006 * scale, 0.003 * scale, 0.022 * scale);
   };
-  bread(-W * 0.24, 0.73, 0.12, 0.95);
-  bread(W * 0.18, 0.73, 0.09, 0.78);
-  soft(M.panel, W * 0.29, 0.735, 0.13, 0.09, 0.055, 0.07, 0.01, { res: 0.12 });
-  bread(-W * 0.18, 0.95, 0.11, 0.72);
-  bread(W * 0.22, 0.95, 0.10, 0.9);
-  soft(M.cream, -W * 0.29, 0.956, 0.14, 0.1, 0.05, 0.08, 0.012, { res: 0.12 });
-  bread(-W * 0.25, 1.17, 0.1, 0.78);
-  bread(W * 0.16, 1.17, 0.12, 0.66);
+  bread(-W * 0.24, 0.68, 0.12, 0.95);
+  bread(W * 0.18, 0.68, 0.09, 0.78);
+  soft(M.panel, W * 0.29, 0.685, 0.13, 0.09, 0.055, 0.07, 0.01, { res: 0.12 });
+  bread(-W * 0.18, 0.84, 0.11, 0.72);
+  bread(W * 0.22, 0.84, 0.10, 0.9);
+  soft(M.cream, -W * 0.29, 0.846, 0.14, 0.1, 0.05, 0.08, 0.012, { res: 0.12 });
+  bread(-W * 0.25, 1.09, 0.1, 0.78);
+  bread(W * 0.16, 1.09, 0.12, 0.66);
 
   // A friendly bakery card and a small tag on the customer-facing shelf edge.
   decal(M.label, 0, 0.595, D / 2 + 0.001, Math.min(0.42, W * 0.34), 0.08, '+z');
-  decal(M.label, W * 0.30, 0.69, shelfFront + 0.004, 0.12, 0.045, '+z');
+  decal(M.label, W * 0.30, 0.73, shelfFront + 0.004, 0.12, 0.045, '+z');
 }
 
 function buffet(row, key, M) {
@@ -100,7 +106,8 @@ function buffet(row, key, M) {
   const topY = 0.845;
 
   // Solid service cabinet, with the original dark wood on the back and sides.
-  box(M.wood, 0, 0.41, 0, W - 0.04, 0.82, D - 0.04, { uv: 0.35, res: 0.15 });
+  soft(M.wood, 0, 0.41, 0, W - 0.04, 0.82, D - 0.04, 0.018, { res: 0.15 });
+  cabinetFeet(M.accent, W - 0.04, D - 0.04);
   soft(M.wood, 0, 0.02, -D / 2 + 0.02, W - 0.04, 0.04, 0.04, 0.006);
   soft(M.cream, 0, topY, 0, W, 0.05, D, 0.016, { res: 0.18 });
 

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-storage-bed-002-v1": {
+  "file": "ew3d-interior-200-storage-bed-002-v1.glb",
+  "refines": "983baf3a08a04ba0ccf6583273051fbbd73a3dca877aad833fd8d56197af4391",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/155-storage-bed/ew3d-interior-200-storage-bed-002-v1.glb"
+ }
+}

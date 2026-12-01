@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-bunk-bed-001-v1": {
+  "file": "ew3d-interior-200-bunk-bed-001-v1.glb",
+  "refines": "6512c5901b1e8d0896269bdb9a604d8d52db376f3de496c3b58ce4550986158a",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/153-bunk-bed/ew3d-interior-200-bunk-bed-001-v1.glb"
+ }
+}

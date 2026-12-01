@@ -34,18 +34,19 @@ async function addMurphyBed(row, look, code) {
 
   // Full-height wall cabinet/back panel, as in the original folded-bed assembly.
   addBox(WOOD, 0, H / 2, cabinetZ, W, H, 0.30, 0.025);
-  // Raised face frame, with a broad inset panel and a low plinth seam.
-  const faceZ = cabinetFront + 0.004;
-  addBox(WOOD, 0, H * 0.51, faceZ, W * 0.91, H * 0.93, 0.012, 0.018);
+  // A slim face frame follows the cabinet face without covering its original broad wood panel.
+  const faceZ = cabinetFront;
   for (const side of [-1, 1]) {
-    addBox(WOOD, side * W * 0.465, H * 0.50, faceZ + 0.009, W * 0.035, H * 0.94, 0.018, 0.006);
+    addBox(WOOD, side * W * 0.465, H * 0.50, faceZ + 0.008, W * 0.022, H * 0.94, 0.014, 0.006);
     // Visible hinge leaf and two discreet fasteners along the cabinet side.
     addBox(METAL, side * W * 0.435, H * 0.285, faceZ + 0.020, 0.035, 0.12, 0.009, 0.004);
     addBox(METAL, side * W * 0.435, H * 0.355, faceZ + 0.025, 0.023, 0.012, 0.018, 0.004);
     addBox(METAL, side * W * 0.435, H * 0.215, faceZ + 0.025, 0.023, 0.012, 0.018, 0.004);
   }
-  addBox(WOOD, 0, H - 0.055, faceZ + 0.014, W * 0.91, 0.035, 0.02, 0.006);
-  addBox(WOOD, 0, 0.055, faceZ + 0.014, W * 0.91, 0.035, 0.02, 0.006);
+  addBox(WOOD, 0, H - 0.055, faceZ + 0.008, W * 0.91, 0.022, 0.014, 0.006);
+  addBox(WOOD, 0, 0.055, faceZ + 0.008, W * 0.91, 0.022, 0.014, 0.006);
+  // The original's narrow ivory cap remains ivory, set flush to the cabinet top.
+  addBox(CREAM, 0, H - 0.012, cabinetZ, W, 0.024, 0.30, 0.006);
 
   if (code === '003') {
     // The modular variant has three quiet horizontal panel divisions and stepped trim.
@@ -60,13 +61,19 @@ async function addMurphyBed(row, look, code) {
     addBox(WOOD, 0, H * 0.12, faceZ + 0.022, W * 0.86, 0.035, 0.026, 0.004);
   }
 
-  // Small Korean product card and paired pull tabs high on the panel.
-  const cardX = -W * 0.20;
-  addBox(LABEL, cardX, H * 0.84, faceZ + 0.023, Math.min(0.30, W * 0.30), 0.105, 0.006, 0.003);
-  decal(LABEL, cardX, H * 0.84, faceZ + 0.027, Math.min(0.29, W * 0.29), 0.096, '+z');
+  // Recreate the original one-, three-, or two-piece upholstery-colour markers in their own variant colours.
+  const markerX = code === '003' ? [-W * 0.21, -W * 0.04, W * 0.12]
+    : code === '002' ? [-W * 0.22, -W * 0.05] : [-W * 0.22];
+  for (const x of markerX) addBox(ACCENT, x, H - 0.35, faceZ + 0.018, 0.08, 0.04, 0.028, 0.008);
+  // A compact Korean product card sits lower on the cabinet, clear of the original colour markers.
+  const cardX = W * 0.08, cardY = H * 0.45;
+  addBox(LABEL, cardX, cardY, faceZ + 0.018, Math.min(0.30, W * 0.28), 0.102, 0.006, 0.003);
+  decal(LABEL, cardX, cardY, faceZ + 0.022, Math.min(0.29, W * 0.27), 0.094, '+z');
+  // Two small flush pulls and their paired fixings.
   for (const side of [-1, 1]) {
-    addBox(METAL, side * W * 0.17, H * 0.83, faceZ + 0.027, 0.055, 0.014, 0.018, 0.005);
-    bolt(METAL, side * W * 0.17, H * 0.83, faceZ + 0.039, 0.006, 0.004);
+    const x = side * W * 0.31, y = H * 0.73;
+    addBox(METAL, x, y, faceZ + 0.020, 0.10, 0.018, 0.018, 0.007);
+    for (const dx of [-0.036, 0.036]) bolt(METAL, x + dx, y, faceZ + 0.031, 0.0055, 0.004);
   }
   for (const side of [-1, 1]) for (const y of [0.14, H - 0.16]) {
     bolt(METAL, side * W * 0.43, y, faceZ + 0.027, 0.008, 0.004);
@@ -168,6 +175,11 @@ async function addBedEndBench(row, look, code) {
     const topY = 0.449;
     for (const sx of [-1, 1]) addBox(THREAD, x + sx * (cushionW / 2 - 0.012), topY, cushionZ, 0.003, 0.002, cushionD * 0.78);
     for (const sz of [-1, 1]) addBox(THREAD, x, topY, cushionZ + sz * (cushionD / 2 - 0.012), cushionW * 0.80, 0.002, 0.003);
+    // A fine welt across the front edge and short side piping make each pad read as upholstered.
+    addBox(THREAD, x, 0.356, cushionZ + cushionD / 2 - 0.001, cushionW * 0.78, 0.003, 0.002);
+    for (const sx of [-1, 1]) {
+      addBox(THREAD, x + sx * (cushionW / 2 - 0.010), 0.39, cushionZ + cushionD * 0.14, 0.002, 0.003, cushionD * 0.62);
+    }
     for (let dash = -2; dash <= 2; dash++) {
       addBox(THREAD, x + dash * cushionW * 0.12, topY, cushionZ, 0.014, 0.002, 0.0025);
     }
@@ -175,8 +187,8 @@ async function addBedEndBench(row, look, code) {
 
   // Front-facing little brass-free room label and visible apron fasteners.
   const plateW = Math.min(0.22, W * 0.21);
-  addBox(METAL, 0, 0.28, D / 2 - 0.008, plateW, 0.052, 0.016, 0.004);
-  decal(LABEL, 0, 0.28, D / 2 + 0.001, plateW * 0.90, 0.044, '+z');
+  addBox(METAL, 0, 0.28, D / 2 - 0.010, plateW, 0.052, 0.016, 0.004);
+  decal(LABEL, 0, 0.28, D / 2 - 0.001, plateW * 0.90, 0.044, '+z');
   for (const sx of [-1, 1]) {
     bolt(METAL, sx * (W / 2 - 0.09), 0.28, D / 2 - 0.006, 0.008, 0.01, 'z');
   }
