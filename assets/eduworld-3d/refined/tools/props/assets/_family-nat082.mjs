@@ -21,20 +21,25 @@ function botanical(c, saturation, value) {
 
 const SPECIES = [
   { key: 'cinnamomum-camphora', label: '녹나무', seed: 11173,
-    tone: botanical(mix(PALETTE.sage, PALETTE.mint, .06), 2.8, .68),
-    width: .49, length: .077, lobes: 8, height: .98, flatten: .93, leaflets: 3, twist: .18 },
+    tone: botanical(mix(PALETTE.mint, PALETTE.sage, .50), 3.5, .63),
+    width: .49, length: .085, lobes: 8, height: .98, flatten: .93, leaflets: 3, twist: .18,
+    spread: 1.03, rise: .0, young: .10, bark: 1.0 },
   { key: 'cinnamomum-yabunikkei', label: '생달나무', seed: 11291,
-    tone: botanical(mix(PALETTE.sage, PALETTE.mint, .44), 3.0, .59),
-    width: .29, length: .088, lobes: 7, height: 1.08, flatten: 1.07, leaflets: 4, twist: .52 },
+    tone: botanical(mix(PALETTE.mint, PALETTE.sage, .30), 3.5, .55),
+    width: .29, length: .105, lobes: 7, height: 1.08, flatten: 1.07, leaflets: 4, twist: .52,
+    spread: .89, rise: .03, young: .08, bark: .94 },
   { key: 'machilus-thunbergii', label: '후박나무', seed: 11357,
-    tone: botanical(mix(PALETTE.sage, PALETTE.mint, .19), 2.9, .65),
-    width: .58, length: .088, lobes: 7, height: .94, flatten: .82, leaflets: 5, twist: .83 },
+    tone: botanical(mix(PALETTE.mint, PALETTE.sage, .48), 3.5, .57),
+    width: .58, length: .105, lobes: 7, height: .94, flatten: .82, leaflets: 5, twist: .83,
+    spread: 1.12, rise: -.015, young: .32, bark: 1.02 },
   { key: 'machilus-japonica', label: '센달나무', seed: 11483,
-    tone: botanical(mix(PALETTE.sage, PALETTE.butter, .12), 2.9, .65),
-    width: .34, length: .084, lobes: 9, height: 1.0, flatten: .95, leaflets: 3, twist: 1.16 },
+    tone: botanical(mix(PALETTE.mint, PALETTE.sage, .82), 3.5, .68),
+    width: .34, length: .095, lobes: 9, height: 1.0, flatten: .95, leaflets: 3, twist: 1.16,
+    spread: 1.04, rise: .02, young: .12, bark: .98 },
   { key: 'actinodaphne-lancifolia', label: '육박나무', seed: 11549,
-    tone: botanical(mix(PALETTE.sage, PALETTE.mint, .53), 3.0, .60),
-    width: .25, length: .098, lobes: 6, height: 1.02, flatten: .92, leaflets: 5, twist: 1.51 },
+    tone: botanical(mix(PALETTE.mint, PALETTE.sage, .42), 3.8, .52),
+    width: .25, length: .12, lobes: 6, height: 1.02, flatten: .92, leaflets: 5, twist: 1.51,
+    spread: .97, rise: -.005, young: .08, bark: 1.06 },
 ];
 
 function random(seed) {
@@ -109,9 +114,11 @@ function branch(material, path, radii, segments = 7) {
 }
 
 // A closed ten-point leaf: a pointed, gently cupped lens, with an opaque vein texture.
-function leaf(material, base, length, width, angle, pitch, species) {
+function leaf(material, base, length, width, angle, pitch, species, roll = 0) {
   const along = [Math.cos(angle)*Math.cos(pitch), Math.sin(pitch), Math.sin(angle)*Math.cos(pitch)];
-  const across = [Math.sin(angle),0,-Math.cos(angle)], up = unit(cross(along,across));
+  const lateral = [Math.sin(angle),0,-Math.cos(angle)], normal = unit(cross(along,lateral));
+  const across = add(shade(lateral,Math.cos(roll)),shade(normal,Math.sin(roll)));
+  const up = unit(cross(along,across));
   const broadEnd = species.key === 'machilus-thunbergii';
   const y1 = broadEnd ? .32 : .23, y2 = broadEnd ? .65 : .49;
   const outline = [[0,0],[-.69,y1],[-1,y2],[-.54,.84],[0,1],[.54,.84],[1,y2],[.69,y1]];
@@ -135,7 +142,7 @@ let sharedTextures;
 async function textures() {
   if (!sharedTextures) sharedTextures = Promise.all([
     texture(128, (u,v) => {
-      const base = mix(WOODS.oak.base,WOODS.walnut.base,.26);
+      const base = mix(WOODS.oak.base,WOODS.walnut.base,.15);
       const warp = Math.sin(v*TAU*2)*.014 + (fbm(u,v,4,711)-.5)*.055;
       const furrow = Math.pow(.5+.5*Math.sin((u+warp)*TAU*13),14);
       const fleck = noise(u,v,64,717) > .91 ? -.045 : 0;
@@ -181,12 +188,12 @@ export default async function make(row) {
   const rng = random(species.seed + form*7919), rand=(a,b)=>a+(b-a)*rng();
   const green = species.tone;
   const materials = [
-    {name:`${species.label} bark`,texture:0,color:color(shade(PALETTE.ivory,1/248*255))},
+    {name:`${species.label} bark`,texture:0,color:color(shade(PALETTE.ivory,species.bark))},
     {name:`${species.label} canopy`,texture:1,color:color(green)},
-    {name:`${species.label} sunlit foliage`,texture:1,color:color(mix(shade(green,1.09),botanical(PALETTE.sage,2.7,.72),.2))},
+    {name:`${species.label} sunlit foliage`,texture:1,color:color(shade(green,1.11))},
     {name:`${species.label} deep foliage`,texture:1,color:color(shade(green,.89))},
     {name:`${species.label} veined leaves`,texture:2,color:color(shade(green,1.12))},
-    {name:`${species.label} young leaves`,texture:2,color:color(mix(shade(green,1.14),PALETTE.clay,.16))},
+    {name:`${species.label} young leaves`,texture:2,color:color(mix(shade(green,1.14),PALETTE.clay,species.young))},
   ];
   const split = form === 2, wide = form === 1;
   const lean = split ? -.055 : rand(-.018,.018), zLean=rand(-.018,.018);
@@ -209,8 +216,8 @@ export default async function make(row) {
   for(let i=0;i<ringCount;i++) {
     const a=species.twist+i*TAU/ringCount+rand(-.12,.12);
     const asym=split ? 1+.14*Math.cos(a-.3) : 1;
-    const rr=rand(.285,.325)*asym;
-    const c=[Math.cos(a)*rr,(wide?.615:.635)+rand(-.035,.04)+ (split?Math.cos(a)*.045:0),Math.sin(a)*rr];
+    const rr=rand(.285,.325)*asym*species.spread;
+    const c=[Math.cos(a)*rr,(wide?.615:.635)+species.rise+rand(-.035,.04)+ (split?Math.cos(a)*.065:0),Math.sin(a)*rr];
     const r=[rand(.171,.205),rand(.146,.179)*species.flatten,rand(.163,.194)];
     clumps.push({c,r,a,material: i%4===0?3:1});
     const attach=split&&Math.cos(a)>.15?[.083,.40,.009]:crotch;
@@ -237,15 +244,26 @@ export default async function make(row) {
     }
     const sprays=i<ringCount?3:2;
     for(let s=0;s<sprays;s++) {
-      const a=cl.a+(s-1)*.73+rand(-.2,.2), elevation=rand(.22,.72);
-      const root=add(cl.c,[Math.cos(a)*cl.r[0]*.79,cl.r[1]*elevation,Math.sin(a)*cl.r[2]*.79]);
+      const a=cl.a+(s-1)*.73+rand(-.2,.2), elevation=rand(.35,.65);
+      const radial=Math.sqrt(1-elevation*elevation)*1.015;
+      const root=add(cl.c,[Math.cos(a)*cl.r[0]*radial,cl.r[1]*elevation,Math.sin(a)*cl.r[2]*radial]);
+      const shoot=add(root,[Math.cos(a)*.019,.013,Math.sin(a)*.019]);
+      branch(0,[add(root,[0,-.012,0]),shoot],[.0026,.0011],4);
       for(let k=0;k<species.leaflets;k++) {
         const whorl=species.leaflets===5;
         const angle=a+(whorl?(k-2)*.77:(k-(species.leaflets-1)/2)*.64);
         const L=species.length*rand(.86,1.18), W=L*species.width;
-        const base=add(root,whorl?[0,0,0]:[Math.cos(a)*k*.006,k*.003,Math.sin(a)*k*.006]);
-        leaf(i%5===0&&k===0?5:4,base,L,W,angle,rand(.04,.40),species);
+        const base=add(shoot,whorl?[0,0,0]:[Math.cos(a)*k*.006,k*.003,Math.sin(a)*k*.006]);
+        leaf(i%5===0&&k===0?5:4,base,L,W,angle,rand(.18,.62),species,rand(-.4,.4));
       }
+    }
+    // Broadside leaves sit on the solid crown, so veins and leaf proportions read from room distance.
+    for(let s=0;s<3;s++) {
+      const a=cl.a+s*TAU/3+rand(-.2,.2),e=rand(.40,.74),r=Math.sqrt(1-e*e);
+      const L=species.length*rand(1.0,1.3),angle=a+Math.PI/2;
+      const surface=add(cl.c,[Math.cos(a)*cl.r[0]*r,cl.r[1]*e,Math.sin(a)*cl.r[2]*r]);
+      const base=add(surface,[-Math.cos(angle)*L*.4,-L*.08,-Math.sin(angle)*L*.4]);
+      leaf(s===0&&i%4===0?5:4,base,L,L*species.width,angle,.2,species,-.85);
     }
   }
   fit(row);

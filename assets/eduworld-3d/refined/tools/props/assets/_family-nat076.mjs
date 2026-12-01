@@ -86,9 +86,15 @@ function atlas() {
           }
         } else {
           body += `<path d="M32 64Q30 33 32 0" fill="none" stroke="${css(light)}" stroke-width="1.8"/>`;
-          for (let j = 0; j < 5; j++) {
-            const ly = 15 + j * 10;
-            body += `<path d="M32 ${ly + 8}Q${14 - j} ${ly + 3} ${7 + j} ${ly - 9}M32 ${ly + 8}Q${50 + j} ${ly + 3} ${57 - j} ${ly - 9}" fill="none" stroke="${css(light)}" stroke-width="1" opacity=".72"/>`;
+          if (species === 2) {
+            for (let j = 0; j < 5; j++) {
+              const ly = 15 + j * 10;
+              body += `<path d="M32 ${ly + 8}Q${14 - j} ${ly + 3} ${7 + j} ${ly - 9}M32 ${ly + 8}Q${50 + j} ${ly + 3} ${57 - j} ${ly - 9}" fill="none" stroke="${css(light)}" stroke-width="1" opacity=".72"/>`;
+            }
+          } else {
+            // Radiating veins follow the heart, tulip, and palmate silhouettes.
+            const rays = species === 0 ? [[8,43],[7,26],[18,9],[46,9],[57,26],[56,43]] : [[7,47],[5,24],[19,9],[45,9],[59,24],[57,47]];
+            for (const [x,y] of rays) body += `<path d="M32 60Q${(32+x)/2} ${(48+y)/2} ${x} ${y}" fill="none" stroke="${css(light)}" stroke-width="1.15" opacity=".78"/>`;
           }
           body += `<path d="M34 61Q34 33 34 4" fill="none" stroke="${css(dark)}" stroke-width=".8" opacity=".6"/>`;
         }
@@ -100,14 +106,16 @@ function atlas() {
           body += `<path d="M${lx} -4Q${lx - 5} 11 ${lx} 24T${lx + 1} 46T${lx} 70" fill="none" stroke="${css(tint(base, .80))}" stroke-width="${j % 3 ? .8 : 1.4}"/><path d="M${lx + 2} 0Q${lx - 2} 18 ${lx + 3} 35T${lx + 2} 64" fill="none" stroke="${css(tint(base, 1.12))}" stroke-width=".85"/>`;
         }
         body += `<ellipse cx="22" cy="39" rx="3.5" ry="7" fill="none" stroke="${css(tint(base, .73))}" stroke-width="1"/><ellipse cx="22" cy="39" rx="1.4" ry="3" fill="${css(tint(base, .78))}"/>`;
+        body += `<path d="M48 8Q39 16 46 24Q53 19 48 8ZM46 12Q43 17 47 20" fill="none" stroke="${css(tint(base,.81))}" stroke-width=".85"/><path d="M12 47L10 54L12 60M37 1L35 10M59 35L57 43L59 49" fill="none" stroke="${css(tint(base,.76))}" stroke-width=".6"/>`;
       } else if (tile === 11) {
         const base = mix(WOODS.oak.base, PALETTE.sand, .6);
         body += `<rect width="64" height="64" fill="${css(base)}"/>`;
         const rng = random(11819);
-        for (let j = 0; j < 22; j++) {
-          const lx = rng() * 72 - 4, ly = rng() * 72 - 4, rx = 3 + rng() * 6, ry = 3 + rng() * 9;
+        for (let j = 0; j < 16; j++) {
+          const lx = rng() * 72 - 4, ly = rng() * 72 - 4, rx = 4 + rng() * 7, ry = 5 + rng() * 10;
           const c = [mix(PALETTE.sage, WOODS.oak.base, .5), WOODS.oak.base, PALETTE.sand, tint(WOODS.oak.base, .79)][j % 4];
           body += `<path d="M${lx - rx} ${ly}Q${lx - rx - 2} ${ly - ry} ${lx} ${ly - ry}T${lx + rx} ${ly + 2}Q${lx + rx + 2} ${ly + ry} ${lx} ${ly + ry}T${lx - rx} ${ly}Z" fill="${css(c)}"/>`;
+          body += `<path d="M${lx-rx} ${ly}Q${lx-rx-2} ${ly-ry} ${lx} ${ly-ry}" fill="none" stroke="${css(tint(c,1.10))}" stroke-width=".9"/>`;
         }
       } else if (tile === 12) {
         body += `<rect width="64" height="64" fill="${css(PALETTE.cream)}"/>`;
@@ -126,14 +134,15 @@ function atlas() {
       panels.push(`<svg x="${x}" y="${y}" width="64" height="64" viewBox="0 0 64 64">${body}</svg>`);
     }
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="${css(PALETTE.sage)}"/>${panels.join('')}</svg>`;
-    // More than 32 colours preserves all five green families and the small veins.
-    const data = await sharp(Buffer.from(svg)).flatten({ background: css(PALETTE.sage) }).png({ palette: true, colours: 128 }).toBuffer();
+    // A single opaque indexed atlas preserves the five greens and fine veins.
+    const data = await sharp(Buffer.from(svg)).flatten({ background: css(PALETTE.sage) }).png({ palette: true, colours: 256 }).toBuffer();
     return { mime: 'image/png', data };
   })();
 }
 
 function undulation(a, phi, phase, wobble) {
-  return 1 + wobble * Math.sin(a * 3 + phase) * Math.sin(phi) ** 2 + wobble * .5 * Math.cos(a * 5 - phi * 3 + phase) + wobble * .3 * Math.sin(phi * 5 + phase);
+  // All longitudes meet at each pole: no pinched spikes in the smooth crown.
+  return 1 + wobble * (Math.sin(a * 3 + phase) + .5 * Math.cos(a * 5 - phi * 3 + phase)) * Math.sin(phi) ** 2 + wobble * .3 * Math.sin(phi * 5 + phase);
 }
 
 function canopySurface({ c, r, phase, wobble }, angle, elevation, clearance = .03) {
@@ -144,12 +153,17 @@ function canopySurface({ c, r, phase, wobble }, angle, elevation, clearance = .0
 
 function ellipsoid(c, r, tile, { seg = 10, rings = 6, phase = 0, wobble = .065, tone = 1 } = {}) {
   const P = [], N = [], U = [], I = [];
+  const surface = (a, phi) => {
+    const radial = undulation(a, phi, phase, wobble);
+    return [r[0]*Math.sin(phi)*Math.cos(a)*radial,r[1]*Math.cos(phi)*radial,r[2]*Math.sin(phi)*Math.sin(a)*radial];
+  };
   for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) {
     const phi = Math.PI * j / rings, a = TAU * i / seg;
-    const undulate = undulation(a, phi, phase, wobble);
     const q = [Math.sin(phi) * Math.cos(a), Math.cos(phi), Math.sin(phi) * Math.sin(a)];
-    P.push(...c.map((v, k) => v + r[k] * q[k] * undulate));
-    N.push(...norm(q.map((v, k) => v / r[k])));
+    P.push(...add(c, surface(a, phi)));
+    const dAngle = sub(surface(a+.001,phi),surface(a-.001,phi));
+    const dPhi = sub(surface(a,phi+.001),surface(a,phi-.001));
+    N.push(...(j === 0 || j === rings ? norm(q.map((v,k) => v/r[k])) : norm(cross(dAngle,dPhi))));
     U.push(...uv(tile, tile < 5 ? (tone + .08 + i / seg * .84) / 3 : i / seg, j / rings));
   }
   for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
@@ -306,13 +320,15 @@ export default async function make(row) {
   for (let j = 0; j < clumps.length; j++) {
     const { c, r, a } = clumps[j];
     if (species.leaf === 2) {
-      if (j % 2 !== 0) continue;
-      const face = a - Math.PI / 2, surface = canopySurface(clumps[j], a, .20, .065);
+      const upperFan = j === 3 || j === clumps.length - 2;
+      if (j % 2 !== 0 && !upperFan) continue;
+      const angle = a + (upperFan ? .44 : 0);
+      const face = angle - Math.PI / 2, surface = canopySurface(clumps[j], angle, upperFan ? .77 : .20, .055);
       const origin = add(surface,[0,-.023,0]);
-      branch([sub(surface,[Math.cos(a)*.012,.02,Math.sin(a)*.012]),origin],[.0019,.0012],bark,4);
+      branch([sub(surface,[Math.cos(angle)*.012,.02,Math.sin(angle)*.012]),origin],[.0019,.0012],bark,4);
       for (let k = 0; k < 7; k++) {
-        const fan = (k - 3) * .37, length = .087 * (1 - Math.abs(k - 3) * .09);
-        const blade = leaf([0,0,0], length, length * .75, 0, -.18, 2, 7);
+        const fan = (k - 3) * .37, length = (upperFan ? .079 : .089) * (1 - Math.abs(k - 3) * .09);
+        const blade = leaf([0,0,0], length, length * .88, 0, -.18, 2, 7);
         const axis = [Math.cos(face),0,Math.sin(face)], up = [0,1,0], n = cross(axis, up);
         for (let i = 0; i < blade.positions.length; i += 3) {
           const x = blade.positions[i], y = blade.positions[i + 1], z = blade.positions[i + 2];
@@ -340,24 +356,18 @@ export default async function make(row) {
   // Species-specific reproductive details are deliberately sparse at tree scale.
   if (species.leaf === 2) {
     for (let j = 0; j < 11; j++) {
-      const a = phase + j * 2.399963, reach = .11 + (j % 3) * .12;
-      const x = Math.cos(a)*reach, z = Math.sin(a)*reach;
-      let top = 0;
-      for (const {c,r} of clumps) {
-        const q = 1 - ((x-c[0])/r[0])**2 - ((z-c[2])/r[2])**2;
-        if (q > 0) top = Math.max(top,c[1] + r[1]*Math.sqrt(q));
-      }
-      const base = [x,top-.006,z];
-      branch([base,add(base,[0,.091,0])],[.0025,.001],15,4);
-      for (let k = 0; k < 6; k++) {
-        const a = k * 2.4 + phase, s = .0155 * (1 - k * .13);
-        ellipsoid(add(base,[Math.cos(a)*.004,.017+k*.014,Math.sin(a)*.004]),[s,s*.74,s],12,{seg:5,rings:3,wobble:.10,phase:k});
+      const clump = clumps[(j * 7 + 2) % clumps.length];
+      const base = canopySurface(clump,clump.a + (j%2 ? .18 : -.18),.55 + (j%3)*.17,.005);
+      branch([base,add(base,[0,.110,0])],[.0025,.001],15,4);
+      for (let k = 0; k < 7; k++) {
+        const a = k * 2.4 + phase, s = .0175 * (1 - k * .123);
+        ellipsoid(add(base,[Math.cos(a)*.004,.016+k*.014,Math.sin(a)*.004]),[s,s*.77,s],12,{seg:5,rings:3,wobble:.10,phase:k});
       }
     }
   } else if (species.leaf === 1) {
-    for (let j = 0; j < 4; j++) {
+    for (let j = 0; j < 5; j++) {
       const clump = clumps[(j * 5 + 1) % clumps.length];
-      tulipFlower(canopySurface(clump,clump.a,.55,.018),.037,clump.a);
+      tulipFlower(canopySurface(clump,clump.a,.55,.018),.043,clump.a);
     }
   } else if (species.leaf >= 3) {
     for (let j = 0; j < 5; j++) {
@@ -367,12 +377,15 @@ export default async function make(row) {
       for (let k = 0; k < count; k++) {
         const end = add(start,[.012*k,-.047-k*.018,0]);
         branch([start,end],[.0018,.0012],bark,4);
-        ellipsoid(end,[.018,.019,.018],14,{seg:8,rings:4,wobble:species.leaf===4?.18:.055,phase:j});
+        const radius = species.leaf === 4 ? .023 : .020;
+        ellipsoid(end,[radius,radius*1.04,radius],14,{seg:10,rings:5,wobble:species.leaf===4?.18:.055,phase:j});
       }
     }
   }
 
   fit(row, firstPart);
+  const points = allParts().slice(firstPart).reduce((sum, part) => sum + part.positions.length/3, 0);
+  if (points > 6000) throw new Error(`nat076 point budget: ${points} for ${row.short}`);
   return {
     materials: [{ name: `nat076 ${species.name} — opaque matte foliage, veined leaves and bark`, texture: 0 }],
     textures: [await atlas()],

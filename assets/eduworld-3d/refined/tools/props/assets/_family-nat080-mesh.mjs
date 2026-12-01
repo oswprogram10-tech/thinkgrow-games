@@ -23,11 +23,11 @@ export function bounds(P) {
   }
   return { min, max };
 }
-export function ellipsoid(mat, c, r, { seg = 10, lat = 6, lobes = 0, phase = 0 } = {}) {
+export function ellipsoid(mat, c, r, { seg = 10, lat = 6, lobes = 0, phase = 0, foliage = false } = {}) {
   const P = [], N = [], U = [], I = [];
   const point = (x, y, z, u, v, swell = 1) => {
     P.push(c[0]+x*r[0]*swell, c[1]+y*r[1], c[2]+z*r[2]*swell);
-    N.push(...norm([x/r[0], y/r[1], z/r[2]])); U.push(u, v);
+    N.push(...norm([x/r[0], y/r[1], z/r[2]])); U.push(foliage ? .5+u*.5 : u, v);
   };
   point(0, 1, 0, .5, 0);
   for (let j = 1; j < lat; j++) for (let i = 0; i < seg; i++) {
@@ -68,21 +68,23 @@ export function branch(mat, a, b, r0, r1, seg = 7) {
   }
   return part(mat, P, N, U, I);
 }
-// Closed, softly folded leaves: ten vertices, opaque on both sides.
+// A closed folded blade, with separate soft normals on its upper and lower faces.
+// The left half of the shared foliage atlas contains a single leaf's veins.
 export function leaf(mat, c, length, width, normal, spin = 0, round = false) {
   const [u0, v0, n] = frame(normal), u = add(mul(u0, Math.cos(spin)), mul(v0, Math.sin(spin)));
   const v = cross(n, u), P = [], N = [], U = [], I = [], thick = length*.045;
   P.push(...add(c, mul(n, thick)), ...add(c, mul(n, -thick*.45)));
-  N.push(...n, ...mul(n, -1)); U.push(.5, .5, .5, .5);
-  for (let i = 0; i < 8; i++) {
-    const a = i/8*Math.PI*2, x = Math.sin(a)*width*.5*(round ? 1 : .82+.18*Math.sin(a)**2), z = Math.cos(a)*length*.5;
+  N.push(...n, ...mul(n, -1)); U.push(.25, .5, .25, .5);
+  for (const side of [1, -1]) for (let i = 0; i < 6; i++) {
+    const a = i/6*Math.PI*2, x = Math.sin(a)*width*.5*(round ? 1.12 : 1), z = Math.cos(a)*length*.5;
+    const out = norm(add(mul(u, x/width), mul(v, z/length)));
     P.push(...add(c, add(mul(u, x), mul(v, z))));
-    N.push(...norm(add(mul(u, Math.sin(a)), mul(v, Math.cos(a)))));
-    U.push(x/width+.5, z/length+.5);
+    N.push(...norm(add(mul(n, side*.9), mul(out, .22))));
+    U.push((x/width+.5)*.5, z/length+.5);
   }
-  for (let i = 0; i < 8; i++) {
-    const a = 2+i, b = 2+(i+1)%8;
-    I.push(0, b, a, 1, a, b);
+  for (let i = 0; i < 6; i++) {
+    const a = 2+i, b = 2+(i+1)%6;
+    I.push(0, b, a, 1, a+6, b+6);
   }
   return part(mat, P, N, U, I);
 }
@@ -95,11 +97,14 @@ export function flower(mat, centerMat, c, radius, normal, petals = 5, spin = 0, 
     const a = i/seg*Math.PI*2+spin, r = radius*(1-notch+notch*Math.cos(petals*(a-spin)));
     const out = add(mul(u, Math.cos(a)), mul(v, Math.sin(a)));
     P.push(...add(c, add(mul(out, r), mul(n, radius*(.19+.05*Math.cos(petals*(a-spin)))))));
-    N.push(...norm(add(mul(out, .35), n))); U.push(.5+.49*Math.cos(a)*r/radius, .5+.49*Math.sin(a)*r/radius);
+    N.push(...norm(add(mul(out, .22), n))); U.push(.5+.49*Math.cos(a)*r/radius, .5+.49*Math.sin(a)*r/radius);
   }
   for (let i = 0; i < seg; i++) { const a = 2+i, b = 2+(i+1)%seg; I.push(0, a, b, 1, b, a); }
   part(mat, P, N, U, I);
-  if (centerMat !== null) ellipsoid(centerMat, add(c, mul(n, radius*.18)), [radius*.19, radius*.19, radius*.19], { seg: 6, lat: 3 });
+  if (centerMat !== null) {
+    const pollen = radius*(petals === 5 ? .28 : .23);
+    ellipsoid(centerMat, add(c, mul(n, radius*.21)), [pollen, pollen, pollen], { seg: 6, lat: 3 });
+  }
 }
 export function bell(mat, centerMat, c, radius, normal, spin = 0) {
   const [u, v, n] = frame(normal), P = [], N = [], U = [], I = [], seg = 10;
@@ -111,10 +116,12 @@ export function bell(mat, centerMat, c, radius, normal, spin = 0) {
     N.push(...norm(add(out, mul(n, j === 2 ? .6 : -.25)))); U.push(i/seg, j/2);
   }
   const inner = P.length/3; P.push(...add(c, mul(n, radius*.65))); N.push(...n); U.push(.5, .5);
+  const top = P.length/3; P.push(...c); N.push(...mul(n, -1)); U.push(.5, 0);
   for (let i = 0; i < seg; i++) {
     const next = (i+1)%seg;
     for (let j = 0; j < 2; j++) { const a = j*seg+i, b = j*seg+next; I.push(a, b, b+seg, a, b+seg, a+seg); }
     I.push(inner, 2*seg+i, 2*seg+next);
+    I.push(top, next, i);
   }
   part(mat, P, N, U, I);
   ellipsoid(centerMat, add(c, mul(n, radius*1.02)), [radius*.12, radius*.19, radius*.12], { seg: 5, lat: 2 });

@@ -87,39 +87,39 @@ function wood(path, radii, material=0, seg=7) {
 function leaf(c, direction, length, width, roll, material=3, variegated=false) {
   const t=norm(direction), raw=norm(cross(t,Math.abs(t[1])>.93?[1,0,0]:[0,1,0]));
   const n0=cross(raw,t), u=add(mul(raw,Math.cos(roll)),mul(n0,Math.sin(roll))), n=norm(cross(u,t));
-  const outline=[[0,0],[.22,-.67],[.52,-1],[.80,-.60],[1,0],[.80,.60],[.52,1],[.22,.67]];
+  const outline=[[0,0],[.25,-.76],[.55,-1],[1,0],[.55,1],[.25,.76]];
   const P=[], N=[], U=[], I=[], atlas=variegated?.5:0;
   for(const [v,x] of outline) {
     P.push(...add(c,add(mul(t,v*length),add(mul(u,x*width/2),mul(n,-.035*length*Math.sin(v*Math.PI))))));
-    N.push(...norm(add(mul(u,x),mul(t,(v-.5)*.6)))); U.push(atlas+(.5+x*.46)*.5,1-v);
+    N.push(...norm(add(mul(u,x*.40),mul(n,.92)))); U.push(atlas+(.5+x*.46)*.5,1-v);
   }
   for(const sign of [1,-1]) {
     P.push(...add(c,add(mul(t,length*.49),mul(n,sign*length*.055))));
     N.push(...mul(n,sign)); U.push(atlas+.25,.51);
   }
-  for(let i=0;i<8;i++) { const j=(i+1)%8; I.push(8,j,i,9,i,j); }
+  for(let i=0;i<6;i++) { const j=(i+1)%6; I.push(6,j,i,7,i,j); }
   return part(material,P,N,U,I);
 }
 
 const PROFILES = {
-  koreensis: { ring:9, crown:.745, rise:.09, ry:.185, leaf:.095, width:.022, tint:[.94,1,.88], kind:'tree' },
-  babylonica: { ring:10, crown:.79, rise:.065, ry:.125, leaf:.108, width:.015, tint:[1.23,1.04,.56], kind:'weep', hang:.43 },
-  chaenomeloides: { ring:8, crown:.735, rise:.13, ry:.23, leaf:.105, width:.037, tint:[.65,.83,.70], kind:'tree', thick:1.35 },
-  pseudolasiogyne: { ring:9, crown:.79, rise:.075, ry:.14, leaf:.12, width:.017, tint:[.73,.98,.85], kind:'weep', hang:.35 },
-  gracilistyla: { ring:9, crown:.57, rise:.16, ry:.205, leaf:.105, width:.034, tint:[.92,1.05,1.05], kind:'shrub', catkins:8 },
-  'willow-01': { ring:7, crown:.81, rise:.07, ry:.085, leaf:.13, width:.019, tint:[1.13,1.01,.65], kind:'weep', hang:.52 },
-  'willow-02': { ring:7, crown:.77, rise:.07, ry:.075, leaf:.11, width:.023, tint:[1.10,1.17,1.20], kind:'wide', hang:.17 },
-  'willow-03': { ring:6, crown:.72, rise:.10, ry:.090, leaf:.105, width:.024, tint:[.83,.93,.52], kind:'curl', hang:.13 },
-  'willow-04': { ring:6, crown:.76, rise:.08, ry:.115, leaf:.10, width:.030, tint:[1.16,1.10,.87], kind:'variegated' },
-  'willow-05': { ring:7, crown:.76, rise:.11, ry:.080, leaf:.102, width:.030, tint:[1.11,.99,.53], kind:'spring', catkins:26 },
-  'willow-06': { ring:7, crown:.61, rise:.15, ry:.14, leaf:.12, width:.018, tint:[.68,.84,1.0], kind:'purple' },
+  koreensis: { ring:9, crown:.735, rise:.12, ry:.18, leaf:.078, width:.018, tint:[.95,1,.88], kind:'tree' },
+  babylonica: { ring:10, crown:.81, rise:.055, ry:.105, leaf:.105, width:.014, tint:[1,.98,.60], kind:'weep', hang:.55 },
+  chaenomeloides: { ring:8, crown:.735, rise:.14, ry:.23, leaf:.084, width:.035, tint:[.69,.86,.73], kind:'tree', thick:1.35 },
+  pseudolasiogyne: { ring:9, crown:.81, rise:.075, ry:.125, leaf:.115, width:.016, tint:[.78,.98,.86], kind:'weep', hang:.46 },
+  gracilistyla: { ring:9, crown:.57, rise:.16, ry:.205, leaf:.082, width:.028, tint:[.87,.98,.96], kind:'shrub', catkins:10 },
+  'willow-01': { ring:7, crown:.86, rise:.07, leaf:.125, width:.023, tint:[.97,.98,.69], kind:'weep', hang:.53 },
+  'willow-02': { ring:7, crown:.82, rise:.07, leaf:.105, width:.025, tint:[.97,1,1], kind:'wide', hang:.24 },
+  'willow-03': { ring:6, crown:.78, rise:.10, leaf:.108, width:.024, tint:[.90,.96,.65], kind:'curl', hang:.34 },
+  'willow-04': { ring:6, crown:.80, rise:.08, leaf:.105, width:.032, tint:[1,1,.90], kind:'variegated', hang:.29 },
+  'willow-05': { ring:7, crown:.79, rise:.11, leaf:.101, width:.029, tint:[1,.98,.65], kind:'spring', hang:.26, catkins:24 },
+  'willow-06': { ring:7, crown:.69, rise:.15, leaf:.117, width:.017, tint:[.73,.91,.88], kind:'purple', hang:.24 },
 };
 
 let sharedTextures;
 async function textures() {
   if (sharedTextures) return sharedTextures;
-  const green=PALETTE.sage.map((v,k)=>v*[.57,.79,.43][k]);
-  const bark=mix(WOODS.walnut.base,WOODS.oak.base,.35);
+  const green=PALETTE.sage.map((v,k)=>v*[.66,.90,.57][k]);
+  const bark=mix(WOODS.walnut.base,WOODS.oak.base,.48);
   sharedTextures=Promise.all([
     texture(128,(u,v)=>{
       const groove=Math.pow(.5+.5*Math.sin(TAU*(u*13+.1*Math.sin(v*TAU*2))),12);
@@ -142,7 +142,7 @@ async function textures() {
       const special=u>=.5, x=(u% .5)*2;
       const vein=Math.abs(x-.5)<.013 || Math.abs(((v*7+Math.abs(x-.5)*2.5)%1)-.5)<.028;
       let c=shade(green,1.04+.055*Math.sin(v*Math.PI));
-      if(special && (Math.abs(x-.5)>.27+.06*Math.sin(v*19) || (v>.69&&x<.53))) c=mix(c,PALETTE.butter,.53);
+      if(special && (x>.48+.10*Math.sin(v*11) || (v>.76&&x>.20))) c=mix(c,mix(PALETTE.butter,PALETTE.cream,.45),.76);
       return shade(c,vein?1.14:1);
     }),
     texture(128,(u,v)=>{
@@ -165,14 +165,14 @@ export default async function make(row) {
   const materials=[
     { name:'Willow grooved matte bark',texture:0 },
     { name:'Willow shaded green crown',texture:1,color:[...p.tint,1] },
-    { name:'Willow young green tips',texture:1,color:[...p.tint.map((v,k)=>v*[1.15,1.09,.93][k]),1] },
+    { name:'Willow young green tips',texture:1,color:[...mix(p.tint,[1,1,.88],.24),1] },
     { name:'Willow lanceolate veined leaves',texture:2,color:[...p.tint,1] },
     { name:'Willow warm pollen catkins',texture:3 },
     { name:'Willow red purple young shoots',texture:0,color:[1,.64,.73,1] },
   ];
   const start=allParts().length;
   const root=[0,.014,0], fork=[split?-.045:.012,trunkTop,split?.012:0];
-  wood([root,[-.013,.15,.008],fork,[.025,.63,-.006]], [.032*thick,.026*thick,.019*thick,.008],0,9);
+  wood([root,[-.013,.15,.008],fork,[.025,landscape?.76:.63,-.006]], [.032*thick,.026*thick,.019*thick,.008],0,9);
   for(let i=0;i<5;i++) {
     const a=phase+i*TAU/5, e=[Math.cos(a)*.085,0,Math.sin(a)*.085];
     wood([[0,.065,0],[e[0]*.55,.022,e[2]*.55],e],[.018*thick,.012,.0025],0,6);
@@ -180,6 +180,65 @@ export default async function make(row) {
   if(split) wood([[0,.10,0],[.055,.36,.015],[.14,.69,.055]],[.026*thick,.023*thick,.009],0,8);
 
   const centers=[], n=p.ring+(wide?2:0), az=phase+(wide?.19:0);
+  if(landscape) {
+    // The six landscape willows retain their open, arching branch fans. Each fan
+    // carries three leaf-covered pendant shoots, never alpha cards or green balls.
+    for(let i=0;i<n;i++) {
+      const a=phase+i*TAU/n+(rng()-.5)*.25;
+      const radial=(p.kind==='wide'?.39:.34)*(.87+rng()*.20);
+      const tip=[Math.cos(a)*radial,p.crown+(rng()-.5)*.15,Math.sin(a)*radial];
+      const shoulder=[tip[0]*.58,tip[1]+.025,tip[2]*.58];
+      const base=p.kind==='purple'?[0,.21,0]:[fork[0],.48+(i%3)*.055,fork[2]];
+      const controls=[base,[tip[0]*.22,base[1]+.24,tip[2]*.22],
+        [tip[0]*.68,tip[1]+.08,tip[2]*.68],tip];
+      const path=p.kind==='curl'
+        ?[base,[shoulder[0]-.035,.60,shoulder[2]+.045],
+          [shoulder[0]+.035,.70,shoulder[2]-.025],shoulder,tip]
+        :Array.from({length:6},(_,j)=>{
+          const t=j/5,s=1-t;
+          return [0,1,2].map(k=>s*s*s*controls[0][k]+3*s*s*t*controls[1][k]+3*s*t*t*controls[2][k]+t*t*t*controls[3][k]);
+        });
+      wood(path,path.map((_,j)=>.013*(1-.80*j/(path.length-1))),p.kind==='purple'?5:0,7);
+      for(let k=0;k<4;k++) {
+        const side=(k-1.5)/1.5, tangent=[-Math.sin(a),0,Math.cos(a)];
+        const start=add(tip,add(mul(tangent,side*.105),[-Math.cos(a)*.045*(1-Math.abs(side)),.022*(1-Math.abs(side)),-Math.sin(a)*.045*(1-Math.abs(side))]));
+        const length=p.hang*(.80+rng()*.24)*(Math.abs(side)<.5?1.05:.92);
+        const bend=(p.kind==='wide'?.11:.045), sway=(rng()-.5)*.055;
+        const at=t=>[start[0]+Math.cos(a)*bend*Math.sin(t*Math.PI*.75)+tangent[0]*sway*t,
+          start[1]-length*t,start[2]+Math.sin(a)*bend*Math.sin(t*Math.PI*.75)+tangent[2]*sway*t];
+        wood([tip,start,at(.48),at(1)],[.0027,.0024,.0017,.0005],p.kind==='purple'?5:0,5);
+        for(let j=0;j<6;j++) for(const sign of [-1,1]) {
+          const t=.075+j*.155+(sign===1?.026:0), origin=at(t);
+          const dir=add([Math.cos(a)*.23,-1,Math.sin(a)*.23],mul(tangent,sign*(p.kind==='wide'?.74:.48)));
+          leaf(origin,dir,p.leaf*(.80+rng()*.26),p.width*(.86+rng()*.23),a+sign*.38,3,p.kind==='variegated');
+        }
+        // Young terminal blades finish the arched spray and fill its shoulders.
+        for(let j=0;j<3;j++) leaf(add(start,mul(tangent,(j-1)*.035)),
+          [Math.cos(a)*.45,.08-j*.20,Math.sin(a)*.45],p.leaf*.84,p.width*.88,a,3,p.kind==='variegated');
+        if(p.catkins && (i+k)%2===0) {
+          const c=add(start,[0,.022,0]);
+          wood([start,add(c,[0,.027,0])],[.002,.001],0,5);
+          lobe(4,add(c,[0,.046,0]),[.013,.033,.013],a,7,5);
+        }
+      }
+      if(p.kind==='curl') {
+        const curl=[tip],radii=[.0031];
+        for(let j=0;j<10;j++) {
+          const t=j/9,angle=t*TAU*1.18,rad=.035*(1-.68*t);
+          curl.push([tip[0]+Math.cos(a)*Math.sin(angle)*rad,tip[1]+.035+t*.135,tip[2]+Math.sin(a)*Math.sin(angle)*rad+Math.cos(angle)*rad]);
+          radii.push(.0029*(1-.83*t));
+        }
+        wood(curl,radii,0,5);
+      }
+    }
+    // A short, leafed leader gives a rounded top rather than a cut-off branch hub.
+    const top=[.025,p.crown+p.rise+.055,-.006];
+    wood([[.025,.64,-.006],top],[.006,.0012],0,6);
+    for(let j=0;j<12;j++) {
+      const a=phase+j*2.39996;
+      leaf([top[0],top[1]-.015-j*.011,top[2]],[Math.cos(a)*.5,-.65,Math.sin(a)*.5],p.leaf*.85,p.width,a,3,p.kind==='variegated');
+    }
+  } else {
   for(let i=0;i<n;i++) {
     const a=az+i*TAU/n+(rng()-.5)*.19;
     const radius=(wide?.34:.315)*(.88+rng()*.20)*(split?1+.14*Math.sin(a):1);
@@ -257,6 +316,7 @@ export default async function make(row) {
     const c=[q.c[0]+Math.cos(a)*q.r[0]*.80,q.c[1]+q.r[1]*(.30+rng()*.48),q.c[2]+Math.sin(a)*q.r[2]*.80];
     wood([add(c,[0,-.055,0]),c],[.0023,.0015],0,5);
     lobe(4,add(c,[0,.028,0]),[.017,.047,.017],a,7,5);
+  }
   }
 
   // Apply the catalog box to the entire living silhouette, keeping all roots at ground level.

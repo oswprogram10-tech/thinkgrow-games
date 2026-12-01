@@ -21,11 +21,11 @@ function random(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0
 
 // The natural greens are chroma/brightness variations of the house sage palette.
 const SPECIES = [
-  { key: 'buergerianum', ko: '중국단풍', leaf: 'trident', green: chroma(mix(PALETTE.sage, PALETTE.butter, 0.08), 3.5, 0.70), bark: mix(WOODS.oak.base, WOODS.walnut.base, 0.30), spread: 0.95, height: 0.95, lobes: 3, phase: 0.18, ring: 7, tiers: 5, leafSize: 0.040 },
-  { key: 'saccharum', ko: '설탕단풍', leaf: 'sugar', green: chroma(mix(PALETTE.sage, PALETTE.mint, 0.16), 4.7, 0.61), bark: mix(WOODS.oak.base, WOODS.walnut.base, 0.51), spread: 1.00, height: 1.07, lobes: 5, phase: 0.65, ring: 8, tiers: 6, leafSize: 0.049 },
-  { key: 'saccharinum', ko: '은단풍', leaf: 'silver', green: chroma(mix(PALETTE.sage, PALETTE.mint, 0.13), 4.3, 0.66), bark: mix(WOODS.oak.base, PALETTE.warmGrey, 0.22), spread: 1.10, height: 0.92, lobes: 5, phase: 1.04, ring: 8, tiers: 5, leafSize: 0.050 },
-  { key: 'platanoides', ko: '노르웨이단풍', leaf: 'norway', green: chroma(mix(PALETTE.sage, PALETTE.butter, 0.045), 4.8, 0.54), bark: mix(WOODS.oak.base, WOODS.walnut.base, 0.47), spread: 1.03, height: 1.00, lobes: 5, phase: 1.77, ring: 9, tiers: 6, leafSize: 0.051 },
-  { key: 'mandshuricum', ko: '복장나무', leaf: 'compound', green: chroma(mix(PALETTE.sage, PALETTE.mint, 0.19), 5.0, 0.59), bark: mix(WOODS.oak.base, PALETTE.clay, 0.25), spread: 0.95, height: 1.06, lobes: 3, phase: 2.32, ring: 7, tiers: 5, leafSize: 0.036 },
+  { key: 'buergerianum', ko: '중국단풍', leaf: 'trident', green: chroma(mix(PALETTE.sage, PALETTE.butter, 0.08), 3.7, 0.68), bark: mix(WOODS.oak.base, WOODS.walnut.base, 0.30), spread: 0.95, height: 0.99, skirt: .98, upper: .97, lobes: 3, phase: 0.18, ring: 7, tiers: 5, leafSize: 0.033 },
+  { key: 'saccharum', ko: '설탕단풍', leaf: 'sugar', green: chroma(mix(PALETTE.sage, PALETTE.mint, 0.16), 4.9, 0.60), bark: mix(WOODS.oak.base, WOODS.walnut.base, 0.51), spread: 1.00, height: 1.06, skirt: 1.02, upper: 1.04, lobes: 5, phase: 0.65, ring: 8, tiers: 6, leafSize: 0.040 },
+  { key: 'saccharinum', ko: '은단풍', leaf: 'silver', green: chroma(mix(PALETTE.sage, PALETTE.mint, 0.13), 4.5, 0.65), bark: mix(WOODS.oak.base, PALETTE.warmGrey, 0.22), spread: 1.10, height: 1.00, skirt: .97, upper: .96, lobes: 5, phase: 1.04, ring: 8, tiers: 5, leafSize: 0.042 },
+  { key: 'platanoides', ko: '노르웨이단풍', leaf: 'norway', green: chroma(mix(PALETTE.sage, PALETTE.butter, 0.045), 5.0, 0.54), bark: mix(WOODS.oak.base, WOODS.walnut.base, 0.47), spread: 1.03, height: 1.04, skirt: 1.00, upper: 1.04, lobes: 5, phase: 1.77, ring: 9, tiers: 6, leafSize: 0.041 },
+  { key: 'mandshuricum', ko: '복장나무', leaf: 'compound', green: chroma(mix(PALETTE.sage, PALETTE.mint, 0.19), 5.1, 0.59), bark: mix(WOODS.oak.base, PALETTE.clay, 0.25), spread: 0.95, height: 1.06, skirt: 1.02, upper: 1.04, lobes: 3, phase: 2.32, ring: 7, tiers: 5, leafSize: 0.032 },
 ];
 
 function bounds(part) {
@@ -46,22 +46,25 @@ function vertex(part, point, normal, uv) {
 }
 
 // A gently irregular, smooth-normal leaf mass; broad lobes interrupt the sphere silhouette.
-function puff(material, c, radius, seed, leafLobes) {
-  const p = mesh(material), rings = 8, segments = 12;
+function puff(material, c, radius, seed, leafLobes, small = false) {
+  const p = mesh(material), rings = small ? 6 : 8, segments = small ? 10 : 12;
   const phase = seed * 0.071;
-  const surface = direction => {
-    const lat = Math.acos(Math.max(-1,Math.min(1,direction[1]))), a = Math.atan2(direction[2],direction[0]);
+  const pointAt = (lat, a) => {
     const radial = Math.sin(lat);
-    const wave = 1 + 0.14 * Math.sin(a * leafLobes + phase) * radial ** 2 + 0.055 * Math.sin(a * 2 - lat * 3 + phase);
-    return [direction[0]*wave,direction[1]*(1+0.065*Math.sin(a*3+phase)*radial),direction[2]*wave].map((x,k)=>c[k]+radius[k]*x);
+    const wave = 1 + 0.085 * Math.sin(a * leafLobes + phase) * radial ** 2 + 0.040 * Math.sin(a * 2 - lat * 3 + phase) * radial;
+    return [Math.cos(a)*radial*wave,Math.cos(lat)*(1+0.045*Math.sin(a*3+phase)*radial),Math.sin(a)*radial*wave].map((x,k)=>c[k]+radius[k]*x);
   };
+  const surface = direction => pointAt(Math.acos(Math.max(-1,Math.min(1,direction[1]))),Math.atan2(direction[2],direction[0]));
   for (let j = 0; j <= rings; j++) {
     const v = j / rings, lat = v * Math.PI, sy = Math.cos(lat), radial = Math.sin(lat);
     for (let i = 0; i <= segments; i++) {
       const u = i / segments, a = TAU * u;
       const direction = [Math.cos(a)*radial,sy,Math.sin(a)*radial];
       const point = surface(direction);
-      const normal = unit(direction.map((x, k) => x / radius[k]));
+      const delta=.001;
+      const tangentA=pointAt(lat,a+delta).map((x,k)=>x-pointAt(lat,a-delta)[k]);
+      const tangentLat=pointAt(lat+delta,a).map((x,k)=>x-pointAt(lat-delta,a)[k]);
+      const normal = j===0 || j===rings ? [0,sy,0] : unit(cross(tangentA,tangentLat));
       vertex(p, point, normal, [u * 1.5 + seed * 0.011, v]);
     }
   }
@@ -116,7 +119,10 @@ function leaf(material, kind, center, size, normal, spin = 0, aspect = 1) {
   const up = add(mul(u0, Math.cos(spin)), mul(r0, -Math.sin(spin)));
   const shape = [[0,0], ...outline];
   for (const side of [1, -1]) for (let i = 0; i < shape.length; i++) {
-    const [x,y] = shape[i], lift = i ? 0 : size * 0.15;
+    const previous = outline[(i + outline.length - 2) % outline.length];
+    const next = outline[i % outline.length];
+    const [x,y] = i ? shape[i].map((value,k)=>value*.92+(previous[k]+next[k])*.04) : shape[i];
+    const lift = i ? 0 : size * 0.15;
     const point = add(center, add(mul(right, x * size * aspect), add(mul(up, y * size), mul(n, lift + side * size * 0.012))));
     vertex(p, point, mul(n, side), [0.5 + x * 0.40, 0.55 - y * 0.37]);
   }
@@ -157,7 +163,7 @@ async function textures() {
   const rand = random(81081);
   for (let j=0;j<6;j++) for (let i=0;i<6;i++) {
     const x=i*43+rand()*20-5, y=j*43+rand()*20-5, a=rand()*360, s=11+rand()*5;
-    pattern += `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})"><path d="M 0 .8 Q -.8 .15 -.32 -.35 L 0 -.9 .35 -.35 Q .8 .1 0 .8" fill="${rgb(scaleColor(white,.96+rand()*.04))}" stroke="${rgb(scaleColor(white,.86))}" stroke-width=".045"/><path d="M 0 .7 L 0 -.62 M 0 .2 L -.26 -.12 M 0 -.05 L .22 -.32" fill="none" stroke="${rgb(scaleColor(white,.89))}" stroke-width=".035"/></g>`;
+    pattern += `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})"><path d="M0 .76 Q-.33 .48 -.39 .19 L-.83 -.07 -.48 -.25 -.48 -.62 -.20 -.45 0 -.92 .20 -.45 .48 -.62 .48 -.25 .83 -.07 .39 .19 Q.33 .48 0 .76Z" fill="${rgb(scaleColor(white,.925+rand()*.065))}"/><path d="M0 .60 L0 -.72 M0 .06 L-.42 -.28 M0 .06 L.42 -.28" fill="none" stroke="${rgb(scaleColor(white,.89))}" stroke-width=".025"/></g>`;
   }
   pattern += '</svg>';
   const foliage = await drawing(pattern,256,256);
@@ -204,7 +210,7 @@ export default async function make(row) {
     {name:species.ko+' · green paired samaras',texture:2,color:rgba(mix(species.green,PALETTE.butter,.23))},
   ];
   const split=form===2, broad=form===1;
-  const sway=split ? .070 : .016, fork=split ? .12 : .22;
+  const sway=split ? .092 : .016, fork=split ? .25 : .34;
   const trunkX=(split ? -.045 : -.015)+(rand()-.5)*.025;
   const trunkZ=(rand()-.5)*.025;
   const trunk=[
@@ -219,7 +225,7 @@ export default async function make(row) {
     branch(BARK,[[trunkX,.045,trunkZ,.018],[trunkX+Math.cos(a)*reach*.42,.018,trunkZ+Math.sin(a)*reach*.42,.012],[trunkX+Math.cos(a)*reach,.004,trunkZ+Math.sin(a)*reach,.0025]],6);
   }
   if (split) {
-    branch(BARK,[[trunkX+.006,.13,trunkZ,.024],[trunkX-.075,.30,trunkZ-.024,.022],[trunkX-.14,.52,trunkZ-.055,.014],[trunkX-.17,.73,trunkZ-.03,.004]],8);
+    branch(BARK,[[trunkX+.006,.16,trunkZ,.025],[trunkX-.095,.32,trunkZ-.018,.023],[trunkX-.16,.52,trunkZ-.045,.014],[trunkX-.17,.73,trunkZ-.03,.004]],8);
   }
   knot(STEM,[trunkX+.006,.18,trunkZ+.026],.007,.013);
   knot(STEM,[trunkX+.015,.29,trunkZ+.026],.006,.010);
@@ -231,27 +237,32 @@ export default async function make(row) {
     const c=[x*species.spread+(split?(x<0?-.025:.035):0),y+asym,z*species.spread];
     const radii=[rx*(.94+rand()*.14),ry*species.height*(.83+rand()*.20),rz*(.92+rand()*.15)];
     crowns.push(puff(mat,c,radii,hash(species.key)%101+index*7+form*31,species.lobes));
-    const joint=[trunkX+(split && x<0 ? -.045 : sway),fork+.035+rand()*.07,trunkZ];
-    const elbow=[c[0]*.53,.405+(y-.65)*.40,c[2]*.48];
-    branch(BARK,[[...joint,.016],[...elbow,.011],[c[0],c[1]-.025,c[2],.0035]],6);
+    const joint=[trunkX+(split && x<0 ? -.078 : sway*.85),fork+.025+rand()*.10,trunkZ+(split && x<0 ? -.018 : .005)];
+    const elbow=[c[0]*.58,.475+(y-.65)*.49,c[2]*.55];
+    branch(BARK,[[...joint,.014],[...elbow,.009],[c[0],c[1]-.035,c[2],.0035]],6);
   }
   const count=species.ring+(broad?2:0), ringRadius=broad?.335:.295;
   for (let i=0;i<count;i++) {
     const a=phase+i*TAU/count+(rand()-.5)*.14, r=ringRadius*(.91+rand()*.14);
-    const height=.700+Math.sin(a*2+phase)*.043+(rand()-.5)*.040;
+    const height=.686+Math.sin(a*2+phase)*.044+(rand()-.5)*.040;
     const size=.145+rand()*.025;
-    const lowerHeight=species.leaf==='silver'?.68:species.leaf==='compound'?.79:.84;
-    crown(Math.cos(a)*r,height,Math.sin(a)*r*(species.leaf==='silver'?1.03:.98),size*(broad?1.06:1),size*lowerHeight,size*(.92+rand()*.12),i);
+    crown(Math.cos(a)*r,height,Math.sin(a)*r*(species.leaf==='silver'?1.03:.98),size*(broad?1.06:1),size*species.skirt,size*(.92+rand()*.12),i);
   }
   const middle=species.tiers+(broad?1:0);
   for (let i=0;i<middle;i++) {
     const a=phase+.46+i*TAU/middle, r=(broad?.20:.17)*(1+(rand()-.5)*.13);
     const size=(species.leaf==='silver'?.142:.155)+rand()*.021;
     const upperY=species.leaf==='sugar'?.845:species.leaf==='compound'?.83:.805;
-    crown(Math.cos(a)*r,upperY+(rand()-.5)*.070,Math.sin(a)*r,size,size*.85,size*(.93+rand()*.10),count+i);
+    crown(Math.cos(a)*r,upperY+(rand()-.5)*.070,Math.sin(a)*r,size,size*species.upper,size*(.93+rand()*.10),count+i);
   }
   crown(split?-.09:.015,species.leaf==='sugar'?.925:.890,.012,broad?.19:.175,.142,.166,count+middle);
   if (broad) crown(-.035,.745,.025,.225,.15,.21,count+middle+1);
+
+  // Small overlapping side tufts interrupt the big clumps without a dense mesh.
+  for (let i=1;i<count;i+=3) {
+    const {c}=crowns[i], a=Math.atan2(c[2],c[0]);
+    puff(i%2 ? GREEN : LIGHT,add(c,[Math.cos(a)*.105,-.042,Math.sin(a)*.105]),[.075,.069*species.height,.073],hash(species.key)%101+i*11+form*31,species.lobes,true);
+  }
 
   // Distinct opaque three-/five-lobed outlines, or actual trifoliate Manchurian leaves.
   for (let i=0;i<crowns.length;i++) {
@@ -259,7 +270,7 @@ export default async function make(row) {
     for (let j=0;j<2;j++) {
       const a=Math.atan2(c[2],c[0])+(j===0?.62:-.55)+(rand()-.5)*.28, ny=j===0?.72:.05+rand()*.3;
       const n=unit([Math.cos(a),ny,Math.sin(a)]);
-      const center=add(surface(n),mul(n,.017));
+      const center=add(surface(n),mul(n,.004));
       const size=species.leafSize*(.86+rand()*.25), spin=(rand()-.5)*1.9;
       if (species.leaf==='compound') {
         const right=unit(cross([0,1,0],n)), up=cross(n,right);
