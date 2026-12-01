@@ -2,6 +2,8 @@ import { readFileSync, statSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 export const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp084';
 export const ORIGINAL = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -68,7 +70,55 @@ export function summary(row, original = false) {
   };
 }
 
+async function audit(row) {
+  const { json: j, bytes } = glb(`${REFINED}/${basename(row.path)}`);
+  const bin = 28 + bytes.readUInt32LE(12), hashes = [], sizes = [], means = [];
+  for (const image of j.images) {
+    const view = j.bufferViews[image.bufferView], start = bin + (view.byteOffset ?? 0);
+    const imageBytes = bytes.subarray(start, start + view.byteLength);
+    hashes.push(createHash('sha256').update(imageBytes).digest('hex'));
+    const { data, info } = await sharp(imageBytes).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    sizes.push([info.width, info.height]);
+    const sums = [0, 0, 0];
+    for (let n = 0; n < data.length; n += info.channels) for (let k = 0; k < 3; k++) {
+      const s = data[n + k] / 255; sums[k] += s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4;
+    }
+    means.push(sums.map(v => v / (info.width * info.height)));
+  }
+  const colors = vertexColours(`${ORIGINAL}/${row.short}.glb`);
+  const isCart = row.short.includes('kitchen-cart-');
+  const expected = [
+    ['Source ivory laminate', colors.find(g => g.color[0] > .8)?.color],
+    ['Source coloured doors and shelf lips', colors.find(g => isCart ? g.min[1] > .19 && g.min[1] < .20 : g.min[1] > .012 && g.min[1] < .013)?.color],
+    ['Source blue grey hardware', colors.find(g => isCart ? g.min[1] > .04 && g.min[1] < .045 : g.min[1] > .29 && g.min[1] < .31)?.color],
+    ...(!isCart ? [['Source warm oak carcass', colors.find(g => g.color[0] > .6 && g.color[0] < .7 && g.color[2] < .3)?.color]] : []),
+  ];
+  const colorErrors = expected.map(([name, wanted]) => {
+    if (!wanted) throw new Error(`${row.short}: missing original colour ${name}`);
+    const pbr = j.materials.find(m => m.name === name).pbrMetallicRoughness;
+    const average = means[pbr.baseColorTexture.index];
+    return { name, maxLinearError: Math.max(...average.map((v, k) => Math.abs(v * pbr.baseColorFactor[k] - wanted[k]))) };
+  });
+  const valid = sizes.every(([w, h]) => w <= 512 && h <= 512) &&
+    j.materials.every(m => !m.alphaMode || m.alphaMode === 'OPAQUE') &&
+    colorErrors.every(c => c.maxLinearError < .00001);
+  if (!valid) process.exitCode = 1;
+  return { short: row.short, valid, imageSizes: sizes, colorErrors, textureHashes: hashes };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--audit')) {
+    let first;
+    for (const row of rows()) {
+      const result = await audit(row);
+      first ??= result.textureHashes;
+      result.identicalBundleTextures = result.textureHashes.every((hash, i) => hash === first[i]);
+      if (!result.identicalBundleTextures) process.exitCode = 1;
+      delete result.textureHashes;
+      console.log(JSON.stringify(result));
+    }
+    process.exit(process.exitCode ?? 0);
+  }
   if (process.argv.includes('--render')) {
     const back = process.argv.includes('--back');
     const args = rows().flatMap(row => [

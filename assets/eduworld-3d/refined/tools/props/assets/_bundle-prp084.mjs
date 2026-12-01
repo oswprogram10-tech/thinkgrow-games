@@ -3,6 +3,7 @@
 // Texture factors compensate for sRGB texture decoding to retain those colours.
 import { roundedBox, box, cylinder, decal, allParts } from '../../kit.mjs';
 import { PALETTE, WOODS, paintTexture, woodTexture, metalTexture, fabricTexture, drawing } from '../../style.mjs';
+import sharp from 'sharp';
 
 const SOURCE = {
   'interior-200-kitchen-cart-001-v1': { type: 'cart', count: 2, ivory: [.83880, .78354, .66539], accent: [.47353, .59720, .63760], frame: [.36131, .46208, .48515], rubber: [.22323, .31399, .32778] },
@@ -18,8 +19,23 @@ const rb = (m, x, y, z, w, h, d, r = .004) => roundedBox(m, x, y, z, w, h, d, r,
 const block = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: .45 });
 const cy = (m, x, y, z, r, length, axis = 'y', seg = 8, caps = true) => cylinder(m, x, y, z, r, length, { axis, seg, caps, res: 5, uv: .25 });
 const linear = c => c.map(v => { const s = v / 255; return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4; });
-const factor = (source, base) => [...source.map((v, i) => v / linear(base)[i]), 1];
 const paletteColor = c => [...linear(c), 1];
+
+async function textureMean(texture) {
+  const { data, info } = await sharp(texture.data).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const sum = [0, 0, 0];
+  for (let i = 0; i < data.length; i += info.channels) {
+    const values = linear([data[i], data[i + 1], data[i + 2]]);
+    for (let k = 0; k < 3; k++) sum[k] += values[k];
+  }
+  return sum.map(v => v / (info.width * info.height));
+}
+
+async function laminateTexture() {
+  const paint = await paintTexture(PALETTE.white, { seed: 84, size: 128, chips: 1 });
+  // The shared paint recipe supplies fine grain, kept quiet on clean laminate.
+  return { mime: 'image/jpeg', data: await sharp(paint.data).linear([.22, .22, .22], PALETTE.white.map(v => v * .78)).jpeg({ quality: 90 }).toBuffer() };
+}
 
 // A single shared atlas: kitchen labels, hardware slots, stitched hems, panel
 // outlines and unobtrusive maker badges. Identical pixels in all six GLBs.
@@ -59,12 +75,60 @@ function screw(x, y, z, facing = '+z', size = .012) {
   stamp('screw', x, y, z, size, size, facing);
 }
 
+// An extruded rounded section spends geometry on the rail silhouette instead
+// of invisible end-face grids, leaving room for better shelf shade sampling.
+function rail(material, cx, cy, cz, w, h, d, r = .005) {
+  const yy = h / 2, zz = d / 2;
+  const outline = [[yy, -zz + r], [yy, zz - r], [yy - r, zz], [-yy + r, zz],
+    [-yy, zz - r], [-yy, -zz + r], [-yy + r, -zz], [yy - r, -zz]];
+  const P = [], N = [], U = [], I = [];
+  const add = (x, y, z, nx, ny, nz) => { P.push(cx + x, cy + y, cz + z); N.push(nx, ny, nz); U.push((cx + x) / .45, (y + z) / .45); };
+  for (const end of [-1, 1]) for (let k = 0; k <= 8; k++) {
+    const [y, z] = outline[k % 8];
+    const ny = y - Math.max(-yy + r, Math.min(yy - r, y));
+    const nz = z - Math.max(-zz + r, Math.min(zz - r, z));
+    const len = Math.hypot(ny, nz);
+    add(end * w / 2, y, z, 0, ny / len, nz / len);
+  }
+  for (let k = 0; k < 8; k++) I.push(k, k + 1, k + 10, k, k + 10, k + 9);
+  for (const end of [-1, 1]) {
+    const base = P.length / 3;
+    add(end * w / 2, 0, 0, end, 0, 0);
+    for (const [y, z] of outline) add(end * w / 2, y, z, end, 0, 0);
+    for (let k = 0; k < 8; k++) {
+      const a = base + 1 + k, b = base + 1 + (k + 1) % 8;
+      I.push(...(end > 0 ? [base, a, b] : [base, b, a]));
+    }
+  }
+  allParts().push({ material, positions: P, normals: N, uvs: U, indices: I,
+    box: { min: [cx - w / 2, cy - yy, cz - zz], max: [cx + w / 2, cy + yy, cz + zz] } });
+}
+
+function bowl(x, y, z) {
+  const profile = [[0, 0], [.046, 0], [.058, .008], [.086, .052], [.084, .058], [.078, .058], [.074, .050], [.046, .013], [0, .013]];
+  const P = [], N = [], U = [], I = [], seg = 12;
+  for (let j = 0; j < profile.length; j++) {
+    const [r, h] = profile[j], a = profile[Math.max(0, j - 1)], b = profile[Math.min(profile.length - 1, j + 1)];
+    const dr = b[0] - a[0], dh = b[1] - a[1], len = Math.hypot(dr, dh);
+    for (let k = 0; k <= seg; k++) {
+      const c = Math.cos(k / seg * Math.PI * 2), s = Math.sin(k / seg * Math.PI * 2);
+      P.push(x + r * c, y + h, z + r * s); N.push(dh / len * c, -dr / len, dh / len * s); U.push(k / seg, h / .15);
+    }
+  }
+  for (let j = 0; j < profile.length - 1; j++) for (let k = 0; k < seg; k++) {
+    const n = j * (seg + 1) + k; I.push(n, n + seg + 1, n + 1, n + 1, n + seg + 1, n + seg + 2);
+  }
+  allParts().push({ material: M.ivory, positions: P, normals: N, uvs: U, indices: I,
+    box: { min: [x - .086, y, z - .086], max: [x + .086, y + .058, z + .086] } });
+}
+
 function plateStack(x, shelfTop, z, number = 4) {
   for (let i = 0; i < number; i++) {
     cy(M.ivory, x, shelfTop + .007 + i * .009, z, .082 - i * .001, .008, 'y', 12);
     cy(M.frame, x, shelfTop + .0114 + i * .009, z, .078 - i * .001, .0012, 'y', 12, false);
   }
   cy(M.ivory, x, shelfTop + .012 + (number - 1) * .009, z, .069, .002, 'y', 12);
+  bowl(x, shelfTop + .014 + (number - 1) * .009, z);
 }
 
 function towel(x, y, z, w = .22, d = .19) {
@@ -111,10 +175,10 @@ function cart(row, look) {
 
   for (let i = 0; i < look.count; i++) {
     const top = shelfTop(i);
-    rb(M.ivory, cx, top - .0175, 0, sw, .035, D, .008);
+    roundedBox(M.ivory, cx, top - .0175, 0, sw, .035, D, .008, { seg: 1, res: .25, uv: .45 });
     for (const sign of [-1, 1]) {
       const z = sign * (D / 2 - .015 * sz);
-      rb(M.accent, cx, top + .0225, z, sw, .045, .025 * sz, .005);
+      rail(M.accent, cx, top + .0225, z, sw, .045, .025 * sz, .005);
       for (const side of [-1, 1]) {
         const x = cx + side * (sw / 2 - .025 * sx);
         block(M.frame, x, top + .0225, z + sign * .013 * sz, .022 * sx, .029, .003);
@@ -126,7 +190,7 @@ function cart(row, look) {
     else stamp(['one', 'two', 'three', 'four'][i], cx - sw / 2 + .092, top + .0225, D / 2 - .0019, .028, .028);
   }
 
-  plateStack(cx + .19 * sx, shelfTop(0), -.015, look.count === 2 ? 5 : 4);
+  plateStack(cx + .19 * sx, shelfTop(0), -.015, look.count === 2 ? 4 : 3);
   towel(cx - .19 * sx, shelfTop(0), .01);
   if (look.count > 2) smallBin(cx + .18 * sx, shelfTop(1), -.015);
   if (look.count === 4) towel(cx - .14 * sx, shelfTop(2), -.02, .25, .20);
@@ -143,6 +207,9 @@ function cart(row, look) {
   rb(M.frame, tx + .055, top + .014, tz + .008, .011, .006, .15, .003);
   for (const s of [-1, 1]) block(M.steel, tx + .055 + s * .012, top + .014, tz - .078, .008, .005, .036);
   stamp('clean', cx - .22 * sx, top + .0006, -.12, .15, .0375, 'up');
+  towel(cx - .22 * sx, top, .065, .20, .14);
+  const wear = stamp('grainWear', cx + sw * .31, shelfTop(0) + .0225, D / 2 - .0018, .08, .023);
+  wear.material = M.panel;
 }
 
 function cabinet(row, look) {
@@ -151,7 +218,7 @@ function cabinet(row, look) {
   // Original full-height oak gables, oak rear panel, ivory shelf bands and overhang.
   for (const sign of [-1, 1]) rb(M.wood, sign * (bodyW / 2 - .0225 * sx), .38, zc, .045 * sx, .76, .6 * sz, .004);
   rb(M.wood, 0, .38, -.2965 * sz, bodyW, .76, .045 * sz, .004);
-  for (const y of [.0225, .38, .7375]) rb(M.ivory, 0, y, zc, bodyW, .045, .66 * sz, .005);
+  for (const y of [.0225, .38, .7375]) rb(M.ivory, 0, y, zc, bodyW, .045, .6 * sz, .005);
   const step = bodyW / look.count;
   for (let i = 1; i < look.count; i++) rb(M.wood, -bodyW / 2 + i * step, .38, zc, .035 * sx, .76, .6 * sz, .004);
   roundedBox(M.ivory, 0, H - .03, zc, W, .06, .66 * sz, .014, { seg: 2, res: 5, uv: .6 });
@@ -199,20 +266,22 @@ export default async function make(row) {
   const look = SOURCE[row.short];
   if (!look) throw new Error(`Unknown prp084 asset ${row.short}`);
   const textures = [
-    await paintTexture(PALETTE.white, { seed: 84, size: 128, chips: 1 }),
+    await laminateTexture(),
     await metalTexture(PALETTE.white, { seed: 84, size: 128 }),
     await woodTexture('oak', { seed: 84, size: 256, marks: false }),
     await fabricTexture(PALETTE.cream, { seed: 84, size: 128 }),
     await atlas(),
   ];
+  const means = await Promise.all(textures.slice(0, 4).map(textureMean));
+  const tint = (source, texture) => [...source.map((v, i) => v / means[texture][i]), 1];
   const materials = [
-    { name: 'Source ivory laminate', texture: 0, color: factor(look.ivory, PALETTE.white) },
-    { name: 'Source coloured doors and shelf lips', texture: 0, color: factor(look.accent, PALETTE.white) },
-    { name: 'Source blue grey hardware', texture: 1, color: factor(look.frame, PALETTE.white) },
-    { name: 'Source warm oak carcass', texture: 2, color: factor(look.wood ?? [.63076, .45641, .27468], WOODS.oak.base) },
+    { name: 'Source ivory laminate', texture: 0, color: tint(look.ivory, 0) },
+    { name: 'Source coloured doors and shelf lips', texture: 0, color: tint(look.accent, 0) },
+    { name: 'Source blue grey hardware', texture: 1, color: tint(look.frame, 1) },
+    { name: 'Source warm oak carcass', texture: 2, color: tint(look.wood ?? linear(WOODS.oak.base), 2) },
     { name: 'Source caster rubber', color: [...(look.rubber ?? linear(PALETTE.charcoal)), 1] },
-    { name: 'Brushed fasteners and utensils', texture: 1, color: factor(linear(PALETTE.steel), PALETTE.white) },
-    { name: 'Cream woven dish towel', texture: 3, color: factor(look.ivory, PALETTE.cream) },
+    { name: 'Brushed fasteners and utensils', texture: 1, color: tint(linear(PALETTE.steel), 1) },
+    { name: 'Cream woven dish towel', texture: 3, color: tint(look.ivory, 3) },
     { name: 'Shared kitchen label atlas', texture: 4 },
     { name: 'Ventilation recess', color: paletteColor(PALETTE.charcoal) },
     { name: 'Source door colour with fine inset seam', texture: 4, color: [...look.accent, 1] },
@@ -220,5 +289,5 @@ export default async function make(row) {
   if (look.type === 'cart') cart(row, look); else cabinet(row, look);
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: ${points} points exceeds 6000`);
-  return { materials, textures, bake: { strength: .30, far: .13, rays: 32 } };
+  return { materials, textures, bake: { strength: .20, far: .13, rays: 32 } };
 }

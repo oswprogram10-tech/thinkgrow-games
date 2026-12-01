@@ -3,8 +3,8 @@ import { M, PRINT, materialsFor } from './_bundle-prp083-materials.mjs';
 import { soft, pin, print, bowl, dishes, jar, mug, basket, towel, beam, exactEnvelope } from './_bundle-prp083-geometry.mjs';
 
 function labelHolder(id, x, y, z, width = 0.13) {
-  soft(M.METAL, x, y, z - 0.003, width + 0.012, 0.034, 0.006, 0.003);
-  print(id, x, y, z + 0.0003, width, 0.028);
+  soft(M.METAL, x, y, z - 0.003, width + 0.012, 0.038, 0.006, 0.003);
+  print(id, x, y, z + 0.0003, width, 0.032);
 }
 
 function rack(row, variant) {
@@ -57,10 +57,18 @@ function rack(row, variant) {
   } else if (cols === 3) {
     let [x, y, z] = cell(0, 0);
     basket(x, y, z, 0.27, 0.25, 0.15);
+    [x, y, z] = cell(1, 0);
+    for (let i = 0; i < 2; i++) {
+      soft(i ? M.CERAMIC : M.PEACH, x, y + 0.031 + i * 0.066, z, 0.2, 0.061, 0.17, 0.01);
+      soft(M.CERAMIC, x, y + 0.06 + i * 0.066, z, 0.207, 0.012, 0.177, 0.005);
+    }
+    print(PRINT.PREP, x, y + 0.033, z + 0.086, 0.08, 0.035);
     [x, y, z] = cell(2, 0);
     towel(x, y, z, 0.25, 0.19, 2);
     [x, y, z] = cell(1, 1);
     dishes(x, y, z, 0.09, 3, M.MINT);
+    [x, y, z] = cell(2, 1);
+    mug(x - 0.01, y, z, M.CERAMIC);
     [x, y, z] = cell(0, 2);
     jar(x, y, z, M.MINT, PRINT.RICE, 0.18, 0.062);
     [x, y, z] = cell(2, 2);
@@ -68,6 +76,8 @@ function rack(row, variant) {
     bowl(M.CERAMIC, x, y + 0.022, z, 0.07, 0.054);
     [x, y, z] = cell(1, 3);
     jar(x, y, z, M.BUTTER, PRINT.BARLEY, 0.17, 0.058);
+    [x, y, z] = cell(0, 3);
+    jar(x, y, z, M.CERAMIC, PRINT.SALT, 0.135, 0.05);
     [x, y, z] = cell(0, 4);
     mug(x - 0.018, y, z, M.PEACH);
     [x, y, z] = cell(2, 4);
@@ -151,6 +161,13 @@ function leaf(row, variant) {
     if (i % 2 === 0) print(PRINT.IVORY_SCREW, x, underside - 0.003, hingeZ + 0.02, 0.022, 0.011, 'up');
   }
   print(PRINT.FOLD, W * 0.19, underside - 0.021, -D / 2 + 0.007, 0.13, 0.045, '-z');
+  // A small washable tea towel hangs over the front rim, within the footprint.
+  // It adds an everyday kitchen detail without raising the working surface.
+  const towelX = (variant === 3 ? 0.22 : -0.22) * W;
+  soft(M.CLOTH, towelX, H - 0.099, D / 2 - 0.005, 0.154, 0.136, 0.012, 0.006);
+  print(PRINT.TOWEL, towelX, H - 0.099, D / 2 + 0.0011, 0.148, 0.13);
+  soft(M.CLOTH, towelX, H - 0.025, D / 2 - 0.012, 0.154, 0.018, 0.028, 0.007);
+  print(PRINT.SEAM, towelX, H - 0.155, D / 2 + 0.0013, 0.147, 0.015);
 }
 
 export default async function make(row) {

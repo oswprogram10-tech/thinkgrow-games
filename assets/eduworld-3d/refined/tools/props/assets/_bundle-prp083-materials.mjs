@@ -60,7 +60,7 @@ export async function materialsFor(key) {
   const s = SOURCE[key];
   if (!s) throw Error('Unknown prp083 original: ' + key);
   shared ??= Promise.all([
-    woodTexture({ ...WOODS.oak, base: [255, 255, 255] }, { size: 256, seed: 83, marks: false }),
+    woodTexture({ ...WOODS.oak, base: [255, 255, 255], grain: WOODS.oak.grain * 0.55 }, { size: 256, seed: 83, marks: false }),
     paintTexture([255, 255, 255], { size: 128, seed: 83, chips: 1 }),
     metalTexture([255, 255, 255], { size: 128, seed: 83 }),
     atlas(),

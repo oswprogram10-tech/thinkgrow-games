@@ -17,6 +17,9 @@ export function soft(m, x, y, z, w, h, d, r = 0.006, opts = {}) {
     remap.push(map.get(key));
   }
   p.positions = P; p.normals = N; p.uvs = U; p.indices = p.indices.map(i => remap[i]);
+  if (m === M.WOOD || m === M.LID) {
+    for (let i = 0; i < p.uvs.length; i += 2) [p.uvs[i], p.uvs[i + 1]] = [p.uvs[i + 1], p.uvs[i]];
+  }
   return p;
 }
 export const pin = (m, x, y, z, r, length, axis = 'y', seg = 10) => cylinder(m, x, y, z, r, length, { axis, seg, res: 2 });
