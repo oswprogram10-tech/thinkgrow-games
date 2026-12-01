@@ -103,9 +103,13 @@ function screw(x, y, z, facing = '+z', size = 0.012) {
 
 function book(x, y, z, w, d, thick, mat, key, rotation = 0) {
   const start = allParts().length;
-  soft(mat, x, y + thick / 2, z, w, thick, d, 0.003);
-  box(PAPER, x + 0.002, y + thick / 2, z + 0.002, w - 0.009, thick - 0.006, d - 0.009);
+  // Actual cover boards and a separate spine leave the inset page block exposed.
+  for (const cy of [y + 0.0015, y + thick - 0.0015])
+    soft(mat, x, cy, z, w, 0.003, d, 0.0012);
+  box(mat, x, y + thick / 2, z - d / 2 + 0.002, w - 0.002, thick - 0.003, 0.004);
+  box(PAPER, x + 0.001, y + thick / 2, z + 0.001, w - 0.006, thick - 0.006, d - 0.007);
   print('pages', x + 0.002, y + thick / 2, z + d / 2 - 0.0022, w - 0.012, thick - 0.007);
+  print('pages', x + w / 2 - 0.0017, y + thick / 2, z + 0.001, d - 0.012, thick - 0.007, '+x');
   print(key, x, y + thick + 0.0003, z, w * 0.88, d * 0.87, 'up');
   print(['spine1', 'spine2', 'spine3'][mat % 3], x, y + thick / 2, z - d / 2 - 0.0002, w * 0.86, thick * 0.82, '-z');
   if (rotation) for (const p of allParts().slice(start)) transform(p, { rotY: rotation, about: [x, y, z] });
@@ -162,8 +166,12 @@ function searchDesk({ w: W, d: D, h: H }, v) {
   soft(RUBBER, W * 0.302, topY + 0.002, D * 0.023, 0.004, 0.004, D * 0.23, 0.001);
   soft(RUBBER, W * 0.3235, topY + 0.002, -D * 0.095, W * 0.047, 0.004, 0.004, 0.001);
   soft(RUBBER, W * 0.345, topY + 0.002, -D * 0.148, 0.004, 0.004, D * 0.11, 0.001);
-  soft(PAPER, W * 0.14, legTop - 0.055, -lz, W * 0.24, 0.042, 0.026, 0.006);
-  print('sockets', W * 0.14, legTop - 0.055, -lz - 0.0133, W * 0.222, 0.035, '-z');
+  soft(RUBBER, W * 0.2175, topY + 0.045, shelfZ, 0.004, 0.088, 0.004, 0.001);
+  soft(METAL, W * 0.214, topY + 0.04, shelfZ, 0.013, 0.007, 0.012, 0.002);
+  soft(RUBBER, W * 0.28125, topY + 0.002, -D * 0.2, W * 0.1275, 0.004, 0.004, 0.001);
+  soft(RUBBER, W * 0.2175, topY + 0.002, -D * 0.2077, 0.004, 0.004, D * 0.022, 0.001);
+  soft(PAPER, W * 0.14, legTop - 0.041, -lz, W * 0.24, 0.042, 0.026, 0.006);
+  print('sockets', W * 0.14, legTop - 0.041, -lz - 0.0133, W * 0.222, 0.035, '-z');
   print('search', 0, topY - 0.026, D / 2 + 0.0003, 0.25, 0.042);
   print('service', -W * 0.22, legTop - 0.015, -lz - 0.0121, 0.15, 0.026, '-z');
   book(-W * 0.359, topY, D * 0.12, W * 0.141, D * 0.267, 0.018, PEACH, 'guide', v === 3 ? -6 : 4);
@@ -215,17 +223,18 @@ function returnsCabinet({ w: W, d: D, h: H }, v) {
   for (const sx of [-1, 1]) soft(MINT, sx * (bw / 2 - 0.009), by + 0.086, bz, 0.018, 0.17, bd, 0.008);
   soft(MINT, 0, by + 0.086, bz - bd / 2 + 0.009, bw, 0.17, 0.018, 0.008);
   soft(MINT, 0, by + 0.062, bz + bd / 2 - 0.009, bw, 0.126, 0.018, 0.008);
+  soft(FRAME, 0, by + 0.126, bz + bd / 2 - 0.009, bw, 0.008, 0.021, 0.003);
   soft(FRAME, 0, by + 0.073, bz + bd / 2 + 0.0005, bw * 0.24, 0.027, 0.003, 0.009);
   soft(PAPER, 0, by + 0.060, bz + bd / 2 + 0.0025, bw * 0.20, 0.004, 0.003, 0.001);
   print('book', 0, by + 0.024, bz + bd / 2 + 0.0007, bw * 0.66, 0.039);
   // Two offset stacks with visible page blocks and individually drawn jackets.
-  book(-W * 0.14, by + 0.013, -D * 0.003, W * 0.29, D * 0.39, 0.045, PEACH, 'guide', -5);
-  book(-W * 0.14, by + 0.059, -D * 0.005, W * 0.28, D * 0.37, 0.043, BLUSH, 'story', 4);
-  book(-W * 0.14, by + 0.103, -D * 0.004, W * 0.275, D * 0.375, 0.041, SAGE, 'guide', -3);
-  book(-W * 0.14, by + 0.145, -D * 0.002, W * 0.267, D * 0.37, 0.040, MINT, 'story', 3);
-  book(W * 0.16, by + 0.013, -D * 0.023, W * 0.225, D * 0.33, 0.049, ACCENT, 'story', 5);
-  book(W * 0.16, by + 0.063, -D * 0.023, W * 0.23, D * 0.35, 0.047, PEACH, 'guide', -3);
-  book(W * 0.16, by + 0.111, -D * 0.021, W * 0.22, D * 0.335, 0.043, BLUSH, 'guide', 2);
+  book(-W * 0.14, by + 0.012, -D * 0.003, W * 0.29, D * 0.39, 0.045, PEACH, 'guide', -5);
+  book(-W * 0.14, by + 0.057, -D * 0.005, W * 0.28, D * 0.37, 0.043, BLUSH, 'story', 4);
+  book(-W * 0.14, by + 0.100, -D * 0.004, W * 0.275, D * 0.375, 0.041, SAGE, 'guide', -3);
+  book(-W * 0.14, by + 0.141, -D * 0.002, W * 0.267, D * 0.37, 0.040, ACCENT, 'story', 3);
+  book(W * 0.16, by + 0.012, -D * 0.023, W * 0.225, D * 0.33, 0.049, ACCENT, 'story', 5);
+  book(W * 0.16, by + 0.061, -D * 0.023, W * 0.23, D * 0.35, 0.047, PEACH, 'guide', -3);
+  book(W * 0.16, by + 0.108, -D * 0.021, W * 0.22, D * 0.335, 0.043, BLUSH, 'guide', 2);
   // Fastened rear service cover, ventilation and a library inventory sticker.
   soft(OAK, 0, H * 0.43, back - 0.002, W * 0.64, H * 0.50, 0.008, 0.009,
     { seg: 1, res: 0.3, uv: 1.3 });
