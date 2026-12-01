@@ -120,9 +120,9 @@ export default async function make(row) {
   if (spec.habit === 'rainlily') {
     basal();
     for (const [i, base] of locations(spread ? 5 : 4, spread ? 0.23 : 0.18).entries()) {
-      const top = add(base, [0.02 * Math.sin(i), 0.64 + rng() * 0.23, 0.02]);
+      const top = add(base, [0.02 * Math.sin(i), 0.58 + rng() * 0.22, 0.02]);
       stem(base, top, 0.006);
-      flower(top, [Math.cos(turn + i) * 0.22, 0.94, 0.32], 0.145 + rng() * 0.025, { width: 0.70, lift: 0.040, curl: -0.012, stamens: 4 });
+      flower(top, [Math.cos(turn + i) * 0.22, 0.78, 0.62], 0.145 + rng() * 0.025, { width: 0.70, lift: 0.040, curl: -0.012, stamens: 4 });
     }
   } else if (spec.habit === 'amaryllis' || spec.habit === 'hippeastrum') {
     basal();
@@ -156,9 +156,9 @@ export default async function make(row) {
   } else if (spec.habit === 'colchicum') {
     basal();
     for (const [i, base] of locations(spread ? 5 : 4, 0.22).entries()) {
-      const throat = add(base, [0.02 * Math.cos(i), 0.23 + rng() * 0.10, 0.01]);
+      const throat = add(base, [0.02 * Math.cos(i), 0.12 + rng() * 0.06, 0.01]);
       stem(base, throat, 0.009);
-      flower(throat, [0.20 * Math.sin(i), 0.97, i === 0 ? 0.35 : 0.14], 0.18, { width: 0.76, lift: 0.16 + (i % 2) * 0.03, curl: 0.014, steps: 5, pollenLift: 0.08 });
+      flower(throat, [0.20 * Math.sin(i), 0.97, i === 0 ? 0.35 : 0.14], 0.18, { width: 0.76, lift: 0.20 + (i % 2) * 0.02, curl: 0.014, steps: 5, pollenLift: 0.08 });
     }
   } else if (spec.habit === 'cyclamen') {
     for (const [i, base] of locations(9, 0.105, 0.015).entries()) {
@@ -176,7 +176,7 @@ export default async function make(row) {
         const a = turn + p / 5 * TAU + i * 0.4;
         const radial = [Math.cos(a), 0, Math.sin(a)], side = [-radial[2], 0, radial[0]];
         const length = 0.32 * (0.91 + 0.09 * Math.cos(a));
-        ribbon(10, t => add(mouth, add(add(mul(radial, 0.036 * Math.sin(Math.PI * 0.84 * t) + 0.018 * t), mul(side, 0.026 * t * t)), [0, length * t - 0.018 * Math.sin(Math.PI * t), 0])), side, radial, 0.087, { steps: 6, profile: 0.48, cup: 0.008, atlas: [0.5, 0.5, 0.5, 0.5] });
+        ribbon(10, t => add(mouth, add(add(mul(radial, 0.018 * t + 0.065 * t * t), mul(side, 0.026 * t * t)), [0, length * t - 0.018 * Math.sin(Math.PI * t), 0])), side, radial, 0.087, { steps: 6, profile: 0.48, cup: 0.008, atlas: [0.5, 0.5, 0.5, 0.5] });
       }
     }
   } else if (spec.habit === 'snowflake') {

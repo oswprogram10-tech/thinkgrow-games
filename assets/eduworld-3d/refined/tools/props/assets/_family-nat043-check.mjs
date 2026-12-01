@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 const ROOT = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const RUN = ROOT + '/oc/runs/nat043';
@@ -44,7 +45,7 @@ if (mode === 'original') {
   run(process.execPath, ['ev.cjs', RUN + output, ...items], ROOT + '/refine', { ...process.env, VIEWS: '[["앞",0.55]]' });
 } else if (mode === 'audit') {
   let failed = 0;
-  const result = [];
+  const result = [], atlasHashes = new Set();
   for (const r of selected) {
     const { json, bytes, bin } = glb(REFINED + '/' + basename(r.path));
     let points = 0;
@@ -53,6 +54,16 @@ if (mode === 'original') {
     for (const p of json.meshes.flatMap(m => m.primitives)) {
       const a = json.accessors[p.attributes.POSITION], view = json.bufferViews[a.bufferView];
       points += a.count;
+      const normal = json.accessors[p.attributes.NORMAL], normalView = json.bufferViews[normal.bufferView];
+      if (normal.count !== a.count) valid = false;
+      for (let i = 0; i < normal.count * 3; i++) if (!Number.isFinite(bin.readFloatLE((normalView.byteOffset || 0) + (normal.byteOffset || 0) + i * 4))) valid = false;
+      const index = json.accessors[p.indices], indexView = json.bufferViews[index.bufferView];
+      const stride = index.componentType === 5125 ? 4 : 2;
+      for (let i = 0; i < index.count; i++) {
+        const offset = (indexView.byteOffset || 0) + (index.byteOffset || 0) + i * stride;
+        const value = stride === 4 ? bin.readUInt32LE(offset) : bin.readUInt16LE(offset);
+        if (value >= a.count) valid = false;
+      }
       for (let i = 0; i < a.count; i++) for (let k = 0; k < 3; k++) {
         const v = bin.readFloatLE((view.byteOffset || 0) + (a.byteOffset || 0) + i * (view.byteStride || 12) + k * 4);
         if (!Number.isFinite(v)) valid = false;
@@ -65,16 +76,21 @@ if (mode === 'original') {
     const textures = json.images || [];
     const dimensions = textures.map(im => {
       const v = json.bufferViews[im.bufferView], image = bin.subarray(v.byteOffset, v.byteOffset + v.byteLength);
+      atlasHashes.add(createHash('sha256').update(image).digest('hex'));
       if (im.mimeType === 'image/png') return [image.readUInt32BE(16), image.readUInt32BE(20)];
       return ['jpeg', 'jpeg'];
     });
     const opaque = json.materials.every(m => !m.alphaMode || m.alphaMode === 'OPAQUE');
+    const matte = json.materials.every(m => m.pbrMetallicRoughness.roughnessFactor === 1 && m.pbrMetallicRoughness.metallicFactor === 0);
+    const entryModule = readFileSync(TOOLS + '/props/assets/' + r.short + '.mjs', 'utf8') === "export { default } from './_family-nat043.mjs';\n";
+    const manifest = JSON.parse(readFileSync(REFINED + '/manifest/asset-' + r.short + '.json', 'utf8'));
+    const registered = manifest[r.id]?.file === basename(r.path) && manifest[r.id]?.path === r.path;
     const textureBudget = textures.length <= 4 && dimensions.every(d => d.every(n => typeof n === 'number' && n >= 128 && n <= 256));
-    const ok = valid && exact && centered && opaque && textureBudget && points <= 2500 && bytes <= 120 * 1024;
+    const ok = valid && exact && centered && opaque && matte && entryModule && registered && textureBudget && points <= 2500 && bytes <= 120 * 1024;
     if (!ok) failed++;
-    const entry = { name: r.name, points, KB: +(bytes / 1024).toFixed(2), dimensions: got.map(n => +n.toFixed(4)), textures: dimensions, exact, centered, opaque, ok };
+    const entry = { name: r.name, points, KB: +(bytes / 1024).toFixed(2), bytes, dimensions: got.map(n => +n.toFixed(4)), textures: dimensions, exact, centered, opaque, matte, entryModule, registered, ok };
     result.push(entry); console.log(JSON.stringify(entry));
   }
-  console.log(JSON.stringify({ models: result.length, failed, points: [Math.min(...result.map(x => x.points)), Math.max(...result.map(x => x.points))], KB: [Math.min(...result.map(x => x.KB)), Math.max(...result.map(x => x.KB))] }));
+  console.log(JSON.stringify({ models: result.length, failed, sharedAtlasCount: atlasHashes.size, points: [Math.min(...result.map(x => x.points)), Math.max(...result.map(x => x.points))], KB: [Math.min(...result.map(x => x.KB)), Math.max(...result.map(x => x.KB))] }));
   if (failed) process.exit(1);
 } else throw new Error('Expected original, build, render, render-original, or audit.');

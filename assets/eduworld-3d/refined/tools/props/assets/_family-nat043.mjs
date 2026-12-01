@@ -23,7 +23,7 @@ const COLORS = [
   pigment(PALETTE.sage, 3.8, .78), pigment(PALETTE.sage, 3.3, .60),
   pigment(PALETTE.lilac, 3.7, .75), pigment(PALETTE.navy, 2.7, 1.07),
   pigment(PALETTE.butter, 2.5, .98), PALETTE.ivory,
-  pigment(mix(PALETTE.butter, PALETTE.clay, .30), 2.5, 1.03),
+  pigment(mix(PALETTE.butter, PALETTE.clay, .48), 2.2, .96),
   pigment(PALETTE.butter, 1.6, 1.02), pigment(PALETTE.lilac, 4.6, .49),
   pigment(PALETTE.brass, 2.6, 1.12), mix(PALETTE.ivory, PALETTE.sage, .27),
   PALETTE.white, pigment(mix(PALETTE.lilac, PALETTE.blush, .42), 4.2, .82),
@@ -114,6 +114,7 @@ function blade(origin, a, length, width, lift, arch, tile = 1, kind = 'strap', r
     const t = j / (rows - 1);
     let breadth = Math.pow(Math.sin(Math.PI * t), kind === 'strap' ? .74 : .65);
     if (kind === 'arrow') breadth *= 1.50 - t;
+    if (kind === 'lobed') breadth *= .80 + .20 * Math.cos(t * Math.PI * 6);
     if (kind === 'petal') breadth = Math.max(.055, Math.pow(Math.sin(Math.PI * t), .40));
     for (let k = 0; k < 3; k++) {
       const s = k - 1;
@@ -155,6 +156,31 @@ function flower(center, radius, petals, tile, cup = .22, normal = [0, .9, .43], 
     I.push(a, c, d, a, d, b);
   }
   return mesh(P, U, I);
+}
+function cupFlower(center, radius, normal, turn) {
+  const [u, v, n] = frame(normal), rows = 6, count = rows * 3;
+  const profile = [.045, .65, .97, 1, .71, .14];
+  for (let petal = 0; petal < 6; petal++) {
+    const a = turn + petal * TAU / 6, radial = add(mul(u, Math.cos(a)), mul(v, Math.sin(a))), side = add(mul(u, -Math.sin(a)), mul(v, Math.cos(a)));
+    const P = [], U = [], I = [];
+    for (let face = 0; face < 2; face++) for (let j = 0; j < rows; j++) for (let k = 0; k < 3; k++) {
+      const t = j / (rows - 1), s = k - 1;
+      const reach = radius * (.07 + .93 * t), width = radius * .47 * profile[j] * s;
+      const rise = radius * (.72 * t * t + .14 * (1 - s * s) * Math.sin(t * Math.PI) - face * .025);
+      P.push(...add(center, add(add(mul(radial, reach), mul(side, width)), mul(n, rise))));
+      U.push(...uv(6, k / 2, t));
+      if (j && k) { const b = face * count + j * 3 + k, q = [b - 4, b - 1, b, b - 3]; I.push(...(face ? [q[0], q[2], q[1], q[0], q[3], q[2]] : [q[0], q[1], q[2], q[0], q[2], q[3]])); }
+    }
+    for (let j = 0; j < rows - 1; j++) for (const k of [0, 2]) {
+      const a0 = j * 3 + k, b = a0 + 3;
+      I.push(a0, b, b + count, a0, b + count, a0 + count);
+    }
+    for (const j of [0, rows - 1]) for (let k = 0; k < 2; k++) {
+      const a0 = j * 3 + k, b = a0 + 1;
+      I.push(a0, b, b + count, a0, b + count, a0 + count);
+    }
+    mesh(P, U, I);
+  }
 }
 function bell(center, length, radius, a) {
   const n = unit([Math.sin(a) * .55, -.93, Math.cos(a) * .55]), [u, v] = frame(n);
@@ -233,7 +259,7 @@ export default async function make(row) {
     clumpLeaves(wide ? 12 : 10, .065, .52, .30, 0);
     for (let i = 0; i < (wide ? 10 : 8); i++) {
       const { a, top } = stalk(i, wide ? 10 : 8, jitter(.57, .85), .25);
-      flower(top, .12, 6, 13, .11, [Math.sin(a) * .30, .92, Math.cos(a) * .30], a);
+      flower(top, .12, 6, 13, .15, [Math.sin(a) * .30, .76, .50 + Math.cos(a) * .25], a);
       bud(add(top, [0, .014, 0]), .026, 11, .46);
     }
   } else if (species === '얼레지') {
@@ -243,7 +269,7 @@ export default async function make(row) {
       for (const side of [-1, 1]) blade(root, a + side * 1.13, jitter(.32, .42), .21, .10, .08, 3, 'oval');
       const bloom = add(top, [Math.sin(a) * .09, -.07, Math.cos(a) * .09]);
       tube([top, add(top, [Math.sin(a) * .07, .025, Math.cos(a) * .07]), bloom], .008);
-      for (let k = 0; k < 6; k++) blade(bloom, k * TAU / 6 + a, .19, .118, .20, -.088, k % 2 ? 14 : 4, 'petal', 7);
+      for (let k = 0; k < 6; k++) blade(bloom, k * TAU / 6 + a, .22, .143, .23, -.105, k % 2 ? 14 : 4, 'petal', 7);
       for (let k = 0; k < 3; k++) {
         const p = add(bloom, [Math.sin(a + k * TAU / 3) * .028, -.095, Math.cos(a + k * TAU / 3) * .028]);
         tube([bloom, p], .0045, 7, 4); bud(p, .012, 10, 1.3);
@@ -258,7 +284,7 @@ export default async function make(row) {
         const t = j / flowers, b = a + j * 2.399963, r = .074 * (1 - .35 * t);
         const p = [top[0] + Math.sin(b) * r, height * (.52 + t * .43), top[2] + Math.cos(b) * r];
         tube([[top[0] * .86, p[1] - .025, top[2] * .86], p], .0043, 15, 4);
-        flower(p, .079 * (1 - .32 * t), 6, j % 3 === 0 ? 4 : 5, .1, [Math.sin(b) * .65, .7, Math.cos(b) * .65], b);
+        flower(p, .094 * (1 - .32 * t), 6, j % 3 === 0 ? 4 : 5, .16, [Math.sin(b) * .65, .7, Math.cos(b) * .65], b);
         pollen(add(p, [0, .012, 0]), .011);
       }
       bud(add(top, [0, .017, 0]), .021, 5, 1.5);
@@ -289,23 +315,28 @@ export default async function make(row) {
       }
       bud(add(top, [0, .02, 0]), .026, 14, 1.4);
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       const a = phase + i * 2.399963, y = .10 + (i % 3) * .095, base = [0, y, 0];
       const tip = [Math.sin(a) * .24, y + .09, Math.cos(a) * .24];
       tube([base, tip], .0055, 15, 4);
       for (let j = 0; j < 5; j++) {
         const t = .35 + Math.floor(j / 2) * .25, p = mix(base, tip, t);
-        blade(p, a + (j === 4 ? 0 : (j % 2 ? 1 : -1) * .82), .11, .075, .026, .016, i % 3 === 0 ? 2 : 1, 'oval', 4);
+        blade(p, a + (j === 4 ? 0 : (j % 2 ? 1 : -1) * .82), .12, .079, .026, .016, i % 3 === 0 ? 2 : 1, 'lobed', 4);
       }
     }
   } else if (species === '복수초류') {
     const n = wide ? 5 : 3;
     for (let i = 0; i < n; i++) {
-      const { a, top } = stalk(i, n, jitter(.58, .85), .22);
-      for (let k = 0; k < 5; k++) blade(add(top, [0, -.16, 0]), a + k * TAU / 5, .22, .087, -.033, .025, k % 2 ? 1 : 2, 'arrow', 4);
-      flower(top, .23, 7, 6, .42, [.10 * Math.sin(a), 1, .28], a);
-      flower(add(top, [0, .022, 0]), .14, 6, 6, .42, [.10 * Math.sin(a), 1, .28], a + .3);
-      bud(add(top, [0, .070, 0]), .050, 11, .50);
+      const { a, top } = stalk(i, n, jitter(.40, .58), .23);
+      for (let k = 0; k < 5; k++) blade(add(top, [0, -.11, 0]), a + k * TAU / 5, .20, .087, -.033, .025, k % 2 ? 1 : 2, 'lobed', 5);
+      const normal = unit([.13 * Math.sin(a), .76, .65]);
+      cupFlower(top, .28, normal, a);
+      const [u, v] = frame(normal);
+      for (let k = 0; k < 7; k++) {
+        const b = k * TAU / 7, p = add(top, add(mul(normal, .028), add(mul(u, .060 * Math.cos(b)), mul(v, .060 * Math.sin(b)))));
+        pollen(p, .018);
+      }
+      bud(add(top, mul(normal, .024)), .036, 11, .50);
     }
     clumpLeaves(4, .14, .38, .12, 1, 'arrow');
   } else if (species === '아룸' || species === '칼라') {

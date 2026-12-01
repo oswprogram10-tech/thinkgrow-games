@@ -59,11 +59,25 @@ if (mode === 'build') {
     }
     const size = high.map((v, k) => v - low[k]), target = [row.w, row.h, row.d];
     if (size.some((v, k) => Math.abs(v - target[k]) > 1e-6) || Math.abs(low[1]) > 1e-6 || Math.abs(high[0] + low[0]) > 1e-6 || Math.abs(high[2] + low[2]) > 1e-6) throw Error(`${row.short}: size/floor/centering mismatch`);
-    if (points > 2500 || data.length > 120 * 1024 || gltf.textures.length > 4) throw Error(`${row.short}: budget exceeded`);
-    if (gltf.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw Error(`${row.short}: transparent material`);
+    if (points > 2500 || data.length > 120000 || gltf.textures.length > 4) throw Error(`${row.short}: budget exceeded`);
+    if (gltf.materials.some(m => (m.alphaMode && m.alphaMode !== 'OPAQUE') || (m.pbrMetallicRoughness?.baseColorFactor?.[3] ?? 1) !== 1)) throw Error(`${row.short}: transparent material`);
+    for (const primitive of primitives) {
+      const normal = gltf.accessors[primitive.attributes.NORMAL], view = gltf.bufferViews[normal.bufferView];
+      for (let i = 0; i < normal.count; i++) {
+        const n = [0, 1, 2].map(k => bin.readFloatLE((view.byteOffset || 0) + (normal.byteOffset || 0) + i * (view.byteStride || 12) + k * 4));
+        if (n.some(v => !Number.isFinite(v)) || Math.abs(Math.hypot(...n) - 1) > 0.0001) throw Error(`${row.short}: invalid normal`);
+      }
+      const accessor = gltf.accessors[primitive.indices], iv = gltf.bufferViews[accessor.bufferView];
+      for (let i = 0; i < accessor.count; i++) {
+        const offset = (iv.byteOffset || 0) + (accessor.byteOffset || 0) + i * 2;
+        if (bin.readUInt16LE(offset) >= normal.count) throw Error(`${row.short}: invalid triangle index`);
+      }
+    }
     for (const image of gltf.images) {
       const v = gltf.bufferViews[image.bufferView];
-      textureHashes.add(crypto.createHash('sha256').update(bin.subarray(v.byteOffset, v.byteOffset + v.byteLength)).digest('hex'));
+      const png = bin.subarray(v.byteOffset, v.byteOffset + v.byteLength);
+      if (image.mimeType !== 'image/png' || ![128, 256].includes(png.readUInt32BE(16)) || ![128, 256].includes(png.readUInt32BE(20))) throw Error(`${row.short}: texture dimensions`);
+      textureHashes.add(crypto.createHash('sha256').update(png).digest('hex'));
     }
     const source = fs.readFileSync(path.join(HERE, row.short + '.mjs'), 'utf8');
     if (source !== "export { default } from './_family-nat042.mjs';\n") throw Error(`${row.short}: unexpected entry module`);
