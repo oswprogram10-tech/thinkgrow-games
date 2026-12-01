@@ -6,16 +6,16 @@ import { TAU, add, mul, mix, random, leaf, stem, bud, flower, fit } from './_fam
 const tint = (key, factors) => PALETTE[key].map((v, k) => Math.min(255, v * factors[k]));
 const rgba = color => [...color.map(v => v / 255), 1];
 const SPECIES = [
-  { key: 'sedum-acre', label: '땅채송화', kind: 'sedum', green: [0.47, 0.76, 0.31], flower: tint('butter', [1.04, 0.94, 0.34]), shape: 'triangle', flesh: 0.24, leaves: 9, length: 0.13, width: 0.071, blooms: 3, radius: 0.066, crown: 0.68, petals: 5, layout: 0 },
-  { key: 'sedum-album', label: '흰세덤', kind: 'sedum', green: [0.42, 0.69, 0.34], flower: PALETTE.white, shape: 'bead', flesh: 0.37, leaves: 9, length: 0.12, width: 0.065, blooms: 3, radius: 0.058, crown: 0.73, petals: 5, layout: 1, redStem: true },
-  { key: 'sedum-sarmentosum', label: '돌나물', kind: 'whorls', green: [0.56, 0.84, 0.26], flower: tint('butter', [1.05, 1.00, 0.34]), shape: 'lance', flesh: 0.19, leaves: 9, length: 0.235, width: 0.062, blooms: 3, radius: 0.071, crown: 0.67, petals: 5, layout: 2 },
-  { key: 'phedimus-spurius', label: '바위기린초', kind: 'stonecrop', green: [0.42, 0.70, 0.35], flower: tint('blush', [1.00, 0.55, 0.82]), shape: 'spoon', flesh: 0.16, leaves: 7, length: 0.19, width: 0.125, blooms: 3, radius: 0.076, crown: 0.73, petals: 5, layout: 3, redStem: true },
-  { key: 'delosperma-cooperi', label: '송엽국', kind: 'ice', green: [0.37, 0.71, 0.32], flower: tint('lilac', [0.99, 0.39, 0.88]), shape: 'lance', flesh: 0.35, leaves: 12, length: 0.255, width: 0.040, blooms: 1, radius: 0.152, crown: 0.64, petals: 14, layout: 4 },
-  { key: 'delosperma-nubigenum', label: '노랑송엽국', kind: 'ice', green: [0.51, 0.78, 0.29], flower: tint('butter', [1.05, 0.99, 0.28]), shape: 'bead', flesh: 0.28, leaves: 11, length: 0.17, width: 0.062, blooms: 1, radius: 0.143, crown: 0.61, petals: 12, layout: 5 },
-  { key: 'aurinia-saxatilis', label: '바위알리섬', kind: 'corymb', green: [0.48, 0.69, 0.32], flower: tint('butter', [1.05, 0.91, 0.29]), shape: 'spoon', flesh: 0.065, leaves: 7, length: 0.23, width: 0.084, blooms: 4, radius: 0.065, crown: 0.76, petals: 4, layout: 6 },
-  { key: 'alyssum-montanum', label: '산알리섬', kind: 'cushion', green: [0.48, 0.75, 0.29], flower: tint('butter', [1.03, 0.99, 0.40]), shape: 'lance', flesh: 0.075, leaves: 9, length: 0.17, width: 0.053, blooms: 3, radius: 0.058, crown: 0.64, petals: 4, layout: 7 },
-  { key: 'arabis-caucasica', label: '아라비스', kind: 'rosette', green: [0.40, 0.70, 0.33], flower: PALETTE.white, shape: 'spoon', flesh: 0.09, leaves: 8, length: 0.22, width: 0.105, blooms: 3, radius: 0.10, crown: 0.73, petals: 4, layout: 8 },
-  { key: 'aubrieta-deltoidea', label: '아우브리에타', kind: 'cushion', green: [0.36, 0.67, 0.31], flower: tint('lilac', [0.77, 0.49, 0.96]), shape: 'triangle', flesh: 0.075, leaves: 8, length: 0.16, width: 0.078, blooms: 4, radius: 0.092, crown: 0.64, petals: 4, layout: 9 }
+  { key: 'sedum-acre', label: '땅채송화', kind: 'sedum', green: [0.47, 0.76, 0.31], flower: tint('butter', [1.04, 0.93, 0.27]), shape: 'triangle', flesh: 0.24, leaves: 9, length: 0.22, width: 0.105, blooms: 3, radius: 0.103, crown: 0.68, petals: 5, layout: 0 },
+  { key: 'sedum-album', label: '흰세덤', kind: 'sedum', green: [0.42, 0.69, 0.34], flower: PALETTE.white, shape: 'bead', flesh: 0.37, leaves: 9, length: 0.20, width: 0.090, blooms: 3, radius: 0.089, crown: 0.73, petals: 5, layout: 1, redStem: true },
+  { key: 'sedum-sarmentosum', label: '돌나물', kind: 'whorls', green: [0.56, 0.84, 0.26], flower: tint('butter', [1.04, 0.96, 0.27]), shape: 'lance', flesh: 0.19, leaves: 9, length: 0.27, width: 0.085, blooms: 3, radius: 0.098, crown: 0.67, petals: 5, layout: 2 },
+  { key: 'phedimus-spurius', label: '바위기린초', kind: 'stonecrop', green: [0.42, 0.70, 0.35], flower: tint('blush', [1.00, 0.55, 0.82]), shape: 'spoon', flesh: 0.16, leaves: 7, length: 0.23, width: 0.140, blooms: 3, radius: 0.109, crown: 0.73, petals: 5, layout: 3, redStem: true },
+  { key: 'delosperma-cooperi', label: '송엽국', kind: 'ice', green: [0.37, 0.71, 0.32], flower: tint('lilac', [0.99, 0.39, 0.88]), shape: 'lance', flesh: 0.35, leaves: 12, length: 0.29, width: 0.064, blooms: 1, radius: 0.165, crown: 0.64, petals: 14, layout: 4 },
+  { key: 'delosperma-nubigenum', label: '노랑송엽국', kind: 'ice', green: [0.51, 0.78, 0.29], flower: tint('butter', [1.05, 0.95, 0.22]), shape: 'bead', flesh: 0.28, leaves: 11, length: 0.23, width: 0.089, blooms: 1, radius: 0.156, crown: 0.61, petals: 12, layout: 5 },
+  { key: 'aurinia-saxatilis', label: '바위알리섬', kind: 'corymb', green: [0.48, 0.69, 0.32], flower: tint('butter', [1.05, 0.87, 0.24]), shape: 'spoon', flesh: 0.065, leaves: 7, length: 0.23, width: 0.084, blooms: 4, radius: 0.088, crown: 0.76, petals: 4, layout: 6 },
+  { key: 'alyssum-montanum', label: '산알리섬', kind: 'cushion', green: [0.48, 0.75, 0.29], flower: tint('butter', [1.04, 0.94, 0.26]), shape: 'lance', flesh: 0.075, leaves: 9, length: 0.22, width: 0.074, blooms: 3, radius: 0.082, crown: 0.64, petals: 4, layout: 7 },
+  { key: 'arabis-caucasica', label: '아라비스', kind: 'rosette', green: [0.40, 0.70, 0.33], flower: PALETTE.white, shape: 'spoon', flesh: 0.09, leaves: 8, length: 0.24, width: 0.120, blooms: 3, radius: 0.115, crown: 0.73, petals: 4, layout: 8 },
+  { key: 'aubrieta-deltoidea', label: '아우브리에타', kind: 'cushion', green: [0.36, 0.67, 0.31], flower: tint('lilac', [0.77, 0.49, 0.96]), shape: 'triangle', flesh: 0.075, leaves: 8, length: 0.23, width: 0.098, blooms: 4, radius: 0.108, crown: 0.64, petals: 4, layout: 9 }
 ];
 
 // Identical opaque 128 px maps in every member of the family.
@@ -30,8 +30,8 @@ function maps() {
     }, { png: true }),
     texture(128, (u, v) => {
       const x = u - 0.5, y = v - 0.5, r = Math.hypot(x, y), a = Math.atan2(y, x);
-      const veins = Math.pow(Math.max(0, Math.cos(a * 42 + r * 3)), 12) * 8;
-      const shade = 241 + Math.min(1, r * 2) * 12 - veins - Math.exp(-r * 11) * 15;
+      const veins = Math.pow(Math.max(0, Math.cos(a * 42 + r * 3)), 12) * 3;
+      const shade = 251 + Math.min(1, r * 2) * 4 - veins - Math.exp(-r * 11) * 5;
       return [shade, shade, shade];
     }, { png: true }),
     texture(128, (u, v) => {
@@ -63,9 +63,9 @@ export default async function make(row) {
   // Species have different colony axes, offsets, and flower/leaf arrangements.
   const centers = Array.from({ length: count }, (_, i) => {
     const a = phase + i * 2.399963 + spec.layout * 0.21;
-    const r = i === 0 ? 0.035 : 0.23 + rng() * 0.075;
+    const r = i === 0 ? 0.035 : 0.18 + rng() * 0.055;
     const tail = spread && i >= count - 2;
-    return [Math.cos(a) * W * r + (tail ? W * 0.10 : 0), 0, Math.sin(a) * D * r + (tail ? D * (i % 2 ? 0.10 : -0.06) : 0)];
+    return [Math.cos(a) * W * r + (tail ? W * 0.055 : 0), 0, Math.sin(a) * D * r + (tail ? D * (i % 2 ? 0.07 : -0.04) : 0)];
   });
   for (const [i, c] of centers.entries()) {
     const root = add(c, [0, H * 0.025, 0]);
@@ -78,10 +78,10 @@ export default async function make(row) {
       const level = whorls ? Math.floor(j / 3) / 3 : j / spec.leaves;
       const angle = whorls ? phase + (j % 3) * TAU / 3 + Math.floor(j / 3) * 0.82 : phase + i * 0.81 + j * 2.399963 + rng() * 0.25;
       const basal = spec.kind === 'rosette' || spec.kind === 'cushion';
-      const base = mix(root, crown, basal ? 0.10 + (j % 3) * 0.12 : 0.14 + level * 0.75);
+      const base = mix(root, crown, basal ? 0.10 + (j % 3) * 0.26 : 0.14 + level * 0.75);
       const reach = S * spec.length * (0.82 + rng() * 0.35);
-      const rise = H * (spec.kind === 'ice' ? 0.14 + rng() * 0.24 : basal ? 0.07 + rng() * 0.14 : 0.05 + rng() * 0.12);
-      leaf(j % 4 === 0 ? 1 : 0, base, angle, reach, rise, S * spec.width * (0.82 + rng() * 0.30), { shape: spec.shape, flesh: spec.flesh, arch: H * (basal ? 0.08 : 0.045) });
+      const rise = H * (spec.kind === 'ice' ? 0.17 + rng() * 0.27 : basal ? 0.12 + rng() * 0.24 : 0.10 + rng() * 0.22);
+      leaf(j % 4 === 0 ? 1 : 0, base, angle, reach, rise, S * spec.width * (0.82 + rng() * 0.30), { shape: spec.shape, flesh: spec.flesh, arch: H * (basal ? 0.12 : 0.065) });
     }
     const top = add(crown, [Math.cos(a) * S * 0.025, H * (spec.crown - 0.33) * (0.80 + rng() * 0.30), Math.sin(a) * S * 0.025]);
     stem(2, [crown, mix(crown, top, 0.6), top], S * 0.006, S * 0.004);

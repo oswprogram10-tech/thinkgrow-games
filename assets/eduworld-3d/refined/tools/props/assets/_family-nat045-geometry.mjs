@@ -107,12 +107,12 @@ export function bud(material, center, radius, height = radius, normal = [0, 1, 0
 
 // A scalloped outline, not a flower painted on a disc. Both sides retain the species colour.
 export function flower(material, center, normal, radius, petals, { star = false, daisy = false, phase = 0, cup = 0.10 } = {}) {
-  const [u, v, n] = frame(normal), rim = petals * 4, P = [...add(center, mul(n, radius * 0.055))], U = [0.5, 0.5], I = [];
-  for (let ring = 0; ring < 3; ring++) for (let k = 0; k < rim; k++) {
-    const p = k % 4, angle = phase + k / rim * TAU;
-    const edge = p === 0 ? (daisy ? 0.17 : star ? 0.27 : 0.22) : p === 2 ? 1 : star ? 0.72 : daisy ? 0.87 : 0.88;
-    const r = radius * edge * (ring === 0 ? 0.54 : 1);
-    const lift = radius * (ring === 0 ? 0.09 : cup * edge - (ring === 2 ? 0.055 : 0));
+  const [u, v, n] = frame(normal), rim = petals * 6, P = [...add(center, mul(n, radius * 0.055))], U = [0.5, 0.5], I = [];
+  const outline = daisy ? [0.17, 0.80, 0.98, 1, 0.98, 0.80] : star ? [0.25, 0.55, 0.83, 1, 0.83, 0.55] : [0.22, 0.65, 0.96, 1, 0.96, 0.65];
+  for (let ring = 0; ring < 2; ring++) for (let k = 0; k < rim; k++) {
+    const angle = phase + k / rim * TAU, edge = outline[k % 6];
+    const r = radius * edge;
+    const lift = radius * (cup * edge * edge - (ring === 1 ? 0.055 : 0));
     P.push(...add(center, add(add(mul(u, Math.cos(angle) * r), mul(v, Math.sin(angle) * r)), mul(n, lift))));
     U.push(0.5 + Math.cos(angle) * r / radius * 0.47, 0.5 + Math.sin(angle) * r / radius * 0.47);
   }
@@ -121,10 +121,18 @@ export function flower(material, center, normal, radius, petals, { star = false,
   for (let k = 0; k < rim; k++) {
     const a = 1 + k, b = 1 + (k + 1) % rim;
     I.push(0, a, b, a, a + rim, b, b, a + rim, b + rim);
-    I.push(a + rim, a + rim * 2, b + rim, b + rim, a + rim * 2, b + rim * 2);
-    I.push(bottom, b + rim * 2, a + rim * 2);
+    I.push(bottom, b + rim, a + rim);
   }
-  return mesh(material, P, I, U);
+  const part = mesh(material, P, I, U);
+  // Thin rim triangles must not pull the upper petal normals sideways and turn white flowers grey.
+  part.normals.splice(0, 3, ...n);
+  for (let ring = 0; ring < 2; ring++) for (let k = 0; k < rim; k++) {
+    const angle = phase + k / rim * TAU, radial = add(mul(u, Math.cos(angle)), mul(v, Math.sin(angle)));
+    const smooth = unit(add(mul(n, ring === 0 ? 1 : -1), mul(radial, -cup * outline[k % 6] * 1.4)));
+    part.normals.splice((1 + ring * rim + k) * 3, 3, ...smooth);
+  }
+  part.normals.splice(bottom * 3, 3, ...mul(n, -1));
+  return part;
 }
 
 export function fit(row, start) {

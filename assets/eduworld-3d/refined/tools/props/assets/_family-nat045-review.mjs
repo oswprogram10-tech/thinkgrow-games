@@ -18,15 +18,17 @@ if (command === 'build') {
   for (const row of rows) execFileSync(process.execPath, ['build.mjs', '--asset', row.id], { cwd: tools, stdio: 'inherit' });
 } else if (command === 'render') {
   const extra = process.argv.includes('--extra');
+  const spread = process.argv.includes('--spread'), back = process.argv.includes('--back');
   const keys = extra ? ['sedum-sarmentosum', 'delosperma-nubigenum', 'alyssum-montanum', 'arabis-caucasica'] : ['sedum-acre', 'sedum-album', 'phedimus-spurius', 'delosperma-cooperi', 'aurinia-saxatilis', 'aubrieta-deltoidea'];
   const items = [];
   for (const key of keys) {
-    const row = rows.find(row => row.short.includes(key));
+    const row = rows.find(row => row.short.includes(key) && (!spread || row.short.includes('-002-')));
     const label = row.name.split(' · ')[0], distance = Math.max(row.w, row.d) * 2.0;
     items.push(`${label} 원본@${distance}@${row.h * 0.5}=${scratch}/refine/orig-bld/${row.short}.glb`);
     items.push(`${label} 개선@${distance}@${row.h * 0.5}=${refined}/${basename(row.path)}`);
   }
-  execFileSync(process.execPath, ['ev.cjs', `${run}/${extra ? 'cmp-extra' : 'cmp'}.png`, ...items], { cwd: `${scratch}/refine`, env: { ...process.env, VIEWS: JSON.stringify([['앞', 0.55]]) }, stdio: 'inherit' });
+  const stem = `${extra ? 'cmp-extra' : 'cmp'}${spread ? '-spread' : ''}${back ? '-back' : ''}`;
+  execFileSync(process.execPath, ['ev.cjs', `${run}/${stem}.png`, ...items], { cwd: `${scratch}/refine`, env: { ...process.env, VIEWS: JSON.stringify(back ? [['뒤', Math.PI + 0.7]] : [['앞', 0.55]]) }, stdio: 'inherit' });
 } else if (command === 'verify') {
   const results = [], textureHashes = new Set();
   const { createHash } = await import('node:crypto');

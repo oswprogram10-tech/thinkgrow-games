@@ -126,7 +126,7 @@ export function flower(material, c, radius, normal = [0, 1, 0], { kind = 'round'
   const vertices = [add(c, mul(n, radius * .14))], uv = [.5, .5], indices = [];
   for (let p = 0; p < petals; p++) for (let j = 0; j < samples; j++) {
     const t = j / samples, angle = phase + TAU * (p + t) / petals;
-    let r = .28 + .72 * Math.sin(t * Math.PI) ** (kind === 'star' ? 3.5 : .48);
+    let r = kind === 'star' ? .38 + .62 * Math.sin(t * Math.PI) ** 1.3 : .28 + .72 * Math.sin(t * Math.PI) ** .48;
     if (kind === 'notch' && j === samples / 2) r *= .89;
     if (kind === 'fringe' && j > 1 && j < samples - 1) r *= j % 2 ? .89 : 1;
     if (kind === 'iberis') r *= p < 2 ? 1.15 : .77;
@@ -138,7 +138,14 @@ export function flower(material, c, radius, normal = [0, 1, 0], { kind = 'round'
   const count = samples * petals, back = vertices.length;
   vertices.push(add(c, mul(n, -radius * .10))); uv.push(.5, .5);
   for (let i = 0; i < count; i++) indices.push(0, 1 + i, 1 + (i + 1) % count, back, 1 + (i + 1) % count, 1 + i);
-  return mesh(material, vertices, indices, uv);
+  const part = mesh(material, vertices, indices, uv);
+  // Delicate corollas share the silhouette vertices with their closed reverse.
+  // Bias their normals to the petal face so the rim keeps its flower pigment.
+  for (let i = 0; i < back; i++) {
+    const q = part.normals.slice(i * 3, i * 3 + 3), soft = unit(add(mul(q, .22), mul(n, .88)));
+    for (let k = 0; k < 3; k++) part.normals[i * 3 + k] = soft[k];
+  }
+  return part;
 }
 
 export function fit(parts, row) {
