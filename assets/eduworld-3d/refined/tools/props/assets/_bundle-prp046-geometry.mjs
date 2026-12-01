@@ -7,17 +7,27 @@ const cyl = (m, x, y, z, r, length, axis = 'y', seg = 10) =>
   cylinder(m, x, y, z, r, length, { axis, seg, res: 1 });
 const bookColors = [M.teal, M.blush, M.butter, M.sky, M.lilac, M.clay];
 
+function upright(x, H, t, D, outer, offset) {
+  const p = soft(M.wood, x, H / 2, 0, t, H, D, outer ? .008 : .006, { seg: outer ? 2 : 1, res: .5 });
+  // Grain follows the length of real upright boards, on both side and end faces.
+  for (let i = 0; i < p.positions.length / 3; i++) {
+    p.uvs[i * 2] = p.positions[i * 3 + 1] / .75;
+    p.uvs[i * 2 + 1] = offset + (Math.abs(p.normals[i * 3]) > .5 ? p.positions[i * 3 + 2] : p.positions[i * 3]) / .75;
+  }
+  return p;
+}
+
 function book(x, base, z, w, h, d, color, lean = 0) {
   const start = allParts().length, m = bookColors[color % 6];
   soft(m, x, base + h / 2, z, w, h, d, .003);
-  box(M.paper, x, base + h / 2, z - .004, w - .006, h - .012, d - .014);
   print(A.spines[color % 6], x, base + h / 2, z + d / 2 + .0005, w * .87, h * .96);
-  print(A.pages, x, base + h / 2, z - d / 2 + .002, w - .007, h - .014, '-z');
-  if (lean) for (const p of allParts().slice(start)) transform(p, { rotZ: lean, about: [x, base, z] });
+  print(A.pages, x, base + h / 2, z - d / 2 - .0005, w - .007, h - .014, '-z');
+  print(A.pages, x, base + h + .0003, z - .004, w - .007, d - .014, 'up');
+  if (lean) for (const p of allParts().slice(start)) transform(p, { rotZ: lean, about: [x - Math.sign(lean) * w / 2, base, z] });
 }
 function books(cx, floor, cw, D, seed, count = 3) {
   const bw = Math.min(.047, cw * .16), total = count * (bw + .007), start = cx - total / 2 + bw / 2;
-  for (let j = 0; j < count; j++) book(start + j * (bw + .007), floor, .014, bw, .24 + ((seed + j * 2) % 5) * .024, Math.min(.245, D - .1), seed + j);
+  for (let j = 0; j < count; j++) book(start + j * (bw + .007), floor, .014 + (j % 2) * .008, bw, .24 + ((seed + j * 2) % 5) * .024, Math.min(.245, D - .1), seed + j, j === count - 1 && seed % 2 ? -2 : 0);
   const end = start + (count - 1) * (bw + .007) + bw / 2 + .012;
   soft(M.accent, end, floor + .08, .01, .012, .16, .2, .004);
   box(M.accent, end - .021, floor + .003, .01, .055, .006, .2);
@@ -46,7 +56,7 @@ function plant(cx, floor, z = 0) {
   cyl(M.leaf, cx, floor + .145, z, .006, .1, 'y', 6);
   for (let i = 0; i < 4; i++) {
     const angle = i * Math.PI / 2, y = floor + .16 + (i % 2) * .038;
-    const p = soft(M.leaf, cx + Math.sin(angle) * .035, y, z + Math.cos(angle) * .035, .035, .07, .016, .008);
+    const p = soft(M.leaf, cx + Math.sin(angle) * .035, y, z + Math.cos(angle) * .035, .05, .075, .018, .009);
     transform(p, { rotY: i * 90, rotZ: i % 2 ? -30 : 30, about: [cx, y, z] });
   }
 }
@@ -54,16 +64,16 @@ function plant(cx, floor, z = 0) {
 export function bookshelf({ w: W, d: D, h: H }, variant) {
   const columns = [3, 4, 5][variant - 1], t = .045, pitch = W / columns;
   // The full-height oak dividers and all four birch boards retain the original open grid.
-  for (const sign of [-1, 1]) soft(M.wood, sign * (W / 2 - t / 2), H / 2, 0, t, H, D, .008, { seg: 2, res: .5 });
-  for (let i = 1; i < columns; i++) soft(M.wood, -W / 2 + i * pitch, H / 2, 0, t, H, D - .008, .006, { res: .5 });
+  for (const sign of [-1, 1]) upright(sign * (W / 2 - t / 2 - .0008), H, t - .0016, D - .002, true, sign * .21);
+  for (let i = 1; i < columns; i++) upright(-W / 2 + i * pitch, H, t, D - .008, false, i * .23);
   const floors = [];
   for (let j = 0; j < 4; j++) {
     const cy = t / 2 + j * (H - t) / 3;
-    soft(M.edge, 0, cy, 0, W, t, D, .008, { seg: j === 3 ? 2 : 1, res: .5 });
+    soft(M.edge, 0, cy, 0, W, t, j === 3 ? D : D - .004, .008, { seg: j === 3 ? 2 : 1, res: .5 });
     if (j < 3) floors.push(cy + t / 2);
     if (j < 3) for (const sign of [-1, 1]) {
       // Recessed colour strips and small fasteners live inside the original depth envelope.
-      box(M.accent, 0, cy - .009, sign * (D / 2 - .0015), W - .04, .011, .002);
+      box(M.accent, 0, cy - .016, sign * (D / 2 - .0015), W - .04, .008, .002);
       const labelX = -W / 2 + pitch * (.5 + (j % columns));
       print(A.labels[j], labelX, cy + .003, sign * (D / 2 - .0002), Math.min(.17, pitch - .055), .029, sign > 0 ? '+z' : '-z');
       for (const sx of [-1, 1]) screw(sx * (W / 2 - .0225), cy, sign * (D / 2 - .0001), sign > 0 ? '+z' : '-z');
@@ -81,7 +91,7 @@ export function bookshelf({ w: W, d: D, h: H }, variant) {
   if (columns > 4) flatBooks(cell(2), floors[1], D, variant);
   for (const sign of [-1, 1]) {
     // Flush side medallions, visible from either side of the room divider.
-    print(A.library, sign * (W / 2 - .0001), H * .43, 0, D * .62, .15, sign > 0 ? '+x' : '-x');
+    print(A.library, sign * (W / 2 - .0012), H * .43, 0, D * .62, .15, sign > 0 ? '+x' : '-x');
     for (const z of [-1, 1]) box(M.rubber, sign * (W / 2 - .028), .004, z * (D / 2 - .035), .045, .008, .05);
   }
 }
@@ -112,6 +122,7 @@ function projector(cx, floor, D) {
   cyl(M.navy, cx + .096, floor + .079, front + .007, .039, .02, 'z', 12);
   cyl(M.steel, cx + .096, floor + .079, front + .019, .032, .009, 'z', 12);
   cyl(M.navy, cx + .096, floor + .079, front + .024, .025, .005, 'z', 12);
+  print(A.lens, cx + .096, floor + .079, front + .0267, .034, .034);
   print(A.vents, cx - .064, floor + .07, front + .0007, .145, .045);
   print(A.ports, cx, floor + .069, z - d / 2 - .0005, .147, .075, '-z');
   print(A.projector, cx - .025, floor + .1305, z, .19, .075, 'up');
@@ -121,6 +132,8 @@ function equipmentCase(cx, floor, z = -.005, w = .23) {
   soft(M.fabric, cx, floor + .055, z, w, .11, .195, .014);
   soft(M.accent, cx, floor + .112, z, w + .004, .018, .199, .007);
   print(A.case, cx, floor + .058, z + .098, w - .014, .083);
+  print(A.case, cx, floor + .058, z - .098, w - .014, .083, '-z');
+  for (const sign of [-1, 1]) print(A.latch, cx + sign * w * .32, floor + .095, z + .0982, .013, .031);
   soft(M.navy, cx, floor + .076, z + .102, .064, .016, .008, .005);
 }
 
@@ -169,8 +182,14 @@ export function cart({ w: W, d: D, h: H }, variant) {
   print(A.remote, remoteX, floors[levels - 1] + .0185, remoteZ, .039, .106, 'up');
   soft(M.ivory, cx - .12, floors[levels - 1] + .016, -.03, .25, .032, .055, .009);
   print(A.power, cx - .12, floors[levels - 1] + .0325, -.03, .235, .047, 'up');
+  // A clipped school AV checklist hangs from the rear edge of the existing upper tray.
+  const cardZ = -.19 * sz, cardY = H - .236;
+  box(M.paper, cx - .09, cardY, cardZ, .16, .13, .003);
+  print(A.notes, cx - .09, cardY, cardZ - .0017, .157, .126, '-z');
+  print(A.notes, cx - .09, cardY, cardZ + .0017, .157, .126);
+  soft(M.steel, cx - .09, H - .168, cardZ, .045, .024, .013, .004);
   // A coiled lead and strap attach to the rear upright instead of floating behind the trolley.
   cableLoop(.28 * sx, H - .34, -.205 * sz, .069);
-  soft(M.accent, .28 * sx, H - .34, -.205 * sz, .025, .022, .015, .005);
+  soft(M.accent, .34 * sx, H - .34, -.205 * sz, .025, .022, .03, .005);
   soft(M.steel, .34 * sx, H - .34, -.199 * sz, .024, .021, .03, .004);
 }

@@ -13,7 +13,7 @@ export const A = {
   basket: [352, 32, 160, 96], cart: [352, 128, 160, 64],
   library: [192, 192, 160, 96], vents: [0, 192, 192, 64],
   projector: [0, 256, 192, 96], remote: [352, 192, 64, 128],
-  ports: [416, 192, 96, 96], power: [192, 288, 128, 64],
+  ports: [416, 192, 96, 96], power: [192, 288, 128, 64], lens: [416, 288, 64, 64], latch: [480, 288, 32, 64],
   notes: [0, 352, 192, 160], case: [192, 352, 160, 96],
   mat: [352, 352, 160, 160], controls: [192, 448, 160, 64],
 };
@@ -56,6 +56,8 @@ function atlas() {
   for (let x = 438; x < 488; x += 8) s += rect(x, 262, 2, 8, P.steel);
   s += rect(192, 288, 128, 64, P.ivory, 6) + text(256, 309, '전원', 17);
   for (const x of [216, 253, 290]) s += `<circle cx="${x}" cy="331" r="13" fill="${hex(P.sand)}"/><path d="M${x - 4} 327v8m8-8v8" stroke="${hex(P.charcoal)}" stroke-width="3"/>`;
+  s += rect(416, 288, 64, 64, P.navy) + `<circle cx="448" cy="320" r="28" fill="${hex(P.teal)}"/><circle cx="448" cy="320" r="22" fill="${hex(P.sky)}"/><circle cx="452" cy="323" r="14" fill="${hex(P.navy)}"/><path d="M432 319l19-17m-17 28l25-23" stroke="${hex(P.ivory)}" stroke-width="4" stroke-linecap="round"/>`;
+  s += rect(480, 288, 32, 64, P.sand) + rect(488, 293, 16, 53, P.steel, 4) + rect(491, 312, 10, 23, P.navy, 2) + rect(493, 316, 6, 12, P.steel, 1);
   s += rect(0, 352, 192, 160, P.ivory) + rect(9, 360, 174, 5, P.teal) + text(96, 390, '영상 수업 준비', 24);
   ['1  케이블 확인', '2  함께 보기', '3  전원 끄기'].forEach((line, i) => { s += text(96, 425 + i * 31, line, 20); });
   s += rect(192, 352, 160, 96, P.sky, 8) + rect(211, 370, 122, 56, P.ivory, 5) + text(272, 406, '영상 자료', 27);

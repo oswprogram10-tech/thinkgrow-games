@@ -2,6 +2,8 @@
 import { readFileSync, statSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const run = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp039';
 const refined = fileURLToPath(new URL('../../../', import.meta.url));
@@ -62,15 +64,33 @@ if (process.argv.includes('--parts')) {
   }
 } else {
   let failed = false;
+  let firstTextureHashes;
+  let textureSizes;
   for (const row of rows) {
-    const { json, kb, points, min, max } = inspect(`${refined}/${basename(row.path)}`);
+    const { json, bytes, kb, points, min, max } = inspect(`${refined}/${basename(row.path)}`);
     const dims = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     const exact = dims.every((v, i) => Math.abs(v - [row.w, row.d, row.h][i]) < 1e-6)
       && Math.abs(min[1]) < 1e-6 && Math.abs(min[0] + max[0]) < 1e-6 && Math.abs(min[2] + max[2]) < 1e-6;
     const textures = json.textures?.length ?? 0;
-    const okay = exact && points <= 6000 && kb <= 300 && textures <= 6;
+    const binary = 28 + bytes.readUInt32LE(12);
+    const images = (json.images || []).map(image => {
+      const view = json.bufferViews[image.bufferView];
+      return bytes.subarray(binary + view.byteOffset, binary + view.byteOffset + view.byteLength);
+    });
+    const hashes = images.map(image => createHash('sha256').update(image).digest('hex'));
+    const sizes = await Promise.all(images.map(async image => {
+      const { width, height } = await sharp(image).metadata();
+      return [width, height];
+    }));
+    firstTextureHashes ??= hashes;
+    textureSizes ??= sizes;
+    const shared = hashes.length === firstTextureHashes.length && hashes.every((hash, i) => hash === firstTextureHashes[i]);
+    const opaque = json.materials.every(m => !m.alphaMode || m.alphaMode === 'OPAQUE');
+    const smallTextures = sizes.every(([w, h]) => w <= 512 && h <= 512);
+    const okay = exact && points <= 6000 && kb <= 300 && textures <= 6 && shared && opaque && smallTextures;
     failed ||= !okay;
     console.log(`${okay ? 'PASS' : 'FAIL'} ${row.name} | ${kb.toFixed(1)} KB | ${points} points | ${textures} textures | ${dims.map(v => v.toFixed(4)).join(' x ')} (catalog ${row.w} x ${row.d} x ${row.h}), floor at ${min[1].toFixed(4)} | centred=${exact}`);
   }
+  console.log(`Shared texture bytes verified across all six GLBs: ${textureSizes.map(([w, h]) => `${w}x${h}`).join(', ')}; all materials opaque.`);
   if (failed) process.exitCode = 1;
 }
