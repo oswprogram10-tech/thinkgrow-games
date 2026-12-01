@@ -32,7 +32,33 @@ export function inspect(file, components = false) {
         min[k] = Math.min(min[k], v); max[k] = Math.max(max[k], v);
         summary.min[k] = Math.min(summary.min[k], v); summary.max[k] = Math.max(summary.max[k], v);
       }
-      if (components) meshes.push({ name: mesh.name || node.name || meshIndex, mat: gltf.materials?.[p.material]?.name, min: min.map(v => +v.toFixed(3)), max: max.map(v => +v.toFixed(3)), points: a.count });
+      if (components) {
+        const parent = Array.from({ length: a.count }, (_, i) => i), byPosition = new Map();
+        const root = i => parent[i] === i ? i : (parent[i] = root(parent[i]));
+        const join = (i, j) => { parent[root(i)] = root(j); };
+        for (let i = 0; i < a.count; i++) {
+          const key = [0, 1, 2].map(k => bytes.readFloatLE(offset + i * stride + k * 4).toFixed(5)).join(',');
+          if (byPosition.has(key)) join(i, byPosition.get(key)); else byPosition.set(key, i);
+        }
+        const ia = gltf.accessors[p.indices], iv = gltf.bufferViews[ia.bufferView];
+        const io = binStart + (iv.byteOffset || 0) + (ia.byteOffset || 0), is = ia.componentType === 5125 ? 4 : 2;
+        const ix = i => is === 4 ? bytes.readUInt32LE(io + i * is) : bytes.readUInt16LE(io + i * is);
+        for (let i = 0; i < ia.count; i += 3) { join(ix(i), ix(i + 1)); join(ix(i), ix(i + 2)); }
+        const groups = new Map();
+        for (let i = 0; i < a.count; i++) {
+          const key = root(i);
+          if (!groups.has(key)) groups.set(key, { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity], points: 0 });
+          const g = groups.get(key); g.points++;
+          for (let k = 0; k < 3; k++) { const v = bytes.readFloatLE(offset + i * stride + k * 4); g.min[k] = Math.min(g.min[k], v); g.max[k] = Math.max(g.max[k], v); }
+        }
+        const blocks = [];
+        if (meshIndex === 0 && p === mesh.primitives[0]) for (let start = 0; start < 144; start += 36) {
+          const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+          for (let i = start; i < start + 36; i++) for (let k = 0; k < 3; k++) { const v = bytes.readFloatLE(offset + i * stride + k * 4); mn[k] = Math.min(mn[k], v); mx[k] = Math.max(mx[k], v); }
+          blocks.push({ min: mn.map(v => +v.toFixed(3)), max: mx.map(v => +v.toFixed(3)) });
+        }
+        meshes.push({ name: mesh.name || node.name || meshIndex, mat: gltf.materials?.[p.material]?.name, min: min.map(v => +v.toFixed(3)), max: max.map(v => +v.toFixed(3)), points: a.count, blocks, pieces: [...groups.values()].map(g => ({ min: g.min.map(v => +v.toFixed(3)), max: g.max.map(v => +v.toFixed(3)), points: g.points })) });
+      }
     }
   }
   summary.size = [0, 2, 1].map(k => +(summary.max[k] - summary.min[k]).toFixed(5));
