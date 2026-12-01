@@ -1,6 +1,6 @@
 // Construction equipment: retain each source's individual geometry and linear vertex palette.
 // In particular the blade/cab end remains -z, as it is in these six library originals.
-import { allParts, box, cylinder, decal, roundedBox } from '../../kit.mjs';
+import { allParts, box, cylinder, decal, roundedBox, transform } from '../../kit.mjs';
 import { PALETTE, paintTexture, metalTexture, woodTexture, drawing } from '../../style.mjs';
 import { glb, components, ORIGINALS } from './_bundle-prp166-inspect.mjs';
 
@@ -123,7 +123,7 @@ async function textures() {
     cell(2, 0, text('작업 중', 27, 65) + text('가까이 오지 않기', 12, 93)) +
     cell(3, 0, text('장비 점검', 21, 40) + text('✓ 오일  ✓ 브레이크', 11, 70) + text('매일 확인해요', 13, 99)) +
     cell(0, 1, '<rect x="7" y="9" width="114" height="110" rx="9" fill="#596d78"/>' + Array.from({ length: 7 }, (_, i) => `<path d="M18 ${22 + i * 14}H110" stroke="#b9c3bf" stroke-width="4"/>`).join('')) +
-    cell(1, 1, '<circle cx="64" cy="64" r="51" fill="#d2cbb5" stroke="#778590" stroke-width="5"/><circle cx="64" cy="64" r="18" fill="#75838a"/>' + Array.from({ length: 6 }, (_, i) => `<circle cx="${64 + 35 * Math.cos(i * Math.PI / 3)}" cy="${64 + 35 * Math.sin(i * Math.PI / 3)}" r="5" fill="#596c7a"/>`).join('')) +
+    cell(1, 1, '<circle cx="64" cy="64" r="51" fill="#a8b6b8" stroke="#778590" stroke-width="5"/><circle cx="64" cy="64" r="18" fill="#75838a"/>' + Array.from({ length: 6 }, (_, i) => `<circle cx="${64 + 35 * Math.cos(i * Math.PI / 3)}" cy="${64 + 35 * Math.sin(i * Math.PI / 3)}" r="5" fill="#596c7a"/>`).join(''), '#a8b6b8') +
     cell(2, 1, '<circle cx="64" cy="64" r="45" fill="#b8b7aa" stroke="#687e89" stroke-width="7"/><path d="M40 64H88M64 40V88" stroke="#687e89" stroke-width="5"/>') +
     cell(3, 1, text('정격 3 t', 24, 48) + text('수평 확인', 18, 85)) +
     cell(0, 2, text('건설 01', 24, 54) + text('안전 운전', 18, 86)) +
@@ -186,7 +186,10 @@ export default async function make(row) {
     const isWood = crane && g.material === 0 && g.color[0] > .59 && g.color[0] < .62;
     const isTyre = g.material === 0 && g.color[0] < .15 && (dims(g)[1] > .2 || dims(g)[1] < .05);
     const texture = isGlass ? 3 : isWood ? 2 : isTyre ? 5 : g.material === 1 ? 1 : 0;
-    const mi = material(isGlass ? 'Original opaque blue glass' : isWood ? 'Original warm tan deck' : `Source ${g.material} colour ${rgb(g.color).join('-')}`, g.color, texture);
+    // The kit uses an AABB for its bake: the sloping cab's box encloses the glass.
+    // Compensate that uniform false occlusion, keeping the source cyan channel ratios.
+    const color = isGlass ? g.color.map((v, i) => i < 3 ? v / .88 : v) : g.color;
+    const mi = material(isGlass ? 'Original opaque blue glass, slope bake compensated' : isWood ? 'Original warm tan deck' : `Source ${g.material} colour ${rgb(g.color).join('-')}`, color, texture);
     if (isGlass) { retain(g, mi, true); panes.push(g); }
     else if (isWood) retain(g, mi, false, true);
     else if (!bevel(g, mi)) retain(g, mi);
@@ -232,11 +235,17 @@ export default async function make(row) {
       const wheels = source.filter(g => g.material === 1 && g.positions.length === 432 && Math.sign(center(g)[0]) === side);
       for (const wheel of wheels) {
         const c = center(wheel);
-        cylinder(IVORY, side * .650, c[1], c[2], .050, .012, { axis: 'x', seg: 10, res: 10 });
+        cylinder(STEEL, side * .650, c[1], c[2], .050, .012, { axis: 'x', seg: 10, res: 10 });
         sticker(LABEL, [1, 1], side * .657, c[1], c[2], .087, .087, side > 0 ? '+x' : '-x');
       }
     }
     const blade = source.find(g => g.material === 0 && dims(g)[0] > 1.5), bladeZ = blade.min[2];
+    // Rolled upper lip and three stiffeners on the inside of the existing blade.
+    cylinder(BODY, 0, blade.max[1] - .014, blade.max[2] - .022, .014, row.w - .045, { axis: 'x', seg: 8, res: 10 });
+    for (const x of [-.49, 0, .49]) {
+      little(BODY, x, .37, blade.max[2] + .012, .034, .43, .032, .008);
+      for (const y of [.19, .54]) bolt(x, y, blade.max[2] + .032, 'z', .012);
+    }
     // Blade keeps its full original paint; only the thin cutting edge is metal.
     little(STEEL, 0, .09, bladeZ - .004, row.w - .05, .028, .018, .004);
     for (const x of [-.67, -.34, 0, .34, .67]) bolt(x, .092, bladeZ - .018, 'z', .014);
@@ -281,7 +290,7 @@ export default async function make(row) {
       little(IVORY, side * .96, .29, .65, .077, .038, .084);
       bolt(side * 1.005, .29, .65, 'x', .018);
       for (const z of [.57, .73]) bolt(side * .96, .055, z, 'y', .012);
-      sticker(LABEL, [0, 3], side * .82, .525, .65, .15, .10, 'up');
+      sticker(LABEL, [0, 3], side * .82, .516, .65, .15, .10, 'up');
     }
     // Radiator grille, number plate, bumper fasteners and ribbed headlamp lenses.
     sticker(LABEL, [0, 1], 0, .64, -end + .066, .48, .16, '-z');
@@ -298,7 +307,8 @@ export default async function make(row) {
         const c = add(boomA, mul(sub(boomB, boomA), t));
         bolt(side * .116, c[1] - .028, c[2], 'x', .016);
       }
-      sticker(LABEL, [3, 1], side * .102, bc[1], bc[2], .32, .105, side > 0 ? '+x' : '-x');
+      const plate = sticker(LABEL, [3, 1], side * .101, bc[1], bc[2], .32, .105, side > 0 ? '+x' : '-x');
+      transform(plate, { rotX: Math.atan2(boomB[1] - boomA[1], boomA[2] - boomB[2]) * 180 / Math.PI, about: [side * .101, bc[1], bc[2]] });
       cylinder(IVORY, side * .136, 1.15, .35, .056, .016, { axis: 'x', seg: 10, res: 10 });
     }
     // Hook safety latch and a striped anti-collision sleeve at the hanging cable end.
@@ -311,5 +321,5 @@ export default async function make(row) {
     sticker(LABEL, [3, 0], .31, deck.max[1] + .003, deck.min[2] + .35, .24, .16, 'up');
   }
   finish(row);
-  return { materials, textures: await textures(), bake: { rays: 32, far: .12, strength: .20 } };
+  return { materials, textures: await textures(), bake: { rays: 32, far: .12, strength: .12 } };
 }
