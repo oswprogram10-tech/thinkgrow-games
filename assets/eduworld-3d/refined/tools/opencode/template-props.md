@@ -24,7 +24,9 @@ should share one script with different colours / details per variant.
 - Vehicles: keep each end's identity exactly where the original has it. The driver/front end (windshield, headlights,
   bumper, grille) and the rear end (tail lights) stay on the same ends as in the original; do not close up a windshield
   or swap the ends. Keep the original's wheel size, position and ground clearance (wheels clearly visible, not sunk
-  into the body), and its signature shape (a rounded nose, an articulation joint, a second deck, a crane, a ladder).
+  into the body), and its signature shape (a rounded nose, an articulation joint, a second deck, a crane, a ladder,
+  a lower separate cab in front of a taller cargo box, a serving hatch with awning). Keep the original's silhouette
+  and height steps; do not merge cab and body into one box.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
   These are HARD limits: a model over any of them fails and the whole bundle is redone. Check all three for every model.
 

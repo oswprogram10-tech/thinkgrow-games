@@ -37,26 +37,24 @@ const screw = (m, x, y, z, axis = 'z', radius = 0.009, len = 0.009) => {
 
 function wheelSet(side, wz, Mx, wheelY = 0.2388573384845468) {
   const x = side * 0.5906, radius = 0.10, width = 0.0788;
-  cylinder(Mx.rubber, x, wheelY, wz, radius, width, { axis: 'x', seg: 16, res: 0.08 });
+  cylinder(Mx.rubber, x, wheelY, wz, radius, width, { axis: 'x', seg: 12, res: 0.08 });
 
-  // A shallow sidewall ring, warm source-ivory wheel centre and five sturdy spokes.
-  for (const face of [-1, 1]) {
-    const fx = x + face * (width / 2 + 0.004);
-    cylinder(Mx.steel, fx, wheelY, wz, 0.071, 0.008, { axis: 'x', seg: 12, res: 0.08 });
-    cylinder(Mx.ivory, fx + face * 0.006, wheelY, wz, 0.055, 0.008, { axis: 'x', seg: 12, res: 0.08 });
-    cylinder(Mx.steel, fx + face * 0.012, wheelY, wz, 0.017, 0.008, { axis: 'x', seg: 10, res: 0.08 });
-    for (let i = 0; i < 5; i++) {
-      const a = i * 72;
-      const sp = bx(Mx.steel, fx + face * 0.013, wheelY, wz + 0.029, 0.006, 0.012, 0.051);
-      transform(sp, { rotX: a, about: [fx + face * 0.013, wheelY, wz] });
-    }
+  // The outside wheel face has an ivory hub, a fine ring and five source-style spokes.
+  const face = side, fx = x + face * (width / 2 + 0.004);
+  cylinder(Mx.steel, fx, wheelY, wz, 0.071, 0.008, { axis: 'x', seg: 12, res: 0.08 });
+  cylinder(Mx.ivory, fx + face * 0.006, wheelY, wz, 0.055, 0.008, { axis: 'x', seg: 12, res: 0.08 });
+  cylinder(Mx.steel, fx + face * 0.012, wheelY, wz, 0.017, 0.008, { axis: 'x', seg: 10, res: 0.08 });
+  for (let i = 0; i < 5; i++) {
+    const a = i * 72;
+    const sp = bx(Mx.steel, fx + face * 0.013, wheelY, wz + 0.029, 0.006, 0.012, 0.051);
+    transform(sp, { rotX: a, about: [fx + face * 0.013, wheelY, wz] });
   }
 
   // Small inset tread blocks break up the plain tyre silhouette without enlarging the wheel envelope.
-  for (let i = 0; i < 6; i++) {
-    const a = (i * 60 * Math.PI) / 180;
+  for (let i = 0; i < 2; i++) {
+    const a = (i * 180 * Math.PI) / 180;
     const tread = bx(Mx.dark, x, wheelY + 0.096, wz, 0.068, 0.012, 0.024);
-    transform(tread, { rotX: (i * 60), about: [x, wheelY, wz] });
+    transform(tread, { rotX: (i * 180), about: [x, wheelY, wz] });
   }
 }
 
@@ -135,10 +133,9 @@ function addCampRoofRack(W, bodyTop, H, version, Mx) {
     }
   }
   if (version === 3) {
-    // Multi-stop rack: a second narrow upper outline and four cross members remain within the source height.
+    // Multi-stop rack: a second narrow upper outline above four evenly-spaced cargo bars.
     for (const s of [-1, 1]) rail(s * 0.31, 0.08, 0.014, 0.014, 1.42);
-    for (const z of [-0.43, 0.04, 0.52, 0.92]) rail(0, z, 0.60, 0.014, 0.02);
-    for (const x of [-0.35, 0.35]) for (const z of [-0.56, 1.0]) screw(Mx.dark, x, H - 0.025, z, 'y', 0.008, 0.007);
+    for (const x of [-0.35, 0.35]) screw(Mx.dark, x, H - 0.025, -0.56, 'y', 0.008, 0.007);
   }
 }
 
@@ -166,11 +163,10 @@ function addCargoSides(W, D, top, start, end, version, camper, Mx, labelIndex) {
     // Ivory lower rub strip, formed cargo ribs, and a dark sill edge.
     rb(Mx.ivory, s * outerX, 0.49, midZ, 0.015, 0.038, end - start - 0.10, 0.006, { res: 0.35 });
     rb(Mx.steel, s * outerX, 0.445, midZ, 0.012, 0.018, end - start - 0.14, 0.004, { res: 0.3 });
-    const ribs = version === 3 ? [-0.27, 0.20, 0.67, 1.14] : [-0.22, 0.34, 0.89];
+    const ribs = version === 3 ? [-0.27, 0.34, 0.94] : [-0.12, 0.77];
     for (const z of ribs) {
       if (z <= start + 0.08 || z >= end - 0.08) continue;
       rb(Mx.trim, s * outerX, (top + 0.50) / 2, z, 0.012, top - 0.50, 0.022, 0.006, { res: 0.35 });
-      for (const y of [0.59, top - 0.10]) screw(Mx.steel, s * (W / 2 - 0.015), y, z, 'x', 0.007, 0.006);
     }
 
     // A side sliding door is outlined without recolouring its painted skin.
@@ -179,7 +175,6 @@ function addCargoSides(W, D, top, start, end, version, camper, Mx, labelIndex) {
     bx(Mx.steel, s * (W / 2 - 0.018), 1.00, doorFront, 0.012, 0.018, 0.02);
     bx(Mx.steel, s * (W / 2 - 0.018), 1.00, doorRear, 0.012, 0.018, 0.02);
     bx(Mx.steel, s * (W / 2 - 0.018), top - 0.11, (doorFront + doorRear) / 2, 0.012, 0.016, doorRear - doorFront);
-    bx(Mx.steel, s * (W / 2 - 0.018), 0.55, (doorFront + doorRear) / 2, 0.012, 0.014, doorRear - doorFront);
 
     if (camper) {
       // Three individually framed, opaque blue side windows keep the camper's original glazed layout.
@@ -189,8 +184,6 @@ function addCargoSides(W, D, top, start, end, version, camper, Mx, labelIndex) {
         sidePlate(s, W / 2 - 0.009, wy, z, 0.018, 0.43, 0.35, Mx.steel, 0.012);
         sidePlate(s, W / 2 - 0.008, wy, z, 0.012, 0.35, 0.275, Mx.glass, 0.01);
         rb(Mx.ivory, s * outerX, wy - 0.247, z, 0.014, 0.012, 0.28, 0.003, { res: 0.3 });
-        // Tiny pane latch, aligned at the rear edge of each glass section.
-        rb(Mx.steel, s * (W / 2 - 0.016), wy - 0.04, z + 0.115, 0.018, 0.052, 0.014, 0.006, { res: 0.25 });
       }
     } else {
       // Refrigerated cargo sides stay opaque; the narrow rows read as insulated panel joints.
@@ -205,7 +198,7 @@ function addCargoSides(W, D, top, start, end, version, camper, Mx, labelIndex) {
     rb(Mx.steel, s * (W / 2 - 0.012), 0.82, doorRear - 0.08, 0.018, 0.105, 0.024, 0.007, { res: 0.25 });
     screw(Mx.dark, s * (W / 2 - 0.007), 0.82, doorRear - 0.08, 'x', 0.009, 0.007);
     rb(Mx.chassis, s * (W / 2 - 0.10), 0.34, -0.12, 0.15, 0.055, 0.71, 0.015, { res: 0.35 });
-    for (const z of [-0.39, 0.15, 0.44]) rb(Mx.steel, s * (W / 2 - 0.075), 0.30, z, 0.09, 0.018, 0.012, 0.004, { res: 0.25 });
+    for (const z of [-0.25, 0.30]) rb(Mx.steel, s * (W / 2 - 0.075), 0.30, z, 0.09, 0.018, 0.012, 0.004, { res: 0.25 });
 
     // A small paper fleet/usage badge is a texture decal rather than a new paint colour.
     decal(labelMat, s * (W / 2 + 0.001), 0.94, Math.min(end - 0.22, 0.78), 0.16, 0.09, s > 0 ? '+x' : '-x');
@@ -236,9 +229,8 @@ function addEnds(W, D, top, start, end, Mx) {
   rb(Mx.body, 0, (top + 0.52) / 2, backZ, W - 0.08, top - 0.52, 0.023, 0.022, { res: 0.5 });
   bx(Mx.steel, 0, (top + 0.56) / 2, backZ + 0.014, 0.014, top - 0.60, 0.008);
   for (const s of [-1, 1]) {
-    for (const y of [0.66, 1.08, top - 0.10]) {
+    for (const y of [0.70, top - 0.10]) {
       rb(Mx.steel, s * (W / 2 - 0.085), y, backZ + 0.017, 0.042, 0.09, 0.012, 0.008, { res: 0.25 });
-      screw(Mx.dark, s * (W / 2 - 0.085), y, backZ + 0.027, 'z', 0.0065, 0.004);
     }
     rb(Mx.steel, s * 0.11, 0.96, backZ + 0.018, 0.035, 0.20, 0.012, 0.008, { res: 0.25 });
     rb(Mx.ivory, s * 0.11, 0.96, backZ + 0.027, 0.015, 0.14, 0.006, 0.004, { res: 0.2 });

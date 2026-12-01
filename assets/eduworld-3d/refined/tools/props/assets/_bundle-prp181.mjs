@@ -296,6 +296,6 @@ export default async function make(row) {
       { name: 'Original deep blue-grey recesses', color: [0.1169706658, 0.1844749898, 0.2269658744, 1] },
     ],
     textures,
-    bake: { rays: 36, far: .18, strength: .38 },
+    bake: { rays: 36, far: .18, strength: .25 },
   };
 }

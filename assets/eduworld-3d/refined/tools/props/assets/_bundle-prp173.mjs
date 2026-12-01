@@ -10,7 +10,7 @@ const SRC = {
   ivory: [0.8549926281, 0.8069522381, 0.6866853237],
   dark: [0.3324515224, 0.4072402120, 0.4396571815],
   rescueGlass: [0.515, 0.716, 0.768],
-  ferryGlass: [0.558, 0.776, 0.823],
+  ferryGlass: [0.5583403707, 0.7758222222, 0.8227857351],
 };
 
 const M = { body: 0, ivory: 1, dark: 2, glass: 3, steel: 4, accent: 5, print: 6 };
@@ -221,112 +221,139 @@ function rescueDetails(row, cfg, hull) {
 }
 
 function ferryHull(row, cfg) {
-  const W = row.w, D = row.d, H = row.h, upper = cfg.finish === 'upper';
+  const W = row.w, D = row.d, upper = cfg.finish === 'upper';
+  // Source measurements, in metres: hull 0-.54, cabins .55-1.15 and 1.18-1.78.
+  // The .63 m storey increment is independent of the overall vessel height.
   const stations = [
-    [-0.50, 0.025, 0.012], [-0.43, 0.32, 0.14], [-0.32, 0.46, 0.30], [-0.17, 0.50, 0.38],
-    [0.08, 0.50, 0.39], [0.30, 0.47, 0.33], [0.43, 0.40, 0.23], [0.50, 0.34, 0.05],
-  ].map(([t, top, bottom]) => ({ z: t * D, top: top * W, bottom: bottom * W }));
-  const lowerY = (upper ? 0.47 : 0.64) * H, upperY = upper ? 0.75 * H : lowerY;
+    [-0.50, 0.025 / 1.85], [-0.40, 0.32], [-0.18, 0.50], [0.35, 0.48], [0.50, 0.34],
+  ].map(([t, width]) => ({ z: t * D, width: width * W }));
+  const section = (s) => [
+    [-s.width * 0.985, 0.52, s.z], [-s.width * 0.70, 0.16, s.z],
+    [0, 0, s.z], [s.width * 0.70, 0.16, s.z], [s.width * 0.985, 0.52, s.z],
+  ];
   mesh(M.body, (p) => {
-    for (const side of [-1, 1]) for (let i = 0; i < stations.length - 1; i++) {
-      const a = stations[i], b = stations[i + 1];
-      const A = [side * a.bottom, 0.02 * H, a.z], B = [side * a.top, lowerY, a.z], C = [side * b.top, lowerY, b.z], Dn = [side * b.bottom, 0.02 * H, b.z];
-      quad(p, A, side > 0 ? B : Dn, C, side > 0 ? Dn : B);
-      if (upper) {
-        const ai = a.top * 0.94, bi = b.top * 0.94;
-        quad(p, [side * ai, lowerY, a.z], side > 0 ? [side * ai, upperY, a.z] : [side * bi, lowerY, b.z], side > 0 ? [side * bi, upperY, b.z] : [side * bi, upperY, b.z], side > 0 ? [side * bi, lowerY, b.z] : [side * ai, upperY, a.z]);
+    for (let i = 0; i < stations.length - 1; i++) {
+      const a = section(stations[i]), b = section(stations[i + 1]);
+      for (let k = 0; k < a.length - 1; k++) quad(p, a[k], a[k + 1], b[k + 1], b[k], false);
+    }
+    for (const end of [0, stations.length - 1]) {
+      const s = stations[end], ring = section(s), center = [0, 0.52, s.z];
+      for (let k = 0; k < ring.length - 1; k++) {
+        if (end === 0) triangle(p, center, ring[k + 1], ring[k], false);
+        else triangle(p, center, ring[k], ring[k + 1], false);
       }
     }
-    for (let i = 0; i < stations.length - 1; i++) {
-      const a = stations[i], b = stations[i + 1];
-      quad(p, [-a.bottom, 0.02 * H, a.z], [a.bottom, 0.02 * H, a.z], [b.bottom, 0.02 * H, b.z], [-b.bottom, 0.02 * H, b.z]);
-    }
-    const bow = stations[0], stern = stations[stations.length - 1];
-    triangle(p, [-bow.top, lowerY, bow.z], [bow.top, lowerY, bow.z], [0, 0.02 * H, bow.z]);
-    triangle(p, [-stern.top, lowerY, stern.z], [0, 0.02 * H, stern.z], [stern.top, lowerY, stern.z]);
   });
 
-  // Ivory deck slabs remain on the same upper planes as the source.
-  const deck = (y, scale, zCenter = 0) => soft(M.ivory, 0, y, zCenter, scale * W, 0.045 * H, 0.80 * D, 0.014 * W, 0.22);
-  deck(lowerY + 0.015 * H, 0.90);
-  if (upper) deck(upperY + 0.015 * H, 0.90, 0.005 * D);
-  for (const side of [-1, 1]) for (const z of [-0.42, 0.42].map((t) => t * D)) {
-    soft(M.ivory, side * 0.39 * W, lowerY + 0.045 * H, z, 0.050 * W, 0.028 * H, 0.046 * D, 0.006 * W, 0.18);
-    bolt(M.steel, side * 0.40 * W, lowerY + 0.064 * H, z, 'y', 0.007 * W);
+  // A thin, full-outline ivory main deck overhangs the shallow coloured hull.
+  mesh(M.ivory, (p) => {
+    for (let i = 0; i < stations.length - 1; i++) {
+      const a = stations[i], b = stations[i + 1];
+      quad(p, [-a.width, 0.55, a.z], [-b.width, 0.55, b.z], [b.width, 0.55, b.z], [a.width, 0.55, a.z], false);
+      quad(p, [-a.width, 0.52, a.z], [a.width, 0.52, a.z], [b.width, 0.52, b.z], [-b.width, 0.52, b.z], false);
+      for (const side of [-1, 1]) {
+        const aa = [side * a.width, 0.52, a.z], ab = [side * a.width, 0.55, a.z];
+        const ba = [side * b.width, 0.52, b.z], bb = [side * b.width, 0.55, b.z];
+        if (side > 0) quad(p, aa, ab, bb, ba, false);
+        else quad(p, aa, ba, bb, ab, false);
+      }
+    }
+    for (const i of [0, stations.length - 1]) {
+      const s = stations[i], a = [-s.width, 0.52, s.z], b = [s.width, 0.52, s.z];
+      const c = [s.width, 0.55, s.z], d = [-s.width, 0.55, s.z];
+      if (i === 0) quad(p, a, d, c, b, false); else quad(p, a, b, c, d, false);
+    }
+  });
+
+  const levels = upper ? [0, 0.63] : [0], cabinZ = 0.20;
+  for (const lift of levels) {
+    soft(M.body, 0, 0.85 + lift, cabinZ, 0.86 * W, 0.60, 0.68 * D, 0.018, 0.48);
+    soft(M.ivory, 0, 1.18 + lift, cabinZ, 0.92 * W, 0.070, 0.74 * D, 0.012, 0.50);
   }
-  return { stations, lowerY, upperY, upper };
+  return { stations, levels, upper, cabinZ, roofY: upper ? 1.845 : 1.215 };
 }
 
 function ferryWindows(row, cfg, hull) {
-  const W = row.w, D = row.d, H = row.h;
-  const rows = hull.upper ? [{ y: 0.39 * H, n: cfg.windows }, { y: 0.61 * H, n: cfg.windows - 1 }] : [{ y: 0.50 * H, n: cfg.windows }];
-  for (const rowInfo of rows) {
-    const n = rowInfo.n, first = -0.31 * D, last = 0.31 * D;
+  const W = row.w, D = row.d;
+  // Both storeys of 002 have seven windows per side, exactly as in its original.
+  for (const lift of hull.levels) {
+    const n = cfg.windows, first = -0.22 * D, last = 0.30 * D, y = 0.89 + lift;
     for (const side of [-1, 1]) for (let i = 0; i < n; i++) {
-      const z = n === 1 ? 0 : first + (last - first) * i / (n - 1), width = 0.064 * D;
-      // Flat, framed panes are intentionally cheap: there are many of them on a ferry.
-      thin(M.dark, side * 0.455 * W, rowInfo.y, z, 0.030 * W, 0.17 * H, width * 1.17);
-      thin(M.glass, side * 0.472 * W, rowInfo.y, z, 0.012 * W, 0.135 * H, width);
+      const z = first + (last - first) * i / (n - 1);
+      thin(M.dark, side * (0.43 * W + 0.008), y, z, 0.018, 0.332, 0.382);
+      decal(M.glass, side * (0.43 * W + 0.018), y, z, 0.350, 0.300, side > 0 ? '+x' : '-x');
     }
-    for (const side of [-1, 1]) pipe(M.ivory, [side * 0.482 * W, rowInfo.y - 0.082 * H, first - 0.030 * D], [side * 0.482 * W, rowInfo.y - 0.082 * H, last + 0.030 * D], 0.006 * W, 5);
-  }
-  // End caps and a low painted rubbing strip keep the window band integrated into the hull.
-  for (const side of [-1, 1]) {
-    pipe(M.dark, [side * 0.47 * W, 0.30 * H, -0.35 * D], [side * 0.47 * W, 0.30 * H, 0.35 * D], 0.009 * W, 5);
-    pipe(M.dark, [side * 0.47 * W, (hull.upper ? 0.49 : 0.41) * H, -0.34 * D], [side * 0.47 * W, (hull.upper ? 0.49 : 0.41) * H, 0.34 * D], 0.008 * W, 5);
+    for (const side of [-1, 1]) {
+      thin(M.ivory, side * (0.43 * W + 0.010), 0.704 + lift, 0.04 * D, 0.016, 0.016, 0.60 * D);
+    }
   }
 }
 
 function ferryDetails(row, cfg, hull) {
-  const W = row.w, D = row.d, H = row.h, roofY = hull.upper ? 0.77 * H : 0.66 * H, railY = hull.upper ? 0.90 * H : 0.84 * H;
-  const sideX = 0.45 * W, railZ = [-0.39, -0.19, 0.02, 0.23, 0.43].map((t) => t * D);
+  const W = row.w, D = row.d, H = row.h, roofY = hull.roofY, railY = roofY + 0.255;
+  const sideX = 0.445 * W, railZ = [-0.35, -0.175, 0, 0.175, 0.35].map((t) => hull.cabinZ + t * D);
   for (const side of [-1, 1]) {
-    pipe(M.dark, [side * sideX, railY, railZ[0]], [side * sideX, railY, railZ[railZ.length - 1]], 0.010 * W, 5);
-    for (const z of railZ) pipe(M.dark, [side * sideX, roofY, z], [side * sideX, railY, z], 0.010 * W, 5);
+    pipe(M.dark, [side * sideX, railY, railZ[0]], [side * sideX, railY, railZ[railZ.length - 1]], 0.012, 6);
+    for (const z of railZ) pipe(M.dark, [side * sideX, roofY, z], [side * sideX, railY, z], 0.012, 6);
   }
-  pipe(M.dark, [-sideX, railY, -0.39 * D], [sideX, railY, -0.39 * D], 0.010 * W, 5);
-  pipe(M.dark, [-sideX, railY, 0.43 * D], [sideX, railY, 0.43 * D], 0.010 * W, 5);
+  for (const z of [railZ[0], railZ[railZ.length - 1]]) pipe(M.dark, [-sideX, railY, z], [sideX, railY, z], 0.012, 6);
 
-  // Chimney stays on the aft half, with a cap and tiny service bands.
-  const chimneyBottom = hull.upper ? 0.785 * H : 0.705 * H;
-  soft(M.dark, 0, (chimneyBottom + H - 0.015 * H) / 2, 0.22 * D, 0.22 * W, H - chimneyBottom - 0.015 * H, 0.135 * D, 0.020 * W, 0.12);
-  soft(M.dark, 0, H - 0.010 * H, 0.22 * D, 0.25 * W, 0.020 * H, 0.155 * D, 0.008 * W, 0.14);
-  for (const z of [0.17, 0.22, 0.27].map((t) => t * D)) thin(M.steel, 0, chimneyBottom + 0.12 * H, z, 0.16 * W, 0.009 * H, 0.008 * D);
+  // Funnel retains its source position (z=.62), 0.40 x .42 footprint and full height.
+  const chimneyBottom = roofY + 0.045;
+  soft(M.dark, 0, roofY + 0.023, 0.62, 0.43, 0.046, 0.45, 0.010, 0.25);
+  soft(M.dark, 0, (chimneyBottom + H - 0.022) / 2, 0.62, 0.40, H - chimneyBottom - 0.022, 0.42, 0.018, 0.25);
+  soft(M.dark, 0, H - 0.011, 0.62, 0.43, 0.022, 0.45, 0.008, 0.25);
+  for (const side of [-1, 1]) for (const y of [H - 0.13, H - 0.19, H - 0.25]) thin(M.steel, side * 0.203, y, 0.62, 0.008, 0.012, 0.27);
 
-  // Side doors, handles, porthole-like lights and lifebuoys add working detail without changing the silhouette.
+  // Rings are on the forward blank cabin walls, never on the low hull or over windows.
+  const ringZ = hull.cabinZ - 0.34 * D + 0.15;
   for (const side of [-1, 1]) {
-    soft(M.ivory, side * 0.430 * W, 0.47 * H, 0.38 * D, 0.016 * W, 0.17 * H, 0.052 * D, 0.005 * W, 0.16);
-    cylinder(M.dark, side * 0.440 * W, 0.49 * H, 0.39 * D, 0.010 * W, 0.012 * W, { axis: 'x', seg: 6, res: 0.18 });
-    loop(M.accent, side * 0.495 * W, 0.48 * H, 0.29 * D, 0.060 * D, 0.013 * D, 'x', 12, 4);
-    stamp('safety', side * 0.501 * W, 0.48 * H, 0.29 * D, 0.10 * W, 0.075 * H, side > 0 ? '+x' : '-x');
+    loop(M.accent, side * (0.43 * W + 0.035), 0.89, ringZ, 0.114, 0.021, 'x', 12, 4);
+    stamp('safety', side * (0.43 * W + 0.058), 0.89, ringZ, 0.11, 0.065, side > 0 ? '+x' : '-x');
+    const doorZ = hull.cabinZ + 0.34 * D - 0.105;
+    soft(M.body, side * (0.43 * W + 0.010), 0.815, doorZ, 0.020, 0.46, 0.165, 0.006, 0.30);
+    thin(M.ivory, side * (0.43 * W + 0.022), 1.052, doorZ, 0.008, 0.014, 0.18);
+    cylinder(M.dark, side * (0.43 * W + 0.029), 0.80, doorZ + 0.05, 0.013, 0.018, { axis: 'x', seg: 6, res: 0.25 });
   }
-  for (const side of [-1, 1]) for (const z of [-0.42, 0.42].map((t) => t * D)) {
-    cylinder(M.ivory, side * 0.30 * W, roofY + 0.075 * H, z, 0.021 * W, 0.075 * H, { axis: 'y', seg: 8, bevel: 0.005, res: 0.16 });
-    bolt(M.steel, side * 0.30 * W, roofY + 0.12 * H, z, 'y', 0.009 * W);
+  for (const side of [-1, 1]) for (const z of [railZ[0] + 0.10, railZ[railZ.length - 1] - 0.10]) {
+    cylinder(M.ivory, side * 0.30 * W, roofY + 0.055, z, 0.033, 0.11, { axis: 'y', seg: 8, bevel: 0.004, res: 0.25 });
+    bolt(M.steel, side * 0.30 * W, roofY + 0.115, z, 'y', 0.015);
   }
-  for (const x of [-0.26, 0, 0.26].map((t) => t * W)) thin(M.dark, x, roofY + 0.041 * H, 0, 0.009 * W, 0.006 * H, 0.67 * D);
-  stamp('ferry', 0, roofY + 0.044 * H, -0.09 * D, 0.24 * W, 0.105 * H, 'up');
-  stamp('number', 0.49 * W, 0.39 * H, 0.03 * D, 0.08 * W, 0.07 * H, '+x');
-  stamp('check', 0, 0.26 * H, -0.497 * D, 0.20 * W, 0.10 * H, '-z');
+  for (const x of [-0.26, 0, 0.26].map((t) => t * W)) thin(M.dark, x, roofY + 0.003, hull.cabinZ, 0.006, 0.004, 0.64 * D);
+  stamp('ferry', 0, roofY + 0.007, -0.08 * D, 0.40, 0.19, 'up');
+  stamp('number', 0.43 * W + 0.023, 0.63, 0.15, 0.10, 0.08, '+x');
+  stamp('check', 0, 0.555, hull.cabinZ - 0.34 * D - 0.22, 0.38, 0.17, 'up');
 
+  // Main-deck cleats and the original port-side ivory equipment lockers.
+  for (const side of [-1, 1]) {
+    const z = hull.cabinZ - 0.34 * D - 0.19, x = side * 0.29 * W;
+    soft(M.dark, x, 0.568, z, 0.10, 0.035, 0.09, 0.006, 0.30);
+    pipe(M.steel, [x - 0.065, 0.604, z], [x + 0.065, 0.604, z], 0.013, 6);
+    for (const dx of [-0.03, 0.03]) bolt(M.steel, x + dx, 0.590, z + 0.025, 'y', 0.008);
+  }
+  const lockers = cfg.finish === 'carrier' ? 3 : hull.upper ? 2 : 1;
+  for (let i = 0; i < lockers; i++) {
+    const z = 1.0 - i * 0.65;
+    soft(M.ivory, -0.405 * W, 0.71, z, 0.13, 0.17, 0.43, 0.010, 0.30);
+    thin(M.dark, -0.442 * W, 0.71, z, 0.006, 0.007, 0.33);
+    bolt(M.steel, -0.446 * W, 0.71, z + 0.13, 'x', 0.008);
+  }
   if (cfg.finish === 'upper') {
+    // Short reinforcing posts end at the ivory plate, leaving both storeys distinct.
     for (const side of [-1, 1]) {
-      for (const z of [-0.30, -0.03, 0.24].map((t) => t * D)) {
-        pipe(M.steel, [side * 0.46 * W, 0.48 * H, z], [side * 0.46 * W, 0.78 * H, z], 0.012 * W, 6);
-        bolt(M.steel, side * 0.475 * W, 0.56 * H, z, 'x', 0.010 * W);
+      for (const z of [hull.cabinZ - 0.34 * D + 0.025, hull.cabinZ + 0.34 * D - 0.025]) {
+        thin(M.steel, side * (0.43 * W + 0.010), 1.49, z, 0.014, 0.55, 0.018);
       }
-      pipe(M.steel, [side * 0.49 * W, 0.50 * H, 0.35 * D], [side * 0.49 * W, 0.72 * H, 0.35 * D], 0.010 * W, 6);
     }
-    stamp('deck', 0, 0.77 * H + 0.043 * H, 0.31 * D, 0.16 * W, 0.08 * H, 'up');
+    stamp('deck', 0, roofY + 0.007, 0.30 * D, 0.28, 0.14, 'up');
   }
   if (cfg.finish === 'carrier') {
-    // Low tied cargo cases sit on the roof deck, leaving the original exhaust clear.
-    for (const z of [0.29, 0.37].map((t) => t * D)) {
-      soft(M.ivory, 0.19 * W, roofY + 0.085 * H, z, 0.23 * W, 0.15 * H, 0.095 * D, 0.012 * W, 0.13);
-      thin(M.dark, 0.19 * W, roofY + 0.16 * H, z, 0.25 * W, 0.014 * H, 0.015 * D);
-      bolt(M.steel, 0.10 * W, roofY + 0.17 * H, z, 'y', 0.009 * W);
+    for (const z of [0.29, 0.37].map((t) => hull.cabinZ + t * D - 0.16)) {
+      soft(M.ivory, 0.19 * W, roofY + 0.075, z, 0.23 * W, 0.15, 0.30, 0.012, 0.30);
+      thin(M.dark, 0.19 * W, roofY + 0.153, z, 0.25 * W, 0.010, 0.025);
+      bolt(M.steel, 0.10 * W, roofY + 0.164, z, 'y', 0.012);
     }
-    stamp('deck', 0.19 * W, roofY + 0.166 * H, 0.33 * D, 0.16 * W, 0.07 * H, 'up');
+    stamp('deck', 0.19 * W, roofY + 0.161, 0.33 * D, 0.23, 0.12, 'up');
   }
 }
 
