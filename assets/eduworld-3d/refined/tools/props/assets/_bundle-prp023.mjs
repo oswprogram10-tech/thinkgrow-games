@@ -99,17 +99,24 @@ function rockfallPortal(row) {
   rod(M.navy, [-1.6, 0.14, -0.9], [-1.7, 0.14, -0.25], 0.013, { split: 3 });
   // Two bracket straps secure the grid to the left detector post.
   for (const y of [0.45, 1.35]) soft(M.steel, -1.65, y, 0, 0.16, 0.045, 0.18, 0.006);
+  for (const z of [-0.9, 0.9]) {
+    cyl(M.brass, -1.6, 0.69, z, 0.026, 0.075, 'y', 8);
+    soft(M.navy, -1.6, 0.69, z, 0.055, 0.018, 0.044, 0.004);
+  }
 }
 
 function tensionMast(row) {
   const H = row.h;
   flange(0, 0, 0.34);
   soft(M.teal, 0, (0.12 + H) / 2, 0, 0.12, H - 0.12, 0.12, 0.012, { seg: 2, res: 0.65 });
+  soft(M.teal, 0, H - 0.013, 0, 0.132, 0.026, 0.132, 0.009);
   soft(M.teal, 0, 0.23, 0, 0.165, 0.19, 0.165, 0.012);
   for (const x of [-0.9, 0.9]) {
-    soft(M.steel, x, 0.103, 0, 0.18, 0.045, 0.18, 0.01);
-    rod(M.teal, [x, 0.12, 0], [0, 2.5, 0], 0.023, { split: 8 });
-    for (const z of [-0.055, 0.055]) bolt(x, 0.133, z, 'y', 0.014);
+    // A small rear offset gives the right brace physical clearance around the original weight stack.
+    const anchorZ = x > 0 ? -0.27 : 0, topZ = x > 0 ? -0.06 : 0;
+    soft(M.steel, x, 0.103, anchorZ, 0.18, 0.045, 0.18, 0.01);
+    rod(M.teal, [x, 0.12, anchorZ], [0, 2.5, topZ], 0.023, { split: 8 });
+    for (const dz of [-0.055, 0.055]) bolt(x, 0.133, anchorZ + dz, 'y', 0.014);
   }
   soft(M.steel, 0, 2.498, 0, 0.17, 0.075, 0.17, 0.01);
   soft(M.cream, 0, 2.1335, 0, 0.7, 0.05, 0.05, 0.01);
@@ -139,6 +146,9 @@ function tensionMast(row) {
     soft(M.steel, 0, y, 0, 0.145, 0.036, 0.145, 0.005);
     bolt(0, y, 0.08, 'z', 0.013);
   }
+  rod(M.brass, [0.068, 0.34, -0.058], [0.14, 0.18, -0.11], 0.009, { split: 2 });
+  rod(M.brass, [0.14, 0.18, -0.11], [0.23, 0.103, -0.11], 0.009);
+  bolt(0.23, 0.105, -0.11, 'y', 0.019, M.brass);
 }
 
 function gate(row) {
@@ -176,6 +186,9 @@ function gate(row) {
   label(6, 1.7, 1.77, 0.064, 0.116, 0.058);
   for (const x of [-1.5, 1.5]) soft(M.butter, x, 1.39, 0.025, 0.048, 0.15, 0.012, 0.004);
   soft(M.rubber, 1.61, 0.113, 0, 0.095, 0.065, 0.14, 0.01);
+  // Grease nipples on the two hinge barrels and a small keeper cap finish the moving hardware.
+  for (const y of [0.45, 1.55]) bolt(-1.635, y, 0.071, 'z', 0.009, M.brass);
+  soft(M.butter, 1.67, 1.058, 0.045, 0.09, 0.012, 0.08, 0.004);
 }
 
 function railwayTrack() {
@@ -186,12 +199,14 @@ function railwayTrack() {
       const x = side * 0.38;
       flat(M.steel, x, 0.133, z, 0.18, 0.012, 0.14);
       for (const offset of [-0.065, 0.065]) bolt(x + offset, 0.148, z, 'y', 0.013, M.brass);
+      flat(M.navy, x + side * 0.042, 0.163, z, 0.039, 0.016, 0.036);
     }
   }
   for (const x of [-0.38, 0.38]) {
     soft(M.teal, x, 0.148, 0, 0.105, 0.035, 2.4, 0.006, { res: 0.8 });
     soft(M.teal, x, 0.185, 0, 0.036, 0.045, 2.4, 0.006, { res: 0.8 });
-    soft(M.steel, x, 0.214, 0, 0.067, 0.02, 2.4, 0.006, { res: 0.8 });
+    soft(M.teal, x, 0.214, 0, 0.067, 0.02, 2.4, 0.006, { res: 0.8 });
+    flat(M.steel, x, 0.2245, 0, 0.027, 0.001, 2.38);
   }
 }
 
@@ -205,9 +220,12 @@ function tallCabinet(row, motor = false) {
   soft(M.cream, 0.7, 0.272, 0.31, 0.202, 0.248, 0.012, 0.007);
   label(motor ? 5 : 2, 0.7, 0.337, 0.317, 0.184, 0.092);
   cyl(M.mint, 0.74, 0.389, 0.322, 0.011, 0.008, 'z', 8);
-  soft(M.steel, 0.755, 0.23, 0.327, 0.023, 0.06, 0.016, 0.004);
+  for (const y of [0.206, 0.254]) soft(M.steel, 0.755, y, 0.328, 0.024, 0.014, 0.024, 0.004);
+  soft(M.steel, 0.755, 0.23, 0.342, 0.017, 0.062, 0.015, 0.004);
   for (const y of [0.185, 0.35]) soft(M.steel, 0.603, y, 0.322, 0.025, 0.034, 0.018, 0.004);
   for (const x of [0.61, 0.79]) for (const z of [-0.25, 0.25]) bolt(x, row.h - 0.006, z, 'y', 0.01);
+  label(6, 0.7, 0.34, -0.302, 0.17, 0.085, '-z');
+  for (const x of [0.64, 0.7, 0.76]) flat(M.navy, x, 0.177, -0.302, 0.012, 0.03, 0.003);
   if (!motor) {
     label(2, 0.827, 0.335, 0, 0.39, 0.13, '+x');
     for (let i = 0; i < 6; i++) flat(M.navy, 0.827, 0.206, -0.19 + i * 0.076, 0.003, 0.046, 0.014);
@@ -227,9 +245,11 @@ function snowMelter(row) {
     }
     // Insulated tails and protected junctions attach the rods to the controller.
     rod(M.navy, [x, 0.25, -1.1], [x, 0.14, -1.14], 0.014);
-    rod(M.navy, [x, 0.14, -1.14], [0.7, 0.14, -1.14], 0.014);
-    rod(M.navy, [0.7, 0.14, -1.14], [0.7, 0.14, -0.3], 0.014);
   }
+  // One tee feeds both heater tails without doubled, coincident cable segments.
+  rod(M.navy, [-0.45, 0.14, -1.14], [0.7, 0.14, -1.14], 0.014);
+  rod(M.navy, [0.7, 0.14, -1.14], [0.7, 0.14, -0.3], 0.014);
+  cyl(M.clay, 0.7, 0.14, -0.315, 0.023, 0.04, 'z', 8);
   for (const z of [-0.2, 0.2]) cyl(M.brass, 0.568, 0.173, z, 0.022, 0.04, 'x', 8);
 }
 
@@ -251,6 +271,8 @@ function pointMotor(row) {
   cyl(M.brass, 0.31, 0.22, 0, 0.05, 0.055, 'x', 8);
   soft(M.teal, 0.025, 0.22, 0, 0.1, 0.095, 0.13, 0.008);
   bolt(0.025, 0.278, 0, 'y', 0.023);
+  cyl(M.brass, 0.025, 0.291, 0, 0.009, 0.014, 'y', 8);
+  rod(M.steel, [0, 0.263, 0.035], [0.05, 0.263, 0.035], 0.005, { seg: 6 });
   soft(M.steel, -0.12, 0.188, 0, 0.26, 0.025, 0.09, 0.006);
   for (const x of [0.87, 1.055]) soft(M.steel, x, 0.112, 0.195, 0.085, 0.04, 0.1, 0.007);
   cyl(M.clay, 0.7, 0.17, -0.315, 0.024, 0.04, 'z', 8);

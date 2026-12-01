@@ -46,7 +46,7 @@ export async function surfaces() {
       { name: 'Railway teal enamel', texture: 1, color: [...PALETTE.navy.map((n) => n / 255), 1] },
       { name: 'Cream equipment enamel', texture: 2 },
       { name: 'Brushed zinc fittings', texture: 3 },
-      { name: 'Oak railway sleepers', texture: 4 },
+      { name: 'Oak railway sleepers', texture: 4, color: [...PALETTE.brass.map((n) => n / 255), 1] },
       { name: 'Korean equipment plates', texture: 5 },
       { name: 'Rubber seals and optical recesses', color: rgba(PALETTE.charcoal) },
       { name: 'Navy seams and clamps', color: rgba(PALETTE.navy) },

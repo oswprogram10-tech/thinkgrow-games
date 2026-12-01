@@ -16,7 +16,7 @@ export const CELLS = {
   washScreen: [256, 192, 128, 128], runwayScreen: [384, 192, 128, 128],
   controls: [0, 256, 128, 128], wash: [128, 256, 128, 64],
   inspection: [128, 320, 128, 64], vent: [256, 320, 128, 64], carton: [384, 320, 128, 64],
-  gauge: [0, 384, 64, 64], hazard: [64, 384, 192, 32],
+  gauge: [0, 384, 64, 64], hazard: [64, 384, 192, 32], bay: [64, 416, 192, 32],
   route: [256, 384, 256, 64], number: [384, 448, 128, 64],
   water: [0, 448, 256, 64], keyboard: [256, 448, 128, 64],
 };
@@ -32,7 +32,7 @@ function atlasSvg() {
     const [, , w, h] = CELLS[name];
     cell(name, `<rect x="3" y="3" width="${w - 6}" height="${h - 6}" rx="6" fill="none" stroke="${fg}" stroke-width="2"/>` + text(w / 2, 28, title, size, fg) + text(w / 2, 49, small, 13, fg), bg);
   };
-  cell('exit', `<rect x="6" y="6" width="244" height="52" rx="7" fill="none" stroke="${C.ivory}" stroke-width="2"/><path d="M18 31h38m-13-13 13 13-13 13" stroke="${C.ivory}" fill="none" stroke-width="6"/>` + text(153, 29, '피난 연결통로', 24, C.ivory) + text(153, 49, '안전하게 이동해요', 13, C.ivory), C.teal);
+  cell('exit', `<rect x="6" y="6" width="244" height="52" rx="7" fill="none" stroke="${C.ivory}" stroke-width="2"/><path d="M13 49V16h16v33" stroke="${C.ivory}" fill="none" stroke-width="3"/><circle cx="43" cy="17" r="4" fill="${C.ivory}"/><path d="m40 25-8 9h-9m16-9 10 7h9M39 30l8 10-5 10m-4-17-9 13h-9" stroke="${C.ivory}" fill="none" stroke-width="4" stroke-linecap="round"/>` + text(156, 29, '피난 연결통로', 23, C.ivory) + text(156, 49, '안전하게 이동해요', 13, C.ivory), C.teal);
   tag('door', '피난문', '밀어주세요');
   tag('alarm', '비상벨', '도움이 필요할 때', C.peach, C.charcoal, 24);
   tag('pump', '배수 펌프', 'P-01  ·  수위 자동 조절', C.teal, C.ivory, 29);
@@ -52,6 +52,7 @@ function atlasSvg() {
   cell('carton', `<path d="M0 8h128M0 55h128M64 0v64" stroke="${C.brass}" stroke-width="3"/><path d="M22 41V21m-6 6 6-7 6 7m11 14V21m-6 6 6-7 6 7" fill="none" stroke="${C.navy}" stroke-width="3"/>` + text(90, 39, '20', 24), C.sand);
   cell('gauge', `<circle cx="32" cy="32" r="29" fill="${C.ivory}" stroke="${C.navy}" stroke-width="3"/>${Array.from({ length: 9 }, (_, i) => { const a = (i / 8 * 270 - 225) * Math.PI / 180; return `<path d="M${32 + Math.cos(a) * 21} ${32 + Math.sin(a) * 21}l${Math.cos(a) * 4} ${Math.sin(a) * 4}" stroke="${C.navy}" stroke-width="2"/>`; }).join('')}<path d="M32 32 45 18" stroke="${C.clay}" stroke-width="3"/><circle cx="32" cy="32" r="3" fill="${C.navy}"/>` + text(32, 48, 'V', 12));
   cell('hazard', Array.from({ length: 12 }, (_, i) => `<path d="m${i * 24 - 30} 32 26-32h12l-26 32Z" fill="${C.navy}"/>`).join(''), C.butter);
+  cell('bay', `<rect x="6" y="5" width="29" height="21" rx="4" fill="none" stroke="${C.navy}" stroke-width="2"/><path d="M10 10h21M10 19h21m-18 7v3m15-3v3" stroke="${C.navy}" stroke-width="2"/><path d="m19 11-4 7h5l-2 6 8-10h-6l3-3" fill="${C.navy}"/>` + text(113, 23, '충전 위치', 20), C.butter);
   cell('route', `<path d="M17 43h39V23h15L48 4 25 23h15v20Z" fill="${C.ivory}"/>` + text(161, 39, '피난 통로', 27, C.ivory), C.teal);
   cell('water', `<path d="M0 14q21-14 42 0t42 0 42 0 42 0 42 0 46 0M-15 39q22-12 44 0t44 0 44 0 44 0 44 0 44 0" fill="none" stroke="${C.mint}" stroke-width="3"/><path d="M25 56h35m92-29h40m37 26h19" stroke="${C.ivory}" stroke-width="2"/>`, C.teal);
   cell('keyboard', Array.from({ length: 4 }, (_, y) => Array.from({ length: 11 }, (_, x) => `<rect x="${5 + x * 11}" y="${5 + y * 13}" width="8" height="9" rx="1" fill="${C.ivory}"/>`).join('')).join('') + `<rect x="35" y="46" width="54" height="10" rx="2" fill="${C.ivory}"/>`, C.navy);
