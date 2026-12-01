@@ -46,8 +46,16 @@ if (command === 'build') {
     const primitives = g.meshes.flatMap((mesh) => mesh.primitives);
     const positions = primitives.map((p) => g.accessors[p.attributes.POSITION]);
     const points = positions.reduce((sum, a) => sum + a.count, 0);
-    const min = [0, 1, 2].map((k) => Math.min(...positions.map((a) => a.min[k])));
-    const max = [0, 1, 2].map((k) => Math.max(...positions.map((a) => a.max[k])));
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (const accessor of positions) {
+      const view = g.bufferViews[accessor.bufferView];
+      if (accessor.componentType !== 5126 || accessor.type !== 'VEC3') throw new Error(`${row.short}: unsupported position accessor`);
+      for (let i = 0; i < accessor.count; i++) for (let k = 0; k < 3; k++) {
+        const v = bin.readFloatLE((view.byteOffset || 0) + (accessor.byteOffset || 0) + i * (view.byteStride || 12) + k * 4);
+        if (!Number.isFinite(v)) throw new Error(`${row.short}: non-finite position`);
+        min[k] = Math.min(min[k], v); max[k] = Math.max(max[k], v);
+      }
+    }
     const dimensions = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     const center = [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2];
     const sizes = [], hashes = [];
@@ -63,6 +71,7 @@ if (command === 'build') {
       if (!dimensions.every((v, k) => Math.abs(v - [row.w, row.d, row.h][k]) < 0.000005) || !center.every((v) => Math.abs(v) < 0.000005)) throw new Error(`${row.short}: exact dimensions/floor/centering failed`);
       if (points > 6000 || data.length > 300 * 1024 || (g.textures || []).length > 4) throw new Error(`${row.short}: budget failed`);
       if (g.materials.some((m) => (m.alphaMode || 'OPAQUE') !== 'OPAQUE' || m.pbrMetallicRoughness.baseColorFactor[3] !== 1 || m.pbrMetallicRoughness.metallicFactor !== 0 || m.pbrMetallicRoughness.roughnessFactor !== 1)) throw new Error(`${row.short}: opaque/matte material failed`);
+      if (g.materials.some((m) => m.pbrMetallicRoughness.baseColorFactor.some((v) => !Number.isFinite(v) || v < 0 || v > 1))) throw new Error(`${row.short}: material factor out of range`);
       if (shared && JSON.stringify(shared) !== JSON.stringify(hashes)) throw new Error(`${row.short}: family texture images differ`);
       shared = hashes;
       if (readFileSync(resolve(TOOLS, 'props/assets', `${row.short}.mjs`), 'utf8') !== "export { default } from './_family-nat116.mjs';\n") throw new Error(`${row.short}: forwarding module is not exact`);

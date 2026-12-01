@@ -19,7 +19,7 @@ const SPECIES = [
   { word: '대추', key: 'phoenix-canariensis', feather: true, tint: [0.71, 0.94, 0.42], trunk: 0.108, bark: [0.79, 0.72, 0.62], crown: 0.76, bend: 0.009, outer: 10, upper: 5, pairs: 9, pinna: 0.24, width: 0.032, rise: 0.19, droop: 0.068 },
   { word: '키 큰', key: 'washingtonia-robusta', tint: [0.53, 0.94, 0.59], trunk: 0.045, bark: [0.86, 0.82, 0.73], crown: 0.82, bend: 0.006, outer: 9, upper: 4, fan: 0.59, lobes: 8, spread: 1.02, petiole: 0.39 },
   { word: '털줄기', key: 'trachycarpus-fortunei', tint: [0.45, 0.85, 0.41], trunk: 0.083, bark: [0.85, 0.77, 0.66], crown: 0.73, bend: 0.013, outer: 8, upper: 4, fan: 0.65, lobes: 7, spread: 1.16, petiole: 0.39, hairy: true },
-  { word: '왕야자', key: 'roystonea-regia', feather: true, tint: [0.43, 0.99, 0.47], trunk: 0.065, bark: [1.02, 1.03, 1.00], crown: 0.84, bend: 0.004, outer: 10, upper: 4, pairs: 9, pinna: 0.30, width: 0.039, rise: 0.115, droop: 0.10, shaft: true },
+  { word: '왕야자', key: 'roystonea-regia', feather: true, tint: [0.43, 0.99, 0.47], trunk: 0.065, bark: [0.99, 1.00, 0.99], crown: 0.84, bend: 0.004, outer: 10, upper: 4, pairs: 9, pinna: 0.30, width: 0.039, rise: 0.115, droop: 0.10, shaft: true },
   { word: '난쟁이', key: 'chamaerops-humilis', tint: [0.72, 0.98, 0.46], trunk: 0.071, bark: [0.85, 0.75, 0.61], crown: 0.70, bend: 0.025, outer: 6, upper: 3, fan: 0.66, lobes: 6, spread: 1.10, petiole: 0.34, clump: true },
 ];
 
