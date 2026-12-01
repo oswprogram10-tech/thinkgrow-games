@@ -130,13 +130,13 @@ function placementRound() {
   // The original is a low, round pale mint-white disc, not a square plate. Keep the
   // broad teal rim visibly thick and leave the target centre open and light.
   flatDisc(M.blueGrey, 0, 0.0125, 0, 0.420, 0.025, 48);
-  torus(M.teal, 0, 0.031, 0, 0.370, 0.015, 'y', 48, 8, 0.8666667);
+  torus(M.teal, 0, 0.031, 0, 0.355, 0.030, 'y', 48, 8, 0.4333333);
   // Alignment marks, fixing screws, an edge index and short printed instructions.
   for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4, r0 = 0.329, r1 = 0.350;
+    const a = i * Math.PI / 4, r0 = 0.291, r1 = 0.315;
     link(M.steel, [r0 * Math.cos(a), 0.0258, r0 * Math.sin(a)], [r1 * Math.cos(a), 0.0258, r1 * Math.sin(a)], 0.0021, 6);
   }
-  for (const [x, z] of [[-0.39, 0], [0.39, 0], [0, -0.39], [0, 0.39]]) screwsOnTop(M.steel, x, 0.0255, z, 0.009);
+  for (const [x, z] of [[-0.395, 0], [0.395, 0], [0, -0.395], [0, 0.395]]) screwsOnTop(M.steel, x, 0.0255, z, 0.009);
   // A subtle teal crosshair stays inside the original open target; no dark centre patch.
   link(M.teal, [-0.056, 0.0258, 0], [-0.020, 0.0258, 0], 0.0015, 6);
   link(M.teal, [0.020, 0.0258, 0], [0.056, 0.0258, 0], 0.0015, 6);

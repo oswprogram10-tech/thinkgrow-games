@@ -65,8 +65,8 @@ export async function makeOttoman(row) {
     cylinder(5, x * (row.w / 2 - .034), .392, z * (row.d / 2 - .034), .0045, .004, { axis: 'y', seg: 8, res: 1 });
   }
   const plateW = Math.min(.108, row.w * .18);
-  roundedBox(1, 0, .283, row.d / 2 - .002, plateW, .044, .004, .003, { seg: 1, res: .4, uv: .3 });
-  decal(6, 0, .283, row.d / 2 + .0002, plateW - .010, .035, '+z');
+  roundedBox(1, 0, .283, row.d / 2 - .003, plateW, .044, .004, .003, { seg: 1, res: .4, uv: .3 });
+  decal(6, 0, .283, row.d / 2 - .0008, plateW - .010, .035, '+z');
   // Fasteners on the support rails, flush rubber glides, and the source's teal frame stay visually distinct.
   const support = variant === 3 ? null : supports;
   void support;

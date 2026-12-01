@@ -11,10 +11,10 @@ const SOURCE = {
 const profileFor = (row, variant) => {
   const H = row.h;
   const source = variant === 3
-    ? [[.006, .38], [.04, .43], [.18, .49], [.32, .50], [.39, .49], [.405, .50], [.55, .485], [.73, .50], [.83, .47], [.91, .42], [.97, .36], [1, .32], [.96, .28], [.89, .22], [.85, .14], [.84, .035]]
+    ? [[.006, .38], [.04, .43], [.18, .49], [.32, .50], [.39, .49], [.405, .50], [.55, .485], [.73, .50], [.83, .47], [.91, .42], [.97, .36], [1, .32], [.96, .29], [.84, .25], [.80, .22], [.80, .21]]
     : variant === 2
-      ? [[.006, .38], [.04, .44], [.20, .48], [.36, .50], [.39, .49], [.41, .50], [.63, .50], [.66, .49], [.68, .50], [.79, .48], [.90, .42], [.96, .36], [1, .32], [.95, .27], [.89, .21], [.84, .12], [.835, .035]]
-      : [[.006, .38], [.04, .43], [.20, .49], [.36, .50], [.59, .50], [.73, .48], [.86, .43], [.95, .37], [1, .32], [.97, .28], [.90, .22], [.85, .14], [.84, .035]];
+      ? [[.006, .38], [.04, .44], [.20, .48], [.36, .50], [.39, .49], [.41, .50], [.63, .50], [.66, .49], [.68, .50], [.79, .48], [.90, .42], [.96, .36], [1, .32], [.95, .285], [.84, .245], [.80, .215], [.80, .205]]
+      : [[.006, .38], [.04, .43], [.20, .49], [.36, .50], [.59, .50], [.73, .48], [.86, .43], [.95, .37], [1, .32], [.96, .29], [.83, .25], [.79, .215], [.79, .21]];
   return source.map(([y, r]) => ({ y: y * H, r: r * 2 }));
 };
 
@@ -47,6 +47,15 @@ function surfacePoint(profile, row, j, angle, lift = 0) {
   const q = profile[j], n = profileNormal(profile, j, angle);
   const p = [Math.cos(angle) * row.w * q.r / 2, q.y, Math.sin(angle) * row.d * q.r / 2];
   return { p: add(p, scale(n, lift)), n };
+}
+
+function outerRadiusAt(profile, y) {
+  const rim = profile.reduce((best, q, i) => q.y > profile[best].y ? i : best, 0);
+  for (let i = 0; i < rim; i++) {
+    const a = profile[i], b = profile[i + 1];
+    if (y >= a.y && y <= b.y) return a.r + (b.r - a.r) * ((y - a.y) / (b.y - a.y));
+  }
+  return profile[rim].r;
 }
 
 function shell(row, profile) {
@@ -120,7 +129,7 @@ function seamDetails(row, profile, variant) {
   const seat = [];
   for (let i = 0; i < seatPanels; i++) {
     const angle = (i / seatPanels) * Math.PI * 2;
-    seat.push({ points: profile.slice(rim - 1, profile.length - 2).map((_, k) => surfacePoint(profile, row, rim - 1 + k, angle, .0018)) });
+    seat.push({ points: profile.slice(rim - 1).map((_, k) => surfacePoint(profile, row, rim - 1 + k, angle, .0018)) });
   }
   ribbonPaths(1, seat, .002, row);
 
@@ -147,16 +156,19 @@ export async function makeBeanbag(row) {
   seamDetails(row, profile, variant);
 
   const frontY = row.h * .22;
-  const frontR = .46;
-  const labelZ = row.d * frontR / 2;
+  const labelZ = row.d * outerRadiusAt(profile, frontY) / 2;
   // Sewn carry loop, care label, back zip and reinforced loop ends stay within the source silhouette.
-  rb(2, 0, row.h * .927, -row.d * .182, .085, .041, .009, .006, .34);
+  const handleY = row.h * .927, handleSurface = -row.d * outerRadiusAt(profile, handleY) / 2;
+  rb(2, 0, handleY, handleSurface - .001, .085, .041, .009, .006, .34);
   rb(1, 0, row.h * .22, labelZ + .002, .125, .047, .004, .003, .4);
   decal(5, 0, row.h * .22, labelZ + .0043, .112, .038, '+z');
-  const rearZ = -row.d * .23;
-  rb(4, 0, row.h * .188, rearZ, .014, .030, .010, .003, .3);
-  cylinder(4, 0, row.h * .188, rearZ - .006, .006, .009, { axis: 'z', seg: 8, res: 1 });
-  for (const x of [-.034, .034]) cylinder(3, x, row.h * .90, -row.d * .187, .004, .003, { axis: 'z', seg: 8, res: 1 });
+  const zipY = row.h * .188, zipSurface = -row.d * outerRadiusAt(profile, zipY) / 2;
+  rb(4, 0, zipY, zipSurface + .003, .014, .030, .010, .003, .3);
+  cylinder(4, 0, zipY, zipSurface - .0015, .006, .009, { axis: 'z', seg: 8, res: 1 });
+  for (const x of [-.034, .034]) {
+    const anchorZ = -row.d * outerRadiusAt(profile, row.h * .90) / 2;
+    cylinder(3, x, row.h * .90, anchorZ - .0015, .004, .003, { axis: 'z', seg: 8, res: 1 });
+  }
   // Small washable foot patches at the underside echo the original soft, low beanbag base.
   for (const x of [-1, 1]) for (const z of [-1, 1]) {
     roundedBox(2, x * row.w * .19, .004, z * row.d * .19, .035, .008, .035, .005, { seg: 1, res: .5, uv: .3 });
