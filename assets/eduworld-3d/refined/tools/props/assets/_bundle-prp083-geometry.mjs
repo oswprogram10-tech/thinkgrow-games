@@ -1,7 +1,24 @@
 import { roundedBox, cylinder, decal, allParts, transform } from '../../kit.mjs';
 import { M, PRINT } from './_bundle-prp083-materials.mjs';
 
-export const soft = (m, x, y, z, w, h, d, r = 0.006, opts = {}) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 2, uv: 0.65, ...opts });
+export function soft(m, x, y, z, w, h, d, r = 0.006, opts = {}) {
+  const p = roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 2, uv: 0.65, ...opts });
+  // The kit repeats identical bevel vertices for adjacent planar UV faces.
+  // Their monochrome material textures allow those vertices to share a UV.
+  // Preserve all normals and triangles while keeping the bundle below 6k.
+  const map = new Map(), P = [], N = [], U = [], remap = [];
+  for (let i = 0; i < p.positions.length / 3; i++) {
+    const xyz = p.positions.slice(i * 3, i * 3 + 3), normal = p.normals.slice(i * 3, i * 3 + 3);
+    const key = [...xyz, ...normal].map(v => v.toFixed(8)).join(',');
+    if (!map.has(key)) {
+      map.set(key, P.length / 3);
+      P.push(...xyz); N.push(...normal); U.push(...p.uvs.slice(i * 2, i * 2 + 2));
+    }
+    remap.push(map.get(key));
+  }
+  p.positions = P; p.normals = N; p.uvs = U; p.indices = p.indices.map(i => remap[i]);
+  return p;
+}
 export const pin = (m, x, y, z, r, length, axis = 'y', seg = 10) => cylinder(m, x, y, z, r, length, { axis, seg, res: 2 });
 
 export function print(id, x, y, z, w, h, facing = '+z') {
@@ -60,9 +77,6 @@ export function jar(x, y, z, mat = M.MINT, label = PRINT.RICE, h = 0.17, r = 0.0
 export function mug(x, y, z, mat = M.PEACH, r = 0.048, h = 0.09) {
   lathe(mat, x, y, z, [[0, 0], [r * 0.87, 0], [r, 0.009], [r, h - 0.005], [r * 0.93, h], [r * 0.82, h - 0.005], [r * 0.82, 0.014], [0, 0.014]], 12);
   // A curved three-piece handle leaves the cup genuinely open.
-  const p = soft(mat, x + r * 1.2, y + h * 0.53, z, r * 0.8, h * 0.62, 0.017, 0.007);
-  const parts = allParts(), index = parts.indexOf(p);
-  parts.splice(index, 1);
   for (const dy of [-0.022, 0.022]) soft(mat, x + r * 1.18, y + h * 0.52 + dy, z, r * 0.65, 0.016, 0.018, 0.007);
   soft(mat, x + r * 1.48, y + h * 0.52, z, 0.017, 0.055, 0.018, 0.008);
 }

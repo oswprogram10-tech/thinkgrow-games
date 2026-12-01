@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 export const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp084';
 export const ORIGINAL = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -68,6 +69,20 @@ export function summary(row, original = false) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--render')) {
+    const back = process.argv.includes('--back');
+    const args = rows().flatMap(row => [
+      `${row.name} 원본@3.2@0.39=orig-bld/${row.short}.glb`,
+      `${row.name} 개선@3.2@0.39=${REFINED}/${basename(row.path)}`,
+    ]);
+    const render = spawnSync(process.execPath, ['ev.cjs', `${RUN}/cmp.png`, ...args], {
+      cwd: `${ORIGINAL}/..`, stdio: 'inherit',
+      env: { ...process.env, VIEWS: JSON.stringify([[back ? '뒤' : '앞', back ? Math.PI + .7 : .55]]) },
+    });
+    if (render.error) throw render.error;
+    console.log(`Comparison ${back ? 'back' : 'front'}: ${RUN}/cmp.png`);
+    process.exit(render.status ?? 1);
+  }
   const original = process.argv.includes('--original');
   for (const row of rows()) {
     const result = summary(row, original);

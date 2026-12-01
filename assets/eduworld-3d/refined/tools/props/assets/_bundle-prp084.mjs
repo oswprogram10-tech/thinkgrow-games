@@ -171,7 +171,7 @@ function cabinet(row, look) {
       cy(M.frame, hx, y, (front + hz) / 2, .007, hz - front, 'z', 8);
       screw(hx, y, front + .0034, '+z', .010);
     }
-    cy(M.frame, hx, .38, hz, .008, .164, 'y', 10);
+    cy(M.frame, hx, .38, hz, .008, .164, 'y', 12);
     // Two small hinges with slotted fasteners per original hinge reference.
     for (const y of [.145, .615]) {
       block(M.frame, left + .024 * sx, y, front + .001, .024, .036, .004);

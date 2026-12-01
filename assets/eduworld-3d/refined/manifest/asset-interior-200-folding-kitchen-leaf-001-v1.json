@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-folding-kitchen-leaf-001-v1": {
+  "file": "ew3d-interior-200-folding-kitchen-leaf-001-v1.glb",
+  "refines": "dd23af2fb3bfdd79aad47370c33efa58515826030e259cad0bf6ec1ecb833295",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/147-folding-kitchen-leaf/ew3d-interior-200-folding-kitchen-leaf-001-v1.glb"
+ }
+}

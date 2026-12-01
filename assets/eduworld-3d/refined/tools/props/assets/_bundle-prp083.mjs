@@ -19,7 +19,7 @@ function rack(row, variant) {
     const low = j * step + slab, high = (j + 1) * step;
     soft(M.WOOD, x, (low + high) / 2, 0, t, high - low, D, 0.005, { res: 2 });
     // Recessed shelf pin / cam fixing on the narrow front edge.
-    print(PRINT.WOOD_SCREW, x, low + 0.028, D / 2 - 0.0001, t * 0.72, t * 0.36);
+    print(PRINT.WOOD_SCREW, x, low + 0.028, D / 2 + 0.0001, t * 0.72, t * 0.36);
   }
   for (let j = 0; j <= levels; j++) {
     const y = j * step + slab / 2;
