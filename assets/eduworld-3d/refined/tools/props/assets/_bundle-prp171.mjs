@@ -140,7 +140,10 @@ function makeHull(row, beam) {
   mesh(M.hull, g => {
     for (const side of [-1, 1]) for (let i = 0; i < s.length - 1; i++) {
       const a = s[i], q = s[i + 1];
-      face(g, [side * a.bottom, a.ybottom, a.z], [side * a.top, a.ytop, a.z], [side * q.top, q.ytop, q.z], [side * q.bottom, q.ybottom, q.z]);
+      const A = [side * a.bottom, a.ybottom, a.z], B = [side * a.top, a.ytop, a.z];
+      const C = [side * q.top, q.ytop, q.z], D = [side * q.bottom, q.ybottom, q.z];
+      if (side > 0) face(g, A, B, C, D, false);
+      else face(g, A, D, C, B, false);
     }
     // Closed pointed bow and stern; the slightly raised ends remain the same canoe profile.
     for (const k of [0, s.length - 1]) {
@@ -156,11 +159,14 @@ function makeHull(row, beam) {
     for (const side of [-1, 1]) for (let i = 0; i < s.length - 1; i++) {
       const a = s[i], q = s[i + 1], ah = Math.max(0.018, a.top - 0.045), qh = Math.max(0.018, q.top - 0.045);
       const af = Math.min(ah * 0.60, beam * 0.48), qf = Math.min(qh * 0.60, beam * 0.48);
-      face(g, [side * af, floorY, a.z], [side * ah, a.ytop - 0.035, a.z], [side * qh, q.ytop - 0.035, q.z], [side * qf, floorY, q.z]);
+      const A = [side * af, floorY, a.z], B = [side * ah, a.ytop - 0.035, a.z];
+      const C = [side * qh, q.ytop - 0.035, q.z], D = [side * qf, floorY, q.z];
+      if (side > 0) face(g, A, D, C, B, false);
+      else face(g, A, B, C, D, false);
     }
     for (let i = 0; i < s.length - 1; i++) {
       const a = s[i], q = s[i + 1], ah = Math.min(Math.max(0.018, a.top - 0.045) * 0.60, beam * 0.48), qh = Math.min(Math.max(0.018, q.top - 0.045) * 0.60, beam * 0.48);
-      face(g, [-ah, floorY, a.z], [ah, floorY, a.z], [qh, floorY, q.z], [-qh, floorY, q.z]);
+      face(g, [-ah, floorY, a.z], [-qh, floorY, q.z], [qh, floorY, q.z], [ah, floorY, a.z], false);
     }
   });
   b(M.hull, 0, 0.030, 0, beam * 0.29, 0.060, row.d * 0.70, 0.022, 0.42);
