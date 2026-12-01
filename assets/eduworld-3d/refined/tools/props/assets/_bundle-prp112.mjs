@@ -15,8 +15,8 @@ function seat(w, d, top, { padded = false } = {}) {
     { up: true, bevel: padded ? 0.012 : 0.005 });
   if (padded) {
     welt(M.trim, 0, top - 0.016, 0, w - 0.008, d - 0.008, 0.042);
-    stitchLine(M.trim, 0, top + 0.0004, d / 2 - 0.026, w - 0.075);
-    for (const s of [-1, 1]) stitchLine(M.trim, s * (w / 2 - 0.026), top + 0.0004, 0, d - 0.075, { vertical: true, count: 12 });
+    stitchLine(M.trim, 0, top + 0.0004, d / 2 - 0.026, w - 0.075, { count: 8 });
+    for (const s of [-1, 1]) stitchLine(M.trim, s * (w / 2 - 0.026), top + 0.0004, 0, d - 0.075, { vertical: true, count: 7 });
   }
 }
 
@@ -40,8 +40,8 @@ function back(h, { mat = M.wood, w = 0.46, padded = false, posts = M.frame, top 
       curved(panel(mat, 0, (top + bottom) / 2, z + 0.013, w - 0.006, top - bottom - 0.006, 0.048, 0.036,
         { bevel: 0.012 }), w);
       curved(welt(M.trim, 0, (top + bottom) / 2, z + 0.033, w - 0.018, top - bottom - 0.018, 0.032, { up: false }), w);
-      stitchLine(M.trim, 0, top - 0.025, z + 0.039, w - 0.082, { up: false, count: 16 });
-      for (const x of [-0.067, 0.067]) cylinder(M.seat, x, top - 0.127, z + 0.041, 0.007, 0.003, { axis: 'z', seg: 12, res: 1 });
+      stitchLine(M.trim, 0, top - 0.025, z + 0.039, w - 0.082, { up: false, count: 10 });
+      for (const x of [-0.067, 0.067]) cylinder(M.seat, x, top - 0.127, z + 0.041, 0.007, 0.003, { axis: 'z', seg: 8, res: 1 });
     }
     for (const s of [-1, 1]) for (const y of [bottom + 0.038, top - 0.035]) {
       screw(M.metal, M.rubber, s * 0.18, y, z + (padded ? 0.046 : 0.0195), { radius: 0.0045 });
@@ -133,8 +133,8 @@ function swivel(h) {
     make(() => {
       box(M.frame, 0, 0.045, 0, 0.048, 0.027, 0.026, 0.007);
       for (const s of [-1, 1]) {
-        cylinder(M.rubber, s * 0.018, 0.025, 0, 0.025, 0.014, { axis: 'x', seg: 8, bevel: 0.003, res: 1 });
-        cylinder(M.metal, s * 0.0255, 0.025, 0, 0.0105, 0.0015, { axis: 'x', seg: 8, res: 1 });
+        cylinder(M.rubber, s * 0.018, 0.025, 0, 0.025, 0.014, { axis: 'x', seg: 6, bevel: 0.003, res: 1 });
+        cylinder(M.metal, s * 0.0255, 0.025, 0, 0.0105, 0.0015, { axis: 'x', seg: 6, res: 1 });
       }
     });
     for (const p of caster) transform(p, { rotY: a * 180 / Math.PI, move: [x, 0, z] });

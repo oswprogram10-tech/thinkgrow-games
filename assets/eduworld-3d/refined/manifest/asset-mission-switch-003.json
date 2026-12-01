@@ -1,0 +1,8 @@
+{
+ "model:ew3d-mission-switch-003": {
+  "file": "ew3d-mission-switch-003-v1.glb",
+  "refines": "05b30fea0fd7429c38cadb622f872b0438d027171db0f5949219bca436fa2610",
+  "role": "prop",
+  "path": "assets/library/mission-props/ew3d-mission-switch-003-v1.glb"
+ }
+}

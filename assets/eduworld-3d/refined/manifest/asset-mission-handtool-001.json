@@ -1,0 +1,8 @@
+{
+ "model:ew3d-mission-handtool-001": {
+  "file": "ew3d-mission-handtool-001-v1.glb",
+  "refines": "f19a632a685c99a7b15eb9ef63bfaebc048327c321e40c6dd161d29199187bf6",
+  "role": "prop",
+  "path": "assets/library/mission-props/ew3d-mission-handtool-001-v1.glb"
+ }
+}

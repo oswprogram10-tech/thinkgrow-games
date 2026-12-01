@@ -1,0 +1,8 @@
+{
+ "model:ew3d-mission-placementslot-001": {
+  "file": "ew3d-mission-placementslot-001-v1.glb",
+  "refines": "0e41c342a87183f42e2ee7d098ab9eab3432c13f5d694a3ba31c3a8bcf196ba8",
+  "role": "prop",
+  "path": "assets/library/mission-props/ew3d-mission-placementslot-001-v1.glb"
+ }
+}

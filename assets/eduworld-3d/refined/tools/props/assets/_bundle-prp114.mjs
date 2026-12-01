@@ -92,11 +92,17 @@ function seamRect(m, w, h, r, place) {
     const a = path[i], b = path[(i + 1) % path.length], dx = b[0] - a[0], dy = b[1] - a[1];
     const length = Math.hypot(dx, dy);
     if (length < 0.00001) continue;
-    const at = place((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-    const part = decal(m, 0, 0, 0, length, 0.0014, '+z');
-    transform(part, { rotZ: Math.atan2(dy, dx) * 180 / Math.PI });
-    if (at.up) transform(part, { rotX: -90 });
-    transform(part, { move: at.pos });
+    const n = Math.ceil(length / 0.05), thickness = 0.0018;
+    for (let k = 0; k < n; k++) {
+      const points = [];
+      for (const [t, side] of [[k / n, -1], [(k + 1) / n, -1], [(k + 1) / n, 1], [k / n, 1]]) {
+        const u = a[0] + dx * t - dy / length * thickness / 2 * side;
+        const v = a[1] + dy * t + dx / length * thickness / 2 * side;
+        points.push(...place(u, v).pos);
+      }
+      const part = decal(m, 0, 0, 0, 1, 1, '+z');
+      part.positions = points;
+    }
   }
 }
 
@@ -108,6 +114,21 @@ function bendPanel(part, cx, width, bow) {
     const ny = part.normals[i + 1], nz = part.normals[i + 2], length = Math.hypot(nx, ny, nz);
     part.normals[i] = nx / length; part.normals[i + 1] = ny / length; part.normals[i + 2] = nz / length;
   }
+}
+
+function frontSurface(part, x, y) {
+  let front = -Infinity;
+  for (let i = 0; i < part.indices.length; i += 3) {
+    const tri = part.indices.slice(i, i + 3).map(k => part.positions.slice(k * 3, k * 3 + 3));
+    const [a, b, c] = tri;
+    const det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    if (Math.abs(det) < 1e-12) continue;
+    const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / det;
+    const v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / det;
+    if (u >= -1e-6 && v >= -1e-6 && u + v <= 1.000001) front = Math.max(front, u * a[2] + v * b[2] + (1 - u - v) * c[2]);
+  }
+  if (!Number.isFinite(front)) throw Error('Seam left the backrest surface');
+  return front;
 }
 
 function seat(M, p) {
@@ -133,9 +154,12 @@ function back(M, p) {
   const [w, h, d, y, z] = p.back;
   const panels = p.slats ? p.slats.map(x => ({ x, y })) : p.bars ? p.bars.map(y => ({ x: 0, y })) : [{ x: 0, y }];
   for (const c of panels) {
-    const bow = w > 0.2 ? (p.bars ? 0.004 : 0.008) : 0;
-    bendPanel(rb(M.fabric, c.x, c.y, z, w, h, d, Math.min(0.016, d * 0.28), { seg: 2, res: 0.18 }), c.x, w, bow);
-    const place = (u, v) => ({ pos: [c.x + u, c.y + v, z + d / 2 + bow * (u * 2 / w) ** 2 + 0.0006] });
+    const bow = w > 0.2 ? (p.bars ? 0.002 : p.rocker ? 0.003 : 0.008) : 0;
+    // The basic rocker's wood posts originally show through on the front of its thin panel.
+    const panelZ = z - (p.rocker && !p.bars && !p.slats ? 0.003 : 0);
+    const panel = rb(M.fabric, c.x, c.y, panelZ, w, h, d, Math.min(0.016, d * 0.28), { seg: 2, res: 0.18 });
+    bendPanel(panel, c.x, w, bow);
+    const place = (u, v) => ({ pos: [c.x + u, c.y + v, frontSurface(panel, c.x + u, c.y + v) + 0.0007] });
     seamRect(M.thread, w - 0.024, h - 0.026, Math.min(0.013, h * 0.13), place);
     stitchRect(M.thread, w - 0.028, h - 0.030, Math.min(0.014, h * 0.14),
       place, 0.0055, 0.004);
@@ -160,7 +184,7 @@ function arms(M, p) {
     for (const z of [-p.seat[2] * 0.25, p.seat[2] * 0.25]) {
       const footX = side * (p.seat[0] * 0.395);
       beam(M.frame, [footX, seatTop - 0.026, z], [side * x, y - h / 2 + 0.005, z], 0.0125, 8);
-      rb(M.frame, footX, seatTop - 0.025, z, 0.031, 0.012, 0.032, 0.004);
+      cylinder(M.frame, footX, seatTop - 0.025, z, 0.017, 0.012, { seg: 8, res: 1 });
       fastener(M, side * (x + w / 2 - 0.001), y - 0.004, z, side > 0 ? '+x' : '-x', 0.006);
     }
     // Rounded ivory lower edge and twin inset armrest fasteners.
@@ -221,8 +245,9 @@ function runner(M, x, width, depth) {
     const y = height / 2 + 0.108 * t * t, angle = Math.atan(0.216 * t / (depth / 2 - 0.010));
     const up = [0, Math.cos(angle), -Math.sin(angle)];
     path.push({ y, z, up });
+    const endScale = i === 0 || i === samples ? 0.79 : 1;
     for (const [dx, dy, nx, ny] of section) {
-      P.push(x + dx, y + up[1] * dy, z + up[2] * dy);
+      P.push(x + dx * endScale, y + up[1] * dy * endScale, z + up[2] * dy * endScale);
       N.push(nx, up[1] * ny, up[2] * ny); U.push((z + depth / 2) / 0.8, (dx + dy) / 0.25);
     }
     if (i) for (let k = 0; k < 8; k++) {
@@ -235,7 +260,7 @@ function runner(M, x, width, depth) {
     const start = P.length / 3, { y, z, up } = path[i], sign = i ? 1 : -1;
     P.push(x, y, z); N.push(0, -up[2] * sign, up[1] * sign); U.push(0.5, 0.5);
     for (const [dx, dy] of section) {
-      P.push(x + dx, y + up[1] * dy, z + up[2] * dy);
+      P.push(x + dx * 0.79, y + up[1] * dy * 0.79, z + up[2] * dy * 0.79);
       N.push(0, -up[2] * sign, up[1] * sign); U.push(dx / width + 0.5, dy / height + 0.5);
     }
     for (let k = 0; k < 8; k++) {
@@ -245,6 +270,21 @@ function runner(M, x, width, depth) {
   }
   const part = { material: M.wood, positions: P, normals: N, uvs: U, indices: I };
   allParts().push(part);
+  // A continuous fine glue line across the outer face identifies laminated bentwood.
+  const LP = [], LN = [], LU = [], LI = [], side = Math.sign(x);
+  for (let i = 1; i < samples; i++) {
+    const { y, z, up } = path[i];
+    for (const dy of [-0.0007, 0.0007]) {
+      LP.push(x + side * (width / 2 + 0.00006), y + up[1] * dy, z + up[2] * dy);
+      LN.push(side, 0, 0); LU.push(z, dy);
+    }
+    if (i > 1) {
+      const a = (i - 2) * 2;
+      LI.push(...(side > 0 ? [a, a + 1, a + 2, a + 1, a + 3, a + 2]
+        : [a, a + 2, a + 1, a + 1, a + 2, a + 3]));
+    }
+  }
+  allParts().push({ material: M.woodEnd, positions: LP, normals: LN, uvs: LU, indices: LI, decal: true });
   return path;
 }
 

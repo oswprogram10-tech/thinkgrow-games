@@ -15,14 +15,14 @@ const factor = (rgb, base) => [...rgb.map((v, i) => v / base[i]), 1];
 export async function materialsFor(kind) {
   const look = LOOKS[kind], hex = (key) => '#' + PALETTE[key].map((n) => n.toString(16).padStart(2, '0')).join('');
   const textures = [
-    await woodTexture('birch', { size: 256, seed: 112, marks: true }),
-    await (look.fabric ? fabricTexture(PALETTE[look.color], { size: 256, seed: 114 }) :
-      paintTexture(PALETTE[look.color], { size: 256, seed: 114, chips: 0.997 })),
-    await paintTexture(PALETTE[look.frame], { size: 128, seed: 115, chips: 0.997 }),
-    await metalTexture(PALETTE.steel, { size: 128, seed: 116 }),
-    await paintTexture(PALETTE.warmGrey, { size: 128, seed: 117, chips: 1 }),
+    await woodTexture('birch', { size: 128, seed: 112, marks: true }),
+    await (look.fabric ? fabricTexture(PALETTE[look.color], { size: 128, seed: 114 }) :
+      paintTexture(PALETTE[look.color], { size: 128, seed: 114, chips: 0.997 })),
+    await paintTexture(PALETTE[look.frame], { size: 96, seed: 115, chips: 0.997 }),
+    await metalTexture(PALETTE.steel, { size: 64, seed: 116 }),
+    await paintTexture(PALETTE.warmGrey, { size: 64, seed: 117, chips: 1 }),
     await labelTexture([{ text: look.label, size: 43, color: hex('navy') }], {
-      width: 260, height: 100, paper: hex('ivory'), border: hex(look.color), radius: 15, out: [256, 96],
+      width: 260, height: 100, paper: hex('ivory'), border: hex(look.color), radius: 15, out: [128, 48],
     }),
   ];
   const materials = [
