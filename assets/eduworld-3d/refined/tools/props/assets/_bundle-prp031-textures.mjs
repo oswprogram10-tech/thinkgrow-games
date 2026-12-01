@@ -11,7 +11,7 @@ export const TAG = {
   one: 12, two: 13, three: 14, stop: 15, dial: 16, control: 17,
   flow: 18, hazard: 19, service: 20, power: 21, deck: 22, grip: 23,
   rescue: 24, lock: 25, test: 26, vacuum: 27, mesh: 28, rubber: 29,
-  serial: 30, hose: 31,
+  four: 30, hose: 31,
 };
 
 const hex = (c) => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
@@ -30,7 +30,7 @@ async function atlas() {
     null, null, null, null, ['점검 완료', '2026 · 12'], ['전원', '운전 · 대기'],
     ['안전 구역', 'HELIDECK'], null, ['구명 장비', '함께 연습해요'],
     ['잠금 확인', 'LOCK'], ['시험 운전', 'READY'], ['흡착 압력', 'VACUUM'],
-    null, null, ['해양 훈련', 'MF / 031'], ['유압 호스', 'HYDRAULIC'],
+    null, null, ['04', '도착'], ['유압 호스', 'HYDRAULIC'],
   ];
   let body = `<rect width="512" height="512" fill="${C.cream}"/>`;
   for (let i = 0; i < 32; i++) {

@@ -25,8 +25,8 @@ function walkway(cx, cz) {
 function lock(row) {
   base(row, 'lock');
   rb(M.deck, -1.2, 0.12, -0.45, 1.88, 0.08, 1.48, 0.025);
-  rb(M.teal, -1.2, 0.235, -0.45, 1.70, 0.04, 1.30, 0.015);
-  print('water', -1.2, 0.256, -0.45, 1.57, 1.16, 'up');
+  rb(M.teal, -1.2, 0.31, -0.45, 1.70, 0.04, 1.30, 0.015);
+  print('water', -1.2, 0.331, -0.45, 1.57, 1.16, 'up');
   for (const x of [-2.05, -0.35]) rb(M.cream, x, 0.315, -0.45, 0.12, 0.35, 1.3, 0.018);
   for (const z of [-1.1, 0.2]) rb(M.cream, -1.2, 0.315, z, 1.7, 0.35, 0.12, 0.018);
   for (const x of [-2.05, -0.35]) {
@@ -42,6 +42,7 @@ function lock(row) {
   rod(M.steel, [-0.45, 0.81, -0.41], [-0.25, 0.81, -0.41], 0.011, 6);
   rod(M.steel, [-0.35, 0.71, -0.41], [-0.35, 0.91, -0.41], 0.011, 6);
   plate('lock', -1.2, 0.34, 0.271, 1.08, 0.18);
+  plate('check', -1.2, 0.33, -1.171, 0.34, 0.23, '-z');
   for (let i = 0; i < 6; i++) small(i % 2 ? M.butter : M.navy, -2.119, 0.20 + i * 0.04, -0.8, 0.014, 0.012, 0.13);
   walkway(1.1, -0.3);
   rb(M.teal, 0.45, 0.72, -0.33, 0.30, 0.40, 0.25, 0.025);
@@ -80,6 +81,11 @@ function dolphin(row) {
   print('grate', 0, 1.302, -1.04, 0.47, 0.91, 'up');
   for (const x of [-0.265, 0.265]) print('hazard', x, 1.303, -1.04, 0.045, 0.92, 'up');
   for (const x of [-0.21, 0.21]) for (const z of [-1.47, -0.64]) topBolt(x, 1.31, z, 0.014);
+  cyl(M.steel, 0, 1.315, -0.69, 0.022, 0.66, 'x', 12);
+  for (const x of [-1.19, 1.19]) {
+    rb(M.rubber, x, 1.245, 0.05, 0.065, 0.17, 0.61, 0.018);
+    for (const z of [-0.18, 0.28]) plate('bolt', x + Math.sign(x) * 0.035, 1.245, z, 0.06, 0.06, x > 0 ? '+x' : '-x', M.navy);
+  }
   // A tidy hanging coil is tied through the left mooring ring.
   for (let i = 0; i < 3; i++) torus(M.rope, -0.75, 0.88, 0.85 + i * 0.025, 0.14 - i * 0.012, 0.014, 'z', 20, 5);
   rod(M.rope, [-0.78, 1.21, 0.84], [-0.84, 0.91, 0.88], 0.014, 8);
@@ -114,6 +120,8 @@ function depot(row) {
   for (let i = 0; i < 3; i++) small(M.steel, -1.34, 0.71 + i * 0.055, -0.119, 0.21, 0.013, 0.012);
   print('dial', -0.97, 0.85, -0.128, 0.17, 0.17);
   rb(M.steel, -1.44, 0.82, -0.103, 0.018, 0.12, 0.022, 0.006);
+  plate('check', -1.2, 0.8, -0.766, 0.30, 0.28, '-z', M.teal);
+  for (const x of [-1.56, -0.84]) print('bolt', x, 0.83, -0.752, 0.048, 0.048, '-z');
   // An inspection buoy suspended directly over the original service machine.
   rod(M.steel, [-1.2, 2.10, -0.45], [-1.2, 1.78, -0.45], 0.012, 6);
   torus(M.steel, -1.2, 1.77, -0.45, 0.045, 0.012, 'z', 12, 5);
@@ -151,6 +159,10 @@ function collector(row) {
   cyl(M.navy, 0, 0.19, 0, 0.59, 0.08, 'y', 32);
   cyl(M.mint, 0, 0.69, 0, 0.576, 0.018, 'y', 32);
   torus(M.steel, 0, 0.84, 0, 0.579, 0.014, 'y', 32, 5);
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2;
+    rod(M.steel, [Math.sin(a) * 0.578, 0.70, Math.cos(a) * 0.578], [Math.sin(a) * 0.578, 0.94, Math.cos(a) * 0.578], 0.008, 6, false);
+  }
   torus(M.cream, 0, 0.98, 0, 0.65, 0.045, 'y', 32, 8);
   torus(M.steel, 0, 0.88, 0, 0.65, 0.016, 'y', 32, 5);
   torus(M.navy, 0, 0.145, 0, 0.65, 0.024, 'y', 32, 5);
@@ -165,6 +177,8 @@ function collector(row) {
     rod(M.steel, [x, 1.08, 0.31], [x, 0.85, 0.31], 0.016, 8);
   }
   plate('bin', 0, 0.57, 0.655, 0.77, 0.20, '+z', M.teal);
+  plate('check', 0, 0.52, -0.655, 0.35, 0.30, '-z', M.teal);
+  for (const x of [-0.22, 0.22]) print('bolt', x, 0.52, -0.624, 0.06, 0.06, '-z');
   for (const x of [-0.29, 0.29]) faceBolt(x, 0.39, 0.599, 0.018);
   cyl(M.teal, 1.2, 0.85, 0, 0.09, 0.9, 'y', 16);
   rod(M.teal, [0.55, 0.35, 0], [1.2, 0.35, 0], 0.075, 12);
@@ -209,11 +223,14 @@ function tide(row) {
     small(M.butter, 0.60, y, 0.134, 0.20, 0.03, 0.04);
     if (i < 11) small(M.navy, 0.581, y + 2.1 / 22, 0.125, 0.086, 0.012, 0.018);
   }
-  for (let i = 0; i < 5; i++) print('n' + i, 0.644, 0.29 + i * 0.47, 0.156, 0.11, 0.036);
+  for (let i = 0; i < 5; i++) print('n' + i, 0.644, 0.29 + i * 0.47, 0.156, 0.13, 0.052);
   for (const y of [0.53, 1.53]) {
     rod(M.steel, [-0.07, y, 0], [0.5, y, 0], 0.025, 8);
     small(M.navy, 0.5, y, 0.025, 0.13, 0.09, 0.20);
   }
+  rod(M.rubber, [-0.20, 1.73, -0.25], [0.47, 1.62, -0.12], 0.012, 8);
+  rod(M.rubber, [0.47, 1.62, -0.12], [0.47, 0.55, -0.12], 0.012, 8);
+  for (const y of [0.8, 1.3]) small(M.steel, 0.48, y, -0.111, 0.10, 0.022, 0.028);
   small(M.butter, 0.5, 2.44, 0.082, 0.075, 0.025, 0.012);
 }
 
@@ -257,8 +274,10 @@ function tower(row) {
   rod(M.teal, [-1, 3.10, -1.32], [1, 3.10, -1.32], 0.016, 8);
   small(M.teal, 0, 2.96, -1.34, 2.05, 0.06, 0.025);
   lifeRing(1.0, 1.85, 0.06, 0.19, 'z');
+  rod(M.rope, [1.00, 1.65, 0.08], [1.06, 1.51, 0.11], 0.012, 8);
+  for (let i = 0; i < 3; i++) torus(M.rope, 1.03, 1.46, 0.09 + i * 0.018, 0.072 - i * 0.008, 0.010, 'z', 16, 5);
   small(M.steel, 1.0, 2.13, 0.015, 0.09, 0.05, 0.12);
-  plate('rescue', 1, 1.43, 0.017, 0.19, 0.19, '+z', M.teal);
+  plate('rescue', 1, 1.18, 0.017, 0.19, 0.19, '+z', M.teal);
   plate('check', 1.052, 2.30, -0.90, 0.34, 0.26, '+x');
 }
 

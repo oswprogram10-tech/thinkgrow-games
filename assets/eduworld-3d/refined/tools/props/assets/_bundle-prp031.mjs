@@ -28,9 +28,9 @@ function slide(row) {
   for (let n = 0; n < 4; n++) {
     const x = -0.5 + n * 0.5, y = 2.68 - n * 0.7;
     rb(M.butter, x, y, 0, 0.70, 0.16, 1, 0.035);
-    tag(TAG.grip, x, y + 0.081, 0, 0.54, 0.76, 'up');
+    tag(TAG.grip, x, y + 0.081, 0, 0.44, 0.68, 'up');
     small(M.cream, x + 0.30, y + 0.083, 0, 0.035, 0.004, 0.92);
-    tag(TAG.one + Math.min(n, 2), x, y - 0.005, 0.507, 0.18, 0.09);
+    tag([TAG.one,TAG.two,TAG.three,TAG.four][n], x, y - 0.005, 0.507, 0.18, 0.09);
   }
   // The original's high end of the diagonal slide handrail is its tallest point.
   for (const z of [-0.55, 0.55]) {
@@ -42,6 +42,8 @@ function slide(row) {
   rb(M.cream, -1.03, 0.40, -0.30, 0.57, 0.48, 0.28, 0.035);
   tag(TAG.rescue, -1.03, 0.47, -0.153, 0.49, 0.22);
   pull(-1.03, 0.28, -0.15, 0.19);
+  for(const y of [0.31,0.37,0.43]) small(M.teal,-1.03,y,-0.443,0.34,0.018,0.005);
+  tag(TAG.service,-1.03,0.54,-0.443,0.35,0.10,'-z');
 }
 
 function intake(row) {
@@ -71,7 +73,10 @@ function intake(row) {
   rb(M.teal, 1.1, 0.12, -0.30, 1.44, 0.07, 0.49, 0.015);
   beam(M.cream, [0.39,0.24,-0.61], [1.81,1.70,-0.61], 0.025);
   beam(M.cream, [1.81,0.24,-0.61], [0.39,1.70,-0.61], 0.025);
-  tag(TAG.filter, 1.1, 0.71, 0.014, 0.62, 0.14);
+  rb(M.cream,1.1,0.76,0.026,0.72,0.155,0.035,0.012);
+  tag(TAG.filter, 1.1, 0.76, 0.045, 0.68, 0.14);
+  rb(M.cream,1.1,0.56,-0.643,0.49,0.18,0.025,0.012);
+  tag(TAG.service,1.1,0.56,-0.657,0.46,0.16,'-z');
   panel(-0.20, 0.38, -0.15, 0.32, 0.43);
   rb(M.teal, -0.20, 0.16, -0.15, 0.07, 0.16, 0.07, 0.015);
 }
@@ -89,6 +94,12 @@ function drainage(row) {
   tag(TAG.gate, 1.10, 2.30, -0.118, 0.89, 0.15);
   rb(M.rubber, 1.1, 0.99, -0.306, 1.68, 1.36, 0.105, 0.025);
   rb(M.mint, 1.1, 1.0, -0.24, 1.60, 1.30, 0.070, 0.022);
+  rb(M.mint,1.1,1.0,-0.377,1.60,1.30,0.035,0.019);
+  for(const y of [0.48,1.52]) {
+    rb(M.teal,1.1,y,-0.405,1.54,0.042,0.025,0.009);
+    for(const x of [0.40,1.8]) bolt(x,y,-0.428,'z',0.018);
+  }
+  tag(TAG.service,1.1,0.85,-0.397,0.56,0.22,'-z');
   for (const y of [0.48, 1.0, 1.52]) {
     rb(M.teal, 1.1, y, -0.192, 1.54, 0.042, 0.035, 0.009);
     for (const x of [0.40,1.8]) bolt(x,y,-0.168,'z',0.018);
@@ -98,6 +109,8 @@ function drainage(row) {
   cy(M.steel, 1.1, 1.94, -0.30, 0.027, 0.54, 'y', 10);
   for (let n = 0; n < 6; n++) cy(M.navy, 1.1, 1.74 + n * 0.074, -0.30, 0.032, 0.011, 'y', 8);
   cy(M.teal, 1.1, 2.16, -0.30, 0.09, 0.11, 'y', 12);
+  ring(M.butter,1.1,2.14,-0.30,0.14,0.018,'y',16);
+  rod(M.butter,[0.96,2.14,-0.30],[1.24,2.14,-0.30],0.012,6);
   tag(TAG.lock, 1.1, 0.79, -0.148, 0.55, 0.20);
   rb(M.teal, 2.20, 0.29, -0.30, 0.30, 0.42, 0.30, 0.025);
   panel(2.20, 0.31, -0.126, 0.27, 0.31);
@@ -137,6 +150,11 @@ function pto(row) {
   tag(TAG.test, -0.42,0.70,0.227,0.53,0.21);
   panel(-0.57,0.50,0.55,0.38,0.29);
   tag(TAG.hazard, 0,0.307,0.64,1.90,0.09,'up');
+  for(const a of [Math.PI/4,3*Math.PI/4,5*Math.PI/4,7*Math.PI/4]) {
+    bolt(-1.216,0.70+Math.cos(a)*0.165,Math.sin(a)*0.165,'x',0.019);
+  }
+  cy(M.steel,-0.85,0.70,-0.23,0.053,0.07,'z',10);
+  tag(TAG.hose,-0.32,0.42,-0.46,0.39,0.12,'-z');
 }
 
 function helideck(row) {
@@ -177,6 +195,9 @@ function helideck(row) {
     const x=Math.cos(a)*1.21,z=Math.sin(a)*1.21;
     ring(M.steel,x,0.94,z,0.055,0.009,'y',10);
   }
+  ring(M.clay,-0.574,1.17,1.414,0.125,0.034,'z',20);
+  for(let n=0;n<4;n++) ring(M.cream,-0.574,1.17,1.414,0.125,0.035,'z',3,n*Math.PI/2-0.16,n*Math.PI/2+0.16);
+  beam(M.butter,[-0.574,1.40,1.386],[-0.574,1.28,1.414],0.025);
 }
 
 function mooring(row) {
@@ -205,6 +226,11 @@ function mooring(row) {
   tag(TAG.hazard,0.40,0.627,0.40,0.50,0.10,'up');
   tag(TAG.berth,0,0.34,-0.507,0.81,0.25,'-z');
   small(M.butter,1,1.772,0.30,0.21,0.028,0.12);
+  for(const y of [1.25,1.29,1.33]) small(M.teal,1,y,0.151,0.20,0.013,0.005);
+  for(const x of [0.85,1.15]) {
+    cy(M.steel,x,1.15,0.145,0.026,0.027,'z',8);
+    small(M.ivory,x,1.65,0.456,0.07,0.012,0.003);
+  }
 }
 
 const MAKERS = {
