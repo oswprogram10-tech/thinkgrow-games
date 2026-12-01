@@ -11,7 +11,7 @@ const green = s => mul(PALETTE.sage, s);
 const SPECIES = {
   lamiastrum: { match: '노랑꽃', leaf: 'toothed', green: [0.47, 0.72, 0.32], bloom: mul(PALETTE.butter, [1, 0.87, 0.36]) },
   galium: { match: '스위트우드', leaf: 'lance', green: [0.43, 0.71, 0.35], bloom: PALETTE.ivory },
-  glechoma: { match: '그라운드아이비', leaf: 'kidney', green: [0.39, 0.67, 0.29], bloom: mul(PALETTE.lilac, [0.67, 0.45, 0.95]) },
+  glechoma: { match: '그라운드아이비', leaf: 'kidney', green: [0.39, 0.67, 0.29], bloom: mul(PALETTE.lilac, [0.64, 0.60, 1]) },
   sieboldii: { match: '족도리풀', leaf: 'heart', green: [0.35, 0.64, 0.28], bloom: mul(PALETTE.clay, [0.48, 0.35, 0.46]) },
   canadense: { match: '북미족도리풀', leaf: 'broadheart', green: [0.49, 0.65, 0.23], bloom: mul(PALETTE.clay, [0.55, 0.39, 0.43]) },
   tiarella: { match: '티아렐라', leaf: 'lobed', green: [0.43, 0.68, 0.29], bloom: mix(PALETTE.ivory, PALETTE.blush, 0.12) },
@@ -74,10 +74,11 @@ function atlas() {
   }, { png: true });
 }
 function variegatedAtlas() {
-  return silverLeafAtlas ??= texture(256, (u, v) => {
+  return silverLeafAtlas ??= texture(128, (u, v) => {
     const x = (u * 2 % 1 - 0.036) / 0.928, y = (v * 2 % 1 - 0.036) / 0.928;
-    const patch = Math.abs(Math.abs(x - 0.5) - (0.15 + Math.sin(y * 8) * 0.025)) < 0.075 && y > 0.15 && y < 0.85;
-    const base = patch ? mix(PALETTE.sage, PALETTE.cream, 0.15) : green(SPECIES.lamiastrum.green);
+    const band = Math.abs(x - 0.5) - (0.15 + Math.sin(y * 8) * 0.025);
+    const patch = Math.exp(-band * band * 210) * Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, y))));
+    const base = mix(green(SPECIES.lamiastrum.green), PALETTE.sage, patch * 0.58);
     const rib = Math.abs(x - 0.5) < 0.014;
     return mul(base, rib ? 1.12 : 0.96 + Math.sin(y * 39 + x * 19) * 0.015);
   }, { png: true });
@@ -106,17 +107,19 @@ function cushion(mat, p, f, outline, tile, bulge, thickness, uvBounds = [-0.5, 0
   }
   return part(mat, P, U, I);
 }
-function leaf(mat, p, length, width, yaw, tilt, kind) {
-  const n = kind === 'lance' ? 8 : 16, outline = [];
+function leaf(mat, p, length, width, yaw, tilt, kind, segments = 16) {
+  const n = kind === 'lance' ? 8 : kind === 'lobed' ? 20 : segments, outline = [];
+  const hearts = [[0, 1], [0.18, 0.83], [0.34, 0.66], [0.46, 0.46], [0.5, 0.23], [0.44, 0.04], [0.26, -0.025], [0.10, 0.045], [0, 0.15], [-0.10, 0.045], [-0.26, -0.025], [-0.44, 0.04], [-0.5, 0.23], [-0.46, 0.46], [-0.34, 0.66], [-0.18, 0.83]];
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU; let x, z;
     if (['heart', 'broadheart', 'kidney'].includes(kind)) {
-      x = Math.pow(Math.sin(a), 3) * width / 2;
-      z = (5 - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))) / 22 * length;
-      if (kind === 'kidney') { z *= 0.78; x *= 1 + 0.055 * Math.cos(8 * a); }
+      [x, z] = hearts[i];
+      if (kind === 'kidney') { z = z * 0.76; x *= 1 + 0.035 * Math.cos(8 * a); }
+      if (kind === 'broadheart') z = z * 0.91;
+      x *= width; z *= length;
     } else {
       let r = 1;
-      if (kind === 'lobed') r = 0.82 + 0.18 * Math.cos(5 * a);
+      if (kind === 'lobed') r = 0.91 + 0.09 * Math.cos(5 * a);
       if (kind === 'toothed') r = i % 2 ? 0.92 : 1.045;
       x = Math.sin(a) * width / 2 * r;
       z = (1 + Math.cos(a) * r) / 2 * length;
@@ -124,8 +127,6 @@ function leaf(mat, p, length, width, yaw, tilt, kind) {
     }
     outline.push([x, z]);
   }
-  // Heart outlines run the opposite way around their notch.
-  if (['heart', 'broadheart', 'kidney'].includes(kind)) outline.reverse();
   return cushion(mat, p, frame(yaw, tilt), outline, ['heart', 'broadheart', 'kidney', 'lobed'].includes(kind) ? 1 : 0, width * 0.12, length * 0.012, [-width / 2, 0, width / 2, length]);
 }
 function stem(p, q, r = 0.006, mat = 2) {
@@ -203,7 +204,7 @@ export default async function make(row) {
       const root = [Math.sin(a) * r * 0.7, 0.006, Math.cos(a) * r * 0.7];
       const p = [root[0] + Math.sin(a) * 0.05, rnd(0.11, 0.23), root[2] + Math.cos(a) * 0.05];
       stem(root, p, 0.0055);
-      leaf(pickLeaf(i), p, rnd(0.29, 0.41), rnd(broad ? 0.29 : 0.22, broad ? 0.37 : 0.29), a, rnd(-0.30, 0.38), s.leaf);
+      leaf(pickLeaf(i), p, rnd(broad ? 0.28 : 0.31, broad ? 0.36 : 0.40), rnd(broad ? 0.36 : 0.30, broad ? 0.44 : 0.36), a, rnd(-0.30, 0.38), s.leaf);
     }
     for (let i = 0; i < 2; i++) {
       const p = [rnd(-0.18, 0.18), 0.044, rnd(0.08, 0.22)];
@@ -217,7 +218,7 @@ export default async function make(row) {
       stem(root, top, 0.005);
       for (const level of [0.29, 0.59]) {
         const p = mix(root, top, level);
-        for (let j = 0; j < 6; j++) leaf(pickLeaf(i + j), p, rnd(0.14, 0.18), 0.043, j / 6 * TAU + i * 0.7, rnd(-0.08, 0.12), 'lance');
+        for (let j = 0; j < 6; j++) leaf(pickLeaf(i + j), p, rnd(0.16, 0.20), 0.060, j / 6 * TAU + i * 0.7, rnd(-0.08, 0.12), 'lance');
       }
       for (let j = 0; j < 3; j++) {
         const a = j / 3 * TAU + i, p = plus(top, [Math.sin(a) * 0.060, j === 0 ? 0.034 : 0, Math.cos(a) * 0.060]);
@@ -233,13 +234,13 @@ export default async function make(row) {
       if (i) stem([0, 0.009, 0], root, 0.0055);
       for (let j = 0; j < 2; j++) for (let side = 0; side < 2; side++) {
         const p = mix(root, top, 0.21 + j * 0.35), yaw = a + side * Math.PI + j * 0.65;
-        leaf(pickLeaf(i + j + side), p, ivy ? 0.18 : 0.24, ivy ? 0.19 : 0.15, yaw, rnd(-0.12, 0.27), s.leaf);
+        leaf(pickLeaf(i + j + side), p, ivy ? 0.18 : 0.24, ivy ? 0.19 : 0.15, yaw, rnd(-0.12, 0.27), s.leaf, ivy ? 16 : 14);
       }
       for (let j = 0; j < 3; j++) {
         const p = plus(top, [Math.sin(a + j * 2) * 0.056, j * -0.047, Math.cos(a + j * 2) * 0.056]);
         const f = frame(a + j * 2, -0.65);
         // A plump hood and open lower lip keep these blooms distinct from radial violets.
-        cushion(3, p, f, [[0, 0.09], [0.06, 0.058], [0.067, 0], [0.032, -0.028], [0, -0.009], [-0.032, -0.028], [-0.067, 0], [-0.06, 0.058]], 2, 0.027, 0.008, [-0.07, -0.03, 0.07, 0.09]);
+        if (j === 0) cushion(3, p, f, [[0, 0.09], [0.06, 0.058], [0.067, 0], [0.032, -0.028], [0, -0.009], [-0.032, -0.028], [-0.067, 0], [-0.06, 0.058]], 2, 0.027, 0.008, [-0.07, -0.03, 0.07, 0.09]);
         flower(plus(p, scale(f.forward, -0.022)), ivy ? 0.055 : 0.067, 3, a + j * 2, -0.70, 3, 0.07);
       }
     }
@@ -281,7 +282,7 @@ export default async function make(row) {
       if (i > 0 && i < 4) stem([0, 0.008, 0], root, 0.005, 5);
       for (let j = -1; j <= 1; j++) {
         const yaw = a + j * 0.95, p = plus(crown, [Math.sin(yaw) * 0.02, j === 0 ? 0.01 : -0.01, Math.cos(yaw) * 0.02]);
-        leaf(pickLeaf(i + j), p, coastal ? 0.19 : 0.20, coastal ? 0.17 : 0.14, yaw, rnd(-0.05, 0.22), s.leaf);
+        leaf(pickLeaf(i + j), p, coastal ? 0.19 : 0.20, coastal ? 0.17 : 0.14, yaw, rnd(-0.05, 0.22), s.leaf, 12);
       }
       const p = plus(root, [Math.sin(a + 1) * 0.10, rnd(0.29, 0.43), Math.cos(a + 1) * 0.10]);
       for (let j = 0; j < 2; j++) {

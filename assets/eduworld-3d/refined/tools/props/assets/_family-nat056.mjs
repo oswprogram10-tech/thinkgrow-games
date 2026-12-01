@@ -55,8 +55,8 @@ async function botanicalAtlas() {
   return atlas;
 }
 
-const OVAL = Array.from({length: 10}, (_, i) => { const a = i / 10 * TAU; return [Math.sin(a) * .5, .5 - Math.cos(a) * .5]; });
-const ROUND = Array.from({length: 12}, (_, i) => { const a = i / 12 * TAU; return [Math.sin(a) * .5, .5 - Math.cos(a) * .5]; });
+const OVAL = Array.from({length: 10}, (_, i) => { const a = i / 10 * TAU; return [-Math.sin(a) * .5, .5 - Math.cos(a) * .5]; });
+const ROUND = Array.from({length: 12}, (_, i) => { const a = i / 12 * TAU; return [-Math.sin(a) * .5, .5 - Math.cos(a) * .5]; });
 const POINTED = [[0,0],[-.29,.10],[-.47,.30],[-.46,.55],[-.30,.81],[0,1],[.30,.81],[.46,.55],[.47,.30],[.29,.10]];
 const CORDATE = [[0,0],[-.29,-.09],[-.48,.06],[-.50,.29],[-.35,.65],[0,1],[.35,.65],[.50,.29],[.48,.06],[.29,-.09]];
 const OXALIS = [[0,0],[-.31,.17],[-.49,.49],[-.48,.79],[-.27,.99],[0,.80],[.27,.99],[.48,.79],[.49,.49],[.31,.17]];
@@ -85,7 +85,7 @@ function blade(mat, base, length, width, yaw, tilt = .1, outline = OVAL, tile = 
   return part(mat, positions, normals, uvs, indices);
 }
 
-function stem(mat, path, radius = .005, segments = 5) {
+function stem(mat, path, radius = .005, segments = 4) {
   const positions = [], normals = [], uvs = [], indices = [];
   for (let j = 0; j < path.length; j++) {
     const tangent = norm(path[Math.min(path.length-1, j+1)].map((v, k) => v - path[Math.max(0,j-1)][k]));
@@ -105,7 +105,8 @@ function stem(mat, path, radius = .005, segments = 5) {
 
 function bead(mat, center, rx, ry = rx, rz = rx, segments = 6) {
   const positions = [], normals = [], uvs = [], indices = [];
-  for (const phi of [-Math.PI / 4, 0, Math.PI / 4]) for (let i = 0; i < segments; i++) {
+  const phis = rx < .025 && ry < .025 ? [-Math.PI / 6, Math.PI / 6] : [-Math.PI / 4, 0, Math.PI / 4];
+  for (const phi of phis) for (let i = 0; i < segments; i++) {
     const a = i / segments * TAU, n = [Math.cos(a)*Math.cos(phi), Math.sin(phi), Math.sin(a)*Math.cos(phi)];
     positions.push(center[0]+n[0]*rx, center[1]+n[1]*ry, center[2]+n[2]*rz);
     normals.push(...norm([n[0]/rx,n[1]/ry,n[2]/rz])); uvs.push(...tileUV(3, i / segments, .5 + phi / Math.PI));
@@ -114,8 +115,9 @@ function bead(mat, center, rx, ry = rx, rz = rx, segments = 6) {
   normals.push(0,-1,0,0,1,0); uvs.push(...tileUV(3,.5,0), ...tileUV(3,.5,1));
   for(let i=0;i<segments;i++) {
     const j=(i+1)%segments;
-    indices.push(low,i,j,low+1,segments*2+j,segments*2+i);
-    for(let ring=0;ring<2;ring++) { const a=ring*segments+i,b=ring*segments+j; indices.push(a,a+segments,b,b,a+segments,b+segments); }
+    const last = segments * (phis.length - 1);
+    indices.push(low,i,j,low+1,last+j,last+i);
+    for(let ring=0;ring<phis.length-1;ring++) { const a=ring*segments+i,b=ring*segments+j; indices.push(a,a+segments,b,b,a+segments,b+segments); }
   }
   return part(mat,positions,normals,uvs,indices);
 }
@@ -136,11 +138,11 @@ function fitToCatalog(row, start) {
 const SPECIES = [
   { key:'oxalis-acetosella', name:'괭이밥류', type:'oxalis', leaf:chroma(P.sage,3.7,.65), flower:chroma(mix(P.blush,P.lilac,.30),2.0,.97), count:13 },
   { key:'oxalis-oregana', name:'오리건괭이밥', type:'oxalis', leaf:chroma(mix(P.sage,P.teal,.13),4.0,.56), flower:chroma(mix(P.blush,P.lilac,.36),2.5,.94), count:12 },
-  { key:'mitchella-repens', name:'미첼라', type:'mitchella', leaf:chroma(mix(P.sage,P.teal,.17),4.0,.50), flower:P.ivory, berry:chroma(P.blush,3.6,.64), count:7 },
-  { key:'cornus-canadensis', name:'풀산딸나무', type:'cornus', leaf:chroma(P.sage,3.9,.62), flower:P.ivory, count:8 },
-  { key:'gaultheria-procumbens', name:'윈터그린', type:'wintergreen', leaf:chroma(mix(P.sage,P.teal,.20),4.0,.48), flower:mix(P.ivory,P.blush,.08), berry:chroma(P.blush,4.0,.61), count:9 },
-  { key:'houttuynia-cordata', name:'약모밀', type:'houttuynia', leaf:chroma(P.sage,3.9,.66), flower:P.ivory, count:8 },
-  { key:'lysimachia-nummularia', name:'동전초', type:'coin', leaf:chroma(mix(P.sage,P.butter,.15),4.0,.70), flower:chroma(P.butter,2.8,1.0), count:8 },
+  { key:'mitchella-repens', name:'미첼라', type:'mitchella', leaf:chroma(mix(P.sage,P.teal,.17),4.0,.50), flower:P.white, berry:chroma(P.blush,7.0,.48), count:6 },
+  { key:'cornus-canadensis', name:'풀산딸나무', type:'cornus', leaf:chroma(P.sage,3.9,.62), flower:P.white, count:8 },
+  { key:'gaultheria-procumbens', name:'윈터그린', type:'wintergreen', leaf:chroma(mix(P.sage,P.teal,.20),4.0,.48), flower:mix(P.white,P.blush,.035), berry:chroma(P.blush,6.5,.50), count:9 },
+  { key:'houttuynia-cordata', name:'약모밀', type:'houttuynia', leaf:chroma(P.sage,3.9,.66), flower:P.white, count:8 },
+  { key:'lysimachia-nummularia', name:'동전초', type:'coin', leaf:chroma(mix(P.sage,P.butter,.15),4.0,.70), flower:chroma(mix(P.butter,P.clay,.13),2.8,.95), count:8 },
   { key:'vinca-minor', name:'빈카', type:'vinca', leaf:chroma(mix(P.sage,P.teal,.12),4.0,.56), flower:chroma(mix(P.lilac,P.sky,.45),3.8,.84), count:8 },
   { key:'vinca-major', name:'큰빈카', type:'vinca', leaf:chroma(mix(P.sage,P.teal,.10),4.0,.59), flower:chroma(mix(P.lilac,P.sky,.30),3.7,.84), count:7 },
 ];
@@ -177,9 +179,10 @@ export default async function make(row) {
   function leaf(base,len,width,yaw,tilt=.10,shape=POINTED) { blade(leafMat(),base,len,width,yaw,tilt,shape,shape===ROUND?1:0); }
   function bloom(c, radius, petals=5, yaw=rand()*TAU, pinwheel=false, mat=PETALMAT) {
     const center=[c[0],c[1]+radius*.025,c[2]];
+    const lean=rand()*TAU;
     for(let i=0;i<petals;i++) {
       const a=yaw+i/petals*TAU;
-      blade(mat,add(center,[Math.sin(a)*radius*.10,0,Math.cos(a)*radius*.10]),radius*.96,radius*(petals===4?.88:.75),a,.09+(i%2)*.035,
+      blade(mat,add(center,[Math.sin(a)*radius*.10,0,Math.cos(a)*radius*.10]),radius*.96,radius*(petals===4?.96:.84),a,.12+(i%2)*.035-.24*Math.cos(a-lean),
         s.type==='coin'?STAR:PETAL,2,pinwheel?.22:0);
     }
     bead(POLLEN,add(center,[0,radius*.09,0]),radius*.14,radius*.095,radius*.14,5);
@@ -188,6 +191,25 @@ export default async function make(row) {
   function berry(base,c,radius) {
     stalk(base,c,.004); bead(FRUIT,c,radius,radius*.95,radius,7);
     bead(CALYX,[c[0],c[1]+radius*.91,c[2]],radius*.32,radius*.12,radius*.32,5);
+  }
+  function bell(c) {
+    const positions=[],normals=[],uvs=[],indices=[],seg=8;
+    const profile=[[.010,.033,.45],[.027,.009,.1],[.026,-.018,-.35]];
+    for(let ring=0;ring<profile.length;ring++) for(let i=0;i<seg;i++) {
+      const [r,y,ny]=profile[ring],a=i/seg*TAU;
+      positions.push(c[0]+Math.cos(a)*r,c[1]+y+(ring===2?.004*Math.cos(a*4):0),c[2]+Math.sin(a)*r);
+      normals.push(...norm([Math.cos(a),ny,Math.sin(a)])); uvs.push(...tileUV(2,i/seg,ring/2));
+    }
+    const bottom=positions.length/3;
+    positions.push(c[0],c[1]-.011,c[2],c[0],c[1]+.035,c[2]);
+    normals.push(0,-1,0,0,1,0); uvs.push(...tileUV(2,.5,.9),...tileUV(2,.5,.1));
+    for(let i=0;i<seg;i++) {
+      const j=(i+1)%seg;
+      for(let k=0;k<2;k++) { const a=k*seg+i,b=k*seg+j; indices.push(a,b,a+seg,b,b+seg,a+seg); }
+      indices.push(bottom,seg*2+i,seg*2+j,bottom+1,j,i);
+    }
+    part(PETALMAT,positions,normals,uvs,indices);
+    bead(POLLEN,add(c,[0,-.013,0]),.009,.003,.009,4);
   }
 
   if(s.type==='oxalis') {
@@ -200,7 +222,7 @@ export default async function make(row) {
     }
     for(let i=0;i<s.count;i++) {
       const b=shoot(i,s.count,.35), top=add(b,[(rand()-.5)*.045,.22+rand()*.07,(rand()-.5)*.045]);
-      stalk(b,top,.0037); bloom(top,oregon?.070:.074,5);
+      stalk(b,top,.0037); bloom(top,oregon?.096:.098,5);
       if(i<2) bud(lerp(b,top,.55),add(top,[.025,-.02,.018]),.013);
     }
   } else if(s.type==='cornus') {
@@ -209,7 +231,7 @@ export default async function make(row) {
       stalk(b,top,.006);
       const whorl=lerp(b,top,.61);
       for(let k=0;k<6;k++) leaf(whorl,.145*(.85+rand()*.22),.090,a+k*TAU/6,.16+(k%2)*.08,POINTED);
-      bloom(top,.087,4,a+.4);
+      bloom(top,.116,4,a+.4);
       bead(CALYX,add(top,[0,.013,0]),.022,.013,.022,6);
       for(let k=0;k<3;k++) { const t=a+k*TAU/3; bead(POLLEN,add(top,[Math.sin(t)*.011,.025,Math.cos(t)*.011]),.006,.007,.006,4); }
     }
@@ -218,7 +240,7 @@ export default async function make(row) {
       const b=shoot(i,s.count,.33), a=rand()*TAU, top=add(b,[Math.sin(a)*.04,.36+rand()*.11,Math.cos(a)*.04]);
       stalk(b,top,.007);
       for(let k=0;k<3;k++) { const c=lerp(b,top,.22+k*.20); leaf(c,.22-k*.018,.18-k*.018,a+k*2.7,.13+rand()*.24,CORDATE); }
-      bloom(top,.075,4,a);
+      bloom(top,.100,4,a);
       bead(POLLEN,add(top,[0,.032,0]),.012,.038,.012,6);
     }
   } else if(s.type==='wintergreen') {
@@ -226,35 +248,37 @@ export default async function make(row) {
       const b=shoot(i,s.count,.35), a=rand()*TAU, top=add(b,[Math.sin(a)*.045,.17+rand()*.065,Math.cos(a)*.045]);
       stalk(b,top,.007);
       for(let k=0;k<4;k++) leaf(lerp(b,top,.37+k*.14),.15,.097,a+k*2.4,.15+rand()*.17,OVAL);
-      // Rounded hanging wax bells have modelled walls and an opaque mouth.
-      const c=add(top,[Math.sin(a)*.045,.015,Math.cos(a)*.045]);
-      stalk(top,add(c,[0,.02,0]),.0035);
-      bead(PETALMAT,c,.023,.030,.023,7);
-      bead(PETALMAT,add(c,[0,-.021,0]),.025,.012,.025,6);
-      bead(POLLEN,add(c,[0,-.029,0]),.010,.003,.010,5);
+      // Paired ivory wax bells, with lobed lips and recessed opaque mouths.
+      for(const side of [-1,1]) {
+        const c=add(top,[Math.sin(a+side*.65)*.053,.002,Math.cos(a+side*.65)*.053]);
+        stalk(top,add(c,[0,.030,0]),.0032); bell(c);
+      }
       if(i<7) berry(lerp(b,top,.58),add(top,[-Math.sin(a)*.051,-.028,-Math.cos(a)*.051]),.035);
     }
   } else {
     const count=s.count+(wide?1:0), coin=s.type==='coin', mitchella=s.type==='mitchella';
-    const leafLen=coin?.108:mitchella?.125:major?.168:.145;
-    const leafWidth=coin?.120:mitchella?.092:major?.108:.074;
+    const leafLen=coin?.108:mitchella?.150:major?.168:.145;
+    const leafWidth=coin?.120:mitchella?.119:major?.108:.074;
     for(let i=0;i<count;i++) {
-      const b=shoot(i,count,.29), a=rand()*TAU;
+      const b=shoot(i,count,mitchella?.23:.29), a=rand()*TAU;
       const tip=add(b,[Math.sin(a)*.20,.035+rand()*.035,Math.cos(a)*.20]);
       const mid=lerp(b,tip,.5); mid[1]=.028;
       stem(STEM,[b,mid,tip],mitchella?.005:.0045);
       for(let k=0;k<3;k++) {
         const node=lerp(b,tip,.16+k*.37); node[1]+=.035+(k%2)*.015;
-        stalk(lerp(b,tip,.16+k*.37),node,.003);
+        stem(STEM,[lerp(b,tip,.16+k*.37),node],.003);
         for(const side of [-1,1]) leaf(node,leafLen*(.90+rand()*.20),leafWidth,a+side*(1.08+rand()*.22),.06+rand()*.15,coin?ROUND:major?CORDATE:mitchella?OVAL:POINTED);
       }
       const c=add(lerp(b,tip,.50),[(rand()-.5)*.04,mitchella?.13:.15+rand()*.055,(rand()-.5)*.04]);
       stalk(b,c,.0035);
-      bloom(c,coin?.072:mitchella?.047:major?.092:.083,mitchella?4:5,rand()*TAU,s.type==='vinca');
+      bloom(c,coin?.100:mitchella?.057:major?.119:.108,mitchella?4:5,rand()*TAU,s.type==='vinca');
       if(mitchella) {
-        const twin=add(c,[.039,-.009,.018]); stalk(lerp(b,c,.72),twin,.0028); bloom(twin,.039,4);
+        const twin=add(c,[.047,-.009,.023]); stalk(lerp(b,c,.72),twin,.0028); bloom(twin,.049,4);
         if(i<6) berry(mid,add(mid,[-.039,.060,.035]),.030);
-      } else if(i<3) bud(lerp(b,c,.65),add(c,[.032,-.020,.026]),.013);
+      } else {
+        if(i<3) bud(lerp(b,c,.65),add(c,[.032,-.020,.026]),.013);
+        if(i<2) { const extra=add(c,[-.066,-.018,.070]); stalk(lerp(b,tip,.80),extra,.0034); bloom(extra,coin?.091:major?.106:.098,5,rand()*TAU,s.type==='vinca'); }
+      }
     }
   }
   fitToCatalog(row,start);
