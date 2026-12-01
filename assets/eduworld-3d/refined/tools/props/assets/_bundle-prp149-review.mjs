@@ -2,7 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
+import { SOURCES, srgbToLinear } from './_bundle-prp149-source.mjs';
+import { M } from './_bundle-prp149-surfaces.mjs';
+import { PALETTE } from '../../style.mjs';
 
 const tools = fileURLToPath(new URL('../../', import.meta.url));
 const refined = path.resolve(tools, '..');
@@ -39,6 +43,7 @@ if (action === 'build') {
   console.log(path.join(run, 'cmp.png'));
 } else if (action === 'audit') {
   let failed = false;
+  const sharedImages = new Set();
   for (const row of rows) {
     const file = path.join(refined, path.basename(row.library)), b = fs.readFileSync(file), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n));
     const accessors = [...new Set(j.meshes.flatMap(m => m.primitives.map(p => p.attributes.POSITION)))].map(i => j.accessors[i]);
@@ -48,9 +53,36 @@ if (action === 'build') {
     const exact = dimensions.every((v, i) => Math.abs(v - [row.w, row.d, row.h][i]) < 1e-5) && Math.abs(min[1]) < 1e-6 && Math.abs(min[0] + max[0]) < 1e-6 && Math.abs(min[2] + max[2]) < 1e-6;
     const size = `${dimensions.map(v => v.toFixed(4)).join(' x ')} (catalog ${row.w} x ${row.d} x ${row.h}), floor at ${min[1].toFixed(4)}`;
     const byteLimit = b.length <= 450000; // also passes the looser 450 KiB interpretation
-    const checks = { points: points <= 10000, bytes: byteLimit, textures: textureCount <= 6, exact };
+    const binary = b.subarray(28 + n);
+    let textureSizes = true;
+    for (const image of j.images || []) {
+      const view = j.bufferViews[image.bufferView], data = binary.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+      sharedImages.add(createHash('sha256').update(data).digest('hex'));
+      const metadata = await sharp(data).metadata();
+      textureSizes &&= metadata.width <= 512 && metadata.height <= 512;
+    }
+    // Re-read this asset's original colours independently for final hue auditing.
+    const original = fs.readFileSync(path.join(scratch, 'refine/orig-bld', row.short + '.glb'));
+    const on = original.readUInt32LE(12), oj = JSON.parse(original.subarray(20, 20 + on)), ob = original.subarray(28 + on), palette = [];
+    for (const mesh of oj.meshes) for (const p of mesh.primitives) {
+      const a = oj.accessors[p.attributes.COLOR_0], view = oj.bufferViews[a.bufferView];
+      if (a.componentType !== 5126) throw Error('Unexpected original colour encoding');
+      for (let i = 0; i < a.count; i++) palette.push([0, 1, 2].map(k => ob.readFloatLE((view.byteOffset || 0) + (a.byteOffset || 0) + i * (view.byteStride || (a.type === 'VEC4' ? 16 : 12)) + k * 4)));
+    }
+    const source = SOURCES[row.short], neutral = PALETTE.white.map(v => srgbToLinear(v / 255));
+    const mapping = { paint: M.body, tyre: M.tyre, chassis: M.chassis, steel: M.steel, ivory: M.ivory, glass: M.glass, handle: M.handle, tail: M.tail, head: M.head, trim: M.trim };
+    let originalColours = true;
+    for (const [key, index] of Object.entries(mapping)) {
+      const target = source[key], material = j.materials[index].pbrMetallicRoughness;
+      originalColours &&= palette.some(c => c.every((v, k) => Math.abs(v - target[k]) < 1e-6));
+      const base = material.baseColorFactor.slice(0, 3).map((v, k) => v * (material.baseColorTexture ? neutral[k] : 1));
+      originalColours &&= base.every((v, k) => Math.abs(v - target[k]) < 1e-6);
+    }
+    const validFactors = j.materials.every(m => m.pbrMetallicRoughness.baseColorFactor.every(v => v >= 0 && v <= 1));
+    const checks = { points: points <= 10000, bytes: byteLimit, textures: textureCount <= 6, exact, originalColours, textureSizes, validFactors };
     failed ||= Object.values(checks).some(v => !v);
     console.log(JSON.stringify({ short: row.short, KB: +(b.length / 1024).toFixed(1), bytes: b.length, points, textures: textureCount, size, checks }));
   }
+  console.log(JSON.stringify({ bundle: 'prp149', uniqueSharedTextureImages: sharedImages.size, models: rows.length }));
   if (failed) process.exit(1);
 } else throw Error('Expected build, render, or audit');
