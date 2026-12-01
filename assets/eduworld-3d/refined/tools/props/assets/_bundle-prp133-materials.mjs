@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
 import { PALETTE, WOODS, woodTexture, paintTexture, metalTexture, drawing } from '../../style.mjs';
 
 export const ROOT = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
@@ -9,7 +10,7 @@ export const RECTS = {
   bottles: [0, 128, 256, 64], records: [256, 128, 256, 64], book: [0, 192, 256, 64],
   warning: [256, 192, 256, 64], n1: [0, 256, 128, 64], n2: [128, 256, 128, 64],
   n3: [256, 256, 128, 64], serial: [384, 256, 128, 64], ruler: [0, 320, 256, 64],
-  panel: [256, 320, 256, 128], plan: [0, 384, 256, 128], gauge: [256, 448, 256, 64],
+  panel: [256, 320, 256, 128], plan: [0, 384, 256, 128], gauge: [256, 448, 51, 64],
 };
 const linear = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
 const srgb = v => (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055) * 255;
@@ -107,6 +108,9 @@ async function printAtlas() {
 
 export async function materialsOf(source) {
   const solid = (name, color) => ({ name, color: rgba(color) });
+  const laminate = await paintTexture(source.top.rgb, { seed: 133, size: 128, chips: 1 });
+  // Keep the original ivory: reduce coarse paint mottling to a quiet laminate grain.
+  laminate.data = await sharp(laminate.data).linear([.22, .22, .22], source.top.rgb.map(v => v * .78)).jpeg({ quality: 88 }).toBuffer();
   return {
     materials: [
       { name: 'Original ivory laminate', texture: 0 }, { name: 'Original blue-grey powder coat', texture: 1 },
@@ -118,7 +122,7 @@ export async function materialsOf(source) {
       solid('Ivory paper and stoppers', PALETTE.ivory), solid('Sage sorting pieces', PALETTE.sage),
     ],
     textures: [
-      await paintTexture(source.top.rgb, { seed: 133, size: 128, chips: 1 }),
+      laminate,
       await paintTexture(source.frame.rgb, { seed: 134, size: 128, chips: 1 }),
       await woodTexture({ base: source.shelf.rgb, grain: WOODS.oak.grain }, { seed: 133, size: 256, marks: true }),
       await metalTexture(PALETTE.steel, { seed: 133, size: 128 }), await printAtlas(),

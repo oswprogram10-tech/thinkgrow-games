@@ -1,4 +1,4 @@
-import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, transform } from '../../kit.mjs';
 import { PALETTE as P, fabricTexture, labelTexture } from '../../style.mjs';
 
 // Sampled from each original GLB's COLOR_0. Keep the upholstery on the same body.
@@ -8,14 +8,39 @@ const SOURCE = {
   'interior-200-beanbag-002-v1': [136 / 255, 152 / 255, 100 / 255, 1],
 };
 
-const profileFor = (row, variant) => {
-  const H = row.h;
-  const source = variant === 3
-    ? [[.006, .38], [.04, .43], [.18, .49], [.32, .50], [.39, .49], [.405, .50], [.55, .485], [.73, .50], [.83, .47], [.91, .42], [.97, .36], [1, .32], [.96, .29], [.84, .25], [.80, .22], [.80, .21]]
-    : variant === 2
-      ? [[.006, .38], [.04, .44], [.20, .48], [.36, .50], [.39, .49], [.41, .50], [.63, .50], [.66, .49], [.68, .50], [.79, .48], [.90, .42], [.96, .36], [1, .32], [.95, .285], [.84, .245], [.80, .215], [.80, .205]]
-      : [[.006, .38], [.04, .43], [.20, .49], [.36, .50], [.59, .50], [.73, .48], [.86, .43], [.95, .37], [1, .32], [.96, .29], [.83, .25], [.79, .215], [.79, .21]];
-  return source.map(([y, r]) => ({ y: y * H, r: r * 2 }));
+const profileFor = (row) => {
+  // Every source has the same four construction rings: a .29 m floor radius,
+  // .46 m belly at y=.22, .38 m lip at y=.43, and .22 m seat at y=.35.
+  // Only the rear half of the lip rises, by .16 m. Keep those source landmarks
+  // while rounding the transitions instead of revolving a tall, level rim.
+  const source = [
+    [0, .630435, 0], [.025, .70, 0], [.105, .86, 0],
+    [.18, .97, 0], [.22, 1, 0], [.267, .99, .08],
+    [.335, .953, .30], [.395, .89, .65], [.425, .845, .91],
+    [.43, .826087, 1], [.429, .794, .99], [.415, .75, .88],
+    [.385, .66, .62], [.357, .555, .25], [.35, .478261, 0],
+    [.346, .30, 0], [.346, .12, 0],
+  ];
+  const knots = source.map(([y, r, lift]) => ({ y, r, rise: lift * (row.h - .43) }));
+  // Monotone Hermite interpolation rounds the cloth without overshooting the
+  // source belly radius, low front, high back, or catalog bounding box.
+  const slope = (index, key) => {
+    if (index === 0) return knots[1][key] - knots[0][key];
+    if (index === knots.length - 1) return knots[index][key] - knots[index - 1][key];
+    const a = knots[index][key] - knots[index - 1][key];
+    const b = knots[index + 1][key] - knots[index][key];
+    return a * b <= 0 ? 0 : 2 * a * b / (a + b);
+  };
+  const profile = [];
+  for (let i = 0; i < knots.length - 1; i++) for (let step = 0; step < 3; step++) {
+    const t = step / 3, t2 = t * t, t3 = t2 * t, q = {};
+    for (const key of ['y', 'r', 'rise']) q[key] =
+      (2 * t3 - 3 * t2 + 1) * knots[i][key] + (t3 - 2 * t2 + t) * slope(i, key) +
+      (-2 * t3 + 3 * t2) * knots[i + 1][key] + (t3 - t2) * slope(i + 1, key);
+    profile.push(q);
+  }
+  profile.push(knots[knots.length - 1]);
+  return profile;
 };
 
 const addMesh = (material, positions, normals, uvs, indices, overlay = false) => {
@@ -37,38 +62,64 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const add = (a, b) => a.map((v, i) => v + b[i]);
 const scale = (a, k) => a.map((v) => v * k);
 
-function profileNormal(profile, j, angle) {
+function rearWeight(angle) {
+  const t = Math.max(0, -Math.sin(angle)), e = .12;
+  return t < e ? 2 * t * t / e - t * t * t / (e * e) : t;
+}
+
+function rearDerivative(angle) {
+  const t = -Math.sin(angle), e = .12;
+  if (t <= 0) return 0;
+  return -Math.cos(angle) * (t < e ? 4 * t / e - 3 * t * t / (e * e) : 1);
+}
+
+function profilePosition(profile, row, j, angle) {
+  const q = profile[j];
+  return [Math.cos(angle) * row.w * q.r / 2,
+    q.y + q.rise * rearWeight(angle),
+    Math.sin(angle) * row.d * q.r / 2];
+}
+
+function profileNormal(profile, row, j, angle) {
   const a = profile[Math.max(0, j - 1)], b = profile[Math.min(profile.length - 1, j + 1)];
-  const dy = b.y - a.y, dr = b.r - a.r;
-  return norm([dy * Math.cos(angle), -dr, dy * Math.sin(angle)]);
+  const q = profile[j], cs = Math.cos(angle), sn = Math.sin(angle);
+  const dy = b.y - a.y + (b.rise - a.rise) * rearWeight(angle), dr = b.r - a.r;
+  const along = [cs * row.w * dr / 2, dy, sn * row.d * dr / 2];
+  const around = [-sn * row.w * q.r / 2, rearDerivative(angle) * q.rise, cs * row.d * q.r / 2];
+  return norm(cross(along, around));
 }
 
 function surfacePoint(profile, row, j, angle, lift = 0) {
-  const q = profile[j], n = profileNormal(profile, j, angle);
-  const p = [Math.cos(angle) * row.w * q.r / 2, q.y, Math.sin(angle) * row.d * q.r / 2];
+  const n = profileNormal(profile, row, j, angle);
+  const p = profilePosition(profile, row, j, angle);
   return { p: add(p, scale(n, lift)), n };
 }
 
-function outerRadiusAt(profile, y) {
+function outerSurfaceAt(profile, row, y, angle) {
   const rim = profile.reduce((best, q, i) => q.y > profile[best].y ? i : best, 0);
+  const back = rearWeight(angle);
   for (let i = 0; i < rim; i++) {
     const a = profile[i], b = profile[i + 1];
-    if (y >= a.y && y <= b.y) return a.r + (b.r - a.r) * ((y - a.y) / (b.y - a.y));
+    const ay = a.y + a.rise * back, by = b.y + b.rise * back;
+    if (y >= ay && y <= by) {
+      const t = (y - ay) / (by - ay), radius = a.r + (b.r - a.r) * t;
+      const na = profileNormal(profile, row, i, angle), nb = profileNormal(profile, row, i + 1, angle);
+      return { p: [Math.cos(angle) * row.w * radius / 2, y, Math.sin(angle) * row.d * radius / 2],
+        n: norm(na.map((v, k) => v + (nb[k] - v) * t)) };
+    }
   }
-  return profile[rim].r;
+  return surfacePoint(profile, row, rim, angle);
 }
 
 function shell(row, profile) {
-  const positions = [], normals = [], uvs = [], indices = [], segments = 32;
+  const positions = [], normals = [], uvs = [], indices = [], segments = 48;
   for (let j = 0; j < profile.length; j++) {
-    const q = profile[j];
-    const along = q.y / row.h;
     for (let i = 0; i < segments; i++) {
       const angle = (i / segments) * Math.PI * 2;
-      const n = profileNormal(profile, j, angle);
-      positions.push(Math.cos(angle) * row.w * q.r / 2, q.y, Math.sin(angle) * row.d * q.r / 2);
+      const n = profileNormal(profile, row, j, angle);
+      positions.push(...profilePosition(profile, row, j, angle));
       normals.push(...n);
-      uvs.push((i / segments) * 4, along * 5);
+      uvs.push((i / segments) * 4, (j / (profile.length - 1)) * 5);
     }
   }
   const ringCount = profile.length;
@@ -117,64 +168,93 @@ function ribbonPaths(material, paths, width, row) {
 
 function seamDetails(row, profile, variant) {
   const rim = profile.reduce((best, q, i) => q.y > profile[best].y ? i : best, 0);
+  const seatEdge = profile.findIndex((q, i) => i > rim && q.r <= .478262);
   const outerPanels = variant === 3 ? 12 : variant === 2 ? 10 : 8;
   const gores = [];
   for (let i = 0; i < outerPanels; i++) {
     const angle = (i / outerPanels) * Math.PI * 2;
-    gores.push({ points: profile.slice(1, rim).map((_, k) => surfacePoint(profile, row, k + 1, angle, .0015)) });
+    gores.push({ points: profile.slice(3, seatEdge + 1).map((_, k) => surfacePoint(profile, row, k + 3, angle, .0012)) });
   }
-  ribbonPaths(1, gores, .0022, row);
+  ribbonPaths(1, gores, .0016, row);
 
-  const seatPanels = variant === 3 ? 12 : 8;
-  const seat = [];
-  for (let i = 0; i < seatPanels; i++) {
-    const angle = (i / seatPanels) * Math.PI * 2;
-    seat.push({ points: profile.slice(rim - 1).map((_, k) => surfacePoint(profile, row, rim - 1 + k, angle, .0018)) });
-  }
-  ribbonPaths(1, seat, .002, row);
+  // A single inset seat panel is sewn to the gores, rather than making their
+  // seams meet in a decorative star in the middle of the sitting surface.
+  const seat = Array.from({ length: 48 }, (_, i) => surfacePoint(profile, row, seatEdge, i * Math.PI / 24, .0013));
+  ribbonPaths(1, [{ points: seat, closed: true }], .0018, row);
 
-  const bandIndex = variant === 3 ? 4 : variant === 2 ? 6 : 2;
+  const bandY = variant === 3 ? .22 : variant === 2 ? .335 : .105;
+  const bandIndex = profile.findIndex((q) => Math.abs(q.y - bandY) < 1e-6);
   const band = [];
   for (let i = 0; i < 48; i++) band.push(surfacePoint(profile, row, bandIndex, (i / 48) * Math.PI * 2, .002));
   ribbonPaths(2, [{ points: band, closed: true }], variant === 3 ? .006 : .0045, row);
 
   const zipper = [];
   const backAngle = -Math.PI / 2;
-  for (let j = 1; j <= Math.min(4, rim); j++) zipper.push(surfacePoint(profile, row, j, backAngle, .003));
+  const zipEnd = profile.findIndex((q) => Math.abs(q.y - .18) < 1e-6);
+  for (let j = 3; j <= zipEnd; j++) zipper.push(surfacePoint(profile, row, j, backAngle, .002));
   ribbonPaths(3, [{ points: zipper }], .004, row);
+  const teeth = [];
+  for (let i = 0; i < 17; i++) {
+    const at = outerSurfaceAt(profile, row, .034 + i * .008, backAngle);
+    const p = add(at.p, scale(at.n, .003));
+    teeth.push({ points: [-1, 1].map((side) => ({ p: add(p, [side * .0025, 0, 0]), n: at.n })) });
+  }
+  ribbonPaths(4, teeth, .0011, row);
   return { rim };
 }
 
 const rb = (m, x, y, z, w, h, d, r = .003, res = .6) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res, uv: .3 });
 
+function frontPatch(material, row, profile, cx, cy, w, h, lift) {
+  const positions = [], normals = [], uvs = [], indices = [], cols = 4, rows = 3;
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const x = cx + (i / (cols - 1) - .5) * w, y = cy + (j / (rows - 1) - .5) * h;
+    const center = outerSurfaceAt(profile, row, y, Math.PI / 2);
+    const radius = center.p[2], angle = Math.acos(x / (radius * row.w / row.d));
+    const at = outerSurfaceAt(profile, row, y, angle);
+    positions.push(...add(at.p, scale(at.n, lift)));
+    normals.push(...at.n); uvs.push(i / (cols - 1), 1 - j / (rows - 1));
+    if (i < cols - 1 && j < rows - 1) {
+      const a = j * cols + i, b = a + 1, c = b + cols, d = a + cols;
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+  addMesh(material, positions, normals, uvs, indices, true);
+}
+
+function backFrame(row, profile, y) {
+  const at = outerSurfaceAt(profile, row, y, -Math.PI / 2);
+  return { rotX: Math.atan2(at.n[1], -at.n[2]) * 180 / Math.PI,
+    move: add(at.p, scale(at.n, .003)) };
+}
+
 export async function makeBeanbag(row) {
   const variant = row.short.endsWith('-003-v1') ? 3 : row.short.endsWith('-002-v1') ? 2 : 1;
   const source = SOURCE[row.short];
   if (!source) throw new Error(`Missing source colors for ${row.short}`);
-  const profile = profileFor(row, variant);
+  const profile = profileFor(row);
   shell(row, profile);
   seamDetails(row, profile, variant);
 
   const frontY = row.h * .22;
-  const labelZ = row.d * outerRadiusAt(profile, frontY) / 2;
   // Sewn carry loop, care label, back zip and reinforced loop ends stay within the source silhouette.
-  const handleY = row.h * .927, handleSurface = -row.d * outerRadiusAt(profile, handleY) / 2;
-  rb(2, 0, handleY, handleSurface - .001, .085, .041, .009, .006, .34);
-  rb(1, 0, row.h * .22, labelZ + .002, .125, .047, .004, .003, .4);
-  decal(5, 0, row.h * .22, labelZ + .0043, .112, .038, '+z');
-  const zipY = row.h * .188, zipSurface = -row.d * outerRadiusAt(profile, zipY) / 2;
-  rb(4, 0, zipY, zipSurface + .003, .014, .030, .010, .003, .3);
-  cylinder(4, 0, zipY, zipSurface - .0015, .006, .009, { axis: 'z', seg: 8, res: 1 });
+  const loopFrame = backFrame(row, profile, row.h * .90);
+  for (const x of [-.034, .034]) transform(rb(2, x, 0, -.004, .012, .036, .008, .003), loopFrame);
+  transform(rb(2, 0, .014, -.007, .074, .010, .010, .004), loopFrame);
+  frontPatch(1, row, profile, 0, frontY, .125, .047, .002);
+  frontPatch(5, row, profile, 0, frontY, .112, .038, .0026);
+  const zipFrame = backFrame(row, profile, row.h * .188);
+  transform(rb(4, 0, 0, -.002, .014, .030, .008, .003), zipFrame);
+  transform(cylinder(4, 0, -.007, -.005, .004, .007, { axis: 'z', seg: 8, res: 1 }), zipFrame);
   for (const x of [-.034, .034]) {
-    const anchorZ = -row.d * outerRadiusAt(profile, row.h * .90) / 2;
-    cylinder(3, x, row.h * .90, anchorZ - .0015, .004, .003, { axis: 'z', seg: 8, res: 1 });
+    transform(cylinder(3, x, -.012, -.008, .004, .003, { axis: 'z', seg: 8, res: 1 }), loopFrame);
   }
   // Small washable foot patches at the underside echo the original soft, low beanbag base.
   for (const x of [-1, 1]) for (const z of [-1, 1]) {
     roundedBox(2, x * row.w * .19, .004, z * row.d * .19, .035, .008, .035, .005, { seg: 1, res: .5, uv: .3 });
   }
   // A discreet front catch stitch above the label makes the seam readable at room scale.
-  for (const x of [-.058, .058]) rb(1, x, frontY + .032, labelZ + .004, .003, .012, .002, .001, .2);
+  for (const x of [-.058, .058]) frontPatch(1, row, profile, x, frontY + .026, .002, .010, .0028);
 
   const textures = [
     await fabricTexture([255, 255, 255], { seed: 125, size: 128 }),
