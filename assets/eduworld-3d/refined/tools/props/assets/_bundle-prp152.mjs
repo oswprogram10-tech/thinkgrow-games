@@ -182,10 +182,21 @@ function body(s,k,shift,refuse) {
   const bz=.578*k+shift,bd=2.108*k,bh=refuse?1.22:.92,base=.4387305363,top=base+bh;
   const bc=base+bh/2,ribCount=2+s.n;
   rb(M.EQUIPMENT,0,.3172305363,shift,.8658,.12,2.924*k,.015,{seg:1,res:.6,uv:.8});
-  rb(M.BODY,0,bc-.003,bz,1.17,bh-.006,bd,.025,{seg:2,res:.48,uv:1});
+  rb(M.BODY,0,bc-.0225,bz,1.17,bh-.045,bd,.025,{seg:2,res:.48,uv:1});
   rb(M.IVORY,0,.4737305363,bz,1.21,.07,bd+.04,.012,{seg:1,res:.6,uv:1});
-  // Original ivory cover, separated from the body top to remove source z-fighting.
-  rb(M.IVORY,0,top-.025,bz,1.195,.05,bd+.025,.012,{seg:2,res:.55,uv:1});
+  // Both source roof colours occupy coplanar faces. Expose the original body tone
+  // as an inset inspection lid and keep the original ivory cover around its edge.
+  const lidD=bd*.70,lidZ=bz+.015;
+  const rimW=(1.195-.984)/2,endD=(bd+.025-lidD-.024)/2;
+  for(const side of [-1,1]){
+    rb(M.IVORY,side*(.492+rimW/2),top-.025,bz,rimW,.05,bd+.025,.01,{seg:1,res:1,uv:1});
+    rb(M.IVORY,0,top-.025,bz+side*((lidD+.024)/2+endD/2),.984,.05,endD,.01,{seg:1,res:1,uv:1});
+  }
+  rb(M.FRAME,0,top-.030,lidZ,.984,.003,lidD+.024,.001);
+  rb(M.BODY,0,top-.028,lidZ,.960,.004,lidD,.001);
+  for(const x of [-.30,.30])rb(M.IVORY,x,top-.024,lidZ-lidD/2+.035,.066,.008,.040,.002);
+  for(const x of [-.095,.095])rb(M.FRAME,x,top-.020,lidZ+lidD/2-.10,.018,.018,.033,.003);
+  rb(M.HANDLE,0,top-.009,lidZ+lidD/2-.10,.21,.018,.025,.004);
   const ribs=Array.from({length:ribCount},(_,i)=>bz+bd*(.5-(i+.5)/ribCount));
   for(const side of [-1,1]){
     const face=side>0?'+x':'-x',labelZ=(ribs[0]+ribs[1])/2;

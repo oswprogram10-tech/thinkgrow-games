@@ -18,8 +18,11 @@ const toSrgb = (byte) => {
 };
 
 const BODY = 0, ROOF = 1, METAL = 2, UNDER = 3, GLASS = 4, LABEL = 5;
-const soft = (m, x, y, z, w, h, d, r = 0.012, res = 0.4, seg = 2) =>
-  roundedBox(m, x, y, z, w, h, d, r, { seg, res, uv: 0.6 });
+const soft = (m, x, y, z, w, h, d, r = 0.012, res = 0.4, seg = 2) => {
+  // Keep small fittings lightweight; reserve rounded subdivision for the large silhouette pieces.
+  if (Math.min(w, h, d) <= 0.24) return box(m, x, y, z, w, h, d, { uv: 0.6 });
+  return roundedBox(m, x, y, z, w, h, d, r, { seg: Math.min(seg, 2), res: Math.max(res, 1.8), uv: 0.6 });
+};
 const trim = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.4 });
 
 async function materialsFor(row, family) {
@@ -64,13 +67,13 @@ function wheelSet(w, d) {
       soft(METAL, side * w * 0.37, 0.48, z, 0.09, 0.055, 0.20, 0.018, 0.3, 1);
       for (const dz of [-0.10, 0.10]) {
         const cx = side * w * 0.36;
-        cylinder(UNDER, cx, 0.18, z + dz, 0.18, 0.14, { axis: 'x', seg: 12, bevel: 0.014, res: 0.4 });
-        cylinder(METAL, side * (w * 0.36 + 0.078), 0.18, z + dz, 0.125, 0.022, { axis: 'x', seg: 12, bevel: 0.006, res: 0.4 });
-        cylinder(METAL, side * (w * 0.36 + 0.095), 0.18, z + dz, 0.058, 0.018, { axis: 'x', seg: 10, bevel: 0.004, res: 0.4 });
+        cylinder(UNDER, cx, 0.18, z + dz, 0.18, 0.14, { axis: 'x', seg: 8, bevel: 0.012, res: 0.4 });
+        cylinder(METAL, side * (w * 0.36 + 0.078), 0.18, z + dz, 0.125, 0.022, { axis: 'x', seg: 8, bevel: 0.005, res: 0.4 });
+        cylinder(METAL, side * (w * 0.36 + 0.095), 0.18, z + dz, 0.058, 0.018, { axis: 'x', seg: 8, bevel: 0.004, res: 0.4 });
         for (let k = 0; k < 4; k++) {
           const a = (k * Math.PI) / 2 + Math.PI / 4;
-          cylinder(UNDER, side * (w * 0.36 + 0.108), 0.18 + Math.cos(a) * 0.040, z + dz + Math.sin(a) * 0.040,
-            0.008, 0.008, { axis: 'x', seg: 6, res: 1 });
+          trim(UNDER, side * (w * 0.36 + 0.108), 0.18 + Math.cos(a) * 0.040, z + dz + Math.sin(a) * 0.040,
+            0.008, 0.008, 0.008);
         }
       }
     }
@@ -78,7 +81,7 @@ function wheelSet(w, d) {
 }
 
 function buildLocoRailings(W, D) {
-  const x = W / 2 - 0.012, bar = 0.022;
+  const bar = 0.022, x = W / 2 - bar / 2;
   const ends = [D / 2 - 0.29, -D / 2 + 0.25];
   for (const end of ends) {
     const dir = Math.sign(end);
@@ -162,7 +165,7 @@ export async function makeDiesel(row) {
 
   // End decks, buffing blocks, centered couplers, marker lamps, grab handles and steps.
   for (const end of [-1, 1]) {
-    const z = end * (D / 2 - 0.17);
+    const z = end * (D / 2 - 0.21);
     soft(METAL, 0, 0.50, z, W * 0.82, 0.08, 0.38, 0.025, 0.4, 2);
     const faceZ = end * (D / 2 - 0.10);
     soft(UNDER, 0, 0.38, faceZ, W * 0.70, 0.12, 0.10, 0.025, 0.3, 2);
