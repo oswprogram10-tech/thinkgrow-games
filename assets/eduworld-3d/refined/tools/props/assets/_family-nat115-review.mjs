@@ -66,7 +66,7 @@ async function verify() {
 
 for (const flag of process.argv.slice(2)) {
   if (flag === '--build') for (const row of rows) run(['build.mjs', '--asset', row.id], TOOLS);
-  else if (flag === '--render') {
+  else if (flag === '--render' || flag === '--render-back') {
     const items = rows.flatMap((row) => {
       const distance = row.h < 2 ? 4.7 : 10.7;
       const lookAt = row.h < 2 ? 0.58 : 1.94;
@@ -75,7 +75,8 @@ for (const flag of process.argv.slice(2)) {
         `${row.name} 개선@${distance}@${lookAt}=${resolve(REFINED, basename(row.library))}`,
       ];
     });
-    run(['ev.cjs', resolve(RUN, 'cmp.png'), ...items], VIEWER, { ...process.env, VIEWS: JSON.stringify([['앞', 0.55]]) });
+    const views = flag === '--render-back' ? [['뒤', Math.PI + 0.7]] : [['앞', 0.55]];
+    run(['ev.cjs', resolve(RUN, 'cmp.png'), ...items], VIEWER, { ...process.env, VIEWS: JSON.stringify(views) });
   } else if (flag === '--verify') await verify();
   else throw Error(`Unknown family review option: ${flag}`);
 }

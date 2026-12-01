@@ -20,7 +20,7 @@ const SPECIES = [
   { word: '키 큰', key: 'washingtonia-robusta', tint: [0.53, 0.94, 0.59], trunk: 0.045, bark: [0.86, 0.82, 0.73], crown: 0.82, bend: 0.006, outer: 9, upper: 4, fan: 0.59, lobes: 8, spread: 1.02, petiole: 0.39 },
   { word: '털줄기', key: 'trachycarpus-fortunei', tint: [0.45, 0.85, 0.41], trunk: 0.083, bark: [0.85, 0.77, 0.66], crown: 0.73, bend: 0.013, outer: 8, upper: 4, fan: 0.65, lobes: 7, spread: 1.16, petiole: 0.39, hairy: true },
   { word: '왕야자', key: 'roystonea-regia', feather: true, tint: [0.43, 0.99, 0.47], trunk: 0.065, bark: [1.02, 1.03, 1.00], crown: 0.84, bend: 0.004, outer: 10, upper: 4, pairs: 9, pinna: 0.27, width: 0.033, rise: 0.115, droop: 0.10, shaft: true },
-  { word: '난쟁이', key: 'chamaerops-humilis', tint: [0.72, 0.98, 0.46], trunk: 0.071, bark: [0.85, 0.75, 0.61], crown: 0.70, bend: 0.025, outer: 6, upper: 3, fan: 0.66, lobes: 7, spread: 1.10, petiole: 0.34, clump: true },
+  { word: '난쟁이', key: 'chamaerops-humilis', tint: [0.72, 0.98, 0.46], trunk: 0.071, bark: [0.85, 0.75, 0.61], crown: 0.70, bend: 0.025, outer: 6, upper: 3, fan: 0.66, lobes: 6, spread: 1.10, petiole: 0.34, clump: true },
 ];
 
 function random(text) {
@@ -39,19 +39,23 @@ async function images() {
   if (!sharedTextures) sharedTextures = Promise.all([
     // Full, opaque leaf surface: folded midrib, fine veins and soft mottling.
     texture(256, (u, v) => {
-      const x = Math.abs(u - 0.5);
-      const vein = Math.pow(Math.max(0, Math.cos((v - x * 0.77) * TAU * 17)), 24);
-      const rib = Math.exp(-x * x * 3900);
-      const fold = 0.94 + 0.06 * Math.cos(u * TAU * 2);
-      const k = fold + rib * 0.075 - vein * 0.055 + (fbm(u, v, 8, 116) - 0.5) * 0.045;
+      const local = u < 0.5 ? u * 2 : (u - 0.5) * 2;
+      const x = Math.abs(local - 0.5);
+      const radial = Math.atan2((local - 0.5) * 1.45, v + 0.12);
+      const vein = u < 0.5
+        ? Math.pow(Math.max(0, Math.cos((v - x * 0.77) * TAU * 17)), 24)
+        : Math.pow(Math.max(0, Math.cos(radial * 24)), 34);
+      const rib = u < 0.5 ? Math.exp(-x * x * 3900) : 0;
+      const fold = u < 0.5 ? 0.96 + 0.04 * Math.cos(local * TAU * 2) : 0.97 + 0.025 * Math.cos(radial * 24);
+      const k = fold + rib * 0.075 - vein * 0.075 + (fbm(local, v, 8, 116) - 0.5) * 0.045;
       return mul(PALETTE.sage, k);
     }),
     // Sandy palm bark, shallow horizontal leaf scars and fine vertical fibers.
     texture(128, (u, v) => {
       const ring = ((v * 3 + Math.sin(u * TAU * 2) * 0.018) % 1 + 1) % 1;
-      const seam = ring < 0.045 ? 0.78 : ring < 0.10 ? 0.92 : 1;
+      const seam = ring < 0.045 ? (u < 0.5 ? 0.78 : 0.94) : ring < 0.10 ? (u < 0.5 ? 0.92 : 0.985) : 1;
       const fiber = Math.pow(Math.max(0, Math.sin(u * TAU * 41 + Math.sin(v * TAU * 2))), 16);
-      return mul(WOODS.oak.base, seam - fiber * 0.035 + (fbm(u, v, 8, 359) - 0.5) * 0.065);
+      return mul(WOODS.oak.base, seam - fiber * (u < 0.5 ? 0.035 : 0.012) + (fbm(u, v, 8, 359) - 0.5) * (u < 0.5 ? 0.065 : 0.035));
     }),
     // Crossed rough fibers: windmill bark, old leaf sheaths, and coconut husks.
     texture(128, (u, v) => {
@@ -127,9 +131,9 @@ function tube(material, path, radii, seg = 7, repeat = 0.75) {
 
 // Fourteen vertices make a softly bowed, solid lanceolate leaflet. Tapered ends
 // and three broad shoulders read as ribbons at distance, with a folded midrib.
-function blade(material, a, b, width, bow = 0, thickness = 0.008) {
+function blade(material, a, b, width, bow = 0, thickness = 0.008, normalHint = null) {
   const axis = unit(sub(b, a));
-  const side = unit(cross(axis, Math.abs(axis[1]) > 0.93 ? [0, 0, 1] : [0, 1, 0]));
+  const side = unit(cross(axis, normalHint || (Math.abs(axis[1]) > 0.93 ? [0, 0, 1] : [0, 1, 0])));
   const up = unit(cross(side, axis));
   const P = [...a], U = [0.5, 0], I = [];
   for (const t of [0.18, 0.50, 0.80]) {
@@ -150,7 +154,9 @@ function blade(material, a, b, width, bow = 0, thickness = 0.008) {
     }
     I.push(end, 9 + (j + 1) % 4, 9 + j);
   }
-  return mesh(material, P, U, I);
+  const part = mesh(material, P, U, I);
+  for (let i = 0; i < U.length; i += 2) U[i] *= 0.5;
+  return part;
 }
 
 function oval(material, center, radii, seg = 7, rings = 4) {
@@ -172,23 +178,23 @@ function oval(material, center, radii, seg = 7, rings = 4) {
   return part;
 }
 
-// A closed, pleated palmate leaf with deep geometric notches. Each lobe ends in
-// two vertices, making a short rounded-looking tip rather than a star spike.
+// A closed, pleated palmate leaf with deep geometric notches. A crown of three
+// vertices rounds each finger tip while keeping the silhouette inexpensive.
 function fan(material, base, angle, pitch, radius, look) {
   const side = [-Math.sin(angle), 0, Math.cos(angle)];
   const forward = [Math.cos(angle) * Math.cos(pitch), Math.sin(pitch), Math.sin(angle) * Math.cos(pitch)];
   const normal = unit(cross(side, forward));
-  const steps = look.lobes * 3, across = steps + 1, P = [], U = [], I = [];
+  const steps = look.lobes * 4, across = steps + 1, P = [], U = [], I = [];
   const sections = [0.28, 0.61, 1];
   for (const face of [1, -1]) {
-    P.push(...add(base, mul(normal, face * radius * 0.008))); U.push(0.5, 0);
+    P.push(...add(base, mul(normal, face * radius * 0.008))); U.push(0.75, 0);
     for (const t of sections) for (let j = 0; j <= steps; j++) {
       const theta = -look.spread + 2 * look.spread * j / steps;
-      const notch = j % 3 === 0 ? 0.76 : 1;
+      const notch = [0.65, 0.965, 1, 0.965][j % 4];
       const r = radius * t * (1 - (1 - notch) * Math.pow(t, 3));
-      const fold = (0.024 * Math.cos(j / 3 * TAU) - 0.09 * Math.pow(t, 2)) * r + face * radius * 0.009;
+      const fold = (0.037 * Math.cos(j / 4 * TAU) + 0.032 * Math.sin(t * Math.PI) - 0.10 * Math.pow(t, 2)) * r + face * radius * 0.009;
       const c = add(base, add(mul(forward, Math.cos(theta) * r), add(mul(side, Math.sin(theta) * r), mul(normal, fold))));
-      P.push(...c); U.push(0.5 + Math.sin(theta) * t * 0.48, t);
+      P.push(...c); U.push(0.75 + Math.sin(theta) * t * 0.235, t);
     }
   }
   const stride = 1 + sections.length * across;
@@ -245,7 +251,7 @@ export default async function make(row) {
     { name: `${look.key}: older shaded green fronds`, texture: 0, color: rgba(mul(green, [0.88, 0.91, 0.85])) },
     { name: 'Green petioles, midribs and folded leaf spears', texture: 0, color: rgba(mix(green, PALETTE.brass, 0.19)) },
     { name: 'Warm fibrous leaf bases and old leaf skirts', texture: 2 },
-    { name: look.key === 'phoenix-canariensis' ? 'Small golden date fruits' : 'Green-gold coconut husks', texture: look.key === 'phoenix-canariensis' ? 1 : 2, color: rgba(fruitColor) },
+    { name: look.key === 'phoenix-canariensis' ? 'Small golden date fruits' : 'Green-gold coconut husks', texture: look.key === 'phoenix-canariensis' ? 1 : 0, color: rgba(fruitColor) },
   ];
 
   const stems = look.clump ? [
@@ -264,11 +270,12 @@ export default async function make(row) {
     sections.push(0.98, 1);
     for (const t of sections) {
       path.push(trunkAt(t));
-      const ring = Math.abs(t * scars - Math.round(t * scars)) < 0.001 ? 1.045 : 1;
+      const ring = Math.abs(t * scars - Math.round(t * scars)) < 0.001 ? (look.shaft ? 1.010 : 1.045) : 1;
       const swelling = look.shaft ? 1 + Math.sin(t * Math.PI) * 0.11 : 1 - t * 0.19;
       radii.push(trunkRadius * swelling * (t < 0.07 ? 1.30 - t / 0.07 * 0.30 : ring));
     }
-    tube(look.hairy ? FIBER : BARK, path, radii, look.clump ? 7 : 9, h * 0.20);
+    const trunk = tube(look.hairy ? FIBER : BARK, path, radii, look.clump ? 7 : 9, h * 0.20);
+    if (!look.hairy) for (let i = 0; i < trunk.uvs.length; i += 2) trunk.uvs[i] = trunk.uvs[i] * 0.48 + (look.shaft ? 0.51 : 0);
     const crown = [trunkAt(1)[0], crownY, trunkAt(1)[2]];
 
     if (look.shaft) {
@@ -282,7 +289,7 @@ export default async function make(row) {
       const t = 0.14 + Math.floor(j / 6) * 0.20, a = j / 6 * TAU + Math.floor(j / 6) * 0.50;
       const c = trunkAt(t), radial = [Math.cos(a), 0, Math.sin(a)];
       const p = add(c, mul(radial, trunkRadius * 0.98));
-      blade(FIBER, add(p, [0, -h * 0.024, 0]), add(p, [radial[0] * trunkRadius * 0.19, h * 0.026, radial[2] * trunkRadius * 0.19]), trunkRadius * 0.32, trunkRadius * 0.08, trunkRadius * 0.15);
+      blade(FIBER, add(p, [0, -h * 0.024, 0]), add(p, [radial[0] * trunkRadius * 0.10, h * 0.026, radial[2] * trunkRadius * 0.10]), trunkRadius * 0.39, trunkRadius * 0.04, trunkRadius * 0.055, radial);
     }
     if (look.hairy) for (let j = 0; j < 24; j++) {
       const t = 0.20 + rand() * 0.75, a = phase + j * 2.399963, c = trunkAt(t);
@@ -326,10 +333,10 @@ export default async function make(row) {
         const count = tier ? look.upper : look.outer;
         for (let j = 0; j < count; j++) {
           const angle = stem.turn + j / count * TAU + tier * 0.88 + stemIndex * 0.47 + (rand() - 0.5) * 0.22;
-          const pitch = tier ? 0.77 + rand() * 0.28 : -0.14 + rand() * 0.31;
-          const leafRadius = radius * look.fan * (tier ? 0.83 : 0.94 + rand() * 0.11);
-          const origin = add(crown, [0, (tier ? 0.016 : -0.014) * h, 0]);
-          const distance = radius * look.petiole * (tier ? 0.78 : 1);
+          const pitch = tier ? 0.28 + rand() * 0.58 : -0.40 + rand() * 0.94;
+          const leafRadius = radius * look.fan * (tier ? 0.85 + rand() * 0.13 : 0.86 + rand() * 0.19);
+          const origin = add(crown, [0, (tier ? 0.004 : -0.008 - rand() * 0.018) * h, 0]);
+          const distance = radius * look.petiole * (tier ? 0.85 : 0.86 + rand() * 0.17);
           const end = add(origin, [Math.cos(angle) * distance * Math.cos(pitch), distance * Math.sin(pitch), Math.sin(angle) * distance * Math.cos(pitch)]);
           const elbow = mix(origin, end, 0.53); elbow[1] += radius * 0.025;
           tube(RIB, [origin, elbow, end], [radius * 0.018, radius * 0.013, radius * 0.007], 5, 0.60);
