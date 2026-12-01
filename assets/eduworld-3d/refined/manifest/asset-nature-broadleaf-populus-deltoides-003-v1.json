@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-broadleaf-populus-deltoides-003-v1": {
+  "file": "ew3d-nature-broadleaf-populus-deltoides-003-v1.glb",
+  "refines": "5a4cb95924440390b5591c717379c10dcbef26204c3774f77bd3c2ab1b0aa94c",
+  "role": "nature",
+  "path": "assets/library/nature-props/broadleaves-130/060-populus-deltoides/ew3d-nature-broadleaf-populus-deltoides-003-v1.glb"
+ }
+}

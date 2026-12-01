@@ -99,15 +99,16 @@ function ellipsoid(material, center, radii, phase = 0, seg = 10, rings = 6, wobb
 }
 
 // Four-point cross sections form a real solid with a softly raised midrib.
-// Fourteen vertices per blade, including the underside; no alpha or backface dependence.
-function blade(material, root, direction, length, width, bend, thickness = 0.012, rotation = 0) {
+// Fourteen vertices per leaf, ten per small petal, including the closed underside.
+function blade(material, root, direction, length, width, bend, thickness = 0.012, rotation = 0, compact = false) {
   const axis = unit(direction), reference = Math.abs(axis[1]) < 0.95 ? [0, 1, 0] : [0, 0, 1];
   const side = unit(cross(reference, axis)), up = unit(cross(axis, side));
   const across = add(mul(side, Math.cos(rotation)), mul(up, Math.sin(rotation)));
   const normal = add(mul(up, Math.cos(rotation)), mul(side, -Math.sin(rotation)));
   const at = t => add(root, add(mul(axis, length * t), mul(normal, bend * Math.sin(t * Math.PI * 0.8))));
   const P = [...root], U = [0.5, 0], I = [];
-  for (const t of [0.25, 0.57, 0.83]) {
+  const stations = compact ? [0.31, 0.73] : [0.25, 0.57, 0.83];
+  for (const t of stations) {
     const center = at(t), half = width * 0.5 * Math.sin(Math.PI * t) ** 0.68;
     for (const [s, n, u] of [[-half, 0, 0], [0, thickness, 0.5], [half, 0, 1], [0, -thickness * 0.65, 0.5]]) {
       P.push(...add(center, add(mul(across, s), mul(normal, n)))); U.push(u, t);
@@ -117,11 +118,12 @@ function blade(material, root, direction, length, width, bend, thickness = 0.012
   for (let k = 0; k < 4; k++) {
     const next = (k + 1) % 4;
     I.push(0, 1 + k, 1 + next);
-    for (let j = 0; j < 2; j++) {
+    for (let j = 0; j < stations.length - 1; j++) {
       const a = 1 + j * 4 + k, b = 1 + j * 4 + next;
       I.push(a, a + 4, b, b, a + 4, b + 4);
     }
-    I.push(9 + k, tip, 9 + next);
+    const end = 1 + (stations.length - 1) * 4;
+    I.push(end + k, tip, end + next);
   }
   return part(material, P, U, I);
 }
@@ -143,21 +145,21 @@ async function textures() {
     texture(128, (u, v) => {
       const rib = Math.cos((u - 0.5) * Math.PI * 8) * 0.016;
       const grain = (noise(u, v, 48, 13) - 0.5) * 0.02;
-      const heart = 0.88 + 0.1 * Math.sin(v * Math.PI * 0.6);
-      return mul(PALETTE.white, heart + rib + grain);
+      const heart = 0.94 + 0.05 * Math.sin(v * Math.PI * 0.6);
+      return mul(PALETTE.ivory, heart + rib + grain);
     }),
     texture(128, (u, v) => {
       const leaf = Math.sin(u * TAU * 7 + Math.sin(v * TAU * 5)) * Math.sin(v * TAU * 9 + u * 12);
-      return mul(PALETTE.white, 0.91 + leaf * 0.045 + (noise(u, v, 12, 31) - 0.5) * 0.06);
+      return mul(PALETTE.white, 0.94 + leaf * 0.012 + (noise(u, v, 12, 31) - 0.5) * 0.035);
     }),
   ]);
   return sharedTextures;
 }
 
 const SPECIES = {
-  kobus: { key: '목련', seed: 'kobus-white-stars', crown: false, arms: 8, flowers: 5, petals: 6, open: 0.93, petalWidth: 0.071, radius: 0.125, fork: 0.69 },
-  denudata: { key: '백목련', seed: 'denudata-ivory-cups', crown: false, arms: 7, flowers: 4, petals: 9, open: 0.48, petalWidth: 0.093, radius: 0.145, fork: 0.73 },
-  liliiflora: { key: '자목련', seed: 'liliiflora-purple-vases', crown: false, arms: 8, flowers: 4, petals: 9, open: 0.46, petalWidth: 0.067, radius: 0.154, fork: 0.32 },
+  kobus: { key: '목련', seed: 'kobus-white-stars', crown: false, arms: 8, flowers: 6, petals: 6, open: 0.93, petalWidth: 0.082, radius: 0.142, fork: 0.69 },
+  denudata: { key: '백목련', seed: 'denudata-ivory-cups', crown: false, arms: 7, flowers: 5, petals: 9, open: 0.64, petalWidth: 0.108, radius: 0.163, fork: 0.73 },
+  liliiflora: { key: '자목련', seed: 'liliiflora-purple-vases', crown: false, arms: 8, flowers: 5, petals: 9, open: 0.59, petalWidth: 0.079, radius: 0.166, fork: 0.32 },
   obovata: { key: '일본목련', seed: 'obovata-leaf-whorls', crown: true, arms: 8, petals: 8, open: 0.86, petalWidth: 0.09, radius: 0.145, fork: 0.87 },
   grandiflora: { key: '태산목', seed: 'grandiflora-evergreen', crown: true, arms: 9, petals: 9, open: 0.82, petalWidth: 0.11, radius: 0.15, fork: 0.8 },
 };
@@ -168,7 +170,7 @@ export default async function make(row) {
   const spec = SPECIES[key], purple = key === 'liliiflora', evergreen = key === 'grandiflora';
   const variant = row.name.includes('비대칭') ? 2 : row.name.includes('넓어진') ? 1 : 0;
   const rng = random(`${spec.seed}/${variant}`), range = (a, b) => a + (b - a) * rng();
-  const leafColor = tint(PALETTE.sage, evergreen ? [0.34, 0.62, 0.38] : key === 'obovata' ? [0.52, 0.79, 0.39] : [0.45, 0.72, 0.36]);
+  const leafColor = tint(PALETTE.sage, evergreen ? [0.42, 0.66, 0.44] : key === 'obovata' ? [0.57, 0.77, 0.43] : [0.45, 0.72, 0.36]);
   const petalColor = purple ? tint(PALETTE.blush, [0.8, 0.36, 0.84]) : PALETTE.ivory;
   const materials = [
     { name: 'Warm lenticel bark', texture: 0 },
@@ -191,7 +193,7 @@ export default async function make(row) {
       const open = openness * (inner ? 0.72 : 1) * range(0.9, 1.06);
       const dir = unit(add([Math.cos(turn) * open, 1.04 - open * 0.72, Math.sin(turn) * open], mul(tilt, 0.07)));
       const origin = add(base, [Math.cos(turn) * size * 0.04, inner ? size * 0.09 : 0, Math.sin(turn) * size * 0.04]);
-      blade(inner || p % 5 === 0 ? 6 : 5, origin, dir, size * (inner ? 0.85 : 1), spec.petalWidth * scale * (inner ? 0.78 : 1), size * 0.15, size * 0.055);
+      blade(inner || p % 5 === 0 ? 6 : 5, origin, dir, size * (inner ? 0.85 : 1), spec.petalWidth * scale * (inner ? 0.78 : 1), size * 0.15, size * 0.055, 0, !spec.crown);
     }
     ellipsoid(7, add(base, [0, size * 0.19, 0]), [size * 0.105, size * 0.26, size * 0.105], angle, 6, 3);
     ellipsoid(4, add(base, [0, -0.004, 0]), [size * 0.13, size * 0.09, size * 0.13], angle, 5, 2);
@@ -205,10 +207,10 @@ export default async function make(row) {
     branch(0, [[Math.cos(a) * 0.17, 0.018, Math.sin(a) * 0.17], [Math.cos(a) * 0.07, 0.075, Math.sin(a) * 0.07], [0, 0.17, 0]], [0.012, 0.031, 0.044], 6);
   }
   const trunk = [[0, 0, 0], [0.012, 0.23, -0.009], [-0.018, forkHeight * 0.79, 0.015], [0, forkHeight + 0.26, 0.015], [split ? -0.15 : 0.015, 1.55, -0.05], [split ? -0.21 : 0.05, 1.92, 0.015]];
-  branch(0, trunk, [0.063, 0.047, 0.042, 0.03, 0.013, 0.0025], 8);
+  branch(0, trunk, [0.081, 0.064, 0.052, 0.034, 0.014, 0.0025], 8);
   if (split) branch(0, [trunk[2], [0.14, forkHeight + 0.15, -0.07], [0.27, 1.22, -0.11], [0.36, 1.75, -0.09]], [0.036, 0.028, 0.017, 0.003], 7);
 
-  const tips = [], phase = range(0, TAU), canopyCenters = [];
+  const phase = range(0, TAU), canopyCenters = [];
   for (let a = 0; a < spec.arms; a++) {
     const angle = phase + a * TAU / spec.arms + range(-0.15, 0.15);
     const reach = range(0.78, 1.05) * (variant === 1 ? 1.12 : 1) * (split && Math.cos(angle) > 0 ? 1.13 : 1);
@@ -221,23 +223,24 @@ export default async function make(row) {
       const main = add(end, [0, 0.12, 0]); canopyCenters.push(main);
       const near = mix(mid, end, 0.52); near[1] += range(0.23, 0.4); canopyCenters.push(near);
       for (const center of [main, near]) {
-        const size = range(0.30, 0.38), index = canopyCenters.indexOf(center);
-        ellipsoid(index % 4 === 0 ? 2 : 1, center, [size, size * (evergreen ? 1.02 : 0.9), size * range(0.88, 1.07)], angle, 10, 6, 0.10);
+        const size = range(0.31, 0.43), index = canopyCenters.indexOf(center);
+        ellipsoid(index % 3 === 0 ? 2 : 1, center, [size, size * (evergreen ? 1.02 : 0.9), size * range(0.88, 1.07)], angle, 10, 6, 0.10);
       }
-      for (let j = 0; j < 3; j++) {
-        const turn = angle + (j - 1) * 0.8;
-        const base = add(main, [Math.cos(turn) * 0.21, range(0.15, 0.26), Math.sin(turn) * 0.21]);
-        blade(j === 2 && evergreen ? 4 : 3, base, [Math.cos(turn), range(0.08, 0.45), Math.sin(turn)], evergreen ? 0.22 : 0.29, evergreen ? 0.095 : 0.15, -0.032, 0.007, range(-0.25, 0.25));
+      for (let j = 0; j < 7; j++) {
+        const turn = angle + (j - 3) * (evergreen ? 0.65 : TAU / 5);
+        const base = add(j < 5 ? main : near, [Math.cos(turn) * 0.24, range(0.05, 0.25), Math.sin(turn) * 0.24]);
+        blade(j === 4 && evergreen ? 4 : 3, base, [Math.cos(turn), range(-0.12, 0.42), Math.sin(turn)], evergreen ? range(0.24, 0.31) : range(0.32, 0.42), evergreen ? 0.12 : 0.21, -0.045, 0.007, range(-0.4, 0.4));
       }
-      const front = add(main, [Math.cos(angle) * 0.17, 0.20, Math.sin(angle) * 0.17]);
-      bloom(front, range(0.9, 1.15), angle);
+      const front = add(main, [Math.cos(angle) * 0.24, 0.33, Math.sin(angle) * 0.24]);
+      bloom(front, range(1.2, 1.43), angle);
     } else {
       for (let j = 0; j < spec.flowers; j++) {
-        const turn = angle + (j - (spec.flowers - 1) / 2) * range(0.25, 0.41);
-        const start = mix(mid, end, 0.3 + j / spec.flowers * 0.55);
-        const tip = add(start, [Math.cos(turn) * range(0.1, 0.24), range(0.22, 0.43), Math.sin(turn) * range(0.1, 0.24)]);
-        branch(0, [start, mix(start, tip, 0.57), tip], [0.0105, 0.0065, 0.0026], 5);
-        tips.push(tip);
+        const turn = angle + (j - (spec.flowers - 1) / 2) * range(0.31, 0.47);
+        const fraction = 0.07 + j / (spec.flowers - 1) * 0.9;
+        const start = mix(mid, end, fraction);
+        const tip = add(start, [Math.cos(turn) * range(0.16, 0.30), range(0.15, 0.47) + (j < 2 ? 0.12 : 0), Math.sin(turn) * range(0.16, 0.30)]);
+        const elbow = add(mix(start, tip, 0.55), [Math.cos(turn + 0.4) * 0.025, -0.025, Math.sin(turn + 0.4) * 0.025]);
+        branch(0, [start, elbow, tip], [0.0105, 0.0065, 0.0026], 5);
         bloom(tip, range(0.84, 1.12), turn);
         if (j === 1) {
           const bud = add(mix(start, tip, 0.58), [0.05, 0.03, -0.035]);
@@ -255,6 +258,15 @@ export default async function make(row) {
     }
   } else {
     bloom(trunk.at(-1), 1.0, phase);
+    // A few short central shoots break up the radial scaffold and fill the crown's heart.
+    const leaders = purple ? 1 : 3;
+    for (let j = 0; j < leaders; j++) {
+      const angle = phase + 0.8 + j * TAU / 3;
+      const start = [0.01, 1.19 + j * 0.08, 0];
+      const tip = [Math.cos(angle) * range(0.27, 0.39), range(1.75, 1.98), Math.sin(angle) * range(0.27, 0.39)];
+      branch(0, [start, add(mix(start, tip, 0.53), [0.015, -0.04, 0.02]), tip], [0.015, 0.009, 0.0026], 5);
+      bloom(tip, range(0.9, 1.1), angle);
+    }
   }
 
   // Fit actual solid geometry, never an invisible bounding prop. Inverse-transpose normals
@@ -274,5 +286,5 @@ export default async function make(row) {
   }
   const points = shapes.reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 6000) throw Error(`${row.short}: ${points} points exceeds 6000`);
-  return { materials, textures: await textures(), bake: { strength: 0.28, far: 0.17 } };
+  return { materials, textures: await textures(), bake: { strength: 0.22, far: 0.17 } };
 }
