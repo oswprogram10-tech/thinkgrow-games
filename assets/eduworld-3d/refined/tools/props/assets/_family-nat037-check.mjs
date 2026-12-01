@@ -64,7 +64,7 @@ if (command === 'build') {
   }
 } else if (command === 'audit') {
   const require = createRequire(import.meta.url);
-  const sharp = require(resolve(tools, 'node_modules/sharp'));
+  const sharp = require('sharp');
   const summary = [];
   const imageHashes = new Set();
   const { createHash } = await import('node:crypto');
