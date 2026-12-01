@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-bench-lockers-001-v1": {
+  "file": "ew3d-interior-200-bench-lockers-001-v1.glb",
+  "refines": "6b89d59cc1a0797820131e5a3d090140d195c36d6c901786781b8f1801534bc1",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/070-bench-lockers/ew3d-interior-200-bench-lockers-001-v1.glb"
+ }
+}

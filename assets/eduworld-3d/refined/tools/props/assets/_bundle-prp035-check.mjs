@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 export const ROOT = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 export const REFINED = fileURLToPath(new URL('../../../', import.meta.url));
@@ -37,7 +38,7 @@ function components(json, bin, primitive) {
   });
 }
 
-function report(row, original = false) {
+async function report(row, original = false) {
   const file = original ? join(ROOT, 'refine/orig-bld', row.short + '.glb') : join(REFINED, basename(row.path));
   const { data, json, bin } = glb(file);
   const positions = json.meshes.flatMap(mesh => mesh.primitives.map(p => json.accessors[p.attributes.POSITION]));
@@ -58,9 +59,35 @@ function report(row, original = false) {
     if (size.some((n, k) => Math.abs(n - [row.w, row.d, row.h][k]) > 0.000002)) throw Error('Wrong exact dimensions: ' + row.short);
     if (Math.abs(min[1]) > 0.000002 || Math.abs(max[0] + min[0]) > 0.000002 || Math.abs(max[2] + min[2]) > 0.000002) throw Error('Wrong floor or center: ' + row.short);
     if (json.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw Error('Unexpected transparency');
+    const actualMin = [Infinity, Infinity, Infinity], actualMax = [-Infinity, -Infinity, -Infinity];
+    for (const a of positions) {
+      const v = json.bufferViews[a.bufferView];
+      for (let i = 0; i < a.count; i++) for (let k = 0; k < 3; k++) {
+        const n = bin.readFloatLE((v.byteOffset || 0) + (a.byteOffset || 0) + i * (v.byteStride || 12) + k * 4);
+        if (!Number.isFinite(n)) throw Error('Invalid vertex');
+        actualMin[k] = Math.min(actualMin[k], n); actualMax[k] = Math.max(actualMax[k], n);
+      }
+    }
+    if (min.some((n, k) => Math.abs(n - actualMin[k]) > .000002) || max.some((n, k) => Math.abs(n - actualMax[k]) > .000002)) throw Error('Position bounds disagree with actual geometry');
+    for (const image of json.images || []) {
+      const v = json.bufferViews[image.bufferView];
+      const meta = await sharp(bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength)).metadata();
+      if (meta.width > 512 || meta.height > 512 || meta.hasAlpha) throw Error('Texture size or opacity mismatch');
+    }
+    const manifest = JSON.parse(readFileSync(join(REFINED, 'manifest', 'asset-' + row.short + '.json'), 'utf8'));
+    if (manifest[row.id]?.file !== basename(row.path) || manifest[row.id]?.path !== row.path) throw Error('Manifest mismatch');
   }
+  return textures;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  for (const row of rows) report(row, process.argv.includes('--originals'));
+  let sharedTextures;
+  for (const row of rows) {
+    const hashes = await report(row, process.argv.includes('--originals'));
+    if (!process.argv.includes('--originals')) {
+      if (sharedTextures && JSON.stringify(sharedTextures) !== JSON.stringify(hashes)) throw Error('Bundle textures were not reused');
+      sharedTextures = hashes;
+    }
+  }
+  if (!process.argv.includes('--originals')) console.log('PASS: six exact centered bounds, y=0, all budgets, opaque textures <=512px, shared texture bytes, and six manifests.');
 }
