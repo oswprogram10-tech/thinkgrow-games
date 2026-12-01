@@ -6,12 +6,13 @@ import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit
 import { PALETTE, WOODS, woodTexture, paintTexture, metalTexture, fabricTexture, drawing } from '../../style.mjs';
 
 const LOOKS = {
-  '001': { drawers: 1, accent: [121, 152, 163], frame: [92, 118, 124], wood: [161, 116, 70], ivory: [214, 200, 170], mirror: [156, 188, 183], leg: 'posts' },
-  '003': { drawers: 3, accent: [171, 128, 146], frame: [92, 118, 124], wood: [161, 116, 70], ivory: [214, 200, 170], mirror: [156, 188, 183], leg: 'panels' },
-  '002': { drawers: 2, accent: [136, 152, 100], frame: [92, 118, 124], wood: [161, 116, 70], ivory: [214, 200, 170], mirror: [156, 188, 183], leg: 'braced' },
+  '001': { drawers: 1, accent: [0.473531, 0.597202, 0.637597], frame: [0.361307, 0.462077, 0.485150], wood: [0.630757, 0.456411, 0.274677], ivory: [0.838799, 0.783538, 0.665387], mirror: [0.610496, 0.737910, 0.715693], leg: 'posts' },
+  '003': { drawers: 3, accent: [0.672443, 0.502886, 0.571125], frame: [0.361307, 0.462077, 0.485150], wood: [0.630757, 0.456411, 0.274677], ivory: [0.838799, 0.783538, 0.665387], mirror: [0.610496, 0.737910, 0.715693], leg: 'panels' },
+  '002': { drawers: 2, accent: [0.533276, 0.597202, 0.391572], frame: [0.361307, 0.462077, 0.485150], wood: [0.630757, 0.456411, 0.274677], ivory: [0.838799, 0.783538, 0.665387], mirror: [0.610496, 0.737910, 0.715693], leg: 'braced' },
 };
 const M = { wood: 0, ivory: 1, frame: 2, accent: 3, mirror: 4, handle: 5, rubber: 6, brass: 7, print: 8, linen: 9, cream: 10 };
 const color = (rgb) => [...rgb.map((v) => v / 255), 1];
+const originalColor = (linear) => [...linear, 1];
 const tiny = { seg: 1, res: 2, uv: 0.35 };
 const rb = (mat, x, y, z, w, h, d, r = 0.004, opts = tiny) => roundedBox(mat, x, y, z, w, h, d, r, opts);
 
@@ -98,7 +99,7 @@ function accessories(W, D, variant) {
   box(M.linen, tx, 0.755, tz + 0.035 * sz, 0.153 * sx, 0.006, 0.006);
   for (const dx of [-0.069, 0.069]) box(M.ivory, tx + dx * sx, 0.7585, tz, 0.0015, 0.001, 0.09 * sz);
   // Wooden hairbrush with a printed, densely bristled inset pad.
-  const by = 0.77, bx = tx - 0.005, bz = tz + 0.004;
+  const by = 0.767, bx = tx - 0.005, bz = tz + 0.004;
   const handle = rb(M.wood, bx - 0.053, by - 0.003, bz, 0.081, 0.012, 0.019, 0.005);
   const head = rb(M.wood, bx + 0.011, by, bz, 0.067, 0.018, 0.053, 0.01);
   const pad = printed(6, bx + 0.011, by + 0.0095, bz, 0.052, 0.039, 'up');
@@ -140,9 +141,10 @@ export default async function make(row) {
   for (const side of [-1, 1]) {
     const x = side * cabinetX;
     for (const edge of [-1, 1]) {
-      rb(M.wood, x + edge * (cabinetWidth - wall) / 2, 0.475, 0, wall, 0.35, cabinetDepth, 0.004);
+      // Recess the wood 0.8 mm: overlapping coplanar faces must not hide ivory shelf edges.
+      rb(M.wood, x + edge * (cabinetWidth - wall) / 2, 0.475, 0, wall - 0.0016, 0.35, cabinetDepth - 0.0016, 0.004);
     }
-    rb(M.wood, x, 0.475, -cabinetDepth / 2 + 0.0225 * sz, cabinetWidth, 0.35, 0.045 * sz, 0.003);
+    rb(M.wood, x, 0.475, -cabinetDepth / 2 + 0.0225 * sz, cabinetWidth - 0.0016, 0.35, 0.045 * sz - 0.0016, 0.003);
     for (let i = 0; i <= n; i++) {
       // Source shelf edges are 45 mm thick, at these exact evenly spaced levels.
       rb(M.ivory, x, 0.3225 + (0.305 / n) * i, 0, cabinetWidth, 0.045, cabinetDepth, 0.005);
@@ -161,7 +163,10 @@ export default async function make(row) {
       }
     }
     // Rear joinery fixings and the visible side-panel seam.
-    for (const y of [0.336, 0.614]) screw(x, y, -cabinetDepth / 2 - 0.0006, '-z');
+    for (const y of [0.336, 0.614]) screw(x, y, -cabinetDepth / 2 + 0.0002, '-z');
+    for (const y of [0.369, 0.582]) for (const end of [-1, 1]) {
+      printed(7, x + side * (cabinetWidth / 2 - 0.0005), y, end * (cabinetDepth / 2 - 0.043), 0.008, 0.008, side > 0 ? '+x' : '-x');
+    }
   }
 
   // Original tall rectangular mirror, warm wooden frame, ledge, and two rear supports.
@@ -176,9 +181,12 @@ export default async function make(row) {
   rb(M.wood, 0, 0.75, -0.135 * sz, 0.62 * sx, 0.035, 0.14 * sz, 0.007);
   for (const side of [-1, 1]) {
     box(M.wood, side * 0.28 * sx, 0.89, -0.22 * sz, 0.035 * sx, 0.35, 0.035 * sz);
-    for (const y of [0.782, 1.025]) screw(side * 0.28 * sx, y, -0.238 * sz, '-z', 0.011);
+    rb(M.handle, side * 0.28 * sx, 1.025, -0.2395 * sz, 0.046 * sx, 0.035, 0.004 * sz, 0.0015);
+    screw(side * 0.28 * sx, 0.782, -0.238 * sz, '-z', 0.011);
+    screw(side * 0.28 * sx, 1.025, -0.242 * sz, '-z', 0.011);
   }
-  for (let i = 0; i < n; i++) rb(M.accent, (-0.217 + i * 0.07) * sx, 0.79, -0.14 * sz, 0.045 * sx, 0.018, 0.012 * sz, 0.002);
+  // Keep the original coloured retaining tabs, but let their bottoms meet the ledge.
+  for (let i = 0; i < n; i++) rb(M.accent, (-0.217 + i * 0.07) * sx, 0.78325, -0.14 * sz, 0.045 * sx, 0.0315, 0.012 * sz, 0.002);
   printed(2, 0, 0.882, mirrorZ - 0.055 * sz / 2 - 0.0006, 0.105, 0.069, '-z');
   printed(3, -0.243 * sx, 1.348, -0.158 * sz, 0.078, 0.077);
   accessories(W, D, n - 1);
@@ -187,17 +195,17 @@ export default async function make(row) {
   if (points > 6000) throw new Error(`${row.short}: ${points} points exceeds 6000`);
   return {
     materials: [
-      { name: 'Original warm wood · fine grain', color: color(look.wood), texture: 0 },
-      { name: 'Original ivory top and dividers', color: color(look.ivory), texture: 1 },
-      { name: 'Original blue-grey frame', color: color(look.frame), texture: 1 },
-      { name: `Original ${key} door and drawer paint`, color: color(look.accent), texture: 1 },
-      { name: 'Original mirror tint · opaque reflection', color: color(look.mirror), texture: 4 },
-      { name: 'Original blue-grey pulls and hinge barrels', color: color(look.frame), texture: 2, roughness: 0.6 },
+      { name: 'Original warm wood · fine grain', color: originalColor(look.wood), texture: 0 },
+      { name: 'Original ivory top and dividers', color: originalColor(look.ivory), texture: 1 },
+      { name: 'Original blue-grey frame', color: originalColor(look.frame), texture: 1 },
+      { name: `Original ${key} door and drawer paint`, color: originalColor(look.accent), texture: 1 },
+      { name: 'Original mirror tint · opaque reflection', color: originalColor(look.mirror), texture: 4 },
+      { name: 'Original blue-grey pulls and hinge barrels', color: originalColor(look.frame), texture: 2 },
       { name: 'Soft protective feet', color: color(PALETTE.charcoal) },
       { name: 'Brushed brass accessory trim', color: color(PALETTE.brass), texture: 2 },
       { name: 'Shared Korean product and joinery details', texture: 3 },
       { name: 'Woven folded washcloth', color: color(PALETTE.cream), texture: 5 },
-      { name: 'Ivory lotion bottle', color: color(look.ivory), texture: 1 },
+      { name: 'Ivory lotion bottle', color: originalColor(look.ivory), texture: 1 },
     ],
     textures: await textures(),
     bake: { strength: 0.34, far: 0.22 },

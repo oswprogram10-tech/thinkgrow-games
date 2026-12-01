@@ -209,6 +209,13 @@ export default async function make(row) {
       cylinder(M.STEEL, sx * (W / 2 - tx - 0.002), top - 0.010, F - 0.047,
         0.004, 0.006, { axis: 'x', seg: 6, res: 3 });
     }
+    // A small metal joiner at each centre divider makes the reinforced frame
+    // legible without changing the original warm-wood face.
+    if (r < rows - 1) {
+      soft(M.STEEL, 0, top - 0.010, F - 0.0032, 0.026, 0.030, 0.006, 0.003);
+      screw(-0.006, top - 0.010, F - 0.007);
+      screw(0.006, top - 0.010, F - 0.007);
+    }
 
     for (let c = 0; c < 3; c++) {
       const cx = (c - 1) * W / 3, seed = number + r * 3 + c, front = F - 0.035;
@@ -230,6 +237,7 @@ export default async function make(row) {
   }
   // A quiet inventory tag belongs on the solid back; the open front stays clear.
   label(7 + number, -W * 0.28, 0.105, -D / 2 + 0.0002, 0.135, 0.045, '-z');
+  label(8 + number, W * 0.20, H * 0.82, -D / 2 + 0.0002, 0.205, 0.053, '-z');
 
   return { ...await makeMaterials(source), bake: { strength: 0.27, far: 0.16 } };
 }

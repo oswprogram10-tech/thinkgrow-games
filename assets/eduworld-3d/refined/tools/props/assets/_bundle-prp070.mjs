@@ -1,6 +1,5 @@
 // Shared library-shelf refinements for prp070. The furniture colours below were read
-// from each original GLB's vertex colours: warm board beige, oak-brown panels, and
-// the blue-grey hanging frame. These colours stay on their original structural parts.
+// from each original GLB's vertex colours and encoded for matching sRGB textures.
 import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, woodTexture, metalTexture, drawing } from '../../style.mjs';
 
@@ -10,6 +9,10 @@ const ORIGINAL = {
   frame: [92, 116, 124],
 };
 const rgb = (c) => [...c.map((v) => v / 255), 1];
+const toSrgb = (c) => c.map((v) => {
+  const linear = v / 255;
+  return Math.round(255 * (linear <= 0.0031308 ? linear * 12.92 : 1.055 * linear ** (1 / 2.4) - 0.055));
+});
 const BOX = { res: 1.2, seg: 1, uv: 0.75 };
 const DETAIL = { res: 1, seg: 1, uv: 0.4 };
 const BOOK_NAMES = ['동화', '과학', '수학', '역사', '미술', '음악', '동물', '그림'];
@@ -110,7 +113,7 @@ async function makeSuspended(row) {
     roundedBox(PLANK, 0, y + thickness / 2, 0, W, thickness, D, 0.008, { ...BOX, res: 0.75, uv: 0.72 });
     // Subtle front edge band and flush printed shelf tag, both staying within the board's outline.
     roundedBox(PLANK, 0, y + thickness / 2, D / 2 - 0.004, W * 0.98, thickness * 0.25, 0.008, 0.003, DETAIL);
-    titleDecal(LABEL, -W * 0.235, y + thickness / 2, D / 2, W * 0.22, 0.027, '+z', labelStart + levels.indexOf(y));
+    titleDecal(LABEL, -W * 0.235, y + thickness / 2, D / 2, W * 0.22, 0.036, '+z', labelStart + levels.indexOf(y));
 
     for (const sx of [-1, 1]) {
       const x = sx * W * 0.4194;
@@ -156,8 +159,8 @@ async function makeSuspended(row) {
   });
 
   const textures = [
-    await woodTexture({ base: ORIGINAL.shelf, grain: 0.018 }, { seed: 19, size: 256, marks: false }),
-    await metalTexture(ORIGINAL.frame, { seed: 27, size: 128 }),
+    await woodTexture({ base: toSrgb(ORIGINAL.shelf), grain: 0.018 }, { seed: 19, size: 256, marks: false }),
+    await metalTexture(toSrgb(ORIGINAL.frame), { seed: 27, size: 128 }),
     await bookAtlas(),
     await labelAtlas(),
   ];
@@ -199,8 +202,8 @@ async function makeCorner(row) {
     roundedBox(SHELF, boardA.x, y + t / 2, boardA.z, boardA.w, t, boardA.d, 0.007, { ...BOX, uv: 0.72 });
     roundedBox(SHELF, boardB.x, y + t / 2, boardB.z, boardB.w, t, boardB.d, 0.007, { ...BOX, uv: 0.72 });
     // Labels sit flush on the original cream shelf edges; the board bevel itself supplies the edge band.
-    titleDecal(LABEL, x0 + boardA.w * 0.27, y + t / 2, zA1, 0.18, 0.027, '+z', (model + yLevels.indexOf(y)) % 8);
-    titleDecal(LABEL, xB1, y + t / 2, zB0 + boardB.d * 0.30, 0.18, 0.027, '+x', (model + yLevels.indexOf(y) + 3) % 8);
+    titleDecal(LABEL, x0 + boardA.w * 0.27, y + t / 2, zA1, 0.18, 0.036, '+z', (model + yLevels.indexOf(y)) % 8);
+    titleDecal(LABEL, xB1, y + t / 2, zB0 + boardB.d * 0.30, 0.18, 0.036, '+x', (model + yLevels.indexOf(y) + 3) % 8);
   }
 
   // Visible shelf pins, small connector plates and fasteners follow the warm brown carcass.
@@ -273,9 +276,9 @@ async function makeCorner(row) {
       { name: 'Clay planter', color: rgb(PALETTE.peach) },
     ],
     textures: [
-      await woodTexture({ base: ORIGINAL.oak, grain: 0.035 }, { seed: 31, size: 256, marks: false }),
-      await woodTexture({ base: ORIGINAL.shelf, grain: 0.018 }, { seed: 19, size: 256, marks: false }),
-      await metalTexture(ORIGINAL.frame, { seed: 27, size: 128 }),
+      await woodTexture({ base: toSrgb(ORIGINAL.oak), grain: 0.035 }, { seed: 31, size: 256, marks: false }),
+      await woodTexture({ base: toSrgb(ORIGINAL.shelf), grain: 0.018 }, { seed: 19, size: 256, marks: false }),
+      await metalTexture(toSrgb(ORIGINAL.frame), { seed: 27, size: 128 }),
       await bookAtlas(),
       await labelAtlas(),
     ],
