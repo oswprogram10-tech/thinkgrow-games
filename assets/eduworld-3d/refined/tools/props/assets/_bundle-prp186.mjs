@@ -20,7 +20,7 @@ const CHAIR = {
 // fitting never becomes painted and a source dark rubber never becomes steel.
 const SOURCE = {
   dark: [0.1247718185, 0.1651321948, 0.1946178377],
-  frame: [0.1169706658, 0.1844749898, 0.2269658377],
+  frame: [0.1169706658, 0.1844749898, 0.2269658744],
   steel: [0.3324515224, 0.4072402119, 0.4396571815],
   ivory: [0.8549926281, 0.8069522381, 0.6866853237],
   wood: [0.6038273573, 0.4507857859, 0.2874408364],
@@ -92,7 +92,7 @@ function scooter(row, look) {
       rod(M.frame, [side * (W / 2 - 0.10), 0.38, z], [side * (W / 2 - 0.10), H - 0.055, z], 0.014, 6);
       cy(M.steel, side * (W / 2 - 0.10), H - 0.06, z, 0.022, 0.018, 'y', { seg: 8 });
     }
-    sticker(2, 0, H + 0.001, rear - 0.25, 0.25, 0.045, 'up');
+    sticker(2, 0, H - 0.024, rear - 0.25, 0.25, 0.045, 'up');
     for (const side of [-1, 1]) rb(M.steel, side * 0.30, 0.42, front + 0.16, 0.025, 0.025, 0.28, 0.008, { res: 0.2 });
   }
   if (look.kind === 'reinforced') {
@@ -119,7 +119,7 @@ function scooter(row, look) {
 function chairWheel(W, wheelZ, side) {
   const x = side * (W / 2 - 0.05), centre = [x, 0.29, wheelZ];
   wheelLoop(M.tyre, centre, 0.265, 0.025, 24, 6, 0.82);
-  cy(M.wheelSteel, side * (W / 2 - 0.019), 0.29, wheelZ, 0.205, 0.012, 'x', { seg: 12, bevel: 0.002 });
+  wheelLoop(M.wheelSteel, centre, 0.185, 0.009, 20, 5, 0.72);
   cy(M.steel, side * (W / 2 - 0.009), 0.29, wheelZ, 0.036, 0.014, 'x', { seg: 8 });
   for (let i = 0; i < 10; i++) {
     const a = (i * Math.PI * 2) / 10;
