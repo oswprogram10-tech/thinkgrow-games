@@ -32,6 +32,22 @@ function line(m, a, b, width = 0.012, seg = 6) {
   return transform(p, { rotX: Math.atan2(v[2], Math.hypot(v[0], v[1])) * 180 / Math.PI, rotZ: -Math.atan2(v[0], v[1]) * 180 / Math.PI, move: c });
 }
 
+function weldPaintedParts() {
+  // The kit repeats the same bevel points on adjoining faces. The isotropic coating
+  // needs no UV seam there, so share those points without changing the silhouette.
+  for (const part of allParts()) {
+    if (part.decal || part.material === M.print) continue;
+    const known = new Map(), P = [], N = [], U = [], map = [];
+    for (let i = 0; i < part.positions.length / 3; i++) {
+      const p = part.positions.slice(i * 3, i * 3 + 3), n = part.normals.slice(i * 3, i * 3 + 3);
+      const key = [...p, ...n].map(v => v.toFixed(6)).join(',');
+      if (!known.has(key)) { known.set(key, P.length / 3); P.push(...p); N.push(...n); U.push(...part.uvs.slice(i * 2, i * 2 + 2)); }
+      map.push(known.get(key));
+    }
+    part.positions = P; part.normals = N; part.uvs = U; part.indices = part.indices.map(i => map[i]);
+  }
+}
+
 function wheels(wheelZ) {
   const r = 0.2827290945327288;
   for (const z of [-wheelZ, wheelZ]) {
@@ -50,11 +66,13 @@ function wheels(wheelZ) {
       const face = { material: M.print, positions: P, normals: N, uvs: U, indices: I, decal: true, box: { min: [s * 0.703 - 0.001, r - 0.168, z - 0.168], max: [s * 0.703 + 0.001, r + 0.168, z + 0.168] } };
       allParts().push(face); atlasUV(face, 'wheel');
       cyl(M.metal, s * 0.713, r, z, 0.048, 0.014, 'x', 10, 0.003);
-      // Shallow tread blocks sit on the side shoulder, inside the original tyre envelope.
+      // Shallow tread marks on the shoulder stay inside the original tyre envelope.
       for (let j = 0; j < 16; j++) {
         const a = j * Math.PI / 8;
-        const p = box(M.chassis, s * 0.681, r + Math.cos(a) * 0.243, z + Math.sin(a) * 0.249, 0.009, 0.026, 0.042);
-        transform(p, { rotX: a * 180 / Math.PI, about: [s * 0.681, r + Math.cos(a) * 0.243, z + Math.sin(a) * 0.249] });
+        const at = (rad, offset) => [s * 0.686, r + Math.cos(a + offset) * rad, z + Math.sin(a + offset) * rad * 0.29 / r];
+        const pts = [at(0.224, -0.032), at(0.267, -0.032), at(0.267, 0.032), at(0.224, 0.032)];
+        if (s < 0) pts.reverse();
+        quad(M.chassis, pts, [s, 0, 0]);
       }
     }
   }
@@ -89,10 +107,10 @@ function cab(L, H, variant, wheelZ, water) {
     const mirrorZ = f0 + 0.17;
     soft(M.dark, s * 0.6192, 0.8212290945327288, mirrorZ, 0.11, 0.024, 0.024, 0.005);
     soft(M.body, s * 0.6842, 0.8412290945327288, mirrorZ, 0.11, 0.08, 0.10, 0.014, 2);
-    print('glass', s * 0.7401, 0.8412, mirrorZ, 0.067, 0.052, s > 0 ? '+x' : '-x');
+    print('glass', s * 0.7392, 0.8412, mirrorZ, 0.067, 0.052, s > 0 ? '+x' : '-x');
     // Original ivory handles and steps remain ivory, including both doors of variant 002.
     for (const z of variant === 1 ? [center - depth * 0.202, center + depth * 0.278] : [center + depth * 0.0768]) {
-      soft(M.seam, s * 0.621, 0.672, z, 0.004, 0.033, 0.145, 0.002);
+      box(M.seam, s * 0.621, 0.672, z, 0.004, 0.033, 0.145);
       soft(M.handle, s * 0.633, 0.675, z, 0.025, 0.022, 0.115, 0.007);
       print('cab', s * 0.6225, 0.565, z, 0.23, 0.057, s > 0 ? '+x' : '-x');
     }
@@ -122,7 +140,7 @@ function cab(L, H, variant, wheelZ, water) {
   soft(M.red, 0.21765, H - 0.045, -wheelZ, 0.2579, 0.09, 0.14, 0.017, 2);
   soft(M.blue, -0.21765, H - 0.045, -wheelZ, 0.2579, 0.09, 0.14, 0.017, 2);
   soft(M.beacon, 0, H - 0.061, -wheelZ, 0.129, 0.06, 0.13, 0.012, 2);
-  for (const x of [-0.27, -0.17, 0.17, 0.27]) soft(M.beacon, x, H - 0.035, -wheelZ - 0.071, 0.012, 0.042, 0.002, 0.0008);
+  for (const x of [-0.27, -0.17, 0.17, 0.27]) decal(M.beacon, x, H - 0.035, -wheelZ - 0.071, 0.012, 0.042, '-z');
   return { center, roof };
 }
 
@@ -144,7 +162,7 @@ function bodywork(L, variant, water) {
       for (const y of [low, high]) decal(M.seam, x, y, z, d, 0.005, side);
       for (const edge of [a, b]) decal(M.seam, x, (low + high) / 2, edge, 0.005, high - low, side);
       for (let k = 1; k < 5; k++) decal(M.seam, x, low + (high - low) * k / 5, z, d - 0.025, 0.0025, side);
-      soft(M.seam, s * 0.624, low + 0.07, z, 0.004, 0.035, Math.min(d * 0.5, 0.17), 0.0018);
+      box(M.seam, s * 0.624, low + 0.07, z, 0.004, 0.035, Math.min(d * 0.5, 0.17));
       soft(M.handle, s * 0.638, low + 0.07, z, 0.025, 0.018, Math.min(d * 0.43, 0.145), 0.006);
       const key = j === 0 ? (water ? 'supply' : 'rescue') : j === edges.length - 2 ? 'check' : 'hose';
       print(key, s * 0.624, high - 0.075, z, Math.min(0.25, d * 0.8), 0.072, side);
@@ -219,5 +237,6 @@ export default async function make(row) {
   cab(L, row.h, variant, wheelZ, water);
   const body = bodywork(L, variant, water);
   equipment(body, water, variant);
+  weldPaintedParts();
   return { ...look, bake: { strength: 0.22, far: 0.17 } };
 }
