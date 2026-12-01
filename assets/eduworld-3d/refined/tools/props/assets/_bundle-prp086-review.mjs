@@ -77,8 +77,24 @@ async function render() {
   execFileSync(process.execPath, ['ev.cjs', output, ...items], { cwd: viewer, stdio: 'inherit' });
   // The viewer emits source front/back followed by refined front/back. Reorder
   // its unaltered pixels into adjacent source/refined pairs for both directions.
-  const image = readFileSync(output), { width, height } = await sharp(image).metadata();
-  const tileW = width / 2, tileH = height / (rows.length * 2), overlays = [];
+  const image = readFileSync(output), { data, info } = await sharp(image).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  // The viewport has spare pixels below the grid. Locate its black HTML
+  // captions to measure the real cell height, including Korean font metrics.
+  const bands = [];
+  for (let y = 0; y < info.height; y++) {
+    let ink = 0;
+    for (let x = 0; x < info.width; x++) {
+      const i = (y * info.width + x) * 3;
+      if (data[i] < 48 && data[i + 1] < 48 && data[i + 2] < 48) ink++;
+    }
+    if (ink <= 20) continue;
+    if (!bands.length || y - bands.at(-1)[1] > 3) bands.push([y, y]);
+    else bands.at(-1)[1] = y;
+  }
+  if (bands.length !== rows.length * 2) throw new Error(`Unexpected viewer caption count: ${bands.length}`);
+  const width = info.width, tileW = width / 2;
+  const tileH = Math.round((bands.at(-1)[0] - bands[0][0]) / (bands.length - 1));
+  const height = tileH * rows.length * 2, overlays = [];
   for (let i = 0; i < rows.length; i++) {
     for (let view = 0; view < 2; view++) for (let version = 0; version < 2; version++) {
       const input = await sharp(image).extract({ left: view * tileW, top: (i * 2 + version) * tileH, width: tileW, height: tileH }).toBuffer();
