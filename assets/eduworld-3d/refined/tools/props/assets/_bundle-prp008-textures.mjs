@@ -1,6 +1,17 @@
-import { PALETTE as P, paintTexture, tileTexture, fabricTexture, woodTexture, drawing } from '../../style.mjs';
+import { PALETTE as P, paintTexture, fabricTexture, woodTexture, drawing } from '../../style.mjs';
 
 const hex = name => '#' + P[name].map(v => v.toString(16).padStart(2, '0')).join('');
+
+async function vinylTiles() {
+  // 45 cm tiles with thin cream joints; broad kit grout overwhelmed these small rooms.
+  let svg = `<rect width="192" height="192" fill="${hex('sand')}"/>`;
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) {
+    svg += `<rect x="${x * 64 + 1}" y="${y * 64 + 1}" width="62" height="62" fill="${hex((x + y) % 3 ? 'butter' : 'cream')}" opacity="0.07"/>`;
+    svg += `<path d="M${x * 64} ${y * 64 + 64}V${y * 64}H${x * 64 + 64}" fill="none" stroke="${hex('cream')}" stroke-width="1.1"/>`;
+    for (let i = 0; i < 4; i++) svg += `<circle cx="${x * 64 + 9 + i * 13}" cy="${y * 64 + 12 + ((i * 17 + x * 7) % 41)}" r="0.65" fill="${hex('cream')}" opacity="0.15"/>`;
+  }
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192">${svg}</svg>`, 192, 192);
+}
 
 async function atlas() {
   const C = Object.fromEntries(Object.keys(P).map(k => [k, hex(k)]));
@@ -61,12 +72,15 @@ export async function bundleMaterials() {
   const textures = [
     await paintTexture(P.cream, { size: 128, seed: 808, chips: 0.9995, under: P.ivory }),
     await paintTexture(P.teal, { size: 128, seed: 809, chips: 0.998, under: P.sky }),
-    await tileTexture(P.sand, { size: 128, count: 3, grout: P.cream, seed: 810 }),
+    await vinylTiles(),
     await fabricTexture(P.ivory, { size: 128, seed: 811 }),
     await woodTexture('birch', { size: 128, seed: 812, marks: false }),
     await atlas(),
   ];
-  const rgb = n => [...P[n].map(v => v / 255), 1];
+  const rgb = n => [...P[n].map(v => Math.pow(v / 255, 2.2)), 1];
+  // glTF colour factors are linear; compensate for the shared cream/ivory base
+  // rather than desaturating mint plastic into beige or peach fabric into cream.
+  const tint = (n, base = 'cream') => [...P[n].map((v, i) => Math.pow(v / P[base][i], 2.2)), 1];
   const materials = [
     { name: 'Warm hygienic enamel', texture: 0 },
     { name: 'Teal powder-coated frame', texture: 1 },
@@ -74,16 +88,16 @@ export async function bundleMaterials() {
     { name: 'Clean woven cotton', texture: 3 },
     { name: 'Birch teaching accessories', texture: 4 },
     { name: 'Shared Korean labels and equipment graphics', texture: 5 },
-    { name: 'Mint moulded plastic', texture: 0, color: rgb('mint') },
-    { name: 'Butter safety accents', texture: 0, color: rgb('butter') },
-    { name: 'Peach textile and safety details', texture: 3, color: rgb('peach') },
+    { name: 'Mint moulded plastic', texture: 0, color: tint('mint') },
+    { name: 'Butter safety accents', texture: 0, color: tint('butter') },
+    { name: 'Peach textile and safety details', texture: 3, color: tint('peach', 'ivory') },
     { name: 'Soft navy instrument panels', color: rgb('navy') },
-    { name: 'Clean steel fittings', texture: 0, color: rgb('steel') },
+    { name: 'Clean steel fittings', texture: 0, color: tint('steel') },
     { name: 'Rubber foot pads', color: rgb('charcoal') },
     { name: 'White ceramic', color: rgb('white') },
     { name: 'Sky blue opaque glass', color: rgb('sky') },
-    { name: 'Lilac details', texture: 0, color: rgb('lilac') },
-    { name: 'Honey brass adjustment hardware', color: [...P.brass.map(v => Math.pow(v / 255, 2.2)), 1] },
+    { name: 'Lilac details', texture: 3, color: tint('lilac', 'ivory') },
+    { name: 'Honey brass adjustment hardware', color: rgb('brass') },
   ];
   return { materials, textures };
 }

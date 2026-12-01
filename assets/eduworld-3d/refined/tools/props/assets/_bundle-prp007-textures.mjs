@@ -9,6 +9,7 @@ export const TILES = {
   angio: [256, 48, 256, 48], child: [0, 96, 256, 48], eye: [256, 96, 256, 48],
   ecg: [0, 144, 256, 128], vision: [256, 144, 256, 128],
   chart: [0, 272, 128, 160], steps: [128, 272, 128, 160], shapes: [256, 272, 128, 160],
+  circle: [270, 313, 41, 42], square: [325, 313, 44, 42], triangle: [266, 358, 46, 43],
   soap: [384, 272, 128, 40], gauze: [384, 312, 128, 40], swab: [384, 352, 128, 40], record: [384, 392, 128, 40],
   keys: [0, 432, 128, 80], walk: [128, 432, 128, 80], checked: [256, 432, 128, 80], care: [384, 432, 128, 80],
 };
@@ -46,7 +47,7 @@ export async function materialSet() {
   const paint = (name, color) => ({ name, texture: 0, color: [...P[color].map(v => v / 255), 1] });
   return {
     materials: [
-      paint('Warm ivory powder coat', 'ivory'), { name: 'Teal enamel', texture: 1 },
+      paint('Warm cream powder coat', 'cream'), { name: 'Teal enamel', texture: 1 },
       paint('Mint wall protection', 'mint'), paint('Sky blue plastic', 'sky'), paint('Butter accent', 'butter'),
       paint('Peach accent', 'peach'), paint('Lilac accent', 'lilac'), paint('Navy controls', 'navy'),
       { name: 'Quiet rubber feet and grips', color: [...P.charcoal.map(v => v / 255), 1] },
@@ -61,7 +62,7 @@ export async function materialSet() {
       await paintTexture(P.teal, { size: 128, seed: 708, chips: 0.998, under: P.mint }),
       await fabricTexture(P.ivory, { size: 128, seed: 709 }),
       await metalTexture(P.steel, { size: 128, seed: 710 }),
-      await tileTexture(P.cream, { size: 128, seed: 711, count: 2, grout: P.sand }),
+      await tileTexture(P.sand, { size: 128, seed: 711, count: 2, grout: P.cream }),
       await atlas(),
     ],
   };

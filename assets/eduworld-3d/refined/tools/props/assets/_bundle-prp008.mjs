@@ -8,9 +8,9 @@ function room(row, key) {
   const { w: W, d: D } = row, H = 1.65;
   const floor = soft(M.floor, 0, 0.05, 0, W, 0.1, D, 0.012, 0.55);
   floor.uvs = floor.uvs.map(v => v * (0.65 / 1.35));
-  soft(M.cream, 0, (H + 0.1) / 2, -D / 2 + 0.05, W, H - 0.1, 0.1, 0.014, 0.55);
-  soft(M.cream, -W / 2 + 0.05, (H + 0.1) / 2, 0, 0.1, H - 0.1, D, 0.014, 0.55);
-  soft(M.cream, W / 2 - 0.05, (H + 0.1) / 2, -D / 4, 0.1, H - 0.1, D / 2, 0.014, 0.55);
+  soft(M.cream, 0, (H + 0.1) / 2, -D / 2 + 0.055, W - 0.02, H - 0.1, 0.09, 0.014, 0.55);
+  soft(M.cream, -W / 2 + 0.055, (H + 0.1) / 2, 0, 0.09, H - 0.1, D - 0.02, 0.014, 0.55);
+  soft(M.cream, W / 2 - 0.055, (H + 0.1) / 2, -D / 4, 0.09, H - 0.1, D / 2 - 0.02, 0.014, 0.55);
   // Washable mint lower panels, teal skirtings and small cap seams.
   flat(M.mint, 0, 0.415, -D / 2 + 0.102, W - 0.2, 0.57, 0.006);
   flat(M.mint, -W / 2 + 0.102, 0.415, 0, 0.006, 0.57, D - 0.2);
@@ -18,6 +18,11 @@ function room(row, key) {
   flat(M.teal, 0, 0.135, -D / 2 + 0.11, W - 0.2, 0.07, 0.018);
   flat(M.teal, -W / 2 + 0.11, 0.135, 0, 0.018, 0.07, D - 0.2);
   flat(M.teal, W / 2 - 0.11, 0.135, -D / 4, 0.018, 0.07, D / 2 - 0.1);
+  // Washable exterior skirtings stay inside the exact catalog footprint.
+  flat(M.teal, 0, 0.145, -D / 2 + 0.007, W - 0.04, 0.085, 0.014);
+  flat(M.teal, -W / 2 + 0.007, 0.145, 0, 0.014, 0.085, D - 0.04);
+  flat(M.teal, W / 2 - 0.007, 0.145, -D / 4, 0.014, 0.085, D / 2 - 0.04);
+  sticker(M.label, key, -W * 0.19, 1.19, -D / 2 + 0.009, 0.90, 0.225, '-z');
   const signX = key === 'speech' ? -0.66 : key === 'proton' ? 0.62 : 0.35;
   if (key === 'proton') sticker(M.label, key, -W / 2 + 0.106, 1.37, 0.30, 1.18, 0.295, '+x');
   else sticker(M.label, key, signX, 1.41, -D / 2 + 0.106, key === 'speech' ? 0.92 : 1.24, key === 'speech' ? 0.285 : 0.31);
@@ -60,6 +65,7 @@ function ocular() {
   desk(0, 0, 2.2);
   soft(M.teal, -0.35, 1.02, 0, 0.3, 0.40, 0.30, 0.027);
   soft(M.navy, -0.35, 1.05, 0.154, 0.23, 0.19, 0.018, 0.012);
+  for (let i = 0; i < 3; i++) flat(M.navy, -0.197, 1.08 + i * 0.042, -0.015, 0.006, 0.013, 0.16);
   tube(M.brass, -0.35, 1.05, 0.17, 0.055, 0.014, 'z', 12);
   tube(M.mint, -0.35, 0.91, 0.17, 0.022, 0.015, 'z', 8);
   for (let i = 0; i < 3; i++) {
@@ -70,8 +76,8 @@ function ocular() {
     tube(M.navy, x, 0.956, 0.162, 0.027, 0.007, 'z', 10);
     ball(M.white, x - 0.018, 0.976, 0.168, 0.009, 1, 6, 3);
   }
-  tube(M.butter, 0.3, 0.90, -0.014, 0.20, 0.16, 'y', 18);
-  tube(M.brass, 0.3, 0.976, -0.014, 0.19, 0.012, 'y', 18);
+  tube(M.brass, 0.3, 0.90, -0.014, 0.20, 0.16, 'y', 18);
+  tube(M.butter, 0.3, 0.976, -0.014, 0.19, 0.012, 'y', 18);
   soft(M.cream, -0.70, 0.637, 0.14, 0.51, 0.15, 0.36, 0.012);
   soft(M.cream, 0.03, 0.637, 0.14, 0.86, 0.15, 0.36, 0.012);
   pull(-0.70, 0.64, 0.335); pull(0.03, 0.64, 0.335, 0.24);
@@ -181,7 +187,9 @@ function rehab() {
     soft(M.rubber, x, 0.12, 0, 0.28, 0.04, 0.30, 0.012);
     soft(M.cream, x, 1.90, 0, 0.95, 1.20, 0.18, 0.025);
     sticker(M.label, 'mirror', x, 1.91, 0.093, 0.78, 0.99);
-    sticker(M.label, 'mirror', x, 1.91, -0.093, 0.78, 0.99, '-z');
+    // Mirrors have a serviceable back, not a second reflective front.
+    for (const dx of [-0.22, 0.22]) soft(M.steel, x + dx, 1.90, -0.103, 0.055, 0.89, 0.025, 0.008);
+    sticker(M.label, 'clean', x, 2.35, -0.118, 0.44, 0.17, '-z');
     sticker(M.label, 'rehab', x, 2.43, 0.094, 0.76, 0.10);
     for (let i = 0; i < 9; i++) flat(M.teal, x - 0.43, 1.46 + i * 0.10, 0.095, i % 2 ? 0.04 : 0.065, 0.009, 0.006);
     soft(M.steel, x, 0.78, 0.01, 0.19, 0.10, 0.19, 0.01);

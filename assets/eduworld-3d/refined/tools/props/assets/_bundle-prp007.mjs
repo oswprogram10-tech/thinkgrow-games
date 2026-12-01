@@ -76,6 +76,7 @@ function workstation(x, z, w = 0.9, screen = 'ecg') {
   }
   B(M.steel, x, 0.32, z - 0.19, w * 0.8, 0.025, 0.025, 0.007);
   B(M.ivory, x, 0.83, z - 0.19, 0.31, 0.025, 0.2, 0.012);
+  B(M.steel, x, 0.858, z - 0.195, 0.075, 0.07, 0.045, 0.008);
   B(M.teal, x, 1.065, z - 0.18, 0.75, 0.41, 0.08, 0.021, { seg: 2 });
   B(M.navy, x, 1.06, z - 0.135, 0.636, 0.32, 0.012, 0.006);
   label(screen, x, 1.06, z - 0.128, 0.6, 0.295);
@@ -97,18 +98,48 @@ function bench(x, z, type) {
     bolt(x + s * 0.6, 0.65, z + 0.273);
   }
   B(M.teal, x, 1.12, z - 0.25, 0.7, 0.6, 0.06, 0.018);
+  B(M.teal, x, 0.819, z - 0.25, 0.6, 0.025, 0.06, 0.006);
   label(type === 'child' ? 'shapes' : type === 'rehab' ? 'steps' : 'chart', x, 1.12, z - 0.217, 0.5, 0.55);
   // Keep the three characteristic tabletop cylinders, now lidded and banded.
   for (const [i, dx] of [-0.45, 0, 0.45].entries()) {
     const accent = type === 'child' ? [M.peach, M.butter, M.mint][i] : M.teal;
-    C(accent, x + dx, 0.927, z, 0.09, 0.214, 'y', 12);
-    C(M.ivory, x + dx, 1.042, z, 0.095, 0.026, 'y', 12);
-    C(type === 'child' ? M.lilac : M.mint, x + dx, 0.859, z, 0.092, 0.034, 'y', 12);
-    label(['soap', 'gauze', 'swab'][i], x + dx, 0.947, z + 0.091, 0.12, 0.05);
+    C(accent, x + dx, 0.926, z, 0.09, 0.232, 'y', 12);
+    C(M.ivory, x + dx, 1.047, z, 0.095, 0.026, 'y', 12);
+    C(type === 'child' ? M.lilac : M.mint, x + dx, 0.844, z, 0.092, 0.034, 'y', 12);
+    label(type === 'child' ? ['circle', 'square', 'triangle'][i] : ['soap', 'gauze', 'swab'][i], x + dx, 0.947, z + 0.091, type === 'child' ? 0.085 : 0.12, type === 'child' ? 0.085 : 0.05);
+    if (type === 'child') {
+      if (i === 0) C(M.peach, x + dx, 1.086, z, 0.043, 0.052, 'y', 12);
+      else B(i === 1 ? M.mint : M.butter, x + dx, 1.091, z, 0.075, 0.062, 0.075, 0.012);
+    }
   }
   B(M.mint, x, 0.675, z + 0.08, 0.66, 0.09, 0.4, 0.01);
   pull(x, 0.675, z + 0.284, 0.2);
   label('record', x + 0.23, 0.675, z + 0.284, 0.16, 0.053);
+  // Low tray and two neatly folded packets on the free front edge of the existing bench.
+  B(M.steel, x - 0.42, 0.82, z + 0.23, 0.3, 0.02, 0.15, 0.009);
+  for (let i = 0; i < 2; i++) {
+    B(type === 'child' ? [M.sky, M.lilac][i] : M.white, x - 0.49 + i * 0.13, 0.841, z + 0.23, 0.105, 0.022, 0.105, 0.007);
+  }
+}
+
+function clinicalPanel(type) {
+  const baby = type === 'nicu', z = -1.872;
+  B(M.ivory, -1.05, 1.12, z, 0.68, 0.26, 0.048, 0.014);
+  for (const [i, dx] of [-0.21, 0, 0.21].entries()) {
+    C([M.mint, M.butter, M.sky][i], -1.05 + dx, 1.13, z + 0.03, 0.05, 0.025, 'z', 10);
+    C(M.steel, -1.05 + dx, 1.13, z + 0.048, 0.023, 0.012, 'z', 8);
+  }
+  label('care', -1.05, 1.45, z + 0.026, 0.48, 0.25);
+  if (!baby) {
+    // A protective apron on a wall hook, keeping the room's original open floor.
+    C(M.steel, 0.55, 1.2, z + 0.05, 0.025, 0.07, 'z', 8);
+    rod(M.steel, [0.55, 1.2, z + 0.09], [0.37, 1.1, z + 0.09], 0.012, 6);
+    rod(M.steel, [0.55, 1.2, z + 0.09], [0.73, 1.1, z + 0.09], 0.012, 6);
+    B(M.teal, 0.55, 0.83, z + 0.1, 0.42, 0.54, 0.035, 0.018);
+    B(M.blanket, 0.55, 0.84, z + 0.121, 0.33, 0.41, 0.008, 0.004);
+    label('checked', 0.55, 0.87, z + 0.127, 0.2, 0.11);
+    for (const y of [0.7, 0.98]) B(M.ivory, 0.55, y, z + 0.128, 0.34, 0.012, 0.008, 0.003);
+  }
 }
 
 function divider(x, z) {
@@ -262,6 +293,7 @@ export default async function make(row) {
     careBed(-1, -0.64, true);
     divider(1.15, -0.72);
     workstation(1.15, -0.72);
+    clinicalPanel(type);
   } else if (type === 'rehab') {
     bench(-0.784, -0.48, type);
     treadmill();
@@ -270,6 +302,7 @@ export default async function make(row) {
     workstation(1, -0.5, 0.7);
   } else if (type === 'angio') {
     bench(-1, -0.64, type);
+    clinicalPanel(type);
   } else if (type === 'child') {
     bench(-0.72, -0.48, type);
     divider(0.828, -0.54);
