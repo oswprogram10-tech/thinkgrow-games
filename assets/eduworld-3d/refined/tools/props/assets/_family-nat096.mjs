@@ -199,21 +199,8 @@ function moss(tree, rng) {
     const a = i / 7 * TAU + 0.7, radius = 0.095 + rng() * 0.025;
     const size = 0.048 + rng() * 0.021;
     const x = 0.015 + Math.cos(a) * radius, z = 0.095 + Math.sin(a) * radius;
-    ellipsoid(MOSS, [x, tree.height + 0.012, z], [size, 0.022 + rng() * 0.013, size * 0.86], a, 8);
+    ellipsoid(MOSS, [x, tree.height + 0.019, z], [size * 0.84, 0.011 + rng() * 0.006, size * 0.72], a, 8);
   }
-  ellipsoid(MOSS, [Math.cos(1.22) * 0.275, tree.height + 0.009, Math.sin(1.22) * 0.275], [0.075, 0.026, 0.078], 1.22, 12);
-  // A single soft, irregular cushion conforms to the bark and joins the top patch.
-  rings(MOSS, 12, [0, 0.15, 0.34, 0.55, 0.75, 0.90, 1], (a, t) => {
-    const width = Math.sin(t * Math.PI / 2);
-    const f = 0.78 + t * 0.23;
-    const theta = 1.22 + Math.cos(a) * width * 0.20 * (1 + 0.09 * Math.sin(a * 3));
-    const bevel = 1 - 0.06 * clamp((f - 0.965) / 0.035);
-    const p = tree.edge(theta, Math.min(1, f), bevel);
-    if (f > 1) p[1] = tree.height * f;
-    const offset = Math.sin(a) * width * 0.014 + 0.008;
-    p[0] += Math.cos(theta) * offset; p[2] += Math.sin(theta) * offset;
-    return p;
-  }, (a, t) => [a / TAU, t], true);
 }
 
 function fit(row) {

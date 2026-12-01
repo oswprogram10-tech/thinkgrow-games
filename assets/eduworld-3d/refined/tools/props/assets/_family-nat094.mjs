@@ -47,29 +47,29 @@ function stoneTextures() {
   return sharedTextures ??= Promise.all([
     texture(128, (u, v) => {
       const cloud = fbm(u, v, 4, 941, 3), grain = noise(u, v, 64, 942);
-      let c = mul(PALETTE.ivory, 0.91 + cloud * 0.09);
-      if (grain > 0.77) c = mix(c, PALETTE.warmGrey, (grain - 0.77) * 1.9);
-      if (grain < 0.19) c = mix(c, PALETTE.blush, (0.19 - grain) * 1.4);
+      let c = [132, 126, 114].map(v => v * (0.92 + cloud * 0.10));
+      if (grain > 0.77) c = mix(c, [83, 84, 78], (grain - 0.77) * 1.9);
+      if (grain < 0.19) c = mix(c, [163, 146, 121], (0.19 - grain) * 1.4);
       const quartz = noise(u, v, 32, 943);
-      if (quartz > 0.79) c = mix(c, PALETTE.white, 0.36);
+      if (quartz > 0.79) c = mix(c, [202, 192, 171], 0.28);
       return c;
     }, { quality: 87 }),
     texture(128, (u, v) => {
       const warp = (noise(u, v, 4, 944) - 0.5) * 0.04;
       const stratum = Math.sin((v + warp) * TAU * 10);
       const seam = Math.pow(0.5 + 0.5 * stratum, 13);
-      return mul(PALETTE.ivory, 0.95 - seam * 0.12 + (fbm(u, v, 8, 945, 2) - 0.5) * 0.045);
+      return [145, 132, 111].map(c => c * (0.94 - seam * 0.18 + (fbm(u, v, 8, 945, 2) - 0.5) * 0.05));
     }, { quality: 87 }),
     texture(128, (u, v) => {
       const patches = fbm(u, v, 5, 946, 3), tips = noise(u, v, 64, 947);
       // Saturated natural moss from shaded sage and butter; never pale mint.
-      const green = PALETTE.sage.map((v, i) => v * [0.62, 0.82, 0.38][i]);
-      return mix(mul(green, 0.82 + patches * 0.30), PALETTE.butter, tips > 0.80 ? 0.13 : 0);
+      const green = [82, 108, 52];
+      return mix(mul(green, 0.84 + patches * 0.24), [159, 132, 54], tips > 0.80 ? 0.12 : 0);
     }, { quality: 87 }),
   ]);
 }
 
-const DOME = [[0, 0.65], [0.045, 0.84], [0.15, 0.97], [0.36, 1], [0.58, 0.97], [0.79, 0.82], [0.94, 0.49], [0.995, 0.16], [1, 0.055]];
+const DOME = [[0, 0.62], [0.045, 0.84], [0.15, 0.97], [0.36, 1], [0.58, 0.97], [0.76, 0.82], [0.88, 0.58], [0.97, 0.20], [1, 0.055]];
 const BLOCK = [[0, 0.76], [0.055, 0.92], [0.19, 1], [0.58, 0.97], [0.80, 0.82], [0.95, 0.53], [1, 0.28]];
 const PLATE = [[0, 0.73], [0.13, 0.94], [0.34, 1], [0.65, 0.97], [0.88, 0.83], [1, 0.54]];
 const COLUMN = [[0, 0.77], [0.055, 0.95], [0.17, 1], [0.73, 0.99], [0.94, 0.95], [0.99, 0.85], [1, 0.71]];
@@ -241,8 +241,8 @@ export default async function make(row) {
     { name: 'Worn mineral edge', texture: 0, color: tint(mix(base, PALETTE.sand, 0.22), 1.08) },
     { name: 'Soft mineral fissure', texture: 0, color: tint(base, 0.60) },
     { name: 'Opaque quartz', texture: 0, color: tint(PALETTE.ivory, 0.96) },
-    { name: 'Living olive moss', texture: 2 },
-    { name: 'Moss cushion tips', texture: 2, color: tint(PALETTE.butter, 0.98) },
+    { name: 'Living olive moss', texture: 2, color: tint(PALETTE.sage, 0.72) },
+    { name: 'Moss cushion tips', texture: 2, color: tint(PALETTE.butter, 0.80) },
   ];
   const options = { w: row.w, d: row.d, h: row.h, seed };
 
@@ -297,11 +297,11 @@ export default async function make(row) {
     ] : [];
     const river = kind === 7;
     const s = rock({ ...options, profile: kind === 2 ? BLOCK : DOME,
-      segments: kind === 12 ? 28 : kind === 2 ? 16 : 24,
-      rough: river ? 0.028 : kind === 2 ? 0.065 : 0.055,
-      facet: river ? 0 : kind === 2 ? 0.27 : 0.045,
+      segments: kind === 12 ? 16 : kind === 2 ? 12 : river ? 20 : kind === 8 ? 14 : 12,
+      rough: river ? 0.025 : kind === 2 ? 0.065 : 0.065,
+      facet: river ? 0.025 : kind === 2 ? 0.43 : kind === 8 ? 0.22 : 0.38,
       polygon: kind === 2 ? 5 : 0, lean: river ? 0.11 : -0.045,
-      pits, materialAt: kind === 9 ? (t, a) => t > 0.20 + Math.sin(a * 3 + 0.7) * 0.085 + Math.sin(a * 5) * 0.045 ? 5 : 0 : null,
+      pits, materialAt: kind === 9 ? (t, a) => t > 0.49 + Math.sin(a * 3 + 0.7) * 0.11 + Math.sin(a * 5) * 0.06 ? 5 : 0 : null,
     });
     if (kind === 8) {
       const path = Array.from({ length: 24 }, (_, i) => {
@@ -313,7 +313,7 @@ export default async function make(row) {
       ribbon(s, [[0.52, 0.67], [0.58, 0.79], [0.65, 0.94], [0.73, 1.10]], 0.013, 4, 0.003);
       ribbon(s, Array.from({ length: 18 }, (_, i) => [0.20 + i / 17 * 0.65, 3.8 + i * 0.018]), 0.024, 4);
     } else if (kind === 9) {
-      for (let i = 0; i < 16; i++) patch(s, 0.34 + rand() * 0.42, rand() * TAU,
+      for (let i = 0; i < 21; i++) patch(s, 0.48 + rand() * 0.38, rand() * TAU,
         0.018 + rand() * 0.016, 0.045 + rand() * 0.035, 6, rand() * TAU, 8);
     } else if (kind === 12) {
       for (const pit of pits) patch(s, pit.t, pit.a, pit.rt * 0.30, pit.ra * 0.38, 3, rand() * TAU);

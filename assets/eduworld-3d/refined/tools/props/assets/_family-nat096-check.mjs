@@ -35,7 +35,7 @@ if (command === 'build') {
     if (command === 'compare') items.push(`${row.name} 원본@2.4@0.35=${VIEW}/orig-bld/${row.short}.glb`);
     items.push(`${row.name} 개선@2.4@0.35=${REFINED}/${basename(row.path)}`);
   }
-  run(['ev.cjs', `${RUN}/cmp.png`, ...items], VIEW, command === 'compare' ? { VIEWS: JSON.stringify([['앞', 0.55]]) } : {});
+  run(['ev.cjs', `${RUN}/cmp.png`, ...items], VIEW);
 } else if (command === 'check' || command === 'originals') {
   const summary = [];
   for (const row of selected) {
