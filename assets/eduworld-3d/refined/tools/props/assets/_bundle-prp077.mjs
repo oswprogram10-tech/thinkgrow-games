@@ -2,7 +2,7 @@
 // The three colour variants of each family keep the original colour on the
 // original front panels, while sharing the same softly rounded construction.
 import { box, roundedBox, cylinder, decal } from '../../kit.mjs';
-import { PALETTE, paintTexture, woodTexture, metalTexture, glassTexture, labelTexture } from '../../style.mjs';
+import { paintTexture, woodTexture, glassTexture, labelTexture } from '../../style.mjs';
 
 const WOOD = [161, 116, 70];
 const IVORY = [214, 200, 170];
@@ -155,7 +155,7 @@ export default async function make(row) {
     { name: 'Original front colour', texture: 1 },
     { name: 'Original ivory shelves', texture: 2 },
     { name: 'Original blue frame', texture: 3 },
-    { name: 'Brushed serving metal', texture: 0, color: [190 / 255, 194 / 255, 198 / 255, 1] },
+    { name: 'Brushed serving metal', color: [190 / 255, 194 / 255, 198 / 255, 1] },
     { name: 'Opaque display glass', texture: 4 },
     { name: 'Warm detail shadow', color: [0.30, 0.24, 0.20, 1] },
     { name: 'Korean sign', texture: 5 },
