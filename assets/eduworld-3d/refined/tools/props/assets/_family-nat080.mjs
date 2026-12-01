@@ -143,13 +143,15 @@ export default async function make(row) {
       }
     } else {
       // Japonicus: short pendant pairs; obassia: longer, visibly separate flower racemes.
-      const obassia = s.key === 'styrax-obassia', flowers = obassia ? 4 : 3;
+      const obassia = s.key === 'styrax-obassia', flowers = obassia ? 4 : 2;
       const p = add(c, [Math.cos(a)*r[0]*1.04, r[1]*.62, Math.sin(a)*r[2]*1.04]);
-      const length = H*(obassia ? .19 : .095), end = add(p, [Math.cos(a)*S*.025, -length, Math.sin(a)*S*.025]);
-      branch(GREEN, p, end, H*.0027, H*.001, 4);
+      const length = H*(obassia ? .19 : .105), end = add(p, [Math.cos(a)*S*.025, -length, Math.sin(a)*S*.025]);
+      if (obassia) branch(GREEN, p, end, H*.0027, H*.001, 4);
       for (let j = 0; j < flowers; j++) {
-        const t = .22+j*.74/(flowers-1), side = j%2 ? 1 : -1;
-        const at = add(p, [Math.cos(a)*S*.022*t+Math.cos(a+.8)*S*.012*side, -length*t, Math.sin(a)*S*.022*t+Math.sin(a+.8)*S*.012*side]);
+        const t = obassia ? .22+j*.74/(flowers-1) : .55+j*.33, side = j%2 ? 1 : -1;
+        const offset = S*(obassia ? .004 : .026)*side, tangent = a+Math.PI/2;
+        const at = add(p, [Math.cos(a)*S*.025*t+Math.cos(tangent)*offset, -length*t, Math.sin(a)*S*.025*t+Math.sin(tangent)*offset]);
+        if (!obassia) branch(GREEN, p, at, H*.0018, H*.0008, 3);
         bell(WHITE, GOLD, at, S*(obassia ? .023 : .025)*rr(.88, 1.05), [Math.cos(a)*.25, -1, Math.sin(a)*.25], a+j);
       }
     }
