@@ -77,26 +77,26 @@ export default async function make(row) {
     if (spec.kind === 'spikes') {
       const top = add(root, [Math.cos(angle) * S * 0.06, H * (0.78 + rng() * 0.18), Math.sin(angle) * S * 0.06]);
       stem(2, [root, mix(root, top, 0.45), top], S * 0.007, S * 0.003);
-      for (let j = 0; j < 6; j++) {
-        const at = mix(root, top, 0.08 + Math.floor(j / 2) * 0.16);
-        leaf(j % 3 === 0 ? 1 : 0, at, angle + (j % 2) * Math.PI + Math.floor(j / 2) * 0.88, S * (0.14 - Math.floor(j / 2) * 0.02), H * 0.033, S * 0.049, { shape: 'oval', arch: H * 0.018 });
+      for (let j = 0; j < 4; j++) {
+        const at = mix(root, top, 0.08 + Math.floor(j / 2) * 0.23);
+        leaf(j % 3 === 0 ? 1 : 0, at, angle + (j % 2) * Math.PI + Math.floor(j / 2) * 0.88, S * (0.155 - Math.floor(j / 2) * 0.025), H * 0.033, S * 0.055, { shape: 'oval', arch: H * 0.018 });
       }
-      for (let j = 0; j < 5; j++) {
+      for (let j = 0; j < 6; j++) {
         const a = angle + j * 2.399963;
-        const at = add(mix(root, top, 0.48 + j * 0.10), [Math.cos(a) * S * 0.020, 0, Math.sin(a) * S * 0.020]);
-        const normal = [Math.cos(a) * 0.68, 0.8, Math.sin(a) * 0.68], radius = S * (0.039 - j * 0.002);
+        const at = add(mix(root, top, 0.44 + j * 0.095), [Math.cos(a) * S * 0.022, 0, Math.sin(a) * S * 0.022]);
+        const normal = [Math.cos(a) * 0.50, 0.9, Math.sin(a) * 0.50], radius = S * (0.047 - j * 0.0028);
         flower((i + j) % 4 ? 3 : 4, at, normal, radius, 4, { phase: a, cup: 0.08 });
       }
       bud(6, top, S * 0.010, H * 0.021);
     } else if (spec.kind === 'ferns') {
-      for (let j = 0; j < 3; j++) {
-        const a = angle + j * TAU / 3 + rng() * 0.22, reach = S * (0.23 + rng() * 0.05);
+      for (let j = 0; j < 4; j++) {
+        const a = angle + j * TAU / 4 + rng() * 0.22, reach = S * (0.22 + rng() * 0.05);
         const tip = add(root, [Math.cos(a) * reach, H * (0.45 + rng() * 0.32), Math.sin(a) * reach]);
         const middle = add(mix(root, tip, 0.55), [0, H * 0.15, 0]);
         stem(2, [root, middle, tip], S * 0.0038, S * 0.0015);
-        for (let k = 0; k < 5; k++) for (const side of [-1, 1]) {
-          const t = 0.18 + k * 0.14, at = add(mix(root, tip, t), [0, H * 0.15 * Math.sin(Math.PI * t), 0]);
-          leaf((k + j) % 4 ? 0 : 1, at, a + side * 1.0, S * (0.060 - k * 0.0065), H * 0.045, S * (0.024 - k * 0.002), { shape: 'oval', small: true, arch: H * 0.025 });
+        for (let k = 0; k < 4; k++) for (const side of [-1, 1]) {
+          const t = 0.17 + k * 0.18, at = add(mix(root, tip, t), [0, H * 0.15 * Math.sin(Math.PI * t), 0]);
+          leaf((k + j) % 4 ? 0 : 1, at, a + side * 1.0, S * (0.082 - k * 0.010), H * 0.055, S * (0.036 - k * 0.004), { shape: 'oval', small: true, arch: H * 0.035 });
         }
         leaf(1, mix(root, tip, 0.86), a, S * 0.053, H * 0.08, S * 0.021, { shape: 'oval', small: true, arch: H * 0.02 });
       }
@@ -110,13 +110,13 @@ export default async function make(row) {
       const young = add(root, [Math.cos(angle) * S * 0.025, H * 0.22, Math.sin(angle) * S * 0.025]);
       kidney(1, young, angle + 1.3, S * 0.075, S * 0.09, H * 0.15);
     } else if (dense) {
-      const moss = spec.kind === 'moss', radius = S * (moss ? 0.115 : 0.13);
-      bud(7, add(root, [0, H * 0.20, 0]), radius, H * 0.22, [0, 1, 0], { cushion: true, aspect: 1.08 + rng() * 0.20 });
-      const blades = moss ? 12 : 15;
+      const moss = spec.kind === 'moss', radius = S * (moss ? 0.085 : 0.105);
+      bud(7, add(root, [0, H * 0.26, 0]), radius, H * 0.29, [0, 1, 0], { cushion: true, aspect: 1.08 + rng() * 0.20 });
+      const blades = moss ? 19 : 22;
       for (let j = 0; j < blades; j++) {
         const a = angle + j * 2.399963, ring = j % 3, t = ring / 3;
-        const at = add(root, [Math.cos(a) * radius * t * 0.58, H * (0.16 + (2 - ring) * 0.065), Math.sin(a) * radius * t * 0.58]);
-        leaf(j % 4 ? 0 : 1, at, a, S * (moss ? 0.078 : 0.092) * (0.8 + rng() * 0.4), H * (0.32 + rng() * 0.29), S * (moss ? 0.015 : 0.019), { shape: 'needle', small: true, arch: H * 0.045 });
+        const at = add(root, [Math.cos(a) * radius * t * 0.62, H * (0.18 + (2 - ring) * 0.065), Math.sin(a) * radius * t * 0.62]);
+        leaf(j % 4 ? 0 : 1, at, a, S * (moss ? 0.11 : 0.13) * (0.8 + rng() * 0.4), H * (0.29 + rng() * 0.27), S * (moss ? 0.017 : 0.023), { shape: 'needle', small: true, arch: H * 0.055 });
       }
       if (moss && (i % 2 === 0 || i === 3)) {
         const at = add(root, [Math.cos(angle) * S * 0.025, H * (0.76 + rng() * 0.17), Math.sin(angle) * S * 0.025]);
@@ -128,14 +128,14 @@ export default async function make(row) {
       }
     } else {
       const daisies = spec.kind === 'daisies', sprays = spec.kind === 'sprays', lips = spec.kind === 'lips';
-      const leaves = sprays ? 6 : daisies ? 8 : 9;
+      const leaves = sprays ? 6 : daisies ? 7 : 9;
       stem(2, [root, crown], S * 0.005);
       for (let j = 0; j < leaves; j++) {
         const a = angle + j * 2.399963 + rng() * 0.18;
         const at = mix(root, crown, sprays ? 0.20 + Math.floor(j / 2) * 0.23 : 0.12 + (j % 3) * 0.12);
         leaf(j % 4 ? 0 : 1, at, a, S * (daisies ? 0.20 : sprays ? 0.15 : lips ? 0.145 : 0.115) * (0.85 + rng() * 0.28), H * (0.06 + rng() * 0.12), S * (daisies ? 0.046 : sprays ? 0.026 : lips ? 0.078 : 0.051), { shape: daisies ? 'strap' : sprays ? 'lance' : 'spoon', arch: H * 0.055, roll: (rng() - 0.5) * 0.20 });
       }
-      const blooms = sprays ? 5 : daisies ? 2 : 3;
+      const blooms = sprays ? 5 : daisies ? 3 : spec.kind === 'stars' ? 4 : 3;
       const branch = add(crown, [Math.cos(angle) * S * 0.018, H * (sprays ? 0.28 : 0.17), Math.sin(angle) * S * 0.018]);
       stem(2, [crown, branch], S * 0.0037);
       for (let j = 0; j < blooms; j++) {
@@ -144,7 +144,7 @@ export default async function make(row) {
         const at = add(branch, [Math.cos(a) * reach, H * (0.06 + rng() * 0.15), Math.sin(a) * reach]);
         stem(2, [branch, at], S * 0.0032, S * 0.0021);
         const normal = [Math.cos(a) * 0.20, 1, Math.sin(a) * 0.20];
-        const radius = S * (daisies ? 0.083 : sprays ? 0.036 : lips ? 0.076 : 0.063) * (0.90 + rng() * 0.20);
+        const radius = S * (daisies ? 0.097 : sprays ? 0.045 : lips ? 0.083 : 0.066) * (0.90 + rng() * 0.20);
         flower((i + j) % 4 ? 3 : 4, at, normal, radius, daisies ? 10 : 5, { star: spec.kind === 'stars', daisy: daisies, lip: lips, phase: a, cup: lips ? 0.21 : 0.12 });
         bud(5, add(at, mul(normal, radius * (lips ? 0.04 : 0.08))), radius * (daisies ? 0.24 : lips ? 0.11 : 0.13), radius * 0.07, normal);
         if (lips) bud(3, add(at, [radius * 0.17, radius * 0.07, radius * 0.18]), radius * 0.050, radius * 0.035);

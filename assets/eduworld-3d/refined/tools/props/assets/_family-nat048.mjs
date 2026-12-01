@@ -110,15 +110,13 @@ function head(c, base, size, angle, rand, headIndex) {
     return;
   }
   if (c.type === 'plume') {
-    // A continuous soft plume carries overlapping tufts, rather than oat grains.
-    const ts = [0, .10, .25, .45, .65, .82, 1];
-    const profile = [.06, .50, .76, .70, .54, .30, .025];
-    sweep(4, ts.map(t => mix(base, tip, t)), profile.map(r => r * width), profile.map(r => r * width * .80), 7);
-    for (let i = 0; i < 8; i++) {
-      const t = .10 + i * .095, a = angle + i * 2.39996;
-      const at = mix(base, tip, t), radius = width * (.12 + .57 * Math.sin(t * Math.PI));
-      const end = add(at, [Math.cos(a) * radius, length * (.18 + rand() * .055), Math.sin(a) * radius]);
-      grain(i % 4 ? 4 : 5, mix(at, end, .10), end, width * (.25 + rand() * .045), 5);
+    // Long overlapping feathery branchlets retain an open reed-panicle outline.
+    // Every feather is a closed volume: these do not need transparent textures.
+    for (let i = 0; i < 16; i++) {
+      const t = .06 + i * .048, a = angle + i * 2.39996;
+      const at = mix(base, tip, t), radius = width * (.32 + .72 * Math.sin(t * Math.PI));
+      const end = add(at, [Math.cos(a) * radius, length * (.24 + rand() * .12), Math.sin(a) * radius]);
+      grain(i % 5 ? 4 : 5, at, end, width * (.11 + rand() * .025), 3);
     }
     return;
   }
