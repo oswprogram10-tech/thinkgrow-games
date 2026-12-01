@@ -150,7 +150,7 @@ export default async function make(row) {
   if (nurse) {
     const tray = cs.find(c => c.size[0] > 0.5 && c.size[1] < 0.05);
     for (const side of [-1, 1]) round(steel, tray.center[0], tray.max[1] + 0.013, tray.center[2] + side * (tray.size[2] / 2 - 0.009), tray.size[0] * 0.89, 0.015, 0.013);
-    atlasDecal(atlas, 8, tray.center[0], tray.center[1], tray.max[2] + 0.001, 0.12, 0.023);
+    atlasDecal(atlas, 8, tray.center[0] - 0.11, tray.max[1] + 0.001, tray.center[2] + 0.133, 0.12, 0.023, 'up');
     for (const side of [-1, 1]) {
       round(steel, tray.center[0] + side * tray.size[0] * 0.46, tray.max[1] + 0.004, tray.center[2], 0.012, 0.011, 0.082);
       for (const end of [-1, 1]) cylinder(steel, tray.center[0] + side * tray.size[0] * 0.46, tray.max[1] + 0.012, tray.center[2] + end * 0.06, 0.004, 0.003, { axis: 'y', seg: 6, res: 1 });

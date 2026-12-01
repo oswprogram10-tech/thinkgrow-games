@@ -93,9 +93,11 @@ function steering(row, frontZ, handleY, moto) {
 function scooterBody(row, n, frontZ, rearZ) {
   const W = row.w, H = row.h, D = row.d, offset = (n - 1) * 0.0175;
   // The original's long pastel enclosure remains one readable rounded volume.
-  // Keep the coloured lower shell below the seat: the source's dark saddle is
-  // a separate, clearly visible top piece rather than a flush lid.
-  rb(BODY, 0, 0.455, 0.04, 0.42, 0.45, 1.15, 0.025, { seg: 2, res: 0.15 });
+  // Keep the coloured lower shell below the seat: the source has a short
+  // rounded leg shield at the steering end and a longer rear storage shell.
+  // Splitting these two masses preserves that stepped scooter silhouette.
+  rb(BODY, 0, 0.47, -0.35, 0.38, 0.38, 0.28, 0.024, { seg: 2, res: 0.10 });
+  rb(BODY, 0, 0.47, 0.20, 0.42, 0.38, 0.78, 0.026, { seg: 2, res: 0.14 });
   rb(BODY, 0, 0.265, 0.01, 0.34, 0.07, Math.min(1.16, D - 0.44), 0.012);
   // Seat, piping, and a passenger grab seam remain on the dark original top.
   rb(DARK_M, 0, 0.6994, 0.28, 0.30, 0.08, 0.50, 0.014, { seg: 2, res: 0.10 });
@@ -105,6 +107,7 @@ function scooterBody(row, n, frontZ, rearZ) {
   for (let i = 0; i < 4; i++) rod(SEAM_M, [-0.145, 0.744, 0.10 + i * 0.095], [-0.13, 0.744, 0.125 + i * 0.095], 0.0012, 4);
   // Low frame tubes, foot bar, fasteners, and a charge-port cap.
   for (const side of [-1, 1]) {
+    cable(SEAM_M, [[side * 0.211, 0.30, -0.17], [side * 0.211, 0.52, -0.17], [side * 0.211, 0.64, 0.05], [side * 0.211, 0.64, 0.52]], 0.002);
     rod(FRAME_M, [side * 0.177, 0.236, frontZ + 0.11], [side * 0.177, 0.236, rearZ - 0.10], 0.010, 6, true);
     rod(FRAME_M, [side * 0.17, 0.205, -0.06], [side * 0.17, 0.205, 0.28], 0.008, 6, true);
     for (const z of [-0.10, 0.18, 0.43]) bolt(RIM_M, side * 0.213, 0.34, z, 'x', 0.006);
