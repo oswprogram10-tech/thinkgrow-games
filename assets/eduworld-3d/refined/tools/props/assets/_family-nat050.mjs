@@ -18,15 +18,15 @@ const SPECIES = {
   'hippuris-vulgaris': { kind: 'whorls', green: [.34,.65,.30], phase: .38 },
   'acorus-gramineus': { kind: 'swords', green: [.40,.65,.25], phase: 1.51, narrow: true },
   'acorus-calamus': { kind: 'swords', green: [.29,.54,.28], phase: 2.16 },
-  'iris-pseudacorus': { kind: 'iris', green: [.34,.58,.23], phase: .21, flower: tint(PALETTE.butter, [1,.88,.17]), petal: .145 },
-  'iris-laevigata': { kind: 'iris', green: [.27,.56,.32], phase: 1.13, flower: tint(PALETTE.sky, [.21,.29,.94]), petal: .135 },
-  'iris-virginica': { kind: 'iris', green: [.33,.53,.29], phase: 2.34, flower: tint(PALETTE.lilac, [.49,.24,.86]), petal: .125 },
-  'iris-versicolor': { kind: 'iris', green: [.31,.57,.24], phase: 3.12, flower: tint(PALETTE.sky, [.31,.36,.85]), petal: .14 },
+  'iris-pseudacorus': { kind: 'iris', green: [.34,.58,.23], phase: .21, flower: tint(PALETTE.butter, [1,.88,.17]), petal: .170, fall: .94, drop: .086 },
+  'iris-laevigata': { kind: 'iris', green: [.27,.56,.32], phase: 1.13, flower: tint(PALETTE.sky, [.21,.29,.94]), petal: .163, fall: 1.06, drop: .060 },
+  'iris-virginica': { kind: 'iris', green: [.33,.53,.29], phase: 2.34, flower: tint(PALETTE.lilac, [.49,.24,.86]), petal: .148, fall: .84, drop: .103 },
+  'iris-versicolor': { kind: 'iris', green: [.31,.57,.24], phase: 3.12, flower: tint(PALETTE.sky, [.31,.36,.85]), petal: .164, fall: .98, drop: .077 },
   'butomus-umbellatus': { kind: 'umbels', green: [.37,.57,.26], phase: .83, flower: tint(PALETTE.blush, [1,.40,.62]) },
-  'monochoria-korsakowii': { kind: 'broad', green: [.24,.61,.28], phase: 1.90, flower: tint(PALETTE.sky, [.35,.31,.94]), heart: true },
-  'monochoria-vaginalis': { kind: 'broad', green: [.38,.59,.22], phase: 2.69, flower: tint(PALETTE.lilac, [.56,.31,.94]) },
+  'monochoria-korsakowii': { kind: 'broad', green: [.24,.61,.28], phase: 1.90, flower: tint(PALETTE.lilac, [.50,.35,.98]), heart: true },
+  'monochoria-vaginalis': { kind: 'broad', green: [.38,.59,.22], phase: 2.69, flower: tint(PALETTE.lilac, [.65,.33,.88]) },
   'pontederia-cordata': { kind: 'spikes', green: [.25,.55,.28], phase: .54, flower: tint(PALETTE.lilac, [.56,.36,.90]), heart: true },
-  'pontederia-lancifolia': { kind: 'spikes', green: [.30,.59,.23], phase: 2.48, flower: tint(PALETTE.sky, [.39,.35,.92]) },
+  'pontederia-lancifolia': { kind: 'spikes', green: [.30,.59,.23], phase: 2.48, flower: tint(PALETTE.lilac, [.46,.34,.96]) },
 };
 
 function bounds(P) {
@@ -50,7 +50,7 @@ function mesh(material, positions, indices, uvs) {
 
 // A closed four-sided section: left edge, raised midrib, right edge, underside.
 // Unlike a card, the leaf has real thickness and reads from either side.
-function ribbon(mat, center, width, profile, { steps=6, thickness=.035, fold=.11 }={}) {
+function ribbon(mat, center, width, profile, { steps=6, thickness=.035, fold=.11, heart=false }={}) {
   const P=[],U=[],I=[], section=[[-1,0],[0,1],[1,0],[0,-1]];
   for(let j=0;j<=steps;j++) {
     const t=j/steps, c=center(t), tangent=unit(sub(center(Math.min(1,t+.001)),center(Math.max(0,t-.001))));
@@ -59,7 +59,8 @@ function ribbon(mat, center, width, profile, { steps=6, thickness=.035, fold=.11
     const up=unit(cross(side,tangent)), w=width*Math.max(.004,profile(t));
     for(const [s,n] of section) {
       const bulge=(n>0?fold:thickness)*w;
-      P.push(...add(c,add(mul(side,s*w*.5),mul(up,n*bulge))));
+      const notch=heart ? mul(tangent,-Math.abs(s)*width*.40*Math.pow(1-t,3)) : [0,0,0];
+      P.push(...add(c,add(notch,add(mul(side,s*w*.5),mul(up,n*bulge)))));
       U.push((s+1)*.5,t);
     }
   }
@@ -114,9 +115,22 @@ function petal(mat, c, angle, length, width, rise, droop=0, steps=5) {
     t=>Math.pow(Math.sin(Math.PI*(.035+.955*t)),.65), { steps, fold:.16, thickness:.05 });
 }
 
-function floret(c, angle, radius, petals, mat=3, rise=.01) {
+function floret(c, angle, radius, petals, mat=3, rise=.01, tilt=0) {
+  const start=allParts().length;
   for(let j=0;j<petals;j++) petal(mat,c,angle+TAU*j/petals,radius,radius*.56,rise,0,2);
   oval(6,add(c,[0,.004,0]),[radius*.13,radius*.10,radius*.13],5,3);
+  if(tilt) {
+    const sn=Math.sin(tilt),co=Math.cos(tilt),ca=Math.cos(angle),sa=Math.sin(angle);
+    const frame=[[co*ca,-sn,co*sa],[sn*ca,co,sn*sa],[-sa,0,ca]];
+    const rotate=v=>[0,1,2].map(k=>v.reduce((n,a,j)=>n+a*frame[j][k],0));
+    for(const p of allParts().slice(start)) {
+      for(let i=0;i<p.positions.length;i+=3) {
+        p.positions.splice(i,3,...add(c,rotate(sub(p.positions.slice(i,i+3),c))));
+        p.normals.splice(i,3,...rotate(p.normals.slice(i,i+3)));
+      }
+      p.box=bounds(p.positions);
+    }
+  }
 }
 
 function fans(S, rand, wide, count, { bladeWidth=.042, height=.86, spread=.40, groups=3 }={}) {
@@ -151,7 +165,7 @@ function whorls(S,rand,wide) {
 }
 
 function swords(S,rand,wide) {
-  fans(S,rand,wide,wide?27:23,{bladeWidth:S.narrow?.026:.057,height:1,spread:S.narrow?.40:.46,groups:S.narrow?3:4});
+  fans(S,rand,wide,wide?27:23,{bladeWidth:S.narrow?.033:.079,height:1,spread:S.narrow?.40:.46,groups:S.narrow?3:4});
   // The short lateral, green spadix is tucked into the living leaf fans.
   for(let i=0;i<2;i++) {
     const a=S.phase+i*2.2, b=[Math.cos(a)*.065,.32,Math.sin(a)*.065], tip=add(b,[Math.cos(a)*.035,.16,Math.sin(a)*.035]);
@@ -160,7 +174,7 @@ function swords(S,rand,wide) {
 }
 
 function irises(S,rand,wide,key) {
-  fans(S,rand,wide,wide?23:19,{bladeWidth:key==='iris-pseudacorus'?.054:.044,height:.83,spread:wide?.39:.32,groups:wide?4:3});
+  fans(S,rand,wide,wide?23:19,{bladeWidth:key==='iris-pseudacorus'?.062:key==='iris-versicolor'?.050:.046,height:.83,spread:wide?.39:.32,groups:wide?4:3});
   const n=wide?4:3;
   for(let i=0;i<n;i++) {
     const a=S.phase+i*2.39996, rr=i?.18:.02, h=i===0?.91:.73+rand()*.15;
@@ -170,9 +184,9 @@ function irises(S,rand,wide,key) {
     const r=S.petal*(.93+rand()*.12), turn=a+.3;
     for(let k=0;k<3;k++) {
       const ang=turn+k*TAU/3;
-      petal(3,c,ang,r,r*.69,.02,.09,6); // Three broad, softly drooping falls.
-      petal(4,add(c,[0,.01,0]),ang+.55,r*.51,r*.40,r*.76,0,5); // Three upright standards.
-      petal(5,add(c,[Math.cos(ang)*r*.12,.009,Math.sin(ang)*r*.12]),ang,r*.53,r*.15,.01,.030,4);
+      petal(3,c,ang,r,r*S.fall,.02,S.drop,6); // Three broad, softly drooping falls.
+      petal(4,add(c,[0,.01,0]),ang+.55,r*.49,r*.57,r*.76,0,5); // Three upright standards.
+      petal(5,add(c,[Math.cos(ang)*r*.12,.012,Math.sin(ang)*r*.12]),ang,r*.53,r*.13,.01,S.drop*.36,4);
     }
     oval(6,add(c,[0,.017,0]),[.014,.018,.014],6,3);
     if(i===n-1) {
@@ -195,13 +209,18 @@ function umbels(S,rand,wide) {
       const ang=a+k*2.39996, rr=k?.13+rand()*.055:.02;
       const f=add(c,[Math.cos(ang)*rr,.035+rand()*.045,Math.sin(ang)*rr]);
       tube(2,c,f,.0037,.0025,4,1);
-      floret(f,ang,.035,6,3,.009);
+      floret(f,ang,.046,6,k%3===0?4:3,.014,.32);
+      if(k===1||k===5) {
+        const bud=add(f,[Math.cos(ang)*.023,.014,Math.sin(ang)*.023]);
+        tube(2,add(c,mul(sub(f,c),.72)),bud,.0025,.0015,4,1);
+        oval(4,bud,[.009,.013,.009],5,3);
+      }
     }
   }
 }
 
 function broadLeaves(S,rand,wide,spikes) {
-  const count=wide?16:13, length=S.heart?.33:spikes?.44:.30, leafWidth=S.heart?.26:spikes?.125:.19;
+  const count=spikes?(wide?16:13):(wide?18:15), length=S.heart?.33:spikes?.44:.30, leafWidth=S.heart?.26:spikes?.145:.19;
   for(let i=0;i<count;i++) {
     const a=S.phase+i*2.39996+(rand()-.5)*.28, rr=(i%3)*.037, h=.13+rand()*.32;
     const base=[Math.cos(a)*rr,0,Math.sin(a)*rr], joint=[Math.cos(a)*(.12+rr),h,Math.sin(a)*(.12+rr)];
@@ -209,7 +228,7 @@ function broadLeaves(S,rand,wide,spikes) {
     const L=length*(.80+rand()*.30), up=.18+rand()*.40, dir=[Math.cos(a)*Math.sqrt(1-up*up),up,Math.sin(a)*Math.sqrt(1-up*up)];
     ribbon(i%4===0?1:0,t=>add(joint,add(mul(dir,L*t),[0,.042*Math.sin(Math.PI*t)-.025*t*t,0])),leafWidth*(.82+rand()*.30),
       t=>S.heart?Math.pow(Math.sin(Math.PI*(.10+.90*t)),.64)*(1-.34*t):Math.pow(Math.sin(Math.PI*(.035+.965*t)),spikes?.90:.72),
-      { steps:8,fold:S.heart?.12:.13 });
+      { steps:8,fold:S.heart?.12:.13,heart:S.heart });
   }
 }
 
@@ -219,14 +238,15 @@ function broadFlowers(S,rand,wide,spikes) {
   for(let i=0;i<count;i++) {
     const a=S.phase+.8+i*2.39996, rr=i?.13:.015, b=[Math.cos(a)*rr*.4,0,Math.sin(a)*rr*.4], top=[Math.cos(a)*rr,.94-i*.055,Math.sin(a)*rr];
     tube(2,b,top,.010,.005,6,4);
-    const flowers=spikes?12:5, start=top[1]-(spikes?.23:.15);
-    if(spikes) oval(3,[top[0],start+.11,top[2]],[.022,.115,.022],6,5);
+    const flowers=spikes?13:6, start=top[1]-(spikes?.23:.15);
+    if(spikes) oval(3,[top[0],start+.11,top[2]],[.010,.108,.010],6,5);
     for(let k=0;k<flowers;k++) {
-      const angle=a+k*2.39996, t=k/flowers, rad=spikes?.027*(1-.50*t):.041;
+      const angle=a+k*2.39996, t=k/flowers, rad=spikes?.022*(1-.50*t):.041;
       const c=[top[0]+Math.cos(angle)*rad,start+(spikes?.23:.15)*t,top[2]+Math.sin(angle)*rad];
       if(!spikes) tube(2,[top[0],c[1]-.015,top[2]],c,.0035,.0025,4,1);
-      floret(c,angle,spikes?.025*(1-.22*t):.042,spikes?3:6,k%4===0?4:3,spikes?.011:.007);
+      floret(c,angle,spikes?.041*(1-.28*t):.047,spikes?3:6,k%4===0?4:3,.009,spikes?1.05:.48);
     }
+    if(spikes) oval(4,add(top,[0,.008,0]),[.010,.016,.010],5,3);
   }
 }
 

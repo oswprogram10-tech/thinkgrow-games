@@ -28,7 +28,7 @@ if(command==='build') {
   for(const i of selected) run(join(TOOLS,'build.mjs'),['--asset',rows[i].id],{cwd:TOOLS});
 } else if(command==='render') {
   const selection=process.argv[3]||'first';
-  const indices=selection==='second'?[2,10,12,16,18,22]:selection==='final'?[0,6,8,14,16,22]:[0,4,6,8,14,20];
+  const indices=selection==='second'?[2,10,12,16,18,22]:selection==='other-spread'?[3,5,11,13,19,21]:selection==='final'?[1,7,9,15,17,23]:[0,4,6,8,14,20];
   const args=[join(RUN,'cmp.png')];
   for(const i of indices) {
     const r=rows[i], distance=Math.max(r.h*2.7,r.w*2.0,r.d*2.0).toFixed(3), look=(r.h*.48).toFixed(3);
