@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-wall-folding-desk-003-v1": {
+  "file": "ew3d-interior-200-wall-folding-desk-003-v1.glb",
+  "refines": "8a980c93bafbc3e52e798c0f8aa2df4b3ad90ad57dc50ab8669d6ad508512373",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/027-wall-folding-desk/ew3d-interior-200-wall-folding-desk-003-v1.glb"
+ }
+}
