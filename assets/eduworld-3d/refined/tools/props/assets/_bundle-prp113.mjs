@@ -50,6 +50,19 @@ const rgba = (c, f = 1) => [...c.map(v => Math.min(1, v * f)), 1];
 const rb = (m, x, y, z, w, h, d, r = 0.003, o = small) => roundedBox(m, x, y, z, w, h, d, r, o);
 const cy = (m, x, y, z, r, l, axis = 'y', seg = 10, bevel = 0) => cylinder(m, x, y, z, r, l, { axis, seg, bevel, res: 1, uv: 0.2 });
 
+function uprightWood(x, y, z, w, h, d) {
+  const p = rb(M.WOOD, x, y, z, w, h, d, 0.004, { ...small, uv: 0.6 });
+  // woodTexture's grain runs along u: the long grain follows each real upright,
+  // with the small horizontal end faces mapped separately as end grain.
+  for (let i = 0; i < p.positions.length / 3; i++) {
+    const [px, py, pz] = p.positions.slice(i * 3, i * 3 + 3);
+    const [nx, ny] = p.normals.slice(i * 3, i * 3 + 2);
+    p.uvs[i * 2] = (Math.abs(ny) > 0.7 ? px : py) / 0.6;
+    p.uvs[i * 2 + 1] = (Math.abs(ny) > 0.7 || Math.abs(nx) > 0.7 ? pz : px) / 0.6;
+  }
+  return p;
+}
+
 // Put a rectangular tube or round tube exactly between two end centres.
 function beam(m, a, b, w, d = w, round = false) {
   const v = b.map((x, k) => x - a[k]), l = Math.hypot(...v);
@@ -99,6 +112,12 @@ function seat(profile) {
   // same-hue mould joint. It is not a new cushion or a different-coloured cover.
   rb(M.SEAT, x, y, z, w, h, d, 0.012, { seg: 2, res: 0.16, uv: 0.38 });
   rb(M.EDGE, x, bottom + 0.012, z, w - 0.002, 0.004, d - 0.002, 0.0018, { seg: 2, res: 1, uv: 0.38 });
+  // A fine raised mould joint follows the flat wall, clear of rounded corners.
+  // It is physical geometry, so the printed build size includes the seam.
+  for (const sign of [-1, 1]) {
+    rb(M.EDGE, x, bottom + 0.017, z + sign * (d / 2 - 0.0002), w - 0.040, 0.0014, 0.0007, 0.0002);
+    rb(M.EDGE, x + sign * (w / 2 - 0.0002), bottom + 0.017, z, 0.0007, 0.0014, d - 0.040, 0.0002);
+  }
   // Tiny edge rubs, all still the source seat hue.
   for (const s of [-1, 1]) {
     decal(M.LIGHT, x + s * (w / 2 - 0.045), y - 0.004, z + d / 2 + 0.0002, 0.017, 0.0015, '+z');
@@ -164,7 +183,7 @@ function sled(p, s) {
 function timber(p, s) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = sx * 0.1344, z = sz < 0 ? -0.14044 : 0.132565;
-    rb(M.WOOD, x, 0.210, z, 0.0432, 0.412, 0.04725, 0.004, { ...small, uv: 0.6 });
+    uprightWood(x, 0.210, z, 0.0432, 0.412, 0.04725);
     rb(M.RUBBER, x, 0.003, z, 0.037, 0.006, 0.041, 0.002);
     const face = sx < 0 ? '-x' : '+x';
     cy(M.WOOD, x + sx * 0.022, 0.370, z, 0.006, 0.0015, 'x', 8);
@@ -218,7 +237,7 @@ function backPanel(x, y, z, w, h, d, curve = 0.008) {
 function foldingBack(p, s) {
   for (const side of [-1, 1]) {
     const x = side * p.postX;
-    rb(M.WOOD, x, (0.39585 + 0.70185) / 2, p.postZ, p.postW, 0.306, p.postD, 0.004, { ...small, uv: 0.6 });
+    uprightWood(x, (0.39585 + 0.70185) / 2, p.postZ, p.postW, 0.306, p.postD);
     // Stacking pads on the back of the wooden uprights.
     rb(M.RUBBER, x, 0.466, p.postZ - p.postD / 2 - 0.002, p.postW * 0.72, 0.032, 0.008, 0.003);
     screw(x, 0.446, p.postZ + p.postD / 2 + 0.0008, '+z', 0.0042);
