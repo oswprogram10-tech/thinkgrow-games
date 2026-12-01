@@ -102,9 +102,10 @@ function book(x, y, z, w, h, d, index = 0, laying = false) {
     print(A.pages, x, y + h / 2, z + d / 2 + .0015, w - .012, h - .008);
     print(A.book, x, y + h + .0005, z, w * .84, d * .62, 'up');
   } else {
-    round(mat, x, y + h / 2, z, w, h, d, .003);
-    flat(M.paper, x, y + h - .005, z - .007, w - .009, .004, d - .015);
-    print(A.pages, x, y + h - .0027, z - .007, w - .011, d - .019, 'up');
+    round(M.paper, x, y + h / 2, z - .003, w - .007, h - .012, d - .012, .002);
+    for (const sx of [-1, 1]) flat(mat, x + sx * (w / 2 - .002), y + h / 2, z, .004, h, d);
+    round(mat, x, y + h / 2, z + d / 2 - .004, w, h, .008, .003);
+    print(A.pages, x, y + h - .0057, z - .003, w - .009, d - .016, 'up');
     print(A.spines[index % 4], x, y + h / 2, z + d / 2 + .0005, w * .88, h * .96);
   }
 }
