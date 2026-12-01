@@ -19,7 +19,8 @@ const LOOKS = {
 function tile(index, x, y, z, w, h, facing = '+z') {
   const p = decal(M.print, x, y, z, w, h, facing);
   const col = index % 4, row = Math.floor(index / 4);
-  p.uvs = p.uvs.map((v, i) => (v * 0.98 + 0.01 + (i % 2 ? row : col)) / 4);
+  const strip = [0, 1, 2, 3, 7, 8, 9, 10, 11].includes(index);
+  p.uvs = p.uvs.map((v, i) => (i % 2 ? row + (strip ? 0.25 + v * 0.5 : 0.01 + v * 0.98) : col + 0.01 + v * 0.98) / 4);
   return p;
 }
 
@@ -36,8 +37,8 @@ async function surfaces(look) {
   }
   art += `<g transform="translate(0 384)"><rect width="128" height="128" fill="${hex(P.steel)}"/><circle cx="64" cy="64" r="43" fill="none" stroke="${hex(P.warmGrey)}" stroke-width="7"/><path d="M43 43L85 85M85 43L43 85" stroke="${hex(P.charcoal)}" stroke-width="9"/></g>`;
   art += `<g transform="translate(128 384)"><rect width="128" height="128" fill="${hex(P.teal)}"/><path d="M12 12H116V116H12Z" fill="none" stroke="${hex(P.cream)}" stroke-width="3" stroke-dasharray="8 6"/><path d="M20 40H108M20 88H108" stroke="${hex(P.mint)}" stroke-width="3"/></g>`;
-  art += `<g transform="translate(256 384)"><rect width="128" height="128" fill="${hex(P.oak || WOODS.oak.base)}"/><path d="M12 40Q64 28 116 40M12 66Q64 54 116 66M12 92Q64 80 116 92" fill="none" stroke="${hex(P.clay)}" stroke-width="3"/></g>`;
-  art += `<g transform="translate(384 384)"><rect width="128" height="128" fill="${hex(P.cream)}"/><path d="M26 90L26 68Q14 58 26 46Q18 34 34 22M64 90L64 68Q52 58 64 46Q56 34 72 22M102 90L102 68Q90 58 102 46Q94 34 110 22" fill="none" stroke="${hex(P.teal)}" stroke-width="6" stroke-linecap="round"/></g></svg>`;
+  art += `<g transform="translate(256 384)"><rect width="128" height="128" fill="${hex(WOODS.oak.base)}"/><path d="M12 40Q64 28 116 40M12 66Q64 54 116 66M12 92Q64 80 116 92" fill="none" stroke="${hex(P.clay)}" stroke-width="3"/></g>`;
+  art += `<g transform="translate(384 384)"><rect width="128" height="128" fill="${hex(P.cream)}"/><path d="M43 21L28 31L15 53L33 62L39 51V81H89V51L95 62L113 53L100 31L85 21Q64 42 43 21Z" fill="${hex(P.mint)}" stroke="${hex(P.teal)}" stroke-width="4" stroke-linejoin="round"/><text x="64" y="109" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="22" fill="${hex(P.navy)}">단정하게</text></g></svg>`;
   const mirror = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="512"><defs><linearGradient id="m" x2="0.25" y2="1"><stop stop-color="${hex(P.sky)}"/><stop offset="0.55" stop-color="${hex(P.mint)}"/><stop offset="1" stop-color="${hex(P.teal)}"/></linearGradient></defs><rect width="256" height="512" fill="url(#m)"/><path d="M-60 325L245 -30L298 -30L-10 325Z" fill="${hex(P.ivory)}" opacity=".24"/><path d="M15 512L305 165L305 193L41 512Z" fill="${hex(P.white)}" opacity=".18"/><path d="M9 120V15H100M247 392V497H156" fill="none" stroke="${hex(P.white)}" stroke-opacity=".5" stroke-width="2"/></svg>`;
   return {
     materials: [
@@ -46,7 +47,7 @@ async function surfaces(look) {
       { name: 'Brushed nickel hardware', texture: 2 },
       { name: 'Opaque blue mint mirror', texture: 3 },
       { name: 'Korean labels and small fittings', texture: 4 },
-      { name: 'Woven teal scarf', texture: 5 },
+      { name: 'Variant woven scarf', texture: 5, color: rgba([P.teal, P.clay, P.navy][look.label]) },
       { name: 'Rubber contact pads', color: rgba(P.charcoal) },
       { name: 'Warm ivory edge band', color: rgba(P.ivory) },
       { name: 'Recess shadow', color: rgba(P.navy) },
@@ -58,7 +59,7 @@ async function surfaces(look) {
       await metalTexture(P.steel, { size: 64, seed: 61 }),
       await drawing(mirror, 128, 256),
       await drawing(art, 512, 512),
-      await fabricTexture(P.teal, { size: 128, seed: 61 }),
+      await fabricTexture(P.white, { size: 128, seed: 61 }),
     ],
   };
 }
@@ -68,16 +69,18 @@ function mirrorCabinet({ w: W, d: D, h: H }, look) {
   const depth = carcassFront - back, cz = (carcassFront + back) / 2;
   const broad = { seg: 1, res: 0.55, uv: 0.65 };
   // Original full-height oak carcass, closed door and 3/5/4 shelf arrangement.
-  for (const s of [-1, 1]) R(M.wood, s * (W / 2 - 0.0225), H / 2, cz, 0.045, H, depth, 0.009, broad);
-  R(M.wood, 0, H / 2, back + 0.012, W - 0.075, H - 0.036, 0.024, 0.005, broad);
+  for (const s of [-1, 1]) R(M.wood, s * (W / 2 - 0.0235), H / 2, cz, 0.045, H, depth, 0.009, broad);
+  R(M.wood, 0, H / 2, back + 0.013, W - 0.075, H - 0.036, 0.024, 0.005, broad);
   for (const y of [0.0225, H - 0.0225]) R(M.wood, 0, y, cz, W, 0.045, depth, 0.008, broad);
   for (let i = 1; i < look.shelves; i++) {
     const y = 0.0225 + i * (H - 0.045) / look.shelves;
     R(M.wood, 0, y, cz, W - 0.018, 0.038, depth - 0.008, 0.006, broad);
     // Proud shelf joints visible on the original's side and rear; discreet dowel covers.
     for (const s of [-1, 1]) {
-      C(M.metal, s * (W / 2 - 0.0015), y, front - 0.118, 0.006, 0.004, { axis: 'x', seg: 8 });
+      C(M.metal, s * (W / 2 - 0.002), y, front - 0.118, 0.006, 0.004, { axis: 'x', seg: 8 });
+      decal(M.ivory, s * (W / 2 - 0.0004), y, cz, depth - 0.018, 0.008, s > 0 ? '+x' : '-x');
     }
+    decal(M.ivory, 0, y, back + 0.0004, W - 0.10, 0.008, '-z');
   }
   // Door reveal, painted face, thin rubber mirror gasket, and the opaque mirror itself.
   R(M.dark, 0, H / 2, front - 0.049, W - 0.016, H - 0.016, 0.018, 0.007, broad);
@@ -89,7 +92,7 @@ function mirrorCabinet({ w: W, d: D, h: H }, look) {
   // Two-standoff metal pull, in the original right-hand location.
   const hx = W * 0.269, hy = H / 2;
   for (const y of [hy - 0.075, hy + 0.075]) C(M.metal, hx, y, front - 0.012, 0.010, 0.024, { axis: 'z', seg: 8 });
-  C(M.metal, hx, hy, front - 0.009, 0.009, 0.15, { seg: 10, bevel: 0.003 });
+  C(M.metal, hx, hy, front - 0.011, 0.011, 0.15, { seg: 12, bevel: 0.003 });
   // Hinge counts follow the original variants (one, three, two visible hinges).
   const hingeYs = look.shelves === 3 ? [0.45] : look.shelves === 5 ? [0.45, 0.72, 0.99] : [0.45, 0.72];
   for (const y of hingeYs) {
@@ -104,12 +107,15 @@ function mirrorCabinet({ w: W, d: D, h: H }, look) {
   box(M.dark, hx, 0.17, front - 0.0035, 0.002, 0.009, 0.001);
   tile(look.label, 0, H - 0.045, front - 0.0218, 0.165, 0.034);
   tile(4 + look.label, -W * 0.32, 0.066, front - 0.0218, 0.036, 0.037);
+  R(M.ivory, -W * 0.29, 0.37, front - 0.010, 0.085, 0.105, 0.003, 0.0013);
+  tile(15, -W * 0.29, 0.37, front - 0.0083, 0.081, 0.101);
+  C(M.trim, -W * 0.29, 0.416, front - 0.0068, 0.006, 0.003, { axis: 'z', seg: 10, bevel: 0.001 });
   for (let i = 0; i < 5; i++) R(M.dark, -0.070 + i * 0.030, 0.063, front - 0.0215, 0.018, 0.004, 0.002, 0.0008);
   // Back remains an oak panel; screws, anti-tip bracket, and a small maker's plate.
-  for (const sx of [-1, 1]) for (const y of [0.08, H - 0.08]) tile(12, sx * (W / 2 - 0.065), y, back - 0.0002, 0.012, 0.012, '-z');
-  R(M.metal, 0, H - 0.07, back + 0.004, 0.065, 0.060, 0.008, 0.004);
-  tile(12, 0, H - 0.07, back - 0.0003, 0.013, 0.013, '-z');
-  tile(11, 0, 0.13, back - 0.0004, 0.11, 0.043, '-z');
+  for (const sx of [-1, 1]) for (const y of [0.08, H - 0.08]) tile(12, sx * (W / 2 - 0.065), y, back + 0.0005, 0.012, 0.012, '-z');
+  R(M.metal, 0, H - 0.07, back + 0.005, 0.065, 0.060, 0.008, 0.004);
+  tile(12, 0, H - 0.07, back + 0.0004, 0.013, 0.013, '-z');
+  tile(11, 0, 0.13, back + 0.0005, 0.11, 0.043, '-z');
   // All physical fittings are inside the catalog envelope, including the pull at +D/2.
 }
 
@@ -117,7 +123,8 @@ function rod(material, a, b, radius, opts = {}) {
   const delta = b.map((v, i) => v - a[i]), length = Math.hypot(...delta);
   const p = C(material, 0, 0, 0, radius, length, opts);
   const radial = Math.hypot(delta[0], delta[2]);
-  return transform(p, { rotX: Math.atan2(radial, delta[1]) * 180 / Math.PI, rotY: Math.atan2(delta[0], delta[2]) * 180 / Math.PI, move: a.map((v, i) => (v + b[i]) / 2) });
+  transform(p, { rotX: Math.atan2(radial, delta[1]) * 180 / Math.PI });
+  return transform(p, { rotY: Math.atan2(delta[0], delta[2]) * 180 / Math.PI, move: a.map((v, i) => (v + b[i]) / 2) });
 }
 
 function coatTree({ w: W, d: D, h: H }, look) {

@@ -1,6 +1,8 @@
 import { decal } from '../../kit.mjs';
 import { PALETTE as P, woodTexture, fabricTexture, paintTexture, metalTexture, drawing } from '../../style.mjs';
 
+// Sampled from the original five-door cabinet's COLOR_0: dusty pink, sRGB #d6bcc7.
+const DOOR_PINK = [214, 188, 199];
 const css = (c) => `rgb(${c.join(',')})`;
 const cell = (i, body) => `<g transform="translate(${(i % 4) * 128},${Math.floor(i / 4) * 128})">${body}</g>`;
 const rect = (color) => `<rect width="128" height="128" fill="${css(color)}"/>`;
@@ -15,7 +17,7 @@ async function atlas() {
   svg += cell(5, rect(P.ivory) + `<rect x="4" y="4" width="120" height="120" rx="8" fill="none" stroke="${css(P.teal)}" stroke-width="4"/><path d="M37 20v20l20 12v10H21V45h9V20 M86 20v20l20 12v10H70V45h9V20" fill="${css(P.sky)}" stroke="${css(P.navy)}" stroke-width="3"/><text x="64" y="93" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="20" fill="${css(P.charcoal)}">앉아서</text><text x="64" y="117" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="20" fill="${css(P.charcoal)}">신어요</text>`);
   svg += cell(6, rect(P.ivory) + `<text x="64" y="42" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="23" fill="${css(P.navy)}">신발 자리</text><path d="M28 63q-17 24 10 34h56q12-9-1-17L64 71 56 56z" fill="${css(P.sage)}" stroke="${css(P.teal)}" stroke-width="3"/><path d="M28 98h65" stroke="${css(P.navy)}" stroke-width="4"/>`);
   svg += cell(7, rect(P.cream) + `<rect x="5" y="5" width="118" height="118" rx="6" fill="none" stroke="${css(P.sand)}" stroke-width="3"/><text x="64" y="43" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="21" fill="${css(P.navy)}">생활 가구</text><text x="64" y="72" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="15" fill="${css(P.charcoal)}">마른 천으로 닦아요</text><path d="M35 93h58 M45 103h38" stroke="${css(P.teal)}" stroke-width="3"/>`);
-  let slots = rect(P.lilac);
+  let slots = rect(DOOR_PINK);
   for (let y = 24; y < 112; y += 24) for (let x = 15; x < 125; x += 25) slots += `<rect x="${x}" y="${y}" width="11" height="9" rx="4" fill="${css(P.navy)}"/><path d="M${x + 1} ${y + 9}h9" stroke="${css(P.ivory)}" stroke-width="2"/>`;
   svg += cell(8, slots);
   svg += cell(9, rect(P.ivory) + `<path d="M25 0v128 M103 0v128" stroke="${css(P.sand)}" stroke-width="4"/>` + [22, 47, 72, 97].map((y) => `<path d="M23 ${y}L105 ${y + 11} M23 ${y + 12}L105 ${y}" stroke="${css(P.navy)}" stroke-width="5" stroke-linecap="round"/>`).join(''));
@@ -46,7 +48,9 @@ export async function makeMaterials(cushion) {
     materials.push({ name: `prp059-${name}`, texture, ...(color ? { color: [...color.map((v) => (v / 255) ** 2.2), 1] } : {}) });
   };
   add('wood', 0); add('edge', 1); add('metal', 4); add('print', 5);
-  add('door', 3, P.lilac); add('handle', 3, P.teal); add('rubber', 3, P.charcoal);
+  add('door', 3);
+  materials[M.door].color = [...DOOR_PINK.map((v) => ((v / 255 + 0.055) / 1.055) ** 2.4), 1];
+  add('handle', 3, P.teal); add('rubber', 3, P.charcoal);
   add('seat', 2, cushion); add('piping', 2, P.teal); add('stitch', 2, P.ivory);
   add('cream', 2, P.cream); add('ivory', 3, P.ivory); add('navy', 3, P.navy);
   add('sky', 2, P.sky); add('mint', 2, P.mint); add('peach', 2, P.peach); add('sage', 2, P.sage); add('blush', 2, P.blush); add('butter', 2, P.butter);

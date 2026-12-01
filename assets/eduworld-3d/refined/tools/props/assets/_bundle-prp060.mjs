@@ -1,5 +1,5 @@
 // Bathroom wall cabinets and umbrella stands, retaining each original's proportions and +z front.
-import { roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, woodTexture, paintTexture, metalTexture, drawing } from '../../style.mjs';
 
 const M = { face: 0, case: 1, wood: 2, metal: 3, rubber: 4, print: 5, dark: 6, accent: 7 };
@@ -13,6 +13,28 @@ const LABELS = [
   ['욕실 수납', '수건 · 세면도구'], ['깨끗이', '정리해요'], ['세면용품', '차곡차곡'], ['수건', '여기에'],
   ['우산꽂이', '빗물은 아래로'], ['우산', '안전하게'], ['어서 오세요', '우산을 넣어요'], ['물받이', '비운 뒤 말려요'],
 ];
+
+function fitCatalog(row) {
+  const solids = allParts().filter(p => !p.decal), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const p of solids) for (let i = 0; i < p.positions.length; i++) {
+    const k = i % 3; lo[k] = Math.min(lo[k], p.positions[i]); hi[k] = Math.max(hi[k], p.positions[i]);
+  }
+  const scale = [row.w, row.h, row.d].map((n, k) => n / (hi[k] - lo[k]));
+  const offset = [-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2];
+  for (const p of allParts()) {
+    p.box = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+    for (let i = 0; i < p.positions.length; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        p.positions[i + k] = (p.positions[i + k] + offset[k]) * scale[k];
+        p.normals[i + k] /= scale[k];
+        p.box.min[k] = Math.min(p.box.min[k], p.positions[i + k]);
+        p.box.max[k] = Math.max(p.box.max[k], p.positions[i + k]);
+      }
+      const n = Math.hypot(...p.normals.slice(i, i + 3)) || 1;
+      for (let k = 0; k < 3; k++) p.normals[i + k] /= n;
+    }
+  }
+}
 
 async function printAtlas() {
   const ink = '#5c708c', teal = '#78b2b0', ivory = '#f8f4e8', sand = '#deccac';
@@ -174,6 +196,7 @@ export default async function make(row) {
   if (isCabinet) cabinet(row);
   else if (row.short.includes('umbrella-stand')) umbrellaStand(row);
   else throw new Error(`Unknown prp060 asset ${row.short}`);
+  fitCatalog(row);
 
   const variant = Number(row.short.match(/-(00[123])-v1$/)?.[1] || 1);
   const face = isCabinet ? { 1: P.sky, 2: P.sage, 3: P.blush }[variant] : P.cream;
