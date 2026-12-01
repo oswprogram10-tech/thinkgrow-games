@@ -55,13 +55,14 @@ function tableBasic(row, look) {
 }
 
 function tableModule(row, look) {
-  const { w: W, d: D, h: H } = row, top = 0.042, lower = 0.105;
+  const { w: W, d: D, h: H } = row, top = 0.042, lower = 0.025;
   b(M.wood, 0, H - top / 2, 0, W, top, D, 0.028, { seg: 2, res: 0.12, uv: 1.3 });
   // The original's two solid side cheeks and low rear shelf remain the dominant silhouette.
   const panelW = 0.125, panelH = H - lower - 0.075, px = W / 2 - panelW / 2 - 0.065;
   for (const x of [-px, px]) {
     b(M.frame, x, lower + panelH / 2, 0, panelW, panelH, D - 0.105, 0.018, { res: 0.12 });
     b(M.accent, x, lower + 0.055, D / 2 - 0.082, panelW + 0.010, 0.030, 0.030, 0.008, { res: 0.16 });
+    for (const z of [-D / 2 + 0.11, D / 2 - 0.11]) b(M.rubber, x, 0.012, z, 0.070, 0.024, 0.070, 0.010, { res: 0.14 });
     for (const z of [-D / 2 + 0.105, D / 2 - 0.105]) screw(x, H - 0.064, z, 'up', 0.013);
   }
   b(M.frame, 0, 0.145, -D / 2 + 0.080, W - 0.21, 0.070, 0.035, 0.010, { res: 0.14 });

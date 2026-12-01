@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-crib-003-v1": {
+  "file": "ew3d-interior-200-crib-003-v1.glb",
+  "refines": "5c11df31e7d3275a1ee481b8592d06aa4a6dfe4e90c0d88886ee28de7dae1ef3",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/172-crib/ew3d-interior-200-crib-003-v1.glb"
+ }
+}

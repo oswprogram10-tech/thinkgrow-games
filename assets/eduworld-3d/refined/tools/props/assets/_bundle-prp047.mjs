@@ -18,9 +18,9 @@ function image(x, y, z, w, h, rect, facing = '+z') {
 }
 function screw(x, y, z, facing = '+z') {
   const axis = facing.includes('x') ? 'x' : 'z';
-  cylinder(M.brass, x, y, z, .0043, .0018, { axis, seg: 6, res: 2 });
-  const p = decal(M.ink, x, y, z + (facing === '+z' ? .001 : facing === '-z' ? -.001 : 0), .0045, .0008, facing);
-  if (facing.includes('x')) transform(p, { move: [facing === '+x' ? .001 : -.001, 0, 0] });
+  cylinder(M.brass, x, y, z, .0043, .0022, { axis, seg: 6, res: 2 });
+  const p = decal(M.ink, x, y, z + (facing === '+z' ? .0012 : facing === '-z' ? -.0012 : 0), .0045, .0008, facing);
+  if (facing.includes('x')) transform(p, { move: [facing === '+x' ? .0012 : -.0012, 0, 0] });
 }
 
 function carcass(row, levels, accent) {
@@ -34,12 +34,19 @@ function carcass(row, levels, accent) {
   for (const sx of [-1, 1]) soft(M.wood, sx * (W / 2 - t / 2 - .0015), H / 2, -.001, t - .003, H - .024, D - .003, .007);
   soft(M.edge, 0, H / 2, -D / 2 + .016, W - .04, H - .025, .03, .004);
   for (let i = 1; i < levels; i++) {
-    soft(M.wood, 0, i * step + t / 2, -.001, W - .055, t, D - .004, .005);
+    soft(M.wood, 0, i * step + t / 2, .0155, W - .055, t, D - .037, .005);
     decal(accent, 0, i * step + t / 2, D / 2 - .002, W - .058, .012, '+z');
   }
   decal(accent, 0, .023, D / 2 - .002, W - .06, .016, '+z');
   decal(accent, 0, H - .023, D / 2 - .002, W - .06, .016, '+z');
   for (const sx of [-1, 1]) for (const y of [.085, H - .082]) screw(sx * (W / 2 - .024), y, D / 2 - .0015);
+  // Back-panel joints and fixings stay inside the exact original depth.
+  for (let i = 1; i < levels; i++) {
+    decal(M.clay, 0, i * step + t / 2, -D / 2 + .00035, W - .092, .0018, '-z');
+    for (const sx of [-1, 1]) decal(accent, sx * (W / 2 - .001), i * step + t / 2, .004, D - .075, .0035, sx > 0 ? '+x' : '-x');
+  }
+  for (const sx of [-1, 1]) for (const y of [.075, H - .065]) screw(sx * (W / 2 - .063), y, -D / 2 + .0014, '-z');
+  image(0, H - .102, -D / 2 + .00015, .29, .036, [0, 448, 256, 32], '-z');
   return { t, step, front: D / 2 };
 }
 
@@ -108,7 +115,7 @@ function binder(x, base, z, height, index) {
 function sorter(row, variant) {
   const { w: W, d: D, h: H } = row, cols = variant === 1 ? 3 : variant === 3 ? 5 : 4, rows = 6;
   const { t, step, front } = carcass(row, rows, M.accent), pitch = W / cols;
-  for (let c = 1; c < cols; c++) soft(M.wood, -W / 2 + c * pitch, H / 2, -.002, t, H - .025, D - .006, .005);
+  for (let c = 1; c < cols; c++) soft(M.wood, -W / 2 + c * pitch, H / 2, .015, t, H - .025, D - .04, .005);
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const i = r * cols + c, x = -W / 2 + (c + .5) * pitch, base = t + r * step;
     const number = (rows - 1 - r) * cols + c;
