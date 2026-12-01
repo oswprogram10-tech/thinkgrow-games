@@ -18,11 +18,11 @@ function seeded(key) {
 }
 
 const SPECIES = {
-  acutissima: { leaf: 'lance', lobes: 7, leafLength: .083, leafWidth: .024, green: [.69, .87, .51], tiers: [7, 5, 2], tall: 1.06, spread: .94, phase: .13, bark: .94, acorn: .019 },
-  variabilis: { leaf: 'tooth', lobes: 6, leafLength: .075, leafWidth: .033, green: [.63, .80, .49], tiers: [6, 5, 3], tall: 1.02, spread: 1, phase: .82, bark: .83, acorn: .021 },
-  mongolica: { leaf: 'lobe', lobes: 4, leafLength: .083, leafWidth: .052, green: [.71, .85, .46], tiers: [7, 4, 2], tall: .89, spread: 1.03, phase: 1.6, bark: .93, acorn: .020 },
-  dentata: { leaf: 'lobe', lobes: 3, leafLength: .103, leafWidth: .069, green: [.77, .87, .44], tiers: [8, 5, 2], tall: .77, spread: 1.09, phase: 2.2, bark: .98, acorn: .023 },
-  serrata: { leaf: 'tooth', lobes: 5, leafLength: .065, leafWidth: .032, green: [.57, .80, .47], tiers: [7, 5, 2], tall: 1.08, spread: .94, phase: 2.86, bark: .88, acorn: .016 },
+  acutissima: { leaf: 'lance', lobes: 7, leafLength: .094, leafWidth: .028, green: [.63, .83, .43], tiers: [7, 5, 2], tall: 1.06, spread: .94, phase: .13, bark: .94, acorn: .022 },
+  variabilis: { leaf: 'tooth', lobes: 6, leafLength: .085, leafWidth: .039, green: [.53, .73, .40], tiers: [6, 5, 3], tall: 1.02, spread: 1, phase: .82, bark: .83, acorn: .024 },
+  mongolica: { leaf: 'lobe', lobes: 4, leafLength: .096, leafWidth: .060, green: [.69, .81, .40], tiers: [7, 4, 2], tall: .89, spread: 1.03, phase: 1.6, bark: .93, acorn: .023 },
+  dentata: { leaf: 'lobe', lobes: 3, leafLength: .116, leafWidth: .081, green: [.72, .84, .39], tiers: [8, 5, 2], tall: .77, spread: 1.09, phase: 2.2, bark: .98, acorn: .026 },
+  serrata: { leaf: 'tooth', lobes: 5, leafLength: .076, leafWidth: .038, green: [.49, .72, .38], tiers: [7, 5, 2], tall: 1.08, spread: .94, phase: 2.86, bark: .88, acorn: .019 },
 };
 
 function bounds(positions) {
@@ -94,11 +94,11 @@ function leaf(material, base, direction, length, width, spec, roll) {
   const across = add(scale(across0, Math.cos(roll)), scale(up0, Math.sin(roll)));
   const up = unit(cross(across, along));
   const contour = [[0, 0]];
-  const levels = spec.lobes * 2;
+  const levels = spec.lobes * (spec.leaf === 'lobe' ? 4 : 2);
   for (let j = 1; j < levels; j++) {
     const t = j / levels;
     const envelope = Math.pow(Math.sin(Math.PI * t), spec.leaf === 'lance' ? .78 : .58) * (spec.leaf === 'lobe' ? .68 + t * .5 : 1);
-    const tooth = j % 2 ? 1 : spec.leaf === 'lobe' ? .71 : .86;
+    const tooth = spec.leaf === 'lobe' ? .87 - .13 * Math.cos(t * TAU * spec.lobes) : j % 2 ? 1 : .86;
     contour.push([envelope * tooth / 2, t]);
   }
   contour.push([0, 1]);
@@ -127,7 +127,7 @@ function sharedTextures() {
       const grain = (fbm(u, v, 8, 79) - .5) * .055;
       const a = Math.sin(TAU * (u * 7 + Math.sin(v * TAU * 5) * .13));
       const b = Math.cos(TAU * (v * 9 - u * 2));
-      const fleck = a > .74 && b > .34 ? .055 : 0;
+      const fleck = a > .74 && b > .34 ? .025 : 0;
       return mul(PALETTE.sage, .97 + grain + fleck);
     }),
     texture(128, (u, v) => {
@@ -172,7 +172,7 @@ export default async function make(row) {
   if (!key) throw new Error(`Unknown nat079 oak: ${row.short}`);
   const spec = SPECIES[key], random = seeded(key + ':' + row.name + ':' + row.short);
   const form = /갈라진|비대칭/.test(row.name) ? 2 : /넓어진|성장/.test(row.name) ? 1 : Number(row.short.match(/-(\d{3})-v\d+$/)?.[1] ?? 1) - 1;
-  const firstPart = allParts().length, BARK = 0, SHADE = 1, GREEN = 2, LIGHT = 3, LEAF = 4, NUT = 5, CAP = 6;
+  const firstPart = allParts().length, BARK = 0, SHADE = 1, GREEN = 2, LIGHT = 3, LEAF = 4, NUT = 5, CAP = 6, LEAFSHADE = 7;
   const green = spec.green, light = mul(green, [1.055, 1.035, 1.035]);
   const materials = [
     { name: `${key} / ridged bark`, texture: 1, color: color(mul(PALETTE.white, spec.bark)) },
@@ -182,19 +182,20 @@ export default async function make(row) {
     { name: `${key} / veined ${spec.leaf} leaves`, texture: 2, color: [...mul(green, 1.08), 1] },
     { name: `${key} / honey acorns`, color: color(mix(WOODS.oak.base, PALETTE.brass, .3)) },
     { name: `${key} / scaled acorn cup`, texture: 3, color: color(mul(PALETTE.white, .85)) },
+    { name: `${key} / shaded veined leaves`, texture: 2, color: [...mul(green, .87), 1] },
   ];
 
   const split = form === 2, grown = form === 1;
-  const lean = split ? .045 : (random() - .5) * .025;
-  const fork = [lean, split ? .26 : .37, -.009];
-  branch(BARK, [[0, .008, 0], [.004, .045, .003], [lean * .3, .19, -.004], fork], [.036, .025, .020, .016], 10, spec.phase, key === 'variabilis');
+  const lean = split ? .035 : (random() - .5) * .025;
+  const fork = [lean, split ? .16 : .25, -.009];
+  branch(BARK, [[0, .008, 0], [.004, .045, .003], [lean * .3, fork[1] * .65, -.004], fork], [.036, .025, .021, .017], 10, spec.phase, key === 'variabilis');
   for (let i = 0; i < 6; i++) {
     const a = spec.phase + TAU * i / 6 + random() * .24, reach = .055 + random() * .029;
     branch(BARK, [[Math.cos(a) * reach, .004, Math.sin(a) * reach], [Math.cos(a) * .034, .019, Math.sin(a) * .034], [0, .07, 0]], [.004, .011, .020], 6, a);
   }
   const leaders = split ? [
-    [lean - .12, .56, -.045], [lean + .115, .64, .035], [lean + .03, .68, -.09],
-  ] : [[lean - .06, .62, -.04], [lean + .07, .64, .045], [lean - .015, .74, .005]];
+    [lean - .20, .61, -.025], [lean + .18, .69, .078], [lean + .03, .72, -.12],
+  ] : [[lean - .12, .64, -.04], [lean + .13, .67, .075], [lean - .015, .77, -.025]];
   for (const [i, end] of leaders.entries()) {
     const mid = fork.map((v, k) => v * .48 + end[k] * .52);
     branch(BARK, [fork, mid, end], [.016 * (i === 2 ? .8 : 1), .012, .005], 8, spec.phase + i, key === 'variabilis');
@@ -206,14 +207,17 @@ export default async function make(row) {
     const count = spec.tiers[tier] + (grown && tier === 0 ? 1 : 0);
     for (let i = 0; i < count; i++) {
       const a = phase + TAU * i / count + tier * .57 + (random() - .5) * .22;
-      const radial = [grown ? .315 : .292, .205, .082][tier] * spec.spread * (.91 + random() * .15);
-      const y = [.59, .765, .86][tier] + (random() - .5) * .052 + (split ? Math.cos(a) * .052 : 0);
+      const radial = [grown ? .340 : .318, .217, .082][tier] * spec.spread * (.91 + random() * .15);
+      const y = [.652, .802, .902][tier] + (random() - .5) * .075 + (split ? Math.cos(a) * .072 : 0);
       const c = [Math.cos(a) * radial + shift * (tier ? .6 : 1), y, Math.sin(a) * radial * (.91 + random() * .12)];
       const size = .93 + random() * .14;
-      const r = [[.181, .174, .175], [.176, .165, .168], [.155, .138, .151]][tier].map((v, k) => v * size * (k === 1 ? spec.tall * (grown ? .95 : 1) : grown ? 1.05 : 1));
+      const r = [[.169, .148, .164], [.167, .152, .161], [.149, .131, .145]][tier].map((v, k) => v * size * (k === 1 ? spec.tall * (grown ? .95 : 1) : grown ? 1.05 : 1));
       if (split && Math.cos(a) < -.3) { c[0] -= .025; c[1] -= .018; }
       const mat = tier === 0 && i % 4 === 1 ? SHADE : i % 3 === 0 ? LIGHT : GREEN;
-      ellipsoid(mat, c, r, a + i * .3);
+      ellipsoid(mat, c, r, a + i * .3, 10, 6, .085);
+      // A partly merged bud breaks up the repeated oval outline without tiny foliage meshes.
+      const bud = [c[0] + Math.cos(a + .55) * r[0] * .48, c[1] + r[1] * .43, c[2] + Math.sin(a + .55) * r[2] * .48];
+      ellipsoid(mat, bud, r.map((v, k) => v * [ .64, .65, .63 ][k]), a + .9, 8, 4, .055);
       clusters.push({ c, r, a, tier });
       if (tier === 0) {
         const root = leaders[i % leaders.length];
@@ -228,14 +232,14 @@ export default async function make(row) {
     for (let j = 0; j < 3; j++) {
       const a = cl.a + (j - 1) * 1.15 + random() * .4;
       const phi = .62 + random() * .94;
-      const base = [cl.c[0] + Math.cos(a) * Math.sin(phi) * cl.r[0] * .94, cl.c[1] + Math.cos(phi) * cl.r[1] * .96, cl.c[2] + Math.sin(a) * Math.sin(phi) * cl.r[2] * .94];
+      const base = [cl.c[0] + Math.cos(a) * Math.sin(phi) * cl.r[0] * 1.08, cl.c[1] + Math.cos(phi) * cl.r[1] * 1.08, cl.c[2] + Math.sin(a) * Math.sin(phi) * cl.r[2] * 1.08];
       const dir = [Math.cos(a), .22 + random() * .55, Math.sin(a)];
-      leaf(LEAF, base, dir, spec.leafLength * (.82 + random() * .30), spec.leafWidth * (.86 + random() * .25), spec, (random() - .5) * .9);
+      leaf(j === 1 ? LEAFSHADE : LEAF, base, dir, spec.leafLength * (.82 + random() * .30), spec.leafWidth * (.86 + random() * .25), spec, (random() - .5) * .9);
     }
-    if (cl.tier === 0 && i % 2 === 0) {
+    if ((cl.tier === 0 || cl.tier === 1) && i % 2 === 0) {
       const a = cl.a + .25, size = spec.acorn;
-      const nut = [cl.c[0] + Math.cos(a) * cl.r[0] * .79, cl.c[1] - cl.r[1] * .55, cl.c[2] + Math.sin(a) * cl.r[2] * .79];
-      branch(BARK, [add(nut, [0, size * 1.6, 0]), add(nut, [.003, size * .7, 0])], [.0018, .0015], 5);
+      const nut = [cl.c[0] + Math.cos(a) * cl.r[0] * 1.035, cl.c[1] - cl.r[1] * .25, cl.c[2] + Math.sin(a) * cl.r[2] * 1.035];
+      branch(BARK, [add(nut, [-Math.cos(a) * size * .7, size * 1.8, -Math.sin(a) * size * .7]), add(nut, [.003, size * .7, 0])], [.0018, .0015], 5);
       ellipsoid(NUT, nut, [size * .60, size, size * .60], a, 8, 4, 0);
       ellipsoid(CAP, add(nut, [0, size * .64, 0]), [size * .71, size * .40, size * .71], a, 8, 3, .02);
     }

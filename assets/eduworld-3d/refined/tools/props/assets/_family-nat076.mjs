@@ -2,31 +2,32 @@
 // All surface colours come from the shared palette; the opaque atlas is shared
 // byte-for-byte by every tree. Leaf silhouettes are actual closed geometry.
 import { allParts } from '../../kit.mjs';
-import { PALETTE, WOODS, drawing } from '../../style.mjs';
+import { PALETTE, WOODS } from '../../style.mjs';
+import sharp from 'sharp';
 
 const TAU = Math.PI * 2;
 const mix = (a, b, t) => a.map((v, i) => v * (1 - t) + b[i] * t);
 const tint = (c, f) => c.map((v, i) => Math.round(Math.min(255, v * (Array.isArray(f) ? f[i] : f))));
 const css = (c) => `rgb(${c.map(Math.round).join(',')})`;
 const GREENS = [
-  tint(PALETTE.sage, [0.60, 0.81, 0.40]),
-  tint(PALETTE.sage, [0.44, 0.73, 0.37]),
-  tint(PALETTE.sage, [0.38, 0.68, 0.40]),
-  tint(PALETTE.sage, [0.55, 0.75, 0.36]),
-  tint(PALETTE.sage, [0.51, 0.70, 0.29]),
+  tint(PALETTE.sage, [0.58, 0.735, 0.464]),
+  tint(PALETTE.sage, [0.446, 0.681, 0.46]),
+  tint(PALETTE.sage, [0.392, 0.642, 0.446]),
+  tint(PALETTE.sage, [0.608, 0.75, 0.47]),
+  tint(PALETTE.sage, [0.49, 0.667, 0.387]),
 ];
 
 const SPECIES = [
   { key: 'cercidiphyllum-japonicum', name: '계수나무', leaf: 0, bark: 15,
-    tiers: [[8, .355, .615, .175, .164], [6, .238, .795, .17, .174], [3, .11, .865, .17, .166]], branch: .023 },
+    tiers: [[7, .335, .60, .182, .178], [5, .22, .782, .178, .182], [3, .09, .87, .17, .156]], branch: .023, twist: 1.24, lobes: .072 },
   { key: 'liriodendron-tulipifera', name: '백합나무', leaf: 1, bark: 10,
-    tiers: [[7, .315, .586, .164, .207], [6, .255, .772, .158, .202], [3, .115, .93, .155, .166]], branch: .022 },
+    tiers: [[7, .32, .57, .15, .215], [5, .218, .76, .156, .211], [2, .08, .94, .136, .17]], branch: .022, twist: 1.91, lobes: .059 },
   { key: 'aesculus-turbinata', name: '칠엽수', leaf: 2, bark: 10,
-    tiers: [[8, .355, .65, .188, .148], [6, .246, .802, .185, .17], [2, .09, .87, .187, .145]], branch: .027 },
+    tiers: [[8, .36, .605, .192, .163], [5, .24, .785, .185, .178], [2, .08, .86, .18, .145]], branch: .027, twist: 1.58, lobes: .082 },
   { key: 'platanus-x-hispanica', name: '양버즘나무', leaf: 3, bark: 11,
-    tiers: [[7, .365, .641, .194, .165], [5, .26, .804, .197, .16], [2, .10, .859, .189, .15]], branch: .029 },
+    tiers: [[8, .37, .62, .19, .135], [5, .25, .755, .205, .148], [3, .09, .85, .18, .14]], branch: .029, twist: 2.14, lobes: .092 },
   { key: 'liquidambar-styraciflua', name: '미국풍나무', leaf: 4, bark: 10,
-    tiers: [[7, .337, .582, .161, .161], [5, .255, .751, .158, .167], [3, .13, .912, .14, .151], [1, .012, 1.01, .117, .115]], branch: .021 },
+    tiers: [[7, .30, .57, .166, .175], [5, .22, .755, .144, .18], [3, .09, .91, .125, .15], [1, .006, 1.01, .09, .10]], branch: .021, twist: 2.40, lobes: .066 },
 ];
 
 function hash(s) {
@@ -67,19 +68,21 @@ function atlas() {
       const x = tile % 4 * 64, y = Math.floor(tile / 4) * 64;
       let body = '';
       if (tile < 10) {
-        const species = tile % 5, base = tint(GREENS[species], tile < 5 ? 1.035 : 1.18);
-        const light = tint(base, tile < 5 ? 1.11 : 1.12);
+        const species = tile % 5, base = tint(GREENS[species], tile < 5 ? 1.035 : 1.15);
+        const light = tint(base, tile < 5 ? 1.075 : 1.10);
         const dark = tint(base, .90);
         body += `<defs><linearGradient id="green${tile}" x2="0" y2="1"><stop stop-color="${css(light)}"/><stop offset="1" stop-color="${css(tint(base,.94))}"/></linearGradient></defs><rect width="64" height="64" fill="url(#green${tile})"/>`;
         if (tile < 5) {
           for (let band = 0; band < 3; band++) {
-            const tone = [.96,1.035,1.11][band];
+            const tone = [.94,1.015,1.09][band];
             body += `<defs><linearGradient id="tone${tile}-${band}" x2="0" y2="1"><stop stop-color="${css(tint(light,tone))}"/><stop offset="1" stop-color="${css(tint(base,.94*tone))}"/></linearGradient></defs><rect x="${band*64/3}" width="${64/3+.02}" height="64" fill="url(#tone${tile}-${band})"/>`;
           }
           const rng = random(976 + species * 173);
           for (let i = 0; i < 26; i++) {
             const lx = rng() * 76 - 6, ly = rng() * 76 - 6, rot = rng() * 130 - 65;
-            body += `<g transform="translate(${lx},${ly}) rotate(${rot})"><path d="M-5 0Q-4-9 1-12Q7-5 5 1Q1 6-5 0" fill="${css(i % 3 ? light : dark)}" opacity=".45"/><path d="M-3 2L2-9" stroke="${css(dark)}" stroke-width=".7" opacity=".5"/></g>`;
+            const d = OUTLINES[species].map(([x,y],j) => `${j ? 'L' : 'M'}${x*11} ${-y*13}`).join('') + 'Z';
+            const blades = species === 2 ? [-54,-27,0,27,54].map((a) => `<path d="${d}" transform="rotate(${a})"/>`).join('') : `<path d="${d}"/>`;
+            body += `<g transform="translate(${lx},${ly}) rotate(${rot})"><g fill="${css(i % 3 ? light : dark)}" opacity=".45">${blades}</g><path d="M0 0L0-11" stroke="${css(dark)}" stroke-width=".65" opacity=".45"/></g>`;
           }
         } else {
           body += `<path d="M32 64Q30 33 32 0" fill="none" stroke="${css(light)}" stroke-width="1.8"/>`;
@@ -122,7 +125,10 @@ function atlas() {
       }
       panels.push(`<svg x="${x}" y="${y}" width="64" height="64" viewBox="0 0 64 64">${body}</svg>`);
     }
-    return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="${css(PALETTE.sage)}"/>${panels.join('')}</svg>`, 256, 256);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="${css(PALETTE.sage)}"/>${panels.join('')}</svg>`;
+    // More than 32 colours preserves all five green families and the small veins.
+    const data = await sharp(Buffer.from(svg)).flatten({ background: css(PALETTE.sage) }).png({ palette: true, colours: 128 }).toBuffer();
+    return { mime: 'image/png', data };
   })();
 }
 
@@ -130,7 +136,7 @@ function ellipsoid(c, r, tile, { seg = 10, rings = 6, phase = 0, wobble = .065, 
   const P = [], N = [], U = [], I = [];
   for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) {
     const phi = Math.PI * j / rings, a = TAU * i / seg;
-    const undulate = 1 + wobble * Math.sin(a * 3 + phase) * Math.sin(phi) ** 2 + wobble * .5 * Math.cos(a * 5 - phi * 3 + phase);
+    const undulate = 1 + wobble * Math.sin(a * 3 + phase) * Math.sin(phi) ** 2 + wobble * .5 * Math.cos(a * 5 - phi * 3 + phase) + wobble * .3 * Math.sin(phi * 5 + phase);
     const q = [Math.sin(phi) * Math.cos(a), Math.cos(phi), Math.sin(phi) * Math.sin(a)];
     P.push(...c.map((v, k) => v + r[k] * q[k] * undulate));
     N.push(...norm(q.map((v, k) => v / r[k])));
@@ -186,13 +192,18 @@ function leaf(origin, length, width, angle, tilt, kind, tile, roll = 0) {
     const xr = xx*Math.cos(roll)-yy*Math.sin(roll), yr = xx*Math.sin(roll)+yy*Math.cos(roll)+.49*length;
     return add(origin, add(mul(right, xr), add(mul(up, yr), mul(normal, z * length))));
   };
-  for (const [x, y] of outline) { P.push(...point(x, y, 0)); U.push(...uv(tile, .5 + x * .83, 1 - y * .90)); }
-  const front = outline.length, back = front + 1;
-  P.push(...point(0, .49, .06), ...point(0, .49, -.035));
-  U.push(...uv(tile, .5, .55), ...uv(tile, .5, .55));
-  for (let i = 0; i < outline.length; i++) {
-    const next = (i + 1) % outline.length;
-    I.push(front, i, next, back, next, i);
+  // The closed blade has independent face vertices, so the edge normals do not
+  // cancel into a thick-looking rim. Both sides remain real opaque geometry.
+  for (const side of [1,-1]) {
+    const start = P.length / 3;
+    for (const [x, y] of outline) { P.push(...point(x, y, 0)); U.push(...uv(tile, .5 + x * .83, 1 - y * .90)); }
+    const center = P.length / 3;
+    P.push(...point(0, .49, side > 0 ? .026 : -.016));
+    U.push(...uv(tile, .5, .55));
+    for (let i = 0; i < outline.length; i++) {
+      const a = start + i, b = start + (i + 1) % outline.length;
+      I.push(...(side > 0 ? [center,a,b] : [center,b,a]));
+    }
   }
   // Area-weighted normals round the folded blade and keep its two faces opaque.
   for (let i = 0; i < P.length; i++) N.push(0);
@@ -239,34 +250,44 @@ export default async function make(row) {
   const form = row.name.includes('갈라진') || /-003-v1$/.test(row.short) ? 2 : row.name.includes('넓어진') || /-002-v1$/.test(row.short) ? 1 : 0;
   const rng = random(hash(species.key) ^ (form + 1) * 104729), firstPart = allParts().length;
   const phase = random(hash(species.key))() * TAU, bark = species.bark;
-  const forkY = form === 2 ? .245 : .36, trunkRadius = species.branch * (form === 1 ? 1.20 : 1);
+  const forkY = form === 2 ? .23 : .36, trunkRadius = species.branch * (form === 1 ? 1.20 : 1);
   const lean = form === 2 ? -.035 : (rng() - .5) * .035;
   const fork = [lean, forkY, .012];
   branch([[0,0,0],[.003,.045,.001],[lean * .4,.19,0],fork], [trunkRadius * 1.75,trunkRadius * 1.19,trunkRadius,trunkRadius * .86], bark, 9);
   // Raised root flares connect to the trunk; no ground disc is added.
   for (let j = 0; j < 6; j++) {
-    const a = phase + j * TAU / 6 + (rng() - .5) * .22, reach = .052 + rng() * .025;
+    const a = phase + j * TAU / 6 + (rng() - .5) * .22, reach = .062 + rng() * .025;
     branch([[0,.058,0],[Math.cos(a) * reach * .45,.021,Math.sin(a) * reach * .45],[Math.cos(a) * reach,.007,Math.sin(a) * reach]], [trunkRadius * .65,.014,.004], bark, 5);
   }
-  const leaders = form === 2 ? [[-.15,.66,-.025],[.145,.77,.045]] : [[lean + .01,.87,-.015]];
+  const leaders = form === 2 ? [[-.20,.64,-.035],[.155,.82,.055]] : [[lean + .01,.88,-.015]];
+  const leaderPaths = [];
   for (let j = 0; j < leaders.length; j++) {
     const end = leaders[j];
-    branch([fork,[(fork[0] + end[0]) * .48,.46,(fork[2] + end[2]) * .5],end], [trunkRadius * (form === 2 ? .80 : .9),trunkRadius * .62,.006], bark, 8);
+    const path = [fork,[(fork[0] + end[0]) * .48,form === 2 ? .43 : .56,(fork[2] + end[2]) * .5],end];
+    leaderPaths.push(path);
+    branch(path, [trunkRadius * (form === 2 ? .80 : .9),trunkRadius * .62,.006], bark, 8);
   }
+
+  const leaderAt = (side, y) => {
+    const path = leaderPaths[side];
+    const j = y < path[1][1] ? 0 : 1;
+    const t = Math.max(0, Math.min(1, (y - path[j][1]) / (path[j + 1][1] - path[j][1])));
+    return add(path[j], mul(sub(path[j + 1], path[j]), t));
+  };
 
   const clumps = [];
   for (let tier = 0; tier < species.tiers.length; tier++) {
     const [count0, radius0, y0, rx0, ry0] = species.tiers[tier], count = count0 + (form === 1 && tier === 0 ? 2 : 0);
     for (let j = 0; j < count; j++) {
-      const a = phase + j * TAU / count + tier * 1.43 + (rng() - .5) * .28;
+      const a = phase + j * TAU / count + tier * species.twist + (rng() - .5) * .28;
       const radius = radius0 * (.93 + rng() * .14) * (form === 1 ? 1.08 : 1);
-      const asym = form === 2 ? Math.cos(a) * .078 : 0;
-      const c = [Math.cos(a) * radius + (form === 2 ? .018+tier*.012 : 0), y0 + (rng() - .5) * .065 + asym - (form === 1 ? tier * .025 : 0), Math.sin(a) * radius];
+      const asym = form === 2 ? Math.cos(a) * .10 : 0;
+      const c = [Math.cos(a) * radius + (form === 2 ? .018+tier*.026 : 0), y0 + (rng() - .5) * .065 + asym - (form === 1 ? tier * .036 : 0), Math.sin(a) * radius];
       const r = [rx0 * (.88 + rng() * .24),ry0 * (.90 + rng() * .18) * (form === 1 ? .91 : 1),rx0 * (.85 + rng() * .24)];
       clumps.push({ c, r, a, tier });
-      const anchor = form === 2 ? leaders[c[0] < 0 ? 0 : 1] : [lean,.36 + tier * .14,.005];
-      if (tier < 2 && j % 2 === 0) branch([fork, [anchor[0] * .45 + c[0] * .38, .43 + tier * .075, c[2] * .33], [c[0] * .92,c[1] - r[1] * .12,c[2] * .92]], [trunkRadius * .65,.014,.004], bark, 6);
-      ellipsoid(c, r, species.leaf, { phase: rng() * TAU, tone: Math.floor(rng()*3) });
+      const anchor = leaderAt(form === 2 && c[0] >= 0 ? 1 : 0, .36 + tier * .135 + (j % 3) * .016);
+      if (tier < 2 && j % 2 === 0) branch([anchor, [anchor[0] * .6 + c[0] * .40, anchor[1] + .075, anchor[2] * .6 + c[2] * .40], [c[0] * .92,c[1] - r[1] * .12,c[2] * .92]], [trunkRadius * .59,.013,.004], bark, 6);
+      ellipsoid(c, r, species.leaf, { phase: rng() * TAU, wobble: species.lobes, tone: Math.floor(rng()*3) });
     }
   }
 
@@ -274,7 +295,7 @@ export default async function make(row) {
   for (let j = 0; j < clumps.length; j++) {
     const { c, r, a } = clumps[j];
     if (species.leaf === 2) {
-      if (j % 5 === 0) continue;
+      if (j % 2 !== 0) continue;
       const face = a - Math.PI / 2, surface = [c[0] + Math.cos(a) * r[0] * 1.01,c[1] + r[1] * .20,c[2] + Math.sin(a) * r[2] * 1.01];
       const origin = add(surface,[0,-.023,0]);
       for (let k = 0; k < 7; k++) {
@@ -293,11 +314,12 @@ export default async function make(row) {
       }
     } else {
       for (let k = 0; k < 3; k++) {
-        const theta = a + (k - 1) * 1.17, elevation = .25 + k * .24;
-        const length = (species.leaf === 0 ? .094 : .105) * (.90 + rng() * .22), tilt = -elevation;
+        const theta = a + (k - 1) * 1.17, elevation = .22 + k * .31;
+        const length = (species.leaf === 0 ? .088 : .098) * (.90 + rng() * .22), tilt = -elevation + (k === 2 ? .27 : 0);
         const angle = Math.PI / 2 - theta;
         const up = [Math.sin(angle)*Math.sin(tilt),Math.cos(tilt),Math.cos(angle)*Math.sin(tilt)];
-        const surface = [c[0] + Math.cos(theta) * r[0] * Math.cos(elevation) * 1.035,c[1] + r[1] * Math.sin(elevation) * 1.035,c[2] + Math.sin(theta) * r[2] * Math.cos(elevation) * 1.035];
+        const standOff = k === 2 ? 1.07 : 1.045;
+        const surface = [c[0] + Math.cos(theta) * r[0] * Math.cos(elevation) * standOff,c[1] + r[1] * Math.sin(elevation) * standOff,c[2] + Math.sin(theta) * r[2] * Math.cos(elevation) * standOff];
         const origin = sub(surface,mul(up,length*.49));
         leaf(origin,length,length * (species.leaf === 0 ? .92 : 1.1),angle,tilt,species.leaf,species.leaf + 5,(rng()-.5)*1.05);
       }
@@ -315,10 +337,10 @@ export default async function make(row) {
         if (q > 0) top = Math.max(top,c[1] + r[1]*Math.sqrt(q));
       }
       const base = [x,top-.006,z];
-      branch([base,add(base,[0,.080,0])],[.0025,.001],15,4);
-      for (let k = 0; k < 4; k++) {
-        const a = k * 2.4, s = .015 * (1 - k * .18);
-        ellipsoid(add(base,[Math.cos(a)*.004,.019+k*.017,Math.sin(a)*.004]),[s,s*.84,s],12,{seg:6,rings:3,wobble:.10,phase:k});
+      branch([base,add(base,[0,.091,0])],[.0025,.001],15,4);
+      for (let k = 0; k < 6; k++) {
+        const a = k * 2.4 + phase, s = .0155 * (1 - k * .13);
+        ellipsoid(add(base,[Math.cos(a)*.004,.017+k*.014,Math.sin(a)*.004]),[s,s*.74,s],12,{seg:5,rings:3,wobble:.10,phase:k});
       }
     }
   } else if (species.leaf === 1) {
@@ -334,7 +356,7 @@ export default async function make(row) {
       for (let k = 0; k < count; k++) {
         const end = add(start,[.012*k,-.047-k*.018,0]);
         branch([start,end],[.0018,.0012],bark,4);
-        ellipsoid(end,[.015,.017,.015],14,{seg:8,rings:4,wobble:species.leaf===4?.18:.055,phase:j});
+        ellipsoid(end,[.018,.019,.018],14,{seg:8,rings:4,wobble:species.leaf===4?.18:.055,phase:j});
       }
     }
   }
