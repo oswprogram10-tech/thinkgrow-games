@@ -1,6 +1,6 @@
 import { roundedBox, cylinder, allParts } from '../../kit.mjs';
 import { materialsFor } from './_bundle-prp119-materials.mjs';
-import { TAU, surface, lathe, ring, tube, leaf, label, curvedLabel, fitToCatalog, add } from './_bundle-prp119-geometry.mjs';
+import { TAU, surface, lathe, ring, tube, leaf, label, curvedLabel, fitToCatalog, add, disk } from './_bundle-prp119-geometry.mjs';
 
 const tiny = { seg: 1, res: 1, uv: 0.08 };
 
@@ -11,7 +11,9 @@ function makeClay(m) {
   surface(clay, 32, 18, (u, v) => {
     const a = u * TAU, t = v * Math.PI, r = Math.sin(t), top = Math.exp(-(((v - 0.83) / 0.12) ** 2));
     const dents = 1 - 0.025 * Math.sin(a * 3 + 0.4) * Math.sin(t) ** 2;
-    return [lx + 0.1331 * r * Math.cos(a) * dents, 0.09 - 0.09 * Math.cos(t) - 0.005 * top * (0.5 + 0.5 * Math.cos(a * 2)), 0.1085 * r * Math.sin(a)];
+    const xx = 0.1331 * r * Math.cos(a) * dents, zz = 0.1085 * r * Math.sin(a);
+    const thumb = v > 0.5 ? 0.010 * Math.exp(-((xx + 0.020) ** 2 / 0.0016 + (zz - 0.008) ** 2 / 0.00065)) * Math.sin(v * Math.PI) : 0;
+    return [lx + xx, 0.09 - 0.09 * Math.cos(t) - 0.005 * top * (0.5 + 0.5 * Math.cos(a * 2)) - thumb, zz];
   });
   lathe(clay, [[0.02, 0], [0.02, 0.083], [0.023, 0.092], [0.031, 0.098], [0.07, 0.102], [0.13, 0.105], [0.194, 0.108], [0.205, 0.110], [0.21, 0.105], [0.206, 0.098], [0.194, 0.097], [0.10, 0.092], [0.047, 0.086], [0.041, 0.071], [0.04, 0]], { x: px, seg: 40, rows: 35, radial: (a, v) => 1 + 0.004 * Math.sin(a * 3 + 1) * Math.sin(v * Math.PI) });
   ring(groove, px, 0.030, 0, 0.0965, 0.0015, { seg: 32 });
@@ -22,7 +24,7 @@ function makeClay(m) {
       const a = 0.32 + i * 0.15, b = 0.85 + k * 0.22;
       return [lx + 0.1338 * Math.sin(b) * Math.cos(a), 0.09 + 0.09 * Math.cos(b), 0.1092 * Math.sin(b) * Math.sin(a)];
     });
-    tube(groove, pts, 0.00105, { sides: 4, steps: 7 });
+    tube(groove, pts, 0.0007, { sides: 4, steps: 7 });
   }
   curvedLabel(m.print, 0, px, 0.119, 0, 0.1085, 0.066, 0.030);
   // Shallow maker's impressed dots, above the foot, leave the vessel handmade.
@@ -51,6 +53,10 @@ function makeFabric(m) {
   }
   // A small turned-back corner and woven identification ribbon on the pink cloth.
   surface(mats[2], 3, 2, (u, v) => [-0.256 + u * 0.051 * (1 - v), 0.1238 + Math.sin(v * Math.PI) * 0.003, 0.112 - v * 0.045]);
+  for (let i = 0; i < 17; i++) {
+    const xx = -0.244 + i * 0.018;
+    tube(seams[2], [[xx, 0.1255, 0.106], [xx + 0.007, 0.1255, 0.106]], 0.0006, { sides: 4, steps: 1 });
+  }
   roundedBox(stitch, -0.177, 0.096, 0.120, 0.056, 0.021, 0.0015, 0.0006, tiny);
   label(m.print, 1, -0.177, 0.096, 0.121, 0.054, 0.021);
   const wood = m.source('wood', { texture: 1 }), thread = m.source('thread', { texture: 2 }), threadLine = m.source('thread', { shade: 0.85, texture: 2 }), hole = m.source('wood', { shade: 0.48 });
@@ -94,18 +100,23 @@ function makeCarrots(m) {
       const start = [x + Math.cos(a) * 0.003, 0.238, z + Math.sin(a) * 0.003];
       const end = [x + Math.cos(a) * reach, 0.390 - (j === 0 ? 0 : j * 0.011), z + Math.sin(a) * reach];
       tube(green, [start, [x + Math.cos(a) * 0.015, 0.290, z + Math.sin(a) * 0.015], end], 0.0017, { sides: 4, steps: 5 });
-      const blade = leaf(green, add(start, [0, 0.018, 0]), end, 0.027, { arch: 0.002, rows: 9, side: [Math.cos(a + 1.3), 0, Math.sin(a + 1.3)], serration: 0.25, bend: [0.005 * Math.cos(a), 0, 0.004 * Math.sin(a)], faceOffset: [0, 0, 0.0005] });
+      const blade = leaf(green, add(start, [0, 0.014, 0]), end, 0.039, { arch: 0.003, rows: 9, side: [Math.cos(a + 1.3), 0, Math.sin(a + 1.3)], serration: 0.14, bend: [0.005 * Math.cos(a), 0, 0.004 * Math.sin(a)], faceOffset: [0, 0, 0.0005] });
       addVeins(vein, blade, 0.00055, 2);
     }
   }
 }
 
 function makeApples(m) {
-  const red = m.source('red'), darkRed = m.source('red', { shade: 0.63 }), green = m.source('green'), vein = m.source('green', { shade: 1.20 }), wood = m.source('wood', { texture: 1 }), endgrain = m.source('wood', { shade: 1.13, texture: 1 });
+  const red = m.source('red'), darkRed = m.source('red', { shade: 0.63 }), speckle = m.source('red', { shade: 1.17 }), green = m.source('green'), vein = m.source('green', { shade: 1.20 }), wood = m.source('wood', { texture: 1 }), endgrain = m.source('wood', { shade: 1.13, texture: 1 });
   const positions = [[-0.09, 0.05], [0.09, 0.07], [0, -0.07]];
   for (let k = 0; k < positions.length; k++) {
     const [x, z] = positions[k];
-    lathe(red, [[0, 0.012], [0.004, 0.034], [0.017, 0.056], [0.038, 0.075], [0.068, 0.085], [0.102, 0.087], [0.136, 0.081], [0.159, 0.064], [0.177, 0.037], [0.178, 0.020], [0.165, 0]], { x, z, seg: 32, rows: 24, sz: 0.845, radial: (a, v) => 1 + 0.022 * Math.cos(a * 5 + k) * (0.3 + Math.sin(v * Math.PI) ** 2) });
+    const body = lathe(red, [[0, 0.012], [0.004, 0.034], [0.017, 0.056], [0.038, 0.075], [0.068, 0.085], [0.102, 0.087], [0.136, 0.081], [0.159, 0.064], [0.177, 0.037], [0.178, 0.020], [0.165, 0]], { x, z, seg: 32, rows: 24, sz: 0.845, radial: (a, v) => 1 + 0.022 * Math.cos(a * 5 + k) * (0.3 + Math.sin(v * Math.PI) ** 2) });
+    for (let j = 0; j < 19; j++) {
+      const u = 0.055 + ((j * 0.618034 + k * 0.11) % 1) * 0.42, v = 0.31 + ((j * 0.414214) % 1) * 0.42;
+      const p = body.point(u, v), a = u * TAU;
+      disk(speckle, add(p, [Math.cos(a) * 0.0005, 0, Math.sin(a) * 0.0005]), [Math.cos(a), (v - 0.5) * 0.8, Math.sin(a)], 0.00085 + j % 3 * 0.00013, { seg: 5, aspect: 0.6 });
+    }
     // A real recessed stem well, curved woody stalk and pale cut end.
     lathe(darkRed, [[0.166, 0], [0.168, 0.010], [0.172, 0.017], [0.174, 0.014]], { x, z, seg: 16, rows: 5, sz: 0.9 });
     const stemPoints = [[x + 0.002, 0.165, z], [x + 0.004, 0.184, z - 0.001], [x + 0.010, 0.207, z - 0.003]];
@@ -125,7 +136,7 @@ function makeApples(m) {
 function makePumpkin(m) {
   const orange = m.source('orange'), groove = m.source('orange', { shade: 0.88 }), wood = m.source('wood', { texture: 1 }), grain = m.source('wood', { shade: 0.74, texture: 1 }), cut = m.source('wood', { shade: 1.10, texture: 1 });
   // Eight broad lobes, exactly as on the original, joined into a soft rind.
-  lathe(orange, [[0, 0.027], [0.006, 0.072], [0.022, 0.119], [0.055, 0.156], [0.105, 0.180], [0.160, 0.187], [0.215, 0.179], [0.260, 0.157], [0.298, 0.116], [0.319, 0.060], [0.306, 0.024], [0.296, 0]], { seg: 80, rows: 32, sz: 0.9705, radial: (a, v) => 0.958 + 0.065 * Math.cos(a * 8) * Math.sin(v * Math.PI) ** 0.45 });
+  lathe(orange, [[0, 0.027], [0.006, 0.072], [0.022, 0.119], [0.055, 0.156], [0.105, 0.180], [0.160, 0.187], [0.215, 0.179], [0.260, 0.157], [0.298, 0.116], [0.319, 0.060], [0.302, 0.024], [0.290, 0]], { seg: 80, rows: 32, sz: 0.9705, radial: (a, v) => 0.932 + 0.105 * Math.cos(a * 8) * Math.sin(v * Math.PI) ** 0.45 });
   // Subtle grooves converge into a scalloped collar around the original stem.
   ring(groove, 0, 0.306, 0, 0.028, 0.0021, { seg: 32, wobble: 0.0015 });
   const stem = [[0, 0.291, 0], [0.004, 0.318, -0.001], [0.013, 0.342, -0.001], [0.021, 0.364, -0.001]];

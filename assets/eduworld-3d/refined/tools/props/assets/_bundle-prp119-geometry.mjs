@@ -9,6 +9,19 @@ export function updateBounds(part) {
   part.box = { min: [0, 1, 2].map(k => Math.min(...part.positions.filter((_, i) => i % 3 === k))), max: [0, 1, 2].map(k => Math.max(...part.positions.filter((_, i) => i % 3 === k))) };
   return part;
 }
+export function disk(material, center, normal, radius, { seg = 6, aspect = 1 } = {}) {
+  const n = unit(normal), a = unit(cross(n, Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), b = cross(n, a);
+  const P = [...center], N = [...n], U = [0.5, 0.5], I = [];
+  for (let j = 0; j < seg; j++) {
+    const theta = j * TAU / seg;
+    P.push(...add(center, add(mul(a, radius * Math.cos(theta)), mul(b, radius * aspect * Math.sin(theta)))));
+    N.push(...n); U.push(0.5 + 0.5 * Math.cos(theta), 0.5 + 0.5 * Math.sin(theta));
+    I.push(0, j + 1, (j + 1) % seg + 1);
+  }
+  const part = updateBounds({ material, positions: P, normals: N, uvs: U, indices: I, decal: true });
+  allParts().push(part);
+  return part;
+}
 
 // Small indexed surfaces keep the organic props comfortably below 6,000 points.
 export function surface(material, nu, nv, point, { flip = false, uv = (u, v) => [u, 1 - v], decal: isDecal = false } = {}) {
