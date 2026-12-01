@@ -102,6 +102,11 @@ function pickupShelf({ w: W, d: D, h: H }, look) {
     print(8 + number - 1, x, edgeY, zFront - 0.0014, 0.051, 0.032);
     for (const side of [-1, 1]) smallBox(M.STEEL, x + side * (cellW / 2 - 0.012), surface + 0.028, -0.03, 0.008, 0.009, 0.014);
 
+    // Keep the wide variants airy like the originals: every cubby still has a number tag,
+    // while a curated handful carries the heavier takeaway display pieces.
+    const decorate = n === 3 ? (r * n + c) % 2 === 0 : n === 4 ? (r * n + c) % 4 === 0 : true;
+    if (!decorate) continue;
+
     const style = (r + c) % 4;
     if (style === 0) {
       bag(x - cellW * 0.09, surface + 0.001, 0.018, Math.min(0.145, cellW * 0.59), 0.198 + (c % 2) * 0.018, number);

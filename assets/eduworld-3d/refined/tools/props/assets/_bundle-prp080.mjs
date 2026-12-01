@@ -1,5 +1,5 @@
-import { cylinder, decal } from '../../kit.mjs';
-import { M, soft, finishes, print, screw, pull, routedDoor, cup, napkins } from './_bundle-prp080-detail.mjs';
+import { box, cylinder, decal } from '../../kit.mjs';
+import { M, soft, finishes, print, screw, pull, routedDoor, cup, napkins, saucer } from './_bundle-prp080-detail.mjs';
 
 // Each entry was independently sampled from that model's source GLB COLOR_0.
 // Main material factors in these originals are white; the actual palette is vertex data.
@@ -23,8 +23,9 @@ function cabinet(row, source, mobile) {
   // The original wood carcass and ivory shelf edges remain on those same surfaces.
   for (const s of [-1, 1]) soft(M.WOOD, s * (W / 2 - wall / 2), (bottom + top) / 2, cz, wall, top - bottom, depth, 0.007, { res: 0.45 });
   soft(M.WOOD, 0, (bottom + top) / 2, back + 0.021 * sz, W - 0.006, top - bottom, 0.042 * sz, 0.005, { res: 0.4 });
-  for (const y of [bottom + 0.0225, (bottom + top) / 2, top - 0.0225]) soft(M.IVORY, 0, y, cz, W - 0.006, 0.045, depth - 0.006, 0.005, { res: 0.65 });
-  for (let i = 1; i < source.doors; i++) soft(M.WOOD, -W / 2 + i * W / source.doors, (bottom + top) / 2, cz, wall, top - bottom, depth, 0.004);
+  // Hidden internal panels use the kit's compact box; all exposed edges stay rounded.
+  for (const y of [bottom + 0.0225, (bottom + top) / 2, top - 0.0225]) box(M.IVORY, 0, y, cz, W - 0.006, 0.045, depth - 0.006);
+  for (let i = 1; i < source.doors; i++) box(M.WOOD, -W / 2 + i * W / source.doors, (bottom + top) / 2, cz, wall, top - bottom, depth);
   const pitch = W / source.doors, gap = 0.025 * sx;
   for (let i = 0; i < source.doors; i++) {
     const x = -W / 2 + pitch * (i + 0.5), dh = top - bottom - 0.025;
@@ -45,6 +46,8 @@ function cabinet(row, source, mobile) {
   }
   for (const s of [-1, 1]) {
     const x = s * W / 2;
+    // Restore the original ivory shelf joint visible across each wooden end panel.
+    soft(M.IVORY, x, (bottom + top) / 2, cz, 0.003, 0.009, depth - 0.014, 0.0013);
     for (const y of [bottom + 0.085, top - 0.085]) screw(x + s * 0.001, y, back + 0.095, s > 0 ? '+x' : '-x');
   }
   return { W, bottom, top, back, front, doorFace, sz, sx };
@@ -87,8 +90,10 @@ function beverageStation(row, source) {
   // A service tray sits on the free front portion of the existing countertop.
   const trayX = -row.w * 0.31, trayZ = 0.12 * sz;
   soft(M.WOOD, trayX, 0.881, trayZ, 0.29, 0.022, 0.19 * sz, 0.011);
-  cup(trayX - 0.065, 0.892, trayZ, 0.034, 0.062);
-  cup(trayX + 0.065, 0.892, trayZ, 0.034, 0.062);
+  for (const s of [-1, 1]) {
+    saucer(trayX + s * 0.065, 0.892, trayZ);
+    cup(trayX + s * 0.065, 0.897, trayZ, 0.034, 0.062);
+  }
   // Small countertop sign on the right, well below the original hutch height.
   const signX = row.w * 0.31;
   soft(M.WOOD, signX, 0.88, 0.075, 0.24, 0.02, 0.085, 0.006);

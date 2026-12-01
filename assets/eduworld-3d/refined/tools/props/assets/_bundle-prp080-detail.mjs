@@ -57,8 +57,8 @@ export function screw(x, y, z, facing = '+z', radius = 0.005) {
 }
 export function pull(x, y, face, front, len = 0.15, width = 0.016) {
   const reach = front - face;
-  for (const dy of [-len / 2, len / 2]) soft(M.METAL, x, y + dy, face + reach * 0.42, width, 0.014, reach * 0.75, 0.004);
-  soft(M.METAL, x, y, front - 0.009, width, len + 0.014, 0.018, 0.007);
+  for (const dy of [-len / 2, len / 2]) cylinder(M.METAL, x, y + dy, face + reach * 0.43, width * 0.4, reach * 0.8, { axis: 'z', seg: 8, res: 5 });
+  cylinder(M.METAL, x, y, front - 0.008, 0.008, len + 0.014, { seg: 8, res: 5 });
 }
 export function routedDoor(x, y, face, w, h) {
   const ix = w / 2 - 0.034, iy = h / 2 - 0.038;
@@ -93,4 +93,8 @@ export function lathe(material, x, floor, z, profile, seg = 12) {
 export function napkins(x, floor, z, w = 0.15, d = 0.13) {
   soft(M.WOOD, x, floor + 0.008, z, w + 0.025, 0.016, d + 0.025, 0.005);
   for (let i = 0; i < 2; i++) soft(M.PAPER, x + i * 0.003, floor + 0.022 + i * 0.013, z - i * 0.004, w, 0.012, d, 0.003);
+  decal(M.IVORY, x + 0.003, floor + 0.0411, z - 0.004, 0.0018, d - 0.014, 'up');
+}
+export function saucer(x, floor, z) {
+  lathe(M.PAPER, x, floor, z, [[0,0.001],[0.045,0.001],[0.051,0.004],[0.05,0.008],[0.034,0.005],[0,0.005]], 12);
 }
