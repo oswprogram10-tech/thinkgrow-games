@@ -1,4 +1,4 @@
-import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 
 // Each pigment below is read from this bundle's source GLB COLOR_0 values.
@@ -35,27 +35,66 @@ const screw = (m, x, y, z, axis = 'z', radius = 0.009, len = 0.009) => {
   return box(m, x, y, z, ...dim);
 };
 
-function wheelSet(side, wz, Mx, wheelY = 0.2388573384845468) {
-  const x = side * 0.5906, radius = 0.10, width = 0.0788;
-  cylinder(Mx.rubber, x, wheelY, wz, radius, width, { axis: 'x', seg: 12, res: 0.08 });
+const WHEEL_Y = 0.2388573384845468;
+const WHEEL_RADIUS = 0.245;
+
+function wheelSet(side, wz, Mx, wheelY = WHEEL_Y) {
+  const x = side * 0.53, width = 0.13;
+  // The fourteen-sided source tyre has a flat contact patch at exactly y = 0.
+  const tyre = cylinder(Mx.chassis, x, wheelY, wz, WHEEL_RADIUS, width, { axis: 'x', seg: 14, res: 0.2 });
+  transform(tyre, { rotX: 90, about: [x, wheelY, wz] });
 
   // The outside wheel face has an ivory hub, a fine ring and five source-style spokes.
   const face = side, fx = x + face * (width / 2 + 0.004);
-  cylinder(Mx.steel, fx, wheelY, wz, 0.071, 0.008, { axis: 'x', seg: 12, res: 0.08 });
-  cylinder(Mx.ivory, fx + face * 0.006, wheelY, wz, 0.055, 0.008, { axis: 'x', seg: 12, res: 0.08 });
-  cylinder(Mx.steel, fx + face * 0.012, wheelY, wz, 0.017, 0.008, { axis: 'x', seg: 10, res: 0.08 });
+  cylinder(Mx.steel, fx, wheelY, wz, 0.166, 0.008, { axis: 'x', seg: 14, res: 0.2 });
+  cylinder(Mx.ivory, fx + face * 0.007, wheelY, wz, 0.147, 0.012, { axis: 'x', seg: 14, res: 0.2 });
+  cylinder(Mx.steel, fx + face * 0.020, wheelY, wz, 0.037, 0.012, { axis: 'x', seg: 10, res: 0.2 });
   for (let i = 0; i < 5; i++) {
     const a = i * 72;
-    const sp = bx(Mx.steel, fx + face * 0.013, wheelY, wz + 0.029, 0.006, 0.012, 0.051);
-    transform(sp, { rotX: a, about: [fx + face * 0.013, wheelY, wz] });
+    const sp = bx(Mx.steel, fx + face * 0.020, wheelY, wz + 0.082, 0.006, 0.025, 0.125);
+    transform(sp, { rotX: a, about: [fx + face * 0.020, wheelY, wz] });
   }
 
-  // Small inset tread blocks break up the plain tyre silhouette without enlarging the wheel envelope.
-  for (let i = 0; i < 2; i++) {
-    const a = (i * 180 * Math.PI) / 180;
-    const tread = bx(Mx.dark, x, wheelY + 0.096, wz, 0.068, 0.012, 0.024);
-    transform(tread, { rotX: (i * 180), about: [x, wheelY, wz] });
+}
+
+function archedLowerBody(W, D, wheelZ, Mx) {
+  const low = 0.3638573384845468, top = 0.60, radius = 0.262;
+  const start = -D / 2 + 0.0675, end = D / 2 - 0.067;
+  const angle = Math.asin((low - WHEEL_Y) / radius);
+  const profile = [[start, low]];
+  for (const wz of [-wheelZ, wheelZ]) {
+    for (let i = 0; i <= 8; i++) {
+      const a = Math.PI - angle - ((Math.PI - 2 * angle) * i) / 8;
+      profile.push([wz + Math.cos(a) * radius, WHEEL_Y + Math.sin(a) * radius]);
+    }
   }
+  profile.push([end, low]);
+
+  // A single painted lower shell with real openings through it, rather than a dark wheel-covering block.
+  const part = { material: Mx.body, positions: [], normals: [], uvs: [], indices: [] };
+  const quad = (points, normal) => {
+    const base = part.positions.length / 3;
+    for (const p of points) {
+      part.positions.push(...p); part.normals.push(...normal); part.uvs.push(p[2], p[1]);
+    }
+    part.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  const half = W / 2;
+  for (let i = 0; i < profile.length - 1; i++) {
+    const [z0, y0] = profile[i], [z1, y1] = profile[i + 1];
+    quad([[half, y0, z0], [half, top, z0], [half, top, z1], [half, y1, z1]], [1, 0, 0]);
+    quad([[-half, y1, z1], [-half, top, z1], [-half, top, z0], [-half, y0, z0]], [-1, 0, 0]);
+    const length = Math.hypot(z1 - z0, y1 - y0);
+    quad([[-half, y0, z0], [half, y0, z0], [half, y1, z1], [-half, y1, z1]], [0, -(z1 - z0) / length, (y1 - y0) / length]);
+  }
+  quad([[-half, low, start], [-half, top, start], [half, top, start], [half, low, start]], [0, 0, -1]);
+  quad([[half, low, end], [half, top, end], [-half, top, end], [-half, low, end]], [0, 0, 1]);
+  part.box = { min: [-half, low, start], max: [half, top, end] };
+  allParts().push(part);
+
+  // The thin inboard chassis and axles are clear of the wheel arches and well above the floor.
+  bx(Mx.chassis, 0, 0.365, 0, W - 0.48, 0.022, D - 0.20);
+  for (const wz of [-wheelZ, wheelZ]) bx(Mx.steel, 0, WHEEL_Y, wz, 1.06, 0.035, 0.035);
 }
 
 function sidePlate(sign, x, y, z, w, h, d, material, radius = 0.003) {
@@ -67,8 +106,8 @@ function addCab(W, D, Mx) {
   const glassZ = front + 0.14;
 
   // Low bonnet, roof and three slim cab pillars leave the windscreen genuinely open.
-  rb(Mx.body, 0, 0.78, front + 0.37, 1.17, 0.62, 0.77, 0.045, { res: 0.4 });
-  rb(Mx.body, 0, 1.55, -0.75, 1.15, 0.16, 0.57, 0.035, { res: 0.45 });
+  rb(Mx.body, 0, 0.78, front + 0.37, 1.17, 0.62, 0.77, 0.045, { res: 0.65 });
+  rb(Mx.body, 0, 1.55, -0.75, 1.15, 0.16, 0.57, 0.035, { res: 0.65 });
   for (const s of [-1, 1]) {
     rb(Mx.body, s * 0.555, 1.33, -1.02, 0.065, 0.52, 0.08, 0.018, { res: 0.4 });
     rb(Mx.body, s * 0.555, 1.31, -0.54, 0.065, 0.50, 0.08, 0.018, { res: 0.4 });
@@ -83,7 +122,7 @@ function addCab(W, D, Mx) {
     [Mx.body, glassZ - 0.024, 0.984, 0.625, 0.025, 0.027],
     [Mx.glass, glassZ - 0.043, 0.898, 0.535, 0.014, 0.022],
   ]) {
-    const p = rb(m, 0, 1.31, z, w, h, depth, r, { res: 0.45 });
+    const p = rb(m, 0, 1.31, z, w, h, depth, r, { res: 0.65 });
     transform(p, { rotX: angle, about: [0, 1.31, z] });
   }
 
@@ -161,8 +200,8 @@ function addCargoSides(W, D, top, start, end, version, camper, Mx, labelIndex) {
 
   for (const s of [-1, 1]) {
     // Ivory lower rub strip, formed cargo ribs, and a dark sill edge.
-    rb(Mx.ivory, s * outerX, 0.49, midZ, 0.015, 0.038, end - start - 0.10, 0.006, { res: 0.35 });
-    rb(Mx.steel, s * outerX, 0.445, midZ, 0.012, 0.018, end - start - 0.14, 0.004, { res: 0.3 });
+    rb(Mx.ivory, s * outerX, 0.56, midZ, 0.015, 0.038, end - start - 0.10, 0.006, { res: 0.35 });
+    rb(Mx.steel, s * outerX, 0.53, midZ, 0.012, 0.018, end - start - 0.14, 0.004, { res: 0.3 });
     const ribs = version === 3 ? [-0.27, 0.34, 0.94] : [-0.12, 0.77];
     for (const z of ribs) {
       if (z <= start + 0.08 || z >= end - 0.08) continue;
@@ -273,16 +312,15 @@ export default async function make(row) {
   const depth = end - start;
   const cargoZ = (end + start) / 2;
 
-  // One low, continuous underframe and a rounded painted cargo shell keep the source silhouette.
-  rb(Mx.chassis, 0, 0.14, 0, W - 0.06, 0.28, D - 0.12, 0.035, { res: 0.5 });
-  rb(Mx.body, 0, (cargoTop + 0.43) / 2, cargoZ, W, cargoTop - 0.43, depth, 0.045, { res: 0.62 });
+  const wheelZ = version === 1 ? 0.912 : version === 2 ? 0.9568 : 1.0016;
+  archedLowerBody(W, D, wheelZ, Mx);
+  rb(Mx.body, 0, (cargoTop + 0.53) / 2, cargoZ, W, cargoTop - 0.53, depth, 0.045, { res: 0.95 });
   rb(Mx.ivory, 0, cargoTop - 0.012, cargoZ, W - 0.055, 0.040, depth - 0.055, 0.018, { res: 0.55 });
 
   addCab(W, D, Mx);
   addCargoSides(W, D, cargoTop, start, end, version, isCamper, Mx, Mx.label);
   addEnds(W, D, cargoTop, start, end, Mx);
 
-  const wheelZ = version === 1 ? 0.912 : version === 2 ? 0.9568 : 1.0016;
   for (const s of [-1, 1]) for (const z of [-wheelZ, wheelZ]) wheelSet(s, z, Mx);
 
   if (isCamper) addCampRoofRack(W, cargoTop, H, version, Mx);

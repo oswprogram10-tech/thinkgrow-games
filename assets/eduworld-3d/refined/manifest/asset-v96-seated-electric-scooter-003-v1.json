@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-seated-electric-scooter-003-v1": {
+  "file": "ew3d-v96-seated-electric-scooter-003-v1.glb",
+  "refines": "dec43c70cdb9dde4c81b60270eec29263b342384ead28a43ddfeae6f8852e585",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/008-seated-electric-scooter/ew3d-v96-seated-electric-scooter-003-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-fourwheel-mobility-scooter-001-v1": {
+  "file": "ew3d-v96-fourwheel-mobility-scooter-001-v1.glb",
+  "refines": "00f4f1ad24fa5491ccbd2699486ad12744c3531c0d5eed2fce363aa1719ca951",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/087-fourwheel-mobility-scooter/ew3d-v96-fourwheel-mobility-scooter-001-v1.glb"
+ }
+}

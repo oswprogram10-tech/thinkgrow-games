@@ -1,5 +1,5 @@
-// prp181: compact parcel and food-service vans.  The source vans keep the cab at -z,
-// tail doors at +z, and the food-service hatch on the original -x side.
+// prp181: compact parcel and food-service vans. The cab is at -z, tail doors at +z,
+// and the food-service serving hatch stays on the source's +x side.
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, paintTexture, metalTexture, woodTexture, drawing } from '../../style.mjs';
 
@@ -116,35 +116,41 @@ function roofRack(row, cfg, top) {
 }
 
 function cabAndCargo(row, cfg) {
-  const { x, bodyW, D, front, cabBack, cargoStart, cargoEnd, bodyBottom, bodyTop } = cfg;
+  const { x, bodyW, D, front, cabBack, cargoStart, cargoEnd, bodyBottom, bodyTop, cabTop } = cfg;
   const cargoDepth = cargoEnd - cargoStart;
   const cabDepth = cabBack - front;
-  // Low underbody and the continuous pastel parcel body retain the original one-piece van mass.
-  rb(M.rubber, x, .105, 0, bodyW + .10, .16, D - .42, .026, { seg: 1, res: .30 });
-  rb(M.frame, x, .29, 0, bodyW + .11, .075, D - .35, .018, { res: .24 });
+  // Narrow chassis rails sit between the axles, leaving the tyres and clearance exposed.
+  rb(M.rubber, x, .105, 0, bodyW * .62, .11, D - .42, .018, { seg: 1, res: .30 });
+  rb(M.frame, x, .245, 0, bodyW * .78, .07, D - .35, .014, { res: .24 });
+  // The -z driver cab is a separate, lower volume; the cargo box begins behind its roof step.
   rb(M.body, x, (bodyBottom + bodyTop) / 2, (cargoStart + cargoEnd) / 2, bodyW, bodyTop - bodyBottom, cargoDepth, .045, { seg: 1, res: .26, uv: .9 });
-  rb(M.body, x, (bodyBottom + bodyTop) / 2, (front + cabBack) / 2, bodyW, bodyTop - bodyBottom, cabDepth, .055, { seg: 1, res: .25, uv: .9 });
-  // Slightly raised roof cap, cream on 001/002 and source-paint on the multi-tier 003.
+  rb(M.body, x, (bodyBottom + cabTop) / 2, (front + cabBack) / 2, bodyW, cabTop - bodyBottom, cabDepth, .055, { seg: 1, res: .25, uv: .9 });
   const roofMat = cfg.variant === '003' ? M.body : M.cream;
-  rb(roofMat, x, bodyTop + .027, (front + cargoEnd) / 2, bodyW + .045, .055, cargoEnd - front + .04, .018, { seg: 1, res: .24 });
+  rb(roofMat, x, bodyTop + .027, (cargoStart + cargoEnd) / 2, bodyW + .045, .055, cargoDepth + .04, .018, { seg: 1, res: .24 });
+  rb(M.body, x, cabTop + .025, (front + cabBack) / 2 + .02, bodyW + .035, .05, cabDepth - .02, .018, { seg: 1, res: .20 });
 
-  // Driver end at -z: windshield, mirror stalks, grille, lamps and bumper remain on this end.
-  const windshieldZ = front - .014;
-  rb(M.frame, x, 1.27, windshieldZ, bodyW * .73, .56, .035, .025, { res: .16 });
-  const glass = rb(M.glass, x, 1.27, windshieldZ - .022, bodyW * .64, .45, .016, .012, { res: .14 });
-  transform(glass, { rotX: -7, about: [x, 1.27, windshieldZ] });
+  // Driver end at -z: broad raked windshield, mirrors, grille and headlamps stay on this end.
+  const windshieldY = (cabTop + bodyBottom) / 2 + .055, windshieldZ = front - .014;
+  const windFrame = rb(M.frame, x, windshieldY, windshieldZ, bodyW * .76, cabTop - bodyBottom - .10, .04, .025, { res: .13 });
+  transform(windFrame, { rotX: 9, about: [x, windshieldY, windshieldZ] });
+  const glass = rb(M.glass, x, windshieldY, windshieldZ - .024, bodyW * .66, cabTop - bodyBottom - .19, .018, .012, { res: .12 });
+  transform(glass, { rotX: 9, about: [x, windshieldY, windshieldZ] });
   rb(M.rubber, x, .52, front - .065, bodyW * .82, .23, .045, .018, { res: .12 });
   rb(M.frame, x, .60, front - .095, bodyW * .46, .10, .018, .006, { res: .08 });
   for (let i = 0; i < 4; i++) rb(M.frame, x, .55 + i * .035, front - .108, bodyW * .34, .012, .012, .003, { res: .05 });
-  for (const sx of [-1, 1]) {
-    rb(M.amber, x + sx * bodyW * .34, .61, front - .11, .16, .10, .034, .018, { res: .08 });
-    rb(M.cream, x + sx * bodyW * .34, .40, front - .112, .15, .045, .03, .010, { res: .06 });
-    link(M.frame, [x + sx * bodyW * .45, 1.28, front - .10], [x + sx * bodyW * .57, 1.42, front - .23], .012, 7);
-    rb(M.frame, x + sx * bodyW * .60, 1.44, front - .24, .055, .16, .105, .014, { res: .08 });
-    rb(M.glass, x + sx * bodyW * .63, 1.44, front - .30, .008, .10, .062, .006, { res: .05 });
+  for (const side of [-1, 1]) {
+    rb(M.amber, x + side * bodyW * .34, .61, front - .11, .16, .10, .034, .018, { res: .08 });
+    rb(M.cream, x + side * bodyW * .34, .40, front - .112, .15, .045, .03, .010, { res: .06 });
+    link(M.frame, [x + side * bodyW * .45, cabTop - .04, front - .10], [x + side * bodyW * .57, cabTop + .08, front - .23], .012, 7);
+    rb(M.frame, x + side * bodyW * .60, cabTop + .09, front - .24, .055, .16, .105, .014, { res: .08 });
+    rb(M.glass, x + side * bodyW * .63, cabTop + .09, front - .30, .008, .10, .062, .006, { res: .05 });
+    // Small opaque blue side window and rubber surround establish the distinct cab side glazing.
+    const sx = x + side * (bodyW / 2 + .013), windowZ = front + cabDepth * .58;
+    rb(M.frame, sx, windshieldY, windowZ, .025, .34, .39, .012, { res: .09 });
+    rb(M.glass, sx + side * .016, windshieldY, windowZ, .012, .29, .34, .009, { res: .08 });
   }
 
-  // Side doors, handles and repeated panel seams on both sides.
+  // Side cargo seams and sliding-door handles on both sides.
   for (const side of [-1, 1]) {
     const sx = x + side * (bodyW / 2 + .012);
     rb(M.frame, sx, 1.02, cabBack - .30, .018, .68, .018, .005, { res: .10 });
@@ -154,34 +160,32 @@ function cabAndCargo(row, cfg) {
     }
   }
 
-  // Rear cargo doors at +z: vertical divisions, locking bars, hinges, label and tail hardware.
+  // Rear cargo doors at +z: vertical splits, locking bars, hinges, Korean label and tail hardware.
   const rear = cargoEnd + .012;
   rb(M.frame, x, 1.02, rear, bodyW * .94, 1.04, .026, .02, { res: .25 });
   rb(M.body, x - bodyW * .235, 1.02, rear + .016, bodyW * .46, .94, .02, .014, { res: .18 });
   rb(M.body, x + bodyW * .235, 1.02, rear + .016, bodyW * .46, .94, .02, .014, { res: .18 });
-  for (const sx of [-1, 1]) {
-    rb(M.frame, x + sx * bodyW * .33, 1.02, rear + .032, .022, .88, .025, .008, { res: .12 });
-    for (const y of [.64, 1.02, 1.40]) bolt(M.frame, x + sx * bodyW * .33, y, rear + .052, '+z', .034);
-    for (const y of [.70, 1.36]) rb(M.frame, x + sx * bodyW * .49, y, rear + .032, .032, .12, .018, .006, { res: .07 });
+  for (const side of [-1, 1]) {
+    rb(M.frame, x + side * bodyW * .33, 1.02, rear + .032, .022, .88, .025, .008, { res: .12 });
+    for (const y of [.64, 1.02, 1.40]) bolt(M.frame, x + side * bodyW * .33, y, rear + .052, '+z', .034);
+    for (const y of [.70, 1.36]) rb(M.frame, x + side * bodyW * .49, y, rear + .032, .032, .12, .018, .006, { res: .07 });
   }
   stamp(cfg.food ? 2 : 0, x, 1.50, rear + .050, .31, .14, '+z');
   rb(M.frame, x, .33, rear + .10, bodyW + .12, .095, .12, .018, { res: .12 });
-  for (const sx of [-1, 1]) {
-    rb(M.red, x + sx * bodyW * .37, .42, rear + .16, .15, .09, .026, .018, { res: .08 });
-    rb(M.amber, x + sx * bodyW * .18, .42, rear + .16, .10, .055, .026, .012, { res: .06 });
+  for (const side of [-1, 1]) {
+    rb(M.red, x + side * bodyW * .37, .42, rear + .16, .15, .09, .026, .018, { res: .08 });
+    rb(M.amber, x + side * bodyW * .18, .42, rear + .16, .10, .055, .026, .012, { res: .06 });
   }
 
-  // Original axle placement and visible clearance: tyres sit on the floor, never inside the body.
+  // Original axle placement and visible clearance: tyre bottoms touch y=0.
   const frontAxle = front + .55, rearAxle = cargoEnd - .42;
   for (const side of [-1, 1]) {
     wheel(x + side * (bodyW / 2 + .035), .18, frontAxle, side, .18);
     wheel(x + side * (bodyW / 2 + .035), .18, rearAxle, side, .18);
-    for (const z of [frontAxle, rearAxle]) rb(M.body, x + side * (bodyW / 2 + .078), .35, z, .035, .18, .40, .015, { res: .10 });
   }
 
   roofRack(row, cfg, bodyTop);
-  // Two tiny roof fasteners and a source-coloured inspection plate make the roof read as used equipment.
-  for (const sx of [-1, 1]) bolt(M.frame, x + sx * bodyW * .30, bodyTop + .065, cargoEnd - .16, 'up', .028);
+  for (const side of [-1, 1]) bolt(M.frame, x + side * bodyW * .30, bodyTop + .065, cargoEnd - .16, 'up', .028);
 }
 
 function parcelDetails(row, cfg) {

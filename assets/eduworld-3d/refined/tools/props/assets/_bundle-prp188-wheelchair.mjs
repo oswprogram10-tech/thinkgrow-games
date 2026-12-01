@@ -32,6 +32,7 @@ export function wheelchair(row, look) {
     link(M.FRAME, [s * 0.22, yc + 0.29, z0 - 0.18], [s * 0.22, yc + 0.51, z0 - 0.18], 0.034);
     rb(M.FRAME, s * 0.22, yc + 0.51, z0 - 0.035, 0.046, 0.046, 0.37, 0.016);
     cy(M.RIM, s * 0.246, yc + 0.33, z0 - 0.18, 0.009, 0.006, 'x', 6);
+    cy(M.RIM, s * 0.22, yc + 0.534, z0 + 0.10, 0.006, 0.003, 'y', 6);
     // Original two separate footplates and their diagonal mounting tubes.
     link(M.FRAME, [s * 0.20, yc + 0.28, z0 - 0.20], [s * 0.20, yc + 0.04, z0 - 0.40], 0.036);
     rb(M.FRAME, s * 0.15, yc + 0.04, z0 - 0.42, 0.24, 0.035, 0.22, 0.010);
@@ -43,10 +44,13 @@ export function wheelchair(row, look) {
     cy(M.RIM, s * 0.247, yc + 0.20, z0 + 0.21, 0.006, 0.003, 'x', 6);
   }
   sticker(5, 0.242, yc + 0.225, z0 - 0.04, 0.125, 0.047, '+x');
+  const number = look.basket ? 14 : look.headrest ? 13 : 12;
+  sticker(number, 0.241, yc + 0.19, z0 - 0.18, 0.052, 0.038, '+x');
   // Original left-side controller, with a recessed panel, charge meter and stick.
   link(M.FRAME, [-0.24, yc + 0.50, z0 - 0.07], [-0.34, yc + 0.50, z0 - 0.12], 0.036);
   rb(M.FRAME, -0.34, yc + 0.54, z0 - 0.12, 0.10, 0.04, 0.14, 0.010);
   sticker(4, -0.34, yc + 0.561, z0 - 0.135, 0.082, 0.102, 'up');
+  rb(M.DARK, -0.34, yc + 0.565, z0 - 0.089, 0.026, 0.008, 0.026, 0.003);
   cy(M.DARK, -0.34, yc + 0.574, z0 - 0.089, 0.010, 0.025, 'y', 8);
   rb(M.DARK, -0.34, yc + 0.592, z0 - 0.089, 0.028, 0.022, 0.028, 0.009);
   // Ivory transverse braces stay ivory, inside the coloured back as originally.

@@ -108,6 +108,9 @@ function compactAndFit(row) {
   const scale = [row.w, row.h, row.d].map((n, k) => n / (hi[k] - lo[k]));
   const origin = [(hi[0] + lo[0]) / 2, lo[1], (hi[2] + lo[2]) / 2];
   for (const p of parts) {
+    if (p.decal) for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+      if (p.positions[i + k] < lo[k] - 1e-6 || p.positions[i + k] > hi[k] + 1e-6) throw Error(`${row.short}: label exceeds catalog bounds`);
+    }
     const pos = [], norm = [], uv = [], map = new Map(), remap = [];
     for (let i = 0; i < p.positions.length / 3; i++) {
       const at = [0, 1, 2].map(k => (p.positions[i * 3 + k] - origin[k]) * scale[k]);
@@ -138,7 +141,10 @@ function compactAndFit(row) {
 export default async function make(row) {
   const look = ORIGINAL[row.short];
   if (!look) throw Error('Unknown prp188 model: ' + row.short);
-  const tint = (rgb, strength = 1) => [...rgb.map((v, k) => v * strength * 255 / PALETTE.white[k]), 1];
+  // The game decodes base-colour maps as sRGB, while the original COLOR_0
+  // values and glTF factors are linear. Compensate each channel in linear space.
+  const linear = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  const tint = (rgb, strength = 1) => [...rgb.map((v, k) => v * strength / linear(PALETTE.white[k] / 255)), 1];
   const materials = [
     { name: 'Original variant body colour', texture: 0, color: tint(look.colour) },
     { name: 'Original variant upholstery colour', texture: 2, color: tint(look.colour) },

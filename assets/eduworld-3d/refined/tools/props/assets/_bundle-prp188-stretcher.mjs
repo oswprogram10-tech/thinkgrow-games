@@ -9,6 +9,7 @@ export function stretcher(row, look) {
   rb(M.HEM, 0, top + 0.0004, -0.24, 0.58, 0.0012, 0.0025, 0.0004);
   rb(M.CLOTH, 0, top + 0.04, 0.59, 0.46, 0.08, 0.30, 0.031, { seg: 2 });
   piping(M.SEAM, 0, top + 0.027, 0.59, 0.444, 0.283, 0.0035);
+  rb(M.FRAME, 0.231, top + 0.030, 0.62, 0.004, 0.012, 0.022, 0.0015);
   // A tiny stitched linen tag, kept off the coloured pillow face.
   sticker(7, 0.24, top + 0.0008, -0.70, 0.10, 0.049, 'up');
 
@@ -37,6 +38,8 @@ export function stretcher(row, look) {
     }
     rb(M.FRAME, s * 0.344, 0.629, -0.48, 0.015, 0.025, 0.092, 0.004);
     sticker(1, s * 0.352, 0.628, -0.44, 0.14, 0.043, s > 0 ? '+x' : '-x');
+    sticker(12 + look.railPosts - 4, s * 0.346, 0.604, 0.34, 0.049, 0.039, s > 0 ? '+x' : '-x');
+    for (const z of [-0.75, 0.75]) cy(M.RIM, s * 0.347, 0.605, z, 0.005, 0.005, 'x', 6);
     // End grip inserts sit within the original deck footprint.
     for (const z of [-0.845, 0.845]) rb(M.DARK, s * 0.256, 0.623, z, 0.11, 0.023, 0.04, 0.01);
     for (const z of [-0.892, 0.892]) rb(M.DARK, s * 0.302, frameY - 0.004, z, 0.066, 0.040, 0.024, 0.010);
