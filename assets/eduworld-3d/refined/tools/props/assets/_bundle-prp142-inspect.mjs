@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const ROOT = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const OUTPUT = '/home/user/thinkgrow-games/assets/eduworld-3d/refined';
@@ -23,6 +25,7 @@ const f = n => Math.round(n * 100000) / 100000;
 const mode = process.argv[2] || 'original';
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const rows = fs.readFileSync(`${ROOT}/oc/runs/prp142/list.tsv`, 'utf8').trim().split('\n').map(l => l.split('\t'));
+  let sharedTextures;
   for (const [id, short, library, name, w, d, h] of rows) {
     if (mode === 'shape' && !short.includes('-001-')) continue;
     const g = glb(mode === 'verify' ? path.join(OUTPUT, path.basename(library)) : `${ROOT}/refine/orig-bld/${short}.glb`);
@@ -36,8 +39,24 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
       const target = [w, d, h].map(Number);
       const points = primitives.reduce((n, p) => n + j.accessors[p.attributes.POSITION].count, 0);
       const textures = (j.textures || []).length;
-      const valid = points <= 6000 && g.bytes <= 300000 && textures <= 6 && actual.every((v, i) => Math.abs(v - target[i]) < 0.00001) && Math.abs(min[1]) < 0.00001 && Math.abs(min[0] + max[0]) < 0.00001 && Math.abs(min[2] + max[2]) < 0.00001;
-      console.log(JSON.stringify({ short, KB: f(g.bytes / 1024), bytes: g.bytes, points, textures, size: actual.map(f), catalog: target, min: min.map(f), max: max.map(f), valid }));
+      const textureInfo = await Promise.all((j.images || []).map(async image => {
+        const view = j.bufferViews[image.bufferView], bytes = g.bin.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+        const metadata = await sharp(bytes).metadata();
+        return { width: metadata.width, height: metadata.height, hash: createHash('sha256').update(bytes).digest('hex') };
+      }));
+      const hashes = textureInfo.map(t => t.hash).join(',');
+      sharedTextures ??= hashes;
+      const geometryValid = primitives.every(p => {
+        const count = j.accessors[p.attributes.POSITION].count;
+        return accessor(g, p.indices).flat().every(i => i >= 0 && i < count) && accessor(g, p.attributes.NORMAL).flat().every(Number.isFinite);
+      });
+      const original = glb(`${ROOT}/refine/orig-bld/${short}.glb`);
+      const op = original.json.meshes[0].primitives[0], oc = accessor(original, op.attributes.COLOR_0).find(v => v[0] > 0.4);
+      const rc = j.materials[0].pbrMetallicRoughness.baseColorFactor;
+      const ratios = oc.slice(0, 3).map((v, k) => rc[k] / v);
+      const bodyHueMatches = Math.max(...ratios) - Math.min(...ratios) < 0.0001;
+      const valid = geometryValid && bodyHueMatches && hashes === sharedTextures && textureInfo.every(t => t.width <= 512 && t.height <= 512) && points <= 6000 && g.bytes <= 300000 && textures <= 6 && actual.every((v, i) => Math.abs(v - target[i]) < 0.00001) && Math.abs(min[1]) < 0.00001 && Math.abs(min[0] + max[0]) < 0.00001 && Math.abs(min[2] + max[2]) < 0.00001;
+      console.log(JSON.stringify({ short, KB: f(g.bytes / 1024), bytes: g.bytes, points, textures, textureSizes: textureInfo.map(t => `${t.width}x${t.height}`), sharedTextures: hashes === sharedTextures, bodyHueMatches, geometryValid, size: actual.map(f), catalog: target, min: min.map(f), max: max.map(f), valid }));
       if (!valid) process.exitCode = 1;
     } else if (mode === 'shape') {
       console.log(short);

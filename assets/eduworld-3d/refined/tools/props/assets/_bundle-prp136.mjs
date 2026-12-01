@@ -29,6 +29,15 @@ async function labelAtlas() {
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256"><rect width="512" height="256" fill="${hex(PALETTE.ivory)}"/>`;
   labels.forEach((lines, i) => {
     const x = i % 4 * 128, y = Math.floor(i / 4) * 64;
+    if (i === 5) {
+      svg += `<g transform="translate(${x} ${y})"><rect x="5" y="3" width="118" height="58" rx="3" fill="${hex(PALETTE.ivory)}"/>`;
+      [74, 72, 70].forEach((n, k) => {
+        const yy = 17 + k * 17;
+        svg += `<text transform="translate(17 ${yy}) scale(2.4 1)" font-family="sans-serif" font-size="10" fill="${hex(PALETTE.charcoal)}">${n}</text><path d="M80 ${yy - 4}H115M99 ${yy + 3}H115" stroke="${hex(PALETTE.charcoal)}" stroke-width="2"/>`;
+      });
+      svg += '</g>';
+      return;
+    }
     svg += `<g transform="translate(${x} ${y})"><rect x="5" y="4" width="118" height="56" rx="5" fill="${hex(PALETTE.ivory)}" stroke="${hex(PALETTE.sand)}" stroke-width="2"/><path d="M17 52H110" stroke="${hex(PALETTE.sand)}" stroke-width="1"/><text x="64" y="26" font-family="Noto Sans CJK KR,WenQuanYi Zen Hei,sans-serif" text-anchor="middle" font-size="17" font-weight="600" fill="${hex(PALETTE.navy)}">${lines[0]}</text><text x="64" y="43" font-family="Noto Sans CJK KR,WenQuanYi Zen Hei,sans-serif" text-anchor="middle" font-size="11" fill="${hex(PALETTE.charcoal)}">${lines[1]}</text></g>`;
   });
   return drawing(svg + '</svg>', 512, 256);
@@ -49,7 +58,7 @@ function rb(mat, x, y, z, w, h, d, r = .004, opts = cheap) {
 
 function screw(x, y, z, facing = '+z', r = .006) {
   const axis = facing.includes('x') ? 'x' : 'z';
-  cylinder(M.steel, x, y, z, r, .0025, { axis, seg: 8, res: 2 });
+  cylinder(M.steel, x, y, z, r, .0025, { axis, seg: 6, res: 2 });
   if (axis === 'z') box(M.ink, x, y, z + (facing === '-z' ? -.0014 : .0014), r * 1.25, .0015, .0005);
   else box(M.ink, x + (facing === '-x' ? -.0014 : .0014), y, z, .0005, .0015, r * 1.25);
 }
@@ -93,9 +102,37 @@ function insetSurface(part, W, D, H, holes) {
 }
 
 function pencil(x, y, z, length, radius = .003) {
-  cylinder(M.accent, x, y, z, radius, length - .012, { axis: 'x', seg: 6, res: 2 });
+  cylinder(M.wood, x, y, z, radius, length - .012, { axis: 'x', seg: 6, res: 2 });
   cylinder(M.wood, x - length / 2 + .004, y, z, radius * .8, .012, { axis: 'x', seg: 6, res: 2 });
   cylinder(M.ink, x - length / 2 - .003, y, z, radius * .3, .003, { axis: 'x', seg: 6, res: 2 });
+}
+
+function tambourSlat(cx, cy, cz, w, h, d) {
+  // A closed extrusion with twelve points around its softly rounded profile.
+  // Unlike six separately gridded faces, the shared side vertices stay cheap.
+  const r = Math.min(.0025, h / 3, d / 3), ring = [];
+  for (let c = 0; c < 4; c++) for (let step = 0; step <= 2; step++) {
+    const a = (c * 90 + step * 45) * Math.PI / 180;
+    const sy = c === 0 || c === 3 ? 1 : -1, sz = c < 2 ? 1 : -1;
+    ring.push({ y: sy * (h / 2 - r) + Math.cos(a) * r, z: sz * (d / 2 - r) + Math.sin(a) * r, ny: Math.cos(a), nz: Math.sin(a) });
+  }
+  const p = { material: M.wood, positions: [], normals: [], uvs: [], indices: [], box: { min: [cx - w / 2, cy - h / 2, cz - d / 2], max: [cx + w / 2, cy + h / 2, cz + d / 2] } };
+  const n = ring.length;
+  for (const s of [-1, 1]) for (const v of ring) {
+    p.positions.push(cx + s * w / 2, cy + v.y, cz + v.z);
+    p.normals.push(0, v.ny, v.nz); p.uvs.push((cx + s * w / 2) / .8, (cy + v.y) / .8);
+  }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; p.indices.push(i, n + j, n + i, i, j, n + j); }
+  for (const s of [-1, 1]) {
+    const start = p.positions.length / 3;
+    p.positions.push(cx + s * w / 2, cy, cz); p.normals.push(s, 0, 0); p.uvs.push(cz / .8, cy / .8);
+    for (const v of ring) { p.positions.push(cx + s * w / 2, cy + v.y, cz + v.z); p.normals.push(s, 0, 0); p.uvs.push((cz + v.z) / .8, (cy + v.y) / .8); }
+    for (let i = 0; i < n; i++) {
+      const a = start + 1 + i, b = start + 1 + (i + 1) % n;
+      p.indices.push(...(s > 0 ? [start, a, b] : [start, b, a]));
+    }
+  }
+  allParts().push(p);
 }
 
 function adjustable(row, look) {
@@ -123,7 +160,8 @@ function adjustable(row, look) {
     }
     // Graduations and adjustment pin face the sitter.
     label(5, x, .652, .0275 * sz + .0015, .036 * sx, .063);
-    screw(x, .566, .04 * sz + .002, '+z', .008);
+    cylinder(M.inner, x, .566, .04 * sz + .006, .012, .010, { axis: 'z', seg: 8, res: 2 });
+    screw(x, .566, .04 * sz + .012, '+z', .008);
     for (let i = 0; i < 3; i++) box(M.ink, x + .018 * sx, .49 + i * .024, .04 * sz + .0004, .007, .002, .0008);
   }
   rb(M.frame, 0, .659, -.105 * sz, 2 * lx, .035, .045, .005);
@@ -139,7 +177,7 @@ function adjustable(row, look) {
     const x = first - keyStep * i;
     rb(M.accent, x, .653, z + .004, .04 * sx, .025, .025 * sz, .004);
     box(M.ink, x, .655, z + .018 * sz, .009, .0017, .0008);
-    box(M.ink, x, .655, z + .018 * sz, .0017, .009, .0008);
+    if (i !== 1) box(M.ink, x, .655, z + .018 * sz, .0017, .009, .0008);
   }
   label(1, first - controlW / 2, H - .028, D / 2 - .0001, .112, .025);
   label(0, -W * .31, H - .028, D / 2 - .0001, .125, .025);
@@ -186,13 +224,15 @@ function rolltop(row, look) {
   // Real individual slats with fine seams, rather than a flat printed cover.
   for (let i = 0; i < slats; i++) {
     const pitch = (high - low) / slats;
-    rb(M.wood, 0, low + pitch * (i + .5), faceZ, shutterW, pitch - .0018, .025 * sz, .003, cheap);
+    tambourSlat(0, low + pitch * (i + .5), faceZ, shutterW, pitch - .0018, .025 * sz);
   }
   for (const sign of [-1, 1]) {
-    rb(M.wood, sign * (shutterW / 2 + .006), (low + high) / 2, faceZ - .003, .011, high - low + .012, .028, .003);
+    rb(M.wood, sign * (shutterW / 2 + .006), .952, faceZ - .003, .011, .326, .028, .003);
     // Small brass guide retainers, each with a real slotted fastener.
     rb(M.steel, sign * (W / 2 - .022), .801, front + .002, .018, .027, .004, .002);
     screw(sign * (W / 2 - .022), .801, front + .005, '+z', .0035);
+    box(M.steel, sign * (W / 2 - .022), 1.098, front + .002, .016, .022, .004);
+    screw(sign * (W / 2 - .022), 1.098, front + .005, '+z', .0035);
   }
   // A compact bridge handle and centre key escutcheon sit on the lower slat.
   const hz = faceZ + .025 * sz;
@@ -214,6 +254,16 @@ function rolltop(row, look) {
     box(M.paper, bx, .789 + i * .014, front - .016, W * .19 - .015, .007, .002);
   }
   label(8, -W * .25, .809, front - .075, W * .165, .093, 'up');
+  if (look.base === 'legs') {
+    // Tall slim volumes stand on the existing bottom shelf, peeking above the
+    // partially closed shutter without changing its original opening height.
+    for (let i = 0; i < 3; i++) {
+      const x = -.38 + i * .035, bh = .255 + (i % 2) * .025;
+      box(i % 2 ? M.frame : M.ivory, x, .785 + bh / 2, front - .075, .029, bh, .105);
+      box(M.paper, x, .785 + bh - .004, front - .076, .024, .004, .095);
+      label(i % 2 ? 7 : 9, x, 1.015, front - .0218, .023, .045);
+    }
+  }
   // A notebook and a sharpened pencil on the writing surface, well inside the
   // catalogue envelope (the original hutch sets the overall 1.16 m height).
   const nx = W * .24, nz = .14 * sz;
@@ -225,10 +275,10 @@ function rolltop(row, look) {
   // Back panel rebate and inset corner fasteners make the reverse finished too.
   for (const sign of [-1, 1]) {
     rb(M.wood, sign * (W / 2 - .045), .95, back + .0015, .008, .315, .003, .001);
-    screw(sign * (W / 2 - .065), 1.089, back + .0016, '-z', .004);
+    screw(sign * (W / 2 - .065), 1.089, back + .0017, '-z', .004);
   }
   rb(M.wood, 0, .793, back + .0015, W - .09, .007, .003, .001);
-  label(12, 0, .805, back + .001, .09, .026, '-z');
+  label(12, 0, .946, back + .001, .14, .042, '-z');
 }
 
 export default async function make(row) {
