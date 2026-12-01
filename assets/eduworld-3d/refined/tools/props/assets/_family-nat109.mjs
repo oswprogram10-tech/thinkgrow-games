@@ -151,7 +151,7 @@ const SPECIES = {
   lambertiana: {
     green: [0.27, 0.53, 0.34], bark: [0.84, 0.86, 0.8, 1], needle: 0.035, fascicle: 5, lean: -0.13,
     levels: [0.33, 0.47, 0.61, 0.74, 0.85, 0.93], reach: [1, 0.92, 0.8, 0.66, 0.47, 0.26],
-    counts: [4, 4, 4, 3, 3, 2], grown: [5, 5, 4, 4, 4, 3], thickness: 0.95, cone: 0.083,
+    counts: [4, 4, 4, 3, 3, 2], grown: [5, 5, 4, 4, 4, 3], thickness: 0.95, cone: 0.106,
   },
 };
 
@@ -172,7 +172,7 @@ function textures() {
     texture(128, (u, v) => {
       const row = Math.floor(v * 11), fu = ((u * 7 + (row % 2) * 0.5) % 1) - 0.5, fv = (v * 11) % 1;
       const line = Math.abs(fv - (0.72 - Math.abs(fu) * 0.9)) < 0.065;
-      return mul(mix(WOODS.walnut.base, WOODS.oak.base, 0.4), line ? 0.67 : 0.92 + fv * 0.16);
+      return mul(mix(WOODS.walnut.base, WOODS.oak.base, 0.65), line ? 0.7 : 0.92 + fv * 0.16);
     }),
   ]);
   return sharedTextures;
@@ -230,13 +230,13 @@ export default async function make(row) {
     const twist = phase + tier * (species === 'radiata' ? 1.37 : 1.93) + (rng() - 0.5) * 0.4;
     for (let b = 0; b < n; b++) {
       const a = twist + b / n * TAU + (rng() - 0.5) * 0.26;
-      const envelope = look.reach[tier] * (0.88 + rng() * 0.17);
+      const envelope = look.reach[tier] * (0.88 + rng() * 0.17) * (expanded ? 1 + Math.cos(a - phase) * 0.1 : 1);
       const y = look.levels[tier] + (rng() - 0.5) * (expanded ? 0.04 : 0.026);
       const radial = [Math.cos(a) * W * 0.38 * envelope, 0, Math.sin(a) * D * 0.38 * envelope];
       const at = add(stem(y), radial);
       at[1] += H * (species === 'lambertiana' ? -0.014 : 0.014);
       const middle = add(stem(y - 0.015), mul(radial, 0.52));
-      middle[1] += H * (species === 'contorta' ? 0.016 : -0.012);
+      middle[1] += H * (species === 'contorta' ? 0.016 : species === 'lambertiana' ? -0.034 : species === 'ponderosa' ? -0.018 : -0.009);
       limb(BARK, [stem(y - 0.035), middle, at], [0.0075, 0.0045, 0.0016].map(v => v * H * (1.1 - tier * 0.1)), 6, 0.7);
       const size = [W * (0.058 + 0.095 * envelope), H * (0.029 + 0.026 * envelope), D * (0.05 + 0.074 * envelope)];
       if (species === 'contorta') { size[0] *= 0.85; size[1] *= 1.12; }
@@ -244,14 +244,14 @@ export default async function make(row) {
       const tone = rng() < 0.24 ? SHADE : LEAF;
       cushion(tone, at, size, a, rng() * TAU, look.lean);
       const side = b % 2 ? 1 : -1;
-      const inner = add(mix(stem(y), at, 0.65), [-Math.sin(a) * size[2] * 0.6 * side, size[1] * 0.28, Math.cos(a) * size[2] * 0.6 * side]);
-      cushion(rng() < 0.34 ? TIP : LEAF, inner, [size[0] * 0.72, size[1] * 0.85, size[2] * 0.76], a + side * 0.35, rng() * TAU, look.lean, 4);
+      const inner = add(mix(stem(y), at, 0.57), [-Math.sin(a) * size[2] * 0.6 * side, size[1] * 0.28, Math.cos(a) * size[2] * 0.6 * side]);
+      cushion(rng() < 0.34 ? TIP : LEAF, inner, [size[0] * 0.85, size[1] * 0.88, size[2] * 0.76], a + side * 0.35, rng() * TAU, look.lean, 4);
       const fans = species === 'lambertiana' ? 2 : 3;
       for (let f = 0; f < fans; f++) {
         const fa = a + (f === 1 ? 1.13 * side : f === 2 ? -1.05 * side : 0), start = add(at, [Math.cos(fa) * size[0] * 0.82, size[1] * (f ? 0.6 : 0.35), Math.sin(fa) * size[2] * 0.82]);
         for (let k = 0; k < look.fascicle; k++) {
           const spread = (k - (look.fascicle - 1) / 2) * 0.4, na = fa + spread;
-          needle(TIP, start, [Math.cos(na), 0.6 + rng() * 0.65, Math.sin(na)], H * look.needle * (0.94 + rng() * 0.3), H * 0.0019, H * 0.005);
+          needle(k % 3 === 0 ? LEAF : TIP, start, [Math.cos(na), 0.6 + rng() * 0.65, Math.sin(na)], H * look.needle * (0.94 + rng() * 0.3), H * 0.003, H * 0.005);
         }
       }
       branches.push({ at, a, size, tier });
@@ -265,18 +265,29 @@ export default async function make(row) {
     cushion(k === 2 ? TIP : LEAF, at, [W * 0.027, H * 0.032, D * 0.025], a, phase + k, 0.1, 4, 7);
     for (let s = 0; s < look.fascicle; s++) {
       const q = a + s / look.fascicle * TAU;
-      needle(TIP, add(at, [0, H * 0.022, 0]), [Math.cos(q) * 0.5, 1, Math.sin(q) * 0.5], H * look.needle * 0.8, H * 0.0014, 0);
+      needle(TIP, add(at, [0, H * 0.022, 0]), [Math.cos(q) * 0.5, 1, Math.sin(q) * 0.5], H * look.needle * 1.15, H * 0.0024, 0);
     }
+  }
+  for (let k = 0; k < look.fascicle * 2; k++) {
+    const a = phase + k / look.fascicle * TAU, t = k < look.fascicle ? 0.956 : 0.985;
+    needle(k % 2 ? TIP : LEAF, stem(t), [Math.cos(a) * 0.75, 1.25, Math.sin(a) * 0.75], H * look.needle * 1.45, H * 0.0022, H * 0.003);
   }
 
   const coneBranches = branches.filter(b => b.tier < (species === 'lambertiana' ? 5 : 3));
-  const coneCount = species === 'lambertiana' ? (expanded ? 7 : 6) : (expanded ? 6 : 4);
+  const coneCount = species === 'lambertiana' ? (expanded ? 6 : 5) : (expanded ? 6 : 4);
   for (let k = 0; k < coneCount; k++) {
     const branch = coneBranches[Math.floor((k + 0.35) * coneBranches.length / coneCount)];
-    const p = add(branch.at, [Math.cos(branch.a) * branch.size[0] * 0.14, -branch.size[1] * 0.65, Math.sin(branch.a) * branch.size[2] * 0.14]);
-    const length = H * look.cone * (0.84 + rng() * 0.24), radius = length * (species === 'lambertiana' ? 0.15 : 0.32);
+    const sugar = species === 'lambertiana';
+    const p = add(branch.at, [Math.cos(branch.a) * branch.size[0] * (sugar ? -0.2 : 0.14), -branch.size[1] * (sugar ? 1.05 : 0.65), Math.sin(branch.a) * branch.size[2] * (sugar ? -0.2 : 0.14)]);
+    const length = H * look.cone * (0.84 + rng() * 0.24), radius = length * (sugar ? 0.19 : 0.32);
     limb(BARK, [p, add(p, [0, -H * 0.013, 0])], [H * 0.0018, H * 0.0015], 4, 0.3);
-    cushion(CONE, add(p, [0, -length * 0.53, 0]), [radius, length * 0.5, radius], branch.a, phase + k, 0.13, 5, 7);
+    if (sugar) {
+      const profile = [0, 0.12, 0.35, 0.62, 0.86, 1];
+      limb(CONE, profile.map(t => add(p, [Math.cos(branch.a) * length * t * 0.1, -H * 0.013 - t * length, Math.sin(branch.a) * length * t * 0.1])),
+        [0.32, 0.8, 1, 0.86, 0.53, 0.08].map(v => v * radius), 7, length);
+    } else {
+      cushion(CONE, add(p, [0, -length * 0.53, 0]), [radius, length * 0.5, radius], branch.a, phase + k, 0.13, 5, 7);
+    }
   }
   for (let k = 0; k < 4; k++) {
     const p = k === 0 ? stem(0.995) : add(branches[branches.length - k * 2].at, [0, H * 0.032, 0]);
