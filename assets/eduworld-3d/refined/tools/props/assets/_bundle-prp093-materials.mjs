@@ -53,19 +53,19 @@ function boardArtwork(colours, easel) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="320">
     <rect width="512" height="320" fill="${bg}"/>
     <g font-family="WenQuanYi Zen Hei" fill="${ink}">
-      <text x="29" y="51" font-size="28">${easel ? '오늘의 배움' : '함께 생각해요'}</text>
-      <path d="M30 64 Q115 68 212 63" fill="none" stroke="${secondary}" stroke-width="3" stroke-linecap="round"/>
-      <text x="37" y="118" font-size="23">${easel ? '가  나  다' : '1 + 2 = 3'}</text>
-      <text x="34" y="279" font-size="15">${easel ? '차근차근, 즐겁게!' : '서로의 생각을 들어요'}</text>
+      <text x="${easel ? 140 : 29}" y="51" font-size="28">${easel ? '오늘의 배움' : '함께 생각해요'}</text>
+      <path d="${easel ? 'M140 64 Q222 68 309 63' : 'M30 64 Q115 68 212 63'}" fill="none" stroke="${secondary}" stroke-width="3" stroke-linecap="round"/>
+      <text x="${easel ? 147 : 37}" y="118" font-size="23">${easel ? '가  나  다' : '1 + 2 = 3'}</text>
+      <text x="${easel ? 147 : 34}" y="279" font-size="15">${easel ? '차근차근, 즐겁게!' : '서로의 생각을 들어요'}</text>
     </g>
     <g fill="none" stroke="${secondary}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="361" cy="216" r="18"/>
-      <path d="M396 235 L414 198 L432 235 Z M451 200 H484 V233 H451 Z"/>
-      <path d="M42 146 Q101 150 168 145" opacity=".35" stroke-width="1.5"/>
+      <circle cx="${easel ? 198 : 361}" cy="216" r="18"/>
+      <path d="${easel ? 'M242 235 L260 198 L278 235 Z M306 200 H339 V233 H306 Z' : 'M396 235 L414 198 L432 235 Z M451 200 H484 V233 H451 Z'}"/>
+      <path d="${easel ? 'M148 146 Q207 150 274 145' : 'M42 146 Q101 150 168 145'}" opacity=".35" stroke-width="1.5"/>
     </g>
-    <g fill="${ink}" opacity=".12"><ellipse cx="139" cy="181" rx="64" ry="3"/><ellipse cx="131" cy="188" rx="45" ry="2"/></g>
-    <g fill="${secondary}"><circle cx="452" cy="49" r="14"/></g>
-    <g fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"><path d="M452 23 V18 M452 80 V75 M426 49 H421 M483 49 H478 M433 30 L429 26 M471 68 L475 72 M433 68 L429 72 M471 30 L475 26"/></g>
+    <g fill="${ink}" opacity=".12"><ellipse cx="${easel ? 247 : 139}" cy="181" rx="64" ry="3"/><ellipse cx="${easel ? 239 : 131}" cy="188" rx="45" ry="2"/></g>
+    <g transform="translate(${easel ? -82 : 0} 0)"><g fill="${secondary}"><circle cx="452" cy="49" r="14"/></g>
+    <g fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round"><path d="M452 23 V18 M452 80 V75 M426 49 H421 M483 49 H478 M433 30 L429 26 M471 68 L475 72 M433 68 L429 72 M471 30 L475 26"/></g></g>
   </svg>`;
 }
 
@@ -80,14 +80,14 @@ function atlasArtwork(wood) {
     <rect width="512" height="256" fill="${hex(srgb(wood))}"/>
     ${labels.map(([x,y,w,h,text,size]) => `<rect x="${x+2}" y="${y+2}" width="${w-4}" height="${h-4}" rx="9" fill="${ivory}" stroke="${line}" stroke-width="2"/><text x="${x+w/2}" y="${y+h/2+size*.36}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${size}" fill="${ink}">${text}</text>`).join('')}
     <g stroke="${ink}" stroke-width="1.2">${Array.from({length:51}, (_,i) => `<path d="M${6+i*10} 254 V${i%5===0?232:244}"/>`).join('')}</g>
-    <g font-family="sans-serif" fill="${ink}" font-size="15">${Array.from({length:11}, (_,i) => `<text x="${6+i*50}" y="224" text-anchor="middle">${i*10}</text>`).join('')}</g>
+    <g font-family="sans-serif" fill="${ink}" font-size="15">${Array.from({length:11}, (_,i) => `<text x="${6+i*50}" y="224" text-anchor="middle">${i*5}</text>`).join('')}</g>
   </svg>`;
 }
 
 export async function materialsFor(row, easel) {
   const colours = originalColours(row.short);
   const textures = [
-    await woodTexture({ base: srgb(colours.wood), grain: WOODS.oak.grain }, { seed: 93, size: 128, marks: true }),
+    await woodTexture({ base: srgb(colours.wood), grain: WOODS.oak.grain * .4 }, { seed: 93, size: 128, marks: true }),
     await paintTexture(srgb(colours.frame), { seed: 93, size: 128, chips: 1 }),
     await drawing(boardArtwork(colours, easel), 512, 320),
     await drawing(atlasArtwork(colours.wood), 512, 256),

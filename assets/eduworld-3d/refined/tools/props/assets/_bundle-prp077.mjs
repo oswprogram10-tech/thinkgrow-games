@@ -2,6 +2,7 @@
 // original; the numbered fronts retain their own vertex-colour swatch from the source.
 import { box, roundedBox, cylinder, decal, texture, fbm } from '../../kit.mjs';
 import { paintTexture, woodTexture, labelTexture } from '../../style.mjs';
+import { centreTexture, glassTint } from './_bundle-prp077-colours.mjs';
 
 // Independently audited all six originals: WoodAndPanels / FrameAndDetails have a
 // white baseColorFactor and LINEAR vertex colours. Textures are sRGB, so encode
@@ -13,7 +14,8 @@ const IVORY = [236, 229, 213];
 const FRAME = [162, 181, 185];
 // The original glass is [193,220,224] sRGB with alpha .16. Flatten its appearance
 // over the room's pale surroundings; the required opaque glass must stay light.
-const GLASS = [218, 232, 230];
+const GLASS = [240, 245, 239];
+const GLASS_TOP = [207, 215, 212];
 // 001's fascia is the lighter blue swatch in the original mesh; the frame remains
 // the darker blue. The other two models have their own sage and rose fascia swatches.
 const PANEL = { bakery001: [183, 203, 209], bakery003: [214, 188, 199], bakery002: [193, 203, 168],
@@ -88,7 +90,7 @@ function bakery(row, key, M) {
     soft(M.frame, sx * (W / 2 - 0.018), (upper + H) / 2, D / 2 - 0.055, 0.024, H - upper, 0.024, 0.006, { res: 0.3 });
   }
   soft(M.glass, 0, (upper + H - 0.045) / 2, -D / 2 + 0.028, W - 0.09, H - upper - 0.045, 0.022, 0.004, { res: 0.25 });
-  soft(M.glass, 0, H - 0.012, -0.004, W - 0.025, 0.024, D - 0.035, 0.008, { res: 0.25 });
+  soft(M.glassTop, 0, H - 0.012, -0.004, W - 0.025, 0.024, D - 0.035, 0.008, { res: 0.25 });
 
   for (const y of [0.604, 0.797, 1.047]) {
     soft(M.cream, 0, y, 0.012, W - 0.105, 0.026, D - 0.12, 0.006, { res: 0.22 });
@@ -152,7 +154,7 @@ function buffet(row, key, M) {
     cylinder(M.frame, x, (postBase + paneBottom) / 2, postZ, 0.013, paneBottom - postBase, { axis: 'y', seg: 10, bevel: 0.003, res: 0.18 });
     cylinder(M.metal, x, topY + topH + 0.008, postZ, 0.022, 0.014, { axis: 'y', seg: 10, bevel: 0.003, res: 0.2 });
   }
-  soft(M.glass, 0, H - 0.012, postZ, W - 0.18, 0.024, 0.47, 0.006, { res: 0.22 });
+  soft(M.glassTop, 0, H - 0.012, postZ, W - 0.18, 0.024, 0.47, 0.006, { res: 0.22 });
 
   // Three stainless buffet pans with raised ivory rims and distinct hot-side dishes.
   const stationW = Math.min(0.34, W * 0.19), stationD = Math.min(0.26, D * 0.37);
@@ -186,16 +188,16 @@ function buffet(row, key, M) {
 export default async function make(row) {
   const key = keyOf(row.short), panel = PANEL[key];
   const textures = [
-    await woodTexture({ base: WOOD, grain: 0.04 }, { size: 256, seed: 177, marks: true }),
-    await paintTexture(panel, { size: 256, seed: 178, chips: 1, under: panel }),
-    await paintTexture(IVORY, { size: 256, seed: 179, chips: 1, under: IVORY }),
-    await paintTexture(FRAME, { size: 256, seed: 180, chips: 1, under: FRAME }),
-    await paleGlassTexture(),
+    await centreTexture(await woodTexture({ base: WOOD, grain: 0.04 }, { size: 256, seed: 177, marks: true }), WOOD),
+    await centreTexture(await paintTexture(panel, { size: 256, seed: 178, chips: 1, under: panel }), panel),
+    await centreTexture(await paintTexture(IVORY, { size: 256, seed: 179, chips: 1, under: IVORY }), IVORY),
+    await centreTexture(await paintTexture(FRAME, { size: 256, seed: 180, chips: 1, under: FRAME }), FRAME),
+    await centreTexture(await paleGlassTexture(), GLASS),
     await labelTexture([{ text: key.startsWith('bakery') ? '오늘의 빵' : '맛있는 한 끼', size: 34 },
       { text: key.startsWith('bakery') ? '갓 구웠어요' : '셀프 코너', size: 27, color: '#8b6254' }], { out: [256, 112], border: '#d5a982' }),
   ];
   const M = { wood: 0, panel: 1, cream: 2, frame: 3, metal: 4, glass: 5, accent: 6, label: 7,
-    bread: 8, crumb: 9, cake: 10, fruit: 11, fresh: 12, vegetable: 13, food: 14 };
+    bread: 8, crumb: 9, cake: 10, fruit: 11, fresh: 12, vegetable: 13, food: 14, glassTop: 15 };
   const materials = [
     { name: 'Original warm wood', texture: 0 }, { name: 'Original coloured fascia', texture: 1 },
     { name: 'Original ivory', texture: 2 }, { name: 'Original blue frame', texture: 3 },
@@ -205,7 +207,10 @@ export default async function make(row) {
     { name: 'Bread score', color: [0.96, 0.79, 0.52, 1] }, { name: 'Pastry', color: [0.87, 0.57, 0.39, 1] },
     { name: 'Berry garnish', color: [0.76, 0.23, 0.19, 1] }, { name: 'Fresh greens', color: [0.36, 0.58, 0.29, 1] },
     { name: 'Vegetable garnish', color: [0.91, 0.67, 0.31, 1] }, { name: 'Warm buffet entrée', color: [0.72, 0.38, 0.19, 1] },
+    { name: 'Pale canopy reflection', texture: 4, color: glassTint(GLASS_TOP, GLASS) },
   ];
   if (key.startsWith('bakery')) bakery(row, key, M); else buffet(row, key, M);
-  return { materials, textures };
+  // Local contact shade keeps the exact source wood/pastel lightness across broad
+  // panels; the original long, strong bake made their whole lower halves muddy.
+  return { materials, textures, bake: { strength: 0.24, far: 0.14 } };
 }

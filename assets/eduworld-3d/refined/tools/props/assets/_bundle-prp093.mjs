@@ -16,7 +16,7 @@ function label(x,y,z,w,h,rect,facing='+z') {
 
 function screw(x,y,z,facing='+z',r=0.006) {
   cylinder(STEEL,x,y,z,r,0.003,{axis:'z',seg:8,res:10});
-  const p=rb(SLOT,x,y,z+(facing==='-z'?-0.0017:0.0017),r*1.05,0.0012,0.0005,0.0001);
+  const p=decal(SLOT,x,y,z+(facing==='-z'?-0.0017:0.0017),r*1.05,0.0012,facing);
   transform(p,{rotZ:30,about:[x,y,z]});
 }
 
@@ -32,6 +32,7 @@ function beam(m,a,b,w,d,r=0.005) {
 function trayAndSupplies(width,y,z,count) {
   rb(WOOD,0,y,z,width,0.026,0.14,0.006);
   rb(WOOD,0,y+0.014,z+0.065,width,0.017,0.012,0.004);
+  label(0,y+0.014,z+0.0715,.5,.014,[0,192,512,64]);
   for(const side of [-1,1]) rb(WOOD,side*(width/2-0.006),y+0.013,z,0.012,0.022,0.13,0.003);
   for(let i=0;i<count;i++) {
     const x=-width*.35+i*.07;
@@ -43,6 +44,9 @@ function trayAndSupplies(width,y,z,count) {
   rb(FELT,ex,y+0.027,z+0.012,0.102,0.018,0.046,0.006);
   rb(WOOD,ex,y+0.044,z+0.012,0.106,0.022,0.049,0.008);
   rb(WOOD,ex,y+0.057,z+0.012,0.073,0.008,0.03,0.003);
+  for(const side of [-1,1]) {
+    beam(WOOD,[side*width*.38,y+.055,z-.04],[side*width*.38,y-.012,z+.035],.023,.018,.004);
+  }
 }
 
 function mobile(row,count) {
@@ -61,6 +65,7 @@ function mobile(row,count) {
       const z=end*.25*sz;
       cylinder(RUBBER,x,.039,z,.039,.032,{axis:'x',seg:12,res:10});
       cylinder(STEEL,x+side*.017,.039,z,.014,.004,{axis:'x',seg:8,res:10});
+      decal(SLOT,x+side*.0192,.039,z,.014,.0018,side>0?'+x':'-x');
       rb(FRAME,x,.08,z,.018,.066,.052,.006);
       if(end===1) {
         rb(STEEL,x,.081,z+.04,.036,.013,.039,.004);
@@ -105,8 +110,10 @@ function easel(row,count) {
   // A small back hinge and folding stay make the original single kickstand functional.
   rb(STEEL,0,1.353,.079*sz,.078,.045,.012,.003);
   cylinder(STEEL,0,1.35,.063*sz,.011,.09,{axis:'x',seg:8,res:10});
+  for(const side of [-1,1])screw(side*.025,1.363,.0715*sz,'-z',.005);
   beam(STEEL,[.024,.63,-.145*sz],[.024,.70,.084*sz],.013,.007,.002);
   screw(.024,.633,-.144*sz,'-z',.006);
+  screw(.024,.70,.084*sz,'-z',.006);
   label(0,1.506,.143*sz,.245,.028,[256,0,256,64]);
   label(0,.715,.085*sz,.14,.037,[384,64,128,64],'-z');
   label(-W*.33,.66,.251*sz,.031,.024,[(count===1?0:count===2?128:256),128,128,64]);
