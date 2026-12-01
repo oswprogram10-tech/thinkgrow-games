@@ -53,7 +53,27 @@ function bounds(j) {
   return found;
 }
 const mode = process.argv[2] || 'audit';
-if (mode === 'originals') {
+if (mode === 'components') {
+  for (const r of rows) {
+    const { buf, json: j } = glb(`${SCRATCH}/refine/orig-bld/${r.short}.glb`);
+    const bin = 28 + buf.readUInt32LE(12);
+    const parts = [];
+    for (const mesh of j.meshes) for (const p of mesh.primitives) {
+      const a = j.accessors[p.attributes.POSITION], view = j.bufferViews[a.bufferView], off = bin+(view.byteOffset||0)+(a.byteOffset||0), step=view.byteStride||12;
+      const ps = Array.from({length:a.count},(_,i)=>[0,1,2].map(k=>buf.readFloatLE(off+i*step+k*4)));
+      const parent = ps.map((_,i)=>i), root=i=>parent[i]===i?i:(parent[i]=root(parent[i])), join=(a,b)=>{parent[root(b)]=root(a);};
+      const keys = new Map();
+      ps.forEach((v,i)=>{const key=v.map(n=>n.toFixed(5)).join(',');if(keys.has(key))join(i,keys.get(key));else keys.set(key,i);});
+      let ids;
+      if(p.indices!==undefined){const ia=j.accessors[p.indices],iv=j.bufferViews[ia.bufferView],io=bin+(iv.byteOffset||0)+(ia.byteOffset||0),bytes=ia.componentType===5125?4:2;ids=Array.from({length:ia.count},(_,i)=>bytes===4?buf.readUInt32LE(io+i*4):buf.readUInt16LE(io+i*2));}
+      else ids=ps.map((_,i)=>i);
+      for(let i=0;i<ids.length;i+=3){join(ids[i],ids[i+1]);join(ids[i],ids[i+2]);}
+      const groups=new Map();ps.forEach((v,i)=>{const k=root(i);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(v);});
+      for(const vs of groups.values()){const min=[0,1,2].map(k=>Math.min(...vs.map(v=>v[k]))),max=[0,1,2].map(k=>Math.max(...vs.map(v=>v[k])));parts.push({min,max,points:vs.length});}
+    }
+    console.log(r.short,JSON.stringify(parts,(_,v)=>typeof v==='number'?+v.toFixed(4):v));
+  }
+} else if (mode === 'originals') {
   for (const r of rows) {
     const { json } = glb(`${SCRATCH}/refine/orig-bld/${r.short}.glb`);
     console.log(r.name, JSON.stringify(bounds(json), (_,v) => typeof v === 'number' ? +v.toFixed(5) : v));
@@ -61,7 +81,7 @@ if (mode === 'originals') {
 } else if (mode === 'render') {
   const args = [`${SCRATCH}/refine/ev.cjs`, `${RUN}/cmp.png`];
   for (const r of rows) args.push(`${r.name} 원본@9.5@1.26=orig-bld/${r.short}.glb`, `${r.name} 개선@9.5@1.26=${resolve(ROOT,basename(r.path))}`);
-  const result = spawnSync(process.execPath, args, { cwd: `${SCRATCH}/refine`, stdio: 'inherit', env: { ...process.env, VIEWS: JSON.stringify([{a:0.65,b:0.42}]) } });
+  const result = spawnSync(process.execPath, args, { cwd: `${SCRATCH}/refine`, stdio: 'inherit', env: { ...process.env, VIEWS: JSON.stringify([[process.argv[3] === 'back' ? '뒤' : '앞', process.argv[3] === 'back' ? Math.PI+0.7 : 0.55]]) } });
   if (result.status !== 0) process.exit(result.status || 1);
   console.log(`${RUN}/cmp.png`);
 } else {
