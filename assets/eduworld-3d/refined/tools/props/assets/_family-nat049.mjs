@@ -21,10 +21,10 @@ const SPECIES = {
   'sparganium-erectum': { type: 'sparganium', leaf: greener(0.49, 0.74, 0.28), width: 0.046, radius: 0.043, shoots: 3, reach: 0.36, phase: 0.4, seed: blend(PALETTE.sand, PALETTE.butter, 0.48) },
   'sparganium-emersum': { type: 'sparganium', leaf: greener(0.44, 0.72, 0.36), width: 0.027, radius: 0.032, shoots: 4, reach: 0.40, phase: 1.6, seed: blend(PALETTE.cream, PALETTE.brass, 0.28) },
   'sparganium-eurycarpum': { type: 'sparganium', leaf: greener(0.44, 0.68, 0.24), width: 0.059, radius: 0.051, shoots: 3, reach: 0.35, phase: 2.7, seed: blend(PALETTE.butter, PALETTE.brass, 0.28) },
-  'equisetum-arvense': { type: 'equisetum', leaf: greener(0.56, 0.77, 0.27), shoots: 5, tiers: 7, branches: 6, reach: 0.27, phase: 0.3, stem: 0.0072, plume: 0.85 },
+  'equisetum-arvense': { type: 'equisetum', leaf: greener(0.56, 0.77, 0.27), shoots: 5, tiers: 7, branches: 5, reach: 0.27, phase: 0.3, stem: 0.0072, plume: 0.85 },
   'equisetum-hyemale': { type: 'equisetum', leaf: greener(0.35, 0.64, 0.30), shoots: 7, tiers: 7, branches: 3, reach: 0.14, phase: 1.4, stem: 0.0110, plume: 0.25 },
   'equisetum-fluviatile': { type: 'equisetum', leaf: greener(0.45, 0.72, 0.38), shoots: 6, tiers: 6, branches: 4, reach: 0.25, phase: 2.2, stem: 0.0084, plume: 0.55 },
-  'equisetum-telmateia': { type: 'equisetum', leaf: greener(0.51, 0.71, 0.24), shoots: 5, tiers: 8, branches: 6, reach: 0.30, phase: 3.1, stem: 0.0112, plume: 1 },
+  'equisetum-telmateia': { type: 'equisetum', leaf: greener(0.51, 0.71, 0.24), shoots: 4, tiers: 8, branches: 6, reach: 0.30, phase: 3.1, stem: 0.0112, plume: 1 },
 };
 
 // Identical pixels are shared by the entire family; only material tints and geometry vary.
@@ -118,16 +118,16 @@ function horsetails(cfg, wide, rng) {
     for (let n = 1; n <= cfg.tiers; n++) {
       const t = n / (cfg.tiers + 1), y = h * t, r = cfg.stem * (1 - t * 0.40);
       // Dark sheaths and lighter lips make the jointed stems readable at game distance.
-      capsule(5, at(y - 0.006), at(y + 0.005), r * 1.30, { sides: 7, round: 0.18 });
+      sweep(5, [at(y - 0.005), at(y + 0.005)], [r * 1.25, r * 1.18], { sides: 7 });
       const length = cfg.reach * Math.sin(t * Math.PI) ** 0.65 * (0.84 + rng() * 0.25);
       const number = cfg.branches;
       // Keep some sparse lateral sprays on hyemale to retain the source model's silhouette.
       if (cfg.plume < 0.3 && n % 2 === 0) continue;
       for (let k = 0; k < number; k++) {
         const angle = a + k * TAU / number + n * 0.27, lift = length * (0.48 + cfg.plume * 0.15);
-        const start = at(y), bend = [start[0] + Math.cos(angle) * length * 0.68, y + lift * 0.55, start[2] + Math.sin(angle) * length * 0.68];
+        const start = at(y);
         const end = [start[0] + Math.cos(angle) * length, y + lift, start[2] + Math.sin(angle) * length];
-        sweep((i + k + n) % 4 === 0 ? 1 : 0, [start, bend, end], [cfg.stem * 0.40, cfg.stem * 0.27, cfg.stem * 0.055], { sides: 4, repeat: 1 });
+        sweep((i + k + n) % 4 === 0 ? 1 : 0, [start, end], [cfg.stem * 0.44, cfg.stem * 0.055], { sides: 3, repeat: 1 });
       }
     }
     capsule(i % 3 === 0 ? 4 : 1, at(h - 0.010), at(h + 0.029), cfg.stem * 0.93, { sides: 7, round: 0.35 });

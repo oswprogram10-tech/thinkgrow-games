@@ -95,7 +95,7 @@ export function bur(material, center, radius, phase = 0, lobed = true) {
   }
   for (let j = 0; j < rings; j++) for (let i = 0; i < sides; i++) {
     const a = j * (sides + 1) + i, b = a + sides + 1;
-    ix.push(a, b + 1, b, a, a + 1, b + 1);
+    ix.push(a, b, b + 1, a, b + 1, a + 1);
   }
   return register(material, p, ix, uv);
 }

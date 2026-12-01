@@ -62,7 +62,7 @@ export default async function make(row) {
   ];
   const phase = spec.layout + rng() * TAU;
   const dense = spec.kind === 'moss' || spec.kind === 'cushions';
-  const count = spec.kind === 'spikes' ? 9 : dense ? (spread ? 9 : 7) : spread ? 6 : 5;
+  const count = spec.kind === 'spikes' ? 10 : dense ? (spread ? 9 : 7) : spread ? 6 : 5;
   const centers = Array.from({ length: count }, (_, i) => {
     const a = phase + i * 2.399963 + Math.sin(i * 1.31 + spec.layout) * 0.24;
     const r = i === 0 ? 0.025 : 0.20 + rng() * 0.11;
@@ -76,10 +76,12 @@ export default async function make(row) {
 
     if (spec.kind === 'spikes') {
       const top = add(root, [Math.cos(angle) * S * 0.06, H * (0.78 + rng() * 0.18), Math.sin(angle) * S * 0.06]);
-      stem(2, [root, mix(root, top, 0.45), top], S * 0.007, S * 0.003);
+      const elbow = add(mix(root, top, 0.45), [Math.cos(angle + 0.7) * S * 0.018, 0, Math.sin(angle + 0.7) * S * 0.018]);
+      stem(2, [root, elbow, top], S * 0.007, S * 0.003);
+      if (i % 2 === 0 && i > 0) stem(2, [mix(centers[i - 1], top, 0.25), elbow], S * 0.0034);
       for (let j = 0; j < 4; j++) {
         const at = mix(root, top, 0.08 + Math.floor(j / 2) * 0.23);
-        leaf(j % 3 === 0 ? 1 : 0, at, angle + (j % 2) * Math.PI + Math.floor(j / 2) * 0.88, S * (0.155 - Math.floor(j / 2) * 0.025), H * 0.033, S * 0.055, { shape: 'oval', arch: H * 0.018 });
+        leaf(j % 3 === 0 ? 1 : 0, at, angle + (j % 2) * Math.PI + Math.floor(j / 2) * 0.88, S * (0.155 - Math.floor(j / 2) * 0.025), H * 0.033, S * 0.055, { shape: 'oval', arch: H * 0.018, small: true });
       }
       for (let j = 0; j < 6; j++) {
         const a = angle + j * 2.399963;
@@ -116,7 +118,7 @@ export default async function make(row) {
       for (let j = 0; j < blades; j++) {
         const a = angle + j * 2.399963, ring = j % 3, t = ring / 3;
         const at = add(root, [Math.cos(a) * radius * t * 0.62, H * (0.18 + (2 - ring) * 0.065), Math.sin(a) * radius * t * 0.62]);
-        leaf(j % 4 ? 0 : 1, at, a, S * (moss ? 0.11 : 0.13) * (0.8 + rng() * 0.4), H * (0.29 + rng() * 0.27), S * (moss ? 0.017 : 0.023), { shape: 'needle', small: true, arch: H * 0.055 });
+        leaf(j % 4 ? 0 : 1, at, a, S * (moss ? 0.11 : 0.13) * (0.8 + rng() * 0.4), H * (0.29 + rng() * 0.27), S * (moss ? 0.026 : 0.035), { shape: 'needle', small: true, arch: H * 0.055 });
       }
       if (moss && (i % 2 === 0 || i === 3)) {
         const at = add(root, [Math.cos(angle) * S * 0.025, H * (0.76 + rng() * 0.17), Math.sin(angle) * S * 0.025]);
@@ -127,13 +129,13 @@ export default async function make(row) {
         for (const side of [-1, 1]) bud(1, add(root, [side * S * 0.018, H * 0.58, 0]), S * 0.007, H * 0.055);
       }
     } else {
-      const daisies = spec.kind === 'daisies', sprays = spec.kind === 'sprays', lips = spec.kind === 'lips';
+      const daisies = spec.kind === 'daisies', sprays = spec.kind === 'sprays', lips = spec.kind === 'lips', stars = spec.kind === 'stars';
       const leaves = sprays ? 6 : daisies ? 7 : 9;
       stem(2, [root, crown], S * 0.005);
       for (let j = 0; j < leaves; j++) {
         const a = angle + j * 2.399963 + rng() * 0.18;
-        const at = mix(root, crown, sprays ? 0.20 + Math.floor(j / 2) * 0.23 : 0.12 + (j % 3) * 0.12);
-        leaf(j % 4 ? 0 : 1, at, a, S * (daisies ? 0.20 : sprays ? 0.15 : lips ? 0.145 : 0.115) * (0.85 + rng() * 0.28), H * (0.06 + rng() * 0.12), S * (daisies ? 0.046 : sprays ? 0.026 : lips ? 0.078 : 0.051), { shape: daisies ? 'strap' : sprays ? 'lance' : 'spoon', arch: H * 0.055, roll: (rng() - 0.5) * 0.20 });
+        const at = stars ? add(mix(root, crown, 0.18 + (j % 3) * 0.16), [Math.cos(angle) * S * (j % 3) * 0.018, 0, Math.sin(angle) * S * (j % 3) * 0.018]) : mix(root, crown, sprays ? 0.20 + Math.floor(j / 2) * 0.23 : 0.12 + (j % 3) * 0.12);
+        leaf(j % 4 ? 0 : 1, at, a, S * (daisies ? 0.20 : sprays ? 0.15 : lips ? 0.145 : 0.13) * (0.85 + rng() * 0.28), H * (0.06 + rng() * 0.12), S * (daisies ? 0.046 : sprays ? 0.026 : lips ? 0.078 : 0.037), { shape: daisies ? 'strap' : sprays || stars ? 'lance' : 'spoon', arch: H * 0.055, roll: (rng() - 0.5) * 0.20 });
       }
       const blooms = sprays ? 5 : daisies ? 3 : spec.kind === 'stars' ? 4 : 3;
       const branch = add(crown, [Math.cos(angle) * S * 0.018, H * (sprays ? 0.28 : 0.17), Math.sin(angle) * S * 0.018]);

@@ -3,6 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
 const tools = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -52,8 +53,24 @@ if (mode === 'geometry') {
     return [`${row.name} 원본${camera}=${viewer}/orig-bld/${row.short}.glb`, `${row.name} 개선${camera}=${root}/${basename(row.path)}`];
   });
   exec(['ev.cjs', `${run}/cmp.png`, ...args], viewer, { ...process.env, VIEWS: JSON.stringify([['앞', .55]]) });
+  const { data, info } = await sharp(`${run}/cmp.png`).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let rowIndex = 0; rowIndex < indices.length; rowIndex++) {
+    const samples = [0, 1].map(column => {
+      let saturation = 0, pixels = 0;
+      for (let y = rowIndex * 376; y < rowIndex * 376 + 360 && y < info.height; y++) for (let x = column * 480; x < column * 480 + 480; x++) {
+        const offset = (y * info.width + x) * info.channels;
+        const [r, g, b] = data.subarray(offset, offset + 3);
+        if (g > r + 7 && g > b + 9) { saturation += (g - Math.min(r, b)) / g; pixels++; }
+      }
+      return { greenPixels: pixels, saturation: +(saturation / pixels).toFixed(3) };
+    });
+    const name = rows[indices[rowIndex]].name.split(' · ')[0];
+    if (samples[1].saturation < samples[0].saturation) throw new Error(`Foliage is greyer: ${name}`);
+    console.log(JSON.stringify({ name, original: samples[0], refined: samples[1], richerGreen: true }));
+  }
 } else if (mode === 'audit') {
   const reports = [];
+  let familyTextureHashes;
   for (const row of rows) {
     const file = `${root}/${basename(row.path)}`;
     const { b, j, bin } = glb(file);
@@ -74,12 +91,16 @@ if (mode === 'geometry') {
     const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     const error = Math.max(...size.map((v, i) => Math.abs(v - [row.w, row.d, row.h][i])), Math.abs(min[1]), Math.abs(min[0] + max[0]), Math.abs(min[2] + max[2]));
     const imageSizes = [];
+    const imageHashes = [];
     for (const image of j.images || []) {
       const view = j.bufferViews[image.bufferView];
       const meta = await sharp(b.subarray(bin + view.byteOffset, bin + view.byteOffset + view.byteLength)).metadata();
+      imageHashes.push(createHash('sha256').update(b.subarray(bin + view.byteOffset, bin + view.byteOffset + view.byteLength)).digest('hex'));
       imageSizes.push(`${meta.width}x${meta.height}`);
       if (meta.width < 128 || meta.width > 256 || meta.height < 128 || meta.height > 256 || meta.hasAlpha) throw new Error('Texture budget/opacity');
     }
+    if (!familyTextureHashes) familyTextureHashes = JSON.stringify(imageHashes);
+    if (familyTextureHashes !== JSON.stringify(imageHashes)) throw new Error('Family textures are not shared');
     if (points > 4000 || b.length > 200 * 1024 || (j.images?.length || 0) > 4 || error > 1e-5 || j.materials.some(m => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw new Error(`Budget/dimension failure: ${row.short} ${points} points ${b.length} bytes error ${error}`);
     if (readFileSync(`${tools}/props/assets/${row.short}.mjs`, 'utf8') !== "export { default } from './_family-nat048.mjs';\n") throw new Error('Entry mismatch');
     const manifest = JSON.parse(readFileSync(`${root}/manifest/asset-${row.short}.json`, 'utf8'));
@@ -87,5 +108,5 @@ if (mode === 'geometry') {
     const report = { name: row.name, KB: +(statSync(file).size / 1024).toFixed(1), points, size: size.map(n => +n.toFixed(4)), textures: imageSizes };
     reports.push(report); console.log(JSON.stringify(report));
   }
-  console.log(JSON.stringify({ models: reports.length, KB: [Math.min(...reports.map(r => r.KB)), Math.max(...reports.map(r => r.KB))], points: [Math.min(...reports.map(r => r.points)), Math.max(...reports.map(r => r.points))], exactCenteredGrounded: true }));
+  console.log(JSON.stringify({ models: reports.length, KB: [Math.min(...reports.map(r => r.KB)), Math.max(...reports.map(r => r.KB))], points: [Math.min(...reports.map(r => r.points)), Math.max(...reports.map(r => r.points))], exactCenteredGrounded: true, sharedOpaqueTextures: true }));
 } else throw new Error(`Unknown mode: ${mode}`);

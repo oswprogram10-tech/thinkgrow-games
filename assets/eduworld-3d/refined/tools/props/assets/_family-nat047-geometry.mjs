@@ -92,12 +92,12 @@ export function stem(material, path, radius, endRadius = radius * 0.65) {
   return mesh(material, P, I, U);
 }
 
-// Smooth pollen, buds, and small living foliage hummocks; 14 or 26 points.
+// Smooth pollen / buds (14 points) and rounder, subtly lobed foliage hummocks (42).
 export function bud(material, center, radius, height = radius, normal = [0, 1, 0], { cushion = false, aspect = 1 } = {}) {
   const [u, v, n] = frame(normal), P = [...add(center, mul(n, height))], U = [0.5, 0.5], I = [];
-  const seg = cushion ? 8 : 6, levels = cushion ? [0.71, 0, -0.71] : [0.42, -0.42];
+  const seg = cushion ? 10 : 6, levels = cushion ? [0.84, 0.45, -0.45, -0.84] : [0.42, -0.42];
   for (const level of levels) for (let k = 0; k < seg; k++) {
-    const a = k / seg * TAU, r = Math.sqrt(1 - level * level) * radius;
+    const a = k / seg * TAU, r = Math.sqrt(1 - level * level) * radius * (cushion ? 0.97 + 0.06 * Math.sin(a * 3 + 0.4) : 1);
     P.push(...add(center, add(add(mul(u, Math.cos(a) * r), mul(v, Math.sin(a) * r * aspect)), mul(n, level * height))));
     U.push(0.5 + Math.cos(a) * 0.47, 0.5 + Math.sin(a) * 0.47);
   }
