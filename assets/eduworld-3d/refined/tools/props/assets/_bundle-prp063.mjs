@@ -172,7 +172,7 @@ function artDrawers(row) {
   // Narrow reveals preserve the original 5-by-3 module grid; every drawer has its own pull and card.
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const x = -W / 2 + (c + .5) * cw, y = (r + .5) * rh;
-    roundedBox(M.sourceFront, x, y, front - .017, cw - .0265, rh - .025, .034, .007,
+    roundedBox(M.sourceFront, x, y, front - .017, cw - .018, rh - .018, .034, .007,
       { seg: 1, res: .35, uv: .7 });
     // Small card holders keep most of the original pink front visible.
     const code = r === 2 && c === 0 ? 0 : [1, 2, 3, 5, 6, 4, 7][(r * cols + c) % 7];

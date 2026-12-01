@@ -47,6 +47,7 @@ export async function restoredMaterials(short, printSheet) {
       await paintTexture(look.front, { size: 128, seed: 634, chips: 1 }),
       await paintTexture(look.ivory, { size: 128, seed: 635, chips: 1 }),
     ],
-    bake: { far: .22, strength: .36 },
+    // Short contact shadows keep the sampled pink/blue solid panels from reading as cloudy glass.
+    bake: { far: .065, strength: .28 },
   };
 }
