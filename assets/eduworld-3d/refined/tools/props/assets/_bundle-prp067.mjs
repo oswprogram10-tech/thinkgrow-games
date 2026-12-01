@@ -1,7 +1,7 @@
 // Library shelving bundle: stepped display shelving and rolling archive stacks.
 // Original GLB base colours sampled per bundle: warm panel 214/200/170, wood edge 161/116/70,
 // and archive rail 92/118/124. Books and printed shelf labels are new library-use details.
-import { roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, box as plainBox, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { PALETTE as P, woodTexture, paintTexture, drawing } from '../../style.mjs';
 
 const MAT = { panel: 0, edge: 1, rail: 2, rubber: 3, metal: 4, print: 5, book: 6 };
@@ -23,16 +23,6 @@ function box(mat, x, y, z, w, h, d, r = 0.008, res = 0.9) {
   return roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: Math.max(res, 0.9), uv: 0.48 });
 }
 
-function bar(mat, a, b, radius = 0.007) {
-  const v = b.map((n, i) => n - a[i]), length = Math.hypot(...v);
-  const p = cylinder(mat, 0, 0, 0, radius, length, { axis: 'y', seg: 8, res: 0.2 });
-  return transform(p, {
-    rotX: Math.asin(v[2] / length) * 180 / Math.PI,
-    rotZ: Math.atan2(-v[0], v[1]) * 180 / Math.PI,
-    move: a.map((n, i) => (n + b[i]) / 2),
-  });
-}
-
 function tag(x, y, z, w, h, cell, facing = '+z') {
   const p = decal(MAT.print, x, y, z, w, h, facing);
   const ox = (cell % 4) * 128 / 512, oy = Math.floor(cell / 4) * 64 / 512;
@@ -41,11 +31,12 @@ function tag(x, y, z, w, h, cell, facing = '+z') {
 }
 
 function bolt(x, y, z, facing = '+z', radius = 0.009) {
-  return cylinder(MAT.metal, x, y, z, radius, 0.006, { axis: facing === 'up' ? 'y' : 'z', seg: 8, res: 0.2 });
+  const size = radius * 1.65;
+  return decal(MAT.metal, x, y, z, size, size, facing);
 }
 
 function book(x, baseY, z, width, height, depth, index, labelCell) {
-  box(MAT.book + (index % BOOKS.length), x, baseY + height / 2, z, width, height, depth, 0.003, 0.2);
+  plainBox(MAT.book + (index % BOOKS.length), x, baseY + height / 2, z, width, height, depth, { uv: 0.48 });
   // A narrow paper title panel on the exposed +z book face.
   tag(x, baseY + Math.min(height * 0.67, height - 0.035), z + depth / 2 + 0.0005,
     Math.min(width * 0.72, 0.028), Math.min(0.055, height * 0.38), labelCell);
@@ -64,7 +55,7 @@ function bookSet(cx, baseY, z, usableW, count, seed, minH, maxH, depth) {
 
 function shelfLabel(x, y, z, width, cell) {
   // Raised paper tab with a short Korean shelf category.
-  box(MAT.edge, x, y, z - 0.001, width, 0.039, 0.012, 0.004, 0.1);
+  plainBox(MAT.edge, x, y, z - 0.001, width, 0.039, 0.012, { uv: 0.48 });
   tag(x, y, z + 0.006, width * 0.91, 0.032, cell);
 }
 
@@ -84,7 +75,7 @@ function stepped(row, n) {
       const y = level === 0 ? yy + shelfT / 2 : yy;
       box(MAT.panel, cx, y, 0, interiorW, shelfT, D - 0.016, 0.006, 0.25);
       // A clean, dark wood edge band sits only on the exposed shelf lip.
-      box(MAT.edge, cx, y, frontZ - 0.006, interiorW, 0.012, 0.012, 0.003, 0.12);
+      plainBox(MAT.edge, cx, y, frontZ - 0.006, interiorW, 0.012, 0.012, { uv: 0.48 });
       if (level > 0) {
         for (const sx of [-1, 1]) bolt(cx + sx * (moduleW / 2 - panelT / 2), y, frontZ - 0.001, '+z', 0.007);
       }
@@ -103,15 +94,24 @@ function stepped(row, n) {
 }
 
 function ringHandle(cx, cy, z) {
-  const r = 0.044, segments = 12;
-  const points = Array.from({ length: segments }, (_, i) => {
-    const a = 2 * Math.PI * i / segments;
-    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, z];
-  });
-  for (let i = 0; i < segments; i++) bar(MAT.rail, points[i], points[(i + 1) % segments], 0.0065);
-  cylinder(MAT.metal, cx, cy, z - 0.008, 0.012, 0.018, { axis: 'z', seg: 8, res: 0.2 });
-  bar(MAT.rail, [cx - r * 0.60, cy, z - 0.003], [cx + r * 0.60, cy, z - 0.003], 0.0045);
-  bar(MAT.rail, [cx, cy - r * 0.60, z - 0.003], [cx, cy + r * 0.60, z - 0.003], 0.0045);
+  const r = 0.044, inner = 0.034, segments = 16, positions = [], normals = [], uvs = [], indices = [];
+  for (let i = 0; i < segments; i++) {
+    const a0 = 2 * Math.PI * i / segments, a1 = 2 * Math.PI * (i + 1) / segments;
+    const quad = [[cx + Math.cos(a0) * r, cy + Math.sin(a0) * r, z],
+      [cx + Math.cos(a1) * r, cy + Math.sin(a1) * r, z],
+      [cx + Math.cos(a1) * inner, cy + Math.sin(a1) * inner, z],
+      [cx + Math.cos(a0) * inner, cy + Math.sin(a0) * inner, z]];
+    const base = positions.length / 3;
+    positions.push(...quad.flat());
+    normals.push(...Array(4).fill([0, 0, 1]).flat());
+    uvs.push(...quad.flatMap((p) => [(p[0] - cx) / (r * 2) + 0.5, (p[1] - cy) / (r * 2) + 0.5]));
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  allParts().push({ material: MAT.rail, positions, normals, uvs, indices,
+    box: { min: [cx - r, cy - r, z - 0.001], max: [cx + r, cy + r, z + 0.001] } });
+  decal(MAT.metal, cx, cy, z + 0.0005, 0.014, 0.014, '+z');
+  decal(MAT.rail, cx, cy, z + 0.0007, 0.0055, r * 1.2, '+z');
+  decal(MAT.rail, cx, cy, z + 0.0007, r * 1.2, 0.0055, '+z');
 }
 
 function archive(row, n) {
@@ -136,7 +136,7 @@ function archive(row, n) {
   const levels = Array.from({ length: 5 }, (_, i) => bottom + (top - bottom) * i / 4);
   for (const level of levels.slice(0, 4)) {
     box(MAT.panel, 0, level + shelfT / 2, (bodyBack + bodyFront) / 2, bodyW, shelfT, bodyD, 0.006, 0.4);
-    box(MAT.edge, 0, level + shelfT / 2, bodyFront - 0.006, bodyW, 0.012, 0.012, 0.003, 0.12);
+    plainBox(MAT.edge, 0, level + shelfT / 2, bodyFront - 0.006, bodyW, 0.012, 0.012, { uv: 0.48 });
   }
   for (let i = 0; i <= n; i++) {
     const x = bodyLeft + bodyW * i / n;
@@ -163,7 +163,7 @@ function archive(row, n) {
     }
     ringHandle(cx, 0.90, D / 2 - 0.016);
     // A slim numbered brass-toned mount plate and paired fasteners mark each rolling section.
-    box(MAT.edge, cx, 0.785, D / 2 - 0.010, Math.min(0.10, clearW * 0.45), 0.036, 0.009, 0.003, 0.1);
+    plainBox(MAT.edge, cx, 0.785, D / 2 - 0.010, Math.min(0.10, clearW * 0.45), 0.036, 0.009, { uv: 0.48 });
     tag(cx, 0.785, D / 2 - 0.004, Math.min(0.088, clearW * 0.39), 0.028, (i + 8) % labels.length);
     for (const sx of [-1, 1]) bolt(cx + sx * Math.min(0.10, clearW * 0.39), 0.90, D / 2 - 0.006, '+z', 0.006);
   }
