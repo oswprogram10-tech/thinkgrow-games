@@ -135,16 +135,18 @@ function chair(variant) {
   rb(M.linen, 0.115, 0.704, -0.532, 0.218, 0.104, 0.016, 0.012);
   rb(M.ivory, 0.115, 0.753, -0.543, 0.216, 0.012, 0.015, 0.004);
   rb(M.linen, 0.088, 0.767, -0.530, 0.092, 0.062, 0.015, 0.006);
+  outline(M.ivory, 0.115, 0.704, -0.542, 0.182, 0.068, 'front', 0.0012, 0.014);
   patch(12, 0.115, 0.706, -0.542, 0.117, 0.048, '-z');
   patch(0, -0.14, 0.846, -0.5205, 0.204, 0.070, '-z');
+  patch(7 + variant, -0.235, 0.716, -0.5205, 0.080, 0.040, '-z');
   // Footrest silhouette and support construction distinguish all variants.
-  rb(M.wood, 0, 0.231, stoolZ, 0.529, 0.027, 0.380, 0.009);
+  rb(M.wood, 0, 0.224, stoolZ, 0.529, 0.040, 0.380, 0.009);
   rb(M.cloth, 0, 0.269, stoolZ, 0.550, 0.060, 0.400, 0.024, 2);
   outline(M.edge, 0, 0.2998, stoolZ, 0.486, 0.336, 'up', 0.0017, 0.026);
   if (variant === 3) {
     for (const side of [-1, 1]) {
       rb(M.edge, side * 0.185, 0.1203, stoolZ, 0.055, 0.220, 0.320, 0.014);
-      rb(M.rubber, side * 0.185, 0.017, stoolZ, 0.056, 0.014, 0.304, 0.005);
+      rb(M.rubber, side * 0.185, 0.007, stoolZ, 0.056, 0.014, 0.304, 0.005);
     }
     rb(M.edge, 0, 0.160, stoolZ - 0.152, 0.390, 0.065, 0.040, 0.008);
   } else {
@@ -152,14 +154,14 @@ function chair(variant) {
     for (const side of [-1, 1]) {
       for (const dz of [-0.13, 0.13]) {
         rb(M.edge, side * lx, 0.1203, stoolZ + dz, 0.045, 0.220, 0.045, 0.009);
-        rb(M.rubber, side * lx, 0.018, stoolZ + dz, 0.047, 0.017, 0.047, 0.004);
+        rb(M.rubber, side * lx, 0.0085, stoolZ + dz, 0.047, 0.017, 0.047, 0.004);
       }
       if (variant === 2) rb(M.edge, side * lx, 0.14, stoolZ, 0.045, 0.035, 0.315, 0.007);
     }
     if (variant === 2) rb(M.edge, 0, 0.160, stoolZ - 0.132, 0.390, 0.055, 0.040, 0.007);
   }
-  patch(1, 0, 0.234, stoolZ + 0.191, 0.141, 0.034);
-  for (const x of [-0.205, 0.205]) bolt(x, 0.223, stoolZ + 0.174);
+  patch(1, 0, 0.224, stoolZ + 0.1908, 0.141, 0.028);
+  for (const x of [-0.205, 0.205]) bolt(x, 0.224, stoolZ + 0.1918);
 }
 
 function sofa(variant) {
@@ -186,8 +188,8 @@ function sofa(variant) {
   // Slim plinth lips, and the front pull for unfolding the existing sofa bed.
   rb(M.edge, 0, 0.366, 0.0025, 1.732, 0.016, 1.176, 0.006);
   rb(M.rubber, 0.07, 0.287, 0.603, 0.248, 0.045, 0.006, 0.013);
-  for (const x of [-0.023, 0.163]) rb(M.metal, x, 0.285, 0.611, 0.018, 0.026, 0.021, 0.006);
-  rb(M.edge, 0.07, 0.290, 0.622, 0.198, 0.018, 0.018, 0.007);
+  for (const x of [-0.023, 0.163]) rb(M.metal, x, 0.285, 0.608, 0.018, 0.026, 0.012, 0.005);
+  rb(M.edge, 0.07, 0.290, 0.615, 0.198, 0.018, 0.014, 0.006);
   patch(2, -0.49, 0.280, 0.6035, 0.282, 0.100);
   patch(3, 0.429, 0.288, 0.6035, 0.186, 0.075);
   for (const side of [-1, 1]) {
@@ -225,6 +227,7 @@ function sofa(variant) {
   rb(M.edge, 0.881, 0.505, 0.175, 0.009, 0.198, 0.287, 0.009);
   rb(M.linen, 0.885, 0.482, 0.175, 0.008, 0.147, 0.280, 0.009);
   rb(M.ivory, 0.884, 0.582, 0.148, 0.007, 0.120, 0.205, 0.004);
+  for (const z of [0.048, 0.302]) cord(M.ivory, [[0.8888, 0.425, z], [0.8888, 0.480, z], [0.8888, 0.536, z]], 0.0012, false, 4);
   patch(5, 0.888, 0.587, 0.148, 0.188, 0.098, '+x');
   patch(12, 0.8895, 0.482, 0.175, 0.173, 0.075, '+x');
 }
