@@ -8,7 +8,7 @@ const small = { seg: 1, res: 1, uv: 0.4 };
 const box = (mat, x, y, z, w, h, d, r = 0.004) => roundedBox(mat, x, y, z, w, h, d, r, small);
 
 function seat(w, d, top, { padded = false } = {}) {
-  panel(M.edge, 0, top - (padded ? 0.052 : 0.034), 0, w - 0.006, d - 0.006, 0.025, 0.041, { up: true });
+  panel(M.seat, 0, top - (padded ? 0.052 : 0.034), 0, w - 0.006, d - 0.006, 0.025, 0.041, { up: true });
   // The fine birch lamination remains visible around the painted or upholstered top.
   welt(M.wood, 0, top - (padded ? 0.054 : 0.037), 0, w - 0.007, d - 0.007, 0.04, { radius: 0.0012 });
   panel(M.seat, 0, top - (padded ? 0.024 : 0.012), 0, w, d, padded ? 0.048 : 0.024, 0.045,
@@ -29,13 +29,13 @@ function back(h, { mat = M.wood, w = 0.46, padded = false, posts = M.frame, top 
   const start = allParts().length;
   if (slats) {
     for (const y of [top - 0.199, top - 0.11, top - 0.025]) {
-      curved(panel(M.edge, 0, y, z - 0.005, w - 0.012, 0.052, 0.034, 0.018), w, 0.012);
+      curved(panel(M.seat, 0, y, z - 0.005, w - 0.012, 0.052, 0.034, 0.018), w, 0.012);
       curved(panel(mat, 0, y, z + 0.006, w - 0.008, 0.049, 0.018, 0.018), w, 0.012);
       for (const s of [-1, 1]) screw(M.metal, M.rubber, s * 0.18, y, z + 0.0238, { radius: 0.0042 });
     }
     decal(M.label, 0, top - 0.11, z - 0.023, 0.087, 0.032, '-z');
   } else {
-    curved(panel(padded ? M.edge : mat, 0, (top + bottom) / 2, z - 0.007, w, top - bottom, 0.035, 0.034), w);
+    curved(panel(mat, 0, (top + bottom) / 2, z - 0.007, w, top - bottom, 0.035, 0.034), w);
     if (padded) {
       curved(panel(mat, 0, (top + bottom) / 2, z + 0.013, w - 0.006, top - bottom - 0.006, 0.048, 0.036,
         { bevel: 0.012 }), w);
@@ -133,16 +133,16 @@ function swivel(h) {
     make(() => {
       box(M.frame, 0, 0.045, 0, 0.048, 0.027, 0.026, 0.007);
       for (const s of [-1, 1]) {
-        cylinder(M.rubber, s * 0.018, 0.025, 0, 0.025, 0.014, { axis: 'x', seg: 14, bevel: 0.003, res: 1 });
-        cylinder(M.metal, s * 0.0255, 0.025, 0, 0.0105, 0.0015, { axis: 'x', seg: 12, res: 1 });
+        cylinder(M.rubber, s * 0.018, 0.025, 0, 0.025, 0.014, { axis: 'x', seg: 8, bevel: 0.003, res: 1 });
+        cylinder(M.metal, s * 0.0255, 0.025, 0, 0.0105, 0.0015, { axis: 'x', seg: 8, res: 1 });
       }
     });
     for (const p of caster) transform(p, { rotY: a * 180 / Math.PI, move: [x, 0, z] });
   }
-  cylinder(M.frame, 0, 0.118, 0, 0.047, 0.057, { seg: 20, bevel: 0.006, res: 1 });
-  cylinder(M.rubber, 0, 0.158, 0, 0.031, 0.062, { seg: 16, bevel: 0.003, res: 1 });
-  cylinder(M.metal, 0, 0.233, 0, 0.022, 0.118, { seg: 16, bevel: 0.003, res: 0.1 });
-  for (const y of [0.187, 0.204, 0.221]) cylinder(M.frame, 0, y, 0, 0.0225, 0.003, { seg: 16, res: 1 });
+  cylinder(M.frame, 0, 0.118, 0, 0.047, 0.057, { seg: 12, bevel: 0.006, res: 1 });
+  cylinder(M.rubber, 0, 0.158, 0, 0.031, 0.062, { seg: 10, bevel: 0.003, res: 1 });
+  cylinder(M.metal, 0, 0.233, 0, 0.022, 0.118, { seg: 10, bevel: 0.003, res: 0.1 });
+  for (const y of [0.187, 0.204, 0.221]) cylinder(M.frame, 0, y, 0, 0.0225, 0.003, { seg: 10, res: 1 });
   box(M.frame, 0, top - 0.083, 0, 0.19, 0.033, 0.185, 0.009);
   rod(M.metal, [0.058, top - 0.084, 0.035], [0.185, top - 0.072, 0.06], 0.006, 8);
   panel(M.rubber, 0.189, top - 0.068, 0.061, 0.048, 0.072, 0.014, 0.014, { up: true, bevel: 0.003 });
@@ -175,8 +175,8 @@ function folding(h, d) {
 
 function stool(h) {
   const top = h;
-  cylinder(M.edge, 0, top - 0.038, 0, 0.257, 0.032, { seg: 48, bevel: 0.006, res: 1, uv: 0.7 });
-  cylinder(M.seat, 0, top - 0.015, 0, 0.26, 0.03, { seg: 48, bevel: 0.008, res: 1, uv: 0.7 });
+  cylinder(M.seat, 0, top - 0.038, 0, 0.257, 0.032, { seg: 40, bevel: 0.006, res: 1, uv: 0.7 });
+  cylinder(M.seat, 0, top - 0.015, 0, 0.26, 0.03, { seg: 40, bevel: 0.008, res: 1, uv: 0.7 });
   const circle = (r, y, count = 48) => Array.from({ length: count + 1 }, (_, i) => {
     const a = i / count * Math.PI * 2; return [Math.sin(a) * r, y, Math.cos(a) * r];
   });

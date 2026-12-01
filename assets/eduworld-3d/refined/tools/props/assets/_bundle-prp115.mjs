@@ -1,6 +1,6 @@
-import { cylinder, transform } from '../../kit.mjs';
+import { cylinder } from '../../kit.mjs';
 import { PALETTE } from '../../style.mjs';
-import { rb, beam, strip, ring, extrude, atlasDecal, atlasDisc, screw, fitCatalog } from './_bundle-prp115-geometry.mjs';
+import { rb, beam, strip, ring, extrude, atlasDecal, atlasDisc, curvedLabel, screw, fitCatalog } from './_bundle-prp115-geometry.mjs';
 import { texturesForBundle, TILES } from './_bundle-prp115-textures.mjs';
 
 // Each row was sampled independently from its original GLB's COLOR_0 × material baseColorFactor.
@@ -22,9 +22,13 @@ function materialsFor(short) {
     return index;
   };
   for (const [name, rgb] of Object.entries(source)) {
-    M[name] = add(`Original ${short} ${name}`, rgb, name === 'wood' ? 2 : name === 'orange' && short.endsWith('checkpoint-003') ? 1 : 0);
-    M[`${name}Seam`] = add(`${name} fine inset seam`, rgb, 0, 0.78);
-    M[`${name}Print`] = add(`${name} original-colour printed face`, rgb, 3);
+    // The originals' rings used metallicFactor .48. Retain their original visible depth of colour
+    // when translating that diffuse contribution into the kit's matte material (same RGB ratios).
+    const ringColor = ['mission-checkpoint-002', 'mission-missionmarker-003'].includes(short) && ['teal', 'orange'].includes(name);
+    const gain = ringColor ? 0.56 : 1;
+    M[name] = add(`Original ${short} ${name}`, rgb, name === 'wood' ? 2 : name === 'orange' && short.endsWith('checkpoint-003') ? 1 : 0, gain);
+    M[`${name}Seam`] = add(`${name} fine inset seam`, rgb, 0, gain * 0.78);
+    M[`${name}Print`] = add(`${name} original-colour printed face`, rgb, 3, gain);
   }
   M.hardware = add('Satin brass fasteners', PALETTE.brass, 0, 0.62);
   M.dark = add('Recessed hardware and rubber', PALETTE.charcoal, 0, 0.18);
@@ -42,11 +46,10 @@ function mountingBase(M, label, postTop = 0.67) {
   cylinder(M.post, 0, 0.138, 0, 0.067, 0.037, { seg: 12, bevel: 0.004, res: 2 });
   cylinder(M.postSeam, 0, 0.165, 0, 0.047, 0.008, { seg: 12, res: 2 });
   for (const [x, z] of [[-0.105, -0.075], [0.105, -0.075], [-0.105, 0.075], [0.105, 0.075]]) screw(M.hardware, M.dark, x, 0.121, z, 'y', 0.007);
-  rb(M.ivory, 0, 0.059, 0.255, 0.195, 0.043, 0.006, 0.005);
-  atlasDecal(M.label, label, 0, 0.059, 0.2582, 0.183, 0.034);
+  curvedLabel(M.label, label, 0.059, 0.27025, 0.195, 0.037);
   // Rear service marking and a pressed mounting saddle, all inside the original silhouette.
   rb(M.post, 0, postTop - 0.038, -0.025, 0.125, 0.065, 0.025, 0.006);
-  for (const x of [-0.043, 0.043]) screw(M.hardware, M.dark, x, postTop - 0.04, -0.039, 'z', 0.005);
+  for (const x of [-0.043, 0.043]) screw(M.hardware, M.dark, x, postTop - 0.04, -0.039, '-z', 0.005);
 }
 
 function flag(M) {
@@ -75,30 +78,39 @@ function flag(M) {
   for (const y of [0.932, 1.122]) {
     cylinder(M.ivory, x, y, 0, 0.027, 0.011, { seg: 12, res: 2 });
     beam(M.ivory, [x + 0.023, y, 0.013], [x + 0.036, y, 0.013], 0.0025, 6);
+    ring(M.hardware, x + 0.031, y, 0.013, 0.0055, 0.0055, 0.0016, 0.0012, { seg: 12, bevel: 0.0006 });
   }
   beam(M.ivory, [x - 0.015, 0.84, 0.027], [x - 0.015, 1.137, 0.027], 0.0018, 6);
   rb(M.wood, x - 0.018, 0.848, 0.031, 0.023, 0.025, 0.01, 0.003);
+  // Cleat horns and the short secured rope tail finish the flag's working attachment.
+  rb(M.wood, x - 0.018, 0.848, 0.038, 0.039, 0.007, 0.009, 0.003);
+  beam(M.ivory, [x - 0.034, 0.85, 0.044], [x - 0.003, 0.845, 0.044], 0.0015, 6);
+  beam(M.ivory, [x - 0.003, 0.845, 0.044], [x - 0.023, 0.813, 0.041], 0.0015, 6);
+  for (let i = 0; i < 9; i++) {
+    const y = 0.951 + i * 0.018;
+    strip(M.ivory, [x + 0.023, y, 0.0125], [x + 0.023, y + 0.006, 0.0125], 0.0008);
+  }
   atlasDecal(M.label, TILES.flagBase, x, 0.0502, 0.099, 0.215, 0.039, 'up');
 }
 
 function floorPair(M) {
-  const half = 0.026, outerX = 0.31975, outerZ = 0.31515, radius = 0.029;
+  const half = 0.0255, outerX = 0.31975, outerZ = 0.31515, radius = 0.029;
   for (const [index, x, mat, seam, print] of [[0, -0.42, M.teal, M.tealSeam, M.tealPrint], [1, 0.42, M.orange, M.orangeSeam, M.orangePrint]]) {
     ring(mat, x, half, 0, outerX - radius, outerZ - radius, radius, half, { plane: 'up', seg: 40, bevel: 0.008 });
     // Moulded inner edging remains in the same teal/orange rubber as the original hoop.
-    ring(seam, x, 0.0465, 0, outerX - 0.050, outerZ - 0.050, 0.0012, 0.0012, { plane: 'up', seg: 40, bevel: 0.0004 });
+    ring(seam, x, 0.0512, 0, outerX - 0.047, outerZ - 0.047, 0.0012, 0.0006, { plane: 'up', seg: 40, bevel: 0.0003 });
     for (let i = 0; i < 16; i++) {
       const a = i / 16 * Math.PI * 2;
       // Small radial grip treads, contained within the upper bevel rather than above the catalogue height.
-      const a0 = [x + (outerX - 0.043) * Math.cos(a), 0.0516, (outerZ - 0.043) * Math.sin(a)];
-      const a1 = [x + (outerX - 0.018) * Math.cos(a), 0.0516, (outerZ - 0.018) * Math.sin(a)];
+      const a0 = [x + (outerX - 0.043) * Math.cos(a), 0.05135, (outerZ - 0.043) * Math.sin(a)];
+      const a1 = [x + (outerX - 0.018) * Math.cos(a), 0.05135, (outerZ - 0.018) * Math.sin(a)];
       if (i !== 4 && i !== 12) strip(seam, a0, a1, 0.0026, 'up');
     }
-    atlasDecal(print, index ? TILES.second : TILES.first, x, 0.052, 0.283, 0.09, 0.027, 'up');
+    atlasDecal(print, index ? TILES.second : TILES.first, x, 0.05145, 0.283, 0.12, 0.029, 'up');
     // Back-of-ring direction chevrons, printed into the rubber.
     for (const dx of [-0.055, 0, 0.055]) {
-      strip(M.ivory, [x + dx - 0.010, 0.0518, -0.281], [x + dx, 0.0518, -0.294], 0.002, 'up');
-      strip(M.ivory, [x + dx, 0.0518, -0.294], [x + dx + 0.010, 0.0518, -0.281], 0.002, 'up');
+      strip(M.ivory, [x + dx - 0.010, 0.0514, -0.281], [x + dx, 0.0514, -0.294], 0.002, 'up');
+      strip(M.ivory, [x + dx, 0.0514, -0.294], [x + dx + 0.010, 0.0514, -0.281], 0.002, 'up');
     }
   }
   // The original narrow ivory link stays narrow and leaves both circles completely open.
@@ -125,12 +137,19 @@ function book(M) {
     // Cover perimeter embossing on the reverse, retaining the blue-left/orange-right assignment.
     for (const yy of [0.632, 0.948]) strip(seam, [x - 0.12, yy, -0.0202], [x + 0.12, yy, -0.0202], 0.002, 'back');
     for (const xx of [x - 0.12, x + 0.12]) strip(seam, [xx, 0.632, -0.0202], [xx, 0.948, -0.0202], 0.002, 'back');
+    atlasDecal(side < 0 ? M.bluePrint : M.orangePrint, TILES.back, x, 0.78, -0.0203, 0.17, 0.0425, '-z');
     for (const yy of [0.676, 0.91]) {
       rb(M.hardware, side * 0.026, yy, -0.028, 0.024, 0.017, 0.010, 0.003);
     }
   }
   rb(M.ivory, 0, 0.8, 0.02, 0.025, 0.36, 0.025, 0.006);
   for (const y of [0.68, 0.8, 0.92]) rb(M.ivorySeam, 0, y, 0.033, 0.019, 0.004, 0.003, 0.001);
+  // A small folded paper corner and its crease make the right-hand page feel handled.
+  extrude(M.ivory, [[0.246, 0.942], [0.278, 0.912], [0.278, 0.942]], 0.057, 0.001, 0.0002);
+  strip(M.ivorySeam, [0.246, 0.942, 0.0576], [0.278, 0.912, 0.0576], 0.0012);
+  for (const y of [0.65, 0.957]) {
+    strip(M.ivorySeam, [-0.008, y, 0.0326], [0.008, y, 0.0326], 0.0013);
+  }
 }
 
 function compass(M) {
@@ -145,7 +164,7 @@ function compass(M) {
   screw(M.hardware, M.dark, 0.0395, 0.75, 0.066, 'z', 0.006);
   // Backplate rim, retaining clips, and an inspection label give the reverse a finished construction.
   ring(M.ivorySeam, 0, 0.8, -0.0353, 0.211, 0.211, 0.0013, 0.0008, { seg: 32, bevel: 0.0003 });
-  for (const x of [-0.145, 0.145]) screw(M.hardware, M.dark, x, 0.8, -0.037, 'z', 0.006);
+  for (const x of [-0.145, 0.145]) screw(M.hardware, M.dark, x, 0.8, -0.037, '-z', 0.006);
   atlasDecal(M.label, TILES.back, 0, 0.81, -0.0355, 0.19, 0.0475, '-z');
 }
 
@@ -154,12 +173,13 @@ function cooperation(M) {
   for (const [side, mat, seam] of [[-1, M.teal, M.tealSeam], [1, M.orange, M.orangeSeam]]) {
     const x = side * 0.12;
     ring(mat, x, 0.82, 0.02, 0.155, 0.155, 0.035, 0.035, { seg: 40, bevel: 0.011, wave: side * 0.006 });
-    ring(seam, x, 0.82, 0.054, 0.155, 0.155, 0.001, 0.001, { seg: 40, bevel: 0.0004, wave: side * 0.006 });
+    ring(seam, x, 0.82, 0.0555, 0.155, 0.155, 0.001, 0.0006, { seg: 40, bevel: 0.0003, wave: side * 0.006 });
     // Small inset dashes on the lower arcs read as tactile grip marks, without changing ring colours.
     for (const angle of [3.8, 4.08, 4.36, 4.64, 4.92, 5.2]) {
       const a = angle + (side > 0 ? 0.25 : 0);
-      strip(seam, [x + 0.14 * Math.cos(a), 0.82 + 0.14 * Math.sin(a), 0.057],
-        [x + 0.168 * Math.cos(a), 0.82 + 0.168 * Math.sin(a), 0.057], 0.0022);
+      const z = 0.0556 + side * 0.006 * Math.sin(2 * a);
+      strip(seam, [x + 0.14 * Math.cos(a), 0.82 + 0.14 * Math.sin(a), z],
+        [x + 0.168 * Math.cos(a), 0.82 + 0.168 * Math.sin(a), z], 0.0022);
     }
   }
   const star = Array.from({ length: 10 }, (_, i) => {
@@ -171,7 +191,7 @@ function cooperation(M) {
   extrude(M.goldSeam, inset, 0.048, 0.002, 0.0004);
   // A tiny back bridge and flush heads explain how the two hoops mount on the original central post.
   rb(M.post, 0, 0.652, -0.008, 0.15, 0.035, 0.027, 0.006);
-  for (const x of [-0.052, 0.052]) screw(M.hardware, M.dark, x, 0.652, -0.023, 'z', 0.006);
+  for (const x of [-0.052, 0.052]) screw(M.hardware, M.dark, x, 0.652, -0.023, '-z', 0.006);
 }
 
 export default async function make(row) {

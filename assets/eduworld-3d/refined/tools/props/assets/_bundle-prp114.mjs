@@ -1,264 +1,297 @@
-// Original arm-chair and rocking-chair layouts, refined with upholstery, joinery, and visible hardware.
+// Six catalogue-faithful chairs: shared workmanship, independently sampled original colours.
 import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { fabricTexture, woodTexture, drawing } from '../../style.mjs';
+import { fabricTexture, paintTexture, woodTexture, drawing } from '../../style.mjs';
+import { ORIGINALS } from './_bundle-prp114-originals.mjs';
 
-const ORIGINAL = {
-  blue: [121, 152, 163],
-  pink: [171, 128, 146],
-  sage: [136, 152, 100],
-  frame: [92, 118, 124],
-  ivory: [214, 200, 170],
-  wood: [161, 116, 70],
-};
-const rgba = (c) => [...c.map((v) => v / 255), 1];
-const darkThread = (c) => rgba(c.map((v) => Math.round(v * 0.76)));
-// The originals store these sRGB-looking values in linear vertex colours; textures are sampled as sRGB.
-const textureRGB = (c) => c.map((v) => {
-  const linear = v / 255;
-  const srgb = linear <= 0.0031308 ? linear * 12.92 : 1.055 * linear ** (1 / 2.4) - 0.055;
-  return Math.round(srgb * 255);
-});
+const rgba = (c, k = 1) => [...c.map(v => v / 255 * k), 1];
+// Originals use linear COLOR_0. Convert only texture pixels, which the loader decodes as sRGB.
+const srgb = c => c.map(v => Math.round(255 * (v / 255 <= 0.0031308
+  ? v / 255 * 12.92 : 1.055 * (v / 255) ** (1 / 2.4) - 0.055)));
+const rb = (m, x, y, z, w, h, d, r = 0.006, opts = {}) =>
+  roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 0.8, uv: 0.45, ...opts });
 
-const rb = (m, x, y, z, w, h, d, r = 0.008, options = {}) =>
-  roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 1.4, uv: 0.55, ...options });
-
-function beam(mat, a, b, radius = 0.014, seg = 8) {
+function beam(m, a, b, r, seg = 8) {
   const v = b.map((n, i) => n - a[i]);
-  const len = Math.hypot(...v);
-  const p = cylinder(mat, 0, 0, 0, radius, len, { axis: 'y', seg, res: 1.2 });
-  return transform(p, {
+  return transform(cylinder(m, 0, 0, 0, r, Math.hypot(...v), { seg, res: 1, uv: 0.45 }), {
     rotX: Math.atan2(v[2], Math.hypot(v[0], v[1])) * 180 / Math.PI,
     rotZ: Math.atan2(-v[0], v[1]) * 180 / Math.PI,
     move: a.map((n, i) => (n + b[i]) / 2),
   });
 }
 
-function screw(mat, x, y, z, axis = 'z', radius = 0.008) {
-  return cylinder(mat, x, y, z, radius, 0.006, { axis, seg: 8, res: 1 });
-}
-
-function sewCushion(M, row, seat, back) {
-  const seatTop = seat.y + seat.h / 2;
-  const seatFront = seat.z + seat.d / 2;
-  // Four inset stitch runs and the soft front piping on the seat.
-  decal(M.thread, 0, seatTop + 0.0005, seat.z + seat.d * 0.23, seat.w * 0.78, 0.0022, 'up');
-  for (const sx of [-1, 1]) {
-    decal(M.thread, sx * seat.w * 0.39, seatTop + 0.0005, seat.z, 0.0022, seat.d * 0.63, 'up');
-    screw(M.frame, sx * seat.w * 0.39, seat.y - seat.h * 0.18, seatFront + 0.002, 'z', 0.007);
+function atlas(m, region, x, y, z, w, h, facing) {
+  const part = decal(m, x, y, z, w, h, facing);
+  const [u, v, uw, vh] = region;
+  for (let i = 0; i < part.uvs.length; i += 2) {
+    part.uvs[i] = u + part.uvs[i] * uw;
+    part.uvs[i + 1] = v + part.uvs[i + 1] * vh;
   }
-  const faceZ = back.z + back.d / 2 + 0.001;
-  const seamY = back.y - back.h * 0.23;
-  decal(M.thread, 0, seamY, faceZ, back.w * 0.70, 0.002, '+z');
-  // A small Korean maker's tag is mounted on the front apron, below the cushion edge.
-  decal(M.label, 0, seat.y - seat.h * 0.46, seatFront - seat.d * 0.09, Math.min(0.115, row.w * 0.21), 0.030, '+z');
+  return part;
 }
 
-function seatAssembly(M, row, config) {
-  const { w: W, d: D, h: H } = row;
-  const seat = {
-    w: W * 0.79,
-    h: H * 0.088,
-    d: D * 0.70,
-    y: H * 0.44,
-    z: D * 0.015,
+function fastener(M, x, y, z, facing = '+z', radius = 0.006) {
+  const axis = facing.endsWith('x') ? 'x' : facing === 'up' ? 'y' : 'z';
+  const direction = facing.startsWith('-') ? -1 : 1;
+  // Compact eight-sided screw head: separate face and rim normals, hidden rear omitted.
+  const ax = axis === 'x' ? 0 : axis === 'y' ? 1 : 2, u = (ax + 1) % 3, v = (ax + 2) % 3;
+  const P = [], N = [], U = [], I = [];
+  const vertex = (a, b, depth, na, nb, nd) => {
+    const p = [x, y, z], n = [0, 0, 0]; p[u] += a; p[v] += b; p[ax] += depth * direction;
+    n[u] = na; n[v] = nb; n[ax] = nd * direction;
+    P.push(...p); N.push(...n); U.push(a / radius / 2 + 0.5, b / radius / 2 + 0.5);
   };
-  const top = seat.y + seat.h / 2;
-  const bottom = seat.y - seat.h / 2;
-  const back = {
-    w: W * 0.78,
-    h: H * 0.36,
-    d: D * 0.09,
-    y: H * 0.78,
-    z: -D * 0.365,
-  };
-
-  rb(M.fabric, 0, seat.y, seat.z, seat.w, seat.h, seat.d, Math.min(0.024, seat.h * 0.29), { seg: 2, res: 0.8 });
-  rb(M.frame, 0, bottom - H * 0.026, seat.z - D * 0.015, seat.w * 0.93, H * 0.042, seat.d * 0.92, 0.010);
-
-  if (config.back === 'solid') {
-    rb(M.fabric, 0, back.y, back.z, back.w, back.h, back.d, Math.min(0.020, back.d * 0.30), { seg: 2, res: 0.8 });
-  } else if (config.back === 'vertical-slats') {
-    const slatW = W * 0.078;
-    for (const sx of [-1, 0, 1]) {
-      rb(M.fabric, sx * W * 0.17, back.y, back.z, slatW, back.h, back.d, 0.010, { seg: 1, res: 1.4 });
-      decal(M.thread, sx * W * 0.17, back.y, back.z + back.d / 2 + 0.001, slatW * 0.63, 0.002, '+z');
-    }
-  } else if (config.back === 'horizontal-slats') {
-    const barW = W * 0.70;
-    for (const y of [H * 0.69, H * 0.82]) {
-      rb(M.fabric, 0, y, back.z, barW, H * 0.065, back.d, 0.009, { seg: 1, res: 1.4 });
-      decal(M.thread, 0, y, back.z + back.d / 2 + 0.001, barW * 0.78, 0.002, '+z');
-    }
+  vertex(0, 0, 0.0011, 0, 0, 1);
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4; vertex(Math.cos(a) * radius, Math.sin(a) * radius, 0.0011, 0, 0, 1);
+    I.push(...(direction > 0 ? [0, k + 1, (k + 1) % 8 + 1] : [0, (k + 1) % 8 + 1, k + 1]));
   }
-
-  // Narrow apron and a second under-seat rail keep the upholstered top visually supported.
-  rb(M.frame, 0, bottom - H * 0.048, seat.z + seat.d * 0.39, seat.w * 0.84, H * 0.036, D * 0.035, 0.006);
-  rb(M.frame, 0, bottom - H * 0.048, seat.z - seat.d * 0.39, seat.w * 0.84, H * 0.036, D * 0.035, 0.006);
-
-  sewCushion(M, row, seat, back);
-  return { seat, back, top, bottom };
+  for (const depth of [-0.0011, 0.0011]) for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4; vertex(Math.cos(a) * radius, Math.sin(a) * radius, depth, Math.cos(a), Math.sin(a), 0);
+  }
+  for (let k = 0; k < 8; k++) {
+    const a = 9 + k, b = 9 + (k + 1) % 8;
+    const tri = [a, b, a + 8, b, b + 8, a + 8];
+    I.push(...(direction > 0 ? tri : [a, a + 8, b, b, a + 8, b + 8]));
+  }
+  allParts().push({ material: M.hardware, positions: P, normals: N, uvs: U, indices: I });
+  const at = [x, y, z]; at[ax] += 0.00115 * direction;
+  atlas(M.atlas, [0.77, 0.04, 0.21, 0.42], ...at, radius * 1.45, radius * 1.45, facing);
 }
 
-function armrests(M, row, seatInfo) {
-  const { w: W, d: D, h: H } = row;
-  const y = H * 0.70;
-  const barW = W * 0.105;
-  const barD = D * 0.89;
-  for (const sx of [-1, 1]) {
-    const x = sx * W * 0.447;
-    rb(M.ivory, x, y, 0, barW, H * 0.062, barD, 0.014, { seg: 2, res: 0.9 });
-    for (const zSide of [-1, 1]) {
-      const z = zSide * D * 0.275;
-      beam(M.frame,
-        [sx * W * 0.405, seatInfo.top - H * 0.018, z + D * 0.018],
-        [x, y - H * 0.037, z],
-        W * 0.030, 8);
+function rectPath(w, h, r, segments = 4) {
+  const path = [];
+  for (const [cx, cy, start] of [[w / 2 - r, h / 2 - r, 0], [w / 2 - r, -h / 2 + r, 90],
+    [-w / 2 + r, -h / 2 + r, 180], [-w / 2 + r, h / 2 - r, 270]]) {
+    for (let i = 0; i <= segments; i++) {
+      const a = (start + i / segments * 90) * Math.PI / 180;
+      path.push([cx + Math.sin(a) * r, cy + Math.cos(a) * r]);
     }
-    // A pair of flush fastener caps on the arm's front end.
-    screw(M.frame, x, y, D * 0.445, 'z', 0.009);
+  }
+  return path;
+}
+
+function stitchRect(m, w, h, r, place, dash = 0.0055, gap = 0.004) {
+  const path = rectPath(w, h, r);
+  for (let i = 0; i < path.length; i++) {
+    const a = path[i], b = path[(i + 1) % path.length], dx = b[0] - a[0], dy = b[1] - a[1];
+    const length = Math.hypot(dx, dy), count = Math.max(1, Math.round(length / (dash + gap)));
+    for (let k = 0; k < count; k++) {
+      const t = (k + 0.5) / count, at = place(a[0] + dx * t, a[1] + dy * t);
+      const part = decal(m, 0, 0, 0, Math.min(dash, length / count * 0.65), 0.0012, '+z');
+      transform(part, { rotZ: Math.atan2(dy, dx) * 180 / Math.PI });
+      if (at.up) transform(part, { rotX: -90 });
+      transform(part, { move: at.pos });
+    }
   }
 }
 
-function armChairFrame(M, row, seatInfo, variant) {
-  const { w: W, d: D, h: H } = row;
-  const sxList = [-1, 1];
-  const frontZ = D * 0.285;
-  const rearZ = -D * 0.285;
-  const legTop = seatInfo.bottom - H * 0.035;
+function seat(M, p) {
+  const [w, h, d, y] = p.seat;
+  rb(M.fabric, 0, y, 0, w, h, d, 0.016, { seg: 2, res: 0.18 });
+  // A welted perimeter and small stitches retain the original coloured seat slab.
+  const edgeY = y - h * 0.10;
+  for (const side of [-1, 1]) {
+    beam(M.thread, [-w / 2 + 0.018, edgeY, side * (d / 2 - 0.0018)],
+      [w / 2 - 0.018, edgeY, side * (d / 2 - 0.0018)], 0.0016, 6);
+    beam(M.thread, [side * (w / 2 - 0.0018), edgeY, -d / 2 + 0.018],
+      [side * (w / 2 - 0.0018), edgeY, d / 2 - 0.018], 0.0016, 6);
+  }
+  stitchRect(M.thread, w - 0.048, d - 0.048, 0.022,
+    (x, z) => ({ pos: [x, y + h / 2 + 0.0006, -z], up: true }));
+  // A woven manufacturer's flag on the right seat edge; no sign floating inside the chair.
+  atlas(M.atlas, [0.02, 0.54, 0.70, 0.40], w / 2 + 0.0006, y - 0.004, 0.055, 0.054, 0.020, '+x');
+  // Discreet Korean library tag fixed directly to the front upholstery apron.
+  atlas(M.atlas, [0.02, 0.05, 0.70, 0.39], 0, y - 0.015, d / 2 + 0.00005, 0.096, 0.023, '+z');
+}
 
-  if (variant === 3) {
-    // The original's broad side cheeks and rear bridge remain the defining module construction.
-    for (const sx of sxList) {
-      rb(M.frame, sx * W * 0.365, legTop / 2, -D * 0.012, W * 0.105, legTop, D * 0.69, 0.014, { seg: 2, res: 0.9 });
-      for (const z of [-D * 0.31, D * 0.30]) screw(M.frame, sx * W * 0.365, legTop * 0.50, z, 'x', 0.008);
+function back(M, p) {
+  const [w, h, d, y, z] = p.back;
+  const panels = p.slats ? p.slats.map(x => ({ x, y })) : p.bars ? p.bars.map(y => ({ x: 0, y })) : [{ x: 0, y }];
+  for (const c of panels) {
+    rb(M.fabric, c.x, c.y, z, w, h, d, Math.min(0.016, d * 0.28), { seg: 2, res: 0.18 });
+    stitchRect(M.thread, w - 0.028, h - 0.030, Math.min(0.014, h * 0.14),
+      (u, v) => ({ pos: [c.x + u, c.y + v, z + d / 2 + 0.0006] }), 0.0045, 0.004);
+  }
+  const [px, pw, pd, low, high, pz] = p.post;
+  for (const side of [-1, 1]) {
+    const mat = p.rocker ? M.wood : M.frame;
+    rb(mat, side * px, (low + high) / 2, pz, pw, high - low, pd, 0.006);
+    // Mount shoes and rear-access screws: both remain on the original rear face.
+    for (const py of [low + 0.028, Math.min(high - 0.025, y + h * 0.23)]) {
+      rb(mat, side * px, py, pz - pd / 2 - 0.002, pw + 0.009, 0.032, 0.006, 0.004);
+      fastener(M, side * px, py, pz - pd / 2 - 0.006, '-z', 0.0055);
     }
-    rb(M.frame, 0, H * 0.15, -D * 0.31, W * 0.66, H * 0.055, D * 0.055, 0.008);
-  } else if (variant === 2) {
-    // Slender tubular frame and crossed side braces match the reinforced split-frame original.
-    for (const sx of sxList) {
-      const x = sx * W * 0.37;
-      beam(M.frame, [x, 0.018, frontZ], [x, legTop, frontZ], W * 0.027, 8);
-      beam(M.frame, [x, 0.018, rearZ], [x, H * 0.84, rearZ - D * 0.035], W * 0.027, 8);
-      beam(M.frame, [x, H * 0.11, frontZ], [x, legTop, rearZ], W * 0.022, 8);
-      beam(M.frame, [x, H * 0.36, frontZ], [x, H * 0.14, rearZ], W * 0.016, 8);
-      cylinder(M.frame, x, 0.020, frontZ, W * 0.045, 0.040, { seg: 8, res: 1 });
-      cylinder(M.frame, x, 0.020, rearZ, W * 0.045, 0.040, { seg: 8, res: 1 });
+  }
+}
+
+function arms(M, p) {
+  const [w, h, d, x, y] = p.arm;
+  const seatTop = p.seat[3] + p.seat[1] / 2;
+  for (const side of [-1, 1]) {
+    rb(M.ivory, side * x, y, 0, w, h, d, 0.011, { seg: 2, res: 0.16 });
+    for (const z of [-p.seat[2] * 0.25, p.seat[2] * 0.25]) {
+      const footX = side * (p.seat[0] * 0.395);
+      beam(M.frame, [footX, seatTop - 0.026, z], [side * x, y - h / 2 + 0.005, z], 0.0125, 8);
+      rb(M.frame, footX, seatTop - 0.025, z, 0.031, 0.012, 0.032, 0.004);
+      fastener(M, side * (x + w / 2 - 0.001), y - 0.004, z, side > 0 ? '+x' : '-x', 0.006);
     }
-    beam(M.frame, [-W * 0.37, legTop, 0], [W * 0.37, legTop, 0], W * 0.025, 8);
-    beam(M.frame, [-W * 0.35, H * 0.38, rearZ], [W * 0.35, H * 0.38, rearZ], W * 0.019, 8);
+    // Rounded ivory lower edge and twin inset armrest fasteners.
+    for (const z of [-d * 0.32, d * 0.32]) fastener(M, side * x, y + h / 2 + 0.0005, z, 'up', 0.005);
+  }
+}
+
+function chairBase(M, p) {
+  if (p.leg) {
+    const [x, z, width, top] = p.leg;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      rb(M.frame, sx * x, top / 2, sz * z, width, top, width, 0.006);
+      rb(M.rubber, sx * x, 0.009, sz * z, width + 0.001, 0.018, width + 0.001, 0.004);
+      // Stacking/assembly button, small and at a believable joint.
+      fastener(M, sx * (x + width / 2), top - 0.032, sz * z, sx > 0 ? '+x' : '-x', 0.0055);
+    }
+  } else if (p.panel) {
+    const [x, width, depth, top] = p.panel;
+    for (const side of [-1, 1]) {
+      rb(M.frame, side * x, top / 2, 0, width, top, depth, 0.009, { seg: 2, res: 0.14 });
+      for (const z of [-depth * 0.38, depth * 0.38]) {
+        rb(M.rubber, side * x, 0.006, z, width - 0.008, 0.012, 0.052, 0.004);
+        fastener(M, side * (x + width / 2 + 0.0005), top - 0.040, z, side > 0 ? '+x' : '-x');
+      }
+    }
+    const [w, h, d, y, z] = p.bridge;
+    rb(M.frame, 0, y, z, w, h, d, 0.007);
+    for (const x of [-w * 0.39, w * 0.39]) fastener(M, x, y, z - d / 2 - 0.0005, '-z');
   } else {
-    // Four squared legs, a rear pair rising into the back, and visible under-seat stretchers.
-    for (const sx of sxList) {
-      rb(M.frame, sx * W * 0.355, legTop / 2, frontZ, W * 0.073, legTop, D * 0.078, 0.011);
-      beam(M.frame, [sx * W * 0.355, 0.022, rearZ], [sx * W * 0.355, H * 0.87, rearZ - D * 0.06], W * 0.038, 8);
-      cylinder(M.frame, sx * W * 0.355, 0.022, frontZ, W * 0.052, 0.044, { seg: 8, res: 1 });
-      cylinder(M.frame, sx * W * 0.355, 0.022, rearZ, W * 0.052, 0.044, { seg: 8, res: 1 });
-      beam(M.frame, [sx * W * 0.355, legTop * 0.76, frontZ], [sx * W * 0.355, legTop * 0.76, rearZ], W * 0.025, 8);
+    const [x, r, floorZ, topZ, top] = p.sled;
+    for (const side of [-1, 1]) {
+      beam(M.frame, [side * x, r, -floorZ], [side * x, r, floorZ], r, 8);
+      for (const end of [-1, 1]) {
+        beam(M.frame, [side * x, r, end * floorZ], [side * x, top, end * topZ], r, 8);
+        rb(M.rubber, side * x, 0.006, end * floorZ * 0.78, r * 2.05, 0.012, 0.040, 0.005);
+        fastener(M, side * (x + r), top - 0.026, end * topZ, side > 0 ? '+x' : '-x', 0.0055);
+      }
     }
-    beam(M.frame, [-W * 0.355, legTop * 0.66, frontZ], [W * 0.355, legTop * 0.66, frontZ], W * 0.021, 8);
   }
-
-  // Backrest mount posts, short shoulder straps, and four visible attachment buttons.
-  for (const sx of sxList) {
-    beam(M.frame,
-      [sx * W * 0.34, seatInfo.top - H * 0.018, -D * 0.25],
-      [sx * W * 0.34, H * 0.93, -D * 0.37],
-      W * 0.026, 8);
-    screw(M.frame, sx * W * 0.27, H * 0.64, -D * 0.305, 'z', 0.008);
-  }
-  armrests(M, row, seatInfo);
 }
 
-function rockerFrame(M, row, seatInfo, variant) {
-  const { w: W, d: D, h: H } = row;
-  const xSide = W * 0.325;
-  const rockerPath = [
-    [-D * 0.48, H * 0.135],
-    [-D * 0.36, H * 0.070],
-    [-D * 0.17, H * 0.027],
-    [D * 0.17, H * 0.027],
-    [D * 0.36, H * 0.070],
-    [D * 0.48, H * 0.135],
+function runner(M, x, width, depth) {
+  // Single continuous rounded rectangular bentwood runner, not overlapping cylinders.
+  const height = 0.035, bevel = 0.006, samples = 24, path = [];
+  const section = [
+    [-width / 2 + bevel, -height / 2, -0.707, -0.707],
+    [width / 2 - bevel, -height / 2, 0.707, -0.707],
+    [width / 2, -height / 2 + bevel, 0.707, -0.707],
+    [width / 2, height / 2 - bevel, 0.707, 0.707],
+    [width / 2 - bevel, height / 2, 0.707, 0.707],
+    [-width / 2 + bevel, height / 2, -0.707, 0.707],
+    [-width / 2, height / 2 - bevel, -0.707, 0.707],
+    [-width / 2, -height / 2 + bevel, -0.707, -0.707],
   ];
-  for (const sx of [-1, 1]) {
-    const x = sx * xSide;
-    for (let i = 1; i < rockerPath.length; i++) {
-      const [z0, y0] = rockerPath[i - 1], [z1, y1] = rockerPath[i];
-      beam(M.wood, [x, y0, z0], [x, y1, z1], W * 0.040, 10);
+  const P = [], N = [], U = [], I = [];
+  for (let i = 0; i <= samples; i++) {
+    const t = -1 + 2 * i / samples, z = t * (depth / 2 - 0.010);
+    const y = height / 2 + 0.108 * t * t, angle = Math.atan(0.216 * t / (depth / 2 - 0.010));
+    const up = [0, Math.cos(angle), -Math.sin(angle)];
+    path.push({ y, z, up });
+    for (const [dx, dy, nx, ny] of section) {
+      P.push(x + dx, y + up[1] * dy, z + up[2] * dy);
+      N.push(nx, up[1] * ny, up[2] * ny); U.push((z + depth / 2) / 0.8, (dx + dy) / 0.25);
     }
-    // Warm wood uprights tie the runner to the seat and the backrest.
-    for (const z of [-D * 0.28, D * 0.27]) {
-      beam(M.wood, [x, H * 0.10, z], [x, seatInfo.bottom + H * 0.015, z - D * 0.025], W * 0.040, 8);
-    }
-    beam(M.wood, [x, seatInfo.bottom + H * 0.01, -D * 0.29], [x, H * 0.91, -D * 0.36], W * 0.037, 8);
-    // Original cool-grey arm braces sit in front of the wood frame.
-    beam(M.frame, [sx * W * 0.40, seatInfo.top - H * 0.015, D * 0.20], [sx * W * 0.44, H * 0.66, D * 0.27], W * 0.027, 8);
-    beam(M.frame, [sx * W * 0.40, seatInfo.top - H * 0.015, -D * 0.16], [sx * W * 0.44, H * 0.66, -D * 0.20], W * 0.027, 8);
-    // Soft contact shoes and small runner joinery caps.
-    for (const z of [-D * 0.19, D * 0.19]) {
-      cylinder(M.frame, x, H * 0.030, z, W * 0.052, H * 0.025, { seg: 8, res: 1 });
+    if (i) for (let k = 0; k < 8; k++) {
+      const a = (i - 1) * 8 + k, b = (i - 1) * 8 + (k + 1) % 8;
+      I.push(a, b, a + 8, b, b + 8, a + 8);
     }
   }
-  beam(M.wood, [-xSide, seatInfo.bottom + H * 0.015, D * 0.25], [xSide, seatInfo.bottom + H * 0.015, D * 0.25], W * 0.032, 8);
-  beam(M.wood, [-xSide, seatInfo.bottom + H * 0.015, -D * 0.26], [xSide, seatInfo.bottom + H * 0.015, -D * 0.26], W * 0.032, 8);
-  armrests(M, row, seatInfo);
+  // End caps have separate normals so their softly chamfered end-grain reads cleanly.
+  for (const i of [0, samples]) {
+    const start = P.length / 3, { y, z, up } = path[i], sign = i ? 1 : -1;
+    P.push(x, y, z); N.push(0, -up[2] * sign, up[1] * sign); U.push(0.5, 0.5);
+    for (const [dx, dy] of section) {
+      P.push(x + dx, y + up[1] * dy, z + up[2] * dy);
+      N.push(0, -up[2] * sign, up[1] * sign); U.push(dx / width + 0.5, dy / height + 0.5);
+    }
+    for (let k = 0; k < 8; k++) {
+      const tri = [start, start + 1 + k, start + 1 + (k + 1) % 8];
+      I.push(...(i ? tri : tri.reverse()));
+    }
+  }
+  const part = { material: M.wood, positions: P, normals: N, uvs: U, indices: I };
+  allParts().push(part);
+  return path;
+}
+
+function rockerBase(M, p, row) {
+  const [x, legW, legD, legZ, low, high] = p.rocker;
+  for (const side of [-1, 1]) {
+    runner(M, side * x, legW + 0.009, row.d);
+    for (const z of [-legZ, legZ]) {
+      rb(M.wood, side * x, (low + high) / 2, z, legW, high - low, legD, 0.005);
+      // Flush tan dowel plugs and small steel assembly bolts at the runner joint.
+      cylinder(M.woodEnd, side * (x + legW / 2 + 0.0005), low + 0.027, z,
+        0.006, 0.002, { axis: 'x', seg: 8, res: 1 });
+      fastener(M, side * (x + legW / 2 + 0.0007), high - 0.025, z,
+        side > 0 ? '+x' : '-x', 0.0055);
+    }
+  }
 }
 
 function fitCatalog(row) {
-  const parts = allParts();
-  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  for (const p of parts) for (let i = 0; i < p.positions.length; i++) {
-    const axis = i % 3;
-    min[axis] = Math.min(min[axis], p.positions[i]);
-    max[axis] = Math.max(max[axis], p.positions[i]);
+  const parts = allParts(), min = [Infinity, Infinity, Infinity], max = min.map(() => -Infinity);
+  for (const part of parts) for (let i = 0; i < part.positions.length; i++) {
+    min[i % 3] = Math.min(min[i % 3], part.positions[i]); max[i % 3] = Math.max(max[i % 3], part.positions[i]);
   }
-  const target = [row.w, row.h, row.d];
-  const scale = target.map((v, axis) => v / (max[axis] - min[axis]));
-  for (const p of parts) {
-    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < p.positions.length; i++) {
-      const axis = i % 3;
-      const value = (p.positions[i] - min[axis]) * scale[axis] - (axis === 1 ? 0 : target[axis] / 2);
-      p.positions[i] = value;
-      lo[axis] = Math.min(lo[axis], value);
-      hi[axis] = Math.max(hi[axis], value);
+  const target = [row.w, row.h, row.d], scale = target.map((v, k) => v / (max[k] - min[k]));
+  for (const part of parts) {
+    const lo = min.map(() => Infinity), hi = min.map(() => -Infinity);
+    for (let i = 0; i < part.positions.length; i++) {
+      const k = i % 3, value = (part.positions[i] - min[k]) * scale[k] - (k === 1 ? 0 : target[k] / 2);
+      part.positions[i] = value; lo[k] = Math.min(lo[k], value); hi[k] = Math.max(hi[k], value);
     }
-    for (let i = 0; i < p.normals.length; i += 3) {
-      const n = p.normals.slice(i, i + 3).map((v, axis) => v / scale[axis]);
-      const length = Math.hypot(...n) || 1;
-      for (let axis = 0; axis < 3; axis++) p.normals[i + axis] = n[axis] / length;
+    for (let i = 0; i < part.normals.length; i += 3) {
+      const n = part.normals.slice(i, i + 3).map((v, k) => v / scale[k]), length = Math.hypot(...n);
+      for (let k = 0; k < 3; k++) part.normals[i + k] = n[k] / length;
     }
-    p.box = { min: lo, max: hi };
+    part.box = { min: lo, max: hi };
   }
 }
 
-const LABEL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="80"><rect x="2" y="2" width="252" height="76" rx="12" fill="rgb(214,200,170)" stroke="rgb(92,118,124)" stroke-width="6"/><text x="128" y="52" text-anchor="middle" font-family="WenQuanYi Zen Hei, sans-serif" font-size="34" fill="rgb(92,118,124)">편히 쉬어요</text></svg>`;
+const ATLAS = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
+ <rect width="512" height="256" fill="#eee6d4"/>
+ <rect x="10" y="12" width="360" height="103" rx="13" fill="#eee6d4" stroke="#718b90" stroke-width="4"/>
+ <text x="190" y="77" text-anchor="middle" font-family="WenQuanYi Zen Hei, sans-serif" font-size="40" fill="#586e72">편히 쉬어요</text>
+ <rect x="10" y="137" width="360" height="103" fill="#eee6d4"/>
+ <path d="M17 146H363M17 230H363" stroke="#718b90" stroke-width="3" stroke-dasharray="6 6"/>
+ <text x="190" y="202" text-anchor="middle" font-family="WenQuanYi Zen Hei, sans-serif" font-size="39" fill="#586e72">도서실 · 쉼</text>
+ <rect x="391" y="8" width="115" height="115" fill="#a0b0b3"/>
+ <path d="M423 66H477M450 39V93" stroke="#4d6468" stroke-width="11" stroke-linecap="round"/>
+</svg>`;
 
 export default async function make(row) {
-  const variant = Number(row.short.match(/-(\d{3})-v\d+$/)?.[1] || 1);
-  const rocking = row.short.includes('rocking-chair');
-  const mainColor = variant === 1 ? ORIGINAL.blue : variant === 2 ? ORIGINAL.sage : ORIGINAL.pink;
-  const M = { fabric: 0, frame: 1, ivory: 2, wood: rocking ? 3 : null, thread: rocking ? 4 : 3, label: rocking ? 5 : 4 };
-  const labelIndex = rocking ? 2 : 1;
-  const textures = [await fabricTexture(textureRGB(mainColor), { size: 128, seed: 114 + variant })];
-  if (rocking) textures.push(await woodTexture({ base: textureRGB(ORIGINAL.wood), grain: 0.025 }, { size: 128, seed: 214, marks: false }));
-  textures.push(await drawing(LABEL_SVG, 256, 80));
-
-  const materials = [
-    { name: 'Original-colour woven upholstery', texture: 0 },
-    { name: 'Original blue-grey chair frame', color: rgba(ORIGINAL.frame) },
-    { name: 'Original warm-ivory armrests', color: rgba(ORIGINAL.ivory) },
+  const p = ORIGINALS[row.short];
+  if (!p) throw Error('Unrecognised prp114 model: ' + row.short);
+  const M = { fabric: 0, frame: 1, ivory: 2, thread: 3, hardware: 4, rubber: 5, atlas: 6, wood: 7, woodEnd: 8 };
+  const textures = [
+    await fabricTexture(srgb(p.main), { size: 128, seed: 114 }),
+    await paintTexture(srgb(p.frame), { size: 128, seed: 214, chips: 1.1 }),
+    await paintTexture(srgb(p.ivory), { size: 128, seed: 314, chips: 1.1 }),
+    await drawing(ATLAS, 512, 256),
   ];
-  if (rocking) materials.push({ name: 'Original warm-tan rocker wood', texture: 1 });
-  materials.push({ name: 'Upholstery seam thread', color: darkThread(mainColor) });
-  materials.push({ name: 'Korean furniture nameplate', texture: labelIndex });
-
-  const back = rocking
-    ? (variant === 3 ? 'vertical-slats' : variant === 2 ? 'horizontal-slats' : 'solid')
-    : 'solid';
-  const seatInfo = seatAssembly(M, row, { back });
-  if (rocking) rockerFrame(M, row, seatInfo, variant);
-  else armChairFrame(M, row, seatInfo, variant);
+  const materials = [
+    { name: 'Original seat and back colour · woven cover', texture: 0 },
+    { name: 'Original blue-grey frame · satin powder coat', texture: 1 },
+    { name: 'Original ivory armrests · soft matte paint', texture: 2 },
+    { name: 'Matching upholstery thread and welt', color: rgba(p.main, 0.80) },
+    { name: 'Blue-grey recessed assembly hardware', color: rgba(p.frame, 0.77) },
+    { name: 'Matching rubber glides and stacking pads', color: rgba(p.frame, 0.70) },
+    { name: 'Shared Korean woven tags and screw slots', texture: 3 },
+  ];
+  if (p.rocker) {
+    textures.push(await woodTexture({ base: srgb(p.wood), grain: 0.030 }, { size: 128, seed: 414, marks: false }));
+    materials.push({ name: 'Original warm tan bentwood and uprights', texture: 4 });
+    materials.push({ name: 'Tan dowel endgrain', color: rgba(p.wood, 0.88) });
+  }
+  seat(M, p); back(M, p); arms(M, p);
+  if (p.rocker) rockerBase(M, p, row); else chairBase(M, p);
   fitCatalog(row);
-  return { materials, textures, bake: { strength: 0.22 } };
+  return { materials, textures, bake: { strength: 0.19, far: 0.20 } };
 }

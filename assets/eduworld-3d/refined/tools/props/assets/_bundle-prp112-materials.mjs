@@ -2,13 +2,15 @@ import { PALETTE, WOODS, woodTexture, paintTexture, fabricTexture, metalTexture,
 
 export const M = { wood: 0, edge: 1, seat: 2, frame: 3, metal: 4, rubber: 5, trim: 6, label: 7, brass: 8 };
 const LOOKS = {
-  1: { color: 'sky', frame: 'cream', wood: 'oak', label: '배움 01' },
-  2: { color: 'sage', frame: 'teal', wood: 'birch', label: '배움 02' },
-  3: { color: 'blush', frame: 'teal', wood: 'birch', label: '독서 03', fabric: true },
-  4: { color: 'butter', frame: 'teal', wood: 'pine', label: '회전 04', fabric: true },
-  5: { color: 'lilac', frame: 'teal', wood: 'birch', label: '접이 05' },
-  6: { color: 'mint', frame: 'teal', wood: 'oak', label: '쉼 06' },
+  1: { color: 'sky', frame: 'sky', wood: 'oak', seatTone: [118, 151, 163], frameTone: [118, 151, 163], woodTone: [161, 116, 70], label: '배움 01' },
+  2: { color: 'sage', frame: 'teal', wood: 'birch', seatTone: [134, 156, 100], frameTone: [93, 116, 122], label: '배움 02' },
+  3: { color: 'blush', frame: 'teal', wood: 'birch', seatTone: [173, 125, 136], frameTone: [93, 116, 122], woodTone: [206, 194, 166], label: '독서 03', fabric: true },
+  4: { color: 'butter', frame: 'teal', wood: 'pine', seatTone: [171, 139, 88], frameTone: [93, 116, 122], darkTone: [62, 84, 88], woodTone: [171, 139, 88], label: '회전 04', fabric: true },
+  5: { color: 'lilac', frame: 'teal', wood: 'birch', seatTone: [130, 128, 168], frameTone: [93, 116, 122], label: '접이 05' },
+  6: { color: 'mint', frame: 'teal', wood: 'oak', seatTone: [101, 147, 128], frameTone: [93, 116, 122], woodTone: [161, 116, 70], label: '쉼 06' },
 };
+
+const factor = (rgb, base) => [...rgb.map((v, i) => v / base[i]), 1];
 
 export async function materialsFor(kind) {
   const look = LOOKS[kind], hex = (key) => '#' + PALETTE[key].map((n) => n.toString(16).padStart(2, '0')).join('');
@@ -24,12 +26,12 @@ export async function materialsFor(kind) {
     }),
   ];
   const materials = [
-    { name: `${look.wood} joinery`, texture: 0, color: [...WOODS[look.wood].base.map((v, i) => v / WOODS.birch.base[i]), 1] },
-    { name: 'Birch plywood edges', texture: 0 },
-    { name: `${look.color} ${look.fabric ? 'woven upholstery' : 'matte shell'}`, texture: 1 },
-    { name: `${look.frame} powder-coated frame`, texture: 2 },
-    { name: 'Brushed steel fasteners', texture: 3 },
-    { name: 'Soft floor-safe rubber', texture: 4 },
+    { name: `${look.wood} joinery`, texture: 0, color: factor(look.woodTone || WOODS[look.wood].base, WOODS.birch.base) },
+    { name: 'Birch plywood edges', texture: 0, color: factor(look.woodTone || WOODS[look.wood].base, WOODS.birch.base) },
+    { name: `${look.color} ${look.fabric ? 'woven upholstery' : 'matte shell'}`, texture: 1, color: factor(look.seatTone, PALETTE[look.color]) },
+    { name: `${look.frame} powder-coated frame`, texture: 2, color: factor(look.frameTone, PALETTE[look.frame]) },
+    { name: 'Brushed steel fasteners', texture: 3, color: factor(look.frameTone, PALETTE.steel) },
+    { name: 'Soft floor-safe rubber', texture: 4, color: factor(look.darkTone || [122, 126, 128], PALETTE.warmGrey) },
     { name: 'Ivory piping and stitching', color: [...PALETTE.ivory.map((v) => v / 255), 1] },
     { name: 'Korean seat identifier', texture: 5 },
     { name: 'Warm brass fittings', color: [...PALETTE.brass.map((v) => v / 255), 1] },

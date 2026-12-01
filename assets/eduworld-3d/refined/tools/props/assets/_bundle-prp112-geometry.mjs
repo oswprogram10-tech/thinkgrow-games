@@ -15,7 +15,7 @@ export function bounds(part) {
   return part;
 }
 
-export function outline(w, h, r, seg = 5, inset = 0) {
+export function outline(w, h, r, seg = 3, inset = 0) {
   const pts = [];
   for (let corner = 0; corner < 4; corner++) {
     const sx = corner === 0 || corner === 3 ? 1 : -1;

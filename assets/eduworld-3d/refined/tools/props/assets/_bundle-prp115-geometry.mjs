@@ -104,10 +104,27 @@ export function atlasDisc(mat, tile, cx, cy, z, radius) {
   return part(mat, P, N, U, I, true);
 }
 
+export function curvedLabel(mat, tile, y, radius, width, height) {
+  const [u, v, w, h] = tile, angle = width / radius / 2;
+  const P = [], N = [], U = [], I = [];
+  for (let i = 0; i <= 12; i++) {
+    const a = -angle + 2 * angle * i / 12, s = Math.sin(a), c = Math.cos(a);
+    for (const side of [-1, 1]) {
+      P.push(radius * s, y + side * height / 2, radius * c); N.push(s, 0, c);
+      U.push((u + w * i / 12) / 512, (v + h * (side > 0 ? 0 : 1)) / 512);
+    }
+    if (i < 12) { const k = i * 2; I.push(k, k + 2, k + 3, k, k + 3, k + 1); }
+  }
+  return part(mat, P, N, U, I, true);
+}
+
 export function screw(mat, dark, x, y, z, axis = 'y', radius = 0.006) {
-  cylinder(mat, x, y, z, radius, 0.003, { axis, seg: 8, res: 2 });
+  cylinder(mat, x, y, z, radius, 0.003, { axis: axis === '-z' ? 'z' : axis, seg: 8, res: 2 });
   if (axis === 'y') strip(dark, [x - radius * 0.56, y + 0.0016, z], [x + radius * 0.56, y + 0.0016, z], 0.0014, 'up');
-  else strip(dark, [x - radius * 0.56, y, z + 0.0016], [x + radius * 0.56, y, z + 0.0016], 0.0014);
+  else {
+    const sign = axis === '-z' ? -1 : 1;
+    strip(dark, [x - radius * 0.56, y, z + sign * 0.0016], [x + radius * 0.56, y, z + sign * 0.0016], 0.0014, sign < 0 ? 'back' : 'front');
+  }
 }
 
 export function fitCatalog(row) {
