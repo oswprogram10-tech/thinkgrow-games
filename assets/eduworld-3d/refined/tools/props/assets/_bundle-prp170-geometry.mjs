@@ -24,14 +24,14 @@ export function rod(material, a, b, r, seg = 8) {
     const angle = 2 * Math.PI * i / seg, n = u.map((x, k) => x * Math.cos(angle) + v[k] * Math.sin(angle));
     P.push(...(end ? b : a).map((x, k) => x + r * n[k])); N.push(...n); U.push(i / seg, end);
   }
-  for (let i = 0; i < seg; i++) { const n = seg + 1; I.push(i, i + n, i + 1, i + 1, i + n, i + n + 1); }
+  for (let i = 0; i < seg; i++) { const n = seg + 1; I.push(i, i + 1, i + n, i + 1, i + n + 1, i + n); }
   for (let end = 0; end < 2; end++) {
     const base = P.length / 3, sign = end ? 1 : -1;
     P.push(...(end ? b : a)); N.push(...axis.map(x => x * sign)); U.push(0.5, 0.5);
     for (let i = 0; i <= seg; i++) {
       const angle = 2 * Math.PI * i / seg, n = u.map((x, k) => x * Math.cos(angle) + v[k] * Math.sin(angle));
       P.push(...(end ? b : a).map((x, k) => x + r * n[k])); N.push(...axis.map(x => x * sign)); U.push(0.5 + Math.cos(angle) / 2, 0.5 + Math.sin(angle) / 2);
-      if (i) I.push(...(end ? [base, base + i + 1, base + i] : [base, base + i, base + i + 1]));
+      if (i) I.push(...(end ? [base, base + i, base + i + 1] : [base, base + i + 1, base + i]));
     }
   }
   return mesh(material, P, N, U, I);
@@ -113,6 +113,18 @@ export function fitCatalog(row) {
       for (let k = 0; k < 3; k++) p.normals[i + k] = n[k];
     }
     p.box = bounds(p.positions);
+    // The kit repeats bevel vertices per face. Isotropic paint/metal can share those
+    // vertices without changing the silhouette or normal; printed UVs remain separate.
+    if (!p.decal && p.material !== 3 && p.material !== 12) {
+      const map = new Map(), P = [], N = [], U = [], remap = [];
+      for (let i = 0; i < p.positions.length / 3; i++) {
+        const at = p.positions.slice(i * 3, i * 3 + 3), n = p.normals.slice(i * 3, i * 3 + 3);
+        const key = [...at, ...n].map(v => v.toFixed(7)).join(',');
+        if (!map.has(key)) { map.set(key, P.length / 3); P.push(...at); N.push(...n); U.push(...p.uvs.slice(i * 2, i * 2 + 2)); }
+        remap.push(map.get(key));
+      }
+      p.positions = P; p.normals = N; p.uvs = U; p.indices = p.indices.map(i => remap[i]);
+    }
   }
   const count = ps.reduce((n, p) => n + p.positions.length / 3, 0);
   if (count > 10000) throw Error(`prp170 point budget: ${count}`);

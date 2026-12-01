@@ -82,6 +82,7 @@ export function originalColors(short) {
     cleat: pick(0, ([r, g, b]) => r > 0.11 && r < 0.12 && g > 0.18 && g < 0.19 && b > 0.22 && b < 0.23),
     steel: pick(1, ([r, g, b]) => r > 0.25 && r < 0.42 && g > 0.30 && g < 0.49 && b > 0.32 && b < 0.51),
     ivory: pick(2, ([r, g, b]) => r > 0.8 && g > 0.75 && b > 0.62),
+    fitting: pick(2, ([r, g, b]) => r > 0.89 && g > 0.84 && b > 0.74),
     glass: pick(2, ([r, g, b]) => r > 0.45 && r < 0.65 && g > 0.65 && g < 0.86 && b > 0.7 && b < 0.9),
     ink: pick(1, ([r, g, b]) => r < 0.08 && g < 0.12 && b < 0.18),
     cream: pick(0, ([r, g, b]) => r > 0.8 && g > 0.75 && b > 0.62),
@@ -116,6 +117,7 @@ export function originalLayout(short) {
   if (links.length !== 2) throw new Error(`${short}: expected the original two boom links`);
   return {
     cab, base, engine, bucket, foot: beamEnds(links[0])[0], crown: beamEnds(links[0])[1], wrist: beamEnds(links[1])[0],
+    teeth: components.filter(p => p.material === 0 && close(p.size[0], 0.055) && close(p.size[1], 0.04) && p.center[2] < bucket.center[2]),
     tracks: components.filter((p) => p.material === 0 && close(p.size[0], 0.25) && close(p.size[1], 0.40)),
     rollers: components.filter((p) => p.material === 1 && close(p.size[0], 0.03) && close(p.size[1], 0.256)),
     wheels: components.filter((p) => p.material === 0 && close(p.size[0], 0.13) && p.size[1] > 0.6),

@@ -52,7 +52,9 @@ function face(g, a, b, c, d, both = true) {
 }
 
 function b(mat, x, y, z, w, h, d, r = 0.012, res = 0.25) {
-  if (mat === M.brass) return box(mat, x, y, z, w, h, d, { uv: 0.8 });
+  if (mat === M.brass || (w < 0.18 && h < 0.15 && d < 0.18) || h < 0.018) {
+    return box(mat, x, y, z, w, h, d, { uv: 0.8 });
+  }
   return roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res, uv: 0.8 });
 }
 function c(mat, x, y, z, radius, length, axis = 'y', seg = 8) {
@@ -177,9 +179,8 @@ function makeHull(row, beam) {
 
 function seat(beam, z, variantIndex = 0) {
   const width = beam * 1.42, y = 0.385;
-  b(M.wood, 0, y, z, width, 0.060, 0.142, 0.024, 0.22);
-  // The bevelled seat cap and two understated grain seams give each thwart a finished edge.
-  b(M.wood, 0, y + 0.034, z, width * 0.94, 0.010, 0.112, 0.004, 0.30);
+  // A softly bevelled one-piece thwart keeps the original simple timber profile light and sturdy.
+  b(M.wood, 0, y, z, width, 0.060, 0.142, 0.024, 1.5);
   for (const side of [-1, 1]) {
     b(M.wood, side * width * 0.34, y - 0.070, z, 0.064, 0.112, 0.102, 0.012, 0.18);
     c(M.brass, side * width * 0.39, y + 0.031, z, 0.012, 0.006, 'y', 8);

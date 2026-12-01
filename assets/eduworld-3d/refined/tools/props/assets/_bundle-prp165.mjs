@@ -3,7 +3,7 @@ import { drawing } from '../../style.mjs';
 import { originalColors, originalLayout } from './_bundle-prp165-source.mjs';
 
 // Every pigment and primary dimension is recovered from this particular original GLB.
-const M = { BODY: 0, STEEL: 1, RUBBER: 2, IVORY: 3, GLASS: 4, INK: 5, BUCKET: 6, LABEL: 7, ROD: 8, CLEAT: 9 };
+const M = { BODY: 0, STEEL: 1, RUBBER: 2, IVORY: 3, GLASS: 4, INK: 5, BUCKET: 6, LABEL: 7, ROD: 8, CLEAT: 9, HUB: 10 };
 const small = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.42 });
 const round = (m, x, y, z, w, h, d, r = 0.012) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 8, uv: 0.42 });
 const cyl = (m, x, y, z, r, length, axis = 'x', seg = 10, bevel = 0) =>
@@ -108,7 +108,7 @@ function addWheels(l, W) {
     // The original 14-sided tire has a 0.660 m diameter and 0.64345 m vertical extent.
     const tire = cyl(M.RUBBER, x, y, z, radius, wheel.size[0], 'x', 14, 0.012);
     transform(tire, { rotX: 90, about: wheel.center });
-    cyl(M.IVORY, side * 0.663, y, z, 0.198, 0.018, 'x', 12);
+    cyl(M.HUB, side * 0.663, y, z, 0.198, 0.018, 'x', 12);
     hubPrint(side * 0.673, y, z, 0.27, side);
     cyl(M.STEEL, side * (W / 2 - 0.009), y, z, 0.059, 0.018, 'x', 8);
     for (const a of [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
@@ -240,10 +240,18 @@ function addBucket(l, D) {
   }
   round(M.BODY, x, y - 0.02, b.max[2] - 0.025, b.size[0] - 0.07, b.size[1] - 0.04, 0.05, 0.010);
   small(M.STEEL, x, b.min[1] + 0.055, b.min[2] + 0.02, b.size[0] - 0.06, 0.025, 0.04);
-  for (let i = 0; i < 5; i++) {
-    const xx = x - 0.27 + i * 0.135;
-    const tooth = beam(M.IVORY, [xx, b.min[1] + 0.024, b.min[2] + 0.03], [xx, b.min[1] - 0.015, -D / 2 + 0.015], 0.045, 0.03);
-    transform(tooth, { move: [0, 0, -D / 2 - tooth.box.min[2]] });
+  for (const source of l.teeth) {
+    const tooth = small(M.ROD, ...source.center, ...source.size);
+    // A softly tapered cutting tip retains the original root size, position and tooth count.
+    for (let i = 0; i < tooth.positions.length; i += 3) if (tooth.positions[i + 2] < source.center[2]) {
+      tooth.positions[i] = source.center[0] + (tooth.positions[i] - source.center[0]) * 0.78;
+      tooth.positions[i + 1] = source.center[1] + (tooth.positions[i + 1] - source.center[1]) * 0.72;
+      tooth.positions[i + 2] = -D / 2;
+    }
+    bounds(tooth);
+  }
+  for (const side of [-1, 1]) for (const [zz, length] of [[z - 0.10, 0.075], [z + 0.07, 0.036]]) {
+    decal(M.STEEL, x + side * 0.3505, b.min[1] + 0.071, zz, length, 0.004, side > 0 ? '+x' : '-x');
   }
   beam(M.BODY, l.wrist, [x, y + 0.09, z + 0.13], 0.09, 0.09);
   for (const side of [-1, 1]) bolt(x + side * 0.061, y + 0.10, z + 0.12, side, 0.021);
@@ -291,13 +299,14 @@ export default async function make(row) {
     { name: 'Original body pigment: cab, engine, boom and bucket sides', color: color('body'), texture: 1 },
     { name: 'Original blue-grey structural steel', color: color('steel'), texture: 1 },
     { name: 'Original tire and track rubber', color: color('rubber'), texture: 1 },
-    { name: 'Original ivory fittings and hubs', color: color('ivory'), texture: 1 },
+    { name: 'Original ivory door fittings and fasteners', color: color('fitting'), texture: 1 },
     { name: 'Original opaque blue cab glazing', color: color('glass'), texture: 2 },
     { name: 'Original dark seals and hydraulic barrels', color: color('ink'), texture: 1 },
     { name: 'Original dark bucket floor', color: color('cleat'), texture: 1 },
     { name: 'Shared Korean safety and hub details', texture: 0 },
     { name: 'Original warm ivory piston rods', color: color('cream'), texture: 1 },
     { name: 'Original blue-grey tread cleats and axles', color: color('cleat'), texture: 1 },
+    { name: 'Original warm ivory wheel hubs', color: color('ivory'), texture: 1 },
   ];
   if (tracked) addTracks(l); else addWheels(l, row.w);
   addChassis(l, tracked);
