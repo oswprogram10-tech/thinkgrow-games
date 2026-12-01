@@ -66,7 +66,7 @@ function pillow(x, y, z, w, h, angle = -8, recline = -9) {
   group.push(soft(M.pillow, x, y, z, w, h, d, .037, { seg: 2, res: 10 }));
   group.push(welt(M.pillow, x, y, z + d * .43, w - .043, h - .043, .027, '+z', .0025));
   group.push(patch(M.pillowStitch, 2, x, y, z + d / 2 + .0005, w - .07, h - .07));
-  for (const p of group) transform(p, { rotZ: angle, rotX: recline, about: [x, y, z] });
+  for (const p of group.flat()) transform(p, { rotZ: angle, rotX: recline, about: [x, y, z] });
 }
 
 function zipper(x, y, z, width, rear = true) {
