@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-community-minibus-001-v1": {
+  "file": "ew3d-v96-community-minibus-001-v1.glb",
+  "refines": "98c08f192bcb7905b90cf5db90e9ac2f3140c1bc058af98138cd6a0c482158e0",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/022-community-minibus/ew3d-v96-community-minibus-001-v1.glb"
+ }
+}

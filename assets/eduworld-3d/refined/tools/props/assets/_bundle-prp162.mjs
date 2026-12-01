@@ -1,7 +1,7 @@
 // Bus bundle prp162: articulated buses and matching village minibuses.
 // The proportions and the three paint schemes follow the supplied library models;
 // the extra geometry is deliberately small, rounded, and kept inside the catalog box.
-import { roundedBox, cylinder, decal } from '../../kit.mjs';
+import { roundedBox, cylinder, decal, allParts } from '../../kit.mjs';
 import { paintTexture, glassTexture, metalTexture, labelTexture } from '../../style.mjs';
 
 // These are the dominant COLOR_0 values read from the six original GLBs.  The
@@ -23,7 +23,7 @@ const ORIGINAL = {
 
 const rgb = (c) => c.map((v) => v * 255);
 const ro = (mat, x, y, z, w, h, d, r = 0.018, opts = {}) =>
-  roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: 0.24, ...opts });
+  roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, ...opts, res: Math.max(0.72, opts.res ?? 0.48) });
 
 function variantOf(row) {
   if (row.short.includes('003')) return 1;
@@ -33,15 +33,15 @@ function variantOf(row) {
 
 function addWheel(matTire, matHub, matFrame, x, y, z, W) {
   const tireR = 0.19, tireW = 0.14;
-  cylinder(matTire, x, y, z, tireR, tireW, { axis: 'x', seg: 12, bevel: 0.018, res: 0.12 });
-  const outer = x > 0 ? W / 2 - 0.009 : -W / 2 + 0.009;
-  cylinder(matHub, outer, y, z, 0.105, 0.026, { axis: 'x', seg: 12, bevel: 0.012, res: 0.08 });
-  cylinder(matFrame, outer + (x > 0 ? 0.014 : -0.014), y, z, 0.047, 0.012, { axis: 'x', seg: 10, bevel: 0.006, res: 0.08 });
+  cylinder(matTire, x, y, z, tireR, tireW, { axis: 'x', seg: 10, bevel: 0.012, res: 0.2 });
+  const outer = x > 0 ? W / 2 - 0.035 : -W / 2 + 0.035;
+  cylinder(matHub, outer, y, z, 0.105, 0.026, { axis: 'x', seg: 8, bevel: 0.008, res: 0.2 });
+  cylinder(matFrame, outer + (x > 0 ? 0.014 : -0.014), y, z, 0.047, 0.012, { axis: 'x', seg: 8, bevel: 0.004, res: 0.2 });
   // Four small lug heads are enough to make the wheels read at room scale.
   for (let i = 0; i < 4; i++) {
     const a = Math.PI / 4 + i * Math.PI / 2;
     cylinder(matFrame, outer + (x > 0 ? 0.022 : -0.022), y + Math.sin(a) * 0.068, z + Math.cos(a) * 0.068,
-      0.011, 0.008, { axis: 'x', seg: 6, bevel: 0.002, res: 0.04 });
+      0.011, 0.008, { axis: 'x', seg: 5, bevel: 0, res: 0.2 });
   }
 }
 
@@ -108,6 +108,31 @@ function articulate(matFrame, W, gap) {
   ro(matFrame, 0, 0.34, 0, W - 0.20, 0.10, gap + 0.02, 0.018, { res: 0.1 });
 }
 
+function normalizeToCatalog(row) {
+  const parts = allParts().filter((p) => !p.decal);
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const part of parts) for (let i = 0; i < part.positions.length; i += 3) {
+    for (let k = 0; k < 3; k++) {
+      min[k] = Math.min(min[k], part.positions[i + k]);
+      max[k] = Math.max(max[k], part.positions[i + k]);
+    }
+  }
+  const scale = [row.w / (max[0] - min[0]), row.h / (max[1] - min[1]), row.d / (max[2] - min[2])];
+  for (const part of parts) {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < part.positions.length; i += 3) {
+      part.positions[i] = (part.positions[i] - (min[0] + max[0]) / 2) * scale[0];
+      part.positions[i + 1] = (part.positions[i + 1] - min[1]) * scale[1];
+      part.positions[i + 2] = (part.positions[i + 2] - (min[2] + max[2]) / 2) * scale[2];
+      for (let k = 0; k < 3; k++) {
+        lo[k] = Math.min(lo[k], part.positions[i + k]);
+        hi[k] = Math.max(hi[k], part.positions[i + k]);
+      }
+    }
+    part.box = { min: lo, max: hi };
+  }
+}
+
 function buildCommon(row, variant, mats) {
   const { BODY, ROOF, FRAME, GLASS, TIRE, METAL, HEAD, TAIL, LABEL } = mats;
   const W = row.w, D = row.d, H = row.h, articulated = row.short.includes('articulated');
@@ -117,8 +142,8 @@ function buildCommon(row, variant, mats) {
   if (articulated) {
     const gap = 0.18, depth = D / 2 - gap / 2, center = D / 4 + gap / 4;
     for (const z of [-center, center]) {
-      ro(BODY, 0, bodyBottom + bodyH / 2, z, W, bodyH, depth, bodyRadius, { seg: 2, res: 0.34 });
-      ro(ROOF, 0, H - 0.095, z, W - 0.025, 0.09, depth - 0.035, 0.028, { seg: 1, res: 0.30 });
+      ro(BODY, 0, bodyBottom + bodyH / 2, z, W, bodyH, depth, bodyRadius, { seg: 2, res: 0.82 });
+      ro(ROOF, 0, H - 0.095, z, W - 0.025, 0.09, depth - 0.035, 0.028, { seg: 1, res: 0.75 });
     }
     articulate(FRAME, W, gap);
     // Windows on both sides, with the right/front opening reserved for the door.
@@ -133,8 +158,8 @@ function buildCommon(row, variant, mats) {
     // A narrow horizontal rail ties the two carriages together visually.
     for (const side of [-1, 1]) ro(FRAME, side * (W / 2 - 0.012), 0.54, 0, 0.024, 0.07, D - 0.52, 0.012, { res: 0.2 });
   } else {
-    ro(BODY, 0, bodyBottom + bodyH / 2, 0, W, bodyH, D, bodyRadius, { seg: 2, res: 0.34 });
-    ro(ROOF, 0, H - 0.095, 0, W - 0.025, 0.09, D - 0.035, 0.028, { seg: 1, res: 0.30 });
+    ro(BODY, 0, bodyBottom + bodyH / 2, 0, W, bodyH, D, bodyRadius, { seg: 2, res: 0.82 });
+    ro(ROOF, 0, H - 0.095, 0, W - 0.025, 0.09, D - 0.035, 0.028, { seg: 1, res: 0.75 });
     for (const side of [-1, 1]) {
       for (const z of windowCenters(-D / 2, D / 2, 4)) {
         if (side === 1 && z > D / 2 - 0.83) continue;
@@ -175,6 +200,7 @@ export default async function make(row) {
   const body = ORIGINAL.body[variant], roof = ORIGINAL.roof, glass = ORIGINAL.window;
   const BODY = 0, ROOF = 1, FRAME = 2, GLASS = 3, TIRE = 4, METAL = 5, HEAD = 6, TAIL = 7, LABEL = 8;
   const route = buildCommon(row, variant, { BODY, ROOF, FRAME, GLASS, TIRE, METAL, HEAD, TAIL, LABEL });
+  normalizeToCatalog(row);
   return {
     materials: [
       { name: 'Original body paint', texture: 0 },

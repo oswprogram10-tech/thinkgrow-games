@@ -6,22 +6,18 @@
 import { roundedBox, cylinder, decal } from '../../kit.mjs';
 import { paintTexture, metalTexture, glassTexture, woodTexture, labelTexture } from '../../style.mjs';
 
-const textureSrgb = (c) => c.map((v) => {
-  const linear = v / 255;
-  return Math.round(255 * (linear <= 0.0031308 ? 12.92 * linear : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055));
-});
 const BODY = {
-  blue: textureSrgb([115, 152, 164]),
-  pink: textureSrgb([175, 128, 147]),
-  green: textureSrgb([139, 157, 101]),
+  blue: [138, 182, 197],
+  pink: [210, 154, 176],
+  green: [167, 188, 121],
 };
-const DARK = textureSrgb([32, 42, 50]);
-const FRAME = textureSrgb([30, 47, 58]);
-const STEEL = textureSrgb([85, 104, 112]);
+const DARK = [42, 53, 62];
+const FRAME = [40, 57, 69];
+const STEEL = [98, 117, 126];
 const CREAM = [218, 206, 175];
-const WINDOW = textureSrgb([142, 198, 210]);
+const WINDOW = [153, 207, 218];
 const WOOD = [154, 115, 73];
-const DECK_WOOD = textureSrgb(WOOD);
+const DECK_WOOD = [188, 160, 120];
 const rgba = (c) => [...c.map((v) => v / 255), 1];
 
 const box = (m, x, y, z, w, h, d, r = 0.015, opts = {}) =>
@@ -121,7 +117,7 @@ async function tug(row) {
     await paintTexture(bodyColor, { seed: bodySeed, chips: 0.998, under: bodyColor }),
     await paintTexture(DARK, { seed: bodySeed + 20, chips: 0.999, under: DARK }),
     await metalTexture(STEEL, { seed: bodySeed + 30, size: 128 }),
-    await glassTexture({ tint: WINDOW, curtain: CREAM, seed: bodySeed + 40, size: 128 }),
+    await glassTexture({ tint: WINDOW, curtain: WINDOW, seed: bodySeed + 40, size: 128 }),
     await labelTexture([{ text: '공항 운반', size: 34 }, { text: isPink ? 'P-03' : isGreen ? 'G-02' : 'B-01', size: 32, color: '#274957' }], { border: '#d2b36b', out: [192, 96] }),
   ];
   return {

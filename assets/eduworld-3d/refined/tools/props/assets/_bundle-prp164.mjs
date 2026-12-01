@@ -43,21 +43,19 @@ function createWheel(xSign, z, W) {
   const x = xSign * (W / 2 - 0.08);
   cylinder(MAT.chassis, x, 0.18, z, 0.18, 0.16, { axis: 'x', seg: 20, bevel: 0.012, res: 0.1 });
 
-  // The visible ring and hub are nested inside the tyre's original charcoal outline.
-  for (const side of [-1, 1]) {
-    const faceX = xSign * (W / 2 - 0.018);
-    cylinder(MAT.trim, faceX, 0.18, z, 0.132, 0.012, { axis: 'x', seg: 20, bevel: 0.004 });
-    cylinder(MAT.wheel, xSign * (W / 2 - 0.025), 0.18, z, 0.085, 0.018, { axis: 'x', seg: 16, bevel: 0.004 });
-    const boltX = xSign * (W / 2 - 0.008);
-    for (let bolt = 0; bolt < 6; bolt++) {
-      const a = (Math.PI * 2 * bolt) / 6;
-      cylinder(MAT.wheel, boltX, 0.18 + Math.sin(a) * 0.058, z + Math.cos(a) * 0.058, 0.009, 0.006, { axis: 'x', seg: 6 });
-    }
+  // The visible outer face gets a ring, hub and lug bolts; inward-facing faces stay simple.
+  const faceX = xSign * (W / 2 - 0.018);
+  cylinder(MAT.trim, faceX, 0.18, z, 0.132, 0.012, { axis: 'x', seg: 20, bevel: 0.004 });
+  cylinder(MAT.wheel, xSign * (W / 2 - 0.025), 0.18, z, 0.085, 0.018, { axis: 'x', seg: 16, bevel: 0.004 });
+  const boltX = xSign * (W / 2 - 0.008);
+  for (let bolt = 0; bolt < 6; bolt++) {
+    const a = (Math.PI * 2 * bolt) / 6;
+    cylinder(MAT.wheel, boltX, 0.18 + Math.sin(a) * 0.058, z + Math.cos(a) * 0.058, 0.009, 0.006, { axis: 'x', seg: 6 });
   }
 }
 
 function makeWindows({ W, D, doubleDeck, doorPositions }) {
-  const count = 4;
+  const count = doubleDeck ? 4 : 3;
   const first = -D / 2 + 0.82;
   const last = D / 2 - 0.66;
   const zPositions = Array.from({ length: count }, (_, i) => first + (last - first) * i / (count - 1));
@@ -71,10 +69,10 @@ function makeWindows({ W, D, doubleDeck, doorPositions }) {
       if (side > 0 && doorPositions.some((door) => Math.abs(door - z) < 0.31)) continue;
       const outerX = side * (W / 2 - 0.035);
       const innerX = side * (W / 2 - 0.022);
-      simpleBox(MAT.trim, outerX, row.y, z, 0.026, row.h + 0.055, 0.435);
-      simpleBox(MAT.glass, innerX, row.y, z, 0.014, row.h, 0.374);
-      // A restrained upright divider adds the original bus-window rhythm at a glance.
-      simpleBox(MAT.cream, innerX + side * 0.008, row.y, z, 0.006, row.h - 0.035, 0.012);
+      simpleBox(MAT.trim, outerX, row.y, z, 0.026, row.h + 0.03, 0.405);
+      simpleBox(MAT.glass, innerX, row.y, z, 0.014, row.h, 0.381);
+      // A slender gasket mullion divides the broad opaque pane without obscuring its blue tint.
+      simpleBox(MAT.trim, innerX + side * 0.008, row.y, z, 0.006, row.h - 0.06, 0.008);
     }
   }
 }
@@ -87,7 +85,7 @@ function makeDoors({ W, doubleDeck, doorPositions, bodyBottom }) {
     simpleBox(MAT.trim, frameX, y, z, 0.032, doubleDeck ? 1.00 : 0.79, 0.43);
     simpleBox(MAT.glass, glassX, y + 0.055, z, 0.013, doubleDeck ? 0.76 : 0.57, 0.35);
     simpleBox(MAT.chassis, glassX + 0.006, y + 0.05, z, 0.006, doubleDeck ? 0.72 : 0.53, 0.012);
-    simpleBox(MAT.wheel, W / 2 - 0.006, bodyBottom + 0.29, z + 0.135, 0.015, 0.12, 0.018);
+    simpleBox(MAT.wheel, W / 2 - 0.012, bodyBottom + 0.29, z + 0.135, 0.012, 0.12, 0.018);
     simpleBox(MAT.cream, W / 2 - 0.007, bodyBottom + 0.075, z, 0.014, 0.025, 0.34);
   }
 }
@@ -97,14 +95,14 @@ function makeRoofEquipment({ W, H, variant }) {
   const spacing = 0.34;
   for (let i = 0; i < count; i++) {
     const z = (i - (count - 1) / 2) * spacing + 0.28;
-    const baseY = H - 0.062;
-    roundedBox(MAT.wheel, 0, baseY, z, Math.min(0.50, W * 0.38), 0.116, 0.34, 0.025, { seg: 1, res: 0.4 });
-    simpleBox(MAT.trim, 0, H - 0.019, z, Math.min(0.38, W * 0.29), 0.012, 0.20);
+    const baseY = H - 0.06;
+    roundedBox(MAT.wheel, 0, baseY, z, Math.min(0.50, W * 0.38), 0.12, 0.34, 0.025, { seg: 1, res: 0.4 });
+    simpleBox(MAT.trim, 0, H - 0.002, z, Math.min(0.38, W * 0.29), 0.004, 0.20);
     for (let vent = -1; vent <= 1; vent++) {
-      simpleBox(MAT.chassis, vent * 0.075, H - 0.011, z, 0.018, 0.006, 0.15);
+      simpleBox(MAT.chassis, vent * 0.075, H - 0.002, z, 0.018, 0.004, 0.15);
     }
     for (const sx of [-1, 1]) {
-      simpleBox(MAT.cream, sx * (Math.min(0.50, W * 0.38) / 2 - 0.04), H - 0.033, z, 0.016, 0.012, 0.026);
+      simpleBox(MAT.cream, sx * (Math.min(0.50, W * 0.38) / 2 - 0.04), H - 0.015, z, 0.016, 0.01, 0.026);
     }
   }
 }
@@ -130,7 +128,7 @@ export default async function make(row) {
   const bodyWidth = W - 0.10;
   const doorPositions = doubleDeck || variant === 0
     ? [-D / 2 + 1.45]
-    : [-D / 2 + 1.45, D / 2 - 1.30];
+    : [-0.75, 0.95];
 
   // Main pastel shell and the original warm ivory roof cap.
   roundedBox(MAT.body, 0, (bodyBottom + bodyTop) / 2, 0, bodyWidth, bodyHeight, D - 0.08, 0.045, { seg: 1, res: 0.38 });

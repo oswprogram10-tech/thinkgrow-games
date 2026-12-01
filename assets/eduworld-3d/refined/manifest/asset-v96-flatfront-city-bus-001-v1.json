@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-flatfront-city-bus-001-v1": {
+  "file": "ew3d-v96-flatfront-city-bus-001-v1.glb",
+  "refines": "d0b2233295856d5c8324fd3084148b169f4b4e32293240ff3f77ceff9d4b767a",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/020-flatfront-city-bus/ew3d-v96-flatfront-city-bus-001-v1.glb"
+ }
+}

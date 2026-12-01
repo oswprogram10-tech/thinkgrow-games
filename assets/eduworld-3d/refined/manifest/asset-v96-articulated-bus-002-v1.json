@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-articulated-bus-002-v1": {
+  "file": "ew3d-v96-articulated-bus-002-v1.glb",
+  "refines": "7891f6a456a5dcde4318382c21ca58ec993adcf30e1721732800190aaf4989fd",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/023-articulated-bus/ew3d-v96-articulated-bus-002-v1.glb"
+ }
+}
