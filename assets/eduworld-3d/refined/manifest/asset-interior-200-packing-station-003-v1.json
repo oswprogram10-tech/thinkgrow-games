@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-packing-station-003-v1": {
+  "file": "ew3d-interior-200-packing-station-003-v1.glb",
+  "refines": "ddfd4cccf775ee38af56fc42a3142e21e2bab00638005b4bd8d3e946ed9e1e33",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/130-packing-station/ew3d-interior-200-packing-station-003-v1.glb"
+ }
+}

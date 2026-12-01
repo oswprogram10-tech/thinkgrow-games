@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { rows, readGlb, original, originalParts, RUN, ORIGINALS } from './_bundle-prp096-source.mjs';
 
@@ -58,6 +59,7 @@ if (process.argv.includes('--render') || process.argv.includes('--back') || proc
 }
 
 let failed = false;
+const textureUse = new Map();
 for (const row of models) {
   const glb = readGlb(`${REFINED}/${basename(row.path)}`), { json } = glb;
   const accessors = json.meshes.flatMap(m => m.primitives.map(p => json.accessors[p.attributes.POSITION]));
@@ -68,7 +70,17 @@ for (const row of models) {
   const exact = actual.every((v, k) => Math.abs(v - expected[k]) < .00001);
   const centered = Math.abs(min[0] + max[0]) < .00001 && Math.abs(min[2] + max[2]) < .00001;
   const textures = json.textures?.length || 0;
-  const pass = points <= 6000 && glb.bytes <= 300000 && textures <= 6 && exact && centered && Math.abs(min[1]) < .00001;
+  const textureDimensions = [];
+  for (const image of json.images || []) {
+    const view = json.bufferViews[image.bufferView], data = glb.bin.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength);
+    const { width, height } = await sharp(data).metadata();
+    textureDimensions.push([width, height]);
+    const hash = createHash('sha256').update(data).digest('hex');
+    if (!textureUse.has(hash)) textureUse.set(hash, new Set());
+    textureUse.get(hash).add(row.short);
+  }
+  const opaque = json.materials.every(m => !m.alphaMode || m.alphaMode === 'OPAQUE');
+  const pass = points <= 6000 && glb.bytes <= 300000 && textures <= 6 && textureDimensions.every(([w, h]) => w <= 512 && h <= 512) && opaque && exact && centered && Math.abs(min[1]) < .00001;
   if (!pass) failed = true;
   const source = originalParts(original(row.short));
   const sourceColours = [...new Set(source.map(p => JSON.stringify(p.colour)))].map(c => JSON.parse(c));
@@ -83,6 +95,7 @@ for (const row of models) {
     colourChecks.push({ texture, expectedRGB: expectedRGB.map(v => +v.toFixed(2)), meanRGB: meanRGB.map(v => +v.toFixed(2)), maxDelta: +maxDelta.toFixed(2), pass: maxDelta < 5 });
     if (maxDelta >= 5) failed = true;
   }
-  console.log(JSON.stringify({ short: row.short, KB: +(glb.bytes / 1024).toFixed(1), bytes: glb.bytes, points, textures, size: actual.map(v => +v.toFixed(7)), expected, min, max, exact, centered, pass, sourceColours, colourChecks }));
+  console.log(JSON.stringify({ short: row.short, KB: +(glb.bytes / 1024).toFixed(1), bytes: glb.bytes, points, textures, textureDimensions, opaque, size: actual.map(v => +v.toFixed(7)), expected, min, max, exact, centered, pass, sourceColours, colourChecks }));
 }
+console.log(JSON.stringify({ uniqueBundleTextures: textureUse.size, sharedAcrossAllSix: [...textureUse.values()].filter(set => set.size === models.length).length, allChecksPassed: !failed }));
 if (failed) process.exitCode = 1;
