@@ -89,6 +89,7 @@ export const ATLAS = {
   bin1: [0, 448, 64, 64], bin2: [64, 448, 64, 64], bin3: [128, 448, 64, 64],
   step1: [192, 448, 64, 64], step2: [256, 448, 64, 64], step3: [320, 448, 64, 64],
   cup: [384, 448, 64, 64], book: [448, 448, 64, 64],
+  footL: [448, 448, 32, 64], footR: [480, 448, 32, 64],
 };
 
 export function sticker(mat, key, x, y, z, w, h, facing = '+z') {

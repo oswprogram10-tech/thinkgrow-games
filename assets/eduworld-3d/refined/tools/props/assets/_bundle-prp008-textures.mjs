@@ -48,10 +48,12 @@ async function atlas() {
   s += text(320, 438, 17, '1 + 2 = 3', C.teal);
   s += rect(388, 324, 120, 56, C.ivory, 5) + text(448, 348, 17, '멸균 도구') + text(448, 369, 11, '사용 전 확인', C.teal);
   s += rect(388, 388, 120, 56, C.ivory, 5) + text(448, 412, 17, '정리 · 청결') + text(448, 432, 11, '손을 깨끗이', C.teal);
-  ['01', '02', '03', '1', '2', '3', '후~', '배움'].forEach((t, i) => {
+  ['01', '02', '03', '1', '2', '3', '후~'].forEach((t, i) => {
     const x = i * 64; s += rect(x + 3, 451, 58, 58, C[['mint', 'sky', 'peach', 'butter', 'butter', 'butter', 'mint', 'peach'][i]], 8);
     s += text(x + 32, 487, i < 6 ? 28 : 18, t) + line(x + 16, 496, x + 48, 496, C.ivory, 2);
   });
+  s += rect(448, 448, 64, 64, C.sand);
+  s += `<path d="M463 456C454 456 453 470 457 482L458 495Q464 504 470 494L471 479C477 465 471 455 463 456Z M495 456C504 456 505 470 501 482L500 495Q494 504 488 494L487 479C481 465 487 455 495 456Z" fill="${C.teal}"/>`;
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${s}</svg>`, 512, 512);
 }
 
@@ -81,7 +83,7 @@ export async function bundleMaterials() {
     { name: 'White ceramic', color: rgb('white') },
     { name: 'Sky blue opaque glass', color: rgb('sky') },
     { name: 'Lilac details', texture: 0, color: rgb('lilac') },
-    { name: 'Brass adjustment hardware', color: rgb('brass') },
+    { name: 'Honey brass adjustment hardware', color: [...P.brass.map(v => Math.pow(v / 255, 2.2)), 1] },
   ];
   return { materials, textures };
 }

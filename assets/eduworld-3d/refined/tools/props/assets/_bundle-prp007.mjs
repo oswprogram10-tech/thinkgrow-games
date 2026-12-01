@@ -191,7 +191,7 @@ function ring(m, x, y, z, outer, inner, depth, seg = 24) {
     }
     for (let i = 0; i < seg; i++) {
       const k = base + i, a = [k, k + 1, k + seg + 2, k + seg + 1];
-      I.push(...(face === 'inner' || face === 'front' ? [a[0], a[2], a[1], a[0], a[3], a[2]] : [a[0], a[1], a[2], a[0], a[2], a[3]]));
+      I.push(...(face === 'inner' || face === 'back' ? [a[0], a[2], a[1], a[0], a[3], a[2]] : [a[0], a[1], a[2], a[0], a[2], a[3]]));
     }
   }
   allParts().push({ material: m, positions: P, normals: N, uvs: U, indices: I, box: { min: [x - outer, y - outer, z - depth / 2], max: [x + outer, y + outer, z + depth / 2] } });

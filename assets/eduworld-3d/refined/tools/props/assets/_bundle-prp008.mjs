@@ -6,7 +6,8 @@ import { M, bundleMaterials } from './_bundle-prp008-textures.mjs';
 
 function room(row, key) {
   const { w: W, d: D } = row, H = 1.65;
-  soft(M.floor, 0, 0.05, 0, W, 0.1, D, 0.012, 0.55);
+  const floor = soft(M.floor, 0, 0.05, 0, W, 0.1, D, 0.012, 0.55);
+  floor.uvs = floor.uvs.map(v => v * (0.65 / 1.35));
   soft(M.cream, 0, (H + 0.1) / 2, -D / 2 + 0.05, W, H - 0.1, 0.1, 0.014, 0.55);
   soft(M.cream, -W / 2 + 0.05, (H + 0.1) / 2, 0, 0.1, H - 0.1, D, 0.014, 0.55);
   soft(M.cream, W / 2 - 0.05, (H + 0.1) / 2, -D / 4, 0.1, H - 0.1, D / 2, 0.014, 0.55);
@@ -18,7 +19,8 @@ function room(row, key) {
   flat(M.teal, -W / 2 + 0.11, 0.135, 0, 0.018, 0.07, D - 0.2);
   flat(M.teal, W / 2 - 0.11, 0.135, -D / 4, 0.018, 0.07, D / 2 - 0.1);
   const signX = key === 'speech' ? -0.66 : key === 'proton' ? 0.62 : 0.35;
-  sticker(M.label, key, signX, 1.41, -D / 2 + 0.106, key === 'speech' ? 0.92 : 1.15, 0.285);
+  if (key === 'proton') sticker(M.label, key, -W / 2 + 0.106, 1.37, 0.30, 1.18, 0.295, '+x');
+  else sticker(M.label, key, signX, 1.41, -D / 2 + 0.106, key === 'speech' ? 0.92 : 1.24, key === 'speech' ? 0.285 : 0.31);
   // Outlet plates, sockets and a small protective bumper at the open right edge.
   flat(M.white, -W / 2 + 0.113, 0.84, -0.45, 0.014, 0.12, 0.18);
   for (const dz of [-0.045, 0.045]) for (const dy of [-0.018, 0.018])
@@ -46,7 +48,7 @@ function desk(x, z, w, wood = false) {
   soft(wood ? M.wood : M.cream, x, 0.765, z, w, 0.09, 0.68, 0.022);
   flat(M.teal, x, 0.725, z + 0.336, w - 0.08, 0.016, 0.012);
   for (const sx of [-1, 1]) {
-    const lx = x + sx * (w / 2 - 0.15);
+    const lx = x + sx * (w / 2 - (w === 2.2 ? 0.22 : 0.15));
     soft(M.teal, lx, 0.40, z, 0.07, 0.64, 0.54, 0.013);
     soft(M.rubber, lx, 0.12, z, 0.09, 0.04, 0.54, 0.009);
     screw(lx, 0.685, z + 0.273);
@@ -136,6 +138,8 @@ function bed(school = false) {
   soft(M.fabric, -0.72, 0.615, -0.48, 0.68, 0.11, 1.32, 0.035);
   soft(M.fabric, -0.72, 0.725, -0.91, 0.56, 0.11, 0.32, 0.04);
   flat(M.cream, -0.72, 0.678, -0.91, 0.50, 0.012, 0.25);
+  for (const x of [-1.048, -0.392]) flat(M.cream, x, 0.639, -0.48, 0.008, 0.009, 1.18);
+  for (const z of [-1.035, -0.785]) flat(M.cream, -0.72, 0.781, z, 0.45, 0.003, 0.008);
   // A folded, woven cover with a visible hem and two stitched stripes.
   soft(school ? M.butter : M.sky, -0.72, 0.689, -0.17, 0.64, 0.035, 0.45, 0.012);
   for (const dz of [-0.17, 0.17]) flat(M.cream, -0.72, 0.708, -0.17 + dz, 0.58, 0.003, 0.015);
@@ -160,7 +164,7 @@ function school() {
   soft(M.wood, -0.72, 0.765, -0.18, 0.63, 0.035, 0.36, 0.012);
   for (const x of [-0.98, -0.46]) soft(M.wood, x, 0.72, -0.18, 0.028, 0.08, 0.27, 0.007);
   soft(M.peach, -0.83, 0.798, -0.19, 0.24, 0.027, 0.27, 0.006);
-  sticker(M.label, 'book', -0.83, 0.813, -0.19, 0.20, 0.23, 'up');
+  sticker(M.label, 'lesson', -0.83, 0.813, -0.19, 0.20, 0.23, 'up');
   flat(M.white, -0.58, 0.788, -0.19, 0.18, 0.007, 0.25);
   sticker(M.label, 'lesson', -0.58, 0.793, -0.19, 0.17, 0.23, 'up');
   tube(M.butter, -0.49, 0.801, -0.20, 0.008, 0.21, 'z', 6);
@@ -196,14 +200,14 @@ function rehab() {
   }
   for (let i = 0; i < 3; i++) {
     const x = -0.4 + i * 0.4;
-    soft(M.butter, x, 0.20, 0.40, 0.3, 0.2, 0.3, 0.018);
-    soft(M.brass, x, 0.302, 0.4, 0.26, 0.012, 0.26, 0.006);
+    soft(M.brass, x, 0.20, 0.40, 0.3, 0.2, 0.3, 0.018);
+    soft(M.butter, x, 0.302, 0.4, 0.26, 0.012, 0.26, 0.006);
     sticker(M.label, ['step1', 'step2', 'step3'][i], x, 0.309, 0.40, 0.19, 0.19, 'up');
     for (const z of [0.29, 0.51]) flat(M.cream, x, 0.31, z, 0.22, 0.003, 0.01);
   }
   for (const z of [-0.90, -0.50, -0.10, 0.85]) {
-    sticker(M.label, 'step1', -0.15, 0.102, z, 0.13, 0.18, 'up');
-    sticker(M.label, 'step2', 0.15, 0.102, z + 0.12, 0.13, 0.18, 'up');
+    sticker(M.label, 'footL', -0.15, 0.102, z, 0.115, 0.23, 'up');
+    sticker(M.label, 'footR', 0.15, 0.102, z + 0.12, 0.115, 0.23, 'up');
   }
   chart(-0.92, 1.17, -1.383, 'exercise', 0.43, 0.43);
 }
@@ -219,9 +223,9 @@ function speech() {
     sticker(M.label, 'cup', x, 0.95, -0.277, 0.12, 0.10);
     tube(M.butter, x, 1.102, -0.368, 0.014, 0.07, 'y', 8);
   }
-  soft(M.teal, 0.55, 0.12, -0.414, 1.50, 0.04, 1.20, 0.012);
+  soft(M.teal, 0.574, 0.12, -0.414, 1.50, 0.04, 1.20, 0.012);
   soft(M.mint, -0.176, 0.69, -0.414, 0.08, 1.18, 1.20, 0.018);
-  soft(M.cream, 0.55, 0.69, -1.014, 1.50, 1.18, 0.08, 0.016);
+  soft(M.cream, 0.574, 0.69, -1.014, 1.50, 1.18, 0.08, 0.016);
   flat(M.teal, -0.176, 1.27, -0.414, 0.085, 0.018, 1.20);
   desk(0.574, -0.414, 0.90);
   soft(M.teal, 0.574, 1.045, -0.594, 0.75, 0.45, 0.08, 0.023);
@@ -235,7 +239,7 @@ function speech() {
   tube(M.navy, 0.86, 0.89, -0.24, 0.012, 0.10, 'y', 8);
   ball(M.navy, 0.86, 0.95, -0.24, 0.034, 1.25, 8, 5);
   soft(M.lilac, -0.75, 0.824, -0.14, 0.22, 0.025, 0.16, 0.006);
-  sticker(M.label, 'book', -0.75, 0.838, -0.14, 0.20, 0.14, 'up');
+  sticker(M.label, 'phonics', -0.75, 0.838, -0.14, 0.20, 0.14, 'up');
   tube(M.butter, -1.09, 0.825, -0.18, 0.007, 0.20, 'x', 6);
   chart(0.60, 1.47, -1.041, 'clean', 0.42, 0.17);
 }

@@ -26,9 +26,9 @@ function pull(x,y,z,w=.16) {
 }
 function shell(row,{width=row.w,cx=0,wallH=1.65,title=0,accent='teal'}={}) {
   const D=row.d;
-  round('sand',cx,.05,0,width,.1,D,.018,1.1);
+  round('sand',cx,.048,0,width,.096,D,.018,1.1);
   // Thin tiled finish remains within the original 10 cm slab height.
-  box(M.tile,cx,.098,0,width-.09,.004,D-.09,{uv:1.25});
+  box(M.tile,cx,.098,0,width-.09,.004,D-.09,{uv:1.25,res:.30});
   round('cream',cx,.1+(wallH-.1)/2,-D/2+.051,width,wallH-.1,.098,.018,1.0);
   round('cream',cx-width/2+.05,.1+(wallH-.1)/2,0,.1,wallH-.1,D,.018,1.0);
   round('cream',cx+width/2-.05,.1+(wallH-.1)/2,-D/4,.1,wallH-.1,D/2,.018,1.0);
@@ -112,12 +112,14 @@ function bed(x,z,{color='blueLinen',number=13}={}) {
     round('teal',x+sx*.30,.255,z+sz*.60,.05,.29,.05,.01);
     tube('charcoal',x+sx*.30,.146,z+sz*.60,.045,.05,'x',8);
   }
+  for(const end of [-1,1]) round('teal',x,.23,z+end*.60,.60,.028,.028,.01);
   round('wood',x,.69,z-.70,.72,.22,.045,.018);
   for(const s of [-1,1]) {
     round('metal',x+s*.36,.74,z+.13,.025,.025,.74,.01);
     for(const t of [-1,1]) flat('metal',x+s*.36,.64,z+.13+t*.29,.022,.2,.022);
   }
   print(number,x,.459,z+.726,.20,.105);
+  pull(x-.18,.568,z+.75,.17);
   chart(x+.21,.46,z+.75);
 }
 function careBay(x,z,w=1.5) {
@@ -154,6 +156,7 @@ function cleanroom(row) {
   print(26,-.5,1.596,.03,1.27,.57,'up');
   flat('white',-.5,1.591,.26,1.1,.012,.035);
   print(15,-.5,1.725,.402,.58,.13);
+  for(const [i,color]of ['mint','butter'].entries()) tube(color,-.02+i*.075,1.72,.406,.018,.012,'z',10);
   for(const x of [-1.11,.11]) screw(x,1.71,.405);
   vials(-.5,.10);
   round('metal',-.5,.824,.265,1.16,.025,.13,.009);
@@ -203,7 +206,9 @@ function intensive(row) {
   // Gas outlet manifold and individually identified service ports.
   round('ivory',-.72,1.48,-1.335,.85,.12,.05,.015);
   for(const [i,color] of ['teal','butter','sky'].entries()) tube(color,-.99+i*.26,1.48,-1.302,.029,.018,'z',10);
-  tube('metal',1.47,1.0,-.93,.018,.88);
+  tube('metal',1.47,.79,-.93,.018,1.38);
+  round('navy',1.47,.13,-.93,.25,.035,.05,.01);
+  round('navy',1.47,.13,-.93,.05,.035,.25,.01);
   round('mint',1.47,1.21,-.93,.09,.18,.06,.018);
   print(17,1.47,1.21,-.898,.07,.085);
 }
@@ -247,13 +252,13 @@ function washroom(row) {
   shell(row,{title:4});
   washer(-.7);washer(.7);
   bench(0,1,1.8,{metal:true});
-  round('teal',-.35,1.02,1,.30,.40,.30,.024);
-  round('ivory',-.35,1.22,1,.32,.025,.32,.01);
+  round('teal',-.35,1.01,1,.30,.40,.30,.024);
+  round('ivory',-.35,1.215,1,.32,.025,.32,.01);
   print(21,-.35,1.04,1.151,.23,.23);
-  tube('brass',.30,.90,1,.20,.16,'y',16);
-  tube('butter',.30,.987,1,.21,.025,'y',16);
+  tube('brass',.30,.89,1,.20,.16,'y',16);
+  tube('butter',.30,.977,1,.21,.025,'y',16);
   // Bundled surgical tongs rest inside the original round instrument container.
-  for(const dx of [-.06,.02,.10]) round('metal',.30+dx,1.011,1,.025,.018,.24,.008);
+  for(const dx of [-.06,.02,.10]) round('metal',.30+dx,.996,1,.025,.018,.24,.008);
   round('metal',0,.40,1,1.24,.028,.43,.012);
   round('mint',.12,.45,1,.58,.07,.33,.014);
   print(20,.12,.488,1,.43,.23,'up');
@@ -277,10 +282,13 @@ function pool(row) {
   // Preserve the tall right-hand lifting gantry and its leftward beam.
   round('navy',1.2,.949,.70,.13,1.798,.13,.021,.65);
   round('navy',.75,1.815,.70,.90,.10,.10,.018);
+  round('teal',.39,1.74,.70,.16,.10,.17,.018);
   round('steel',1.2,.15,.70,.22,.10,.22,.018);
   for(const s of [-1,1]) screw(1.2+s*.075,.17,.813);
   tube('metal',.38,1.57,.70,.013,.40);
   round('teal',.38,1.36,.70,.09,.09,.08,.019);
+  round('ivory',1.2,1.04,.792,.09,.17,.045,.018);
+  for(const y of [1.01,1.07]) tube('teal',1.2,y,.820,.014,.012,'z',8);
   // Pool handrail follows the inside left wall; mounting plates sit above water.
   round('metal',-1.19,.61,-.02,.028,.028,1.22,.011);
   for(const z of [-.53,.49]) {
@@ -300,7 +308,7 @@ export default async function make(row) {
   // the originals' deep teal frames and warm cream walls under the game's light.
   materials[M.teal].color=[...PALETTE.teal.map((v,k)=>v*PALETTE.navy[k]/65025),1];
   materials[M.mint].color=[...PALETTE.teal.map((v,k)=>v*PALETTE.mint[k]/65025),1];
-  materials[M.cream].color=[...PALETTE.cream.map(v=>(v/255)**2),1];
+  materials[M.cream].color=tint('butter');
   materials.push(
     {name:'Brushed stainless steel',texture:1},
     {name:'Clean woven linen',texture:2},
