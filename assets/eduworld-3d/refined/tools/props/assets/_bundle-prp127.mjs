@@ -1,37 +1,37 @@
-// prp127: Korean low floor tables and side tables, retaining each original form and its ivory / blue-grey / oak parts.
-// Front is +z. The six source GLBs were sampled independently for their COLOR_0 values.
-import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, WOODS, paintTexture, woodTexture, labelTexture } from '../../style.mjs';
+// prp127: preserve the six individually audited originals, including their front (+z),
+// 60 mm ivory tops, blue-grey supports, back-only bracing and full-depth oak shelves.
+import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
+import { PALETTE as P, WOODS, paintTexture, woodTexture, labelTexture, drawing } from '../../style.mjs';
 
 const SOURCE = {
-  'interior-200-floor-table-001-v1': { ivory: [0.839, 0.784, 0.665], frame: [0.361, 0.462, 0.485], wood: null },
-  'interior-200-floor-table-002-v1': { ivory: [0.839, 0.784, 0.665], frame: [0.361, 0.462, 0.485], wood: [0.631, 0.456, 0.275] },
-  'interior-200-floor-table-003-v1': { ivory: [0.839, 0.784, 0.665], frame: [0.361, 0.462, 0.485], wood: [0.631, 0.456, 0.275] },
-  'interior-200-side-table-001-v1': { ivory: [0.839, 0.784, 0.665], frame: [0.361, 0.462, 0.485], wood: null },
-  'interior-200-side-table-002-v1': { ivory: [0.839, 0.784, 0.665], frame: [0.361, 0.462, 0.485], wood: [0.631, 0.456, 0.275] },
-  'interior-200-side-table-003-v1': { ivory: [0.839, 0.784, 0.665], frame: [0.361, 0.462, 0.485], wood: [0.631, 0.456, 0.275] },
+  'interior-200-floor-table-001-v1': { ivory: [0.8387989998, 0.7835378051, 0.6653872728], frame: [0.3613067865, 0.4620769918, 0.4851499498], wood: null },
+  'interior-200-floor-table-002-v1': { ivory: [0.8387989998, 0.7835378051, 0.6653872728], frame: [0.3613067865, 0.4620769918, 0.4851499498], wood: [0.6307571530, 0.4564110339, 0.2746773064], shelfW: 0.9792 },
+  'interior-200-floor-table-003-v1': { ivory: [0.8387989998, 0.7835378051, 0.6653872728], frame: [0.3613067865, 0.4620769918, 0.4851499498], wood: [0.6307571530, 0.4564110339, 0.2746773064], shelfW: 1.0812, panelD: 0.6014 },
+  'interior-200-side-table-001-v1': { ivory: [0.8387989998, 0.7835378051, 0.6653872728], frame: [0.3613067865, 0.4620769918, 0.4851499498], wood: null },
+  'interior-200-side-table-002-v1': { ivory: [0.8387989998, 0.7835378051, 0.6653872728], frame: [0.3613067865, 0.4620769918, 0.4851499498], wood: [0.6307571530, 0.4564110339, 0.2746773064], shelfW: 0.39168 },
+  'interior-200-side-table-003-v1': { ivory: [0.8387989998, 0.7835378051, 0.6653872728], frame: [0.3613067865, 0.4620769918, 0.4851499498], wood: [0.6307571530, 0.4564110339, 0.2746773064], shelfW: 0.43248, panelD: 0.3589 },
 };
 
-const M = { ivory: 0, frame: 1, wood: 2, print: 3, metal: 4, ink: 5, rubber: 6 };
+const M = { ivory: 0, frame: 1, wood: 2, print: 3, metal: 4, ink: 5, rubber: 6, edge: 7, mint: 8, blush: 9, paper: 10, book: 11 };
 const rgba = c => [...c.map(v => v / 255), 1];
-// COLOR_0 is already the source model's displayed linear-ish value. Keep the sampled ratios intact in the
-// procedural textures so the ivory, blue-grey and oak hues stay on their original parts.
-const sourceRgb = c => c.map(v => Math.round(v * 255));
+// The originals store LINEAR vertex colours. Base-colour images are sRGB, and the
+// game's loader decodes them. Encoding first is essential to preserve their colours.
+const sourceRgb = c => c.map(v => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)));
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 function soft(mat, x, y, z, w, h, d, r = 0.009, fine = false) {
   w = Math.max(w, 0.0008); h = Math.max(h, 0.0008); d = Math.max(d, 0.0008);
   r = clamp(r, 0.00015, Math.min(w, h, d) / 2 - 0.0001);
-  return roundedBox(mat, x, y, z, w, h, d, r, { seg: fine ? 2 : 1, res: fine ? 0.36 : 1.1, uv: 0.42 });
+  return roundedBox(mat, x, y, z, w, h, d, r, { seg: fine ? 2 : 1, res: fine ? 0.38 : 1.5, uv: 0.60 });
 }
 
 function screw(x, y, z, face = '+z', radius = 0.008) {
   const axis = face.endsWith('x') ? 'x' : face.endsWith('y') || face === 'up' ? 'y' : 'z';
-  const head = cylinder(M.metal, x, y, z, radius, 0.003, { axis, seg: 10, res: 1, bevel: 0.0006 });
-  // A shallow slot is kept inside the head's silhouette and never changes the table bounds.
-  if (axis === 'z') soft(M.ink, x, y, z + (face === '-z' ? -0.0017 : 0.0017), radius * 1.05, 0.0011, 0.00045, 0.0002);
-  else if (axis === 'x') soft(M.ink, x + (face === '-x' ? -0.0017 : 0.0017), y, z, 0.00045, 0.0011, radius * 1.05, 0.0002);
-  else soft(M.ink, x, y + 0.0017, z, radius * 1.05, 0.00045, 0.0011, 0.0002);
+  const head = cylinder(M.metal, x, y, z, radius, 0.0024, { axis, seg: 8, res: 1, bevel: 0 });
+  const sign = face.startsWith('-') ? -1 : 1, gap = 0.00125;
+  if (axis === 'z') decal(M.ink, x, y, z + sign * gap, radius * 1.05, 0.0011, face);
+  else if (axis === 'x') decal(M.ink, x + sign * gap, y, z, radius * 1.05, 0.0011, face);
+  else decal(M.ink, x, y + gap, z, radius * 1.05, 0.0011, 'up');
   return head;
 }
 
@@ -44,40 +44,41 @@ function sideFastener(outerX, y, z, sign, radius = 0.008) {
 }
 
 function glide(x, z, width, depth) {
-  const h = 0.018;
+  const h = 0.012;
   soft(M.rubber, x, h / 2, z, width, h, depth, Math.min(0.006, width / 4, depth / 4));
   // A fine blue-grey collar at the foot makes the contact pad read as a fitted part.
-  soft(M.frame, x, h + 0.003, z, width * 0.80, 0.006, depth * 0.80, 0.002);
+  soft(M.frame, x, h + 0.002, z, width * 0.94, 0.004, depth * 0.94, 0.0015);
 }
 
 function topBox(row, thickness) {
   const y = row.h - thickness / 2;
   soft(M.ivory, 0, y, 0, row.w, thickness, row.d, Math.min(0.024, thickness * 0.36, row.d * 0.045), true);
+  // Same ivory on the same faces; only the fine edge-band joint is slightly shaded.
+  for (const sz of [-1, 1]) decal(M.edge, 0, row.h - thickness + 0.014, sz * (row.d / 2 + 0.00015), row.w - 0.058, 0.0018, sz > 0 ? '+z' : '-z');
+  for (const sx of [-1, 1]) decal(M.edge, sx * (row.w / 2 + 0.00015), row.h - thickness + 0.014, 0, row.d - 0.058, 0.0018, sx > 0 ? '+x' : '-x');
 }
 
 // A beveled, filled oval tabletop. Its side profile is softly eased while its full plan footprint stays exact.
 function ovalTop(row, thickness) {
-  const rx = row.w / 2, rz = row.d / 2, yTop = row.h, bevel = Math.min(0.011, thickness * 0.28, rx * 0.04, rz * 0.04);
+  const rx = row.w / 2, rz = row.d / 2, yTop = row.h, bevel = 0.008;
   const profile = [
-    [0.93, yTop - thickness], [0.98, yTop - thickness + bevel * 0.45], [1, yTop - thickness + bevel],
-    [1, yTop - bevel], [0.98, yTop - bevel * 0.45], [0.93, yTop],
+    [bevel, yTop - thickness, -1, 0], [0, yTop - thickness + bevel, 0, 1],
+    [0, yTop - bevel, 0, 1], [bevel, yTop, 1, 0],
   ];
   const positions = [], normals = [], uvs = [], indices = [], seg = 48;
   for (let j = 0; j < profile.length; j++) {
-    const [scale, y] = profile[j], prev = profile[Math.max(0, j - 1)], next = profile[Math.min(profile.length - 1, j + 1)];
-    const dr = next[0] - prev[0], dy = next[1] - prev[1], radial = dy, vertical = -dr * Math.min(rx, rz) / Math.max(thickness, 0.001);
-    const nlen = Math.hypot(radial, vertical) || 1;
+    const [inset, y, vertical, radial] = profile[j];
     for (let i = 0; i < seg; i++) {
       const a = i * Math.PI * 2 / seg, ca = Math.cos(a), sa = Math.sin(a);
       const rn = Math.hypot(ca / rx, sa / rz) || 1;
-      positions.push(rx * scale * ca, y, rz * scale * sa);
-      normals.push((radial * ca / rx) / rn / nlen, vertical / nlen, (radial * sa / rz) / rn / nlen);
-      uvs.push(0.5 + scale * ca * 0.5, 0.5 + scale * sa * 0.5);
+      positions.push((rx - inset) * ca, y, (rz - inset) * sa);
+      normals.push(radial * ca / rx / rn, vertical, radial * sa / rz / rn);
+      uvs.push(0.5 + (rx - inset) * ca / 0.60, 0.5 + (rz - inset) * sa / 0.60);
     }
   }
   for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < seg; i++) {
     const a = j * seg + i, b = j * seg + (i + 1) % seg, c = (j + 1) * seg + (i + 1) % seg, d = (j + 1) * seg + i;
-    indices.push(a, b, c, a, c, d);
+    indices.push(a, c, b, a, d, c);
   }
   const bottom = positions.length / 3;
   positions.push(0, yTop - thickness, 0); normals.push(0, -1, 0); uvs.push(0.5, 0.5);
@@ -86,90 +87,94 @@ function ovalTop(row, thickness) {
   const bottomRing = 0, topRing = (profile.length - 1) * seg;
   for (let i = 0; i < seg; i++) {
     const n = (i + 1) % seg;
-    indices.push(bottom, bottomRing + n, bottomRing + i);
-    indices.push(top, topRing + i, topRing + n);
+    indices.push(bottom, bottomRing + i, bottomRing + n);
+    indices.push(top, topRing + n, topRing + i);
   }
   const box = { min: [-rx, yTop - thickness, -rz], max: [rx, yTop, rz] };
   allParts().push({ material: M.ivory, positions, normals, uvs, indices, box });
 }
 
 function makerMark(row, x, z) {
-  // Flat print sits exactly on the ivory top; its bounds therefore remain the catalog bounds.
-  const w = Math.min(0.19, row.w * 0.23), h = Math.min(0.073, row.d * 0.18);
-  decal(M.print, x, row.h, z, w, h, 'up');
+  // A small maker's badge on the front edge leaves the work surface clear.
+  decal(M.print, x, row.h - 0.030, row.d / 2 + 0.0003, 0.066, 0.024, '+z');
 }
 
 function basic(row) {
-  const side = row.short.startsWith('interior-200-side-'), topT = side ? 0.042 : 0.045, legW = side ? 0.034 : 0.039;
+  const topT = 0.060, legW = 0.045;
   topBox(row, topT);
-  const xOff = row.w / 2 - Math.max(0.055, legW * 1.65), zOff = row.d / 2 - Math.max(0.055, legW * 1.65);
-  const bottom = 0.018, legTop = row.h - topT;
+  const xOff = row.w / 2 - 0.070, zOff = row.d / 2 - 0.070;
+  const bottom = 0.012, legTop = row.h - topT;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = sx * xOff, z = sz * zOff;
     soft(M.frame, x, (bottom + legTop) / 2, z, legW, legTop - bottom, legW, 0.008, true);
-    glide(x, z, legW * 1.2, legW * 1.2);
-    // Two small mounting shoes and their front-facing slotted screws at each leg-to-top joint.
-    soft(M.metal, x, legTop - 0.012, z, legW * 1.55, 0.008, legW * 1.55, 0.002);
-    frontFastener(x, legTop - 0.012, z + legW / 2, 0.0065);
-    frontFastener(x, Math.max(0.065, legTop * 0.42), z + legW / 2, 0.006);
+    glide(x, z, legW * 1.04, legW * 1.04);
+    soft(M.metal, x, legTop - 0.004, z, legW * 1.45, 0.008, legW * 1.45, 0.003);
+    soft(M.frame, x, legTop - 0.018, z, legW + 0.006, 0.025, legW + 0.006, 0.004);
+    screw(x, legTop - 0.018, z + sz * (legW / 2 + 0.0042), sz > 0 ? '+z' : '-z', 0.006);
+    screw(x + sx * (legW / 2 + 0.0042), legTop - 0.018, z, sx > 0 ? '+x' : '-x', 0.006);
   }
-  makerMark(row, -row.w * 0.24, row.d * 0.18);
+  makerMark(row, row.w * 0.23);
 }
 
 function tiered(row) {
-  const side = row.short.startsWith('interior-200-side-'), topT = side ? 0.042 : 0.045;
+  const source = SOURCE[row.short], topT = 0.060;
   topBox(row, topT);
-  const panelT = side ? 0.032 : 0.038, panelX = row.w / 2 - panelT * 0.7, legTop = row.h - topT;
-  const panelDepth = row.d - (side ? 0.085 : 0.105), panelHeight = legTop - 0.018;
+  const panelT = 0.0583, panelX = row.w / 2 - 0.0954, legTop = row.h - topT;
+  const panelDepth = source.panelD, panelHeight = legTop - 0.012, shelfY = row.h * 0.35;
   for (const sx of [-1, 1]) {
     const x = sx * panelX;
-    soft(M.frame, x, 0.018 + panelHeight / 2, 0, panelT, panelHeight, panelDepth, 0.012, true);
-    for (const sz of [-1, 1]) glide(x, sz * (panelDepth / 2 - 0.035), panelT * 1.18, 0.052);
-    // Reinforced corner shoes, plainly visible at the +z ends of the side panels.
-    for (const y of [0.075, legTop - 0.055]) {
-      soft(M.metal, x, y, row.d / 2 - 0.068, panelT + 0.009, 0.031, 0.008, 0.003);
-      sideFastener(x + sx * (panelT / 2), y, row.d / 2 - 0.068, sx, 0.0055);
+    soft(M.frame, x, 0.012 + panelHeight / 2, 0, panelT, panelHeight, panelDepth, 0.010, true);
+    for (const sz of [-1, 1]) glide(x, sz * (panelDepth / 2 - 0.035), panelT * 1.04, 0.052);
+    for (const y of [shelfY, legTop - 0.035]) for (const sz of [-1, 1]) {
+      sideFastener(x + sx * panelT / 2, y, sz * (panelDepth / 2 - 0.034), sx, 0.006);
     }
+    soft(M.metal, x, legTop - 0.004, 0, panelT + 0.012, 0.008, panelDepth - 0.045, 0.003);
+    // Oak board rests on actual cleats, bridging the small source-model joinery gap.
+    soft(M.frame, sx * (source.shelfW / 2 + (panelX - source.shelfW / 2) / 2), shelfY - 0.025, 0, panelX - source.shelfW / 2 + 0.026, 0.017, row.d * 0.66, 0.004);
   }
-  // A blue-grey cross rail beneath the top and the original warm oak storage board below it.
-  const railY = legTop - 0.028, railD = 0.025;
-  for (const sz of [-1, 1]) soft(M.frame, 0, railY, sz * (row.d / 2 - 0.052), row.w - 0.12, 0.022, railD, 0.006);
-  const shelfY = Math.max(0.087, row.h * (side ? 0.34 : 0.31));
-  const shelfD = Math.min(row.d * 0.58, row.d - 0.14);
-  soft(M.wood, 0, shelfY, -0.012, row.w - (side ? 0.105 : 0.14), 0.025, shelfD, 0.009, true);
-  // Fine underside cleats carry the shelf and make the modular joinery legible from either side.
-  for (const sz of [-1, 1]) soft(M.frame, 0, shelfY - 0.024, sz * (shelfD * 0.39), row.w - 0.16, 0.012, 0.022, 0.004);
-  for (const sx of [-1, 1]) {
-    frontFastener(sx * (row.w / 2 - panelT * 0.7), railY, row.d / 2 - 0.052 + railD / 2, 0.006);
-    frontFastener(sx * (row.w / 2 - panelT * 0.7), shelfY, row.d / 2 - shelfD * 0.40, 0.0055);
-  }
-  makerMark(row, -row.w * 0.24, row.d * 0.16);
+  soft(M.frame, 0, legTop * 0.68, -row.d * 0.38, row.w - 0.1696, 0.065, 0.0388, 0.008);
+  soft(M.wood, 0, shelfY, 0, source.shelfW, 0.035, row.d * 0.8, 0.009, true);
+  shelfBooks(row, source.shelfW, shelfY + 0.0175);
+  makerMark(row, row.w * 0.23);
 }
 
 function reinforced(row) {
-  const side = row.short.startsWith('interior-200-side-'), topT = side ? 0.043 : 0.046;
+  const source = SOURCE[row.short], topT = 0.060;
   ovalTop(row, topT);
-  const post = side ? 0.032 : 0.038, xOff = row.w / 2 - Math.max(0.052, post * 1.55), zOff = row.d / 2 - Math.max(0.048, post * 1.55);
+  const post = 0.0432, postD = 0.04725, xOff = row.w / 2 - 0.0768, zOff = row.d / 2 - 0.084;
   const legTop = row.h - topT;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const x = sx * xOff, z = sz * zOff;
-    soft(M.frame, x, legTop / 2, z, post, legTop, post, 0.007, true);
-    glide(x, z, post * 1.22, post * 1.22);
-    frontFastener(x, legTop - 0.026, z + post / 2, 0.006);
-    frontFastener(x, 0.085, z + post / 2, 0.0055);
+    soft(M.frame, x, 0.012 + (legTop - 0.012) / 2, z, post, legTop - 0.012, postD, 0.007, true);
+    glide(x, z, post * 1.04, postD * 1.04);
+    soft(M.frame, x, legTop - 0.008, z, post + 0.006, 0.016, postD + 0.006, 0.004);
+    screw(x, legTop - 0.025, z + sz * (postD / 2 + 0.0015), sz > 0 ? '+z' : '-z', 0.006);
+    screw(x + sx * (post / 2 + 0.0015), 0.13, z, sx > 0 ? '+x' : '-x', 0.006);
   }
-  // Paired lengthwise rails reproduce the original perimeter frame around its oval top.
-  const rz = row.d / 2 - 0.050, railY = Math.max(0.07, legTop - 0.035);
-  for (const sz of [-1, 1]) {
-    soft(M.frame, 0, railY, sz * rz, row.w - 0.095, 0.023, 0.026, 0.006);
-    for (const sx of [-1, 1]) frontFastener(sx * xOff, railY, sz * (rz + 0.013), 0.0055);
+  // The source has low rails running front-to-back and one higher BACK rail.
+  // Keep the +z opening clear and retain the original shelf elevation.
+  for (const sx of [-1, 1]) {
+    soft(M.frame, sx * xOff, 0.13, 0, post, 0.035, row.d - 0.105, 0.007);
+    frontFastener(sx * xOff, 0.13, (row.d - 0.105) / 2, 0.006);
+    soft(M.frame, sx * (source.shelfW / 2 + 0.010), row.h * 0.35 - 0.023, 0, 0.038, 0.015, row.d * 0.70, 0.004);
   }
-  // The warm oak lower stretcher stays centered between the blue-grey support rails.
-  const shelfY = Math.max(0.075, row.h * (side ? 0.24 : 0.22));
-  const shelfW = row.w * (side ? 0.69 : 0.70), shelfD = row.d * (side ? 0.49 : 0.43);
-  soft(M.wood, 0, shelfY, 0, shelfW, 0.024, shelfD, 0.008, true);
-  for (const sx of [-1, 1]) soft(M.frame, sx * shelfW * 0.40, shelfY - 0.022, 0, 0.022, 0.012, shelfD * 0.82, 0.004);
-  makerMark(row, -row.w * 0.15, row.d * 0.08);
+  soft(M.frame, 0, legTop * 0.68, -row.d * 0.33, row.w - 0.1536, 0.055, 0.042, 0.007);
+  const shelfY = row.h * 0.35;
+  soft(M.wood, 0, shelfY, 0, source.shelfW, 0.035, row.d * 0.8, 0.009, true);
+  shelfBooks(row, source.shelfW, shelfY + 0.0175);
+  // The badge is printed on the oval itself, well inside its eased rim.
+  decal(M.print, 0, row.h + 0.00015, row.d * 0.27, 0.066, 0.024, 'up');
+}
+
+function shelfBooks(row, shelfW, floorY) {
+  const side = row.short.includes('-side-'), x = -shelfW * 0.24, z = row.d * 0.16;
+  const w = side ? 0.145 : 0.205, d = side ? 0.110 : 0.150;
+  for (let i = 0; i < 2; i++) {
+    const xx = x + i * 0.012, zz = z - i * 0.006, y = floorY + 0.012 + i * 0.028;
+    soft(i ? M.blush : M.mint, xx, y, zz, w + i * 0.012, 0.024, d, 0.003);
+    soft(M.paper, xx, y + 0.001, zz + 0.003, w - 0.008 + i * 0.012, 0.014, d - 0.010, 0.002);
+    decal(M.book, xx, y + 0.0122, zz, w + i * 0.012 - 0.006, d - 0.006, 'up');
+  }
 }
 
 export default async function make(row) {
@@ -191,15 +196,21 @@ export default async function make(row) {
       { name: 'Small brushed steel fasteners', color: rgba(P.steel) },
       { name: 'Fastener slots', color: rgba(P.navy) },
       { name: 'Soft floor glides', color: rgba(P.charcoal) },
+      { name: 'Ivory edge-band joint', color: [...source.ivory.map(n => n * 0.91), 1] },
+      { name: 'Mint book binding', color: rgba(P.mint) },
+      { name: 'Blush book binding', color: rgba(P.blush) },
+      { name: 'Book page edges', color: rgba(P.ivory) },
+      { name: 'Korean illustrated reading book', texture: 4 },
     ],
     textures: [
-      await paintTexture(ivory, { seed: 1271, size: 128, chips: 1.01, under: ivory }),
-      await paintTexture(frame, { seed: 1272, size: 128, chips: 1.01, under: frame }),
+      await paintTexture(ivory, { seed: 1271, size: 128, chips: 0.995, under: ivory }),
+      await paintTexture(frame, { seed: 1272, size: 128, chips: 0.995, under: frame }),
       await woodTexture({ ...WOODS.oak, base: wood }, { seed: 1273, size: 128, marks: true }),
       await labelTexture([
-        { text: '온결 가구', size: 39, color: '#42586a' },
-        { text: '편안한 한 뼘', size: 22, color: '#796347' },
-      ], { width: 300, height: 112, out: [256, 96], paper: '#fffaf0', border: '#c9b791', radius: 12 }),
+        { text: '온결 · 가구', size: 37, color: '#5c708c' },
+      ], { width: 240, height: 88, out: [192, 72], paper: '#f2ead6', border: '#deccac', radius: 10 }),
+      await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="192"><rect width="256" height="192" fill="#b2decd"/><rect x="12" y="12" width="232" height="168" rx="8" fill="none" stroke="#5c708c" stroke-width="2"/><path d="M128 150 V109 M128 132 Q90 132 96 111 Q126 106 128 132 M128 120 Q163 120 157 99 Q131 96 128 120" fill="#bacca8" stroke="#5c708c" stroke-width="3"/><text x="128" y="55" font-family="WenQuanYi Zen Hei" font-size="28" text-anchor="middle" fill="#5c708c">책과 쉼</text><text x="128" y="82" font-family="WenQuanYi Zen Hei" font-size="13" text-anchor="middle" fill="#5c708c">함께 읽어요</text></svg>`, 256, 192),
     ],
+    bake: { strength: 0.37, far: 0.18 },
   };
 }
