@@ -1,6 +1,6 @@
 // Seasonal props: original silhouettes, part placements and independently sampled vertex-color palettes.
 // White material factors in these originals are multiplied by COLOR_0; the samples below are linear RGB.
-import { allParts, roundedBox, decal, transform } from '../../kit.mjs';
+import { allParts, roundedBox, decal } from '../../kit.mjs';
 import { PALETTE, WOODS, woodTexture, paintTexture, drawing } from '../../style.mjs';
 
 const SOURCE = {
@@ -21,7 +21,7 @@ const SOURCE = {
   },
   'seasonal-reward-snowice-001': { snow: [1, 0.9387, 0.7379], mounds: [[-0.281335, 0, -0.023375, 1.11267, 0.35, 0.93643], [0.38249, 0, 0.0754, 0.91036, 0.25, 0.83238], [0.026315, 0.16, -0.105825, 0.70807, 0.25, 0.72833]] },
   'seasonal-reward-snowice-002': { ice: [0.7379, 0.8148, 0.8148], icicles: [[-0.33, 0], [-0.12, 0.07], [0.1, 0.14], [0.32, 0]] },
-  'seasonal-reward-snowice-003': { ice: [0.7379, 0.8148, 0.8148], shards: [[-0.2, 0.01, 0.65], [0.2, 0.11, 0.45], [0, -0.11, 0.9]] },
+  'seasonal-reward-snowice-003': { ice: [0.7379, 0.8148, 0.8148], shards: [[-0.2, 0.024323726, 0.65], [0.2, 0.124323726, 0.45], [0, -0.095676274, 0.9]] },
 };
 
 const unit = a => { const n = Math.hypot(...a) || 1; return a.map(v => v / n); };
@@ -141,9 +141,10 @@ async function tree(row, s) {
   }
   s.crowns.forEach(([x, y, z, w, h, d, color], ci) => {
     ellipsoid(foliage[color], [x, y, z], [w, h, d], { seed: ci + 1, lobes: 0.045 });
-    for (let i = 0; i < 23; i++) {
+    for (let i = 0; i < 30; i++) {
       const a = i * 2.39996 + ci * 0.8, ny = -0.52 + (i % 9) / 8 * 1.39, rr = Math.sqrt(1 - ny * ny), n = [Math.cos(a) * rr, ny, Math.sin(a) * rr];
-      const c = [x + n[0] * w * 0.498, y + n[1] * h * 0.498, z + n[2] * d * 0.498];
+      const t = Math.acos(ny), r = 0.5 * (1 + 0.045 * Math.sin(a * 5 + ci + 1) * Math.sin(t * 3) * Math.sin(t));
+      const c = [x + n[0] * (w * r + 0.009), y + n[1] * (h * r + 0.009), z + n[2] * (d * r + 0.009)];
       leaf(leaves[color], c, 0.12, 0.19, n, i * 1.4, !!s.fallen);
       const tangent = unit(cross(n, [0.12, 1, 0.3]));
       leaf(leaves[color], add(c, add(times(tangent, 0.074), times(n, -0.004))), 0.085, 0.14, n, i * 1.4 + 0.8, !!s.fallen);
@@ -178,8 +179,13 @@ function mound(mat, x, floor, z, w, h, d, seed = 0) {
     for (let i = 0; i <= sides; i++) { const a = i / sides * Math.PI * 2, ripple = 1 + 0.024 * Math.sin(a * 5 + seed) * Math.sin(j / 6 * Math.PI);
       const px = x + Math.cos(a) * w / 2 * rr * ripple, pz = z + Math.sin(a) * d / 2 * rr * ripple;
       const drift = Math.sin(a * 3 + seed) * 0.011 * Math.sin(yy * Math.PI);
+      // Drape the high mound's lower rim onto its two supporting drifts, including the rear.
+      const support = seed === 2 ? Math.max(...[[-0.281335, -0.023375, 1.11267, 0.35, 0.93643], [0.38249, 0.0754, 0.91036, 0.25, 0.83238]].map(([sx, sz, sw, sh, sd]) => {
+        const radius = ((px - sx) * 2 / sw) ** 2 + ((pz - sz) * 2 / sd) ** 2;
+        return radius < 1 ? sh * Math.pow(1 - radius, 0.72) : 0;
+      })) : floor;
       const dimples = seed === 1 ? [[0.28, 0.19], [0.46, 0.12]].reduce((sum, [dx, dz]) => sum + 0.018 * Math.exp(-((px - dx) ** 2 / 0.003 + (pz - dz) ** 2 / 0.006)), 0) : 0;
-      V.push([px, floor + yy * h + drift - dimples * Math.sin(yy * Math.PI), pz]);
+      V.push([px, floor + yy * h + drift - dimples * Math.sin(yy * Math.PI) - Math.max(0, floor - support) * (1 - yy) ** 2, pz]);
       const dr = j === 0 ? 0 : profile[j - 1][1] - rr;
       N.push(unit([Math.cos(a) / w, j ? dr / (yy - profile[j - 1][0]) / h * 0.5 : -1, Math.sin(a) / d])); U.push([i / sides, yy]);
     }
@@ -209,15 +215,28 @@ async function snow(row, s) {
   }
   fit(row); return { ...lib, bake: { strength: 0.18, far: 0.075 } };
 }
+const iceProfile = inverted => inverted ? [[0, 0.035], [0.06, 0.11], [0.28, 0.30], [0.58, 0.60], [0.9, 0.92], [1, 1]] : [[0, 0.96], [0.035, 1], [0.12, 0.90], [0.64, 0.445], [0.97, 0.16], [1, 0.1333333]];
+function iceRadius(t, inverted) {
+  const profile = iceProfile(inverted);
+  for (let i = 1; i < profile.length; i++) if (t <= profile[i][0]) {
+    const [a, r] = profile[i - 1], [b, s] = profile[i]; return r + (s - r) * (t - a) / (b - a);
+  }
+  return profile.at(-1)[1];
+}
 function iceForm(mat, c, h, rx, rz, inverted, seed = 0) {
-  const profile = inverted ? [[0, 0.045], [0.06, 0.16], [0.28, 0.41], [0.58, 0.70], [0.9, 0.97], [1, 0.9]] : [[0, 0.79], [0.055, 1], [0.20, 0.88], [0.64, 0.39], [0.94, 0.09], [1, 0.032]];
-  const V = [], N = [], U = [], I = [], sides = 8;
+  const profile = iceProfile(inverted);
+  const V = [], N = [], U = [], I = [], corners = inverted ? 6 : 5, sides = corners * 2;
+  const outline = i => {
+    const vertex = Math.floor((i % sides) / 2), neighbor = vertex + (i % 2 ? 1 : -1), phase = inverted ? Math.PI / 2 : -Math.PI / 2;
+    const angle = phase + vertex / corners * Math.PI * 2, next = phase + neighbor / corners * Math.PI * 2;
+    return [Math.cos(angle) * 0.94 + Math.cos(next) * 0.06, Math.sin(angle) * 0.94 + Math.sin(next) * 0.06];
+  };
   for (let j = 0; j < profile.length; j++) for (let i = 0; i <= sides; i++) {
-    const [yy, rr] = profile[j], a = i / sides * Math.PI * 2 + Math.PI / 8;
-    const lean = inverted ? (1 - yy) * rx * 0.08 * Math.sin(seed) : yy * rx * 0.10 * Math.sin(seed + 0.8);
-    V.push([c[0] + Math.cos(a) * rx * rr + lean, c[1] + yy * h, c[2] + Math.sin(a) * rz * rr]); U.push([i / sides, yy]);
+    const [yy, rr] = profile[j], [ox, oz] = outline(i);
+    const lean = inverted ? (1 - yy) * rx * 0.035 * Math.sin(seed) : 0;
+    V.push([c[0] + ox * rx * rr + lean, c[1] + yy * h, c[2] + oz * rz * rr]); U.push([i / sides, yy]);
     const next = profile[Math.min(j + 1, profile.length - 1)], prev = profile[Math.max(0, j - 1)], slope = (prev[1] - next[1]) / ((next[0] - prev[0]) * h);
-    N.push(unit([Math.cos(a) / rx, slope, Math.sin(a) / rz]));
+    N.push(unit([ox / rx, slope, oz / rz]));
   }
   for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < sides; i++) { const k = j * (sides + 1) + i; I.push(k, k + sides + 2, k + 1, k, k + sides + 1, k + sides + 2); }
   for (const [j, sign] of [[0, -1], [profile.length - 1, 1]]) {
@@ -238,28 +257,35 @@ async function ice(row, s) {
     roundedBox(base, 0, 0.46, 0, 0.9, 0.1, 0.12, 0.018, { seg: 2, res: 0.25 });
     roundedBox(core, 0, 0.495, 0, 0.878, 0.03, 0.116, 0.012, { seg: 1, res: 0.3 });
     s.icicles.forEach(([x, bottom], i) => {
-      iceForm(base, [x, bottom, 0], 0.42 - bottom, 0.0656, 0.0758, true, i + 1);
+      iceForm(base, [x, bottom, 0], 0.42 - bottom, 0.07, 0.07, true, i + 1);
       for (let j = 0; j < 3; j++) {
-        const t = 0.39 + j * 0.18, y = bottom + (0.42 - bottom) * t, z = 0.0758 * (0.13 + t * 0.87);
-        line(j === 1 ? ridge : crevice, [[x - 0.019 - t * 0.013, y + 0.004, z * 0.84], [x, y, z], [x + 0.019 + t * 0.013, y + 0.003, z * 0.84]], 0.004);
+        const t = 0.39 + j * 0.18, y = bottom + (0.42 - bottom) * t, r = iceRadius(t, true), z = 0.07 * r * 0.97 + 0.0007, dx = 0.0333 * r;
+        line(j === 1 ? ridge : crevice, [[x - dx, y + 0.001, z - dx * 0.577], [x, y, z], [x + dx, y + 0.001, z - dx * 0.577]], 0.003);
       }
       line(ridge, [[x - 0.011, bottom + 0.055, 0.018], [x - 0.02, bottom + 0.15, 0.035], [x - 0.03, 0.39, 0.059]], 0.004);
+      line(core, [[x + 0.004, bottom + 0.08, -0.015], [x + 0.014, bottom + (0.42 - bottom) * 0.65, -0.042], [x + 0.019, 0.407, -0.06]], 0.0035);
     });
     line(core, Array.from({ length: 19 }, (_, i) => [-0.43 + i * 0.0475, 0.425 + Math.sin(i * 2.1) * 0.006, 0.0605]), 0.005);
+    line(core, Array.from({ length: 16 }, (_, i) => [-0.42 + i * 0.056, 0.428 + Math.sin(i * 1.8) * 0.005, -0.0605]), 0.004);
     for (const [x, y, z] of [[-0.39, 0.474, 0.06], [-0.16, 0.456, 0.061], [0.07, 0.469, 0.061], [0.29, 0.452, 0.061]]) {
       line(ridge, [[x - 0.015, y + 0.007, z], [x, y, z], [x + 0.012, y + 0.003, z]], 0.0028);
     }
   } else {
     s.shards.forEach(([x, z, h], i) => {
-      iceForm(base, [x, 0, z], h, 0.1544, 0.1469, false, i + 1);
+      iceForm(base, [x, 0, z], h, 0.15, 0.15, false, i + 1);
       // Tapering frosted facet, short branching internal fracture and a softened snow-dusted foot.
-      const V = [[x - 0.066, 0.07, z + 0.123], [x - 0.034, h * 0.56, z + 0.054], [x + 0.003, h * 0.88, z + 0.017], [x - 0.008, h * 0.46, z + 0.079], [x + 0.006, 0.06, z + 0.139]];
+      const frontZ = y => z + 0.15 * Math.cos(Math.PI / 5) * iceRadius(y / h, false) + 0.0008;
+      const frontLine = (material, points, width) => line(material, points.map(([dx, y]) => [x + dx, y, frontZ(y)]), width);
+      const backLine = (material, points, width) => line(material, points.map(([dx, y]) => [x + dx, y, z - 0.15 * iceRadius(y / h, false) + Math.abs(dx) * 0.72654 - 0.0007]), width);
+      const V = [[x - 0.066, 0.07], [x - 0.034, h * 0.56], [x + 0.003, h * 0.88], [x - 0.008, h * 0.46], [x + 0.006, 0.06]].map(([px, y]) => [px, y, frontZ(y)]);
       mesh(core, V, [0, 4, 3, 0, 3, 1, 1, 3, 2], V.map(() => [0, 0.18, 0.98]));
-      line(ridge, [[x - 0.062, 0.08, z + 0.126], [x - 0.036, h * 0.5, z + 0.069], [x - 0.007, h * 0.87, z + 0.021]], 0.004);
-      line(crevice, [[x + 0.025, h * 0.27, z + 0.106], [x - 0.002, h * 0.36, z + 0.087], [x + 0.018, h * 0.44, z + 0.073]], 0.003);
-      line(crevice, [[x - 0.002, h * 0.36, z + 0.087], [x - 0.032, h * 0.37, z + 0.081]], 0.0025);
+      frontLine(ridge, [[-0.062, 0.08], [-0.036, h * 0.5], [-0.007, h * 0.87]], 0.004);
+      frontLine(crevice, [[0.025, h * 0.27], [-0.002, h * 0.36], [0.018, h * 0.44]], 0.003);
+      frontLine(crevice, [[-0.002, h * 0.36], [-0.032, h * 0.37]], 0.0025);
+      backLine(core, [[0.065, 0.06], [0.047, h * 0.38], [0.021, h * 0.76]], 0.004);
+      backLine(crevice, [[-0.029, h * 0.24], [-0.043, h * 0.29], [-0.022, h * 0.34]], 0.0027);
       for (let j = 0; j < 4; j++) ellipsoid(core, [x - 0.074 + j * 0.047, 0.018 + (j % 2) * 0.003, z + 0.112], [0.053, 0.025, 0.033], { sides: 6, rings: 3, lobes: 0 });
-      for (let j = 0; j < 3; j++) ellipsoid(ridge, [x + 0.026, 0.105 + j * h * 0.10, z + 0.115 - j * 0.014], [0.009, 0.015, 0.008], { sides: 5, rings: 2, lobes: 0 });
+      for (let j = 0; j < 3; j++) { const y = 0.105 + j * h * 0.10; ellipsoid(ridge, [x + 0.026, y, frontZ(y) - 0.001], [0.009, 0.015, 0.008], { sides: 5, rings: 2, lobes: 0 }); }
     });
   }
   fit(row); return { ...lib, bake: { strength: 0.18, far: 0.05 } };
