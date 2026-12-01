@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-airport-baggage-tug-003-v1": {
+  "file": "ew3d-v96-airport-baggage-tug-003-v1.glb",
+  "refines": "48e457df5dcb679a3a22d241f6833d726113cbc76798ff2449feeeee04406daa",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/094-airport-baggage-tug/ew3d-v96-airport-baggage-tug-003-v1.glb"
+ }
+}
