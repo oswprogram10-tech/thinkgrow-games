@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-suspended-shelf-001-v1": {
+  "file": "ew3d-interior-200-suspended-shelf-001-v1.glb",
+  "refines": "f32a02aa108e2b7f369c2f49e49995d67cff5dfa72c16016ba73899cc93ee8ee",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/048-suspended-shelf/ew3d-interior-200-suspended-shelf-001-v1.glb"
+ }
+}

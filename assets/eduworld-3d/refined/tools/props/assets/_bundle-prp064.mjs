@@ -54,7 +54,9 @@ export async function makeMusicCabinet(row) {
   const wood = 0, dark = 1, face = 2, metal = 3, label = 4;
 
   for (const sx of [-1, 1]) {
-    box(wood, sx * (W / 2 - t / 2), H / 2, bodyZ, t, H, bodyDepth, { uv: 0.8 });
+    // Recess the badge side by 0.4 mm so its label stays inside the catalog footprint.
+    const inset = sx > 0 ? 0.0004 : 0;
+    box(wood, sx * (W / 2 - t / 2) - inset / 2, H / 2, bodyZ, t - inset, H, bodyDepth, { uv: 0.8 });
   }
   box(wood, 0, H - t / 2, bodyZ, W - 2 * t, t, bodyDepth, { uv: 0.8 });
   box(wood, 0, t / 2, bodyZ, W - 2 * t, t, bodyDepth, { uv: 0.8 });
@@ -105,8 +107,8 @@ export async function makeMusicCabinet(row) {
   }
 
   // One category plate on the visible right end and tiny service fasteners on the top rail.
-  box(metal, W / 2 - 0.002, H - 0.095, 0, 0.004, 0.078, 0.15, { uv: 0.2 });
-  decal(label, W / 2 + 0.0002, H - 0.095, 0, 0.13, 0.064, '+x');
+  box(metal, W / 2 - 0.002, H - 0.095, 0, 0.0036, 0.078, 0.15, { uv: 0.2 });
+  decal(label, W / 2, H - 0.095, 0, 0.13, 0.064, '+x');
   for (const sx of [-1, 1]) {
     box(metal, sx * (W / 2 - 0.026), H - 0.022, bodyFront - 0.001, 0.008, 0.008, 0.002, { uv: 0.2 });
   }
