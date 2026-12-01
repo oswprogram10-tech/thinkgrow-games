@@ -133,7 +133,7 @@ async function textures() {
   if (!sharedTextures) sharedTextures = Promise.all([
     texture(128, (u, v) => {
       const leafHalf = u >= .5, x = leafHalf ? (u - .5) * 2 : u * 2;
-      let k = .94 + (fbm(x, v, 8, 67) - .5) * .1;
+      let k = .96 + (fbm(x, v, 8, 67) - .5) * .065;
       if (leafHalf) {
         const centre = Math.abs(x - .5);
         const veins = Math.abs(((v * 5 + Math.abs(x - .5) * 2.2) % 1) - .5);
@@ -150,7 +150,7 @@ async function textures() {
       const grain = Math.sin((u * 13 + fbm(u, v * .3, 4, 81) * .55) * TAU);
       const knot = Math.sin(Math.hypot((u - .41) * 3, (v - .57) * 1.5) * 42);
       const k = .95 + (fbm(u, v, 8, 83) - .5) * .10 - (grain > .80 ? .15 : 0) - (Math.abs(knot) > .95 && Math.abs(u - .41) < .09 && Math.abs(v - .57) < .15 ? .10 : 0);
-      return tint(tint(WOODS.oak.base, [.76, .66, .51]), k);
+      return tint(tint(WOODS.oak.base, [.93, .76, .53]), k);
     }),
     texture(128, (u, v) => {
       const line = Math.sin((u + .035 * Math.sin(v * TAU)) * TAU * 12);
@@ -163,7 +163,7 @@ async function textures() {
         const r = Math.hypot(x * 1.04, y * .96);
         const rings = Math.sin((r + .015 * Math.sin(Math.atan2(y, x) * 3)) * TAU * 5.5);
         const crack = Math.abs(Math.atan2(y, x) - .72) < .019 && r > .48;
-        return tint(WOODS.pine.base, (rings > .72 ? .65 : .83) * (crack ? .5 : 1));
+        return tint(WOODS.pine.base, (rings > .72 ? .77 : 1.04) * (crack ? .5 : 1));
       }
       const k = .94 + (fbm((u - .5) * 2, v, 7, 99) - .5) * .16 + (noise(u, v, 128, 97) - .5) * .065;
       return tint(PALETTE.ivory, k);
@@ -189,7 +189,7 @@ function materialsFor(group) {
     gold: put('golden wildflower petals', tint(PALETTE.butter, [.98, .73, .27]), 2),
     pollen: put('ochre pollen', tint(PALETTE.brass, [.96, .58, .17]), 2),
     straw: put('warm straw seed heads', tint(PALETTE.brass, [.94, .83, .43]), 2),
-    seed: put('brown cattail seeds', tint(PALETTE.clay, [.57, .43, .28]), 1),
+    seed: put('brown cattail seeds', tint(PALETTE.clay, [.57, .43, .28]), 2),
     dark: put('wood split interior', tint(WOODS.walnut.base, [.32, .32, .27]), 1),
     stone: put('natural sage grey stone', tint(mix(PALETTE.warmGrey, PALETTE.sage, .16), [.65, .70, .64]), 3),
     stoneLight: put('sunlit mineral seams', tint(PALETTE.sand, .69), 3),
@@ -201,7 +201,7 @@ function foliageDetail(m, centres, rng, count = 16, slender = false) {
   for (let i = 0; i < count; i++) {
     const c = centres[i % centres.length];
     const a = rng() * TAU, t = .35 + rng() * .85;
-    const p = [c[0] + Math.cos(a) * c[3] * .88, c[1] + c[4] * Math.cos(t) * .73, c[2] + Math.sin(a) * c[5] * .88];
+    const p = [c[0] + Math.cos(a) * c[3] * Math.sin(t) * .965, c[1] + c[4] * Math.cos(t) * .965, c[2] + Math.sin(a) * c[5] * Math.sin(t) * .965];
     const tip = add(p, [Math.cos(a) * .075, .03 + rng() * .03, Math.sin(a) * .075]);
     leaf(i % 4 ? m.green : m.fresh, p, tip, slender ? .012 : .026, { arch: .012 });
     if (!slender) leaf(m.fresh, mix(p, tip, .3), add(p, [Math.cos(a + .8) * .08, .055, Math.sin(a + .8) * .08]), .022, { arch: .01 });
@@ -211,6 +211,10 @@ function foliageDetail(m, centres, rng, count = 16, slender = false) {
 function broadleaf(m, form, rng) {
   const lean = form === 3 ? .075 : form === 2 ? -.025 : .015;
   tube(m.bark, [[0, 0, 0], [-.012, .16, .006], [lean * .4, .40, 0], [lean, .68, .025]], [.055, .042, .034, .017], { seg: 9 });
+  if (form === 3) {
+    tube(m.bark, [[.01, .28, 0], [-.10, .46, -.015], [-.21, .68, -.025]], [.040, .031, .017], { seg: 8 });
+    tube(m.bark, [[.01, .29, 0], [.12, .52, .01], [.21, .77, .025]], [.039, .029, .015], { seg: 8 });
+  }
   for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + .3; branch(m.bark, [0, .11, 0], [Math.cos(a) * .12, .012, Math.sin(a) * .10], .035, .014); }
   const centres = form === 1 ? [
     [0, .84, 0, .29, .21, .28], [-.23, .70, .015, .25, .23, .27], [.23, .73, .035, .25, .21, .26],
@@ -231,7 +235,7 @@ function broadleaf(m, form, rng) {
 }
 
 function coniferTier(mat, x, bottom, z, radius, height, phase) {
-  const profile = [[.01, 1], [.17, .87], [.48, .52], [.80, .24], [1, .11], [1.01, .055], [.90, 0], [.01, -.015]];
+  const profile = [[.025, 1], [.25, .87], [.56, .52], [.85, .24], [1, .11], [1.01, .055], [.90, 0], [.01, -.015]];
   const P = [], N = [], U = [], I = [], seg = 12;
   for (let j = 0; j < profile.length; j++) for (let i = 0; i <= seg; i++) {
     const a = i / seg * TAU, [r, y] = profile[j], scallop = 1 + .055 * Math.cos(a * 6 + phase) * (1 - y);
@@ -260,22 +264,27 @@ function conifer(m, form, rng) {
 }
 
 function deadwood(m, form, rng) {
-  if (form === 2) {
+  if (form === 3) {
+    tube(m.bark, [[0, 0, 0], [-.015, .27, .015], [.025, .61, .005], [.025, .94, .01]], [.105, .089, .071, .054], { seg: 9, cutMat: m.cut });
+    tube(m.bark, [[.005, .43, .0], [-.16, .65, .02], [-.36, .89, .015]], [.069, .052, .038], { seg: 8, cutMat: m.cut });
+    tube(m.bark, [[.02, .49, .005], [.15, .75, -.025], [.29, 1.01, -.04]], [.066, .048, .033], { seg: 8, cutMat: m.cut });
+    tube(m.bark, [[.01, .40, -.015], [.12, .56, -.15], [.21, .71, -.26]], [.048, .035, .024], { seg: 7, cutMat: m.cut });
+    for (let i = 0; i < 4; i++) {
+      const a = i * TAU / 4 + .2;
+      branch(m.bark, [0, .09, 0], [Math.cos(a) * .17, .009, Math.sin(a) * .17], .048, .017);
+    }
+    return;
+  } else if (form === 2) {
     tube(m.bark, [[-.5, .25, 0], [-.18, .24, -.015], [.17, .26, 0], [.5, .27, .012]], [.21, .225, .215, .20], { seg: 12, cutMat: m.cut });
     tube(m.bark, [[-.13, .36, -.02], [-.10, .58, .015], [-.14, .71, .0]], [.07, .055, .045], { seg: 7, cutMat: m.cut });
     tube(m.bark, [[.24, .30, -.10], [.32, .40, -.28]], [.065, .032], { seg: 7, cutMat: m.cut });
     for (let i = 0; i < 5; i++) blob(m.moss, [-.32 + i * .13, .465, .01 + rng() * .045], [.065, .013, .06], { seg: 7, rings: 4, phase: rng() });
   } else {
-    const height = form === 1 ? .70 : .73;
+    const height = .70;
     tube(m.bark, [[0, .02, 0], [-.025, .13, 0], [.0, height * .62, .015], [.035, height, .01]], [.32, .30, .25, .235], { seg: 12, cutMat: m.cut });
     for (let i = 0; i < 6; i++) {
       const a = i * TAU / 6 + .15;
       tube(m.bark, [[Math.cos(a) * .18, .19, Math.sin(a) * .18], [Math.cos(a) * .32, .06, Math.sin(a) * .32], [Math.cos(a) * (.46 + rng() * .04), .025, Math.sin(a) * .44]], [.115, .075, .025], { seg: 6, cutMat: m.cut });
-    }
-    if (form === 3) {
-      tube(m.bark, [[-.13, .55, 0], [-.17, .91, -.02], [-.11, 1.11, -.01]], [.13, .09, .035], { seg: 7, cutMat: m.cut });
-      tube(m.bark, [[.13, .53, -.015], [.25, .85, -.03], [.27, 1.02, -.015]], [.13, .075, .025], { seg: 7, cutMat: m.cut });
-      branch(m.dark, [.005, .52, .19], [.035, .72, .19], .011, .003, 5);
     }
     tube(m.bark, [[-.18, .30, .03], [-.36, .42, .04], [-.45, .46, .03]], [.085, .06, .045], { seg: 7, cutMat: m.cut });
     for (let i = 0; i < 4; i++) {
@@ -349,16 +358,17 @@ function reeds(m, form, rng) {
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     const h = .79 + rng() * .21, lean = [(rng() - .5) * .06, 0, (rng() - .5) * .05];
     const b = [x, 0, z], top = add([x, h - .16, z], lean);
-    tube(m.green, [b, mix(b, top, .45), top], [.010, .009, .006], { seg: 5 });
+    tube(m.green, [b, mix(b, top, .45), top], [.014, .012, .008], { seg: 5 });
     if (form === 2) {
       const end = add(top, [.065, .17, .008]);
       branch(m.straw, top, end, .008, .003, 5);
+      blob(m.straw, mix(top, end, .53), [.025, .075, .022], { seg: 7, rings: 4, frame: frameAlong(sub(end, top)), atlas: 'petal' });
       for (let j = 0; j < 6; j++) {
         const p = mix(top, end, j / 6);
-        for (const s of [-1, 1]) leaf(j % 3 ? m.straw : m.gold, p, add(p, [s * .043, .055, s * .023]), .013, { arch: .005, narrow: true });
+        for (const s of [-1, 1]) leaf(j % 3 ? m.straw : m.gold, p, add(p, [s * .043, .055, s * .023]), .019, { arch: .005, narrow: true });
       }
     } else {
-      blob(m.seed, add(top, [0, .055, 0]), [.030, .103, .030], { seg: 8, rings: 6, wobble: .01, atlas: 'bark' });
+      blob(m.seed, add(top, [0, .055, 0]), [.039, .103, .039], { seg: 8, rings: 6, wobble: .01, atlas: 'petal' });
       branch(m.seed, add(top, [0, .135, 0]), add(top, [0, .18, 0]), .0035, .0018, 5);
     }
     for (let j = 0; j < (form === 3 ? 3 : 2); j++) {
@@ -374,17 +384,17 @@ function bamboo(m, rng) {
   for (let i = 0; i < 4; i++) {
     const x = [-.19, .04, .21, -.03][i], z = [-.07, .10, -.10, -.15][i], h = [1, .91, .82, .73][i];
     const lean = (i - 1.5) * .012, base = [x, 0, z], top = [x + lean, h, z + .012];
-    tube(i % 2 ? m.green : m.deep, [base, mix(base, top, .5), top], [.021, .018, .015], { seg: 7 });
+    tube(i % 2 ? m.green : m.fresh, [base, mix(base, top, .5), top], [.032, .028, .023], { seg: 7 });
     for (let j = 1; j <= 7; j++) {
       const t = j / 8, c = mix(base, top, t);
-      tube(m.fresh, [add(c, [0, -.004, 0]), add(c, [0, .004, 0])], [.022, .022], { seg: 7 });
+      tube(m.fresh, [add(c, [0, -.004, 0]), add(c, [0, .004, 0])], [.033 - t * .009, .033 - t * .009], { seg: 7 });
       if (j < 3 || (j + i) % 2) continue;
       const s = (j + i) % 3 ? -1 : 1;
       const end = add(c, [s * (.15 + rng() * .10), .04 + rng() * .03, .018]);
       branch(m.green, c, end, .006, .002, 5);
-      for (let k = 0; k < 4; k++) {
-        const p = mix(c, end, .32 + k * .17), side = k % 2 ? 1 : -1;
-        leaf(k % 3 ? m.green : m.fresh, p, add(p, [s * .10, side * .05 + .035, side * .10]), .014, { arch: .007, narrow: true });
+      for (let k = 0; k < 5; k++) {
+        const p = mix(c, end, .25 + k * .15), side = k % 2 ? 1 : -1;
+        leaf(k % 3 ? m.green : m.fresh, p, add(p, [s * .14, side * .06 + .045, side * .13]), .029, { arch: .012, narrow: true });
       }
     }
   }
@@ -400,14 +410,15 @@ function palm(m, rng) {
   const crown = trunk.at(-1);
   for (let i = 0; i < 8; i++) {
     const a = i * TAU / 8 + .15, length = .42 + rng() * .09;
-    const at = t => add(crown, [Math.cos(a) * length * t, .17 * Math.sin(t * Math.PI) - .19 * t * t, Math.sin(a) * length * t]);
+    const at = t => add(crown, [Math.cos(a) * length * t, .13 * Math.sin(t * Math.PI) - .09 * t * t, Math.sin(a) * length * t]);
     const centres = Array.from({ length: 7 }, (_, j) => at(j / 6));
     tube(m.green, centres, centres.map((_, j) => .010 - j * .0012), { seg: 5 });
+    leaf(m.green, crown, at(1), .045, { arch: .09, narrow: true });
     for (let j = 1; j <= 6; j++) {
-      const t = j / 7, p = at(t), span = .12 * Math.sin(t * Math.PI) + .025;
+      const t = j / 7, p = at(t), span = .17 * Math.sin(t * Math.PI) + .025;
       for (const s of [-1, 1]) {
-        const end = add(p, [Math.cos(a) * .05 - Math.sin(a) * span * s, -.055 - .05 * t, Math.sin(a) * .05 + Math.cos(a) * span * s]);
-        leaf((j + i) % 4 ? m.green : m.fresh, p, end, .015 + Math.sin(t * Math.PI) * .007, { arch: .012, narrow: true });
+        const end = add(p, [Math.cos(a) * .06 - Math.sin(a) * span * s, -.025 - .035 * t, Math.sin(a) * .06 + Math.cos(a) * span * s]);
+        leaf((j + i) % 4 ? m.green : m.fresh, p, end, .022 + Math.sin(t * Math.PI) * .011, { arch: .012, narrow: true });
       }
     }
   }
@@ -461,7 +472,7 @@ function shrubs(m, form, rng) {
   foliageDetail(m, centres, rng, form === 2 ? 32 : 24);
   if (form === 3) {
     const blooms = [[-.29, .58, .23], [.12, .61, .32], [.32, .57, -.04], [-.23, .64, -.10], [.05, .76, -.16], [-.44, .45, .01], [.37, .42, .23]];
-    for (const p of blooms) { branch(m.green, add(p, [0, -.10, 0]), p, .007, .004, 5); blossom(m, p, .066, m.pink, rng, 5); }
+    for (const p of blooms) { branch(m.green, add(p, [0, -.10, 0]), p, .007, .004, 5); blossom(m, p, .087, m.pink, rng, 5); }
   }
 }
 

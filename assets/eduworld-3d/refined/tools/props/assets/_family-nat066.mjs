@@ -347,5 +347,17 @@ export default async function make(row) {
     }
     part.box = bounds(part.positions);
   }
-  return { materials, textures: await textures(), bake: { strength: 0.27, far: Math.min(0.14, H * 0.18) } };
+  // Embed only the atlas tiles and material records actually used by this species.
+  // The source texture bytes stay shared and deterministic across all thirteen forms.
+  const usedMaterials = [...new Set(parts.map(p => p.material))].sort((a, b) => a - b);
+  const usedTextures = [...new Set(usedMaterials.map(i => materials[i].texture))].sort((a, b) => a - b);
+  const materialMap = new Map(usedMaterials.map((value, index) => [value, index]));
+  const textureMap = new Map(usedTextures.map((value, index) => [value, index]));
+  for (const part of parts) part.material = materialMap.get(part.material);
+  const familyTextures = await textures();
+  return {
+    materials: usedMaterials.map(i => ({ ...materials[i], texture: textureMap.get(materials[i].texture) })),
+    textures: usedTextures.map(i => familyTextures[i]),
+    bake: { strength: 0.27, far: Math.min(0.14, H * 0.18) },
+  };
 }

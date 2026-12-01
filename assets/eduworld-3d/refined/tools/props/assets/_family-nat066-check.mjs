@@ -3,6 +3,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import sharp from 'sharp';
 
 const TOOLS = fileURLToPath(new URL('../../', import.meta.url));
 const ROOT = join(TOOLS, '..');
@@ -15,7 +16,7 @@ const rows = readFileSync(join(RUN, 'list.tsv'), 'utf8').trim().split('\n').map(
 });
 function glb(file) {
   const b = readFileSync(file);
-  return { bytes: b.length, json: JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))) };
+  return { bytes: b.length, json: JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))), bin: b.subarray(28 + b.readUInt32LE(12)) };
 }
 const command = process.argv[2];
 if (command === 'originals') {
@@ -53,7 +54,7 @@ if (command === 'originals') {
   const results = [];
   for (const row of rows) {
     const file = join(ROOT, basename(row.path));
-    const { json: g, bytes } = glb(file);
+    const { json: g, bytes, bin } = glb(file);
     const primitives = g.meshes.flatMap(m => m.primitives);
     const accessors = primitives.map(p => g.accessors[p.attributes.POSITION]);
     const points = accessors.reduce((sum, a) => sum + a.count, 0);
@@ -64,12 +65,15 @@ if (command === 'originals') {
     const centered = Math.abs(max[0] + min[0]) < 1e-6 && Math.abs(max[2] + min[2]) < 1e-6 && Math.abs(min[1]) < 1e-6;
     const reexport = readFileSync(join(TOOLS, 'props/assets', row.short + '.mjs'), 'utf8') === "export { default } from './_family-nat066.mjs';\n";
     const opaque = g.materials.every(m => !m.alphaMode || m.alphaMode === 'OPAQUE');
-    const textureSizes = (g.images || []).map(image => {
+    const textureSizes = [];
+    for (const image of g.images || []) {
       const view = g.bufferViews[image.bufferView];
-      return view.byteLength;
-    });
-    const ok = points <= 2500 && bytes <= 120 * 1024 && (g.images?.length || 0) <= 4 && exact && centered && opaque && reexport;
-    const result = { name: row.name, points, kb: +(bytes / 1024).toFixed(2), size: size.map(v => +v.toFixed(4)), exact, centered, opaque, reexport, textures: textureSizes.length, ok };
+      const metadata = await sharp(bin.subarray(view.byteOffset, view.byteOffset + view.byteLength)).metadata();
+      textureSizes.push([metadata.width, metadata.height, metadata.channels]);
+    }
+    const textureBudget = textureSizes.length <= 4 && textureSizes.every(([w, h, channels]) => w >= 128 && w <= 256 && h >= 128 && h <= 256 && channels === 3);
+    const ok = points <= 2500 && bytes <= 120000 && textureBudget && exact && centered && opaque && reexport;
+    const result = { name: row.name, points, kb: +(bytes / 1024).toFixed(2), bytes, size: size.map(v => +v.toFixed(4)), exact, centered, opaque, reexport, textures: textureSizes, ok };
     results.push(result);
     console.log(JSON.stringify(result));
   }
