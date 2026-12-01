@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const ROOT = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 const REFINED = '/home/user/thinkgrow-games/assets/eduworld-3d/refined';
@@ -14,7 +15,17 @@ if (process.argv[2] === 'render') {
   const args = [join(ROOT, 'refine/ev.cjs'), join(RUN, 'cmp.png')];
   for (const row of rows) args.push(`${row.name} 원본@6.5@0.75=orig-bld/${row.short}.glb`,
     `${row.name} 개선@6.5@0.75=${join(REFINED, basename(row.path))}`);
-  execFileSync(process.execPath, args, { cwd: ROOT + '/refine', stdio: 'inherit', env: process.env });
+  // One view per model makes each original/refined pair adjacent in the two-column viewer.
+  // Render the full front sheet and full back sheet sequentially, then join them into cmp.png.
+  const sheets = [];
+  for (const views of [[['앞', 0.55]], [['뒤', Math.PI + 0.7]]]) {
+    execFileSync(process.execPath, args, { cwd: ROOT + '/refine', stdio: 'inherit',
+      env: { ...process.env, VIEWS: JSON.stringify(views) } });
+    sheets.push(readFileSync(join(RUN, 'cmp.png')));
+  }
+  const a = await sharp(sheets[0]).metadata(), b = await sharp(sheets[1]).metadata();
+  await sharp(sheets[0]).extend({ top: 0, left: 0, right: 0, bottom: b.height, background: '#e6e5d9' })
+    .composite([{ input: sheets[1], top: a.height, left: 0 }]).png().toFile(join(RUN, 'cmp.png'));
   console.log(RUN + '/cmp.png');
 } else {
   const textureHashes = new Map();

@@ -72,8 +72,8 @@ function wheelSet(w, d) {
         cylinder(METAL, side * (w * 0.36 + 0.095), 0.18, z + dz, 0.058, 0.018, { axis: 'x', seg: 8, bevel: 0.004, res: 0.4 });
         for (let k = 0; k < 4; k++) {
           const a = (k * Math.PI) / 2 + Math.PI / 4;
-          trim(UNDER, side * (w * 0.36 + 0.108), 0.18 + Math.cos(a) * 0.040, z + dz + Math.sin(a) * 0.040,
-            0.008, 0.008, 0.008);
+          decal(UNDER, side * (w * 0.36 + 0.110), 0.18 + Math.cos(a) * 0.040, z + dz + Math.sin(a) * 0.040,
+            0.012, 0.012, side > 0 ? '+x' : '-x');
         }
       }
     }
@@ -143,14 +143,14 @@ export async function makeDiesel(row) {
   const ventZ = variant === 3 ? [1.58, 1.02, 0.46, -0.10, -0.62] : [1.42, 0.82, 0.22, -0.38];
   for (const side of [-1, 1]) for (const z of ventZ) {
     soft(UNDER, side * sideX, 1.00, z, 0.020, 0.48, 0.15, 0.018, 0.3, 2);
-    for (const dy of [-0.12, 0, 0.12]) trim(METAL, side * (sideX + 0.012), 1.00 + dy, z, 0.012, 0.018, 0.12);
-    for (const dz of [-0.055, 0.055]) cylinder(METAL, side * (sideX + 0.016), 1.19, z + dz, 0.009, 0.008, { axis: 'x', seg: 6, res: 1 });
+    for (const dy of [-0.12, 0, 0.12]) decal(METAL, side * (sideX + 0.014), 1.00 + dy, z, 0.12, 0.018, side > 0 ? '+x' : '-x');
+    for (const dz of [-0.055, 0.055]) decal(METAL, side * (sideX + 0.020), 1.19, z + dz, 0.018, 0.018, side > 0 ? '+x' : '-x');
   }
   // Access-panel seams and small latch pairs on the engine compartment.
   for (const side of [-1, 1]) {
     for (const z of [0.98, 0.42, -0.18]) {
-      trim(METAL, side * (hoodW / 2 + 0.012), 0.69, z, 0.012, 0.025, 0.34);
-      for (const dz of [-0.12, 0.12]) cylinder(METAL, side * (hoodW / 2 + 0.020), 0.70, z + dz, 0.011, 0.008, { axis: 'x', seg: 6, res: 1 });
+      decal(METAL, side * (hoodW / 2 + 0.014), 0.69, z, 0.34, 0.025, side > 0 ? '+x' : '-x');
+      for (const dz of [-0.12, 0.12]) decal(METAL, side * (hoodW / 2 + 0.023), 0.70, z + dz, 0.018, 0.018, side > 0 ? '+x' : '-x');
     }
     // Service plaque on each side.
     decal(LABEL, side * (hoodW / 2 + 0.014), 0.83, 1.78, 0.38, 0.15, side > 0 ? '+x' : '-x');
@@ -160,7 +160,7 @@ export async function makeDiesel(row) {
   // Low exhaust covers on the hood and a louvered roof inspection strip.
   for (const z of [0.30, 0.72]) {
     soft(UNDER, 0, 1.475, z, 0.24, 0.055, 0.34, 0.018, 0.25, 2);
-    for (let i = -1; i <= 1; i++) trim(METAL, i * 0.065, 1.506, z, 0.018, 0.008, 0.26);
+    for (let i = -1; i <= 1; i++) decal(METAL, i * 0.065, 1.509, z, 0.018, 0.26, 'up');
   }
 
   // End decks, buffing blocks, centered couplers, marker lamps, grab handles and steps.
@@ -171,8 +171,7 @@ export async function makeDiesel(row) {
     soft(UNDER, 0, 0.38, faceZ, W * 0.70, 0.12, 0.10, 0.025, 0.3, 2);
     cylinder(UNDER, 0, 0.31, end * (D / 2 - 0.10), 0.075, 0.20, { axis: 'z', seg: 10, bevel: 0.01, res: 0.3 });
     for (const side of [-1, 1]) {
-      cylinder(ROOF, side * W * 0.22, 0.67, end * (D / 2 - 0.22), 0.050, 0.025, { axis: 'z', seg: 12, bevel: 0.004, res: 0.3 });
-      cylinder(METAL, side * W * 0.22, 0.67, end * (D / 2 - 0.20), 0.060, 0.014, { axis: 'z', seg: 12, bevel: 0.003, res: 0.3 });
+      cylinder(ROOF, side * W * 0.22, 0.67, end * (D / 2 - 0.21), 0.050, 0.025, { axis: 'z', seg: 8, bevel: 0.004, res: 0.3 });
       trim(METAL, side * (W * 0.31), 0.58, end * (D / 2 - 0.34), 0.035, 0.14, 0.035);
       trim(METAL, side * (W * 0.31), 0.48, end * (D / 2 - 0.34), 0.10, 0.025, 0.035);
     }
@@ -194,18 +193,18 @@ export async function makeDiesel(row) {
 
 function windowPanel(side, x, y, z, width, height) {
   // width is along z for side windows; side sets the face normal.
-  soft(UNDER, x, y, z, 0.026, height + 0.07, width + 0.07, 0.035, 0.3, 2);
-  soft(GLASS, x + side * 0.017, y, z, 0.012, height, width, 0.025, 0.3, 2);
+  soft(UNDER, x, y, z, 0.018, height + 0.07, width + 0.07, 0.035, 0.3, 2);
+  soft(GLASS, x + side * 0.012, y, z, 0.008, height, width, 0.025, 0.3, 2);
 }
 
 function doorPanel(side, x, y, z) {
-  soft(UNDER, x, y, z, 0.032, 0.98, 0.56, 0.04, 0.3, 2);
-  soft(METAL, x + side * 0.020, y - 0.24, z, 0.012, 0.018, 0.47, 0.005, 0.25, 1);
+  soft(UNDER, x, y, z, 0.024, 0.98, 0.56, 0.04, 0.3, 2);
+  soft(METAL, x + side * 0.012, y - 0.24, z, 0.008, 0.018, 0.47, 0.005, 0.25, 1);
   // Door vision pane, grab rail, sill, and an inset horizontal seam.
-  soft(GLASS, x + side * 0.024, y + 0.22, z, 0.013, 0.25, 0.39, 0.022, 0.3, 2);
-  trim(METAL, x + side * 0.033, y - 0.03, z + 0.18, 0.014, 0.31, 0.018);
-  trim(METAL, x + side * 0.034, y - 0.45, z, 0.014, 0.026, 0.50);
-  for (const dz of [-0.21, 0.21]) cylinder(METAL, x + side * 0.037, y + 0.01, z + dz, 0.010, 0.008, { axis: 'x', seg: 6, res: 1 });
+  soft(GLASS, x + side * 0.016, y + 0.22, z, 0.008, 0.25, 0.39, 0.022, 0.3, 2);
+  trim(METAL, x + side * 0.018, y - 0.03, z + 0.18, 0.008, 0.31, 0.018);
+  trim(METAL, x + side * 0.018, y - 0.45, z, 0.008, 0.026, 0.50);
+  for (const dz of [-0.21, 0.21]) cylinder(METAL, x + side * 0.021, y + 0.01, z + dz, 0.010, 0.006, { axis: 'x', seg: 6, res: 1 });
 }
 
 export async function makeMonorail(row) {
@@ -242,28 +241,31 @@ export async function makeMonorail(row) {
       ? [-D * 0.23, -D * 0.075, D * 0.075, D * 0.23]
       : [-D * 0.235, -D * 0.085, D * 0.065, D * 0.215];
   for (const side of [-1, 1]) {
-    const x = side * (bodyW / 2 + 0.006);
+    const x = side * (bodyW / 2 + 0.004);
     for (const z of doorPositions) doorPanel(side, x, 1.04, z);
     for (const z of windowPositions) {
       if (doorPositions.some((door) => Math.abs(door - z) < 0.48)) continue;
       windowPanel(side, x, 1.32, z, variant === 3 ? 0.49 : 0.46, 0.39);
       // Three small lower sill fasteners per pane.
-      for (const dz of [-0.14, 0, 0.14]) cylinder(METAL, side * (bodyW / 2 + 0.039), 1.09, z + dz, 0.008, 0.007, { axis: 'x', seg: 6, res: 1 });
+      for (const dz of [-0.14, 0, 0.14]) cylinder(METAL, side * (bodyW / 2 + 0.021), 1.09, z + dz, 0.008, 0.006, { axis: 'x', seg: 6, res: 1 });
     }
     trim(METAL, side * (bodyW / 2 + 0.018), 0.57, 0, 0.018, 0.035, bodyD - 0.16);
     // Small Korean fleet plate at eye level on each side.
     decal(LABEL, side * (bodyW / 2 + 0.014), 1.63, -0.12, 0.44, 0.14, side > 0 ? '+x' : '-x');
     // Door-side route marker and a short grab handle at the leading door.
     const markerZ = doorPositions[0];
-    trim(METAL, side * (bodyW / 2 + 0.03), 0.90, markerZ - 0.35, 0.018, 0.24, 0.018);
+    trim(METAL, side * (bodyW / 2 + 0.018), 0.90, markerZ - 0.35, 0.010, 0.24, 0.018);
   }
 
-  // Glazed end windows, destination boards, paired lamps and compact coupler noses.
+  // End panels, destination boards, paired lamps and compact coupler noses. The two reinforced variants
+  // have the source model's single pale rear end pane; the basic car keeps both end caps opaque.
   const endZ = bodyD / 2;
   for (const end of [-1, 1]) {
-    const z = end * (endZ + 0.008);
-    soft(UNDER, 0, 1.29, z, 0.86, 0.57, 0.028, 0.04, 0.3, 2);
-    soft(GLASS, 0, 1.29, z + end * 0.018, 0.76, 0.47, 0.012, 0.03, 0.3, 2);
+    if (end < 0 && variant > 1) {
+      const z = end * (endZ + 0.006);
+      soft(UNDER, 0, 1.25, z, 0.96, 0.49, 0.018, 0.035, 0.3, 2);
+      soft(GLASS, 0, 1.25, z + end * 0.012, 0.86, 0.40, 0.008, 0.025, 0.3, 2);
+    }
     for (const side of [-1, 1]) {
       cylinder(ROOF, side * W * 0.27, 0.78, end * (endZ + 0.055), 0.043, 0.020, { axis: 'z', seg: 12, bevel: 0.004, res: 0.3 });
       cylinder(METAL, side * W * 0.27, 0.78, end * (endZ + 0.069), 0.052, 0.010, { axis: 'z', seg: 12, bevel: 0.003, res: 0.3 });

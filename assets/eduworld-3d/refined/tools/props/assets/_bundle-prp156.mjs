@@ -14,12 +14,13 @@ function wheel(x, y, z, r, outside, variant) {
   // Broad, quiet agricultural tread with rounded tyre shoulders underneath.
   for (let j = 0; j < 10; j++) {
     const a = (j + 0.5) * Math.PI * 2 / 10;
-    const p = slab(M.frame, x, y + Math.cos(a) * (r - 0.003), z + Math.sin(a) * (r - 0.003), 0.103, 0.01, 0.036);
+    const p = sticker(M.frame, x, y + Math.cos(a) * (r - 0.003), z + Math.sin(a) * (r - 0.003), 0.103, 0.036, 'up');
     transform(p, { rotX: a * 180 / Math.PI, about: [x, y + Math.cos(a) * (r - 0.003), z + Math.sin(a) * (r - 0.003)] });
   }
 }
 
 function bolt(x, y, z, facing = 'z', m = M.steel) { return cyl(m, x, y, z, 0.011, 0.008, facing, 6); }
+const numberCrop = v => [8, 374 + v * 42, 118, 34];
 
 function trailer(row, v) {
   const H = row.h, L = 2.6 + v * 0.16, front = row.d / 2, back = front - L, center = (front + back) / 2;
@@ -32,20 +33,26 @@ function trailer(row, v) {
   cyl(M.frame, 0, 0.32, axleZ, 0.035, 1.25, 'x', 10);
   for (const s of [-1, 1]) wheel(s * 0.61, 0.32, axleZ, 0.32, 0.71, v);
 
-  rb(M.wood, 0, 0.655, center, 1.22, 0.05, L, 0.006);
-  for (const x of [-0.3, 0.3]) slab(M.wood, x, 0.6804, center, 0.003, 0.001, L - 0.075);
+  for (let j = 0; j < 5; j++) {
+    const x = (j - 2) * 0.244;
+    rb(M.wood, x, 0.655, center, 0.241, 0.05, L, 0.004);
+    for (const z of [back + 0.075, front - 0.075]) cyl(M.steel, x, 0.681, z, 0.007, 0.002, 'y', 6);
+  }
   for (const s of [-1, 1]) {
     rb(M.paint, s * 0.594, cy, center, 0.032, wallH, L, 0.01);
     rb(M.paint, 0, cy, s > 0 ? front - 0.016 : back + 0.016, 1.22, wallH, 0.032, 0.01);
     rb(M.paint, s * 0.588, top - 0.017, center, 0.044, 0.034, L - 0.028, 0.014);
     rb(M.paint, 0, top - 0.017, s > 0 ? front - 0.02 : back + 0.02, 1.19, 0.034, 0.04, 0.013);
+    rb(M.paint, s * 0.612, floor + 0.11, center, 0.018, 0.026, L - 0.11, 0.007);
     for (let j = 0; j < 3; j++) {
       const z = back + 0.14 + j * (L - 0.28) / 2;
       rb(M.paint, s * 0.613, cy - 0.026, z, 0.026, wallH - 0.09, 0.045, 0.008);
       for (const y of [floor + 0.11, top - 0.1]) bolt(s * 0.628, y, z, 'x');
     }
     sticker(M.labels, s * 0.6135, top - 0.26, center - 0.25, 0.48, 0.074, s > 0 ? '+x' : '-x', CROP.grain);
+    sticker(M.labels, s * 0.614, top - 0.26, center + 0.28, 0.108, 0.032, s > 0 ? '+x' : '-x', numberCrop(v));
     rb(M.tail, s * 0.49, 0.586, front - 0.012, 0.1, 0.044, 0.02, 0.009);
+    for (const z of [back + 0.23, front - 0.23]) ring(M.steel, s * 0.632, floor + 0.1, z, 0.032, 0.006, 'x', 10, 4);
   }
 
   // The original ivory reinforcement bars remain on the drawbar end, with one/two/three per variant.
@@ -63,6 +70,7 @@ function trailer(row, v) {
     cyl(M.steel, s * 0.45, floor + 0.045, front + 0.012, 0.018, 0.13, 'x', 8);
     rb(M.steel, s * 0.515, top - 0.2, front + 0.011, 0.032, 0.13, 0.022, 0.006);
     rb(M.ivory, s * 0.515, top - 0.18, front + 0.029, 0.07, 0.019, 0.018, 0.007);
+    for (const y of [floor + 0.105, floor + 0.355]) bolt(s * 0.203, y, front + 0.015);
   }
   sticker(M.labels, 0, top - 0.17, front + 0.012, 0.49, 0.058, '+z', CROP.slow);
 
@@ -110,10 +118,15 @@ function sprayer(row, v) {
     rb(M.steel, s * 0.539, 0.447, cabZ + 0.08, 0.12, 0.035, 0.25, 0.008);
     sticker(M.labels, s * 0.539, 0.466, cabZ + 0.08, 0.1, 0.21, 'up', CROP.grip);
     sticker(M.labels, s * 0.536, 0.584, cabZ + 0.015, 0.29, 0.045, s > 0 ? '+x' : '-x', CROP.orchard);
+    sticker(M.labels, s * 0.536, 0.528, cabZ + 0.015, 0.09, 0.026, s > 0 ? '+x' : '-x', numberCrop(v));
+    for (const y of [0.552, 0.69]) cyl(M.steel, s * 0.535, y, cabZ - cabD * 0.34, 0.009, 0.052, 'y', 6);
     for (const z of [cabZ - cabD * 0.29, cabZ + cabD * 0.29]) bolt(s * 0.537, 0.515, z, 'x');
   }
   for (const s of [-1, 1]) sticker(M.glass, 0, (top - 0.06 + 0.811229) / 2,
     s > 0 ? cabinBack + 0.001 : cabinFront - 0.001, 0.82175, cabinH - 0.13, s > 0 ? '+z' : '-z');
+  // One / two / three original ivory equipment slats behind the cab.
+  for (let j = 0; j <= v; j++) rb(M.ivory, 0, 0.751229, cabZ + cabD / 2 + 0.035 + j * 0.035,
+    0.819, 0.045, 0.025, 0.006);
   const wiper = rb(M.seal, 0.06, 0.87, cabinFront - 0.005, 0.36, 0.012, 0.012, 0.004);
   transform(wiper, { rotZ: -11, about: [0.06, 0.87, cabinFront - 0.005] });
   rod(M.steel, [-0.1, 0.78, cabinFront - 0.007], [0.03, 0.87, cabinFront - 0.007], 0.006, 6);
@@ -136,6 +149,8 @@ function sprayer(row, v) {
   cyl(M.steel, 0.487, 0.802, 0.075, 0.058, 0.026, 'x', 12, 0.004);
   sticker(M.labels, 0.502, 0.802, 0.075, 0.096, 0.096, '+x', CROP.gauge);
   sticker(M.labels, -0.465, tankY, -0.025, 0.041, 0.28, '-x', CROP.level);
+  slab(M.steel, 0.488, 0.659, 0.294, 0.027, 0.063, 0.027);
+  slab(M.ivory, 0.488, 0.697, 0.294, 0.085, 0.018, 0.022);
 
   cyl(M.steel, 0, fanY, 0.76, 0.405, 0.24, 'z', 16, 0.012);
   const fanStretch = (1.4054 - fanY) / 0.48;
@@ -148,6 +163,7 @@ function sprayer(row, v) {
     transform(blade, { rotZ: a * 180 / Math.PI, about: [Math.cos(a) * 0.194, fanY + Math.sin(a) * 0.194, 1.073] });
   }
   cyl(M.steel, 0, fanY, 1.072, 0.065, 0.1, 'z', 12, 0.006);
+  bolt(0, fanY, 1.125, 'z', M.ivory);
   ring(M.steel, 0, fanY, 1.112, 0.405, 0.009, 'z', 24, 4);
   for (const a of [0, Math.PI / 2]) rod(M.steel,
     [Math.cos(a) * -0.397, fanY + Math.sin(a) * -0.397, 1.12],
@@ -163,7 +179,7 @@ function sprayer(row, v) {
     for (const x of [-0.36, 0.36]) rb(s > 0 ? M.tail : M.head, x, 0.587229, s * (row.d / 2 - 0.0125), 0.122, 0.09, 0.025, 0.012);
   }
   const frontZ = cabZ - cabD / 2;
-  for (const y of [0.54, 0.568, 0.596]) rb(M.shadow, 0, y, frontZ - 0.003, 0.28, 0.009, 0.006, 0.003);
+  for (const y of [0.54, 0.568, 0.596]) slab(M.shadow, 0, y, frontZ - 0.003, 0.28, 0.009, 0.006);
   sticker(M.labels, 0, 0.468, -row.d / 2 + 0.004, 0.235, 0.054, '-z', CROP.plate);
 }
 
@@ -172,5 +188,5 @@ export default async function make(row) {
   const result = await surfaces(row);
   if (row.short.includes('grain-trailer')) trailer(row, v); else sprayer(row, v);
   fit(row);
-  return { ...result, bake: { far: 0.17, strength: 0.23, rays: 32 } };
+  return { ...result, bake: { far: 0.13, strength: 0.16, rays: 48 } };
 }

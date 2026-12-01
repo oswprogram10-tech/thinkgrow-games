@@ -1,7 +1,22 @@
 import { allParts, roundedBox, box, decal, transform } from '../../kit.mjs';
 
-export const rb = (m, x, y, z, w, h, d, r = 0.008) =>
-  roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 10, uv: 0.6 });
+export const rb = (m, x, y, z, w, h, d, r = 0.008) => {
+  const p = roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 10, uv: 0.6 });
+  // Bevel corners repeat across the kit's six face grids. The quiet, shared paint maps allow
+  // those identical position/normal pairs to share a point, retaining the same rounded surface.
+  const seen = new Map(), remap = [], P = [], N = [], U = [];
+  for (let i = 0; i < p.positions.length; i += 3) {
+    const key = [...p.positions.slice(i, i + 3), ...p.normals.slice(i, i + 3)].map(v => v.toFixed(8)).join(',');
+    let at = seen.get(key);
+    if (at === undefined) {
+      at = P.length / 3; seen.set(key, at); P.push(...p.positions.slice(i, i + 3));
+      N.push(...p.normals.slice(i, i + 3)); U.push(...p.uvs.slice(i / 3 * 2, i / 3 * 2 + 2));
+    }
+    remap.push(at);
+  }
+  p.positions = P; p.normals = N; p.uvs = U; p.indices = p.indices.map(i => remap[i]);
+  return p;
+};
 export const slab = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.4 });
 export { transform };
 

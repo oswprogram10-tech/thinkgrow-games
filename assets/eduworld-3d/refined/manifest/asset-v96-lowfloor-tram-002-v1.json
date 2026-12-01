@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-lowfloor-tram-002-v1": {
+  "file": "ew3d-v96-lowfloor-tram-002-v1.glb",
+  "refines": "eb47cf11a5206088cdc453a65133ea5996b845e27aaaf5d241f1ef4ec964ae87",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/071-lowfloor-tram/ew3d-v96-lowfloor-tram-002-v1.glb"
+ }
+}

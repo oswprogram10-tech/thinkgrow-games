@@ -4,7 +4,8 @@ export const ATLAS = {
   glass: [0, 0, 128, 128], route: [128, 0, 384, 64], destination: [128, 64, 384, 64],
   accessible: [0, 128, 64, 64], caution: [64, 128, 192, 48], freight: [256, 128, 256, 80],
   water: [0, 208, 256, 80], grain: [256, 208, 256, 80], inspection: [0, 288, 192, 64],
-  hazard: [192, 288, 320, 32], bolt: [192, 320, 32, 32], number: [224, 320, 288, 32],
+  hazard: [192, 288, 320, 32], bolt: [192, 320, 32, 32],
+  number1: [224, 320, 96, 32], number2: [320, 320, 96, 32], number3: [416, 320, 96, 32],
   wheel: [0, 352, 128, 128], tread: [192, 352, 128, 32], vent: [128, 384, 128, 128], panel: [256, 384, 256, 128],
 };
 
@@ -16,6 +17,7 @@ const text = (x, y, label, size, fill = C.charcoal, weight = 'normal') =>
 async function atlas() {
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><defs>
     <linearGradient id="glass" x2="0.15" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#f2f5f5"/></linearGradient>
+    <clipPath id="hazard"><rect x="192" y="288" width="320" height="32"/></clipPath>
     </defs><rect width="512" height="512" fill="${C.ivory}"/>
     <rect width="128" height="128" fill="url(#glass)"/><path d="M9 128L68 0H89L30 128M99 128L128 62V89L111 128" fill="#ffffff"/>
     <path d="M8 9H120M8 118H120" stroke="#e9eeee" stroke-width="2"/>
@@ -34,10 +36,11 @@ async function atlas() {
     ${text(384, 245, '곡물 운반', 31, C.navy, 'bold')}${text(384, 272, '건조 유지 · 최대 24 t', 17)}
     <rect x="2" y="290" width="188" height="60" rx="5" fill="${C.ivory}" stroke="${C.sage}" stroke-width="3"/>
     ${text(96, 316, '정기점검 완료', 21, C.navy, 'bold')}${text(96, 338, '2026.12   ✓', 17)}
-    <rect x="192" y="288" width="320" height="32" fill="${C.butter}"/>`;
+    <rect x="192" y="288" width="320" height="32" fill="${C.butter}"/><g clip-path="url(#hazard)">`;
   for (let x = 176; x < 536; x += 40) svg += `<path d="M${x} 320l32-32h18l-32 32z" fill="${C.charcoal}"/>`;
-  svg += `<rect x="192" y="320" width="32" height="32" fill="#ffffff"/><path d="M208 324l10 6v12l-10 6-10-6v-12z" fill="#d4d5d3" stroke="#848b8c" stroke-width="1.5"/><path d="M203 340l10-10" stroke="#697479" stroke-width="2"/>
-    <rect x="224" y="320" width="288" height="32" fill="${C.charcoal}"/>${text(368, 344, 'TG  •  2026  •  01', 22, C.ivory)}
+  svg += `</g><rect x="192" y="320" width="32" height="32" fill="#ffffff"/><path d="M208 324l10 6v12l-10 6-10-6v-12z" fill="#d4d5d3" stroke="#848b8c" stroke-width="1.5"/><path d="M203 340l10-10" stroke="#697479" stroke-width="2"/>
+    <rect x="224" y="320" width="288" height="32" fill="${C.charcoal}"/>
+    ${text(272, 344, 'TG 01', 22, C.ivory)}${text(368, 344, 'TG 02', 22, C.ivory)}${text(464, 344, 'TG 03', 22, C.ivory)}
     <rect x="0" y="352" width="128" height="128" fill="#ffffff"/><circle cx="64" cy="416" r="61" fill="#ffffff" stroke="#a8aca7" stroke-width="4"/>`;
   for (let i = 0; i < 5; i++) svg += `<path d="M58 395L51 368Q64 361 77 368L70 395Z" fill="#465a60" transform="rotate(${i * 72} 64 416)"/>`;
   svg += `<circle cx="64" cy="416" r="14" fill="#a1aaa5"/><circle cx="64" cy="416" r="7" fill="#e5e8e0"/><path d="M60 420l8-8" stroke="#6e7b7c" stroke-width="2"/>

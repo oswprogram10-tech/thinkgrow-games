@@ -32,6 +32,8 @@ async function sheet() {
       <text x="256" y="216" font-size="30">천천히 운행</text>
       <text x="356" y="280" font-size="22">매일 점검</text><text x="356" y="309" font-size="19">연결 · 잠금 · 압력</text>
       <text x="356" y="381" font-size="32">농촌  06</text>
+      <text x="67" y="401" font-size="26">1호</text><text x="67" y="443" font-size="26">2호</text>
+      <text x="67" y="485" font-size="26">3호</text>
     </g>
     <g stroke="${brass}" stroke-width="5" fill="none" stroke-linecap="round">
       <path d="M57 65V26M57 36L41 26M57 45L74 33M57 55L40 44M57 65L74 53"/>

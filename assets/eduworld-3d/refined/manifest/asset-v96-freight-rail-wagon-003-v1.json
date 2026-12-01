@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-freight-rail-wagon-003-v1": {
+  "file": "ew3d-v96-freight-rail-wagon-003-v1.glb",
+  "refines": "3fee5b6e9f584b544de07cd39b7811733fa79bdc698871dc352deedc7e3c821d",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/070-freight-rail-wagon/ew3d-v96-freight-rail-wagon-003-v1.glb"
+ }
+}
