@@ -196,12 +196,13 @@ function addCargoSides(W, D, top, start, end, version, camper, Mx, labelIndex) {
 
     // Handle, lock escutcheon, and under-door running board on each side.
     rb(Mx.steel, s * (W / 2 - 0.012), 0.82, doorRear - 0.08, 0.018, 0.105, 0.024, 0.007, { res: 0.25 });
+    bx(Mx.ivory, s * (W / 2 - 0.004), 0.82, doorRear - 0.08, 0.008, 0.066, 0.008);
     screw(Mx.dark, s * (W / 2 - 0.007), 0.82, doorRear - 0.08, 'x', 0.009, 0.007);
     rb(Mx.steel, s * (W / 2 - 0.10), 0.34, -0.12, 0.15, 0.055, 0.71, 0.015, { res: 0.35 });
     for (const z of [-0.25, 0.30]) rb(Mx.steel, s * (W / 2 - 0.075), 0.30, z, 0.09, 0.018, 0.012, 0.004, { res: 0.25 });
 
     // A small paper fleet/usage badge is a texture decal rather than a new paint colour.
-    decal(labelMat, s * (W / 2 + 0.001), 0.94, Math.min(end - 0.22, 0.78), 0.16, 0.09, s > 0 ? '+x' : '-x');
+    decal(labelMat, s * (W / 2 + 0.001), 0.94, Math.min(end - 0.22, 0.78), 0.24, 0.12, s > 0 ? '+x' : '-x');
   }
 }
 

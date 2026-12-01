@@ -3,6 +3,7 @@
 // Keep the wagon pull handle at -z and the stroller push handle at +z.
 import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, WOODS, paintTexture, fabricTexture, metalTexture, woodTexture, drawing } from '../../style.mjs';
+import sharp from 'sharp';
 
 const ORIGINALS = {
   'v96-child-passenger-wagon-001-v1': { type: 'wagon', variant: 1, paint: [0.450785786, 0.597201765, 0.644479692], wood: [0.603827357, 0.450785786, 0.287440836], length: 1.30, wheelZ: [0.6509, -0.2259] },
@@ -17,7 +18,7 @@ const RUBBER_RGB = [0.124771819, 0.165132195, 0.194617838];
 const FRAME_RGB = [0.116970666, 0.184474990, 0.226965874];
 const IVORY_RGB = [0.854992628, 0.806952238, 0.686685324];
 const TUBE_RGB = [0.332451522, 0.407240212, 0.439657182];
-const M = { paint: 0, cloth: 1, ivory: 2, lining: 3, frame: 4, tube: 5, rubber: 6, wood: 7, stitch: 8, web: 9, label: 10, bolt: 11 };
+const M = { paint: 0, cloth: 1, ivory: 2, lining: 3, frame: 4, tube: 5, rubber: 6, wood: 7, stitch: 8, web: 9, label: 10, bolt: 11, ivoryStitch: 12, mesh: 13 };
 const LOW = { seg: 1, res: 4, uv: 0.4 };
 const srgb = v => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
 const linear = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
@@ -25,7 +26,7 @@ const tint = (rgb, white = PALETTE.white, gain = 1) => [...rgb.map((v, i) => Mat
 const flat = (rgb, gain = 1) => [...rgb.map(v => v * gain), 1];
 
 function soft(m, x, y, z, w, h, d, radius = 0.009) {
-  return roundedBox(m, x, y, z, w, h, d, radius, LOW);
+  return roundedBox(m, x, y, z, w, h, d, radius, (m === M.cloth || m === M.lining) ? { ...LOW, uv: 0.16 } : LOW);
 }
 function rod(m, a, b, radius = 0.012, seg = 8) {
   const d = b.map((v, k) => v - a[k]), length = Math.hypot(...d);
@@ -33,7 +34,9 @@ function rod(m, a, b, radius = 0.012, seg = 8) {
   return transform(p, { rotX: Math.asin(d[2] / length) * 180 / Math.PI, rotZ: -Math.atan2(d[0], d[1]) * 180 / Math.PI, move: a.map((v, k) => (v + b[k]) / 2) });
 }
 function bolt(x, y, z, axis = 'x', radius = 0.009) {
-  return cylinder(M.bolt, x, y, z, radius, 0.006, { axis, seg: 8, res: 5 });
+  const p = cylinder(M.bolt, x, y, z, radius, 0.0054, { axis, seg: 8, res: 5 });
+  if (axis === 'x') decal(M.frame, x + Math.sign(x) * 0.0029, y, z, radius * 1.1, 0.0018, x < 0 ? '-x' : '+x');
+  return p;
 }
 function patch(key, x, y, z, w, h, facing = '+z', mat = M.label) {
   const regions = { wagon: [0, 0, 256, 96], stroll: [256, 0, 256, 96], lock: [0, 96, 128, 64], brake: [128, 96, 128, 64], cot: [256, 96, 256, 64], seam: [0, 160, 256, 32], mesh: [256, 160, 256, 96], care: [0, 192, 256, 64] };
@@ -43,7 +46,7 @@ function patch(key, x, y, z, w, h, facing = '+z', mat = M.label) {
   return p;
 }
 
-function wheels({ wheelX, wheelY, wheelZ, radius, width }) {
+function wheels({ wheelX, wheelY, wheelZ, radius, width, spokes }) {
   for (const side of [-1, 1]) for (const z of wheelZ) {
     const x = side * wheelX;
     // Original tyre radius/width/centres and original ground clearance, not a scaled body.
@@ -53,9 +56,9 @@ function wheels({ wheelX, wheelY, wheelZ, radius, width }) {
     const outer = wheelX + width / 2;
     cylinder(M.ivory, side * (outer + 0.007), wheelY, z, radius * 0.64, 0.020, { axis: 'x', seg: 12, res: 5 });
     cylinder(M.frame, side * (outer + 0.020), wheelY, z, radius * 0.45, 0.010, { axis: 'x', seg: 12, res: 5 });
-    // Five ivory spokes echo the original hubs; readable without any alpha textures.
-    for (let i = 0; i < 5; i++) {
-      const angle = i * Math.PI * 2 / 5;
+    // Preserve each original's three-, four-, or five-spoke wheel hubs.
+    for (let i = 0; i < spokes; i++) {
+      const angle = i * Math.PI * 2 / spokes;
       const spoke = box(M.ivory, side * (outer + 0.027), wheelY + Math.cos(angle) * radius * 0.22, z + Math.sin(angle) * radius * 0.22, 0.012, radius * 0.53, 0.014);
       transform(spoke, { rotX: angle * 180 / Math.PI, about: [side * (outer + 0.027), wheelY + Math.cos(angle) * radius * 0.22, z + Math.sin(angle) * radius * 0.22] });
     }
@@ -73,13 +76,13 @@ function wheels({ wheelX, wheelY, wheelZ, radius, width }) {
 function wagon(row, cfg) {
   const { d: D, h: H } = row, L = cfg.length, cy = 0.16573774507091;
   const z1 = D / 2, z0 = z1 - L, zc = (z0 + z1) / 2, floor = 0.36573774507091;
-  wheels({ wheelX: 0.395, wheelY: cy, wheelZ: cfg.wheelZ, radius: 0.17, width: 0.13 });
+  wheels({ wheelX: 0.395, wheelY: cy, wheelZ: cfg.wheelZ, radius: 0.17, width: 0.13, spokes: cfg.variant + 2 });
   soft(M.frame, 0, cy + 0.034, zc, 0.5846, 0.12, cfg.variant === 1 ? 1.1782 : cfg.variant === 2 ? 1.247 : 1.3158, 0.014);
   for (const x of [-0.27, 0.27]) soft(M.frame, x, 0.302, zc, 0.043, 0.148, L - 0.14, 0.008);
   soft(M.wood, 0, floor + 0.025, zc, 0.79, 0.05, L, 0.012);
   // Four painted walls, the original open top, and the original ivory benches.
   for (const side of [-1, 1]) soft(M.paint, side * 0.379, floor + 0.18, zc, 0.032, 0.36, L, 0.012);
-  for (const z of [z0 + 0.016, z1 - 0.016]) soft(M.paint, 0, floor + 0.18, z, 0.79, 0.36, 0.032, 0.012);
+  for (const z of [z0 + 0.016, z1 - 0.0175]) soft(M.paint, 0, floor + 0.18, z, 0.79, 0.36, 0.032, 0.012);
   for (const side of [-1, 1]) {
     // Folded top hem and subtle sewn edge on the same coloured side wall.
     box(M.stitch, side * 0.396, floor + 0.317, zc, 0.002, 0.003, L - 0.09);
@@ -90,18 +93,20 @@ function wagon(row, cfg) {
     soft(M.lining, 0, floor + 0.060, z, 0.65, 0.10, 0.30, 0.026);
     for (const x of [-0.15, 0.15]) box(M.web, x, floor + 0.111, z, 0.025, 0.005, 0.247);
     soft(M.tube, 0, floor + 0.114, z + 0.015, 0.052, 0.016, 0.040, 0.005);
-    for (const x of [-0.275, 0.275]) box(M.stitch, x, floor + 0.111, z, 0.003, 0.001, 0.23);
+    for (const x of [-0.275, 0.275]) box(M.ivoryStitch, x, floor + 0.111, z, 0.003, 0.001, 0.23);
   }
   // The ivory reinforcing strips stay on the handle end, with the original count.
   for (let i = 0; i < cfg.variant; i++) soft(M.ivory, 0.237 - i * 0.237, floor + 0.18, z0 - 0.004, 0.030, 0.288, 0.012, 0.004);
   const gripY = cfg.variant === 1 ? H - 0.025 : 0.87573774507091;
   rod(M.tube, [0, 0.315, z0 - 0.02], [0, gripY, -D / 2 + 0.025], 0.025);
   cylinder(M.frame, 0, gripY, -D / 2 + 0.025, 0.025, 0.40, { axis: 'x', seg: 12, res: 5 });
-  for (const x of [-0.13, 0.13]) cylinder(M.web, x, gripY, -D / 2 + 0.025, 0.0252, 0.075, { axis: 'x', seg: 10, res: 5 });
+  for (const x of [-0.13, 0.13]) cylinder(M.web, x, gripY, -D / 2 + 0.025, 0.025, 0.075, { axis: 'x', seg: 10, res: 5 });
   cylinder(M.tube, 0, 0.334, z0 - 0.009, 0.052, 0.065, { axis: 'x', seg: 10, res: 5 });
-  patch('wagon', 0, floor + 0.211, z1 + 0.001, 0.286, 0.107);
+  patch('wagon', 0, floor + 0.211, z1 - 0.0003, 0.286, 0.107);
   patch('lock', -0.245, floor + 0.21, z0 - 0.011, 0.096, 0.049, '-z');
-  patch('care', 0.3965, floor + 0.16, zc, 0.235, 0.059, '+x');
+  soft(M.cloth, 0.402, floor + 0.16, zc, 0.014, 0.14, 0.29, 0.006);
+  patch('care', 0.4095, floor + 0.16, zc, 0.235, 0.059, '+x');
+  decal(M.stitch, 0.4096, floor + 0.216, zc, 0.25, 0.003, '+x');
   // Rear parking pedal, with the label beside it rather than on a floating sign.
   soft(M.frame, 0, 0.275, cfg.wheelZ[0] + 0.024, 0.22, 0.025, 0.07, 0.008);
   patch('brake', 0, 0.289, cfg.wheelZ[0] + 0.024, 0.15, 0.05, 'up');
@@ -111,8 +116,8 @@ function wagon(row, cfg) {
       soft(M.frame, x, floor + 0.323, z, 0.043, 0.047, 0.045, 0.006);
     }
     soft(M.cloth, 0, H - 0.0275, zc, 0.86, 0.055, 1.33, 0.022);
-    for (const x of [-0.407, 0.407]) box(M.stitch, x, H - 0.010, zc, 0.004, 0.003, 1.24);
-    for (const z of [zc - 0.63, zc + 0.63]) box(M.stitch, 0, H - 0.010, z, 0.78, 0.003, 0.004);
+    for (const x of [-0.4302, 0.4302]) decal(M.stitch, x, H - 0.032, zc, 1.24, 0.003, x < 0 ? '-x' : '+x');
+    for (const z of [zc - 0.6652, zc + 0.6652]) decal(M.stitch, 0, H - 0.032, z, 0.78, 0.003, z < zc ? '-z' : '+z');
   }
 }
 
@@ -138,11 +143,15 @@ function hood(row, cfg) {
     box(M.ivory, side * (W / 2 + 0.0002), H - 0.276, (z0 + z1) / 2, 0.001, 0.005, z1 - z0 - 0.025);
     cylinder(M.tube, side * (W / 2 - 0.003), H - 0.255, z1 - 0.025, 0.018, 0.012, { axis: 'x', seg: 8, res: 5 });
   }
+  // Sewn binding follows both open ends without raising the catalog height.
+  for (const z of [z0 - 0.0008, z1 + 0.0008]) for (let i = 0; i < xs.length - 1; i++) {
+    rod(M.ivoryStitch, [xs[i] * W, H - drops[i] - 0.004, z], [xs[i + 1] * W, H - drops[i + 1] - 0.004, z], 0.0025, 6);
+  }
 }
 
 function stroller(row, cfg) {
   const wheelY = 0.11699134946181883, wheelX = row.w / 2 - 0.10, centerZ = -0.0715;
-  wheels({ wheelX, wheelY, wheelZ: [0.2885, -0.4315], radius: 0.12, width: 0.13 });
+  wheels({ wheelX, wheelY, wheelZ: [0.2885, -0.4315], radius: 0.12, width: 0.13, spokes: cfg.variant + 2 });
   soft(M.frame, 0, 0.140991349, centerZ, cfg.variant === 3 ? 0.592 : 0.481, 0.12, 0.86, 0.018);
   for (const x of [-0.26, 0.26]) {
     rod(M.tube, [x, 0.220, -0.4315], [x, 0.986991349, 0.5285], 0.020);
@@ -157,6 +166,7 @@ function stroller(row, cfg) {
   box(M.web, 0, 0.253, centerZ, bw, 0.016, 0.41);
   for (const side of [-1, 1]) box(M.frame, side * (bw / 2 - 0.006), 0.294, centerZ, 0.012, 0.09, 0.41);
   for (const z of [centerZ - 0.20, centerZ + 0.20]) box(M.frame, 0, 0.294, z, bw, 0.09, 0.012);
+  for (const side of [-1, 1]) patch('mesh', side * (bw / 2 + 0.0004), 0.294, centerZ, 0.368, 0.067, side < 0 ? '-x' : '+x', M.mesh);
   if (cfg.variant === 2) {
     // This original is a carrycot, not the seated body of the other two variants.
     const low = 0.426991349, z0 = -0.4665, z1 = 0.3235;
@@ -178,11 +188,16 @@ function stroller(row, cfg) {
     // The padded back faces +z; the child looks -z, exactly like the originals.
     soft(M.cloth, 0, 0.668, 0.207, W - 0.10, 0.155, 0.016, 0.013);
     patch('stroll', 0, 0.669, 0.216, 0.242, 0.091);
-    for (const side of [-1, 1]) {
-      rod(M.web, [side * 0.125, 0.806, 0.132], [side * 0.030, 0.602, 0.123], 0.010, 6);
-      box(M.web, side * 0.12, 0.548, -0.075, 0.026, 0.009, 0.21);
+    const seats = cfg.variant === 3 ? [-0.17, 0.17] : [0];
+    for (const sx of seats) {
+      for (const side of [-1, 1]) {
+        const spread = cfg.variant === 3 ? 0.09 : 0.125;
+        rod(M.web, [sx + side * spread, 0.806, 0.132], [sx + side * 0.027, 0.602, 0.123], 0.010, 6);
+        box(M.web, sx + side * spread, 0.548, -0.075, 0.026, 0.009, 0.21);
+      }
+      soft(M.tube, sx, 0.602, 0.119, 0.059, 0.042, 0.020, 0.008);
     }
-    soft(M.tube, 0, 0.602, 0.119, 0.059, 0.042, 0.020, 0.008);
+    for (const x of [-W / 2 + 0.065, W / 2 - 0.065]) decal(M.stitch, x, 0.669, 0.2165, 0.003, 0.12, '+z');
     rod(M.tube, [-W / 2, 0.655, -0.2315], [W / 2, 0.655, -0.2315], 0.016);
     if (cfg.variant === 3) rod(M.tube, [0, 0.540, -0.2515], [0, 0.684, 0.1285], 0.018);
   }
@@ -195,9 +210,11 @@ function stroller(row, cfg) {
 
 async function sharedTextures(wood) {
   const dark = '#536c75', ivory = '#eee8d8';
+  // Keep the style recipes, but make their variation fine enough for a small prop.
+  const quiet = async (t, amount) => ({ ...t, data: await sharp(t.data).linear([amount, amount, amount], PALETTE.white.map(v => v * (1 - amount))).jpeg({ quality: 88 }).toBuffer(), mime: 'image/jpeg' });
   return [
-    await paintTexture(PALETTE.white, { size: 128, chips: 1, seed: 187 }),
-    await fabricTexture(PALETTE.white, { size: 128, seed: 187 }),
+    await quiet(await paintTexture(PALETTE.white, { size: 128, chips: 1, seed: 187 }), 0.32),
+    await quiet(await fabricTexture(PALETTE.white, { size: 128, seed: 187 }), 0.35),
     await metalTexture(PALETTE.white, { size: 64, seed: 187 }),
     await woodTexture({ ...WOODS.oak, base: (wood || [0.603827357, 0.450785786, 0.287440836]).map(v => srgb(v) * 255) }, { size: 128, seed: 187, marks: false }),
     await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
@@ -238,6 +255,8 @@ export default async function make(row) {
       { name: 'Woven safety straps and tread', texture: 1, color: tint(FRAME_RGB, PALETTE.white, 0.76) },
       { name: 'Shared Korean care labels', texture: 4 },
       { name: 'Recessed steel fasteners', texture: 2, color: tint(TUBE_RGB, PALETTE.white, 1.12) },
+      { name: 'Ivory fabric binding and stitching', color: flat(IVORY_RGB, 0.82) },
+      { name: 'Woven storage basket mesh', texture: 4, color: [...FRAME_RGB.map((v, i) => v / IVORY_RGB[i]), 1] },
     ],
     textures,
     bake: { rays: 32, far: 0.14, strength: 0.24 },
