@@ -49,7 +49,7 @@ async function atlas() {
     tile(1, border + text('안전 잠금', 29, 22) + text('딸깍! 확인해요', 49, 13)),
     tile(2, `<rect x="6" y="9" width="20" height="44" rx="6" fill="${c('clay')}"/>` + text('브레이크', 31, 18) + text('꾹 눌러요', 49, 12)),
     tile(3, border + text('전동 휠체어', 28, 20) + text('천천히 함께', 49, 15)),
-    tile(4, `<rect x="4" y="4" width="120" height="56" rx="10" fill="${c('navy')}"/><rect x="16" y="13" width="36" height="16" rx="3" fill="${c('charcoal')}"/><path d="M21 17v8m9-8v8m9-8v8" stroke="${c('mint')}" stroke-width="5"/><circle cx="97" cy="21" r="10" fill="${c('sky')}"/><path d="M97 13v9m-5-6a7 7 0 1 0 10 0" stroke="${c('ivory')}" fill="none" stroke-width="2"/>` + text('ゆっくり'.replace('ゆっくり', '저속'), 50, 14, c('ivory')), c('navy')),
+    tile(4, `<rect x="4" y="4" width="120" height="56" rx="10" fill="${c('navy')}"/><rect x="16" y="13" width="36" height="16" rx="3" fill="${c('charcoal')}"/><path d="M21 17v8m9-8v8m9-8v8" stroke="${c('mint')}" stroke-width="5"/><circle cx="97" cy="21" r="10" fill="${c('sky')}"/><path d="M97 13v9m-5-6a7 7 0 1 0 10 0" stroke="${c('ivory')}" fill="none" stroke-width="2"/>` + text('저속', 50, 14, c('ivory')), c('navy')),
     tile(5, border + text('충전  24V', 29, 21) + `<path d="M37 41h54m-48-5v12m12-12v12m12-12v12m12-12v12" stroke="${c('teal')}" stroke-width="3"/>`),
     tile(6, border + text('돌봄 꾸러미', 28, 20) + text('차곡차곡 담아요', 49, 13)),
     tile(7, `<path d="M18 12h12v12h12v12H30v12H18V36H6V24h12z" fill="${c('sage')}"/>` + `<text x="82" y="29" font-family="WenQuanYi Zen Hei" font-size="21" fill="${c('navy')}" text-anchor="middle">보건실</text><text x="82" y="49" font-family="WenQuanYi Zen Hei" font-size="14" fill="${c('navy')}" text-anchor="middle">CARE 01</text>`),
@@ -102,7 +102,7 @@ export function wheel(x, y, z, radius, outerX, small = false) {
 // so a common UV at a bevel corner has no visible directional seam.
 function compactAndFit(row) {
   const parts = allParts(), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  for (const p of parts) for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+  for (const p of parts.filter(p => !p.decal)) for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
     lo[k] = Math.min(lo[k], p.positions[i + k]); hi[k] = Math.max(hi[k], p.positions[i + k]);
   }
   const scale = [row.w, row.h, row.d].map((n, k) => n / (hi[k] - lo[k]));
@@ -118,7 +118,16 @@ function compactAndFit(row) {
       remap[i] = j;
     }
     p.positions = pos; p.normals = norm; p.uvs = uv;
-    p.indices = p.indices.map(i => remap[i]).filter((_, i, a) => true);
+    const indices = [];
+    for (let i = 0; i < p.indices.length; i += 3) {
+      const [a, b, c] = p.indices.slice(i, i + 3).map(j => remap[j]);
+      if (a === b || a === c || b === c) continue;
+      const u = [0, 1, 2].map(k => pos[b * 3 + k] - pos[a * 3 + k]);
+      const v = [0, 1, 2].map(k => pos[c * 3 + k] - pos[a * 3 + k]);
+      const area = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+      if (area > 1e-12) indices.push(a, b, c);
+    }
+    p.indices = indices;
     p.box = { min: [0, 1, 2].map(k => Math.min(...pos.filter((_, i) => i % 3 === k))), max: [0, 1, 2].map(k => Math.max(...pos.filter((_, i) => i % 3 === k))) };
   }
   const count = parts.reduce((n, p) => n + p.positions.length / 3, 0);
@@ -129,7 +138,7 @@ function compactAndFit(row) {
 export default async function make(row) {
   const look = ORIGINAL[row.short];
   if (!look) throw Error('Unknown prp188 model: ' + row.short);
-  const tint = (rgb, strength = 1) => [...rgb.map(v => v * strength * 255 / PALETTE.white[0]), 1];
+  const tint = (rgb, strength = 1) => [...rgb.map((v, k) => v * strength * 255 / PALETTE.white[k]), 1];
   const materials = [
     { name: 'Original variant body colour', texture: 0, color: tint(look.colour) },
     { name: 'Original variant upholstery colour', texture: 2, color: tint(look.colour) },

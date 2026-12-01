@@ -14,6 +14,8 @@ export function wheelchair(row, look) {
   // Same-colour sewn edges, lumbar seam, and rear slip pocket.
   for (const s of [-1, 1]) rb(M.SEAM, s * (look.seatWidth / 2 - 0.026), yc + 0.32 + look.backHeight / 2, backZ - 0.0388, 0.003, look.backHeight - 0.07, 0.002, 0.0008);
   rb(M.SEAM, 0, yc + 0.43, backZ - 0.039, look.seatWidth - 0.075, 0.003, 0.002, 0.0007);
+  // Subtle vertical upholstery channels read from the seated side.
+  for (const s of [-1, 1]) rb(M.SEAM, s * 0.09, yc + 0.39 + (look.backHeight - 0.17) / 2, backZ - 0.039, 0.002, look.backHeight - 0.17, 0.002, 0.0006);
   if (!look.basket) {
     rb(M.PAINT, 0, yc + 0.48, backZ + 0.043, 0.32, 0.145, 0.028, 0.010);
     rb(M.SEAM, 0, yc + 0.55, backZ + 0.058, 0.29, 0.004, 0.004, 0.001);
@@ -72,6 +74,8 @@ function basket(yc, z0) {
   for (const s of [-1, 1]) {
     rb(M.PAINT, s * 0.157, yc + 0.43, z0 + 0.45, 0.016, 0.20, 0.25, 0.006);
     rb(M.PAINT, 0, yc + 0.43, z0 + 0.45 + s * 0.117, 0.33, 0.20, 0.016, 0.006);
+    rb(M.PAINT, s * 0.157, yc + 0.526, z0 + 0.45, 0.020, 0.012, 0.254, 0.004);
+    rb(M.PAINT, 0, yc + 0.526, z0 + 0.45 + s * 0.117, 0.334, 0.012, 0.018, 0.004);
   }
   for (const x of [-0.099, 0, 0.099]) rb(M.RIM, x, yc + 0.43, z0 + 0.321, 0.03, 0.16, 0.012, 0.003);
   sticker(6, 0, yc + 0.43, z0 + 0.5755, 0.24, 0.074, '+z');
