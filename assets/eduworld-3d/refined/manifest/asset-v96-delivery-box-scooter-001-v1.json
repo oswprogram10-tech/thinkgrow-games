@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-delivery-box-scooter-001-v1": {
+  "file": "ew3d-v96-delivery-box-scooter-001-v1.glb",
+  "refines": "b08d4129c19bb10d303c7cd92b73c963f685d18583c8c9c908e45b3987ea8972",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/009-delivery-box-scooter/ew3d-v96-delivery-box-scooter-001-v1.glb"
+ }
+}

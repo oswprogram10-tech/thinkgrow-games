@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-standing-kick-scooter-002-v1": {
+  "file": "ew3d-v96-standing-kick-scooter-002-v1.glb",
+  "refines": "ec5f22879088789e930b36618ad496a4ff4985de720175770db38be41e9b8b6f",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/007-standing-kick-scooter/ew3d-v96-standing-kick-scooter-002-v1.glb"
+ }
+}
