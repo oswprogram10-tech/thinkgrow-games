@@ -22,6 +22,7 @@ should share one script with different colours / details per variant.
   tone (warm tan wood must not turn pale ivory, white or grey-beige), and ivory stays ivory (not wood, not pure white). Before finishing, compare each
   model's colours against its original in the comparison render.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
+  These are HARD limits: a model over any of them fails and the whole bundle is redone. Check all three for every model.
 
 Work:
 - If {{dir}}/feedback.md exists, it is a reviewer's note on an earlier attempt: read it first and fix those points.

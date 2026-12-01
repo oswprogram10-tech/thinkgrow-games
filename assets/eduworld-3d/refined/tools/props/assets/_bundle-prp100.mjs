@@ -14,9 +14,9 @@ const RGB = {
 };
 const rgba = c => [...c.map(v => v / 255), 1];
 // The source GLBs store these face colours as linear vertex colours; convert for sRGB PNG textures.
-const toTextureRgb = c => c.map(v => {
+const toTextureRgb = (c, gain = 1) => c.map(v => {
   const linear = v / 255;
-  return 255 * (linear <= .0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - .055);
+  return Math.min(255, gain * 255 * (linear <= .0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - .055));
 });
 const soft = (mat, x, y, z, w, h, d, r = .009, uv = .65) =>
   roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: 1, uv });
@@ -33,7 +33,7 @@ function labelAtlas() {
       : i % 3 === 1
         ? `<rect x="${x + 22}" y="${y + 37}" width="34" height="47" rx="4" fill="#d6c8aa" stroke="#7998a3" stroke-width="4"/><path d="M${x + 29} ${y + 51}h20m-20 11h20m-20 11h14" stroke="#785d3e" stroke-width="3"/>`
         : `<circle cx="${x + 39}" cy="${y + 61}" r="19" fill="#d6c8aa" stroke="#7998a3" stroke-width="4"/><path d="M${x + 29} ${y + 61}l7 8 15-18" fill="none" stroke="#785d3e" stroke-width="4"/>`;
-    return `<g><rect x="${x + 5}" y="${y + 6}" width="160" height="116" rx="12" fill="#f3ead6" stroke="#a17446" stroke-width="4"/>${icon}<text x="${x + 111}" y="${y + 72}" font-family="WenQuanYi Zen Hei, sans-serif" font-size="31" font-weight="bold" text-anchor="middle" fill="#5c767c">${word}</text><path d="M${x + 93} ${y + 88}h37" stroke="#b7a37e" stroke-width="3"/></g>`;
+    return `<g><rect x="${x + 5}" y="${y + 6}" width="160" height="116" rx="12" fill="#f3ead6" stroke="#a17446" stroke-width="4"/>${icon}<text x="${x + 111}" y="${y + 72}" font-family="WenQuanYi Zen Hei, sans-serif" font-size="36" font-weight="bold" text-anchor="middle" fill="#514234">${word}</text><path d="M${x + 93} ${y + 88}h37" stroke="#b7a37e" stroke-width="3"/></g>`;
   }).join('');
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256"><rect width="512" height="256" fill="#e8dfca"/>${cells}</svg>`, 512, 256);
 }
@@ -47,7 +47,7 @@ function printCell(cell, x, y, z, w, h, facing = '+z') {
   return p;
 }
 
-function plate(cell, x, y, face, w = .115, h = .046) {
+function plate(cell, x, y, face, w = .135, h = .054) {
   const z = face + .004;
   soft(M.ivory, x, y, z, w, h, .008, .008, .4);
   printCell(cell, x, y, z + .0042, w - .016, h - .012);
@@ -116,8 +116,8 @@ function drawerChest(row, variant) {
     // A tiny eased ivory reveal emphasizes the separate drawer faces.
     if (i > 0) flat(M.ivory, 0, y - frontH / 2 - gap / 2, face - .002, frontW - .012, .0032, .004, .65);
     drawerPull(0, y - frontH * .035, face, Math.min(.15, row.w * .16));
-    const tagX = row.w / 2 - t - .092;
-    plate((i + variant.label) % labels.length, tagX, y + frontH * .22, face, .112, .043);
+    const tagX = row.w / 2 - t - .11;
+    plate((i + variant.label) % labels.length, tagX, y + frontH * .22, face, .135, .054);
     // A small centered key escutcheon distinguishes the uppermost working drawer.
     if (i === count - 1) {
       pin(M.ivory, -row.w / 2 + t + .10, y, face + .004, .018, .008);
@@ -156,7 +156,7 @@ function tambourCabinet(row, variant) {
       flat(M.ivory, sx * (row.w / 2 - .002), y, -.004, .0025, .008, dSafe(row), .7);
     }
   }
-  plate(variant.label, row.w / 2 - t - .105, row.h * .80, doorFace, .13, .052);
+  plate(variant.label, row.w / 2 - t - .125, row.h * .80, doorFace, .16, .064);
   // A discrete key at the lower right, safely within the original face's warm/metal detail palette.
   pin(M.ivory, row.w / 2 - t - .10, row.h * .64, doorFace + .004, .016, .008);
   pin(M.metal, row.w / 2 - t - .10, row.h * .64, doorFace + .010, .005, .005);
@@ -179,7 +179,7 @@ export default async function make(row) {
   if (variant.kind === 'drawer') drawerChest(row, variant);
   else tambourCabinet(row, variant);
 
-  const wood = { ...WOODS.walnut, base: toTextureRgb(RGB.wood), grain: .045 };
+  const wood = { ...WOODS.walnut, base: toTextureRgb(RGB.wood, 1.06), grain: .045 };
   return {
     materials: [
       { name: 'Original painted cabinet fronts', texture: 0 },
@@ -190,10 +190,10 @@ export default async function make(row) {
       { name: 'Recessed warm wood shadow', color: rgba([83, 60, 37]) },
     ],
     textures: [
-      await paintTexture(toTextureRgb(variant.color), { size: 128, seed: 110 + variant.label, chips: 1, under: toTextureRgb(variant.color) }),
+      await paintTexture(toTextureRgb(variant.color, 1.05), { size: 128, seed: 110 + variant.label, chips: 1, under: toTextureRgb(variant.color, 1.05) }),
       await woodTexture(wood, { size: 128, seed: 121, marks: false }),
       await paintTexture(toTextureRgb(RGB.ivory), { size: 128, seed: 131, chips: 1, under: toTextureRgb(RGB.ivory) }),
-      await metalTexture(toTextureRgb(RGB.metal), { size: 128, seed: 141 }),
+      await metalTexture(toTextureRgb(RGB.metal, 1.05), { size: 128, seed: 141 }),
       await labelAtlas(),
     ],
   };

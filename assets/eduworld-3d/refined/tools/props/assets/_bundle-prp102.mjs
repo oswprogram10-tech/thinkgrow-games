@@ -1,6 +1,6 @@
 // PRP102: the catalog's stepped corner cabinets and open-front storage trunks.
 // Both families retain +z access, their original footprints, and their variant-specific divisions.
-import { roundedBox, cylinder, decal } from '../../kit.mjs';
+import { roundedBox, cylinder, decal, allParts } from '../../kit.mjs';
 import { M, CELLS, materialsFor } from './_bundle-prp102-materials.mjs';
 
 const small = { seg: 1, res: 2, uv: 0.3 };
@@ -47,6 +47,28 @@ function feet(x0, x1, z0, z1, h = 0.024) {
   }
 }
 
+// The kit's cylinder currently ignores its documented `inner` option. Keep hollow paper rolls local.
+function paperTube(x, y, z, radius, inner, h) {
+  const positions = [], normals = [], uvs = [], indices = [], seg = 10;
+  const rings = [
+    [radius, -h / 2, 1, 0], [radius, h / 2, 1, 0],
+    [radius, h / 2, 0, 1], [inner, h / 2, 0, 1],
+    [inner, h / 2, -1, 0], [inner, -h / 2, -1, 0],
+    [inner, -h / 2, 0, -1], [radius, -h / 2, 0, -1],
+  ];
+  for (const [r, yy, nr, ny] of rings) for (let n = 0; n <= seg; n++) {
+    const angle = n / seg * Math.PI * 2, c = Math.cos(angle), s = Math.sin(angle);
+    positions.push(x + c * r, y + yy, z + s * r);
+    normals.push(c * nr, ny, s * nr); uvs.push(n / seg, (yy + h / 2) / h);
+  }
+  for (let ring = 0; ring < 8; ring += 2) for (let n = 0; n < seg; n++) {
+    const a = ring * (seg + 1) + n, b = a + 1, c = b + seg + 1, d = a + seg + 1;
+    indices.push(a, c, b, a, d, c);
+  }
+  allParts().push({ material: M.edge, positions, normals, uvs, indices,
+    box: { min: [x - radius, y - h / 2, z - radius], max: [x + radius, y + h / 2, z + radius] } });
+}
+
 function cabinet({ w: W, d: D, h: H }, variant) {
   // Ratios come from the source: a wide shallow left cupboard beside a narrow deep right cupboard.
   // The back notch and the .13 m front setback are part of the source silhouette.
@@ -55,13 +77,13 @@ function cabinet({ w: W, d: D, h: H }, variant) {
     { x0: W * 0.13303, x1: W / 2, z0: -D / 2, z1: D * 0.27951, door: D * 0.31236, label: 'ready' },
   ];
   const t = 0.029, bottom = 0.024, top = H - 0.034;
-  for (const [mi, a] of modules.entries()) {
+  for (const a of modules) {
     const w = a.x1 - a.x0, d = a.z1 - a.z0, x = (a.x0 + a.x1) / 2, z = (a.z0 + a.z1) / 2;
     feet(a.x0, a.x1, a.z0, a.z1, bottom);
     rb(M.wood, x, H - 0.017, z, w, 0.034, d, 0.011, slab);
     rb(M.wood, x, bottom + 0.022, z, w, 0.044, d, 0.009, slab);
     for (const sx of [-1, 1]) {
-      rb(M.wood, x + sx * (w - t) / 2, (bottom + top) / 2, z, t, top - bottom, d, 0.008, slab);
+      rb(M.wood, x + sx * (w - t) / 2, (bottom + top) / 2, z, t - 0.004, top - bottom, d, 0.008, slab);
     }
     rb(M.wood, x, (bottom + top) / 2, a.z0 + 0.019, w - t, top - bottom, 0.022, 0.005, slab);
     // Real shelf count: one, two, or three internal shelves in each variant.
@@ -69,6 +91,10 @@ function cabinet({ w: W, d: D, h: H }, variant) {
     for (let j = 1; j <= shelfCount; j++) {
       const y = bottom + (top - bottom) * j / (shelfCount + 1);
       rb(M.edge, x, y, z, w - t * 2, 0.021, d - t, 0.005, { ...small, res: 0.35 });
+      // Flush ivory edge joints make one / two / three shelf levels legible from the side.
+      for (const sx of [-1, 1]) {
+        rb(M.edge, x + sx * (w / 2 - 0.0025), y, z, 0.005, 0.012, d - 0.055, 0.002);
+      }
     }
     // A slightly inset panel surrounded by softly rounded stiles, with a quiet lower kick strip.
     const doorW = w - 0.026, doorH = H - 0.098, doorY = H / 2 + 0.005;
@@ -78,15 +104,19 @@ function cabinet({ w: W, d: D, h: H }, variant) {
     rb(M.edge, x, bottom + 0.045, face - 0.001, doorW - 0.015, 0.022, 0.006, 0.003);
     const hx = a.x1 - 0.09;
     handle(hx, H * 0.51, face);
-    for (const y of [H * 0.23, H * 0.79]) hinge(a.x0 + 0.026, y, face + 0.001);
+    for (const y of [H * 0.23, H * 0.79]) {
+      // The return leaf physically connects the surface knuckle to the recessed carcass.
+      rb(M.metal, a.x0 + 0.018, y, (a.z1 + face) / 2, 0.012, 0.041, face - a.z1 + 0.018, 0.003);
+      hinge(a.x0 + 0.026, y, face + 0.001);
+    }
     cylinder(M.metal, hx, H * 0.38, face + 0.006, 0.013, 0.006, { axis: 'z', seg: 10, res: 1 });
     print('key', hx, H * 0.38, face + 0.0095, 0.021, 0.021);
     const labelW = Math.min(0.19, doorW * 0.68);
     plate(a.label, x, H * 0.86, face + 0.007, labelW, labelW / 4);
-    print('n' + (variant + 1), a.x0 + 0.065, H * 0.65, face + 0.004, 0.04, 0.04);
+    print('n' + (variant + 1), a.x0 + 0.065, H * 0.65, face + 0.004, 0.044, 0.044);
     print('vents', x, H * 0.18, face + 0.004, Math.min(0.17, doorW * 0.6), 0.056);
     // Back service panel, cabinet joinery and shelf-level fasteners also finish the unseen sides.
-    rb(M.edge, x, H * 0.49, a.z0 + 0.0045, w - 0.068, H - 0.17, 0.007, 0.003, { ...small, res: 0.35 });
+    rb(M.wood, x, H * 0.49, a.z0 + 0.0045, w - 0.068, H - 0.17, 0.007, 0.003, { ...small, res: 0.35, uv: 0.9 });
     for (const sx of [-1, 1]) for (const y of [0.12, H - 0.12]) {
       screw(x + sx * (w / 2 - 0.055), y, a.z0 + 0.0004, '-z');
     }
@@ -95,13 +125,38 @@ function cabinet({ w: W, d: D, h: H }, variant) {
 }
 
 function basket(x, y, z, w, h, d, key) {
-  rb(M.fabric, x, y + h / 2, z, w, h, d, 0.012, { ...slab, seg: 1, uv: 0.21 });
-  // A recessed open top and turned-over rim distinguish the fabric caddy from a solid cube.
-  rb(M.rubber, x, y + h - 0.004, z, w - 0.026, 0.007, d - 0.026, 0.003);
+  const cloth = { ...small, uv: 0.21 };
+  // Real floor and four thin walls: the inside remains visible under the rim and around the contents.
+  rb(M.fabric, x, y + 0.007, z, w - 0.012, 0.014, d - 0.012, 0.004, cloth);
+  for (const sz of [-1, 1]) rb(M.fabric, x, y + h / 2, z + sz * (d / 2 - 0.006), w, h, 0.012, 0.005, cloth);
+  for (const sx of [-1, 1]) rb(M.fabric, x + sx * (w / 2 - 0.006), y + h / 2, z, 0.012, h, d - 0.016, 0.005, cloth);
   for (const sz of [-1, 1]) rb(M.fabric, x, y + h, z + sz * (d / 2 - 0.006), w, 0.013, 0.012, 0.003);
   for (const sx of [-1, 1]) rb(M.fabric, x + sx * (w / 2 - 0.006), y + h, z, 0.012, 0.013, d - 0.016, 0.003);
   rb(M.accent, x, y + h * 0.72, z + d / 2 + 0.003, 0.067, 0.015, 0.009, 0.004);
   print(key, x, y + h * 0.35, z + d / 2 + 0.001, Math.min(0.14, w * 0.65), Math.min(0.14, w * 0.65) / 4);
+  const floor = y + 0.014;
+  if (key === 'blocks') {
+    // Four rounded wooden learning blocks, supported by the basket floor and one another.
+    const s = Math.min(0.07, w * 0.26);
+    rb(M.wood, x - s * 0.5, floor + s / 2, z, s, s, s, 0.006);
+    rb(M.paint, x + s * 0.5, floor + s / 2, z, s, s, s, 0.006);
+    rb(M.accent, x, floor + s * 1.5, z, s, s, s, 0.006);
+    rb(M.edge, x, floor + s * 2.5, z, s, s, s, 0.006);
+  } else if (key === 'puzzle') {
+    // Three puzzle folders stand on their bottom edges, exposing their short printed spines.
+    for (let i = 0; i < 3; i++) {
+      const bx = x - 0.035 + i * 0.034, bh = h + 0.015 - (i % 2) * 0.024;
+      rb(i % 2 ? M.paint : M.accent, bx, floor + bh / 2, z + 0.018, 0.027, bh, d * 0.64, 0.004);
+      print('book', bx, floor + bh * 0.6, z + 0.018 + d * 0.32 + 0.0005, 0.022, 0.065);
+    }
+  } else if (key === 'art') {
+    // Rolled activity sheets rest on the bottom of the art caddy.
+    for (const sx of [-1, 1]) {
+      paperTube(x + sx * 0.029, floor + (h + 0.028) / 2, z, 0.022, 0.015, h + 0.028);
+      cylinder(M.accent, x + sx * 0.029, floor + h * 0.65, z, 0.023, 0.012,
+        { seg: 10, res: 1 });
+    }
+  }
 }
 
 function trunk({ w: W, d: D, h: H }, variant) {
@@ -137,7 +192,7 @@ function trunk({ w: W, d: D, h: H }, variant) {
   const hasps = variant + 1;
   for (let n = 0; n < hasps; n++) {
     const x = (n - (hasps - 1) / 2) * bodyW * 0.19;
-    rb(M.metal, x, top - 0.043, front + 0.007, 0.033, 0.105, 0.011, 0.006);
+    rb(M.metal, x, top - 0.043, front + 0.005, 0.033, 0.105, 0.011, 0.006);
     rb(M.accent, x, top - 0.079, front + 0.015, 0.025, 0.032, 0.009, 0.004);
     print('key', x, top - 0.079, front + 0.02, 0.018, 0.021);
     screw(x, top - 0.004, front + 0.013, '+z', 0.008);
@@ -160,9 +215,9 @@ function trunk({ w: W, d: D, h: H }, variant) {
       basket(x, base + 0.049, 0.017, bayW - 0.025, 0.18 + (n % 2) * 0.025, bodyD * 0.69, ['blocks', 'puzzle', 'art'][n]);
     }
   }
-  // Top ID card, corner protection and carefully placed joinery marks.
-  print('tidy', -W * 0.28, H + 0.0006, D * 0.23, 0.17, 0.0425, 'up');
-  print('n' + (variant + 1), W * 0.33, H + 0.0006, D * 0.25, 0.04, 0.04, 'up');
+  // Front-facing ID cards remain readable, and all geometry stays inside the exact catalog box.
+  plate('tidy', -bodyW * 0.29, top - 0.028, front + 0.003, 0.15, 0.0375);
+  print('n' + (variant + 1), bodyW * 0.39, top - 0.028, front + 0.001, 0.032, 0.032);
   for (const sx of [-1, 1]) {
     rb(M.paint, sx * (bodyW / 2 - 0.024), base + 0.08, front + 0.002, 0.043, 0.099, 0.008, 0.005);
     for (const y of [base + 0.048, top - 0.02]) screw(sx * (bodyW / 2 - 0.015), y, front + 0.003, '+z', 0.009);

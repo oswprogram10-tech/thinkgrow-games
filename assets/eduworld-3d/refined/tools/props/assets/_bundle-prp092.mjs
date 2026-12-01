@@ -32,7 +32,7 @@ const hex = (c) => `rgb(${c.join(',')})`;
 // Original COLOR_0 values are linear-ish bytes; procedural texture bytes are
 // sampled as sRGB. Convert at this boundary so the viewer reproduces the same
 // displayed source colour rather than accidentally darkening every surface.
-const displayColor = (c) => c.map(v => Math.round(255 * (v / 255 <= 0.0031308 ? 12.92 * (v / 255) : 1.055 * (v / 255) ** (1 / 2.4) - 0.055)));
+const displayColor = (c) => c.map(v => Math.round(255 * (v / 255 <= 0.0031308 ? 12.92 * (v / 255) : 1.055 * (v / 255) ** (1 / 1.7) - 0.055)));
 
 function bolt(m, x, y, z, facing = 'up', size = .018) {
   return cyl(m, x, y, z, size, size * .7, facing === 'up' ? 'y' : 'z', { seg: 8, bevel: size * .1, res: 1 });
@@ -98,7 +98,10 @@ function cart(row) {
   const zFront = D / 2 - .006, zBack = -D / 2 + backT / 2;
   // The brown carcass retains the original open-front cubby layout.
   for (const sx of [-1, 1]) rbox(M.wood, sx * (W / 2 - sideT / 2), base + boardH / 2, 0, sideT, boardH, D - .02, .009, medium);
-  rbox(M.shelf, 0, base + boardH / 2, zBack, W - 2 * sideT, boardH, backT, .006, small);
+  rbox(M.wood, 0, base + boardH / 2, zBack, W - 2 * sideT, boardH, backT, .006, small);
+  // Light inner liner keeps the open cubbies bright, while the outward back
+  // face stays the source wood tone as in the original cart.
+  rbox(M.shelf, 0, base + boardH / 2, -D / 2 + backT + .0035, W - 2 * sideT, boardH, .007, .002, tiny);
   for (let i = 1; i < cols; i++) {
     const x = -W / 2 + sideT + (W - 2 * sideT) * i / cols;
     rbox(M.wood, x, base + boardH / 2, 0, dividerT, boardH, D - .02, .007, medium);

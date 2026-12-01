@@ -1,7 +1,7 @@
 // Six closed library cupboards. Front is +z; dimensions and hardware positions follow
 // each original. The source GLBs have white material factors: their actual finishes
 // are in COLOR_0. These records were sampled independently from all six originals.
-import { allParts, roundedBox, box, cylinder, decal } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { PALETTE, WOODS, woodTexture, paintTexture, metalTexture, drawing } from '../../style.mjs';
 
 const SOURCE = {
@@ -129,7 +129,13 @@ function cabinet(row, source) {
   const ys = Array.from({ length: source.shelves + 1 }, (_, i) => 0.0225 + i * (H - 0.045) / source.shelves);
   // Ivory shelves remain ivory on the top, base, and exposed shelf edges. Wood
   // stays on the sides, back, and centre partition; no overlapping coplanar panels.
-  for (const y of ys) roundedBox(M.ivory, 0, y, z + 0.002, W, 0.045, depth - 0.004, 0.005, { seg: 1, res: 0.6, uv: 0.8 });
+  for (const y of ys.slice(0, -1)) roundedBox(M.ivory, 0, y, z + 0.002, W, 0.045, depth - 0.004, 0.005, { seg: 1, res: 0.6, uv: 0.8 });
+  const edge = 0.009 * source.sx, seam = 0.012 * source.sx, topW = (W - edge * 2 - seam) / 2;
+  for (const s of [-1, 1]) {
+    roundedBox(M.ivory, s * (seam / 2 + topW / 2), H - 0.0225, z + 0.002, topW, 0.045, depth - 0.004, 0.003, { seg: 1, res: 0.6, uv: 0.8 });
+    timber(s * (W / 2 - edge / 2), H - 0.0225, z + 0.002, edge, 0.045, depth - 0.004, 0.003);
+  }
+  timber(0, H - 0.0225, z + 0.002, seam, 0.045, depth - 0.004, 0.003);
   for (let i = 0; i < ys.length - 1; i++) {
     const lo = ys[i] + 0.0225, hi = ys[i + 1] - 0.0225;
     for (const s of [-1, 1]) timber(s * (W / 2 - t / 2 - 0.001), (lo + hi) / 2, z, t, hi - lo, depth - 0.002, 0.003, true);
@@ -148,12 +154,14 @@ function cabinet(row, source) {
     keyhole(hx, H / 2 - 0.115, face);
     label(i, x, H * 0.795, face + 0.001, 0.166, 0.070);
     for (let j = 0; j < 3; j++) roundFace(M.route, x, 0.100 + j * 0.020, face + 0.0008, 0.116, 0.0055, 0.0026);
+    if (i === 1) for (let j = 0; j < 2; j++) roundFace(M.wood, x + dw / 2 - 0.022 - j * 0.009, 0.031 + j * 0.003, face + 0.0009, 0.007, 0.0014, 0.0006);
   }
   // Flush shelf fixings, side edge banding, and a small rear inventory label.
   for (const s of [-1, 1]) for (const y of ys.slice(1, -1)) for (const q of [-1, 1]) {
     disk(M.metal, s * (W / 2 - 0.0005), y, z + q * depth * 0.32, 0.005, s > 0 ? '+x' : '-x', true);
   }
   label(7, -W * 0.25, H * 0.78, back - 0.0005, 0.135, 0.063, '-z');
+  for (const y of ys.slice(1, -1)) decal(M.ivory, 0, y, back - 0.0004, W - 2 * t - 0.005, source.shelves === 4 ? 0.004 : 0.0025, '-z');
   for (const x of [-W * 0.36, W * 0.36]) for (const y of [H * 0.20, H * 0.80]) {
     disk(M.metal, x, y, back - 0.0005, 0.004, '-z', true);
   }
@@ -172,6 +180,7 @@ function mungap(row, source) {
   for (const x of [-0.56 * sx, 0.56 * sx]) for (const q of [-0.134 * sz, 0.086 * sz]) {
     timber(x, 0.068, q, 0.10 * sx, 0.124, 0.10 * sz, 0.004, true);
     roundedBox(M.felt, x, 0.003, q, 0.094 * sx, 0.006, 0.094 * sz, 0.002, small);
+    if (q > 0) disk(M.grain, x, 0.081, q + 0.05 * sz + 0.0005, 0.0055);
   }
   const dw = bw / n - 0.025 * sx;
   for (let i = 0; i < n; i++) {
@@ -182,6 +191,7 @@ function mungap(row, source) {
     for (const y of [0.227, 0.512]) hinge(x - dw / 2 + 0.009, y, face, true);
     label(2 + i, x, 0.493, face + 0.001, Math.min(0.112, dw * 0.48), 0.045);
     if (i === Math.floor(n / 2)) keyhole(x, 0.318, face);
+    if (i === n - 1) for (let j = 0; j < 2; j++) roundFace(M.wood, x + dw / 2 - 0.017 - j * 0.008, 0.157 + j * 0.0025, face + 0.0009, 0.006, 0.0012, 0.0005);
   }
   // End-grain pegs on the cap's front edge, plus discreet side and rear fasteners.
   for (const s of [-1, 1]) for (let j = 0; j < 3; j++) {
@@ -190,7 +200,8 @@ function mungap(row, source) {
   for (const s of [-1, 1]) for (const y of [0.205, 0.535]) {
     disk(M.brass, s * (bw / 2 + 0.0005), y, z + bd * 0.28, 0.0045, s > 0 ? '+x' : '-x', true);
   }
-  label(7, -bw * 0.28, 0.48, back - 0.0005, 0.125, 0.058, '-z');
+  label(13, -bw * 0.28, 0.48, back - 0.0005, 0.125, 0.058, '-z');
+  for (const y of [0.138, 0.602]) decal(M.ivory, 0, y, back - 0.0004, bw - 2 * t - 0.005, 0.003, '-z');
   for (const x of [-bw * 0.38, bw * 0.38]) for (const y of [0.207, 0.534]) disk(M.brass, x, y, back - 0.0005, 0.004, '-z', true);
 }
 
