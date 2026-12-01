@@ -2,7 +2,7 @@
 // Every visible surface is opaque geometry. Palette-based tints keep natural greens saturated.
 import { texture, noise } from '../../kit.mjs';
 import { PALETTE, WOODS } from '../../style.mjs';
-import { stem, blade, capsule, bur, sweep, fit } from './_family-nat049-geometry.mjs';
+import { stem, blade, capsule, bur, florets, sweep, fit } from './_family-nat049-geometry.mjs';
 
 const TAU = Math.PI * 2;
 const blend = (a, b, t) => a.map((v, k) => v * (1 - t) + b[k] * t);
@@ -21,8 +21,8 @@ const SPECIES = {
   'sparganium-erectum': { type: 'sparganium', leaf: greener(0.49, 0.74, 0.28), width: 0.046, radius: 0.043, shoots: 3, reach: 0.36, phase: 0.4, seed: blend(PALETTE.sand, PALETTE.butter, 0.48) },
   'sparganium-emersum': { type: 'sparganium', leaf: greener(0.44, 0.72, 0.36), width: 0.027, radius: 0.032, shoots: 4, reach: 0.40, phase: 1.6, seed: blend(PALETTE.cream, PALETTE.brass, 0.28) },
   'sparganium-eurycarpum': { type: 'sparganium', leaf: greener(0.44, 0.68, 0.24), width: 0.059, radius: 0.051, shoots: 3, reach: 0.35, phase: 2.7, seed: blend(PALETTE.butter, PALETTE.brass, 0.28) },
-  'equisetum-arvense': { type: 'equisetum', leaf: greener(0.56, 0.77, 0.27), shoots: 5, tiers: 7, branches: 5, reach: 0.27, phase: 0.3, stem: 0.0072, plume: 0.85 },
-  'equisetum-hyemale': { type: 'equisetum', leaf: greener(0.35, 0.64, 0.30), shoots: 7, tiers: 7, branches: 3, reach: 0.14, phase: 1.4, stem: 0.0110, plume: 0.25 },
+  'equisetum-arvense': { type: 'equisetum', leaf: greener(0.56, 0.77, 0.27), shoots: 5, tiers: 7, branches: 5, reach: 0.28, phase: 0.3, stem: 0.0090, plume: 0.85 },
+  'equisetum-hyemale': { type: 'equisetum', leaf: greener(0.35, 0.64, 0.30), shoots: 5, tiers: 7, branches: 4, reach: 0.24, phase: 1.4, stem: 0.0110, plume: 0.40 },
   'equisetum-fluviatile': { type: 'equisetum', leaf: greener(0.45, 0.72, 0.38), shoots: 6, tiers: 6, branches: 4, reach: 0.25, phase: 2.2, stem: 0.0084, plume: 0.55 },
   'equisetum-telmateia': { type: 'equisetum', leaf: greener(0.51, 0.71, 0.24), shoots: 4, tiers: 8, branches: 6, reach: 0.30, phase: 3.1, stem: 0.0112, plume: 1 },
 };
@@ -94,7 +94,8 @@ function burReeds(cfg, wide, rng) {
       const start = at(y), center = [start[0] + Math.cos(ba) * len, y + h * 0.050, start[2] + Math.sin(ba) * len];
       stem(2, start, center, 0.005, 0.0035, 5);
       const radius = cfg.radius * (b === 2 ? 0.72 : 1) * (0.9 + rng() * 0.18);
-      bur(b === 2 ? 4 : 3, center, radius, ba);
+      bur(b === 2 ? 4 : 3, center, radius * 0.72, ba);
+      florets(4, center, radius, ba);
     }
     for (let j = 0; j < 4; j++) {
       const y = j < 2 ? 0.008 : h * (0.20 + (j - 2) * 0.19), la = a + j * 2.15;

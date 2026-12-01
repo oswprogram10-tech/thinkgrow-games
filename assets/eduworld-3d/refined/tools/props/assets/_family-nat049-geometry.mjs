@@ -100,6 +100,26 @@ export function bur(material, center, radius, phase = 0, lobed = true) {
   return register(material, p, ix, uv);
 }
 
+export function florets(material, center, radius, phase = 0) {
+  // Five small, convex sepals surrounding a rounded core retain the source's cream starbursts.
+  const p = [], uv = [], ix = [];
+  for (let i = 0; i < 5; i++) {
+    const angle = phase + i * Math.PI * 2 / 5;
+    const long = [Math.cos(angle) * 0.82, 0.57, Math.sin(angle) * 0.82];
+    const side = [-Math.sin(angle), 0, Math.cos(angle)], normal = unit(cross(long, side));
+    const c = add(center, mul(long, radius * 0.70));
+    const base = p.length / 3;
+    for (const point of [add(c, mul(long, radius * 0.62)), add(c, mul(side, radius * 0.31)),
+      sub(c, mul(long, radius * 0.62)), sub(c, mul(side, radius * 0.31)),
+      add(c, mul(normal, radius * 0.17)), sub(c, mul(normal, radius * 0.17))]) p.push(...point);
+    uv.push(0.5, 1, 1, 0.5, 0.5, 0, 0, 0.5, 0.5, 0.5, 0.5, 0.5);
+    for (let k = 0; k < 4; k++) {
+      ix.push(base + 4, base + k, base + (k + 1) % 4, base + 5, base + (k + 1) % 4, base + k);
+    }
+  }
+  return register(material, p, ix, uv);
+}
+
 export function fit(row) {
   const parts = allParts(), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (const part of parts) for (let k = 0; k < 3; k++) {
