@@ -194,7 +194,7 @@ function lectern(row,key){
   horizontalBook(.13*vx,.081,.031,.18,.23,.025,M.cover,false);
   horizontalBook(-.11*vx,.524,.019,.25,.24,.036,M.cover,false);
   horizontalBook(-.095*vx,.561,.022,.23,.23,.022,M.book,false);
-  label('resources',-.095*vx,.573,.138,.17,.014);
+  label('resources',-.095*vx,.573,.1332,.17,.014);
   // A small open correspondence tray with a visible paper bundle.
   rb(M.frame,.177*vx,.535,.023,.17,.018,.22,.003);
   for(const s of [-1,1])rb(M.frame,.177*vx+s*.081,.555,.023,.008,.044,.22,.002);
