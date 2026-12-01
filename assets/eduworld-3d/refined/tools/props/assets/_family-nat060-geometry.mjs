@@ -65,7 +65,8 @@ export function blade(root, angle, height, reach, width, material, {
     const half = width * widths[j] / 2, thick = half * (rolled ? .76 : .17);
     for (const [sx, sy, u] of profile) {
       P.push(...add(center, add(mul(side, sx * half), mul(top, sy * thick))));
-      N.push(...unit(add(mul(side, sx * (rolled ? 1 : .42)), mul(top, sy))));
+      // Broad leaves have a softly convex lit face rather than a hard cardboard fold.
+      N.push(...unit(add(mul(side, sx * (rolled ? 1 : .35)), mul(top, rolled ? sy : sy || .74))));
       U.push(...tileUv(tile, u, 1 - t));
     }
     if (j) for (let k = 0; k < sides; k++) {

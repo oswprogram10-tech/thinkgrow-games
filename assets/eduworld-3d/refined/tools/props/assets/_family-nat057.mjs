@@ -26,8 +26,8 @@ const SPECIES = [
   { key: 'hydrangea-paniculata', name: '나무수국', kind: 'panicle', leaf: 'pointed', flower: mix(PALETTE.ivory, PALETTE.butter, 0.12), foliage: green(4.2, 0.76), count: 6, leafL: 0.22, leafW: 0.115, bloom: 0.128 },
   { key: 'hydrangea-arborescens', name: '미국수국', kind: 'snowball', leaf: 'heart', flower: mix(PALETTE.white, PALETTE.sage, 0.14), foliage: green(3.3, 0.78), count: 6, leafL: 0.23, leafW: 0.175, bloom: 0.164 },
   { key: 'rhododendron-schlippenbachii', name: '철쭉', kind: 'azalea', leaf: 'obovate', flower: botanical(PALETTE.blush, 3.5, 0.98), foliage: green(3.3, 0.79), count: 7, leafL: 0.163, leafW: 0.095, bloom: 0.093 },
-  { key: 'rhododendron-yedoense-var-poukhanense', name: '산철쭉', kind: 'azalea', leaf: 'narrow', flower: botanical(mix(PALETTE.blush, PALETTE.lilac, 0.72), 4.5, 0.86), foliage: green(4, 0.74), count: 7, leafL: 0.17, leafW: 0.054, bloom: 0.098 },
-  { key: 'rhododendron-simsii', name: '영산홍류', kind: 'azalea', leaf: 'small', flower: botanical(mix(PALETTE.blush, PALETTE.clay, 0.12), 5.5, 0.95), foliage: green(4.5, 0.69), count: 8, leafL: 0.115, leafW: 0.049, bloom: 0.088 },
+  { key: 'rhododendron-yedoense-var-poukhanense', name: '산철쭉', kind: 'azalea', leaf: 'narrow', flower: botanical(mix(PALETTE.blush, PALETTE.lilac, 0.72), 4.5, 0.86), foliage: green(4, 0.74), count: 7, leafL: 0.17, leafW: 0.064, bloom: 0.098 },
+  { key: 'rhododendron-simsii', name: '영산홍류', kind: 'azalea', leaf: 'small', flower: botanical(mix(PALETTE.blush, PALETTE.clay, 0.12), 5.5, 0.95), foliage: green(4.5, 0.69), count: 8, leafL: 0.133, leafW: 0.056, bloom: 0.088 },
   { key: 'syringa-vulgaris', name: '라일락', kind: 'lilac', leaf: 'heart', flower: botanical(PALETTE.lilac, 3.5, 0.84), foliage: green(3.6, 0.74), count: 6, leafL: 0.22, leafW: 0.17, bloom: 0.105 },
 ];
 
@@ -296,6 +296,13 @@ export default async function make(row) {
     twig(BARK, elbow, end, 0.01, 0.005);
     const n = unit([Math.cos(a) * 0.55, 0.88, Math.sin(a) * 0.55]);
     flowerHeads.push({ c: end, n, a, radius: s.bloom * (0.91 + rand() * 0.17) });
+
+    // Azalea leaf whorls fill the terminal crown underneath the open flowers.
+    if (s.kind === 'azalea') for (let k = 0; k < 3; k++) {
+      const turn = a + k * TAU / 3, node = add(end, mul(n, -0.065));
+      const length = s.leafL * 0.83;
+      lamina((i + k) % 3 === 0 ? FRESH : LEAF, node, add(node, [Math.cos(turn) * length, 0.025, Math.sin(turn) * length]), s.leafW * 0.93, s.leaf, (k - 1) * 0.22);
+    }
 
     const leafLevels = ['compound', 'rugose'].includes(s.leaf) ? 2 : 3;
     for (let level = 0; level < leafLevels; level++) {

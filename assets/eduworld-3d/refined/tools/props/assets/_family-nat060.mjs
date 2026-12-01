@@ -12,8 +12,8 @@ const SPECIES = [
   { key: 'hakonechloa-macra', name: '하코네풀', color: green([.70, .80, .23]), width: .049, reach: .37, droop: .62, height: .94, flow: .59, bend: .28, seed: 'airy', layout: .21 },
   { key: 'carex-morrowii', name: '모로우사초', color: green([.27, .65, .27]), width: .039, reach: .31, droop: .47, height: .98, stripe: 1, bend: .13, seed: 'spike', layout: .21 },
   { key: 'carex-oshimensis', name: '오시멘시스사초', color: tint(PALETTE.butter, [.77, .75, .30]), width: .039, reach: .30, droop: .50, height: 1.01, stripe: 2, bend: .22, seed: 'spike', layout: .20 },
-  { key: 'carex-conica', name: '카렉스 코니카', color: green([.29, .64, .28]), width: .027, reach: .225, droop: .20, height: .91, bend: .09, seed: 'none', layout: .20 },
-  { key: 'carex-pensylvanica', name: '펜실베이니아사초', color: green([.43, .71, .28]), width: .025, reach: .345, droop: .43, height: .85, bend: .32, seed: 'single', layout: .27 },
+  { key: 'carex-conica', name: '카렉스 코니카', color: green([.29, .64, .28]), width: .018, reach: .225, droop: .20, height: .91, bend: .09, seed: 'none', layout: .17, leaves: [24, 18] },
+  { key: 'carex-pensylvanica', name: '펜실베이니아사초', color: green([.43, .71, .28]), width: .016, reach: .345, droop: .43, height: .85, bend: .32, seed: 'single', layout: .27, leaves: [22, 17] },
   { key: 'carex-divulsa', name: '퍼지는사초', color: green([.31, .69, .25]), width: .036, reach: .345, droop: .40, height: 1.04, bend: .19, seed: 'beads', layout: .30 },
   { key: 'carex-flacca', name: '플라카사초', color: tint(PALETTE.teal, [.42, .77, .58]), width: .040, reach: .265, droop: .27, height: .96, bend: .10, seed: 'dark', layout: .23 },
   { key: 'carex-laxiculmis', name: '줄사초', color: tint(PALETTE.teal, [.38, .73, .43]), width: .055, reach: .345, droop: .53, height: .91, bend: .27, seed: 'spike', layout: .23 },
@@ -92,7 +92,8 @@ export default async function make(row) {
   const rnd = (a, b) => a + (b - a) * rng();
   const clumps = crowns(s, spread, rng), phase = rng() * TAU;
   for (let c = 0; c < clumps.length; c++) {
-    const { root, scale, a } = clumps[c], count = s.rolled ? spread ? 20 : 25 : spread ? 16 : 18;
+    const { root, scale, a } = clumps[c];
+    const count = s.leaves ? s.leaves[spread ? 1 : 0] : s.rolled ? spread ? 20 : 25 : spread ? 15 : 18;
     for (let j = 0; j < count; j++) {
       const young = j >= count - 2, inner = j % 4 === 0 || young;
       let angle = phase + a * .37 + j * 2.399963 + rnd(-.16, .16);

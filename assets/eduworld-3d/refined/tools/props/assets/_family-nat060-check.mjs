@@ -20,7 +20,8 @@ if (mode === 'build') {
     if (child.status !== 0) process.exit(child.status || 1);
   }
 } else if (mode === 'render') {
-  const subset = [0, 3, 4, 7, 13, 16], args = [path.join(run, 'cmp.png')];
+  const subset = process.argv[3] ? process.argv[3].split(',').map(Number) : [0, 3, 4, 7, 13, 16];
+  const args = [path.join(run, 'cmp.png')];
   for (const index of subset) {
     const r = rows[index], label = r.name.split(' · ')[0];
     const dist = Math.max(.87, Math.max(r.w, r.d) * 1.85), look = r.h * .48;
@@ -29,7 +30,7 @@ if (mode === 'build') {
   }
   const child = spawnSync(process.execPath, ['ev.cjs', ...args], {
     cwd: path.join(scratch, 'refine'), stdio: 'inherit',
-    env: { ...process.env, VIEWS: JSON.stringify([['앞', .55]]) },
+    env: { ...process.env, VIEWS: process.env.NAT060_VIEWS || JSON.stringify([['앞', .55]]) },
   });
   process.exit(child.status || 0);
 } else if (mode === 'check') {
@@ -52,7 +53,7 @@ if (mode === 'build') {
     }
     const got = [max[0] - min[0], max[2] - min[2], max[1] - min[1]], target = [r.w, r.d, r.h];
     if (got.some((v, k) => Math.abs(v - target[k]) > 1e-6) || Math.abs(min[1]) > 1e-7 || Math.abs(max[0] + min[0]) > 1e-7 || Math.abs(max[2] + min[2]) > 1e-7) throw Error(`Dimension/centering failure ${r.short}`);
-    if (points > 2500 || b.length > 120 * 1024 || (j.textures?.length || 0) > 4) throw Error(`Budget failure ${r.short}`);
+    if (points > 2500 || b.length > 120000 || (j.textures?.length || 0) > 4) throw Error(`Budget failure ${r.short}`);
     if (j.materials.some(m => (m.alphaMode && m.alphaMode !== 'OPAQUE') || m.pbrMetallicRoughness.baseColorFactor[3] !== 1 || m.pbrMetallicRoughness.roughnessFactor !== 1)) throw Error(`Material failure ${r.short}`);
     for (const image of j.images || []) {
       const v = j.bufferViews[image.bufferView], img = binary.subarray(v.byteOffset, v.byteOffset + v.byteLength);
