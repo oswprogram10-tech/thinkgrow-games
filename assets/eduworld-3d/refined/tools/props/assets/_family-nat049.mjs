@@ -14,10 +14,10 @@ function random(seed) { return () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; 
 
 const SPECIES = {
   'typha-orientalis': { type: 'typha', leaf: greener(0.48, 0.73, 0.35), width: 0.040, head: 0.034, headLength: 0.20, shoots: 4, reach: 0.31, phase: 0.12, seed: blend(WOODS.walnut.base, PALETTE.clay, 0.24) },
-  'typha-angustifolia': { type: 'typha', leaf: greener(0.43, 0.70, 0.38), width: 0.024, head: 0.023, headLength: 0.22, shoots: 5, reach: 0.30, phase: 0.65, seed: blend(WOODS.walnut.base, PALETTE.brass, 0.13) },
+  'typha-angustifolia': { type: 'typha', leaf: greener(0.43, 0.70, 0.38), width: 0.033, head: 0.023, headLength: 0.22, shoots: 5, reach: 0.30, phase: 0.65, seed: blend(WOODS.walnut.base, PALETTE.brass, 0.13) },
   'typha-latifolia': { type: 'typha', leaf: greener(0.42, 0.67, 0.28), width: 0.056, head: 0.042, headLength: 0.19, shoots: 4, reach: 0.30, phase: 1.45, seed: tint(WOODS.walnut.base, [0.90, 0.90, 0.83]) },
-  'typha-minima': { type: 'typha', leaf: greener(0.57, 0.78, 0.32), width: 0.023, head: 0.039, headLength: 0.12, shoots: 5, reach: 0.30, phase: 2.1, seed: blend(WOODS.walnut.base, PALETTE.brass, 0.32) },
-  'typha-laxmannii': { type: 'typha', leaf: greener(0.53, 0.74, 0.29), width: 0.029, head: 0.030, headLength: 0.15, shoots: 4, reach: 0.36, phase: 2.75, seed: blend(WOODS.walnut.base, PALETTE.clay, 0.42) },
+  'typha-minima': { type: 'typha', leaf: greener(0.57, 0.78, 0.32), width: 0.032, head: 0.039, headLength: 0.12, shoots: 5, reach: 0.30, phase: 2.1, seed: blend(WOODS.walnut.base, PALETTE.brass, 0.32) },
+  'typha-laxmannii': { type: 'typha', leaf: greener(0.53, 0.74, 0.29), width: 0.040, head: 0.030, headLength: 0.15, shoots: 4, reach: 0.36, phase: 2.75, seed: blend(WOODS.walnut.base, PALETTE.clay, 0.42) },
   'sparganium-erectum': { type: 'sparganium', leaf: greener(0.49, 0.74, 0.28), width: 0.046, radius: 0.043, shoots: 3, reach: 0.36, phase: 0.4, seed: blend(PALETTE.sand, PALETTE.butter, 0.48) },
   'sparganium-emersum': { type: 'sparganium', leaf: greener(0.44, 0.72, 0.36), width: 0.027, radius: 0.032, shoots: 4, reach: 0.40, phase: 1.6, seed: blend(PALETTE.cream, PALETTE.brass, 0.28) },
   'sparganium-eurycarpum': { type: 'sparganium', leaf: greener(0.44, 0.68, 0.24), width: 0.059, radius: 0.051, shoots: 3, reach: 0.35, phase: 2.7, seed: blend(PALETTE.butter, PALETTE.brass, 0.28) },
@@ -89,16 +89,17 @@ function burReeds(cfg, wide, rng) {
     stem(2, base, at(h * 0.92), 0.009, 0.004, 7);
     // Rounded fertile burs, spaced along an asymmetric zigzag upper flower stalk.
     for (let b = 0; b < 3; b++) {
-      const y = h * (0.63 + b * 0.115), ba = a + b * 2.25;
+      const y = h * (0.70 + b * 0.10), ba = a + b * 2.25;
       const len = (b === 2 ? 0.035 : 0.08 + rng() * 0.055) * (wide ? 1.1 : 1);
       const start = at(y), center = [start[0] + Math.cos(ba) * len, y + h * 0.050, start[2] + Math.sin(ba) * len];
       stem(2, start, center, 0.005, 0.0035, 5);
       const radius = cfg.radius * (b === 2 ? 0.72 : 1) * (0.9 + rng() * 0.18);
-      bur(b === 2 ? 4 : 3, center, radius * 0.72, ba);
-      florets(4, center, radius, ba);
+      bur(b === 2 ? 4 : 3, center, radius * 0.76, ba);
+      florets(4, center, radius * 1.14, ba, 0.47);
+      florets(3, center, radius * 0.99, ba + 0.65, -0.20);
     }
     for (let j = 0; j < 4; j++) {
-      const y = j < 2 ? 0.008 : h * (0.20 + (j - 2) * 0.19), la = a + j * 2.15;
+      const y = j < 2 ? 0.008 : h * (0.23 + (j - 2) * 0.24), la = a + j * 2.15;
       blade((j + i) % 3 === 0 ? 1 : 0, at(y), la, h * (j < 2 ? 0.66 : 0.24), cfg.reach * (0.72 + rng() * 0.3), cfg.width, 0.24, 0.12);
     }
     blade(5, base, a + 1.2, 0.13, 0.04, cfg.width * 0.72, 0.1);

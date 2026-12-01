@@ -82,7 +82,7 @@ export function capsule(material, bottom, top, radius, { sides = 9, round = 0.2 
 }
 
 export function bur(material, center, radius, phase = 0, lobed = true) {
-  const p = [], uv = [], ix = [], sides = 10, rings = 7;
+  const p = [], uv = [], ix = [], sides = 8, rings = 5;
   for (let j = 0; j <= rings; j++) {
     const lat = Math.PI * j / rings;
     for (let i = 0; i <= sides; i++) {
@@ -100,12 +100,13 @@ export function bur(material, center, radius, phase = 0, lobed = true) {
   return register(material, p, ix, uv);
 }
 
-export function florets(material, center, radius, phase = 0) {
+export function florets(material, center, radius, phase = 0, lift = 0.47) {
   // Five small, convex sepals surrounding a rounded core retain the source's cream starbursts.
   const p = [], uv = [], ix = [];
   for (let i = 0; i < 5; i++) {
     const angle = phase + i * Math.PI * 2 / 5;
-    const long = [Math.cos(angle) * 0.82, 0.57, Math.sin(angle) * 0.82];
+    const horizontal = Math.sqrt(1 - lift ** 2);
+    const long = [Math.cos(angle) * horizontal, lift, Math.sin(angle) * horizontal];
     const side = [-Math.sin(angle), 0, Math.cos(angle)], normal = unit(cross(long, side));
     const c = add(center, mul(long, radius * 0.70));
     const base = p.length / 3;

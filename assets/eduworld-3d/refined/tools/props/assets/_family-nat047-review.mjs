@@ -4,6 +4,7 @@ import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const tools = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const refined = resolve(tools, '..');
@@ -30,7 +31,7 @@ function accessor(model, index) {
   }));
 }
 
-function inspect(original = false) {
+async function inspect(original = false) {
   const stats = [], shared = new Set();
   for (const row of rows) {
     const file = original ? resolve(scratch, 'refine/orig-bld', row.short + '.glb') : resolve(refined, basename(row.path));
@@ -59,8 +60,16 @@ function inspect(original = false) {
     }
     for (const image of j.images || []) {
       const view = j.bufferViews[image.bufferView];
-      shared.add(createHash('sha256').update(model.buffer.subarray(model.bin + view.byteOffset, model.bin + view.byteOffset + view.byteLength)).digest('hex'));
+      const bytes = model.buffer.subarray(model.bin + view.byteOffset, model.bin + view.byteOffset + view.byteLength);
+      const hash = createHash('sha256').update(bytes).digest('hex');
+      if (!shared.has(hash)) {
+        const metadata = await sharp(bytes).metadata();
+        if (metadata.width < 128 || metadata.width > 256 || metadata.height < 128 || metadata.height > 256 || metadata.hasAlpha) throw Error(`${row.short}: incorrect texture dimensions or alpha`);
+      }
+      shared.add(hash);
     }
+    const manifest = JSON.parse(readFileSync(resolve(refined, 'manifest', 'asset-' + row.short + '.json'), 'utf8'));
+    if (manifest[row.id]?.file !== basename(row.path) || manifest[row.id]?.path !== row.path) throw Error(`${row.short}: manifest does not match catalog`);
     const wrapper = readFileSync(resolve(tools, 'props/assets', row.short + '.mjs'), 'utf8');
     if (wrapper !== "export { default } from './_family-nat047.mjs';\n") throw Error(`${row.short}: incorrect re-export`);
     stats.push({ points, kb: bytes / 1024, error });
@@ -77,7 +86,7 @@ if (mode === '--build') {
     if (result.status !== 0) process.exit(result.status || 1);
   }
 } else if (mode === '--check' || mode === '--original-colors') {
-  inspect(mode === '--original-colors');
+  await inspect(mode === '--original-colors');
 } else if (mode === '--render' || mode === '--originals') {
   const keys = process.argv.slice(3);
   const defaults = mode === '--originals' ? ['veronica', 'mazus', 'isotoma', 'sagina', 'gypsophila', 'scleranthus'] : ['veronica', 'mazus', 'isotoma', 'leptinella', 'dymondia', 'dichondra'];
