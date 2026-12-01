@@ -58,7 +58,7 @@ function bakery(row, key, M) {
     // A narrow seam and two inset fasteners make the doors read as working joinery.
     if (i) box(M.accent, x - doorW / 2 - gap / 2, 0.285, D / 2 - 0.038, 0.006, 0.43, 0.004);
     frontBolts(M.metal, x, 0.095, D / 2 - 0.038);
-    handle(M.metal, x + doorW * 0.22, 0.29, D / 2 - 0.013, 0.105);
+    handle(M.metal, x + doorW * 0.22, 0.29, D / 2 - 0.028, 0.105);
   }
   box(M.accent, 0, 0.052, D / 2 - 0.039, W - 0.12, 0.018, 0.006);
 
@@ -110,7 +110,7 @@ function buffet(row, key, M) {
     frontPanel(M.panel, x, 0.425, D / 2 - 0.019, doorW, 0.72);
     if (i) box(M.accent, x - doorW / 2 - gap / 2, 0.425, D / 2 - 0.038, 0.006, 0.70, 0.004);
     frontBolts(M.metal, x, 0.11, D / 2 - 0.038);
-    handle(M.metal, x + doorW * 0.22, 0.43, D / 2 - 0.013, 0.12);
+    handle(M.metal, x + doorW * 0.22, 0.43, D / 2 - 0.028, 0.12);
   }
   box(M.accent, 0, 0.052, D / 2 - 0.039, W - 0.12, 0.022, 0.006);
 
