@@ -11,8 +11,8 @@ const TABLE_LOOKS = {
   'interior-200-pottery-table-002-v1': { paint: P.teal, wood: 'oak', shelf: P.sand, pottery: P.blush, tools: P.navy },
 };
 const CABINET_LOOKS = {
-  'interior-200-flatfile-cabinet-001-v1': { paint: P.sky, wood: 'birch', drawers: 6, label: 'A2' },
-  'interior-200-flatfile-cabinet-003-v1': { paint: P.blush, wood: 'birch', drawers: 7, label: 'A3' },
+  'interior-200-flatfile-cabinet-001-v1': { paint: P.sky, wood: 'oak', drawers: 6, label: 'A2' },
+  'interior-200-flatfile-cabinet-003-v1': { paint: P.blush, wood: 'oak', drawers: 7, label: 'A3' },
   'interior-200-flatfile-cabinet-002-v1': { paint: P.sage, wood: 'oak', drawers: 6, label: 'A1' },
 };
 
@@ -137,7 +137,12 @@ function flatfile(row, look) {
   b(M.wood, 0, bodyBottom + 0.020, 0, W - 0.018, 0.040, D - 0.020, 0.010, { seg: 1, res: 1.1, uv: 0.8 });
   b(M.wood, 0, (bodyBottom + topBottom) / 2, -D / 2 + 0.028, W - 0.045, topBottom - bodyBottom, 0.045, 0.010, { seg: 1, res: 1.1, uv: 0.8 });
   for (const sx of [-1, 1]) b(M.wood, sx * (W / 2 - 0.022), (bodyBottom + topBottom) / 2, 0, 0.044, topBottom - bodyBottom, D - 0.035, 0.010, { seg: 1, res: 1.1, uv: 0.8 });
-  b(M.wood, 0, H - topT / 2, 0, W, topT, D, 0.018, { seg: 2, res: 1.1, uv: 1.1 });
+  b(M.cream, 0, H - topT / 2, 0, W, topT, D, 0.018, { seg: 2, res: 1.1, uv: 1.1 });
+  // Thin oak edge band frames the pale drawing surface without changing the closed top silhouette.
+  slab(M.wood, 0, H - topT / 2, D / 2 - 0.006, W - 0.024, topT, 0.012, 0.8);
+  slab(M.wood, 0, H - topT / 2, -D / 2 + 0.006, W - 0.024, topT, 0.012, 0.8);
+  slab(M.wood, W / 2 - 0.006, H - topT / 2, 0, 0.012, topT, D - 0.024, 0.8);
+  slab(M.wood, -W / 2 + 0.006, H - topT / 2, 0, 0.012, topT, D - 0.024, 0.8);
   b(M.paint, 0, 0.045, 0, W - 0.09, 0.09, D - 0.09, 0.015, SMALL);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) b(M.rubber, sx * (W / 2 - 0.09), 0.012, sz * (D / 2 - 0.09), 0.065, 0.024, 0.065, 0.008, SMALL);
 
