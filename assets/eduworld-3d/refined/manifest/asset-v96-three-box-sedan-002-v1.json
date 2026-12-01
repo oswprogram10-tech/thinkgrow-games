@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-three-box-sedan-002-v1": {
+  "file": "ew3d-v96-three-box-sedan-002-v1.glb",
+  "refines": "c39a6f64588a8c9cae2763904cdcd3e29b5ceef427d270f730343065df4f8aa0",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/014-three-box-sedan/ew3d-v96-three-box-sedan-002-v1.glb"
+ }
+}

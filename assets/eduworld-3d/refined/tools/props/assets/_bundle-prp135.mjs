@@ -1,158 +1,119 @@
-// Shared refinement for the six ㄱ자/ㄷ자 desks. The silhouette is deliberately made from
-// the same L or U top as the source models; the improvements are edge treatment, hardware,
-// modest under-desk reinforcement, and a few useful desk-top details.
-import { roundedBox, cylinder, decal } from '../../kit.mjs';
-import { labelTexture, drawing } from '../../style.mjs';
+// Six source-matched L/U desks: retain each original top, support positions, panels and rails.
+import { allParts, box, roundedBox, cylinder, transform } from '../../kit.mjs';
+import { footprint, desktop, printed, disc, fitEnvelope } from './_bundle-prp135-geometry.mjs';
+import { M, makeMaterials } from './_bundle-prp135-materials.mjs';
 
-// These are the source GLB's two vertex colours, kept in the same linear values on the same
-// major parts: warm ivory work surfaces and blue-grey frame/panels.
-const IVORY = [0.838799, 0.783538, 0.665387, 1];
-const FRAME = [0.361307, 0.462077, 0.485150, 1];
-const RUBBER = [0.145, 0.155, 0.16, 1];
-const STEEL = [0.69, 0.71, 0.72, 1];
-const PAPER = [0.94, 0.91, 0.82, 1];
-const PENCIL = [0.78, 0.34, 0.25, 1];
+const small = { seg: 1, res: 2, uv: 0.4 };
+const frameOpt = { seg: 1, res: 0.4, uv: 0.4 };
+const soft = (m, x, y, z, w, h, d, r = 0.004, opt = small) => roundedBox(m, x, y, z, w, h, d, r, opt);
+const screw = (x, y, z, facing = '+z') => disc(M.ART, 5, x, y, z, 0.007, facing, 8);
 
-const clampTop = { res: 0.20, seg: 2, uv: 1.1 };
-const smallRound = { res: 0.22, seg: 1, uv: 0.35 };
-
-function suffixVariant(short) {
-  if (short.includes('-003-')) return 1;
-  if (short.includes('-002-')) return 2;
-  return 0;
-}
-
-function addTop(row, kind, mat, W, D, H) {
-  const T = 0.06;
-  const notchZ = kind === 'L' ? -D * 0.05 : -D * 0.20;
-  const topY = H - T / 2;
-  if (kind === 'L') {
-    const backD = notchZ + D / 2;
-    const backZ = (-D / 2 + notchZ) / 2;
-    const armW = W * 0.30;
-    const armX = W * 0.35;
-    const armD = D / 2 - notchZ;
-    const armZ = (notchZ + D / 2) / 2;
-    roundedBox(mat.TOP, 0, topY, backZ, W, T, backD, 0.018, clampTop);
-    roundedBox(mat.TOP, armX, topY, armZ, armW, T, armD, 0.018, clampTop);
-    // Subtle solid edge bands make the two source slabs read as one joined worktop.
-    roundedBox(mat.TOP, 0, H - T - 0.008, notchZ, W * 0.985, 0.016, 0.018, 0.004, smallRound);
-    roundedBox(mat.TOP, armX, H - T - 0.008, D / 2 - 0.009, armW * 0.93, 0.016, 0.018, 0.004, smallRound);
-    return { workX: armX, workZ: armZ, edgeZ: D / 2, notchZ, armW, armD };
-  }
-
-  const backD = D * 0.30;
-  const backZ = -D * 0.35;
-  const sideW = W * 0.25;
-  const sideX = W * 0.375;
-  const sideD = D * 0.70;
-  const sideZ = D * 0.15;
-  roundedBox(mat.TOP, 0, topY, backZ, W, T, backD, 0.018, clampTop);
-  for (const sx of [-1, 1]) roundedBox(mat.TOP, sx * sideX, topY, sideZ, sideW, T, sideD, 0.018, clampTop);
-  // Rounded inner edge bands retain the open approach in the original U layout.
-  for (const sx of [-1, 1]) roundedBox(mat.TOP, sx * (W * 0.25), H - T - 0.008, sideZ, 0.018, 0.016, sideD * 0.94, 0.004, smallRound);
-  roundedBox(mat.TOP, 0, H - T - 0.008, -D * 0.20, W * 0.985, 0.016, 0.018, 0.004, smallRound);
-  return { workX: sideX, workZ: sideZ, edgeZ: D / 2, notchZ: -D * 0.20, sideW, sideD };
-}
-
-function addFeetAndBolts(mat, W, D, H, x, z, tube = 0.045) {
-  const legTop = H - 0.06, footH = 0.018;
+function legs(W, D, underside, kind, variant) {
+  const sw = W / (kind === 'L' ? 1.8 : 2.1), sd = D / (kind === 'L' ? 1.25 : 1.3);
+  const reinforced = variant === 2;
+  const x = W / 2 - (reinforced ? 0.08 * sw : 0.07), z = D / 2 - (reinforced ? 0.08 * sd : 0.07);
+  const tw = reinforced ? 0.045 * sw : 0.045, td = reinforced ? 0.045 * sd : 0.045;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    roundedBox(mat.FRAME, sx * x, (footH + legTop) / 2, sz * z, tube, legTop - footH, tube, 0.007, smallRound);
-    roundedBox(mat.RUBBER, sx * x, footH / 2, sz * z, tube + 0.012, footH, tube + 0.012, 0.006, smallRound);
-    // Small cap/bolt at the top of each leg.
-    cylinder(mat.METAL, sx * x, legTop - 0.018, sz * z, 0.007, 0.006, { axis: 'y', seg: 8, bevel: 0.001, res: 0.12 });
+    soft(M.FRAME, sx * x, (underside + 0.018) / 2, sz * z, tw, underside - 0.018, td, 0.005, frameOpt);
+    soft(M.RUBBER, sx * x, 0.009, sz * z, tw + 0.004, 0.018, td + 0.004, 0.004);
+    soft(M.METAL, sx * x, underside - 0.011, sz * z, tw + 0.025, 0.015, td + 0.02, 0.003);
+    screw(sx * x, underside - 0.050, sz * z + td / 2 + 0.0003);
   }
-}
-
-function addOpenFrame(mat, W, D, H, kind, variant) {
-  const x = W / 2 - Math.min(0.07, W * 0.045);
-  const z = D / 2 - Math.min(0.07, D * 0.055);
-  if (variant === 0) {
-    addFeetAndBolts(mat, W, D, H, x, z, 0.045);
-    // Small under-top corner plates are characteristic of the simple four-leg version.
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) roundedBox(mat.STEEL, sx * x, H - 0.071, sz * z, 0.075, 0.012, 0.055, 0.004, smallRound);
-    return;
-  }
-
-  if (variant === 1) {
-    // The modular version keeps the source's two full-depth side panels and rear apron.
-    const px = W / 2 - Math.min(0.095, W * 0.05);
-    const panelT = 0.060;
+  // Slim mounting rails connect the original corner legs, including the exposed left L return.
+  for (const sx of [-1, 1]) soft(M.FRAME, sx * x, underside - 0.019, 0, tw * 0.72, 0.026, 2 * z, 0.004, frameOpt);
+  if (reinforced) {
+    for (const sx of [-1, 1]) soft(M.FRAME, sx * x, 0.13, 0, tw, 0.035, D - 0.10 * sd, 0.005, frameOpt);
+    soft(M.FRAME, 0, 0.4624, -D * 0.33, 2 * x, 0.055, 0.04 * sd, 0.006, frameOpt);
     for (const sx of [-1, 1]) {
-      roundedBox(mat.FRAME, sx * px, (H - 0.06) / 2, 0, panelT, H - 0.06, D - 0.078, 0.012, { res: 0.23, seg: 2, uv: 0.55 });
-      // Three inset ventilation slots on each side panel.
-      for (const zz of [-0.15, 0, 0.15]) roundedBox(mat.RUBBER, sx * (px + sx * (panelT / 2 + 0.003)), 0.22, zz, 0.006, 0.012, Math.min(0.09, D * 0.07), 0.002, smallRound);
+      screw(sx * x, 0.13, z + td / 2 + 0.0003);
+      screw(sx * (x - 0.045), 0.4624, -D * 0.33 + 0.02 * sd + 0.0003);
     }
-    roundedBox(mat.FRAME, 0, 0.46, -D / 2 + 0.15, W - 0.17, 0.065, 0.040, 0.008, smallRound);
-    for (const sx of [-1, 1]) cylinder(mat.METAL, sx * (W / 2 - 0.16), 0.46, -D / 2 + 0.172, 0.008, 0.006, { axis: 'z', seg: 8, bevel: 0.001, res: 0.12 });
-    return;
   }
-
-  // Reinforced / split version: four legs, low side rails, and a back rail.
-  const rx = W / 2 - Math.min(0.077, W * 0.045);
-  const rz = D / 2 - Math.min(0.084, D * 0.065);
-  addFeetAndBolts(mat, W, D, H, rx, rz, 0.045);
-  for (const sx of [-1, 1]) roundedBox(mat.FRAME, sx * rx, 0.13, 0, 0.030, 0.026, D - 0.12, 0.006, smallRound);
-  roundedBox(mat.FRAME, 0, 0.46, -D / 2 + 0.15, W - 0.15, 0.055, 0.040, 0.007, smallRound);
-  for (const sx of [-1, 1]) cylinder(mat.METAL, sx * rx, 0.13, 0.12, 0.006, 0.006, { axis: 'y', seg: 8, bevel: 0.001, res: 0.12 });
+  return { x, z };
 }
 
-function addCableTray(mat, W, D, H, kind, variant) {
-  // A shallow tray lives under the rear edge without changing the source's approach space.
-  const trayW = kind === 'L' ? W * 0.55 : W * 0.58;
-  roundedBox(mat.RUBBER, 0, H - 0.145, -D / 2 + 0.105, trayW, 0.018, 0.10, 0.005, smallRound);
-  if (variant === 2) roundedBox(mat.STEEL, 0, H - 0.12, -D / 2 + 0.155, trayW * 0.82, 0.012, 0.018, 0.004, smallRound);
+function panels(W, D, underside, kind) {
+  const sw = W / (kind === 'L' ? 1.8 : 2.1), sd = D / (kind === 'L' ? 1.25 : 1.3);
+  const x = W / 2 - 0.09 * sw, t = 0.055 * sw, depth = D - 0.08 * sd;
+  for (const sx of [-1, 1]) {
+    soft(M.FRAME, sx * x, (underside + 0.015) / 2, 0, t, underside - 0.015, depth, 0.008, { seg: 2, res: 0.5, uv: 0.5 });
+    soft(M.RUBBER, sx * x, 0.0075, 0, t - 0.005, 0.015, depth - 0.035, 0.004);
+    const facing = sx > 0 ? '+x' : '-x', face = sx * (x + t / 2 + 0.0002);
+    for (const zz of [-depth / 2 + 0.045, depth / 2 - 0.045]) for (const yy of [0.065, underside - 0.065]) screw(face, yy, zz, facing);
+    printed(M.ART, 8, face, 0.19, -depth * 0.20, 0.27, 0.045, facing);
+    printed(M.ART, 7, face, 0.41, 0.05, 0.11, 0.075, facing);
+  }
+  soft(M.FRAME, 0, 0.4624, -D * 0.38, W - 0.16 * sw, 0.065, 0.04 * sd, 0.006, frameOpt);
+  for (const sx of [-1, 1]) screw(sx * (x - 0.05), 0.4624, -D * 0.38 + 0.02 * sd + 0.0003);
+  return { x, z: depth / 2 - 0.035 };
 }
 
-function addTopDetails(mat, label, print, W, D, H, kind, top) {
-  const x = top.workX;
-  const z = top.workZ;
-  const mw = Math.min(0.26, top.armW ? top.armW * 0.55 : top.sideW * 0.55);
-  const md = Math.min(0.17, D * 0.16);
-  // A thin desk mat, notebook, printed page, and pencil: all fit below the exact top height.
-  roundedBox(mat.RUBBER, x, H - 0.003, z, mw * 1.08, 0.006, md * 1.10, 0.004, smallRound);
-  roundedBox(mat.PAPER, x, H - 0.010, z, mw, 0.014, md, 0.006, smallRound);
-  decal(mat.PRINT, x, H + 0.0004, z, mw * 0.84, md * 0.72, 'up');
-  cylinder(mat.PENCIL, x - mw * 0.28, H - 0.008, z - md * 0.56, 0.006, mw * 0.76, { axis: 'x', seg: 8, bevel: 0.001, res: 0.12 });
+function underDesk(W, D, underside, kind) {
+  const width = W * 0.40, z = -D * 0.46, y = underside - 0.072;
+  soft(M.FRAME, 0, y, z, width, 0.012, 0.085, 0.004);
+  for (const sx of [-1, 1]) box(M.FRAME, sx * (width / 2 - 0.018), (y + underside) / 2, z, 0.016, underside - y, 0.04);
+  soft(M.FRAME, 0, y + 0.016, z + 0.035, width, 0.03, 0.012, 0.004);
+  printed(M.ART, 9, width * 0.28, y + 0.015, z + 0.0412, 0.075, 0.022, '+z');
+  // A small bag hook on the inside of the right return stays clear of the approach.
+  const hookX = kind === 'L' ? W * 0.34 : W * 0.375, hookZ = D * 0.21;
+  soft(M.METAL, hookX, underside - 0.008, hookZ, 0.05, 0.012, 0.032, 0.003);
+  soft(M.METAL, hookX, underside - 0.03, hookZ + 0.006, 0.014, 0.045, 0.016, 0.004);
+  soft(M.METAL, hookX, underside - 0.051, hookZ + 0.017, 0.014, 0.016, 0.035, 0.004);
 
-  // Cable grommet in the back corner of the worktop.
-  const gx = kind === 'L' ? -W * 0.31 : 0;
-  const gz = kind === 'L' ? -D * 0.42 : -D * 0.35;
-  cylinder(mat.RUBBER, gx, H - 0.0045, gz, 0.023, 0.009, { axis: 'y', seg: 12, bevel: 0.002, res: 0.12 });
-  cylinder(mat.STEEL, gx, H - 0.0045, gz, 0.012, 0.009, { axis: 'y', seg: 12, bevel: 0.002, res: 0.12 });
+  // A shallow two-compartment pencil drawer below the back run, opening toward +z.
+  const dw = Math.min(0.48, W * 0.27), dd = Math.min(0.25, D * 0.22), dh = 0.075;
+  const dx = 0, dy = underside - dh / 2, dz = -D / 2 + dd / 2 + 0.10;
+  soft(M.FRAME, dx, dy, dz, dw, dh, dd, 0.009, { seg: 2, res: 0.4, uv: 0.45 });
+  for (const offset of [-0.017, 0.017]) {
+    soft(M.FRAME, dx, dy + offset, dz + dd / 2 + 0.001, dw * 0.94, 0.028, 0.012, 0.005, small);
+    cylinder(M.METAL, dx, dy + offset, dz + dd / 2 + 0.011, 0.009, 0.016, { axis: 'z', seg: 8, bevel: 0.002, res: 0.08 });
+    soft(M.METAL, dx, dy + offset, dz + dd / 2 + 0.022, 0.072, 0.009, 0.008, 0.003);
+    for (const sx of [-1, 1]) screw(sx * dw * 0.40, dy + offset, dz + dd / 2 + 0.008);
+  }
+  printed(M.ART, 10, dx + dw * 0.30, dy + 0.017, dz + dd / 2 + 0.008, Math.min(0.11, dw * 0.25), 0.018, '+z');
+}
 
-  // A small Korean edge label makes the purpose legible at room scale.
-  const lx = kind === 'L' ? W * 0.35 : W * 0.375;
-  decal(mat.LABEL, lx, H - 0.031, D / 2 + 0.0005, Math.min(0.23, W * 0.14), 0.040, '+z');
+function stationery(W, D, H, top, kind, variant) {
+  const cover = [M.BLUSH, M.SKY, M.SAGE][variant], x = kind === 'L' ? W * 0.33 : W * 0.375;
+  const z = D * 0.15, bw = 0.245, bd = 0.185;
+  soft(cover, x, top + 0.001, z, bw, 0.002, bd, 0.004);
+  box(M.PAPER, x + 0.002, top + 0.0052, z, bw - 0.009, 0.0064, bd - 0.008);
+  soft(cover, x, top + 0.0092, z, bw, 0.0016, bd, 0.0006);
+  box(cover, x - bw / 2 + 0.009, top + 0.005, z, 0.016, 0.01, bd - 0.004);
+  printed(M.ART, 2, x + 0.01, top + 0.0102, z, 0.17, 0.15);
+  printed(M.ART, 12, x + 0.002, top + 0.0052, z + (bd - 0.008) / 2 + 0.0001, bw - 0.015, 0.006, '+z');
+
+  const paperX = -W * 0.09, paperZ = -D * 0.29;
+  const page = box(M.PAPER, paperX, top + 0.0005, paperZ, 0.235, 0.001, 0.16);
+  const pagePrint = printed(M.ART, 3, paperX, top + 0.0011, paperZ, 0.22, 0.149);
+  for (const p of [page, pagePrint]) transform(p, { rotY: -7, about: [paperX, top, paperZ] });
+  const rulerX = -W * 0.29, rulerZ = -D * 0.21;
+  soft(M.PENCIL, rulerX, top + 0.001, rulerZ, 0.245, 0.002, 0.025, 0.0006);
+  printed(M.ART, 4, rulerX, top + 0.0021, rulerZ, 0.24, 0.023);
+
+  // Exactly 12 mm high: the highest pencil ring fixes the total catalog height at H.
+  const pz = D * 0.32, py = top + 0.006;
+  cylinder(M.PENCIL, x - 0.008, py, pz, 0.006, 0.153, { axis: 'x', seg: 8, res: 1 });
+  cylinder(M.TIP, x - 0.093, py, pz, 0.0043, 0.017, { axis: 'x', seg: 8, res: 1 });
+  cylinder(M.LEAD, x - 0.104, py, pz, 0.0022, 0.006, { axis: 'x', seg: 8, res: 1 });
+  cylinder(M.METAL, x + 0.074, py, pz, 0.006, 0.012, { axis: 'x', seg: 8, res: 1 });
+  cylinder(M.ERASER, x + 0.088, py, pz, 0.006, 0.016, { axis: 'x', seg: 8, res: 1 });
+  for (const sx of [-1, 1]) disc(M.ART, 6, sx * W * 0.32, top + 0.0004, -D * 0.42, 0.028);
+  printed(M.ART, kind === 'L' ? 0 : 1, x, top - 0.027, D / 2 + 0.0001, 0.17, 0.039, '+z');
 }
 
 export default async function make(row) {
-  const W = row.w, D = row.d, H = row.h;
-  const kind = row.short.includes('-l-desk-') ? 'L' : 'U';
-  const variant = suffixVariant(row.short);
-  const mat = { TOP: 0, FRAME: 1, RUBBER: 2, STEEL: 3, PAPER: 4, PENCIL: 5, LABEL: 6, PRINT: 7 };
-  const top = addTop(row, kind, mat, W, D, H);
-  addOpenFrame(mat, W, D, H, kind, variant);
-  addCableTray(mat, W, D, H, kind, variant);
-
-  const labelText = kind === 'L' ? 'ㄱ자 책상' : 'ㄷ자 책상';
-  const variantText = variant === 0 ? '기본 균형형' : variant === 1 ? '다단 모듈형' : '보강 분할형';
-  const label = await labelTexture([{ text: labelText, size: 42 }, { text: variantText, size: 28, color: '#a75f59' }], { width: 360, height: 120, border: '#d7a59b', out: [256, 88] });
-  const print = await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140"><rect width="240" height="140" rx="12" fill="#fffaf0"/><path d="M24 38h192M24 62h192M24 86h150M24 110h172" stroke="#c6b7a0" stroke-width="5"/><circle cx="202" cy="103" r="14" fill="#d88979"/></svg>', 192, 112);
-  addTopDetails(mat, label, print, W, D, H, kind, top);
-
-  return {
-    materials: [
-      { name: 'Warm ivory worktop', color: IVORY },
-      { name: 'Original blue-grey frame', color: FRAME },
-      { name: 'Rubber feet and mat', color: RUBBER },
-      { name: 'Brushed hardware', color: STEEL },
-      { name: 'Notebook paper', color: PAPER },
-      { name: 'Pencil', color: PENCIL },
-      { name: 'Korean desk label', texture: 0 },
-      { name: 'Notebook lines', texture: 1 },
-    ],
-    textures: [label, print],
-  };
+  const { w: W, d: D, h: H, short } = row;
+  const kind = short.includes('-l-desk-') ? 'L' : 'U';
+  const variant = short.includes('-003-') ? 1 : short.includes('-002-') ? 2 : 0;
+  const top = H - 0.012, underside = top - 0.06;
+  desktop(M.TOP, M.EDGE, footprint(W, D, kind), top);
+  if (variant === 1) panels(W, D, underside, kind);
+  else legs(W, D, underside, kind, variant);
+  underDesk(W, D, underside, kind);
+  stationery(W, D, H, top, kind, variant);
+  fitEnvelope(W, D, H);
+  const points = allParts().reduce((sum, p) => sum + p.positions.length / 3, 0);
+  if (points > 6000) throw Error(`prp135: ${short} exceeds the 6000 point budget (${points})`);
+  return { ...await makeMaterials(short), bake: { strength: 0.32, far: 0.16 } };
 }
