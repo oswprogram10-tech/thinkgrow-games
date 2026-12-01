@@ -1,5 +1,527 @@
 [
  {
+  "slug": "prp157",
+  "sub": "\ub18d\uc5c5\u00b7\ub18d\ucd0c \uc774\ub3d9 \uc218\ub2e8",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.39,
+  "dist": 4.3,
+  "ly": 0.69,
+  "ids": [
+   "model:ew3d-v96-farm-utility-carrier-001-v1",
+   "model:ew3d-v96-farm-utility-carrier-003-v1",
+   "model:ew3d-v96-farm-utility-carrier-002-v1",
+   "model:ew3d-v96-farm-tractor-001-v1",
+   "model:ew3d-v96-farm-tractor-003-v1",
+   "model:ew3d-v96-farm-tractor-002-v1"
+  ]
+ },
+ {
+  "slug": "prp158",
+  "sub": "\ub18d\uc5c5\u00b7\ub18d\ucd0c \uc774\ub3d9 \uc218\ub2e8",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.46,
+  "dist": 5.2,
+  "ly": 0.79,
+  "ids": [
+   "model:ew3d-v96-rice-transplanter-001-v1",
+   "model:ew3d-v96-rice-transplanter-003-v1",
+   "model:ew3d-v96-rice-transplanter-002-v1",
+   "model:ew3d-v96-combine-harvester-001-v1",
+   "model:ew3d-v96-combine-harvester-003-v1",
+   "model:ew3d-v96-combine-harvester-002-v1"
+  ]
+ },
+ {
+  "slug": "prp159",
+  "sub": "\uc0b0\uc5c5\u00b7\uc2dc\uc124 \ub0b4 \uc6b4\ubc18 \uc218\ub2e8",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.21,
+  "dist": 5.4,
+  "ly": 0.65,
+  "ids": [
+   "model:ew3d-v96-airport-baggage-tug-001-v1",
+   "model:ew3d-v96-airport-baggage-tug-003-v1",
+   "model:ew3d-v96-airport-baggage-tug-002-v1",
+   "model:ew3d-v96-baggage-trailer-001-v1",
+   "model:ew3d-v96-baggage-trailer-003-v1",
+   "model:ew3d-v96-baggage-trailer-002-v1"
+  ]
+ },
+ {
+  "slug": "prp160",
+  "sub": "\uc0b0\uc5c5\u00b7\uc2dc\uc124 \ub0b4 \uc6b4\ubc18 \uc218\ub2e8",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.59,
+  "dist": 4.2,
+  "ly": 0.84,
+  "ids": [
+   "model:ew3d-v96-two-wheel-hand-truck-001-v1",
+   "model:ew3d-v96-two-wheel-hand-truck-003-v1",
+   "model:ew3d-v96-two-wheel-hand-truck-002-v1",
+   "model:ew3d-v96-forklift-001-v1",
+   "model:ew3d-v96-forklift-003-v1",
+   "model:ew3d-v96-forklift-002-v1"
+  ]
+ },
+ {
+  "slug": "prp161",
+  "sub": "\uc0b0\uc5c5\u00b7\uc2dc\uc124 \ub0b4 \uc6b4\ubc18 \uc218\ub2e8",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 2.26,
+  "dist": 7.3,
+  "ly": 1.46,
+  "ids": [
+   "model:ew3d-v96-container-straddle-carrier-001-v1",
+   "model:ew3d-v96-container-straddle-carrier-003-v1",
+   "model:ew3d-v96-container-straddle-carrier-002-v1",
+   "model:ew3d-v96-manual-pallet-truck-001-v1",
+   "model:ew3d-v96-manual-pallet-truck-003-v1",
+   "model:ew3d-v96-manual-pallet-truck-002-v1"
+  ]
+ },
+ {
+  "slug": "prp162",
+  "sub": "\ubc84\uc2a4",
+  "kind": "large prop",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2,
+  "dist": 12.8,
+  "ly": 0.9,
+  "ids": [
+   "model:ew3d-v96-articulated-bus-001-v1",
+   "model:ew3d-v96-articulated-bus-003-v1",
+   "model:ew3d-v96-articulated-bus-002-v1",
+   "model:ew3d-v96-community-minibus-001-v1",
+   "model:ew3d-v96-community-minibus-003-v1",
+   "model:ew3d-v96-community-minibus-002-v1"
+  ]
+ },
+ {
+  "slug": "prp163",
+  "sub": "\ubc84\uc2a4",
+  "kind": "large prop",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2,
+  "dist": 10.1,
+  "ly": 0.9,
+  "ids": [
+   "model:ew3d-v96-bonnet-school-bus-001-v1",
+   "model:ew3d-v96-bonnet-school-bus-003-v1",
+   "model:ew3d-v96-bonnet-school-bus-002-v1",
+   "model:ew3d-v96-luggage-coach-001-v1",
+   "model:ew3d-v96-luggage-coach-003-v1",
+   "model:ew3d-v96-luggage-coach-002-v1"
+  ]
+ },
+ {
+  "slug": "prp164",
+  "sub": "\ubc84\uc2a4",
+  "kind": "large prop",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.28,
+  "dist": 9.8,
+  "ly": 1.15,
+  "ids": [
+   "model:ew3d-v96-doubledecker-bus-001-v1",
+   "model:ew3d-v96-doubledecker-bus-003-v1",
+   "model:ew3d-v96-doubledecker-bus-002-v1",
+   "model:ew3d-v96-flatfront-city-bus-001-v1",
+   "model:ew3d-v96-flatfront-city-bus-003-v1",
+   "model:ew3d-v96-flatfront-city-bus-002-v1"
+  ]
+ },
+ {
+  "slug": "prp165",
+  "sub": "\uac74\uc124 \uc7a5\ube44",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 2.17,
+  "dist": 6.1,
+  "ly": 1.03,
+  "ids": [
+   "model:ew3d-v96-tracked-excavator-001-v1",
+   "model:ew3d-v96-tracked-excavator-003-v1",
+   "model:ew3d-v96-tracked-excavator-002-v1",
+   "model:ew3d-v96-wheeled-excavator-001-v1",
+   "model:ew3d-v96-wheeled-excavator-003-v1",
+   "model:ew3d-v96-wheeled-excavator-002-v1"
+  ]
+ },
+ {
+  "slug": "prp166",
+  "sub": "\uac74\uc124 \uc7a5\ube44",
+  "kind": "large prop",
+  "pts": 10000,
+  "kb": 450,
+  "h": 2.06,
+  "dist": 8,
+  "ly": 1.27,
+  "ids": [
+   "model:ew3d-v96-bulldozer-001-v1",
+   "model:ew3d-v96-bulldozer-003-v1",
+   "model:ew3d-v96-bulldozer-002-v1",
+   "model:ew3d-v96-mobile-crane-001-v1",
+   "model:ew3d-v96-mobile-crane-003-v1",
+   "model:ew3d-v96-mobile-crane-002-v1"
+  ]
+ },
+ {
+  "slug": "prp167",
+  "sub": "\uac74\uc124 \uc7a5\ube44",
+  "kind": "large prop",
+  "pts": 10000,
+  "kb": 450,
+  "h": 1.72,
+  "dist": 8.2,
+  "ly": 0.83,
+  "ids": [
+   "model:ew3d-v96-concrete-mixer-001-v1",
+   "model:ew3d-v96-concrete-mixer-003-v1",
+   "model:ew3d-v96-concrete-mixer-002-v1",
+   "model:ew3d-v96-wheel-loader-001-v1",
+   "model:ew3d-v96-wheel-loader-003-v1",
+   "model:ew3d-v96-wheel-loader-002-v1"
+  ]
+ },
+ {
+  "slug": "prp168",
+  "sub": "\ud56d\uacf5 \uc774\ub3d9 \uc218\ub2e8",
+  "kind": "large prop",
+  "pts": 10000,
+  "kb": 450,
+  "h": 1.4,
+  "dist": 12.6,
+  "ly": 0.63,
+  "ids": [
+   "model:ew3d-v96-glider-001-v1",
+   "model:ew3d-v96-glider-003-v1",
+   "model:ew3d-v96-glider-002-v1",
+   "model:ew3d-v96-propeller-airplane-001-v1",
+   "model:ew3d-v96-propeller-airplane-003-v1",
+   "model:ew3d-v96-propeller-airplane-002-v1"
+  ]
+ },
+ {
+  "slug": "prp169",
+  "sub": "\ud56d\uacf5 \uc774\ub3d9 \uc218\ub2e8",
+  "kind": "large prop",
+  "pts": 10000,
+  "kb": 450,
+  "h": 3.01,
+  "dist": 14.9,
+  "ly": 1.68,
+  "ids": [
+   "model:ew3d-v96-hotair-balloon-001-v1",
+   "model:ew3d-v96-hotair-balloon-003-v1",
+   "model:ew3d-v96-hotair-balloon-002-v1",
+   "model:ew3d-v96-jet-airliner-001-v1",
+   "model:ew3d-v96-jet-airliner-003-v1",
+   "model:ew3d-v96-jet-airliner-002-v1"
+  ]
+ },
+ {
+  "slug": "prp170",
+  "sub": "\ud56d\uacf5 \uc774\ub3d9 \uc218\ub2e8",
+  "kind": "large prop",
+  "pts": 10000,
+  "kb": 450,
+  "h": 1.18,
+  "dist": 8.3,
+  "ly": 0.79,
+  "ids": [
+   "model:ew3d-v96-quadcopter-drone-001-v1",
+   "model:ew3d-v96-quadcopter-drone-003-v1",
+   "model:ew3d-v96-quadcopter-drone-002-v1",
+   "model:ew3d-v96-helicopter-001-v1",
+   "model:ew3d-v96-helicopter-003-v1",
+   "model:ew3d-v96-helicopter-002-v1"
+  ]
+ },
+ {
+  "slug": "prp171",
+  "sub": "\uc218\uc0c1 \uc774\ub3d9 \uc218\ub2e8",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.94,
+  "dist": 6.7,
+  "ly": 1.56,
+  "ids": [
+   "model:ew3d-v96-rowing-boat-001-v1",
+   "model:ew3d-v96-rowing-boat-003-v1",
+   "model:ew3d-v96-rowing-boat-002-v1",
+   "model:ew3d-v96-sailboat-001-v1",
+   "model:ew3d-v96-sailboat-003-v1",
+   "model:ew3d-v96-sailboat-002-v1"
+  ]
+ },
+ {
+  "slug": "prp172",
+  "sub": "\uc218\uc0c1 \uc774\ub3d9 \uc218\ub2e8",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.54,
+  "dist": 7.6,
+  "ly": 0.9,
+  "ids": [
+   "model:ew3d-v96-motorboat-001-v1",
+   "model:ew3d-v96-motorboat-003-v1",
+   "model:ew3d-v96-motorboat-002-v1",
+   "model:ew3d-v96-small-fishing-boat-001-v1",
+   "model:ew3d-v96-small-fishing-boat-003-v1",
+   "model:ew3d-v96-small-fishing-boat-002-v1"
+  ]
+ },
+ {
+  "slug": "prp173",
+  "sub": "\uc218\uc0c1 \uc774\ub3d9 \uc218\ub2e8",
+  "kind": "large prop",
+  "pts": 10000,
+  "kb": 450,
+  "h": 1.61,
+  "dist": 11.2,
+  "ly": 1.08,
+  "ids": [
+   "model:ew3d-v96-rescue-boat-001-v1",
+   "model:ew3d-v96-rescue-boat-003-v1",
+   "model:ew3d-v96-rescue-boat-002-v1",
+   "model:ew3d-v96-passenger-ferry-001-v1",
+   "model:ew3d-v96-passenger-ferry-003-v1",
+   "model:ew3d-v96-passenger-ferry-002-v1"
+  ]
+ },
+ {
+  "slug": "prp174",
+  "sub": "\uc790\uc804\uac70",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.05,
+  "dist": 3.9,
+  "ly": 0.48,
+  "ids": [
+   "model:ew3d-v96-road-bicycle-001-v1",
+   "model:ew3d-v96-road-bicycle-003-v1",
+   "model:ew3d-v96-road-bicycle-002-v1",
+   "model:ew3d-v96-longtail-cargo-bicycle-001-v1",
+   "model:ew3d-v96-longtail-cargo-bicycle-003-v1",
+   "model:ew3d-v96-longtail-cargo-bicycle-002-v1"
+  ]
+ },
+ {
+  "slug": "prp175",
+  "sub": "\uc790\uc804\uac70",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.98,
+  "dist": 3.5,
+  "ly": 0.49,
+  "ids": [
+   "model:ew3d-v96-city-bicycle-001-v1",
+   "model:ew3d-v96-city-bicycle-003-v1",
+   "model:ew3d-v96-city-bicycle-002-v1",
+   "model:ew3d-v96-child-bicycle-001-v1",
+   "model:ew3d-v96-child-bicycle-003-v1",
+   "model:ew3d-v96-child-bicycle-002-v1"
+  ]
+ },
+ {
+  "slug": "prp176",
+  "sub": "\uc790\uc804\uac70",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.05,
+  "dist": 3.5,
+  "ly": 0.48,
+  "ids": [
+   "model:ew3d-v96-mountain-bicycle-001-v1",
+   "model:ew3d-v96-mountain-bicycle-003-v1",
+   "model:ew3d-v96-mountain-bicycle-002-v1",
+   "model:ew3d-v96-front-box-cargo-tricycle-001-v1",
+   "model:ew3d-v96-front-box-cargo-tricycle-003-v1",
+   "model:ew3d-v96-front-box-cargo-tricycle-002-v1"
+  ]
+ },
+ {
+  "slug": "prp177",
+  "sub": "\uc758\ub8cc\u00b7\uad6c\uc870 \ucc28\ub7c9",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.87,
+  "dist": 6.7,
+  "ly": 0.88,
+  "ids": [
+   "model:ew3d-v96-box-ambulance-001-v1",
+   "model:ew3d-v96-box-ambulance-003-v1",
+   "model:ew3d-v96-box-ambulance-002-v1",
+   "model:ew3d-v96-mountain-rescue-truck-001-v1",
+   "model:ew3d-v96-mountain-rescue-truck-003-v1",
+   "model:ew3d-v96-mountain-rescue-truck-002-v1"
+  ]
+ },
+ {
+  "slug": "prp178",
+  "sub": "\uc758\ub8cc\u00b7\uad6c\uc870 \ucc28\ub7c9",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.98,
+  "dist": 6.7,
+  "ly": 0.9,
+  "ids": [
+   "model:ew3d-v96-field-medical-trailer-001-v1",
+   "model:ew3d-v96-field-medical-trailer-003-v1",
+   "model:ew3d-v96-field-medical-trailer-002-v1",
+   "model:ew3d-v96-mobile-clinic-bus-001-v1",
+   "model:ew3d-v96-mobile-clinic-bus-003-v1",
+   "model:ew3d-v96-mobile-clinic-bus-002-v1"
+  ]
+ },
+ {
+  "slug": "prp179",
+  "sub": "\uc758\ub8cc\u00b7\uad6c\uc870 \ucc28\ub7c9",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.81,
+  "dist": 6.5,
+  "ly": 0.85,
+  "ids": [
+   "model:ew3d-v96-ambulance-van-001-v1",
+   "model:ew3d-v96-ambulance-van-003-v1",
+   "model:ew3d-v96-ambulance-van-002-v1",
+   "model:ew3d-v96-patient-transfer-vehicle-001-v1",
+   "model:ew3d-v96-patient-transfer-vehicle-003-v1",
+   "model:ew3d-v96-patient-transfer-vehicle-002-v1"
+  ]
+ },
+ {
+  "slug": "prp180",
+  "sub": "\ubc30\uc1a1\u00b7\uc11c\ube44\uc2a4 \ubc34",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 2.03,
+  "dist": 6.2,
+  "ly": 1.01,
+  "ids": [
+   "model:ew3d-v96-broadcast-van-001-v1",
+   "model:ew3d-v96-broadcast-van-003-v1",
+   "model:ew3d-v96-broadcast-van-002-v1",
+   "model:ew3d-v96-ladderrack-service-van-001-v1",
+   "model:ew3d-v96-ladderrack-service-van-003-v1",
+   "model:ew3d-v96-ladderrack-service-van-002-v1"
+  ]
+ },
+ {
+  "slug": "prp181",
+  "sub": "\ubc30\uc1a1\u00b7\uc11c\ube44\uc2a4 \ubc34",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.72,
+  "dist": 6.2,
+  "ly": 0.8,
+  "ids": [
+   "model:ew3d-v96-parcel-van-001-v1",
+   "model:ew3d-v96-parcel-van-003-v1",
+   "model:ew3d-v96-parcel-van-002-v1",
+   "model:ew3d-v96-food-service-van-001-v1",
+   "model:ew3d-v96-food-service-van-003-v1",
+   "model:ew3d-v96-food-service-van-002-v1"
+  ]
+ },
+ {
+  "slug": "prp182",
+  "sub": "\ubc30\uc1a1\u00b7\uc11c\ube44\uc2a4 \ubc34",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 2.03,
+  "dist": 6.2,
+  "ly": 0.95,
+  "ids": [
+   "model:ew3d-v96-camper-van-001-v1",
+   "model:ew3d-v96-camper-van-003-v1",
+   "model:ew3d-v96-camper-van-002-v1",
+   "model:ew3d-v96-highroof-refrigerated-van-001-v1",
+   "model:ew3d-v96-highroof-refrigerated-van-003-v1",
+   "model:ew3d-v96-highroof-refrigerated-van-002-v1"
+  ]
+ },
+ {
+  "slug": "prp183",
+  "sub": "\uc2a4\ucfe0\ud130\u00b7\uc624\ud1a0\ubc14\uc774",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.04,
+  "dist": 3.4,
+  "ly": 0.51,
+  "ids": [
+   "model:ew3d-v96-delivery-box-scooter-001-v1",
+   "model:ew3d-v96-delivery-box-scooter-003-v1",
+   "model:ew3d-v96-delivery-box-scooter-002-v1",
+   "model:ew3d-v96-cargo-motor-tricycle-001-v1",
+   "model:ew3d-v96-cargo-motor-tricycle-003-v1",
+   "model:ew3d-v96-cargo-motor-tricycle-002-v1"
+  ]
+ },
+ {
+  "slug": "prp184",
+  "sub": "\uc2a4\ucfe0\ud130\u00b7\uc624\ud1a0\ubc14\uc774",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 0.99,
+  "dist": 3.2,
+  "ly": 0.46,
+  "ids": [
+   "model:ew3d-v96-standing-kick-scooter-001-v1",
+   "model:ew3d-v96-standing-kick-scooter-003-v1",
+   "model:ew3d-v96-standing-kick-scooter-002-v1",
+   "model:ew3d-v96-stepthrough-motorcycle-001-v1",
+   "model:ew3d-v96-stepthrough-motorcycle-003-v1",
+   "model:ew3d-v96-stepthrough-motorcycle-002-v1"
+  ]
+ },
+ {
+  "slug": "prp185",
+  "sub": "\uc2a4\ucfe0\ud130\u00b7\uc624\ud1a0\ubc14\uc774",
+  "kind": "prop",
+  "pts": 6000,
+  "kb": 300,
+  "h": 1.07,
+  "dist": 3.2,
+  "ly": 0.52,
+  "ids": [
+   "model:ew3d-v96-seated-electric-scooter-001-v1",
+   "model:ew3d-v96-seated-electric-scooter-003-v1",
+   "model:ew3d-v96-seated-electric-scooter-002-v1",
+   "model:ew3d-v96-touring-motorcycle-001-v1",
+   "model:ew3d-v96-touring-motorcycle-003-v1",
+   "model:ew3d-v96-touring-motorcycle-002-v1"
+  ]
+ },
+ {
   "slug": "prp186",
   "sub": "\uc811\uadfc\uc131\u00b7\ub3cc\ubd04 \uc774\ub3d9 \uc218\ub2e8",
   "kind": "prop",
