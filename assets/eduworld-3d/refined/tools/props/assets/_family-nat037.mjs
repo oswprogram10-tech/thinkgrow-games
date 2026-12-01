@@ -85,12 +85,14 @@ function atlasUV(x, z, tile = 0) {
 // A gently domed, thick leaf with an actual open sinus or an actual raised tray rim.
 function pad(c, rx, rz, angle, { material = 0, notch = 0, rim = 0, quilt = 0, scallop = 0, tile = 0, tilt = 0, segments = 24 } = {}) {
   const boundary = [];
-  if (notch) boundary.push([0, 0.06]);
+  const opening = notch * 0.60;
+  if (notch) boundary.push([0, 0.035], [Math.sin(opening) * 0.24, 0.18], [Math.sin(opening) * 0.56, 0.62]);
   for (let i = 0; i < segments; i++) {
-    const a = notch ? notch + (TAU - notch * 2) * i / (segments - 1) : TAU * i / segments;
+    const a = notch ? opening + (TAU - opening * 2) * i / (segments - 1) : TAU * i / segments;
     const r = 1 + scallop * Math.cos(a * (quilt ? 14 : 7));
     boundary.push([Math.sin(a) * r, Math.cos(a) * r]);
   }
+  if (notch) boundary.push([-Math.sin(opening) * 0.56, 0.62], [-Math.sin(opening) * 0.24, 0.18]);
   const pivot = [0, notch ? -0.14 : 0], n = boundary.length;
   const rings = rim ? [[0.5, 0.014], [0.92, 0], [0.98, rim], [1, rim * 0.87], [1, -0.025]] : [[0.52, 0.026], [1, 0], [1, -0.026]];
   const P = [], U = [], I = [];
@@ -123,26 +125,25 @@ function pad(c, rx, rz, angle, { material = 0, notch = 0, rim = 0, quilt = 0, sc
   return { c, rx, rz, angle };
 }
 
-// Cupped petals have rounded broad shoulders and closed, shaded undersides (20 points).
+// Cupped petals have rounded shoulders/tips and closed, shaded undersides (24 points).
 function petal(c, angle, length, width, rise, material, frill = 0) {
-  const P = [], U = [], I = [], rows = [0, 0.36, 0.76];
-  for (const t of rows) for (const side of [-1, 0, 1]) {
-    const w = width * (t === 0 ? 0.16 : t < 0.5 ? 0.94 : 0.73);
+  const P = [], U = [], I = [], rows = [0, 0.36, 0.76, 1];
+  for (const row of rows) for (const side of [-1, 0, 1]) {
+    const t = row === 1 && side !== 0 ? 0.96 : row;
+    const w = width * (row === 0 ? 0.16 : row < 0.5 ? 0.94 : row < 0.9 ? 0.73 : 0.23);
     const x = side * w * 0.5, z = length * t;
     P.push(c[0] + Math.cos(angle) * x + Math.sin(angle) * z,
       c[1] + rise * t + Math.sin(t * Math.PI) * length * 0.24 + side * side * width * 0.22 + frill * side * Math.sin(t * 13),
       c[2] - Math.sin(angle) * x + Math.cos(angle) * z);
     U.push((side + 1) / 2, t);
   }
-  P.push(c[0] + Math.sin(angle) * length, c[1] + rise, c[2] + Math.cos(angle) * length); U.push(0.5, 1);
   const top = P.length / 3;
   for (let i = 0; i < top; i++) { P.push(P[i * 3], P[i * 3 + 1] - 0.012, P[i * 3 + 2]); U.push(U[i * 2], U[i * 2 + 1]); }
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) {
     const a = j * 3 + i, b = a + 1, d = a + 3;
     I.push(a, d, b, b, d, d + 1, a + top, b + top, d + top, b + top, d + 1 + top, d + top);
   }
-  I.push(6, 9, 7, 7, 9, 8, 16, 17, 19, 17, 18, 19);
-  const outline = [0, 1, 2, 5, 8, 9, 6, 3];
+  const outline = [0, 1, 2, 5, 8, 11, 10, 9, 6, 3];
   for (let i = 0; i < outline.length; i++) {
     const a = outline[i], b = outline[(i + 1) % outline.length];
     I.push(a, b, a + top, b, b + top, a + top);
@@ -153,9 +154,9 @@ function petal(c, angle, length, width, rise, material, frill = 0) {
 const LOOKS = {
   'nuphar-lutea': { green: pigment('sage', [0.53, 0.79, 0.37]), flower: pigment('butter', [1.04, 0.93, 0.35]), type: 'cup', notch: 0.36, tile: 0 },
   'nuphar-japonica': { green: pigment('sage', [0.43, 0.72, 0.40]), flower: pigment('butter', [1.03, 0.86, 0.32]), type: 'cup', notch: 0.44, tile: 0 },
-  'victoria-amazonica': { green: pigment('sage', [0.47, 0.77, 0.40]), flower: pigment('blush', [1.03, 0.62, 0.87]), type: 'lily', rim: 0.07, tile: 1 },
-  'victoria-cruziana': { green: pigment('sage', [0.39, 0.71, 0.39]), flower: pigment('blush', [1.03, 0.52, 0.80]), type: 'lily', rim: 0.14, tile: 1 },
-  'euryale-ferox': { green: pigment('sage', [0.53, 0.69, 0.31]), flower: pigment('lilac', [0.95, 0.40, 0.79]), type: 'prickly', quilt: 0.05, tile: 2 },
+  'victoria-amazonica': { green: pigment('sage', [0.47, 0.77, 0.40]), flower: pigment('blush', [1.03, 0.69, 0.96]), type: 'lily', rim: 0.07, tile: 1 },
+  'victoria-cruziana': { green: pigment('sage', [0.39, 0.71, 0.39]), flower: pigment('blush', [1.03, 0.63, 0.90]), type: 'lily', rim: 0.14, tile: 1 },
+  'euryale-ferox': { green: pigment('sage', [0.53, 0.69, 0.31]), flower: pigment('blush', [1.02, 0.57, 0.91]), type: 'prickly', quilt: 0.05, tile: 2 },
   'nymphoides-peltata': { green: pigment('sage', [0.51, 0.83, 0.30]), flower: pigment('butter', [1.06, 0.98, 0.32]), type: 'star', notch: 0.35, tile: 0 },
   'nymphoides-indica': { green: pigment('sage', [0.40, 0.74, 0.40]), flower: mix(PALETTE.ivory, PALETTE.butter, 0.62), type: 'fringe', notch: 0.25, tile: 1 },
   'nymphoides-aquatica': { green: pigment('sage', [0.46, 0.71, 0.32]), flower: PALETTE.ivory, type: 'banana', notch: 0.29, tile: 2 },
@@ -175,14 +176,14 @@ async function atlases() {
       if (vein > 0.022 && vein < 0.036) k -= 0.065;
     } else {
       const ribs = Math.abs(Math.sin(a * (tile === 1 ? 8 : 7))) * Math.max(0.12, r);
-      if (ribs < 0.019) k += 0.065;
-      if (ribs > 0.023 && ribs < 0.043) k -= tile === 2 ? 0.14 : 0.065;
+      if (ribs < 0.022) k += 0.085;
+      if (ribs > 0.026 && ribs < 0.054) k -= tile === 2 ? 0.17 : 0.11;
       const veins = Math.abs(Math.sin(r * 30 + a * 7));
       if (tile !== 0 && veins < 0.11) k -= tile === 2 ? 0.055 : 0.035;
       if (tile === 2) k -= 0.025 * (0.5 + 0.5 * Math.sin(x * 39) * Math.cos(z * 31));
     }
     return PALETTE.white.map(c => Math.min(255, c * k));
-  }, { png: true });
+  }, { quality: 86 });
   const petalMap = await texture(128, (u, v) => {
     const rib = Math.pow(Math.abs(Math.cos((u - 0.5) * Math.PI * 6 + Math.sin(v * 4) * 0.3)), 12);
     const dot = Math.sin(u * 141) * Math.cos(v * 127) > 0.93 && v < 0.42;
@@ -207,7 +208,7 @@ function flower(c, look, rng, scale = 1) {
     const lily = type === 'lily';
     for (let i = 0; i < 3; i++) petal([c[0], c[1] - 0.045, c[2]], phase + i * TAU / 3, 0.046 * scale, 0.019 * scale, 0.06, 6);
     const count = lily ? 10 : 7;
-    for (let i = 0; i < count; i++) petal(c, phase + i * TAU / count, (lily ? 0.077 : 0.052) * scale, (lily ? 0.032 : 0.024) * scale, lily ? 0.20 : 0.23, 3);
+    for (let i = 0; i < count; i++) petal(c, phase + i * TAU / count, (lily ? 0.084 : 0.055) * scale, (lily ? 0.038 : 0.026) * scale, lily ? 0.20 : 0.23, 3);
     for (let i = 0; i < (lily ? 7 : 5); i++) petal([c[0], c[1] + 0.045, c[2]], phase + (i + 0.45) * TAU / (lily ? 7 : 5), (lily ? 0.048 : 0.031) * scale, 0.022 * scale, lily ? 0.25 : 0.22, 4);
     pebble(5, [c[0], c[1] + 0.15, c[2]], [0.021 * scale, 0.075, 0.021 * scale]);
   } else {
