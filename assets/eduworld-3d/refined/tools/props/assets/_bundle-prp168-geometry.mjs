@@ -125,6 +125,18 @@ export function finish(row) {
       p.normals.splice(i, 3, ...unit(p.normals.slice(i, i + 3).map((v, k) => v / scale[k])));
     }
     p.box = bounds(p.positions);
+    // Kit cylinder caps repeat the same centre once per segment. Weld only identical
+    // position/normal/UV tuples, retaining every hard edge and texture seam.
+    const vertices = new Map(), P = [], N = [], U = [], remap = [];
+    for (let i = 0; i < p.positions.length / 3; i++) {
+      const position = p.positions.slice(i * 3, i * 3 + 3), normal = p.normals.slice(i * 3, i * 3 + 3), uv = p.uvs.slice(i * 2, i * 2 + 2);
+      const key = [...position, ...normal, ...uv].map(n => n.toFixed(7)).join(',');
+      if (!vertices.has(key)) {
+        vertices.set(key, P.length / 3); P.push(...position); N.push(...normal); U.push(...uv);
+      }
+      remap.push(vertices.get(key));
+    }
+    p.positions = P; p.normals = N; p.uvs = U; p.indices = p.indices.map(i => remap[i]);
   }
   const points = parts.reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 10000) throw new Error(`prp168 point limit: ${points}`);

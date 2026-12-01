@@ -2,7 +2,7 @@
 import { transform, allParts } from '../../kit.mjs';
 import { originalModel } from './_bundle-prp168-source.mjs';
 import { M, materialsFor } from './_bundle-prp168-materials.mjs';
-import { soft, disk, rod, path, ellipsoid, plate, mesh, atlasDecal, atlasUV, finish } from './_bundle-prp168-geometry.mjs';
+import { soft, disk, rod, path, ellipsoid, plate, outline, mesh, atlasDecal, atlasUV, finish } from './_bundle-prp168-geometry.mjs';
 
 const TAU = Math.PI * 2;
 const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
@@ -85,7 +85,22 @@ function landingGear(original, variant) {
 function wingDetails(wing, isGlider) {
   const span = wing.size[0] / 2, top = wing.max[1] + 0.0014;
   const zBack = wing.max[2] - 0.036, zFlap = zBack - (isGlider ? 0.07 : 0.11);
+  const perimeter = outline(wing, 1);
+  const leadingAt = x => {
+    const hits = [];
+    for (let i = 0; i < perimeter.length; i++) {
+      const a = perimeter[i], b = perimeter[(i + 1) % perimeter.length];
+      if (x < Math.min(a[0], b[0]) || x > Math.max(a[0], b[0]) || Math.abs(a[0] - b[0]) < 0.00001) continue;
+      hits.push(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]));
+    }
+    return Math.min(...hits);
+  };
   for (const sign of [-1, 1]) {
+    // Fine pressed panel/rib lines terminate before the moving control surface.
+    for (const t of [0.19, 0.36, 0.53, 0.70, 0.86]) {
+      const x = sign * span * t;
+      rod(M.wingSeam, [x, top - 0.0003, leadingAt(x) + 0.025], [x, top - 0.0003, zFlap - 0.022], 0.0018, 4).decal = true;
+    }
     // Aileron seam, end returns and three hinge straps; the large surface stays original ivory.
     const x0 = span * 0.35, x1 = span * 0.88;
     rod(M.wingSeam, [sign * x0, top, zFlap], [sign * x1, top, zFlap - 0.006], 0.003, 5);
@@ -98,6 +113,7 @@ function wingDetails(wing, isGlider) {
     atlasDecal(M.print, 5, sign * Math.min(0.43, span * 0.23), top + 0.003, wing.center[2] + 0.015, 0.28, 0.076);
     disk(M.wingSeam, sign * span * 0.59, top, wing.center[2] - 0.035, 0.052, 0.003, 'y', 12);
     disk(M.wing, sign * span * 0.59, top + 0.002, wing.center[2] - 0.035, 0.045, 0.003, 'y', 12);
+    for (const dx of [-0.026, 0.026]) disk(M.steel, sign * span * 0.59 + dx, top + 0.005, wing.center[2] - 0.035, 0.0045, 0.003, 'y', 6);
     soft(M.wing, sign * (span - 0.057), top + 0.008, zBack - 0.035, 0.065, 0.02, 0.065, 0.007);
     soft(sign < 0 ? M.red : M.green, sign * (span - 0.057), top + 0.019, zBack - 0.035, 0.037, 0.013, 0.036, 0.006);
   }

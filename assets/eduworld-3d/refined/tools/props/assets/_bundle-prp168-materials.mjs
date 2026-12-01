@@ -2,6 +2,7 @@ import { PALETTE as P, paintTexture, metalTexture, fabricTexture, drawing } from
 
 export const M = { body: 0, wing: 1, steel: 2, tyre: 3, navy: 4, glass: 5, wingSeam: 6, bodySeam: 7, ink: 8, red: 9, green: 10, print: 11 };
 const whiteLinear = ((P.white[0] / 255 + 0.055) / 1.055) ** 2.4;
+const glassLinear = (((P.white[0] - 6) / 255 + 0.055) / 1.055) ** 2.4;
 const rgb = (c, factor = 1) => [...c.map(v => v * factor), 1];
 
 async function atlas() {
@@ -26,7 +27,7 @@ export async function materialsFor(original) {
     await paintTexture(P.white, { size: 128, seed: 1681, chips: 1 }),
     await metalTexture(P.white, { size: 64, seed: 1682 }),
     await fabricTexture(P.white, { size: 64, seed: 1683 }),
-    await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128"><defs><linearGradient id="g" x2="0.2" y2="1"><stop stop-color="rgb(${P.white})"/><stop offset="1" stop-color="rgb(${P.steel})"/></linearGradient></defs><rect width="256" height="128" fill="url(#g)"/><path d="M18 128L104 0H126L40 128Z M150 128L236 0H243L158 128Z" fill="rgb(${P.white})"/></svg>`, 256, 128),
+    await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128"><defs><linearGradient id="g" x2="0.2" y2="1"><stop stop-color="rgb(${[0, 0, 0].map(() => P.white[0])})"/><stop offset="1" stop-color="rgb(${[0, 0, 0].map(() => P.white[0] - 12)})"/></linearGradient></defs><rect width="256" height="128" fill="url(#g)"/><path d="M18 128L104 0H126L40 128Z M150 128L236 0H243L158 128Z" fill="rgb(${[0, 0, 0].map(() => P.white[0])})"/></svg>`, 256, 128),
     await atlas(),
   ];
   return {
@@ -36,7 +37,7 @@ export async function materialsFor(original) {
       { name: 'Own original blue-grey landing gear metal', color: rgb(c.steel, 1 / whiteLinear), texture: 1 },
       { name: 'Own original dark rubber tyres', color: rgb(c.tyre, 1 / whiteLinear), texture: 2 },
       { name: 'Own original navy propeller and hub spokes', color: rgb(c.navy, 1 / whiteLinear), texture: 0 },
-      { name: 'Own original opaque blue canopy with reflected streaks', color: rgb(c.glass, 1.04), texture: 3 },
+      { name: 'Own original opaque blue canopy with reflected streaks', color: rgb(c.glass, 1 / glassLinear), texture: 3 },
       { name: 'Fine ivory surface joints', color: rgb(c.wing, 0.73) },
       { name: 'Fine body panel joints', color: rgb(c.body, 0.71) },
       { name: 'Small dark gasket recesses', color: rgb(c.navy, 0.65) },
