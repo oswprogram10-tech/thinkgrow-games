@@ -52,9 +52,9 @@ function atlasSvg() {
   s += rect(128, 256, 128, 128, C.teal);
   for (let y = 0; y < 8; y++) for (let x = 0; x < 7; x++) s += `<path d="M${136 + x * 17} ${265 + y * 16}l5 4 -5 4 -5 -4z" fill="${C.navy}"/>`;
   s += rect(256, 256, 128, 128, C.navy, 4);
-  for (let y = 0; y < 5; y++) for (let x = 0; x < 4; x++) s += rect(261 + x * 30, 261 + y * 24, 27, 21, C.sky, 2);
-  s += rect(384, 256, 128, 128, C.teal);
-  for (let y = 0; y < 5; y++) s += `<path d="M388 ${270 + y * 23}q15 -5 30 0t30 0t30 0t30 0" fill="none" stroke="${C.mint}" stroke-width="2"/>`;
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 4; x++) s += rect(261 + x * 30, 261 + y * 24, 27, 21, C.teal, 2) + rect(264 + x * 30, 264 + y * 24, 21, 1, C.sky);
+  s += rect(384, 256, 128, 128, C.mint);
+  for (let y = 0; y < 5; y++) s += `<path d="M388 ${270 + y * 23}q15 -5 30 0t30 0t30 0t30 0" fill="none" stroke="${C.teal}" stroke-width="2"/>`;
   s += rect(0, 384, 256, 32, C.butter);
   for (let x = 0; x < 256; x += 32) s += `<path d="M${x} 384h14l-18 32h-14z" fill="${C.navy}"/>`;
   s += rect(0, 416, 128, 96, C.teal) + `<path d="M50 493v-37H29l35 -28 35 28H78v37z" fill="${C.ivory}"/>`;
@@ -82,7 +82,7 @@ export async function marineMaterials() {
     materials: [
       { name: 'Warm dock concrete', texture: 0 }, { name: 'Cream marine enamel', texture: 1 },
       { name: 'Deep teal enamel', texture: 2, color: [...P.sky.map(v => v / 255), 1] },
-      { name: 'Brushed fasteners', texture: 3 }, { name: 'Golden oak supply crates', texture: 4 },
+      { name: 'Brushed fasteners', texture: 3 }, { name: 'Golden oak supply crates', texture: 4, color: [...P.butter.map(v => v / 255), 1] },
       { name: 'Shared marine signs and surfaces', texture: 5 },
       { name: 'Dark teal fittings', texture: 2, color: [...P.navy.map(v => v / 255), 1] },
       { name: 'Rubber bumpers', color: linear(P.charcoal) },

@@ -58,7 +58,7 @@ async function atlasTexture() {
     cell('feet', `<ellipse cx="20" cy="29" rx="9" ry="18" fill="${teal}"/><ellipse cx="44" cy="36" rx="9" ry="18" fill="${teal}"/>`),
     cell('brush', Array.from({ length: 10 }, (_, i) => `<path d="M${4 + i * 6} 6V58" stroke="${clay}" stroke-width="2"/>`).join(''), cream),
     cell('serial', `<text x="32" y="20" text-anchor="middle" font-size="10" fill="${ink}">MARINE</text><path d="M7 28V51M12 28V51M18 28V51M23 28V51M26 28V51M34 28V51M40 28V51M46 28V51M51 28V51M57 28V51" stroke="${ink}" stroke-width="2"/>`),
-    cell('ruler', Array.from({ length: 21 }, (_, i) => `<path d="M4 ${4 + i * 6}H${i % 5 ? 21 : 39}" stroke="${ink}" stroke-width="2"/>${i % 5 ? '' : `<text x="45" y="${8 + i * 6}" font-size="10" fill="${ink}">${20 - i}</text>`}`).join('')),
+    cell('ruler', Array.from({ length: 11 }, (_, i) => `<path d="M4 ${5 + i * 11.5}H${i % 2 ? 27 : 40}" stroke="${ink}" stroke-width="${i % 2 ? 3 : 5}"/>${i % 2 ? '' : `<text x="45" y="${10 + i * 11.5}" font-size="12" font-weight="bold" fill="${ink}">${10 - i}</text>`}`).join('')),
     cell('solar', `<rect x="3" y="3" width="122" height="58" rx="3" fill="${ink}"/>${Array.from({ length: 7 }, (_, i) => `<path d="M${7 + i * 19} 7V57" stroke="${css(P.sky)}"/>`).join('')}<path d="M7 20H121M7 42H121" stroke="${css(P.sky)}"/>`),
     cell('waves', `<path d="M5 20Q20 4 35 20T65 20T95 20T125 20M5 43Q20 27 35 43T65 43T95 43T125 43" fill="none" stroke="${teal}" stroke-width="5"/>`),
     cell('hose', `<path d="M10 50V22Q10 9 24 9H39Q53 9 53 24V40Q53 53 39 53H28Q18 53 18 42V28Q18 20 27 20H36Q44 20 44 29V39" fill="none" stroke="${ink}" stroke-width="6"/>`, teal),
@@ -147,6 +147,14 @@ function gantry(cx, cz, rx, rz, H, title) {
     bolt(x, top - .06, z + .047, '+z', .038);
   }
   b(M.cream, cx, H - .06, cz, rx * 2 + .15, .12, rz * 2 + .15, .025, { seg: 2, res: .6 });
+  // Folded canopy edges, panel seams, and visible top fasteners.
+  for (const sx of [-1, 1]) {
+    decal(M.metal, cx + sx * rx * .56, H + .0003, cz, .007, rz * 2 + .06, 'up');
+    for (const sz of [-1, 1]) {
+      bolt(cx + sx * (rx - .015), H + .0004, cz + sz * (rz - .015), 'up', .045);
+      link(M.teal, [cx + sx * rx, top - .23, cz + sz * rz], [cx + sx * (rx - .18), top - .04, cz + sz * rz], .025);
+    }
+  }
   for (const sz of [-1, 1]) {
     link(M.cream, [cx - rx, .20, cz + sz * rz], [cx + rx, top - .14, cz + sz * rz], .024);
     b(M.teal, cx, top - .035, cz + sz * rz, rx * 2, .07, .065, .014);
@@ -187,6 +195,7 @@ function lift(row) {
   for (const x of [.68, 1.52]) b(M.teal, x, .84, -.3, .06, .32, .60, .017);
   for (const z of [-.57, -.03]) b(M.teal, 1.1, .84, z, .85, .32, .06, .017);
   for (const z of [-.60, 0]) b(M.cream, 1.1, 1.00, z, .92, .045, .055, .013);
+  for (const x of [.80, 1.10, 1.40]) b(M.navy, x, .71, -.30, .07, .025, .44, .008);
   for (const x of [.80, 1.40]) {
     link(M.metal, [x, 1.02, -.30], [x, 2.02, -.30], .014);
     c(M.navy, x, 2.00, -.30, .078, .09, 'z');
@@ -195,6 +204,18 @@ function lift(row) {
   c(M.teal, 1.1, 2.00, -.30, .09, .34, 'x');
   stamp('stripe', 1.1, .76, .002, .65, .065);
   stamp('number', 1.1, .90, .002, .095, .095);
+  for (const x of [.69, 1.51]) bolt(x, .85, .002, '+z', .042);
+  stamp('safety', -1.20, .32, .263, .90, .18);
+  // Gate spindle and its handwheel sit on the existing cross-member.
+  c(M.metal, -1.20, .652, -.45, .021, 1.52, 'x', { seg: 8 });
+  for (const x of [-1.90, -.50]) b(M.cream, x, .65, -.45, .07, .07, .08, .014);
+  ring(M.navy, -.106, .59, -.45, .10, .071, .025, 'x', 16);
+  link(M.metal, [-.106, .51, -.45], [-.106, .67, -.45], .012);
+  link(M.metal, [-.106, .59, -.53], [-.106, .59, -.37], .012);
+  for (const x of [-1.67, -.73]) {
+    c(M.metal, x, .152, .282, .033, .055, 'z', { seg: 8 });
+    bolt(x, .152, .311, '+z', .049);
+  }
   controls(1.86, .76, .39);
   path(M.rubber, [[1.86, .54, .34], [1.86, .35, .34], [1.73, .16, .20], [1.73, .16, -.35]], .018);
 }
@@ -236,6 +257,22 @@ function fire(row) {
   c(M.metal, -.96, .51, .808, .061, .08, 'z');
   for (const x of [-1.40, 1.40]) bolt(x, .302, .78, 'up', .06);
   stamp('caution', .9, .70, -.653, .19, .19, '-z');
+  // Folded case seams and a service latch remain readable from the back.
+  for (const z of [-.66, .66]) decal(M.metal, -.7, 1.5005, z, 1.04, .012, 'up');
+  for (const x of [-1.27, -.13]) bolt(x, 1.501, 0, 'up', .05);
+  handle(.90, .70, -.704, .19, -.09);
+  for (const y of [.50, .90]) b(M.metal, 1.32, y, -.66, .06, .11, .04, .010);
+  stamp('lock', .56, .69, -.653, .06, .08, '-z');
+  stamp('stripe', -.70, .40, .704, .70, .065);
+  // Small carrying handles and the manual training valve.
+  for (const x of [.66, 1.14]) {
+    for (const z of [-.10, .10]) link(M.metal, [x, 1.10, z], [x, 1.17, z], .014);
+    link(M.cream, [x, 1.17, -.10], [x, 1.17, .10], .022);
+  }
+  ring(M.clay, 1.15, .44, .724, .068, .047, .024, 'z', 12);
+  c(M.metal, 1.15, .44, .70, .018, .07, 'z', { seg: 8 });
+  for (const [dx, dy] of [[.052, 0], [-.052, 0], [0, .052], [0, -.052]]) link(M.clay, [1.15, .44, .729], [1.15 + dx, .44 + dy, .729], .008);
+  stamp('serial', -.7, .46, -.704, .18, .12, '-z');
 }
 
 function gangway(row) {
@@ -245,13 +282,15 @@ function gangway(row) {
   for (let i = 0; i < 8; i++) {
     const y = .275 + i * .10, z = .90 - i * .22;
     b(M.cream, 0, y, z, 1.10, .15, .26, .023);
-    stamp('grate', 0, y + .0755, z - .015, .94, .17, 'up');
+    stamp('grate', 0, y + .0755, z - .015, .86, .075, 'up');
+    b(M.teal, 0, y + .078, z + .059, .85, .006, .021, .002);
     decal(M.yellow, 0, y + .0758, z + .101, 1.01, .023, 'up');
     for (const sx of [-1, 1]) bolt(sx * .48, y + .076, z - .075, 'up', .029);
   }
   for (const sx of [-1, 1]) {
     link(M.teal, [sx * .45, .18, 1.00], [sx * .45, .87, -.70], .043);
     plate(sx * .45, .96, .08, .21, .21);
+    b(M.teal, sx * .45, .16, .96, .08, .12, .12, .014);
     link(M.teal, [sx * .60, 1.00, .90], [sx * .60, 1.80, -.90], .035, 12);
     link(M.teal, [sx * .60, .64, .90], [sx * .60, 1.44, -.90], .021);
     for (const z of [.78, -.05, -.80]) {
@@ -268,6 +307,12 @@ function gangway(row) {
   stamp('vents', -.503, .48, -.9, .32, .23, '-x');
   stamp('arrow', 0, .0815, 1.30, .23, .26, 'up');
   stamp('feet', -.92, .0815, .60, .22, .28, 'up');
+  for (const x of [-.34, .34]) {
+    b(M.metal, x, .86, -1.07, .12, .07, .08, .012);
+    bolt(x, .899, -1.07, 'up', .04);
+  }
+  stamp('stripe', 0, .205, 1.032, .80, .037);
+  stamp('number', .437, .975, -.507, .06, .06);
 }
 
 function skimmer(row) {
@@ -292,6 +337,22 @@ function skimmer(row) {
   controls(1.12, .94, .70, .28, .35);
   stamp('caution', -1.12, .84, .649, .12, .12);
   stamp('hose', -.89, 1.355, .677, .085, .085);
+  // End flange bolts, drain cock, and positive scraper adjustment knobs.
+  for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3;
+    bolt(sx * 1.044, .60 + Math.sin(a) * .31, Math.cos(a) * .31, sx > 0 ? '+x' : '-x', .046);
+  }
+  for (const x of [-.81, .81]) {
+    c(M.metal, x, .50, .46, .026, .12, 'y', { seg: 8 });
+    c(M.clay, x, .57, .46, .055, .028, 'y', { seg: 10 });
+  }
+  c(M.metal, -.67, .19, .49, .037, .09, 'z');
+  link(M.clay, [-.74, .19, .54], [-.60, .19, .54], .018);
+  b(M.navy, 0, .216, .33, 1.65, .012, .18, .005);
+  for (const x of [-.76, .76]) b(M.cream, x, .25, .33, .055, .075, .20, .013);
+  c(M.metal, 1.366, .60, 0, .16, .035, 'x', { seg: 16 });
+  stamp('vents', 1.362, .60, 0, .21, .21, '+x');
+  stamp('caution', -.78, .83, .456, .095, .095);
 }
 
 function robot(row) {
@@ -306,6 +367,11 @@ function robot(row) {
     const [x, y, z] = at(.59);
     const brush = stamp('brush', x, y, z + .041, .060, .13);
     transform(brush, { rotZ: -i * 30, about: [x, y, z + .041] });
+    const [tx, ty] = at(.626);
+    const tip = b(M.cream, tx, ty, .615, .085, .09, .09, .014);
+    transform(tip, { rotZ: -i * 30, about: [tx, ty, .615] });
+    const bristles = stamp('brush', tx, ty, .661, .066, .065);
+    transform(bristles, { rotZ: -i * 30, about: [tx, ty, .661] });
   }
   // A small carriage and paired suspension cables make the retained floating ring believable.
   b(M.metal, 0, 2.44, .40, .88, .075, .15, .020);
@@ -319,6 +385,16 @@ function robot(row) {
   c(M.mint, -.22, 1.24, .652, .038, .018, 'z');
   controls(1.11, .90, .85, .32, .45);
   stamp('stripe', 0, .0815, .95, .80, .13, 'up');
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    bolt(Math.sin(a) * .40, .90 + Math.cos(a) * .40, .578, '+z', .035);
+  }
+  // Replaceable mounting pads are evenly distributed on the rear ring.
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2, x = Math.sin(a) * .44, y = .90 + Math.cos(a) * .44;
+    c(M.rubber, x, y, .197, .064, .055, 'z');
+    c(M.cream, x, y, .164, .079, .023, 'z');
+  }
 }
 
 function wave(row) {
@@ -342,11 +418,23 @@ function wave(row) {
   stamp('lock', -.69, .43, .338, .06, .065);
   stamp('serial', -.60, .48, -.302, .27, .19, '-z');
   stamp('vents', -.852, .52, 0, .36, .32, '-x');
-  stamp('ruler', 0, 1.04, .077, .073, 1.18);
+  stamp('ruler', 0, 1.04, .077, .105, 1.10);
   path(M.navy, [[-.35, .23, -.08], [-.17, .23, -.08], [-.105, .31, -.08], [-.105, 2.08, -.08], [1.32, 2.08, -.08], [1.40, 1.86, -.08]], .016);
   for (const y of [.45, 1.10, 1.70]) b(M.teal, -.095, y, -.075, .065, .045, .06, .007);
   stamp('waves', 1.40, .0815, .44, .72, .36, 'up');
   stamp('caution', .24, .0815, .35, .20, .20, 'up');
+  // Ultrasonic transducer grille, arm clamp and drip loops at cable entries.
+  const sensorFace = stamp('grate', 1.40, 1.676, 0, .09, .09, 'up');
+  transform(sensorFace, { rotX: 180, about: [1.40, 1.676, 0] });
+  for (const x of [.20, 1.26]) {
+    b(M.metal, x, 2.20, 0, .065, .14, .14, .009);
+    bolt(x, 2.20, .072, '+z', .035);
+  }
+  path(M.navy, [[-.36, .26, -.08], [-.34, .16, -.08], [-.20, .16, -.08], [-.17, .26, -.08]], .016);
+  for (const sx of [-1, 1]) c(M.metal, -.60 + sx * .15, .115, 0, .045, .06, 'y', { seg: 8 });
+  b(M.navy, -.60, .923, 0, .37, .034, .43, .012);
+  stamp('solar', -.60, .941, 0, .34, .39, 'up');
+  for (const x of [-.802, -.398]) bolt(x, .901, .23, 'up', .035);
 }
 
 // Normalize sub-millimetre rail projections and decal offsets to the exact catalog box.
@@ -380,7 +468,7 @@ export default async function make(row) {
   fitCatalog(row);
   return {
     materials: [
-      { name: 'Marine teal powder coat', texture: 0 },
+      { name: 'Marine teal powder coat', texture: 0, color: rgba(P.teal) },
       { name: 'Warm cream enamel', texture: 1 },
       { name: 'Sand concrete deck', texture: 2 },
       { name: 'Brushed steel fittings', texture: 3 },
