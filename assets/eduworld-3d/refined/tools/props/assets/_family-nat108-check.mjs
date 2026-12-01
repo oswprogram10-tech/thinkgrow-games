@@ -24,7 +24,7 @@ if (mode === 'build') {
   const selected = [rows[0], rows[1], rows[3], rows[4], rows[7], rows[9]];
   const args = ['ev.cjs', `${run}/cmp.png`];
   for (const row of selected) {
-    const label = row.name.replace(' · ', ' '), dist = (row.h * 2.50).toFixed(2), ly = (row.h * 0.48).toFixed(2);
+    const label = row.name.replace(' · ', ' '), dist = (row.h * 2.25).toFixed(2), ly = (row.h * 0.48).toFixed(2);
     args.push(`${label} 원본@${dist}@${ly}=orig-bld/${row.short}.glb`);
     args.push(`${label} 개선@${dist}@${ly}=${refined}/${basename(row.path)}`);
   }

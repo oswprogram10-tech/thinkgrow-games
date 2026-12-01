@@ -12,11 +12,11 @@ const sub = (a, b) => a.map((v, i) => v - b[i]);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (v) => times(v, 1 / (Math.hypot(...v) || 1));
 const LOOKS = {
-  nordmanniana: { tiers: 8, branches: 6, cool: 0.10, tint: [0.37, 0.70, 0.39], taper: 0.88, width: 0.30, thick: 0.105, lift: 0.055, forks: 0.55, seed: 2639, cones: 3 },
-  fraseri:      { tiers: 9, branches: 5, cool: 0.27, tint: [0.36, 0.76, 0.48], taper: 0.94, width: 0.24, thick: 0.115, lift: 0.13,  forks: 0.67, seed: 7283, cones: 4 },
-  balsamea:     { tiers: 10, branches: 5, cool: 0.04, tint: [0.44, 0.73, 0.32], taper: 1.10, width: 0.22, thick: 0.085, lift: 0.09, forks: 0.62, seed: 1201, cones: 4 },
-  concolor:     { tiers: 8, branches: 6, cool: 0.42, tint: [0.49, 0.83, 0.72], taper: 0.83, width: 0.31, thick: 0.11,  lift: 0.16, forks: 0.73, seed: 9839, cones: 3 },
-  procera:      { tiers: 9, branches: 5, cool: 0.56, tint: [0.41, 0.77, 0.68], taper: 0.95, width: 0.29, thick: 0.13,  lift: 0.15, forks: 0.74, seed: 5479, cones: 6 },
+  nordmanniana: { tiers: 8, branches: 6, cool: 0.10, tint: [0.37, 0.70, 0.39], taper: 0.88, width: 0.30, thick: 0.100, lift: 0.035, forks: 0.55, seed: 2639, cones: 3 },
+  fraseri:      { tiers: 9, branches: 5, cool: 0.27, tint: [0.36, 0.76, 0.48], taper: 0.94, width: 0.25, thick: 0.120, lift: 0.17,  forks: 0.67, seed: 7283, cones: 4 },
+  balsamea:     { tiers: 10, branches: 5, cool: 0.04, tint: [0.44, 0.73, 0.32], taper: 1.03, width: 0.22, thick: 0.090, lift: 0.10, forks: 0.62, seed: 1201, cones: 4 },
+  concolor:     { tiers: 8, branches: 6, cool: 0.42, tint: [0.51, 0.85, 0.77], taper: 0.83, width: 0.26, thick: 0.115, lift: 0.25, forks: 0.82, seed: 9839, cones: 3 },
+  procera:      { tiers: 9, branches: 5, cool: 0.56, tint: [0.41, 0.77, 0.72], taper: 0.91, width: 0.29, thick: 0.125, lift: 0.13, forks: 0.74, seed: 5479, cones: 6 },
 };
 
 function random(seed) {
@@ -131,6 +131,27 @@ function cone(material, center, radius, height, phase) {
   return mesh(material, P, U, I);
 }
 
+function needleTuft(material, center, length, phase, species) {
+  const P = [], U = [], I = [];
+  // Seven rounded diamond-section needles make the leader read as a conifer.
+  for (let j = 0; j < 7; j++) {
+    const a = phase + j / 7 * TAU, lift = species === 'concolor' ? 1.0 : 0.76;
+    const direction = unit([Math.sin(a), lift + (j % 2) * 0.30, Math.cos(a)]);
+    const side = unit(cross(direction, [0, 1, 0])), other = unit(cross(direction, side));
+    const tip = add(center, times(direction, length * (0.83 + (j % 3) * 0.10)));
+    const middle = add(center, times(direction, length * 0.43)), r = length * 0.075;
+    const base = P.length / 3;
+    P.push(...center, ...add(middle, times(side, r)), ...add(middle, times(other, r * 0.60)),
+      ...add(middle, times(side, -r)), ...add(middle, times(other, -r * 0.60)), ...tip);
+    U.push(0.5, 0, 0, 0.4, 0.5, 0.4, 1, 0.4, 0.5, 0.4, 0.5, 1);
+    for (let k = 0; k < 4; k++) {
+      const a = base + 1 + k, b = base + 1 + (k + 1) % 4;
+      I.push(base, b, a, base + 5, a, b);
+    }
+  }
+  return mesh(material, P, U, I);
+}
+
 let sharedTextures;
 async function textures() {
   if (!sharedTextures) sharedTextures = Promise.all([
@@ -206,12 +227,14 @@ export default async function make(row) {
   const twist = rand() * TAU, tiers = look.tiers;
   for (let tier = 0; tier < tiers; tier++) {
     const t = tier / (tiers - 1), y = tall * (0.15 + t * 0.70);
-    const envelope = Math.pow(1 - t * 0.87, look.taper) * (1 + Math.sin(t * Math.PI) * 0.16) * (grown ? 1.07 : 1);
+    const storey = species === 'procera' && tier % 2 === 1 ? 0.87 : 1;
+    const middleFill = species === 'balsamea' ? 0.25 : 0.16;
+    const envelope = Math.pow(1 - t * 0.87, look.taper) * (1 + Math.sin(t * Math.PI) * middleFill) * storey * (grown ? 1.07 : 1);
     const count = Math.max(3, look.branches - Math.floor(t * 2.1)) + (grown && tier < 3 ? 1 : 0);
     const rotation = twist + tier * (species === 'balsamea' ? 1.39 : species === 'concolor' ? 0.81 : 1.07);
     for (let j = 0; j < count; j++) {
       const angle = rotation + j / count * TAU + (rand() - 0.5) * 0.27;
-      const radius = envelope * (0.88 + rand() * 0.18) * (grown ? 1 + 0.055 * Math.sin(angle * 2.1 + 1) : 1);
+      const radius = envelope * (0.87 + rand() * 0.20) * (grown ? 1 + 0.085 * Math.sin(angle * 2.1 + 1) : 1);
       const center = trunkAt(y + (rand() - 0.5) * tall * 0.018);
       const forward = [Math.sin(angle), 0, Math.cos(angle)];
       const joint = add(center, times(forward, radius * 0.49));
@@ -233,23 +256,23 @@ export default async function make(row) {
         const origin = add(center, times(forward, radius * 0.33));
         spray(FRESH, origin, angle + 0.76, radius * 0.48, radius * look.width * 0.63, thick * 0.62, radius * 0.20, j, true);
       }
-      if (tier > 2 && tier < tiers - 2) coneSites.push({ tip: add(center, times(forward, radius * 0.66)), y: tip[1] + thick * 0.86, angle });
+      if (tier > 2 && tier < tiers - 2) coneSites.push({ tip: add(center, times(forward, radius * 0.66)), y: center[1] + radius * look.lift * 0.54 + thick * 1.12, angle });
     }
   }
 
   // A living, feathered leader, rather than a bare stick above the crown.
   for (let k = 0; k < 3; k++) {
-    const y = tall * (0.86 + k * 0.044), radius = 0.15 - k * 0.038;
-    for (let j = 0; j < 3; j++) {
-      const angle = twist + j / 3 * TAU + k * 0.8;
-      spray(k === 2 ? FRESH : FOLIAGE, trunkAt(y), angle, radius, radius * 0.23, radius * 0.28, radius * 0.95, j, true);
-    }
+    const y = tall * (0.877 + k * 0.045), length = 0.19 - k * 0.037;
+    needleTuft(k === 2 ? FRESH : FOLIAGE, trunkAt(y), length, twist + k * 0.74, species);
   }
   cone(BUD, trunkAt(tall * 0.972), 0.017, tall * 0.028, 0);
   for (let i = 0; i < look.cones; i++) {
     const site = coneSites[Math.floor((i + 0.35) / look.cones * coneSites.length)];
     if (!site) continue;
     const c = [...site.tip]; c[1] = site.y;
+    if (species === 'procera' && i === look.cones - 1) {
+      const top = trunkAt(tall * 0.866); c[0] = top[0] + 0.072; c[1] = top[1]; c[2] = top[2] - 0.025;
+    }
     const h = species === 'procera' ? 0.24 : species === 'balsamea' ? 0.18 : 0.17;
     stem(BARK, [[c[0], c[1] - 0.08, c[2]], c], [0.008, 0.006], 4);
     cone(CONE, c, h * (species === 'balsamea' ? 0.23 : 0.28), h, i);
