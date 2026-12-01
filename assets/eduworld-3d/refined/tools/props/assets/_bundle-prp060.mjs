@@ -113,7 +113,7 @@ function cabinet(row) {
       screw(hx, hy + dy, D / 2 - .0018, '+z', .005);
     }
     cyl(M.metal, hx, hy, hz, .008, .104, 'y', 10);
-    label(1 + ((i + variant) % 3), x - doorW * .13, H - .108, D / 2 + .018, Math.min(.12, doorW * .48), .034);
+    label(1 + ((i + variant) % 3), x - doorW * .13, H - .108, fz + .0175, Math.min(.12, doorW * .48), .034);
     // Paired hinges with little pin heads at each door's outer edge.
     const hingeX = x + doorW * .43;
     for (const sy of [-1, 1]) {

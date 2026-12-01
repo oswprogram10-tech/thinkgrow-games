@@ -20,7 +20,7 @@ async function labelAtlas() {
 }
 
 function box(mat, x, y, z, w, h, d, r = 0.008, res = 0.9) {
-  return roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res, uv: 0.48 });
+  return roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: Math.max(res, 0.9), uv: 0.48 });
 }
 
 function bar(mat, a, b, radius = 0.007) {

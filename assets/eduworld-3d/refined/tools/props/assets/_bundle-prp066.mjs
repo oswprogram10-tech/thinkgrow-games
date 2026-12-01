@@ -29,7 +29,9 @@ async function makeRiser(row) {
   const W = row.w, D = row.d, H = row.h;
   const steps = riserSteps(row), tread = D / steps, rise = 0.18, upperRise = 0.152, cap = 0.028;
   const STRUCTURE = 0, SURFACE = 1, METAL = 2, LABEL = 3, RUBBER = 4, DARK = 5;
-  const woodOpts = { uv: 1.15, res: 0.16, seg: 2 };
+  // Large stage blocks only need a single bevel row; keeping the broad faces
+  // coarse leaves room for the many small hardware details within the point cap.
+  const woodOpts = { uv: 1.15, res: 0.32, seg: 1 };
   const small = { uv: 0.28, res: 0.08, seg: 1 };
 
   // The original is a nested stack: a low full-depth plinth, then rear supports,

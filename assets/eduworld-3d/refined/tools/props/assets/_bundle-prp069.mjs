@@ -79,7 +79,7 @@ function book(x, bottom, z, w, h, d, color, sign = 1, lean = 0) {
   const made = [], y = bottom + h / 2;
   // Rounded binding with a recessed page block: the cover overhang remains visible.
   made.push(soft(FIRST + color, x, y, z, w, h, d, 0.003));
-  made.push(box(PAPER, x, y, z - sign * 0.004, w - 0.007, h - 0.01, d - 0.013, { uv: 0.18 }));
+  made.push(decal(PAPER, x, bottom + h + 0.00025, z - sign * 0.003, w - 0.008, d - 0.014, 'up'));
   // Expose the paper at the fore edge, opposite the colored spine.
   made.push(decal(PAPER, x, y, z - sign * (d / 2 + 0.0003), w - 0.008, h - 0.01, sign > 0 ? '-z' : '+z'));
   made.push(spine(color, x, y, z + sign * (d / 2 + 0.0004), w - 0.001, h - 0.004, sign));
@@ -170,7 +170,7 @@ export default async function make(row) {
     ...colors.map(k => ({ name: `Accessory ${k}`, texture: 5, color: [...linear(PALETTE[k]).map(v => v / linear(PALETTE.white)[0]), 1] })),
   ];
   const textures = [
-    await woodTexture({ base: toSRGB(source.wood), grain: WOODS.oak.grain }, { size: 128, seed: 69, marks: true }),
+    await woodTexture({ base: toSRGB(source.wood), grain: WOODS.oak.grain * 0.45 }, { size: 256, seed: 69, marks: true }),
     await paintTexture(toSRGB(source.ivory), { size: 128, seed: 69, chips: 0.998, under: toSRGB(source.ivory) }),
     await atlasTexture(),
     await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="${rgb(PALETTE.ivory)}"/><path d="${Array.from({ length: 24 }, (_, i) => `M0 ${i * 5 + 2}H128`).join(' ')}" stroke="${rgb(PALETTE.sand)}" stroke-width=".6"/></svg>`, 128, 128),
@@ -181,7 +181,9 @@ export default async function make(row) {
   // Full-size ivory top and base establish the exact catalog footprint.
   for (let i = 0; i <= tiers; i++) {
     const y = base + t / 2 + i * step;
-    soft(IVORY, 0, y, 0, W, t, D, 0.006);
+    // The top retains the full depth. Shelf fronts sit 2 mm behind their labels,
+    // keeping the labels visible while every vertex stays inside the footprint.
+    soft(IVORY, 0, y, 0, W, t, i === tiers ? D : D - 0.004, 0.006);
   }
   for (const sx of [-1, 1]) {
     soft(WOOD, sx * (W / 2 - t / 2), base + bodyH / 2, 0, t, bodyH, bodyD, 0.007);
