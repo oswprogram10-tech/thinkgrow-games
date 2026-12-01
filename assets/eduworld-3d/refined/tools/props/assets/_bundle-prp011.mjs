@@ -1,5 +1,5 @@
 // Preserve the catalog's cutaway rooms and the original furniture coordinates; front is +z.
-import { roundedBox, box, cylinder, decal, transform, allParts } from '../../kit.mjs';
+import { roundedBox, box, decal, transform, allParts } from '../../kit.mjs';
 import { M, CELL, surfaces } from './_bundle-prp011-textures.mjs';
 
 const soft = (mat, x, y, z, w, h, d, r = .018, detail = false) =>
@@ -46,6 +46,16 @@ function screw(x, y, z, facing = '+z') {
   const p = round(M.steel, x, y, z, .011, .006, 'z', 6);
   if (facing === '+x') transform(p, { rotY: 90, about: [x, y, z] });
   bar(M.navy, x, y, z + .0032, .011, .002, .001);
+}
+
+function cable(points) {
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i], v = b.map((value, k) => value - a[k]);
+    const length = Math.hypot(...v), mid = a.map((value, k) => (value + b[k]) / 2);
+    const p = round(M.navy, ...mid, .005, length + .003, 'y', 6);
+    transform(p, { rotX: Math.asin(v[2] / length) * 180 / Math.PI,
+      rotZ: Math.atan2(-v[0], v[1]) * 180 / Math.PI, about: mid });
+  }
 }
 
 function sign(cell, x, y, z, w = .62, h = .31) {
@@ -143,7 +153,7 @@ function desk(x, z, width = .9, { hearing = false } = {}) {
 
 function chair(x, z, { cloth = M.mintLinen, number = 0, arms = true } = {}) {
   soft(M.teal, x, .51, z, .6, .12, .6, .035);
-  soft(M.cream, x, .91, z - .26, .6, .7, .1, .034);
+  soft(M.ivory, x, .91, z - .26, .6, .7, .1, .034);
   soft(cloth, x, .588, z + .015, .55, .07, .53, .031);
   soft(cloth, x, .94, z - .197, .49, .45, .035, .017);
   for (const dx of [-.24, .24]) {
@@ -218,7 +228,7 @@ function recovery() {
   desk(.828, -.54);
   // Small wall shelf in the original unused rear-left corner.
   soft(M.wood, -1.28, 1.1, -1.27, .54, .045, .24, .015);
-  for (let i = 0; i < 3; i++) book(-1.42 + i * .095, 1.23 + i * .015, -1.27, [M.peach, M.mint, M.butter][i], .07, .21 + i * .03);
+  for (let i = 0; i < 3; i++) book(-1.42 + i * .095, 1.2275 + i * .015, -1.27, [M.peach, M.mint, M.butter][i], .07, .21 + i * .03);
   print(CELL.breathe, -1.45, 1.34, -1.389, .3, .34);
   soft(M.ivory, -1.32, .44, -.08, .28, .65, .34, .025);
   soft(M.wood, -1.32, .78, -.08, .3, .035, .36, .012);
@@ -344,8 +354,8 @@ function hearing() {
     print(CELL.acoustic, x + dx, 1.03, -.166, .39, 1.24);
   }
   for (const z of [.07, .55]) print(CELL.acoustic, -.785, 1.05, z, .43, 1.25, '+x');
-  soft(M.teal, x, 1.808, .887, 1.63, .13, .035, .014);
-  print(CELL.hearing, x, 1.81, .907, .59, .11);
+  soft(M.teal, x, 1.79, .887, 1.63, .17, .035, .014);
+  print(CELL.hearing, x + .06, 1.79, .907, .7, .15, '+z', [.1, .27, .9, .57]);
   soft(M.rubber, x, .117, .29, 1.47, .034, 1.08, .016);
   soft(M.steel, x, .136, .829, 1.43, .018, .065, .008);
   chair(x, .2, { cloth: M.skyLinen, arms: false });
@@ -356,15 +366,24 @@ function hearing() {
     soft(M.navy, x + dx, 1.29, -.095, .067, .16, .07, .024);
     soft(M.peachLinen, x + dx * .83, 1.29, -.07, .028, .12, .055, .012);
   }
-  for (let i = 0; i < 4; i++) bar(M.navy, x + .22 + i * .027, 1.21 - i * .06, -.12, .015, .075, .015);
+  cable([[x + .19, 1.22, -.095], [x + .23, 1.15, -.11], [x + .26, 1.08, -.13],
+    [x + .28, .99, -.15], [x + .28, .91, -.161]]);
+  round(M.steel, x + .28, .91, -.166, .018, .018, 'z');
+  soft(M.teal, .52, .68, -.167, .16, .04, .1, .012);
   soft(M.ivory, .52, .74, -.14, .13, .08, .075, .014);
   round(M.teal, .52, .786, -.14, .033, .016);
   for (const y of [.4, 1.48]) {
     soft(M.steel, -.776, y, .735, .021, .1, .08, .007);
     round(M.steel, -.76, y, .772, .013, .12, 'y', 8);
   }
+  bar(M.rubber, -.779, .95, .893, .014, 1.63, .014);
+  for (const y of [.96, 1.15]) round(M.steel, -.762, y, .72, .012, .045, 'x');
+  soft(M.steel, -.734, 1.055, .72, .025, .215, .025, .01);
+  // Opaque observation pane with a diagonal reflection, framed in the existing left panel.
+  soft(M.ivory, -.773, 1.32, .29, .028, .4, .45, .013);
+  print(CELL.glass, -.757, 1.32, .29, .39, .34, '+x');
   print(CELL.vent, x, 1.707, -.298, .46, .12, '-z');
-  print(CELL.vent, x, 1.85, .902, .32, .065);
+  print(CELL.vent, x - .61, 1.79, .907, .17, .065);
 }
 
 export default async function make(row) {

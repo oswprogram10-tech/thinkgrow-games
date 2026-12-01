@@ -77,7 +77,7 @@ async function atlas() {
 
 export async function surfaces() {
   const materials = [
-    { name: 'Warm clean wall paint', texture: 0, color: factor(P.cream) },
+    { name: 'Warm butter wall paint', texture: 0, color: factor(P.butter) },
     { name: 'Ivory enamel', texture: 0 },
     { name: 'Clear teal powder coat', texture: 1, color: factor(P.sky) },
     { name: 'Mint trim', texture: 0, color: factor(P.mint) },
