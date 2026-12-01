@@ -1,5 +1,5 @@
 // Five summer-green maples, with species-seeded crowns and three catalog habits.
-// All leaves have opaque, curved geometry; no cards, alpha, or ground geometry.
+// Opaque curved leaves grow from short petioles tucked into each rounded crown.
 import { allParts, texture, noise } from '../../kit.mjs';
 import { PALETTE, WOODS, drawing } from '../../style.mjs';
 
@@ -19,8 +19,8 @@ const SPECIES = [
   { key: 'acer-palmatum', gain: [.61, .94, .48], lobes: 7, depth: .29, ring: 9, upper: 5, crown: .66, vertical: .85, twist: .28, bark: .12 },
   { key: 'acer-pseudosieboldianum', gain: [.65, .90, .32], lobes: 9, depth: .53, ring: 10, upper: 6, crown: .69, vertical: .96, twist: .62, bark: .06 },
   { key: 'acer-pictum-subsp-mono', gain: [.43, .78, .38], lobes: 5, depth: .49, ring: 8, upper: 6, crown: .68, vertical: 1.15, twist: .08, bark: -.10 },
-  { key: 'acer-triflorum', gain: [.78, .99, .32], lobes: 0, depth: .80, ring: 8, upper: 5, crown: .69, vertical: 1.03, twist: .86, bark: .32 },
-  { key: 'acer-tataricum-subsp-ginnala', gain: [.42, .91, .57], lobes: 3, depth: .58, ring: 10, upper: 5, crown: .65, vertical: .77, twist: .47, bark: .02 },
+  { key: 'acer-triflorum', gain: [.68, .94, .34], lobes: 0, depth: .80, ring: 8, upper: 5, crown: .69, vertical: 1.03, twist: .86, bark: .32 },
+  { key: 'acer-tataricum-subsp-ginnala', gain: [.49, .89, .42], lobes: 3, depth: .58, ring: 10, upper: 5, crown: .65, vertical: .83, twist: .47, bark: .02 },
 ];
 
 function add(material, positions, uvs, indices, normals) {
@@ -44,14 +44,16 @@ function updateBounds(part) {
   }
   part.box = { min, max };
 }
-function clump(material, center, radii, phase, sides = 10, rings = 6) {
+function clump(material, center, radii, phase, sides = 10, rings = 6, atlas = null) {
   const p = [], n = [], uv = [], ix = [];
   for (let j = 0; j <= rings; j++) for (let i = 0; i <= sides; i++) {
     const a = i / sides * TAU, b = j / rings * Math.PI;
-    const ripple = 1 + .055 * Math.sin(a * 3 + phase) * Math.sin(b) ** 2;
+    const ripple = 1 + (.073 * Math.sin(a * 3 + phase) + .023 * Math.cos(a * 5 - phase)) * Math.sin(b) ** 2;
     const v = [Math.sin(b) * Math.cos(a) * ripple, Math.cos(b), Math.sin(b) * Math.sin(a) * ripple];
     p.push(...v.map((x, k) => center[k] + x * radii[k]));
-    n.push(...unit(v.map((x, k) => x / radii[k]))); uv.push(i / sides * 1.7 + phase, j / rings * 1.2);
+    n.push(...unit(v.map((x, k) => x / radii[k])));
+    if (atlas === null) uv.push(i / sides * 1.7 + phase, j / rings * 1.2);
+    else uv.push((atlas % 3 + .035 + .93 * i / sides) / 3, (Math.floor(atlas / 3) + .035 + .93 * j / rings) / 2);
     if (i < sides && j < rings) { const q = j * (sides + 1) + i; ix.push(q, q + 1, q + sides + 1, q + 1, q + sides + 2, q + sides + 1); }
   }
   return add(material, p, uv, ix, n);
@@ -81,16 +83,18 @@ function leafOutline(species) {
   });
   const outline = [[-.12, -.30]], count = species.lobes;
   for (let i = 0; i < count; i++) {
-    const a = (-1.68 + i / (count - 1) * 3.36), centrality = 1 - Math.abs(i - (count - 1) / 2) / ((count - 1) / 2);
-    const length = count === 3 ? .60 + centrality * .65 : .61 + centrality * .51;
+    const arc = count === 3 ? 2.50 : 3.36, a = -arc / 2 + i / (count - 1) * arc;
+    const centrality = 1 - Math.abs(i - (count - 1) / 2) / ((count - 1) / 2);
+    const length = count === 3 ? .78 + centrality * .47 : .61 + centrality * .51;
     for (const [offset, scale] of [[-.055, .93], [0, 1], [.055, .93]]) outline.push([Math.sin(a + offset) * length * (count === 3 ? .86 : 1), Math.cos(a + offset) * length]);
-    if (i < count - 1) { const m = a + 3.36 / (count - 1) / 2; outline.push([Math.sin(m) * species.depth, Math.cos(m) * species.depth]); }
+    if (i < count - 1) { const m = a + arc / (count - 1) / 2, depth = count === 3 ? .34 : species.depth; outline.push([Math.sin(m) * depth, Math.cos(m) * depth]); }
   }
   outline.push([.12, -.30]); return outline;
 }
-function leaf(material, center, size, normal, spin, species, narrow = false) {
+function leaf(material, anchor, size, normal, spin, species, narrow = false) {
   const n = unit(normal), axis = unit(cross(n, Math.abs(n[1]) > .95 ? [1, 0, 0] : [0, 1, 0]));
   const vertical = cross(n, axis), u = plus(axis.map(x => x * Math.cos(spin)), vertical, Math.sin(spin)), v = cross(n, u);
+  const center = plus(plus(anchor, v, .34 * size), n, .018 * size);
   const outline = leafOutline(species), coords = [[0, .10], ...outline], p = [], uv = [], ns = [], ix = [];
   for (let side = 0; side < 2; side++) for (let i = 0; i < coords.length; i++) {
     const [x, y] = coords[i], curl = i ? .034 * (x * x + y * y) : .10;
@@ -102,19 +106,33 @@ function leaf(material, center, size, normal, spin, species, narrow = false) {
   }
   const count = coords.length;
   for (let i = 1; i < count; i++) { const j = i === count - 1 ? 1 : i + 1; ix.push(0, j, i, count, count + i, count + j); }
-  return add(material, p, uv, ix, ns);
+  const blade = add(material, p, uv, ix, ns);
+  // The petiole begins within the canopy and meets the blade's actual base.
+  bough(0, [plus(plus(anchor, v, -.16 * size), n, -.065 * size), plus(center, v, -.29 * size)], [size * .023, size * .014], 4);
+  return blade;
 }
 
 let sharedTextures;
 async function textures() {
   if (!sharedTextures) sharedTextures = (async () => {
     const css = c => `rgb(${c.map(Math.round).join(',')})`;
-    const base = PALETTE.sage, light = blend(base, PALETTE.butter, .20), shade = base.map(v => v * .88);
+    const base = PALETTE.sage, light = blend(base, PALETTE.butter, .18), shade = base.map(v => v * .93);
     const rng = random('nat077-shared-opaque-foliage');
     let marks = '';
-    for (let i = 0; i < 95; i++) {
-      const x = rng() * 256, y = rng() * 256, a = rng() * 180, s = 5 + rng() * 7;
-      marks += `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 ${-s} Q${s * .8} ${-s * .1} 0 ${s} Q${-s * .8} 0 0 ${-s}" fill="${css(i % 3 ? light : shade)}"/><path d="M0 ${-s * .6}V${s * .65}" stroke="${css(shade)}" stroke-width=".8" opacity=".45"/></g>`;
+    // Five tiles in one shared atlas: 7-, 9-, 5-lobed, trifoliate, 3-lobed.
+    // These are opaque painted leaf motifs, never alpha-cutout foliage cards.
+    for (let tile = 0; tile < SPECIES.length; tile++) {
+      const species = SPECIES[tile], x0 = tile % 3 * 256 / 3, y0 = Math.floor(tile / 3) * 128;
+      const outline = leafOutline(species), shape = outline.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${-y}`).join(' ') + 'Z';
+      marks += `<defs><clipPath id="tile${tile}"><rect x="${x0}" y="${y0}" width="${256 / 3}" height="128"/></clipPath></defs><g clip-path="url(#tile${tile})">`;
+      for (let i = 0; i < 24; i++) {
+        const x = x0 + (i % 4 + .20 + rng() * .55) * 256 / 12, y = y0 + (Math.floor(i / 4) + .35 + rng() * .3) * 128 / 6;
+        const a = rng() * 220 - 110, s = 4.6 + rng() * 2.5, color = css(i % 4 ? light : shade);
+        let motif = `<path d="${shape}" fill="${color}"/><path d="M0 .25V-1" fill="none" stroke="${css(base)}" stroke-width=".11" stroke-linecap="round"/>`;
+        if (!species.lobes) motif = `<g transform="translate(0 -.35)">${motif}</g><g transform="translate(-.43 .20) rotate(-35) scale(.78)">${motif}</g><g transform="translate(.43 .20) rotate(35) scale(.78)">${motif}</g>`;
+        marks += `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${motif}</g>`;
+      }
+      marks += '</g>';
     }
     const foliage = await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="${css(base)}"/>${marks}</svg>`, 256, 256);
     let veins = '';
@@ -169,7 +187,7 @@ export default async function make(row) {
     const a = i / 6 * TAU + .18, r = .062 + rng() * .024;
     bough(0, [P(Math.cos(a) * .009, .075, Math.sin(a) * .009), P(Math.cos(a) * r * .60, .025, Math.sin(a) * r * .60), P(Math.cos(a) * r, .008, Math.sin(a) * r)], [girth * .54, girth * .27, girth * .075], 5);
   }
-  if (split) bough(0, [trunk[1], P(.108, .43, .055), P(.19, .64, .035)], [girth * .78, girth * .51, girth * .20], 8);
+  if (split) bough(0, [trunk[1], P(.123, .40, .055), P(.215, .65, .035)], [girth * .86, girth * .55, girth * .20], 8);
   if (species.lobes === 3 && !split) bough(0, [trunk[1], P(-.05, .40, .045), P(-.14, .60, .07)], [girth * .62, girth * .37, girth * .14], 7);
 
   const clusters = [], ring = species.ring + (wide ? 2 : 0), upper = species.upper + (wide ? 1 : 0);
@@ -187,9 +205,10 @@ export default async function make(row) {
   }
   clusters.push({ c: P(split ? .065 : -.018, .853, .005), r: P(.175, .142 * species.vertical, .17), a: .3, outer: false });
   if (species.lobes === 5) clusters.push({ c: P(.01, .88, -.06), r: P(.157, .159, .154), a: 2, outer: false });
+  if (species.lobes === 3) clusters.push({ c: P(split ? .045 : -.02, .724, .025), r: P(.218, .150, .214), a: 1.5, outer: false });
 
   for (let i = 0; i < ring; i++) {
-    const cluster = clusters[i], fork = split && Math.cos(cluster.a) > .1 ? P(.095, .39, .045) : mixPoint(trunk[1], trunk[2], .72);
+    const cluster = clusters[i], fork = split && Math.cos(cluster.a) > .1 ? P(.123, .40, .055) : mixPoint(trunk[1], trunk[2], .72);
     const joint = mixPoint(fork, cluster.c, .53); joint[1] -= H * .035;
     bough(0, [fork, joint, plus(cluster.c, [0, -H * .025, 0])], [girth * .51, girth * .29, girth * .09], 6);
     if (i % 2 === 0) {
@@ -204,17 +223,21 @@ export default async function make(row) {
   }
   for (let i = 0; i < clusters.length; i++) {
     const cluster = clusters[i], phase = rng() * TAU;
-    clump(i % 6 === 0 ? 3 : i % 5 === 0 ? 2 : 1, cluster.c, cluster.r, phase);
-    // Two leaf sprays sit on each crown's exposed shell, attached at their bases.
-    for (let j = 0; j < 2; j++) {
-      const azimuth = cluster.a + (j ? .72 : -.35), elevation = j ? .84 : .27;
-      const n = unit([Math.cos(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.sin(azimuth) * Math.cos(elevation)]);
-      const surface = plus(cluster.c, n.map((v, k) => v * cluster.r[k]), 1.045);
-      const size = Math.min(W, D) * (species.lobes ? .055 : .045) * (.88 + rng() * .24), spin = phase + j * 1.8;
+    clump(i % 6 === 0 ? 3 : i % 5 === 0 ? 2 : 1, cluster.c, cluster.r, phase, 10, 6, SPECIES.indexOf(species));
+    // Small identifiable sprays overlap the shell and soften its silhouette.
+    for (let j = 0; j < (species.lobes === 3 ? 3 : 2); j++) {
+      const azimuth = cluster.a + (j === 2 ? -1.25 : j ? .72 : -.35), elevation = j === 2 ? .57 : j ? .84 : .27;
+      const radial = [Math.cos(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.sin(azimuth) * Math.cos(elevation)];
+      const n = unit(radial.map((v, k) => v / cluster.r[k]));
+      const surface = plus(cluster.c, radial.map((v, k) => v * cluster.r[k]), .995);
+      const size = Math.min(W, D) * (species.lobes === 3 ? .043 : species.lobes ? .055 : .045) * (.88 + rng() * .24), spin = phase + j * 1.8;
       if (species.lobes) leaf(j ? 5 : 4, surface, size, n, spin, species);
       else {
-        const across = unit(cross(n, [0, 1, .001]));
-        for (let k = 0; k < 3; k++) leaf(k === 1 ? 5 : 4, plus(surface, across, (k - 1) * size * .55), size * (k === 1 ? 1 : .80), n, spin + (k - 1) * .45, species, true);
+        const axis = unit(cross(n, Math.abs(n[1]) > .95 ? [1, 0, 0] : [0, 1, 0])), vertical = cross(n, axis);
+        const across = plus(axis.map(x => x * Math.cos(spin)), vertical, Math.sin(spin)), along = cross(n, across);
+        const tip = plus(surface, along, size * .31);
+        leaf(5, tip, size, n, spin, species, true);
+        for (const side of [-1, 1]) leaf(4, plus(plus(surface, across, side * size * .30), along, -.03 * size), size * .79, n, spin - side * .63, species, true);
       }
     }
   }

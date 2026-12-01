@@ -23,10 +23,10 @@ if (mode === 'build') {
   const selected = process.argv[3] ? rows.filter(r => r.short.includes(process.argv[3])) : rows;
   for (const row of selected) exec(['build.mjs', '--asset', row.id], { cwd: tools });
 } else if (mode === 'compare') {
-  const chosen = [0, 3, 6, 9, 12, 2].map(i => rows[i]);
+  const chosen = [0, 4, 8, 10, 14, 2].map(i => rows[i]);
   const args = ['ev.cjs', join(run, 'cmp.png')];
   for (const row of chosen) {
-    const label = row.name.replace(' · 기본 수형', '').replace(' · 갈라진 줄기·비대칭 수형', ' 갈라진 줄기');
+    const label = row.name.replace(' · 기본 수형', '').replace(' · 넓어진 성장 수형', ' 넓은 수형').replace(' · 갈라진 줄기·비대칭 수형', ' 갈라진 줄기');
     const camera = `@14@${(row.h * .50).toFixed(2)}`;
     args.push(`${label} 원본${camera}=orig-bld/${row.short}.glb`, `${label} 개선${camera}=${join(refined, basename(row.path))}`);
   }
