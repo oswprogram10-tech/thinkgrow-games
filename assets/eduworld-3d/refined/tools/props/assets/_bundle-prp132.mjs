@@ -4,14 +4,19 @@
 import { roundedBox, cylinder, decal } from '../../kit.mjs';
 import { woodTexture, paintTexture, metalTexture, labelTexture } from '../../style.mjs';
 
-const TOP_TONE = { base: [214, 200, 170], grain: 0.035 };
-const SHELF_TONE = { base: [161, 116, 70], grain: 0.06 };
-const FRAME_TONE = [92, 118, 124];
-const DARK_FRAME_TONE = [57, 80, 84];
+// Original GLB vertex colours are linear values. Convert those sampled colour
+// values to sRGB before creating textures so each surface retains its original
+// warm ivory, tan wood or blue-grey paint rather than drifting darker.
+const srgb = v => Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255);
+const sourceRGB = c => c.map(srgb);
+const TOP_TONE = { base: sourceRGB([0.8387989998, 0.7835378051, 0.6653872728]), grain: 0.016 };
+const SHELF_TONE = { base: sourceRGB([0.6307571530, 0.4564110339, 0.2746773064]), grain: 0.028 };
+const FRAME_TONE = sourceRGB([0.3613067865, 0.4620769918, 0.4851499498]);
+const DARK_FRAME_TONE = sourceRGB([0.2232279629, 0.3139887154, 0.3277781009]);
 const ELECTRONICS_ACCENTS = [
-  [121, 152, 163], // original 001: pale blue upper shelf
-  [171, 128, 146], // original 003: pink upper shelf
-  [136, 152, 100], // original 002: green upper shelf
+  sourceRGB([0.4735314846, 0.5972017646, 0.6375968456]), // original 001: pale blue upper shelf
+  sourceRGB([0.6724431515, 0.5028864741, 0.5711248517]), // original 003: pink upper shelf
+  sourceRGB([0.5332763791, 0.5972017646, 0.3915724754]), // original 002: green upper shelf
 ];
 
 const rb = (mat, x, y, z, w, h, d, r = 0.006, opts = {}) =>
@@ -172,8 +177,8 @@ export default async function make(row) {
   const metalTextureData = await metalTexture([174, 181, 181], { seed: 132, size: 96 });
   const label = await labelTexture(
     kind === 'electronics'
-      ? [{ text: '전기 실험', size: 34 }, { text: variant === 1 ? '분할 모듈' : '안전 작업대', size: 25, color: '#47616a' }]
-      : [{ text: '공작 작업대', size: 34 }, { text: variant === 1 ? '모듈 보관' : '안전 사용', size: 25, color: '#47616a' }],
+      ? [{ text: '전기 실험', size: 43 }, { text: variant === 1 ? '분할 모듈' : '안전 작업대', size: 31, color: '#47616a' }]
+      : [{ text: '공작 작업대', size: 43 }, { text: variant === 1 ? '모듈 보관' : '안전 사용', size: 31, color: '#47616a' }],
     { paper: '#fff8e8', border: kind === 'electronics' ? '#9cb9c2' : '#d3a36d', out: [256, 112] },
   );
 
@@ -206,5 +211,5 @@ export default async function make(row) {
         { name: 'Brushed fasteners', texture: 4 },
         { name: 'Korean labels', texture: 5 },
       ];
-  return { materials, textures: [topTexture, kind === 'rolling' ? await woodTexture(SHELF_TONE, { seed: 133, size: 256 }) : frameTexture, kind === 'rolling' ? frameTexture : accentTexture, kind === 'rolling' ? darkTexture : darkTexture, metalTextureData, label] };
+  return { materials, textures: [topTexture, kind === 'rolling' ? await woodTexture(SHELF_TONE, { seed: 133, size: 256 }) : frameTexture, kind === 'rolling' ? frameTexture : accentTexture, darkTexture, metalTextureData, label] };
 }

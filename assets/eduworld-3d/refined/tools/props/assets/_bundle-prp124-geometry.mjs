@@ -39,7 +39,7 @@ export function pin(material, x, y, z, r = .008, length = .004, axis = 'z') {
   const p = cylinder(material, x, y, z, r, length, { axis, seg: 8, res: 10, uv: .2 });
   // The kit's z-axis cylinder mapping reverses its winding.
   if (axis === 'z') for (let i = 0; i < p.indices.length; i += 3) [p.indices[i + 1], p.indices[i + 2]] = [p.indices[i + 2], p.indices[i + 1]];
-  return p;
+  return compact(p);
 }
 
 export function cord(material, path, radius = .0025, closed = false) {
@@ -57,6 +57,17 @@ export function cord(material, path, radius = .0025, closed = false) {
   }
   for (let i = 0; i < rings - 1; i++) for (let s = 0; s < sides; s++) {
     const a = i * (sides + 1) + s, b = a + sides + 1; indices.push(a, a + 1, b + 1, a, b + 1, b);
+  }
+  // Four small bounds follow the perimeter, avoiding a solid rectangular AO shadow across its middle.
+  if (closed && n >= 8) {
+    const made = [], step = Math.ceil(n / 4), stride = sides + 1;
+    for (let start = 0; start < n; start += step) {
+      const end = Math.min(n, start + step), pp = positions.slice(start * stride * 3, (end + 1) * stride * 3);
+      const nn = normals.slice(start * stride * 3, (end + 1) * stride * 3), uu = uvs.slice(start * stride * 2, (end + 1) * stride * 2), ii = [];
+      for (let j = 0; j < end - start; j++) for (let s = 0; s < sides; s++) { const a = j * stride + s, b = a + stride; ii.push(a, a + 1, b + 1, a, b + 1, b); }
+      const part = { material, positions: pp, normals: nn, uvs: uu, indices: ii, box: bounds(pp) }; allParts().push(part); made.push(part);
+    }
+    return made;
   }
   const p = { material, positions, normals, uvs, indices, box: bounds(positions) }; allParts().push(p); return p;
 }
@@ -94,6 +105,7 @@ export function panelFrame(component) {
 }
 
 export function onPanel(part, f) {
+  if (Array.isArray(part)) { part.forEach(p => onPanel(p, f)); return part; }
   const [a, b] = f.normal, [c, d] = f.along, det = a * d - b * c;
   for (let i = 0; i < part.positions.length; i += 3) {
     const y = part.positions[i + 1], z = part.positions[i + 2], ny = part.normals[i + 1], nz = part.normals[i + 2];

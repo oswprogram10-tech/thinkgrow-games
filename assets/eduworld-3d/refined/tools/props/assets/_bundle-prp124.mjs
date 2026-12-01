@@ -1,4 +1,4 @@
-import { allParts, box, transform } from '../../kit.mjs';
+import { box, transform } from '../../kit.mjs';
 import { components } from './_bundle-prp124-source.mjs';
 import { surfaces } from './_bundle-prp124-materials.mjs';
 import { M, soft, pin, cord, welt, patch, panelFrame, onPanel, exactSize } from './_bundle-prp124-geometry.mjs';
@@ -57,7 +57,7 @@ function apron(c, index, sofa = false) {
 
 function seatDetails(c, s) {
   const [x, y, z] = c.center, [w, h, d] = c.size;
-  welt(M.welt, x, y + .005, z, w - .003, d - .003, .032);
+  welt(M.welt, x, y + .005, z, w - .009, d - .009, .032);
   patch(M.stitch, s.recliner ? 1 : 0, x, y + h / 2 + .0007, z + (s.recliner ? 0 : .035), w - .077, d - (s.recliner ? .07 : .19), 'up');
 }
 
@@ -86,6 +86,10 @@ function sofa(s) {
     const [x, y, z] = c.center, [w, h, d] = c.size, face = z + d / 2;
     welt(M.welt, x, y, face + .001, w - .059, h - .058, .025, '+z');
     patch(M.stitch, 0, x, y + .016, face + .0014, w - .096, h - .115);
+    for (const side of [-1, 1]) {
+      pin(M.welt, x + side * w * .205, y + .095, face + .0027, .013, .002, 'z');
+      pin(M.cloth, x + side * w * .205, y + .095, face + .0048, .0085, .004, 'z');
+    }
     zipper(x, y - .088, z - d / 2 - .001, w * .62);
     if (i === 0 || i === backs.length - 1) {
       patch(M.print, 6, x + w * .29, .457, z - d / 2 - .0015, .062, .045, '-z');
@@ -110,6 +114,7 @@ function recliner(s) {
   onPanel(patch(M.stitch, 1, 0, f.t / 2 + .0012, 0, f.w - .086, f.length - .085, 'up'), f);
   // A removable head cushion is strapped to the existing sloping back.
   onPanel(soft(M.cloth, 0, f.t / 2 + .006, -f.length * .20, f.w - .055, .009, .036, .004), f);
+  for (const side of [-1, 1]) onPanel(pin(M.welt, side * f.w * .35, f.t / 2 + .012, -f.length * .20, .007, .004, 'y'), f);
   onPanel(soft(M.pillow, 0, f.t / 2 + .039, -f.length * .20, f.w * .54, .072, .191, .027, { seg: 2 }), f);
   onPanel(welt(M.pillow, 0, f.t / 2 + .045, -f.length * .20, f.w * .54 - .004, .187, .025), f);
   onPanel(patch(M.pillowStitch, 2, 0, f.t / 2 + .076, -f.length * .20, f.w * .45, .141, 'up'), f);
@@ -121,7 +126,7 @@ function recliner(s) {
     screw(outside + side * .0018, y - .069, z + d * .31, .007, 'x', side);
   }
   const foot = s.parts.find(c => originalMaterial(c, s) === M.cloth && near(c.center[1], .36));
-  welt(M.welt, foot.center[0], foot.center[1] + .006, foot.center[2], foot.size[0] - .004, foot.size[2] - .004, .031);
+  welt(M.welt, foot.center[0], foot.center[1] + .006, foot.center[2], foot.size[0] - .009, foot.size[2] - .009, .031);
   patch(M.stitch, 0, foot.center[0], foot.max[1] + .0008, foot.center[2], foot.size[0] - .075, foot.size[2] - .075, 'up');
   // Pivot housings, a release paddle, and visible ratchet notches refine the existing mechanism.
   const pivotZ = seat.min[2] + .041, pivotX = base.size[0] / 2 - .034;
@@ -142,6 +147,9 @@ function recliner(s) {
   // The back cover carries a zipper and a woven Korean care tab on its underside.
   const rear = patch(M.stitch, 3, 0, -f.t / 2 - .001, .04, f.w * .61, .045, 'up');
   transform(rear, { rotX: 180, about: [0, -f.t / 2 - .001, .04] }); onPanel(rear, f);
+  const pullX = f.w * .23;
+  onPanel(pin(M.brass, pullX, -f.t / 2 - .0035, .039, .004, .004, 'y'), f);
+  onPanel(cord(M.brass, Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2; return [pullX + Math.cos(a) * .005, -f.t / 2 - .006, .049 + Math.sin(a) * .009]; }), .0012, true), f);
   const tab = patch(M.print, 6, -f.w * .27, -f.t / 2 - .0015, .20, .094, .058, 'up');
   transform(tab, { rotX: 180, about: [-f.w * .27, -f.t / 2 - .0015, .20] }); onPanel(tab, f);
 }

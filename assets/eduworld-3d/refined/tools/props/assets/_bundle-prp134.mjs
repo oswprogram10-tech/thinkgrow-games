@@ -106,12 +106,12 @@ export default async function make(row) {
 
   // Quiet construction detail on the back: inset joins, screws and a small
   // Korean care card. All stay inside the original width/depth/height bounds.
-  for (let c = 1; c < columns; c++) box(M.seam, -W / 2 + c * step, H / 2, rear - 0.00005, 0.0011, H - 0.07, 0.0001);
+  for (let c = 1; c < columns; c++) box(M.seam, -W / 2 + c * step, H / 2, rear + 0.00005, 0.0011, H - 0.07, 0.0001);
   for (const x of [-W / 2 + 0.065, W / 2 - 0.065]) for (const y of [0.085, H - 0.085]) {
-    // The rear panel is fractionally inset; decals cannot alter the footprint.
-    screw(x, y, rear + 0.0002, '-z', true);
+    // Back-face screw heads sit flush with the rear plane, inside the exact bounds.
+    cylinder(M.steel, x, y, rear + 0.001, 0.0045, 0.002, { axis: 'z', seg: 8, res: 9 });
   }
-  atlas(M.labels, 18, 0, 0.20, rear + 0.0001, 0.19, 0.047, '-z');
+  atlas(M.labels, 18, 0, 0.20, rear, 0.19, 0.047, '-z');
   for (const x of [-W / 2 + 0.07, W / 2 - 0.07]) for (const z of [rear + 0.07, bodyFront - 0.07]) {
     soft(M.rubber, x, 0.004, z, 0.045, 0.008, 0.04, 0.003);
   }

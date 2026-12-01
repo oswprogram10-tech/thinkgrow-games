@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
+import sharp from 'sharp';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rows, RUN, REVIEW, REFINED, readGlb, original, components, accessor } from './_bundle-prp124-source.mjs';
@@ -41,7 +42,7 @@ async function compare(back = false) {
   await browser.close();
 }
 
-function audit(row) {
+async function audit(row) {
   const glb = readGlb(join(REFINED, basename(row.path))), { json, data, bin } = glb;
   const pos = json.meshes.flatMap(m => m.primitives.map(p => p.attributes.POSITION));
   const counts = pos.reduce((sum, i) => sum + json.accessors[i].count, 0);
@@ -56,9 +57,30 @@ function audit(row) {
   const clothMat = json.materials.find(m => m.name === 'Original upholstery colour / woven cloth' || m.name === 'Matching stitched upholstery panels');
   const primary = json.materials.find(m => m.name.startsWith('Original warm tan wood'));
   const finite = vertices.every(v => v.every(Number.isFinite));
-  const ok = counts <= 6000 && data.length <= 300000 && textures <= 6 && exact && floor && centred && finite;
+  const validFactors = json.materials.every(m => m.pbrMetallicRoughness.baseColorFactor.every(v => Number.isFinite(v) && v >= 0 && v <= 1));
+  const opaque = json.materials.every(m => !m.alphaMode || m.alphaMode === 'OPAQUE');
+  const decoded = [];
+  for (const img of json.images || []) {
+    const v = json.bufferViews[img.bufferView];
+    decoded.push(await sharp(bin.subarray(v.byteOffset, v.byteOffset + v.byteLength)).removeAlpha().raw().toBuffer({ resolveWithObject: true }));
+  }
+  const smallTextures = decoded.every(img => img.info.width <= 512 && img.info.height <= 512);
+  const sourceWood = source.find(c => Math.abs(c.center[1] - (row.short.includes('recliner') ? .34 : .28)) < .0002).color;
+  const sourceIvory = source.find(c => Math.abs(c.center[1] - .64) < .0002)?.color;
+  const sourceFrame = row.short.includes('recliner') ? source.find(c => Math.abs(c.min[1]) < .00001).color : null;
+  const checks = [[0, sourceWood], [1, cloth], ...(sourceIvory ? [[2, sourceIvory]] : []), ...(sourceFrame ? [[3, sourceFrame]] : [])];
+  const colourRatios = checks.map(([i, color]) => {
+    const material = json.materials[i].pbrMetallicRoughness, image = decoded[json.textures[material.baseColorTexture.index].source], mean = [0, 0, 0];
+    for (let p = 0; p < image.data.length; p += image.info.channels) for (let k = 0; k < 3; k++) {
+      const c = image.data[p + k] / 255; mean[k] += c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+    }
+    return mean.map((v, k) => v / (image.info.width * image.info.height) * material.baseColorFactor[k] / color[k]);
+  });
+  const faithfulColours = colourRatios.every(r => Math.max(...r) - Math.min(...r) < .025 && r.every(v => v > .95 && v < 1.06));
+  const ok = counts <= 6000 && data.length <= 300000 && textures <= 6 && exact && floor && centred && finite && validFactors && opaque && smallTextures && faithfulColours;
   console.log(`${ok ? 'PASS' : 'FAIL'} ${row.short}: ${(data.length / 1024).toFixed(1)} KB (${data.length} bytes), ${counts} points, ${textures} textures; ${dimensions.map(v => v.toFixed(4)).join(' x ')} (catalog ${target.join(' x ')}), floor at ${min[1].toFixed(6)}, centred ${centred}`);
   console.log(`  Own original upholstery: ${cloth.map(v => v.toFixed(6)).join(', ')}; exported cloth factor: ${clothMat.pbrMetallicRoughness.baseColorFactor.slice(0, 3).map(v => v.toFixed(6)).join(', ')}; wood factor: ${primary.pbrMetallicRoughness.baseColorFactor.slice(0, 3).map(v => v.toFixed(6)).join(', ')}`);
+  console.log(`  Original-colour channel ratios after decoding textures: ${colourRatios.map(r => r.map(v => v.toFixed(3)).join('/')).join('; ')}; valid material factors ${validFactors}, opaque ${opaque}, images <=512px ${smallTextures}`);
   return { ok, textureHashes };
 }
 
@@ -72,7 +94,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (result.error) throw result.error;
     process.exitCode = result.status || 0;
   } else {
-    const checks = rows.map(audit), hashes = JSON.stringify(checks[0].textureHashes);
+    const checks = [];
+    for (const row of rows) checks.push(await audit(row));
+    const hashes = JSON.stringify(checks[0].textureHashes);
     const shared = checks.every(c => JSON.stringify(c.textureHashes) === hashes);
     console.log(`All five textures reused byte-for-byte across bundle: ${shared}`);
     if (!shared || checks.some(c => !c.ok)) process.exitCode = 1;
