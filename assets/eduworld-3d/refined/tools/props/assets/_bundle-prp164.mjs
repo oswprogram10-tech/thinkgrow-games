@@ -54,8 +54,8 @@ function createWheel(xSign, z, W) {
   }
 }
 
-function makeWindows({ W, D, doubleDeck, doorPositions }) {
-  const count = doubleDeck ? 4 : 3;
+function makeWindows({ W, D, doubleDeck, doorPositions, variant }) {
+  const count = variant === 0 ? 3 : 4;
   const first = -D / 2 + 0.82;
   const last = D / 2 - 0.66;
   const zPositions = Array.from({ length: count }, (_, i) => first + (last - first) * i / (count - 1));
@@ -148,7 +148,7 @@ export default async function make(row) {
     simpleBox(MAT.trim, side * (W / 2 - 0.024), 0.56, 0, 0.025, 0.026, D - 0.30);
     simpleBox(MAT.cream, side * (W / 2 - 0.022), 0.595, 0, 0.012, 0.012, D - 0.38);
   }
-  makeWindows({ W, D, doubleDeck, doorPositions });
+  makeWindows({ W, D, doubleDeck, doorPositions, variant });
   makeDoors({ W, doubleDeck, doorPositions, bodyBottom });
   makeMirrors({ W, H, D });
 

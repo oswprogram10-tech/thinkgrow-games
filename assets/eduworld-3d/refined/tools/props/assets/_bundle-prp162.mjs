@@ -21,9 +21,11 @@ const ORIGINAL = {
   taillamp: [0.65837484598, 0.3467040658, 0.3185467720],
 };
 
-const rgb = (c) => c.map((v) => v * 255);
+// GLB vertex colours are linear, while the bundled textures are sRGB-encoded.
+// Convert original material values before baking those colours into textures.
+const rgb = (c) => c.map((v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055) * 255);
 const ro = (mat, x, y, z, w, h, d, r = 0.018, opts = {}) =>
-  roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, ...opts, res: Math.max(0.72, opts.res ?? 0.48) });
+  roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, ...opts, res: Math.max(0.88, opts.res ?? 0.48) });
 
 function variantOf(row) {
   if (row.short.includes('003')) return 1;
@@ -38,8 +40,8 @@ function addWheel(matTire, matHub, matFrame, x, y, z, W) {
   cylinder(matHub, outer, y, z, 0.105, 0.026, { axis: 'x', seg: 8, bevel: 0.008, res: 0.2 });
   cylinder(matFrame, outer + (x > 0 ? 0.014 : -0.014), y, z, 0.047, 0.012, { axis: 'x', seg: 8, bevel: 0.004, res: 0.2 });
   // Four small lug heads are enough to make the wheels read at room scale.
-  for (let i = 0; i < 4; i++) {
-    const a = Math.PI / 4 + i * Math.PI / 2;
+  for (let i = 0; i < 3; i++) {
+    const a = i * (Math.PI * 2 / 3);
     cylinder(matFrame, outer + (x > 0 ? 0.022 : -0.022), y + Math.sin(a) * 0.068, z + Math.cos(a) * 0.068,
       0.011, 0.008, { axis: 'x', seg: 5, bevel: 0, res: 0.2 });
   }
@@ -88,13 +90,7 @@ function roofEquipment(matRoof, matMetal, matFrame, W, D, H, variant, articulate
     ? (variant === 1 ? [-1.36, 0, 1.36] : variant === 2 ? [-1.02, 1.02] : [0.58])
     : (variant === 1 ? [-0.67, 0, 0.67] : variant === 2 ? [-0.48, 0.48] : [0.28]);
   for (const z of positions) ro(matMetal, 0, H - 0.025, z, 0.34, 0.05, 0.16, 0.025, { res: 0.1 });
-  if (variant === 1) {
-    // Three-stage equipment variant: little raised lips around the ventilators.
-    for (const z of positions) {
-      ro(matFrame, -0.17, H - 0.016, z, 0.035, 0.032, 0.22, 0.012, { res: 0.08 });
-      ro(matFrame, 0.17, H - 0.016, z, 0.035, 0.032, 0.22, 0.012, { res: 0.08 });
-    }
-  } else if (variant === 2) {
+  if (variant === 2) {
     // Reinforced-frame variant: two short roof rails, flush with the catalog top.
     for (const z of [-0.56, 0.56]) ro(matFrame, 0, H - 0.020, z, W - 0.20, 0.04, 0.035, 0.012, { res: 0.15 });
   }

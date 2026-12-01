@@ -113,6 +113,101 @@ function profileBody(material, halfWidth, outline) {
   return part;
 }
 
+function roundedNose(material, halfWidth, halfZ) {
+  const controls = [
+    [0.00, 0.690, 0.105, 0.230], [0.08, 0.700, 0.150, 0.315],
+    [0.18, 0.755, 0.235, 0.420], [0.30, 0.865, 0.345, 0.520],
+    [0.44, 1.010, 0.485, 0.590], [0.58, 1.155, 0.605, 0.635],
+    [0.70, 1.225, 0.575, 0.646], [0.82, 1.145, 0.655, halfWidth * 0.995],
+  ];
+  const catmull = (a, b, c, d, t) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+  const sections = [];
+  for (let i = 0; i < controls.length - 1; i++) {
+    const prev = controls[Math.max(0, i - 1)], a = controls[i], b = controls[i + 1], next = controls[Math.min(controls.length - 1, i + 2)];
+    for (let step = 0; step < 3; step++) {
+      const t = step / 3;
+      sections.push(a.map((_, k) => catmull(prev[k], a[k], b[k], next[k], t)));
+    }
+  }
+  sections.push(controls.at(-1));
+
+  const ringCount = 24, exponent = 4, rings = sections.map(([offset, cy, ry, rx]) => Array.from({ length: ringCount }, (_, i) => {
+    const angle = (Math.PI * 2 * i) / ringCount, c = Math.cos(angle), s = Math.sin(angle);
+    return [rx * Math.sign(c) * Math.pow(Math.abs(c), 2 / exponent), cy + ry * Math.sign(s) * Math.pow(Math.abs(s), 2 / exponent), -halfZ + offset];
+  }));
+  const P = [], N = [], U = [], I = [];
+  for (const ring of rings) for (const [x, y, z] of ring) { P.push(x, y, z); U.push(x / (halfWidth * 2) + 0.5, (z + halfZ) / (halfZ * 2)); }
+  const at = (r, i) => (r * ringCount + (i + ringCount) % ringCount) * 3;
+  for (let r = 0; r < rings.length; r++) for (let i = 0; i < ringCount; i++) {
+    const curr = at(r, i), before = at(r, i - 1), after = at(r, i + 1);
+    const prevStation = at(Math.max(0, r - 1), i), nextStation = at(Math.min(rings.length - 1, r + 1), i);
+    const tangent = [0, 1, 2].map((k) => P[after + k] - P[before + k]);
+    const longitudinal = [0, 1, 2].map((k) => P[nextStation + k] - P[prevStation + k]);
+    N.push(...norm(cross(tangent, longitudinal)));
+  }
+  for (let r = 0; r < rings.length - 1; r++) for (let i = 0; i < ringCount; i++) {
+    const a = r * ringCount + i, b = r * ringCount + (i + 1) % ringCount;
+    const c = (r + 1) * ringCount + (i + 1) % ringCount, d = (r + 1) * ringCount + i;
+    I.push(a, b, c, a, c, d);
+  }
+  const center = P.length / 3;
+  P.push(0, sections[0][1], -halfZ); N.push(0, 0, -1); U.push(0.5, 0.5);
+  for (let i = 0; i < ringCount; i++) I.push(center, (i + 1) % ringCount, i);
+  const part = { material, positions: P, normals: N, uvs: U, indices: I };
+  updateBounds(part); allParts().push(part);
+  return sections;
+}
+
+function curvedWindshield(material, sections, halfZ, steel, highlight) {
+  const exponent = 4;
+  const topAt = (section, x) => {
+    const [offset, cy, ry, rx] = section, u = Math.min(1, Math.abs(x) / rx);
+    return cy + ry * Math.pow(Math.max(0, 1 - Math.pow(u, exponent)), 1 / exponent);
+  };
+  const point = (heightT, across) => {
+    const y = 1.035 + heightT * 0.50, width = 0.29 + heightT * 0.18, x = -across * width;
+    let before = null, offset = sections.at(-1)[0];
+    for (const section of sections) {
+      if (Math.abs(x) > section[3]) continue;
+      const top = topAt(section, x);
+      if (top >= y) {
+        if (!before || top - before.top < 1e-5) offset = section[0];
+        else offset = before.section[0] + (section[0] - before.section[0]) * Math.max(0, Math.min(1, (y - before.top) / (top - before.top)));
+        break;
+      }
+      before = { section, top };
+    }
+    return [x, y + 0.006, -halfZ + offset - 0.008 * (1 - across * across)];
+  };
+  const rows = 7, cols = 9, grid = [];
+  for (let r = 0; r < rows; r++) {
+    const t = r / (rows - 1);
+    grid.push(Array.from({ length: cols }, (_, c) => point(t, -1 + (2 * c) / (cols - 1))));
+  }
+  const P = grid.flat(2), N = [], U = [], I = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const at = (rr, cc) => grid[Math.max(0, Math.min(rows - 1, rr))][Math.max(0, Math.min(cols - 1, cc))];
+    const horizontal = at(r, c + 1).map((v, k) => v - at(r, c - 1)[k]);
+    const vertical = at(r + 1, c).map((v, k) => v - at(r - 1, c)[k]);
+    N.push(...norm(cross(horizontal, vertical))); U.push(c / (cols - 1), r / (rows - 1));
+  }
+  for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) {
+    const a = r * cols + c, b = a + 1, d = (r + 1) * cols + c, e = d + 1;
+    I.push(a, b, e, a, e, d);
+  }
+  const part = { material, positions: P, normals: N, uvs: U, indices: I };
+  updateBounds(part); allParts().push(part);
+  for (let c = 0; c < cols - 1; c++) {
+    beam(steel, grid[0][c], grid[0][c + 1], 0.024, 0.018);
+    beam(steel, grid[rows - 1][c], grid[rows - 1][c + 1], 0.024, 0.018);
+  }
+  for (let r = 0; r < rows - 1; r++) {
+    beam(steel, grid[r][0], grid[r + 1][0], 0.022, 0.018);
+    beam(steel, grid[r][cols - 1], grid[r + 1][cols - 1], 0.022, 0.018);
+  }
+  beam(highlight, point(0.71, -0.57), point(0.71, 0.57), 0.012, 0.008);
+}
+
 async function decalAtlas() {
   const cells = [
     ['고속열차', '서울행', '#647f88'],
@@ -233,16 +328,21 @@ function wheelsAndBogie(row, m) {
 function couplersAndEnds(row, m, halfZ, highSpeed) {
   for (const end of [-1, 1]) {
     const z = end * (halfZ - 0.055);
+    const leadingNose = highSpeed && end < 0;
     softBox(m.STEEL, 0, 0.48, z, 0.68, 0.15, 0.08, 0.022);
     cheapBox(m.DARK, 0, 0.40, end * (halfZ - 0.12), 0.27, 0.12, 0.16);
     cheapBox(m.STEEL, 0, 0.43, end * (halfZ - 0.205), 0.13, 0.05, 0.12);
     for (const side of [-1, 1]) {
-      sidePlate(m.IVORY, side, 0.41, 0.66, end * (halfZ - 0.085), 0.024, 0.075, 0.14, 0.012);
-      sidePlate(m.DARK, side, 0.41, 0.65, end * (halfZ - 0.101), 0.028, 0.03, 0.06, 0.008);
+      const lightX = leadingNose ? 0.65 : 0.41;
+      const lightZ = leadingNose ? -halfZ + 0.78 : end * (halfZ - 0.085);
+      sidePlate(m.IVORY, side, lightX, 0.66, lightZ, 0.024, 0.075, 0.14, 0.012);
+      sidePlate(m.DARK, side, lightX, 0.65, lightZ - (leadingNose ? 0 : end * 0.016), 0.028, 0.03, 0.06, 0.008);
     }
-    const plaqueY = highSpeed ? 1.48 : 1.52;
-    softBox(m.STEEL, 0, plaqueY, end * (halfZ - 0.055), 0.44, 0.18, 0.025, 0.018);
-    stamp(m.LABEL, highSpeed ? 1 : 2, 0, plaqueY, end * (halfZ - 0.038), 0.38, 0.13, end > 0 ? '+z' : '-z');
+    if (!leadingNose) {
+      const plaqueY = highSpeed ? 1.48 : 1.52;
+      softBox(m.STEEL, 0, plaqueY, end * (halfZ - 0.055), 0.44, 0.18, 0.025, 0.018);
+      stamp(m.LABEL, highSpeed ? 1 : 2, 0, plaqueY, end * (halfZ - 0.038), 0.38, 0.13, end > 0 ? '+z' : '-z');
+    }
   }
 }
 
@@ -317,36 +417,20 @@ export default async function make(row) {
   const roofTop = highSpeed ? Math.min(1.885, row.h - 0.15) : 1.935;
 
   if (highSpeed) {
+    const shoulderZ = -halfZ + 0.82;
     profileBody(M.BODY, bodyHalfX, [
-      [-halfZ, 0.49], [-halfZ, 0.82], [-halfZ + 0.30, 1.03], [-halfZ + 0.58, 1.52],
-      [-halfZ + 0.80, 1.76], [halfZ, 1.76], [halfZ, 0.49],
+      [shoulderZ, 0.49], [shoulderZ, 1.80], [halfZ, 1.80], [halfZ, 0.49],
     ]);
-    // Close the broad trailing end of the extruded side profile; the pointed cab end gets a small matching nose cap.
-    softBox(M.BODY, 0, 1.125, halfZ - 0.018, bodyHalfX * 2, 1.27, 0.04, 0.024);
-    softBox(M.BODY, 0, 0.655, -halfZ + 0.018, bodyHalfX * 1.02, 0.34, 0.04, 0.022);
-    // Inset blue glazing follows the original sloped cab face from lower nose to roofline.
-    const wind = surface(M.GLASS, [
-      [-0.47, 1.055, -halfZ + 0.316], [-0.47, 1.445, -halfZ + 0.548],
-      [0.47, 1.445, -halfZ + 0.548], [0.47, 1.055, -halfZ + 0.316],
-    ]);
-    // Soft steel gasket, split into short lengths so the sloped glazing remains a crisp, flush panel.
-    const lowerEdge = [-0.49, 1.038, -halfZ + 0.306], lowerEdge2 = [0.49, 1.038, -halfZ + 0.306];
-    const upperEdge = [-0.49, 1.458, -halfZ + 0.556], upperEdge2 = [0.49, 1.458, -halfZ + 0.556];
-    beam(M.STEEL, lowerEdge, lowerEdge2, 0.025, 0.018);
-    beam(M.STEEL, upperEdge, upperEdge2, 0.025, 0.018);
-    beam(M.STEEL, lowerEdge, upperEdge, 0.022, 0.018);
-    beam(M.STEEL, lowerEdge2, upperEdge2, 0.022, 0.018);
-    // A fine reflected-light streak across the original blue window tint.
-    beam(M.HIGHLIGHT, [-0.28, 1.20, -halfZ + 0.402], [0.28, 1.20, -halfZ + 0.402], 0.012, 0.006);
-    void wind;
-    // Twin warm-ivory framed headlamps and a central coupler guard on the small vertical nose face.
-    for (const x of [-0.43, 0.43]) {
-      softBox(M.IVORY, x, 0.725, -halfZ + 0.005, 0.19, 0.095, 0.035, 0.022);
-      softBox(M.GLASS, x, 0.725, -halfZ - 0.016, 0.145, 0.052, 0.012, 0.018);
-      cheapBox(M.HIGHLIGHT, x, 0.739, -halfZ - 0.024, 0.095, 0.008, 0.004);
+    // The coach body meets a swept, rounded cab that narrows in width and height toward the low coupler.
+    const noseSections = roundedNose(M.BODY, bodyHalfX, halfZ);
+    softBox(M.BODY, 0, 1.145, halfZ - 0.018, bodyHalfX * 2, 1.31, 0.04, 0.024);
+    curvedWindshield(M.GLASS, noseSections, halfZ, M.STEEL, M.HIGHLIGHT);
+    // Low paired headlamps sit on the rounded nose cap, above the central coupler gear.
+    for (const x of [-0.16, 0.16]) {
+      softBox(M.IVORY, x, 0.705, -halfZ + 0.007, 0.145, 0.074, 0.028, 0.018);
+      softBox(M.GLASS, x, 0.705, -halfZ - 0.008, 0.112, 0.044, 0.01, 0.014);
+      cheapBox(M.HIGHLIGHT, x, 0.718, -halfZ - 0.014, 0.066, 0.006, 0.004);
     }
-    softBox(M.STEEL, 0, 0.66, -halfZ - 0.005, 0.34, 0.055, 0.034, 0.012);
-    cheapBox(M.DARK, 0, 0.66, -halfZ - 0.026, 0.24, 0.022, 0.012);
   } else {
     softBox(M.BODY, 0, 1.16, 0, row.w * 0.92, 1.38, row.d - 0.12, 0.065);
     // A broad opaque end screen is positioned on the leading (+ train-forward) face in the original orientation.
