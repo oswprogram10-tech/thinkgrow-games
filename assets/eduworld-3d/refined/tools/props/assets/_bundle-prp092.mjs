@@ -23,7 +23,7 @@ const SOURCE = {
 const M = { wood: 0, shelf: 1, dark: 2, wheel: 3, board: 4, accent: 5, steel: 6, chalk: 7, ivory: 8, label: 4 };
 const tiny = { seg: 1, res: 1, uv: 0.35 };
 const small = { seg: 1, res: 0.18, uv: 0.45 };
-const medium = { seg: 2, res: 0.45, uv: 0.8 };
+const medium = { seg: 1, res: 0.82, uv: 0.8 };
 const rbox = (m, x, y, z, w, h, d, r = 0.008, o = small) => roundedBox(m, x, y, z, w, h, d, r, o);
 const cyl = (m, x, y, z, radius, length, axis = 'y', o = {}) => cylinder(m, x, y, z, radius, length, { axis, seg: 10, bevel: Math.min(radius * .18, length * .16), res: 0.18, uv: .3, ...o });
 

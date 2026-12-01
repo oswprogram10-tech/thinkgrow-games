@@ -219,8 +219,9 @@ function rack(c) {
       screw(Math.cos(a)*0.092,top+0.001,Math.sin(a)*0.092,'up',0.0045);
     }
     // Ivory edge band is kept ivory. Price holders are added separate hardware.
-    rb(M.frame,0,y-0.008,0.446,0.180,0.057,0.012,0.004);
-    label(5,0,y-0.008,0.4525,0.169,0.052);
+    rb(M.frame,0,y-0.052,0.443,0.180,0.057,0.012,0.004);
+    label(5,0,y-0.052,0.4495,0.169,0.052);
+    for(const x of [-0.064,0.064]) box(M.frame,x,y-0.022,0.442,0.009,0.018,0.008);
     // No tall objects on a top shelf near the original 1.5 m height limit.
     if(top+0.17<1.49) {
       product(-0.225,top,0.075,i%2?'eraser':'pencils',-12);

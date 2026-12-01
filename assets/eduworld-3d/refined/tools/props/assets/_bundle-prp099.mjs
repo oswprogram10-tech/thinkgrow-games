@@ -60,15 +60,15 @@ export default async function make(row) {
   const boundsX = W / 2;
   const boundsZ = D / 2;
 
-  // Rounded outer case and pale overhanging top retain the original low sideboard / tall sliding-cabinet silhouettes.
-  soft(MAT.wood, 0, (caseBottom + H - topH) / 2, 0, W - 0.028, H - topH - caseBottom, D - 0.008, 0.006, SOFT);
+  // Open the front of the case so the colored leaves remain the visible front surface.
   soft(MAT.ivory, 0, topY, 0, W, topH, D, 0.012, { ...SOFT, seg: 2, res: 0.36 });
 
-  // Recessed rear board, full-depth side cheeks and a solid low deck.
+  // Recessed rear board, inner door backing, side cheeks and a solid low deck.
   soft(MAT.wood, 0, H / 2, -boundsZ + 0.021, W - 0.052, H - 0.09, 0.022, 0.005, SOFT);
+  soft(MAT.wood, 0, H / 2, boundsZ - 0.053, W - 0.05, H - 0.1, 0.012, 0.003, SOFT);
   for (const side of [-1, 1]) {
     soft(MAT.wood, side * (boundsX - 0.014), (caseBottom + H - topH) / 2, 0,
-      0.028, H - topH - caseBottom, D - 0.008, 0.006, SOFT);
+      0.028, H - topH - caseBottom, D - 0.055, 0.006, SOFT);
   }
   soft(MAT.wood, 0, caseBottom + 0.018, 0, W - 0.05, 0.036, D - 0.04, 0.004, SMALL);
 
