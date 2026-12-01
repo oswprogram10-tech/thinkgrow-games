@@ -18,15 +18,15 @@ const GREENS = [
 
 const SPECIES = [
   { key: 'cercidiphyllum-japonicum', name: '계수나무', leaf: 0, bark: 15,
-    tiers: [[10, .355, .615, .166, .165], [7, .238, .795, .165, .174], [3, .11, .865, .17, .166]], branch: .023 },
+    tiers: [[8, .355, .615, .175, .164], [6, .238, .795, .17, .174], [3, .11, .865, .17, .166]], branch: .023 },
   { key: 'liriodendron-tulipifera', name: '백합나무', leaf: 1, bark: 10,
-    tiers: [[8, .315, .586, .16, .207], [7, .255, .772, .153, .202], [4, .115, .93, .155, .166]], branch: .022 },
+    tiers: [[7, .315, .586, .164, .207], [6, .255, .772, .158, .202], [3, .115, .93, .155, .166]], branch: .022 },
   { key: 'aesculus-turbinata', name: '칠엽수', leaf: 2, bark: 10,
-    tiers: [[9, .355, .65, .184, .148], [7, .246, .802, .181, .17], [3, .09, .87, .187, .145]], branch: .027 },
+    tiers: [[8, .355, .65, .188, .148], [6, .246, .802, .185, .17], [2, .09, .87, .187, .145]], branch: .027 },
   { key: 'platanus-x-hispanica', name: '양버즘나무', leaf: 3, bark: 11,
-    tiers: [[9, .365, .641, .194, .165], [6, .26, .804, .197, .16], [3, .10, .859, .189, .15]], branch: .029 },
+    tiers: [[7, .365, .641, .194, .165], [5, .26, .804, .197, .16], [2, .10, .859, .189, .15]], branch: .029 },
   { key: 'liquidambar-styraciflua', name: '미국풍나무', leaf: 4, bark: 10,
-    tiers: [[8, .337, .582, .157, .161], [6, .255, .751, .154, .167], [4, .13, .912, .14, .151], [1, .012, 1.01, .117, .115]], branch: .021 },
+    tiers: [[7, .337, .582, .161, .161], [5, .255, .751, .158, .167], [3, .13, .912, .14, .151], [1, .012, 1.01, .117, .115]], branch: .021 },
 ];
 
 function hash(s) {
@@ -67,11 +67,15 @@ function atlas() {
       const x = tile % 4 * 64, y = Math.floor(tile / 4) * 64;
       let body = '';
       if (tile < 10) {
-        const species = tile % 5, base = GREENS[species];
-        const light = tint(base, tile < 5 ? 1.055 : 1.13);
+        const species = tile % 5, base = tint(GREENS[species], tile < 5 ? 1.035 : 1.18);
+        const light = tint(base, tile < 5 ? 1.11 : 1.12);
         const dark = tint(base, .90);
-        body += `<rect width="64" height="64" fill="${css(base)}"/>`;
+        body += `<defs><linearGradient id="green${tile}" x2="0" y2="1"><stop stop-color="${css(light)}"/><stop offset="1" stop-color="${css(tint(base,.94))}"/></linearGradient></defs><rect width="64" height="64" fill="url(#green${tile})"/>`;
         if (tile < 5) {
+          for (let band = 0; band < 3; band++) {
+            const tone = [.96,1.035,1.11][band];
+            body += `<defs><linearGradient id="tone${tile}-${band}" x2="0" y2="1"><stop stop-color="${css(tint(light,tone))}"/><stop offset="1" stop-color="${css(tint(base,.94*tone))}"/></linearGradient></defs><rect x="${band*64/3}" width="${64/3+.02}" height="64" fill="url(#tone${tile}-${band})"/>`;
+          }
           const rng = random(976 + species * 173);
           for (let i = 0; i < 26; i++) {
             const lx = rng() * 76 - 6, ly = rng() * 76 - 6, rot = rng() * 130 - 65;
@@ -122,7 +126,7 @@ function atlas() {
   })();
 }
 
-function ellipsoid(c, r, tile, { seg = 10, rings = 6, phase = 0, wobble = .035 } = {}) {
+function ellipsoid(c, r, tile, { seg = 10, rings = 6, phase = 0, wobble = .065, tone = 1 } = {}) {
   const P = [], N = [], U = [], I = [];
   for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) {
     const phi = Math.PI * j / rings, a = TAU * i / seg;
@@ -130,7 +134,7 @@ function ellipsoid(c, r, tile, { seg = 10, rings = 6, phase = 0, wobble = .035 }
     const q = [Math.sin(phi) * Math.cos(a), Math.cos(phi), Math.sin(phi) * Math.sin(a)];
     P.push(...c.map((v, k) => v + r[k] * q[k] * undulate));
     N.push(...norm(q.map((v, k) => v / r[k])));
-    U.push(...uv(tile, i / seg, j / rings));
+    U.push(...uv(tile, tile < 5 ? (tone + .08 + i / seg * .84) / 3 : i / seg, j / rings));
   }
   for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
     const a = j * (seg + 1) + i, b = a + 1, c = a + seg + 1, d = c + 1;
@@ -173,11 +177,15 @@ const OUTLINES = [
   [[0,.05],[.105,.31],[.46,.19],[.29,.47],[.50,.70],[.18,.68],[0,1.06],[-.18,.68],[-.50,.70],[-.29,.47],[-.46,.19],[-.105,.31]],
 ];
 
-function leaf(origin, length, width, angle, tilt, kind, tile) {
+function leaf(origin, length, width, angle, tilt, kind, tile, roll = 0) {
   const outline = OUTLINES[kind], P = [], N = [], U = [], I = [];
   const ca = Math.cos(angle), sa = Math.sin(angle), ct = Math.cos(tilt), st = Math.sin(tilt);
   const right = [ca, 0, -sa], up = [sa * st, ct, ca * st], normal = cross(right, up);
-  const point = (x, y, z) => add(origin, add(mul(right, x * width), add(mul(up, y * length), mul(normal, z * length))));
+  const point = (x, y, z) => {
+    const xx = x*width, yy = (y-.49)*length;
+    const xr = xx*Math.cos(roll)-yy*Math.sin(roll), yr = xx*Math.sin(roll)+yy*Math.cos(roll)+.49*length;
+    return add(origin, add(mul(right, xr), add(mul(up, yr), mul(normal, z * length))));
+  };
   for (const [x, y] of outline) { P.push(...point(x, y, 0)); U.push(...uv(tile, .5 + x * .83, 1 - y * .90)); }
   const front = outline.length, back = front + 1;
   P.push(...point(0, .49, .06), ...point(0, .49, -.035));
@@ -252,13 +260,13 @@ export default async function make(row) {
     for (let j = 0; j < count; j++) {
       const a = phase + j * TAU / count + tier * 1.43 + (rng() - .5) * .28;
       const radius = radius0 * (.93 + rng() * .14) * (form === 1 ? 1.08 : 1);
-      const asym = form === 2 ? Math.cos(a) * .055 : 0;
-      const c = [Math.cos(a) * radius + (form === 2 ? .018 : 0), y0 + (rng() - .5) * .045 + asym - (form === 1 ? tier * .025 : 0), Math.sin(a) * radius];
-      const r = [rx0 * (.91 + rng() * .18),ry0 * (.91 + rng() * .16) * (form === 1 ? .91 : 1),rx0 * (.92 + rng() * .15)];
+      const asym = form === 2 ? Math.cos(a) * .078 : 0;
+      const c = [Math.cos(a) * radius + (form === 2 ? .018+tier*.012 : 0), y0 + (rng() - .5) * .065 + asym - (form === 1 ? tier * .025 : 0), Math.sin(a) * radius];
+      const r = [rx0 * (.88 + rng() * .24),ry0 * (.90 + rng() * .18) * (form === 1 ? .91 : 1),rx0 * (.85 + rng() * .24)];
       clumps.push({ c, r, a, tier });
       const anchor = form === 2 ? leaders[c[0] < 0 ? 0 : 1] : [lean,.36 + tier * .14,.005];
       if (tier < 2 && j % 2 === 0) branch([fork, [anchor[0] * .45 + c[0] * .38, .43 + tier * .075, c[2] * .33], [c[0] * .92,c[1] - r[1] * .12,c[2] * .92]], [trunkRadius * .65,.014,.004], bark, 6);
-      ellipsoid(c, r, species.leaf, { phase: rng() * TAU });
+      ellipsoid(c, r, species.leaf, { phase: rng() * TAU, tone: Math.floor(rng()*3) });
     }
   }
 
@@ -267,10 +275,11 @@ export default async function make(row) {
     const { c, r, a } = clumps[j];
     if (species.leaf === 2) {
       if (j % 5 === 0) continue;
-      const face = a + .3, origin = [c[0] + Math.cos(a) * r[0] * .86,c[1] + r[1] * .1,c[2] + Math.sin(a) * r[2] * .86];
+      const face = a - Math.PI / 2, surface = [c[0] + Math.cos(a) * r[0] * 1.01,c[1] + r[1] * .20,c[2] + Math.sin(a) * r[2] * 1.01];
+      const origin = add(surface,[0,-.023,0]);
       for (let k = 0; k < 7; k++) {
-        const fan = (k - 3) * .35, length = .067 * (1 - Math.abs(k - 3) * .09);
-        const blade = leaf([0,0,0], length, length * .75, 0, -.60, 2, 7);
+        const fan = (k - 3) * .37, length = .087 * (1 - Math.abs(k - 3) * .09);
+        const blade = leaf([0,0,0], length, length * .75, 0, -.18, 2, 7);
         const axis = [Math.cos(face),0,Math.sin(face)], up = [0,1,0], n = cross(axis, up);
         for (let i = 0; i < blade.positions.length; i += 3) {
           const x = blade.positions[i], y = blade.positions[i + 1], z = blade.positions[i + 2];
@@ -284,22 +293,32 @@ export default async function make(row) {
       }
     } else {
       for (let k = 0; k < 3; k++) {
-        const theta = a + (k - 1) * .80;
-        const origin = [c[0] + Math.cos(theta) * r[0] * .88,c[1] + r[1] * (.15 + k * .20),c[2] + Math.sin(theta) * r[2] * .88];
-        const length = (species.leaf === 0 ? .074 : .083) * (.85 + rng() * .28);
-        leaf(origin,length,length * (species.leaf === 0 ? .92 : 1.1),theta - Math.PI/2,-.40 + rng()*.85,species.leaf,species.leaf + 5);
+        const theta = a + (k - 1) * 1.17, elevation = .25 + k * .24;
+        const length = (species.leaf === 0 ? .094 : .105) * (.90 + rng() * .22), tilt = -elevation;
+        const angle = Math.PI / 2 - theta;
+        const up = [Math.sin(angle)*Math.sin(tilt),Math.cos(tilt),Math.cos(angle)*Math.sin(tilt)];
+        const surface = [c[0] + Math.cos(theta) * r[0] * Math.cos(elevation) * 1.035,c[1] + r[1] * Math.sin(elevation) * 1.035,c[2] + Math.sin(theta) * r[2] * Math.cos(elevation) * 1.035];
+        const origin = sub(surface,mul(up,length*.49));
+        leaf(origin,length,length * (species.leaf === 0 ? .92 : 1.1),angle,tilt,species.leaf,species.leaf + 5,(rng()-.5)*1.05);
       }
     }
   }
 
   // Species-specific reproductive details are deliberately sparse at tree scale.
   if (species.leaf === 2) {
-    for (let j = 0; j < 9; j++) {
-      const { c, r } = clumps[(j * 5 + 2) % clumps.length], base = [c[0],c[1] + r[1] * .79,c[2]];
-      branch([base,add(base,[0,.065,0])],[.0025,.001],15,4);
+    for (let j = 0; j < 11; j++) {
+      const a = phase + j * 2.399963, reach = .11 + (j % 3) * .12;
+      const x = Math.cos(a)*reach, z = Math.sin(a)*reach;
+      let top = 0;
+      for (const {c,r} of clumps) {
+        const q = 1 - ((x-c[0])/r[0])**2 - ((z-c[2])/r[2])**2;
+        if (q > 0) top = Math.max(top,c[1] + r[1]*Math.sqrt(q));
+      }
+      const base = [x,top-.006,z];
+      branch([base,add(base,[0,.080,0])],[.0025,.001],15,4);
       for (let k = 0; k < 4; k++) {
-        const a = k * 2.4, s = .013 * (1 - k * .18);
-        ellipsoid(add(base,[Math.cos(a)*.004,.015+k*.013,Math.sin(a)*.004]),[s,s*.85,s],12,{seg:6,rings:3,wobble:.10,phase:k});
+        const a = k * 2.4, s = .015 * (1 - k * .18);
+        ellipsoid(add(base,[Math.cos(a)*.004,.019+k*.017,Math.sin(a)*.004]),[s,s*.84,s],12,{seg:6,rings:3,wobble:.10,phase:k});
       }
     }
   } else if (species.leaf === 1) {

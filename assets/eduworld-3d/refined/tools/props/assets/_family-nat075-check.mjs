@@ -74,17 +74,52 @@ if (mode === '--originals') {
     const entry = readFileSync(join(tools, 'props/assets', row.short + '.mjs'), 'utf8');
     const entryOk = entry === "export { default } from './_family-nat075.mjs';\n";
     const binOffset = 20 + data.readUInt32LE(12) + 8;
-    const signatures = (json.images || []).map(img => {
+    const imageBuffers = (json.images || []).map(img => {
       const view = json.bufferViews[img.bufferView];
-      return data.subarray(binOffset + view.byteOffset, binOffset + view.byteOffset + view.byteLength).toString('base64');
+      return data.subarray(binOffset + view.byteOffset, binOffset + view.byteOffset + view.byteLength);
     });
+    const signatures = imageBuffers.map(buffer => buffer.toString('base64'));
+    const textureSizes = imageBuffers.map(buffer => [buffer.readUInt32BE(16), buffer.readUInt32BE(20)]);
+    const textureSizeOk = textureSizes.every(size => size.every(n => n >= 128 && n <= 256));
+    const actualMin = [Infinity, Infinity, Infinity], actualMax = [-Infinity, -Infinity, -Infinity];
+    const vectorAt = (accessorIndex, index) => {
+      const accessor = json.accessors[accessorIndex], view = json.bufferViews[accessor.bufferView];
+      const offset = binOffset + (view.byteOffset || 0) + (accessor.byteOffset || 0) + index * (view.byteStride || 12);
+      return [0, 1, 2].map(k => data.readFloatLE(offset + k * 4));
+    };
+    let invalidValues = 0, reversedFaces = 0;
+    for (const primitive of primitives) {
+      const positionIndex = primitive.attributes.POSITION, normalIndex = primitive.attributes.NORMAL;
+      const count = json.accessors[positionIndex].count;
+      for (let i = 0; i < count; i++) {
+        const position = vectorAt(positionIndex, i), normal = vectorAt(normalIndex, i);
+        if (![...position, ...normal].every(Number.isFinite) || Math.abs(Math.hypot(...normal) - 1) > .001) invalidValues++;
+        for (let k = 0; k < 3; k++) { actualMin[k] = Math.min(actualMin[k], position[k]); actualMax[k] = Math.max(actualMax[k], position[k]); }
+      }
+      const accessor = json.accessors[primitive.indices], view = json.bufferViews[accessor.bufferView];
+      const width = accessor.componentType === 5123 ? 2 : 4;
+      const indexAt = i => data[width === 2 ? 'readUInt16LE' : 'readUInt32LE'](binOffset + (view.byteOffset || 0) + (accessor.byteOffset || 0) + i * width);
+      for (let i = 0; i < accessor.count; i += 3) {
+        const indices = [indexAt(i), indexAt(i + 1), indexAt(i + 2)];
+        if (indices.some(index => index >= count)) { invalidValues++; continue; }
+        const [a, b, c] = indices.map(index => vectorAt(positionIndex, index));
+        const u = b.map((v, k) => v - a[k]), v = c.map((n, k) => n - a[k]);
+        const face = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        const normals = indices.map(index => vectorAt(normalIndex, index));
+        const dot = face.reduce((s, value, k) => s + value * normals.reduce((n, normal) => n + normal[k], 0), 0);
+        if (dot < -1e-9) reversedFaces++;
+      }
+    }
+    const binaryBoundsOk = want.every((v, k) => Math.abs(actualMax[k] - actualMin[k] - v) < .00001)
+      && Math.abs(actualMin[1]) < .000001 && Math.abs(actualMax[0] + actualMin[0]) < .000001 && Math.abs(actualMax[2] + actualMin[2]) < .000001;
     textureSignatures ||= signatures;
     const shared = JSON.stringify(signatures) === JSON.stringify(textureSignatures);
-    const ok = points <= 6000 && statSync(file).size <= 300000 && (json.textures?.length || 0) <= 4 && exact && opaque && entryOk && shared;
+    const ok = points <= 6000 && statSync(file).size <= 300000 && (json.textures?.length || 0) <= 4
+      && exact && binaryBoundsOk && opaque && entryOk && shared && textureSizeOk && !invalidValues && !reversedFaces;
     if (!ok) errors++;
     const stat = { name: row.name, kb: +(data.length / 1024).toFixed(2), points,
       size: [max[0] - min[0], max[2] - min[2], max[1] - min[1]].map(n => +n.toFixed(4)),
-      floor: min[1], textures: signatures.length, exact, opaque, shared, entryOk, ok };
+      floor: min[1], textureSizes, exact, binaryBoundsOk, opaque, shared, entryOk, invalidValues, reversedFaces, ok };
     stats.push(stat);
     console.log(JSON.stringify(stat));
   }

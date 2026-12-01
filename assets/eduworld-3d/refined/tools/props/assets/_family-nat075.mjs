@@ -26,7 +26,7 @@ function seeded(text) {
 
 const SPECIES = [
   { key: 'zelkova-serrata', korean: '느티나무', tint: [.54, .80, .38], bark: [1.02, .88, .74],
-    arms: 8, phase: .21, lift: .025, spread: 1.05, leafAspect: .47, serration: .12, leafSize: .047, fruit: 'samara' },
+    arms: 8, phase: .21, lift: .025, spread: 1.05, leafAspect: .47, serration: .12, leafSize: .047, fruit: 'nutlet' },
   { key: 'celtis-sinensis', korean: '팽나무', tint: [.38, .70, .36], bark: [.98, 1.01, .94],
     arms: 7, phase: .94, lift: -.005, spread: 1.08, leafAspect: .64, serration: .065, leafSize: .052, fruit: 'amber' },
   { key: 'aphananthe-aspera', korean: '푸조나무', tint: [.50, .74, .30], bark: [.88, .86, .78],
@@ -130,8 +130,9 @@ function limb(material, path, radii, segments = 8) {
     }
   }
   for (const end of [0, path.length - 1]) {
-    const base = P.length / 3, ring = end * (segments + 1), direction = end ? 1 : -1;
-    P.push(...path[end]); N.push(0, direction, 0); U.push(.5, .5);
+    const base = P.length / 3, ring = end * (segments + 1);
+    const outward = norm(minus(path[end], path[end ? end - 1 : 1]));
+    P.push(...path[end]); N.push(...outward); U.push(.5, .5);
     for (let s = 0; s < segments; s++) I.push(...(end ? [base, ring + s, ring + s + 1] : [base, ring + s + 1, ring + s]));
   }
   return mesh(material, P, N, U, I);
@@ -281,15 +282,14 @@ export default async function make(row) {
       leaf(j === 1 ? VEIN_LIGHT : VEIN, at, length, length * species.leafAspect, direction, between(-.5, .5), species);
     }
   }
-  // Modest species-appropriate fruit details: green samaras or a few tiny drupes on fine stems.
+  // Modest species-appropriate fruit details: green nutlets or a few tiny drupes on fine stems.
   for (let i = 0; i < 5; i++) {
     const c = crown[(i * 5 + 1) % crown.length], angle = species.phase + i * 2.04;
     const at = [c.c[0] + Math.cos(angle) * c.r[0] * .6, c.c[1] - c.r[1] * .72, c.c[2] + Math.sin(angle) * c.r[2] * .6];
     const end = plus(at, [.009, -.035, .008]);
     limb(BARK, [at, end], [.0025, .0015], 5);
-    if (species.fruit === 'samara') {
-      leaf(VEIN_LIGHT, end, .025, .014, [.7, .4, .3], .2, species);
-      leaf(VEIN, plus(end, [-.012, .002, .003]), .026, .012, [-.5, .3, -.2], -.2, species);
+    if (species.fruit === 'nutlet') {
+      puff(FRUIT, plus(end, [0, -.004, 0]), [.005, .006, .0045], i, 6, 3);
     } else {
       for (let j = 0; j < 2; j++) puff(FRUIT, plus(end, [j * .011, -.008, j * .007]), [.007, .008, .007], j, 6, 3);
     }
@@ -297,7 +297,8 @@ export default async function make(row) {
   const parts = allParts().slice(firstPart);
   fitToCatalog(row, parts);
   const tint = species.tint;
-  const fruitColor = species.fruit === 'amber' ? mul(PALETTE.brass, [.80, .61, .37])
+  const fruitColor = species.fruit === 'nutlet' ? mul(PALETTE.sage, [.48, .66, .34])
+    : species.fruit === 'amber' ? mul(PALETTE.brass, [.80, .61, .37])
     : species.fruit === 'dark' ? mix(PALETTE.charcoal, WOODS.walnut.base, .18)
       : mul(mix(WOODS.walnut.base, PALETTE.clay, .28), .61);
   return {

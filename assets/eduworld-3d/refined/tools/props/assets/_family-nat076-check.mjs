@@ -43,7 +43,7 @@ if (mode === 'build') {
   execute(args, { cwd: `${scratch}/refine`, env: { ...process.env, VIEWS: JSON.stringify([['앞', .55]]) } });
 } else if (mode === 'audit' || mode === 'originals') {
   const metrics = [];
-  for (const row of rows) {
+  for (const row of subset.map((i) => rows[i])) {
     const file = mode === 'originals' ? `${scratch}/refine/orig-bld/${row.short}.glb` : `${output}/${basename(row.path)}`;
     const { buffer, json: j, binaryOffset } = glb(file);
     const positions = [...new Set(j.meshes.flatMap((m) => m.primitives.map((p) => p.attributes.POSITION)))];
