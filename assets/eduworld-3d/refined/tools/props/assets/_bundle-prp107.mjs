@@ -50,6 +50,9 @@ async function labels() {
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><g font-family="WenQuanYi Zen Hei, sans-serif">${tiles}</g></svg>`, 512, 512);
 }
 function tag(tile, x, y, z, w, h, facing = '+z') {
+  // A shallow upper clip keeps the paper card visibly attached and puts the
+  // physical geometry outside the printed plane, including at the rear bounds.
+  if (facing === '+z' || facing === '-z') box(I.hardware, x, y + h / 2 + .001, z, w + .004, .002, .004);
   const p = decal(I.print, x, y, z, w, h, facing);
   const tx = tile % 4, ty = Math.floor(tile / 4);
   for (let i = 0; i < p.uvs.length; i += 2) {
@@ -89,7 +92,7 @@ function cabinet(row) {
     const hx = x + cellW * .29, hz = D / 2 - .006;
     for (const sy of [-1, 1]) box(I.hardware, hx, y + sy * .041, front + .007, .021, .018, .014);
     rb(I.hardware, hx, y, hz, .016, .11, .012, .006);
-    for (const sy of [-1, 1]) screw(hx, y + sy * .041, hz + .006, I.hardware, .0029);
+    for (const sy of [-1, 1]) screw(hx, y + sy * .041, front + .014, I.hardware, .0029);
     // Two compact hinge barrels and their inset plates.
     for (const sy of [-1, 1]) {
       const hy = y + sy * (dh * .32), hingeX = x - dw / 2 + .009;
@@ -101,7 +104,7 @@ function cabinet(row) {
     decal(I.dark, hx, y - .088, front + .0032, .0022, .009, '+z');
     const tile = locker ? (2 - r) * 3 + c : tools ? 11 : 9 + c;
     tag(tile, x - (locker ? .02 : .04), y + dh * .31, front + .001, locker ? .108 : .18, locker ? .069 : .079);
-    for (let k = 0; k < 3; k++) decal(I.seam, x - .012, y - dh * .33 - k * .011, front + .0008, locker ? .085 : .13, .0035, '+z');
+    for (let k = 0; k < 3; k++) decal(I.seam, x - .012, y - dh * .33 - k * .012, front + .0008, locker ? .092 : .14, .0045, '+z');
   }
   if (tools) {
     // Preserve all three original orange vertical pads, including the centre pad.
@@ -144,8 +147,11 @@ function sofa(row) {
     for (const dx of [-.16, .16]) cyl(I.seam, x + dx, .785, -.152, .008, .002, 'z', 8);
   }
   // A small soft cushion, keeping the green upholstery dominant.
-  const pillow = rb(I.ivory, -.485, .645, .025, .225, .24, .10, .037, { seg: 2, res: 1, uv: .3 });
-  transform(pillow, { rotZ: -11, about: [-.485, .645, .025] });
+  const pillowCenter = [-.485, .616, .025];
+  const pillow = rb(I.ivory, ...pillowCenter, .225, .24, .10, .037, { seg: 2, res: 1, uv: .3 });
+  transform(pillow, { rotZ: -11, about: pillowCenter });
+  const pillowHem = line(I.edge, [-.567, .543, .076], [-.403, .543, .076], .0016);
+  transform(pillowHem, { rotZ: -11, about: pillowCenter });
   tag(13, .47, .337, .354, .145, .06);
   line(I.seam, [-.80, .39, -D / 2 - .0002], [.80, .39, -D / 2 - .0002], .0017);
   tag(14, .62, .33, -D / 2 - .001, .115, .057, '-z');
@@ -183,6 +189,10 @@ function cot(row) {
   line(I.edge, [-.25, .704, -.687], [.25, .704, -.687], .0018);
   rb(I.ivory, 0, .651, .583, .675, .032, .33, .012, { seg: 1, res: 1, uv: .4 });
   line(I.edge, [-.317, .659, .740], [.317, .659, .740], .0018);
+  line(I.edge, [-.317, .667, .444], [.317, .667, .444], .0014);
+  for (const x of [-.317, .317]) line(I.edge, [x, .667, .448], [x, .667, .720], .0014);
+  // The pillowcase's stitched side flap sits on the original head pillow.
+  line(I.edge, [.237, .719, -.679], [.237, .719, -.421], .0015);
   // Front care label and a thin chart pocket, rather than floating bedside items.
   rb(I.hardware, -.22, .479, D / 2 + .003, .212, .078, .006, .006);
   tag(12, -.22, .482, D / 2 + .0064, .195, .063);
@@ -235,7 +245,7 @@ export default async function make(row) {
     { name: 'Rubber and key slots', color: rgba(colors.rubber || PALETTE.charcoal.map(v => (v / 255) ** 2.2), .65) },
     { name: 'Original warm tan wooden feet', color: rgba(colors.wood || [1, 1, 1]), texture: 2 },
     { name: 'Shared Korean care and storage labels', texture: 4 },
-    { name: 'Upholstery piping and ventilation', color: rgba(main, .78), texture: cabinetAsset ? 0 : 1 },
+    { name: 'Upholstery piping and ventilation', color: rgba(main, cabinetAsset ? .55 : .78), texture: cabinetAsset ? 0 : 1 },
     { name: 'Original orange tool-cabinet pads', color: rgba(colors.orange || colors.ivory), texture: 0 },
     { name: 'Ivory panel seams and blanket hems', color: rgba(colors.ivory, .84), texture: 0 },
   ];
