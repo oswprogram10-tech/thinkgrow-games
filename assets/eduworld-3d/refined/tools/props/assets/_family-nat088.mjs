@@ -123,8 +123,6 @@ function blade(material, root, direction, length, width, bend, thickness = 0.012
     }
     I.push(9 + k, tip, 9 + next);
   }
-  // The cross sections above run clockwise about the longitudinal axis.
-  for (let i = 0; i < I.length; i += 3) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]];
   return part(material, P, U, I);
 }
 
@@ -187,7 +185,7 @@ export default async function make(row) {
   function bloom(base, scale, angle, openness = spec.open) {
     const tilt = [Math.sin(angle) * 0.19, 1, Math.cos(angle) * 0.19];
     const size = spec.radius * scale;
-    branch(0, [add(base, [0, -0.055, 0]), base], [0.009, 0.006], 5);
+    if (spec.crown) branch(0, [add(base, [0, -0.055, 0]), base], [0.009, 0.006], 5);
     for (let p = 0; p < spec.petals; p++) {
       const inner = p >= 6, turn = angle + p * TAU / (inner ? 3 : Math.min(6, spec.petals)) + (inner ? 0.5 : 0);
       const open = openness * (inner ? 0.72 : 1) * range(0.9, 1.06);
@@ -196,10 +194,7 @@ export default async function make(row) {
       blade(inner || p % 5 === 0 ? 6 : 5, origin, dir, size * (inner ? 0.85 : 1), spec.petalWidth * scale * (inner ? 0.78 : 1), size * 0.15, size * 0.055);
     }
     ellipsoid(7, add(base, [0, size * 0.19, 0]), [size * 0.105, size * 0.26, size * 0.105], angle, 6, 3);
-    for (let k = 0; k < 3; k++) {
-      const a = angle + k * TAU / 3;
-      blade(4, add(base, [0, -0.005, 0]), [Math.cos(a), 0.32, Math.sin(a)], size * 0.28, size * 0.15, 0.003, 0.002);
-    }
+    ellipsoid(4, add(base, [0, -0.004, 0]), [size * 0.13, size * 0.09, size * 0.13], angle, 5, 2);
   }
 
   // Root flare stays part of the tree: no extra ground mat, disc, label or planter.
