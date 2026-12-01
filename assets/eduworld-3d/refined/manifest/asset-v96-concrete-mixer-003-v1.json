@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-concrete-mixer-003-v1": {
+  "file": "ew3d-v96-concrete-mixer-003-v1.glb",
+  "refines": "8eb4ae475502336624a8c62354b45dcac63867d9b09c6d705d4b5e4a3d5d2d98",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/059-concrete-mixer/ew3d-v96-concrete-mixer-003-v1.glb"
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-jet-airliner-002-v1": {
+  "file": "ew3d-v96-jet-airliner-002-v1.glb",
+  "refines": "f3d3c511b3c5f1825083827a1ff93581ffd2ea9d814993e5d0e9d3f7f4891102",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/080-jet-airliner/ew3d-v96-jet-airliner-002-v1.glb"
+ }
+}

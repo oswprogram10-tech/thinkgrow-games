@@ -88,11 +88,12 @@ function stamp(key, x, y, z, w, h, facing = '+z') {
 }
 
 async function texturesAndMaterials(variant) {
+  const neutral = [255, 255, 255];
   const textures = [
-    await paintTexture(variant.color, { size: 128, seed: variant.seed, chips: 1, under: variant.color }),
-    await paintTexture(C.ivory, { size: 128, seed: 1694, chips: 1, under: C.ivory }),
-    await metalTexture(C.frame, { size: 128, seed: 1695 }),
-    await paintTexture(C.rubber, { size: 128, seed: 1696, chips: 1, under: C.rubber }),
+    await paintTexture(neutral, { size: 128, seed: variant.seed, chips: 1, under: neutral }),
+    await paintTexture(neutral, { size: 128, seed: 1694, chips: 1, under: neutral }),
+    await metalTexture(neutral, { size: 128, seed: 1695 }),
+    await paintTexture(neutral, { size: 128, seed: 1696, chips: 1, under: neutral }),
     await labelAtlas(),
   ];
   const materials = [
@@ -115,32 +116,29 @@ const BALLOON_PROFILE = [
 const ENVELOPE_BASE = 1.28;
 
 function balloonFabric(mat, row, sectors) {
-  const rx = row.w / 2, rz = row.d / 2, height = row.h - ENVELOPE_BASE, positions = [], indices = [], uvs = [];
+  const rx = row.w / 2, rz = row.d / 2, height = row.h - ENVELOPE_BASE;
   const radialSteps = 4, rings = BALLOON_PROFILE.length;
   for (const sector of sectors) {
-    const base = positions.length / 3;
+    const positions = [], normals = [], indices = [], uvs = [];
     for (let j = 0; j < rings; j++) {
       const [fy, radius] = BALLOON_PROFILE[j], prev = BALLOON_PROFILE[Math.max(0, j - 1)], next = BALLOON_PROFILE[Math.min(rings - 1, j + 1)];
-      const slope = ((next[1] - prev[1]) * Math.min(1, (next[0] - prev[0]) * height) / Math.max(0.001, next[0] - prev[0])) / height;
+      const slope = (next[1] - prev[1]) / Math.max(0.001, (next[0] - prev[0]) * height);
       for (let k = 0; k <= radialSteps; k++) {
         const a = (sector + k / radialSteps) * TAU / 12, co = Math.cos(a), si = Math.sin(a);
         positions.push(rx * radius * co, ENVELOPE_BASE + height * fy, rz * radius * si);
         let nx = co / rx, ny = -slope, nz = si / rz, nl = Math.hypot(nx, ny, nz) || 1;
-        // Store normals separately after building each face; a coarse radial normal reads as soft woven cloth.
+        // A coarse radial normal reads as soft woven cloth while following the crown and skirt.
         uvs.push(k / radialSteps, fy);
-        positions.length; // keep the vertex loop explicit for readable profile data
-        if (!balloonFabric.normals) balloonFabric.normals = [];
-        balloonFabric.normals.push(nx / nl, ny / nl, nz / nl);
+        normals.push(nx / nl, ny / nl, nz / nl);
       }
     }
     for (let j = 0; j < rings - 1; j++) for (let k = 0; k < radialSteps; k++) {
-      const a = base + j * (radialSteps + 1) + k, d = a + radialSteps + 1;
+      const a = j * (radialSteps + 1) + k, d = a + radialSteps + 1;
       indices.push(a, d, d + 1, a, d + 1, a + 1);
     }
+    // Keep each gore's occlusion bounds local; a whole-envelope AABB darkens every neighbouring panel.
+    meshWithNormals(mat, positions, normals, indices, uvs);
   }
-  const normals = balloonFabric.normals;
-  balloonFabric.normals = [];
-  meshWithNormals(mat, positions, normals, indices, uvs);
 }
 function meshWithNormals(mat, positions, normals, indices, uvs) {
   const min = [0, 1, 2].map((k) => Math.min(...positions.filter((_, i) => i % 3 === k)));
@@ -150,7 +148,12 @@ function meshWithNormals(mat, positions, normals, indices, uvs) {
 
 function balloonSeam(row, angle) {
   const rx = row.w / 2, rz = row.d / 2, h = row.h - ENVELOPE_BASE;
-  const points = BALLOON_PROFILE.map(([fy, r]) => [rx * r * Math.cos(angle), ENVELOPE_BASE + h * fy, rz * r * Math.sin(angle)]);
+  const inset = 0.007;
+  const points = BALLOON_PROFILE.map(([fy, r]) => [
+    Math.sign(Math.cos(angle)) * Math.max(0, rx * r - inset) * Math.abs(Math.cos(angle)),
+    Math.min(row.h - inset, ENVELOPE_BASE + h * fy),
+    Math.sign(Math.sin(angle)) * Math.max(0, rz * r - inset) * Math.abs(Math.sin(angle)),
+  ]);
   path(M.ivory, points, 0.006);
 }
 function basket(row, form) {
@@ -221,8 +224,8 @@ function makeBalloon(row, variant) {
   for (const angle of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) balloonSeam(row, angle);
   c(M.body, 0, row.h - 0.035, 0, row.w * 0.052, 0.07, 'y', { seg: 12, bevel: 0.014, res: 0.08 });
   // Small fabric inspection patch and crown cap.
-  b(M.ivory, 0, ENVELOPE_BASE + (row.h - ENVELOPE_BASE) * 0.53, row.d * 0.465, 0.18, 0.13, 0.018, 0.025, 0.08);
-  stamp('check', 0, ENVELOPE_BASE + (row.h - ENVELOPE_BASE) * 0.53, row.d * 0.477, 0.14, 0.07);
+  b(M.ivory, 0, ENVELOPE_BASE + (row.h - ENVELOPE_BASE) * 0.53, row.d * 0.484, 0.18, 0.13, 0.018, 0.025, 0.08);
+  stamp('check', 0, ENVELOPE_BASE + (row.h - ENVELOPE_BASE) * 0.53, row.d * 0.493, 0.14, 0.07);
   basket(row, variant.form);
   // Four suspension cables and a compact burner frame under the envelope.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -241,7 +244,7 @@ function makeBalloon(row, variant) {
     for (const sx of [-1, 1]) link(M.frame, [sx * 0.24, 0.48, 0], [sx * row.w * 0.22, 1.50, 0], 0.009);
     link(M.frame, [0, 1.45, 0], [0, 1.61, 0], 0.009);
     slab(M.body, 0, 1.61, 0, 0.13, 0.025, 0.055);
-    stamp('safety', 0, 0.34, row.d / 2 + 0.012, 0.15, 0.065);
+    stamp('safety', 0.15, 0.30, 0.22, 0.12, 0.06);
   }
   if (variant.form === 1) {
     // The transport variant's small rear tether reel and service tag.
@@ -465,5 +468,6 @@ export default async function make(row) {
   if (!variant) throw new Error(`Not part of bundle prp169: ${row.short}`);
   if (variant.kind === 'balloon') makeBalloon(row, variant);
   else makeAirliner(row, variant);
-  return texturesAndMaterials(variant);
+  const built = await texturesAndMaterials(variant);
+  return variant.kind === 'balloon' ? { ...built, bake: { strength: 0.28 } } : built;
 }
