@@ -89,8 +89,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const points = positionAccessors.reduce((n, a) => n + a.count, 0);
       const min = [0, 1, 2].map(k => Math.min(...positionAccessors.map(a => a.min[k]))), max = [0, 1, 2].map(k => Math.max(...positionAccessors.map(a => a.max[k])));
       const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
-      const ok = bytes <= 300 * 1024 && points <= 6000 && (json.textures?.length || 0) <= 6 && size.every((v, k) => Math.abs(v - [row.w, row.d, row.h][k]) < 1e-5) && Math.abs(min[1]) < 1e-6 && Math.abs(min[0] + max[0]) < 1e-5 && Math.abs(min[2] + max[2]) < 1e-5;
-      console.log(JSON.stringify(rounded({ short: row.short, KB: bytes / 1024, bytes, points, textures: json.textures?.length || 0, min, max, size, ok })));
+      const sourceColors = originalParts(row.short).parts.flatMap(p => p.colors);
+      const originalMaterials = json.materials.filter(m => m.name.startsWith('Original'));
+      const maxSourceColorDelta = Math.max(...originalMaterials.map(m => Math.min(...sourceColors.map(c => Math.max(...m.pbrMetallicRoughness.baseColorFactor.slice(0, 3).map((v, k) => Math.abs(v - c[k])))))));
+      const opaque = json.materials.every(m => !m.alphaMode || m.alphaMode === 'OPAQUE');
+      const ok = bytes <= 300 * 1024 && points <= 6000 && (json.textures?.length || 0) <= 6 && size.every((v, k) => Math.abs(v - [row.w, row.d, row.h][k]) < 1e-5) && Math.abs(min[1]) < 1e-6 && Math.abs(min[0] + max[0]) < 1e-5 && Math.abs(min[2] + max[2]) < 1e-5 && maxSourceColorDelta < 0.00006 && opaque;
+      console.log(JSON.stringify(rounded({ short: row.short, KB: bytes / 1024, bytes, points, textures: json.textures?.length || 0, min, max, size, maxSourceColorDelta, opaque, ok })));
       if (!ok) process.exitCode = 1;
     }
   } else {

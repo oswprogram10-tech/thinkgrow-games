@@ -147,7 +147,11 @@ async function tree(row, s) {
       const c = [x + n[0] * (w * r + 0.009), y + n[1] * (h * r + 0.009), z + n[2] * (d * r + 0.009)];
       leaf(leaves[color], c, 0.12, 0.19, n, i * 1.4, !!s.fallen);
       const tangent = unit(cross(n, [0.12, 1, 0.3]));
-      leaf(leaves[color], add(c, add(times(tangent, 0.074), times(n, -0.004))), 0.085, 0.14, n, i * 1.4 + 0.8, !!s.fallen);
+      const companion = add(c, add(times(tangent, 0.074), times(n, -0.004)));
+      leaf(leaves[color], companion, 0.085, 0.14, n, i * 1.4 + 0.8, !!s.fallen);
+      // Both leaves are attached by short petioles, including the tufts on the silhouette.
+      const root = add(c, times(n, -0.045)), side = times(tangent, 0.0035);
+      mesh(foliage[color], [sub(root, side), add(c, times(n, 0.012)), add(root, side), sub(root, side), add(companion, times(n, 0.008)), add(root, side)], [0, 1, 2, 3, 4, 5]);
     }
   });
   if (s.flowers) {
@@ -262,8 +266,12 @@ async function ice(row, s) {
         const t = 0.39 + j * 0.18, y = bottom + (0.42 - bottom) * t, r = iceRadius(t, true), z = 0.07 * r * 0.97 + 0.0007, dx = 0.0333 * r;
         line(j === 1 ? ridge : crevice, [[x - dx, y + 0.001, z - dx * 0.577], [x, y, z], [x + dx, y + 0.001, z - dx * 0.577]], 0.003);
       }
-      line(ridge, [[x - 0.011, bottom + 0.055, 0.018], [x - 0.02, bottom + 0.15, 0.035], [x - 0.03, 0.39, 0.059]], 0.004);
-      line(core, [[x + 0.004, bottom + 0.08, -0.015], [x + 0.014, bottom + (0.42 - bottom) * 0.65, -0.042], [x + 0.019, 0.407, -0.06]], 0.0035);
+      const flute = (sign, side) => [0.16, 0.55, 0.92].map(t => {
+        const r = iceRadius(t, true), dx = side * 0.023 * r, lean = (1 - t) * 0.07 * 0.035 * Math.sin(i + 1);
+        return [x + dx + lean, bottom + (0.42 - bottom) * t, sign * (0.07 * r * 0.97 - Math.abs(dx) * 0.577 + 0.0008)];
+      });
+      line(ridge, flute(1, -1), 0.003);
+      line(core, flute(-1, 1), 0.003);
     });
     line(core, Array.from({ length: 19 }, (_, i) => [-0.43 + i * 0.0475, 0.425 + Math.sin(i * 2.1) * 0.006, 0.0605]), 0.005);
     line(core, Array.from({ length: 16 }, (_, i) => [-0.42 + i * 0.056, 0.428 + Math.sin(i * 1.8) * 0.005, -0.0605]), 0.004);
