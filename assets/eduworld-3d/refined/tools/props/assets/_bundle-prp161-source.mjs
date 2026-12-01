@@ -28,7 +28,9 @@ export function source(row) {
   const model = readGlb(`${ORIGINALS}/${row.short}.glb`);
   const primitives = model.json.meshes[0].primitives.map(p => ({
     positions: values(model, p.attributes.POSITION),
+    normals: values(model, p.attributes.NORMAL),
     colors: values(model, p.attributes.COLOR_0),
+    indices: p.indices === undefined ? Array.from({ length: model.json.accessors[p.attributes.POSITION].count }, (_, i) => i) : values(model, p.indices).flat(),
   }));
   const carrier = row.short.includes('straddle-carrier');
   const color = (primitive, point) => primitives[primitive].colors[point].slice(0, 3);
@@ -40,7 +42,11 @@ export function source(row) {
     metal: color(1, 0),
     dark: color(1, 120),
     ivory: color(2, 0),
-    ...(carrier ? { glass: color(2, 576), trim: color(2, 582), seat: color(1, row.short.includes('-003-') ? 2592 : row.short.includes('-002-') ? 2208 : 1824) } : {}),
+    ...(carrier ? {
+      glass: color(2, 576),
+      trim: primitives[2].colors.find(c => c[0] > 0.9).slice(0, 3),
+      seat: primitives[1].colors.find(c => c[0] < 0.04).slice(0, 3),
+    } : {}),
   };
   return { ...model, primitives, palette, carrier };
 }

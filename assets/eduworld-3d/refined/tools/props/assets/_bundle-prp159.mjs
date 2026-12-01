@@ -7,9 +7,9 @@ import { roundedBox, cylinder, decal } from '../../kit.mjs';
 import { paintTexture, metalTexture, glassTexture, woodTexture, labelTexture } from '../../style.mjs';
 
 const BODY = {
-  blue: [115, 152, 164],
-  pink: [175, 128, 147],
-  green: [139, 157, 101],
+  blue: [150, 192, 205],
+  pink: [216, 160, 181],
+  green: [178, 198, 132],
 };
 const DARK = [32, 42, 50];
 const FRAME = [30, 47, 58];
@@ -17,6 +17,7 @@ const STEEL = [85, 104, 112];
 const CREAM = [218, 206, 175];
 const WINDOW = [142, 198, 210];
 const WOOD = [154, 115, 73];
+const DECK_WOOD = [181, 136, 87];
 const rgba = (c) => [...c.map((v) => v / 255), 1];
 
 const box = (m, x, y, z, w, h, d, r = 0.015, opts = {}) =>
@@ -97,6 +98,7 @@ async function tug(row) {
     box(M.cream, 0, 0.555, z, W * 0.46, 0.018, Math.min(0.06, (deckEnd - deckStart) / stripeCount * 0.42), 0.006, { res: 0.25 });
   }
   box(M.frame, 0, 0.52, D / 2 - 0.10, W - 0.18, 0.12, 0.08, 0.018, { res: 0.18 });
+  decal(M.label, 0, 0.565, D / 2 - 0.15, 0.22, 0.06, 'up');
   // Variant-specific airport equipment: a multi-bin load deck or a reinforced side rail.
   if (isPink) {
     for (const x of [-W * 0.28, W * 0.28]) box(M.cream, x, 0.63, D * 0.25, 0.16, 0.10, 0.18, 0.018, { res: 0.18 });
@@ -180,12 +182,13 @@ async function trailer(row) {
     }
   }
   decal(M.label, 0, Math.min(H - 0.08, 0.68), D / 2 - 0.054, 0.28, 0.09, '+z');
+  decal(M.label, W / 2 + 0.002, 0.61, 0.16, 0.24, 0.09, '+x');
 
   const textures = [
     await paintTexture(bodyColor, { seed: bodySeed, chips: 0.998, under: bodyColor }),
     await paintTexture(DARK, { seed: bodySeed + 20, chips: 0.999, under: DARK }),
     await metalTexture(STEEL, { seed: bodySeed + 30, size: 128 }),
-    await woodTexture('walnut', { seed: bodySeed + 40, size: 256, marks: true }),
+    await woodTexture({ base: DECK_WOOD, grain: 0.04 }, { seed: bodySeed + 40, size: 256, marks: true }),
     await labelTexture([{ text: '수하물', size: 34 }, { text: isPink ? 'P-03' : isGreen ? 'G-02' : 'B-01', size: 32, color: '#274957' }], { border: '#d2b36b', out: [192, 96] }),
   ];
   return {

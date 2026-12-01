@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-manual-pallet-truck-002-v1": {
+  "file": "ew3d-v96-manual-pallet-truck-002-v1.glb",
+  "refines": "eb174691a9edbebff2891f6328cdfe9f6b2baad99add6b4a73be6f1dc322a9a3",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/092-manual-pallet-truck/ew3d-v96-manual-pallet-truck-002-v1.glb"
+ }
+}
