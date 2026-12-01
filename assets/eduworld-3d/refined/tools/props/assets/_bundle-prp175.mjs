@@ -73,6 +73,13 @@ function wheel(c,r) {
   }
   for(const s of [-1,1])bolt(s*.053,c[1],c[2]);
   const a=.76;pipe(M.tire,[0,c[1]+(r-.049)*Math.cos(a),c[2]+(r-.049)*Math.sin(a)],[0,c[1]+(r-.026)*Math.cos(a),c[2]+(r-.026)*Math.sin(a)],.0035,{seg:5,caps:true});
+  const reflector=small(M.amber,0,c[1]+r*.53,c[2]+r*.16,.014,r*.17,.012);
+  transform(reflector,{rotX:16,about:[0,c[1]+r*.53,c[2]+r*.16]});
+  const z=c[2]+(c[2]<0?1:-1)*r*.59,y=c[1]+r*.8;
+  for(const s of [-1,1]) {
+    pipe(M.steel,[0,y+.032,z],[s*.036,y,z],.004,{seg:4});
+    small(M.saddle,s*.019,y-.003,z,.008,.018,.025);
+  }
 }
 
 function basket({x=0,y,z,w,d,h,lid=false,doubleStripe=false}) {
@@ -104,15 +111,18 @@ function saddle(y) {
   line(M.rim,[[-.078,y-.016,.127],[-.089,y-.016,.145],[-.089,y-.016,.335],[-.078,y-.016,.352],[.078,y-.016,.352],[.089,y-.016,.335],[.089,y-.016,.145],[.078,y-.016,.127],[-.078,y-.016,.127]],.0018,4);
   for(const s of [-1,1]) {
     pipe(M.steel,[s*.045,y-.035,.15],[s*.045,y-.035,.32],.004,{seg:5});
-    for(let i=0;i<5;i++)small(M.rim,s*.073,y+.021,.18+i*.023,.005,.001,.009);
+    for(let i=0;i<5;i++)small(M.rim,s*.073,y+.0227,.18+i*.023,.005,.0008,.009);
   }
+  rb(M.saddle,0,y-.024,.371,.055,.024,.012,.003);
+  small(M.red,0,y-.024,.3772,.041,.014,.0015);
 }
 
 async function textures() {
   const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
   const paper=hex(PALETTE.ivory),ink=hex(PALETTE.charcoal),accent=hex(PALETTE.navy);
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256"><rect width="512" height="256" fill="${paper}"/><g fill="none" stroke="${accent}" stroke-width="3"><rect x="6" y="6" width="244" height="116" rx="12"/><rect x="262" y="6" width="244" height="116" rx="12"/><rect x="6" y="134" width="244" height="116" rx="12"/><rect x="262" y="134" width="244" height="116" rx="12"/></g><g fill="${ink}" text-anchor="middle" font-family="WenQuanYi Zen Hei,sans-serif"><text x="128" y="76" font-size="39">안전 주행</text><text x="384" y="76" font-size="42">천천히</text><text x="128" y="193" font-size="32">자전거</text><text x="128" y="226" font-size="20">CITY • 03</text><text x="384" y="196" font-size="34">함께 타요</text><text x="384" y="228" font-size="20">안전 먼저</text></g></svg>`;
-  return [await paintTexture(PALETTE.white,{size:128,chips:1,seed:175}),await metalTexture(PALETTE.white,{size:128,seed:176}),await fabricTexture(PALETTE.white,{size:128,seed:177}),await woodTexture({base:PALETTE.white,grain:.04},{size:128,seed:178,marks:false}),await drawing(svg,512,256)];
+  const rubber=`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="${hex(PALETTE.white)}"/><g fill="none" stroke="#d2d2ce" stroke-width="4">${Array.from({length:8},(_,i)=>`<path d="M ${i*20-28} 0 l 18 48 l -18 48 l 12 32"/>`).join('')}</g></svg>`;
+  return [await paintTexture(PALETTE.white,{size:128,chips:1,seed:175}),await metalTexture(PALETTE.white,{size:128,seed:176}),await fabricTexture(PALETTE.white,{size:128,seed:177}),await woodTexture({base:PALETTE.white,grain:.04},{size:128,seed:178,marks:false}),await drawing(svg,512,256),await drawing(rubber,128,128)];
 }
 
 export default async function make(row) {
@@ -141,6 +151,10 @@ export default async function make(row) {
   }
   cylinder(M.rim,.085,handleY+.012,-.383,.019,.014,{seg:12,res:10,bevel:0});
   pipe(M.saddle,[.084,handleY+.012,-.366],[.105,handleY+.008,-.359],.0035,{seg:5,caps:true});
+  const lampY=C?.47:.7214,lampZ=-wz-.025;
+  pipe(M.steel,[0,lampY,lampZ-.02],[0,lampY,lampZ+.02],.018,{seg:10,caps:true});
+  pipe(M.ivory,[0,lampY,lampZ-.0205],[0,lampY,lampZ-.0195],.014,{seg:10,caps:true});
+  pipe(M.steel,[0,lampY+.015,lampZ+.01],[0,lampY+.04,lampZ+.04],.004,{seg:5});
 
   // Both original pedals retain their position; a fine chain and hardware fill the drivetrain.
   pipe(M.steel,[-.13,crankY,.12],[.13,crankY,.12],.015,{seg:10,caps:true});
@@ -200,7 +214,7 @@ export default async function make(row) {
     {name:'Source frame and basket paint',texture:0,color:tint(cfg.paint,neutral)},
     {name:'Source steel fork, post and rack',texture:1,color:tint(cfg.steel,neutral)},
     {name:'Source spoke and hub metal',texture:1,color:tint(cfg.rim,neutral)},
-    {name:'Source black tire',texture:2,color:tint(cfg.rubber,neutral)},
+    {name:'Source black tire with herringbone tread',texture:5,color:tint(cfg.rubber,neutral)},
     {name:'Source dark saddle and grips',texture:2,color:tint(cfg.saddle,neutral)},
     {name:'Source warm wood basket floor',texture:3,color:tint(cfg.wood||[154,115,73],neutral)},
     {name:'Source ivory straps, plate and lid',texture:0,color:tint(cfg.ivory,neutral)},
@@ -217,6 +231,6 @@ export default async function make(row) {
   for(let k=0;k<3;k++)if(Math.abs(max[k]-min[k]-dims[k])>.00001)throw Error(`Exact dimension ${k}: ${max[k]-min[k]} != ${dims[k]}`);
   if(Math.abs(min[1])>.00001||Math.abs(min[0]+max[0])>.00001||Math.abs(min[2]+max[2])>.00001)throw Error('Model must be centred and stand on y=0');
   if(points>6000)throw Error(`prp175 point budget exceeded: ${points}`);
-  console.log(`prp175 geometry: ${points} points; 5 shared textures`);
+  console.log(`prp175 geometry: ${points} points; 6 shared textures`);
   return {materials,textures:await textures(),bake:{strength:.18,far:.045,rays:32}};
 }

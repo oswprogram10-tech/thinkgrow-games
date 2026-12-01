@@ -58,19 +58,20 @@ function wheel(z, radius) {
   const y = radius;
   const profile = Array.from({ length: 8 }, (_, i) => {
     const a = i / 8 * Math.PI * 2;
-    return [Math.sin(a) * 0.0228, radius - 0.0176 + Math.cos(a) * 0.0176, Math.sin(a), Math.cos(a)];
+    // Original tyre radii were 0.2226..0.2694 m: retain that full, softly rounded section.
+    return [Math.sin(a) * 0.0228, radius - 0.0234 + Math.cos(a) * 0.0234, Math.sin(a), Math.cos(a)];
   });
   ring(M.TYRE, [0, y, z], profile, { segments: 40, uv: 0.065 });
-  annulus(M.SPOKE, 0, y, z, radius - 0.0255, radius - 0.037, 0.025, 40);
+  annulus(M.SPOKE, 0, y, z, radius - 0.039, radius - 0.048, 0.025, 40);
   rod(M.SPOKE, [-0.05, y, z], [0.05, y, z], 0.027, { sides: 10 });
   for (let i = 0; i < 16; i++) {
     const a = i / 16 * Math.PI * 2, offset = (i % 2 ? 1 : -1) * 0.018;
     rod(M.SPOKE, [offset, y + Math.cos(a + 0.32) * 0.026, z + Math.sin(a + 0.32) * 0.026],
-      [offset * 0.35, y + Math.cos(a) * (radius - 0.032), z + Math.sin(a) * (radius - 0.032)], 0.0024, { sides: 4, caps: false });
+      [offset * 0.35, y + Math.cos(a) * (radius - 0.043), z + Math.sin(a) * (radius - 0.043)], 0.0024, { sides: 4, caps: false });
   }
   for (const x of [-0.055, 0.055]) bolt(x, y, z, 'x', 0.010);
   // A valve stem and two small spoke reflectors are visible through the open wheel.
-  rod(M.TYRE, [0.009, y - radius + 0.034, z], [0.009, y - radius + 0.06, z], 0.0035, { sides: 6 });
+  rod(M.TYRE, [0.009, y - radius + 0.045, z], [0.009, y - radius + 0.07, z], 0.0035, { sides: 6 });
   for (const side of [-1, 1]) box(M.IVORY, side * 0.012, y + 0.10, z + 0.092, 0.005, 0.045, 0.014, 0.002);
 }
 
@@ -117,8 +118,22 @@ function controls(cargo, variant, row, r, head, seatZ, seatY) {
   }
   // Control housings arc naturally towards the fork and rear brake.
   for (const sx of [-1, 1]) {
+    if (!cargo && sx === -1) {
+      const rearZ = 0.65;
+      sweep(M.TYRE, [[-0.14, 0.975, handleZ - 0.025], [-0.09, 0.93, head[2] - 0.035],
+        [-0.029, head[1] + 0.022, head[2] + 0.028], [-0.027, (head[1] + seatY) / 2 + 0.019, (head[2] + seatZ) / 2],
+        [-0.027, seatY + 0.019, seatZ - 0.025], [-0.038, seatY - 0.028, seatZ + 0.045],
+        [-0.045, r + 0.25, rearZ - 0.10]], 0.0025, { sides: 5, caps: false });
+      for (const side of [-1, 1]) {
+        box(M.TYRE, side * 0.025, r + 0.206, rearZ - 0.12, 0.012, 0.023, 0.028, 0.003);
+        rod(M.METAL, [side * 0.045, r + 0.18, rearZ - 0.15], [side * 0.04, r + 0.25, rearZ - 0.10], 0.006, { sides: 6 });
+      }
+      rod(M.METAL, [-0.04, r + 0.24, rearZ - 0.10], [0.04, r + 0.24, rearZ - 0.10], 0.006, { sides: 6 });
+      continue;
+    }
+    const frontZ = cargo ? -0.765 : -0.65;
     const control = [[sx * 0.14, cargo ? 0.993 : 0.975, handleZ - 0.025], [sx * 0.08, 0.89, head[2] - 0.23],
-      [sx * 0.07, 0.76, head[2] - 0.14], [sx * 0.045, 0.69, head[2] - 0.07]];
+      [sx * 0.07, 0.68, head[2] - 0.12], [sx * 0.04, r + 0.253, frontZ + 0.09]];
     const cable = Array.from({ length: 10 }, (_, i) => {
       const t = i / 9, q = 1 - t;
       return [0, 1, 2].map((k) => q ** 3 * control[0][k] + 3 * q * q * t * control[1][k] + 3 * q * t * t * control[2][k] + t ** 3 * control[3][k]);
@@ -187,14 +202,14 @@ function cargoRack(variant, r) {
     rod(M.METAL, [sx * 0.20, y, z0], [sx * 0.20, y, z1], 0.017, { sides: 8 });
     rod(M.METAL, [sx * 0.20, y, z0], [sx * 0.20, y - 0.10, z0], 0.017, { sides: 8 });
     rod(M.METAL, [sx * 0.20, y, z1], [sx * 0.20, y - 0.10, z1], 0.017, { sides: 8 });
-    rod(M.METAL, [sx * 0.035, r + 0.005, 0.765], [sx * 0.16, y - 0.005, 0.785], 0.013, { sides: 8 });
+    rod(M.METAL, [sx * 0.035, r + 0.005, 0.765], [sx * 0.16, y - 0.005, 0.785], 0.013, { sides: 8, caps: false });
     for (const z of [z0 + 0.035, z1 - 0.035]) bolt(sx * 0.218, y, z, 'x', 0.006);
     box(M.TYRE, sx * 0.20, y - 0.10, z1, 0.037, 0.014, 0.039, 0.004);
   }
   for (let i = 0; i <= variant; i++) rod(M.METAL, [-0.20, y, 0.665 + (i - variant / 2) * 0.14],
-    [0.20, y, 0.665 + (i - variant / 2) * 0.14], 0.012, { sides: 8 });
-  rod(M.METAL, [-0.20, y, z0], [0.20, y, z0], 0.012, { sides: 8 });
-  rod(M.METAL, [-0.20, y, z1], [0.20, y, z1], 0.012, { sides: 8 });
+    [0.20, y, 0.665 + (i - variant / 2) * 0.14], 0.012, { sides: 8, caps: false });
+  rod(M.METAL, [-0.20, y, z0], [0.20, y, z0], 0.012, { sides: 8, caps: false });
+  rod(M.METAL, [-0.20, y, z1], [0.20, y, z1], 0.012, { sides: 8, caps: false });
   box(M.RED, 0, y - 0.024, z1 + 0.018, 0.067, 0.027, 0.009, 0.005);
 }
 

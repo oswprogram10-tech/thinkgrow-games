@@ -325,17 +325,17 @@ function loader(row, detail) {
   soft(M.steel, 0, 0.385, (zBack + zLip) / 2 + 0.01, bucketW - 0.12, 0.035, zBack - zLip - 0.08, 0.009);
   soft(M.body, 0, 0.55, zBack + 0.018, bucketW, 0.58, 0.13, 0.028);
   for (const sx of [-1, 1]) {
-    beam(M.body, [sx * 0.40, 0.28, zLip + 0.01], [sx * 0.40, 0.83, zBack + 0.04], 0.115, 0.15);
-    beam(M.body, [sx * 0.40, 0.30, zLip + 0.02], [sx * 0.40, 0.30, zBack + 0.02], 0.11, 0.10);
+    beam(M.body, [sx * 0.40, 0.28, zLip + 0.0165], [sx * 0.40, 0.83, zBack + 0.04], 0.115, 0.15);
+    beam(M.body, [sx * 0.40, 0.30, zLip + 0.0265], [sx * 0.40, 0.30, zBack + 0.02], 0.11, 0.10);
     for (const y of [0.40, 0.61, 0.78]) bolt(M.steel, sx * 0.46, y, zBack + 0.04, 'x', 0.017, 0.012);
   }
-  const lipZ = -D / 2 + 0.02;
+  const lipZ = -D / 2 + 0.0225;
   soft(M.steel, 0, 0.285, lipZ, bucketW + 0.015, 0.065, 0.045, 0.009);
   const teeth = detail === 3 ? 5 : detail === 2 ? 4 : 4;
   for (let i = 0; i < teeth; i++) {
     const x = -0.30 + i * 0.60 / (teeth - 1);
     // The source teeth hang just below and ahead of the cutting edge, so they remain readable from -Z.
-    beam(M.ivory, [x, 0.29, lipZ + 0.01], [x, 0.235, -D / 2 + 0.01], 0.035, 0.04);
+    beam(M.ivory, [x, 0.29, lipZ + 0.014], [x, 0.235, -D / 2 + 0.0165], 0.035, 0.04);
   }
   // Body-colour bucket plate, workshop label, polished pins and careful edge marks.
   label(1, 0, 0.61, zBack - 0.038, 0.34, 0.12, '-z');
