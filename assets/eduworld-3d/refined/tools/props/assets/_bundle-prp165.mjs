@@ -114,6 +114,12 @@ function addWheels(l, W) {
     for (const a of [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
       small(M.IVORY, side * 0.677, y + Math.sin(a) * 0.104, z + Math.cos(a) * 0.104, 0.006, 0.018, 0.018);
     }
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      const center = [x + side * (wheel.size[0] / 2 + 0.001), y + Math.cos(a) * 0.274, z + Math.sin(a) * 0.274];
+      const rib = small(M.CLEAT, ...center, 0.005, 0.018, 0.075);
+      transform(rib, { rotX: a * 180 / Math.PI + 15, about: center });
+    }
   }
   const zs = [...new Set(l.wheels.map(p => p.center[2]))];
   for (const z of zs) cyl(M.CLEAT, 0, l.wheels[0].center[1], z, 0.035, 1.2272, 'x', 8);
@@ -171,7 +177,9 @@ function addCab(l, variant) {
     round(M.STEEL, side * 0.365, l.base.min[1] - 0.025, z + 0.05, 0.12, 0.032, 0.25, 0.007);
     small(M.INK, side * 0.367, l.base.min[1] - 0.007, z + 0.05, 0.085, 0.004, 0.015);
     beam(M.IVORY, [side * 0.326, y - 0.29, z + 0.22], [side * 0.326, y - 0.08, z + 0.22], 0.015, 0.016);
+    small(M.STEEL, side * 0.332, l.base.center[1] + 0.005, z + 0.224, 0.004, 0.19, 0.007);
   }
+  plate(0.3345, l.base.center[1] - 0.075, z - 0.10, 0.18, 0.073, '+x', 0);
   const front = l.panes.find(p => p.size[0] > 0.1 && p.center[2] > z);
   beam(M.INK, [-0.17, y - 0.19, front.center[2] + 0.024], [0.12, y - 0.12, front.center[2] + 0.017], 0.009, 0.010);
   plate(0.02, c.max[1] + 0.020, z + 0.317, 0.29, 0.038, '+z', 1);
@@ -234,7 +242,8 @@ function addBucket(l, D) {
   small(M.STEEL, x, b.min[1] + 0.055, b.min[2] + 0.02, b.size[0] - 0.06, 0.025, 0.04);
   for (let i = 0; i < 5; i++) {
     const xx = x - 0.27 + i * 0.135;
-    beam(M.IVORY, [xx, b.min[1] + 0.024, b.min[2] + 0.03], [xx, b.min[1] - 0.015, -D / 2 + 0.015], 0.045, 0.03);
+    const tooth = beam(M.IVORY, [xx, b.min[1] + 0.024, b.min[2] + 0.03], [xx, b.min[1] - 0.015, -D / 2 + 0.015], 0.045, 0.03);
+    transform(tooth, { move: [0, 0, -D / 2 - tooth.box.min[2]] });
   }
   beam(M.BODY, l.wrist, [x, y + 0.09, z + 0.13], 0.09, 0.09);
   for (const side of [-1, 1]) bolt(x + side * 0.061, y + 0.10, z + 0.12, side, 0.021);
@@ -246,7 +255,7 @@ function fit(row) {
   const max = [0, 1, 2].map(k => Math.max(...structural.map(p => p.box.max[k])));
   const target = [row.w, row.h, row.d], scales = target.map((v, k) => v / (max[k] - min[k]));
   // Only floating-point/catalog rounding is corrected. A changed wheelbase cannot be hidden by scaling.
-  if (scales.some(v => Math.abs(v - 1) > 0.012)) throw new Error(`${row.short}: unexpected source fit ${scales}`);
+  if (scales.some(v => Math.abs(v - 1) > 0.0001)) throw new Error(`${row.short}: unexpected source fit ${scales}`);
   for (const part of parts) {
     for (let i = 0; i < part.positions.length; i += 3) {
       for (let k = 0; k < 3; k++) part.positions[i + k] = (part.positions[i + k] - min[k]) * scales[k] - (k === 1 ? 0 : target[k] / 2);

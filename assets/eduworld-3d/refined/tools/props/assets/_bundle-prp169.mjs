@@ -466,8 +466,14 @@ function makeAirliner(row, variant) {
 export default async function make(row) {
   const variant = VARIANTS[row.short];
   if (!variant) throw new Error(`Not part of bundle prp169: ${row.short}`);
+  const firstPart = allParts().length;
   if (variant.kind === 'balloon') makeBalloon(row, variant);
-  else makeAirliner(row, variant);
+  else {
+    makeAirliner(row, variant);
+    // The source airliners place the cockpit at -z and the tail at +z. Rotate every
+    // generated part together so windows, engines, wing sweep, gear, and labels follow.
+    for (const part of allParts().slice(firstPart)) transform(part, { rotY: 180 });
+  }
   const built = await texturesAndMaterials(variant);
   return variant.kind === 'balloon' ? { ...built, bake: { strength: 0.28 } } : built;
 }
