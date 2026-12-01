@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { ORIGINALS } from './_bundle-prp141-materials.mjs';
+import { PALETTE } from '../../style.mjs';
 
 const root = new URL('../../../', import.meta.url);
 const sizes = {
@@ -39,7 +40,9 @@ for (const [short, [w, d, h]] of Object.entries(sizes)) {
   }
   if (json.materials.some((m) => m.alphaMode === 'BLEND' || (m.pbrMetallicRoughness.baseColorFactor?.[3] ?? 1) !== 1)) throw Error(`${short}: transparent material`);
   const look = ORIGINALS[short], body = json.materials[0].pbrMetallicRoughness.baseColorFactor;
-  if (body.slice(0, 3).some((x, i) => Math.abs(x / body[0] - look.paint[i] / look.paint[0]) > 0.015)) throw Error(`${short}: paint hue differs`);
+  const white = PALETTE.white.map((x) => { const v = x / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  if (body.slice(0, 3).some((x, i) => Math.abs(x * white[i] - look.paint[i]) > 0.000001)) throw Error(`${short}: paint hue differs`);
+  if (json.materials.some((m) => m.pbrMetallicRoughness.baseColorFactor?.some((x) => x < 0 || x > 1))) throw Error(`${short}: invalid material factor`);
   console.log(`${short}\t${(glb.length / 1024).toFixed(1)} KiB (${glb.length} bytes)\t${points} points\t${textures} textures\t${got.map((x) => x.toFixed(4)).join(' x ')} (catalog ${w} x ${d} x ${h}), floor at ${min[1].toFixed(4)}`);
 }
 console.log(`PASS: six models, exact dimensions and floor, all hard budgets, four byte-identical shared textures. ${fileURLToPath(root)}`);

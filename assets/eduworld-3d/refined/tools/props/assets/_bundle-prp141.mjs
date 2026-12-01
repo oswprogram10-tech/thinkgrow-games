@@ -22,12 +22,12 @@ function wheel(side, z, B, variant) {
   const y = 0.25, center = [B, y, z];
   // Rounded tread and ivory rims keep the original's light wheel centers.
   turnedX(M.TIRE, side, center, [[-0.065, 0, -1, 0], [-0.065, 0.225, -1, 0], [-0.05, 0.245, -0.6, 0.8], [-0.035, 0.25, 0, 1], [0.035, 0.25, 0, 1], [0.055, 0.243, 0.6, 0.8], [0.065, 0.225, 1, 0], [0.065, 0.148, 1, 0]], 20);
-  turnedX(M.RIM_DARK, side, center, [[0.066, 0.157, 1, 0], [0.066, 0, 1, 0]], 16);
+  turnedX(M.RIM, side, center, [[0.066, 0.157, 1, 0], [0.066, 0, 1, 0]], 16);
   turnedX(M.RIM, side, center, [[0.067, 0.144, 0, 1], [0.078, 0.146, 0.6, 0.8], [0.084, 0.139, 1, 0], [0.084, 0.11, 1, 0]], 20);
   const spokes = variant === 0 ? 3 : variant === 1 ? 4 : 5;
   for (let i = 0; i < spokes; i++) {
     const a = i / spokes * Math.PI * 2 + 0.15, b = a + 0.15;
-    bar(M.RIM, [side * (B + 0.087), y + Math.cos(a) * 0.026, z + Math.sin(a) * 0.026], [side * (B + 0.087), y + Math.cos(b) * 0.126, z + Math.sin(b) * 0.126], 0.026);
+    bar(M.BUMPER, [side * (B + 0.087), y + Math.cos(a) * 0.026, z + Math.sin(a) * 0.026], [side * (B + 0.087), y + Math.cos(b) * 0.126, z + Math.sin(b) * 0.126], 0.018);
   }
   turnedX(M.BUMPER, side, center, [[0.087, 0.043, 0, 1], [0.097, 0.037, 1, 0], [0.097, 0, 1, 0]], 12);
   for (let i = 0; i < 4; i++) {
@@ -154,5 +154,5 @@ export default async function make(row) {
   }
 
   normalizeBounds(row);
-  return { ...await materialsFor(look), bake: { strength: 0.25, far: 0.14, rays: 32 } };
+  return { ...await materialsFor(look), bake: { strength: 0.18, far: 0.12, rays: 32 } };
 }

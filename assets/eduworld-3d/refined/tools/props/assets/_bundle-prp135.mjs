@@ -82,6 +82,9 @@ function stationery(W, D, H, top, kind, variant) {
   box(cover, x - bw / 2 + 0.009, top + 0.005, z, 0.016, 0.01, bd - 0.004);
   printed(M.ART, 2, x + 0.01, top + 0.0102, z, 0.17, 0.15);
   printed(M.ART, 12, x + 0.002, top + 0.0052, z + (bd - 0.008) / 2 + 0.0001, bw - 0.015, 0.006, '+z');
+  // An elastic closure and a slim page ribbon give the closed exercise book a real binding.
+  box(M.FRAME, x + bw * 0.414, top + 0.0105, z, 0.009, 0.0006, bd - 0.004);
+  soft(M.ERASER, x - bw * 0.14, top + 0.0015, z + bd / 2 + 0.008, 0.012, 0.001, 0.019, 0.0004);
 
   const paperX = -W * 0.09, paperZ = -D * 0.29;
   const page = box(M.PAPER, paperX, top + 0.0005, paperZ, 0.235, 0.001, 0.16);
@@ -90,6 +93,8 @@ function stationery(W, D, H, top, kind, variant) {
   const rulerX = -W * 0.29, rulerZ = -D * 0.21;
   soft(M.PENCIL, rulerX, top + 0.001, rulerZ, 0.245, 0.002, 0.025, 0.0006);
   printed(M.ART, 4, rulerX, top + 0.0021, rulerZ, 0.24, 0.023);
+  // A softly routed pencil channel stays on the ivory surface and uses its matching edge tone.
+  soft(M.EDGE, -W * 0.29, top + 0.00025, -D * 0.16, 0.22, 0.0005, 0.012, 0.0002);
 
   // Exactly 12 mm high: the highest pencil ring fixes the total catalog height at H.
   const pz = D * 0.32, py = top + 0.006;
@@ -98,7 +103,16 @@ function stationery(W, D, H, top, kind, variant) {
   cylinder(M.LEAD, x - 0.104, py, pz, 0.0022, 0.006, { axis: 'x', seg: 8, res: 1 });
   cylinder(M.METAL, x + 0.074, py, pz, 0.006, 0.012, { axis: 'x', seg: 8, res: 1 });
   cylinder(M.ERASER, x + 0.088, py, pz, 0.006, 0.016, { axis: 'x', seg: 8, res: 1 });
-  for (const sx of [-1, 1]) disc(M.ART, 6, sx * W * 0.32, top + 0.0004, -D * 0.42, 0.028);
+  for (const sx of [-1, 1]) {
+    cylinder(M.METAL, sx * W * 0.32, top + 0.00065, -D * 0.42, 0.0295, 0.0013, { seg: 12, res: 1 });
+    disc(M.ART, 6, sx * W * 0.32, top + 0.0014, -D * 0.42, 0.028);
+  }
+  if (variant === 2) {
+    const joinZ = kind === 'L' ? -D * 0.05 + 0.028 : -D * 0.10 + 0.028;
+    const centers = kind === 'L' ? [W * 0.30] : [-W * 0.375, W * 0.375];
+    const length = kind === 'L' ? W * 0.40 - 0.045 : W * 0.25 - 0.045;
+    for (const joinX of centers) box(M.EDGE, joinX, top + 0.00015, joinZ, length, 0.0003, 0.0011);
+  }
   printed(M.ART, kind === 'L' ? 0 : 1, x, top - 0.027, D / 2 + 0.0001, 0.17, 0.039, '+z');
 }
 
