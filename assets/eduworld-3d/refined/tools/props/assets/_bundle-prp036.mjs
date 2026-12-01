@@ -146,6 +146,15 @@ function couch({ w: W, d: D, h: H }, v) {
   round(M.welt, 0, H - 0.070, pz, pw, 0.010, pd, 0.005, medium);
   round(M.cloth, 0, H - 0.033, pz, pw - 0.006, 0.066, pd - 0.006, 0.022, { seg: 2, res: 0.3, uv: 0.18 });
   round(M.welt, pw / 2 - 0.022, H - 0.055, pz + pd / 2 - 0.018, 0.029, 0.002, 0.032, 0.0009);
+  // A wipeable paper roll is tucked beneath the original head end, on real hangers.
+  const rollZ = -D * 0.40;
+  tube(M.steel, 0, 0.340, rollZ, 0.010, W * 0.70, 'x', 8);
+  tube(M.vinyl, 0, 0.340, rollZ, 0.039, W * 0.62, 'x', 12);
+  for (const sign of [-1, 1]) {
+    round(M.frame, sign * W * 0.338, 0.377, rollZ, 0.018, 0.088, 0.028, 0.005);
+    tube(M.accent, sign * W * 0.327, 0.340, rollZ, 0.015, 0.012, 'x', 8);
+    bolt(sign * lx, 0.448, -frameZ - 0.0017, 'z', -1);
+  }
   // A neat, folded textile at the foot; the surface remains usable for lying down.
   const bw = W * 0.84, bd = D * 0.235, bz = D * 0.29;
   round(M.cloth, 0, 0.617, bz, bw, 0.014, bd, 0.006, medium);
@@ -164,6 +173,7 @@ function couch({ w: W, d: D, h: H }, v) {
   round(M.frame, cx - 0.005, 0.329, cz, 0.013, 0.139, 0.18, 0.005);
   sticker(1, cx + 0.0018, 0.337, cz, 0.152, 0.112, '+x');
   round(M.frame, cx + 0.001, 0.274, cz, 0.018, 0.026, 0.188, 0.004);
+  round(M.steel, cx + 0.001, 0.397, cz, 0.016, 0.013, 0.058, 0.003);
 }
 
 function caster(x, z, R, sx) {
@@ -194,6 +204,11 @@ function overbed({ w: W, d: D, h: H }, v) {
   round(M.accent, px, 0.663, front + 0.030, 0.072 * sx, 0.031, 0.014, 0.005);
   sticker(2, px, 0.654, front + 0.0373, 0.061 * sx, 0.060);
   sticker(4, px, 0.755, legD * 0.365 + 0.0003, legW * 0.60, 0.192);
+  // A small side locking dial and rear inspection badge finish the mechanism.
+  const dialX = px + legW / 2 + 0.007;
+  tube(M.accent, dialX, 0.568, 0.010, 0.020, 0.015, 'x', 12);
+  box(M.ink, dialX + 0.0077, 0.568, 0.010, 0.0005, 0.003, 0.019);
+  sticker(5, px, 0.535, -legD / 2 - 0.0004, 0.044, 0.059, '-z');
   if (v > 1) {
     for (const y of v === 3 ? [0.3233, 0.4733] : [0.3233]) {
       round(M.frame, px, y, 0.0534 * sz, 0.11 * sx, 0.057, 0.033 * sz, 0.006);
@@ -214,6 +229,15 @@ function overbed({ w: W, d: D, h: H }, v) {
   tube(M.accent, gx - 0.018, H - 0.004, gz, 0.0032, 0.165 * sx, 'x', 8);
   tube(M.steel, gx + 0.067 * sx, H - 0.004, gz, 0.0033, 0.012, 'x', 8);
   sticker(3, W / 2 - 0.091, H - 0.0015, topD / 2 - 0.068, 0.105, 0.072, 'up');
+  // A paper health-check card sits within the shallow laminate recess.
+  const cardX = -W * 0.23, cardZ = topD * 0.14;
+  round(M.welt, cardX, H - 0.00165, cardZ, 0.148, 0.0006, 0.119, 0.0002);
+  sticker(1, cardX, H - 0.0013, cardZ, 0.142, 0.112, 'up');
+  // An under-edge handgrip lets a caregiver roll the table without a new support.
+  const hx = W * 0.24, hz = topD / 2 - 0.038;
+  for (const sign of [-1, 1]) round(M.frame, hx + sign * 0.078 * sx, H - 0.076, hz, 0.018, 0.037, 0.020, 0.005);
+  tube(M.frame, hx, H - 0.092, hz, 0.010, 0.175 * sx, 'x', 10);
+  tube(M.accent, hx, H - 0.092, hz, 0.0108, 0.101 * sx, 'x', 10);
   // Small column inspection sticker and a tactile front caster brake.
   sticker(v === 1 ? 6 : v === 2 ? 14 : 15, px, 0.447, front + 0.0004, 0.044, 0.073);
   const brakeX = 0.36 * sx, brakeZ = rz - 0.030;
