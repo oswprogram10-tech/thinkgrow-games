@@ -173,7 +173,8 @@ export default async function make(row) {
   ];
   const mainRadius = idx === 11 ? .365 : idx === 5 ? .425 : .44;
   const baseY = idx === 11 ? .49 : .49;
-  const main = (path, radii = null, opts = {}) => sweep(path, radii || path.map((_, i) => mainRadius * (i === 0 || i === path.length - 1 ? .90 : 1)), { seed: rng() * TAU, ...opts });
+  let trunk;
+  const main = (path, radii = null, opts = {}) => (trunk = sweep(path, radii || path.map((_, i) => mainRadius * (i === 0 || i === path.length - 1 ? .90 : 1)), { seed: rng() * TAU, ...opts }));
   const log = (path, rads, opts = {}) => sweep(path, rads, { seed: rng() * TAU, ...opts });
   const branch = (path, scale = .31, opts = {}) => log(path, Array.isArray(scale) ? scale : path.map((_, i) => scale * (i === 0 ? .9 : i === path.length - 1 ? .48 : 1)), opts);
 
@@ -244,14 +245,14 @@ export default async function make(row) {
     barkPatch({ path: [[-.12, .32, -.04], [-.02, .39, .01], [.13, .49, .08], [.29, .58, .16], [.46, .63, .22]], radii: [.31, .34, .35, .31, .23] }, .30, .43, .7, .38, 1, 4, 4);
   }
 
-  // Small dark knots and raised rims make the bark readable at game distance, not like a plain polygon tube.
-  if (idx !== 9 && idx !== 8) {
-    const knotHosts = idx === 3 || idx === 6 || idx === 10 ? [[-.22, .27, .18], [.24, .26, .18]] : [[-.31, .56, .27], [.16, .57, .25]];
-    for (let i = 0; i < knotHosts.length; i++) {
-      const [x, y, z] = knotHosts[i], r = .022 + rng() * .007;
-      ellipsoid(7, [x, y, z], [r * 1.7, r * .62, r * .62], rng() * TAU, 7, 3);
-      ellipsoid(6, [x, y + .002, z + .003], [r, r * .34, r * .30], rng() * TAU, 7, 3);
-    }
+  // Surface knots follow the primary bole's real center and radius, so they remain visible on every form.
+  if (trunk && idx !== 9) for (let i = 0; i < 3; i++) {
+    const t = .20 + i * .23 + rng() * .07, angle = [-.42, .06, .43][i] + (rng() - .5) * .14;
+    const { point, radius, fr } = interpolate(trunk.path, trunk.radii, t);
+    const radial = add(mul(fr.u, Math.cos(angle)), mul(fr.v, Math.sin(angle)));
+    const center = add(point, mul(radial, radius * 1.012)), r = .026 + rng() * .009;
+    ellipsoid(7, center, [r * 1.7, r * .62, r * .62], rng() * TAU, 7, 3);
+    ellipsoid(6, add(center, mul(radial, .005)), [r, r * .34, r * .30], rng() * TAU, 7, 3);
   }
 
   const parts = allParts().slice(start);
