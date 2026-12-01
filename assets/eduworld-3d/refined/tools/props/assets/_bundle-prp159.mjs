@@ -6,18 +6,22 @@
 import { roundedBox, cylinder, decal } from '../../kit.mjs';
 import { paintTexture, metalTexture, glassTexture, woodTexture, labelTexture } from '../../style.mjs';
 
+const textureSrgb = (c) => c.map((v) => {
+  const linear = v / 255;
+  return Math.round(255 * (linear <= 0.0031308 ? 12.92 * linear : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055));
+});
 const BODY = {
-  blue: [150, 192, 205],
-  pink: [216, 160, 181],
-  green: [178, 198, 132],
+  blue: textureSrgb([115, 152, 164]),
+  pink: textureSrgb([175, 128, 147]),
+  green: textureSrgb([139, 157, 101]),
 };
-const DARK = [32, 42, 50];
-const FRAME = [30, 47, 58];
-const STEEL = [85, 104, 112];
+const DARK = textureSrgb([32, 42, 50]);
+const FRAME = textureSrgb([30, 47, 58]);
+const STEEL = textureSrgb([85, 104, 112]);
 const CREAM = [218, 206, 175];
-const WINDOW = [142, 198, 210];
+const WINDOW = textureSrgb([142, 198, 210]);
 const WOOD = [154, 115, 73];
-const DECK_WOOD = [181, 136, 87];
+const DECK_WOOD = textureSrgb(WOOD);
 const rgba = (c) => [...c.map((v) => v / 255), 1];
 
 const box = (m, x, y, z, w, h, d, r = 0.015, opts = {}) =>
@@ -73,8 +77,10 @@ async function tug(row) {
   box(M.body, 0, (cabBottom + cabTop) / 2, cabZ, cabW, cabTop - cabBottom, cabD, 0.035, { res: 0.13 });
   box(M.body, 0, H - 0.025, cabZ, cabW + 0.035, 0.05, cabD + 0.045, 0.016, { res: 0.12 });
   // Front windscreen is on the cab's original forward (-z) face; side panes retain that orientation.
-  const frontZ = cabZ - cabD / 2 - 0.008, paneY = 0.84, paneH = Math.min(0.27, H - 0.82);
+  const frontZ = cabZ - cabD / 2 - 0.035, paneY = 0.84, paneH = Math.min(0.27, H - 0.82);
   box(M.glass, 0, paneY, frontZ, cabW * 0.74, paneH, 0.014, 0.008, { res: 0.2 });
+  const rearZ = cabZ + cabD / 2 + 0.035;
+  box(M.glass, 0, paneY, rearZ, cabW * 0.72, paneH * 0.9, 0.014, 0.008, { res: 0.2 });
   for (const side of [-1, 1]) box(M.glass, side * (cabW / 2 + 0.008), paneY + 0.01, cabZ, 0.014, paneH * 0.92, cabD * 0.70, 0.007, { res: 0.2 });
   // Cream window seals and a roof lip add a believable layered edge without changing the silhouette.
   box(M.cream, 0, paneY - paneH / 2 - 0.018, frontZ - 0.004, cabW * 0.80, 0.027, 0.018, 0.006, { res: 0.2 });
