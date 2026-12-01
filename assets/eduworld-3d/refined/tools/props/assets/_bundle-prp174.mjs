@@ -1,7 +1,7 @@
 // Road and longtail bicycles. Riding/front direction is -z, as in all six originals.
 import { allParts, transform } from '../../kit.mjs';
 import { PALETTE, WOODS, paintTexture, metalTexture, fabricTexture, woodTexture, drawing } from '../../style.mjs';
-import { softBox as box, rod, sweep, ring, annulus, sticker, fitWidth } from './_bundle-prp174-geometry.mjs';
+import { softBox as box, rod, sweep, ring, annulus, sticker, fitWidth, saddle } from './_bundle-prp174-geometry.mjs';
 
 // Each entry was read independently from that original GLB's COLOR_0 and material factors.
 // These colours are linear vertex colours, not sRGB image pixels. Neutral shared maps preserve their hue.
@@ -87,10 +87,9 @@ function controls(cargo, variant, row, r, head, seatZ, seatY) {
     sweep(M.METAL, [[sx * 0.034, saddleCentre - 0.025, seatZ - 0.08], [sx * 0.034, saddleCentre - 0.046, seatZ],
       [sx * 0.034, saddleCentre - 0.025, seatZ + 0.085]], 0.004, { sides: 6 });
   }
-  box(M.SEAT, 0, saddleCentre, seatZ, 0.20, 0.045, 0.26, 0.018, 0.1);
-  // Slim upholstery seam, following the edge without changing the original dark seat colour.
-  for (const sx of [-1, 1]) sweep(M.METAL, [[sx * 0.083, saddleCentre + 0.009, seatZ - 0.09],
-    [sx * 0.09, saddleCentre + 0.009, seatZ + 0.085]], 0.0016, { sides: 4, caps: false });
+  const upholstery = saddle(M.SEAT, saddleCentre, seatZ);
+  // A continuous fine seam follows the tapered nose and the curved rear of the dark saddle.
+  sweep(M.METAL, upholstery.outline, 0.0012, { sides: 4, closed: true });
   const bars = [];
   if (cargo) {
     bars.push(rod(M.SEAT, [-row.w / 2, r + 0.76, handleZ], [row.w / 2, r + 0.76, handleZ], 0.019, { sides: 12 }));
@@ -106,12 +105,26 @@ function controls(cargo, variant, row, r, head, seatZ, seatY) {
     for (const sx of [-1, 1]) {
       box(M.TYRE, sx * 0.218, 0.983, -0.453, 0.028, 0.046, 0.038, 0.009);
       rod(M.METAL, [sx * 0.218, 0.979, -0.475], [sx * 0.214, 0.916, -0.505], 0.005, { sides: 6 });
+      for (let j = 0; j < 3; j++) {
+        const t = 0.25 + j * 0.23, centre = [sx * (0.22935 - t * 0.02435), 0.946 - t * 0.081, -0.55 + t * 0.008];
+        const loop = Array.from({ length: 8 }, (_, i) => {
+          const a = i / 8 * Math.PI * 2;
+          return [centre[0] + Math.cos(a) * 0.0163, centre[1] + Math.sin(a) * 0.0016, centre[2] + Math.sin(a) * 0.0162];
+        });
+        sweep(M.METAL, loop, 0.0007, { sides: 3, closed: true });
+      }
     }
   }
   // Control housings arc naturally towards the fork and rear brake.
-  for (const sx of [-1, 1]) sweep(M.TYRE, [[sx * 0.14, cargo ? 0.993 : 0.975, handleZ - 0.025],
-    [sx * 0.09, 0.89, head[2] - 0.16], [sx * 0.07, 0.79, head[2] - 0.12],
-    [sx * 0.045, 0.69, head[2] - 0.07]], 0.0028, { sides: 5, caps: false });
+  for (const sx of [-1, 1]) {
+    const control = [[sx * 0.14, cargo ? 0.993 : 0.975, handleZ - 0.025], [sx * 0.08, 0.89, head[2] - 0.23],
+      [sx * 0.07, 0.76, head[2] - 0.14], [sx * 0.045, 0.69, head[2] - 0.07]];
+    const cable = Array.from({ length: 10 }, (_, i) => {
+      const t = i / 9, q = 1 - t;
+      return [0, 1, 2].map((k) => q ** 3 * control[0][k] + 3 * q * q * t * control[1][k] + 3 * q * t * t * control[2][k] + t ** 3 * control[3][k]);
+    });
+    sweep(M.TYRE, cable, 0.0026, { sides: 5, caps: false });
+  }
   bolt(0, r + 0.755, handleZ, 'y', 0.009);
   // White forward lamp and red rear reflector stay at their correct ends.
   box(M.METAL, 0, 0.76, head[2] - 0.088, 0.062, 0.038, 0.035, 0.008);
@@ -195,6 +208,11 @@ function crate(x, width, lid, index, variant, r) {
     width - 0.012, h, wall, 0.004, 0.22);
   for (const sx of [-1, 1]) box(M.FRAME, x + sx * (width / 2 - 0.007), top - 0.006, z,
     0.018, 0.014, 0.50, 0.004);
+  for (const side of [-1, 1]) if (variant === 0 || side === Math.sign(x)) {
+    if (variant !== 2 || Math.abs(x) > 0.10) for (const dz of [-0.19, 0.19]) {
+      box(M.FRAME, x + side * (width / 2 + 0.001), bottom + 0.13, z + dz, 0.005, 0.19, 0.011, 0.002);
+    }
+  }
   // Recessed carrying handles, wall ribs, and paired fastening rivets.
   for (const sz of [-1, 1]) {
     box(M.SEAT, x, top - 0.047, z + sz * 0.251, Math.min(width * 0.53, 0.13), 0.022, 0.003, 0.006);
@@ -222,7 +240,7 @@ function crate(x, width, lid, index, variant, r) {
     }
   }
   // Side labels are small and placed on the same coloured walls, never replacing them.
-  if (index === 0 || variant !== 2) {
+  if (variant !== 2 || Math.abs(x) > 0.10) {
     const side = x < 0 ? -1 : 1;
     sticker(M.LABEL, variant === 2 ? CELL.returns : CELL.delivery, x + side * (width / 2 + 0.0008), bottom + 0.13,
       z + 0.015, 0.235, 0.09, side > 0 ? '+x' : '-x');
@@ -255,9 +273,10 @@ export default async function make(row) {
   // Original frame paint is interrupted only by a modest bicycle maker's decal.
   for (const side of [-1, 1]) {
     const sign = side > 0 ? '+x' : '-x';
-    const label = sticker(M.LABEL, CELL.brand, side * 0.025, r + 0.59 + variant * 0.009, (headZ + seatZ) / 2,
+    const labelY = (seat[1] + head[1]) / 2;
+    const label = sticker(M.LABEL, CELL.brand, side * 0.025, labelY, (headZ + seatZ) / 2,
       0.20, 0.030, sign);
-    transform(label, { rotX: -(seat[1] - head[1]) / (seatZ - headZ) * 180 / Math.PI, about: [0, r + 0.59 + variant * 0.009, (headZ + seatZ) / 2] });
+    transform(label, { rotX: -Math.atan2(seat[1] - head[1], seatZ - headZ) * 180 / Math.PI, about: [0, labelY, (headZ + seatZ) / 2] });
   }
   if (cargo) {
     cargoRack(variant, r);

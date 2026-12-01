@@ -153,3 +153,26 @@ export function fitWidth(parts, width) {
     p.box.min[0] = (p.box.min[0] - mid) * scale; p.box.max[0] = (p.box.max[0] - mid) * scale;
   }
 }
+
+export function saddle(material, y, z) {
+  const outline = [[-0.030, -0.130], [0.030, -0.130], [0.045, -0.050], [0.085, 0.015],
+    [0.100, 0.065], [0.087, 0.115], [0.040, 0.130], [-0.040, 0.130],
+    [-0.087, 0.115], [-0.100, 0.065], [-0.085, 0.015], [-0.045, -0.050]];
+  const layers = [[-0.0225, 0.86, -0.8], [-0.009, 1, -0.2], [0.012, 1, 0.25], [0.0225, 0.86, 0.9]];
+  const P = [], N = [], U = [], I = [], n = outline.length;
+  for (const [dy, scale, ny] of layers) for (const [x, dz] of outline) {
+    const radial = unit([x, 0, dz * 0.45]), normal = unit([radial[0] * (1 - Math.abs(ny)), ny, radial[2] * (1 - Math.abs(ny))]);
+    P.push(x * scale, y + dy, z + dz * scale); N.push(...normal); U.push(x / 0.12, dz / 0.12);
+  }
+  for (let j = 0; j < layers.length - 1; j++) for (let i = 0; i < n; i++) {
+    const next = (i + 1) % n, a = j * n + i, b = j * n + next, c = (j + 1) * n + next, d = (j + 1) * n + i;
+    I.push(a, c, b, a, d, c);
+  }
+  for (const top of [false, true]) {
+    const centre = P.length / 3, start = top ? (layers.length - 1) * n : 0;
+    P.push(0, y + (top ? 0.021 : -0.0225), z + 0.035); N.push(0, top ? 1 : -1, 0); U.push(0, 0);
+    for (let i = 0; i < n; i++) I.push(...(top ? [centre, start + (i + 1) % n, start + i] : [centre, start + i, start + (i + 1) % n]));
+  }
+  const part = register(material, P, N, U, I);
+  return { part, outline: outline.map(([x, dz]) => [x * 0.96, y + 0.015, z + dz * 0.96]) };
+}
