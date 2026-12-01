@@ -71,7 +71,7 @@ async function sharedTextures() {
       const midrib = Math.exp(-Math.pow((u - .5) * 90, 2));
       const veinAt = ((v * 7 + Math.abs(u - .5) * 4.4) % 1);
       const veins = Math.exp(-Math.pow((veinAt - .45) * 22, 2));
-      const k = .94 + midrib * .14 + veins * .055 + (noise(u, v, 16, 174) - .5) * .025;
+      const k = .94 + midrib * .24 + veins * .12 + (noise(u, v, 16, 174) - .5) * .022;
       return P.sage.map(c => c * k);
     }, { quality: 90 });
     return [bark, canopy, leaf];
@@ -254,7 +254,7 @@ export default async function make(row) {
       const theta = a + j * 1.52 + (rand() - .5) * .4, elevation = -.18 + rand() * .88;
       const surface = [c[0] + Math.cos(theta) * r[0] * .99 * Math.cos(elevation),
         c[1] + Math.sin(elevation) * r[1] * .97, c[2] + Math.sin(theta) * r[2] * .99 * Math.cos(elevation)];
-      const len = species.length * (1.18 + rand() * .30), width = species.width * (1.17 + rand() * .24);
+      const len = species.length * (1.34 + rand() * .27), width = species.width * (1.29 + rand() * .22);
       leafShape(surface, len, width, species.leaf, theta + Math.PI / 2, -.42 + rand() * 1.4);
     }
   }
@@ -289,7 +289,7 @@ export default async function make(row) {
       { name: `${species.label} sage green canopy`, texture: 1, color: [...tint, 1] },
       { name: 'Sunlit new growth', texture: 1, color: [...tint.map((v, k) => Math.min(1, v * [1.12, 1.07, 1.10][k])), 1] },
       { name: 'Inner green foliage', texture: 1, color: [...tint.map(v => v * .88), 1] },
-      { name: `${species.label} veined leaves`, texture: 2, color: [...tint.map((v, k) => Math.min(1, v * [1.09, 1.04, 1.06][k])), 1] },
+      { name: `${species.label} veined leaves`, texture: 2, color: [...tint.map((v, k) => Math.min(1, v * [1.21, 1.12, 1.14][k])), 1] },
       { name: 'Soft brass birch catkins', color: [...P.brass.map(v => v / 255 * .69), 1] },
     ],
     textures: await sharedTextures(),

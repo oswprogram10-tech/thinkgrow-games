@@ -72,8 +72,8 @@ function mesh(material, positions, normals, uvs, indices) {
 
 // A smooth, subtly lobed ellipsoid, with cardinal samples for predictable bounds.
 function cloud(material, center, radius, phase = 0, seg = 10, rings = 5, organic = .04) {
-  const P = [], N = [], U = [], I = [];
-  for (let j = 0; j <= rings; j++) {
+  const P = [center[0], center[1] + radius[1], center[2]], N = [0, 1, 0], U = [.5, 0], I = [];
+  for (let j = 1; j < rings; j++) {
     const t = Math.PI * j / rings, sy = Math.cos(t), sr = Math.sin(t);
     for (let i = 0; i <= seg; i++) {
       const a = TAU * i / seg, c = Math.cos(a), s = Math.sin(a);
@@ -84,10 +84,16 @@ function cloud(material, center, radius, phase = 0, seg = 10, rings = 5, organic
       U.push(i / seg * 2, j / rings);
     }
   }
-  for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
-    const a = j * (seg + 1) + i, b = a + seg + 1;
-    if (j > 0) I.push(a, a + 1, b + 1);
-    if (j < rings - 1) I.push(a, b + 1, b);
+  const bottom = P.length / 3;
+  P.push(center[0], center[1] - radius[1], center[2]); N.push(0, -1, 0); U.push(.5, 1);
+  for (let i = 0; i < seg; i++) {
+    I.push(0, 1 + i + 1, 1 + i);
+    const a = 1 + (rings - 2) * (seg + 1) + i;
+    I.push(bottom, a, a + 1);
+  }
+  for (let j = 0; j < rings - 2; j++) for (let i = 0; i < seg; i++) {
+    const a = 1 + j * (seg + 1) + i, b = a + seg + 1;
+    I.push(a, a + 1, b + 1, a, b + 1, b);
   }
   return mesh(material, P, N, U, I);
 }
@@ -122,7 +128,8 @@ function frame(normal) {
 
 // A closed, softly folded oval. Geometry supplies the silhouette; the texture supplies veins.
 function leaf(material, at, direction, normal, length, width, obovate = false) {
-  const n = unit(normal), along = unit(direction), side = unit(cross(along, n));
+  const along = unit(direction), projection = along.reduce((sum, v, i) => sum + v * normal[i], 0);
+  const n = unit(normal.map((v, i) => v - along[i] * projection)), side = unit(cross(along, n));
   const P = [], N = [], U = [], I = [];
   const shape = obovate
     ? [[0, -.5], [.34, -.30], [.50, .10], [.33, .40], [0, .5], [-.33, .40], [-.50, .10], [-.34, -.30]]
@@ -147,7 +154,8 @@ function flower(at, normal, radius, petals, double, phase) {
   const { n, x, y } = frame(normal), P = [], N = [], U = [], I = [], seg = petals * 4;
   P.push(...add(at, mul(n, radius * .07))); N.push(...n); U.push(.5, .5);
   for (const ring of [0, 1]) for (let i = 0; i < seg; i++) {
-    const a = TAU * i / seg + phase, wave = .83 + .17 * Math.cos(petals * (a - phase));
+    const a = TAU * i / seg + phase, scallop = petals === 7 ? .09 : .16;
+    const wave = 1 - scallop + scallop * Math.cos(petals * (a - phase));
     const r = radius * (ring ? wave : .44), rise = radius * (ring ? .16 + .10 * wave : -.03);
     const radial = add(mul(x, Math.cos(a)), mul(y, Math.sin(a)));
     P.push(...add(add(at, mul(radial, r)), mul(n, rise)));
@@ -168,7 +176,7 @@ function flower(at, normal, radius, petals, double, phase) {
       leaf(6, add(add(at, mul(radial, radius * .28)), mul(n, radius * .20)), radial, n, radius * .85, radius * .56, true);
     }
   }
-  cloud(7, add(at, mul(n, radius * .26)), [radius * .23, radius * .23, radius * .23], 0, 6, 3, 0);
+  cloud(7, add(at, mul(n, radius * .29)), [radius * .30, radius * .30, radius * .30], 0, 6, 3, 0);
 }
 
 let textureSet;
@@ -235,25 +243,25 @@ export default async function make(row) {
     { name: 'warm ridged bark', texture: 2, color: [...barkFactor, 1] },
     { name: key + ' corolla or ripe fruit', texture: 3, color: color(pink) },
     { name: key + ' petal folds', texture: 3, color: color(pink, .88) },
-    { name: 'pollen and fruit calyx', texture: 3, color: color(PALETTE.butter.map(v => v / 255)) },
+    { name: 'golden pollen', texture: 3, color: color(tint(PALETTE.butter, [1, .86, .37])) },
   ];
-  branch(4, [[root, .032], [[-.003, .10, 0], .023], [bend, .014]], 7);
+  const forkBase = split ? [.005, tall ? .22 : .15, 0] : bend;
+  branch(4, [[root, .032], [[-.003, .10, 0], .023], [forkBase, split ? .025 : .014]], 7);
   for (let i = 0; i < 5; i++) {
     const a = TAU * i / 5 + phase, extent = .058 + rng() * .015;
     branch(4, [[[root[0], .055, root[2]], .014], [[Math.cos(a) * extent * .6, .021, Math.sin(a) * extent * .6], .009], [[Math.cos(a) * extent, .009, Math.sin(a) * extent], .0025]], 5);
   }
-  const forkBase = split ? [.005, tall ? .22 : .15, 0] : bend;
   if (split) {
     for (const side of [-1, 1]) {
       branch(4, [[forkBase, .023], [[side * .085, trunkTop - .04, side * .025], .018], [[side * .19, trunkTop + .12 + side * .04, .015], .011]], 7);
     }
   }
   const makeClump = (x, y, z, rx, ry, rz, i) => {
-    if (split) { x += y > .70 ? .045 : -.025; y += x > 0 ? .055 : -.025; }
+    if (split) { x += x > 0 ? .055 : -.045; y += x > 0 ? .065 : -.03; }
     const c = [x, y, z], r = [rx, ry, rz], material = i % 4 === 1 ? 1 : 0;
     cloud(material, c, r, rng() * TAU, 10, 5, .075);
     clumps.push({ c, r });
-    const anchor = split ? [x > 0 ? .12 : -.10, trunkTop - .035, .01] : bend;
+    const anchor = split ? [x > 0 ? .19 : -.19, trunkTop + .12 + (x > 0 ? .04 : -.04), .015] : bend;
     const tip = [x * .95, y - ry * .12, z * .95];
     branch(4, [[anchor, tall ? .012 : .010], [mix(anchor, tip, .56).map((v, k) => k === 1 ? v + .02 : v), .008], [tip, .0035]], 5);
   };
@@ -273,25 +281,30 @@ export default async function make(row) {
   makeClump(split ? .065 : -.025, s.high + .015, -.065, .168, .165, .17, count + upperCount);
 
   // Leaf sprays sit in the outer clump skin. Leaves always remain a real green.
-  const leavesPerClump = broad ? 3 : 4;
+  const leavesPerClump = 4;
   for (let i = 0; i < clumps.length; i++) {
     const { c, r } = clumps[i], a0 = Math.atan2(c[2], c[0]);
     for (let j = 0; j < leavesPerClump; j++) {
       const a = a0 + (j - 1) * .94 + (rng() - .5) * .4, yy = .2 + rng() * .65, rr = Math.sqrt(1 - yy * yy);
       const n = [Math.cos(a) * rr, yy, Math.sin(a) * rr];
-      const at = c.map((v, k) => v + n[k] * r[k] * 1.045);
-      const side = unit([-Math.sin(a), .20 + rng() * .4, Math.cos(a)]);
       const len = s.leaf * (1.05 + rng() * .34), wide = len * s.width;
-      leaf(j % 3 === 0 ? 3 : 2, at, side, n, len, wide, key === 'ilex-integra' || s.paired);
-      if (s.paired && j % 2 === 0) leaf(2, add(at, mul(side, len * .65)), mul(side, -1), n, len * .83, wide * .83, true);
+      const side = j % 2 === 0
+        ? unit([Math.cos(a) - Math.sin(a) * .30, .25 + rng() * .35, Math.sin(a) + Math.cos(a) * .30])
+        : unit([-Math.sin(a), .22 + rng() * .35, Math.cos(a)]);
+      const leafNormal = j % 2 === 0 ? unit([Math.cos(a) * .18, 1, Math.sin(a) * .18]) : n;
+      const at = add(c.map((v, k) => v + n[k] * r[k] * .98), mul(side, len * .20));
+      leaf(j % 3 === 0 ? 3 : 2, at, side, leafNormal, len, wide, key === 'ilex-integra' || s.paired);
+      if (s.paired && j % 2 === 0) leaf(2, add(at, mul(side, len * .56)), mul(side, -1), leafNormal, len * .83, wide * .83, true);
     }
   }
 
   if (s.flowers) {
     const flowers = s.flowers + (broad ? 2 : 0);
     for (let i = 0; i < flowers; i++) {
-      const a = TAU * i / flowers + phase, idx = i % count, { c, r } = clumps[idx];
-      const n = unit([Math.cos(a), .40 + rng() * .46, Math.sin(a)]);
+      const a = TAU * i / flowers + phase;
+      const idx = i % 3 === 2 ? count + (i % upperCount) : i % count, { c, r } = clumps[idx];
+      const direction = Math.atan2(c[2], c[0]);
+      const n = unit([Math.cos(direction), .40 + rng() * .46, Math.sin(direction)]);
       const at = c.map((v, k) => v + n[k] * r[k] * 1.055);
       flower(at, n, key === 'camellia-japonica' ? .039 : .032, s.petals, key === 'camellia-japonica' && i % 3 === 0, a);
     }

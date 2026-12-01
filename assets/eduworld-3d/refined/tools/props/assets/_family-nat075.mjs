@@ -29,7 +29,7 @@ const SPECIES = [
     arms: 8, phase: .21, lift: .025, spread: 1.05, leafAspect: .47, serration: .12, leafSize: .047, fruit: 'samara' },
   { key: 'celtis-sinensis', korean: '팽나무', tint: [.38, .70, .36], bark: [.98, 1.01, .94],
     arms: 7, phase: .94, lift: -.005, spread: 1.08, leafAspect: .64, serration: .065, leafSize: .052, fruit: 'amber' },
-  { key: 'aphananthe-aspera', korean: '푸조나무', tint: [.68, .78, .27], bark: [.88, .86, .78],
+  { key: 'aphananthe-aspera', korean: '푸조나무', tint: [.50, .74, .30], bark: [.88, .86, .78],
     arms: 7, phase: 1.72, lift: .066, spread: .90, leafAspect: .39, serration: .16, leafSize: .063, fruit: 'russet' },
   { key: 'celtis-choseniana', korean: '검팽나무', tint: [.25, .53, .29], bark: [.84, .85, .78],
     arms: 8, phase: 2.48, lift: -.025, spread: 1.03, leafAspect: .69, serration: .08, leafSize: .047, fruit: 'dark' },
@@ -41,12 +41,12 @@ let textureCache;
 async function sharedTextures() {
   if (textureCache) return textureCache;
   textureCache = (async () => {
-    const sage = PALETTE.sage, pale = mul(sage, 1.055), shadow = mul(sage, .90);
+    const sage = PALETTE.sage, pale = mul(sage, 1.035), shadow = mul(sage, .945);
     const random = seeded('nat075 shared foliage texture');
     let foliage = `<rect width="256" height="256" fill="${rgb(sage)}"/>`;
     for (let y = -1; y < 6; y++) for (let x = -1; x < 6; x++) {
       const px = x * 51 + random() * 19, py = y * 49 + random() * 16;
-      const angle = random() * 150 - 75, length = 27 + random() * 12;
+      const angle = random() * 150 - 75, length = 19 + random() * 12;
       foliage += `<g transform="translate(${px},${py}) rotate(${angle})"><path d="M 0 0 Q -14 -${length * .55} 0 -${length} Q 14 -${length * .55} 0 0Z" fill="${rgb(random() < .6 ? shadow : pale)}"/><path d="M 0 -2L 0 -${length - 3}" stroke="${rgb(mul(sage, 1.07))}" stroke-width="1.3"/></g>`;
     }
     let vein = `<rect width="128" height="256" fill="${rgb(sage)}"/><path d="M64 255 Q59 128 64 0" fill="none" stroke="${rgb(mix(sage, PALETTE.butter, .25))}" stroke-width="3"/>`;
@@ -96,7 +96,7 @@ function puff(material, c, radius, phase = 0, segments = 10, rings = 6) {
     const phi = Math.PI * j / rings;
     for (let i = 0; i <= segments; i++) {
       const theta = i / segments * TAU;
-      const ripple = 1 + .065 * Math.sin(theta * 3 + phase) * Math.sin(phi) ** 2 + .025 * Math.cos(phi * 4 + phase);
+      const ripple = 1 + .095 * Math.sin(theta * 3 + phase) * Math.sin(phi) ** 2 + .035 * Math.cos(phi * 4 + phase);
       const n = [Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta)];
       P.push(...c.map((v, k) => v + n[k] * radius[k] * ripple));
       N.push(...norm(n.map((v, k) => v / radius[k])));
@@ -125,7 +125,7 @@ function limb(material, path, radii, segments = 8) {
       P.push(...plus(path[j], scale(n, r))); N.push(...n); U.push(s / segments, distance * 5);
       if (j < path.length - 1 && s < segments) {
         const a = j * (segments + 1) + s, b = a + segments + 1;
-        I.push(a, b, a + 1, a + 1, b, b + 1);
+        I.push(a, a + 1, b, a + 1, b + 1, b);
       }
     }
   }
@@ -185,7 +185,8 @@ function fitToCatalog(row, parts) {
 }
 
 export default async function make(row) {
-  const species = SPECIES.find(s => row.short.includes(s.key) || row.name.includes(s.korean));
+  const species = SPECIES.find(s => row.short.includes(s.key))
+    || SPECIES.find(s => row.name.split(' · ')[0].trim() === s.korean);
   if (!species) throw Error(`Unknown nat075 species: ${row.short}`);
   const form = row.name.includes('갈라진') || /-003-v1$/.test(row.short) ? 2
     : row.name.includes('넓어진') || /-002-v1$/.test(row.short) ? 1 : 0;
@@ -196,7 +197,7 @@ export default async function make(row) {
   const crown = [], mainArms = species.arms + (form === 1 ? 1 : 0);
   const trunkLean = form === 2 ? -.046 : between(-.016, .016);
   const root = [trunkLean * .2, .012, .003];
-  const forkY = form === 2 ? .235 : .365;
+  const forkY = form === 2 ? .185 : form === 1 ? .275 : .300;
   const fork = [trunkLean, forkY, -.009];
   const trunkRadius = form === 1 ? .039 : .035;
   limb(BARK, [root, [trunkLean * .25, .065, .004], [trunkLean * .75, forkY * .66, -.005], fork],
@@ -207,7 +208,7 @@ export default async function make(row) {
     const a = species.phase + i / rootCount * TAU + between(-.16, .16), reach = between(.072, .112);
     limb(i % 3 ? BARK : BARK_LIGHT, [[root[0], .075, root[2]],
       [root[0] + Math.cos(a) * reach * .48, .022, root[2] + Math.sin(a) * reach * .48],
-      [root[0] + Math.cos(a) * reach, .007, root[2] + Math.sin(a) * reach]], [.022, .013, .003], 6);
+      [root[0] + Math.cos(a) * reach * .92, .008, root[2] + Math.sin(a) * reach * .92]], [.024, .014, .006], 7);
   }
   const leaders = form === 2
     ? [[-.13, .56, -.045], [.125, .63, .025]]
@@ -221,12 +222,14 @@ export default async function make(row) {
     const angle = species.phase + i / mainArms * TAU + between(-.15, .15);
     const asymmetry = form === 2 ? Math.cos(angle) * .065 : 0;
     const radial = between(.245, .29) * species.spread * (form === 1 ? 1.08 : 1);
-    const y = .655 + species.lift + between(-.040, .045) + asymmetry;
+    const y = .655 + species.lift + between(-.055, .055) + asymmetry;
     const c = [Math.cos(angle) * radial + (form === 2 ? .024 : 0), y, Math.sin(angle) * radial];
     const r = [between(.137, .165), between(.125, .155), between(.129, .158)];
+    if (species.key === 'zelkova-serrata') { r[0] *= 1.10; r[1] *= .88; }
     if (species.key === 'aphananthe-aspera') { r[1] *= 1.15; r[0] *= .90; }
     if (species.key === 'celtis-choseniana') { r[1] *= .86; r[0] *= 1.05; }
-    const start = leaders.length === 2 ? leaders[Math.cos(angle) > 0 ? 1 : 0] : fork;
+    if (species.key === 'celtis-jessoensis') { r[1] *= 1.06; r[2] *= .93; }
+    const start = leaders.length === 2 ? mix(fork, leaders[Math.cos(angle) > 0 ? 1 : 0], .40) : fork;
     const elbow = [c[0] * .55, y * .69, c[2] * .52];
     const branchEnd = [c[0] * .98, y - r[1] * .17, c[2] * .98];
     limb(i % 4 ? BARK : BARK_LIGHT, [start, elbow, branchEnd], [.018, .014, .005], 7);
@@ -236,6 +239,23 @@ export default async function make(row) {
     addPuff([c[0] * 1.08, y - .060, c[2] * 1.07], [r[0] * .74, r[1] * .80, r[2] * .79],
       i % 3 ? LEAF : LEAF_SHADE, angle + .9);
     addPuff(lateral, [r[0] * .80, r[1] * .86, r[2] * .79], i % 3 === 0 ? LEAF_LIGHT : LEAF, angle + 1.8);
+    // A smaller overlapping tuft makes the perimeter read as foliage rather than individual balls.
+    const tuft = [c[0] + Math.cos(angle + .9) * r[0] * .70, y - .022,
+      c[2] + Math.sin(angle + .9) * r[2] * .70];
+    puff(i % 2 ? LEAF : LEAF_LIGHT, tuft, [r[0] * .57, r[1] * .66, r[2] * .58], angle + 4, 8, 4);
+    // Two connected, veined blades on each outer shoot expose the species' actual leaf silhouette.
+    const shootBase = [c[0] + Math.cos(angle) * r[0] * .74, y + r[1] * .27,
+      c[2] + Math.sin(angle) * r[2] * .74];
+    const shootDirection = norm([Math.cos(angle), .42, Math.sin(angle)]);
+    const shootEnd = plus(shootBase, scale(shootDirection, .067));
+    limb(BARK_LIGHT, [shootBase, shootEnd], [.0017, .0011], 6);
+    for (const side of [-1, 1]) {
+      const bladeDirection = norm([Math.cos(angle + side * .53), .56, Math.sin(angle + side * .53)]);
+      const bladeLength = species.leafSize * (side < 0 ? 1.07 : .92);
+      const bladeCentre = plus(shootEnd, scale(bladeDirection, bladeLength * .30));
+      leaf(i % 3 === 0 ? VEIN_LIGHT : VEIN, bladeCentre, bladeLength,
+        bladeLength * species.leafAspect, bladeDirection, side * .27, species);
+    }
   }
   // An offset inner tier closes the canopy without hiding its characteristic scaffold forks.
   const innerCount = species.key === 'celtis-jessoensis' ? 5 : 6;
@@ -257,7 +277,7 @@ export default async function make(row) {
       const outward = [Math.cos(theta) * ring, vertical, Math.sin(theta) * ring];
       const at = c.map((v, k) => v + outward[k] * r[k] * .97);
       const direction = norm([outward[0] + between(-.25, .25), between(.25, .75), outward[2] + between(-.25, .25)]);
-      const length = species.leafSize * between(.85, 1.2);
+      const length = species.leafSize * between(1.0, 1.35);
       leaf(j === 1 ? VEIN_LIGHT : VEIN, at, length, length * species.leafAspect, direction, between(-.5, .5), species);
     }
   }
