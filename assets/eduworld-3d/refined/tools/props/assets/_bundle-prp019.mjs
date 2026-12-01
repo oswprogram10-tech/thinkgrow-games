@@ -1,4 +1,4 @@
-import { decal, transform, allParts } from '../../kit.mjs';
+import { decal, allParts } from '../../kit.mjs';
 import { M, surfacePack } from './_bundle-prp019-materials.mjs';
 import { rb, slab, round, sticker, beam, bolt, foundation, base, arch } from './_bundle-prp019-geometry.mjs';
 
@@ -34,22 +34,22 @@ function rumble(row) {
 function columns() {
   for (const z of frameZ) for (const x of [-1.7, 1.7]) {
     foundation(x, z);
-    rb(M.cream, x, 1.04, z, 0.12, 1.92, 0.12, 0.015, { res: 0.85 });
+    rb(M.cream, x, 1.04, z, 0.12, 1.92, 0.12, 0.015, { res: 1.2 });
     rb(M.teal, x, 0.3, z, 0.139, 0.21, 0.139, 0.013);
     slab(M.butter, x, 0.71, z + 0.061, 0.078, 0.16, 0.008);
-    rb(M.steel, x, 1.975, z, 0.19, 0.05, 0.19, 0.008);
+    slab(M.steel, x, 1.975, z, 0.19, 0.05, 0.19);
   }
 }
 
 function tunnel(row) {
   base(row); columns();
   for (const z of frameZ) {
-    rb(M.cream, 0, 2.175, z, 3.7, 0.35, 0.3, 0.028, { res: 1.1 });
+    rb(M.cream, 0, 2.174, z, 3.7, 0.348, 0.3, 0.028, { res: 1.1 });
     for (const x of [-1.7, 1.7]) {
       rb(M.teal, x, 2.155, z + 0.154, 0.22, 0.245, 0.014, 0.009);
       for (const y of [2.078, 2.229]) bolt(x, y, z + 0.162, '+z');
     }
-    for (const x of [-1.34, 1.34]) slab(M.carton, x, 2.3506, z, 0.014, 0.001, 0.245);
+    for (const x of [-1.34, 1.34]) slab(M.carton, x, 2.349, z, 0.014, 0.002, 0.245);
   }
   for (const x of [-1.65, 1.65]) rb(M.teal, x, 1.95, 0.05, 0.075, 0.08, 2.35, 0.013);
   for (const z of [-1.157, 1.257]) {
@@ -144,7 +144,7 @@ function snow(row) {
   for (const x of [-1.26, 0, 1.26]) {
     const y = 2 + rise * Math.sqrt(1 - (x / 1.8) ** 2) - 0.095;
     rb(M.teal, x, y, 0.05, 0.07, 0.065, 2.34, 0.012);
-    for (const z of frameZ) rb(M.steel, x, y - 0.035, z, 0.14, 0.025, 0.27, 0.006);
+    for (const z of frameZ) slab(M.steel, x, y - 0.035, z, 0.14, 0.025, 0.27);
   }
   for (const z of [-1.128, 1.228]) {
     rb(M.teal, 0, row.h - 0.147, z, 1.12, 0.18, 0.025, 0.012);
@@ -153,7 +153,7 @@ function snow(row) {
   for (const x of [-1.7, 1.7]) {
     rb(M.cream, x, 1.94, 0.05, 0.07, 0.06, 2.35, 0.01);
     for (const z of [-1, 1.1]) {
-      rb(M.navy, x + Math.sign(x) * 0.072, 0.93, z, 0.023, 0.72, 0.09, 0.007);
+      slab(M.navy, x + Math.sign(x) * 0.072, 0.93, z, 0.023, 0.72, 0.09);
       for (let i = 0; i < 5; i++) slab(M.butter, x + Math.sign(x) * 0.085, 0.67 + i * 0.13, z, 0.005, 0.045, 0.087);
     }
   }

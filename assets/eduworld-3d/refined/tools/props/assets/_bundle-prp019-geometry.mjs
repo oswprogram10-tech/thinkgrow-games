@@ -58,7 +58,7 @@ export function bolt(x, y, z, facing = 'up', radius = 0.019) {
 
 export function foundation(x, z, height = 0.08, wide = 0.29) {
   rb(M.teal, x, height + 0.025, z, wide, 0.05, wide, 0.015);
-  rb(M.navy, x, height + 0.07, z, wide * 0.56, 0.07, wide * 0.56, 0.01);
+  slab(M.navy, x, height + 0.07, z, wide * 0.56, 0.07, wide * 0.56);
   for (const dx of [-1, 1]) for (const dz of [-1, 1]) bolt(x + dx * wide * 0.33, height + 0.05, z + dz * wide * 0.33);
 }
 
