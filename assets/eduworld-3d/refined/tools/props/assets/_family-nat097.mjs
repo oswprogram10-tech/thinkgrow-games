@@ -17,13 +17,13 @@ const fract = x => x - Math.floor(x);
 
 // Botanical greens are multiply blends of the shared pastel palette. No
 // white overlay: even young shoots keep the needle colour of their species.
-const green = multiply(PALETTE.mint, PALETTE.sage);
-const cool = multiply(PALETTE.mint, PALETTE.teal);
+const green = shade(mix(PALETTE.mint, PALETTE.sage, 0.53), 0.99);
+const cool = shade(mix(PALETTE.mint, PALETTE.teal, 0.50), 1.01);
 const SPECIES = [
   { key: 'jezoensis', colour: shade(mix(green, cool, 0.20), 0.94), branches: 5, bottom: 0.43, width: 0.65, thick: 0.36, length: 0.85, drop: 0.015, lift: 0.07, power: 0.78, phase: 0.17 },
   { key: 'koraiensis', colour: shade(mix(green, multiply(PALETTE.sage, PALETTE.sage), 0.43), 0.97), branches: 6, bottom: 0.43, width: 0.62, thick: 0.44, length: 0.78, drop: 0.005, lift: 0.10, power: 0.91, phase: 0.72 },
   { key: 'abies', colour: shade(mix(green, cool, 0.35), 0.91), branches: 5, bottom: 0.34, width: 0.55, thick: 0.39, length: 0.90, drop: 0.18, lift: -0.07, power: 0.69, phase: 1.34 },
-  { key: 'pungens', colour: shade(mix(multiply(PALETTE.sky, PALETTE.sky), PALETTE.teal, 0.18), 1.03), branches: 6, bottom: 0.32, width: 0.66, thick: 0.46, length: 0.78, drop: 0.005, lift: 0.055, power: 0.93, phase: 0.39 },
+  { key: 'pungens', colour: shade(mix(PALETTE.sky, PALETTE.teal, 0.38), 0.99), branches: 6, bottom: 0.32, width: 0.66, thick: 0.46, length: 0.78, drop: 0.005, lift: 0.055, power: 0.93, phase: 0.39 },
   { key: 'sitchensis', colour: shade(mix(green, cool, 0.68), 1.00), branches: 5, bottom: 0.62, width: 0.55, thick: 0.35, length: 0.94, drop: 0.04, lift: 0.035, power: 0.70, phase: 2.08 },
 ];
 
@@ -87,10 +87,10 @@ function tube(material, path, radii, sides = 7) {
 
 // A softly scalloped solid fan, not an alpha card. Each has just 47 points.
 function spray(material, centre, length, width, height, yaw, pitch, droop, species, phase = 0, cone = false) {
-  const P = [], N = [], U = [], I = [], sides = 8;
+  const P = [], N = [], U = [], I = [], sides = 7;
   const axis = [Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch)];
   const side = [-Math.sin(yaw), 0, Math.cos(yaw)], up = cross(side, axis);
-  const profile = t => Math.pow(Math.max(0, Math.sin(Math.PI * t)), cone ? 0.66 : 0.43) * (1.04 - 0.12 * t) * (cone ? 1 : 0.90 + 0.14 * Math.cos(t * TAU * 3));
+  const profile = t => Math.pow(Math.max(0, Math.sin(Math.PI * t)), cone ? 0.66 : 0.51) * (1.04 - 0.12 * t) * (cone ? 1 : 0.90 + 0.14 * Math.cos(t * TAU * 3));
   const at = t => add(add(centre, scale(axis, length * (t - 0.5))), [0, -droop * (t * t - 0.25), 0]);
   const uv = (u, t) => [u, cone ? t : (species + 0.06 + 0.88 * t) / 5];
   P.push(...at(0)); N.push(...scale(axis, -1)); U.push(...uv(0.5, 0));
@@ -99,7 +99,7 @@ function spray(material, centre, length, width, height, yaw, pitch, droop, speci
     const t = rings[r], f = profile(t), derivative = (profile(t + 0.001) - profile(t - 0.001)) / 0.002;
     for (let j = 0; j <= sides; j++) {
       const a = TAU * j / sides;
-      const ripple = 1 + (cone ? 0.04 : 0.14) * Math.sin(a * 3 + phase + t * 8);
+      const ripple = 1 + (cone ? 0.04 : 0.20) * Math.sin(a * 4 + phase + t * 8);
       P.push(...add(at(t), add(scale(side, Math.cos(a) * width / 2 * f * ripple), scale(up, Math.sin(a) * height / 2 * f))));
       N.push(...norm(add(add(scale(side, Math.cos(a) / (width / 2)), scale(up, Math.sin(a) / (height / 2))), scale(axis, -derivative / length))));
       U.push(...uv(j / sides, t));
@@ -126,8 +126,8 @@ async function textures() {
     await texture(256, (u, v) => {
       const s = Math.min(4, Math.floor(v * 5)), t = fract(v * 5), base = SPECIES[s].colour;
       const rib = Math.abs(fract(u * 4) - 0.5);
-      const needles = Math.abs(fract(t * 25 - rib * 3.8) - 0.5);
-      const vein = needles < 0.075 ? -0.12 : needles < 0.14 ? 0.055 : 0;
+      const needles = Math.abs(fract(t * 27 - rib * 4.2) - 0.5);
+      const vein = needles < 0.08 ? -0.15 : needles < 0.15 ? 0.065 : 0;
       const k = 0.96 + 0.075 * Math.sin(t * Math.PI) + vein + (fbm(u, t, 8, 97 + s) - 0.5) * 0.07;
       return shade(base, k);
     }, { quality: 88 }),
@@ -205,6 +205,11 @@ export default async function make(row) {
       const forkYaw = yaw + handed * (species === 1 ? 0.46 : 0.35);
       const fork = add(base, [c * r * 0.78 - z * handed * r * 0.11, (species === 2 ? -0.13 : 0.035) * r, z * r * 0.78 + c * handed * r * 0.11]);
       spray((j + tier) % 4 === 0 ? 2 : material, fork, r * (species === 2 ? 0.53 : 0.49), r * s.width * 0.68, r * s.thick * 0.80, forkYaw, species === 2 ? -0.56 : 0.14, r * s.drop * 0.4, species, rng() * TAU);
+      if (j === Math.floor(count / 2) && (tier === 1 || tier === Math.floor(tiers * 0.57))) {
+        const tuftYaw = yaw + (species === 2 ? -0.40 : 0.28);
+        const tuft = add(base, [c * r * 0.78 - z * r * 0.08, 0.025 * r, z * r * 0.78 + c * r * 0.08]);
+        spray(material, tuft, r * 0.48, r * s.width * 0.38, r * s.thick * 0.55, tuftYaw, species === 2 ? -0.24 : 0.22, r * s.drop * 0.55, species, rng() * TAU);
+      }
       if (tier > 0 && tier < tiers - 2 && (j + tier + species) % (grown ? 5 : 6) === 0 && coneCount < (grown ? 7 : 5)) {
         const where = add(base, [c * r * 0.80, -r * 0.16 - 0.055, z * r * 0.80]);
         tube(BARK, [add(where, [0, 0.10, 0]), where], [0.005, 0.004], 4);
@@ -221,11 +226,14 @@ export default async function make(row) {
   spray(0, [lean, 3.017, leanZ], 0.19, 0.030, 0.030, 0, Math.PI / 2, 0, species);
 
   fit(allParts().slice(first), row);
+  const needleTone = species === 3 ? [0.96, 0.98, 1, 1] : [0.82, 0.91, 0.79, 1];
+  const innerTone = species === 3 ? [0.85, 0.94, 1, 1] : [0.73, 0.84, 0.70, 1];
+  const shootTone = species === 3 ? [1, 1, 1, 1] : [0.92, 1, 0.83, 1];
   return {
     materials: [
-      { name: `${s.key} mature needles`, texture: 0, color: [0.96, 0.98, 0.95, 1] },
-      { name: `${s.key} inner needles`, texture: 0, color: [0.84, 0.91, 0.85, 1] },
-      { name: `${s.key} fresh tips`, texture: 0, color: species === 3 ? [0.97, 1, 1, 1] : [1, 1, 0.89, 1] },
+      { name: `${s.key} mature needles`, texture: 0, color: needleTone },
+      { name: `${s.key} inner needles`, texture: 0, color: innerTone },
+      { name: `${s.key} fresh tips`, texture: 0, color: shootTone },
       { name: 'Warm fissured spruce bark', texture: 1 },
       { name: 'Pendant overlapping cone scales', texture: 2 },
     ],

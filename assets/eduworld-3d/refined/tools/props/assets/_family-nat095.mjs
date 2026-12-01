@@ -257,12 +257,16 @@ function factor(color) {
 }
 
 function fitToCatalog(row, parts) {
-  const b = bounds(parts.flatMap((p) => p.positions)), size = [row.w, row.h, row.d];
+  const b = bounds(parts.filter((p) => !p.decal).flatMap((p) => p.positions)), size = [row.w, row.h, row.d];
   const scale = size.map((v, k) => v / (b.max[k] - b.min[k]));
   const center = [(b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2];
   for (const p of parts) {
     for (let i = 0; i < p.positions.length; i += 3) {
-      for (let k = 0; k < 3; k++) p.positions[i + k] = (p.positions[i + k] - center[k]) * scale[k];
+      for (let k = 0; k < 3; k++) {
+        let value = (p.positions[i + k] - center[k]) * scale[k];
+        if (p.decal) value = Math.max(k === 1 ? .00005 : -size[k] / 2 + .00005, Math.min(k === 1 ? size[k] - .00005 : size[k] / 2 - .00005, value));
+        p.positions[i + k] = value;
+      }
       const n = unit(p.normals.slice(i, i + 3).map((v, k) => v / scale[k]));
       p.normals.splice(i, 3, ...n);
     }

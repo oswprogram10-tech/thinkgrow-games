@@ -201,14 +201,16 @@ function moss(tree, rng) {
     const x = 0.015 + Math.cos(a) * radius, z = 0.095 + Math.sin(a) * radius;
     ellipsoid(MOSS, [x, tree.height + 0.012, z], [size, 0.022 + rng() * 0.013, size * 0.86], a, 8);
   }
-  ellipsoid(MOSS, [Math.cos(1.22) * 0.255, tree.height + 0.009, Math.sin(1.22) * 0.255], [0.075, 0.026, 0.078], 1.22, 12);
+  ellipsoid(MOSS, [Math.cos(1.22) * 0.275, tree.height + 0.009, Math.sin(1.22) * 0.275], [0.075, 0.026, 0.078], 1.22, 12);
   // A single soft, irregular cushion conforms to the bark and joins the top patch.
   rings(MOSS, 12, [0, 0.15, 0.34, 0.55, 0.75, 0.90, 1], (a, t) => {
-    const phi = -Math.PI / 2 + t * Math.PI;
-    const f = 0.895 + Math.sin(phi) * 0.123;
-    const theta = 1.22 + Math.cos(a) * Math.cos(phi) * 0.20 * (1 + 0.09 * Math.sin(a * 3));
-    const p = tree.edge(theta, Math.min(1, f));
-    const offset = Math.sin(a) * Math.cos(phi) * 0.018 + 0.008;
+    const width = Math.sin(t * Math.PI / 2);
+    const f = 0.78 + t * 0.23;
+    const theta = 1.22 + Math.cos(a) * width * 0.20 * (1 + 0.09 * Math.sin(a * 3));
+    const bevel = 1 - 0.06 * clamp((f - 0.965) / 0.035);
+    const p = tree.edge(theta, Math.min(1, f), bevel);
+    if (f > 1) p[1] = tree.height * f;
+    const offset = Math.sin(a) * width * 0.014 + 0.008;
     p[0] += Math.cos(theta) * offset; p[2] += Math.sin(theta) * offset;
     return p;
   }, (a, t) => [a / TAU, t], true);
@@ -243,7 +245,7 @@ export default async function make(row) {
     const angle = phase + i / count * TAU + (rng() - 0.5) * 0.16;
     root(angle, 0.51 + rng() * (count === 7 ? 0.09 : 0.055), 0.080 + rng() * 0.025, 0.085 + rng() * 0.045, (rng() - 0.5) * 0.22, i % 3 === 0 ? BARK_LIGHT : BARK);
   }
-  if (twins) limb([0.045, 0.32, 0.025], [0.34, 0.84, 0.055], 0.15, 0.165, { segments: 18 });
+  if (twins) limb([0.045, 0.32, 0.025], [0.38, 1.02, 0.065], 0.15, 0.165, { segments: 18 });
   if (branch) limb([0.24, 0.53, 0.12], [0.49, 0.61, 0.18], 0.11, 0.095, { segments: 14 });
   // A pair of old occluded branch collars gives readable, scale-appropriate knots.
   for (const [a, h] of [[1.2 + rng() * 0.25, 0.43], [3.8 + rng() * 0.3, 0.64]]) {

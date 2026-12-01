@@ -78,7 +78,7 @@ if (op === 'originals') {
     if (op === 'render') items.push(`${row.name} 개선${options}=${OUT}/${basename(row.path)}`);
   }
   const result = spawnSync(process.execPath, ['ev.cjs', `${RUN}/${op === 'render' ? 'cmp' : 'remaining-originals'}.png`, ...items], {
-    cwd: REF, stdio: 'inherit', env: { ...process.env, VIEWS: JSON.stringify([['앞', .55]]) },
+    cwd: REF, stdio: 'inherit', env: { ...process.env, VIEWS: process.env.NAT095_VIEWS || JSON.stringify([['앞', .55]]) },
   });
   process.exit(result.status || 0);
 } else if (op === 'audit') {
@@ -98,7 +98,11 @@ if (op === 'originals') {
     }
     const opaque = j.materials.every((m) => !m.alphaMode || m.alphaMode === 'OPAQUE');
     const ok = points <= 3000 && g.bytes <= 150 * 1024 && images.length <= 4 && images.every((i) => i.width >= 128 && i.width <= 256 && i.height >= 128 && i.height <= 256 && !i.alpha) && opaque && error < .00001 && centerError < .00001;
-    console.log(JSON.stringify({ name: row.name, KB: +(statSync(file).size / 1024).toFixed(2), points, dimensions: b.size.map((x) => +x.toFixed(4)), floor: b.min[1], error, centerError, images, opaque, ok }));
+    const entrySource = readFileSync(`${TOOLS}/props/assets/${row.short}.mjs`, 'utf8');
+    const entryOK = entrySource === "export { default } from './_family-nat095.mjs';\n";
+    const normalsOK = j.meshes.every((m) => m.primitives.every((p) => accessor(g, p.attributes.NORMAL).every((n) => n.every(Number.isFinite) && Math.abs(Math.hypot(...n) - 1) < .00001)));
+    if (!entryOK || !normalsOK) process.exitCode = 1;
+    console.log(JSON.stringify({ name: row.name, KB: +(statSync(file).size / 1024).toFixed(2), points, dimensionsWxDxH: [b.size[0], b.size[2], b.size[1]].map((x) => +x.toFixed(4)), floor: b.min[1], error, centerError, images, opaque, entryOK, normalsOK, ok: ok && entryOK && normalsOK }));
     if (!ok) process.exitCode = 1;
     minKB = Math.min(minKB, g.bytes / 1024); maxKB = Math.max(maxKB, g.bytes / 1024);
     minPoints = Math.min(minPoints, points); maxPoints = Math.max(maxPoints, points);
