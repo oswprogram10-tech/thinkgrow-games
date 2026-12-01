@@ -71,6 +71,21 @@ function verticalPull(x, y, face, height = .105) {
   cylinder(M.metal, x, y, face + .011, .006, height, { axis: 'y', seg: 10, res: .09 });
 }
 
+function pastelLeaf(x, y, z, w, h) {
+  const leaf = roundedBox(M.face, x, y, z, w, h, .024, .012,
+    { seg: 1, res: .16, uv: .9 });
+  // Keep the source's opaque pastel on the broad front. Retain the normal bake on
+  // its bevels and sides; only soften front-plane occlusion from tracks and slats.
+  let bakedColors;
+  Object.defineProperty(leaf, 'colors', {
+    get: () => bakedColors,
+    set: colors => {
+      bakedColors = colors.map((value, i) => leaf.normals[Math.floor(i / 3) * 3 + 2] > .999
+        ? 1 - (1 - value) * .04 : value);
+    },
+  });
+}
+
 function backLabel(row, cell = 4) {
   const face = -row.d / 2 + .0008;
   soft(M.ivory, 0, row.h * .69, -row.d / 2 + .006, .18, .075, .010, .009, .4);
@@ -136,9 +151,7 @@ function tambourCabinet(row, variant) {
   const gap = .009, panelW = (totalW - (cols - 1) * gap) / cols;
   for (let i = 0; i < cols; i++) {
     const x = -totalW / 2 + panelW / 2 + i * (panelW + gap);
-    // Interior samples keep baked edge shadows local instead of tinting an entire pastel leaf.
-    roundedBox(M.face, x, row.h / 2, doorFace - .012, panelW, doorH, .024, .012,
-      { seg: 1, res: .16, uv: .9 });
+    pastelLeaf(x, row.h / 2, doorFace - .012, panelW, doorH);
     // A narrow warm reveal makes each shutter leaf legible without changing its original colour.
     if (i > 0) soft(M.wood, x - panelW / 2 - gap / 2, row.h / 2, doorFace + .001, .005, doorH - .02, .006, .001, .8);
     verticalPull(x, .535 * row.h, doorFace, Math.min(.105, row.h * .10));
@@ -146,7 +159,7 @@ function tambourCabinet(row, variant) {
   // Each source has warm tan wood ribs across its own pastel shutter, at 8 cm centres.
   for (let i = 0; i < variant.slats; i++) {
     const y = (.12 + i * .08) * row.h / 1.1;
-    flat(M.wood, 0, y, doorFace + .004, totalW - .008, .025, .012, .65);
+    soft(M.wood, 0, y, doorFace + .004, totalW - .008, .025, .012, .003, .65);
   }
   // Retain the pale top/bottom guide tracks and add short stop blocks at both ends.
   for (const y of [.076 * row.h, row.h - .068 * row.h]) {
@@ -182,17 +195,20 @@ export default async function make(row) {
   else tambourCabinet(row, variant);
 
   const wood = { ...WOODS.walnut, base: toTextureRgb(RGB.wood, 1.06), grain: .045 };
+  // Tambour colours are the exact per-source linear colours, encoded once for sRGB.
+  // Preserve the accepted drawer-chest material recipe byte for byte.
+  const painted = toTextureRgb(variant.color, variant.kind === 'tambour' ? 1 : 1.05);
   return {
     materials: [
       { name: 'Original painted cabinet fronts', texture: 0 },
       { name: 'Original warm tan wood grain', texture: 1 },
-      { name: 'Original ivory and tambour ribs', texture: 2 },
+      { name: variant.kind === 'tambour' ? 'Original ivory worktop and guide tracks' : 'Original ivory and tambour ribs', texture: 2 },
       { name: 'Original blue-grey fittings', texture: 3 },
       { name: 'Korean storage labels', texture: 4 },
       { name: 'Recessed warm wood shadow', color: rgba([83, 60, 37]) },
     ],
     textures: [
-      await paintTexture(toTextureRgb(variant.color, 1.05), { size: 128, seed: 110 + variant.label, chips: 1, under: toTextureRgb(variant.color, 1.05) }),
+      await paintTexture(painted, { size: 128, seed: 110 + variant.label, chips: 1, under: painted }),
       await woodTexture(wood, { size: 128, seed: 121, marks: false }),
       await paintTexture(toTextureRgb(RGB.ivory), { size: 128, seed: 131, chips: 1, under: toTextureRgb(RGB.ivory) }),
       await metalTexture(toTextureRgb(RGB.metal, 1.05), { size: 128, seed: 141 }),

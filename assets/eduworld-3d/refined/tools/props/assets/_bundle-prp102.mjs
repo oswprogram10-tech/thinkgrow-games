@@ -1,10 +1,10 @@
 // PRP102: the catalog's stepped corner cabinets and open-front storage trunks.
 // Both families retain +z access, their original footprints, and their variant-specific divisions.
-import { roundedBox, cylinder, decal, allParts } from '../../kit.mjs';
+import { roundedBox, cylinder, decal, box, allParts } from '../../kit.mjs';
 import { M, CELLS, materialsFor } from './_bundle-prp102-materials.mjs';
 
 const small = { seg: 1, res: 2, uv: 0.3 };
-const slab = { seg: 2, res: 0.26, uv: 0.9 };
+const slab = { seg: 1, res: 0.58, uv: 0.9 };
 const rb = (m, x, y, z, w, h, d, r = 0.004, opts = small) =>
   roundedBox(m, x, y, z, w, h, d, r, opts);
 
@@ -25,19 +25,16 @@ function plate(key, x, y, z, w = 0.19, h = 0.047) {
 }
 
 function handle(x, y, z, length = 0.14) {
-  // The handle's furthest point is z + .031, allowing exact catalog depth.
+  // A compact two-post pull keeps the original vertical hardware silhouette.
   for (const sy of [-1, 1]) {
-    rb(M.metal, x, y + sy * length / 2, z + 0.002, 0.026, 0.026, 0.007);
-    cylinder(M.metal, x, y + sy * length / 2, z + 0.013, 0.007, 0.022,
-      { axis: 'z', seg: 8, res: 1 });
+    rb(M.metal, x, y + sy * length / 2, z + 0.002, 0.018, 0.018, 0.006, 0.002);
     screw(x, y + sy * (length / 2 + 0.006), z + 0.006, '+z', 0.007);
   }
-  rb(M.accent, x, y, z + 0.024, 0.018, length + 0.014, 0.014, 0.006);
+  rb(M.accent, x, y, z + 0.021, 0.014, length + 0.012, 0.011, 0.004);
 }
 
 function hinge(x, y, z) {
-  rb(M.metal, x, y, z, 0.033, 0.047, 0.006, 0.003);
-  cylinder(M.metal, x + 0.004, y, z + 0.005, 0.006, 0.055, { seg: 8, res: 1 });
+  rb(M.metal, x, y, z, 0.026, 0.041, 0.006, 0.002);
   for (const sy of [-1, 1]) screw(x - 0.009, y + sy * 0.014, z + 0.0036, '+z', 0.007);
 }
 
@@ -91,16 +88,12 @@ function cabinet({ w: W, d: D, h: H }, variant) {
     for (let j = 1; j <= shelfCount; j++) {
       const y = bottom + (top - bottom) * j / (shelfCount + 1);
       rb(M.edge, x, y, z, w - t * 2, 0.021, d - t, 0.005, { ...small, res: 0.35 });
-      // Flush ivory edge joints make one / two / three shelf levels legible from the side.
-      for (const sx of [-1, 1]) {
-        rb(M.edge, x + sx * (w / 2 - 0.0025), y, z, 0.005, 0.012, d - 0.055, 0.002);
-      }
     }
     // A slightly inset panel surrounded by softly rounded stiles, with a quiet lower kick strip.
     const doorW = w - 0.026, doorH = H - 0.098, doorY = H / 2 + 0.005;
     const face = a.door;
     rb(M.paint, x, doorY, face - 0.016, doorW, doorH, 0.032, 0.012, slab);
-    rb(M.paint, x, doorY + 0.01, face + 0.001, doorW - 0.057, doorH - 0.068, 0.005, 0.002, { ...slab, seg: 1 });
+    rb(M.paint, x, doorY + 0.01, face + 0.001, doorW - 0.057, doorH - 0.068, 0.005, 0.002, small);
     rb(M.edge, x, bottom + 0.045, face - 0.001, doorW - 0.015, 0.022, 0.006, 0.003);
     const hx = a.x1 - 0.09;
     handle(hx, H * 0.51, face);
@@ -126,12 +119,11 @@ function cabinet({ w: W, d: D, h: H }, variant) {
 
 function basket(x, y, z, w, h, d, key) {
   const cloth = { ...small, uv: 0.21 };
-  // Real floor and four thin walls: the inside remains visible under the rim and around the contents.
+  // A low, open-front caddy keeps the contents visible while using a light frame.
   rb(M.fabric, x, y + 0.007, z, w - 0.012, 0.014, d - 0.012, 0.004, cloth);
-  for (const sz of [-1, 1]) rb(M.fabric, x, y + h / 2, z + sz * (d / 2 - 0.006), w, h, 0.012, 0.005, cloth);
-  for (const sx of [-1, 1]) rb(M.fabric, x + sx * (w / 2 - 0.006), y + h / 2, z, 0.012, h, d - 0.016, 0.005, cloth);
-  for (const sz of [-1, 1]) rb(M.fabric, x, y + h, z + sz * (d / 2 - 0.006), w, 0.013, 0.012, 0.003);
-  for (const sx of [-1, 1]) rb(M.fabric, x + sx * (w / 2 - 0.006), y + h, z, 0.012, 0.013, d - 0.016, 0.003);
+  rb(M.fabric, x, y + h / 2, z - d / 2 + 0.006, w, h, 0.012, 0.004, cloth);
+  rb(M.fabric, x - w / 2 + 0.006, y + h / 2, z, 0.012, h, d - 0.016, 0.004, cloth);
+  rb(M.fabric, x + w / 2 - 0.006, y + h / 2, z, 0.012, h, d - 0.016, 0.004, cloth);
   rb(M.accent, x, y + h * 0.72, z + d / 2 + 0.003, 0.067, 0.015, 0.009, 0.004);
   print(key, x, y + h * 0.35, z + d / 2 + 0.001, Math.min(0.14, w * 0.65), Math.min(0.14, w * 0.65) / 4);
   const floor = y + 0.014;
@@ -150,12 +142,9 @@ function basket(x, y, z, w, h, d, key) {
       print('book', bx, floor + bh * 0.6, z + 0.018 + d * 0.32 + 0.0005, 0.022, 0.065);
     }
   } else if (key === 'art') {
-    // Rolled activity sheets rest on the bottom of the art caddy.
-    for (const sx of [-1, 1]) {
-      paperTube(x + sx * 0.029, floor + (h + 0.028) / 2, z, 0.022, 0.015, h + 0.028);
-      cylinder(M.accent, x + sx * 0.029, floor + h * 0.65, z, 0.023, 0.012,
-        { seg: 10, res: 1 });
-    }
+    // One rolled activity sheet rests on the bottom of the art caddy.
+    paperTube(x, floor + (h + 0.028) / 2, z, 0.021, 0.014, h + 0.028);
+    cylinder(M.accent, x, floor + h * 0.65, z, 0.022, 0.012, { seg: 6, res: 1 });
   }
 }
 

@@ -217,9 +217,6 @@ function blackboard(row) {
     bolt(M.steel, x, y, t / 2 + .060, '+z', .010);
     bolt(M.steel, x, y, -t / 2 - .060, '-z', .010);
   }
-  // A friendly title plate is recessed on the lower frame.
-  const title = labelTexture; // kept as a named local for the shared texture contract
-  void title;
   fitCatalog(row);
 }
 

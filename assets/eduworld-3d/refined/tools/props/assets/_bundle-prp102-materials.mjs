@@ -4,9 +4,9 @@ import {
 
 export const M = { wood: 0, paint: 1, edge: 2, accent: 3, metal: 4, fabric: 5, rubber: 6, print: 7 };
 export const LOOKS = [
-  { wood: 'birch', paint: P.sky, accent: P.teal, fabric: P.sand },
+  { wood: 'oak', paint: P.sky, accent: P.teal, fabric: P.sand },
   { wood: 'oak', paint: P.sage, accent: P.teal, fabric: P.cream },
-  { wood: 'pine', paint: P.lilac, accent: P.navy, fabric: P.blush },
+  { wood: 'oak', paint: P.blush, accent: P.navy, fabric: P.blush },
 ];
 const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 const rgba = (c) => [...c.map((v) => v / 255), 1];
@@ -72,7 +72,6 @@ export async function materialsFor(variant) {
     await paintTexture(look.paint, { size: 128, seed: 103, chips: 0.998, under: P.ivory }),
     await paintTexture(P.ivory, { size: 128, seed: 104, chips: 1 }),
     await paintTexture(look.accent, { size: 128, seed: 105, chips: 1 }),
-    await metalTexture(P.steel, { size: 64, seed: 106 }),
     await fabricTexture(look.fabric, { size: 128, seed: 107 }),
     await printSheet(look),
   ];
@@ -82,10 +81,10 @@ export async function materialsFor(variant) {
       { name: 'Matte pastel panels', texture: 1 },
       { name: 'Ivory edge band and lining', texture: 2 },
       { name: 'Coated handle grips and trim', texture: 3 },
-      { name: 'Brushed steel fittings', texture: 4 },
-      { name: 'Woven storage baskets', texture: 5 },
+      { name: 'Brushed steel fittings', color: rgba(P.steel) },
+      { name: 'Woven storage baskets', texture: 4 },
       { name: 'Soft rubber pads', color: rgba(P.charcoal) },
-      { name: 'Korean cards and hardware print', texture: 6 },
+      { name: 'Korean cards and hardware print', texture: 5 },
     ],
     textures,
   };
