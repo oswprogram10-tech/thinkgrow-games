@@ -7,7 +7,6 @@ export const sub = (a, b) => a.map((v, k) => v - b[k]);
 export const mul = (a, s) => a.map(v => v * s);
 export const unit = a => mul(a, 1 / (Math.hypot(...a) || 1));
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const dot = (a, b) => a.reduce((s, v, k) => s + v * b[k], 0);
 
 export function random(key) {
   let seed = 2166136261;
@@ -29,16 +28,9 @@ function bounds(positions) {
   return { min, max };
 }
 
-function store(material, positions, normals, uvs, indices) {
-  // Match winding to the supplied outward normals, including curved undersides.
-  for (let i = 0; i < indices.length; i += 3) {
-    const [a, b, c] = indices.slice(i, i + 3);
-    const pa = positions.slice(a * 3, a * 3 + 3);
-    const pb = positions.slice(b * 3, b * 3 + 3);
-    const pc = positions.slice(c * 3, c * 3 + 3);
-    const n = add(add(normals.slice(a * 3, a * 3 + 3), normals.slice(b * 3, b * 3 + 3)), normals.slice(c * 3, c * 3 + 3));
-    if (dot(cross(sub(pb, pa), sub(pc, pa)), n) < 0) [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
-  }
+function store(material, positions, normals, uvs, indices, reverse = false) {
+  // Keep the closed surface winding independent of the softened shading normals.
+  if (reverse) for (let i = 0; i < indices.length; i += 3) [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
   const part = { material, positions, normals, uvs, indices, box: bounds(positions) };
   allParts().push(part);
   return part;
@@ -79,7 +71,7 @@ export function blade(root, angle, height, reach, width, material, {
     const end = (times.length - 1) * sides;
     I.push(end, end + k, end + k + 1);
   }
-  return store(material, P, N, U, I);
+  return store(material, P, N, U, I, true);
 }
 
 export function stem(path, radius, material = 5, sides = 4, taper = .58) {

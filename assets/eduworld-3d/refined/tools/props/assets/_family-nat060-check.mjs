@@ -32,7 +32,8 @@ if (mode === 'build') {
     cwd: path.join(scratch, 'refine'), stdio: 'inherit',
     env: { ...process.env, VIEWS: process.env.NAT060_VIEWS || JSON.stringify([['앞', .55]]) },
   });
-  process.exit(child.status || 0);
+  if (child.error) throw child.error;
+  process.exit(child.status ?? 1);
 } else if (mode === 'check') {
   const summary = [], textureHashes = new Set();
   for (const r of rows) {
@@ -50,6 +51,19 @@ if (mode === 'build') {
         if (!Number.isFinite(n)) throw Error(`Non-finite vertex ${r.short}`);
         min[k] = Math.min(min[k], n); max[k] = Math.max(max[k], n);
       }
+      const ia = j.accessors[p.indices], iv = j.bufferViews[ia.bufferView], edges = new Map();
+      const width = ia.componentType === 5125 ? 4 : 2;
+      const indexAt = i => width === 4 ? binary.readUInt32LE((iv.byteOffset || 0) + (ia.byteOffset || 0) + i * width) : binary.readUInt16LE((iv.byteOffset || 0) + (ia.byteOffset || 0) + i * width);
+      for (let i = 0; i < ia.count; i += 3) {
+        const tri = [indexAt(i), indexAt(i + 1), indexAt(i + 2)];
+        if (tri.some(n => n >= a.count) || new Set(tri).size !== 3) throw Error(`Invalid triangle ${r.short}`);
+        for (let k = 0; k < 3; k++) {
+          const start = tri[k], end = tri[(k + 1) % 3], key = `${Math.min(start, end)}:${Math.max(start, end)}`;
+          const edge = edges.get(key) || { count: 0, winding: 0 };
+          edge.count++; edge.winding += start < end ? 1 : -1; edges.set(key, edge);
+        }
+      }
+      if ([...edges.values()].some(e => e.count !== 2 || e.winding !== 0)) throw Error(`Open or inconsistently wound surface ${r.short}`);
     }
     const got = [max[0] - min[0], max[2] - min[2], max[1] - min[1]], target = [r.w, r.d, r.h];
     if (got.some((v, k) => Math.abs(v - target[k]) > 1e-6) || Math.abs(min[1]) > 1e-7 || Math.abs(max[0] + min[0]) > 1e-7 || Math.abs(max[2] + min[2]) > 1e-7) throw Error(`Dimension/centering failure ${r.short}`);
@@ -64,7 +78,7 @@ if (mode === 'build') {
     if (entry !== "export { default } from './_family-nat060.mjs';\n") throw Error(`Wrong entrypoint ${r.short}`);
     const manifest = JSON.parse(fs.readFileSync(path.join(refined, 'manifest', `asset-${r.short}.json`), 'utf8'));
     if (manifest[r.id]?.file !== path.basename(r.library)) throw Error(`Wrong manifest ${r.short}`);
-    const result = { short: r.short, KB: +(b.length / 1024).toFixed(2), points, triangles, dimensions: got.map(v => +v.toFixed(4)), grounded: true, centered: true, textures: j.textures.length };
+    const result = { short: r.short, KB: +(b.length / 1024).toFixed(2), points, triangles, dimensions: got.map(v => +v.toFixed(4)), grounded: true, centered: true, closedSurfaces: true, textures: j.textures.length };
     summary.push(result); console.log(JSON.stringify(result));
   }
   if (textureHashes.size !== 1) throw Error('Family textures are not shared identically');
