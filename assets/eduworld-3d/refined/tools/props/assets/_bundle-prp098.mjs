@@ -256,9 +256,10 @@ function compact() {
 }
 
 function fit(row) {
-  const parts=allParts(),solid=parts.filter(p=>!p.decal);
-  const min=[0,1,2].map(k=>Math.min(...solid.map(p=>p.box.min[k])));
-  const max=[0,1,2].map(k=>Math.max(...solid.map(p=>p.box.max[k])));
+  const parts=allParts();
+  // Count printed faces too: a label is real geometry, even if only 0.5 mm proud.
+  const min=[0,1,2].map(k=>Math.min(...parts.map(p=>Math.min(...p.positions.filter((_,i)=>i%3===k)))));
+  const max=[0,1,2].map(k=>Math.max(...parts.map(p=>Math.max(...p.positions.filter((_,i)=>i%3===k)))));
   const scale=[row.w/(max[0]-min[0]),row.h/(max[1]-min[1]),row.d/(max[2]-min[2])];
   const center=[(min[0]+max[0])/2,min[1],(min[2]+max[2])/2];
   for(const p of parts) {
