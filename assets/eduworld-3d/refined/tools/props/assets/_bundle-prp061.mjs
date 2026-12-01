@@ -111,6 +111,12 @@ function mirrorCabinet({ w: W, d: D, h: H }, look) {
   tile(15, -W * 0.29, 0.37, front - 0.0083, 0.081, 0.101);
   C(M.trim, -W * 0.29, 0.416, front - 0.0068, 0.006, 0.003, { axis: 'z', seg: 10, bevel: 0.001 });
   for (let i = 0; i < 5; i++) R(M.dark, -0.070 + i * 0.030, 0.063, front - 0.0215, 0.018, 0.004, 0.002, 0.0008);
+  // A replaceable lower edge protector and high side vents suit an entryway cabinet.
+  R(M.metal, 0, 0.022, front - 0.021, W - 0.10, 0.008, 0.003, 0.0013);
+  for (const s of [-1, 1]) {
+    tile(12, s * (W / 2 - 0.075), 0.022, front - 0.0193, 0.005, 0.005);
+    for (let i = 0; i < 3; i++) decal(M.dark, s * (W / 2 - 0.0004), H - 0.14 - i * 0.016, cz, 0.085, 0.004, s > 0 ? '+x' : '-x');
+  }
   // Back remains an oak panel; screws, anti-tip bracket, and a small maker's plate.
   for (const sx of [-1, 1]) for (const y of [0.08, H - 0.08]) tile(12, sx * (W / 2 - 0.065), y, back + 0.0005, 0.012, 0.012, '-z');
   R(M.metal, 0, H - 0.07, back + 0.005, 0.065, 0.060, 0.008, 0.004);
@@ -139,6 +145,10 @@ function coatTree({ w: W, d: D, h: H }, look) {
   C(M.wood, 0, (H + 0.055) / 2, 0, 0.035, H - 0.055, { seg: 12, bevel: 0.006, res: 0.4, uv: 0.65 });
   C(M.trim, 0, 0.092, 0, 0.053, 0.042, { seg: 12, bevel: 0.005 });
   C(M.metal, 0, 0.113, 0, 0.046, 0.009, { seg: 12 });
+  for (let i = 0; i < 3; i++) {
+    const a = Math.PI / 2 + i * Math.PI * 2 / 3;
+    tile(12, Math.cos(a) * 0.082, 0.0704, Math.sin(a) * 0.082, 0.012, 0.012, 'up');
+  }
   C(M.trim, 0, H - 0.014, 0, 0.037, 0.028, { seg: 12, bevel: 0.009 });
   // Original radial sequence: 5 / 7 / 6 pegs, alternating the same two heights.
   for (let i = 0; i < look.hooks; i++) {
@@ -158,11 +168,14 @@ function coatTree({ w: W, d: D, h: H }, look) {
   tile(3, 0, 0.071, 0.16, 0.145, 0.060, 'up');
   // A slim folded scarf draped over the forward peg; its tails stay inside the footprint.
   const a = Math.PI * 2 / look.hooks, y = 1.43, px = Math.cos(a) * 0.22, pz = Math.sin(a) * 0.22;
-  R(M.fabric, px, y - 0.055, pz + 0.022, 0.084, 0.290, 0.014, 0.006);
+  const tail = [0.290, 0.320, 0.265][look.label], bottom = y + 0.09 - tail;
+  R(M.fabric, px, y + 0.09 - tail / 2, pz + 0.022, 0.084, tail, 0.014, 0.006);
   R(M.fabric, px, y - 0.006, pz - 0.025, 0.084, 0.195, 0.014, 0.006);
   R(M.fabric, px, y + 0.089, pz - 0.001, 0.084, 0.022, 0.060, 0.008);
-  tile(13, px, y - 0.151, pz + 0.0293, 0.078, 0.079);
-  for (let i = 0; i < 5; i++) R(M.fabric, px - 0.034 + i * 0.017, y - 0.208, pz + 0.022, 0.006, 0.021, 0.010, 0.002);
+  for (const yy of [bottom + 0.029, bottom + 0.044]) decal(M.ivory, px, yy, pz + 0.0293, 0.074, 0.004, '+z');
+  for (const s of [-1, 1]) for (let i = 0; i < 12; i++) decal(M.ivory, px + s * 0.034, bottom + 0.014 + i * (tail - 0.028) / 12, pz + 0.0293, 0.0015, 0.005, '+z');
+  tile(13, px + 0.021, bottom + 0.015, pz + 0.0295, 0.021, 0.020);
+  for (let i = 0; i < 5; i++) R(M.fabric, px - 0.034 + i * 0.017, bottom - 0.008, pz + 0.022, 0.006, 0.021, 0.010, 0.002);
   // The base defines the exact anisotropic catalog footprint, as in each original.
   for (const part of allParts().slice(first)) {
     for (let i = 0; i < part.positions.length; i += 3) {

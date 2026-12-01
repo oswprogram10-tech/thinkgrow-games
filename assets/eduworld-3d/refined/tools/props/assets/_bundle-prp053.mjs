@@ -80,7 +80,7 @@ const CRIB_LOOKS = [
 function tableBasic(row, look) {
   const { w: W, d: D, h: H } = row, top = 0.040, legTop = H - top;
   // The original is a simple four-legged low square table: retain that open underside.
-  b(M.wood, 0, H - top / 2, 0, W, top, D, 0.026, { seg: 2, res: 0.12, uv: 1.2 });
+  b(M.wood, 0, H - top / 2 - 0.001, 0, W, top, D, 0.026, { seg: 2, res: 0.12, uv: 1.2 });
   b(M.accent, 0, legTop - 0.018, D / 2 - 0.025, W - 0.14, 0.026, 0.032, 0.008, { res: 0.20 });
   b(M.accent, 0, legTop - 0.018, -D / 2 + 0.025, W - 0.14, 0.026, 0.032, 0.008, { res: 0.20 });
   const lx = W / 2 - 0.080, lz = D / 2 - 0.080, tube = 0.045, foot = 0.022;
@@ -94,15 +94,15 @@ function tableBasic(row, look) {
   for (const x of [-lx, lx]) b(M.frame, x, 0.145, 0, 0.026, 0.026, D - 0.18, 0.007, { res: 0.18 });
   // child-sized rounded corner bumpers and a friendly identification card
   for (const x of [-1, 1]) for (const z of [-1, 1]) c(M.accent, x * (W / 2 - 0.038), H - 0.006, z * (D / 2 - 0.038), 0.012, 0.008, 'y', { seg: 8, bevel: 0 });
-  tag(W * 0.18, H + 0.001, D / 2 - 0.055, Math.min(0.28, W * 0.30), 0.075, 'up');
+  tag(W * 0.18, H, D / 2 - 0.055, Math.min(0.28, W * 0.30), 0.075, 'up');
   tag(0, legTop - 0.018, D / 2 - 0.043, Math.min(0.29, W * 0.30), 0.050, '+z');
 }
 
 function tableModule(row, look) {
   const { w: W, d: D, h: H } = row, top = 0.042, lower = 0.025;
-  b(M.wood, 0, H - top / 2, 0, W, top, D, 0.028, { seg: 2, res: 0.12, uv: 1.3 });
+  b(M.wood, 0, H - top / 2 - 0.001, 0, W, top, D, 0.028, { seg: 2, res: 0.12, uv: 1.3 });
   // The original's two solid side cheeks and low rear shelf remain the dominant silhouette.
-  const panelW = 0.125, panelH = H - lower - 0.075, px = W / 2 - panelW / 2 - 0.065;
+  const panelW = 0.125, panelH = H - top - lower, px = W / 2 - panelW / 2 - 0.065;
   for (const x of [-px, px]) {
     b(M.frame, x, lower + panelH / 2, 0, panelW, panelH, D - 0.105, 0.018, { res: 0.12 });
     b(M.accent, x, lower + 0.055, D / 2 - 0.082, panelW + 0.010, 0.030, 0.030, 0.008, { res: 0.16 });
@@ -113,7 +113,7 @@ function tableModule(row, look) {
   b(M.accent, 0, 0.225, -D / 2 + 0.080, W - 0.25, 0.022, 0.020, 0.006, { res: 0.18 });
   // a second, inset module rail is visible beneath the open front
   b(M.frame, 0, 0.285, 0, W - 0.30, 0.024, 0.025, 0.006, { res: 0.18 });
-  tag(0, H + 0.001, D / 2 - 0.060, Math.min(0.31, W * 0.29), 0.075, 'up');
+  tag(0, H, D / 2 - 0.060, Math.min(0.31, W * 0.29), 0.075, 'up');
   tag(0, 0.183, D / 2 - 0.047, Math.min(0.34, W * 0.31), 0.052, '+z');
   // visible panel fasteners and a small coloured divider stripe
   for (const x of [-px, px]) for (const z of [-D / 2 + 0.060, D / 2 - 0.060]) screw(x, 0.31, z, z > 0 ? '+z' : '-z', 0.011);
@@ -122,7 +122,7 @@ function tableModule(row, look) {
 function tableReinforced(row, look) {
   const { w: W, d: D, h: H } = row, top = 0.046, railY = 0.125;
   // Keep the original's low, oval play surface and its two end-frame supports.
-  ovalTop(M.wood, W, H, D, top, 0.035);
+  ovalTop(M.wood, W, H - 0.001, D, top, 0.035);
   const lx = W / 2 - 0.080, lz = D / 2 - 0.085, tube = 0.044;
   for (const x of [-lx, lx]) for (const z of [-lz, lz]) {
     b(M.frame, x, (0.025 + H - top) / 2, z, tube, H - top - 0.025, tube, 0.010, { res: 0.15 });
@@ -135,10 +135,10 @@ function tableReinforced(row, look) {
   }
   for (const x of [-lx, lx]) b(M.frame, x, railY + 0.01, 0, 0.030, 0.032, D - 0.20, 0.007, { res: 0.16 });
   // split line, two little inspection marks, and a front rail badge
-  decal(M.accent, 0, H + 0.001, 0, 0.008, D * 0.56, 'up');
+  decal(M.accent, 0, H, 0, 0.008, D * 0.56, 'up');
   for (const x of [-W * 0.25, W * 0.25]) screw(x, H - 0.003, -D * 0.22, 'up', 0.012);
   tag(0, railY + 0.055, D / 2 - 0.046, Math.min(0.32, W * 0.32), 0.050, '+z');
-  tag(0, H + 0.001, D * 0.22, Math.min(0.26, W * 0.25), 0.060, 'up');
+  tag(0, H, D * 0.22, Math.min(0.26, W * 0.25), 0.060, 'up');
 }
 
 function playTable(row, look, kind) {
@@ -152,35 +152,37 @@ function crib(row, look, kind) {
   const footH = 0.080, baseY = 0.145, mattressBottom = 0.235, mattressH = 0.075;
   const postX = W / 2 - 0.040, postZ = D / 2 - 0.040, railTop = H;
   const sideRailZ = D / 2 - 0.030, sideRailW = W - 0.075;
+  const cb = (mat, x, y, z, w, h, d, r = 0.012, options = {}) =>
+    b(mat, x, y, z, w, h, d, r, { ...options, res: Math.max(options.res ?? 0.10, 0.32) });
   // Four short feet, a substantial lower frame, and the two solid end panels are the original crib's structure.
   for (const x of [-postX, postX]) for (const z of [-postZ, postZ]) {
-    b(M.wood, x, footH / 2, z, 0.052, footH, 0.052, 0.010, { res: 0.14 });
-    b(M.accent, x, footH + 0.018, z, 0.062, 0.024, 0.062, 0.008, { res: 0.16 });
+    cb(M.wood, x, footH / 2, z, 0.052, footH, 0.052, 0.010, { res: 0.14 });
+    cb(M.accent, x, footH + 0.018, z, 0.062, 0.024, 0.062, 0.008, { res: 0.16 });
   }
-  for (const z of [-sideRailZ, sideRailZ]) b(M.wood, 0, baseY, z, sideRailW, 0.105, 0.060, 0.012, { res: 0.12 });
-  for (const x of [-postX, postX]) b(M.wood, x, baseY, 0, 0.060, 0.105, D - 0.075, 0.012, { res: 0.12 });
+  for (const z of [-sideRailZ, sideRailZ]) cb(M.wood, 0, baseY, z, sideRailW, 0.105, 0.060, 0.012, { res: 0.12 });
+  for (const x of [-postX, postX]) cb(M.wood, x, baseY, 0, 0.060, 0.105, D - 0.075, 0.012, { res: 0.12 });
   const endLower = 0.18, endUpper = railTop - 0.020;
   for (const x of [-W / 2 + 0.028, W / 2 - 0.028]) {
-    b(M.wood, x, (endLower + endUpper) / 2, 0, 0.056, endUpper - endLower, D - 0.105, 0.014, { seg: 1, res: 0.13, uv: 3.0 });
+    cb(M.wood, x, (endLower + endUpper) / 2, 0, 0.056, endUpper - endLower, D - 0.105, 0.014, { seg: 1, res: 0.13, uv: 3.0 });
     // recessed panel line on each head/foot board
-    b(M.accent, x + (x < 0 ? 0.029 : -0.029), 0.49, 0, 0.004, 0.36, D - 0.28, 0.002, { res: 0.20 });
+    cb(M.accent, x + (x < 0 ? 0.029 : -0.029), 0.49, 0, 0.004, 0.36, D - 0.28, 0.002, { res: 0.20 });
   }
   // padded mattress, pillow and a folded blanket give the otherwise open crib a believable use.
-  b(M.fabric, 0, mattressBottom + mattressH / 2, 0, W - 0.125, mattressH, D - 0.145, 0.022, { seg: 2, res: 0.11, uv: 0.65 });
-  b(M.fabric, 0, mattressBottom + mattressH + 0.020, -D / 2 + 0.155, W - 0.24, 0.038, 0.19, 0.018, { seg: 2, res: 0.08, uv: 0.45 });
+  cb(M.fabric, 0, mattressBottom + mattressH / 2, 0, W - 0.125, mattressH, D - 0.145, 0.022, { seg: 2, res: 0.11, uv: 0.65 });
+  cb(M.fabric, 0, mattressBottom + mattressH + 0.020, -D / 2 + 0.155, W - 0.24, 0.038, 0.19, 0.018, { seg: 2, res: 0.08, uv: 0.45 });
   const quiltY = mattressBottom + mattressH + 0.018, quiltX = W * 0.19, quiltZ = D * 0.20, quiltW = W * 0.34, quiltD = D * 0.24;
-  b(M.accent, quiltX, quiltY, quiltZ, quiltW, 0.033, quiltD, 0.016, { seg: 2, res: 0.09, uv: 0.5 });
+  cb(M.accent, quiltX, quiltY, quiltZ, quiltW, 0.033, quiltD, 0.016, { seg: 2, res: 0.09, uv: 0.5 });
   // Fine raised piping and two quilting lines make the folded cover feel padded rather than blocky.
-  for (const sx of [-1, 1]) b(M.accent, quiltX + sx * (quiltW / 2 - 0.012), quiltY + 0.0185, quiltZ, 0.006, 0.004, quiltD * 0.88, 0.002, { res: 0.12 });
-  for (const sz of [-1, 1]) b(M.accent, quiltX, quiltY + 0.0185, quiltZ + sz * quiltD * 0.22, quiltW * 0.88, 0.004, 0.006, 0.002, { res: 0.12 });
+  for (const sx of [-1, 1]) cb(M.accent, quiltX + sx * (quiltW / 2 - 0.012), quiltY + 0.0185, quiltZ, 0.006, 0.004, quiltD * 0.88, 0.002, { res: 0.12 });
+  for (const sz of [-1, 1]) cb(M.accent, quiltX, quiltY + 0.0185, quiltZ + sz * quiltD * 0.22, quiltW * 0.88, 0.004, 0.006, 0.002, { res: 0.12 });
   // Front and back long rails: eight safe rounded slats each, with the familiar high top rail.
   for (const z of [-sideRailZ, sideRailZ]) {
-    b(M.wood, 0, railTop - 0.022, z, sideRailW, 0.044, 0.060, 0.014, { res: 0.12 });
-    b(M.wood, 0, 0.205, z, sideRailW, 0.055, 0.060, 0.010, { res: 0.12 });
+    cb(M.wood, 0, railTop - 0.022, z, sideRailW, 0.044, 0.060, 0.014, { res: 0.12 });
+    cb(M.wood, 0, 0.205, z, sideRailW, 0.055, 0.060, 0.010, { res: 0.12 });
     const count = kind === 1 ? 7 : 8;
     for (let i = 0; i < count; i++) {
       const x = -sideRailW / 2 + 0.065 + (sideRailW - 0.13) * i / (count - 1);
-      b(M.frame, x, (0.285 + railTop - 0.044) / 2, z, 0.024, railTop - 0.044 - 0.285, 0.030, 0.009, { res: 0.13 });
+      cb(M.frame, x, (0.285 + railTop - 0.044) / 2, z, 0.024, railTop - 0.044 - 0.285, 0.030, 0.009, { res: 0.13 });
       if ((i + kind) % 2 === 0) screw(x, railTop - 0.038, z + (z > 0 ? -0.018 : 0.018), z > 0 ? '+z' : '-z', 0.009);
     }
   }
