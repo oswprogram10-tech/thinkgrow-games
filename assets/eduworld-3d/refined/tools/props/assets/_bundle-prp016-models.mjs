@@ -8,7 +8,7 @@ export function stairs(row) {
   for (const [x, z0] of [[-.6, .8 + dz], [.6, -.5 + dz]]) {
     for (let i = 0; i < 10; i++) {
       const y = .13 + .24 * i, z = z0 - .13 * i;
-      soft(M.cream, x, y, z, .8, .26, .16, .012);
+      soft(M.cream, x, y, z, .8, .26, .16, .012, { res: .4 });
       slab(M.butter, x, y + .131, z + .047, .735, .006, .035);
       slab(M.navy, x, y + .135, z + .048, .68, .003, .009);
       if (i === 0 || i === 9) for (const sx of [-.32, .32]) screw(x + sx, y + .138, z - .018, 'y', .013);
@@ -166,9 +166,9 @@ export function emas(row) {
   foundation(row);
   for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) {
     const x = -2 + i * .5, z = -.8 + j * .4;
-    soft((i + j) % 6 === 0 ? M.cream : M.ivory, x, .18, z, .4, .2, .34, .013);
+    soft((i + j) % 6 === 0 ? M.butter : M.cream, x, .18, z, .4, .2, .34, .013);
     // Molded top seam and a shallow inspection dot, never above the catalog height.
-    slab(M.cream, x, .2795, z - .08, .33, .001, .007);
+    slab(M.base, x, .2795, z - .08, .33, .001, .007);
     if (j === 0 || j === 4) tag(i % 3 + 1, x, .2801, z + .042, .085, .057, 'up');
   }
   for (const z of [-1.13, 1.13]) {

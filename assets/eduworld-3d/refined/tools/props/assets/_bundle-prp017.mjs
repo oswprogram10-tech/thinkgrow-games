@@ -20,6 +20,10 @@ function fuelPit(row) {
   pull(0, 0.186, 0.353, 0.22);
   cyl(M.teal, -0.15, 0.3, 0, 0.08, 1.5, 'x', { seg: 16 });
   cyl(M.teal, 0.6, 0.55, 0, 0.08, 0.5, 'y', { seg: 16 });
+  for (const x of [-0.5, 0.2]) {
+    rb(M.steel, x, 0.229, 0, 0.12, 0.042, 0.19, 0.008);
+    for (const z of [-0.08, 0.08]) bolt(x, 0.256, z, 'y', 0.012);
+  }
   for (const x of [-0.76, 0.38]) {
     cyl(M.steel, x, 0.3, 0, 0.105, 0.055, 'x', { seg: 12, bevel: 0.005 });
     cyl(M.teal, x, 0.3, 0, 0.088, 0.08, 'x', { seg: 12 });
@@ -34,9 +38,11 @@ function fuelPit(row) {
   rb(M.cream, 0.6, 0.6, 0.086, 0.24, 0.115, 0.018, 0.009);
   label(1, 0.6, 0.6, 0.096, 0.215, 0.09);
   // Captive safety chain: small open links rather than a loose hose.
-  for (let i = 0; i < 5; i++) {
-    const p = ring(M.steel, 0.75 + i * 0.012, 0.76 - i * 0.065, 0.035, 0.025, 0.006, { seg: 10, sides: 4 });
-    if (i % 2) transform(p, { rotY: 70, about: [0.75 + i * 0.012, 0.76 - i * 0.065, 0.035] });
+  for (let i = 0; i < 7; i++) {
+    const x = 0.75 + Math.sin(i * Math.PI / 6) * 0.055 - i * 0.05 / 6;
+    const y = 0.77 - i * 0.0575;
+    const p = ring(M.steel, x, y, 0.035, 0.025, 0.006, { seg: 10, sides: 4 });
+    if (i % 2) transform(p, { rotY: 70, about: [x, y, 0.035] });
   }
   corners(0, 0, 1.72, 1.28);
 }
@@ -49,7 +55,8 @@ function tieDown(row) {
     cyl(M.steel, x, 0.097, z, 0.17, 0.034, 'y', { seg: 16, bevel: 0.005 });
     cyl(M.teal, x, 0.126, z, 0.12, 0.068, 'y', { seg: 16, bevel: 0.008 });
     ring(M.teal, x, 0.23, z, 0.095, 0.025, { seg: 20, sides: 8 });
-    cyl(M.brass, x, 0.155, z + 0.046, 0.018, 0.23, 'x', { seg: 10 });
+    for (const dx of [-0.105, 0.105]) rb(M.teal, x + dx, 0.155, z, 0.035, 0.07, 0.075, 0.009);
+    cyl(M.brass, x, 0.155, z, 0.018, 0.27, 'x', { seg: 10 });
     for (const dx of [-0.115, 0.115]) for (const dz of [-0.085, 0.085]) bolt(x + dx, 0.121, z + dz, 'y', 0.014);
     rb(M.cream, x, 0.091, z + 0.235, 0.28, 0.019, 0.13, 0.008);
     label(10 + i, x, 0.1012, z + 0.235, 0.25, 0.108, 'up');
@@ -95,6 +102,8 @@ function generator(row) {
   rb(M.teal, -0.43, 0.98, -0.458, 1.1, 0.45, 0.018, 0.012);
   graphic(1, -0.5, 0.99, -0.469, 0.7, 0.3, '-z');
   label(7, 0.02, 1.1, -0.47, 0.25, 0.105, '-z');
+  pull(-0.44, 0.796, -0.471, 0.18, '-z');
+  for (const x of [-0.92, 0.06]) rb(M.steel, x, 0.97, -0.474, 0.038, 0.09, 0.014, 0.005);
   cyl(M.brass, -0.8, 1.34, -0.2, 0.055, 0.024, 'y', { seg: 12, bevel: 0.004 });
   link(M.rubber, [0.07, 0.74, -0.48], [0.17, 0.45, -0.66], 0.013);
   link(M.rubber, [0.17, 0.45, -0.66], [0.52, 0.43, -0.66], 0.013);
@@ -140,8 +149,12 @@ function boardingBridge(row) {
   rb(M.cream, 1.08, 1.94, -0.569, 0.475, 0.795, 0.016, 0.013);
   pull(0.94, 1.94, -0.579, 0.095, '-z');
   label(7, 1.08, 2.15, -0.58, 0.34, 0.12, '-z');
+  cyl(M.brass, 0.94, 1.81, -0.589, 0.018, 0.014, 'z', { seg: 8 });
   for (const y of [1.67, 2.22]) rb(M.steel, 1.33, y, -0.581, 0.055, 0.09, 0.018, 0.005);
   graphic(1, -0.2, 1.64, -0.555, 0.61, 0.18, '-z');
+  thin(M.teal, 0, 2.43, -0.554, 3.64, 0.022, 0.012);
+  link(M.navy, [0.86, 0.25, -0.18], [0.86, 1.38, -0.18], 0.011);
+  rb(M.teal, 0.86, 0.24, -0.18, 0.09, 0.12, 0.065, 0.008);
   rb(M.brass, 1.89, 2.31, 0.42, 0.035, 0.09, 0.1, 0.016);
   corners(0.7, 0, 1.03, 0.99);
 }
@@ -156,12 +169,14 @@ function boardingStairs(row) {
       graphic(2, cx, y + h + 0.0007, z - 0.008, 0.68, 0.105, 'up');
       rb(M.butter, cx, y + h - 0.012, z + 0.075, 0.78, 0.023, 0.017, 0.004);
       for (const sx of [-1, 1]) {
-        if (i % 3 === 0) bolt(cx + sx * 0.398, y + h * 0.55, z, 'z', 0.014);
+        if (i % 3 === 0) bolt(cx + sx * 0.406, y + h * 0.55, z, 'x', 0.014);
       }
     }
     for (const sx of [-1, 1]) {
       const x = cx + sx * 0.4;
       link(M.teal, [x, 0.6, 0.8], [x, 0.6 + dy, -0.6], 0.03, { seg: 16 });
+      const railLen = Math.hypot(dy, 1.4), fy = dy / railLen, fz = -1.4 / railLen;
+      link(M.ivory, [x, 0.6, 0.8], [x, 0.6 + fy * 0.042, 0.8 + fz * 0.042], 0.0305, { seg: 12 });
       link(M.teal, [x, 0.15, 0.69], [x, rise * 9 + 0.1, -0.47], 0.025);
       for (const i of [0, 3, 6, 9]) {
         const z = 0.7 - i * 0.13, treadY = i * rise + h;
@@ -218,6 +233,8 @@ function radar(row) {
   rb(M.cream, -0.65, 0.59, -0.82, 0.25, 0.33, 0.018, 0.012);
   label(7, -0.65, 0.65, -0.831, 0.22, 0.1, '-z');
   graphic(1, -0.65, 0.51, -0.831, 0.19, 0.1, '-z');
+  for (const y of [0.49, 0.69]) rb(M.steel, -0.775, y, -0.831, 0.035, 0.055, 0.014, 0.004);
+  cyl(M.brass, -0.56, 0.59, -0.836, 0.015, 0.014, 'z', { seg: 8 });
   cyl(M.teal, -0.57, 0.85, -0.77, 0.022, 0.13, 'y', { seg: 8 });
   cyl(M.brass, 0.59, 3.19, 0.55, 0.044, 0.12, 'y', { seg: 12, bevel: 0.008 });
   rb(M.teal, 0.59, 3.13, 0.55, 0.12, 0.025, 0.12, 0.01);

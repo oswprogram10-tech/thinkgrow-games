@@ -1,8 +1,8 @@
 import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE as P, WOODS, paintTexture, metalTexture, concreteTexture, drawing } from '../../style.mjs';
+import { PALETTE as P, paintTexture, metalTexture, concreteTexture, woodTexture, drawing } from '../../style.mjs';
 
 // One material family and the same six deterministic textures for all six facilities.
-export const M = { base: 0, cream: 1, teal: 2, steel: 3, navy: 4, butter: 5, mint: 6, clay: 7, ivory: 8, rubber: 9, sky: 10, wood: 11, print: 12 };
+export const M = { base: 0, cream: 1, teal: 2, steel: 3, navy: 4, butter: 5, mint: 6, clay: 7, ivory: 8, rubber: 9, sky: 10, wood: 11, print: 12, joint: 13 };
 export const hex = c => '#' + c.map(n => n.toString(16).padStart(2, '0')).join('');
 const tint = (c, base = P.ivory) => [...c.map((v, i) => Math.min(1, (v / base[i]) ** 2.2)), 1];
 
@@ -41,7 +41,8 @@ export function ring(m, x, y, z, radius, tube = .012, axis = 'y', seg = 20) {
     const a = i * (cross + 1) + j, b = a + cross + 1;
     indices.push(...(axis === 'y' ? [a, a + 1, b + 1, a, b + 1, b] : [a, b + 1, a + 1, a, b, b + 1]));
   }
-  const part = { material: m, positions, normals, uvs, indices, box: bounds(positions) }; allParts().push(part); return part;
+  // Exclude the hollow torus from solid-box occluders: its empty centre cannot cast a solid shadow.
+  const part = { material: m, positions, normals, uvs, indices, box: bounds(positions), decal: true }; allParts().push(part); return part;
 }
 export function roof(x, z, radius, y0, y1) {
   const positions = [], normals = [], uvs = [], indices = [], seg = 24;
@@ -62,7 +63,7 @@ function bounds(p) {
 export function foundation(row, z = 0, depth = row.d) {
   soft(M.base, 0, .04, z, row.w, .08, depth, .025, { seg: 2, res: .8, uv: 1.15 });
   // Restrained cast-concrete joints and four flush lifting sockets.
-  for (const x of [-.83, .83]) slab(M.cream, x, .0805, z, .012, .001, depth - .08);
+  for (const x of [-.83, .83]) slab(M.joint, x, .0805, z, .007, .001, depth - .08);
   for (const x of [-2.34, 2.34]) for (const zz of [z - depth / 2 + .15, z + depth / 2 - .15]) {
     cyl(M.steel, x, .083, zz, .035, .005, { seg: 8 });
     slab(M.rubber, x, .086, zz, .033, .002, .008);
@@ -105,7 +106,8 @@ export function levelGauge(x, y, z, h = .57) {
   for (let i = 0; i < 5; i++) slab(M.ivory, x + .039, y - h * .37 + i * h * .185, z + .04, .021, .008, .005);
 }
 export function exactSize(row) {
-  const solids = allParts().filter(p => !p.decal), min = [0, 1, 2].map(k => Math.min(...solids.map(p => bounds(p.positions).min[k]))), max = [0, 1, 2].map(k => Math.max(...solids.map(p => bounds(p.positions).max[k])));
+  // Include printed faces too: even the topmost EMAS identification tag must fit the catalog envelope.
+  const solids = allParts(), min = [0, 1, 2].map(k => Math.min(...solids.map(p => bounds(p.positions).min[k]))), max = [0, 1, 2].map(k => Math.max(...solids.map(p => bounds(p.positions).max[k])));
   const scale = [row.w, row.h, row.d].map((n, k) => n / (max[k] - min[k])), origin = [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2];
   for (const part of allParts()) {
     for (let i = 0; i < part.positions.length; i += 3) {
@@ -146,17 +148,18 @@ export async function surfaces() {
   const materials = [
     { name: 'Warm cast concrete', texture: 2 },
     { name: 'Cream enamel', texture: 0, color: tint(P.cream) },
-    { name: 'Teal powder coat', texture: 1 },
+    { name: 'Teal powder coat', texture: 1, color: [...P.sky.map(v => v / 255), 1] },
     { name: 'Brushed fittings', texture: 3 },
-    { name: 'Navy instrument coating', texture: 4 },
+    { name: 'Navy instrument coating', texture: 0, color: tint(P.navy) },
     { name: 'Safety butter enamel', texture: 0, color: tint(P.butter) },
     { name: 'Mint indicator', texture: 0, color: tint(P.mint) },
     { name: 'Clay valve handles', texture: 0, color: tint(P.clay) },
     { name: 'Ivory paint', texture: 0 },
-    { name: 'Dark rubber seals', texture: 4, color: tint(P.charcoal, P.navy) },
+    { name: 'Dark rubber seals', texture: 0, color: tint(P.charcoal) },
     { name: 'Sky inspection panels', texture: 0, color: tint(P.sky) },
-    { name: 'Oak packing crate', texture: 0, color: tint(WOODS.oak.base) },
+    { name: 'Oak packing crate', texture: 4 },
     { name: 'Korean labels and instrument faces', texture: 5 },
+    { name: 'Concrete expansion joints', texture: 2, color: tint(P.warmGrey, P.sand) },
   ];
-  return { materials, textures: [await paintTexture(P.ivory, { seed: 160, size: 128, chips: .992, under: P.sand }), await paintTexture(P.teal, { seed: 161, size: 128, chips: .992, under: P.sky }), await concreteTexture(P.sand, { seed: 162, size: 128 }), await metalTexture(P.steel, { seed: 163, size: 128 }), await paintTexture(P.navy, { seed: 164, size: 128, chips: .998, under: P.teal }), await atlas()], bake: { far: .20, strength: .28 } };
+  return { materials, textures: [await paintTexture(P.ivory, { seed: 160, size: 128, chips: .992, under: P.sand }), await paintTexture(P.teal, { seed: 161, size: 128, chips: .992, under: P.sky }), await concreteTexture(P.sand, { seed: 162, size: 128 }), await metalTexture(P.steel, { seed: 163, size: 128 }), await woodTexture('oak', { seed: 165, size: 128, marks: false }), await atlas()], bake: { far: .20, strength: .28 } };
 }

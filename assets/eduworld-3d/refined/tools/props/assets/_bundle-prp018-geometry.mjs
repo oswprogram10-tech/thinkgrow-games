@@ -61,7 +61,7 @@ export function deck(x, z, label) {
       rb(M.metal, x + dx, 0.542, z + dz, 0.11, 0.038, 0.11, 0.008);
     }
   }
-  for (const dz of [-0.55, 0.55]) rod(M.teal, [x - 0.9, 1.1, z + dz], [x + 0.9, 1.1, z + dz], 0.035, 10);
+  for (const dz of [-0.55, 0.55]) rod(M.navy, [x - 0.9, 1.1, z + dz], [x + 0.9, 1.1, z + dz], 0.035, 10);
   print('hazard', x, 0.531, z + 0.47, 1.86, 0.08, 'up');
   print(label, x, 0.413, z + 0.612, 0.94, 0.18);
   for (const dx of [-0.99, 0.99]) bolt(x + dx, 0.534, z + 0.43, 'up', 0.015);

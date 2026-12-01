@@ -46,7 +46,8 @@ export async function surfaces() {
     drawing(atlasSvg(), 512, 512),
     paintTexture(P.navy, { size: 128, seed: 1826, chips: 0.998, under: P.steel }),
   ]);
-  const color = key => [...P[key].map(v => v / 255), 1];
+  // glTF factors are linear: keep the palette's intended saturation under the game's sRGB output.
+  const color = key => [...P[key].map(v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }), 1];
   return { materials: [
     { name: 'Warm aggregate paving', texture: 0 }, { name: 'Teal powder coat', texture: 1, color: color('teal') },
     { name: 'Cream enamel', texture: 2 }, { name: 'Brushed fittings', texture: 3 }, { name: 'Shared Korean equipment atlas', texture: 4 },
