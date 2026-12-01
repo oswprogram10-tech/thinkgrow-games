@@ -2,6 +2,7 @@
 import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { fabricTexture, paintTexture, woodTexture, drawing } from '../../style.mjs';
 import { ORIGINALS } from './_bundle-prp114-originals.mjs';
+import sharp from 'sharp';
 
 const rgba = (c, k = 1) => [...c.map(v => v / 255 * k), 1];
 // Originals use linear COLOR_0. Convert only texture pixels, which the loader decodes as sRGB.
@@ -70,18 +71,42 @@ function rectPath(w, h, r, segments = 4) {
   return path;
 }
 
-function stitchRect(m, w, h, r, place, dash = 0.0055, gap = 0.004) {
+function stitchRect(m, w, h, r, place, dash = 0.0065, gap = 0.004) {
   const path = rectPath(w, h, r);
   for (let i = 0; i < path.length; i++) {
     const a = path[i], b = path[(i + 1) % path.length], dx = b[0] - a[0], dy = b[1] - a[1];
     const length = Math.hypot(dx, dy), count = Math.max(1, Math.round(length / (dash + gap)));
     for (let k = 0; k < count; k++) {
       const t = (k + 0.5) / count, at = place(a[0] + dx * t, a[1] + dy * t);
-      const part = decal(m, 0, 0, 0, Math.min(dash, length / count * 0.65), 0.0012, '+z');
+      const part = decal(m, 0, 0, 0, Math.min(dash, length / count * 0.65), 0.0016, '+z');
       transform(part, { rotZ: Math.atan2(dy, dx) * 180 / Math.PI });
       if (at.up) transform(part, { rotX: -90 });
       transform(part, { move: at.pos });
     }
+  }
+}
+
+function seamRect(m, w, h, r, place) {
+  const path = rectPath(w, h, r);
+  for (let i = 0; i < path.length; i++) {
+    const a = path[i], b = path[(i + 1) % path.length], dx = b[0] - a[0], dy = b[1] - a[1];
+    const length = Math.hypot(dx, dy);
+    if (length < 0.00001) continue;
+    const at = place((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    const part = decal(m, 0, 0, 0, length, 0.0014, '+z');
+    transform(part, { rotZ: Math.atan2(dy, dx) * 180 / Math.PI });
+    if (at.up) transform(part, { rotX: -90 });
+    transform(part, { move: at.pos });
+  }
+}
+
+function bendPanel(part, cx, width, bow) {
+  for (let i = 0; i < part.positions.length; i += 3) {
+    const u = (part.positions[i] - cx) * 2 / width;
+    part.positions[i + 2] += bow * u * u;
+    const nx = part.normals[i] - 4 * bow * u / width * part.normals[i + 2];
+    const ny = part.normals[i + 1], nz = part.normals[i + 2], length = Math.hypot(nx, ny, nz);
+    part.normals[i] = nx / length; part.normals[i + 1] = ny / length; part.normals[i + 2] = nz / length;
   }
 }
 
@@ -108,9 +133,12 @@ function back(M, p) {
   const [w, h, d, y, z] = p.back;
   const panels = p.slats ? p.slats.map(x => ({ x, y })) : p.bars ? p.bars.map(y => ({ x: 0, y })) : [{ x: 0, y }];
   for (const c of panels) {
-    rb(M.fabric, c.x, c.y, z, w, h, d, Math.min(0.016, d * 0.28), { seg: 2, res: 0.18 });
+    const bow = w > 0.2 ? (p.bars ? 0.004 : 0.008) : 0;
+    bendPanel(rb(M.fabric, c.x, c.y, z, w, h, d, Math.min(0.016, d * 0.28), { seg: 2, res: 0.18 }), c.x, w, bow);
+    const place = (u, v) => ({ pos: [c.x + u, c.y + v, z + d / 2 + bow * (u * 2 / w) ** 2 + 0.0006] });
+    seamRect(M.thread, w - 0.024, h - 0.026, Math.min(0.013, h * 0.13), place);
     stitchRect(M.thread, w - 0.028, h - 0.030, Math.min(0.014, h * 0.14),
-      (u, v) => ({ pos: [c.x + u, c.y + v, z + d / 2 + 0.0006] }), 0.0045, 0.004);
+      place, 0.0055, 0.004);
   }
   const [px, pw, pd, low, high, pz] = p.post;
   for (const side of [-1, 1]) {
@@ -255,6 +283,32 @@ function fitCatalog(row) {
   }
 }
 
+function compactGeometry() {
+  // Merge exact attribute duplicates, especially the kit's repeated cylinder cap centres.
+  for (const part of allParts()) {
+    const unique = new Map(), remap = [], P = [], N = [], U = [];
+    for (let i = 0; i < part.positions.length / 3; i++) {
+      const p = part.positions.slice(i * 3, i * 3 + 3), n = part.normals.slice(i * 3, i * 3 + 3), uv = part.uvs.slice(i * 2, i * 2 + 2);
+      const key = [...p, ...n, ...uv].map(v => Math.round(v * 1e7)).join(',');
+      if (!unique.has(key)) { unique.set(key, P.length / 3); P.push(...p); N.push(...n); U.push(...uv); }
+      remap.push(unique.get(key));
+    }
+    const I = [];
+    for (let i = 0; i < part.indices.length; i += 3) {
+      const [a, b, c] = part.indices.slice(i, i + 3).map(v => remap[v]);
+      if (a !== b && b !== c && c !== a) I.push(a, b, c);
+    }
+    part.positions = P; part.normals = N; part.uvs = U; part.indices = I;
+  }
+}
+
+async function upholstery(color) {
+  const base = srgb(color), tex = await fabricTexture(base, { size: 128, seed: 114 });
+  // Retain the weave while making the broad clouding gentler and the original hue clear.
+  tex.data = await sharp(tex.data).linear([0.48, 0.48, 0.48], base.map(v => v * 0.52)).jpeg({ quality: 88 }).toBuffer();
+  return tex;
+}
+
 const ATLAS = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
  <rect width="512" height="256" fill="#eee6d4"/>
  <rect x="10" y="12" width="360" height="103" rx="13" fill="#eee6d4" stroke="#718b90" stroke-width="4"/>
@@ -271,7 +325,7 @@ export default async function make(row) {
   if (!p) throw Error('Unrecognised prp114 model: ' + row.short);
   const M = { fabric: 0, frame: 1, ivory: 2, thread: 3, hardware: 4, rubber: 5, atlas: 6, wood: 7, woodEnd: 8 };
   const textures = [
-    await fabricTexture(srgb(p.main), { size: 128, seed: 114 }),
+    await upholstery(p.main),
     await paintTexture(srgb(p.frame), { size: 128, seed: 214, chips: 1.1 }),
     await paintTexture(srgb(p.ivory), { size: 128, seed: 314, chips: 1.1 }),
     await drawing(ATLAS, 512, 256),
@@ -280,7 +334,7 @@ export default async function make(row) {
     { name: 'Original seat and back colour · woven cover', texture: 0 },
     { name: 'Original blue-grey frame · satin powder coat', texture: 1 },
     { name: 'Original ivory armrests · soft matte paint', texture: 2 },
-    { name: 'Matching upholstery thread and welt', color: rgba(p.main, 0.80) },
+    { name: 'Matching upholstery thread and welt', color: rgba(p.main, 0.74) },
     { name: 'Blue-grey recessed assembly hardware', color: rgba(p.frame, 0.77) },
     { name: 'Matching rubber glides and stacking pads', color: rgba(p.frame, 0.70) },
     { name: 'Shared Korean woven tags and screw slots', texture: 3 },
@@ -292,6 +346,7 @@ export default async function make(row) {
   }
   seat(M, p); back(M, p); arms(M, p);
   if (p.rocker) rockerBase(M, p, row); else chairBase(M, p);
+  compactGeometry();
   fitCatalog(row);
-  return { materials, textures, bake: { strength: 0.19, far: 0.20 } };
+  return { materials, textures, bake: { strength: 0.16, far: 0.20 } };
 }
