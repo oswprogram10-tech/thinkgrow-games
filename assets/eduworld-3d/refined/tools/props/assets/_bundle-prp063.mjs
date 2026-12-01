@@ -180,7 +180,8 @@ function artDrawers(row) {
     print(code, x, y + rh * .23, front + .0055, cw * .42, .050);
     // A projecting bail pull defines the catalog front extent, just as on the source.
     const hw = cw * .29, hy = y - .025;
-    bx(M.metal, x, hy, D / 2 - .007, hw, .014, .014);
+    // Six-sided rounded grips stay within budget; their foremost vertices set the exact catalog depth.
+    cyl(M.metal, x, hy, D / 2 - Math.sqrt(3) * .0035, .007, hw, 'x', 6);
     for (const sx of [-1, 1]) bx(M.metal, x + sx * (hw / 2 - .006), hy, front + .014, .012, .014, .028);
     for (const sx of [-1, 1]) {
       const fx = x + sx * cw * .37;
@@ -210,6 +211,7 @@ function instrumentCabinet(row, doors) {
     for (const y of [.26, .90, 1.53]) {
       bx(M.metal, left + .012, y, front + .004, .008, .043, .006);
       bx(M.metal, left + .022, y, front + .002, .018, .014, .004);
+      cyl(M.metal, left + .012, y, front + .008, .0035, .035, 'y', 6);
     }
     // Slim vertical pull, mounted toward each door's free edge.
     const hx = right - dw * .23, hy = .90;

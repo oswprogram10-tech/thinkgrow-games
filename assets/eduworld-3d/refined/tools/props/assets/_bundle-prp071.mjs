@@ -235,7 +235,7 @@ export default async function make(row) {
   }
   // A quiet inventory tag belongs on the solid back; the open front stays clear.
   label(7 + number, -W * 0.28, 0.105, -D / 2 + 0.0002, 0.135, 0.045, '-z');
-  label(8 + number, W * 0.20, H * 0.82, -D / 2 + 0.0002, 0.205, 0.053, '-z');
+  label(8 + number, W * 0.20, H * 0.71, -D / 2 + 0.0002, 0.205, 0.053, '-z');
 
   return { ...await makeMaterials(source), bake: { strength: 0.27, far: 0.16 } };
 }

@@ -12,8 +12,13 @@ const LOOKS = {
 
 const materialColor = (rgb) => [...rgb.map((c) => c / 255), 1];
 const seamColor = (rgb) => [...rgb.map((c) => (c * 0.79) / 255), 1];
+// Source meshes store COLOR_0 in linear space; procedural image textures use sRGB bytes.
+const displayRgb = (linear) => linear.map((c) => {
+  const v = c / 255;
+  return Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
+});
 const addBox = (mat, x, y, z, w, h, d, r = 0) => r > 0
-  ? roundedBox(mat, x, y, z, w, h, d, r, { seg: 2, res: 0.24, uv: 0.8 })
+  ? roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: 0.8, uv: 0.8 })
   : box(mat, x, y, z, w, h, d, { uv: 0.8 });
 
 function bolt(mat, x, y, z, radius = 0.009, length = 0.006, axis = 'z') {
@@ -127,9 +132,9 @@ async function addMurphyBed(row, look, code) {
       { name: 'Korean bed card', texture: 3 },
     ],
     textures: [
-      await woodTexture({ base: WOOD_RGB, grain: 0.035 }, { seed: 76, size: 256, marks: false }),
-      await fabricTexture(CREAM_RGB, { seed: 137, size: 256 }),
-      await fabricTexture(look.cushion, { seed: 181, size: 256 }),
+      await woodTexture({ base: displayRgb(WOOD_RGB), grain: 0.035 }, { seed: 76, size: 256, marks: false }),
+      await fabricTexture(displayRgb(CREAM_RGB), { seed: 137, size: 256 }),
+      await fabricTexture(displayRgb(look.cushion), { seed: 181, size: 256 }),
       await labelTexture([{ text: look.bedLabel, size: 42 }, { text: '편안한 하루', size: 27, color: '#7b6250' }], { out: [256, 112] }),
     ],
   };
@@ -189,8 +194,8 @@ async function addBedEndBench(row, look, code) {
       { name: 'Korean bench badge', texture: 2 },
     ],
     textures: [
-      await woodTexture({ base: WOOD_RGB, grain: 0.035 }, { seed: 76, size: 256, marks: false }),
-      await fabricTexture(look.cushion, { seed: 181, size: 256 }),
+      await woodTexture({ base: displayRgb(WOOD_RGB), grain: 0.035 }, { seed: 76, size: 256, marks: false }),
+      await fabricTexture(displayRgb(look.cushion), { seed: 181, size: 256 }),
       await labelTexture([{ text: look.benchLabel, size: 39 }], { out: [256, 112] }),
     ],
   };
