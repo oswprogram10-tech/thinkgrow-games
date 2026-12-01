@@ -1,332 +1,288 @@
 import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
-import { originalColors } from './_bundle-prp165-source.mjs';
+import { originalColors, originalLayout } from './_bundle-prp165-source.mjs';
 
-const M = { BODY: 0, STEEL: 1, RUBBER: 2, IVORY: 3, GLASS: 4, INK: 5, BUCKET: 6, LABEL: 7, CHROME: 8 };
-const soft = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.45 });
-const round = (m, x, y, z, w, h, d, r = 0.012) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 8, uv: 0.45 });
-const small = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.4 });
-const cyl = (m, x, y, z, radius, length, axis = 'y', seg = 8, bevel = 0) =>
-  cylinder(m, x, y, z, radius, length, { axis, seg, bevel, res: 0.4, uv: 0.3 });
-
-function beam(m, a, b, width, depth = width) {
-  const d = b.map((v, k) => v - a[k]);
-  const length = Math.hypot(...d);
-  const part = width >= 0.09 && depth >= 0.08
-    ? roundedBox(m, 0, 0, 0, width, length, depth, Math.min(width, depth) * 0.22, { seg: 1, res: 8, uv: 0.4 })
-    : box(m, 0, 0, 0, width, length, depth, { uv: 0.4 });
-  transform(part, {
-    rotX: Math.atan2(d[2], d[1]) * 180 / Math.PI,
-    rotZ: -Math.atan2(d[0], Math.hypot(d[1], d[2])) * 180 / Math.PI,
-    move: a.map((v, k) => (v + b[k]) / 2),
-  });
-  return part;
-}
-
-function rod(m, a, b, radius = 0.018, seg = 8) {
-  const d = b.map((v, k) => v - a[k]);
-  const part = cyl(m, 0, 0, 0, radius, Math.hypot(...d), 'y', seg);
-  transform(part, {
-    rotX: Math.atan2(d[2], d[1]) * 180 / Math.PI,
-    rotZ: -Math.atan2(d[0], Math.hypot(d[1], d[2])) * 180 / Math.PI,
-    move: a.map((v, k) => (v + b[k]) / 2),
-  });
-  return part;
-}
+// Every pigment and primary dimension is recovered from this particular original GLB.
+const M = { BODY: 0, STEEL: 1, RUBBER: 2, IVORY: 3, GLASS: 4, INK: 5, BUCKET: 6, LABEL: 7, ROD: 8, CLEAT: 9 };
+const small = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.42 });
+const round = (m, x, y, z, w, h, d, r = 0.012) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 8, uv: 0.42 });
+const cyl = (m, x, y, z, r, length, axis = 'x', seg = 10, bevel = 0) =>
+  cylinder(m, x, y, z, r, length, { axis, seg, bevel, res: 3, uv: 0.42 });
+const fromPart = (m, p, r = 0.015) => round(m, ...p.center, ...p.size, r);
 
 function bounds(part) {
-  part.box = {
-    min: [0, 1, 2].map((k) => Math.min(...part.positions.filter((_, i) => i % 3 === k))),
-    max: [0, 1, 2].map((k) => Math.max(...part.positions.filter((_, i) => i % 3 === k))),
-  };
+  part.box = { min: [0, 1, 2].map(k => Math.min(...part.positions.filter((_, i) => i % 3 === k))),
+    max: [0, 1, 2].map(k => Math.max(...part.positions.filter((_, i) => i % 3 === k))) };
 }
 
-async function detailAtlas(variant) {
-  const number = variant === 1 ? '03' : variant === 2 ? '02' : '01';
+function beam(m, a, b, w, d = w, rounded = false) {
+  const v = b.map((n, k) => n - a[k]), length = Math.hypot(...v);
+  const p = rounded ? round(m, 0, 0, 0, w, length, d, Math.min(w, d) * 0.18) : small(m, 0, 0, 0, w, length, d);
+  transform(p, { rotX: Math.atan2(v[2], v[1]) * 180 / Math.PI,
+    rotZ: -Math.atan2(v[0], Math.hypot(v[1], v[2])) * 180 / Math.PI,
+    move: a.map((n, k) => (n + b[k]) / 2) });
+  return p;
+}
+
+function rod(m, a, b, radius, seg = 8) {
+  const v = b.map((n, k) => n - a[k]);
+  const p = cyl(m, 0, 0, 0, radius, Math.hypot(...v), 'y', seg);
+  transform(p, { rotX: Math.atan2(v[2], v[1]) * 180 / Math.PI,
+    rotZ: -Math.atan2(v[0], Math.hypot(v[1], v[2])) * 180 / Math.PI,
+    move: a.map((n, k) => (n + b[k]) / 2) });
+  return p;
+}
+
+function bolt(x, y, z, side, r = 0.012) {
+  const p = cyl(M.IVORY, x, y, z, r, 0.006, 'x', 6);
+  return p;
+}
+
+// One identical safety/hub atlas is embedded in all six models.
+async function atlas() {
   const spokes = Array.from({ length: 6 }, (_, i) => {
     const a = i * Math.PI / 3;
-    const x = 384 + Math.cos(a) * 39, y = 188 + Math.sin(a) * 39;
-    return `<path d="M384 188L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#34434a" stroke-width="8" stroke-linecap="round"/>`;
+    return `<path d="M384 188L${384 + Math.cos(a) * 39} ${188 + Math.sin(a) * 39}" stroke="#52666c" stroke-width="7" stroke-linecap="round"/>`;
   }).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
-    <rect width="512" height="256" fill="#e6dfca"/>
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
+    <rect width="512" height="256" fill="#f3ecd8"/>
     <g font-family="WenQuanYi Zen Hei" text-anchor="middle" fill="#34434a">
-      <rect x="5" y="5" width="246" height="116" rx="12" fill="#f5efd9" stroke="#697e83" stroke-width="6"/>
+      <rect x="5" y="5" width="246" height="116" rx="10" fill="#f3ecd8" stroke="#697e83" stroke-width="5"/>
       <text x="128" y="54" font-size="34">안전 작업</text><text x="128" y="94" font-size="25">저속 · 주의</text>
-      <rect x="261" y="5" width="246" height="116" rx="12" fill="#f5efd9" stroke="#697e83" stroke-width="6"/>
-      <text x="384" y="54" font-size="34">굴착기</text><text x="384" y="94" font-size="25">장비 ${number}</text>
-      <rect x="5" y="133" width="246" height="116" rx="12" fill="#f4e1a8" stroke="#34434a" stroke-width="5"/>
+      <rect x="261" y="5" width="246" height="116" rx="10" fill="#f3ecd8" stroke="#697e83" stroke-width="5"/>
+      <text x="384" y="54" font-size="34">굴착기</text><text x="384" y="94" font-size="25">매일 점검</text>
+      <rect x="5" y="133" width="246" height="116" rx="10" fill="#f4e1a8" stroke="#34434a" stroke-width="5"/>
       <path d="M12 238L74 134M65 248L128 134M121 248L185 134M178 248L242 143" stroke="#34434a" stroke-width="19"/>
-      <rect x="261" y="133" width="246" height="116" rx="12" fill="#f5efd9" stroke="#697e83" stroke-width="6"/>
-      <circle cx="384" cy="188" r="51" fill="#eee9d7" stroke="#697e83" stroke-width="6"/>
-      <circle cx="384" cy="188" r="43" fill="none" stroke="#34434a" stroke-width="3"/>
+      <circle cx="384" cy="188" r="51" fill="#eee9d7" stroke="#697e83" stroke-width="5"/>
+      <circle cx="384" cy="188" r="43" fill="none" stroke="#52666c" stroke-width="3"/>
       ${spokes}<circle cx="384" cy="188" r="12" fill="#697e83" stroke="#34434a" stroke-width="4"/>
-      <text x="384" y="246" font-size="17">허브 점검</text>
-    </g></svg>`;
-  return drawing(svg, 512, 256);
-}
-
-function applyAtlasCell(part, index) {
-  const x = index % 2 ? 0.5 : 0;
-  const y = index > 1 ? 0.5 : 0;
-  part.uvs = part.uvs.map((v, i) => i % 2 ? y + v * 0.5 : x + v * 0.5);
-  return part;
-}
-
-function applyHubAtlasCell(part) {
-  // A square crop inside the lower-right atlas panel keeps the printed wheel cap circular.
-  part.uvs = part.uvs.map((v, i) => i % 2 ? 0.5 + v * 0.5 : 0.625 + v * 0.25);
-  return part;
+    </g></svg>`, 512, 256);
 }
 
 function plate(x, y, z, w, h, side, cell = 0) {
-  const part = decal(M.LABEL, x, y, z, w, h, side);
-  return applyAtlasCell(part, cell);
+  const p = decal(M.LABEL, x, y, z, w, h, side);
+  p.uvs = p.uvs.map((v, i) => (i % 2 ? (cell > 1 ? 0.5 : 0) : (cell % 2 ? 0.5 : 0)) + v * 0.5);
+  return p;
 }
 
-function bolt(x, y, z, side, size = 0.018) {
-  small(M.IVORY, side * x, y, z, 0.012, size * 1.7, size * 1.7);
-  if (size >= 0.017) small(M.INK, side * (x + 0.007), y, z, 0.004, size * 0.85, size * 0.18);
+function hubPrint(x, y, z, diameter, side) {
+  const p = decal(M.LABEL, x, y, z, diameter, diameter, side > 0 ? '+x' : '-x');
+  p.uvs = p.uvs.map((v, i) => i % 2 ? 0.5 + v * 0.5 : 0.625 + v * 0.25);
 }
 
-function addTrackUndercarriage(W, D, stage) {
-  const railLength = Math.min(1.72 + stage * 0.07, D * 0.64);
-  const halfLength = railLength / 2;
-  const sideX = W / 2 - 0.08;
+async function surfaceTexture() {
+  // Neutral microtexture keeps each original's blue, pink, green and ivory intact.
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="white"/>
+    <path d="M7 15h3m24 27h2m48-32h3M19 92h4m65 22h2M59 68h3M115 41h3" stroke="#f6f6f6" stroke-width="1"/>
+    <path d="M16 116h6m72-42h4" stroke="#fafafa" stroke-width="2"/></svg>`, 128, 128);
+}
+
+async function glassTexture() {
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#fafafa"/>
+    <path d="M-25 125L70-15h20L-5 125zM34 140L129-1h5L41 140z" fill="white"/></svg>`, 128, 128);
+}
+
+function addTracks(l) {
+  for (const track of l.tracks) {
+    fromPart(M.RUBBER, track, 0.065);
+    const side = Math.sign(track.center[0]);
+    // Low grousers follow the original tread's footprint; upper pads expose the continuous belt.
+    for (let i = 0; i < 9; i++) {
+      const z = track.min[2] + 0.15 + i * (track.size[2] - 0.30) / 8;
+      small(M.CLEAT, track.center[0], 0.018, z, 0.268, 0.035, 0.055);
+      small(M.CLEAT, track.center[0], 0.398, z, 0.255, 0.016, 0.045);
+    }
+    small(M.STEEL, side * 0.621, 0.316, track.center[2], 0.013, 0.026, track.size[2] - 0.30);
+  }
+  for (const r of l.rollers) {
+    const side = Math.sign(r.center[0]);
+    cyl(M.STEEL, ...r.center, r.size[1] / 2, r.size[0], 'x', 10);
+    cyl(M.INK, r.center[0] + side * 0.016, r.center[1], r.center[2], 0.043, 0.006, 'x', 8);
+    bolt(r.center[0] + side * 0.021, r.center[1], r.center[2], side, 0.012);
+  }
+}
+
+function addWheels(l, W) {
+  for (const wheel of l.wheels) {
+    const [x, y, z] = wheel.center, side = Math.sign(x), radius = wheel.size[2] / 2;
+    // The original 14-sided tire has a 0.660 m diameter and 0.64345 m vertical extent.
+    const tire = cyl(M.RUBBER, x, y, z, radius, wheel.size[0], 'x', 14, 0.012);
+    transform(tire, { rotX: 90, about: wheel.center });
+    cyl(M.IVORY, side * 0.663, y, z, 0.198, 0.018, 'x', 12);
+    hubPrint(side * 0.673, y, z, 0.27, side);
+    cyl(M.STEEL, side * (W / 2 - 0.009), y, z, 0.059, 0.018, 'x', 8);
+    for (const a of [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
+      small(M.IVORY, side * 0.677, y + Math.sin(a) * 0.104, z + Math.cos(a) * 0.104, 0.006, 0.018, 0.018);
+    }
+  }
+  const zs = [...new Set(l.wheels.map(p => p.center[2]))];
+  for (const z of zs) cyl(M.CLEAT, 0, l.wheels[0].center[1], z, 0.035, 1.2272, 'x', 8);
+}
+
+function addChassis(l, tracked) {
+  fromPart(tracked ? M.STEEL : M.CLEAT, l.chassis, 0.025);
+  const slew = l.components.find(p => p.material === 1 && Math.abs(p.size[0] - 1) < 0.0001 && Math.abs(p.size[1] - 0.14) < 0.0001);
+  cyl(M.STEEL, ...slew.center, 0.5, slew.size[1], 'y', 14, 0.01);
+  cyl(M.INK, 0, slew.center[1] + 0.074, slew.center[2], 0.41, 0.012, 'y', 12);
+  fromPart(M.BODY, l.base, 0.027);
+}
+
+function pane(p, m, outset = 0, grow = 1) {
+  const side = Math.abs(p.size[0]) < 0.0001 ? Math.sign(p.center[0]) : 0;
+  const end = side ? 0 : Math.sign(p.center[2] - p.cabZ);
+  const right = q => side ? -side * q[2] : end * q[0];
+  const bottom = p.points.filter(q => q[1] < p.center[1]).sort((a, b) => right(a) - right(b));
+  const top = p.points.filter(q => q[1] > p.center[1]).sort((a, b) => right(a) - right(b));
+  const points = [bottom[0], bottom[bottom.length - 1], top[top.length - 1], top[0]];
+  const a = points[1].map((v, k) => v - points[0][k]), b = points[3].map((v, k) => v - points[0][k]);
+  const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len = Math.hypot(...n), normal = n.map(v => v / len);
+  const part = decal(m, 0, 0, 0, 1, 1, '+z');
+  part.positions = points.flatMap(q => q.map((v, k) => p.center[k] + (v - p.center[k]) * grow + normal[k] * outset));
+  part.normals = Array.from({ length: 4 }, () => normal).flat();
+  bounds(part);
+  return part;
+}
+
+function addCab(l, variant) {
+  const c = l.cab, [x, y, z] = c.center;
+  const shell = fromPart(M.BODY, c, 0.018);
+  // Preserve the source cab's tapered front/rear glazing instead of substituting a square cabin.
+  for (let i = 0; i < shell.positions.length; i += 3) {
+    const t = (shell.positions[i + 1] - c.min[1]) / c.size[1];
+    const q = (shell.positions[i + 2] - c.min[2]) / c.size[2];
+    const a = (c.size[2] - 0.27 * t) / c.size[2], b = (0.19 - 0.27 * q) / c.size[1];
+    shell.positions[i + 2] = c.min[2] + 0.19 * t + q * (c.size[2] - 0.27 * t);
+    const n = shell.normals.slice(i, i + 3), nn = [n[0], n[1] - n[2] * b / a, n[2] / a];
+    const len = Math.hypot(...nn); nn.forEach((v, k) => { shell.normals[i + k] = v / len; });
+  }
+  bounds(shell);
+  round(M.BODY, x, c.max[1] + 0.019, z + 0.055, 0.66, 0.042, 0.52, 0.012);
+  for (const p of l.panes) {
+    const data = { ...p, cabZ: z };
+    pane(data, M.INK, -0.0005, 1.035);
+    pane(data, M.GLASS, 0.0015);
+  }
   for (const side of [-1, 1]) {
-    round(M.RUBBER, side * sideX, 0.255, 0, 0.16, 0.45, railLength, 0.045);
-    // Repeated raised cleats make each continuous track legible at game-camera distance.
-    for (let i = 0; i < 3; i++) {
-      const z = -halfLength + 0.12 + i * (railLength - 0.24) / 2;
-      small(M.INK, side * (W / 2 - 0.015), 0.255, z, 0.014, 0.065, 0.075);
-    }
-    const rollers = 5;
-    for (let i = 0; i < rollers; i++) {
-      const z = -halfLength + 0.20 + i * (railLength - 0.40) / (rollers - 1);
-      const radius = i === 0 || i === rollers - 1 ? 0.17 : 0.125;
-      cyl(M.INK, side * (W / 2 - 0.045), radius, z, radius, 0.09, 'x', 6);
-      if (i === 0 || i === 2 || i === rollers - 1) cyl(M.STEEL, side * (W / 2 - 0.009), radius, z, radius * 0.48, 0.016, 'x', 6);
-      if (i === 0 || i === rollers - 1) cyl(M.IVORY, side * (W / 2 - 0.006), radius, z, 0.018, 0.008, 'x', 6);
-    }
-    // A fine side seam and small fasteners follow the original track guards.
-    beam(M.STEEL, [side * (W / 2 - 0.006), 0.32, -halfLength + 0.14], [side * (W / 2 - 0.006), 0.32, halfLength - 0.14], 0.012, 0.018);
-    for (const z of [-halfLength + 0.12, halfLength - 0.12]) bolt(W / 2 - 0.006, 0.255, z, side, 0.014);
+    const sx = side * 0.321;
+    // Door latch, hinges, access step and handhold sit on the original cab sides.
+    small(M.IVORY, sx, l.base.center[1] + 0.05, z + 0.058, 0.022, 0.025, 0.13);
+    for (const yy of [y - 0.22, y + 0.20]) small(M.STEEL, sx, yy, z - 0.205, 0.015, 0.04, 0.025);
+    round(M.STEEL, side * 0.365, l.base.min[1] - 0.025, z + 0.05, 0.12, 0.032, 0.25, 0.007);
+    small(M.INK, side * 0.367, l.base.min[1] - 0.007, z + 0.05, 0.085, 0.004, 0.015);
+    beam(M.IVORY, [side * 0.326, y - 0.29, z + 0.22], [side * 0.326, y - 0.08, z + 0.22], 0.015, 0.016);
+  }
+  const front = l.panes.find(p => p.size[0] > 0.1 && p.center[2] > z);
+  beam(M.INK, [-0.17, y - 0.19, front.center[2] + 0.024], [0.12, y - 0.12, front.center[2] + 0.017], 0.009, 0.010);
+  plate(0.02, c.max[1] + 0.020, z + 0.317, 0.29, 0.038, '+z', 1);
+  for (const mirror of l.mirrors) {
+    fromPart(M.BODY, mirror, 0.012);
+    const side = Math.sign(mirror.center[0]);
+    small(M.STEEL, side * 0.355, mirror.center[1], mirror.center[2], 0.15, 0.018, 0.018);
+    decal(M.GLASS, mirror.center[0], mirror.center[1], mirror.max[2] + 0.001, 0.079, 0.052, '+z');
   }
 }
 
-function addWheels(W, D) {
-  const cx = W / 2 - 0.105;
-  const wheelZ = Math.min(0.58, D * 0.22);
-  for (const side of [-1, 1]) for (const z of [-wheelZ, wheelZ]) {
-    const x = side * cx;
-    cyl(M.RUBBER, x, 0.225, z, 0.225, 0.21, 'x', 10, 0.012);
-    cyl(M.IVORY, side * (W / 2 - 0.012), 0.225, z, 0.112, 0.024, 'x', 8, 0.005);
-    applyHubAtlasCell(decal(M.LABEL, side * (W / 2 - 0.0005), 0.225, z, 0.205, 0.205, side > 0 ? '+x' : '-x'));
-    for (let i = 0; i < 2; i++) {
-      const a = Math.PI * i;
-      cyl(M.INK, side * (W / 2 - 0.005), 0.225 + Math.sin(a) * 0.078, z + Math.cos(a) * 0.078, 0.009, 0.010, 'x', 6);
-    }
-    // Short moulded tread bars on the exposed tire shoulders.
-    for (let i = 0; i < 1; i++) {
-      const a = i * Math.PI;
-      const p = small(M.INK, side * (W / 2 - 0.025), 0.225 + Math.sin(a) * 0.218, z + Math.cos(a) * 0.218, 0.012, 0.028, 0.07);
-      transform(p, { rotX: a * 180 / Math.PI, about: [side * (W / 2 - 0.025), 0.225 + Math.sin(a) * 0.218, z + Math.cos(a) * 0.218] });
-    }
-  }
+function addEngine(l, variant) {
+  const e = l.engine;
+  // Reviewer fix: beside the cabin, behind its front glazing, with a side-facing service grille.
+  const x = e.center[0], y = e.center[1], z = l.cab.center[2] - 0.11;
+  round(M.BODY, x, y, z, ...e.size, 0.024);
+  round(M.BODY, x, e.max[1] + 0.008, z, e.size[0] - 0.025, 0.022, e.size[2] - 0.025, 0.009);
+  const sideX = e.min[0] - 0.001;
+  small(M.STEEL, sideX, y + 0.01, z - 0.035, 0.006, 0.26, 0.42);
+  for (let i = 0; i < 5; i++) small(M.INK, sideX - 0.004, y - 0.085 + i * 0.045, z - 0.035, 0.004, 0.015, 0.34);
+  small(M.IVORY, sideX - 0.006, y + 0.18, z + 0.15, 0.010, 0.025, 0.085);
+  for (const yy of [y - 0.18, y + 0.18]) for (const zz of [z - 0.27, z + 0.28]) bolt(sideX - 0.006, yy, zz, -1, 0.009);
+  plate(sideX - 0.010, y - 0.18, z + 0.04, 0.31, 0.085, '-x', 0);
+  // Small unpainted cap and a body-coloured raised access seam.
+  cyl(M.STEEL, x - 0.04, e.max[1] + 0.030, z - 0.19, 0.034, 0.018, 'y', 8);
+  small(M.BODY, x, y - 0.17, z + 0.391, 0.44, 0.014, 0.009);
+  if (variant === 2) beam(M.STEEL, [-0.52, l.base.min[1], z - 0.24], [-0.52, y - 0.05, z - 0.33], 0.024, 0.028);
 }
 
-function addCab(W, D, name) {
-  const width = Math.min(0.68, W * 0.55), depth = 0.68, z = 0.38;
-  round(M.BODY, 0, 1.13, z, width, 0.68, depth, 0.045);
-  soft(M.BODY, 0, 1.50, z, width + 0.035, 0.075, depth + 0.045);
-  // Broad opaque windshield and narrower side panes retain the source's blue glass colour.
-  soft(M.INK, 0, 1.205, z + depth / 2 + 0.003, width * 0.82, 0.49, 0.018);
-  round(M.GLASS, 0, 1.205, z + depth / 2 + 0.014, width * 0.75, 0.43, 0.008, 0.008);
-  for (const side of [-1, 1]) {
-    round(M.INK, side * (width / 2 + 0.006), 1.19, z, 0.018, 0.49, depth * 0.66, 0.009);
-    round(M.GLASS, side * (width / 2 + 0.017), 1.19, z - 0.035, 0.008, 0.41, depth * 0.52, 0.004);
-    // Hinged cab door, grab handle and three non-slip access steps.
-    beam(M.STEEL, [side * (width / 2 + 0.023), 0.91, z - 0.24], [side * (width / 2 + 0.023), 1.42, z - 0.24], 0.009, 0.012);
-    soft(M.IVORY, side * (width / 2 + 0.03), 1.13, z + 0.14, 0.018, 0.045, 0.075, 0.008);
-    for (let i = 0; i < 3; i++) {
-      soft(M.STEEL, side * (width / 2 + 0.06), 0.55 - i * 0.12, z + 0.15, 0.11, 0.025, 0.20, 0.009);
-      small(M.INK, side * (width / 2 + 0.061), 0.564 - i * 0.12, z + 0.15, 0.075, 0.003, 0.012);
-    }
-    bolt(width / 2 + 0.03, 1.39, z - 0.25, side, 0.012);
+function addBoom(l, H, variant) {
+  const { foot: a, crown: b, wrist: c } = l;
+  beam(M.BODY, a, b, 0.17, 0.16, true);
+  beam(M.BODY, b, c, 0.17, 0.14, true);
+  for (const [p, r] of [[a, 0.073], [b, 0.1051], [c, 0.064]]) {
+    const centerY = p === b ? H - r : p[1];
+    cyl(M.STEEL, p[0], centerY, p[2], r, 0.27, 'x', 12, 0.006);
+    for (const side of [-1, 1]) bolt(p[0] + side * 0.139, centerY, p[2], side, 0.020);
   }
-  // Wiper, operator seat and a low dashboard visible through the opaque glass.
-  beam(M.INK, [-0.19, 1.04, z + depth / 2 + 0.021], [0.16, 1.12, z + depth / 2 + 0.021], 0.009, 0.01);
-  soft(M.INK, 0, 0.96, z + 0.08, 0.29, 0.12, 0.25, 0.025);
-  soft(M.STEEL, 0.19, 1.02, z + 0.12, 0.08, 0.12, 0.10, 0.02);
-  const nameX = 0.03;
-  plate(sideSign(nameX), 1.45, z + depth / 2 + 0.002, 0.28, 0.045, '+z', 1);
-  return { z, width, depth };
-}
-
-function sideSign(value) { return value; }
-
-function addUpperHouse(W, D, tracked, colors, variant) {
-  const deckZ = 0.02;
-  // Structural crossmember ties the track frames or axles into the rotating upper house.
-  round(M.STEEL, 0, 0.50, 0, W - 0.28, 0.22, 1.05, 0.045);
-  cyl(M.STEEL, 0, 0.67, deckZ, tracked ? 0.45 : 0.42, 0.16, 'y', 12, 0.018);
-  round(M.BODY, 0, 0.82, deckZ, 0.76, 0.28, 0.96, 0.065);
-  // The counterweight is behind the cab; its curved cap and rear service grille remain body-coloured.
-  const rearZ = D / 2 - 0.26;
-  round(M.BODY, 0, 1.02, rearZ, 0.78, 0.48, 0.50, 0.075);
-  soft(M.STEEL, 0, 1.275, rearZ, 0.57, 0.035, 0.34, 0.012);
-  for (let i = 0; i < 2; i++) {
-    const x = -0.05 + i * 0.10;
-    soft(M.INK, x, 1.25, rearZ + 0.178, 0.018, 0.11, 0.008, 0.006);
-  }
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 2; i++) bolt(0.38, 0.95 + i * 0.13, rearZ - 0.13, side, 0.016);
-    // Small opaque work lamps stay in the source's ivory/steel range.
-    soft(M.IVORY, side * 0.27, 1.17, D / 2 - 0.012, 0.11, 0.065, 0.018, 0.016);
-  }
-  // A low, rounded access cover beside the revolving cab.
-  soft(M.BODY, -0.31, 0.96, -0.34, 0.18, 0.23, 0.36);
-  soft(M.STEEL, -0.31, 0.96, -0.155, 0.105, 0.035, 0.009, 0.009);
-  for (const side of [-1, 1]) {
-    beam(M.STEEL, [side * 0.25, 0.90, -0.55], [side * 0.25, 1.18, -0.55], 0.018, 0.025);
-    bolt(0.25, 0.90, -0.55, side, 0.012);
-  }
-  plate(0, 1.12, rearZ + 0.253, 0.32, 0.12, '+z', 3);
-  if (variant === 2) {
-    // The extended-frame version gets the visible extra pair of reinforcing ties.
-    for (const side of [-1, 1]) beam(M.STEEL, [side * 0.34, 0.73, -0.43], [side * 0.34, 1.10, -0.20], 0.035, 0.045);
-  }
-}
-
-function addBoom(W, D, H, stage, variant) {
-  const xSpan = Math.min(0.16, W * 0.14);
-  const foot = [0, 1.12, 0.31];
-  const crown = [0, H - 0.11, -0.43];
-  const bucketBack = -D / 2 + (variant === 1 ? 0.42 : 0.40);
-  const wrist = [0, 0.66, bucketBack + 0.22];
-
-  // Paired cast boom cheeks, retaining the original triangular, two-link excavator silhouette.
-  for (const side of [-1, 1]) {
-    beam(M.BODY, [side * xSpan, foot[1], foot[2]], [side * xSpan, crown[1], crown[2]], 0.16, 0.12);
-    beam(M.BODY, [side * xSpan, crown[1], crown[2]], [side * xSpan, wrist[1], wrist[2]], 0.13, 0.105);
-    beam(M.STEEL, [side * (xSpan + 0.008), 1.28, 0.11], [side * (xSpan + 0.008), H - 0.34, -0.31], 0.035, 0.045);
-    for (const [p, r] of [[foot, 0.06], [crown, 0.064], [wrist, 0.047]]) {
-      cyl(M.STEEL, side * (xSpan + 0.022), p[1], p[2], r, 0.026, 'x', 8);
-      cyl(M.IVORY, side * (xSpan + 0.038), p[1], p[2], r * 0.28, 0.008, 'x', 6);
-    }
-  }
-  // Hydraulic barrels and bright piston rods run on the near side, with two routing hoses.
-  const cylinderA = [0.205, 0.91, 0.19], cylinderB = [0.205, H - 0.40, -0.27];
-  rod(M.INK, cylinderA, cylinderB, 0.045, 8);
-  rod(M.CHROME, [0.205, H - 0.45, -0.22], [0.205, H - 0.18, -0.39], 0.018, 8);
-  const cylinderC = [0.225, H - 0.25, -0.48], cylinderD = [0.225, 0.75, wrist[2] + 0.28];
-  rod(M.INK, cylinderC, cylinderD, 0.032, 8);
-  rod(M.CHROME, [0.225, H - 0.36, -0.43], [0.225, 0.92, wrist[2] + 0.22], 0.014, 8);
-  beam(M.RUBBER, [0.248, 1.00, 0.02], [0.248, 1.46, -0.16], 0.010, 0.012);
-  beam(M.RUBBER, [0.25, H - 0.38, -0.46], [0.25, 1.0, wrist[2] + 0.20], 0.009, 0.012);
-
+  // Hydraulic barrel/rod pairs follow the two original links, clear of the windshield.
+  const mix = (p, q, t, dx = 0, dz = 0) => p.map((v, k) => v + (q[k] - v) * t + (k === 0 ? dx : k === 2 ? dz : 0));
+  rod(M.INK, mix(a, b, 0.10, 0.13, -0.05), mix(a, b, 0.63, 0.13, -0.05), 0.031);
+  rod(M.ROD, mix(a, b, 0.61, 0.13, -0.05), mix(a, b, 0.91, 0.13, -0.05), 0.014);
+  rod(M.INK, mix(b, c, 0.08, 0.13, 0.04), mix(b, c, 0.58, 0.13, 0.04), 0.026);
+  rod(M.ROD, mix(b, c, 0.56, 0.13, 0.04), mix(b, c, 0.89, 0.13, 0.04), 0.013);
+  for (const dx of [0.105, 0.121]) beam(M.RUBBER, mix(a, b, 0.12, dx, 0.086), mix(a, b, 0.88, dx, 0.086), 0.008, 0.009);
   if (variant === 1) {
-    // Multi-stage transport boom: an obvious telescoping sleeve, locking pins and a second ram.
-    beam(M.BODY, [0, H - 0.26, -0.49], [0, H - 0.48, -0.62], 0.105, 0.11);
-    small(M.IVORY, 0.11, H - 0.37, -0.555, 0.012, 0.035, 0.035);
+    beam(M.BODY, mix(b, c, 0.31), mix(b, c, 0.51), 0.19, 0.16, true);
+    bolt(b[0] + 0.103, mix(b, c, 0.40)[1], mix(b, c, 0.40)[2], 1, 0.018);
   }
-  if (variant === 2) {
-    // The strengthened frame adds a diagonal brace and a protective pin plate on both cheeks.
-    for (const side of [-1, 1]) {
-      beam(M.STEEL, [side * 0.21, 1.08, 0.27], [side * 0.21, H - 0.17, -0.36], 0.032, 0.052);
-      soft(M.IVORY, side * 0.22, 1.12, 0.23, 0.09, 0.07, 0.035, 0.012);
-    }
-  }
-  cyl(M.STEEL, 0, H - 0.055, crown[2], 0.055, W * 0.22, 'x', 10, 0.008);
-
-  // Open-front bucket: a curved-looking cheek profile, reinforced lip, cutting edge and five teeth.
-  const bw = variant === 1 ? 0.61 : variant === 2 ? 0.54 : 0.48;
-  const by = 0.51;
-  const bz = -D / 2 + 0.20;
-  const sideT = 0.035;
-  round(M.BUCKET, 0, by - 0.10, bz + 0.03, bw * 0.88, 0.045, 0.30, 0.012);
-  round(M.BODY, 0, by + 0.01, bz + 0.14, bw * 0.90, 0.22, 0.055, 0.014);
-  for (const side of [-1, 1]) {
-    beam(M.BODY, [side * bw / 2, by - 0.12, bz - 0.10], [side * bw / 2, by + 0.12, bz + 0.16], sideT, 0.33);
-    soft(M.STEEL, side * (bw / 2 - 0.006), by - 0.09, bz + 0.03, 0.014, 0.045, 0.25, 0.008);
-    cyl(M.STEEL, side * (bw / 2 + 0.006), by + 0.12, bz + 0.15, 0.038, 0.018, 'x', 8);
-    cyl(M.IVORY, side * (bw / 2 + 0.018), by + 0.12, bz + 0.15, 0.013, 0.008, 'x', 6);
-  }
-  soft(M.STEEL, 0, by - 0.055, bz - 0.115, bw * 0.94, 0.055, 0.034, 0.012);
-  const teeth = variant === 1 ? 5 : 4;
-  for (let i = 0; i < teeth; i++) {
-    const x = -bw * 0.37 + i * (bw * 0.74) / (teeth - 1);
-    beam(M.IVORY, [x, by - 0.07, bz - 0.11], [x, by - 0.15, -D / 2], 0.045, 0.045);
-  }
-  // Short bucket edge wear bars and a protected pin connection.
-  for (const x of [-bw * 0.27, bw * 0.27]) soft(M.INK, x, by - 0.105, bz + 0.04, 0.012, 0.012, 0.17, 0.004);
-  for (const side of [-1, 1]) bolt(bw / 2 + 0.025, by + 0.08, bz + 0.14, side, 0.013);
-  beam(M.BODY, [0, by + 0.16, bz + 0.17], [0, by + 0.16, bz + 0.05], 0.055, 0.06);
+  if (variant === 2) beam(M.STEEL, mix(a, b, 0.10, -0.105, 0.04), mix(a, b, 0.84, -0.105, 0.04), 0.026, 0.036);
 }
 
-function addSmallDetails(W, D, H, tracked, variant) {
-  // Rearward Korean service plate, front warning marks, reflectors and panel seams.
-  plate(0, 1.04, D / 2 - 0.014, 0.30, 0.13, '+z', 0);
+function addBucket(l, D) {
+  const b = l.bucket, [x, y, z] = b.center;
+  round(M.BUCKET, x, b.min[1] + 0.025, z, b.size[0], 0.05, b.size[2], 0.010);
   for (const side of [-1, 1]) {
-    beam(M.INK, [side * 0.38, 0.82, D / 2 - 0.48], [side * 0.38, 1.17, D / 2 - 0.48], 0.009, 0.01);
-    for (let i = 0; i < 3; i++) bolt(0.375, 0.89 + i * 0.10, D / 2 - 0.48, side, 0.012);
-    soft(M.IVORY, side * 0.30, 0.76, -0.49, 0.09, 0.055, 0.035, 0.01);
+    round(M.BODY, x + side * (b.size[0] / 2 - 0.02), y, z, 0.04, b.size[1], b.size[2], 0.012);
+    small(M.STEEL, x + side * 0.335, b.min[1] + 0.08, z + 0.01, 0.012, 0.028, 0.37);
   }
-  // Fine inspection marks on the machine deck and a raised collar around the slew bearing.
-  for (let i = 0; i < 2; i++) {
-    const z = -0.26 + i * 0.13;
-    soft(M.STEEL, -0.30, 0.988, z, 0.09, 0.025, 0.018, 0.005);
+  round(M.BODY, x, y - 0.02, b.max[2] - 0.025, b.size[0] - 0.07, b.size[1] - 0.04, 0.05, 0.010);
+  small(M.STEEL, x, b.min[1] + 0.055, b.min[2] + 0.02, b.size[0] - 0.06, 0.025, 0.04);
+  for (let i = 0; i < 5; i++) {
+    const xx = x - 0.27 + i * 0.135;
+    beam(M.IVORY, [xx, b.min[1] + 0.024, b.min[2] + 0.03], [xx, b.min[1] - 0.015, -D / 2 + 0.015], 0.045, 0.03);
   }
-  for (const side of [-1, 1]) {
-    beam(M.IVORY, [side * 0.40, 0.72, -0.38], [side * 0.40, 0.72, 0.35], 0.014, 0.018);
-    if (tracked && variant === 2) bolt(W / 2 - 0.01, 0.40, side * 0.01, side, 0.018);
-  }
+  beam(M.BODY, l.wrist, [x, y + 0.09, z + 0.13], 0.09, 0.09);
+  for (const side of [-1, 1]) bolt(x + side * 0.061, y + 0.10, z + 0.12, side, 0.021);
 }
 
 function fit(row) {
-  const parts = allParts();
-  const structural = parts.filter((p) => !p.decal);
-  const min = [0, 1, 2].map((k) => Math.min(...structural.map((p) => Math.min(...p.positions.filter((_, i) => i % 3 === k)))));
-  const max = [0, 1, 2].map((k) => Math.max(...structural.map((p) => Math.max(...p.positions.filter((_, i) => i % 3 === k)))));
-  const target = [row.w, row.h, row.d], scale = target.map((v, k) => v / (max[k] - min[k]));
-  if (scale.some((v) => !Number.isFinite(v) || v < 0.82 || v > 1.22)) throw new Error(`${row.short}: unexpected source-faithful fit ${scale}`);
+  const parts = allParts(), structural = parts.filter(p => !p.decal);
+  const min = [0, 1, 2].map(k => Math.min(...structural.map(p => p.box.min[k])));
+  const max = [0, 1, 2].map(k => Math.max(...structural.map(p => p.box.max[k])));
+  const target = [row.w, row.h, row.d], scales = target.map((v, k) => v / (max[k] - min[k]));
+  // Only floating-point/catalog rounding is corrected. A changed wheelbase cannot be hidden by scaling.
+  if (scales.some(v => Math.abs(v - 1) > 0.012)) throw new Error(`${row.short}: unexpected source fit ${scales}`);
   for (const part of parts) {
     for (let i = 0; i < part.positions.length; i += 3) {
-      part.positions[i] = (part.positions[i] - min[0]) * scale[0] - row.w / 2;
-      part.positions[i + 1] = (part.positions[i + 1] - min[1]) * scale[1];
-      part.positions[i + 2] = (part.positions[i + 2] - min[2]) * scale[2] - row.d / 2;
-      const normal = part.normals.slice(i, i + 3).map((v, k) => v / scale[k]);
-      const length = Math.hypot(...normal) || 1;
-      normal.forEach((v, k) => { part.normals[i + k] = v / length; });
+      for (let k = 0; k < 3; k++) part.positions[i + k] = (part.positions[i + k] - min[k]) * scales[k] - (k === 1 ? 0 : target[k] / 2);
+      const n = part.normals.slice(i, i + 3).map((v, k) => v / scales[k]);
+      const len = Math.hypot(...n) || 1; n.forEach((v, k) => { part.normals[i + k] = v / len; });
     }
     bounds(part);
   }
 }
 
 export default async function make(row) {
-  const colors = originalColors(row.short);
-  const variant = row.short.includes('-003-') ? 1 : row.short.includes('-002-') ? 2 : 0;
+  const colors = originalColors(row.short), l = originalLayout(row.short);
   const tracked = row.short.includes('tracked-excavator');
+  const variant = row.short.includes('-003-') ? 1 : row.short.includes('-002-') ? 2 : 0;
+  const color = key => [...colors[key], 1];
   const materials = [
-    { name: 'Original colour on the cab, house, boom and bucket cheeks', color: [...colors.body, 1] },
-    { name: 'Original blue-grey frame steel', color: [...colors.steel, 1] },
-    { name: 'Original dark track and tire rubber', color: [...colors.track, 1] },
-    { name: 'Original warm ivory hubs and fittings', color: [...colors.ivory, 1] },
-    { name: 'Original opaque blue cab glass', color: [...colors.glass, 1] },
-    { name: 'Original dark seals and bucket detail', color: [...colors.ink, 1] },
-    { name: 'Original steel-toned bucket interior', color: [...colors.steel, 1] },
-    { name: 'Korean safety, inspection and equipment labels', texture: 0 },
-    { name: 'Original source ivory cylinder rods', color: [...colors.cream, 1] },
+    { name: 'Original body pigment: cab, engine, boom and bucket sides', color: color('body'), texture: 1 },
+    { name: 'Original blue-grey structural steel', color: color('steel'), texture: 1 },
+    { name: 'Original tire and track rubber', color: color('rubber'), texture: 1 },
+    { name: 'Original ivory fittings and hubs', color: color('ivory'), texture: 1 },
+    { name: 'Original opaque blue cab glazing', color: color('glass'), texture: 2 },
+    { name: 'Original dark seals and hydraulic barrels', color: color('ink'), texture: 1 },
+    { name: 'Original dark bucket floor', color: color('cleat'), texture: 1 },
+    { name: 'Shared Korean safety and hub details', texture: 0 },
+    { name: 'Original warm ivory piston rods', color: color('cream'), texture: 1 },
+    { name: 'Original blue-grey tread cleats and axles', color: color('cleat'), texture: 1 },
   ];
-
-  if (tracked) addTrackUndercarriage(row.w, row.d, variant);
-  else addWheels(row.w, row.d);
-  addUpperHouse(row.w, row.d, tracked, colors, variant);
-  addCab(row.w, row.d, row.name);
-  addBoom(row.w, row.d, row.h, variant, variant);
-  addSmallDetails(row.w, row.d, row.h, tracked, variant);
+  if (tracked) addTracks(l); else addWheels(l, row.w);
+  addChassis(l, tracked);
+  addCab(l, variant);
+  addEngine(l, variant);
+  addBoom(l, row.h, variant);
+  addBucket(l, row.d);
   fit(row);
-  const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
-  if (points > 6000) throw new Error(`${row.short}: ${points} points exceeds the 6000-point bundle limit`);
-  return { materials, textures: [await detailAtlas(variant)], bake: { strength: 0.24, far: 0.16, rays: 32 } };
+  const points = allParts().reduce((sum, p) => sum + p.positions.length / 3, 0);
+  if (points > 6000) throw new Error(`${row.short}: ${points} points exceeds 6000`);
+  return { materials, textures: [await atlas(), await surfaceTexture(), await glassTexture()], bake: { strength: 0.16, far: 0.12, rays: 24 } };
 }
