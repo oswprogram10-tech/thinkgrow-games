@@ -1,7 +1,7 @@
 // prp130: console table family. Preserve the ivory worktop, blue-grey frame, and
 // oak-toned lower shelf found on the corresponding source models.
 import { box, cylinder, decal, roundedBox } from '../../kit.mjs';
-import { PALETTE as P, WOODS, drawing, labelTexture, paintTexture, woodTexture } from '../../style.mjs';
+import { PALETTE as P, WOODS, labelTexture, paintTexture, woodTexture } from '../../style.mjs';
 
 const M = { top: 0, frame: 1, shelf: 2, steel: 3, rubber: 4, label: 5, teal: 6, blush: 7, butter: 8 };
 const ORIGINAL = { top: [236, 229, 213], frame: [162, 181, 185], shelf: [208, 180, 143] };
