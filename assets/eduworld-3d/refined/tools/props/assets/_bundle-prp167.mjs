@@ -4,19 +4,19 @@ import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit
 import { drawing } from '../../style.mjs';
 
 const SRC = {
-  'v96-concrete-mixer-001-v1': { paint: [0.4507857859, 0.5972017646, 0.6444796919], kind: 'mixer', detail: 1 },
-  'v96-concrete-mixer-003-v1': { paint: [0.6866853237, 0.5028864741, 0.5775804519], kind: 'mixer', detail: 3 },
-  'v96-concrete-mixer-002-v1': { paint: [0.5457244515, 0.6172065735, 0.3967552185], kind: 'mixer', detail: 2 },
-  'v96-wheel-loader-001-v1': { paint: [0.4507857859, 0.5972017646, 0.6444796919], kind: 'loader', detail: 1 },
-  'v96-wheel-loader-003-v1': { paint: [0.6866853237, 0.5028864741, 0.5775804519], kind: 'loader', detail: 3 },
-  'v96-wheel-loader-002-v1': { paint: [0.5457244515, 0.6172065735, 0.3967552185], kind: 'loader', detail: 2 },
+  'v96-concrete-mixer-001-v1': { paint: [0.4507857859134674, 0.5972017645835876, 0.6444796919822693], kind: 'mixer', detail: 1 },
+  'v96-concrete-mixer-003-v1': { paint: [0.68668532371521, 0.5028864741325378, 0.577580451965332], kind: 'mixer', detail: 3 },
+  'v96-concrete-mixer-002-v1': { paint: [0.5457244515419006, 0.6172065734863281, 0.3967552185058594], kind: 'mixer', detail: 2 },
+  'v96-wheel-loader-001-v1': { paint: [0.4507857859134674, 0.5972017645835876, 0.6444796919822693], kind: 'loader', detail: 1 },
+  'v96-wheel-loader-003-v1': { paint: [0.68668532371521, 0.5028864741325378, 0.577580451965332], kind: 'loader', detail: 3 },
+  'v96-wheel-loader-002-v1': { paint: [0.5457244515419006, 0.6172065734863281, 0.3967552185058594], kind: 'loader', detail: 2 },
 };
 const M = { body: 0, frame: 1, steel: 2, tyre: 3, ivory: 4, glass: 5, dark: 6, lamp: 7, red: 8, amber: 9, print: 10 };
 const C = {
-  frame: [0.1169706658, 0.1844749898, 0.2269658744], steel: [0.332452, 0.407238, 0.43966],
-  tyre: [0.1247718185, 0.1651321948, 0.1946178377], ivory: [0.8549926281, 0.8069522381, 0.6866853237],
-  glass: [0.55834, 0.77582, 0.82279], dark: [0.03434, 0.07036, 0.12477],
-  lamp: [0.90466, 0.86316, 0.76052], red: [0.65837, 0.34670, 0.31855], amber: [1, 0.87137, 0.54572],
+  frame: [0.11697066575288773, 0.18447498977184296, 0.22696587443351746], steel: [0.3324515223503113, 0.40724021196365356, 0.43965718150138855],
+  tyre: [0.12477181851863861, 0.16513219475746155, 0.1946178376674652], ivory: [0.8549926280975342, 0.8069522380828857, 0.68668532371521],
+  glass: [0.5583403706550598, 0.7758222222328186, 0.8227857351303101], dark: [0.03433980792760849, 0.07036009430885315, 0.12477181851863861],
+  lamp: [0.9046611785888672, 0.8631572127342224, 0.7605245113372803], red: [0.6583748459815979, 0.34670406579971313, 0.31854677200317383], amber: [1, 0.8713670969009399, 0.5457244515419006],
 };
 const rgb = c => [...c, 1];
 const soft = (m, x, y, z, w, h, d, r = 0.012) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 20, uv: 0.6 });
@@ -207,16 +207,16 @@ function mixer(row, detail) {
   // Cab: original coloured lower shell/roof, with broad blue panes and door hardware.
   cab({ ...row, h: H });
   // Drum support cradle over the source's long mid/rear bed.
-  for (const z of [-0.17, 0.68]) {
+  for (const [z, rollerY] of [[-0.17, 0.98], [0.68, 0.78]]) {
     for (const sx of [-1, 1]) {
-      beam(M.steel, [sx * 0.38, 0.49, z - 0.10], [sx * 0.31, 1.00, z + 0.04], 0.075, 0.075);
-      cylinder(M.ivory, sx * 0.31, 1.02, z, 0.085, 0.04, { axis: 'x', seg: 12, res: 20 });
-      bolt(M.steel, sx * 0.35, 1.02, z, 'x', 0.027, 0.018);
+      beam(M.steel, [sx * 0.38, 0.49, z - 0.10], [sx * 0.31, rollerY - 0.02, z + 0.04], 0.075, 0.075);
+      cylinder(M.ivory, sx * 0.31, rollerY, z, 0.085, 0.04, { axis: 'x', seg: 10, res: 20 });
+      bolt(M.steel, sx * 0.35, rollerY, z, 'x', 0.027, 0.018);
     }
-    rod(M.steel, [-0.31, 1.01, z], [0.31, 1.01, z], 0.027, 10);
+    rod(M.steel, [-0.31, rollerY, z], [0.31, rollerY, z], 0.027, 8);
   }
   // Conical mixing drum, raised above the chassis and sloping gently toward its discharge end.
-  const a = [0, 0.97, -0.38], b = [0, 1.18, 1.35], dir = unit(vector(a, b));
+  const a = [0, 1.30, -0.38], b = [0, 0.92, 1.35], dir = unit(vector(a, b));
   axisDrum(M.body, a, b, [[0, 0.27], [0.18, 0.39], [0.42, 0.53], [0.72, 0.45], [0.91, 0.32], [1, 0.24]], 18);
   for (const t of [0.28, 0.68]) {
     const c = a.map((x, k) => x + (b[k] - x) * t), rad = t < 0.5 ? 0.45 : 0.47;
@@ -251,6 +251,7 @@ function mixer(row, detail) {
     soft(M.steel, sx * 0.61, 0.59, z, 0.055, 0.05, 0.34, 0.012);
     bolt(M.ivory, sx * 0.64, 0.64, z, 'x', 0.014, 0.01);
   }
+  for (const sx of [-1, 1]) label(0, sx * 0.551, 0.72, cabZ, 0.34, 0.11, sx > 0 ? '+x' : '-x');
   soft(M.frame, 0.37, 0.55, -0.58, 0.18, 0.18, 0.48, 0.018);
   cylinder(M.steel, -0.42, 0.73, cabZ + 0.28, 0.028, 0.38, { seg: 10, bevel: 0.004, res: 20 });
   label(0, -0.61, 1.48, 0.95, 0.37, 0.13, '-x');
@@ -352,6 +353,7 @@ function loader(row, detail) {
       bolt(M.ivory, sx * 0.654, 0.70, z, 'x', 0.016, 0.01);
     }
   }
+  for (const sx of [-1, 1]) label(1, sx * 0.458, 0.68, 0.86, 0.34, 0.11, sx > 0 ? '+x' : '-x');
   label(3, 0, 0.57, 1.32, 0.32, 0.10);
   if (detail > 1) {
     // Expanded variant: reinforce both loader booms with a second brace and locking pins.

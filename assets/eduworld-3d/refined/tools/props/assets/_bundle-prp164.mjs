@@ -23,7 +23,7 @@ function makeWheel(side, z, W) {
   cylinder(MAT.trim, x, y, z, tireR, 0.16, { axis: 'x', seg: 16, bevel: 0.012, res: 0.12 });
   const faceX = side * (W / 2 - 0.012);
   cylinder(MAT.wheel, faceX, y, z, 0.112, 0.018, { axis: 'x', seg: 14, bevel: 0.006, res: 0.08 });
-  cylinder(MAT.trim, side * (W / 2 - 0.002), y, z, 0.044, 0.012, { axis: 'x', seg: 12, bevel: 0.004 });
+  cylinder(MAT.trim, side * (W / 2 - 0.006), y, z, 0.044, 0.008, { axis: 'x', seg: 12, bevel: 0.003 });
   for (let i = 0; i < 6; i++) {
     const a = (Math.PI * 2 * i) / 6;
     cylinder(MAT.wheel, side * (W / 2 - 0.006), y + Math.sin(a) * 0.073, z + Math.cos(a) * 0.073, 0.009, 0.008, { axis: 'x', seg: 6 });
@@ -40,8 +40,8 @@ function makeWindows({ W, D, H, doubleDeck, doorPositions, variant }) {
   for (const side of [-1, 1]) for (const row of rows) for (const z of positions) {
     if (side > 0 && doorPositions.some((door) => Math.abs(door - z) < 0.34)) continue;
     const frameX = side * (W / 2 - 0.078), glassX = side * (W / 2 - 0.052), paneW = Math.min(0.31, (last - first) / (count - 1) * 0.58);
-    soft(MAT.trim, frameX, row.y, z, 0.045, row.h + 0.055, paneW + 0.05, 0.012, { res: 0.22 });
-    soft(MAT.glass, glassX, row.y, z, 0.014, row.h, paneW, 0.006, { res: 0.22 });
+    plain(MAT.trim, frameX, row.y, z, 0.045, row.h + 0.055, paneW + 0.05);
+    plain(MAT.glass, glassX, row.y, z, 0.014, row.h, paneW);
     // A short central gasket makes each opaque pane read as a fitted bus window.
     plain(MAT.trim, side * (W / 2 - 0.041), row.y, z, 0.008, row.h - 0.07, 0.012);
   }
@@ -50,8 +50,8 @@ function makeWindows({ W, D, H, doubleDeck, doorPositions, variant }) {
 function makeDoor(W, z, H, doubleDeck, bodyBottom) {
   const doorH = doubleDeck ? 0.93 : 0.78, bottom = bodyBottom + 0.025, y = bottom + doorH / 2;
   const frameX = W / 2 - 0.078, glassX = W / 2 - 0.048, width = 0.47;
-  soft(MAT.trim, frameX, y, z, 0.05, doorH + 0.06, width + 0.05, 0.014, { res: 0.22 });
-  for (const dz of [-0.115, 0.115]) soft(MAT.glass, glassX, y + 0.025, z + dz, 0.014, doorH - 0.11, 0.19, 0.006, { res: 0.2 });
+  plain(MAT.trim, frameX, y, z, 0.05, doorH + 0.06, width + 0.05);
+  for (const dz of [-0.115, 0.115]) plain(MAT.glass, glassX, y + 0.025, z + dz, 0.014, doorH - 0.11, 0.19);
   plain(MAT.chassis, W / 2 - 0.039, y + 0.025, z, 0.012, doorH - 0.11, 0.018);
   // Hinges, paired grab handles and a warm step under each leaf.
   for (const dz of [-0.19, 0.19]) cylinder(MAT.wheel, W / 2 - 0.031, bottom + 0.10, z + dz, 0.018, 0.012, { axis: 'x', seg: 8, bevel: 0.002 });
@@ -74,8 +74,8 @@ function makeMirrors(W, H, D) {
   const frontZ = -D / 2, mirrorY = Math.min(H - 0.42, H * 0.64);
   for (const side of [-1, 1]) {
     soft(MAT.trim, side * (W / 2 - 0.045), mirrorY - 0.055, frontZ + 0.17, 0.04, 0.035, 0.24, 0.008, { res: 0.2 });
-    soft(MAT.trim, side * (W / 2 - 0.025), mirrorY, frontZ + 0.15, 0.035, 0.12, 0.13, 0.012, { res: 0.2 });
-    soft(MAT.glass, side * (W / 2 - 0.003), mirrorY, frontZ + 0.15, 0.014, 0.075, 0.085, 0.006, { res: 0.2 });
+    plain(MAT.trim, side * (W / 2 - 0.032), mirrorY, frontZ + 0.15, 0.035, 0.12, 0.13);
+    plain(MAT.glass, side * (W / 2 - 0.010), mirrorY, frontZ + 0.15, 0.014, 0.075, 0.085);
   }
 }
 
@@ -90,6 +90,9 @@ export default async function make(row) {
   soft(MAT.body, 0, (bodyBottom + bodyTop) / 2, 0, W - 0.20, bodyTop - bodyBottom, D - 0.06, 0.05, { res: 0.42 });
   const roofFront = frontZ + 0.62, roofBack = rearZ - 0.26;
   soft(MAT.cream, 0, H - 0.175, (roofFront + roofBack) / 2, W - 0.16, 0.07, roofBack - roofFront, 0.025, { res: 0.42 });
+  // Full-width end bumpers preserve the source's exact front/back extent.
+  soft(MAT.wheel, 0, 0.32, frontZ + 0.035, W - 0.18, 0.16, 0.07, 0.018, { res: 0.3 });
+  soft(MAT.wheel, 0, 0.32, rearZ - 0.035, W - 0.18, 0.16, 0.07, 0.018, { res: 0.3 });
 
   // Side skirts, the four source wheel positions and simple wheel-arch shoulders.
   for (const side of [-1, 1]) {
@@ -109,11 +112,11 @@ export default async function make(row) {
   // Driver end is the -z end in the source: framed lower windscreen, upper deck glazing,
   // destination board, grille and warm headlamps. The +z end keeps red tail lamps and a plate.
   const lowerY = doubleDeck ? 1.18 : 1.17, lowerH = doubleDeck ? 0.52 : 0.52;
-  soft(MAT.trim, 0, lowerY, frontZ + 0.055, W * 0.83, lowerH + 0.075, 0.055, 0.018, { res: 0.22 });
-  soft(MAT.windscreen, 0, lowerY, frontZ + 0.086, W * 0.75, lowerH, 0.014, 0.008, { res: 0.22 });
+  plain(MAT.trim, 0, lowerY, frontZ + 0.055, W * 0.83, lowerH + 0.075, 0.055);
+  plain(MAT.windscreen, 0, lowerY, frontZ + 0.086, W * 0.75, lowerH, 0.014);
   if (doubleDeck) {
-    soft(MAT.trim, 0, 1.84, frontZ + 0.055, W * 0.70, 0.39, 0.055, 0.016, { res: 0.22 });
-    soft(MAT.windscreen, 0, 1.84, frontZ + 0.086, W * 0.63, 0.32, 0.014, 0.008, { res: 0.22 });
+    plain(MAT.trim, 0, 1.84, frontZ + 0.055, W * 0.70, 0.39, 0.055);
+    plain(MAT.windscreen, 0, 1.84, frontZ + 0.086, W * 0.63, 0.32, 0.014);
   }
   const signY = doubleDeck ? H - 0.35 : H - 0.37;
   soft(MAT.trim, 0, signY, frontZ + 0.057, W * 0.47, 0.15, 0.05, 0.012, { res: 0.2 });
