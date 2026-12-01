@@ -40,7 +40,8 @@ if (mode === 'original') {
     items.push(r.name.split(' · ')[0] + ' 원본' + suffix + '=orig-bld/' + r.short + '.glb');
     if (mode === 'render') items.push(r.name.split(' · ')[0] + ' 개선' + suffix + '=' + REFINED + '/' + basename(r.path));
   }
-  run(process.execPath, ['ev.cjs', RUN + (mode === 'render' ? '/cmp.png' : '/orig-extra.png'), ...items], ROOT + '/refine', { ...process.env, VIEWS: '[["앞",0.55]]' });
+  const output = mode === 'render' ? (process.argv.includes('--extra') ? '/cmp-extra.png' : '/cmp.png') : '/orig-extra.png';
+  run(process.execPath, ['ev.cjs', RUN + output, ...items], ROOT + '/refine', { ...process.env, VIEWS: '[["앞",0.55]]' });
 } else if (mode === 'audit') {
   let failed = 0;
   const result = [];

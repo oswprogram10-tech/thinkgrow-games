@@ -113,7 +113,12 @@ function petal(center, normal, angle, length, width, lift, material = 3, options
   const v = cross(n, basis), radial = add(mul(basis, Math.cos(angle)), mul(v, Math.sin(angle)));
   const side = cross(n, radial);
   const curl = options.curl || 0;
-  return ribbon(material, t => add(center, add(mul(radial, length * t), mul(n, lift * t * t + curl * Math.sin(Math.PI * t)))), side, n, width, { steps: 5, rounded: true, round: 0.48, cup: width * 0.09, ...options });
+  return ribbon(material, t => {
+    const theta = Math.PI * 0.62 * t;
+    const radialDistance = options.rolled ? length * Math.sin(theta) : length * t;
+    const height = options.rolled ? lift * (1 - Math.cos(theta)) / (1 - Math.cos(Math.PI * 0.62)) : lift * t * t;
+    return add(center, add(mul(radial, radialDistance), mul(n, height + curl * Math.sin(Math.PI * t))));
+  }, side, n, width, { steps: 5, rounded: true, round: 0.48, cup: width * 0.09, ...options });
 }
 function disk(center, radius, material = 5) { return bud(material, center, [radius, radius * 0.36, radius], 7); }
 function bloom(center, normal, radius, petals, material = 3, options = {}) {
@@ -170,7 +175,7 @@ const SPECIES = [
   { key: '왕관패모', habit: 'crown', flower: tint('clay', [1.15, 0.93, 0.53]), green: [0.46, 0.74, 0.39] },
   { key: '그물무늬붓꽃', habit: 'iris', flower: tint('sky', [0.46, 0.45, 0.94]), green: [0.42, 0.70, 0.37] },
   { key: '아네모네', habit: 'anemone', flower: tint('lilac', [0.59, 0.51, 0.94]), green: [0.47, 0.76, 0.32] },
-  { key: '라넌큘러스', habit: 'ranunculus', flower: tint('peach', [1.05, 0.72, 0.57]), green: [0.43, 0.72, 0.30] },
+  { key: '라넌큘러스', habit: 'ranunculus', flower: tint('blush', [1.08, 0.68, 0.62]), green: [0.43, 0.72, 0.30] },
   { key: '참나리', habit: 'tiger', flower: tint('clay', [1.18, 0.81, 0.39]), green: [0.39, 0.68, 0.30] },
   { key: '아시아틱 백합', habit: 'lily', flower: tint('peach', [1, 0.85, 0.58]), green: [0.47, 0.74, 0.31] },
   { key: '글라디올러스', habit: 'gladiolus', flower: tint('blush', [0.94, 0.60, 0.88]), green: [0.48, 0.73, 0.35] },
@@ -190,7 +195,7 @@ export default async function make(row) {
     { name: 'Young green leaf', texture: 0, color: rgba(green.map((v, k) => v * [1.12, 1.10, 0.98][k])) },
     { name: 'Living stem', texture: 0, color: rgba(mix(green, PALETTE.sage, 0.14)) },
     { name: `${spec.habit} petals`, texture: 1, color: rgba(spec.flower) },
-    { name: 'Petal tonal variation', texture: 1, color: rgba(spec.flower.map((v, k) => v * [0.95, 0.87, 0.90][k])) },
+    { name: 'Petal tonal variation', texture: 1, color: rgba(spec.flower.map((v, k) => v * (spec.habit === 'ranunculus' ? [0.99, 0.96, 0.96] : [0.95, 0.87, 0.90])[k])) },
     { name: 'Golden pollen', texture: 1, color: rgba(tint('butter', [1.02, 0.89, 0.38])) },
     { name: 'Tiger lily freckled tepals', texture: 2, color: rgba(spec.flower) },
     { name: 'Iris yellow signals and blue veins', texture: 3 },
@@ -259,15 +264,22 @@ export default async function make(row) {
     const ranunculus = spec.habit === 'ranunculus';
     for (let j = 0; j < 6; j++) {
       const angle = turn + j * 2.39996;
-      const root = [Math.cos(angle) * 0.10, 0.025 + (j % 3) * 0.05, Math.sin(angle) * 0.10];
-      for (let lobe = -1; lobe <= 1; lobe++) leaf(root, angle + lobe * 0.68, (lobe ? 0.19 : 0.25), ranunculus ? 0.105 : 0.12, 0.11, j % 3 === 0 ? 1 : 0, { steps: 3, lobes: ranunculus ? 4 : 6 });
+      const root = [Math.cos(angle) * 0.10, 0.025 + (j % 3) * (ranunculus ? 0.075 : 0.05), Math.sin(angle) * 0.10];
+      tube(2, [root[0] * 0.35, 0, root[2] * 0.35], root, 0.005, 0.0035);
+      for (let lobe = -1; lobe <= 1; lobe++) leaf(root, angle + lobe * 0.68, (lobe ? 0.20 : 0.28), ranunculus ? 0.125 : 0.12, ranunculus ? 0.15 : 0.11, j % 3 === 0 ? 1 : 0, { steps: 3, lobes: ranunculus ? 4 : 6 });
     }
     for (const [i, base] of positions(3, spread ? 0.21 : 0.16).entries()) {
       const center = add(base, [0, (ranunculus ? [0.42, 0.62, 0.48] : [0.50, 0.67, 0.57])[i], 0]);
       stem(base, center, 0.009);
       if (ranunculus) {
-        for (let ring = 0; ring < 4; ring++) bloom(add(center, [0, [0, 0.075, 0.145, 0.20][ring], 0]), [0.08, 1, 0.15], [0.225, 0.18, 0.125, 0.065][ring], [7, 6, 5, 3][ring], ring % 2 ? 4 : 3, { width: 1.25, lift: [1, 0.9, 0.8, 0.7][ring], curl: 0.018, phase: ring * 0.48 });
-        disk(add(center, [0, 0.238, 0]), 0.023, 4);
+        for (let j = 0; j < 2; j++) leaf(mix(base, center, 0.25 + j * 0.28), turn + i * 2.4 + j * Math.PI, 0.20, 0.11, 0.05, j ? 1 : 0, { steps: 3 });
+        bud(3, add(center, [0, 0.12, 0]), [0.15, 0.12, 0.15], 8);
+        for (let ring = 0; ring < 4; ring++) {
+          const radius = [0.225, 0.18, 0.125, 0.065][ring];
+          const lift = [0.21, 0.18, 0.145, 0.10][ring];
+          bloom(add(center, [0, [0, 0.05, 0.095, 0.14][ring], 0]), [0.08, 1, 0.15], radius, [7, 6, 5, 3][ring], ring % 2 ? 4 : 3, { rolled: true, steps: ring >= 2 ? 4 : 5, width: 1.35, lift: lift / radius, curl: 0.008, phase: ring * 0.48 });
+        }
+        disk(add(center, [0, 0.237, 0]), 0.023, 3);
       } else {
         bloom(center, [0.1, 1, 0.2], 0.205, 11, i === 0 ? 4 : 3, { width: 0.43, lift: 0.09, phase: i * 0.3 });
         disk(add(center, [0, 0.012, 0]), 0.044);
@@ -342,5 +354,12 @@ export default async function make(row) {
   fit(row, start);
   const points = allParts().slice(start).reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 2500) throw Error(`nat041 point budget: ${row.short} has ${points}`);
-  return { materials, textures: await textures(), bake: { strength: 0.16, far: Math.min(0.10, row.h * 0.15), rays: 24 } };
+  // Omit unused atlas maps and material definitions from each exported plant.
+  const used = [...new Set(allParts().slice(start).map(p => p.material))].sort((a, b) => a - b);
+  const compact = used.map(i => ({ ...materials[i] }));
+  const usedMaps = [...new Set(compact.filter(m => m.texture !== undefined).map(m => m.texture))].sort((a, b) => a - b);
+  for (const p of allParts().slice(start)) p.material = used.indexOf(p.material);
+  for (const m of compact) if (m.texture !== undefined) m.texture = usedMaps.indexOf(m.texture);
+  const sharedMaps = await textures();
+  return { materials: compact, textures: usedMaps.map(i => sharedMaps[i]), bake: { strength: spec.habit === 'ranunculus' ? 0.10 : 0.16, far: Math.min(0.10, row.h * 0.15), rays: 24 } };
 }

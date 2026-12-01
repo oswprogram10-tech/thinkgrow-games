@@ -44,7 +44,9 @@ export function ribbon(material, path, side, normal, width, options = {}) {
   const { steps = 4, profile = 0.65, cup = 0.006, thickness = 0.002, wave = 0, atlas } = options;
   const P = [], U = [], I = [], count = (steps + 1) * 3;
   for (const shell of [1, -1]) for (let j = 0; j <= steps; j++) {
-    const t = j / steps, shape = 0.018 + Math.pow(Math.sin(Math.PI * t), profile);
+    // Place extra outline samples near the petal's nose, avoiding a long triangular tip.
+    const fraction = j / steps, t = profile < 0.7 ? Math.sin(fraction * Math.PI / 2) : fraction;
+    const shape = 0.018 + Math.pow(Math.sin(Math.PI * t), profile);
     for (let c = 0; c < 3; c++) {
       const s = c - 1;
       const bend = cup * (1 - s * s) * Math.sin(Math.PI * t) + wave * s * Math.sin(t * TAU * 2.5) * Math.sin(Math.PI * t);
@@ -113,6 +115,24 @@ export function petal(material, center, normal, angle, length, width, options = 
 export function leaf(base, angle, reach, rise, width, material = 0, options = {}) {
   const direction = [Math.cos(angle), 0, Math.sin(angle)], side = cross([0, 1, 0], direction);
   return ribbon(material, t => add(base, add(mul(direction, reach * (t - 0.08 * t * t)), [0, rise * t + 0.10 * Math.sin(Math.PI * t), 0])), side, [0, 1, 0], width, { steps: 5, profile: 0.8, cup: width * 0.12, ...options });
+}
+export function heart(material, center, angle, length, width) {
+  const direction = [Math.cos(angle), 0, Math.sin(angle)], side = [-direction[2], 0, direction[0]];
+  const P = [], U = [], I = [], segments = 16, count = segments + 1;
+  for (const shell of [1, -1]) {
+    P.push(...add(center, [0, shell * 0.002 + 0.018, 0])); U.push(0.5, 0.45);
+    for (let j = 0; j < segments; j++) {
+      const a = j / segments * TAU, x = Math.sin(a) ** 3;
+      const z = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17;
+      P.push(...add(center, add(mul(side, x * width / 2), add(mul(direction, z * length), [0, shell * 0.002 - z * 0.018, 0]))));
+      U.push(0.5 + x * 0.46, 0.4 + z * 0.55);
+    }
+  }
+  for (let j = 0; j < segments; j++) {
+    const a = j + 1, b = (j + 1) % segments + 1;
+    I.push(0, a, b, count, b + count, a + count, a, a + count, b, b, a + count, b + count);
+  }
+  return mesh(material, P, I, U);
 }
 export function fit(row, start) {
   const parts = allParts().slice(start);
