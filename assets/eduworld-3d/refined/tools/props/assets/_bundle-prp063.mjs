@@ -1,6 +1,6 @@
 // School art-supply and instrument storage. The six catalog variants retain their original open/closed layouts.
 import { box, roundedBox, cylinder, decal } from '../../kit.mjs';
-import { PALETTE as P, WOODS, woodTexture, paintTexture, metalTexture, drawing } from '../../style.mjs';
+import { PALETTE as P, woodTexture, paintTexture, metalTexture, drawing } from '../../style.mjs';
 
 const M = { wood: 0, mint: 1, sky: 2, blush: 3, butter: 4, peach: 5, dark: 6, metal: 7, print: 8, rubber: 9 };
 const rgba = c => [...c.map(v => v / 255), 1];
@@ -309,7 +309,7 @@ export default async function make(row) {
       { name: 'Soft rubber bumpers', color: [0.30, 0.34, 0.34, 1] },
     ],
     textures: [
-      await woodTexture('birch', { size: 128, seed: 632, marks: true }),
+      await woodTexture('oak', { size: 128, seed: 632, marks: true }),
       basePaint,
       await metalTexture(P.steel, { size: 128, seed: 633 }),
       await printSheet(),

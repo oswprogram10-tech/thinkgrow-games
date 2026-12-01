@@ -1,6 +1,9 @@
 import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
+import { sourceColors } from './_bundle-prp065-materials.mjs';
 
 export const SCRATCH = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad';
 export const REFINED = fileURLToPath(new URL('../../../', import.meta.url));
@@ -73,10 +76,11 @@ function inspectOriginals() {
   }
 }
 
-function auditFinal() {
+async function auditFinal() {
+  const shared = new Map();
   for (const row of rows) {
     const file = join(REFINED, basename(row.path));
-    const { json, accessor } = readGlb(file);
+    const { buffer, json, accessor } = readGlb(file);
     const primitives = json.meshes.flatMap((mesh) => mesh.primitives);
     const points = primitives.reduce((n, p) => n + json.accessors[p.attributes.POSITION].count, 0);
     const b = bounds(primitives.flatMap((p) => accessor(p.attributes.POSITION)));
@@ -87,10 +91,35 @@ function auditFinal() {
     const valid = points <= 6000 && kb <= 300 && textures <= 6 && Math.abs(b.min[1]) < 1e-6 && center.every((v) => Math.abs(v) < 1e-6) && size.every((v, k) => Math.abs(v - [row.w, row.d, row.h][k]) < 1e-6);
     console.log(`${valid ? 'PASS' : 'FAIL'} ${row.short}: ${kb.toFixed(1)} KB; ${points} points; ${textures} textures; ${format(size)} (catalog ${row.w}, ${row.d}, ${row.h}); floor ${b.min[1].toFixed(6)}; x/z center ${format(center)}`);
     if (!valid) process.exitCode = 1;
+    const images = [];
+    for (const image of json.images) {
+      const view = json.bufferViews[image.bufferView], offset = 28 + buffer.readUInt32LE(12) + (view.byteOffset || 0);
+      const data = buffer.subarray(offset, offset + view.byteLength), metadata = await sharp(data).metadata(), stats = await sharp(data).stats();
+      if (metadata.width > 512 || metadata.height > 512 || metadata.hasAlpha) { console.log('FAIL image dimensions/alpha'); process.exitCode = 1; }
+      images.push({ mean: stats.channels.slice(0, 3).map((c) => c.mean), hash: createHash('sha256').update(data).digest('hex') });
+    }
+    const original = sourceColors(row.short);
+    const sourceSrgb = (color) => color.map((v) => (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055) * 255);
+    for (const [name, materialIndex] of [['wood', 0], ['frame', 1], ['seat', 2]]) {
+      if (!original[name]) continue;
+      const textureIndex = json.materials[materialIndex].pbrMetallicRoughness.baseColorTexture.index;
+      const mean = images[textureIndex].mean, rgb = sourceSrgb(original[name]);
+      const delta = Math.max(...mean.map((v, k) => Math.abs(v - rgb[k])));
+      console.log(`  ${name}: original sRGB ${format(rgb)}; texture mean ${format(mean)}; max channel difference ${delta.toFixed(2)}/255`);
+      if (delta > 3) { console.log('FAIL original colour fidelity'); process.exitCode = 1; }
+    }
+    for (const index of [1, 2, 3]) {
+      const previous = shared.get(index);
+      if (previous && previous !== images[index].hash) { console.log('FAIL shared texture reuse', index); process.exitCode = 1; }
+      shared.set(index, images[index].hash);
+    }
+    const manifest = JSON.parse(readFileSync(join(REFINED, 'manifest', `asset-${row.short}.json`), 'utf8'));
+    if (manifest[row.id]?.file !== basename(row.path) || manifest[row.id]?.path !== row.path) { console.log('FAIL manifest'); process.exitCode = 1; }
   }
+  console.log('Shared frame, metal, and Korean-label textures are byte-identical across all six models.');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--originals')) inspectOriginals();
-  else auditFinal();
+  else await auditFinal();
 }

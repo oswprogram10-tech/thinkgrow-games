@@ -8,8 +8,8 @@ const HANDLE_COLOUR = [0.361, 0.462, 0.485];
 const sourceRgb = (colour) => colour.map((v) => Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255));
 
 async function commonTextures(faceColour) {
-  const wood = await woodTexture({ base: sourceRgb(WOOD_LIGHT), grain: 0.035 }, { seed: 84, size: 128, marks: false });
-  const darkWood = await woodTexture({ base: sourceRgb(WOOD_DARK), grain: 0.04 }, { seed: 89, size: 128, marks: false });
+  const wood = await woodTexture({ base: sourceRgb(WOOD_LIGHT), grain: 0.012 }, { seed: 84, size: 128, marks: false });
+  const darkWood = await woodTexture({ base: sourceRgb(WOOD_DARK), grain: 0.02 }, { seed: 89, size: 128, marks: false });
   const paint = faceColour ? await paintTexture(sourceRgb(faceColour), { seed: 94, size: 128, chips: 1.1 }) : null;
   const metal = await metalTexture(sourceRgb(HANDLE_COLOUR), { seed: 97, size: 128 });
   const label = await labelTexture([{ text: '미술·음악 자료', size: 39 }, { text: '분류 보관', size: 32, color: '#746653' }], {
@@ -92,6 +92,10 @@ export async function makeMusicCabinet(row) {
   for (let r = 1; r < rows; r++) {
     const y = marginY + r * drawerH + (r - 0.5) * gapY;
     box(wood, 0, y, cavityZ, W - 2 * t, 0.018, cavityDepth, { uv: 0.8 });
+    box(wood, 0, y, -D / 2 - 0.001, W - 2 * t, 0.014, 0.002, { uv: 0.8 });
+    for (const sx of [-1, 1]) {
+      box(wood, sx * (W / 2 + 0.001), y, bodyZ, 0.002, 0.014, bodyDepth - 0.04, { uv: 0.8 });
+    }
   }
 
   const gapX = Math.max(0.014, W * 0.015);
@@ -162,6 +166,13 @@ export async function makeDryingRack(row) {
   for (let i = 0; i < shelves; i++) {
     const y = i * pitch;
     roundedBox(wood, 0, y + thickness / 2, 0, W, thickness, D, 0.004, { seg: 1, res: 1, uv: 0.8 });
+    if (i > 0 && i < shelves) {
+      const lineY = y + thickness / 2;
+      box(wood, 0, lineY, -D / 2 - 0.001, W - 2 * sideT, 0.014, 0.002, { uv: 0.8 });
+      for (const sx of [-1, 1]) {
+        box(wood, sx * (W / 2 + 0.001), lineY, 0, 0.002, 0.014, D - 0.04, { uv: 0.8 });
+      }
+    }
 
     if (i > 0) {
       for (const sx of [-1, 1]) {
