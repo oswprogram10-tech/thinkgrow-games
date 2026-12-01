@@ -102,7 +102,7 @@ export function steering(material, centre, outer = .104, inner = .082) {
     P.push([centre[0] + Math.cos(a) * r, centre[1] + Math.sin(a) * r, centre[2] + Math.sin(b) * tube]);
     N.push([Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b)]); U.push([i / seg, j / 5]);
   }
-  for (let i = 0; i < seg; i++) for (let j = 0; j < 5; j++) { const a = i * 6 + j; I.push(a, a + 1, a + 7, a, a + 7, a + 6); }
+  for (let i = 0; i < seg; i++) for (let j = 0; j < 5; j++) { const a = i * 6 + j; I.push(a, a + 7, a + 1, a, a + 6, a + 7); }
   return mesh(material, P, N, U, I);
 }
 

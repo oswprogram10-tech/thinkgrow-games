@@ -15,7 +15,7 @@ async function atlas(c) {
   const steel = css(c.steel), rubber = css(c.rubber), ivory = css(c.ivory), ink = css(c.seat), glass = css(c.glass);
   const lamp = css(c.head), tail = css(c.tail), pale = css(PALETTE.ivory.map(v => v / 255));
   const cell = (i, body) => `<g transform="translate(${i % 4 * 128},${Math.floor(i / 4) * 128})">${body}</g>`;
-  const spokes = Array.from({ length: 5 }, (_, i) => `<g transform="rotate(${i * 72} 64 64)"><path d="M60 55 L58 21 Q64 17 70 21 L68 55Z" fill="${steel}"/><path d="M63 49 L62 26" stroke="${pale}" stroke-width="2"/><circle cx="64" cy="43" r="3.2" fill="${ink}"/><circle cx="63" cy="42" r="1.2" fill="${pale}"/></g>`).join('');
+  const spokes = Array.from({ length: c.spokes }, (_, i) => `<g transform="rotate(${i * 360 / c.spokes} 64 64)"><path d="M60 55 L58 21 Q64 17 70 21 L68 55Z" fill="${steel}"/><path d="M63 49 L62 26" stroke="${pale}" stroke-width="2"/><circle cx="64" cy="43" r="3.2" fill="${ink}"/><circle cx="63" cy="42" r="1.2" fill="${pale}"/></g>`).join('');
   const lens = (col, rear) => `<rect width="128" height="128" rx="12" fill="${steel}"/><rect x="7" y="8" width="114" height="110" rx="11" fill="${col}"/><path d="M13 24H114M13 38H114M13 52H114M13 66H114M13 80H114M13 94H114M13 108H114" stroke="${pale}" opacity=".24" stroke-width="2"/>${rear ? `<rect x="83" y="12" width="30" height="40" rx="4" fill="${ivory}" opacity=".75"/>` : `<ellipse cx="60" cy="61" rx="32" ry="42" fill="none" stroke="${pale}" opacity=".5" stroke-width="3"/>`}`;
   const text = (x, y, s, value, colour = ink) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${s}" fill="${colour}">${value}</text>`;
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${ivory}"/>` +
@@ -29,7 +29,8 @@ async function atlas(c) {
     cell(8, `<rect width="128" height="128" fill="${ink}"/><path d="M12 19V113M29 19V113M46 19V113M63 19V113M80 19V113M97 19V113M114 19V113" stroke="${steel}" opacity=".24" stroke-width="2"/><path d="M7 11H121V117H7Z" fill="none" stroke="${steel}" opacity=".4" stroke-width="3"/>`) +
     cell(9, `<rect width="128" height="128" fill="${ink}"/><path d="M7 20H121M7 39H121M7 58H121M7 77H121M7 96H121M7 115H121" stroke="${steel}" stroke-width="8"/>`) +
     cell(10, `<rect width="128" height="128" fill="${steel}"/>${text(64, 76, 28, '새봄', ivory)}`) +
-    cell(11, `<rect width="128" height="128" fill="${rubber}"/><path d="M0 16L27 4M0 48L51 24M0 80L75 44M0 112L99 64M29 128L128 80M77 128L128 104" stroke="${steel}" opacity=".17" stroke-width="3"/>`) + '</svg>', 512, 512);
+    cell(11, `<rect width="128" height="128" fill="${rubber}"/><path d="M0 16L27 4M0 48L51 24M0 80L75 44M0 112L99 64M29 128L128 80M77 128L128 104" stroke="${steel}" opacity=".17" stroke-width="3"/>`) +
+    cell(12, `<rect width="128" height="128" fill="${steel}"/><circle cx="64" cy="64" r="60" fill="${ivory}"/><circle cx="64" cy="64" r="42" fill="${steel}"/><circle cx="64" cy="58" r="10" fill="${ink}"/><path d="M61 61L58 79H70L67 61" fill="${ink}"/>`) + '</svg>', 512, 512);
 }
 
 export default async function make(row) {
@@ -46,6 +47,8 @@ export default async function make(row) {
     glass: by(2, p => p.min[1] > .75).colour,
     head: by(2, p => p.min[2] < -1 && p.min[1] > .5).colour,
     tail: by(2, p => p.min[2] > 1 && p.min[1] > .5).colour,
+    // The original variant assemblies have three, four and five spokes respectively.
+    spokes: variant + 2,
   };
   const materials = [], material = (name, colour, texture = 0) => {
     materials.push({ name, color: [...colour.map((v, i) => texture === 0 || texture === 1 ? v / whiteLinear[i] : v), 1], texture });
@@ -91,7 +94,7 @@ export default async function make(row) {
     rb(STEEL, 0, .484, sign * (end + .0748), .30, .078, .006, .004);
     label(4, 0, .484, sign * (end + .078), .295, .116, sign < 0 ? '-z' : '+z');
     if (sign < 0) label(9, 0, .584, -(end + .073), .26, .058, '-z');
-    else label(10, 0, .65, end + .073, .108, .035, '+z');
+    else label(10, 0, .628, end + .073, .108, .026, '+z');
     for (const side of [-1, 1]) rb(RUBBER, side * half * .69, .425, sign * (end + .062), .052, .049, .014, .005);
     // A restrained pair of short polished scuffs on the bumper, rather than dirt or damage.
     rb(IVORY, half * .7, .424, sign * (end + .064), .06, .003, .002, .0008);
@@ -106,12 +109,13 @@ export default async function make(row) {
     if (convertible) {
       rb(STEEL, side * (half + .012), .642, .39, .013, .031, .14, .007);
       rb(HANDLE, side * (half + .021), .65, .39, .023, .022, .115, .008);
+      disc(ATLAS, side * (half + .035), .651, .472, .010, side, 12, 10);
     }
     // Upper half of the tire arch, a narrow same-colour pressed-metal lip.
     for (const sz of [-1, 1]) {
       const wz = source.nodes.find(n => n.name === (sz > 0 ? 'wheel-0' : 'wheel-2')).translation[2];
       for (let i = 0; i < 10; i++) {
-        const a = Math.PI * .08 + i / 10 * Math.PI * .84, b = Math.PI * .08 + (i + 1) / 10 * Math.PI * .84;
+        const a = Math.PI * .13 + i / 10 * Math.PI * .74, b = Math.PI * .13 + (i + 1) / 10 * Math.PI * .74;
         beam(BODY, [side * (half + .006), floorY + Math.sin(a) * .275, wz + Math.cos(a) * .275],
           [side * (half + .006), floorY + Math.sin(b) * .275, wz + Math.cos(b) * .275], .014, .014);
       }
@@ -120,6 +124,7 @@ export default async function make(row) {
     cylinder(SEAM, x, .645, fuelZ, .046, .004, { axis: 'x', seg: 12, res: 10 });
     cylinder(BODY, x + side * .003, .645, fuelZ, .041, .004, { axis: 'x', seg: 12, res: 10 });
     rb(STEEL, side * (half + .008), .483, -.53, .008, .027, .061, .004);
+    label(2, side * (half + .013), .483, -.53, .052, .018, side > 0 ? '+x' : '-x');
   }
   // Hood and boot seams stay on the painted panels.
   for (const x of [-half * .77, half * .77]) {
@@ -170,22 +175,29 @@ export default async function make(row) {
     for (const x of [-.23, .17]) beam(RUBBER, [x - .06, .78, -.341], [x + .13, .817, -.326], .008);
   } else {
     const cabin = by(0, p => same(p.colour, c.body) && p.max[1] > 1.1); roundedProfile(BODY, cabin, .016);
-    for (const p of parts.filter(p => p.material === 0 && same(p.colour, c.body) && p.size[0] < .12)) localBox(BODY, p, .018);
+    for (const p of parts.filter(p => p.material === 0 && same(p.colour, c.body) && p.size[0] < .12)) {
+      localBox(BODY, p, .018);
+      label(1, p.centre[0], p.centre[1], p.max[2] + .0005, p.size[0] * .72, p.size[1] * .58, '+z');
+    }
     for (const p of parts.filter(p => p.material === 1 && p.size[0] < .12 && p.min[1] > .75)) localBox(RUBBER, p, .006);
     for (const p of parts.filter(p => p.material === 2 && same(p.colour, c.glass))) pane(ATLAS, STEEL, p, 1);
     // Match all four original ivory door handles, moving their grip just clear of the body skin.
     for (const p of parts.filter(p => p.material === 2 && c.handle && same(p.colour, c.handle))) {
       rb(HANDLE, Math.sign(p.centre[0]) * (half + .018), p.centre[1], p.centre[2], .027, .025, p.size[2], .009);
+      disc(ATLAS, Math.sign(p.centre[0]) * (half + .033), p.centre[1], p.centre[2] + .087, .009, Math.sign(p.centre[0]), 12, 10);
     }
     for (const p of parts.filter(p => p.material === 0 && same(p.colour, c.ivory))) localBox(IVORY, p, .004);
     const wind = parts.find(p => p.material === 2 && same(p.colour, c.glass) && p.max[2] < 0);
     const back = parts.find(p => p.material === 2 && same(p.colour, c.glass) && p.min[2] > .5 && p.size[0] > .5);
-    for (const x of [-.22, .18]) beam(RUBBER, [x - .04, wind.min[1] + .027, wind.min[2] - .003],
-      [x + .13, wind.min[1] + .075, wind.min[2] + .024], .009);
-    beam(RUBBER, [-.12, back.min[1] + .036, back.max[2] + .004], [.17, back.min[1] + .083, back.max[2] - .018], .011);
+    const windZ = dy => wind.min[2] + dy / wind.size[1] * wind.size[2] - .004;
+    const backZ = dy => back.max[2] - dy / back.size[1] * back.size[2] + .004;
+    for (const x of [-.22, .18]) beam(RUBBER, [x - .04, wind.min[1] + .027, windZ(.027)],
+      [x + .13, wind.min[1] + .075, windZ(.075)], .009);
+    beam(RUBBER, [-.12, back.min[1] + .036, backZ(.036)], [.17, back.min[1] + .083, backZ(.083)], .011);
     beam(SEAM, [-half * .87, .699, cabin.max[2] + .009], [half * .87, .699, cabin.max[2] + .009], .004);
     for (const side of [-1, 1]) beam(SEAM, [side * half * .87, .696, cabin.max[2] + .009], [side * half * .87, .46, end + .022], .004);
-    label(5, -.28, .685, end * .78, .18, .10, 'up');
+    rb(HANDLE, 0, .724, cabin.max[2] - .01, .145, .019, .025, .007);
+    label(5, -.26, .735, end * .76, .15, .07, 'up');
   }
 
   compactGeometry(ATLAS);

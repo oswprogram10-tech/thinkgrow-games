@@ -156,7 +156,8 @@ function truck(M, s, tier) {
   // A small pump-service face: gauges above capped hose connections. Its
   // background remains the original body colour, like the closed shutters.
   for (const z of [bodyFront + width * 0.30, bodyFront + width * 0.67]) {
-    stamp(M.ink, 'dial', 0.646, 0.973, z, 0.11, 0.083, '+x');
+    cy(M.steel, 0.640, 0.973, z, 0.052, 0.038, 'x', 10);
+    stamp(M.ink, 'dial', 0.660, 0.973, z, 0.095, 0.0713, '+x');
     cy(M.steel, 0.650, 0.82, z, 0.039, 0.045, 'x', 8);
     cy(M.rubber, 0.676, 0.82, z, 0.025, 0.012, 'x', 8);
   }
