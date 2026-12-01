@@ -87,7 +87,7 @@ async function teachingboard003({ w: W, d: D, h: H }) {
   decal(YELLOW, 0.02, 1.11, 0.081, 0.24, 0.25, '+z');
   decal(BLUE, 0.35, 0.78, 0.081, 0.26, 0.20, '+z');
   for (const [x, y] of [[-0.40, 1.17], [0.02, 1.21], [0.35, 0.86]]) nail(PIN, x, y, 0.089, 0.012);
-  decal(LABEL, -0.09, 0.64, 0.081, 0.28, 0.055, '+z');
+  decal(LABEL, -0.08, 0.64, 0.081, 0.40, 0.08, '+z');
   return {
     materials: [
       { name: 'Oak noticeboard frame', texture: 0 }, { name: 'Mint foot plates', texture: 1 },
@@ -96,7 +96,7 @@ async function teachingboard003({ w: W, d: D, h: H }) {
       { name: 'Blue notice', color: [0.67, 0.82, 0.86, 1] }, { name: 'Brass pins', texture: 4 },
       { name: 'Korean notice title', texture: 5 },
     ],
-    textures: [await woodTexture({ base: [199, 151, 99], grain: 0.045 }, { seed: 130, size: 256 }), await paintTexture([84, 159, 207], { seed: 131, size: 128, chips: 0.987 }), await paintTexture(shade(PALETTE.navy, 0.82), { seed: 132, size: 128, chips: 0.99 }), await paintTexture(PALETTE.clay, { seed: 133, size: 256, chips: 0.99 }), await metalTexture(PALETTE.brass, { seed: 134, size: 96 }), await labelTexture([{ text: '알림', size: 46 }], { border: '#e3c28e', out: [128, 64] })],
+    textures: [await woodTexture({ base: [199, 151, 99], grain: 0.045 }, { seed: 130, size: 256 }), await paintTexture([84, 159, 207], { seed: 131, size: 128, chips: 0.987 }), await paintTexture(shade(PALETTE.navy, 0.82), { seed: 132, size: 128, chips: 0.99 }), await paintTexture(PALETTE.clay, { seed: 133, size: 256, chips: 0.99 }), await metalTexture(PALETTE.brass, { seed: 134, size: 96 }), await labelTexture([{ text: '알림', size: 40 }], { width: 360, height: 90, border: '#e3c28e', out: [256, 64] })],
   };
 }
 

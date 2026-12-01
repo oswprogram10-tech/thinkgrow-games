@@ -39,6 +39,14 @@ export function check() {
     const textures = json.textures?.length || 0;
     if (points > 6000 || out.bytes.length > 300000 || textures > 6) throw Error(`${row.short} budget failure: ${points} points, ${out.bytes.length} bytes, ${textures} textures`);
     if (size.some((n, k) => Math.abs(n - goal[k]) > 0.000001) || Math.abs(min[1]) > 0.000001 || Math.abs(min[0] + max[0]) > 0.000001 || Math.abs(min[2] + max[2]) > 0.000001) throw Error(`${row.short} bounds failure`);
+    for (const mesh of json.meshes) for (const p of mesh.primitives) {
+      const pos = out.accessor(p.attributes.POSITION), normals = out.accessor(p.attributes.NORMAL), uv = out.accessor(p.attributes.TEXCOORD_0), vertexColors = out.accessor(p.attributes.COLOR_0);
+      if (pos.length !== normals.length || pos.length !== uv.length || pos.length !== vertexColors.length || [...pos, ...normals, ...uv, ...vertexColors].some((v) => v.some((n) => !Number.isFinite(n)))) throw Error(`${row.short} invalid vertex attributes`);
+      if (out.accessor(p.indices).some(([n]) => n < 0 || n >= pos.length)) throw Error(`${row.short} invalid triangle indices`);
+    }
+    const manifest = JSON.parse(readFileSync(`${ROOT}/manifest/asset-${row.short}.json`, 'utf8'))[row.id];
+    if (manifest?.file !== basename(row.path) || manifest?.path !== row.path || !manifest?.refines) throw Error(`${row.short} manifest mismatch`);
+    if (json.materials.some((m) => m.alphaMode && m.alphaMode !== 'OPAQUE')) throw Error(`${row.short} transparency unsupported`);
     const colors = original.json.meshes.flatMap((m) => m.primitives.flatMap((p) => original.accessor(p.attributes.COLOR_0).map((c) => c.slice(0, 3).map((v, k) => v * (original.json.materials[p.material].pbrMetallicRoughness.baseColorFactor[k] ?? 1)))));
     for (const [part, rgb] of Object.entries(SOURCE[row.short])) {
       const material = json.materials.find((m) => m.name === part), actual = material?.pbrMetallicRoughness.baseColorFactor;

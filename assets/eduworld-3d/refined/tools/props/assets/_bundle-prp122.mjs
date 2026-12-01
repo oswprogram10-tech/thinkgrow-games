@@ -36,6 +36,7 @@ function lunch(row, m) {
     oval(m.rice, x, 0.098, z, 0.0105, 0.0027, 0.0042, { seg: 6, rings: 2, rotY: jitter(i + j * 7, 2) * 110 - 55 });
   }
   rb(m.shell, 0.066, 0.066, 0, 0.009, 0.058, 0.282, 0.004);
+  for (const z of [-0.035, 0.059]) rb(m.shell, 0.15, 0.056, z, 0.130, 0.018, 0.005, 0.002);
   // Tomato: rounded lobes, stem socket and little five-point calyx.
   oval(m.red, 0.15, 0.079, -0.09, 0.0475, 0.0445, 0.0362, { seg: 16, rings: 8, lobes: 0.035 });
   for (let i = 0; i < 5; i++) {
@@ -55,6 +56,7 @@ function lunch(row, m) {
     const a = i / 6 * Math.PI * 2;
     oval(m.orange, 0.15 + Math.cos(a) * 0.025, 0.118, 0.10 + Math.sin(a) * 0.016, 0.010, 0.004, 0.005, { seg: 6, rings: 2, rotY: -a * 180 / Math.PI });
   }
+  band(m.orange, 0.15, 0.121, 0.10, 0.014, 0.010, 0.0012, 16);
   for (let i = 0; i < 8; i++) oval(m.garnish, -0.072 + (jitter(i, 4) - 0.5) * 0.12, 0.102, (jitter(i, 5) - 0.5) * 0.13, 0.003, 0.0008, 0.0013, { seg: 4, rings: 2, rotY: i * 29 });
   stamp(m.labels, 0, -0.084, 0.071, D / 2 + 0.0001, 0.137, 0.024);
 }

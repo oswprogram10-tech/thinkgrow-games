@@ -18,7 +18,7 @@ async function image(kind) {
     if (kind === 'matte') return paintTexture([255, 255, 255], { size: 128, chips: 1, seed: 122 });
     if (kind === 'organic') return concreteTexture([255, 255, 255], { size: 128, seed: 222 });
     if (kind === 'baked') return texture(256, (u, v) => {
-      const toasted = 0.045 * Math.exp(-((v - 0.66) / 0.17) ** 2);
+      const toasted = 0.045 * Math.exp(-(((v - 0.66) / 0.17) ** 2));
       const mottle = (fbm(u, v, 7, 1221) - 0.5) * 0.09;
       const pores = noise(u, v, 96, 1222) > 0.83 ? 0.08 : 0;
       const c = 255 * (1 - toasted + mottle - pores);

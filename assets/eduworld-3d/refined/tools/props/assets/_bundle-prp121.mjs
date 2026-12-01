@@ -31,7 +31,7 @@ function kettle(row, M) {
     [.140, .140, .169], [.137, .137, .188], [.127, .127, .200], [.095, .095, .200], [0, 0, .200],
   ], 28);
   torus(M.ivory, cx, .012, 0, .131, .131, .003, 24);
-  torus(M.ivory, cx, .184, 0, .131, .131, .0018, 24, 5);
+  torus(M.ivory, cx, .184, 0, .137, .137, .0018, 24, 5);
   // The original turquoise is confined to the lid, including its rolled edge and steam holes.
   lathe(M.lid, cx, 0, [
     [0, 0, .200], [.135, .135, .200], [.143, .143, .203], [.145, .145, .208],
@@ -40,6 +40,7 @@ function kettle(row, M) {
   torus(M.lid, cx, .213, 0, .1415, .1415, .002, 24);
   cyl(M.wood, cx, .2425, 0, .023, .045, 'y', { seg: 16, bevel: .005 });
   roundLoopXY(M.wood, -.2015, .0975, 0, .121, .139, .018, .0107, .017);
+  for (const y of [.055, .140]) rb(M.wood, -.202, y, 0, .036, .018, .020, .005, { uv: .25 });
   for (const y of [.041, .154]) cyl(M.wood, -.137, y, 0, .017, .024, 'z', { seg: 12, bevel: .003 });
   spout(M.ivory, M.inside, [.080, .103, 0], [.247, .201, 0], .045, .040);
   for (const z of [-.030, -.017, -.004]) cyl(M.vent, cx + .070, .2201, z, .0023, .0008, 'y', { seg: 8 });
@@ -59,6 +60,11 @@ function cup(row, M) {
     [0, 0, .014], [.078, .078, .014], [.100, .100, .020], [.109, .109, .034], [.110, .110, .047],
     [.110, .110, .194], [.109, .109, .203], [.105, .105, .210], [.098, .098, .210], [.094, .094, .204], [.094, .094, .195],
   ], 28);
+  // Four fine molded ribs follow the cup's cylindrical wall; they use the same blue glaze.
+  for (const x of [-.073, -.040, .040, .073]) {
+    const z = Math.sqrt(.110 * .110 - (x - cx) * (x - cx)) + .0006;
+    cyl(M.blue, x, .112, z, .0017, .103, 'y', { seg: 6, bevel: .0005 });
+  }
   lathe(M.inside, cx, 0, [[.094, .094, .195], [.094, .094, .052], [.086, .086, .041], [0, 0, .041]], 28);
   // The open handle remains a tall, squared loop on +x.
   roundLoopXY(M.blue, .1404, .107, 0, .0673, .137, .020, .012, .018);
@@ -87,7 +93,7 @@ function keyboard(row, M) {
 function drum(row, M) {
   const cz = .00083236;
   const shell = cyl(M.wood, 0, .150, cz, .220, .300, 'y', { seg: 28, bevel: .008 });
-  shell.uvs = shell.uvs.map((v, i, uv) => i % 2 ? uv[i - 1] * 2 : uv[i + 1] / .45);
+  shell.uvs = shell.uvs.map((v, i) => i % 2 ? v : v * 2);
   // Ivory remains on both original hoops and the head, with a lightly rolled, stitched-looking lip.
   lathe(M.skins, 0, cz, [
     [0, 0, .015], [.222, .222, .015], [.232, .232, .018], [.235, .235, .024],
