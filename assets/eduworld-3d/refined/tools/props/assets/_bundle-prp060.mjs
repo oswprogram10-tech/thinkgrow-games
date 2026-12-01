@@ -1,13 +1,16 @@
 // Bathroom wall cabinets and umbrella stands, retaining each original's proportions and +z front.
-import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, roundedBox, box as flatBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, woodTexture, paintTexture, metalTexture, drawing } from '../../style.mjs';
 
 const M = { face: 0, case: 1, wood: 2, metal: 3, rubber: 4, print: 5, dark: 6, accent: 7 };
 const rgba = c => [...c.map(v => v / 255), 1];
-const box = (m, x, y, z, w, h, d, r = .006, res = .18) =>
-  roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res, uv: .65 });
+const box = (m, x, y, z, w, h, d, r = .006, res = .55) => {
+  if (Math.min(w, h, d) < .035 || Math.max(w, h, d) < .075)
+    return flatBox(m, x, y, z, w, h, d, { uv: .65 });
+  return roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: Math.max(res, .5), uv: .65 });
+};
 const cyl = (m, x, y, z, radius, length, axis = 'y', seg = 10) =>
-  cylinder(m, x, y, z, radius, length, { axis, seg, res: .08, uv: .45 });
+  cylinder(m, x, y, z, radius, length, { axis, seg, res: .28, uv: .45 });
 
 const LABELS = [
   ['욕실 수납', '수건 · 세면도구'], ['깨끗이', '정리해요'], ['세면용품', '차곡차곡'], ['수건', '여기에'],
@@ -173,7 +176,6 @@ function umbrellaStand(row) {
   for (let i = 0; i < slots; i++) {
     const x = -innerW / 2 + innerW * (i + .5) / slots;
     const z = D * .11 + (i % 2 ? -D * .07 : D * .06);
-    const color = umbrellaColors[(i + variant - 1) % umbrellaColors.length];
     const colorMat = 8 + ((i + variant - 1) % umbrellaColors.length);
     cyl(colorMat, x, .315, z, .009, .46, 'y', 8);
     for (const y of [.17, .28, .39, .49]) cyl(M.accent, x, y, z, .010, .012, 'y', 8);

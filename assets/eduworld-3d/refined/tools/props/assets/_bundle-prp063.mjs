@@ -113,8 +113,8 @@ function addArtCell(row, x, floorY, z, cw, ch, idx) {
     cyl(M.dark, x, baseY + .168, z + .015, .062, .016, 'y', 10);
     for (let j = -1; j <= 1; j++) {
       const px = x + j * .031;
-      bx([M.peach, M.butter, M.sky][j + 1], px, baseY + .245 + (j === 0 ? .016 : 0), z + .015, .014, .16 + (j === 0 ? .032 : 0), .014);
-      bx(M.dark, px, baseY + .326 + (j === 0 ? .016 : 0), z + .015, .018, .035, .018);
+      bx([M.peach, M.butter, M.sky][j + 1], px, floorY + .245 + (j === 0 ? .012 : 0), z + .015, .014, .13 + (j === 0 ? .020 : 0), .014);
+      bx(M.dark, px, floorY + .319 + (j === 0 ? .012 : 0), z + .015, .018, .025, .018);
     }
   }
   if (idx % 3 === 0) print([1, 2, 3, 5, 6][idx % 5], x, floorY + .012, row.d / 2 - .042, Math.min(.12, cw * .45), .025);
