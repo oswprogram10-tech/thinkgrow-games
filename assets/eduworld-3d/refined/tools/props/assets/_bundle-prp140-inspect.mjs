@@ -1,5 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { basename } from 'node:path';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp140';
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -26,9 +28,10 @@ function values(g, ai) {
   return data;
 }
 
-export function audit(original = false, parts = false) {
+export async function audit(original = false, parts = false) {
   const rows = readFileSync(`${RUN}/list.tsv`, 'utf8').trim().split('\n').map(l => l.split('\t'));
   let failed = false;
+  const sharedTextures = new Map(), doorTextures = new Map();
   for (const [id, short, library, name, w, d, h] of rows) {
     const file = original ? `${ORIGINALS}/${short}.glb` : new URL(basename(library), REFINED);
     const g = readGlb(file), j = g.json;
@@ -39,15 +42,31 @@ export function audit(original = false, parts = false) {
     const max = [0, 1, 2].map(k => positions.reduce((v, p, i) => i % 3 === k ? Math.max(v, p) : v, -Infinity));
     const dimensions = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     const bytes = statSync(file).size, textures = j.textures?.length || 0;
+    const textureSizes = [], textureHashes = [];
+    for (const image of j.images || []) {
+      const view = j.bufferViews[image.bufferView], start = view.byteOffset || 0;
+      const imageBytes = g.bin.subarray(start, start + view.byteLength);
+      const { width, height } = await sharp(imageBytes).metadata();
+      textureSizes.push([width, height]);
+      textureHashes.push(createHash('sha256').update(imageBytes).digest('hex'));
+    }
     const errors = [];
     if (!original) {
       if (points > 6000) errors.push('POINTS');
       if (bytes > 300000) errors.push('BYTES');
       if (textures > 6) errors.push('TEXTURES');
+      if (textureSizes.some(([width, height]) => width > 512 || height > 512)) errors.push('TEXTURE_SIZE');
+      for (const index of [0, 1, 3, 4]) {
+        if (sharedTextures.has(index) && sharedTextures.get(index) !== textureHashes[index]) errors.push(`SHARED_TEXTURE_${index}`);
+        sharedTextures.set(index, textureHashes[index]);
+      }
+      const variant = short.match(/(\d{3})-v1$/)[1];
+      if (doorTextures.has(variant) && doorTextures.get(variant) !== textureHashes[2]) errors.push('DOOR_TEXTURE');
+      doorTextures.set(variant, textureHashes[2]);
       if (dimensions.some((v, i) => Math.abs(v - [+w, +d, +h][i]) > 0.000005)) errors.push('SIZE');
       if (Math.abs(min[1]) > 0.000005 || Math.abs(min[0] + max[0]) > 0.000005 || Math.abs(min[2] + max[2]) > 0.000005) errors.push('CENTER/FLOOR');
     }
-    console.log(JSON.stringify({ short, name, bytes, KB: +(bytes / 1024).toFixed(2), points, textures, min, max, dimensions, catalog: [+w, +d, +h], errors }));
+    console.log(JSON.stringify({ short, name, bytes, KB: +(bytes / 1024).toFixed(2), points, textures, textureSizes, min, max, dimensions, catalog: [+w, +d, +h], errors }));
     if (process.argv.includes('--materials')) {
       console.log(JSON.stringify({ materials: j.materials, nodes: j.nodes?.map(n => ({ name: n.name, translation: n.translation, rotation: n.rotation, scale: n.scale, mesh: n.mesh })) }));
     }
@@ -79,7 +98,8 @@ export function audit(original = false, parts = false) {
     }
     if (errors.length) failed = true;
   }
+  if (!original) console.log(JSON.stringify({ sharedTextureSlots: [...sharedTextures.keys()], sharedColourVariants: [...doorTextures.keys()], status: failed ? 'FAIL' : 'PASS' }));
   if (failed) process.exitCode = 1;
 }
 
-if (process.argv[1] === new URL(import.meta.url).pathname) audit(process.argv.includes('--original'), process.argv.includes('--parts'));
+if (process.argv[1] === new URL(import.meta.url).pathname) await audit(process.argv.includes('--original'), process.argv.includes('--parts'));

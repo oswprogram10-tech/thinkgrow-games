@@ -34,7 +34,7 @@ const CELLS = {
   vent: [264, 198, 120, 36], letter: [400, 196, 96, 56],
   archive: [8, 270, 240, 88], rear: [264, 270, 232, 88],
   caution: [8, 376, 240, 64], edge: [264, 376, 232, 48],
-  id: [8, 456, 144, 40],
+  id: [8, 456, 144, 40], hanger: [168, 456, 96, 40],
 };
 
 async function printTexture() {
@@ -54,6 +54,8 @@ async function printTexture() {
     <rect x="8" y="376" width="240" height="64" rx="6" fill="${C.cream}"/><text x="128" y="402" font-size="19" text-anchor="middle" fill="${C.charcoal}">이동 후 바퀴 고정</text><text x="128" y="425" font-size="14" text-anchor="middle" fill="${C.navy}">천천히 밀어 주세요</text>
     <rect x="264" y="376" width="232" height="48" rx="5" fill="${C.ivory}"/><text x="380" y="408" font-size="24" text-anchor="middle" fill="${C.navy}">우편 · 매일 확인</text>
     <rect x="8" y="456" width="144" height="40" rx="5" fill="${C.ivory}"/><text x="80" y="483" font-size="22" text-anchor="middle" fill="${C.navy}">A4 · 공용</text>
+    <rect x="168" y="456" width="96" height="40" rx="5" fill="${C.steel}"/><path d="M171 458h90" stroke="${C.ivory}" stroke-width="2"/><circle cx="183" cy="477" r="5" fill="${C.charcoal}"/><circle cx="249" cy="477" r="5" fill="${C.charcoal}"/><path d="M214 469h5v17h-5z" fill="${C.charcoal}"/>
+    ${[1, 2, 3].map((number, i) => `<rect x="${280 + i * 72}" y="456" width="64" height="40" rx="4" fill="${C.ivory}" stroke="${C.steel}" stroke-width="2"/><text x="${312 + i * 72}" y="485" font-size="26" font-weight="bold" text-anchor="middle" fill="${C.navy}">0${number}</text>`).join('')}
   </g></svg>`, 512, 512);
 }
 
@@ -94,12 +96,12 @@ function carcass(W, D, H, bottom, shelves, columns) {
   const mid = (front + back) / 2, height = H - bottom;
   for (const sign of [-1, 1]) roundedBox(WOOD, sign * (W / 2 - side / 2), bottom + height / 2, mid, side - 0.001, height, depth, 0.006, shell);
   roundedBox(WOOD, 0, bottom + height / 2, back + thickness / 2 + 0.003, W - 0.001, height, thickness, 0.005, shell);
-  for (let col = 1; col < columns; col++) roundedBox(WOOD, -W / 2 + W * col / columns, bottom + height / 2, mid, side, height, depth, 0.004, shell);
+  for (let col = 1; col < columns; col++) roundedBox(WOOD, -W / 2 + W * col / columns, bottom + height / 2, mid + thickness / 2, side, height, depth - thickness, 0.004, shell);
   for (let shelf = 0; shelf <= shelves; shelf++) {
     const cy = bottom + thickness / 2 + (height - thickness) * shelf / shelves;
     roundedBox(IVORY, 0, cy, mid, W, thickness, depth, 0.006, shell);
     // Discreet shelf assembly fasteners, flush on the timber sides.
-    for (const sign of [-1, 1]) screw(sign * (W / 2 - 0.0003), cy, front - depth * 0.16, 0.009, sign === 1 ? '+x' : '-x');
+    for (const sign of [-1, 1]) screw(sign * (W / 2 - 0.0003), cy + (shelf === shelves ? -0.035 : 0.035), front - depth * 0.16, 0.009, sign === 1 ? '+x' : '-x');
   }
   // Warm timber joinery and inset back-panel seams; no colour transfers to the sides.
   for (const sign of [-1, 1]) roundedBox(WOOD, sign * (W / 2 - 0.032), bottom + height / 2, back + 0.0015, 0.018, height - 0.08, 0.003, 0.001, small);
@@ -120,13 +122,20 @@ function mailbox(row, look) {
     plate(CELLS.slot, x, y + 0.139, face + 0.0012, dw * 0.64, 0.019);
     plate(CELLS.lock, x + dw * 0.30, y - 0.063, face + 0.001, 0.019, 0.019);
     plate(CELLS.vent, x, y - 0.134, face + 0.001, dw * 0.42, 0.023);
+    // Two lightly used slots; papers remain inside the original envelope of the model.
+    if ((r === 0 && c === 0) || (r === 1 && c === columns - 2)) {
+      const pw = Math.min(0.079, dw * 0.38), px = x + dw * 0.07, py = y + 0.151;
+      roundedBox(IVORY, px, py, face + 0.0018, pw, 0.023, 0.0016, 0.0006, small);
+      plate(CELLS.letter, px, py, face + 0.0027, pw - 0.001, 0.022);
+    }
     for (const dy of [-0.115, 0.115]) {
       cylinder(METAL, x - dw / 2 + 0.004, y + dy, face - 0.002, 0.005, 0.035, { axis: 'y', seg: 6, caps: false, res: 10, uv: 0.2 });
       screw(x - dw / 2 + 0.017, y + dy, face + 0.001, 0.007);
     }
   }
-  // A small post-room identity strip on the existing upper fascia.
-  plate(CELLS.edge, 0, H - 0.024, frame.front + 0.0004, 0.19, 0.031);
+  // Keep the original uninterrupted door grid; place the daily-check label on the side.
+  plate(CELLS.edge, W / 2 - 0.0003, H - 0.086, frame.mid, 0.17, 0.035, '+x');
+  for (const sign of [-1, 1]) plate(CELLS.hanger, sign * W * 0.34, H - 0.084, frame.back + 0.0027, 0.093, 0.039, '-z');
 }
 
 function castor(x, z, bottom, brake) {
@@ -138,7 +147,10 @@ function castor(x, z, bottom, brake) {
     roundedBox(METAL, x + sign * 0.023, 0.075, z, 0.009, 0.062, 0.026, 0.004, small);
   }
   cylinder(METAL, x, bottom - 0.018, z, 0.015, 0.041, { seg: 8, res: 10, uv: 0.15 });
-  if (brake) roundedBox(METAL, x, 0.083, z + 0.027, 0.032, 0.009, 0.034, 0.004, small);
+  if (brake) {
+    roundedBox(METAL, x, 0.083, z + 0.027, 0.032, 0.009, 0.034, 0.004, small);
+    roundedBox(RUBBER, x, 0.0885, z + 0.030, 0.026, 0.004, 0.021, 0.0015, small);
+  }
 }
 
 function filingCabinet(row, look) {
@@ -157,6 +169,7 @@ function filingCabinet(row, look) {
   plate(CELLS.lock, hx, cy + 0.119, face + 0.0012, 0.024, 0.024);
   plate(CELLS.vent, -0.02, bottom + 0.074, face + 0.001, 0.108, 0.026);
   plate(CELLS.id, -0.04, cy - 0.06, face + 0.001, 0.092, 0.0255);
+  plate([280 + (look.number - 1) * 72, 456, 64, 40], W * 0.32, H - 0.070, face + 0.001, 0.040, 0.025);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) castor(sx * W * (0.18 / 0.52), frame.mid + sz * D * (0.17 / 0.568), bottom, sz > 0);
   plate(CELLS.caution, W / 2 - 0.0003, bottom + 0.115, -D * 0.10, 0.14, 0.037, '+x');
 }
@@ -172,6 +185,8 @@ export default async function make(row) {
     await printTexture(),
   ];
   if (look.columns) mailbox(row, look); else filingCabinet(row, look);
+  const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
+  if (points > 6000 || textures.length > 6) throw Error(`prp140 hard budget exceeded: ${points} points, ${textures.length} textures`);
   return {
     materials: [
       { name: 'Original warm tan timber', texture: 0 },

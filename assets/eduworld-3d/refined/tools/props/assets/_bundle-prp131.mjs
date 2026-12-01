@@ -179,7 +179,9 @@ async function cabinetTextures(row, source) {
   const paper = '#' + sourceSrgb(source.ivory).map((v) => v.toString(16).padStart(2, '0')).join('');
   return [
     await neutralPaint(131),
-    await woodTexture({ base: white, grain: 0.045 }, { size: 128, seed: 141, marks: false }),
+    // Encode the source tan directly, with very quiet grain. A white grain map
+    // clips its light half, which otherwise biases the original color darker.
+    await woodTexture({ base: sourceSrgb(source.wood), grain: 0.012 }, { size: 128, seed: 141, marks: false }),
     await labelTexture([{ text: '공구', size: 44, color: frameHex }],
       { width: 256, height: 92, paper, border: drawerHex, radius: 9, out: [160, 56] }),
   ];
@@ -194,8 +196,10 @@ async function buildToolCabinet(row, source) {
   // Warm original wood remains on the cabinet sides and back; the cap and front rails stay ivory.
   roundedBox(IVORY, 0, H - topT / 2, 0, W, topT, D, 0.012, { ...finish, seg: 2, res: 0.45 });
   for (const sx of [-1, 1]) roundedBox(WOOD, sx * (W / 2 - sideT / 2), H / 2,
-    0, sideT, H - 0.052, D - 0.022, 0.006, { ...finish, res: 0.42 });
-  box(WOOD, 0, H / 2, -D / 2 + 0.032, W - sideT * 2, H - 0.068, 0.045);
+    0, sideT, H - 0.052, D - 0.022, 0.006, { ...finish, res: 0.22 });
+  // Interior points keep the contact shadows at the panel edges rather than
+  // interpolating four dark corners across the entire warm tan back.
+  box(WOOD, 0, H / 2, -D / 2 + 0.032, W - sideT * 2, H - 0.068, 0.045, { res: 0.18 });
 
   // Four flush floor glides, a low plinth and one ivory fascia visible below the drawer bank.
   const fx = W / 2 - 0.075, fz = D / 2 - 0.075;
@@ -227,10 +231,11 @@ async function buildToolCabinet(row, source) {
     }
   }
 
-  // Reinforced back seams mirror the modular drawer rows; small corner fasteners finish the oak sides.
+  // Flush joints mirror the modular drawer rows without casting dark bands
+  // across the light original wood. The physical backing stays continuous.
   for (let r = 1; r < rows; r++) {
     const y = yBottom + r * cellH + (r - 0.5) * gapY;
-    box(IVORY, 0, y, -D / 2 + 0.003, W - 0.07, 0.008, 0.006);
+    decal(IVORY, 0, y, -D / 2 + 0.0092, W - 0.07, 0.0024, '-z');
   }
   for (const sx of [-1, 1]) {
     for (const sy of [0.10, 0.90]) {
@@ -249,7 +254,7 @@ async function buildToolCabinet(row, source) {
   return {
     materials: [
       { name: 'Original ivory cabinet top and reveal', color: source.ivory, texture: 0 },
-      { name: 'Original warm tan oak side and back', color: source.wood, texture: 1 },
+      { name: 'Original warm tan oak side and back', texture: 1 },
       { name: 'Short Korean tool drawer label', texture: 2 },
       { name: 'Original variant drawer front', color: source.drawer, texture: 0 },
       { name: 'Original blue-grey pulls and fittings', color: source.frame, texture: 0 },
