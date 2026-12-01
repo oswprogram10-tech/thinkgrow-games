@@ -1,7 +1,7 @@
 import { PALETTE, paintTexture, woodTexture, drawing } from '../../style.mjs';
 import { srgb } from './_bundle-prp128-source.mjs';
 
-export const M = { top: 0, frame: 1, accent: 2, wood: 3, rubber: 4, metal: 5, ink: 6, print: 7, paper: 8, blush: 9, sky: 10 };
+export const M = { top: 0, frame: 1, accent: 2, wood: 3, rubber: 4, metal: 5, ink: 6, print: 7, paper: 8, blush: 9, sky: 10, edge: 11 };
 const linear = c => [...c.map(v => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }), 1];
 const rgb = c => `rgb(${c.join(',')})`;
 
@@ -44,6 +44,7 @@ export async function materialsFor(source) {
     { name: 'Book paper', color: linear(PALETTE.ivory) },
     { name: 'Book blush cloth', color: linear(PALETTE.blush) },
     { name: 'Book sky cloth', color: linear(PALETTE.sky) },
+    { name: 'Ivory laminate edge band', color: source.colors.top.map((v, i) => i === 3 ? v : v * 0.97), texture: 0 },
   ];
   return { materials, textures };
 }

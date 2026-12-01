@@ -129,6 +129,8 @@ function placementRound() {
   // The original is a low, round pale mint-white disc, not a square plate. Keep the
   // broad teal rim visibly thick and leave the target centre open and light.
   flatDisc(M.blueGrey, 0, 0.0125, 0, 0.420, 0.025, 48);
+  // A 60 mm band (7.1% of the disc diameter), retaining the source outer radius
+  // and raised 18-44 mm profile. The width grows inward, keeping the pale edge.
   torus(M.teal, 0, 0.031, 0, 0.355, 0.030, 'y', 48, 8, 0.4333333);
   // Alignment marks, fixing screws, an edge index and short printed instructions.
   for (let i = 0; i < 8; i++) {
@@ -306,7 +308,7 @@ export default async function make(row) {
     { name: 'Original pale blue-grey placement surface', color: rgba(SOURCE.blueGrey) },
     { name: 'Original warm ivory', color: rgba(SOURCE.ivory) },
     { name: 'Original green sorting pads', color: rgba(SOURCE.green) },
-    { name: 'Original teal target ring', color: rgba(SOURCE.teal) },
+    { name: 'Original teal target ring', color: rgba(SOURCE.teal), ...(row.short === 'mission-placementslot-001' ? { texture: 1 } : {}) },
     { name: 'Original warm brown wood', color: rgba(SOURCE.wood) },
     { name: 'Original golden magnifier rim', color: rgba(SOURCE.gold) },
     { name: 'Original slate tool metal', color: rgba(SOURCE.slate) },
@@ -315,5 +317,12 @@ export default async function make(row) {
     { name: 'Shared mission labels', color: [1, 1, 1, 1], texture: 0 },
     { name: 'Clear pale magnifier lens', color: [0.96, 0.985, 0.98, 1] },
   ];
-  return { materials, textures: [await labelAtlas()], bake: row.short === 'mission-placementslot-001' ? { strength: 0.06 } : {} };
+  const textures = [await labelAtlas()];
+  if (row.short === 'mission-placementslot-001') {
+    // The source ring's metallic .48 / roughness .34 material renders darker than
+    // this kit's matte material. A neutral sRGB multiplier preserves the sampled
+    // teal RGB factor while matching the source in the game's comparison light.
+    textures.push(await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#bcbcbc"/></svg>', 8, 8));
+  }
+  return { materials, textures, bake: row.short === 'mission-placementslot-001' ? { strength: 0.06 } : {} };
 }

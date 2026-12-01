@@ -28,7 +28,10 @@ function legsAndPanels(source) {
       soft(M.frame, x, h - 0.008, z, w + 0.005, 0.016, Math.min(d, 0.07), 0.002);
     } else {
       soft(M.frame, x, y, z, w, h, d, 0.003);
-      for (const sx of [-1, 1]) screw(sx * (w / 2 - 0.025), y, z + d / 2 + 0.0004, '+z', 0.013);
+      if (d > w * 2) {
+        const sx = x < 0 ? -1 : 1;
+        for (const sz of [-1, 1]) screw(x + sx * (w / 2 + 0.0004), y, z + sz * (d / 2 - 0.026), sx > 0 ? '+x' : '-x', 0.012);
+      } else for (const sx of [-1, 1]) screw(x + sx * (w / 2 - 0.025), y, z + d / 2 + 0.0004, '+z', 0.013);
     }
   }
 }
@@ -88,14 +91,17 @@ function coffeeDetails(source, row) {
 
 export default async function make(row) {
   const source = original(row.short), [w, h, d] = dimensions(source.top), [, y] = center(source.top);
-  slab(M.top, 0, y, 0, w, h, d, { oval: source.oval, radius: 0.026, bevel: 0.004 });
+  const edgeHeight = 0.007;
+  slab(M.top, 0, y + edgeHeight / 2, 0, w, h - edgeHeight, d, { oval: source.oval, radius: 0.026, bevel: 0.004 });
+  slab(M.edge, 0, source.top.min[1] + (edgeHeight - 0.0004) / 2, 0, w - 0.0006, edgeHeight - 0.0004, d - 0.0006, { oval: source.oval, radius: 0.026, bevel: 0.0012 });
   legsAndPanels(source);
   if (source.coffee) coffeeDetails(source, row); else seminarDetails(source, row);
-  if (!source.oval) {
-    stamp(M.print, source.coffee ? 2 : 0, row.w * 0.29, row.h - 0.029, row.d / 2 + 0.0003, 0.112, 0.032);
-    stamp(M.print, 13, -row.w * 0.29, row.h - 0.03, -row.d / 2 - 0.0003, 0.07, 0.031, '-z');
-  } else stamp(M.print, 2, 0, row.h - 0.03, row.d / 2 + 0.0003, 0.095, 0.03);
-  stamp(M.print, 15, row.w * 0.32, row.h + 0.0003, row.d * 0.23, 0.036, 0.033, 'up');
+  stamp(M.print, source.coffee ? 2 : 0, row.w * 0.29, row.h + 0.00025, row.d * 0.32, 0.108, 0.038, 'up');
+  if (source.coffee) {
+    const b = source.frame[0], [x] = center(b);
+    stamp(M.print, 13, x, source.top.min[1] - 0.055, b.min[2] - 0.0004, 0.033, 0.037, '-z');
+  } else stamp(M.print, 13, -row.w * 0.25, source.top.min[1] - 0.012, -0.0135, 0.052, 0.021, '-z');
+  stamp(M.print, 15, row.w * 0.37, row.h + 0.00025, row.d * 0.32, 0.031, 0.031, 'up');
   fitExactly(row);
-  return { ...await materialsFor(source), bake: { strength: 0.32, far: 0.17 } };
+  return { ...await materialsFor(source), bake: { strength: 0.23, far: 0.15 } };
 }
