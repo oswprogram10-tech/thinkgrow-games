@@ -55,10 +55,14 @@ for (const row of rows()) {
     if (accessor(p.indices).some(index => index < 0 || index >= count)) throw new Error(`Invalid triangle ${row.short}`);
   }
   const textureHashes = [];
-  for (const image of json.images || []) {
+  for (const [imageIndex, image] of (json.images || []).entries()) {
     const v = json.bufferViews[image.bufferView], bytes = binary.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength);
     const { width, height } = await sharp(bytes).metadata();
     if (width > 512 || height > 512) throw new Error(`Texture dimensions ${row.short}: ${width}x${height}`);
+    if (imageIndex < 4) {
+      const { data, info } = await sharp(bytes).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      for (let i = 0; i < data.length; i += info.channels) if (Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]) > 1) throw new Error(`Surface texture introduces a hue bias: ${row.short}, image ${imageIndex}`);
+    }
     textureHashes.push(createHash('sha256').update(bytes).digest('hex'));
   }
   if (sharedHashes.size) {

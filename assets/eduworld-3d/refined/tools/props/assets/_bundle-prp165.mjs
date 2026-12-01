@@ -96,9 +96,9 @@ function addTracks(l) {
   }
   for (const r of l.rollers) {
     const side = Math.sign(r.center[0]);
-    cyl(M.STEEL, ...r.center, r.size[1] / 2, r.size[0], 'x', 10);
-    cyl(M.INK, r.center[0] + side * 0.016, r.center[1], r.center[2], 0.043, 0.006, 'x', 8);
-    bolt(r.center[0] + side * 0.021, r.center[1], r.center[2], side, 0.012);
+    cyl(M.STEEL, ...r.center, r.size[1] / 2, 0.020, 'x', 10);
+    cyl(M.INK, r.center[0] + side * 0.010, r.center[1], r.center[2], 0.043, 0.006, 'x', 8);
+    bolt(r.center[0] + side * 0.012, r.center[1], r.center[2], side, 0.012);
   }
 }
 
@@ -189,12 +189,11 @@ function addEngine(l, variant) {
   const x = e.center[0], y = e.center[1], z = l.cab.center[2] - 0.11;
   round(M.BODY, x, y, z, ...e.size, 0.024);
   round(M.BODY, x, e.max[1] + 0.008, z, e.size[0] - 0.025, 0.022, e.size[2] - 0.025, 0.009);
-  const sideX = e.min[0] - 0.001;
-  small(M.STEEL, sideX, y + 0.01, z - 0.035, 0.006, 0.26, 0.42);
-  for (let i = 0; i < 5; i++) small(M.INK, sideX - 0.004, y - 0.085 + i * 0.045, z - 0.035, 0.004, 0.015, 0.34);
-  small(M.IVORY, sideX - 0.006, y + 0.18, z + 0.15, 0.010, 0.025, 0.085);
-  for (const yy of [y - 0.18, y + 0.18]) for (const zz of [z - 0.27, z + 0.28]) bolt(sideX - 0.006, yy, zz, -1, 0.009);
-  plate(sideX - 0.010, y - 0.18, z + 0.04, 0.31, 0.085, '-x', 0);
+  const sideX = e.min[0] - 0.0005;
+  for (let i = 0; i < 5; i++) small(M.INK, sideX, y - 0.085 + i * 0.045, z - 0.035, 0.004, 0.015, 0.34);
+  small(M.IVORY, sideX - 0.0002, y + 0.18, z + 0.15, 0.008, 0.025, 0.085);
+  for (const yy of [y - 0.18, y + 0.18]) for (const zz of [z - 0.27, z + 0.28]) bolt(sideX - 0.001, yy, zz, -1, 0.009);
+  plate(sideX - 0.002, y - 0.18, z + 0.04, 0.31, 0.085, '-x', 0);
   // Small unpainted cap and a body-coloured raised access seam.
   cyl(M.STEEL, x - 0.04, e.max[1] + 0.030, z - 0.19, 0.034, 0.018, 'y', 8);
   small(M.BODY, x, y - 0.17, z + 0.391, 0.44, 0.014, 0.009);
@@ -258,6 +257,22 @@ function fit(row) {
   }
 }
 
+function compactParts() {
+  // Cylinder cap centres and coincident bevel endpoints need only one identical vertex.
+  for (const p of allParts()) {
+    const positions = [], normals = [], uvs = [], remap = [], seen = new Map();
+    for (let i = 0; i < p.positions.length / 3; i++) {
+      const pos = p.positions.slice(i * 3, i * 3 + 3), n = p.normals.slice(i * 3, i * 3 + 3), uv = p.uvs.slice(i * 2, i * 2 + 2);
+      const key = [...pos, ...n, ...uv].map(v => v.toFixed(7)).join(',');
+      let index = seen.get(key);
+      if (index === undefined) { index = positions.length / 3; seen.set(key, index); positions.push(...pos); normals.push(...n); uvs.push(...uv); }
+      remap.push(index);
+    }
+    p.positions = positions; p.normals = normals; p.uvs = uvs;
+    p.indices = p.indices.map(i => remap[i]);
+  }
+}
+
 export default async function make(row) {
   const colors = originalColors(row.short), l = originalLayout(row.short);
   const tracked = row.short.includes('tracked-excavator');
@@ -282,6 +297,7 @@ export default async function make(row) {
   addBoom(l, row.h, variant);
   addBucket(l, row.d);
   fit(row);
+  compactParts();
   const points = allParts().reduce((sum, p) => sum + p.positions.length / 3, 0);
   if (points > 6000) throw new Error(`${row.short}: ${points} points exceeds 6000`);
   return { materials, textures: [await atlas(), await surfaceTexture(), await glassTexture()], bake: { strength: 0.16, far: 0.12, rays: 24 } };
