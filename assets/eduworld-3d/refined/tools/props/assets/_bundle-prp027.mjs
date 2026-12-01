@@ -161,11 +161,13 @@ function makeFender(row) {
   }
   // Air valve, pressure dial, lifting eye and an inspection plate.
   rod(M.steel, [.67, 1.06, .45], [.9, 1.06, .45], .022);
+  rod(M.steel, [.9, 1.06, .45], [.9, 1.15, .45], .019);
   gauge(.9, 1.16, .466, .07);
   cy(M.gold, .88, 1.045, .5, .045, .035, 'z', 10);
   ring(M.steel, 0, 1.74, .06, .073, .043, .03, 16, .006);
   label('fender', 0, 1.86, .827, 1.06, .105);
-  label('pressure', .01, .89, .452, .46, .20);
+  label('pressure', 0, .28, .452, .42, .14);
+  label('checked', 0, .28, -.452, .40, .13, '-z');
   label('checked', 0, 1.86, -.827, .66, .105, '-z');
   B(M.cream, -1.2, .81, .815, .21, .29, .022, .018);
   label('safe', -1.2, .81, .828, .19, .265);
@@ -193,9 +195,14 @@ function makeDavit(row) {
   B(M.cream, 0, .9, .5, 1.3, .3, .6, .06, { seg: 2 });
   for (const x of [-.39, .39]) Q(M.gold, x, 1.052, .5, .018, .003, .49);
   B(M.cream, 0, .72, .922, 2.13, .06, .035, .014);
+  for (const z of [.071, .929]) B(M.navy, 0, .34, z, 2.09, .041, .018, .007);
+  for (const x of [-.80, .80]) {
+    B(M.gold, x, .50, .932, .022, .24, .012, .005);
+    for (const y of [.40, .59]) bolt(x, y, .944, 'z', .012);
+  }
   for (const x of [-.86, .86]) {
     handle(x, .76, .938, .23, .11);
-    B(M.rubber, x, .2, .5, .22, .18, .62, .026);
+    B(M.rubber, x, .17, .5, .22, .18, .62, .026);
     bolt(x, .76, .78);
   }
   cy(M.navy, -1.2, .72, -.38, .15, .32, 'x', 14);
@@ -205,6 +212,9 @@ function makeDavit(row) {
   B(M.teal, 1.2, .79, -.335, .3, .4, .10, .035);
   label('hoist', 1.2, .875, -.278, .25, .15);
   for (const [x, m] of [[1.12, M.mint], [1.27, M.peach]]) cy(m, x, .70, -.27, .033, .026, 'z', 10);
+  rod(M.navy, [1.34, .65, -.33], [1.34, .65, -.52], .014);
+  rod(M.navy, [1.34, .65, -.52], [1.34, 2.22, -.52], .014);
+  for (const y of [.86, 1.46, 2.07]) B(M.steel, 1.32, y, -.52, .073, .033, .048, .008);
   label('davit', 0, .48, .93, .95, .24);
   label('rated', 0, 1.055, .5, .63, .25, 'up');
   label('safe', 0, .48, .071, .72, .24, '-z');
@@ -232,12 +242,14 @@ function makeDock(row) {
   }
   foot(0, 0, .28);
   B(M.cream, 0, .9, 0, .2, 1.8, .2, .02);
-  B(M.teal, 0, 1.6, 0, .9, .6, .14, .035, { seg: 2 });
-  B(M.navy, 0, 1.65, .082, .76, .39, .026, .025);
-  label('speed', 0, 1.65, .097, .72, .35);
-  for (const [x, m] of [[-.22, M.mint], [0, M.gold], [.22, M.peach]]) cy(m, x, 1.371, .082, .025, .025, 'z', 10);
-  label('dock', 0, 1.60, -.077, .76, .37, '-z');
+  B(M.teal, 0, 1.6, .08, .9, .6, .14, .035, { seg: 2 });
+  B(M.navy, 0, 1.65, .162, .76, .39, .026, .025);
+  label('speed', 0, 1.65, .177, .72, .35);
+  for (const [x, m] of [[-.22, M.mint], [0, M.gold], [.22, M.peach]]) cy(m, x, 1.371, .162, .025, .025, 'z', 10);
+  label('dock', 0, 1.60, .003, .76, .37, '-z');
   rod(M.navy, [0, .14, -.16], [0, 1.32, -.16], .015, 6);
+  rod(M.navy, [0, 1.29, -.16], [0, 1.29, .08], .015, 6);
+  for (const y of [.55, 1.12]) B(M.steel, 0, y, -.135, .11, .036, .08, .008);
   for (const x of [-1.4, 0, 1.4]) label('step', x, .083, .69, .62, .24, 'up');
 }
 
@@ -249,24 +261,38 @@ function makeTower(row) {
     B(M.steel, x, 3.31, z, .12, .13, .12, .012);
   }
   B(M.teal, 0, 3.45, 0, 1.5, .10, 1.5, .027);
-  B(M.cream, 0, row.h - .06, 0, 1.35, .12, 1.35, .025);
+  B(M.cream, 0, row.h - .066, 0, 1.35, .108, 1.35, .025);
+  for (const s of [-1, 1]) {
+    B(M.cream, s * .656, row.h - .006, 0, .038, .012, 1.35, .005);
+    B(M.cream, 0, row.h - .006, s * .656, 1.30, .012, .038, .005);
+  }
   for (const z of [-.6, .6]) {
     rod(M.cream, [-.6, .2, z], [.6, 3.25, z], .023);
     rod(M.steel, [-.06, 1.573, z], [.06, 1.878, z], .033);
   }
   // The original's thirteen rungs stay at its right-front column.
-  for (const x of [.35, .85]) rod(M.cream, [x, .17, .65], [x, 3.39, .65], .025, 10);
+  for (const x of [.35, .85]) {
+    rod(M.cream, [x, .17, .65], [x, 3.39, .65], .025, 10);
+    B(M.rubber, x, .14, .65, .077, .12, .09, .015);
+  }
+  for (const x of [.475, .725]) {
+    B(M.steel, x, 3.35, .65, .31, .046, .11, .01);
+    bolt(x, 3.35, .711, 'z', .016);
+  }
   for (let i = 0; i < 13; i++) {
     const y = .2175 + i * (3.1 / 12);
     B(M.cream, .6, y, .65, .5, .035, .09, .012);
     Q(M.rubber, .6, y + .020, .65, .40, .006, .066);
     for (const x of [.38, .82]) bolt(x, y, .703, 'z', .012);
   }
-  Q(M.navy, .40, row.h - .004, .36, .40, .003, .36);
-  B(M.cream, .40, row.h - .003, .36, .35, .002, .31, .008);
-  label('hatch', .40, row.h - .001, .36, .29, .21, 'up');
+  Q(M.navy, .40, row.h - .008, .36, .40, .004, .36);
+  B(M.cream, .40, row.h - .005, .36, .35, .002, .31, .008);
+  label('hatch', .40, row.h - .003, .36, .29, .21, 'up');
+  for (const z of [-.37, -.18, .01]) Q(M.navy, -.20, row.h - .011, z, .52, .002, .016);
   // Fall-arrest line and slider beneath the existing top platform.
   rod(M.gold, [-.10, .2, .18], [-.10, 3.36, .18], .018);
+  B(M.steel, -.10, .115, .18, .17, .07, .17, .012);
+  rod(M.gold, [-.10, .14, .18], [-.10, .22, .18], .025);
   B(M.steel, -.10, 2.5, .18, .115, .17, .08, .022);
   ring(M.gold, -.10, 2.39, .22, .052, .028, .028, 12, .005);
   B(M.gold, -.10, 3.29, .18, .23, .12, .16, .025);
@@ -286,6 +312,7 @@ function valve(x, y, z) {
 function makeRoom(row) {
   deck(row);
   for (const x of [-.9, .9]) {
+    B(M.rubber, x, .09, 0, 1.30, .02, 1.50, .008);
     B(M.deck, x, .16, 0, 1.4, .12, 1.6, .023);
     B(M.teal, x, .97, -.75, 1.4, 1.5, .1, .025, { res: .8 });
     for (const dx of [-.63, .63]) B(M.steel, x + dx, .96, -.686, .034, 1.39, .022, .006);
@@ -296,6 +323,11 @@ function makeRoom(row) {
     for (let i = 0; i < 4; i++) Q(M.steel, x - .09 + i * .06, .237, .34, .025, .006, .23);
     label(x < 0 ? 'bayA' : 'bayB', x, .239, .61, .69, .24, 'up');
     label('hazard', x, .19, .804, 1.22, .06);
+    for (const dx of [-.63, .63]) {
+      B(M.steel, x + dx, .97, -.811, .027, 1.36, .022, .006);
+      for (const y of [.35, 1.59]) bolt(x + dx, y, -.830, 'z', .014);
+    }
+    B(M.cream, x, .30, -.813, 1.28, .035, .026, .006);
   }
   B(M.cream, 0, .92, 0, .1, 1.4, 1.6, .02);
   B(M.gold, 0, 1.6, 0, .12, .04, 1.57, .01);
@@ -312,7 +344,10 @@ function makeRoom(row) {
   B(M.gold, -.93, 1.22, -.674, .50, .40, .035, .028);
   label('patch', -.93, 1.22, -.654, .40, .29);
   screws(-.93, 1.22, -.645, .49, .39);
-  B(M.sky, -1.12, .225, -.31, .41, .009, .25, .08);
+  const water = cy(M.sky, -1.12, .225, -.31, .20, .008, 'y', 24);
+  for (let i = 2; i < water.positions.length; i += 3) water.positions[i] = -.31 + (water.positions[i] + .31) * .65;
+  water.box.min[2] = -.44;
+  water.box.max[2] = -.18;
   B(M.gold, -.40, .26, .02, .17, .08, .42, .014);
   B(M.cream, -.40, .31, .08, .14, .018, .29, .007);
   handle(-.4, .34, .15, .1, .045);
@@ -320,7 +355,7 @@ function makeRoom(row) {
   label('order', .9, 1.5, -.691, .90, .20);
   serviceBack(.9, 1.28, -.808, .63, .28);
   serviceBack(-.9, 1.28, -.808, .63, .28);
-  label('safe', 0, 1.1, .055, .61, .29, '+x');
+  label('safe', .056, 1.1, .30, .61, .29, '+x');
 }
 
 function makeComms(row) {
@@ -331,7 +366,12 @@ function makeComms(row) {
   B(M.cream, -.7, .845, .321, .675, 1.255, .026, .025);
   B(M.gold, -.7, row.h - .025, .008, .82, .05, .64, .018);
   label('comms', -.70, 1.33, .338, .59, .23);
-  label('ports', -.7, .91, .339, .57, .24);
+  label('ports', -.7, 1.005, .339, .57, .11);
+  for (const x of [-.88, -.70, -.52]) {
+    cy(M.steel, x, .91, .35, .047, .028, 'z', 12);
+    cy(M.navy, x, .91, .369, .034, .015, 'z', 12);
+    for (const dx of [-.012, .012]) cy(M.gold, x + dx, .91, .380, .005, .009, 'z', 6);
+  }
   B(M.teal, -.70, 1.111, .342, .55, .08, .02, .012);
   for (const [x, m] of [[-.88, M.mint], [-.7, M.mint], [-.52, M.gold]]) cy(m, x, 1.114, .36, .021, .02, 'z', 10);
   for (const y of [.62, 1.22]) B(M.steel, -1.045, y, .337, .051, .13, .045, .012);
@@ -341,6 +381,10 @@ function makeComms(row) {
   for (let i = 0; i < 5; i++) B(M.navy, -.73, .35 + i * .042, .34, .41, .012, .013, .005);
   label('earth', -.7, .6, .339, .25, .11);
   serviceBack(-.7, 1.05, -.307, .58, .34);
+  screws(-.7, .85, -.313, .70, 1.25);
+  for (const z of [-.12, .12]) rod(M.steel, [-1.10, 1.20, z], [-1.16, 1.20, z], .014);
+  rod(M.steel, [-1.16, 1.20, -.12], [-1.16, 1.20, .12], .014);
+  for (let i = 0; i < 3; i++) B(M.navy, -1.106, .49 + i * .045, 0, .012, .012, .29, .004);
   for (let i = 0; i < 4; i++) Q(M.navy, -.7, .40 + i * .06, -.31, .49, .014, .012);
   for (const x of [-.91, -.7, -.49]) {
     cy(M.steel, x, .18, .21, .042, .08, 'y', 10);
@@ -350,7 +394,8 @@ function makeComms(row) {
   B(M.deck, .5, .16, 0, 1.2, .12, .8, .025);
   for (const x of [.12, .88]) B(M.steel, x, .25, 0, .17, .16, .56, .02);
   ring(M.teal, .5, .65, 0, .55, .43, .50, 32, .025);
-  for (const z of [-.259, .259]) ring(M.steel, .5, .65, z, .565, .423, .026, 28, .008);
+  for (const z of [-.259, .259]) ring(M.steel, .5, .65, z, .565, .535, .026, 28, .008);
+  ring(M.navy, .5, .65, .252, .494, .483, .005, 32, .001);
   for (const z of [-.16, -.05, .06, .17]) ring(M.navy, .5, .65, z, .555, .541, .022, 24, .005);
   rod(M.teal, [.5, .8, 0], [1.3, .8, 0], .035, 10);
   rod(M.teal, [1.3, .8, 0], [1.3, .2, .5], .035, 10);
@@ -384,9 +429,9 @@ export default async function make(row) {
   ];
   const materials = [
     { name: 'Sand painted training deck', texture: 0 },
-    { name: 'Marine teal powder coat', texture: 1 },
+    { name: 'Marine teal powder coat', texture: 1, color: rgb(P.sky) },
     { name: 'Cream enamel', texture: 2 },
-    { name: 'Ochre safety enamel', texture: 3 },
+    { name: 'Ochre safety enamel', texture: 3, color: rgb(P.butter) },
     { name: 'Brushed stainless hardware', texture: 4 },
     { name: 'Non-slip rubber', color: rgb(P.charcoal) },
     { name: 'Navy seals and cable bands', color: rgb(P.navy) },

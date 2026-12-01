@@ -14,7 +14,7 @@ const TILES = {
   sensor: [256, 192, 128, 64], lens: [384, 192, 128, 128],
   tread: [0, 256, 256, 128], dial: [256, 256, 128, 128],
   service: [384, 320, 128, 64], drain: [0, 384, 128, 64],
-  tx: [128, 384, 128, 64], approach: [256, 384, 256, 64],
+  tx: [128, 384, 64, 64], rx: [192, 384, 64, 64], approach: [256, 384, 256, 64],
   safe: [0, 448, 256, 64], vent: [256, 448, 128, 64],
   screw: [384, 448, 64, 64], endgrain: [448, 448, 64, 64],
 };
@@ -38,7 +38,8 @@ async function atlas() {
   label('scale', '화차 계근', 'WEIGH  /  01');
   label('sensor', '시정 관측', 'VISIBILITY');
   label('service', '점검 완료', '2026. 12  /  01');
-  label('tx', '관측 장비', 'TX   ·   RX');
+  label('tx', '송신', 'TX · 01');
+  label('rx', '수신', 'RX · 02');
   label('approach', '천천히 진입', 'WEIGHBRIDGE  /  5 km/h');
   label('safe', '안전 거리', '설비 주변을 비워 주세요');
   tile('display', `<rect x="6" y="6" width="244" height="116" rx="9" fill="none" stroke="${C.teal}" stroke-width="3"/>${text(128, 26, '계근 완료', 16, C.mint)}${text(114, 84, '24.60', 58, C.mint, 'font-weight="bold"')}${text(226, 83, 't', 25, C.mint)}<path d="M18 96H238" stroke="${C.teal}" stroke-width="2"/>${text(66, 114, '영점 0.00', 12, C.ivory)}${text(194, 114, '안정 ●', 12, C.mint)}`, C.navy);
@@ -153,13 +154,15 @@ function rack() {
         // Light board joints and inset carrying grips are also present on the back.
         for (const dx of [-.058, .058]) box(M.clay, x + dx, cy, z, .003, .31, .002);
         const face = z > -.45 ? '+z' : '-z';
-        rb(M.rubber, x, cy + .045, z, .113, .031, .004, .008);
+        box(M.rubber, x, cy + .045, z, .113, .031, .004);
         rb(M.cream, x, cy + .043, z + (z > -.45 ? .004 : -.004), .083, .012, .009, .004);
         print('crate', x, cy - .082, z + (z > -.45 ? .004 : -.004), .18, .067, face);
       }
       for (const dx of [-.13, .13]) {
         for (const z of [-.664, -.236]) box(M.steel, x + dx, cy, z, .019, .335, .004);
         box(M.steel, x + dx, bottom + .342, -.45, .019, .004, .42);
+        bolt(x + dx, cy + .125, -.231, '+z', .007);
+        print('screw', x + dx, cy + .125, -.667, .012, .012, '-z');
       }
       print('endgrain', x + .176, cy, -.45, .28, .24, '+x');
       // Tiny colour tabs make the shelf contents easy to sort.
@@ -178,6 +181,10 @@ function sand() {
   cy(M.concrete, -.5, .06, 0, .78, .12, 'y', 32, .012);
   cy(M.cream, -.5, 1.17, 0, .7, 2.1, 'y', 32, .014);
   lathe(M.teal, -.5, 0, [[.69, 2.215], [.704, 2.23], [.68, 2.255], [.085, 2.605], [0, 2.64]], 32);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    beam(M.teal, [-.5 + .681 * Math.cos(a), 2.259, .681 * Math.sin(a)], [-.5 + .083 * Math.cos(a), 2.61, .083 * Math.sin(a)], .012, .014, .004);
+  }
   for (const y of [.45, 1.1, 1.75]) {
     lathe(M.teal, -.5, 0, [[.702, y - .02], [.713, y - .02], [.721, y - .012], [.721, y + .012], [.713, y + .02], [.702, y + .02]], 32);
     for (const a of [.45, 1.57, 2.7, 3.9, 5.1]) {
@@ -205,6 +212,16 @@ function sand() {
   transform(nozzle, { rotX: 128.66, move: [.8, .2, .5] });
   curvedPrint('sand', -.5, 1.44, 0, .704, .78, .21);
   curvedPrint('dry', -.5, .91, 0, .705, .31, .16);
+  const levelAt = [-.001, 1.415, .499];
+  transform(rb(M.teal, ...levelAt, .096, .47, .022, .012), { rotY: 45, about: levelAt });
+  const levelFace = [.009, 1.415, .509];
+  transform(rb(M.navy, ...levelFace, .06, .43, .004, .004), { rotY: 45, about: levelFace });
+  const levelFill = [.011, 1.313, .511];
+  transform(box(M.butter, ...levelFill, .044, .214, .003), { rotY: 45, about: levelFill });
+  for (let i = 0; i < 5; i++) {
+    const at = [.014, 1.24 + i * .085, .514];
+    transform(box(M.ivory, ...at, .02, .006, .002), { rotY: 45, about: at });
+  }
   // A small inspection gauge, a bottom clean-out hatch, and a rear service cover.
   cy(M.steel, -.81, .9, .64, .09, .032, 'z', 20);
   print('dial', -.81, .9, .658, .157, .157);
@@ -214,6 +231,9 @@ function sand() {
   rb(M.teal, -.5, .83, -.702, .32, .3, .024, .022);
   print('service', -.5, .85, -.716, .25, .12, '-z');
   for (const x of [-.632, -.368]) bolt(x, .72, -.72, '-z', .011);
+  for (const y of [.76, .94]) rb(M.steel, -.654, y, -.72, .035, .046, .017, .006);
+  rb(M.steel, -.371, .84, -.725, .025, .083, .021, .007);
+  rb(M.navy, -.371, .84, -.738, .009, .026, .003, .002);
   print('caution', .39, .0815, .8, .38, .19, 'up');
 }
 
@@ -243,7 +263,7 @@ function weighbridge() {
   print('vent', .7, .34, .302, .18, .08);
   box(M.clay, .788, .33, .305, .024, .055, .012);
   print('service', .7, .453, -.08, .18, .09, 'up');
-  pipe(M.rubber, [.81, .14, .22], [1.29, .14, .22], .012, 8);
+  pipe(M.rubber, [.81, .14, .22], [1.36, .14, .22], .012, 8);
   // Side console remains in the original +x position, with its screen facing +z.
   for (const x of [1.36, 1.84]) {
     rb(M.teal, x, .4, 0, .07, .64, .54, .012);
@@ -255,9 +275,19 @@ function weighbridge() {
   print('display', 1.6, 1.035, -.1385, .636, .318);
   rb(M.steel, 1.6, .816, .105, .45, .012, .15, .009);
   print('keys', 1.6, .823, .105, .405, .126, 'up');
+  rb(M.teal, 1.765, .843, .255, .174, .062, .135, .014);
+  box(M.navy, 1.765, .875, .259, .126, .003, .012);
+  rb(M.ivory, 1.765, .879, .296, .1, .007, .063, .003);
+  print('service', 1.765, .8835, .296, .092, .05, 'up');
+  cy(M.butter, 1.41, .819, .25, .038, .014, 'y', 16);
+  cy(M.clay, 1.41, .833, .25, .027, .022, 'y', 16, .004);
   print('scale', 1.6, .765, .342, .31, .055);
   print('vent', 1.6, 1.04, -.222, .37, .16, '-z');
-  for (const x of [1.27, 1.93]) bolt(x, .87, -.227, '-z');
+  for (const x of [1.27, 1.93]) for (const y of [.87, 1.22]) bolt(x, y, -.227, '-z');
+  pipe(M.rubber, [1.6, .861, -.219], [1.6, .861, -.241], .009, 8);
+  pipe(M.rubber, [1.6, .861, -.241], [1.6, .37, -.241], .009, 8);
+  pipe(M.rubber, [1.6, .37, -.241], [1.84, .37, -.241], .009, 8);
+  rb(M.steel, 1.83, .37, -.247, .024, .034, .015, .005);
   print('approach', 0, .0815, 1.31, 1.12, .17, 'up');
 }
 
@@ -268,6 +298,8 @@ function visibility() {
     rb(M.cream, x, .85, 0, .1, 1.5, .1, .012, 2, .45);
     rb(M.steel, x, .18, 0, .13, .07, .13, .013);
     rb(M.steel, x, 1.57, 0, .14, .06, .14, .01);
+    rb(M.teal, x, 1.588, 0, .205, .043, .235, .012);
+    bolt(x, 1.585, .124, '+z', .014);
     // Head dimensions and the top at 1.850 match the original exactly.
     rb(M.teal, x, 1.725, 0, .3, .25, .45, .022, 2);
     rb(M.navy, x, 1.715, .226, .243, .176, .008, .015);
@@ -277,10 +309,14 @@ function visibility() {
     rb(M.teal, x, 1.829, .038, .318, .033, .48, .012);
     // Transmitter and receiver look towards one another across the original baseline.
     const inner = i === 0 ? 1 : -1, facing = inner > 0 ? '+x' : '-x';
+    cy(M.steel, x + inner * .114, 1.58, .025, .03, .033, 'x', 12);
+    cy(M.butter, x + inner * .135, 1.58, .025, .025, .018, 'x', 12, .003);
     cy(M.steel, x + inner * .152, 1.716, -.017, .083, .02, 'x', 20, .003);
     cy(M.navy, x + inner * .166, 1.716, -.017, .067, .02, 'x', 20);
     print('lens', x + inner * .178, 1.716, -.017, .125, .125, facing);
-    print('tx', x, .92, .052, .073, .06);
+    print(i === 0 ? 'tx' : 'rx', x, .92, .052, .073, .073);
+    rb(M.butter, x, .285, .054, .092, .032, .008, .005);
+    for (const dx of [-.101, .101]) print('screw', x + dx, 1.79, .232, .014, .014);
     // Rear access plate, catch, cable gland, and a clipped conduit down the mast.
     rb(M.cream, x, 1.714, -.228, .225, .157, .009, .012);
     print('service', x, 1.735, -.234, .19, .075, '-z');
@@ -308,7 +344,7 @@ export default async function make(row) {
   return {
     materials: [
       { name: 'Teal powder coat', texture: 0 }, { name: 'Warm cream enamel', texture: 1 },
-      { name: 'Oak crates and sleepers', texture: 2 }, { name: 'Brushed fittings', texture: 3 },
+      { name: 'Oak crates and sleepers', texture: 2, color: rgb(PALETTE.butter) }, { name: 'Brushed fittings', texture: 3 },
       { name: 'Warm concrete', texture: 4 }, { name: 'Shared Korean labels and instrument faces', texture: 5 },
       { name: 'Navy recesses', color: rgb(PALETTE.navy) }, { name: 'Rubber seals', color: rgb(PALETTE.charcoal) },
       { name: 'Safety butter', color: rgb(PALETTE.butter) }, { name: 'Status mint', color: rgb(PALETTE.mint) },
