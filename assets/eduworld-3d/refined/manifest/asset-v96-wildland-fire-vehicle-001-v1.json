@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-wildland-fire-vehicle-001-v1": {
+  "file": "ew3d-v96-wildland-fire-vehicle-001-v1.glb",
+  "refines": "9b61c245e97d3ff7f1cbc287e7a70b074e105f9ca31b5381d67df0a2807c198d",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/048-wildland-fire-vehicle/ew3d-v96-wildland-fire-vehicle-001-v1.glb"
+ }
+}

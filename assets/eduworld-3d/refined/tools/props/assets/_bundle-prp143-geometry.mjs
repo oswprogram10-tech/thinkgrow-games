@@ -21,7 +21,8 @@ export function roundedProfile(material, source, bevel = .018) {
   for (let i = 0; i < unique.length; i++) {
     const a = unique[(i + unique.length - 1) % unique.length], b = unique[i], c = unique[(i + 1) % unique.length];
     const v = normal([a[0] - b[0], a[1] - b[1]]), w = normal([c[0] - b[0], c[1] - b[1]]);
-    const t = Math.min(bevel * 1.8, Math.hypot(a[0] - b[0], a[1] - b[1]) * .2, Math.hypot(c[0] - b[0], c[1] - b[1]) * .2);
+    // Acute cabin corners need a fillet wider than the side bevel, so the inset cannot fold back on itself.
+    const t = Math.min(bevel * 4.2, Math.hypot(a[0] - b[0], a[1] - b[1]) * .25, Math.hypot(c[0] - b[0], c[1] - b[1]) * .25);
     const q = [b[0] + v[0] * t, b[1] + v[1] * t], r = [b[0] + w[0] * t, b[1] + w[1] * t];
     for (let j = 0; j <= 3; j++) { const u = j / 3; path.push([q[0] * (1 - u) ** 2 + 2 * b[0] * u * (1 - u) + r[0] * u ** 2,
       q[1] * (1 - u) ** 2 + 2 * b[1] * u * (1 - u) + r[1] * u ** 2]); }

@@ -1,0 +1,8 @@
+{
+ "model:ew3d-v96-refrigerated-truck-002-v1": {
+  "file": "ew3d-v96-refrigerated-truck-002-v1.glb",
+  "refines": "c208dd42d7fa750f737d51c86801865e1f0eaf218497d9154ce4b358c9792515",
+  "role": "prop",
+  "path": "assets/library/vehicles/expansion-96x3/034-refrigerated-truck/ew3d-v96-refrigerated-truck-002-v1.glb"
+ }
+}

@@ -16,6 +16,8 @@ const GLASS = [142, 198, 210];
 const RUBBER = [30, 47, 58];
 
 function rounded(mat, x, y, z, w, h, d, r = 0.025, options = {}) {
+  // Thin seams, latches, and trim strips are inexpensive, crisp plates; reserve bevelled grids for large forms.
+  if (Math.min(w, h, d) < 0.12) return box(mat, x, y, z, w, h, d, { uv: options.uv ?? 0.8 });
   return roundedBox(mat, x, y, z, w, h, d, r, { ...options, seg: 1, res: Math.max(0.65, options.res ?? 0.65), uv: options.uv ?? 0.8 });
 }
 function slab(mat, x, y, z, w, h, d) { return box(mat, x, y, z, w, h, d, { uv: 0.7 }); }
