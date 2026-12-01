@@ -99,10 +99,11 @@ function cabinet(row) {
 
     const hx = x + doorW * .28, hy = H * .50, hz = D / 2 - .006;
     for (const dy of [-.040, .040]) {
-      cyl(M.metal, hx, hy + dy, hz - .008, .007, .015, 'z', 8);
+      cyl(M.metal, hx, hy + dy, hz - .008, .008, .017, 'z', 8);
       screw(hx, hy + dy, D / 2 - .0018, '+z', .005);
     }
-    cyl(M.metal, hx, hy, hz, .0065, .087, 'y', 10);
+    cyl(M.metal, hx, hy, hz, .008, .104, 'y', 10);
+    label(1 + ((i + variant) % 3), x - doorW * .13, H - .108, D / 2 + .018, Math.min(.12, doorW * .48), .034);
     // Paired hinges with little pin heads at each door's outer edge.
     const hingeX = x + doorW * .43;
     for (const sy of [-1, 1]) {
@@ -118,6 +119,15 @@ function cabinet(row) {
     box(M.metal, x, H - .10, -D / 2 + .002, .044, .045, .004, .008, .025);
     cyl(M.dark, x, H - .10, -D / 2 + .004, .010, .002, 'z', 8);
     screw(x, H * .22, -D / 2, '-z', .006);
+  }
+  // Rear ventilation slots and two visible wall-mount keyholes keep the reverse useful too.
+  for (let i = 0; i < 4; i++) {
+    const y = H * (.27 + i * .12);
+    box(M.dark, 0, y, -D / 2 + .003, W * .28, .006, .003, .002, .03);
+  }
+  for (const x of [-W * .32, W * .32]) {
+    box(M.metal, x, H * .66, -D / 2 + .004, .052, .028, .003, .006, .03);
+    cyl(M.dark, x, H * .66, -D / 2 + .006, .008, .002, 'z', 8);
   }
   label(variant === 1 ? 1 : variant === 2 ? 2 : 3, 0, .12, -D / 2, .19, .06, '-z');
 }
@@ -165,22 +175,22 @@ function umbrellaStand(row) {
     const z = D * .11 + (i % 2 ? -D * .07 : D * .06);
     const color = umbrellaColors[(i + variant - 1) % umbrellaColors.length];
     const colorMat = 8 + ((i + variant - 1) % umbrellaColors.length);
-    cyl(colorMat, x, .315, z, .0065, .43, 'y', 8);
+    cyl(colorMat, x, .315, z, .009, .46, 'y', 8);
     for (const y of [.17, .28, .39, .49]) cyl(M.accent, x, y, z, .010, .012, 'y', 8);
     cyl(M.metal, x, .098, z, .009, .035, 'y', 8);
     // Color-coded short sleeve above the shaft and a softly rounded wooden crook.
     box(colorMat, x, .535, z, .027, .020, .022, .008, .06);
     const side = i % 2 ? -1 : 1;
-    link([x, .535, z], [x, .592, z], .006, M.wood);
-    link([x, .592, z], [x + side * .018, .613, z], .006, M.wood);
-    link([x + side * .018, .613, z], [x + side * .035, .601, z], .006, M.wood);
-    link([x + side * .035, .601, z], [x + side * .035, .570, z], .006, M.wood);
+    link([x, .535, z], [x, .592, z], .009, M.wood);
+    link([x, .592, z], [x + side * .025, .618, z], .009, M.wood);
+    link([x + side * .025, .618, z], [x + side * .045, .603, z], .009, M.wood);
+    link([x + side * .045, .603, z], [x + side * .045, .565, z], .009, M.wood);
     // A tiny ferrule is the only deliberately individualized color on each umbrella.
     box(M.dark, x, .414, z, .010, .012, .010, .003, .04);
   }
   // Front-facing Korean use label, riveted to the upper rail; brushed caps and seams finish the reverse.
   box(M.wood, 0, H - .105, D / 2 - .004, Math.min(.22, W * .50), .054, .006, .008, .05);
-  label(4 + variant - 1, 0, H - .105, D / 2, Math.min(.20, W * .46), .043);
+  label(4 + variant - 1, 0, H - .105, D / 2, Math.min(.24, W * .54), .052);
   for (const sx of [-1, 1]) {
     screw(sx * (W / 2 - .018), H - .105, D / 2 - .001, '+z', .0045);
     for (const y of [.12, H * .47, H * .84]) screw(sx * W / 2, y, D / 2 - .01, '+z', .004);

@@ -86,12 +86,16 @@ function hinge(x, y, z) {
 
 function bench(row, look, variant) {
   const { w: W, d: D, h: H } = row;
-  const topH = Math.min(0.066, H * 0.18), front = D / 2 - 0.045;
+  // Bring the colored door skins forward of the carcass face so the full-height
+  // panels read clearly from +z; keep their outer faces inside the seat footprint.
+  const topH = Math.min(0.066, H * 0.18), front = D / 2 - 0.018;
   const count = variant === '001' ? 2 : variant === '003' ? 4 : 3;
   const bodyTop = H - topH - 0.015, bottom = 0.035, doorH = bodyTop - bottom;
 
   // The exact outer top is the original soft seat slab; the wood case tucks under it.
-  rb(M.wood, 0, (bottom + bodyTop) / 2, -0.005, W - 0.045, bodyTop - bottom, D - 0.045, 0.009, broad);
+  // Let the carcass support the new door plane from behind instead of leaving
+  // the colored fronts as a thin floating overlay at the bench's front edge.
+  rb(M.wood, 0, (bottom + bodyTop) / 2, 0, W - 0.045, bodyTop - bottom, D - 0.020, 0.009, broad);
   rb(M.fabric, 0, H - topH / 2, 0, W, topH, D, 0.014, { seg: 2, res: 0.22, uv: 0.7 });
   rb(M.accent, 0, bodyTop - 0.012, D / 2 - 0.038, W - 0.038, 0.018, 0.018, 0.004, trim);
 

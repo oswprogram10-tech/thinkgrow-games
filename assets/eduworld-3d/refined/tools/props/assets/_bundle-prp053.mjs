@@ -153,7 +153,7 @@ function crib(row, look, kind) {
   const postX = W / 2 - 0.040, postZ = D / 2 - 0.040, railTop = H;
   const sideRailZ = D / 2 - 0.030, sideRailW = W - 0.075;
   const cb = (mat, x, y, z, w, h, d, r = 0.012, options = {}) =>
-    b(mat, x, y, z, w, h, d, r, { ...options, res: Math.max(options.res ?? 0.10, 0.32) });
+    b(mat, x, y, z, w, h, d, r, { ...options, res: Math.max(options.res ?? 0.10, 0.60) });
   // Four short feet, a substantial lower frame, and the two solid end panels are the original crib's structure.
   for (const x of [-postX, postX]) for (const z of [-postZ, postZ]) {
     cb(M.wood, x, footH / 2, z, 0.052, footH, 0.052, 0.010, { res: 0.14 });

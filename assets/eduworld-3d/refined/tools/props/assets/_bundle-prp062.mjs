@@ -1,11 +1,11 @@
 // Art-room furniture: keep the familiar table/cabinet silhouettes and add tidy studio details.
-import { roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE as P, woodTexture, drawing } from '../../style.mjs';
 
 const M = { wood: 0, paint: 1, cream: 2, metal: 3, dark: 4, ceramic: 5, pottery: 5, tools: 1, print: 6, rubber: 7 };
 const rgba = (c) => [...c.map((v) => v / 255), 1];
-const MATTE = { seg: 1, res: 0.24, uv: 0.8 };
-const SMALL = { seg: 1, res: 0.04, uv: 0.3 };
+const MATTE = { seg: 1, res: 1.1, uv: 0.8 };
+const SMALL = { seg: 1, res: 1.2, uv: 0.3 };
 const TABLE_LOOKS = {
   'interior-200-pottery-table-003-v1': { paint: P.sky, wood: 'birch', shelf: P.cream, pottery: P.clay, tools: P.teal },
   'interior-200-pottery-table-002-v1': { paint: P.teal, wood: 'oak', shelf: P.sand, pottery: P.blush, tools: P.navy },
@@ -21,6 +21,9 @@ function b(mat, x, y, z, w, h, d, r = 0.01, opts = MATTE) {
 }
 function c(mat, x, y, z, radius, length, axis = 'y', seg = 10) {
   return cylinder(mat, x, y, z, radius, length, { axis, seg, res: 0.12 });
+}
+function slab(mat, x, y, z, w, h, d, uv = 0.5) {
+  return box(mat, x, y, z, w, h, d, { uv, res: 0 });
 }
 function rod(mat, a, end, radius = 0.009) {
   const v = end.map((n, i) => n - a[i]), length = Math.hypot(...v);
@@ -50,7 +53,21 @@ function stamp(key, x, y, z, w, h, facing = '+z') {
   return p;
 }
 function screw(x, y, z, facing = '+z', size = 0.018) {
-  c(M.metal, x, y, z, size * 0.48, size * 0.48, facing === 'up' ? 'y' : facing.includes('x') ? 'x' : 'z', 8);
+  const frame = facing === 'up' ? { r: [1, 0, 0], u: [0, 0, -1], n: [0, 1, 0] }
+    : facing === '+z' ? { r: [1, 0, 0], u: [0, 1, 0], n: [0, 0, 1] }
+      : facing === '-z' ? { r: [-1, 0, 0], u: [0, 1, 0], n: [0, 0, -1] }
+        : facing === '+x' ? { r: [0, 0, -1], u: [0, 1, 0], n: [1, 0, 0] }
+          : { r: [0, 0, 1], u: [0, 1, 0], n: [-1, 0, 0] };
+  const radius = size * 0.46, points = [[x + frame.n[0] * 0.0005, y + frame.n[1] * 0.0005, z + frame.n[2] * 0.0005]];
+  const normals = [...frame.n], uvs = [0.5, 0.5], indices = [];
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a);
+    points.push([0, 1, 2].map((k) => [x, y, z][k] + frame.n[k] * 0.0005 + radius * (frame.r[k] * ca + frame.u[k] * sa)));
+    normals.push(...frame.n); uvs.push(0.5 + ca * 0.48, 0.5 + sa * 0.48);
+    indices.push(0, i + 1, (i + 1) % 8 + 1);
+  }
+  const positions = points.flat(), min = [0, 1, 2].map((k) => Math.min(...points.map((p) => p[k]))), max = [0, 1, 2].map((k) => Math.max(...points.map((p) => p[k])));
+  allParts().push({ material: M.metal, positions, normals, uvs, indices, box: { min, max } });
 }
 
 function potteryTools(row, look, surface) {
@@ -73,18 +90,18 @@ function potteryTools(row, look, surface) {
 
 function potteryTable(row, look, modular) {
   const { w: W, d: D, h: H } = row;
-  const topT = 0.045, surface = H - 0.028, topCy = surface - topT / 2;
-  b(M.wood, 0, topCy, 0, W, topT, D, 0.020, { seg: 2, res: 0.24, uv: 1.3 });
+  const topT = 0.045, surface = H - 0.027, topCy = surface - topT / 2;
+  b(M.wood, 0, topCy, 0, W, topT, D, 0.020, { seg: 2, res: 1.1, uv: 1.3 });
   // A warm, rounded edge band frames the working surface and catches light at the front.
   b(M.cream, 0, surface - 0.006, D / 2 - 0.012, W - 0.045, 0.008, 0.012, 0.003, SMALL);
   const shelfY = modular ? 0.19 : 0.17;
   if (modular) {
     // The original broad cheek panels and lower open shelf.
     for (const sx of [-1, 1]) {
-      b(M.paint, sx * (W / 2 - 0.052), (surface - 0.06) / 2, 0, 0.076, surface - 0.06, D - 0.12, 0.016, { seg: 2, res: 0.25, uv: 0.9 });
+      b(M.paint, sx * (W / 2 - 0.052), (surface - 0.06) / 2, 0, 0.076, surface - 0.06, D - 0.12, 0.016, { seg: 2, res: 1.1, uv: 0.9 });
       for (const z of [-D * 0.34, D * 0.34]) screw(sx * (W / 2 - 0.012), surface - 0.085, z, sx > 0 ? '+x' : '-x', 0.018);
     }
-    b(M.wood, 0, shelfY, 0, W - 0.16, 0.035, D - 0.18, 0.014, { seg: 1, res: 0.25, uv: 0.8 });
+    b(M.wood, 0, shelfY, 0, W - 0.16, 0.035, D - 0.18, 0.014, { seg: 1, res: 1.1, uv: 0.8 });
     b(M.paint, 0, shelfY + 0.022, D / 2 - 0.10, W - 0.19, 0.028, 0.026, 0.008, SMALL);
     b(M.cream, 0, 0.033, 0, W - 0.12, 0.045, D - 0.12, 0.012, SMALL); // quiet floor glides
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) b(M.rubber, sx * (W / 2 - 0.08), 0.012, sz * (D / 2 - 0.08), 0.075, 0.024, 0.075, 0.01, SMALL);
@@ -103,7 +120,7 @@ function potteryTable(row, look, modular) {
       b(M.cream, sx * x, 0.155, 0, 0.025, 0.006, 2 * z - tube, 0.003, SMALL);
     }
     b(M.paint, 0, 0.14, -0.025, 2 * x - tube, 0.025, 0.022, 0.007, SMALL);
-    b(M.wood, 0, shelfY, 0, W - 0.19, 0.032, D - 0.18, 0.012, { seg: 1, res: 0.24, uv: 0.8 });
+    b(M.wood, 0, shelfY, 0, W - 0.19, 0.032, D - 0.18, 0.012, { seg: 1, res: 1.1, uv: 0.8 });
     b(M.cream, 0, shelfY + 0.017, 0, 0.018, 0.012, D - 0.20, 0.004, SMALL); // centre split/reinforcement
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) screw(sx * x, legTop - 0.026, sz * (z + 0.013), '+z', 0.014);
   }
@@ -117,10 +134,10 @@ function flatfile(row, look) {
   const { w: W, d: D, h: H } = row, count = look.drawers;
   const topT = 0.038, topBottom = H - topT, bodyBottom = 0.055;
   // Birch/oak carcass, solid corner cheeks, a recessed kick base and a continuous capped top.
-  b(M.wood, 0, bodyBottom + 0.020, 0, W - 0.018, 0.040, D - 0.020, 0.010, { seg: 1, res: 0.25, uv: 0.8 });
-  b(M.wood, 0, (bodyBottom + topBottom) / 2, -D / 2 + 0.028, W - 0.045, topBottom - bodyBottom, 0.045, 0.010, { seg: 1, res: 0.28, uv: 0.8 });
-  for (const sx of [-1, 1]) b(M.wood, sx * (W / 2 - 0.022), (bodyBottom + topBottom) / 2, 0, 0.044, topBottom - bodyBottom, D - 0.035, 0.010, { seg: 1, res: 0.28, uv: 0.8 });
-  b(M.wood, 0, H - topT / 2, 0, W, topT, D, 0.018, { seg: 2, res: 0.24, uv: 1.1 });
+  b(M.wood, 0, bodyBottom + 0.020, 0, W - 0.018, 0.040, D - 0.020, 0.010, { seg: 1, res: 1.1, uv: 0.8 });
+  b(M.wood, 0, (bodyBottom + topBottom) / 2, -D / 2 + 0.028, W - 0.045, topBottom - bodyBottom, 0.045, 0.010, { seg: 1, res: 1.1, uv: 0.8 });
+  for (const sx of [-1, 1]) b(M.wood, sx * (W / 2 - 0.022), (bodyBottom + topBottom) / 2, 0, 0.044, topBottom - bodyBottom, D - 0.035, 0.010, { seg: 1, res: 1.1, uv: 0.8 });
+  b(M.wood, 0, H - topT / 2, 0, W, topT, D, 0.018, { seg: 2, res: 1.1, uv: 1.1 });
   b(M.paint, 0, 0.045, 0, W - 0.09, 0.09, D - 0.09, 0.015, SMALL);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) b(M.rubber, sx * (W / 2 - 0.09), 0.012, sz * (D / 2 - 0.09), 0.065, 0.024, 0.065, 0.008, SMALL);
 
@@ -130,9 +147,9 @@ function flatfile(row, look) {
     const y0 = bodyBottom + 0.020 + i * (drawerH + gap), cy = y0 + drawerH / 2;
     const frontW = W - 0.092, faceT = 0.031, faceZ = D / 2 - faceT / 2 - 0.002;
     // Individual shallow paper drawers, each with a soft contrasting reveal and painted face.
-    b(M.wood, 0, cy, -0.005, W - 0.095, drawerH - 0.008, D - 0.090, 0.009, { seg: 1, res: 0.27, uv: 0.8 });
-    b(M.cream, 0, cy, D / 2 - 0.016, frontW + 0.014, drawerH + 0.002, 0.012, 0.008, SMALL);
-    b(M.paint, 0, cy, faceZ, frontW, drawerH - 0.006, faceT, 0.009, { seg: 1, res: 0.10, uv: 0.45 });
+    b(M.wood, 0, cy, -0.005, W - 0.095, drawerH - 0.008, D - 0.090, 0.009, { seg: 1, res: 1.1, uv: 0.8 });
+    slab(M.cream, 0, cy, D / 2 - 0.016, frontW + 0.014, drawerH + 0.002, 0.012, 0.5);
+    slab(M.paint, 0, cy, faceZ, frontW, drawerH - 0.006, faceT, 0.45);
     // A centered low-profile bail pull, twin ferrules, two corner screws, and a paper-size label.
     const pullY = cy - 0.006, pullZ = D / 2 - 0.011;
     for (const sx of [-1, 1]) {
@@ -144,10 +161,13 @@ function flatfile(row, look) {
     b(M.metal, frontW * 0.31, cy + drawerH * 0.18, D / 2 - 0.008, Math.min(0.112, frontW * 0.22), Math.min(0.050, drawerH * 0.40), 0.009, 0.004, SMALL);
     stamp('paper', frontW * 0.31, cy + drawerH * 0.18, D / 2 - 0.0012, Math.min(0.101, frontW * 0.20), Math.min(0.043, drawerH * 0.34), '+z');
     // Side reveals expose the stacked flat-file modules when seen from the original's oblique rear view.
-    for (const sx of [-1, 1]) b(M.cream, sx * (W / 2 - 0.022), y0 + drawerH + gap / 2, -0.005, 0.0025, 0.006, D - 0.10, 0.001, SMALL);
+    const railY = y0 + drawerH + gap / 2;
+    for (const sx of [-1, 1]) slab(M.cream, sx * (W / 2 - 0.0012), railY, -0.005, 0.0024, 0.011, D - 0.10, 0.5);
+    // Pale drawer reveals carry around the back, matching the original's visible horizontal module bands.
+    if (i < count - 1) slab(M.cream, 0, railY, -D / 2 + 0.004, W - 0.12, 0.009, 0.003, 0.5);
   }
   // A discreet maker's number and eased corners complete the closed top and lower edge.
-  b(M.cream, 0, bodyBottom + 0.035, D / 2 - 0.006, W - 0.06, 0.012, 0.010, 0.004, SMALL);
+  slab(M.cream, 0, bodyBottom + 0.035, D / 2 - 0.006, W - 0.06, 0.012, 0.010, 0.5);
   for (const sx of [-1, 1]) screw(sx * (W / 2 - 0.055), H - 0.014, D / 2 - 0.010, '+z', 0.014);
 }
 
