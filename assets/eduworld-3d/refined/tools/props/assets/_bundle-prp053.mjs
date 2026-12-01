@@ -27,21 +27,20 @@ function ovalTop(mat, W, H, D, thickness, radius = 0.035) {
   const profile = [];
   for (let i = 0; i <= 4; i++) {
     const a = -Math.PI / 2 + (Math.PI / 2) * i / 4;
-    profile.push([W / 2 - bevel + bevel * Math.cos(a), D / 2 - bevel + bevel * Math.cos(a), bottom + bevel + bevel * Math.sin(a)]);
+    profile.push([W / 2 - bevel + bevel * Math.cos(a), D / 2 - bevel + bevel * Math.cos(a), bottom + bevel + bevel * Math.sin(a), Math.cos(a), Math.sin(a)]);
   }
-  profile.push([W / 2, D / 2, H - bevel]);
+  profile.push([W / 2, D / 2, H - bevel, 1, 0]);
   for (let i = 1; i <= 4; i++) {
     const a = Math.PI / 2 * i / 4;
-    profile.push([W / 2 - bevel + bevel * Math.cos(a), D / 2 - bevel + bevel * Math.cos(a), H - bevel + bevel * Math.sin(a)]);
+    profile.push([W / 2 - bevel + bevel * Math.cos(a), D / 2 - bevel + bevel * Math.cos(a), H - bevel + bevel * Math.sin(a), Math.cos(a), Math.sin(a)]);
   }
   const positions = [], normals = [], uvs = [], indices = [], n = 40;
-  for (const [rx, rz, y] of profile) for (let i = 0; i <= n; i++) {
+  for (const [rx, rz, y, radialNormal, verticalNormal] of profile) for (let i = 0; i <= n; i++) {
     const a = i / n * Math.PI * 2, x = rx * Math.cos(a), z = rz * Math.sin(a);
     positions.push(x, y, z);
     const nx = Math.cos(a) / Math.max(rx, 1e-4), nz = Math.sin(a) / Math.max(rz, 1e-4);
-    const slope = y < bottom + bevel ? (y - bottom) / bevel : y > H - bevel ? -(y - (H - bevel)) / bevel : 0;
-    const nl = Math.hypot(nx, nz, slope) || 1;
-    normals.push(nx / nl, slope / nl, nz / nl);
+    const nl = Math.hypot(nx * radialNormal, nz * radialNormal, verticalNormal) || 1;
+    normals.push(nx * radialNormal / nl, verticalNormal / nl, nz * radialNormal / nl);
     uvs.push((a * (W + D) / 2) / 1.1, y / 1.1);
   }
   for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < n; i++) {
@@ -51,11 +50,14 @@ function ovalTop(mat, W, H, D, thickness, radius = 0.035) {
   const cap = (rx, rz, y, top) => {
     const center = positions.length / 3;
     positions.push(0, y, 0); normals.push(0, top ? 1 : -1, 0); uvs.push(0.5, 0.5);
-    const ring = profile.length - 1;
-    const base = (top ? profile.length - 1 : 0) * (n + 1);
+    const source = (top ? profile.length - 1 : 0) * (n + 1), base = positions.length / 3;
     for (let i = 0; i < n; i++) {
-      const a = base + i, b = base + i + 1;
-      indices.push(center, ...(top ? [a, b] : [b, a]));
+      const x = positions[source * 3 + i * 3], z = positions[source * 3 + i * 3 + 2];
+      positions.push(x, y, z); normals.push(0, top ? 1 : -1, 0); uvs.push(x / 1.1, z / 1.1);
+    }
+    for (let i = 0; i < n; i++) {
+      const a = base + i, b = base + (i + 1) % n;
+      indices.push(center, ...(top ? [b, a] : [a, b]));
     }
   };
   cap(profile[0][0], profile[0][1], bottom, false);
