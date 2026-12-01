@@ -17,7 +17,7 @@ const SPECIES = {
   sieboldii: { label: '솔송나무', tiers: 7, branches: 4, phase: 0.53, droop: 0.067, sweep: 0.035, thick: 1.10, wide: 1.12, long: 0.96, feather: 4, lean: 0.020, green: [0.43, 0.69, 0.42], tint: 'mint', blend: 0.14 },
   canadensis: { label: '캐나다솔송나무', tiers: 8, branches: 4, phase: 1.18, droop: 0.082, sweep: 0.075, thick: 0.73, wide: 0.85, long: 1.12, feather: 5, lean: 0.035, green: [0.51, 0.74, 0.37], tint: 'butter', blend: 0.04 },
   heterophylla: { label: '서부솔송나무', tiers: 8, branches: 4, phase: 0.89, droop: 0.100, sweep: 0.110, thick: 0.77, wide: 0.89, long: 1.06, feather: 4, lean: 0.063, green: [0.36, 0.66, 0.42], tint: 'teal', blend: 0.22 },
-  mertensiana: { label: '산솔송나무', tiers: 8, branches: 4, phase: 0.36, droop: -0.016, sweep: 0.025, thick: 1.27, wide: 1.02, long: 0.85, feather: 4, lean: 0.012, green: [0.44, 0.73, 0.45], tint: 'teal', blend: 0.40 },
+  mertensiana: { label: '산솔송나무', tiers: 8, branches: 4, phase: 0.36, droop: -0.016, sweep: 0.025, thick: 1.16, wide: 1.02, long: 0.85, feather: 4, lean: 0.012, green: [0.44, 0.73, 0.45], tint: 'teal', blend: 0.40 },
   verticillata: { label: '금송', tiers: 6, branches: 4, phase: 0.68, droop: 0.014, sweep: 0.018, thick: 1.25, wide: 1.04, long: 0.88, feather: 0, lean: 0.008, green: [0.69, 0.82, 0.36], tint: 'butter', blend: 0.24, umbrella: true },
 };
 
@@ -139,13 +139,20 @@ function textures() {
       return mul(mix(WOODS.oak.base, WOODS.walnut.base, 0.67), grain);
     }),
     texture(128, (u, v) => {
-      const wisp = Math.pow(Math.max(0, Math.cos((u * 19 + v * 5 + Math.sin(v * TAU * 3) * 0.4) * TAU)), 18);
-      return mul(PALETTE.white, 0.965 - wisp * 0.065 + (fbm(u, v, 8, 303) - 0.5) * 0.035);
+      const distance = Math.abs(v - 0.5 - Math.sin(u * TAU) * 0.025);
+      const rachis = Math.exp(-Math.pow(distance * 70, 2));
+      const needles = Math.pow(Math.max(0, Math.cos((u * 13 - distance * 5) * TAU)), 12) * Math.min(1, distance * 12);
+      return mul(PALETTE.white, 0.975 - rachis * 0.10 - needles * 0.095 + (fbm(u, v, 8, 303) - 0.5) * 0.035);
     }),
     texture(128, (u, v) => {
       const vein = Math.exp(-Math.pow((v - 0.5) * 35, 2));
       const paired = Math.max(0, Math.cos((u * 13 + Math.abs(v - 0.5) * 4) * TAU));
       return mul(PALETTE.white, 0.94 + vein * 0.035 - paired * 0.028);
+    }),
+    texture(128, (u, v) => {
+      const row = Math.floor(v * 9), x = (u * 7 + (row % 2) * 0.5) % 1, y = (v * 9) % 1;
+      const seam = Math.exp(-Math.pow((y - 0.65 + Math.cos(x * TAU) * 0.18) * 15, 2));
+      return mul(mix(WOODS.walnut.base, PALETTE.clay, 0.22), 0.98 - seam * 0.20 + (fbm(u, v, 12, 403) - 0.5) * 0.04);
     }),
   ]);
 }
@@ -183,7 +190,7 @@ export default async function make(row) {
     { name: `${cfg.label} living green`, color: colour(base), texture: 1 },
     { name: `${cfg.label} sunlit sprays`, color: colour(base, 1.10), texture: 1 },
     { name: `${cfg.label} fresh needle veins`, color: colour(mix(base, PALETTE.butter, 0.13), 1.03), texture: 2 },
-    { name: 'Small woody seed cones', texture: 0, color: colour(PALETTE.clay, 0.94) },
+    { name: 'Small overlapping cone scales', texture: 3 },
   ];
 
   const trunkAt = y => [Math.sin(y * 2.3 + phase) * cfg.lean * y, y, Math.cos(y * 2.7 + phase) * cfg.lean * y * 0.65];
@@ -203,15 +210,16 @@ export default async function make(row) {
     for (let k = 0; k < count; k++) {
       const a = spin + k * TAU / count, reach = size * (0.88 + rng() * 0.22);
       const root = add(c, [Math.sin(a) * size * 0.08, 0, Math.cos(a) * size * 0.08]);
-      const tip = add(c, [Math.sin(a) * reach, size * (0.24 + rng() * 0.30), Math.cos(a) * reach]);
-      needle(fresh || k % 4 === 0 ? 4 : 3, root, tip, size * 0.057);
+      const tip = add(c, [Math.sin(a) * reach, size * (0.28 + rng() * 0.34), Math.cos(a) * reach]);
+      needle(fresh || k % 3 === 0 ? 4 : 3, root, tip, size * 0.063);
     }
   }
 
   const tierCount = cfg.tiers + (grown ? 1 : 0);
   const coneAnchors = [];
   for (let tier = 0; tier < tierCount; tier++) {
-    const t = tier / (tierCount - 1), y = 0.18 + t * (cfg.umbrella ? 0.68 : 0.67);
+    const bottomY = cfg.umbrella ? 0.15 : cfg.droop < 0 ? 0.14 : 0.18;
+    const t = tier / (tierCount - 1), y = bottomY + t * (0.85 - bottomY);
     const crown = Math.pow(1 - t * 0.86, cfg.umbrella ? 0.80 : 0.94);
     const reach = (0.39 + (grown ? 0.035 : 0)) * crown;
     const count = cfg.branches + (grown && tier < 3 ? 1 : 0) - (tier === tierCount - 1 ? 1 : 0);
@@ -237,11 +245,13 @@ export default async function make(row) {
         for (let n = 0; n < cfg.feather; n++) {
           const sign = n % 2 ? 1 : -1;
           const leafRoot = add(outer, add(mul(dir, length * (n < 2 ? 0.4 : -0.12)), mul(side, sign * width * 0.72)));
-          const leafTip = add(leafRoot, add(mul(dir, length * 0.53), add(mul(side, sign * width * 0.56), [0, cfg.droop < 0 ? 0.017 : -0.020 * volume, 0])));
+          const tuft = cfg.droop < 0;
+          if (tuft) leafRoot[1] += height * 0.50;
+          const leafTip = add(leafRoot, add(mul(dir, length * (tuft ? 0.26 : 0.53)), add(mul(side, sign * width * (tuft ? 0.40 : 0.56)), [0, tuft ? 0.042 * volume : -0.020 * volume, 0])));
           needle(n === 0 && tier % 2 ? 4 : 3, leafRoot, leafTip, 0.0044 * volume);
         }
       } else {
-        rosette(add(outer, [0, height * 0.72, 0]), 0.125 * volume, 8, spin + branch * 0.27);
+        rosette(add(outer, [0, height * 0.82, 0]), 0.175 * volume, 12, spin + branch * 0.27);
       }
       if (branch === 0 && tier > 0 && tier < 4) coneAnchors.push(add(at(0.79), [0, -height - 0.016, 0]));
     }

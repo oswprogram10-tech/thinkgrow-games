@@ -264,8 +264,11 @@ export default async function make(row) {
       cushion(0, center, radii, angle, rng() * TAU, species.lobes);
 
       // A second offset lobe softens the outline and records the forked twigs.
-      if ((j + tier) % 2 === 0 || key === 'strobus') {
-        const offsetAngle = angle + (j % 2 ? -.55 : .55);
+      if ((j + tier) % 2 === 0 || key === 'strobus' || (expanded && (key === 'rigida' || key === 'banksiana'))) {
+        // The mature pitch/jack pines carry additional inward-facing lobes:
+        // fill their full crown volume rather than only widening the outer tips.
+        const inward = (j + tier) % 2 !== 0 && key !== 'strobus';
+        const offsetAngle = angle + (inward ? 1.85 : j % 2 ? -.55 : .55);
         const secondary = [center[0] + Math.cos(offsetAngle) * radii[0] * .45, center[1] + radii[1] * .43, center[2] + Math.sin(offsetAngle) * radii[0] * .45];
         if (key !== 'strobus') stem(3, [elbow, secondary], [.0055, .0019], 5, 4);
         cushion((j + tier) % 3 === 0 ? 1 : 0, secondary, radii.map((v, k) => v * (k === 1 ? .83 : .72)), offsetAngle, rng() * TAU, species.lobes, 9, 5);

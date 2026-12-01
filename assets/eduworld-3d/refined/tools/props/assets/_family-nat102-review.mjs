@@ -97,12 +97,15 @@ if (command === 'originals') {
   console.log(JSON.stringify({ KB: [Math.min(...results.map(r => r.KB)), Math.max(...results.map(r => r.KB))], points: [Math.min(...results.map(r => r.points)), Math.max(...results.map(r => r.points))], sharedTextures: [...textureHashes].map(([hash, uses]) => ({ hash, uses })) }));
 } else if (command === 'render') {
   // Five distinct species plus a sixth panel to check the expanded-growth habit.
-  const selected = [rows[0], rows[2], rows[4], rows[6], rows[8], rows[9]];
+  const selected = process.argv[3] === 'growth'
+    ? [rows[1], rows[3], rows[5], rows[7], rows[9], rows[0]]
+    : [rows[0], rows[2], rows[4], rows[6], rows[8], rows[9]];
   const items = selected.flatMap(row => [
     `${row.name} 원본@${(row.h * 2.8).toFixed(3)}@${(row.h * 0.5).toFixed(3)}=${ROOT}/refine/orig-bld/${row.short}.glb`,
     `${row.name} 개선@${(row.h * 2.8).toFixed(3)}@${(row.h * 0.5).toFixed(3)}=${REFINED}/${basename(row.path)}`,
   ]);
-  execute(process.execPath, ['ev.cjs', `${RUN}/cmp.png`, ...items], `${ROOT}/refine`, { ...process.env, VIEWS: '[["앞",0.55]]' });
+  const views = process.argv[4] === 'back' ? '[["뒤",3.84]]' : '[["앞",0.55]]';
+  execute(process.execPath, ['ev.cjs', `${RUN}/cmp.png`, ...items], `${ROOT}/refine`, { ...process.env, VIEWS: views });
   console.log(`Final/current comparison: ${RUN}/cmp.png`);
 } else if (command === 'colors') {
   const { data, info } = await sharp(`${RUN}/cmp.png`).raw().toBuffer({ resolveWithObject: true });

@@ -82,7 +82,7 @@ if (command === 'build') {
   for (const row of rows) execute([`${ROOT}/tools/build.mjs`, '--asset', row.id], { cwd: `${ROOT}/tools` });
 } else if (command === 'render') {
   // One view per file makes each row a direct original/refined comparison.
-  const chosen = [rows[0], rows[2], rows[4], rows[6], rows[8], rows[9]];
+  const chosen = (process.argv[3] === 'expanded' ? [1, 3, 5, 7, 8, 9] : [0, 2, 4, 6, 8, 9]).map(i => rows[i]);
   const items = chosen.flatMap(row => {
     const dist = (row.h * 2.55).toFixed(2), aim = (row.h * 0.47).toFixed(2);
     return [`${row.name} 원본@${dist}@${aim}=${VIEWER}/orig-bld/${row.short}.glb`, `${row.name} 개선@${dist}@${aim}=${ROOT}/${basename(row.path)}`];
