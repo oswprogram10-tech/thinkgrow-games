@@ -15,11 +15,11 @@ const rgba = (c) => [...c.map((v) => v / 255), 1];
 const BARK = 0, LEAF = 1, FRESH = 2, SHADE = 3, RIB = 4, FIBER = 5, FRUIT = 6;
 
 const SPECIES = [
-  { word: '코코넛', key: 'cocos-nucifera', feather: true, tint: [0.64, 0.98, 0.48], trunk: 0.047, bark: [0.84, 0.80, 0.69], crown: 0.83, bend: 0.075, outer: 10, upper: 4, pairs: 9, pinna: 0.28, width: 0.037, rise: 0.14, droop: 0.105 },
-  { word: '대추', key: 'phoenix-canariensis', feather: true, tint: [0.71, 0.94, 0.42], trunk: 0.108, bark: [0.79, 0.72, 0.62], crown: 0.76, bend: 0.009, outer: 11, upper: 5, pairs: 8, pinna: 0.25, width: 0.040, rise: 0.19, droop: 0.090 },
+  { word: '코코넛', key: 'cocos-nucifera', feather: true, tint: [0.64, 0.98, 0.48], trunk: 0.047, bark: [0.84, 0.80, 0.69], crown: 0.83, bend: 0.075, outer: 10, upper: 4, pairs: 9, pinna: 0.28, width: 0.044, rise: 0.14, droop: 0.105 },
+  { word: '대추', key: 'phoenix-canariensis', feather: true, tint: [0.71, 0.94, 0.42], trunk: 0.108, bark: [0.79, 0.72, 0.62], crown: 0.76, bend: 0.009, outer: 10, upper: 5, pairs: 9, pinna: 0.24, width: 0.032, rise: 0.19, droop: 0.068 },
   { word: '키 큰', key: 'washingtonia-robusta', tint: [0.53, 0.94, 0.59], trunk: 0.045, bark: [0.86, 0.82, 0.73], crown: 0.82, bend: 0.006, outer: 9, upper: 4, fan: 0.59, lobes: 8, spread: 1.02, petiole: 0.39 },
   { word: '털줄기', key: 'trachycarpus-fortunei', tint: [0.45, 0.85, 0.41], trunk: 0.083, bark: [0.85, 0.77, 0.66], crown: 0.73, bend: 0.013, outer: 8, upper: 4, fan: 0.65, lobes: 7, spread: 1.16, petiole: 0.39, hairy: true },
-  { word: '왕야자', key: 'roystonea-regia', feather: true, tint: [0.43, 0.99, 0.47], trunk: 0.065, bark: [1.02, 1.03, 1.00], crown: 0.84, bend: 0.004, outer: 10, upper: 4, pairs: 9, pinna: 0.27, width: 0.033, rise: 0.115, droop: 0.10, shaft: true },
+  { word: '왕야자', key: 'roystonea-regia', feather: true, tint: [0.43, 0.99, 0.47], trunk: 0.065, bark: [1.02, 1.03, 1.00], crown: 0.84, bend: 0.004, outer: 10, upper: 4, pairs: 9, pinna: 0.30, width: 0.039, rise: 0.115, droop: 0.10, shaft: true },
   { word: '난쟁이', key: 'chamaerops-humilis', tint: [0.72, 0.98, 0.46], trunk: 0.071, bark: [0.85, 0.75, 0.61], crown: 0.70, bend: 0.025, outer: 6, upper: 3, fan: 0.66, lobes: 6, spread: 1.10, petiole: 0.34, clump: true },
 ];
 
@@ -138,7 +138,7 @@ function blade(material, a, b, width, bow = 0, thickness = 0.008, normalHint = n
   const P = [...a], U = [0.5, 0], I = [];
   for (const t of [0.18, 0.50, 0.80]) {
     const c = mix(a, b, t); c[1] += Math.sin(t * Math.PI) * bow;
-    const r = Math.pow(Math.sin(t * Math.PI), 0.68);
+    const r = Math.pow(Math.sin(t * Math.PI), 0.56);
     for (let j = 0; j < 4; j++) {
       const q = j / 4 * TAU;
       P.push(...add(c, add(mul(side, Math.cos(q) * width * r), mul(up, Math.sin(q) * thickness * r))));
@@ -186,13 +186,14 @@ function fan(material, base, angle, pitch, radius, look) {
   const normal = unit(cross(side, forward));
   const steps = look.lobes * 4, across = steps + 1, P = [], U = [], I = [];
   const sections = [0.28, 0.61, 1];
+  const curl = look.key === 'washingtonia-robusta' ? 0.22 : look.hairy ? 0.13 : 0.16;
   for (const face of [1, -1]) {
     P.push(...add(base, mul(normal, face * radius * 0.008))); U.push(0.75, 0);
     for (const t of sections) for (let j = 0; j <= steps; j++) {
       const theta = -look.spread + 2 * look.spread * j / steps;
       const notch = [0.65, 0.965, 1, 0.965][j % 4];
       const r = radius * t * (1 - (1 - notch) * Math.pow(t, 3));
-      const fold = (0.037 * Math.cos(j / 4 * TAU) + 0.032 * Math.sin(t * Math.PI) - 0.10 * Math.pow(t, 2)) * r + face * radius * 0.009;
+      const fold = (0.037 * Math.cos(j / 4 * TAU) + 0.032 * Math.sin(t * Math.PI) - curl * Math.pow(t, 2)) * r + face * radius * 0.009;
       const c = add(base, add(mul(forward, Math.cos(theta) * r), add(mul(side, Math.sin(theta) * r), mul(normal, fold))));
       P.push(...c); U.push(0.75 + Math.sin(theta) * t * 0.235, t);
     }
@@ -215,7 +216,11 @@ function fan(material, base, angle, pitch, radius, look) {
     const a = rim[j], b = rim[(j + 1) % rim.length];
     I.push(a, b, b + stride, a, b + stride, a + stride);
   }
-  return mesh(material, P, U, I);
+  const part = mesh(material, P, U, I);
+  const spineStart = add(base, mul(normal, radius * 0.019));
+  const spineEnd = add(base, add(mul(forward, radius * 0.56), mul(normal, radius * (0.037 * Math.cos(look.lobes * Math.PI) * 0.56 + 0.049 - curl * 0.56 ** 3))));
+  blade(RIB, spineStart, spineEnd, radius * 0.007, radius * 0.002, radius * 0.0025, normal);
+  return part;
 }
 
 function fit(parts, row) {
@@ -289,7 +294,7 @@ export default async function make(row) {
       const t = 0.14 + Math.floor(j / 6) * 0.20, a = j / 6 * TAU + Math.floor(j / 6) * 0.50;
       const c = trunkAt(t), radial = [Math.cos(a), 0, Math.sin(a)];
       const p = add(c, mul(radial, trunkRadius * 0.98));
-      blade(FIBER, add(p, [0, -h * 0.024, 0]), add(p, [radial[0] * trunkRadius * 0.10, h * 0.026, radial[2] * trunkRadius * 0.10]), trunkRadius * 0.39, trunkRadius * 0.04, trunkRadius * 0.055, radial);
+      blade(BARK, add(p, [0, -h * 0.024, 0]), add(p, [radial[0] * trunkRadius * 0.10, h * 0.026, radial[2] * trunkRadius * 0.10]), trunkRadius * 0.39, trunkRadius * 0.04, trunkRadius * 0.055, radial);
     }
     if (look.hairy) for (let j = 0; j < 24; j++) {
       const t = 0.20 + rand() * 0.75, a = phase + j * 2.399963, c = trunkAt(t);
