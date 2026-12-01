@@ -12,7 +12,10 @@ function botanical(color, chroma = 3, value = .68) {
   const mean = color.reduce((s, v) => s + v, 0) / 3;
   return color.map(v => Math.max(0, Math.min(255, (mean + (v - mean) * chroma) * value)));
 }
-const rgb = color => [...color.map(v => v / 255), 1];
+const rgb = color => [...color.map(v => {
+  const srgb = v / 255;
+  return srgb <= .04045 ? srgb / 12.92 : Math.pow((srgb + .055) / 1.055, 2.4);
+}), 1];
 function random(seed) {
   let state = 2166136261;
   for (const character of seed) state = Math.imul(state ^ character.codePointAt(0), 16777619);
@@ -31,11 +34,11 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const along = (a, b, t) => add(scale(a, 1 - t), scale(b, t));
 
 const SPECIES = [
-  { key: 'rosemary', name: '포복로즈마리', type: 'needle', stems: 9, leaf: .105, width: .017,
+  { key: 'rosemary', name: '포복로즈마리', type: 'needle', stems: 9, leaf: .105, width: .023,
     green: botanical(mix(P.sage, P.teal, .5), 2.7, .62), flower: botanical(mix(P.sky, P.navy, .3), 2.5, .93) },
   { key: 'ceanothus', name: '포복세아노서스', type: 'oval', stems: 7, leaf: .11, width: .068,
     green: botanical(mix(P.sage, P.teal, .25), 3.6, .64), flower: botanical(mix(P.sky, P.lilac, .35), 3.1, .85) },
-  { key: 'bearberry', name: '베어베리', type: 'obovate', stems: 8, leaf: .105, width: .074,
+  { key: 'bearberry', name: '베어베리', type: 'obovate', stems: 8, leaf: .115, width: .085,
     green: botanical(mix(P.sage, P.teal, .1), 3.1, .68), flower: botanical(mix(P.blush, P.lilac, .12), 2.0, .98) },
   { key: 'mahonia', name: '포복마호니아', type: 'holly', stems: 7, leaf: .12, width: .062,
     green: botanical(mix(P.sage, P.teal, .4), 3.3, .62), flower: botanical(P.butter, 2, 1) },
@@ -168,7 +171,7 @@ function bloom(center, radius, { material = 4, petals = 5, rotate = 0, cup = .2,
   const positions = [], normals = [], uvs = [], indices = [], segments = petals * 3;
   for (let i = 0; i < segments; i++) {
     const angle = TAU * i / segments + rotate;
-    const lobe = .83 + .17 * Math.cos(i / 3 * TAU);
+    const lobe = .9 + .1 * Math.cos(i / 3 * TAU);
     const r = radius * lobe;
     positions.push(center[0] + Math.sin(angle) * r, center[1] + radius * cup * lobe, center[2] + Math.cos(angle) * r);
     normals.push(...unit([Math.sin(angle) * .2, 1, Math.cos(angle) * .2]));
@@ -219,13 +222,21 @@ export default async function make(row) {
   const stems = species.stems + (broad ? 1 : 0);
   const phase = rand() * TAU;
   const tips = [];
+  const matHabit = ['bearberry', 'rubus'].includes(species.key);
+  const archHabit = ['rose', 'pittosporum', 'ceanothus', 'thuja'].includes(species.key);
+  const patches = matHabit
+    ? [[-.15, -.08], [.13, .08], [-.02, .15]]
+    : species.key === 'rosemary' ? [[-.12, -.09], [.12, .03]]
+    : species.key === 'rhus-grolow' ? [[-.13, .02], [.1, -.08]]
+    : [[-.055, -.035], [.07, .04], [0, .02]];
   // Several rooting points and uneven curved runners, rather than one starburst.
   for (let i = 0; i < stems; i++) {
-    const yaw = phase + i / stems * TAU + (rand() - .5) * .34;
+    const yaw = phase + i / stems * TAU + (rand() - .5) * (matHabit ? .65 : .42);
     const reach = .34 + rand() * .12 + (broad && i % 3 === 0 ? .07 : 0);
-    const root = [Math.sin(yaw + .5) * .075, .007, Math.cos(yaw + .5) * .06];
-    const bend = [Math.sin(yaw - .13) * reach * .5, H * (.28 + rand() * .16), Math.cos(yaw - .13) * reach * .5];
-    const tip = [Math.sin(yaw) * reach, H * (.6 + rand() * .24), Math.cos(yaw) * reach];
+    const patch = patches[i % patches.length];
+    const root = [patch[0], .007, patch[1]];
+    const bend = [root[0] * .5 + Math.sin(yaw - .13) * reach * .48, H * ((archHabit ? .45 : .28) + rand() * .16), root[2] * .5 + Math.cos(yaw - .13) * reach * .48];
+    const tip = [Math.sin(yaw) * reach, H * ((matHabit ? .36 : archHabit ? .5 : .55) + rand() * .22), Math.cos(yaw) * reach];
     twig(root, bend, .0063, .0044);
     twig(bend, tip, .0044, .0017);
     if (i < 3) twig([0, .005, 0], root, .005, .004);
@@ -233,9 +244,9 @@ export default async function make(row) {
     const levels = species.type === 'lobed' ? 3 : species.type === 'needle' ? 6 : 4;
     for (let n = 0; n < levels; n++) {
       const t = .16 + .79 * n / (levels - 1);
-      const anchor = along(bend, tip, t);
+      const anchor = t < .5 ? along(root, bend, t * 2) : along(bend, tip, (t - .5) * 2);
       const size = .83 + rand() * .28;
-      const pitch = .08 + rand() * .25;
+      const pitch = (matHabit ? .02 : .08) + rand() * (species.type === 'spray' ? .42 : .25);
       if (species.type === 'trifoliate') {
         if (n === 3) continue;
         for (const offset of [-.88, 0, .88]) leaf(chooseGreen(), anchor, species.leaf * size * (offset ? .82 : 1), species.width * size, yaw + offset, pitch, 'oval');
@@ -262,19 +273,34 @@ export default async function make(row) {
     }
   }
 
+  // Small rooted shoots close the canopy's interior. Their leaves, not a ground
+  // disc or generic blob, supply the low rounded volume of a groundcover bed.
+  for (let i = 0; i < (matHabit ? 4 : 3); i++) {
+    const yaw = phase + i * 2.4 + .7;
+    const r = matHabit ? .14 : .105;
+    const p = [Math.sin(yaw) * r, H * (matHabit ? .31 : .38), Math.cos(yaw) * r];
+    const patch = patches[i % patches.length];
+    twig([patch[0], .006, patch[1]], p, .0036, .0016);
+    const count = species.type === 'needle' ? 4 : 3;
+    for (let j = 0; j < count; j++) {
+      const shape = species.type === 'trifoliate' ? 'oval' : species.type;
+      leaf(chooseGreen(), p, species.leaf * .9, species.width * 1.03, yaw + j * TAU / count, .1 + rand() * .13, shape);
+    }
+  }
+
   for (const { tip, bend, yaw, index: i } of tips) {
-    const center = add(tip, [0, .018, 0]);
+    const center = add(tip, [0, .052, 0]);
     if (species.key === 'rosemary') {
       for (let j = 0; j < 2; j++) {
-        const p = add(along(bend, tip, .62 + j * .3), [0, .02, 0]);
-        bloom(p, .046, { petals: 5, rotate: yaw + j, eye: false });
+        const p = add(along(bend, tip, .62 + j * .3), [0, .045, 0]);
+        bloom(p, .054, { petals: 5, rotate: yaw + j, eye: false });
         leaf(5, add(p, [0, .006, 0]), .035, .025, yaw, .3, 'obovate');
       }
     } else if (species.key === 'ceanothus') {
       for (let j = 0; j < 6; j++) {
         const angle = j * 2.4 + i;
-        const p = add(center, [Math.sin(angle) * .028, (j % 3) * .008, Math.cos(angle) * .028]);
-        bloom(p, .025, { petals: 5, eye: false, rotate: angle });
+        const p = add(center, [Math.sin(angle) * .036, (j % 3) * .009, Math.cos(angle) * .036]);
+        bloom(p, .033, { petals: 5, eye: false, rotate: angle });
       }
     } else if (species.key === 'bearberry') {
       for (let j = 0; j < 3; j++) {
@@ -288,7 +314,7 @@ export default async function make(row) {
       twig(center, top, .002, .0013, 2);
       for (let j = 0; j < 6; j++) {
         const a = j * 2.4, p = add(center, [Math.sin(a) * .021, j * .012, Math.cos(a) * .021]);
-        bloom(p, .019 - j * .001, { petals: 4, eye: false, rotate: a });
+        bloom(p, .03 - j * .002, { petals: 4, eye: false, rotate: a });
       }
       if (i % 2 === 0) pebble(8, add(bend, [0, .019, 0]), [.019, .018, .019]);
     } else if (species.key.startsWith('rhus-')) {
@@ -299,15 +325,15 @@ export default async function make(row) {
     } else if (species.key === 'sandcherry') {
       for (let j = 0; j < 2; j++) {
         const p = add(center, [Math.sin(yaw + j * 2) * .035, .004 + j * .01, Math.cos(yaw + j * 2) * .035]);
-        bloom(p, .041, { rotate: yaw + j, cup: .13 });
+        bloom(p, .048, { rotate: yaw + j, cup: .13 });
       }
       if (i % 3 === 0) pebble(7, add(bend, [0, .023, 0]), [.014, .019, .014]);
     } else if (species.key === 'pittosporum') {
-      for (let j = 0; j < 3; j++) bloom(add(center, [Math.sin(j * 2.4) * .032, j * .003, Math.cos(j * 2.4) * .032]), .029, { rotate: j + yaw });
+      for (let j = 0; j < 3; j++) bloom(add(center, [Math.sin(j * 2.4) * .033, j * .003, Math.cos(j * 2.4) * .033]), .036, { rotate: j + yaw });
     } else if (species.key === 'rose') {
       for (let j = 0; j < 2; j++) {
         const p = add(center, [Math.sin(yaw + j * 2) * .045, j * .015, Math.cos(yaw + j * 2) * .045]);
-        bloom(p, .066, { petals: 6, rotate: yaw + j, cup: .24, eye: false });
+        bloom(p, .074, { petals: 6, rotate: yaw + j, cup: .24, eye: false });
         bloom(add(p, [0, .012, 0]), .033, { material: 5, petals: 5, rotate: yaw + j + .4, cup: .3 });
       }
       pebble(5, add(along(bend, tip, .54), [0, .025, 0]), [.018, .027, .018], 6, 1);
