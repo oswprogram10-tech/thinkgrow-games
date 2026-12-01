@@ -21,12 +21,12 @@ const SPECIES = {
   },
   nephrolepis: {
     label: '분비나무', tiers: 7, arms: 5, turn: 0.67, taper: 1.13, fan: 0.255, thickness: 0.125,
-    green: shade(PALETTE.teal, [0.80, 0.94, 0.84]), cone: shade(PALETTE.lilac, [0.65, 0.47, 0.83]), cones: 4,
+    green: shade(PALETTE.teal, [0.80, 0.94, 0.84]), cone: shade(PALETTE.lilac, [0.52, 0.40, 1.00]), cones: 4,
     needle: 0.95, lean: 0.016, rise: 0.030,
   },
   koreana: {
     label: '구상나무', tiers: 6, arms: 6, turn: 0.81, taper: 0.88, fan: 0.285, thickness: 0.135,
-    green: shade(PALETTE.sage, [0.47, 0.89, 0.63]), cone: shade(PALETTE.lilac, [0.70, 0.46, 0.90]), cones: 7,
+    green: shade(PALETTE.sage, [0.47, 0.89, 0.63]), cone: shade(PALETTE.lilac, [0.52, 0.40, 1.10]), cones: 7,
     needle: 0.84, lean: 0.008, rise: 0.040,
   },
   firma: {
@@ -35,7 +35,7 @@ const SPECIES = {
     needle: 1.20, lean: 0.018, rise: 0.016,
   },
   sachalinensis: {
-    label: '사할린전나무', tiers: 8, arms: 4, turn: 0.93, taper: 1.10, fan: 0.205, thickness: 0.110,
+    label: '사할린전나무', tiers: 8, arms: 4, turn: 0.93, taper: 1.10, fan: 0.23, thickness: 0.110,
     green: shade(PALETTE.teal, [0.68, 0.88, 0.76]), cone: shade(WOODS.oak.base, [0.90, 0.90, 0.82]), cones: 4,
     needle: 1.18, lean: 0.013, rise: 0.032,
   },
@@ -70,7 +70,7 @@ function cushion(material, center, radii, angle, { segments = 8, rings = 3, tilt
     const latitude = -Math.PI / 2 + Math.PI * r / (rings + 1), sy = Math.sin(latitude), rr = Math.cos(latitude);
     for (let s = 0; s < segments; s++) {
       const a = TAU * s / segments, co = Math.cos(a), sn = Math.sin(a);
-      const scallop = 1 + 0.045 * Math.cos(3 * a + phase) * rr;
+      const scallop = 1 + 0.080 * Math.cos(4 * a + phase * 0.25) * rr;
       put(radii[0] * rr * co * scallop, radii[1] * sy, radii[2] * rr * sn * scallop,
         rr * co / radii[0], sy / radii[1], rr * sn / radii[2]);
     }
@@ -133,6 +133,31 @@ function cone(center, radius, height, rotation) {
     }
   }
   return add(5, P, N, U, I);
+}
+
+// Six-point rounded needle spindles; these small solid silhouettes remain visible without alpha.
+function needle(material, from, to, width) {
+  const axis = unit(to.map((v, k) => v - from[k]));
+  const side = unit(cross(Math.abs(axis[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], axis));
+  const up = unit(cross(axis, side)), P = [...from], N = axis.map((v) => -v), U = [0, 0.5];
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2, normal = side.map((v, k) => v * Math.cos(a) + up[k] * Math.sin(a));
+    P.push(...from.map((v, k) => v * 0.58 + to[k] * 0.42 + normal[k] * width));
+    N.push(...normal); U.push(0.42, i / 4);
+  }
+  P.push(...to); N.push(...axis); U.push(1, 0.5);
+  const I = [];
+  for (let i = 0; i < 4; i++) { const a = 1 + i, b = 1 + (i + 1) % 4; I.push(0, b, a, a, b, 5); }
+  return add(material, P, N, U, I);
+}
+
+function needleBrush(center, angle, length, fan, material = 3) {
+  const ca = Math.cos(angle), sa = Math.sin(angle);
+  const at = (x, y, z) => [center[0] + ca * x - sa * z, center[1] + y, center[2] + sa * x + ca * z];
+  for (let pair = 0; pair < 3; pair++) for (const sign of [-1, 1]) {
+    needle(pair === 1 ? material : 0, at(length * (0.10 + pair * 0.18), 0, 0),
+      at(length * (0.40 + pair * 0.22), length * 0.20, sign * fan * (1 - pair * 0.17)), length * 0.052);
+  }
 }
 
 let sharedTextures;
@@ -198,7 +223,8 @@ export default async function make(row) {
   for (let tier = 0; tier < tiers; tier++) {
     const t = tier / (tiers - 1), height = 0.155 + 0.72 * t;
     const origin = trunk(height), envelope = 0.96 * Math.pow(1 - 0.86 * t, p.taper);
-    const arms = p.arms + (expanded && tier < 2 ? 1 : 0), phase = spin + tier * p.turn + (rng() - 0.5) * 0.17;
+    const arms = p.arms + (expanded && tier < 2 ? 1 : 0) + (key === 'sachalinensis' && tier % 2 === 0 ? 1 : 0);
+    const phase = spin + tier * p.turn + (rng() - 0.5) * 0.17;
     for (let arm = 0; arm < arms; arm++) {
       const a = phase + arm * TAU / arms + (rng() - 0.5) * 0.15;
       const ca = Math.cos(a), sa = Math.sin(a), reach = envelope * (0.90 + rng() * 0.17);
@@ -208,24 +234,26 @@ export default async function make(row) {
       stem(4, [at(0), at(reach * 0.48, 0, -droop), at(reach * 0.93, 0, rise)], [0.015 * (1 - 0.6 * t), 0.010, 0.0035], 5);
       const mat = rng() < 0.20 ? 1 : rng() < 0.20 ? 2 : 0;
       const thick = p.thickness * (0.52 + 0.48 * (1 - t)), fan = reach * p.fan;
-      cushion(mat, at(reach * 0.66, 0, rise * 0.36), [reach * 0.39, thick, fan], a,
+      cushion(mat, at(reach * 0.66, 0, rise * 0.36), [reach * 0.39, thick, fan * 0.86], a,
         { tilt: rise / Math.max(reach, 0.1), phase: rng() * TAU });
       for (const side of [-1, 1]) {
         cushion(side < 0 ? mat : (arm + tier) % 4 === 0 ? 1 : 0,
-          at(reach * (side < 0 ? 0.47 : 0.65), side * fan * 0.62, rise * 0.22 + thick * 0.12),
-          [reach * 0.255 * p.needle, thick * 0.79, fan * 0.66], a + side * 0.50,
+          at(reach * (side < 0 ? 0.48 : 0.70), side * fan * 0.62, rise * 0.22 + thick * 0.12),
+          [reach * 0.235 * p.needle, thick * 0.85, fan * 0.76], a + side * 0.65,
           { phase: rng() * TAU, tilt: rise / Math.max(reach, 0.1) });
       }
-      if ((tier + arm) % 2 === 0) cushion(3, at(reach * 0.995, 0, rise + thick * 0.12),
-        [Math.max(0.025, reach * 0.11), thick * 0.45, fan * 0.40], a, { segments: 6, rings: 2, tilt: 0.12 });
+      if ((tier + arm) % 2 === 0) needleBrush(at(reach * 0.88, 0, rise + thick * 0.50), a,
+        Math.max(0.065, reach * 0.22), Math.max(0.035, fan * 0.47));
       if (t > 0.40 && t < 0.90) candidates.push({ at: at(reach * (0.63 + rng() * 0.12), 0, rise * 0.42 + thick * 0.90), order: rng() });
     }
   }
   // A leafy terminal leader avoids leaving the very top as a bare trunk spike.
-  for (let i = 0; i < 5; i++) {
-    const a = spin + i * 2.39996, cy = H * (0.90 + i * 0.016), c = trunk(cy / H);
-    c[0] += Math.cos(a) * 0.028; c[2] += Math.sin(a) * 0.028;
-    cushion(i % 2 ? 0 : 3, c, [0.075 - i * 0.008, 0.040, 0.028], a, { segments: 6, rings: 2, tilt: 0.7 });
+  for (let i = 0; i < 3; i++) {
+    const a = spin + i * 2.39996, cy = H * (0.915 + i * 0.026), c = trunk(cy / H);
+    c[0] += Math.cos(a) * 0.018; c[2] += Math.sin(a) * 0.018;
+    cushion(i % 2 ? 0 : 3, c, [0.058 - i * 0.009, 0.062 - i * 0.008, 0.037 - i * 0.005], a,
+      { segments: 6, rings: 2, tilt: 0.42 });
+    needleBrush(c, a, 0.105 - i * 0.012, 0.050 - i * 0.006, i % 2 ? 0 : 3);
   }
   cushion(6, trunk(0.985), [0.016, H * 0.015, 0.016], spin, { segments: 6, rings: 2 });
   candidates.sort((a, b) => a.order - b.order);

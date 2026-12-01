@@ -36,7 +36,7 @@ function frame(tangent) {
   const t = unit(tangent), ref = Math.abs(t[1]) > .91 ? [0, 0, 1] : [0, 1, 0];
   const u = unit(cross(t, ref)); return { t, u, v: unit(cross(t, u)) };
 }
-function sweep(path, radii, { sides = 10, seed = 0, startCap = false, endCap = true, barkMaterial = 0, capMaterial = 2, capRadius = 1 } = {}) {
+function sweep(path, radii, { sides = 10, seed = 0, startCap = true, endCap = true, barkMaterial = 0, capMaterial = 2, capRadius = 1 } = {}) {
   const P = [], N = [], U = [], I = [], frames = [], lengths = [0];
   for (let j = 0; j < path.length; j++) {
     const tangent = sub(path[Math.min(j + 1, path.length - 1)], path[Math.max(j - 1, 0)]);
@@ -72,7 +72,7 @@ function disk(center, fr, radius, material = 2, direction = 1, segments = 12, in
   }
   for (let ri = 0; ri < rings.length - 1; ri++) for (let j = 0; j < segments; j++) {
     const a = ri * (segments + 1) + j, b = a + 1, c = a + segments + 2, d = a + segments + 1;
-    I.push(...(direction > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]));
+    I.push(...(direction > 0 ? [a, c, b, a, d, c] : [a, b, c, a, c, d]));
   }
   return mesh(material, P, N, U, I);
 }
@@ -90,7 +90,7 @@ function barkPatch(swept, t0, t1, angle, widthAngle, material = 5, rows = 6, acr
     const taper = .22 + .78 * Math.sin(Math.PI * j / rows) ** .45;
     for (let i = 0; i <= across; i++) {
       const a = angle + (i / across - .5) * widthAngle * taper, radial = add(mul(fr.u, Math.cos(a)), mul(fr.v, Math.sin(a)));
-      P.push(...add(point, mul(radial, radius * 1.009))); N.push(...radial); U.push(i / across, t);
+      P.push(...add(point, mul(radial, radius * 1.035))); N.push(...radial); U.push(i / across, t);
     }
   }
   for (let j = 0; j < rows; j++) for (let i = 0; i < across; i++) {
@@ -173,11 +173,16 @@ export default async function make(row) {
     { name: 'Moss shadow', color: rgba(PALETTE.sage, [.42, .62, .34]) },
   ];
   const mainRadius = idx === 11 ? .365 : idx === 5 ? .425 : .44;
-  const baseY = idx === 11 ? .49 : .49;
+  const baseY = .49;
+  // Lay out the centerlines in metres before sweeping a circular cross-section. Scaling a finished
+  // unit-width log to a long catalog box was stretching its upright branches into flat blades.
+  const tall = [3, 6, 10].includes(idx), radiusScale = tall ? 1 : Math.min(row.h, row.d) / .90;
+  const layout = tall ? [row.w, row.h, row.d] : [row.w, radiusScale, radiusScale];
+  const metricPath = path => path.map(p => p.map((v, k) => v * layout[k]));
   let trunk;
-  const main = (path, radii = null, opts = {}) => (trunk = sweep(path, radii || path.map((_, i) => mainRadius * (i === 0 || i === path.length - 1 ? .90 : 1)), { seed: rng() * TAU, ...opts }));
-  const log = (path, rads, opts = {}) => sweep(path, rads, { seed: rng() * TAU, ...opts });
-  const branch = (path, scale = .31, opts = {}) => log(path, Array.isArray(scale) ? scale : path.map((_, i) => scale * (i === 0 ? .9 : i === path.length - 1 ? .48 : 1)), opts);
+  const log = (path, rads, opts = {}) => sweep(metricPath(path), rads.map(r => r * radiusScale), { seed: rng() * TAU, ...opts });
+  const main = (path, radii = null, opts = {}) => (trunk = log(path, radii || path.map((_, i) => mainRadius * (i === 0 || i === path.length - 1 ? .90 : 1)), opts));
+  const branch = (path, scale = .31, opts = {}) => log(path, Array.isArray(scale) ? scale : path.map((_, i) => scale * (i === 0 ? .9 : i === path.length - 1 ? .65 : 1)), { startCap: false, ...opts });
 
   if (idx === 1) {
     main([[-.50, baseY, -.012], [-.27, .48, .012], [0, .50, -.008], [.25, .49, .018], [.50, .485, 0]]);
@@ -189,31 +194,36 @@ export default async function make(row) {
     branch([[-.03, .78, -.05], [-.02, .84, -.06], [.04, .91, -.03]], .12, { startCap: false });
   } else if (idx === 3) {
     main([[-.5, .24, -.015], [-.25, .25, .015], [0, .23, 0], [.26, .25, -.02], [.5, .24, 0]], [.20, .205, .19, .20, .19]);
-    branch([[-.03, .29, 0], [-.01, .52, -.02], [.035, .79, -.05], [.07, .99, -.10]], [.19, .165, .115, .035], { startCap: false, capMaterial: 1 });
-    branch([[.01, .28, .02], [.12, .45, .12], [.24, .66, .28], [.34, .82, .49]], [.17, .14, .095, .035], { startCap: false, capMaterial: 1 });
+    branch([[-.03, .29, 0], [-.01, .52, -.02], [.025, .73, -.05], [.055, .91, -.10]], [.155, .145, .125, .115], { sides: 12, capMaterial: 1 });
+    branch([[.01, .26, -.03], [.075, .28, -.23], [.15, .30, -.46], [.24, .32, -.72]], [.145, .135, .12, .105], { sides: 12, capMaterial: 1 });
   } else if (idx === 4) {
     const path = [[-.5, .49, 0], [-.26, .50, -.015], [0, .50, .008], [.26, .49, .018], [.5, .48, 0]], radii = [.43, .44, .44, .43, .41];
     const hollow = main(path, radii, { startCap: true, endCap: false });
-    const tip = path.at(-1), fr = hollow.frames.at(-1), r = radii.at(-1);
+    const tip = hollow.path.at(-1), fr = hollow.frames.at(-1), r = hollow.radii.at(-1);
     disk(tip, fr, r, 2, 1, 14, .47);
-    const deep = add(tip, mul(fr.t, -.15)); disk(deep, fr, r * .46, 3, 1, 12);
+    const deep = add(tip, mul(fr.t, -.15));
+    const innerIndex = allParts().length;
+    sweep([deep, tip], [r * .46, r * .47], { sides: 12, barkMaterial: 3, startCap: false, endCap: false });
+    const innerWall = allParts()[innerIndex];
+    innerWall.normals = innerWall.normals.map(n => -n);
+    for (let i = 0; i < innerWall.indices.length; i += 3) [innerWall.indices[i + 1], innerWall.indices[i + 2]] = [innerWall.indices[i + 2], innerWall.indices[i + 1]];
+    disk(deep, fr, r * .46, 3, 1, 12);
     branch([[-.08, .82, -.01], [-.02, .88, .03], [.06, .92, .06]], .075, { startCap: false });
   } else if (idx === 5) {
     main([[-.5, .49, 0], [-.30, .48, .01], [-.08, .51, -.01], [.18, .50, .025], [.5, .49, 0]], [.42, .43, .43, .41, .39]);
-    branch([[-.20, .65, .0], [-.16, .82, -.04], [-.14, .97, -.08]], [.18, .125, .03], { startCap: false, capMaterial: 1 });
-    branch([[.20, .63, -.01], [.25, .78, -.06], [.31, .90, -.12]], [.15, .105, .025], { startCap: false, capMaterial: 1 });
+    // A long opened split exposes pale fibers; this short broken piece has no upright branches.
+    barkPatch(trunk, .35, .998, -Math.PI / 2, .62, 5, 7, 4);
+    barkPatch(trunk, .57, .999, -Math.PI / 2, .065, 6, 6, 2);
   } else if (idx === 6) {
     main([[-.5, .22, 0], [-.25, .24, -.02], [0, .25, .01], [.26, .23, 0], [.5, .24, -.02]], [.19, .19, .18, .17, .15]);
-    branch([[.12, .31, 0], [.16, .49, .04], [.21, .73, .14], [.26, .98, .32]], [.17, .145, .10, .025], { startCap: false, capMaterial: 1 });
-    branch([[-.23, .36, -.02], [-.30, .51, -.11], [-.39, .64, -.26], [-.46, .76, -.49]], [.13, .10, .065, .02], { startCap: false });
-    branch([[.37, .36, -.01], [.42, .48, -.05], [.45, .57, -.10]], .075, { startCap: false });
+    branch([[.12, .30, 0], [.14, .49, -.015], [.17, .72, -.045], [.20, .92, -.10]], [.145, .135, .12, .105], { sides: 12, capMaterial: 1 });
+    branch([[-.23, .24, -.02], [-.27, .26, -.17], [-.30, .29, -.36], [-.33, .31, -.59]], [.12, .11, .095, .08], { sides: 10 });
   } else if (idx === 7) {
-    main([[-.5, .51, 0], [-.27, .52, .015], [0, .50, -.01], [.27, .49, 0], [.5, .51, -.02]], [.39, .42, .43, .41, .35]);
+    main([[-.36, .51, 0], [-.19, .52, .015], [.02, .50, -.01], [.27, .49, 0], [.5, .51, -.02]], [.39, .42, .43, .41, .35]);
     for (let i = 0; i < 7; i++) {
-      const a = i / 7 * TAU + .16, x = -.28 + i * .092, z = Math.sin(a) * .12;
-      branch([[x, .38, z * .35], [x + Math.cos(a) * .08, .23, z * 1.9], [x + Math.cos(a) * .18, .10, z * 3.4]], [.12, .085, .015], { startCap: false, sides: 7 });
+      const a = i / 7 * TAU + .16, cy = Math.cos(a), sz = Math.sin(a);
+      branch([[-.34, .51 + cy * .20, sz * .20], [-.43, .50 + cy * .34, sz * .48], [-.54 - (i % 2) * .02, .49 + cy * .37, sz * .84]], [.12, .075, .024], { sides: 8 });
     }
-    branch([[-.42, .34, 0], [-.46, .22, .11], [-.49, .10, .22]], [.10, .055, .012], { startCap: false });
   } else if (idx === 8) {
     const path = [[-.5, .49, 0], [-.27, .50, .02], [0, .49, -.01], [.24, .51, .025], [.5, .49, 0]], radii = [.43, .44, .43, .42, .40];
     const peeled = main(path, radii);
@@ -221,29 +231,28 @@ export default async function make(row) {
     branch([[-.10, .83, .01], [-.05, .90, .05], [0, .94, .10]], .08, { startCap: false });
   } else if (idx === 9) {
     main([[-.5, .50, -.015], [-.25, .50, .02], [0, .51, -.015], [.27, .49, .02], [.5, .50, 0]], [.43, .44, .44, .42, .39]);
-    // Moss is arranged as soft connected pads along the upper and near-facing bark.
-    const mossPath = [[-.5, .50, -.015], [-.25, .50, .02], [0, .51, -.015], [.27, .49, .02], [.5, .50, 0]], mossR = [.43, .44, .44, .42, .39];
-    const host = { path: mossPath, radii: mossR };
-    for (let i = 0; i < 12; i++) {
-      const t = .08 + i * .076, { point, radius, fr } = interpolate(host.path, host.radii, t), a = -.95 + rng() * 1.9;
-      const radial = add(mul(fr.u, Math.cos(a)), mul(fr.v, Math.sin(a))), c = add(point, mul(radial, radius * .91));
-      ellipsoid(i % 3 === 0 ? 8 : 4, c, [.065 + rng() * .025, .035 + rng() * .02, .048 + rng() * .02], rng() * TAU, 7, 3);
+    // The crown straddles the top ridge, with green shoulders visible from both sides.
+    const host = trunk;
+    for (let i = 0; i < 10; i++) {
+      const t = .065 + i * .096, { point, radius, fr } = interpolate(host.path, host.radii, t), a = -Math.PI / 2 + [-.46, .43, .02][i % 3] + (rng() - .5) * .12;
+      const radial = add(mul(fr.u, Math.cos(a)), mul(fr.v, Math.sin(a))), c = add(point, mul(radial, radius * .995));
+      ellipsoid(i % 4 === 0 ? 8 : 4, c, [.13 + rng() * .02, .030 + rng() * .010, .095 + rng() * .015], rng() * TAU, 8, 4);
     }
-    barkPatch(host, .12, .42, -.15, .8, 4, 5, 3); barkPatch(host, .55, .85, .28, .75, 4, 5, 3);
+    barkPatch(host, .12, .42, -Math.PI / 2 + .40, .72, 4, 5, 3);
+    barkPatch(host, .55, .85, -Math.PI / 2 - .42, .72, 4, 5, 3);
   } else if (idx === 10) {
     main([[-.5, .22, 0], [-.25, .24, -.015], [0, .23, 0], [.25, .24, .01], [.5, .22, -.01]], [.19, .19, .18, .18, .16]);
-    branch([[-.11, .30, 0], [-.15, .54, -.04], [-.24, .78, -.12], [-.33, .99, -.32]], [.17, .14, .09, .025], { startCap: false, capMaterial: 1 });
-    branch([[.10, .30, .01], [.15, .52, .02], [.22, .76, .12], [.30, .99, .48]], [.17, .14, .095, .025], { startCap: false, capMaterial: 1 });
-    branch([[.35, .30, -.02], [.42, .46, -.10], [.48, .60, -.20]], [.12, .08, .02], { startCap: false });
+    branch([[-.11, .30, 0], [-.14, .51, -.06], [-.18, .70, -.14], [-.22, .91, -.27]], [.15, .14, .12, .105], { sides: 12, capMaterial: 1 });
+    branch([[.10, .28, .01], [.17, .29, .21], [.25, .30, .42], [.33, .31, .64]], [.145, .135, .12, .105], { sides: 12, capMaterial: 1 });
   } else if (idx === 11) {
     main([[-.5, .49, -.07], [-.26, .52, .05], [0, .46, -.025], [.24, .53, .08], [.5, .47, -.04]], [.31, .34, .30, .32, .25]);
     branch([[-.18, .70, .01], [-.13, .81, .10], [-.05, .93, .15]], [.11, .075, .018], { startCap: false });
     branch([[.24, .69, .02], [.31, .80, -.10], [.39, .87, -.20]], [.085, .052, .016], { startCap: false });
   } else {
-    main([[-.5, .49, -.01], [-.27, .50, .01], [-.04, .49, 0], [.18, .50, .01], [.5, .48, -.01]], [.41, .43, .42, .42, .39]);
-    // A second attached bole angles away from the natural seam, so this reads as two joined broken sections.
-    log([[-.12, .32, -.04], [-.02, .39, .01], [.13, .49, .08], [.29, .58, .16], [.46, .63, .22]], [.31, .34, .35, .31, .23], { startCap: false, capMaterial: 1 });
-    barkPatch({ path: [[-.12, .32, -.04], [-.02, .39, .01], [.13, .49, .08], [.29, .58, .16], [.46, .63, .22]], radii: [.31, .34, .35, .31, .23] }, .30, .43, .7, .38, 1, 4, 4);
+    main([[-.5, .49, -.15], [-.27, .50, -.13], [-.04, .49, -.14], [.18, .50, -.13], [.5, .48, -.15]], [.41, .43, .42, .42, .39]);
+    // The short log lies beside the main one; most of its circumference and its cut end are exposed.
+    const second = log([[-.20, .39, .12], [-.03, .40, .30], [.15, .41, .52], [.36, .42, .79]], [.30, .31, .29, .26], { capMaterial: 1 });
+    barkPatch(second, .24, .50, -.70, .38, 5, 4, 4);
   }
 
   // Surface knots follow the primary bole's real center and radius, so they remain visible on every form.
@@ -261,5 +270,6 @@ export default async function make(row) {
   fit(parts, row);
   const points = parts.reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 3000) throw new Error(`${row.short}: ${points} points exceeds the 3000-point budget`);
+  for (const material of materials) if (material.color) material.color = material.color.map(v => Math.max(0, Math.min(1, v)));
   return { materials, textures: await getTextures(), bake: { rays: 32, far: Math.min(.28, row.h * .07), strength: .32 } };
 }

@@ -4,6 +4,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import sharp from 'sharp';
 
 const TOOLS = fileURLToPath(new URL('../../', import.meta.url));
 const OUT = join(TOOLS, '..');
@@ -29,7 +30,8 @@ if (action === 'build') {
     args.push(`${row.name} 원본@${distance}@${target}=${join(REF, 'orig-bld', row.short + '.glb')}`);
     args.push(`${row.name} 개선@${distance}@${target}=${join(OUT, basename(row.path))}`);
   }
-  execFileSync(process.execPath, args, { cwd: REF, stdio: 'inherit', env: { ...process.env, VIEWS: JSON.stringify([['앞', 0.55]]) } });
+  const view = process.argv[4] === 'back' ? ['뒤', Math.PI + 0.7] : ['앞', 0.55];
+  execFileSync(process.execPath, args, { cwd: REF, stdio: 'inherit', env: { ...process.env, VIEWS: JSON.stringify([view]) } });
   console.log(join(RUN, 'cmp.png'));
 } else if (action === 'check') {
   const results = [], textureHashes = new Set();
@@ -40,19 +42,33 @@ if (action === 'build') {
     const primitives = json.meshes.flatMap((m) => m.primitives);
     const points = primitives.reduce((n, p) => n + json.accessors[p.attributes.POSITION].count, 0);
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    let normalError = 0;
     for (const p of primitives) {
       const a = json.accessors[p.attributes.POSITION];
-      for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], a.min[k]); max[k] = Math.max(max[k], a.max[k]); }
+      const v = json.bufferViews[a.bufferView], offset = (v.byteOffset || 0) + (a.byteOffset || 0);
+      for (let i = 0; i < a.count; i++) for (let k = 0; k < 3; k++) {
+        const value = bin.readFloatLE(offset + i * (v.byteStride || 12) + k * 4);
+        if (!Number.isFinite(value)) throw new Error(`Non-finite vertex in ${row.short}`);
+        min[k] = Math.min(min[k], value); max[k] = Math.max(max[k], value);
+      }
+      const n = json.accessors[p.attributes.NORMAL], nv = json.bufferViews[n.bufferView], no = (nv.byteOffset || 0) + (n.byteOffset || 0);
+      for (let i = 0; i < n.count; i++) normalError = Math.max(normalError, Math.abs(1 - Math.hypot(...[0, 1, 2].map((k) => bin.readFloatLE(no + i * (nv.byteStride || 12) + k * 4)))));
     }
     for (const image of json.images || []) {
       const v = json.bufferViews[image.bufferView], b = bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength);
-      textureHashes.add(createHash('sha256').update(b).digest('hex'));
+      const hash = createHash('sha256').update(b).digest('hex');
+      if (!textureHashes.has(hash)) {
+        const meta = await sharp(b).metadata();
+        if (meta.width < 128 || meta.height < 128 || meta.width > 256 || meta.height > 256 || meta.hasAlpha) throw new Error(`Texture size or alpha failure for ${row.short}`);
+      }
+      textureHashes.add(hash);
     }
     const error = Math.max(...[row.w, row.h, row.d].map((n, k) => Math.abs(max[k] - min[k] - n)), Math.abs(min[1]), Math.abs(max[0] + min[0]), Math.abs(max[2] + min[2]));
     const images = json.images?.length || 0, kb = statSync(path).size / 1024;
     const opaque = json.materials.every((m) => !m.alphaMode || m.alphaMode === 'OPAQUE');
     const stub = readFileSync(join(dirname(fileURLToPath(import.meta.url)), row.short + '.mjs'), 'utf8');
-    if (points > 6000 || data.length > 300000 || images > 4 || error > 0.00001 || !opaque || stub !== "export { default } from './_family-nat101.mjs';\n") throw new Error(`Budget, bounds, opacity, or re-export failure for ${row.short}`);
+    const manifest = JSON.parse(readFileSync(join(OUT, 'manifest', `asset-${row.short}.json`), 'utf8'));
+    if (points > 6000 || data.length > 300000 || images > 4 || error > 0.00001 || normalError > 0.00001 || !opaque || manifest[row.id]?.file !== basename(row.path) || stub !== "export { default } from './_family-nat101.mjs';\n") throw new Error(`Budget, bounds, opacity, manifest, normals, or re-export failure for ${row.short}`);
     const report = { short: row.short, kb: +kb.toFixed(1), bytes: data.length, points, textures: images, size: [max[0] - min[0], max[2] - min[2], max[1] - min[1]].map((n) => +n.toFixed(4)), floor: min[1] };
     results.push(report); console.log(JSON.stringify(report));
   }

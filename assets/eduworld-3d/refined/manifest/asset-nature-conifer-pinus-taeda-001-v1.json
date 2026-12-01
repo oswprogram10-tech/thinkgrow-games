@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-conifer-pinus-taeda-001-v1": {
+  "file": "ew3d-nature-conifer-pinus-taeda-001-v1.glb",
+  "refines": "0eacfc3613d608b9d3cb0c92ef0b27e2d4eb26f36c1f8f16f75035d604d5b4ad",
+  "role": "nature",
+  "path": "assets/library/nature-props/conifers-85/007-pinus-taeda/ew3d-nature-conifer-pinus-taeda-001-v1.glb"
+ }
+}

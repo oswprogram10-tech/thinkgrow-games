@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-conifer-pinus-thunbergii-001-v1": {
+  "file": "ew3d-nature-conifer-pinus-thunbergii-001-v1.glb",
+  "refines": "7bcdbe17308c1b84d69043f358f41e5f1f87c5bd2fc930336fd6021be382eddf",
+  "role": "nature",
+  "path": "assets/library/nature-props/conifers-85/002-pinus-thunbergii/ew3d-nature-conifer-pinus-thunbergii-001-v1.glb"
+ }
+}

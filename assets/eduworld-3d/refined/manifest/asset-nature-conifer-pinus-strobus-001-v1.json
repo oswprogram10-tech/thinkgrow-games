@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-conifer-pinus-strobus-001-v1": {
+  "file": "ew3d-nature-conifer-pinus-strobus-001-v1.glb",
+  "refines": "a3e38c575551021de4e3b6e72eb347905fa5988b0d89643bee490d6f4c16f809",
+  "role": "nature",
+  "path": "assets/library/nature-props/conifers-85/010-pinus-strobus/ew3d-nature-conifer-pinus-strobus-001-v1.glb"
+ }
+}
