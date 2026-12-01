@@ -154,9 +154,16 @@ function wheelchair(row, look) {
   // Backrest sits at +z so the source's rear push handles remain on the same end.
   const panelBottom = 0.56, panelTop = look.kind === 'tall' ? H - 0.18 : H - 0.13;
   rb(M.paint, 0, (panelBottom + panelTop) / 2, rear - 0.13, 0.55, panelTop - panelBottom, 0.065, 0.018, { res: 0.28 });
+  // Upholstery seams sit just proud of both faces, giving the plain source panel a believable fitted cover.
+  for (const face of [-1, 1]) {
+    const panelFace = rear - 0.13 + face * 0.034;
+    rb(M.seam, 0, panelBottom + 0.11, panelFace, 0.36, 0.008, 0.004, 0.0015, { res: 0.12 });
+    rb(M.seam, 0, panelTop - 0.09, panelFace, 0.36, 0.008, 0.004, 0.0015, { res: 0.12 });
+  }
+  rb(M.seam, 0, 0.575, seatZ - 0.185, 0.38, 0.008, 0.005, 0.0015, { res: 0.12 });
   if (look.kind === 'tall') {
     rb(M.paint, 0, H - 0.10, rear - 0.13, 0.30, 0.16, 0.075, 0.018, { res: 0.2 });
-    sticker(2, 0, H - 0.015, rear - 0.13, 0.16, 0.04, 'up');
+    sticker(2, 0, H - 0.035, rear - 0.13, 0.16, 0.04, 'up');
   }
   for (const side of [-1, 1]) {
     rod(M.frame, [side * (W / 2 - 0.018), panelTop - 0.09, rear - 0.14], [side * (W / 2 - 0.018), H - 0.035, rear - 0.14], 0.018, 6);

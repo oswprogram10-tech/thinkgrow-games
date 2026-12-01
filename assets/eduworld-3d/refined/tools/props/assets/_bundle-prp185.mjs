@@ -46,7 +46,7 @@ async function labelAtlas() {
 }
 
 function wheel(materials, z, variant, moto) {
-  torusX(TIRE_M, 0, R, z, R, 0.021, 0.015, 18, 6);
+  torusX(TIRE_M, 0, R, z, R, 0.021, 0.015, 24, 8);
   rimX(RIM_M, R, z, R - 0.025, 0.014, 18);
   const count = moto ? 10 : 8;
   for (let i = 0; i < count; i++) {
@@ -93,7 +93,9 @@ function steering(row, frontZ, handleY, moto) {
 function scooterBody(row, n, frontZ, rearZ) {
   const W = row.w, H = row.h, D = row.d, offset = (n - 1) * 0.0175;
   // The original's long pastel enclosure remains one readable rounded volume.
-  rb(BODY, 0, 0.4994, 0.04, 0.42, 0.54, 1.15, 0.025, { seg: 2, res: 0.15 });
+  // Keep the coloured lower shell below the seat: the source's dark saddle is
+  // a separate, clearly visible top piece rather than a flush lid.
+  rb(BODY, 0, 0.455, 0.04, 0.42, 0.45, 1.15, 0.025, { seg: 2, res: 0.15 });
   rb(BODY, 0, 0.265, 0.01, 0.34, 0.07, Math.min(1.16, D - 0.44), 0.012);
   // Seat, piping, and a passenger grab seam remain on the dark original top.
   rb(DARK_M, 0, 0.6994, 0.28, 0.30, 0.08, 0.50, 0.014, { seg: 2, res: 0.10 });
@@ -139,10 +141,10 @@ function touringBody(row, n, frontZ, rearZ) {
   for (const side of [-1, 1]) {
     rb(BODY, side * 0.30, 0.47, 0.28, 0.20, 0.38, 0.52, 0.022, { seg: 2, res: 0.11 });
     // Case bands and latches remain on the coloured panniers, never moved to the frame.
-    rod(SEAM_M, [side * 0.402, 0.31, 0.055], [side * 0.402, 0.63, 0.055], 0.0025, 5);
-    rod(SEAM_M, [side * 0.402, 0.31, 0.505], [side * 0.402, 0.63, 0.505], 0.0025, 5);
-    rb(RIM_M, side * 0.398, 0.49, 0.28, 0.006, 0.055, 0.07, 0.003, { res: 2 });
-    sticker(LABEL_M, n + 2, side * 0.404, 0.50, 0.28, 0.16, 0.075, side > 0 ? '+x' : '-x');
+    rod(SEAM_M, [side * 0.391, 0.31, 0.055], [side * 0.391, 0.63, 0.055], 0.0025, 5);
+    rod(SEAM_M, [side * 0.391, 0.31, 0.505], [side * 0.391, 0.63, 0.505], 0.0025, 5);
+    rb(RIM_M, side * 0.392, 0.49, 0.28, 0.006, 0.055, 0.07, 0.003, { res: 2 });
+    sticker(LABEL_M, n + 2, side * 0.39, 0.50, 0.28, 0.16, 0.075, side > 0 ? '+x' : '-x');
   }
   rb(DARK_M, 0, 0.6994, 0.22, 0.34, 0.08, 0.50, 0.014, { seg: 2, res: 0.10 });
   rod(SEAM_M, [-0.165, 0.741, -0.015], [-0.165, 0.741, 0.47], 0.0032, 6);
@@ -154,7 +156,7 @@ function touringBody(row, n, frontZ, rearZ) {
     rod(FRAME_M, [side * 0.23, 0.30, 0.42], [side * 0.23, 0.30, 0.56], 0.010, 7, true);
     rod(FRAME_M, [side * 0.20, 0.23, 0.06], [side * 0.25, 0.23, 0.06], 0.009, 6, true);
     cylinder(RIM_M, side * 0.22, 0.23, 0.06, 0.018, 0.009, { axis: 'x', seg: 8, res: 2 });
-    for (const z of [0.07, 0.45]) bolt(RIM_M, side * 0.405, 0.36, z, 'x', 0.006);
+    for (const z of [0.07, 0.45]) bolt(RIM_M, side * 0.397, 0.36, z, 'x', 0.003);
   }
   rod(FRAME_M, [-0.14, 0.74, 0.53], [0.14, 0.74, 0.53], 0.009, 7, true);
   for (const x of [-0.12, 0.12]) rod(FRAME_M, [x, 0.65, 0.53], [x, 0.74, 0.53], 0.008, 6, true);

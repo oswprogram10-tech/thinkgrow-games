@@ -155,6 +155,11 @@ function cabAndCargo(row, cfg) {
     const sx = x + side * (bodyW / 2 + .012);
     rb(M.frame, sx, 1.02, cabBack - .30, .018, .68, .018, .005, { res: .10 });
     rb(M.frame, sx + side * .009, .98, cabBack - .08, .025, .025, .13, .008, { res: .06 });
+    // Low step below the cab door, with two dark anti-slip marks.
+    const stepX = x + side * (bodyW / 2 + .07), stepZ = cabBack - .18;
+    rb(M.frame, stepX, .345, stepZ, .18, .06, .28, .012, { res: .08 });
+    decal(M.dark, stepX - .04, .376, stepZ, .012, .20, 'up');
+    decal(M.dark, stepX + .04, .376, stepZ, .012, .20, 'up');
     for (const z of [cargoStart + .28, cargoStart + .74, cargoEnd - .25]) {
       rb(M.frame, sx, 1.02, z, .018, .98, .012, .005, { res: .12 });
     }
@@ -206,27 +211,39 @@ function parcelDetails(row, cfg) {
 
 function foodDetails(row, cfg) {
   const { x, bodyW, cargoStart, cargoEnd, bodyTop } = cfg;
-  // The source food hatch is on -x.  The dark opening, cream trim, awning and wood shelf
-  // are deliberately kept on that side rather than turning it into a generic parcel box.
+  // The source's large serving opening is on the left/negative-x side, under its raised awning.
   const sx = x - bodyW / 2 - .018;
   const z = cargoStart + (cargoEnd - cargoStart) * .48;
-  const winD = Math.min(.92, cargoEnd - cargoStart - .24);
-  rb(M.dark, sx, 1.10, z, .028, .50, winD, .012, { res: .16 });
-  rb(M.cream, sx - .020, 1.37, z, .045, .065, winD + .08, .014, { res: .10 });
-  rb(M.cream, sx - .020, .84, z, .045, .065, winD + .08, .014, { res: .10 });
-  for (const zz of [z - winD / 2, z + winD / 2]) rb(M.cream, sx - .020, 1.10, zz, .045, .58, .065, .014, { res: .10 });
-  rb(M.wood, sx - .105, .79, z, .22, .09, winD + .10, .018, { res: .10, uv: .55 });
-  rb(M.cream, sx - .15, 1.43, z, .30, .065, winD + .18, .018, { res: .12 });
-  // Angled awning braces, service bell, menu board, condiment cups and a Korean food label.
-  for (const zz of [z - winD / 2 + .07, z + winD / 2 - .07]) link(M.frame, [sx - .025, 1.37, zz], [sx - .18, 1.16, zz], .012, 7);
-  stamp(2, sx - .182, 1.47, z, .48, .17, '-x');
-  rb(M.frame, sx - .16, 1.02, z - winD * .34, .035, .12, .10, .009, { res: .06 });
-  for (const zz of [z - .25, z + .25]) {
-    cyl(M.cream, sx - .23, .855, zz, .045, .045, 'y', { seg: 10, res: .05 });
-    cyl(M.red, sx - .23, .882, zz, .026, .012, 'y', { seg: 8, res: .04 });
+  const winD = Math.min(1.42, cargoEnd - cargoStart - .22), side = -1;
+  const trimX = sx + side * .021;
+  rb(M.dark, sx, 1.055, z, .028, .62, winD, .012, { res: .13 });
+  rb(M.cream, trimX, 1.38, z, .045, .065, winD + .08, .014, { res: .09 });
+  rb(M.cream, trimX, .73, z, .045, .065, winD + .08, .014, { res: .09 });
+  for (const zz of [z - winD / 2, z + winD / 2]) rb(M.cream, trimX, 1.055, zz, .045, .65, .065, .014, { res: .09 });
+  // Full-length warm wood counter, with a narrow front edge and visible end-grain caps.
+  rb(M.wood, sx - .105, .675, z, .25, .09, winD + .12, .018, { res: .09, uv: .55 });
+  rb(M.cream, sx - .30, .67, z, .035, .09, winD + .08, .009, { res: .08 });
+  // Lifted awning is longer and projects out from the wall at a gentle downward angle.
+  const awningX = sx - .19, awningY = 1.47;
+  const awning = rb(M.cream, awningX, awningY, z, .40, .065, winD + .18, .018, { res: .10 });
+  transform(awning, { rotZ: 10, about: [awningX, awningY, z] });
+  for (const zz of [z - winD / 2 + .08, z + winD / 2 - .08]) {
+    link(M.frame, [sx - .025, 1.37, zz], [sx - .36, 1.20, zz], .013, 7);
+    bolt(M.frame, sx - .025, 1.36, zz, '-x', .026);
   }
-  cyl(M.amber, sx - .23, .88, z, .035, .05, 'y', { seg: 10, res: .05 });
-  stamp(3, sx - .185, 1.08, z - winD * .50 - .015, .20, .13, '-x');
+  stamp(2, sx - .235, 1.515, z, .50, .17, '-x');
+  // A slim menu plate, order bell, sauce cups and two little takeaway bowls sit at the counter.
+  rb(M.frame, sx - .08, 1.02, z - winD * .48, .04, .22, .16, .01, { res: .06 });
+  stamp(3, sx - .11, 1.02, z - winD * .48, .20, .15, '-x');
+  for (const zz of [z - winD * .27, z + winD * .27]) {
+    cyl(M.cream, sx - .22, .745, zz, .045, .055, 'y', { seg: 10, res: .05 });
+    cyl(M.red, sx - .22, .78, zz, .026, .014, 'y', { seg: 8, res: .04 });
+  }
+  cyl(M.amber, sx - .23, .755, z, .035, .05, 'y', { seg: 10, res: .05 });
+  for (const zz of [z - .08, z + .08]) {
+    cyl(M.wood, sx - .20, .745, zz, .055, .045, 'y', { seg: 10, res: .05 });
+    cyl(M.cream, sx - .20, .77, zz, .045, .012, 'y', { seg: 10, res: .04 });
+  }
   // A little roof vent is shared by all food variants, then roofRack adds each source variant's equipment.
   rb(M.frame, x, bodyTop + .075, cargoEnd - .28, .30, .07, .18, .012, { res: .08 });
   for (let i = 0; i < 3; i++) rb(M.cream, x, bodyTop + .118, cargoEnd - .33 + i * .05, .24, .014, .012, .003, { res: .04 });
@@ -259,11 +276,11 @@ function config(row) {
   const food = row.short.includes('food-service-van');
   const variant = row.short.match(/-(001|002|003)-v1$/)?.[1];
   const D = row.d;
-  const x = food ? .186 : 0;
-  const bodyW = 1.25;
-  const front = -D / 2 + .08, cabBack = front + .93;
-  const cargoStart = cabBack - .08, cargoEnd = D / 2 - .07;
-  return { food, variant, D, x, bodyW, front, cabBack, cargoStart, cargoEnd, bodyBottom: .39, bodyTop: 1.61 };
+  const x = food ? -.16 : 0;
+  const bodyW = food ? 1.50 : 1.22;
+  const front = -D / 2 + .07, cabBack = front + .92;
+  const cargoStart = cabBack - .045, cargoEnd = D / 2 - .065;
+  return { food, variant, D, x, bodyW, front, cabBack, cargoStart, cargoEnd, bodyBottom: .39, bodyTop: 1.46, cabTop: 1.17 };
 }
 
 export default async function make(row) {
@@ -278,7 +295,17 @@ export default async function make(row) {
     const largest = allParts().map((p, i) => ({ i, mat: p.material, n: p.positions.length / 3 })).sort((a, b) => b.n - a.n).slice(0, 18);
     throw new Error(`${row.short}: ${points} position points exceeds 6000; by material ${JSON.stringify([...byMaterial])}; largest ${JSON.stringify(largest)}`);
   }
-  const paintKey = cfg.variant === '003' ? SOURCE.pink : cfg.variant === '002' ? SOURCE.sage : SOURCE.blue;
+  // Each entry is sampled from that exact source GLB's body COLOR_0 values.
+  const bodyByOriginal = {
+    'v96-parcel-van-001-v1': SOURCE.blue,
+    'v96-parcel-van-003-v1': SOURCE.pink,
+    'v96-parcel-van-002-v1': SOURCE.sage,
+    'v96-food-service-van-001-v1': SOURCE.blue,
+    'v96-food-service-van-003-v1': SOURCE.pink,
+    'v96-food-service-van-002-v1': SOURCE.sage,
+  };
+  const paintKey = bodyByOriginal[row.short];
+  if (!paintKey) throw new Error(`No source body colour recorded for ${row.short}`);
   const textures = [
     await paintTexture(linearToSrgb(paintKey), { size: 128, seed: 181 + Number(cfg.variant), chips: 1, under: linearToSrgb(paintKey) }),
     await paintTexture(linearToSrgb(SOURCE.cream), { size: 128, seed: 185, chips: 1, under: linearToSrgb(SOURCE.cream) }),
