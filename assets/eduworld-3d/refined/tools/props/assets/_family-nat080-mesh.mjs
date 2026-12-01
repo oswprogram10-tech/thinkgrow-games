@@ -99,7 +99,7 @@ export function flower(mat, centerMat, c, radius, normal, petals = 5, spin = 0, 
   }
   for (let i = 0; i < seg; i++) { const a = 2+i, b = 2+(i+1)%seg; I.push(0, a, b, 1, b, a); }
   part(mat, P, N, U, I);
-  ellipsoid(centerMat, add(c, mul(n, radius*.18)), [radius*.19, radius*.19, radius*.19], { seg: 6, lat: 3 });
+  if (centerMat !== null) ellipsoid(centerMat, add(c, mul(n, radius*.18)), [radius*.19, radius*.19, radius*.19], { seg: 6, lat: 3 });
 }
 export function bell(mat, centerMat, c, radius, normal, spin = 0) {
   const [u, v, n] = frame(normal), P = [], N = [], U = [], I = [], seg = 10;

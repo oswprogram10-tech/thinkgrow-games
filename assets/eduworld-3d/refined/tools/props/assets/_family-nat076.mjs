@@ -68,7 +68,7 @@ function atlas() {
       const x = tile % 4 * 64, y = Math.floor(tile / 4) * 64;
       let body = '';
       if (tile < 10) {
-        const species = tile % 5, base = tint(GREENS[species], tile < 5 ? 1.035 : 1.15);
+        const species = tile % 5, base = tint(GREENS[species], tile < 5 ? 1.035 : 1.30);
         const light = tint(base, tile < 5 ? 1.075 : 1.10);
         const dark = tint(base, .90);
         body += `<defs><linearGradient id="green${tile}" x2="0" y2="1"><stop stop-color="${css(light)}"/><stop offset="1" stop-color="${css(tint(base,.94))}"/></linearGradient></defs><rect width="64" height="64" fill="url(#green${tile})"/>`;
@@ -132,11 +132,21 @@ function atlas() {
   })();
 }
 
+function undulation(a, phi, phase, wobble) {
+  return 1 + wobble * Math.sin(a * 3 + phase) * Math.sin(phi) ** 2 + wobble * .5 * Math.cos(a * 5 - phi * 3 + phase) + wobble * .3 * Math.sin(phi * 5 + phase);
+}
+
+function canopySurface({ c, r, phase, wobble }, angle, elevation, clearance = .03) {
+  const radial = undulation(angle, Math.PI / 2 - elevation, phase, wobble) + clearance;
+  const q = [Math.cos(angle) * Math.cos(elevation), Math.sin(elevation), Math.sin(angle) * Math.cos(elevation)];
+  return c.map((v,k) => v + r[k] * q[k] * radial);
+}
+
 function ellipsoid(c, r, tile, { seg = 10, rings = 6, phase = 0, wobble = .065, tone = 1 } = {}) {
   const P = [], N = [], U = [], I = [];
   for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) {
     const phi = Math.PI * j / rings, a = TAU * i / seg;
-    const undulate = 1 + wobble * Math.sin(a * 3 + phase) * Math.sin(phi) ** 2 + wobble * .5 * Math.cos(a * 5 - phi * 3 + phase) + wobble * .3 * Math.sin(phi * 5 + phase);
+    const undulate = undulation(a, phi, phase, wobble);
     const q = [Math.sin(phi) * Math.cos(a), Math.cos(phi), Math.sin(phi) * Math.sin(a)];
     P.push(...c.map((v, k) => v + r[k] * q[k] * undulate));
     N.push(...norm(q.map((v, k) => v / r[k])));
@@ -284,10 +294,11 @@ export default async function make(row) {
       const asym = form === 2 ? Math.cos(a) * .10 : 0;
       const c = [Math.cos(a) * radius + (form === 2 ? .018+tier*.026 : 0), y0 + (rng() - .5) * .065 + asym - (form === 1 ? tier * .036 : 0), Math.sin(a) * radius];
       const r = [rx0 * (.88 + rng() * .24),ry0 * (.90 + rng() * .18) * (form === 1 ? .91 : 1),rx0 * (.85 + rng() * .24)];
-      clumps.push({ c, r, a, tier });
       const anchor = leaderAt(form === 2 && c[0] >= 0 ? 1 : 0, .36 + tier * .135 + (j % 3) * .016);
       if (tier < 2 && j % 2 === 0) branch([anchor, [anchor[0] * .6 + c[0] * .40, anchor[1] + .075, anchor[2] * .6 + c[2] * .40], [c[0] * .92,c[1] - r[1] * .12,c[2] * .92]], [trunkRadius * .59,.013,.004], bark, 6);
-      ellipsoid(c, r, species.leaf, { phase: rng() * TAU, wobble: species.lobes, tone: Math.floor(rng()*3) });
+      const clumpPhase = rng() * TAU;
+      clumps.push({ c, r, a, tier, phase: clumpPhase, wobble: species.lobes });
+      ellipsoid(c, r, species.leaf, { phase: clumpPhase, wobble: species.lobes, tone: Math.floor(rng()*3) });
     }
   }
 
@@ -296,8 +307,9 @@ export default async function make(row) {
     const { c, r, a } = clumps[j];
     if (species.leaf === 2) {
       if (j % 2 !== 0) continue;
-      const face = a - Math.PI / 2, surface = [c[0] + Math.cos(a) * r[0] * 1.01,c[1] + r[1] * .20,c[2] + Math.sin(a) * r[2] * 1.01];
+      const face = a - Math.PI / 2, surface = canopySurface(clumps[j], a, .20, .065);
       const origin = add(surface,[0,-.023,0]);
+      branch([sub(surface,[Math.cos(a)*.012,.02,Math.sin(a)*.012]),origin],[.0019,.0012],bark,4);
       for (let k = 0; k < 7; k++) {
         const fan = (k - 3) * .37, length = .087 * (1 - Math.abs(k - 3) * .09);
         const blade = leaf([0,0,0], length, length * .75, 0, -.18, 2, 7);
@@ -318,8 +330,7 @@ export default async function make(row) {
         const length = (species.leaf === 0 ? .088 : .098) * (.90 + rng() * .22), tilt = -elevation + (k === 2 ? .27 : 0);
         const angle = Math.PI / 2 - theta;
         const up = [Math.sin(angle)*Math.sin(tilt),Math.cos(tilt),Math.cos(angle)*Math.sin(tilt)];
-        const standOff = k === 2 ? 1.07 : 1.045;
-        const surface = [c[0] + Math.cos(theta) * r[0] * Math.cos(elevation) * standOff,c[1] + r[1] * Math.sin(elevation) * standOff,c[2] + Math.sin(theta) * r[2] * Math.cos(elevation) * standOff];
+        const surface = canopySurface(clumps[j], theta, elevation, k === 2 ? .065 : .045);
         const origin = sub(surface,mul(up,length*.49));
         leaf(origin,length,length * (species.leaf === 0 ? .92 : 1.1),angle,tilt,species.leaf,species.leaf + 5,(rng()-.5)*1.05);
       }
@@ -345,13 +356,13 @@ export default async function make(row) {
     }
   } else if (species.leaf === 1) {
     for (let j = 0; j < 4; j++) {
-      const { c, r, a } = clumps[(j * 5 + 1) % clumps.length];
-      tulipFlower([c[0]+Math.cos(a)*r[0]*.8,c[1]+r[1]*.67,c[2]+Math.sin(a)*r[2]*.8],.037,a);
+      const clump = clumps[(j * 5 + 1) % clumps.length];
+      tulipFlower(canopySurface(clump,clump.a,.55,.018),.037,clump.a);
     }
   } else if (species.leaf >= 3) {
     for (let j = 0; j < 5; j++) {
-      const { c, r, a } = clumps[(j * 3 + 1) % clumps.length];
-      const start = [c[0]+Math.cos(a)*r[0]*.80,c[1]-r[1]*.28,c[2]+Math.sin(a)*r[2]*.80];
+      const clump = clumps[(j * 3 + 1) % clumps.length];
+      const start = canopySurface(clump,clump.a,-.50,.015);
       const count = species.leaf === 3 ? 2 : 1;
       for (let k = 0; k < count; k++) {
         const end = add(start,[.012*k,-.047-k*.018,0]);

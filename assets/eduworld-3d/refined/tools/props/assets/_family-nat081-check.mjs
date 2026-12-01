@@ -1,5 +1,5 @@
 // Local, serial build/review and strict GLB budget checks for this family only.
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -79,13 +79,15 @@ else if (mode === 'build') {
   const selected = process.argv.slice(3);
   for (const row of rows.filter((_, i) => !selected.length || selected.includes(String(i)))) execute(['build.mjs', '--asset', row.id], TOOLS);
 } else if (mode === 'render' || mode === 'forms') {
-  const selected = mode === 'forms' ? [1, 2, 8, 10, 13, 14] : [0, 3, 6, 9, 12, 2];
+  const selected = mode === 'forms' ? [1, 2, 5, 7, 11, 14] : [0, 4, 8, 9, 13, 2];
   const args = [];
   for (const index of selected) {
     const row = rows[index];
     const label = row.name;
-    args.push(`${label} 원본@18@3.1=${join(ROOT, 'refine/orig-bld', row.short + '.glb')}`,
-      `${label} 개선@18@3.1=${join(OUT, basename(row.path))}`);
+    const distance=Math.max(15.5,Math.max(row.w,row.d,row.h)*2.32);
+    const targetY=row.h*.53;
+    args.push(`${label} 원본@${distance}@${targetY}=${join(ROOT, 'refine/orig-bld', row.short + '.glb')}`,
+      `${label} 개선@${distance}@${targetY}=${join(OUT, basename(row.path))}`);
   }
   execute(['ev.cjs', join(RUN, 'cmp.png'), ...args], join(ROOT, 'refine'), { VIEWS: '[["앞",0.55]]' });
 } else if (mode) throw Error(`Unknown mode: ${mode}`);

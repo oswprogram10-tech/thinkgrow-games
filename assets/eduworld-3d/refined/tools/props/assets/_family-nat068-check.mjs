@@ -52,8 +52,26 @@ if(mode==='build') {
     const pos=j.meshes.flatMap(m=>m.primitives).map(p=>j.accessors[p.attributes.POSITION]);
     const points=pos.reduce((n,p)=>n+p.count,0), kb=b.length/1024;
     const min=[0,1,2].map(k=>Math.min(...pos.map(p=>p.min[k]))),max=[0,1,2].map(k=>Math.max(...pos.map(p=>p.max[k])));
+    const actualMin=[Infinity,Infinity,Infinity],actualMax=[-Infinity,-Infinity,-Infinity];
+    for(const primitive of j.meshes.flatMap(m=>m.primitives)) {
+      for(const attribute of ['POSITION','NORMAL']) {
+        const a=j.accessors[primitive.attributes[attribute]],v=j.bufferViews[a.bufferView];
+        const offset=(v.byteOffset||0)+(a.byteOffset||0),stride=v.byteStride||12;
+        for(let i=0;i<a.count;i++)for(let k=0;k<3;k++) {
+          const value=bin.readFloatLE(offset+i*stride+k*4);
+          if(!Number.isFinite(value))throw Error('Non-finite geometry '+r.short);
+          if(attribute==='POSITION') {actualMin[k]=Math.min(actualMin[k],value);actualMax[k]=Math.max(actualMax[k],value);}
+        }
+      }
+      const ia=j.accessors[primitive.indices],iv=j.bufferViews[ia.bufferView],start=(iv.byteOffset||0)+(ia.byteOffset||0);
+      for(let i=0;i<ia.count;i++) {
+        const index=ia.componentType===5123?bin.readUInt16LE(start+i*2):bin.readUInt32LE(start+i*4);
+        if(index>=j.accessors[primitive.attributes.POSITION].count)throw Error('Invalid triangle index '+r.short);
+      }
+    }
     const got=max.map((v,k)=>v-min[k]), wanted=[r.w,r.h,r.d];
     if(got.some((v,k)=>Math.abs(v-wanted[k])>1e-5)||Math.abs(min[1])>1e-6||Math.abs(min[0]+max[0])>1e-5||Math.abs(min[2]+max[2])>1e-5) throw Error('Box mismatch '+r.short);
+    if(actualMin.some((v,k)=>Math.abs(v-min[k])>1e-5)||actualMax.some((v,k)=>Math.abs(v-max[k])>1e-5))throw Error('Accessor bounds mismatch '+r.short);
     if(points>6000||b.length>300*1024) throw Error('Over budget '+r.short);
     if(j.images.length>4||j.materials.some(m=>m.alphaMode&&m.alphaMode!=='OPAQUE')) throw Error('Invalid material budget '+r.short);
     const images=[];

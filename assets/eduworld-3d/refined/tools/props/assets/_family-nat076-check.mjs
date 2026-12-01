@@ -32,7 +32,7 @@ function glb(file) {
 if (mode === 'build') {
   for (const i of subset) execute(['build.mjs', '--asset', rows[i].id], { cwd: tools });
 } else if (mode === 'render' || mode === 'forms' || mode === 'back') {
-  const chosen = mode === 'forms' ? [1,2,4,5,7,8,10,11,13,14] : [0,3,6,9,12,8];
+  const chosen = process.argv[3] ? subset : mode === 'forms' ? [1,2,4,5,7,8] : [0,3,6,9,12,8];
   const args = [`${scratch}/refine/ev.cjs`, `${run}/cmp.png`];
   for (const i of chosen) {
     const row = rows[i], label = row.name.replace(' · ', ' ');
