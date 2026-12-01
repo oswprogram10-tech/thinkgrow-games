@@ -1,6 +1,7 @@
 // prp091: preserve the six originals' layout, per-part linear vertex colours and top slopes.
 import { roundedBox, box, cylinder, decal, allParts } from '../../kit.mjs';
 import { PALETTE as P, WOODS, paintTexture, woodTexture, drawing } from '../../style.mjs';
+import sharp from 'sharp';
 
 // Each entry was independently sampled from that original GLB (COLOR_0; its materials are white).
 const SOURCE = {
@@ -269,6 +270,13 @@ export default async function make(row){
     await woodTexture({...WOODS.oak,grain:.018},{seed:91,size:256,marks:true}),
     await atlas(),
   ];
+  // Compensate JPEG quantisation and grain darkening using the actual encoded texture.
+  // This keeps every main surface's mean hue/value equal to its own original COLOR_0.
+  const bases=[P.cream,P.white,WOODS.oak.base];
+  const means=await Promise.all(textures.slice(0,3).map(async t=>(await sharp(t.data).stats()).channels.slice(0,3).map(c=>c.mean)));
+  for(const m of materials)if(m.texture!==undefined&&m.texture<3&&m.color){
+    m.color=m.color.map((v,i)=>i===3?v:v*lin(bases[m.texture][i])/lin(means[m.texture][i]));
+  }
   if(key.startsWith('partition'))desk(row,key);else lectern(row,key);
   exactSize(row);
   return {materials,textures,bake:{strength:.34,far:.19}};

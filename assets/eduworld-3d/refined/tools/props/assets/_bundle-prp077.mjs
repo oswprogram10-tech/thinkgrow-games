@@ -1,16 +1,33 @@
 // Bakery display cases and buffet counters. Geometry and finish stay faithful to each
 // original; the numbered fronts retain their own vertex-colour swatch from the source.
-import { box, roundedBox, cylinder, decal } from '../../kit.mjs';
-import { paintTexture, woodTexture, glassTexture, labelTexture } from '../../style.mjs';
+import { box, roundedBox, cylinder, decal, texture, fbm } from '../../kit.mjs';
+import { paintTexture, woodTexture, labelTexture } from '../../style.mjs';
 
-const WOOD = [161, 116, 70];
-const IVORY = [214, 200, 170];
-const FRAME = [92, 118, 124];
-const GLASS = [136, 183, 190];
+// Independently audited all six originals: WoodAndPanels / FrameAndDetails have a
+// white baseColorFactor and LINEAR vertex colours. Textures are sRGB, so encode
+// those swatches exactly once rather than copying linear * 255 into an image.
+// Shared source linear RGB: wood .630757/.456411/.274677,
+// ivory .838799/.783538/.665387, frame .361307/.462077/.485150.
+const WOOD = [208, 180, 143];
+const IVORY = [236, 229, 213];
+const FRAME = [162, 181, 185];
+// The original glass is [193,220,224] sRGB with alpha .16. Flatten its appearance
+// over the room's pale surroundings; the required opaque glass must stay light.
+const GLASS = [218, 232, 230];
 // 001's fascia is the lighter blue swatch in the original mesh; the frame remains
 // the darker blue. The other two models have their own sage and rose fascia swatches.
-const PANEL = { bakery001: [121, 152, 163], bakery003: [171, 128, 146], bakery002: [136, 152, 100],
-  buffet001: [121, 152, 163], buffet003: [171, 128, 146], buffet002: [136, 152, 100] };
+const PANEL = { bakery001: [183, 203, 209], bakery003: [214, 188, 199], bakery002: [193, 203, 168],
+  buffet001: [183, 203, 209], buffet003: [214, 188, 199], buffet002: [193, 203, 168] };
+
+function paleGlassTexture() {
+  // A display case has no curtains: a faint reflection replaces the window
+  // recipe's repeated cream bands and preserves the pale blue-grey average.
+  return texture(128, (u, v) => {
+    const streak = Math.abs(((u + v) * 1.4) % 1 - 0.35) < 0.045 ? 0.018 : 0;
+    const variation = (fbm(u, v, 4, 181) - 0.5) * 0.008;
+    return GLASS.map(c => c * (1 + variation + streak));
+  });
+}
 
 const soft = (m, x, y, z, w, h, d, r = 0.008, opts = {}) =>
   roundedBox(m, x, y, z, w, h, d, r, { seg: 1, uv: 0.35, ...opts, res: Math.max(0.42, opts.res ?? 0.42) });
@@ -173,7 +190,7 @@ export default async function make(row) {
     await paintTexture(panel, { size: 256, seed: 178, chips: 1, under: panel }),
     await paintTexture(IVORY, { size: 256, seed: 179, chips: 1, under: IVORY }),
     await paintTexture(FRAME, { size: 256, seed: 180, chips: 1, under: FRAME }),
-    await glassTexture({ tint: GLASS, seed: 181, size: 128 }),
+    await paleGlassTexture(),
     await labelTexture([{ text: key.startsWith('bakery') ? '오늘의 빵' : '맛있는 한 끼', size: 34 },
       { text: key.startsWith('bakery') ? '갓 구웠어요' : '셀프 코너', size: 27, color: '#8b6254' }], { out: [256, 112], border: '#d5a982' }),
   ];
