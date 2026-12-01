@@ -12,6 +12,7 @@ export const A = {
   basket: [192, 336, 160, 112], screw: [448, 192, 32, 32], lock: [480, 192, 32, 32],
   vent: [352, 336, 160, 96], book: [0, 464, 192, 48], power: [352, 432, 160, 80],
   remote: [448, 224, 64, 112], cueCards: [192, 448, 160, 64],
+  pages: [480, 0, 32, 80],
 };
 const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 const text = (x, y, content, size = 18, color = P.navy, anchor = 'middle') =>
@@ -59,6 +60,8 @@ function atlasSvg() {
   s += `<rect x="448" y="224" width="64" height="112" fill="${hex(P.charcoal)}"/><circle cx="480" cy="243" r="8" fill="${hex(P.blush)}"/><circle cx="480" cy="276" r="17" fill="${hex(P.steel)}"/><circle cx="480" cy="276" r="9" fill="${hex(P.navy)}"/>`;
   for (const x of [466, 490]) for (const y of [307, 322]) s += `<rect x="${x - 6}" y="${y - 3}" width="12" height="6" rx="2" fill="${hex(P.ivory)}"/>`;
   s += `<rect x="192" y="448" width="160" height="64" fill="${hex(P.ivory)}"/><path d="M204 470h136m-136 16h104m-104 14h122" stroke="${hex(P.sand)}" stroke-width="2"/>` + text(272, 466, '발표 순서', 16);
+  s += `<rect x="480" y="0" width="32" height="80" fill="${hex(P.ivory)}"/>`;
+  for (let y = 5; y < 80; y += 6) s += `<path d="M480 ${y}h32" stroke="${hex(P.sand)}" stroke-width="1"/>`;
   return s + '</svg>';
 }
 export function print(rect, x, y, z, w, h, facing = '+z') {

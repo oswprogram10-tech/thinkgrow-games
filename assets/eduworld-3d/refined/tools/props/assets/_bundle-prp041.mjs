@@ -1,6 +1,6 @@
 // Preserves the originals' three-door attached benches and one/three/two-door coat cupboards.
 // All six variants share this geometry and the same texture recipes. Front is always +z.
-import { roundedBox, cylinder, decal, allParts } from '../../kit.mjs';
+import { roundedBox, cylinder, decal, allParts, transform } from '../../kit.mjs';
 import { M, materialsFor } from './_bundle-prp041-materials.mjs';
 
 const small = { seg: 1, res: 2, uv: 0.4 };
@@ -107,7 +107,7 @@ function carcass(W, D, H, face, count, isBench) {
   const step = (bodyW - 0.035) / count;
   for (let i = 1; i < count; i++) {
     const x = (i - count / 2) * step;
-    verticalGrain(rb(M.wood, x, H / 2, front - 0.016, 0.018, H - 0.05, 0.025, 0.004, panel));
+    verticalGrain(rb(M.wood, x, H / 2, mid, 0.018, H - 0.05, depth - 0.024, 0.004, panel));
     decal(M.seat, x, H / 2, back + 0.001, 0.002, H - 0.09, '-z');
   }
   // Small screws and a maker's care sticker on the back are useful from either room view.
@@ -118,6 +118,34 @@ function carcass(W, D, H, face, count, isBench) {
   const noticeX = count === 2 ? -step / 2 : 0;
   print([4, 204, 328, 86], noticeX, H - 0.55, face + 0.0011, isBench ? 0.215 : 0.25, isBench ? 0.056 : 0.065);
   return { bodyW, front };
+}
+
+function hangerBar(x0, y0, x1, y1, z, radius = 0.003) {
+  const x = (x0 + x1) / 2, y = (y0 + y1) / 2;
+  const p = cylinder(M.metal, x, y, z, radius, Math.hypot(x1 - x0, y1 - y0), { seg: 6, caps: false, res: 1 });
+  transform(p, { rotZ: -Math.atan2(x1 - x0, y1 - y0) * 180 / Math.PI, about: [x, y, z] });
+}
+
+function coatInterior(W, D, H, variant) {
+  // Original closed cupboards contain a rail and two shallow rows of 3/4/5 wire hangers.
+  const n = variant === 1 ? 3 : variant === 2 ? 4 : 5, railY = H * (1.48 / 1.8), railZ = -D * (0.034 / 0.588);
+  cylinder(M.metal, 0, railY, railZ, 0.010, W * 0.84, { axis: 'x', seg: 8, res: 2 });
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * W * 0.5 / (n - 1), y = H * (1.39 / 1.8);
+    const width = variant === 1 ? 0.202 : variant === 2 ? 0.194 : 0.215;
+    hangerBar(x - width / 2, y - 0.041, x, y + 0.041, railZ);
+    hangerBar(x, y + 0.041, x + width / 2, y - 0.041, railZ);
+    hangerBar(x - width / 2, y - 0.041, x + width / 2, y - 0.041, railZ);
+    hangerBar(x, y + 0.041, x, railY - 0.009, railZ);
+    // A second row matches the original small forward hangers and their offset arrangement.
+    const fx = (i - (n - 1) / 2) * W * 0.6 / (n - 1) + 0.073, fz = D * (0.066 / 0.588);
+    const fy = H * (1.35 / 1.8), fw = variant === 2 ? 0.143 : variant === 3 ? 0.159 : 0.149;
+    hangerBar(fx - fw / 2, fy - 0.054, fx, fy + 0.054, fz);
+    hangerBar(fx, fy + 0.054, fx + fw / 2, fy - 0.054, fz);
+    hangerBar(fx - fw / 2, fy - 0.054, fx + fw / 2, fy - 0.054, fz);
+    hangerBar(fx, fy + 0.054, fx, railY - 0.009, fz);
+    cylinder(M.metal, fx, railY - 0.011, (railZ + fz) / 2, 0.003, fz - railZ, { axis: 'z', seg: 6, caps: false, res: 1 });
+  }
 }
 
 function bench(W, D, face, variant) {
@@ -192,6 +220,7 @@ export default async function make(row) {
   const face = isBench ? D * 0.11 : D / 2 - 0.043;
   carcass(W, D, H, face, count, isBench);
   if (isBench) bench(W, D, face, variant);
+  else coatInterior(W, D, H, variant);
   compactHardware();
   return { ...await materialsFor(variant), bake: { rays: 80, far: 0.075, strength: 0.25 } };
 }

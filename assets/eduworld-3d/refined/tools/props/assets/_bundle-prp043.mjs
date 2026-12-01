@@ -29,15 +29,17 @@ function fit(row) {
 
 function cabinet(row, variant) {
   const { w: W, d: D, h: H } = row, count = [4, 5, 6][variant - 1];
-  const back = -D / 2, front = D / 2 - .037, innerD = D - .055;
+  const back = -D / 2, front = D / 2 - .037;
+  const innerBack = back + .027, innerFront = front - .024;
+  const innerD = innerFront - innerBack, innerZ = (innerBack + innerFront) / 2;
   // Original full-height enclosure, four internal storage levels and tall vertical doors.
   round(M.top, 0, H - .017, -.018, W, .034, D - .036, .01, 2);
   round(M.wood, 0, .039, -.018, W, .042, D - .036);
   for (const s of [-1, 1]) round(M.wood, s * (W / 2 - .02), (H + .03) / 2, -.018, .032, H - .068, D - .036);
   round(M.wood, 0, H / 2, back + .014, W - .03, H - .064, .024);
   const cell = (W - .044) / count;
-  for (let i = 1; i < count; i++) flat(M.top, -W / 2 + .022 + cell * i, .79, -.028, .015, 1.45, innerD);
-  for (let i = 1; i < 4; i++) flat(M.top, 0, .048 + i * .37625, -.029, W - .05, .019, innerD);
+  for (let i = 1; i < count; i++) flat(M.top, -W / 2 + .022 + cell * i, .79, innerZ, .015, 1.45, innerD);
+  for (let i = 1; i < 4; i++) flat(M.top, 0, .048 + i * .37625, innerZ, W - .05, .019, innerD);
   round(M.trim, 0, .083, front - .003, W - .048, .035, .027);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     round(M.rubber, sx * (W / 2 - .075), .012, sz * (D / 2 - .068) - .009, .07, .024, .065);
@@ -68,7 +70,7 @@ function cabinet(row, variant) {
     }
   }
   // The rear stays closed, with original horizontal construction rails and useful service fittings.
-  for (let i = 1; i < 4; i++) flat(M.top, 0, .048 + i * .37625, back + .004, W - .054, .015, .004);
+  for (let i = 1; i < 4; i++) flat(M.top, 0, .048 + i * .37625, back + .0032, W - .054, .015, .004);
   round(M.steel, 0, 1.289, back + .006, .35, .175, .008);
   print(A.vent, 0, 1.289, back + .0018, .328, .153, '-z');
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) screw(sx * .163, 1.289 + sy * .077, back + .0016, '-z', .009);
@@ -79,6 +81,17 @@ function cabinet(row, variant) {
   for (const [y, len] of [[.16, .14], [.068, .05]]) cylinder(M.rubber, W * .28 - .052, y, back + .007, .006, len, { seg: 6, res: 10 });
   flat(M.steel, W * .28 - .052, .12, back + .01, .025, .012, .015);
   print(A.cabinet, W / 2 - .0033, 1.388, -.025, .28, .07, '+x');
+  for (const sx of [-1, 1]) for (let i = 1; i < 4; i++) for (const z of [-.155, .135]) {
+    screw(sx * (W / 2 - .0033), .048 + i * .37625, z, sx > 0 ? '+x' : '-x', .012);
+  }
+  // The reinforced variant retains its five doors, with small flush corner brackets.
+  if (variant === 2) for (const sx of [-1, 1]) for (const y of [.115, H - .10]) {
+    const x = sx * (W / 2 - .0031), facing = sx > 0 ? '+x' : '-x';
+    decal(M.steel, x, y, -.17, .064, .017, facing);
+    decal(M.steel, x, y + .017, -.1935, .017, .051, facing);
+    screw(x + sx * .0002, y, -.15, facing, .009);
+    screw(x + sx * .0002, y + .033, -.1935, facing, .009);
+  }
 }
 
 function book(x, y, z, w, h, d, index = 0, laying = false) {
@@ -86,10 +99,12 @@ function book(x, y, z, w, h, d, index = 0, laying = false) {
   if (laying) {
     flat(mat, x, y + h / 2, z, w, h, d);
     flat(M.paper, x, y + h / 2, z + d / 2 + .0004, w - .009, h - .005, .002);
+    print(A.pages, x, y + h / 2, z + d / 2 + .0015, w - .012, h - .008);
     print(A.book, x, y + h + .0005, z, w * .84, d * .62, 'up');
   } else {
     round(mat, x, y + h / 2, z, w, h, d, .003);
     flat(M.paper, x, y + h - .005, z - .007, w - .009, .004, d - .015);
+    print(A.pages, x, y + h - .0027, z - .007, w - .011, d - .019, 'up');
     print(A.spines[index % 4], x, y + h / 2, z + d / 2 + .0005, w * .88, h * .96);
   }
 }
@@ -104,8 +119,10 @@ function podium(row, variant) {
     const y = shelf / 2 + (1 - shelf) * i / count;
     round(M.top, 0, y, .002, BW - .026, shelf, BD - .02, .007, 2);
     if (i > 0 && i < count) {
-      print(A.shelf[(i - 1) % 4], -.1, y, BD / 2 - .006, .135, .032);
-      for (const sx of [-1, 1]) screw(sx * (BW / 2 - .042), y, BD / 2 - .0058, '+z', .011);
+      // Thin solid-timber lipping protects each plywood shelf's front edge.
+      flat(M.wood, 0, y - .013, BD / 2 - .0062, BW - .071, .006, .004);
+      print(A.shelf[(i - 1) % 4], -.1, y, BD / 2 - .0038, .135, .032);
+      for (const sx of [-1, 1]) screw(sx * (BW / 2 - .042), y, BD / 2 - .0036, '+z', .011);
     }
   }
   // Concealed floor pads and small front corner protectors.
@@ -119,6 +136,7 @@ function podium(row, variant) {
   const topD = .6 * [1, 1.05, .97][variant - 1], topY = 1.05;
   const onTop = p => transform(p, { rotX: angle, about: [0, topY, 0] });
   onTop(round(M.top, 0, topY, 0, W, .06, topD, .009, 2));
+  onTop(round(M.wood, 0, topY - .009, topD / 2 - .001, W - .034, .008, .004, .001));
   onTop(round(M.trim, 0, topY + .034, topD / 2 - .026, W * .76, .012, .014, .005));
   // Presentation notes rest on the sloped surface, fixed by a brushed clip.
   const noteX = -.065, noteZ = -.025;
@@ -172,7 +190,7 @@ export default async function make(row) {
   const variant = Number(match[1]);
   const isCabinet = row.short.includes('charging-cabinet');
   const paint = [P.sky, P.sage, P.blush][variant - 1];
-  const look = { paint, wood: isCabinet ? 'oak' : ['birch', 'pine', 'oak'][variant - 1],
+  const look = { paint, wood: isCabinet ? 'oak' : ['pine', 'pine', 'oak'][variant - 1],
     trim: isCabinet ? P.teal : [P.teal, P.sage, P.blush][variant - 1], accent: [P.butter, P.sage, P.blush][variant - 1] };
   if (isCabinet) cabinet(row, variant); else podium(row, variant);
   // Grain follows the tall panels instead of reading as closely spaced horizontal stripes.
