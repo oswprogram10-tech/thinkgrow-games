@@ -29,6 +29,17 @@ function screw(material, x, y, z, facing = '+z', radius = .006) {
   else box(dark, x + (facing === '-x' ? -.0015 : .0015), y, z, .0005, .0013, radius * 1.25);
 }
 
+function rivet(material, x, y, z) {
+  const radius = .0028, positions = [x, y, z], normals = [0, 0, 1], uvs = [.5, .5], indices = [];
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
+    positions.push(x + c * radius, y + s * radius, z);
+    normals.push(0, 0, 1); uvs.push(.5 + c * .5, .5 + s * .5);
+    indices.push(0, i + 1, (i + 1) % 8 + 1);
+  }
+  allParts().push({ material, positions, normals, uvs, indices, box: { min: [x - radius, y - radius, z - .0002], max: [x + radius, y + radius, z + .0002] } });
+}
+
 function sourceHookPart(glb, material) {
   const primitive = glb.json.meshes[0].primitives.find(p => p.material === 1);
   const ps = attribute(glb, primitive.attributes.POSITION), ns = attribute(glb, primitive.attributes.NORMAL);
@@ -59,7 +70,10 @@ async function makeSlat(row, glb, pieces) {
   const frame = sourceRGB(posts[0].colour), wood = sourceRGB(back.colour), accent = sourceRGB(slats[0].colour);
   for (const part of posts) shape(FRAME, part, .007, { ...LOW, res: .45 });
   shape(WOOD, back, .004, { ...LOW, res: .45, uv: 1.3 });
-  for (const part of slats) shape(SLATS, part, .006);
+  for (const part of slats) {
+    shape(SLATS, part, .006, { ...LOW, res: .45 });
+    for (const x of [part.min[0] + .048, part.max[0] - .048]) rivet(STEEL, x, centre(part)[1], part.max[2] + .0008);
+  }
   for (const part of feet) {
     shape(FRAME, part, .008);
     const [x] = centre(part), [w, , d] = dimensions(part);
@@ -79,16 +93,20 @@ async function makeSlat(row, glb, pieces) {
     box(FRAME, x + (x < 0 ? -.018 : .018), .78, z, .002, 1.40, .002);
   }
   const hookCount = hooks.length / 3;
+  const priceSlat = slats.filter(p => p.max[1] < .644).at(-1);
+  const assortment = row.short.includes('-003-') ? 1 : row.short.includes('-002-') ? 2 : 0;
   for (let i = 0; i < hookCount; i++) {
     const hook = hooks[i * 3 + 2], x = hook.min[0] + .033, y = .855;
-    roundedBox(FRAME, hook.max[0] - .018, .995, .017, .048, .060, .038, .007, LOW);
+    const product = (i + assortment) % 4;
+    roundedBox(FRAME, hook.max[0] - .020, .995, .017, .028, .040, .030, .006, LOW);
     const filled = i < Math.min(hookCount - 1, 3);
     if (filled) {
       roundedBox(PAPER, x, y - .095, .064, .108, .192, .033, .010, LOW);
-      stamp(PRINT, CUTS.product(i), x, y - .095, .0815, .104, .186);
-      roundedBox(STEEL, x, y + .006, .047, .013, .021, .050, .005, LOW);
+      stamp(PRINT, CUTS.product(product), x, y - .095, .0815, .104, .186);
+      roundedBox(STEEL, x, y + .023, .047, .013, .048, .050, .005, LOW);
     }
-    stamp(PRINT, CUTS.price(i), x, .588, .0253, .116, .034);
+    const ticketX = Math.min(x, priceSlat.max[0] - .063);
+    stamp(PRINT, CUTS.price([0, 3, 1, 2][product]), ticketX, centre(priceSlat)[1], priceSlat.max[2] + .0012, .116, .034);
   }
   const [bx] = centre(back), topSlat = slats.at(-1);
   stamp(PRINT, CUTS.slatTitle, bx, centre(topSlat)[1], topSlat.max[2] + .0012, .267, .063);
@@ -112,7 +130,7 @@ async function makeSlat(row, glb, pieces) {
       await printAtlas(),
       await metalTexture(PALETTE.steel, { size: 64, seed: 96 }),
     ],
-    bake: { strength: .30, far: .18 },
+    bake: { strength: .14, far: .14 },
   };
 }
 
@@ -142,14 +160,26 @@ async function makeCounter(row, glb, pieces) {
   for (const y of [.5, .9775]) roundedBox(IVORY, 0, y, frontZ + .008 * sz, bodyW - .018, .045, .018, .004, LOW);
   for (let col = 1; col < columns; col++) roundedBox(WOOD, -bodyW / 2 + bodyW * col / columns, .523, frontZ + .008 * sz, t, .95, .018, .004, LOW);
   for (const side of [-1, 1]) roundedBox(WOOD, side * (bodyW / 2 - t / 2), .523, frontZ + .008 * sz, t, .95, .018, .004, LOW);
+  for (const side of [-1, 1]) for (const y of [.535, .943]) {
+    roundedBox(STEEL, side * (bodyW / 2 - t - .009), y, frontZ + .009, .025, .015, .013, .004, LOW);
+  }
+  // Shallow lipped merchandising trays on the existing bottom shelf.
+  for (let col = 0; col < columns; col++) {
+    const x = -bodyW / 2 + (col + .5) * bodyW / columns, width = bodyW / columns - .085;
+    roundedBox(IVORY, x, .0505, frontZ - .118, width, .011, .245, .004, LOW);
+    roundedBox(IVORY, x, .066, frontZ + .008, width, .020, .014, .004, LOW);
+  }
   // Stock physically on the lower shelf, visible below the front glazing.
   const stockCount = columns === 1 ? 4 : columns * 2;
   for (let i = 0; i < stockCount; i++) {
     const x = -bodyW / 2 + (i + .5) * bodyW / stockCount;
     const width = Math.min(.16, bodyW / stockCount * .56), height = [.135, .165, .145][i % 3];
-    roundedBox([SKY, BLUSH, SAGE][i % 3], x, .045 + height / 2, frontZ - .100, width, height, .125, .009, LOW);
-    stamp(PRINT, CUTS.product((i + 2) % 4), x, .045 + height / 2, frontZ - .0365, width * .89, height * .9);
+    const material = [SKY, BLUSH, SAGE][i % 3];
+    roundedBox(material, x, .056 + height / 2, frontZ - .100, width, height, .125, .009, LOW);
+    box(IVORY, x, .056 + height - .018, frontZ - .0368, width * .84, .003, .001);
+    stamp(PRINT, CUTS.product((i + 2) % 4), x, .056 + height / 2, frontZ - .0365, width * .89, height * .9);
   }
+  screw(STEEL, bodyW / 2 - .106, .926, frontZ + .016, '+z', .009);
   for (let col = 0; col < columns; col++) {
     const x = -bodyW / 2 + (col + .5) * bodyW / columns;
     stamp(PRINT, CUTS.price((col + 2) % 4), x, .5, frontZ + .0185, Math.min(.22, bodyW / columns * .65), .035);
@@ -166,12 +196,13 @@ async function makeCounter(row, glb, pieces) {
   for (const side of [-1, 1]) {
     const x = side * (bodyW / 2 - .025);
     for (const y of [.13, .87]) screw(STEEL, x, y, backZ - .004, '-z', .005);
+    for (const y of [.60, .875]) cylinder(STEEL, x, y, backZ - .008, .006, .047, { axis: 'y', seg: 8, res: 2 });
     for (const z of [-bodyD / 2 + .055, bodyD / 2 - .055]) roundedBox(RUBBER, side * (bodyW / 2 - .060), .006, z, .068, .012, .068, .004, LOW);
   }
   screw(STEEL, .015, .905, backZ - .006, '-z', .012);
-  roundedBox(IVORY, 0, .5, backZ - .006, bodyW - .014, .018, .008, .003, LOW);
+  roundedBox(variant === 3 ? WOOD : IVORY, 0, .5, backZ - .006, bodyW - .014, .018, .008, .003, LOW);
   stamp(PRINT, CUTS.care, bodyW * .22, .15, backZ - .0012, .238, .060, '-z');
-  stamp(PRINT, CUTS.shopTitle, -bodyW * .28, 1.0506, -.15 * sz, .28, .070, 'up');
+  stamp(PRINT, CUTS.shopTitle, -bodyW * .28, .9775, frontZ + .0185, .235, .032);
   return {
     materials: [
       { name: 'Original warm tan cabinet wood', texture: 0 },

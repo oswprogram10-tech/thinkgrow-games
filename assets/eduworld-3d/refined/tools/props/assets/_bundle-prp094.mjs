@@ -19,6 +19,7 @@ const cheap = { seg: 1, res: 10 };
 const TILE = {
   boardTitle: [0, 0, 256, 64], rackTitle: [256, 0, 256, 64],
   note0: [0, 64, 128, 192], note1: [128, 64, 128, 192], note2: [256, 64, 128, 192], note3: [384, 64, 128, 192],
+  bookSketch: [138, 112, 108, 82], plantSketch: [268, 111, 104, 96],
   label0: [0, 256, 128, 48], label1: [128, 256, 128, 48], label2: [256, 256, 128, 48], label3: [384, 256, 128, 48],
   book0: [0, 304, 128, 128], book1: [128, 304, 128, 128], book2: [256, 304, 128, 128], book3: [384, 304, 128, 128],
   service: [0, 432, 256, 80], ruler: [256, 432, 128, 80], safe: [384, 432, 128, 80],
@@ -50,7 +51,7 @@ async function printSheet() {
       s += `<circle cx="${x + 57}" cy="148" r="25" fill="none" stroke="${hex(p.navy)}" stroke-width="5"/><path d="M${x + 76} 168l22 24" stroke="${hex(p.navy)}" stroke-width="8" stroke-linecap="round"/>`;
     }
     lines[i].forEach((t, k) => { s += text(x + 64, 218 + k * 13, t, 10, hex(p.charcoal), 'text-anchor="middle"'); });
-    s += rect(x, 256, 128, 48, hex(p.ivory)) + rect(x + 5, 261, 118, 38, 'none', 5, `stroke="${hex(fills[i])}" stroke-width="3"`) + text(x + 64, 286, ['읽기 자료', '쓰기 활동', '탐구 놀이', '함께 약속'][i], 19, hex(p.navy), 'text-anchor="middle"');
+    s += rect(x, 256, 128, 48, hex(p.ivory)) + rect(x + 5, 261, 118, 38, 'none', 5, `stroke="${hex(fills[i])}" stroke-width="3"`) + text(x + 14, 285, '0' + (i + 1), 10) + text(x + 74, 286, ['읽기 자료', '쓰기 활동', '탐구 놀이', '함께 약속'][i], 17, hex(p.navy), 'text-anchor="middle"');
     s += rect(x, 304, 128, 128, hex(fills[i])) + rect(x + 7, 304, 7, 128, hex(p.cream)) + text(x + 70, 338, ['국어', '수학', '과학', '그림책'][i], 25, hex(p.navy), 'text-anchor="middle"') + text(x + 70, 415, '우리들의 배움', 10, hex(p.navy), 'text-anchor="middle"');
     s += `<circle cx="${x + 69}" cy="375" r="21" fill="${hex(p.ivory)}"/><path d="M${x + 57} 375h24m-12-12v24" stroke="${hex(p.navy)}" stroke-width="3"/>`;
   }
@@ -127,6 +128,18 @@ function board({ w: W, d: D, h: H }, look) {
     roundedBox(M.accent, (-.6125 + .07 * i) * sx, .044, z(.00625), .045 * sx, .018, .012 * sz, .004, cheap);
     cylinder(M.metal, (-.6125 + .07 * i) * sx, .0535, z(.00625), .002, .007, { seg: 6, res: 10 });
   }
+  // Children's observation sketches, attached with two small pieces of masking tape.
+  const sketches = look.loose === 3 ? 2 : 1;
+  for (let i = 0; i < sketches; i++) {
+    const x = (sketches === 2 ? -.20 + .43 * i : look.loose === 1 ? .23 : -.17) * W;
+    const y = .31 + .025 * i, width = .29 * sx, height = .215;
+    const pieces = [
+      roundedBox(M.paper, x, y, z(-.009), width, height, .0022, .0008, cheap),
+      patch(i === 0 && look.loose !== 2 ? 'plantSketch' : 'bookSketch', x, y, z(-.0075), width - .018, height - .016),
+    ];
+    for (const sign of [-1, 1]) pieces.push(roundedBox(M.book0, x + sign * width * .28, y + height / 2, z(-.0058), .062, .022, .0012, .0004, cheap));
+    for (const p of pieces) transform(p, { rotZ: i % 2 ? 3 : -2.5, about: [x, y, z(-.009)] });
+  }
   patch('ruler', .17 * sx, .0354, z(.025), .30 * sx, .037, 'up');
   // A small tray lip label and understated rear mounting hardware finish both views.
   patch('safe', .60 * sx, .0353, z(.045), .11 * sx, .024, 'up');
@@ -141,20 +154,21 @@ function book(x, bottom, z, width, height, depth, kind, tilt = 0) {
   // Page-edge layers show on the top without adding a separate texture.
   made.push(box(M.paper, x + .001, bottom + height - .004, z, width - .007, .003, depth - .006));
   for (const dx of [-.018, .018]) made.push(decal(M.ink, x + dx, bottom + height - .0022, z, .0007, Math.max(.005, depth - .009), 'up'));
+  if (kind === 1) made.push(roundedBox(M.accent, x + width * .24, bottom + height + .004, z, .033, .013, .012, .003, cheap));
   if (tilt) for (const p of made) transform(p, { rotZ: tilt, about: [x, bottom, z] });
 }
 
 function rack({ w: W, d: D, h: H }, look) {
   const sx = W / 1.1, sz = D / .2575, coreD = .20 * sz, coreZ = -.02875 * sz, post = .045 * sx;
-  roundedBox(M.wood, 0, H / 2, (-.12875 + .0225) * sz + .00275, W, H, .045 * sz - .0055, .005, { ...cheap, uv: 1.05 });
+  roundedBox(M.wood, 0, H / 2, (-.12875 + .0225) * sz + .0029, W, H, .045 * sz - .0058, .005, { ...cheap, uv: 1.05 });
   // The original upright count is 3 / 5 / 4 for balanced / modular / reinforced.
   for (let i = 0; i <= look.columns; i++) {
     const x = i === 0 ? -W / 2 + post / 2 : i === look.columns ? W / 2 - post / 2 : (i / look.columns - .5) * W;
-    roundedBox(M.wood, x, H / 2, coreZ, post, H, coreD, .007, { ...cheap, uv: 1.05 });
+    roundedBox(M.wood, x, H / 2, coreZ + .0029, post, H, coreD - .0058, .007, { ...cheap, uv: 1.05 });
   }
   // All four original ivory horizontal rails stay ivory, including their end grain.
   for (const y of [.0225, .4575, .8925, 1.3275]) {
-    roundedBox(M.surface, 0, y, coreZ, W, .045, coreD, .007, { ...cheap, uv: .35 });
+    roundedBox(M.surface, 0, y, coreZ + .0026, W, .045, coreD - .0052, .007, { ...cheap, uv: .35 });
     for (const sign of [-1, 1]) screw(sign * (W / 2 - post / 2), y, .07125 * sz + .0015, 1, .0038);
   }
   for (let row = 0; row < 3; row++) {
@@ -175,6 +189,13 @@ function rack({ w: W, d: D, h: H }, look) {
       const x = ((bay + .5) / look.columns - .5) * W;
       const kind = (row + col) % 4, height = .27 + .02 * ((row + col) % 3);
       book(x, bottom + .016, .054 * sz, Math.min(.18, W / look.columns * .68), height, .026, kind, col % 2 ? -3 : 2);
+    }
+    if (look.columns === 4 && row === 2) {
+      // The fourth-bay modular variant has one rolled activity sheet in its spare bay.
+      const x = W * .125, y = bottom + .016, z = .043 * sz;
+      cylinder(M.paper, x, y + .155, z, .013, .31, { axis: 'y', seg: 10, res: 10 });
+      cylinder(M.ink, x, y + .3102, z, .0065, .0005, { axis: 'y', seg: 8, res: 10 });
+      cylinder(M.accent, x, y + .258, z, .0135, .006, { axis: 'y', seg: 10, res: 10 });
     }
     // A short visible stitch-like seam on the coloured fronts reads as a rolled pocket edge.
     box(M.accent, 0, bottom + .014, front + .0005, W - .11 * sx, .002, .001);

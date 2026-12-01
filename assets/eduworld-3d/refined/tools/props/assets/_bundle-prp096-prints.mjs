@@ -35,7 +35,7 @@ export async function printAtlas() {
       for (let k = 0; k < 5; k++) body += rect(x + 19, 151 + k * 16, 12, 4, '#918b79', 2);
     }
   }
-  ['연필 500원', '지우개 500원', '공책 1,000원', '색연필 2,000원'].forEach((v, i) => {
+  ['연필 500원', '지우개 500원', '메모 1,000원', '색연필 2,000원'].forEach((v, i) => {
     body += rect(i * 128 + 3, 261, 122, 53, '#f8f1df', 5, '#c5b698') + text(i * 128 + 64, 294, v, 17);
   });
   body += rect(5, 325, 246, 54, '#eee5d2', 5, '#a79b81') + text(128, 348, '안전 확인', 20) + text(128, 369, '설치 나사를 확인해요', 15);
@@ -63,7 +63,7 @@ export async function displayGlass(colour, columns) {
   body += `<path d="M0 0H512V26H0Z" fill="#a7bcbc" opacity=".22"/>`;
   for (let col = 0; col < columns; col++) {
     const left = 512 * col / columns, width = 512 / columns;
-    body += rect(left + 5, 15, width - 10, 312, '#d4e0d8', 4);
+    body += rect(left + 5, 15, width - 10, 312, hex(colour.map(v => v * .99)), 4);
     body += `<path d="M${left + 8} 322H${left + width - 8}" stroke="#9fae9e" stroke-width="7"/>`;
     // Two stacks of little notebooks, with a cream belly band and visible page edges.
     for (let n = 0; n < 3; n++) {
@@ -84,7 +84,7 @@ export async function displayGlass(colour, columns) {
     body += text(px + pw / 2, 287, '연필', Math.max(13, 27 / Math.sqrt(columns)), '#827159');
     body += rect(left + width * .12, 340, width * .75, 26, '#f1ead9', 3);
     body += text(left + width / 2, 359, ['문구 · 500원부터', '공책 · 1,000원', '새 학기 준비'][col % 3], Math.max(11, 21 / Math.sqrt(columns)), '#6a735f');
-    body += rect(left + 5, 381, width - 10, 128, '#c8d7cc', 3);
+    body += rect(left + 5, 381, width - 10, 128, hex(colour.map(v => v * .94)), 3);
     for (let p = 0; p < 3; p++) body += rect(left + width * (.13 + p * .25), 445 - p % 2 * 30, width * .19, 95, ['#d5bd9c', '#b0c2ce', '#c9b1b1'][p], 5, '#a8b3a3');
     body += `<path d="M${left + width * .04} 175L${left + width * .44} 32h${width * .15}L${left + width * .19} 175Z" fill="#f2f5e8" opacity=".25"/>`;
   }
