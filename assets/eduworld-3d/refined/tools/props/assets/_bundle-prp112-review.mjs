@@ -69,14 +69,13 @@ if (mode === 'source') {
     if (result.status !== 0) process.exit(result.status || 1);
   }
 } else if (mode === 'render') {
-  const back = process.argv[3] === 'back';
   const args = rows.flatMap((row) => [
     `${row.name} 원본@2.4@0.38=orig-bld/${row.short}.glb`,
     `${row.name} 개선@2.4@0.38=${path.resolve(TOOLS, '..', path.basename(row.library))}`,
   ]);
-  const result = spawnSync(process.execPath, ['ev.cjs', `${RUN}/cmp.png`, ...args], {
-    cwd: VIEW, stdio: 'inherit', env: { ...process.env, VIEWS: JSON.stringify([[back ? '뒤' : '앞', back ? Math.PI + 0.7 : 0.55]]) },
-  });
+  const env = { ...process.env };
+  delete env.VIEWS;
+  const result = spawnSync(process.execPath, ['ev.cjs', `${RUN}/cmp.png`, ...args], { cwd: VIEW, stdio: 'inherit', env });
   process.exit(result.status || 0);
 } else if (mode === 'audit') {
   const result = rows.map(audit);

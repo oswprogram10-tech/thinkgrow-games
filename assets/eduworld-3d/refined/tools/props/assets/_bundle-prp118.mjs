@@ -11,7 +11,6 @@ const ORIGINAL = {
   'mission-cooperativestation-001': { ivory: [1, 0.9386857152, 0.7379103899], navy: [0.0343398079, 0.0703600943, 0.1247718185], steel: [0.3324515224, 0.4072402120, 0.4735314846], teal: [0.1651321948, 0.6038273573, 0.6239603758], orange: [0.8307698965, 0.3762621284, 0.1384316087] },
   'mission-cooperativestation-002': { ivory: [1, 0.9386857152, 0.7379103899], green: [0.2158605009, 0.4735314846, 0.3139887154], navy: [0.0343398079, 0.0703600943, 0.1247718185], teal: [0.1651321948, 0.6038273573, 0.6239603758], orange: [0.8307698965, 0.3762621284, 0.1384316087], gold: [0.8962693810, 0.5840784311, 0.1094617099] },
 };
-const rgb = c => [...c.map(v => v / 255), 1];
 const linear = c => c.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 const neutral = PALETTE.white.map(() => 255);
 const small = { seg: 1, res: 2, uv: 0.65 };
@@ -128,6 +127,7 @@ function crate(row, m) {
   }
   rb(m.endgrain, 0, 0.2, 0.25175, 0.205, 0.048, 0.0016, 0.003);
   print(m.print, closed ? 0 : basket ? 1 : 2, 0, 0.2, 0.25262, 0.193, 0.038);
+  print(m.print, 15, 0, 0.3, -0.25262, 0.151, 0.029, '-z');
   // Tiny rubbed grain and a stamped handling instruction, without covering the original wood colour.
   box(m.endgrain, -0.17, 0.105, 0.2523, 0.032, 0.0011, 0.0005);
   box(m.endgrain, 0.15, 0.308, -0.2523, 0.04, 0.0011, 0.0005);
@@ -140,19 +140,23 @@ function crate(row, m) {
     }
     rb(m.fastener, 0, 0.377, 0.248, 0.033, 0.049, 0.007, 0.003);
     rb(m.seam, 0, 0.377, 0.252, 0.012, 0.02, 0.001, 0.001);
+    for (const y of [0.359, 0.395]) screw(m.fastener, m.ink, 0, y, 0.2521, 0.0025);
     print(m.print, 4, 0.15, 0.44505, 0.145, 0.14, 0.035, 'up');
   } else if (basket) {
     // Same pair of triangular bronze handles, at the original X locations.
     for (const x of [-0.2275, 0.2275]) {
       const a = [x, 0.37, -0.234], b = [x, 0.604, 0], c = [x, 0.37, 0.234];
       beam(m.brass, a, b, 0.028, 0.005); beam(m.brass, b, c, 0.028, 0.005); beam(m.brass, c, a, 0.02, 0.004);
-      for (const z of [-0.217, 0.217]) screw(m.fastener, m.ink, x, 0.377, z, 0.007);
+      for (const z of [-0.217, 0.217]) screw(m.fastener, m.ink, x + 0.0103, 0.37, z, 0.006, '+x');
       for (let i = 0; i < 4; i++) {
         const t = 0.57 + i * 0.07;
         const aa = a.map((v, k) => v + (b[k] - v) * t), bb = a.map((v, k) => v + (b[k] - v) * (t + 0.014));
         beam(m.brassDark, aa, bb, 0.029, 0.003);
       }
     }
+  } else {
+    // Flush floor screws keep the empty crate useful for mission objects.
+    for (const x of [-0.24, 0.24]) for (const z of [-0.15, 0.15]) screw(m.fastener, m.ink, x, 0.0498, z, 0.0035, 'up');
   }
 }
 function carrier(row, m) {
@@ -167,10 +171,12 @@ function carrier(row, m) {
     for (const z0 of [-0.155, 0.155]) screw(m.fastener, m.ink, sx * 0.445, 0.3303, z0, 0.007, 'up');
     rb(m.rubber, sx * 0.4, 0.004, 0, 0.064, 0.008, 0.286, 0.003);
     screw(m.fastener, m.ink, sx * 0.612, 0.281, 0, 0.006, 'up');
+    screw(m.fastener, m.ink, sx * (row.w / 2 - 0.00065), 0.25, 0, 0.009, sx > 0 ? '+x' : '-x');
   }
   for (const z of [-0.073, 0.073]) box(m.seam, 0, 0.3302, z, 1.04, 0.0005, 0.0011);
   print(m.print, 5, 0, 0.331, 0.04, 0.22, 0.055, 'up');
   print(m.print, 6, 0, 0.244, 0.2259, 0.18, 0.045);
+  print(m.print, 3, 0, 0.244, -0.2259, 0.16, 0.034, '-z');
   for (const sx of [-1, 1]) print(m.print, sx < 0 ? 7 : 8, sx * 0.42, 0.331, 0.015, 0.058, 0.029, 'up');
   // Recessed wooden joinery on the apron and modest wear at the working edge.
   for (const x of [-0.49, 0.49]) cylinder(m.endgrain, x, 0.25, 0.2249, 0.009, 0.0015, { axis: 'z', seg: 8, res: 1 });
@@ -189,8 +195,10 @@ function wheels(row, m) {
       beam(m.steel, [x + c * 0.025, 0.85 + s * 0.025, 0.06], [x + c * 0.214, 0.85 + s * 0.211, 0.06], 0.023, 0.004);
     }
     cylinder(m.steel, x, 0.85, 0.06, 0.049, 0.07, { axis: 'z', seg: 12, bevel: 0.003, res: 1 });
+    cylinder(m.steelDark, x, 0.85, -0.026, 0.028, 0.036, { axis: 'z', seg: 12, res: 1 });
     cylinder(m.steelDark, x, 0.85, 0.098, 0.022, 0.006, { axis: 'z', seg: 12, res: 1 });
     screw(m.fastener, m.ink, x, 0.85, 0.102, 0.009);
+    for (const a of [60, 180, 300]) screw(m.fastener, m.ink, x + Math.cos(rad(a)) * 0.034, 0.85 + Math.sin(rad(a)) * 0.034, 0.0952, 0.0032);
     for (let k = 0; k < 8; k++) {
       const a = k * 45, xx = x + Math.cos(rad(a)) * 0.224, yy = 0.85 + Math.sin(rad(a)) * 0.2205;
       const mark = box(m.ivory, xx, yy, 0.0855, 0.0017, 0.011, 0.0006);
@@ -215,6 +223,8 @@ function matching(row, m) {
     // Matching panels retain both raised golden stars, with recessed mounts and card-guide lips.
     for (const dx of [-0.151, 0.151]) for (const dy of [-0.146, 0.146]) screw(m.fastener, m.ink, x + dx, 0.915 + dy, 0.0478, 0.0035);
     rb(paint, x, 0.756, 0.051, 0.284, 0.009, 0.013, 0.003);
+    rb(m.fastener, x, 1.087, 0.045, 0.031, 0.023, 0.011, 0.003);
+    screw(m.fastener, m.ink, x, 1.091, 0.0512, 0.003);
     print(m.print, sx < 0 ? 7 : 8, x, 0.697, 0.0209, 0.053, 0.024);
   }
   print(m.print, 13, 0, 1.175, 0.0208, 0.32, 0.06);

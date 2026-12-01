@@ -29,7 +29,6 @@ function back(h, { mat = M.wood, w = 0.46, padded = false, posts = M.frame, top 
   const start = allParts().length;
   if (slats) {
     for (const y of [top - 0.199, top - 0.11, top - 0.025]) {
-      curved(panel(M.seat, 0, y, z - 0.005, w - 0.012, 0.052, 0.034, 0.018), w, 0.012);
       curved(panel(mat, 0, y, z + 0.006, w - 0.008, 0.049, 0.018, 0.018), w, 0.012);
       for (const s of [-1, 1]) screw(M.metal, M.rubber, s * 0.18, y, z + 0.0238, { radius: 0.0042 });
     }

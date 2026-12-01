@@ -1,6 +1,8 @@
 import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 export const RUN = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/oc/runs/prp118';
 export const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -50,8 +52,9 @@ function inspect() {
 }
 function audit() {
   let failed = false;
+  let sharedImages;
   for (const row of rows()) {
-    const file = join(REFINED, basename(row.path)), { json: j } = readGlb(file);
+    const file = join(REFINED, basename(row.path)), glb = readGlb(file), j = glb.json;
     const accessors = j.meshes.flatMap(m => m.primitives.map(p => j.accessors[p.attributes.POSITION]));
     const points = accessors.reduce((sum, a) => sum + a.count, 0);
     const min = [0, 1, 2].map(k => Math.min(...accessors.map(a => a.min[k])));
@@ -59,11 +62,32 @@ function audit() {
     const size = [max[0] - min[0], max[2] - min[2], max[1] - min[1]];
     const target = [row.w, row.d, row.h], bytes = statSync(file).size, textures = j.textures?.length || 0;
     const exact = size.every((v, i) => Math.abs(v - target[i]) < 0.000001) && Math.abs(min[1]) < 0.000001 && Math.abs(max[0] + min[0]) < 0.000001 && Math.abs(max[2] + min[2]) < 0.000001;
-    const ok = exact && points <= 6000 && bytes <= 300000 && textures <= 6;
+    const actual = j.meshes.flatMap(m => m.primitives.flatMap(p => accessorData(glb, p.attributes.POSITION)));
+    const actualMin = [0, 1, 2].map(k => Math.min(...actual.map(v => v[k]))), actualMax = [0, 1, 2].map(k => Math.max(...actual.map(v => v[k])));
+    const actualBoundsMatch = actualMin.every((v, k) => Math.abs(v - min[k]) < 0.000001 && Math.abs(actualMax[k] - max[k]) < 0.000001);
+    const originalColorFactors = originalColors(row.short).every(group => j.materials.some(m => group.color.slice(0, 3).every((v, k) => Math.abs(v - m.pbrMetallicRoughness.baseColorFactor[k]) < 0.00000001)));
+    const imageHashes = (j.images || []).map(image => {
+      const view = j.bufferViews[image.bufferView], offset = 20 + glb.buffer.readUInt32LE(12) + 8 + (view.byteOffset || 0);
+      return createHash('sha256').update(glb.buffer.subarray(offset, offset + view.byteLength)).digest('hex');
+    });
+    sharedImages ||= imageHashes;
+    const reusedTextures = JSON.stringify(sharedImages) === JSON.stringify(imageHashes);
+    const ok = exact && actualBoundsMatch && originalColorFactors && reusedTextures && points <= 6000 && bytes <= 300000 && textures <= 6;
     failed ||= !ok;
-    console.log(JSON.stringify({ short: row.short, KB: +(bytes / 1024).toFixed(2), bytes, points, textures, size, floor: min[1], centered: [max[0] + min[0], max[2] + min[2]], exact, ok }));
+    console.log(JSON.stringify({ short: row.short, KB: +(bytes / 1024).toFixed(2), bytes, points, textures, size, floor: min[1], centered: [max[0] + min[0], max[2] + min[2]], exact, actualBoundsMatch, originalColorFactors, reusedTextures, ok }));
   }
   if (failed) process.exitCode = 1;
+}
+function render(view = 'front') {
+  const refine = join(ORIGINALS, '..');
+  const views = view === 'back' ? [['뒤', Math.PI + 0.7]] : [['앞', 0.55]];
+  const items = rows().flatMap(row => [
+    `${row.name} 원본@2.7@0.57=${join(ORIGINALS, row.short + '.glb')}`,
+    `${row.name} 개선@2.7@0.57=${join(REFINED, basename(row.path))}`,
+  ]);
+  const result = spawnSync(process.execPath, [join(refine, 'ev.cjs'), join(RUN, 'cmp.png'), ...items], { cwd: refine, env: { ...process.env, VIEWS: JSON.stringify(views) }, stdio: 'inherit' });
+  if (result.error) throw result.error;
+  process.exitCode = result.status ?? 1;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === 'inspect') inspect();
@@ -83,5 +107,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
   }
   else if (process.argv[2] === 'audit') audit();
+  else if (process.argv[2] === 'render') render(process.argv[3]);
   else throw Error('Use inspect or audit');
 }
