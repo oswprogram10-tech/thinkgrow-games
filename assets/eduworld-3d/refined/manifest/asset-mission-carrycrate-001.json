@@ -1,0 +1,8 @@
+{
+ "model:ew3d-mission-carrycrate-001": {
+  "file": "ew3d-mission-carrycrate-001-v1.glb",
+  "refines": "bb67c8d47bf5e2136eaec7ae534a89731c6f9aee73010e618e589d3e49288df7",
+  "role": "prop",
+  "path": "assets/library/mission-props/ew3d-mission-carrycrate-001-v1.glb"
+ }
+}
