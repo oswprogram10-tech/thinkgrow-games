@@ -77,7 +77,7 @@ function shell(row, profile) {
   addMesh(0, positions, normals, uvs, indices);
 }
 
-function ribbonPaths(material, paths, width) {
+function ribbonPaths(material, paths, width, row) {
   const positions = [], normals = [], uvs = [], indices = [];
   for (const { points, closed = false } of paths) {
     const start = positions.length / 3, count = points.length;
@@ -87,7 +87,13 @@ function ribbonPaths(material, paths, width) {
       const tangent = norm(next.map((v, k) => v - prev[k]));
       const n = points[i].n, side = norm(cross(tangent, n));
       const center = add(points[i].p, scale(n, .0012));
-      positions.push(...add(center, scale(side, -width / 2)), ...add(center, scale(side, width / 2)));
+      const low = add(center, scale(side, -width / 2)), high = add(center, scale(side, width / 2));
+      for (const point of [low, high]) {
+        point[0] = Math.max(-row.w / 2, Math.min(row.w / 2, point[0]));
+        point[1] = Math.max(0, Math.min(row.h, point[1]));
+        point[2] = Math.max(-row.d / 2, Math.min(row.d / 2, point[2]));
+        positions.push(...point);
+      }
       normals.push(...n, ...n);
       uvs.push(i / Math.max(1, count - 1), 0, i / Math.max(1, count - 1), 1);
     }
@@ -108,7 +114,7 @@ function seamDetails(row, profile, variant) {
     const angle = (i / outerPanels) * Math.PI * 2;
     gores.push({ points: profile.slice(1, rim).map((_, k) => surfacePoint(profile, row, k + 1, angle, .0015)) });
   }
-  ribbonPaths(1, gores, .0022);
+  ribbonPaths(1, gores, .0022, row);
 
   const seatPanels = variant === 3 ? 12 : 8;
   const seat = [];
@@ -116,17 +122,17 @@ function seamDetails(row, profile, variant) {
     const angle = (i / seatPanels) * Math.PI * 2;
     seat.push({ points: profile.slice(rim - 1, profile.length - 2).map((_, k) => surfacePoint(profile, row, rim - 1 + k, angle, .0018)) });
   }
-  ribbonPaths(1, seat, .002);
+  ribbonPaths(1, seat, .002, row);
 
-  const bandIndex = variant === 3 ? 5 : variant === 2 ? 6 : 3;
+  const bandIndex = variant === 3 ? 4 : variant === 2 ? 6 : 2;
   const band = [];
   for (let i = 0; i < 48; i++) band.push(surfacePoint(profile, row, bandIndex, (i / 48) * Math.PI * 2, .002));
-  ribbonPaths(2, [{ points: band, closed: true }], variant === 3 ? .006 : .0045);
+  ribbonPaths(2, [{ points: band, closed: true }], variant === 3 ? .006 : .0045, row);
 
   const zipper = [];
   const backAngle = -Math.PI / 2;
   for (let j = 1; j <= Math.min(4, rim); j++) zipper.push(surfacePoint(profile, row, j, backAngle, .003));
-  ribbonPaths(3, [{ points: zipper }], .004);
+  ribbonPaths(3, [{ points: zipper }], .004, row);
   return { rim };
 }
 

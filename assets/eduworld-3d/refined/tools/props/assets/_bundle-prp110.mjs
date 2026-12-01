@@ -72,7 +72,7 @@ async function teachingboard002({ w: W, d: D, h: H }) {
 }
 
 async function teachingboard003({ w: W, d: D, h: H }) {
-  const FRAME = 0, FEET = 1, LEGS = 2, CORK = 3, PAPER = 4, YELLOW = 5, BLUE = 6, PIN = 7;
+  const FRAME = 0, FEET = 1, LEGS = 2, CORK = 3, PAPER = 4, YELLOW = 5, BLUE = 6, PIN = 7, LABEL = 8;
   // The cork board stays on two slender rear legs with two broad floor plates.
   box(FRAME, 0, 0.54, 0, W, 0.06, 0.22, 0.012, { uv: 0.45, res: 0.10 });
   box(FRAME, 0, H - 0.03, 0, W, 0.06, 0.22, 0.012, { uv: 0.45, res: 0.10 });
@@ -87,15 +87,16 @@ async function teachingboard003({ w: W, d: D, h: H }) {
   decal(YELLOW, 0.02, 1.11, 0.081, 0.24, 0.25, '+z');
   decal(BLUE, 0.35, 0.78, 0.081, 0.26, 0.20, '+z');
   for (const [x, y] of [[-0.40, 1.17], [0.02, 1.21], [0.35, 0.86]]) nail(PIN, x, y, 0.089, 0.012);
-  decal(PAPER, -0.09, 0.64, 0.081, 0.28, 0.055, '+z');
+  decal(LABEL, -0.09, 0.64, 0.081, 0.28, 0.055, '+z');
   return {
     materials: [
       { name: 'Oak noticeboard frame', texture: 0 }, { name: 'Mint foot plates', texture: 1 },
       { name: 'Navy legs', texture: 2 }, { name: 'Warm cork', texture: 3 },
       { name: 'Cream notice paper', color: [0.98, 0.95, 0.82, 1] }, { name: 'Golden notice', color: [0.92, 0.68, 0.25, 1] },
       { name: 'Blue notice', color: [0.67, 0.82, 0.86, 1] }, { name: 'Brass pins', texture: 4 },
+      { name: 'Korean notice title', texture: 5 },
     ],
-    textures: [await woodTexture({ base: [199, 151, 99], grain: 0.045 }, { seed: 130, size: 256 }), await paintTexture([84, 159, 207], { seed: 131, size: 128, chips: 0.987 }), await paintTexture(shade(PALETTE.navy, 0.82), { seed: 132, size: 128, chips: 0.99 }), await paintTexture(PALETTE.clay, { seed: 133, size: 256, chips: 0.99 }), await metalTexture(PALETTE.brass, { seed: 134, size: 96 })],
+    textures: [await woodTexture({ base: [199, 151, 99], grain: 0.045 }, { seed: 130, size: 256 }), await paintTexture([84, 159, 207], { seed: 131, size: 128, chips: 0.987 }), await paintTexture(shade(PALETTE.navy, 0.82), { seed: 132, size: 128, chips: 0.99 }), await paintTexture(PALETTE.clay, { seed: 133, size: 256, chips: 0.99 }), await metalTexture(PALETTE.brass, { seed: 134, size: 96 }), await labelTexture([{ text: '알림', size: 46 }], { border: '#e3c28e', out: [128, 64] })],
   };
 }
 
