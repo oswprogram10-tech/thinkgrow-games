@@ -99,11 +99,11 @@ function benchMaterials(source) {
 
 function addBenchDecals(W, D, H, source, id) {
   // Both print areas sit flush on the ivory skin; they do not change the catalog silhouette.
-  decal(3, -W * 0.20, H, -D * 0.17, Math.min(0.34, W * 0.19), 0.128, 'up');
-  decal(4, 0, H, D / 2 - 0.025, Math.min(0.50, W * 0.30), 0.034, 'up');
-  decal(2, W * 0.31, H - 0.024, D / 2 - 0.0002, 0.23, 0.039, '+z');
-  // A paired station mark at the rear gives the bench a finished, usable back.
-  decal(2, -W * 0.31, H - 0.024, -D / 2 + 0.0002, 0.23, 0.039, '-z');
+  decal(3, -W * 0.20, H, -D * 0.17, Math.min(0.50, W * 0.27), 0.18, 'up');
+  decal(4, 0, H, D / 2 - 0.025, Math.min(0.64, W * 0.36), 0.043, 'up');
+  // Station cards lie flat on the worktop, clear of the rounded front edge.
+  decal(2, W * 0.31, H, D / 2 - 0.115, 0.30, 0.074, 'up');
+  decal(2, -W * 0.31, H, -D / 2 + 0.105, 0.24, 0.060, 'up');
 }
 
 function addBenchHardware(W, D, H, frameMat, rubberMat, xOffset = null, zOffset = null) {
@@ -180,8 +180,8 @@ async function cabinetTextures(row, source) {
   return [
     await neutralPaint(131),
     await woodTexture({ base: white, grain: 0.045 }, { size: 128, seed: 141, marks: false }),
-    await labelTexture([{ text: '공구', size: 48, color: frameHex }, { text: '정리함', size: 25, color: '#726455' }],
-      { width: 256, height: 92, paper, border: drawerHex, radius: 9, out: [128, 48] }),
+    await labelTexture([{ text: '공구', size: 44, color: frameHex }],
+      { width: 256, height: 92, paper, border: drawerHex, radius: 9, out: [160, 56] }),
   ];
 }
 
@@ -217,7 +217,7 @@ async function buildToolCabinet(row, source) {
       Math.min(0.008, cellH * 0.055, cellW * 0.025), { ...finish, res: 0.55, uv: 0.28 });
 
     // Recessed Korean card and a compact horizontal pull, centered consistently on each original drawer.
-    const tagW = Math.min(0.105, cellW * 0.42), tagH = Math.min(0.033, cellH * 0.25);
+    const tagW = Math.min(0.14, cellW * 0.52), tagH = Math.min(0.039, cellH * 0.27);
     const tagY = cy + cellH * 0.22;
     decal(LABEL, cx, tagY, faceZ + 0.001, tagW, tagH, '+z');
     const handleY = cy - cellH * 0.20, barW = Math.min(0.105, cellW * 0.43);

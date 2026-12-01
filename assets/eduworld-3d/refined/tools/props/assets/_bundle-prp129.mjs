@@ -1,21 +1,25 @@
 // prp129: folding event tables and staggered nesting tables.
-// Keep the original tan tops, blue-grey frames, and each catalog variant's layout.
+// Main surface colours below were sampled independently from each source GLB's COLOR_0.
 import { roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 
 const M = { top: 0, edge: 1, frame: 2, metal: 3, rubber: 4, label: 5 };
-// COLOR_0 in the source is already linear data; preserve its exact channel values as base factors.
-const rgba = (rgb) => [...rgb.map((v) => v / 255), 1];
+const SOURCE = {
+  'interior-200-folding-event-table-001-v1': { top: [0.838799, 0.783538, 0.665387, 1], frame: [0.361307, 0.462077, 0.485150, 1] },
+  'interior-200-folding-event-table-002-v1': { top: [0.838799, 0.783538, 0.665387, 1], frame: [0.361307, 0.462077, 0.485150, 1], railY: 0.1692, railZ: -0.105 },
+  'interior-200-folding-event-table-003-v1': { top: [0.838799, 0.783538, 0.665387, 1], frame: [0.361307, 0.462077, 0.485150, 1], railY: [0.1692, 0.3492], railZ: -0.097 },
+  'interior-200-nesting-tables-001-v1': { top: [0.838799, 0.783538, 0.665387, 1], frame: [0.361307, 0.462077, 0.485150, 1] },
+  'interior-200-nesting-tables-002-v1': { top: [0.838799, 0.783538, 0.665387, 1], frame: [0.361307, 0.462077, 0.485150, 1] },
+  'interior-200-nesting-tables-003-v1': { top: [0.838799, 0.783538, 0.665387, 1], frame: [0.361307, 0.462077, 0.485150, 1] },
+};
 
-// Exact base colours read from each original GLB's COLOR_0 vertex attribute.
-const TAN_TOP = [214, 200, 170];
-const BLUE_GREY_FRAME = [92, 118, 124];
-const MAT = [
-  { name: 'Original warm tan tabletop', color: rgba(TAN_TOP) },
-  { name: 'Warm edge band', color: rgba([187, 173, 146]) },
-  { name: 'Original blue-grey frame', color: rgba(BLUE_GREY_FRAME) },
-  { name: 'Satin steel hardware', color: rgba([157, 174, 177]) },
-  { name: 'Rubber floor glides', color: rgba([61, 76, 80]) },
+const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3]];
+const materialsFor = (source) => [
+  { name: 'Original warm tan tabletop', color: source.top },
+  { name: 'Warm tone edge band', color: shade(source.top, 0.92) },
+  { name: 'Original blue-grey frame', color: source.frame },
+  { name: 'Satin steel hardware', color: [0.616, 0.682, 0.694, 1] },
+  { name: 'Rubber floor glides', color: [0.24, 0.298, 0.314, 1] },
   { name: 'Small Korean equipment label', texture: 0 },
 ];
 
@@ -46,10 +50,9 @@ function topEdgeBands(cx, baseY, cz, width, depth) {
 }
 
 function sideBadge(cx, y, frontZ, width = 0.17) {
-  const plateD = 0.003;
-  // The metal tab sits flush within the original tabletop's front boundary.
-  plain(M.metal, cx, y, frontZ - plateD / 2, width, 0.033, plateD);
-  decal(M.label, cx, y, frontZ + 0.00025, width - 0.012, 0.026, '+z');
+  // Recess the small plate and keep its printed face within the original footprint.
+  plain(M.metal, cx, y, frontZ - 0.0015, width, 0.033, 0.002);
+  decal(M.label, cx, y, frontZ - 0.0003, width - 0.012, 0.026, '+z');
 }
 
 function addFoldingTable(row, variant) {
@@ -59,54 +62,46 @@ function addFoldingTable(row, variant) {
   topEdgeBands(0, bottomY, 0, W, D);
 
   // Two foldable X trestles; the paired front/back legs retain the original stance.
-  const pivotX = W * 0.34, toeSpread = W * 0.09, topSpread = W * 0.035;
-  const zPair = D * 0.30, footY = 0.026, upperY = bottomY - 0.008;
+  const pivotX = W * 0.32, toeSpread = W * 0.11, topSpread = W * 0.035;
+  const footY = 0.024, upperY = bottomY - 0.008;
   for (const side of [-1, 1]) {
     const centerX = side * pivotX;
-    for (const zSign of [-1, 1]) {
-      const z = zSign * zPair;
-      const legs = [
-        { top: centerX - topSpread, foot: centerX + toeSpread },
-        { top: centerX + topSpread, foot: centerX - toeSpread },
-      ];
-      for (const leg of legs) {
-        beamBetween(M.frame, [leg.foot, footY, z], [leg.top, upperY, z], 0.043, 0.038, 0.009);
-        plain(M.rubber, leg.foot, 0.013, z, 0.059, 0.026, 0.055);
-        // A visible pivot rivet and a small locking pin on the front-facing trestle.
-        if (zSign > 0) fastener((leg.top + leg.foot) / 2, (footY + upperY) * 0.51, z + 0.020, 'z', 0.0065);
-      }
-      // Cross-depth stretcher beneath the hinges, with capped ends.
-      plain(M.frame, centerX, H * 0.31, 0, 0.034, 0.030, D * 0.60);
-      for (const end of [-1, 1]) {
-        plain(M.metal, centerX, H * 0.31, end * D * 0.294, 0.044, 0.036, 0.010);
-      }
+    const legs = [
+      { top: centerX - topSpread, foot: centerX + toeSpread },
+      { top: centerX + topSpread, foot: centerX - toeSpread },
+    ];
+    for (const leg of legs) {
+      beamBetween(M.frame, [leg.foot, footY, 0], [leg.top, upperY, 0], 0.043, 0.045, 0.009);
+      // Keep these glides tucked below the toe so the original overall width stays exact.
+      round(M.rubber, leg.foot, 0.012, 0, 0.055, 0.024, 0.060, 0.004);
     }
-    // A pair of discreet hinge plates under each tabletop connection.
+    // Front-facing hinge cheeks and a visible pivot pin at each X crossing.
+    round(M.metal, centerX, H * 0.49, 0.025, 0.072, 0.050, 0.004, 0.002);
+    fastener(centerX, H * 0.49, 0.028, 'z', 0.0065);
+    // The original trestles each carry one low cross-depth stretcher.
+    round(M.frame, centerX, H * 0.121, 0, 0.034, 0.043, D * 0.742, 0.004);
     for (const zSign of [-1, 1]) {
-      const z = zSign * zPair;
-      plain(M.metal, centerX, bottomY - 0.012, z, 0.105, 0.018, 0.076);
-      fastener(centerX, bottomY - 0.013, z + 0.040, 'z', 0.0048);
+      round(M.metal, centerX, H * 0.121, zSign * (D * 0.742 / 2 - 0.008), 0.044, 0.036, 0.012, 0.003);
+      fastener(centerX, H * 0.121, zSign * (D * 0.742 / 2 - 0.008), 'z', 0.0038);
     }
+    // A compact hinge plate under each top connection.
+    round(M.metal, centerX, bottomY - 0.012, 0, 0.105, 0.018, 0.076, 0.003);
+    fastener(centerX, bottomY - 0.013, 0.039, 'z', 0.0048);
   }
 
-  if (variant >= 2) {
-    // The reinforced models add the long locking rail visible between the trestles.
-    const railY = H * (variant === 2 ? 0.235 : 0.255);
-    plain(M.frame, 0, railY, 0, W * 0.66, 0.032, 0.038);
-    for (const side of [-1, 1]) {
-      plain(M.metal, side * W * 0.285, railY, 0, 0.060, 0.042, 0.046);
-      fastener(side * W * 0.285, railY, 0.024, 'z', 0.005);
+  if (variant === 2 || variant === 3) {
+    // Reinforcing rails follow the original rear-biased positions and elevations.
+    const source = SOURCE[row.short], levels = Array.isArray(source.railY) ? source.railY : [source.railY];
+    for (const railY of levels) {
+      round(M.frame, 0, railY, source.railZ, W * 0.64, 0.028, 0.034, 0.004, { seg: 1, res: 0.45, uv: 0.45 });
+      for (const side of [-1, 1]) {
+        round(M.metal, side * W * 0.285, railY, source.railZ, 0.055, 0.038, 0.043, 0.003);
+        fastener(side * W * 0.285, railY, source.railZ + 0.023, 'z', 0.0045);
+      }
     }
-    if (variant === 3) {
-      // A short central keeper distinguishes the split/reinforced frame without changing its layout.
-      plain(M.metal, 0, railY + 0.035, 0, 0.10, 0.024, 0.052);
-      plain(M.frame, 0, railY - 0.062, 0, W * 0.52, 0.022, 0.027);
-    }
-    sideBadge(0, railY, 0.019, 0.18);
-  } else {
-    // The basic model's short Korean label is inset into the front edge of the top.
-    sideBadge(0, H - topThickness / 2, D / 2, 0.17);
   }
+  // A short Korean equipment label is inset into the front edge of the top.
+  sideBadge(0, H - topThickness / 2, D / 2, 0.17);
 }
 
 // Source-measured panel footprints and offsets, top level first. The height steps and
@@ -187,6 +182,8 @@ function addNestingTable(row, variant) {
 }
 
 export default async function make(row) {
+  const source = SOURCE[row.short];
+  if (!source) throw new Error(`Not a prp129 asset: ${row.short}`);
   const index = Number(row.short.match(/-(00[123])-v1$/)?.[1] || 1);
   const isFolding = row.short.includes('folding-event-table');
   if (isFolding) addFoldingTable(row, index);
@@ -196,5 +193,5 @@ export default async function make(row) {
     [{ text: isFolding ? '행사 테이블' : '중첩 테이블', size: 34 }, { text: '안전하게 사용해요', size: 23 }],
     { width: 320, height: 120, paper: '#fff1d0', border: '#806a4e', radius: 12, out: [256, 96] },
   );
-  return { materials: MAT, textures: [label], bake: { strength: 0.38, far: 0.22 } };
+  return { materials: materialsFor(source), textures: [label], bake: { strength: 0.38, far: 0.22 } };
 }
