@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-train-driver-002-v1": {
+  "file": "ew3d-c132-train-driver-002-v1.glb",
+  "refines": "3f0c181d36baf62b938ca6521922285761033fa3c2e909abae9fb072f01e7940",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/116-train-driver/ew3d-c132-train-driver-002-v1.glb"
+ }
+}

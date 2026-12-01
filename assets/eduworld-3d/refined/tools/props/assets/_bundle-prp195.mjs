@@ -13,18 +13,21 @@ const round = (m, x, y, z, w, h, d, r = 0.003) => roundedBox(m, x, y, z, w, h, d
 const pin = (m, x, y, z, r = 0.004, axis = 'z') => cylinder(m, x, y, z, r, 0.0024, { axis, seg: 8, res: 2 });
 
 // Intersect the original's triangles so patches sit on sloped cloth and helmets.
-function surfaceZ(c, x, y, back = false) {
+function surface(c, x, y, axis = 2, back = false) {
+  const [uAxis, vAxis] = axis === 2 ? [0, 1] : [0, 2];
   const hits = [];
   for (let i = 0; i < c.sourceIndices.length; i += 3) {
     const [a, b, d] = c.sourceIndices.slice(i, i + 3).map(j => c.positions[j]);
-    const det = (b[1] - d[1]) * (a[0] - d[0]) + (d[0] - b[0]) * (a[1] - d[1]);
+    const det = (b[vAxis] - d[vAxis]) * (a[uAxis] - d[uAxis]) + (d[uAxis] - b[uAxis]) * (a[vAxis] - d[vAxis]);
     if (Math.abs(det) < 1e-10) continue;
-    const u = ((b[1] - d[1]) * (x - d[0]) + (d[0] - b[0]) * (y - d[1])) / det;
-    const v = ((d[1] - a[1]) * (x - d[0]) + (a[0] - d[0]) * (y - d[1])) / det;
-    if (u >= -1e-5 && v >= -1e-5 && u + v <= 1.00001) hits.push(u * a[2] + v * b[2] + (1 - u - v) * d[2]);
+    const u = ((b[vAxis] - d[vAxis]) * (x - d[uAxis]) + (d[uAxis] - b[uAxis]) * (y - d[vAxis])) / det;
+    const v = ((d[vAxis] - a[vAxis]) * (x - d[uAxis]) + (a[uAxis] - d[uAxis]) * (y - d[vAxis])) / det;
+    if (u >= -1e-5 && v >= -1e-5 && u + v <= 1.00001) hits.push(u * a[axis] + v * b[axis] + (1 - u - v) * d[axis]);
   }
-  return hits.length ? (back ? Math.min(...hits) : Math.max(...hits)) : (back ? c.min[2] : c.max[2]);
+  return hits.length ? (back ? Math.min(...hits) : Math.max(...hits)) : (back ? c.min[axis] : c.max[axis]);
 }
+const surfaceZ = (c, x, y, back = false) => surface(c, x, y, 2, back);
+const surfaceY = (c, x, z) => surface(c, x, z, 1);
 
 async function atlasTexture(ivory) {
   // The ivory is read from the current original, and is identical in all six.
@@ -124,7 +127,8 @@ export default async function make(row) {
     const cloth = (color === uniformKey && c.center[1] < row.h * 0.81) || (color === pantsKey && c.center[1] > 0.18 && c.center[1] < 1.05);
     const wood = color === key(tanC) && c.size[1] > 0.3 && c.size[0] < 0.05;
     const helmet = color === uniformKey && c.center[1] > row.h * 0.9 || color === '177/149/100';
-    const texture = wood ? 2 : cloth || color === key(tanC) ? 0 : helmet ? 1 : undefined;
+    const roller = painter && color === key(ivoryC) && c.size[0] > 0.18 && c.size[1] > 0.07;
+    const texture = wood ? 2 : cloth || color === key(tanC) || roller ? 0 : helmet ? 1 : undefined;
     const m = mat(c.color, texture);
     if (c.uniquePositions === 8) {
       const radius = Math.min(0.007, Math.min(...c.size) * 0.24);
@@ -139,8 +143,8 @@ export default async function make(row) {
     const z = surfaceZ(torso, x, y) + 0.004;
     transform(round(uniform, x, y, z, 0.067 * S, 0.033 * S, 0.012, 0.005), { rotZ: side * 24, about: [x, y, z] });
   }
-  round(thread, X, torso.center[1] + 0.006, front - 0.012, 0.004, torso.size[1] * 0.78, 0.004, 0.001);
-  round(slate, X + 0.005, torso.max[1] - 0.109 * S, front - 0.009, 0.015, 0.021, 0.007, 0.003);
+  round(thread, X, torso.center[1] + 0.006, front, 0.004, torso.size[1] * 0.78, 0.004, 0.001);
+  round(slate, X + 0.005, torso.max[1] - 0.109 * S, front + 0.002, 0.015, 0.021, 0.007, 0.003);
   const badge = cs.find(c => key(c.color) === key(ivoryC) && c.uniquePositions === 8 && c.size[0] > 0.08 && c.size[0] < 0.1 && c.size[1] > 0.06 && c.size[1] < 0.08);
   if (badge) {
     label(atlas, role, badge.center[0], badge.center[1], badge.max[2] + 0.0005, badge.size[0] * 0.9, badge.size[1] * 0.87);
@@ -152,11 +156,17 @@ export default async function make(row) {
     box(thread, panel.min[0] + 0.008, panel.center[1], z, 0.0016, panel.size[1] * 0.84, 0.0014);
     box(thread, panel.center[0], panel.min[1] + 0.01, z, panel.size[0] * 0.8, 0.0016, 0.0014);
   }
+  const bands = cs.filter(c => key(c.color) === key(ivoryC) && c.uniquePositions === 8 && c.size[0] > 0.36 && c.size[1] < 0.03);
+  const bandThread = mat(ivoryC.map(v => v * 0.77));
+  for (const band of bands) for (const side of [-1, 1]) box(bandThread, band.center[0], band.center[1] + side * band.size[1] * 0.31, band.max[2] + 0.0003, band.size[0] * 0.96, 0.0012, 0.0012);
   const penX = X + 0.13 * S, penY = torso.max[1] - 0.13 * S;
-  round(uniform, penX, penY - 0.025, front + 0.009, 0.075, 0.064, 0.012, 0.006);
-  round(dark, penX - 0.016, penY + 0.019, front + 0.011, 0.007, 0.049, 0.007, 0.002);
-  round(steel, penX - 0.013, penY + 0.02, front + 0.016, 0.003, 0.022, 0.003, 0.001);
-  box(thread, penX, penY - 0.001, front + 0.016, 0.065, 0.0016, 0.002);
+  const pocketZ = Math.max(...panels.map(p => p.max[2])) + 0.005;
+  round(uniform, penX, penY - 0.025, pocketZ, 0.075, 0.064, 0.012, 0.006);
+  round(dark, penX - 0.016, penY + 0.019, pocketZ, 0.007, 0.049, 0.007, 0.002);
+  round(steel, penX - 0.013, penY + 0.02, pocketZ + 0.005, 0.003, 0.022, 0.003, 0.001);
+  box(thread, penX, penY - 0.001, pocketZ + 0.007, 0.065, 0.0016, 0.002);
+  for (const side of [-1, 1]) box(thread, penX + side * 0.029, penY - 0.026, pocketZ + 0.006, 0.0015, 0.043, 0.0015);
+  box(thread, penX, penY - 0.047, pocketZ + 0.006, 0.058, 0.0015, 0.0015);
 
   const backY = torso.max[1] - 0.11 * S, backZ = surfaceZ(torso, X, backY, true) - 0.0007;
   label(atlas, 5 + (role === 0 ? 2 : role === 1 ? 0 : 1), X, backY, backZ, 0.164 * S, 0.044 * S, '-z');
@@ -173,9 +183,25 @@ export default async function make(row) {
       const x = helmet.center[0] + side * (0.073 + j * 0.021) * S, y = helmet.center[1] - 0.007;
       box(vent, x, y, surfaceZ(helmet, x, y) + 0.0005, 0.008, 0.011, 0.0018);
     }
-    const x = helmet.center[0] + side * 0.054 * S, y = helmet.max[1] - 0.027;
-    round(helmetMat, x, y, helmet.center[2] - 0.005, 0.012, 0.009, 0.122, 0.004);
+    const x = helmet.center[0] + side * 0.054 * S, z = helmet.center[2] - 0.005;
+    round(helmetMat, x, surfaceY(helmet, x, z) + 0.0005, z, 0.010, 0.005, 0.112, 0.002);
   }
+
+  // A small rear ratchet and side attachment pins distinguish a work helmet
+  // from a plain hat. The source-coloured shell remains fully visible.
+  const ratchetY = helmet.center[1] - 0.011 * S;
+  const ratchetZ = surfaceZ(helmet, helmet.center[0], ratchetY, true);
+  round(vent, helmet.center[0], ratchetY, ratchetZ - 0.001, 0.078, 0.012, 0.004, 0.003);
+  round(helmetMat, helmet.center[0], ratchetY, ratchetZ - 0.004, 0.029, 0.019, 0.008, 0.005);
+  pin(steel, helmet.center[0], ratchetY, ratchetZ - 0.009, 0.0032);
+  for (const side of [-1, 1]) {
+    pin(steel, helmet.center[0] + side * helmet.size[0] * 0.464, helmet.center[1] - 0.026 * S, helmet.center[2] + 0.004, 0.004, 'x');
+  }
+  // Small cuff snaps follow the actual source sleeve, including raised arms.
+  const cuffs = cs.filter(c => key(c.color) === uniformKey && c.uniquePositions === 32 && c.size[0] > 0.10 && c.size[0] < 0.12 && c.size[1] > 0.10 && c.size[1] < 0.13 && c.center[1] < 1.3 * S);
+  cuffs.forEach(cuff => {
+    pin(slate, cuff.center[0], cuff.center[1], cuff.max[2] + 0.0004, 0.0036);
+  });
 
   // Add inset rubber soles and two short lace bars without changing shoe placement.
   for (const shoe of [cs[0], cs[6]]) {
@@ -183,8 +209,13 @@ export default async function make(row) {
     sole.positions = sole.positions.map((v, i) => i % 3 === 1 ? v * 0.22 : v);
     sole.box = { min: [...shoe.min], max: [shoe.max[0], shoe.max[1] * 0.22, shoe.max[2]] };
     allParts().push(sole);
-    for (let j = 0; j < 2; j++) round(slate, shoe.center[0], shoe.max[1] - 0.029, shoe.center[2] + 0.016 + j * 0.018, shoe.size[0] * 0.4, 0.003, 0.004, 0.001);
+    for (let j = 0; j < 2; j++) {
+      const z = shoe.center[2] + 0.016 + j * 0.018;
+      round(slate, shoe.center[0], surfaceY(shoe, shoe.center[0], z) + 0.0008, z, shoe.size[0] * 0.4, 0.003, 0.004, 0.001);
+    }
     box(slate, shoe.center[0], 0.037, shoe.max[2] - 0.005, shoe.size[0] * 0.53, 0.002, 0.004);
+    round(dark, shoe.center[0], shoe.max[1] - 0.027, shoe.min[2] + 0.009, 0.020, 0.030, 0.008, 0.003);
+    box(slate, shoe.center[0], 0.038, shoe.min[2] + 0.003, shoe.size[0] * 0.48, 0.002, 0.003);
   }
 
   // Original waist pouches keep their own tan or slate colour and original position.
@@ -213,6 +244,8 @@ export default async function make(row) {
       pin(steel, loop.center[0], loop.min[1] + 0.013, loop.max[2] + 0.001, 0.003);
       if (i === 0) round(slate, loop.center[0], loop.max[1] + 0.02, loop.center[2] + 0.004, 0.008, 0.077, 0.008, 0.002);
     });
+    // Short dimension ticks sit along the ivory sheet's existing lower margin.
+    for (let j = 0; j < 6; j++) box(slate, clipboard.center[0] - 0.095 + j * 0.034, clipboard.min[1] + 0.025, clipboard.max[2] + 0.001, 0.0013, j % 2 ? 0.007 : 0.011, 0.0013);
   } else if (!painter) {
     const shaft = cs.find(c => key(c.color) === key(tanC) && c.size[1] > 0.9);
     const blade = cs.find(c => key(c.color) === key(slateC) && c.uniquePositions === 8 && c.center[1] < 0.3);
@@ -222,18 +255,26 @@ export default async function make(row) {
     round(slate, blade.center[0], blade.max[1] - 0.01, blade.center[2], blade.size[0] * 0.92, 0.017, blade.size[2] * 1.08, 0.005);
     round(slate, blade.center[0], blade.center[1] + 0.009, blade.max[2] + 0.0008, 0.016, blade.size[1] * 0.65, 0.004, 0.002);
     label(atlas, 10, blade.center[0] - 0.035, blade.center[1] + 0.016, blade.max[2] + 0.001, 0.041, 0.028);
+    for (const side of [-1, 1]) {
+      pin(steel, blade.center[0] + side * 0.033, blade.max[1] - 0.029, blade.max[2] + 0.001, 0.0035);
+      box(mat(slateC.map(v => v * 0.76)), blade.center[0] + side * blade.size[0] * 0.42, blade.center[1] - 0.009, blade.max[2] + 0.0005, 0.0018, blade.size[1] * 0.69, 0.0016);
+    }
     cylinder(tan, shaft.center[0], shaft.max[1] - 0.035, shaft.center[2], 0.0173, 0.065, { seg: 10, res: 2 });
+    // The spare marking tool keeps its original dark handle; a narrow metal
+    // ferrule and two grip seams make its purpose easier to read.
+    const marker = cs.find(c => key(c.color) === pantsKey && c.size[0] < 0.022 && c.size[1] > 0.15 && c.center[1] > 1.1);
+    if (marker) {
+      cylinder(steel, marker.center[0], marker.min[1] + 0.016, marker.center[2], marker.size[0] * 0.52, 0.016, { seg: 8, res: 2 });
+      for (const dy of [-0.018, 0.018]) cylinder(slate, marker.center[0], marker.center[1] + dy, marker.center[2], marker.size[0] * 0.52, 0.0024, { seg: 8, res: 2 });
+    }
   } else {
     const roller = cs.find(c => key(c.color) === key(ivoryC) && c.size[0] > 0.18 && c.size[1] > 0.07);
-    const rollerIndex = cs.indexOf(roller);
-    // Keep the original ivory roller; add an ivory woven sleeve and small end hubs.
-    const sleeve = sourcePart(roller, mat(ivoryC, 0));
+    // The original sleeve itself is textured, avoiding coplanar overlay meshes.
     const cx = roller.center[0];
-    sleeve.positions = sleeve.positions.map((v, i) => i % 3 === 0 ? cx + (v - cx) * 0.93 : v);
-    allParts().push(sleeve);
     for (const side of [-1, 1]) {
-      cylinder(ivory, cx + side * roller.size[0] * 0.43, roller.center[1], roller.center[2], roller.size[1] * 0.47, 0.004, { axis: 'x', seg: 12, res: 2 });
+      cylinder(ivory, cx + side * (roller.size[0] / 2 - 0.002), roller.center[1], roller.center[2], roller.size[1] * 0.43, 0.004, { axis: 'x', seg: 12, res: 2 });
     }
+    cylinder(slate, roller.min[0] + 0.0005, roller.center[1], roller.center[2], 0.010, 0.005, { axis: 'x', seg: 10, res: 2 });
     const grip = cs.find(c => key(c.color) === key(tanC) && c.size[1] > 0.3 && c.size[0] < 0.05);
     for (let j = 0; j < 3; j++) cylinder(tanThread, grip.center[0], grip.min[1] + 0.025 + j * 0.016, grip.center[2], grip.size[0] * 0.52, 0.003, { seg: 8, res: 2 });
     label(atlas, 13, grip.center[0], grip.max[1] - 0.045, grip.max[2] + 0.0005, 0.024, 0.029);
@@ -243,7 +284,7 @@ export default async function make(row) {
     round(tan, belt.center[0] + 0.035, belt.center[1], belt.max[2] + 0.006, 0.023, 0.020, 0.003, 0.003);
     pin(ivory, belt.center[0] - 0.09, belt.center[1] + 0.008, belt.max[2] + 0.001, 0.003);
     pin(ivory, belt.center[0] - 0.08, belt.center[1] - 0.006, belt.max[2] + 0.001, 0.002);
-    void rollerIndex;
+    for (const edge of [-1, 1]) box(tanThread, belt.center[0], belt.center[1] + edge * belt.size[1] * 0.31, belt.max[2] + 0.0006, belt.size[0] * 0.95, 0.0015, 0.0015);
   }
 
   finish(row);
