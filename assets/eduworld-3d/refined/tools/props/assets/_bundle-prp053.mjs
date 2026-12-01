@@ -72,7 +72,7 @@ const TABLE_LOOKS = [
   { frame: P.mint, accent: P.blush, wood: 'pine', label: ['놀이 테이블', '나눠 써요'], seed: 53 },
 ];
 const CRIB_LOOKS = [
-  { frame: P.sage, accent: P.sky, wood: 'birch', mattress: P.sky, label: ['꿈나라', '안전하게'], seed: 61 },
+  { frame: P.sage, accent: P.sky, wood: 'oak', mattress: P.sky, label: ['꿈나라', '안전하게'], seed: 61 },
   { frame: P.peach, accent: P.lilac, wood: 'oak', mattress: P.blush, label: ['포근한 낮잠', '잘 자요'], seed: 67 },
   { frame: P.mint, accent: P.butter, wood: 'pine', mattress: P.sage, label: ['아기 침대', '토닥토닥'], seed: 73 },
 ];
@@ -161,14 +161,18 @@ function crib(row, look, kind) {
   for (const x of [-postX, postX]) b(M.wood, x, baseY, 0, 0.060, 0.105, D - 0.075, 0.012, { res: 0.12 });
   const endLower = 0.18, endUpper = railTop - 0.020;
   for (const x of [-W / 2 + 0.028, W / 2 - 0.028]) {
-    b(M.wood, x, (endLower + endUpper) / 2, 0, 0.056, endUpper - endLower, D - 0.105, 0.014, { seg: 1, res: 0.13, uv: 0.9 });
+    b(M.wood, x, (endLower + endUpper) / 2, 0, 0.056, endUpper - endLower, D - 0.105, 0.014, { seg: 1, res: 0.13, uv: 3.0 });
     // recessed panel line on each head/foot board
     b(M.accent, x + (x < 0 ? 0.029 : -0.029), 0.49, 0, 0.004, 0.36, D - 0.28, 0.002, { res: 0.20 });
   }
   // padded mattress, pillow and a folded blanket give the otherwise open crib a believable use.
   b(M.fabric, 0, mattressBottom + mattressH / 2, 0, W - 0.125, mattressH, D - 0.145, 0.022, { seg: 2, res: 0.11, uv: 0.65 });
   b(M.fabric, 0, mattressBottom + mattressH + 0.020, -D / 2 + 0.155, W - 0.24, 0.038, 0.19, 0.018, { seg: 2, res: 0.08, uv: 0.45 });
-  b(M.accent, W * 0.19, mattressBottom + mattressH + 0.018, D * 0.20, W * 0.34, 0.033, D * 0.24, 0.016, { seg: 2, res: 0.09, uv: 0.5 });
+  const quiltY = mattressBottom + mattressH + 0.018, quiltX = W * 0.19, quiltZ = D * 0.20, quiltW = W * 0.34, quiltD = D * 0.24;
+  b(M.accent, quiltX, quiltY, quiltZ, quiltW, 0.033, quiltD, 0.016, { seg: 2, res: 0.09, uv: 0.5 });
+  // Fine raised piping and two quilting lines make the folded cover feel padded rather than blocky.
+  for (const sx of [-1, 1]) b(M.accent, quiltX + sx * (quiltW / 2 - 0.012), quiltY + 0.0185, quiltZ, 0.006, 0.004, quiltD * 0.88, 0.002, { res: 0.12 });
+  for (const sz of [-1, 1]) b(M.accent, quiltX, quiltY + 0.0185, quiltZ + sz * quiltD * 0.22, quiltW * 0.88, 0.004, 0.006, 0.002, { res: 0.12 });
   // Front and back long rails: eight safe rounded slats each, with the familiar high top rail.
   for (const z of [-sideRailZ, sideRailZ]) {
     b(M.wood, 0, railTop - 0.022, z, sideRailW, 0.044, 0.060, 0.014, { res: 0.12 });

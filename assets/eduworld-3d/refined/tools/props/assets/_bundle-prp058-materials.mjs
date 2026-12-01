@@ -39,8 +39,13 @@ async function commonTextures() {
   return textureCache;
 }
 
-export async function looks(variant) {
+export async function looks(variant, family = 'rack') {
   const door = [P.teal, P.sage, P.blush][variant];
+  // Source vanity 001 front-face COLOR_0; its WoodAndPanels material multiplier is white.
+  const originalBlue = [0.47353148460388184, 0.5972017645835876, 0.637596845626831];
+  // Cancel the shared paint's off-white tint so its texture retains the source blue's lightness and hue.
+  const paintCarrier = linear(P.white).map(v => v / 255);
+  const bluePaint = originalBlue.map((v, i) => v / paintCarrier[i] * 255);
   const cloth = [P.blush, P.butter, P.mint][variant];
   const accent = [P.teal, P.sage, P.lilac][variant];
   const materials = [], M = {};
@@ -53,7 +58,7 @@ export async function looks(variant) {
   add('steel', P.steel, 0);
   add('rubber', P.navy, 3);
   add('ivory', P.ivory, 3);
-  add('door', linear(door), 3);
+  add('door', family === 'vanity' && variant === 0 ? bluePaint : linear(door), 3);
   add('basin', P.sky, 3, 0.92);
   add('cloth', cloth, 2);
   add('clothLight', P.ivory, 2);

@@ -21,7 +21,47 @@ function glb(path) {
 }
 
 const mode = process.argv[2] || 'audit';
-if (mode === 'inspect') {
+if (mode === 'color-check') {
+  const samples = [];
+  const meta = await sharp(join(run, 'cmp.png')).metadata();
+  for (const [label, left, top] of [['original-left', 142, 1202], ['refined-left', 564, 1202],
+    ['original-right', 218, 1210], ['refined-right', 640, 1210]]) {
+    const crop = await sharp(join(run, 'cmp.png')).extract({ left: Math.round(left * meta.width / 842),
+      top: Math.round(top * meta.height / 2000), width: 12, height: 12 }).toBuffer();
+    const stats = await sharp(crop).stats();
+    samples.push({ label, rgb: stats.channels.slice(0, 3).map(c => +c.mean.toFixed(2)) });
+  }
+  console.log(JSON.stringify({ width: meta.width, height: meta.height, samples }));
+} else if (mode === 'sample') {
+  const row = rows.find(r => r.short === 'interior-200-vanity-cabinet-001-v1');
+  const { data, json, bin } = glb(join(scratch, 'refine/orig-bld', `${row.short}.glb`));
+  const read = (index, vertex, components) => {
+    const a = json.accessors[index], v = json.bufferViews[a.bufferView];
+    if (a.componentType !== 5126) throw Error('Expected floating-point source attributes.');
+    const start = bin + (v.byteOffset || 0) + (a.byteOffset || 0) + vertex * (v.byteStride || components * 4);
+    return Array.from({ length: components }, (_, k) => data.readFloatLE(start + k * 4));
+  };
+  const samples = [];
+  for (const mesh of json.meshes) for (const p of mesh.primitives) {
+    const material = json.materials[p.material];
+    if (p.attributes.COLOR_0 === undefined) continue;
+    const found = new Map();
+    for (let i = 0; i < json.accessors[p.attributes.POSITION].count; i++) {
+      const [x, y, z] = read(p.attributes.POSITION, i, 3);
+      const normal = read(p.attributes.NORMAL, i, 3);
+      if (y < 0.044 || y > 0.636 || Math.abs(z - 0.284) > 0.0001 || Math.abs(x) < 0.01 || normal[2] < 0.99) continue;
+      const color = read(p.attributes.COLOR_0, i, 4);
+      const rgb = color.slice(0, 3).map(n => +(n * 255).toFixed(4));
+      const key = rgb.join(',');
+      const entry = found.get(key) || { rgb, color, vertices: 0 };
+      entry.vertices++;
+      found.set(key, entry);
+    }
+    if (found.size) samples.push({ material: material.name, factor: material.pbrMetallicRoughness.baseColorFactor,
+      samples: [...found.values()].sort((a, b) => b.vertices - a.vertices) });
+  }
+  console.log(JSON.stringify({ short: row.short, samples }));
+} else if (mode === 'inspect') {
   for (const row of rows) {
     const { data, json, bin } = glb(join(scratch, 'refine/orig-bld', `${row.short}.glb`));
     console.log(JSON.stringify({ short: row.short, nodes: json.nodes,
@@ -93,7 +133,7 @@ if (mode === 'inspect') {
     const ok = points <= 6000 && data.length <= 300000 && textures <= 6 &&
       size.every((n, i) => Math.abs(n - dimensions[i]) < 1e-6) && Math.abs(min[1]) < 1e-6 && center.every(n => Math.abs(n) < 1e-6) &&
       imageReuse && manifestOK && opaque && imageChecks.every(i => i.width <= 512 && i.height <= 512);
-    console.log(JSON.stringify({ short: row.short, KB: +(data.length / 1024).toFixed(2), bytes: data.length,
+    console.log(JSON.stringify({ short: row.short, sha256: createHash('sha256').update(data).digest('hex'), KB: +(data.length / 1024).toFixed(2), bytes: data.length,
       points, textures, maxTextureSize: Math.max(...imageChecks.flatMap(i => [i.width, i.height])), imageReuse, manifestOK, opaque,
       size: size.map(n => +n.toFixed(7)), floor: +min[1].toFixed(8), center, ok }));
     if (!ok) process.exitCode = 1;

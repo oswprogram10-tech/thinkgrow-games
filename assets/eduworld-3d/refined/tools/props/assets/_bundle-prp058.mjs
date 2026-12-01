@@ -292,8 +292,8 @@ function fit(row) {
 
 export default async function make(row) {
   const variant = Number(row.short.match(/-(\d{3})-v\d+$/)?.[1] || 1) - 1;
-  const { materials, textures, M } = await looks(variant);
   const isRack = row.short.includes('drying-clothes-rack');
+  const { materials, textures, M } = await looks(variant, isRack ? 'rack' : 'vanity');
   if (isRack) rack(row, M, variant); else vanity(row, M, variant);
   fit(row);
   return { materials, textures, bake: { far: isRack ? 0.09 : 0.13, strength: isRack ? 0.26 : 0.36 } };

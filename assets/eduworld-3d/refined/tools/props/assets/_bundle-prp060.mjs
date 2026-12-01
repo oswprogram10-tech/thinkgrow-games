@@ -57,7 +57,7 @@ function cabinet(row) {
   const fz = D / 2 - .018;
 
   // Closed carcass, full-height end panels, and a shallow rear service back.
-  box(M.case, 0, H / 2, -D / 2 + .018, W - .035, H - .025, .036, .009, .20);
+  box(M.case, 0, H / 2, -D / 2 + .019, W - .035, H - .025, .036, .009, .20);
   for (const sx of [-1, 1]) {
     box(M.wood, sx * (W / 2 - .018), H / 2, 0, .036, H, D, .009, .22);
     box(M.case, sx * (W / 2 - .042), H / 2, fz - .015, .014, H - .03, .035, .004, .12);
@@ -142,12 +142,12 @@ function umbrellaStand(row) {
     const x = -innerW / 2 + innerW * (i + .5) / slots;
     const z = D * .11 + (i % 2 ? -D * .07 : D * .06);
     const color = umbrellaColors[(i + variant - 1) % umbrellaColors.length];
-    const colorMat = i % 2 === 0 ? M.metal : M.accent;
+    const colorMat = 8 + ((i + variant - 1) % umbrellaColors.length);
     cyl(colorMat, x, .315, z, .0065, .43, 'y', 8);
     for (const y of [.17, .28, .39, .49]) cyl(M.accent, x, y, z, .010, .012, 'y', 8);
     cyl(M.metal, x, .098, z, .009, .035, 'y', 8);
     // Color-coded short sleeve above the shaft and a softly rounded wooden crook.
-    box(M.accent, x, .535, z, .027, .020, .022, .008, .06);
+    box(colorMat, x, .535, z, .027, .020, .022, .008, .06);
     const side = i % 2 ? -1 : 1;
     link([x, .535, z], [x, .592, z], .006, M.wood);
     link([x, .592, z], [x + side * .018, .613, z], .006, M.wood);
@@ -157,8 +157,8 @@ function umbrellaStand(row) {
     box(M.dark, x, .414, z, .010, .012, .010, .003, .04);
   }
   // Front-facing Korean use label, riveted to the upper rail; brushed caps and seams finish the reverse.
-  box(M.wood, 0, H - .105, D / 2 - .003, Math.min(.22, W * .50), .054, .006, .008, .05);
-  label(4 + variant - 1, 0, H - .105, D / 2 - .0004, Math.min(.20, W * .46), .043);
+  box(M.wood, 0, H - .105, D / 2 - .004, Math.min(.22, W * .50), .054, .006, .008, .05);
+  label(4 + variant - 1, 0, H - .105, D / 2, Math.min(.20, W * .46), .043);
   for (const sx of [-1, 1]) {
     screw(sx * (W / 2 - .018), H - .105, D / 2 - .001, '+z', .0045);
     for (const y of [.12, H * .47, H * .84]) screw(sx * W / 2, y, D / 2 - .01, '+z', .004);
@@ -188,6 +188,10 @@ export default async function make(row) {
       { name: 'Korean care labels', texture: 4 },
       { name: 'Drain recess', color: rgba(P.navy) },
       { name: 'Pastel accents', color: rgba(accent) },
+      { name: 'Umbrella teal', color: rgba(P.teal) },
+      { name: 'Umbrella clay', color: rgba(P.clay) },
+      { name: 'Umbrella navy', color: rgba(P.navy) },
+      { name: 'Umbrella mint', color: rgba(P.mint) },
     ],
     textures: isCabinet ? [
       await paintTexture(face, { size: 128, seed: 600 + variant, chips: .998, under: P.sand }),
@@ -196,10 +200,10 @@ export default async function make(row) {
       await metalTexture(P.steel, { size: 64, seed: 630 }),
       await printAtlas(),
     ] : [
-      await woodTexture('birch', { size: 128, seed: 620, marks: true }),
+      await paintTexture(accent, { size: 128, seed: 600 + variant, chips: .999, under: P.sand }),
       await paintTexture(P.cream, { size: 128, seed: 610, chips: .999, under: P.sand }),
+      await woodTexture('birch', { size: 128, seed: 620, marks: true }),
       await metalTexture(P.steel, { size: 64, seed: 630 }),
-      await paintTexture(P.charcoal, { size: 64, seed: 640, chips: 1, under: P.charcoal }),
       await printAtlas(),
     ],
   };
