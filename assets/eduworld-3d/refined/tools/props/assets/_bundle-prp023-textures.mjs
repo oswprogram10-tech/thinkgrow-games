@@ -6,7 +6,11 @@ export const MAT = {
 };
 
 const hex = (color) => '#' + color.map((n) => n.toString(16).padStart(2, '0')).join('');
-const rgba = (color) => [...color.map((n) => n / 255), 1];
+// Solid palette colors enter glTF in linear space; this keeps brass and rubber from washing out.
+const rgba = (color) => [...color.map((n) => {
+  const s = n / 255;
+  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}), 1];
 
 // The same six images, seeds, and atlas are reused by every prop in this railway bundle.
 async function labels() {
@@ -39,7 +43,7 @@ export async function surfaces() {
   return {
     materials: [
       { name: 'Warm sand concrete', texture: 0 },
-      { name: 'Railway teal enamel', texture: 1 },
+      { name: 'Railway teal enamel', texture: 1, color: [...PALETTE.navy.map((n) => n / 255), 1] },
       { name: 'Cream equipment enamel', texture: 2 },
       { name: 'Brushed zinc fittings', texture: 3 },
       { name: 'Oak railway sleepers', texture: 4 },

@@ -43,7 +43,7 @@ function flange(x, z, width = 0.29) {
 function foundation({ w, d }) {
   soft(M.ground, 0, 0.04, 0, w, 0.08, d, 0.018, { seg: 2, res: 0.75, uv: 1.2 });
   // Hairline slab joints stop short of the rounded pad edges.
-  for (const x of [-1.15, 1.15]) flat(M.ground, x, 0.0805, 0, 0.009, 0.001, d - 0.1);
+  for (const x of [-1.15, 1.15]) flat(M.navy, x, 0.0805, 0, 0.004, 0.001, d - 0.1);
 }
 
 function detectorPosts(row, rockfall = false) {
@@ -66,6 +66,10 @@ function detectorPosts(row, rockfall = false) {
       cyl(M.cream, x + inward * 0.161, y + 0.013, -0.009, 0.009, 0.003, 'x', 8);
     }
     cyl(side < 0 ? M.mint : M.butter, x, 1.796, 0.15, 0.015, 0.012, 'z', 10);
+    soft(M.navy, x, 1.698, -0.128, 0.2, 0.306, 0.008, 0.007);
+    soft(M.teal, x, 1.698, -0.134, 0.184, 0.289, 0.01, 0.007);
+    label(6, x, 1.699, -0.14, 0.158, 0.079, '-z');
+    for (const y of [1.59, 1.8]) bolt(x + side * 0.078, y, -0.145, 'z', 0.009);
     // Rear conduit, compression gland, and three saddle clips.
     rod(M.navy, [x, 0.15, -0.083], [x, 1.49, -0.083], 0.013);
     cyl(M.brass, x, 1.485, -0.083, 0.026, 0.045, 'y', 8);
@@ -164,6 +168,11 @@ function gate(row) {
   for (const y of [0.9, 1.075]) bolt(1.415, y, 0.091, 'z', 0.01);
   soft(M.butter, 0, 1.39, 0.044, 0.82, 0.375, 0.034, 0.02, { seg: 2 });
   label(4, 0, 1.39, 0.063, 0.77, 0.335);
+  // Two channel straps and their bolts secure the sign to the bars on its rear face.
+  for (const x of [-0.25, 0.25]) {
+    soft(M.steel, x, 1.39, -0.026, 0.05, 0.3, 0.018, 0.004);
+    for (const y of [1.27, 1.51]) bolt(x, y, -0.044, 'z', 0.012);
+  }
   label(6, 1.7, 1.77, 0.064, 0.116, 0.058);
   for (const x of [-1.5, 1.5]) soft(M.butter, x, 1.39, 0.025, 0.048, 0.15, 0.012, 0.004);
   soft(M.rubber, 1.61, 0.113, 0, 0.095, 0.065, 0.14, 0.01);
