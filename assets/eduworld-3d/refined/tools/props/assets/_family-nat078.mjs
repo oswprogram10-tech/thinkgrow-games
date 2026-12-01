@@ -131,13 +131,13 @@ function leaflet(base, axis, side, normal, length, width, belly, material) {
   }
   return finish(p);
 }
-function spray(center, normal, angle, length, species, material) {
+function spray(center, normal, angle, length, species, material, anchor) {
   const [u, v] = frame(normal);
   const axis = add(mul(v, Math.cos(angle)), mul(u, Math.sin(angle)));
   const side = unit(cross(axis, normal));
   const start = sub(center, mul(axis, length * 0.46));
   const tip = add(start, mul(axis, length));
-  limb([start, tip], [0.0012, 0.0006], 4, 6);
+  limb([anchor, start, tip], [0.0015, 0.0012, 0.0006], 3, 6);
   for (let j = 0; j < species.pairs; j++) {
     const t = 0.14 + j * (0.64 / species.pairs);
     for (const sign of [-1, 1]) {
@@ -277,7 +277,8 @@ export default async function make(row) {
     const a = phase + i * 2.399963;
     const n = unit([Math.cos(a), 0.3 + rng() * 0.65, Math.sin(a)]);
     const at = add(c.center, n.map((v, k) => v * c.radii[k] * 1.19));
-    spray(at, n, (rng() - 0.5) * 1.8, 0.145 + rng() * 0.025, species, i % 3 === 0 ? 5 : 4);
+    const anchor = add(c.center, n.map((v, k) => v * c.radii[k] * 0.78));
+    spray(at, n, (rng() - 0.5) * 1.8, 0.145 + rng() * 0.025, species, i % 3 === 0 ? 5 : 4, anchor);
   }
   fitCatalog(row, from);
   const green = species.hue;
@@ -293,6 +294,6 @@ export default async function make(row) {
       { name: `${key}-leaf-rachis`, texture: 1, color: color(0.72) },
     ],
     textures: await textures(),
-    bake: { rays: 32, far: 0.23, strength: 0.30 },
+    bake: { rays: 32, far: 0.14, strength: 0.22 },
   };
 }
