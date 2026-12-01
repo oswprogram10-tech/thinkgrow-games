@@ -128,11 +128,17 @@ export function makeHull(shape, M) {
       rim.positions[i] = Math.max(shape.zs[0], Math.min(shape.end, rim.positions[i]));
     rim.box.min[2] = shape.zs[0]; rim.box.max[2] = shape.end;
   }
-  // End walls close the shell, with the same colored exterior as the source.
+  // Cap only the thickness of the U-shaped shell. The original stern is low
+  // and open: a full-height transom would hide the ivory V-shaped interior.
   for (const z of [shape.zs[0], shape.end]) {
     const w = shape.width(z), n = [0, 0, z === shape.end ? 1 : -1];
-    quad(M.body, [[-w * 0.72, 0.15, z], [w * 0.72, 0.15, z], [w, 0.53, z], [-w, 0.53, z]], n);
-    quad(M.body, [[0, 0, z], [w * 0.72, 0.15, z], [-w * 0.72, 0.15, z], [0, 0, z]], n);
+    const inside = Math.max(0.012, w - 0.045);
+    for (const s of [-1, 1]) {
+      quad(M.ivory, [[0, 0, z], [s * w * 0.72, 0.15, z],
+        [s * inside * 0.65, 0.28, z], [0, 0.18, z]], n);
+      quad(M.ivory, [[s * w * 0.72, 0.15, z], [s * w, 0.53, z],
+        [s * inside, 0.54, z], [s * inside * 0.65, 0.28, z]], n);
+    }
   }
   return shape;
 }
