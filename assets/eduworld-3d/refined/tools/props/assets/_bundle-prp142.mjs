@@ -1,7 +1,7 @@
 // PRP142: original wagon / SUV proportions, pane counts, racks and rear spare.
 // All six originals were sampled separately. Their colours live in COLOR_0,
 // not in the (white) GLB material factors. These are those linear RGB values.
-import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { PALETTE, paintTexture, metalTexture, drawing } from '../../style.mjs';
 
 const ORIGINAL = {
@@ -12,7 +12,7 @@ const ORIGINAL = {
   'v96-suv-003-v1': { body: [0.68669, 0.50289, 0.57758], tyre: [0.12477, 0.16513, 0.19462], frame: [0.33245, 0.40724, 0.43966], hub: [0.85499, 0.80695, 0.68669], glass: [0.55834, 0.77582, 0.82279], handle: [0.90466, 0.86316, 0.76052], head: [1, 0.87137, 0.54572], tail: [0.65837, 0.34670, 0.31855] },
   'v96-suv-002-v1': { body: [0.54572, 0.61721, 0.39676], tyre: [0.12477, 0.16513, 0.19462], frame: [0.33245, 0.40724, 0.43966], hub: [0.85499, 0.80695, 0.68669], glass: [0.55834, 0.77582, 0.82279], handle: [0.90466, 0.86316, 0.76052], head: [1, 0.87137, 0.54572], tail: [0.65837, 0.34670, 0.31855] },
 };
-const M = { body: 0, tyre: 1, frame: 2, hub: 3, glass: 4, handle: 5, head: 6, tail: 7, seam: 8, plate: 9, grille: 10, badge: 11, hubPrint: 12 };
+const M = { body: 0, tyre: 1, frame: 2, hub: 3, glass: 4, handle: 5, head: 6, tail: 7, seam: 8, plate: 9, grille: 10, badge: 11, hubPrint: 12, tyreSide: 13 };
 const small = { seg: 1, res: 10, uv: 0.4 };
 const tiles = { glass: [0, 0, 256, 160], plate: [0, 160, 256, 80], hub: [256, 0, 256, 160], grille: [256, 160, 256, 80], lens: [0, 240, 128, 64], badge: [128, 240, 128, 64], screw: [256, 240, 64, 64], tread: [0, 320, 512, 192] };
 const vec = (a, b) => b.map((v, k) => v - a[k]);
@@ -85,7 +85,7 @@ function extrude(material, width, profile, bevel = 0.012) {
 }
 function tyre(x, y, z, radius, width) {
   const profile = [[0, -width / 2], [radius * 0.86, -width / 2], [radius, -width * 0.28], [radius, width * 0.28], [radius * 0.86, width / 2], [0, width / 2]];
-  const p = { material: M.tyre, positions: [], normals: [], uvs: [], indices: [] };
+  const p = { material: M.tyreSide, positions: [], normals: [], uvs: [], indices: [] };
   const seg = 16;
   profile.forEach(([r, xx], ring) => {
     const edge = ring === 0 || ring === 5, n = ring < 3 ? -1 : 1;
@@ -96,9 +96,13 @@ function tyre(x, y, z, radius, width) {
       p.uvs.push(i / seg, (320 + 192 * (xx / width + 0.5)) / 512);
     }
   });
-  for (let r = 0; r < profile.length - 1; r++) for (let i = 0; i < seg; i++) { const a = r * (seg + 1) + i, b = a + seg + 1; p.indices.push(a, a + 1, b, a + 1, b + 1, b); }
+  for (let r = 0; r < profile.length - 1; r++) for (let i = 0; i < seg; i++) { if (r === 2) continue; const a = r * (seg + 1) + i, b = a + seg + 1; p.indices.push(a, a + 1, b, a + 1, b + 1, b); }
   p.box = { min: [x - width / 2, y - radius, z - radius], max: [x + width / 2, y + radius, z + radius] };
   allParts().push(p);
+  const begin = 2 * (seg + 1), end = 4 * (seg + 1);
+  const tread = { material: M.tyre, positions: p.positions.slice(begin * 3, end * 3), normals: p.normals.slice(begin * 3, end * 3), uvs: p.uvs.slice(begin * 2, end * 2), indices: [], box: { min: [...p.box.min], max: [...p.box.max] } };
+  for (let i = 0; i < seg; i++) tread.indices.push(i, i + 1, i + seg + 1, i + 1, i + seg + 2, i + seg + 1);
+  allParts().push(tread);
 }
 async function textures() {
   const white = PALETTE.white;
@@ -182,7 +186,7 @@ export default async function make(row) {
     polygon(M.seam, s > 0 ? gasket : gasket.reverse(), null, [s, 0, 0]);
     polygon(M.glass, s > 0 ? pane : pane.reverse(), tiles.glass, [s, 0, 0]);
     const seamX = s * (BW / 2 + 0.0012), seamZ = left - 0.02;
-    sticker(M.seam, null || [0, 0, 512, 512], seamX, (bottom + cb) / 2 + 0.035, seamZ, 0.006, cb - bottom - 0.02, s > 0 ? '+x' : '-x').material = M.seam;
+    decal(M.seam, seamX, (bottom + cb) / 2 + 0.035, seamZ, 0.006, cb - bottom - 0.02, s > 0 ? '+x' : '-x');
     const hz = right - 0.13;
     roundedBox(M.seam, s * (BW / 2 + 0.003), top - 0.098, hz, 0.007, 0.044, 0.15, 0.003, small);
     roundedBox(M.handle, s * (BW / 2 + 0.015), top - 0.094, hz, 0.024, 0.025, 0.13, 0.01, small);
@@ -205,9 +209,10 @@ export default async function make(row) {
   const rackY = row.h - 0.012;
   for (const s of [-1, 1]) for (const end of [-1, 1]) {
     const x = s * rackHalf, z = rackZ + end * rackD / 2;
-    roundedBox(M.frame, x, ct + 0.006, z, 0.068, 0.022, 0.077, 0.009, small);
-    beam(M.frame, [x, ct + 0.011, z], [x, rackY, z], 0.018);
-    sticker(M.frame, tiles.screw, x, ct + 0.018, z, 0.028, 0.028, 'up');
+    const footZ = Math.min(z, cr - rearSlope - 0.045), footX = suv && end > 0 ? s * (CW / 2 - 0.04) : x;
+    roundedBox(M.frame, footX, ct + 0.006, footZ, 0.068, 0.022, 0.077, 0.009, small);
+    beam(M.frame, [footX, ct + 0.011, footZ], [x, rackY, z], 0.018);
+    sticker(M.frame, tiles.screw, footX, ct + 0.018, footZ, 0.028, 0.028, 'up');
   }
   for (const s of [-1, 1]) beam(M.frame, [s * rackHalf, rackY, rackZ - rackD / 2], [s * rackHalf, rackY, rackZ + rackD / 2], 0.024);
   for (const end of [-1, 1]) beam(M.frame, [-rackHalf, rackY, rackZ + end * rackD / 2], [rackHalf, rackY, rackZ + end * rackD / 2], 0.024);
@@ -236,6 +241,10 @@ export default async function make(row) {
     roundedBox(M.frame, s * (BW / 2 + 0.012), bottom + 0.002, offset, 0.055, 0.035, between, 0.011, small);
   }
   sticker(M.badge, tiles.badge, BW * 0.26, top + 0.0018 + (suv ? 0.065 : 0), cf - 0.15, 0.16, 0.08, 'up');
+  const lidZ = tail - L * 0.057, lidY = top - 0.11 * (1 - (tail - lidZ) / (L * 0.1));
+  polygon(M.seam, [[-BW * 0.37, lidY + 0.001, lidZ - 0.002], [BW * 0.37, lidY + 0.001, lidZ - 0.002], [BW * 0.37, lidY + 0.003, lidZ + 0.002], [-BW * 0.37, lidY + 0.003, lidZ + 0.002]], null, [0, 1, 0]);
+  roundedBox(M.handle, 0, lampY + 0.027, tail + 0.009, 0.125, 0.017, 0.018, 0.006, small);
+  cylinder(M.frame, 0.094, lampY + 0.025, tail + 0.004, 0.011, 0.009, { axis: 'z', seg: 6, res: 10 });
   // A flush fuel flap and key slot on the right rear quarter.
   sticker(M.frame, tiles.screw, BW / 2 + 0.002, top - 0.069, wheelZ[1] + 0.31, 0.072, 0.072, '+x');
   if (suv) {
@@ -275,6 +284,7 @@ export default async function make(row) {
       { name: 'Recessed radiator grille', color: color('frame'), texture: 2 },
       { name: 'Touring safety badge', texture: 2 },
       { name: 'Ivory hub stamped spokes and lug nuts', color: color('hub'), texture: 2 },
+      { name: 'Smooth original charcoal tyre sidewalls', color: color('tyre', coat), texture: 0 },
     ],
     textures: await textures(),
     bake: { strength: 0.16, far: 0.14 },

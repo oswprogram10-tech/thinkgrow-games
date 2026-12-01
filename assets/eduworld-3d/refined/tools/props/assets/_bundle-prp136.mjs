@@ -1,6 +1,6 @@
 // Bundle prp136. Front is +z. Measurements and linear colours were decoded
 // separately from the POSITION / COLOR_0 accessors of all six originals.
-import { roundedBox, box, cylinder, decal, allParts } from '../../kit.mjs';
+import { roundedBox, box, cylinder, decal, allParts, texture, noise } from '../../kit.mjs';
 import { PALETTE, WOODS, paintTexture, woodTexture, metalTexture, drawing } from '../../style.mjs';
 
 const ORIGINAL = {
@@ -60,9 +60,52 @@ function edgeSeams(W, D, y, zc = 0) {
   rb(M.ivory, 0, y, zc - D / 2 + .0008, W - .045, .004, .0016, .0007);
 }
 
+function insetSurface(part, W, D, H, holes) {
+  // Replace only the central horizontal face; retain the existing rounded rim.
+  const indices = [];
+  for (let i = 0; i < part.indices.length; i += 3) {
+    const tri = part.indices.slice(i, i + 3);
+    if (!tri.every(v => Math.abs(part.positions[v * 3 + 1] - H) < 1e-8)) indices.push(...tri);
+  }
+  part.indices = indices;
+  const xs = [-W / 2 + .015, W / 2 - .015];
+  const zs = [-D / 2 + .015, D / 2 - .015];
+  for (const r of holes) { xs.push(r.x - r.w / 2, r.x + r.w / 2); zs.push(r.z - r.d / 2, r.z + r.d / 2); }
+  xs.sort((a, b) => a - b); zs.sort((a, b) => a - b);
+  const p = { material: M.ivory, positions: [], normals: [], uvs: [], indices: [], box: { min: [-W / 2 + .015, H - .00001, -D / 2 + .015], max: [W / 2 - .015, H, D / 2 - .015] } };
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
+    const cx = (xs[i] + xs[i + 1]) / 2, cz = (zs[j] + zs[j + 1]) / 2;
+    if (holes.some(r => Math.abs(cx - r.x) < r.w / 2 && Math.abs(cz - r.z) < r.d / 2)) continue;
+    const start = p.positions.length / 3;
+    for (const [x, z] of [[xs[i], zs[j]], [xs[i + 1], zs[j]], [xs[i + 1], zs[j + 1]], [xs[i], zs[j + 1]]]) {
+      p.positions.push(x, H, z); p.normals.push(0, 1, 0); p.uvs.push(x, z);
+    }
+    p.indices.push(start, start + 2, start + 1, start, start + 3, start + 2);
+  }
+  allParts().push(p);
+  for (const r of holes) {
+    box(M.ivory, r.x, H - r.drop - .001, r.z, r.w, .002, r.d);
+    for (const s of [-1, 1]) {
+      box(M.ivory, r.x + s * (r.w / 2 + .0005), H - r.drop / 2, r.z, .001, r.drop, r.d);
+      box(M.ivory, r.x, H - r.drop / 2, r.z + s * (r.d / 2 + .0005), r.w, r.drop, .001);
+    }
+  }
+}
+
+function pencil(x, y, z, length, radius = .003) {
+  cylinder(M.accent, x, y, z, radius, length - .012, { axis: 'x', seg: 6, res: 2 });
+  cylinder(M.wood, x - length / 2 + .004, y, z, radius * .8, .012, { axis: 'x', seg: 6, res: 2 });
+  cylinder(M.ink, x - length / 2 - .003, y, z, radius * .3, .003, { axis: 'x', seg: 6, res: 2 });
+}
+
 function adjustable(row, look) {
   const { w: W, d: D, h: H } = row, sx = W / 1.25, sz = D / .7;
-  rb(M.ivory, 0, H - .03, 0, W, .06, D - .0012, .015, soft);
+  const top = rb(M.ivory, 0, H - .03, 0, W, .06, D - .0012, .015, soft);
+  const groove = { x: -W * .25, z: -D * .30, w: .22, d: .024, drop: .008 };
+  const tag = { x: W * .30, z: D * .32, w: .12, d: .044, drop: .0008 };
+  insetSurface(top, W, D - .0012, H, [groove, tag]);
+  pencil(groove.x + .005, H - .0045, groove.z, .165, .0028);
+  label(0, tag.x, H - .0004, tag.z, tag.w, tag.d, 'up');
   edgeSeams(W, D, H - .047);
   const lx = .47 * sx, footD = .62 * sz;
   // Original T feet and telescoping columns, including their original sizes.
@@ -171,6 +214,14 @@ function rolltop(row, look) {
     box(M.paper, bx, .789 + i * .014, front - .016, W * .19 - .015, .007, .002);
   }
   label(8, -W * .25, .809, front - .075, W * .165, .093, 'up');
+  // A notebook and a sharpened pencil on the writing surface, well inside the
+  // catalogue envelope (the original hutch sets the overall 1.16 m height).
+  const nx = W * .24, nz = .14 * sz;
+  box(M.wood, nx, .742, nz, .191, .004, .133);
+  box(M.paper, nx, .749, nz, .185, .011, .128);
+  rb(M.frame, nx, .756, nz, .193, .003, .135, .0013);
+  label(8, nx, .7576, nz, .167, .112, 'up');
+  pencil(-W * .23, .7435, .13 * sz, .18);
   // Back panel rebate and inset corner fasteners make the reverse finished too.
   for (const sign of [-1, 1]) {
     rb(M.wood, sign * (W / 2 - .045), .95, back + .0015, .008, .315, .003, .001);
@@ -185,7 +236,7 @@ export default async function make(row) {
   if (!look) throw new Error(`Unknown prp136 member: ${row.short}`);
   const isRolltop = !!look.wood;
   const textures = [
-    await paintTexture(look.ivory, { size: 128, chips: 1, seed: 136 }),
+    await texture(128, (u, v) => look.ivory.map(c => c * (1 + (noise(u, v, 32, 136) - .5) * .006))),
     await paintTexture(look.frame, { size: 128, chips: .999, under: look.frame, seed: 137 }),
     await woodTexture({ base: look.wood || [208, 180, 143], grain: WOODS.oak.grain * .65 }, { size: 256, seed: 136, marks: false }),
     await metalTexture(PALETTE.steel, { size: 64, seed: 136 }),
