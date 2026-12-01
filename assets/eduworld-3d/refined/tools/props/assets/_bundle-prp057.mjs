@@ -217,10 +217,16 @@ export async function makeBench(row) {
     c(METAL, x, H * 0.22, -D / 2 + backD + 0.002, 0.010, 0.006, 'z', { seg: 8, res: 1 });
     c(METAL, x, H * 0.78, -D / 2 + backD + 0.002, 0.010, 0.006, 'z', { seg: 8, res: 1 });
   }
+  // Back face wall-mount straps and countersunk fasteners make the reverse finished too.
+  for (const x of [-W * 0.36, W * 0.36]) {
+    b(METAL, x, H * 0.45, -D / 2 + 0.008, 0.050, H * 0.60, 0.016, 0.007, compact);
+    for (const y of [H * 0.16, H * 0.45, H * 0.74]) c(METAL, x, y, -D / 2 + 0.0025, 0.009, 0.005, 'z', { seg: 8, res: 1 });
+  }
   if (variant === 1) {
     b(ACCENT, 0, H * 0.42, -D / 2 + backD + 0.013, W * 0.60, 0.016, 0.006, 0.002, compact);
   }
   careLabel(LABEL, 0, H * 0.88, -D / 2 + backD + 0.002, Math.min(0.34, W * 0.34), 0.062, '접이 벤치', '+z');
+  careLabel(LABEL, 0, H * 0.88, -D / 2 + 0.001, Math.min(0.30, W * 0.30), 0.050, '벽 부착', '-z');
   return {
     materials: [
       { name: 'Warm wooden wall board', texture: 0 },

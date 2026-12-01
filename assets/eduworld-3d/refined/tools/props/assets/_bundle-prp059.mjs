@@ -39,8 +39,8 @@ function carcass(row, M, bays, bench, closed) {
     }
   }
   rb(M.edge, 0, 0.044, front - 0.003, W - 0.052, 0.014, 0.010, 0.003);
-  stamp(M.print, 7, W * 0.26, bench ? 0.22 : 0.19, rear - 0.0005, 0.095, 0.060, '-z');
-  // Back fasteners and a small protected edge make the reverse a finished cabinet too.
+  // A centered care card and flush corner screw caps finish the utility-facing back.
+  stamp(M.print, 7, 0, bench ? 0.245 : 0.285, rear - 0.0005, Math.min(0.205, W * 0.19), bench ? 0.075 : 0.090, '-z');
   for (const x of [-W / 2 + 0.060, W / 2 - 0.060]) for (const y of [0.078, top - 0.060]) stamp(M.print, 12, x, y, rear - 0.0004, 0.011, 0.011, '-z');
   return { front, rear, top, step, base, centers: Array.from({ length: bays }, (_, i) => -inner / 2 + (i + 0.5) * step) };
 }

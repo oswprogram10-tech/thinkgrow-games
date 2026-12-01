@@ -171,7 +171,7 @@ function crib(row, look, kind) {
   b(M.accent, W * 0.19, mattressBottom + mattressH + 0.018, D * 0.20, W * 0.34, 0.033, D * 0.24, 0.016, { seg: 2, res: 0.09, uv: 0.5 });
   // Front and back long rails: eight safe rounded slats each, with the familiar high top rail.
   for (const z of [-sideRailZ, sideRailZ]) {
-    b(M.wood, 0, railTop - 0.022, z, sideRailW, 0.044, 0.062, 0.014, { res: 0.12 });
+    b(M.wood, 0, railTop - 0.022, z, sideRailW, 0.044, 0.060, 0.014, { res: 0.12 });
     b(M.wood, 0, 0.205, z, sideRailW, 0.055, 0.060, 0.010, { res: 0.12 });
     const count = kind === 1 ? 7 : 8;
     for (let i = 0; i < count; i++) {
