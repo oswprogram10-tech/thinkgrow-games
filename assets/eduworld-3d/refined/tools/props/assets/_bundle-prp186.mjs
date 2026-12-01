@@ -1,10 +1,9 @@
 // Accessibility and care mobility props: three four-wheel mobility scooters and three manual wheelchairs.
-// Source vertex colours were sampled from each original GLB and remain on their original semantic parts.
-import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { paintTexture, metalTexture, woodTexture, drawing } from '../../style.mjs';
-import { rod, wheelLoop, fitExact, pointCount } from './_bundle-prp186-geometry.mjs';
+// Each swatch below was independently read from its own original material's COLOR_0 accessor.
+import { box, roundedBox, cylinder, decal } from '../../kit.mjs';
+import { PALETTE, paintTexture, fabricTexture, metalTexture, woodTexture, drawing } from '../../style.mjs';
+import { rod, wheelLoop, tyre, fitExact, pointCount } from './_bundle-prp186-geometry.mjs';
 
-const rgb = (r, g, b) => [r, g, b, 1];
 const SCOOTER = {
   'v96-fourwheel-mobility-scooter-001-v1': { paint: [0.4507857859, 0.5972017646, 0.6444796920], kind: 'basic' },
   'v96-fourwheel-mobility-scooter-002-v1': { paint: [0.5457244515, 0.6172065735, 0.3967552185], kind: 'reinforced' },
@@ -24,10 +23,10 @@ const SOURCE = {
   steel: [0.3324515224, 0.4072402119, 0.4396571815],
   ivory: [0.8549926281, 0.8069522381, 0.6866853237],
   wood: [0.6038273573, 0.4507857859, 0.2874408364],
-  tyre: [0.039546, 0.054480, 0.068478],
-  wheelSteel: [0.3324515224, 0.4072402119, 0.473531],
+  tyre: [0.0395462364, 0.0544802771, 0.0684781671],
+  wheelSteel: [0.3324515224, 0.4072402119, 0.4735314846],
 };
-const M = { paint: 0, dark: 1, frame: 2, steel: 3, ivory: 4, wood: 5, label: 6, tyre: 7, wheelSteel: 8, seam: 9 };
+const M = { paint: 0, dark: 1, frame: 2, steel: 3, ivory: 4, wood: 5, label: 6, tyre: 7, wheelSteel: 8, seam: 9, fabric: 10, navyFabric: 11, tread: 12 };
 const rb = (m, x, y, z, w, h, d, r = 0.008, opts = {}) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 0.34, uv: 0.45, ...opts });
 const bx = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d, { uv: 0.5 });
 const cy = (m, x, y, z, radius, length, axis = 'y', opts = {}) => cylinder(m, x, y, z, radius, length, { axis, seg: 10, bevel: 0.003, res: 0.16, ...opts });
@@ -42,159 +41,147 @@ function sticker(cell, x, y, z, w, h, facing = '+z') {
   return p;
 }
 
-function scooterWheel(W, y, z, side) {
-  const tireX = side * (W / 2 - 0.055);
-  cy(M.frame, tireX, y, z, 0.13, 0.11, 'x', { seg: 10, bevel: 0.006 });
-  cy(M.ivory, side * (W / 2 - 0.018), y, z, 0.076, 0.024, 'x', { seg: 10, bevel: 0.003 });
-  cy(M.steel, side * (W / 2 - 0.008), y, z, 0.026, 0.012, 'x', { seg: 8 });
+function scooterWheel(y, z, side) {
+  tyre(M.dark, [side * 0.345, y, z], y, 0.16, 0.13, 16);
+  cy(M.ivory, side * 0.418, y, z, 0.096, 0.018, 'x', { seg: 12, bevel: 0.002 });
+  cy(M.steel, side * 0.432, y, z, 0.036, 0.018, 'x', { seg: 8, bevel: 0.002 });
   for (let i = 0; i < 5; i++) {
     const a = (i * Math.PI * 2) / 5;
-    rod(M.steel,
-      [side * (W / 2 - 0.014), y, z],
-      [side * (W / 2 - 0.014), y + Math.cos(a) * 0.058, z + Math.sin(a) * 0.058], 0.005, 4, false);
+    rod(M.frame, [side * 0.436, y + Math.cos(a) * 0.041, z + Math.sin(a) * 0.041],
+      [side * 0.436, y + Math.cos(a) * 0.073, z + Math.sin(a) * 0.073], 0.009, 4);
   }
 }
 
 function scooter(row, look) {
-  const { w: W, d: D, h: H } = row, front = -D / 2, rear = D / 2;
-  // Low dark chassis and the painted deck reproduce the original open four-wheel platform.
-  rb(M.dark, 0, 0.09, 0, W - 0.07, 0.18, D - 0.10, 0.024, { res: 0.45 });
-  rb(M.paint, 0, 0.285, 0, W - 0.14, 0.16, D - 0.17, 0.025, { res: 0.42 });
-  rb(M.frame, 0, 0.225, front + 0.035, W - 0.11, 0.11, 0.07, 0.014, { res: 0.3 });
-  rb(M.frame, 0, 0.225, rear - 0.035, W - 0.11, 0.11, 0.07, 0.014, { res: 0.3 });
-  for (const side of [-1, 1]) for (const z of [front + 0.13, rear - 0.13]) scooterWheel(W, 0.13, z, side);
-
-  // The rear seat and high back are deliberately kept at +z; the tiller remains at -z as in the source.
-  const seatZ = rear - 0.27, backZ = rear - 0.115;
-  rb(M.paint, 0, 0.465, seatZ, 0.54, 0.27, 0.38, 0.028, { res: 0.3 });
-  rb(M.dark, 0, 0.62, seatZ - 0.04, 0.54, 0.075, 0.31, 0.018, { res: 0.26 });
-  const backBottom = look.kind === 'canopy' ? 0.60 : 0.62, backTop = look.kind === 'canopy' ? 0.98 : H - 0.09;
-  rb(M.frame, 0, (backBottom + backTop) / 2, backZ, 0.54, backTop - backBottom, 0.065, 0.018, { res: 0.28 });
-  for (const side of [-1, 1]) {
-    rod(M.frame, [side * 0.265, 0.60, seatZ - 0.09], [side * 0.265, 0.76, backZ - 0.015], 0.016, 6);
-    rod(M.steel, [side * 0.265, 0.72, seatZ - 0.10], [side * 0.265, 0.72, front + 0.25], 0.013, 6);
+  const { h: H } = row, offset = look.kind === 'reinforced' ? 0.0583 : 0, z = (v) => v + offset;
+  const Y = 0.15599;
+  // Source deck: 63 cm wide, 14 cm thick, from y=.20599. Only a thin chassis seam shows below it.
+  rb(M.frame, 0, 0.20399, offset, 0.51, 0.020, 0.94, 0.006, { res: 0.5 });
+  rb(M.paint, 0, 0.27599, offset, 0.63, 0.14, 0.96, 0.018, { res: 0.36, seg: 2 });
+  for (const wheelZ of [-0.3584, 0.3584]) {
+    rod(M.frame, [-0.35, Y, z(wheelZ)], [0.35, Y, z(wheelZ)], 0.022, 8);
+    for (const side of [-1, 1]) scooterWheel(Y, z(wheelZ), side);
   }
 
-  // Steering column, console and soft-edged horizontal tiller at the driver end.
-  const tillerBase = front + 0.20, tillerTop = Math.min(H - 0.10, 0.91);
-  rod(M.frame, [0, 0.31, tillerBase], [0, tillerTop - 0.03, tillerBase + 0.06], 0.023, 8);
-  rb(M.steel, 0, tillerTop, tillerBase + 0.06, 0.47, 0.028, 0.035, 0.012, { res: 0.2 });
-  rb(M.ivory, 0, tillerTop - 0.005, tillerBase + 0.025, 0.16, 0.045, 0.075, 0.012, { res: 0.2 });
-  cy(M.steel, 0, tillerTop - 0.026, tillerBase + 0.085, 0.010, 0.010, 'z', { seg: 6 });
-  sticker(0, 0, tillerTop + 0.016, tillerBase + 0.025, 0.12, 0.038, 'up');
-  rb(M.ivory, 0, 0.33, front + 0.145, 0.19, 0.06, 0.18, 0.010, { res: 0.25 });
-  sticker(1, 0, 0.366, front + 0.145, 0.13, 0.035, 'up');
+  // Driver faces -z in these originals: seat/back at +z, silver steering column at -z.
+  cy(M.steel, 0, 0.357, z(0.22), 0.09, 0.030, 'y', { seg: 10, bevel: 0.002 });
+  rb(M.paint, 0, 0.48599, z(0.22), 0.48, 0.25, 0.40, 0.014, { res: 0.28 });
+  rb(M.navyFabric, 0, 0.65599, z(0.27), 0.48, 0.09, 0.42, 0.019, { res: 0.25, seg: 2 });
+  const backTop = look.kind === 'canopy' ? 1.046 : H;
+  rb(M.navyFabric, 0, (0.64599 + backTop) / 2, z(0.45), 0.48, backTop - 0.64599, 0.07, 0.017, { res: 0.25, seg: 2 });
+  for (const side of [-1, 1]) {
+    rod(M.frame, [side * 0.217, 0.686, z(0.088)], [side * 0.217, 0.686, z(0.411)], 0.0035, 4);
+    rod(M.frame, [side * 0.217, 0.69, z(0.412)], [side * 0.217, backTop - 0.026, z(0.412)], 0.0035, 4);
+    cy(M.steel, side * 0.244, 0.435, z(0.335), 0.009, 0.005, 'x', { seg: 6, bevel: 0 });
+  }
+  rod(M.frame, [-0.216, backTop - 0.027, z(0.412)], [0.216, backTop - 0.027, z(0.412)], 0.0035, 4);
+  sticker(1, 0, 0.789, z(0.486), 0.145, 0.048, '+z');
+  sticker(2, 0.242, 0.484, z(0.22), 0.14, 0.050, '+x');
+  // Small battery service hatch retains the body's colour.
+  rb(M.paint, 0, 0.479, z(0.423), 0.36, 0.17, 0.009, 0.006);
+  rb(M.steel, 0, 0.542, z(0.43), 0.082, 0.012, 0.010, 0.004);
+
+  rod(M.steel, [0, 0.31, z(-0.38)], [0, 0.896, z(-0.43)], 0.040, 10);
+  rod(M.frame, [-0.24, 0.89599, z(-0.43)], [0.24, 0.89599, z(-0.43)], 0.023, 10);
+  rb(M.steel, 0, 0.873, z(-0.423), 0.12, 0.025, 0.08, 0.008);
+  sticker(0, 0, 0.887, z(-0.408), 0.095, 0.054, 'up');
+  for (const side of [-1, 1]) {
+    rod(M.steel, [side * 0.105, 0.871, z(-0.405)], [side * 0.205, 0.871, z(-0.405)], 0.007, 6);
+    // Moulded non-slip ribs are body-coloured, so the deck stays visibly pastel.
+    for (let i = 0; i < 3; i++) bx(M.paint, side * 0.19, 0.348, z(-0.12 + i * 0.036), 0.12, 0.004, 0.008);
+  }
+  const cases = look.kind === 'canopy' ? [0.18, 0.02, -0.14] : look.kind === 'reinforced' ? [0.18, 0.02] : [0.18];
+  for (const x of cases) {
+    rb(M.ivory, x, 0.39599, z(-0.41), 0.12, 0.12, 0.10, 0.007);
+    rb(M.ivory, x, 0.45199, z(-0.41), 0.124, 0.012, 0.104, 0.003);
+    rod(M.steel, [x - 0.022, 0.463, z(-0.41)], [x + 0.022, 0.463, z(-0.41)], 0.004, 4);
+    bx(M.steel, x, 0.435, z(-0.465), 0.016, 0.022, 0.005);
+    sticker(2, x, 0.393, z(-0.461), 0.082, 0.037, '-z');
+  }
 
   if (look.kind === 'canopy') {
-    // The tall third variant's defining part is the four-post equipment canopy.
-    rb(M.paint, 0, H - 0.03, 0, W - 0.06, 0.06, D - 0.12, 0.018, { res: 0.42 });
-    for (const side of [-1, 1]) for (const z of [front + 0.10, rear - 0.10]) {
-      rod(M.frame, [side * (W / 2 - 0.10), 0.38, z], [side * (W / 2 - 0.10), H - 0.055, z], 0.014, 6);
-      cy(M.steel, side * (W / 2 - 0.10), H - 0.06, z, 0.022, 0.018, 'y', { seg: 8 });
+    rb(M.paint, 0, H - 0.02, 0, 0.65, 0.04, 0.90, 0.010, { res: 0.38, seg: 2 });
+    for (const side of [-1, 1]) for (const postZ of [-0.35, 0.39]) {
+      rod(M.steel, [side * 0.28, 0.316, postZ], [side * 0.28, H - 0.04, postZ], 0.014, 8);
+      cy(M.steel, side * 0.28, 0.36, postZ, 0.021, 0.025, 'y', { seg: 6, bevel: 0 });
     }
-    sticker(2, 0, H - 0.024, rear - 0.25, 0.25, 0.045, 'up');
-    for (const side of [-1, 1]) rb(M.steel, side * 0.30, 0.42, front + 0.16, 0.025, 0.025, 0.28, 0.008, { res: 0.2 });
+    sticker(3, 0, H - 0.019, 0.451, 0.22, 0.025, '+z');
   }
   if (look.kind === 'reinforced') {
-    // The green extended trim keeps its longer platform and adds the original front carry bin.
-    const binZ = front + 0.235, binBottom = 0.53, binTop = 0.83, t = 0.018, bw = 0.42, bd = 0.31;
-    rb(M.paint, 0, binBottom + (binTop - binBottom) / 2, binZ - bd / 2 + t / 2, bw, binTop - binBottom, t, 0.006, { res: 0.18 });
-    for (const side of [-1, 1]) rb(M.paint, side * (bw / 2 - t / 2), binBottom + (binTop - binBottom) / 2, binZ, t, binTop - binBottom, bd, 0.006, { res: 0.18 });
-    rb(M.paint, 0, binTop - t / 2, binZ, bw, t, bd, 0.005, { res: 0.18 });
-    rb(M.wood, 0, 0.65, binZ + bd / 2 + 0.004, bw - 0.08, 0.13, 0.008, 0.003, { res: 0.14 });
-    for (const side of [-1, 1]) {
-      rod(M.frame, [side * 0.25, 0.31, front + 0.08], [side * 0.25, 0.86, binZ - 0.12], 0.014, 6);
-      cy(M.steel, side * 0.18, binTop + 0.008, binZ, 0.010, 0.008, 'y', { seg: 6 });
-    }
-    sticker(3, 0, 0.78, binZ - bd / 2 - 0.001, 0.18, 0.05, '-z');
+    // Open green basket: the source wood is its floor; ivory strips stay on its forward face.
+    rod(M.steel, [0, 0.54, z(-0.29)], [0, 0.64, z(-0.41)], 0.022, 8);
+    rb(M.wood, 0, 0.66099, z(-0.50), 0.33, 0.05, 0.25, 0.006);
+    for (const side of [-1, 1]) rb(M.paint, side * 0.156, 0.73599, z(-0.50), 0.018, 0.20, 0.25, 0.005);
+    for (const face of [-1, 1]) rb(M.paint, 0, 0.73599, z(-0.50 + face * 0.116), 0.33, 0.20, 0.018, 0.005);
+    for (const x of [0, 0.099]) rb(M.ivory, x, 0.73599, -row.d / 2 + 0.006, 0.030, 0.16, 0.012, 0.003);
+    sticker(3, 0.075, 0.737, z(-0.374), 0.12, 0.045, '+z');
   }
-  // A few functional seams, fasteners and service labels finish the platform without changing its silhouette.
-  for (const side of [-1, 1]) {
-    cy(M.steel, side * (W / 2 - 0.09), 0.38, seatZ - 0.15, 0.009, 0.008, 'x', { seg: 6 });
-    cy(M.ivory, side * (W / 2 - 0.08), 0.23, 0, 0.011, 0.006, 'x', { seg: 6 });
-  }
-  sticker(1, 0, 0.376, rear - 0.005, 0.16, 0.045, '+z');
 }
 
-function chairWheel(W, wheelZ, side) {
-  const x = side * (W / 2 - 0.05), centre = [x, 0.29, wheelZ];
-  wheelLoop(M.tyre, centre, 0.265, 0.025, 24, 6, 0.82);
-  wheelLoop(M.wheelSteel, centre, 0.185, 0.009, 20, 5, 0.72);
-  cy(M.steel, side * (W / 2 - 0.009), 0.29, wheelZ, 0.036, 0.014, 'x', { seg: 8 });
+function chairWheel(wheelZ, side) {
+  const centre = [side * 0.32, 0.2894, wheelZ];
+  wheelLoop(M.tyre, centre, 0.266, 0.0234, 32, 6, 1);
+  wheelLoop(M.wheelSteel, [side * 0.352, 0.2894, wheelZ], 0.241, 0.007, 28, 6, 1);
+  cy(M.wheelSteel, side * 0.32, 0.2894, wheelZ, 0.045, 0.10, 'x', { seg: 10, bevel: 0.003 });
   for (let i = 0; i < 10; i++) {
     const a = (i * Math.PI * 2) / 10;
-    rod(M.wheelSteel, [side * (W / 2 - 0.014), 0.29, wheelZ], [side * (W / 2 - 0.014), 0.29 + Math.cos(a) * 0.19, wheelZ + Math.sin(a) * 0.19], 0.004, 4, false);
+    rod(M.wheelSteel, [side * 0.32, 0.2894, wheelZ], [side * 0.32, 0.2894 + Math.cos(a) * 0.264, wheelZ + Math.sin(a) * 0.264], 0.004, 4, false);
   }
-  cy(M.ivory, side * (W / 2 - 0.002), 0.29, wheelZ, 0.019, 0.012, 'x', { seg: 8 });
+  cy(M.steel, side * 0.367, 0.2894, wheelZ, 0.018, 0.006, 'x', { seg: 6, bevel: 0 });
 }
 
-function smallCaster(x, z) {
-  cy(M.tyre, x, 0.05, z, 0.05, 0.035, 'x', { seg: 8, bevel: 0.004 });
-  cy(M.ivory, x + Math.sign(x) * 0.019, 0.05, z, 0.018, 0.009, 'x', { seg: 6 });
-  rod(M.frame, [x, 0.09, z], [x, 0.22, z + 0.04], 0.012, 6);
+function smallCaster(x, z, rear = false) {
+  const side = Math.sign(x), y = rear ? 0.0594 : 0.0894, r = rear ? 0.060 : 0.090;
+  tyre(M.dark, [x, y, z], y - 0.001, r, 0.13, 12);
+  cy(M.ivory, x + side * 0.073, y, z, r * 0.6, 0.018, 'x', { seg: 10, bevel: 0.002 });
+  cy(M.steel, x + side * 0.087, y, z, r * 0.22, 0.018, 'x', { seg: 6, bevel: 0 });
+  rod(M.steel, [x, y, z], [x, rear ? 0.32 : 0.37, z + (rear ? -0.22 : 0.055)], 0.012, 6);
 }
 
 function wheelchair(row, look) {
-  const { w: W, d: D, h: H } = row, front = -D / 2, rear = D / 2;
-  const wheelZ = look.kind === 'transport' ? 0.155 : 0.20;
-  // The source has two large open-spoked drive wheels and small front casters.
-  for (const side of [-1, 1]) chairWheel(W, wheelZ, side);
-  const frameY = 0.44, seatZ = 0.11;
-  rb(M.steel, 0, frameY, seatZ, 0.55, 0.08, 0.40, 0.016, { res: 0.26 });
-  rb(M.paint, 0, 0.52, seatZ + 0.01, 0.55, 0.10, 0.36, 0.022, { res: 0.25 });
-  rb(M.frame, 0, 0.40, rear - 0.15, 0.54, 0.08, 0.34, 0.014, { res: 0.25 });
-  for (const side of [-1, 1]) {
-    rod(M.frame, [side * 0.27, 0.38, front + 0.22], [side * 0.29, 0.52, rear - 0.18], 0.017, 6);
-    rod(M.steel, [side * 0.30, 0.31, wheelZ], [side * 0.30, 0.56, seatZ], 0.014, 6);
-    rod(M.frame, [side * 0.28, 0.63, front + 0.07], [side * 0.28, 0.63, rear - 0.12], 0.014, 6);
-    rod(M.steel, [side * 0.28, 0.69, front + 0.07], [side * 0.28, 0.69, rear - 0.12], 0.018, 6);
-    cy(M.ivory, side * 0.28, 0.69, rear - 0.12, 0.010, 0.009, 'x', { seg: 6 });
-  }
-
-  // Backrest sits at +z so the source's rear push handles remain on the same end.
-  const panelBottom = 0.56, panelTop = look.kind === 'tall' ? H - 0.18 : H - 0.13;
-  rb(M.paint, 0, (panelBottom + panelTop) / 2, rear - 0.13, 0.55, panelTop - panelBottom, 0.065, 0.018, { res: 0.28 });
-  // Upholstery seams sit just proud of both faces, giving the plain source panel a believable fitted cover.
+  const { d: D, h: H } = row, transport = look.kind === 'transport', shift = transport ? -0.0453 : 0;
+  const z = (v) => v + shift, wheelZ = z(0.2003), seatW = transport ? 0.54 : look.kind === 'tall' ? 0.515 : 0.49;
+  for (const side of [-1, 1]) chairWheel(wheelZ, side);
+  const panelBottom = 0.4594, panelTop = transport ? 0.8194 : look.kind === 'tall' ? 1.0594 : 0.9594;
+  // Full, uninterrupted source-coloured cushions, including the lower pink transport back.
+  rb(M.fabric, 0, 0.4594, z(0.0403), seatW, 0.10, 0.51, 0.016, { seg: 2, res: 0.26 });
+  rb(M.fabric, 0, (panelBottom + panelTop) / 2, z(0.2803), seatW, panelTop - panelBottom, 0.065, 0.015, { seg: 2, res: 0.26 });
+  // Fitted-cover piping follows the edges; it never replaces the coloured panels.
   for (const face of [-1, 1]) {
-    const panelFace = rear - 0.13 + face * 0.034;
-    rb(M.seam, 0, panelBottom + 0.11, panelFace, 0.36, 0.008, 0.004, 0.0015, { res: 0.12 });
-    rb(M.seam, 0, panelTop - 0.09, panelFace, 0.36, 0.008, 0.004, 0.0015, { res: 0.12 });
+    for (const side of [-1, 1]) rod(M.paint, [side * (seatW / 2 - 0.022), 0.49, z(0.2803) + face * 0.033],
+      [side * (seatW / 2 - 0.022), panelTop - 0.023, z(0.2803) + face * 0.033], 0.0025, 4);
+    rod(M.paint, [-seatW / 2 + 0.023, panelTop - 0.022, z(0.2803) + face * 0.033],
+      [seatW / 2 - 0.023, panelTop - 0.022, z(0.2803) + face * 0.033], 0.0025, 4);
   }
-  rb(M.seam, 0, 0.575, seatZ - 0.185, 0.38, 0.008, 0.005, 0.0015, { res: 0.12 });
-  if (look.kind === 'tall') {
-    rb(M.paint, 0, H - 0.10, rear - 0.13, 0.30, 0.16, 0.075, 0.018, { res: 0.2 });
-    sticker(2, 0, H - 0.035, rear - 0.13, 0.16, 0.04, 'up');
-  }
-  for (const side of [-1, 1]) {
-    rod(M.frame, [side * (W / 2 - 0.018), panelTop - 0.09, rear - 0.14], [side * (W / 2 - 0.018), H - 0.035, rear - 0.14], 0.018, 6);
-    rod(M.steel, [side * (W / 2 - 0.018), H - 0.035, rear - 0.14], [side * (W / 2 - 0.018), H - 0.035, rear - 0.01], 0.018, 6);
-    cy(M.ivory, side * (W / 2 - 0.018), H - 0.035, rear - 0.01, 0.022, 0.018, 'y', { seg: 8 });
-  }
+  rod(M.paint, [-seatW / 2 + 0.018, 0.488, z(-0.215)], [seatW / 2 - 0.018, 0.488, z(-0.215)], 0.003, 4);
+  rb(M.fabric, 0, 0.595, z(0.316), seatW * 0.63, 0.112, 0.008, 0.007);
+  sticker(0, 0, 0.594, z(0.321), 0.145, 0.047, '+z');
 
-  // Split foot plates, angled supports and a pair of swivelling front casters.
-  const footZ = front + 0.16;
+  // Short source handles stay at x=+/-.23, even on the headrest variant.
   for (const side of [-1, 1]) {
-    rb(M.ivory, side * 0.16, 0.085, footZ, 0.22, 0.045, 0.19, 0.008, { res: 0.2 });
-    rod(M.frame, [side * 0.16, 0.12, footZ - 0.07], [side * 0.20, 0.45, front + 0.28], 0.014, 6);
-    rod(M.steel, [side * 0.20, 0.45, front + 0.28], [side * 0.16, 0.12, footZ + 0.07], 0.010, 6);
-    smallCaster(side * 0.17, front + 0.05);
+    rod(M.steel, [side * 0.23, 0.4294, z(0.2803)], [side * 0.23, 0.9494, z(0.2803)], 0.018, 8);
+    rod(M.frame, [side * 0.23, 0.9494, z(0.2803)], [side * 0.23, 0.9294, z(0.4403)], 0.018, 8);
+    rod(M.steel, [side * 0.22, 0.4294, z(-0.1397)], [side * 0.22, 0.6494, z(-0.1397)], 0.017, 8);
+    rod(M.steel, [side * 0.22, 0.6494, z(-0.1797)], [side * 0.22, 0.6494, z(0.1903)], 0.023, 10);
+    cy(M.steel, side * 0.242, 0.617, z(-0.14), 0.010, 0.008, 'x', { seg: 6, bevel: 0 });
+    rod(M.steel, [side * 0.20, 0.4194, z(-0.1597)], [side * 0.20, 0.1794, z(-0.3597)], 0.018, 8);
+    rb(M.steel, side * 0.15, 0.1794, -D / 2 + 0.11, 0.24, 0.035, 0.22, 0.008);
+    smallCaster(side * 0.24, z(-0.2597));
+    // Wheel lock, folding hinge and small parking lever.
+    rb(M.steel, side * 0.279, 0.434, z(-0.005), 0.022, 0.026, 0.065, 0.005);
+    rod(M.frame, [side * 0.279, 0.441, z(-0.008)], [side * 0.279, 0.491, z(-0.055)], 0.006, 6);
+    cy(M.steel, side * 0.252, 0.397, z(0.07), 0.017, 0.015, 'x', { seg: 6, bevel: 0 });
   }
-  // Source-specific functional additions.
+  rod(M.steel, [-0.22, 0.39, z(-0.11)], [0.22, 0.28, z(0.16)], 0.012, 6);
+  rod(M.steel, [0.22, 0.39, z(-0.11)], [-0.22, 0.28, z(0.16)], 0.012, 6);
   if (look.kind === 'tall') {
-    for (const side of [-1, 1]) rod(M.frame, [side * 0.23, 0.55, rear - 0.08], [side * 0.23, H - 0.19, rear - 0.08], 0.013, 6);
-    rb(M.ivory, 0, 0.69, rear - 0.165, 0.14, 0.15, 0.012, 0.003, { res: 0.12 });
-    sticker(3, 0, 0.69, rear - 0.173, 0.10, 0.07, '-z');
+    for (const side of [-1, 1]) rod(M.steel, [side * 0.10, 0.9994, z(0.2803)], [side * 0.10, H - 0.07, z(0.2803)], 0.014, 8);
+    rb(M.fabric, 0, H - 0.08, z(0.2803), 0.29, 0.16, 0.08, 0.018, { seg: 2 });
+    sticker(2, 0, H - 0.08, z(0.322), 0.12, 0.040, '+z');
   }
-  if (look.kind === 'transport') {
-    // Longer transport trim: a rear cross rail and a second pair of tidy cargo tie points.
-    rod(M.frame, [-0.27, 0.48, rear - 0.04], [-0.27, H - 0.05, rear - 0.04], 0.014, 6);
-    rod(M.frame, [0.27, 0.48, rear - 0.04], [0.27, H - 0.05, rear - 0.04], 0.014, 6);
-    rod(M.steel, [-0.29, H - 0.05, rear - 0.04], [0.29, H - 0.05, rear - 0.04], 0.015, 6);
-    for (const side of [-1, 1]) for (const z of [rear - 0.10, rear - 0.02]) cy(M.ivory, side * 0.29, 0.49, z, 0.009, 0.009, 'x', { seg: 6 });
-    sticker(0, 0, 0.60, rear + 0.001, 0.20, 0.05, '+z');
+  if (transport) {
+    for (const side of [-1, 1]) smallCaster(side * 0.19, D / 2 - 0.06, true);
   }
-  sticker(1, 0, 0.575, rear - 0.001, 0.18, 0.045, '+z');
-  sticker(2, 0, 0.395, front + 0.001, 0.16, 0.04, '-z');
 }
 
 function textureAtlas() {
@@ -223,26 +210,31 @@ export default async function make(row) {
 
   const labels = await textureAtlas();
   const textures = [
-    await paintTexture([255, 255, 255], { seed: 186, size: 128, chips: 1, under: [246, 246, 242] }),
-    await metalTexture([255, 255, 255], { seed: 187, size: 128 }),
-    await woodTexture({ base: [255, 255, 255], grain: 0.028 }, { seed: 188, size: 128, marks: false }),
+    await paintTexture(PALETTE.white, { seed: 186, size: 128, chips: 1 }),
+    await metalTexture(PALETTE.white, { seed: 187, size: 128 }),
+    await woodTexture({ base: PALETTE.white, grain: 0.028 }, { seed: 188, size: 128, marks: false }),
     labels,
+    await fabricTexture(PALETTE.white, { seed: 189, size: 128 }),
+    await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64"><rect width="128" height="64" fill="#f6f6f2"/><path d="M-16 0L0 32L-16 64M16 0L32 32L16 64M48 0L64 32L48 64M80 0L96 32L80 64M112 0L128 32L112 64" fill="none" stroke="#c6c6c2" stroke-width="3"/></svg>`, 128, 64),
   ];
   const paint = rgba(look.paint);
   return {
     materials: [
-      { name: 'Original pastel body and upholstery', color: paint, texture: 0 },
-      { name: 'Original dark navy body and chair frame', color: rgba(SOURCE.dark), texture: 0 },
-      { name: 'Original blue-black tubes and scooter tyres', color: rgba(SOURCE.frame), texture: 1 },
+      { name: 'Original pastel body panels', color: paint, texture: 0 },
+      { name: 'Original dark scooter and caster rubber', color: rgba(SOURCE.dark), texture: 5 },
+      { name: 'Original blue-black tiller and fittings', color: rgba(SOURCE.frame), texture: 0 },
       { name: 'Original muted steel fittings and wheelchair frame', color: rgba(SOURCE.steel), texture: 1 },
-      { name: 'Original warm ivory details and foot plates', color: rgba(SOURCE.ivory), texture: 0 },
+      { name: 'Original warm ivory wheel hubs and equipment', color: rgba(SOURCE.ivory), texture: 0 },
       { name: 'Original warm tan wood insert', color: rgba(SOURCE.wood), texture: 2 },
       { name: 'Korean accessibility and service labels', texture: 3 },
       { name: 'Original near-black wheelchair tyres', color: rgba(SOURCE.tyre), texture: 0 },
       { name: 'Original pale wheel steel and spokes', color: rgba(SOURCE.wheelSteel), texture: 1 },
-      { name: 'Fine source-colour seams', color: [0.075, 0.104, 0.118, 1], texture: 0 },
+      { name: 'Fine source-colour seams', color: rgba(SOURCE.frame), texture: 0 },
+      { name: 'Original pastel solid wheelchair upholstery', color: paint, texture: 4 },
+      { name: 'Original navy scooter upholstery', color: rgba(SOURCE.frame), texture: 4 },
+      { name: 'Original scooter tyre shoulders', color: rgba(SOURCE.dark), texture: 0 },
     ],
     textures,
-    bake: { rays: 36, far: 0.12, strength: 0.24 },
+    bake: { rays: 36, far: 0.10, strength: 0.16 },
   };
 }

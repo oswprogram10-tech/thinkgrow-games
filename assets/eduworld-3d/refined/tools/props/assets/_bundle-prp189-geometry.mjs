@@ -93,6 +93,9 @@ export function fitExactly(row) {
   for (const p of parts) for (let i = 0; i < p.positions.length; i += 3) for (let k = 0; k < 3; k++) {
     min[k] = Math.min(min[k], p.positions[i + k]); max[k] = Math.max(max[k], p.positions[i + k]);
   }
+  // An exterior label or woven panel can define the physical envelope too.
+  // Include just those extremal surfaces in the runner's solid size check.
+  for (const p of parts) if (p.decal && [0, 1, 2].some(k => Math.abs(p.box.min[k] - min[k]) < 1e-9 || Math.abs(p.box.max[k] - max[k]) < 1e-9)) p.decal = false;
   const scale = [row.w, row.h, row.d].map((v, k) => v / (max[k] - min[k]));
   const centre = [(min[0] + max[0]) / 2, min[1], (min[2] + max[2]) / 2];
   for (const p of parts) {

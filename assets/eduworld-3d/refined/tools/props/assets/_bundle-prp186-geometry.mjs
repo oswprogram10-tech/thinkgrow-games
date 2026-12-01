@@ -61,6 +61,30 @@ export function wheelLoop(material, centre, radius, tubeRadius, segments = 24, s
   return register(material, P, N, U, I);
 }
 
+/** A softly shouldered solid tyre. Separate vertical/depth radii retain the source wheel envelope. */
+export function tyre(material, centre, radiusY, radiusZ, width, segments = 16) {
+  const P = [], N = [], U = [], I = [], shoulder = 0.012;
+  const profile = [
+    [-width / 2, 0, -1, 0],
+    [-width / 2, 0.82, -1, 0],
+    [-width / 2 + shoulder, 1, -0.45, 0.89],
+    [width / 2 - shoulder, 1, 0.45, 0.89],
+    [width / 2, 0.82, 1, 0],
+    [width / 2, 0, 1, 0],
+  ];
+  for (const [x, r, nx, nr] of profile) for (let i = 0; i <= segments; i++) {
+    const a = i / segments * TAU, c = Math.cos(a), s = Math.sin(a);
+    P.push(centre[0] + x, centre[1] + r * radiusY * c, centre[2] + r * radiusZ * s);
+    N.push(...unit([nx, nr * c / radiusY, nr * s / radiusZ]));
+    U.push(i / segments * 2, (x + width / 2) / width);
+  }
+  for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < segments; i++) {
+    const a = j * (segments + 1) + i, b = a + 1, c = b + segments + 1, d = a + segments + 1;
+    I.push(a, b, c, a, c, d);
+  }
+  return register(material, P, N, U, I);
+}
+
 /** Fit the authored silhouette to the catalog envelope while retaining its centred layout. */
 export function fitExact(row) {
   const parts = allParts(), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
