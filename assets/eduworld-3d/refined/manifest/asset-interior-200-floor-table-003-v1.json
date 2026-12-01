@@ -1,0 +1,8 @@
+{
+ "model:ew3d-interior-200-floor-table-003-v1": {
+  "file": "ew3d-interior-200-floor-table-003-v1.glb",
+  "refines": "93a54cf571ca18911edc85637cd63ee1ef0c94d87090d41743c324b930901f81",
+  "role": "prop",
+  "path": "assets/library/interior-props/furniture-200x3/035-floor-table/ew3d-interior-200-floor-table-003-v1.glb"
+ }
+}

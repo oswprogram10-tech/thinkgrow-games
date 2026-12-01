@@ -48,8 +48,7 @@ function torus(mat, x, y, z, major, tube, axis = 'z', around = 32, section = 8, 
   const row = section + 1;
   for (let i = 0; i < around; i++) for (let j = 0; j < section; j++) {
     const a = i * row + j, b = a + row;
-    if (axis === 'z') indices.push(a, b, b + 1, a, b + 1, a + 1);
-    else indices.push(a, b + 1, b, a, a + 1, b + 1);
+    indices.push(a, b, b + 1, a, b + 1, a + 1);
   }
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < positions.length; i += 3) for (let k = 0; k < 3; k++) {
