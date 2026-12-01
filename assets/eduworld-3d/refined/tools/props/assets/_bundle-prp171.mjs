@@ -52,13 +52,14 @@ function face(g, a, b, c, d, both = true) {
 }
 
 function b(mat, x, y, z, w, h, d, r = 0.012, res = 0.25) {
-  if (mat === M.brass || (w < 0.18 && h < 0.15 && d < 0.18) || h < 0.018) {
+  if (mat === M.brass || (w < 0.18 && h < 0.15 && d < 0.18) || h < 0.018 || (w > 0.40 && h <= 0.065 && d < 0.17)) {
     return box(mat, x, y, z, w, h, d, { uv: 0.8 });
   }
   return roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res, uv: 0.8 });
 }
 function c(mat, x, y, z, radius, length, axis = 'y', seg = 8) {
-  return cylinder(mat, x, y, z, radius, length, { axis, seg, res: Math.max(length, 0.04), bevel: Math.min(radius * 0.22, length * 0.10) });
+  const sides = radius < 0.013 ? Math.min(seg, 4) : radius <= 0.021 && length <= 0.06 ? Math.min(seg, 6) : seg;
+  return cylinder(mat, x, y, z, radius, length, { axis, seg: sides, res: Math.max(length, 0.04), bevel: Math.min(radius * 0.22, length * 0.10) });
 }
 function link(mat, a, z, radius = 0.012, seg = 8) {
   const v = vsub(z, a), length = Math.hypot(...v);
@@ -69,6 +70,13 @@ function link(mat, a, z, radius = 0.012, seg = 8) {
     rotZ: Math.atan2(-v[0], v[1]) * 180 / Math.PI,
     move: midpoint(a, z),
   });
+}
+function ribbon(mat, a, z, width = 0.008) {
+  const direction = unit(vsub(z, a));
+  let side = cross(direction, [0, 0, 1]);
+  if (Math.hypot(...side) < 0.02) side = cross(direction, [0, 1, 0]);
+  side = unit(side).map(v => v * width * 0.5);
+  mesh(mat, g => face(g, vadd(a, side), vsub(a, side), vsub(z, side), vadd(z, side), true));
 }
 
 function loop(mat, cx, cy, cz, radius, tube, axis = 'y', steps = 10, sides = 4) {
@@ -191,7 +199,7 @@ function seat(beam, z, variantIndex = 0) {
     b(M.wood, side * width * 0.34, y - 0.070, z, 0.064, 0.112, 0.102, 0.012, 0.18);
     c(M.brass, side * width * 0.39, y + 0.031, z, 0.012, 0.006, 'y', 8);
   }
-  if (variantIndex % 2 === 1) b(M.wood, 0, y - 0.105, z, width * 0.66, 0.034, 0.10, 0.010, 0.20);
+  if (variantIndex % 2 === 1) box(M.wood, 0, y - 0.105, z, width * 0.66, 0.034, 0.10, { uv: 0.8 });
 }
 
 function namePlate(row, beam, kind) {
@@ -228,7 +236,7 @@ function smallFittings(row, beam, seats, finish, kind) {
   }
   if (finish === 'reinforced') {
     for (const side of [-1, 1]) {
-      b(M.wood, side * beam * 0.48, 0.255, 0, 0.045, 0.042, row.d * 0.53, 0.016, 0.24);
+      box(M.wood, side * beam * 0.48, 0.255, 0, 0.045, 0.042, row.d * 0.53, { uv: 0.8 });
       for (const z of [-row.d * 0.23, row.d * 0.23]) {
         b(M.brass, side * beam * 0.48, 0.292, z, 0.062, 0.018, 0.075, 0.008, 0.12);
         c(M.steel, side * beam * 0.48, 0.304, z, 0.009, 0.006, 'y', 8);
@@ -276,13 +284,13 @@ function sailPanels(row, config, mastZ, top) {
   // Fine stitched seams and batten lines sit within the existing sail colors.
   for (const side of [-1, 1]) {
     const endX = side * edge * 0.90;
-    link(M.steel, [0, top - 0.10, mastZ + 0.02], [endX * 0.50, (top + low) * 0.50, z + side * 0.02], 0.0035, 6);
-    link(M.steel, [endX * 0.50, (top + low) * 0.50, z + side * 0.02], [endX, low + 0.02, z + side * 0.02], 0.0035, 6);
+    ribbon(M.steel, [0, top - 0.10, mastZ + 0.02], [endX * 0.50, (top + low) * 0.50, z + side * 0.02], 0.007);
+    ribbon(M.steel, [endX * 0.50, (top + low) * 0.50, z + side * 0.02], [endX, low + 0.02, z + side * 0.02], 0.007);
   }
   for (const y of [top * 0.73, top * 0.49]) {
     const frac = (top - y) / (top - low);
     const reach = edge * frac * 0.82;
-    link(M.steel, [-reach, y, z + 0.11], [reach, y, z - 0.07], 0.003, 6);
+    ribbon(M.steel, [-reach, y, z + 0.11], [reach, y, z - 0.07], 0.006);
   }
 }
 
@@ -298,9 +306,9 @@ function sailRig(row, beam, finish) {
   // A second short yard is the original small upper sail support, not an added mast or deck.
   b(M.wood, 0, sailTop * 0.72, mastZ + 0.02, beam * 1.12, 0.030, 0.044, 0.012, 0.18);
   for (const side of [-1, 1]) {
-    link(M.steel, [0, mastTop - 0.025, mastZ], [side * beam * 0.93, 0.47, -row.d * 0.19], 0.007, 6);
-    link(M.steel, [0, mastTop - 0.025, mastZ], [side * beam * 0.92, 0.47, row.d * 0.24], 0.007, 6);
-    link(M.steel, [side * beam * 0.79, 0.52, mastZ + 0.04], [side * beam * 0.79, 0.69, mastZ + 0.04], 0.010, 8);
+    ribbon(M.steel, [0, mastTop - 0.025, mastZ], [side * beam * 0.93, 0.47, -row.d * 0.19], 0.012);
+    ribbon(M.steel, [0, mastTop - 0.025, mastZ], [side * beam * 0.92, 0.47, row.d * 0.24], 0.012);
+    ribbon(M.steel, [side * beam * 0.79, 0.52, mastZ + 0.04], [side * beam * 0.79, 0.69, mastZ + 0.04], 0.015);
     b(M.steel, side * beam * 0.88, 0.475, -row.d * 0.20, 0.056, 0.032, 0.10, 0.010, 0.12);
     c(M.brass, side * beam * 0.88, 0.494, -row.d * 0.20, 0.010, 0.006, 'y', 8);
   }

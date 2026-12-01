@@ -1,32 +1,86 @@
 // Shared refinement for the six V96 city and double-decker bus variants.
 // The source uses vertex colours, so the exact source swatches are kept on the
 // same parts: body paint, warm roof, charcoal frame, blue opaque glazing and lamps.
-import { box, roundedBox, cylinder, decal } from '../../kit.mjs';
+import { allParts, box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
 import { drawing } from '../../style.mjs';
 
 const rgb = (r, g, b) => [r / 255, g / 255, b / 255, 1];
-const BODY_COLOURS = { blue: [115, 152, 164], green: [139, 157, 101], pink: [175, 128, 147] };
+// Inspected each GLB separately: the material factors are white and these are
+// the body primitive's COLOR_0 swatches. All six share the other source swatches.
+const BODY_COLOURS = {
+  'v96-doubledecker-bus-001-v1': [115, 152, 164],
+  'v96-doubledecker-bus-003-v1': [175, 128, 147],
+  'v96-doubledecker-bus-002-v1': [139, 157, 101],
+  'v96-flatfront-city-bus-001-v1': [115, 152, 164],
+  'v96-flatfront-city-bus-003-v1': [175, 128, 147],
+  'v96-flatfront-city-bus-002-v1': [139, 157, 101],
+};
 const MAT = { body: 0, cream: 1, chassis: 2, trim: 3, wheel: 4, glass: 5, windscreen: 6, tail: 7, lamp: 8, label: 9 };
 
 function variantFrom(short) { return Number(short.match(/-(00[123])-v1$/)?.[1] || '001') - 1; }
-function bodyTone(short) {
-  if (short.includes('-003-v1')) return BODY_COLOURS.pink;
-  if (short.includes('-002-v1')) return BODY_COLOURS.green;
-  return BODY_COLOURS.blue;
-}
 const plain = (material, x, y, z, w, h, d, options) => box(material, x, y, z, w, h, d, options);
 const soft = (material, x, y, z, w, h, d, r, options = {}) => roundedBox(material, x, y, z, w, h, d, r, { seg: 1, res: 0.25, ...options });
 
+function wheelDisc(material, side, x, y, z, radius, segments) {
+  // Small recessed holes and bolt heads need only their visible face.
+  const P = [x, y, z], N = [side, 0, 0], U = [0.5, 0.5], I = [];
+  for (let i = 0; i <= segments; i++) {
+    const a = i * Math.PI * 2 / segments, c = Math.cos(a), s = Math.sin(a);
+    P.push(x, y + radius * c, z + radius * s); N.push(side, 0, 0); U.push(0.5 + c * 0.5, 0.5 + s * 0.5);
+    if (i > 0) I.push(...(side > 0 ? [0, i, i + 1] : [0, i + 1, i]));
+  }
+  allParts().push({ material, positions: P, normals: N, uvs: U, indices: I, decal: true, box: { min: [x - 0.001, y - radius, z - radius], max: [x + 0.001, y + radius, z + radius] } });
+}
+
 function makeWheel(side, z, W) {
-  // The source tyres sit high in the lower skirt, with roughly half their circle visible.
-  const x = side * (W / 2 - 0.08), y = 0.373, tireR = 0.161;
-  cylinder(MAT.trim, x, y, z, tireR, 0.16, { axis: 'x', seg: 16, bevel: 0.012, res: 0.12 });
-  const faceX = side * (W / 2 - 0.012);
-  cylinder(MAT.wheel, faceX, y, z, 0.112, 0.018, { axis: 'x', seg: 14, bevel: 0.006, res: 0.08 });
-  cylinder(MAT.trim, side * (W / 2 - 0.006), y, z, 0.044, 0.008, { axis: 'x', seg: 12, bevel: 0.003 });
+  // Source: radius .28, centres (+/-.61, .2729798154, +/-bodyLength*.34).
+  // Its 14-sided profile is rotated so its exact lowest point remains y=0.
+  const x = side * (W / 2 - 0.10), y = 0.27297981541091065;
+  const tyre = cylinder(MAT.chassis, x, y, z, 0.28, 0.13, { axis: 'x', seg: 14, bevel: 0.012, res: 0.2 });
+  transform(tyre, { rotX: 90, about: [x, y, z] });
+  const faceX = side * (W / 2 - 0.027);
+  cylinder(MAT.wheel, faceX, y, z, 0.185, 0.018, { axis: 'x', seg: 16 });
+  cylinder(MAT.cream, side * (W / 2 - 0.020), y, z, 0.168, 0.008, { axis: 'x', seg: 16 });
+  cylinder(MAT.wheel, side * (W / 2 - 0.008), y, z, 0.052, 0.016, { axis: 'x', seg: 12, bevel: 0.003 });
   for (let i = 0; i < 6; i++) {
     const a = (Math.PI * 2 * i) / 6;
-    cylinder(MAT.wheel, side * (W / 2 - 0.006), y + Math.sin(a) * 0.073, z + Math.cos(a) * 0.073, 0.009, 0.008, { axis: 'x', seg: 6 });
+    wheelDisc(MAT.trim, side, side * (W / 2 - 0.015), y + Math.sin(a) * 0.118, z + Math.cos(a) * 0.118, 0.019, 8);
+    wheelDisc(MAT.wheel, side, side * (W / 2 - 0.014), y + Math.sin(a) * 0.080, z + Math.cos(a) * 0.080, 0.009, 6);
+  }
+}
+
+function makeBody(W, D, bodyBottom, bodyTop, wheelZ) {
+  const shoulder = 0.61, halfLength = (D - 0.06) / 2, outerX = W / 2 - 0.10, innerX = outerX - 0.10;
+  soft(MAT.body, 0, (shoulder + bodyTop) / 2, 0, outerX * 2, bodyTop - shoulder, D - 0.06, 0.05, { res: 0.42 });
+  // The low centre stays inside the tyres. No full-width dark base obscures them.
+  plain(MAT.body, 0, (bodyBottom + shoulder) / 2, 0, innerX * 2, shoulder - bodyBottom, D - 0.16);
+  const archR = 0.305, wheelY = 0.27297981541091065;
+  const archSpan = Math.sqrt(archR * archR - (bodyBottom - wheelY) ** 2);
+  const zs = [-halfLength, halfLength];
+  for (const centre of [-wheelZ, wheelZ]) for (let i = 0; i <= 10; i++) zs.push(centre - archSpan + archSpan * 2 * i / 10);
+  zs.sort((a, b) => a - b);
+  const floor = (z) => Math.max(bodyBottom, ...[-wheelZ, wheelZ].map((centre) => Math.abs(z - centre) < archR ? wheelY + Math.sqrt(archR * archR - (z - centre) ** 2) : bodyBottom));
+  // Extruded painted side strips follow actual curved openings, including a small
+  // bevel on the lower edge. Their holes remain open all the way into the wheel well.
+  for (const side of [-1, 1]) {
+    const P = [], N = [], U = [], I = [];
+    const quad = (vertices, normal) => {
+      const start = P.length / 3;
+      for (const p of vertices) { P.push(...p); N.push(...normal); U.push(p[2], p[1]); }
+      const a = vertices[0], b = vertices[1], c = vertices[2];
+      const ab = b.map((v, k) => v - a[k]), ac = c.map((v, k) => v - a[k]);
+      const cross = [ab[1] * ac[2] - ab[2] * ac[1], ab[2] * ac[0] - ab[0] * ac[2], ab[0] * ac[1] - ab[1] * ac[0]];
+      const order = cross.reduce((s, v, k) => s + v * normal[k], 0) > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+      I.push(...order.map((i) => start + i));
+    };
+    const x = side * outerX, bevelX = side * (outerX - 0.007), insideX = side * innerX;
+    for (let i = 0; i < zs.length - 1; i++) {
+      const a = zs[i], b = zs[i + 1], ya = floor(a), yb = floor(b), slope = (yb - ya) / (b - a), scale = Math.hypot(1, slope);
+      quad([[x, ya + 0.007, a], [x, yb + 0.007, b], [x, shoulder + 0.025, b], [x, shoulder + 0.025, a]], [side, 0, 0]);
+      quad([[bevelX, ya, a], [bevelX, yb, b], [x, yb + 0.007, b], [x, ya + 0.007, a]], [side * Math.SQRT1_2, -Math.SQRT1_2 / scale, slope * Math.SQRT1_2 / scale]);
+      quad([[insideX, ya, a], [insideX, yb, b], [bevelX, yb, b], [bevelX, ya, a]], [0, -1 / scale, slope / scale]);
+    }
+    allParts().push({ material: MAT.body, positions: P, normals: N, uvs: U, indices: I, box: { min: [Math.min(x, insideX), bodyBottom, -halfLength], max: [Math.max(x, insideX), shoulder + 0.025, halfLength] } });
   }
 }
 
@@ -38,7 +92,7 @@ function makeWindows({ W, D, H, doubleDeck, doorPositions, variant }) {
   const positions = Array.from({ length: count }, (_, i) => first + (last - first) * i / (count - 1));
   const rows = doubleDeck ? [{ y: 1.16, h: 0.46 }, { y: 1.84, h: 0.46 }] : [{ y: 1.18, h: 0.46 }];
   for (const side of [-1, 1]) for (const row of rows) for (const z of positions) {
-    if (side > 0 && doorPositions.some((door) => Math.abs(door - z) < 0.34)) continue;
+    if (side < 0 && row === rows[0] && doorPositions.some((door) => Math.abs(door - z) < 0.34)) continue;
     const frameX = side * (W / 2 - 0.078), glassX = side * (W / 2 - 0.052), paneW = Math.min(0.31, (last - first) / (count - 1) * 0.58);
     plain(MAT.trim, frameX, row.y, z, 0.045, row.h + 0.055, paneW + 0.05);
     plain(MAT.glass, glassX, row.y, z, 0.014, row.h, paneW);
@@ -48,15 +102,15 @@ function makeWindows({ W, D, H, doubleDeck, doorPositions, variant }) {
 }
 
 function makeDoor(W, z, H, doubleDeck, bodyBottom) {
-  const doorH = doubleDeck ? 0.93 : 0.78, bottom = bodyBottom + 0.025, y = bottom + doorH / 2;
-  const frameX = W / 2 - 0.078, glassX = W / 2 - 0.048, width = 0.47;
-  plain(MAT.trim, frameX, y, z, 0.05, doorH + 0.06, width + 0.05);
-  for (const dz of [-0.115, 0.115]) plain(MAT.glass, glassX, y + 0.025, z + dz, 0.014, doorH - 0.11, 0.19);
-  plain(MAT.chassis, W / 2 - 0.039, y + 0.025, z, 0.012, doorH - 0.11, 0.018);
+  const doorH = 0.89, bottom = bodyBottom + 0.015, y = bottom + doorH / 2;
+  const frameX = -(W / 2 - 0.084), glassX = -(W / 2 - 0.068), width = 0.42;
+  plain(MAT.trim, frameX, y, z, 0.025, doorH, width);
+  for (const dz of [-0.103, 0.103]) plain(MAT.windscreen, glassX, y + 0.025, z + dz, 0.012, doorH - 0.11, 0.175);
+  plain(MAT.chassis, -(W / 2 - 0.059), y + 0.025, z, 0.010, doorH - 0.11, 0.014);
   // Hinges, paired grab handles and a warm step under each leaf.
-  for (const dz of [-0.19, 0.19]) cylinder(MAT.wheel, W / 2 - 0.031, bottom + 0.10, z + dz, 0.018, 0.012, { axis: 'x', seg: 8, bevel: 0.002 });
-  for (const dz of [-0.115, 0.115]) cylinder(MAT.wheel, W / 2 - 0.032, y + 0.02, z + dz, 0.012, 0.014, { axis: 'x', seg: 8, bevel: 0.002 });
-  soft(MAT.cream, W / 2 - 0.046, bottom + 0.025, z, 0.025, 0.05, width - 0.04, 0.006, { res: 0.2 });
+  for (const dz of [-0.18, 0.18]) cylinder(MAT.wheel, -(W / 2 - 0.057), bottom + 0.10, z + dz, 0.018, 0.012, { axis: 'x', seg: 8, bevel: 0.002 });
+  for (const dz of [-0.055, 0.055]) cylinder(MAT.wheel, -(W / 2 - 0.054), y + 0.02, z + dz, 0.012, 0.014, { axis: 'x', seg: 8, bevel: 0.002 });
+  soft(MAT.cream, -(W / 2 - 0.067), bottom + 0.025, z, 0.026, 0.05, width - 0.04, 0.006, { res: 0.2 });
 }
 
 function makeRoofEquipment(W, H, variant) {
@@ -82,27 +136,22 @@ function makeMirrors(W, H, D) {
 export default async function make(row) {
   const W = row.w, D = row.d, H = row.h, short = row.short || '';
   const doubleDeck = short.includes('doubledecker'), variant = variantFrom(short);
-  const bodyBottom = 0.49, bodyTop = H - 0.21, frontZ = -D / 2, rearZ = D / 2;
-  const doorPositions = variant === 0 ? [frontZ + 0.67] : [frontZ + 0.67, rearZ - 0.76];
+  const bodyBottom = 0.49297981541091065, bodyTop = H - 0.21, frontZ = -D / 2, rearZ = D / 2;
+  const sourceLength = D - 0.135, wheelZ = sourceLength * 0.34;
+  const doorPositions = doubleDeck ? [-sourceLength * 0.28] : [-sourceLength * 0.28, sourceLength * 0.12];
 
-  // Source silhouette: a low charcoal skirt, a painted rounded shell and the warm roof slab.
-  soft(MAT.chassis, 0, 0.245, 0, W - 0.10, 0.49, D - 0.60, 0.04, { res: 0.42 });
-  soft(MAT.body, 0, (bodyBottom + bodyTop) / 2, 0, W - 0.20, bodyTop - bodyBottom, D - 0.06, 0.05, { res: 0.42 });
+  // The original underframe is narrow and suspended between the visible wheels.
+  soft(MAT.chassis, 0, 0.32897981541091065, 0, 0.9028, 0.12, sourceLength * 0.86, 0.025, { res: 0.42 });
+  makeBody(W, D, bodyBottom, bodyTop, wheelZ);
   const roofFront = frontZ + 0.62, roofBack = rearZ - 0.26;
   soft(MAT.cream, 0, H - 0.175, (roofFront + roofBack) / 2, W - 0.16, 0.07, roofBack - roofFront, 0.025, { res: 0.42 });
   // Full-width end bumpers preserve the source's exact front/back extent.
   soft(MAT.wheel, 0, 0.32, frontZ + 0.035, W - 0.18, 0.16, 0.07, 0.018, { res: 0.3 });
   soft(MAT.wheel, 0, 0.32, rearZ - 0.035, W - 0.18, 0.16, 0.07, 0.018, { res: 0.3 });
 
-  // Side skirts, the four source wheel positions and simple wheel-arch shoulders.
-  for (const side of [-1, 1]) {
-    plain(MAT.trim, side * (W / 2 - 0.075), 0.56, 0, 0.035, 0.055, D - 0.34);
-    plain(MAT.cream, side * (W / 2 - 0.052), 0.605, 0, 0.012, 0.012, D - 0.42);
-  }
-  const wheelZ = D / 2 - 0.72;
+  // Four source wheel positions, with open body-coloured arches and no dark skirt.
   for (const z of [-wheelZ, wheelZ]) for (const side of [-1, 1]) {
     makeWheel(side, z, W);
-    soft(MAT.trim, side * (W / 2 - 0.043), 0.515, z, 0.026, 0.055, 0.39, 0.018, { res: 0.2 });
   }
 
   makeWindows({ W, D, H, doubleDeck, doorPositions, variant });
@@ -141,7 +190,7 @@ export default async function make(row) {
 
   return {
     materials: [
-      { name: 'Source pastel body paint', color: rgb(...bodyTone(short)) },
+      { name: 'Source pastel body paint', color: rgb(...BODY_COLOURS[short]) },
       { name: 'Source warm ivory roof and steps', color: rgb(218, 206, 175) },
       { name: 'Source charcoal underframe', color: rgb(32, 42, 50) },
       { name: 'Source dark trim and tyre', color: rgb(30, 47, 58) },

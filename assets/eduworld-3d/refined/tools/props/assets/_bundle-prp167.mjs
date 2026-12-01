@@ -21,7 +21,7 @@ const C = {
 const rgb = c => [...c, 1];
 const soft = (m, x, y, z, w, h, d, r = 0.012) => roundedBox(m, x, y, z, w, h, d, r, { seg: 1, res: 20, uv: 0.6 });
 const plain = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d);
-const bolt = (m, x, y, z, axis = 'z', radius = 0.012, depth = 0.012) => cylinder(m, x, y, z, radius, depth, { axis, seg: 8, res: 20 });
+const bolt = (m, x, y, z, axis = 'z', radius = 0.012, depth = 0.012, seg = 8) => cylinder(m, x, y, z, radius, depth, { axis, seg, res: 20 });
 
 function vector(a, b) { return b.map((v, i) => v - a[i]); }
 function unit(a) { const n = Math.hypot(...a) || 1; return a.map(v => v / n); }
@@ -78,7 +78,7 @@ function wheel(row, z, y, r, isMixer) {
   const width = isMixer ? 0.13 : 0.19, x = isMixer ? 0.60 : 0.59;
   cylinder(M.frame, 0, y, z, 0.042, row.w * 0.84, { axis: 'x', seg: 6, res: 20 });
   for (const s of [-1, 1]) {
-    cylinder(M.tyre, s * x, y, z, r, width, { axis: 'x', seg: 8, bevel: 0.016, res: 20 });
+    cylinder(M.tyre, s * x, y, z, r, width, { axis: 'x', seg: 6, bevel: 0.016, res: 20 });
     const hubX = s * Math.min(x + width / 2 + 0.01, row.w / 2 - 0.022);
     cylinder(M.steel, hubX, y, z, r * 0.46, 0.014, { axis: 'x', seg: 6, res: 20 });
     wheelFace(M.ivory, s, hubX + s * 0.008, y, z, r * 0.28, 10);
@@ -263,9 +263,10 @@ function mixer(row, detail) {
 
 function loader(row, detail) {
   const D = row.d, H = row.h, r = 0.3217262, wheelZ = [D * 0.3885, -D * 0.1105];
-  // Low steel chassis, axle housings and the original two axle / four wheel layout.
-  soft(M.frame, 0, 0.41, 0.06, 0.84, 0.22, D - 0.25, 0.035);
-  for (const sx of [-1, 1]) soft(M.frame, sx * 0.39, 0.42, 0.06, 0.07, 0.14, D - 0.34, 0.016);
+  // The source has a painted carrier deck between the cab and scoop; reserve charcoal for axles,
+  // tyres and small mechanical parts rather than exposing a dark bare rail through the body.
+  soft(M.body, 0, 0.41, 0.06, 0.84, 0.22, D - 0.25, 0.035);
+  for (const sx of [-1, 1]) soft(M.body, sx * 0.39, 0.42, 0.06, 0.07, 0.14, D - 0.34, 0.016);
   for (const z of wheelZ) wheel(row, z, r, r, false);
   // Rear counterweight, hood top, seam lines and source-matched body paint.
   soft(M.body, 0, 0.66, 0.83, 0.89, 0.41, 0.92, 0.04);
@@ -301,12 +302,12 @@ function loader(row, detail) {
   for (let i = 0; i < 3; i++) soft([M.lamp, M.red, M.ivory][i], -0.05 + i * 0.05, 1.02, cabFront - 0.112, 0.022, 0.018, 0.004, 0.004);
   rod(M.dark, [-0.25, 0.96, cabFront - 0.02], [0.23, 1.04, cabFront - 0.02], 0.009, 6);
   label(1, 0, 0.61, cabBack + 0.012, 0.30, 0.12);
-  // Loader arms and hydraulic rams track the original open articulated profile to the bucket.
-  const pivot = [0.39, 0.58, 0.30], knuckle = [0.47, 0.77, -0.48], tip = [0.47, 0.54, -1.04];
+  // Painted lift arms and hydraulic rams track the original open articulated profile to the bucket.
+  // They are deliberately broad, body-coloured members rather than thin grey rods.
   for (const sx of [-1, 1]) {
     const side = sx;
-    beam(M.steel, [side * 0.39, 0.58, 0.30], [side * 0.47, 0.76, -0.49], 0.135, 0.105);
-    beam(M.steel, [side * 0.47, 0.76, -0.49], [side * 0.47, 0.55, -1.08], 0.13, 0.10);
+    beam(M.body, [side * 0.39, 0.58, 0.30], [side * 0.47, 0.76, -0.49], 0.145, 0.115);
+    beam(M.body, [side * 0.47, 0.76, -0.49], [side * 0.47, 0.55, -1.08], 0.14, 0.11);
     cylinder(M.ivory, side * 0.47, 0.74, -0.48, 0.072, 0.15, { axis: 'x', seg: 12, bevel: 0.005, res: 20 });
     bolt(M.steel, side * 0.56, 0.74, -0.48, 'x', 0.028, 0.018);
     // Two-stage lift cylinder, polished piston and retained pin collars.
@@ -317,23 +318,26 @@ function loader(row, detail) {
     rod(M.dark, [side * 0.54, 0.59, 0.10], [side * 0.54, 0.72, -0.34], 0.009, 6);
     for (const z of [-0.12, -0.31]) bolt(M.ivory, side * 0.544, 0.65, z, 'x', 0.012, 0.01);
   }
-  // Open scoop faces the source's -Z working end; painted bucket shell and metal cutting edge.
-  const zBack = -1.10, zLip = -D / 2 + 0.045;
-  soft(M.body, 0, 0.32, (zBack + zLip) / 2, 0.78, 0.10, zBack - zLip, 0.025);
-  soft(M.body, 0, 0.49, zBack + 0.015, 0.78, 0.42, 0.10, 0.025);
+  // Large raised scoop faces the source's -Z working end.  The painted shell wraps a dark inner floor;
+  // the tall rear wall and sloped side cheeks are what make the original bucket read at a glance.
+  const zBack = -1.08, zLip = -D / 2 + 0.045, bucketW = 0.90;
+  soft(M.body, 0, 0.32, (zBack + zLip) / 2, bucketW, 0.12, zBack - zLip, 0.028);
+  soft(M.steel, 0, 0.385, (zBack + zLip) / 2 + 0.01, bucketW - 0.12, 0.035, zBack - zLip - 0.08, 0.009);
+  soft(M.body, 0, 0.55, zBack + 0.018, bucketW, 0.58, 0.13, 0.028);
   for (const sx of [-1, 1]) {
-    beam(M.body, [sx * 0.39, 0.29, zLip], [sx * 0.39, 0.60, zBack + 0.05], 0.08, 0.065);
-    for (const y of [0.38, 0.56]) bolt(M.steel, sx * 0.435, y, zBack + 0.04, 'x', 0.017, 0.012);
+    beam(M.body, [sx * 0.40, 0.28, zLip + 0.01], [sx * 0.40, 0.83, zBack + 0.04], 0.115, 0.15);
+    beam(M.body, [sx * 0.40, 0.30, zLip + 0.02], [sx * 0.40, 0.30, zBack + 0.02], 0.11, 0.10);
+    for (const y of [0.40, 0.61, 0.78]) bolt(M.steel, sx * 0.46, y, zBack + 0.04, 'x', 0.017, 0.012);
   }
   const lipZ = -D / 2 + 0.02;
-  soft(M.steel, 0, 0.29, lipZ, 0.84, 0.055, 0.04, 0.009);
+  soft(M.steel, 0, 0.285, lipZ, bucketW + 0.015, 0.065, 0.045, 0.009);
   const teeth = detail === 3 ? 5 : detail === 2 ? 4 : 4;
   for (let i = 0; i < teeth; i++) {
     const x = -0.30 + i * 0.60 / (teeth - 1);
     beam(M.ivory, [x, 0.29, lipZ + 0.015], [x, 0.24, -D / 2 + 0.043], 0.035, 0.04);
   }
   // Body-colour bucket plate, workshop label, polished pins and careful edge marks.
-  label(1, 0, 0.51, zBack - 0.038, 0.34, 0.12, '-z');
+  label(1, 0, 0.61, zBack - 0.038, 0.34, 0.12, '-z');
   for (const sx of [-1, 1]) {
     cylinder(M.ivory, sx * 0.46, 0.68, -1.02, 0.061, 0.13, { axis: 'x', seg: 10, res: 20 });
     bolt(M.steel, sx * 0.54, 0.68, -1.02, 'x', 0.025, 0.016);
@@ -366,8 +370,8 @@ function loader(row, detail) {
     // The multi-stage carrier variant carries a cross-head and extra bucket pin collars.
     beam(M.steel, [-0.49, 0.78, -0.54], [0.49, 0.78, -0.54], 0.045, 0.045);
     for (const sx of [-1, 1]) {
-      cylinder(M.ivory, sx * 0.52, 0.54, -0.92, 0.045, 0.12, { axis: 'x', seg: 10, res: 20 });
-      bolt(M.steel, sx * 0.59, 0.54, -0.92, 'x', 0.018, 0.012);
+      cylinder(M.ivory, sx * 0.52, 0.54, -0.92, 0.045, 0.12, { axis: 'x', seg: 6, res: 20 });
+      bolt(M.steel, sx * 0.59, 0.54, -0.92, 'x', 0.018, 0.012, 4);
     }
   }
 }

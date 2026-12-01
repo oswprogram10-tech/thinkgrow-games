@@ -28,8 +28,8 @@ function drone(row, source) {
   soft(BODY, 0, 0.453, 0, 0.438, 0.078, 0.517, 0.032, 2);
   soft(SEAM, 0, 0.490, 0.045, 0.306, 0.007, 0.31, 0.02, 2);
   soft(BODY, 0, 0.492, 0.045, 0.29, 0.008, 0.294, 0.02, 2);
-  sticker(LABEL, 3 + v, 0, 0.497, 0.055, 0.19, 0.085);
-  sticker(LABEL, 0, 0, 0.497, -0.125, 0.17, 0.06);
+  sticker(LABEL, 3 + v, 0, 0.497, 0.055, 0.23, 0.105);
+  sticker(LABEL, 0, 0, 0.497, -0.125, 0.19, 0.072);
   // Battery latch, charge contacts and small cooling slots.
   soft(FRAME, 0, 0.467, 0.259, 0.105, 0.028, 0.01, 0.004);
   soft(BOLT, 0, 0.468, 0.267, 0.065, 0.009, 0.008, 0.003);
@@ -53,11 +53,14 @@ function drone(row, source) {
       soft(BLADE, x + Math.cos(a) * 0.060, 0.551, z + Math.sin(a) * 0.060, 0.011, 0.022, 0.011, 0.003);
     }
     sticker(LABEL, 15 + (sx > 0 ? 1 : 0) + (sz > 0 ? 2 : 0), sx * 0.38, 0.433, sz * 0.38, 0.052, 0.025);
-    if (source.rotors > 2) {
+    if (source.guards) {
       guard(FRAME, x, 0.533, z, (row.w - 1.28) / 2, (row.d - 1.28) / 2);
-      // The single original diagonal guard brace is retained on each motor.
-      rod(FRAME, [x - 0.24, 0.413, z], [x, 0.533, z], 0.012, 8);
-      for (const sign of [-1, 1]) rod(FRAME, [x, 0.509, z], [x + sign * 0.333, 0.529, z], 0.006, 6);
+      // The pink carrier has a diagonal shock brace; the green expansion has orthogonal rails.
+      if (source.cargo) rod(FRAME, [x - 0.24, 0.413, z], [x, 0.533, z], 0.012, 8);
+      if (source.reinforced) {
+        rod(FRAME, [x - 0.30, 0.529, z], [x + 0.30, 0.529, z], 0.009, 6);
+        rod(FRAME, [x, 0.529, z - 0.30], [x, 0.529, z + 0.30], 0.009, 6);
+      }
     }
   }
   for (const s of [-1, 1]) {
@@ -77,7 +80,7 @@ function drone(row, source) {
   disc(GLASS, -0.008, 0.223, -0.387, 0.024, 0.003, 'z', 14);
   for (const s of [-1, 1]) disc(BOLT, s * 0.112, 0.228, -0.25, 0.024, 0.009, 'x', 10);
   sticker(LABEL, 22, 0, 0.277, -0.357, 0.095, 0.035, '-z');
-  if (source.rotors === 4) cargo();
+  if (source.cargo) cargo();
 }
 
 function cargo() {
@@ -114,7 +117,7 @@ function helicopter(row, source) {
     const outline = [[0.57, -0.35], [0.98, -0.42], [1.095, -0.23], [1.095, 0.32], [0.98, 0.48], [0.57, 0.40], [0.57, -0.35]];
     const points = outline.map(([yy, zz]) => sidePoint(s, x, y, z, yy, z + zz, 0.006));
     line(SEAM, points, 0.0045, 6);
-    sideLabel(LABEL, 2, s, x, y, z, 0.82, z + 0.05, 0.47, 0.145);
+    sideLabel(LABEL, 2, s, x, y, z, 0.82, z + 0.05, 0.58, 0.19);
     sideLabel(LABEL, rotors + 6, s, x, y, z, 0.64, z + 0.05, 0.22, 0.065);
     const handleAt = sidePoint(s, x, y, z, 0.9, z + 0.30, 0.019);
     for (const dz of [-0.055, 0.055]) rod(BOLT, [handleAt[0] - s * 0.012, 0.9, handleAt[2] + dz], [handleAt[0] + s * 0.014, 0.9, handleAt[2] + dz], 0.008, 6);
@@ -188,5 +191,6 @@ export default async function make(row) {
   const result = await makeMaterials(source);
   if (row.short.includes('quadcopter')) drone(row, source); else helicopter(row, source);
   fitCatalog(row);
-  return { ...result, bake: { strength: 0.24, far: row.h > 1 ? 0.18 : 0.10, rays: 32 } };
+  // The original vertex colours are deliberately bright; keep contact shading soft, not muddy.
+  return { ...result, bake: { strength: 0.09, far: row.h > 1 ? 0.12 : 0.08, rays: 32 } };
 }
