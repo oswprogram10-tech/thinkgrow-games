@@ -61,6 +61,8 @@ function rollingBase(row, kind, variant, M) {
       rb(DARK, sx * lx, 0.11, sz * lz, tube, 0.12, tube, 0.007, { res: 1 });
       wheel(RUBBER, sx * lx, 0.032, sz * lz);
     }
+    decal(LABEL, W / 2 - 0.01, 0.48, 0, 0.20, 0.105, '+x');
+    decal(LABEL, -W / 2 + 0.01, 0.48, 0, 0.20, 0.105, '-x');
   } else {
     // 001 is the open four-leg cart; 002 is its reinforced tube-frame sibling.
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -80,6 +82,15 @@ function rollingBase(row, kind, variant, M) {
   const shelfD = D - 0.14;
   rb(SHELF, 0, 0.238, 0, shelfW, 0.046, shelfD, 0.010, { uv: 0.8, res: 0.12, seg: 2 });
   rb(SHELF, 0, 0.213, D / 2 - 0.10, shelfW - 0.06, 0.020, 0.025, 0.004, { res: 1 });
+
+  // A compact steel tool tote with a fitted lid, front grip and two catches
+  // makes the lower storage shelf read as an active workshop.
+  const shelfTop = 0.261, tx = -W * 0.27, tz = -0.025, toteW = 0.29, toteD = 0.19, toteH = 0.092;
+  const toteFront = tz + toteD / 2 + 0.002;
+  rb(DARK, tx, shelfTop + toteH / 2, tz, toteW, toteH, toteD, 0.009, { res: 1 });
+  rb(FRAME, tx, shelfTop + toteH + 0.007, tz, toteW + 0.012, 0.014, toteD + 0.01, 0.004, { res: 1 });
+  // A low, integrated grip is joined directly to the tote face.
+  rb(METAL, tx, shelfTop + 0.052, toteFront + 0.004, 0.108, 0.014, 0.014, 0.004, { res: 1 });
 
   if (variant === 1) {
     // A narrow front stretcher and two visible fasteners make the panel version
@@ -132,6 +143,8 @@ function electronicsBase(row, variant, M) {
     // The modular version replaces the open legs with two broad end panels.
     const panelH = 0.73;
     for (const sx of [-1, 1]) rb(FRAME, sx * (W / 2 - 0.048), panelH / 2, 0, 0.076, panelH, D - 0.11, 0.014, { res: 0.13 });
+    decal(LABEL, W / 2 - 0.01, 0.45, 0, 0.20, 0.105, '+x');
+    decal(LABEL, -W / 2 + 0.01, 0.45, 0, 0.20, 0.105, '-x');
     for (const sx of [-1, 1]) {
       for (let i = 0; i < 3; i++) rb(DARK, sx * (W / 2 - 0.089), 0.30 + i * 0.065, D / 2 - 0.065, 0.004, 0.018, 0.024, 0.002, { res: 1 });
     }
