@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-conifer-larix-sibirica-001-v1": {
+  "file": "ew3d-nature-conifer-larix-sibirica-001-v1.glb",
+  "refines": "b8b5f54f9aac7e46024ffd051ac3ff6e00a4cc7f9d6ff05c240ea08f03691999",
+  "role": "nature",
+  "path": "assets/library/nature-props/conifers-85/044-larix-sibirica/ew3d-nature-conifer-larix-sibirica-001-v1.glb"
+ }
+}

@@ -14,11 +14,11 @@ function random(n) {
 }
 
 const SPECIES = [
-  { key: 'cedrus-deodara', korean: '히말라야시다', levels: 7, branches: 5, base: 1.65, top: 9.15, power: 0.85, thickness: 0.43, width: 0.24, rise: -0.08, droop: -0.26, spiral: 0.43, phase: 0.22, needles: 3, shoot: 0.43, green: [0.70, 0.91, 0.73] },
-  { key: 'cedrus-libani', korean: '레바논시다', levels: 5, branches: 5, base: 3.5, top: 8.85, power: 0.38, thickness: 0.34, width: 0.29, rise: 0.08, droop: -0.02, spiral: 0.69, phase: 1.31, needles: 4, shoot: 0.25, green: [0.50, 0.77, 0.47] },
-  { key: 'cedrus-atlantica', korean: '아틀라스시다', levels: 7, branches: 5, base: 2.0, top: 9.2, power: 0.98, thickness: 0.47, width: 0.21, rise: 0.13, droop: 0.04, spiral: 0.79, phase: 2.12, needles: 4, shoot: 0.32, green: [0.60, 0.85, 0.94] },
-  { key: 'cedrus-brevifolia', korean: '키프로스시다', levels: 5, branches: 5, base: 3.15, top: 8.85, power: 0.56, thickness: 0.54, width: 0.27, rise: 0.07, droop: -0.03, spiral: 0.53, phase: 0.94, needles: 3, shoot: 0.18, green: [0.69, 0.84, 0.53] },
-  { key: 'pseudotsuga-menziesii', korean: '미송', levels: 8, branches: 4, base: 2.25, top: 9.1, power: 1.1, thickness: 0.44, width: 0.19, rise: 0.03, droop: -0.06, spiral: 0.97, phase: 2.73, needles: 3, shoot: 0.36, green: [0.48, 0.81, 0.55], fir: true },
+  { key: 'cedrus-deodara', korean: '히말라야시다', levels: 7, branches: 5, base: 1.65, top: 8.65, power: 0.85, thickness: 0.43, width: 0.24, rise: -0.08, droop: -0.26, spiral: 0.43, phase: 0.22, needles: 3, shoot: 0.43, green: [0.70, 0.91, 0.73] },
+  { key: 'cedrus-libani', korean: '레바논시다', levels: 5, branches: 5, base: 3.5, top: 8.85, power: 0.38, thickness: 0.42, width: 0.29, rise: 0.08, droop: -0.02, spiral: 0.69, phase: 1.31, needles: 4, shoot: 0.25, green: [0.50, 0.77, 0.47] },
+  { key: 'cedrus-atlantica', korean: '아틀라스시다', levels: 7, branches: 5, base: 2.0, top: 8.75, power: 0.98, thickness: 0.47, width: 0.21, rise: 0.13, droop: 0.04, spiral: 0.79, phase: 2.12, needles: 4, shoot: 0.32, green: [0.60, 0.85, 0.94] },
+  { key: 'cedrus-brevifolia', korean: '키프로스시다', levels: 5, branches: 5, base: 3.15, top: 8.85, power: 0.43, thickness: 0.54, width: 0.31, rise: 0.07, droop: -0.03, spiral: 0.53, phase: 0.94, needles: 3, shoot: 0.18, green: [0.69, 0.84, 0.53] },
+  { key: 'pseudotsuga-menziesii', korean: '미송', levels: 8, branches: 4, base: 2.25, top: 9.1, power: 0.80, thickness: 0.48, width: 0.25, rise: 0.03, droop: -0.06, spiral: 0.97, phase: 2.73, needles: 2, shoot: 0.36, green: [0.48, 0.81, 0.55], fir: true },
 ];
 
 function addMesh(material, positions, normals, uvs, indices) {
@@ -147,6 +147,11 @@ function crown(s, grown, center, rng) {
       const height = s.thickness * (0.73 + r * 0.18), length = r * 0.34 + 0.16, width = r * s.width + 0.14;
       const outer = [origin[0] + Math.cos(a) * r * 0.87, endY + height * 0.28, origin[2] + Math.sin(a) * r * 0.87];
       const mid = [origin[0] + Math.cos(a) * r * 0.48, middle[1] + height * 0.2, origin[2] + Math.sin(a) * r * 0.48];
+      // A visible fork supports the needle fans; the thick base forms its collar.
+      if ((i + level) % 3 === 1) {
+        const forkAngle = a + (i % 2 ? -0.49 : 0.49), fork = [origin[0] + Math.cos(forkAngle) * r * 0.75, by + s.rise * r + 0.02, origin[2] + Math.sin(forkAngle) * r * 0.75];
+        tube(0, [middle, fork], [branchRadius * 0.53, 0.011], 5);
+      }
       const options = { droop: s.droop * (0.60 + r * 0.18), phase: rng() * TAU, fir: s.fir };
       pad((i + level) % 5 === 0 ? 2 : 1, mid, [r * 0.27 + 0.12, height * 0.85, width * 0.83], a + 0.10, options);
       pad((i + level) % 7 === 0 ? 3 : 1, outer, [length, height, width], a, options);
@@ -163,10 +168,11 @@ function crown(s, grown, center, rng) {
     }
   } else if (s.key === 'cedrus-deodara') {
     // A curved, foliage-bearing leader, rather than a bare pole above the crown.
-    const c = center(8.9), tip = [c[0] + 0.51, 9.53, c[2] + 0.12];
+    const c = center(8.55), tip = [c[0] + 0.70, 9.49, c[2] + 0.12];
     tube(0, [c, [c[0] + 0.12, 9.94, c[2]], tip], [0.055, 0.026, 0.012], 5);
-    pad(1, [c[0] + 0.18, 9.66, c[2]], [0.22, 0.38, 0.24], 0, { droop: -0.15, rings: 4 });
+    pad(1, [c[0] + 0.18, 9.66, c[2]], [0.18, 0.38, 0.21], 0, { droop: -0.15, rings: 4 });
     shoot(3, [c[0] + 0.19, 9.84, c[2]], [tip[0] + 0.12, tip[1] - 0.09, tip[2]], 0.12);
+    for (let i = 0; i < 3; i++) shoot(1, [tip[0] - 0.11, tip[1] + 0.10, tip[2]], [tip[0] + 0.18, tip[1] - 0.22 - i * 0.04, tip[2] + (i - 1) * 0.15], 0.042);
   } else {
     const c = center(9.48);
     pad(1, c, [s.fir ? 0.24 : 0.45, s.fir ? 0.56 : 0.46, s.fir ? 0.24 : 0.40], s.phase, { fir: s.fir, rings: 6 });
@@ -181,17 +187,18 @@ function crown(s, grown, center, rng) {
 function cones(s, branches, rng) {
   const count = s.fir ? 4 : 2;
   for (let i = 0; i < count; i++) {
-    const level = s.fir ? 1 + i * 2 : 1 + i * 2;
-    const candidates = branches.filter(b => b.level === Math.min(level, s.levels - 2));
+    const level = s.fir ? [1, 3, 5, 7][i] : 1 + i * 2;
+    const candidates = branches.filter(b => b.level === Math.min(level, s.levels - (s.fir ? 1 : 2)));
     const b = candidates.reduce((best, x) => Math.sin(x.a) > Math.sin(best.a) ? x : best, candidates[0]);
-    const r = b.radius * (0.61 + rng() * 0.13), x = b.origin[0] + Math.cos(b.a) * r, z = b.origin[2] + Math.sin(b.a) * r;
-    const length = s.fir ? 0.58 : s.key === 'cedrus-brevifolia' ? 0.30 : 0.38;
-    const cy = b.y + (s.fir ? -length * 0.62 : 0.51);
+    const r = b.radius * (s.fir ? 0.86 : 0.61 + rng() * 0.13), x = b.origin[0] + Math.cos(b.a) * r, z = b.origin[2] + Math.sin(b.a) * r;
+    const length = s.fir ? 0.95 : s.key === 'cedrus-brevifolia' ? 0.30 : 0.38;
+    const padHeight = s.thickness * (0.73 + b.radius * 0.18);
+    const cy = b.y + (s.fir ? -padHeight * 0.90 - length * 0.60 : 0.51);
     tube(0, [[x, b.y, z], [x, cy, z]], [0.022, 0.018], 5);
-    pad(4, [x, cy, z], [length * (s.fir ? 0.27 : 0.40), length * 0.63, length * (s.fir ? 0.27 : 0.40)], 0, { rings: 6, segments: 8 });
+    pad(4, [x, cy, z], [length * (s.fir ? 0.34 : 0.40), length * 0.63, length * (s.fir ? 0.34 : 0.40)], 0, { rings: 6, segments: 8 });
     if (s.fir) {
       // Douglas-fir's distinctive three-fingered bracts protrude between scales.
-      for (let row = 0; row < 3; row++) for (let j = 0; j < 3; j++) {
+      for (let row = 0; row < 2; row++) for (let j = 0; j < 3; j++) {
         const a = j * TAU / 3 + row * 0.55, y = cy + length * (0.23 - row * 0.24);
         const from = [x + Math.cos(a) * length * 0.22, y, z + Math.sin(a) * length * 0.22];
         for (let finger = -1; finger <= 1; finger++) {
@@ -213,20 +220,20 @@ async function surfaces() {
       return mul(mix(WOODS.walnut.base, WOODS.oak.base, 0.25), 1.08 - groove * 0.25 - knot * 0.15 + (noise(u, v, 48, 111) - 0.5) * 0.06);
     });
     const cedar = await texture(128, (u, v) => {
-      const x = (u * 7 % 1) - 0.5, y = (v * 7 % 1) - 0.5, r = Math.hypot(x, y);
-      const needles = Math.pow(0.5 + Math.cos(Math.atan2(y, x) * 11 + 0.4) * 0.5, 15) * Math.exp(-r * 2.4);
+      const x = (u * 4 % 1) - 0.5, y = (v * 4 % 1) - 0.5, r = Math.hypot(x, y);
+      const needles = Math.pow(0.5 + Math.cos(Math.atan2(y, x) * 9 + 0.4) * 0.5, 15) * Math.exp(-r * 2.4);
       const heart = Math.exp(-r * r * 150), mottling = (noise(u, v, 9, 112) - 0.5) * 0.08;
-      return mul(PALETTE.sage, 0.99 + mottling + needles * 0.09 - heart * 0.10);
+      return mul(PALETTE.sage, 0.99 + mottling + needles * 0.14 - heart * 0.12);
     });
     const fir = await texture(128, (u, v) => {
-      const x = u * 4 % 1, rib = Math.exp(-Math.pow((x - 0.5) * 60, 2));
-      const needles = Math.pow(Math.max(0, Math.cos((v * 19 + Math.abs(x - 0.5) * 4) * TAU)), 13);
-      return mul(PALETTE.sage, 1.0 + (noise(u, v, 8, 113) - 0.5) * 0.07 - rib * 0.11 + needles * 0.07);
+      const x = u * 3 % 1, rib = Math.exp(-Math.pow((x - 0.5) * 60, 2));
+      const needles = Math.pow(Math.max(0, Math.cos((v * 12 + Math.abs(x - 0.5) * 4) * TAU)), 13);
+      return mul(PALETTE.sage, 1.0 + (noise(u, v, 8, 113) - 0.5) * 0.07 - rib * 0.13 + needles * 0.11);
     });
     const cone = await texture(128, (u, v) => {
       const row = Math.floor(v * 9), x = (u * 8 + row % 2 * 0.5) % 1, y = v * 9 % 1;
       const seam = Math.exp(-Math.pow((y - 0.21 - Math.abs(x - 0.5) * 0.70) * 27, 2));
-      return mul(mix(PALETTE.brass, WOODS.walnut.base, 0.46), 1.06 - seam * 0.25 - y * 0.08);
+      return mul(mix(PALETTE.brass, WOODS.walnut.base, 0.30), 1.06 - seam * 0.25 - y * 0.08);
     });
     return { bark, cedar, fir, cone };
   })();
@@ -263,13 +270,13 @@ export default async function make(row) {
   if (points > 6000) throw Error(`nat110 point budget: ${points} for ${row.short}`);
   fit(row, parts);
   const maps = await surfaces();
-  const green = mul(PALETTE.sage.map(v => v / 255), s.green).map((v, k) => v / (PALETTE.sage[k] / 255));
+  const green = s.green;
   return {
     materials: [
       { name: `${s.key} · warm furrowed bark`, texture: 0 },
       { name: `${s.key} · ${s.fir ? 'flat needle fans' : 'radial needle rosettes'}`, texture: 1, color: [...green, 1] },
       { name: `${s.key} · shaded older needles`, texture: 1, color: [...mul(green, 0.86), 1] },
-      { name: `${s.key} · fresh terminal needles`, texture: 1, color: [...mul(green, [1.04, 1.035, 0.96]), 1] },
+      { name: `${s.key} · fresh terminal needles`, texture: 1, color: [...mul(green, [1.04, 1.08, 0.88]), 1] },
       { name: `${s.key} · overlapping cone scales`, texture: 2 },
       { name: 'Douglas-fir · three-fingered bracts', color: [...mix(PALETTE.brass, WOODS.oak.base, 0.5).map(v => v / 255), 1] },
     ],

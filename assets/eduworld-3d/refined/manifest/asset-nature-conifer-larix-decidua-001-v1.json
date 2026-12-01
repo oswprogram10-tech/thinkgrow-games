@@ -1,0 +1,8 @@
+{
+ "model:ew3d-nature-conifer-larix-decidua-001-v1": {
+  "file": "ew3d-nature-conifer-larix-decidua-001-v1.glb",
+  "refines": "bafcdad87ddf69b83ef3eaa105b84be1add8e246804fe2bd2ba2f36744e545c4",
+  "role": "nature",
+  "path": "assets/library/nature-props/conifers-85/043-larix-decidua/ew3d-nature-conifer-larix-decidua-001-v1.glb"
+ }
+}
