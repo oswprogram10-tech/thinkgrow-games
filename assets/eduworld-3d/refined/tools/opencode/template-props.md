@@ -14,6 +14,12 @@ should share one script with different colours / details per variant.
   first and learn each one's front and parts.
 - Rich, believable small detail fitting each prop's use (see the spec): Korean labels where natural, handles, bolts,
   seams, items in or on it, slight wear. Keep colours as clear as the original's or clearer; never greyer or paler.
+- Colours: each variant keeps its OWN original's colours, on the SAME parts. Read every main colour from that model's
+  original GLB materials (not from a sibling, not from memory) and use it on the same faces: if the original's doors,
+  front or cover are coloured, the refined doors, front or cover are that colour too. Never move the colour to a
+  different part, never swap colours between variants, never shift the hue (pink must not become lavender, light blue
+  must not become teal), and never colour a part the original leaves ivory or wood. Before finishing, compare each
+  model's colours against its original in the comparison render.
 - Budget per model: at most {{pts}} points and {{kb}} KB, at most 6 textures. Reuse textures across the bundle.
 
 Work:
