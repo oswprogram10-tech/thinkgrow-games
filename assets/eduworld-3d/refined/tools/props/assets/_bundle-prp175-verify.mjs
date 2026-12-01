@@ -11,9 +11,9 @@ const rows=(await fs.readFile(path.join(run,'list.tsv'),'utf8')).trim().split('\
   const [id,short,file,name,w,d,h]=l.split('\t');return {id,short,file,name,w:+w,d:+d,h:+h};
 });
 if(process.argv.includes('--comparison-grid')) {
-  // ev.html's 360px image plus a 16px label; order each row as
+  // ev.html's 360px image plus its measured 18px Korean label; order each row as
   // original +z, refined +z, original -z, refined -z.
-  const file=path.join(run,'cmp.png'),image=await fs.readFile(file),tileH=376,composite=[];
+  const file=path.join(run,'cmp.png'),image=await fs.readFile(file),tileH=378,composite=[];
   const metadata=await sharp(image).metadata();
   if(metadata.width!==960||metadata.height!==4560)throw Error('Expected the full twelve-model, two-view ev.cjs comparison');
   for(let m=0;m<6;m++)for(let col=0;col<4;col++) {

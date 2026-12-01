@@ -17,8 +17,9 @@ function deck(M, W, D, motor) {
   // A narrow sole sits on the source's V-shaped ivory inner hull.
   soft(M.ivory, 0, 0.268, motor ? 0.08 : 0.12, W * 0.53, 0.026, D * 0.64, 0.012);
   const z = motor ? -1.02 - (D - 3.04) * 0.3 : -1.26 - (D - 3.7) * 0.3;
+  soft(M.ivory, 0, 0.232, z, motor ? 0.40 : 0.48, 0.096, motor ? 0.37 : 0.43, 0.018);
   hatch(M, 0, 0.288, z, motor ? 0.31 : 0.39, motor ? 0.27 : 0.34);
-  coil(M.rope, motor ? -0.08 : 0.15, 0.313, motor ? 0.91 : 0.20, motor ? 0.075 : 0.10);
+  coil(M.rope, motor ? -0.08 : 0.15, 0.289, motor ? 0.91 : 0.20, motor ? 0.075 : 0.10);
 }
 
 function motorboat(row, M, n) {
@@ -83,9 +84,10 @@ function motorboat(row, M, n) {
     transform(p, { rotZ: 120 * i, about: [0, 0.25, D / 2 - 0.035] });
   }
   for (const s of [-1, 1]) {
-    cleat(M, s * 0.31, 0.555, shape.end - 0.12);
-    box(M.frame, s * 0.42, 0.555, -0.85, 0.070, 0.024, 0.055);
-    soft(s > 0 ? M.green : M.red, s * 0.42, 0.577, -0.85, 0.049, 0.025, 0.037, 0.009);
+    const cz = shape.end - 0.12, lx = shape.width(-0.85) - 0.035;
+    cleat(M, s * (shape.width(cz) - 0.025), 0.555, cz);
+    box(M.frame, s * lx, 0.555, -0.85, 0.060, 0.024, 0.055);
+    soft(s > 0 ? M.green : M.red, s * lx, 0.577, -0.85, 0.049, 0.025, 0.037, 0.009);
   }
 }
 
@@ -93,15 +95,15 @@ function winch(M, z) {
   // The source drum has a .34 diameter and .68 span across x.
   for (const s of [-1, 1]) {
     box(M.frame, s * 0.265, 0.435, z, 0.055, 0.31, 0.15);
-    cylinder(M.frame, s * 0.323, 0.74, z, 0.17, 0.034, { axis: 'x', seg: 12, res: 10 });
+    cylinder(M.frame, s * 0.323, 0.74, z, 0.17, 0.034, { axis: 'x', seg: 10, res: 10 });
     cylinder(M.metal, s * 0.345, 0.74, z, 0.049, 0.016, { axis: 'x', seg: 8, res: 10 });
   }
-  cylinder(M.frame, 0, 0.74, z, 0.137, 0.61, { axis: 'x', seg: 12, res: 10 });
-  const turns = 7;
-  tube(M.frame, Array.from({ length: turns * 9 + 1 }, (_, i) => {
-    const t = i / (turns * 9), a = t * Math.PI * 2 * turns;
+  cylinder(M.frame, 0, 0.74, z, 0.137, 0.61, { axis: 'x', seg: 10, res: 10, caps: false });
+  const turns = 5;
+  tube(M.frame, Array.from({ length: turns * 5 + 1 }, (_, i) => {
+    const t = i / (turns * 5), a = t * Math.PI * 2 * turns;
     return [-0.285 + t * 0.57, 0.74 + Math.cos(a) * 0.143, z + Math.sin(a) * 0.143];
-  }), 0.006, 4);
+  }), 0.006, 3);
   rod(M.metal, [0.36, 0.74, z], [0.40, 0.74, z], 0.015, 6);
   rod(M.frame, [0.40, 0.74, z], [0.40, 0.83, z], 0.011, 5);
   rod(M.rubber, [0.40, 0.83, z], [0.46, 0.83, z], 0.016, 6);
@@ -114,12 +116,13 @@ function fishingBoat(row, M, n) {
   deck(M, W, D, false);
 
   // Original .85 square cabin, colored on every wall, ivory overhanging roof.
+  box(M.ivory, 0, 0.41, -0.48, 0.77, 0.26, 0.77);
   soft(M.body, 0, 0.89, -0.48, 0.85, 0.70, 0.85, 0.028);
   soft(M.ivory, 0, 1.27, -0.48, 0.99, 0.065, 0.98, 0.018);
   box(M.seam, 0, 1.236, -0.48, 0.89, 0.012, 0.87);
   for (const s of [-1, 1]) for (const z of [-0.23, -0.65]) {
     soft(M.ivory, s * 0.429, 1.03, z, 0.020, 0.337, 0.307, 0.007);
-    soft(M.glass, s * 0.442, 1.03, z, 0.016, 0.310, 0.280, 0.005);
+    box(M.glass, s * 0.442, 1.03, z, 0.016, 0.310, 0.280);
     sticker(M.glassPrint, s * 0.451, 1.03, z, 0.265, 0.293, s > 0 ? '+x' : '-x', 0, 0);
     rod(M.ivory, [s * 0.453, 0.885, z + 0.017], [s * 0.453, 1.175, z + 0.017], 0.006, 4);
   }
@@ -135,6 +138,7 @@ function fishingBoat(row, M, n) {
   rod(M.metal, [0.23, 0.775, -0.01], [0.23, 0.88, -0.01], 0.011, 6);
   for (const y of [0.69, 1.05]) box(M.metal, -0.065, y, -0.022, 0.028, 0.05, 0.012);
   soft(M.ivory, 0.11, 0.417, 0.012, 0.40, 0.055, 0.23, 0.014);
+  soft(M.ivory, 0.11, 0.319, 0.085, 0.40, 0.075, 0.25, 0.012);
   sticker(M.print, 0.11, 0.646, -0.028, 0.21, 0.108, '+z', 1, 1);
   sticker(M.print, 0, 1.273, 0.012, 0.36, 0.052, '+z', 2, 0);
   soft(M.metal, 0, 1.175, -0.011, 0.09, 0.040, 0.050, 0.01);
@@ -149,13 +153,16 @@ function fishingBoat(row, M, n) {
   }
 
   // Original mast, crossbar, pair of stays, and winches, on the +z work deck.
+  box(M.frame, 0, 0.408, 0.68, 0.13, 0.256, 0.12);
   cylinder(M.frame, 0, (0.53 + H) / 2, 0.68, 0.035, H - 0.53, { seg: 10, res: 10 });
   cylinder(M.frame, 0, 1.70, 0.68, 0.025, 1.20, { axis: 'x', seg: 8, res: 10 });
   for (const s of [-1, 1]) {
     rod(M.frame, [0, 1.95, 0.68], [s * 0.52, 0.56, 1.18], 0.0113, 5);
     soft(M.metal, s * 0.52, 0.563, 1.18, 0.065, 0.035, 0.07, 0.006);
+    rod(M.frame, [s * 0.52, 0.56, 1.18], [s * (shape.width(1.18) - 0.025), 0.55, 1.18], 0.012, 5);
     cylinder(M.metal, s * 0.53, 1.694, 0.68, 0.043, 0.019, { axis: 'z', seg: 8, res: 10 });
-    cleat(M, s * 0.35, 0.555, shape.end - 0.25);
+    const cz = shape.end - 0.25;
+    cleat(M, s * (shape.width(cz) - 0.025), 0.555, cz);
     box(M.frame, s * 0.455, 1.307, -0.61, 0.065, 0.015, 0.10);
     soft(s > 0 ? M.green : M.red, s * 0.455, 1.333, -0.61, 0.046, 0.035, 0.07, 0.009);
   }

@@ -121,7 +121,12 @@ export function makeHull(shape, M) {
         quad(j < 4 ? M.body : M.ivory, [a[j], b[j], b[j + 1], a[j + 1]], hint);
       }
     }
-    tube(M.ivory, shape.zs.map(z => [s * (shape.width(z) - 0.022), 0.542, z]), 0.014, 5);
+    const rim = tube(M.ivory, shape.zs.map(z => [s * (shape.width(z) - 0.022), 0.542, z]), 0.014, 5);
+    // Trim the bevel at the end planes; its circular section must not extend
+    // the catalog depth beyond either original end of the vessel.
+    for (let i = 2; i < rim.positions.length; i += 3)
+      rim.positions[i] = Math.max(shape.zs[0], Math.min(shape.end, rim.positions[i]));
+    rim.box.min[2] = shape.zs[0]; rim.box.max[2] = shape.end;
   }
   // End walls close the shell, with the same colored exterior as the source.
   for (const z of [shape.zs[0], shape.end]) {
