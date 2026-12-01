@@ -1,25 +1,6 @@
 import { allParts, box, cylinder, decal, roundedBox } from '../../kit.mjs';
-import { PALETTE, drawing, labelTexture, metalTexture, paintTexture, woodTexture } from '../../style.mjs';
-
-const WOOD_LIGHT = [0.839, 0.784, 0.665];
-const WOOD_DARK = [0.631, 0.456, 0.275];
-const HANDLE_COLOUR = [0.361, 0.462, 0.485];
-
-const sourceRgb = (colour) => colour.map((v) => Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255));
-
-async function commonTextures(faceColour) {
-  // The cabinets use the source's warm tan carcass; rack shelves retain the source ivory.
-  const woodBase = faceColour ? WOOD_DARK : WOOD_LIGHT;
-  const wood = await woodTexture({ base: sourceRgb(woodBase), grain: faceColour ? 0.006 : 0.012 }, { seed: 84, size: 128, marks: false });
-  const darkWood = await woodTexture({ base: sourceRgb(WOOD_DARK), grain: 0.008 }, { seed: 89, size: 128, marks: false });
-  const paint = faceColour ? await paintTexture(sourceRgb(faceColour), { seed: 94, size: 128, chips: 1.1 }) : null;
-  const metal = await metalTexture(sourceRgb(HANDLE_COLOUR), { seed: 97, size: 128 });
-  const label = await labelTexture([{ text: '미술·음악 자료', size: 39 }, { text: '분류 보관', size: 32, color: '#746653' }], {
-    width: 320, height: 140, paper: '#fffaf0', border: '#b69c70', out: [128, 64],
-  });
-  const art = await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"><rect width="160" height="100" fill="#c9e7ee"/><circle cx="125" cy="22" r="13" fill="#f3c961"/><path d="M0 74 Q35 45 68 75 T160 65 V100 H0Z" fill="#8cbf8a"/><path d="M50 74V49L76 30 103 49V75Z" fill="#e99d83"/><path d="M69 75V57H84V75Z" fill="#f5e7bb"/><path d="M18 18h32M22 25h24" stroke="#f8f4e8" stroke-width="3" stroke-linecap="round"/></svg>', 160, 100);
-  return { wood, darkWood, paint, metal, label, art };
-}
+import { PALETTE } from '../../style.mjs';
+import { commonTextures } from './_bundle-prp064-materials.mjs';
 
 const material = (name, texture) => ({ name, texture });
 
@@ -55,9 +36,9 @@ function pullBracket(material, cx, cy, faceZ, frontZ, width, height) {
 
 export async function makeMusicCabinet(row) {
   const variants = {
-    'interior-200-sheet-music-cabinet-001-v1': { columns: 2, rows: 5, face: [0.474, 0.597, 0.638] },
-    'interior-200-sheet-music-cabinet-002-v1': { columns: 3, rows: 7, face: [0.533, 0.597, 0.392] },
-    'interior-200-sheet-music-cabinet-003-v1': { columns: 4, rows: 8, face: [0.672, 0.503, 0.571] },
+    'interior-200-sheet-music-cabinet-001-v1': { columns: 2, rows: 5 },
+    'interior-200-sheet-music-cabinet-002-v1': { columns: 3, rows: 7 },
+    'interior-200-sheet-music-cabinet-003-v1': { columns: 4, rows: 8 },
   };
   const look = variants[row.short];
   if (!look) throw new Error(`Unknown sheet-music cabinet: ${row.short}`);
@@ -131,9 +112,9 @@ export async function makeMusicCabinet(row) {
   }
   cylinder(metal, W / 2 - 0.0015, 0.075, 0, 0.009, 0.003, { axis: 'x', seg: 8, res: 1 });
 
-  const textures = await commonTextures(look.face);
+  const textures = await commonTextures(row.short);
   return {
-    materials: [material('Birch carcass', 0), material('Warm wood rails', 1), material('Original painted drawer faces', 2), material('Original cool metal pulls', 3), material('Korean category label', 4)],
+    materials: [material('Original warm tan wood carcass', 0), material('Original warm tan back and rails', 1), material('Original painted drawer faces', 2), material('Original cool metal pulls', 3), material('Korean category label', 4)],
     textures: [textures.wood, textures.darkWood, textures.paint, textures.metal, textures.label],
     bake: { strength: 0.22, far: 0.16 },
   };
@@ -214,7 +195,7 @@ export async function makeDryingRack(row) {
     cylinder(2, x, potBase + 0.042, D / 2 - 0.11, 0.019, 0.006, { axis: 'y', seg: 8, res: 0.1, bevel: 0.001 });
   }
 
-  const textures = await commonTextures(null);
+  const textures = await commonTextures(row.short);
   return {
     materials: [
       material('Original ivory wood shelves', 0), material('Original warm frame', 1), material('Brackets and fasteners', 2),
