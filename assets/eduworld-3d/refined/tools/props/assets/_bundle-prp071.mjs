@@ -212,9 +212,7 @@ export default async function make(row) {
     // A small metal joiner at each centre divider makes the reinforced frame
     // legible without changing the original warm-wood face.
     if (r < rows - 1) {
-      soft(M.STEEL, 0, top - 0.010, F - 0.0032, 0.026, 0.030, 0.006, 0.003);
-      screw(-0.006, top - 0.010, F - 0.007);
-      screw(0.006, top - 0.010, F - 0.007);
+      decal(M.STEEL, 0, top - 0.010, F - 0.0031, 0.026, 0.020, '+z');
     }
 
     for (let c = 0; c < 3; c++) {
