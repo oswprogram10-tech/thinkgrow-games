@@ -25,8 +25,8 @@ export function pull(x, y, z, length = 0.16, horizontal = false) {
 
 export function floor(row, z = 0) {
   r(M.floor, 0, 0.04, z, row.w, 0.08, 3, 0.018, { res: 0.8 });
-  for (const x of [-1.7, 0, 1.7]) b(M.floor, x, 0.0805, z, 0.008, 0.001, 2.88);
-  for (const dz of [-0.5, 0.5]) b(M.floor, 0, 0.0805, z + dz, 4.86, 0.001, 0.008);
+  for (const x of [-1.7, 0, 1.7]) b(M.joint, x, 0.0805, z, 0.008, 0.001, 2.88);
+  for (const dz of [-0.5, 0.5]) b(M.joint, 0, 0.0805, z + dz, 4.86, 0.001, 0.008);
 }
 
 export function feet(x, z, w, d, y = 0.11) {

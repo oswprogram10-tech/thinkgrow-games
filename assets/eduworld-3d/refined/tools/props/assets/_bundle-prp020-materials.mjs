@@ -1,7 +1,7 @@
 import { PALETTE as P, WOODS, paintTexture, metalTexture, concreteTexture, woodTexture, drawing } from '../../style.mjs';
 import { decal } from '../../kit.mjs';
 
-export const M = { floor: 0, teal: 1, ivory: 2, steel: 3, ink: 4, mint: 5, butter: 6, clay: 7, navy: 8, sage: 9, brass: 10, sky: 11, peach: 12, print: 13, wood: 14, sand: 15, cream: 16 };
+export const M = { floor: 0, teal: 1, ivory: 2, steel: 3, ink: 4, mint: 5, butter: 6, clay: 7, navy: 8, sage: 9, brass: 10, sky: 11, peach: 12, print: 13, wood: 14, sand: 15, cream: 16, joint: 17 };
 const hex = c => '#' + c.map(x => x.toString(16).padStart(2, '0')).join('');
 const C = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, hex(v)]));
 const linear = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -82,6 +82,7 @@ export async function bundleMaterials() {
       { name: 'Korean facility print atlas', texture: 4 }, { name: 'Ochre oak storage crates', texture: 5, color: tint(P.brass, WOODS.oak.base) },
       { name: 'Sand painted masonry', texture: 2, color: tint(P.sand) },
       { name: 'Cream enamel', texture: 2, color: tint(P.cream) },
+      { name: 'Recessed paving joints', texture: 0, color: tint(P.warmGrey, P.sand) },
     ],
     textures: [
       await concreteTexture(P.sand, { size: 128, joint: 0, seed: 2020 }),

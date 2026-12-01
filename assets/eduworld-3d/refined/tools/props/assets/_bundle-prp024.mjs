@@ -184,6 +184,11 @@ function lift(row) {
     for (const dx of [-0.06, 0.06]) rb(M.navy, x + dx, bottom + h + 0.019, z, 0.017, 0.047, 0.022, 0.005);
     rb(M.navy, x, bottom + h + 0.039, z, 0.13, 0.017, 0.022, 0.005);
     block(M.gold, x + w * 0.29, bottom + h * 0.6, z + 0.155, 0.035, 0.028, 0.01);
+    block(M.sand, x, bottom + h - 0.033, z + 0.148, w - 0.08, 0.008, 0.006);
+    for (const dx of [-w * 0.41, w * 0.41]) {
+      rb(M.steel, x + dx, bottom + 0.052, z + 0.13, 0.035, 0.057, 0.027, 0.011);
+    }
+    sticker('check', x, bottom + 0.12, z + 0.148, w * 0.43, 0.063);
   }
 }
 
@@ -212,6 +217,13 @@ function footplate(row) {
   }
   for (const x of [-1.48, 1.48]) for (const z of [-0.42, 0.42]) bolt(x, 0.345, z);
   for (const x of [-1.25, 1.25]) rb(M.rubber, x, 0.216, 0.36, 0.1, 0.065, 0.13, 0.018);
+  for (const x of [-1.45, 1.45]) {
+    // Removable deck retainers with visible hinge pins on both narrow ends.
+    rb(M.steel, x, 0.268, 0.554, 0.12, 0.074, 0.016, 0.009);
+    pin(M.navy, x, 0.244, 0.568, 0.012, 0.085, 'x');
+    bolt(x, 0.286, 0.567, 'z', 0.009);
+  }
+  decal(M.sand, 0, 0.3481, 0.014, 0.005, 0.8, 'up');
 }
 
 function winter(row) {
@@ -234,6 +246,16 @@ function winter(row) {
   sticker('vent', 0.557, 1.16, -0.2, 0.43, 0.25, '+x');
   sticker('vent', -0.557, 1.16, -0.2, 0.43, 0.25, '-x');
   sticker('check', 0, 1.12, -0.507, 0.52, 0.14, '-z');
+  block(M.navy, 0, 1.11, 0.113, 0.009, 0.42, 0.003);
+  for (const x of [-0.48, 0.48]) {
+    for (const y of [0.97, 1.31]) bolt(x, y, 0.125, 'z', 0.009);
+  }
+  // Folded rain gutters, a rear outlet and a tow pin finish the working vehicle.
+  for (const x of [-0.54, 0.54]) rb(M.sand, x, 1.425, -0.2, 0.022, 0.018, 0.57, 0.007);
+  rb(M.navy, 0.48, 0.628, -0.558, 0.14, 0.16, 0.022, 0.013);
+  pin(M.steel, 0.48, 0.628, -0.586, 0.037, 0.04, 'z', 10);
+  rb(M.teal, 0, 0.361, -0.596, 0.19, 0.08, 0.12, 0.017);
+  pin(M.steel, 0, 0.4, -0.619, 0.02, 0.074);
   rb(M.gold, 0, 0.63, 0.8, 2, 0.7, 0.15, 0.045, { seg: 2, res: 0.45 });
   rb(M.steel, 0, 0.312, 0.887, 1.94, 0.055, 0.025, 0.009);
   for (const x of [-0.86, -0.58, -0.29, 0, 0.29, 0.58, 0.86]) bolt(x, 0.334, 0.908, 'z');
@@ -281,7 +303,8 @@ function hump(row) {
   for (const z of [-0.71, -0.19]) rb(M.teal, -1.2, 0.777, z, 2.14, 0.018, 0.055, 0.006);
   for (let i = 0; i < 7; i++) {
     const x = -2.146 + i * 1.892 / 6;
-    rb(M.ivory, x, 0.795, -0.45, 0.1, 0.03, 0.6, 0.01);
+    rb(M.ivory, x, 0.7935, -0.45, 0.1, 0.027, 0.6, 0.009);
+    rb(M.navy, x, 0.8085, -0.45, 0.017, 0.003, 0.42, 0.001);
     for (const z of [-0.68, -0.22]) bolt(x, 0.805, z, 'y', 0.009);
   }
   rod(M.steel, [-2.04, 0.25, -0.45], [-1.54, 0.65, -0.45], 0.018, 8);
@@ -318,12 +341,15 @@ function neutral(row) {
       const endX = x + sx * 0.9;
       rb(M.teal, endX, 0.095, 0, 0.18, 0.03, 0.17, 0.01);
       rod(M.teal, [endX, 0.11, 0], [x, 2.5, 0], 0.025, 8);
+      rod(M.steel, [endX + (x - endX) * 0.055, 0.2415, 0],
+        [endX + (x - endX) * 0.15, 0.4685, 0], 0.036, 8);
       bolt(endX, 0.117, 0.058);
     }
     pin(M.steel, x, 2.5, 0.081, 0.047, 0.025, 'z');
     rb(M.ivory, x, 1.92, 0.083, 0.44, 0.16, 0.025, 0.015);
+    rb(M.ivory, x, 1.92, -0.083, 0.44, 0.16, 0.025, 0.015);
     sticker('neutral', x, 1.92, 0.097, 0.419, 0.14);
-    sticker('power', x, 1.92, -0.063, 0.41, 0.14, '-z');
+    sticker('power', x, 1.92, -0.097, 0.41, 0.14, '-z');
     // A narrow maintenance tag and conduit clips sit below the railway sign.
     sticker('stripe', x, 0.32, 0.064, 0.11, 0.135);
     for (const y of [0.65, 1.25, 1.64]) {
@@ -349,9 +375,12 @@ function heat(row) {
     pin(M.steel, x + sign * 0.014, 0.245, 0, 0.043, 0.014, 'x', 12);
     pin(M.navy, x + sign * 0.023, 0.245, 0, 0.03, 0.01, 'x', 12);
     pin(M.mint, x + sign * 0.029, 0.252, -0.009, 0.01, 0.003, 'x', 8);
+    rb(M.gold, x + sign * 0.012, 0.312, 0, 0.08, 0.022, 0.18, 0.009);
+    for (const z of [-0.091, 0.091]) bolt(x, 0.253, z, 'x', 0.007);
   }
-  sticker('heat', 0.836, 0.32, -0.005, 0.43, 0.14, '+x');
-  sticker('status', 0.836, 0.193, -0.005, 0.36, 0.09, '+x');
+  rb(M.sand, 0.83, 0.285, 0, 0.012, 0.25, 0.49, 0.005);
+  sticker('heat', 0.837, 0.32, -0.005, 0.43, 0.14, '+x');
+  sticker('status', 0.837, 0.193, -0.005, 0.36, 0.09, '+x');
   for (const z of [-0.22, 0.22]) bolt(0.837, 0.366, z, 'x', 0.009);
   sticker('check', -0.7, 0.341, 0, 0.21, 0.13, 'up');
   for (const z of [-0.11, 0.11]) {

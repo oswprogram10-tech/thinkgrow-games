@@ -36,6 +36,7 @@ function escape(row) {
   stamp('inspection', 0.75, 0.62, -0.185, 0.38, 0.19, '-z');
   r(M.steel, -0.89, 1.1, -0.171, 0.025, 1.95, 0.024, 0.007);
   for (const y of [0.35, 1.14, 1.9]) b(M.steel, -0.89, y, -0.186, 0.07, 0.025, 0.013);
+  for (const x of [-0.83, 0.83]) b(M.floor, x, 1.22, -0.151, 0.009, 2.02, 0.002);
 }
 
 function pump(row) {
@@ -105,10 +106,11 @@ function power(row) {
     r(M.steel, x, 1.23, -0.7, 0.055, 0.11, 0.085, 0.015);
     bolt(x, 1.245, -0.653, '+z', 0.013);
   }
-  for (const x of [-1.6, -1.2, -0.8]) {
+  for (const [i, x] of [-1.6, -1.2, -0.8].entries()) {
     c(M.steel, x, 1.235, -0.45, 0.113, 0.07);
     c(M.ivory, x, 1.405, -0.45, 0.072, 0.31, 'y', 12);
     for (const y of [1.29, 1.38, 1.47]) c(M.ivory, x, y, -0.45, 0.105, 0.037, 'y', 12);
+    c([M.mint, M.butter, M.peach][i], x, 1.52, -0.45, 0.079, 0.025, 'y', 8);
     c(M.brass, x, 1.565, -0.45, 0.039, 0.07);
   }
   stamp('voltage', -1.21, 1.095, -0.006, 0.61, 0.13);
@@ -139,6 +141,8 @@ function ballast(row) {
     r(M.teal, x, 0.94, -0.45, 0.07, 1.72, 0.6, 0.014);
     r(M.navy, x, 0.105, -0.45, 0.14, 0.05, 0.68, 0.009);
   }
+  rod(M.steel, [-1.91, 0.25, -0.77], [-0.49, 1.72, -0.77], 0.015);
+  rod(M.steel, [-0.49, 0.25, -0.77], [-1.91, 1.72, -0.77], 0.015);
   for (let level = 0; level < 3; level++) {
     const sy = 0.185 + level * 0.6;
     r(M.ivory, -1.2, sy, -0.45, 1.5, 0.07, 0.6, 0.012);
@@ -247,14 +251,14 @@ function lighting(row) {
     r(M.ivory, x, 1.26, 0.342, 0.39, 0.13, 0.018, 0.008);
     stamp('light' + (i + 1), x, 1.26, 0.353, 0.37, 0.113);
     stamp('runwayScreen', x - 0.025, 1.023, 0.338, 0.27, 0.25);
-    for (const [j, m] of [M.mint, i === 2 ? M.butter : M.teal].entries()) {
-      c(M.navy, x - 0.1 + j * 0.14, 0.833, 0.343, 0.031, 0.018, 'z');
-      c(m, x - 0.1 + j * 0.14, 0.833, 0.357, 0.022, 0.017, 'z');
+    for (const [j, m] of [i === 2 ? M.butter : M.mint, [M.teal, M.sky, M.navy][i]].entries()) {
+      c(M.navy, x - 0.1 + j * 0.14, 0.833, 0.343, 0.031, 0.018, 'z', 8);
+      c(m, x - 0.1 + j * 0.14, 0.833, 0.357, 0.022, 0.017, 'z', 8);
     }
     c(M.navy, x - 0.07, 0.68, 0.352, 0.041, 0.025, 'z', 8);
     b(i === 2 ? M.butter : M.steel, x - 0.07, 0.68, 0.367, i === 2 ? 0.009 : 0.046, i === 2 ? 0.046 : 0.009, 0.008);
     pull(x + 0.185, 0.67, 0.337, 0.19);
-    c(M.steel, x + 0.185, 0.84, 0.35, 0.021, 0.014, 'z');
+    c(M.steel, x + 0.185, 0.84, 0.35, 0.021, 0.014, 'z', 8);
     b(M.ink, x + 0.185, 0.84, 0.359, 0.005, 0.019, 0.003);
     for (const y of [0.39, 1.18]) r(M.steel, x - 0.267, y, 0.342, 0.035, 0.085, 0.028, 0.007);
     vent(x, 0.44, 0.337, 0.42, 0.19);
@@ -282,5 +286,6 @@ export default async function make(row) {
   finish(row);
   const look = await bundleMaterials();
   if (row.short === 'fac-mf-372-v1') look.bake = { strength: 0.18, far: 0.1 };
+  if (row.short === 'fac-mf-514-v1') look.bake = { strength: 0.3, far: 0.16 };
   return look;
 }
