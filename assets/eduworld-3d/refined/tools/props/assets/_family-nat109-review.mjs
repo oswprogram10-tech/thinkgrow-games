@@ -14,6 +14,7 @@ const rows = readFileSync(join(run, 'list.tsv'), 'utf8').trim().split('\n').map(
   return { id, short, path, name, w: +w, d: +d, h: +h };
 });
 const command = process.argv[2] || 'audit';
+const selection = process.argv.includes('--alternate') ? [0, 3, 4, 7, 8] : [1, 2, 5, 6, 9];
 function execute(args, cwd, env = {}) {
   const child = spawnSync(process.execPath, args, { cwd, stdio: 'inherit', env: { ...process.env, ...env } });
   if (child.status !== 0) throw Error(`Failed: node ${args.join(' ')}`);
@@ -24,12 +25,29 @@ if (command === 'build') {
 } else if (command === 'render') {
   const args = ['ev.cjs', join(run, 'cmp.png')];
   // All five species; alternate the forms to inspect spreading as well as basic crowns.
-  for (const index of [1, 2, 5, 6, 9]) {
+  for (const index of selection) {
     const row = rows[index], framing = `@${(row.h * 2.3).toFixed(3)}@${(row.h * 0.48).toFixed(3)}`;
     args.push(`${row.name} 원본${framing}=orig-bld/${row.short}.glb`);
     args.push(`${row.name} 개선${framing}=${join(refined, basename(row.path))}`);
   }
   execute(args, join(scratch, 'refine'), { VIEWS: JSON.stringify([['앞', 0.55]]) });
+} else if (command === 'colors') {
+  const sharp = (await import('sharp')).default;
+  const { data, info } = await sharp(join(run, 'cmp.png')).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let row = 0; row < selection.length; row++) {
+    const samples = [];
+    for (let column = 0; column < 2; column++) {
+      let count = 0, saturation = 0;
+      for (let y = row * 380 + 15; y < row * 380 + 345; y++) for (let x = column * 480 + 15; x < column * 480 + 465; x++) {
+        const i = (y * info.width + x) * info.channels, r = data[i], g = data[i + 1], b = data[i + 2];
+        if (g > r + 7 && g > b + 7) { count++; saturation += (g - Math.min(r, b)) / g; }
+      }
+      if (count < 100) throw Error('Not enough foliage pixels for color review');
+      samples.push(saturation / count);
+    }
+    if (samples[1] < samples[0]) throw Error(`${rows[selection[row]].short}: refined foliage is less saturated`);
+    console.log(`${rows[selection[row]].short}: foliage saturation ${(samples[0] * 100).toFixed(1)}% original -> ${(samples[1] * 100).toFixed(1)}% refined`);
+  }
 } else if (command === 'audit') {
   let loKB = Infinity, hiKB = 0, loPoints = Infinity, hiPoints = 0;
   const expectedTextures = [];
@@ -77,5 +95,5 @@ if (command === 'build') {
   }
   console.log(`PASS: 10 models; ${loKB.toFixed(1)}–${hiKB.toFixed(1)} KB; ${loPoints}–${hiPoints} points; 3 identical family textures; opaque.`);
 } else {
-  throw Error(`Unknown command ${command}; use build, render, or audit`);
+  throw Error(`Unknown command ${command}; use build, render, colors, or audit`);
 }

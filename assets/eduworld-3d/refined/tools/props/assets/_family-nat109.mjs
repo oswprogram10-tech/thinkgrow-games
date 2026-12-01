@@ -280,7 +280,7 @@ export default async function make(row) {
     const sugar = species === 'lambertiana';
     const p = add(branch.at, [Math.cos(branch.a) * branch.size[0] * (sugar ? -0.2 : 0.14), -branch.size[1] * (sugar ? 1.05 : 0.65), Math.sin(branch.a) * branch.size[2] * (sugar ? -0.2 : 0.14)]);
     const length = H * look.cone * (0.84 + rng() * 0.24), radius = length * (sugar ? 0.19 : 0.32);
-    limb(BARK, [p, add(p, [0, -H * 0.013, 0])], [H * 0.0018, H * 0.0015], 4, 0.3);
+    limb(BARK, [add(p, [0, sugar ? H * 0.016 : 0, 0]), add(p, [0, -H * 0.013, 0])], [H * 0.0018, H * 0.0015], 4, 0.3);
     if (sugar) {
       const profile = [0, 0.12, 0.35, 0.62, 0.86, 1];
       limb(CONE, profile.map(t => add(p, [Math.cos(branch.a) * length * t * 0.1, -H * 0.013 - t * length, Math.sin(branch.a) * length * t * 0.1])),
