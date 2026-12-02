@@ -116,7 +116,6 @@ async function makeTwinBin({ w: W, d: D, h: H }) {
   rb(GREEN, 0.126, 0.44, 0, 0.225, 0.64, 0.46, 0.018);
   rb(BLACK, 0, 0.44, 0, 0.018, 0.64, 0.47, 0.004);
   rb(BLACK, 0, 0.025, 0, 0.45, 0.05, 0.45, 0.008);
-  for (const x of [-0.248, 0.248]) for (const z of [-0.225, 0.225]) rb(BLACK, x, 0.48, z, 0.017, 0.86, 0.017, 0.006);
   // Silver retaining rails wrap the bodies, with end rails set into the same levels.
   for (const y of [0.22, 0.75]) {
     rb(STEEL, 0, y, 0.239, W, 0.026, 0.018, 0.006);
