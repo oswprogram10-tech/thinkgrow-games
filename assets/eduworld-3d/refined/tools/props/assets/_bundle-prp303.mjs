@@ -1,4 +1,4 @@
-import { roundedBox, cylinder, decal, transform } from '../../kit.mjs';
+import { roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { labelTexture } from '../../style.mjs';
 import { loadOriginal } from './_bundle-prp303-source.mjs';
 
@@ -15,7 +15,7 @@ const C = {
 };
 const RGB = (c) => [...c.map((v) => v / 255), 1];
 const M = { ink: 0, frame: 1, cream: 2, wood: 3, steel: 4, red: 5, orange: 6, ochre: 7, green: 8, blue: 9, purple: 10, ochreMetal: 11, label: 12 };
-const PANEL = { seg: 2, res: 0.12, uv: 0.4 };
+const PANEL = { seg: 2, res: 0.45, uv: 0.4 };
 const SMALL = { seg: 1, res: 0.24, uv: 0.3 };
 
 function block(mat, x, y, z, w, h, d, radius = 0.004, options = SMALL) {
@@ -23,7 +23,7 @@ function block(mat, x, y, z, w, h, d, radius = 0.004, options = SMALL) {
 }
 
 function line(mat, x, y, z, w, h, d, angle = 0) {
-  const p = block(mat, x, y, z, w, h, d, Math.min(w, h, d) * 0.46, { seg: 1, res: 1, uv: 1 });
+  const p = box(mat, x, y, z, w, h, d);
   if (angle) transform(p, { rotZ: angle, about: [x, y, z] });
 }
 
@@ -133,7 +133,7 @@ async function makeVibratingPlate() {
     const x = -0.22 + (0.44 * i) / 14, z = (0.15 * x) / 0.22;
     for (const sign of [-1, 1]) {
       if (i === 7 && sign === 1) continue;
-      cylinder(M.ochre, x, 0.58, sign * z, 0.009, 0.018, { axis: 'y', seg: 10, bevel: 0.007, res: 1 });
+      cylinder(M.ochre, x, 0.58, sign * z, 0.009, 0.018, { axis: 'y', seg: 8, res: 1 });
     }
   }
   // Source control module: sage green body at the front-right corner, white-faced gauge and red needle.
