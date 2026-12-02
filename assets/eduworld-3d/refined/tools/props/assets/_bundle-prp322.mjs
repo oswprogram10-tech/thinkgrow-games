@@ -178,10 +178,6 @@ function makeUpright(row, mats) {
     }
   }
 
-  // Tiny grip-safe inset lines around the plinth edge, kept below the teaching face.
-  for (const side of [-1, 1]) {
-    roundedBox(mats.metal, side * (W / 2 - 0.012), 0.0808, 0, 0.004, 0.0012, D - 0.12, 0.0005, { seg: 1, res: 0.2 });
-  }
 }
 
 function makeJaw(row, mats) {
@@ -197,21 +193,31 @@ function makeJaw(row, mats) {
   ellipsoid(mats.pulp, -arch.rx, arch.cy, arch.z0, arch.tubeRadius, arch.ry, arch.tubeRadius, { seg: 12, rings: 8, rotY: -90 });
   ellipsoid(mats.pulp, arch.rx, arch.cy, arch.z0, arch.tubeRadius, arch.ry, arch.tubeRadius, { seg: 12, rings: 8, rotY: 90 });
 
-  // Fourteen individual crowns and tapered roots retain the visible tooth-count rhythm around the arch.
+  // Fourteen individual crowns and short tapered roots retain the source's tooth-count rhythm and broad gum band.
   const count = 14, end = 1.25;
   for (let i = 0; i < count; i++) {
     const theta = -end + (2 * end * i) / (count - 1), s = Math.sin(theta), c = Math.cos(theta);
     const inset = 0.012, arcX = arch.rx - inset, arcZ = arch.rz - inset;
     const x = arcX * s, z = arch.z0 + arcZ * c;
     const yaw = (theta * 180) / Math.PI;
-    const front = Math.abs(theta) < 0.60, tx = front ? 0.030 : 0.027, tz = front ? 0.034 : 0.037;
-    ellipsoid(mats.ivory, x, 0.3394, z, tx, 0.10175, tz, { seg: 12, rings: 9, rotY: yaw });
+    const front = Math.abs(theta) < 0.60, tx = front ? 0.033 : 0.030, tz = front ? 0.035 : 0.038;
+    ellipsoid(mats.ivory, x, 0.36115, z, tx, 0.080, tz, { seg: 12, rings: 9, rotY: yaw });
     root(mats.ivory, [
-      [x, 0.14452, z, 0.006, 0.007],
-      [x, 0.172, z, 0.011, 0.013],
-      [x, 0.210, z, 0.017, 0.020],
-      [x, 0.248, z, 0.020, 0.023],
-      [x, 0.274, z, 0.018, 0.021],
+      [x, 0.190, z, 0.004, 0.005],
+      [x, 0.212, z, 0.010, 0.012],
+      [x, 0.244, z, 0.016, 0.018],
+      [x, 0.273, z, 0.018, 0.020],
+      [x, 0.292, z, 0.015, 0.018],
+    ], { seg: 8 });
+  }
+
+  // A pair of tiny lower molar tips preserves the little ivory glints at the back of the original jaw.
+  for (const side of [-1, 1]) {
+    const theta = side * end, x = (arch.rx - 0.012) * Math.sin(theta), z = arch.z0 + (arch.rz - 0.012) * Math.cos(theta);
+    root(mats.ivory, [
+      [x, 0.14452, z, 0.0035, 0.004],
+      [x, 0.170, z, 0.008, 0.009],
+      [x, 0.203, z, 0.012, 0.014],
     ], { seg: 8 });
   }
 
