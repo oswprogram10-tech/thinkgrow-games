@@ -162,7 +162,7 @@ function palmatePlate(material, bounds, side) {
     for (let step = 0; step < 4; step++) {
       const t = step / 4, t2 = t * t, t3 = t2 * t;
       const catmull = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
-      outline.push([0, 1].map((k) => Math.max(0, Math.min(1, catmull(p0[k], p1[k], p2[k], p3[k]))));
+      outline.push([0, 1].map((k) => Math.max(0, Math.min(1, catmull(p0[k], p1[k], p2[k], p3[k])))));
     }
   }
   const min = bounds.min, max = bounds.max, width = max[0] - min[0], height = max[1] - min[1], depth = max[2] - min[2];
