@@ -259,8 +259,8 @@ export default async function make(row) {
     const label = await labelTexture([{ text: '별자리 투영 돔', size: 31 }, { text: '우주의 별을 찾아요', size: 22, color: '#785c37' }],
       { paper: '#fff3d4', border: '#b78239', radius: 12, out: [256, 112] });
     roundedBox(3, 0, 0.038, row.d / 2 - 0.002, 0.36, 0.056, 0.004, 0.003, { seg: 2, res: 0.1 });
-    addEllipsoid(meshes[4], [-0.162, 0.038, row.d / 2 + 0.001], 0.0045, 0.0045, 0.0015, 5, 7);
-    addEllipsoid(meshes[4], [0.162, 0.038, row.d / 2 + 0.001], 0.0045, 0.0045, 0.0015, 5, 7);
+    addEllipsoid(meshes[4], [-0.162, 0.038, row.d / 2 - 0.0015], 0.0045, 0.0045, 0.0015, 5, 7);
+    addEllipsoid(meshes[4], [0.162, 0.038, row.d / 2 - 0.0015], 0.0045, 0.0045, 0.0015, 5, 7);
     decal(6, 0, 0.038, row.d / 2 + 0.00001, 0.34, 0.05, '+z');
     textures = [label];
   }

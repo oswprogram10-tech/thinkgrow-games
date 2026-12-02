@@ -140,7 +140,7 @@ function buildTubes(kind, H) {
     // Source dimensions: the inner tan cylinder is 196 mm wide and 142 mm high; the clear outer vessel
     // is 220 mm wide and 260 mm high, standing from the worktop at y=.325.
     cylinder(POT, x, 0.404, 0, 0.098, 0.142, { seg: 18, res: 0.08 });
-    cylinder(GLASS, x, 0.455, 0, 0.11, 0.26, { seg: 20, caps: false, res: 0.1 });
+    cylinder(GLASS, x, 0.455, 0, 0.11, 0.26, { seg: 12, caps: true, res: 1 });
     // Fine graduation strokes on the near side of each vessel.
     for (const y of [0.365, 0.397, 0.429, 0.461]) {
       roundedBox(0, x + 0.071, y, 0.085, 0.023, 0.003, 0.002, 0.001, { seg: 1, res: 1 });
@@ -173,10 +173,10 @@ function buildLiddedTubes(H) {
   const coords = [-0.32, 0, 0.32];
   for (let i = 0; i < coords.length; i++) {
     const x = coords[i];
-    cylinder(GLASS, x, 0.455, 0, 0.11, 0.26, { seg: 20, caps: false, res: 0.1 });
+    cylinder(GLASS, x, 0.455, 0, 0.11, 0.26, { seg: 12, caps: true, res: 1 });
     // Source primitive: the lower 196 mm diameter, 142 mm high inner acrylic vessel is teal-tinted,
     // while the taller outer cover is pale aqua.
-    cylinder(TEAL, x, 0.404, 0, 0.098, 0.142, { seg: 18, caps: false, res: 0.08 });
+    cylinder(TEAL, x, 0.404, 0, 0.098, 0.142, { seg: 12, caps: true, res: 1 });
     // Dark blue source lid is a thin open annulus; the original sprout remains visible through its centre.
     openRing(LID, x, 0.5875, 0, 0.074, 0.11, 0.025);
     for (const y of [0.365, 0.397, 0.429, 0.461]) {
