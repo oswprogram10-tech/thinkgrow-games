@@ -149,6 +149,58 @@ function tubePath(material, controls, radii, sides = 7, steps = 3) {
   return addMesh(material, positions, normals, indices);
 }
 
+function palmatePlate(material, bounds, side) {
+  const outlineControls = [
+    [0.15, 0.00], [0.36, 0.08], [0.50, 0.20], [0.62, 0.14], [0.84, 0.18], [1.00, 0.34],
+    [0.90, 0.52], [0.70, 0.48], [0.76, 0.65], [0.74, 0.88], [0.59, 1.00], [0.44, 0.82],
+    [0.36, 0.65], [0.23, 0.90], [0.08, 0.92], [0.00, 0.73], [0.11, 0.52], [0.00, 0.37], [0.10, 0.19],
+  ];
+  const outline = [];
+  for (let span = 0; span < outlineControls.length; span++) {
+    const p0 = outlineControls[(span + outlineControls.length - 1) % outlineControls.length];
+    const p1 = outlineControls[span], p2 = outlineControls[(span + 1) % outlineControls.length], p3 = outlineControls[(span + 2) % outlineControls.length];
+    for (let step = 0; step < 4; step++) {
+      const t = step / 4, t2 = t * t, t3 = t2 * t;
+      const catmull = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      outline.push([0, 1].map((k) => Math.max(0, Math.min(1, catmull(p0[k], p1[k], p2[k], p3[k]))));
+    }
+  }
+  const min = bounds.min, max = bounds.max, width = max[0] - min[0], height = max[1] - min[1], depth = max[2] - min[2];
+  const thickness = Math.min(0.025, depth * 0.22), bevel = thickness * 0.22, count = outline.length;
+  const center = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2];
+  const frontNormal = normalize([0, -(depth - thickness) / height, 1]), backNormal = frontNormal.map((v) => -v);
+  const coordinate = ([u, v], layer, inner = false) => {
+    const s = inner ? 0.955 : 1, x = center[0] + (side > 0 ? 1 : -1) * (u - 0.5) * width * s;
+    const y = center[1] + (v - 0.5) * height * s;
+    const zCenter = min[2] + thickness / 2 + v * (depth - thickness);
+    return [x, y, zCenter + layer];
+  };
+  const positions = [], normals = [], indices = [];
+  const appendRing = (layer, inset, normal) => {
+    const start = positions.length / 3;
+    for (const point of outline) {
+      positions.push(...coordinate(point, layer, inset));
+      normals.push(...normal);
+    }
+    return start;
+  };
+  const frontOuter = appendRing(thickness / 2, false, frontNormal), frontInner = appendRing(thickness / 2 - bevel, true, frontNormal);
+  const frontCenter = positions.length / 3;
+  positions.push(...coordinate([0.5, 0.5], thickness / 2 - bevel, false)); normals.push(...frontNormal);
+  const backOuter = appendRing(-thickness / 2, false, backNormal), backInner = appendRing(-thickness / 2 + bevel, true, backNormal);
+  const backCenter = positions.length / 3;
+  positions.push(...coordinate([0.5, 0.5], -thickness / 2 + bevel, false)); normals.push(...backNormal);
+  for (let i = 0; i < count; i++) {
+    const next = (i + 1) % count;
+    indices.push(frontOuter + i, frontInner + i, frontInner + next, frontOuter + i, frontInner + next, frontOuter + next);
+    indices.push(frontCenter, frontInner + i, frontInner + next);
+    indices.push(backOuter + i, backOuter + next, backInner + next, backOuter + i, backInner + next, backInner + i);
+    indices.push(backCenter, backInner + next, backInner + i);
+    indices.push(frontOuter + i, frontOuter + next, backOuter + next, frontOuter + i, backOuter + next, backOuter + i);
+  }
+  return addMesh(material, positions, normals, indices);
+}
+
 function fitToSource(part, bounds) {
   const oldMin = [Infinity, Infinity, Infinity], oldMax = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < part.positions.length; i += 3) for (let k = 0; k < 3; k++) {
@@ -397,19 +449,9 @@ function makeReindeer(row, source) {
   }
   for (const bounds of REINDEER.palms) {
     const side = (bounds[0][0] + bounds[1][0]) / 2 < 0 ? -1 : 1;
-    const { original } = regionShape(source, short, bounds, [14, 9]);
-    // Small same-ivory lobes blend into the broad paddle to give its top a natural palmate edge.
-    const cy = (bounds[0][1] + bounds[1][1]) / 2, cx = (bounds[0][0] + bounds[1][0]) / 2, cz = (bounds[0][2] + bounds[1][2]) / 2;
-    ellipsoid(antler, {
-      min: [side * 0.287 - 0.040, cy - 0.088, cz - 0.047],
-      max: [side * 0.287 + 0.040, cy + 0.088, cz + 0.047],
-    }, 9, 6);
-    ellipsoid(antler, {
-      min: [side * 0.420 - 0.045, cy - 0.050, cz - 0.050],
-      max: [side * 0.420 + 0.045, cy + 0.050, cz + 0.050],
-    }, 9, 6);
-    void original;
-    void cx;
+    const original = region(source, short, bounds);
+    // A thin, softly beveled fan with lobed tines restores the source's broad palm rather than a round knob.
+    palmatePlate(antler, original, side);
   }
 
   return { materials: source.materials, textures: [] };

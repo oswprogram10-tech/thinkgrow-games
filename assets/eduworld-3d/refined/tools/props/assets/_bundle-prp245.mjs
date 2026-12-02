@@ -67,7 +67,7 @@ function readOriginal(short) {
         const histogram = new Map();
         for (const c of C) { const key = c.map((v) => v.toFixed(6)).join(','); histogram.set(key, (histogram.get(key) || 0) + 1); }
         const base = [...histogram].sort((a, b) => b[1] - a[1])[0][0].split(',').map(Number);
-        components.push({ index: components.length, material: primitive.material, positions: P, colors: C, indices: tris.flatMap((t) => t.map((id) => local.get(id))), base, box: bounds(P) });
+        components.push({ index: components.length, material: primitive.material, positions: P, colors: C, indices: tris.flatMap((t) => t.map((id) => local.get(id))), base, colorCount: histogram.size, box: bounds(P) });
       }
     }
   }
@@ -224,7 +224,7 @@ function addFurGrooves(body, material, scale, count = 3) {
     for (let i = 0; i < 5; i++) {
       const t = i / 4 - .5, y = b.center[1] + b.size[1] * (.12 + t * .27 + (j % 2 ? .035 : -.025));
       const z = z0 + b.size[2] * t * .15;
-      const p = hit(body, [side * (b.box.max[0] + .15), y, z], [-side, 0, 0], .0002);
+      const p = hit(body, [side * (b.max[0] + .15), y, z], [-side, 0, 0], .0002);
       if (p) path.push(p.point);
     }
     if (path.length > 2) stroke(material, path, scale * .0037, 4);
@@ -294,7 +294,7 @@ function faceFinishing(sourceParts, materials, palette, kind) {
       const b = mane.box, path = [];
       for (let i = 0; i < 4; i++) {
         const t = i / 3 - .5, x = b.center[0] + b.size[0] * t * .44;
-        const y = b.center[1] + b.size[1] * (.18 - i * .12), z = b.box?.max?.[2] ?? b.max[2];
+        const y = b.center[1] + b.size[1] * (.18 - i * .12), z = b.max[2];
         const q = hit(mane, [x, y, z + .12], [0, 0, -1], .0002);
         if (q) path.push(q.point);
       }
@@ -319,8 +319,8 @@ export default async function make(row) {
   const perPart = [], bodyBase = source.components[0].base;
   for (const c of source.components) {
     const sourceMat = materialFor(c.base);
-    const smooth = [0, 25, 26, 27].includes(c.index) || c.positions.length === 216;
-    const shouldSmooth = smooth && !(row.short.includes('cheetah') && c.index === 0);
+    const smooth = [0, 2, 8, 14, 20, 25, 26, 27].includes(c.index) || c.positions.length === 216;
+    const shouldSmooth = smooth && !(row.short.includes('cheetah') && [0, 2, 8, 14, 20].includes(c.index));
     const pieces = c.colorCount > 1 && c.index === 0 ? recordColorFaces(c, (rgb) => materialFor(rgb, 'original coat marking'), sourceMat) : [recordSource(c, sourceMat, shouldSmooth ? 1 : 0)];
     for (const p of pieces) {
       p.sourceMaterial = c.material; p.baseLuma = luminance(c.base); p.base = c.base;
