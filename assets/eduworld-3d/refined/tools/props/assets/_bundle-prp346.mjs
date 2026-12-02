@@ -115,7 +115,6 @@ function addFront(row, cfg, bodyW, cabRoof) {
   }
   soft(M.ivory, 0, 0.475, front - 0.035, 0.30, 0.066, 0.014, 0.009, 0.18);
   decal(M.label, 0, 0.475, front - 0.025, 0.25, 0.048, '+z');
-  soft(M.steel, 0, 0.407, front - 0.008, W * 0.76, 0.078, 0.048, 0.018, 0.3);
   soft(M.ivory, 0, 0.407, front - 0.005, W * 0.57, 0.018, 0.010, 0.005, 0.2);
 }
 
