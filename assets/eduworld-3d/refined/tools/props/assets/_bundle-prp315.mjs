@@ -59,7 +59,9 @@ function copyOriginal(source, materials) {
     const colors = source.accessor(primitive.attributes.COLOR_0);
     const indexAccessor = primitive.indices === undefined ? positions.map((_, i) => [i]) : source.accessor(primitive.indices);
     const indices = indexAccessor.flat();
-    for (const p of positions) sourcePoints.push({ material: primitive.material, p });
+    for (let i = 0; i < positions.length; i++) {
+      sourcePoints.push({ material: primitive.material, p: positions[i], rgb: colors[i].slice(0, 3).map((v) => Math.round(v * 255)) });
+    }
 
     for (let i = 0; i < indices.length; i += 3) {
       const tri = indices.slice(i, i + 3), color = colors[tri[0]].slice(0, 3).map((v) => Math.round(v * 255));
@@ -112,9 +114,6 @@ function materialIndex(materials, name, rgb, texture) {
 function addDetails(row, sourcePoints, materials, original, variant) {
   const grouped = new Map();
   for (const item of sourcePoints) {
-    const color = original.json.meshes.flatMap((mesh) => mesh.primitives)
-      .find((primitive) => primitive.material === item.material)?.attributes.COLOR_0;
-    void color;
     const key = item.material;
     const list = grouped.get(key) || [];
     list.push(item.p);
@@ -149,7 +148,7 @@ function addDetails(row, sourcePoints, materials, original, variant) {
   // A short Korean identification badge sits on the original front plinth face.
   const labelTextureIndex = 0;
   const labelMat = materialIndex(materials, 'Korean classroom skeleton badge', [255, 255, 255], labelTextureIndex);
-  const badge = decal(labelMat, baseCenter, (baseBox.min[1] + baseY) / 2, baseBox.max[2] + 0.0005,
+  const badge = decal(labelMat, baseCenter, (baseBox.min[1] + baseY) / 2, baseBox.max[2],
     Math.min(0.225, (baseBox.max[0] - baseBox.min[0]) * 0.58), 0.041, '+z');
   void badge;
 
@@ -161,14 +160,13 @@ function addDetails(row, sourcePoints, materials, original, variant) {
   }
 
   // The source pole's center and thickness are taken from its own dark steel vertices.
-  const steelColor = steel[0].slice(2);
-  const steelPoints = allOf(1).filter((p) => p[1] > row.h * 0.25 && p[0] > -1 && p[2] < 1);
-  const pole = steelPoints.filter((p) => p[1] > row.h * 0.48);
+  const steelRgb = steel[0].split(':')[1].split(',').map(Number);
+  const steelSourcePoints = sourcePoints.filter((item) => item.material === 1 && item.rgb.every((v, i) => v === steelRgb[i]));
+  const pole = steelSourcePoints.filter((item) => item.p[1] > row.h * 0.42).map((item) => item.p);
   const poleBox = bounds(pole.flat());
   const poleX = (poleBox.min[0] + poleBox.max[0]) / 2;
   const poleZ = (poleBox.min[2] + poleBox.max[2]) / 2;
   const poleDepth = poleBox.max[2] - poleBox.min[2];
-  void steelColor;
 
   // A height-lock collar and small graduation marks make the display stand read as adjustable.
   cylinder(warmMetalMat, poleX, poleBox.min[1] + 0.12, poleZ, Math.max(0.014, poleDepth * 0.65), 0.008,
@@ -181,24 +179,21 @@ function addDetails(row, sourcePoints, materials, original, variant) {
   }
 
   // Find the original support ring and add its small side locking knob without moving it.
-  const goldKey = warmMetal[0].split(':')[1];
-  const goldColor = goldKey.split(',').map(Number);
-  const warmPoints = sourcePoints.filter((item) => item.material === 1 && (() => {
-    const prim = original.json.meshes.flatMap((mesh) => mesh.primitives).find((p) => p.material === 1);
-    return Boolean(prim);
-  })()).map((item) => item.p);
+  const goldRgb = warmMetal[0].split(':')[1].split(',').map(Number);
+  const warmPoints = sourcePoints.filter((item) => item.material === 1 && item.rgb.every((v, i) => v === goldRgb[i])).map((item) => item.p);
   const ringPoints = warmPoints.filter((p) => p[1] > row.h * 0.42 && p[1] < row.h * 0.52 && Math.abs(p[0] - poleX) < 0.18);
   if (ringPoints.length) {
     const ringBox = bounds(ringPoints.flat());
     cylinder(warmMetalMat, ringBox.max[0] + 0.005, (ringBox.min[1] + ringBox.max[1]) / 2,
       (ringBox.min[2] + ringBox.max[2]) / 2, 0.008, 0.012, { axis: 'x', seg: 8, res: 0.1 });
   }
-  void goldColor;
 
   // A tiny nasal opening complements the original paired dark eye sockets.
-  const bonePoints = allOf(2).filter((p) => p[1] > row.h - 0.25);
+  const boneRgb = bone[0].split(':')[1].split(',').map(Number);
+  const darkRgb = dark[0].split(':')[1].split(',').map(Number);
+  const bonePoints = sourcePoints.filter((item) => item.material === 2 && item.rgb.every((v, i) => v === boneRgb[i]) && item.p[1] > row.h - 0.25).map((item) => item.p);
   const skull = bounds(bonePoints.flat());
-  const darkPoints = allOf(2).filter((p) => p[1] > row.h - 0.25);
+  const darkPoints = sourcePoints.filter((item) => item.material === 2 && item.rgb.every((v, i) => v === darkRgb[i]) && item.p[1] > row.h - 0.25).map((item) => item.p);
   const eyes = bounds(darkPoints.flat());
   cylinder(darkMat, (skull.min[0] + skull.max[0]) / 2,
     (eyes.min[1] + eyes.max[1]) / 2 - 0.036, skull.max[2] + 0.0007,
