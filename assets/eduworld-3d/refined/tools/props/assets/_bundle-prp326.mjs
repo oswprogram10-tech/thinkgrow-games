@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { allParts, box, cylinder, decal, roundedBox, transform } from '../../kit.mjs';
+import { allParts, cylinder, decal, roundedBox } from '../../kit.mjs';
 import { labelTexture, PALETTE } from '../../style.mjs';
 
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
@@ -209,11 +209,6 @@ async function make(row) {
   if (variant === 3) {
     if (!addSourceColor(original, 0, [42, 154, 159], frameMaterial, yScale)) throw new Error('Missing original turquoise side frame');
     if (!addSourceColor(original, 2, [23, 88, 161], specialMaterial, yScale)) throw new Error('Missing original blue probe');
-    // Keep the right side frame's original identity; the rails added here complete only the visible left and edges.
-    addPart(glassMaterial, -0.3755, 0.444, 0.1335, 0.0058, 0.624, 0.004, 0.0014, 0.10);
-    addPart(glassMaterial, 0, 0.1334, 0.1335, 0.758334, 0.006, 0.004, 0.0014, 0.10);
-    addPart(glassMaterial, 0, 0.7546, 0.1335, 0.758334, 0.006, 0.004, 0.0014, 0.10);
-    for (const x of [-0.365, 0.365]) for (const y of [0.145, 0.747]) addScrew(metalMaterial, x, y, 0.1375, 0.006, 'z');
   }
 
   // Four visible fasteners sit on the plinth top, outside the soil display footprint.
