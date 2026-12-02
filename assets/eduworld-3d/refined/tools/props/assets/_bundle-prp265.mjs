@@ -146,8 +146,8 @@ function teacherLDesk({ w: W, d: D, h: H }) {
   const aLegZ = [aZ - aD / 2 + 0.045, aZ + aD / 2 - 0.07];
   const bLegX = [bX - bW / 2 + 0.07, bX + bW / 2 - 0.07];
   const bLegZ = [-D / 2 + 0.07, D / 2 - 0.07];
-  for (const x of aLegX) for (const z of aLegZ) leg(x, z, legTop);
-  for (const x of bLegX) for (const z of bLegZ) leg(x, z, legTop);
+  for (const x of aLegX) for (const z of aLegZ) leg(x, z, legTop, 0.05, { collar: false });
+  for (const x of bLegX) for (const z of bLegZ) leg(x, z, legTop, 0.05, { collar: false });
 
   // Preserve the original rose pedestal under the left return, with three usable drawer fronts.
   const cabX = -W * 0.3123, cabZ = D * 0.24, cabW = W * 0.1624, cabD = D * 0.384, cabBottom = 0.04, cabTop = H - 0.08;
