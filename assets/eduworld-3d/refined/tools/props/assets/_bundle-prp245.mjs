@@ -235,7 +235,7 @@ function addFurGrooves(body, material, scale, count = 3) {
       const p = hit(body, [side * (b.max[0] + .15), y, z], [-side, 0, 0], .0002);
       if (p) path.push(p.point);
     }
-    if (path.length > 2) stroke(material, path, scale * .0037, 4);
+    if (path.length > 2) stroke(material, path, scale * .0075, 4);
   }
 }
 
@@ -271,7 +271,7 @@ function faceFinishing(sourceParts, materials, palette, kind) {
     const q = hit(muzzle, [x, y, muzzle.box.max[2] + .15], [0, 0, -1], .00025);
     if (q) mouth.push(q.point);
   }
-  if (mouth.length > 3) stroke(palette.muzzleLine, mouth, Math.max(faceUnit * .012, .0008), 5);
+  if (mouth.length > 3) stroke(palette.muzzleLine, mouth, Math.max(faceUnit * .018, .0008), 5);
 
   // Whisker follicles are tiny flush dots on each muzzle pad.
   for (const side of [-1, 1]) for (let j = 0; j < 3; j++) {
@@ -292,7 +292,7 @@ function faceFinishing(sourceParts, materials, palette, kind) {
       const q = hit(toe, [x, y, toe.box.max[2] + .10], [0, 0, -1], .00025);
       if (q) path.push(q.point);
     }
-    if (path.length > 2) stroke(palette.claw, path, Math.max(toe.box.size[0] * .014, .00035), 4);
+    if (path.length > 2) stroke(palette.claw, path, Math.max(toe.box.size[0] * .024, .00035), 4);
   }
 
   if (kind === 'lion') {
@@ -306,7 +306,7 @@ function faceFinishing(sourceParts, materials, palette, kind) {
         const q = hit(mane, [x, y, z + .12], [0, 0, -1], .0002);
         if (q) path.push(q.point);
       }
-      if (path.length > 2) stroke(palette.maneLine, path, Math.max(Math.min(b.size[0], b.size[1]) * .012, .0015), 4);
+      if (path.length > 2) stroke(palette.maneLine, path, Math.max(Math.min(b.size[0], b.size[1]) * .018, .0015), 4);
     }
   }
 }
@@ -338,7 +338,7 @@ export default async function make(row) {
   }
 
   const shade = (rgb, ratio, label) => materialFor(rgb.map((v) => v * ratio), label);
-  const coatLine = shade(bodyBase, .90, 'subtle coat strand');
+  const coatLine = shade(bodyBase, .84, 'subtle coat strand');
   const muzzleBase = source.components[27]?.base || bodyBase;
   const muzzleLine = shade(muzzleBase, .72, 'muzzle crease');
   const maneBase = row.short.includes('lion') ? source.components[34].base : bodyBase;
@@ -362,7 +362,7 @@ export default async function make(row) {
       const q = hit(part, [x, y, z], [0, 0, -1], .0002);
       if (q) path.push(q.point);
     }
-    if (path.length > 2) stroke(coatLine, path, scale * .0025, 4);
+    if (path.length > 2) stroke(coatLine, path, scale * .005, 4);
   }
 
   // Each source component was smoothed only in place and re-fitted to its own

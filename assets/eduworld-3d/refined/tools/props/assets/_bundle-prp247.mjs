@@ -1,27 +1,29 @@
 // Rounded, source-faithful refinement for the donkey, pig, llama, horse, cattle
 // and alpaca. Every base material and component bound is measured per original.
 import { allParts } from '../../kit.mjs';
+import { PALETTE, paintTexture } from '../../style.mjs';
 import { readOriginal, bounds } from './_bundle-prp247-source.mjs';
-import { add, sub, mul, unit, refineComponent, stroke, surface, fitCatalog } from './_bundle-prp247-geometry.mjs';
-import { coatAtlas, setCoatAtlasUvs } from './_bundle-prp247-texture.mjs';
+import { add, sub, mul, unit, ellipsoid, refineComponent, stroke, surface, fitCatalog } from './_bundle-prp247-geometry.mjs';
 
 const MEMBERS = new Set(['donkey', 'pig', 'llama', 'horse', 'cattle', 'alpaca'].map((animal) => `a160-${animal}-001-v1`));
+const srgbToLinear = (v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+const grainBase = PALETTE.white.map((v) => srgbToLinear(v / 255));
 
 function setup(short) {
   if (short.includes('donkey') || short.includes('horse')) return {
-    face: [13, 14, 15, 16], muzzle: 16, neck: 14, eyes: [28, 30], ears: [[21, 22], [23, 24]],
+    face: [13, 14, 15, 16], muzzle: 16, neck: 14, eyes: [28, 30], glints: [29, 31], ears: [[21, 22], [23, 24]],
     hooves: [3, 6, 9, 12], tail: 25, mane: 27,
   };
   if (short.includes('pig')) return {
-    face: [17, 18, 19], muzzle: 19, neck: 18, eyes: [29, 31], ears: [[24, 25], [26, 27]],
+    face: [17, 18, 19], muzzle: 19, neck: 18, eyes: [29, 31], glints: [30, 32], ears: [[24, 25], [26, 27]],
     hooves: [3, 7, 11, 15], tail: 28,
   };
   if (short.includes('cattle')) return {
-    face: [17, 18, 19], muzzle: 19, neck: 18, eyes: [30, 32], ears: [],
+    face: [17, 18, 19], muzzle: 19, neck: 18, eyes: [30, 32], glints: [31, 33], ears: [],
     hooves: [3, 7, 11, 15], tail: 26, horns: [28, 29],
   };
   return {
-    face: [17, 18, 19], muzzle: 19, neck: 18, eyes: [29, 31], ears: [[24, 25], [26, 27]],
+    face: [17, 18, 19], muzzle: 19, neck: 18, eyes: [29, 31], glints: [30, 32], ears: [[24, 25], [26, 27]],
     hooves: [3, 7, 11, 15], tail: 28,
   };
 }
@@ -40,7 +42,7 @@ function addFaceDetails(parts, source, m, ids, unitScale) {
         eye.box.center[1] + eye.box.size[1] * (0.25 + 0.20 * (1 - 4 * t * t)),
         eye.box.max[2] + 0.0004]);
     }
-    stroke(m.faceShade, path, r, 4);
+    stroke(m.faceShade, path, Math.max(r, unitScale * 0.008), 4);
   }
 
   // A small smile seam sits on the actual muzzle surface, just below its centre.
@@ -51,7 +53,26 @@ function addFaceDetails(parts, source, m, ids, unitScale) {
     const hit = surface(muzzle, [x, y, b.max[2] + b.size[2] * 0.36], [0, 0, -1], 0.0002);
     if (hit) lip.push(hit.point);
   }
-  if (lip.length > 2) stroke(m.faceShade, lip, unitScale * 0.0034, 4);
+  if (lip.length > 2) stroke(m.featureInk, lip, unitScale * 0.0065, 4);
+
+  // Two embedded nostrils and four whisker follicles give the broad original
+  // muzzle a readable soft nose without changing its source-sized outline.
+  const nostrilR = [Math.min(b.size[0] * 0.055, unitScale * 0.018),
+    Math.min(b.size[1] * 0.065, unitScale * 0.014), Math.min(b.size[2] * 0.022, unitScale * 0.007)];
+  const noseY = b.center[1] + b.size[1] * 0.05;
+  for (const side of [-1, 1]) {
+    const x = b.center[0] + side * b.size[0] * 0.23;
+    const hit = surface(muzzle, [x, noseY, b.max[2] + b.size[2] * 0.42], [0, 0, -1], 0);
+    if (hit) ellipsoid(m.featureInk, [hit.point[0], hit.point[1], hit.point[2] - nostrilR[2] * 0.2], nostrilR);
+  }
+  const follicleR = unitScale * 0.006;
+  for (const side of [-1, 1]) for (const level of [0, 1]) {
+    const x = b.center[0] + side * b.size[0] * (0.31 + level * 0.11);
+    const y = b.center[1] - b.size[1] * (0.18 + level * 0.14);
+    const hit = surface(muzzle, [x, y, b.max[2] + b.size[2] * 0.42], [0, 0, -1], 0);
+    if (hit) ellipsoid(m.featureInk, [hit.point[0], hit.point[1], hit.point[2] - follicleR * 0.15],
+      [follicleR, follicleR * 0.8, follicleR * 0.45]);
+  }
 
   // Soft cheek creases on both sides are inset into the source head and use its
   // own coat hue, darkened only enough to catch the room light.
@@ -64,7 +85,7 @@ function addFaceDetails(parts, source, m, ids, unitScale) {
       const hit = surface(head, [side * (hb.max[0] + 0.015), y, z], [-side, 0, 0], -unitScale * 0.001);
       if (hit) path.push(hit.point);
     }
-    if (path.length > 2) stroke(m.faceShade, path, unitScale * 0.004, 4);
+    if (path.length > 2) stroke(m.faceShade, path, unitScale * 0.006, 4);
   }
 }
 
@@ -79,7 +100,7 @@ function addCoatDetails(parts, m, ids, unitScale) {
       const hit = surface(body, [side * (b.max[0] + 0.02), y, z], [-side, 0, 0], -unitScale * 0.001);
       if (hit) path.push(hit.point);
     }
-    if (path.length > 2) stroke(m.coatShade, path, unitScale * 0.0045, 4);
+    if (path.length > 2) stroke(m.coatShade, path, unitScale * 0.009, 4);
   }
 
   // Fine tendons on the outer lower legs follow their original rounded forms.
@@ -91,7 +112,7 @@ function addCoatDetails(parts, m, ids, unitScale) {
       const hit = surface(leg, [lb.center[0] + side * (lb.size[0] * 0.52 + 0.01), y, z], [-side, 0, 0], -unitScale * 0.0007);
       if (hit) path.push(hit.point);
     }
-    if (path.length > 2) stroke(m.coatShade, path, unitScale * 0.003, 4);
+    if (path.length > 2) stroke(m.coatShade, path, unitScale * 0.006, 4);
   }
 }
 
@@ -104,7 +125,33 @@ function addHoofDetails(parts, m, ids, unitScale) {
       const hit = surface(hoof, [b.center[0], y, b.max[2] + 0.012], [0, 0, -1], 0.0002);
       if (hit) path.push(hit.point);
     }
-    if (path.length > 2) stroke(m.hoofShade, path, Math.min(b.size[0] * 0.018, unitScale * 0.0038), 4);
+    if (path.length > 2 && !m.singleHoof) stroke(m.hoofShade, path, Math.min(b.size[0] * 0.035, unitScale * 0.0065), 4);
+    const growthBand = [];
+    for (let i = 0; i < 5; i++) {
+      const x = b.center[0] + b.size[0] * (i / 4 - 0.5) * 0.76;
+      const y = b.min[1] + b.size[1] * 0.73;
+      const hit = surface(hoof, [x, y, b.max[2] + 0.012], [0, 0, -1], -unitScale * 0.0007);
+      if (hit) growthBand.push(hit.point);
+    }
+    if (growthBand.length > 2) stroke(m.hoofRim, growthBand, unitScale * 0.0045, 4);
+  }
+}
+
+function addFleeceDetails(parts, m, short, unitScale) {
+  if (!short.includes('llama') && !short.includes('alpaca')) return;
+  const body = parts[0], b = body.box;
+  // Shallow U-shaped wool locks sit on the existing barrel surface, preserving
+  // the silhouette instead of replacing the body with separate fluffy balls.
+  for (const side of [-1, 1]) for (let row = 0; row < 2; row++) for (let lock = 0; lock < 3; lock++) {
+    const path = [];
+    for (let i = 0; i < 4; i++) {
+      const t = i / 3;
+      const z = b.center[2] + b.size[2] * ((lock - 1) * 0.20 + (t - 0.5) * 0.09);
+      const y = b.center[1] + b.size[1] * (0.16 - row * 0.25 - Math.sin(t * Math.PI) * 0.07);
+      const hit = surface(body, [side * (b.max[0] + 0.02), y, z], [-side, 0, 0], -unitScale * 0.001);
+      if (hit) path.push(hit.point);
+    }
+    if (path.length > 2) stroke(m.fleeceShade, path, unitScale * 0.006, 4);
   }
 }
 
@@ -117,7 +164,7 @@ function addEarDetails(parts, source, m, ids, unitScale) {
       const hit = surface(inner, [x, y, b.max[2] + 0.008], [0, 0, -1], 0.00015);
       if (hit) path.push(hit.point);
     }
-    if (path.length > 2) stroke(m.earShade, path, Math.min(b.size[0] * 0.025, unitScale * 0.0028), 4);
+    if (path.length > 2) stroke(m.earShade, path, Math.min(b.size[0] * 0.055, unitScale * 0.007), 4);
   }
 }
 
@@ -131,7 +178,7 @@ function addHornRings(parts, m, ids, unitScale) {
       const hit = surface(horn, origin, mul(direction, -1), -unitScale * 0.0004);
       if (hit) path.push(hit.point);
     }
-    if (path.length > 5) stroke(m.hornShade, path, unitScale * 0.003, 4);
+    if (path.length > 5) stroke(m.hornShade, path, unitScale * 0.007, 4);
   }
 }
 
@@ -146,7 +193,7 @@ function addManeDetails(parts, m, ids, unitScale) {
       const hit = surface(mane, [side * (b.max[0] + 0.02), y, z], [-side, 0, 0], -unitScale * 0.001);
       if (hit) path.push(hit.point);
     }
-    if (path.length > 2) stroke(m.maneShade, path, Math.max(0.0025, unitScale * 0.004), 4);
+    if (path.length > 2) stroke(m.maneShade, path, Math.max(0.003, unitScale * 0.009), 4);
   }
 }
 
@@ -155,16 +202,16 @@ export default async function make(row) {
   const source = readOriginal(row.short), ids = setup(row.short), materials = [], byColor = new Map(), parts = [];
   const cattleCoat = row.short.includes('cattle');
   const materialFor = (component, gain = 1, name = 'source') => {
-    const color = component.base.map((v) => Math.max(0, Math.min(1, v * gain)));
+    // The same micrograin is reused throughout the bundle. Compensate for the
+    // shared palette texture's warm white so every source pigment stays put.
+    const color = component.base.map((v, k) => Math.max(0, Math.min(1, v * gain / grainBase[k])));
     const key = color.map((v) => v.toFixed(6)).join(',');
     if (!byColor.has(key)) {
       byColor.set(key, materials.length);
-      materials.push({ name: `${row.short} ${name} ${key}`, color: [...color, 1] });
+      materials.push({ name: `${row.short} ${name} ${key}`, color: [...color, 1], texture: 0 });
     }
     return byColor.get(key);
   };
-
-  const atlasMaterial = cattleCoat ? materials.push({ name: `${row.short} original patch atlas`, color: [1, 1, 1, 1], texture: 0 }) - 1 : null;
 
   const coat = materialFor(source.components[0], 1, 'original coat');
   const hoof = materialFor(source.components[ids.hooves[0]], 1, 'original hoof');
@@ -172,15 +219,20 @@ export default async function make(row) {
   const earSource = ids.ears.length ? source.components[ids.ears[0][1]] : source.components[ids.face[0]];
   const ear = materialFor(earSource, 1, 'original ear');
   const hornSource = source.components[ids.horns?.[0] ?? ids.muzzle];
+  const eyeSource = source.components[ids.eyes[0]];
   const horn = materialFor(hornSource, 1, 'original horn');
   const m = {
     coat, hoof, face, ear, horn,
-    coatShade: materialFor(source.components[0], 0.88, 'coat grooves'),
-    faceShade: materialFor(source.components[ids.muzzle], 0.72, 'muzzle and lid seams'),
+    singleHoof: row.short.includes('horse') || row.short.includes('donkey'),
+    coatShade: materialFor(source.components[0], 0.80, 'coat grooves'),
+    faceShade: materialFor(source.components[ids.muzzle], 0.68, 'muzzle and lid seams'),
+    featureInk: materialFor(eyeSource, 1, 'original eye pigment'),
     hoofShade: materialFor(source.components[ids.hooves[0]], 0.60, 'hoof clefts'),
-    earShade: materialFor(earSource, 0.78, 'ear folds'),
-    hornShade: materialFor(hornSource, 0.84, 'horn growth rings'),
-    maneShade: ids.mane === undefined ? coat : materialFor(source.components[ids.mane], 0.78, 'mane channels'),
+    hoofRim: materialFor(source.components[ids.hooves[0]], 1.28, 'hoof growth band'),
+    fleeceShade: materialFor(source.components[0], 0.89, 'soft wool locks'),
+    earShade: materialFor(earSource, 0.66, 'ear folds'),
+    hornShade: materialFor(hornSource, 0.74, 'horn growth rings'),
+    maneShade: ids.mane === undefined ? coat : materialFor(source.components[ids.mane], 0.70, 'mane channels'),
   };
 
   const smooth = new Set([0, ...ids.face]);
@@ -188,14 +240,10 @@ export default async function make(row) {
   if (ids.mane !== undefined) smooth.add(ids.mane);
   const componentParts = [];
   for (const component of source.components) {
-    const isPatchAtlas = cattleCoat && component.index === 0;
+    const isPatchedBody = cattleCoat && component.index === 0;
     const refined = refineComponent(component, materialFor(component), smooth.has(component.index) ? 1 : 0,
-      1, isPatchAtlas ? null : (color) => materialFor({ base: color }, 1, 'original coat marking'));
+      1, isPatchedBody ? null : (color) => materialFor({ base: color }, 1, 'original coat marking'), isPatchedBody);
     const group = Array.isArray(refined) ? refined : [refined];
-    if (isPatchAtlas) {
-      group[0].material = atlasMaterial;
-      setCoatAtlasUvs(group[0], component);
-    }
     componentParts[component.index] = group;
     parts[component.index] = group[0];
   }
@@ -207,6 +255,7 @@ export default async function make(row) {
   addEarDetails(parts, source, m, ids, unitScale);
   addHornRings(parts, m, ids, unitScale);
   addManeDetails(parts, m, ids, unitScale);
+  addFleeceDetails(parts, m, row.short, unitScale);
 
   const scale = fitCatalog(row);
   if (scale.some((v) => Math.abs(v - 1) > 0.03)) throw Error(`Added detail changed ${row.short} silhouette: ${scale.join(',')}`);
@@ -218,6 +267,6 @@ export default async function make(row) {
   }
   const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
   if (points > 6000) throw Error(`${row.short} exceeds 6000 points: ${points}`);
-  const textures = cattleCoat ? [await coatAtlas(source.components[0])] : [];
-  return { materials, textures, bake: { strength: 0.30, far: 0.13, rays: 24 } };
+  const textures = [await paintTexture(PALETTE.white, { seed: 247, size: 128, chips: 1 })];
+  return { materials, textures, bake: { strength: 0.20, far: 0.10, rays: 24 } };
 }

@@ -33,10 +33,29 @@ export function mesh(material, positions, indices, suppliedNormals) {
   return part;
 }
 
+/** A compact rounded organic detail, used for embedded nostrils and freckles. */
+export function ellipsoid(material, center, radii, longitude = 6, latitude = 4) {
+  const P = [], N = [], I = [];
+  for (let j = 0; j <= latitude; j++) {
+    const phi = -Math.PI / 2 + Math.PI * j / latitude, cp = Math.cos(phi), sp = Math.sin(phi);
+    for (let i = 0; i <= longitude; i++) {
+      const theta = 2 * Math.PI * i / longitude, ct = Math.cos(theta), st = Math.sin(theta);
+      P.push(center[0] + radii[0] * cp * ct, center[1] + radii[1] * sp, center[2] + radii[2] * cp * st);
+      N.push(...unit([cp * ct / radii[0], sp / radii[1], cp * st / radii[2]]));
+    }
+  }
+  const stride = longitude + 1;
+  for (let j = 0; j < latitude; j++) for (let i = 0; i < longitude; i++) {
+    const a = j * stride + i, b = a + stride;
+    I.push(a, b, b + 1, a, b + 1, a + 1);
+  }
+  return mesh(material, P, I, N);
+}
+
 // One Loop pass softens the source's broad polygon facets, then the result is
 // fitted to that source component's own exact box so ears, limbs and features
 // retain their original centres and dimensions.
-export function refineComponent(component, material, passes = 0, smoothing = 1, materialForColor = null) {
+export function refineComponent(component, material, passes = 0, smoothing = 1, materialForColor = null, preserveVertexColors = false) {
   let P = component.positions.slice(), I = component.indices.slice(), C = component.colors.map((color) => color.slice());
   for (let pass = 0; pass < passes; pass++) {
     const vertices = Array.from({ length: P.length / 3 }, (_, i) => P.slice(i * 3, i * 3 + 3));
@@ -63,7 +82,7 @@ export function refineComponent(component, material, passes = 0, smoothing = 1, 
       return add(mul(point, 1 - n * beta * smoothing),
         mul([...adjacent[i]].reduce((sum, id) => add(sum, vertices[id]), [0, 0, 0]), beta * smoothing));
     });
-    const nextColors = vertices.map((color, i) => {
+    const nextColors = C.map((color, i) => {
       if (boundary[i].length === 2) return color.map((v, k) => v * (1 - 0.25 * smoothing) +
         (C[boundary[i][0]][k] + C[boundary[i][1]][k]) * 0.125 * smoothing);
       const n = adjacent[i].size, beta = n === 3 ? 3 / 16 : 3 / (8 * n);
@@ -91,12 +110,27 @@ export function refineComponent(component, material, passes = 0, smoothing = 1, 
   }
   const fitted = bounds(P), original = component.box;
   P = P.map((v, i) => { const k = i % 3; return original.min[k] + (v - fitted.min[k]) * original.size[k] / fitted.size[k]; });
+  if (preserveVertexColors) {
+    const part = mesh(material, P, I);
+    // The kit supplies AO through this standard color property after make().
+    // Preserve the measured source vertex pigments while multiplying that AO,
+    // so smooth patches retain their original position and interpolated edge.
+    const pigment = C.flatMap((color) => color.map((value, k) => value / component.base[k]));
+    let baked = pigment.slice();
+    Object.defineProperty(part, 'colors', {
+      enumerable: true,
+      get: () => baked,
+      set: (occlusion) => { baked = occlusion.map((value, i) => value * pigment[i]); },
+    });
+    part.sourceIndex = component.index;
+    return part;
+  }
   if (component.palette.length < 2 || !materialForColor) {
     const part = mesh(material, P, I);
     part.sourceIndex = component.index;
     return part;
   }
-  const groups = component.palette.map(() => []);
+  const smoothNormals = normals(P, I), groups = component.palette.map(() => []);
   for (let i = 0; i < I.length; i += 3) {
     const tri = I.slice(i, i + 3), avg = [0, 1, 2].map((k) => tri.reduce((sum, id) => sum + C[id][k], 0) / 3);
     let best = Infinity, selected = 0;
@@ -111,7 +145,8 @@ export function refineComponent(component, material, passes = 0, smoothing = 1, 
     const used = [...new Set(indices)], remap = new Map(used.map((id, i) => [id, i]));
     const localPositions = used.flatMap((id) => P.slice(id * 3, id * 3 + 3));
     const localIndices = indices.map((id) => remap.get(id));
-    const part = mesh(materialForColor(component.palette[group]), localPositions, localIndices);
+    const localNormals = used.flatMap((id) => smoothNormals.slice(id * 3, id * 3 + 3));
+    const part = mesh(materialForColor(component.palette[group]), localPositions, localIndices, localNormals);
     part.sourceIndex = component.index;
     return [part];
   });

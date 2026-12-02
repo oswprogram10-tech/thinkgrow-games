@@ -1,6 +1,7 @@
 import { texture } from '../../kit.mjs';
 
 const SIZE = 512, TILE = 170, MARGIN = 2;
+const linearToSrgb = (value) => value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055;
 
 function projection(point, axis) {
   return axis === 0 ? [point[2], point[1]] : axis === 1 ? [point[0], point[2]] : [point[0], point[1]];
@@ -20,15 +21,15 @@ function tileFor(axis, direction) {
 /** Bake source vertex colours into six local projections while keeping the
  * refined body as one smooth mesh. This preserves the cattle's coat patches. */
 export async function coatAtlas(component) {
-  const data = Buffer.alloc(SIZE * SIZE * 3), base = component.palette[0].map((v) => Math.round(v * 255));
+  const data = Buffer.alloc(SIZE * SIZE * 3), base = component.palette[0].map((v) => Math.round(linearToSrgb(v) * 255));
   for (let i = 0; i < SIZE * SIZE; i++) data.set(base, i * 3);
   const positions = Array.from({ length: component.positions.length / 3 }, (_, i) => component.positions.slice(i * 3, i * 3 + 3));
   const write = (x, y, color) => {
     if (x < 0 || y < 0 || x >= TILE || y >= TILE) return;
     const at = (y * SIZE + x) * 3;
-    data[at] = Math.max(0, Math.min(255, Math.round(color[0] * 255)));
-    data[at + 1] = Math.max(0, Math.min(255, Math.round(color[1] * 255)));
-    data[at + 2] = Math.max(0, Math.min(255, Math.round(color[2] * 255)));
+    data[at] = Math.max(0, Math.min(255, Math.round(linearToSrgb(color[0]) * 255)));
+    data[at + 1] = Math.max(0, Math.min(255, Math.round(linearToSrgb(color[1]) * 255)));
+    data[at + 2] = Math.max(0, Math.min(255, Math.round(linearToSrgb(color[2]) * 255)));
   };
 
   for (let i = 0; i < component.indices.length; i += 3) {

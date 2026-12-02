@@ -141,6 +141,28 @@ function addFurTracks(part, side, material, count = 4) {
   }
 }
 
+function addMammalFolds(part, material, count = 4, radiusScale = .016) {
+  const b = part.box;
+  for (let j = 0; j < count; j++) {
+    const z = b.center[2] + b.size[2] * ((j / Math.max(1, count - 1) - .5) * .44);
+    const coords = Array.from({ length: 9 }, (_, i) => [b.center[0] + b.size[0] * (i / 8 - .5) * .74, z]);
+    const path = linePoints(part, 'y', -1, coords, -.0004);
+    if (path.length > 5) stroke(material, path, Math.max(.002, Math.min(b.size[0], b.size[1]) * radiusScale), 5, true);
+  }
+}
+
+function addRostrumSeam(head, beak, material) {
+  const h = head.box, r = beak.box, path = [];
+  const z = (h.max[2] + r.min[2]) * .5;
+  for (let i = 0; i <= 10; i++) {
+    const x = h.center[0] + h.size[0] * (i / 10 - .5) * .76;
+    const y = Math.max(h.min[1], Math.min(h.max[1], (h.center[1] + r.center[1]) * .5));
+    const hit = surface(head, [x, y, z + .06], [0, 0, -1], -.00025);
+    if (hit) path.push(hit.point);
+  }
+  if (path.length > 4) stroke(material, path, Math.max(.0015, h.size[0] * .006), 5, true);
+}
+
 export default async function make(row) {
   if (!MEMBERS.has(row.short)) throw Error('Not a prp249 asset: ' + row.short);
   const species = row.short.slice(5, -7), source = readOriginal(row.short), materials = [], byColor = new Map(), parts = [];
@@ -179,10 +201,10 @@ export default async function make(row) {
   if (species === 'blue-whale') {
     // Five original ivory throat pleats stay where they are. The added fine
     // underside folds use the whale's own blue and do not recolour its belly.
-    for (let j = 0; j < 3; j++) {
-      const z = 2.2 + j * 1.35, coords = Array.from({ length: 7 }, (_, i) => [-.55 + i * .183, z]);
+    for (let j = 0; j < 5; j++) {
+      const z = 1.9 + j * 1.08, coords = Array.from({ length: 9 }, (_, i) => [-.72 + i * .18, z]);
       const path = linePoints(body, 'y', -1, coords, -.0005);
-      if (path.length > 4) stroke(softLineId, path, .012, 5, true);
+      if (path.length > 5) stroke(softLineId, path, .014, 5, true);
     }
     addFinSeams(parts, [3, 4], softLineId, 3);
     const blowholes = source.components.filter((c) => c.index >= 17 && c.index <= 18);
@@ -198,10 +220,12 @@ export default async function make(row) {
       const path = linePoints(ear, 'y', 1, Array.from({ length: 5 }, (_, i) => [b.center[0], b.min[2] + b.size[2] * (.18 + i * .15)]), -.0003);
       if (path.length > 2) stroke(lineId, path, Math.max(.001, b.size[0] * .045), 4, true);
     }
-    for (const side of [-1, 1]) addFurTracks(parts[1], side, softLineId, 3);
+    addMammalFolds(parts[1], softLineId, 3, .02);
+    for (const side of [-1, 1]) addFurTracks(parts[0], side, softLineId, 4);
   } else if (species === 'seal') {
     addFinSeams(parts, [3, 4, 5, 6], softLineId, 2);
-    for (const side of [-1, 1]) addFurTracks(parts[1], side, softLineId, 3);
+    addMammalFolds(parts[1], softLineId, 3, .018);
+    for (const side of [-1, 1]) addFurTracks(body, side, softLineId, 5);
   } else if (species === 'orca') {
     addFinSeams(parts, [3, 4, 6], softLineId, 2);
     const blowhole = source.components.find((c) => c.index === 17);
@@ -215,10 +239,11 @@ export default async function make(row) {
     }
   } else if (species === 'bottlenose-dolphin') {
     addFinSeams(parts, [3, 4, 6], softLineId, 2);
+    addRostrumSeam(parts[1], parts[2], lineId);
     const blowhole = source.components.find((c) => c.index === 12);
     if (blowhole) addTopRing(parts[1], blowhole.box.center, .018, .023, softLineId, .0014);
-    addFurTracks(body, -1, softLineId, 5);
-    addFurTracks(body, 1, softLineId, 5);
+    addFurTracks(body, -1, softLineId, 4);
+    addFurTracks(body, 1, softLineId, 4);
   } else if (species === 'sea-otter') {
     for (const side of [-1, 1]) {
       addFurTracks(body, side, softLineId, 6);
