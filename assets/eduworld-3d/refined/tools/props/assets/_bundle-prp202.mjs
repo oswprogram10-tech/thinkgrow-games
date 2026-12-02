@@ -2,16 +2,12 @@
 // poses and per-model colours stay authoritative; this adds compact workwear,
 // equipment markings and small fittings sized to each catalog row.
 import { allParts, roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE, fabricTexture, drawing } from '../../style.mjs';
+import { PALETTE, drawing } from '../../style.mjs';
 import { readOriginal, sourcePart } from './_bundle-prp191-source.mjs';
 
 const colorKey = c => c.map(v => Math.round(v * 255)).join('/');
 const rgba = c => [...c, 1];
-const WHITE_LINEAR = PALETTE.white.map(v => {
-  const s = v / 255;
-  return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-});
-const opt = { seg: 1, res: 1.5, uv: 0.08 };
+const opt = { seg: 1, res: 8, uv: 0.08 };
 
 const roleOf = short => short.includes('wildlife-care') ? 'wildlife'
   : short.includes('recycling-sorter') ? 'recycling' : 'street';
@@ -83,16 +79,15 @@ export default async function make(row) {
   const role = roleOf(row.short), components = readOriginal(row.short).components;
   const torso = components[13], pantsColor = components[1].color, uniformColor = torso.color;
   const materials = [], materialMap = new Map();
-  const mat = (color, fabric = false) => {
-    const key = `${colorKey(color)}:${fabric ? 'cloth' : 'solid'}`;
+  const mat = color => {
+    const key = colorKey(color);
     if (!materialMap.has(key)) {
       materialMap.set(key, materials.length);
-      materials.push({ name: `source ${key}`, color: rgba(fabric ? color.map((v, k) => v / WHITE_LINEAR[k]) : color), ...(fabric ? { texture: 0 } : {}) });
+      materials.push({ name: `source ${key}`, color: rgba(color) });
     }
     return materialMap.get(key);
   };
-  const fabricPart = c => colorKey(c.color) === colorKey(uniformColor) || (colorKey(c.color) === colorKey(pantsColor) && c.center[1] < row.h * 0.67 && c.center[1] > 0.08);
-  for (const c of components) allParts().push(sourcePart(c, mat(c.color, fabricPart(c))));
+  for (const c of components) allParts().push(sourcePart(c, mat(c.color)));
 
   const ivoryC = components.find(c => colorKey(c.color) === '218/204/175')?.color ?? PALETTE.ivory.map(v => v / 255);
   const metalC = components.find(c => colorKey(c.color) === '85/109/118')?.color ?? [0.33, 0.43, 0.46];
@@ -101,7 +96,7 @@ export default async function make(row) {
   const shirtThread = mat(uniformColor.map(v => v * 0.77));
   const pantThread = mat(pantsColor.map(v => Math.min(1, v * 1.32)));
   const metal = mat(metalC), ivory = mat(ivoryC), dark = mat(darkC), tan = mat(tanC), paper = materials.length;
-  materials.push({ name: 'Korean worker labels and inspection marks', texture: 1 });
+  materials.push({ name: 'Korean worker labels and inspection marks', texture: 0 });
   const badgeMat = mat(uniformColor);
   const seamMat = mat(tanC.map(v => v * 0.72));
   const tiny = (m, x, y, z, w, h, d, r = 0.002) => roundedBox(m, x, y, z, w, h, d, Math.min(r, w * 0.45, h * 0.45, d * 0.45), opt);
@@ -117,10 +112,20 @@ export default async function make(row) {
   tiny(dark, px - 0.020, py + 0.013, pz + 0.006, 0.006, 0.042, 0.005, 0.002);
   tiny(metal, px - 0.020, py + 0.031, pz + 0.009, 0.008, 0.008, 0.003, 0.0015);
 
+  // Soft ivory collar tips and a short seam on the yoke make the upper edge read
+  // as a finished work shirt while preserving the original shirt colour.
+  for (const side of [-1, 1]) {
+    const x = torso.center[0] + side * torso.size[0] * 0.16;
+    const y = torso.max[1] - torso.size[1] * 0.06;
+    const z = surfaceZ(torso, x, y) + 0.006;
+    const collar = tiny(ivory, x, y, z, 0.070, 0.027, 0.009, 0.004);
+    transform(collar, { rotZ: -side * 22, about: [x, y, z] });
+  }
+
   // Small embroidered identification patch and a short row of shirt fasteners.
   const badgeX = torso.center[0] - torso.size[0] * 0.24;
   const badgeY = torso.max[1] - torso.size[1] * 0.29;
-  addLabel(paper, role === 'wildlife' ? 0 : role === 'recycling' ? 2 : 4, torso, badgeX, badgeY, 0.105, 0.051);
+  addLabel(paper, role === 'wildlife' ? 0 : role === 'recycling' ? 2 : 4, torso, badgeX, badgeY, 0.125, 0.061);
   for (let j = 0; j < 3; j++) {
     const y = torso.center[1] + 0.045 - j * 0.051, x = torso.center[0] - 0.015;
     const z = surfaceZ(torso, x, y) + 0.003;
@@ -132,7 +137,7 @@ export default async function make(row) {
   const backZ = surfaceZ(torso, torso.center[0], backY, true) - 0.001;
   box(shirtThread, torso.center[0], backY + 0.025, backZ, torso.size[0] * 0.58, 0.0025, 0.0015);
   box(shirtThread, torso.center[0], torso.center[1] - 0.035, backZ, 0.002, torso.size[1] * 0.48, 0.0015);
-  addLabel(paper, role === 'wildlife' ? 8 : role === 'recycling' ? 10 : 14, torso, torso.center[0], torso.center[1] - 0.085, 0.145, 0.050, true);
+  addLabel(paper, role === 'wildlife' ? 8 : role === 'recycling' ? 10 : 14, torso, torso.center[0], torso.center[1] - 0.085, 0.165, 0.058, true);
 
   // Belt loops, a small buckle and reinforced edge stitching on the source tan belt.
   const belt = components.find(c => colorKey(c.color) === '154/108/62' && c.size[0] > 0.30 && c.size[1] < 0.08 && c.center[1] < 1.05);
@@ -162,7 +167,7 @@ export default async function make(row) {
     const pack = components.find(c => colorKey(c.color) === '218/204/175' && c.center[1] > 0.98 && c.center[1] < 1.35 && c.size[0] > 0.24 && c.center[2] < torso.center[2] - 0.09);
     if (pack) {
       const rear = pack.min[2] - 0.002;
-      addLabel(paper, 1, pack, pack.center[0], pack.center[1] + 0.018, 0.16, 0.072, true);
+      addLabel(paper, 1, pack, pack.center[0], pack.center[1] + 0.018, 0.18, 0.082, true);
       for (const s of [-1, 1]) {
         box(metal, pack.center[0] + s * (pack.size[0] * 0.43), pack.center[1], rear, 0.003, pack.size[1] * 0.72, 0.003);
         tiny(metal, pack.center[0] + s * 0.085, pack.max[1] - 0.018, rear - 0.003, 0.012, 0.016, 0.006, 0.002);
@@ -172,7 +177,7 @@ export default async function make(row) {
     const carrier = components.find(c => colorKey(c.color) === colorKey(uniformColor) && c.center[1] > 0.9 && c.center[1] < 1.22 && c.size[0] > 0.27 && c.size[1] > 0.18 && c.center[2] > torso.center[2] + 0.12);
     if (carrier) {
       const x = carrier.center[0] - carrier.size[0] * 0.23, y = carrier.max[1] - carrier.size[1] * 0.22;
-      addLabel(paper, 1, carrier, x, y, 0.105, 0.042);
+      addLabel(paper, 1, carrier, x, y, 0.125, 0.052);
       for (const s of [-1, 1]) {
         const xx = carrier.center[0] + s * (carrier.size[0] * 0.43);
         const yy = carrier.center[1] - carrier.size[1] * 0.02;
@@ -241,7 +246,7 @@ export default async function make(row) {
   console.log(`${row.short}: ${points} POSITION points`);
   return {
     materials,
-    textures: [await fabricTexture(PALETTE.white, { size: 128, seed: 202, }), await labelAtlas()],
+    textures: [await labelAtlas()],
     bake: { rays: 32, far: 0.045, strength: 0.10 },
   };
 }

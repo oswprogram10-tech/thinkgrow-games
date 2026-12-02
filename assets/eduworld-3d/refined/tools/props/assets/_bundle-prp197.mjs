@@ -4,12 +4,12 @@ import { roundedBox, box, cylinder, decal, transform } from '../../kit.mjs';
 import { fabricTexture, labelTexture } from '../../style.mjs';
 
 const looks = {
-  'c132-high-school-learner-001-v1': { clothes: [118, 152, 166], skin: [175, 105, 67], hair: [31, 22, 18], glasses: false, child: false, pony: false, xAdjust: -0.0000355, kind: 'book', title: '학습 노트', sub: '오늘도 화이팅' },
-  'c132-high-school-learner-002-v1': { clothes: [171, 125, 147], skin: [101, 48, 28], hair: [19, 18, 17], glasses: false, child: false, pony: false, xAdjust: -0.000161, kind: 'tablet', title: '수업 준비', sub: '배움 중' },
-  'c132-adult-learner-001-v1': { clothes: [136, 154, 101], skin: [204, 128, 81], hair: [66, 37, 20], glasses: true, child: false, pony: true, xAdjust: -0.0002235, kind: 'book', title: '배움 노트', sub: '오늘의 기록' },
-  'c132-adult-learner-002-v1': { clothes: [136, 130, 179], skin: [212, 155, 110], hair: [96, 66, 41], glasses: true, child: false, pony: false, xAdjust: -0.000349, kind: 'tablet', title: '학습 화면', sub: '함께 배워요' },
-  'c132-preschool-learner-001-v1': { clothes: [118, 152, 166], skin: [149, 77, 44], hair: [66, 37, 20], glasses: true, child: true, pony: false, xAdjust: 0.0014095, kind: 'book', title: '그림 노트', sub: '즐겁게 배워요' },
-  'c132-preschool-learner-002-v1': { clothes: [171, 125, 147], skin: [125, 67, 42], hair: [96, 66, 41], glasses: true, child: true, pony: false, xAdjust: 0.0012615, kind: 'book', title: '오늘의 책', sub: '참 잘했어요' },
+  'c132-high-school-learner-001-v1': { clothes: [118, 152, 166], skin: [175, 105, 67], hair: [31, 22, 18], glasses: false, child: false, pony: false, xAdjust: 0, kind: 'book', title: '학습 노트', sub: '오늘도 화이팅' },
+  'c132-high-school-learner-002-v1': { clothes: [171, 125, 147], skin: [101, 48, 28], hair: [19, 18, 17], glasses: false, child: false, pony: false, xAdjust: 0, kind: 'tablet', title: '수업 준비', sub: '배움 중' },
+  'c132-adult-learner-001-v1': { clothes: [136, 154, 101], skin: [204, 128, 81], hair: [66, 37, 20], glasses: true, child: false, pony: true, xAdjust: 0, kind: 'book', title: '배움 노트', sub: '오늘의 기록' },
+  'c132-adult-learner-002-v1': { clothes: [136, 130, 179], skin: [212, 155, 110], hair: [96, 66, 41], glasses: true, child: false, pony: false, xAdjust: 0, kind: 'tablet', title: '학습 화면', sub: '함께 배워요' },
+  'c132-preschool-learner-001-v1': { clothes: [118, 152, 166], skin: [149, 77, 44], hair: [66, 37, 20], glasses: true, child: true, pony: false, xAdjust: 0, kind: 'book', title: '그림 노트', sub: '즐겁게 배워요' },
+  'c132-preschool-learner-002-v1': { clothes: [171, 125, 147], skin: [125, 67, 42], hair: [96, 66, 41], glasses: true, child: true, pony: false, xAdjust: 0, kind: 'book', title: '오늘의 책', sub: '참 잘했어요' },
 };
 
 const rgb = (c) => [...c.map((v) => v / 255), 1];
