@@ -17,7 +17,7 @@ export async function makeTextures() {
   ];
   chips.forEach((row, r) => row.forEach((value, col) => {
     const x = col * 128, y = (r + 3) * 64;
-    labels += panel(x, y, 128, 64) + text(x + 64, y + 39, value, value.length > 6 ? 17 : 21);
+    labels += panel(x, y, 128, 64) + text(x + 64, y + 40, value, value.length > 6 ? 19 : 25, '#344738');
   }));
   labels += panel(0, 448, 512, 64) + text(256, 467, '관찰 눈금 · cm', 17);
   for (let i = 0; i <= 20; i++) {

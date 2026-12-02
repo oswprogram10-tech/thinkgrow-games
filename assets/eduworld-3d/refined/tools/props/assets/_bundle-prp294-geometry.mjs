@@ -64,8 +64,15 @@ export async function readOriginal(short) {
 
 // Weld identical position/normal/UV tuples: imported triangle soup need not spend
 // the point budget on six copies of every corner.
-export function copyPart(source, materialFor, { include = () => true, uv = p => [p[0], p[2]] } = {}) {
+export function copyPart(source, materialFor, { include = () => true, uv = p => [p[0], p[2]], smooth = false } = {}) {
   const byMaterial = new Map();
+  const smoothNormals = new Map();
+  if (smooth) for (let i = 0; i < source.positions.length; i += 3) {
+    const key = keyOf(source.positions.slice(i, i + 3)), sum = smoothNormals.get(key) || [0, 0, 0];
+    for (let k = 0; k < 3; k++) sum[k] += source.normals[i + k];
+    smoothNormals.set(key, sum);
+  }
+  if (smooth) for (const [key, n] of smoothNormals) smoothNormals.set(key, unit(n));
   for (let i = 0; i < source.indices.length; i += 3) {
     const tri = source.indices.slice(i, i + 3), color = source.colors[tri[0]];
     if (!include(color)) continue;
@@ -73,7 +80,7 @@ export function copyPart(source, materialFor, { include = () => true, uv = p => 
     if (!byMaterial.has(material)) byMaterial.set(material, { P: [], N: [], U: [], I: [], seen: new Map() });
     const out = byMaterial.get(material);
     for (const v of tri) {
-      const p = source.positions.slice(v * 3, v * 3 + 3), n = source.normals.slice(v * 3, v * 3 + 3), u = uv(p);
+      const p = source.positions.slice(v * 3, v * 3 + 3), n = smooth ? smoothNormals.get(keyOf(p)) : source.normals.slice(v * 3, v * 3 + 3), u = uv(p);
       const key = [...p, ...n, ...u].map(x => x.toFixed(6)).join(',');
       if (!out.seen.has(key)) { out.seen.set(key, out.P.length / 3); out.P.push(...p); out.N.push(...n); out.U.push(...u); }
       out.I.push(out.seen.get(key));
@@ -125,7 +132,7 @@ export function curve(material, points, radius = 0.0013) {
     for (let j = 0; j <= seg; j++) {
       const a = j / seg * Math.PI * 2, n = u.map((x, k) => x * Math.cos(a) + v[k] * Math.sin(a));
       P.push(...points[i].map((x, k) => x + n[k] * radius)); N.push(...n); U.push(j / seg, i / points.length);
-      if (i && j < seg) { const k = i * (seg + 1) + j; I.push(k, k + 1, k - seg, k, k - seg, k - seg - 1); }
+      if (i && j < seg) { const k = i * (seg + 1) + j; I.push(k, k - seg, k + 1, k, k - seg - 1, k - seg); }
     }
   }
   return mesh(material, P, N, U, I);
@@ -133,29 +140,33 @@ export function curve(material, points, radius = 0.0013) {
 
 export function treeTier(material, box) {
   const { center: c, size: s, min, max } = box, radius = s[0] / 2, seg = 16;
-  const profile = [[radius * 0.82, min[1]], [radius, min[1] + 0.004], [radius * 0.97, min[1] + 0.010], [radius * 0.075, max[1] - 0.010], [0, max[1]]];
+  const profile = [[radius * 0.78, min[1]], [radius, min[1] + 0.004], [radius * 0.99, min[1] + 0.007], [radius * 0.075, max[1] - 0.006], [0, max[1]]];
   const P = [], N = [], U = [], I = [];
   for (let j = 0; j < profile.length; j++) for (let i = 0; i <= seg; i++) {
     const [r, y] = profile[j], a = i / seg * Math.PI * 2, prev = profile[Math.max(0, j - 1)], next = profile[Math.min(profile.length - 1, j + 1)];
     const n = unit([Math.cos(a) * (next[1] - prev[1]), prev[0] - next[0], Math.sin(a) * (next[1] - prev[1])]);
-    P.push(c[0] + r * Math.cos(a), y, c[2] + r * Math.sin(a)); N.push(...n); U.push(i / seg, (1 - (y - min[1]) / s[1]) * 0.5);
+    const scallop = j < 3 ? 1 - .045 * (1 - Math.cos(a * 8)) : 1;
+    P.push(c[0] + r * scallop * Math.cos(a), y, c[2] + r * scallop * Math.sin(a)); N.push(...n); U.push(i / seg, (1 - (y - min[1]) / s[1]) * 0.5);
     if (j && i < seg) { const k = j * (seg + 1) + i; I.push(k, k + 1, k - seg, k, k - seg, k - seg - 1); }
   }
   return mesh(material, P, N, U, I);
 }
 
-export function surfaceY(source, x, z) {
+export function surfaceAt(source, aValue, bValue, axis = 1) {
+  const [pa, pb] = axis === 1 ? [0, 2] : [0, 1];
   let top = -Infinity;
   for (let i = 0; i < source.indices.length; i += 3) {
     const [a, b, c] = source.indices.slice(i, i + 3).map(v => source.positions.slice(v * 3, v * 3 + 3));
-    const den = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+    const den = (b[pb] - c[pb]) * (a[pa] - c[pa]) + (c[pa] - b[pa]) * (a[pb] - c[pb]);
     if (Math.abs(den) < 1e-10) continue;
-    const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / den;
-    const v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / den, w = 1 - u - v;
-    if (Math.min(u, v, w) >= -1e-5) top = Math.max(top, u * a[1] + v * b[1] + w * c[1]);
+    const u = ((b[pb] - c[pb]) * (aValue - c[pa]) + (c[pa] - b[pa]) * (bValue - c[pb])) / den;
+    const v = ((c[pb] - a[pb]) * (aValue - c[pa]) + (a[pa] - c[pa]) * (bValue - c[pb])) / den, w = 1 - u - v;
+    if (Math.min(u, v, w) >= -1e-5) top = Math.max(top, u * a[axis] + v * b[axis] + w * c[axis]);
   }
-  return Number.isFinite(top) ? top : 0.17;
+  return Number.isFinite(top) ? top : source.box.center[axis];
 }
+
+export const surfaceY = (source, x, z) => surfaceAt(source, x, z, 1);
 
 export function fitToCatalog(original, row) {
   const scale = [row.w / original.box.size[0], row.h / original.box.size[1], row.d / original.box.size[2]];

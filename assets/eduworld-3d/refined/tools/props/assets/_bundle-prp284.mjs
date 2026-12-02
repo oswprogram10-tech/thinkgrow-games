@@ -53,15 +53,15 @@ function badge(x, y, z, w, h, facing = '+z') {
   }
 }
 
-function anchorPair(x, z, topY, spread, material = 2) {
+function anchorPair(x, z, topY, spread, material = 2, boltSeg = 8, washerSeg = 8) {
   for (const dx of [-spread, spread]) {
-    cylinder(material, x + dx, topY + 0.004, z, 0.010, 0.008, { axis: 'y', seg: 8, bevel: 0.002, res: 0.02 });
+    cylinder(material, x + dx, topY + 0.004, z, 0.010, 0.008, { axis: 'y', seg: boltSeg, bevel: 0.002, res: 0.02 });
     // A slight washer lip under each small hex-like cap.
-    cylinder(material, x + dx, topY + 0.0015, z, 0.014, 0.003, { axis: 'y', seg: 8, bevel: 0.001, res: 0.02 });
+    cylinder(material, x + dx, topY + 0.0015, z, 0.014, 0.003, { axis: 'y', seg: washerSeg, bevel: 0.001, res: 0.02 });
   }
 }
 
-function uPath(x, radius, legBottom, archY, tubeRadius) {
+function uPath(x, radius, legBottom, archY) {
   const pts = [];
   for (const y of range(legBottom, archY, 9)) pts.push([x, y, -radius]);
   for (const theta of range(Math.PI, 0, 28).slice(1)) pts.push([x, archY + radius * Math.sin(theta), radius * Math.cos(theta)]);
@@ -78,17 +78,20 @@ async function makeThreeHoop(row) {
     { name: 'warm ivory safety badges', color: [...PALETTE.cream.map((v) => v / 255), 1] },
     { name: 'printed Korean ID', color: [1, 1, 1, 1], texture: 0 },
   ];
-  const w = row.w, d = row.d, centers = [-0.65, 0, 0.65], zFoot = 0.285, padW = w - 1.3, padD = d - 2 * zFoot;
+  const w = row.w, d = row.d, padW = 0.1936, padD = 0.1822;
+  const centers = [-1, 0, 1].map((side) => side * (w - padW) / 2), zFoot = (d - padD) / 2;
+  const tubeRadius = 0.0433, archRadius = 0.2733, legBottom = 0.0456;
+  const archY = 1 - tubeRadius - archRadius;
   for (const x of centers) for (const z of [-zFoot, zFoot]) {
-    roundedBox(1, x, 0.023, z, padW, 0.046, padD, 0.018, { seg: 1, res: 0.08 });
-    anchorPair(x, z, 0.046, Math.min(0.055, padW * 0.34));
+    roundedBox(1, x, legBottom / 2, z, padW, legBottom, padD, 0.018, { seg: 1, res: 0.08 });
+    anchorPair(x, z, legBottom, Math.min(0.055, padW * 0.34), 2, 6, 7);
   }
   for (const x of centers) {
-    tube(0, uPath(x, 0.285, 0.046, 0.683, 0.032), 0.032, 10);
+    tube(0, uPath(x, archRadius, legBottom, archY), tubeRadius, 12);
     // Welded foot collars and two discreet reflector bands per hoop.
-    for (const z of [-0.285, 0.285]) {
-      cylinder(0, x, 0.118, z, 0.0355, 0.018, { axis: 'y', seg: 10, bevel: 0.003, res: 0.02 });
-      cylinder(3, x, 0.295, z, 0.033, 0.013, { axis: 'y', seg: 10, bevel: 0.002, res: 0.02 });
+    for (const z of [-archRadius, archRadius]) {
+      cylinder(0, x, 0.118, z, 0.0475, 0.018, { axis: 'y', seg: 10, bevel: 0.003, res: 0.02 });
+      cylinder(3, x, 0.295, z, 0.0455, 0.013, { axis: 'y', seg: 10, bevel: 0.002, res: 0.02 });
     }
   }
   // A tiny ID plate on the customer-facing shoe of the centre hoop.

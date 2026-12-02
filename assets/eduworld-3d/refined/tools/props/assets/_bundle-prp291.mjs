@@ -137,8 +137,6 @@ export default async function make(row) {
   const redRgb = original.parts.find(p => p.sourceMaterial === 2 && p.size[0] > 0.04 && p.size[0] < 0.05 && p.size[1] < 0.02 && p.center[2] > 0.2 && p.color[0] > p.color[1])?.color.map(v => Math.round(v * 255)) || [204, 39, 30];
   const signalGreen = colorMaterial(greenRgb, 2, 'Original green status button');
   const signalRed = colorMaterial(redRgb, 2, 'Original red status button');
-  const metallic = colorMaterial([85, 104, 121], 1, 'Original darkened blue-grey metal');
-
   // Add a stitched-looking Korean equipment tag to the front fascia, over the original turquoise apron.
   const tagMaterial = materials.length;
   materials.push({ name: 'Korean classroom robotics label', texture: 0 });
@@ -147,6 +145,12 @@ export default async function make(row) {
     { text: '천천히 안전하게 조작해요', size: 20, color: '#405c65' },
   ], { paper: '#f4ead0', border: '#ce5d42', radius: 10, out: [256, 112] });
   decal(tagMaterial, 0, 0.244, 0.4006, 0.235, 0.046, '+z');
+  const screenTexture = await labelTexture([
+    { text: '수동 조작', size: 50, color: '#fff2cc' },
+    { text: '천천히 · 안전하게', size: 18, color: '#e1f5df' },
+  ], { paper: '#327b82', border: '#f0d9a5', radius: 8, out: [256, 112] });
+  const screenMaterial = materials.length;
+  materials.push({ name: 'Robot controller display', texture: 1 });
 
   // Four flush table fasteners, soft feet, and a small control-screen upgrade.
   for (const x of [-0.5, 0.5]) for (const z of [-0.335, 0.335]) {
@@ -160,15 +164,13 @@ export default async function make(row) {
   // The front-facing console retains its original footprint and three colored pushbuttons.
   pushBox(navy, [0.3, 0.355, 0.3425], [0.135, 0.065, 0.005], 0.007);
   pushBox(armColor, [0.3, 0.355, 0.3462], [0.119, 0.049, 0.003], 0.004);
-  box(ivory, 0.298, 0.363, 0.3481, 0.076, 0.0023, 0.001, { res: 0.2 });
-  box(ivory, 0.298, 0.350, 0.3481, 0.052, 0.0023, 0.001, { res: 0.2 });
+  decal(screenMaterial, 0.3, 0.355, 0.3499, 0.107, 0.042, '+z');
   cylinder(signalGreen, 0.252, 0.341, 0.3484, 0.004, 0.0015, { axis: 'z', seg: 8, res: 0.2, caps: true });
   cylinder(signalRed, 0.348, 0.341, 0.3484, 0.004, 0.0015, { axis: 'z', seg: 8, res: 0.2, caps: true });
 
   // Axis marks follow the original links without thinning or moving the robot arms.
   if (row.short.endsWith('001')) {
     for (const y of [0.53, 0.59, 0.65, 0.71, 0.77]) box(navy, -0.186, y, -0.0287, 0.023, 0.002, 0.0018, { res: 0.2 });
-    barBetween(metallic, [-0.183, 0.49], [-0.183, 0.80], -0.0305, 0.007, 0.004);
   } else if (row.short.endsWith('002')) {
     const a = [-0.389, 0.46], b = [-0.241, 0.746];
     const angle = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2;
@@ -176,10 +178,8 @@ export default async function make(row) {
       const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, dx = Math.cos(angle) * 0.012, dy = Math.sin(angle) * 0.012;
       barBetween(navy, [x - dx, y - dy], [x + dx, y + dy], -0.0435, 0.002, 0.0015);
     }
-    barBetween(metallic, [-0.39, 0.45], [-0.24, 0.75], -0.046, 0.007, 0.004);
   } else {
     for (const y of [0.55, 0.62, 0.69, 0.76, 0.83]) box(navy, -0.179, y, -0.0287, 0.022, 0.002, 0.0018, { res: 0.2 });
-    barBetween(metallic, [-0.176, 0.50], [-0.148, 0.91], -0.0305, 0.007, 0.004);
   }
 
   // Slotted fastener marks on the original pivot caps add a machined finish while preserving their colors.
@@ -188,5 +188,5 @@ export default async function make(row) {
     if (cap) box(navy, p.center[0], p.center[1], p.max[2] + 0.0005, 0.017, 0.002, 0.001, { res: 0.2 });
   }
 
-  return { materials, textures: [label], bake: { rays: 36, far: Math.max(0.08, row.h * 0.12), strength: 0.12 } };
+  return { materials, textures: [label, screenTexture], bake: { rays: 36, far: Math.max(0.08, row.h * 0.12), strength: 0.12 } };
 }

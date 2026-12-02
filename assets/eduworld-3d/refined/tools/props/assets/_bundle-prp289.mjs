@@ -216,6 +216,8 @@ export default async function make(row) {
 
   // The wheel supports keep their original thickness and sit behind each wheel, as in the source.
   for (const p of bearings) boxPart(matMetal(p), p, { radius: 0.004, res: 0.25, seg: 1 });
+  // Keep the original short horizontal pull grip on the free end of the single-rope rigs.
+  for (const p of handles) boxPart(matMetal(p), p, { radius: 0.006, res: 0.12, seg: 1 });
 
   for (const body of wheelBodies) {
     const face = wheelFaces.sort((a, b) => Math.hypot(...a.center.map((v, i) => v - body.center[i])) - Math.hypot(...b.center.map((v, i) => v - body.center[i])))[0];
@@ -275,14 +277,14 @@ export default async function make(row) {
     const leftLoad = loads.reduce((a, b) => a.center[0] < b.center[0] ? a : b), handle = handles[0];
     const leftX = wheel.center[0] - radius, rightX = wheel.center[0] + radius;
     const curve = arc(wheel.center[0], wheel.center[1], radius, Math.PI, 0, 12, cordZ);
-    ropePath(cordMaterial, [[leftX, leftLoad.max[1] + cordRadius, cordZ], ...curve, [rightX, wheel.center[1], cordZ]], cordRadius);
-    ropePath(cordMaterial, [[rightX, wheel.center[1], cordZ], [rightX, (handle?.max[1] ?? 0.8) + cordRadius, cordZ]], cordRadius);
+    ropePath(cordMaterial, [[leftX, leftLoad.max[1] + cordRadius * 0.3, cordZ], ...curve, [rightX, wheel.center[1], cordZ]], cordRadius);
+    ropePath(cordMaterial, [[rightX, wheel.center[1], cordZ], [rightX, (handle?.max[1] ?? 0.8) + cordRadius * 0.3, cordZ]], cordRadius);
   } else if (row.short.endsWith('002')) {
     const high = sortedWheels[0], low = sortedWheels[sortedWheels.length - 1], highR = high.size[0] / 2, lowR = low.size[0] / 2;
     const handle = handles[0], anchorX = low.center[0] - lowR, anchorY = rope.max[1] - cordRadius;
     const lowerArc = arc(low.center[0], low.center[1], lowR, Math.PI, Math.PI * 2, 8, cordZ);
     const upperArc = arc(high.center[0], high.center[1], highR, Math.PI, 0, 8, cordZ);
-    const handleY = (handle?.max[1] ?? rope.min[1]) + cordRadius;
+     const handleY = (handle?.max[1] ?? rope.min[1]) + cordRadius * 0.3;
     ropePath(cordMaterial, [[anchorX, anchorY, cordZ], [anchorX, low.center[1], cordZ], ...lowerArc,
       [high.center[0] - highR, high.center[1], cordZ], ...upperArc,
       [high.center[0] + highR, high.center[1], cordZ], [high.center[0] + highR, handleY, cordZ]], cordRadius);
@@ -292,9 +294,9 @@ export default async function make(row) {
     const leftX = left.center[0] - r, rightX = right.center[0] + r, topY = left.center[1] + r;
     const leftArc = arc(left.center[0], left.center[1], r, Math.PI, Math.PI / 2, 6, cordZ);
     const rightArc = arc(right.center[0], right.center[1], r, Math.PI / 2, 0, 6, cordZ);
-    ropePath(cordMaterial, [[leftX, leftLoad.max[1] + cordRadius, cordZ], ...leftArc,
+    ropePath(cordMaterial, [[leftX, leftLoad.max[1] + cordRadius * 0.3, cordZ], ...leftArc,
       [right.center[0], topY, cordZ], ...rightArc,
-      [rightX, right.center[1], cordZ], [rightX, rightLoad.max[1] + cordRadius, cordZ]], cordRadius);
+      [rightX, right.center[1], cordZ], [rightX, rightLoad.max[1] + cordRadius * 0.3, cordZ]], cordRadius);
   }
 
   fitCatalog(row);

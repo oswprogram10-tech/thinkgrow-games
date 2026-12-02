@@ -1,7 +1,7 @@
 // Three related classroom ecology exhibits. Original geometry is the measuring
 // template: preserve every terrain layer, organism, arrow, plant, and sun position.
 import { allParts, roundedBox, decal, cylinder } from '../../kit.mjs';
-import { readOriginal, copyPart, ellipsoid, oval, rod, curve, treeTier, surfaceY, fitToCatalog, keyOf } from './_bundle-prp294-geometry.mjs';
+import { readOriginal, copyPart, ellipsoid, oval, rod, curve, treeTier, surfaceY, surfaceAt, fitToCatalog, keyOf, bounds } from './_bundle-prp294-geometry.mjs';
 import { makeTextures, linearPalette } from './_bundle-prp294-textures.mjs';
 
 export default async function make(row) {
@@ -26,16 +26,21 @@ export default async function make(row) {
   const topOfPlinth = 0.10588235408067703;
   roundedBox(base, 0, topOfPlinth / 2, 0, original.box.size[0] - .002, topOfPlinth, .894, .007, { seg: 1, res: .4, uv: .35 });
   copy(wood[0], 1, { include: c => keyOf(c) !== keyOf(woodColor), uv: p => [p[0] * 1.2, p[1] * 2 + p[2] * .15] });
-  copy(terrain, 0, { uv: p => [p[0] / .3, p[2] / .3] });
+  copy(terrain, 0, { uv: p => [p[0] / .3, p[2] / .3], smooth: true });
 
   function atlas(part, rect) {
     const [x, y, w, h] = rect;
     for (let i = 0; i < part.uvs.length; i += 2) { part.uvs[i] = (x + part.uvs[i] * w) / 512; part.uvs[i + 1] = (y + part.uvs[i + 1] * h) / 512; }
     return part;
   }
+  function restOnTerrain(part, x, z) {
+    const ground = height(x, z);
+    for (let i = 0; i < part.positions.length; i += 3) part.positions[i + 1] += height(part.positions[i], part.positions[i + 2]) - ground;
+    part.box = bounds(part.positions); return part;
+  }
   function chip(col, r, x, z, w = .15, d = .040, y = height(x, z)) {
-    roundedBox(cream, x, y + .003, z, w, .009, d, .004, { seg: 1, res: 1 });
-    atlas(decal(label, x, y + .0077, z, w - .004, d - .002), [col * 128 + 3, r * 64 + 3, 122, 58]);
+    restOnTerrain(roundedBox(cream, x, y + .003, z, w, .009, d, .004, { seg: 1, res: 1 }), x, z);
+    restOnTerrain(atlas(decal(label, x, y + .0077, z, w - .004, d - .002), [col * 128 + 3, r * 64 + 3, 122, 58]), x, z);
   }
   // Recessed front plate fits inside the catalog footprint; all added furniture
   // hardware sits in the coloured plinth, below the original landscape strata.
@@ -125,6 +130,15 @@ export default async function make(row) {
     for (let i = 2; i <= 13; i++) copy(life[i], i % 4 === 2 ? 0 : 4, {
       uv: p => [.51 + .47 * ((p[0] - life[i].box.min[0]) / Math.max(.001, life[i].box.size[0])), .752 + .244 * (1 - (p[1] - life[i].box.min[1]) / Math.max(.001, life[i].box.size[1]))],
     });
+    // A thin raised centre vein follows each original leaf, including its bend.
+    for (const i of [3, 4, 5, 7, 8, 9, 11, 12, 13]) {
+      const b = life[i].box, leftLeaf = i % 4 !== 0, a = leftLeaf ? b.max[0] : b.min[0], tip = leftLeaf ? b.min[0] : b.max[0];
+      const points = Array.from({ length: 5 }, (_, k) => {
+        const t = .16 + k / 4 * .66, x = a + (tip - a) * t, y = b.center[1] + (t - .5) * .016;
+        return [x, y, surfaceAt(life[i], x, y, 2) + .0003];
+      });
+      curve(originalMat(life[2]), points, .00065);
+    }
     function fish(index) {
       const body = life[index], tail = life[index + 1], eyeball = life[index + 2], b = body.box, [x, y, z] = b.center;
       const skin = originalMat(body, 4), plain = originalMat(body), gill = material(body.colors[0].map(v => v * .72), null);
@@ -178,7 +192,7 @@ export default async function make(row) {
   }
 
   // Small calibration strip and honest handling wear fit an educational exhibit.
-  atlas(decal(label, .536, height(.536, .19) + .001, .19, .142, .024), [4, 451, 504, 58]);
+  restOnTerrain(atlas(decal(label, .536, height(.536, .19) + .001, .19, .142, .024), [4, 451, 504, 58]), .536, .19);
   fitToCatalog(original, row);
   const points = allParts().reduce((sum, part) => sum + part.positions.length / 3, 0);
   if (points > 6000 || textures.length > 6) throw Error(`Food web exceeds hard budget: ${points} points, ${textures.length} textures`);
