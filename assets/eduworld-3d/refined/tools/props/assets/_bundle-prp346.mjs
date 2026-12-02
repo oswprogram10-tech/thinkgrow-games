@@ -35,25 +35,25 @@ const COLOR = {
 
 const M = { body: 0, tire: 1, steel: 2, dark: 3, ivory: 4, glass: 5, lamp: 6, orange: 7, tail: 8, label: 9 };
 const soft = (m, x, y, z, w, h, d, radius = 0.012, res = 0.38) => {
-  if (Math.min(w, h, d) < 0.022) return box(m, x, y, z, w, h, d);
-  return roundedBox(m, x, y, z, w, h, d, Math.min(radius, w * 0.28, h * 0.28, d * 0.28), { seg: 1, res });
+  if (Math.min(w, h, d) < 0.08 || Math.max(w, h, d) < 0.35) return box(m, x, y, z, w, h, d);
+  return roundedBox(m, x, y, z, w, h, d, Math.min(radius, w * 0.28, h * 0.28, d * 0.28), { seg: 1, res: Math.max(1.5, res) });
 };
 const flat = (m, x, y, z, w, h, d) => box(m, x, y, z, w, h, d);
 
 function wheel(side, z, cfg) {
   const { wheelX, wheelRadius: r, tireWidth, wheelY } = cfg;
   const x = side * wheelX;
-  cylinder(M.tire, x, wheelY, z, r, tireWidth, { axis: 'x', seg: 14, res: 0.12 });
+  cylinder(M.tire, x, wheelY, z, r, tireWidth, { axis: 'x', seg: 12, res: 0.20 });
 
   const faceX = x + side * (tireWidth / 2 - 0.004);
-  cylinder(M.steel, faceX, wheelY, z, r * 0.60, 0.010, { axis: 'x', seg: 14, res: 0.12 });
-  cylinder(M.dark, faceX + side * 0.004, wheelY, z, r * 0.48, 0.008, { axis: 'x', seg: 14, res: 0.12 });
-  cylinder(M.ivory, faceX + side * 0.009, wheelY, z, r * 0.22, 0.010, { axis: 'x', seg: 12, res: 0.12 });
-  cylinder(M.steel, faceX + side * 0.014, wheelY, z, r * 0.09, 0.008, { axis: 'x', seg: 10, res: 0.12 });
-  for (let i = 0; i < 6; i++) {
-    const a = (Math.PI * 2 * i) / 6;
+  cylinder(M.steel, faceX, wheelY, z, r * 0.60, 0.010, { axis: 'x', seg: 10, res: 0.20 });
+  cylinder(M.dark, faceX + side * 0.004, wheelY, z, r * 0.48, 0.008, { axis: 'x', seg: 10, res: 0.20 });
+  cylinder(M.ivory, faceX + side * 0.009, wheelY, z, r * 0.22, 0.010, { axis: 'x', seg: 10, res: 0.20 });
+  cylinder(M.steel, faceX + side * 0.014, wheelY, z, r * 0.09, 0.008, { axis: 'x', seg: 8, res: 0.20 });
+  for (let i = 0; i < 4; i++) {
+    const a = (Math.PI * 2 * i) / 4;
     cylinder(M.ivory, faceX + side * 0.014, wheelY + Math.sin(a) * r * 0.38, z + Math.cos(a) * r * 0.38,
-      0.007, 0.006, { axis: 'x', seg: 8, res: 0.1 });
+      0.007, 0.006, { axis: 'x', seg: 6, res: 0.2 });
   }
 }
 
@@ -83,7 +83,7 @@ function addFront(row, cfg, bodyW, cabRoof) {
     flat(M.steel, side * (half + 0.021), 0.835, 0.215, 0.018, 0.022, 0.105);
     flat(M.ivory, side * (half + 0.031), 0.835, 0.215, 0.006, 0.007, 0.052);
     for (const y of [0.69, 0.90, 1.10]) {
-      cylinder(M.steel, side * (half + 0.014), y, 0.275, 0.008, 0.006, { axis: 'x', seg: 8, res: 0.08 });
+      cylinder(M.steel, side * (half + 0.014), y, 0.275, 0.008, 0.006, { axis: 'x', seg: 6, res: 0.2 });
     }
 
     // Side mirror arm and housing stay within the catalog width.
@@ -111,7 +111,7 @@ function addFront(row, cfg, bodyW, cabRoof) {
     soft(M.ivory, side * bodyW * 0.315, 0.675, faceZ, 0.19, 0.115, 0.035, 0.018, 0.22);
     soft(M.lamp, side * bodyW * 0.315, 0.68, faceZ + 0.020, 0.145, 0.074, 0.012, 0.014, 0.2);
     soft(M.orange, side * bodyW * 0.405, 0.545, faceZ + 0.012, 0.055, 0.035, 0.012, 0.008, 0.18);
-    cylinder(M.steel, side * bodyW * 0.45, 0.425, front - 0.006, 0.008, 0.006, { axis: 'z', seg: 8, res: 0.08 });
+    cylinder(M.steel, side * bodyW * 0.45, 0.425, front - 0.006, 0.008, 0.006, { axis: 'z', seg: 6, res: 0.2 });
   }
   soft(M.ivory, 0, 0.475, front - 0.035, 0.30, 0.066, 0.014, 0.009, 0.18);
   decal(M.label, 0, 0.475, front - 0.025, 0.25, 0.048, '+z');
@@ -138,7 +138,7 @@ function addCargo(row, cfg, bodyW, cargoRoof) {
     soft(M.ivory, x + side * 0.017, 0.976, -0.285, 0.018, 0.405, 0.625, 0.014, 0.26);
     for (const z of [-0.355, -0.205]) {
       soft(M.orange, x + side * 0.029, 0.976, z, 0.012, 0.295, 0.064, 0.008, 0.22);
-      for (const y of [0.835, 1.115]) cylinder(M.steel, x + side * 0.029, y, z, 0.006, 0.006, { axis: 'x', seg: 8, res: 0.08 });
+      for (const y of [0.835, 1.115]) cylinder(M.steel, x + side * 0.029, y, z, 0.006, 0.006, { axis: 'x', seg: 6, res: 0.2 });
     }
 
     // Cargo sliding-door seams, three hinge plates, latch and a low bright rub strip.
@@ -146,7 +146,7 @@ function addCargo(row, cfg, bodyW, cargoRoof) {
     flat(M.steel, x + side * 0.018, 0.58, -0.25, 0.020, 0.035, 1.10);
     for (const y of [0.67, 0.88, 1.09]) {
       soft(M.steel, x + side * 0.020, y, -0.77, 0.025, 0.075, 0.035, 0.008, 0.18);
-      cylinder(M.dark, x + side * 0.035, y, -0.77, 0.006, 0.006, { axis: 'x', seg: 8, res: 0.08 });
+      cylinder(M.dark, x + side * 0.035, y, -0.77, 0.006, 0.006, { axis: 'x', seg: 6, res: 0.2 });
     }
     soft(M.steel, x + side * 0.025, 0.84, 0.07, 0.020, 0.075, 0.10, 0.008, 0.2);
     soft(M.ivory, x + side * 0.038, 0.84, 0.07, 0.008, 0.045, 0.052, 0.004, 0.16);
@@ -195,14 +195,16 @@ function addRoofRack(row, cfg) {
   }
   const railZ = (front + rear) / 2;
   const railD = front - rear;
-  for (const x of [-0.282, 0.282]) {
-    soft(M.orange, x, railY, railZ, 0.040, 0.036, railD, 0.012, 0.2);
-    flat(M.steel, x, railY - 0.026, railZ, 0.014, 0.012, railD - 0.08);
+  for (const x of [-0.2635, 0.2635]) {
+    soft(M.orange, x, railY, railZ, 0.037, 0.036, railD, 0.012, 0.2);
+    for (const z of [-0.72, -0.24, 0.24]) {
+      soft(M.steel, x, railY - 0.016, z, 0.035, 0.008, 0.038, 0.003, 0.14);
+    }
   }
-  for (let i = 0; i < 9; i++) {
-    const z = rear + 0.092 + i * ((railD - 0.184) / 8);
+  for (let i = 0; i < 8; i++) {
+    const z = -0.887 + i * 0.1836;
     soft(M.orange, 0, railY, z, 0.525, 0.030, 0.034, 0.010, 0.18);
-    for (const side of [-1, 1]) cylinder(M.steel, side * 0.252, railY - 0.018, z, 0.006, 0.006, { axis: 'x', seg: 8, res: 0.08 });
+    for (const side of [-1, 1]) cylinder(M.steel, side * 0.252, railY - 0.018, z, 0.006, 0.006, { axis: 'x', seg: 6, res: 0.2 });
   }
 }
 
@@ -230,7 +232,7 @@ function addRefrigerationUnit(row, cfg) {
         0.010, 0.009, unitD * 0.38, 0.003, 0.14);
     }
     for (const dz of [-0.20, 0.20]) cylinder(M.steel, side * (unitW / 2 + 0.010), y + unitH * 0.34, z + dz,
-      0.007, 0.006, { axis: 'x', seg: 8, res: 0.08 });
+      0.007, 0.006, { axis: 'x', seg: 6, res: 0.2 });
   }
   soft(M.steel, 0, y, z - unitD / 2 - 0.006, unitW * 0.55, unitH * 0.46, 0.014, 0.012, 0.2);
 }
@@ -240,7 +242,7 @@ export default async function make(row) {
   if (!cfg) throw new Error(`Unknown PRP346 delivery van ${row.short}`);
   const { w: W, d: D, h: H } = row;
   const bodyW = cfg.bodyHalf * 2;
-  const bodyRoof = cfg.cargoRoof;
+  const bodyRoof = row.short === 'vehicle-delivery-van-001' ? H : cfg.cargoRoof;
   const cabRoof = row.short === 'vehicle-delivery-van-001' ? 1.225
     : row.short === 'vehicle-delivery-van-002' ? 1.245 : 1.205;
   const wheelY = cfg.wheelRadius;
@@ -264,7 +266,7 @@ export default async function make(row) {
   // Thin chassis and four source-sized tyres retain the original high, visible wheel stance.
   soft(M.dark, 0, 0.315, 0, bodyW * 0.76, 0.026, D - 0.25, 0.009, 0.35);
   for (const z of [cfg.rearWheelZ, cfg.frontWheelZ]) {
-    cylinder(M.steel, 0, wheelY, z, 0.022, bodyW * 0.93, { axis: 'x', seg: 10, res: 0.10 });
+    cylinder(M.steel, 0, wheelY, z, 0.022, bodyW * 0.93, { axis: 'x', seg: 8, res: 2.0 });
   }
 
   addCargo(row, cfg, bodyW, bodyRoof);
@@ -273,8 +275,7 @@ export default async function make(row) {
 
   // Slim roof seams and four low bolts add finish without changing the roof step.
   for (const side of [-1, 1]) {
-    flat(M.steel, side * (bodyW * 0.38), bodyRoof + 0.004, -0.48, 0.012, 0.008, 0.92);
-    for (const z of [-1.17, 0.02]) cylinder(M.steel, side * (bodyW * 0.44), bodyRoof - 0.002, z, 0.008, 0.006, { axis: 'y', seg: 8, res: 0.08 });
+    decal(M.steel, side * (bodyW * 0.38), bodyRoof, -0.48, 0.012, 0.92, 'up');
   }
 
   if (cfg.ladder) addRoofRack(row, cfg);
