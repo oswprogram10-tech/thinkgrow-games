@@ -238,11 +238,12 @@ function addGearDetails(row, components, palette, labelMaterial, torso) {
     const apron = byColor(components, palette.ivory).filter(c => c.size[0] > 0.28 && c.size[1] > 0.34 && c.center[1] > 0.76 && c.center[1] < 1.22 && c.center[2] > torso.center[2] + 0.08).sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1])[0];
     if (apron) {
       surfaceQuad(labelMaterial, apron, apron.center[0] - apron.size[0] * 0.22, apron.max[1] - apron.size[1] * 0.18, Math.min(0.13, apron.size[0] * 0.40), 0.062, false, 4, 3, 2);
-      const pocketX = apron.center[0] + apron.size[0] * 0.20, pocketY = apron.min[1] + apron.size[1] * 0.27;
-      surfaceQuad(palette.uniformMat, apron, pocketX, pocketY, apron.size[0] * 0.31, apron.size[1] * 0.20);
-      surfaceQuad(palette.trimMat, apron, pocketX, pocketY + apron.size[1] * 0.08, apron.size[0] * 0.30, 0.003);
-      for (const side of [-1, 1]) surfaceQuad(palette.trimMat, apron, pocketX + side * apron.size[0] * 0.16, pocketY, 0.0025, apron.size[1] * 0.18);
-      surfaceQuad(palette.ivoryMat, apron, pocketX, pocketY - apron.size[1] * 0.09, apron.size[0] * 0.19, 0.002);
+      const pocket = byColor(components, palette.uniform).filter(c => c !== torso && c.center[1] > apron.min[1] + apron.size[1] * 0.32 && c.center[1] < apron.max[1] - apron.size[1] * 0.12 && c.size[0] > 0.16 && c.size[0] < 0.29 && c.size[1] > 0.07 && c.size[1] < 0.17 && c.center[2] > apron.center[2] + 0.02).sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1])[0];
+      if (pocket) {
+        surfaceQuad(palette.trimMat, pocket, pocket.center[0], pocket.max[1] - 0.009, pocket.size[0] * 0.70, 0.0028);
+        for (const side of [-1, 1]) surfaceQuad(palette.trimMat, pocket, pocket.center[0] + side * pocket.size[0] * 0.40, pocket.center[1], 0.0025, pocket.size[1] * 0.72);
+        surfaceQuad(palette.ivoryMat, pocket, pocket.center[0], pocket.max[1] - 0.018, 0.008, 0.008);
+      }
     }
     const shaft = byColor(components, [154, 108, 62]).filter(c => c.size[1] > 0.72 && c.size[0] < 0.06).sort((a, b) => b.size[1] - a.size[1])[0];
     if (shaft) {
@@ -285,7 +286,6 @@ export default async function make(row) {
   };
   for (const component of components) allParts().push(sourcePart(component, material(component.color)));
 
-  palette.uniformMat = paletteColor(palette.uniform, material);
   palette.ivoryMat = paletteColor(palette.ivory, material);
   palette.trimMat = paletteColor(palette.trim, material);
   const labelMaterial = materials.length;
