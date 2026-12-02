@@ -161,7 +161,8 @@ async function makeStand(row) {
     for (let i = 0; i < band.n; i++) {
       const x = -stripWidth / 2 + pieceWidth / 2 + i * (pieceWidth + gap);
       roundedBox(band.material, x, band.y, 0.0265, pieceWidth, stripHeight, stripDepth, 0.006, plain);
-      decal(band.label, x, band.y, 0.041, Math.min(0.16, pieceWidth * 0.68), 0.06, '+z');
+      decal(band.label, x, band.y, 0.0425, // just in front of the bar face (z 0.041) to avoid z-fighting
+        Math.min(0.16, pieceWidth * 0.68), 0.06, '+z');
     }
   }
 

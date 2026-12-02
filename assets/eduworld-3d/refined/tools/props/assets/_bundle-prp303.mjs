@@ -6,12 +6,15 @@ import { loadOriginal } from './_bundle-prp303-source.mjs';
 // particular, the table frame is deliberately different on each of its three models.
 const C = {
   ink: [10, 14, 17], frame001: [42, 154, 159], frame003: [23, 88, 161], frame002: [55, 121, 80],
-  cream: [255, 239, 188], wood: [149, 80, 32], steel: [85, 104, 121],
-  red: [204, 39, 30], orange: [212, 96, 35], ochre: [229, 149, 28],
-  green: [55, 121, 80], blue: [23, 88, 161], purple: [104, 73, 144],
+  cream: [255, 239, 188], wood: [149, 80, 32],
+  // Source EduMetal is 0.48 metallic. Since the refined kit writes non-metallic
+  // materials, retain the original visible hue with its base colour scaled by .52.
+  steel: [44, 54, 63], red: [106, 20, 16], orange: [110, 50, 18], ochreMetal: [119, 77, 15],
+  green: [29, 63, 42], blue: [12, 46, 84], purple: [54, 38, 75],
+  ochre: [229, 149, 28],
 };
 const RGB = (c) => [...c.map((v) => v / 255), 1];
-const M = { ink: 0, frame: 1, cream: 2, wood: 3, steel: 4, red: 5, orange: 6, ochre: 7, green: 8, blue: 9, purple: 10, label: 11 };
+const M = { ink: 0, frame: 1, cream: 2, wood: 3, steel: 4, red: 5, orange: 6, ochre: 7, green: 8, blue: 9, purple: 10, ochreMetal: 11, label: 12 };
 const PANEL = { seg: 2, res: 0.12, uv: 0.4 };
 const SMALL = { seg: 1, res: 0.24, uv: 0.3 };
 
@@ -67,7 +70,8 @@ function materials(frame) {
     { name: 'Original steel', color: RGB(C.steel) }, { name: 'Resonance tube red', color: RGB(C.red) },
     { name: 'Resonance tube orange', color: RGB(C.orange) }, { name: 'Resonance tube ochre', color: RGB(C.ochre) },
     { name: 'Resonance tube green', color: RGB(C.green) }, { name: 'Resonance tube blue', color: RGB(C.blue) },
-    { name: 'Resonance tube violet', color: RGB(C.purple) }, { name: 'Printed Korean paper label', texture: 0 },
+    { name: 'Resonance tube violet', color: RGB(C.purple) }, { name: 'Resonance tube ochre', color: RGB(C.ochreMetal) },
+    { name: 'Printed Korean paper label', texture: 0 },
   ];
 }
 
@@ -77,7 +81,7 @@ async function makeResonanceTubes() {
   addWoodMount(0, 0.45, -0.06, 0.84, 0.07, 0.16, 0.451, 0.021, 0.38);
   const xs = [-0.34, -0.204, -0.068, 0.068, 0.204, 0.34];
   const tops = [0.895, 0.84, 0.785, 0.73, 0.675, 0.62];
-  const colors = [M.red, M.orange, M.ochre, M.green, M.blue, M.purple];
+  const colors = [M.red, M.orange, M.ochreMetal, M.green, M.blue, M.purple];
   for (let i = 0; i < xs.length; i++) {
     const top = tops[i], bottom = 0.46, height = top - bottom;
     cylinder(colors[i], xs[i], (top + bottom) / 2, -0.06, 0.036, height, { axis: 'y', seg: 16, res: 0.12 });
