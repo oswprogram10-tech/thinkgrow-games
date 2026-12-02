@@ -1,15 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { allParts } from '../../kit.mjs';
 
 const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SPECS = {
-  'a160-catfish-001-v1': { title: 'Catfish', gill: 0.20, eye: 0.37 },
-  'a160-trout-001-v1': { title: 'Trout', rays: true, gill: 0.28, eye: 0.45 },
-  'a160-common-carp-001-v1': { title: 'Common carp', scales: true, gill: 0.22, eye: 0.40 },
-  'a160-sturgeon-001-v1': { title: 'Sturgeon', gill: 0.20, eye: 0.31 },
+  'a160-catfish-001-v1': { title: 'Catfish', gill: 0.20 },
+  'a160-trout-001-v1': { title: 'Trout', rays: true, gill: 0.28 },
+  'a160-common-carp-001-v1': { title: 'Common carp', scales: true, gill: 0.22 },
+  'a160-sturgeon-001-v1': { title: 'Sturgeon', gill: 0.20 },
 };
 
 function readGlb(file) {
@@ -107,12 +105,6 @@ export default async function make(row) {
       const k = colorKey(p); counts.set(k, (counts.get(k) || 0) + 1);
     }
     return primitiveData[0].colors.find((c) => colorKey(c) === [...counts].sort((a, b) => b[1] - a[1])[0][0]).slice(0, 3);
-  })();
-  const accentColor = (() => {
-    const counts = new Map();
-    for (const c of primitiveData[0].colors) { const k = colorKey(c); counts.set(k, (counts.get(k) || 0) + 1); }
-    const other = [...counts].sort((a, b) => b[1] - a[1])[1];
-    return other ? primitiveData[0].colors.find((c) => colorKey(c) === other[0]).slice(0, 3) : bodyColor;
   })();
   const gillColor = material(bodyColor.map((v) => v * 0.76), `${spec.title} · soft gill and mouth detail`);
   const rayColor = material(bodyColor.map((v) => Math.min(1, v * 1.08)), `${spec.title} · fin-ray highlights`);
@@ -236,9 +228,4 @@ export default async function make(row) {
     }
   }
   return { materials, textures: [], bake: { strength: 0.12 } };
-}
-
-export async function makeFish(row, species) {
-  if (!SPECS[row.short] || !HERE) throw new Error(`Unknown fish ${species}`);
-  return make(row);
 }

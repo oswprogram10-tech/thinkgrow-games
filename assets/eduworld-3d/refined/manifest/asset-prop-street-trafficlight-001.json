@@ -1,0 +1,8 @@
+{
+ "model:ew3d-prop-street-trafficlight-001": {
+  "file": "ew3d-prop-street-trafficlight-001-v1.glb",
+  "refines": "6ce1e99b9843d9ed23fd0b251eac276cdbd53102f26701df3875e4290315faed",
+  "role": "prop",
+  "path": "assets/library/street-furniture/ew3d-prop-street-trafficlight-001-v1.glb"
+ }
+}
