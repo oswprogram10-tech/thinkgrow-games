@@ -8,7 +8,7 @@ export async function makeTextures() {
     const curve = 0.18 + 0.62 * (1 - Math.pow(Math.abs(x) * 2, 1.7));
     const edge = Math.exp(-Math.pow((y - curve) / 0.05, 2));
     const gleam = Math.exp(-Math.pow((y - curve + 0.08) / 0.12, 2));
-    const value = 252 - edge * 12 + gleam * 3 + Math.sin((u * 131 + v * 71) * Math.PI * 2) * 0.7;
+    const value = 253 - edge * 26 + gleam * 3 + Math.sin((u * 131 + v * 71) * Math.PI * 2) * 0.7;
     return [value, value, value];
   }, { quality: 90 });
   const hood = await texture(256, (u, v) => {
@@ -16,7 +16,7 @@ export async function makeTextures() {
     const row = Math.floor(v * 25), sx = ((u * 18 + (row % 2) * 0.5) % 1) - 0.5, sy = (v * 25) % 1;
     const seam = Math.exp(-Math.pow((sy - 0.2 - 0.6 * (1 - Math.abs(sx) * 2)) / 0.07, 2));
     const ribs = Math.pow(0.5 + 0.5 * Math.cos((Math.atan2(Math.abs(x), (y + 1.15) * 0.6)) * 49), 14);
-    const value = 253 - seam * 8 - ribs * 6 * Math.min(1, Math.abs(x) * 3);
+    const value = 254 - seam * 14 - ribs * 11 * Math.min(1, Math.abs(x) * 3);
     return [value, value, value];
   }, { quality: 92 });
   const head = await texture(256, (u, v) => {

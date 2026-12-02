@@ -2,7 +2,7 @@
 // their own vertex colours and individually measured anatomy. Front stays +z.
 import { allParts } from '../../kit.mjs';
 import { readGlb, components } from './_bundle-prp260-source.mjs';
-import { coil, refineSource, ellipsoid, tube, surface, scute, finishSize } from './_bundle-prp260-geometry.mjs';
+import { coil, refineSource, ellipsoid, tube, surface, section, scute, finishSize } from './_bundle-prp260-geometry.mjs';
 import { makeTextures } from './_bundle-prp260-textures.mjs';
 
 export default async function make(row) {
@@ -10,16 +10,17 @@ export default async function make(row) {
   if (anatomy.length !== 4 || eyes.length !== 4) throw Error('Unexpected cobra anatomy');
   const original = (part) => [...part.colors.slice(0, 3), 1], tan = original(anatomy[0]), hoodColor = original(anatomy[2]), green = original(anatomy[3]);
   const shade = (color, factor) => color.map((v, k) => k === 3 ? v : v * factor);
-  const BODY = 0, HOOD = 1, HEAD = 2, BELLY = 3, EYE = 4, GLINT = 5, MOUTH = 6, RIB = 7;
+  const BODY = 0, HOOD = 1, HEAD = 2, BELLY = 3, EYE = 4, GLINT = 5, MOUTH = 6, RIB = 7, LID = 8;
   const materials = [
     { name: 'Original ochre-tan coil and neck · small overlapping scales', color: tan, texture: 0 },
     { name: 'Original warm tan hood · fine radial scales', color: hoodColor, texture: 1 },
     { name: 'Original sage-green head · broad head shields', color: green, texture: 2 },
-    { name: 'Tan ventral scutes · same original neck colour', color: shade(tan, 1.035) },
+    { name: 'Tan ventral scutes · same original neck colour', color: shade(tan, 1.055) },
     { name: 'Original small dark eyes', color: original(eyes[0]) },
     { name: 'Original warm eye glints', color: original(eyes[1]) },
     { name: 'Green mouth crease and nostrils', color: shade(green, 0.52) },
     { name: 'Hood folds · same original warm tan', color: hoodColor },
+    { name: 'Green eye sockets · same original head colour', color: green },
   ];
   coil(anatomy[0], BODY);
   const neck = refineSource(anatomy[1], BODY, { name: 'neck', rounds: 1 });
@@ -28,14 +29,19 @@ export default async function make(row) {
     uvAt: (p) => [(p[0] - hoodBox.min[0]) / hoodBox.size[0], 1 - (p[1] - hoodBox.min[1]) / hoodBox.size[1]] });
   const head = ellipsoid(HEAD, headBox.center, headBox.size, { segments: 28, rings: 14, name: 'head',
     uvAt: (p) => [(p[0] - headBox.min[0]) / headBox.size[0], (p[2] - headBox.min[2]) / headBox.size[2]] });
-  for (let i = 0; i < eyes.length; i++) refineSource(eyes[i], i % 2 ? GLINT : EYE, { rounds: 0, name: `eye.${i}` });
+  for (let i = 0; i < eyes.length; i++) {
+    if (i % 2 === 0) {
+      const center = eyes[i].box.center, at = surface(head, 2, 1, center);
+      ellipsoid(LID, [center[0], center[1], (at[2] + center[2]) / 2 - 0.001], [0.0125, 0.0127, center[2] - at[2] + 0.010], { segments: 8, rings: 4, name: `eye-socket.${i}` });
+    }
+    refineSource(eyes[i], i % 2 ? GLINT : EYE, { rounds: 0, name: `eye.${i}` });
+  }
 
   // Broad belly shields follow the front of the original rising neck, through
   // the hood's centre and up to the underside of the green head.
   for (let i = 0; i < 37; i++) {
-    const y = 0.22 + i * 0.016, x = hoodBox.center[0] - Math.max(0, 0.32 - y) * 0.45;
-    const support = y > 0.405 && y < 0.79 ? hood : neck;
-    scute(BELLY, support, [x, y, 0], y > 0.4 ? 0.055 : 0.043, 0.0125, 0.0011, 1, `ventral-shield.${i}`);
+    const y = 0.22 + i * 0.016, cut = section(neck, 1, y);
+    scute(BELLY, neck, [cut.center[0], y, 0], cut.size[0] * 0.74, 0.0125, 0.0023, 1, `ventral-shield.${i}`);
   }
 
   // Delicate raised folds on both faces of the hood are embedded in its skin.
@@ -46,7 +52,7 @@ export default async function make(row) {
       const p = surface(hood, 2, sign, [x, y, 0], -0.00035);
       if (p) path.push(p);
     }
-    if (path.length === 7) tube(RIB, path, path.map((_, i) => i === 0 || i === 6 ? 0.0003 : 0.0009), { sides: 4, name: `hood-fold.${sign}.${side}.${k}` });
+    if (path.length === 7) tube(RIB, path, path.map((_, i) => i === 0 || i === 6 ? 0.0003 : 0.0014), { sides: 4, name: `hood-fold.${sign}.${side}.${k}` });
   }
 
   // Small, closed mouth and two recessed-looking nostrils retain the original

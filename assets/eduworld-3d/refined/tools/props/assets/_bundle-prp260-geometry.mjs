@@ -161,6 +161,18 @@ export function surface(part, axis, sign, point, offset = 0) {
   const out = point.slice(); out[axis] = best + sign * offset; return out;
 }
 
+export function section(part, axis, level) {
+  const intersections = [];
+  for (let i = 0; i < part.indices.length; i += 3) {
+    const tri = part.indices.slice(i, i + 3).map((id) => part.positions.slice(id * 3, id * 3 + 3));
+    for (let k = 0; k < 3; k++) {
+      const a = tri[k], b = tri[(k + 1) % 3];
+      if ((a[axis] - level) * (b[axis] - level) <= 0 && Math.abs(a[axis] - b[axis]) > 1e-10) intersections.push(...mix(a, b, (level - a[axis]) / (b[axis] - a[axis])));
+    }
+  }
+  return intersections.length ? bounds(intersections) : null;
+}
+
 export function scute(material, support, center, width, height, lift = 0.001, sign = 1, name = '') {
   const vertices = [], indices = [];
   for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) {
