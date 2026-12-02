@@ -149,7 +149,7 @@ async function makeTriangle(row) {
     }
   }
   const frames = [-0.7045, -0.5455, -0.0795, 0.0795, 0.5455, 0.7045];
-  const topY = 0.71509, baseY = 0.07935, topZ = -0.205, baseZ = 0.3296;
+  const topY = 0.715114, baseY = 0.07935, topZ = -0.205, baseZ = 0.3296;
   for (const x of frames) for (const startZ of [-baseZ, baseZ]) {
     const lineAt = (t) => [x, baseY + (topY - baseY) * t, startZ + (topZ - startZ) * t];
     tube(0, [lineAt(0), lineAt(1)], 0.0295, 12);

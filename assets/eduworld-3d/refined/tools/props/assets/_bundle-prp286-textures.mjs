@@ -9,7 +9,7 @@ export const PATCH = {
   lens: [384, 272, 128, 128],
   seat: [0, 400, 256, 112],
   controls: [256, 400, 256, 112],
-  tread: [384, 128, 128, 64],
+  tread: [256, 336, 128, 64],
 };
 
 // The originals store their colours in linear vertex attributes. Atlas ink uses
@@ -32,10 +32,9 @@ export async function roverTextures(colours) {
   for (let x = 6; x < 250; x += 4) svg += `<path d="M${x} 7V201" stroke="${css(colours.navy, 1.2)}" stroke-width="0.7"/>`;
   for (let y = 10; y < 208; y += 33) svg += `<path d="M5 ${y}H251" stroke="${css(colours.navy, 1.5)}" stroke-width="1"/>`;
   svg += `<rect x="3" y="3" width="250" height="202" rx="3" fill="none" stroke="${steel}" stroke-width="2"/></g>`;
-  // This swatch is outside the solar face's sampled UVs (that face crops to
-  // its left half below). Its charcoal stays inside the source rubber hue.
+  // Tread ink stays inside the source rubber hue.
   const rubber = css(colours.rubber);
-  svg += `<g transform="translate(384 128)"><rect width="128" height="64" fill="${rubber}"/><path d="M-24 11L0 32-24 53M8 11l24 21L8 53M40 11l24 21-24 21M72 11l24 21-24 21M104 11l24 21-24 21" fill="none" stroke="${css(colours.rubber, 0.65)}" stroke-width="4"/><path d="M0 6h128M0 58h128" stroke="${css(colours.rubber, 1.18)}" stroke-width="2"/></g>`;
+  svg += `<g transform="translate(256 336)"><rect width="128" height="64" fill="${rubber}"/><path d="M-24 11L0 32-24 53M8 11l24 21L8 53M40 11l24 21-24 21M72 11l24 21-24 21M104 11l24 21-24 21" fill="none" stroke="${css(colours.rubber, 0.65)}" stroke-width="4"/><path d="M0 6h128M0 58h128" stroke="${css(colours.rubber, 1.18)}" stroke-width="2"/></g>`;
   svg += `<g transform="translate(256 208)"><rect width="128" height="128" fill="${steel}"/><circle cx="64" cy="64" r="57" fill="none" stroke="${css(colours.steel, colours.metalFactor * 0.7)}" stroke-width="4"/><circle cx="64" cy="64" r="23" fill="${css(colours.steel, colours.metalFactor * 0.8)}"/><circle cx="64" cy="64" r="15" fill="${steel}"/>`;
   for (let i = 0; i < 5; i++) {
     const a = i * Math.PI * 2 / 5, x = 64 + Math.sin(a) * 39, y = 64 + Math.cos(a) * 39;

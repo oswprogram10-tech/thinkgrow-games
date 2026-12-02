@@ -68,7 +68,7 @@ function nearest(parts, { material, size, center, label, tolerance = 0.012 }) {
 const boundsCenter = (p) => p.center;
 const sizeOf = (p) => p.size;
 
-function boxPart(material, source, { radius = 0.005, res = 0.13, seg = 1 } = {}) {
+function boxPart(material, source, { radius = 0.005, res = 0.45, seg = 1 } = {}) {
   const [w, h, d] = sizeOf(source), [x, y, z] = boundsCenter(source);
   return roundedBox(material, x, y, z, w, h, d, radius, { res, seg, uv: 0.3 });
 }
@@ -115,7 +115,7 @@ function ropePath(material, points, radius) {
     const a = points[i], b = points[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy);
     if (length < 1e-5) continue;
     const p = cylinder(material, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2,
-      radius, length + radius * 0.6, { axis: 'y', seg: 8, res: 0.2, caps: true });
+      radius, length + radius * 0.6, { axis: 'y', seg: 6, res: 0.2, caps: true });
     const angle = Math.atan2(-dx, dy) * 180 / Math.PI;
     if (angle) {
       // Rotation around the segment centre keeps the round cord aligned between its two sampled points.
@@ -205,27 +205,27 @@ export default async function make(row) {
   if (!rope || !wheelBodies.length || !loads.length || pads.length !== 4 || legs.length !== 4) throw new Error(`${row.short}: incomplete source pulley layout`);
 
   // The original four feet, square supports and full-size display platform remain in place.
-  for (const p of pads) boxPart(matFrame(p), p, { radius: 0.008, res: 0.08, seg: 2 });
-  for (const p of legs) boxPart(matDark(p), p, { radius: 0.005, res: 0.08, seg: 1 });
-  boxPart(matFrame(platform), platform, { radius: 0.012, res: 0.12, seg: 2 });
-  boxPart(matFrame(surface), surface, { radius: 0.004, res: 0.12, seg: 1 });
-  for (const p of uprights) boxPart(matFrame(p), p, { radius: 0.008, res: 0.18, seg: 2 });
-  boxPart(matFrame(header), header, { radius: 0.008, res: 0.14, seg: 2 });
+  for (const p of pads) boxPart(matFrame(p), p, { radius: 0.008, res: 0.15, seg: 1 });
+  for (const p of legs) boxPart(matDark(p), p, { radius: 0.005, res: 0.2, seg: 1 });
+  boxPart(matFrame(platform), platform, { radius: 0.012, res: 0.35, seg: 1 });
+  boxPart(matFrame(surface), surface, { radius: 0.004, res: 0.45, seg: 1 });
+  for (const p of uprights) boxPart(matFrame(p), p, { radius: 0.008, res: 0.4, seg: 1 });
+  boxPart(matFrame(header), header, { radius: 0.008, res: 0.4, seg: 1 });
 
   // The wheel supports keep their original thickness and sit behind each wheel, as in the source.
-  for (const p of bearings) boxPart(matMetal(p), p, { radius: 0.004, res: 0.06, seg: 1 });
+  for (const p of bearings) boxPart(matMetal(p), p, { radius: 0.004, res: 0.25, seg: 1 });
 
   for (const body of wheelBodies) {
     const face = wheelFaces.sort((a, b) => Math.hypot(...a.center.map((v, i) => v - body.center[i])) - Math.hypot(...b.center.map((v, i) => v - body.center[i])))[0];
     const hub = hubs.sort((a, b) => Math.hypot(...a.center.map((v, i) => v - body.center[i])) - Math.hypot(...b.center.map((v, i) => v - body.center[i])))[0];
     if (!face || !hub) throw new Error(`${row.short}: pulley face or hub missing`);
     cylinder(matFrame(body), body.center[0], body.center[1], body.center[2], body.size[0] / 2, body.size[2],
-      { axis: 'z', seg: 24, bevel: 0.004, caps: true, res: 0.08 });
+      { axis: 'z', seg: 16, bevel: 0.004, caps: true, res: 0.08 });
     // The pale source component is an annular face ring; the colored sheave remains visible through its centre.
     const outer = face.size[0] / 2, inner = outer * 0.72;
-    annulusZ(matFrame(face), face.center[0], face.center[1], face.center[2], outer, inner, face.size[2], 24);
+    annulusZ(matFrame(face), face.center[0], face.center[1], face.center[2], outer, inner, face.size[2], 16);
     cylinder(matMetal(hub), hub.center[0], hub.center[1], hub.center[2], hub.size[0] / 2, hub.size[2],
-      { axis: 'z', seg: 16, bevel: 0.003, caps: true, res: 0.08 });
+      { axis: 'z', seg: 12, bevel: 0.003, caps: true, res: 0.08 });
     const capZ = hub.center[2] + hub.size[2] / 2 - 0.0028;
     cylinder(matMetal(hub), hub.center[0], hub.center[1], capZ, hub.size[0] * 0.25, 0.0056,
       { axis: 'z', seg: 6, bevel: 0.0008, caps: true, res: 0.04 });
@@ -237,9 +237,9 @@ export default async function make(row) {
     if (close(p.size[0], p.size[2], 0.012) && p.size[0] > 0.12) {
       cylinder(material, p.center[0], p.center[1], p.center[2], p.size[0] / 2, p.size[1], { axis: 'y', seg: 16, bevel: 0.006, caps: true, res: 0.08 });
     } else {
-      boxPart(material, p, { radius: 0.009, res: 0.06, seg: 1 });
-      roundedBox(derived(p, 'Load face mark in the original color family', 0.72), p.center[0], p.center[1], p.center[2] + p.size[2] / 2 - 0.002,
-        Math.min(0.025, p.size[0] * 0.23), p.size[1] * 0.58, 0.0035, 0.0014, { res: 0.04, seg: 1, uv: 0.2 });
+      boxPart(material, p, { radius: 0.009, res: 0.2, seg: 1 });
+      box(derived(p, 'Load face mark in the original color family', 0.72), p.center[0], p.center[1], p.center[2] + p.size[2] / 2 - 0.002,
+        Math.min(0.025, p.size[0] * 0.23), p.size[1] * 0.58, 0.0035, { res: 0.2, uv: 0.2 });
     }
   }
 
@@ -249,15 +249,15 @@ export default async function make(row) {
   const right = uprights.find((p) => p.center[0] > 0), rightFaceZ = right.center[2] + right.size[2] / 2;
   for (let i = 0; i < 7; i++) {
     const y = 0.42 + i * 0.065, width = i % 2 === 0 ? 0.023 : 0.012;
-    roundedBox(darkMat, right.center[0] - right.size[0] * 0.20, y, rightFaceZ - 0.001,
-      width, 0.0028, 0.002, 0.0008, { res: 0.03, seg: 1, uv: 0.2 });
+    box(darkMat, right.center[0] - right.size[0] * 0.20, y, rightFaceZ - 0.001,
+      width, 0.0028, 0.002, { res: 0, uv: 0.2 });
   }
   const barFrontZ = header.center[2] + header.size[2] / 2;
   for (const x of [-0.35, 0.35]) cylinder(fastener, x, header.center[1], barFrontZ - 0.0015, 0.005, 0.003,
     { axis: 'z', seg: 8, caps: true, res: 0.04 });
   const frontZ = platform.center[2] + platform.size[2] / 2;
   const plateMat = matFrame(surface);
-  roundedBox(plateMat, 0, platform.center[1], frontZ - 0.004, 0.158, 0.032, 0.008, 0.003, { res: 0.04, seg: 2, uv: 0.2 });
+  roundedBox(plateMat, 0, platform.center[1], frontZ - 0.004, 0.158, 0.032, 0.008, 0.003, { res: 0.12, seg: 1, uv: 0.2 });
   for (const x of [-0.068, 0.068]) cylinder(fastener, x, platform.center[1], frontZ - 0.0015, 0.0035, 0.003,
     { axis: 'z', seg: 8, caps: true, res: 0.03 });
   const labelMaterial = materials.length;
@@ -272,14 +272,14 @@ export default async function make(row) {
     const wheel = sortedWheels[0], radius = wheel.size[0] / 2;
     const leftLoad = loads.reduce((a, b) => a.center[0] < b.center[0] ? a : b), handle = handles[0];
     const leftX = wheel.center[0] - radius, rightX = wheel.center[0] + radius;
-    const curve = arc(wheel.center[0], wheel.center[1], radius, Math.PI, 0, 16, cordZ);
+    const curve = arc(wheel.center[0], wheel.center[1], radius, Math.PI, 0, 12, cordZ);
     ropePath(cordMaterial, [[leftX, leftLoad.min[1] + cordRadius, cordZ], ...curve, [rightX, wheel.center[1], cordZ]], cordRadius);
     ropePath(cordMaterial, [[rightX, wheel.center[1], cordZ], [rightX, (handle?.max[1] ?? 0.8) + cordRadius, cordZ]], cordRadius);
   } else if (row.short.endsWith('002')) {
     const high = sortedWheels[0], low = sortedWheels[sortedWheels.length - 1], highR = high.size[0] / 2, lowR = low.size[0] / 2;
     const handle = handles[0], anchorX = low.center[0] - lowR, anchorY = rope.max[1] - cordRadius;
-    const lowerArc = arc(low.center[0], low.center[1], lowR, Math.PI, Math.PI * 2, 10, cordZ);
-    const upperArc = arc(high.center[0], high.center[1], highR, Math.PI, 0, 10, cordZ);
+    const lowerArc = arc(low.center[0], low.center[1], lowR, Math.PI, Math.PI * 2, 8, cordZ);
+    const upperArc = arc(high.center[0], high.center[1], highR, Math.PI, 0, 8, cordZ);
     const handleY = (handle?.max[1] ?? rope.min[1]) + cordRadius;
     ropePath(cordMaterial, [[anchorX, anchorY, cordZ], [anchorX, low.center[1], cordZ], ...lowerArc,
       [high.center[0] - highR, high.center[1], cordZ], ...upperArc,
@@ -288,8 +288,8 @@ export default async function make(row) {
     const left = sortedWheels[sortedWheels.length - 1], right = sortedWheels[0], r = left.size[0] / 2;
     const leftLoad = loads.reduce((a, b) => a.center[0] < b.center[0] ? a : b), rightLoad = loads.reduce((a, b) => a.center[0] > b.center[0] ? a : b);
     const leftX = left.center[0] - r, rightX = right.center[0] + r, topY = left.center[1] + r;
-    const leftArc = arc(left.center[0], left.center[1], r, Math.PI, Math.PI / 2, 8, cordZ);
-    const rightArc = arc(right.center[0], right.center[1], r, Math.PI / 2, 0, 8, cordZ);
+    const leftArc = arc(left.center[0], left.center[1], r, Math.PI, Math.PI / 2, 6, cordZ);
+    const rightArc = arc(right.center[0], right.center[1], r, Math.PI / 2, 0, 6, cordZ);
     ropePath(cordMaterial, [[leftX, leftLoad.max[1] + cordRadius, cordZ], ...leftArc,
       [right.center[0], topY, cordZ], ...rightArc,
       [rightX, right.center[1], cordZ], [rightX, rightLoad.max[1] + cordRadius, cordZ]], cordRadius);

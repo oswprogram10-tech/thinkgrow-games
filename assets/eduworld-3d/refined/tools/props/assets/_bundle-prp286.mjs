@@ -171,7 +171,11 @@ export default async function make(row) {
     if (!materialMap.has(materialKey)) materialMap.set(materialKey, material(`${part.sourceName} ${rgbKey(part.rgb)}`, part.rgb, part.metallic, texture));
     part.material = materialMap.get(materialKey);
     const axisAlignedBox = part.indices.length === 36 && part.normals.every((n) => Math.abs(n) < 0.0001 || Math.abs(Math.abs(n) - 1) < 0.0001);
-    if (axisAlignedBox) {
+    if (axisAlignedBox && Math.min(...[0, 1, 2].map((k) => width(part, k))) < 0.009) {
+      // Original 5 mm photovoltaic strips already read as soft, thin seams.
+      // Keep their full source widths without spending bevel rings on them.
+      box(part.material, at(part, 0), at(part, 1), at(part, 2), width(part, 0), width(part, 1), width(part, 2));
+    } else if (axisAlignedBox) {
       const dims = [0, 1, 2].map((k) => width(part, k));
       const r = Math.min(part === body ? 0.012 : isColour(part, [9, 18, 32]) ? 0.008 : 0.004, Math.min(...dims) * 0.22);
       roundedBox(part.material, at(part, 0), at(part, 1), at(part, 2), ...dims, r, { seg: part === body ? 2 : 1, res: 1, uv: 0.22 });
@@ -222,6 +226,8 @@ export default async function make(row) {
       const a = i * 2 * Math.PI / 10;
       const lug = box(darkRubber, cx, cy + Math.cos(a) * radius, cz + Math.sin(a) * radius, width(wheel, 0) * 0.82, 0.007, 0.025);
       transform(lug, { rotX: a * 180 / Math.PI, about: [cx, cy + Math.cos(a) * radius, cz + Math.sin(a) * radius] });
+      const tread = croppedDecal(atlas, PATCH.tread, cx, cy + Math.cos(a) * radius + 0.0036, cz + Math.sin(a) * radius, width(wheel, 0) * 0.8, 0.023, 'up');
+      transform(tread, { rotX: a * 180 / Math.PI, about: [cx, cy + Math.cos(a) * radius, cz + Math.sin(a) * radius] });
     }
     const hub = hubs.find((p) => Math.abs(at(p, 0) - cx) < 0.005 && Math.abs(at(p, 2) - cz) < 0.005);
     if (hub) {
@@ -287,9 +293,16 @@ export default async function make(row) {
       cylinder(metal, cx, cy, cz, 0.018, 0.018, { axis: 'z', seg: 12, res: 1 });
       for (const a of [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6]) line(metal, [cx, cy, cz], [cx + Math.cos(a) * 0.088, cy + Math.sin(a) * 0.088, cz], 0.008);
     }
+    const column = components.find((p) => isColour(p, [85, 104, 121]) && width(p, 1) > 0.24 && width(p, 1) < 0.25 && width(p, 0) < 0.03);
+    if (column) cylinder(metal, at(column, 0), top + 0.018, at(column, 2), 0.015, 0.04, { axis: 'y', seg: 8, res: 1 });
     const posts = components.filter((p) => isColour(p, [179, 119, 38]) && width(p, 1) > 0.4);
     for (const post of posts) for (const y of [post.box.min[1] + 0.025, post.box.max[1] - 0.025]) {
       roundedBox(brass, at(post, 0), y, at(post, 2), width(post, 0) * 1.25, 0.013, width(post, 2) * 1.25, 0.003, cheap);
+    }
+    const canopy = components.find((p) => isColour(p, [231, 220, 194]));
+    const canopyStitch = material('Original ivory canopy stitching', canopy.rgb.map((v) => v * 0.83));
+    for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
+      box(canopyStitch, canopy.box.min[0] + 0.055 + i * (width(canopy, 0) - 0.11) / 5, canopy.box.max[1] - 0.0003, at(canopy, 2) + side * width(canopy, 2) * 0.4, 0.025, 0.0006, 0.0013);
     }
     // A small route console sits on the original forward deck, below the wheel.
     const y = top + 0.025, z = front - 0.08;
@@ -302,6 +315,7 @@ export default async function make(row) {
     ivory: body.rgb, navy: navyParts[0].rgb,
     steel: metalPart.rgb, metalFactor: 1 - metalPart.metallic,
     teal: sensors[0]?.rgb ?? PALETTE.teal,
+    rubber: wheels[0].rgb,
     neutral: json.materials[0].pbrMetallicRoughness.baseColorFactor.slice(0, 3).map((v) => v * 255),
   });
   return { materials, textures, bake: { strength: 0.08 } };
