@@ -28,7 +28,7 @@ const K = {
   brass: '0.701,0.468,0.150', yellow: '0.896,0.584,0.109', copper: '0.831,0.376,0.138',
 };
 
-const MATERIAL = { foot: 0, apron: 1, ivory: 2, navy: 3, steel: 4, metalBrass: 5, red: 6, blue: 7, pale: 8, compass: 9, gold: 10, yellow: 11, label: 12, ink: 13, copper: 14 };
+const MATERIAL = { foot: 0, apron: 1, ivory: 2, navy: 3, steel: 4, metalBrass: 5, red: 6, blue: 7, pale: 8, compass: 9, gold: 10, yellow: 11, label: 12, ink: 13, copper: 14, hardware: 15, gaugeLabel: 16 };
 
 function sourceMapping(short) {
   if (short.endsWith('-001')) return [
@@ -115,6 +115,11 @@ function tabletopDetails(row, labelTextureMaterial, surfaceY) {
   }
   const edgeBottom = row.id.endsWith('-001') ? 0.344 : 0.368;
   const edgeHeight = row.id.endsWith('-001') ? 0.061 : 0.065;
+  for (const sx of [-1, 1]) {
+    const x = sx * (W / 2 - 0.082), y = edgeBottom + edgeHeight / 2;
+    cylinder(MATERIAL.hardware, x, y, D / 2 - 0.002, 0.008, 0.003, { axis: 'z', seg: 8, bevel: 0.0006, res: 1 });
+    roundedBox(MATERIAL.ink, x, y, D / 2 - 0.0009, 0.008, 0.001, 0.0005, 0.0002, { seg: 1, res: 1 });
+  }
   decal(labelTextureMaterial, 0, edgeBottom + edgeHeight * 0.5, D / 2 + 0.0002, 0.24, 0.042, '+z');
 }
 
@@ -150,12 +155,13 @@ function coilWinding() {
 function meterScale() {
   const cx = 0.310, cy = 0.535, z = 0.269;
   const marks = [
-    [cx, cy + 0.035, 0.003, 0.007], [cx + 0.025, cy + 0.025, 0.006, 0.0025],
-    [cx + 0.035, cy, 0.003, 0.007], [cx + 0.025, cy - 0.025, 0.006, 0.0025],
-    [cx, cy - 0.035, 0.003, 0.007], [cx - 0.025, cy - 0.025, 0.006, 0.0025],
-    [cx - 0.035, cy, 0.003, 0.007], [cx - 0.025, cy + 0.025, 0.006, 0.0025],
+    [cx, cy + 0.035, 0.0035, 0.008], [cx + 0.025, cy + 0.025, 0.008, 0.003],
+    [cx + 0.035, cy, 0.0035, 0.008], [cx + 0.025, cy - 0.025, 0.008, 0.003],
+    [cx, cy - 0.035, 0.0035, 0.008], [cx - 0.025, cy - 0.025, 0.008, 0.003],
+    [cx - 0.035, cy, 0.0035, 0.008], [cx - 0.025, cy + 0.025, 0.008, 0.003],
   ];
   for (const [x, y, w, h] of marks) roundedBox(MATERIAL.ink, x, y, z, w, h, 0.001, 0.0003, { seg: 1, res: 1 });
+  decal(MATERIAL.gaugeLabel, cx, cy + 0.022, z + 0.0003, 0.019, 0.009, '+z');
 }
 
 export default async function make(row) {
@@ -182,6 +188,8 @@ export default async function make(row) {
     { name: 'Printed Korean exhibit plate', texture: 0 },
     { name: 'Instrument scale ink', color: C.ink },
     { name: 'Original metallic copper, reduced for non-metallic rendering', color: C.copper },
+    { name: 'Fine exhibit hardware', color: [0.50, 0.53, 0.55, 1] },
+    { name: 'Meter units', texture: 1 },
   ];
 
   sourceParts(row.short);
@@ -195,7 +203,10 @@ export default async function make(row) {
 
   return {
     materials,
-    textures: [await labelTexture(labelLines, { width: 360, height: 110, out: [256, 80], border: '#c6a77b' })],
+    textures: [
+      await labelTexture(labelLines, { width: 360, height: 110, out: [256, 80], border: '#c6a77b' }),
+      await labelTexture([{ text: 'mA', size: 42, color: '#4c5961' }], { width: 128, height: 64, out: [96, 48], border: null }),
+    ],
     bake: { strength: 0.12 },
   };
 }

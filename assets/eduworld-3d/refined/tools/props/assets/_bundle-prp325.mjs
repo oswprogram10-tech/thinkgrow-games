@@ -84,7 +84,7 @@ export default async function make(row) {
   if (!look) throw new Error(`No satellite look for ${row.short}`);
 
   const BASE = 0, PANEL = 1, SHELL = 2, STEEL = 3, BRASS = 4, AQUA = 5;
-  const BLUE = 6, GREEN = 7, ORANGE = 8, PALE = 9, LABEL = 10;
+  const BLUE = 6, GREEN = 7, ORANGE = 8, PALE = 9, LABEL = 10, SERIAL = 11;
   const mats = [
     { name: 'Original plinth colour', color: look.base },
     { name: 'Deep blue solar cells', color: COLORS.panel },
@@ -97,6 +97,7 @@ export default async function make(row) {
     { name: 'Orange electronics module', color: COLORS.orange },
     { name: 'Original pale dish and telescope', color: COLORS.pale },
     { name: 'Korean exhibit label', texture: 0 },
+    { name: 'Variant equipment tag', texture: 1 },
   ];
 
   const baseD = look.baseD, baseY = 0.07857, baseTop = baseY;
@@ -112,7 +113,12 @@ export default async function make(row) {
     { text: '위성 탐사', size: 39, color: '#65533d' },
     { text: 'EDU · SPACE', size: 24, color: '#866c4c' },
   ], { width: 260, height: 100, paper: '#fff3d6', border: '#d5b57c', radius: 12, out: [192, 72] });
-  decal(LABEL, 0, baseTop + 0.001, look.baseZ + baseD / 2 - 0.08, 0.16, 0.046, 'up');
+  const identity = row.short.endsWith('001') ? '전자 위성' : row.short.endsWith('002') ? '통신 위성' : '관측 위성';
+  const serial = await labelTexture([
+    { text: identity, size: 36, color: '#65533d' },
+    { text: 'EDU / 점검', size: 22, color: '#866c4c' },
+  ], { width: 240, height: 90, paper: '#fff3d6', border: '#d5b57c', radius: 10, out: [160, 64] });
+  decal(LABEL, 0, baseTop + 0.001, look.baseZ + baseD / 2 - 0.085, 0.21, 0.06, 'up');
 
   // Center post, retaining the two original thickness steps and its exact footprint.
   cylinder(STEEL, 0, (0.07857 + 0.281) / 2, look.mastZ, 0.039, 0.20243,
@@ -125,6 +131,8 @@ export default async function make(row) {
   const shellBottom = 0.46, shellTop = 0.7296, shellHeight = shellTop - shellBottom;
   roundedBox(SHELL, 0, (shellBottom + shellTop) / 2, look.bodyZ, 0.27, shellHeight, look.bodyD, 0.009,
     { seg: 1, res: 0.08 });
+  const tagY = look.top === 'telescope' ? 0.49 : 0.595;
+  decal(SERIAL, 0, tagY, bodyMinZ - 0.001, 0.13, 0.046, '-z');
 
   // Original gold cutaway rails around the exposed electronics bay.
   const frameMidZ = look.detailZ - 0.022;
@@ -203,5 +211,5 @@ export default async function make(row) {
       { seg: 1, res: 1 });
   }
 
-  return { materials: mats, textures: [label], bake: { strength: 0.12 } };
+  return { materials: mats, textures: [label, serial], bake: { strength: 0.08 } };
 }

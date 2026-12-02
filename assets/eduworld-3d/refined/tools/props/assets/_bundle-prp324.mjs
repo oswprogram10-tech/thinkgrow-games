@@ -163,7 +163,7 @@ export default async function make(row) {
   const base = M('Original painted plinth', baseColor);
   const trim = M('Original clock bezel', trimColor);
   const bx = variant === 3 ? -0.027605 : 0;
-  const baseW = 0.8666667, baseH = 0.0758333, floorD = row.d;
+  const baseW = variant === 3 ? 0.8666667 : row.w, baseH = 0.0758333, floorD = row.d;
 
   // Catalog footprint: variant 003 deliberately has its original left-shifted plinth and right wheel,
   // whose combined bounds are the wider 0.9219 m catalog width.

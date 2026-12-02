@@ -84,15 +84,15 @@ function crownBlock(material, cx, cz, ymin, ymax, rx, rz, rings, seg = 12, expon
   const stride = seg + 1;
   for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < seg; i++) {
     const a = j * stride + i, b = a + 1, d = a + stride, c = d + 1;
-    I.push(a, b, c, a, c, d);
+    I.push(a, d, c, a, c, b);
   }
   const bottom = P.length / 3, top = bottom + 1;
   P.push(cx, ymin, cz, cx, ymax, cz);
   N.push(0, -1, 0, 0, 1, 0); U.push(0.5, 0.5, 0.5, 0.5);
   for (let i = 0; i < seg; i++) {
-    I.push(bottom, i + 1, i);
+    I.push(bottom, i, i + 1);
     const k = (rings.length - 1) * stride + i;
-    I.push(top, k, k + 1);
+    I.push(top, k + 1, k);
   }
   return addMesh(material, P, N, U, I);
 }
@@ -127,11 +127,16 @@ function nerveSegment(material, start, end, radius = 0.006, sides = 7) {
 function gumArch(material, { rx, rz, z0, cy, verticalRadius, tubeRadius, arcs = 56, sides = 10, roundedEnds = false }) {
   const P = [], N = [], U = [], I = [];
   for (let j = 0; j <= arcs; j++) {
-    const theta = -Math.PI / 2 + (Math.PI * j) / arcs, st = Math.sin(theta), ct = Math.cos(theta);
+    const capSweep = roundedEnds ? 0.15 : 0;
+    const theta = -Math.PI / 2 - capSweep + ((Math.PI + 2 * capSweep) * j) / arcs;
+    const st = Math.sin(theta), ct = Math.cos(theta);
+    const capT = theta < -Math.PI / 2 ? (-Math.PI / 2 - theta) / capSweep
+      : theta > Math.PI / 2 ? (theta - Math.PI / 2) / capSweep : 0;
+    const radiusScale = roundedEnds ? Math.cos((Math.min(1, capT) * Math.PI) / 2) : 1;
     for (let i = 0; i <= sides; i++) {
       const phi = (Math.PI * 2 * i) / sides, cp = Math.cos(phi), sp = Math.sin(phi);
-      P.push(rx * st + tubeRadius * cp * st, cy + verticalRadius * sp,
-        z0 + rz * ct + tubeRadius * cp * ct);
+      P.push(rx * st + tubeRadius * radiusScale * cp * st, cy + verticalRadius * radiusScale * sp,
+        z0 + rz * ct + tubeRadius * radiusScale * cp * ct);
       N.push(...normalize([cp * st / rx, sp / verticalRadius, cp * ct / rz]));
       U.push(j / arcs, i / sides);
     }
@@ -139,17 +144,18 @@ function gumArch(material, { rx, rz, z0, cy, verticalRadius, tubeRadius, arcs = 
   const stride = sides + 1;
   for (let j = 0; j < arcs; j++) for (let i = 0; i < sides; i++) {
     const a = j * stride + i, b = a + 1, d = a + stride, c = d + 1;
-    I.push(a, b, c, a, c, d);
+    I.push(a, d, c, a, c, b);
   }
-  for (const [row, theta] of [[0, -Math.PI / 2], [arcs, Math.PI / 2]]) {
-    const cap = P.length / 3, st = Math.sin(theta), ct = Math.cos(theta);
-    const tangent = roundedEnds ? [0, 0, -Math.sign(theta) * tubeRadius] : [0, 0, 0];
-    P.push(rx * st + tangent[0], cy, z0 + rz * ct + tangent[2]);
-    N.push(st, 0, 0); U.push(row === 0 ? 0 : 1, 0.5);
-    for (let i = 0; i < sides; i++) {
-      const a = row * stride + i, b = a + 1;
-      if (row === 0) I.push(cap, b, a);
-      else I.push(cap, a, b);
+  if (!roundedEnds) {
+    for (const [row, theta] of [[0, -Math.PI / 2], [arcs, Math.PI / 2]]) {
+      const cap = P.length / 3, st = Math.sin(theta), ct = Math.cos(theta);
+      P.push(rx * st, cy, z0 + rz * ct);
+      N.push(st, 0, 0); U.push(row === 0 ? 0 : 1, 0.5);
+      for (let i = 0; i < sides; i++) {
+        const a = row * stride + i, b = a + 1;
+        if (row === 0) I.push(cap, b, a);
+        else I.push(cap, a, b);
+      }
     }
   }
   return addMesh(material, P, N, U, I);
@@ -180,24 +186,25 @@ function makeUpright(row, mats) {
     { axis: 'y', seg: 12, bevel: 0.001, res: 0.12 });
 
   // Source crown bounds: x ±0.21771, y 0.55–0.93958, z −0.1375–0.115.
-  const crownTop = 0.93958, crownZ = -0.01125;
+  const crownTop = isSecond ? 0.93958 : H, crownZ = -0.01125;
   crownBlock(mats.ivory, 0, crownZ, 0.55, 0.925, 0.21771, 0.1265,
     [[0, 0.58, 0.60], [0.05, 0.80, 0.82], [0.18, 0.96, 0.94], [0.55, 1, 1],
-      [0.76, 0.99, 0.98], [0.90, 0.91, 0.90], [1, 0.67, 0.68]], 12, 0.68);
+      [0.76, 0.99, 0.98], [0.90, 0.94, 0.93], [1, 0.88, 0.86]], 12, 0.76);
   // Low joined-looking enamel cusps keep the broad crown's three soft lobes, not a ball or tall knobs.
   for (const x of [-0.105, 0, 0.105]) {
     ellipsoid(mats.ivory, x, 0.888, crownZ, 0.071, 0.051, 0.060, { seg: 10, rings: 6 });
   }
 
-  // Two broad curved root plates follow the paired, spreading roots in the original mesh.
-  for (const side of [-1, 1]) {
+  // Three broad curved root prongs keep the source's separated root silhouettes and thickness.
+  for (const side of [-1, 0, 1]) {
+    const x = side * 0.108, center = side === 0;
     root(mats.ivory, [
-      [side * 0.103, 0.228, -0.002, 0.004, 0.005],
-      [side * 0.108, 0.270, -0.002, 0.023, 0.026],
-      [side * 0.116, 0.360, 0.000, 0.034, 0.043],
-      [side * 0.119, 0.475, 0.003, 0.043, 0.057],
-      [side * 0.113, 0.565, 0.004, 0.049, 0.067],
-      [side * 0.108, 0.636, 0.004, 0.051, 0.070],
+      [x, 0.228, -0.002, 0.004, 0.005],
+      [x + side * 0.004, 0.270, -0.002, center ? 0.020 : 0.023, 0.026],
+      [x + side * 0.008, 0.360, 0.000, center ? 0.029 : 0.034, 0.043],
+      [x + side * 0.011, 0.475, 0.003, center ? 0.036 : 0.043, 0.057],
+      [x + side * 0.006, 0.565, 0.004, center ? 0.042 : 0.049, 0.067],
+      [x, 0.636, 0.004, center ? 0.044 : 0.051, 0.070],
     ], { seg: 12 });
   }
 
@@ -217,7 +224,7 @@ function makeUpright(row, mats) {
     const molarMinY = 0.808, molarMaxY = H;
     for (const x of [-0.1375, 0, 0.1375]) {
       crownBlock(mats.ivory, x, -0.0175, molarMinY, molarMaxY, 0.0705, 0.0675,
-        [[0, 0.68, 0.70], [0.12, 0.91, 0.90], [0.45, 1, 1], [0.77, 0.98, 0.98], [0.93, 0.82, 0.82], [1, 0.62, 0.65]], 10, 0.72);
+        [[0, 0.54, 0.56], [0.08, 0.82, 0.84], [0.22, 0.98, 0.98], [0.78, 1, 1], [0.92, 0.96, 0.96], [1, 0.82, 0.83]], 10, 0.72);
     }
   } else {
     // Let the crown itself finish this variant at the catalog top, within source bounds.
@@ -244,9 +251,9 @@ function makeJaw(row, mats) {
     [0, 0.195], [0.085, 0.184], [0.163, 0.154], [0.228, 0.105], [0.273, 0.043], [0.296, -0.027],
   ];
   for (const [x, z] of teeth) {
-    crownBlock(mats.ivory, x, z, 0.269, 0.441, 0.0445, 0.046,
-      [[0, 0.69, 0.72], [0.08, 0.86, 0.87], [0.28, 0.98, 0.98],
-        [0.72, 1, 1], [0.90, 0.97, 0.98], [0.98, 0.82, 0.84], [1, 0.62, 0.66]], 10, 0.70);
+    crownBlock(mats.ivory, x, z, 0.269, row.h, 0.0445, 0.046,
+      [[0, 0.67, 0.70], [0.10, 0.84, 0.86], [0.25, 0.96, 0.97],
+        [0.64, 1, 1], [0.79, 0.98, 0.98], [0.91, 0.88, 0.90], [1, 0.63, 0.66]], 10, 0.82);
   }
 }
 
