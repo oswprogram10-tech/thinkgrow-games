@@ -1,0 +1,8 @@
+{
+ "model:ew3d-c132-video-camera-operator-001-v1": {
+  "file": "ew3d-c132-video-camera-operator-001-v1.glb",
+  "refines": "cd130cc26b340d7784e15c9a9d536e4a8227bfc014b8bceb4b4d1be26c531761",
+  "role": "prop",
+  "path": "assets/library/characters/expansion-132x2/104-video-camera-operator/ew3d-c132-video-camera-operator-001-v1.glb"
+ }
+}

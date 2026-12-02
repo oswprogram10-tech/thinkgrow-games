@@ -90,8 +90,15 @@ function person(row, isMap, waving) {
 
   // Face, short hair, tiny eyes and a warm, readable smile.
   rb(M.skin, 0, headY, 0, 0.238, 0.244, 0.208, 0.055, 0.08);
-  rb(M.hair, 0, h - 0.036, -0.003, 0.246, 0.072, 0.213, 0.025, 0.08);
-  for (const s of [-1, 1]) rb(M.hair, s * 0.105, headY + 0.008, -0.003, 0.035, 0.105, 0.19, 0.014, 0.07);
+  if (isTeacher002) {
+    // Restore the original rounded hair cap and long rear ponytail at their measured source bounds.
+    rb(M.hair, 0, 1.534987, -0.085677, 0.25672, 0.337768, 0.249427, 0.116, 0.08, 2);
+    rb(M.hair, -0.105, 1.498, -0.214, 0.105, 0.132, 0.184, 0.041, 0.07, 2);
+    rb(M.hair, -0.110, 1.429, -0.2648, 0.086, 0.090, 0.160, 0.038, 0.07, 2);
+  } else {
+    rb(M.hair, 0, h - 0.036, -0.003, 0.246, 0.072, 0.213, 0.025, 0.08);
+    for (const s of [-1, 1]) rb(M.hair, s * 0.105, headY + 0.008, -0.003, 0.035, 0.105, 0.19, 0.014, 0.07);
+  }
   for (const x of [-0.043, 0.043]) {
     eye(M.ivory, x, headY + 0.006, faceZ, 0.014);
     eye(M.pants, x + 0.002, headY + 0.004, faceZ + 0.008, 0.0065);
@@ -102,8 +109,8 @@ function person(row, isMap, waving) {
 
   const shoulderY = 1.325;
   if (isMap) {
-    // The original map-holding pose stays in front; the small tied-back hair sits behind the head.
-    rb(M.hair, -0.105, 1.475, -0.232, 0.105, 0.18, 0.225, 0.045, 0.09);
+    // Teacher 001 keeps its accepted short tied-back hair; teacher 002 uses the measured cap and ponytail above.
+    if (!isTeacher002) rb(M.hair, -0.105, 1.475, -0.232, 0.105, 0.18, 0.225, 0.045, 0.09);
     for (const s of [-1, 1]) {
       const shoulder = [s * 0.205, shoulderY, 0.025], elbow = [s * 0.255, 1.215, 0.145], wrist = [s * 0.187, 1.115, 0.300];
       segBox(M.shirt, shoulder, elbow, 0.092, 0.115, 0.031);

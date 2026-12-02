@@ -1,296 +1,260 @@
-// Source-faithful book, expedition, and rabbit guide mascots with small stitched details.
-import { readFileSync } from 'node:fs';
-import { allParts, decal, cylinder } from '../../kit.mjs';
-import { drawing, fabricTexture, paintTexture, woodTexture } from '../../style.mjs';
+// Six faithful mascots: source-bound soft forms, original colours, and useful little details.
+import { allParts } from '../../kit.mjs';
+import { drawing, fabricTexture, paintTexture, woodTexture, PALETTE } from '../../style.mjs';
+import { readOriginal, colourKey, boundsOf } from './_bundle-prp212-source.mjs';
+import { softBox, softDisc, sourceMesh, oval, tube, patch, surface, surfaceLine, ring, fitCatalog, TAU } from './_bundle-prp212-geometry.mjs';
+export { readOriginal } from './_bundle-prp212-source.mjs';
 
-const ORIGINALS = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld/';
-const TAU = Math.PI * 2;
-const dims = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
-const rgbKey = c => c.map(v => Math.round(v * 255)).join(',');
-const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
-
-function bounds(P) {
-  return { min: [0, 1, 2].map(k => Math.min(...P.filter((_, i) => i % 3 === k))),
-    max: [0, 1, 2].map(k => Math.max(...P.filter((_, i) => i % 3 === k))) };
+// The same four texture images are embedded in every member of the bundle.
+// Neutral recipe textures multiply each ORIGINAL's own linear material/vertex colour.
+async function labelAtlas() {
+  const ink = '#97abb2', light = '#c6d0d0';
+  const text = (s, y, size = 17) => `<text x="64" y="${y}" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="${size}" fill="${ink}">${s}</text>`;
+  const book = `<path d="M23 58q21-10 41 1 21-11 41-1v33q-21-8-41 1-20-9-41-1zM64 59v33" fill="none" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/><path d="M31 67l23 3m-23 7 23 3m20-10 23-3m-23 13 23-3" stroke="${light}" stroke-width="2"/>`;
+  const compass = `<circle cx="64" cy="64" r="43" fill="none" stroke="${ink}" stroke-width="4"/><path d="M64 26v12m0 52v12M26 64h12m52 0h12M47 82l12-24 24-12-12 24z" fill="none" stroke="${ink}" stroke-width="3"/><path d="M59 58l12 12" stroke="${ink}" stroke-width="3"/>`;
+  const map = `<path d="M22 97q17-32 37-27t20-25l28-20" fill="none" stroke="${ink}" stroke-width="3" stroke-dasharray="5 4"/><circle cx="22" cy="97" r="5" fill="${ink}"/><path d="M104 17v20m0-20 12 6-12 6" fill="none" stroke="${ink}" stroke-width="3"/>`;
+  const tiles = [
+    text('책 요정', 26, 22) + book + text('함께 읽어요', 116, 13),
+    text('오늘의 이야기', 25, 16) + `<path d="M19 43h90M19 57h90M19 71h90M19 85h70M19 99h80" stroke="${light}" stroke-width="2"/>` + text('01', 120, 10),
+    text('이야기 날개', 65, 16),
+    text('우리의 도서관', 53, 17) + `<path d="M34 80h60m-55 7h50" stroke="${ink}" stroke-width="2"/>` + text('책 친구', 111, 14),
+    text('탐험 기록', 69, 22),
+    text('길 안내', 69, 24),
+    text('안내 도우미', 69, 19),
+    text('탐험대', 30, 19) + compass,
+    text('여기서 시작!', 24, 15) + map,
+    compass,
+    text('함께 가요', 69, 21),
+    text('책 친구', 32, 20) + book,
+    text('도서관', 70, 22),
+    text('01', 69, 25),
+    text('02', 69, 25),
+    `<path d="M17 30h94M17 48h94M17 66h94M17 84h94M17 102h94" stroke="${ink}" stroke-width="4"/>`,
+  ];
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="white"/>${tiles.map((s, i) => `<g transform="translate(${i % 4 * 128} ${Math.floor(i / 4) * 128})">${s}</g>`).join('')}</svg>`, 512, 512);
 }
 
-function readOriginal(short) {
-  const file = readFileSync(ORIGINALS + short + '.glb');
-  const jsonLength = file.readUInt32LE(12), gltf = JSON.parse(file.subarray(20, 20 + jsonLength));
-  const binary = 28 + jsonLength;
-  const accessor = index => {
-    const a = gltf.accessors[index], view = gltf.bufferViews[a.bufferView];
-    const width = dims[a.type], bytes = a.componentType === 5121 ? 1 : a.componentType === 5123 ? 2 : 4;
-    const read = a.componentType === 5126 ? 'readFloatLE' : a.componentType === 5125 ? 'readUInt32LE' : a.componentType === 5123 ? 'readUInt16LE' : 'readUInt8';
-    const divisor = a.componentType === 5121 ? 255 : a.componentType === 5123 ? 65535 : a.componentType === 5125 ? 4294967295 : 1;
-    const stride = view.byteStride || width * bytes;
-    return Array.from({ length: a.count }, (_, i) => Array.from({ length: width }, (_, k) =>
-      file[read](binary + (view.byteOffset || 0) + (a.byteOffset || 0) + i * stride + k * bytes) / (a.normalized ? divisor : 1)));
-  };
-  const components = [];
-  for (const primitive of gltf.meshes[0].primitives) {
-    const positions = accessor(primitive.attributes.POSITION), normals = accessor(primitive.attributes.NORMAL);
-    const colours = primitive.attributes.COLOR_0 === undefined ? positions.map(() => [1, 1, 1]) : accessor(primitive.attributes.COLOR_0);
-    const indices = primitive.indices === undefined ? positions.map((_, i) => i) : accessor(primitive.indices).flat();
-    const parent = positions.map((_, i) => i), seen = new Map();
-    const find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
-    const join = (a, b) => { parent[find(a)] = find(b); };
-    for (let i = 0; i < positions.length; i++) {
-      const key = positions[i].map(v => v.toFixed(6)).join(',') + ':' + colours[i].slice(0, 3).map(v => v.toFixed(5)).join(',');
-      if (seen.has(key)) join(i, seen.get(key)); else seen.set(key, i);
-    }
-    for (let i = 0; i < indices.length; i += 3) { join(indices[i], indices[i + 1]); join(indices[i], indices[i + 2]); }
-    const groups = new Map();
-    for (let i = 0; i < indices.length; i += 3) {
-      const root = find(indices[i]);
-      if (!groups.has(root)) groups.set(root, []);
-      groups.get(root).push(indices[i], indices[i + 1], indices[i + 2]);
-    }
-    for (const group of groups.values()) {
-      const ids = [...new Set(group)], remap = new Map(ids.map((v, i) => [v, i]));
-      const p = ids.map(i => positions[i]), n = ids.map(i => normals[i]);
-      const min = [0, 1, 2].map(k => Math.min(...p.map(v => v[k])));
-      const max = [0, 1, 2].map(k => Math.max(...p.map(v => v[k])));
-      components.push({ sourceMaterial: primitive.material, colour: colours[ids[0]].slice(0, 3),
-        positions: p, normals: n, indices: group.map(i => remap.get(i)), min, max,
-        centre: min.map((v, k) => (v + max[k]) / 2), size: min.map((v, k) => max[k] - v) });
-    }
-  }
-  return components;
-}
-
-function addMesh(material, P, N, U, I, flat = false) {
-  const part = { material, positions: P, normals: N, uvs: U, indices: I, box: bounds(P), ...(flat ? { decal: true } : {}) };
-  allParts().push(part); return part;
-}
-
-function addSource(component, material) {
-  const P = component.positions.flat(), N = component.normals.flat();
-  const U = component.positions.flatMap(v => [v[0] / .18, v[1] / .18]);
-  addMesh(material, P, N, U, component.indices);
-}
-
-function stroke(material, points, radius = .0011, sides = 5) {
-  const P = [], N = [], U = [], I = [];
-  for (let i = 0; i < points.length; i++) {
-    const before = points[Math.max(0, i - 1)], after = points[Math.min(points.length - 1, i + 1)];
-    const t = norm(after.map((v, k) => v - before[k]));
-    const a = norm(Math.abs(t[2]) < .9 ? [t[1], -t[0], 0] : [0, t[2], -t[1]]);
-    const b = [t[1] * a[2] - t[2] * a[1], t[2] * a[0] - t[0] * a[2], t[0] * a[1] - t[1] * a[0]];
-    for (let s = 0; s < sides; s++) {
-      const angle = s / sides * TAU, normal = a.map((v, k) => v * Math.cos(angle) + b[k] * Math.sin(angle));
-      P.push(...points[i].map((v, k) => v + radius * normal[k])); N.push(...normal); U.push(s / sides, i / points.length);
-    }
-  }
-  for (let i = 0; i < points.length - 1; i++) for (let s = 0; s < sides; s++) {
-    const a = i * sides + s, b = i * sides + (s + 1) % sides;
-    I.push(a, b, b + sides, a, b + sides, a + sides);
-  }
-  return addMesh(material, P, N, U, I, true);
-}
-
-function ellipsoid(material, centre, size, segments = 10, rings = 5) {
-  const P = [], N = [], U = [], I = [];
-  for (let y = 0; y <= rings; y++) for (let x = 0; x <= segments; x++) {
-    const a = x / segments * TAU, b = y / rings * Math.PI;
-    const v = [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)];
-    P.push(...v.map((c, k) => centre[k] + c * size[k] / 2));
-    N.push(...norm(v.map((c, k) => c / size[k]))); U.push(x / segments, y / rings);
-  }
-  for (let y = 0; y < rings; y++) for (let x = 0; x < segments; x++) {
-    const a = y * (segments + 1) + x, b = a + segments + 1;
-    I.push(a, a + 1, b + 1, a, b + 1, b);
-  }
-  return addMesh(material, P, N, U, I, true);
-}
-
-function atlasPatch(material, x, y, z, w, h, tile, facing = '+z') {
-  const part = decal(material, x, y, z, w, h, facing);
-  part.uvs = [0, (tile + 1) / 8, 1, (tile + 1) / 8, 1, tile / 8, 0, tile / 8];
-  return part;
-}
-
-function ellipsoidSurface(c, x, y, back = false, lift = .0015) {
-  const [cx, cy, cz] = c.centre, [w, h, d] = c.size;
-  const q = Math.max(0, 1 - ((x - cx) / (w / 2)) ** 2 - ((y - cy) / (h / 2)) ** 2);
-  return [x, y, cz + (back ? -1 : 1) * (d / 2 * Math.sqrt(q) + lift)];
-}
-
-function partSurface(c, x, y, lift = .0015) {
-  return [x, y, c.max[2] + lift];
-}
-
-function labelAtlas() {
-  const words = ['책 친구', '함께 읽어요', '탐험 기록', '길 안내', '오늘의 탐험', '도와줄게요', '새로운 길', '안내 중'];
-  const ink = '#556d76', paper = '#f8f4e8';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">${words.map((word, i) =>
-    `<g transform="translate(0 ${i * 64})"><rect width="512" height="64" fill="${paper}"/><rect x="8" y="7" width="496" height="50" rx="16" fill="none" stroke="${ink}" stroke-width="3"/><path d="M27 32h15m-7.5-8v16" stroke="${ink}" stroke-width="3"/><text x="270" y="43" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="37" fill="${ink}">${word}</text></g>`).join('')}</svg>`;
-  return drawing(svg, 512, 512);
-}
-
-function findByColour(cs, colour, predicate = () => true) {
-  return cs.find(c => rgbKey(c.colour) === colour && predicate(c));
-}
-
-function uniqueByColour(cs, colour, predicate = () => true) {
-  return cs.filter(c => rgbKey(c.colour) === colour && predicate(c));
-}
-
-function clampBodySurface(body, x, y, lift = .0016, back = false) {
-  const [cx, cy, cz] = body.centre, [w, h, d] = body.size;
-  const u = (x - cx) / (w / 2), v = (y - cy) / (h / 2), q = Math.max(0, 1 - u * u - v * v);
-  return [x, y, cz + (back ? -1 : 1) * (d / 2 * Math.sqrt(q) + lift)];
+function shapePart(c, mat, kind) {
+  if (kind === 'box') return softBox(mat, c.centre, c.size, Math.min(.012, c.size[2] * .25), c.size[2] > .07 ? 2 : 1);
+  if (kind === 'largeOval') return oval(mat, c.centre, c.size, 24, 12);
+  if (kind === 'oval') return oval(mat, c.centre, c.size, 16, 8);
+  return sourceMesh(c, mat, kind !== 'flat');
 }
 
 export default async function make(row) {
-  const cs = readOriginal(row.short), materials = [], materialMap = new Map();
-  const fabric = await fabricTexture([255, 255, 255], { size: 128, seed: 212 });
-  const paint = await paintTexture([255, 255, 255], { size: 128, chips: 1, seed: 212 });
-  const wood = await woodTexture({ base: [255, 255, 255], grain: .032 }, { size: 128, marks: false, seed: 212 });
-  const labels = await labelAtlas();
-  const textures = [fabric, paint, wood, labels];
+  const cs = readOriginal(row.short), isBook = row.short.includes('book-fairy');
+  const isExpedition = row.short.includes('expedition-helper'), isRabbit = row.short.includes('rabbit-guide');
+  const activity = row.short.includes('-002-');
+  const materials = [], materialMap = new Map();
+  const textures = [await fabricTexture([255, 255, 255], { size: 128, seed: 212 }),
+    await paintTexture([255, 255, 255], { size: 128, chips: 1, seed: 212 }),
+    await woodTexture({ base: [255, 255, 255], grain: .025 }, { size: 128, marks: false, seed: 212 }),
+    await labelAtlas()];
   const material = (colour, kind = 'paint', suffix = '') => {
-    const key = rgbKey(colour) + ':' + kind + suffix;
+    const key = colourKey(colour) + ':' + kind + ':' + suffix;
     if (!materialMap.has(key)) {
-      const texture = kind === 'fabric' ? 0 : kind === 'wood' ? 2 : kind === 'label' ? 3 : 1;
       materialMap.set(key, materials.length);
-      materials.push({ name: `${kind}-${rgbKey(colour)}${suffix}`, color: [...colour, 1], texture });
+      materials.push({ name: `${kind}-${colourKey(colour)}${suffix}`, color: [...colour, 1], texture: kind === 'fabric' ? 0 : kind === 'wood' ? 2 : kind === 'label' ? 3 : 1 });
     }
     return materialMap.get(key);
   };
-  const colourMat = (key, factor = 1, kind = 'paint', suffix = '') => {
-    const c = cs.find(v => rgbKey(v.colour) === key)?.colour || [.34, .43, .46];
-    return material(c.map(v => Math.max(0, Math.min(1, v * factor))), kind, suffix);
+  const find = (key, test = () => true) => cs.find(c => colourKey(c.colour) === key && test(c));
+  const matching = (key, test = () => true) => cs.filter(c => colourKey(c.colour) === key && test(c));
+  const own = (key, multiplier = 1, kind = 'paint') => {
+    const c = find(key); if (!c) throw Error('Missing source colour ' + key + ' in ' + row.short);
+    return material(c.colour.map(v => Math.min(1, v * multiplier)), kind);
   };
-  const typeFor = c => rgbKey(c.colour) === '154,108,62' ? 'wood' :
-    ['136,130,179', '112,154,139'].includes(rgbKey(c.colour)) ? 'fabric' : 'paint';
+  const body = cs.find(c => c.size[1] > .45 && c.size[0] > (isBook ? .18 : .4));
+  const bodyKey = colourKey(body.colour), skinKey = '218,204,175';
+  const head = find(skinKey, c => c.size[1] > .25 && c.centre[1] > .75 && c.centre[1] < .95);
+  const blue = own('85,109,118'), ivory = own(skinKey), ink = own('25,38,50');
+  const bodyMat = own(bodyKey, 1, 'fabric'), seam = own(bodyKey, .75, 'fabric'), thread = own(bodyKey, 1.1, 'fabric');
+  const paperPrint = material(find(skinKey).colour, 'label');
+  const garmentPrint = material(body.colour, 'label');
+  const pack = cs.find(c => c.size[0] > .2 && c.size[1] > .2 && c.size[2] > .1 && c.centre[2] < -.15 && c.size[1] < .35);
 
-  // Keep every original component, position, vertex normal, and source colour in its own exact place.
-  const sourceMaterials = cs.map(c => material(c.colour, typeFor(c)));
-  cs.forEach((c, i) => addSource(c, sourceMaterials[i]));
+  // Read, classify, and rebuild every single source component at its own centre and size.
+  for (const c of cs) {
+    const key = colourKey(c.colour), [w, h, d] = c.size;
+    let kind = 'source', surfaceKind = key === bodyKey ? 'fabric' : 'paint';
+    if (isExpedition && key === '154,108,62') surfaceKind = h > .6 ? 'wood' : 'fabric';
+    if (c === head || c === body && !isBook) kind = 'largeOval';
+    else if (c.centre[1] < .08 || key === skinKey && h > .09 && h < .12 || isRabbit && h > .2 && c.centre[1] > 1) kind = 'oval';
+    else if (c.positions.length === 36) kind = 'box';
+    else if (c.sourceMaterial === 2 && h < .17 && w > .06 && d < .03) kind = 'flat';
+    if (isExpedition && key === '154,108,62' && h > .15 && h < .25 && c.centre[1] > 1) kind = 'oval';
+    const mat = material(c.colour, surfaceKind);
+    const before = allParts().length;
+    if (c === pack) {
+      // The flap and pocket below complete the original pack's exact outer bounds.
+      softBox(mat, [c.centre[0], c.centre[1], c.centre[2] + .003], [w, h, d - .006], .016, 2);
+    } else if (isExpedition && key === '154,108,62' && h < .06 && c.centre[1] > 1) softDisc(mat, c);
+    else shapePart(c, mat, kind);
+    const made = allParts().slice(before);
+    for (const p of made) { p.sourceId = c.id; p.sourceKind = kind; }
+    const b = boundsOf(made.flatMap(p => p.positions));
+    // A pack is a composite (body, flap, pocket); all other body parts are exact.
+    if (c !== pack && c.size.some((v, k) => Math.abs((b.max[k] - b.min[k]) / v - 1) > .001)) throw Error('Part bounds changed: ' + c.id);
+  }
 
-  const isBook = row.short.includes('book-fairy');
-  const isExpedition = row.short.includes('expedition-helper');
-  const isRabbit = row.short.includes('rabbit-guide');
-  const activity = row.short.includes('-002-');
-  const bodyKey = cs.some(c => rgbKey(c.colour) === '136,130,179' && c.size[1] > .45) ? '136,130,179' : '112,154,139';
-  const body = findByColour(cs, bodyKey, c => c.size[1] > (isBook ? .4 : .5) && c.size[0] > (isBook ? .18 : .4));
-  const skin = findByColour(cs, '218,204,175', c => c.size[0] > .2 && c.size[1] > .25 && c.centre[1] > .72 && c.centre[1] < .98);
-  const blue = colourMat('85,109,118');
-  const ivory = colourMat('218,204,175');
-  const bodyShade = colourMat(bodyKey, .84, 'paint', '-stitch');
-  const bodyLight = colourMat(bodyKey, 1.06, 'paint', '-highlight');
-  const dark = colourMat('25,38,50');
-  const labelInk = colourMat('85,109,118', 1, 'label', '-ink');
-  const ATLAS = material([1, 1, 1], 'label', '-atlas');
+  // The ivory eye sockets reach the new smooth head, with original pupil positions intact.
+  for (const eye of matching(skinKey, c => c.size[0] > .03 && c.size[0] < .04 && c.centre[1] > .78)) {
+    const at = surface(head, eye.centre[0], eye.centre[1], -.001);
+    const front = eye.max[2] - .003, back = Math.min(at[2], eye.min[2]);
+    oval(ivory, [eye.centre[0], eye.centre[1], (back + front) / 2], [eye.size[0] * .86, eye.size[1] * .88, front - back], 12, 6, true);
+  }
+  const glint = material(PALETTE.ivory.map(v => v / 255));
+  for (const pupil of matching('25,38,50', c => c.size[0] < .025 && c.centre[1] > .8)) {
+    oval(glint, [pupil.centre[0] - .003, pupil.centre[1] + .007, pupil.max[2] - .0003], [.005, .007, .0005], 8, 4, true);
+  }
 
-  // Face glints and a quiet smile-line finish without changing the head shape.
-  for (const eye of uniqueByColour(cs, '25,38,50', c => c.size[0] < .035 && c.size[1] > .025 && c.centre[1] > .78)) {
-    ellipsoid(ivory, [eye.centre[0] - .002, eye.centre[1] + .006, eye.max[2] - .0016], [.0055, .008, .0012], 8, 4);
+  // Fine toe stitching and a moulded sole line follow each ORIGINAL small shoe.
+  for (const foot of cs.filter(c => c.centre[1] < .08)) {
+    ring(blue, foot, foot.min[1] + foot.size[1] * .28, .0014, 1.004, 20);
+    const y = foot.centre[1] + foot.size[1] * .2;
+    surfaceLine(blue, foot, [foot.centre[0] - foot.size[0] * .27, y], [foot.centre[0] + foot.size[0] * .27, y], .0012);
+    for (let i = -1; i <= 1; i++) {
+      const p = surface(foot, foot.centre[0] + i * .012, y, .002);
+      tube(ink, [[p[0], p[1] - .003, p[2]], [p[0], p[1] + .003, p[2]]], .0008, 4);
+    }
   }
 
   if (isBook) {
-    // The open-book wings remain ivory; add fine edge stitching and a title tab to the existing page.
-    const pages = uniqueByColour(cs, '218,204,175', c => c.size[0] > .28 && c.size[1] > .22 && c.centre[1] > .4 && c.centre[1] < .7);
-    for (const page of pages) {
-      const side = Math.sign(page.centre[0]) || 1, edgeX = page.centre[0] + side * (page.size[0] * .43);
-      const z = page.max[2] + .0012;
-      for (const x of [edgeX, page.centre[0] - side * page.size[0] * .43]) {
-        stroke(bodyLight, [[x, page.centre[1] - page.size[1] * .32, z], [x + side * .002, page.centre[1] + page.size[1] * .32, z]], .0009);
+    const covers = matching(bodyKey, c => c.size[1] > .4 && c.centre[1] < .6);
+    const pages = matching(skinKey, c => c.size[1] > .35 && c.centre[1] < .6);
+    const wings = matching(skinKey, c => c.size[0] > .3 && c.size[1] < .3);
+    for (let i = 0; i < pages.length; i++) {
+      const p = pages[i], z = p.max[2] + .001;
+      patch(paperPrint, [p.centre[0], p.centre[1], z], [p.size[0] * .86, p.size[1] * .91], activity ? 0 : i);
+      patch(paperPrint, [p.centre[0], p.centre[1], p.min[2] - .001], [p.size[0] * .8, p.size[1] * .82], i + 3, '-z');
+      // Page edges are layered, never moved from the original ivory faces.
+      for (const sy of [-1, 1]) for (let j = 0; j < 3; j++) {
+        const y = p.centre[1] + sy * (p.size[1] / 2 - .006 - j * .003);
+        tube(ivory, [[p.min[0] + .012, y, z], [p.max[0] - .012, y, z]], .00065, 4);
       }
-      for (const y of [page.centre[1] - page.size[1] * .34, page.centre[1] + page.size[1] * .34]) {
-        stroke(bodyLight, [[page.centre[0] - page.size[0] * .39, y, z], [page.centre[0] + page.size[0] * .39, y, z]], .0009);
-      }
+      const x = p.max[0] - .025;
+      softBox(bodyMat, [x, p.max[1] - .07, z + .0002], [.012, .085, .002], .0008);
     }
-    const cover = pages.find(p => !activity ? p.centre[0] > 0 : true) || pages[0];
-    if (cover) atlasPatch(ATLAS, cover.centre[0], cover.centre[1] + .025, cover.max[2] + .002, isBook && !activity ? .105 : .14, .026, activity ? 1 : 0);
-    const panels = uniqueByColour(cs, bodyKey, c => c.size[1] > .4 && c.size[0] > .18 && c.centre[1] < .6);
-    for (const panel of panels) {
-      const x = panel.centre[0] + Math.sign(panel.centre[0] || 1) * panel.size[0] * .39;
-      for (const y of [.28, .66]) ellipsoid(ivory, [x, y, panel.max[2] - .002], [.009, .009, .0015], 8, 4);
+    for (const p of wings) {
+      const z = p.max[2] + .0007;
+      for (const sy of [-1, 1]) tube(thread, [[p.min[0] + .014, p.centre[1] + sy * .123, z], [p.max[0] - .014, p.centre[1] + sy * .123, z]], .0009);
+      patch(paperPrint, [p.centre[0], p.max[1] - .026, z + .0002], [.15, .035], 2);
+      patch(paperPrint, [p.centre[0], p.centre[1], p.min[2] - .001], [.13, .1], 3, '-z');
+      patch(paperPrint, [p.max[0] - .033, p.min[1] + .025, z + .0002], [.025, .025], p.centre[0] < 0 ? 13 : 14);
+      // Stitched wing attachment through the same original hinge position.
+      const x = p.centre[0] - Math.sign(p.centre[0]) * .135;
+      for (const y of [p.centre[1] - .075, p.centre[1] + .075]) oval(blue, [x, y, z], [.009, .009, .003], 8, 4, true);
     }
+    for (const c of covers) {
+      const z = c.min[2] - .0007;
+      tube(seam, [[c.min[0] + .014, c.min[1] + .018, z], [c.min[0] + .014, c.max[1] - .018, z], [c.max[0] - .014, c.max[1] - .018, z], [c.max[0] - .014, c.min[1] + .018, z]], .0011);
+      patch(garmentPrint, [c.centre[0], c.centre[1] + .055, z - .0002], [c.size[0] * .7, .14], 11, '-z');
+      patch(garmentPrint, [c.centre[0], c.min[1] + .05, z - .0002], [c.size[0] * .7, .04], 12, '-z');
+    }
+    if (!activity) tube(seam, [[0, .245, -.097], [0, .69, -.097]], .0022);
+  }
+
+  if (!isBook) {
+    // Garment seams hug the exact smooth torso and leave the slim limbs unobscured.
+    for (const back of [false, true]) {
+      const y = body.min[1] + .1;
+      surfaceLine(seam, body, [body.centre[0] - .13, y], [body.centre[0] + .13, y], .0013, back);
+      if (!pack || !back) surfaceLine(seam, body, [body.centre[0], body.min[1] + .09], [body.centre[0], body.max[1] - .07], .0011, back);
+    }
+    const neckY = isExpedition ? .678 : .665;
+    surfaceLine(seam, body, [body.centre[0] - .12, neckY], [body.centre[0] + .12, neckY], .0015);
+    // Little stitches along the lower hem, projected onto the cloth instead of floating.
+    for (let i = -3; i <= 3; i++) {
+      const x = body.centre[0] + i * .026, y = body.min[1] + .108;
+      surfaceLine(thread, body, [x - .003, y - .002], [x + .003, y + .002], .0007, false, 2);
+    }
+  }
+
+  if (pack) {
+    const packMat = own(colourKey(pack.colour), 1, 'fabric');
+    const packSeam = own(colourKey(pack.colour), .72, 'fabric');
+    const x = pack.centre[0], y = pack.centre[1], z = pack.min[2];
+    // Rounded flap, gusseted pocket, two fasteners, zipper pull, edge stitching, and a tiny badge.
+    softBox(packMat, [x, pack.max[1] - .048, z + .005], [pack.size[0] - .018, .086, .01], .004);
+    softBox(packMat, [x, pack.min[1] + .075, z + .004], [pack.size[0] - .05, .105, .008], .003);
+    for (const sx of [-1, 1]) {
+      const xx = x + sx * (pack.size[0] / 2 - .045);
+      softBox(packSeam, [xx, y + .012, z + .001], [.019, .052, .002], .0008);
+      oval(ivory, [xx, y + .006, z - .0004], [.009, .009, .002], 8, 4, true);
+    }
+    tube(packSeam, [[x - .087, y - .035, z - .0006], [x + .087, y - .035, z - .0006]], .0013);
+    tube(blue, [[x + .065, y - .034, z - .001], [x + .071, y - .05, z - .001], [x + .059, y - .052, z - .001]], .0014);
+    const packPrint = material(pack.colour, 'label');
+    patch(packPrint, [x, pack.max[1] - .047, z - .0008], [.09, .055], isExpedition ? 7 : 12, '-z');
+    for (const sx of [-1, 1]) tube(packSeam, [[x + sx * (pack.size[0] / 2 - .017), pack.min[1] + .025, z + .001], [x + sx * (pack.size[0] / 2 - .017), pack.max[1] - .025, z + .001]], .001);
   }
 
   if (isExpedition) {
-    // A neat stitched collar and small cloth pocket fit the same rounded torso.
-    const cx = body.centre[0];
-    const collar = Array.from({ length: 15 }, (_, i) => {
-      const t = i / 14, x = cx - .19 + .38 * t, y = .695 - .045 * Math.sin(Math.PI * t);
-      return clampBodySurface(body, x, y, .0018);
-    });
-    stroke(bodyShade, collar, .0014);
-    for (let i = 1; i < collar.length - 1; i += 2) {
-      const p = collar[i]; stroke(bodyLight, [[p[0] - .003, p[1] - .003, p[2] + .0005], [p[0] + .003, p[1] + .003, p[2] + .0005]], .00065);
+    const tan = own('154,108,62', 1, 'fabric'), tanSeam = own('154,108,62', .76, 'fabric');
+    const crown = find('154,108,62', c => c.centre[1] > 1 && c.size[1] > .15);
+    const brim = find('154,108,62', c => c.size[1] < .06 && c.centre[1] > 1);
+    // A bound brim and a curved narrow band keep the original warm tan hat.
+    // The source disc has a polygonal rim. Its ring sits just inside that existing rim.
+    tube(tanSeam, Array.from({ length: 33 }, (_, i) => {
+      const a = i / 32 * TAU; return [brim.centre[0] + brim.size[0] * .486 * Math.cos(a), brim.max[1] - .003, brim.centre[2] + brim.size[2] * .486 * Math.sin(a)];
+    }), .0018);
+    ring(tanSeam, crown, 1.071, .004, 1.002, 28);
+    ring(tanSeam, crown, 1.092, .0012, 1.004, 28);
+    for (const sx of [-1, 1]) {
+      const p = surface(crown, crown.centre[0] + sx * .12, 1.105, .001);
+      oval(tanSeam, p, [.012, .005, .0018], 8, 4, true);
     }
-
-    // The original explorer hat keeps its warm tan. Add a narrow hat-band seam and brass-like compass stud.
-    const hat = findByColour(cs, '154,108,62', c => c.centre[1] > .95 && c.size[1] < .27 && c.size[0] > .35);
-    if (hat) {
-      const z = Math.min(hat.max[2] - .006, hat.centre[2] + .155);
-      stroke(colourMat('154,108,62', .86, 'wood', '-hat-band'), [[hat.centre[0] - .15, 1.065, z], [hat.centre[0] + .15, 1.065, z]], .002);
-      cylinder(colourMat('154,108,62', .88, 'wood', '-compass'), hat.centre[0] + .19, 1.034, Math.min(.307, hat.max[2] - .008), .014, .004, { axis: 'z', seg: 10, res: 1 });
-      ellipsoid(ivory, [hat.centre[0] + .19, 1.034, Math.min(.307, hat.max[2] - .005)], [.006, .006, .0015], 8, 4);
-    }
-
+    const hatAt = surface(crown, crown.centre[0], 1.078, .002);
+    patch(material(find('154,108,62').colour, 'label'), hatAt, [.031, .031], 9);
     if (!activity) {
-      // Compact expedition pack details on its visible rear plane; all stay inside the source silhouette.
-      const pack = uniqueByColour(cs, '85,109,118', c => c.centre[2] < -.14 && c.size[0] > .2 && c.size[1] > .2)[0];
-      if (pack) {
-        const px = pack.centre[0], py = pack.centre[1];
-        const seamZ = Math.min(pack.min[2] + .003, -.285);
-        stroke(ivory, [[px - .09, py - .045, seamZ], [px, py - .055, seamZ], [px + .09, py - .045, seamZ]], .0011);
-        stroke(bodyShade, [[px - .08, py + .025, seamZ], [px + .08, py + .025, seamZ]], .0012);
-        for (const side of [-1, 1]) ellipsoid(ivory, [px + side * .1, py + .025, seamZ], [.008, .008, .0015], 8, 4);
-      }
+      const star = find('154,108,62', c => c.centre[1] < .6 && c.centre[2] > .2);
+      // The same star becomes a neatly stitched applique, with a central embroidered knot.
+      oval(tan, [star.centre[0], star.centre[1] + .003, star.max[2] - .0003], [.014, .014, .0015], 8, 4, true);
+      const lower = surface(body, body.centre[0], .315, .0015);
+      patch(garmentPrint, lower, [.09, .032], 10);
     } else {
-      const sign = findByColour(cs, '218,204,175', c => c.size[0] > .18 && c.size[1] > .14 && c.centre[1] > .55 && c.centre[1] < .7);
-      if (sign) {
-        const headerY = sign.max[1] - .027;
-        atlasPatch(ATLAS, sign.centre[0], headerY, sign.max[2] + .0015, .105, .022, 2);
-        for (const side of [-1, 1]) ellipsoid(blue, [sign.centre[0] + side * sign.size[0] * .42, sign.centre[1], sign.max[2] + .001], [.007, .007, .0015], 8, 4);
-      }
-      const staff = findByColour(cs, '154,108,62', c => c.size[1] > .6 && c.centre[1] < .6);
-      if (staff) for (const y of [.08, .62, .69]) {
-        const pts = Array.from({ length: 15 }, (_, i) => {
-          const a = i / 14 * TAU;
-          return [staff.centre[0] + .034 * Math.cos(a), y, staff.centre[2] + .034 * Math.sin(a)];
-        });
-        stroke(colourMat('154,108,62', .82, 'wood', '-staff-ferrule'), pts, .0013);
+      const board = find(skinKey, c => c.size[0] > .2 && c.size[1] < .25 && c.centre[0] < -.2);
+      patch(paperPrint, [board.centre[0], board.max[1] - .023, board.max[2] + .001], [.17, .027], 4);
+      for (const side of [-1, 1]) oval(blue, [board.centre[0] + side * .096, board.min[1] + .018, board.max[2] + .001], [.006, .006, .002], 8, 4, true);
+      const staff = find('154,108,62', c => c.size[1] > .6);
+      // Wrapped grip and ferrule follow the staff's slant by using its original end centres.
+      const axis = staff.positions.reduce((a, p) => p[1] > a[1] ? p : a, staff.positions[0]);
+      const bottom = staff.positions.reduce((a, p) => p[1] < a[1] ? p : a, staff.positions[0]);
+      for (const t of [.05, .85, .89, .93]) {
+        const cy = bottom[1] + (axis[1] - bottom[1]) * t;
+        const cx = bottom[0] + (axis[0] - bottom[0]) * t, cz = bottom[2] + (axis[2] - bottom[2]) * t;
+        tube(own('154,108,62', .75, 'wood'), Array.from({ length: 13 }, (_, i) => {
+          const a = i / 12 * TAU; return [cx + .013 * Math.cos(a), cy, cz + .013 * Math.sin(a)];
+        }), .0013);
       }
     }
+    // Quiet panel seams on the same original head and tunic, mostly visible from behind.
+    surfaceLine(ivory, head, [head.centre[0], .7], [head.centre[0], 1.02], .0008, true);
   }
 
   if (isRabbit) {
-    // A slim ear-centre stitch reinforces the original inset ear colours without changing their outline.
-    for (const ear of uniqueByColour(cs, bodyKey, c => c.size[1] > .2 && c.size[1] < .34 && c.size[0] < .09 && c.centre[1] > 1.02)) {
-      const x = ear.centre[0], z = ear.max[2] - .001;
-      stroke(bodyLight, [[x, ear.min[1] + .055, z], [x + .001, ear.max[1] - .055, z]], .0011);
+    for (const ear of matching(bodyKey, c => c.size[1] > .2 && c.centre[1] > 1)) {
+      const x = ear.centre[0];
+      surfaceLine(thread, ear, [x, ear.min[1] + .035], [x, ear.max[1] - .035], .0012);
+      for (const side of [-1, 1]) surfaceLine(seam, ear, [x + side * .018, ear.min[1] + .055], [x + side * .018, ear.max[1] - .055], .0007);
+      surfaceLine(thread, ear, [x, ear.min[1] + .05], [x, ear.max[1] - .05], .0008, true);
     }
-    const board = findByColour(cs, '218,204,175', c => c.size[0] > .2 && c.size[1] > .16 && c.centre[1] > .5 && c.centre[1] < .7 && c.centre[2] > .2);
-    if (board) {
-      const y = board.max[1] - .023, z = board.max[2] + .0015;
-      atlasPatch(ATLAS, board.centre[0], y, z, .12, .022, activity ? 7 : 3);
-      for (const side of [-1, 1]) {
-        const x = board.centre[0] + side * board.size[0] * .42;
-        ellipsoid(blue, [x, board.min[1] + .022, z], [.006, .006, .001], 8, 4);
-      }
-    }
-    // Curved lower hem and little stitch ticks are projected onto the source torso.
-    const hem = Array.from({ length: 17 }, (_, i) => {
-      const t = i / 16, x = body.centre[0] - .17 + .34 * t;
-      const y = body.centre[1] - .22 + .025 * Math.cos((t - .5) * Math.PI);
-      return ellipsoidSurface(body, x, y, false, .0017);
-    });
-    stroke(bodyShade, hem, .0013);
-    // A tiny lower-front fabric badge sits below the held sign.
-    const badgePoint = ellipsoidSurface(body, body.centre[0], .30, false, .0018);
-    atlasPatch(ATLAS, badgePoint[0], badgePoint[1], badgePoint[2], .095, .021, activity ? 5 : 3);
-    const backPack = uniqueByColour(cs, bodyKey, c => c.size[0] > .2 && c.size[1] > .2 && c.centre[2] < -.15 && c.centre[1] < .6)[0];
-    if (backPack) {
-      const rearSeam = backPack.min[2] + .003;
-      stroke(bodyShade, [[backPack.centre[0] - .08, backPack.centre[1], rearSeam], [backPack.centre[0], backPack.centre[1] - .012, rearSeam], [backPack.centre[0] + .08, backPack.centre[1], rearSeam]], .0011);
-    }
+    const board = find(skinKey, c => c.size[0] > .2 && c.size[1] > .15 && c.size[1] < .25 && c.centre[2] > .23);
+    patch(paperPrint, [board.centre[0], board.max[1] - .026, board.max[2] + .001], [board.size[0] * .83, .028], activity ? 5 : 6);
+    for (const sx of [-1, 1]) oval(blue, [board.centre[0] + sx * board.size[0] * .43, board.min[1] + .019, board.max[2] + .001], [.007, .007, .002], 8, 4, true);
+    if (!activity) patch(paperPrint, [board.centre[0], board.min[1] + .045, board.max[2] + .001], [.13, .035], 10);
+    // Handheld-board corner protectors, kept within the original board outline.
+    for (const sx of [-1, 1]) tube(blue, [[board.centre[0] + sx * (board.size[0] / 2 - .012), board.min[1] + .03, board.max[2] + .0007], [board.centre[0] + sx * (board.size[0] / 2 - .012), board.min[1] + .012, board.max[2] + .0007], [board.centre[0] + sx * (board.size[0] / 2 - .03), board.min[1] + .012, board.max[2] + .0007]], .0011);
+    // A small cloth name tab under the held item, plus a rear head seam.
+    patch(garmentPrint, surface(body, 0, .33, .0015), [.105, .03], 12);
+    surfaceLine(ivory, head, [0, .65], [0, 1.02], .0008, true);
   }
 
-  return { materials, textures, bake: { strength: .3, far: .065 } };
+  if (!isBook) for (const side of [-1, 1]) {
+    const x = body.centre[0] + side * body.size[0] * .27;
+    surfaceLine(seam, body, [x, body.min[1] + .15], [x, body.max[1] - .12], .001, true);
+  }
+
+  fitCatalog(row);
+  return { materials, textures, bake: { strength: .19, far: .035 } };
 }
