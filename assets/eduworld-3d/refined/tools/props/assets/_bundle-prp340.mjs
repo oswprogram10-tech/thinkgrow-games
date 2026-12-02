@@ -51,17 +51,17 @@ function soften(material, x, y, z, w, h, d, radius = 0.014, res = 0.55) {
   return roundedBox(material, x, y, z, w, h, d, r, { seg: 1, res: Math.max(1.4, res), uv: 0.55 });
 }
 
-function wheel(side, x, y, z) {
-  const width = 0.15, radius = 0.31, faceX = side * (x + width / 2 + 0.003);
+function wheel(side, x, y, z, radius = 0.3105, width = 0.15) {
+  const faceX = side * (x + width / 2 + 0.003);
   cylinder(M.tire, side * x, y, z, radius, width, { axis: 'x', seg: 10, res: 0.3 });
   cylinder(M.navy, faceX, y, z, 0.218, 0.009, { axis: 'x', seg: 10, res: 0.2 });
-  cylinder(M.steel, faceX + side * 0.006, y, z, 0.15, 0.012, { axis: 'x', seg: 10, res: 0.2 });
-  cylinder(M.ivory, faceX + side * 0.014, y, z, 0.074, 0.012, { axis: 'x', seg: 8, res: 0.2 });
+  cylinder(M.steel, faceX + side * 0.003, y, z, 0.1835, 0.018, { axis: 'x', seg: 10, res: 0.2 });
+  cylinder(M.ivory, faceX + side * 0.014, y, z, 0.067, 0.012, { axis: 'x', seg: 8, res: 0.2 });
   cylinder(M.steel, faceX + side * 0.022, y, z, 0.031, 0.014, { axis: 'x', seg: 8, res: 0.2 });
 }
 
 function addCab(row, bodyW, roofY) {
-  const D = row.d, half = bodyW * 0.42, baseY = 0.76;
+  const D = row.d, half = bodyW * 0.465, baseY = 0.76;
   const frontBottom = D / 2 - 0.10, frontTop = D / 2 - 0.40, rearZ = D / 2 - 1.04;
   const profile = [[frontBottom, baseY], [frontTop, roofY], [rearZ, roofY], [rearZ, baseY]];
   sideQuad(M.red, -1, -half, profile); sideQuad(M.red, 1, half, profile);
@@ -76,13 +76,9 @@ function addCab(row, bodyW, roofY) {
     [half * 0.78, y1, zAtFront(y1) + 0.014], [-half * 0.78, y1, zAtFront(y1) + 0.014],
   ];
   const center = [0, 1, 2].map(k => wind.reduce((s, p) => s + p[k], 0) / 4);
-  const border = wind.map(p => p.map((v, k) => center[k] + (v - center[k]) * 1.08));
+  const border = wind.map(p => p.map((v, k) => center[k] + (v - center[k]) * 1.035));
   quad(M.navy, border, [0, 0.42, 0.91]);
-  quad(M.glass, wind.map(p => p.map((v, k) => center[k] + (v - center[k]) * 0.91)), [0, 0.42, 0.91]);
-  for (const x of [-0.14, 0.14]) {
-    const wy = y0 + 0.035;
-    box(M.navy, x, wy, zAtFront(wy) + 0.024, 0.19, 0.008, 0.012);
-  }
+  quad(M.glass, wind.map(p => p.map((v, k) => center[k] + (v - center[k]) * 0.965)), [0, 0.42, 0.91]);
 
   // Side panes sit on the original cab sides; the painted red pillars stay visible.
   const sideWindow = [[zAtFront(y0) - 0.06, y0], [zAtFront(y1) - 0.06, y1], [rearZ + 0.12, y1], [rearZ + 0.12, y0]];
@@ -94,11 +90,13 @@ function addCab(row, bodyW, roofY) {
     box(M.navy, x, 0.59, doorZ, 0.006, 0.27, 0.006);
     soften(M.steel, side * (bodyW / 2 + 0.023), 0.70, doorZ + 0.12, 0.014, 0.022, 0.085, 0.006, 0.4);
     cylinder(M.steel, side * (bodyW / 2 + 0.023), 0.55, doorZ - 0.02, 0.008, 0.006, { axis: 'x', seg: 7, res: 0.2 });
-    // Mirrors keep the original full width and remain on the driver cab.
-    const mx = side * (row.w / 2 - 0.034), my = 0.99, mz = frontBottom - 0.05;
-    soften(M.steel, side * (half + (Math.abs(mx) - half) / 2), my, mz, Math.abs(mx) - half, 0.025, 0.034, 0.006, 0.3);
-    soften(M.red, mx, my + 0.038, mz + 0.015, 0.068, 0.075, 0.11, 0.015, 0.35);
-    soften(M.glass, side * (row.w / 2 - 0.009), my + 0.038, mz + 0.017, 0.006, 0.047, 0.077, 0.008, 0.3);
+    // Original mirror pods sit on the cab corners: a short, stout red mount
+    // meets the cab and the mirror keeps its source width and position.
+    const mx = side * (row.w / 2 - 0.059), my = row.short === 'vehicle-fire-engine-002' ? 1.061 : 1.071;
+    const mz = D / 2 - 0.265, mirrorInner = Math.abs(mx) - 0.059, mountW = mirrorInner - half;
+    soften(M.red, side * (half + mountW / 2), my, mz, mountW, 0.052, 0.066, 0.012, 0.3);
+    soften(M.red, mx, my, mz, 0.118, 0.086, 0.107, 0.016, 0.35);
+    soften(M.glass, side * (row.w / 2 - 0.003), my, mz, 0.006, 0.058, 0.078, 0.008, 0.3);
   }
 
   // Original blue/red roof beacon bar with its dark mounting rail.
@@ -166,6 +164,7 @@ function endFeatures(row, plate) {
   }
   // Rear body panel, tail lights and registration labels; no driver windshield at this end.
   soften(M.navy, 0, 0.53, rear, 0.27, 0.075, 0.026, 0.012, 0.3);
+  box(M.ivory, 0, 0.686, -D / 2 + 0.10, 1.06, 0.08, 0.018);
   decal(M.label, 0, 0.47, front + 0.028, 0.25, 0.065, '+z');
   decal(M.label, 0, 0.47, rear - 0.028, 0.25, 0.065, '-z');
   void W; void plate;
@@ -205,23 +204,23 @@ function addReels(row, amber) {
 }
 
 function addLadder(row, amber) {
-  const D = row.d, H = row.h, length = Math.min(2.75, D * 0.73), z0 = 0.04;
-  const yBase = H - 0.31, yTop = H - 0.09;
+  const D = row.d, H = row.h, length = 2.334, z0 = -0.267;
+  const yTop = 1.623, rungY = 1.538;
   // Turntable and separate nested ladder frames retain the roof-mounted long ladder.
-  soften(M.navy, 0, 1.37, -0.30, 0.62, 0.13, 0.62, 0.035, 0.3);
-  cylinder(M.steel, 0, 1.46, -0.30, 0.22, 0.08, { axis: 'y', seg: 16, res: 0.2 });
-  for (const yy of [yTop]) {
-    for (const x of [-0.23, 0.23]) soften(M.steel, x, yy, z0, 0.042, 0.045, length, 0.009, 0.35);
-    const count = Math.floor(length / 0.25);
-    for (let i = 0; i <= count; i++) {
-      const z = z0 - length / 2 + length * i / count;
-      soften(i % 4 === 0 ? M.ivory : M.steel, 0, yy + 0.005, z, 0.47, 0.025, 0.033, 0.008, 0.3);
-    }
+  soften(M.navy, 0, 1.421, -0.309, 0.615, 0.127, 0.615, 0.035, 0.3);
+  cylinder(M.steel, 0, 1.485, -0.309, 0.22, 0.08, { axis: 'y', seg: 16, res: 0.2 });
+  // Cream outer rails, steel sliding rails, and the dark, evenly spaced rungs.
+  for (const x of [-0.178, 0.178]) soften(M.ivory, x, yTop, z0, 0.036, 0.036, length, 0.008, 0.35);
+  for (const x of [-0.255, 0.255]) soften(M.steel, x, rungY, -0.416, 0.048, 0.048, length, 0.009, 0.35);
+  const rungCount = 13, rungStart = -1.497, rungEnd = 0.698;
+  for (let i = 0; i < rungCount; i++) {
+    const z = rungStart + (rungEnd - rungStart) * i / (rungCount - 1);
+    soften(M.navy, 0, rungY, z, 0.509, 0.028, 0.028, 0.006, 0.3);
   }
   // Two guide shoes at the extending end and visible sliding rail overlap.
   for (const x of [-0.27, 0.27]) soften(M.navy, x, yTop - 0.045, z0 + length * 0.42, 0.065, 0.06, 0.09, 0.012, 0.3);
-  const headZ = -D * 0.41, headY = H - 0.14;
-  soften(M.amber, 0, headY, headZ, 0.66, 0.28, 0.32, 0.035, 0.35);
+  const headZ = -D / 2 + 0.328, headY = H - 0.1325;
+  soften(M.amber, 0, headY, headZ, 0.658, 0.265, 0.318, 0.035, 0.35);
   soften(M.navy, 0, headY - 0.17, headZ, 0.42, 0.035, 0.23, 0.009, 0.3);
   void amber;
 }
@@ -265,7 +264,12 @@ export default async function make(row) {
   const isLadder = short === 'vehicle-fire-engine-002';
   const isWater = short === 'vehicle-fire-engine-003';
   const amber = short === 'vehicle-fire-engine-001' ? C.amber001 : isLadder ? C.amber002 : C.amberMetal003;
-  const axles = isLadder ? [-1.24, -0.43, 1.18] : [-1.07, 1.07];
+  const wheelSpec = isLadder
+    ? { x: 0.583, y: 0.3075, radius: 0.3075, z: [-1.235, -0.43, 1.18] }
+    : isWater
+      ? { x: 0.589, y: 0.3105, radius: 0.3105, z: [-1.07, 1.07] }
+      : { x: 0.589, y: 0.3105, radius: 0.3105, z: [-1.087, 1.038] };
+  const axles = wheelSpec.z;
   const bodyW = 1.18, cabRoof = H - 0.27;
   const materials = [
     { name: 'Original fire-engine red paint', color: C.red },
@@ -291,16 +295,17 @@ export default async function make(row) {
   const cab = addCab(row, bodyW + 0.02, cabRoof);
 
   underbodyAndBumpers(row, axles);
-  for (const side of [-1, 1]) for (const z of axles) wheel(side, 0.59, 0.31, z);
+  for (const side of [-1, 1]) for (const z of axles) wheel(side, wheelSpec.x, wheelSpec.y, z, wheelSpec.radius);
 
   const doorCenters = isLadder ? [-D * 0.392, -D * 0.145, D * 0.103] : isWater ? [-D * 0.37, -D * 0.15, D * 0.068] : [-D * 0.375, -D * 0.16, D * 0.057];
   compartmentDoors(row, doorCenters, isLadder ? 0.44 : 0.46);
   endFeatures(row, label);
   addSideLabel(row);
-  // A high-vis stripe and bolt heads refine the lower red side without a heavy skirt.
+  // The source's warm-ivory lower-side stripe, kept on the cargo-side faces.
   for (const side of [-1, 1]) {
-    box(M.ivory, side * (bodyW / 2 + 0.014), 0.46, 0, 0.012, 0.025, D * 0.72);
-    for (const z of [-D * 0.43, D * 0.43]) cylinder(M.steel, side * (bodyW / 2 + 0.022), 0.48, z, 0.012, 0.008, { axis: 'x', seg: 8, res: 0.2 });
+    const stripeStart = -D / 2 + (isWater ? 0.13 : 0.08), stripeEnd = D / 2 - 1.27;
+    box(M.ivory, side * (bodyW / 2 + 0.012), 0.686, (stripeStart + stripeEnd) / 2, 0.02, 0.08, stripeEnd - stripeStart);
+    for (const z of [stripeStart + 0.05, stripeEnd - 0.05]) cylinder(M.steel, side * (bodyW / 2 + 0.022), 0.686, z, 0.012, 0.008, { axis: 'x', seg: 8, res: 0.2 });
   }
 
   if (isLadder) addLadder(row, amber);

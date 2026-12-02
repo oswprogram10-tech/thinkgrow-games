@@ -77,21 +77,23 @@ function addFront(row, cfg, bodyW, cabRoof) {
 
   // Side cab glazing, door divisions and sturdy handles.
   for (const side of [-1, 1]) {
-    const sx = side * (half + 0.006);
-    soft(M.body, sx, 1.005, 0.515, 0.032, 0.365, 0.43, 0.012, 0.28);
-    soft(M.glass, sx + side * 0.018, 1.012, 0.515, 0.010, 0.305, 0.365, 0.010, 0.25);
-    flat(M.steel, side * (half + 0.021), 0.835, 0.215, 0.018, 0.022, 0.105);
-    flat(M.ivory, side * (half + 0.031), 0.835, 0.215, 0.006, 0.007, 0.052);
+    const cabHalf = cabW * 0.48;
+    const sx = side * (cabHalf + 0.004);
+    soft(M.body, sx, 1.005, 0.515, 0.018, 0.365, 0.43, 0.008, 0.28);
+    soft(M.glass, sx + side * 0.010, 1.012, 0.515, 0.008, 0.305, 0.365, 0.006, 0.25);
+    flat(M.steel, side * (cabHalf + 0.012), 0.835, 0.215, 0.012, 0.022, 0.105);
+    flat(M.ivory, side * (cabHalf + 0.020), 0.835, 0.215, 0.006, 0.007, 0.052);
     for (const y of [0.69, 0.90, 1.10]) {
-      cylinder(M.steel, side * (half + 0.014), y, 0.275, 0.008, 0.006, { axis: 'x', seg: 6, res: 0.2 });
+      cylinder(M.steel, side * (cabHalf + 0.010), y, 0.275, 0.008, 0.006, { axis: 'x', seg: 6, res: 0.2 });
     }
 
     // Side mirror arm and housing stay within the catalog width.
-    soft(M.steel, side * (half + (W / 2 - half) * 0.53), 1.015, 1.025,
-      W / 2 - half - 0.045, 0.025, 0.035, 0.008, 0.22);
-    soft(M.body, side * (W / 2 - 0.025), 1.045, 1.025, 0.050, 0.145, 0.17, 0.018, 0.22);
-    soft(M.glass, side * (W / 2 - 0.004), 1.045, 1.025, 0.008, 0.105, 0.128, 0.012, 0.2);
-    flat(M.steel, side * (half + 0.012), 0.76, 0.46, 0.010, 0.24, 0.012);
+    const mirrorInner = W / 2 - 0.025;
+    soft(M.steel, side * ((cabHalf + mirrorInner) / 2), 1.015, 0.72,
+      mirrorInner - cabHalf, 0.018, 0.025, 0.006, 0.22);
+    soft(M.body, side * (W / 2 - 0.025), 1.045, 0.72, 0.050, 0.100, 0.11, 0.014, 0.22);
+    soft(M.glass, side * (W / 2 - 0.004), 1.045, 0.72, 0.008, 0.068, 0.078, 0.010, 0.2);
+    flat(M.steel, side * (cabHalf + 0.006), 0.76, 0.46, 0.010, 0.24, 0.012);
   }
 
   // Windshield wipers and a pair of small washer nozzles.
@@ -126,29 +128,27 @@ function addCargo(row, cfg, bodyW, cargoRoof) {
 
   // Tall cargo shell remains visibly separate from the lower forward cab.
   soft(M.body, 0, (cargoRoof + base) / 2, mid, bodyW, height, length, 0.038, 0.7);
-  soft(M.body, 0, cargoRoof - 0.018, mid, bodyW + 0.018, 0.035, length - 0.055, 0.012, 0.45);
 
   for (const side of [-1, 1]) {
-    const x = side * (bodyW / 2 + 0.009);
+    const x = side * (bodyW / 2 + 0.006);
     // Original cream side locker/panel and its paired orange vertical marks.
-    soft(M.body, x, 0.976, -0.285, 0.028, 0.445, 0.675, 0.018, 0.3);
-    soft(M.ivory, x + side * 0.017, 0.976, -0.285, 0.018, 0.405, 0.625, 0.014, 0.26);
+    soft(M.ivory, x + side * 0.008, 0.976, -0.285, 0.014, 0.405, 0.625, 0.008, 0.26);
     for (const z of [-0.355, -0.205]) {
-      soft(M.orange, x + side * 0.029, 0.976, z, 0.012, 0.295, 0.064, 0.008, 0.22);
+      soft(M.orange, x + side * 0.017, 0.976, z, 0.008, 0.295, 0.064, 0.005, 0.22);
     }
 
     // Cargo sliding-door seams, three hinge plates, latch and a low bright rub strip.
     for (const z of [-0.77, 0.22]) decal(M.steel, side * (bodyW / 2 + 0.002), (cargoRoof + base) / 2, z, 0.009, cargoRoof - base - 0.06, side > 0 ? '+x' : '-x');
     decal(M.steel, side * (bodyW / 2 + 0.003), 0.58, -0.25, 1.10, 0.035, side > 0 ? '+x' : '-x');
     for (const y of [0.67, 0.88, 1.09]) {
-      soft(M.steel, x + side * 0.020, y, -0.77, 0.025, 0.075, 0.035, 0.008, 0.18);
+      soft(M.steel, x + side * 0.008, y, -0.77, 0.015, 0.075, 0.035, 0.006, 0.18);
     }
-    soft(M.steel, x + side * 0.025, 0.84, 0.07, 0.020, 0.075, 0.10, 0.008, 0.2);
-    soft(M.ivory, x + side * 0.038, 0.84, 0.07, 0.008, 0.045, 0.052, 0.004, 0.16);
+    soft(M.steel, x + side * 0.009, 0.84, 0.07, 0.016, 0.075, 0.10, 0.006, 0.2);
+    soft(M.ivory, x + side * 0.018, 0.84, 0.07, 0.006, 0.045, 0.052, 0.003, 0.16);
 
     // Small Korean fleet mark near the rear of each cargo side.
     soft(M.ivory, side * (bodyW / 2 + 0.014), 1.145, -1.00, 0.018, 0.105, 0.285, 0.009, 0.22);
-    decal(M.label, side * (bodyW / 2 + 0.036), 1.145, -1.00, 0.245, 0.075, side > 0 ? '+x' : '-x');
+    decal(M.label, side * (bodyW / 2 + 0.024), 1.145, -1.00, 0.245, 0.075, side > 0 ? '+x' : '-x');
   }
 
   // Warm ivory rear double doors on the negative-z end, with center seam and real hardware.
@@ -266,7 +266,7 @@ export default async function make(row) {
   addFront(row, cfg, bodyW, cabRoof);
   for (const side of [-1, 1]) for (const z of [cfg.rearWheelZ, cfg.frontWheelZ]) wheel(side, z, { ...cfg, wheelY });
 
-  // Slim roof seams and four low bolts add finish without changing the roof step.
+  // Slim roof seams add finish without changing the roof step.
   for (const side of [-1, 1]) {
     decal(M.steel, side * (bodyW * 0.38), bodyRoof, -0.48, 0.012, 0.92, 'up');
   }
@@ -274,5 +274,5 @@ export default async function make(row) {
   if (cfg.ladder) addRoofRack(row, cfg);
   if (row.short === 'vehicle-delivery-van-002') addRefrigerationUnit(row, cfg);
 
-  return { materials, textures: [badge], bake: { rays: 48, far: 0.30, strength: 0.12 } };
+  return { materials, textures: [badge], bake: { rays: 48, far: 0.30, strength: 0.04 } };
 }

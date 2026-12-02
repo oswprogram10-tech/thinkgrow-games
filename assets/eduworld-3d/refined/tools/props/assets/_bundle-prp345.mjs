@@ -3,13 +3,15 @@
 // wheel anchors, window counts, door side, and front (+z) are retained here;
 // the extra geometry supplies the small fitted details that the source implies.
 import { box, roundedBox, cylinder, decal, transform } from '../../kit.mjs';
-import { PALETTE, paintTexture, drawing, labelTexture } from '../../style.mjs';
+import { labelTexture } from '../../style.mjs';
 
 const SOURCE = {
   'vehicle-bus-001': {
     body: [0.89627, 0.58408, 0.10946],
     wheelR: 0.32689,
     wheelY: 0.32689,
+    wheelX: 0.59180,
+    wheelWidth: 0.15780,
     wheelZ: [-1.07395, 1.09255],
     bodyBox: { w: 1.18357, h: 1.14976, d: 2.99839, y: 1.09340, z: -0.23869 },
     chassis: { w: 0.94686, h: 0.19163, d: 3.00515, y: 0.45089 },
@@ -29,6 +31,8 @@ const SOURCE = {
     body: [0.21586, 0.47353, 0.31399],
     wheelR: 0.31644,
     wheelY: 0.31644,
+    wheelX: 0.57288,
+    wheelWidth: 0.15275,
     wheelZ: [-1.12418, 1.14218],
     bodyBox: { w: 1.14573, h: 1.20029, d: 3.65542, y: 1.08026, z: 0.00900 },
     chassis: { w: 0.91658, h: 0.18550, d: 3.14366, y: 0.43647 },
@@ -53,6 +57,8 @@ const SOURCE = {
     body: [0.16513, 0.60383, 0.62396],
     wheelR: 0.30761,
     wheelY: 0.30761,
+    wheelX: 0.55685,
+    wheelWidth: 0.14852,
     wheelZ: [-1.12568, 1.14318],
     bodyBox: { w: 1.11375, h: 1.16678, d: 3.65946, y: 1.05010, z: 0.00875 },
     chassis: { w: 0.89100, h: 0.18032, d: 3.14713, y: 0.42428 },
@@ -105,21 +111,13 @@ const plain = (material, x, y, z, w, h, d, options = {}) => box(material, x, y, 
 function sideWindow(mats, side, bodyW, y, z, h, d) {
   const bodySide = bodyW / 2;
   // The frame, pane, and a small upper reflection are all attached to the same side skin.
-  plain(mats.FRAME, side * (bodySide + 0.010), y, z, 0.022, h + 0.040, d + 0.040);
+  plain(mats.CREAM, side * (bodySide + 0.010), y, z, 0.022, h + 0.040, d + 0.040);
   decal(mats.GLASS, side * (bodySide + 0.023), y, z, d, h, side > 0 ? '+x' : '-x');
-  plain(mats.IVORY, side * (bodySide + 0.025), y + h * 0.32, z - d * 0.17, 0.004, 0.014, d * 0.42);
 }
 
 function frontWindow(mats, plane, w, h, y, z, { divider = true } = {}) {
-  soft(mats.FRAME, 0, y, z, w + 0.050, h + 0.050, 0.042, 0.016, { seg: 1, res: 0.65 });
+  soft(mats.CREAM, 0, y, z, w + 0.050, h + 0.050, 0.042, 0.016, { seg: 1, res: 0.65 });
   decal(mats.GLASS, 0, y, z + 0.022, w, h, '+z');
-  if (divider) plain(mats.FRAME, 0, y, z + 0.026, 0.022, h - 0.060, 0.010);
-  // Two short wipers meet the lower edge of the windscreen.
-  for (const side of [-1, 1]) {
-    const x = side * w * 0.19, wy = y - h * 0.36;
-    const p = plain(mats.FRAME, x, wy, z + 0.030, w * 0.34, 0.012, 0.009);
-    transform(p, { rotZ: side * 16, about: [x, wy, z + 0.030] });
-  }
   // A thin sill below the glass keeps the pane seated in the body.
   plain(mats.CREAM, 0, y - h / 2 - 0.025, plane + 0.010, w * 0.82, 0.028, 0.020);
 }
@@ -128,7 +126,7 @@ function sideDoor(mats, side, bodyW, centers, paneH, paneD, y, routeLabel = fals
   const bodySide = bodyW / 2;
   const xFrame = side * (bodySide + 0.012), xGlass = side * (bodySide + 0.026);
   for (const [i, z] of centers.entries()) {
-    plain(mats.FRAME, xFrame, y, z, 0.026, paneH + 0.060, paneD + 0.060);
+    plain(mats.CREAM, xFrame, y, z, 0.026, paneH + 0.060, paneD + 0.060);
     decal(mats.GLASS, xGlass, y + 0.015, z, paneD, paneH, side > 0 ? '+x' : '-x');
     // Vertical pull and two hinge barrels on each leaf.
     plain(mats.STEEL, side * (bodySide + 0.030), y - 0.015, z - paneD * 0.28, 0.010, 0.12, 0.014);
@@ -145,8 +143,8 @@ function addWheels(mats, W, source) {
   for (const z of source.wheelZ) {
     cylinder(mats.STEEL, 0, source.wheelY, z, 0.036, axleLength, { axis: 'x', seg: 6, res: 1 });
     for (const side of [-1, 1]) {
-      const tireX = side * (W / 2 - 0.105);
-      cylinder(mats.RUBBER, tireX, source.wheelY, z, source.wheelR, 0.155, { axis: 'x', seg: 10, bevel: 0.009, res: 0.3 });
+      const tireX = side * source.wheelX;
+      cylinder(mats.RUBBER, tireX, source.wheelY, z, source.wheelR, source.wheelWidth, { axis: 'x', seg: 10, bevel: 0.009, res: 0.3 });
       cylinder(mats.STEEL, side * (W / 2 - 0.030), source.wheelY, z, source.wheelR * 0.59, 0.038, { axis: 'x', seg: 10, res: 0.3 });
       // A light hub cap and four dark, raised lug heads retain the source wheel rhythm.
       cylinder(mats.CREAM, side * (W / 2 - 0.008), source.wheelY, z, source.wheelR * 0.22, 0.010, { axis: 'x', seg: 8, res: 0.5 });
@@ -172,7 +170,7 @@ function addMirrors(mats, W, D, H, source) {
 function addEnds(mats, row, source, W, D) {
   const front = D / 2, rear = -D / 2;
   // The +z end remains the driver/front end.  The -z end keeps the red tail lamps.
-  soft(mats.STEEL, 0, source.frontBumperY, front - 0.035, W - 0.36, 0.10, 0.070, 0.014, { seg: 1, res: 0.45 });
+  soft(mats.STEEL, 0, source.frontBumperY, front - 0.040, W - 0.36, 0.10, 0.080, 0.014, { seg: 1, res: 0.45 });
   soft(mats.STEEL, 0, source.rearBumperY, rear + 0.035, W - 0.36, 0.065, 0.070, 0.010, { seg: 1, res: 0.45 });
   for (const y of [source.frontBumperY - 0.027, source.frontBumperY, source.frontBumperY + 0.027]) {
     plain(mats.STEEL, 0, y, front - 0.074, W * 0.32, 0.008, 0.008);
@@ -219,10 +217,9 @@ function addLockers(mats, source, W) {
 function addRoofUnit(mats, source, H) {
   const u = source.roofUnit;
   soft(mats.IVORY, 0, H - u.h / 2, u.z, u.w, u.h, u.d, 0.022, { seg: 1, res: 0.55 });
-  // Three top vents and four small mounting pads make the unit read as equipment.
-  for (const x of [-0.16, 0, 0.16]) plain(mats.STEEL, x, H - 0.004, u.z, 0.018, 0.008, u.d * 0.68);
+  // Tiny fasteners detail the raised cream equipment cover without scoring its top.
   for (const z of [u.z - u.d * 0.38, u.z + u.d * 0.38]) for (const x of [-u.w * 0.37, u.w * 0.37]) {
-    cylinder(mats.STEEL, x, H - 0.012, z, 0.012, 0.008, { axis: 'y', seg: 6, res: 1 });
+    cylinder(mats.STEEL, x, H - 0.008, z, 0.010, 0.006, { axis: 'y', seg: 6, res: 1 });
   }
 }
 
@@ -237,17 +234,11 @@ function addCityDetails(mats, source, W, D) {
 }
 
 async function texturesFor(source) {
-  const paint = await paintTexture(PALETTE.white, { seed: 345, size: 96, chips: 1 });
-  const glass = await drawing(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#fff"/><path d="M-18 96L49 0H65L-2 96Z" fill="#fff" opacity=".72"/><path d="M31 96L91 0H96L38 96Z" fill="#fff" opacity=".48"/><path d="M0 79H96" stroke="#f0f0ec" stroke-width="2"/></svg>',
-    96,
-    96,
-  );
   const label = await labelTexture(
     [{ text: source.route, size: 40 }, { text: source.subroute, size: 26, color: '#4e4034' }],
     { width: 360, height: 120, paper: '#fff5d6', border: '#9e7652', out: [192, 64] },
   );
-  return [paint, glass, label];
+  return [label];
 }
 
 export default async function make(row) {
@@ -267,7 +258,8 @@ export default async function make(row) {
     soft(mats.BODY, 0, 0.76087, 1.50849, 1.02971, 0.43961, 0.49597, 0.028, { seg: 2, res: 0.55 });
   }
 
-  soft(mats.IVORY, 0, H - source.roof.h / 2, 0, source.roof.w, source.roof.h, source.roof.d, 0.018, { seg: 1, res: 0.62 });
+  const roofTopDrop = source.roofUnit ? source.roofUnit.h / 2 : 0;
+  soft(mats.IVORY, 0, H - roofTopDrop - source.roof.h / 2, 0, source.roof.w, source.roof.h, source.roof.d, 0.018, { seg: 1, res: 0.62 });
   if (source.roofUnit) addRoofUnit(mats, source, H);
 
   for (const side of [-1, 1]) for (const z of source.windows.centers) {
@@ -288,16 +280,16 @@ export default async function make(row) {
   if (row.short === 'vehicle-bus-002') addCityDetails(mats, source, W, D);
 
   const materials = [
-    { name: 'Original body paint', color: rgb(source.body), texture: 0 },
-    { name: 'Original warm ivory roof and lamps', color: rgb(IVORY), texture: 0 },
+    { name: 'Original flat body paint', color: rgb(source.body) },
+    { name: 'Original warm ivory roof and lamps', color: rgb(IVORY) },
     { name: 'Original deep blue frame', color: rgb(FRAME) },
     { name: 'Original charcoal tyres', color: rgb(RUBBER) },
     { name: 'Original metallic steel darkened for matte output', color: rgb(STEEL) },
-    { name: 'Original opaque pale blue glazing', color: rgb(GLASS), texture: 1 },
+    { name: 'Original flat pale blue glazing', color: rgb(GLASS) },
     { name: 'Original red rear lamps', color: rgb(TAIL) },
     { name: 'Original school amber fascia lamps', color: rgb(SCHOOL_AMBER) },
     { name: 'Original cream rails, lockers, hubs and plates', color: rgb(CREAM) },
-    { name: 'Korean route and service labels', texture: 2 },
+    { name: 'Korean route and service labels', texture: 0 },
   ];
   return { materials, textures: await texturesFor(source), bake: { rays: 32, far: 0.18, strength: 0.12 } };
 }

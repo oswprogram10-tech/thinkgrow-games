@@ -143,7 +143,7 @@ function caterpillar(x, y, z, scale = 1) {
 }
 
 function pupa(x, y, z) {
-  ellipsoid(4, x, y, z, 0.044, 0.060, 0.038, 10, 14);
+  ellipsoid(4, x, y, z, 0.053, 0.070, 0.046, 10, 14);
   // Fine, warm seam on the cocoon without changing its orange silhouette.
   rod(6, [x - 0.010, y - 0.012, z + 0.023], [x + 0.012, y + 0.013, z + 0.023], 0.0022, 5);
 }
@@ -169,8 +169,8 @@ function insectExhibit() {
   for (const [x, z, top, tag] of stages) displayBlock(x, z, top, 0.220, 0.190, 1, 8 + tag);
   eggs(-0.292, 0.439, -0.155, 0.68);
   butterfly(-0.275, 0.445, 0.155);
-  caterpillar(0.238, 0.445, -0.155, 0.60);
-  pupa(0.275, 0.460, 0.155);
+  caterpillar(0.238, 0.445, -0.155, 0.78);
+  pupa(0.275, 0.455, 0.155);
 
   // Three small gold arrows retain the original ordered journey between the four samples.
   flatArrow(-0.005, -0.155, 0.190, 0);
@@ -195,7 +195,7 @@ function grasshopper(x, baseY, z) {
     rod(5, [x - 0.098, baseY + 0.025, z + side * 0.045], [x - 0.040, baseY + 0.001, z + side * 0.055], 0.008, 7);
     rod(5, [x + 0.042, baseY + 0.036, z + side * 0.028], [x + 0.061, baseY + 0.012, z + side * 0.045], 0.007, 7);
     rod(5, [x + 0.075, baseY + 0.042, z + side * 0.025], [x + 0.103, baseY + 0.012, z + side * 0.044], 0.007, 7);
-    rod(5, [x + 0.081, baseY + 0.094, z + side * 0.012], [x + 0.1666, baseY + 0.1226, z + side * 0.017], 0.0045, 6);
+    rod(5, [x + 0.081, baseY + 0.094, z + side * 0.012], [x + 0.1666, baseY + 0.12260311, z + side * 0.017], 0.0045, 6);
   }
 }
 
@@ -204,7 +204,7 @@ function tallExhibit() {
   displayBlock(-0.020, 0, 0.528, 0.230, 0.190, 7, 9);
   displayBlock(0.290, 0, 0.595, 0.260, 0.205, 7, 10);
   eggs(-0.330, 0.468, 0, 0.55);
-  caterpillar(-0.035, 0.545, 0, 0.67);
+  caterpillar(-0.035, 0.545, 0, 0.70);
   grasshopper(0.278, 0.595, 0);
   // Short gold direction marks live in front of the three stages, as in the source display.
   flatArrow(-0.170, 0.156, 0.070, 0);
