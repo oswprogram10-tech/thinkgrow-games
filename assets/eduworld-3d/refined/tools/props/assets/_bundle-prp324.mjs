@@ -206,7 +206,7 @@ export default async function make(row) {
     // Warm metal pendulum rod and its rounded, faceted weight retain the source centre and reach.
     const rodY = (0.3128 + 0.71636) / 2, rod = roundedBox(brass, 0.021665, rodY, 0.0655, 0.016, 0.40356, 0.0247, 0.007, { seg: 1, res: 1 });
     transform(rod, { rotZ: 9.6, about: [0.021665, rodY, 0.0655] });
-    ellipsoid(brass, 0.04333, 0.31417, 0.065, 0.0685, 0.0705, 0.0685, 12, 7, true);
+    ellipsoid(brass, 0.04333, 0.31417, 0.065, 0.0685, 0.0705, 0.0685, 12, 6, true);
     // Four tiny brass case pins on the exposed wood corners.
     for (const sx of [-1, 1]) for (const sy of [0.21, 0.96]) {
       cylinder(brass, sx * 0.307, sy, 0.024, 0.008, 0.003, { axis: 'z', seg: 8, bevel: 0.001, res: 1 });

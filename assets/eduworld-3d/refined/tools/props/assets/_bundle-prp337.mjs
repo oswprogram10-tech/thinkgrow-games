@@ -99,6 +99,7 @@ export default async function make(row) {
     }
     sourcePrimitives.push({ positions, colors });
   }
+  const sourceScalarCounts = new Map([...buckets].map(([mi, bucket]) => [mi, bucket.positions.length]));
 
   const dominant = (() => {
     const counts = new Map();
@@ -109,7 +110,7 @@ export default async function make(row) {
     return sourcePrimitives[0].colors.find((c) => colorKey(c) === key).slice(0, 3);
   })();
   const basePoints = originalSurfaces.filter((v) => colorKey(v.rgb) === colorKey(dominant)).map((v) => v.p);
-  const sourcePositions = sourcePrimitives.flatMap((p) => p.positions);
+  const sourcePositions = sourcePrimitives.flatMap((p) => p.positions.flat());
   const sourceBounds = partBounds(sourcePositions);
   const W = row.w, D = row.d, H = row.h;
   const shade = material(dominant.map((v) => v * 0.70), `${spec.title} · soft gill seams`);
@@ -256,8 +257,6 @@ export default async function make(row) {
       }
     } else {
       // Fine gold-toned pinstripes echo the source tuna finlets without moving their colour.
-      const gold = [...original.json.materials[0].pbrMetallicRoughness.baseColorFactor ?? [1, 1, 1]];
-      void gold; // The original finlet colour itself remains on its exact source triangles.
       for (let i = 0; i < 4; i++) {
         const z = D * (-0.29 - i * 0.028);
         bodyLine(1, () => z, (t) => H * (0.56 + t * 0.025), glint, lineRadius * 0.4, 4);
@@ -272,10 +271,16 @@ export default async function make(row) {
   const sz = D / (sourceBounds.max[2] - sourceBounds.min[2]);
   for (const [mi, b] of buckets) {
     if (!b.positions.length) continue;
+    const firstDetail = sourceScalarCounts.get(mi) ?? 0;
     for (let i = 0; i < b.positions.length; i += 3) {
       b.positions[i] = (b.positions[i] - sourceBounds.min[0]) * sx - W / 2;
       b.positions[i + 1] = (b.positions[i + 1] - sourceBounds.min[1]) * sy;
       b.positions[i + 2] = (b.positions[i + 2] - sourceBounds.min[2]) * sz - D / 2;
+      if (i >= firstDetail) {
+        b.positions[i] = Math.max(-W / 2 + 0.00015, Math.min(W / 2 - 0.00015, b.positions[i]));
+        b.positions[i + 1] = Math.max(0.00015, Math.min(H - 0.00015, b.positions[i + 1]));
+        b.positions[i + 2] = Math.max(-D / 2 + 0.00015, Math.min(D / 2 - 0.00015, b.positions[i + 2]));
+      }
     }
     const box = partBounds(b.positions);
     allParts().push({ material: mi, ...b, box });

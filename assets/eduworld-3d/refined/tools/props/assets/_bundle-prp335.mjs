@@ -137,9 +137,10 @@ export default async function make(row) {
     box(BRASS, x, wallTop - 0.0009, 0.41, 0.0035, 0.0018, length, { res: 0 });
   }
 
-  // The front marker and attached Korean nameplate echo the original label block.
-  roundedBox(SAND, -0.25, (wallTop + top) / 2, 0.406, 0.078, top - wallTop, 0.05, 0.005, { seg: 2, res: 1, uv: 0.4 });
-  roundedBox(WOOD, 0.36, wallTop + 0.0075, -0.41, 0.30, 0.015, 0.021, 0.004, { seg: 1, res: 1, uv: 0.3 });
+  // The short timber guides and raised ivory marker follow the original's front/back placements.
+  roundedBox(WOOD, -0.3045, 0.4565, 0.341, 0.317, 0.025, 0.024, 0.004, { seg: 2, res: 1, uv: 0.3 });
+  roundedBox(SAND, -0.0975, 0.4565, 0.3405, 0.085, 0.043, 0.055, 0.006, { seg: 2, res: 1, uv: 0.4 });
+  roundedBox(WOOD, 0.36, 0.4565, -0.341, 0.30, 0.025, 0.024, 0.004, { seg: 2, res: 1, uv: 0.3 });
   roundedBox(SAND, 0, 0.36, 0.4405, 0.23, 0.058, 0.009, 0.006, { seg: 2, res: 1, uv: 0.4 });
   decal(LABEL, 0, 0.36, 0.4453, 0.205, 0.038, '+z');
 

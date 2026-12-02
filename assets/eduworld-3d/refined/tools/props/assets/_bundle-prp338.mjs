@@ -36,7 +36,7 @@ function ellipsoid(material, center, radii, seg = 14, rings = 9) {
   }
   for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
     const a = j * (seg + 1) + i, b = a + seg + 1;
-    I.push(a, b, a + 1, a + 1, b, b + 1);
+    I.push(a, a + 1, b, a + 1, b + 1, b);
   }
   return mesh(material, P, N, U, I);
 }
@@ -133,7 +133,7 @@ function octopus(row) {
   const arms = radialArms(W, D, 8, H * 0.405, H * 0.012, Math.min(W, D) * 0.047, 0, Math.PI / 8);
   // Paired dark eyes with warm glints sit on the forward (+z) face of the mantle.
   for (const s of [-1, 1]) {
-    ellipsoid(3, [s * W * 0.11, H * 0.526, D * 0.105], [W * 0.043, H * 0.063, D * 0.024], 12, 8);
+    ellipsoid(3, [s * W * 0.11, H * 0.526, D * 0.096], [W * 0.043, H * 0.063, D * 0.035], 12, 8);
     ellipsoid(4, [s * W * 0.096, H * 0.548, D * 0.126], [W * 0.009, H * 0.014, D * 0.008], 8, 6);
   }
   // A few pale suckers show along the front-facing arms, seated directly on the salmon surface.
@@ -184,8 +184,8 @@ function lobster(row) {
   // The tall paired antennae are the original's most recognizable forward detail.
   for (const s of [-1, 1]) {
     tube(1, [[s * W * 0.06, H * 0.72, D * 0.22, W * 0.022], [s * W * 0.11, H * 0.83, D * 0.32, W * 0.016], [s * W * 0.17, H * 0.91, D * 0.43, W * 0.010], [s * W * 0.20, H * 0.985, D * 0.50, W * 0.003]], 7, 4);
-    ellipsoid(3, [s * W * 0.09, H * 0.90, D * 0.225], [W * 0.062, H * 0.071, D * 0.035], 10, 7);
-    ellipsoid(4, [s * W * 0.075, H * 0.92, D * 0.265], [W * 0.010, H * 0.017, D * 0.009], 8, 5);
+    ellipsoid(3, [s * W * 0.09, H * 0.92, D * 0.225], [W * 0.062, H * 0.071, D * 0.017], 10, 7);
+    ellipsoid(4, [s * W * 0.075, H * 0.94, D * 0.265], [W * 0.010, H * 0.017, D * 0.009], 8, 5);
   }
   // Raised transverse shell bands, paired gill marks and fine carapace flecks add close-up texture.
   for (let i = 0; i < 3; i++) {
