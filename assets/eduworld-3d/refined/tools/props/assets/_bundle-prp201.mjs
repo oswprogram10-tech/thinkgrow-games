@@ -113,7 +113,7 @@ export default async function make(row) {
   const bodyX = torso.center[0], bodyY = torso.center[1];
 
   // Name patch, utility pocket and fastening details are placed on the source-colored uniform.
-  atlasDecal(labelMaterial, tile, torso, bodyX - torso.size[0] * 0.24, torso.max[1] - torso.size[1] * 0.18, 0.115, 0.055);
+  atlasDecal(labelMaterial, tile, torso, bodyX - torso.size[0] * 0.24, torso.max[1] - torso.size[1] * 0.18, 0.14, 0.066);
   const pocketX = bodyX + torso.size[0] * 0.23, pocketY = torso.max[1] - torso.size[1] * 0.21;
   const pocketZ = frontSurface(torso, pocketX, pocketY) + 0.002;
   box(uniform, pocketX, pocketY, pocketZ, 0.085, 0.056, 0.003);
@@ -127,12 +127,14 @@ export default async function make(row) {
   const backZ = rearSurface(torso, bodyX, backY) - 0.001;
   box(uniform, bodyX, backY + 0.033, backZ, torso.size[0] * 0.62, 0.003, 0.002);
   box(uniform, bodyX, bodyY - 0.045, backZ, 0.0025, torso.size[1] * 0.40, 0.002);
-  atlasDecal(labelMaterial, role === 'park' ? 9 : role === 'weather' ? 8 : 12, torso, bodyX, torso.max[1] - torso.size[1] * 0.34, 0.14, 0.052, true);
+  atlasDecal(labelMaterial, role === 'park' ? 9 : role === 'weather' ? 8 : 12, torso, bodyX, torso.max[1] - torso.size[1] * 0.34, 0.155, 0.058, true);
 
   // Sleeve cuff snaps and cap band/badge preserve the source pose, skin, and headwear color.
   const sleeves = cs.filter(c => c !== torso && rgbKey(c.color) === rgbKey(torso.color) && c.size[0] > 0.16 && c.size[0] < 0.29 && c.size[1] > 0.23 && c.size[1] < 0.43 && c.center[1] > 0.95 && c.center[1] < 1.46);
   for (const sleeve of sleeves.slice(0, 2)) {
     const y = sleeve.min[1] + sleeve.size[1] * 0.20;
+    const cuffZ = frontSurface(sleeve, sleeve.center[0], y) + 0.001;
+    box(ivory, sleeve.center[0], y, cuffZ, sleeve.size[0] * 0.58, 0.012, 0.0025);
     pin(steel, sleeve.center[0], y, frontSurface(sleeve, sleeve.center[0], y) + 0.002, 0.004, 0.003);
     box(uniform, sleeve.center[0], y - 0.028, frontSurface(sleeve, sleeve.center[0], y - 0.028) + 0.001, sleeve.size[0] * 0.42, 0.002, 0.002);
   }

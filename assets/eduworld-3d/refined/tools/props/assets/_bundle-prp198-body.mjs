@@ -48,13 +48,15 @@ function oval(mat, b, seg = 12, steps = 8) {
 }
 
 function tapered(mat, a, b, ra, rb) {
-  const v = b.map((n,k) => n - a[k]), len = Math.hypot(...v), r = Math.max(ra,rb);
+  const ar=Array.isArray(ra)?ra:[ra,ra],br=Array.isArray(rb)?rb:[rb,rb];
+  const v = b.map((n,k) => n - a[k]), len = Math.hypot(...v), r = Math.max(...ar,...br);
   const p = cylinder(mat, 0,0,0, r,len, {axis:'y',seg:12,bevel:0,res:1,uv:.25});
   for (let i = 0; i < p.positions.length; i += 3) {
-    const t = (p.positions[i + 1] + len / 2) / len, scale = (ra + (rb - ra) * t) / r;
-    p.positions[i] *= scale; p.positions[i + 2] *= scale;
+    const t=(p.positions[i+1]+len/2)/len,rx=ar[0]+(br[0]-ar[0])*t,rz=ar[1]+(br[1]-ar[1])*t;
+    p.positions[i]*=rx/r;p.positions[i+2]*=rz/r;
     if (Math.abs(p.normals[i + 1]) < .9) {
-      const n = [p.normals[i], (ra - rb) / len, p.normals[i + 2]], l = Math.hypot(...n);
+      const c=p.normals[i],s=p.normals[i+2];
+      const n=[c/rx,-(c*c*(br[0]-ar[0])/rx+s*s*(br[1]-ar[1])/rz)/len,s/rz],l=Math.hypot(...n);
       for (let k = 0; k < 3; k++) p.normals[i + k] = n[k] / l;
     }
   }
@@ -78,11 +80,13 @@ export default function makeBody(row, look, M, sticker, link) {
 
   // Ivory backpack: rear pocket, printed tag, zip/pull, gusset seams and a small carry handle.
   roundBounds(M.IVORY,m.bag,.013 * H);
-  roundBounds(M.IVORY,m.pocket,.006 * H);
+  const pocketBounds=[...m.pocket];
+  pocketBounds[2]=-d/2+.002*H;
+  roundBounds(M.IVORY,pocketBounds,.006 * H);
   const zipZ = -d / 2 + .0015 * H, zipY = py + ph * .28;
   bx(M.FRAME,0,zipY,zipZ,pw * .82,.0025 * H,.0015 * H);
   oval(M.FRAME,[pw*.35-.0045*H,zipY-.011*H,-d/2,pw*.35+.0045*H,zipY+.003*H,-d/2+.004*H],8,4);
-  sticker(look.helper ? 3 : 2,0,py - ph * .12,-d / 2 + .0003 * H,pw * .55,ph * .60,'-z');
+  sticker(look.helper ? 3 : 2,0,py - ph * .12,pocketBounds[2]-.0002*H,pw * .55,ph * .60,'-z');
   for (const s of [-1,1]) {
     bx(M.FRAME,s * pw * .42,py - .008 * H,zipZ,.0015 * H,ph * .60,.001 * H);
     bx(M.IVORY,s * (bagW / 2 - .0006 * H),bagY,bagZ,.0012 * H,bagH * .78,bagD * .78);
@@ -99,8 +103,8 @@ export default function makeBody(row, look, M, sticker, link) {
     const ankle = [s * m.ankle[0],m.ankle[1],m.ankle[side]];
     tapered(M.TROUSER,ankle,knee,m.radii[2],m.radii[1]);
     tapered(M.TROUSER,knee,hip,m.radii[1],m.radii[0]);
-    const kr = m.radii[1];
-    oval(M.TROUSER,[knee[0]-kr,knee[1]-kr*.5,knee[2]-kr,knee[0]+kr,knee[1]+kr*.5,knee[2]+kr],12,4);
+    const kr=m.radii[1][0],kz=m.radii[1][1];
+    oval(M.TROUSER,[knee[0]-kr,knee[1]-kr*.5,knee[2]-kz,knee[0]+kr,knee[1]+kr*.5,knee[2]+kz],12,4);
     const sb = s < 0 ? m.shoe : mirrored(m.shoe).map((v,i) => i === 2 || i === 5 ? v + m.stride : v);
     const [sx,,sz] = center(sb), [sw,sh,sd] = extent(sb);
     // The original foot's six measured latitude rings, with its maximum breadth at mid-height.
@@ -143,15 +147,20 @@ export default function makeBody(row, look, M, sticker, link) {
   const strapX = bagW * .45, strapW = .019 * H;
   for (const s of [-1,1]) {
     const x=s*strapX,shoulderY=torsoTop-th*.12,lowerY=torsoTop-th*.30;
+    const crownY=torsoTop-th*(1-.93258)*(Math.abs(x)*2/tw-.40284)/(.919436-.40284)+.002*H;
+    const nearY=torsoTop-th*.055,hemY=m.bag[1]+.018*H;
     const path=[[x,m.bag[4]-.012*H,m.bag[5]+.001*H],
-      [x,shoulderY,torsoSurface(x,shoulderY,false)-.001*H],
-      [x,torsoTop-th*.045,tc[2]],
-      [x,shoulderY,torsoSurface(x,shoulderY)+.001*H],
-      [x,lowerY,torsoSurface(x,lowerY)+.001*H],
-      [x,m.bag[1]+.018*H,torsoSurface(x,m.bag[1]+.018*H)+.001*H]];
+      [x,shoulderY,torsoSurface(x,shoulderY,false)-.003*H],
+      [x,nearY,torsoSurface(x,nearY,false)-.003*H],
+      [x,crownY,tc[2]],
+      [x,nearY,torsoSurface(x,nearY)+.003*H],
+      [x,shoulderY,torsoSurface(x,shoulderY)+.003*H],
+      [x,lowerY,torsoSurface(x,lowerY)+.003*H],
+      [x,torsoTop-th*.58,torsoSurface(x,torsoTop-th*.58)+.003*H],
+      [x,hemY,torsoSurface(x,hemY)+.003*H]];
     for (let i=0;i<path.length-1;i++) ribbon(M.FRAME,path[i],path[i+1],strapW,.0025*H);
-    rb(M.IVORY,x,lowerY,torsoSurface(x,lowerY)+.003*H,strapW*1.18,.016*H,.005*H,.0015*H);
-    bx(M.IVORY,x,shoulderY,torsoSurface(x,shoulderY)+.0026*H,strapW*.7,.0012*H,.001*H);
+    rb(M.IVORY,x,lowerY,torsoSurface(x,lowerY)+.0045*H,strapW*1.18,.016*H,.005*H,.0015*H);
+    bx(M.IVORY,x,shoulderY,torsoSurface(x,shoulderY)+.0046*H,strapW*.7,.0012*H,.001*H);
   }
 
   // The neck intersects both the original asymmetrical head profile and the shirt.
