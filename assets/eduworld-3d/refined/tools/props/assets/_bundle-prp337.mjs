@@ -113,9 +113,9 @@ export default async function make(row) {
   const sourcePositions = sourcePrimitives.flatMap((p) => p.positions.flat());
   const sourceBounds = partBounds(sourcePositions);
   const W = row.w, D = row.d, H = row.h;
-  const shade = material(dominant.map((v) => v * 0.70), `${spec.title} · soft gill seams`);
+  const shade = material(dominant.map((v) => v * 0.76), `${spec.title} · soft gill seams`);
   const glint = material(dominant.map((v) => Math.min(1, v * 1.08)), `${spec.title} · satin highlights`);
-  const finRay = material(dominant.map((v) => Math.min(1, v * 0.9)), `${spec.title} · fin detail`);
+  const finRay = material(dominant.map((v) => Math.min(1, v * 0.96)), `${spec.title} · fin detail`);
 
   const atSide = (side, z, y, lift = 0) => {
     const nearby = basePoints.filter((p) => side * p[0] > W * 0.018 && Math.abs(p[2] - z) < D * 0.14 && Math.abs(p[1] - y) < H * 0.23);
@@ -175,13 +175,15 @@ export default async function make(row) {
   };
 
   // Soft anatomy lines, mouth, and subdued relief stay inside the source silhouette.
-  const lineRadius = Math.min(W, H) * (spec.kind === 'manta' ? 0.011 : 0.008);
+  const lineRadius = spec.kind === 'manta'
+    ? Math.min(W, H) * 0.016
+    : Math.min(D, H) * 0.011;
   if (spec.kind === 'manta') {
     // Broad, short smile and narrow cephalic-lobe creases on the front of the disc.
     addTube(shade, Array.from({ length: 9 }, (_, i) => {
       const t = i / 8, x = W * (-0.105 + t * 0.21), z = D * (0.438 - 0.025 * Math.sin(Math.PI * t));
       return topAt(x, z, lineRadius * 0.55);
-    }), lineRadius * 0.72, 6);
+    }), lineRadius * 0.82, 6);
     for (const side of [-1, 1]) {
       bodyLine(side, (t) => D * (0.32 + t * 0.13), (t) => H * (0.63 - 0.08 * t), shade, lineRadius * 0.82, 6);
       // Delicate rays trace the inner wing surfaces; the outer wing shape remains untouched.
@@ -192,50 +194,40 @@ export default async function make(row) {
           const t = i / 4, x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
           return topAt(x, z, lineRadius * 0.28);
         });
-        addTube(glint, points, lineRadius * 0.48, 5);
+        addTube(glint, points, lineRadius * 0.66, 5);
       }
       // Five tiny vent marks on each half of the underside, plus visible pale dorsal speckles.
       for (let vent = 0; vent < spec.gills; vent++) {
         const x = side * W * (0.025 + vent * 0.016), z = D * (0.34 - vent * 0.018);
         const p = atSide(side, z, H * 0.47, lineRadius * 0.45);
-        addEllipsoid(shade, p, [lineRadius * 0.55, lineRadius * 0.12, lineRadius * 0.28], 3, 5);
+        addEllipsoid(shade, p, [lineRadius * 0.67, lineRadius * 0.14, lineRadius * 0.34], 3, 5);
       }
       for (let spot = 0; spot < 4; spot++) {
         const x = side * W * (0.13 + spot * 0.035), z = D * (0.24 - spot * 0.035), p = topAt(x, z, lineRadius * 0.35);
-        addEllipsoid(glint, p, [lineRadius * 0.55, lineRadius * 0.16, lineRadius * 0.43], 3, 5);
+        addEllipsoid(glint, p, [lineRadius * 0.72, lineRadius * 0.18, lineRadius * 0.56], 3, 5);
       }
     }
     // A slim highlight follows the tapering tail on the original central axis.
     addTube(glint, Array.from({ length: 7 }, (_, i) => {
       const t = i / 6, z = D * (0.05 - t * 0.43);
       return topAt(0, z, lineRadius * 0.28);
-    }), lineRadius * 0.40, 5);
+    }), lineRadius * 0.52, 5);
   } else {
     // Paired lateral lines, gill slits, and a curved lower-jaw seam follow the original hull.
     for (const side of [-1, 1]) {
-      bodyLine(side, (t) => D * (-0.30 + t * 0.58), (t) => H * (0.49 + 0.018 * Math.sin(Math.PI * t)), glint, lineRadius * 0.64, 12);
+      bodyLine(side, (t) => D * (-0.30 + t * 0.58), (t) => H * (0.49 + 0.018 * Math.sin(Math.PI * t)), glint, lineRadius * 0.55, 12);
       for (let slit = 0; slit < spec.gills; slit++) {
-        const zBase = D * (spec.kind === 'shark' ? 0.15 : 0.30) - slit * D * 0.018;
+        const zBase = D * (spec.kind === 'shark' ? 0.29 : 0.34) - slit * D * 0.012;
         bodyLine(side,
-          (t) => zBase - D * 0.014 * Math.sin(Math.PI * t),
-          (t) => H * (0.34 + 0.30 * t), shade, lineRadius * 0.86, 7);
+          (t) => zBase - D * 0.008 * Math.sin(Math.PI * t),
+          (t) => H * (0.39 + 0.16 * t), shade, lineRadius * 0.40, 7);
       }
       // Fine paired scale glints sit flush along the broad mid-body, not on the fins.
-      const scaleCount = spec.kind === 'shark' ? 4 : 5;
+      const scaleCount = spec.kind === 'shark' ? 3 : 4;
       for (let i = 0; i < scaleCount; i++) {
         const z = D * (-0.17 + i * 0.052), y = H * (0.47 + 0.015 * (i % 2));
-        const p = atSide(side, z, y, lineRadius * 0.35);
-        addEllipsoid(glint, p, [lineRadius * 0.55, lineRadius * 0.35, lineRadius * 0.70], 3, 5);
-      }
-      // Three short pectoral-ray accents lead away from each fin root.
-      for (let ray = 0; ray < 3; ray++) {
-        const z0 = D * (0.045 - ray * 0.018), z1 = z0 - D * (0.07 + ray * 0.012);
-        const y0 = H * (0.44 - ray * 0.022), y1 = y0 - H * (0.065 + ray * 0.012);
-        const points = Array.from({ length: 4 }, (_, i) => {
-          const t = i / 3;
-          return atSide(side, z0 + (z1 - z0) * t, y0 + (y1 - y0) * t, lineRadius * 0.40);
-        });
-        addTube(finRay, points, lineRadius * 0.42, 5);
+        const p = atSide(side, z, y, lineRadius * 0.22);
+        addEllipsoid(glint, p, [lineRadius * 0.58, lineRadius * 0.28, lineRadius * 0.62], 3, 5);
       }
     }
     const mouthZ = D * (spec.kind === 'shark' ? 0.455 : 0.46), mouthY = H * (spec.kind === 'shark' ? 0.285 : 0.30);
@@ -243,10 +235,6 @@ export default async function make(row) {
       const t = i / 8, x = W * (-0.07 + t * 0.14);
       return [x, mouthY - H * 0.014 * Math.sin(Math.PI * t), mouthZ - D * 0.005 * Math.sin(Math.PI * t)];
     }), lineRadius * 0.85, 6);
-    // A soft brow/cheek sweep adds readable facial structure without altering the source eyes.
-    for (const side of [-1, 1]) {
-      bodyLine(side, (t) => D * (0.43 - t * 0.035), (t) => H * (0.56 - t * 0.025), glint, lineRadius * 0.47, 5);
-    }
     if (spec.kind === 'shark') {
       // Short highlight strokes at the dorsal fin's base emphasize its distinctive profile.
       for (const side of [-1, 1]) {
@@ -256,12 +244,7 @@ export default async function make(row) {
         }), lineRadius * 0.43, 5);
       }
     } else {
-      // Fine gold-toned pinstripes echo the source tuna finlets without moving their colour.
-      for (let i = 0; i < 4; i++) {
-        const z = D * (-0.29 - i * 0.028);
-        bodyLine(1, () => z, (t) => H * (0.56 + t * 0.025), glint, lineRadius * 0.4, 4);
-        bodyLine(-1, () => z, (t) => H * (0.56 + t * 0.025), glint, lineRadius * 0.4, 4);
-      }
+      // The source's golden finlets stay intact in their original position and colour.
     }
   }
 

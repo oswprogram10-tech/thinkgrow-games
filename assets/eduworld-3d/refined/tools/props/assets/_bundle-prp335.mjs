@@ -108,52 +108,52 @@ export default async function make(row) {
   const WOOD = 0, SAND = 1, RUBBER = 2, FRAME = 3, BRASS = 4, LABEL = 5;
   const W = row.w, D = row.d, legX = 0.633, legZ = 0.4075;
   const top = TABLE_TOP, wallTop = 0.438, deckBottom = 0.228, deckTop = 0.307, wallHeight = wallTop - deckTop;
-  const shape = { seg: 2, res: 0.38, uv: 1 };
+  const shape = { seg: 1, res: 3, uv: 1 };
 
   // The broad cream work ledge and the open, warm timber sand tray keep the original proportions.
   roundedBox(SAND, 0, (deckBottom + deckTop) / 2, 0, W, deckTop - deckBottom, D, 0.018, shape);
   const wallY = (deckTop + wallTop) / 2;
-  const wallOptions = { seg: 2, res: 0.4, uv: 0.8 };
+  const wallOptions = { seg: 1, res: 3, uv: 0.8 };
   roundedBox(WOOD, -0.635, wallY, 0, 0.05, wallHeight, 0.87, 0.009, wallOptions);
   roundedBox(WOOD, 0.635, wallY, 0, 0.05, wallHeight, 0.87, 0.009, wallOptions);
   roundedBox(WOOD, 0, wallY, -0.41, 1.32, wallHeight, 0.05, 0.009, wallOptions);
   roundedBox(WOOD, 0, wallY, 0.41, 1.32, wallHeight, 0.05, 0.009, wallOptions);
 
   // A recessed sand bed sits directly beneath the untouched, source-exact lesson sculptures.
-  roundedBox(SAND, 0, 0.3952, 0, 1.22, 0.022, 0.77, 0.004, { seg: 1, res: 0.5, uv: 1 });
+  box(SAND, 0, 0.3952, 0, 1.22, 0.022, 0.77, { uv: 1 });
 
   // Four original-thickness square posts and broad rubber shoes; all meet the table ledge.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    roundedBox(RUBBER, sx * legX, 0.0335, sz * legZ, 0.104, 0.067, 0.104, 0.012, { seg: 2, res: 0.3, uv: 0.4 });
-    roundedBox(FRAME, sx * legX, 0.14, sz * legZ, 0.054, 0.1826, 0.055, 0.005, { seg: 1, res: 1, uv: 0.3 });
+    roundedBox(RUBBER, sx * legX, 0.0335, sz * legZ, 0.104, 0.067, 0.104, 0.008, { seg: 1, res: 3, uv: 0.4 });
+    box(FRAME, sx * legX, 0.14, sz * legZ, 0.054, 0.1826, 0.055, { uv: 0.3 });
   }
 
   // Small edge fasteners and a short measuring scale on the front lip.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     cylinder(BRASS, sx * 0.635, wallTop - 0.0015, sz * 0.41, 0.008, 0.003, { axis: 'y', seg: 8, res: 1, uv: 1 });
   }
-  for (let i = 0; i <= 8; i++) {
-    const x = -0.42 + i * 0.105, length = i % 2 === 0 ? 0.028 : 0.018;
+  for (let i = 0; i <= 4; i += 2) {
+    const x = -0.42 + i * 0.21, length = i % 2 === 0 ? 0.028 : 0.018;
     box(BRASS, x, wallTop - 0.0009, 0.41, 0.0035, 0.0018, length, { res: 0 });
   }
 
   // The short timber guides and raised ivory marker follow the original's front/back placements.
-  roundedBox(WOOD, -0.3045, 0.4565, 0.341, 0.317, 0.025, 0.024, 0.004, { seg: 2, res: 1, uv: 0.3 });
-  roundedBox(SAND, -0.0975, 0.4565, 0.3405, 0.085, 0.043, 0.055, 0.006, { seg: 2, res: 1, uv: 0.4 });
-  roundedBox(WOOD, 0.36, 0.4565, -0.341, 0.30, 0.025, 0.024, 0.004, { seg: 2, res: 1, uv: 0.3 });
-  roundedBox(SAND, 0, 0.36, 0.4405, 0.23, 0.058, 0.009, 0.006, { seg: 2, res: 1, uv: 0.4 });
+  box(WOOD, -0.3045, 0.4565, 0.341, 0.317, 0.025, 0.024, { uv: 0.3 });
+  box(SAND, -0.0975, 0.4565, 0.3405, 0.085, 0.043, 0.055, { uv: 0.4 });
+  box(WOOD, 0.36, 0.4565, -0.341, 0.30, 0.025, 0.024, { uv: 0.3 });
+  roundedBox(SAND, 0, 0.36, 0.4405, 0.23, 0.058, 0.009, 0.006, { seg: 1, res: 3, uv: 0.4 });
   decal(LABEL, 0, 0.36, 0.4453, 0.205, 0.038, '+z');
 
   // A compact under-edge tool rack holds a hand brush and a small trowel, tucked clear of the legs.
-  roundedBox(WOOD, 0, 0.175, 0.25, 0.36, 0.012, 0.09, 0.003, { seg: 1, res: 1, uv: 0.4 });
-  roundedBox(WOOD, 0, 0.204, 0.207, 0.36, 0.046, 0.008, 0.003, { seg: 1, res: 1, uv: 0.3 });
-  roundedBox(WOOD, 0, 0.204, 0.293, 0.36, 0.046, 0.008, 0.003, { seg: 1, res: 1, uv: 0.3 });
-  for (const sx of [-1, 1]) roundedBox(WOOD, sx * 0.176, 0.204, 0.25, 0.008, 0.046, 0.09, 0.003, { seg: 1, res: 1, uv: 0.3 });
-  roundedBox(WOOD, -0.105, 0.187, 0.25, 0.15, 0.012, 0.012, 0.004, { seg: 1, res: 1, uv: 0.3 });
-  roundedBox(SAND, -0.02, 0.187, 0.25, 0.035, 0.014, 0.03, 0.005, { seg: 1, res: 1, uv: 0.3 });
-  roundedBox(WOOD, 0.075, 0.187, 0.265, 0.10, 0.01, 0.009, 0.004, { seg: 1, res: 1, uv: 0.3 });
-  roundedBox(FRAME, 0.132, 0.187, 0.265, 0.036, 0.014, 0.028, 0.006, { seg: 1, res: 1, uv: 0.3 });
-  cylinder(BRASS, -0.15, 0.187, 0.25, 0.008, 0.012, { axis: 'x', seg: 8, res: 1, uv: 0.4 });
+  box(WOOD, 0, 0.175, 0.25, 0.36, 0.012, 0.09, { uv: 0.4 });
+  box(WOOD, 0, 0.204, 0.207, 0.36, 0.046, 0.008, { uv: 0.3 });
+  box(WOOD, 0, 0.204, 0.293, 0.36, 0.046, 0.008, { uv: 0.3 });
+  for (const sx of [-1, 1]) box(WOOD, sx * 0.176, 0.204, 0.25, 0.008, 0.046, 0.09, { uv: 0.3 });
+  box(WOOD, -0.105, 0.187, 0.25, 0.15, 0.012, 0.012, { uv: 0.3 });
+  box(SAND, -0.02, 0.187, 0.25, 0.035, 0.014, 0.03, { uv: 0.3 });
+  box(WOOD, 0.075, 0.187, 0.265, 0.10, 0.01, 0.009, { uv: 0.3 });
+  box(FRAME, 0.132, 0.187, 0.265, 0.036, 0.014, 0.028, { uv: 0.3 });
+  box(BRASS, -0.15, 0.187, 0.25, 0.012, 0.012, 0.012, { uv: 0.4 });
 
   addLessonParts(row, materials);
   return { materials, textures, bake: { strength: 0.12 } };

@@ -115,7 +115,9 @@ function radialArms(W, D, count, baseY, targetY, radius, color, phase = 0) {
       [dx * r0, baseY, dz * r0, r0 * 0.84],
       [dx * (endR * 0.28) + tx * sway(endR * 0.28), baseY * 0.76, dz * (endR * 0.28) + tz * sway(endR * 0.28), r1],
       [dx * (endR * 0.56) + tx * sway(endR * 0.56), Math.max(targetY + r2, baseY * 0.39), dz * (endR * 0.56) + tz * sway(endR * 0.56), r2],
-      [dx * (endR * 0.82) + tx * sway(endR * 0.82), targetY + r3, dz * (endR * 0.82) + tz * sway(endR * 0.82), r3],
+      [dx * (endR * 0.76) + tx * sway(endR * 0.76), targetY + r3 * 1.4, dz * (endR * 0.76) + tz * sway(endR * 0.76), r3],
+      [dx * (endR * 0.90) + tx * sway(endR * 0.90), targetY + r3 * 1.2, dz * (endR * 0.90) + tz * sway(endR * 0.90), r3 * 0.78],
+      [dx * (endR * 0.96) + tx * sway(endR * 0.96), targetY + r3 * 1.9, dz * (endR * 0.96) + tz * sway(endR * 0.96), tip * 1.45],
       [dx * endR, targetY + tip, dz * endR, tip],
     ];
     tube(color, p, 9, 3); out.push({ points: p, dx, dz });
@@ -130,22 +132,15 @@ function octopus(row) {
   // The tall, soft mantle and the broad pale underside retain the original's vertical proportions and hues.
   ellipsoid(1, [0, H * 0.666, 0], [W * 0.158, H * 0.333, D * 0.168], 18, 14);
   ellipsoid(2, [0, H * 0.106, 0], [W * 0.382, H * 0.067, D * 0.382], 20, 8);
-  const arms = radialArms(W, D, 8, H * 0.405, H * 0.012, Math.min(W, D) * 0.047, 0, Math.PI / 8);
+  const arms = radialArms(W, D, 8, H * 0.405, H * 0.012, Math.min(W, D) * 0.047, 0, 0);
   // Paired dark eyes with warm glints sit on the forward (+z) face of the mantle.
   for (const s of [-1, 1]) {
     ellipsoid(3, [s * W * 0.11, H * 0.526, D * 0.096], [W * 0.043, H * 0.063, D * 0.035], 12, 8);
     ellipsoid(4, [s * W * 0.096, H * 0.548, D * 0.126], [W * 0.009, H * 0.014, D * 0.008], 8, 6);
   }
-  // A few pale suckers show along the front-facing arms, seated directly on the salmon surface.
-  for (const a of [0, 1, 7]) for (const r of [0.30, 0.48, 0.65, 0.80]) {
-    const len = Math.min(W, D) * r, y = H * (0.33 - 0.27 * r);
-    const x = a === 0 ? 0 : (a === 1 ? 1 : -1) * len * 0.55;
-    const z = len * (a === 0 ? 1 : 0.84) + D * 0.022;
-    ellipsoid(5, [x, y, z], [W * 0.014, H * 0.012, D * 0.006], 8, 5);
-  }
-  // Sensory speckles on the mantle are subtle and follow its original muted pink-brown palette.
-  for (const [x, y] of [[-0.05, 0.75], [0.05, 0.75], [-0.08, 0.67], [0.08, 0.67], [0, 0.82]])
-    ellipsoid(0, [x * W, y * H, D * 0.145], [W * 0.012, H * 0.014, D * 0.008], 8, 5);
+  // A short row of pale suckers follows the actual forward arm curves and sits against their surface.
+  for (const a of [0, 1, 7]) for (const p of [arms[a].points[2], arms[a].points[3]])
+    ellipsoid(5, [p[0], p[1], p[2] + p[3] * 0.65], [W * 0.012, H * 0.009, D * 0.006], 8, 5);
   fit(row);
   return { materials, textures: [], bake: { strength: 0.12 } };
 }
@@ -210,25 +205,23 @@ function squid(row) {
   ellipsoid(1, [0, (H + H * 0.385) / 2, 0], [W * 0.22, H * 0.3075, D * 0.237], 18, 15);
   ellipsoid(0, [0, H * 0.39, 0], [W * 0.16, H * 0.075, D * 0.16], 16, 9);
   // Two softly rounded side fins flare from the mantle base, preserving its pale original color.
-  for (const s of [-1, 1]) ellipsoid(2, [s * W * 0.19, H * 0.34, 0], [W * 0.22, H * 0.042, D * 0.32], 14, 7);
-  const arms = radialArms(W, D, 8, H * 0.35, H * 0.008, Math.min(W, D) * 0.044, 0, Math.PI / 8);
+  for (const s of [-1, 1]) ellipsoid(2, [s * W * 0.19, H * 0.34, 0], [W * 0.22, H * 0.042, D * 0.11], 14, 7);
+  const arms = radialArms(W, D, 8, H * 0.35, H * 0.008, Math.min(W, D) * 0.044, 0, 0);
   // Eyes, ivory glints and a tiny beak-like mouth sit on the same forward face as the source.
   for (const s of [-1, 1]) {
     ellipsoid(3, [s * W * 0.16, H * 0.605, D * 0.157], [W * 0.055, H * 0.040, D * 0.034], 12, 8);
     ellipsoid(4, [s * W * 0.143, H * 0.626, D * 0.187], [W * 0.012, H * 0.018, D * 0.010], 8, 6);
   }
   ellipsoid(5, [0, H * 0.565, D * 0.189], [W * 0.025, H * 0.018, D * 0.009], 9, 6);
-  // Suction pads are small, warm-toned and attached along the forward pair of tentacles.
-  for (const a of [0, 1, 7]) for (const r of [0.28, 0.43, 0.58, 0.72, 0.84]) {
-    const len = Math.min(W, D) * r, y = H * (0.31 - 0.29 * r);
-    const x = a === 0 ? 0 : (a === 1 ? 1 : -1) * len * 0.54;
-    const z = len * (a === 0 ? 1 : 0.84) + D * 0.019;
-    ellipsoid(5, [x, y, z], [W * 0.012, H * 0.009, D * 0.005], 8, 5);
-  }
+  // Suction pads are warm-toned and follow the forward arm curves without floating away.
+  for (const a of [0, 1, 7]) for (const p of [arms[a].points[2], arms[a].points[3]])
+    ellipsoid(5, [p[0], p[1], p[2] + p[3] * 0.65], [W * 0.012, H * 0.009, D * 0.005], 8, 5);
   // Fine mantle freckles and a narrow lip seam finish the soft, rounded head without changing its outline.
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
-    const y = H * (0.70 - i * 0.065), x = s * W * (0.18 - i * 0.015);
-    ellipsoid(0, [x, y, D * 0.16], [W * 0.014, H * 0.012, D * 0.009], 8, 5);
+    const y = H * (0.70 - i * 0.065), x = s * W * (0.18 - i * 0.015), rx = W * 0.22, ry = H * 0.3075, rz = D * 0.237;
+    const norm2 = (x / rx) ** 2 + ((y - (H + H * 0.385) / 2) / ry) ** 2;
+    const z = rz * Math.sqrt(Math.max(0, 1 - norm2)) + D * 0.002;
+    ellipsoid(0, [x, y, z], [W * 0.014, H * 0.012, D * 0.009], 8, 5);
   }
   fit(row);
   return { materials, textures: [], bake: { strength: 0.12 } };
