@@ -135,6 +135,12 @@ function sofaAndDaybed(row) {
     // Fine timber pin stripes stay within the original warm-wood apron.
     for (const yy of [0.20, 0.37]) line(M.inlay, [sx * (W / 2 - 0.13), yy, D / 2 - 0.009], [-sx * (W / 2 - 0.13), yy, D / 2 - 0.009], 0.0015);
   }
+  // Quiet stitched quilting on the continuous back, aligned with the two seats.
+  const stitchedBack = -D / 2 + backD + 0.004;
+  for (const x of [-W * 0.31, 0, W * 0.31]) {
+    line(M.stitch, [x, 0.64, stitchedBack], [x, H - 0.09, stitchedBack], 0.0017);
+    for (const y of [0.67, 0.76, 0.85]) cyl(M.stitch, x, y, stitchedBack + 0.001, 0.0042, 0.0015, 'z', 6);
+  }
   // A small loose ivory rest cushion, kept clear of the original arm and back silhouette.
   const pillowX = -W * 0.22;
   softPillow(pillowX, 0.66, -D / 2 + backD + 0.075, 0.24, 0.19, 0.105, M.ivory, -5);
@@ -211,6 +217,11 @@ function chaise(row) {
   }
   for (const z of [-0.06, 0.20, 0.44]) {
     line(M.stitch, [-W * 0.38, 0.495, z], [W * 0.38, 0.495, z], 0.0016);
+  }
+  const slopePoint = (x, y, z) => [x, slopeCenter[1] + y * Math.cos(-40 * Math.PI / 180) - z * Math.sin(-40 * Math.PI / 180),
+    slopeCenter[2] + y * Math.sin(-40 * Math.PI / 180) + z * Math.cos(-40 * Math.PI / 180)];
+  for (const z of [-0.19, 0, 0.19]) {
+    line(M.stitch, slopePoint(-W * 0.38, 0.354, z), slopePoint(W * 0.38, 0.354, z), 0.0017);
   }
   // A wood-edge label, discreet bumpers, and fasteners finish the chaise frame.
   careTag(0, 0.31, D / 2 - 0.04, 0.23, 0.071);
