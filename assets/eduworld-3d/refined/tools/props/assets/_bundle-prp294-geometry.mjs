@@ -84,14 +84,18 @@ export function copyPart(source, materialFor, { include = () => true, uv = p => 
 
 export function ellipsoid(material, box, { seg = 16, rings = 8, uv } = {}) {
   const { center: c, size } = box, r = size.map(v => v / 2), P = [], N = [], U = [], I = [];
-  for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) {
+  P.push(c[0], c[1] + r[1], c[2]); N.push(0, 1, 0); U.push(...(uv ? uv(P.slice(0, 3), .5, 0) : [.5, 0]));
+  for (let j = 1; j < rings; j++) for (let i = 0; i <= seg; i++) {
     const a = Math.PI * j / rings, b = Math.PI * 2 * i / seg;
     const v = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)], p = v.map((x, k) => c[k] + x * r[k]);
     P.push(...p); N.push(...unit(v.map((x, k) => x / Math.max(0.0001, r[k]))));
     U.push(...(uv ? uv(p, i / seg, j / rings) : [i / seg, j / rings]));
   }
-  for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
-    const k = j * (seg + 1) + i; I.push(k, k + 1, k + seg + 2, k, k + seg + 2, k + seg + 1);
+  const bottom = P.length / 3;
+  P.push(c[0], c[1] - r[1], c[2]); N.push(0, -1, 0); U.push(...(uv ? uv(P.slice(-3), .5, 1) : [.5, 1]));
+  for (let i = 0; i < seg; i++) { I.push(0, i + 2, i + 1); const k = 1 + (rings - 2) * (seg + 1) + i; I.push(k, k + 1, bottom); }
+  for (let j = 0; j < rings - 2; j++) for (let i = 0; i < seg; i++) {
+    const k = 1 + j * (seg + 1) + i; I.push(k, k + 1, k + seg + 2, k, k + seg + 2, k + seg + 1);
   }
   return mesh(material, P, N, U, I);
 }

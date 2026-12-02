@@ -83,7 +83,7 @@ export default async function make(row) {
     const grass = originalMat(life[1]), moss = originalMat(terrain);
     for (const [x, z] of [[-.52, -.09], [-.06, -.14], [.44, -.09], [-.43, .07], [.48, .20]]) {
       const y = height(x, z);
-      for (const dx of [-.011, 0, .011]) rod(grass, [x, y - .002, z], [x + dx, y + .022 - Math.abs(dx), z - .005], .0025, 5);
+      for (const dx of [-.011, 0, .011]) curve(grass, [[x, y - .002, z], [x + dx, y + .022 - Math.abs(dx), z - .005]], .0025);
       oval(moss, x + .015, y + .001, z + .006, .033, .009, .025, { seg: 8, rings: 4 });
     }
     const bunny = life[10], bunnyMat = originalMat(bunny);
