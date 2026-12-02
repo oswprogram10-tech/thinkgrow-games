@@ -17,14 +17,18 @@ function atlasTexture() {
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
     <rect width="512" height="256" fill="#fff8e9"/>
     <g font-family="WenQuanYi Zen Hei,sans-serif" text-anchor="middle" fill="#4c5e67">
-      <rect x="8" y="8" width="240" height="112" rx="14" fill="#f8f0dc" stroke="#9ab5b5" stroke-width="5"/>
-      <text x="128" y="53" font-size="28">오늘의 커피</text><text x="128" y="91" font-size="20" fill="#a36d52">바리스타</text>
-      <rect x="264" y="8" width="240" height="112" rx="14" fill="#f8f0dc" stroke="#d49a9c" stroke-width="5"/>
-      <text x="384" y="53" font-size="27">시장 간식</text><text x="384" y="91" font-size="20" fill="#a36d52">맛있는 먹거리</text>
-      <rect x="8" y="136" width="240" height="112" rx="14" fill="#f8f0dc" stroke="#9ab5b5" stroke-width="5"/>
-      <text x="128" y="181" font-size="27">따뜻한 한 잔</text><text x="128" y="219" font-size="20" fill="#a36d52">커피 안내</text>
-      <rect x="264" y="136" width="240" height="112" rx="14" fill="#f8f0dc" stroke="#d49a9c" stroke-width="5"/>
-      <text x="384" y="181" font-size="26">맛있게 드세요</text><text x="384" y="219" font-size="20" fill="#a36d52">서빙 직원</text>
+      <rect x="8" y="8" width="240" height="112" rx="14" fill="#f3e6cf" stroke="#829fa0" stroke-width="6"/>
+      <path d="M30 44h34v24q0 12-17 12T30 68zM64 50h9q12 0 7 12h-9M37 91h44" fill="none" stroke="#9a684d" stroke-width="5" stroke-linecap="round"/>
+      <text x="154" y="52" font-size="28">오늘의 커피</text><text x="154" y="88" font-size="19" fill="#a36d52">바리스타</text>
+      <rect x="264" y="8" width="240" height="112" rx="14" fill="#f3e6cf" stroke="#c68e96" stroke-width="6"/>
+      <path d="M286 43h38v29q0 9-19 9t-19-9zM324 51h8q10 0 6 10h-8M291 91h42" fill="none" stroke="#9a684d" stroke-width="5" stroke-linecap="round"/>
+      <text x="414" y="52" font-size="27">시장 간식</text><text x="414" y="88" font-size="19" fill="#a36d52">맛있는 먹거리</text>
+      <rect x="8" y="136" width="240" height="112" rx="14" fill="#f3e6cf" stroke="#829fa0" stroke-width="6"/>
+      <path d="M30 170h34v24q0 12-17 12t-17-12zM64 176h9q12 0 7 12h-9M37 217h44" fill="none" stroke="#9a684d" stroke-width="5" stroke-linecap="round"/>
+      <text x="154" y="180" font-size="26">따뜻한 한 잔</text><text x="154" y="216" font-size="19" fill="#a36d52">커피 안내</text>
+      <rect x="264" y="136" width="240" height="112" rx="14" fill="#f3e6cf" stroke="#c68e96" stroke-width="6"/>
+      <path d="M286 170h38v29q0 9-19 9t-19-9zM324 178h8q10 0 6 10h-8M291 217h42" fill="none" stroke="#9a684d" stroke-width="5" stroke-linecap="round"/>
+      <text x="414" y="180" font-size="25">맛있게 드세요</text><text x="414" y="216" font-size="19" fill="#a36d52">서빙 직원</text>
     </g>
   </svg>`, 512, 256);
 }
@@ -129,7 +133,7 @@ export default async function make(row) {
   if (apron) {
     const b = transformedBox(apron, source, scale), x = b.center[0], y = b.center[1] + b.size[1] * 0.16;
     const z = Math.min(surfaceZ(apron, x, y, source, scale) + 0.00025, row.d / 2);
-    atlasDecal(atlasMaterial, [x, y, z], Math.min(0.18, b.size[0] * 0.65), Math.min(0.064, b.size[1] * 0.16), tile);
+    atlasDecal(atlasMaterial, [x, y, z], Math.min(0.16, b.size[0] * 0.58), Math.min(0.075, b.size[1] * 0.17), tile);
     const edge = 0.006, insetX = Math.min(0.01, b.size[0] * 0.07), insetY = Math.min(0.012, b.size[1] * 0.045);
     for (const yy of [b.min[1] + insetY, b.max[1] - insetY]) {
       const zz = Math.min(surfaceZ(apron, x, yy, source, scale) + 0.0002, row.d / 2);
@@ -196,10 +200,10 @@ export default async function make(row) {
       const garnishPeach = addMaterial('Warm food garnish', rgb(PALETTE.peach));
       for (const [i, dish] of dishes.entries()) {
         const d = transformedBox(dish, source, scale), y = Math.min(d.max[1] + 0.00015, row.h);
-        const w = Math.min(0.022, d.size[0] * 0.22), h = Math.min(0.016, d.size[2] * 0.16);
+        const w = Math.min(0.028, d.size[0] * 0.27), h = Math.min(0.02, d.size[2] * 0.21);
         decal(i % 2 ? garnishGreen : garnishPeach, d.center[0] - w * 0.34, y, d.center[2], w, h, 'up');
-        decal(i % 2 ? garnishPeach : garnishGreen, d.center[0] + w * 0.38, y, d.center[2] - h * 0.18, w * 0.65, h * 0.62, 'up');
-        decal(i % 2 ? garnishGreen : garnishPeach, d.center[0], y, d.center[2] + h * 0.42, w * 0.42, h * 0.36, 'up');
+        decal(i % 2 ? garnishPeach : garnishGreen, d.center[0] + w * 0.38, y, d.center[2] - h * 0.18, w * 0.68, h * 0.66, 'up');
+        decal(i % 2 ? garnishGreen : garnishPeach, d.center[0], y, d.center[2] + h * 0.45, w * 0.48, h * 0.4, 'up');
       }
     }
   } else {

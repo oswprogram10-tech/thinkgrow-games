@@ -118,7 +118,9 @@ function tube(material, path, radius, sides = 5) {
     }
   });
   const B = bounds(positions);
-  allParts().push({ material, positions, normals, uvs, indices, box: { min: B.min, max: B.max }, detail: true });
+  // Hairline relief must not cast shadows as if its whole enclosing box were a
+  // solid object. The kit excludes decal-marked detail from the occluder list.
+  allParts().push({ material, positions, normals, uvs, indices, box: { min: B.min, max: B.max }, detail: true, decal: true });
 }
 
 // Project fine relief onto the actual refined surface, so it cannot float above
@@ -175,8 +177,10 @@ function details(row, components, material) {
     // Recess-scale scute divisions lie on the low smooth dome, not on plates or
     // blocks stacked above it. The same original shell green forms each seam.
     const shell = C(0), seam = own(0);
-    relief(shell, seam, 1, 1, [[0, -0.8], [0, -0.4], [0, 0], [0, 0.4], [0, 0.8]], 0.0015);
-    for (const z of [-0.5, 0, 0.5]) relief(shell, seam, 1, 1, [[-0.72, z + 0.1], [-0.4, z], [0, z - 0.08], [0.4, z], [0.72, z + 0.1]], 0.0015);
+    for (const z of [-0.48, 0, 0.48]) {
+      relief(shell, seam, 1, 1, [[0, z - 0.23], [0.3, z - 0.1], [0.3, z + 0.1], [0, z + 0.23], [-0.3, z + 0.1], [-0.3, z - 0.1], [0, z - 0.23]], 0.0012);
+      for (const s of [-1, 1]) relief(shell, seam, 1, 1, [[s * 0.3, z], [s * 0.55, z + 0.07], [s * 0.78, z + 0.12]], 0.0012);
+    }
     relief(C(2), own(2), 2, 1, [[-0.5, -0.28], [0, -0.35], [0.5, -0.28]], 0.0014);
     for (const [id, s] of [[3, -1], [4, -1], [5, 1], [6, 1]]) {
       relief(C(id), own(id), 1, 1, [[-s * 0.6, -0.25], [0, 0], [s * 0.55, 0.1]], 0.0015);
@@ -197,22 +201,67 @@ async function anatomicalTexture() {
   return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="white"/><g fill="none" stroke="#eeeeee" stroke-width="0.65">${marks}</g></svg>`, 128, 128);
 }
 
+async function shellTexture() {
+  // A subtle seam pattern is drawn directly on the shell, preserving a smooth
+  // low dome and the olive colour of the original shell material.
+  let seams = '';
+  const path = points => `<path d="${points.map(([x, z], i) => `${i ? 'L' : 'M'}${128 + x * 128} ${128 + z * 128}`).join(' ')}"/>`;
+  for (const z of [-0.48, 0, 0.48]) {
+    seams += path([[0, z - 0.23], [0.3, z - 0.1], [0.3, z + 0.1], [0, z + 0.23], [-0.3, z + 0.1], [-0.3, z - 0.1], [0, z - 0.23]]);
+    for (const s of [-1, 1]) seams += path([[s * 0.3, z], [s * 0.55, z + 0.07], [s * 0.82, z + 0.12]]);
+  }
+  return drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="white"/><g fill="none" stroke="#d8d8d8" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">${seams}<ellipse cx="128" cy="128" rx="112" ry="113"/></g></svg>`, 256, 256);
+}
+
+function fitToCatalog(row, source) {
+  const B = bounds(allParts().flatMap(p => p.positions)), target = [row.w, row.h, row.d], scale = target.map((v, k) => v / B.s[k]);
+  for (const part of allParts()) {
+    for (let i = 0; i < part.positions.length; i += 3) for (let k = 0; k < 3; k++) {
+      part.positions[i + k] = (part.positions[i + k] - B.c[k]) * scale[k] + (k === 1 ? row.h / 2 : 0);
+      if (k === 1 && Math.abs(part.positions[i + k]) < 1e-12) part.positions[i + k] = 0;
+    }
+    for (let i = 0; i < part.normals.length; i += 3) {
+      const normal = unit(part.normals.slice(i, i + 3).map((v, k) => v / scale[k]));
+      for (let k = 0; k < 3; k++) part.normals[i + k] = normal[k];
+    }
+    const box = bounds(part.positions); part.box = { min: box.min, max: box.max };
+  }
+  // Require every anatomical component to keep its original centre and size.
+  // Detail added on top is deliberately excluded from this anatomy comparison.
+  for (const component of source.components) {
+    const actual = bounds(allParts().filter(p => p.sourceIndex === component.index).flatMap(p => p.positions));
+    for (let k = 0; k < 3; k++) {
+      if (Math.abs(actual.s[k] - component.s[k]) > Math.max(0.0001, component.s[k] * 0.03)
+        || Math.abs(actual.c[k] - component.c[k]) > Math.max(0.0001, component.s[k] * 0.03)) {
+        throw new Error(`${row.short}: source part ${component.index} changed its anatomical bounds`);
+      }
+    }
+  }
+}
+
 export default async function organic(row) {
   const source = original(row.short), materials = [], known = new Map();
   const material = (rgb, type = '') => {
     const key = rgb.map(v => Math.round(v * 255)).join(',') + type;
     if (!known.has(key)) {
       known.set(key, materials.length);
-      materials.push({ name: `${row.short} original RGB ${key}`, color: [...rgb, 1], texture: type ? 1 : 0 });
+      materials.push({ name: `${row.short} original RGB ${key}`, color: [...rgb, 1], texture: type === ' shell' ? 2 : type ? 1 : 0 });
     }
     return known.get(key);
   };
   const components = source.components.map(component => ROUND[row.short].includes(component.index) ? round(component) : component);
   for (const component of components) {
-    const horn = row.short === 'animals-farmanimal-002' && [29, 30].includes(component.index);
+    const horn = (row.short === 'animals-farmanimal-002' && [29, 30].includes(component.index))
+      || (row.short === 'animals-farmanimal-003' && [28, 29].includes(component.index));
     const feather = row.short === 'animals-bird-003' && [4, 11].includes(component.index);
     const scale = row.short === 'animals-aquaticlife-002' && [2, 3, 4, 5, 6].includes(component.index);
-    addComponent(component, rgb => material(rgb, horn ? ' horn' : feather ? ' feather' : scale ? ' scale' : ''));
+    const shell = row.short === 'animals-aquaticlife-002' && component.index === 0;
+    addComponent(component, rgb => material(rgb, shell ? ' shell' : horn ? ' horn' : feather ? ' feather' : scale ? ' scale' : ''));
+    if (shell) for (const p of allParts().filter(p => p.sourceIndex === component.index)) for (let i = 0; i < p.uvs.length; i += 2) {
+      const pos = p.positions.slice(i / 2 * 3, i / 2 * 3 + 3);
+      p.uvs[i] = (pos[0] - component.min[0]) / component.s[0];
+      p.uvs[i + 1] = (pos[2] - component.min[2]) / component.s[2];
+    }
     if (horn || feather || scale) {
       const band = horn ? 1 : feather ? 2 : 3;
       for (const p of allParts().filter(p => p.sourceIndex === component.index)) for (let i = 0; i < p.uvs.length; i += 2) {
@@ -223,10 +272,12 @@ export default async function organic(row) {
     }
   }
   details(row, components, material);
+  fitToCatalog(row, source);
+  const textures = [await paintTexture([255, 255, 255], { seed: 235, size: 128, chips: 1 }), await anatomicalTexture()];
+  if (row.short === 'animals-aquaticlife-002') textures.push(await shellTexture());
   return {
     materials,
-    // Identical neutral micrograin, reused across the four animals without tint.
-    textures: [await paintTexture([255, 255, 255], { seed: 235, size: 128, chips: 1 }), await anatomicalTexture()],
-    bake: { strength: 0.16, far: Math.min(0.16, row.h * 0.08) },
+    textures,
+    bake: { strength: 0.1, far: Math.min(0.16, row.h * 0.08) },
   };
 }
