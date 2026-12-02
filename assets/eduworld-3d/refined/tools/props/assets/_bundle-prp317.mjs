@@ -62,7 +62,7 @@ function table(row, edgeMat, labelMat, labelLines) {
   // A narrow lower stretcher and four visible fasteners make the lightweight
   // teaching stand read as assembled rather than a single floating slab.
   if (!is001) roundedBox(2, 0, 0.135, -D * 0.14, W * 0.72, 0.018, 0.018, 0.005, { seg: 1, res: 0.2 });
-  for (const sx of [-1, 1]) roundedBox(2, sx * (W / 2 - 0.09), edgeY, D / 2 + 0.002, 0.014, 0.014, 0.006, 0.004, { seg: 1, res: 1 });
+  for (const sx of [-1, 1]) roundedBox(2, sx * (W / 2 - 0.09), edgeY, D / 2 - 0.003, 0.014, 0.014, 0.006, 0.004, { seg: 1, res: 1 });
   decal(labelMat, 0, edgeY + 0.002, D / 2 + 0.020, 0.23, 0.035, '+z');
   return { topBottom, topHeight, edgeBottom, edgeHeight, edgeY, W, D };
 }
@@ -77,7 +77,7 @@ function horseshoe(row, M) {
   roundedBox(8,  0.150, 0.730, -0.019, 0.088, 0.026, 0.116, 0.006, { seg: 2, res: 0.08 });
   // Three nested field curves, in the same x/y plane and with the same compact
   // horseshoe lesson.  The innermost line starts nearest the pole faces.
-  for (const [half, peak, z] of [[0.198, 0.800, 0.040], [0.208, 0.827, 0.050], [0.220, 0.850, 0.060]]) {
+  for (const [half, peak, z] of [[0.198, 0.800, 0.040], [0.208, 0.827, 0.050], [0.220, 0.845, 0.060]]) {
     const pts = [];
     for (let i = 0; i <= 12; i++) {
       const t = i / 12, x = -half + 2 * half * t;
