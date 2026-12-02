@@ -92,13 +92,13 @@ export default async function make(row) {
   const handY = itemY - itemH * 0.10;
   const handW = W * 0.105;
   const sleeveD = D * 0.19;
-  const sleeveAngle = 24 * Math.PI / 180;
-  const sleeveH = H * 0.065;
-  const sleeveX = W / 2 - W * 0.35 / 2 * Math.cos(sleeveAngle) - sleeveH / 2 * Math.sin(sleeveAngle) + look.xAdjust;
+  const sleeveAngle = 42 * Math.PI / 180;
+  const sleeveW = W * 0.32, sleeveH = H * 0.055;
+  const sleeveX = W / 2 - sleeveW / 2 * Math.cos(sleeveAngle) - sleeveH / 2 * Math.sin(sleeveAngle) + look.xAdjust;
   for (const s of [-1, 1]) {
     const sleeveY = shoulderY - H * 0.02, sleeveZ = bodyZ + D * 0.015;
-    const sleeve = soft(CLOTH, s * sleeveX, sleeveY, sleeveZ, W * 0.35, sleeveH, sleeveD, 0.025, 0.14);
-    transform(sleeve, { rotZ: -s * 12, about: [s * sleeveX, sleeveY, sleeveZ] });
+    const sleeve = soft(CLOTH, s * sleeveX, sleeveY, sleeveZ, sleeveW, sleeveH, sleeveD, 0.021, 0.14);
+    transform(sleeve, { rotZ: -s * 42, about: [s * sleeveX, sleeveY, sleeveZ] });
     const forearmY = (shoulderY + handY) * 0.5;
     const forearm = soft(CLOTH, s * W * 0.32, forearmY, D * 0.29, W * 0.28, H * 0.065, D * 0.22, 0.02, 0.14);
     transform(forearm, { rotZ: s * 22, about: [s * W * 0.32, forearmY, D * 0.29] });
