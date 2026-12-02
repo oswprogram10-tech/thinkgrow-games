@@ -104,13 +104,40 @@ function cylindricalUV(positions, box) {
   return uvs;
 }
 
-const srgb = (v) => v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+const channel = (v) => Math.round(Math.max(0, Math.min(1, v)) * 255);
+
+async function signatureCoatTexture(component, species) {
+  const size = 512, base = component.base.map(channel);
+  const dark = component.colors.filter((c) => c.some((v, k) => Math.abs(v - component.base[k]) > 0.08))
+    .sort((a, b) => a.reduce((n, v) => n + v, 0) - b.reduce((n, v) => n + v, 0))[0] || [24 / 255, 32 / 255, 37 / 255];
+  const ink = dark.map(channel);
+  return texture(size, (u, v) => {
+    if (species === 'tiger') {
+      for (let i = 0; i < 8; i++) {
+        const center = 0.11 + i * 0.105;
+        const wave = 0.0055 * Math.sin(u * Math.PI * 6 + i * 1.8) + 0.0025 * Math.sin(u * Math.PI * 18 - i);
+        const width = 0.026 + 0.004 * Math.sin(u * Math.PI * 4 + i * 1.2);
+        if (Math.abs(v - center - wave) < width / 2) return ink;
+      }
+      return base;
+    }
+    for (let row = 0; row < 7; row++) for (let around = 0; around < 7; around++) {
+      const centerU = ((around + (row % 2) * 0.5) / 7 + 1) % 1, centerV = 0.12 + row * 0.125;
+      let du = Math.abs(u - centerU); du = Math.min(du, 1 - du);
+      const phase = (row * 7 + around) * 1.71;
+      const ru = 0.025 + 0.002 * Math.sin(phase), rv = 0.031 + 0.002 * Math.cos(phase * 0.7);
+      const distance = Math.hypot(du / ru, (v - centerV) / rv);
+      if ((distance > 0.70 && distance < 1.03) || distance < 0.16) return ink;
+    }
+    return base;
+  }, { png: true });
+}
 
 // Transfer the source's vertex-painted rosettes/stripes into a compact coat
 // texture. UVs wrap around the body's long z axis; colors are rasterized from
 // the original triangles and encoded for the GLB's sRGB base-colour texture.
 async function patternTexture(component) {
-  const size = 512, pixels = new Uint8Array(size * size * 3), base = component.base.map((v) => Math.round(srgb(v) * 255));
+  const size = 512, pixels = new Uint8Array(size * size * 3), base = component.base.map(channel);
   for (let i = 0; i < pixels.length; i += 3) pixels.set(base, i);
   const P = component.positions, I = component.indices, C = component.colors, uv = cylindricalUV(P, component.box);
   for (let i = 0; i < I.length; i += 3) {
@@ -127,7 +154,7 @@ async function patternTexture(component) {
       const wb = ((c[1] - a[1]) * (px - c[0]) + (a[0] - c[0]) * (py - c[1])) / denom, wc = 1 - wa - wb;
       if (wa < -1e-5 || wb < -1e-5 || wc < -1e-5) continue;
       const index = ((y * size + ((x % size) + size) % size) * 3), colors = ids.map((id) => C[id]);
-      for (let k = 0; k < 3; k++) pixels[index + k] = Math.round(srgb(Math.max(0, Math.min(1, wa * colors[0][k] + wb * colors[1][k] + wc * colors[2][k]))) * 255);
+      for (let k = 0; k < 3; k++) pixels[index + k] = channel(wa * colors[0][k] + wb * colors[1][k] + wc * colors[2][k]);
     }
   }
   const map = pixels;
@@ -260,7 +287,9 @@ export default async function make(row) {
       const textureIndex = textures.length;
       textures.push(null);
       const index = materials.push({ name: `${row.short} source coat pattern ${component.index}`, color: [1, 1, 1, 1], texture: textureIndex }) - 1;
-      textures[textureIndex] = patternTexture(component);
+      textures[textureIndex] = component.index === 0
+        ? signatureCoatTexture(component, row.short.includes('tiger') ? 'tiger' : 'leopard')
+        : patternTexture(component);
       return index;
     }
     const key = component.base.join(',');

@@ -56,6 +56,22 @@ function fineShaft(part, axis, sign, mat, width, zFraction = [0.16, 0.83]) {
   if (path.length > 1) tube(mat, path, path.map((_, i) => width * (0.55 + 0.45 * Math.sin(i / (path.length - 1) * Math.PI))), 4);
 }
 
+function featherBarbs(part, axis, sign, mat, count) {
+  const b = bounds(part.positions), transverse = axis === 0 ? 1 : 0;
+  for (let i = 0; i < count; i++) for (const side of [-1, 1]) {
+    const z = b.min[2] + b.size[2] * (0.3 + i * 0.18), path = [];
+    for (let j = 0; j < 3; j++) {
+      const t = j / 2, atZ = z - b.size[2] * 0.08 * t, cut = section(part, 2, atZ);
+      if (!cut) continue;
+      const p = cut.center.slice(); p[transverse] += side * cut.size[transverse] * 0.32 * t;
+      const hit = surface(part, axis, sign, p, b.size[transverse] * 0.001);
+      if (hit) path.push(hit);
+    }
+    const radius = b.size[transverse] * 0.006;
+    if (path.length === 3) tube(mat, path, [radius, radius * 0.7, radius * 0.15], 4);
+  }
+}
+
 function beakDetails(part, mat, horn, species) {
   const b = bounds(part.positions), lineRadius = b.size[1] * (species === 'toucan' ? 0.015 : 0.017);
   for (const side of [-1, 1]) {
@@ -193,15 +209,25 @@ export default async function make(row) {
         [b.center[0], cy - b.size[1] * 0.13, cz - b.size[2] * 0.16], b.size[1] * 0.13, b.size[0] * 0.048);
       if (covert) fineShaft(covert, 0, sign, quill, b.size[1] * 0.0027, [0.15, 0.85]);
     }
-    for (const i of creamIndices.slice(s * 3, s * 3 + 3)) fineShaft(refined.get(i), 0, sign, paleQuill, parts[i].size[1] * 0.015);
+    for (const i of creamIndices.slice(s * 3, s * 3 + 3)) {
+      fineShaft(refined.get(i), 0, sign, paleQuill, parts[i].size[1] * 0.015);
+      featherBarbs(refined.get(i), 0, sign, paleQuill, 1);
+    }
   }
-  for (const i of tailIndices) fineShaft(refined.get(i), 1, 1, quill, parts[i].size[0] * 0.012);
+  for (const i of tailIndices) {
+    fineShaft(refined.get(i), 1, 1, quill, parts[i].size[0] * 0.012);
+    featherBarbs(refined.get(i), 1, 1, quill, 3);
+  }
 
   // A few sculpted breast feathers supplement the fine tiled plumage.
   const breast = refined.get(0), b = bounds(breast.positions);
   for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
     const x = b.center[0] + (i - 1) * b.size[0] * 0.19 + (j % 2 ? b.size[0] * 0.055 : 0), y = b.min[1] + b.size[1] * (0.29 + j * 0.14);
     feather(bodyMat, breast, 2, 1, [x, y + b.size[1] * 0.055, b.center[2]], [x, y - b.size[1] * 0.055, b.center[2]], b.size[0] * 0.12, b.size[0] * 0.003);
+  }
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) {
+    const x = b.center[0] + (i - 1) * b.size[0] * 0.18, z = b.center[2] + b.size[2] * (0.08 - j * 0.22);
+    feather(bodyMat, breast, 1, 1, [x, b.center[1], z + b.size[2] * 0.10], [x, b.center[1], z - b.size[2] * 0.12], b.size[0] * 0.17, b.size[1] * 0.002);
   }
 
   beakDetails(refined.get(3), hornSeam, billMat, species);
@@ -228,6 +254,12 @@ export default async function make(row) {
     }
   }
 
+  // Every anatomical replacement is fitted independently before the minute catalog correction.
+  for (const [i, part] of refined) {
+    const got = bounds(part.positions), original = parts[i];
+    for (let k = 0; k < 3; k++) if (Math.abs(got.size[k] - original.size[k]) > Math.max(1e-6, original.size[k] * 0.03) ||
+      Math.abs(got.center[k] - original.center[k]) > Math.max(1e-6, original.size[k] * 0.03)) throw Error(`${row.short}: original part ${i} changed its anatomical bounds`);
+  }
   normalizeToCatalog(row);
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 6000) throw Error(`${row.short}: ${points} points exceeds the bundle limit`);

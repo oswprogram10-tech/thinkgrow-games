@@ -191,7 +191,7 @@ export function feather(material, part, axis, sign, start, end, width, lift) {
   for (let j = 0; j < 5; j++) {
     const t = 0.04 + j * 0.23, center = mix(start, end, t), breadth = Math.pow(Math.sin(t * Math.PI), 0.7) * width / 2;
     for (let k = -1; k <= 1; k++) {
-      const at = surface(part, axis, sign, add(center, mul(transverse, k * breadth)), lift * (k === 0 ? 1 : 0.07));
+      const at = surface(part, axis, sign, add(center, mul(transverse, k * breadth)), k === 0 ? lift : 0);
       if (!at) return;
       p.push(...at);
     }

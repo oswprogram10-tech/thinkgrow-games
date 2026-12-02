@@ -204,7 +204,7 @@ function peacockFeather(material, region) {
   for (let i = 0; i <= stations; i++) {
     const t = i / stations, centerX = rootX + (tipX - rootX) * t, centerY = rootY + (tipY - rootY) * t;
     const centerZ = rootZ + (tipZ - rootZ) * t;
-    const width = Math.sin(Math.PI * t) * Math.min(0.018, (b.max[0] - b.min[0]) * 0.08, (b.max[1] - b.min[1]) * 0.035);
+    const width = Math.sin(Math.PI * t) * Math.min(0.032, (b.max[0] - b.min[0]) * 0.14, (b.max[1] - b.min[1]) * 0.06);
     const dx = tipX - rootX, dy = tipY - rootY, length = Math.hypot(dx, dy) || 1;
     const ox = -dy / length * width, oy = dx / length * width;
     const loX = Math.max(b.min[0], Math.min(b.max[0], centerX - ox)), hiX = Math.max(b.min[0], Math.min(b.max[0], centerX + ox));
@@ -295,5 +295,5 @@ export default async function make(row) {
 
   addWingFeathers(source, wings, primary.color);
   fitCatalog(row);
-  return { materials: source.materials, textures: [] };
+  return { materials: source.materials, textures: [], ...(row.short === 'a160-peafowl-001-v1' ? { bake: { strength: 0.18 } } : {}) };
 }
