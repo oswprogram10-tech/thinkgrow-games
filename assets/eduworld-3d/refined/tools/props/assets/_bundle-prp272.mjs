@@ -61,21 +61,23 @@ function parkBench(row) {
       b(M.iron, x, 0.22, z, 0.07, 0.32, 0.06, 0.009);
     }
     b(M.iron, x, 0.11, 0, 0.07, 0.06, 0.40, 0.01);
-    b(M.iron, x, 0.68, 0, 0.07, 0.60, 0.56, 0.012);
+    b(M.iron, x, 0.405, 0, 0.07, 0.05, 0.56, 0.009);
+    b(M.iron, x, 0.705, -0.255, 0.07, 0.55, 0.05, 0.009);
     b(M.iron, x, 0.505, 0.225, 0.07, 0.15, 0.05, 0.01);
     b(M.iron, x, 0.605, 0.045, 0.08, 0.05, 0.45, 0.014);
     // Original brass arm caps sit at the forward tip of each arm.
     b(M.parkBrass, x, 0.605, 0.23, 0.12, 0.03, 0.04, 0.006);
   }
   b(M.iron, 0, 0.11, 0, 1.33, 0.04, 0.04, 0.008);
-  b(M.iron, 0, 0.67, 0, 0.04, 0.58, 0.56, 0.008);
+  b(M.iron, 0, 0.405, 0, 0.04, 0.05, 0.56, 0.006);
+  b(M.iron, 0, 0.67, -0.255, 0.04, 0.53, 0.05, 0.006);
 
   // Small fittings, the front rail plaque, and the original warm brass tone.
   for (const x of [-0.70, 0.70]) {
     faceScrew(x, 0.625, 0.253, M.parkBrass, 0.013);
     faceScrew(x, 0.625, -0.181, M.parkBrass, 0.013);
   }
-  tag(0, 0.11, 0.0206, 0.24, 0.045);
+  tag(0, 0.47, 0.2706, 0.24, 0.024);
 }
 
 function concreteBench(row) {

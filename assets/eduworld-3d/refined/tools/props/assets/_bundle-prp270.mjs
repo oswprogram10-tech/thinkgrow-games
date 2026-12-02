@@ -204,7 +204,7 @@ function twinHeritage() {
     post(brass, x, 3.205, 0, 0.016, 0.15, { seg: 8, bevel: 0.003, res: 0.025 });
     post(brass, x, 3.245, 0.022, 0.014, 0.10, { axis: 'z', seg: 8, bevel: 0.002, res: 0.025 });
     lanternBody({ iron, brass, glow, x, y0: 3.25, z: 0.045, w: 0.22, d: 0.19, h: 0.23,
-      roofY: 3.48, roofTopY: 3.68, roofW: 0.26, roofD: 0.22 });
+    roofY: 3.48, roofTopY: 3.68, roofW: 0.28, roofD: 0.22 });
   }
   post(brass, 0, 3.52, 0, 0.023, 0.20, { seg: 10, bevel: 0.003, res: 0.03 });
   squareTaper(brass, 0, 0, 3.62, 0.04, 0.04, 3.85, 0.0015, 0.0015);

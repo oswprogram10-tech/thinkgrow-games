@@ -17,9 +17,12 @@ const TILES = {
 let textureSet;
 async function sharedTextures() {
   if (!textureSet) {
-    const light = hex(PALETTE.white), ink = hex(PALETTE.charcoal), softInk = hex(PALETTE.steel);
+    // The source iron has metallicFactor .48; the shared writer is matte.
+    // A neutral exposure calibration preserves its colour in the room light.
+    const exposure = rgb => rgb.map(v => v * 0.9);
+    const light = hex(exposure(PALETTE.white)), ink = hex(exposure(PALETTE.charcoal)), softInk = hex(exposure(PALETTE.steel));
     textureSet = [
-      await metalTexture(PALETTE.white, { size: 128, seed: 278 }),
+      await metalTexture(exposure(PALETTE.white), { size: 128, seed: 278 }),
       await drawing(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256">
         <rect width="512" height="256" fill="${light}"/>
         <g fill="none" stroke="${softInk}" stroke-width="3" stroke-linecap="round">
@@ -129,7 +132,7 @@ export default async function make(row) {
       stamp('inspect', -0.218, row.h, -0.430 * scale[2], 0.185, 0.022);
       stamp('number', 0.218, row.h, -0.430 * scale[2], 0.185, 0.022);
       // Narrow lid/frame joins and rubbed corner arrises, all on existing metal.
-      for (const x of [-0.407, -0.023, 0.023, 0.407]) stamp('wear', x, row.h * 0.82, -0.10, 0.005, 0.48);
+      for (const x of [-0.407, -0.023, 0.023, 0.407]) box(DARK, x * scale[0], 0.046 * scale[1], 0, 0.0012 * scale[0], 0.0015 * scale[1], 0.80 * scale[2]);
       stamp('wear', 0.35, row.h, 0.430 * scale[2], 0.065, 0.018);
     } else {
       for (const z of [-0.174, 0.174]) box(METAL, 0, 0.0345 * scale[1], z * scale[2], 1.331 * scale[0], 0.013 * scale[1], 0.029 * scale[2], { uv: 0.22 });
@@ -149,6 +152,7 @@ export default async function make(row) {
       stamp('drain', 0.13, row.h, 0.194 * scale[2], 0.19, 0.023);
       stamp('inspect', -0.17, row.h, -0.194 * scale[2], 0.20, 0.023);
       stamp('number', 0.18, row.h, -0.194 * scale[2], 0.18, 0.023);
+      stamp('flow', 0.32, row.h, 0.194 * scale[2], 0.063, 0.021);
       for (const x of [-0.54, 0.54]) stamp('wear', x, row.h, 0.194 * scale[2], 0.075, 0.024);
     }
   } else {
