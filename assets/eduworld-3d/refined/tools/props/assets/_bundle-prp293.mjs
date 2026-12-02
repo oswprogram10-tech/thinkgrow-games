@@ -212,9 +212,9 @@ function rackAndPinion(row, c, tableInfo) {
     const x = (i - (toothCount - 1) / 2) * spacing;
     box(c.brass, x, 0.592, rackZ, 0.021, 0.024, 0.039);
   }
-  for (let i = 0; i < 9; i++) {
-    const x = (i - 4) * 0.082;
-    rounded(c.dark, x, 0.577, rackZ + 0.024, 0.0025, 0.007, 0.002, 0.001);
+  for (let i = 0; i < 5; i++) {
+    const x = (i - 2) * 0.14;
+    box(c.dark, x, 0.577, rackZ + 0.024, 0.0025, 0.007, 0.002);
   }
 
   c.extraParts.push(cog(c.red, 0, centerY, 0.04, 0.164, 0.1804, 14, 0.05));
