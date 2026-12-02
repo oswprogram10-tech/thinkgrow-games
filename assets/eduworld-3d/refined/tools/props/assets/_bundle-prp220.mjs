@@ -13,7 +13,6 @@ const ORIGINALS = new Map([
   ['c132-football-player-002-v1', { sport: '축구', number: '09', style: 'football' }],
 ]);
 
-const ORIGINALS_DIR = '/tmp/claude-0/-home-user/9a263d29-d9b1-5cac-8616-740faa2dc53e/scratchpad/refine/orig-bld';
 const ATLAS = [
   [0, 0, 170, 128], [170, 0, 170, 128], [340, 0, 170, 128],
   [0, 128, 170, 128], [170, 128, 170, 128], [340, 128, 170, 128],
@@ -65,6 +64,33 @@ const boxOf = positions => ({
   min: [0, 1, 2].map(k => Math.min(...positions.filter((_, i) => i % 3 === k))),
   max: [0, 1, 2].map(k => Math.max(...positions.filter((_, i) => i % 3 === k))),
 });
+
+function fitSource(row, components) {
+  const arrays = [...new Set(components.map(c => c.positions))], original = components.map(c => ({ center: [...c.center], size: [...c.size] }));
+  const points = arrays.flat(), min = [0, 1, 2].map(k => Math.min(...points.map(p => p[k]))), max = [0, 1, 2].map(k => Math.max(...points.map(p => p[k])));
+  const center = min.map((v, k) => (v + max[k]) / 2), scale = [row.w / (max[0] - min[0]), row.h / (max[1] - min[1]), row.d / (max[2] - min[2])];
+  for (const positions of arrays) for (const p of positions) {
+    p[0] = (p[0] - center[0]) * scale[0];
+    p[1] = (p[1] - min[1]) * scale[1];
+    p[2] = (p[2] - center[2]) * scale[2];
+  }
+  for (const normals of [...new Set(components.map(c => c.normals))]) for (const n of normals) {
+    const q = [n[0] / scale[0], n[1] / scale[1], n[2] / scale[2]], length = Math.hypot(...q) || 1;
+    for (let k = 0; k < 3; k++) n[k] = q[k] / length;
+  }
+  for (let i = 0; i < components.length; i++) {
+    const c = components[i], ids = [...new Set(c.sourceIndices)];
+    c.min = [0, 1, 2].map(k => Math.min(...ids.map(id => c.positions[id][k])));
+    c.max = [0, 1, 2].map(k => Math.max(...ids.map(id => c.positions[id][k])));
+    c.center = c.min.map((v, k) => (v + c.max[k]) / 2); c.size = c.min.map((v, k) => c.max[k] - v);
+    for (let k = 0; k < 3; k++) {
+      const before = original[i], expectedCenter = k === 1 ? (before.center[k] - min[k]) * scale[k] : (before.center[k] - center[k]) * scale[k];
+      if (Math.abs(c.center[k] - expectedCenter) > 1e-5 || Math.abs(c.size[k] - before.size[k] * scale[k]) > 1e-5)
+        throw new Error(`${row.short}: source part ${c.id} changed beyond catalog-fit tolerance`);
+    }
+  }
+  return { min, max, scale };
+}
 
 function partSurface(material, component, x, y, w, h, { back = false, tile = null, cols = 3, rows = 3, offset = 0.00045 } = {}) {
   const part = decal(material, x, y, 0, w, h, back ? '-z' : '+z');
@@ -191,6 +217,7 @@ export default async function make(row) {
   const kind = ORIGINALS.get(row.short);
   if (!kind) throw new Error(`No sports figure definition for ${row.short}`);
   const { components } = readOriginal(row.short);
+  const fit = fitSource(row, components);
   const materials = [], materialMap = new Map(), baseParts = [];
   const baseMaterial = color => uniqueMaterial(materials, materialMap, color);
   for (const c of components) {
@@ -272,6 +299,6 @@ export default async function make(row) {
   if (points > 6000) throw new Error(`${row.short}: ${points} POSITION points exceeds 6000`);
   const textures = [await labelAtlas(), await backNumberAtlas(jersey)];
   if (textures.length > 6) throw new Error(`${row.short}: texture budget exceeded`);
-  console.log(`${row.short}: ${components.length} original components unchanged; ${points} POSITION points; ${textures.length} shared texture`);
+  console.log(`${row.short}: ${components.length} original components preserved (catalog fit ${fit.scale.map(v => v.toFixed(7)).join(', ')}); ${points} POSITION points; ${textures.length} shared textures`);
   return { materials, textures, bake: { rays: 32, far: row.h * 0.035, strength: 0.20 } };
 }

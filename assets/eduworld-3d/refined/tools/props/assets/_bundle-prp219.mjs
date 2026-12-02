@@ -182,6 +182,11 @@ function commonFinish(ctx) {
       [[sleeve.center[0] - sleeve.size[0] * 0.29, sleeve.center[1] + side * sleeve.size[1] * 0.25],
         [sleeve.center[0], sleeve.center[1] + side * sleeve.size[1] * 0.27],
         [sleeve.center[0] + sleeve.size[0] * 0.29, sleeve.center[1] + side * sleeve.size[1] * 0.25]], 0.0022);
+    const cuffY = sleeve.center[1] - sleeve.size[1] * 0.31;
+    ribbon(m.ivory, sleeve, [[sleeve.center[0] - sleeve.size[0] * 0.30, cuffY],
+      [sleeve.center[0], cuffY - 0.002], [sleeve.center[0] + sleeve.size[0] * 0.30, cuffY]], 0.0032);
+    for (const side of [-1, 1]) disk(m.ivory, sleeve,
+      sleeve.center[0] + side * sleeve.size[0] * 0.33, cuffY, 0.0024);
   }
 
   // Small shoes stay exactly the original size: fitted top laces, sole foxing,

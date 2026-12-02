@@ -182,7 +182,26 @@ export default async function make(row) {
 
   // A short equipment patch and tonal uniform construction details sit on the actual source torso surface.
   addLabel(labelMaterial, torso, torso.center[0] - torso.size[0] * 0.245, torso.center[1] + torso.size[1] * 0.235,
-    Math.min(0.112, torso.size[0] * 0.28), 0.047, tile);
+    Math.min(0.142, torso.size[0] * 0.34), 0.058, tile);
+  const pocketX = torso.center[0] + torso.size[0] * 0.285, pocketY = torso.center[1] - torso.size[1] * 0.22;
+  const pocketZ = surfaceZ(torso, pocketX, pocketY) + 0.003;
+  box(uniform, pocketX, pocketY, pocketZ, 0.080, 0.063, 0.006, OPT);
+  addSurfaceBar(light, torso, pocketX, pocketY + 0.024, 0.070, 0.003, 0.002);
+  for (const s of [-1, 1]) addSurfaceBar(light, torso, pocketX + s * 0.034, pocketY - 0.006, 0.0025, 0.032, 0.0018);
+
+  // A compact field radio (or lifeguard whistle) and its lit control panel make the role equipment legible at a glance.
+  const commX = torso.center[0] + torso.size[0] * 0.285, commY = torso.center[1] + torso.size[1] * 0.105;
+  const commZ = surfaceZ(torso, commX, commY) + 0.006;
+  if (family === 'water') {
+    box(dark, commX, commY, commZ, 0.031, 0.018, 0.009, OPT);
+    box(light, commX, commY - 0.002, commZ + 0.0055, 0.014, 0.004, 0.002, OPT);
+    cylinder(metal, commX, commY + 0.010, commZ + 0.003, 0.004, 0.013, { axis: 'y', seg: 6, res: 0.1 });
+  } else {
+    box(dark, commX, commY, commZ, 0.043, 0.073, 0.012, OPT);
+    box(light, commX, commY + 0.010, commZ + 0.0072, 0.030, 0.027, 0.002, OPT);
+    box(metal, commX, commY - 0.025, commZ + 0.0072, 0.018, 0.004, 0.002, OPT);
+    cylinder(light, commX, commY - 0.043, commZ + 0.006, 0.0045, 0.002, { axis: 'z', seg: 6, res: 0.1 });
+  }
   const zipperX = torso.center[0] + torso.size[0] * 0.07;
   const zipperY = torso.center[1] - torso.size[1] * 0.03;
   addSurfaceBar(dark, torso, zipperX, zipperY, 0.0035, Math.min(0.145, torso.size[1] * 0.32));
@@ -197,7 +216,7 @@ export default async function make(row) {
   }
 
   // Helmet lettering, a brim seam, and a pair of small side rivets follow the original cap bounds.
-  addLabel(labelMaterial, hat, hat.center[0], hat.center[1] - hat.size[1] * 0.12, 0.058, 0.030, 6);
+  addLabel(labelMaterial, hat, hat.center[0], hat.center[1] - hat.size[1] * 0.12, 0.074, 0.038, 6);
   const brimY = hat.min[1] + hat.size[1] * 0.19;
   addSurfaceBar(mat(hat.color), hat, hat.center[0], brimY, hat.size[0] * 0.68, 0.0035, 0.0018);
   for (const s of [-1, 1]) {
