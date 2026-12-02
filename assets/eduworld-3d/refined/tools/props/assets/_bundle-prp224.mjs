@@ -60,6 +60,14 @@ function commonDetails(parts, l, m) {
   stitchRect(apron, thread, 0.008, '+z', true);
   stitchRect(pocket, pocketThread, 0.007, '+z', true);
   stitchRect(pouch, shade, 0.008, '+z', false);
+  // Quiet panel darts and a double-stitched waist seam make the bib read as sewn cloth.
+  const apronDetail = m.shade('Apron panel stitching in its original ivory', apron.color, 0.91);
+  const waistFront = apron.min[1] + apron.size[1] * 0.69;
+  surfacePath(apron, apronDetail, [[apron.min[0] + 0.025, waistFront], [apron.center[0], waistFront + 0.007], [apron.max[0] - 0.025, waistFront]], 0.0022);
+  for (const side of [-1, 1]) {
+    const x = apron.center[0] + side * Math.min(0.105, apron.size[0] * 0.31);
+    surfacePath(apron, apronDetail, [[x, waistFront - 0.014], [x - side * 0.006, apron.min[1] + 0.05]], 0.0018);
+  }
   const hemY = apron.min[1] + 0.018;
   surfacePath(apron, thread, [[apron.min[0] + 0.018, hemY], [apron.max[0] - 0.018, hemY]], 0.0024);
   const pocketTop = pocket.max[1] - 0.004;
@@ -95,6 +103,8 @@ function commonDetails(parts, l, m) {
   for (const i of [16, 28]) {
     const c = parts[i];
     surfacePath(c, shirtThread, [[c.center[0] - 0.031, c.center[1]], [c.center[0], c.center[1] - 0.013], [c.center[0] + 0.031, c.center[1]]], 0.002);
+    const cuff = surface(c, c.center[0], c.min[1] + c.size[1] * 0.12);
+    if (cuff) disk(shirtButtons, cuff, 0.0042, 0.0042, [0, 0, 1], 10);
   }
   // Back collar, work-shirt yoke and an apron tie follow the existing torso surface.
   const backCurve = (width, y, bow, samples = 13) => Array.from({ length: samples }, (_, i) => {

@@ -169,13 +169,14 @@ export default async function make(row) {
   const basePoints=allParts().reduce((n,p)=>n+p.positions.length/3,0);
 
   const body=src[13].box, [cx,cy,cz]=body.center, [bw,bh,bd]=body.size;
-  const frontAt=y=>{
+  const surfaceAt=(y,front=true)=>{
     const levels=new Map();
-    for(let i=0;i<src[13].positions.length;i+=3){const yy=src[13].positions[i+1],z=src[13].positions[i+2];levels.set(yy,Math.max(levels.get(yy)??-Infinity,z));}
+    for(let i=0;i<src[13].positions.length;i+=3){const yy=src[13].positions[i+1],z=src[13].positions[i+2];levels.set(yy,front?Math.max(levels.get(yy)??-Infinity,z):Math.min(levels.get(yy)??Infinity,z));}
     const a=[...levels].sort((a,b)=>a[0]-b[0]);
     for(let i=1;i<a.length;i++)if(y<=a[i][0]){const t=Math.max(0,(y-a[i-1][0])/(a[i][0]-a[i-1][0]));return a[i-1][1]+t*(a[i][1]-a[i-1][1]);}
     return a.at(-1)[1];
   };
+  const frontAt=y=>surfaceAt(y,true),backAt=y=>surfaceAt(y,false);
   // Centre opening, unobtrusive buttons and stitched shirt hem.
   const py=cy-bh*.12, pz=frontAt(py)+.0012;
   roundedBox(jacket,cx,py,pz,.018,bh*.58,.003,.001,SMALL);
@@ -193,9 +194,10 @@ export default async function make(row) {
   roundedBox(jacket,pocketX,pocketY,pocketZ,bw*.18,bh*.13,.0035,.002,SMALL);
   stroke(seam,[[pocketX-bw*.075,pocketY+bh*.045,pocketZ+.002],[pocketX+bw*.075,pocketY+bh*.045,pocketZ+.002]],.0011);
   // Back yoke, centre seam and lower side seams follow the original torso.
-  const backZ=body.min[2]+.001;
-  stroke(seam,[[cx-bw*.29,cy+bh*.3,backZ],[cx+bw*.29,cy+bh*.3,backZ]],.0011);
-  stroke(seam,[[cx,cy+bh*.28,backZ],[cx,cy-bh*.32,backZ]],.0009);
+  const yokeY=cy+bh*.3,backZ=backAt(yokeY)-.0008;
+  stroke(seam,[[cx-bw*.29,yokeY,backZ],[cx+bw*.29,yokeY,backZ]],.0011);
+  const backSeam=Array.from({length:5},(_,i)=>{const y=cy+bh*(.28-i*.15);return [cx,y,backAt(y)-.0007];});
+  stroke(seam,backSeam,.0009);
   // Tailored cuff stitching is perpendicular to each original forearm.
   for(const [wristIndex,elbowIndex] of [[18,16],[29,27]]) {
     const w=src[wristIndex].box,e=src[elbowIndex].box,tangent=unit(sub(w.center,e.center));
