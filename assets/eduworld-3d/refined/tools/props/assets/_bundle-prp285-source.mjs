@@ -95,5 +95,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.log(JSON.stringify({ material: part.material, index, points: component.vertices.length, color: tidy(component.color), center: tidy(component.center), size: tidy(component.size) }));
     }
   }
-  if (process.argv[2] === 'audit') for (const path of process.argv.slice(3)) console.log(JSON.stringify(audit(path)));
+  if (['audit', 'verify'].includes(process.argv[2])) for (const path of process.argv.slice(3)) {
+    const result = audit(path);
+    if (process.argv[2] === 'verify') {
+      const { json, parts } = readGlb(path), expected = [[1.5, 0.493, 0.9792], [1.5, 0.493, 0.6792], [1.4036, 0.4613, 1]][Number(path.match(/bridgetest-(\d+)/)?.[1]) - 1];
+      if (!expected) throw Error('Unknown bridge model.');
+      if (result.points > 6000 || result.bytes > 300000 || result.textures > 6) throw Error(`Hard asset budget exceeded: ${JSON.stringify(result)}`);
+      if (result.size.some((v, k) => Math.abs(v - expected[k]) > 1e-6)) throw Error('Catalog bounds differ.');
+      if (Math.abs(result.min[1]) > 1e-6 || Math.abs(result.min[0] + result.max[0]) > 1e-6 || Math.abs(result.min[2] + result.max[2]) > 1e-6) throw Error('Asset is not grounded and centered.');
+      for (const part of parts) {
+        if ([...part.positions, ...(part.normals || [])].some(v => !Number.isFinite(v))) throw Error('Nonfinite vertex.');
+        if (part.indices.some(i => !Number.isInteger(i) || i < 0 || i >= part.positions.length / 3)) throw Error('Invalid triangle index.');
+      }
+      if (json.materials.some(m => (m.alphaMode || 'OPAQUE') !== 'OPAQUE')) throw Error('Transparent material.');
+      result.verified = true;
+    }
+    console.log(JSON.stringify(result));
+  }
 }

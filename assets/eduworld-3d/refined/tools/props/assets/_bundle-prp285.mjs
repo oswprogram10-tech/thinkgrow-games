@@ -1,11 +1,11 @@
 // The three bridge teaching models share their support assemblies and detail atlas.
 // All structural positions, cross sections, and colors come from each model's own GLB.
-import { allParts, roundedBox, box, cylinder, decal } from '../../kit.mjs';
+import { allParts, roundedBox, cylinder, decal } from '../../kit.mjs';
 import { PALETTE, WOODS, woodTexture, paintTexture, metalTexture, drawing } from '../../style.mjs';
 import { ORIGINALS, readGlb, components } from './_bundle-prp285-source.mjs';
 
 const dot = (a, b) => a.reduce((n, x, i) => n + x * b[i], 0);
-const normalize = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
+const normalize = a => { const l = Math.hypot(...a); return l < 1e-12 ? [0, 1, 0] : a.map(x => x / l); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const rgb = c => `rgb(${c.join(',')})`;
 const ink = rgb(PALETTE.navy), paper = rgb(PALETTE.ivory), grey = rgb(PALETTE.warmGrey);
@@ -83,19 +83,25 @@ function keepCurved(source, c, material) {
     uvs: c.vertices.flatMap(i => [source.positions[i * 3] * 5, source.positions[i * 3 + 1] * 5]),
     indices: source.indices.filter((_, i) => remap.has(source.indices[Math.floor(i / 3) * 3])).map(i => remap.get(i)),
   };
+  // The source cable is a continuous tube exported with separate triangle normals.
+  // Weld its coincident points to give it the smooth, round surface of a real cable.
+  p.smooth = c.vertices.length > 500;
   setBounds(p); allParts().push(p); return p;
 }
 
 // Remove duplicate triangle vertices while retaining hard edges. The tiny material
 // textures are deliberately seamless, so their bevel UVs can share vertices.
 function weld(part) {
-  const seen = new Map(), remap = [], positions = [], normals = [], uvs = [];
+  const seen = new Map(), remap = [], positions = [], normals = [], uvs = [], used = new Set(part.indices);
   for (let i = 0; i < part.positions.length / 3; i++) {
+    if (!used.has(i)) continue;
     const pos = part.positions.slice(i * 3, i * 3 + 3), n = part.normals.slice(i * 3, i * 3 + 3);
-    const key = [...pos, ...n].map(x => x.toFixed(7)).join(',');
+    const key = (part.smooth ? pos : [...pos, ...n]).map(x => x.toFixed(7)).join(',');
     if (!seen.has(key)) { seen.set(key, positions.length / 3); positions.push(...pos); normals.push(...n); uvs.push(...part.uvs.slice(i * 2, i * 2 + 2)); }
+    else if (part.smooth) for (let k = 0; k < 3; k++) normals[seen.get(key) * 3 + k] += n[k];
     remap.push(seen.get(key));
   }
+  if (part.smooth) for (let i = 0; i < normals.length; i += 3) normals.splice(i, 3, ...normalize(normals.slice(i, i + 3)));
   part.positions = positions; part.normals = normals; part.uvs = uvs; part.indices = part.indices.map(i => remap[i]);
 }
 
@@ -117,25 +123,33 @@ export default async function make(row) {
   const accent = material(colored[0], 0), wood = material(colored[1], 1), ivory = material(colored[4], 0);
   const navy = material(metal[0], 2), steel = material(metal[metal.length - 1], 2), red = material(weight, 0);
   const label = materials.length; materials.push({ name: 'Shared Korean bridge laboratory detail atlas', texture: 3 });
-  const seam = materials.length; materials.push({ name: 'Soft hardware seams', color: [...PALETTE.charcoal.map(v => v / 255 * 0.22), 1] });
+  const weightSeam = materials.length; materials.push({ name: 'Red load weight witness rings', color: [...weight.color.map(v => v * 0.78), 1], texture: 0 });
   for (let si = 0; si < source.parts.length; si++) {
     const p = source.parts[si];
     for (const [ci, c] of sourceComponents[si].entries()) {
       const isWood = si === 0 && (ci === 1 || ci === 3);
       const mat = material(c, isWood ? 1 : si === 1 ? 2 : 0);
-      if (c.vertices.length === 36) softenBox(p, c, mat, isWood ? 0.004 : si === 0 && ci < 5 ? 0.004 : 0.0014);
+      if (variant === 1 && si === 1 && ci >= 4 && ci < 18) keepCurved(p, c, mat);
+      else if (c.vertices.length === 36) softenBox(p, c, mat, isWood ? 0.004 : si === 0 && ci < 5 ? 0.004 : 0.0014);
       else keepCurved(p, c, mat);
     }
   }
 
   const S = row.w / 1.5, deck = colored[4], deckTop = deck.max[1], deckFront = deck.max[2];
   const rb = (mat, x, y, z, w, h, d, r = 0.0015) => roundedBox(mat, x, y, z, w, h, d, r, { seg: 1, res: 10, uv: 0.22 });
-  const bolt = (x, y, z, facing = 1, size = 0.008) => cylinder(steel, x, y, z, size * S, 0.002 * S, { axis: 'z', seg: 6, res: 10 });
+  const bolt = (x, y, z, facing = 1, size = 0.008) => {
+    const p = cylinder(steel, x, y, z, size * S, 0.002 * S, { axis: 'z', seg: 6, res: 10 });
+    const indices = [];
+    for (let i = 0; i < p.indices.length; i += 3) {
+      const tri = p.indices.slice(i, i + 3);
+      if (!tri.every(j => p.normals[j * 3 + 2] * facing < -0.99)) indices.push(...tri);
+    }
+    p.indices = indices; return p;
+  };
 
   // Bearing block joinery, paired fixing heads, and original-color foot mouldings.
   for (const ci of [0, 2]) {
     const foot = colored[ci], bearing = colored[ci + 1];
-    rb(accent, foot.center[0], foot.min[1] + 0.009 * S, 0, foot.size[0] - 0.006 * S, 0.006 * S, foot.size[2] - 0.008 * S);
     for (const zsign of [-1, 1]) {
       const faceZ = zsign * (bearing.size[2] / 2 + 0.0008);
       for (const dx of [-0.102, 0.102]) bolt(bearing.center[0] + dx * S, bearing.center[1], faceZ, zsign, 0.006);
@@ -155,12 +169,17 @@ export default async function make(row) {
   }
   sticker(label, 'target', 0, deckTop + 0.0008, 0, 0.112 * S, 0.112 * S, 'up');
   sticker(label, 'instructions', -0.30 * S, deckTop + 0.0008, 0, 0.205 * S, 0.103 * S, 'up');
+  if (variant === 1) for (const x of [-0.56, 0.56]) for (const z of [-0.12, 0.12]) {
+    cylinder(steel, x * S, deckTop - 0.0002, z * S, 0.004 * S, 0.002, { seg: 6, res: 10 });
+  }
 
-  // A captive load collar and fine dark-red witness rings on the original weight.
+  // Captive collars connect the original load rod to the deck and to the weight.
   const wr = weight.size[0] / 2, wh = weight.size[1];
+  rb(steel, 0, deck.min[1] - 0.001 * S, 0, 0.055 * S, 0.004 * S, 0.055 * S);
+  cylinder(steel, 0, deck.min[1] - 0.002 * S, 0, 0.021 * S, 0.014 * S, { seg: 10, res: 10 });
   cylinder(steel, 0, weight.max[1] + 0.002 * S, 0, 0.020 * S, 0.007 * S, { seg: 10, res: 10 });
   for (const y of [weight.min[1] + wh * 0.08, weight.max[1] - wh * 0.08]) {
-    cylinder(red, 0, y, 0, wr * 1.002, 0.0028 * S, { seg: 12, res: 10 });
+    cylinder(weightSeam, 0, y, 0, wr * 1.002, 0.0028 * S, { seg: 12, res: 10 });
   }
   for (const side of [-1, 1]) sticker(label, 'weight', 0, weight.center[1], side * (wr + 0.0004), 0.063 * S, 0.033 * S, side > 0 ? '+z' : '-z');
 
@@ -173,9 +192,11 @@ export default async function make(row) {
 
   if (variant === 0) {
     // Small joint washers follow the six Warren truss panels on both sides.
+    const orange = material(colored[6], 0);
     for (const side of [-1, 1]) for (let i = 0; i <= 6; i++) {
       const x = (-0.576923 + i * 0.19230767) * S, y = i % 2 ? 0.958 * S : 0.675 * S;
-      bolt(x, y, side * 0.204 * S, side, 0.006);
+      if (i > 0 && i < 6) rb(orange, x, y, side * 0.2017 * S, 0.026 * S, 0.021 * S, 0.002 * S, 0.003 * S);
+      bolt(x, y, side * 0.2034 * S, side, 0.006);
     }
   } else if (variant === 1) {
     // Arch segment joints and the springing pins remain on the two green arches.
@@ -184,6 +205,10 @@ export default async function make(row) {
       bolt(c.center[0], c.center[1], c.center[2] + side * (c.size[2] / 2 + 0.0008), side, 0.0055);
     }
   } else {
+    // Short ferrules bridge the tiny export gap beneath each suspension hanger.
+    for (const hanger of metal.slice(5, 20).filter(c => c.vertices.length === 84)) {
+      cylinder(steel, hanger.center[0], deckTop + 0.002 * S, hanger.center[2], 0.008 * S, 0.010 * S, { seg: 8, res: 10 });
+    }
     // Tower clamp collars retain the original blue and the original tower width.
     for (const tower of colored.slice(5)) {
       rb(accent, tower.center[0], tower.max[1] - 0.022 * S, tower.center[2], tower.size[0] + 0.004 * S, 0.020 * S, tower.size[2] + 0.004 * S);

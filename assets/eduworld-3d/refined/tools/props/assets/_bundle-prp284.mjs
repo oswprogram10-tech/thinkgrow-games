@@ -1,7 +1,7 @@
 import { allParts, box, cylinder, decal, roundedBox } from '../../kit.mjs';
 import { drawing, PALETTE } from '../../style.mjs';
 
-const metalTint = (rgb) => [...rgb.map((v) => (v / 255) * 0.52), 1];
+const metalTint = (rgb, factor = 0.52) => [...rgb.map((v) => (v / 255) * factor), 1];
 const v3 = (a, b) => a.map((v, i) => v - b[i]);
 const add = (a, b) => a.map((v, i) => v + b[i]);
 const mul = (a, s) => a.map((v) => v * s);
@@ -72,7 +72,7 @@ function uPath(x, radius, legBottom, archY, tubeRadius) {
 async function makeThreeHoop(row) {
   const label = await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="64"><rect x="2" y="2" width="252" height="60" rx="12" fill="#fff7e8" stroke="#b49a68" stroke-width="4"/><text x="128" y="43" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="30" fill="#3d4b4d">자전거</text></svg>', 256, 64);
   const materials = [
-    { name: 'teal powder-coated rack steel', color: metalTint([42, 154, 159]) },
+    { name: 'teal powder-coated rack steel', color: metalTint([42, 154, 159], 0.60) },
     { name: 'deep navy mounting plates', color: metalTint([9, 18, 32]) },
     { name: 'satin steel fasteners', color: [...PALETTE.steel.map((v) => v / 255), 1] },
     { name: 'warm ivory safety badges', color: [...PALETTE.cream.map((v) => v / 255), 1] },
@@ -99,7 +99,7 @@ async function makeThreeHoop(row) {
 async function makeWave(row) {
   const label = await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="64"><rect x="2" y="2" width="252" height="60" rx="12" fill="#fff7e8" stroke="#b49a68" stroke-width="4"/><text x="128" y="43" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="27" fill="#3d4b4d">주차  ·  01</text></svg>', 256, 64);
   const materials = [
-    { name: 'leaf-green powder-coated rack steel', color: metalTint([55, 121, 80]) },
+    { name: 'leaf-green powder-coated rack steel', color: metalTint([55, 121, 80], 0.62) },
     { name: 'deep navy mounting plates', color: metalTint([9, 18, 32]) },
     { name: 'satin steel fasteners', color: [...PALETTE.steel.map((v) => v / 255), 1] },
     { name: 'warm ivory safety badges', color: [...PALETTE.cream.map((v) => v / 255), 1] },
@@ -117,14 +117,14 @@ async function makeWave(row) {
   pts.push([-xEnd, ymin, 0], [-xEnd, ymin + 0.11, 0], [-xEnd, ymin + 0.22, 0], [-xEnd, ymin + 0.33, 0], [-xEnd, ymax, 0]);
   for (const t of range(0, 1, 60).slice(1)) {
     const x = -xEnd + 2 * xEnd * t;
-    const y = (ymin + ymax) / 2 + ((ymax - ymin) / 2) * Math.cos(3 * Math.PI * t);
+    const y = (ymin + ymax) / 2 + ((ymax - ymin) / 2) * Math.cos(6 * Math.PI * t);
     pts.push([x, y, 0]);
   }
-  pts.push([xEnd, ymax - 0.33, 0], [xEnd, ymax - 0.22, 0], [xEnd, ymax - 0.11, 0], [xEnd, ymin, 0]);
-  tube(0, pts, tubeR, 10);
+  pts.push([xEnd, ymax, 0], [xEnd, ymax - 0.33, 0], [xEnd, ymax - 0.22, 0], [xEnd, ymax - 0.11, 0], [xEnd, ymin, 0]);
+  tube(0, pts, tubeR, 12);
   // Short polished sleeves at each high point, like replaceable wear guards.
   for (const x of [-xEnd, -xEnd / 3, xEnd / 3, xEnd]) {
-    const peak = (ymin + ymax) / 2 + ((ymax - ymin) / 2) * Math.cos(3 * Math.PI * ((x + xEnd) / (2 * xEnd)));
+    const peak = (ymin + ymax) / 2 + ((ymax - ymin) / 2) * Math.cos(6 * Math.PI * ((x + xEnd) / (2 * xEnd)));
     cylinder(3, x, peak - 0.047, 0, 0.047, 0.012, { axis: 'x', seg: 10, bevel: 0.002, res: 0.02 });
   }
   badge(-xPad, 0.062, footDepth / 2, 0.145, 0.033);
@@ -135,7 +135,7 @@ async function makeWave(row) {
 async function makeTriangle(row) {
   const label = await drawing('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="64"><rect x="2" y="2" width="252" height="60" rx="12" fill="#fff7e8" stroke="#b49a68" stroke-width="4"/><text x="128" y="43" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-size="27" fill="#3d4b4d">자전거  ·  01</text></svg>', 256, 64);
   const materials = [
-    { name: 'burnt-orange coated rack steel', color: metalTint([212, 96, 35]) },
+    { name: 'burnt-orange coated rack steel', color: metalTint([212, 96, 35], 0.60) },
     { name: 'deep navy ground rails', color: metalTint([9, 18, 32]) },
     { name: 'satin steel fasteners', color: [...PALETTE.steel.map((v) => v / 255), 1] },
     { name: 'warm ivory safety badges', color: [...PALETTE.cream.map((v) => v / 255), 1] },
@@ -148,13 +148,14 @@ async function makeTriangle(row) {
       cylinder(2, x, 0.083, z, 0.010, 0.006, { axis: 'y', seg: 8, bevel: 0.0015, res: 0.02 });
     }
   }
-  const stations = [-0.627, 0, 0.627], topY = 0.7144, baseY = 0.08, topZ = -0.205, baseZ = 0.33;
+  const stations = [-0.627, 0, 0.627], topY = 0.71474, baseY = 0.07970, topZ = -0.205, baseZ = 0.335;
   for (const x of stations) for (const dx of [-0.077, 0.077]) {
     const startZ = dx < 0 ? -baseZ : baseZ;
-    tube(0, [[x + dx, baseY, startZ], [x + dx, baseY + 0.12, startZ * 0.83], [x + dx, baseY + 0.28, startZ * 0.63], [x + dx, baseY + 0.46, startZ * 0.4], [x + dx, topY, topZ]], 0.03, 10);
-    // A small durable sleeve around the upper weld, and a reflective marker below it.
-    cylinder(0, x + dx, 0.66, -0.235, 0.033, 0.018, { axis: 'y', seg: 10, bevel: 0.002, res: 0.02 });
-    roundedBox(3, x + dx, 0.245, startZ * 0.71, 0.055, 0.035, 0.012, 0.006, { seg: 1, res: 0.1 });
+    const lineAt = (t) => [x + dx, baseY + (topY - baseY) * t, startZ + (topZ - startZ) * t];
+    tube(0, [lineAt(0), lineAt(1)], 0.03, 10);
+    // Tight metal weld sleeve and a tiny retroreflective ring, both seated on the diagonal bar.
+    tube(2, [lineAt(0.84), lineAt(0.89)], 0.031, 10);
+    tube(3, [lineAt(0.30), lineAt(0.33)], 0.031, 10);
   }
   // Three front-facing slot tags distinguish the wheel positions at a glance.
   for (const [i, x] of stations.entries()) badge(x, 0.04, row.d / 2, 0.12, 0.034);

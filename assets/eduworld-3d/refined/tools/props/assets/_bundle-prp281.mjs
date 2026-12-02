@@ -201,7 +201,7 @@ export default async function make(row) {
   else if (row.short.endsWith('003')) result = makeRefill(row);
   else if (row.short.endsWith('001')) result = makeRound(row);
   else throw new Error(`Unsupported fountain asset: ${row.short}`);
-  const label = row.short.endsWith('003') ? '반려동물 물' : row.short.endsWith('001') ? '공원 식수' : '식수대';
+  const label = row.short.endsWith('003') ? '반려동물용' : row.short.endsWith('001') ? '공원 식수' : '식수대';
   const body = row.short.endsWith('003') ? [28, 108, 199] : row.short.endsWith('001') ? [69, 175, 177] : SOURCE.green;
   const modelMaterials = result.materials.map(m => ({ ...m }));
   modelMaterials[MAT.BODY] = { ...modelMaterials[MAT.BODY], color: color(body) };
