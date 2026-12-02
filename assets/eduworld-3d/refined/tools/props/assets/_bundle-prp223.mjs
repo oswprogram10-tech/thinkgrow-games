@@ -40,8 +40,11 @@ async function sharedTextures() {
     drawing(svg('<rect width="512" height="256" fill="white"/>' +
       ['도예 공방', '목공 교실', '금속 공방'].map((t, i) => `<g transform="translate(0 ${i * 85})"><rect x="10" y="6" width="492" height="73" rx="8" fill="none" stroke="#bbb" stroke-width="2"/><text x="256" y="55" text-anchor="middle" font-family="WenQuanYi Zen Hei" font-weight="bold" font-size="49" fill="#5a5a5a">${t}</text></g>`).join(''), 512, 256), 512, 256),
     drawing(svg('<rect width="256" height="256" fill="white"/>' +
-      Array.from({ length: 14 }, (_, i) => `<path d="M0 ${23 + i * 15}q64-2 128 0t128 0" fill="none" stroke="${i % 3 ? '#e4e4e4' : '#c6c6c6'}" stroke-width="${i % 3 ? 1.1 : 1.6}"/>`).join('') +
+      Array.from({ length: 10 }, (_, i) => `<path d="M0 ${25 + i * 22}q64-2 128 0t128 0" fill="none" stroke="${i % 3 ? '#ebebeb' : '#d3d3d3'}" stroke-width="${i % 3 ? 1.0 : 1.5}"/>`).join('') +
       '<path d="M24 51l9 1m103 87l13-1m44 50l12 1" stroke="#eee" stroke-width="2"/>', 256, 256), 256, 256),
+    drawing(svg('<rect width="256" height="256" fill="white"/>' +
+      '<path d="M0 205h256M0 230h256" stroke="#c8c8c8" stroke-width="2" stroke-dasharray="3 4"/>' +
+      [32, 96, 160, 224].map(x => `<path d="M${x} 205q-7-75 0-190" fill="none" stroke="#d3d3d3" stroke-width="1.8" stroke-dasharray="3 4"/>`).join(''), 256, 256), 256, 256),
   ]);
   return cachedTextures;
 }
@@ -76,6 +79,20 @@ function smoothPart(source, material) {
   const part = { material, positions, normals, uvs, indices, box: { min: [...source.box.min], max: [...source.box.max] } };
   allParts().push(part);
   return part;
+}
+
+function originalFlatPart(source, material) {
+  const part = { material, positions: [...source.positions], normals: [...source.normals], indices: [...source.indices], uvs: [], box: { min: [...source.box.min], max: [...source.box.max] } };
+  for (let i = 0; i < part.positions.length; i += 3) part.uvs.push(part.positions[i + 1] / 0.24, part.positions[i] / 0.24);
+  allParts().push(part);
+  return part;
+}
+
+function cylindricalUV(part, b) {
+  part.uvs = [];
+  for (let i = 0; i < part.positions.length; i += 3) {
+    part.uvs.push(Math.atan2((part.positions[i + 2] - b.center[2]) / b.size[2], (part.positions[i] - b.center[0]) / b.size[0]) / (2 * Math.PI) + 0.5, 1 - (part.positions[i + 1] - b.min[1]) / b.size[1]);
+  }
 }
 
 function atlasDecal(material, x, y, z, w, h, region, facing = '+z') {
