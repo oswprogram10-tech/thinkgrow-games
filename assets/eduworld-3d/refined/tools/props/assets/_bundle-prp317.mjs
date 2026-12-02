@@ -118,9 +118,9 @@ function tabletopDetails(row, labelTextureMaterial, surfaceY) {
   for (const sx of [-1, 1]) {
     const x = sx * (W / 2 - 0.082), y = edgeBottom + edgeHeight / 2;
     cylinder(MATERIAL.hardware, x, y, D / 2 - 0.002, 0.008, 0.003, { axis: 'z', seg: 8, bevel: 0.0006, res: 1 });
-    roundedBox(MATERIAL.ink, x, y, D / 2 - 0.0009, 0.008, 0.001, 0.0005, 0.0002, { seg: 1, res: 1 });
+    roundedBox(MATERIAL.ink, x, y, D / 2 - 0.00045, 0.008, 0.001, 0.0001, 0.00004, { seg: 1, res: 1 });
   }
-  decal(labelTextureMaterial, 0, edgeBottom + edgeHeight * 0.5, D / 2 + 0.0002, 0.24, 0.042, '+z');
+  decal(labelTextureMaterial, 0, edgeBottom + edgeHeight * 0.5, D / 2 + 0.0002, 0.27, 0.046, '+z');
 }
 
 function coilRing(material, x, y, z, ringRadius, wireRadius, { around = 16, cross = 6 } = {}) {
@@ -161,7 +161,7 @@ function meterScale() {
     [cx - 0.035, cy, 0.0035, 0.008], [cx - 0.025, cy + 0.025, 0.008, 0.003],
   ];
   for (const [x, y, w, h] of marks) roundedBox(MATERIAL.ink, x, y, z, w, h, 0.001, 0.0003, { seg: 1, res: 1 });
-  decal(MATERIAL.gaugeLabel, cx, cy + 0.022, z + 0.0003, 0.019, 0.009, '+z');
+  decal(MATERIAL.gaugeLabel, cx, 0.463, 0.2403, 0.034, 0.012, '+z');
 }
 
 export default async function make(row) {
