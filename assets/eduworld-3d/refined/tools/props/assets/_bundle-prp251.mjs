@@ -8,7 +8,7 @@ let sharedTextures;
 function textures() {
   if (!sharedTextures) sharedTextures = (async () => {
     // Neutral atlases multiply each bird's OWN original colour without changing its hue.
-    let short = '', long = '', scales = '';
+    let short = '', long = '', scales = '', bill = '';
     for (let j = -1; j < 8; j++) for (let i = -1; i < 6; i++) {
       const x = i * 52 + (j % 2 ? 26 : 0), y = j * 36;
       short += `<path d="M${x - 24} ${y} Q${x - 17} ${y + 19} ${x} ${y + 29} Q${x + 17} ${y + 19} ${x + 24} ${y}" fill="none" stroke="#eeeeee" stroke-width="1.15"/>`;
@@ -26,8 +26,12 @@ function textures() {
       const x = i * 32 + (j % 2 ? 16 : 0), y = j * 10;
       scales += `<path d="M${x - 15} ${y} Q${x} ${y + 10} ${x + 15} ${y}" stroke="#e9e9e9" stroke-width=".9" fill="none"/>`;
     }
+    for (let i = 0; i < 28; i++) {
+      const y = i * 5;
+      bill += `<path d="M0 ${y} Q64 ${y + 2.5} 128 ${y - 1}" stroke="#f6f6f6" stroke-width=".6" fill="none"/>`;
+    }
     const svg = (body, w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="white"/>${body}</svg>`;
-    return [await drawing(svg(short, 256, 256), 256, 256), await drawing(svg(long, 256, 256), 256, 256), await drawing(svg(scales, 128, 128), 128, 128)];
+    return [await drawing(svg(short, 256, 256), 256, 256), await drawing(svg(long, 256, 256), 256, 256), await drawing(svg(scales, 128, 128), 128, 128), await drawing(svg(bill, 128, 128), 128, 128)];
   })();
   return sharedTextures;
 }
@@ -53,7 +57,7 @@ function fineShaft(part, axis, sign, mat, width, zFraction = [0.16, 0.83]) {
 }
 
 function beakDetails(part, mat, horn, species) {
-  const b = bounds(part.positions), lineRadius = b.size[1] * (species === 'toucan' ? 0.011 : 0.012);
+  const b = bounds(part.positions), lineRadius = b.size[1] * (species === 'toucan' ? 0.015 : 0.017);
   for (const side of [-1, 1]) {
     const path = [];
     for (let i = 0; i < 8; i++) {
@@ -148,6 +152,7 @@ export default async function make(row) {
   const paleQuill = material('Ivory feather rachis — original ivory hue', scaled(creamColour, 0.85));
   const hornSeam = material('Beak seam, nares and talon tips — original ochre hue', scaled(parts[3].colour, 0.62));
   const longBody = material('Layered flight feathers — original plumage', bodyColour, 1);
+  const billMat = material('Fine smooth bill keratin — original bill colour', parts[3].colour, 3);
   const refined = new Map();
   const wingIndices = isToucan ? [5, 12] : isOstrich ? [4, 10] : [4, 11];
   const creamIndices = wingIndices.flatMap((i) => [i + 1, i + 2, i + 3]);
@@ -160,23 +165,23 @@ export default async function make(row) {
     if ((isOwl || isOstrich) && i === 3) continue;
     const bigEllipsoid = i === 0 || i === 2 || (isOwl && (i === 21 || i === 22));
     const rounded = bigEllipsoid || i === 1 || i === 3 || wingIndices.includes(i) || creamIndices.includes(i) || tailIndices.includes(i);
-    const mat = wingIndices.includes(i) || tailIndices.includes(i) ? longBody : map.get(colourKey(original.colour));
+    const mat = i === 3 ? billMat : wingIndices.includes(i) || tailIndices.includes(i) ? longBody : map.get(colourKey(original.colour));
     refined.set(i, refinePart(original, mat, { subdivision: rounded ? 1 : 0, ellipsoid: bigEllipsoid,
       uv: (p, b) => {
         if (wingIndices.includes(i) || creamIndices.includes(i) || tailIndices.includes(i)) return [(p[0] - b.min[0]) / (b.size[0] || 1) * 0.35 + (p[1] - b.min[1]) / (b.size[1] || 1), (p[2] - b.min[2]) / (b.size[2] || 1)];
         return [(p[0] - b.min[0]) / (b.size[0] || 1) * 1.5 + (p[2] - b.min[2]) / (b.size[2] || 1) * 0.35,
-          1 - (p[1] - b.min[1]) / (b.size[1] || 1) * (i === 1 && isOstrich ? 3 : 1)];
+          1 - (p[1] - b.min[1]) / (b.size[1] || 1) * (i === 1 && isOstrich ? 3 : 1.25)];
       } }));
   }
 
   if (isToucan) {
     const original = parts[3], z0 = original.min[2], dz = original.size[2], y = original.center[1], h = original.size[1], w = original.size[0] / 2;
     const profiles = [[0, .85, -.41, .29], [.12, .95, -.45, .43], [.30, 1, -.47, .50], [.50, .91, -.49, .46], [.75, .66, -.50, .29], [.90, .34, -.49, -.01], [1, .12, -.48, -.29]];
-    refined.set(3, roundedBill(original, map.get(colourKey(original.colour)), map.get(colourKey(parts[4].colour)), profiles.map(([t, a, lo, hi]) => [z0 + dz * t, w * a, y + h * lo, y + h * hi])));
+    refined.set(3, roundedBill(original, billMat, map.get(colourKey(parts[4].colour)), profiles.map(([t, a, lo, hi]) => [z0 + dz * t, w * a, y + h * lo, y + h * hi])));
   } else if (isOwl || isOstrich) {
     const original = parts[3], z0 = original.min[2], dz = original.size[2], y = original.center[1], h = original.size[1], w = original.size[0] / 2;
     const profiles = [[0, 1, -.42, .39], [.18, .97, -.49, .50], [.38, .79, -.50, .48], [.60, .56, -.48, .36], [.80, .30, -.42, .16], [1, .025, -.22, -.08]];
-    refined.set(3, roundedBill(original, hornMat, hornMat, profiles.map(([t, a, lo, hi]) => [z0 + dz * t, w * a, y + h * lo, y + h * hi])));
+    refined.set(3, roundedBill(original, billMat, billMat, profiles.map(([t, a, lo, hi]) => [z0 + dz * t, w * a, y + h * lo, y + h * hi])));
   }
 
   // Overlapping coverts lie on the original wings, well within their original silhouettes.
@@ -184,8 +189,9 @@ export default async function make(row) {
     const part = refined.get(wingIndices[s]), b = bounds(part.positions), sign = s ? 1 : -1;
     for (let rowIndex = 0; rowIndex < 2; rowIndex++) for (let j = 0; j < 4; j++) {
       const cy = b.min[1] + b.size[1] * (0.46 + rowIndex * 0.19), cz = b.min[2] + b.size[2] * (0.30 + j * 0.115 + rowIndex * 0.025);
-      feather(longBody, part, 0, sign, [b.center[0], cy + b.size[1] * 0.07, cz + b.size[2] * 0.13],
+      const covert = feather(longBody, part, 0, sign, [b.center[0], cy + b.size[1] * 0.07, cz + b.size[2] * 0.13],
         [b.center[0], cy - b.size[1] * 0.13, cz - b.size[2] * 0.16], b.size[1] * 0.13, b.size[0] * 0.048);
+      if (covert) fineShaft(covert, 0, sign, quill, b.size[1] * 0.0027, [0.15, 0.85]);
     }
     for (const i of creamIndices.slice(s * 3, s * 3 + 3)) fineShaft(refined.get(i), 0, sign, paleQuill, parts[i].size[1] * 0.015);
   }
@@ -198,7 +204,7 @@ export default async function make(row) {
     feather(bodyMat, breast, 2, 1, [x, y + b.size[1] * 0.055, b.center[2]], [x, y - b.size[1] * 0.055, b.center[2]], b.size[0] * 0.12, b.size[0] * 0.003);
   }
 
-  beakDetails(refined.get(3), hornSeam, map.get(colourKey(parts[3].colour)), species);
+  beakDetails(refined.get(3), hornSeam, billMat, species);
   eyeDetails(source, refined, bodyMat, eyeIndices);
 
   // Scutes and rounded nail tips follow the original bent legs and the original toe spread.
@@ -225,6 +231,6 @@ export default async function make(row) {
   normalizeToCatalog(row);
   const points = allParts().reduce((n, p) => n + p.positions.length / 3, 0);
   if (points > 6000) throw Error(`${row.short}: ${points} points exceeds the bundle limit`);
-  console.log(`  Anatomical bounds and original colours retained; ${points} points; 3 shared neutral textures`);
-  return { materials, textures: await textures(), bake: { strength: 0.15, far: Math.min(0.12, row.h * 0.075), rays: 32 } };
+  console.log(`  Anatomical bounds and original colours retained; ${points} points; 4 shared neutral textures`);
+  return { materials, textures: await textures(), bake: { strength: 0.10, far: Math.min(0.12, row.h * 0.075), rays: 32 } };
 }

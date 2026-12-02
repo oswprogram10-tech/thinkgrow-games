@@ -28,10 +28,15 @@ export async function makeTextures() {
   const skin = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#fff"/>${papillae.join('')}</svg>`;
   const folded = [];
   for (let i = 0; i < 5; i++) {
-    const y = 39 + i * 20;
-    folded.push(`<path d="M238 ${y - 12} Q168 ${y - 2} 50 ${y + 51} Q27 ${y + 65} 37 ${y + 75} Q53 ${y + 84} 91 ${y + 62} L239 ${y + 4}" fill="#fcfcfc" stroke="#dddddd" stroke-width="1.5"/>`);
-    folded.push(`<path d="M229 ${y} Q142 ${y + 17} 48 ${y + 66}" fill="none" stroke="#f0f0f0" stroke-width="1"/>`);
+    const y = 33 + i * 20;
+    folded.push(`<path d="M241 ${y - 10} C198 ${y - 2} 107 ${y + 6} 44 ${y + 41} Q23 ${y + 59} 41 ${y + 65} C73 ${y + 73} 132 ${y + 30} 238 ${y + 9}" fill="#fdfdfd" stroke="#e2e2e2" stroke-width="1.5"/>`);
+    folded.push(`<path d="M230 ${y + 1} Q130 ${y + 18} 44 ${y + 55}" fill="none" stroke="#f2f2f2" stroke-width="1"/>`);
   }
-  const wing = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="208"><rect width="256" height="208" fill="#fff"/>${folded.join('')}<path d="M202 15 Q144 20 129 48 Q126 66 162 68 Q188 64 223 46" fill="none" stroke="#e9e9e9" stroke-width="1.1"/></svg>`;
+  const coverts = [];
+  for (let y = 9; y < 77; y += 20) for (let x = 108; x < 248; x += 28) {
+    const u = x + (y % 3 ? 9 : 0);
+    coverts.push(`<path d="M${u - 11} ${y} Q${u - 12} ${y + 15} ${u} ${y + 21} Q${u + 10} ${y + 15} ${u + 11} ${y}" fill="#fefefe" stroke="#e7e7e7" stroke-width="1.2"/>`);
+  }
+  const wing = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="208"><rect width="256" height="208" fill="#fff"/>${folded.join('')}${coverts.join('')}</svg>`;
   return [await drawing(plumage, 256, 256), await drawing(fan, 128, 512), await drawing(leg, 128, 128), await drawing(skin, 128, 128), await drawing(wing, 256, 208)];
 }

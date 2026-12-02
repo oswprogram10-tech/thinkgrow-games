@@ -140,6 +140,22 @@ export function tube(material, path, radii, { seg = 6, name = '' } = {}) {
   return register(material, vertices, indices, () => [0, 0], name);
 }
 
+// Sample a real triangle surface so small skin/scale details intersect their
+// supporting part instead of hovering over an approximate bounding ellipsoid.
+export function surfaceAt(part, axis, a, b, sign = 1) {
+  const plane = [0, 1, 2].filter((k) => k !== axis), intersections = [];
+  for (let i = 0; i < part.indices.length; i += 3) {
+    const [p, q, r] = part.indices.slice(i, i + 3).map((j) => part.positions.slice(j * 3, j * 3 + 3));
+    const [u, v] = plane, denominator = (q[v] - r[v]) * (p[u] - r[u]) + (r[u] - q[u]) * (p[v] - r[v]);
+    if (Math.abs(denominator) < 1e-12) continue;
+    const x = ((q[v] - r[v]) * (a - r[u]) + (r[u] - q[u]) * (b - r[v])) / denominator;
+    const y = ((r[v] - p[v]) * (a - r[u]) + (p[u] - r[u]) * (b - r[v])) / denominator, z = 1 - x - y;
+    if (Math.min(x, y, z) >= -1e-8) intersections.push(x * p[axis] + y * q[axis] + z * r[axis]);
+  }
+  if (!intersections.length) return null;
+  return sign > 0 ? Math.max(...intersections) : Math.min(...intersections);
+}
+
 export function finishSize(row) {
   const parts = allParts(), actual = bounds(parts.flatMap((p) => p.positions)), target = [row.w, row.h, row.d];
   const scale = target.map((v, k) => v / actual.size[k]);

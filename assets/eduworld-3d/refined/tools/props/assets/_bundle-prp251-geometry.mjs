@@ -207,11 +207,20 @@ export function feather(material, part, axis, sign, start, end, width, lift) {
 
 export function roundedBill(source, material, tipMaterial, stations) {
   const p = [], indices = [], sides = 12;
-  for (let j = 0; j < stations.length; j++) {
-    const [z, halfWidth, yBottom, yTop] = stations[j];
+  const smoothStations = [];
+  for (let i = 0; i < stations.length - 1; i++) for (let step = 0; step < 3; step++) {
+    const t = step / 3, a = stations[Math.max(0, i - 1)], b = stations[i], c = stations[i + 1], d = stations[Math.min(stations.length - 1, i + 2)];
+    smoothStations.push(b.map((v, k) => k === 0 ? v * (1 - t) + c[k] * t :
+      0.5 * (2 * v + (-a[k] + c[k]) * t + (2 * a[k] - 5 * v + 4 * c[k] - d[k]) * t * t + (-a[k] + 3 * v - 3 * c[k] + d[k]) * t * t * t)));
+  }
+  smoothStations.push(stations.at(-1));
+  for (let j = 0; j < smoothStations.length; j++) {
+    const [z, halfWidth, yBottom, yTop] = smoothStations[j];
     for (let k = 0; k < sides; k++) {
       const a = k / sides * Math.PI * 2;
-      p.push(source.center[0] + halfWidth * Math.cos(a), (yTop + yBottom) / 2 + (yTop - yBottom) / 2 * Math.sin(a), z);
+      // A rounded, broad-sided bill keeps the original paddle/wedge profile.
+      const soft = (v) => Math.sign(v) * Math.abs(v) ** 0.72;
+      p.push(source.center[0] + halfWidth * soft(Math.cos(a)), (yTop + yBottom) / 2 + (yTop - yBottom) / 2 * soft(Math.sin(a)), z);
     }
     if (j) for (let k = 0; k < sides; k++) {
       const a = (j - 1) * sides + k, b = (j - 1) * sides + (k + 1) % sides;
